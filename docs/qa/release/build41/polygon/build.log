@@ -1,0 +1,11 @@
+Node v24.22.3, npm 11.19.1
+vite v5.4.21 building for production...
+✓ 1040 modules transformed.
+dist41/assets/app.js               1,175.01 kB │ gzip: 405.10 kB
+dist41/assets/editor.js            1,431.38 kB │ gzip: 498.34 kB
+dist41/assets/meadow.js            2,794.65 kB │ gzip: 978.35 kB
+✓ built in 5m 53s
+w3_chunks: 1028 files, 3864 relative static imports; chunks editor 72, extras 40, meadow 180, front 10, games 6, game-arcade 1, game-buttonwood 1, game-gauntlet 3, game-grandprix 5, game-palbound 1, game-school 2, game-unboxing 2, game-unboxing-w1 1, game-unboxing-w2 1, game-unboxing-w3 1, game-unboxing-w4 1, game-unboxing-w5 1, game-unboxing-w6 1, game-unboxing-w7 1, game-unboxing-w8 1, game-underclock 1, kit-battle 30, kit-cards 17, kit-challenge 6, kit-home 20, kit-kart 19, kit-mode 12, kit-puzzle 9, kit-quest 11, kit-rpg 15, kit-view 8, play 55, school 18, app 117
+[w3_chunks] PASS: no static import from app into a lazy chunk (1028 files); 52 built chunks (dist41), app.js imports three.js, 0 cycle(s)
+52 offline modules 19190092 bytes
+a80a28aa85c6ddeeff8585de455318c953bb473cf693faf97e05de7ec56b1c16  ../Toybox-Builder.html
