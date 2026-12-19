@@ -1,0 +1,10 @@
+PASS 300 dynamic edits matched fresh editor graphs
+16 pieces, 0 moving. Refresh ms p50 0.0059 p95 0.0106 max 2.0195
+16 pieces, 1 moving. Refresh ms p50 0.0058 p95 0.0091 max 0.6289
+16 pieces, 16 moving. Refresh ms p50 0.0114 p95 0.0164 max 20.3571
+128 pieces, 0 moving. Refresh ms p50 0.0063 p95 0.0069 max 0.0307
+128 pieces, 1 moving. Refresh ms p50 0.0096 p95 0.0209 max 11.8076
+128 pieces, 128 moving. Refresh ms p50 0.0543 p95 0.1848 max 51.9741
+1024 pieces, 0 moving. Refresh ms p50 0.0452 p95 0.1435 max 3.9672
+1024 pieces, 1 moving. Refresh ms p50 0.0537 p95 0.1548 max 22.8828
+1024 pieces, 1024 moving. Refresh ms p50 0.3905 p95 8.5665 max 36.5121

@@ -1,0 +1,63 @@
+PASS 56m 90° at 8 side/side/layer1 peak 0.116 turn° 0 end 0,0,50.69
+PASS 56m -90° at 8 side/side/layer1 peak 0.116 turn° 0 end 0,0,50.69
+PASS 56m 0° at 8 side/side/layer1 peak 0.116 turn° 0 end 0,0,56.53
+PASS 56m 90° at 24 side/side/layer1 peak 0.115 turn° 0 end 0,0,46.94
+PASS 56m -90° at 24 side/side/layer1 peak 0.115 turn° 0 end 0,0,46.94
+PASS 56m 0° at 24 side/side/layer1 peak 0.115 turn° 0 end 0,0,57.61
+PASS 56m 90° at 90 side/side/layer1 peak 0.115 turn° 0 end 0,0,50.69
+PASS 56m -90° at 90 side/side/layer1 peak 0.115 turn° 0 end 0,0,50.69
+PASS 56m 0° at 90 side/side/layer1 peak 0.115 turn° 0 end 0,0,57.61
+PASS side shaft up at 24 side/side/layer1 peak 0.113 turn° 0 end 0,28.43,10.37
+PASS top shaft up at 24 top/top/layer1 peak 0.344 turn° 0 end 0,28.43,10.7
+PASS first shaft up at 24 free/first/layer1 peak 0.248 turn° 0 end 0,28.43,10.7
+PASS free shaft up at 24 free/free/layer1 peak 0.248 turn° 0 end 0,28.43,10.7
+PASS side shaft down at 24 side/side/layer1 peak 0.253 turn° 0 end 0,0.43,-2.67
+PASS top shaft down at 24 top/top/layer1 peak 0.311 turn° 0 end 0,0.43,-2.7
+PASS first shaft down at 24 free/first/layer1 peak 0.351 turn° 0 end 0,0.43,-2.7
+PASS free shaft down at 24 free/free/layer1 peak 0.631 turn° 1 end 0,0.43,-2.7
+PASS side shaft up at 90 side/side/layer1 peak 0.082 turn° 0 end 0,28.41,10.45
+PASS top shaft up at 90 top/top/layer1 peak 0.393 turn° 0 end 0,28.41,10.61
+PASS first shaft up at 90 free/first/layer1 peak 0.203 turn° 0 end 0,28.41,10.61
+PASS free shaft up at 90 free/free/layer1 peak 0.202 turn° 0 end 0,28.41,10.61
+PASS side shaft down at 90 side/side/layer1 peak 0.233 turn° 1 end 0,0.41,-2.6
+PASS top shaft down at 90 top/top/layer1 peak 0.306 turn° 1 end 0,0.41,-2.61
+PASS first shaft down at 90 free/first/layer1 peak 0.310 turn° 0 end 0,0.41,-2.61
+PASS free shaft down at 90 free/free/layer1 peak 0.627 turn° 1 end 0,0.41,-2.61
+PASS rooms angled flip room/rB/layer1 peak 0.730 turn° 0 end 0,0.41,10.61
+PASS rooms angled scroll room/rB/layer1 peak 0.773 turn° 0 end 0,0.41,10.61
+PASS rooms angled cut room/rB/layer1 peak 0.730 turn° 0 end 0,0.41,10.61
+PASS rooms side flip side/rB/layer1 peak 0.116 turn° 0 end 0,0.41,10.55
+PASS rooms side scroll side/rB/layer1 peak 0.158 turn° 0 end 0,0.41,10.55
+PASS rooms side cut side/rB/layer1 peak 0.116 turn° 0 end 0,0.41,10.55
+PASS layer land side/side/layer2 peak 0.116 turn° 0 end 0,0,-13
+PASS layer both side/side/layer2 peak 0.116 turn° 0 end 0,0,-13
+PASS layer open side/side/layer1 peak 0.116 turn° 0 end 0,0,-3
+PASS layer outside side/side/layer1 peak 0.116 turn° 0 end 0,0,-3
+PASS layer excursion side/side/layer1 peak 0.085 turn° 0 end 0,0,-3
+PASS layer forced-top top/top/layer1 peak 0.085 turn° 10 end 0,0,-15.38
+PASS layer forced-first free/first/layer1 peak 0.085 turn° 0 end 0,0,-15.53
+PASS switched up side side/side/layer1 peak 0.115 turn° 20 end 0,1.95,54.45
+PASS switched up top top/top/layer1 peak 0.110 turn° 20 end 0,1.95,54.61
+PASS switched up free free/free/layer1 peak 0.064 turn° 20 end 0,1.95,54.61
+PASS switched up first free/first/layer1 peak 0.074 turn° 20 end 0,1.95,54.61
+PASS switched front side side/side/layer1 peak 0.115 turn° 10 end 0,1.11,55.4
+PASS switched front top top/top/layer1 peak 0.060 turn° 10 end 0,1.18,55.4
+PASS switched front free free/free/layer1 peak 0.147 turn° 10 end 0,1.18,55.4
+PASS switched front first free/first/layer1 peak 0.147 turn° 10 end 0,1.18,55.4
+PASS switched back side side/side/layer1 peak 0.331 turn° 10 end 0,1.11,53.83
+PASS switched back top top/top/layer1 peak 0.010 turn° 10 end 0,1.18,53.83
+PASS switched back free free/free/layer1 peak 0.064 turn° 10 end 0,1.18,53.83
+PASS switched back first free/first/layer1 peak 0.074 turn° 10 end 0,1.18,53.83
+PASS switched left side side/side/layer1 peak 0.115 turn° 10 end -0.77,1.18,54.45
+PASS switched left top top/top/layer1 peak 0.005 turn° 10 end -0.77,1.18,54.61
+PASS switched left free free/free/layer1 peak 0.064 turn° 10 end -0.77,1.18,54.61
+PASS switched left first free/first/layer1 peak 0.074 turn° 10 end -0.77,1.18,54.61
+PASS switched right side side/side/layer1 peak 0.115 turn° 10 end 0.77,1.18,54.45
+PASS switched right top top/top/layer1 peak 0.005 turn° 10 end 0.77,1.18,54.61
+PASS switched right free free/free/layer1 peak 0.064 turn° 10 end 0.77,1.18,54.61
+PASS switched right first free/first/layer1 peak 0.074 turn° 10 end 0.77,1.18,54.61
+PASS switched down side side/side/layer1 peak 0.116 turn° 0 end 0,0.41,54.45
+PASS switched down top top/top/layer1 peak 0.005 turn° 0 end 0,0.41,54.61
+PASS switched down free free/free/layer1 peak 0.064 turn° 0 end 0,0.41,54.61
+PASS switched down first free/first/layer1 peak 0.074 turn° 0 end 0,0.41,54.61
+PASS 62 camera scenarios

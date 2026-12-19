@@ -1,0 +1,286 @@
+node dev/qa/flip40.mjs  [exit 0]
+PASS ceiling clears body but clips crate 30
+PASS held timer, remount, unpause 30
+PASS up gesture through paired doors 30
+PASS ceiling clears body but clips crate 60
+PASS held timer, remount, unpause 60
+PASS up gesture through paired doors 60
+PASS ceiling clears body but clips crate 120
+PASS held timer, remount, unpause 120
+PASS up gesture through paired doors 120
+PASS carry in front also needs space
+PASS timer retry and newly opened passage
+PASS wall appears under previous nearby marker
+PASS moving support carries the fallback
+PASS removed launch support cannot be a rescue
+PASS a real gap remains a gap
+PASS original zone moves during excursion
+PASS overlapping move rules sampled on arrival
+PASS priority view zone occludes exact return
+PASS layer destination occupied
+PASS layer target blocked in transit
+PASS hold wins layer event
+PASS manual retry cancels owned transition
+PASS forced view and death discard excursions
+PASS restart disposes preview and profile
+PASS ride and rider clearance travel_trotter
+PASS ride and rider clearance travel_bounder
+PASS classic mount pauses the excursion
+PASS a flip tap survives a long render
+PASS direct landing would drift on the new gravity plane
+PASS a field activated during a crossing changes the destination
+PASS moving Layer Door tracks its real arrival
+PASS front carry follows a locked door
+PASS front carry follows a gone door
+PASS front carry follows a blocked door
+PASS front carry follows a open door
+PASS checkpoint wins against timed return
+PASS do not mount into ceiling on a ride lane
+PASS a second controller retains its hold if it interrupts a layer change
+PASS first person overrides a timed excursion and returns control
+39 passed, 0 failed
+
+node dev/qa/glass28.mjs  [exit 0]
+high mouth,coin,fork,rise,shaft,drop,boost [ 14.611666666666666, 8.414027777777779, 4.797553835659756e-16 ] 4 3
+low mouth,coin,fork,snap [ -14.653333333333332, 0.42541666666666655, -1.624698086868822e-16 ] 11 3
+bounce mouth,coin,fork,snap,rise,shaft,drop,boost [ 14.703333333333333, 8.425416666666667, 4.965942770542516e-16 ] 4 2
+gate mouth,coin,fork,gate [ -14.653333333333332, 0.42541666666666655, -1.624698086868822e-16 ] 11 3
+break mouth,coin,fork,rise [ 4, 2.9840277777777775, 0 ] 3 3
+death mouth [ 0, 0.3999999999999999, -8.4 ] 0 3
+reverse mouth,boost,drop,shaft,rise,fork,snap,coin [ -14.703333333333333, 0.42541666666666655, -1.6553142568475058e-16 ] 8 3
+input mouth,coin,fork,snap [ -14.586666666666666, 0.41402777777777766, -1.5838765268972435e-16 ] 11 3
+
+node dev/qa/extra29.mjs  [exit 0]
+24.466154405124122 true
+scope pass
+{
+  pieces: 11,
+  open: 0,
+  bad: 0,
+  entrances: 3,
+  exits: 3,
+  loops: 0,
+  disabled: 0
+}
+ride pass
+flight [ 0.1548380878299266, 9.007603453434019, 24.40693824421832 ]
+arrival [ 0.1548380878299266, 9.381214564545129, 24.40693824421832 ] true
+fly pass
+lock pass
+wall pass
+
+node dev/qa/linked31.mjs  [exit 0]
+line right 4 [ 18.47833333333331, 8.414027777777779, 4.797553835659756e-16 ] [ 17.866666666666646, 9.18, 3.6739403974420594e-16 ]
+line left 4 [ -10.653333333333332, 0.42541666666666655, -1.624698086868822e-16 ] [ -10, 1.18, -1.2246467991473532e-16 ]
+bob right 0.48 [ 14.611666666666666, 8.2817218469856, 4.797553835659756e-16 ] [ 14, 9.047694069207822, 3.6739403974420594e-16 ]
+bob left 0.48 [ -14.653333333333332, 0.7142878777796515, -1.624698086868822e-16 ] [ -14, 1.4621369211003885, -1.2246467991473532e-16 ]
+
+node dev/qa/motion31.mjs  [exit 0]
+slide [ 14.611666666666665, 8.414027777777779, 4.797553835659756e-16 ] 3
+rotate [ 14.611666666666666, 8.414027777777779, -1.1102230246251565e-15 ] 3
+disconnect [ 4, 2.9840277777777775, 0 ] 3
+
+node dev/qa/k1_view.mjs  [exit 0]
+[k1_view] PASS: 45/45 checks
+
+node dev/qa/flip37.mjs  [exit 0]
+manual side 0 [ 5, 0, 3.9143802470500933e-16 ]
+timer side 0 [ 5, 0, 3.5291372732024396e-16 ]
+layer side 1 [ 5.000000000000001, 0, -6 ]
+rotated side 0 [ 3.0090751157602416, 0, 3.9931775502364646 ]
+blocked side 0 [ 3.5, 0, 2.9958951476895787e-16 ]
+origin side 0 [ 0, 0, 0 ]
+dynamic side 0 [ 5, 0, 3.9143802470500933e-16 ]
+zone side 0 [ 5, 0, 3.9143802470500933e-16 ]
+
+node dev/qa/gravity23.mjs  [exit 0]
+up [ 0, 10, 0 ] true idle [ 0, -0, 1, 0 ]
+jump 1.9570833333333386
+left [ -5.999999999999986, 3.0499999999987017, 0 ] true idle [ 0, 0, -0.7071067811865475, 0.7071067811865475 ]
+jump 1.957083333333495
+right [ 5.999999999999988, 3.0499999999983944, 0 ] true idle [ 0, 0, 0.7071067811865475, 0.7071067811865475 ]
+jump 1.9570833333334985
+front [ 0, 3.0499999999983944, 5.999999999999988 ] true idle [ -0.7071067811865475, 0, 0, 0.7071067811865475 ]
+jump 1.9570833333334985
+back [ 0, 3.0499999999987017, -5.999999999999986 ] true idle [ 0.7071067811865475, -0, 0, 0.7071067811865475 ]
+jump 1.957083333333495
+down [ 0, 0, 0 ] true idle undefined
+jump 1.9570833333333337
+orbit [ 0, 7.17, 3.55 ] 8 true
+orbit [ 0, 4.38, 6.7 ] 8 true
+orbit [ 0, 0.38, 7.99 ] 8.000000000000004 true
+orbit [ 0, -3.72, 7.08 ] 8.000000000000021 true
+orbit [ 0, -6.79, 4.22 ] 8.000000000000039 true
+orbit [ 0, -8, 0.2 ] 7.999999999999996 true
+orbit [ 0, -7, -3.88 ] 8.000000000000043 true
+orbit [ 0, -4.07, -6.89 ] 8.000000000000034 true
+orbit [ 0, -0.02, -8 ] 8.000000000000032 true
+orbit [ 0, 4.04, -6.91 ] 8.000000000000002 true
+orbit [ 0, 6.98, -3.91 ] 7.999999999999998 true
+orbit [ 0, 8, 0.17 ] 8 true
+top top [ -0.000023337016675577193, 0.18657058115378078, -5.582226251301207 ] [ 0.0000022153768316426167, 0.8480480961535324, 0.5299192642332049 ] [ 0, 10, 0 ] [ 4, 1, 4 ] true
+left pulse [ -5.999999999999987, 0.7999999999996161, 0 ] [ 3.9999999999999956, 0.9999999999999982, 4 ]
+top top [ -0.000023337016675577193, 0.18657058115378078, -5.582226251301207 ] [ 0.0000022153768316426167, 0.8480480961535324, 0.5299192642332049 ] [ 0, 10, 0 ] [ 4, 10, 4 ] true
+left pulse [ -5.999999999999987, 0.7999999999997387, 0 ] [ -5.9999999999999885, 0.9999999999999956, 4 ]
+robot [ 0, 10, 0 ] true
+kart_racer [ 0, 10, 0 ] [ 0, 9.45, -0.25 ] true
+kart [ 0, 10, 0 ] [ 0, 9.45, -0.25 ] true
+travel_trotter [ 0, 10, 0 ] [ 0, 8.55, -0.05 ] true
+travel_bounder [ 0, 10, 0 ] [ 0, 8.95, -0.15 ] true
+travel_gustwing [ 0, 10, 0 ] [ 0, 8.45, -0.1 ] true
+false 0 [ 0, 0, -3.9875 ] run false false 0
+false 30 [ 0, 0, -0.17500000000000115 ] run false false 2
+false 60 [ 0, 6.46680555555555, -0.06472222222222339 ] jump false true 2
+false 90 [ 0, 11.259305555555546, -0.06472222222222339 ] jump false true 2
+false 120 [ 0, 12, 3.4755555555555535 ] run false true 5
+false 150 [ 0, 12, 7.725555555555575 ] run true true 6
+false 180 [ 0, 12, 8.5999 ] run true true 6
+false 210 [ 0, 12, 8.5999 ] run true true 6
+false 240 [ 0, 12, 8.5999 ] run true true 6
+true 0 [ 0, 7.999990234375225, 0.012499996044017303 ] run false false 0
+true 30 [ 0, 7.10287075172003, 3.6809274761071014 ] run false false 2
+true 60 [ 0, 4.259066864200851, 6.772026982098225 ] run false false 4
+true 90 [ 0, 0.2412168098148415, 7.99636257623822 ] run false false 6
+true 120 [ 0, -3.843126605670383, 7.0164362672790626 ] run false false 8
+true 150 [ 0, -6.868081144663297, 4.102372653760363 ] run false false 10
+true 180 [ 0, -7.999793666396868, 0.05745689755984268 ] run true false 11
+true 210 [ 0, -6.926298477327981, -4.003297316333646 ] run true false 13
+true 240 [ 0, -3.9435131932307126, -6.960510304195787 ] run true false 15
+foe enemy_walker [ 2, 10, 5.208333333333323 ] true true
+foe enemy_boss [ 1.0100505063388292, 10, 1.0100505063388292 ] true true
+foe enemy_charger [ -3.2325901807804516, 10, -3.232590180780451 ] true true
+foe enemy_bouncer [ 0.9894265585542207, 8.877083333333335, 0.9894265585542207 ] true true
+foe enemy_shell [ 2, 10, 5.145555555555561 ] true true
+foe enemy_flyer [ 1.5924963178321294, 0.9, 3.881580407199092 ] true true
+foe enemy_spiky [ 2, 10, 4.59999999999998 ] true true
+foe enemy_chaser [ 2, 10, 2 ] true true
+foe enemy_turret [ 2, 10, 2 ] true true
+foe enemy_bomb [ -0.2651185939467813, 10, 0.6942029163052503 ] true true
+foe enemy_mole [ -0.0923944023245509, 10, 1.058314643670283 ] true true
+magic [ { id: 'spring_leap', level: 1, cd: 1.5, flash: 1.8333333333333293 } ] true [ 0, -20, 0 ]
+leap [ 2, 7.2208333333333385, 2 ]
+respawn [ 2, 2.6543055555555557, 2 ]
+pattern pace [ 1, 10, 1.2000000000000002 ]
+pattern path [ 1, 10, 4 ]
+pattern loop [ 1, 10, 4 ]
+pattern circle [ -3.499999999999999, 10, 2.598076211353316 ]
+pattern hop [ 1, 10, 4 ]
+pattern timed [ 1, 10, 0 ]
+relay and compass OK
+custom planet surface OK
+top camera down 0.8480480961564262 [ 0, 9.813429418845585, -5.582226251281759 ]
+top camera up 0.8480480961564234 [ -7.047168404837926e-7, 0.18657058115441139, -5.582226251281777 ]
+top camera left 0.8480480961564254 [ 4.295436593091899, 3.0500003713684296, -5.883417761868696 ]
+top camera right 0.8480480961564254 [ -4.295436593091893, 3.050000371367973, -5.883417761868695 ]
+top camera front 0.8480481170578626 [ 0, 0.11658223077246088, 0.4255498437834131 ]
+top camera back 0.8480480752549882 [ 0, 9.881965557600092, 5.813429423443904 ]
+priority and enable OK
+underside ramp [ 0, 7, 0 ] true
+underside ramp_steep [ 0, 7, 0 ] true
+underside hill [ 0, 7, 0 ] true
+underside cylinder [ 0, 7, 0 ] true
+underside shape_cone [ 0, 7, 0 ] true
+underside block [ 0, 7, 0 ] true
+wall drive kart_racer [ 5.999999999999982, 0.8001000000000671, 0 ] [ 5.999999999999982, 0.8001000000001168, 1.3327082898665918 ] true
+wall drive travel_trotter [ 5.999999999999982, 0.8833333333334084, 0 ] [ 5.999999999999982, 0.7001, 2.8627171499472173 ] true
+
+node dev/qa/surface25.mjs  [exit 0]
+block 0 [ 0, 4, 0.01 ] run
+block 50 [ 0, 2.65, 5.98 ] run
+block 100 [ 0, -3.93, 4.88 ] run
+block 150 [ 0, -4, -2.2 ] run
+block 200 [ 0, -0.03, -6 ] run
+block 250 [ 0, 4, -2.26 ] run
+block 300 [ 0, 3.94, 4.82 ] run
+block 350 [ 0, -2.6, 5.99 ] run
+block 400 [ 0, -4, -0.37 ] run
+block 450 [ 0, -1.86, -6 ] run
+block 500 [ 0, 4, -4.09 ] run
+trace block 0 0.08857061443873347 -3.999230157544681 3.9999782984639376 12.566370614358204
+linked 0 [ 0, 4, -0.99 ] run
+linked 50 [ 0, 3.53, 5.53 ] run
+linked 100 [ 0, -3.36, 5.68 ] run
+linked 150 [ 0, -4, -1.2 ] run
+linked 200 [ 0, -1.03, -6 ] run
+linked 250 [ 0, 4, -3.26 ] run
+linked 300 [ 0, 4, 3.83 ] run
+linked 350 [ 0, -1.6, 6 ] run
+linked 400 [ 0, -4, 0.63 ] run
+linked 450 [ 0, -2.86, -5.93 ] run
+linked 500 [ 0, 3.85, -5.07 ] run
+trace linked 0 0.08857061443872344 -3.9989753745905467 3.9999782984639376 12.566370614358398
+ring 0 [ 0, 2, 9.01 ] run
+ring 50 [ 0, -1.96, 8.63 ] run
+ring 100 [ 0, 1.66, 10.11 ] run
+ring 150 [ 0, -1.1, 7.33 ] run
+ring 200 [ 0, 0.36, 10.97 ] run
+ring 250 [ 0, 0.44, 7.05 ] run
+ring 300 [ 0, -1.16, 10.63 ] run
+ring 350 [ 0, 1.71, 7.96 ] run
+ring 400 [ 0, -1.98, 9.29 ] run
+ring 450 [ 0, 1.94, 9.5 ] run
+ring 500 [ 0, -1.59, 7.78 ] run
+trace ring 0 0.07084814988195079 -1.9999945991983785 1.999981527314863 36.52187132759721
+eight 0 [ 0, 2, 0.01 ] run
+eight 50 [ 1.91, -0.88, 5.17 ] run
+eight 100 [ 8.37, -0.48, 6.7 ] run
+eight 150 [ 13.99, 1.06, 4.11 ] run
+eight 200 [ 15.06, 5.74, -0.01 ] run
+eight 250 [ 11.1, 5.62, -5.58 ] run
+eight 300 [ 9.38, 7, -10.97 ] run
+eight 350 [ 8.26, 6.84, -6.35 ] run
+eight 400 [ 3.42, 8.42, -7.08 ] run
+eight 450 [ 4.18, 7.13, -2.31 ] run
+eight 500 [ -0.6, 8.86, -2.17 ] run
+trace eight 0 0.13237705714196524 -1.753383830629467 9.998592618992808 28.071634366911507
+Six faces, twelve actual shock ring matrices, six pooled resets and curved attack checks passed
+
+node dev/qa/riders25.mjs  [exit 0]
+block kart_racer 0.008610487185766846 -3.9999364247980473 true
+block travel_trotter 0.003128057732869838 -3.999961485890352 true
+block travel_bounder 0.0013894922290984546 -3.9998076721536107 true
+block kart 0.005526762763699455 -3.999987654903694 true
+gravity_ribbon kart_racer 6.972200594645983e-14 0.000002442357926124572 true
+gravity_ribbon travel_trotter 7.815970093361102e-14 8.634352854919314e-8 true
+gravity_ribbon travel_bounder 7.593925488436071e-14 0.000041482289778183024 true
+gravity_ribbon kart 8.126832540256146e-14 0.000025779078590471016 true
+
+node dev/qa/spin31.mjs  [exit 0]
+ok down cw 1 0.00 0 4.69 [ 0.42, 0.4, -4.67 ]
+ok down reverse 1 0.00 0 5.36 [ 2.61, 0.4, 4.68 ]
+ok up cw 0 0.00 0 1.70 [ 1.64, 0, -0.44 ]
+ok up reverse 0 0.00 0 1.70 [ 1.63, 0, 0.47 ]
+ok north cw 0 0.00 0 1.69 [ 1.69, 10.4, -0.09 ]
+ok north reverse 0 0.00 0 1.69 [ 1.68, 10.4, 0.12 ]
+ok south cw 0 0.00 0 1.42 [ 1.36, -10, -0.4 ]
+ok south reverse 0 0.00 0 1.42 [ 1.36, -10, 0.43 ]
+ok wrap cw 0 0.00 0 1.70 [ 1.7, 0.4, -0.09 ]
+ok wrap reverse 0 0.00 0 1.70 [ 1.7, 0.4, 0.12 ]
+ok rim cw 0 0.00 0 5.94 [ 5.86, -0, -0.97 ]
+ok rim reverse 0 0.00 0 5.94 [ 5.84, -0, 1.07 ]
+
+node dev/qa/gravity40/entry.mjs  [exit 0]
+{"x":-5.65,"supported":false,"accepted":false,"pulses":0,"ok":true}
+{"x":-4.9,"supported":false,"accepted":true,"pulses":1,"ok":true}
+{"x":-5.65,"supported":true,"accepted":false,"pulses":0,"ok":true}
+{"x":-4.9,"supported":true,"accepted":true,"pulses":1,"ok":true}
+
+node dev/qa/gravity40/held.mjs  [exit 0]
+{"localGravity":false,"returnHome":false,"blasts":[1.3506446028928519e-15],"released":true,"offset":1.404333387430686e-15,"air":0,"ok":true}
+{"localGravity":false,"returnHome":true,"blasts":[0],"released":true,"offset":1.4043333874306833e-15,"air":0,"ok":true}
+{"localGravity":true,"returnHome":false,"blasts":[1.3506446028928519e-15],"released":true,"offset":1.404333387430686e-15,"air":0,"ok":true}
+{"localGravity":true,"returnHome":true,"blasts":[0],"released":true,"offset":1.4043333874306833e-15,"air":0,"ok":true}
+
+node dev/qa/gravity40/transfer.mjs  [exit 0]
+{"variant":"normal","hz":20,"ok":true,"signals":[["depart",0.01],["fired",0.37],["arrive",0.67]],"fields":[["sky0",0.05],["sky1",0.7]],"air":9,"landing":0.85,"launch":[0,3.17982,20.74165],"lost":0,"toggled":false,"final":[0.21149,2.86942,10.15046],"goal":true,"peak":1.02231,"turn":25.53766,"camera":16.57674,"height":3.27903}
+{"variant":"normal","hz":60,"ok":true,"signals":[["depart",0.00833],["fired",0.36667],["arrive",0.66667]],"fields":[["sky0",0.01667],["sky1",0.66667]],"air":28,"landing":0.83333,"launch":[0,4.36408,20.94223],"lost":0,"toggled":false,"final":[0,2.8901,10.19545],"goal":true,"peak":0.37607,"turn":8.59437,"camera":5.60646,"height":3.28324}
+{"variant":"normal","hz":120,"ok":true,"signals":[["depart",0.00833],["fired",0.36667],["arrive",0.66667]],"fields":[["sky0",0.00833],["sky1",0.66667]],"air":55,"landing":0.825,"launch":[0,4.36408,20.94223],"lost":0,"toggled":false,"final":[0,2.8703,10.12744],"goal":true,"peak":0.19011,"turn":4.29718,"camera":2.81735,"height":3.28408}
+{"variant":"moving","hz":20,"ok":true,"signals":[["depart",0.01],["fired",0.37],["arrive",0.67]],"fields":[["sky0",0.05],["sky1",0.7]],"air":9,"landing":0.85,"launch":[0,3.17687,20.7423],"lost":0,"toggled":false,"final":[0.2319,3.24115,10.59287],"goal":true,"peak":1.02232,"turn":25.58305,"camera":16.49938,"height":3.27861}
+{"variant":"moving","hz":60,"ok":true,"signals":[["depart",0.00833],["fired",0.36667],["arrive",0.66667]],"fields":[["sky0",0.01667],["sky1",0.66667]],"air":28,"landing":0.83333,"launch":[0,4.36119,20.94287],"lost":0,"toggled":false,"final":[0.04832,3.25717,10.64292],"goal":true,"peak":0.37222,"turn":8.59437,"camera":5.84538,"height":3.28283}
+{"variant":"moving","hz":120,"ok":true,"signals":[["depart",0.00833],["fired",0.36667],["arrive",0.66667]],"fields":[["sky0",0.00833],["sky1",0.66667]],"air":56,"landing":0.83333,"launch":[0,4.36119,20.94287],"lost":0,"toggled":false,"final":[0.04742,3.23479,10.57145],"goal":true,"peak":0.19243,"turn":4.29718,"camera":2.92321,"height":3.28369}
+{"variant":"late","hz":20,"ok":true,"signals":[["depart",0.01],["fired",0.36],["arrive",0.56]],"fields":[["sky0",0.05],["sky1",0.6]],"air":9,"landing":0.85,"launch":[0,2.66156,20.6745],"lost":0,"toggled":true,"final":[0.0733,2.95559,10.49097],"goal":true,"peak":1.11623,"turn":26.74624,"camera":17.83452,"height":3.25184}
+{"variant":"late","hz":60,"ok":true,"signals":[["depart",0.00833],["fired",0.35833],["arrive",0.55833]],"fields":[["sky0",0.01667],["sky1",0.56667]],"air":26,"landing":0.8,"launch":[0,3.89533,20.94865],"lost":0,"toggled":true,"final":[0.2813,2.87636,10.19538],"goal":true,"peak":0.39031,"turn":8.59437,"camera":6.06205,"height":3.26328}
+{"variant":"late","hz":120,"ok":true,"signals":[["depart",0.00833],["fired",0.35833],["arrive",0.55833]],"fields":[["sky0",0.00833],["sky1",0.55833]],"air":53,"landing":0.8,"launch":[0,4.21068,20.97743],"lost":0,"toggled":true,"final":[0.2684,2.85797,10.12825],"goal":true,"peak":0.2016,"turn":4.29718,"camera":3.0305,"height":3.26368}
+{"variant":"cut","hz":20,"ok":true,"signals":[["depart",0.01],["fired",0.37],["arrive",0.61]],"fields":[["sky0",0.05],["sky1",0.65]],"air":9,"landing":0.85,"launch":[0,3.17982,20.74165],"lost":0,"toggled":true,"final":[0.39838,2.89112,10.30521],"goal":true,"peak":1.07629,"turn":30.42419,"camera":18.1027,"height":3.27903}
+{"variant":"cut","hz":60,"ok":true,"signals":[["depart",0.00833],["fired",0.36667],["arrive",0.575]],"fields":[["sky0",0.01667],["sky1",0.58333]],"air":27,"landing":0.81667,"launch":[0,4.36408,20.94223],"lost":0,"toggled":true,"final":[0.27643,2.86649,10.15926],"goal":true,"peak":0.412,"turn":8.59437,"camera":5.69581,"height":3.28324}
+{"variant":"cut","hz":120,"ok":true,"signals":[["depart",0.00833],["fired",0.36667],["arrive",0.56667]],"fields":[["sky0",0.00833],["sky1",0.56667]],"air":52,"landing":0.8,"launch":[0,4.36408,20.94223],"lost":0,"toggled":true,"final":[0.24223,2.86929,10.15826],"goal":true,"peak":0.20792,"turn":4.29718,"camera":2.9081,"height":3.28408}

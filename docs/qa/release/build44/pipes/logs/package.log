@@ -1,0 +1,126 @@
+> toybox@1.0.0 build
+> vite build --outDir dist44
+
+vite v5.4.21 building for production...
+[manifest] 4082 lazy defs, 814 ext ids, 66 parts with deps (carni,champ,cloud,crumb,dune,fern,fold,frost,gloom,gulch,realm,star,stomp,tide,volt | champ,fern,volt | champ | champ,fern,gloom,gulch,realm,star,tide,volt | star | champ,crumb,dune,fern,fold,frost,gloom,gulch,realm,star,stomp,tide,volt), 73 showcases, 25 pack stubs, 3270 KB in 45139 ms
+transforming...
+✓ 1049 modules transformed.
+rendering chunks...
+[plugin:vite:reporter] [plugin vite:reporter]
+(!) src/kits/kart/physics/index.js is dynamically imported by src/parts/kit_kart_track.js but also statically imported by src/kits/kart/index.js, src/kits/kart/track/editor.js, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter]
+(!) src/kits/load.js is dynamically imported by src/packs/heads/mode.js, src/packs/heads/puzzle.js, src/packs/heads/quest.js, src/packs/heads/rpg.js, src/packs/heads/view.js, src/packs/index.js, src/parts/kit_cards.js but also statically imported by src/editor/CalendarSettings.js, src/editor/Palette.js, src/parts/kit_home.js, src/parts/kit_rpg.js, src/play/World.js, src/registry.js, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter]
+(!) src/game/GameProject.js is dynamically imported by src/packs/heads/mode.js, src/school/lib.js but also statically imported by src/App.js, src/core/share/index.js, src/editor/Editor.js, src/editor/EditorUI.js, src/editor/TitleScreen.js, src/editor/game/GameBoard.js, src/editor/game/GameDoctorPanel.js, src/editor/game/InspectGame.js, src/editor/game/ThreadStudio.js, src/editor/game/TitleDesigner.js, src/editor/game/UnlockRules.js, src/editor/game/templates.js, src/editor/share/ExportDialog.js, src/editor/share/ImportDialog.js, src/editor/share/actions.js, src/editor/share/install.js, src/front/Front.js, src/front/attract.js, src/front/games.js, src/front/settings.js, src/game/GameRunner.js, src/game/copy.js, src/game/progress.js, src/games/index.js, src/packs/heads/view.js, src/ui/PauseOverlay.js, src/ui/library/Library.js, src/ui/library/store.js, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter]
+(!) src/audio/Sfx.js is dynamically imported by src/audio/mixerUi.js, src/input/MenuNav.js but also statically imported by src/App.js, src/editor/Brushes.js, src/editor/Editor.js, src/editor/game/TitleDesigner.js, src/editor/panels/rulesPanel.js, src/franchises/_base/fun.js, src/front/Front.js, src/front/settings.js, src/game/GameRunner.js, src/gfx/environment.js, src/systems/music.js, src/ui/Hud.js, src/ui/PauseOverlay.js, src/ui/arcade/engine.js, src/ui/game/common.js, src/ui/hud/bossbar.js, src/ui/photo.js, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist44/index.html                      1.39 kB │ gzip:   0.83 kB
+dist44/assets/index.css              139.51 kB │ gzip:  27.97 kB
+dist44/assets/game-buttonwood.js       6.88 kB │ gzip:   3.46 kB
+dist44/assets/game-underclock.js       8.11 kB │ gzip:   4.28 kB
+dist44/assets/games.js                 8.43 kB │ gzip:   3.68 kB
+dist44/assets/game-unboxing.js         9.75 kB │ gzip:   4.57 kB
+dist44/assets/game-unboxing-w4.js      9.83 kB │ gzip:   4.37 kB
+dist44/assets/game-arcade.js          10.68 kB │ gzip:   4.96 kB
+dist44/assets/game-unboxing-w3.js     10.93 kB │ gzip:   4.84 kB
+dist44/assets/game-unboxing-w8.js     11.89 kB │ gzip:   5.44 kB
+dist44/assets/game-unboxing-w7.js     12.04 kB │ gzip:   5.45 kB
+dist44/assets/game-unboxing-w2.js     12.16 kB │ gzip:   5.30 kB
+dist44/assets/game-unboxing-w5.js     12.56 kB │ gzip:   5.56 kB
+dist44/assets/game-unboxing-w6.js     12.93 kB │ gzip:   5.75 kB
+dist44/assets/game-unboxing-w1.js     13.88 kB │ gzip:   5.74 kB
+dist44/assets/game-palbound.js        14.71 kB │ gzip:   7.56 kB
+dist44/assets/game-school.js          16.83 kB │ gzip:   5.99 kB
+dist44/assets/kit-view.js             66.19 kB │ gzip:  26.03 kB
+dist44/assets/game-grandprix.js       72.87 kB │ gzip:  49.83 kB
+dist44/assets/front.js                74.42 kB │ gzip:  24.91 kB
+dist44/assets/kit-mode.js            103.18 kB │ gzip:  37.58 kB
+dist44/assets/kit-puzzle.js          105.81 kB │ gzip:  40.64 kB
+dist44/assets/school.js              113.50 kB │ gzip:  39.55 kB
+dist44/assets/kit-quest.js           168.53 kB │ gzip:  60.65 kB
+dist44/assets/kit-rpg.js             222.43 kB │ gzip:  80.11 kB
+dist44/assets/kit-cards.js           238.88 kB │ gzip:  84.91 kB
+dist44/assets/game-gauntlet.js       244.87 kB │ gzip:  39.13 kB
+dist44/assets/kit-challenge.js       254.80 kB │ gzip:  82.84 kB
+dist44/assets/fr-star.js             287.39 kB │ gzip:  97.24 kB
+dist44/assets/fr-volt.js             289.03 kB │ gzip:  97.76 kB
+dist44/assets/fr-gulch.js            291.06 kB │ gzip:  95.60 kB
+dist44/assets/fr-crumb.js            309.06 kB │ gzip: 104.31 kB
+dist44/assets/fr-tide.js             314.60 kB │ gzip: 103.83 kB
+dist44/assets/kit-home.js            316.20 kB │ gzip: 117.41 kB
+dist44/assets/fr-frost.js            316.37 kB │ gzip: 106.68 kB
+dist44/assets/fr-fold.js             321.76 kB │ gzip: 109.70 kB
+dist44/assets/fr-gloom.js            323.02 kB │ gzip: 105.23 kB
+dist44/assets/fr-stomp.js            336.42 kB │ gzip: 112.52 kB
+dist44/assets/fr-dune.js             337.00 kB │ gzip: 114.56 kB
+dist44/assets/fr-realm.js            342.76 kB │ gzip: 109.91 kB
+dist44/assets/kit-battle.js          343.41 kB │ gzip: 123.84 kB
+dist44/assets/fr-fern.js             347.20 kB │ gzip: 114.73 kB
+dist44/assets/fr-cloud.js            351.00 kB │ gzip: 118.78 kB
+dist44/assets/fr-carni.js            361.32 kB │ gzip: 120.41 kB
+dist44/assets/fr-champ.js            382.52 kB │ gzip: 130.19 kB
+dist44/assets/kit-kart.js            414.13 kB │ gzip: 147.92 kB
+dist44/assets/extras.js              620.48 kB │ gzip: 221.07 kB
+dist44/assets/three.js               714.67 kB │ gzip: 183.70 kB
+dist44/assets/play.js                746.88 kB │ gzip: 251.42 kB
+dist44/assets/shows.js             1,018.50 kB │ gzip: 185.73 kB
+dist44/assets/app.js               1,219.68 kB │ gzip: 423.63 kB
+dist44/assets/editor.js            1,389.84 kB │ gzip: 481.79 kB
+dist44/assets/meta.js              1,801.31 kB │ gzip: 389.39 kB
+dist44/assets/meadow.js            2,793.14 kB │ gzip: 977.58 kB
+✓ built in 4m 46s
+52 offline modules 19220337 bytes
+
+w3_chunks: 1037 files, 3896 relative static imports; chunks editor 65, extras 40, meadow 181, front 10, games 6, game-arcade 1, game-buttonwood 1, game-gauntlet 3, game-grandprix 5, game-palbound 1, game-school 2, game-unboxing 2, game-unboxing-w1 1, game-unboxing-w2 1, game-unboxing-w3 1, game-unboxing-w4 1, game-unboxing-w5 1, game-unboxing-w6 1, game-unboxing-w7 1, game-unboxing-w8 1, game-underclock 1, kit-battle 30, kit-cards 17, kit-challenge 6, kit-home 20, kit-kart 19, kit-mode 12, kit-puzzle 9, kit-quest 11, kit-rpg 15, kit-view 10, play 55, school 18, app 130
+built: 52 built chunks (dist44), app.js imports three.js, 0 cycle(s)
+  editor.js -> app.js meadow.js three.js meta.js kit-battle.js games.js
+  extras.js -> three.js app.js meadow.js
+  fr-carni.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-champ.js -> three.js app.js meadow.js extras.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-cloud.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-crumb.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-dune.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-fern.js -> meadow.js three.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-fold.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-frost.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-gloom.js -> app.js three.js meadow.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-gulch.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-realm.js -> app.js meadow.js three.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-star.js -> app.js meadow.js three.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-stomp.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-tide.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-volt.js -> app.js three.js meadow.js kit-quest.js kit-kart.js kit-challenge.js
+  game-arcade.js -> meadow.js games.js three.js app.js
+  game-buttonwood.js -> games.js app.js three.js
+  game-gauntlet.js -> games.js app.js three.js
+  game-grandprix.js -> games.js app.js three.js
+  game-palbound.js -> games.js app.js three.js
+  game-school.js -> games.js app.js three.js
+  game-unboxing-w1.js -> games.js app.js three.js
+  game-unboxing-w2.js -> games.js app.js three.js
+  game-unboxing-w3.js -> games.js app.js three.js
+  game-unboxing-w4.js -> games.js app.js three.js
+  game-unboxing-w5.js -> games.js app.js three.js
+  game-unboxing-w6.js -> games.js app.js three.js
+  game-unboxing-w7.js -> games.js app.js three.js
+  game-unboxing-w8.js -> games.js app.js three.js
+  game-unboxing.js -> app.js games.js three.js
+  game-underclock.js -> games.js app.js three.js
+  kit-battle.js -> three.js app.js meadow.js
+  kit-cards.js -> app.js meadow.js three.js
+  kit-challenge.js -> three.js meadow.js app.js
+  kit-home.js -> three.js meadow.js app.js
+  kit-kart.js -> app.js three.js meadow.js
+  kit-mode.js -> three.js app.js meadow.js
+  kit-puzzle.js -> three.js app.js meadow.js
+  kit-quest.js -> app.js three.js meadow.js kit-challenge.js
+  kit-rpg.js -> app.js three.js meadow.js
+  kit-view.js -> meadow.js three.js app.js
+  play.js -> meadow.js three.js app.js
+
+[w3_chunks] PASS: no static import from app into a lazy chunk (1037 files); 52 built chunks (dist44), app.js imports three.js, 0 cycle(s)
