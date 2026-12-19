@@ -767,7 +767,8 @@ export class World {
     }
     updatePassages(this,p,dt);
     const eyes=this.ctx.firstPerson?.prepare(dt,cameraInput);
-    if(!eyes)try { if(p?.gravityFrame&&(!this.ctx.kits?.view?.kind||this.ctx.kits.view.kind==='free'))this.gravity.run(p,()=>this.camera.update(dt,cameraInput));else this.camera.update(dt, cameraInput); } catch (e) { console.error(e); }
+    if (eyes) this.camera.rig?.resetStats?.();
+    else try { if(p?.gravityFrame&&(!this.ctx.kits?.view?.kind||this.ctx.kits.view.kind==='free'))this.gravity.run(p,()=>this.camera.update(dt,cameraInput));else this.camera.update(dt, cameraInput); } catch (e) { console.error(e); }
     this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
     if(!eyes)this.gravity?.camera(dt);
     this.ctx.kits?.view?.afterCamera?.();
