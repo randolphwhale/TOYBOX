@@ -1,0 +1,109 @@
+{"name":"switch down 0.25x 20Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch down 1x 60Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch down 4x 120Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch up 0.25x 20Hz","drift":0.05,"rendered":0.05,"query":0.05,"upError":0,"toggles":8,"ok":false}
+{"name":"switch up 1x 60Hz","drift":0.2,"rendered":0.2,"query":0.2,"upError":0,"toggles":8,"ok":false}
+{"name":"switch up 4x 120Hz","drift":0.8,"rendered":0.8,"query":0.8,"upError":0,"toggles":8,"ok":false}
+{"name":"switch right 0.25x 20Hz","drift":0.0353553,"rendered":0.0353553,"query":0.0353553,"upError":0,"toggles":8,"ok":false}
+{"name":"switch right 1x 60Hz","drift":0.1414214,"rendered":0.1414214,"query":0.1414214,"upError":0,"toggles":8,"ok":false}
+{"name":"switch right 4x 120Hz","drift":0.5656854,"rendered":0.5656854,"query":0.5656854,"upError":0,"toggles":8,"ok":false}
+{"name":"switch left 0.25x 20Hz","drift":0.0353553,"rendered":0.0353553,"query":0.0353553,"upError":0,"toggles":8,"ok":false}
+{"name":"switch left 1x 60Hz","drift":0.1414214,"rendered":0.1414214,"query":0.1414214,"upError":0,"toggles":8,"ok":false}
+{"name":"switch left 4x 120Hz","drift":0.5656854,"rendered":0.5656854,"query":0.5656854,"upError":0,"toggles":8,"ok":false}
+{"name":"switch front 0.25x 20Hz","drift":0.0353553,"rendered":0.0353553,"query":0.0353553,"upError":0,"toggles":8,"ok":false}
+{"name":"switch front 1x 60Hz","drift":0.1414214,"rendered":0.1414214,"query":0.1414214,"upError":0,"toggles":8,"ok":false}
+{"name":"switch front 4x 120Hz","drift":0.5656854,"rendered":0.5656854,"query":0.5656854,"upError":0,"toggles":8,"ok":false}
+{"name":"switch back 0.25x 20Hz","drift":0.0353553,"rendered":0.0353553,"query":0.0353553,"upError":0,"toggles":8,"ok":false}
+{"name":"switch back 1x 60Hz","drift":0.1414214,"rendered":0.1414214,"query":0.1414214,"upError":0,"toggles":8,"ok":false}
+{"name":"switch back 4x 120Hz","drift":0.5656854,"rendered":0.5656854,"query":0.5656854,"upError":0,"toggles":8,"ok":false}
+{"name":"proj_seed right","drift":0.212132,"rendered":0.212132,"query":0,"upError":0,"toggles":8,"ok":false}
+{"name":"proj_seed up","drift":0.3,"rendered":0.3,"query":0,"upError":0,"toggles":8,"ok":false}
+{"name":"proj_cannonball right","drift":0.7071068,"rendered":0.7071068,"query":0,"upError":0,"toggles":8,"ok":false}
+{"name":"proj_cannonball up","drift":1,"rendered":1,"query":0,"upError":0,"toggles":8,"ok":false}
+{"name":"fire down","birth":0,"step":0,"mesh":0,"distinct":true,"ok":true}
+{"name":"fire up","birth":0.2,"step":0,"mesh":0,"distinct":true,"ok":false}
+{"name":"fire right","birth":0.1414214,"step":0,"mesh":0,"distinct":true,"ok":false}
+{"name":"fire left","birth":0.1414214,"step":0,"mesh":0,"distinct":true,"ok":false}
+{"name":"fire front","birth":0.1414214,"step":0,"mesh":0,"distinct":true,"ok":false}
+{"name":"fire back","birth":0.1414214,"step":0,"mesh":0,"distinct":true,"ok":false}
+{"name":"retention at the edge","active":18,"error":0.4,"ok":false}
+{"name":"radial flight","peak":0.5656854,"rendered":0.5656854,"angle":0.7445809,"steps":85,"gap":0,"ok":false}
+{"name":"stuck arrow","before":[12,5.12,1.88],"offset":0.24,"rotation":3.1415927,"ok":false}
+{"cases":31,"failed":["switch up 0.25x 20Hz","switch up 1x 60Hz","switch up 4x 120Hz","switch right 0.25x 20Hz","switch right 1x 60Hz","switch right 4x 120Hz","switch left 0.25x 20Hz","switch left 1x 60Hz","switch left 4x 120Hz","switch front 0.25x 20Hz","switch front 1x 60Hz","switch front 4x 120Hz","switch back 0.25x 20Hz","switch back 1x 60Hz","switch back 4x 120Hz","proj_seed right","proj_seed up","proj_cannonball right","proj_cannonball up","fire up","fire right","fire left","fire front","fire back","retention at the edge","radial flight","stuck arrow"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'switch up 0.25x 20Hz',
++   'switch up 1x 60Hz',
++   'switch up 4x 120Hz',
++   'switch right 0.25x 20Hz',
++   'switch right 1x 60Hz',
++   'switch right 4x 120Hz',
++   'switch left 0.25x 20Hz',
++   'switch left 1x 60Hz',
++   'switch left 4x 120Hz',
++   'switch front 0.25x 20Hz',
++   'switch front 1x 60Hz',
++   'switch front 4x 120Hz',
++   'switch back 0.25x 20Hz',
++   'switch back 1x 60Hz',
++   'switch back 4x 120Hz',
++   'proj_seed right',
++   'proj_seed up',
++   'proj_cannonball right',
++   'proj_cannonball up',
++   'fire up',
++   'fire right',
++   'fire left',
++   'fire front',
++   'fire back',
++   'retention at the edge',
++   'radial flight',
++   'stuck arrow'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-1o3xyiqi/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-1o3xyiqi/dev/qa/flight45/shots.mjs:94:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'switch up 0.25x 20Hz',
+    'switch up 1x 60Hz',
+    'switch up 4x 120Hz',
+    'switch right 0.25x 20Hz',
+    'switch right 1x 60Hz',
+    'switch right 4x 120Hz',
+    'switch left 0.25x 20Hz',
+    'switch left 1x 60Hz',
+    'switch left 4x 120Hz',
+    'switch front 0.25x 20Hz',
+    'switch front 1x 60Hz',
+    'switch front 4x 120Hz',
+    'switch back 0.25x 20Hz',
+    'switch back 1x 60Hz',
+    'switch back 4x 120Hz',
+    'proj_seed right',
+    'proj_seed up',
+    'proj_cannonball right',
+    'proj_cannonball up',
+    'fire up',
+    'fire right',
+    'fire left',
+    'fire front',
+    'fire back',
+    'retention at the edge',
+    'radial flight',
+    'stuck arrow'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
