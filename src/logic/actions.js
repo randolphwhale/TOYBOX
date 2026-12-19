@@ -301,7 +301,17 @@ export const ACTIONS = {
   },
   startRace(X, a) {
     const spec = { race: a.value ?? null };
-    for (const k of ['race', 'racing', 'kart']) if (typeof X.ctx[k]?.start === 'function') { try { X.ctx[k].start(spec.race); return; } catch (err) {} }
+    // Loading the action installs the kart kit even in a level with
+    // just a legacy circuit gate. An idle kit without a grid declines.
+    // Legacy starts return void, and a live countdown owns repeat taps.
+    const tried = new Set();
+    for (const controller of [X.ctx.race, X.ctx.racing, X.ctx.kart]) {
+      if (typeof controller?.start !== 'function' || tried.has(controller)) continue;
+      tried.add(controller);
+      if (controller.busy) return;
+      try { if (controller.start(spec.race) !== false) return; }
+      catch (err) { X.log?.('Race start failed: ' + err.message, 'warn'); }
+    }
     X.ctx.events?.emit?.('startRace', spec);
   },
   setBehaviour(X, a, info) {

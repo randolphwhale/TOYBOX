@@ -192,6 +192,14 @@ export class KartRace {
   }
   // ------------------------------------------------------------------ start
   start(spec) {
+    // A rule can pick a specific grid by track name. Unknown or shared
+    // names keep the selected grid (including the current cup round).
+    const key = typeof spec === 'string' ? spec.trim().toLowerCase() : '';
+    if (key && (this.state === 'grid' || this.state === 'idle')) {
+      const matches = this.ctrls.filter(c => c.alive !== false && !c.inactive &&
+        String(c.part.props?.trackName || '').trim().toLowerCase() === key);
+      if (matches.length === 1 && matches[0] !== this.ctrl) this._use(matches[0]);
+    }
     if (!this.ctrl) { const c = this.ctrls[0]; if (!c) return false; this._use(c); }
     if (!this.built) this.build();
     if (this.state === 'done') { this.restart(); return true; }

@@ -110,7 +110,7 @@ export const ACTION_UI = {
   playCutscene: { fam: 'Story', t: ['play the cutscene', S('value', 'cutscene')] },
   cameraHint: { fam: 'Story', t: ['point the camera at', S('group', 'group'), 'for', S('value', 'sec', { d: 2 })], targeted: false, make: (g) => ({ group: g, value: 2 }) },
   startBattle: { fam: 'Story', t: ['start a battle with', S('value', 'text', { ph: 'Rook' })], make: () => ({ value: '' }) },
-  startRace: { fam: 'Story', t: ['start the race', S('value', 'text', { ph: 'Cup 1' })], make: () => ({ value: '' }) },
+  startRace: { fam: 'Story', t: ['start the race', S('value', 'text', { ph: 'Track name (optional)' })], make: () => ({ value: '' }) },
   music: { fam: 'World', t: ['change the music to', S('value', 'enum', { opts: MUSIC, d: 'disco' })], make: () => ({ value: 'disco' }) },
   sky: { fam: 'World', t: ['change the sky to', S('value', 'enum', { opts: SKY, d: 'sunset' })], make: () => ({ value: 'sunset' }) },
   calendarDate: { fam:'Time', t:['set date to', S('value','text',{ph:'2026-06-01'})], make:()=>({value:'2026-06-01'}) },
