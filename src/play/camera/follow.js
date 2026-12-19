@@ -77,6 +77,17 @@ export class Follow {
     const sc = p.scale || 1, feet = p.pos.y, world = rig.ctx.world;
     this.time += dt;
     if (this.lastPos && this.lastPos.distanceToSquared(p.pos) > 144) { this.lastPos.copy(p.pos); return 'snap'; }
+    // A boosted pipe can cover most of the shot in one frame. Carry the
+    // excess translation as with a moving platform. Leave up to 14 m/s for
+    // the ordinary springs so gentle climbs retain their familiar easing.
+    if (rig.ctx.worldRef?.pipes?.ride && this.lastPos && dt > 0) {
+      const shift = _o.subVectors(p.pos, this.lastPos), distance = shift.length();
+      if (distance > 14 * dt) {
+        shift.multiplyScalar(1 - 14 * dt / distance);
+        this.focus.add(shift);
+        this.rawY += shift.y; this.lineY += shift.y; this.gY += shift.y;
+      }
+    }
     (this.lastPos ||= p.pos.clone()).copy(p.pos);
     const cls = classify(p); this.prevCls = this.cls; this.cls = cls;
     // wall-jump chains (>= 2 kicks within 1.2 s): vertical follow, no yaw align (autoAlign reads wallChain / sinceWall)

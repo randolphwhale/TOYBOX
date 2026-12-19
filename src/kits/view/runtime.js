@@ -128,7 +128,15 @@ export function createView(ctx, world) {
     const lx = clamp(_l.x, -mx, mx), lz = clamp(_l.z, -mz, mz);
     room.world(lx, lz, pt); return pt;
   }
+  // A side camera ordinarily stays on the authored line. A pipe can cross
+  // the entire distance to that lens. Translate both ends of the shot until
+  // the rider has settled onto the destination layer (or the original lane).
+  let pipeOrigin = null;
+  on('respawn', () => { pipeOrigin = null; });
+  on('playerTeleported', () => { pipeOrigin = null; });
   function sidePose(p, R, dt, snap) {
+    const riding = !!world?.pipes?.ride;
+    if (snap || p.dead) pipeOrigin = null;
     const L = R.lane, S = cfg.side, dist = (R.dist || S.dist) * lensK('side');
     const sAlong = laneS(L, p.pos), vA = p.vel.x * L.ax + p.vel.z * L.az;
     if (Math.abs(vA) > 1.6) cam.laDir = vA > 0 ? 1 : -1;
@@ -136,18 +144,29 @@ export function createView(ctx, world) {
     cam.la = snap ? laT : damp(cam.la, laT, 0.75, dt);
     // vertical platform lock: the camera height changes when the hero lands on a new height, or leaves the safe band
     const st = p.stateClass || 'ground', y = p.pos.y;
-    if (cam.groundY == null || snap) cam.groundY = y;
+    if (cam.groundY == null || snap || riding) cam.groundY = y;
     else if ((st === 'ground' && p.grounded) || st === 'climb' || st === 'swim' || CLIMBISH.has(p.state)) cam.groundY = y;
     else if (y < cam.groundY - 2.2) cam.groundY = y + 2.2 * 0.5;
     else if (y > cam.groundY + 4.2) cam.groundY = y - 4.2;
     const fy = cam.groundY + S.height;
-    cam.focusY = cam.focusY == null || snap ? fy : damp(cam.focusY, fy, y < cam.focusY - S.height - 1 ? 0.08 : 0.28, dt);
+    cam.focusY = cam.focusY == null || snap ? fy : damp(cam.focusY, fy, riding ? .055 : y < cam.focusY - S.height - 1 ? 0.08 : 0.28, dt);
+    // A typed jet speed can move several metres in one frame. Retain the
+    // ordinary easing at low speed and carry excess shaft motion with the lens.
+    if (riding) cam.focusY = clamp(cam.focusY, fy - 1.45, fy + 1.45);
     let along = sAlong + cam.la;
     if (R.bounds) { const half = dist * Math.tan((VIEW_FOV.side / 2) * DEG) * ASPECT * 0.92; _v.set(L.ox + L.ax * along, 0, L.oz + L.az * along); bound(R.bounds, _v, half, 0.01); along = laneS(L, _v); }
     const depth = R.key === 'side' ? layerDepth(L, V.layer) : 0;
+    let focus = depth, shift = 0;
+    if (riding || pipeOrigin != null) {
+      pipeOrigin ??= depth;
+      focus = laneD(L, p.pos);
+      if (!riding) pipeOrigin = damp(pipeOrigin, depth, .32, dt);
+      shift = focus - pipeOrigin;
+      if (!riding && Math.abs(shift) < .08 && Math.abs(focus - depth) < .08) pipeOrigin = null;
+    }
     const bx = L.ox + L.ax * along, bz = L.oz + L.az * along;
-    wantLook.set(bx + L.cx * depth, cam.focusY, bz + L.cz * depth);
-    wantPos.set(bx + L.cx * dist, cam.focusY + dist * Math.tan(7 * DEG), bz + L.cz * dist);
+    wantLook.set(bx + L.cx * focus, cam.focusY, bz + L.cz * focus);
+    wantPos.set(bx + L.cx * (dist + shift), cam.focusY + dist * Math.tan(7 * DEG), bz + L.cz * (dist + shift));
   }
   function topPose(p, R, dt, snap) {
     const T = cfg.top, Y = R.yaw, fx = Math.sin(Y), fz = Math.cos(Y), pitch = T.pitch * DEG, dist = (R.dist || T.dist) * lensK('top');
@@ -157,6 +176,10 @@ export function createView(ctx, world) {
     if (R.bounds) bound(R.bounds, _v, dist * Math.tan((VIEW_FOV.top / 2) * DEG) * ASPECT * 0.85, dist * Math.tan((VIEW_FOV.top / 2) * DEG) * 0.7);
     if (!cam.hasFocus || snap) { cam.focus.copy(_v); cam.hasFocus = true; }
     else { cam.focus.x = damp(cam.focus.x, _v.x, 0.14, dt); cam.focus.z = damp(cam.focus.z, _v.z, 0.14, dt); cam.focus.y = damp(cam.focus.y, _v.y, 0.3, dt); }
+    if (world?.pipes?.ride) {
+      const lag = cam.focus.distanceTo(_v), limit = dist * .16;
+      if (lag > limit) cam.focus.lerp(_v, 1 - limit / lag);
+    }
     wantLook.set(cam.focus.x, cam.focus.y + 0.6, cam.focus.z);
     wantPos.set(cam.focus.x - fx * dist * Math.cos(pitch), cam.focus.y + 0.6 + dist * Math.sin(pitch), cam.focus.z - fz * dist * Math.cos(pitch));
   }
@@ -217,8 +240,19 @@ export function createView(ctx, world) {
       let dur = N.blend ?? 0.8;
       const rt = N.blend !== 0 && N.room && cfg.preset === 'rooms' && prevKind !== 'free' && oldRoom && roomChanged ? (N.room.transition === 'level' ? cfg.rooms.transition : N.room.transition) : null;
       if (rt === 'cut') dur = 0;
-      if (rt === 'flip') { dur = 0; hud.flash(0.22); try { p.hold?.('view-room', { hide: false }); } catch (e) {} scroll = { t: 0, dur: 0.16, hold: true, from: p.pos.clone(), to: p.pos.clone() }; }
-      if (rt === 'scroll') { dur = 0.75; startScroll(p, dur); }
+      // Preserve the room's camera transition. The pipe already owns the
+      // crossing, so a second hold mustn't take the player out of the tube.
+      if (rt === 'flip') {
+        dur = 0; hud.flash(0.22);
+        if (!world?.pipes?.ride) {
+          try { p.hold?.('view-room', { hide: false }); } catch (e) {}
+          scroll = { t: 0, dur: 0.16, hold: true, from: p.pos.clone(), to: p.pos.clone() };
+        }
+      }
+      if (rt === 'scroll') {
+        dur = world?.pipes?.ride ? .35 : .75;
+        if (!world?.pipes?.ride) startScroll(p, dur);
+      }
       if (rt) V.stats.transitions++;
       cam.arc = null;
       cam.followBlend = !rt && prevKind !== 'room' && N.kind !== 'room';
@@ -313,6 +347,29 @@ export function createView(ctx, world) {
     if (V.liveIn(r) === 0) { r.cleared = true; V.stats.cleared++; fire('roomCleared', { group: r.name || r.key, value: r.name || r.key }); sfx('chime', { pitch: 1.1 }); hud.room((r.name ? r.name + ': ' : '') + 'clear!'); }
   }
 
+  // Let the pipe preview the short alignment onto a destination plane.
+  // A flip excursion remains attached to its original return layer.
+  V.pipeDestination = (at,frame) => {
+    const L = levelLane;
+    if (excursion || layerAnim || scroll || L.layers < 2 || resolve({pos:at}).key !== 'side') return;
+    const across = new THREE.Vector3(L.cx,0,L.cz);
+    if (frame?.q) across.applyQuaternion(frame.q);
+    const d = at.dot(across) - _w.set(L.ox, L.oy || 0, L.oz).dot(across);
+    const to = clamp(Math.round(-d / L.spacing), 0, L.layers - 1);
+    const shift = layerDepth(L, to) - d;
+    if (to === V.layer || Math.abs(shift) >= Math.min(1.6, L.spacing / 2)) return;
+    return {to, shift:across.multiplyScalar(shift)};
+  };
+  V.arriveByPipe = p => {
+    if (!p || p.dead || p.mounted) return;
+    const to = V.pipeDestination(p.pos,p.gravityFrame)?.to;
+    if (to == null) return;
+    V.layer = to;
+    hud.layer(to, levelLane.layers);
+    const value = String(to + 1);
+    fire('layerChanged', {group:value, value});
+  };
+
   // ------------------------------------------------------------------------------------------------ layers + doors
   V.canUseDoor = (door) => {
     const p = P(); if (!p || layerAnim || R.kind !== 'side' || R.key !== 'side' || levelLane.layers < 2) return false;
@@ -402,7 +459,7 @@ export function createView(ctx, world) {
     if (lo?.setFacingProvider) unFacing = lo.setFacingProvider(() => (aimActive() ? aimYaw() : null));
   }
   // ------------------------------------------------------------------------------------------------ aim
-  const aimActive = () => R.kind === 'side' || R.kind === 'top' || R.kind === 'room';
+  const aimActive = () => !world?.pipes?.ride && (R.kind === 'side' || R.kind === 'top' || R.kind === 'room');
   const aimYaw = () => { const d = V.aim.dir; if (R.kind === 'side' && R.lane) { const s = d.x * R.lane.ax + d.z * R.lane.az; return Math.atan2(R.lane.ax * (s >= 0 ? 1 : -1), R.lane.az * (s >= 0 ? 1 : -1)); } return Math.atan2(d.x, d.z); };
   V.aimDir = () => V.aim.dir.clone(); V.aimYaw = aimYaw; V.aimActive = aimActive;
   let S = null; try { S = getAim(ctx); } catch (e) { S = null; }
