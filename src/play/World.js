@@ -2,7 +2,8 @@ import {setupPassage,updatePassages} from '../gfx/passage.js';
 import {Possession} from './Possession.js';
 import {resumeRoute,blendRoute} from './borrowRecovery.js';
 import {FirstPerson} from './firstPerson.js';
-import {pipeNetwork} from '../parts/glassPipes.js';
+import {pipeNetwork} from './pipes/network.js';
+import {isGlassPipe} from '../parts/glassRoute.js';
 import {gravityPart} from './orbits.js';
 import {Gravity} from './gravity.js';
 import {registerGuides} from '../gfx/makerPins.js';
@@ -314,6 +315,7 @@ export class World {
     for (const ph of PHASES) { const a = this._sys[ph]; if (a.some((r) => r.sys === sys)) this._sys[ph] = a.filter((r) => r.sys !== sys); }
   }
   _disposeSystems() {
+    this.pipes?.dispose();this.pipes=null;
     this.borrow?.dispose();this.ctx.firstPerson?.dispose();this.ctx.firstPerson=null;
     this.gravity?.dispose();this.gravity=null;
     const all = [].concat(this._sys.pre, this._sys.world, this._sys.post);
@@ -518,6 +520,9 @@ export class World {
     this.entities.push(e);
     if (e.id) this.byId.set(e.id, e);
     if (this._built) this._v3Entity(e);
+    if (this._built && e.spawned && isGlassPipe(e.part?.type)) {
+      if (this.pipes) this.pipes.add(e); else this.pipes = pipeNetwork(this);
+    }
     this.events.emit('entitySpawned', e);
   }
   _place(e) {
@@ -784,6 +789,7 @@ export class World {
     this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
     if(!eyes)this.gravity?.camera(dt);
     this.ctx.kits?.view?.afterCamera?.();
+    this.pipes?.frame();
     try { if (p?.pos) this.deps.sfx?.setListener?.(p.pos); } catch (e) {}
     this._deathFlow(dt);
   }
