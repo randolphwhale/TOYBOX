@@ -117,9 +117,16 @@ class Cache extends Entity{
   if(!this.ready&&!this.wait){this.ready=true;this.object3D.traverse(m=>{if(m.name==='lit')m.visible=true})}
   if(!this.ready||p.dead||p.pos.distanceTo(this.pos)>1.5*this.scale.x||p.held)return;
   const eq=c.equipment,id=eq?.active,rec=eq?.activeRec;
-  if(rec?.clip>0&&Number.isFinite(rec.ammo)&&eq.ammo(id)<rec.ammo){
-   eq.addAmmo(id,Math.min(rec.ammo-eq.ammo(id),rec.clip*(t.clips??2)));c.game.toast?.('Resupplied • '+rec.label);
-  }else if(t.heal!==false&&c.game.hearts<c.game.maxHearts)c.game.heal(1);
+  // A stand's advertised capacity already includes the first magazine.
+  // A freshly stocked gun must not spend this cache or pulse its channel.
+  const missing=rec?.kind==='ranged'&&Number.isFinite(rec.ammo)
+    ?rec.ammo-eq.ammo(id)-eq.clip(id):0;
+  if(missing>0){
+   const unit=rec.clip||Math.max(1,Math.ceil(rec.ammo/5));
+   const count=Number.isFinite(t.clips)?Math.max(1,Math.min(8,Math.round(t.clips))):2;
+   const amount=Math.min(missing,unit*count);
+   eq.addAmmo(id,amount);c.game.toast?.('+'+amount+' • '+rec.label);
+  }else if(t.heal!==false&&(c.game.wound>0||c.game.hearts<c.game.maxHearts))c.game.heal(1);
   else return;
   this.ready=false;this.wait=t.reset??12;this.object3D.traverse(m=>{if(m.name==='lit')m.visible=false});
   if(t.output)c.signals.pulse(t.output);c.audio?.play?.('coin');
@@ -167,6 +174,6 @@ export const lookout=[
  ['beacon','Spotter Drone','A hovering lookout. Stay out of sight or it will pulse its alarm channel. Connect to a gate or trap.']].map(([k,name,desc])=>part('watch_'+k,name,desc,'enemies',guardModel,Lookout,{
  hp:num('Health',3,1,30),range:num('Sight range',28,3,80),focus:num('Lock time',1.35,.4,6,.05),rest:num('Recovery',1.8,.3,10,.1),
  ...(k==='beacon'?{}:{velocity:num('Shot speed ×',1,.3,2,.1),damage:num('Damage',1,1,5)}),disable:channel('Sleep while ON'),linger:num('Extra sleep (s)',0,0,60,.5),output:channel('On lock')},[1.4,1.8,1.7])),
- part('watch_supplies','Field Supplies','Walk close to stock the current weapon. Can also patch a wound when ammunition is full.','contraptions',cacheModel,Cache,{clips:num('Magazines',2,1,8),reset:num('Refill delay',12,1,90),heal:{type:'bool',label:'Offer healing',default:true},output:channel('On use')},[1.5,1.3,1]),
+ part('watch_supplies','Field Supplies','Refill the active weapon up to its pickup total. For loose rounds each magazine gives one fifth of the supply. Can heal when ammunition is full.','contraptions',cacheModel,Cache,{clips:num('Magazines',2,1,8),reset:num('Refill delay',12,1,90),heal:{type:'bool',label:'Offer healing',default:true},output:channel('On use')},[1.5,1.3,1]),
  part('watch_relay','Bullseye Relay','Hit the target with a projectile or attack to pulse a channel. Chain hits before the window closes.','contraptions',relayModel,Relay,{hits:num('Hits required',1,1,12),window:num('Time between hits',3,.3,12,.1),reset:num('Cooldown',2,.3,20,.1),output:channel('On success')},[1.3,1.65,.4])
 ];
