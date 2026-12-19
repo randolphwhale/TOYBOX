@@ -259,6 +259,14 @@ export class PlayerModel {
     this.trailHistN = 0; this.swingTrailT = 9; this.swCol = new THREE.Color();
     this.trail2 = m; // PlayerController adds model.trail2 next to the shadow (world space)
   }
+  // The avatar is posed in controller coordinates. The ribbons beside it
+  // live directly in the scene. Convert only each fresh sample, preserving
+  // older points when the player banks or a lane blend ends.
+  _trailPoint(v) {
+    const q=this.ctx.worldRef?.gravity?.inFrame?.q;
+    if(q)v.applyQuaternion(q);
+    if(this._p?._laneOffset)v.add(this._p._laneOffset);
+  }
   _swingTrailStep(dt) {
     const tr = this.swingTrail; if (!tr) return;
     if (!tr.parent && this.shadow.parent) this.shadow.parent.add(tr);
@@ -270,6 +278,7 @@ export class PlayerModel {
     for (let i = n - 1; i > 0; i--) { A[i].copy(A[i - 1]); B[i].copy(B[i - 1]); }
     this.root.updateMatrixWorld(true);
     this.tipNode.getWorldPosition(A[0]); this.baseNode.getWorldPosition(B[0]);
+    this._trailPoint(A[0]);this._trailPoint(B[0]);
     if (live) { this.trailHistN = Math.min(n, this.trailHistN + 1); }
     if (this.trailHistN < 2) { tr.visible = false; for (let i = 1; i < n; i++) { A[i].copy(A[0]); B[i].copy(B[0]); } return; }
     tr.visible = true;
@@ -483,6 +492,7 @@ export class PlayerModel {
     this.prevVel.copy(p.vel); this.leanX = this.leanZ = 0; this.sq = 1; this.sqV = 0;
     for (const k of JOINTS) this.cur[k] = 0;
     this.trailInit = false; this.trailA = 0;
+    this.trailHistN = 0; this.swingTrailT = 9;
   }
 
   // ---------- per-frame ----------
@@ -801,6 +811,7 @@ export class PlayerModel {
     // shift history every frame (cheap, N small); head = current chest position
     for (let i = n - 1; i > 0; i--) hist[i].copy(hist[i - 1]);
     hist[0].set(p.pos.x, p.pos.y + h, p.pos.z);
+    this._trailPoint(hist[0]);
     if (!this.trailInit || p.dead) { for (let i = 1; i < n; i++) hist[i].copy(hist[0]); this.trailInit = true; }
     if (this.trailA < 0.02) { tr.visible = false; return; }
     tr.visible = true;
