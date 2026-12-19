@@ -146,6 +146,9 @@ export class Gravity{
  constructor(w){
   this.w=w;this.groups=new Map();this.fields=[];this.devices=[];this.dials=[];this.bots=[];this.off=[];
   this.spawnFeet=true;
+  // Only an author's first placement can use the surface as the spawn
+  // anchor. A later field toggle or a launched actor keeps its centre.
+  this.placedEnemies=new WeakSet(w.entities.filter(e=>e.isEnemy&&e.body&&!e.spawned));
   this.off.push(w.events.on('respawn',()=>{this.spawnFeet=true}));
   this.visual=new Q();this.lastUp=up.clone();
   for(const e of w.entities){
@@ -279,12 +282,23 @@ export class Gravity{
    e._gravityField=f;
    if(!seam&&e===this.w.player&&f&&props(f).entered)this.w.signals.pulse(props(f).entered);
   }
+  const placed=enemy && this.placedEnemies.delete(e);
   const changed=(old?.q||id).angleTo(q)>.01&&!planet&&!e.isProjectile;
   if(changed){
    // Rotate about the body centre, not the feet. This also puts the new
    // soles just inside a chamber when leaving a ceiling.
    const offset=(e.height||e.body?.height||1)*.5;
    const pivot=at=>at.addScaledVector(up.clone().applyQuaternion(old?.q||id),offset).addScaledVector(up.clone().applyQuaternion(q),-offset);
+   if(enemy && !keepFeet && placed){
+    // Pivoting a just-placed tall enemy into its supporting slab can
+    // push it out of the bottom or even sideways to the nearest edge.
+    // Retain feet only on a real, clear support. Preserve older airborne
+    // spawns, displaced starts and the normal live transfer convention.
+    const opts={ignore:e,stepClear:.035,skin:.01};
+    const frame={q,orbit};
+    keepFeet=!!this.groundAt(frame,pos,.14,opts) &&
+      !this.standBlocker(frame,pos,e.body.radius,2*offset,opts);
+   }
    if(keepFeet&&spawn){
     // Some legacy inverted starts are authored just above a normal
     // floor. Keep the old pivot only if it clears an embedded body.
