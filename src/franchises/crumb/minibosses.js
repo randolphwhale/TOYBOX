@@ -1,4 +1,4 @@
-import {startPulse,drawPulse} from '../../play/pulseMesh.js';
+import {startPulse,drawPulse,pulseMesh} from '../../play/pulseMesh.js';
 // crumb Wave 4 minibosses (docs/design/franchises_B.md 2.2). Both read the Heat & Chill field (heat.js) and fight in a readable cycle.
 //   Souffle Sultan  The INVERTED fight: he is only beatable while TALL. Heat (a lit hob / oven under him) makes him rise a tier
 //                   every few seconds; cream-puff platforms ring his body so you climb him; stomp the timer-bell crown on top
@@ -19,7 +19,9 @@ const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
 const fire = (self, ctx, id, from, dir, sm) => { try { return ctx.combat?.fire?.(id, { from, dir, owner: self, speedMul: sm }); } catch (e) { return null; } };
 const hero = (ctx) => { const p = ctx.player; return p && p.pos && !p.dead ? p : null; };
 function decal(kit, r, color, opacity) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), kit.mat(color, { transparent: true, opacity, depthWrite: false })); m.castShadow = false; m.renderOrder = 2; return m; }
-function ringMesh(kit, color) { const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), kit.glow ? kit.glow(color, { opacity: 0.85 }) : new THREE.MeshBasicMaterial({ color })); m.castShadow = false; m.visible = false; return m; }
+function ringMesh(kit, color) {
+  return pulseMesh(kit.glow ? kit.glow(color, { opacity: 0.85 }) : new THREE.MeshBasicMaterial({ color }), !kit.glow);
+}
 
 // ============================================================ Souffle Sultan
 const TIER_H = 1.1, MAX_TIERS = 4;
@@ -80,7 +82,8 @@ class SouffleSultan extends Foe {
   }
   onTouch() {}
   onHit(hit, ctx) { if (hit?.kind === 'stomp') return false; this.sfx('clang'); this.poke(-0.2); return false; }
-  onDeath() { for (const pf of this.puffs) despawn(this.ctx, pf); this.fx('confetti', this.center(), { count: 30 }); toast(this.ctx, 'The Souffle Sultan has fallen flat!'); spawnPart(this.ctx, this.props.loot && this.props.loot !== 'none' ? this.props.loot : 'crumb_golden_spoon', this.pos.clone().setY(this.pos.y + 0.6), 0, { pop: true }); }
+  onActiveChange(on) { if (!on && this.ring) this.ring.visible = false; }
+  onDeath() { if (this.ring) this.ring.visible = false; for (const pf of this.puffs) despawn(this.ctx, pf); this.fx('confetti', this.center(), { count: 30 }); toast(this.ctx, 'The Souffle Sultan has fallen flat!'); spawnPart(this.ctx, this.props.loot && this.props.loot !== 'none' ? this.props.loot : 'crumb_golden_spoon', this.pos.clone().setY(this.pos.y + 0.6), 0, { pop: true }); }
   animate(dt) {
     const r = this.rig; if (!r.tiers) return; const s = this.shown;
     r.tiers.forEach((t, i) => { const k = clamp(s - i, 0, 1); t.visible = k > 0.02; t.scale.set(1 - i * 0.07, Math.max(0.02, k), 1 - i * 0.07); t.position.y = 1.0 + i * TIER_H; });
@@ -153,7 +156,8 @@ class BlenderBaron extends Foe {
   }
   onStomp() { this.bouncePlayer(11); this.sfx('clang'); }
   onHit() { this.sfx('clang'); this.poke(-0.2); return false; }
-  onDeath() { this.fx('confetti', this.center(), { count: 30 }); toast(this.ctx, 'The Blender Baron sputters to a stop!'); spawnPart(this.ctx, this.props.loot && this.props.loot !== 'none' ? this.props.loot : 'crumb_golden_spoon', this.pos.clone().setY(this.pos.y + 0.6), 0, { pop: true }); }
+  onActiveChange(on) { if (!on && this.ring) this.ring.visible = false; }
+  onDeath() { if (this.ring) this.ring.visible = false; this.fx('confetti', this.center(), { count: 30 }); toast(this.ctx, 'The Blender Baron sputters to a stop!'); spawnPart(this.ctx, this.props.loot && this.props.loot !== 'none' ? this.props.loot : 'crumb_golden_spoon', this.pos.clone().setY(this.pos.y + 0.6), 0, { pop: true }); }
   animate() { const r = this.rig; if (!r.blades) return; r.blades.rotation.y = this.blade; r.lid.position.y = this.st === 'rest' ? 3.4 + Math.abs(Math.sin(this.t * 6)) * 0.3 : 3.05; r.button.position.y=this.st==='rest'?.18+.04*Math.sin(this.t*10):.11; if (r.button.material) r.button.material.emissiveIntensity = this.st === 'rest' ? 1 + Math.sin(this.t * 10) * 0.6 : 0.05; r.jug.rotation.y = this.st === 'blend' ? Math.sin(this.t * 30) * 0.02 : 0; }
 }
 function buildBaron(part, kit) {
