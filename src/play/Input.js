@@ -33,7 +33,9 @@
 //   this facade too, mouse buttons included. Keys pressed while a modal blocks input count as held (a key still down when the panel
 //   closes walks) but never make a press edge (no jump from the Space that confirmed a menu). Mouse buttons are reconciled with
 //   e.buttons on every mouse event (a release outside the window / after the lock was lost).
-// STALE_MS: latched presses / look / wheel older than 250 ms at poll time are dropped (typed while the game was not polling).
+// STALE_MS: expire old presses, look and wheel data after a polling gap.
+// Still-held actions may survive a stalled render in an unchanged world.
+// Pausing, changing input owners, focus loss and respawns clear all holds.
 import { getBindings, PLAY_CONTEXTS } from '../input/Bindings.js';
 import { setGlyphBindings, setFamily, getFamily } from '../input/glyphs.js';
 import { createRetryRing } from '../input/retryRing.js';
@@ -45,6 +47,29 @@ const PX_PER_RAD = 400; // legacy camera: 0.0025 rad per look pixel
 const PAD_LOOK_RATE = 1100; // px/s equivalent at full right-stick deflection
 const DEAD = 0.18;
 const STALE_MS = 250;
+const WAIT_FOR_FRAME = new Set(['action', 'jump', 'attack', 'aim', 'cast']);
+
+// Scene compilation can occupy the entire interval between a keydown and
+// the next poll. Wall time alone can't tell that apart from returning
+// from another screen. Keep the original edge only for the same simulation
+// step, target and owner, and only while the bound input remains down.
+function inputFrame(p) {
+  const c = p?.ctx;
+  if (!c || c.player !== p || !Number.isFinite(c.tick) || p.dead || !p.pos) return null;
+  return { p, tick: c.tick, level: c.level, run: c.combat,
+    x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, state: p.state,
+    view: c.kits?.view?.key, ride: p.mounted, host: c.borrow?.host,
+    carry: p.loadout?.carry?.item, near: c._npcHub?.near, held: p.held };
+}
+function sameFrame(f, p) {
+  if (!f || !p || p.dead || f.p !== p) return false;
+  const c = p.ctx;
+  return c?.player === p && f.tick === c.tick && f.run === c.combat && f.level === c.level &&
+    f.x === p.pos.x && f.y === p.pos.y && f.z === p.pos.z && f.yaw === p.yaw && f.state === p.state &&
+    f.view === c.kits?.view?.key && f.ride === p.mounted && f.host === c.borrow?.host &&
+    f.carry === p.loadout?.carry?.item && f.near === c._npcHub?.near && f.held === p.held &&
+    (!f.near || (f.near.alive !== false && !f.near.inactive));
+}
 const MOVE_CLAMP = 300; // px per mousemove event (pointer-lock spikes)
 export const KEY_LOOK = { min: 0.9, max: 2.6, rampT: 0.35, pitchK: 0.6, release: 0.06 };
 export const RETRY_HOLD = 0.6, SWAP_HOLD = 0.5, FAMILY_HYST = 0.6;
@@ -191,6 +216,7 @@ export class Input {
       l.ride = this.player?.mounted;
     }
     if (down && name === 'action') l.interact = this.player?.ctx?._npcHub?.near ?? null;
+    if (WAIT_FOR_FRAME.has(name)) l.frame = down && this.enabled ? inputFrame(this.player) : null;
     if (down) { l.down = true; l.t = now(); } else l.up = true;
   }
   _codeDown(code, edges = true) {
@@ -320,6 +346,7 @@ export class Input {
     // substeps of the same render frame, before another poll can run.
     this._keys.clear(); this._pend = null;
     for (const l of Object.values(this._latch)) l.down = l.up = false;
+    for (const b of WAIT_FOR_FRAME) this._latch[b].frame = null;
     this._latch.action.interact = null;
     this._latch.flipView.ride = null;
     for (const n of BUTTONS) this[n].held = false;
@@ -400,6 +427,7 @@ export class Input {
       // same ride. Focus loss, menus and respawn clear it in _releaseAll.
       if (b === 'flipView' && l.down && this.enabled && !this.player?.dead &&
           l.viewKey === this.player?.ctx?.kits?.view?.key && l.ride === this.player?.mounted) continue;
+      if (l.down && l.frame && this.enabled && sameFrame(l.frame, this.player) && this._actionHeld(b)) continue;
       // A held Jump is still intentional on a slow frame. Releasing it,
       // losing focus or changing context cancels the exception.
       if (b==='jump' && l.down && this.enabled && !this.player?.dead &&
@@ -532,6 +560,7 @@ export class Input {
       s.held = h; l.down = false; l.up = false;
     }
     this._latch.flipView.ride = null;
+    for (const b of WAIT_FOR_FRAME) this._latch[b].frame = null;
     this._latch.pause.down = false; this._latch.pause.up = false;
     // compatibility: rides that still read `cast` (garage nitro) get the vehicle `trick` button until they read `trick` (HOOKS3)
     if (this.context === 'vehicle') { const c = this.cast, k = this.trick; if (k.pressed) c.pressed = true; if (k.released) c.released = true; c.held = c.held || k.held; }
