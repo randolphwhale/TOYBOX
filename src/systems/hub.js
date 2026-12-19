@@ -140,6 +140,24 @@ export function snapshotCarry(ctx) {
     // Keep the v1 total for older receivers. Optional per-slot details
     // preserve an empty or partially spent magazine on newer builds.
     out.gear = { list: ids, back: eq.back || null, active: eq.activeIndex | 0, ammo, clips, tuning };
+    const pending = new Map();
+    for (const item of eq.recovery?.pending() || []) {
+      const {id, rounds} = item;
+      // A copy picked up during a theft legitimately supplies additional
+      // rounds. Combine them once in the snapshot without changing play.
+      if (eq.has(id)) {
+        if (Number.isFinite(ammo[id]) && Number.isFinite(rounds.total)) ammo[id] += rounds.total;
+        if (!tuning[id] && item.tune) {
+          tuning[id] = item.tune;
+          // Restoring to a narrower magazine puts any excess in reserve.
+        }
+        continue;
+      }
+      const old = pending.get(id);
+      if (!old) pending.set(id, item);
+      else if (Number.isFinite(rounds.total)) old.rounds.total += rounds.total;
+    }
+    if (pending.size) out.gear.stowed = [...pending.values()];
   }
   const S = ctx?.spells;
   if (S?.deck) out.deck = { cards: S.deck.map((d) => ({ id: d.id, level: d.level | 0 || 1 })), selected: S.selected | 0, mana: S.mana };
@@ -150,7 +168,7 @@ export function snapshotCarry(ctx) {
 }
 export function carrySummary(snap) {
   if (!snap) return '';
-  const g = (snap.gear?.list?.length || 0) + (snap.gear?.back ? 1 : 0), d = snap.deck?.cards?.length || 0, p = snap.pals?.length || 0;
+  const g = (snap.gear?.list?.length || 0) + (snap.gear?.back ? 1 : 0) + (snap.gear?.stowed?.length || 0), d = snap.deck?.cards?.length || 0, p = snap.pals?.length || 0;
   const bits = []; if (g) bits.push(`${g} gear`); if (d) bits.push(`${d} spell${d === 1 ? '' : 's'}`); if (p) bits.push(`${p} pal${p === 1 ? '' : 's'}`);
   return bits.join(' • ');
 }
@@ -160,17 +178,20 @@ export function restoreCarry(ctx, snap) {
   if (eq && snap.gear) {
     const saved = snap.gear, list = Array.isArray(saved.list) ? saved.list : [];
     const received = new Set();
-    function receive(id, back) {
+    function receive(id, back, item) {
       if (!id || typeof id !== 'string' || received.has(id)) return;
       const rec = eq.record?.(id);
       if (eq.record && (!rec || (rec.slot === 'back') !== back)) return;
       received.add(id);
       const owned = eq.has?.(id);
-      if (!owned && (back ? eq.back : (eq.list?.length || 0) >= (eq.slots || 4))) return;
-      const total = saved.ammo?.[id], clip = saved.clips?.[id];
+      const total = item ? item.rounds?.total : saved.ammo?.[id];
+      const clip = item ? item.rounds?.clip : saved.clips?.[id];
       if (eq.restore) {
-        if (eq.restore(id, { rounds: { total, clip }, tune: saved.tuning?.[id] }) && !owned) n++;
+        const payload = { rounds: { total, clip }, tune: item ? item.tune : saved.tuning?.[id] };
+        if (!eq.restore(id, payload)) eq.recovery?.store(id, payload);
+        else if (!owned) n++;
       } else {
+        if (!owned && (back ? eq.back : (eq.list?.length || 0) >= (eq.slots || 4))) return;
         // Older equipment adapters have no independent magazine setter.
         if (!owned && eq.give(id)) n++;
         const a = eq.ammo?.(id), c = eq.clip?.(id) || 0;
@@ -182,6 +203,11 @@ export function restoreCarry(ctx, snap) {
     }
     for (const id of list) receive(id, false);
     receive(saved.back, true);
+    if (Array.isArray(saved.stowed)) {
+      for (const item of saved.stowed) {
+        if (item?.id && eq.record) receive(item.id, eq.record(item.id)?.slot === 'back', item);
+      }
+    }
     const i = eq.list.indexOf(list[saved.active]);
     if (i >= 0) eq.select?.(i);
   }
