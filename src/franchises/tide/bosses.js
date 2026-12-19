@@ -3,12 +3,18 @@
 import * as THREE from 'three';
 import { rand } from '../../parts/enemies_base.js'; // seeded per-enemy stream (determinism)
 import { Foe, enemy, LOOT, fwd, yawOf, num } from './foe.js';
+import { surfaceHeight, surfaceSite, surfaceLine, hitsLine, strikeGuide, impactRing } from '../../parts/bossPath.js';
 import { spawnPart } from '../../parts/mech_util.js';
-import { T, C, sailorBody, tricorn, cutlassMesh, tentacleSeg, ball } from './models.js';
+import { T, C, sailorBody, tricorn, cutlassMesh, cannonBarrel, tentacleSeg, ball } from './models.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
 const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
-const frontOf = (self, hit, lim = -0.25) => { const d = hit?.dir; if (!d) return true; const f = fwd(self.yaw); return f.x * d.x + f.z * d.z < lim; };
+const frontOf = (self, hit, lim = -0.25) => {
+  if (!hit?.dir) return true;
+  const d = self.ctx.worldRef?.gravity?.hitDirection?.(self, hit) || hit.dir;
+  const f = fwd(self.yaw);
+  return f.x * d.x + f.z * d.z < lim * Math.hypot(d.x, d.y || 0, d.z);
+};
 const HARD = new Set(['stomp', 'pound', 'explosion', 'dive']);
 
 // ============================================================ MB: Brine Bess
@@ -17,8 +23,19 @@ class BrineBess extends Foe {
     super(part, ctx, { radius: 0.6, height: 1.9, hp: 9, speed: 3.4, loot: null, stepHeight: 0.5 }); this.isBoss = true;
     this.hp = this.maxHp = num(this.props.hp, 9); this.setState('intro'); this.n = 0; this.cd = 0;
     const o = this.object3D; this.armL = o.getObjectByName('armL'); this.armR = o.getObjectByName('armR'); this.dizzy = o.getObjectByName('dizzy');
+    this.gun = o.getObjectByName('corkPopper'); this.sword = this.armR?.getObjectByName('blade');
+    this.fuse = o.getObjectByName('litFuse');
   }
   get phase2() { return this.hp <= this.maxHp / 2; }
+  markLanding(ctx) {
+    const { vel } = this.body, g = Math.max(1, this.gravity * (ctx.gravityScale ?? 1));
+    const h = this.gravityFrame?.orbit ? surfaceHeight(this) : this.pos.y - this.launchY;
+    const t = Math.max(0, (vel.y + Math.sqrt(Math.max(0, vel.y ** 2 + 2 * g * h))) / g);
+    const at = this.pos.clone().addScaledVector(vel, t); at.y = this.pos.y - h;
+    this.landing ??= impactRing(this, 0xff5837);
+    this.landing.draw(surfaceSite(this, at), 3.6, 1 - Math.min(0.5, t * 0.6));
+  }
+  onActiveChange(on) { if (!on) this.landing?.hide(); }
   think(dt, ctx) {
     const d = this.toPlayer(_v), s = this.state, st = this.stateT;
     if (s === 'intro') { this.stopH(dt); if (d < 16 && Math.abs(this.playerDY()) < 6) { toast(ctx, 'Captain Brine Bess! Her blades block from the front: strike when she is winded'); this.sfx('roar', { pitch: 1.4 }); this.setState('stalk'); } return; }
@@ -42,6 +59,7 @@ class BrineBess extends Foe {
       if (!this._jumped) {
         this._jumped = true; const p = this.plr(); const tt = 1.15;
         if (p) { this.body.vel.set((p.pos.x - this.pos.x) / tt, 17, (p.pos.z - this.pos.z) / tt); this.body.grounded = false; }
+        this.launchY = this.pos.y; this.markLanding(ctx);
         this.sfx('whoosh'); this.sfx('jump', { pitch: 0.7 });
         return;
       }
@@ -51,16 +69,19 @@ class BrineBess extends Foe {
         const p = this.plr(); if (p && p.grounded !== false && Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 3.6 && Math.abs(p.pos.y - this.pos.y) < 1) this.hurtPlayer(1, 2);
         this.setState('winded');
       } else if (st > 3) { this._jumped = false; this.setState('winded'); }
+      if (this._jumped) this.markLanding(ctx); else this.landing?.hide();
       return;
     }
     if (s === 'pistol') {
       this.stopH(dt); this.turnToPlayer(6, dt);
       const k = Math.floor((st - 0.4) / 0.35);
       if (st > 0.4 && k !== this._k && k < 3) {
-        this._k = k; const from = this.center().setY(this.pos.y + 1.3); const p = this.plr();
+        this._k = k;
+        const from = new THREE.Vector3(0.48, 1.16, 1.05).multiplyScalar(this.sc).applyAxisAngle(Y, this.yaw).add(this.pos);
+        const p = this.plr();
         if (p) { _u.set(p.pos.x - from.x, p.pos.y + 0.8 - from.y, p.pos.z - from.z).normalize(); const a = (k - 1) * 0.18, c = Math.cos(a), sn = Math.sin(a);
           const dir = new THREE.Vector3(_u.x * c - _u.z * sn, _u.y, _u.x * sn + _u.z * c);
-          this.ctx.combat?.fire?.('tide_cork', { from: from.addScaledVector(dir, 0.7), dir, owner: this }); this.sfx('shoot', { pitch: 1.2 }); this.fx('muzzle', from, { count: 3 }); }
+          this.ctx.combat?.fire?.('tide_cork', { from, dir, owner: this }); this.sfx('shoot', { pitch: 1.2 }); this.fx('muzzle', from, { count: 3 }); }
       }
       if (st > 1.6) { this._k = -1; this.setState('stalk'); }
       return;
@@ -73,10 +94,11 @@ class BrineBess extends Foe {
     if (frontOf(this, hit)) { if (this.state === 'stalk' && this.cd <= 0) { this.setState('combo'); } return true; } // parry, then counter
     return false;
   }
-  onHurt() { if (this.state === 'winded' && this.stateT > 0.6) this.stateT = 0.6; if (this.hp === Math.ceil(this.maxHp / 2)) { toast(this.ctx, 'Bess draws her pistol: "Ye scurvy swab!"'); this.sfx('roar', { pitch: 1.5 }); } }
+  onHurt() { if (this.state === 'winded' && this.stateT > 0.6) this.stateT = 0.6; if (this.phase2 && !this.announced) { this.announced = true; toast(this.ctx, 'Bess draws her pistol: "Ye scurvy swab!"'); this.sfx('roar', { pitch: 1.5 }); } }
   onStomp(player, ctx) { if (this.state === 'combo' || this.state === 'leap') { this.bouncePlayer(13); return; } this.bouncePlayer(14); this.onHit({ kind: 'stomp', damage: 1, from: player, dir: new THREE.Vector3(0, -1, 0) }, ctx); }
   onTouch() { this.hurtPlayer(1, 1.4); }
   onDeath(style, hit) {
+    this.landing?.hide();
     super.onDeath(style, hit);
     try { toast(this.ctx, 'Brine Bess strikes her colours! The deck is yours.'); for (let i = 0; i < 6; i++) spawnPart(this.ctx, 'tide_doubloon', _w.set(this.pos.x + Math.sin(i) * 0.8, this.pos.y + 0.4, this.pos.z + Math.cos(i) * 0.8), 0, { pop: true, popHeight: 1.6 });
       const l = this.props.loot; if (!l || l === 'none') spawnPart(this.ctx, 'tide_token', _w.set(this.pos.x, this.pos.y + 0.3, this.pos.z), 0, { pop: true });
@@ -88,8 +110,17 @@ class BrineBess extends Foe {
     if (s === 'stalk' || s === 'intro') { l = r = -1.3 + Math.sin(this.t * 4) * 0.08; } // crossed guard
     else if (s === 'combo') { const ph = (st % 0.42) / 0.42; const k = Math.floor(st / 0.42); const sw = ph < 0.35 ? -2.4 : 1.0; if (k % 2) l = sw; else r = sw; }
     else if (s === 'leap') { l = r = -2.6; }
-    else if (s === 'pistol') { r = -1.5; }
+    else if (s === 'pistol') {
+      const shot = st - 0.4 - Math.min(2, Math.floor((st - 0.4) / 0.35)) * 0.35;
+      r = -Math.PI / 2 - (st > 0.4 ? 0.45 * Math.max(0, 1 - shot / 0.15) : 0);
+      if (this.fuse) {
+        this.fuse.visible = st < 1.12;
+        this.fuse.scale.setScalar(0.2 + 1.5 * Math.max(0, 1 - (0.35 - shot) / 0.23));
+      }
+    }
     else if (s === 'winded') { l = r = 0.3; }
+    if (this.gun) this.gun.visible = s === 'pistol';
+    if (this.sword) this.sword.visible = s !== 'pistol';
     if (this.armL) this.armL.rotation.x += (l - this.armL.rotation.x) * Math.min(1, dt * 18);
     if (this.armR) this.armR.rotation.x += (r - this.armR.rotation.x) * Math.min(1, dt * 18);
     if (this.armL) this.armL.rotation.z = s === 'stalk' ? -0.6 : 0.1; if (this.armR) this.armR.rotation.z = s === 'stalk' ? 0.6 : -0.1;
@@ -116,7 +147,16 @@ export const brineBess = enemy('tide_brine_bess', 'Brine Bess (mini-boss)', 'Twi
       const arm = kit.group(); arm.name = nm; arm.position.set(sx * 0.52, 0.95, 0.05); r.inner.add(arm);
       const sl = kit.cyl(0.1, 0.1, 0.42, 0x7a1f3a, 8); sl.rotation.x = Math.PI; arm.add(sl);
       const cuff = kit.cyl(0.12, 0.12, 0.08, F.m('light'), 8); cuff.position.y = -0.44; arm.add(cuff);
-      const sw = cutlassMesh(kit, 0.85); sw.rotation.x = Math.PI / 2; sw.position.set(0, -0.48, 0.05); arm.add(sw);
+      const sw = cutlassMesh(kit, 0.85); sw.name = 'blade'; sw.rotation.x = Math.PI / 2; sw.position.set(0, -0.48, 0.05); arm.add(sw);
+      if (sx > 0) {
+        const gun = kit.group(); gun.name = 'corkPopper'; gun.visible = false;
+        gun.position.set(0, -0.46, 0); gun.rotation.x = Math.PI / 2; arm.add(gun);
+        const barrel = cannonBarrel(kit, 0.57, 0.095); barrel.position.y = 0.17; gun.add(barrel);
+        const grip = F.panel(0.13, 0.29, 0.14, C.darkwood, 0.03);
+        grip.rotation.x = -0.4; grip.position.set(0, -0.04, -0.04); gun.add(grip);
+        const fuse = kit.star(0.14, 0.04, F.m('glow'));
+        fuse.name = 'litFuse'; fuse.position.set(0, 0.17, 0.63); gun.add(fuse);
+      }
     }
     const dizzy = kit.group(); dizzy.name = 'dizzy'; dizzy.visible = false; dizzy.position.y = 2.15; r.inner.add(dizzy);
     for (let i = 0; i < 4; i++) { const s = kit.star(0.13, 0.05, C.gold); const a = (i / 4) * Math.PI * 2; s.position.set(Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); dizzy.add(s); }
@@ -124,28 +164,36 @@ export const brineBess = enemy('tide_brine_bess', 'Brine Bess (mini-boss)', 'Twi
   }, BrineBess);
 
 // ============================================================ Kraken tentacle (spawned by the Kraken; also placeable on its own)
-const TLEN = 5.2;
+const TLEN = 5.2, Y = new THREE.Vector3(0, 1, 0);
 class KrakenTentacle extends Foe {
   constructor(part, ctx) {
     super(part, ctx, { radius: 0.6, height: TLEN, hp: num(part.props?.hp, 3), gravity: 0, contactDamage: 1, stompable: false, weak: { slash: 2 }, loot: null }); this.noPhysics = true;
     this.pivot = this.object3D.getObjectByName('pivot'); this.nodes = this.pivot?.children[0]?.userData?.nodes || [];
-    this.setState('rise'); this.stateT = rand() * 0.5; this.slamYaw = this.yaw; this.base = this.pos.clone(); this.cdT = 1 + rand() * 2.5; this.kraken = null;
+    this.setState('rise'); this.stateT = rand() * 0.5; this.anchor = this.pivot?.parent; this.weakSpot = this.object3D.getObjectByName('weakSpot'); this.cdT = 1 + rand() * 2.5; this.kraken = null;
   }
   think(dt, ctx) {
     const s = this.state, st = this.stateT; const d = this.toPlayer(_v);
     if (s === 'rise') { this.k = Math.min(1, st / 0.8); if (st > 0.8) this.setState('idle'); return; }
     if (s === 'idle') { this.k = 1; this.turnToPlayer(1.5, dt); if (d < 9 && (this.cdT -= dt) <= 0) { this.setState('wind'); this.sfx('whoosh', { pitch: 0.6 }); } return; }
-    if (s === 'wind') { this.turnToPlayer(3, dt); this.glow = 0.4 + Math.sin(st * 30) * 0.3; if (st > 0.9) { this.setState('slam'); this.slamYaw = this.yaw; } return; }
+    if (s === 'wind') {
+      // Track for the first part of the tell, then commit. Give a late
+      // sidestep a real chance of clearing the indicated splash zone.
+      if (st < 0.58) this.turnToPlayer(3, dt);
+      this.glow = 0.4 + Math.sin(st * 30) * 0.3;
+      this.guide ??= strikeGuide(this, 0xe92865, 0xffcc3f);
+      this.guide.draw(this.reach(0.06), this.yaw, 0.68 * this.sc, st < 0.58 ? 0.43 : 0.73);
+      if (st > 0.9) this.setState('slam');
+      return;
+    }
     if (s === 'slam') {
       this.glow = 0;
       if (st > 0.18 && !this._hit) {
         this._hit = true; this.sfx('stomp', { pitch: 0.7 }); this.shake(0.35, 220);
-        const f = fwd(this.yaw); for (let i = 1; i <= 4; i++) this.fx('splash', _w.set(this.base.x + f.x * i * 1.2, this.base.y + 0.2, this.base.z + f.z * i * 1.2), { count: 4 });
-        const p = this.plr();
-        if (p) { const px = p.pos.x - this.base.x, pz = p.pos.z - this.base.z; const along = px * f.x + pz * f.z, side = Math.abs(px * f.z - pz * f.x); if (along > 0 && along < TLEN + 0.5 && side < 1.1 && p.pos.y - this.base.y < 1.4) this.hurtPlayer(1, 2.2); }
-        // lie flat: hitbox moves along the tentacle so blades and stomps can reach it
-        this.pos.set(this.base.x + f.x * 2.4, this.base.y, this.base.z + f.z * 2.4); this.body.height = 1.1; this.stompable = true; this.contactDamage = 0;
-        if (this.pivot) this.pivot.position.z = -2.4;
+        this.guide?.hide();
+        const splash = this.reach(0.36);
+        for (let i = 4; i < splash.length; i += 5) this.fx('splash', splash[i], { count: 4 });
+        if (hitsLine(this, splash, 0.68 * this.sc, this.plr())) this.hurtPlayer(1, 2.2);
+        this.lieDown();
       }
       if (st > 0.25) this.setState('down');
       return;
@@ -153,21 +201,70 @@ class KrakenTentacle extends Foe {
     if (s === 'down') { if (st > (this.kraken?.phase >= 3 ? 1.6 : 2.2)) this.getUp(); return; }
     this.setState('idle');
   }
-  getUp() { this._hit = false; this.pos.copy(this.base); this.body.height = TLEN; this.stompable = false; this.contactDamage = 1; if (this.pivot) this.pivot.position.z = 0; this.cdT = 1.5 + rand() * 2; this.setState('rise'); this.stateT = 0.3; }
+  reach(h) {
+    return surfaceLine(this, this.yaw, TLEN * this.sc, surfaceHeight(this) + h * this.sc);
+  }
+  lieDown() {
+    // The vulnerable body moves out to the middle sucker. The base must
+    // stay planted even as the body's own gravity frame turns under it.
+    const path = this.reach(0), f = this.gravityFrame;
+    this.foot = this.pos.clone(); this.planted = new THREE.Quaternion().setFromAxisAngle(Y, this.yaw);
+    if (f) { this.foot.applyQuaternion(f.q); this.planted.premultiply(f.q); }
+    this.pos.copy(path[Math.floor((path.length - 1) * 0.46)]);
+    this.body.height = 1.1 * this.sc; this.stompable = true; this.contactDamage = 0;
+    if (this.weakSpot) this.weakSpot.visible = true;
+    if (!this.pivot) return;
+    this.pivot.rotation.set(Math.PI / 2, 0, 0);
+    const v = new THREE.Vector3(), prior = this.pivot.quaternion.clone();
+    for (let i = 0; i < this.nodes.length; i++) {
+      const a = Math.round(i * (path.length - 1) / this.nodes.length);
+      const b = Math.round((i + 1) * (path.length - 1) / this.nodes.length);
+      v.subVectors(path[b], path[a]).applyAxisAngle(Y, -this.yaw).normalize();
+      const joint = this.nodes[i].quaternion;
+      joint.setFromUnitVectors(Y, v.applyQuaternion(prior.clone().invert()));
+      prior.multiply(joint);
+    }
+  }
+  poseBase() {
+    const f = this.gravityFrame, node = this.anchor;
+    node.position.copy(this.foot);
+    if (f) node.position.applyQuaternion(f.inv);
+    node.position.sub(this.pos).applyAxisAngle(Y, -this.yaw).divide(this.scale);
+    node.quaternion.setFromAxisAngle(Y, -this.yaw);
+    if (f) node.quaternion.multiply(f.inv);
+    node.quaternion.multiply(this.planted);
+    if (this.weakSpot) this.weakSpot.scale.setScalar(1 + 0.08 * Math.sin(11 * this.t));
+  }
+  getUp() {
+    // A cannon hit on the guarded head can lift a different entity. Only
+    // enter that caller's frame when it actually localized our position.
+    if (this.foot) {
+      const gravity = this.ctx.worldRef?.gravity;
+      this.pos.copy(this.foot);
+      if (gravity?.inFrame && gravity.localVectors.has(this.pos)) this.pos.applyQuaternion(gravity.inFrame.inv);
+      this.foot = this.planted = null;
+    }
+    this.guide?.hide(); this.glow = 0; this._hit = false;
+    this.body.height = TLEN * this.sc; this.stompable = false; this.contactDamage = 1;
+    if (this.anchor) { this.anchor.quaternion.identity(); this.anchor.position.set(0, 0, 0); }
+    if (this.weakSpot) this.weakSpot.visible = false;
+    this.cdT = 1.5 + rand() * 2; this.setState('rise'); this.stateT = 0.3;
+  }
+  onActiveChange(on) { if (!on) this.guide?.hide(); }
   immune(hit) { return this.state === 'rise'; }
   onStomp(player, ctx) { if (this.state !== 'down') { this.hurtPlayer(1, 1.5); return; } this.bouncePlayer(12); this.onHit({ kind: 'stomp', damage: 1, from: player, dir: new THREE.Vector3(0, -1, 0) }, ctx); }
   onHurt() { this.sfx('hurt', { pitch: 0.7 }); }
-  onDeath(style, hit) { this.fx('splash', this.pos.clone(), { count: 20, color: C.purple }); try { this.kraken?.tentacleLost?.(this); } catch (e) {} }
+  onDeath(style, hit) { this.guide?.hide(); this.fx('splash', this.pos.clone(), { count: 20, color: C.purple }); try { this.kraken?.tentacleLost?.(this); } catch (e) {} }
   animate(dt) {
     if (!this.pivot) return;
+    if (this.foot) { this.poseBase(); return; }
     const s = this.state, st = this.stateT;
     let pitch = 0;
     if (s === 'rise') { pitch = 0; this.pivot.scale.y = Math.max(0.05, this.k ?? 1); }
     else this.pivot.scale.y = 1;
     if (s === 'wind') pitch = -0.5 * Math.min(1, st / 0.5);
     else if (s === 'slam') pitch = -0.5 + Math.min(1, st / 0.18) * (Math.PI / 2 + 0.5);
-    else if (s === 'down') pitch = Math.PI / 2 - 0.04;
-    this.pivot.rotation.x = s === 'down' || s === 'slam' ? pitch : this.pivot.rotation.x + (pitch - this.pivot.rotation.x) * Math.min(1, dt * 10);
+    this.pivot.rotation.x = s === 'slam' ? pitch : this.pivot.rotation.x + (pitch - this.pivot.rotation.x) * Math.min(1, dt * 10);
     const sway = s === 'idle' || s === 'rise' ? 1 : s === 'wind' ? 0.3 : 0.05;
     for (let i = 0; i < this.nodes.length; i++) { const n = this.nodes[i]; n.rotation.x = Math.sin(this.t * 2.2 - i * 0.6) * 0.14 * sway - (s === 'wind' ? 0.08 : 0); n.rotation.z = Math.cos(this.t * 1.7 - i * 0.5) * 0.12 * sway; }
   }
@@ -175,9 +272,14 @@ class KrakenTentacle extends Foe {
 export const krakenTentacle = enemy('tide_kraken_tentacle', 'Kraken Tentacle', 'A giant tentacle rising from the deep: it rears back, then SLAMS a line in front of it. Chop it while it lies flat (blades do double)',
   [1.4, 5.4, 1.4], { tier: 3, tags: ['tentacle', 'kraken', 'sea'], props: { hp: { type: 'number', label: 'HP', default: 3, min: 1, max: 12, step: 1 } } },
   (part, kit) => {
-    const F = T(kit); const r = F.rigBase(TLEN); const pivot = kit.group(); pivot.name = 'pivot'; r.inner.add(pivot);
+    const F = T(kit); const r = F.rigBase(TLEN);
+    const anchor = kit.group(), pivot = kit.group(); pivot.name = 'pivot';
+    r.root.add(anchor); anchor.add(pivot);
     pivot.add(tentacleSeg(kit, TLEN, 0.5, C.purple, 7));
-    const ring = kit.torus(0.6, 0.12, F.m('sea')); ring.rotation.x = Math.PI / 2; ring.geometry.translate(0, -0.72, 0); ring.position.y = 0.06; r.inner.add(ring);
+    const spot = kit.torus(0.31, 0.06, F.m('glow'));
+    spot.geometry.translate(0, -0.37, 0); spot.rotation.x = Math.PI / 2;
+    spot.position.y = 0.44; spot.name = 'weakSpot'; spot.visible = false; r.root.add(spot);
+    const ring = kit.torus(0.6, 0.12, F.m('sea')); ring.rotation.x = Math.PI / 2; ring.geometry.translate(0, -0.72, 0); ring.position.y = 0.06; anchor.add(ring);
     return r.root;
   }, KrakenTentacle);
 
@@ -193,7 +295,9 @@ class MaelstromKraken extends Foe {
     const n = 2 + this.phase, R = num(this.props.reach, 5.5) * this.sc; this.tents = [];
     for (let i = 0; i < n; i++) {
       const a = this.yaw + (i / n) * Math.PI * 2 + 0.4;
-      const e = this.ctx.spawn?.('tide_kraken_tentacle', { pos: [this.home.x + Math.sin(a) * R, this.home.y, this.home.z + Math.cos(a) * R], yawRad: a, props: { hp: 2 + this.phase } });
+      const place = this.home.clone().addScaledVector(fwd(a), R);
+      const site = surfaceSite(this, place, surfaceHeight(this, this.home));
+      const e = this.ctx.spawn?.('tide_kraken_tentacle', { pos: site.toArray(), yawRad: a, props: { hp: 2 + this.phase } });
       if (e) { e.kraken = this; this.tents.push(e); }
     }
     this.sfx('splash', { pitch: 0.6 }); this.shake(0.3, 300);

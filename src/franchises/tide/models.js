@@ -155,7 +155,9 @@ export function tentacleSeg(kit, len = 3, r0 = 0.35, c = C.purple, segs = 7) {
   let parent = g;
   for (let i = 0; i < segs; i++) {
     const r = r0 * (1 - (i / segs) * 0.7); const node = kit.group(); node.position.y = i === 0 ? 0 : len / segs; parent.add(node);
-    const s = ball(kit, r, c); s.position.y = len / segs / 2; s.scale.y = 1.25; node.add(s);
+    const s = ball(kit, r, c); s.position.y = len / segs / 2;
+    // Keep neighbouring cups joined, including the narrow, bending tip.
+    s.scale.y = Math.max(1.25, 0.56 * len / (segs * r)); node.add(s);
     const cup = ball(kit, r * 0.35, 0xffc6e8); cup.position.set(0, len / segs / 2, r * 0.82); cup.scale.z = 0.4; node.add(cup);
     nodes.push(node); parent = node;
   }
