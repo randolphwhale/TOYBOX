@@ -1,0 +1,64 @@
+{"name":"forward 20Hz","turns":1,"entries":1,"wet":0,"dashes":0,"peak":0,"jolt":2.02,"z":4.6884,"state":"swim","ok":false}
+{"name":"reverse 20Hz","turns":1,"entries":1,"wet":11,"dashes":0,"peak":0,"jolt":2.02,"z":-4.5134,"state":"swim","ok":false}
+{"name":"dash 20Hz","turns":2,"entries":1,"wet":1,"dashes":2,"peak":1.5,"jolt":0.3552464,"z":4.3704142,"state":"fall","ok":false}
+{"name":"dry 20Hz","turns":1,"entries":1,"wet":0,"dashes":0,"peak":0,"jolt":2.02,"z":1.274,"state":"fall","ok":false}
+{"name":"forward 30Hz","turns":1,"entries":1,"wet":1,"dashes":0,"peak":0,"jolt":1.6,"z":4.3404167,"state":"swim","ok":false}
+{"name":"reverse 30Hz","turns":1,"entries":1,"wet":17,"dashes":0,"peak":0,"jolt":1.75,"z":-4.4404167,"state":"swim","ok":false}
+{"name":"dash 30Hz","turns":2,"entries":1,"wet":0,"dashes":3,"peak":5.4020694,"jolt":0.1488117,"z":4.4497839,"state":"fall","ok":false}
+{"name":"dry 30Hz","turns":1,"entries":1,"wet":0,"dashes":0,"peak":0,"jolt":1.4333333,"z":1.1829167,"state":"fall","ok":false}
+{"name":"forward 60Hz","turns":1,"entries":1,"wet":1,"dashes":0,"peak":0,"jolt":2.05,"z":4.39875,"state":"swim","ok":false}
+{"name":"reverse 60Hz","turns":1,"entries":1,"wet":32,"dashes":0,"peak":0,"jolt":1.9,"z":-4.3654167,"state":"swim","ok":false}
+{"name":"dash 60Hz","turns":2,"entries":1,"wet":1,"dashes":7,"peak":13.7992825,"jolt":0.0689406,"z":4.384146,"state":"fall","ok":false}
+{"name":"dry 60Hz","turns":1,"entries":1,"wet":0,"dashes":0,"peak":0,"jolt":2.05,"z":1.10375,"state":"fall","ok":false}
+{"name":"forward 120Hz","turns":1,"entries":1,"wet":3,"dashes":0,"peak":0,"jolt":2.05,"z":4.36125,"state":"swim","ok":false}
+{"name":"reverse 120Hz","turns":1,"entries":2,"wet":63,"dashes":0,"peak":0,"jolt":2.05,"z":-4.3238333,"state":"swim","ok":false}
+{"name":"dash 120Hz","turns":2,"entries":1,"wet":2,"dashes":16,"peak":28.5893953,"jolt":0.0341096,"z":4.3093947,"state":"fall","ok":false}
+{"name":"dry 120Hz","turns":1,"entries":1,"wet":0,"dashes":0,"peak":0,"jolt":2.05,"z":1.0620833,"state":"fall","ok":false}
+{"cases":16,"failed":["forward 20Hz","reverse 20Hz","dash 20Hz","dry 20Hz","forward 30Hz","reverse 30Hz","dash 30Hz","dry 30Hz","forward 60Hz","reverse 60Hz","dash 60Hz","dry 60Hz","forward 120Hz","reverse 120Hz","dash 120Hz","dry 120Hz"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'forward 20Hz',
++   'reverse 20Hz',
++   'dash 20Hz',
++   'dry 20Hz',
++   'forward 30Hz',
++   'reverse 30Hz',
++   'dash 30Hz',
++   'dry 30Hz',
++   'forward 60Hz',
++   'reverse 60Hz',
++   'dash 60Hz',
++   'dry 60Hz',
++   'forward 120Hz',
++   'reverse 120Hz',
++   'dash 120Hz',
++   'dry 120Hz'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-5x9k4xht/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-5x9k4xht/dev/qa/flight45/waterRoute.mjs:48:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'forward 20Hz',  'reverse 20Hz',
+    'dash 20Hz',     'dry 20Hz',
+    'forward 30Hz',  'reverse 30Hz',
+    'dash 30Hz',     'dry 30Hz',
+    'forward 60Hz',  'reverse 60Hz',
+    'dash 60Hz',     'dry 60Hz',
+    'forward 120Hz', 'reverse 120Hz',
+    'dash 120Hz',    'dry 120Hz'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

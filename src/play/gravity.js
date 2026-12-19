@@ -270,6 +270,19 @@ export class Gravity{
    gravityFrame:{field:old.field,orbit:old.orbit,q:carry.rotation.clone().multiply(old.q).normalize()},
    mounted:e.mounted&&{pos:carry.move(e.mounted.pos),body:e.mounted.body}}:e;
   const {field:f,q,orbit}=this.sample(probe,enemy);
+  if(e===this.w.player&&e.state==='swim'&&(old?.q||id)!==q){
+   // Unlike velocity, dash direction and the last wet exit probe are
+   // retained in controller coordinates between steps.
+   const turn=q.clone().invert().multiply(old?.q||id);
+   if(e._dash){
+    const d=new V().copy(e._dash).applyQuaternion(turn);
+    e._dash.x=d.x;e._dash.y=d.y;e._dash.z=d.z;
+   }
+   if(e.swimSub==='blob'&&e._lastBlob){
+    e._lastBlob.vel.applyQuaternion(turn);
+    e._lastBlob.exitNormal.applyQuaternion(turn);
+   }
+  }
   if(e.isProjectile&&e.body?.height&&(old?.q||id)!==q){
    // Keep velocity and centre in world space, even on the tiny continuous
    // turns around an orbit. Otherwise a reversal jumps by a full diameter.
@@ -334,7 +347,9 @@ export class Gravity{
    if(e.body){e.body.grounded=false;e.body.groundCollider=null}
    if(e===this.w.player){
     e._apiMoved=true;e.ledge.col=null;e.climb=null;
-    if(!e.dead&&!e.mounted)e.setState('fall');
+    // Let this step's water query decide whether we left the fluid.
+    // A gravity seam alone must not restart a stroke or slow a dash.
+    if(!e.dead&&!e.mounted&&e.state!=='swim')e.setState('fall');
    }
   }
   if(!f||!planet&&q.angleTo(id)<1e-8&&(+props(f).strength||1)===1){e.gravityFrame=null;return}
