@@ -21,6 +21,7 @@ const level=resolve(folder,isBend?'the-hidden-bend.level.toybox':'orchard-post.l
 const artifact=pathToFileURL(resolve(opt('file','../Toybox-Builder.html'))).href;
 const dir=opt('out','../pass40/import-'+engine+'-'+name);
 const width=+opt('width',1152),height=+opt('height',648);
+const timeout=+opt('timeout',90000);
 assert(fs.statSync(level).size>1000);
 fs.mkdirSync(dir,{recursive:true});
 heavySlot('View '+engine+' '+name);
@@ -30,7 +31,7 @@ const browser=await browserType.launch(FF?
 let page;
 try{
  const context=await browser.newContext({offline:true,viewport:{width,height},deviceScaleFactor:1});
- page=await context.newPage();page.setDefaultTimeout(90000);
+ page=await context.newPage();page.setDefaultTimeout(timeout);
  const errors=[],external=[];
  page.on('pageerror',e=>{errors.push(e.message.slice(0,240));console.error('PAGE',errors.at(-1))});
  page.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,200));console.error('CONSOLE',errors.at(-1))}});
@@ -46,9 +47,14 @@ try{
    return result;
  });
  console.log(engine,browser.version(),JSON.stringify(info),name);assert(!info.gpuLost);
- const pick=page.waitForEvent('filechooser');
- await page.locator('.tbs-dialog [data-act="open-file"]').click();
- await (await pick).setFiles(level);
+ const open=page.locator('.tbs-dialog [data-act="open-file"]');
+ // Software GL may still be busy with the boot scene. Make sure the
+ // button is unobstructed before starting the chooser's clock. Observe
+ // both promises immediately so errors always reach the capture path.
+ await open.click({trial:true});
+ console.log('Import button ready');
+ const [pick]=await Promise.all([page.waitForEvent('filechooser'),open.click()]);
+ await pick.setFiles(level);
  const card=page.locator('.tbs-card[data-kind="level"]');
  await card.waitFor({state:'visible'});
  assert((await card.innerText()).includes(title));
