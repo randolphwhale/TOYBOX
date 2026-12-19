@@ -1,0 +1,82 @@
+# Polygon Studio test record
+
+The [first test build](build.log) used the original Build 39 code with Polygon Studio. The [combined candidate](integrated.log) added the Build 40 changes, brush corrections and backdrop control. Both used headless Chromium with SwiftShader on shared Linux CPUs.
+
+The combined candidate passed the Node geometry and gameplay checks, the [Orchard Post editor](orchard.log) and a [new browser import](play.log) of the exact Mothlight Lane download. The complete Studio drawing and reload sequence described below was run on the isolated build. The current script adds shelf quota and slow-frame checks. Those additions and the live timing profile still need confirmation on the combined candidate.
+
+## Reproduce
+
+Use Node 24 and npm from the project root. The brush test needs Node 22.15 or later to skip the CSS import. The last five commands use the shared Puppeteer helper and its test-slot lock. Run each browser command to completion. Set `ORCHARD` to the absolute path to the authored `src/parts/orchardPost.js` if it is in a separate checkout.
+
+```sh
+npm run build -- --outDir dist41
+node dev/build/offline.mjs dist41 ../Toybox-Builder.html
+node dev/qa/w3_chunks.mjs --dist dist41
+node dev/qa/workshops28.mjs
+node dev/qa/extra29.mjs
+node dev/qa/appearance21.mjs
+node dev/qa/text.lint.mjs polygon_decor
+node dev/qa/originality.lint.mjs
+node dev/qa/determinism.lint.mjs
+node dev/qa/polygon41.mjs
+node dev/qa/polygonBrush41.mjs
+node dev/qa/polygonBackdrop41.mjs
+node dev/qa/polygonRoute41.mjs
+node dev/qa/studio31.mjs
+node dev/qa/polygonStudio41.mjs ../polygon41
+node dev/qa/polygonPlay41.mjs ../polygon41/files/mothlight-lane.level.toybox ../polygon41-play
+node dev/qa/polygonOrchard41.mjs ../orchard41
+node dev/qa/polygonFrames41.mjs --live
+```
+
+The gallery and play tests use fresh browser profiles. Use the exported file path printed by polygonStudio41 if a previous download had the same name. Evidence logs omit queue-only lock messages. Sample timing depends on concurrent load.
+
+## Geometry, ownership and play
+
+[Full checks](geometry.log) run against the actual registry, Three.js meshes, collider distance queries, LevelStore and World.
+
+- Twelve drawings include all six examples, a 3 × 10 × 4 cm piece, whole-sheet faces and a model spanning 14 m front to back. Each runs against three collision modes and five scales including ¼×, 64× and mixed-axis extremes. The 180 combinations check the world-space bounds, footprint, every authored corner, preview wire, drawing fit, hitbox fit and inverse grid transform. Strict validation also covers crossed and touching edges, short edges and non-finite points.
+- Eighteen invalid file cases cover malformed formats, scalar types, names, geometry, depth, pivot, ID, finish and size. Recovery tests include missing artwork, damaged shapes, a damaged shelf entry and a malformed shelf.
+- Six transfers cover current and legacy level codes, readable and compact level files, a game code and a game file. Each carries three 24-layer, 64-point-per-layer designs, with appearance overrides, across two areas. The history test checks independent object ownership, duplicate placement IDs across rooms, shared Apply, Undo, Redo and detachment.
+- Twenty 120-tick drop tests check ordinary, rotated, shifted, thin, wide and tall proxies. They distinguish disabled terrain, starts-hidden parts and invisible solids. Separate runs exercise a wall, a false wall, a jump, a moving platform, an off-centre spin and a stationary enemy.
+- Two karts and three mounts run on custom floor and ceiling pieces with a stationary walker. Each is mounted directly, rides through normal → inverted → normal gravity, then moves under scripted input. This tests support and controls after the flip. Mount pickup and race rules are outside the fixture.
+- Moving surfaces run for 360 ticks at 60 Hz for each of the six field directions and a planet. The first combined run missed all four side approaches. The old fixture compensated for a Build 39 shift around Pip’s middle. Build 40 places the feet at the start marker. Moving the starts to the centre of the same 50 cm slab fixed the test setup. After first contact the hero stayed grounded. Maximum drift along the route was 5 mm in the planet case.
+- The repeated-drawing CPU sample builds 24 copies of a 24-layer, 1,536-point design. It checks shared mesh geometry and distinct colliders. It measures 180 world updates after 30 warm-up ticks. It excludes GPU time and does not represent a full Arcade scene.
+
+### Brush placement
+
+[Line, Scatter and stamp checks](brush.log) use the editor methods, LevelStore, Three.js scene, ground raycasts and history. They supply the cursor position directly and omit the DOM, keyboard, sound and gizmo hooks.
+
+A 107° placement has an off-centre pivot and unequal scale. Before correction, the line brush placed all nine copies 1.2 m below ground. The new test measures the resulting meshes along the curve, on raised pads under the feet, on a straight line without ground following and with a low pivot. It also checks an ordinary Toy Block. Scatter checks include the original facing, a displaced narrow support, 30 turns with size variation, a flower mix, an updated drawing, removal and an unlinked sample. A saved stamp's actual base, dimensions and colour must match. Resize and Undo must retain footing.
+
+## Editor and standalone transfer
+
+The [isolated workshop run](browser.log) used the offline HTML file. The test pauses the renderer's automatic loop after boot for repeatable interaction and advances the simulation explicitly. It uses the editor API for selection, scene setup and export, Puppeteer pointer and keyboard actions inside the workshop, the design file picker and the game's import dialog for the downloaded level.
+
+- Layout checks cover 390 × 844, 650 × 840, 760 × 540, 800 × 600, 960 × 720, 1190 × 800 and 1200 × 768. The narrow layouts scroll vertically. Tested controls had labels and no horizontal overflow. Both canvases were in the tab order. The test includes a keyboard-only drawing and Cancel. Screen readers, touch devices and physical controllers remain untested.
+- Drawing checks cover pointer creation, editing, one-centimetre nudges, a layer clone, mirroring, colour, finish, pivot, hitbox, turning and zoom, Undo and Redo, Apply, browser reload, standalone export and reimport. They also exercise a 16 m drawing displaced 6 m, extreme unequal scale, a 1,536-point draft, attempts past the layer limit and file errors that must preserve work.
+- Placement checks exercise the inspector brush, an unlinked copy, Alt+click, ghost and frame dimensions, coloured invisible solids, disabled collision, three copies across two rooms, stale shelf entries and staged shelf removal.
+
+### Orchard Post
+
+[Orchard Post](post-office-level.png) uses a 23-layer office with a separate banner, a parcel marker, pinwheel, cable support and moving parcel. The Node check imported the authored stage into the Polygon Studio checkout. It compared runtime geometry to the actual artwork, checked every collider, turned the pinwheel through 60° and rode the parcel 2.35 m with 7 mm maximum offset.
+
+The combined browser opened every drawing, verified its preview, cancelled and compared the full level. It placed distinct drawings with one pivot and suppressed exact repeats. A saved stamp retained colour, changed size, dropped to ground and undid correctly. The Line and Scatter panels displayed the sampled drawing with the correct facing and scale after another part joined the mix.
+
+### Workshop rendering
+
+The [controlled frame test](backdrop.log) exercises an idle workshop, navigation, animation, camera movement, preview, pop, flash, resize, close, detachment and gameplay. Before the correction a slow renderer could redraw the scene on all 60 requests. The controlled test now sees five refreshes when every request is past its deadline, and none in 30 ordinary idle requests. The workshop canvases update independently. These counts describe scheduling, not measured speed.
+
+### Mothlight Lane
+
+[Route checks](route.log) import the exported level in the Node gameplay engine. Three linked lamps have distinct glass colours and both moths move. A variant toggles one lamp and the step with a signal, leaving the other lamp colours and the hero's footing intact. With no jump, the hero falls in the gap. After one jump, the second ledge stops the hero. All 25 tested two-jump timings finish. On the earliest second jump, one coin goes uncollected.
+
+A browser transfer test timed out waiting for the import action in a second window while the screenshot showed the correct preview. The [receiving test](play.log) then started a separate browser and opened the original download through the file picker in the combined candidate. Play now opened all 38 parts. After 120 settling ticks, Puppeteer held W and jumped at ticks 58 and 116. The level ended after 151 movement ticks with 10 coins, no deaths and a star. The test observed no script errors or external requests.
+
+## Other tests and known failures
+
+[Compatibility checks](compatibility.log) pass the Build 28 workshop, Build 29 extras, Build 21 appearance, Custom Decor text and originality tests. The repository-wide determinism lint fails on the unchanged Build 39 files `src/parts/obstacles.js` and `src/play/regionStream.js`. The test baseline was left intact.
+
+## Limits of local browser storage
+
+In an independent probe outside the workshop, four immediate reloads of the offline game retained both an autosave and an unrelated key. After saving and downloading an arbitrary JSON Blob, one of three immediate reloads returned an empty local storage area. The same procedure on a small blank HTML file kept both values. The cause is unconfirmed. This behavior was observed in a temporary headless profile using `file://`. Save a level or design file before moving between browsers or computers.
