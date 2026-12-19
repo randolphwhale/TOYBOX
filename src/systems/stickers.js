@@ -219,7 +219,7 @@ export function installStickers(ctx) {
       if (s.last) { const dx = x - s.last[0], dz = z - s.last[2], d = Math.sqrt(dx * dx + dz * dz); if (d < 3) D.stats.dist = (D.stats.dist || 0) + d; s.last[0] = x; s.last[1] = y; s.last[2] = z; }
       else s.last = [x, y, z];
       if (y > (D.stats.maxAlt || 0)) D.stats.maxAlt = y;
-      const air = !p.grounded && !p.mounted && !p.swimming && !p.climbing && !p.inWater;
+      const air = !p.grounded && !p.held && !p.mounted && !p.swimming && !p.climbing && !p.inWater;
       s.air = air ? s.air + dt : 0;
       const a10 = Math.floor(s.air * 10); if (a10 > (D.stats.maxAir10 || 0)) D.stats.maxAir10 = a10;
       if ((tickAcc += dt) >= 1) { tickAcc = 0; S.dirty(); T.check('tick', null); }

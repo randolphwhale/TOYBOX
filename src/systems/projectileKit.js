@@ -114,6 +114,7 @@ export class ProjectileEntity extends Actor {
     try { list = ctx.world.entitiesInRadius(c, r.radius + 0.25 + (this.fromPlayer ? 0.15 : 0), (e) => e !== this && e.isActor && !e.dead && !e.dying && !e.isProjectile && !e.carriedBy && (r.hitsProps || !e.isProp) && e !== this.owner && e !== this.spawner) || []; } catch (e) { list = []; }
     for (const e of list) {
       if (this.hitSet.has(e)) continue;
+      if (this.fromPlayer && (e._borrowed || e.ctrl?._borrowed)) continue;
       if (!this.fromPlayer && e.isEnemy && !r.friendlyFire) continue; // enemy shots don't hit enemies
       this.hitSet.add(e);
       const wasDead = !!e.dead;
@@ -133,11 +134,13 @@ export class ProjectileEntity extends Actor {
     if (!this.fromPlayer) {
       const p = ctx.player;
       if (p && !p.dead && p.pos) {
-        const y = Math.min(Math.max(c.y, p.pos.y + 0.3), p.pos.y + (p.height ?? 1.6) - 0.3);
+        const target=ctx.borrow?.subject||p, height=target.height??1.6;
+        const end=Math.min(.3,height*.5);
+        const y = Math.min(Math.max(c.y, p.pos.y + end), p.pos.y + height - end);
         const gravity=ctx.worldRef?.gravity;
         const hit=gravity&&(p.gravityFrame||gravity.inFrame)
-          ?gravity.shotTouches(c,r.radius,p)
-          :Math.hypot(c.x - p.pos.x, c.y - y, c.z - p.pos.z) < r.radius + (p.radius ?? 0.4);
+          ?gravity.shotTouches(c,r.radius,target)
+          :Math.hypot(c.x - p.pos.x, c.y - y, c.z - p.pos.z) < r.radius + (target.radius ?? 0.4);
         if (hit) {
           let blocked = false; try { blocked = !!p.loadout?.tryBlock?.(this); } catch (err) {}
           if (blocked) return;
@@ -193,7 +196,7 @@ export class ProjectileEntity extends Actor {
   _home(dt) {
     const c = this.center(_o); let best = null, bd = 30 * 30;
     if (this.fromPlayer) {
-      for (const e of this.ctx.world.entitiesInRadius(c, 30, (e) => e.isEnemy && !e.dead && !e.isProjectile) || []) { const d = e.pos.distanceToSquared(c); if (d < bd) { bd = d; best = e; } }
+      for (const e of this.ctx.world.entitiesInRadius(c, 30, (e) => e.isEnemy && !e.dead && !e.isProjectile && !e._borrowed && e!==this.spawner && !e.friendly && !e.isPal) || []) { const d = e.pos.distanceToSquared(c); if (d < bd) { bd = d; best = e; } }
     } else if (this.ctx.player && !this.ctx.player.dead) best = this.ctx.player;
     if (!best) return;
     const v = this.body.vel, sp = v.length();

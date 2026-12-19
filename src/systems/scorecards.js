@@ -288,7 +288,7 @@ class Hub {
     const c = this.charge;
     if (c) {
       const held = !!ctx.input?.attack?.held;
-      if (!p || p.dead || !c.ball || c.ball.alive === false || ctx.equipment?.active !== PUTTER) { this.charge = null; }
+      if (!p || p.dead || ctx.borrow?.host || p.isHeldBy?.('glass') || !c.ball || c.ball.alive === false || ctx.equipment?.active !== PUTTER) { this.charge = null; }
       else if (!held) this.release();
       else {
         c.t += dt; const k = (c.t / 1.1) % 2; c.pw = k < 1 ? k : 2 - k; // ping-pong power

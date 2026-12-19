@@ -297,11 +297,22 @@ export const anchorChucker = enemy('tide_anchor_chucker', 'Anchor Chucker', 'Bar
 
 // ============================================================ 16. Parrot Spy (alerts everyone)
 class ParrotSpy extends Foe {
+  get borrowAttackName(){return 'Rally squawk'}
+  squawk(ctx,reach=1){
+    this.sfx('whistle',{pitch:2.2});this.sfx('whistle',{pitch:1.6});
+    let n=0;
+    for(const e of this.nearbyActors(num(this.props.alertRadius,24)*reach)){
+      if(!e.isEnemy||e===this||e._borrowed||e._borrowGrace>ctx.time)continue;
+      if(typeof e.alert==='function'){e.alert(8);n++}
+      else e.showAlert?.();
+    }
+    if(n)ctx.game?.toast?.('SQUAWK! Intruder!');
+  }
+  onBorrowAttack(h){this.squawk(this.ctx,h.reach)}
   constructor(part, ctx) { super(part, ctx, { radius: 0.35, height: 0.6, hp: 1, gravity: 0, contactDamage: 0 }); this.noPhysics = true; this.cd = 0; this.st = 'perch'; this.stt = 0; this.wings = this.object3D.getObjectByName('wings'); }
   think(dt, ctx) { this.stt += dt; this.cd -= dt; const p = this.plr(); const d = this.toPlayer(_v);
     if (this.st === 'perch') { this.pos.lerp(this.home, Math.min(1, dt * 2)); this.turnToPlayer(2, dt);
-      if (p && d < num(this.props.range, 12) && this.cd <= 0) { this.st = 'squawk'; this.stt = 0; this.showAlert(1); this.sfx('whistle', { pitch: 2.2 }); this.sfx('whistle', { pitch: 1.6 });
-        let n = 0; for (const e of this.nearbyActors(num(this.props.alertRadius, 24))) { if (e.isEnemy && e.alert) { e.alert(8); n++; } else if (e.isEnemy) { try { e.showAlert?.(); } catch (err) {} } } try { if (n) ctx.game?.toast?.('SQUAWK! Intruder!'); } catch (e) {} } }
+      if (p && d < num(this.props.range, 12) && this.cd <= 0) { this.st = 'squawk'; this.stt = 0; this.showAlert(1);this.squawk(ctx); } }
     else if (this.st === 'squawk') { this.poke(Math.sin(this.t * 40) * 0.4); if (this.stt > 0.8) { this.st = 'flutter'; this.stt = 0; } }
     else if (this.st === 'flutter') { if (p) { _w.set(p.pos.x + Math.cos(this.t * 2) * 3, p.pos.y + 3.2, p.pos.z + Math.sin(this.t * 2) * 3); _u.copy(_w).sub(this.pos); const l = _u.length(); if (l > 0.05) this.pos.addScaledVector(_u, Math.min(l, 7 * dt) / l); this.turnToward(yawOf(_u.x, _u.z), 6, dt); } if (this.stt > 5) { this.st = 'perch'; this.cd = 8; } } }
   animate() { if (this.wings) this.wings.children.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (this.st === 'perch' ? 0.1 : Math.sin(this.t * 16) * 0.7); }); }
