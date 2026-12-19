@@ -266,7 +266,8 @@ export function createBlobShadows(ctx, o = {}) {
     if (live.length > MAX) live.sort((a, b) => a._blobD2 - b._blobD2);
     let n = 0; const w = ctx.world, A = alpha.array;
     for (let i = 0; i < live.length && n < MAX; i++) {
-      const e = live[i], f=e.gravityFrame, p=f?e.pos.clone().applyQuaternion(f.inv):e.pos;
+      const e = live[i], carrier=e.carriedBy, f=carrier?carrier.gravityFrame:e.gravityFrame;
+      const p=f?e.pos.clone().applyQuaternion(f.inv):e.pos;
       if(f||e._hadGravity)e._blobF=null;
       e._hadGravity=!!f;
       // ground below: re-queried when the actor moved (> 0.15 m across, > 0.4 m up / down) or every 12 frames (moving floors)
@@ -283,6 +284,8 @@ export function createBlobShadows(ctx, o = {}) {
       _bp.set(p.x, gy + 0.03, p.z);
       if (e._blobN && e._blobN.y < 0.999) _bq.setFromUnitVectors(_bup, _bn.copy(e._blobN)); else _bq.identity();
       if(f){_bp.applyQuaternion(f.q);_bq.premultiply(f.q)}
+      const blend=carrier?._laneOffset||(ctx.player?.mounted===e&&ctx.player._laneOffset);
+      if(blend)_bp.add(blend);
       _bs.set(r * 2, 1, r * 2);
       mesh.setMatrixAt(n, _bm.compose(_bp, _bq, _bs)); A[n] = a; n++;
     }
