@@ -1,0 +1,44 @@
+node dev/qa/workshops28.mjs
+none ok
+box ok
+cylinder ok
+PASS 180 species 320 moves, game code round trip
+exit 0
+node dev/qa/extra29.mjs
+24.466154405124122 true
+scope pass
+{ pieces: 11, open: 0, bad: 0, entrances: 3, exits: 3, loops: 0 }
+ride pass
+flight [ 0.1548380878299266, 9.007603453434019, 24.40693824421832 ]
+arrival [ 0.1548380878299266, 9.381214564545129, 24.40693824421832 ] true
+fly pass
+lock pass
+wall pass
+exit 0
+node dev/qa/appearance21.mjs
+PASS colours, isolation, signal transitions, active bodies, shadow flags in six families
+exit 0
+node dev/qa/text.lint.mjs polygon_decor
+defs 1, props 0; defs with issues 0
+noLabel 0, noDesc 0, shortDesc 0, descIsLabel 0, placeholder 0, propNoLabel 0, propNoTip 0, bareProp 0
+props tipped by the generic table (PropsPanel tipFor): 0
+defs with issues by franchise:
+id  fr  issues
+--  --  ------
+
+[text.lint] PASS: 0/1 defs have text issues: no label 0, no desc 0, short 0, props without label 0 / tip 0 of 0
+exit 0
+node dev/qa/determinism.lint.mjs
+determinism.lint: 147 files, 616 legacy hits (baseline 646)
+  2 file(s) improved: run with --update to lower the baseline
+  NEW src/parts/obstacles.js: 13 -> 15 (lines 90,298,344,450,451,455,457,628,633,638,681,682,684,685,690): use ctx.rng / ctx.time, or mark "// determinism-ok: why"
+  NEW src/play/regionStream.js: 0 -> 3 (lines 56,58,64): use ctx.rng / ctx.time, or mark "// determinism-ok: why"
+FAIL
+exit 1
+node dev/qa/originality.lint.mjs
+scanned 6483 defs, 1032 source files; strong hits 0, weak (review) 0
+
+
+
+[originality.lint] PASS: 0 blocklisted real-IP names, 0 weak hits to review (118 strong + 15 weak names)
+exit 0

@@ -12,13 +12,20 @@ import { h, esc } from '../dom.js';
 import { icon } from '../icons.js';
 
 const q = (v, d = 0) => Math.round((Number.isFinite(+v) ? +v : d) * 1000);
-function sameSpot(a, b) {
+export function sameSpot(a, b) {
   if (a.type !== b.type || a.id === b.id) return false;
   const pa = a.pos || [], pb = b.pos || [];
   for (let i = 0; i < 3; i++) if (q(pa[i]) !== q(pb[i])) return false;
   if (q(a.yaw) !== q(b.yaw) || q(a.rot) !== q(b.rot)) return false;
   const sa = a.scale || [1, 1, 1], sb = b.scale || [1, 1, 1];
   for (let i = 0; i < 3; i++) if (q(sa[i], 1) !== q(sb[i], 1)) return false;
+  // Custom drawings keep their geometry, palette, behaviour and design
+  // identity under $ keys. Removing those would make unlike artworks twins.
+  if (a.type === 'polygon_decor') {
+    const left = a.props || {}, right = b.props || {}, keys = Object.keys(left);
+    return keys.length === Object.keys(right).length && keys.every(k => Object.hasOwn(right, k) &&
+      (left[k] === right[k] || JSON.stringify(left[k]) === JSON.stringify(right[k])));
+  }
   return JSON.stringify(plainProps(a)) === JSON.stringify(plainProps(b));
 }
 // identical twins of part p in the level

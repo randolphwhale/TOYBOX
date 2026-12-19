@@ -1,0 +1,51 @@
+PASS outline validation, inverse grid, actual geometry and preview against runtime proxy 180 combinations
+PASS legacy file, damaged level recovery and 18 rejected file cases
+PASS exact duplicate grouping ignores intentional design, pivot, hitbox, paint, scale and facing differences
+PASS brush isolation, recolour, named materials, hidden metadata, group preservation, room-wide edit, undo, redo, detachment, shelf recovery
+PASS level code 7719 characters, 3 embedded maximum-layer designs
+PASS legacy code 7486 characters, 3 embedded maximum-layer designs
+PASS readable file 72501 characters, 3 embedded maximum-layer designs
+PASS compact file 7720 characters, 3 embedded maximum-layer designs
+PASS game code 8226 characters, 3 embedded maximum-layer designs
+PASS game file 73227 characters, 3 embedded maximum-layer designs
+permeable Pip feet 0 grounded true
+box Pip feet 1 grounded true
+yaw-box Pip feet 1 grounded true
+yaw-box-side Pip feet 0 grounded true
+round Pip feet 1 grounded true
+legacy-round-side Pip feet 1 grounded true
+oval-side-clear Pip feet 0 grounded true
+thin-box Pip feet 0.25 grounded true
+tall-box Pip feet 64 grounded true
+tiny-oval Pip feet 0.25 grounded true
+broad-oval Pip feet 0.25 grounded true
+broad-oval-side Pip feet 0 grounded true
+oval-top Pip feet 1 grounded true
+shifted-top Pip feet 3 grounded true
+shifted-outside Pip feet 0 grounded true
+false Pip feet 0 grounded true
+false-radius Pip feet 0 grounded true
+invisible Pip feet 1 grounded true
+starts-hidden Pip feet 0 grounded true
+damaged Pip feet 0 grounded true
+PASS controlled actor landings
+solid wall end [ -1.4, 0, 0 ] top ticks 0 slip 0 travel 0
+false wall end [ 2.63, 0, 0 ] top ticks 0 slip 0 travel 0
+jump end [ 1.01, 1, 0 ] top ticks 47 slip 0 travel 0
+platform end [ 2.88, 1, 0 ] top ticks 357 slip 0.12 travel 3.88
+pivot spin end [ 1, 1, 0.06 ] top ticks 357 slip 0.06 travel 2
+walker end [ -5, 0, 0 ] top ticks 0 slip 0 travel 0
+Floor, ceiling, floor with guard kart forward travel 2.154
+Floor, ceiling, floor with guard kart_racer forward travel 1.448
+Floor, ceiling, floor with guard travel_trotter forward travel 2.471
+Floor, ceiling, floor with guard travel_bounder forward travel 1.901
+Floor, ceiling, floor with guard travel_gustwing forward travel 2.281
+moving support down initial offset / drift / airborne ticks / travel -0.083 0 0 4
+moving support up initial offset / drift / airborne ticks / travel -0.217 0 0 4
+moving support left initial offset / drift / airborne ticks / travel -0.4 0 0 4
+moving support right initial offset / drift / airborne ticks / travel -0.4 0 0 4
+moving support front initial offset / drift / airborne ticks / travel -0.4 0 0 4
+moving support back initial offset / drift / airborne ticks / travel -0.4 0 0 4
+moving support planet initial offset / drift / airborne ticks / travel -0.083 0.005 0 4
+24 copies × 24 layers × 64 points, reused geometry, separate collisions. CPU ms build / p50 / p95 / worst 594.085 0.336 4.88 112.444
+PASS Polygon Studio geometry, lifecycle, transfers and gameplay

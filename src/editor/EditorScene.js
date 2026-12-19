@@ -72,6 +72,19 @@ export function defSize(def, part) {
   if (def?.sizeFor && part) { try { const s = def.sizeFor(part); if (Array.isArray(s) && s.length === 3 && s.every((v) => Number.isFinite(v) && v > 0)) return s; } catch (e) {} }
   return def?.size || [1, 1, 1];
 }
+// Most parts sit at their bottom centre. An authored pivot may put that
+// centre anywhere relative to the placement, even outside the model.
+export function partBase(def, part) {
+  if (!def?.baseFor) return part.pos;
+  const [x,y,z] = def.baseFor(part), [sx,sy,sz] = part.scale || [1,1,1];
+  const a = partYaw(part), c = Math.cos(a), s = Math.sin(a);
+  return [part.pos[0] + x*sx*c + z*sz*s, part.pos[1] + y*sy, part.pos[2] - x*sx*s + z*sz*c];
+}
+export function footprint(def, part, w, d) {
+  if (!def?.baseFor) return part.rot % 2 ? [d, w] : [w, d];
+  const a = partYaw(part), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  return [w*c + d*s, w*s + d*c];
+}
 const _box = new THREE.Box3();
 const SIG_SKIP = ['$lock', '$layer', '$group', '$pid', '$tags', '$order'];
 // translucent stand-ins for '$hidden' parts and end-of-path ghosts (one clone per source material, shared)
@@ -157,7 +170,7 @@ export class EditorScene {
     // $hidden = starts hidden in play (appears by a rule): a see-through ghost with a dashed outline, never confused with editor-hide
     if (part.props?.$hidden) {
       ghostify(m, 0.34, 0x2a1450);
-      const [w, h, d] = defSize(def, part); const box = dashedBox(w + 0.06, h + 0.06, d + 0.06); box.position.y = -0.03; const g = new THREE.Group(); g.add(m, box); m = g;
+      const [w, h, d] = defSize(def, part); const box = dashedBox(w + 0.06, h + 0.06, d + 0.06); if (def?.baseFor) box.position.set(...def.baseFor(part)); box.position.y -= 0.03; const g = new THREE.Group(); g.add(m, box); m = g;
     }
     return m;
   }
@@ -305,7 +318,7 @@ export class EditorScene {
   frameFor(part, color, t, op) {
     const [w, h, d] = this.sizeOf(part);
     const f = makeFrame(w + 0.08, h + 0.08, d + 0.08, color, t, op);
-    f.position.set(part.pos[0], part.pos[1] - 0.04, part.pos[2]); f.rotation.y = partYaw(part);
+    f.position.set(...partBase(this.defOf(part), part)); f.position.y -= 0.04; f.rotation.y = partYaw(part);
     return f;
   }
   setSelection(parts) {
@@ -327,7 +340,8 @@ export class EditorScene {
         const [w, h, d] = this.sizeOf(p); const k = p.id + ':' + w.toFixed(3) + ',' + h.toFixed(3) + ',' + d.toFixed(3); want.add(k);
         let f = cache.get(k);
         if (!f) { f = makeFrame(w + 0.08, h + 0.08, d + 0.08, 0xffb21a, 0.075, 0.95); f.userData.pid = p.id; cache.set(k, f); this.selFrames.add(f); }
-        f.visible = !this.entries.get(p.id)?.hidden; f.position.set(p.pos[0], p.pos[1] - 0.04, p.pos[2]); f.rotation.y = partYaw(p);
+        const def = this.defOf(p); f.userData.localBase = def?.baseFor?.(p);
+        f.visible = !this.entries.get(p.id)?.hidden; f.position.set(...partBase(def, p)); f.position.y -= 0.04; f.rotation.y = partYaw(p);
       }
       for (const [k, f] of cache) if (!want.has(k)) { this.selFrames.remove(f); cache.delete(k); }
     }
@@ -340,8 +354,10 @@ export class EditorScene {
   }
   // ---------- ghosts ----------
   setGhostType(def, part) {
-    const key = def ? def.id + JSON.stringify(part?.props || {}) + JSON.stringify(part?.scale || []) : '';
-    if (key === this.ghostKey) return; this.ghostKey = key;
+    const art = def?.id === 'polygon_decor' && part?.props?.$art;
+    const key = def ? def.id + JSON.stringify(art ? part.props.$look : part?.props || {}) + JSON.stringify(part?.scale || []) : '';
+    if (key === this.ghostKey && art === this.ghostArt) return;
+    this.ghostKey = key; this.ghostArt = art;
     this.clearGhosts();
     if (this.ghostProto) { disposeTree(this.ghostProto, true); this.ghostProto = null; }
     this.ghostMats = []; this.ghostFp = null;
@@ -349,6 +365,7 @@ export class EditorScene {
     const unit = new THREE.Group();
     let model; try { model = def.buildMesh?.(part, this.kit); } catch (e) { model = null; }
     if (!model) model = this.kit.box(1, 1, 1, 0xb9c2cf);
+    if (def.id === 'polygon_decor') dress(model, part?.props?.$look);
     const good = new Map();
     model.traverse((o) => {
       o.raycast = () => {};
@@ -373,6 +390,13 @@ export class EditorScene {
     const aGeo = new THREE.ShapeGeometry(shape); aGeo.rotateX(Math.PI / 2);
     const aMat = new THREE.MeshBasicMaterial({ color: 0x3fd0ff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
     const arrow = new THREE.Mesh(aGeo, aMat); arrow.position.set(0, 0.06, D / 2 + 0.15); arrow.renderOrder = 25; arrow.raycast = () => {};
+    if (def.baseFor) {
+      const base = new THREE.Vector3(...def.baseFor(part)).multiply(new THREE.Vector3(...sc));
+      for (const obj of [fp, fpEdge, arrow]) obj.position.add(base);
+      // The outer group receives the editor pulse. Keep the placed scale on
+      // a separate inner group so the pulse cannot flatten an unequal stretch.
+      model.scale.set(...sc); model = new THREE.Group().add(model);
+    }
     unit.add(model, fp, fpEdge, arrow);
     this.ghostFp = { fpMat, edgeMat: fpEdge.material, arrowMat: aMat };
     this.ghostProto = unit; this.ghostInvalid = false;
@@ -723,7 +747,20 @@ export class EditorScene {
     for (const f of this.selFrames.children) for (const b of f.children) { b.material.opacity = pulse; break; }
     // selection frames follow the part while the Preview clock (or the Motion layer) poses it away from where it is placed
     if (this.frameCache && !this.bigFrame) for (const f of this.frameCache.values()) {
-      if (!f.visible) continue; const H = this.entries.get(f.userData.pid)?.holder; if (!H) continue;
+      if (!f.visible) continue; const entry = this.entries.get(f.userData.pid), H = entry?.holder; if (!H) continue;
+      if (f.userData.localBase) {
+        // A clock preview poses the model inside its resting holder. The
+        // Motion tool instead poses the holder itself.
+        f.position.set(...f.userData.localBase);
+        if (entry.anim) {
+          entry.model.getWorldQuaternion(f.quaternion);
+          f.position.applyMatrix4(entry.model.matrixWorld);
+        } else {
+          f.quaternion.copy(H.quaternion);
+          f.position.multiply(H.scale).applyQuaternion(H.quaternion).add(H.position);
+        }
+        f.position.add(_v3.set(0, -.04, 0).applyQuaternion(f.quaternion)); continue;
+      }
       if (f.position.x !== H.position.x || f.position.y !== H.position.y - 0.04 || f.position.z !== H.position.z || !f.quaternion.equals(H.quaternion)) { f.position.set(H.position.x, H.position.y - 0.04, H.position.z); f.quaternion.copy(H.quaternion); }
     }
     if (this.ghostProto) { const s = 1 + Math.sin(this.t * 6) * 0.012; for (const g of this.ghostGroup.children) g.children[0]?.scale.setScalar(s); }
