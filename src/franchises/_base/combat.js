@@ -43,7 +43,7 @@ export const water = defineProjectile({ id: 'base_water_shot', label: 'Water Spl
   onImpact: (proj, info, ctx) => { try { ctx.particles?.burst('splash', info.point, { count: 3, size: 0.2, speed: 1.5 }); } catch (e) {} },
   buildMesh: (kit) => pivot(kit, 0.13, place(mesh(sphG(0.12, 10), M(kit, 0x7fd6ff, { transparent: true, opacity: 0.75, emissive: 0x1a5a8a })), 0, 0, 0, 0, 0, 0), place(mesh(sphG(0.07, 8), M(kit, 0xffffff, { transparent: true, opacity: 0.8 })), 0.03, 0.04, 0.05)) });
 export const boomerangProj = defineProjectile({ id: 'base_boomerang_spin', label: 'Boomerang', speed: 22, radius: 0.32, life: 1.1, returns: true, spin: 24, pierce: 99, hit: { kind: 'blunt', damage: 1, knock: 5 }, color: 0xff9a2e,
-  buildMesh: (kit) => pivot(kit, 0.2, boomerangMesh(kit)) });
+  buildMesh: (kit) => pivot(kit, 0.32, boomerangMesh(kit)) });
 export const confetti = defineProjectile({ id: 'base_confetti_pellet', label: 'Confetti Pellet', speed: 30, gravity: 6, radius: 0.09, life: 0.45, hit: { kind: 'blunt', damage: 0.5, knock: 4 }, color: 0xff7ab8,
   buildMesh: (kit) => pivot(kit, 0.09, place(mesh(boxG(0.14, 0.03, 0.1), M(kit, [0xff7ab8, 0xffd23f, 0x52d06a, 0x4d8dff][(Math.random() * 4) | 0], { emissive: 0x222222 })), 0, 0, 0, 0.5, 0.7, 0.2)) });
 
