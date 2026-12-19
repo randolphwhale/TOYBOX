@@ -1,3 +1,4 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
 // volt gear: weapons, tools and their projectiles (defineWeapon / defineProjectile). Flow pips boost volt melee damage.
 import * as THREE from 'three';
 import { defineWeapon, defineProjectile } from '../../systems/api.js';
@@ -87,10 +88,12 @@ export const railLance = defineWeapon({ ...WD('volt_rail_lance'), id: 'volt_rail
   description: 'Hyper-fast slug that pierces a whole line of enemies (kicks you back)', color: C.acid, sfx: 'blast',
   buildMesh: (kit) => gunMesh(kit, 1.1, 'asphalt', 'acid', (g) => { for (const x of [-0.08, 0.08]) { const r = kit.box(0.03, 0.06, 0.9, glowM(kit, 'cyan')); r.position.set(x, 0.05, 0.75); g.add(r); } }),
   onUse(p, ctx, aim) {
-    const { from, dir } = aimDir(p, aim); from.addScaledVector(dir, 0.6);
     if ((ctx.equipment?.ammo?.('volt_rail_lance') ?? 1) <= 0) { sfx(ctx, 'empty'); return; }
     ctx.equipment?.addAmmo?.('volt_rail_lance', -1);
-    ctx.combat?.fire('volt_rail_slug', { from, dir, owner: p });
+    const native=aimDir(p,aim);
+    const shot=weaponShot(ctx,p,native.from.addScaledVector(native.dir,.6),native.dir);
+    const { from, dir } = shot;
+    ctx.combat?.fire('volt_rail_slug',shot);
     if (p.vel) { p.vel.x -= dir.x * 6; p.vel.z -= dir.z * 6; }
     sfx(ctx, 'blast', { pos: from }); fx(ctx, 'muzzle', from, { count: 8, size: 0.8, color: C.acid }); try { ctx.camera?.shake?.(0.2, 150); } catch (e) {}
   } });
@@ -172,7 +175,8 @@ export const paintBlaster = defineWeapon({ ...WD('volt_paint_blaster'), id: 'vol
     ctx.equipment?.addAmmo?.('volt_paint_blaster', -1);
     const f = fwdOf(p); const from = V(p.pos.x + f.x * 0.6, p.pos.y + 1.1, p.pos.z + f.z * 0.6);
     const dir = aim?.entity ? V(aim.entity.pos.x - from.x, 0.5, aim.entity.pos.z - from.z).normalize() : V(f.x, 0.35, f.z).normalize();
-    ctx.combat?.fire('volt_paint_glob', { from, dir, owner: p }); sfx(ctx, 'pop', { pos: from });
+    const shot=weaponShot(ctx,p,from,dir);
+    ctx.combat?.fire('volt_paint_glob',shot);sfx(ctx,'pop',{pos:shot.from});
   } });
 
 // boom box: sonic knockback ring around you

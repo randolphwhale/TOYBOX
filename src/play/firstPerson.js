@@ -1,17 +1,33 @@
 import * as T from 'three';
 import {HostView} from './hostView.js';
+import {bodyPoint,fromBody} from './actorFrame.js';
 const y=new T.Vector3(0,1,0),x=new T.Vector3(1,0,0),identity=new T.Quaternion();
 const up=p=>p.gravityFrame?.q||identity;
 export function eye(p){
  const height=p.body?.height||p.height||1.6;
  return Math.max(.08,height*.84);
 }
-export function sightLine(p,from,dir,fp){
- from.copy(p.pos);from.y+=eye(p);
- dir.set(Math.sin(fp.yaw)*Math.cos(fp.pitch),-Math.sin(fp.pitch),Math.cos(fp.yaw)*Math.cos(fp.pitch));
+export function sightLine(p,from,dir,fp,across=0,lift=0){
+ const ctx=fp.w.ctx;
+ bodyPoint(ctx,p,eye(p),from);
+ // Spread belongs to the lens. Offsetting world yaw would collapse a
+ // whole pellet fan into a single column while aiming up or down.
+ dir.set(Math.sin(across)*Math.cos(lift),Math.sin(lift),Math.cos(across)*Math.cos(lift));
+ dir.applyAxisAngle(x,fp.pitch).applyAxisAngle(y,fp.yaw);
+ fromBody(ctx,p,dir);
 }
 export class FirstPerson{
  constructor(w){this.w=w;this.pitch=.03;this.yaw=0;this.active=false;this.models=new Map()}
+ // For weapons that author their own recoil, ammunition, volley timing or
+ // projectile selection. Preserve those behaviours and share the eye ray.
+ shot(p,across=0,lift=0){
+  if(!this.active||p!==this.w.player||!this.canLook()||this.w.borrow?.host)return null;
+  const from=new T.Vector3(),dir=new T.Vector3(),rec=p.loadout?.activeRec;
+  const width=(p.loadout?.aiming ? .44 : 1)*(rec?.spreadScale??1);
+  sightLine(p,from,dir,this,across*width,lift*width);
+  this.shotAt=this.w.ctx.time;
+  return {from,dir,owner:p,aimed:true,damageMul:rec?.shotScale??1};
+ }
  canLook(){
   const {player:p,ctx,borrow,pipes,camera}=this.w;
   if(!p||p.dead||p.mounted||!camera.camera||!camera.rig||pipes?.ride||ctx.cutscene||ctx.battle?.active||ctx.kits?.view?.key!=='first')return false;

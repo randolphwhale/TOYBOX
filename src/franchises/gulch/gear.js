@@ -132,9 +132,19 @@ export const weapons = [
     onUse(p, ctx, aim) {
       if ((ctx.equipment?.ammo?.('gulch_dynamite_satchel') ?? 1) <= 0) { sfx(ctx, 'empty', p.pos); return; }
       try { if (ctx.equipment?.useAmmo) ctx.equipment.useAmmo('gulch_dynamite_satchel'); else ctx.equipment?.addAmmo?.('gulch_dynamite_satchel', -1); } catch (e) {}
-      const d = aimDir(p, aim); const from = chest(p); from.y += 0.3;
-      const e = spawn(ctx, 'gulch_dynamite', from, { yawRad: p.yaw, props: { lit: true, fuse: 2.6 } });
-      if (e?.body) { e.body.vel.set(d.x * 12 + (p.vel?.x ?? 0) * 0.4, 7 + d.y * 6, d.z * 12 + (p.vel?.z ?? 0) * 0.4); e.lastTouch = 'player'; }
+      const shot=ctx.firstPerson?.shot?.(p);
+      const d=shot?.dir??aimDir(p,aim),from=shot?.from??chest(p);
+      from.y+=shot?-.25:.3;
+      const e = spawn(ctx, 'gulch_dynamite', from, { yawRad: p.yaw, props: { lit:true,fuse:2.6,localGravity:!!p.gravityFrame||!!shot } });
+      if (e?.body) {
+        // Aim directly and let gravity bend the arc. A fixed upward boost
+        // made it impossible to lob a stick down through a hatch.
+        if(shot)e.body.vel.copy(d).multiplyScalar(14);
+        else e.body.vel.set(d.x*12,7+d.y*6,d.z*12);
+        e.body.vel.x+=(p.vel?.x??0)*.4;e.body.vel.z+=(p.vel?.z??0)*.4;
+        e.lastTouch = 'player';
+        e.shotScale=ctx.equipment?.activeRec?.shotScale??1;
+      }
       sfx(ctx, 'whoosh', from); sfx(ctx, 'fire', from, { volume: 0.4, pitch: 1.6 });
     } }),
 ];
@@ -157,7 +167,7 @@ function boom(e, ctx, r, dmg) {
   try { if (e.carriedBy) ctx.player?.loadout?.carry?.drop?.(); } catch (err) {}
   try { ctx.despawn?.(e); } catch (err) {}
   const byPlayer = e.lastTouch === 'player' || e.lastTouch === ctx.player;
-  ctx.combat?.explode?.(pos, r, { kind: 'explosion', damage: dmg, owner: byPlayer ? ctx.player : null, from: byPlayer ? ctx.player : e });
+  ctx.combat?.explode?.(pos, r, { kind: 'explosion', damage: dmg*(e.shotScale??1), owner: byPlayer ? ctx.player : null, from: byPlayer ? ctx.player : e });
   fx(ctx, 'debris', pos, { count: 10, color: C.red }); fx(ctx, 'smoke', pos, { count: 10, size: 1.6 });
 }
 function fuseStep(e, dt, ctx) {
