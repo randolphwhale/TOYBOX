@@ -6,9 +6,21 @@ export function editLessons(game,save){
  const tables=structuredClone(game.options.learnsets||{});
  const species=[...SPECIES_LIST].sort((a,b)=>a.name.localeCompare(b.name));
  const all=[...MOVE_LIST].sort((a,b)=>a.name.localeCompare(b.name));
- let sp=species.find(a=>tables[a.id])||species[0],level=5,chosen=all[0],filter='',editing=-1,lv=1;
+ const changed=id=>tables[id]||evo[id];
+ // Only replace a list the maker edits. Older or imported entries on other
+ // species must survive opening this editor and saving a different change.
+ const edited=new Set();
+ const rowsFor=id=>{
+  if(!Array.isArray(tables[id]))return structuredClone(learnset(id));
+  const seen=new Set();
+  return structuredClone(tables[id].filter(e=>{
+   if(!e||!Object.hasOwn(MOVES,e.id)||!Number.isInteger(e.lv)||e.lv<1||e.lv>50||seen.has(e.id))return false;
+   seen.add(e.id);return true;
+  }));
+ };
+ let sp=species.find(a=>changed(a.id))||species[0],level=5,chosen=all[0],filter='',editing=-1,lv=1;
  const {main,nav,note}=studio('Pet moves',()=>{
-  for(const a of species)if(tables[a.id]&&!tables[a.id].some(e=>e.lv===1&&MOVES[e.id]))throw Error(a.name+' needs at least one move at level 1.');
+  for(const a of species)if(edited.has(a.id)&&tables[a.id]&&!tables[a.id].some(e=>e.lv===1&&MOVES[e.id]))throw Error(a.name+' needs at least one move at level 1.');
   if(Object.keys(evo).length)game.options.evolutions=evo;else delete game.options.evolutions;
   if(Object.keys(tables).length)game.options.learnsets=tables;else delete game.options.learnsets;
   save();
@@ -19,7 +31,7 @@ export function editLessons(game,save){
  function options(){
   const q=search.value.trim().toLowerCase();
   const list=species.filter(a=>[a.name,...a.types].join(' ').toLowerCase().includes(q));
-  picker.replaceChildren(...list.map(a=>new Option((tables[a.id]?'★ ':'')+a.name+' · '+a.types.join(' / '),a.id)));
+  picker.replaceChildren(...list.map(a=>new Option((changed(a.id)?'★ ':'')+a.name+' · '+a.types.join(' / '),a.id)));
   if(list.includes(sp))picker.value=sp.id;
   count.textContent=list.length+' species';
   return list;
@@ -31,24 +43,35 @@ export function editLessons(game,save){
   el.onchange=()=>{el.value=Math.min(50,Math.max(1,Math.round(+el.value||1)));set(+el.value)};return el;
  }
  function draw(){
-  const rows=structuredClone(tables[sp.id]||learnset(sp.id));
-  const commit=()=>{tables[sp.id]=rows.sort((a,b)=>a.lv-b.lv);editing=-1;options();draw()};
+  const rows=rowsFor(sp.id);
+  const commit=()=>{edited.add(sp.id);tables[sp.id]=rows.sort((a,b)=>a.lv-b.lv);editing=-1;options();draw()};
   main.replaceChildren();
+  const raw=tables[sp.id];
+  if(raw!=null&&(!Array.isArray(raw)||raw.length!==rows.length))
+   main.append(node('p','Some imported moves cannot be displayed. Editing this list replaces unsupported or duplicate rows. Other species keep their original lists.'));
+  if(evo[sp.id]!=null&&(typeof evo[sp.id]!=='object'||Array.isArray(evo[sp.id])))
+   main.append(node('p','The imported evolution setting needs repair. Choose a new route to replace it.'));
   for(const path of sp.evolves||[]){
    const line=node('div'),target=species.find(s=>s.id===path.to);
    const val=evo[sp.id]?.[path.to];
    const opts=[['default','Default · Lv '+path.lv],['off','Never'],...Array.from({length:50},(_,i)=>[String(i+1),'Level '+(i+1)])];
-   line.append(node('span','Evolve into '+(target?.name||path.to)+(path.branch?' · '+path.branch:'')),select(opts,val===false?'off':String(val??'default'),v=>{
-    const route=evo[sp.id]||={};
+   const routeLabel='Evolve into '+(target?.name||path.to)+(path.branch?' · '+path.branch:'');
+   const chooseRoute=select(opts,val===false?'off':String(val??'default'),v=>{
+    if(!evo[sp.id]||typeof evo[sp.id]!=='object'||Array.isArray(evo[sp.id]))evo[sp.id]={};
+    const route=evo[sp.id];
     if(v==='default')delete route[path.to];else route[path.to]=v==='off'?false:+v;
     if(!Object.keys(route).length)delete evo[sp.id];
-   }));
+    options();summary();
+   });
+   chooseRoute.setAttribute('aria-label',routeLabel);
+   line.append(node('span',routeLabel),chooseRoute);
    main.append(line);
   }
   const top=node('div'),preview=node('p');
   const refresh=()=>{
    const moves=suggestMoves(sp.id,level,0,tables);
    preview.textContent=moves.map(id=>MOVES[id].name).join('   ·   ')||'No moves yet';
+   if(!Array.isArray(raw)&&rows.filter(e=>e.lv<=level).length>4)preview.textContent+='   •   Example. Default pets can start with a different mix.';
    if(moves.length&&!moves.some(id=>MOVES[id].damaging))preview.textContent+='   •   No damaging move';
   };
   top.append(node('h3',sp.name),node('small','New pet at level'),number(level,'Preview level',x=>{level=x;refresh()}),button('Restore species',()=>{delete evo[sp.id];delete tables[sp.id];editing=-1;options();draw()}));
@@ -57,7 +80,7 @@ export function editLessons(game,save){
   const source=node('select');source.setAttribute('aria-label','Source species');
   for(const other of species)if(other!==sp)source.add(new Option(other.name,other.id));
   const use=button('Copy list',()=>{
-   const list=structuredClone(tables[source.value]||learnset(source.value));
+   const list=rowsFor(source.value);
    rows.splice(0,rows.length,...list);commit();
   });
   copy.append(source,use,node('small','Replaces the displayed list. The original species stays unchanged. Cancel the editor to discard unsaved edits.'));
@@ -93,7 +116,8 @@ export function editLessons(game,save){
    line.append(node('small','Lv'),number(e.lv,m.name+' level',n=>{e.lv=n;commit()}),label,up,button('Edit',()=>{editing=i;lv=e.lv;chosen=m;filter='';draw();main.querySelector('input[type=search]').focus()}),button('Remove',()=>{rows.splice(i,1);commit()},'remove'));
    main.append(line);
   });
-  note.textContent=rows.some(e=>e.lv===1)?Object.keys(tables).length+' custom species · Changes apply to this game only.':'Add a level 1 move before saving.';
+  const summary=()=>{note.textContent=rows.some(e=>e.lv===1)?species.filter(s=>changed(s.id)).length+' custom species · Changes apply to this game only.':'Add a level 1 move before saving.'};
+  summary();
  }
  options();draw();
 }

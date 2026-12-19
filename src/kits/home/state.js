@@ -1,3 +1,4 @@
+import { projectProgress } from '../../game/PlaySettings.js';
 // W3-07 Home kit: persistent state (ctx.save.data.home inside a game; a per-level memory fallback in editor test play, so a
 // test session keeps your house across plays until the page reloads). One object, compact arrays, versioned.
 //   home = { v, day, hour, sparks, bag:{id:n}, rec:{id:{n, big}}, museum:{id:day}, plots:{name:{items:[[fid,x,y,z,yaw4,layer,variant]], wall, floor}},
@@ -17,8 +18,8 @@ function fill(h) {
   h.v = HOME_V; return h;
 }
 export function openHome(ctx) {
-  const save = ctx.save;
-  if (save?.active && save.data) { save.data.home = fill(save.data.home); return { home: save.data.home, persistent: true, commit: () => { try { save.commit(); } catch (e) {} } }; }
+  const save = projectProgress(ctx);
+  if (save) { save.data.home = fill(save.data.home); return { home: save.data.home, persistent: !!save.active, commit: () => { try { save.commit(); } catch (e) {} } }; }
   const key = String(ctx.level?.name || 'level');
   if (!MEM.has(key)) MEM.set(key, emptyHome());
   return { home: fill(MEM.get(key)), persistent: false, commit: () => {} };

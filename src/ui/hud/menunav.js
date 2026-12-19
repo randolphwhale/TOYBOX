@@ -129,7 +129,7 @@ export function panelNav(o = {}) {
   const getInput = o.input;
   const keys = o.keys || inputKeys(getInput);
   const id = o.id || 'menu' + ++SEQ;
-  const nav = createMenuNav({ keys, id, modal: o.modal !== false, sound: () => {} }); // panels play their own move / confirm sounds
+  const nav = createMenuNav({ keys, id, pad:o.pad, modal: o.modal !== false, sound: () => {} }); // panels play their own move / confirm sounds
   const was = { up: false, down: false, left: false, right: false };
   let isOpen = false, lmb = false, openT = 0, modal = null, pendingBack = false;
   const acts = new Map(); // action edges for pressed(); a key already held when the panel opens never counts (was undefined -> false)
@@ -155,7 +155,9 @@ export function panelNav(o = {}) {
     // true while another modal sits on top of this panel (it then reads no keys)
     get covered() { return !!modal && modal.open && !modal.isTop; },
     update(dt = 0) {
+      const previousPad = nav.usingPad;
       const e = nav.update(dt); openT += dt; keys.frame?.();
+      if (previousPad !== nav.usingPad) o.onPadChange?.(nav.usingPad);
       if (self.covered) { syncDirs(); lmb = keys.isDown('Mouse0') || !!inp()?._mouse?.lmb; return { ...NONE }; }
       const out = { dx: e.dx, dy: e.dy, rx: false, ry: false, confirm: !!e.confirm, back: !!e.back, tabPrev: !!e.tabPrev, tabNext: !!e.tabNext, pick: e.pick ?? -1, any: false };
       // a direction already held on the previous frame is a held repeat (stops at list ends)
@@ -232,7 +234,7 @@ const isTextEl = (t) => !!t && ((t.tagName === 'INPUT' && !/^(button|checkbox|ra
 export function domNav(root, o = {}) {
   const d = root?.ownerDocument || doc(); if (!d?.createElement) return null;
   if (!d.getElementById('tb-navfocus-css')) { const s = d.createElement('style'); s.id = 'tb-navfocus-css'; s.textContent = NAV_CSS; d.head?.appendChild(s); }
-  const keys = manualKeys(); const pn = panelNav({ keys, id: o.id || 'domnav', modal: o.modal, pointer: o.pointer, pause: o.pause, el: o.el || root, flushBack: () => flushEdge() });
+  const keys = manualKeys(); const pn = panelNav({ keys, pad:o.pad, onPadChange:o.onPadChange, id: o.id || 'domnav', modal: o.modal, pointer: o.pointer, pause: o.pause, el: o.el || root, flushBack: () => flushEdge() });
   const all = new Set(MENU_ACTIONS.flatMap((a) => menuCodes(a)));
   const sel = o.selector || 'button,select,input,[data-nav]';
   const visible = (el) => { if (!el.isConnected || el.disabled) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -244,7 +246,7 @@ export function domNav(root, o = {}) {
     if (cur && cur !== el) cur.classList.remove('tb-navfocus', 'nav-focus');
     cur = el; el.classList.add('tb-navfocus', 'nav-focus'); lastRect = el.getBoundingClientRect(); lastIdx = Math.max(0, items().indexOf(el));
     if (scroll) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
-    try { if (isTextEl(el) || el.tagName === 'SELECT') el.focus({ preventScroll: true }); else if (isTextEl(d.activeElement)) d.activeElement.blur(); } catch (e) {}
+    try { if (isTextEl(el) || el.tagName === 'SELECT' || (o.focusButtons && el.tagName === 'BUTTON')) el.focus({ preventScroll: true }); else if (isTextEl(d.activeElement)) d.activeElement.blur(); } catch (e) {}
   }
   function current() {
     if (cur && visible(cur)) return cur;
@@ -307,8 +309,15 @@ export function domNav(root, o = {}) {
   pn.open();
   if (o.start !== false) { const s = typeof o.start === 'function' ? o.start() : o.start; if (s) focus(s, false); }
   const api = {
-    get current() { return cur; }, focus, tick, keys,
+    get current() { return cur; }, focus, tick, keys, restoreFocus:current,
     onKey(e, down) {
+      if (o.focusButtons && e.code === 'Tab') {
+        if (down && !e.repeat) {
+          const list = items(), i = list.indexOf(current());
+          if (list.length) focus(list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length]);
+        }
+        return true;
+      }
       const code = e.code; if (!all.has(code)) return false;
       if (isTextEl(e.target) && !TEXT_KEYS.has(code)) return false; // typing
       if (down && e.repeat) return true; // OS key repeat: MenuNav does its own timing

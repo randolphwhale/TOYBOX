@@ -18,13 +18,15 @@
 //   wouldLoop(game, from, to) -> bool;  knownFlags(game) -> [names] (unlock flags + flags set by rules in every level)
 //   unlockShort(game, needs) -> '★ 5' style pill text
 import { levelStats, findWorld, worldOf, isHub, allLevelIds, describeNeeds, getLevel } from '../../game/GameProject.js';
+import { rooms } from '../../game/Areas.js';
+import { rewardFlags } from '../../game/QuestIndex.js';
 
 export const NEED_KINDS = [
   { id: 'cleared', label: 'Cleared', icon: 'check', tip: 'Opens once the level the arrow comes from is cleared' },
   { id: 'stars', label: 'Stars ≥ N', icon: 'star', tip: 'Opens once the player holds this many stars in total' },
   { id: 'worldStars', label: 'World stars ≥ N', icon: 'starFill', tip: 'Opens once this many stars came from one world' },
   { id: 'got', label: 'Treasures ≥ N', icon: 'coin', tip: 'Opens once this many saved-forever collectibles were found' },
-  { id: 'flag', label: 'A story flag', icon: 'flag', tip: 'Opens once a rule remembered this (rule action "remember …")' },
+  { id: 'flag', label: 'A story flag', icon: 'flag', tip: 'Opens when Story, a quest or a rule sets this game-wide flag' },
   { id: 'world', label: 'All of a world', icon: 'globe', tip: 'Opens once every level of a world is cleared' },
 ];
 const arr = (v) => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]);
@@ -190,13 +192,17 @@ export function setNeedKind(game, target, kind, value, from = null) {
   return setNeeds(game, target, n);
 }
 export function knownFlags(game) {
-  const s = new Set();
+  const s = rewardFlags(game?.options?.threads, game?.story?.quests);
   for (const u of game?.unlocks || []) for (const f of arr(u.needs?.flag)) s.add(f);
   for (const id of allLevelIds(game)) {
     let lvl = null; try { lvl = getLevel(game, id); } catch (e) {}
-    for (const r of lvl?.ext?.rules || []) {
-      if (r?.when?.flag) s.add(String(r.when.flag));
-      for (const a of [...arr(r?.then), ...arr(r?.else)]) if (a && a.do === 'setGameFlag' && a.value !== false && (a.flag ?? a.value)) s.add(String(a.flag ?? a.value));
+    for (const area of [lvl, ...rooms(lvl).map(r => r?.level)]) {
+      if (!area) continue;
+      for (const f of rewardFlags(null,area.ext?.rpg?.quests)) s.add(f);
+      for (const r of arr(area.ext?.rules)) {
+        if (r?.when?.flag) s.add(String(r.when.flag));
+        for (const a of [...arr(r?.then), ...arr(r?.else)]) if (a && a.do === 'setGameFlag' && a.value !== false && (a.flag ?? a.value)) s.add(String(a.flag ?? a.value));
+      }
     }
   }
   return [...s].sort();

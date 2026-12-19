@@ -66,6 +66,12 @@ export function registerTrigger(id, spec = {}, { repeat = false } = {}) {
   if (repeat) REPEATS.add(id);
   return TRIGGERS[id];
 }
+// These triggers share the generic group matcher, but their names come from
+// the story or quest definition. Never rename or "repair" them as part groups.
+export const storyKeyType = on => on === 'storyReply' || on === 'storyEnding' ? 'scene' :
+  on === 'questStep' || on === 'questDone' || on === 'questReply' ? 'quest' : '';
+registerTrigger('storyReply', { fam: 'Story', label: 'a reply is chosen in scene GROUP', slots: ['group', 'branch'] }, { repeat: true });
+registerTrigger('storyEnding', { fam: 'Story', label: 'the ending GROUP is chosen', slots: ['group'] });
 // W4-INT: rhythm rules. Fired by Rules.js from the Beat Clock (ctx.events 'beat'); when.n = every N beats, when.beat = 1..4 or 'bar'
 registerTrigger('calendar', { fam: 'Time', label: 'a calendar window opens', slots: ['value'] }, { repeat: true });
 registerTrigger('onBeat', { fam: 'Time', label: 'every N beats of the music', slots: ['n'] }, { repeat: true });
@@ -112,6 +118,11 @@ export function describeTrigger(w = {}) {
     case 'moveUsed': return w.value ? `When the hero does a ${String(w.value).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}` : 'When the hero uses a move';
     case 'itemHeld': return `When the hero is holding ${q(w.item ?? w.value)}` + (w.zone ? ` inside ${q(w.zone)}` : '');
     case 'talkedTo': return `When the hero talks to ${g}` + (w.branch ? ` and picks "${w.branch}"` : '');
+    case 'storyReply': return 'When ' + (w.branch ? '“' + w.branch + '”' : 'a reply') + ' is chosen in ' + (w.group ? 'scene ' + g : 'any scene');
+    case 'questReply': return 'When ' + (w.branch ? '“' + w.branch + '”' : 'a reply') + ' is chosen in ' + (w.group ? 'RPG quest ' + g : 'any RPG quest');
+    case 'storyEnding': return 'When ' + (w.group ? 'ending ' + g : 'any ending') + ' is chosen';
+    case 'questStep': return 'When ' + (w.group ? 'RPG quest ' + g : 'any RPG quest') + ' begins a step';
+    case 'questDone': return 'When ' + (w.group ? 'RPG quest ' + g : 'any RPG quest') + ' is completed';
     case 'moverArrived': return `When ${g} arrives at ${w.at && w.at !== 'end' ? (w.at === 'start' ? 'the start' : 'stop ' + w.at) : 'the end'}`;
     case 'objectiveDone': return `When the goal ${w.id != null && w.id !== '' ? q(w.id) : ''} is completed`.replace('  ', ' ');
     case 'checkpoint': return `When the hero reaches ${w.group ? g : 'any checkpoint'}`;

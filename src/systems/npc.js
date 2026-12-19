@@ -243,7 +243,7 @@ export function describeTalkCond(c) {
   if (c.var != null) return `${c.var} ${c.op || '>='} ${c.value ?? 0}`;
   if (c.channel != null) return `channel ${c.channel} is ${c.on === false ? 'off' : 'on'}`;
   if (c.first) return 'first time talking';
-  if (c.quest != null) return `quest "${c.quest}" is ${c.state || 'active'}`;
+  if (c.quest != null) return (c.questScope === 'level' ? 'level ' : c.questScope === 'rpg' ? 'RPG ' : '') + `quest "${c.quest}" is ${c.state || 'active'}`;
   if (c.stat != null) return `${c.stat} ${c.op || '>='} ${c.value ?? 1}`;
   return Object.entries(c).map(([k, v]) => `${k} ${v}`).join(', ');
 }
@@ -256,7 +256,7 @@ export function describeTalkAction(a) {
     case 'setGameFlag': return a.value === false ? `forget "${a.flag}"` : `remember "${a.flag ?? v}"`;
     case 'setVar': return `set ${a.var} to ${a.value}`;
     case 'addVar': return `${(+a.value || 0) < 0 ? 'lower' : 'raise'} ${a.var} by ${Math.abs(+a.value || 0)}`;
-    case 'quest': return `start quest "${v}"`;
+    case 'quest': return (a.questScope === 'level' ? 'Level goals · ' : a.questScope === 'rpg' ? 'RPG · ' : '') + `start quest "${v}"`;
     case 'shop': return 'open the shop';
     case 'playCutscene': return `play cutscene "${v}"`;
     case 'startBattle': return 'start a battle';
@@ -291,7 +291,15 @@ function talkEnv(ctx, d) {
       if (c.var != null) return (OPS[c.op] || OPS['>='])(getVar(c.var), +c.value || 0);
       if (c.channel != null) return !!ctx.signals?.get?.(c.channel) === (c.on !== false && c.value !== false);
       if (c.first) return !mem.get('talked:' + d.key);
-      if (c.quest != null) { const rpg = ctx.kits?.rpg; const st = (rpg?.quests?.has?.(String(c.quest)) ? rpg.questState(String(c.quest)) : ctx.objectives?.questState?.(c.quest)) || 'none'; const want = String(c.state || 'active'); return want === 'started' ? st !== 'none' : st === want; }
+      if (c.quest != null) {
+        const rpg = ctx.kits?.rpg, id = String(c.quest);
+        if (c.questScope === 'level' && ctx.objectives?.hasQuest?.(id) === false) return false;
+        const fromRpg = c.questScope === 'rpg' || (!c.questScope && rpg?.quests?.has?.(id));
+        const st = fromRpg ? rpg?.questState?.(id) : ctx.objectives?.questState?.(id);
+        if (c.questScope && (!st || st === 'unknown')) return false;
+        const want = String(c.state || 'active');
+        return want === 'started' ? !!st && st !== 'none' : (st || 'none') === want;
+      }
       if (c.stat != null) { const rpg = ctx.kits?.rpg; const s = String(c.stat).toLowerCase(); let v; if (rpg?.stat && /^(might|aim|spark|grit|zip|luck|level)$/.test(s)) v = rpg.stat(s); else { const g = ctx.game || {}; v = +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; } return (OPS[c.op] || OPS['>='])(v, +(c.value ?? 1) || 0); }
       if (c.level != null) { const v = ctx.kits?.rpg?.level ?? 1; return (OPS[c.op] || OPS['>='])(v, +c.level || 1); }
       return true;
@@ -300,7 +308,12 @@ function talkEnv(ctx, d) {
       const verb = a.do;
       if (verb === 'end') return 'end';
       if (verb === 'emote') { try { d.speaker?.entity?.emote?.(EMOTE_KINDS[a.value] || a.value || 'note', 1.6); } catch (e) {} return; }
-      if (verb === 'quest') { const q = String(a.value ?? a.name ?? ''); const rpg = ctx.kits?.rpg; try { if (rpg?.quests?.has?.(q)) rpg.startQuest(q); else ctx.objectives?.startQuest?.(q); } catch (e) { console.error(e); } return; }
+      if (verb === 'quest') {
+        const q = String(a.value ?? a.name ?? ''), rpg = ctx.kits?.rpg;
+        if (a.questScope === 'rpg' || (!a.questScope && rpg?.quests?.has?.(q))) rpg?.startQuest?.(q);
+        else ctx.objectives?.startQuest?.(q);
+        return;
+      }
       if (typeof verb === 'string' && verb.startsWith('rpg')) { try { ctx.kits?.rpg?.dialogueAction?.(a, d.npc); } catch (e) { console.error(e); } return; }
       if (DEFERRED_VERBS.has(verb)) { d.after.push(a); return; }
       runTalkAction(ctx, a, d.npc);
@@ -346,7 +359,7 @@ export function npcHub(ctx) {
   return hub;
 }
 function createHub(ctx) {
-  const nav = panelNav({ input: () => ctx.input, id: 'npc' });
+  const nav = panelNav({ input: () => ctx.input, id: 'npc', pad:true });
   const H = {
     nav,
     obj: ctx.objectives, npcs: new Set(), inter: new Set(), flags: new Set(), near: null, panel: null, dlg: null, shop: null,
@@ -505,7 +518,9 @@ function createHub(ctx) {
   // once per render frame: MenuNav edges -> the open panel
   H.frame = (dt) => {
     if (!H.panel) { if (nav.isOpen) nav.close(); return; }
-    const e = nav.update(dt); if (!e.any && !(e.pick >= 0)) return;
+    const e = nav.update(dt);
+    if (H.dlg) H.dlg.usingPad = nav.nav.usingPad;
+    if (!e.any && !(e.pick >= 0)) return;
     const k = { adv: e.confirm, act: e.confirm, close: e.back, jump: false, digit: e.pick, up: e.dy < 0, down: e.dy > 0, left: e.dx < 0, right: e.dx > 0,
       dx: e.dx, dy: e.dy, rx: e.rx, ry: e.ry, rep: e.dy ? e.ry : e.rx, tabPrev: e.tabPrev, tabNext: e.tabNext, frame: true };
     try { H.panel.step?.(0, k); } catch (err) { console.error('[npc panel]', err); H.closePanel(); }

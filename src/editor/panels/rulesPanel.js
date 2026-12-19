@@ -1,4 +1,5 @@
 import { levelSongs } from '../../audio/songFile.js';
+import { questRows, rewardFlags } from '../../game/QuestIndex.js';
 // V2-05 Rules and wires (owns). The Rules tab of the inspector (rules_vocab.md 2, 5, 7, 8; editor_ux.md 3.1, 9.1).
 // Plain-sentence cards: every blank is a chip with a picker (no typing except numbers and text). Every trigger and action of
 // src/logic/vocab.js (ALL_TRIGGERS / ALL_ACTIONS) has a sentence here. Conditions ("and only if", all / any), "and then" actions with
@@ -9,7 +10,7 @@ import { levelSongs } from '../../audio/songFile.js';
 import { registerPanel } from './registry.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
-import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, ACTION_UI_SPECS } from '../../logic/vocab.js';
+import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, ACTION_UI_SPECS, storyKeyType } from '../../logic/vocab.js';
 import { MUSIC_STYLES } from '../../audio/Sfx.js';
 import { getLastRuleLog } from '../../ui/hud/rulesDebug.js';
 import {
@@ -57,7 +58,12 @@ export const TRIGGER_UI = {
   varCompare: { t: ['When', S('var', 'counter'), S('op', 'enum', { opts: EDGE, d: '>=' }), S('value', 'num', { d: 10 })], make: () => ({ op: '>=', value: 10 }) },
   varChanged: { t: ['When', S('var', 'counter'), 'changes'] },
   itemHeld: { t: ['When the hero is holding', S('item', 'item')] },
-  talkedTo: { t: ['When the hero talks to', S('group', 'group', { kinds: ['npc'] })] },
+  talkedTo: { t: ['When the hero talks to', S('group', 'group', { kinds: ['npc'] }), 'and picks', S('branch','text',{ph:'Reply text',none:'any reply'})] },
+  storyReply: { t: ['When the hero picks', S('branch','text',{story:'reply',ph:'Reply text',none:'any reply'}), 'in', S('group','text',{story:'scene',ph:'Scene name or ID',none:'any scene'})] },
+  questReply: { t: ['When the hero picks', S('branch','text',{story:'questReply',ph:'Reply text',none:'any reply'}), 'in', S('group','text',{story:'quest',ph:'RPG quest name or ID',none:'any RPG quest'})] },
+  storyEnding: { t: ['When the hero reaches', S('group','text',{story:'ending',ph:'Ending name or ID',none:'any ending'})] },
+  questStep: { t: ['When', S('group','text',{story:'quest',ph:'RPG quest name or ID',none:'any RPG quest'}), 'begins a step'] },
+  questDone: { t: ['When', S('group','text',{story:'quest',ph:'RPG quest name or ID',none:'any RPG quest'}), 'is completed'] },
   moverArrived: { t: ['When', S('group', 'group'), 'arrives at', S('at', 'enum', { opts: [['end', 'the end'], ['start', 'the start'], ['any', 'any stop']], d: 'end', other: 'stop named…' })], make: () => ({ at: 'end' }) },
   objectiveDone: { t: ['When the goal', S('id', 'text', { ph: 'all', none: 'any goal' }), 'is completed'] },
   checkpoint: { t: ['When the hero reaches', S('group', 'group', { kinds: ['checkpoint'], none: 'any checkpoint' })] },
@@ -94,7 +100,7 @@ export const ACTION_UI = {
   pulse: { fam: 'Signals and counters', t: ['flash', S('channel', 'signal'), 'for', S('value', 'sec', { d: 0.5 })], make: () => ({ channel: 'A', value: 0.5 }) },
   setVar: { fam: 'Signals and counters', t: ['set', S('var', 'counter'), 'to', S('value', 'num', { d: 0 })], make: () => ({ var: 'Counter', value: 0 }) },
   addVar: { fam: 'Signals and counters', t: ['add', S('value', 'num', { d: 1 }), 'to', S('var', 'counter')], make: () => ({ var: 'Counter', value: 1 }) },
-  setGameFlag: { fam: 'Signals and counters', t: [S('value', 'enum', { opts: [[true, 'remember'], [false, 'forget']], d: true }), S('flag', 'flag'), '(for the whole game)'], make: () => ({ flag: '', value: true }) },
+  setGameFlag: { fam: 'Signals and counters', t: [S('value', 'enum', { opts: [[true, 'remember'], [false, 'forget']], d: true }), S('flag', 'flag'), '(uses Story flags in travel memory)'], make: () => ({ flag: '', value: true }) },
   give: { fam: 'Hero', t: ['give the hero', S('n', 'n', { d: 1 }), 'x', S('value', 'item')], make: () => ({ value: 'star', n: 1 }) },
   take: { fam: 'Hero', t: ['take', S('n', 'n', { d: 1 }), 'x', S('value', 'item'), 'from the hero'], make: () => ({ value: 'key', n: 1 }) },
   heal: { fam: 'Hero', t: ['heal the hero by', S('value', 'n', { d: 1 })], make: () => ({ value: 1 }) },
@@ -449,8 +455,11 @@ function counterNames(ctx) {
   for (const r of ctx.rules) { if (r.when?.var) s.add(r.when.var); for (const c of r.if || []) if (c?.var) s.add(c.var); for (const a of [...(r.then || []), ...(r.else || [])]) if (a?.var) s.add(a.var); }
   s.delete(''); return [...s].sort();
 }
-function flagNames(ctx) {
-  const s = new Set();
+export function flagNames(ctx) {
+  const board = globalThis.window?.__tbGameBoard;
+  const game = board?.editingLevel?.() ? board.currentGame() : null;
+  const s = rewardFlags(game?.options?.threads,game?.story?.quests);
+  for (const f of rewardFlags(null, ctx.store?.getExt?.()?.rpg?.quests)) s.add(f);
   for (const r of ctx.rules) { if (r.when?.flag) s.add(r.when.flag); for (const c of r.if || []) if (c?.flag) s.add(c.flag); for (const a of [...(r.then || []), ...(r.else || [])]) if (a?.do === 'setGameFlag' && (a.flag ?? a.value)) s.add(String(a.flag ?? a.value)); }
   try { for (const f of editorOf()?.editingGame?.story?.flags || []) s.add(f); } catch (e) {}
   s.delete(''); s.delete('true'); s.delete('false'); return [...s].sort();
@@ -536,6 +545,12 @@ function chipFor(ctx, slot, obj, set, o = {}) {
       listPop(anchor, [{ items }], v ?? slot.d, (val) => { if (val === '__other') { textPop(anchor, '', (t) => t && set(slot.k, t), { ph: 'Stop name' }); return; } const o2 = slot.opts.find((x) => String(x[0]) === String(val)); set(slot.k, o2 ? o2[0] : val); }, { search: false });
       return;
     }
+    if (slot.story) {
+      const names = storyRuleTargets(ctx.ed, slot.story, obj.group);
+      const items = [{v:'',label:slot.none}, ...names];
+      listPop(anchor, [{items}], v, val => set(slot.k, val || undefined), {typed:true, ph:slot.ph});
+      return;
+    }
     if (T === 'text') { textPop(anchor, v ?? '', (t) => set(slot.k, t === '' ? undefined : t), { ph: slot.ph, long: slot.k === 'text', clear: slot.none ? 'Clear' : null }); return; }
     if (T === 'parttype') {
       const placed = new Map(); for (const p of ctx.parts) placed.set(p.type, (placed.get(p.type) || 0) + 1);
@@ -600,9 +615,38 @@ function guessTarget(ctx, rule) {
   const sel = ctx.ed.selectedParts?.() || []; if (sel.length) { for (const g of ctx.groups.values()) if (g.parts.some((p) => sel.includes(p))) return g.name; }
   return undefined;
 }
+// Picker values are stable IDs. Also accept a title typed by hand, as older
+// quest rules do. Local quests shadow the campaign by ID in the RPG engine.
+export function storyRuleTargets(ed, kind, scene) {
+  const board = globalThis.window?.__tbGameBoard;
+  const game = board?.editingLevel?.() ? board.currentGame() : null;
+  const items = new Map();
+  if (kind === 'quest' || kind === 'questReply') {
+    const entries = new Map();
+    for (const defs of [game?.story?.quests, ed.store.getExt()?.rpg?.quests])
+      for (const q of questRows(defs)) entries.set(q.id,q);
+    for (const q of entries.values()) {
+      if (kind === 'quest') items.set(q.id, {v:q.id,label:q.name || q.id,sub:q.id});
+      else if (!scene || scene === q.id || scene === q.name) {
+        for (const step of Array.isArray(q.steps) ? q.steps : []) if (step?.type === 'choice' && Array.isArray(step.options))
+          for (const a of step.options) if (a?.label) items.set(a.label, {v:a.label,label:a.label,sub:q.name || q.id});
+      }
+    }
+  } else {
+    for (const s of game?.options?.threads?.scenes || []) {
+      if (!s?.id || (kind === 'ending' && !s.ending)) continue;
+      if (kind === 'reply') {
+        if (scene && scene !== s.id && scene !== s.title) continue;
+        for (const a of Array.isArray(s.answers) ? s.answers : []) if (a?.label) items.set(a.label, {v:a.label,label:a.label,sub:s.title || s.id});
+      } else items.set(s.id,{v:s.id,label:s.title || s.id,sub:s.id});
+    }
+  }
+  return [...items.values()];
+}
 function newWhen(on, old) {
   const u = TRIGGER_UI[on]; const w = { on, ...(u?.make ? u.make() : {}) };
   const keys = new Set((u?.t || []).filter((x) => typeof x !== 'string').map((x) => x.k));
+  if (storyKeyType(on) !== storyKeyType(old?.on)) return w;
   for (const k of ['group', 'zone', 'channel', 'var', 'who']) if (keys.has(k) && old?.[k] != null) w[k] = old[k];
   if (keys.has('zone') && !w.zone && old?.group) w.zone = old.group;
   if (keys.has('group') && !w.group && old?.zone) w.group = old.zone;
@@ -847,7 +891,7 @@ function newRule(st, ctx, anchor) {
     const when = newWhen(on, {});
     const keys = new Set((TRIGGER_UI[on]?.t || []).filter((x) => typeof x !== 'string').map((x) => x.k));
     let parts = [];
-    if (sel.length && (keys.has('group') || keys.has('zone'))) { const name = groupForIds(ctx.ed, sel.map((p) => p.id)); parts = takePending(); if (keys.has('group')) when.group = name; else when.zone = name; }
+    if (sel.length && !storyKeyType(on) && (keys.has('group') || keys.has('zone'))) { const name = groupForIds(ctx.ed, sel.map((p) => p.id)); parts = takePending(); if (keys.has('group')) when.group = name; else when.zone = name; }
     const r = { id, name: '', color: pickColour(list), when, then: [], once: defaultOnce(on) };
     list.push(r); st.scopeAll = true;
     commitRules(ctx.ed, { rules: list, parts }, 'New rule');

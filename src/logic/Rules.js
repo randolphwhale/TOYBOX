@@ -46,7 +46,7 @@
 import * as THREE from 'three';
 import { RULE_LIMITS } from '../core/constants.js';
 import { createGroups, goneKind } from './Groups.js';
-import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, compare, opOf, describeRule, describeCondition, autoTitle } from './vocab.js';
+import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, compare, opOf, describeRule, describeCondition, autoTitle, storyKeyType } from './vocab.js';
 import { zoneHas, topAt, centreOf, topOf } from './zones.js';
 import { matchesSchedule } from '../systems/calendar.js';
 import { runAction, haveItem } from './actions.js';
@@ -102,6 +102,7 @@ export function createRules(ctx) {
   // ------------------------------------------------------------------ vars / flags / inventory
   const vals = Object.create(null), vspec = Object.create(null);
   const vars = {
+    has: (n) => str(n) in vals,
     get: (n) => { n = str(n); return Number.isFinite(vals[n]) ? vals[n] : 0; },
     set: (n, v) => {
       n = str(n); if (!n) return 0;
@@ -131,15 +132,15 @@ export function createRules(ctx) {
   }
   const flagMap = new Map(Object.entries(keep.flags));
   const flags = {
-    get: (f) => { f = str(f); if (!f) return false; if (flagMap.has(f)) return !!flagMap.get(f); try { return !!C.save?.getFlag?.(f); } catch (e) { return false; } },
+    get: (f) => { f = str(f); if (!f) return false; try { if (C.save?.getFlag) return !!C.save.getFlag(f); } catch (e) {} return !!flagMap.get(f); },
     set: (f, on = true) => {
       f = str(f); if (!f) return; on = !!on; const old = flags.get(f);
       flagMap.set(f, on); keep.flags[f] = on;
       try { C.save?.setFlag?.(f, on); } catch (e) {}
       try { C.events?.emit?.('ruleFlag', { flag: f, on }); } catch (e) {}
-      if (on && !old) checkFlags();
+      if (on !== old) checkFlags();
     },
-    all: () => Object.fromEntries(flagMap),
+    all: () => Object.fromEntries([...flagMap.keys()].map(k => [k, flags.get(k)])),
   };
   const tokens = [];
   const invEmit = () => { try { C.events?.emit?.('ruleInventory', inv.all()); } catch (e) {} };
@@ -330,7 +331,7 @@ export function createRules(ctx) {
       case 'controlMode': return !w.value || w.value === p.value;
       case 'moveUsed': { const want = lc(w.value ?? w.move); return !want || want === 'any' || want === lc(p.name); }
       case 'itemHeld': { const want = w.item ?? w.value; return !want || inorm(want) === inorm(p.item) || (!!p.entity && itemMatches(p.entity, want)); }
-      case 'talkedTo': return gm(w.group, p, cr) && (!w.branch || lc(w.branch) === lc(p.branch));
+      case 'storyReply': case 'questReply': case 'talkedTo': return gm(w.group, p, cr) && (!w.branch || lc(w.branch) === lc(p.branch));
       case 'moverArrived': { if (!gm(w.group, p, cr)) return false; const at = lc(w.at ?? w.value); if (!at || at === 'any') return true; if (at === 'end' && (p.end || (p.at == null && p.node == null && p.name == null))) return true; if (at === 'start' && (p.end === 'start' || p.node === 0)) return true; return [p.at, p.node, p.nodeName, p.name].some((v) => v != null && at === lc(v)); }
       case 'objectiveDone': return idMatch(w.id ?? w.goal, p);
       case 'checkpoint': return gm(w.group, p, cr);
@@ -432,7 +433,11 @@ export function createRules(ctx) {
     }
   }
   function checkFlags() {
-    for (const cr of byTrig.get('gameFlag') || []) { const now = flags.get(cr.r.when.flag); if (now && !cr.st.prev) { cr.st.prev = true; trip(cr, { flag: str(cr.r.when.flag) }, 'gameFlag'); } cr.st.prev = now; }
+    for (const cr of byTrig.get('gameFlag') || []) {
+      const now = flags.get(cr.r.when.flag), was = cr.st.prev;
+      cr.st.prev = now;
+      if (now && !was) trip(cr, { flag: str(cr.r.when.flag) }, 'gameFlag');
+    }
   }
   function onGone(e, kind, names) {
     if (kind === 'added') { instrument(e); if (ready && typeof e.partRules === 'function') { addPartRules(e); reindex(); } return; }
@@ -525,7 +530,8 @@ export function createRules(ctx) {
       if (SELF.has(s) || s.startsWith('@') || s === 'hero' || s === 'enemy' || s === 'enemies' || s === 'any' || s === 'anything' || s === 'start') return;
       if (groups.count(s) === 0 && !(C.entities || []).some((e) => str(e.part?.props?.name) === s)) miss.push(`"${s}" has no parts${what}`);
     };
-    chk(w.group, ', so this can never happen'); chk(w.zone, ' (zone)'); if (w.who && w.who !== 'hero') chk(w.who, '');
+    if (!storyKeyType(w.on)) chk(w.group, ', so this can never happen');
+    chk(w.zone, ' (zone)'); if (w.who && w.who !== 'hero') chk(w.who, '');
     for (const c of r.if) { chk(c.group, ' (condition)'); chk(c.zone, ' (condition)'); }
     for (const a of [...r.then, ...r.else]) { if (a.do !== 'say' && a.do !== 'setVar' && a.do !== 'addVar' && a.do !== 'waterLevel' && a.do !== 'drain') chk(a.group ?? a.target, ` (${a.do})`); if (a.do === 'teleport') chk(a.to ?? a.at, ' (teleport)'); }
     if ((w.on === 'collectedN' || w.on === 'defeatedN') && w.group && Number.isFinite(+w.n) && +w.n > groups.count(w.group) && groups.count(w.group) > 0) miss.push(`only ${groups.count(w.group)} in "${w.group}"`);

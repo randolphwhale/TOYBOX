@@ -1,3 +1,4 @@
+import { projectProgress } from '../../game/PlaySettings.js';
 // W3-06 Cards kit: the collection (binder data, packs, Lint, crafting, decks, trades, set rewards). One store per backing:
 //   inside a game  -> ctx.save.data.cards (GameSave slot; committed through ctx.save.commit())
 //   outside a game -> localStorage 'toybox.cards.v1' (try/catch; memory fallback when storage is blocked)
@@ -181,7 +182,7 @@ export function tradeOffers(seed, store, o = {}) {
 const stores = new WeakMap(); let localStore = null;
 export function SET_THRESHOLDS(set) { const n = SET[set]?.size || 36; return n === 36 ? [18, 30, 36] : [Math.round(n / 2), Math.round(n * 5 / 6), n]; }
 export function getStore(ctx = null) {
-  const save = ctx?.save; const inGame = !!(save && save.active && save.data);
+  const save = projectProgress(ctx); const inGame = !!save;
   if (inGame) { let s = stores.get(save); if (!s) { s = makeStore(() => { const d = save.data; d.cards = migrate(d.cards && Object.keys(d.cards).length ? d.cards : empty()); return d.cards; }, () => { try { save.commit?.(); } catch (e) {} }, 'game'); stores.set(save, s); } return s; }
   return localStore || (localStore = makeStore(() => readLocal(), (d) => writeLocal(d), 'local'));
 }

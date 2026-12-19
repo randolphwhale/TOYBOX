@@ -19,7 +19,7 @@ import { collectibleOf } from '../game/GameProject.js';
 // Keyboard: the card is a menu (input/MenuNav.js): arrows / WASD move the focus, Enter / Space / E choose (Resume is focused
 // first), P resumes; Esc resumes (F2: the card is a modal of src/input/uiStack.js, which owns Esc, the cursor and the pointer:
 // closing it re-grabs the pointer, or shows a small "click to resume" chip when the browser refuses an Esc press).
-// Gamepad: A / Start resume once released-then-pressed. Photo mode and Controls open as modals on top of the card.
+// Gamepad: D-pad / left stick move, A selects, B goes back and Start resumes. Photo mode and Controls open as modals on top of the card.
 const MUTATORS = [['lowGrav', 'Low gravity'], ['bigHeads', 'Big heads'], ['bouncy', 'Bouncy'], ['oneHit', 'One hit'], ['mirror', 'Mirror'], ['coinsplosion', 'Coinsplosion'], ['giantEnemies', 'Giant enemies'], ['tinyPlayer', 'Tiny hero']];
 const CSS = `
 #ui .pause-card { max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -278,7 +278,7 @@ export class PauseOverlay {
     // a pointer modal that stops the world: the cursor shows, the hero and the simulation wait, Esc resumes
     if (!this.modal?.open) this.modal = openModal('pause', { pointer: true, block: true, pause: true, el: this.el, back: () => this.backKey(), close: () => this.hide() });
     this.nav?.dispose(); this.navKeys.clear();
-    this.nav = createMenuNav({ keys: this.navKeys, items: 0, id: 'pause', modal: false, sound: () => {} }); this.nav.open();
+    this.nav = createMenuNav({ keys: this.navKeys, items: 0, id: 'pause', pad:true, modal: false, sound: () => {} }); this.nav.open();
     this._pArmed = false; this._pHeld = true; this.focusAt(0, 0);
     this._padArmed = false; this._lt = 0; if (!this._raf && typeof requestAnimationFrame === 'function') this._raf = requestAnimationFrame((t) => this._loop(t));
   }

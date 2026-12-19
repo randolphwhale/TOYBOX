@@ -87,7 +87,7 @@ export function mountScreen(cls) {
 let screenSeq = 0;
 export function navLoop(fn, o = {}) {
   if (!hasDom()) return () => {};
-  const keys = createKeyState(window); const nav = createMenuNav({ keys }); nav.reset();
+  const keys = createKeyState(window); const nav = createMenuNav({keys, pad:true}); nav.reset();
   let raf = 0, last = performance.now(), alive = true, pendingBack = false;
   const modal = openModal(o.id || 'game-screen-' + ++screenSeq, { pointer: true, block: true, el: o.el || null, kind: 'game-screen', back: () => { pendingBack = true; } });
   const tick = (now) => {
