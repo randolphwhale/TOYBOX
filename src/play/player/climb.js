@@ -331,7 +331,7 @@ export const ClimbMixin = {
       const hs = w.mag > 0.3 ? 3 * w.mag : 0;
       this.vel.set(w.x * hs, t.poleTopVy, w.z * hs); this._armCut(); this.jumpCutDone = true; this.coyoteT = 1;
       this.setState('jump3'); this._audio('jump2', { pitch: 1.25 }); this._burst('ring', this.pos, { count: 1, size: 0.8 }); this.model?.squash?.(1.3);
-      this._move_('poleTopJump');
+      this._move_('poleTopJump', 'climbLeap');
       return true;
     }
     if (mz < -0.3 || input.crouch?.pressed) { C.y = c.maxY - HANDS * s - 0.1; C.theta = this.yaw + Math.PI; this.setState('pole'); this._climbPose(t, dt); return true; }
@@ -374,7 +374,7 @@ export const ClimbMixin = {
       this.vel.set(R.dx * vh + cvx, vy, R.dz * vh + cvz); this.jumpCutDone = true; this.coyoteT = 1;
       if (Math.abs(vh) > 0.5) this.yaw = Math.atan2(R.dx * Math.sign(vh), R.dz * Math.sign(vh));
       this.setState('jump'); this._audio('jump2', { pitch: 1.1 }); this.model?.squash?.(1.2);
-      this._move_('ropeLeap');
+      this._move_('ropeLeap', 'climbLeap');
       return true;
     }
     const g = t.gravityDown * 0.6; // a little floatier than a free fall: readable swings

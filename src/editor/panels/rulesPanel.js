@@ -6,6 +6,7 @@ import { levelSongs } from '../../audio/songFile.js';
 // references in red with "Pick a replacement", counters, signals, the last play's rule log (click a line to open its card) and
 // the 30 recipes of rules_vocab 8 (add the card, or build the parts and rules right here).
 // Exports renderCard() for the Wire tool's pop-up card. All edits go through commitRules() (one undo step each).
+import { MOVE_NAMES } from '../../play/player/states.js';
 import { registerPanel } from './registry.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
@@ -33,7 +34,7 @@ const SOUNDS = ['chime', 'coin', 'key', 'star', 'switch', 'door', 'win', 'oneup'
 const BEHAV = [['chase', 'chase the hero'], ['pace', 'pace'], ['guard', 'guard'], ['sleep', 'sleep'], ['flee', 'run away'], ['native', 'act normally']];
 const GRAV = [['low', 'low'], ['moon', 'moon'], ['normal', 'normal'], ['high', 'high']];
 const SPEEDS = [[0.25, 'x0.25'], [0.5, 'x0.5'], [1, 'x1'], [1.5, 'x1.5'], [2, 'x2'], [3, 'x3']];
-const MOVES = ['tripleJump', 'longJump', 'flips', 'spin', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'swimDash', 'twirl'].map((m) => [m, m.replace(/([A-Z])/g, ' $1').toLowerCase()]);
+const MOVES = MOVE_NAMES.map((m) => [m, m.replace(/([A-Z])/g, ' $1').toLowerCase()]);
 const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts'], ['star', 'stars'], ['spark', 'sparks']];
 const TOD = [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['6', '6:00'], ['12', '12:00'], ['18', '18:00'], ['0', 'midnight']];
 const FAMS = ['Collecting', 'Fighting', 'Places', 'Switches', 'Time', 'Story', 'Game'];
@@ -74,7 +75,7 @@ export const TRIGGER_UI = {
   seen: { t: ['When', S('group', 'group'), 'first comes into view'] },
   timerEnd: { t: ['When the countdown', S('name', 'text', { ph: 'Countdown', none: 'any countdown' }), 'ends'] },
   controlMode: { t: ['When using', S('value','enum',{opts:[['keys','Keys and mouse'],['hands','Two hands on keys']],d:'keys'})], make: () => ({value:'keys'}) },
-  moveUsed: { t: ['When the hero does a', S('value', 'enum', { opts: MOVES, d: 'groundPound' })], make: () => ({ value: 'groundPound' }) },
+  moveUsed: { t: ['When the hero uses', S('value', 'enum', { opts: MOVES, d: 'groundPound' })], make: () => ({ value: 'groundPound' }) },
 };
 // fam: picker grouping; targeted: has a group target (gets "show it")
 export const ACTION_UI = {

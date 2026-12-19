@@ -179,7 +179,16 @@ export class PlayerController {
   setMove(name, on = true) { this._moves.set(name, !!on); this._emit('playerKnack', { name, on: !!on }); return true; }
   static get MOVE_NAMES() { return MOVE_NAMES; }
   _isAir(st) { return AIR_STATES.has(st); }
-  _move_(name) { this._emit('playerMove', { name }); }
+  _move_(name, ability = name) {
+    // Keep historical event names and fire once per action. Explicit
+    // move rules can also match the name used by the ability switch.
+    this._emit('playerMove', name === ability ? { name } : { name, ability });
+  }
+  _basicMove(name) {
+    // These actions had no event in saved games. Don't make an existing
+    // wildcard rule or the favourite-move score fire on every ordinary hop.
+    this._emit('playerMove', { name, basic: true });
+  }
   _rand() { return this._cosm(); }
   get forward() { return _a.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   get hSpeed() { return Math.hypot(this.vel.x, this.vel.z); }
@@ -748,7 +757,7 @@ export class PlayerController {
         this.airJumpsLeft = t.airJumps; this.diveUsed = false; this.airSpinUsed = false; this.chain = 0; this.airBase.set(0, 0, 0);
         this.vel.set(-f.x * t.backflipBack, t.backflipVy, -f.z * t.backflipBack);
         this.setState('backflip'); this._audio('jump2', { pitch: 0.9 }); this._dust(6, 1.5); this.model?.squash?.(1.25);
-        this._move_('backflip');
+        this._move_('backflip', 'flips');
         if (this.suit) this._suitJump('backflip', t);
         if (this.heroMove) this._heroJump('backflip', t);
         return true;
@@ -778,7 +787,9 @@ export class PlayerController {
     this._dust(kind === 'jump' ? 3 : 6, 1.5);
     this.model?.squash?.(1.25);
     if (kind === 'jump3' || kind === 'poundjump') this._burst('ring', this.pos, { count: 1, size: 1 });
-    if (kind !== 'jump') this._move_(kind === 'jump2' ? 'doubleJump' : kind === 'jump3' ? 'tripleJump' : kind === 'sideflip' ? 'sideflip' : 'poundJump');
+    if (kind === 'jump') this._basicMove('jump');
+    else if (kind === 'sideflip') this._move_('sideflip', 'flips');
+    else this._move_(kind === 'jump2' ? 'doubleJump' : kind === 'jump3' ? 'tripleJump' : 'poundJump');
     if (this.suit) this._suitJump(kind, t);
     if (this.heroMove) this._heroJump(kind, t);
     return true;
@@ -973,7 +984,7 @@ export class PlayerController {
         this.airJumpsLeft--; this.bufferT = 0;
         this.vel.y = t.airJumpVel; this._armCut();
         if (w.mag > 0) { this.yaw = Math.atan2(w.x, w.z); const sp = Math.max(this.hSpeed, t.runSpeed * 0.7 * w.mag); this.vel.x = w.x * sp; this.vel.z = w.z * sp; }
-        this.setState('airjump');
+        this.setState('airjump'); this._basicMove('airJump');
         this._audio('jump2', { pitch: 1.35 });
         this._burst('sparkle', this.pos, { count: 10, color: 0xffffff });
         this.model?.squash?.(1.2);
@@ -1326,7 +1337,7 @@ export class PlayerController {
     this.vel.set(0, 0, 0); this.airBase.set(0, 0, 0); this.yaw = Math.atan2(-nx, -nz);
     this.grounded = false; this.body.grounded = false; this.body.groundCollider = null; this._apiMoved = true;
     this.airJumpsLeft = t.airJumps; this.diveUsed = false; this.bufferT = 0;
-    this.setState('ledge');
+    this.setState('ledge'); this._basicMove('ledgeGrab');
     this._audio('kick', { pitch: 1.5, volume: 0.35 });
     this._dust(3, 0.8, _b.set(h.point.x, top, h.point.z));
     this.model?.squash?.(1.12);

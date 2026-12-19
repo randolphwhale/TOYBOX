@@ -109,7 +109,7 @@ export function describeTrigger(w = {}) {
     case 'channelOff': return `When signal ${q(w.channel)} turns off`;
     case 'varCompare': return `When ${q(w.var)} ${EDGE_TEXT[opOf(w.op)] || 'reaches'} ${w.value ?? 10}`;
     case 'varChanged': return `When ${q(w.var)} changes`;
-    case 'moveUsed': return w.value ? `When the hero does a ${String(w.value).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}` : 'When the hero uses a move';
+    case 'moveUsed': return w.value ? `When the hero uses ${String(w.value).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}` : 'When the hero uses a move';
     case 'itemHeld': return `When the hero is holding ${q(w.item ?? w.value)}` + (w.zone ? ` inside ${q(w.zone)}` : '');
     case 'talkedTo': return `When the hero talks to ${g}` + (w.branch ? ` and picks "${w.branch}"` : '');
     case 'moverArrived': return `When ${g} arrives at ${w.at && w.at !== 'end' ? (w.at === 'start' ? 'the start' : 'stop ' + w.at) : 'the end'}`;

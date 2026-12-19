@@ -328,7 +328,10 @@ export function createRules(ctx) {
       case 'varCompare': return (!str(w.var) || str(w.var) === str(p.var)) && compare(vars.get(w.var), opOf(w.op), num(w.value, 10));
       case 'varChanged': return !str(w.var) || str(w.var) === str(p.var);
       case 'controlMode': return !w.value || w.value === p.value;
-      case 'moveUsed': { const want = lc(w.value ?? w.move); return !want || want === 'any' || want === lc(p.name); }
+      case 'moveUsed': {
+        const want = lc(w.value ?? w.move);
+        return !want || want === 'any' ? !p.basic : want === lc(p.name) || want === lc(p.ability);
+      }
       case 'itemHeld': { const want = w.item ?? w.value; return !want || inorm(want) === inorm(p.item) || (!!p.entity && itemMatches(p.entity, want)); }
       case 'talkedTo': return gm(w.group, p, cr) && (!w.branch || lc(w.branch) === lc(p.branch));
       case 'moverArrived': { if (!gm(w.group, p, cr)) return false; const at = lc(w.at ?? w.value); if (!at || at === 'any') return true; if (at === 'end' && (p.end || (p.at == null && p.node == null && p.name == null))) return true; if (at === 'start' && (p.end === 'start' || p.node === 0)) return true; return [p.at, p.node, p.nodeName, p.name].some((v) => v != null && at === lc(v)); }
@@ -495,7 +498,7 @@ export function createRules(ctx) {
   on('playerDied', (d) => fireRaw('heroDown', { reason: d?.reason ?? null }));
   on('powerup', (d) => fireRaw('powerChanged', { id: d?.id, gained: d?.gained !== false }));
   on('beat', (d) => { if (byTrig.get('onBeat')?.length) fireRaw('onBeat', { n: d?.n | 0, beat: d?.beat | 0, bar: d?.bar | 0 }); });
-  on('playerMove', (d) => { if (byTrig.get('moveUsed')?.length) fireRaw('moveUsed', { name: d?.name }); });
+  on('playerMove', (d) => { if (byTrig.get('moveUsed')?.length) fireRaw('moveUsed', { name: d?.name, ability: d?.ability, basic: d?.basic }); });
   on('checkpoint', (d) => {
     const pos = d?.pos; let ent = null;
     if (pos) { let best = 16; for (const e of C.world?.entitiesInRadius?.(pos, 4, (x) => x !== C.player && !x.isActor) || []) { const dd = e.pos.distanceToSquared(pos); if (dd < best) { best = dd; ent = e; } } }

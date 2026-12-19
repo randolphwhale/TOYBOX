@@ -197,7 +197,7 @@ export const SwimMixin = {
       this.setState('jump3');
       this._audio('splash', { pitch: 1.1, volume: 0.8 }); this._audio('jump2', { pitch: 1.2 });
       this.model?.squash?.(1.3);
-      this._move_('blobLeap');
+      this._move_('blobLeap', forced ? 'waterJump' : 'blobLeap');
     } else {
       this.setState('fall');
     }
@@ -257,7 +257,7 @@ export const SwimMixin = {
     this.bufferT = 0; this.vel.y = t.swimExitVy; this._armCut(); this.coyoteT = 1;
     const boost = this._waterLedgeBoost(t, w, surfY);
     if (boost > 0) { this.vel.y = boost; this.jumpCutDone = true; }
-    this.swimSub = null; this.setState('jump');
+    this.swimSub = null; this.setState('jump'); this._basicMove('waterJump');
     this._audio('splash', { pitch: 1.2, volume: 0.6 }); this._audio('jump');
     this.model?.squash?.(1.25);
   },

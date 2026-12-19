@@ -342,7 +342,7 @@ export const MOVE_INFO = {
   airJump:['Air jump','Use an extra jump granted by equipment or a hero ability'],airSpin:['Air spin','Spin while airborne'],climbLeap:['Climb leap','Jump off a climbable surface'],waterJump:['Water jump','Jump from the surface of water'],poundJump:['Pound jump','Spring up after landing a ground pound'],
   jump:['Jump','Jump from the ground. Turning this off also locks jump combinations.'], doubleJump:['Double jump','Second leap in a running chain'],rollJump:['Roll jump','Leap out of a roll'],
   tripleJump: ['Triple jump', 'Run and jump again right as you land, three times: each jump higher'], longJump: ['Long jump', 'Crouch + jump while running'], flips: ['Back & side flips', 'Crouch-jump, or turn back sharply and jump'],
-  spin: ['Spin attack', 'A twirl that bonks enemies; in the air it lifts you a little, once per jump'], roll: ['Roll', 'Crouch + attack while running'], dive: ['Dive', 'Attack in the air: a belly-flop forward'],
+  spin: ['Spin attack', 'Spin with empty hands to bonk nearby enemies'], roll: ['Roll', 'Crouch and use Interact to roll'], dive: ['Dive', 'Use Interact in mid-air or at a run to dive forward'],
   groundPound: ['Ground pound', 'Crouch in the air: slam down'], wallKick: ['Wall kick', 'Jump off walls'], ledgeGrab: ['Ledge grab', 'Catch ledges and pull up'],
   climb: ['Climbing', 'Ladders, poles, nets, ropes'], swimDash: ['Swim dash', 'A burst of speed under water'], twirl: ['Twirl jump', 'A spinning hover at the top of a jump'],
 };

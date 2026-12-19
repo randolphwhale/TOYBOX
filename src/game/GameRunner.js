@@ -310,7 +310,7 @@ export class GameRunner {
       // W5a I6: failures per level (each death counts) feed "Helping Hand: skip this level"
       const offFail = ev.on('playerDied', () => { if (this.app?.world === world && this.cur?.levelId === id) { this.save.bumpStat('deaths'); if (!isHub(this.game, id)) this.save.fail?.(id); } });
       // W5a I7: move counts for the credits' "favourite move"
-      const offMove = ev.on('playerMove', (p) => { if (p?.name && this.app?.world === world) { const m = this.save.data.stats.moves || (this.save.data.stats.moves = {}); m[p.name] = (m[p.name] || 0) + 1; } });
+      const offMove = ev.on('playerMove', (p) => { if (p?.name && !p.basic && this.app?.world === world) { const m = this.save.data.stats.moves || (this.save.data.stats.moves = {}); m[p.name] = (m[p.name] || 0) + 1; } });
       this._offs.push(typeof offMove === 'function' ? offMove : () => ev.off?.('playerMove', offMove));
       this._offs.push(typeof offFail === 'function' ? offFail : () => ev.off?.('playerDied', offFail));
       this._offs.push(typeof offWin === 'function' ? offWin : () => ev.off?.('win', offWin));

@@ -47,7 +47,7 @@ export const MovesMixin = {
     }
     this._audio('whoosh', { pitch: 1.8, volume: 0.55 });
     this._burst('sparkle', _c.copy(this.pos).setY(this.pos.y + 0.7 * this.scale), { count: 6, speed: 2.5, size: 0.25, color: 0xfff3a0 });
-    this._move_('spin');
+    this._move_('spin', 'airSpin');
   },
   // ground spin substep (called from _groundStep while state === 'spin'); returns true when it handled the step
   _spinGroundStep(dt, input, w, t) {
@@ -172,7 +172,7 @@ export const MovesMixin = {
     this.setState('dive');
     this._audio('whoosh', { pitch: fromPound ? 0.9 : 1 });
     this.model?.squash?.(1.15);
-    this._move_(fromPound ? 'poundDive' : 'dive');
+    this._move_(fromPound ? 'poundDive' : 'dive', 'dive');
   },
   _diveHitCheck(kind = 'dive') {
     let list = [];

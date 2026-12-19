@@ -75,10 +75,17 @@ const timedGoals = (obs) => Array.isArray(obs) && obs.some((o) => o && (o.type =
 const titleCase = (s) => String(s || '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 // Knack badge: how to do each move (feel.md 7), glyph tokens expanded for the live bindings
 export const MOVE_HOWTO = {
+  jump: '{jump} on the ground. Hold to go higher',
+  doubleJump: 'Keep running and use {jump} as you land',
+  airJump: 'With an extra jump equipped, use {jump} in mid-air',
+  rollJump: '{jump} while rolling', climbLeap: '{climb:jump} while climbing',
+  waterJump: '{swim:jump} at the surface or near a water bubble’s edge',
+  poundJump: '{jump} as your ground pound lands',
+  airSpin: '{attack} in the air with empty hands, once per jump',
   tripleJump: 'Run and {jump} again right as you land, three times', longJump: 'Run, hold {crouch}, then {jump}', flips: 'Hold {crouch} and {jump} to backflip',
   spin: '{attack} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',
-  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{attack} under water to dash',
-  twirl: '{jump} during a spin to twirl up; hold {jump} to float',
+  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{swim:attack} underwater to dash',
+  twirl: '{jump} during a ground spin, then hold {jump} to float',
 };
 const BUBBLE = '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="9" cy="9" r="2.2" fill="currentColor" opacity=".75"/></svg>';
 const LIFE = '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="9" r="5.2" fill="currentColor"/><path d="M3.5 21c.8-4.4 4.2-7 8.5-7s7.7 2.6 8.5 7z" fill="currentColor"/></svg>';
@@ -185,7 +192,16 @@ export class Hud {
     on('playerDied', () => { this.showOops(); setTimeout(() => this._checkOut(), 0); });
     // Knack badge (feel.md 7): a move unlocked by a rule / pickup; the first use of a freshly learned move gets a small cheer
     on('playerKnack', (p) => { if (p?.on && p.name && !this.knackSeen.has(p.name)) { this.knackSeen.add(p.name); this.learned.add(p.name); if (this._coachOk(p.name)) this.knackQ.push(p.name); } });
-    on('playerMove', (p) => { if (p?.name && this.learned.has(p.name)) { this.learned.delete(p.name); this.toast(titleCase(p.name) + '!', 1400, 'good'); } });
+    on('playerMove', (p) => {
+      // An air spin is also a spin. Celebrate one use, even if both
+      // abilities were just learned, and prefer the specific name.
+      const label = this.learned.has(p?.ability) ? p.ability : p?.name;
+      if (label && this.learned.has(label)) {
+        this.learned.delete(p.name);
+        this.learned.delete(p.ability);
+        this.toast(titleCase(label) + '!', 1400, 'good');
+      }
+    });
     on('playerAir', () => { this._airPing = wall(); });
     on('powerup', (p) => this.addPowerup(typeof p === 'string' ? p : p?.id ?? p?.powerup, p?.duration));
     on('win', (p) => { if (this.handlers?.noWinCard || this.ctx.gameInfo) return; this.showWin(p); }); // a GameRunner shows its own level-clear card
