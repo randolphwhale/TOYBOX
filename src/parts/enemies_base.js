@@ -7,6 +7,7 @@
 // plr() (and toPlayer / turnToPlayer / playerDY ...) target this.getTarget() (Actor): ctx.targetProvider for enemies
 // (pal treat lures, stealth, team hostility) else the player; null when there is no live target.
 import * as THREE from 'three';
+import { surfaceContact } from '../play/surfaceMoon.js';
 import { Actor, damageMult, KNOCK, knockLift, knockStun } from '../play/Actor.js';
 import { box as boxCol } from '../collision/shapes.js';
 import { ensureRig } from './enemies_models.js';
@@ -104,15 +105,30 @@ export class EnemyBase extends Actor {
   ledgeAhead(dist = 0.8) {
     const w = this.ctx.world; if (!w?.groundAt || !this.body.grounded) return false;
     const r = this.body.radius + dist;
-    try { const g = w.groundAt(this.pos.x + Math.sin(this.yaw) * r, this.pos.z + Math.cos(this.yaw) * r, this.pos.y + 0.6, 1.1); return !g; } catch (e) { return false; }
+    try {
+      const x = this.pos.x + Math.sin(this.yaw) * r, z = this.pos.z + Math.cos(this.yaw) * r;
+      if (w.groundAt(x, z, this.pos.y + 0.6, 1.1)) return false;
+      // A fitted field uses a small local sphere for collision. A large
+      // creature's probe can leave that sphere while the ground continues.
+      // Only consult the underlying surface from its own deck. A bridge
+      // above the field must still have real edges.
+      const frame = this.gravityFrame, field = frame?.orbit?.field;
+      if (field?._surface && this.body.groundCollider?.owner === field) {
+        const at = new THREE.Vector3(x, this.pos.y, z).applyQuaternion(frame.q);
+        const probe = surfaceContact(field, at, field._surface.shell?.enabled);
+        if (probe && probe.distance >= -0.6 && probe.distance <= 0.5 &&
+          probe.normal.applyQuaternion(frame.inv).y > 0.55) return false;
+      }
+      return true;
+    } catch (e) { return false; }
   }
-  // wall hit this step? returns a horizontal normal or null
+  // A caller in think sees the last completed movement. A caller in
+  // afterPhysics sees this step. A fresh walking order is not evidence
+  // that the actor tried to move and got stuck.
   wallHit(dt) {
     const wn = this.body.wallNormal;
     if (wn && (Math.abs(wn.x) + Math.abs(wn.z)) > 0.3) return _v.set(wn.x, 0, wn.z).normalize();
-    const v = this.body.vel; const sp = Math.hypot(v.x, v.z); if (sp < 0.5 || dt <= 0) return null;
-    const moved = Math.hypot(this.pos.x - this.prevPos.x, this.pos.z - this.prevPos.z);
-    if (moved < sp * dt * 0.2) return _v.set(-v.x, 0, -v.z).normalize();
+    if (dt > 0 && (this._blockedX || this._blockedZ)) return _v.set(-this._blockedX, 0, -this._blockedZ).normalize();
     return null;
   }
   sfx(name, o = {}) { try { this.ctx.audio?.play?.(name, { pos: this.pos, ...o }); } catch (e) {} }
@@ -182,7 +198,18 @@ export class EnemyBase extends Actor {
     const beh = this.behavior;
     if (this.knockT > 0 && !beh?.kinematic) { this.knockT -= dt; this.stopH(dt, 14); } else if (this._dozing(dt, ctx)) this.stopH(dt, 20); else if (!(beh && beh.update(dt, ctx))) this.think(dt, ctx);
     const kin = !!this.behavior?.kinematic;
-    if (!this.dying && !this.noPhysics && !kin) { this.physicsStep(dt, ctx); this.followPlatform(dt); }
+    this._blockedX = this._blockedZ = 0;
+    if (!this.dying && !this.noPhysics && !kin) {
+      const { x, z } = this.pos, { x: vx, z: vz } = this.body.vel;
+      this.physicsStep(dt, ctx);
+      // Compare displacement to the velocity requested for this movement,
+      // before collision resolution could cancel it or the AI could turn.
+      const speed2 = vx * vx + vz * vz;
+      if (speed2 >= 0.25 && (this.pos.x - x) ** 2 + (this.pos.z - z) ** 2 < 0.04 * speed2 * dt * dt) {
+        this._blockedX = vx; this._blockedZ = vz;
+      }
+      this.followPlatform(dt);
+    }
     if (!this.dying) { if (!kin) this.afterPhysics(dt, ctx); this.behavior?.afterPhysics?.(dt); }
     if (!this.dying) this.animate(dt, ctx);
     this.updateVisualFx(dt);
