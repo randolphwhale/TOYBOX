@@ -86,7 +86,29 @@ try{
   },{n,label});
   if(key)await page.keyboard.up(key);
   if(label)console.log(label,JSON.stringify(state));
-  if(['start','behind','return','mill','bridge','cargo','goal'].includes(label)){
+  // Check the mount change immediately. The 4.5 s hint is deliberately
+  // timed in wall time, so pause simulation while measuring the live rows.
+  if(name==='ride'&&key==='e'&&state.ride&&process.argv.includes('--sweep')){
+   const sizes=[[width,height],[800,480],[960,540],[1024,640],[1152,648],[1280,720],[1366,768],[1920,1080],[width,height]];
+   for(const [w,h] of sizes){
+    await page.setViewportSize({width:w,height:h});
+    const samples=await page.evaluate(async()=>{
+     const result=[],layout=app.hud.layout,raf=()=>new Promise(r=>requestAnimationFrame(r));
+     function check(){
+      const rect=sel=>document.querySelector(sel)?.getBoundingClientRect();
+      const a=rect('.hud .hx-hint.ride'),b=rect('.hud .hx-meter');
+      const gap=a&&b?Math.max(b.left-a.right,a.left-b.right,b.top-a.bottom,a.top-b.bottom):-1;
+      const out=[a,b].some(r=>!r||r.width<1||r.height<1||r.bottom>innerHeight||r.left<0||r.right>innerWidth||r.top<0);
+      result.push({gap:+gap.toFixed(1),out,pairs:layout.overlaps()});
+     }
+     layout.relayout();check();await raf();await raf();check();
+     return result;
+    });
+    console.log('mount HUD',w,h,JSON.stringify(samples));
+    assert(samples.every(s=>!s.out&&s.gap>=0&&!s.pairs.length),'swept HUD at '+w+'x'+h);
+   }
+  }
+  if(['start','behind','return','mill','trotter','bridge','cargo','goal'].includes(label)){
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
     await page.screenshot({path:dir+'/'+label+'.png'});
   }

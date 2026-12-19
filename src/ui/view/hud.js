@@ -6,7 +6,7 @@ import { HudLayout } from '../hud/layout.js';
 
 const CSS = `.vw-hud{position:absolute;inset:0;pointer-events:none;z-index:6;font-family:inherit}
 .vw-flash{position:absolute;inset:0;background:#0b0a14;opacity:0;transition:opacity .1s linear}
-.vw-tip{position:absolute;left:50%;bottom:var(--hz-vwtip,92px);transform:translate(-50%,12px);opacity:0;transition:opacity .3s,transform .3s;background:rgba(18,16,34,.82);color:#fff;
+.vw-tip{position:absolute;left:50%;bottom:var(--hz-vwtip,92px);transform:translate(-50%,6px);opacity:0;transition:opacity .3s,transform .3s;background:rgba(18,16,34,.82);color:#fff;
   padding:8px 16px;border-radius:14px;font-size:15px;font-weight:700;width:max-content;max-width:min(560px,64vw);text-align:center;box-sizing:border-box;line-height:1.4;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 .vw-tip.on{opacity:1;transform:translate(-50%,0)} .vw-tip .sep{opacity:.45;margin:0 8px}
 .vw-tip.return{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 11px;background:rgba(26,21,51,.94);border:1px solid #ffffff45;line-height:1.35;padding:7px 13px}

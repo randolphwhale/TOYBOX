@@ -128,7 +128,9 @@
 
 /* ---------- meters (mount stamina, craft hull/fuel, jetpack) ---------- */
 .hx-meters { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.hx-meter { display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 6px; border-radius: 14px; background: rgba(30, 34, 60, 0.45); backdrop-filter: blur(4px); animation: hudPop 0.3s; }
+.hx-meter { display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 6px; border-radius: 14px; background: rgba(30, 34, 60, 0.45); backdrop-filter: blur(4px); animation: hxMeterIn .24s cubic-bezier(.16,.76,.2,1); }
+/* Stay inside the measured slot, even alongside a wide vehicle hint. */
+@keyframes hxMeterIn { from { opacity: 0; transform: scale(.82); } }
 .hx-meter .ic { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: var(--mc, #34c768); font: 900 13px var(--font); }
 .hx-meter .ic svg { width: 16px; height: 16px; }
 .hx-meter .bar { width: 180px; height: 12px; border-radius: 7px; background: rgba(0, 0, 0, 0.3); overflow: hidden; position: relative; }
@@ -306,7 +308,13 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 .hud .hud-tabhint { bottom: var(--hz-tab, 14px); right: var(--hz-edge); }
 .hud .hx-weapon { bottom: var(--hz-weapon, 56px); right: var(--hz-edge); }
 /* smooth re-stacking */
-.hud .hud-top, .hud .hx-token, .hud .hx-right, .hud .hn-quests, .hud .hud-toasts, .hud .hx-hints, .hud .hx-meters, #ui .w3cs .wave, #ui .r2-list, #ui .r2-item { transition: top 0.25s ease, bottom 0.25s ease, opacity 0.3s, transform 0.3s; }
+.hud .hud-top, .hud .hx-token, .hud .hx-right, .hud .hn-quests, .hud .hud-toasts, #ui .w3cs .wave, #ui .r2-list, #ui .r2-item { transition: top 0.25s ease, bottom 0.25s ease, opacity 0.3s, transform 0.3s; }
+/* Enter inside the destination slot. Interpolating bottom on a context
+   change takes a new control strip straight through the stamina meter. */
+.hud .hx-hints, .hud .hx-meters { transition: opacity .25s; }
+@media (prefers-reduced-motion: reduce) {
+  .hud .hx-hint, .hud .hx-meter { animation: none; }
+}
 /* compact screens (1024x700 and below) */
 @media (max-width: 1100px), (max-height: 720px) {
   :root { --hz-edge: 12px; }
