@@ -591,6 +591,37 @@ function installDeck(S, ctx, fxList) {
     if (copies.length) { const lv = Math.min(3, copies[0].level + 1); for (const c of [...S.library, ...S.drawPile, ...S.discard, ...S.deck]) if (c.id === id) c.level = lv; emit('spell', { deck: S.deck, selected: S.selected, levelUp: id, level: lv }); return true; }
     return false;
   };
+  // Keep track of temporary gifts independently of like-named cards.
+  // An acquired upgrade stays on the bar when a loan ends. A circulating
+  // loan is represented once in the library and once in a live pile.
+  S.loan = id => {
+    const library = S.mode === 'deck' ? S.library : S.deck;
+    if (library.some(d => d.id === id) || !allowed(id) || !S.add(id)) return;
+    const granted = library.find(d => d.id === id);
+    if (!granted) return;
+    let returned = false;
+    return () => {
+      if (returned) return;
+      returned = true;
+      const at = library.indexOf(granted);
+      if (at < 0) return;
+      if (S.mode !== 'deck') {
+        if (granted.level === 1) return S.remove(at);
+        granted.level--;
+      } else {
+        library.splice(at, 1);
+        const pile = [S.drawPile, S.discard, S.deck].find(a => a.some(d => d.id === id && !d.drawing));
+        if (pile) {
+          const i = pile.findIndex(d => d.id === id && !d.drawing);
+          if (pile !== S.deck) pile.splice(i, 1);
+          else if (S.drawPile.length || S.discard.length) S._draw(i);
+          else S.remove(i);
+        }
+        if (S.opening === id && !library.some(d => d.id === id)) S.opening = null;
+      }
+      emit('spell', { deck: S.deck, selected: S.selected, mode: S.mode, removed: id });
+    };
+  };
   S.reset = () => { base.reset(); S._link=null; S._hist.length=0; castHeld=0; castArmed=false;lastPr=false;S.charge=0; S.castCount=0;S.twists={}; S.library.length = 0; S.drawPile.length = 0; S.discard.length = 0; S.shuffleT = 0; S.attune = null; S.freeNext = 0; S.imbued = null; };
   // ---- update: overcast charge, draws, shuffles, resonance perks, rewind history
   let castHeld = 0, castArmed = false, histT = 0, moteT = 0, lastPr = false;
