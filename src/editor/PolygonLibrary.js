@@ -137,6 +137,12 @@ export function drawingBrush(part,independent=false){
  if(colors)props.$look={colors:structuredClone(colors)};
  return {props,rot:part.rot??0,yaw:part.yaw??0,scale:part.scale,drawingSource:independent?null:part.id};
 }
+// Placement brushes may outlive an edit of their source. Reuse an updated
+// drawing only when it still belongs to the sampled design.
+export function currentDrawingProps(props,source){
+ const live=source?.props?.$art;
+ return live?.id&&live.id===props.$art?.id?{...props,$art:live}:{...props};
+}
 export function sameDesign(a,b){
  return designId(a)===designId(b)&&JSON.stringify(cleanArt(a))===JSON.stringify(cleanArt(b));
 }
