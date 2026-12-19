@@ -480,7 +480,10 @@ export function attachMover(entity, spec, ctx) {
     for (let i = saved.length - 1; i >= 0; i--) { const [k, own, v] = saved[i]; if (own) entity[k] = v; else delete entity[k]; }
     saved.length = 0;
     if (tiltG) setTiltNode(tiltG, null, null);
-    for (const f of m.followers) if (f.tilt) setTiltNode(f.tilt, null, null);
+    for (const f of m.followers) if (f.tilt) {
+      setTiltNode(f.tilt, null, null);
+      if (f.e.isWater && f.e._colTilt) { f.e._colTilt = null; ctx.world?._refreshOwner?.(f.e); }
+    }
     if (entity._colTilt) { entity._colTilt = null; try { ctx.world?._refreshOwner?.(entity); } catch (err) { /* ignore */ } }
   }
   // ---- rigid group followers
@@ -595,7 +598,7 @@ export function attachMover(entity, spec, ctx) {
     const tx = pose.pos[0], ty = pose.pos[1], tz = pose.pos[2];
     if (h > 0) { m.vel.x = (tx - lastTarget[0]) / h; m.vel.y = (ty - lastTarget[1]) / h; m.vel.z = (tz - lastTarget[2]) / h; }
     const actorMode = isActor ? rail : null;
-    if (solid) colTilt(entity, tq); // p2_moving: the colliders tilt with the visual (Collider._placeTilted)
+    if (solid || entity.isWater) colTilt(entity, tq); // the collision volumes tilt with the visual
     applyTo(entity, tx, ty, tz, yaw, lastTarget, lastYaw, h, actorMode, tiltG, tq);
     if (entity.motionVel && entity.motionVel.isVector3) entity.motionVel.set(m.vel.x, m.vel.y, m.vel.z); else if (entity.object3D) entity.motionVel = new THREE.Vector3(m.vel.x, m.vel.y, m.vel.z);
     // rigid followers
@@ -610,7 +613,7 @@ export function attachMover(entity, spec, ctx) {
         const fx = tx + _v1[0], fy = ty + _v1[1], fz = tz + _v1[2], fyaw = f.yaw0 + yawD;
         let fq = null;
         if (tq && !isIdent(tq)) { const a = qY(base.yaw - f.yaw0, [0, 0, 0, 1]), ai = qY(f.yaw0 - base.yaw, [0, 0, 0, 1]); fq = quatMul(a, quatMul(tq, ai, [0, 0, 0, 1]), [0, 0, 0, 1]); }
-        if (f.solid) colTilt(fe, fq);
+        if (f.solid || fe.isWater) colTilt(fe, fq);
         applyTo(fe, fx, fy, fz, fyaw, f.last, f.lastYaw, h, f.actor ? 'fly' : null, f.tilt, fq);
         f.last[0] = fx; f.last[1] = fy; f.last[2] = fz; f.lastYaw = fyaw;
       }
