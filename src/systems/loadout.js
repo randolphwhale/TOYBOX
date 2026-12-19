@@ -188,7 +188,8 @@ export class Loadout {
   get activeRec() { return this.eq?.activeRec ?? null; }
   get backRec() { return this.eq?.backRec ?? null; }
   get frozen() { return this.hitstopT > 0; }
-  _canUseGear() { const p = this.player, m = p.mounted; return !p.dead && (!m || !!m.allowLoadout); }
+  _handsBusy() { const p = this.player; return p.isHeldBy?.('borrow') || p.isHeldBy?.('glass'); }
+  _canUseGear() { const p = this.player, m = p.mounted; return !p.dead && !this._handsBusy() && (!m || !!m.allowLoadout); }
   wantsAttack() {
     if (this.carry.item) return true;
     if (this.player.mounted) return !!(this.player.mounted.allowLoadout && this.activeRec);
@@ -228,7 +229,9 @@ export class Loadout {
     this._interruptWindup();this._endGrapple(false); this.swing = null; this.holding = false; this.charge = 0; this.blocking = false;
     this.player.model?.swingAnim?.(null);
   }
-  onRespawn() {
+  // Interrupt combat, including delayed family moves, without touching the
+  // inventory, reserve, clip, pending reload, back-pack fuel or a carried prop.
+  suspend() {
     this._interruptWindup();
     this.comboI=0;this.comboT=9;this.faceLock=null;
     if(this._fam){
@@ -239,9 +242,13 @@ export class Loadout {
       if(f.grabbed){f.grabbed.carriedByFist=false;f.grabbed=null;}
     }
     this._endLasso();
-    this.carry.release(); this._endGrapple(false); this.swing = null; this.holding = false; this.charge = 0; this.blocking = false;
-    this._setAim(false); this.fuel = this.fuelMax; this.hitstopT = 0;
+    this._endGrapple(false); this.swing = null; this.holding = false; this.charge = 0; this.blocking = false;
+    this._setAim(false); this.jetOn = false; this.hitstopT = 0;
     this.player.model?.swingAnim?.(null);
+  }
+  onRespawn() {
+    this.suspend();
+    this.carry.release(); this.fuel = this.fuelMax;
   }
 
   _interruptWindup(){
@@ -314,6 +321,12 @@ export class Loadout {
     this._lastInput = input;
     if (this.hitstopT > 0) this.hitstopT -= dt;
     this._syncModels();
+    if (this._handsBusy()) {
+      if (!this._suspended) this.suspend();
+      this._suspended = true;
+      return;
+    }
+    this._suspended = false;
     this.carry.step(dt);
     this._specialHeld=false;
     if (this.lasso && (this.activeRec?.tool !== 'lasso' || !this._canUseGear() || this.carry.item)) this._endLasso();

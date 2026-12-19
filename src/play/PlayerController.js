@@ -436,6 +436,9 @@ export class PlayerController {
     this._apiMoved = true; this.held = false; this.hiddenExt = false; this.coyoteT = 1; this.bufferT = 0;
     this.grounded = false; this.body.grounded = false; this.body.groundCollider = null; this.setState('fall');
     this.model?.snap?.(this);
+    // A ride or possession must give the destination ownership of the next step,
+    // including camera-preserving teleports within the same area.
+    this._emit('playerTeleported', { pos: this.pos.clone(), yaw: this.yaw, keepCamera });
     if(keepCamera)return;
     try { this.ctx.camera?.snapBehind?.(); } catch (e) {}
   }
