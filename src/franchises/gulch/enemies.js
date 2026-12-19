@@ -1,6 +1,7 @@
 // gulch enemies: clockwork outlaws of Brasswater Gulch. GulchEnemy adds HP, resist/weak maps, a front guard, pinning (rivets,
 // bolas), tonic buffs (Snake-Oil Seller) and nugget drops on top of EnemyBase.
 import * as THREE from 'three';
+import {inheritBorrow} from '../../play/borrowForms.js';
 import { EnemyBase, fwd, yawOf, num, styleFor, rand } from '../../parts/enemies_base.js';
 import { Patroller } from '../../parts/enemies_ai.js';
 import { sensorCyl } from '../../collision/shapes.js';
@@ -511,11 +512,25 @@ class BoilerTwin extends GulchEnemy {
     super(part, ctx, { radius: 1.0, height: 2.2, hp: 5, drops: 5, heavyBody: true }); this.isBossy = true; this.alwaysActive = true; this.noSeparate = false;
     this.twin = null; this.side = part.props?.side || 'a'; this.setState('walk'); this.stateT = this.side === 'b' ? -2.5 : 0; this.enraged = false; this.vents = 0; this.lethal = new Set();
   }
+  // The second brother is part of the encounter. A capture before the
+  // first AI turn must not bypass him or award the shared token early.
+  ensurePair(ctx) {
+    if (this.side !== 'a' || this.twin || this._spawned) return;
+    this._spawned = true;
+    const r = fwd(this.yaw + Math.PI / 2);
+    const t = ctx.spawn?.('gulch_boiler_twin_b', {
+      pos: [this.pos.x - r.x * 4, this.pos.y + 0.2, this.pos.z - r.z * 4],
+      yawRad: this.yaw, props: inheritBorrow(this.part,{ side: 'b' })
+    });
+    if (t) { this.twin = t; t.twin = this; }
+    ctx.game?.toast?.('The Boiler Twins roll in! Jump the steam rings, smack them while their lids are open');
+  }
+  onBorrow(ctx) { this.woke = true; this.ensurePair(ctx); }
   get hot() { return this.state !== 'cool'; }
   brain(dt, ctx) {
     // QA: sleep until the player comes close (they used to wake, toast and roll toward town at level start)
     if (!this.woke) { if (this.side === 'b' || this.toPlayer(_v) < 16) { this.woke = true; this.stateT = this.side === 'b' ? -2.5 : 0; } else { this.stopH(dt); return; } }
-    if (this.side === 'a' && !this.twin && !this._spawned) { this._spawned = true; const r = fwd(this.yaw + Math.PI / 2); const t = ctx.spawn?.('gulch_boiler_twin_b', { pos: [this.pos.x - r.x * 4, this.pos.y + 0.2, this.pos.z - r.z * 4], yawRad: this.yaw, props: { side: 'b' } }); if (t) { this.twin = t; t.twin = this; } try { ctx.game?.toast?.('The Boiler Twins roll in! Jump the steam rings, smack them while their lids are open'); } catch (e) {} }
+    this.ensurePair(ctx);
     if (this.twin && (this.twin.dead || this.twin.alive === false) && !this.enraged) { this.enraged = true; this.glowColor.setHex(0xff3a1a); this.sfx('roar'); try { ctx.game?.toast?.('The surviving twin boils over!'); } catch (e) {} }
     if (this.enraged) this.glow = 0.3 + Math.sin(this.t * 8) * 0.15;
     const sp = (this.enraged ? 1.5 : 1) * this.spd; const d = this.toPlayer(_v);
@@ -529,7 +544,14 @@ class BoilerTwin extends GulchEnemy {
   dmgMul(hit) { return this.state === 'cool' ? 2 : 1; }
   onStomp(player, ctx) { if (this.state === 'cool') { this.bouncePlayer(15); this.onHit({ kind: player.isPounding ? 'pound' : 'stomp', from: player, dir: V(0, -1, 0) }, ctx); } else { this.bouncePlayer(10); this.hurtPlayer(1, 1); this.sfx('fire'); } }
   onTouch() { this.hurtPlayer(1, 1.4); }
-  onDeath(style, hit) { super.onDeath(style, hit); this.explode(3, 0); try { if (!this.twin || this.twin.dead) { this.ctx.spawn?.('gulch_token', { pos: [this.pos.x, this.pos.y + 0.5, this.pos.z] }); this.ctx.game?.toast?.('Boiler Twins busted!'); } } catch (e) {} }
+  onDeath(style, hit) {
+    super.onDeath(style, hit); this.explode(3, 0);
+    if (this._tokenGiven || this.twin && !this.twin.dead) return;
+    this._tokenGiven = true;
+    if (this.twin) this.twin._tokenGiven = true;
+    this.ctx.spawn?.('gulch_token', { pos: [this.pos.x, this.pos.y + 0.5, this.pos.z] });
+    this.ctx.game?.toast?.('Boiler Twins busted!');
+  }
   animate(dt) { this.rig.needle.rotation.z = 2 - Math.min(1, this.state === 'vent' ? 1 : this.state === 'cool' ? 0.1 : this.stateT / 3.2) * 3.6; for (const w of this.rig.wheels) w.rotation.x += dt * Math.hypot(this.body.vel.x, this.body.vel.z) * 2; this.eyeAnim(this.rig.eyes); }
 }
 function twinMesh(kit, tint) {

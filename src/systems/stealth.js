@@ -135,6 +135,7 @@ const ZERO = new THREE.Vector3();
 
 export function createStealth(ctx) {
   const viewers = [];
+  const suspended = e => e._borrowed || e._borrowGrace > ctx.time;
   const icons = makeIcons();
   let checkRR = 0, wasGrounded = true, lastVy = 0, runT = 0, propT = 0, hiddenPrev = false, bushT = -1, bushE = null;
   const S = {
@@ -178,18 +179,18 @@ export function createStealth(ctx) {
     },
     stateOf(e) { return e?._w3st?.state ?? null; },
     aware(e) { return !e?._w3st || e._w3st.state === 'alert'; },
-    alertsNear(pos, r) { let n = 0; for (const e of viewers) if (e._w3st.state === 'alert' && e.alive !== false && !e.dead && e.pos.distanceToSquared(pos) < r * r) n++; return n; },
+    alertsNear(pos, r) { let n = 0; for (const e of viewers) if (!suspended(e) && e._w3st.state === 'alert' && e.alive !== false && !e.dead && e.pos.distanceToSquared(pos) < r * r) n++; return n; },
     alertAll(pos, r, point) {
-      for (const e of viewers) if (e.alive !== false && !e.dead && e.pos.distanceToSquared(pos) < r * r) { const st = e._w3st; if (point) st.point.copy(point); st.lostT = 0; if (st.state !== 'alert') S._set(e, 'alert'); }
+      for (const e of viewers) if (!suspended(e) && e.alive !== false && !e.dead && e.pos.distanceToSquared(pos) < r * r) { const st = e._w3st; if (point) st.point.copy(point); st.lostT = 0; if (st.state !== 'alert') S._set(e, 'alert'); }
     },
-    alert(e, point) { const st = e?._w3st; if (!st) return; if (point) st.point.copy(point); st.lostT = 0; st.sus = 1; if (st.state !== 'alert') S._set(e, 'alert'); },
+    alert(e, point) { const st = e?._w3st; if (!st || suspended(e)) return; if (point) st.point.copy(point); st.lostT = 0; st.sus = 1; if (st.state !== 'alert') S._set(e, 'alert'); },
     // ---------------------------------------------------------------- noise
     noise(pos, r = 8, o = {}) {
       if (!pos || !viewers.length) return;
       const p = pos.isVector3 ? pos : _o.set(pos[0] ?? pos.x, pos[1] ?? pos.y, pos[2] ?? pos.z);
       let heard = false;
       for (const e of viewers) {
-        if (e.alive === false || e.dead || e.dying) continue;
+        if (e.alive === false || e.dead || e.dying || suspended(e)) continue;
         const st = e._w3st; const d2 = e.pos.distanceToSquared(p); if (d2 > r * r) continue;
         heard = true;
         if (st.state === 'alert') { if (o.fromPlayer !== false && !S.playerHidden()) { st.point.copy(p); st.lostT = Math.max(0, st.lostT - 1); } continue; }
@@ -282,6 +283,18 @@ export function createStealth(ctx) {
         if (e.alive === false || e.dead || e.dying) { if (e._w3st?.cone) { e._w3st.cone.visible = false; e._w3st.rim.visible = false; } continue; }
         viewers[k++] = e;
         const st = e._w3st;
+        // The awareness system runs separately from an enemy's own AI.
+        // Freeze its memory and remove the cone while steering that body.
+        if(suspended(e)){
+          st.suspended=true;st.vis=false;st.checkT=0;
+          icons.hide(e);S._cone(e,st,true);
+          continue;
+        }
+        if(st.suspended){
+          st.suspended=false;
+          if(st.state==='alert')icons.show(e,'!',Infinity,.75);
+          if(st.state==='curious')icons.show(e,'?',Infinity,.65);
+        }
         const far = !p?.pos || e._act === 2 || e.pos.distanceToSquared(p.pos) > 45 * 45;
         if (!far) {
           st.checkT -= dt;

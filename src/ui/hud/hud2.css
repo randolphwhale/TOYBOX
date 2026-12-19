@@ -455,3 +455,60 @@ html.hz-nogoals .hx-obj { display: none; }
   top: max(var(--hz-toasts, 90px), calc(var(--hz-boss, 64px) + 88px));
   transition: none;
 }
+
+/* First-person hands need both lower corners. The controls move to the
+   right stack, leaving the reticle and injury feedback visible. */
+.hud.has-host :is(.hud-controls,.hx-hints,.hx-spells,.hx-weapon,.hx-knack) { display:none }
+.hx-host[hidden], .hx-borrow[hidden], .hb-hint[hidden] { display:none }
+.hx-host, .hx-borrow {
+  position:absolute; pointer-events:none; box-sizing:border-box; color:#fff;
+  background:linear-gradient(160deg,#1d3656f7,#14213aef); border:1px solid #ffffff36;
+  box-shadow:0 3px 0 #0e1c3670,0 9px 25px #092d491c;
+  font-size:13px; font-weight:700; line-height:1.25;
+}
+.hx-host { left:var(--hz-edge,16px); bottom:var(--hz-host,16px); border-radius:18px; padding:10px 13px;
+  width:min(345px,calc(100% - 32px)); max-width:100% }
+.hx-host.hb-eye { top:var(--hz-eye-host,16px); right:var(--hz-edge,16px); bottom:auto; left:auto;
+  width:clamp(248px,34vw,345px) }
+.hx-borrow { left:50%; bottom:25%; transform:translateX(-50%); width:max-content; max-width:92%;
+  border-radius:18px; padding:7px 13px; text-align:center }
+.hb-head, .hb-moves, .hb-row, .hb-chain, .hb-hint { display:flex; align-items:center; gap:7px }
+.hb-head { margin-bottom:9px }
+.hb-head b { flex:1; font-size:16px; line-height:1.12; color:#ffdf75; overflow-wrap:anywhere }
+.hb-ring { width:18px; height:10px; border:3px solid #ffda5e; border-radius:50%;
+  box-sizing:border-box; transform:rotate(-18deg); box-shadow:0 1px 0 #a86536; flex-shrink:0 }
+.hb-mode { font-size:11px; font-weight:800; color:#d6eaff; background:#6794c234; padding:3px 8px; border-radius:12px }
+.hb-row { margin:7px 0; --hb-fill:#ffcf51 }
+.hb-aim { --hb-fill:#72e8dc }
+.hb-key { display:inline-flex; justify-content:center; align-items:center; gap:4px }
+.hb-row .hb-key { min-width:59px }
+.hb-verb { min-width:0; flex:1; overflow-wrap:anywhere }
+.hb-meter { margin-top:3px; height:4px; border-radius:4px; overflow:hidden; background:#57708a75 }
+.hb-meter i { display:block; background:var(--hb-fill); height:100%; transform-origin:left center; border-radius:4px }
+.hb-state { min-width:48px; text-align:right; font-size:11px; color:#d8e7f8; font-variant-numeric:tabular-nums }
+.hb-row.ready .hb-state { color:var(--hb-fill) }
+.hb-chain { color:#d8e7fa; justify-content:flex-start; font-size:12px; flex-wrap:wrap; gap:2px 5px; padding-left:2px }
+.hb-chain i { color:#94aec8; font-style:normal }
+.hb-chain .now { color:#78fff3; text-decoration:underline; text-underline-offset:3px }
+.hb-chain .past { color:#99aec5 }
+.hb-moves { border-top:1px solid #a1d9f133; margin-top:8px; padding-top:7px; gap:5px 10px; flex-wrap:wrap }
+.hb-hint { gap:4px; font-size:12px }
+.hb-hint:last-child { margin-left:auto }
+.hud.has-host .hb-warning { bottom:auto !important; top:calc(50% + 42px); white-space:nowrap }
+@media (max-width:700px) {
+ .hud.has-host .hud-tabhint { display:none }
+ .hx-host { font-size:12px; padding:9px 11px; border-radius:13px }
+ .hb-row .hb-key { min-width:46px }
+ .hx-host.hb-eye { padding:8px; width:clamp(208px,41vw,263px) }
+ .hb-mode { font-size:10px; padding:3px 6px }
+ .hb-state { min-width:35px }
+ .hb-moves { gap:3px 5px }
+}
+@media (max-height:510px) {
+ .hx-host { bottom:8px; left:8px; padding:7px 11px; font-size:12px; border-radius:13px }
+ .hb-head { margin-bottom:4px }
+ .hb-head b { font-size:14px }
+ .hb-row { margin:3px 0 }
+ .hb-moves { margin-top:4px; padding-top:4px }
+ .hb-chain { font-size:11px }
+}

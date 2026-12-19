@@ -6,6 +6,7 @@
 // Both volumes are invisible in play (editor shows a tinted volume / route preview) and accept $motion, $hidden, $group.
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
+import {inheritBorrow} from '../play/borrowForms.js';
 import { registerTerritory, unregisterTerritory } from '../systems/behaviors.js';
 import { routeLocalPts, routePath } from './enemies_more.js';
 import { partGroups } from '../core/LevelStore.js';
@@ -114,7 +115,7 @@ export class Formation extends Entity {
       const ai = { mode: 'path', pts, origin: [this.pos.x, this.pos.y, this.pos.z], closed, repeat: loop ? 'loop' : 'pingpong', speed: Math.max(0.2, num(pp.speed, 2)), phase: i / n,
         facing: pp.facing || 'travel', aggro: pp.aggro || 'never', sight: num(pp.sight, 6) };
       if (pp.zone) ai.zone = pp.zone;
-      const props = { $ai: ai };
+      const props = inheritBorrow(this.part,{ $ai: ai });
       if (this.groups.length) props.$group = this.groups.length === 1 ? this.groups[0] : [...this.groups];
       try { const e = this.ctx.spawn?.(type, { pos: [p.x, p.y, p.z], yawRad: Math.atan2(t.x, t.z), props }); if (e) this.members.push(e); } catch (err) { console.error(err); }
     }

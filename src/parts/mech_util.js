@@ -71,7 +71,7 @@ export class Mech extends Entity {
   playerLocal() { const p = this.player; return p ? toLocal(this, p.pos, this._plLocal) : null; }
   // player standing on one of our colliders (World ground contact, groundCollider owner, or geometric fallback)
   standing(box) {
-    const p = this.player; if (!p) return false;
+    const p = this.ctx.borrow?.subject||this.player; if (!p) return false;
     if (this._gt > 0) return true;
     if (p.grounded && p.groundCollider && p.groundCollider.owner === this) return true;
     if (box && p.grounded !== false && (p.vel?.y ?? 0) <= 0.5) { const l = this.playerLocal(); return Math.abs(l.x - (box.x ?? 0)) <= box.hx && Math.abs(l.z - (box.z ?? 0)) <= box.hz && Math.abs(l.y - box.top) <= 0.2; }

@@ -589,7 +589,8 @@ export class Gravity{
   const axis=up.clone().applyQuaternion(p.gravityFrame?.q||id);
   if(this.inFrame)axis.applyQuaternion(this.inFrame.inv);
   const delta=center.clone().sub(p.pos);
-  delta.addScaledVector(axis,-Math.max(.3,Math.min(p.height-.3,delta.dot(axis))));
+  const end=Math.min(.3,p.height*.5);
+  delta.addScaledVector(axis,-Math.max(end,Math.min(p.height-end,delta.dot(axis))));
   if(delta.lengthSq()<(r+p.radius)**2)return true;
   const k=p.mounted,b=k?.body||k?.kb?.body;
   if(!b||!k.isKart&&k.part?.type!=='kart')return false;

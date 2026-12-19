@@ -370,6 +370,10 @@ export class PlayerController {
     let v = vy ?? this._t.stompBounce;
     // stomp-class bounces (<= 13, e.g. enemies passing 11 or 12) all give the same 16 when jump is held; springs scale
     if (held) v = v <= 13 ? Math.max(v, this._t.stompBounceHeld) : v * 1.15;
+    if(this.ctx.borrow?.host){
+      const impulse=this.vel.clone().set(opts.vel?.x??0,v,opts.vel?.z??0);
+      this.ctx.borrow.launch(impulse,.18,!opts.vel);return;
+    }
     this.vel.y = v; this.bufferT = 0;
     this._bounceT = 0; this._bounceUp = !held && v <= 13; // a jump press shortly after a stomp still upgrades it
     if (opts.vel) { this.vel.x = opts.vel.x ?? this.vel.x; this.vel.z = opts.vel.z ?? this.vel.z; this.airBase.set(0, 0, 0); }
@@ -387,6 +391,10 @@ export class PlayerController {
   launch(v, opts = {}) {
     if (this.dead) return;
     if (this._skipLaunch) { this._skipLaunch = false; return; } // a suit shrugged off the lava that would launch us (Ember)
+    if(this.ctx.borrow?.host){
+      const impulse=this.vel.clone();toVec(v,impulse);
+      this.ctx.borrow.launch(impulse,(opts.lockMs??350)/1000);return;
+    }
     if (this.mounted) this.dismount(true);
     toVec(v, this.vel); this.airBase.set(0, 0, 0);
     this._apiMoved = true; this.held = false; this.hiddenExt = false;
@@ -566,7 +574,7 @@ export class PlayerController {
     const t = this._computeTuning();
     this.invincible = !!t.invincible;
     if (t.scale !== this.scale) this.setScale(t.scale);
-    if (this.iframes > 0) this.iframes -= dt;
+    if (this.iframes > 0) this.iframes = this.iframes <= dt + 1e-9 ? 0 : this.iframes - dt;
     if (this._sinceSpawn && !this._sinceSpawn.safe && (this.grounded || this.mounted || this.climb || this.state === 'swim')) this._sinceSpawn.safe = true;
     if (this.mountCooldown > 0) this.mountCooldown -= dt;
     if (this.controlLock > 0) this.controlLock -= dt;

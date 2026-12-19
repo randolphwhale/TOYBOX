@@ -202,7 +202,10 @@ class Grabbers extends Clockwork {
     for (let i = 0; i < this.n; i++) {
       const u = c - i * this.step; let h = 0; if (u > 0 && u < 0.15) h = u / 0.15; else if (u >= 0.15 && u < this.up) h = 1; else if (u >= this.up && u < this.up + 0.2) h = 1 - (u - this.up) / 0.2; if (u < 0 && u > -this.warnT) warn = 1;
       if (this.gone[i]) h = 0; const m = this.hands[i]; if (m) { m.position.y = -1.1 + h * 1.15; m.rotation.z = Math.sin(this.t * 9 + i) * 0.15 * h; }
-      if (h < 0.7 || !p || this.grab || this.gone[i]) continue; const [hx, hz] = this.handPos(i);
+      // A travelling hand tests the hero directly, outside actor contacts.
+      // Respect the same dismount grace and exclusive riders as other foes.
+      if (h < 0.7 || !p || p.held || p._holds?.size || this._borrowGrace > this.ctx.time || this.grab || this.gone[i]) continue;
+      const [hx, hz] = this.handPos(i);
       if (stomping(p, hx, this.home.y, hz, 0.4, 1.0)) { this.gone[i] = true; try { p.bounce?.(11); } catch (e) {} this.fx('poof', _a.set(hx, this.home.y + 0.6, hz), { count: 8, color: 0x9a90b0 }); this.sfx('pop', { pitch: 0.7 }); if (this.gone.every(Boolean)) { this.stompable = true; this.die('poof', { kind: 'stomp' }); } continue; }
       if (touching(p, hx, this.home.y, hz, 0.35, 1.0)) { this.grab = { i, t: this.hold }; p.hold?.('gloom_grab', { hide: false }); this.sfx('kick', { pitch: 0.5 }); try { this.ctx.game?.toast?.('Grabbed! Back to the start of the row'); } catch (e) {} }
     }
@@ -271,6 +274,11 @@ function buildHopper(part, kit) {
 // 8. Gallery Gazer (W): a portrait whose painted eyes sweep a vision cone; it only SEES a hero who stands in light (S: 2 hits)
 // =====================================================================================================================
 class Gazer extends Clockwork {
+  get borrowAttackName(){return this.channel?'Alarm flash':'Dazzle'}
+  onBorrowAttack(){
+    if(this.channel&&!this.ctx.signals.get(this.channel))this.ctx.signals.pulse(this.channel);
+    this.sfx('alarm',{pitch:1.2});
+  }
   constructor(part, ctx) { super(part, ctx, { radius: 0.6, height: 2.4, hp: 2 }); const pp = this.props; this.sweep = (clamp(num(pp.sweep, 70), 0, 170) * Math.PI) / 180; this.per = clamp(num(pp.period, 4), 0.5, 30); this.channel = String(pp.alarm || ''); this.hp = this.maxHp = 2; this.noContact = true; this.stompable = false; this.coneY = 0.08; this.eyes = this.object3D.getObjectByName('eyes');
     watcher(this, clamp(num(pp.range, 12), 3, 40), clamp(num(pp.fov, 50), 10, 160)); }
   cycleLen() { return this.period(this.per); }
@@ -289,6 +297,12 @@ function buildGazer(part, kit) { const { F, r, I } = rig(kit, 2.4); I.add(at(F.p
 // =====================================================================================================================
 const COMPASS = { N: 0, E: 1, S: 2, W: 3 };
 class NightOwl extends Clockwork {
+  get borrowAttackName(){return this.blackout?'Blackout dive':'Night swoop'}
+  hoot(radius){
+    this.sfx('whistle',{pitch:.5});
+    if(radius>0&&setLightsNear(this.ctx,this.pos,radius,false))this.ctx.game?.toast?.('HOOO! The Night Owl blew the lights out');
+  }
+  onBorrowAttack(h){this.hoot(this.blackout*h.reach)}
   constructor(part, ctx) { super(part, ctx, { radius: 0.35, height: 0.9 }); const pp = this.props; const s = String(pp.order || 'NESW').toUpperCase().replace(/[^NESW]/g, '') || 'NESW'; this.order = s.split('').map((ch) => COMPASS[ch]); this.blackout = clamp(num(pp.blackout, 8), 0, 30); this.head = this.object3D.getObjectByName('head'); this.eyeH = 0.8;
     watcher(this, clamp(num(pp.range, 9), 2, 30), clamp(num(pp.fov, 40), 10, 120)); }
   beat() { return this.props.sync === 'time' ? clamp(num(this.props.every, 1), 0.2, 10) : 60 / levelBpm(this.ctx); }
@@ -298,7 +312,7 @@ class NightOwl extends Clockwork {
     const a0 = this.order[cmod(n - 1, this.order.length)], a1 = this.order[cmod(n, this.order.length)]; let d = a1 - a0; if (d > 2) d -= 4; if (d < -2) d += 4; const q = a0 + d * smooth(Math.min(1, f * 3));
     const yaw = this.homeYaw - q * (Math.PI / 2); this.visionYaw = yaw; if (this.head) this.head.rotation.y = yaw - this.homeYaw;
     blind(this, heroLit(this.ctx, 0.2)); const st = alertState(this);
-    if (st === 'alert' && this._st !== 'alert') { this.sfx('whistle', { pitch: 0.5 }); const n2 = this.blackout > 0 ? setLightsNear(this.ctx, this.pos, this.blackout, false) : 0; if (n2) try { this.ctx.game?.toast?.('HOOO! The Night Owl blew the lights out'); } catch (e) {} }
+    if (st === 'alert' && this._st !== 'alert') this.hoot(this.blackout);
     this._st = st;
   }
 }
@@ -309,6 +323,18 @@ function buildOwl(part, kit) { const { F, r, I } = rig(kit, 0.9); I.add(at(kit.b
 // 10. Lantern Warden (W): patrols a route, pauses and sweeps; its vision cone is its LANTERN BEAM (a light: Dark Floors solid in it)
 // =====================================================================================================================
 class Warden extends Clockwork {
+  get borrowAttackName(){return 'Lantern flash'}
+  onBorrowMove(){
+    this.visionYaw=this.yaw;
+    this.beam.pos.set(Math.sin(this.yaw)*.5,1.7,Math.cos(this.yaw)*.5);
+    if(this.gravityFrame)this.beam.pos.applyQuaternion(this.gravityFrame.q);
+    this.beam.pos.add(this.pos);
+    if(this.lamp)this.lamp.rotation.y=0;
+  }
+  onBorrowAttack(){
+    if(this.channel&&!this.ctx.signals.get(this.channel))this.ctx.signals.pulse(this.channel);
+    this.sfx('whistle',{pitch:1.1});
+  }
   constructor(part, ctx) { super(part, ctx, { radius: 0.55, height: 2.2 }); const pp = this.props; this.v = clamp(num(pp.speed, 1.6), 0.2, 6); this.pause = clamp(num(pp.pause, 1.5), 0, 10); this.onSpot = String(pp.onSpot || 'hurt'); this.channel = String(pp.alarm || ''); this.coneY = 0.08; this.eyeH = 1.8; this.hp = this.maxHp = 1; this.stompable = true;
     const R = clamp(num(pp.range, 9), 3, 30), fov = clamp(num(pp.fov, 50), 10, 120); watcher(this, R, fov); this.beam = { pos: new THREE.Vector3(), lit: true, alive: true, covers: (q, ex) => coneCovers(this.beam.pos, this.visionYaw ?? this.yaw, 0.32, (fov * Math.PI) / 360, R, q, ex) }; lightSet(ctx).add(this.beam); this.lamp = this.object3D.getObjectByName('lamp'); }
   init() { this.path = routePath(this.ctx, this.part, this.home, this.homeYaw); this.L = Math.max(0.5, this.path.length); }
@@ -357,6 +383,11 @@ function buildKnight(part, kit) { const { F, r, I } = rig(kit, 1.9); const legs 
 // 12. Snuffer: a little candle-snuffer imp that walks to the nearest lit light and puts it out (S)
 // =====================================================================================================================
 class Snuffer extends Clockwork {
+  get borrowAttackName(){return 'Snuff and bind'}
+  onBorrowAttack(h){
+    const lamp=nearestLight(this.ctx,this.pos,true,Math.min(this.range,1.8*h.reach));
+    if(lamp?.setLit(false,'snuffer'))this.sfx('whoosh',{pitch:1.8,volume:.4});
+  }
   constructor(part, ctx) { super(part, ctx, { radius: 0.3, height: 0.8 }); this.v = clamp(num(this.props.speed, 2.2), 0.3, 8); this.range = clamp(num(this.props.range, 16), 2, 60); this.cur = this.home.clone(); this.busy = 0; this.cap = this.object3D.getObjectByName('cap'); this.hp = this.maxHp = 1; this.contactDamage = 0; }
   cycleLen() { return 1; }
   clockStep(T, dt) {
