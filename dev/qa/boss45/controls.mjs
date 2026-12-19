@@ -1,0 +1,186 @@
+// Deliberate interventions. Directly issue a strike, cancel a phase or
+// disable the boss in a live World. None of these are victory runs.
+import assert from 'node:assert/strict';
+import {engine,makeWorld,setInput,stubInput,seedRandom} from '../lib.mjs';
+import {mission} from './levels.mjs';
+import {num,world} from './drive.mjs';
+import {arenaMark} from '../../../src/play/materialMark.js';
+import {surfaceLine} from '../../../src/parts/bossPath.js';
+const {registry,THREE:T}=await engine();await registry.ensureAll();
+const only=process.argv.slice(2);
+let failed=0,controls=0;
+async function run(tag,shape,fn,{pace='normal',hz=60,radius=16,props={}}={}){
+ if(only.length&&!only.includes(tag))return;
+ controls++;
+ const {level}=mission('boss_core',shape==='flat'?'moon':shape,{props});
+ level.parts=level.parts.filter(x=>!['heart','watch_supplies'].includes(x.type));
+ level.settings.combatPace=pace;
+ const body=level.parts.find(x=>x.type==='boss_core');
+ const start=level.parts.find(x=>x.type==='start');
+ const field=level.parts.find(x=>['gravity_planet','cylinder'].includes(x.type));
+ const gear=level.parts.find(x=>x.type.startsWith('gear_'));
+ if(shape==='flat'){
+  Object.assign(field,{type:'block',pos:[0,-1,0],scale:[36,1,36],props:{}});
+  body.pos=[0,0,0];start.pos=gear.pos=[0,.1,6.8];
+ }else{
+  field.pos=[0,-radius,0];field.scale.fill(shape==='moon'?radius/8:radius);
+  const a=6.8/radius;
+  body.pos=[radius*Math.cos(a),0,radius*Math.sin(a)];
+  start.pos=gear.pos=[radius+.1,0,0];
+ }
+ const restore=seedRandom(45),input=stubInput();
+ const row={test:tag,shape,pace,hz,radius:shape==='flat'?null:radius};
+ let w;
+ try{
+  w=await makeWorld(level);setInput(w,input);
+  const e=w.entities.find(x=>x.part.type==='boss_core'),p=w.player;
+  const hits=[];
+  let frame=0;
+  w.ctx.events.on('playerHurt',()=>hits.push(frame));
+  const step=(n=1)=>{
+   for(let i=0;i<n;i++){w.update(1/hz);input.clearEdges();frame++}
+  };
+  const local=fn=>w.gravity?w.gravity.run(e,fn,true):fn();
+  step(Math.round(hz*.4));
+  assert(e.awake&&p.grounded,'fixture');
+  if(shape!=='flat')assert(p.gravityFrame?.orbit&&e.gravityFrame?.orbit,'missing field');
+  await fn({w,p,e,input,row,hits,step,local,hz});
+  row.hits=hits;
+  row.issues=[];
+ }catch(err){row.issues=[err.message];failed++;console.error(err.stack)}
+ finally{w?.dispose();restore()}
+ console.log(JSON.stringify(row));
+}
+for(const shape of ['flat','moon','column']){
+ for(const hz of [30,60,120])for(const radius of shape==='flat'?[16]:[8,16,24]){
+  await run('lob',shape,({w,e,p,row,step,local,hz})=>{
+   const data=local(()=>{
+    const away=Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z);
+    const at=surfaceLine(e,away,7.2).at(-1);
+    const mark=arenaMark(e,at);
+    const shot=e.lob(mark);
+    return {shot,mark};
+   });
+   const {shot,mark}=data;
+   row.speed=num(shot.body.vel.length());
+   let frames=0;const hit=shot.impact;
+   shot.impact=function(victim,point,...args){
+    if(point){
+     const at=w.gravity?.inFrame?world(this,point.clone()):point;
+     row.gap=num(at.distanceTo(mark.pos));
+     row.offset=at.clone().sub(mark.pos).toArray().map(num);
+    }
+    return hit.call(this,victim,point,...args);
+   };
+   while(shot.alive&&frames<2*hz){step();frames++}
+   row.time=num(frames/hz);
+   step();
+   assert(!shot.alive&&e.impacts.length===0,'orphan warning');
+   assert(row.gap<.25,'impact over 0.25m from indicated centre');
+  },{hz,radius});
+ }
+ for(const pace of ['gentle','normal','sharp'])for(const hz of [30,60,120]){
+  await run('beat',shape,({w,e,row,step,hz})=>{
+   const prior=e.fan;
+   e.fan=function(...args){
+    row.time=num(w.ctx.time);
+    row.error=num(Math.abs(w.ctx.time-Math.round(w.ctx.time*2)/2));
+    return prior.apply(this,args);
+   };
+   for(let i=0;i<hz*6&&row.time==null;i++){
+    step();
+    if(e.T?.phase==='windup')row.wind=num(e.T.wind);
+   }
+   assert(row.wind>={gentle:1.399,normal:.999,sharp:.749}[pace],'short warning');
+   assert(row.error<=.019,'off beat');
+  },{hz,pace,props:{pattern:'conductor',modules:'bullet_fan'}});
+ }
+ for(const aim of ['straight','wide','jump']){
+  await run('beam-'+aim,shape,({e,p,input,row,hits,step,local})=>{
+   if(aim==='jump'){
+    input.jump.pressed=input.jump.held=true;
+    step(12);
+    assert(!p.grounded,'did not jump');
+   }
+   local(()=>{
+    const yaw=Math.atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z);
+    e.beam(yaw+(aim==='wide'?1.5:0),0,.12,.75);
+   });
+   step();
+   row.live=e.rays[0].visible;
+   step(12);
+   assert(row.live&&!e.rays[0].visible,'beam lifetime');
+   assert.equal(hits.length,aim==='straight'?1:0,'beam contact');
+  });
+ }
+ for(const jump of [false,true]){
+  await run(jump?'jump-wave':'wave',shape,({e,p,input,row,hits,step,local})=>{
+   local(()=>e.waveRing(1.4,9,9));
+   step(18);
+   if(jump)input.jump.pressed=input.jump.held=true;
+   step(20);row.grounded=p.grounded;row.waveRadius=num(e.waves[0].r);
+   step(18);
+   assert(!e.fronts[0].visible,'wave lifetime');
+   assert.equal(hits.length,jump?0:1,'wave contact');
+  });
+ }
+ await run('sleep',shape,({e,row,w,step,local})=>{
+  local(()=>e.module('charge_lane'));step(16);
+  assert(e.lanes[0].mesh.visible,'no warning');
+  e.setActive(false,{fx:false});
+  step(96);
+  assert(!e.charge&&!e.lanes[0].mesh.visible&&!e.cue,'committed while asleep');
+  e.setActive(true,{fx:false});
+  local(()=>{e.waveRing(1.3,9,9);e.beam(0,0,1,.8);e.warnAt(arenaMark(e,e.pos),1,1)});
+  step(3);
+  const visible=()=>[e.fronts[0],e.rays[0],e.boundaries[0].mesh].filter(x=>x.visible).length;
+  row.before=visible();
+  e.setActive(false,{fx:false});step(2);row.off=visible();
+  e.setActive(true,{fx:false});step(2);row.on=visible();
+  local(()=>{e.later(.2,()=>e.open('tired'));e.nextPhase()});
+  step(24);
+  row.pending=e.mods.length;row.after=visible();
+  assert.deepEqual([row.before,row.off,row.on,row.pending,row.after,e.isOpen()],[3,0,3,0,0,false]);
+ });
+ await run('adds',shape,({e,row,step,local})=>{
+  row.counts=[];
+  for(const n of [3,4,5]){
+   local(()=>e.summon('swarm',n,3));
+   row.counts.push(e.adds.length);
+   e.clearMinions(true);step();
+  }
+  local(()=>{for(let n=0;n<6;n++)e.summon('trickster',2,4)});
+  step(2);
+  row.cloneCount=e.adds.length;row.scale=num(e.adds[0].object3D.scale.x);
+  assert.deepEqual(row.counts,[3,4,5]);
+  assert.equal(row.cloneCount,6);
+  assert.equal(row.scale,num(e.size*.8));
+ });
+ await run('devices',shape,({e,w,row,step,local})=>{
+  row.first=e.gens.length;
+  for(const g of e.gens)g.die('poof');
+  step(2);
+  assert(e.isOpen(),'missing first opening');
+  local(()=>e.nextPhase());step(2);
+  row.second=e.gens.length;
+  for(const g of e.gens)g.die('poof');
+  step(60);row.early=e.isOpen();
+  step(65);row.after=e.isOpen();
+  assert.deepEqual([row.first,row.second,row.early,row.after],[3,4,false,true]);
+ },{props:{pattern:'machine_tender'}});
+ await run('shield',shape,({e,w,row,step,local})=>{
+  const guard=()=>w.ctx.combat.defenceOf(e)?.guard||0;
+  row.before=guard();
+  local(()=>e.module('shield_orbit'));
+  step(70);row.raised=guard();
+  local(()=>e.nextPhase());step(5);row.after=guard();
+  assert.deepEqual([row.before,row.raised,row.after],[0,3,0]);
+ },{props:{pattern:'conductor',modules:'shield_orbit'}});
+ await run('guard',shape,({e,w,row,step,local})=>{
+  const guard=()=>w.ctx.combat.defenceOf(e)?.guard||0;
+  row.before=guard();local(()=>e.open('missed'));row.exposed=guard();
+  step(275);row.after=guard();
+  assert.deepEqual([row.before,row.exposed,row.after],[3,0,3]);
+ });
+}
+assert(controls&&!failed,failed+' failed out of '+controls);
