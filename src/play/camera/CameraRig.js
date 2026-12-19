@@ -15,7 +15,7 @@ import { blendView } from './blendView.js';
 //   rig.yaw / rig.pitch (rad; yaw 0 looks toward +Z like player yaw; pitch > 0 = above, looking down)
 //   rig.inputYaw  the yaw camera-relative movement should use (control frame hold through cuts, camera.md 9.1)
 //   rig.activeMode (effective mode, authored mode while a shot owns the camera), rig.manualT (s since last look input)
-//   rig.stats { rays, ms }  per frame (ray budget metric)
+//   rig.stats { rays, ms, active }  per frame (ray budget metric)
 // Per-frame order (camera.md section 4): modes + volumes -> manual input -> follow (focus) -> auto yaw (align, whiskers,
 // hints, boss, chase: ONE rate channel, spring-smoothed, accel-limited, zero during / 2.5 s after look input) -> pitch
 // assists -> distance (mode, zoom, gearing, volume) -> collision (line of sight, squeeze, delayed ease-out, standoff) ->
@@ -81,7 +81,7 @@ export class CameraRig {
     this.shakeAmp = 0; this.shakeT = 0; this.shakeDur = 0; this._noise = new SeededNoise(0x7b1d); this.letterbox = 0;
     this.follow = new Follow(); this.align = new AutoAlign(); this.collision = new CameraCollision(this);
     this.modes = new ModeBlend(); this.volumes = new Volumes(this); this.fade = createOccluderFade(); this._fadeSet = new Set();
-    this.stats = { rays: 0, ms: 0 }; this.initialized = false; this._modeHint = 0; this._styleHint = 0;
+    this.stats = { rays: 0, ms: 0, active: false }; this.initialized = false; this._modeHint = 0; this._styleHint = 0;
     this.M = this.modes.update(0, 'follow', this, null);
     this.focus = this.follow.focus;
     this._settingsT = 0;
@@ -231,7 +231,14 @@ export class CameraRig {
     return F(t1) - F(t0);
   }
   // ---------------------------------------------------------------- main update
+  // Each sample is for this frame only. While another lens owns the view,
+  // don't count the last follow tick again (including its ray casts).
+  resetStats() {
+    this.stats.rays = this.stats.ms = 0;
+    this.stats.active = false;
+  }
   update(dt, input) {
+    this.resetStats();
     if (this.ctx.cutscene) { this._inCut = true; return; } // the director owns the THREE camera and blends back afterwards
     const p = this.ctx.player;
     if (!p || !this.camera) return;
@@ -379,7 +386,7 @@ export class CameraRig {
     const dir = this.ctx.director; if (dir && dir._blendT > 0) dir._blendT = 0;
     this.manualT = Math.max(this.manualT, 0); this.autoRate = 0; this._ar.v = 0;
   }
-  _stat(t0) { this.stats.rays = this.collision.rays; this.stats.ms = now() - t0; }
+  _stat(t0) { this.stats.active = true; this.stats.rays = this.collision.rays; this.stats.ms = now() - t0; }
   _controlHold(dt, input, yawPrev, V) {
     const m = input?.move, held = !!m && Math.hypot(+m.x || 0, +m.z || 0) > 0.1;
     const topId = V.top?.id || 0, shotChange = topId !== this._lastTop; this._lastTop = topId;
