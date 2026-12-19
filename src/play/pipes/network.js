@@ -5,11 +5,9 @@ import { track, rescale, point, direction, normal } from './travel.js';
 import { steer } from './choice.js';
 import { makeHazard, cycleHazard, makeCourier, moveCourier, contactCourier } from './traffic.js';
 import { makePipeGuide } from './guide.js';
+import { landing, seat } from './landing.js';
 
 const live = n => n.e.alive !== false && !n.e.inactive;
-// The original 1.6 m hero rides .78 m below the centreline. A Grow pickup
-// moves the feet down while keeping the passenger's centre at the same seat.
-const seat = p => (p.height || 1.6) * .5 - .02;
 
 export function pipeNetwork(w) {
   const items = w.entities.filter(e => isGlassPipe(e.part?.type));
@@ -25,7 +23,7 @@ class Network {
     this.rider = {value:new Vector4(0,0,0,0)};
     this.version = 0; this.ride = null; this.lock = 0;
     this.up = new Vector3(); this.mid = new Vector3(); this.dir = new Vector3();
-    this.at = new Vector3(); this.probe = new Vector3();
+    this.at = new Vector3();
     for (const e of items) this.add(e);
     this.refresh();
     const cancel = () => this.cancel();
@@ -91,7 +89,7 @@ class Network {
     if (this.lost(p)) { this.cancel(); return; }
     normal(p, this.up);
     const gap = {at:p.pos.clone().addScaledVector(this.up,seat(p)), axis:new Vector3()};
-    if (this.arrival(p, gap)) this.cancel();
+    if (landing(this.w,p,gap,this.up)) this.cancel();
     else {
       this.w.game.toast?.('Pipe closed • Returning to the dock');
       this.leave(p, this.ride.dock.lip, true);
@@ -178,65 +176,31 @@ class Network {
     }
   }
 
-  arrival(p, end) {
-    const {gravity, col} = this.w;
-    const radius = p.radius || .4, height = p.height || 1.6;
-    this.pivot = null;
-    const at = this.at.copy(end.at).addScaledVector(end.axis, .52).addScaledVector(this.up, -seat(p));
-    const opts = {ignore:p, skin:.015, stepClear:.035};
-    if (gravity?.sample) {
-      // A field edge can lie in the final half metre. Preview the actual
-      // gravity pivot about the body centre. Committing the new feet with
-      // the old up axis would sample a *different* centre at that seam.
-      const frame = gravity.sample({pos:at, height, gravityFrame:p.gravityFrame});
-      this.dir.set(0,1,0).applyQuaternion(frame.q);
-      if (!frame.orbit && this.dir.dot(this.up) < Math.cos(.01)) {
-        this.pivot = this.probe.copy(at);
-        at.addScaledVector(this.up, height / 2).addScaledVector(this.dir, -height / 2);
-      }
-      if (gravity.standBlocker(frame, at, radius, height, opts)) return false;
-      const next = gravity.sample({pos:at, height, gravityFrame:frame});
-      if (next.q.angleTo(frame.q) <= .01) return true;
-      // Orbit normals can change gradually on landing. The next orientation
-      // must fit too, even when a planet is spinning under the pipe.
-      return !!next.orbit && !gravity.standBlocker(next, at, radius, height, opts);
-    }
-    if (!p.gravityFrame) return !col.standBlocker(at, radius, height, opts);
-    // Older worlds have no local clearance query. Check along their up axis.
-    for (const h of [radius + .02, height / 2, height - radius]) {
-      const m = this.probe.copy(at).addScaledVector(this.up, h);
-      if (col.overlapSphere(m, radius - .015).some(c => c.enabled && !c.removed &&
-          c.flags.solid && !c.flags.sensor && !c.flags.oneWay && c.owner !== p)) return false;
-    }
-    return true;
-  }
-
   leave(p, end, reset = false) {
     const r = this.ride, w = this.w;
-    if (!reset && !this.arrival(p, end)) {
+    let plan = reset ? null : landing(w,p,end,this.up,end===r.n.lip);
+    if (!reset && !plan) {
       reset = true;
       w.game.toast?.('Blocked outlet • Returning to the dock');
     }
     this.cancel();
     if (reset) {
       end = r.dock.lip;
-      if (!live(r.dock) || !this.arrival(p, end)) { p.respawn(); return; }
+      plan = live(r.dock) && landing(w,p,end,this.up);
+      if (!plan) { p.respawn(); return; }
     }
     r.dock.released = true;
     if (r.n.lip) r.n.released = true;
-    p.pos.copy(this.pivot || this.at);
-    if (w.gravity?.sample) {
-      w.gravity.select(p, false, {keepFeet:!this.pivot});
+    p.pos.copy(plan.pivot || plan.at);
+    if (w.gravity) {
+      w.gravity.select(p, false, {keepFeet:!plan.pivot});
       if (p.dead || p.mounted || p._holds?.size) return;
       normal(p, this.up);
     }
-    const yaw = p.yaw;
     p.vel.copy(end.axis).multiplyScalar(reset ? 3 : Math.min(11, r.speed));
     if (!reset && Math.abs(end.axis.dot(this.up)) < .1) p.vel.addScaledVector(this.up, r.n.t.launch ?? 2);
     p.launch(p.vel.clone(), {lockMs:190});
-    this.dir.copy(end.axis);
-    if (p.gravityFrame) this.dir.applyQuaternion(p.gravityFrame.inv);
-    p.yaw = Math.hypot(this.dir.x, this.dir.z) > .08 ? Math.atan2(this.dir.x, this.dir.z) : yaw;
+    p.yaw = plan.yaw;
     w.ctx.particles?.burst?.('bubble', end.at, {count:4, size:.22, frame:p.gravityFrame?.q});
     w.ctx.audio?.play?.('whoosh', {pitch:reset ? .82 : 1.08,volume:.38});
     if (reset) w.camera.snapBehind?.();
