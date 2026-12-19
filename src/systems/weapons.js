@@ -98,6 +98,21 @@ let _disc = null;
 function discGeo() { if (!_disc) { _disc = new THREE.CircleGeometry(0.45, 24).rotateX(-Math.PI / 2); _disc.userData.shared = true; } return _disc; }
 
 export class GearPickup extends Collectible {
+  collect(ctx) {
+    if (this.noPickT > 0 || !this.canCollect(ctx)) return;
+    const eq = ctx.equipment;
+    const reason = eq?.give ? eq.refusal?.(this.rec.id) : 'No equipment available';
+    if (reason) {
+      if ((this.noticeUntil ?? -1) <= ctx.time) {
+        this.noticeUntil = ctx.time + 3;
+        ctx.game?.toast?.(reason);
+      }
+      if (this.pop) this.pop.auto = false;
+      return;
+    }
+    super.collect(ctx);
+  }
+
   constructor(part, ctx, rec) {
     super(part, ctx, { spinRate: 1.6, bobAmp: 0.12, radius: 0.6, centerY: 0.65 }); this.rec = rec;
     this.noPickT = +(part.props?.noPickT ?? 0) || 0;
@@ -111,7 +126,10 @@ export class GearPickup extends Collectible {
   onPlayerContact(player, contact, ctx) { if (this.noPickT > 0) return; super.onPlayerContact(player, contact, ctx); }
   onCollect(ctx) {
     let ok = false;
-    try { ok = !!ctx.equipment?.give?.(this.rec.id); } catch (e) { console.error(e); }
+    try { ok = !!ctx.equipment?.give?.(this.rec.id, {
+      tune: this.part.props,
+      rounds: this.part.spawned ? this.part.props?.$rounds : undefined
+    }); } catch (e) { console.error(e); }
     const p = toWorld(this, 0, 0.6, 0);
     sound(ctx, 'equip', { pos: p }); burst(ctx, 'sparkle', p, { count: 14, color: this.rec.color }); burst(ctx, 'ring', p, { color: this.rec.color, size: 1.2 });
     try { ctx.game?.toast?.(ok ? `Got the ${this.rec.label}!` : `${this.rec.label} (can't carry more)`); } catch (e) {}
