@@ -17,6 +17,7 @@ import {sightLine} from '../play/firstPerson.js';
 // active item as a pickup (or put down the carried prop). Carrying: attack = throw (hold 0.6 s = full charge), action = drop.
 // F3: aim also raises for spell casting (a spell in the deck); every aimed shot goes through systems/aim.js: muzzle ->
 // crosshair target with an exact ballistic solution for arcing projectiles (combat.fire({aimed:true}) skips re-correction).
+import {rangedRecord, shotSettings} from './rangedTuning.js';
 import {WeaponMotion,drawString} from './weaponMotion.js';
 import * as THREE from 'three';
 import { getWeapon, getProjectile } from './api.js';
@@ -39,22 +40,37 @@ const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h 
 // ------------------------------------------------------------------ inventory
 const registeredWeapon=getWeapon;
 export function createEquipment(ctx) {
-  const tune=ctx.level?.ext?.balance,variants=new Map();
-  function getWeapon(id){
-    const base=registeredWeapon(id);
-    if(!tune||base?.kind!=='ranged')return base;
-    if(!variants.has(id)){
-      const v={...base};
-      if(v.ammo>0&&Number.isFinite(v.ammo))v.ammo=Math.max(1,Math.round(v.ammo*(tune.reserve??1)));
-      if(v.clip>0)v.clip=Math.max(1,Math.round(v.clip*(tune.mag??1)));
-      if(v.fireRate>0)v.fireRate*=tune.rate??1;
-      if(v.reload>0)v.reload*=tune.time??1;
-      if(v.spread>0)v.spread*=tune.spread??1;
-      variants.set(id,v);
-    }
+  // Inventory owns the adjustments, never the registry. A stand supplies
+  // ammunition once. A dropped or travelling item supplies only its payload.
+  const balance = ctx.level?.ext?.balance, variants = new Map(), tuning = new Map();
+  const ammo = new Map(), clips = new Map();
+  function getWeapon(id) {
+    const base = registeredWeapon(id);
+    if (base?.kind !== 'ranged') return base;
+    if (!variants.has(id)) variants.set(id, rangedRecord(base, balance, tuning.get(id)));
     return variants.get(id);
   }
-  const ammo = new Map(), clips = new Map();
+  function setTune(id, opts) {
+    const next = shotSettings(opts);
+    if (next && registeredWeapon(id)?.kind === 'ranged') {
+      tuning.set(id, next);
+      variants.delete(id);
+    }
+    return getWeapon(id);
+  }
+  function forget(id) {
+    ammo.delete(id); clips.delete(id); tuning.delete(id); variants.delete(id);
+  }
+  // Old links stored a total but no clip. Load as many of those rounds
+  // as will fit. Zero is meaningful, including with an unlimited reserve.
+  function load(id, rec, total, loaded) {
+    if (Number.isFinite(rec.ammo)) total = Number.isSafeInteger(total) ? Math.max(0, total) : rec.ammo;
+    else total = Infinity;
+    const rounds = Math.min(rec.clip, total, Number.isSafeInteger(loaded) ? Math.max(0, loaded) : rec.clip);
+    if (rec.clip) clips.set(id, rounds);
+    if (Number.isFinite(total)) ammo.set(id, total - rounds);
+  }
+  const announceAmmo = (id) => emit('ammo', { id, ammo: eq.ammo(id), clip: eq.clip(id), clipSize: getWeapon(id)?.clip || 0 });
   const emit = (n, p) => emitSafe(ctx, n, p);
   const info = (id, extra) => {
     const rec = getWeapon(id);
@@ -66,54 +82,101 @@ export function createEquipment(ctx) {
     get activeRec() { const id = eq.list[eq.activeIndex]; return id ? getWeapon(id) : null; },
     get backRec() { return eq.back ? getWeapon(eq.back) : null; },
     has: (id) => eq.list.includes(id) || eq.back === id,
-    give(id) {
-      const rec = getWeapon(id); if (!rec) { console.warn('[equipment] unknown weapon', id); return false; }
-      if (eq.has(id)) {
-        if (Number.isFinite(rec.ammo)) { ammo.set(id, (ammo.get(id) ?? 0) + rec.ammo); emit('ammo', { id, ammo: eq.ammo(id), clip: eq.clip(id), clipSize: rec.clip }); }
-        if (rec.slot !== 'back') { eq.activeIndex = eq.list.indexOf(id); eq.version++; emit('equip', info(id)); }
+    record: getWeapon,
+    tune: id => tuning.has(id) ? { ...tuning.get(id) } : undefined,
+    rounds: id => {
+      if (!eq.has(id)) return;
+      const clip = eq.clip(id);
+      return Number.isFinite(eq.ammo(id)) ? { total: eq.ammo(id) + clip, clip } : { clip };
+    },
+    // A denied pickup stays visible and its stock, signals and inventory
+    // stay unchanged. A link may fill an empty slot but cannot evict gear.
+    refusal(id, keep = false) {
+      const rec = getWeapon(id);
+      if (!rec) return 'Unknown equipment';
+      const hand = rec.slot !== 'back', current = hand ? eq.active : eq.back;
+      if (hand && eq.families) {
+        const inf = weaponInfo(rec);
+        if (inf?.combat && !eq.families.has(inf.family)) return rec.label + ' is unavailable here';
+      }
+      if (current && id !== current && eq.locked.has(current)) return getWeapon(current).label + ' is locked';
+      if (keep && !eq.has(id) && (hand ? eq.list.length >= eq.slots : eq.back)) return 'No free equipment slot';
+      return '';
+    },
+    give(id, opts = {}) {
+      const denied = eq.refusal(id, opts.keep);
+      if (denied) { if (!opts.quiet) toast(ctx, denied); return false; }
+      const old = eq.rounds(id), rec = setTune(id, opts.tune);
+      const hand = rec.slot !== 'back';
+      if (old) {
+        const added = opts.rounds ? opts.rounds.total : rec.ammo;
+        const bonus = Number.isSafeInteger(added) && added > 0 ? added : 0;
+        load(id, rec, Math.min(Number.MAX_SAFE_INTEGER, (old.total ?? 0) + bonus), old.clip);
+        if (hand) eq.activeIndex = eq.list.indexOf(id);
+        eq.version++;
+        if (rec.clip || Number.isFinite(rec.ammo)) announceAmmo(id);
+        if (hand) emit('equip', info(id));
         return true;
       }
-      if (Number.isFinite(rec.ammo)) ammo.set(id, rec.ammo);
-      if (rec.clip > 0) { const take = Math.min(rec.clip, eq.ammo(id)); clips.set(id, take); if (ammo.has(id)) ammo.set(id, ammo.get(id) - take); }
-      if (rec.slot === 'back') { if (eq.back) eq._dropAsPickup(eq.back); eq.back = id; }
-      else {
-        if (eq.families) { const inf = weaponInfo(rec); if (inf?.combat && !eq.families.has(inf.family)) { try { ctx.game?.toast?.(`${rec.label}: only ${[...eq.families].join(', ')} work here`); } catch (e) {} return false; } }
-        if (eq.list.length >= (eq.slots || 4)) { const old = eq.list[eq.activeIndex]; if (eq.locked.has(old)) return false; eq.list.splice(eq.activeIndex, 1); eq._dropAsPickup(old); }
-        eq.list.push(id); eq.activeIndex = eq.list.length - 1;
+      const replaced = hand ? (eq.list.length >= eq.slots && eq.active) : eq.back;
+      if (replaced) {
+        eq._dropAsPickup(replaced);
+        if (hand) eq.list.splice(eq.activeIndex, 1);
+        forget(replaced);
       }
+      load(id, rec, opts.rounds?.total, opts.rounds?.clip);
+      if (hand) { eq.list.push(id); eq.activeIndex = eq.list.length - 1; }
+      else eq.back = id;
       eq.version++;
       emit('equip', info(id, { gained: true }));
       play(ctx, 'equip');
       return true;
     },
+    // Reapplying a snapshot is idempotent. No fresh-stand grant on top
+    // of the saved total, and no compounding of level multipliers.
+    restore(id, opts = {}) {
+      if (!eq.has(id)) return eq.give(id, { ...opts, keep: true, quiet: true });
+      const old = eq.rounds(id), rec = setTune(id, opts.tune);
+      const exact = Number.isSafeInteger(opts.rounds?.total);
+      load(id, rec, exact ? opts.rounds.total : old.total, opts.rounds?.clip ?? (exact ? undefined : old.clip));
+      eq.version++;
+      announceAmmo(id);
+      emit('equip', info(id));
+      return true;
+    },
     remove(id) {
       if (!eq.has(id)) return;
       if (eq.back === id) eq.back = null;
-      const i = eq.list.indexOf(id); if (i >= 0) { eq.list.splice(i, 1); if (eq.activeIndex >= eq.list.length) eq.activeIndex = Math.max(0, eq.list.length - 1); }
-      ammo.delete(id); clips.delete(id);
+      const i = eq.list.indexOf(id);
+      if (i >= 0) {
+        eq.list.splice(i, 1);
+        if (i < eq.activeIndex) eq.activeIndex--;
+        else if (eq.activeIndex >= eq.list.length) eq.activeIndex = Math.max(0, eq.list.length - 1);
+      }
+      forget(id);
       eq.version++;
       emit('equip', { ...info(eq.active), id, removed: true });
     },
-    select(i) { if (i >= 0 && i < eq.list.length && i !== eq.activeIndex) { eq.activeIndex = i; eq.version++; emit('equip', info(eq.active)); play(ctx, 'ui', { pitch: 1.3, volume: 0.5 }); } },
+    select(i) { if (!eq.locked.has(eq.active) && Number.isInteger(i) && i >= 0 && i < eq.list.length && i !== eq.activeIndex) { eq.activeIndex = i; eq.version++; emit('equip', info(eq.active)); play(ctx, 'ui', { pitch: 1.3, volume: 0.5 }); } },
     cycle(dir = 1) { if (eq.list.length > 1 && !eq.locked.has(eq.active)) eq.select((eq.activeIndex + dir + eq.list.length) % eq.list.length); },
     ammo: (id) => (ammo.has(id) ? ammo.get(id) : Infinity),
     clip: (id) => (clips.has(id) ? clips.get(id) : 0),
     addAmmo(id, k) {
-      const rec = getWeapon(id);
-      if (!ammo.has(id)) { if (rec && Number.isFinite(rec.ammo)) ammo.set(id, 0); else return; }
-      ammo.set(id, ammo.get(id) + k); emit('ammo', { id, ammo: eq.ammo(id), clip: eq.clip(id), clipSize: rec?.clip || 0 });
+      if (!eq.has(id) || !ammo.has(id) || !Number.isFinite(k)) return;
+      ammo.set(id, Math.max(0, Math.min(Number.MAX_SAFE_INTEGER - eq.clip(id), ammo.get(id) + Math.trunc(k))));
+      announceAmmo(id);
     },
     // consume one round: from the clip for clip weapons, from the reserve otherwise
     useAmmo(id) {
-      const rec = getWeapon(id); if (!rec) return false;
+      const rec = getWeapon(id); if (!rec || !eq.has(id)) return false;
       if (rec.clip > 0) { const c = clips.get(id) ?? 0; if (c <= 0) return false; clips.set(id, c - 1); }
       else if (ammo.has(id)) { const a = ammo.get(id); if (a <= 0) return false; ammo.set(id, a - 1); }
       emit('ammo', { id, ammo: eq.ammo(id), clip: eq.clip(id), clipSize: rec.clip });
       return true;
     },
-    canReload(id) { const rec = getWeapon(id); return !!rec && rec.clip > 0 && eq.clip(id) < rec.clip && eq.ammo(id) > 0; },
+    canReload(id) { const rec = getWeapon(id); return !!rec && eq.has(id) && rec.clip > 0 && eq.clip(id) < rec.clip && eq.ammo(id) > 0; },
     reload(id) {
-      const rec = getWeapon(id); if (!rec || rec.clip <= 0) return;
+      const rec = getWeapon(id); if (!rec || !eq.has(id) || rec.clip <= 0) return;
       const need = rec.clip - eq.clip(id), take = Math.min(need, eq.ammo(id));
       clips.set(id, eq.clip(id) + take); if (ammo.has(id)) ammo.set(id, ammo.get(id) - take);
       emit('ammo', { id, ammo: eq.ammo(id), clip: eq.clip(id), clipSize: rec.clip, reloading: false });
@@ -129,9 +192,11 @@ export function createEquipment(ctx) {
     _dropAsPickup(id) {
       const p = ctx.player; if (!p?.pos || !id) return;
       const f = (p.radius ?? 0.4) + 1.1;
-      try { ctx.spawn?.('gear_' + id, { pos: [p.pos.x + Math.sin(p.yaw) * f, p.pos.y + 0.1, p.pos.z + Math.cos(p.yaw) * f], props: { noPickT: 1.5 } }); } catch (e) { console.error(e); }
+      const pos = fromBody(ctx, p, new THREE.Vector3(Math.sin(p.yaw)*f, .1, Math.cos(p.yaw)*f)).add(p.pos);
+      const props = { noPickT: 1.5, ...eq.tune(id), $rounds: eq.rounds(id) };
+      try { return ctx.spawn?.('gear_' + id, { pos: pos.toArray(), props }); } catch (e) { console.error(e); }
     },
-    reset() { eq.list.length = 0; eq.back = null; eq.activeIndex = 0; ammo.clear(); clips.clear(); eq.version++; emit('equip', { id: null, active: null, list: [], back: null, removed: true }); },
+    reset() { eq.list.length = 0; eq.back = null; eq.activeIndex = 0; ammo.clear(); clips.clear(); variants.clear(); tuning.clear(); eq.version++; emit('equip', { id: null, active: null, list: [], back: null, removed: true }); },
     // ---- W3-12 tiers (B2.1), rank perks (B2.2), trait overrides, locks, fabled rules. Per run (GameSave 'inventory.gear' when a game runs).
     tiers: new Map(), ranks: new Map(), traitOv: new Map(), locked: new Set(),
     tierOf(id) { return eq.tiers.get(id) || 'stock'; },
@@ -165,7 +230,7 @@ export function createEquipment(ctx) {
   eq._load();
   // level settings (B1.5): loadoutSlots 1-4 hand slots, families allow-list, startLoadout gains {tier, mods}
   try {
-    const st = ctx.settings || {}; eq.slots = Math.max(1, Math.min(4, +st.loadoutSlots || 4));
+    const st = ctx.settings || {}; eq.slots = Math.max(1, Math.min(4, Math.trunc(+st.loadoutSlots) || 4));
     eq.families = Array.isArray(st.families) && st.families.length ? new Set(st.families) : typeof st.families === 'string' && st.families ? new Set(st.families.split(/[ ,]+/)) : null;
   } catch (e) {}
   return eq;
