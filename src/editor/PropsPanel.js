@@ -53,6 +53,13 @@ import { readUiPrefs, writeUiPrefs } from './Palette.js';
 export const UNIT_BADGE = { s: 's', m: 'm', deg: '°', 'm/s': 'm/s', 'deg/s': '°/s', x: '×', '%': '%', bpm: 'bpm', hz: 'Hz' };
 export const UNIT_WORD = { s: 'seconds', m: 'metres', deg: 'degrees', 'm/s': 'metres per second', 'deg/s': 'degrees per second', x: 'times', '%': 'percent', bpm: 'beats per minute', hz: 'per second' };
 const UNIT_DIM = { s: 'time', m: 'length', deg: 'angle', 'm/s': 'speed', 'deg/s': 'spin', x: 'ratio', '%': 'ratio', bpm: 'tempo', hz: 'rate' };
+// Typed scalar edits keep four decimals and position edits keep three. A
+// coarse slider is useful for stepping but mustn't round the displayed value.
+// Keep tiny imported nonzero values distinct from zero as well.
+export function formatNumber(value) {
+  const n = Number(value);
+  return String(n && Math.abs(n) < .0001 ? +n.toPrecision(4) : +n.toFixed(4));
+}
 export function unitOf(key, spec) {
   const s = spec || {};
   if (typeof s.unit === 'string') return UNIT_BADGE[s.unit] !== undefined ? s.unit : s.unit === '' ? '' : '';
@@ -300,6 +307,7 @@ const PROPS_CSS = `
 .tb-numctl{display:flex;align-items:center;gap:6px;flex:1;min-width:0;position:relative}
 .tb-numctl .tb-num{width:62px}
 .tb-numctl.nounit .tb-num{width:58px}
+.tb-numctl .tb-num.precise{width:calc(8ch + 24px)}
 .tb-numbox{position:relative;flex:none;display:flex;align-items:center}
 .tb-numbox .tb-num{padding-right:16px}
 .tb-numbox .tb-unit{position:absolute;right:6px;top:50%;transform:translateY(-50%);font:800 9.5px var(--font);color:var(--ink3);pointer-events:none}
@@ -360,14 +368,13 @@ const SWATCHES = [0xff4d4d, 0xff9a2e, 0xffd23f, 0x52d06a, 0x2ec4b6, 0x4d8dff, 0x
 const same = (vals) => vals.every((v) => JSON.stringify(v) === JSON.stringify(vals[0]));
 const toHex = (v) => { if (typeof v === 'number') return '#' + (v >>> 0).toString(16).padStart(6, '0').slice(-6); if (typeof v === 'string' && /^#?[0-9a-f]{6}$/i.test(v)) return v[0] === '#' ? v : '#' + v; return '#ffffff'; };
 const fromHex = (hex, like) => (typeof like === 'number' ? parseInt(hex.slice(1), 16) : hex);
-const decimals = (step) => (step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3);
-const fmt = (v, step = 0.01) => (+(+v).toFixed(Math.max(decimals(step), Math.abs(+v) < 1 && +v !== 0 ? 2 : 0))).toString();
 const snapStep = (x, step) => (step > 0 ? +(Math.round(x / step) * step).toFixed(6) : x);
 const clampTo = (x, [a, b]) => Math.min(b, Math.max(a, x));
 const nice = (x) => (Math.abs(x) >= 1e5 ? x.toExponential(1) : +(+x).toFixed(2));
 
 function row(label, ctl, mixed, tip, extra = {}) {
-  return h('div', { class: 'tb-row' + (extra.cls ? ' ' + extra.cls : ''), dataset: extra.key ? { key: extra.key } : undefined },
+  const stacked = ctl?.classList?.contains('tb-vec') && ctl.classList.contains('precise');
+  return h('div', { class: 'tb-row' + (stacked ? ' tb-row-col' : '') + (extra.cls ? ' ' + extra.cls : ''), dataset: extra.key ? { key: extra.key } : undefined },
     h('label', { ...(tip ? { 'data-tip': label, 'data-sub': tip } : {}), class: extra.scrub ? 'scrub' : undefined, ...(String(label).split(/\s+/).some(w=>w.length>=11)?{style:{width:'94px'}}:{}) }, label, mixed ? h('span', { class: 'tb-mixed' }, 'mixed') : null, extra.some ? h('span', { class: 'tb-some', 'data-tip': 'Only some selected parts have this', 'data-sub': 'Changes reach only those parts' }, extra.some) : null),
     h('div', { class: 'tb-ctl' }, ctl, extra.reset || null));
 }
@@ -454,7 +461,8 @@ function numberControl(spec, vals, io, opts) {
   const { soft, hard, slider } = ranges(spec, unit);
   const step = spec.step ?? (soft[1] - soft[0] <= 2 ? 0.05 : soft[1] - soft[0] <= 20 ? 0.1 : 0.5);
   const badge = UNIT_BADGE[unit] || '';
-  const num = h('input', { class: 'tb-num', type: 'text', inputmode: 'decimal', spellcheck: 'false', value: mixed ? '' : fmt(v0, step), placeholder: mixed ? 'mixed' : '',
+  const display = mixed ? '' : formatNumber(v0);
+  const num = h('input', { class: 'tb-num' + (display.length > 4 ? ' precise' : ''), type: 'text', inputmode: 'decimal', spellcheck: 'false', value: display, placeholder: mixed ? 'mixed' : '',
     'data-tip': mixed ? 'Type a value for all, or +=1 / *2 to change each from its own value' : 'Type a value' + (badge ? ` (units like ${unit === 's' ? '500ms or 2min' : unit === 'm' ? '50cm' : unit === 'deg' ? '1/4 turn' : badge} work)` : '') + '. ↑ ↓ step, Shift ×10', 'aria-label': opts.label || key });
   const box = h('div', { class: 'tb-numbox' + (badge ? '' : ' nounit') }, num, badge ? h('span', { class: 'tb-unit' }, badge) : null);
   const wrap = h('div', { class: 'tb-numctl' });
@@ -476,18 +484,18 @@ function numberControl(spec, vals, io, opts) {
     const x = applyTyped(r, v0); const c = clampTo(x, hard);
     if (c !== x) { setNote(key, limitText(x, c)); shake(); }
     else if (slider && (c > soft[1] + 1e-9 || c < soft[0] - 1e-9)) setNote(key, `Past the usual ${nice(soft[0])}–${nice(soft[1])}${badge} range: fine, just check it in play.`, 'info');
-    num.value = fmt(c, step); stretch(c); if (rng) { rng.value = c; rng.style.setProperty('--p', pct(c)); }
+    num.value = formatNumber(c); stretch(c); if (rng) { rng.value = c; rng.style.setProperty('--p', pct(c)); }
     io.commit(+c.toFixed(4));
   };
   num.addEventListener('change', () => { if (num.value.trim() === '' && mixed) return; commitTyped(parseTyped(num.value, unit)); });
   num.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { num.blur(); return; }
-    if (e.key === 'Escape') { num.value = mixed ? '' : fmt(v0, step); num.blur(); return; }
+    if (e.key === 'Escape') { num.value = mixed ? '' : formatNumber(v0); num.blur(); return; }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault(); const k = (e.shiftKey ? 10 : e.altKey ? 0.1 : 1) * step * (e.key === 'ArrowUp' ? 1 : -1);
       if (mixed && io.commitEach) { commitTyped({ ok: true, op: '+', n: k }); return; }
       const cur = parseTyped(num.value, unit); const base = cur.ok && !cur.op ? cur.value : +v0;
-      const x = snapStep(clampTo(base + k, hard), Math.min(step, Math.abs(k))); num.value = fmt(x, step); stretch(x);
+      const x = snapStep(clampTo(base + k, hard), Math.min(step, Math.abs(k))); num.value = formatNumber(x); stretch(x);
       if (rng) { rng.value = x; rng.style.setProperty('--p', pct(x)); }
       io.live(x); clearTimeout(num._t); num._t = setTimeout(() => io.commit(x), 450);
     }
@@ -497,7 +505,7 @@ function numberControl(spec, vals, io, opts) {
     if (!mixed) stretch(+v0);
     rng.style.setProperty('--p', pct(mixed ? (lo + hi) / 2 : +v0));
     if (mixed) rng.style.opacity = '0.6';
-    rng.addEventListener('input', () => { const x = +rng.value; num.value = fmt(x, step); rng.style.setProperty('--p', pct(x)); rng.style.opacity = ''; wrap.classList.toggle('over', x > soft[1] + 1e-9 || x < soft[0] - 1e-9); io.live(x); });
+    rng.addEventListener('input', () => { const x = +rng.value; num.value = formatNumber(x); rng.style.setProperty('--p', pct(x)); rng.style.opacity = ''; wrap.classList.toggle('over', x > soft[1] + 1e-9 || x < soft[0] - 1e-9); io.live(x); });
     rng.addEventListener('change', () => io.commit(+rng.value));
     wrap.append(rng);
   } else num.classList.add('wide'), box.style.flex = '1';
@@ -514,7 +522,7 @@ function numberControl(spec, vals, io, opts) {
         const dx = ev.clientX - x0; if (!moved && Math.abs(dx) < 3) return; moved = true; document.body.style.cursor = 'ew-resize';
         const k = (ev.shiftKey ? 0.1 : 1) * per * dx;
         if (base === null) return; // mixed: scrub needs one value; type +=/-= instead
-        last = snapStep(clampTo(base + k, hard), ev.shiftKey ? step / 10 : step); num.value = fmt(last, step); stretch(last);
+        last = snapStep(clampTo(base + k, hard), ev.shiftKey ? step / 10 : step); num.value = formatNumber(last); stretch(last);
         if (rng) { rng.value = last; rng.style.setProperty('--p', pct(last)); }
         io.live(last);
       };
@@ -525,14 +533,15 @@ function numberControl(spec, vals, io, opts) {
   return wrap;
 }
 function vec3Inputs(vals, onSet, step = 0.5, unit = 'm') {
-  return h('div', { class: 'tb-vec' }, ['x', 'y', 'z'].map((ax, i) => {
-    const inp = h('input', { type: 'text', inputmode: 'decimal', spellcheck: 'false', value: vals[i] === null || vals[i] === undefined ? '' : fmt(vals[i]), placeholder: vals[i] === null ? '—' : '', 'aria-label': ax.toUpperCase(),
+  const wide = vals.some(v => v != null && formatNumber(v).length > 4);
+  return h('div', { class: 'tb-vec' + (wide ? ' precise' : '') }, ['x', 'y', 'z'].map((ax, i) => {
+    const inp = h('input', { type: 'text', inputmode: 'decimal', spellcheck: 'false', value: vals[i] === null || vals[i] === undefined ? '' : formatNumber(vals[i]), placeholder: vals[i] === null ? '—' : '', 'aria-label': ax.toUpperCase(),
       'data-tip': ax.toUpperCase() + (unit ? ' in metres' : ''), 'data-sub': vals[i] === null ? 'Mixed: type +=1 to shift each part, or a value for all' : 'Type a value, +=1, 50cm… ↑ ↓ step' });
     const cur = () => (vals[i] === null || vals[i] === undefined ? 0 : vals[i]);
     inp.addEventListener('change', () => { const r = parseTyped(inp.value, unit); if (!r.ok) { if (inp.value.trim()) { inp.classList.add('bad'); setTimeout(() => inp.classList.remove('bad'), 900); } return; } onSet(i, r); });
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') inp.blur();
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const k = (e.shiftKey ? 10 : e.altKey ? 0.1 : 1) * step * (e.key === 'ArrowUp' ? 1 : -1); onSet(i, { ok: true, op: '+', n: k }); if (vals[i] !== null) inp.value = fmt(cur() + k); }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const k = (e.shiftKey ? 10 : e.altKey ? 0.1 : 1) * step * (e.key === 'ArrowUp' ? 1 : -1); onSet(i, { ok: true, op: '+', n: k }); if (vals[i] !== null) inp.value = formatNumber(cur() + k); }
     });
     return h('label', { class: 'tb-axis ax-' + ax }, h('span', {}, ax.toUpperCase()), inp);
   }));
