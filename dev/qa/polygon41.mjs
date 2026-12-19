@@ -289,7 +289,9 @@ for(const type of ['kart','kart_racer','travel_trotter','travel_bounder','travel
 for(const axis of ['down','up','left','right','front','back','planet']){
  const planet=axis==='planet',wall=['left','right'].includes(axis),side=axis==='left'?1:-1;
  const end=['front','back'].includes(axis),along=end?'x':'z';
- const spawn=planet?[0,10.5,0]:wall?[side*4,-.55,0]:end?[0,-.55,axis==='back'?4:-4]:[0,axis==='up'?-2:.5,0];
+ // Build 40 uses authored feet on first placement. Aim halfway up the
+ // half-metre slab in wall gravity, with no pre-compensation for a pivot.
+ const spawn=planet?[0,10.5,0]:wall?[side*4,.25,0]:end?[0,.25,axis==='back'?4:-4]:[0,axis==='up'?-2:.5,0];
  const art=design(rect(-2,0,2,.5,0,4));fitOutline(art);
  const stand=part('polygon_decor','stand',planet?[0,10,0]:[0,0,0],{$art:art,$motion:{kind:'line',pts:[[0,0,0],end?[4,0,0]:[0,0,4]],speed:2,ease:'linear',pause:.35}});
  const field=planet?part('gravity_planet','planet',[0,-8,0],{enemies:true}):part('gravity_field','gravity',[0,-10,0],{direction:axis,enemies:true},[3,3,3]);
