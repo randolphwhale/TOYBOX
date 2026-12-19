@@ -139,11 +139,11 @@ export function sweepTube(material) {
   return mesh;
 }
 const along=new Vector3(),across=new Vector3(),above=new Vector3(),vertex=new Vector3();
-export function drawSweep(owner,mesh,path,radius) {
+export function drawSweep(owner,mesh,path,radius,yaw=owner.yaw) {
   mesh.visible=path.length>1;
   if (!mesh.visible) return;
   const g=mesh.geometry,attr=g.attributes.position;
-  across.set(Math.cos(owner.yaw),0,-Math.sin(owner.yaw));
+  across.set(Math.cos(yaw),0,-Math.sin(yaw));
   for (let i=0;i<path.length;i++) {
     along.subVectors(path[Math.min(i+1,path.length-1)],path[Math.max(i-1,0)]).normalize();
     across.projectOnPlane(along).normalize();
@@ -160,4 +160,24 @@ export function drawSweep(owner,mesh,path,radius) {
   for (let i=path.length*8;i<attr.count;i++) attr.setXYZ(i,vertex.x,vertex.y,vertex.z);
   g.setDrawRange(0,48*(path.length-1));
   attr.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+}
+
+// Velocity for a timed arc to a marked point. A field can turn substantially
+// between muzzle and landing. Integrate the surface normals along the chord.
+// Earlier accelerations have longer to affect position, hence (1-u).
+export function arcVelocity(owner,record,from,to,time){
+  const {ctx,gravityFrame:f}=owner;
+  const g=ctx.worldRef?.gravity;
+  const pull=(f?.orbit ? g.shotGravity({rec:record,gravityFrame:f}) : record.gravity||0)*(ctx.gravityScale??1);
+  const v=to.clone().sub(from).divideScalar(time);
+  if (!pull) return v;
+  if (!f?.orbit) return v.addScaledVector(up,.5*pull*time);
+  const sample=new Vector3();
+  for(let i=0;i<6;i++){
+    const u=(i+.5)/6;
+    sample.lerpVectors(from,to,u);
+    const normal=markOnPlanet(f,sample).axis.applyQuaternion(f.inv);
+    v.addScaledVector(normal,pull*time*(1-u)/6);
+  }
+  return v;
 }
