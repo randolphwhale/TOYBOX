@@ -21,6 +21,7 @@
 // Codes come from bindings.codesFor(<menu action>, 'menu') when given (input/Bindings.js), else MENU_DEFAULTS (+ IJKL when that
 // two-hands preset is active).
 import { MENU_DEFAULTS, getBindings } from './Bindings.js';
+import { createMenuPad } from './MenuPad.js';
 import { swallowKeys, setMenuOpen } from './keyGuard.js';
 import { subscribe as subscribeKeys } from './keyState.js';
 import { hintBar } from './glyphs.js';
@@ -65,6 +66,8 @@ let navIds = 0;
 
 export function createMenuNav(o = {}) {
   const own = !o.keys; const keys = o.keys || createKeyState();
+  const pad = o.pad ? createMenuPad(o.readPad) : null;
+  let usingPad = false;
   const delay = o.delay ?? MENU_NAV_DELAY, repeat = o.repeat ?? MENU_NAV_REPEAT;
   const id = o.id || 'menu' + ++navIds;
   const bnd = () => o.bindings || (o.bindings === null ? null : safeBindings());
@@ -90,7 +93,8 @@ export function createMenuNav(o = {}) {
   // one axis: last-pressed of (neg, pos) codes; returns {step: -1|0|1, repeat: bool}
   function stepAxis(ax, neg, pos, dt) {
     const sn = latest(neg), sp = latest(pos);
-    const dir = sn && sp ? (sp > sn ? 1 : -1) : sp ? 1 : sn ? -1 : 0;
+    const dir = sn && sp ? (sp > sn ? 1 : -1) : sp ? 1 : sn ? -1 :
+      pad ? Number(pad.down.has(pos)) - Number(pad.down.has(neg)) : 0;
     const a = axis[ax];
     if (!dir) { a.dir = 0; a.t = 0; a.fired = 0; return { step: 0, repeat: false }; }
     if (dir !== a.dir) { a.dir = dir; a.t = 0; a.fired = 1; return { step: dir, repeat: false }; }
@@ -108,7 +112,7 @@ export function createMenuNav(o = {}) {
     return { step: 0, repeat: false };
   }
   function edge(a) {
-    const on = codes(a).some((c) => keys.isDown(c) && !blocked.has(c));
+    const on = pad?.down.has(a) || codes(a).some((c) => keys.isDown(c) && !blocked.has(c));
     if (!on) { edgeHeld.delete(a); return false; }
     if (edgeHeld.has(a)) return false;
     edgeHeld.add(a); return true;
@@ -139,6 +143,11 @@ export function createMenuNav(o = {}) {
 
   const out = { dx: 0, dy: 0, rx: false, ry: false, confirm: false, back: false, tabPrev: false, tabNext: false, alt1: false, alt2: false, pagePrev: false, pageNext: false, pick: -1, shift: false, moved: false, repeat: false, index: 0 };
   function update(dt = 0) {
+    if (pad) {
+      pad.poll();
+      if (keys.down.size || keys.taps?.size) usingPad = false;
+      else if (pad.down.size) usingPad = true;
+    }
     if (!(dt >= 0)) dt = 0; dt = Math.min(dt, 0.25);
     for (const c of [...blocked]) if (!keys.down.has(c)) blocked.delete(c);
     if (guardT > 0) guardT -= dt;
@@ -170,6 +179,7 @@ export function createMenuNav(o = {}) {
     return out;
   }
   function reset() {
+    pad?.poll(true);
     blocked.clear(); edgeHeld.clear(); keys.taps?.clear();
     for (const c of keys.down) blocked.add(c);
     axis.x.dir = axis.y.dir = 0; axis.x.t = axis.y.t = 0; axis.x.fired = axis.y.fired = 0;
@@ -211,6 +221,7 @@ export function createMenuNav(o = {}) {
 
   const nav = {
     id, keys, update, reset,
+    get usingPad() { return usingPad; },
     get index() { return index; }, set index(i) { nav.focus(i); },
     get count() { return count; }, get isOpen() { return open; },
     setItems(v, cols) { if (cols) columns = Math.max(1, cols | 0); setCount(v); if (dom) paintDom(false); },

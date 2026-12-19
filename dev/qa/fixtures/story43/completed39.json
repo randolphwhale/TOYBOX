@@ -1,0 +1,286 @@
+{
+  "id": "qa43-build39",
+  "book": {
+    "plus": true,
+    "keepMeters": true,
+    "scenes": [
+      {
+        "id": "bell",
+        "title": "The last ferry",
+        "who": "Nell",
+        "text": "One seat left. The lighthouse keeper needs medicine. Bram promised his sister he would be home before the flood.",
+        "answers": [
+          {
+            "label": "Send the medicine",
+            "next": "anchor",
+            "change": "Mercy",
+            "delta": 15,
+            "flag": "keeper_saved"
+          },
+          {
+            "label": "Let Bram sail",
+            "next": "promise",
+            "change": "Bram and Nell",
+            "delta": 20,
+            "flag": "bram_home"
+          }
+        ],
+        "start": true
+      },
+      {
+        "id": "anchor",
+        "title": "The empty pier",
+        "who": "Bram",
+        "text": "I know why you did it. Help me light the beacon so she knows I am safe.",
+        "answers": [
+          {
+            "label": "Stay until dawn",
+            "next": "light",
+            "change": "Bram and Nell",
+            "delta": 10,
+            "flag": "beacon_lit"
+          },
+          {
+            "label": "Walk away",
+            "next": "mist",
+            "change": "Bram and Nell",
+            "delta": -10
+          }
+        ]
+      },
+      {
+        "id": "promise",
+        "title": "Keeping a promise",
+        "who": "Nell",
+        "text": "He made it. I can row the medicine out myself, but I need a second pair of hands.",
+        "answers": [
+          {
+            "label": "Take the oars",
+            "next": "light",
+            "change": "Mercy",
+            "delta": 10,
+            "flag": "keeper_saved"
+          },
+          {
+            "label": "Wait for calmer water",
+            "next": "mist",
+            "change": "Mercy",
+            "delta": -5
+          }
+        ]
+      },
+      {
+        "id": "letters",
+        "title": "Letters from the bay",
+        "who": "Bram & Nell",
+        "text": "Bram — I saved you a seat.\nNell — Then I suppose we are even.",
+        "answers": [
+          {
+            "label": "Keep the letter",
+            "next": "",
+            "change": "Bram and Nell",
+            "delta": 5,
+            "flag": "letter"
+          }
+        ],
+        "start": true,
+        "meter": "Bram and Nell",
+        "limit": 10
+      },
+      {
+        "id": "light",
+        "title": "A light across the water",
+        "who": "Epilogue",
+        "text": "For the first time in a hundred years, the beacon shines through the entire winter.",
+        "answers": [
+          {
+            "label": "Watch the sunrise"
+          }
+        ],
+        "ending": true
+      },
+      {
+        "id": "mist",
+        "title": "A quiet shore",
+        "who": "Epilogue",
+        "text": "Spring comes late. The children still leave candles in the windows.",
+        "answers": [
+          {
+            "label": "Remember the bay"
+          }
+        ],
+        "ending": true
+      },
+      {
+        "id": "echo",
+        "title": "A familiar crossing",
+        "who": "Nell",
+        "text": "I dreamt of this pier. This time, let’s mend the second boat before the storm.",
+        "answers": [
+          {
+            "label": "Build together",
+            "next": "light",
+            "change": "Mercy",
+            "delta": 20,
+            "flag": "boat_fixed"
+          }
+        ],
+        "start": true,
+        "plus": true
+      }
+    ]
+  },
+  "completed": {
+    "v": 1,
+    "flags": {
+      "read.bell": true,
+      "keeper_saved": true,
+      "open.anchor": true,
+      "read.anchor": true,
+      "beacon_lit": true,
+      "open.light": true,
+      "read.light": true
+    },
+    "vars": {
+      "Mercy": 15,
+      "Bram and Nell": 10
+    },
+    "stars": {},
+    "got": {},
+    "cleared": {
+      "port": true
+    },
+    "inventory": {},
+    "party": [],
+    "cards": {},
+    "home": {},
+    "stats": {
+      "best": {},
+      "coins": 0,
+      "deaths": 0,
+      "clears": 0
+    },
+    "playtime": 0,
+    "at": {
+      "level": "port",
+      "entrance": null
+    },
+    "finished": true,
+    "created": 1767355200000,
+    "savedAt": 1767355200000,
+    "kinds": {},
+    "fails": {},
+    "skipped": {},
+    "assist": {
+      "on": false
+    }
+  },
+  "mystery": {
+    "name": "The Missing Bell Clapper",
+    "giver": "Inspector",
+    "summary": "The village bell has gone quiet. Someone took the clapper.",
+    "offer": "Ask around. Somebody saw something.",
+    "steps": [
+      {
+        "type": "talk",
+        "who": "Farmer"
+      },
+      {
+        "type": "talk",
+        "who": "Smith"
+      },
+      {
+        "type": "choice",
+        "prompt": "Who took it?",
+        "options": [
+          {
+            "label": "Accuse the crows",
+            "goto": "s4"
+          },
+          {
+            "label": "Accuse the smith",
+            "goto": "s5"
+          }
+        ]
+      },
+      {
+        "type": "visit",
+        "label": "Timed visit",
+        "icon": "clock",
+        "fields": [
+          [
+            "where",
+            "Place or marker",
+            "text",
+            ""
+          ],
+          [
+            "during",
+            "Calendar condition",
+            "text",
+            "dusk"
+          ],
+          [
+            "radius",
+            "Within (m)",
+            "number",
+            4
+          ]
+        ]
+      },
+      {
+        "type": "donate",
+        "label": "Donate",
+        "icon": "gift",
+        "fields": [
+          [
+            "what",
+            "Museum item ID (blank for any)",
+            "text",
+            ""
+          ],
+          [
+            "n",
+            "Different donations",
+            "number",
+            1
+          ]
+        ]
+      },
+      {
+        "type": "decorate",
+        "label": "Furnish",
+        "icon": "hammer",
+        "fields": [
+          [
+            "what",
+            "Furniture ID (blank for any)",
+            "text",
+            ""
+          ],
+          [
+            "n",
+            "Pieces in one room or plot",
+            "number",
+            3
+          ]
+        ]
+      },
+      {
+        "type": "goto",
+        "where": "crow_nest",
+        "radius": 4,
+        "id": "s4"
+      },
+      {
+        "type": "talk",
+        "who": "Inspector",
+        "id": "s5"
+      }
+    ],
+    "rewards": {
+      "xp": 120,
+      "sparks": 30
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { questRows } from '../../game/QuestIndex.js';
 // V2-09 Story: the dialogue editor (editor_ux.md 13). Registers two panels through src/editor/panels/registry.js:
 //   'talk'     (right dock, "Talk"): with a townsfolk selected, its conversation written like a chat right there (one-line NPC in
 //              3 actions: select, Talk, type); with nothing selected, the Story overview (every dialogue and cutscene, who uses them).
@@ -274,11 +275,35 @@ export function popForm(el, title, fields, onDone, close) {
 
 // ------------------------------------------------------------------ vocabularies for menus
 function levelQuests(ed) { const ob = ed.store.getLevel().settings?.objectives || []; return [...new Set(ob.map((o) => o?.group).filter(Boolean))]; }
+// Qualify new dialogue targets. Old unqualified names keep RPG-first lookup.
+export function dialogueQuests(ed) {
+  const board = globalThis.window?.__tbGameBoard;
+  const game = board?.editingLevel?.() ? board.currentGame() : null;
+  const rows = levelQuests(ed).map(id => ({ id, scope: 'level', label: 'Level goals · ' + id }));
+  const rpg = new Map();
+  for (const [source, where] of [[game?.story?.quests, 'Campaign'], [ed.store.getExt().rpg?.quests, 'Level']]) {
+    for (const q of questRows(source)) rpg.set(q.id, { id: q.id, scope: 'rpg', label: where + ' RPG · ' + (q.name || q.id) + ' (' + q.id + ')' });
+  }
+  return [...rows, ...rpg.values()];
+}
+function questForm(ed, v, condition, el, onDone, close) {
+  const key = condition ? 'quest' : 'value', rows = dialogueQuests(ed);
+  if (v[key] && !rows.some(x => x.id === v[key] && x.scope === v.questScope))
+    rows.unshift({ id: v[key], scope: v.questScope, label: (v.questScope ? 'Missing ' + v.questScope : 'Original lookup') + ' · ' + v[key] });
+  const fields = rows.length ? [{ key, label: 'Quest', kind: 'select', options: rows.map((q,i) => [String(i),q.label]),
+    value: String(Math.max(0,rows.findIndex(x => x.id === v[key] && x.scope === v.questScope))) }] :
+    [{ key, label: 'Quest name or ID', value: v[key] || '' }, { key:'questScope', label:'From', kind:'select', options:[['level','Level goals'],['rpg','RPG quests']] }];
+  if (condition) fields.push({ key:'state', label:'Is', kind:'select', options:[['none','not started'],['active','under way'],['done','done'],['started','started or done']], value:v.state || 'active' });
+  return popForm(el, condition ? 'Quest state' : 'Start a quest', fields, x => {
+    const target = rows.length ? rows[+x[key]] : { id:x[key], scope:x.questScope };
+    if (target?.id) onDone({ ...(condition ? {quest:target.id,state:x.state} : {do:'quest',value:target.id}), ...(target.scope ? {questScope:target.scope} : {}) });
+  }, close);
+}
 const ITEMS = ['coin', 'star', 'key', 'heart', 'spark'];
 const ACTION_MENU = [
   ['give', 'Give', 'an item, coins, a star…'], ['take', 'Take', 'an item from the hero'], ['setGameFlag', 'Remember', 'set a flag ("helped Mossby")'],
   ['forget', 'Forget', 'clear a flag'], ['addVar', 'Change a counter', 'add to (or take from) a rule counter'], ['setVar', 'Set a counter', 'to a number'],
-  ['quest', 'Start a quest', 'opens a quest from the level goals'], ['shop', 'Open the shop', "the speaker's vendor stall"], ['startBattle', 'Start a battle', 'with the speaker'],
+  ['quest', 'Start a quest', 'level goals or an RPG quest'], ['shop', 'Open the shop', "the speaker's vendor stall"], ['startBattle', 'Start a battle', 'with the speaker'],
   ['playCutscene', 'Play a cutscene', 'after the talk'], ['setChannel', 'Switch a channel on', 'doors, platforms…'], ['pulse', 'Pulse a channel', 'a short signal'],
   ['heal', 'Heal the hero', ''], ['win', 'Win the level', 'after the talk'], ['end', 'End the talk', 'right here'],
 ];
@@ -288,14 +313,14 @@ const EMOTES = ['', 'happy', 'worried', 'angry', 'surprised', 'sad', 'love', 'mu
 const EMO_ICON = { happy: '♥', worried: '?', angry: '#!', surprised: '!', sad: '…', love: '❤', music: '♪' };
 
 function actionForm(ed, verb, a, onDone, el, close) {
-  const quests = levelQuests(ed), cuts = Object.keys(ed.store.getExt().cutscenes || {});
+  const cuts = Object.keys(ed.store.getExt().cutscenes || {});
   const v = a || {};
   switch (verb) {
     case 'give': case 'take': return popForm(el, verb === 'give' ? 'Give' : 'Take', [{ key: 'value', label: 'Item', value: v.value ?? 'coin', list: ITEMS }, { key: 'n', label: 'How many', kind: 'number', value: v.n ?? 1 }], (x) => onDone({ do: verb, value: x.value || 'coin', ...(x.n > 1 ? { n: x.n } : {}) }), close);
     case 'setGameFlag': case 'forget': return popForm(el, verb === 'forget' ? 'Forget' : 'Remember', [{ key: 'flag', label: 'Flag name', value: v.flag ?? '', placeholder: 'e.g. helped Mossby' }], (x) => x.flag && onDone({ do: 'setGameFlag', flag: x.flag, ...(verb === 'forget' ? { value: false } : {}) }), close);
     case 'addVar': return popForm(el, 'Change a counter', [{ key: 'var', label: 'Counter', value: v.var ?? '', list: Object.keys(ed.store.getExt().vars || {}) }, { key: 'value', label: 'Add (negative takes)', kind: 'number', value: v.value ?? 1 }], (x) => x.var && onDone({ do: 'addVar', var: x.var, value: x.value }), close);
     case 'setVar': return popForm(el, 'Set a counter', [{ key: 'var', label: 'Counter', value: v.var ?? '', list: Object.keys(ed.store.getExt().vars || {}) }, { key: 'value', label: 'To', kind: 'number', value: v.value ?? 0 }], (x) => x.var && onDone({ do: 'setVar', var: x.var, value: x.value }), close);
-    case 'quest': return popForm(el, 'Start a quest', [quests.length ? { key: 'value', label: 'Quest (from the level goals)', kind: 'select', options: quests.map((q) => [q, q]), value: v.value } : { key: 'value', label: 'Quest name (add goals with this quest name in Level settings)', value: v.value ?? '' }], (x) => x.value && onDone({ do: 'quest', value: x.value }), close);
+    case 'quest': return questForm(ed, v, false, el, onDone, close);
     case 'playCutscene': return popForm(el, 'Play a cutscene', [cuts.length ? { key: 'value', label: 'Cutscene', kind: 'select', options: cuts.map((c) => [c, c]), value: v.value } : { key: 'value', label: 'Cutscene name', value: v.value ?? '' }], (x) => x.value && onDone({ do: 'playCutscene', value: x.value }), close);
     case 'setChannel': case 'pulse': return popForm(el, verb === 'pulse' ? 'Pulse a channel' : 'Switch a channel on', [{ key: 'channel', label: 'Channel', value: v.channel ?? 'A', list: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }], (x) => x.channel && onDone({ do: verb, channel: x.channel }), close);
     default: close(); onDone({ do: verb }); return null;
@@ -307,7 +332,7 @@ function condForm(ed, kind, c, onDone, el, close) {
     case 'item': return popForm(el, 'Has an item', [{ key: 'item', label: 'Item', value: v.item ?? 'coin', list: ITEMS }, { key: 'n', label: 'At least', kind: 'number', value: v.n ?? 1 }], (x) => onDone({ item: x.item || 'coin', n: Math.max(1, x.n) }), close);
     case 'flag': case 'noflag': return popForm(el, kind === 'flag' ? 'Remembers' : "Hasn't done", [{ key: 'flag', label: 'Flag name', value: v.flag ?? '' }], (x) => x.flag && onDone(kind === 'flag' ? { flag: x.flag } : { flag: x.flag, is: false }), close);
     case 'var': return popForm(el, 'Counter compare', [{ key: 'var', label: 'Counter', value: v.var ?? '', list: Object.keys(ed.store.getExt().vars || {}) }, { key: 'op', label: 'Is', kind: 'select', options: [['>=', 'at least'], ['<', 'less than'], ['=', 'exactly'], ['!=', 'not']], value: v.op ?? '>=' }, { key: 'value', label: 'Number', kind: 'number', value: v.value ?? 1 }], (x) => x.var && onDone({ var: x.var, op: x.op, value: x.value }), close);
-    case 'quest': { const qs = levelQuests(ed); return popForm(el, 'Quest state', [qs.length ? { key: 'quest', label: 'Quest', kind: 'select', options: qs.map((q) => [q, q]), value: v.quest } : { key: 'quest', label: 'Quest name', value: v.quest ?? '' }, { key: 'state', label: 'Is', kind: 'select', options: [['none', 'not started'], ['active', 'under way'], ['done', 'done'], ['started', 'started or done']], value: v.state ?? 'active' }], (x) => x.quest && onDone({ quest: x.quest, state: x.state }), close); }
+    case 'quest': return questForm(ed, v, true, el, onDone, close);
     case 'channel': return popForm(el, 'Channel is on', [{ key: 'channel', label: 'Channel', value: v.channel ?? 'A', list: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }], (x) => x.channel && onDone({ channel: x.channel }), close);
     case 'first': close(); onDone({ first: true }); return null;
     case 'notfirst': close(); onDone({ first: true, not: true }); return null;

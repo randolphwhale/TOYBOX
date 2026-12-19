@@ -121,6 +121,7 @@ import { createWater } from '../water/index.js';
 import { createSaveApi } from '../game/GameSave.js';
 import { attachCameraHints } from './camera/CameraRig.js';
 import { getAim } from '../systems/aim.js';
+import { restoreLevelKeys } from '../game/PlaySettings.js';
 import { installKits } from '../kits/load.js';
 import { attachSignReader } from '../systems/signReader.js'; // fx_signs: readable signs (userData.signRead)
 
@@ -186,7 +187,14 @@ export class World {
     this.events.on('dialogue', (d) => { this._dlgOpen = !!d?.open; });
     this.events.on('playerHurt', (d) => { if (d?.amount > 0) this._requestHitstop(0.06); }); // R3-C: the world freezes a beat when the hero is hit
     this.events.on('enemyDied', (d) => { if (d?.style === 'squash') this._requestHitstop(0.035); }); // ... and on a stomp / pound kill
+    const info = this.ctx.save?._gameInfo;
+    if (info) this.ctx.gameInfo = info;
+    const preview = !info && this.level.ext?.gamePreview;
+    if (preview && this.ctx.save && (this.level.ext?.atlas || preview.memory)) {
+      this.ctx.save._journey = { level: preview.id, policy: preview.memory };
+    }
     prepareJourney(this.ctx,this.ctx.save);
+    if (info) restoreLevelKeys(this.ctx.save.data, this.level.name, info.levelId, info.game.levels);
     this._buildSystems();
     try { this.input = new Input(deps.dom); } catch (e) { console.error(e); this.input = { poll() {}, clearEdges() {}, dispose() {}, move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, jump: {}, crouch: {}, action: {}, respawn: {}, attack: {}, aim: {}, cast: {}, swap: {}, drop: {}, spellSel: -1, spellCycle: 0, look: { dx: 0, dy: 0 }, zoom: 0 }; }
     this.ctx.input = this.input; this._ownInput = this.input; // F-INT2: disposed even if a harness / replay swaps world.input (keyState subscription)
@@ -207,6 +215,7 @@ export class World {
     this.borrow=this.ctx.borrow=this.level.ext?.view?.possession?new Possession(this):null;
     this._afterBuild();
     this.ctx.journey?.restore();
+    this.ctx.kits.rpg?.beginQuests?.();
     try { this.camera.snapBehind?.(); } catch (e) {}
   }
   // R3-C feel: hitstop requests are capped at 0.1 s and cannot chain into a stutter: a new freeze only starts 0.15 s after
@@ -1278,6 +1287,7 @@ export class World {
       if (p.body) { p.body.groundCollider = null; p.body.grounded = false; }
       p.groundCollider = null;
     }
+    this.ctx.kits.rpg?.beginQuests?.();
     try { this.camera.snapBehind?.(); } catch (e) {}
   }
   dispose() {

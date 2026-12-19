@@ -25,6 +25,12 @@ export const maxHpFor = (grit, lvl, bonus = 0) => Math.round(20 + 6 * grit + 4 *
 // enemies: HP x (1 + 0.22 (L-1)), damage x (1 + 0.15 (L-1))
 export const enemyHpMul = (L) => 1 + 0.22 * (Math.max(1, L) - 1);
 export const enemyDmgMul = (L) => 1 + 0.15 * (Math.max(1, L) - 1);
+// Editor previews and combat use the same scale before HP rounding, defence,
+// dodge and rank-specific abilities. A boss gets its own HP control.
+export const enemyHealthScale = (lv, rank, tune = {}) => enemyHpMul(lv) *
+  ((rank === 'boss' ? tune.boss : tune.health) ?? 1) *
+  (rank === 'elite' ? 2.2 : rank === 'boss' ? 1.5 : 1);
+export const enemyDamageScale = (lv, tune = {}) => enemyDmgMul(lv) * (tune.damage ?? 1);
 // XP for a kill: 8 x level x rank, -20% per level the hero out-levels it (floor 10%)
 export const RANKS = { normal: 1, elite: 3, boss: 10 };
 export function killXp(enemyLvl, rank, heroLvl) {

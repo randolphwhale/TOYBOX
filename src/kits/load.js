@@ -56,7 +56,9 @@ export function vendorItems(type, stock) {
 function requiredKits(level) {
   const used = new Set();
   if (!level) return used;
+  const kits = level.settings?.kits;
   for (const name of KIT_NAMES) {
+    if (Array.isArray(kits) ? kits.includes(name) : kits?.[name]) used.add(name);
     const value = level.ext?.[name];
     if (value && (typeof value !== 'object' || Object.keys(value).length)) used.add(name);
   }
@@ -79,6 +81,9 @@ function requiredKits(level) {
     if (Array.isArray(x.do)) for (const action of x.do) {
       if (typeof action === 'string') scan({ do: action.trim() }, depth + 1);
     }
+    // An explicit RPG dialogue target can be the only RPG hook in a room.
+    // Leave the older, unqualified quest action available to Level goals.
+    if (x.questScope === 'rpg' && (x.do === 'quest' || x.quest != null)) used.add('rpg');
     const verb = x.do;
     if (typeof verb === 'string') {
       const kit = actionKit.get(verb);

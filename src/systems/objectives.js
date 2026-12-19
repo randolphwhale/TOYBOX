@@ -285,6 +285,7 @@ export function createObjectives(ctx) {
       sound('unlock'); toast('New quest: ' + q.name); changed({ quest: q.name, started: true });
       return true;
     },
+    hasQuest(name) { return !!findQuest(name) || list.some(o => o.label === name || (o.tag && o.tag === name)); },
     questState(name) {
       const q = findQuest(name);
       if (!q) { const ob = list.find((o) => o.label === name || (o.tag && o.tag === name)); return !ob || !ob.active ? 'none' : ob.n >= ob.count ? 'done' : 'active'; }

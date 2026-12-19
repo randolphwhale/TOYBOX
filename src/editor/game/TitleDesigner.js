@@ -1,3 +1,4 @@
+import {editCampaign} from './CampaignQuests.js';
 import {obstructionChoices} from '../../gfx/passage.js';
 import {balanceStudio} from './BalanceStudio.js';
 import {threadStudio} from './ThreadStudio.js';
@@ -15,7 +16,7 @@ import { projectSongs } from '../../audio/songFile.js';
 //   The preview is the real title markup (src/ui/game/common.js logoHTML / particlesHTML) in a 1280×720 stage scaled to fit.
 //   Click the logo, subtitle, prompt or backdrop in the preview to jump to its control. Typing updates the preview at once; the
 //   change is committed (undo step + save) when the field loses focus.
-import { LOGO_STYLES, TITLE_PARTICLES, KITS, WORLD_COLORS } from '../../game/GameProject.js';
+import { LOGO_STYLES, TITLE_PARTICLES, KITS, WORLD_COLORS, setProjectKit } from '../../game/GameProject.js';
 import { ensureCss, logoHTML, particlesHTML, esc, hex } from '../../ui/game/common.js';
 import { MUSIC_STYLES, sfx } from '../../audio/Sfx.js';
 
@@ -210,10 +211,12 @@ export function openTitleDesigner(host, ctx, o = {}) {
       kids.push(field('Camera obstruction',obstruction,h('small',{},'Default when scenery hides Pip. Levels and individual pieces can override it.')));
       kids.push(field('Game balance',h('button',{class:'gb-btn',onclick:()=>balanceStudio(G,()=>{commit('Game balance');body()})},'Tune game…'),h('small',{},Object.keys(G.options.balance||{}).length+' overrides • movement, RPG, ranged equipment and magic')));
       kids.push(field('Story paths',h('button',{class:'gb-btn',onclick:()=>threadStudio(G,()=>{commit('Story paths');body()})},'Story paths…'),h('small',{},(G.options.threads?.scenes.length||0)+' scenes • choices, bonds and endings')));
-      kids.push(field('Pet progression',h('button',{class:'gb-btn',onclick:()=>editLessons(G,()=>{commit('Pet moves');body()})},'Pet moves…'),h('small',{},Object.keys(G.options.learnsets||{}).length+' custom species in this game')));
+      kids.push(field('Campaign RPG', h('button', { class:'gb-btn', onclick:()=>editCampaign(G,()=>{commit('Campaign RPG');body()}).catch(e=>ctx.toast?.(e.message,'bad')) }, 'Quests and defaults…'),
+        h('small',{}, Object.keys(G.story.quests || {}).length + ' game-wide RPG quests • ' + (G.systems.rpg ? 'RPG in every level' : 'only in levels with RPG'))));
+      kids.push(field('Pet progression',h('button',{class:'gb-btn',onclick:()=>editLessons(G,()=>{commit('Pet moves');body()})},'Pet moves…'),h('small',{},new Set([...Object.keys(G.options.learnsets||{}),...Object.keys(G.options.evolutions||{})]).size+' custom species in this game')));
       kids.push(field('Made by', text('author', G.author, 'Your name', 60, (G2, v) => { G2.author = v.trim(); }, 'Author')));
       kids.push(field('Kits', h('div', { class: 'gb-kits' }, KITS.map((k) => { const on = !!G.systems[k]; const info = KIT_INFO[k] || { label: k, icon: 'gear', blurb: '' };
-        return h('button', { class: 'gb-kit' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => { if (on) delete G.systems[k]; else G.systems[k] = true; commit((on ? 'Kit off: ' : 'Kit on: ') + info.label); body(); } },
+        return h('button', { class: 'gb-kit' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => { setProjectKit(G, k, !on); commit((on ? 'Kit off: ' : 'Kit on: ') + info.label); body(); } },
           h('span', { class: 'ic', html: icon(info.icon, 18) }), h('span', {}, h('b', {}, info.label), h('small', {}, info.blurb))); })),
         h('small', {}, 'Kits switch on whole game systems for every level of this game')));
       const cols = G.collectibles;

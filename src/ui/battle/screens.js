@@ -214,7 +214,7 @@ export function openStarterPicker(B, sps, level = 5, o = {}) {
       const ty = (sp.types || []).map((t) => String(t).toLowerCase()); const L = typeLook(ty[0]);
       const base = sp.base || {};
       const bars = STATS.map((k) => `<div class="st"><span>${esc(E.STAT_NAMES?.[k] || k)}</span><i><b style="width:${Math.min(100, Math.round(((base[k] || 0) / 120) * 100))}%;background:${hex(L.c)}"></b></i><em>${base[k] ?? '?'}</em></div>`).join('');
-      let moves = []; try { moves = (E.suggestMoves?.(sp.id, level, 1) || []).map((id) => E.MOVES?.[id]).filter(Boolean); } catch (e) {}
+      let moves = []; try { moves = (o.offers?.get(sp.id) || B.starterMoves?.(sp.id, level) || []).map((id) => E.MOVES?.[id]).filter(Boolean); } catch (e) {}
       const mv = moves.map((m) => `<span class="mv" style="border-color:${hex(typeLook(m.type).c)}">${esc(typeLook(m.type).glyph)} ${esc(m.name)}</span>`).join('');
       const b = btn('', `<span class="orb" style="background:linear-gradient(160deg, ${hex(L.c)}, ${hex(L.dark)})">${esc(L.glyph)}</span><span>${esc(sp.name)}</span><span class="chips">${ty.map(typeChip).join(' ')}</span><p>${esc(sp.entry || L.label + ' type')}</p><div class="stats">${bars}</div><div class="mvs">${mv}</div><p class="cta"></p>`, () => pick(i));
       wrap.append(b); cards.push({ b, cta: b.querySelector('.cta') });
