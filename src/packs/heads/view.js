@@ -87,7 +87,7 @@ function settingsGroup(c) {
   out.push(note(VIEW_PRESETS.find((p) => p[0] === cfg.preset)[2] + '. View Zones (vw) switch the view in one area, with a smooth blend.'));
   if(cfg.preset==='first')out.push(row('Field of view (°)',num(null,'fov',cfg.fov,55,100,1,'Field of view')));
   out.push(row('Enemy possession',tog(null,'possession',cfg.possession,'Enemy possession')));
-  if(cfg.possession)out.push(note('Hold Crouch and tap Interact within 5 m. Attack uses the host’s ability. Interact again to hop out.'));
+  if(cfg.possession)out.push(note('Hold Crouch and tap Interact within 5 m of a visible enemy. Use Attack for its ability, Aim for its special move and Interact to hop out. Tune each enemy under Part → Behaviour → While borrowed.'));
   out.push(row('Two-hit recovery',tog(null,'injury',cfg.injury,'Two-hit recovery')));
   if(cfg.injury){
     out.push(row('Red tint (%)',num(null,'tint',cfg.tint,0,100,5,'Injury overlay strength')));

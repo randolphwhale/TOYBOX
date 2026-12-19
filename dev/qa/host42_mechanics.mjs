@@ -215,7 +215,8 @@ await test('aerial attack keeps its downward spread in first person',
  });
 for(const type of ['gloom_cw_gallery_gazer','gloom_cw_lantern_warden','stomp_searchlight_chopper']){
  await test('borrowed alarms '+type,
-  {type,props:{alarm:'A',channel:'A'}},
+  {type,props:{alarm:'A',channel:'A'},
+   extras:type==='gloom_cw_gallery_gazer'?[part('gloom_candle_stand',[1,0,3])]:[]},
   ({w,c,e,capture,exit,tick,i,attack})=>{
    let pulses=0;w.signals.on('A',on=>{if(on)pulses++});
    capture();tick(22);
