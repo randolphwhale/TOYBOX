@@ -39,6 +39,7 @@ const fin = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFin
 const V3 = () => ({ x: 0, y: 0, z: 0 });
 const _l = [0, 0], _q = [0, 0];
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3();
+const _scene = new THREE.Vector3(), _flow = new THREE.Vector3();
 const _cs = { dist: 0, n: { x: 0, y: 1, z: 0 } };
 export const LIQUID_DRAG = { water: 0, goo: 0.6, fizz: 0, ink: 0.15, soup: 0.3, lava: 0 };
 
@@ -133,22 +134,35 @@ function sampleImpl(ctx, pos, out, opts, col = ctx?.world?.collision) {
     nc.outwardNormal(pos.x, pos.y, pos.z, _n); o.exitNormal.x = _n.x; o.exitNormal.y = _n.y; o.exitNormal.z = _n.z;
     o.dist = typeof nc.sdf === 'function' ? Math.max(0, -nc.sdf(pos.x, pos.y, pos.z)) : Math.max(0, o.depth);
   } else { o.exitNormal.x = 0; o.exitNormal.y = 1; o.exitNormal.z = 0; o.dist = Math.max(0, o.depth); }
-  if (typeof best.velocityAt === 'function') best.velocityAt(pos.x, pos.z, _v); else _v.copy(best.vel || _v.set(0, 0, 0));
-  const bw = o.body?.velW; if (bw && _v.lengthSq() < 1e-8 && bw.lengthSq() > 1e-8) _v.copy(bw);
-  o.vel.x = _v.x; o.vel.y = _v.y; o.vel.z = _v.z;
-  const cc = o.mode === 'blob' && deep ? deep : best;
-  if (typeof cc.currentWorld === 'function') cc.currentWorld(_v); else _v.set(0, 0, 0);
-  o.current.x = _v.x; o.current.y = _v.y; o.current.z = _v.z;
-  o.air = false;
-  const W = ctx?.water;
-  if (W?.zones?.length) addZones(W.zones, pos.x, pos.y, pos.z, o);
+  flowAt(ctx,best,pos,o);
   return o;
+}
+// A local pool can use a projected box whose yaw and pivot differ from
+// the real water. Query the material and its independent zones in scene
+// space once, then return both velocities to the swimmer's frame.
+function flowAt(ctx,c,pos,o){
+  const f=c.original&&ctx.worldRef?.gravity?.inFrame;
+  const source=c.original||c,at=f?_scene.copy(pos).applyQuaternion(f.q):pos;
+  if(source.velocityAt)source.velocityAt(at.x,at.z,_v);else _v.copy(source.vel||_v.set(0,0,0));
+  const bw=o.body?.velW;
+  if(bw&&_v.lengthSq()<1e-8&&bw.lengthSq()>1e-8)_v.copy(bw);
+  writeVector(o.vel,_v,f);
+  if(source.currentWorld)source.currentWorld(_v);else _v.set(0,0,0);
+  writeVector(o.current,_v);
+  o.air=false;
+  const zones=ctx?.water?.zones;
+  if(zones?.length)addZones(zones,at.x,at.y,at.z,o);
+  if(f)writeVector(o.current,_v.copy(o.current),f);
+}
+function writeVector(out,v,f){
+  if(f)v.applyQuaternion(f.inv);
+  out.x=v.x;out.y=v.y;out.z=v.z;
 }
 function addZones(zones, x, y, z, o) {
   for (let i = 0; i < zones.length; i++) {
     const zn = zones[i];
     if (!zn || zn.off || (zn.owner && (zn.owner.inactive || zn.owner.alive === false))) continue;
-    try { if (zn.contains(x, y, z)) { zn.flow(x, y, z, _p.set(0, 0, 0)); o.current.x += _p.x; o.current.y += _p.y; o.current.z += _p.z; if (zn.air) o.air = true; } } catch (e) { /* */ }
+    try { if (zn.contains(x, y, z)) { zn.flow(x, y, z, _flow.set(0, 0, 0)); o.current.x += _flow.x; o.current.y += _flow.y; o.current.z += _flow.z; if (zn.air) o.air = true; } } catch (e) { /* */ }
   }
 }
 
@@ -167,7 +181,6 @@ export function createWater(ctx) {
     const f=ctx.worldRef?.gravity?.inFrame;
     if(!f)return sampleWater(ctx,pos,out,opts);
     const raw=sampleImpl(ctx,point.copy(pos).applyQuaternion(f.q),out,opts,col);
-    if(!raw)return null;
     if(raw?.mode==='blob'){
       for(const v of [raw.vel,raw.current,raw.exitNormal]){
         dir.copy(v).applyQuaternion(f.inv);v.x=dir.x;v.y=dir.y;v.z=dir.z;
@@ -175,6 +188,8 @@ export function createWater(ctx) {
       raw.surfaceY=pos.y+raw.dist;raw.depth=raw.dist;
       return raw;
     }
+    // Above/below are measured on the local vertical. A dry scene-Y
+    // column can still be within the swimmer's waterline tolerance.
     const pool=sampleWater(ctx,pos,out,opts);
     return pool?.mode==='blob'?null:pool;
   }
@@ -190,12 +205,16 @@ export function createWater(ctx) {
     if (!w.vel) w.vel = V3(); if (!w.current) w.current = V3();
     if (w.mode === undefined) w.mode = f.waterMode === 'blob' ? 'blob' : 'pool';
     w.liquid = f.liquid || 'water'; w.drag = fin(f.drag, 0); w.body = c?.owner?.isWater ? c.owner : null; w.air = false;
-    const bw = w.body?.velW;
-    if (bw && Math.abs(w.vel.x) + Math.abs(w.vel.y) + Math.abs(w.vel.z) < 1e-6 && bw.lengthSq() > 1e-8) { w.vel.x = bw.x; w.vel.y = bw.y; w.vel.z = bw.z; }
-    if (w.mode === 'blob' && w.body?.cfg?.chain && b.pos && w.body.chainSample(b.pos.x, b.pos.y + (b.height || 1.6) * 0.5, b.pos.z, _cs)) {
-      w.exitNormal.x = _cs.n.x; w.exitNormal.y = _cs.n.y; w.exitNormal.z = _cs.n.z; w.dist = _cs.dist;
+    if(!b.pos||!c)return;
+    chest.copy(b.pos);chest.y+=(b.height||1.6)*.5;
+    flowAt(ctx,c,chest,w);
+    if (w.mode==='blob'&&w.body?.cfg?.chain) {
+      const frame=c.original&&ctx.worldRef?.gravity?.inFrame;
+      if(frame)chest.applyQuaternion(frame.q);
+      if(w.body.chainSample(chest.x,chest.y,chest.z,_cs)){
+        writeVector(w.exitNormal,dir.copy(_cs.n),frame);w.dist=_cs.dist;
+      }
     }
-    if (W.zones.length && b.pos) addZones(W.zones, b.pos.x, b.pos.y + (b.height || 1.6) * 0.5, b.pos.z, w);
   }
 
   const W = {

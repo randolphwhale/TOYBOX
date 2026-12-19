@@ -1,0 +1,148 @@
+{"name":"water current down","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water current up","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water current right","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water current left","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water current front","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water current back","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water bubble_stream down","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.7614583,"ok":true}
+{"name":"water bubble_stream up","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water bubble_stream right","error":5,"bodyError":4.7619048,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water bubble_stream left","error":5,"bodyError":4.7619048,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water bubble_stream front","error":5,"bodyError":4.7619048,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water bubble_stream back","error":5,"bodyError":4.7619048,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round current down","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water_round current up","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round current right","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round current left","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round current front","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round current back","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round bubble_stream down","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.7614583,"ok":true}
+{"name":"water_round bubble_stream up","error":5,"bodyError":5,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round bubble_stream right","error":5,"bodyError":4.7619048,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round bubble_stream left","error":5,"bodyError":4.7619048,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round bubble_stream front","error":5,"bodyError":4.7619048,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_round bubble_stream back","error":5,"bodyError":4.7619048,"air":false,"swim":"under","progress":0,"ok":false}
+{"name":"water_blob current down","error":0,"bodyError":0,"air":false,"swim":"blob","progress":0.8333333,"ok":true}
+{"name":"water_blob current up","error":0,"bodyError":5,"air":false,"swim":"blob","progress":0.8333333,"ok":false}
+{"name":"water_blob current right","error":0,"bodyError":5,"air":false,"swim":"blob","progress":0.8333333,"ok":false}
+{"name":"water_blob current left","error":0,"bodyError":5,"air":false,"swim":"blob","progress":0.8333333,"ok":false}
+{"name":"water_blob current front","error":0,"bodyError":5,"air":false,"swim":"blob","progress":0.5902778,"ok":false}
+{"name":"water_blob current back","error":0,"bodyError":5,"air":false,"swim":"blob","progress":0.7194444,"ok":false}
+{"name":"water_blob bubble_stream down","error":0,"bodyError":0,"air":true,"swim":"blob","progress":0.7194444,"ok":true}
+{"name":"water_blob bubble_stream up","error":0,"bodyError":5,"air":true,"swim":"blob","progress":0.5902778,"ok":false}
+{"name":"water_blob bubble_stream right","error":0,"bodyError":4.7619048,"air":true,"swim":"blob","progress":0.8333333,"ok":false}
+{"name":"water_blob bubble_stream left","error":0,"bodyError":4.7619048,"air":true,"swim":"blob","progress":0.8333333,"ok":false}
+{"name":"water_blob bubble_stream front","error":0,"bodyError":4.7619048,"air":true,"swim":"blob","progress":0.8333333,"ok":false}
+{"name":"water_blob bubble_stream back","error":0,"bodyError":4.7619048,"air":true,"swim":"blob","progress":0.8333333,"ok":false}
+{"name":"fizz down","error":0,"liquid":"fizz","ok":true}
+{"name":"fizz up","error":4.4,"ok":false}
+{"name":"fizz right","error":3.1112698,"ok":false}
+{"name":"fizz left","error":3.1112698,"ok":false}
+{"name":"fizz front","error":3.1112698,"ok":false}
+{"name":"fizz back","error":3.1112698,"ok":false}
+{"name":"waterline right","depth":99,"ok":false}
+{"name":"waterline left","depth":99,"ok":false}
+{"name":"waterline front","depth":99,"ok":false}
+{"name":"waterline back","depth":99,"ok":false}
+{"cases":46,"failed":["water current up","water current right","water current left","water current front","water current back","water bubble_stream up","water bubble_stream right","water bubble_stream left","water bubble_stream front","water bubble_stream back","water_round current up","water_round current right","water_round current left","water_round current front","water_round current back","water_round bubble_stream up","water_round bubble_stream right","water_round bubble_stream left","water_round bubble_stream front","water_round bubble_stream back","water_blob current up","water_blob current right","water_blob current left","water_blob current front","water_blob current back","water_blob bubble_stream up","water_blob bubble_stream right","water_blob bubble_stream left","water_blob bubble_stream front","water_blob bubble_stream back","fizz up","fizz right","fizz left","fizz front","fizz back","waterline right","waterline left","waterline front","waterline back"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'water current up',
++   'water current right',
++   'water current left',
++   'water current front',
++   'water current back',
++   'water bubble_stream up',
++   'water bubble_stream right',
++   'water bubble_stream left',
++   'water bubble_stream front',
++   'water bubble_stream back',
++   'water_round current up',
++   'water_round current right',
++   'water_round current left',
++   'water_round current front',
++   'water_round current back',
++   'water_round bubble_stream up',
++   'water_round bubble_stream right',
++   'water_round bubble_stream left',
++   'water_round bubble_stream front',
++   'water_round bubble_stream back',
++   'water_blob current up',
++   'water_blob current right',
++   'water_blob current left',
++   'water_blob current front',
++   'water_blob current back',
++   'water_blob bubble_stream up',
++   'water_blob bubble_stream right',
++   'water_blob bubble_stream left',
++   'water_blob bubble_stream front',
++   'water_blob bubble_stream back',
++   'fizz up',
++   'fizz right',
++   'fizz left',
++   'fizz front',
++   'fizz back',
++   'waterline right',
++   'waterline left',
++   'waterline front',
++   'waterline back'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-d9yxlas7/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-d9yxlas7/dev/qa/flight45/water.mjs:54:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'water current up',
+    'water current right',
+    'water current left',
+    'water current front',
+    'water current back',
+    'water bubble_stream up',
+    'water bubble_stream right',
+    'water bubble_stream left',
+    'water bubble_stream front',
+    'water bubble_stream back',
+    'water_round current up',
+    'water_round current right',
+    'water_round current left',
+    'water_round current front',
+    'water_round current back',
+    'water_round bubble_stream up',
+    'water_round bubble_stream right',
+    'water_round bubble_stream left',
+    'water_round bubble_stream front',
+    'water_round bubble_stream back',
+    'water_blob current up',
+    'water_blob current right',
+    'water_blob current left',
+    'water_blob current front',
+    'water_blob current back',
+    'water_blob bubble_stream up',
+    'water_blob bubble_stream right',
+    'water_blob bubble_stream left',
+    'water_blob bubble_stream front',
+    'water_blob bubble_stream back',
+    'fizz up',
+    'fizz right',
+    'fizz left',
+    'fizz front',
+    'fizz back',
+    'waterline right',
+    'waterline left',
+    'waterline front',
+    'waterline back'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
