@@ -43,7 +43,7 @@ export function createEquipment(ctx) {
   // Inventory owns the adjustments, never the registry. A stand supplies
   // ammunition once. A dropped or travelling item supplies only its payload.
   const balance = ctx.level?.ext?.balance, variants = new Map(), tuning = new Map();
-  const ammo = new Map(), clips = new Map();
+  const ammo = new Map(), clips = new Map(), receipts = new Map();
   function getWeapon(id) {
     const base = registeredWeapon(id);
     if (base?.kind !== 'ranged') return base;
@@ -59,7 +59,7 @@ export function createEquipment(ctx) {
     return getWeapon(id);
   }
   function forget(id) {
-    ammo.delete(id); clips.delete(id); tuning.delete(id); variants.delete(id);
+    ammo.delete(id); clips.delete(id); receipts.delete(id); tuning.delete(id); variants.delete(id);
   }
   // Old links stored a total but no clip. Load as many of those rounds
   // as will fit. Zero is meaningful, including with an unlimited reserve.
@@ -82,6 +82,21 @@ export function createEquipment(ctx) {
     get activeRec() { const id = eq.list[eq.activeIndex]; return id ? getWeapon(id) : null; },
     get backRec() { return eq.back ? getWeapon(eq.back) : null; },
     has: (id) => eq.list.includes(id) || eq.back === id,
+    // A temporary hero kit may reclaim only the item it actually gave.
+    // Another copy of the same kind can replace it during play.
+    receipt: id => receipts.get(id),
+    start() {
+      if (eq._startGiven) return;
+      eq._startGiven = true;
+      const start = ctx.settings?.startGear;
+      if (!Array.isArray(start)) return;
+      for (const name of start) {
+        if (typeof name !== 'string') continue;
+        const id = name.replace(/^gear_/, '');
+        eq.give(id, { keep: true, quiet: true });
+      }
+      if (eq.list.length) eq.select(0);
+    },
     record: getWeapon,
     tune: id => tuning.has(id) ? { ...tuning.get(id) } : undefined,
     rounds: id => {
@@ -124,6 +139,7 @@ export function createEquipment(ctx) {
         if (hand) eq.list.splice(eq.activeIndex, 1);
         forget(replaced);
       }
+      receipts.set(id, {});
       load(id, rec, opts.rounds?.total, opts.rounds?.clip);
       if (hand) { eq.list.push(id); eq.activeIndex = eq.list.length - 1; }
       else eq.back = id;
@@ -196,7 +212,7 @@ export function createEquipment(ctx) {
       const props = { noPickT: 1.5, ...eq.tune(id), $rounds: eq.rounds(id) };
       try { return ctx.spawn?.('gear_' + id, { pos: pos.toArray(), props }); } catch (e) { console.error(e); }
     },
-    reset() { eq.list.length = 0; eq.back = null; eq.activeIndex = 0; ammo.clear(); clips.clear(); variants.clear(); tuning.clear(); eq.version++; emit('equip', { id: null, active: null, list: [], back: null, removed: true }); },
+    reset() { eq.list.length = 0; eq.back = null; eq.activeIndex = 0; ammo.clear(); clips.clear(); variants.clear(); tuning.clear(); receipts.clear(); eq.version++; emit('equip', { id: null, active: null, list: [], back: null, removed: true }); },
     // ---- W3-12 tiers (B2.1), rank perks (B2.2), trait overrides, locks, fabled rules. Per run (GameSave 'inventory.gear' when a game runs).
     tiers: new Map(), ranks: new Map(), traitOv: new Map(), locked: new Set(),
     tierOf(id) { return eq.tiers.get(id) || 'stock'; },
@@ -233,6 +249,8 @@ export function createEquipment(ctx) {
     const st = ctx.settings || {}; eq.slots = Math.max(1, Math.min(4, Math.trunc(+st.loadoutSlots) || 4));
     eq.families = Array.isArray(st.families) && st.families.length ? new Set(st.families) : typeof st.families === 'string' && st.families ? new Set(st.families.split(/[ ,]+/)) : null;
   } catch (e) {}
+  // Give starts before temporary hero kits, rules, journey or link restoration.
+  eq.start();
   return eq;
 }
 
