@@ -140,6 +140,7 @@ export class Actor extends Entity {
   }
   // the actor this one hunts (see header): provider result for enemies, else the player (may be null / dead)
   getTarget() {
+    if (this._borrowGrace > this.ctx.time) return null;
     const f = this.ctx.targetProvider;
     if (f && this.isEnemy && !this.isPal) return f(this);
     return this.ctx.player;

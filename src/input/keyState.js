@@ -100,7 +100,13 @@ function onKeyUp(e) {
   up(code, false, e);
   reconcile(e, code);
 }
-function onMouse(e) { reconcile(e, null); }
+function onMouse(e) {
+  // Chromium may dispatch a stationary mousemove with no modifiers after a
+  // layout change or pointer-lock recenter. That event describes no input.
+  // As in Input._onMouseMove, trust a click or real movement for recovery.
+  if (e.type === 'mousemove' && !e.movementX && !e.movementY) return;
+  reconcile(e, null);
+}
 
 export function installKeyState(win = typeof window !== 'undefined' ? window : null, doc = typeof document !== 'undefined' ? document : null) {
   if (!win?.addEventListener || installed === win) return false;

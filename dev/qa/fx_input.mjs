@@ -222,6 +222,8 @@ async function browser() {
     // 7. lost Shift keyup
     await K('ShiftLeft', 'keydown', { shiftKey: true }); await advance(7); const shBefore = await ev(() => app.world.input.crouch.held);
     await ev(() => document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, shiftKey: false }))); await advance(7);
+    rec('browser', 'stationaryShift', await ev(() => app.world.input.crouch.held), 'Stationary compositor event cleared Shift');
+    await ev(() => document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, shiftKey: false, movementX: 2 }))); await advance(7);
     { const sh = await ev(() => app.world.input.crouch.held); rec('browser', 'lostShift', shBefore && !sh, `crouch before=${shBefore} after=${sh}`); }
     await ev(() => window.__tbKeys?.releaseAll?.('qa'));
     // 8. RMB released outside the window

@@ -430,7 +430,11 @@ class Plate extends Logic {
     const sx = this.scale.x, sz = this.scale.z;
     if ((this.poll -= dt) <= 0) {
       this.poll = 0.05; let on = false;
-      if (this.who === 'player' || this.who === 'anything') { const l = this.playerLocal(); const p = this.player; on = !!l && !!p && Math.abs(l.x) <= 1.05 && Math.abs(l.z) <= 1.05 && l.y > -0.3 && l.y < 0.6 && (p.grounded || p.mounted); }
+      if (this.who === 'player' || this.who === 'anything') {
+        const l = this.playerLocal(), body = this.ctx.borrow?.subject || this.player;
+        on = !!l && !!body && Math.abs(l.x) <= 1.05 && Math.abs(l.z) <= 1.05 &&
+          l.y > -0.3 && l.y < 0.6 && (body.grounded || body.mounted);
+      }
       if (!on && this.who !== 'player') {
         for (const e of this.ctx.world.entitiesInRadius(this.pos, 1.3 * Math.max(sx, sz), 'actor')) {
           if (e === this || e === this.ctx.player || e.alive === false || e.isProjectile) continue;

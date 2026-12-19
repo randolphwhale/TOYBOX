@@ -3,6 +3,7 @@
 // in its intro, between rounds or over (M.running); randomness from ctx.rng forks, time from ctx.time.
 import * as THREE from 'three';
 import { Entity } from '../../play/Entity.js';
+import {inheritBorrow} from '../../play/borrowForms.js';
 import { Mech, toLocal, toWorld, dirWorld } from '../../parts/mech_util.js';
 import { npcHub } from '../../systems/npc.js';
 import { kickProp, isMatchBall } from '../../systems/sports.js';
@@ -292,7 +293,7 @@ class Spawner extends MPart {
         if (L > stop + 1) props.$ai = { mode: 'path', pts: [[0, 0, 0], [+(ex * 0.5).toFixed(2), 0, +(ez * 0.5).toFixed(2)], [+ex.toFixed(2), 0, +ez.toFixed(2)]], repeat: 'once', aggro: 'native', speed: 1.6 + 0.4 * this.rand(), delay: now };
       }
     }
-    let e = null; try { e = this.ctx.spawn(id, { pos: [fwd.x, fwd.y, fwd.z], yaw: (this.yaw * 180) / Math.PI, props }); } catch (err) { console.error('[md_spawner] spawn', id, err); }
+    let e = null; try { e = this.ctx.spawn(id, { pos: [fwd.x, fwd.y, fwd.z], yaw: (this.yaw * 180) / Math.PI, props:inheritBorrow(this.part,props) }); } catch (err) { console.error('[md_spawner] spawn', id, err); }
     if (!e) return; e.alwaysActive = true; e._mdSpawner = this; this.crew.push(e);
     this.burst('poof', fwd.clone().setY(fwd.y + 0.8), { count: 16 }); this.sfx('pop', { pitch: 0.8 });
   }

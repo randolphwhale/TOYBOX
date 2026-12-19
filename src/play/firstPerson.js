@@ -1,33 +1,75 @@
 import * as T from 'three';
+import {HostView} from './hostView.js';
 const y=new T.Vector3(0,1,0),x=new T.Vector3(1,0,0),identity=new T.Quaternion();
 const up=p=>p.gravityFrame?.q||identity;
-const eye=p=>Math.max(.32,(p.height||1.6)*.84);
+export function eye(p){
+ const height=p.body?.height||p.height||1.6;
+ return Math.max(.08,height*.84);
+}
 export function sightLine(p,from,dir,fp){
  from.copy(p.pos);from.y+=eye(p);
  dir.set(Math.sin(fp.yaw)*Math.cos(fp.pitch),-Math.sin(fp.pitch),Math.cos(fp.yaw)*Math.cos(fp.pitch));
 }
 export class FirstPerson{
  constructor(w){this.w=w;this.pitch=.03;this.yaw=0;this.active=false;this.models=new Map()}
- prepare(dt,input){
-  const w=this.w,p=w.player,rig=w.camera.rig,c=w.camera.camera,ctx=w.ctx;
-  const on=!!(p&&c&&rig&&!p.dead&&!p.held&&!p.mounted&&!w.pipes?.ride&&!ctx.cutscene&&!ctx.battle?.active&&ctx.kits?.view?.key==='first');
-  if(!on){if(this.active)this.leave();return false}
-  if(!this.active){
-   this.yaw=p.yaw;this.pitch=.03;this.near=c.near;this.oldFov=c.fov;this.active=true;
-  }
-  const look=rig._readLook(input,dt),aim=!!p.loadout?.aiming;
+ canLook(){
+  const {player:p,ctx,borrow,pipes,camera}=this.w;
+  if(!p||p.dead||p.mounted||!camera.camera||!camera.rig||pipes?.ride||ctx.cutscene||ctx.battle?.active||ctx.kits?.view?.key!=='first')return false;
+  return borrow?.host?p.isHeldBy('borrow')&&p._holds.size===1:!p.held&&!p._holds?.size;
+ }
+ sample(dt,input){
+  this.sampled=false;
+  if(!this.active||!this.canLook())return;
+  this.readLook(dt,input);
+  this.sampled=true;
+ }
+ readLook(dt,input){
+  const {camera:{rig},player:p,borrow}=this.w;
+  const aim=borrow?.host?borrow.focus>0:!!p.loadout?.aiming;
+  const look=rig._readLook(input,dt);
   this.yaw+=look.dyaw*(aim ? .52 : 1);
   this.pitch=T.MathUtils.clamp(this.pitch+look.dpitch*(aim ? .52 : 1),-1.46,1.46);
   if(input.recentre?.pressed){this.pitch=0;this.yaw=p.yaw}
   rig.yaw=rig.inputYaw=this.yaw;rig.pitch=this.pitch;
+ }
+ mask(host){
+  if(host===this.host)return;
+  this.hands?.dispose();this.hands=null;
+  if(this.masked)for(const [layers,mask] of this.masked)layers.mask=mask;
+  this.host=host;this.masked=null;
+  if(!host)return;
+  // Hide the borrowed model from its own eye without overriding a rule,
+  // an AI's phase visibility, or the active flag used by capture queries.
+  const saved=this.masked=[];
+  host.object3D.traverse(o=>{
+   if(o.layers){saved.push([o.layers,o.layers.mask]);o.layers.mask=0}
+  });
+ }
+ prepare(dt,input){
+  const w=this.w,p=w.player,rig=w.camera.rig,c=w.camera.camera,ctx=w.ctx;
+  if(!this.canLook()){if(this.active)this.leave();return false}
+  if(!this.active){
+   this.yaw=p.yaw;this.pitch=.03;this.near=c.near;this.oldFov=c.fov;this.active=true;
+  }
+  const host=w.borrow?.host,subject=host||p,aim=!host&&!!p.loadout?.aiming;
+  this.mask(host);
+  if(host)w.borrow.ring.visible=false;
+  if(!this.sampled)this.readLook(dt,input);
+  this.sampled=false;
   const fov=ctx.level.ext?.view?.fov||76;
-  c.fov=T.MathUtils.lerp(c.fov,aim?fov*(p.loadout?.activeRec?.zoom||.72):fov,1-Math.exp(-dt*16));
+  const zoom=host?1-.48*w.borrow.focus:aim?p.loadout?.activeRec?.zoom||.72:1;
+  c.fov=T.MathUtils.lerp(c.fov,fov*zoom,1-Math.exp(-dt*16));
   c.near=.035;c.updateProjectionMatrix();
-  c.position.copy(p.pos).addScaledVector(y.clone().applyQuaternion(up(p)),eye(p));
-  c.quaternion.copy(up(p)).multiply(new T.Quaternion().setFromAxisAngle(y,this.yaw+Math.PI)).multiply(new T.Quaternion().setFromAxisAngle(x,-this.pitch));
+  c.position.copy(subject.pos).addScaledVector(y.clone().applyQuaternion(up(subject)),eye(subject));
+  c.quaternion.copy(up(subject)).multiply(new T.Quaternion().setFromAxisAngle(y,this.yaw+Math.PI)).multiply(new T.Quaternion().setFromAxisAngle(x,-this.pitch));
   c.updateMatrixWorld();
   p.object3D.visible=false;
-  this.draw(c,p,aim);
+  if(host){
+   if(this.gun)this.gun.visible=false;
+   this.scoped=w.borrow.focus>=.62;
+   this.hands??=new HostView(w.borrow);
+   this.hands.draw(w.borrow,this,c);
+  }else this.draw(c,p,aim);
   return true;
  }
  draw(c,p,aim){
@@ -43,7 +85,9 @@ export class FirstPerson{
    if(!model?.isObject3D)return;
    model.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false}});
    const bounds=new T.Box3().setFromObject(model);
-   model.userData.gripExtent=Math.max(.15,bounds.min.length(),bounds.max.length());
+   model.userData.gripExtent=Math.max(.15,Math.hypot(...['x','y','z'].map(k=>Math.max(Math.abs(bounds.min[k]),Math.abs(bounds.max[k])))));
+   const probes=model.userData.coverProbes=[];
+   for(const a of [bounds.min.x,bounds.max.x])for(const b of [bounds.min.y,bounds.max.y])for(const d of [bounds.min.z,bounds.max.z])probes.push(new T.Vector3(a,b,d));
    w.ctx.root.add(model);this.models.set(rec.id,model);
   }
   const g=this.gun=this.models.get(rec.id);if(!g)return;g.visible=true;
@@ -68,16 +112,37 @@ export class FirstPerson{
     .multiplyScalar(factor).applyQuaternion(c.quaternion).add(c.position);
    g.quaternion.copy(c.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(
     (block?0:.38)+(chop?1.12:thrust ? .85:.3)*attack-lift,Math.PI+.17-.36*arc,.22-arc*1.38,'YXZ')));
-   return;
+   this.fitCover(g,c,p);return;
   }
   g.scale.setScalar(factor*Math.min(.52,.97/g.userData.gripExtent)*Math.min(1,k/.68));
   g.position.set((aim ? .115 : .32)*k,-.29*k+bob-.14*reload,-.46+kick*.045).multiplyScalar(factor).applyQuaternion(c.quaternion).add(c.position);
   g.quaternion.copy(c.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.11-kick*.13+.5*reload,Math.PI+(aim ? .04 : .16),-.46*reload,'YXZ')));
+  this.fitCover(g,c,p);
+ }
+ fitCover(g,c,p){
+  // A centred ray misses door jambs, sloping cover and the leading edge
+  // of a swung blade. Probe the transformed grip bounds as well. Scaling
+  // and translating toward the eye together preserves retinal size.
+  const dir=this.probeDir||=new T.Vector3();
+  let scale=1;
+  for(const local of g.userData.coverProbes){
+   dir.copy(local).multiply(g.scale).applyQuaternion(g.quaternion).add(g.position).sub(c.position);
+   const d=dir.length();
+   if(d<.04)continue;
+   const hit=this.w.ctx.world.raycast(c.position,dir.multiplyScalar(1/d),d+.03,undefined,{ignore:p});
+   if(hit)scale=Math.min(scale,Math.max(.12,(hit.dist-.025)/d));
+  }
+  if(scale<1){
+   g.position.lerp(c.position,1-scale);
+   g.scale.multiplyScalar(scale);
+  }
  }
  leave(){
   const w=this.w,c=w.camera.camera;
   if(this.active){
    this.active=false;this.scoped=false;
+   this.mask(null);
+   if(w.borrow?.host)w.borrow.ring.visible=true;
    if(this.gun)this.gun.visible=false;
    if(w.player&&!w.player.hiddenExt)w.player.object3D.visible=true;
    c.near=this.near;c.fov=this.oldFov;c.updateProjectionMatrix();w.camera.snapBehind?.();
