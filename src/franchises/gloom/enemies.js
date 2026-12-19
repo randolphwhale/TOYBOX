@@ -465,10 +465,11 @@ class LampMoth extends Gloomy {
   }
   onTouch(p, ctx) {
     const eq = ctx?.equipment ?? this.ctx.equipment; const id = eq?.has?.('gloom_lantern') ? 'gloom_lantern' : eq?.has?.('gloom_candle_staff') ? 'gloom_candle_staff' : null;
-    if (id && !this.hasLamp) { eq.remove(id); this.hasLamp = id; this.sfx('whoosh', { pitch: 1.6 }); this.ctx.game?.toast?.('A Lamp Moth stole your light! Catch it!'); return; }
+    if (id && !this.hasLamp && eq.recovery?.takeBy(this, id, 'hasLamp')) { this.sfx('whoosh', { pitch: 1.6 }); this.ctx.game?.toast?.('A Lamp Moth stole your light! Catch it!'); return; }
     if (!this.hasLamp) super.onTouch(p, ctx);
   }
-  onDeath() { if (this.hasLamp) this.drop('gear_' + this.hasLamp); }
+  onDeath() { this.ctx.equipment?.recovery?.release(this, (type, props) => this.drop(type, props)); }
+  dispose() { this.ctx.equipment?.recovery?.release(this); super.dispose(); }
   animate() { const f = Math.sin(this.t * 22); this.rig.wings.forEach((w, i) => (w.rotation.y = (i ? 1 : -1) * (0.3 + f * 0.6))); this.rig.lamp.visible = !!this.hasLamp; }
 }
 export const lampMoth = en({
