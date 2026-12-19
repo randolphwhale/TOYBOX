@@ -1,4 +1,5 @@
 import {beginWave,wavePose,beamPath,markOnPlanet} from '../play/orbits.js';
+import {arenaMark,updateMark} from '../play/materialMark.js';
 import {weaponTouches,floorRing} from '../play/contactShape.js';
 // Wave 3 stream W3-12 (Combat depth). Owner: w3_combat. docs/design/mech_combat.md B0-B7, B9-B10 (B8 suits and C clockwork
 // enemies belong to other streams). Runtime systems: src/systems/{combat,weapons,loadout,spells,fusion,mods,style,elements,
@@ -854,27 +855,6 @@ class BossCore extends EnemyBase {
 }
 // Capture once in the support's coordinates. Boss and player may both
 // change gravity frames between the warning, impact and landing.
-function arenaMark(owner,point){
-  const frame=owner.gravityFrame,field=frame?.orbit?.field;
-  const rotation=frame?.q.clone()||new THREE.Quaternion();
-  const pos=point.clone().applyQuaternion(rotation);
-  if(field){
-    const hit=markOnPlanet(frame,point);
-    pos.copy(hit.pos);
-    rotation.premultiply(new THREE.Quaternion().setFromUnitVectors(V(0,1,0).applyQuaternion(rotation),hit.axis));
-  }
-  return {pos,rotation,field,offset:field&&pos.clone().sub(field.pos),yaw:field?.yaw||0,base:rotation.clone()};
-}
-function updateMark(m){
-  if(!m.field)return;
-  const yaw=(m.field.yaw||0)-m.yaw;
-  if(yaw!==m.turn){
-    m.turn=yaw;
-    m.spin=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),yaw);
-    m.rotation.copy(m.spin).multiply(m.base);
-  }
-  m.pos.copy(m.offset).applyQuaternion(m.spin).add(m.field.pos);
-}
 function arenaPoint(owner,m,h=0){
   updateMark(m);
   const point=V(0,h,0).applyQuaternion(m.rotation).add(m.pos);
