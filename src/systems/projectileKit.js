@@ -61,7 +61,13 @@ export class ProjectileEntity extends Actor {
     else this.body.vel.set(Math.sin(this.yaw) * rec.speed, 0, Math.cos(this.yaw) * rec.speed);
   }
   get fromPlayer() { const o = this.owner ?? this.spawner; return !!o && (o === this.ctx.player || o.isPlayer || o === 'player'); }
-  center(out = _o) { return out.set(this.pos.x, this.pos.y + this.rec.radius, this.pos.z); }
+  center(out = _o) {
+    const g=this.ctx.worldRef?.gravity;
+    // Outside update(), trails, mods and remote detonators may query the
+    // same shot from another actor's frame, or directly in scene space.
+    if(g&&(this.gravityFrame||g.inFrame)&&this.gravityFrame!==g.inFrame)return g.aimPoint(this,this.rec.radius,out);
+    return out.set(this.pos.x, this.pos.y + this.rec.radius, this.pos.z);
+  }
   update(dt, ctx = this.ctx) {
     if (!this.alive) return;
     const v = this.body.vel, r = this.rec;
