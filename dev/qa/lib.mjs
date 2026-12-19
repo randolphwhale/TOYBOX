@@ -24,37 +24,92 @@ export const FILTER = (() => { const skip = new Set(); ARGS.forEach((a, i) => { 
 // At most QA_SLOTS (default 2) heavy harnesses run at once on this machine, whichever stream starts them: s2_play, s3_parts,
 // scale.sweep, f4_walls, camera.metrics and every browser harness (openApp() takes a slot). Slots are files
 // /tmp/toybox-qa-lock/slot<i> created with O_EXCL and holding "pid name time"; a slot whose pid is gone is stale and taken over.
-// heavySlot(name) blocks (synchronously, polling every 2 s; a line on stderr says it is waiting) until a slot is free and frees it
+// heavySlot(name) blocks (synchronously, polling a FIFO queue; a line on stderr says it is waiting) until a slot is free and frees it
 // when the process exits. Child processes inherit the slot (env TOYBOX_QA_SLOT), so a harness that spawns itself does not deadlock.
 // QA_NO_LOCK=1 skips the lock; QA_LOCK_WAIT=<s> gives up after that many seconds (exit code 3; default: wait forever).
 export const LOCK_DIR = process.env.QA_LOCK_DIR || (fs.existsSync('/tmp') ? '/tmp/toybox-qa-lock' : path.join(ROOT, 'node_modules/.qa-lock'));
 let _slot = null;
 const _alive = (pid) => { if (!(pid > 0)) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const _nap = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+// Only the oldest live ticket can claim a free slot. Keep the slot files
+// (including their contents) identical to the earlier semaphore so older
+// checkouts, inherited child jobs and diagnostics share the same limit.
+function waiting() {
+  const tickets = [];
+  for (const file of fs.readdirSync(LOCK_DIR)) {
+    const match = /^wait-\d+-(\d+)$/.exec(file);
+    if (!match) continue;
+    if (_alive(Number(match[1]))) tickets.push(file);
+    else try { fs.unlinkSync(path.join(LOCK_DIR, file)); } catch { /* another waiter pruned it */ }
+  }
+  return tickets.sort();
+}
+
+function claim(file, ticket) {
+  try {
+    // An atomic hard link avoids a momentarily empty slot, which a legacy
+    // waiter could mistake for a dead process between open() and write().
+    fs.linkSync(ticket, file);
+    return true;
+  } catch (err) {
+    if (['ENOSYS', 'ENOTSUP', 'EPERM', 'EOPNOTSUPP'].includes(err.code)) {
+      try { fs.copyFileSync(ticket, file, fs.constants.COPYFILE_EXCL); return true; }
+      catch (copyErr) { if (copyErr.code !== 'EEXIST') throw copyErr; }
+    } else if (err.code !== 'EEXIST') throw err;
+  }
+  try {
+    const text = fs.readFileSync(file, 'utf8'), pid = parseInt(text, 10);
+    // A legacy process may have just opened its file and not yet written.
+    if (_alive(pid) || (!pid && Date.now() - fs.statSync(file).mtimeMs < 10000)) return false;
+    if (fs.readFileSync(file, 'utf8') === text) fs.unlinkSync(file);
+  } catch (err) { if (err.code !== 'ENOENT') throw err; }
+  return false;
+}
+
 export function heavySlot(name = path.basename(process.argv[1] || 'qa')) {
   if (_slot || process.env.QA_NO_LOCK === '1' || process.env.TOYBOX_QA_SLOT) return _slot || process.env.TOYBOX_QA_SLOT || null;
-  const n = Math.max(1, +process.env.QA_SLOTS || 2); const maxWait = +process.env.QA_LOCK_WAIT || 0; const t0 = Date.now(); let said = false;
+  const n = Math.max(1, Math.floor(+process.env.QA_SLOTS || 2));
+  const maxWait = +process.env.QA_LOCK_WAIT || 0, t0 = Date.now();
   fs.mkdirSync(LOCK_DIR, { recursive: true });
-  for (;;) {
-    for (let i = 0; i < n; i++) {
-      const f = path.join(LOCK_DIR, 'slot' + i);
-      try { const fd = fs.openSync(f, 'wx'); fs.writeSync(fd, `${process.pid} ${name} ${new Date().toISOString()}\n`); fs.closeSync(fd); _slot = f; }
-      catch (e) {
-        if (e.code !== 'EEXIST') throw e;
-        let pid = 0; try { pid = parseInt(fs.readFileSync(f, 'utf8'), 10); } catch (e2) { continue; }
-        if (!_alive(pid)) { try { fs.unlinkSync(f); } catch (e3) {} i--; } // stale: retry this slot
-        continue;
+  // hrtime is monotonic across processes on the same machine.
+  const key = 'wait-' + String(process.hrtime.bigint()).padStart(24, '0') + '-' + process.pid;
+  const ticket = path.join(LOCK_DIR, key);
+  fs.writeFileSync(ticket, `${process.pid} ${name} ${new Date().toISOString()}\n`, { flag: 'wx' });
+  const dequeue = () => { try { fs.unlinkSync(ticket); } catch { /* already gone */ } };
+  process.once('exit', dequeue);
+  let said = false;
+  try {
+    for (;;) {
+      const queue = waiting();
+      if (!queue.includes(key)) throw Error('QA wait ticket disappeared: ' + key);
+      if (queue[0] === key) for (let i = 0; i < n; i++) {
+        const f = path.join(LOCK_DIR, 'slot' + i);
+        if (!claim(f, ticket)) continue;
+        process.env.TOYBOX_QA_SLOT = _slot = f;
+        const free = () => {
+          try { if (_slot && parseInt(fs.readFileSync(_slot, 'utf8'), 10) === process.pid) fs.unlinkSync(_slot); } catch { /* already gone */ }
+          _slot = null;
+        };
+        process.once('exit', free);
+        for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(sig, () => { free(); process.exit(130); });
+        if (said) process.stderr.write(`[qa-lock] ${name}: got ${path.basename(_slot)} after ${((Date.now() - t0) / 1000).toFixed(0)} s\n`);
+        return _slot;
       }
-      process.env.TOYBOX_QA_SLOT = _slot;
-      const free = () => { try { if (_slot && parseInt(fs.readFileSync(_slot, 'utf8'), 10) === process.pid) fs.unlinkSync(_slot); } catch (e) {} _slot = null; };
-      process.on('exit', free);
-      for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(sig, () => { free(); process.exit(130); });
-      if (said) process.stderr.write(`[qa-lock] ${name}: got ${path.basename(_slot)} after ${((Date.now() - t0) / 1000).toFixed(0)} s\n`);
-      return _slot;
+      if (!said) {
+        said = true;
+        const who = [];
+        for (const file of fs.readdirSync(LOCK_DIR).filter(f => /^slot\d+$/.test(f))) {
+          try { who.push(fs.readFileSync(path.join(LOCK_DIR, file), 'utf8').trim()); } catch { /* just finished */ }
+        }
+        process.stderr.write(`[qa-lock] ${name}: waiting for a heavy-test slot, queue position ${queue.indexOf(key) + 1} (${who.length} busy: ${who.join(' | ')})\n`);
+      }
+      const remaining = maxWait ? maxWait * 1000 - (Date.now() - t0) : Infinity;
+      if (remaining <= 0) { process.stderr.write(`[qa-lock] ${name}: gave up after ${maxWait} s\n`); process.exit(3); }
+      _nap(Math.min(remaining, queue[0] === key ? 180 : 320));
     }
-    if (!said) { said = true; let who = []; try { who = fs.readdirSync(LOCK_DIR).map((x) => fs.readFileSync(path.join(LOCK_DIR, x), 'utf8').trim()); } catch (e) {} process.stderr.write(`[qa-lock] ${name}: waiting for a heavy-test slot (${n} busy: ${who.join(' | ')})\n`); }
-    if (maxWait && Date.now() - t0 > maxWait * 1000) { process.stderr.write(`[qa-lock] ${name}: gave up after ${maxWait} s\n`); process.exit(3); }
-    _nap(2000);
+  } finally {
+    dequeue();
+    process.removeListener('exit', dequeue);
   }
 }
 // --only <a,b,...> def sharding shared by s2_play / s3_parts: a token matches a def when it is its franchise id, or a prefix of its
