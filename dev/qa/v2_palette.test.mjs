@@ -29,6 +29,15 @@ ok('counts have no unit', P.unitOf('hp', { label: 'Hit points' }) === '' && P.un
 ok('spec.unit wins', P.unitOf('radius', { label: 'Radius', unit: 'x' }) === 'x');
 ok('non-number props have no unit', P.unitOf('delay', { type: 'text', label: 'Delay (s)' }) === '');
 
+// A 2 m slider must still display a typed millimetre value. Include cases
+// from coarse yaw/size controls, positions and imported legacy values.
+for (const [n,shown] of [[19.125,'19.125'],[.35,'0.35'],[37.125,'37.125'],[-1.5678,'-1.5678'],
+    [1.625,'1.625'],[-.001,'-0.001'],[84,'84'],[0,'0'],[.1+.2,'0.3'],[1e-6,'0.000001']]) {
+  ok('number display ' + n, P.formatNumber(n) === shown, P.formatNumber(n));
+  const parsed = P.parseTyped(P.formatNumber(n), 'm');
+  ok('number round trip ' + n, parsed.ok && near(P.applyTyped(parsed,0),n,1e-14));
+}
+
 // ranges
 let r = P.ranges({ min: 0, max: 10 }, 'm'); ok('legacy metres: soft = min/max, hard 4x', r.soft[1] === 10 && r.hard[1] === 40 && r.hard[0] === 0, JSON.stringify(r));
 r = P.ranges({ min: 1, max: 5 }); ok('legacy counts keep min/max', r.hard[0] === 1 && r.hard[1] === 5);
