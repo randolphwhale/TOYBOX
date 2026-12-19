@@ -80,8 +80,10 @@ const VERT = {
       #ifdef TB_SHORE
         vEdge = aEdge; tbAmp *= smoothstep(0.0, 1.4, aEdge);
       #endif
-      transformed.y += tbSwell(tbW0.xz, uTime) * tbAmp / tbSy;
-      vWp = tbW0.xyz; vCamD = tbCd;`,
+      // Keep both texture dimensions on a vertical or rotating pool.
+      vec2 tbSheet = modelMatrix[3].xz + transformed.xz * vec2(length(modelMatrix[0].xyz), length(modelMatrix[2].xyz));
+      transformed.y += tbSwell(tbSheet, uTime) * tbAmp / tbSy;
+      vWp = vec3(tbSheet.x, tbW0.y, tbSheet.y); vCamD = tbCd;`,
   },
   side: {
     head: 'attribute float aDepth;\nvarying float vDepth;\nvarying vec3 vWp;\n',
@@ -146,7 +148,7 @@ const FRAG = {
       {
         float wob = sin(vWp.x * 2.3 + uTime * 1.7) * 0.08 + sin(vWp.z * 2.9 - uTime * 1.3) * 0.08;
         float foam = 1.0 - smoothstep(0.05, 0.28 + wob, vEdge);
-        float band = smoothstep(0.06, 0.0, abs(vEdge - (0.55 + 0.12 * sin(uTime * 1.4) + wob)));
+        float band = 1.0 - smoothstep(0.0, 0.06, abs(vEdge - (0.55 + 0.12 * sin(uTime * 1.4) + wob)));
         foam = max(foam, band * 0.45) * uLine;
         outgoingLight = mix(outgoingLight, vec3(1.0), foam * 0.85);
         diffuseColor.a = mix(diffuseColor.a, 0.96, foam);
