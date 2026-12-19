@@ -1,0 +1,8 @@
+Offline browser HeadlessChrome/151.0.7922.34
+Fields · value / client px / scroll px / row overflow [["x","-25.125",67,67,0],["y","0.125",67,67,0],["z","37.015",67,67,0],["yaw","37.125",79,79,0],["width","1.625",79,79,0]]
+Fields · value / client px / scroll px / row overflow [["x","25.375",67,67,0],["y","0.0049",67,67,0],["z","-3.125",67,67,0],["yaw","-1.2345",79,79,0],["length","19.125",79,79,0]]
+PASS off-step transforms, spacing and legacy 84 m unchanged after selection and Escape
+Fields · value / client px / scroll px / row overflow [["x","-25.124",67,67,0],["y","0.125",67,67,0],["z","37.015",67,67,0],["yaw","12.3456",79,79,0],["width","1.6265",79,79,0]]
+PASS strict range, undo, relative cm/mm, yaw and scale %
+PASS mixed selection, common length and undo
+PASS 48 km fit available only by choice, count shown before action. No bulk add issued

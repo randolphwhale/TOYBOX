@@ -1,0 +1,5 @@
+tips: 72019 props, 64755 with their own tip, 7264 from the generic table
+search: ~27.2 ms per query over 6483 defs
+78/78 checks passed
+
+[v2_palette.test] PASS: 78/78 checks; tips 64755 own + 7264 generic of 72019

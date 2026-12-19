@@ -1,0 +1,65 @@
+PASS line down base_crate clear, parcel blocked, body clear
+PASS line down stomp_traffic_cone clear, parcel blocked, body clear
+PASS line up base_crate clear, parcel blocked, body clear
+PASS line up stomp_traffic_cone clear, parcel blocked, body clear
+PASS line left base_crate clear, parcel blocked, body clear
+PASS line left stomp_traffic_cone clear, parcel blocked, body clear
+PASS line right base_crate clear, parcel blocked, body clear
+PASS line right stomp_traffic_cone clear, parcel blocked, body clear
+PASS line front base_crate clear, parcel blocked, body clear
+PASS line front stomp_traffic_cone clear, parcel blocked, body clear
+PASS line back base_crate clear, parcel blocked, body clear
+PASS line back stomp_traffic_cone clear, parcel blocked, body clear
+PASS oblique down base_crate clear, parcel blocked, body clear
+PASS oblique down stomp_traffic_cone clear, parcel blocked, body clear
+PASS oblique up base_crate clear, parcel blocked, body clear
+PASS oblique up stomp_traffic_cone clear, parcel blocked, body clear
+PASS oblique left base_crate clear, parcel blocked, body clear
+PASS oblique left stomp_traffic_cone clear, parcel blocked, body clear
+PASS oblique right base_crate clear, parcel blocked, body clear
+PASS oblique right stomp_traffic_cone clear, parcel blocked, body clear
+PASS oblique front base_crate clear, parcel blocked, body clear
+PASS oblique front stomp_traffic_cone clear, parcel blocked, body clear
+PASS oblique back base_crate clear, parcel blocked, body clear
+PASS oblique back stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-up down base_crate clear, parcel blocked, body clear
+PASS shaft-up down stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-up up base_crate clear, parcel blocked, body clear
+PASS shaft-up up stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-up left base_crate clear, parcel blocked, body clear
+PASS shaft-up left stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-up right base_crate clear, parcel blocked, body clear
+PASS shaft-up right stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-up front base_crate clear, parcel blocked, body clear
+PASS shaft-up front stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-up back base_crate clear, parcel blocked, body clear
+PASS shaft-up back stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-down down base_crate clear, parcel blocked, body clear
+PASS shaft-down down stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-down up base_crate clear, parcel blocked, body clear
+PASS shaft-down up stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-down left base_crate clear, parcel blocked, body clear
+PASS shaft-down left stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-down right base_crate clear, parcel blocked, body clear
+PASS shaft-down right stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-down front base_crate clear, parcel blocked, body clear
+PASS shaft-down front stomp_traffic_cone clear, parcel blocked, body clear
+PASS shaft-down back base_crate clear, parcel blocked, body clear
+PASS shaft-down back stomp_traffic_cone clear, parcel blocked, body clear
+PASS inverted deck body released
+PASS inverted deck base_crate returned
+PASS inverted deck stomp_traffic_cone released
+PASS planet base_crate
+PASS planet stomp_traffic_cone
+PASS mount travel_trotter before
+PASS mount travel_trotter during
+PASS mount travel_bounder before
+PASS mount travel_bounder during
+PASS same-place teleport
+PASS layer clear aligned
+PASS layer plane returned
+PASS layer between returned
+PASS layer lip returned
+PASS layer overhead with empty hands aligned
+PASS layer overhead with cargo returned
+PASS 160 landing and ownership worlds, maximum carry offset error 7.669e-15
