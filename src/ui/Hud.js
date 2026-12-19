@@ -31,7 +31,8 @@ export function applyLevelStart(ctx, { music = true } = {}) {
   const st = ctx?.level?.settings || {}; const pl = ctx?.player;
   const pu = st.startPowerup;
   if (pu && pl && PU.POWERUPS?.[pu] && typeof pl.givePowerup === 'function') { try { if (!pl.hasPowerup?.(pu)) pl.givePowerup(pu); } catch (e) {} }
-  // starting gear (once per fresh equipment, i.e. per play / restart; inventory survives respawns by itself)
+  // The world already supplied its gear before the hero kit and travel.
+  // Keep a fallback for older equipment adapters attached without a World.
   const eq = ctx?.equipment;
   if (eq && Array.isArray(st.startGear) && st.startGear.length && !eq._startGiven && typeof eq.give === 'function') {
     eq._startGiven = true;
