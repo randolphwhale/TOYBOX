@@ -334,8 +334,19 @@ export class World {
       try { r.sys.update(h); } catch (err) { if (!r.errd) { r.errd = true; console.error('[system ' + r.name + ']', err); } }
     }
   }
+  _frameSystem(r,dt) {
+    try { r.sys.frameUpdate(dt); } catch (err) { if (!r.ferrd) { r.ferrd = true; console.error('[system ' + r.name + ' frame]', err); } }
+  }
   _frameSystems(dt) {
-    for (const ph of PHASES) { const a = this._sys[ph]; for (let i = 0; i < a.length; i++) { const r = a[i]; if (typeof r.sys.frameUpdate !== 'function') continue; try { r.sys.frameUpdate(dt); } catch (err) { if (!r.ferrd) { r.ferrd = true; console.error('[system ' + r.name + ' frame]', err); } } } }
+    let water;
+    for(const ph of PHASES)for(const r of this._sys[ph]){
+      if(typeof r.sys.frameUpdate!=='function')continue;
+      // Water physics still runs at its usual substep. Its visual pass
+      // must sample the final lens, after any projected camera poses.
+      if(r.sys===this.ctx.water)water=r;
+      else this._frameSystem(r,dt);
+    }
+    return water;
   }
 
   // ------------------------------------------------------------------ ctx
@@ -786,10 +797,11 @@ export class World {
     const eyes=this.ctx.firstPerson?.prepare(dt,cameraInput);
     if (eyes) this.camera.rig?.resetStats?.();
     else try { if(p?.gravityFrame&&(!this.ctx.kits?.view?.kind||this.ctx.kits.view.kind==='free'))this.gravity.run(p,()=>this.camera.update(dt,cameraInput));else this.camera.update(dt, cameraInput); } catch (e) { console.error(e); }
-    this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
+    const water=this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
     if(!eyes)this.gravity?.camera(dt);
     this.ctx.kits?.view?.afterCamera?.();
     this.pipes?.frame();
+    if(water)this._frameSystem(water,dt);
     // These meshes are siblings of the player, so sample them only after
     // the final scene-space pose, view correction and camera are known.
     if (dt>0) p?.model?.finishTrails?.(p,!!eyes);

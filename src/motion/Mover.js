@@ -574,6 +574,19 @@ export function attachMover(entity, spec, ctx) {
     } else if (sp.channel && !gate) rate = 0;
     // ground actors: the route waits while the actor is far from it (knocked away, blocked)
     if (rail === 'ground') { const ex = m._target[0] - entity.pos.x, ez = m._target[2] - entity.pos.z; if (ex * ex + ez * ez > sp.leash * sp.leash) rate = 0; }
+    if(m._lastT===null&&(entity.isWater||m.followers.some(f=>f.e?.isWater))){
+      // A pool's pose at time zero can already be displaced by a phase,
+      // a track or an offset orbit. Distinguish that placement from the
+      // first real step of motion on an initially aligned moving raft.
+      const initial=newPose();
+      E.pose(Math.max(0,m.clock-sp.delay)+sp.phase*(E.T||0),initial);
+      if(!isIdent(initial.tilt)||Math.abs(initial.yawD)>1e-7||
+         initial.pos.some((x,i)=>Math.abs(x-base.pos[i])>1e-7)||
+         (initial.tan&&(sp.orient==='follow'||sp.orient==='bank'))){
+        if(entity.isWater)entity._waterSetupTick=ctx.tick;
+        for(const f of m.followers)if(f.e?.isWater)f.e._waterSetupTick=ctx.tick;
+      }
+    }
     m.clock += rate * h;
     if (sp.mode === 'onSignal' && E.tl && !E.tl.closed) m.clock = clamp(m.clock, 0, E.T + sp.delay);
     if (sp.mode === 'once') { const end = E.T + sp.delay - sp.phase * (E.T || 0); if (m.clock >= end) { if (!m.done && rate > 0) m.done = true; m.clock = Math.min(m.clock, end); } if (m.clock < 0) m.clock = 0; }
