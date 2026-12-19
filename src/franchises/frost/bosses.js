@@ -1,4 +1,4 @@
-import {startPulse,drawPulse} from '../../play/pulseMesh.js';
+import {startPulse,drawPulse,pulseMesh} from '../../play/pulseMesh.js';
 // frost bosses: MB Chief Yodelmop (yeti chieftain: alphorn echo rings, belly-flop pound, imp summons) and
 // B Grandmother Glacier (ice giant: immune to everything but heat on her four glowing joints. Redirect sunlight onto them
 // with Sun Mirrors, or scorch them with fire; each melted joint staggers her).
@@ -16,15 +16,20 @@ const isHeat = (h) => h && (h.kind === 'fire' || h.element === 'fire' || h.eleme
 function ringPool(self) {
   return {
     rings: [],
+    hide() { for (const w of this.rings) w.mesh.visible = false; },
     emit(x, y, z, speed = 8, max = 12, color = C.ice) {
       let w = this.rings.find((r) => !r.alive);
-      if (!w) { const g = new THREE.RingGeometry(0.85, 1, 48); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); w = { mesh: self.addFx(m) }; this.rings.push(w); }
+      if (!w) {
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false });
+        w = { mesh: self.addFx(pulseMesh(mat, true)) }; this.rings.push(w);
+      }
+      w.mesh.material.color.setHex(color);
       Object.assign(w, { front:startPulse(self,.8,new THREE.Vector3(x,y,z)), alive: true, hit: false, r: 0.8, x, y, z, speed, max }); w.mesh.visible = true;
     },
     step(dt) {
       const p = self.plr();
       for (const w of this.rings) {
-        if (!w.alive) continue; w.r += dt * w.speed; w.mesh.scale.set(w.r, 1, w.r); w.mesh.position.set(w.x, w.y + 0.1, w.z); w.mesh.material.opacity = Math.max(0, 0.85 - w.r / (w.max * 1.2));
+        if (!w.alive) continue; w.r += dt * w.speed; w.mesh.material.opacity = Math.max(0, 0.85 - w.r / (w.max * 1.2));
         if(drawPulse(self,w.front,w.mesh,(p?.mounted?.body?.grounded??p?.grounded)===false?null:p,w.r))self.hurtPlayer(1,1.6,_u.set(w.x,w.y,w.z));
         if (w.r > w.max) { w.alive = false; w.mesh.visible = false; }
       }
@@ -83,7 +88,8 @@ class ChiefYodelmop extends Foe {
     const k = hit?.kind; if (k === 'stomp' || k === 'pound') hit = { ...hit, kind: 'blunt', damage: k === 'pound' ? 3 : 2 };
     return this.applyDamage(hit, ctx);
   }
-  onDeath(style, hit) { super.onDeath(style, hit); toast(this.ctx, 'Chief Yodelmop yodels his surrender!'); } // mini-boss: drops its Loot prop only (no goal star, the level goes on)
+  onActiveChange(on) { if (!on) this.ringsP.hide(); }
+  onDeath(style, hit) { this.ringsP.hide(); super.onDeath(style, hit); toast(this.ctx, 'Chief Yodelmop yodels his surrender!'); } // mini-boss: drops its Loot prop only (no goal star, the level goes on)
   animate() {
     const s = this.state; const h = s === 'horn';
     if (this.armL) this.armL.rotation.x = h ? -1.5 : s === 'flop' ? -2.8 : Math.sin(this.t * 3) * 0.3;
@@ -204,7 +210,8 @@ class GrandmotherGlacier extends Foe {
     let gy = y; try { const g = this.ctx.world.groundAt(x, z, y + 4, 12); if (g) gy = g.y; } catch (e) {}
     Object.assign(m, { alive: true, t, x, y: gy, z }); m.mesh.position.set(x, gy + 0.08, z); m.mesh.visible = true;
   }
-  onDeath() { toast(this.ctx, 'Grandmother Glacier melts into a gentle spring... the festival is saved!'); spawnPart(this.ctx, 'goal_star', _w.set(this.pos.x, this.pos.y + 1, this.pos.z), 0, { pop: true }); this.fx('confetti', this.center(), { count: 40 }); }
+  onActiveChange(on) { if (!on) this.ringsP.hide(); }
+  onDeath() { this.ringsP.hide(); toast(this.ctx, 'Grandmother Glacier melts into a gentle spring... the festival is saved!'); spawnPart(this.ctx, 'goal_star', _w.set(this.pos.x, this.pos.y + 1, this.pos.z), 0, { pop: true }); this.fx('confetti', this.center(), { count: 40 }); }
   animate(dt) {
     const s = this.state, st = this.stateT;
     const walk = s === 'walk' && Math.hypot(this.body.vel.x, this.body.vel.z) > 0.2;
