@@ -606,7 +606,14 @@ class RoleFoe extends EnemyBase {
       case 'support': { const ally = this.nearbyActors(9).filter((e) => e.isEnemy && e !== this)[0]; if (!ally) break; this.tele({ windup: 0.8, counter: 'stomp', onCommit: () => { ally.hp = Math.min((ally.maxHp ?? ally.hp + 1), ally.hp + 1); const dd = ctx.combat?.defenceOf?.(ally); if (dd) dd.armor = Math.min(3, (dd.armor || 0) + 1); this.fx('sparkle', ally.center ? ally.center() : ally.pos.clone(), { count: 12, color: 0x7ae0ff }); for (let i = 0; i <= 6; i++) this.fx('sparkle', this.center().lerp(ally.pos.clone().setY(ally.pos.y + 1), i / 6), { count: 1, color: 0x7ae0ff }); } }); break; }
       case 'summoner': { this.summoned = this.summoned.filter((e) => e.alive !== false && !e.dead); if (this.summoned.length >= 4) break; this.tele({ windup: 1.6, counter: 'stomp', onCommit: () => { for (let i = 0; i < 2; i++) { const a = this.rng() * TAU; const e = ctx.spawn?.('cb_foe', { pos: [this.pos.x + Math.cos(a) * 1.6, this.pos.y + 0.2, this.pos.z + Math.sin(a) * 1.6], props: { role: 'swarm' } }); if (e) this.summoned.push(e); } this.fx('magic', this.center(), { count: 16, color: 0x9a5ad8 }); } }); break; }
       case 'tank': this.tele({ windup: 1.0, counter: 'parry', recover: 0.9, onCommit: () => { this.fx('ring', this.pos.clone().setY(this.pos.y + 0.2), { color: 0xffa04a, size: 3.2 }); this.shake(0.3, 200); if (floorRing(this,this.plr(),3.2,.42)) this.hurtP(1, 1.8); } }); break;
-      case 'trickster': this.tele({ windup: 0.45, counter: 'dodge', onCommit: () => { this.shoot('cb_foe_bolt', 16, this.aimYaw(this.yaw)); const eq = ctx.equipment; if (this.toPlayer(_b) < 2 && eq?.active && !eq.isLocked?.(eq.active) && this.rng() < 0.25) { toast(ctx, 'The trickster grabbed your weapon! Hit it to get it back'); this.stolen = eq.active; try { eq.dropActive?.(); } catch (e) {} } } }); break;
+      case 'trickster': this.tele({ windup: 0.45, counter: 'dodge', onCommit: () => {
+        this.shoot('cb_foe_bolt', 16, this.aimYaw(this.yaw));
+        const eq = ctx.equipment;
+        if (!this.stolen && this.toPlayer(_b) < 2 && eq?.active && !eq.isLocked(eq.active)
+            && this.rng() < 0.25 && eq.recovery?.takeBy(this)) {
+          toast(ctx, 'The trickster grabbed your weapon! Hit it to get it back');
+        }
+      } }); break;
       case 'hazard': this.tele({ windup: 0.8, counter: 'dodge', onCommit: () => { this.fx('ring', this.pos.clone().setY(this.pos.y + 0.3), { color: EL_COLOR[this.el] ?? 0xff8a2a, size: 2.4 }); if (floorRing(this,this.plr(),2.4,.55)) this.hurtP(1); } }); break;
     }
   }
@@ -617,9 +624,15 @@ class RoleFoe extends EnemyBase {
     if (this.leap) { this.leap.t += dt; if (this.leap.t > 0.2 && this.body.grounded) { this.leap = null; this.fx('ring', this.pos.clone().setY(this.pos.y + 0.2), { color: 0x3ac88a, size: 2.4 }); this.shake(0.25, 160); if (floorRing(this,this.plr(),2.4,.42)) this.hurtP(1); } }
     if (this.laserOn && (this._lz = (this._lz || 0) - dt) <= 0) { this._lz = 0.05; const p = this.plr(); if (p) { const a = this.center(), b = p.pos.clone().setY(p.pos.y + 1); for (let i = 1; i <= 8; i++) this.fx('sparkle', a.clone().lerp(b, i / 8), { count: 1, color: 0xff3030, size: 0.35, speed: 0.1 }); } }
   }
-  onDamaged(hit, dmg, ctx) { super.onDamaged(hit, dmg, ctx); if (this.role === 'summoner' && this.T?.phase === 'windup') { this.T.cancel?.(); this.fx('star', this.center(), { count: 6 }); } }
-  onDeath() { this.releaseToken(); if (this.stolen) { try { this.ctx.equipment?.give?.(this.stolen); toast(this.ctx, 'Weapon back!'); } catch (e) {} } }
-  dispose() { this.releaseToken(); super.dispose?.(); }
+  returnWeapon() {
+    if (!this.stolen) return;
+    const result = this.ctx.equipment?.recovery?.release(this);
+    if (result === 'hand') toast(this.ctx, 'Weapon back!');
+    if (result === 'drop') toast(this.ctx, 'Weapon dropped beside you');
+  }
+  onDamaged(hit, dmg, ctx) { super.onDamaged(hit, dmg, ctx); if (dmg > 0) this.returnWeapon(); if (this.role === 'summoner' && this.T?.phase === 'windup') { this.T.cancel?.(); this.fx('star', this.center(), { count: 6 }); } }
+  onDeath() { this.releaseToken(); this.returnWeapon(); }
+  dispose() { this.releaseToken(); this.returnWeapon(); super.dispose?.(); }
   animate(dt) { const r = this.rig;
     if(r.wings){const angle=.54+Math.sin(this.t*(this.T?.phase==='windup'?49:32))*.43;
       r.wings[0].rotation.z=-angle;r.wings[1].rotation.z=angle;}

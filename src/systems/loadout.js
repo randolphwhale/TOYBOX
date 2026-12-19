@@ -17,6 +17,7 @@ import {sightLine} from '../play/firstPerson.js';
 // active item as a pickup (or put down the carried prop). Carrying: attack = throw (hold 0.6 s = full charge), action = drop.
 // F3: aim also raises for spell casting (a spell in the deck); every aimed shot goes through systems/aim.js: muzzle ->
 // crosshair target with an exact ballistic solution for arcing projectiles (combat.fire({aimed:true}) skips re-correction).
+import {gearRecovery} from './gearRecovery.js';
 import {rangedRecord, shotSettings} from './rangedTuning.js';
 import {WeaponMotion,drawString} from './weaponMotion.js';
 import * as THREE from 'three';
@@ -121,7 +122,8 @@ export function createEquipment(ctx) {
     give(id, opts = {}) {
       const denied = eq.refusal(id, opts.keep);
       if (denied) { if (!opts.quiet) toast(ctx, denied); return false; }
-      const old = eq.rounds(id), rec = setTune(id, opts.tune);
+      const saved = eq.recovery.retrieve(id);
+      const old = eq.rounds(id), rec = setTune(id, opts.tune ?? saved?.tune);
       const hand = rec.slot !== 'back';
       if (old) {
         const added = opts.rounds ? opts.rounds.total : rec.ammo;
@@ -139,8 +141,11 @@ export function createEquipment(ctx) {
         if (hand) eq.list.splice(eq.activeIndex, 1);
         forget(replaced);
       }
-      receipts.set(id, {});
-      load(id, rec, opts.rounds?.total, opts.rounds?.clip);
+      receipts.set(id, opts.receipt || {});
+      const total = saved && !opts.restore
+        ? Math.min(Number.MAX_SAFE_INTEGER, (saved.rounds.total ?? 0) + (opts.rounds?.total ?? rec.ammo))
+        : opts.rounds?.total;
+      load(id, rec, total, opts.rounds?.clip);
       if (hand) { eq.list.push(id); eq.activeIndex = eq.list.length - 1; }
       else eq.back = id;
       eq.version++;
@@ -151,7 +156,7 @@ export function createEquipment(ctx) {
     // Reapplying a snapshot is idempotent. No fresh-stand grant on top
     // of the saved total, and no compounding of level multipliers.
     restore(id, opts = {}) {
-      if (!eq.has(id)) return eq.give(id, { ...opts, keep: true, quiet: true });
+      if (!eq.has(id)) return eq.give(id, { ...opts, keep: true, quiet: true, restore: true });
       const old = eq.rounds(id), rec = setTune(id, opts.tune);
       const exact = Number.isSafeInteger(opts.rounds?.total);
       load(id, rec, exact ? opts.rounds.total : old.total, opts.rounds?.clip ?? (exact ? undefined : old.clip));
@@ -205,14 +210,15 @@ export function createEquipment(ctx) {
       if(im?.weapon===id && im.hits>0 && im.until>(ctx.time||0))return im.el;
       return eq.imbueEl && (ctx.time || 0) < eq.imbueUntil ? eq.imbueEl : null; },
     dropActive() { const id = eq.active; if (!id || eq.locked.has(id)) return null; eq._dropAsPickup(id); eq.remove(id); return id; },
-    _dropAsPickup(id) {
+    _dropAsPickup(id, payload) {
       const p = ctx.player; if (!p?.pos || !id) return;
       const f = (p.radius ?? 0.4) + 1.1;
       const pos = fromBody(ctx, p, new THREE.Vector3(Math.sin(p.yaw)*f, .1, Math.cos(p.yaw)*f)).add(p.pos);
-      const props = { noPickT: 1.5, ...eq.tune(id), $rounds: eq.rounds(id) };
+      const props = { noPickT: 1.5, ...(payload ? payload.tune : eq.tune(id)),
+        $rounds: payload ? payload.rounds : eq.rounds(id) };
       try { return ctx.spawn?.('gear_' + id, { pos: pos.toArray(), props }); } catch (e) { console.error(e); }
     },
-    reset() { eq.list.length = 0; eq.back = null; eq.activeIndex = 0; ammo.clear(); clips.clear(); variants.clear(); tuning.clear(); receipts.clear(); eq.version++; emit('equip', { id: null, active: null, list: [], back: null, removed: true }); },
+    reset() { eq.list.length = 0; eq.back = null; eq.activeIndex = 0; ammo.clear(); clips.clear(); variants.clear(); tuning.clear(); receipts.clear(); eq.recovery.reset(); eq.version++; emit('equip', { id: null, active: null, list: [], back: null, removed: true }); },
     // ---- W3-12 tiers (B2.1), rank perks (B2.2), trait overrides, locks, fabled rules. Per run (GameSave 'inventory.gear' when a game runs).
     tiers: new Map(), ranks: new Map(), traitOv: new Map(), locked: new Set(),
     tierOf(id) { return eq.tiers.get(id) || 'stock'; },
@@ -241,8 +247,9 @@ export function createEquipment(ctx) {
     _save() { try { const sv = ctx.save; if (!sv?.setVar) return; sv.setVar('combat.gear', { tiers: Object.fromEntries(eq.tiers), ranks: Object.fromEntries(eq.ranks) }); } catch (e) {} },
     _load() { try { const g = ctx.save?.getVar?.('combat.gear'); if (!g || typeof g !== 'object') return; for (const [k, v] of Object.entries(g.tiers || {})) eq.tiers.set(k, v); for (const [k, v] of Object.entries(g.ranks || {})) if (Array.isArray(v)) eq.ranks.set(k, v); } catch (e) {} },
     snapshot: () => ({ list: [...eq.list], back: eq.back, active: eq.active, activeIndex: eq.activeIndex, ammo: eq.active ? eq.ammo(eq.active) : null, clip: eq.active ? eq.clip(eq.active) : null }),
-    update() {}, // the player's Loadout drives everything (it runs inside PlayerController.fixedUpdate)
+    update() { eq.recovery.update(); },
   };
+  eq.recovery = gearRecovery(ctx, eq);
   eq._load();
   // level settings (B1.5): loadoutSlots 1-4 hand slots, families allow-list, startLoadout gains {tier, mods}
   try {
