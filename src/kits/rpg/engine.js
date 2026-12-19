@@ -1,4 +1,5 @@
 import { matchesSchedule } from '../../systems/calendar.js';
+import { rpgDefaults } from '../../game/PlaySettings.js';
 // W3-08 RPG layer runtime: ctx.kits.rpg = createRpg(ctx, world) (installed by ./index.js once per World build when the level uses
 // the RPG kit: any rpg_* part or a non-empty level.ext.rpg; a game turns it on for every level with game.systems.rpg).
 //
@@ -24,11 +25,13 @@ import { matchesSchedule } from '../../systems/calendar.js';
 //   rpg.count(id), rpg.takeItem(id, n), rpg.useItem(id), rpg.giveGear(inst), rpg.equip(uid), rpg.startQuest(id), rpg.questState(id),
 //   rpg.openBook(tab), rpg.onChange(fn) -> off. Events: ctx.events 'rpg' {kind: 'xp'|'level'|'item'|'quest'|'equip'|'skill'|'party', ...}.
 import * as THREE from 'three';
-import { STAT_IDS, STATS, BASE_STAT, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_PER_LEVEL, HP_PER_HEART, xpToNext, enemyHpMul, enemyDmgMul, killXp,
+import { STAT_IDS, STATS, BASE_STAT, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_PER_LEVEL, HP_PER_HEART, xpToNext, enemyHealthScale, enemyDamageScale, killXp,
   DISPLAY_SCALE, derive, hitFamily, gearBlock, rollGear, SLOTS, wearableFor, RARITY, AFFIX } from './data/stats.js';
 import { CONSUMABLE, KEY_ITEM, itemInfo, STACK } from './data/items.js';
 import { rollLoot, lootTable } from './data/loot.js';
-import { STEP, normalizeQuest, stepSentence, setItemNamer } from './data/quests.js';
+import { npcHub } from '../../systems/npc.js';
+import { threads } from '../../game/Threads.js';
+import { STEP, normalizeQuest, stepSentence, setItemNamer, stepIndex, questRows } from './data/quests.js';
 import { SKILL_NODES, nodeById, CAPSTONE_LEVEL } from './data/skills.js';
 import { ROLES, ARCHETYPE, bondRank } from './data/companions.js';
 import { EnemyBase } from '../../parts/enemies_base.js';
@@ -41,27 +44,29 @@ setItemNamer((id) => itemInfo(id)?.label || String(id || '').replace(/_/g, ' '))
 export const itemLabel = (id) => itemInfo(id)?.label || String(id || '').replace(/_/g, ' ');
 
 export function freshState(o = {}) {
-  return { v: 1, lvl: clamp(+o.startLevel || 1, 1, LEVEL_CAP), xp: 0, pts: Math.max(0, +o.startPoints || 0), alloc: {}, skillPts: Math.max(0, +o.startSkillPoints || 0), skills: {},
-    bag: {}, gear: [], equip: {}, weaponGear: {}, quests: {}, tracked: null, map: {}, party: [], pity: {}, seen: {}, shrines: {}, signposts: {}, hpFrac: 1, luckRoll: 0 };
+  const cap = clamp(Math.round(+o.cap || LEVEL_CAP), 5, LEVEL_CAP);
+  return { v: 1, lvl: clamp(Math.round(+o.startLevel || 1), 1, cap), xp: 0, pts: Math.max(0, Math.round(+o.startPoints || 0)), alloc: {}, skillPts: Math.max(0, Math.round(+o.startSkillPoints || 0)), skills: {},
+    bag: {}, gear: [], equip: {}, weaponGear: {}, quests: {}, tracked: null, map: {}, party: [], waiting: [], pity: {}, seen: {}, shrines: {}, signposts: {}, hpFrac: 1, luckRoll: 0 };
 }
 // level.ext.rpg (maker settings) + game.systems.rpg (whole game) -> config
 export function rpgConfig(level, game) {
-  const x = level?.ext?.rpg || {}, g = (game?.systems && typeof game.systems.rpg === 'object') ? game.systems.rpg : {};
+  const x = level?.ext?.rpg || {}, g = rpgDefaults(game);
   const pick = (k, d) => (x[k] !== undefined ? x[k] : g[k] !== undefined ? g[k] : d);
   return {
-    cap: clamp(+pick('cap', LEVEL_CAP) || LEVEL_CAP, 5, LEVEL_CAP), damageNumbers: pick('damageNumbers', true) !== false, badges: pick('badges', true) !== false,
+    cap: clamp(Math.round(+pick('cap', LEVEL_CAP) || LEVEL_CAP), 5, LEVEL_CAP), damageNumbers: pick('damageNumbers', true) !== false, badges: pick('badges', true) !== false,
     beams: pick('beams', true) !== false, enemyLevel: pick('enemyLevel', 'auto'), spread: clamp(+pick('spread', 1) || 0, 0, 5), startLevel: +pick('startLevel', 1) || 1,
-    startPoints: +pick('startPoints', 0) || 0, fog: pick('fog', true) !== false, map: pick('map', true) !== false, minimap: !!pick('minimap', false),
-    statNames: pick('statNames', null), xpRate: clamp(+pick('xpRate', 1) || 1, 0.1, 10), lootRate: clamp(+pick('lootRate', 1) || 1, 0, 5),
+    startPoints: +pick('startPoints', 0) || 0, startSkillPoints: +pick('startSkillPoints', 0) || 0,
+    fog: pick('fog', true) !== false, map: pick('map', true) !== false, minimap: !!pick('minimap', false),
+    statNames: pick('statNames', null), xpRate: clamp(+pick('xpRate', 1) || 1, 0.1, 10), lootRate: clamp(Number.isFinite(+pick('lootRate', 1)) ? +pick('lootRate', 1) : 1, 0, 5),
   };
 }
 function allQuests(level, game) {
-  const out = new Map(); const add = (src) => { if (!src) return; const arr = Array.isArray(src) ? src : Object.entries(src).map(([id, q]) => ({ id, ...q })); arr.forEach((q, i) => { const n = normalizeQuest(q, i); if (n) out.set(n.id, n); }); };
+  const out = new Map(); const add = (src) => { if (!src) return; questRows(src).forEach((q, i) => { const n = normalizeQuest(q, i); if (n) out.set(n.id, n); }); };
   add(game?.story?.quests); add(level?.ext?.rpg?.quests); return out;
 }
 
 export function createRpg(ctx, world) {
-  const level = ctx.level || {}; const game = ctx.gameInfo?.game || null;
+  const level = ctx.level || {}; const game = ctx.gameInfo?.game || level.ext?.gamePreview || null;
   const cfg = rpgConfig(level, game);
   const tune=level.ext?.balance||{};
   cfg.xpRate*=tune.xp??1;cfg.lootRate*=tune.loot??1;
@@ -70,8 +75,9 @@ export function createRpg(ctx, world) {
   const save = ctx.save; const sd = save?.data || (ctx._rpgMem ||= {});
   if (!sd.rpg || sd.rpg.v !== 1) sd.rpg = freshState(cfg);
   const S = sd.rpg;
-  for (const k of Object.keys(freshState())) if (S[k] === undefined) S[k] = freshState()[k];
-  const levelKey = ctx.gameInfo?.levelId || level.name || 'level';
+  const defaults = freshState(cfg);
+  for (const k of Object.keys(defaults)) if (S[k] === undefined) S[k] = defaults[k];
+  const levelKey = ctx.gameInfo?.levelId || level.ext?.gamePreview?.id || level.name || 'level';
   const rng = ctx.rng?.fork ? ctx.rng.fork('rpg') : Math.random;
   const R = { // runtime only
     buffs: [], hp: 0, maxHp: 0, dirty: true, stats: null, mods: null, fx: [], d: null, guardT: 0, reviveUsed: false, echoN: 0, rewind: [], rewindT: 0,
@@ -143,7 +149,7 @@ export function createRpg(ctx, world) {
     if (R.guardT <= 0 && hasFx('guard').length) { const ev = Math.min(...hasFx('guard').map((g) => g.every || 20)); R.guardT = ev; popNum(p, 'Blocked!', 'guard'); snd('clang', { pitch: 1.4 }); return; }
     if (R.d.dodge > 0 && rng() < R.d.dodge) { popNum(p, 'Dodge!', 'dodge'); snd('whoosh', { pitch: 1.5 }); return; }
     const lvl = R.enemies.get(attacker)?.lvl ?? attackerLevel();
-    const raw = n * HP_PER_HEART * enemyDmgMul(lvl)*(tune.damage??1);
+    const raw = n * HP_PER_HEART * enemyDamageScale(lvl,tune);
     const dmg = Math.max(1, Math.round(raw - R.d.defence * 0.5));
     R.hp -= dmg; R.fightT = 6;
     popNum(p, '-' + dmg, 'hurt');
@@ -192,7 +198,7 @@ export function createRpg(ctx, world) {
     lvl = clamp(lvl, 1, LEVEL_CAP);
     const rank = rankOf(e);
     const hp0 = Number.isFinite(e.hp) ? e.hp : 1;
-    const mul = enemyHpMul(lvl) * ((rank==='boss'?tune.boss:tune.health)??1) * (rank === 'elite' ? 2.2 : rank === 'boss' ? 1.5 : 1);
+    const mul = enemyHealthScale(lvl,rank,tune);
     if (Number.isFinite(hp0) && hp0 > 0) { e.hp = Math.max(1, Math.round(hp0 * mul)); if ('maxHp' in e || e.isBoss) e.maxHp = e.hp; if (e._w3maxHp != null) e._w3maxHp = e.hp; if (e._bbMax != null) e._bbMax = e.hp; }
     const info = { lvl, rank, maxHp: e.hp, hp0, loot: P.$loot || null };
     e.rpg = info; R.enemies.set(e, info);
@@ -276,7 +282,7 @@ export function createRpg(ctx, world) {
     S.xp += n; feed('+' + n + ' XP', '#8fd8ff', why);
     while (S.lvl < cfg.cap && S.xp >= required(S.lvl)) { S.xp -= required(S.lvl); S.lvl++; S.pts += tune.points??POINTS_PER_LEVEL; S.skillPts += tune.skills??SKILL_POINTS_PER_LEVEL; R.lvQueue.push(S.lvl); }
     if (S.lvl >= cfg.cap) S.xp = 0;
-    for (const c of R.companions) { c.xp = (c.xp || 0) + n * 0.7; }
+    for (const c of R.companions) { c.rec.xp = c.xp = (c.xp || 0) + n * 0.7; }
     dirty(); emit('xp', { n, why }); return n;
   }
   function levelUpMoment(lv) {
@@ -413,49 +419,90 @@ export function createRpg(ctx, world) {
     if (rng() < cfg.lootRate) { const drops = roll(lootTable(table, ext) ? table : 'meadow_common', { level: info.lvl, extraRoll: info.rank !== 'normal' }); if (drops.length) spawnDrops(e.pos, drops); }
     for (const f of hasFx('killHeal')) healHp(f.n, true);
     for (const f of hasFx('manaOnKill')) { const Sp = ctx.spells; if (Sp?.addMana) Sp.addMana(f.n); }
-    for (const c of R.companions) { if (c.entity && c.entity.pos.distanceTo(e.pos) < 18) c.bond = (c.bond || 0) + 1; }
+    for (const c of R.companions) { if (c.entity && c.entity.pos.distanceTo(e.pos) < 18) c.rec.bond = c.bond = (c.bond || 0) + 1; }
     questEvent('defeat', { e, fam: e._rpgLastFam || 'melee' });
     R.enemies.delete(e);
   }
 
   // ------------------------------------------------------------------ quests
-  const qs = (id) => S.quests[id] || null;
+  const qs = (id) => Object.hasOwn(S.quests, id) ? S.quests[id] : null;
+  const deferred = new Map(), checking = new Set();
+  // New saves remember step IDs as well as their old numeric positions. A
+  // removed step falls back to the closest remaining step without paying it.
+  for (const [id, def] of quests) {
+    const q = qs(id);
+    if (q?.st !== 'active' || !def.steps.length) continue;
+    const anchored = def.steps.findIndex(s => s.id === q.step);
+    if (anchored >= 0) q.i = anchored;
+    else {
+      if (!q.step && def.legacyMystery && q.i >= 3) q.i = q.i >= 6 ? q.i - 3 : q.choice === 1 ? 4 : 3;
+      if (q.step || !(q.i >= 0 && q.i < def.steps.length)) {
+        q.i = clamp(q.i | 0, 0, def.steps.length - 1);
+        q.n = q.t = 0;
+      }
+      q.step = def.steps[q.i].id;
+    }
+    if (!Array.isArray(q.completed)) q.completed = def.steps.slice(0, q.i).map(s => s.id);
+  }
   function questState(id) { const q = qs(id); return !q ? (quests.has(id) ? 'none' : 'unknown') : q.st; }
   function curStep(id) { const q = qs(id), def = quests.get(id); if (!q || q.st !== 'active' || !def) return null; return def.steps[q.i] || null; }
   const available = expr => !expr || matchesSchedule(expr, ctx.clock, ctx.weather?.kind, ctx.save);
   const scheduled = [...quests].filter(([,d])=>d.autoStart && d.available);
+  function canStartQuest(id) {
+    const def = quests.get(id), q = qs(id);
+    return !!(def?.steps.length && (!q || q.st === 'done' && def.repeat) &&
+      available(def.available) && (!def.requires || questState(def.requires) === 'done'));
+  }
   function startQuest(id, quiet = false) {
-    const def = quests.get(id); if (!def) return false;
-    const q = qs(id); if (q && (q.st === 'active' || (q.st === 'done' && !def.repeat))) return false;
-    if (!available(def.available) || (def.requires && questState(def.requires) !== 'done')) return false;
-    S.quests[id] = { st: 'active', i: 0, n: 0, t: 0, at: ctx.time || 0 };
+    if (!canStartQuest(id)) return false;
+    const def = quests.get(id);
+    S.quests[id] = { st: 'active', i: 0, step: def.steps[0].id, completed: [], n: 0, t: 0, at: ctx.time || 0 };
     if (!S.tracked || questState(S.tracked) !== 'active') S.tracked = id;
     if (!quiet) { banner('New quest', def.name, 'quest'); snd('unlock', { pitch: 0.9 }); }
-    enterStep(id); emit('quest', { id, started: true });
-    try { ctx.rules?.fire?.('questStep', { value: id, n: 0, groups: [id, quests.get(id)?.name].filter(Boolean) }); } catch (e) {}
+    emit('quest', { id, started: true });
+    stepEvent(id);
+    enterStep(id);
     return true;
+  }
+  function stepEvent(id) {
+    const q = qs(id);
+    ctx.rules?.fire?.('questStep', { value: id, n: q.i, step: q.step, groups: [id, quests.get(id)?.name].filter(Boolean) });
   }
   function enterStep(id) {
     const q = qs(id), s = curStep(id); if (!q || !s) return;
     q.n = 0; q.t = 0;
     if (s.type === 'collect' && !['coin', 'star', 'key'].includes(s.item)) q.n = Math.min(+s.n || 1, count(s.item));
-    if (s.type === 'escort') { const npc = findNpc(s.who); if (npc) { npc.rpgEscort = { to: s.where, r: +s.radius || 3, quest: id }; npc.say?.('Lead the way!', 2.5); } }
-    if (s.type === 'choice') setTimeout0(() => askChoice(id));
-    checkStep(id);
+    // A cyclic link through an already satisfied condition must not recurse.
+    if (checking.has(id)) return;
+    checking.add(id);
+    try { checkStep(id); } finally { checking.delete(id); }
   }
+  function targetStep(id, target) {
+    const s = curStep(id);
+    return s ? stepIndex(quests.get(id).steps, target || s.goto, qs(id).i) : -1;
+  }
+  function canAdvance(id, target) { return targetStep(id, target) >= 0; }
   function advance(id, gotoId) {
-    const q = qs(id), def = quests.get(id); if (!q || !def) return;
-    const s = def.steps[q.i];
-    if (gotoId !== undefined && gotoId !== '' && gotoId != null) { const j = def.steps.findIndex((x, k) => x.id === gotoId || String(k + 1) === String(gotoId)); q.i = j >= 0 ? j : q.i + 1; }
-    else q.i++;
-    feed('✔ ' + stepSentence(s, true), '#7dff9a', 'quest');
-    try { ctx.rules?.fire?.('questStep', { value: id, n: q.i, groups: [id, quests.get(id)?.name].filter(Boolean) }); } catch (e) {}
+    const next = targetStep(id, gotoId);
+    if (next < 0) return false;
+    const q = qs(id), def = quests.get(id), s = def.steps[q.i];
+    if (s.type === 'escort') {
+      const npc = findNpc(s.who || def.giver);
+      if (npc?.rpgEscort?.quest === id) npc.rpgEscort = null;
+    }
+    deferred.delete(id);
+    if (!q.completed.includes(s.id)) q.completed.push(s.id);
+    q.i = next;
+    q.step = def.steps[next]?.id || null;
+    feed('✔ ' + (s.type === 'choice' ? q.answers?.[s.id] || 'Decision complete' : stepSentence(s, true)), '#7dff9a', 'quest');
+    stepEvent(id);
     snd('checkpoint', { pitch: 1.2 });
-    if (q.i >= def.steps.length || (s?.type === 'choice' && q.i >= def.steps.length)) finishQuest(id);
+    if (q.i >= def.steps.length) finishQuest(id);
     else { enterStep(id); emit('quest', { id, step: q.i }); }
+    return true;
   }
   function finishQuest(id) {
-    const q = qs(id), def = quests.get(id); if (!q || !def) return;
+    const q = qs(id), def = quests.get(id); if (q?.st !== 'active' || !def) return;
     q.st = 'done'; q.doneAt = ctx.time || 0;
     const r = def.rewards; const lines = [];
     if (r.sparks) { try { G()?.addSparks?.(r.sparks, 'quest'); } catch (e) {} lines.push(`+${r.sparks} Sparks`); }
@@ -494,7 +541,7 @@ export function createRpg(ctx, world) {
     if (!s) return null;
     if (s.type === 'talk' || s.type === 'bring') return findNpc(s.who || '') || null;
     if (s.type === 'goto' || s.type === 'visit' || s.type === 'useAt') return findPlace(s.where);
-    if (s.type === 'escort') { const n = findNpc(s.who); if (n && !n.rpgEscortOn) return n; return findPlace(s.where) || findNpc(s.where); }
+    if (s.type === 'escort') { const n = findNpc(s.who); if (n && !n.rpgEscort) return n; return findPlace(s.where) || findNpc(s.where); }
     if (s.type === 'defeat') { let best = null, bd = Infinity; const p = ctx.player?.pos; if (!p) return null; for (const [e] of R.enemies) { if (e.dead || !enemyMatch(e, s.enemy)) continue; const d = e.pos.distanceToSquared(p); if (d < bd) { bd = d; best = e; } } return best; }
     return null;
   }
@@ -534,7 +581,13 @@ export function createRpg(ctx, world) {
       if (q.n !== count) { q.n = count; emit('quest', { id, progress: count }); }
       if (count >= (s.type === 'donate' && s.what ? 1 : (+s.n || 1))) advance(id);
     } else if ((s.type === 'goto' || (s.type === 'visit' && available(s.during))) && p) { const t = findPlace(s.where); if (t && t.pos.distanceTo(p.pos) < (+s.radius || 4) + (t.radius || 0)) advance(id); }
-    else if (s.type === 'escort') { const npc = findNpc(s.who); const t = findPlace(s.where) || findNpc(s.where); if (npc && t && npc !== t && npc.pos.distanceTo(t.pos) < (+s.radius || 3) + 1.5) { npc.rpgEscort = null; npc.escorting = false; npc.home?.copy?.(npc.pos); npc.say?.('We made it! Thank you!', 3); npc.emote?.('heart', 2.5); fxb('confetti', npc.pos.clone().setY(npc.pos.y + 1.6), { count: 20 }); advance(id); } }
+    else if (s.type === 'escort') {
+      const npc = findNpc(s.who || quests.get(id).giver), t = findPlace(s.where) || findNpc(s.where);
+      if (npc && !npc.rpgEscort) {
+        npc.rpgEscort = { to: s.where, r: +s.radius || 3, quest: id };
+        npc.say?.('Lead the way!', 2.5);
+      }
+      if (npc?.rpgEscort?.quest === id && t && npc !== t && npc.pos.distanceTo(t.pos) < (+s.radius || 3) + 1.5) { npc.rpgEscort = null; npc.escorting = false; npc.home?.copy?.(npc.pos); npc.say?.('We made it! Thank you!', 3); npc.emote?.('heart', 2.5); fxb('confetti', npc.pos.clone().setY(npc.pos.y + 1.6), { count: 20 }); advance(id); } }
     else if (s.type === 'waitFor') { if (condMet(s)) advance(id); }
     else if (s.type === 'collect' && !['coin', 'star', 'key'].includes(s.item)) { if (count(s.item) >= (+s.n || 1)) advance(id); }
   }
@@ -543,21 +596,89 @@ export function createRpg(ctx, world) {
     switch (s.cond) {
       case 'level': return S.lvl >= (+v || 1);
       case 'flag': return !!(ctx.rules?.flags?.get?.(s.name) ?? ctx.save?.getFlag?.(s.name));
-      case 'var': return (+ctx.rules?.vars?.get?.(s.name) || +ctx.save?.getVar?.(s.name) || 0) >= (+v || 0);
+      case 'var': {
+        // A level counter can intentionally be zero while an older campaign
+        // score with the same name is nonzero. Use the save only if no rule
+        // counter exists in this room.
+        const vars = ctx.rules?.vars;
+        const n = vars?.has?.(s.name) ? vars.get(s.name) : ctx.save?.getVar?.(s.name) ?? vars?.get?.(s.name);
+        return (+n || 0) >= (+v || 0);
+      }
       case 'time': return String(ctx.clock?.phase || '').toLowerCase() === String(v || '').toLowerCase();
       case 'quest': return questState(s.name) === 'done';
       case 'party': return R.companions.length >= (+v || 1);
       default: return false;
     }
   }
-  function askChoice(id) {
-    const s = curStep(id); if (!s || s.type !== 'choice') return;
-    const hub = ctx._npcHub; const def = quests.get(id);
-    const tree = { nodes: [{ id: 'c', who: def.giver || '', say: s.prompt || 'What will you do?', choices: (s.options || []).map((o, k) => ({ label: o.label || 'Option ' + (k + 1), do: [{ do: 'rpgChoice', quest: id, k }] })) }] };
-    if (hub?.openTree) { R.pendingChoice = { id }; hub.openTree(findNpc(def.giver), tree, { key: 'rpg:' + id, onEnd: () => { if (R.pendingChoice?.id === id && curStep(id)?.type === 'choice') setTimeout0(() => askChoice(id)); } }); }
-    else choose(id, 0);
+  // Choices belong to the current quest step, never to the presence of a shop
+  // or an NPC. Reconcile after load, and wait behind other conversations.
+  // Reuse Story paths' score, memory, flag and party semantics. Ordinary
+  // quests never need to build a story model or require a story book.
+  let decisionChecks;
+  function decisions() {
+    return decisionChecks ||= threads(null, ctx.journey?.source || save, levelKey, api, ctx.signals, ctx);
   }
-  function choose(id, k) { const s = curStep(id); if (!s || s.type !== 'choice') return; R.pendingChoice = null; const o = (s.options || [])[k] || {}; const q = qs(id); q.choice = k; for (const set of [].concat(o.set || [])) { if (set?.flag) { try { ctx.rules?.flags?.set?.(set.flag, true) ?? ctx.save?.setFlag?.(set.flag, true); } catch (e) {} } } advance(id, o.goto); }
+  function choiceAllowed(id, option) {
+    return !!option && canAdvance(id, option.goto) && (!option.story || decisions().passes(option.story));
+  }
+  function availableReplies(id) {
+    const s = curStep(id);
+    if (s?.type !== 'choice') return [];
+    // Keep the authored index when preceding options are hidden.
+    return s.options.flatMap((o, k) => choiceAllowed(id,o) ?
+      [{ label:o.label || 'Option ' + (k+1), do:[{ do:'rpgChoice', quest:id, k }] }] : []);
+  }
+  function askChoice(id, s) {
+    if (!s.options.length || deferred.get(id) === s.id || R.pendingChoice || ctx.paused ||
+        ctx.player?.dead || ctx.player?.mounted || world?.pipes?.ride || world?.borrow?.host ||
+        ctx.kits?.battle?.active || ctx.director?.busy) return;
+    const hub = npcHub(ctx);
+    if (hub.busy || hub.cool > 0) return;
+    const def = quests.get(id), near = findNpc(def.giver);
+    const owner = near?.pos && ctx.player?.pos?.distanceTo(near.pos) < 8 ? near : null;
+    const choices = availableReplies(id);
+    if (!choices.length) return;
+    const tree = { nodes: [{ id: 'c', who: def.giver || def.name, say: s.prompt || 'What will you do?', choices }] };
+    const pending = R.pendingChoice = { id, step: s.id };
+    pending.dialogue = hub.openTree(owner, tree, { key: 'rpg:' + id, name: def.giver || def.name, canDefer: true,
+      onEnd: picked => {
+        if (R.pendingChoice !== pending) return;
+        R.pendingChoice = null;
+        if (!picked && api.alive && curStep(id) === s) {
+          deferred.set(id, s.id);
+          G()?.toast?.('Decision saved for later · Journal → Quests → Answer now');
+        }
+      } });
+  }
+  function resumeChoice(id) {
+    if (!availableReplies(id).length) return false;
+    deferred.delete(id); R.qT = 0; return true;
+  }
+  function choose(id, k) {
+    const s = curStep(id), o = s?.options?.[k];
+    if (s?.type !== 'choice' || !Number.isInteger(k) || !choiceAllowed(id, o)) return false;
+    const q = qs(id);
+    q.choice = k;
+    const label = String(o.label || 'Option ' + (k + 1));
+    (q.answers ||= {})[s.id] = label;
+    const effects = o.story ? decisions().applyChanges(o.story) : [];
+    if (effects.length) {
+      (q.effects ||= {})[s.id] = effects;
+      feed(effects.join('  ·  '), '#7dff9a', 'quest');
+    } else if (q.effects) delete q.effects[s.id];
+    for (const set of [].concat(o.set || [])) {
+      if (!set?.flag) continue;
+      const on = set.on !== false && !set.clear;
+      if (ctx.rules?.flags?.set) ctx.rules.flags.set(set.flag, on);
+      else ctx.save?.setFlag?.(set.flag, on);
+    }
+    if (!advance(id, o.goto)) return false;
+    if (o.story) decisions().sendSignal(o.story);
+    const payload = { value:id, step:s.id, branch:label, groups:[id,quests.get(id)?.name].filter(Boolean) };
+    ctx.rules?.fire?.('questReply', payload);
+    ctx.events?.emit?.('questReply', payload);
+    return true;
+  }
   // the hub's interact-able spots for Use at steps
   function useAtSpot(e) {
     let done = false;
@@ -569,7 +690,7 @@ export function createRpg(ctx, world) {
   function giverTalk(npc, questId) {
     const def = quests.get(questId); if (!def) return null;
     const st = questState(questId); const name = def.name;
-    if (st === 'none') {
+    if (st === 'none' || st === 'done' && def.repeat) {
       if (!available(def.available)) return {nodes:[{id:'a', say:'Come back during ' + def.available + ' for “' + name + '”.'}]};
       if (def.requires && questState(def.requires) !== 'done') return { nodes: [{ id: 'a', say: def.busy || 'Come back when you have a little more experience.' }] };
       const r = def.rewards; const rw = [r.xp && `${r.xp} XP`, r.sparks && `${r.sparks} Sparks`, ...(r.items || []).map((i) => itemLabel(i.id)), r.table && 'a treasure', r.gear && 'gear', r.skill && 'a skill point'].filter(Boolean).join(', ');
@@ -581,13 +702,13 @@ export function createRpg(ctx, world) {
     if (st === 'active') {
       const s = curStep(questId);
       if (s && (s.type === 'talk' || s.type === 'bring') && npcMatches(npc, s.who || def.giver)) return null; // the talk event completes it
-      return { nodes: [{ id: 'a', say: def.busy || `How is it going? ${s ? stepSentence(s, true) + '.' : ''}`, emote: 'worried' }] };
+      return { nodes: [{ id: 'a', say: def.busy || `How is it going? ${s?.type === 'choice' ? s.prompt || 'What will you do?' : s ? stepSentence(s,true) + '.' : ''}`, emote: 'worried' }] };
     }
     return { nodes: [{ id: 'a', say: def.thanks || 'Thanks again for your help!', emote: 'happy' }] };
   }
   function giverMarker(npc, questId) {
     const st = questState(questId); const def = quests.get(questId); if (!def) return null;
-    if (st === 'none') return !available(def.available) || def.requires && questState(def.requires) !== 'done' ? null : 'give';
+    if (canStartQuest(questId)) return 'give';
     if (st === 'active') { const s = curStep(questId); if (s && (s.type === 'talk' || s.type === 'bring') && npcMatches(npc, s.who || def.giver) && (s.type !== 'bring' || count(s.item) >= (+s.n || 1))) return 'ready'; return 'busy'; }
     return null;
   }
@@ -600,20 +721,27 @@ export function createRpg(ctx, world) {
     if (!ent || R.companions.some((c) => c.entity === ent)) return 'Already in your party';
     if (R.companions.length >= partyCap()) return 'Your party is full (2 companions)';
     const arch = ARCHETYPE[o.arch || ent.archId] || ARCHETYPE.retired_knight;
-    let rec = S.party.find((p) => p.key === (o.key || ent.rpgKey));
-    if (!rec) { rec = { key: o.key || ent.rpgKey || arch.id, arch: arch.id, name: ent.displayName || arch.label, bond: 0, xp: 0, fr: o.fr || arch.look.fr }; S.party.push(rec); }
+    const key = o.key || ent.rpgKey || arch.id;
+    if (R.companions.some(c => c.rec.key === key)) return 'Already in your party';
+    let rec = S.party.find(p => p.key === key);
+    const waiting = S.waiting.findIndex(p => p.key === key);
+    if (!rec && waiting >= 0) {
+      [rec] = S.waiting.splice(waiting, 1);
+      S.party.push(rec);
+    }
+    if (!rec) { rec = { key, arch: arch.id, name: ent.displayName || arch.label, bond: 0, xp: 0, fr: o.fr || arch.look.fr }; S.party.push(rec); }
     const c = { rec, entity: ent, role: arch.role, arch, cd: 4, atk: 0.5, healT: 3, stuckT: 0, bond: rec.bond, xp: rec.xp, rally: 0, dead: false };
     ent.joined = true; ent.isCompanion = true; ent.friendly = true; ent.wanderR = 0; R.companions.push(c);
     banner(`${rec.name} joined you!`, `${ROLES[arch.role].label}: ${ROLES[arch.role].text}`, 'party');
     snd('cheer'); fxb('confetti', ent.pos.clone().setY(ent.pos.y + 1.6), { count: 24 });
     dirty(); emit('party'); return '';
   }
-  function dismiss(i) { const c = R.companions[i]; if (!c) return; R.companions.splice(i, 1); S.party = S.party.filter((p) => p !== c.rec); if (c.entity) { c.entity.joined = false; c.entity.isCompanion = false; c.entity.home?.copy?.(c.entity.pos); c.entity.say?.('See you around!', 2.5); } dirty(); emit('party'); }
+  function dismiss(i) { const c = R.companions[i]; if (!c) return; R.companions.splice(i, 1); S.party = S.party.filter((p) => p !== c.rec); S.waiting.push(c.rec); if (c.entity) { c.entity.joined = false; c.entity.isCompanion = false; c.entity.home?.copy?.(c.entity.pos); c.entity.say?.('See you around!', 2.5); } dirty(); emit('party'); }
   function companionItem(u) {
     for (const c of R.companions) {
       if (u.companion === 'heal' || u.companion === 'revive') { c.dead = false; fxb('sparkle', c.entity.pos.clone().setY(c.entity.pos.y + 1), { count: 12, color: 0x7dff9a }); }
       if (u.xp || u.companion === 'xp') c.xp = (c.xp || 0) + (u.xp || u.n || 0);
-      if (u.companion === 'bond') { c.bond = (c.bond || 0) + 3; c.entity?.emote?.('heart', 2); }
+      if (u.companion === 'bond') { c.rec.bond = c.bond = (c.bond || 0) + 3; c.entity?.emote?.('heart', 2); }
       if (u.companion === 'skill') c.cd = 0;
     }
   }
@@ -733,11 +861,18 @@ export function createRpg(ctx, world) {
   function banner(title, sub, kind) { R.banners.push({ title, sub, kind, t: 0 }); }
 
   // ------------------------------------------------------------------ the per-substep system
+  let begun = false;
+  function beginQuests() {
+    if (begun) return;
+    begun = true;
+    for (const [id, d] of quests) if (d.autoStart && questState(id) === 'none') startQuest(id, true);
+  }
   let partyDone = false, wrapped = false, saveT = 0;
   const sys = {
     name: 'rpg',
     update(dt) {
       if (!api.alive) return;
+      beginQuests();
       R.t += dt;
       if (!wrapped) { wrapGame(); wrapped = true; recompute(); }
       if (G() && G().__rpgWrapped !== api) wrapGame();
@@ -769,7 +904,8 @@ export function createRpg(ctx, world) {
         R.qT = 0.2; revealAround(p.pos, 12);
         for (const [id] of scheduled) if (questState(id) === 'none') startQuest(id);
         for (const id of Object.keys(S.quests)) { const s = curStep(id); if (!s) continue; const q = qs(id);
-          if (s.type === 'survive') { q.t += 0.2; if (q.t >= (+s.time || 30)) advance(id); else if (Math.floor(q.t) !== Math.floor(q.t - 0.2)) emit('quest', { id }); }
+          if (s.type === 'choice') askChoice(id, s);
+          else if (s.type === 'survive') { q.t += 0.2; if (q.t >= (+s.time || 30)) advance(id); else if (Math.floor(q.t) !== Math.floor(q.t - 0.2)) emit('quest', { id }); }
           else if (s.type === 'goto' && +s.time > 0) { q.t += 0.2; if (q.t > +s.time) { q.t = 0; feed('Too slow! Try again', '#ff9a8a'); } checkStep(id); }
           else checkStep(id); }
       }
@@ -786,11 +922,11 @@ export function createRpg(ctx, world) {
     get level() { return S.lvl; }, get xp() { return S.xp; }, get xpNext() { return required(S.lvl); }, get hp() { D(); return R.hp; }, get maxHp() { D(); return R.maxHp; },
     stats() { D(); return { ...R.stats }; }, stat(n) { D(); const k = String(n || '').toLowerCase(); return R.stats[k] ?? (k === 'level' ? S.lvl : 0); },
     derived() { return { ...D() }; }, mods() { D(); return { ...R.mods }; }, fx() { D(); return R.fx.slice(); }, buffs() { return R.buffs.slice(); },
-    outgoing: (hit, target) => outgoing(hit || {}, target, false), incoming: (amount, srcLvl = S.lvl) => Math.max(1, Math.round(amount * HP_PER_HEART * enemyDmgMul(srcLvl)*(tune.damage??1) - D().defence * 0.5)),
+    outgoing: (hit, target) => outgoing(hit || {}, target, false), incoming: (amount, srcLvl = S.lvl) => Math.max(1, Math.round(amount * HP_PER_HEART * enemyDamageScale(srcLvl,tune) - D().defence * 0.5)),
     enemyLevel: (e) => { levelEnemy(e); return e?.rpg ? { lvl: e.rpg.lvl, rank: e.rpg.rank } : null; }, enemies: R.enemies,
     giveXp, allocate, resetStats, canLearn, learn, respec, heroId, nodes: () => SKILL_NODES[heroId()] || SKILL_NODES.pip,
     count, addItem, takeItem, useItem, giveGear, equip, unequip, isEquipped, salvage, gearBlock, equippedBlocks, addBuff, heal: healHp,
-    roll, spawnDrops, pickup, questState, curStep, startQuest, advance, choose, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
+    roll, spawnDrops, pickup, questState, curStep, beginQuests, canStartQuest, startQuest, canAdvance, advance, choose, availableReplies, resumeChoice, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
     questEvent, recruit, dismiss, companions: R.companions, companionThink, compDamage, revealAround, isRevealed, mapPct, pins, travelTo, fog,
     registerZone(z) { R.zones.push(z); return () => { const i = R.zones.indexOf(z); if (i >= 0) R.zones.splice(i, 1); }; },
     registerMarker(name, e) { if (name) R.markers.set(norm(name), e); return () => { if (R.markers.get(norm(name)) === e) R.markers.delete(norm(name)); }; },
@@ -808,11 +944,12 @@ export function createRpg(ctx, world) {
       const v = a.value ?? a.name;
       switch (a.do) {
         case 'rpgQuest': return startQuest(String(v || ''));
-        case 'rpgChoice': return choose(String(a.quest || ''), +a.k || 0);
+        case 'rpgChoice': return choose(String(a.quest || ''), Number(a.k));
         case 'rpgXp': return giveXp(+v || 0, 'talk');
         case 'rpgItem': return addItem(String(v || ''), Math.max(1, +a.n || 1));
         case 'rpgJoin': {
           if (!npc) return 'No one to recruit';
+          if (R.companions.some(c => c.entity === npc || c.rec.key === npc.rpgKey)) return 'Already in your party';
           if (npc.joinLevel > S.lvl) { npc.say?.(`Come back at level ${npc.joinLevel}!`, 3); return 'level'; }
           if (R.companions.length >= partyCap()) { npc.say?.('Your party is full. Ask someone to wait first.', 3); return 'full'; }
           if (npc.joinCost > 0) { const g = G(); if (!g?.canAfford?.(npc.joinCost)) { npc.say?.(`That's ${npc.joinCost} Sparks, friend.`, 3); return 'sparks'; } g.spendSparks(npc.joinCost); }
@@ -826,7 +963,9 @@ export function createRpg(ctx, world) {
     popNum, feed, banner, onChange(fn) { subs.add(fn); return () => subs.delete(fn); }, emit, rng,
     openBook(tab) { try { return api.ui?.openBook?.(tab); } catch (e) { console.error('[rpg book]', e); return null; } },
     dispose() {
-      if (!api.alive) return; api.alive = false; saveFog(); unwrapGame();
+      if (!api.alive) return; api.alive = false;
+      if (R.pendingChoice && ctx._npcHub?.dlg === R.pendingChoice.dialogue) ctx._npcHub.closePanel();
+      saveFog(); unwrapGame();
       for (const o of offs) { try { o?.(); } catch (e) {} } offs.length = 0;
       const hk = ctx.hitHooks, i = hk ? hk.indexOf(hook) : -1; if (i >= 0) hk.splice(i, 1);
       try { api.ui?.dispose?.(); } catch (e) {}
@@ -861,7 +1000,6 @@ export function createRpg(ctx, world) {
   on('playerDied', () => questEvent('died'));
   on('respawn', () => { questEvent('died'); R.hp = R.maxHp; syncHearts(); });
   try { ctx.registerSystem?.(sys, { phase: 'post', name: 'rpg', pausable: true, builtin: true }); /* builtin: World disposes it on restart */ } catch (e) { console.error('[rpg] registerSystem', e); }
-  for (const [id, d] of quests) if (d.autoStart && !d.requires && questState(id) === 'none') startQuest(id, true);
   return api;
 }
 

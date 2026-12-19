@@ -12,7 +12,7 @@ import { HudLayout } from '../hud/layout.js';
 import { getBindings } from '../../input/Bindings.js';
 import { glyph, keyLabel, codeHTML } from '../../input/glyphs.js';
 import { anyOpen } from '../../input/uiStack.js';
-import { STATS, xpToNext, RARITY } from '../../kits/rpg/data/stats.js';
+import { STATS, RARITY } from '../../kits/rpg/data/stats.js';
 import { stepSentence } from '../../kits/rpg/data/quests.js';
 import { CONSUMABLE } from '../../kits/rpg/data/items.js';
 
@@ -73,7 +73,7 @@ export function createRpgHud(ctx, rpg) {
     const hp = rpg.hp, max = rpg.maxHp; const f = max ? Math.max(0, Math.min(1, hp / max)) : 1;
     el.hpF.style.transform = `scaleX(${f})`; el.hpT.style.transform = `scaleX(${f})`; el.hpS.textContent = `${Math.ceil(hp)} / ${max}`;
     el.hp.classList.toggle('low', f > 0 && f <= 0.25);
-    const need = xpToNext(S.lvl); el.xpF.style.transform = `scaleX(${S.lvl >= rpg.cfg.cap ? 1 : Math.min(1, S.xp / need)})`;
+    const need = rpg.xpNext; el.xpF.style.transform = `scaleX(${S.lvl >= rpg.cfg.cap ? 1 : Math.min(1, S.xp / need)})`;
     if (S.lvl !== lastLv) { el.lvN.textContent = S.lvl; el.lv.classList.remove('pop'); void el.lv.offsetWidth; el.lv.classList.add('pop'); lastLv = S.lvl; }
     else if (el.lvN.textContent !== String(S.lvl)) el.lvN.textContent = S.lvl;
     const pts = S.pts + S.skillPts; el.pts.textContent = pts; el.pts.classList.toggle('on', pts > 0);
@@ -88,7 +88,7 @@ export function createRpgHud(ctx, rpg) {
     const q = S.quests[id]; const need = +s.n || 0; const key = id + ':' + q.i + ':' + q.n + ':' + Math.floor(q.t || 0);
     if (key !== lastQ) {
       if (lastQ && lastQ.split(':')[1] !== String(q.i) && lastQ.split(':')[0] === id) { el.q.classList.remove('flash'); void el.q.offsetWidth; el.q.classList.add('flash'); }
-      lastQ = key; el.qn.textContent = def.name; el.qp.innerHTML = md(stepSentence(s));
+      lastQ = key; el.qn.textContent = def.name; if (s.type === 'choice') el.qp.textContent = s.prompt || 'What will you do?'; else el.qp.innerHTML = md(stepSentence(s));
       let frac = null, txt = '';
       if (['collect', 'defeat', 'make', 'catch', 'win', 'photo', 'donate', 'decorate'].includes(s.type) && need > 1) { frac = q.n / need; txt = `${q.n} / ${need}`; }
       if (s.type === 'survive') { frac = (q.t || 0) / (+s.time || 30); txt = `${Math.floor(q.t || 0)} / ${s.time || 30} s`; }

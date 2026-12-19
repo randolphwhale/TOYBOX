@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { PatchParts, xform } from './History.js';
 import { partGroups } from '../core/LevelStore.js';
-import { describeRule, autoTitle, defaultOnce } from '../logic/vocab.js';
+import { describeRule, autoTitle, defaultOnce, storyKeyType } from '../logic/vocab.js';
 
 // ------------------------------------------------------------------ bus + shared state
 const subs = new Map();
@@ -117,7 +117,8 @@ export function ruleRefs(rule) {
   const out = []; if (!rule || typeof rule !== 'object') return out;
   const w = rule.when || {};
   const push = (role, kind, ref, path) => { const s = str(ref); if (s) out.push({ role, kind, ref: s, path }); };
-  push('cause', 'group', w.group, ['when', 'group']); push('cause', 'zone', w.zone, ['when', 'zone']);
+  if (!storyKeyType(w.on)) push('cause', 'group', w.group, ['when', 'group']);
+  push('cause', 'zone', w.zone, ['when', 'zone']);
   if (w.who && w.who !== 'hero') push('cause', 'group', w.who, ['when', 'who']);
   if (w.channel != null && w.channel !== '') push('cause', 'signal', w.channel, ['when', 'channel']);
   (Array.isArray(rule.if) ? rule.if : []).forEach((c, i) => { if (c && typeof c === 'object') { push('cond', 'group', c.group, ['if', i, 'group']); push('cond', 'zone', c.zone, ['if', i, 'zone']); if (c.channel != null) push('cond', 'signal', c.channel, ['if', i, 'channel']); } });

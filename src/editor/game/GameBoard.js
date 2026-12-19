@@ -22,7 +22,7 @@ import { registerTool } from '../tools/registry.js';
 import { readSlots, readGameEditorState, writeGameEditorState, readTestSave, writeTestSave, deleteTestSave, storageUsage } from '../Storage.js';
 import { LevelStore, minifyLevel, unminifyLevel, encodeShareCode, ensurePids } from '../../core/LevelStore.js';
 import { validateGame, makeGame, getLevel, putLevel, levelStats, isHub, worldOf, findWorld, allLevelIds, levelIds, listGames, loadGame, saveGame, deleteGame,
-  exportGameCode, importGameCode, describeNeeds, WORLD_COLORS, WORLD_SELECT, gameTotals } from '../../game/GameProject.js';
+  exportGameCode, importGameCode, describeNeeds, WORLD_COLORS, WORLD_SELECT, gameTotals, KITS, setProjectKit } from '../../game/GameProject.js';
 import { migrateSave } from '../../game/GameSave.js';
 import { arrowsOf, addUnlock, removeArrow, setNeedKind, needsOf, NEED_KINDS, maxStarsFor, maxGotFor, maxWorldStars, knownFlags, primaryKind, unlockShort } from './UnlockRules.js';
 import { runDoctor, doctorSummary, renderDoctor, addHubDoor, editStoredLevel } from './GameDoctorPanel.js';
@@ -187,7 +187,11 @@ export function makeLevelAGame(edArg) {
   if (!lvl || !lvl.parts?.length) { toast('Place some parts first: an empty level cannot become a game', 'info', 2400); return null; }
   try { ensurePids(lvl, (p) => !!ed?.def?.(p.type)?.persistId); } catch (e) {}
   const title = (lvl.name && lvl.name !== 'My Level' ? lvl.name : 'My Game').slice(0, 60);
-  const g = makeGame({ title, levels: { l1: lvl }, worlds: [{ id: 'w1', name: 'World 1', levels: ['l1'], select: 'list', chain: true }],
+  // The level's own switches become the initial project switches once.
+  // From here on the Game Board owns them, even when l1 is edited again.
+  const shelf = lvl.settings?.kits;
+  const systems = Object.fromEntries(KITS.filter(k => Array.isArray(shelf) ? shelf.includes(k) : shelf?.[k]).map(k => [k,true]));
+  const g = makeGame({ title, systems, levels: { l1: lvl }, worlds: [{ id: 'w1', name: 'World 1', levels: ['l1'], select: 'list', chain: true }],
     titleScreen: { bg: 'l1', logo: title, style: 'chunky', particles: 'stars' }, credits: { sections: [{ title: 'Made by', names: ['You'] }] } });
   S.stash = null; adopt(g); S.editing = 'l1'; S.detached = false; writeState(); syncChip();
   toast(`“${lvl.name}” is now level 1-1 of ${g.title}`, 'good', 2600);
@@ -669,7 +673,7 @@ function unlockEditor(anchor, target, arrow) {
       const t = h('input', { class: 'gb-input', type: 'text', value: [].concat(cur.flag || [])[0] || '', list: 'gb-flags', placeholder: 'e.g. met the king' });
       t.addEventListener('change', () => { setNeedKind(g, target, 'flag', t.value, src); commit('Unlock flag', { noRender: true }); drawArrows(); repaintLocks(); });
       t.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') t.blur(); });
-      val.push(h('div', { class: 'gb-col1' }, t, dl, h('small', {}, 'Set it with a rule: "remember …" (any level)')));
+      val.push(h('div', { class: 'gb-col1' }, t, dl, h('small', {}, 'Set it in Story, an RPG quest or a rule. Use game-wide Story flags in travel memory.')));
     } else if (k === 'world') {
       const sel = h('select', { class: 'gb-select' }, g.worlds.filter((x) => x.id !== target && !x.levels.includes(target)).map((x) => h('option', { value: x.id, selected: cur.world === x.id }, x.name)));
       sel.addEventListener('change', () => { setNeedKind(g, target, 'world', sel.value, src); commit('Unlock world', { noRender: true }); drawArrows(); repaintLocks(); });
@@ -1116,4 +1120,4 @@ function paintLauncher(el, ed) {
 }
 export { levelCode, runDoctorNow };
 // Level Settings ▸ Kits while a game level is open: the kit belongs to the whole game
-export function setGameKit(kit, on) { if (!S.game) return false; if (on) S.game.systems[kit] = S.game.systems[kit] || true; else delete S.game.systems[kit]; commit((on ? 'Kit on: ' : 'Kit off: ') + kit, { noRender: !S.open }); return true; }
+export function setGameKit(kit, on) { if (!S.game) return false; setProjectKit(S.game, kit, on); commit((on ? 'Kit on: ' : 'Kit off: ') + kit, { noRender: !S.open }); return true; }

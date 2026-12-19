@@ -60,6 +60,26 @@ export function writeSave(gameId, slot, data) {
   const k = saveKey(gameId, slot); const s = JSON.stringify({ ...data, created: data.created || Date.now(), savedAt: Date.now() }); memStore.set(k, s); // determinism-ok: save metadata
   try { localStorage.setItem(k, s); return true; } catch (e) { return false; }
 }
+// New Game Plus is a creation, never an update. Check actual storage again
+// after the file picker, including malformed or pre-timestamp old saves. A
+// refused write must leave the slot available instead of creating a mirror.
+export function canCreateFile(gameId, slot) {
+  if (!gameId || !Number.isInteger(slot) || slot < 0 || slot > 2) return false;
+  const key = saveKey(gameId, slot);
+  try { return !memStore.has(key) && localStorage.getItem(key) == null; }
+  catch (err) { return false; }
+}
+export function createNewFile(gameId, slot, data) {
+  if (!canCreateFile(gameId, slot)) return false;
+  const key = saveKey(gameId, slot);
+  try {
+    const now = Date.now(); // determinism-ok: save metadata
+    const text = JSON.stringify({ ...data, created: now, savedAt: now });
+    localStorage.setItem(key, text);
+    memStore.set(key, text);
+    return true;
+  } catch (err) { return false; }
+}
 export function deleteSave(gameId, slot) { const k = saveKey(gameId, slot); memStore.delete(k); try { localStorage.removeItem(k); } catch (e) {} return true; }
 export function listSaves(gameId, slots = 3) { return Array.from({ length: slots }, (_, i) => readSave(gameId, i)); }
 export function copySave(gameId, from, to) { const d = readSave(gameId, from); if (!d || from === to) return false; writeSave(gameId, to, d); return true; }

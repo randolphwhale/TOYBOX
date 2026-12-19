@@ -465,11 +465,12 @@ function registeredSections(ui, ed, lvl, st) {
 }
 function kitsSection(ui, ed, st) {
   const g = currentGame(); const inGame = !!(g && editingLevel() && g.levels[editingLevel()]);
-  const on = (k) => (inGame ? !!g.systems?.[k] : Array.isArray(st.kits) && st.kits.includes(k));
+  const selected = Array.isArray(st.kits) ? st.kits : Object.keys(st.kits || {}).filter(k => st.kits[k]);
+  const on = (k) => (inGame ? !!g.systems?.[k] : selected.includes(k));
   const toggle = (k) => {
     const v = !on(k);
     if (inGame) { setGameKit(k, v); ui.refreshLevel?.(); return; }
-    const cur = Array.isArray(st.kits) ? st.kits : []; const n = v ? [...cur, k] : cur.filter((x) => x !== k);
+    const n = v ? [...selected, k] : selected.filter((x) => x !== k);
     ed.setSettings({ kits: n.length ? n : undefined }, (v ? 'Kit on: ' : 'Kit off: ') + (KIT_INFO[k]?.label || k));
   };
   return sec('Kits', h('p', { class: 'tb-row-note', style: { marginTop: 0, marginLeft: 0, maxWidth: 'none', textAlign: 'left' } }, inGame ? `Kits of the whole game “${g.title}”: they switch on game systems for every level.` : 'Switch on whole game systems for this level.'),

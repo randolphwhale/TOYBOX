@@ -9,10 +9,11 @@ const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '_');
 (function installVocab() {
   registerTriggers({
     levelReached: { fam: 'RPG', label: 'the hero reaches level GROUP', slots: ['group'] },
+    questReply: { fam:'RPG', label:'a reply is chosen in quest GROUP', slots:['group','branch'] },
     questDone: { fam: 'RPG', label: 'the quest GROUP is finished', slots: ['group'] },
     questStep: { fam: 'RPG', label: 'the quest GROUP moves on a step', slots: ['group'] },
     chestOpened: { fam: 'RPG', label: 'a loot chest GROUP is opened', slots: ['group'] },
-  }, ['questStep', 'chestOpened']);
+  }, ['questStep','questReply','chestOpened']);
   registerAction('giveXp', (X, a) => { const k = X.ctx.kits?.rpg; if (k) k.giveXp(Math.max(0, Math.round(+(a.n ?? a.value) || 0)), 'rule'); });
   registerAction('startQuest', (X, a) => { const k = X.ctx.kits?.rpg; if (k) { const v = String(a.value ?? a.quest ?? ''); const w = norm(v); for (const [id, d] of k.quests) if (id === v || norm(d.name) === w) { k.startQuest(id); break; } } });
   registerAction('giveRpgItem', (X, a) => { const k = X.ctx.kits?.rpg; if (k) k.addItem(String(a.value ?? a.item ?? ''), Math.max(1, Math.round(+a.n || 1))); });
@@ -29,7 +30,7 @@ try {
   const fitWin = (win) => { const fit = () => { try { const r = win.getBoundingClientRect(); const vw = window.innerWidth; if (r.width && r.right > vw - 8) win.style.left = Math.max(8, vw - r.width - 8) + 'px'; } catch (e) {} }; try { requestAnimationFrame(fit); setTimeout(fit, 120); setTimeout(fit, 400); } catch (e) {} };
   registerPanel({
     id: 'rpg', title: 'RPG', icon: 'star', dock: 'float', order: 70, keywords: 'rpg quest quests loot table stats level xp journal companion',
-    tip: 'RPG layer: quests (14 step types), loot tables and the level\'s RPG settings',
+    tip: 'RPG layer: quests (17 step types), loot tables and the level\'s RPG settings',
     build(el, ed) { const win = el.parentElement; if (win) { win.style.width = 'min(860px, 94vw)'; win.style.maxHeight = '86vh'; fitWin(win); } el.textContent = 'Loading the RPG tools...'; withKit((k) => { el.textContent = ''; el.__view = k.buildEditor(el, ed); }); },
     onShow(el) { if (el.parentElement) fitWin(el.parentElement); el.__view?.render?.(); },
   });

@@ -131,14 +131,16 @@ class QuestGiver extends NPC {
   get rpgQuestId() {
     const r = R(this.ctx); const ids = this.questIds(); if (!r || !ids.length) return null;
     for (const id of ids) { const st = r.questState(id); if (st === 'active') return id; }
-    for (const id of ids) { const st = r.questState(id); if (st === 'none') return id; }
+    for (const id of ids) if (r.questState(id) === 'none' && r.canStartQuest(id)) return id;
+    for (const id of ids) if (r.canStartQuest(id)) return id;
+    for (const id of ids) if (r.questState(id) === 'none') return id;
     return ids[ids.length - 1];
   }
   set rpgQuestId(v) { /* computed */ }
   interact() {
     const r = R(this.ctx), id = this.rpgQuestId;
     if (!r || !id) return super.interact();
-    if (r.questState(id) === 'done' && this.dialogueName) return super.interact();
+    if (r.questState(id) === 'done' && !r.canStartQuest(id) && this.dialogueName) return super.interact();
     const tree = r.giverTalk(this, id);
     if (!tree) return super.interact(); // a Talk / Bring step to this villager: the finished talk completes it
     this._talkTree(tree);
@@ -153,7 +155,7 @@ class Companion extends NPC {
     super(part, ctx, compRec(a));
     this.arch = a; this.archId = a.id; this.isRecruit = true;
     if (!str(part, 'name', '')) this.displayName = a.label;
-    this.rpgKey = str(part, 'key', '') || part.$pid || (part.spawned ? a.id : part.id) || a.id;
+    this.rpgKey = str(part, 'key', '').trim() || part.$pid || (part.spawned ? a.id : part.id) || a.id;
     this.joinCost = Math.max(0, Math.round(num(part, 'cost', 0))); this.joinLevel = Math.max(0, Math.round(num(part, 'minLevel', 0)));
     this.tags.push('companion', a.role, a.id);
     this.joined = false; this.wanderR = Math.min(this.wanderR, 2);
@@ -507,6 +509,7 @@ class Drop extends Entity {
     super(part, ctx, { colliders: [] });
     this.drop = part.props?.drop || null; this.isRpgDrop = true; this.vel = new THREE.Vector3(); this.t = 0; this.landed = false; this.magnet = false; this.got = false;
     this.spin = this.object3D.userData.refs?.spin || null; this.beam = this.object3D.userData.refs?.beam || null;
+    if (this.beam && ctx.kits?.rpg?.cfg?.beams === false) this.beam.visible = false;
   }
   update(dt, ctx) {
     this.t += dt; const p = ctx.player;
@@ -517,7 +520,7 @@ class Drop extends Entity {
       if (this.t > 2.5 || this.pos.y < (ctx.world?.killY ?? -50) + 2) { this.landed = true; this.magnet = true; }
     }
     if (this.spin) { this.spin.rotation.y += dt * 3; this.spin.position.y = this.landed ? 0.1 + Math.sin(this.t * 3) * 0.08 : 0; }
-    if (this.beam) this.beam.material.opacity = 0.25 + Math.sin(this.t * 4) * 0.1;
+    if (this.beam?.visible) this.beam.material.opacity = 0.25 + Math.sin(this.t * 4) * 0.1;
     if (!p || p.dead || this.got) return;
     const tx = p.pos.x, ty = p.pos.y + 0.8, tz = p.pos.z; const d = Math.hypot(tx - this.pos.x, ty - this.pos.y, tz - this.pos.z);
     if (this.t > 0.6 && (d < 3 || this.magnet || (this.landed && this.t > 1.2 && d < 12))) {
@@ -590,6 +593,7 @@ const defs = [
       archetype: S('Companion', RPG_ARCHETYPES.map((a) => a.id), 'retired_knight', RPG_ARCHETYPES.map((a) => `${a.id}: ${a.label} (${ROLE_LABEL[a.role]})`).join(' | ')),
       name: T('Name', '', 'Empty = the companion\'s own name'),
       look: S('Palette', ['', ...STYLE_OPTS], '', 'Empty = their own colours'),
+      key: T('Companion key', '', 'Use a unique name such as bram in Story paths. The same key in another level identifies the returning companion. Blank uses this placement ID.'),
       cost: N('Price (sparks)', 0, 0, 999, 5, 'Sparks to hire them (0 = joins for free)'),
       minLevel: N('Needs level', 0, 0, 50, 1, 'Joins only heroes of this level or more'),
       wander: N('Wander radius', 1.5, 0, 10, 0.5, 'How far they stroll before joining'),
