@@ -42,6 +42,44 @@ function targetPoint(ctx,actor,height,out){
   if(g)return g.aimPoint(actor,height,out);
   return out.copy(actor.pos).setY(actor.pos.y+height);
 }
+// Steering by lerp + normalisation never turns when a toss is exactly
+// outbound. Bank through that half-turn about local up, then close in
+// faster as the target crosses our path. A dead-vertical shot banks on X.
+const turnAxis = new THREE.Vector3();
+function pursue(shot, delta, distance, speed, rate, dt){
+  const v=shot.body.vel;
+  if(!speed||distance<1e-6)return;
+  const towards=_d.copy(delta).divideScalar(distance);
+  if(v.lengthSq()<1e-8){v.copy(towards).multiplyScalar(speed);return}
+  v.normalize();
+  // Ease into the bank to preserve the reach of an ordinary toss.
+  const dot=v.dot(towards),bank=dot<0?Math.max(.14,Math.sqrt(Math.max(0,1-dot*dot))):1;
+  const turn=Math.min(Math.PI,dt*Math.max(rate*bank,speed/distance-1.5));
+  if(dot>=-.8)shot._bankAxis=null;
+  if(dot>=Math.cos(turn)){v.copy(towards).multiplyScalar(speed);return}
+  const axis=turnAxis.crossVectors(v,towards);
+  if(dot<-.8){
+    // A chamber seam may turn "up" half way through a bank. Keep its
+    // original world plane until pursuit has an unambiguous direction.
+    const frame=shot.ctx.worldRef?.gravity?.inFrame;
+    if(shot._bankAxis){
+      axis.copy(shot._bankAxis);
+      if(frame)axis.applyQuaternion(frame.inv);
+    }else{
+      const sign=axis.y<-.0001?-1:1;
+      if(Math.abs(v.y)<.96)axis.set(0,sign,0);
+      else axis.set(1,0,0);
+      shot._bankAxis=axis.clone();
+      if(frame)shot._bankAxis.applyQuaternion(frame.q);
+    }
+    axis.addScaledVector(v,-axis.dot(v));
+    if(axis.lengthSq()<1e-8){
+      if(Math.abs(v.y)<.96)axis.set(0,1,0).addScaledVector(v,-v.y);
+      else axis.set(1,0,0).addScaledVector(v,-v.x);
+    }
+  }
+  v.applyAxisAngle(axis.normalize(),turn).multiplyScalar(speed);
+}
 export class ProjectileEntity extends Actor {
   constructor(part, ctx, rec) {
     // Instance changes must never mutate the shared weapon definition.
@@ -162,12 +200,19 @@ export class ProjectileEntity extends Actor {
     if (!this.returning && this.age > r.life * 0.45) this.returning = true;
     if (this.returning && o?.pos) {
       const sp = Math.max(r.speed, v.length());
-      targetPoint(ctx,o,1,_t).sub(this.pos);
+      targetPoint(ctx,o,1,_t).sub(this.center(_o));
       const d = _t.length();
-      if (d < 0.9 || this.age > r.life * 2.5) { try { ctx.audio?.play('pickup', { pos: this.pos, pitch: 1.4, volume: 0.5 }); } catch (e) {} this.caught = true; if (d < 0.9) { try { this._cbCatch?.(); } catch (e) {} } this.destroy(); return true; }
+      pursue(this,_t,d,sp,6,dt);
+      // Fast recalls may cross the hand completely in a single tick.
+      const toHand=sp>0?Math.min(dt,Math.max(0,v.dot(_t)/(sp*sp))):0;
+      if (_d.copy(_t).addScaledVector(v,-toHand).lengthSq()<.81) {
+        this.pos.addScaledVector(v,toHand);
+        try { ctx.audio?.play('pickup', { pos: this.pos, pitch: 1.4, volume: 0.5 }); } catch (e) {}
+        this.caught=true;try { this._cbCatch?.(); } catch (e) {}
+        this.destroy();return true;
+      }
+      if(this.age>r.life*2.5){this.destroy();return true}
       if (this._cbRecallDrag) { for (const e of ctx.world.entitiesInRadius(this.pos, 1.2, (x) => x.isEnemy && !x.dead && x.body?.vel) || []) { e.body.vel.x = _t.x * 0.5; e.body.vel.z = _t.z * 0.5; } }
-      _t.divideScalar(d).multiplyScalar(sp);
-      v.lerp(_t, Math.min(1, dt * 6)).setLength(sp);
       this.hitSet.clear?.();
     } else v.multiplyScalar(Math.max(0, 1 - dt * 1.2));
     return false;
@@ -177,10 +222,10 @@ export class ProjectileEntity extends Actor {
     const v = this.body.vel, sp = Math.max(this.rec.speed, v.length()), tgt = this._cbPath[0];
     this.life = Math.max(this.life, 1);
     if (!tgt || tgt.dead || tgt.alive === false) { this._cbPath.shift(); if (!this._cbPath.length) { this._cbReturn = true; this.returning = true; this._cbPath = null; } return false; }
-    targetPoint(ctx,tgt,(tgt.body?.height ?? 1)*.5,_t).sub(this.pos);
+    targetPoint(ctx,tgt,(tgt.body?.height ?? 1)*.5,_t).sub(this.center(_o));
     const d = _t.length();
     if (d < 0.8) { this._cbPath.shift(); this.hitSet.delete(tgt); if (!this._cbPath.length) { this._cbReturn = true; this.returning = true; this._cbPath = null; } return false; }
-    v.lerp(_t.divideScalar(d).multiplyScalar(sp), Math.min(1, dt * 9)).setLength(sp);
+    pursue(this,_t,d,sp,9,dt);
     if (this.age > 8) { this._cbPath = null; this._cbReturn = true; this.returning = true; }
     return false;
   }
