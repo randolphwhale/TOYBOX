@@ -92,7 +92,7 @@ function make(h,kind,side,coat,geometry){
    state.tips=[-1,1].map(sign=>{
     const pin=new Group();root.add(pin);pin.position.set(.043*sign,.015,-.05);
     block(.053,.077,.112,coat,0,.016,-.036,pin);
-    cap(.004,.034,.102,cream,-.005*sign,.021,-.109,pin).rotation.y=.43*sign;
+    cap(.003,.023,.102,cream,-.02*sign,.021,-.131,pin).rotation.set(-Math.PI/2,.43*sign,0,'YXZ');
     return pin;
    });
   }else if(kind==='wheels'){
@@ -105,8 +105,12 @@ function make(h,kind,side,coat,geometry){
    }
   }else if(kind==='fins'){
    for(let j=0;j<4;j++){
-    const t=sphere(.045,j===3?cream:coat,side*(.008+j*.029),.03+j*.014,-.04+j*.029);
-    t.scale.set(.88,1.8-j*.17,.73);t.rotation.z=-side*(.34+j*.13);
+    const t=sphere(.046,j===3?cream:coat,side*(.011+j*.038),.056+j*.014,-.075+j*.019);
+    t.scale.set(.83,2.6-j*.15,.6);t.rotation.set(-.59,.24*side,-side*(.4+j*.19));
+    if(j!==3){
+     const vane=sphere(.008,j===0?cream:mint,0,.011,.04,t);
+     vane.scale.set(.8,3,.9);
+    }
    }
   }else{
    for(let j=-1;j<=1;j++){
