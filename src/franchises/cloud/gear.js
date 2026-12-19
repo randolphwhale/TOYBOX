@@ -1,3 +1,4 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
 // cloud gear: projectiles (enemy + player) and weapons/tools. Cadet Sabre, Flare Pistol (ignites sails, signals a channel),
 // Grapnel Bow (grapple), Wing Pack (back glider with three flaps), Storm Bottle (throwable lightning), Signal Flags (call a cadet
 // wingmate), Anchor Flail, Gust Bellows Gun, Boarding Pike, Rivet Carbine, Sky Shield.
@@ -66,8 +67,10 @@ export const cadetSabre = W({ id: 'cloud_cadet_sabre', label: 'Cadet Sabre', kin
 export const flarePistol = W({ id: 'cloud_flare_pistol', label: 'Flare Pistol', kind: 'ranged', projectile: 'cloud_flare', fireRate: 1.6, color: 0xff5a2a, tags: ['pistol', 'flare', 'fire', 'ranged', 'signal'],
   description: 'Fat-barrelled signal pistol: burning flares set foes alight and BURN AWAY Storm Sails. Each shot also pulses the "flare" channel F (signal allies and doors)', muzzle: [0, 0.08, 0.4], sfx: { fire: 'fire' },
   passive: (player, ctx) => { const now = ctx.time || 0; if (player._cloudFlareT && now - player._cloudFlareT > 0.5) { player._cloudFlareT = 0; try { ctx.signals?.set('F', false); } catch (e) {} } },
-  onUse: (player, ctx, aim) => { const now = ctx.time || 0; if ((player._cloudFlareCd ?? -9) > now) return; player._cloudFlareCd = now + 0.6;
-    const dir = aim?.dir ? aim.dir.clone() : new THREE.Vector3(Math.sin(player.yaw), 0.15, Math.cos(player.yaw)); ctx.combat?.fire?.('cloud_flare', { dir, owner: player }); sfx(ctx, 'fire', { pitch: 1.4 });
+  onUse: (player, ctx, aim) => { const now = ctx.time || 0; if ((player._cloudFlareCd ?? -9) > now) return; player._cloudFlareCd = now + .96/(ctx.equipment?.activeRec?.fireRate||1.6);
+    const d=aim?.dir?.clone()??new THREE.Vector3(Math.sin(player.yaw),.15,Math.cos(player.yaw));
+    ctx.combat?.fire?.('cloud_flare',weaponShot(ctx,player,undefined,d));
+    sfx(ctx, 'fire', { pitch: 1.4 });
     try { ctx.signals?.set('F', true); player._cloudFlareT = now; } catch (e) {} },
   buildMesh: mk((kit, F) => { const g = kit.group(); const grip = kit.box(0.08, 0.2, 0.1, F.m('woodDark')); grip.position.set(0, -0.15, -0.05); grip.rotation.x = 0.3; g.add(grip); const barrel = cylC(kit, 0.07, 0.06, 0.4, F.m('cadet'), 10); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.0, 0.18); g.add(barrel); const muz = torusC(kit, 0.07, 0.02, F.m('gold'), undefined, 10); muz.position.z = 0.38; g.add(muz); return g; }) });
 export const grapnelBow = W({ id: 'cloud_grapnel_bow', label: 'Grapnel Bow', kind: 'tool', tool: 'grapple', range: 24, color: 0xc87a3a, tags: ['grapple', 'hook', 'bow', 'traversal', 'boarding'],
