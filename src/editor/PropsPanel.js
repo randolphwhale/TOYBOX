@@ -990,7 +990,10 @@ function brushPanel(ui, ed, kids, acts) {
   const bool = (v, commit) => control({ type: 'bool' }, [v], { live: () => {}, commit });
   if (ed.tool === 'path') {
     const d = ed.def(ed.placeType); const n = ed.pathPts.length;
-    kids.push(h('div', { class: 'tb-ph' }, ui.thumbEl(d, 52), h('div', {}, tag('Line brush'), h('h3', {}, d?.label ?? ed.placeType), h('p', {}, n ? `${n} point${n === 1 ? '' : 's'} • ${ed.pathSamplesFor(ed.pathPts).length} parts so far` : 'Click in the world to drop points.'))));
+    const paint = ed.placeType === 'polygon_decor' ? ed.placePart().props : null;
+    const thumb = paint ? designThumb(paint.$art, paint.$look, 52) : ui.thumbEl(d, 52);
+    const name = paint ? readArtwork(paint.$art).art.name : d?.label ?? ed.placeType;
+    kids.push(h('div', { class: 'tb-ph' }, thumb, h('div', {}, tag('Line brush'), h('h3', {}, name), h('p', {}, n ? `${n} point${n === 1 ? '' : 's'} • ${ed.pathSamplesFor(ed.pathPts).length} parts so far` : 'Click in the world to drop points.'))));
     kids.push(sec('Line',
       row('Spacing', [num({ min: 0.5, max: 12, soft: [0.5, 12], hard: [0.1, 64], step: 0.25, unit: 'm' }, ed.pathStep(), (v) => ed.setPathSpacing(v), 'spacing'),
         h('button', { class: 'tb-iconbtn' + (ed.pathSpacing ? '' : ' on'), 'data-tip': 'Automatic spacing', 'data-sub': 'Based on the part size', onclick: () => { ed.pathSpacing = 0; ed.refreshHover(); ui.schedulePanel(true); } }, 'Auto')], false, 'Distance between copies along the line. Type a value past the slider for wide spacing.'),
@@ -1004,7 +1007,11 @@ function brushPanel(ui, ed, kids, acts) {
   }
   const types = ed.scatterTypes(); const o = ed.scatterOpt;
   kids.push(h('div', { class: 'tb-ph' }, h('div', { class: 'tb-thumb', style: { background: '#efe8ff', color: '#8a5cf6' }, html: icon('scatter', 30) }), h('div', {}, tag('Scatter brush'), h('h3', {}, types.length > 1 ? `Mix of ${types.length} parts` : ed.def(types[0])?.label ?? 'Pick a part'), h('p', {}, 'Drag across the world to sprinkle parts.'))));
-  kids.push(sec('Scatter mix', h('div', { class: 'tb-scatmix' }, types.map((id) => { const d = ed.def(id); return h('div', { class: 'tb-scatchip' }, ui.thumbEl(d, 34), h('span', {}, d?.label ?? id),
+  kids.push(sec('Scatter mix', h('div', { class: 'tb-scatmix' }, types.map((id) => {
+    const d = ed.def(id), paint = id === 'polygon_decor' ? ed.scatterDrawing().props : null;
+    const thumb = paint ? designThumb(paint.$art, paint.$look, 34) : ui.thumbEl(d, 34);
+    const name = paint ? readArtwork(paint.$art).art.name : d?.label ?? id;
+    return h('div', { class: 'tb-scatchip' }, thumb, h('span', {}, name),
     types.length > 1 ? h('button', { class: 'tb-x', 'data-tip': 'Remove from the mix', html: icon('close', 13), onclick: () => ed.toggleScatter(id) }) : null); })),
   h('p', { class: 'tb-row-note' }, 'Click parts in the palette to add them to the mix or take them out.')));
   kids.push(sec('Brush',

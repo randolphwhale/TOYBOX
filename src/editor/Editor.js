@@ -5,7 +5,7 @@ import { GRID, HEIGHT_STEP } from '../core/constants.js';
 import { clamp, partYaw, wrapAngle } from '../core/math.js';
 import { sampleLevel as builtinSample } from '../sampleLevel.js';
 import { EditorScene, defSize, footprint, partBase } from './EditorScene.js';
-import { drawingBrush } from './PolygonLibrary.js';
+import { currentDrawingProps, drawingBrush } from './PolygonLibrary.js';
 import { dress } from '../gfx/appearance.js';
 import { EditorCamera } from './EditorCamera.js';
 import { History, AddParts, RemoveParts, PatchParts, ReplaceLevel, SetSettings, SetExt, Batch, xform } from './History.js';
@@ -243,6 +243,7 @@ export class Editor {
     if (t === 'scatter' && !this.scatterTypes().length) { this.ui.toast('Pick a part to scatter first (trees, rocks, flowers…)', 'info'); this.ui.flashPalette(); return; }
     if ((t === 'path' || t === 'scatter') && this.def(this.placeType)?.isTemplate) { this.ui.toast('Brushes work with single parts, not templates or stamps', 'info'); return; }
     if (t === 'scatter' && !this.scatterSet.length && this.placeType) this.scatterSet = [this.placeType];
+    if (t === 'scatter' && this.placeType === 'polygon_decor' && this.placeProps.$art && !this.scatterSet.includes(this.placeType)) this.toggleScatter(this.placeType);
     if (t !== this.tool) this.sound('tool');
     this.cancelGesture(); if (t !== 'path') this.cancelPath?.();
     const prev = this.customTool();
@@ -257,6 +258,11 @@ export class Editor {
   }
   pickType(id, opts = {}) {
     const def = this.def(id); if (!def) return;
+    // A scatter mix keeps one entry per catalogue type. Keep the actual
+    // drawing in that entry when a tree or flower joins the mix.
+    if (this.placeType === 'polygon_decor' && this.scatterSet.includes(this.placeType) && id !== this.placeType) {
+      this.scatterDesign = { ...this.placePart(), source: this.drawingSource };
+    }
     this.placeType = id;
     this.drawingSource = opts.drawingSource;
     this.placeProps = opts.props ? structuredClone(opts.props) : {};
@@ -265,7 +271,9 @@ export class Editor {
     const ct = this.customTool();
     if (ct?.onPick) { try { ct.onPick(id, this); } catch (err) { console.warn('[Editor] tool pick failed', err); } this.ui.refreshTools(); this.ui.refreshPalette(); this.ui.schedulePanel(true); return; }
     if (ct) { try { ct.deactivate?.(this); } catch (err) { console.warn('[Editor] tool deactivate failed', err); } this.tool = 'place'; }
-    if (this.tool === 'scatter' && !opts.fromEyedropper) { if (def.isTemplate) { this.ui.toast('Scatter works with single parts: switched to Place', 'info'); this.tool = 'place'; } else this.toggleScatter(id); }
+    if (this.tool === 'scatter' && id === 'polygon_decor' && opts.fromEyedropper) {
+      if (!this.scatterSet.includes(id)) this.toggleScatter(id);
+    } else if (this.tool === 'scatter' && !opts.fromEyedropper) { if (def.isTemplate) { this.ui.toast('Scatter works with single parts: switched to Place', 'info'); this.tool = 'place'; } else this.toggleScatter(id); }
     else if (this.tool === 'path' && def.isTemplate) { this.ui.toast('Paths use single parts: switched to Place', 'info'); this.tool = 'place'; this.cancelPath(); }
     else if (this.tool !== 'paint' && this.tool !== 'path' && this.tool !== 'scatter') this.tool = 'place';
     this.cancelGesture(); this.clearSelection();
@@ -276,11 +284,8 @@ export class Editor {
     // A large drawing can have 1,536 points. Keep the brush's immutable
     // artwork through pointer motion. Placement still clones each new part.
     const drawing = this.placeType === 'polygon_decor';
-    const props = drawing ? { ...this.placeProps } : this.defaultProps(this.def(this.placeType), this.placeProps);
-    if (drawing && this.drawingSource && props.$art?.id) {
-      const live = this.store.get(this.drawingSource)?.props?.$art;
-      if (live?.id === props.$art.id) props.$art = live;
-    }
+    const props = drawing ? currentDrawingProps(this.placeProps, this.drawingSource && this.store.get(this.drawingSource))
+      : this.defaultProps(this.def(this.placeType), this.placeProps);
     return { type: this.placeType, pos: [0, 0, 0], rot: this.placeRot, yaw: this.placeYaw, scale: [...this.placeScale], props };
   }
   refreshGhostType() {
