@@ -1,8 +1,10 @@
-import {startPulse,drawPulse} from '../../play/pulseMesh.js';
+import {startPulse,drawPulse,pulseMesh} from '../../play/pulseMesh.js';
 // Starhopper Squadron enemies. Every foe shares StarFoe (hp, resist/weak, shield-projector bubble, shooting helpers).
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, num, styleFor } from '../../parts/enemies_base.js';
 import { Patroller } from '../../parts/enemies_ai.js';
+import { shaftContact } from '../../parts/clockworkContacts.js';
+import { homeLevel, surfaceHeight, surfaceSite, surfaceLine, hitsLine, strikeGuide, sweepTube, drawSweep } from '../../parts/bossPath.js';
 import { capsuleHitsPlayer } from '../../parts/mech_util.js';
 import { MASK } from '../../core/constants.js';
 import { SF, ringFlat, saucer, visor, antenna, thruster, glowMat, glassMat, at, rockLump, CYAN, ORANGE, NAVY, RED, LIME, VIOLET } from './models.js';
@@ -59,7 +61,12 @@ export class StarFoe extends EnemyBase {
     try { this.ctx.combat?.fire?.(proj, { from: f, dir: d, owner: this, speedMul }); } catch (e) {}
     this.sfx('laser', { pitch: 1.2 + Math.random() * 0.2, volume: 0.6 }); this.fx('muzzle', f, { count: 3, size: 0.4, color: RED });
   }
-  hover(dt, targetY, k = 6) { const v = this.body.vel; v.y += ((targetY - this.pos.y) * k - v.y) * Math.min(1, dt * 5); }
+  hover(dt, targetY, k = 6) {
+    // All Star hover targets use home.y + altitude.
+    targetY += homeLevel(this) - this.home.y;
+    const v = this.body.vel;
+    v.y += ((targetY - this.pos.y) * k - v.y) * Math.min(1, dt * 5);
+  }
   // the shield-projector bubble (lazily created, shared look)
   updateShield(dt) {
     if (this.shieldT > 0) this.shieldT -= dt;
@@ -467,8 +474,9 @@ class VanguardWalker extends StarFoe {
   think(dt) {
     const d = this.toPlayer(_a);
     if (this.state === 'idle') { this.stopH(dt); if (d < this.aggro) { this.setState('walk'); this.showAlert(); this.sfx('roar', { pitch: 0.6 }); } return; }
-    if (this.state === 'stun') { this.stopH(dt, 30); this.glow = 0; if (this.stateT > 2) this.setState('walk'); return; }
-    if (this.state === 'walk') {
+    // The walker is stunned, not the shock front already in flight.
+    if (this.state === 'stun') { this.stopH(dt, 30); this.glow = 0; if (this.stateT > 2) this.setState('walk'); }
+    else if (this.state === 'walk') {
       this.turnToPlayer(1.4, dt); if (d > 3 && !this.ledgeAhead(0.6)) this.walk(1.8); else this.stopH(dt);
       if ((this.cd -= dt) <= 0 && d < 14) { this.setState('crouch'); this.cd = rnd(3.5, 4.5); }
       if ((this.fireCd -= dt) <= 0 && d > 5) { this.fireCd = rnd(2, 3); for (const s of [-0.12, 0, 0.12]) { const dir = this.aim(new THREE.Vector3()); dir.applyAxisAngle(_c.set(0, 1, 0), s); this.shoot('star_enemy_bolt', dir, this.center(new THREE.Vector3()).setY(this.pos.y + 2.6 * this.sc)); } }
@@ -484,11 +492,15 @@ class VanguardWalker extends StarFoe {
   wave() {
     this.shake(0.6, 400); this.sfx('pound'); this.fx('dust', this.pos, { count: 20, speed: 6 });
     let w = this.waves.find((x) => !x.on);
-    if (!w) { const kit = this.ctx.kit; if (!kit) return; const m = ringFlat(kit, 1, 0.08, kit.mat(ORANGE, { transparent: true, opacity: 0.8, emissive: ORANGE, depthWrite: false })); m.castShadow = false; w = { m }; this.addFx(m); this.waves.push(w); }
-    Object.assign(w, { front:startPulse(this,.5), on: true, r: 0.5, x: this.pos.x, y: this.pos.y, z: this.pos.z, hit: false }); w.m.visible = true; w.m.position.set(w.x, w.y + 0.05, w.z);
+    if (!w) {
+      const mat = new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, depthWrite: false });
+      w = { m: this.addFx(pulseMesh(mat, true)) }; this.waves.push(w);
+    }
+    Object.assign(w, { front:startPulse(this,.5), on: true, r: 0.5 });
   }
   onHurt() { this.setState('stun'); this.sfx('clang', { pitch: 0.6 }); this.fx('star', this.center(), { count: 8 }); }
-  onDeath() { this.fx('fire', this.center(), { count: 30, speed: 7 }); this.shake(0.6, 500); const drop = this.props.drop ?? 'big_coin'; if (drop !== 'none') try { this.ctx.spawn?.(drop, { pos: [this.pos.x, this.pos.y + 0.5, this.pos.z], props: { pop: true } }); } catch (e) {} }
+  onActiveChange(on) { if (!on) for (const w of this.waves) w.m.visible = false; }
+  onDeath() { this.onActiveChange(false); this.fx('fire', this.center(), { count: 30, speed: 7 }); this.shake(0.6, 500); const drop = this.props.drop ?? 'big_coin'; if (drop !== 'none') try { this.ctx.spawn?.(drop, { pos: [this.pos.x, this.pos.y + 0.5, this.pos.z], props: { pop: true } }); } catch (e) {} }
   animate() {
     const legs = this.rig.legs; if (legs) legs.forEach((l, i) => { l.rotation.x = this.state === 'walk' ? Math.sin(this.t * 4 + i * Math.PI) * 0.35 : 0; });
     if (this.rig.hatch) this.rig.hatch.rotation.x = this.state === 'stun' ? -0.9 : 0;
@@ -508,7 +520,12 @@ class TugPax extends StarFoe {
     }
     this.hover(dt, this.home.y + 1.0 + Math.sin(this.t * 2) * 0.2); this.turnToPlayer(4, dt);
   }
-  onDeath() { this.fx('fire', this.center(), { count: 20 }); }
+  cutBeam() {
+    const beam = this.beam || this.partner?.beam;
+    if (beam) beam.visible = false;
+  }
+  onActiveChange(on) { if (!on) this.cutBeam(); }
+  onDeath() { this.cutBeam(); this.fx('fire', this.center(), { count: 20 }); }
   animate(dt) { if (this.rig.prop) this.rig.prop.rotation.y += dt * 14; }
 }
 class TwinTugs extends TugPax {
@@ -517,23 +534,41 @@ class TwinTugs extends TugPax {
     if (!this.spun) {
       this.spun = true;
       const p = this.ctx.spawn?.('star_tug_pax', { pos: [this.pos.x, this.pos.y, this.pos.z], props: { hp: this.maxHp } });
-      if (p) { p.partner = this; this.partner = p; this.center0.copy(this.home); this.pos.x += 0; }
+      if (p) { p.partner = this; this.partner = p; this.center0.copy(this.home); }
     }
     const P = this.partner && this.partner.alive && !this.partner.dead ? this.partner : null;
     if (P) {
+      if (P.inactive) { this.cutBeam(); this.stopH(dt, 12); return; }
       this.ang += dt * (0.45 + (this.maxHp * 2 - this.hp - P.hp) * 0.08);
       const a = this.ang; this.body.vel.x = (this.center0.x + Math.sin(a) * this.R - this.pos.x) * 4; this.body.vel.z = (this.center0.z + Math.cos(a) * this.R - this.pos.z) * 4;
       this.hover(dt, this.home.y + 1.0 + Math.sin(this.t * 2) * 0.2); this.turnToPlayer(4, dt);
-      // tether beam
-      const A = this.center(_b), Bp = P.center(_c);
-      if (capsuleHitsPlayer(this.ctx, A, Bp, 0.18)) this.hurtPlayer(1, 1.2, _d.copy(A).add(Bp).multiplyScalar(0.5));
-      this.beamTo(A, Bp);
       if ((this.fireCd -= dt) <= 0 && this.toPlayer() < 16) { this.fireCd = rnd(2.5, 3.5); this.shoot('star_plasma_orb'); }
     } else { this.beamTo(null); super.think(dt); }
   }
+  update(dt, ctx = this.ctx) {
+    super.update(dt, ctx);
+    const p = this.partner;
+    if (this.dead || this.dying || !p?.alive || p.dead || p.dying || p.inactive || this.frozenT > 0) {
+      this.cutBeam();
+      return;
+    }
+    // Hitstop can pause a tug's steering while its partner keeps moving.
+    // Resolve the live endpoints even on those frames.
+    const start = this.center(_b);
+    const end = ctx.worldRef?.gravity?.aimPoint(p, p.body.height * 0.5, _c) || p.center(_c);
+    if (shaftContact(ctx, ctx.player, start, end, 0.18)) this.hurtPlayer(1, 1.2, _d.copy(start).add(end).multiplyScalar(0.5));
+    this.beamTo(start, end);
+  }
+  onActiveChange(on) {
+    super.onActiveChange(on);
+    const p = this.partner;
+    if (!p?.alive || p.dead) return;
+    if (!on && !p.inactive) this.parked = p.setActive(false, { fx: false });
+    if (on && this.parked) { this.parked = false; p.setActive(true, { fx: false }); }
+  }
   beamTo(A, Bp) {
     if (!A) { if (this.beam) this.beam.visible = false; return; }
-    if (!this.beam) { const kit = this.ctx.kit; if (!kit) return; const m = kit.cyl(0.12, 0.12, 1, glowMat(kit, CYAN, 1.3), 8); m.geometry.rotateX(Math.PI / 2); m.castShadow = false; this.beam = this.addFx(m); }
+    if (!this.beam) { const kit = this.ctx.kit; if (!kit) return; const m = kit.cyl(0.12, 0.12, 1, glowMat(kit, CYAN, 1.3), 8); m.geometry.translate(0, -0.5, 0).rotateX(Math.PI / 2); m.castShadow = false; this.beam = this.addFx(m); }
     if(this.gravityFrame){A=A.clone().applyQuaternion(this.gravityFrame.q);Bp=Bp.clone().applyQuaternion(this.gravityFrame.q)}
     const l = A.distanceTo(Bp); this.beam.visible = true; this.beam.position.copy(A).add(Bp).multiplyScalar(0.5); this.beam.scale.set(1 + Math.sin(this.t * 30) * 0.3, 1 + Math.sin(this.t * 30) * 0.3, l); this.beam.lookAt(Bp);
   }
@@ -550,15 +585,39 @@ class AdmiralQuasar extends StarFoe {
       this.body.vel.x = (tx - this.pos.x) * 1.5; this.body.vel.z = (tz - this.pos.z) * 1.5; this.hover(dt, this.home.y + 3.2); this.turnToPlayer(4, dt);
       if ((this.fireCd -= dt) <= 0) { this.fireCd = 1.6; for (const k of [-0.25, 0, 0.25]) { const dir = this.aim(new THREE.Vector3()); dir.applyAxisAngle(_c.set(0, 1, 0), k); this.shoot('star_enemy_bolt', dir); } }
       this.drones = this.drones.filter((e) => e.alive && !e.dead);
-      if (this.stateT > 2 && this.stateT < 2.1 && this.drones.length < 3) for (let i = 0; i < 2; i++) { const e = this.ctx.spawn?.('star_blip', { pos: [this.pos.x + (i ? 1.5 : -1.5), this.home.y, this.pos.z], props: { altitude: 2 } }); if (e) this.drones.push(e); }
-      if (this.stateT > 6) this.setState('land');
+      if (this.stateT > 2 && !this.sentWing) {
+        // A single dispatch per flyby, even at high frame rates. Refill
+        // surviving escorts up to three without launching duplicate pairs.
+        this.sentWing = true;
+        const slots = Math.min(2, 3 - this.drones.length);
+        for (let i = 0; i < slots; i++) {
+          const place = this.pos.clone().setY(this.home.y);
+          place.x += i ? 1.5 : -1.5;
+          const f = this.gravityFrame;
+          const h = f?.orbit?.field._surface ? surfaceHeight(this, this.home) :
+            f?.orbit ? this.home.y - f.orbit.center.clone().applyQuaternion(f.inv).y - f.orbit.r : 0;
+          const pos = surfaceSite(this, place, h).toArray();
+          const e = this.ctx.spawn?.('star_blip', { pos, props: { altitude: 2 } });
+          if (e) this.drones.push(e);
+        }
+      }
+      if (this.stateT > 6) { this.sentWing = false; this.setState('land'); }
     } else if (s === 'land') {
       this.stopH(dt, 6); this.hover(dt, this.home.y, 3); this.glow = 0.7; this.glowColor.setHex(RED);
       if (this.stateT > 1.2) { this.setState('sweep'); this.sweepA = this.yaw; this.sfx('zap'); }
     } else if (s === 'sweep') {
       this.stopH(dt, 30); this.hover(dt, this.home.y, 6); this.glow = 0.9;
       const arm = this.stateT > 0.6; this.yaw = this.sweepA + Math.max(0, this.stateT - 0.6) * 1.6;
-      if (arm) { const o = _b.set(this.pos.x, this.pos.y + 0.55, this.pos.z), dir = fwd(this.yaw, _c), e = _d.copy(o).addScaledVector(dir, this.beamLen); if (capsuleHitsPlayer(this.ctx, o, e, 0.2)) this.hurtPlayer(1, 1, o); }
+      const altitude = surfaceHeight(this);
+      const path = surfaceLine(this, this.yaw, this.beamLen, altitude + 0.55 * this.sc);
+      if (!arm) {
+        this.guide ??= strikeGuide(this);
+        this.guide.draw(surfaceLine(this, this.yaw, this.beamLen, altitude + 0.07), this.yaw, 0.3 * this.sc, 0.42 + this.stateT / 2);
+      } else {
+        this.guide?.hide();
+        if (hitsLine(this, path, 0.2 * this.sc, this.plr())) this.hurtPlayer(1, 1, path[0]);
+      }
+      if (this.rig.beam) drawSweep(this, this.rig.beam, path, (arm ? 0.2 : 0.045) * this.sc);
       if (this.stateT > 0.6 + (Math.PI * 2) / 1.6) { this.setState('tired'); this.glow = 0; }
     } else if (s === 'tired') { this.stopH(dt, 30); this.hover(dt, this.home.y, 6); if (this.stateT > 2.6) this.setState(this.hp <= 2 ? 'flee' : 'hover'); }
     else if (s === 'flee') {
@@ -581,9 +640,21 @@ class AdmiralQuasar extends StarFoe {
   deflect(hit) { this.sfx('clang', { pitch: 1.3 }); this.fx('sparkle', this.center(), { count: 8, color: CYAN }); const pr = hit?.projectile; if (pr && pr.alive && !pr._done) try { pr.impact?.(null, pr.pos.clone(), null); } catch (e) {} }
   onStomp(player, ctx) { if (this.state === 'tired' || this.state === 'land') { this.bouncePlayer(14); this.onHit({ kind: 'stomp', from: player }); } else this.hurtPlayer(1); }
   onHurt() { this.sfx('roar', { pitch: 1.6 }); if (this.state === 'tired') this.setState('hover'); }
-  onDeath() { this.fx('fire', this.center(), { count: 30, speed: 8 }); this.shake(0.8, 600); try { this.ctx.spawn?.(this.props.drop ?? 'goal_star', { pos: [this.home.x, this.home.y + 0.5, this.home.z], props: { pop: true } }); this.ctx.game?.toast?.('Admiral Quasar defeated!'); } catch (e) {} }
+  onActiveChange(on) { if (!on) this.guide?.hide(); }
+  onDeath() {
+    this.guide?.hide();
+    if (this.rig.beam) this.rig.beam.visible = false;
+    this.fx('fire', this.center(), { count: 30, speed: 8 }); this.shake(0.8, 600); try { this.ctx.spawn?.(this.props.drop ?? 'goal_star', { pos: [this.home.x, this.home.y + 0.5, this.home.z], props: { pop: true } }); this.ctx.game?.toast?.('Admiral Quasar defeated!'); } catch (e) {} }
   animate(dt) {
-    const b = this.rig.beam; if (b) { b.visible = this.state === 'sweep'; if (b.visible) { b.scale.set(this.stateT > 0.6 ? 1 : 0.25, this.stateT > 0.6 ? 1 : 0.25, this.beamLen / this.sc); } }
+    if (this.state !== 'sweep') {
+      if (this.rig.beam) this.rig.beam.visible = false;
+      this.guide?.hide();
+    }
+    if (this.rig.deflector) {
+      const halo = this.rig.deflector;
+      halo.visible = this.state === 'wait' || this.state === 'hover' || this.state === 'sweep';
+      if (halo.visible) { halo.rotation.y += dt * 1.8; halo.scale.setScalar(1 + 0.03 * Math.sin(this.t * 7)); }
+    }
     if (this.rig.cape) this.rig.cape.rotation.x = 0.15 + Math.sin(this.t * 3) * 0.1 + Math.min(0.6, Math.hypot(this.body.vel.x, this.body.vel.z) * 0.08);
   }
 }
@@ -781,7 +852,15 @@ function mQuasar(part, kit) {
   const badge = kit.star(0.08, 0.04, glowMat(kit, 0xffd23f)); at(badge, 0, 1.73, 0.33); i.add(badge);
   const e = F.eyes('angry'); e.scale.setScalar(0.75); at(e, 0, 1.43, 0.25); i.add(e);
   const cape = kit.group(); const cm = F.panel(0.8, 1.0, 0.06, 0xd23a4a, 0.02); at(cm, 0, -1.0, 0); cape.add(cm); at(cape, 0, 1.45, -0.28); i.add(cape); r.cape = cape;
-  const beam = kit.box(0.35, 0.35, 1, kit.mat(RED, { transparent: true, opacity: 0.75, emissive: RED, emissiveIntensity: 1.3, depthWrite: false })); beam.geometry.translate(0, -0.17, 0.5); beam.castShadow = false; beam.visible = false; at(beam, 0, 0.55, 0.5); r.root.add(beam); r.beam = beam;
+  const beam = sweepTube(kit.mat(RED, { transparent: true, opacity: 0.88, emissive: RED, emissiveIntensity: 1.3, depthWrite: false }));
+  r.root.add(beam); r.beam = beam;
+  const halo = kit.group(); halo.visible = false; halo.position.y = 0.95;
+  for (const sign of [-1, 1]) {
+    const loop = ringFlat(kit, 1.1, 0.021, glowMat(kit, CYAN, 1.1));
+    loop.rotation.z = sign * 0.48; halo.add(loop);
+    halo.add(at(kit.sphere(0.065, glowMat(kit, CYAN)), sign * 0.98, 0.45, 0));
+  }
+  r.root.add(halo); r.deflector = halo;
   const ship = kit.group(); ship.add(at(F.panel(2.4, 0.3, 1.4, 'navy', 0.12), 0, -0.3, -0.1)); for (const s of [-1, 1]) { ship.add(at(F.panel(0.9, 0.12, 0.8, 'accent', 0.05), s * 1.5, -0.2, -0.3)); ship.add(at(thruster(kit, 0.18, 0.3), s * 0.6, -0.25, -0.9, -Math.PI / 2)); } ship.visible = false; i.add(ship); r.ship = ship;
   return r.root;
 }

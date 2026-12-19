@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Gloomy, _v1, _v2, fwd, yawOf, gloomLive } from './enemies_base.js';
 import { GL, gk, emis, ghostMat, pumpkin, ghost, candle, batWings, wisp } from './models.js';
+import { homeLevel, surfaceLine, surfaceHeight, strikeGuide } from '../../parts/bossPath.js';
 import { veilOn } from './veil.js';
 
 const T = Math.PI * 2;
@@ -215,11 +216,28 @@ class Bat extends Gloomy {
   constructor(part, ctx) { super(part, ctx, { radius: 0.4, height: 0.6, hp: 1, flying: true }); this.ang = Math.random() * T; this.cd = 2 + Math.random() * 2; this.target = new THREE.Vector3(); this.leash = part.spawned ? 30 : 12; }
   act(dt) {
     const d = this.dist(); const p = this.plr();
-    if (this.state === 'swoop') { this.flyTo(this.target.x, this.target.y, this.target.z, 9, dt, 5); if (this.stateT > 1.4 || this.pos.distanceTo(this.target) < 0.6) this.setState('rise'); return; }
-    if (this.state === 'rise') { this.flyTo(this.pos.x, this.home.y, this.pos.z, 6, dt, 4); if (this.stateT > 0.9) this.setState('idle'); return; }
+    const frame = this.gravityFrame;
+    if (this.state === 'swoop') {
+      // A dive commits to a scene point. Re-express it in each new frame
+      // rather than turning the target with the circling bat.
+      const target = _v1.copy(this.target);
+      if (frame) target.applyQuaternion(frame.inv);
+      this.flyTo(target.x, target.y, target.z, 9, dt, 5);
+      if (this.stateT > 1.4 || this.pos.distanceTo(target) < 0.6) this.setState('rise');
+      return;
+    }
+    const level = homeLevel(this);
+    if (this.state === 'rise') { this.flyTo(this.pos.x, level, this.pos.z, 6, dt, 4); if (this.stateT > 0.9) this.setState('idle'); return; }
     this.ang += dt * 1.6; const cx = this.part.spawned && p ? p.pos.x : this.home.x, cz = this.part.spawned && p ? p.pos.z : this.home.z;
-    this.flyTo(cx + Math.cos(this.ang) * 2.5, this.home.y + Math.sin(this.t * 2) * 0.3, cz + Math.sin(this.ang) * 2.5, 4.5, dt, 3);
-    if (d < this.leash && (this.cd -= dt) <= 0) { this.cd = 2.2 + Math.random(); this.target.set(p.pos.x, p.pos.y + 0.6, p.pos.z); this.setState('swoop'); this.sfx('whoosh', { pitch: 1.8, volume: 0.3 }); this.showAlert(0.4); }
+    this.flyTo(cx + Math.cos(this.ang) * 2.5, level + Math.sin(this.t * 2) * 0.3, cz + Math.sin(this.ang) * 2.5, 4.5, dt, 3);
+    if (d < this.leash && (this.cd -= dt) <= 0) {
+      this.cd = 2.2 + Math.random();
+      const gravity = this.ctx.worldRef?.gravity;
+      if (gravity) gravity.aimPoint(p, 0.6, this.target);
+      else this.target.set(p.pos.x, p.pos.y + 0.6, p.pos.z);
+      if (frame) this.target.applyQuaternion(frame.q);
+      this.setState('swoop'); this.sfx('whoosh', { pitch: 1.8, volume: 0.3 }); this.showAlert(0.4);
+    }
   }
   animate() { const f = Math.sin(this.t * (this.state === 'swoop' ? 30 : 18)); this.rig.wings[0].rotation.z = f * 0.7; this.rig.wings[1].rotation.z = -f * 0.7; this.rig.inner.position.y = -this.rig.h / 2 + f * 0.04; }
 }
@@ -543,7 +561,19 @@ class Coachman extends Gloomy {
         this.stopH(dt, 20); this.turnToPlayer(3, dt);
         if ((this.cd -= dt) <= 0) { if (Math.random() < 0.55) { this.setState('windup'); this.sfx('neigh'); } else { this.setState('throw'); } }
         break;
-      case 'windup': this.stopH(dt); this.turnToPlayer(6, dt); this.poke(Math.sin(this.stateT * 30) * 0.02); if (this.stateT > 0.8) { this.dir.copy(fwd(this.yaw)); this.setState('charge'); this.sfx('gallop'); } break;
+      case 'windup': {
+        this.stopH(dt);
+        if (this.stateT < 0.52) this.turnToPlayer(6, dt);
+        this.poke(Math.sin(this.stateT * 30) * 0.02);
+        this.guide ??= strikeGuide(this, 0x6c278a, GL.slime);
+        const path = surfaceLine(this, this.yaw, 10, surfaceHeight(this) + 0.08);
+        this.guide.draw(path, this.yaw, this.body.radius, this.stateT < 0.52 ? 0.42 : 0.7);
+        if (this.stateT > 0.8) {
+          this.guide.hide(); this.dir.copy(fwd(this.yaw));
+          this.setState('charge'); this.sfx('gallop');
+        }
+        break;
+      }
       case 'charge':
         this.body.vel.x = this.dir.x * 13; this.body.vel.z = this.dir.z * 13;
         if ((this.stateT * 6) % 1 < 0.1) this.fx('dust', this.pos, { count: 4 });
@@ -559,12 +589,18 @@ class Coachman extends Gloomy {
     }
   }
   think(dt, ctx) { if (this.stunT > 0 && this.state === 'dazed') { this.stunT -= dt; this.stopH(dt, 40); this.act(dt, ctx); return; } super.think(dt, ctx); }
-  onDeath() { this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 40 }); this.ctx.game?.toast?.('The Coachman tips his (missing) hat. Defeated!'); }
+  onActiveChange(on) { if (!on) this.guide?.hide(); }
+  onDeath() { this.guide?.hide(); this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 40 }); this.ctx.game?.toast?.('The Coachman tips his (missing) hat. Defeated!'); }
   animate() {
     const r = this.rig; const sp = Math.hypot(this.body.vel.x, this.body.vel.z);
     r.legs.forEach((l, i) => (l.rotation.x = Math.sin(this.t * (sp > 1 ? 16 : 3) + i * 1.6) * (sp > 1 ? 0.7 : 0.1)));
     r.wheels.forEach((w) => (w.rotation.x += sp * 0.02));
-    r.head.position.y = 2.35 + Math.sin(this.t * 3) * 0.08; r.head.rotation.y = Math.sin(this.t) * 0.5;
+    const toss = this.state === 'throw' ? Math.max(0, 1 - Math.abs(this.stateT - 0.4) / 0.38) : 0;
+    r.head.position.set(0.7 - 0.6 * toss, 2.35 + Math.sin(this.t * 3) * 0.08 + 0.5 * toss, -0.6 + toss);
+    r.head.rotation.y = Math.sin(this.t) * 0.5;
+    r.head.scale.setScalar(1 + 0.45 * toss);
+    r.dizzy.visible = this.stunT > 0;
+    if (this.stunT > 0) this.guide?.hide();
     r.whip.rotation.z = this.state === 'windup' ? Math.sin(this.t * 20) * 0.8 : 0.3;
     this.setOpacity(1);
   }
@@ -590,7 +626,13 @@ export const headlessCoachman = en({
     const whip = kit.group(); whip.position.set(0.35, 0.7, 0.1); const wr = kit.cyl(0.02, 0.02, 0.9, F.m(GL.wood), 4); wr.rotation.z = -0.4; whip.add(wr); driver.add(whip); r.whip = whip;
     const head = kit.group(); head.position.set(0.7, 2.35, -0.6); r.inner.add(head); r.head = head; head.add(pumpkin(kit, F, 0.28, { angry: true }));
     const hat = kit.cyl(0.18, 0.2, 0.35, F.m(GL.deep), 10); hat.position.y = 0.5; head.add(hat);
-    const ring = kit.sphere(0.12, emis(F, GL.lilac, 1)); ring.visible = false; r.dizzy = ring; ring.position.set(0, 2.9, -0.6); r.inner.add(ring);
+    const ring = kit.group(); ring.visible = false; r.dizzy = ring;
+    ring.position.set(0, 2.9, -0.6); r.inner.add(ring);
+    for (let j = 0; j < 4; j++) {
+      const a = j * Math.PI / 2, star = kit.star(0.15, 0.04, emis(F, j % 2 ? GL.gold : GL.lilac, 1));
+      star.position.set(Math.sin(a) * 0.63, j % 2 ? 0.1 : 0, Math.cos(a) * 0.63);
+      star.rotation.y = a; ring.add(star);
+    }
     return r.root;
   },
   create: (part, ctx) => new Coachman(part, ctx),
@@ -603,6 +645,7 @@ class Vesper extends Gloomy {
     const R = Math.max(4, +this.props.arena || 8);
     for (let i = 0; i < 5; i++) { const a = (i / 5) * T; this.spots.push(new THREE.Vector3(this.home.x + Math.sin(a) * R, this.home.y + 1.2, this.home.z + Math.cos(a) * R)); }
     this.spots.push(this.home.clone().setY(this.home.y + 1.2)); this.cur = 5; this.weak = { magic: 1.5 }; this.alpha = 1;
+    this.bossPhases = [0.5]; this.mirrorFrames = []; this.nextMirror = null;
   }
   act(dt, ctx) {
     const d = this.toPlayer(_v1); const p = this.plr();
@@ -613,8 +656,33 @@ class Vesper extends Gloomy {
         this.flyTo(sp.x, sp.y + Math.sin(this.t * 2) * 0.3, sp.z, 3, dt, 3); this.turnToPlayer(4, dt);
         if ((this.cd -= dt) <= 0) { const r = Math.random(); this.setState(r < 0.35 ? 'vanish' : r < 0.7 ? 'bolts' : 'bats'); }
         break;
-      case 'vanish': this.alpha = Math.max(0, 1 - this.stateT * 3); if (this.stateT > 0.4) { this.fx('poof', this.center(), { count: 14, color: GL.plum }); let n; do n = (Math.random() * this.spots.length) | 0; while (n === this.cur); this.cur = n; this.pos.copy(this.spots[n]); this.vel.set(0, 0, 0); this.fx('magic', this.center(), { count: 20, color: GL.red }); this.sfx('whoosh', { pitch: 0.7 }); this.setState('appear'); } break;
-      case 'appear': this.alpha = Math.min(1, this.stateT * 3); if (this.stateT > 0.5) { this.setState('bolts'); } break;
+      case 'vanish': {
+        if (this.nextMirror === null) {
+          do this.nextMirror = (Math.random() * this.spots.length) | 0;
+          while (this.nextMirror === this.cur);
+        }
+        const site = this.spots[this.nextMirror];
+        if (this.sigil) {
+          this.sigil.visible = true;
+          this.sigil.position.copy(site);
+          if (this.gravityFrame) this.sigil.position.applyQuaternion(this.gravityFrame.q);
+          const normal = this._mirrorNormals?.[this.nextMirror];
+          if (normal) this.sigil.quaternion.setFromUnitVectors(_v2.set(0, 1, 0), normal);
+          else if (this.gravityFrame) this.sigil.quaternion.copy(this.gravityFrame.q);
+          else this.sigil.quaternion.identity();
+          this.sigil.rotateY(this.stateT * 6);
+        }
+        this.alpha = Math.max(0, 1 - this.stateT * 3);
+        if (this.stateT > 0.4) {
+          this.fx('poof', this.center(), { count: 14, color: GL.plum });
+          this.cur = this.nextMirror; this.nextMirror = null;
+          this.pos.copy(site); this.vel.set(0, 0, 0);
+          this.fx('magic', this.center(), { count: 20, color: GL.red });
+          this.sfx('whoosh', { pitch: 0.7 }); this.setState('appear');
+        }
+        break;
+      }
+      case 'appear': this.alpha = Math.min(1, this.stateT * 3); if (this.stateT > 0.5) { if (this.sigil) this.sigil.visible = false; this.setState('bolts'); } break;
       case 'bolts':
         this.vel.multiplyScalar(0.9); this.turnToPlayer(6, dt);
         if (p && this.stateT > 0.3 && Math.floor(this.stateT * 2.5) !== this.lastShot && this.stateT < 1.6) { this.lastShot = Math.floor(this.stateT * 2.5); const c = this.center(); c.y += 0.5; ctx.combat?.fire?.('gloom_vesper_bolt', { from: c, dir: _v2.set(p.pos.x - c.x, p.pos.y + 0.8 - c.y, p.pos.z - c.z).normalize(), owner: this }); this.sfx('zap', { pitch: 0.8 }); }
@@ -627,7 +695,11 @@ class Vesper extends Gloomy {
         if (this.stateT > 1.2) { this.batted = false; this.setState('curtsy'); this.sfx('cheer', { pitch: 1.3, volume: 0.4 }); }
         break;
       case 'curtsy': // vulnerable: she floats down for a bow
-        this.flyTo(sp.x, this.home.y + 0.05, sp.z, 6, dt, 4); this.stompable = true; this.rig.spin.rotation.x = Math.min(0.5, this.stateT);
+        this.flyTo(sp.x, sp.y - 1.15, sp.z, 6, dt, 4);
+        // The site is 1.2 m above its own floor. Respect the hem clearance
+        // even when the damped descent would overshoot a short bow.
+        this.vel.y = Math.max(this.vel.y, (sp.y - 1.15 - this.pos.y) / Math.max(1e-6, dt));
+        this.stompable = true; this.rig.spin.rotation.x = Math.min(0.5, this.stateT);
         if (this.stateT > 2.6) { this.stompable = false; this.rig.spin.rotation.x = 0; this.setState('vanish'); }
         break;
     }
@@ -641,9 +713,27 @@ class Vesper extends Gloomy {
         g.position.addScaledVector(normal,-1.2);
         g.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(up,normal));
       }
-      this.addFx(g); } }
+      this.mirrorFrames.push(this.addFx(g));
+    }
+    // Only the destination lights up. A ring of stars also identifies the
+    // centre site, where there is no standing mirror.
+    const sigil = kit.group();
+    for (let j = 0; j < 6; j++) {
+      const a = j * Math.PI / 3, star = kit.star(0.14, 0.04, emis(F, GL.gold, 1));
+      star.position.set(Math.sin(a) * 0.85, 0.5 + j % 2 * 0.3, Math.cos(a) * 0.85);
+      star.rotation.y = a; sigil.add(star);
+    }
+    sigil.visible = false; this.sigil = this.addFx(sigil);
+  }
+  canBeHit() { return this.alpha >= 0.25; }
+  onTouch(player, ctx) { if (this.canBeHit()) super.onTouch(player, ctx); }
+  onStomp(player, ctx) { if (this.canBeHit()) super.onStomp(player, ctx); }
+  onActiveChange(on) {
+    for (const mirror of this.mirrorFrames) mirror.visible = on;
+    if (this.sigil) this.sigil.visible = on && (this.state === 'vanish' || this.state === 'appear');
+  }
   onDamaged() { if (this.state !== 'curtsy') { this.cd = Math.min(this.cd, 0.4); } else if (Math.random() < 0.5) { this.setState('vanish'); this.stompable = false; this.rig.spin.rotation.x = 0; } }
-  onDeath() { this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 60 }); this.ctx.game?.toast?.('Countess Vesper bows out... "What a delightful dance!"'); try { this.ctx.spawn?.('goal_star', { pos: [this.home.x, this.home.y + 0.2, this.home.z] }); } catch (e) {} }
+  onDeath() { this.onActiveChange(false); this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 60 }); this.ctx.game?.toast?.('Countess Vesper bows out... "What a delightful dance!"'); try { this.ctx.spawn?.('goal_star', { pos: [this.home.x, this.home.y + 0.2, this.home.z] }); } catch (e) {} }
   animate() { const r = this.rig; this.setOpacity(this.alpha); r.cape.rotation.x = 0.2 + Math.sin(this.t * 3) * 0.1; r.fan.rotation.z = Math.sin(this.t * 4) * 0.3; r.skirt.rotation.y = this.t * 0.6; }
 }
 export const countessVesper = en({
