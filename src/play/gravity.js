@@ -76,6 +76,7 @@ class Space{
  constructor(w){
   this.w=w;this.col=new CollisionWorld();this.entries=new Map();
   this.col.onMoveBody=b=>w._onMoveBody(b);
+  this.col.onWater=b=>w.col.onWater?.(b);
   const api=this.api=Object.create(w.ctx.world);api.collision=this.col;
   for(const k of ['moveBody','groundAt','raycast','overlapCylinder','sweepSphere','sweepBody','canStand','overlapSphere','volumesAt','volumesNamed','waterAt'])
     if(this.col[k])api[k]=this.col[k].bind(this.col);
