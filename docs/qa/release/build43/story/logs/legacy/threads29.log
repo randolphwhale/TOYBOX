@@ -1,0 +1,6 @@
+0 0 light [ 15, 10 ]
+0 1 mist [ 15, -10 ]
+1 0 light [ 10, 20 ]
+1 1 mist [ -5, 20 ]
+PASS • game export, four paths, event, location, save reload and second journey
+PASS • quest and party adapter
