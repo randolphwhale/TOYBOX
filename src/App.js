@@ -483,9 +483,13 @@ export class App {
        !ed.cam.dragging && !ed.ptr && ed.cam.flyT<=0 &&
        !this.renderer.getContext().isContextLost()){
       const now=performance.now(), last=this._studioFrame;
-      if(last?.studio===studio && last.info===this.renderer.info && last.until>now &&
-         last.view.equals(this.camera.matrixWorld))return;
-      this._studioFrame={studio,info:this.renderer.info,until:now+1500,view:this.camera.matrixWorld.clone()};
+      if(last?.studio===studio && last.info===this.renderer.info && last.view.equals(this.camera.matrixWorld)){
+        // A slow render can itself exceed the deadline. Give the workshop
+        // at least eleven intervening frames before refreshing a still view.
+        last.held++;
+        if(last.held<12 || last.until>now)return;
+      }
+      this._studioFrame={studio,info:this.renderer.info,held:0,until:now+1500,view:this.camera.matrixWorld.clone()};
     }else this._studioFrame=null;
     // The foreground is a live DOM canvas. Keep the 3D backdrop from
     // the first frame, while the simulation and input keep running.
