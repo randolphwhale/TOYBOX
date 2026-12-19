@@ -203,5 +203,72 @@ await trial('a flip tap survives a long render',[],({p,w,v,i,tick})=>{
   tap();i._releaseAll();tick();assert.equal(v.key,'side');
   tap();p.respawn();tick();assert.equal(v.key,'side');
 },{real:true});
+await trial('direct landing would drift on the new gravity plane',[
+  part('block',[0,-1,0],[8,1,2]),part('gravity_field',[0,-12,-6],[2,2.4,.45],{direction:'front'}),
+  part('block',[0,-8,-5.5],[5,16,.5])
+],({p,v,tick})=>{
+  assert(!v.setLayer('2'));tick(90);assert.equal(v.layer,0);
+  close(p.pos.z,0);close(p.pos.y,0);assert(!p.held&&!p.dead);
+},{base:false});
+await trial('a field activated during a crossing changes the destination',[
+  part('gravity_field',[0,-10,-6],[2,2,.45],{direction:'front',enable:'turn'})
+],({w,p,v,tick})=>{
+  assert(v.setLayer('2'));tick(11);w.signals.set('turn',true);tick(60);
+  assert.equal(v.layer,0);close(p.pos.z,0);close(p.pos.y,0);assert(!p.held&&!p.dead);
+  w.signals.set('turn',false);assert(v.setLayer('2'));tick(50);assert.equal(v.layer,1);close(p.pos.z,-6);
+});
+await trial('moving Layer Door tracks its real arrival',[
+  part('vw_layer_door',[0,0,0],[1,1,1],line([6,0,0],1.4))
+],({p,v,i,find,tick})=>{
+  const d=find('vw_layer_door'),x=d.pos.x;assert(v.canUseDoor(d));
+  i.action.pressed=true;tick(12);assert(p.isHeldBy('view-layer'));tick(19);
+  assert.equal(v.layer,1);assert(d.pos.x>x+.48);close(p.pos.x,d.pos.x,.06);
+  close(p.pos.z,-6);assert(!p.held&&!p.dead);
+});
+for(const mode of ['locked','gone','blocked','open']){
+ await trial('front carry follows a '+mode+' door',[
+   part('vw_layer_door',[0,0,0]),part('stomp_traffic_cone',[-2,0,0])
+ ],({w,p,v,i,find,tick})=>{
+   const d=find('vw_layer_door'),cone=find('stomp_traffic_cone');
+   assert(p.loadout.carry.pickUp(cone));tick(4);
+   const before=cone.pos.clone().sub(p.pos);
+   assert(before.x>.4,'hand faces down lane');
+   i.action.pressed=true;tick(9);assert(p.isHeldBy('view-layer'),'use with cargo');
+   if(mode==='locked')d.onRuleAction('lock');
+   if(mode==='gone')w.ctx.despawn(d);
+   if(mode==='blocked')w.ctx.spawn('block',{pos:[.79,0,-6],scale:[.12,2,.5]});
+   tick(46);
+   assert.equal(v.layer,mode==='open'?1:0);close(p.pos.z,mode==='open'?-6:0);
+   assert.equal(p.loadout.carry.item,cone);assert.equal(cone.carriedBy,p);assert(!p.held);
+   close(cone.pos.x-p.pos.x,before.x,.05);close(cone.pos.z-p.pos.z,before.z,.05);
+   if(mode==='locked'){ d.onRuleAction('unlock');i.action.pressed=true;tick(40);assert.equal(v.layer,1); }
+ });
+}
+await trial('checkpoint wins against timed return',[],({w,p,v,explore,move,tick})=>{
+  explore();move(4,0,3);assert(w.game.setCheckpoint([6,.02,-6],Math.PI/2));p.respawn();tick(105);
+  assert.equal(v.key,'side');assert.equal(v.layer,1);close(p.pos.x,6);close(p.pos.z,-6);assert(!p.held);
+  assert(!markerOf(w)?.visible);
+},{side:{flipTime:.5}});
+await trial('do not mount into ceiling on a ride lane',[
+  part('travel_trotter',[1,0,0]),part('block',[1,2.12,0],[.7,.5,.8])
+],({w,p,i,tick,find})=>{
+  const r=find('travel_trotter');i.action.pressed=true;tick(12);
+  assert(!p.mounted);assert(!p.mount(r));assert(!p.mounted);
+  const ceiling=w.entities.find(e=>e.part?.type==='block'&&e.pos.y>1);
+  w.ctx.despawn(ceiling);tick(4);assert(p.mount(r));tick(6);assert.equal(p.mounted,r);
+},{side:{rideFlip:true}});
+await trial('a second controller retains its hold if it interrupts a layer change',[],({p,v,tick})=>{
+  assert(v.setLayer('2'));tick(11);
+  p.hold('theatre',{hide:false,pos:new V3(4,.1,0)});tick(26);
+  assert(!p.isHeldBy('view-layer'));assert(p.isHeldBy('theatre'));assert.equal(v.layer,0);
+  p.release('theatre');tick(60);close(p.pos.z,0,.08);assert(!p.held&&!p.dead);
+});
+await trial('first person overrides a timed excursion and returns control',[],({w,p,i,v,explore,move,tick})=>{
+  explore();move(3,0,4);v.setView('first');tick(70);
+  assert(w.ctx.firstPerson?.active);assert(!markerOf(w)?.visible);
+  i.move.z=1;const at=p.pos.clone();tick(20);assert(p.pos.distanceTo(at)>1);i.move.z=0;
+  v.setView('side');tick(105);assert(!w.ctx.firstPerson?.active);assert.equal(v.key,'side');
+  close(p.pos.z,0,.08);assert(p.model.root.visible);
+},{side:{flipTime:.5}});
 console.log(checks-failures,'passed,',failures,'failed');
 if(failures)process.exitCode=1;

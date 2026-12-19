@@ -88,14 +88,14 @@ export function makerOptions(d){
   more.wrapGravity={type:'bool',label:'Gravity follows terrain',default:false,tip:'Use the solid collision surface as a planet. Best on thick, stationary pieces. Thin sheets and one-way platforms need solid backing.',showIf:p=>!p.props?.surfaceMoon&&!p.props?.radial};
   const fields={
    wrapGroup:{type:'text',label:'Gravity island',default:'',tip:'Use the same name to join touching or overlapping pieces. Match pull and activation settings.'},
-   wrapEase:number('Edge smoothing (m)',1.05,.15,1.5,.05),
-   wrapReach:number('Field reach (m)',8,1,100,.5),
-   wrapPull:number('Surface pull ×',1,.25,3,.05),
-   wrapEnemies:{type:'bool',label:'Turn enemies too',default:false},
-   wrapShots:number('Shot curvature',1,0,3,.1),
-   wrapPriority:number('Field priority',0,-20,20,1),
-   wrapEnable:{type:'channel',label:'Activate while ON',default:''},
-   wrapEntered:{type:'channel',label:'On capture',default:''}
+   wrapEase:number('Edge smoothing (m)',1.05,.15,1.5,.05,'Distance over which gravity turns near a corner. Use less on narrow ledges.'),
+   wrapReach:number('Field reach (m)',8,1,100,.5,'How far from the solid surface the field can catch a jump or a passing actor.'),
+   wrapPull:number('Surface pull ×',1,.25,3,.05,'More pull brings jumps back to the surface sooner. One keeps normal gravity strength.'),
+   wrapEnemies:{type:'bool',label:'Turn enemies too',default:false,tip:'Let enemies walk around this surface. Match this setting across a gravity island.'},
+   wrapShots:number('Shot curvature',1,0,3,.1,'Bend shots toward the surface. Zero sends shots straight across the field.'),
+   wrapPriority:number('Field priority',0,-20,20,1,'Where fields overlap, the higher priority wins.'),
+   wrapEnable:{type:'channel',label:'Activate while ON',default:'',tip:'Leave blank for constant pull, or power this field with a channel.'},
+   wrapEntered:{type:'channel',label:'On capture',default:'',tip:'Pulse when the player enters this field. Crossing a seam on the same island does not pulse again.'}
   };
   for(const [key,spec] of Object.entries(fields))more[key]={...spec,showIf:enabled};
  }

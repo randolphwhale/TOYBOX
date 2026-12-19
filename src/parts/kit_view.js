@@ -176,7 +176,7 @@ export const VIEW_DEFS = [
   VW({ id: 'vw_layer_door', category: 'contraptions', label: 'Layer Door', scaleMode: 'none', size: [2.4, 3.4, 0.8], accepts: ['lock', 'unlock'],
     tags: ['door', 'layer', 'depth', 'back', 'front', 'side', 'scroller', '2d', 'path'],
     description: 'Side-scroller doorway between depth layers: press Interact (or Up) in front of it and the hero steps to the next layer (front -> back -> front). Put one on each layer at the same spot',
-    props: { to: S('Leads to', ['next', '1', '2', '3'], 'next', 'next: the next layer (wraps to the front). 1 = front layer'), name: T('Name', '', 'Rules can lock / unlock it') },
+    props: { to: S('Leads to', ['next', '1', '2', '3'], 'next', 'next: the next layer (wraps to the front). 1 = front layer'), name: T('Name', '', 'Rules can lock / unlock it'), alignField:B('Stand on local floor',true,'Turn the doorway and its solid frame with gravity. A tilted motion path sets its own orientation.') },
     buildMesh: doorMesh, colliders: () => [box(.4,3.2,.7,[-1,0,-.95]),box(.4,3.2,.7,[1,0,-.95]),box(2.4,.52,.78,[0,2.79,-.95])] }),
   VW({ id: 'vw_shutter', category: 'contraptions', label: 'Room Shutter', scaleMode: 'none', size: [4.4, 3.5, 0.7], accepts: ['open', 'close', 'toggle'],
     tags: ['door', 'shutter', 'bars', 'gate', 'lock', 'room', 'dungeon', 'arena', 'clear'],

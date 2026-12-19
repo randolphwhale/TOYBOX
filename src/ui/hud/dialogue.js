@@ -155,7 +155,9 @@ export class DialogueHud {
         else if (near) { kind = 'prompt'; const verb = typeof e.prompt === 'string' && e.prompt ? e.prompt : typeof e.interactLabel === 'string' && e.interactLabel ? e.interactLabel : e.isStall ? 'Shop' : e.isNPC && (e.stallRef || e.shopId) && !e.script?.length && !e.dialogueName ? 'Shop' : 'Talk'; html = `${actionKbd('action')} ${escTxt(verb)}`; } // W3: chests 'Open', wayposts 'Travel', villagers...
         if (!kind) continue;
         if (pp && e.pos.distanceToSquared(pp) > 900) continue;
-        _p.set(e.pos.x, e.pos.y + (e.bubbleY ?? 2), e.pos.z).project(cam);
+        _p.set(0,e.bubbleY??2,0);
+        if (e.gravityFrame) _p.applyQuaternion(e.gravityFrame.q);
+        _p.add(e.pos).project(cam);
         if (_p.z > 1 || _p.x < -1.2 || _p.x > 1.2 || _p.y < -1.2 || _p.y > 1.2) continue;
         const b = this._bubble(n++);
         const key = kind + '|' + html;

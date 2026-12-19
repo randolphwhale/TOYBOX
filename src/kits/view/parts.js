@@ -1,6 +1,7 @@
 // k1_view: runtime entities of the vw_ parts (meshes / props / colliders live in src/parts/kit_view.js). V = ctx.kits.view (runtime.js).
 // Volumes (vw_view_zone, vw_room_zone) are invisible in play and only report geometry to V; doors and shutters are live contraptions.
 import * as THREE from 'three';
+import { intoBody } from '../../play/actorFrame.js';
 import { Entity } from '../../play/Entity.js';
 import { npcHub } from '../../systems/npc.js';
 import { actionGlyph } from '../../ui/hud/menunav.js';
@@ -54,11 +55,12 @@ export class RoomZone extends VolumeBase {
 // ---------------------------------------------------------------------------------------------------------------- Layer Door
 export class LayerDoor extends Entity {
   constructor(part, ctx, V) {
-    super(part, ctx); this.V = V; this.noSlow = true; this.isLayerDoor = true;
+    super(part, ctx); this.V = V; this.noSlow = true; this.isLayerDoor = true; this._range=new THREE.Vector3();
     this.to = str(part, 'to', 'next', ['next', '1', '2', '3']); this.name = str(part, 'name', '').trim(); this.locked = false;
     this.talkRange = 1.7; this.bubbleY = 3.8; this.bubble = null; this.t = 0; this.pane = this.object3D.userData?.refs?.pane || null;
     this.hub = npcHub(ctx); this.hub.add(this); V.doors.push(this);
   }
+  acceptsCarry() { return true; }
   canInteract() { return !anyOpen() && !this.locked && this.V.canUseDoor(this); }
   frontPoint() { return { pos: this.pos.clone(), yaw: this.yaw }; }
   interact() { if (this.canInteract()) this.V.useDoor(this); }
@@ -72,9 +74,10 @@ export class LayerDoor extends Entity {
     const up = (+inp?.move?.z || 0) > .6 && Math.abs(+inp?.move?.x || 0) < .4;
     // Record the gesture even while the paired door is unreachable. Holding
     // Up through a transition must not bounce straight back on arrival.
-    if (up && !this._upHeld && p?.grounded && this.canInteract() &&
-        Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 1.1 &&
-        Math.abs(p.pos.y - this.pos.y) < 1.2) this.V.useDoor(this);
+    if (up && !this._upHeld && p?.grounded && this.canInteract()) {
+      const d=intoBody(this.ctx,p,this._range.subVectors(p.pos,this.pos));
+      if (Math.hypot(d.x,d.z)<1.1 && Math.abs(d.y)<1.2) this.V.useDoor(this);
+    }
     this._upHeld = up;
   }
   dispose() { try { this.hub?.remove(this); } catch (e) {} this.V.forget(this); }

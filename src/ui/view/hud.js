@@ -6,10 +6,11 @@ import { HudLayout } from '../hud/layout.js';
 
 const CSS = `.vw-hud{position:absolute;inset:0;pointer-events:none;z-index:6;font-family:inherit}
 .vw-flash{position:absolute;inset:0;background:#0b0a14;opacity:0;transition:opacity .1s linear}
-.vw-tip{position:absolute;left:50%;bottom:var(--hz-vwtip,92px);transform:translate(-50%,12px);opacity:0;transition:opacity .3s,transform .3s;background:rgba(18,16,34,.82);color:#fff;
+.vw-tip{position:absolute;left:50%;bottom:var(--hz-vwtip,92px);transform:translate(-50%,6px);opacity:0;transition:opacity .3s,transform .3s;background:rgba(18,16,34,.82);color:#fff;
   padding:8px 16px;border-radius:14px;font-size:15px;font-weight:700;width:max-content;max-width:min(560px,64vw);text-align:center;box-sizing:border-box;line-height:1.4;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 .vw-tip.on{opacity:1;transform:translate(-50%,0)} .vw-tip .sep{opacity:.45;margin:0 8px}
 .vw-tip.return{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 11px;background:rgba(26,21,51,.94);border:1px solid #ffffff45;line-height:1.35;padding:7px 13px}
+.vw-tip.return.north{top:var(--hz-vwreturn,18px);bottom:auto;max-width:min(560px,var(--hz-tc-w,62vw),80vw)}
 .vw-tip .vw-result{font-size:13px;color:#82ffe2;font-weight:800}
 .vw-tip .vw-result.alt{color:#ffdb79}.vw-tip .vw-result.warn{color:#ffa7b2}
 .vw-tip .vw-time{font-variant-numeric:tabular-nums;color:white;background:#ffffff24;padding:1px 7px;border-radius:7px}
@@ -36,7 +37,8 @@ export function createViewHud(ctx) {
   root.innerHTML = '<div class="vw-flash"></div><div class="vw-tip" role="status" aria-live="polite"></div><div class="vw-room"></div><div class="vw-layer"></div>';
   host.appendChild(root);
   const $ = (s) => root.querySelector(s); const el = { flash: $('.vw-flash'), tip: $('.vw-tip'), room: $('.vw-room'), layer: $('.vw-layer') };
-  let reg = null; try { reg = HudLayout.register?.('bc', 'vwtip', '.vw-hud .vw-tip.on'); } catch (e) { reg = null; }
+  const below=HudLayout.register('bc','vwtip','.vw-hud .vw-tip.on:not(.north)');
+  const above=HudLayout.register('tc','vwreturn','.vw-hud .vw-tip.on.north');
   const shown = new Set(); let tipT = 0, roomT = 0, flashT = 0;
   api.flash = (sec = 0.28) => { flashT = sec; el.flash.style.transition = 'opacity .08s linear'; el.flash.style.opacity = '1'; };
   const queue = [];
@@ -63,7 +65,7 @@ export function createViewHud(ctx) {
     for (const [k] of queue) shown.delete(k);
     queue.length=0;
     gap=tipT=0;curKind=guideKey='';
-    el.tip.classList.remove('on','return');
+    el.tip.classList.remove('on','return','north');
     el.tip.textContent='';
   };
   api.tip=(kind,o={})=>{
@@ -76,23 +78,25 @@ export function createViewHud(ctx) {
     shown.add(kind);
     if (tipT>0 || gap>0) queue.push([kind,o]);else showTip(kind,o);
   };
-  api.returnGuide=(result,seconds,mounted)=>{
+  api.returnGuide=(result,seconds,mounted,{north=false,off=''}={})=>{
     if (!result) {
       if (curKind==='explore') api.clearTips();
       return;
     }
     const {status,airborne}=result, countdown=Math.ceil(seconds||0);
-    const key=[status,airborne,countdown,mounted,getFamily()].join('|');
+    const key=[status,airborne,countdown,mounted,north,off,getFamily()].join('|');
     if (key===guideKey) return;
     // All strings come from the fixed labels here or the escaped input glyph.
     const elsewhere=status==='origin' ? 'Back to start' : status==='nearby' ? 'Nearby' : '';
     const statusText=status==='blocked' ? 'Lane blocked' : airborne ? (elsewhere ? elsewhere+' · In air' : 'In air') : elsewhere;
     const style=status==='blocked'||airborne ? 'warn' : 'alt';
     const label=status==='blocked' ? 'Move along the lane' : flipKey(mounted,'Return to your 2D lane');
-    const note=statusText ? '<span class="vw-result '+style+'">'+statusText+'</span>' : '';
-    const clock=countdown ? '<span class="vw-time">'+countdown+' s</span>' : '';
+    const note=statusText ? ' <span class="vw-result '+style+'">'+statusText+'</span>' : '';
+    const where=off && status!=='blocked' ? ' <span class="vw-result">'+off+'</span>' : '';
+    const clock=countdown ? ' <span class="vw-time">'+countdown+' s</span>' : '';
     curKind='explore';guideKey=key;
-    el.tip.innerHTML='<span>'+label+'</span>'+note+clock;
+    el.tip.innerHTML='<span>'+label+'</span>'+note+where+clock;
+    el.tip.classList.toggle('north',north);
     el.tip.classList.add('on','return');
   };
   // World input is attached after the HUD. Subscribe once the actual
@@ -121,6 +125,6 @@ export function createViewHud(ctx) {
     if (roomT > 0 && (roomT -= dt) <= 0) el.room.classList.remove('on');
     if (flashT > 0 && (flashT -= dt) <= 0) { el.flash.style.transition = 'opacity .2s linear'; el.flash.style.opacity = '0'; }
   };
-  api.dispose = () => { unwatch(); unbind?.(); try { root.remove(); } catch (e) {} try { reg?.(); } catch (e) {} };
+  api.dispose = () => { unwatch(); unbind?.(); try { root.remove(); } catch (e) {} below(); above(); };
   return api;
 }

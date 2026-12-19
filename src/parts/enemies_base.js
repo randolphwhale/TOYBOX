@@ -24,7 +24,7 @@ export const rand = () => _curRng();
 export const rnd = (a, b) => a + _curRng() * (b - a);
 export function rngKey(part) { const p = part?.props?.$pid; if (p) return String(p); const q = Array.isArray(part?.pos) ? part.pos : [0, 0, 0]; return (part?.type || 'enemy') + ':' + q.map((v) => Math.round((+v || 0) * 100)).join(',') + (part?.spawned ? ':s' + (part.id || '') : ''); }
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _soles = new THREE.Vector3();
 const _c = new THREE.Color();
 export const UP = new THREE.Vector3(0, 1, 0);
 
@@ -286,9 +286,21 @@ export class EnemyBase extends Actor {
       const normal = _v.set(0, 1, 0);
       if (this.gravityFrame) normal.applyQuaternion(this.gravityFrame.q);
       if (frame) normal.applyQuaternion(frame.inv);
-      const vy = player.vel?.dot ? player.vel.dot(normal) : player.vel?.y ?? 0;
-      const height = (player.pos.x - this.pos.x) * normal.x + (player.pos.y - this.pos.y) * normal.y + (player.pos.z - this.pos.z) * normal.z;
-      if (vy < -0.5 && height >= this.body.height * (this.stompWindow ?? 0.45)) {
+      const up=_soles.set(0,1,0);
+      if (player.gravityFrame) up.applyQuaternion(player.gravityFrame.q);
+      if (frame) up.applyQuaternion(frame.inv);
+      const speed = player.vel?.dot ? player.vel.dot(normal) : player.vel?.y ?? 0;
+      const falling = player.vel?.dot ? player.vel.dot(up) : player.vel?.y ?? 0;
+      const dx=player.pos.x-this.pos.x,dy=player.pos.y-this.pos.y,dz=player.pos.z-this.pos.z;
+      const height=dx*normal.x+dy*normal.y+dz*normal.z;
+      const alongUp=dx*up.x+dy*up.y+dz*up.z;
+      const alignment=up.dot(normal);
+      // Across a bend the leading rim of the sole can reach the stomp
+      // window before its centre. Require a genuine descent relative to
+      // both surfaces and keep the normal cutoff on the player's side.
+      const rim=(player.radius??.4)*Math.sqrt(Math.max(0,1-alignment*alignment));
+      const threshold=this.body.height*(this.stompWindow??.45);
+      if (alignment>0 && falling<-.5 && speed<-.5 && Math.min(alongUp,height+rim)>=threshold) {
         this._stompGrace = (ctx?.time ?? 0) + 0.2; return this.onStomp(player, ctx);
       }
     }

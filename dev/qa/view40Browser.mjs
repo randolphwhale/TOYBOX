@@ -30,8 +30,17 @@ try {
    if(render)app.renderer.render(app.scene,app.camera);
    const get=t=>w.entities.find(e=>e.part?.type===t);
    const marker=(w.ctx.root||w.root||w.ctx.scene).getObjectByName('Return to lane');
+   if (render)app.hud.layout.relayout();
    const tip=document.querySelector('.vw-tip.on'),rect=tip?.getBoundingClientRect();
-   return {t:+w.ctx.time.toFixed(2),at:p.pos.toArray().map(v=>+v.toFixed(2)),
+   const overlap=render ? app.hud.layout.overlaps() : [];
+   let pinCovered=false;
+   if (render && marker?.visible && rect) {
+     app.camera.updateMatrixWorld();
+     const point=marker.position.clone().project(app.camera);
+     const x=(point.x+1)*innerWidth*.5,y=(1-point.y)*innerHeight*.5;
+     pinCovered=point.z<1 && x>rect.left-12 && x<rect.right+12 && y>rect.top-12 && y<rect.bottom+12;
+   }
+   return {t:+w.ctx.time.toFixed(2),overlap,pinCovered,at:p.pos.toArray().map(v=>+v.toFixed(2)),
      yaw:+w.camera.yaw.toFixed(2),view:w.ctx.kits.view.key,guide:tip?.textContent,
      clipped:!!rect&&(rect.left<0||rect.right>innerWidth||rect.bottom>innerHeight||rect.top<0),
      marker:marker?.visible?marker.userData.returnStatus:null,ride:!!p.mounted,
@@ -63,7 +72,8 @@ try {
      }
    }
    if(!process.argv.includes('--probe')){
-     assert(!s.fault&&!s.clipped,JSON.stringify(s));
+     assert(!s.fault&&!s.clipped&&!s.pinCovered,JSON.stringify(s));
+     assert.deepEqual(s.overlap,[],label+' HUD '+JSON.stringify(s.overlap));
      if(label==='parcel')assert(s.crate);
      if(label==='behind')assert(s.marker&&s.crate&&!s.on);
      if(label==='bridge'||label==='crossing')assert(s.on&&s.deck===1);

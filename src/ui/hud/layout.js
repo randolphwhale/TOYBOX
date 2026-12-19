@@ -97,10 +97,19 @@ export class HudLayout {
       this.mo = new MutationObserver(() => this.soon());
       try { this.mo.observe(this.hud, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
     }
+    // Observe dimensions, including a new glyph row or a font/viewport
+    // change. A MutationObserver + rAF alone leaves a frame at the old
+    // position. Writing bottom never changes these containers' dimensions.
+    if (!this.ro && typeof ResizeObserver !== 'undefined' && this.hud) {
+      this.ro = new ResizeObserver(() => this.relayout());
+      this.ro.observe(this.hud);
+      for (const el of this.hud.querySelectorAll('.hx-hints,.hx-meters')) this.ro.observe(el);
+    }
     this.relayout();
   }
   stop() {
     this.on = false; if (LIVE === this) LIVE = null; this.boxes = {}; const st = document.documentElement.style;
+    this.ro?.disconnect(); this.ro = null;
     try { this.mo?.disconnect(); } catch (e) {} this.mo = null; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0;
     for (const k of this.vars.keys()) st.removeProperty(k);
     this.vars.clear(); this.hud?.classList.remove('hz-race', 'hz-match', 'hz-cine'); document.documentElement.classList.remove('hz-play', 'hz-cine');
@@ -127,15 +136,25 @@ export class HudLayout {
     for (const zone of order) {
       const Z = ZONES[zone];
       let y = Z.start; let bx = null;
+      // A right-hand widget can hit a left-hand one and then the next
+      // centred one. Resolve in rising order so no earlier gap is skipped.
+      if (zone==='br' && bottom.length>1) bottom.sort((a,b)=>a.lo-b.lo);
       if (zone === 'tc') {
         // the centre column may only be as wide as the space between the corner stacks (boss bar, toasts shrink to it)
         let l = 0, r = vw; for (const s of side) { if (s.top > 200) continue; if (s.cx < vw / 2) l = Math.max(l, s.right); else r = Math.min(r, s.left); }
         this.setVar('--hz-tc-w', Math.max(300, Math.floor(Math.min(r - vw / 2, vw / 2 - l) * 2 - 24)) + 'px');
       }
       for (const [slot, sel, test, always] of Z.items) {
-        this.setVar(`--hz-${slot}`, y + 'px');
+        // Don't reset a raised strip to the baseline to measure it on
+        // every tick. Its width and height are independent of bottom.
+        const avoid = zone === 'bl' || zone === 'br';
+        const key = '--hz-' + slot;
+        if (!avoid || !this.vars.has(key)) this.setVar(key, y + 'px');
         const el = document.querySelector(sel);
-        if (always || !el || (test && !test(el)) || !visible(el)) continue;
+        if (always || !el || (test && !test(el)) || !visible(el)) {
+          if (avoid) this.setVar(key, y + 'px');
+          continue;
+        }
         if(slot==='dlg')y+=30; // extra space for the conversation controls below the text
         let rc = el.getBoundingClientRect();
         if (zone === 'tc') {

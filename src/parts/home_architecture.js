@@ -28,7 +28,7 @@ export function architectureDefs({meshFor,make,ROOM,wallOpts}){
       description:'A standalone village building piece. Match the architecture to neighbouring houses.',
       props:{style:styleOption('bakery'),...(id==='steps'?{
         treadCount:{type:'number',label:'Steps',default:0,min:0,max:512,step:1,tip:'Zero adds steps as the staircase grows. A fixed count can require jumping.'},
-        reverseSteps:{type:'bool',label:'Reverse climb',default:false}
+        reverseSteps:{type:'bool',label:'Reverse climb',default:false,tip:'Swap the high and low ends of the stairs without turning the whole piece.'}
       }:id==='fence'?{
         railCount:{type:'number',label:'Uprights',default:0,min:0,max:512,step:1,tip:'Zero keeps roughly the original spacing when stretched.'}
       }:{})}, buildMesh:meshFor(()=>size),colliders:architectureCols,
