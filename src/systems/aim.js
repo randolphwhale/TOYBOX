@@ -28,6 +28,7 @@
 //                                          a provider that returns true owns the crosshair ray; reticle providers patch the result)
 // Pure helpers (exported for tests): solveBallistic, simulateBallistic, crosshairCss, rotateLike, rayCapsule.
 import * as THREE from 'three';
+import { bodyPoint, fromBody, intoBody, modelPoint, sceneToActive } from '../play/actorFrame.js';
 import { MASK } from '../core/constants.js';
 
 export const AIM_MAX = 120;          // m, crosshair ray reach
@@ -115,7 +116,8 @@ const setProv = (list, id, fn, priority) => {
 const pick = (s) => Object.fromEntries(SERVICE_KEYS.map((k) => [k, s[k]]));
 
 export function createAim(ctx) {
-  let cache = null, cacheKey = '';
+  let cache = null, cacheKey = '', cacheFrame=null;
+  const feet=new THREE.Vector3(), rayO=new THREE.Vector3(), rayD=new THREE.Vector3();
   const out = {}; // reticle result (reused)
   const S = {
     hitT: 0, hitKind: null, hitAt: 0, lastShot: null, stats: { traces: 0 },
@@ -139,10 +141,10 @@ export function createAim(ctx) {
     camRay(o, d) {
       for (const pr of S._rayP) { try { if (pr.fn(o, d) === true) return true; } catch (e) { /* a provider failed: fall through */ } }
       const cam = ctx.camera?.camera;
-      if (cam?.isCamera) { cam.updateMatrixWorld?.(); cam.getWorldPosition(o); cam.getWorldDirection(d); return true; }
+      if (cam?.isCamera) { cam.updateMatrixWorld?.(); cam.getWorldPosition(o); cam.getWorldDirection(d); sceneToActive(ctx,o); sceneToActive(ctx,d); return true; }
       const p = ctx.player, yaw = ctx.camera?.yaw ?? p?.yaw ?? 0, pitch = (ctx.camera?.pitch ?? 0.38) - 0.3;
-      if (p?.pos) o.set(p.pos.x - Math.sin(yaw) * 4, p.pos.y + 2, p.pos.z - Math.cos(yaw) * 4); else o.set(0, 2, 0);
-      d.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      if (p?.pos) fromBody(ctx,p,o.set(-Math.sin(yaw)*4,2,-Math.cos(yaw)*4)).add(p.pos); else o.set(0, 2, 0);
+      fromBody(ctx,p,d.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)));
       return false;
     },
     // ---------------------------------------------------------------- the crosshair ray
@@ -151,10 +153,11 @@ export function createAim(ctx) {
       const camO = new THREE.Vector3(), camD = new THREE.Vector3(0, 0, 1);
       S.camRay(camO, camD);
       const key = (ctx.tick ?? 0) + '|' + max + '|' + camO.x.toFixed(4) + ',' + camO.y.toFixed(4) + ',' + camO.z.toFixed(4) + '|' + camD.x.toFixed(5) + ',' + camD.y.toFixed(5) + ',' + camD.z.toFixed(5);
-      if (cache && key === cacheKey) return copy(cache);
+      const frame=ctx.worldRef?.gravity?.inFrame || null;
+      if (cache && frame===cacheFrame && key === cacheKey) return copy(cache);
       S.stats.traces++;
       const p = ctx.player, sc = p?.scale || 1;
-      const origin = p?.pos ? new THREE.Vector3(p.pos.x, p.pos.y + 1.2 * sc, p.pos.z) : camO.clone();
+      const origin = p?.pos ? bodyPoint(ctx,p,1.2*sc,new THREE.Vector3()) : camO.clone();
       // start at the hero's depth (walls / posts between lens and hero are faded, never aimed at)
       const skip = p?.pos ? Math.max(0, _a.copy(origin).sub(camO).dot(camD) - 0.3 * sc) : 0;
       let best = max, normal = null, collider = null, entity = null, hit = false;
@@ -168,8 +171,13 @@ export function createAim(ctx) {
       for (const e of ents) {
         if (!e || !e.isActor || e === p || e === p?.mounted || e.alive === false || e.dead || e.dying || e.isProjectile || e._act === 2 || !e.body || e.carriedBy) continue;
         if (e.friendly || e.isPal || e.inactive) continue;
-        const r = (e.body.radius ?? 0.5) * Math.max(1, e.scale?.x ?? 1, e.scale?.z ?? 1) + 0.12, hh = e.body.height ?? 1;
-        const t = rayCapsule(camO, camD, e.pos.x, e.pos.y, e.pos.z, r, hh);
+        // Physics already includes actor scale. Cast in the receiver's
+        // upright axes, regardless of which actors the simulation rotated.
+        const r = (e.body.radius ?? 0.5) + 0.12, hh = e.body.height ?? 1;
+        bodyPoint(ctx,e,0,feet);
+        intoBody(ctx,e,rayO.subVectors(camO,feet));
+        intoBody(ctx,e,rayD.copy(camD));
+        const t = rayCapsule(rayO,rayD,0,0,0,r,hh);
         if (t < 0 || t < skip - r || t > best) continue;
         best = t; hit = true; normal = null; collider = null; entity = e.isProp ? null : e; // props stop the ray, never 'hot'
       }
@@ -180,31 +188,38 @@ export function createAim(ctx) {
       if (!entity && ad > 0) {
         let bestA = ad * DEG, cand = null;
         for (const e of ents) {
-          if (!e?.isEnemy || e.dead || e.dying || e.alive === false || e.friendly || e._act === 2 || !e.body) continue;
-          const c = _a.set(e.pos.x, e.pos.y + (e.body.height ?? 1) * 0.5, e.pos.z);
+          if (!e?.isEnemy || e.dead || e.dying || e.alive === false || e.friendly || e.isPal || e.inactive || e.carriedBy || e===p?.mounted || e._act === 2 || !e.body) continue;
+          const c = bodyPoint(ctx,e,(e.body.height ?? 1)*.5,_a);
           const v = _b.copy(c).sub(camO); const t = v.dot(camD); if (t < skip || t > Math.min(best + 2, 60)) continue;
           const ang = Math.acos(Math.min(1, t / v.length())); if (ang >= bestA) continue;
           let blocked = null; try { const L = c.distanceTo(origin); blocked = rc ? rc.call(ctx.world, origin, _c.copy(c).sub(origin).normalize(), Math.max(0, L - (e.body.radius ?? 0.4)), MASK.SOLID) : null; } catch (er) { blocked = null; }
           if (blocked && blocked.collider?.owner !== e) continue;
           bestA = ang; cand = e;
         }
-        if (cand) { entity = cand; assisted = true; hit = true; point.set(cand.pos.x, cand.pos.y + (cand.body.height ?? 1) * 0.5, cand.pos.z); best = point.distanceTo(camO); normal = null; collider = null; }
+        if (cand) { entity = cand; assisted = true; hit = true; bodyPoint(ctx,cand,(cand.body.height ?? 1)*.5,point); best = point.distanceTo(camO); normal = null; collider = null; }
       }
       const dir = point.clone().sub(origin); const dist = dir.length();
       if (dist > 1e-4) dir.divideScalar(dist); else dir.copy(camD);
       cache = { origin, dir, point, entity, dist, normal, collider, camOrigin: camO, camDir: camD, camDist: best, assisted, hit, max };
-      cacheKey = key;
+      cacheKey = key; cacheFrame=frame;
       return copy(cache);
     },
     // ---------------------------------------------------------------- muzzle / directions
     muzzle(outV = new THREE.Vector3()) {
       const p = ctx.player; if (!p?.pos) return outV.set(0, 1, 0);
       try { if (p.loadout?._muzzle) return p.loadout._muzzle(outV); } catch (e) {}
-      if (p.model?.heldTipWorld?.(outV)) return outV;
-      return outV.set(p.pos.x + Math.sin(p.yaw) * 0.5 + Math.cos(p.yaw) * 0.25, p.pos.y + 1.1 * (p.scale || 1), p.pos.z + Math.cos(p.yaw) * 0.5 - Math.sin(p.yaw) * 0.25);
+      if (p.model?.heldTipWorld?.(outV)) return modelPoint(ctx,p,outV);
+      return fromBody(ctx,p,outV.set(Math.sin(p.yaw)*.5+Math.cos(p.yaw)*.25,1.1*(p.scale||1),Math.cos(p.yaw)*.5-Math.sin(p.yaw)*.25)).add(p.pos);
     },
     shotDir(from, target, speed, gravity, outV = new THREE.Vector3(), o = {}) {
       const g = (gravity || 0) * (o.raw ? 1 : (ctx.gravityScale ?? 1));
+      const p=ctx.player, frame=p?.gravityFrame;
+      if (g>0 && frame && !ctx.worldRef?.gravity?.inFrame) {
+        const solution=solveBallistic(from.clone().applyQuaternion(frame.inv),target.clone().applyQuaternion(frame.inv),speed,
+          g*(o.raw?1:(frame.strength??1)),outV,o);
+        solution.dir.applyQuaternion(frame.q);
+        return solution;
+      }
       return solveBallistic(from, target, speed, g, outV, o);
     },
     // ProjectileEntity collides by a ray along its CENTRE line (plus its radius of reach) and impacts where that line meets

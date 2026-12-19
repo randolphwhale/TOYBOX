@@ -28,6 +28,9 @@ export function createReturnMarker(scene) {
     arm.rotation.z=sign*.785398;return arm;
   });
   for (const m of [center,alternate,...cross]) m.position.y=.154;
+  const screen = new THREE.Vector3();
+  const display={north:false,off:''};
+  const arrows=['→','↗','↑','↖','←','↙','↓','↘'];
   return {
     show(result,camera,t,base) {
       const {at,up,status,airborne} = result;
@@ -48,8 +51,21 @@ export function createReturnMarker(scene) {
       const k=Math.max(.62, Math.min(2.6,dist*.075));
       pin.scale.setScalar(k);
       pin.position.copy(up).multiplyScalar((.65+.045*Math.sin(t*4))*k);
+      if (!camera?.isCamera) return;
+      camera.updateMatrixWorld();
+      screen.copy(root.position).applyMatrix4(camera.matrixWorldInverse);
+      const behind=screen.z>=0;
+      // The bottom of the screen covers the ground nearer the camera.
+      // Keep the prompt on one edge through small oscillations at centre.
+      const angle=behind ? Math.atan2(-Math.abs(screen.z),screen.x) : Math.atan2(screen.y,screen.x);
+      screen.applyMatrix4(camera.projectionMatrix);
+      if (behind || screen.y<-.16) display.north=true;
+      else if (screen.y>.16) display.north=false;
+      const off=behind || screen.z>1 || Math.abs(screen.x)>1 || Math.abs(screen.y)>1;
+      display.off=off && base ? arrows[(Math.round(angle*4/Math.PI)+8)%8]+' '+Math.round(at.distanceTo(base))+' m' : '';
+      return display;
     },
-    hide(){root.visible=false},
+    hide(){root.visible=false;display.north=false;display.off=''},
     dispose(){
       root.removeFromParent();
       root.traverse(o=>o.geometry?.dispose());

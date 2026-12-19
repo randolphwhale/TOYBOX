@@ -35,6 +35,7 @@
 //   emit(name, payload)            ctx.events: weaponSwing, weaponShot, weaponHit, parry, weaponSwap, chargeFull, guarded,
 //       weakHit, poiseBreak, combatKill {entity, hit, source}, telegraph {entity, counter, windup}.  squad (director.js squadDirector): commit tokens (B9.2).
 import * as THREE from 'three';
+import { bodyPoint } from '../play/actorFrame.js';
 import { MASK } from '../core/constants.js';
 import { getProjectile } from './api.js';
 import { getAim } from './aim.js';
@@ -353,8 +354,8 @@ export function createCombat(ctx) {
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       let best = null, bs = Infinity;
       for (const e of ctx.world?.entitiesInRadius?.(origin, range, (e) => e.isEnemy && !e.dead && !e.dying && !e.friendly) || []) {
-        const hh = e.body?.height ?? 1;
-        const dx = e.pos.x - origin.x, dz = e.pos.z - origin.z, dy = e.pos.y + hh * 0.5 - origin.y, d = Math.hypot(dx, dz);
+        const center=bodyPoint(ctx,e,(e.body?.height??1)*.5,_w);
+        const dx=center.x-origin.x, dz=center.z-origin.z, dy=center.y-origin.y, d=Math.hypot(dx,dz);
         if (d < 0.3) continue;
         const ang = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d)));
         if (ang > deg || Math.abs(dy) > d * 0.9 + 2) continue;

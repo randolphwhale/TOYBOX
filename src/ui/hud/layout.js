@@ -127,6 +127,9 @@ export class HudLayout {
     for (const zone of order) {
       const Z = ZONES[zone];
       let y = Z.start; let bx = null;
+      // A right-hand widget can hit a left-hand one and then the next
+      // centred one. Resolve in rising order so no earlier gap is skipped.
+      if (zone==='br' && bottom.length>1) bottom.sort((a,b)=>a.lo-b.lo);
       if (zone === 'tc') {
         // the centre column may only be as wide as the space between the corner stacks (boss bar, toasts shrink to it)
         let l = 0, r = vw; for (const s of side) { if (s.top > 200) continue; if (s.cx < vw / 2) l = Math.max(l, s.right); else r = Math.min(r, s.left); }

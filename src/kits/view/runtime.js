@@ -13,6 +13,7 @@ import { blendView } from '../../play/camera/blendView.js';
 import * as THREE from 'three';
 import { viewConfig } from '../../packs/heads/view.js';
 import { setViewProfile, sideWish, topWish } from '../../play/player/viewProfile.js';
+import { bodyPoint, fromBody } from '../../play/actorFrame.js';
 import { getAim } from '../../systems/aim.js';
 import { createPart } from './parts.js';
 import { checkDestination, currentOrigin, depthAt as layerDepth, findReturn, laneBasis, laneError, onLane, placeGroup, rememberOrigin } from './laneReturn.js';
@@ -517,7 +518,12 @@ export function createView(ctx, world) {
   let S = null; try { S = getAim(ctx); } catch (e) { S = null; }
   const unAim = [];
   if (S?.setRayProvider) {
-    unAim.push(S.setRayProvider('view', (o, d) => { const p = P(); if (!p || !aimActive()) return false; d.copy(V.aim.dir); o.set(p.pos.x, p.pos.y + 1.2 * (p.scale || 1), p.pos.z).addScaledVector(d, -0.5); return true; }, 10));
+    unAim.push(S.setRayProvider('view', (o, d) => {
+      const p=P();if (!p || !aimActive()) return false;
+      fromBody(ctx,p,d.copy(V.aim.dir));
+      bodyPoint(ctx,p,1.2*(p.scale||1),o).addScaledVector(d,-.5);
+      return true;
+    },10));
     unAim.push(S.setReticleProvider('view', (out) => {
       const p = P(); const c = ctx.camera?.camera;
       if (out?.mode === 'aim' && p && aimActive() && c?.isCamera) { const tr = S.trace(); c.updateMatrixWorld?.(); _v.copy(tr.point).project(c); if (_v.z < 1) { out.ndcX = clamp(_v.x, -0.95, 0.95); out.ndcY = clamp(_v.y, -0.92, 0.92); } }
@@ -557,8 +563,21 @@ export function createView(ctx, world) {
       const armed = !!(p.loadout?.eq?.active || p.loadout?.carry?.item) || !!inp?.aim?.held;
       ring.visible = armed && cfg.top.aim !== false && !p.dead;
       if (ring.visible) {
-        if (side) { ring.position.set(p.pos.x + A.dir.x * 2.6, p.pos.y + 1.2 + A.dir.y * 2.6, p.pos.z + A.dir.z * 2.6); ring.rotation.set(0, Math.atan2(R.lane.cx, R.lane.cz), 0); }
-        else { const L = A.src === 'mouse' ? A.cursor.length() : 3.2; ring.position.set(p.pos.x + A.dir.x * L, p.pos.y + 0.08, p.pos.z + A.dir.z * L); ring.rotation.set(-Math.PI / 2, 0, 0); }
+        const length=side ? 2.6 : A.src==='mouse' ? A.cursor.length() : 3.2;
+        ring.position.copy(A.dir).multiplyScalar(length);
+        if (side) {
+          ring.position.y+=1.2*(p.scale||1);
+          ring.rotation.set(0,Math.atan2(R.lane.cx,R.lane.cz),0);
+        } else {
+          ring.position.y=.08;
+          ring.rotation.set(-Math.PI/2,0,0);
+        }
+        if (p.gravityFrame) {
+          ring.position.applyQuaternion(p.gravityFrame.q);
+          ring.quaternion.premultiply(p.gravityFrame.q);
+        }
+        ring.position.add(p.pos);
+        if (p._laneOffset) ring.position.add(p._laneOffset);
       }
     }
   }
@@ -630,12 +649,16 @@ export function createView(ctx, world) {
       return;
     }
     const result=returnPoint(p,f);
+    let projection;
     if (scene) {
       marker ||= createReturnMarker(scene);
-      marker.show(result,ctx.camera?.camera,ctx.time,p.mounted?.pos||p.pos);
+      projection=marker.show(result,ctx.camera?.camera,ctx.time,p.mounted?.pos||p.pos);
     }
-    hud.returnGuide(result,f.time,!!p.mounted);
+    hud.returnGuide(result,f.time,!!p.mounted,projection);
   }
+  // The director, a wall walk or a first-person override can still turn
+  // the camera after the view update. Project using the final lens.
+  V.afterCamera=()=>{if (excursion && P()) guide(P());};
   function tryReturn(p) {
     const f=excursion;
     if (!f?.request || busy(p,true)) return;
@@ -774,7 +797,7 @@ export function createView(ctx, world) {
       camStep(p, dt);
     },
     frameUpdate(dt) {
-      const p = P(); if (p) { aimFrame(p,dt); guide(p); }
+      const p = P(); if (p) aimFrame(p,dt);
       // lens: the hint carries the view's fov (CameraRig blends it with the hint weight; W4K hook)
       hud.update(dt,!p?.mounted||rideAllowed(p.mounted));
       const c = ctx.camera?.camera; if (c?.position) for (const b of V.backdrops) b.follow(c.position);

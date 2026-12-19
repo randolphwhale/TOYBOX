@@ -770,6 +770,7 @@ export class World {
     if(!eyes)try { if(p?.gravityFrame&&(!this.ctx.kits?.view?.kind||this.ctx.kits.view.kind==='free'))this.gravity.run(p,()=>this.camera.update(dt,cameraInput));else this.camera.update(dt, cameraInput); } catch (e) { console.error(e); }
     this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
     if(!eyes)this.gravity?.camera(dt);
+    this.ctx.kits?.view?.afterCamera?.();
     try { if (p?.pos) this.deps.sfx?.setListener?.(p.pos); } catch (e) {}
     this._deathFlow(dt);
   }

@@ -1,3 +1,4 @@
+import { bodyPoint, fromBody, modelPoint } from '../play/actorFrame.js';
 import {sightLine} from '../play/firstPerson.js';
 // S1 Combat owns. Inventory (ctx.equipment) + the per-player brain (class Loadout, owned by PlayerController).
 //
@@ -644,17 +645,20 @@ export class Loadout {
     const origin = _a.set(p.pos.x, p.pos.y + 1.0 * (p.scale || 1), p.pos.z);
     const tgt = ctx.combat?.autoAim?.(origin, p.yaw, { deg: rec?.aimAssist ?? 35, range: 25 });
     if (tgt) {
-      const point = new THREE.Vector3(tgt.pos.x, tgt.pos.y + (tgt.body?.height ?? 1) * 0.5, tgt.pos.z);
+      const point = bodyPoint(ctx,tgt,(tgt.body?.height ?? 1)*.5,new THREE.Vector3());
       return { origin: origin.clone(), dir: point.clone().sub(origin).normalize(), point, entity: tgt, auto: true };
     }
     const dir = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw));
     return { origin: origin.clone(), dir, point: origin.clone().addScaledVector(dir, 30), entity: null, auto: false };
   }
   _muzzle(out) {
-    const m = this.player.model;
-    if (m?.heldTipWorld?.(out)) return out;
-    const p = this.player;
-    return out.set(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.y + 1.0, p.pos.z + Math.cos(p.yaw) * 0.6);
+    const p=this.player;
+    if (p.model?.heldTipWorld?.(out)) return modelPoint(this.ctx,p,out);
+    return fromBody(this.ctx,p,out.set(Math.sin(p.yaw)*.6,1,Math.cos(p.yaw)*.6)).add(p.pos);
+  }
+  _hand(out) {
+    const hand=this.player.model?.sockets?.handR;
+    return hand ? modelPoint(this.ctx,this.player,hand.getWorldPosition(out)) : this._muzzle(out);
   }
   _ranged(dt, atk, rec) {
     const p = this.player, ctx = this.ctx, eq = this.eq, info = this.famInfo(rec), fam = info?.family, A = info?.arch?.p || {}, F = this._famInit(), fx2 = this._fx(rec);
@@ -876,8 +880,7 @@ export class Loadout {
       this._lassoRig={root,loop,knot,links,mat,geo};
     }
     const {root,loop,knot,links} = this._lassoRig; root.visible=true;
-    const hand = this.player.model?.sockets?.handR;
-    const from = hand ? hand.getWorldPosition(_a) : this._muzzle(_a);
+    const from = this._hand(_a);
     const t = l.reel ? 1 : Math.min(1,l.time/l.flight,1-Math.max(0,l.time-l.flight)/0.22);
     const arc = 4*t*(1-t);
     loop.position.copy(from).lerp(l.point,t); loop.position.y += arc * 0.9;
@@ -906,7 +909,7 @@ export class Loadout {
   _fireGrapple(rec) {
     const p = this.player, ctx = this.ctx;
     this.cd = 0.3;
-    const from = (p.model?.sockets?.handR?.getWorldPosition(_b) || this._muzzle(_b)).clone();
+    const from = this._hand(_b).clone();
     let point = null, entity = null, normal = null;
     if (this.aiming) {
       const r = ctx.combat?.aimRay?.();
@@ -1035,7 +1038,7 @@ export class Loadout {
     if (g) { to = g.point; }
     else if (fl) { fl.t -= dt; if (fl.t <= 0) this._ropeFlash = null; else { to = fl.to; } }
     if (!to) { if (this.rope) this.rope.visible = false; return; }
-    from = this.player.model?.sockets?.handR?.getWorldPosition(_a) || this._muzzle(_a);
+    from = this._hand(_a);
     const rope = this._ropeMesh(); if (!rope) return;
     rope.visible = true;
     const len = from.distanceTo(to);
