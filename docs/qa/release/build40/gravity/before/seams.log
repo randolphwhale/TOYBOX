@@ -1,0 +1,86 @@
+{"kind":"paired","move":"still","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":18,"pulses":1,"joins":true,"fields":[[0,"base",-0.9875],[46,"far",5.09167],[241,"base",4.92684],[437,"far",5.19572]],"changes":3,"laps":1.52193,"x":0,"seat":0.12409,"turn":10.67344,"camera":5.32562,"peak":{"retreat":0,"rootUp":-0.12409,"rootSide":0,"tiltDeg":0,"bodyMesh":0.05788,"rootMesh":0.10923},"mesh":212,"miss":0,"fail":{"i":114,"t":1.9166666666666667,"key":"rootUp","value":-0.05598564470257022,"limit":0.04}}
+{"kind":"paired","move":"slide","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":24,"pulses":1,"joins":true,"fields":[[0,"base",-0.9875],[46,"far",5.08724],[250,"base",4.91516],[523,"far",5.08814]],"changes":3,"laps":0.46332,"x":6.04761,"seat":0.12457,"turn":10.28156,"camera":5.30062,"peak":{"retreat":3.2925,"rootUp":0.12457,"rootSide":0,"tiltDeg":0,"bodyMesh":0.07741,"rootMesh":0.1407},"mesh":216,"miss":0,"fail":{"i":172,"t":2.8833333333333333,"key":"rootUp","value":-0.04977532178670831,"limit":0.04}}
+{"kind":"paired","move":"roll","hz":60,"ok":false,"air":6,"lost":6,"dropped":0,"seams":19,"pulses":1,"joins":false,"fields":[[0,"base",-0.9875],[46,"far",5.06502],[194,"base",1.5968],[334,"far",5.09425],[527,"base",4.97422]],"changes":4,"laps":1.85568,"x":0,"seat":0.18533,"turn":13.17803,"camera":5.71553,"peak":{"retreat":0.00537,"rootUp":0.18533,"rootSide":0,"tiltDeg":0,"bodyMesh":0.23513,"rootMesh":0.23513},"mesh":212,"miss":0,"fail":{"i":119,"t":2,"key":"rootUp","value":0.07621411224322364,"limit":0.04}}
+{"kind":"paired","move":"bank","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":25,"pulses":1,"joins":true,"fields":[[0,"base",-0.9875],[47,"far",5.20186],[258,"base",4.86991],[496,"far",5.06575]],"changes":3,"laps":1.49744,"x":6.02037,"seat":0.10495,"turn":13.14727,"camera":5.80508,"peak":{"retreat":0.1766,"rootUp":-0.10495,"rootSide":0,"tiltDeg":0,"bodyMesh":-0.10504,"rootMesh":-0.10828},"mesh":217,"miss":0,"fail":{"i":118,"t":1.9833333333333334,"key":"rootUp","value":-0.043478670965499074,"limit":0.04}}
+{"kind":"rounded","move":"still","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":18,"pulses":4,"joins":false,"fields":[[0,"base",-0.98749],[47,"far",5.23313],[234,"base",4.90008],[424,"far",5.3908]],"changes":3,"laps":1.60116,"x":0,"seat":0,"turn":6.42053,"camera":4.41437,"peak":{"retreat":0,"rootUp":0,"rootSide":0,"tiltDeg":0,"bodyMesh":-0.01964,"rootMesh":-0.01964},"mesh":212,"miss":0}
+{"kind":"rounded","move":"slide","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":6,"pulses":4,"joins":false,"fields":[[0,"base",-0.98749],[87,"far",7.00888]],"changes":1,"laps":0.37724,"x":2.82746,"seat":0,"turn":90,"camera":11.64291,"peak":{"retreat":0.95596,"rootUp":0,"rootSide":0,"tiltDeg":0,"bodyMesh":-0.59479,"rootMesh":-0.59479},"mesh":204,"miss":181,"fail":{"i":87,"t":1.4666666666666666,"key":"retreat","value":0.10763839834368705,"limit":0.04}}
+{"kind":"rounded","move":"roll","hz":60,"ok":false,"air":3,"lost":3,"dropped":194,"seams":60,"pulses":23,"joins":false,"fields":[[0,"base",-0.98743],[64,"far",4.15739],[65,"base",4.1266],[84,"far",3.99591],[85,"base",3.97045],[88,"far",3.91799],[89,"base",3.89789]],"changes":8,"laps":-0.34885,"x":0,"seat":0,"turn":137.27418,"camera":11.69235,"peak":{"retreat":3.12864,"rootUp":0,"rootSide":0,"tiltDeg":0,"bodyMesh":0.44644,"rootMesh":0.44644},"mesh":240,"miss":228,"fail":{"i":46,"t":0.7833333333333333,"key":"retreat","value":0.04655074716309793,"limit":0.04}}
+{"kind":"rounded","move":"bank","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":110,"pulses":7,"joins":false,"fields":[[0,"base",-0.98749],[70,"far",6.48616],[72,"base",5.86236],[376,"far",6.5171],[512,"base",5.03454],[515,"far",4.99847],[516,"base",4.987]],"changes":6,"laps":0.80012,"x":8.54166,"seat":0,"turn":101.04631,"camera":10.29502,"peak":{"retreat":1.59871,"rootUp":0,"rootSide":0,"tiltDeg":0,"bodyMesh":0.51965,"rootMesh":0.51965},"mesh":274,"miss":247,"fail":{"i":170,"t":2.85,"key":"retreat","value":0.04200804429335658,"limit":0.04}}
+{"kind":"notch","move":"still","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":26,"pulses":1,"joins":true,"fields":[[0,"base",-0.9875],[46,"far",5.09167],[199,"base",4.87752],[394,"far",5.10333],[547,"base",4.86558]],"changes":4,"laps":1.79058,"x":0,"seat":0.10176,"turn":10.61125,"camera":5.32955,"peak":{"retreat":0,"rootUp":-0.10176,"rootSide":0,"tiltDeg":0,"bodyMesh":0.06297,"rootMesh":-0.11182},"mesh":216,"miss":0,"fail":{"i":93,"t":1.5666666666666667,"key":"rootUp","value":-0.05989983453145901,"limit":0.04}}
+{"kind":"notch","move":"slide","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":24,"pulses":1,"joins":true,"fields":[[0,"base",-0.9875],[46,"far",5.08724],[206,"base",4.92029],[473,"far",5.09983]],"changes":3,"laps":0.38309,"x":6.04493,"seat":0.1141,"turn":13.17803,"camera":5.78925,"peak":{"retreat":3.77506,"rootUp":0.1141,"rootSide":0,"tiltDeg":0,"bodyMesh":-0.06989,"rootMesh":-0.14759},"mesh":216,"miss":0,"fail":{"i":150,"t":2.5166666666666666,"key":"rootUp","value":-0.07769578764364746,"limit":0.04}}
+{"kind":"notch","move":"roll","hz":60,"ok":false,"air":179,"lost":179,"dropped":0,"seams":17,"pulses":1,"joins":false,"fields":[[0,"base",-0.9875],[46,"far",5.06502],[184,"base",3.88713],[371,"far",5.153],[517,null,5.43766]],"changes":4,"laps":0.79863,"x":9.67942,"seat":0.14952,"turn":143.37801,"camera":19.5805,"peak":{"retreat":4.23952,"rootUp":0.14952,"rootSide":0,"tiltDeg":0,"bodyMesh":0.55999,"rootMesh":0.55999},"mesh":212,"miss":59,"fail":{"i":97,"t":1.6333333333333333,"key":"rootUp","value":0.08760342110134384,"limit":0.04}}
+{"kind":"notch","move":"bank","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":25,"pulses":1,"joins":true,"fields":[[0,"base",-0.9875],[47,"far",5.20186],[258,"base",4.86635],[495,"far",5.04593]],"changes":3,"laps":1.45983,"x":6.0196,"seat":0.10495,"turn":13.14696,"camera":5.81315,"peak":{"retreat":0.12072,"rootUp":-0.10495,"rootSide":0,"tiltDeg":0,"bodyMesh":-0.10456,"rootMesh":-0.10456},"mesh":217,"miss":0,"fail":{"i":118,"t":1.9833333333333334,"key":"rootUp","value":-0.043478670965499074,"limit":0.04}}
+{"kind":"paired","move":"bank","ride":"travel_trotter","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":25,"pulses":1,"joins":true,"fields":[[0,"base",-0.99458],[44,"far",5.28056],[230,"base",4.9237],[421,"far",5.10273],[599,"base",4.77371]],"changes":4,"laps":0.14665,"x":6.11584,"seat":0,"turn":25.18139,"camera":6.84538,"peak":{"retreat":4.37477,"rootUp":0,"rootSide":0,"tiltDeg":0,"bodyMesh":0.12583,"rootMesh":0.12583},"mesh":218,"miss":0,"fail":{"i":179,"t":3,"key":"retreat","value":0.050152639289819945,"limit":0.04}}
+{"kind":"rounded","move":"roll","ride":"kart_racer","hz":60,"ok":false,"air":5,"lost":5,"dropped":0,"seams":51,"pulses":7,"joins":false,"fields":[[0,"base",-0.99716],[52,"far",5.22346],[348,"base",4.42083],[350,"far",4.69605],[391,"base",6.42585]],"changes":4,"laps":2.19562,"x":0,"seat":0,"turn":171.728,"camera":12.49954,"peak":{"retreat":2.7292,"rootUp":0,"rootSide":0,"tiltDeg":0,"bodyMesh":-0.58266,"rootMesh":-0.58266},"mesh":235,"miss":208,"fail":{"i":46,"t":0.7833333333333333,"key":"retreat","value":0.045238222767339464,"limit":0.04}}
+{"kind":"notch","move":"bank","ride":"travel_bounder","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":17,"pulses":1,"joins":true,"fields":[[0,"base",-0.99583],[57,"far",5.16667],[314,"base",4.88092]],"changes":2,"laps":0.0888,"x":6.21704,"seat":0,"turn":25.20197,"camera":6.53125,"peak":{"retreat":4.32497,"rootUp":0,"rootSide":0,"tiltDeg":0,"bodyMesh":0.16183,"rootMesh":0.16183},"mesh":212,"miss":12,"fail":{"i":250,"t":4.183333333333334,"key":"retreat","value":0.0485706783468145,"limit":0.04}}
+{"kind":"rounded","move":"slide","ride":"kart","hz":60,"ok":false,"air":0,"lost":0,"dropped":0,"seams":4,"pulses":24,"joins":false,"fields":[[0,"base",-0.99633],[70,"far",6.72159],[117,"base",6.59491],[123,"far",7.56931],[167,"base",6.59495],[173,"far",7.5688],[217,"base",6.59491]],"changes":23,"laps":0.38467,"x":0.12807,"seat":0,"turn":90,"camera":18.05703,"peak":{"retreat":0.98907,"rootUp":0,"rootSide":0,"tiltDeg":0,"bodyMesh":-0.21976,"rootMesh":-0.21976},"mesh":203,"miss":182,"fail":{"i":71,"t":1.2,"key":"retreat","value":0.05228546106230336,"limit":0.04}}
+{"kind":"notch","move":"roll","ride":"","hz":20,"ok":false,"air":2,"lost":2,"dropped":0,"seams":6,"pulses":1,"joins":true,"fields":[[0,"base",-0.91],[15,"far",5.20584],[61,"base",4.428],[125,"far",5.2762],[175,"base",4.83014]],"changes":4,"laps":1.82716,"x":0,"seat":0.08768,"turn":25.69437,"camera":17.45989,"peak":{"retreat":0,"rootUp":0.08768,"rootSide":0,"tiltDeg":0,"bodyMesh":0.33716,"rootMesh":0.33716},"mesh":200,"miss":0,"fail":{"i":102,"t":5.15,"key":"rootUp","value":0.08767553406622945,"limit":0.04}}
+{"kind":"paired","move":"yaw","ride":"","hz":30,"ok":false,"air":0,"lost":0,"dropped":0,"seams":7,"pulses":1,"joins":true,"fields":[[0,"base",-0.95834],[24,"far",5.26539],[218,"base",4.81044]],"changes":2,"laps":0.98132,"x":6.06199,"seat":0.04941,"turn":23.78488,"camera":10.84241,"peak":{"retreat":1.01815,"rootUp":0.04941,"rootSide":0,"tiltDeg":0,"bodyMesh":0.09351,"rootMesh":0.09351},"mesh":153,"miss":0,"fail":{"i":77,"t":2.6,"key":"rootUp","value":0.04941467025205414,"limit":0.04}}
+{"kind":"rounded","move":"tilt","ride":"","hz":120,"ok":false,"air":0,"lost":0,"dropped":0,"seams":108,"pulses":10,"joins":false,"fields":[[0,"base",-0.99582],[111,"far",4.47452],[112,"base",4.45079],[118,"far",4.39009],[119,"base",4.36492],[124,"far",4.3178],[125,"base",4.29272]],"changes":9,"laps":0.47105,"x":7.6228,"seat":0,"turn":90,"camera":4.47793,"peak":{"retreat":2.0847,"rootUp":0,"rootSide":0,"tiltDeg":0,"bodyMesh":-0.57916,"rootMesh":-0.57916},"mesh":291,"miss":253,"fail":{"i":111,"t":0.9333333333333333,"key":"retreat","value":0.040149038183552976,"limit":0.04}}
+{"kind":"paired","move":"tilt","ride":"","hz":60,"farAway":"far","ok":false,"air":105,"lost":105,"dropped":0,"seams":19,"pulses":1,"joins":false,"fields":[[0,"base",-0.9875],[47,"far",5.11208],[305,"base",4.33675],[549,"far",5.07779]],"changes":3,"laps":0.26146,"x":7.91924,"seat":0.21534,"turn":13.17803,"camera":11.76182,"peak":{"retreat":4.39798,"rootUp":-0.21534,"rootSide":0,"tiltDeg":0,"bodyMesh":0.59451,"rootMesh":0.59451},"mesh":212,"miss":17,"fail":{"i":141,"t":2.3666666666666667,"key":"rootUp","value":0.051986242321906635,"limit":0.04}}
+{"kind":"notch","move":"bank","ride":"","hz":60,"farAway":"far","ok":false,"air":2,"lost":2,"dropped":0,"seams":20,"pulses":1,"joins":true,"fields":[[0,"base",-0.9875],[47,"far",5.20186],[318,"base",4.9231]],"changes":2,"laps":0.02567,"x":6.12515,"seat":0.12869,"turn":13.17803,"camera":6.39067,"peak":{"retreat":4.27676,"rootUp":0.12869,"rootSide":0,"tiltDeg":0,"bodyMesh":0.31837,"rootMesh":0.31837},"mesh":214,"miss":1,"fail":{"i":134,"t":2.25,"key":"rootUp","value":0.06469638628969505,"limit":0.04}}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'paired:still',
++   'paired:slide',
++   'paired:roll',
++   'paired:bank',
++   'rounded:still',
++   'rounded:slide',
++   'rounded:roll',
++   'rounded:bank',
++   'notch:still',
++   'notch:slide',
++   'notch:roll',
++   'notch:bank',
++   'paired:bank:travel_trotter',
++   'rounded:roll:kart_racer',
++   'notch:bank:travel_bounder',
++   'rounded:slide:kart',
++   'notch:roll::20',
++   'paired:yaw::30',
++   'rounded:tilt::120',
++   'paired:tilt::60:far',
++   'notch:bank::60:far'
++ ]
+- []
+
+    at file:///workspace/Toybox/toybox/dev/qa/gravity40/[eval1]:87:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'paired:still',
+    'paired:slide',
+    'paired:roll',
+    'paired:bank',
+    'rounded:still',
+    'rounded:slide',
+    'rounded:roll',
+    'rounded:bank',
+    'notch:still',
+    'notch:slide',
+    'notch:roll',
+    'notch:bank',
+    'paired:bank:travel_trotter',
+    'rounded:roll:kart_racer',
+    'notch:bank:travel_bounder',
+    'rounded:slide:kart',
+    'notch:roll::20',
+    'paired:yaw::30',
+    'rounded:tilt::120',
+    'paired:tilt::60:far',
+    'notch:bank::60:far'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

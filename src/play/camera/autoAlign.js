@@ -25,8 +25,9 @@ export class AutoAlign {
   constructor() { this.moveGate = 0; this.sticky = false; this.lastRate = 0; this.slope = 0; this._sl = { v: 0 }; this.peek = 0; this._pk = { v: 0 }; this.slopeT = 0; this.peekHold = 0; this.peekFwd = 0; }
   reset() { this.moveGate = 0; this.sticky = false; this.lastRate = 0; this.slope = 0; this.slopeS = 0; this.peek = 0; this._sl.v = this._pk.v = 0; if (this._sl2) this._sl2.v = 0; }
   alignRate(rig, p, follow, M, dt) {
-    const pv = p.grounded && !p.mounted ? p.body?.platformVel : null;
-    const vx = p.vel.x - (pv?.x || 0), vz = p.vel.z - (pv?.z || 0), sp = Math.hypot(vx, vz);
+    // Carry is applied as a separate displacement. Subtracting it from
+    // the already relative velocity steers a held run against the deck.
+    const vx = p.vel.x, vz = p.vel.z, sp = Math.hypot(vx, vz);
     const moving = sp > 1.5 && !p.dead;
     this.moveGate = clamp(this.moveGate + (moving ? dt / 0.4 : -dt / 0.2), 0, 1);
     const K0 = ALIGN_K[rig.settings.align] ?? ALIGN_K.normal;

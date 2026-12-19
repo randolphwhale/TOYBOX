@@ -423,7 +423,7 @@ L({ id: 'logic_enemy_sensor', label: 'Enemy Count Sensor', description: 'Watches
 
 // weight plates
 class Plate extends Logic {
-  constructor(part, ctx, kind) { super(part, ctx, { ins: [], outDefault: 'A' }); this.kind = kind; this.who = str(part, 'who', kind === 'item' ? 'items' : 'anything', ['player', 'items', 'enemies', 'anything']); this.tag = str(part, 'tag', ''); this.poll = 0; this.press = 0; this.down = false; this.lampColor = colOf(this.out); this.toggle = bool(part, 'latch', false); this.latched = false; }
+  constructor(part, ctx, kind) { super(part, ctx, { ins: [], outDefault: 'A' }); this.kind = kind; this.who = str(part, 'who', kind === 'item' ? 'items' : 'anything', ['player', 'items', 'enemies', 'anything']); this.tag = str(part, 'tag', ''); this.settled = bool(part,'settled',false); this.poll = 0; this.press = 0; this.down = false; this.lampColor = colOf(this.out); this.toggle = bool(part, 'latch', false); this.latched = false; }
   start() { this.emit(false); }
   matchItem(e) { if (!this.tag) return true; const d = e.def; return e.part?.type === this.tag || (d?.tags || []).includes(this.tag); }
   tick(dt) {
@@ -437,7 +437,13 @@ class Plate extends Logic {
           if (this.who === 'items' && !(e.isProp || e.carryable) ) continue;
           if (this.who === 'enemies' && !e.isEnemy) continue;
           if (e.isEnemy && (e.dead || e.dying)) continue;
-          if (e.pos.y < this.pos.y - 0.3 || e.pos.y > this.pos.y + 0.8 || !this.matchItem(e)) continue;
+          if (!this.matchItem(e)) continue;
+          if (this.settled) {
+            // Check actual support, including its local gravity proxy, so a
+            // carried item or a prop resting beside the plate cannot count.
+            const b=e.body, g=b?.groundCollider;
+            if (e.carriedBy || e._goneT>0 || !b?.grounded || (g?.original||g)?.owner!==this) continue;
+          } else if (e.pos.y < this.pos.y - 0.3 || e.pos.y > this.pos.y + 0.8) continue;
           on = true; break;
         }
       }
@@ -457,7 +463,7 @@ L({ id: 'logic_pressure_plate', label: 'Pressure Plate', description: 'Floor pla
   props: { out: CH('Output', 'A'), who: S('Pressed by', ['player', 'items', 'enemies', 'anything'], 'anything'), latch: B('Latch (each press flips)', false), invert: B('Invert output', false) }, io: ioKeys([], ['out']),
   buildMesh: (part, kit) => plateMesh(kit, part, 'STEP', colOf(chan(part, 'out', 'A'))), colliders: () => [box(2.2, 0.1, 2.2)], create: (part, ctx) => new Plate(part, ctx, 'pressure') });
 L({ id: 'logic_item_plate', label: 'Item Detector Plate', description: 'ON while a carried item / physics prop rests on it (optionally only one kind: part id or tag)', size: [2.2, 0.2, 2.2], tags: ['plate', 'item', 'detector', 'delivery', 'puzzle'],
-  props: { out: CH('Output', 'A'), tag: T('Only this id / tag (blank = any)', ''), who: S('Detects', ['items', 'enemies', 'anything'], 'items'), latch: B('Latch (each press flips)', false), invert: B('Invert output', false) }, io: ioKeys([], ['out']),
+  props: { out: CH('Output', 'A'), tag: T('Only this id / tag (blank = any)', ''), settled: {...B('Require a load resting on the plate',false),tip:'Only count an object supported by this plate. Carrying it across or rolling beside the plate will not activate it.'}, who: S('Detects', ['items', 'enemies', 'anything'], 'items'), latch: B('Latch (each press flips)', false), invert: B('Invert output', false) }, io: ioKeys([], ['out']),
   buildMesh: (part, kit) => plateMesh(kit, part, 'ITEM', 0xffb81a), colliders: () => [box(2.2, 0.1, 2.2)], create: (part, ctx) => new Plate(part, ctx, 'item') });
 
 // laser tripwire along local +X

@@ -3,7 +3,7 @@
 // arrow wall, banner checkpoint, summoning circle, secret torch lever.
 import { consumePress } from '../../play/Input.js';
 import * as THREE from 'three';
-import { Mech, num, bool, str, chan, hurtPlayer, spawnPart, toast, getPlayer, V3, toWorld, capsuleHitsPlayer, chanColor } from '../../parts/mech_util.js';
+import { Mech, strokeStep, num, bool, str, chan, hurtPlayer, spawnPart, toast, getPlayer, V3, toWorld, capsuleHitsPlayer, chanColor } from '../../parts/mech_util.js';
 import { box, cyl, sensor, sensorCyl } from '../../collision/shapes.js';
 import { C, R, glowMat, ELEMENT_COLOR, realmState, imbue, installForge } from './common.js';
 
@@ -106,7 +106,7 @@ class PortcullisEnt extends Mech {
   want() { return this.sig !== this.inv; }
   onSignal(ch, on) { if (ch === this.channel) { const w = this.want(); this.sig = !!on; if (w !== this.want()) { this.sfx('door', { pitch: 0.7 }); try { this.ctx.camera?.shake?.(0.06, 200); } catch (e) {} } } }
   step(dt) {
-    const tgt = this.want() ? 1 : 0; this.k = tgt > this.k ? Math.min(1, this.k + dt / 1.4) : Math.max(0, this.k - dt / 0.35);
+    const tgt = this.want() ? 1 : 0; this.k = strokeStep(this.k,tgt,dt,1.4,.35);
     if (this.k === this._k) return; this._k = this.k;
     if (this.refs.grate) this.refs.grate.position.y = this.k * 3.0;
     this.setColEnabled(2, this.k < 0.6);
@@ -137,7 +137,7 @@ class DrawbridgeEnt extends Mech {
   want() { return this.sig !== this.inv; } // 1 = lowered (walkable)
   onSignal(ch, on) { if (ch === this.channel) { const w = this.want(); this.sig = !!on; if (w !== this.want()) this.sfx('door', { pitch: 0.55 }); } }
   step(dt) {
-    const tgt = this.want() ? 1 : 0; const prev = this.k; this.k = tgt > this.k ? Math.min(1, this.k + dt / 1.6) : Math.max(0, this.k - dt / 1.6);
+    const tgt = this.want() ? 1 : 0; const prev = this.k; this.k = strokeStep(prev,tgt,dt,1.6);
     if (this.k === this._k) return; this._k = this.k;
     if (this.refs.deck) this.refs.deck.rotation.x = -(1 - this.k) * Math.PI * 0.5;
     if (this.refs.chains) { const th = -(1 - this.k) * Math.PI * 0.5; const dy = 0.25 - 4 * Math.sin(th) - 4.1, dz = 0.3 + 4 * Math.cos(th) + 0.05; for (const c of this.refs.chains) { c.rotation.x = Math.atan2(-dz, -dy); c.scale.y = Math.hypot(dy, dz) / 4.2; } } // chains stay hooked to mid-deck

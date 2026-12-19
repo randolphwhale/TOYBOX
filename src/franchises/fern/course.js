@@ -211,12 +211,12 @@ class Snapjaw extends Clockwork {
   init() { this.path = this.speed > 0 ? routePath(this.ctx, this.part, this.home, this.homeYaw) : null; }
   cycleLen() { return this.period(this.shut + this.openS, 4); }
   clockStep(T, dt) {
-    let x = this.home.x, z = this.home.z, yaw = this.homeYaw;
-    if (this.path) { const q = sOnRoute(this.speed * T, Math.max(0.01, this.path.length), this.path.closed), o = onPath(this.path, q.s, q.dir, this._q || (this._q = {})); x = o.x; z = o.z; if (o.yaw != null) yaw = o.yaw; }
+    let x = this.home.x, y = this.home.y, z = this.home.z, yaw = this.homeYaw;
+    if (this.path) { const q = sOnRoute(this.speed * T, Math.max(0.01, this.path.length), this.path.closed), o = onPath(this.path, q.s, q.dir, this._q || (this._q = {})); x = o.x; y = o.y; z = o.z; if (o.yaw != null) yaw = o.yaw; }
     const P = this._cycleLen, k = P / (this.shut + this.openS), c = mod(T, P), shutK = this.shut * k, warn = Math.min(this.warnT * 2, shutK * 0.5);
     const open = c > shutK, w = !open && c > shutK - warn ? (c - (shutK - warn)) / warn : 0;
     this.jaw += ((open ? 1 : w * 0.15) - this.jaw) * Math.min(1, dt * 14); this.telegraph(w);
-    this.place(x, this.home.y + Math.sin(T * 1.7) * 0.05, z, yaw, dt, { turnRate: 3, air: true });
+    this.place(x, y + Math.sin(T * 1.7) * 0.05, z, yaw, dt, { turnRate: 3, air: true });
     if (open !== this.isOpen) { this.isOpen = open; this.sfx(open ? 'crusher' : 'kick', { pitch: open ? 0.7 : 1.2, volume: 0.5 }); this.poke(open ? 0.5 : -0.6); }
     const p = this.ctx.player;
     if (open && p?.grounded && p.groundCollider?.owner === this) { this.hurtPlayer(1, 1.2); try { p.bounce?.(9); } catch (e) {} }

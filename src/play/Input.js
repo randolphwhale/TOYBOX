@@ -186,6 +186,10 @@ export class Input {
   // ---------------------------------------------------------------- devices
   _press(name, down) {
     const l = this._latch[name]; if (!l) return;
+    if (down && name === 'flipView') {
+      l.viewKey = this.player?.ctx?.kits?.view?.key;
+      l.ride = this.player?.mounted;
+    }
     if (down && name === 'action') l.interact = this.player?.ctx?._npcHub?.near ?? null;
     if (down) { l.down = true; l.t = now(); } else l.up = true;
   }
@@ -317,6 +321,7 @@ export class Input {
     this._keys.clear(); this._pend = null;
     for (const l of Object.values(this._latch)) l.down = l.up = false;
     this._latch.action.interact = null;
+    this._latch.flipView.ride = null;
     for (const n of BUTTONS) this[n].held = false;
     this.clearEdges();
     this.move.x = this.move.z = this._tapLatch.x = this._tapLatch.z = 0;
@@ -390,7 +395,11 @@ export class Input {
       // game time. A render hitch must not discard the start of that hold.
       if (b === 'respawn' && gap <= 1000 && !this.instantRetry && this.bindings.opts.holdRetry) continue;
       const l = this._latch[b];
-      if (b==='flipView' && l.down && this.enabled && !this.player?.dead && t-l.t<=1200) continue;
+      // Flip is a discrete camera command. The first WebGL frame can take
+      // seconds to compile. Keep a tap only in the same view and on the
+      // same ride. Focus loss, menus and respawn clear it in _releaseAll.
+      if (b === 'flipView' && l.down && this.enabled && !this.player?.dead &&
+          l.viewKey === this.player?.ctx?.kits?.view?.key && l.ride === this.player?.mounted) continue;
       // A held Jump is still intentional on a slow frame. Releasing it,
       // losing focus or changing context cancels the exception.
       if (b==='jump' && l.down && this.enabled && !this.player?.dead &&
@@ -522,6 +531,7 @@ export class Input {
       if (l.up || (s.held && !h)) s.released = true;
       s.held = h; l.down = false; l.up = false;
     }
+    this._latch.flipView.ride = null;
     this._latch.pause.down = false; this._latch.pause.up = false;
     // compatibility: rides that still read `cast` (garage nitro) get the vehicle `trick` button until they read `trick` (HOOKS3)
     if (this.context === 'vehicle') { const c = this.cast, k = this.trick; if (k.pressed) c.pressed = true; if (k.released) c.released = true; c.held = c.held || k.held; }

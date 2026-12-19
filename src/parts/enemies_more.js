@@ -1,3 +1,4 @@
+import {groundLane} from './clockworkContacts.js';
 import {strikeBox} from '../play/contactShape.js';
 // Stream C. Second wave of original enemies (behaviours). Models live in enemies_models2.js, projectiles in projectiles.js.
 // Poffer (inflating pufferfish), Stackle (totem that loses a block per stomp), Nimbo (cloud rider dropping spike seeds),
@@ -767,6 +768,23 @@ export class Clockwork extends EnemyBase {
     if (verb === 'setSpeed') { c.setSpeed(args?.value); return true; }
     return false;
   }
+  // A launched or hidden machine cannot carry riders. Remember each
+  // handle individually, including deliberately disabled trap segments.
+  // The first live think() can change that snapshot for its current beat.
+  die(style, hit) {
+    if (this.dead || this.dying) return;
+    if (this.colliders?.length) {
+      this._deadDeck = new Map();
+      this.colliders.forEach((c, i) => {
+        if (c.removed || c.owner !== this) return;
+        const was = this.inactive ? this._actCol?.[i] ?? c.enabled : c.enabled;
+        this._deadDeck.set(c, was);
+        if (this.inactive && this._actCol) this._actCol[i] = false;
+        c.enabled = false;
+      });
+    }
+    super.die(style, hit);
+  }
   // respawn: 'seconds' keeps the entity, hides it, and brings it back (in its clock slot) after respawnTime
   finishDeath() {
     if (this.respawnMode !== 'seconds' || this._removed) return super.finishDeath();
@@ -786,6 +804,10 @@ export class Clockwork extends EnemyBase {
     this._respawnLeft = 0; this.dying = null; this.dead = false; this.noContact = this._baseNoContact ?? false;
     this.stompable = this._saved?.stompable ?? true; this.contactDamage = this._saved?.contactDamage ?? 1; this.hp = this._saved?.hp ?? 1;
     this.rig.base.scale.set(1, 1, 1); this.rig.spin.rotation.set(0, 0, 0); this.object3D.visible = true; this._placed = false;
+    if (this._deadDeck) {
+      for (const [c, was] of this._deadDeck) if (!c.removed && c.owner === this) c.enabled = was;
+      this._deadDeck = null;
+    }
     this.think(0); this.fx('poof', this.center(), { count: 10 }); this.sfx('pop', { pitch: 1.3, volume: 0.5 });
     this.onRevive?.();
   }
@@ -797,8 +819,12 @@ export class Clockwork extends EnemyBase {
     return (Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz) / d > limit;
   }
   gentlePush(player, k = 4) { // harmless contact: nudge the player out of the body
-    const dx = player.pos.x - this.pos.x, dz = player.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
-    if (player.vel) { player.vel.x += (dx / d) * k * 0.1; player.vel.z += (dz / d) * k * 0.1; }
+    if (player.grounded && (player.groundCollider || player.body?.groundCollider)?.owner === this) return;
+    const normal = cwv2.set(0, 1, 0), frame = this.ctx.worldRef?.gravity?.inFrame;
+    if (player.gravityFrame) normal.applyQuaternion(player.gravityFrame.q);
+    if (frame) normal.applyQuaternion(frame.inv);
+    const dir = cwv.subVectors(player.pos, this.pos).projectOnPlane(normal).normalize();
+    if (player.vel) player.vel.addScaledVector(dir, k * 0.1);
   }
 }
 
@@ -1399,20 +1425,23 @@ export class Rollstone extends Clockwork {
 export class Dozer extends Clockwork {
   constructor(part, ctx) { super(part, ctx, { radius: 0.9, height: 1.0 }); const pp = this.props; this.speed = Math.max(0.2, num(pp.speed, 1.2)); this.wait = Math.max(0, num(pp.wait, 1)); this.range = Math.max(1, num(pp.range, 20)); this.crush = pp.crush !== false; this.noContact = true; this.stompable = false; this.contactDamage = 0; this.diveable = false; }
   init() {
-    const f = fwd(this.homeYaw, cwv), ex = (s) => walkableExtent(this.ctx, this.home.x, this.home.y, this.home.z, f.x * s, f.z * s, this.range, { radius: 1.0 });
+    const f = fwd(this.homeYaw, cwv), ex = (s) => walkableExtent(this.ctx, this.home.x, this.home.y, this.home.z, f.x * s, f.z * s, this.range, { radius: 1.0, surface: true, owner: this });
     this.Rp = ex(1); this.Rm = ex(-1); const L = this.Rp + this.Rm;
+    this.path = groundLane(this, -this.Rm, this.Rp);
     this.tl = buildTimeline([0, L], L, { speed: this.speed, endWait: this.wait }); this.tOff = this.Rm / this.speed;
   }
   cycleLen() { return this.tl.cycle; }
   clockStep(T, dt) {
-    const r = evalTimeline(this.tl, T + this.tOff, this._r || (this._r = {})); const u = r.s - this.Rm;
-    const fx = Math.sin(this.homeYaw), fz = Math.cos(this.homeYaw);
+    const r = evalTimeline(this.tl, T + this.tOff, this._r || (this._r = {}));
+    const tangent = this.path.tangentAt(r.s, cwv2);
+    const yaw = Math.hypot(tangent.x, tangent.z) > 1e-5 ? yawOf(tangent.x, tangent.z) : this.homeYaw;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
     if (!this.crush) { // polite: holds still while the hero stands in its way (reactive by request)
       const p = this.ctx.player; const block = p?.pos && r.dir !== 0 && ((p.pos.x - this.pos.x) * fx + (p.pos.z - this.pos.z) * fz) * r.dir > 0.6 && Math.abs((p.pos.x - this.pos.x) * fz - (p.pos.z - this.pos.z) * fx) < 1 && ((p.pos.x - this.pos.x) * fx + (p.pos.z - this.pos.z) * fz) * r.dir < 1.8 && Math.abs(p.pos.y - this.pos.y) < 1.2;
       if (block && this.clock.running) this.clock.stop(); else if (!block && !this.clock.running && !this._ruleStopped) this.clock.start();
     }
-    const x = this.home.x + fx * u, z = this.home.z + fz * u, y = this.groundY(x, z, this.pos.y) ?? this.home.y;
-    this.place(x, y, z, this.homeYaw, dt, { turnRate: Infinity }); this.dirNow = r.dir;
+    const q = this.path.at(r.s, cwv);
+    this.place(q.x, this.groundY(q.x, q.z, q.y) ?? q.y, q.z, yaw, dt, { turnRate: Infinity }); this.dirNow = r.dir;
     if (r.dir === 0 && r.waitLeft < this.wait && r.waitLeft > this.wait - dt * 1.5) { this.poke(-0.3); this.sfx('pound', { pitch: 0.7, volume: 0.35 }); }
   }
   onRuleAction(verb, args) { if (verb === 'motionStop') this._ruleStopped = true; if (verb === 'motionStart') this._ruleStopped = false; return super.onRuleAction(verb, args); }

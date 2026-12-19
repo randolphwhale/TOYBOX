@@ -1,0 +1,14 @@
+[qa-lock] browser.mjs: waiting for a heavy-test slot (2 busy: 26616 story43_browser.mjs 2026-12-19T22:31:59.190Z | 28547 polygonStudio41.mjs 2026-12-19T22:34:53.645Z)
+[qa-lock] browser.mjs: got slot0 after 118 s
+Imported { name: 'Tumbling Ferry', grounded: true }
+{"frame":1,"steps":1,"air":0,"dropped":0,"winRelease":false,"coins":0,"offset":6.938893903907228e-18,"goal":false,"actualFrame":1,"field":"base","up":[-0.0017926626175167471,0.9999801416937545,0.006041736412541222]}
+{"frame":58,"steps":57,"air":0,"dropped":0,"winRelease":false,"coins":4,"offset":1.7783073324607987e-15,"goal":false,"actualFrame":58,"field":"far","up":[-0.04061437721704303,0.9346102778860964,0.35334699776982037]}
+{"frame":93,"steps":35,"air":0,"dropped":0,"winRelease":false,"coins":6,"offset":2.8435583831733384e-15,"goal":false,"actualFrame":93,"field":"far","up":[0.20926795304410006,0.5967024321717224,0.7746955087446187]}
+{"frame":99,"steps":6,"air":0,"dropped":0,"winRelease":false,"coins":7,"offset":7.856740153113387e-15,"goal":false,"actualFrame":99,"field":"far","up":[0.5562065919102082,-0.22889014883963843,0.7989014500423692]}
+{"frame":105,"steps":6,"air":0,"dropped":0,"winRelease":false,"coins":7,"offset":7.640399661428378e-15,"goal":false,"actualFrame":105,"field":"far","up":[0.604932626989682,-0.49261533388213874,0.625609022974854]}
+{"frame":111,"steps":6,"air":0,"dropped":0,"winRelease":false,"coins":8,"offset":1.3053503572900977e-14,"goal":false,"actualFrame":111,"field":"far","up":[0.63229834391806,-0.5078216655232765,0.5850777386840532]}
+{"frame":127,"steps":16,"air":0,"dropped":0,"winRelease":false,"coins":9,"offset":1.8566965707448867e-14,"goal":false,"actualFrame":127,"field":"far","up":[0.6985321790050618,-0.5395459052566827,0.4700457541720683]}
+{"frame":175,"steps":48,"air":0,"dropped":0,"winRelease":false,"coins":12,"offset":2.0350724194510404e-14,"goal":false,"actualFrame":175,"field":"far","up":[-0.25028154776067757,-0.5012177666163742,-0.82833561874316]}
+{"frame":216,"steps":41,"air":0,"dropped":0,"winRelease":false,"coins":15,"offset":9.230220894641107e-15,"goal":false,"actualFrame":216,"field":"base","up":[-0.42896605627093043,-0.31730692637861724,-0.8457567245015084]}
+{"frame":240,"steps":10,"air":0,"dropped":0,"winRelease":true,"coins":15,"offset":5.687116766346677e-15,"goal":true,"actualFrame":226,"field":"base","up":[-0.47440363622100773,-0.2746904640893255,-0.8363529989655548]}
+Page errors 0 HTTP requests 0

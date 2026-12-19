@@ -516,9 +516,11 @@ export class PlayerModel {
     // projection can leave a residual across a long, low-frame-rate stride.
     const orbit=p.gravityFrame?.orbit;
     const support=p.groundCollider?.owner||p.body?.groundCollider?.owner;
-    const smoothSurface=orbit&&support===orbit.field&&!orbit.field?._surface?.shell;
-    if(smoothSurface&&this._stepSurface===support)dyv=0;
-    this._stepSurface=smoothSurface?support:null;
+    // A wrapped solid also turns continuously around its own rim. Use
+    // the actual source collider so distinct stair treads still ease.
+    const surface=orbit&&support===orbit.field?(orbit.ground||support):null;
+    if(surface&&this._stepSurface===surface)dyv=0;
+    this._stepSurface=surface;
     if(p.mounted)this.visOffY=0;
     const smoothable = (!p.mounted && p.grounded && this._lastG) || p.state === 'ledge' || p.state === 'climb';
     if (smoothable && Math.abs(dyv) > 0.03 && Math.abs(dyv) < 0.6 && !(p.body?.platformVel && Math.abs(p.body.platformVel.y) > 0.5)) this.visOffY = clamp((this.visOffY || 0) - dyv, -0.5, 0.5);

@@ -91,15 +91,20 @@ export function lightState(ctx) { let s = LSTATE.get(ctx); if (!s) { s = { flash
 export function lanternLit(ctx) { const id = ctx?.equipment?.active; return id === 'gloom_lantern' || id === 'gloom_candle_staff'; }
 export function litAt(ctx, pos, extra = 0) {
   const S = LSTATE.get(ctx); if (S && S.flashT > 0) return true;
-  const p = ctx?.player;
+  const p = ctx?.player, gravity = ctx?.worldRef?.gravity, frame = gravity?.inFrame;
+  // Queries follow the caller's frame. Persistent light sources are world
+  // objects. Only a carried light shares the temporarily projected player.
+  if (frame) pos = new THREE.Vector3().copy(pos).applyQuaternion(frame.q);
   if (p && !p.dead && lanternLit(ctx)) {
-    const dx = pos.x - p.pos.x, dy = pos.y - p.pos.y, dz = pos.z - p.pos.z; const r = 7.5 * (S && S.oilUntil > (ctx.time ?? 0) ? 1.6 : 1) + extra;
+    const feet = frame ? p.pos.clone().applyQuaternion(frame.q) : p.pos;
+    const dx = pos.x - feet.x, dy = pos.y - feet.y, dz = pos.z - feet.z; const r = 7.5 * (S && S.oilUntil > (ctx.time ?? 0) ? 1.6 : 1) + extra;
     if (dx * dx + dy * dy + dz * dz < r * r) return true;
   }
   for (const L of lightSet(ctx)) {
-    if (!L || L.alive === false || L.lit === false) continue;
+    if (!L || L.alive === false || L.inactive || L.lit === false) continue;
     if (L.covers) { if (L.covers(pos, extra)) return true; continue; }
-    const r = (L.lightRadius ?? 4) + extra; const dx = pos.x - L.pos.x, dz = pos.z - L.pos.z, dy = pos.y - L.pos.y;
+    const at = frame && gravity.localVectors.has(L.pos) ? L.pos.clone().applyQuaternion(frame.q) : L.pos;
+    const r = (L.lightRadius ?? 4) + extra; const dx = pos.x - at.x, dz = pos.z - at.z, dy = pos.y - at.y;
     if (dx * dx + dz * dz + dy * dy * 0.5 < r * r) return true;
   }
   return false;

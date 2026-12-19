@@ -1,4 +1,5 @@
-import {shellProbe} from '../play/terrainGravity.js';
+import {surfaceContact} from '../play/surfaceMoon.js';
+import {markOnPlanet} from '../play/orbits.js';
 // Wave 1 stream V1-10 (Behaviours) owns. PLAN3 3.3: `$ai` behaviour presets for ANY enemy, aggro modes, territories with
 // leash, facing rules and clockwork determinism. Hooked by src/parts/enemies_base.js (EnemyBase), so every enemy that extends
 // EnemyBase (meadow + every franchise kit) accepts `$ai` with no per-enemy code.
@@ -235,9 +236,46 @@ function rayBlocked(ctx, ax, ay, az, bx, by, bz) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz); if (L < 1e-6) return false;
   try { const h = w.raycast(new THREE.Vector3(ax, ay, az), new THREE.Vector3(dx / L, dy / L, dz / L), L); return !!h; } catch (e) { return false; }
 }
+// A moving support sphere beneath the actor is only a local collision
+// proxy. Its horizon is not a ledge. Check each projected point against
+// the actual world, including intervening walls and hazardous floors.
+function orbitalExtent(ctx,f,x,y,z,dx,dz,max,radius,step,owner,arc){
+  const {field,center,r}=f.orbit,col=ctx.worldRef.col,opts={ignore:owner};
+  const start=new THREE.Vector3(x,y,z),along=new THREE.Vector3(dx,0,dz);
+  const dir=along.clone().applyQuaternion(f.q),up=new THREE.Vector3(0,1,0).applyQuaternion(f.q);
+  const first=markOnPlanet(f,start);
+  let point=first.pos,normal=first.axis,foot=point.clone().addScaledVector(normal,.45);
+  let current=field,ok=0;
+  for(let d=step;d<=max+1e-6;d+=step){
+    const s=d+radius,prior=point;
+    if(!arc){
+      const hit=markOnPlanet(f,start.clone().addScaledVector(along,s));
+      point=hit.pos;normal=hit.axis;
+    }else if(!field._surface){
+      normal=up.clone().multiplyScalar(Math.cos(s/r)).addScaledVector(dir,Math.sin(s/r));
+      point=center.clone().addScaledVector(normal,r);
+    }else{
+      const next=prior.clone().addScaledVector(dir,ok?step:s);
+      const hit=surfaceContact(current,next,current._surface.shell?.enabled);
+      if(!hit||Math.abs(hit.distance)>1||hit.ground?.flags.hazard)break;
+      dir.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(normal,hit.normal));
+      current=hit.field;normal=hit.normal;point=next.addScaledVector(normal,-hit.distance);
+    }
+    const ds=point.distanceTo(prior);
+    if(ds<1e-5||ds>(ok?step:s)+.6)break;
+    const next=point.clone().addScaledVector(normal,.45),delta=next.clone().sub(foot);
+    if(col.raycast(foot,delta,delta.length(),undefined,opts))break;
+    const ground=col.raycast(next,normal.clone().negate(),1,undefined,opts);
+    if(!ground||ground.collider.flags.hazard)break;
+    foot=next;ok=d;
+  }
+  return Math.min(max,ok);
+}
 // how far a walker can go from (x,y,z) along (dx,dz) before a ledge, a hazard or a wall (<= max), probing every 0.25 m
-export function walkableExtent(ctx, x, y, z, dx, dz, max, { radius = 0.4, step = 0.25 } = {}) {
+export function walkableExtent(ctx, x, y, z, dx, dz, max, { radius = 0.4, step = 0.25, surface=false, owner } = {}) {
   if (!ctx?.world?.groundAt) return max;
+  const frame=surface&&ctx.worldRef?.gravity?.inFrame;
+  if(frame?.orbit)return orbitalExtent(ctx,frame,x,y,z,dx,dz,max,radius,step,owner,surface==='arc');
   let ok = 0, py = y;
   for (let d = step; d <= max + 1e-6; d += step) {
     const px = x + dx * d, pz = z + dz * d;
@@ -286,8 +324,9 @@ export class Behavior {
       let rp = s.range, rm = s.range;
       if (s.ledge !== 'ignore' && !this.fly) {
         const r = e.body?.radius ?? 0.4;
-        rp = walkableExtent(ctx, this.home.x, this.home.y, this.home.z, fx, fz, s.range, { radius: r * 0.6 });
-        rm = walkableExtent(ctx, this.home.x, this.home.y, this.home.z, -fx, -fz, s.range, { radius: r * 0.6 });
+        const opts={radius:r*.6,surface:'arc',owner:e};
+        rp = walkableExtent(ctx, this.home.x, this.home.y, this.home.z, fx, fz, s.range, opts);
+        rm = walkableExtent(ctx, this.home.x, this.home.y, this.home.z, -fx, -fz, s.range, opts);
       }
       this.paceA = -rm; this.paceB = rp;
       const L = rp + rm; this.tl = buildTimeline([0, L], L, { speed: s.speed, waits: 0, endWait: s.pause + 0.3 });
@@ -324,28 +363,33 @@ export class Behavior {
   // along great circles from that fixed origin, keeping vertical lifts radial.
   // Trace the authored offset from home, parallel-transporting the tangent
   // directions along the surface. Re-evaluating from home prevents loop drift.
-  _shellPose(out,f,shell){
+  _routeBasis(normal){
+    const up=new THREE.Vector3(0,1,0),rot=this.routeRotation;
+    const original=rot?normal.clone().applyQuaternion(rot.clone().invert()):normal;
+    const basis=new THREE.Quaternion().setFromUnitVectors(up,original);
+    return rot?basis.premultiply(rot):basis;
+  }
+  _surfacePose(out,f,field){
     const V=THREE.Vector3,Q=THREE.Quaternion;
     const pos=new V().copy(this.worldAnchor);
-    const accept=a=>shell.enabled(a)&&a.part.props.wrapEnemies;
-    const base=shellProbe(shell,pos,accept);
+    const shell=field._surface.shell;
+    const accept=shell?a=>shell.enabled(a)&&a.part.props.wrapEnemies:
+      a=>a.part.props.enemies&&(!a.part.props.enable||this.ctx.signals.get(a.part.props.enable));
+    const base=surfaceContact(field,pos,accept);
     if(!base)return out;
     let normal=base.normal;
     pos.addScaledVector(normal,-base.distance);
-    const orient=new Q().setFromUnitVectors(new V(0,1,0),normal);
-    if(this.routeYaw){
-      const original=normal.clone().applyAxisAngle(new V(0,1,0),-this.routeYaw);
-      orient.setFromUnitVectors(new V(0,1,0),original).premultiply(new Q().setFromAxisAngle(new V(0,1,0),this.routeYaw));
-    }
+    const orient=this._routeBasis(normal);
     const step=new V(out.x-this.home.x,0,out.z-this.home.z).applyQuaternion(orient);
     const count=Math.min(48,Math.max(1,Math.ceil(step.length()/.65)));
     step.multiplyScalar(1/count);
     const face=new V(Math.sin(out.yaw),0,Math.cos(out.yaw)).applyQuaternion(orient);
-    const turn=new Q();
+    const turn=new Q();let current=base.field;
     for(let j=0;j<count;j++){
       const trial=pos.clone().add(step);
-      const sample=shellProbe(shell,trial,accept);
+      const sample=surfaceContact(current,trial,accept);
       if(!sample||Math.abs(sample.distance)>1.5)break;
+      current=sample.field;
       pos.copy(trial).addScaledVector(sample.normal,-sample.distance);
       turn.setFromUnitVectors(normal,sample.normal);
       step.applyQuaternion(turn);face.applyQuaternion(turn);normal=sample.normal;
@@ -361,11 +405,7 @@ export class Behavior {
     const height=base.length();
     if(height<1e-5||r<1e-5)return out;
     base.normalize();
-    const orient=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),base);
-    if(this.routeYaw){
-      const up=new THREE.Vector3(0,1,0);
-      orient.setFromUnitVectors(up,base.clone().applyAxisAngle(up,-this.routeYaw)).premultiply(new THREE.Quaternion().setFromAxisAngle(up,this.routeYaw));
-    }
+    const orient=this._routeBasis(base);
     const x=out.x-this.home.x,z=out.z-this.home.z,d=Math.hypot(x,z),a=d/r;
     const normal=base.clone().multiplyScalar(Math.cos(a));
     if(d>1e-6)normal.addScaledVector(new THREE.Vector3(x,0,z).applyQuaternion(orient),Math.sin(a)/d);
@@ -384,7 +424,8 @@ export class Behavior {
   // pure pattern pose at clock time T (plus ground snapping)
   evalPose(T, out = this.pose) {
     const f=this.e?.gravityFrame;
-    const shell=this.worldAnchor&&f?.field?._surface?.shell&&!this.spec.track&&f.field._surface.shell;
+    const surface=this.worldAnchor&&f?.field?._surface&&!this.spec.track&&
+      (this.routeRotation?this.support.parent:f.field);
     const globe=this.worldAnchor&&f?.orbit&&!f.field._surface&&!this.spec.track;
     const s = this.spec, h = this.home; out.warn = 0; out.air = false; out.act = null; out.lift = 0; out.spin = 0;
     switch (this.mode) {
@@ -417,12 +458,12 @@ export class Behavior {
       case 'hop': {
         const fx = Math.sin(this.yaw0), fz = Math.cos(this.yaw0);
         evalHop({ home: h, yaw: this.yaw0, period: s.period, hops: s.hops, dist: s.dist, height: s.height, warn: s.warn }, T,
-          this.fly || globe || shell ? null : (i) => this._gyAt(i, h.x + fx * s.dist * i, h.z + fz * s.dist * i, h.y), out);
+          this.fly || globe || surface ? null : (i) => this._gyAt(i, h.x + fx * s.dist * i, h.z + fz * s.dist * i, h.y), out);
         break;
       }
       default: out.x = h.x; out.y = h.y; out.z = h.z; out.yaw = this.yaw0;
     }
-    if(shell)return this._shellPose(out,f,shell);
+    if(surface)return this._surfacePose(out,f,surface);
     if(globe)return this._planetPose(out,f);
     if(this.mode==='hop')return out;
     // ground snap (walkers follow bumps and stairs; fliers keep the drawn height)

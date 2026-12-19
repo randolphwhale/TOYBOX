@@ -1,3 +1,4 @@
+import {riddenHeight} from '../play/player/sockets.js';
 import {rideRecord} from '../systems/tuning.js';
 // S3 Engine & travel owns. Rideable creatures from defineMount (systems/api.js).
 // Mountable contract (PLAN.md + PLAN2 3d): mountable, seatOffset, seatYaw, riderPose, usesJump, usesAttack, allowLoadout,
@@ -183,6 +184,13 @@ export class Mount extends Actor {
       t.add(this._tonguePad);
     }
   }
+  physicsStep(dt,ctx=this.ctx) {
+    if (!this.ridden || !ctx.kits?.view?.rideClearance?.(this)) return super.physicsStep(dt,ctx);
+    const b=this.body;
+    b.solidHeight=riddenHeight(this,ctx.player);
+    try { super.physicsStep(dt,ctx); }
+    finally { b.solidHeight=0; }
+  }
   get ridden() { const p = this.ctx.player; return !!p && p.mounted === this; }
   get alwaysActive() { return this.following || this.ridden; }
   drive(input) { this.inp = input; }
@@ -236,9 +244,19 @@ export class Mount extends Actor {
       }
       return;
     }
-    const m = inp.move || { x: 0, z: 0 }, mag = Math.min(1, Math.hypot(m.x || 0, m.z || 0));
+    const view=ctx.kits?.view, lane=view?.rideLane?.(this);
+    const m=inp.move || {x:0,z:0};
+    const mag=lane ? (Math.abs(m.x)<.2 ? 0 : Math.min(1,Math.abs(m.x)*1.42))
+                   : Math.min(1,Math.hypot(m.x || 0,m.z || 0));
     // ---- steering
-    if (mag > 0.1 && this.chargeT <= 0) {
+    if (lane) {
+      // Honour charge direction and braking. A reversal must not sweep the
+      // rider in an arc out of the lane. Do not spend stamina on Up alone.
+      const old=Math.cos(this.yaw-lane.a)<0 ? -1 : 1;
+      const sign=mag>.1 && this.chargeT<=0 ? Math.sign(m.x) : old;
+      if (old!==sign) this.speed*=.3;
+      this.yaw=lane.a+(sign<0 ? Math.PI : 0);
+    } else if (mag > 0.1 && this.chargeT <= 0) {
       const cy = ctx.camera?.yaw ?? this.yaw, fx = Math.sin(cy), fz = Math.cos(cy);
       _w.set(-fz * m.x + fx * m.z, 0, fx * m.x + fz * m.z);
       const turn = g.turn * (b.grounded || water ? 1 : 0.6) * (this.sprinting ? 0.75 : 1);
@@ -283,6 +301,11 @@ export class Mount extends Actor {
       this.abilityCd = cd;
       // abilities that push the mount (dash / surge) keep their momentum: velocity changes become speed + heading
       if (Math.abs(b.vel.x - vx0) + Math.abs(b.vel.z - vz0) > 0.5) { const hs = Math.hypot(b.vel.x, b.vel.z); if (hs > 0.5) { this.yaw = Math.atan2(b.vel.x, b.vel.z); this.speed = hs; this._momT = 0.6; } }
+    }
+    if (lane) {
+      const drift=view.rideDepthSpeed(this,lane) - (b.vel.x*lane.cx + b.vel.z*lane.cz);
+      b.vel.x+=drift*lane.cx;
+      b.vel.z+=drift*lane.cz;
     }
   }
   _swim(dt, inp, water) {

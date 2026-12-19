@@ -54,7 +54,14 @@ export class Territory extends Entity {
   }
   dims() { return { hx: (TERR_SIZE[0] * (this.scale.x || 1)) / 2, h: TERR_SIZE[1] * (this.scale.y || 1), hz: (TERR_SIZE[2] * (this.scale.z || 1)) / 2 }; }
   volume() { const d = this.dims(); return 4 * d.hx * d.hz * d.h; }
-  toLocal(p) { const dx = p.x - this.pos.x, dz = p.z - this.pos.z, c = Math.cos(-this.yaw), s = Math.sin(-this.yaw); return { x: dx * c + dz * s, y: p.y - this.pos.y, z: -dx * s + dz * c }; }
+  toLocal(p) {
+    // Territories keep their authored world transform. A projected actor
+    // passes its own local positions here, including plain guard waypoints.
+    const frame = this.ctx.worldRef?.gravity?.inFrame;
+    const q = frame ? new THREE.Vector3().copy(p).applyQuaternion(frame.q) : p;
+    const dx = q.x - this.pos.x, dz = q.z - this.pos.z, c = Math.cos(-this.yaw), s = Math.sin(-this.yaw);
+    return { x: dx * c + dz * s, y: q.y - this.pos.y, z: -dx * s + dz * c };
+  }
   // inset > 0: must be at least that far inside; inset < 0: tolerance outside. Vertical: 1 m below to 1 m above the box.
   contains(p, inset = 0) {
     if (!p) return false; const l = this.toLocal(p), d = this.dims();
@@ -66,9 +73,18 @@ export class Territory extends Entity {
     const l = this.toLocal(p), d = this.dims();
     if (this.shape === 'cyl') { const rx = Math.max(0.05, d.hx - inset), rz = Math.max(0.05, d.hz - inset), k = Math.hypot(l.x / rx, l.z / rz); if (k > 1) { l.x /= k; l.z /= k; } }
     else { l.x = Math.max(-d.hx + inset, Math.min(d.hx - inset, l.x)); l.z = Math.max(-d.hz + inset, Math.min(d.hz - inset, l.z)); }
-    const c = Math.cos(this.yaw), s = Math.sin(this.yaw); p.x = this.pos.x + l.x * c + l.z * s; p.z = this.pos.z - l.x * s + l.z * c; return p;
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw), frame = this.ctx.worldRef?.gravity?.inFrame;
+    p.x = this.pos.x + l.x * c + l.z * s; p.z = this.pos.z - l.x * s + l.z * c;
+    if (frame) {
+      // World height is also a walking direction on a wall.
+      const vertical = Math.abs(1 - 2 * (frame.q.x ** 2 + frame.q.z ** 2));
+      const y = vertical > .999 ? l.y : Math.max(-1 + inset, Math.min(d.h + 1 - inset, l.y));
+      const local = new THREE.Vector3(p.x, this.pos.y + y, p.z).applyQuaternion(frame.inv);
+      p.x = local.x; p.y = local.y; p.z = local.z;
+    }
+    return p;
   }
-  members() { return (this.ctx.world?.entities || []).filter((e) => e?.behavior?.zone === this); }
+  members() { return (this.ctx.entities || this.ctx.world?.entities || []).filter((e) => e?.behavior?.zone === this); }
   dispose() { this._disposed = true; unregisterTerritory(this.ctx, this); }
 }
 const territory = {

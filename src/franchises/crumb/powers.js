@@ -15,7 +15,7 @@ import { defineSuit, hasTag } from '../../play/player/suits.js';
 import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { defineAbility, defineKeyItem, registerGateStyle, mvGate, mvPickup, mvBreakable } from '../../parts/kit_quest.js';
 import { K, C, ball, emis, cylC, coneC, whiskMesh, mitt } from './models.js';
-import { heatAt, addHeat, removeHeat, heatPuff } from './heat.js';
+import { heatAtLocal, addHeat, removeHeat, heatPuff } from './heat.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
@@ -27,7 +27,7 @@ export const JELLY = defineSuit({
   verb: 'Ground-pound landings spring you three times as high; stagger hits just jiggle you',
   actionHint: 'Wobble slam: a squishy shockwave that knocks everything around you away', limit: 'Strong heat melts the suit off', course: 'Tall shafts and bounce chains',
   tune(t) { t.stompBounce *= 1.3; t.stompBounceHeld *= 1.3; },
-  step(p, dt) { const d = p.suit.data; if ((d.ht = (d.ht ?? 0) - dt) <= 0) { d.ht = 0.3; if (heatAt(p.ctx, p.pos) > 0.9) { p._burst?.('smoke', p.pos, { count: 10, color: C.jelly }); toast(p.ctx, 'The heat melted your Jelly Suit!'); p.takeSuit?.('melted'); return true; } } return false; },
+  step(p, dt) { const d = p.suit.data; if ((d.ht = (d.ht ?? 0) - dt) <= 0) { d.ht = 0.3; if (heatAtLocal(p.ctx, p.pos) > 0.9) { p._burst?.('smoke', p.pos, { count: 10, color: C.jelly }); toast(p.ctx, 'The heat melted your Jelly Suit!'); p.takeSuit?.('melted'); return true; } } return false; },
   land(p, impact, prev, t) {
     if (prev !== 'pound' && prev !== 'poundLand' && p.state !== 'poundLand') return false;
     p.vel.y = Math.sqrt(2 * (t.gravityUp || 40) * 7.5); p.grounded = false; p.body && (p.body.grounded = false); p.setState?.('jump3');

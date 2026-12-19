@@ -21,6 +21,8 @@
 // | crumb_echo_eclair          | replays your own path a few seconds late | normal | chaser                           | H S   |
 // Helper part crumb_cw_slab (hidden): the toast / sugar cube / dumpling platforms the controllers pose every frame.
 import * as THREE from 'three';
+import { hazardTouches } from '../../play/contactShape.js';
+import { roundContact } from '../../parts/clockworkContacts.js';
 import { Clockwork, routePath } from '../../parts/enemies_more.js';
 import { fwd, num } from '../../parts/enemies_base.js';
 import { makeRig, ball, cylC, coneC, at, sc, bigEyes } from '../../parts/enemies_models.js';
@@ -28,7 +30,7 @@ import { buildTimeline, evalTimeline, walkableExtent, levelBpm } from '../../sys
 import { box, oneWay, cyl } from '../../collision/shapes.js';
 import { Mech } from '../../parts/mech_util.js';
 import { K, C, emis, rollingPinMesh, kettleMesh, sugarCube, toastSlice, whiskMesh } from './models.js';
-import { heatAt } from './heat.js';
+import { heatAtLocal } from './heat.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -300,11 +302,17 @@ class MeatballOrbit extends Structural {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity });
     this.ang = this.dir * (mod(T, this._cycleLen) / this._cycleLen) * TAU; const p = hero(this.ctx); if (!p) return;
     const arms = clamp(Math.round(num(this.props.arms, 2)), 1, 6); const br = 0.5 * this.sc;
+    const previous = this.reboundBall; this.reboundBall = null;
     for (const b of this.rig.balls || []) {
       const a = this.homeYaw + this.ang + (b.arm / arms) * TAU; const x = this.pos.x + Math.sin(a) * b.r * this.sc, z = this.pos.z + Math.cos(a) * b.r * this.sc, y = this.pos.y + 0.55 * this.sc;
-      if (heroSphere(this.ctx, x, y, z) > br) continue;
-      if (heroFalling(p) && p.pos.y > y + br * 0.4) { bounceHero(this.ctx, 2.2); this.sfx('spring', { pitch: 0.7 }); this.poke(-0.4); }
-      else this.hurtPlayer(1, 1.1, _v.set(x, y, z));
+      const at = _v.set(x, y, z);
+      if (!roundContact(this.ctx, p, at, br)) continue;
+      // A rebound may overlap this same ball on the next physics substep.
+      // Keep the departing feet safe only until they separate from that ball.
+      if (!p.mounted && previous === b && !heroFalling(p)) { this.reboundBall = b; continue; }
+      if (!p.mounted && heroFalling(p) && p.pos.y > y + br * 0.4) {
+        this.reboundBall = b; bounceHero(this.ctx, 2.2); this.sfx('spring', { pitch: 0.7 }); this.poke(-0.4);
+      } else this.hurtPlayer(1, 1.1, at);
       break;
     }
   }
@@ -369,9 +377,11 @@ class KettlePuffer extends Structural {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity });
     const L = this._cycleLen, c = mod(T, L), w0 = L - this.up - this.warnT; const on = c >= L - this.up; this.warnK = c >= w0 && !on ? (c - w0) / Math.max(1e-3, this.warnT) : 0; this.telegraph(this.warnK);
     if (on !== this.on) { this.on = on; if (on) this.sfx('whoosh', { pitch: 1.8, volume: 0.6 }); }
-    if (!on) return; const p = hero(this.ctx); if (!p || p.mounted) return;
+    if (!on) return; const p = hero(this.ctx); if (!p || (p.mounted && !this.scald)) return;
     LOC(this.homeYaw, 0, 1.6 * this.sc, _w); const cx = this.pos.x + _w.x, cz = this.pos.z + _w.z, base = this.pos.y + 1.4 * this.sc;
-    if (Math.hypot(p.pos.x - cx, p.pos.z - cz) < 0.95 * this.sc && p.pos.y > base - 1.2 && p.pos.y < base + this.colH * this.sc) {
+    // The lower cloud touches a standing hero's head before their feet
+    // reach the spout. A low kart can clip the scalding edge as well.
+    if (hazardTouches(p, cx, base - 0.6 * this.sc, cz, 0.55 * this.sc, (this.colH + 0.6) * this.sc)) {
       if (this.scald) { this.hurtPlayer(1, 0.8); return; }
       const k = 1 - clamp((p.pos.y - base) / (this.colH * this.sc), 0, 1); const target = this.lift * (0.4 + 0.6 * k);
       if (p.addExternalVelocity) p.addExternalVelocity(_v.set(0, target, 0)); else if (p.vel && p.vel.y < target) p.vel.y = target;
@@ -478,7 +488,7 @@ class JellyGuard extends Clockwork {
     const s = mod(T * this.speed, this.L); let k = 1; while (k < this.nodes.length - 1 && this.nodes[k].s < s) k++; const a = this.nodes[k - 1], b = this.nodes[k]; const u = (s - a.s) / Math.max(1e-3, b.s - a.s);
     const lx = a.x + (b.x - a.x) * u, lz = a.z + (b.z - a.z) * u; LOC(this.homeYaw, lx * this.sc, lz * this.sc, _w); const x = this.home.x + _w.x, z = this.home.z + _w.z, y = this.groundY(x, z, this.pos.y) ?? this.home.y;
     this.place(x, y, z, this.homeYaw + Math.atan2(b.x - a.x, b.z - a.z), dt, { turnRate: 8 });
-    if ((this._hT = (this._hT ?? 0) - dt) <= 0) { this._hT = 0.25; if (heatAt(this.ctx, this.center(_v)) > 0.45) this.melt = Math.max(this.melt, 4); }
+    if ((this._hT = (this._hT ?? 0) - dt) <= 0) { this._hT = 0.25; if (heatAtLocal(this.ctx, this.center(_v)) > 0.45) this.melt = Math.max(this.melt, 4); }
     if (this.melt > 0) { this.melt -= dt; if (this.melt <= 0) { this.sfx('spring', { pitch: 0.6 }); this.fx('sparkle', this.center(), { count: 6, color: C.jelly }); } }
     this.stompable = this.melt > 0;
   }

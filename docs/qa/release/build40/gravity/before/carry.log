@@ -1,0 +1,72 @@
+{"key":"shell","motion":"slide","hz":60,"ok":true,"air":0,"lost":0,"travel":14,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0.000124,"tiltDeg":0,"rootMesh":-0.000124,"headingDeg":0},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"shell","motion":"yaw","hz":60,"ok":false,"air":0,"lost":0,"travel":11.327,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0.000039,"tiltDeg":0,"rootMesh":-0.000039,"headingDeg":180},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"shell","motion":"roll","hz":60,"ok":false,"air":41,"lost":41,"travel":51.141,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":5.758494,"tiltDeg":80.572841,"rootMesh":-0.040524,"headingDeg":80.572841},"frames":361,"mesh":42,"misses":19,"firstLost":{"t":2.0833333333333335,"at":[1.0000000000000013,-11.891670250088735,7.1171367559074294],"state":"fall"},"firstFailure":{"i":57,"t":1.45,"key":"tiltDeg","value":0.056488178398614024,"limit":0.05}}
+{"key":"shell","motion":"bank","hz":60,"ok":false,"air":0,"lost":0,"travel":50.363,"peak":{"rootUp":-0.095389,"rootSide":0.006326,"anchorDrift":0.206235,"tiltDeg":11.243664,"rootMesh":0.027646,"headingDeg":0},"frames":361,"mesh":61,"misses":0,"firstLost":null,"firstFailure":{"i":51,"t":1.35,"key":"anchorDrift","value":0.002002750236134542,"limit":0.002}}
+{"key":"shell","motion":"diagonal","hz":60,"ok":false,"air":35,"lost":35,"travel":31.113,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":5.822274,"tiltDeg":90,"rootMesh":-0.122115,"headingDeg":126.197998},"frames":361,"mesh":27,"misses":34,"firstLost":{"t":3.1166666666666667,"at":[10.148244039049874,-3.677224325762981,-1.38799045501097],"state":"fall"},"firstFailure":{"i":61,"t":1.5166666666666666,"key":"tiltDeg","value":0.05061203626259381,"limit":0.05}}
+{"key":"rounded","motion":"roll","hz":60,"ok":false,"air":0,"lost":0,"travel":51.141,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":12.52079,"tiltDeg":180,"rootMesh":0.483418,"headingDeg":180},"frames":361,"mesh":6,"misses":55,"firstLost":null,"firstFailure":{"i":1,"t":0.5166666666666667,"key":"anchorDrift","value":0.025876670413253703,"limit":0.002}}
+{"key":"rounded","motion":"diagonal","hz":60,"ok":false,"air":0,"lost":0,"travel":31.113,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":5.833575,"tiltDeg":90,"rootMesh":0.526198,"headingDeg":148.209853},"frames":361,"mesh":12,"misses":49,"firstLost":null,"firstFailure":{"i":1,"t":0.5166666666666667,"key":"anchorDrift","value":0.014449801039900524,"limit":0.002}}
+{"key":"ribbon","motion":"roll","hz":60,"ok":false,"air":0,"lost":0,"travel":25.132,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":6.898338,"tiltDeg":179.326892,"rootMesh":-0.214851,"headingDeg":102.461873},"frames":361,"mesh":19,"misses":42,"firstLost":null,"firstFailure":{"i":1,"t":0.5166666666666667,"key":"anchorDrift","value":0.03490481272272216,"limit":0.002}}
+{"key":"ring","motion":"yaw","hz":60,"ok":false,"air":0,"lost":0,"travel":73.512,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":8.815513,"tiltDeg":61.419587,"rootMesh":-0.592777,"headingDeg":179.02463},"frames":361,"mesh":33,"misses":28,"firstLost":null,"firstFailure":{"i":1,"t":0.5166666666666667,"key":"anchorDrift","value":0.0026090141839307857,"limit":0.002}}
+{"key":"ring","motion":"bank","hz":60,"ok":false,"air":0,"lost":0,"travel":68.839,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":24.060088,"tiltDeg":179.639978,"rootMesh":-0.589549,"headingDeg":0},"frames":361,"mesh":3,"misses":58,"firstLost":null,"firstFailure":{"i":1,"t":0.5166666666666667,"key":"anchorDrift","value":0.2047885074938698,"limit":0.002}}
+{"key":"globe","motion":"roll","hz":60,"ok":false,"air":180,"lost":180,"travel":62.831,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":85.208459,"tiltDeg":179,"rootMesh":0,"headingDeg":179},"frames":361,"mesh":31,"misses":30,"firstLost":{"t":3.5166666666666666,"at":[0,-16.612903128114738,0.004654191647630893],"state":"fall"},"firstFailure":{"i":2,"t":0.5333333333333333,"key":"tiltDeg","value":0.9989727961088871,"limit":0.05}}
+{"key":"rock","motion":"bank","hz":60,"ok":false,"air":300,"lost":360,"travel":26.841,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":81.484305,"tiltDeg":180,"rootMesh":0.010276,"headingDeg":57.29578},"frames":361,"mesh":11,"misses":50,"firstLost":{"t":0.5166666666666667,"at":[-0.034733473180641586,1.973516779841251,0],"state":"idle","ground":"base"},"firstFailure":{"i":1,"t":0.5166666666666667,"key":"anchorDrift","value":0.034849026593308303,"limit":0.002}}
+{"key":"half","motion":"diagonal","hz":60,"ok":false,"air":239,"lost":359,"travel":9.075,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":80.938415,"tiltDeg":92.468046,"rootMesh":0.581223,"headingDeg":148.153182},"frames":361,"mesh":23,"misses":38,"firstLost":{"t":0.5166666666666667,"at":[-0.0035853252350333533,0.999960283387509,0.012083472825081815],"state":"idle","ground":"base"},"firstFailure":{"i":1,"t":0.5166666666666667,"key":"anchorDrift","value":0.012604223497097748,"limit":0.002}}
+{"key":"left","motion":"roll","hz":60,"ok":false,"air":301,"lost":360,"travel":22.619,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":80.768799,"tiltDeg":180,"rootMesh":0.430531,"headingDeg":179.996112},"frames":361,"mesh":11,"misses":50,"firstLost":{"t":0.5166666666666667,"at":[-1.39989239881321,1.7997258480653882,0.031414331559043586],"state":"idle","ground":"base"},"firstFailure":{"i":1,"t":0.5166666666666667,"key":"anchorDrift","value":0.031415712065785334,"limit":0.002}}
+{"key":"right","motion":"diagonal","hz":60,"ok":false,"air":245,"lost":359,"travel":8.801,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":81.539736,"tiltDeg":92.468046,"rootMesh":0.579477,"headingDeg":148.240268},"frames":361,"mesh":22,"misses":39,"firstLost":{"t":0.5166666666666667,"at":[1.593870279111165,1.655747794910041,0.01030695256137144],"state":"idle","ground":"base"},"firstFailure":{"i":1,"t":0.5166666666666667,"key":"anchorDrift","value":0.011796279410195568,"limit":0.002}}
+{"key":"shell","motion":"bank","hz":20,"ok":false,"air":0,"lost":0,"travel":50.358,"peak":{"rootUp":-0.091938,"rootSide":0.005583,"anchorDrift":0.207053,"tiltDeg":11.221729,"rootMesh":-0.094766,"headingDeg":0},"frames":121,"mesh":61,"misses":0,"firstLost":null,"firstFailure":{"i":14,"t":1.2,"key":"anchorDrift","value":0.002065302248783311,"limit":0.002}}
+{"key":"rounded","motion":"diagonal","hz":30,"ok":false,"air":0,"lost":0,"travel":31.112,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":5.833575,"tiltDeg":90,"rootMesh":0.526198,"headingDeg":148.209853},"frames":181,"mesh":12,"misses":49,"firstLost":null,"firstFailure":{"i":1,"t":0.5333333333333333,"key":"anchorDrift","value":0.03052230559768193,"limit":0.002}}
+{"key":"ring","motion":"bank","hz":120,"ok":false,"air":0,"lost":0,"travel":68.84,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":24.060288,"tiltDeg":179.85713,"rootMesh":-0.589549,"headingDeg":0},"frames":721,"mesh":3,"misses":58,"firstLost":null,"firstFailure":{"i":1,"t":0.5083333333333333,"key":"anchorDrift","value":0.10226056539760361,"limit":0.002}}
+{"key":"globe","motion":"roll","hz":30,"ok":false,"air":0,"lost":0,"travel":62.829,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":30.498747,"rootMesh":0,"headingDeg":30.498747},"frames":181,"mesh":61,"misses":0,"firstLost":null,"firstFailure":{"i":1,"t":0.5333333333333333,"key":"tiltDeg","value":0.9989727961088871,"limit":0.05}}
+{"key":"right","motion":"bank","hz":20,"ok":false,"air":101,"lost":120,"travel":20.742,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":80.316496,"tiltDeg":180,"rootMesh":0.574843,"headingDeg":55.003948},"frames":121,"mesh":12,"misses":49,"firstLost":{"t":0.55,"at":[1.4615319138737037,1.6521175737115685,0],"state":"idle","ground":"base"},"firstFailure":{"i":1,"t":0.55,"key":"anchorDrift","value":0.03440637676038089,"limit":0.002}}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'shell:yaw',
++   'shell:roll',
++   'shell:bank',
++   'shell:diagonal',
++   'rounded:roll',
++   'rounded:diagonal',
++   'ribbon:roll',
++   'ring:yaw',
++   'ring:bank',
++   'globe:roll',
++   'rock:bank',
++   'half:diagonal',
++   'left:roll',
++   'right:diagonal',
++   'shell:bank:20',
++   'rounded:diagonal:30',
++   'ring:bank:120',
++   'globe:roll:30',
++   'right:bank:20'
++ ]
+- []
+
+    at file:///workspace/Toybox/toybox/dev/qa/gravity40/[eval1]:98:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'shell:yaw',     'shell:roll',
+    'shell:bank',    'shell:diagonal',
+    'rounded:roll',  'rounded:diagonal',
+    'ribbon:roll',   'ring:yaw',
+    'ring:bank',     'globe:roll',
+    'rock:bank',     'half:diagonal',
+    'left:roll',     'right:diagonal',
+    'shell:bank:20', 'rounded:diagonal:30',
+    'ring:bank:120', 'globe:roll:30',
+    'right:bank:20'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

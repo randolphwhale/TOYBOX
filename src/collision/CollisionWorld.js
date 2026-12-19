@@ -148,7 +148,10 @@ export class CollisionWorld {
   moveBody(body, dt) {
     const p = body.pos, v = body.vel;
     if (!p || !v || !(dt > 0)) return body;
-    const r = Math.max(0.05, body.radius ?? 0.4), H = Math.max(0.1, body.height ?? 1.6);
+    // A rider can require more headroom than the mount alone. Keep
+    // water, trigger and hazard overlaps on the original body.
+    const r = Math.max(0.05, body.radius ?? 0.4), senseH = Math.max(0.1, body.height ?? 1.6);
+    const H = Math.max(senseH,body.solidHeight || 0);
     const step = body.stepHeight ?? 0.35, snap = body.snap ?? 0.35;
     const cosMax = Math.cos((body.maxSlopeDeg ?? 46) * DEG);
     const owner = body.owner ?? null, ignore = body.ignore ?? null;
@@ -289,7 +292,7 @@ export class CollisionWorld {
 
     // 4. overlaps: sensors, water, triggers, climb volumes, hazards (non-solid). Prisms test the body cylinder against the
     // footprint + top/bottom; round volumes (sphere, capsule) use the exact distance from the body axis.
-    const feet = p.y, head = p.y + H;
+    const feet = p.y, head = p.y + senseH;
     for (const c of cands) {
       if (!c.enabled || c.solid) continue;
       if (p.x + r < c.minX || p.x - r > c.maxX || p.z + r < c.minZ || p.z - r > c.maxZ || c.maxY <= feet || c.minY >= head) continue;
@@ -307,7 +310,7 @@ export class CollisionWorld {
         c.toLocal(p.x, p.z, _l);
         const surf = c.topLocal(_l[0], _l[1]), bot = c.bottomLocal(_l[0], _l[1]);
         // the water column must reach the lower half of the body (a head poking into a floating pool / blob from below is not swimming)
-        if (surf > feet && bot <= feet + H * 0.5 && (!body.water || surf > body.water.surfaceY)) body.water = this._waterInfo(c, p.x, p.z, feet, H, surf, bot);
+        if (surf > feet && bot <= feet + senseH * 0.5 && (!body.water || surf > body.water.surfaceY)) body.water = this._waterInfo(c, p.x, p.z, feet, senseH, surf, bot);
       }
     }
     // enter / leave (non-solid volumes), compared with the previous move

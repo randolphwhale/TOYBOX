@@ -28,6 +28,8 @@
 // * = clockwork (11). Sizes cover tiny / normal / large / giant; roles: rideable platform, timing gate, crusher, area denial,
 //   floor hazard, stepping stone, gap guard, escort, puzzle shield, launcher, chaser, support, projectile, swarm, aerial.
 import * as THREE from 'three';
+import { beamPath } from '../../play/orbits.js';
+import { kartOf, strikeBox } from '../../play/contactShape.js';
 import { EnemyBase, fwd, yawOf, num } from '../../parts/enemies_base.js';
 import { Clockwork, ClockworkRig, routePath, routeLocalPts } from '../../parts/enemies_more.js';
 import { buildTimeline, evalTimeline, walkableExtent, pingpong } from '../../systems/behaviors.js';
@@ -186,8 +188,13 @@ export class GlyphCrusher extends Clockwork {
   }
   init() { // move the housing out of the moving object into the world, where the part was placed
     const h = this.object3D.getObjectByName('housing'); if (!h) return; this.object3D.remove(h); const [wx, wz] = LOCAL(this.homeYaw, -0.3, 0);
-    h.position.set(this.home.x + wx, this.home.y, this.home.z + wz); h.rotation.y = this.homeYaw; h.scale.setScalar(this.sc || 1); this.addFx(h);
+    h.position.set(this.home.x + wx, this.home.y, this.home.z + wz); h.rotation.y = this.homeYaw; h.scale.setScalar(this.sc || 1);
+    if (this.gravityFrame) { h.position.applyQuaternion(this.gravityFrame.q); h.quaternion.premultiply(this.gravityFrame.q); }
+    this.housing = this.addFx(h);
   }
+  onActiveChange(on) { if (this.housing) this.housing.visible = on; }
+  onRespawnHide() { this.onActiveChange(false); }
+  onRevive() { this.onActiveChange(true); }
   cycleLen() { return this.period(this.pat.length * this.slotS, this.pat.length); }
   clockStep(T, dt) {
     const P = this._cycleLen, n = this.pat.length, sl = P / n, c = mod(T, P), i = Math.floor(c / sl), ci = c - i * sl;
@@ -198,14 +205,21 @@ export class GlyphCrusher extends Clockwork {
     const warnW = nxt && ci > sl - this.warnT ? (ci - (sl - this.warnT)) / Math.max(0.01, this.warnT) : 0;
     if (this.lampMat) this.lampMat.emissiveIntensity = 0.2 + 1.4 * Math.max(warnW, slam && e > 0 ? 1 : 0);
     if (e > 0.9 && this.ext <= 0.9) { this.sfx('pound', { pitch: 0.75, volume: 0.6 }); this.fx('dust', this.slabWorld(0.9, 0.2), { count: 8, speed: 3 }); }
-    if (e > this.ext + 0.01) this.crushCheck();
+    if (e > this.ext) this.crushCheck();
     this.ext = e;
   }
   slabWorld(lx, ly) { const [wx, wz] = LOCAL(this.homeYaw, lx, 0); return new THREE.Vector3(this.pos.x + wx, this.pos.y + ly, this.pos.z + wz); }
   crushCheck() { // the advancing face (local x 0.9 ahead of the entity) sweeps the hero
-    const p = this.ctx.player; if (!p?.pos || p.dead) return; const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z;
-    const lx = dx * Math.cos(this.homeYaw) - dz * Math.sin(this.homeYaw), lz = dx * Math.sin(this.homeYaw) + dz * Math.cos(this.homeYaw);
-    if (lx > -0.2 && lx < 1.3 && Math.abs(lz) < this.W / 2 + 0.3 && p.pos.y < this.pos.y + this.H - 0.3 && p.pos.y + 1.4 > this.pos.y) this.hurtPlayer(1, 2.4, this.slabWorld(0, 1));
+    const p = this.ctx.player;
+    if (!p?.pos || p.dead || p.grounded && p.groundCollider?.owner === this) return;
+    const face = { pos: this.pos, yaw: this.homeYaw + Math.PI / 2 };
+    const dir = fwd(face.yaw, v1);
+    const travel = Math.max(0, v2.subVectors(this.pos, this.prevPos).dot(dir));
+    // Sweep the carved face between substeps. A short slot and a long
+    // stroke can otherwise pass completely through a person or kart.
+    if (strikeBox(face, p, this.W / 2, .9 - travel, .9, 0, this.H - .1)) {
+      this.hurtPlayer(1, 2.4, v2.copy(p.pos).sub(dir));
+    }
   }
 }
 
@@ -236,7 +250,7 @@ export class SunDiscSentry extends Clockwork {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity });
     if (this.turn) this.turn.rotation.y = a; this.look = this.homeYaw + a;
     if (this.alarmT > 0) { this.alarmT -= dt; if (this.alarmT <= 0 && this.channel) setSig(this.ctx, this.channel, false); }
-    const p = this.ctx.player; if (!p?.pos || p.dead || p.unseen) { this.seenT = 0; return; }
+    const p = this.ctx.player; if (!p?.pos || p.dead || p.unseen || this.ctx.stealth?.obscured?.()) { this.seenT = 0; return; }
     const eye = v1.set(this.home.x, this.home.y + 2.55, this.home.z); const to = v2.set(p.pos.x - eye.x, p.pos.y + 0.9 - eye.y, p.pos.z - eye.z); const d = to.length();
     let seen = false;
     if (d < this.range && d > 0.3) { to.divideScalar(d); const fx = Math.sin(this.look), fz = Math.cos(this.look); const cosA = to.x * fx + to.z * fz; if (cosA > Math.cos(this.half)) { let hit = null; try { hit = this.ctx.world?.raycast?.(eye, to, d - 0.4, MASK.SOLID, { ignore: this }); } catch (e) {} seen = !hit; } }
@@ -448,18 +462,67 @@ function buildObelisk(kit, part) {
   const sh = new THREE.Group(); sh.name = 'shadow'; g.add(sh);
   const wedge = new THREE.Shape(); wedge.moveTo(-0.55, 0); wedge.lineTo(-0.25, L); wedge.lineTo(0.25, L); wedge.lineTo(0.55, 0); wedge.closePath();
   const wg = new THREE.ShapeGeometry(wedge); wg.rotateX(Math.PI / 2); wg.translate(0, 0.04, 0);
-  const wm = new THREE.Mesh(wg, kit.mat(0x2a1a3a, { transparent: true, opacity: 0.45, depthWrite: false })); wm.renderOrder = 2; wm.name = 'wedge'; sh.add(wm);
+  const wm = new THREE.Mesh(wg, kit.mat(0x2a1a3a, { transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide })); wm.renderOrder = 2; wm.name = 'wedge'; sh.add(wm);
   return g;
 }
 export class ObeliskShadowHand extends Clockwork {
   constructor(part, ctx) { super(part, ctx, { radius: 0.9, height: 3 }); const pp = this.props; this.periodS = Math.max(2, num(pp.period, 12)); this.reach = clamp(num(pp.reach, 9), 3, 24); this.effect = pp.effect === 'hide' ? 'hide' : 'chill'; this.dir = pp.dir === 'ccw' ? 1 : -1; this.unkillable = true; this.stompable = false; this.noContact = true; this.contactDamage = 0; this.inT = 0; this.sh = this.object3D.getObjectByName('shadow'); }
   cycleLen() { return this.period(this.periodS, 16); }
+  clearShadow() { this.ctx.stealth?.setShadow?.(this, false); this.inT = 0; }
+  onActiveChange(on) { if (!on) this.clearShadow(); }
+  die(style, hit) { this.clearShadow(); super.die(style, hit); }
+  dispose() { this.clearShadow(); this.ribbon?.geometry.dispose(); super.dispose(); }
+  // A tangent-plane shadow floats above the far side of a curved surface.
+  // Use the same transported centreline for the taper and the contact test.
+  curvedShadow(yaw, feet) {
+    const path = beamPath(this, yaw, .04, this.reach), n = path.length;
+    if (!this.ribbon || this.ribbon.geometry.attributes.position.count !== 2 * n) {
+      if (this.ribbon) { this.sh.remove(this.ribbon); this.ribbon.geometry.dispose(); }
+      const geo = new THREE.BufferGeometry(), index = [];
+      for (let i = 0; i < 2 * (n - 1); i += 2) index.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
+      geo.setIndex(index); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6 * n), 3));
+      this.ribbon = new THREE.Mesh(geo, this.sh.getObjectByName('wedge').material);
+      this.ribbon.renderOrder = 2; this.sh.add(this.ribbon);
+    }
+    this.ribbon.visible = n > 1; if (n < 2) return false;
+    const geo = this.ribbon.geometry, attr = geo.attributes.position;
+    const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), up = new THREE.Vector3(0, 1, 0);
+    const edge = new THREE.Vector3(), v = new THREE.Vector3();
+    let best = Infinity, along = 0, across = 0, high = 0;
+    for (let i = 0; i < n; i++) {
+      const a = path[i], b = path[i + 1];
+      if (b) edge.subVectors(b, a);
+      side.projectOnPlane(edge).normalize();
+      const width = .55 - .3 * i / 20;
+      for (let j = 0; j <= 1; j++) {
+        v.subVectors(a, this.pos).addScaledVector(side, j ? width : -width).applyAxisAngle(up, -this.homeYaw);
+        attr.setXYZ(2 * i + j, v.x, v.y, v.z);
+      }
+      if (!feet || !b) continue;
+      v.subVectors(feet, a);
+      const t = clamp(v.dot(edge) / Math.max(1e-8, edge.lengthSq()), 0, 1);
+      v.addScaledVector(edge, -t);
+      if (v.lengthSq() < best) {
+        best = v.lengthSq(); along = (i + t) / 20; across = Math.abs(v.dot(side)); high = Math.sqrt(Math.max(0, best - across ** 2));
+      }
+    }
+    attr.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
+    return along * this.reach > .6 && along < (n - 1) / 20 && across < .8 - .3 * along && high < 1.2;
+  }
   clockStep(T, dt) {
-    const a = this.dir * TAU * T / this._cycleLen; this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity }); if (this.sh) this.sh.rotation.y = a;
-    const p = this.ctx.player; if (!p?.pos || p.dead) return; const yaw = this.homeYaw + a, dx = p.pos.x - this.home.x, dz = p.pos.z - this.home.z;
-    const along = dx * Math.sin(yaw) + dz * Math.cos(yaw), side = dx * Math.cos(yaw) - dz * Math.sin(yaw), half = 0.55 - 0.3 * clamp(along / this.reach, 0, 1);
-    const inside = along > 0.6 && along < this.reach && Math.abs(side) < half + 0.25 && Math.abs(p.pos.y - this.home.y) < 1.2;
-    if (this.effect === 'hide') { if (inside) { p.unseen = true; this._hid = true; } else if (this._hid) { p.unseen = false; this._hid = false; } return; }
+    const a = this.dir * TAU * T / this._cycleLen; this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity });
+    const p = this.ctx.player, feet = p && !p.dead && (kartOf(p) || p).pos, yaw = this.homeYaw + a;
+    const curved = !!this.gravityFrame?.orbit && !!this.sh;
+    if (this.sh) { this.sh.rotation.y = curved ? 0 : a; this.sh.getObjectByName('wedge').visible = !curved; }
+    if (this.ribbon) this.ribbon.visible = curved;
+    let inside = false;
+    if (curved) inside = this.curvedShadow(yaw, feet);
+    else if (feet) {
+      const dx = feet.x - this.home.x, dz = feet.z - this.home.z;
+      const along = dx * Math.sin(yaw) + dz * Math.cos(yaw), side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+      inside = along > .6 && along < this.reach && Math.abs(side) < .8 - .3 * along / this.reach && Math.abs(feet.y - this.home.y) < 1.2;
+    }
+    if (this.effect === 'hide') { this.ctx.stealth?.setShadow?.(this, inside); return; }
     if (inside) { this.inT += dt; if (this.inT > 0.4) { this.inT = 0; if (this.hurtPlayer(1, 0.5)) this.fx('sparkle', p.pos.clone().setY(p.pos.y + 1), { count: 6, color: 0xa8c8ff }); } } else this.inT = 0;
   }
 }

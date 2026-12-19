@@ -20,6 +20,7 @@
 // | Wake Shark      | swims EXACTLY your path a few seconds behind you         | large  | chaser                     | S H   |
 // | Bellows Jelly   | giant jelly drifting a lane, stinging rim on a pulse      | giant  | area denial                | H X   |
 import * as THREE from 'three';
+import { roundContact } from '../../parts/clockworkContacts.js';
 import { Clockwork, routePath, CWD, ROUTE_PROPS } from '../../parts/enemies_more.js';
 import { pingpong } from '../../systems/behaviors.js';
 import { yawOf } from '../../parts/enemies_base.js';
@@ -75,7 +76,8 @@ class ShoalWheel extends Clockwork {
       f.position.set(lx / s, (0.3 + ly) / s, lz / s); f.rotation.y = a + Math.PI / 2;
       if (this.gaps.has(i) || !p) continue;
       const [wx, wz] = LOCAL(this.homeYaw, lx, lz);
-      if (near(p, this.home.x + wx, this.home.y + 0.3 + ly, this.home.z + wz, 0.35 * s, 1.6)) this.hurtPlayer(1, 0.8, _a.set(this.home.x + wx, this.home.y, this.home.z + wz));
+      const at = _a.set(this.home.x + wx, this.home.y + 0.3 + ly, this.home.z + wz);
+      if (roundContact(this.ctx, p, at, 0.35 * s)) this.hurtPlayer(1, 0.8, at);
     }
   }
   onStomp() { this.clangStomp(2); }
@@ -328,7 +330,8 @@ class ReefRay extends Clockwork {
   clockStep(T, dt) {
     const u = (cmod(T, this._cycleLen) / this._cycleLen) * this.Lp * (this.closed ? 1 : 2), s = this.closed ? u : pingpong(u, this.Lp);
     const q = this.path.at(s, this._q || (this._q = {})); const tg = this.path.tangentAt(s, this._tg || (this._tg = {}));
-    const yaw = Math.hypot(tg.x, tg.z) > 1e-4 ? yawOf(tg.x, tg.z) : this.yaw; let dy = yaw - this.yaw; while (dy > Math.PI) dy -= TAU; while (dy < -Math.PI) dy += TAU;
+    const sign = !this.closed && u > this.Lp ? -1 : 1;
+    const yaw = Math.hypot(tg.x, tg.z) > 1e-4 ? yawOf(tg.x * sign, tg.z * sign) : this.yaw; let dy = yaw - this.yaw; while (dy > Math.PI) dy -= TAU; while (dy < -Math.PI) dy += TAU;
     this.bank = clamp((this.bank || 0) * 0.9 + clamp(dy / Math.max(1e-3, dt), -2, 2) * 0.03, -0.35, 0.35);
     this.place(q.x, q.y, q.z, yaw, dt, { air: true, turnRate: 3 });
   }

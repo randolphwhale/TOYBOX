@@ -1,5 +1,5 @@
 import {terrainSource,shellControls} from './terrainGravity.js';
-import {support,surfaceMoon} from './surfaceMoon.js';
+import {support,surfaceMoon,supportRotation} from './surfaceMoon.js';
 import {Vector3 as V,Quaternion as Q} from 'three';
 const Y=new V(0,1,0),identity=new Q();
 const moons=new Set(['star_planetoid','star_planetoid_rock','star_half_moon','star_peanut_moon']);
@@ -9,19 +9,29 @@ export function orbitalPart(e){
 }
 export const gravityPart=e=>e.part?.type?.startsWith('gravity_')||orbitalPart(e);
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
+// Tilted solids expose a world-vertical surface proxy. Its bounds are
+// not the material sphere and its centre need not be the owner's pivot.
+export function sphereCenter(c,out=new V()){
+ const b=c._tb?c._tbase:c;
+ out.set(b.cx,b.cy,b.cz);
+ if(c._tb)out.applyQuaternion(new Q().fromArray(c._tq)).applyAxisAngle(Y,c.yaw).add(c.pivot);
+ return out;
+}
 // Read live collider centres, including both lobes of a rotated Peanut Moon.
 export function sources(e){
  const out=[];
- for(const c of e.colliders||[])if(c.shape==='sphere'&&c.enabled)
-  out.push({center:new V(c.cx,c.cy,c.cz),r:c.rx});
+ for(const c of e.colliders||[]){
+  const b=c._tb?c._tbase:c;
+  if(b.shape==='sphere'&&c.enabled&&!c.removed)out.push({center:sphereCenter(c),r:b.rx});
+ }
  if(!out.length&&e.part.type==='gravity_planet'){
-  const r=8*e.scale.x;out.push({center:e.pos.clone().addScaledVector(Y,r),r});
+  const r=8*e.scale.x;out.push({center:new V(0,r,0).applyQuaternion(supportRotation(e)).add(e.pos),r});
  }
  return out;
 }
 export function sampleOrbit(field,pos,old,out,probe){
  const p=probe?shellControls(field):field.part.props||{},reach=p.reach??10;
- for(const {center,r} of (probe?[probe]:field._surface?[support(field,pos)]:sources(field))){
+ for(const {center,r,tileGap=0} of (probe?[probe]:field._surface?[support(field,pos)]:sources(field))){
   const normal=pos.clone().sub(center),length=normal.length(),d=Math.max(0,length-r);
   if(d>reach||length<1e-6)continue;
   normal.divideScalar(length);
@@ -29,11 +39,11 @@ export function sampleOrbit(field,pos,old,out,probe){
   // A narrow retention band prevents capture events chattering at a saddle.
   const weight=force*(1-smooth(d/reach))/((d+.45)**2);
   const score=weight*(old?.field===field&&!field._surface?.neighbors?.length?1.12:1);
-  out.push({field,ground:probe?.ground,center,r,normal,d,weight,score,force});
+  out.push({field,ground:probe?.ground,center,r,normal,d,weight,score,force,tileGap});
  }
 }
 export function orbitFrame(samples,old,body){
- samples.sort((a,b)=>b.score-a.score||a.center.x-b.center.x||a.center.y-b.center.y||a.center.z-b.center.z);
+ samples.sort((a,b)=>b.score-a.score||a.tileGap-b.tileGap||a.center.x-b.center.x||a.center.y-b.center.y||a.center.z-b.center.z);
  const first=samples[0],prev=old?.q||identity,prior=Y.clone().applyQuaternion(prev);
  let n=first.normal.clone(),strength=first.force;
  if(samples.length>1&&first.field.part.props?.blend!==false){

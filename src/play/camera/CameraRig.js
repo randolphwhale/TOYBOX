@@ -294,7 +294,24 @@ export class CameraRig {
     let target = 0;
     const gm = manualGate(this.manualT);
     const bossRate = this._bossFrame(dt, p, mode);
-    if (!owned && !this.recentreTw) {
+    // A maker can choose a stable bearing for a short detour. This keeps
+    // screen-right runs straight behind scenery. Manual look, authored
+    // volumes, boss framing and vehicles retain their normal controls.
+    const detour = this.ctx.viewProfile?.detourPitch?.();
+    const steady = detour!=null && !owned && !M.chase && !this.bossT;
+    if (steady && !this.recentreTw) {
+      target = V.yawRate;
+      this.whiskerPitch = smoothDamp(this.whiskerPitch, 0, this._wp, 0.4, dt);
+      if (!this._steady) this._liftDetour = this.manualPitchT > MANUAL_HOLD;
+      if (V.pitchOwn || this._pitchTo!=null || L.pitchActive || zs || input?.zoom || M.aimK>.1)
+        this._liftDetour=false;
+      if (this._liftDetour) {
+        const pitch = clamp(detour,this._pitchMin(p),this.level.pitchMax);
+        this.pitch = smoothDamp(this.pitch,pitch,this._pc,settle(.58),dt,2.65);
+        if (Math.abs(pitch-this.pitch)<.002) this._liftDetour=false;
+      }
+
+    } else if (!owned && !this.recentreTw) {
       if (this.bossT) target = bossRate * gm;
       else if (M.chase) target = this._chaseRate(p, M) * gm;
       else target = this.align.alignRate(this, p, this.follow, M, dt);
@@ -313,6 +330,8 @@ export class CameraRig {
       if (cr.hold && !this.bossT) target = V.yawRate;
       target += cr.rate * gm;
     }
+    if (this.recentreTw) this._liftDetour=false;
+    this._steady = steady;
     if (L.active || owned) { this.autoRate = 0; this._ar.v = 0; }
     else {
       const r = smoothDamp(this.autoRate, target, this._ar, M.chase ? 0.12 : 0.2, dt);
@@ -338,7 +357,7 @@ export class CameraRig {
     }
     // chase / climb modes pull pitch to the mode's rest pitch when the player is not steering it
     if (M.chase && M.pitch != null && !V.pitchOwn && manualGate(this.manualPitchT) > 0) this.pitch = smoothDamp(this.pitch, M.pitch, this._pc, 0.25, dt);
-    else if (!V.pitchOwn && !M.chase && !this._blob(p)) this.align.restPitch(this, p, M.pitch, dt);
+    else if (!V.pitchOwn && !M.chase && !steady && !this._blob(p)) this.align.restPitch(this, p, M.pitch, dt);
     this.pitch = clamp(this.pitch, this._pitchMin(p), Math.max(this.level.pitchMax, V.pitchOwn ? 80 * DEG : (this.pitch - dt * 1.4)));
     this._applyLimits(dt, V);
     this.yawRateMeasured = dt > 0 ? wrap(this.yaw - yawPrev) / dt : 0;
@@ -413,6 +432,12 @@ export class CameraRig {
     const pitch0 = clamp(this.pitch + assist * (1 - nonFollow) + this.bossPitch, pmin, pmax);
     // distance: mode / zoom, pitch gearing, authored zoom
     let dist = M.dist * lerp(gearAt(pitch0, GEAR_D), 1, nonFollow);
+    // Leave the return lane in shot at steep angles. Keep dolly controls
+    // live and respect camera volumes and maker distance limits below.
+    if (this._steady) {
+      const room = clamp((pitch0-32*DEG)/(30*DEG),0,1)*(1-nonFollow);
+      dist = Math.min(this.level.distMax, dist * (1+.16*room));
+    }
     const ck = this.follow.cls === 'climb' ? climbKindOf(p) : null;
     if (ck === 'rope' || ck === 'bars' || ck === 'monkey_bars' || ck === 'climb_rope') dist += 1; // swinging / hanging: a little more room
     if (V.distOwn) dist = lerp(dist, V.distOwn.dist, V.distOwn.w);

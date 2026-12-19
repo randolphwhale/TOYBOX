@@ -18,8 +18,11 @@ class VolumeBase extends Entity {
     super(part, ctx, { object3D: new THREE.Group(), colliders: [] });
     this.V = V; this.noSlow = true; this.alwaysActive = true;
     const s = this.scale; this.hx = (size[0] * Math.abs(s.x || 1)) / 2; this.h = size[1] * Math.abs(s.y || 1); this.hz = (size[2] * Math.abs(s.z || 1)) / 2;
-    this.c = Math.cos(this.yaw); this.s = Math.sin(this.yaw); this.name = str(part, 'name', '').trim();
+    this.name = str(part, 'name', '').trim();
   }
+  // A motion path can rotate a camera volume after creation.
+  get c() { return Math.cos(this.yaw); }
+  get s() { return Math.sin(this.yaw); }
   // local coords of a world point: lx along the part's +X, lz along its +Z
   local(p, out) { const dx = p.x - this.pos.x, dz = p.z - this.pos.z; out.x = dx * this.c - dz * this.s; out.z = dx * this.s + dz * this.c; out.y = p.y - this.pos.y; return out; }
   contains(p, pad = 0) { const l = this.local(p, _l); return Math.abs(l.x) <= this.hx + pad && Math.abs(l.z) <= this.hz + pad && l.y >= -1.5 - pad && l.y <= this.h + pad; }
@@ -66,11 +69,13 @@ export class LayerDoor extends Entity {
     if (this.pane?.material) this.pane.material.opacity = this.locked ? 0.15 : 0.45 + Math.sin(this.t * 3) * 0.12;
     // Up in front of the door also steps through (side-scroller habit)
     const p = this.ctx.player, inp = this.ctx.input;
-    if (p && inp && this.canInteract() && p.grounded && Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 1.1 && Math.abs(p.pos.y - this.pos.y) < 1.2) {
-      const up = (+inp.move?.z || 0) > 0.6 && Math.abs(+inp.move?.x || 0) < 0.4;
-      if (up && !this._upHeld) this.V.useDoor(this);
-      this._upHeld = up;
-    } else this._upHeld = false;
+    const up = (+inp?.move?.z || 0) > .6 && Math.abs(+inp?.move?.x || 0) < .4;
+    // Record the gesture even while the paired door is unreachable. Holding
+    // Up through a transition must not bounce straight back on arrival.
+    if (up && !this._upHeld && p?.grounded && this.canInteract() &&
+        Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 1.1 &&
+        Math.abs(p.pos.y - this.pos.y) < 1.2) this.V.useDoor(this);
+    this._upHeld = up;
   }
   dispose() { try { this.hub?.remove(this); } catch (e) {} this.V.forget(this); }
 }

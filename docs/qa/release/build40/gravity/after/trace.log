@@ -1,0 +1,29 @@
+✔ moving deck and both windings give no apparent drift at four sample rates (12.817856ms)
+✔ sideways up detects a floating model with an unchanged physical contact (0.528178ms)
+✔ under the support both roots sink together, so offset alone would miss it (0.404646ms)
+✔ geometry differs from collider, model turns upside down and slides (0.499494ms)
+✔ off-axis floor sample, parallel, degenerate and out-of-bounds faces cannot quietly pass (0.659487ms)
+✔ off-centre triangle seam, sloped face and opposite winding keep signed distance (0.375227ms)
+✔ a one-way held crossing catches backtracking, input inversion, a lost command and zone chatter (1.110643ms)
+✔ truncated, gapped, malformed, repeated and unmeasured traces fail closed (1.499438ms)
+✔ an independently clear nearby fallback stays in the slanted lane (0.507521ms)
+✔ stale preview, wrong depth, unsafe landing, movement and carry loss remain distinct (0.399555ms)
+✔ blocked premature commit, retrigger and duplicate landing cannot pass (0.214738ms)
+✔ interruptions drop the return event and preserve the destination camera through the old deadline (17.01648ms)
+✔ no release, absent preview and missing commit report only what was sampled (0.546839ms)
+✔ a static player left behind by the moving deck cannot pass on alignment alone (0.466018ms)
+✔ an empty hand is observable and distinct from a missing observation (0.593763ms)
+✔ a late release and camera failure are both attributable even if recovery follows (0.276402ms)
+✔ 10,000 seeded interior points retain signed distance for oblique rays (303.144819ms)
+✔ triangle height remains measurable across scales and non-unit up vectors (0.461649ms)
+✔ rounding a deadline cannot hide a bad recovery or mask a short trace (0.419941ms)
+✔ a point inside the face bounding box can be outside the far edge (0.326621ms)
+✔ small consecutive reversals accumulate against the furthest progress (0.250914ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 495.850723

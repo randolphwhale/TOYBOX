@@ -157,7 +157,22 @@ export class EnemyBase extends Actor {
   update(dt, ctx = this.ctx) {
     if (this._removed) return;
     _curRng = this.rng || _curRng;
-    if (this._autoZone) { this._autoZone = false; if (!this.isProjectile && this.def?.category === 'enemies' && !this.part?.spawned) { const t = territoryAt(ctx, this.home); if (t) this.behavior = attachBehavior(this, { mode: 'native', zone: t, _auto: true }, ctx); } }
+    if (this._autoZone) {
+      this._autoZone = false;
+      if (!this.isProjectile && this.def?.category === 'enemies' && !this.part?.spawned) {
+        const t = territoryAt(ctx, this.home);
+        if (t) {
+          this.behavior = attachBehavior(this, { mode: 'native', zone: t, _auto: true }, ctx);
+          // The behavior was created after gravity entered its temporary
+          // frame. Restore its new anchor alongside the actor's own home.
+          const gravity = ctx.worldRef?.gravity;
+          if (gravity?.inFrame && this.behavior) {
+            this.behavior.home = this.home.clone();
+            gravity.localVectors.add(this.behavior.home);
+          }
+        }
+      }
+    }
     this.t += dt; this.stateT += dt;
     if (this.dying) { this.updateDeath(dt); this.updateVisualFx(dt); return; }
     if (this.invuln > 0) this.invuln -= dt;
@@ -237,15 +252,25 @@ export class EnemyBase extends Actor {
     if (player.invincible) { this.onHit({ kind: 'star', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx); return; }
     // forgiving stomp window: World only reports 'stomp' when the feet are in the top 35% of the body; we also accept
     // a falling player whose feet are above ~45% of our height (glancing / late stomps feel fair).
-    if (kind === 'side' && !player.mounted && this.stompAssist !== false && (player.vel?.y ?? 0) < -0.5 && player.pos.y - this.pos.y >= this.body.height * (this.stompWindow ?? 0.45)) {
-      this._stompGrace = (ctx?.time ?? 0) + 0.2; return this.onStomp(player, ctx);
+    if (kind === 'side' && !player.mounted && this.stompAssist !== false) {
+      // Physical collider callbacks run in world coordinates. A sideways
+      // step on a turning ride is not a descent onto its roof.
+      const frame = ctx?.worldRef?.gravity?.inFrame;
+      const normal = _v.set(0, 1, 0);
+      if (this.gravityFrame) normal.applyQuaternion(this.gravityFrame.q);
+      if (frame) normal.applyQuaternion(frame.inv);
+      const vy = player.vel?.dot ? player.vel.dot(normal) : player.vel?.y ?? 0;
+      const height = (player.pos.x - this.pos.x) * normal.x + (player.pos.y - this.pos.y) * normal.y + (player.pos.z - this.pos.z) * normal.z;
+      if (vy < -0.5 && height >= this.body.height * (this.stompWindow ?? 0.45)) {
+        this._stompGrace = (ctx?.time ?? 0) + 0.2; return this.onStomp(player, ctx);
+      }
     }
     if (kind === 'stomp') return this.onStomp(player, ctx);
     if (player.isDiving && this.diveable) { this.onHit({ kind: 'dive', from: player, dir: _v.copy(this.pos).sub(player.pos).setY(0).normalize().clone() }, ctx); return; }
     return this.onTouch(player, ctx);
   }
   onStomp(player, ctx) {
-    if (!this.stompable) { this.hurtPlayer(this.contactDamage || 1); return; }
+    if (!this.stompable) { const damage = this.contactDamage ?? 1; if (damage > 0) this.hurtPlayer(damage); return; }
     this.bouncePlayer(11);
     this.onHit({ kind: player.isPounding ? 'pound' : 'stomp', from: player, dir: new THREE.Vector3(0, -1, 0) }, ctx);
   }

@@ -19,7 +19,11 @@ export { lightSet, lightState, litAt };
 export function lightLevel(ctx, pos, extra = 0) { if (litAt(ctx, pos, extra)) return 1; if (litAt(ctx, pos, extra + 2.2)) return 0.5; return 0; }
 const _h = new THREE.Vector3();
 // is the hero standing in light? (chest height)
-export function heroLit(ctx, extra = 0) { const p = ctx?.player; if (!p || p.dead || !p.pos) return false; return litAt(ctx, _h.set(p.pos.x, p.pos.y + 0.9, p.pos.z), extra); }
+export function heroLit(ctx, extra = 0) {
+  const p = ctx?.player; if (!p || p.dead || !p.pos) return false;
+  const chest = ctx.worldRef?.gravity?.aimPoint?.(p, .9, _h) ?? _h.set(p.pos.x, p.pos.y + .9, p.pos.z);
+  return litAt(ctx, chest, extra);
+}
 
 // a cone light: apex pos, horizontal yaw (rad, +Z = 0), pitch down (rad), half angle (rad), reach (m)
 export function coneCovers(apex, yaw, pitch, half, reach, pos, extra = 0) {

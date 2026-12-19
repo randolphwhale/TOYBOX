@@ -18,6 +18,7 @@
 //   Swabber Loop        ping-pong mop, wet strip dries on timer normal  floor hazard (soap slide)
 //   Echo Gull           follows YOUR trail N seconds behind     tiny    chaser
 import * as THREE from 'three';
+import {roundContact, stationChanged} from '../../parts/clockworkContacts.js';
 import {markOnPlanet} from '../../play/orbits.js';
 import { Clockwork, ClockworkRig, routePath, routeLocalPts } from '../../parts/enemies_more.js';
 import { fwd, yawOf, num } from '../../parts/enemies_base.js';
@@ -415,42 +416,74 @@ class Battery extends Clockwork {
   init() {
     this.spots = [];
     for (let i = 0; i < this.n; i++) {
-      const lx = -((this.n - 1) * this.gap) / 2 + i * this.gap; const [ox, oz] = LOCAL(this.homeYaw, lx, this.range); const [sx, sz] = LOCAL(this.homeYaw, lx, 1);
-      const x = this.home.x + ox, z = this.home.z + oz; let gy = null; try { gy = this.ctx.world?.groundAt?.(x, z, this.home.y + 6, 30)?.y ?? null; } catch (e) {}
-      const spot = { x, z, y: gy ?? this.home.y, from: { x: this.home.x + sx, y: this.home.y + 1.4, z: this.home.z + sz } };
-      const f=this.gravityFrame;
-      if(f?.orbit){
-        const hit=markOnPlanet(f,new THREE.Vector3(x,spot.y,z));
-        const dest=hit.pos.applyQuaternion(f.inv);
-        spot.x=dest.x;spot.y=dest.y;spot.z=dest.z;
-        spot.up=hit.axis;
-      }
-      try { spot.decal = decalDisc(this.ctx, 1.1, 0xff4d4d, 0.25); spot.decal.position.set(spot.x,spot.y,spot.z);
-        const up=new THREE.Vector3(0,1,0);
-        if(f){spot.decal.position.applyQuaternion(f.q);spot.decal.quaternion.premultiply(f.q);up.applyQuaternion(f.q)}
-        if(spot.up)spot.decal.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(up,spot.up));
-        spot.decal.position.addScaledVector(spot.up||up,.03);
-        this.addFx(spot.decal); } catch (e) {}
-      try { const m = ball(this.ctx.kit, 0.32, CK(this.ctx.kit).m('iron')); m.visible = false; this.addFx(m); spot.ball = m; } catch (e) {}
-      this.spots.push(spot);
+      const decal = this.addFx(decalDisc(this.ctx, 1.1, 0xff4d4d, 0.25));
+      decal.material = decal.material.clone(); decal.userData.ownMat = true;
+      const m = this.addFx(ball(this.ctx.kit, 0.32, CK(this.ctx.kit).m('iron')));
+      m.visible = false;
+      this.spots.push({decal, ball:m, up:new THREE.Vector3(), from:new THREE.Vector3(), to:new THREE.Vector3()});
     }
+  }
+  aim() {
+    const f = this.gravityFrame;
+    for (let i = 0; i < this.n; i++) {
+      const s = this.spots[i], lx = (i - (this.n - 1) / 2) * this.gap;
+      const [ox, oz] = LOCAL(this.homeYaw, lx, this.range), [sx, sz] = LOCAL(this.homeYaw, lx, 1);
+      s.from.set(this.home.x + sx, this.home.y + 1.4, this.home.z + sz);
+      const x = this.home.x + ox, z = this.home.z + oz;
+      const gy = this.ctx.world?.groundAt?.(x, z, this.home.y + 6, 30, {ignore:this})?.y;
+      s.to.set(x, gy ?? this.home.y, z); s.up.set(0, 1, 0);
+      // Both the landing mark and the last ball sample use the same
+      // surface normal. Keep the flight itself in the gun's frame.
+      if (f?.orbit) {
+        const hit = markOnPlanet(f, s.to);
+        s.to.copy(hit.pos).applyQuaternion(f.inv);
+        s.up.copy(hit.axis).applyQuaternion(f.inv);
+      }
+      s.decal.position.copy(s.to).addScaledVector(s.up, 0.03);
+      s.decal.quaternion.setFromUnitVectors(v1.set(0,1,0), s.up);
+      if (f) { s.decal.position.applyQuaternion(f.q); s.decal.quaternion.premultiply(f.q); }
+    }
+  }
+  onActiveChange(on) { if (!on) for (const m of this.extras) m.visible = false; }
+  onDeath() {
+    this.onActiveChange(false);
+    for (const s of this.spots || []) s.flying = false;
   }
   cycleLen() { return this.period(this.n * this.step + this.flight + this.rest, 8); }
   clockStep(T, dt) {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity });
-    const c = mod(T, this._cycleLen);
+    if (stationChanged(this)) this.aim();
+    // Rescale the entire sequence for beat sync so the last cannon
+    // still fires. The first barrel warns during the previous rest.
+    const raw = this.n * this.step + this.flight + this.rest;
+    const c = mod(T, this._cycleLen) * raw / this._cycleLen;
+    const p = this.ctx.player;
     for (let i = 0; i < this.n; i++) {
-      const s = this.spots?.[i]; if (!s) continue; const t0 = i * this.step, u = (c - t0) / this.flight; const warn = (c - (t0 - Math.max(0.3, this.warnT))) / Math.max(0.3, this.warnT);
-      const fuse = this.rig.barrels?.children?.[i]?.getObjectByName?.('fuse'); if (fuse) fuse.material.emissiveIntensity = warn > 0 && warn < 1 ? 0.4 + warn * 2.5 : 0.2;
-      if (s.decal) s.decal.material.opacity = u > 0 && u < 1 ? 0.25 + 0.45 * u : warn > 0 && warn < 1 ? 0.3 : 0.18;
-      if (u >= 0 && u <= 1) {
-        if (!s.flying) { s.flying = true; this.sfx('cannon', { pitch: 1.1, volume: 0.5 }); this.fx('smoke', v1.set(s.from.x, s.from.y + 0.2, s.from.z), { count: 4, size: 0.6 }); }
-        const x = s.from.x + (s.x - s.from.x) * u, z = s.from.z + (s.z - s.from.z) * u, y = s.from.y + (s.y - s.from.y) * u + this.arcH * 4 * u * (1 - u);
-        if (s.ball) { s.ball.visible = true; s.ball.position.set(x, y + 0.32, z); if(this.gravityFrame)s.ball.position.applyQuaternion(this.gravityFrame.q); }
-        const p = this.ctx.player; if (p?.pos && !p.dead && Math.hypot(p.pos.x - x, p.pos.z - z) < 0.75 && p.pos.y - 0.2 < y + 0.4 && p.pos.y + 1.6 > y) this.hurtPlayer(1, 1.2, v2.set(x, y, z));
+      const s = this.spots[i], t0 = i * this.step;
+      const u = (c - t0) / this.flight;
+      const warn = 1 - mod(t0 - c, raw) / Math.max(0.3, this.warnT);
+      const fuse = this.rig.barrels?.children?.[i]?.getObjectByName?.('fuse');
+      if (fuse) fuse.material.emissiveIntensity = warn > 0 && warn < 1 ? 0.4 + warn * 2.5 : 0.2;
+      s.decal.visible = true;
+      s.decal.material.opacity = u > 0 && u < 1 ? 0.25 + 0.45 * u : warn > 0 && warn < 1 ? 0.3 : 0.18;
+      if (u >= -1e-8 && u <= 1 + 1e-8) {
+        if (!s.flying) {
+          s.flying = true; this.sfx('cannon', { pitch: 1.1, volume: 0.5 });
+          this.fx('smoke', v1.copy(s.from).setY(s.from.y + 0.2), { count: 4, size: 0.6 });
+        }
+        const up = v2.set(0, 1, 0).lerp(s.up, u).normalize();
+        const at = v1.lerpVectors(s.from, s.to, u).addScaledVector(up, 0.32);
+        at.y += this.arcH * 4 * u * (1 - u);
+        s.ball.visible = true; s.ball.position.copy(at);
+        if (this.gravityFrame) s.ball.position.applyQuaternion(this.gravityFrame.q);
+        if (roundContact(this.ctx, p, at, 0.32)) this.hurtPlayer(1, 1.2, at);
       } else if (s.flying) {
-        s.flying = false; if (s.ball) s.ball.visible = false; this.fx('debris', v1.set(s.x, s.y + 0.3, s.z), { count: 8, color: 0x4a5060 }); this.fx('ring', v1.set(s.x, s.y + 0.1, s.z), { size: 1.4, color: 0xffa04a }); this.sfx('pound', { pitch: 1.2, volume: 0.4 });
-        hurtNear(this, v1.set(s.x, s.y, s.z), 1.1, 1.2);
+        s.flying = false; s.ball.visible = false;
+        this.fx('debris', v1.copy(s.to).addScaledVector(s.up, 0.3), { count: 8, color: 0x4a5060 });
+        this.fx('ring', v1.copy(s.to).addScaledVector(s.up, 0.1), { size: 1.4, color: 0xffa04a });
+        this.sfx('pound', { pitch: 1.2, volume: 0.4 });
+        const at = v1.copy(s.to).addScaledVector(s.up, 0.4);
+        if (roundContact(this.ctx, p, at, 1.1)) this.hurtPlayer(1, 1.2, at);
       }
     }
   }

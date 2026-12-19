@@ -1,3 +1,4 @@
+import {orchardPost} from '../../parts/orchardPost.js';
 import {trials,trialLevel} from '../../parts/orbitTrials.js';
 import {lookoutTour,borrowTour} from '../../parts/galleryTour.js';
 import {galleryTour} from '../../parts/galleryTour.js';
@@ -38,7 +39,7 @@ export function viewConfig(raw) {
   return {
     possession:v.possession===true,fov:fin(v.fov,76,55,100), injury:v.injury===true,tint:fin(v.tint,100,0,100),recovery:fin(v.recovery,6,2,30),
     preset: pick(v.preset, PRESET_IDS, 'free'),
-    side: { flip: s.flip === true, flipTime: fin(s.flipTime, 0, 0, 120), axis: fin(s.axis, 90, -180, 180), depth: s.depth == null || s.depth === '' || !Number.isFinite(+s.depth) ? null : +s.depth, layers: Math.round(fin(s.layers, 1, 1, 3)),
+    side: { flip: s.flip === true, rideFlip: s.rideFlip === true, steadyFlip: s.steadyFlip === true, flipPitch: fin(s.flipPitch, 50, 10, 75), flipTime: fin(s.flipTime, 0, 0, 120), axis: fin(s.axis, 90, -180, 180), depth: s.depth == null || s.depth === '' || !Number.isFinite(+s.depth) ? null : +s.depth, layers: Math.round(fin(s.layers, 1, 1, 3)),
       spacing: fin(s.spacing, 6, 2, 20), lookAhead: fin(s.lookAhead, 2.6, 0, 8), dist: fin(s.dist, 15, 6, 40), height: fin(s.height, 1.8, -4, 8), wallJump: s.wallJump !== false, run: s.run !== false },
     top: { yaw: fin(t.yaw, 0, -180, 180), pitch: fin(t.pitch, 58, 35, 85), dist: fin(t.dist, 18, 8, 45), jump: t.jump !== false, eight: t.eight !== false, aim: t.aim !== false },
     rooms: { transition: pick(r.transition, ['scroll', 'flip', 'cut'], 'scroll'), camera: pick(r.camera, ['angled', 'top', 'side'], 'angled'), reset: r.reset !== false },
@@ -96,7 +97,14 @@ function settingsGroup(c) {
   out.push(row('Flip 2D / 3D', tog('side','flip',cfg.side.flip,'Allow a 3D excursion')));
   if(cfg.side.flip){
     out.push(row('Return after (s)', num('side','flipTime',cfg.side.flipTime,0,120,1,'Return to 2D')));
-    out.push(note('In side view, press Flip to explore in 3D. Press again to return to the same lane. Set 0 for manual return only. A mint ring marks the direct return. Amber shows an alternate landing. Red means the lane is blocked.'));
+    out.push(row('Steady 3D heading', tog('side','steadyFlip',cfg.side.steadyFlip,'Keep the camera facing the same way until the player turns it')));
+    if(cfg.side.steadyFlip) {
+      out.push(row('Look down (°)',num('side','flipPitch',cfg.side.flipPitch,10,75,5,'Camera angle on entering 3D')));
+      out.push(note('Run behind scenery without turning the camera as you go. Set a steeper starting angle to see over rooftops. You can still look around and recentre.'));
+    }
+    out.push(row('Flip on tamed mounts', tog('side','rideFlip',cfg.side.rideFlip,'Allow tamed mounts to flip')));
+    out.push(note('Flip to explore in 3D and back. Set 0 for manual return. The marker checks space for you and anything you carry. A ring marks the direct route, a diamond an alternate, and a cross a blocked lane. Watch for gaps.'));
+    out.push(note(cfg.side.rideFlip ? 'On a tamed mount, steer left or right along the lane. Karts and vehicles pause the return timer.' : 'Riding pauses the return timer. Dismount to flip.'));
   }
   if (cfg.preset === 'side') {
     const S = cfg.side;
@@ -267,6 +275,9 @@ try {
     build: (o = {}) => buildSideLevel({ name: o.name, sky: o.sky }) });
   registerLevelTemplate({ id: 'view_dungeon', label: 'Top-down dungeon', icon: 'enemies', blurb: 'Four rooms seen from above: a sword, a locked-in fight, spikes, a key and a vault',
     build: (o = {}) => buildDungeonLevel({ name: o.name, sky: o.sky }) });
+  registerLevelTemplate({id:'view_orchard_post',label:'Orchard Post',icon:'flag',
+    blurb:'Flip behind the post office, deliver a crate to unfold a bridge and ride the orchard trail. Includes editable Polygon Studio artwork.',
+    build:orchardPost});
   registerGameTemplate({id:'view_orbit_trials',label:'Orbit Trials',icon:'enemies',color:'#6357ae',kits:['view'],
     blurb:trials.length+' first-person boss battles on moons and cylinders. Melt ice joints, dodge shock waves and fight a paper dragon.',
     build:(o={})=>{

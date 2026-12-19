@@ -13,9 +13,12 @@
 // whole part (patterns are anchored on the part, so a saw route rides on a moving platform).
 import { layoutSignText, drawLayout, readInfo, signProps, plainSignText } from '../gfx/signText.js';
 import * as THREE from 'three';
+import { Collectible, burst, sound } from '../gfx/partkit.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, cyl, oneWay, hazardVolume, sensor, sensorCyl, climbVolume } from '../collision/shapes.js';
 import { EnemyBase, fwd, yawOf, num as eNum } from './enemies_base.js';
+import { kartOf } from '../play/contactShape.js';
+import { shaftContact } from './clockworkContacts.js';
 import { Clockwork, ClockworkRig, routePath, routeLocalPts } from './enemies_more.js';
 import * as Mdl from './enemies_models.js';
 import { Clock, levelBpm, bounceVy, buildTimeline, evalTimeline } from '../systems/behaviors.js';
@@ -57,6 +60,22 @@ const routeProps = (len = 8) => ({
 });
 const ACCEPTS = ['motionStart', 'motionStop', 'motionReverse', 'setSpeed', 'appear', 'vanish', 'toggle'];
 const kitCreate = (part, ctx) => { const k = ctx?.kits?.challenge; if (!k?.create) return undefined; return k.create(part, ctx); };
+// A clockwork clam can be the only challenge-family piece in a level.
+// Its prize still needs a real pickup when no course kit is installed.
+class ShellGem extends Collectible {
+  constructor(part, ctx) {
+    super(part, ctx, { spinRate: 2.5, bobAmp: .08, radius: .4, centerY: 0 });
+    this.spinNode = this.object3D.userData.refs.spin;
+    this.spinNode.position.y = this.baseY = 0;
+  }
+  onCollect(ctx) {
+    const kit = ctx.kits?.challenge;
+    if (kit) { kit.addScore(100); kit.gemGot?.(this); }
+    else ctx.game?.score?.add?.('player', 100, 'challenge');
+    ctx.rules?.groups?.markCollected?.(this);
+    sound(ctx, 'coin', { pitch: 1.5, pos: this.pos }); burst(ctx, 'sparkle', this.pos, { count: 12 });
+  }
+}
 // ch_ def factory: category, tags, description sanity, kit create, rule vocabulary
 const CHD = (o) => ({
   scaleMode: 'none', tier: 0, accepts: ACCEPTS, emits: [], create: kitCreate,
@@ -386,6 +405,7 @@ const COURSE_DEFS = [
     buildMesh: (part, kit) => ringMesh(part, kit, 1.6, COL.green), accepts: [...ACCEPTS, 'start', 'reset'], emits: ['ringClear', 'ringFail'],
     editorGizmo: (part) => { const pat = str(part, 'pattern', 'circle'), R = P(part, 'spread', 4, 1, 24); return pat === 'circle' ? gCircle(R, 1, 0x52d06a) : gLine([[0, 1, 0], [0, 1, R]], 0x52d06a); } }),
   CHD({ id: 'ch_gem', category: 'items', label: 'Course Gem', tags: ['gem', 'collect'], size: [0.8, 1.6, 0.8], collectible: true,
+    create: (part, ctx) => part.props?.shellPrize ? new ShellGem(part, ctx) : kitCreate(part, ctx),
     description: 'A gem worth points. Gems placed by hand count for Collect and Score courses; ring gems are spawned by a Gem Ring',
     props: { value: N('Points', 100, 0, 5000, 10, 'Score for this gem'), color: S('Colour', ['green', 'blue', 'pink', 'gold'], 'green', 'Gem colour') },
     buildMesh: (part, kit) => { const c = { green: COL.green, blue: COL.blue, pink: COL.pink, gold: COL.gold }[str(part, 'color', 'green')] || COL.green; const g = grp(gemMesh(kit, c)); g.userData.refs = { spin: g.children[0] }; return g; } }),
@@ -1340,8 +1360,14 @@ class Huffkin extends Clockwork {
     this.firing = firing; this.glowW = !firing && c > P - 0.5 ? (c - (P - 0.5)) / 0.5 : 0; this.telegraph(this.glowW);
     if (firing) {
       const fx = Math.sin(yaw), fz = Math.cos(yaw), y = this.pos.y + 0.6 * this.sc, x0 = this.pos.x + fx * 0.85 * this.sc, z0 = this.pos.z + fz * 0.85 * this.sc;
-      const d = heroSegDist(this.ctx, x0, y, z0, x0 + fx * this.L, y, z0 + fz * this.L);
-      if (d < 0.35) { const p = this.ctx.player; if (this.el === 'wind' || this.el === 'water') { try { p.addExternalVelocity?.({ x: fx * 14 * dt * 10, y: 0, z: fz * 14 * dt * 10 }); } catch (e) {} } else this.hurtPlayer(1, 1, _cv.set(x0, y, z0)); }
+      const p = this.ctx.player, length = this.L * this.sc;
+      const start = _cv.set(x0, y, z0), end = _cv2.set(x0 + fx * length, y, z0 + fz * length);
+      if (shaftContact(this.ctx, p, start, end, 0.1 * this.sc, 0.45 * this.sc)) {
+        if (this.el === 'wind' || this.el === 'water') {
+          // addExternalVelocity consumes metres per second, independent of dt.
+          if (!p.mounted) p.addExternalVelocity?.({ x: fx * 1.2, y: 0, z: fz * 1.2 });
+        } else this.hurtPlayer(1, 1, start);
+      }
     }
   }
   animate() { const r = this.rig; r.jet.visible = !!this.firing; if (this.firing) { r.jet.scale.set(1 + Math.sin(this.t * 40) * 0.08, 1 + Math.sin(this.t * 33) * 0.08, this.L); } if (r.glowB.material.emissiveIntensity !== undefined) r.glowB.material.emissiveIntensity = (this.glowW || 0) * 2 + (this.firing ? 1.5 : 0); }
@@ -1503,14 +1529,45 @@ function buildClam(kit, part) {
 }
 class Snapclam extends Clockwork {
   constructor(part, ctx) { super(part, ctx, { radius: 1.3, height: 1.3 }); const pp = this.props; this.openT = Math.max(0.3, eNum(pp.open, 2)); this.shutT = Math.max(0.3, eNum(pp.shut, 2)); this.holds = ['pearl', 'coin', 'gem', 'none'].includes(pp.holds) ? pp.holds : 'pearl'; this.unkillable = true; this.stompable = false; this.noContact = true; this.contactDamage = 0; }
-  init() { if (this.holds === 'coin' || this.holds === 'gem') { const t = this.holds === 'coin' ? 'coin' : 'ch_gem'; try { this.ctx.spawn?.(t, { pos: [this.home.x, this.home.y + 0.9 * this.sc, this.home.z] }); } catch (e) {} } }
+  init() {
+    if (this.holds !== 'coin' && this.holds !== 'gem') return;
+    const gem = this.holds === 'gem';
+    this.prize = this.ctx.spawn?.(gem ? 'ch_gem' : 'coin', {
+      pos: [this.home.x, this.home.y + (gem ? .9 : .5) * this.sc, this.home.z],
+      props: gem ? { shellPrize: true } : {}
+    });
+    if (this.prize && this.gravityFrame) this.ctx.worldRef.gravity.select(this.prize);
+  }
+  onActiveChange(on) {
+    if (this.prize?.alive && !this.prize.collected) this.prize.setActive(on && !this.dead && this.open >= .15, { fx: false });
+  }
+  onDeath() { this.onActiveChange(false); }
+  onRevive() { this.onActiveChange(true); }
+  dispose() {
+    if (this.prize?.alive && !this.prize.collected) this.prize.destroy();
+    super.dispose();
+  }
   cycleLen() { return this.period(0.4 + this.openT + 0.5 + 0.1 + this.shutT); }
   clockStep(T, dt) {
     const P = this._cycleLen, k = P / (0.4 + this.openT + 0.5 + 0.1 + this.shutT), c = cwMod(T, P) / k, a = 0.4, b = a + this.openT, r2 = b + 0.5, s = r2 + 0.1; let open, ph;
     if (c < a) { open = sm(c / a); ph = 'opening'; } else if (c < b) { open = 1; ph = 'open'; } else if (c < r2) { open = 1 - 0.06 * Math.abs(Math.sin(c * 40)); ph = 'rattle'; } else if (c < s) { open = 1 - (c - r2) / 0.1; ph = 'snap'; } else { open = 0; ph = 'shut'; }
     this.open = open; this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity }); this.telegraph(ph === 'rattle' ? (c - b) / 0.5 : 0);
     const lid = this.colliders?.[1]; if (lid) lid.enabled = open < 0.15;
-    if (ph === 'snap' && this._ph !== 'snap') { this.sfx('slam', { pitch: 1.3 }); const p = this.ctx.player; if (p?.pos && !p.dead && Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 1.25 * this.sc && p.pos.y > this.pos.y + 0.2 && p.pos.y < this.pos.y + 2 * this.sc) { this.hurtPlayer(1, 1, _cv.set(this.pos.x, this.pos.y, this.pos.z)); try { const f = fwd(this.yaw); p.launch?.({ x: f.x * 8, y: 9, z: f.z * 8 }, { lockMs: 300 }); } catch (e) {} } }
+    if (this.prize?.alive && !this.prize.collected && !!this.prize.inactive !== (open < .15)) this.onActiveChange(true);
+    if (ph === 'snap') {
+      if (this._ph !== 'snap') this.sfx('slam', { pitch: 1.3 });
+      const p = this.ctx.player, kart = kartOf(p), at = kart?.pos || p?.pos;
+      // The jaw moves for the entire snap. Catch a late arrival once,
+      // including the chassis edge, before the lid becomes a solid deck.
+      if (!this.bit && at && !p.dead && (!p.mounted || kart) &&
+        at.y > this.pos.y + 0.2 * this.sc && at.y < this.pos.y + 2 * this.sc &&
+        Math.hypot(at.x - this.pos.x, at.z - this.pos.z) < 1.25 * this.sc + (kart?.body.radius || 0)) {
+        this.bit = true;
+        this.hurtPlayer(1, 1, this.pos);
+        const f = fwd(this.yaw);
+        if (!p.mounted) p.launch?.({ x: f.x * 8, y: 9, z: f.z * 8 }, { lockMs: 300 });
+      }
+    } else this.bit = false;
     this._ph = ph;
   }
   animate() { const r = this.rig; r.lid.rotation.x = -this.open * 1.15; r.pearl.position.y = 0.8 + Math.sin(this.t * 2) * 0.05; }
@@ -1766,7 +1823,7 @@ export const CW_DEFS = [
     props: { rise: CN3('Rise (m)', 2, 0.2, 10, 0.25, 'How high each pulse lifts it'), period: CN3('Period (s)', 3, 0.8, 20, 0.1, 'Seconds per pulse (a quarter of it rising, at most 0.6 s)') },
     buildMesh: (part, kit) => buildJelly(kit), create: (part, ctx) => new Bellyjelly(part, ctx), editorGizmo: (part) => gLine([[0, 1, 0], [0, 1 + pnum(part, 'rise', 2), 0]]) }),
   CWD2({ id: 'cw_snapclam', label: 'Snapclam', touch: 'PH', size: [2.8, 1.6, 2.8], scaleMode: 'none', tags: ['clam', 'pearl', 'platform', 'snap', 'trap'],
-    description: 'Giant clam that opens (step inside and grab its pearl, coin or gem), rattles, then snaps shut: being inside at the snap hurts and throws you out. The closed shell is a platform.',
+    description: 'A giant clam opens, rattles, then snaps shut. Step inside to collect a coin or gem. The pearl is decorative. Get out before the snap or it hurts and throws you out. The closed shell is a platform.',
     props: { open: CN3('Open (s)', 2, 0.3, 20, 0.1, 'Time fully open'), shut: CN3('Shut (s)', 2, 0.3, 20, 0.1, 'Time closed'), holds: S('Holds', ['pearl', 'coin', 'gem', 'none'], 'pearl', 'Pearl: just a decoration. Coin / Gem: a real pickup placed inside') },
     colliders: () => [cyl(1.3, 0.5, [0, 0, 0]), box(2.4, 0.6, 2.4, [0, 0.5, 0])],
     buildMesh: (part, kit) => buildClam(kit, part), create: (part, ctx) => new Snapclam(part, ctx), editorGizmo: () => gCircle(1.25, 0.6, 0xff6b6b) }),

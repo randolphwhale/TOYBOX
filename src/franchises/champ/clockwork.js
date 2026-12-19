@@ -182,7 +182,7 @@ class CrowdWave extends Clockwork {
   constructor(part, ctx) { super(part, ctx, { radius: 0.3, height: 0.5 }); const pp = this.props; this.n = clamp(Math.round(num(pp.count, 8)), 2, 16); this.gap = clamp(num(pp.spacing, 1.2), 0.8, 4); this.v = clamp(num(pp.waveSpeed, 4), 0.5, 20); this.rise = clamp(num(pp.rise, 1.1), 0.3, 3); this.width = clamp(num(pp.width, 2), 1, 5); this.unkillable = true; this.noContact = true; this.fans = [...Array(this.n)].map((_, i) => this.object3D.getObjectByName('fan' + i)); }
   cycleLen() { return this.period((this.n * this.gap + 4 * this.gap) / this.v); }
   clockStep(T, dt) {
-    const L = this._cycleLen, crest = cmod(T, L) * this.v - 2 * this.gap; // crest position along the row (+X)
+    const L = this._cycleLen, crest = (cmod(T, L) / L * (this.n + 4) - 2) * this.gap; // crest position along the row (+X)
     for (let i = 0; i < this.n; i++) {
       const d = Math.abs(i * this.gap - crest), u = d < this.gap * 1.6 ? smooth(1 - d / (this.gap * 1.6)) : 0; const y = 0.45 + u * this.rise;
       const h = hnd(this, i); if (h) { h.desc.offset[1] = y - 0.45; } const m = this.fans[i]; if (m) { m.position.y = u * this.rise; const a = m.getObjectByName('arms'); if (a) a.rotation.x = -u * 2.6; }
@@ -485,7 +485,7 @@ export const CLOCKWORK = [
   cw({ id: 'champ_crowd_wave', label: 'Crowd Wave', touch: 'PX', sizeClass: 'large', role: 'stepping stone', structural: true, size: [10, 1.5, 2], scaleMode: 'none', tags: ['crowd', 'fans', 'stands', 'wave', 'stairs', 'moving', 'terrain'],
     description: 'A row of seated fans (along +X). A Mexican wave travels down the row: standing fans are a block a metre higher, so the crest is a moving staircase. Ride the wave up to a ledge the seats alone cannot reach.',
     props: { count: CN('Fans', 8, 2, 16, 1), spacing: CN('Seat width (m)', 1.2, 0.8, 4, 0.1), width: CN('Row depth (m)', 2, 1, 5, 0.1), rise: CN('Stand up (m)', 1.1, 0.3, 3, 0.1), waveSpeed: CN('Wave speed (m/s)', 4, 0.5, 20, 0.25) },
-    colliders: (part) => { const n = clamp(Math.round(num(part?.props?.count, 8)), 2, 16), gap = clamp(num(part?.props?.spacing, 1.2), 0.8, 4), w = clamp(num(part?.props?.width, 2), 1, 5); return [...Array(n)].map((_, i) => boxCollider(gap * 0.94, 0.45, w, [i * gap, 0, 0])); },
+    colliders: (part) => { const n = clamp(Math.round(num(part?.props?.count, 8)), 2, 16), gap = clamp(num(part?.props?.spacing, 1.2), 0.8, 4), w = clamp(num(part?.props?.width, 2), 1, 5); return [...Array(n)].map((_, i) => boxCollider(gap * 0.94, 1.47, w, [i * gap, 0, 0])); },
     buildMesh: waveMesh, create: (part, ctx) => new CrowdWave(part, ctx) }),
   cw({ id: 'champ_hammer_spinner', label: 'Hammer Spinner', touch: 'HS', sizeClass: 'giant', role: 'area denial', tier: 2, size: [2, 2.8, 2], tags: ['hammer', 'throw', 'spin', 'chain', 'athletics', 'platform maker'],
     description: 'A giant hammer thrower spinning its chain hammer round in a red ring (jump or keep out), then hurling it down +Z to the gold mark, where it sticks as a block you can climb on. While the hammer is away the thrower is dizzy: stomp it twice.',

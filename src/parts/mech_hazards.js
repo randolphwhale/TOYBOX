@@ -5,7 +5,7 @@ import gauntlet from './mech_gauntlet.js';
 import * as THREE from 'three';
 import { box, cyl } from '../collision/shapes.js';
 import { clamp, damp, DEG } from '../core/math.js';
-import { Mech, V3, num, bool, str, chan, toWorld, toLocal, dirWorld, hurtPlayer, sfx, shake, stripes, lamp, chanColor, spawnPart, despawn, capsuleHitsPlayer, arrowMesh } from './mech_util.js';
+import { Mech, strokeStep, V3, num, bool, str, chan, toWorld, toLocal, dirWorld, hurtPlayer, sfx, shake, stripes, lamp, chanColor, spawnPart, despawn, capsuleHitsPlayer, arrowMesh } from './mech_util.js';
 import { line, dashed, arc, arrowHead, ghost, unscaled, track, channelLinks } from './mech_gizmo.js';
 import { rod } from './mech_more.js';
 
@@ -209,7 +209,7 @@ class Piston extends Mech {
   step(dt) {
     if (!this.ram && !this._spawned) { this._spawned = true; this.ram = spawnPart(this.ctx, 'mech_ram', this.pos, this.yaw, { stroke: this.stroke }); }
     const tgt = this.target(); const prev = this.ext;
-    this.ext = tgt > this.ext ? Math.min(1, this.ext + dt / 0.16) : Math.max(0, this.ext - dt / 0.9);
+    this.ext = strokeStep(prev,tgt,dt,.16,.9);
     const vel = ((this.ext - prev) * this.stroke) / Math.max(dt, 1e-4);
     if (this.ram) { this._w.copy(this.pos).addScaledVector(this.dir, this.ext * this.stroke); this.ram.setPose(this._w, this.yaw); }
     if (tgt === 1 && prev === 0) { const p = this.player; if (p && p.pos.distanceTo(this.pos) < 16) this.sfx('cannon', { pitch: 1.6, volume: 0.5 }); }

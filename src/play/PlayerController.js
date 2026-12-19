@@ -68,6 +68,7 @@ import { SuitMixin } from './player/suits.js';
 import { HeroMovesMixin } from './player/heromoves.js';
 import './player/suitdefs.js'; // registers the 24 power suits (W3-10)
 import { SuitHudMixin } from './player/suithud.js';
+import { seatOffset } from './player/sockets.js';
 import { applyViewProfile } from './player/viewProfile.js';
 
 export { T0, derive };
@@ -474,7 +475,7 @@ export class PlayerController {
   }
   clearPowerups() { for (const p of [...this.powerups]) this._removePowerup(p.id); }
   mount(e) {
-    if (!e || this.dead || this.mounted) return false;
+    if (!e || this.dead || this.mounted || this.ctx.kits?.view?.canBoard?.(this,e)===false) return false;
     if (this.climb) this._leaveClimb();
     this._dash = null; this.swimSub = null;
     this.mounted = e; this.mountT = 0; this._apiMoved = true; this.held = false; this.airBase.set(0, 0, 0); this.ledge.col = null;
@@ -1094,11 +1095,8 @@ export class PlayerController {
 
   _seat() {
     const e = this.mounted; if (!e) return;
-    const so = e.seatOffset || [0, 0.5, 0];
-    const ey = e.yaw ?? 0, c = Math.cos(ey), sn = Math.sin(ey);
-    const ox = so[0] ?? 0, oy = so[1] ?? 0, oz = so[2] ?? 0;
-    const p = e.pos || e.object3D?.position;
-    if (p) this.pos.set(p.x + ox * c + oz * sn, p.y + oy, p.z - ox * sn + oz * c);
+    const ey = e.yaw ?? 0, p = e.pos || e.object3D?.position;
+    if (p) seatOffset(e, ey, this.pos).add(p);
     this.yaw = ey + (Number.isFinite(e.seatYaw) ? e.seatYaw : 0);
   }
   _mountedStep(dt, input, moved = false) {
@@ -1149,6 +1147,9 @@ export class PlayerController {
     return h;
   }
   _move(dt, input, t) {
+    // Depth constraints belong after steering and braking. Otherwise grip
+    // cancels the last few centimetres of a return, especially on a slope.
+    this.ctx.viewProfile?.constrain?.(this);
     const b = this.body;
     if (t.noExt) this.ext.set(0, 0, 0); // Anchor: wind, currents and conveyors do not move us
     const capH = this._capsule(t);

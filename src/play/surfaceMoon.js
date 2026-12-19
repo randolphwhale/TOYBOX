@@ -2,6 +2,12 @@ import {shellProbe} from './terrainGravity.js';
 import {Vector3 as V, Quaternion as Q, Curve} from 'three';
 export const tiles=['block','grass_block','sand_block','snow_block','ground_slab','ice_block'];
 const y=new V(0,1,0);
+// Geometry is built in material coordinates. Motion applies tilt there,
+// then world yaw. Sampling and attached routes need the same live pose.
+export function supportRotation(f){
+ const q=new Q().setFromAxisAngle(y,f.yaw||0);
+ return f._colTilt?q.multiply(new Q().fromArray(f._colTilt).normalize()):q;
+}
 export function corner(size,p){
  return Math.min(...size.map(v=>v*.5),Math.max(.1,p?.rounding??1.6));
 }
@@ -22,9 +28,8 @@ export function prepareSurfaces(fields){
  for(const f of fields){
   delete f._surface;
   if(!surfaceMoon(f))continue;
-  const p=f.part.props||{},q=new Q().setFromAxisAngle(y,f.yaw||0);
-  if(f._colTilt)q.multiply(new Q().fromArray(f._colTilt));
-  const s=f._surface={q,inv:q.clone().invert()};
+  const p=f.part.props||{},q=supportRotation(f);
+  const s=f._surface={q,inv:q.clone().invert(),yaw:f.yaw,tilt:f._colTilt};
   if(f.part.type==='gravity_ribbon'){
    s.curve=new MoonPath(p.path==='eight',p.lengthFactor);s.r=2*f.scale.x;
    s.points=s.curve.getPoints(80).map(v=>v.multiplyScalar(f.scale.x));continue;
@@ -77,7 +82,9 @@ export function prepareSurfaces(fields){
 }
 export function support(f,pos,project=false){
  if(f._surface.shell)return shellProbe(f._surface.shell,pos,f._surface.shell.enabled,Infinity,project)||{center:pos.clone().addScaledVector(y,-2),r:2};
- const s=f._surface,v=pos.clone().sub(f.pos).applyQuaternion(s.inv);
+ const s=f._surface;
+ const q=f.yaw===s.yaw&&f._colTilt===s.tilt?s.q:supportRotation(f);
+ const v=pos.clone().sub(f.pos).applyQuaternion(q===s.q?s.inv:q.clone().invert());
  let c;
  if(s.curve){
   let i=0,best=Infinity;
@@ -100,5 +107,22 @@ export function support(f,pos,project=false){
    c[k]=edge+(edge===s.hi[k]?-1:1)*.00001;
   }
  }
- return {center:c.applyQuaternion(s.q).add(f.pos),r:s.r};
+ // Two linked tiles overlap beneath a fused face. A tiny penetration can
+ // put the foot inside both support spheres. Keep the authored footprint
+ // for breaking that tie independently of the direction the deck faces.
+ const tileGap=s.neighbors?.length?v.distanceToSquared(v.clone().clamp(s.min,s.max)):0;
+ return {center:c.applyQuaternion(q).add(f.pos),r:s.r,tileGap};
+}
+// Trace a scripted route over the exterior, switching only through a
+// matched face. A rounded tile's support sphere is local to one footprint.
+export function surfaceContact(field,pos,accept){
+ const s=field._surface;
+ if(s.shell)return shellProbe(s.shell,pos,accept);
+ let patch=support(field,pos),distance=pos.distanceTo(patch.center)-patch.r;
+ for(const next of s.neighbors||[]){
+  if(next.inactive||next.alive===false||accept&&!accept(next))continue;
+  const hit=support(next,pos),gap=pos.distanceTo(hit.center)-hit.r;
+  if(gap<distance-1e-7){distance=gap;patch=hit;field=next}
+ }
+ return {field,distance,normal:pos.clone().sub(patch.center).normalize(),...patch};
 }

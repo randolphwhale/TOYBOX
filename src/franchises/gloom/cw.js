@@ -60,8 +60,8 @@ const gCircle = (R, y = 0.1, color) => { const pts = []; for (let i = 0; i <= 40
 function hood(kit, F, h = 1.4, c = GL.deep) { const g = kit.group(); const robe = kit.cone(0.42, h, F.m(c), 10); g.add(robe); const head = kit.sphere(0.22, F.m(c)); head.position.y = h * 0.78; g.add(head); const face = kit.sphere(0.15, F.m(0x120a1c)); face.position.set(0, h * 0.8, 0.1); g.add(face); const e = F.eyes('glow'); e.scale.setScalar(0.35); e.position.set(0, h * 0.86, 0.22); g.add(e); return g; }
 
 // a watcher: registers a vision cone with the stealth system; blind(true) hides the hero from it (the light rule)
-function watcher(e, range, fov) { e.vision = { range, fov }; e._eyeH0 = e.eyeH ?? (e.body?.height ?? 1) * 0.85; try { e.ctx.stealth?.enable?.(); e.ctx.stealth?.consider?.(e); } catch (er) {} }
-function blind(e, on) { e.eyeH = on ? 1e6 : e._eyeH0; } // stealth._canSee rejects a hero more than ~eyeH/2 above / below the eye line
+function watcher(e, range, fov) { e.vision = { range, fov }; try { e.ctx.stealth?.enable?.(); e.ctx.stealth?.consider?.(e); } catch (er) {} }
+function blind(e, on) { e.visionDisabled = on; }
 const alertState = (e) => { try { return e.ctx.stealth?.stateOf?.(e) ?? null; } catch (er) { return null; } };
 const setSig = (ctx, ch, on) => { if (!ch) return; try { ctx.signals?.set?.(ch, !!on); } catch (e) {} };
 
@@ -79,12 +79,16 @@ class Procession extends Clockwork {
     for (let i = 0; i < this.n; i++) {
       let s = T * this.v - i * this.gap, dir = 1; if (cl) s = cmod(s, L); else { const u = cmod(s, 2 * L); dir = u < L ? 1 : -1; s = u < L ? u : 2 * L - u; }
       const q = this.path.at(s, _a), t = this.path.tangentAt(s, _b); const m = this.members[i];
-      this.lights[i].pos.set(q.x, q.y + 1.3, q.z);
+      const lamp = this.lights[i].pos.set(q.x, q.y + 1.3, q.z);
+      if (this.gravityFrame) lamp.applyQuaternion(this.gravityFrame.q);
       if (m) { m.position.set(q.x - this.home.x, q.y - this.home.y + Math.abs(Math.sin(T * 5 + i)) * 0.06, q.z - this.home.z); m.rotation.y = yawOf(t.x * dir, t.z * dir); }
       if (p && touching(p, q.x, q.y, q.z, 0.4, 1.5)) { const dx = p.pos.x - q.x, dz = p.pos.z - q.z, d = Math.hypot(dx, dz) || 1; p.addExternalVelocity?.({ x: (dx / d) * 2, y: 0, z: (dz / d) * 2 }); }
     }
   }
   onStomp() { this.clangStomp(2); }
+  onActiveChange(on) { for (const L of this.lights) L.lit = on; }
+  onRespawnHide() { this.onActiveChange(false); }
+  onRevive() { this.onActiveChange(true); }
   dispose() { for (const L of this.lights) lightSet(this.ctx).delete(L); super.dispose?.(); }
 }
 function buildProcession(part, kit) {
@@ -99,7 +103,17 @@ function buildProcession(part, kit) {
 class Chandelier extends Clockwork {
   constructor(part, ctx) { super(part, ctx, { radius: 0.5, height: 1 }); const pp = this.props; this.H = clamp(num(pp.height, 6), 2, 20); this.R = clamp(num(pp.radius, 2.5), 1, 6); this.hang = clamp(num(pp.hang, 3), 0.5, 20); this.rest = clamp(num(pp.rest, 1.2), 0.2, 10);
     this.noContact = true; this.stompable = false; this.ch = this.object3D.getObjectByName('ch'); this.chain = this.object3D.getObjectByName('chain'); this.y = this.H;
-    this.light = { pos: new THREE.Vector3(), lightRadius: this.R, lit: true, alive: true, covers: (q, ex) => Math.hypot(q.x - this.home.x, q.z - this.home.z) < this.R + ex && q.y < this.home.y + this.y + 1 && q.y > this.home.y - 1 }; lightSet(ctx).add(this.light); }
+    const base = this.home.clone(), delta = new THREE.Vector3();
+    this.light = { pos: this.pos.clone(), base, lightRadius: this.R, lit: true, alive: true, covers: (q, ex = 0) => {
+      delta.subVectors(q, base);
+      if (this.gravityFrame) delta.applyQuaternion(this.gravityFrame.inv);
+      return Math.hypot(delta.x, delta.z) < this.R + ex && delta.y < this.y + 1 && delta.y > -1;
+    } };
+    lightSet(ctx).add(this.light);
+  }
+  onActiveChange(on) { this.light.lit = on; }
+  onRespawnHide() { this.onActiveChange(false); }
+  onRevive() { this.onActiveChange(true); }
   cycleLen() { return this.period(this.hang + 0.8 + 0.3 + this.rest + 1.6); }
   clockStep(T, dt) {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity });
@@ -108,7 +122,12 @@ class Chandelier extends Clockwork {
     this.telegraph(shake || (c > h - this.warnT && c < h) ? 1 : 0);
     const down = y < 0.2; if (down && !this._down) { this.fx('poof', _a.set(this.home.x, this.home.y + 0.3, this.home.z), { count: 14, color: 0xd8d0e8 }); this.sfx('stomp', { pitch: 0.5, volume: 0.8 }); try { this.ctx.camera?.shake?.(0.12, 160); } catch (e) {} } this._down = down;
     this.y = y; if (this.ch) { this.ch.position.y = y + (shake ? Math.sin(this.t * 70) * 0.05 : 0); this.ch.rotation.z = shake ? Math.sin(this.t * 40) * 0.05 : 0; } if (this.chain) { this.chain.position.y = y + 1.6; this.chain.scale.y = Math.max(0.05, this.H + 2 - y); }
+    this.light.base.copy(this.home);
     this.light.pos.set(this.home.x, this.home.y + y + 0.8, this.home.z);
+    if (this.gravityFrame) {
+      this.light.base.applyQuaternion(this.gravityFrame.q);
+      this.light.pos.applyQuaternion(this.gravityFrame.q);
+    }
     // The descending lamp crushes once. Its resting and rising phases are safe.
     if(y<(this.prevLamp??y)){
       const under=e=>{
@@ -161,31 +180,49 @@ function buildRocker(part, kit) {
 const WEB_SEG = 1;
 class CobwebShuttle extends Clockwork {
   constructor(part, ctx) { super(part, ctx, { radius: 0.3, height: 0.5 }); const pp = this.props; this.len = clamp(num(pp.length, 8), 2, 24); this.v = clamp(num(pp.speed, 2.5), 0.3, 10); this.decay = clamp(num(pp.decay, 2.5), 0.3, 20); this.noContact = true; this.stompable = false;
-    this.n = Math.max(1, Math.round(this.len / WEB_SEG)); this.spider = this.object3D.getObjectByName('spider'); this.segs = []; for (let i = 0; i < this.n; i++) this.segs.push(this.object3D.getObjectByName('w' + i)); this.dead_ = false; this.on = new Array(this.n).fill(false); }
+    this.n = Math.max(1, Math.round(this.len / WEB_SEG)); this.spider = this.object3D.getObjectByName('spider'); this.segs = []; for (let i = 0; i < this.n; i++) this.segs.push(this.object3D.getObjectByName('w' + i)); this.dead_ = false; this.on = new Array(this.n).fill(false); this.contactDamage = 0; this.diveable = false; }
   cycleLen() { return this.period((2 * this.len) / this.v); }
   clockStep(T, dt) {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity }); const L = this._cycleLen, k = (2 * this.len) / L, u = cmod(T, L) * k, s = u < this.len ? u : 2 * this.len - u;
     if (this.spider) { this.spider.position.z = s; this.spider.visible = !this.dead_; }
     for (let i = 0; i < this.n; i++) {
-      const z = (i + 0.5) * WEB_SEG; // age of the web at segment z: time since the spider last passed it
+      const z = (i + 0.5) * this.len / this.n; // age of the web at segment z: time since the spider last passed it
       const passes = [z / this.len * (L / 2), L - (z / this.len) * (L / 2)].map((t0) => cmod(cmod(T, L) - t0, L)); const age = Math.min(...passes);
-      const on = !this.dead_ && age < this.decay; if (on !== this.on[i]) { this.on[i] = on; const c = this.colliders?.[i]; if (c) c.enabled = on; } const m = this.segs[i]; if (m) { m.visible = on || (age < this.decay + 0.4 && !this.dead_); m.scale.set(1, 1, on ? 1 : 0.6); }
+      // The colliders start enabled, even where no web was laid. Sync
+      // from the live phase on first step, after revival and after toggles.
+      const on = this.on[i] = !this.dead_ && age < this.decay;
+      const c = this.colliders?.[i]; if (c) c.enabled = on;
+      const m = this.segs[i];
+      if (m) {
+        const fall = clamp((age - this.decay) / .4, 0, 1);
+        m.visible = fall < 1 && !this.dead_; m.position.y = -.5 * fall * fall;
+        m.scale.set(1 - fall, 1, 1 - .7 * fall);
+      }
     }
     if (this.dead_) return; const p = this.ctx.player; const [wx, wz] = LOCAL(this.homeYaw, 0, s); const sx = this.home.x + wx, sz = this.home.z + wz;
-    if (p && stomping(p, sx, this.home.y - 0.2, sz, 0.5, 0.5)) { this.squish(p); return; }
+    if (p && !p.mounted && stomping(p, sx, this.home.y - 0.2, sz, 0.5, 0.5)) { this.squish(p); return; }
     if (p && hazardTouches(p, sx, this.home.y - 0.2, sz, 0.35, 0.5)) this.hurtPlayer(1, 1, _a.set(sx, p.pos.y, sz));
   }
-  squish(p) { this.dead_ = true; try { p.bounce?.(11); } catch (e) {} this.fx('poof', this.center(), { count: 10 }); this.sfx('pop'); for (const c of this.colliders || []) if (c) c.enabled = false; this.stompable = true; this.die('poof', { kind: 'stomp' }); }
-  onHit(hit) { if (this.dead_) return false; if (hit?.kind === 'fire' || hit?.element === 'fire' || hit?.kind) { this.squish(this.ctx.player || {}); return true; } return false; }
+  squish(p, hit = { kind: 'stomp' }) {
+    this.dead_ = true; p?.bounce?.(11);
+    this.fx('poof', this.center(), { count: 10 }); this.sfx('pop');
+    for (const c of this.colliders || []) if (c) c.enabled = false;
+    this.stompable = true; this.die('poof', hit);
+  }
+  onHit(hit) {
+    if (this.dead_ || !(hit?.kind || hit?.element === 'fire')) return false;
+    this.squish(null, hit); return true;
+  }
+  onRevive() { this.dead_ = false; }
 }
 function buildShuttle(part, kit) {
-  const { F, r, I } = rig(kit, 0.5); const len = clamp(num(part?.props?.length, 8), 2, 24), n = Math.max(1, Math.round(len / WEB_SEG)); const wm = kit.mat(0xeee8ff, { transparent: true, opacity: 0.75 });
-  for (let i = 0; i < n; i++) { const w = named(kit.group(), 'w' + i); w.position.z = (i + 0.5) * WEB_SEG; w.add(at(kit.box(1.4, 0.05, WEB_SEG * 0.98, wm), 0, -0.25)); for (const sx of [-0.5, 0, 0.5]) w.add(at(kit.box(0.03, 0.04, WEB_SEG, wm), sx, -0.2)); I.add(w); }
+  const { F, r, I } = rig(kit, 0.5); const len = clamp(num(part?.props?.length, 8), 2, 24), n = Math.max(1, Math.round(len / WEB_SEG)), size = len / n; const wm = kit.mat(0xeee8ff, { transparent: true, opacity: 0.75 });
+  for (let i = 0; i < n; i++) { const w = named(kit.group(), 'w' + i); w.position.z = (i + 0.5) * size; w.add(at(kit.box(1.4, 0.05, size * 0.98, wm), 0, -0.25)); for (const sx of [-0.5, 0, 0.5]) w.add(at(kit.box(0.03, 0.04, size, wm), sx, -0.2)); I.add(w); }
   I.add(at(kit.box(0.04, 0.04, len, wm), 0, 0.3, len / 2)); for (const z of [0, len]) I.add(at(kit.cyl(0.1, 0.12, 0.8, F.m(GL.woodDark), 6), 0, -0.5, z));
   const sp = named(kit.group(), 'spider'); sp.add(at(kit.blob(0.25, F.m(GL.deep), undefined, 1, 0.8, 1.2), 0, 0)); for (const sx of [-1, 1]) for (let j = 0; j < 3; j++) { const l = kit.box(0.4, 0.04, 0.04, F.m(GL.deep)); l.position.set(sx * 0.3, 0.1, -0.15 + j * 0.15); l.rotation.z = sx * 0.6; sp.add(l); } const e = F.eyes('glow'); e.scale.setScalar(0.35); e.position.set(0, 0.25, 0.25); sp.add(e); I.add(sp);
   return r.root;
 }
-const webColliders = (part) => { const len = clamp(num(part?.props?.length, 8), 2, 24), n = Math.max(1, Math.round(len / WEB_SEG)); const out = []; for (let i = 0; i < n; i++) out.push(boxCollider(1.4, 0.12, WEB_SEG, [0, -0.3, (i + 0.5) * WEB_SEG])); return out; };
+const webColliders = (part) => { const len = clamp(num(part?.props?.length, 8), 2, 24), n = Math.max(1, Math.round(len / WEB_SEG)); const out = []; for (let i = 0; i < n; i++) out.push(boxCollider(1.4, 0.12, len / n, [0, -0.3, (i + 0.5) * len / n])); return out; };
 
 // =====================================================================================================================
 // 5. Grave Grabbers: hands rise from a row of graves in a travelling wave; a raised hand catches you and throws you back (S)
@@ -197,19 +234,34 @@ class Grabbers extends Clockwork {
   handPos(i) { const [wx, wz] = LOCAL(this.homeYaw, 0, i * this.gap); return [this.home.x + wx, this.home.z + wz]; }
   clockStep(T, dt) {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity }); const L = this._cycleLen, c = cmod(T, L), p = this.ctx.player;
-    if (this.grab) { this.grab.t -= dt; const [hx, hz] = this.handPos(this.grab.i); if (p) { p.pos.set(hx, this.home.y + 0.9, hz); p.vel?.set(0, 0, 0); } if (this.grab.t <= 0) { const [sx, sz] = LOCAL(this.homeYaw, 0, -2); p?.release?.('gloom_grab'); p?.teleport?.(new THREE.Vector3(this.home.x + sx, this.home.y + 0.3, this.home.z + sz)); this.sfx('whoosh', { pitch: 0.7 }); this.grab = null; } }
+    if (this.grab && (this.grab.player !== p || p.dead || p.mounted || !p.isHeldBy(this))) this.releaseGrab();
+    if (this.grab) {
+      this.grab.t -= dt;
+      const [hx, hz] = this.handPos(this.grab.i);
+      p.pos.set(hx, this.home.y + .9, hz); p.vel.set(0, 0, 0);
+      if (this.grab.t <= 0) {
+        const [sx, sz] = LOCAL(this.homeYaw, 0, -2);
+        this.releaseGrab();
+        p.teleport(new THREE.Vector3(this.home.x + sx, this.home.y + .3, this.home.z + sz));
+        this.sfx('whoosh', { pitch: .7 });
+      }
+    }
     let warn = 0;
     for (let i = 0; i < this.n; i++) {
       const u = c - i * this.step; let h = 0; if (u > 0 && u < 0.15) h = u / 0.15; else if (u >= 0.15 && u < this.up) h = 1; else if (u >= this.up && u < this.up + 0.2) h = 1 - (u - this.up) / 0.2; if (u < 0 && u > -this.warnT) warn = 1;
       if (this.gone[i]) h = 0; const m = this.hands[i]; if (m) { m.position.y = -1.1 + h * 1.15; m.rotation.z = Math.sin(this.t * 9 + i) * 0.15 * h; }
-      if (h < 0.7 || !p || this.grab || this.gone[i]) continue; const [hx, hz] = this.handPos(i);
+      if (h < 0.7 || !p || p.dead || p.mounted || p.held || p._holds?.size || this.grab || this.gone[i]) continue; const [hx, hz] = this.handPos(i);
       if (stomping(p, hx, this.home.y, hz, 0.4, 1.0)) { this.gone[i] = true; try { p.bounce?.(11); } catch (e) {} this.fx('poof', _a.set(hx, this.home.y + 0.6, hz), { count: 8, color: 0x9a90b0 }); this.sfx('pop', { pitch: 0.7 }); if (this.gone.every(Boolean)) { this.stompable = true; this.die('poof', { kind: 'stomp' }); } continue; }
-      if (touching(p, hx, this.home.y, hz, 0.35, 1.0)) { this.grab = { i, t: this.hold }; p.hold?.('gloom_grab', { hide: false }); this.sfx('kick', { pitch: 0.5 }); try { this.ctx.game?.toast?.('Grabbed! Back to the start of the row'); } catch (e) {} }
+      if (touching(p, hx, this.home.y, hz, 0.35, 1.0)) { this.grab = { i, t: this.hold, player: p }; p.hold(this, { hide: false }); this.sfx('kick', { pitch: 0.5 }); try { this.ctx.game?.toast?.('Grabbed! Back to the start of the row'); } catch (e) {} }
     }
     this.telegraph(warn);
   }
   onStomp() {}
-  dispose() { if (this.grab) this.ctx.player?.release?.('gloom_grab'); super.dispose?.(); }
+  releaseGrab() { this.grab?.player?.release(this); this.grab = null; }
+  onActiveChange(on) { if (!on) this.releaseGrab(); }
+  die(style, hit) { this.releaseGrab(); super.die(style, hit); }
+  onRevive() { this.gone.fill(false); }
+  dispose() { this.releaseGrab(); super.dispose(); }
 }
 function buildGrabbers(part, kit) {
   const { F, r, I } = rig(kit, 1); const n = clamp(Math.round(num(part?.props?.count, 5)), 2, 10), gap = num(part?.props?.spacing, 1.6);
@@ -271,16 +323,31 @@ function buildHopper(part, kit) {
 // 8. Gallery Gazer (W): a portrait whose painted eyes sweep a vision cone; it only SEES a hero who stands in light (S: 2 hits)
 // =====================================================================================================================
 class Gazer extends Clockwork {
-  constructor(part, ctx) { super(part, ctx, { radius: 0.6, height: 2.4, hp: 2 }); const pp = this.props; this.sweep = (clamp(num(pp.sweep, 70), 0, 170) * Math.PI) / 180; this.per = clamp(num(pp.period, 4), 0.5, 30); this.channel = String(pp.alarm || ''); this.hp = this.maxHp = 2; this.noContact = true; this.stompable = false; this.coneY = 0.08; this.eyes = this.object3D.getObjectByName('eyes');
+  constructor(part, ctx) { super(part, ctx, { radius: 0.6, height: 2.4, hp: 2 }); const pp = this.props; this.sweep = (clamp(num(pp.sweep, 70), 0, 170) * Math.PI) / 180; this.per = clamp(num(pp.period, 4), 0.5, 30); this.channel = String(pp.alarm || ''); this.hp = this.maxHp = 2; this.noContact = true; this.stompable = false; this.coneY = 0.08; this.eyeH = 1.62; this.eyes = this.object3D.getObjectByName('eyes');
     watcher(this, clamp(num(pp.range, 12), 3, 40), clamp(num(pp.fov, 50), 10, 160)); }
   cycleLen() { return this.period(this.per); }
   clockStep(T, dt) {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity }); const c = cmod(T, this._cycleLen) / this._cycleLen; const a = Math.sin(c * TAU) * this.sweep / 2;
     this.visionYaw = this.homeYaw + a; if (this.eyes) this.eyes.position.x = Math.sin(a) * 0.12;
     blind(this, !heroLit(this.ctx, 0.3)); const st = alertState(this);
-    if (st === 'alert' && this._st !== 'alert') { setSig(this.ctx, this.channel, true); try { this.ctx.stealth?.alertAll?.(this.pos, 18, this.ctx.player?.pos); } catch (e) {} this.sfx('alarm', { pitch: 1.2 }); } if (st !== 'alert' && this._st === 'alert') setSig(this.ctx, this.channel, false); this._st = st;
+    if (st === 'alert' && !this.sounding) {
+      this.sounding = true; setSig(this.ctx, this.channel, true);
+      this.ctx.stealth?.alertAll?.(this.pos, 18, this.ctx.player?.pos);
+      this.sfx('alarm', { pitch: 1.2 });
+    } else if (st !== 'alert') this.silence();
   }
-  onHit(hit) { this.hp -= hit?.kind === 'star' ? 9 : Math.max(1, hit?.damage ?? 1); this.hurtFlash?.(0.3); this.poke(-0.3); if (this.hp <= 0) { this.stompable = true; setSig(this.ctx, this.channel, false); this.die('poof', hit); } return true; }
+  silence() {
+    if (!this.sounding) return;
+    this.sounding = false;
+    const another = this.ctx.stealth?.viewers?.some(e => e !== this && e.sounding && e.channel === this.channel);
+    if (!another) setSig(this.ctx, this.channel, false);
+  }
+  onActiveChange(on) { if (!on) this.silence(); }
+  onDeath() { this.silence(); }
+  dispose() {
+    this.silence(); super.dispose();
+  }
+  onHit(hit) { this.hp -= hit?.kind === 'star' ? 9 : Math.max(1, hit?.damage ?? 1); this.hurtFlash?.(0.3); this.poke(-0.3); if (this.hp <= 0) { this.stompable = true; this.die('poof', hit); } return true; }
 }
 function buildGazer(part, kit) { const { F, r, I } = rig(kit, 2.4); I.add(at(F.panel(1.6, 2.1, 0.15, GL.gold, 0.06), 0, 0.5)); I.add(at(kit.box(1.3, 1.75, 0.05, F.m(0x3a2a4a)), 0, 0.68, 0.08)); I.add(at(kit.blob(0.38, F.m(0xd8b8a0), undefined, 1, 1.2, 0.3), 0, 1.25, 0.1)); I.add(at(kit.cone(0.55, 0.7, F.m(GL.plum), 10), 0, 0.68, 0.06)); const e = named(F.eyes('round'), 'eyes'); e.scale.setScalar(0.4); e.position.set(0, 1.62, 0.22); I.add(e); I.add(at(kit.box(0.08, 0.55, 0.08, F.m(GL.wood)), 0, 0)); return r.root; }
 

@@ -1,0 +1,47 @@
+{"shape":"cylinder","obstacle":false,"ok":false,"fore":2.75,"aft":2.5,"planar":2.5,"pace":[-2.75,2.75]}
+{"shape":"cylinder","obstacle":true,"ok":false,"fore":2.75,"aft":2.5,"planar":2.5,"pace":[-2.75,2.75]}
+{"shape":"gravity_planet","obstacle":false,"ok":false,"fore":15.25,"aft":15,"planar":15,"pace":[-8,8]}
+{"shape":"gravity_planet","obstacle":true,"ok":false,"fore":3,"aft":15,"planar":15,"pace":[-8,3.25]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   [
++     'cylinder',
++     false
++   ],
++   [
++     'cylinder',
++     true
++   ],
++   [
++     'gravity_planet',
++     false
++   ],
++   [
++     'gravity_planet',
++     true
++   ]
++ ]
+- []
+
+    at file:///workspace/Toybox/toybox/dev/qa/gravity40/[eval1]:28:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    [ 'cylinder', false ],
+    [ 'cylinder', true ],
+    [ 'gravity_planet', false ],
+    [ 'gravity_planet', true ]
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

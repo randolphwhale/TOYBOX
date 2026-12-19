@@ -16,6 +16,14 @@ const _v = new THREE.Vector3();
 let _pid = 1;
 const _near = [];
 
+// A tilting support can be stationary at its pivot. Its material
+// displacement lives in the previous pose, not in linear / yaw speed.
+function movingSupport(g) {
+  return !!(g && (g._prev || g.enabled===false || g.removed ||
+    g.vel?.lengthSq?.()>1e-4 || Math.abs(g.angVel || 0)>1e-3 ||
+    g.conveyorWorld?.[0] || g.conveyorWorld?.[1]));
+}
+
 export function propMesh(rec, kit, part) {
   if (typeof rec.buildMesh === 'function') { try { const m = rec.buildMesh(kit, part); if (m) return m; } catch (e) { console.error('[prop buildMesh ' + rec.id + ']', e); } }
   const r = rec.radius, c = rec.color ?? 0xffffff;
@@ -58,6 +66,7 @@ export class PhysProp extends Actor {
     this.sleepT = 0; if (from) this.lastTouch = from;
   }
   update(dt, ctx = this.ctx) {
+    if (this.rec.localGravity && this.asleep && !this.body.grounded && !this._onProp) this.wake();
     if(this.impactDelay>0)this.impactDelay-=dt;
     if(this.impactPending){
       this.impactPending=false;
@@ -67,10 +76,13 @@ export class PhysProp extends Actor {
     }
     if (this._goneT > 0) { // exploded; waiting to respawn at home
       this._goneT -= dt;
-      if (this._goneT <= 0) { this.object3D.visible = true; this.pos.copy(this.home); this.yaw = this.homeYaw; this.body.vel.set(0, 0, 0); this.fuseT = -1; this.visScale.set(1, 1, 1); this.wake(); try { ctx.particles?.burst('sparkle', this.pos.clone().setY(this.pos.y + 0.4), { count: 10 }); } catch (e) {} }
+      if (this._goneT <= 0) { this._resetSurface(); this.object3D.visible = true; this.pos.copy(this.home); this.yaw = this.homeYaw; this.body.vel.set(0, 0, 0); this.fuseT = -1; this.visScale.set(1, 1, 1); this.wake(); try { ctx.particles?.burst('sparkle', this.pos.clone().setY(this.pos.y + 0.4), { count: 10 }); } catch (e) {} }
       return;
     }
-    if (this.fuseT >= 0) this._fuseStep(dt, ctx);
+    if (this.fuseT >= 0) {
+      this._fuseStep(dt, ctx);
+      if (this._goneT > 0 || this.alive===false) return;
+    }
     if (this.carriedBy) return; // carry system positions us
     if (this._kickCd > 0) this._kickCd -= dt;
     if (this.thrownT > 0) this.thrownT -= dt;
@@ -78,14 +90,18 @@ export class PhysProp extends Actor {
     if (this.asleep) {
       this._wakeT -= dt;
       const g = this.body.groundCollider;
-      if (this._wakeT > 0 && !(g && (g.vel?.lengthSq?.() > 1e-4 || Math.abs(g.angVel || 0) > 1e-3) || g?.enabled === false)) return;
+      if (movingSupport(g)) this.wake();
+      else if (this._wakeT > 0) return;
       this._wakeT = 0.5;
     }
     this.physicsStep(dt, ctx);
     this._propContacts(ctx);
     const b = this.body, sp2 = b.vel.x * b.vel.x + b.vel.z * b.vel.z;
-    if ((b.grounded || this._onProp) && sp2 < 0.01 && Math.abs(b.vel.y) < 0.05 && !(this.fuseT > 0)) { this.sleepT += dt; if (this.sleepT > 0.8 && !(b.groundCollider?.vel?.lengthSq?.() > 1e-4)) { this.asleep = true; this._wakeT = 0.5; } }
-    else this.sleepT = 0;
+    if ((b.grounded || this._onProp) && sp2 < .01 && Math.abs(b.vel.y)<.05 &&
+        !(this.fuseT>0) && !movingSupport(b.groundCollider)) {
+      this.sleepT += dt;
+      if (this.sleepT>.8) { this.asleep=true; this._wakeT=.5; }
+    } else this.wake();
     // Heavy crushing props can be dropped from above without a sideways kick.
     // Keep ordinary balls harmless until thrown or kicked by the player.
     const fallingCrush = this.rec.hit.kind === 'crush' && b.vel.y < -5;
@@ -93,7 +109,9 @@ export class PhysProp extends Actor {
     else if (sp2 > 25 && (this.thrownT > 0 || this.lastTouch === 'player' || this.lastTouch === ctx.player)) this._hitActors(ctx, Math.sqrt(sp2));
     else if (sp2 < 9) this._hitSet.clear();
     const ky = ctx.world?.killY ?? -30;
-    if (this.pos.y < ky + 2) this._returnHome(ctx);
+    const frame = ctx.worldRef?.gravity?.inFrame;
+    const worldY = frame ? _v.copy(this.pos).applyQuaternion(frame.q).y : this.pos.y;
+    if (worldY < ky + 2) this._returnHome(ctx);
   }
   // W3-feel: simple prop-vs-prop contacts (spheres around each prop's middle): positional separation weighted by mass,
   // inelastic-ish impulse along the normal, stacking (a prop resting on a sleeping / grounded one doesn't push it down).
@@ -162,7 +180,14 @@ export class PhysProp extends Actor {
       break;
     }
   }
+  _resetSurface() {
+    this.body.grounded=false;
+    this.body.groundCollider=null;
+    this._propFrameReady=false;
+    this._onProp=false;
+  }
   _returnHome(ctx) {
+    this._resetSurface();
     this.pos.copy(this.home); this.yaw = this.homeYaw; this.body.vel.set(0, 0, 0); this.fuseT = -1; this.lastTouch = null; this.wake();
     try { ctx.particles?.burst('poof', this.pos.clone().setY(this.pos.y + 0.4), { count: 8 }); } catch (e) {}
   }

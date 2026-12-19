@@ -1,0 +1,495 @@
+script,type,surface,case,player,build39,build40,first unmet assertion in Build 39
+ride40,cloud_cw_barometer_bobber,sphere,ride-cycle,foot,PASS,PASS,
+ride40,cloud_cw_barometer_bobber,cylinder,ride-cycle,foot,PASS,PASS,
+ride40,fern_cw_dragonfly,sphere,ride-cycle,foot,PASS,PASS,
+ride40,fern_cw_dragonfly,cylinder,ride-cycle,foot,PASS,PASS,
+ride40,fern_cw_snapjaw,sphere,ride-cycle,foot,PASS,PASS,
+ride40,fern_cw_snapjaw,cylinder,ride-cycle,foot,FAIL,PASS,ride=118/258 first=7 travel=4.317 deckError=0.006 radiusError=1.022
+ride40,gulch_cw_freight_beetle,sphere,ride-cycle,foot,PASS,PASS,
+ride40,gulch_cw_freight_beetle,cylinder,ride-cycle,foot,PASS,PASS,
+ride40,meadow_cw_bumblebarge,sphere,ride-cycle,foot,PASS,PASS,
+ride40,meadow_cw_bumblebarge,cylinder,ride-cycle,foot,PASS,PASS,
+ride40,tide_reef_ray,sphere,ride-cycle,foot,PASS,PASS,
+ride40,tide_reef_ray,cylinder,ride-cycle,foot,PASS,PASS,
+ride40,cw_dozer,sphere,ride-cycle,foot,PASS,PASS,
+ride40,cw_dozer,cylinder,ride-cycle,foot,FAIL,PASS,ride=234/241 first=7 travel=2.868 deckError=0.006 radiusError=0
+ride40,frost_curling_penguin,sphere,ride-cycle,foot,FAIL,PASS,hearts lost  1 !== 0
+ride40,frost_curling_penguin,cylinder,ride-cycle,foot,FAIL,PASS,ride=192/199 first=7 travel=2.851 deckError=0.004 radiusError=0
+ride40,carni_cw_steamroller,sphere,ride-cycle,foot,PASS,PASS,
+ride40,carni_cw_steamroller,cylinder,ride-cycle,foot,PASS,PASS,
+ride40,cloud_cw_barometer_bobber,sphere,pressure,foot,PASS,PASS,
+ride40,cloud_cw_barometer_bobber,cylinder,pressure,foot,PASS,PASS,
+ride40,meadow_cw_bumblebarge,sphere,sag-recovery,foot,PASS,PASS,
+ride40,meadow_cw_bumblebarge,cylinder,sag-recovery,foot,PASS,PASS,
+ride40,fern_cw_snapjaw,sphere,bite,foot,PASS,PASS,
+ride40,fern_cw_snapjaw,cylinder,bite,foot,PASS,PASS,
+ride40,fern_cw_snapjaw,sphere,leave,foot,PASS,PASS,
+ride40,fern_cw_snapjaw,cylinder,leave,foot,PASS,PASS,
+ride40,fern_cw_dragonfly,sphere,grab,foot,FAIL,PASS,failed to grab + actual - expected  + undefined - 'bars'
+ride40,fern_cw_dragonfly,cylinder,grab,foot,FAIL,PASS,failed to grab + actual - expected  + undefined - 'bars'
+ride40,fern_cw_dragonfly,sphere,miss,foot,PASS,PASS,
+ride40,fern_cw_dragonfly,cylinder,miss,foot,PASS,PASS,
+ride40,frost_curling_penguin,sphere,station-marks,foot,FAIL,PASS,first mark error 22.649
+ride40,frost_curling_penguin,cylinder,station-marks,foot,FAIL,PASS,first mark error 22.649
+ride40,gulch_cw_freight_beetle,sphere,station-marks,foot,FAIL,PASS,first mark error 22.649
+ride40,gulch_cw_freight_beetle,cylinder,station-marks,foot,FAIL,PASS,first mark error 22.649
+ride40,tide_reef_ray,sphere,return-heading,foot,FAIL,PASS,backwards -2.983
+ride40,tide_reef_ray,cylinder,return-heading,foot,FAIL,PASS,backwards -2.983
+ride40,cw_dozer,sphere,polite-and-rule-pause,foot,PASS,PASS,
+ride40,cw_dozer,cylinder,polite-and-rule-pause,foot,PASS,PASS,
+ride40,carni_cw_jack_sprung,sphere,short-pop,foot,FAIL,PASS,standing=40 peak=0
+ride40,carni_cw_jack_sprung,cylinder,short-pop,foot,FAIL,PASS,standing=40 peak=0
+ride40,carni_cw_jack_sprung,sphere,normal-pop,foot,PASS,PASS,
+ride40,carni_cw_jack_sprung,cylinder,normal-pop,foot,PASS,PASS,
+ride40,carni_cw_jack_sprung,sphere,stomp-head,foot,PASS,PASS,
+ride40,carni_cw_jack_sprung,cylinder,stomp-head,foot,PASS,PASS,
+ride40,carni_cw_jack_sprung,sphere,miss,foot,PASS,PASS,
+ride40,carni_cw_jack_sprung,cylinder,miss,foot,PASS,PASS,
+ride40,champ_crowd_wave,sphere,clock,foot,FAIL,PASS,ride=205 crest=1.1 deckError=1.02
+ride40,champ_crowd_wave,cylinder,clock,foot,FAIL,PASS,ride=205 crest=1.1 deckError=1.02
+ride40,champ_crowd_wave,sphere,beat,foot,FAIL,PASS,ride=109 crest=0 deckError=1.02
+ride40,champ_crowd_wave,cylinder,beat,foot,FAIL,PASS,ride=109 crest=0 deckError=1.02
+ride40,carni_cw_steamroller,sphere,waiting,foot,PASS,PASS,
+ride40,carni_cw_steamroller,cylinder,waiting,foot,PASS,PASS,
+ride40,carni_cw_steamroller,sphere,out-front,foot,PASS,PASS,
+ride40,carni_cw_steamroller,cylinder,out-front,foot,PASS,PASS,
+ride40,carni_cw_steamroller,sphere,out-rear,foot,PASS,PASS,
+ride40,carni_cw_steamroller,cylinder,out-rear,foot,PASS,PASS,
+ride40,carni_cw_steamroller,sphere,high,foot,PASS,PASS,
+ride40,carni_cw_steamroller,cylinder,high,foot,PASS,PASS,
+ride40,carni_cw_steamroller,sphere,return-front,foot,FAIL,PASS,hearts lost  0 !== 1
+ride40,carni_cw_steamroller,cylinder,return-front,foot,FAIL,PASS,hearts lost  0 !== 1
+ride40,carni_cw_steamroller,sphere,return-rear,foot,FAIL,PASS,hearts lost  1 !== 0
+ride40,carni_cw_steamroller,cylinder,return-rear,foot,FAIL,PASS,hearts lost  1 !== 0
+ride40,carni_cw_steamroller,sphere,clock,foot,FAIL,PASS,wrong cycle length  5 !== 7
+ride40,carni_cw_steamroller,cylinder,clock,foot,FAIL,PASS,wrong cycle length  5 !== 7
+ride40,volt_cw_pixel_flock,sphere,bridge,foot,PASS,PASS,
+ride40,volt_cw_pixel_flock,cylinder,bridge,foot,PASS,PASS,
+ride40,volt_cw_pixel_flock,sphere,stomp,foot,PASS,PASS,
+ride40,volt_cw_pixel_flock,cylinder,stomp,foot,PASS,PASS,
+ride40,volt_cw_pixel_flock,sphere,sting,foot,PASS,PASS,
+ride40,volt_cw_pixel_flock,cylinder,sting,foot,PASS,PASS,
+ride40,volt_cw_pixel_flock,sphere,kart-edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+ride40,volt_cw_pixel_flock,cylinder,kart-edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+ride40,volt_cw_pixel_flock,sphere,jump,foot,PASS,PASS,
+ride40,volt_cw_pixel_flock,cylinder,jump,foot,PASS,PASS,
+ride40,cw_dozer,sphere,pin,foot,PASS,PASS,
+ride40,cw_dozer,cylinder,pin,foot,FAIL,PASS,wall limit 2
+ride40,cw_dozer,sphere,release,foot,PASS,PASS,
+ride40,cw_dozer,cylinder,release,foot,FAIL,PASS,wall limit 2
+ride40,cw_dozer,sphere,pass-by,foot,PASS,PASS,
+ride40,cw_dozer,cylinder,pass-by,foot,FAIL,PASS,wall limit 2
+ride40,gulch_cw_freight_beetle,sphere,left,foot,PASS,PASS,
+ride40,gulch_cw_freight_beetle,cylinder,left,foot,PASS,PASS,
+ride40,gulch_cw_freight_beetle,sphere,right,foot,PASS,PASS,
+ride40,gulch_cw_freight_beetle,cylinder,right,foot,PASS,PASS,
+ride40,gulch_cw_freight_beetle,sphere,behind,foot,PASS,PASS,
+ride40,gulch_cw_freight_beetle,cylinder,behind,foot,PASS,PASS,
+ride40,gulch_cw_freight_beetle,sphere,above,foot,PASS,PASS,
+ride40,gulch_cw_freight_beetle,cylinder,above,foot,PASS,PASS,
+ride40,gulch_cw_freight_beetle,sphere,marks-hidden,foot,FAIL,PASS,stale endpoint
+ride40,gulch_cw_freight_beetle,cylinder,marks-hidden,foot,FAIL,PASS,stale endpoint
+ride40,frost_curling_penguin,sphere,left,foot,FAIL,PASS,side=0.077 speed=0.019
+ride40,frost_curling_penguin,cylinder,left,foot,FAIL,PASS,side=0.08 speed=0
+ride40,frost_curling_penguin,sphere,right,foot,FAIL,PASS,side=0.077 speed=0.019
+ride40,frost_curling_penguin,cylinder,right,foot,FAIL,PASS,side=0.08 speed=0
+ride40,frost_curling_penguin,sphere,behind,foot,PASS,PASS,
+ride40,frost_curling_penguin,cylinder,behind,foot,PASS,PASS,
+ride40,frost_curling_penguin,sphere,above,foot,PASS,PASS,
+ride40,frost_curling_penguin,cylinder,above,foot,PASS,PASS,
+ride40,frost_curling_penguin,sphere,marks-hidden,foot,FAIL,PASS,stale endpoint
+ride40,frost_curling_penguin,cylinder,marks-hidden,foot,FAIL,PASS,stale endpoint
+ride40,carni_cw_steamroller,sphere,kart-edge,kart_racer,PASS,PASS,
+ride40,carni_cw_steamroller,cylinder,kart-edge,kart_racer,PASS,PASS,
+ride40,carni_cw_steamroller,sphere,kart-miss,kart_racer,PASS,PASS,
+ride40,carni_cw_steamroller,cylinder,kart-miss,kart_racer,PASS,PASS,
+ride40,carni_cw_steamroller,sphere,kart-rear,kart_racer,PASS,PASS,
+ride40,carni_cw_steamroller,cylinder,kart-rear,kart_racer,PASS,PASS,
+ride40,volt_cw_pixel_flock,sphere,rule-stop,foot,FAIL,PASS,clock kept ticking
+ride40,volt_cw_pixel_flock,cylinder,rule-stop,foot,FAIL,PASS,clock kept ticking
+ride40,volt_cw_pixel_flock,sphere,phase,foot,FAIL,PASS,ignored phase
+ride40,volt_cw_pixel_flock,cylinder,phase,foot,FAIL,PASS,ignored phase
+ride40,volt_cw_pixel_flock,sphere,second-life,foot,FAIL,PASS,lost pixel after respawn
+ride40,volt_cw_pixel_flock,cylinder,second-life,foot,FAIL,PASS,lost pixel after respawn
+ride40,cw_dozer,sphere,death-deck,foot,FAIL,PASS,dead deck still enabled
+ride40,cw_dozer,cylinder,death-deck,foot,FAIL,PASS,dead deck still enabled
+ride40,frost_curling_penguin,sphere,death-deck,foot,FAIL,PASS,dead deck still enabled
+ride40,frost_curling_penguin,cylinder,death-deck,foot,FAIL,PASS,dead deck still enabled
+ride40,gulch_cw_freight_beetle,sphere,death-deck,foot,FAIL,PASS,dead deck still enabled
+ride40,gulch_cw_freight_beetle,cylinder,death-deck,foot,FAIL,PASS,dead deck still enabled
+ride40,volt_cw_pixel_flock,sphere,death-deck,foot,FAIL,PASS,dead deck still enabled
+ride40,volt_cw_pixel_flock,cylinder,death-deck,foot,FAIL,PASS,dead deck still enabled
+ride40,star_shuttlebug,sphere,safe-deck,foot,PASS,PASS,
+ride40,star_shuttlebug,cylinder,safe-deck,foot,PASS,PASS,
+ride40,star_sweepbot,sphere,safe-deck,foot,PASS,PASS,
+ride40,star_sweepbot,cylinder,safe-deck,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,sphere,hang,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,cylinder,hang,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,sphere,shake,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,cylinder,shake,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,sphere,drop,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,cylinder,drop,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,sphere,outside,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,cylinder,outside,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,sphere,chassis,kart_racer,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,cylinder,chassis,kart_racer,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,sphere,rest,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,cylinder,rest,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,sphere,rise,foot,PASS,PASS,
+special40-traps,gloom_cw_falling_chandelier,cylinder,rise,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,sphere,station,foot,FAIL,PASS,housing offset -0.3/16/0
+special40-traps,dune_glyph_crusher,cylinder,station,foot,FAIL,PASS,housing offset -0.3/16/0
+special40-traps,dune_glyph_crusher,sphere,warn,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,cylinder,warn,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,sphere,advance,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,cylinder,advance,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,sphere,hold,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,cylinder,hold,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,sphere,return,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,cylinder,return,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,sphere,roof,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,cylinder,roof,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,sphere,side,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,cylinder,side,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,sphere,chassis,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-traps,dune_glyph_crusher,cylinder,chassis,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-traps,dune_glyph_crusher,sphere,fast,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,cylinder,fast,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,sphere,above,foot,PASS,PASS,
+special40-traps,dune_glyph_crusher,cylinder,above,foot,PASS,PASS,
+special40-traps,dune_dust_devil,sphere,outward,foot,PASS,PASS,
+special40-traps,dune_dust_devil,cylinder,outward,foot,PASS,PASS,
+special40-traps,dune_dust_devil,sphere,reverse,foot,PASS,PASS,
+special40-traps,dune_dust_devil,cylinder,reverse,foot,PASS,PASS,
+special40-traps,dune_dust_devil,sphere,side,foot,PASS,PASS,
+special40-traps,dune_dust_devil,cylinder,side,foot,PASS,PASS,
+special40-traps,dune_dust_devil,sphere,high,foot,PASS,PASS,
+special40-traps,dune_dust_devil,cylinder,high,foot,PASS,PASS,
+special40-traps,dune_dust_devil,sphere,cooldown,foot,PASS,PASS,
+special40-traps,dune_dust_devil,cylinder,cooldown,foot,PASS,PASS,
+special40-traps,gloom_cw_cobweb_shuttle,sphere,startup,foot,FAIL,PASS,invisible initial support
+special40-traps,gloom_cw_cobweb_shuttle,cylinder,startup,foot,FAIL,PASS,invisible initial support
+special40-traps,gloom_cw_cobweb_shuttle,sphere,gap,foot,FAIL,PASS,hearts lost  1 !== 0
+special40-traps,gloom_cw_cobweb_shuttle,cylinder,gap,foot,FAIL,PASS,hearts lost  1 !== 0
+special40-traps,gloom_cw_cobweb_shuttle,sphere,ride-decay,foot,FAIL,PASS,failed to land
+special40-traps,gloom_cw_cobweb_shuttle,cylinder,ride-decay,foot,FAIL,PASS,failed to land
+special40-traps,gloom_cw_cobweb_shuttle,sphere,side,foot,PASS,PASS,
+special40-traps,gloom_cw_cobweb_shuttle,cylinder,side,foot,PASS,PASS,
+special40-traps,gloom_cw_cobweb_shuttle,sphere,stomp,foot,PASS,PASS,
+special40-traps,gloom_cw_cobweb_shuttle,cylinder,stomp,foot,PASS,PASS,
+special40-traps,gloom_cw_cobweb_shuttle,sphere,burn,foot,FAIL,PASS,remote bounce
+special40-traps,gloom_cw_cobweb_shuttle,cylinder,burn,foot,FAIL,PASS,remote bounce
+special40-traps,gloom_cw_cobweb_shuttle,sphere,respawn,foot,FAIL,PASS,failed to rebuild
+special40-traps,gloom_cw_cobweb_shuttle,cylinder,respawn,foot,FAIL,PASS,failed to rebuild
+special40-traps,gloom_cw_grave_grabbers,sphere,down,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,cylinder,down,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,sphere,catch,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,cylinder,catch,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,sphere,disable,foot,FAIL,PASS,orphan hold
+special40-traps,gloom_cw_grave_grabbers,cylinder,disable,foot,FAIL,PASS,orphan hold
+special40-traps,gloom_cw_grave_grabbers,sphere,destroy,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,cylinder,destroy,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,sphere,stomp,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,cylinder,stomp,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,sphere,outside,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,cylinder,outside,foot,PASS,PASS,
+special40-traps,gloom_cw_grave_grabbers,sphere,mounted,kart_racer,FAIL,PASS,grabbed outside window
+special40-traps,gloom_cw_grave_grabbers,cylinder,mounted,kart_racer,FAIL,PASS,grabbed outside window
+special40-traps,gloom_cw_grave_grabbers,sphere,overlap,foot,FAIL,PASS,grab owned by two rows
+special40-traps,gloom_cw_grave_grabbers,cylinder,overlap,foot,FAIL,PASS,grab owned by two rows
+special40-traps,cw_snapclam,sphere,open,foot,PASS,PASS,
+special40-traps,cw_snapclam,cylinder,open,foot,PASS,PASS,
+special40-traps,cw_snapclam,sphere,coin,foot,FAIL,PASS,pickup misaligned
+special40-traps,cw_snapclam,cylinder,coin,foot,FAIL,PASS,pickup misaligned
+special40-traps,cw_snapclam,sphere,gem,foot,FAIL,PASS,pickup missed
+special40-traps,cw_snapclam,cylinder,gem,foot,FAIL,PASS,pickup missed
+special40-traps,cw_snapclam,sphere,pearl,foot,PASS,PASS,
+special40-traps,cw_snapclam,cylinder,pearl,foot,PASS,PASS,
+special40-traps,cw_snapclam,sphere,rattle,foot,PASS,PASS,
+special40-traps,cw_snapclam,cylinder,rattle,foot,PASS,PASS,
+special40-traps,cw_snapclam,sphere,snap,foot,PASS,PASS,
+special40-traps,cw_snapclam,cylinder,snap,foot,PASS,PASS,
+special40-traps,cw_snapclam,sphere,escape,foot,PASS,PASS,
+special40-traps,cw_snapclam,cylinder,escape,foot,PASS,PASS,
+special40-traps,cw_snapclam,sphere,closed,foot,PASS,PASS,
+special40-traps,cw_snapclam,cylinder,closed,foot,PASS,PASS,
+special40-traps,cw_snapclam,sphere,high,foot,PASS,PASS,
+special40-traps,cw_snapclam,cylinder,high,foot,PASS,PASS,
+special40-traps,cw_snapclam,sphere,late-snap,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-traps,cw_snapclam,cylinder,late-snap,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-traps,cw_snapclam,sphere,kart-edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-traps,cw_snapclam,cylinder,kart-edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-traps,cw_snapclam,sphere,kart-miss,kart_racer,PASS,PASS,
+special40-traps,cw_snapclam,cylinder,kart-miss,kart_racer,PASS,PASS,
+special40-traps,cw_snapclam,sphere,gem-shut,foot,FAIL,PASS,no gem
+special40-traps,cw_snapclam,cylinder,gem-shut,foot,FAIL,PASS,no gem
+special40-traps,cw_snapclam,sphere,gem-active,foot,FAIL,PASS,no gem
+special40-traps,cw_snapclam,cylinder,gem-active,foot,FAIL,PASS,no gem
+special40-traps,cw_snapclam,sphere,gem-course,foot,FAIL,PASS,no gem
+special40-traps,cw_snapclam,cylinder,gem-course,foot,FAIL,PASS,no gem
+special40-traps,cw_snapclam,sphere,gem-destroy,foot,FAIL,PASS,no gem
+special40-traps,cw_snapclam,cylinder,gem-destroy,foot,FAIL,PASS,no gem
+special40-traps,cw_snapclam,sphere,gem-revive,foot,FAIL,PASS,no gem
+special40-traps,cw_snapclam,cylinder,gem-revive,foot,FAIL,PASS,no gem
+special40-sight,territory,sphere,box-auto,foot,FAIL,PASS,membership  false !== true
+special40-sight,territory,cylinder,box-auto,foot,FAIL,PASS,membership  false !== true
+special40-sight,territory,sphere,box-named,foot,FAIL,PASS,The expression evaluated to a falsy value:    assert.ok(a.gravityFrame)
+special40-sight,territory,cylinder,box-named,foot,FAIL,PASS,membership  false !== true
+special40-sight,territory,sphere,box-ignore,foot,PASS,PASS,
+special40-sight,territory,cylinder,box-ignore,foot,PASS,PASS,
+special40-sight,territory,sphere,cyl-auto,foot,FAIL,PASS,membership  false !== true
+special40-sight,territory,cylinder,cyl-auto,foot,FAIL,PASS,membership  false !== true
+special40-sight,territory,sphere,cyl-named,foot,FAIL,PASS,The expression evaluated to a falsy value:    assert.ok(a.gravityFrame)
+special40-sight,territory,cylinder,cyl-named,foot,FAIL,PASS,membership  false !== true
+special40-sight,territory,sphere,cyl-ignore,foot,PASS,PASS,
+special40-sight,territory,cylinder,cyl-ignore,foot,PASS,PASS,
+special40-sight,gloom_cw_candle_procession,sphere,floor-and-lights,foot,FAIL,PASS,unlit tile at origin
+special40-sight,gloom_cw_candle_procession,cylinder,floor-and-lights,foot,FAIL,PASS,unlit tile at origin
+special40-sight,gloom_cw_falling_chandelier,sphere,oriented-shaft,foot,FAIL,PASS,dark under lamp
+special40-sight,gloom_cw_falling_chandelier,cylinder,oriented-shaft,foot,FAIL,PASS,dark under lamp
+special40-sight,gloom_cw_gallery_gazer,sphere,dark,foot,PASS,PASS,
+special40-sight,gloom_cw_gallery_gazer,cylinder,dark,foot,PASS,PASS,
+special40-sight,gloom_cw_gallery_gazer,sphere,lit,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,gloom_cw_gallery_gazer,cylinder,lit,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,gloom_cw_gallery_gazer,sphere,side,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,gloom_cw_gallery_gazer,cylinder,side,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,gloom_cw_gallery_gazer,sphere,shadow,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,gloom_cw_gallery_gazer,cylinder,shadow,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,gloom_cw_gallery_gazer,sphere,unseen,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,gloom_cw_gallery_gazer,cylinder,unseen,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,gloom_cw_gallery_gazer,sphere,rear,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,gloom_cw_gallery_gazer,cylinder,rear,foot,FAIL,PASS,inside-frame light  false !== true
+special40-sight,dune_shadow_hand,sphere,brief,foot,PASS,PASS,
+special40-sight,dune_shadow_hand,cylinder,brief,foot,PASS,PASS,
+special40-sight,dune_shadow_hand,sphere,dwell,foot,PASS,PASS,
+special40-sight,dune_shadow_hand,cylinder,dwell,foot,PASS,PASS,
+special40-sight,dune_shadow_hand,sphere,edge,foot,PASS,PASS,
+special40-sight,dune_shadow_hand,cylinder,edge,foot,PASS,PASS,
+special40-sight,dune_shadow_hand,sphere,far,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-sight,dune_shadow_hand,cylinder,far,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-sight,dune_shadow_hand,sphere,leap,foot,PASS,PASS,
+special40-sight,dune_shadow_hand,cylinder,leap,foot,PASS,PASS,
+special40-sight,dune_shadow_hand,sphere,overlap-disable-suit,foot,FAIL,PASS,stale shadow
+special40-sight,dune_shadow_hand,cylinder,overlap-disable-suit,foot,FAIL,PASS,stale shadow
+special40-sight,gloom_cw_gallery_gazer,sphere,wall,foot,PASS,PASS,
+special40-sight,gloom_cw_gallery_gazer,cylinder,wall,foot,PASS,PASS,
+special40-sight,gloom_cw_gallery_gazer,sphere,sleep,foot,FAIL,PASS,did not sound alarm
+special40-sight,gloom_cw_gallery_gazer,cylinder,sleep,foot,FAIL,PASS,did not sound alarm
+special40-sight,gloom_cw_gallery_gazer,sphere,reawaken,foot,FAIL,PASS,did not sound alarm
+special40-sight,gloom_cw_gallery_gazer,cylinder,reawaken,foot,FAIL,PASS,did not sound alarm
+special40-sight,gloom_cw_gallery_gazer,sphere,alarm-handoff,foot,FAIL,PASS,did not sound alarm
+special40-sight,gloom_cw_gallery_gazer,cylinder,alarm-handoff,foot,FAIL,PASS,did not sound alarm
+special40-sight,gloom_cw_gallery_gazer,sphere,noise,foot,FAIL,PASS,missed noise  'calm' !== 'curious'
+special40-sight,gloom_cw_gallery_gazer,cylinder,noise,foot,FAIL,PASS,missed noise  'calm' !== 'curious'
+special40-sight,gloom_cw_gallery_gazer,sphere,decoy,foot,FAIL,PASS,missed noise  'calm' !== 'curious'
+special40-sight,gloom_cw_gallery_gazer,cylinder,decoy,foot,FAIL,PASS,missed noise  'calm' !== 'curious'
+special40-sight,gloom_cw_gallery_gazer,sphere,near,foot,FAIL,PASS,did not sound alarm
+special40-sight,gloom_cw_gallery_gazer,cylinder,near,foot,FAIL,PASS,did not sound alarm
+special40-heat,crumb_hob,sphere,cold,foot,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,cold,foot,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,hot,foot,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,hot,foot,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,kart,kart_racer,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,kart,kart_racer,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,legacy,kart,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,legacy,kart,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,chassis,kart_racer,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,chassis,kart_racer,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,miss,kart_racer,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,miss,kart_racer,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,jump,kart_racer,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,jump,kart_racer,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,boat,boat,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,boat,boat,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,cooling,foot,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,cooling,foot,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,disable,foot,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,disable,foot,FAIL,PASS,burner upright
+special40-heat,crumb_hob,sphere,upright,foot,PASS,PASS,
+special40-heat,crumb_hob,cylinder,upright,foot,PASS,PASS,
+special40-heat,crumb_hob,sphere,reenter,foot,FAIL,PASS,burner upright
+special40-heat,crumb_hob,cylinder,reenter,foot,FAIL,PASS,burner upright
+special40-heat,crumb_kettle_geyser,sphere,live-hob-and-meter,foot,FAIL,PASS,cold lid failed
+special40-heat,crumb_kettle_geyser,cylinder,live-hob-and-meter,foot,FAIL,PASS,cold lid failed
+special40-heat,crumb_jelly_guard,sphere,hot-and-cold-guard,foot,FAIL,PASS,armor stayed hard
+special40-heat,crumb_jelly_guard,cylinder,hot-and-cold-guard,foot,FAIL,PASS,armor stayed hard
+special40-heat,crumb_thermometer,sphere,local-puff,foot,FAIL,PASS,lost local puff
+special40-heat,crumb_thermometer,cylinder,local-puff,foot,FAIL,PASS,lost local puff
+special40-heat,crumb_kettle_puffer,sphere,idle,foot,PASS,PASS,
+special40-heat,crumb_kettle_puffer,cylinder,idle,foot,PASS,PASS,
+special40-heat,crumb_kettle_puffer,sphere,whistle,foot,PASS,PASS,
+special40-heat,crumb_kettle_puffer,cylinder,whistle,foot,PASS,PASS,
+special40-heat,crumb_kettle_puffer,sphere,lift,foot,FAIL,PASS,lift -0.092
+special40-heat,crumb_kettle_puffer,cylinder,lift,foot,FAIL,PASS,lift -0.092
+special40-heat,crumb_kettle_puffer,sphere,scald,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,crumb_kettle_puffer,cylinder,scald,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,crumb_kettle_puffer,sphere,edge,foot,PASS,PASS,
+special40-heat,crumb_kettle_puffer,cylinder,edge,foot,PASS,PASS,
+special40-heat,crumb_kettle_puffer,sphere,high,foot,PASS,PASS,
+special40-heat,crumb_kettle_puffer,cylinder,high,foot,PASS,PASS,
+special40-heat,crumb_kettle_puffer,sphere,chassis,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,crumb_kettle_puffer,cylinder,chassis,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,cw_huffkin,sphere,fire,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,fire,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,frost,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,frost,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,wind,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,wind,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,water,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,water,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,behind,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,behind,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,high,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,high,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,side,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,side,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,off,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,off,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,turn,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,turn,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,sweep,foot,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,sweep,foot,PASS,PASS,
+special40-heat,cw_huffkin,sphere,kart,kart_racer,PASS,PASS,
+special40-heat,cw_huffkin,cylinder,kart,kart_racer,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,sphere,green,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,cylinder,green,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,sphere,standing,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,gulch_cw_signal_arm,cylinder,standing,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,gulch_cw_signal_arm,sphere,duck,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,cylinder,duck,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,sphere,side,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,cylinder,side,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,sphere,behind,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,cylinder,behind,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,sphere,over,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,cylinder,over,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,sphere,tip,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,cylinder,tip,foot,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,sphere,kart,kart_racer,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,cylinder,kart,kart_racer,PASS,PASS,
+special40-heat,gulch_cw_signal_arm,sphere,swing-high,foot,FAIL,PASS,hearts lost  1 !== 0
+special40-heat,gulch_cw_signal_arm,cylinder,swing-high,foot,FAIL,PASS,hearts lost  1 !== 0
+special40-heat,gulch_cw_steam_kettle,sphere,charge,foot,PASS,PASS,
+special40-heat,gulch_cw_steam_kettle,cylinder,charge,foot,PASS,PASS,
+special40-heat,gulch_cw_steam_kettle,sphere,crossing,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,gulch_cw_steam_kettle,cylinder,crossing,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,gulch_cw_steam_kettle,sphere,jump,foot,FAIL,PASS,hearts lost  1 !== 0
+special40-heat,gulch_cw_steam_kettle,cylinder,jump,foot,FAIL,PASS,hearts lost  1 !== 0
+special40-heat,gulch_cw_steam_kettle,sphere,behind,foot,PASS,PASS,
+special40-heat,gulch_cw_steam_kettle,cylinder,behind,foot,PASS,PASS,
+special40-heat,gulch_cw_steam_kettle,sphere,kart,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,gulch_cw_steam_kettle,cylinder,kart,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,gulch_cw_steam_kettle,sphere,guide,foot,FAIL,PASS,floating ring 1.985
+special40-heat,gulch_cw_steam_kettle,cylinder,guide,foot,FAIL,PASS,floating ring 12.393
+special40-heat,gulch_cw_steam_kettle,sphere,hide,foot,FAIL,PASS,disabled steam visible
+special40-heat,gulch_cw_steam_kettle,cylinder,hide,foot,FAIL,PASS,disabled steam visible
+special40-heat,gulch_cw_steam_kettle,sphere,second-wave,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,gulch_cw_steam_kettle,cylinder,second-wave,foot,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,cloud_cw_broadside_battery,sphere,flight,foot,PASS,PASS,
+special40-heat,cloud_cw_broadside_battery,cylinder,flight,foot,PASS,PASS,
+special40-heat,cloud_cw_broadside_battery,sphere,high,foot,PASS,PASS,
+special40-heat,cloud_cw_broadside_battery,cylinder,high,foot,PASS,PASS,
+special40-heat,cloud_cw_broadside_battery,sphere,miss,foot,PASS,PASS,
+special40-heat,cloud_cw_broadside_battery,cylinder,miss,foot,PASS,PASS,
+special40-heat,cloud_cw_broadside_battery,sphere,impact,foot,PASS,PASS,
+special40-heat,cloud_cw_broadside_battery,cylinder,impact,foot,PASS,PASS,
+special40-heat,cloud_cw_broadside_battery,sphere,chassis,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,cloud_cw_broadside_battery,cylinder,chassis,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-heat,cloud_cw_broadside_battery,sphere,fuse,foot,FAIL,PASS,pre-wrap fuse 0.2/0.2/0.2
+special40-heat,cloud_cw_broadside_battery,cylinder,fuse,foot,FAIL,PASS,pre-wrap fuse 0.2/0.2/0.2
+special40-heat,cloud_cw_broadside_battery,sphere,sync,foot,FAIL,PASS,not all cannons fired  2 !== 3
+special40-heat,cloud_cw_broadside_battery,cylinder,sync,foot,FAIL,PASS,not all cannons fired  2 !== 3
+special40-heat,cloud_cw_broadside_battery,sphere,disable,foot,FAIL,PASS,disabled shot visible
+special40-heat,cloud_cw_broadside_battery,cylinder,disable,foot,FAIL,PASS,disabled shot visible
+special40-heat,cloud_cw_broadside_battery,sphere,landing,foot,FAIL,PASS,landing offset 0.144
+special40-heat,cloud_cw_broadside_battery,cylinder,landing,foot,FAIL,PASS,landing offset 0.131
+special40-orbits,tide_shoal_wheel,sphere,old-start,kart_racer,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,old-start,kart_racer,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,approach-start,kart_racer,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,approach-start,kart_racer,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,old-start,kart,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,old-start,kart,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,approach-start,kart,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,approach-start,kart,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,edge,foot,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,edge,foot,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,clear,foot,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,clear,foot,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,above,foot,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,above,foot,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,tide_shoal_wheel,cylinder,edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,tide_shoal_wheel,sphere,clear,kart_racer,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,clear,kart_racer,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,above,kart_racer,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,above,kart_racer,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,edge,kart,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,tide_shoal_wheel,cylinder,edge,kart,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,tide_shoal_wheel,sphere,clear,kart,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,clear,kart,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,above,kart,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,above,kart,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,body,foot,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,body,foot,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,old-start,kart_racer,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,old-start,kart_racer,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,approach-start,kart_racer,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,approach-start,kart_racer,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,old-start,kart,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,old-start,kart,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,approach-start,kart,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,approach-start,kart,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,edge,foot,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,edge,foot,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,clear,foot,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,clear,foot,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,above,foot,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,above,foot,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,crumb_meatball_orbit,cylinder,edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,crumb_meatball_orbit,sphere,clear,kart_racer,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,clear,kart_racer,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,above,kart_racer,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,above,kart_racer,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,edge,kart,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,crumb_meatball_orbit,cylinder,edge,kart,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,crumb_meatball_orbit,sphere,clear,kart,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,clear,kart,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,above,kart,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,above,kart,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,body,foot,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,cylinder,body,foot,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,old-start,kart_racer,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,old-start,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,frost_flurry_devil,sphere,approach-start,kart_racer,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,approach-start,kart_racer,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,old-start,kart,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,old-start,kart,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,frost_flurry_devil,sphere,approach-start,kart,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,approach-start,kart,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,edge,foot,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,edge,foot,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,clear,foot,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,clear,foot,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,above,foot,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,above,foot,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,frost_flurry_devil,cylinder,edge,kart_racer,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,frost_flurry_devil,sphere,clear,kart_racer,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,clear,kart_racer,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,above,kart_racer,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,above,kart_racer,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,edge,kart,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,frost_flurry_devil,cylinder,edge,kart,FAIL,PASS,hearts lost  0 !== 1
+special40-orbits,frost_flurry_devil,sphere,clear,kart,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,clear,kart,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,above,kart,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,above,kart,PASS,PASS,
+special40-orbits,frost_flurry_devil,sphere,body,foot,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,body,foot,PASS,PASS,
+special40-orbits,tide_shoal_wheel,sphere,empty-slot,foot,PASS,PASS,
+special40-orbits,tide_shoal_wheel,cylinder,empty-slot,foot,PASS,PASS,
+special40-orbits,crumb_meatball_orbit,sphere,stomp,foot,FAIL,PASS,hearts lost  1 !== 0
+special40-orbits,crumb_meatball_orbit,cylinder,stomp,foot,FAIL,PASS,hearts lost  1 !== 0
+special40-orbits,frost_flurry_devil,sphere,heat-and-return,foot,PASS,PASS,
+special40-orbits,frost_flurry_devil,cylinder,heat-and-return,foot,PASS,PASS,

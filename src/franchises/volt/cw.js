@@ -19,6 +19,7 @@
 // | Ping & Pong     | two paddle bots volley a plasma ball over a gap on beats   | normal | gap guard              | B, S   | the only gap guard you can ride (bounce off the ball mid-arc) or defeat with its own shot (hit the ball back with {attack})
 // | Pixel Flock     | eight pixels: a solid bridge on even bars, a stinging cloud on odd bars | tiny | swarm         | S each | the only swarm that is a bridge half the time; every pixel you pop leaves a hole in tomorrow's bridge
 import * as THREE from 'three';
+import { roundContact } from '../../parts/clockworkContacts.js';
 import { Clockwork, CWD, ROUTE_PROPS, routePath } from '../../parts/enemies_more.js';
 import { levelBpm, pingpong } from '../../systems/behaviors.js';
 import { beatClock } from '../../systems/music.js';
@@ -401,10 +402,14 @@ function buildPingPong(part, kit) {
 // =====================================================================================================================
 const PIX = 8;
 class PixelFlock extends Clockwork {
+  cycleLen() { return 8 * this.bars * 60 / levelBpm(this.ctx); }
+  revive() { this.alive8.fill(true); this.cd = 0; super.revive(); }
   constructor(part, ctx) { super(part, ctx, { radius: 0.3, height: 0.4 }); const pp = this.props; this.L = clamp(num(pp.length, 8), 3, 24); this.bars = clamp(Math.round(num(pp.bars, 1)), 1, 8); this.noContact = true; this.stompable = false; this.contactDamage = 0; this.alive8 = new Array(PIX).fill(true); this.px = []; for (let i = 0; i < PIX; i++) this.px.push(this.object3D.getObjectByName('px' + i)); this.cd = 0; this.wp = new THREE.Vector3(); }
   clockStep(T, dt) {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity }); this.cd -= dt;
-    const b = beatsOf(this.ctx) / (4 * this.bars), k = Math.floor(b), f = b - k, bridge = k % 2 === 0;
+    const song = beatClock(this.ctx);
+    const beats = song.at ? song.at(T) : T * levelBpm(this.ctx) / 60;
+    const b = beats / (4 * this.bars), k = Math.floor(b), f = b - k, bridge = k % 2 === 0;
     // blend: 0 = bridge, 1 = cloud; transitions over the last 1/8 of each span
     let m = bridge ? 0 : 1; if (f > 0.875) { const s = smooth((f - 0.875) / 0.125); m = bridge ? s : 1 - s; }
     this.telegraph(bridge && f > 0.75 ? (f - 0.75) * 4 * 0.6 : 0);
@@ -412,13 +417,13 @@ class PixelFlock extends Clockwork {
     for (let i = 0; i < PIX; i++) {
       const o = this.px[i]; const alive = this.alive8[i]; const col = this.colliders?.[i]; if (col) col.enabled = alive && m < 0.05;
       if (!o) continue; o.visible = alive; if (!alive) continue;
-      const a = this.t * 2.2 + (i / PIX) * TAU, cz = this.L / 2, R = Math.min(2.4, this.L / 3);
+      const a = T * 2.2 + (i / PIX) * TAU, cz = this.L / 2, R = Math.min(2.4, this.L / 3);
       const bx = 0, by = 0, bz = (i + 0.5) * tile, cx = Math.cos(a) * R, cy = 1.2 + Math.sin(a * 1.7) * 0.6, czz = cz + Math.sin(a) * R;
       o.position.set(bx + (cx - bx) * m, by + (cy - by) * m, bz + (czz - bz) * m); o.scale.set(1 - m * 0.55, 1, 1 - m * 0.55);
       if (m > 0.5 && live(p)) { const [wx, wz] = LOCAL(this.homeYaw, o.position.x, o.position.z); const x = this.home.x + wx, y = this.home.y + o.position.y, z = this.home.z + wz;
         const d = Math.hypot(p.pos.x - x, p.pos.z - z);
-        if (d < 0.6 && p.pos.y > y - 0.1 && p.pos.y < y + 0.7 && (p.vel?.y ?? 0) < -0.5) { this.alive8[i] = false; try { p.bounce?.(9); } catch (e) { /* */ } this.fx('poof', this.wp.set(x, y, z), { count: 8, color: C.cyan }); this.sfx('pop', { pitch: 1.6 }); if (!this.alive8.some(Boolean)) { this.die('poof'); return; } }
-        else if (near(p, x, y, z, 0.35) && this.cd <= 0) { this.cd = 1; this.hurtPlayer(1, 0.8, this.wp.set(x, y, z)); } }
+        if (!p.mounted && d < 0.6 && p.pos.y > y - 0.1 && p.pos.y < y + 0.7 && (p.vel?.y ?? 0) < -0.5) { this.alive8[i] = false; try { p.bounce?.(9); } catch (e) { /* */ } this.fx('poof', this.wp.set(x, y, z), { count: 8, color: C.cyan }); this.sfx('pop', { pitch: 1.6 }); if (!this.alive8.some(Boolean)) { this.die('poof'); return; } }
+        else if (this.cd <= 0 && roundContact(this.ctx, p, this.wp.set(x, y - .15, z), .35)) { this.cd = 1; this.hurtPlayer(1, 0.8, this.wp.set(x, y, z)); } }
     }
   }
   onHit(hit, ctx) { if (hit?.kind === 'explosion' || hit?.kind === 'star') return Clockwork.prototype.onHit.call(this, hit, ctx); return false; }

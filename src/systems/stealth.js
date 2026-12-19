@@ -134,7 +134,13 @@ const _v = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3
 const ZERO = new THREE.Vector3();
 
 export function createStealth(ctx) {
-  const viewers = [];
+  const viewers = [], shadows = new Set();
+  // Actor callbacks can run in a temporary gravity frame. Suspicion and
+  // last-seen positions outlive that frame and must stay in world space.
+  const world = pos => {
+    const gravity = ctx.worldRef?.gravity;
+    return gravity?.inFrame && gravity.localVectors.has(pos) ? pos.clone().applyQuaternion(gravity.inFrame.q) : pos;
+  };
   const icons = makeIcons();
   let checkRR = 0, wasGrounded = true, lastVy = 0, runT = 0, propT = 0, hiddenPrev = false, bushT = -1, bushE = null;
   const S = {
@@ -157,7 +163,9 @@ export function createStealth(ctx) {
     inBush(bush) { bushT = ctx.time; bushE = bush; },
     hideSpot() { const p = ctx.player; return p && !p.dead && p.mounted?.isHideSpot ? p.mounted : null; },
     inBushNow() { const p = ctx.player; return !!p && !p.dead && ctx.time - bushT < 0.08 && (p.hSpeed ?? 0) < 4.5 && !p.mounted; },
-    playerHidden() { return !!S.hideSpot() || S.inBushNow() || !!ctx.player?.unseen; }, // W3-10: shade / tiny / burrowing suits
+    setShadow(source, inside) { if (inside) shadows.add(source); else shadows.delete(source); },
+    obscured() { return shadows.size > 0 || !!ctx.player?.unseen; },
+    playerHidden() { return !!S.hideSpot() || S.inBushNow() || S.obscured(); },
     // ---------------------------------------------------------------- queries for AI (teams.js composes these onto plr())
     gate(e) {
       const st = e._w3st;
@@ -174,26 +182,40 @@ export function createStealth(ctx) {
     },
     _decoy(st) {
       if (!st.decoy) st.decoy = { pos: st.point, dead: false, alive: true, yaw: 0, vel: ZERO, height: 1.6, radius: 0.4, isDecoy: true, hurt() { return false; }, bounce() {} };
-      return st.decoy;
+      const frame = ctx.worldRef?.gravity?.inFrame;
+      const d = st.decoy;
+      if (frame) {
+        d.local ??= new THREE.Vector3();
+        d.pos = d.local.copy(st.point).applyQuaternion(frame.inv);
+      } else d.pos = st.point;
+      return d;
     },
     stateOf(e) { return e?._w3st?.state ?? null; },
     aware(e) { return !e?._w3st || e._w3st.state === 'alert'; },
-    alertsNear(pos, r) { let n = 0; for (const e of viewers) if (e._w3st.state === 'alert' && e.alive !== false && !e.dead && e.pos.distanceToSquared(pos) < r * r) n++; return n; },
-    alertAll(pos, r, point) {
-      for (const e of viewers) if (e.alive !== false && !e.dead && e.pos.distanceToSquared(pos) < r * r) { const st = e._w3st; if (point) st.point.copy(point); st.lostT = 0; if (st.state !== 'alert') S._set(e, 'alert'); }
+    alertsNear(pos, r) {
+      const origin = world(pos); let n = 0;
+      for (const e of viewers) if (e._w3st.state === 'alert' && e.alive !== false && !e.dead && !e.inactive && world(e.pos).distanceToSquared(origin) < r * r) n++;
+      return n;
     },
-    alert(e, point) { const st = e?._w3st; if (!st) return; if (point) st.point.copy(point); st.lostT = 0; st.sus = 1; if (st.state !== 'alert') S._set(e, 'alert'); },
+    alertAll(pos, r, point) {
+      const origin = world(pos), target = point && world(point);
+      for (const e of viewers) if (e.alive !== false && !e.dead && !e.inactive && world(e.pos).distanceToSquared(origin) < r * r) {
+        const st = e._w3st; if (target) st.point.copy(target); st.lostT = 0;
+        if (st.state !== 'alert') S._set(e, 'alert');
+      }
+    },
+    alert(e, point) { const st = e?._w3st; if (!st) return; if (point) st.point.copy(world(point)); st.lostT = 0; st.sus = 1; if (st.state !== 'alert') S._set(e, 'alert'); },
     // ---------------------------------------------------------------- noise
     noise(pos, r = 8, o = {}) {
       if (!pos || !viewers.length) return;
       const p = pos.isVector3 ? pos : _o.set(pos[0] ?? pos.x, pos[1] ?? pos.y, pos[2] ?? pos.z);
-      let heard = false;
+      const origin = world(p); let heard = false;
       for (const e of viewers) {
-        if (e.alive === false || e.dead || e.dying) continue;
-        const st = e._w3st; const d2 = e.pos.distanceToSquared(p); if (d2 > r * r) continue;
+        if (e.alive === false || e.dead || e.dying || e.inactive) continue;
+        const st = e._w3st; const d2 = world(e.pos).distanceToSquared(origin); if (d2 > r * r) continue;
         heard = true;
-        if (st.state === 'alert') { if (o.fromPlayer !== false && !S.playerHidden()) { st.point.copy(p); st.lostT = Math.max(0, st.lostT - 1); } continue; }
-        st.point.copy(p); st.curT = 0; st.sus = Math.min(0.95, Math.max(st.sus, 0.45) + 0.2);
+        if (st.state === 'alert') { if (o.fromPlayer !== false && !S.playerHidden()) { st.point.copy(origin); st.lostT = Math.max(0, st.lostT - 1); } continue; }
+        st.point.copy(origin); st.curT = 0; st.sus = Math.min(0.95, Math.max(st.sus, 0.45) + 0.2);
         if (st.state !== 'curious') S._set(e, 'curious');
       }
       if (heard && o.ring !== false) { try { ctx.particles?.burst('ring', p.clone ? p.clone() : p, { size: Math.min(3, r * 0.22), color: 0xfff2a8, life: 0.5 }); } catch (e) {} }
@@ -222,28 +244,44 @@ export function createStealth(ctx) {
       st.state = s; st.curT = 0;
       if (s === 'alert') {
         st.sus = 1; st.lostT = 0; icons.show(e, '!', Infinity, 0.75);
-        try { e.showAlert?.(0.7); e.poke?.(0.35); if (e.body?.grounded && e.body.vel && !(e.frozenT > 0)) { e.body.vel.y = Math.max(e.body.vel.y, 5); e.body.grounded = false; } ctx.audio?.play('whistle', { pos: e.pos, pitch: 1.3, volume: 0.6 }); } catch (err) {}
+        try {
+          e.showAlert?.(0.7); e.poke?.(0.35);
+          if (e.body?.grounded && e.body.vel && !(e.frozenT > 0)) {
+            const vel = e.body.vel, gravity = ctx.worldRef?.gravity;
+            const axis = _v.set(0, 1, 0);
+            if (e.gravityFrame) axis.applyQuaternion(e.gravityFrame.q);
+            if (gravity?.inFrame && gravity.localVectors.has(vel)) axis.applyQuaternion(gravity.inFrame.inv);
+            vel.addScaledVector(axis, Math.max(0, 5 - vel.dot(axis))); e.body.grounded = false;
+          }
+          ctx.audio?.play('whistle', { pos: world(e.pos), pitch: 1.3, volume: 0.6 });
+        } catch (err) {}
       } else if (s === 'curious') { icons.show(e, '?', Infinity, 0.65); try { ctx.audio?.play('ui', { pos: e.pos, pitch: 0.7, volume: 0.4 }); } catch (err) {} }
       else { st.sawHide = false; icons.hide(e); }
       try { ctx.events?.emit?.('stealth', { entity: e, state: s, prev }); } catch (err) {}
     },
     _canSee(e, st) {
       const p = ctx.player; if (!p || p.dead || !p.pos) return false;
-      if (p.mounted?.isSpectatorBooth) return false;
+      if (p.mounted?.isSpectatorBooth || S.obscured() || e.visionDisabled || e.inactive) return false;
       const spot = S.hideSpot();
       const v = e.vision; let range = v.range;
       const crouch = p.state === 'crouch' || p.state === 'crouchIdle' || p.state === 'crawl' || (ctx.input?.crouch?.held && p.grounded);
       if (crouch) range *= 0.65;
-      const dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, d = Math.hypot(dx, dz);
+      // Trace the ray in the collision world's frame. Measure the cone in
+      // the sentry's frame, where forward and local height are defined.
       const eyeH = e.eyeH ?? (e.body?.height ?? 1) * 0.85;
-      if (d > range || Math.abs(p.pos.y + 0.8 - (e.pos.y + eyeH)) > 4 + eyeH * 0.5) return false;
+      _o.set(0, eyeH, 0); if (e.gravityFrame) _o.applyQuaternion(e.gravityFrame.q);
+      _d.set(0, .9, 0); if (p.gravityFrame) _d.applyQuaternion(p.gravityFrame.q);
+      _o.add(e.pos); _d.add(p.pos).sub(_o);
+      _v.copy(_d); if (e.gravityFrame) _v.applyQuaternion(e.gravityFrame.inv);
+      const dx = _v.x, dz = _v.z, d = Math.hypot(dx, dz);
+      if (d > range || Math.abs(_v.y - .1) > 4 + eyeH * 0.5) return false;
       if (spot && !(st.state === 'alert' && st.sawHide)) return false;
       if (S.inBushNow() && !(d < 2.2 && st.state === 'alert')) return false;
       if (d > 0.8 && v.fov < 359) {
         const yaw = e.visionYaw ?? e.yaw ?? 0; const fx = Math.sin(yaw), fz = Math.cos(yaw);
         const c = (dx * fx + dz * fz) / d; if (c < Math.cos((v.fov * Math.PI) / 360)) return false;
       }
-      _o.set(e.pos.x, e.pos.y + eyeH, e.pos.z); _d.set(p.pos.x, p.pos.y + 0.9, p.pos.z).sub(_o); const L = _d.length(); if (L < 0.01) return true; _d.divideScalar(L);
+      const L = _d.length(); if (L < 0.01) return true; _d.divideScalar(L);
       let hit = null; try { hit = ctx.world?.raycast?.(_o, _d, L, MASK.SOLID); } catch (err) { hit = null; }
       if (hit && hit.dist < L - 0.4) { const ow = hit.collider?.owner; if (ow !== e && ow !== p.mounted && ow !== p) return false; }
       st._d = d / range;
@@ -279,7 +317,18 @@ export function createStealth(ctx) {
       let k = 0;
       for (let i = 0; i < viewers.length; i++) {
         const e = viewers[i];
-        if (e.alive === false || e.dead || e.dying) { if (e._w3st?.cone) { e._w3st.cone.visible = false; e._w3st.rim.visible = false; } continue; }
+        if (e.alive === false || e.dead || e.dying || e.inactive) {
+          const st = e._w3st;
+          if (st.cone) st.cone.visible = st.rim.visible = false;
+          // Timed respawns retain their record and cone, without carrying
+          // the previous life's target or alarm into the next appearance.
+          if (e.alive !== false && (e.inactive || e.respawnMode === 'seconds')) {
+            viewers[k++] = e;
+            st.vis = false; st.sus = 0; st.checkT = 0; st.lastVisT = -9;
+            if (st.state !== 'calm') S._set(e, 'calm');
+          }
+          continue;
+        }
         viewers[k++] = e;
         const st = e._w3st;
         const far = !p?.pos || e._act === 2 || e.pos.distanceToSquared(p.pos) > 45 * 45;
@@ -322,7 +371,7 @@ export function createStealth(ctx) {
         for (const m of [st.cone, st.rim]) { m.renderOrder = 2; m.castShadow = false; m.receiveShadow = false; m.userData.noClone = true; m.raycast = () => {}; e.object3D.add(m); }
         st.coneKey = 'calm';
       }
-      const show = !far && !(e.frozenT > 0);
+      const show = !far && !e.inactive && !e.visionDisabled && !(e.frozenT > 0);
       st.cone.visible = st.rim.visible = show;
       if (!show) return;
       if (st.coneKey !== st.state) { const M = coneMats(); st.cone.material = M[st.state]; st.rim.material = M[st.state + 'Rim']; st.coneKey = st.state; }
@@ -330,7 +379,7 @@ export function createStealth(ctx) {
       const ry = (e.visionYaw ?? e.yaw) - e.yaw;
       for (const m of [st.cone, st.rim]) { m.position.set(0, (e.coneY ?? 0.07) / (s.y || 1), 0); m.rotation.y = ry; m.scale.set(r / (s.x || 1), 1, r / (s.z || 1)); }
     },
-    dispose() { off?.(); const hk = ctx.hitHooks, i = hk ? hk.indexOf(hook) : -1; if (i >= 0) hk.splice(i, 1); icons.dispose(); for (const e of viewers) { const st = e._w3st; if (st?.cone) { st.cone.parent?.remove(st.cone); st.rim.parent?.remove(st.rim); st.cone = st.rim = null; } } },
+    dispose() { shadows.clear(); off?.(); const hk = ctx.hitHooks, i = hk ? hk.indexOf(hook) : -1; if (i >= 0) hk.splice(i, 1); icons.dispose(); for (const e of viewers) { const st = e._w3st; if (st?.cone) { st.cone.parent?.remove(st.cone); st.rim.parent?.remove(st.rim); st.cone = st.rim = null; } } },
   };
   const hook = { name: 'stealth', pre: (e, hit) => { const h = S.preHit(e, hit); return h && h !== hit ? { hit: h } : undefined; }, post: (e, hit) => { if (!hit.teamHit || e._w3st) S.postHit(e, hit); } };
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(hook);

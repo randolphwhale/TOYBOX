@@ -120,6 +120,10 @@ export class HudLayout {
     const ends = {}, side = []; // side: final rects of the top-left / top-right members (the top-centre stack steers around them)
     const order = ['tl', 'tr', 'bc', 'bl', 'br', 'tc'];
     const boxes = {};
+    // Keep the actual horizontal extents. A long vehicle hint can reach
+    // the centred stamina meter at laptop widths. There is no reason to
+    // move a short one which fits beside it.
+    const bottom = [];
     for (const zone of order) {
       const Z = ZONES[zone];
       let y = Z.start; let bx = null;
@@ -142,6 +146,18 @@ export class HudLayout {
             y = Math.max(...hit.map((s) => s.bottom)) + Z.gap; this.setVar(`--hz-${slot}`, y + 'px'); rc = el.getBoundingClientRect();
           }
         } else if (zone === 'tl' || zone === 'tr') side.push({ left: rc.left, right: rc.right, top: y, bottom: y + rc.height, cx: (rc.left + rc.right) / 2 }); // target, not the mid-transition box
+        if (Z.edge==='bottom') {
+          if (zone!=='bc') {
+            const width = Math.max(rc.width,el.offsetWidth||0);
+            const left = zone==='bl' ? rc.left : rc.right-width;
+            for (const b of bottom) {
+              if (b.zone===zone || b.left>=left+width+6 || b.right<=left-6) continue;
+              if (y+rc.height+4>b.lo && y<b.hi+4) y=Math.ceil(b.hi)+Z.gap;
+            }
+            this.setVar('--hz-'+slot, y+'px');
+          }
+          bottom.push({zone,left:rc.left,right:rc.right,lo:y,hi:y+rc.height});
+        }
         // reserved box of the region (target position: top-edge stacks from y down, bottom-edge stacks from y up)
         const t0 = Z.edge === 'top' ? y : vh - y - rc.height, b0 = t0 + rc.height;
         bx = bx ? { l: Math.min(bx.l, rc.left), r: Math.max(bx.r, rc.right), t: Math.min(bx.t, t0), b: Math.max(bx.b, b0) } : { l: rc.left, r: rc.right, t: t0, b: b0 };

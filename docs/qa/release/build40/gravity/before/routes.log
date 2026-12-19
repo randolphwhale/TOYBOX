@@ -1,0 +1,60 @@
+{"key":"side","mode":"clock","move":"slide","ok":true,"lost":0,"drift":0,"root":0,"travel":5.74033,"facing":0.01383,"turn":0.02037,"count":60,"tangent":0.06676,"along":0.02984}
+{"key":"side","mode":"clock","move":"tilt","ok":false,"lost":0,"drift":6.76704,"root":0,"travel":5.74033,"facing":136.7515,"turn":85.46115,"count":60,"tangent":0.05968,"along":0.02984}
+{"key":"planet","mode":"clock","move":"yaw","ok":false,"lost":0,"drift":0,"root":0,"travel":5.14801,"facing":179.88423,"turn":103.64421,"count":60,"tangent":178.94427,"along":0.05968}
+{"key":"shell","mode":"clock","move":"roll","ok":false,"lost":0,"drift":11.90766,"root":0,"travel":6.00004,"facing":106,"turn":139.45024,"count":60,"tangent":89.57667,"along":0}
+{"key":"shell","mode":"circle","move":"roll","ok":false,"lost":0,"drift":12.11465,"root":0,"travel":19.49503,"facing":178.4}
+{"key":"shell","mode":"sentry","move":"tilt","ok":false,"lost":0,"drift":12.07074,"root":0,"travel":0,"facing":142.54938}
+{"key":"shell","mode":"path","move":"yaw","ok":false,"lost":0,"drift":0,"root":0,"travel":11.40301,"facing":15.5}
+{"key":"rounded","mode":"circle","move":"tilt","ok":false,"lost":0,"drift":9.59374,"root":0,"travel":31.45166,"facing":174.89909}
+{"key":"rounded","mode":"pace","move":"roll","ok":false,"lost":0,"drift":16.00368,"root":0,"travel":8.75,"facing":138.92577}
+{"key":"planet","mode":"path","move":"tilt","ok":false,"lost":0,"drift":22.15279,"root":0,"travel":11.3592,"facing":169.99464}
+{"key":"planet","mode":"circle","move":"roll","ok":false,"lost":0,"drift":31.38091,"root":0,"travel":19.37762,"facing":177.77492}
+{"key":"ribbon","mode":"pace","move":"roll","ok":false,"lost":0,"drift":8.39707,"root":0,"travel":9.40023,"facing":161.96524}
+{"key":"ribbon","mode":"circle","move":"tilt","ok":false,"lost":0,"drift":8.95156,"root":0,"travel":74.92279,"facing":169.8532}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'side:clock:tilt',
++   'planet:clock:yaw',
++   'shell:clock:roll',
++   'shell:circle:roll',
++   'shell:sentry:tilt',
++   'shell:path:yaw',
++   'rounded:circle:tilt',
++   'rounded:pace:roll',
++   'planet:path:tilt',
++   'planet:circle:roll',
++   'ribbon:pace:roll',
++   'ribbon:circle:tilt'
++ ]
+- []
+
+    at file:///workspace/Toybox/toybox/dev/qa/gravity40/[eval1]:89:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'side:clock:tilt',
+    'planet:clock:yaw',
+    'shell:clock:roll',
+    'shell:circle:roll',
+    'shell:sentry:tilt',
+    'shell:path:yaw',
+    'rounded:circle:tilt',
+    'rounded:pace:roll',
+    'planet:path:tilt',
+    'planet:circle:roll',
+    'ribbon:pace:roll',
+    'ribbon:circle:tilt'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

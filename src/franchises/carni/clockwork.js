@@ -18,6 +18,7 @@
 //   Tin Top               spiky top spinning along a floor route          tiny    floor hazard                X, H
 // Touch: S stomp it, B bounce pad, P ride it, H hurts, X cannot be defeated (only a blast or a star wrecks it). Original designs.
 import * as THREE from 'three';
+import { strikeBox } from '../../play/contactShape.js';
 import { Clockwork, ClockworkRig, routePath, routeLocalPts } from '../../parts/enemies_more.js';
 import { num, fwd, yawOf } from '../../parts/enemies_base.js';
 import { levelBpm, pingpong } from '../../systems/behaviors.js';
@@ -320,7 +321,8 @@ export class JackSprung extends CarniCW {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity });
     const was = this.lift; this.lift = lift; this.telegraph(warn > 0.35 ? (warn - 0.35) / 0.65 : 0); this.crankRate = warn > 0 ? 2 + warn * 16 : 1;
     const col = this.colliderDescs?.[1]; if (col) col.offset[1] = (lift - this.H) / (this.sc || 1);
-    if (lift > 0.5 && was <= 0.5) { this.tick('spring', 1.2, 0.5); this.fx('confetti', _v.copy(this.pos).setY(this.pos.y + 1 + lift), { count: 10 }); if (this.standingOnMe() || this._onLid) { const p = this.ctx.player; try { p.bounce?.(Math.sqrt(2 * 40 * (this.H + 2))); } catch (e) {} } }
+    const threshold = Math.min(.5, this.H / 2);
+    if (lift > threshold && was <= threshold) { this.tick('spring', 1.2, 0.5); this.fx('confetti', _v.copy(this.pos).setY(this.pos.y + 1 + lift), { count: 10 }); if (this.standingOnMe() || this._onLid) { const p = this.ctx.player; try { p.bounce?.(Math.sqrt(2 * 40 * (this.H + 2))); } catch (e) {} } }
     // stomping the popped head springs you high (B)
     const p = this.ctx.player; const on = this.standingOnMe();
     if (on && lift > this.H * 0.8 && !this._onLid && (p?.vel?.y ?? 0) <= 0.5) { this.springStomp(this.bounceH); }
@@ -415,7 +417,7 @@ export class StrongbotPress extends CarniCW {
 export class Steamroller extends CarniCW {
   constructor(part, ctx) { super(part, ctx, { radius: 2.2, height: 3.8 }); const pp = this.props; this.speed = Math.max(0.3, num(pp.speed, 2.5)); this.wait = Math.max(0, num(pp.wait, 4)); this.loop = pp.repeat !== 'pingpong'; this.noContact = true; this.stompable = false; this.contactDamage = 0; this.unkillable = true; this.diveable = false; }
   init() { this.path = routePath(this.ctx, this.part, this.home, this.homeYaw); this.L = Math.max(0.5, this.path.length); }
-  cycleLen() { return (this.L || 30) / this.speed + this.period(0, this.wait) * (this.loop ? 1 : 2); }
+  cycleLen() { return ((this.L || 30) / this.speed + this.period(0, this.wait)) * (this.loop ? 1 : 2); }
   clockStep(T, dt) {
     const W = this.period(0, this.wait), run = this.L / this.speed; let s, dir = 1;
     if (this.loop) { const c = mod(T, run + W); s = c < W ? 0 : (c - W) * this.speed; this.waiting = c < W; }
@@ -428,12 +430,13 @@ export class Steamroller extends CarniCW {
     const bn = Math.floor(this.B(T)); if (bn !== this._bn) { this._bn = bn; if (this.near(30)) this.sfx('whistle', { pitch: [0.8, 1.0, 1.2, 1.0][mod(bn, 4)], volume: 0.35 }); this.fx('smoke', _w.copy(this.pos).setY(this.pos.y + 4.2), { count: 2, size: 1.2, speed: 2 }); }
   }
   crush() {
-    const l = this.playerLocal(); if (!l) return; const p = this.ctx.player, f = (this.dirNow || 1) * (this.sc || 1);
-    const z = l.z * Math.sign(f);
-    if (Math.abs(l.x) < 2.4 * this.sc && z > 0.6 * this.sc && z < 3.0 * this.sc && l.y < 1.8 * this.sc && l.y > -0.5) {
-      const fx = Math.sin(this.yaw) * Math.sign(f), fz = Math.cos(this.yaw) * Math.sign(f);
-      if (!this.hurtPlayer(1, 1.2, _v.copy(this.pos))) { if (p.vel) { p.vel.x += fx * 1.5; p.vel.z += fz * 1.5; } }
-      else if (p.vel) { p.vel.x = fx * 12; p.vel.z = fz * 12; }
+    // Yaw already tracks the return leg. The drum stays at the nose
+    // throughout the turn, and its side caps can catch the wider chassis.
+    const p = this.ctx.player, s = this.sc;
+    if (!strikeBox(this, p, 2.3 * s, .7 * s, 2.7 * s, 0, 2.05 * s)) return;
+    const dir = fwd(this.yaw, _w);
+    if (!this.hurtPlayer(1, 1.5, _v.copy(p.pos).sub(dir)) && !p.mounted) {
+      p.addExternalVelocity?.(dir.multiplyScalar(this.speed));
     }
   }
   animate() { const r = this.rig; if (!this._ro) this._ro = r.root.getObjectByName('roller'); if (this._ro) this._ro.rotation.x = this.rollA || 0; }

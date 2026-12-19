@@ -1,6 +1,6 @@
 // A local union of the live solid colliders. Surface normals are sampled at
 // body scale, keeping bevels out of the authored mesh and level format.
-import {Triangle,Vector3 as V} from 'three';
+import {Triangle,Vector3 as V,Quaternion as Q} from 'three';
 const solid=c=>c.enabled&&!c.removed&&c.flags.solid&&!c.flags.oneWay&&!c.flags.sensor&&!c.flags.water;
 export const terrainSource=e=>!e.part?.props?.$look?.passage&&!!e.part?.props?.wrapGravity&&e.colliders?.some(c=>c.flags.solid&&!c.flags.oneWay&&!c.flags.sensor);
 export function makeShells(fields){
@@ -8,7 +8,7 @@ export function makeShells(fields){
  for(const f of fields)if(terrainSource(f)){
   const key=String(f.part.props.wrapGroup||'').trim()||f;
   let group=links.get(key);
-  if(!group)links.set(key,group={members:[],epoch:0});
+  if(!group)links.set(key,group={members:[]});
   group.members.push(f);f._surface={shell:group};
  }
 }
@@ -49,8 +49,28 @@ export function shellProbe(group,pos,accept,limit=Infinity,project=false){
   }
   return d;
  }
- const n=new V(distance(x+h,y,z)-distance(x-h,y,z),distance(x,y+h,z)-distance(x,y-h,z),distance(x,y,z+h)-distance(x,y,z-h));
- if(!Number.isFinite(n.lengthSq())||n.lengthSq()<1e-9)near.outwardNormal(x,y,z,n);
+ // A finite stencil tied to world axes changes shape relative to a
+ // rotating corner. Sample along the solid's axes so a rigidly moving
+ // course has the same normals and turning radius as its stationary twin.
+ const basis=near._tb||near.yaw?new Q().setFromAxisAngle(Y,near.yaw):null;
+ if(near._tb)basis.multiply(new Q().fromArray(near._tq));
+ function gradient(dist,h){
+  if(!basis)return new V(dist(x+h,y,z)-dist(x-h,y,z),dist(x,y+h,z)-dist(x,y-h,z),dist(x,y,z+h)-dist(x,y,z-h));
+  const g=new V(),v=new V();
+  for(let i=0;i<3;i++){
+   v.set(0,0,0).setComponent(i,h).applyQuaternion(basis);
+   g.setComponent(i,dist(x+v.x,y+v.y,z+v.z)-dist(x-v.x,y-v.y,z-v.z));
+  }
+  return g.applyQuaternion(basis);
+ }
+ const n=gradient(distance,h);
+ if(!Number.isFinite(n.lengthSq())||n.lengthSq()<1e-9){
+  if(near._tb){
+   const v=toBase(near,x,y,z);
+   near._tbase.outwardNormal(v.x,v.y,v.z,n);
+   n.applyQuaternion(inverse.invert()).applyAxisAngle(Y,near.yaw);
+  }else near.outwardNormal(x,y,z,n);
+ }
  n.normalize();
  // A wide stencil can straddle opposite faces of a thin wedge or two
  // separate pillars. Keep the local outward direction in that case.
@@ -59,7 +79,7 @@ export function shellProbe(group,pos,accept,limit=Infinity,project=false){
   // A looping ribbon has adjacent runs with opposite undersides.
   // Resolve its small-scale normal on the contacted segment.
   const localGap=near.owner?.part?.type==='shape_loop'?(x,y,z)=>gap(near,x,y,z):distance;
-  const fine=new V(localGap(x+t,y,z)-localGap(x-t,y,z),localGap(x,y+t,z)-localGap(x,y-t,z),localGap(x,y,z+t)-localGap(x,y,z-t));
+  const fine=gradient(localGap,t);
   if(fine.lengthSq()>1e-8){
    fine.normalize();
    const dot=n.dot(fine);
@@ -80,7 +100,7 @@ export function shellProbe(group,pos,accept,limit=Infinity,project=false){
 const sample=new V(),closest=new V();
 function sweepGap(c,x,y,z){
  const {start,end,origin,w,h,d}=c.desc.sweep;
- if(!c._gravityFaces||c._gravitySize!==c.h){
+ if(!c._gravityFaces||c._gravitySize!==c.h||c._gravityX!==c.hx||c._gravityZ!==c.hz){
   const points=arr=>arr.map(p=>new V((p[0]-origin[0])*2*c.hx/w,(p[1]-origin[1])*c.h/h,(p[2]-origin[2])*2*c.hz/d));
   const a=points(start),b=points(end),faces=[];
   for(let i=0;i<a.length;i++){
@@ -88,7 +108,7 @@ function sweepGap(c,x,y,z){
    faces.push(new Triangle(a[i],b[i],a[j]),new Triangle(a[j],b[i],b[j]));
    if(i&&j)faces.push(new Triangle(a[0],a[i],a[j]),new Triangle(b[0],b[i],b[j]));
   }
-  c._gravityFaces=faces;c._gravitySize=c.h;
+  c._gravityFaces=faces;c._gravitySize=c.h;c._gravityX=c.hx;c._gravityZ=c.hz;
  }
  const [u,v]=c.toLocal(x,z,[]);
  sample.set(u,y-c.y0,v);
@@ -99,13 +119,30 @@ function sweepGap(c,x,y,z){
  }
  return (c.containsPoint(x,y,z)?-1:1)*Math.sqrt(best);
 }
+// A tilted collider's world column can have empty corners, miss a steep
+// wall or merge two intervals. Measure in its original solid instead.
+// The base already contains scale and descriptor offsets, but no yaw.
+const Y=new V(0,1,0),point=new V(),inverse=new Q();
+function toBase(c,x,y,z){
+ const dx=x-c.pivot.x,dz=z-c.pivot.z;
+ return point.set(dx*c.cos-dz*c.sin,y-c.pivot.y,dx*c.sin+dz*c.cos)
+  .applyQuaternion(inverse.fromArray(c._tq).invert());
+}
 function gap(c,x,y,z){
+ const type=c.owner?.part?.type;
+ if(c._tb){
+  const v=toBase(c,x,y,z);
+  return shapeGap(c._tbase,v.x,v.y,v.z,type);
+ }
+ return shapeGap(c,x,y,z,type);
+}
+function shapeGap(c,x,y,z,type){
  if(c.desc?.sweep)return sweepGap(c,x,y,z);
  if(!c.topFn&&!c.bottomFn)return c.sdf(x,y,z);
  const p=c.toLocal(x,z,[]),q=[];
  // The outer corners of this height map have zero thickness. Track
  // the curved rim instead of flipping between two coincident sheets.
- if(c.owner?.part?.type==='shape_corner_round'){
+ if(type==='shape_corner_round'){
   const a=p[0]+c.hx,b=p[1]+c.hz,v=y-c.y0;
   const x0=Math.max(0,a),z0=Math.max(0,b),r=Math.hypot(x0,z0);
   const w=r>1e-8?r/Math.hypot(x0/(2*c.hx),z0/(2*c.hz)):2*Math.min(c.hx,c.hz);
@@ -117,8 +154,8 @@ function gap(c,x,y,z){
  }
  // Wall Ledge has a discontinuous top and underside. Both faces of
  // the vertical riser must contribute even outside the shelf footprint.
- const overhang=c.owner?.part?.type==='shape_overhang';
- if(overhang||c.owner?.part?.type==='shape_ledge'){
+ const overhang=type==='shape_overhang';
+ if(overhang||type==='shape_ledge'){
   const ax=Math.abs(p[0])-c.hx,ay=y-c.y0,z0=p[1]+(overhang?-.1:.2)*c.hz;
   const boxGap=(a,b,d)=>Math.hypot(Math.max(0,a),Math.max(0,b),Math.max(0,d))+Math.min(0,Math.max(a,b,d));
   return Math.min(boxGap(ax,Math.max(-ay,ay-c.h),Math.max(-c.hz-p[1],z0)),

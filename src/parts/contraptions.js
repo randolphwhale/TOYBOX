@@ -5,7 +5,7 @@ import { box, cyl, surface } from '../collision/shapes.js';
 import { clamp, lerp, damp, DEG } from '../core/math.js';
 import { Entity } from '../play/Entity.js';
 import {
-  Mech, V3, num, bool, str, vec3, chan, toWorld, dirWorld, getPlayer, hurtPlayer, sfx, burst, shake, toast,
+  Mech, strokeStep, V3, num, bool, str, vec3, chan, toWorld, dirWorld, getPlayer, hurtPlayer, sfx, burst, shake, toast,
   glow, setMat, gear, gearUpright, lamp, rivets, stripes, arrowMesh, chanColor, liveSet, spawnPart, despawn,
 } from './mech_util.js';
 import { line, dashed, arc, arrowHead, ghost, unscaled, track, channelLinks } from './mech_gizmo.js';
@@ -931,7 +931,7 @@ class BridgeEnt extends Mech {
   want() { return this.sig !== this.inv; }
   onSignal(ch, on) { if (ch === this.channel) { const w = this.want(); this.sig = !!on; if (w !== this.want()) this.sfx('door', { pitch: 1.2 }); } }
   step(dt) {
-    const tgt = this.want() ? 1 : 0; const prev = this.prog; this.prog = tgt > this.prog ? Math.min(1, this.prog + dt / this.extend) : Math.max(0, this.prog - dt / this.retract);
+    const tgt = this.want() ? 1 : 0; const prev = this.prog; this.prog = strokeStep(prev,tgt,dt,this.extend,this.retract);
     if (prev === this.prog && this._init) return; this._init = true;
     const count=this.refs.planks?.length||0;
     (this.refs.planks || []).forEach((p, i) => {

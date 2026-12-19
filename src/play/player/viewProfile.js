@@ -1,8 +1,8 @@
 // Wave 4K hook (CONTRACTS3.md 21): per-World player view profile, filled by the view kit (src/kits/view/**). A leaf module (app chunk):
-// the view kit sets it at install, PlayerController calls applyViewProfile() at ONE site (the end of _wish), so without a profile
-// nothing changes (the call returns at once).
+// The kit shapes desired movement at the end of _wish. Its optional constrain
+// hook corrects depth in _move after steering, before the body sweep.
 //
-//   setViewProfile(ctx, profile | null)    profile = { id, wish(player, w, move, cam) }   (stored on ctx.viewProfile: a World
+//   setViewProfile(ctx, profile | null)    profile = { id, wish(player, w, move, cam), constrain?(player) }   (stored on ctx.viewProfile: a World
 //                                          rebuild starts clean, two Worlds never share one)
 //   getViewProfile(ctx) -> profile | null
 //   applyViewProfile(player, w, move, cam) w = {x, z, mag} (world-space unit wish + 0..1 magnitude, camera-relative, side2d lane

@@ -19,6 +19,7 @@
 // | Tracker Yetling  | steps exactly in YOUR footprints, N s behind      | normal | chaser (deterministic replay)     | S H   |
 // | Catapult Elk     | lobs snowballs at marked spots in a fixed order   | large  | projectile lobber                 | S     |
 import * as THREE from 'three';
+import { roundContact, groundLane, markLane } from '../../parts/clockworkContacts.js';
 import { Clockwork } from '../../parts/enemies_more.js';
 import { routePath } from '../../parts/enemies_more.js';
 import { walkableExtent, buildTimeline, evalTimeline, pingpong } from '../../systems/behaviors.js';
@@ -184,21 +185,27 @@ function buildSkier(part, kit) {
 // 3. Curling Penguin: belly-slides straight between two marks, honks, rebounds. A platform you ride (its back is flat).
 // =====================================================================================================================
 class CurlingPenguin extends Clockwork {
+  onActiveChange(on) { for (const m of this.laneMarks || []) m.visible = on && !this.dead; }
+  onDeath() { this.onActiveChange(false); }
+  onRevive() { this.onActiveChange(true); }
   constructor(part, ctx) {
     super(part, ctx, { radius: 0.55, height: 0.6 }); const pp = this.props;
     this.range = clamp(num(pp.range, 8), 1, 60); this.v = clamp(num(pp.speed, 4), 0.3, 20); this.pause = clamp(num(pp.pause, 0.8), 0, 10);
     this.noContact = true; this.stompable = false; this.contactDamage = 0; this.diveable = false; this.head = this.object3D.getObjectByName('head');
   }
   init() {
-    const f = fwd(this.homeYaw, _a); this.R = Math.max(0.5, walkableExtent(this.ctx, this.home.x, this.home.y, this.home.z, f.x, f.z, this.range, { radius: 0.5 }));
+    const f = fwd(this.homeYaw, _a); this.R = Math.max(0.5, walkableExtent(this.ctx, this.home.x, this.home.y, this.home.z, f.x, f.z, this.range, { radius: 0.5, surface: true, owner: this }));
+    this.path = groundLane(this, 0, this.R);
     this.tl = buildTimeline([0, this.R], this.R, { speed: this.v, endWait: this.pause });
-    try { for (const s of [0, this.R]) { const d = decalRing(this.ctx.kit, 0.7, C.wool, 0.55); d.position.set(this.home.x + f.x * s, this.home.y + 0.03, this.home.z + f.z * s); this.addFx(d); } } catch (e) {}
+    if (this.ctx.kit) this.laneMarks = [0, 1].map(() => this.addFx(decalRing(this.ctx.kit, .7, C.wool, .55)));
   }
   cycleLen() { return this.tl.cycle; }
   clockStep(T, dt) {
-    const r = evalTimeline(this.tl, T, this._r || (this._r = {})); const f = fwd(this.homeYaw, _a);
-    const x = this.home.x + f.x * r.s, z = this.home.z + f.z * r.s, y = this.groundY(x, z, this.pos.y) ?? this.home.y;
-    const d = r.dir || r.next || 1; this.place(x, y, z, d > 0 ? this.homeYaw : this.homeYaw + Math.PI, dt, { turnRate: Math.PI / 0.35 });
+    const r = evalTimeline(this.tl, T, this._r || (this._r = {}));
+    markLane(this);
+    const q = this.path.at(r.s, _a), t = this.path.tangentAt(r.s, _b);
+    const d = r.dir || r.next || 1;
+    this.place(q.x, this.groundY(q.x, q.z, q.y) ?? q.y, q.z, yawOf(d * t.x, d * t.z), dt, { turnRate: Math.PI / .35 });
     if (r.dir === 0 && this._dir !== 0) { this.sfx('horn', { pitch: 1.8, volume: 0.4 }); this.honk = 0.4; this.poke(-0.5); }
     this._dir = r.dir; this.telegraph(r.dir === 0 && r.waitLeft < this.warnT ? 1 - r.waitLeft / Math.max(1e-3, this.warnT) : 0);
     if (r.dir && (this._ice = (this._ice || 0) - dt) <= 0) { this._ice = 0.1; this.fx('ice', this.pos, { count: 1 }); }
@@ -492,18 +499,22 @@ class FlurryDevil extends Clockwork {
   }
   // heat melts it (fire / explosions): the only way to clear it, then it re-forms on its respawn timer
   onHit(hit, ctx = this.ctx) { if (hit && (hit.kind === 'fire' || hit.element === 'fire' || hit.kind === 'explosion')) { this.unkillable = false; const r = super.onHit({ ...hit, kind: 'explosion' }, ctx); this.unkillable = true; return r; } return super.onHit(hit, ctx); }
+  init() { this.path = groundLane(this, -this.range / 2, this.range / 2); }
   cycleLen() { return this.period(this.range > 0 ? (2 * this.range) / this.v : this.spin * 2); }
   clockStep(T, dt) {
-    const s = this.range > 0 ? pingpong(T * this.v, this.range) - this.range / 2 : 0; const [wx, wz] = LOCAL(this.homeYaw, 0, s);
-    const x = this.home.x + wx, z = this.home.z + wz, gy = this.groundY(x, z, this.pos.y, 1.5, 3) ?? this.home.y; this.place(x, gy, z, this.homeYaw, dt, { turnRate: Infinity, air: true });
+    const s = this.range > 0 ? pingpong(T * this.v, this.range) : 0;
+    const { x, y, z } = this.path.at(s, _a), gy = this.groundY(x, z, y, 1.5, 3) ?? y;
+    this.place(x, gy, z, this.homeYaw, dt, { turnRate: Infinity, air: true });
     const w = TAU / this.spin, p = this.ctx.player; let hit = false;
     for (let i = 0; i < this.n; i++) {
       const a = w * T + (TAU * i) / this.n, h = this.H * (0.5 + 0.45 * Math.sin(w * 0.5 * T + (TAU * i) / this.n)), rr = this.R * (0.6 + 0.4 * h / this.H);
       const lx = Math.cos(a) * rr, lz = Math.sin(a) * rr, o = this.fl[i];
       if (o) { o.position.set(lx / this.sc, h / this.sc, lz / this.sc); o.rotation.y = a * 3; }
-      if (!hit && p) { const [ox, oz] = LOCAL(this.yaw, lx, lz); if (near(p, x + ox, gy + h, z + oz, 0.3)) hit = true; }
+      if (!hit && p) {
+        const [ox, oz] = LOCAL(this.yaw, lx, lz), at = _a.set(x + ox, gy + h, z + oz);
+        if (roundContact(this.ctx, p, at, 0.3)) { hit = true; this.hurtPlayer(1, 0.8, at); }
+      }
     }
-    if (hit) this.hurtPlayer(1, 0.8);
     if ((this._s = (this._s || 0) - dt) <= 0) { this._s = 0.1; this.fx('sparkle', _a.set(x, gy + 0.2, z), { count: 1, color: 0xdff6ff }); }
   }
   animate() {}

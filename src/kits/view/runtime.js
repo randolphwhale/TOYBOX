@@ -15,6 +15,9 @@ import { viewConfig } from '../../packs/heads/view.js';
 import { setViewProfile, sideWish, topWish } from '../../play/player/viewProfile.js';
 import { getAim } from '../../systems/aim.js';
 import { createPart } from './parts.js';
+import { checkDestination, currentOrigin, depthAt as layerDepth, findReturn, laneBasis, laneError, onLane, placeGroup, rememberOrigin } from './laneReturn.js';
+import { createReturnMarker } from './returnMarker.js';
+import { riddenHeight, seatOffset } from '../../play/player/sockets.js';
 import { createViewHud } from '../../ui/view/hud.js';
 
 const DEG = Math.PI / 180;
@@ -31,7 +34,7 @@ const TAN_V = Math.tan((VIEW_FOV.room / 2) * DEG);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _l = { x: 0, y: 0, z: 0 };
 
 // a lane: axis a (rad; run direction A = (sin a, cos a)), camera side C = (-cos a, sin a) (screen right of a camera at +C looking -C is A)
-export function makeLane(a, ox, oz, layers = 1, spacing = 6) { return { a, ax: Math.sin(a), az: Math.cos(a), cx: -Math.cos(a), cz: Math.sin(a), ox, oz, layers: Math.max(1, layers | 0), spacing }; }
+export function makeLane(a, ox, oz, layers = 1, spacing = 6, oy = 0) { return { oy, a, ax: Math.sin(a), az: Math.cos(a), cx: -Math.cos(a), cz: Math.sin(a), ox, oz, layers: Math.max(1, layers | 0), spacing }; }
 export const laneS = (L, p) => (p.x - L.ox) * L.ax + (p.z - L.oz) * L.az;
 export const laneD = (L, p) => (p.x - L.ox) * L.cx + (p.z - L.oz) * L.cz;
 
@@ -41,7 +44,7 @@ export function createView(ctx, world) {
   const cfg = viewConfig(level.ext?.view);
   const start = parts.find((p) => p?.type === 'start');
   const P0 = start ? { x: +start.pos[0] || 0, z: +start.pos[2] || 0 } : { x: 0, z: 0 };
-  const la = cfg.side.axis * DEG, levelLane = makeLane(la, P0.x + -Math.cos(la) * (cfg.side.depth ?? 0), P0.z + Math.sin(la) * (cfg.side.depth ?? 0), cfg.side.layers, cfg.side.spacing);
+  const la = cfg.side.axis * DEG, levelLane = makeLane(la, P0.x + -Math.cos(la) * (cfg.side.depth ?? 0), P0.z + Math.sin(la) * (cfg.side.depth ?? 0), cfg.side.layers, cfg.side.spacing, +start?.pos?.[1] || 0);
   // quest side-view rooms (mv_room view: side): this kit takes them over with its side camera + 2D movement
   const qrooms = parts.filter((p) => p?.type === 'mv_room' && p.props?.view === 'side').map((p) => {
     const s = Array.isArray(p.scale) ? p.scale : [1, 1, 1]; const yaw = ((+p.yaw || 0) + (+p.rot || 0) * 90) * DEG;
@@ -70,7 +73,7 @@ export function createView(ctx, world) {
 
   // ------------------------------------------------------------------------------------------------ view resolution
   let forced = null; // rule action setView
-  V.setView = (v) => { excursion=null; forced = ['side', 'top', 'free', 'rooms','first'].includes(v) ? v : null; };
+  V.setView = (v) => { cancelTransition(P(),true); hud.clearTips(); forced = ['side', 'top', 'free', 'rooms','first'].includes(v) ? v : null; };
   const roomAt = (p, pad = 0, prefer = null) => {
     if (prefer && prefer.enabled && prefer.contains(p, 0.6)) return prefer;
     let best = null, bv = Infinity; for (const r of V.rooms) if (r.enabled && r.contains(p, pad) && r.volume < bv) { bv = r.volume; best = r; } return best;
@@ -92,7 +95,7 @@ export function createView(ctx, world) {
     if (zone) {
       if(zone.view==='first'){out.key='first';return out}
       out.kind = zone.view; out.key = 'z' + (zone.id ?? V.zones.indexOf(zone)); out.blend = zone.blend; out.dist = zone.dist;
-      if (zone.view === 'side') out.lane = makeLane(zone.yaw + zone.dir, zone.pos.x, zone.pos.z);
+      if (zone.view === 'side') out.lane = makeLane(zone.yaw + zone.dir, zone.pos.x, zone.pos.z,1,6,zone.pos.y);
       if (zone.view === 'top') out.yaw = V.topYaw + zone.yaw;
       out.bounds = room; return out;
     }
@@ -109,7 +112,7 @@ export function createView(ctx, world) {
       if (!room) { out.kind = 'top'; out.key = 'top'; return out; }
       const cam = room.cam === 'level' ? cfg.rooms.camera : room.cam;
       out.key = 'r' + room.key; out.blend = 0.6;
-      if (cam === 'side') { out.kind = 'side'; out.lane = makeLane(room.yaw + Math.PI / 2, room.pos.x, room.pos.z); out.bounds = room; return out; }
+      if (cam === 'side') { out.kind = 'side'; out.lane = makeLane(room.yaw + Math.PI / 2, room.pos.x, room.pos.z,1,6,room.pos.y); out.bounds = room; return out; }
       if (cam === 'follow') { out.kind = 'top'; out.bounds = room; return out; }
       out.kind = 'room'; out.shot = cam; out.yaw = room.yaw; out.bounds = room; return out;
     }
@@ -119,7 +122,6 @@ export function createView(ctx, world) {
   // ------------------------------------------------------------------------------------------------ camera poses
   const cam = { la: 0, laDir: 1, groundY: null, focusY: null, focus: new THREE.Vector3(), hasFocus: false, from: null, blendT: 1, blendDur: 0, hint: 0 };
   const fromPlayer = new THREE.Vector3(), fromPos = new THREE.Vector3(), fromLook = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
-  const layerDepth = (L, i) => -(i || 0) * (L?.spacing || 6);
   // soft bounds: clamp a focus point into a room rectangle shrunk by the view half size (centred when the room is smaller)
   function bound(room, pt, halfW, halfD) {
     if (!room) return pt;
@@ -188,13 +190,13 @@ export function createView(ctx, world) {
   const R = { kind: 'free', key: '' };
   let layerAnim = null, scroll = null, pausedByUs = false, runK = 0, runDir = 0, runFull = false, lockYaw = null, lockT = 0;
   function enter(N, p, first) {
-    cam.rejoin=null;p._laneOffset=null;
+    cam.rejoin=null;p._laneOffset=null;hud.clearTips();
     const prev = R; const prevKind = prev.kind; Object.assign(R, N);
     V.kind = N.kind; V.key = N.key; V.lane = N.lane; V.zone = N.zone;
     const roomChanged = (N.room || null) !== (V.room || null); const oldRoom = V.room; V.room = N.room || null;
     if (roomChanged) onRoomChange(oldRoom, V.room, p, first);
     if (!first) { V.stats.switches++; if (prevKind !== N.kind) fire('viewChanged', { group: N.kind, value: N.kind }); }
-    if (N.kind === 'free') { if(N.key==='excursion'){hud.layer(0,0);hud.tip('explore')} popHint(first ? 0 : N.blend ?? 0.8); cam.from = null; return; }
+    if (N.kind === 'free') { hud.layer(0,0); popHint(first ? 0 : N.blend ?? 0.8); cam.from = null; return; }
     if (N.kind !== 'side') V.layer = 0;
     if (first && N.kind === 'side' && N.lane) { p.yaw = Math.atan2(N.lane.ax, N.lane.az); if ('facing' in p) p.facing = p.yaw; }
     // a fresh pose for the new view (snap its springs), blended from where the camera is now
@@ -207,7 +209,7 @@ export function createView(ctx, world) {
       fromPos.copy(shot.pos);fromLook.copy(shot.look);fromPlayer.copy(p.pos);
       V.pos.copy(fromPos);V.look.copy(fromLook);
       cam.arc=null;cam.followBlend=true;cam.from=true;cam.blendT=0;
-      cam.blendDur=shot.duration;cam.rejoin=shot.offset;
+      cam.blendDur=shot.duration;cam.rejoin=shot.offset;cam.rejoinRide=shot.ride;
       cam.hint=pushHint(0);
     }
     else if (!cam.hint) { V.pos.copy(wantPos); V.look.copy(wantLook); cam.hint = pushHint(first ? 0 : N.blend ?? 0.8); cam.from = null; }
@@ -257,7 +259,7 @@ export function createView(ctx, world) {
       // Match the visual depth change to the moving camera pivot. Collision
       // and trigger tests only ever see the checked destination.
       if(cam.rejoin){
-        if(k>=1||p.dead||p.held||p.mounted||ctx.cutscene){p._laneOffset=null;cam.rejoin=null}
+        if(k>=1||p.dead||p.held||p._holds?.size||p.mounted!==cam.rejoinRide||ctx.cutscene){p._laneOffset=null;cam.rejoin=null}
         else (p._laneOffset ||= new THREE.Vector3()).copy(cam.rejoin).multiplyScalar(1-k);
       }
       if (cam.blendT >= cam.blendDur) cam.from = null;
@@ -314,42 +316,146 @@ export function createView(ctx, world) {
   }
 
   // ------------------------------------------------------------------------------------------------ layers + doors
-  V.canUseDoor = (door) => {
-    const p = P(); if (!p || layerAnim || R.kind !== 'side' || R.key !== 'side' || levelLane.layers < 2) return false;
-    return Math.abs(laneD(levelLane, door.pos) - layerDepth(levelLane, V.layer)) < 1.6;
+  const rideAllowed = r => !!(cfg.side.flip && cfg.side.rideFlip && r?.isMount && r.tamed &&
+    r.alive !== false && r.body && !r.seatRider && !r.isCraft && !r.isKart);
+  on('mount', e => {
+    if (cfg.side.flip && R.kind==='side' && e?.kind==='mount') hud.tip('sideFlip');
+  });
+  function busy(p,allowRide=false) {
+    return !p || p.dead || p.held || p._holds?.size || p.climb || CLIMBISH.has(p.state) ||
+      (p.mounted && !(allowRide && rideAllowed(p.mounted))) ||
+      ctx.cutscene || ctx.paused || ctx.battle?.active || ctx.kits?.battle?.active ||
+      ctx.kits?.kart?.race?.busy || world?.borrow?.host || world?.pipes?.ride ||
+      ctx.input?.respawn?.pressed || layerAnim || scroll;
+  }
+  function layerTarget(frame, from, layer, door) {
+    const basis = laneBasis(levelLane,frame);
+    const at = from.clone().addScaledVector(basis.across,-laneError(from,basis,layerDepth(levelLane,layer)));
+    if (door) at.addScaledVector(basis.along,door.pos.dot(basis.along)-from.dot(basis.along));
+    return at;
+  }
+  function layerLanding(p,at,layer,yaw) {
+    return checkDestination(world,p,at,levelLane,
+      (_,frame)=>onLane(at,levelLane,frame,layerDepth(levelLane,layer)),
+      false,p.gravityFrame,yaw);
+  }
+  V.canUseDoor = door => {
+    const p = P();
+    if (busy(p) || excursion || R.key!=='side' || levelLane.layers<2 || !door || door.locked ||
+        door.alive===false || door.inactive) return false;
+    return Math.abs(laneError(door.pos,laneBasis(levelLane,p.gravityFrame),layerDepth(levelLane,V.layer)))<1.6;
   };
-  V.useDoor = (door) => {
-    const L = levelLane; const n = L.layers; let to = door.to === 'next' ? (V.layer + 1) % n : clamp((+door.to || 1) - 1, 0, n - 1);
-    if (to === V.layer) to = (V.layer + 1) % n;
-    V.setLayer(to + 1, door);
+  V.useDoor = door => {
+    if (!V.canUseDoor(door)) return false;
+    const n = levelLane.layers;
+    const to = door.to==='next' ? (V.layer+1)%n : clamp((+door.to||1)-1,0,n-1);
+    return V.setLayer((to===V.layer ? (V.layer+1)%n : to)+1,door);
   };
-  V.setLayer = (v, door = null) => {
-    const p = P(); const L = levelLane; if (!p || excursion || L.layers < 2 || layerAnim) return false;
-    let to = v === 'next' ? (V.layer + 1) % L.layers : clamp(Math.round(+v || 1) - 1, 0, L.layers - 1);
-    if (to === V.layer) return false;
-    const from = p.pos.clone(); const dd = layerDepth(L, to) - laneD(L, p.pos);
-    const toP = from.clone(); toP.x += L.cx * dd; toP.z += L.cz * dd;
-    if (door) { const s = laneS(L, door.pos) - laneS(L, from); toP.x += L.ax * s; toP.z += L.az * s; }
-    layerAnim = { t: 0, dur: 0.5, from, to: toP, layer: to, yaw0: p.yaw };
-    try { p.hold?.('view-layer', { hide: false }); } catch (e) {}
-    sfx('door', { pitch: 1.1 }); V.layer = to; hud.layer(to, L.layers);
-    fire('layerChanged', { group: String(to + 1), value: String(to + 1) });
+  V.setLayer = (v, door=null) => {
+    const p = P(), L = levelLane;
+    if (busy(p) || excursion || L.layers<2 || (door && !V.canUseDoor(door))) return false;
+    const to = v==='next' ? (V.layer+1)%L.layers : clamp(Math.round(+v||1)-1,0,L.layers-1);
+    if (to===V.layer) return false;
+    const frame={q:p.gravityFrame?.q.clone() || new THREE.Quaternion()};
+    const at=layerTarget(frame,p.pos,to,door);
+    if (!layerLanding(p,at,to,p.yaw)) { toast('The other path is blocked.');return false; }
+    layerAnim = {t:0,dur:.5,from:p.pos.clone(),anchor:rememberOrigin(p),to:at,layer:to,door,yaw:p.yaw,frame};
+    p.hold('view-layer',{hide:false});
+    sfx('door',{pitch:1.1});
     return true;
   };
-  function stepLayer(p, dt) {
-    if (!layerAnim) return; const A = layerAnim; A.t += dt; const k = smooth(A.t / A.dur);
-    _v.copy(A.from).lerp(A.to, k); _v.y += Math.sin(k * Math.PI) * 0.5;
-    try { p.hold?.('view-layer', { hide: false, pos: _v }); } catch (e) {}
-    p.yaw = Math.atan2(-levelLane.cx, -levelLane.cz); // walking into the screen
-    if (A.t >= A.dur) { try { p.release?.('view-layer'); } catch (e) {} p.yaw = Math.atan2(levelLane.ax, levelLane.az); layerAnim = null; }
+  function stopLayer(p, retreat) {
+    if (!layerAnim) return;
+    const A=layerAnim;layerAnim=null;
+    p.release('view-layer');
+    if (!retreat || p.dead || p.mounted || p._holds?.size) return;
+    // An intervening lock or moving wall can invalidate a previously safe
+    // doorway. Return to the source without emitting an arrival trigger.
+    const L=levelLane, origin=currentOrigin(A.anchor)||A.from;
+    const from=layerTarget(A.frame,origin,V.layer,null), basis=laneBasis(L,A.frame);
+    for (let i=0;i<=12;i++) {
+      for (const sign of i ? [-1,1] : [0]) {
+        const at=from.clone().addScaledVector(basis.along,sign*i*.25);
+        const back=layerLanding(p,at,V.layer,A.yaw);
+        if (back) {
+          placeGroup(world,p,back,true);
+          return;
+        }
+      }
+    }
+    // Both ends were sealed during the crossing.
+    p.respawn();
   }
-  // lane hold: cancel drift across the lane, ease back onto the current layer's line (also after a top-down courtyard)
+  function stepLayer(p,dt) {
+    const A=layerAnim;if (!A) return;
+    if (p.dead || p.mounted || !p.isHeldBy('view-layer') || p._holds?.size>1) {
+      stopLayer(p,false);return;
+    }
+    const door=A.door, L=levelLane;
+    if (door && (door.alive===false || door.inactive || door.locked)) {
+      stopLayer(p,true);toast('Door closed.');return;
+    }
+    if (ctx.paused || ctx.cutscene) return;
+    A.t+=dt;
+    if (door) A.to=layerTarget(A.frame,A.from,A.layer,door);
+    if (A.t>=A.dur) {
+      const landing=layerLanding(p,A.to,A.layer,A.yaw);
+      if (!landing) {stopLayer(p,true);toast('The other path is blocked.');return;}
+      stopLayer(p,false);
+      V.layer=A.layer;
+      placeGroup(world,p,landing,true);
+      moveFields(p);
+      hud.layer(V.layer,L.layers);
+      const value=String(V.layer+1);
+      fire('layerChanged',{group:value,value});
+      return;
+    }
+    const k=smooth(A.t/A.dur);
+    const up=_w.set(0,1,0);
+    if (p.gravityFrame) up.applyQuaternion(p.gravityFrame.q);
+    _v.copy(A.from).lerp(A.to,k).addScaledVector(up,Math.sin(k*Math.PI)*.5);
+    p.hold('view-layer',{hide:false,pos:_v});
+    p.yaw=Math.atan2(-L.cx,-L.cz);
+  }
+  // Both callers run in the local controller frame. Depth is measured
+  // from the authored line, never from the current camera direction.
+  function depthCorrection(body,L) {
+    const depth=R.key==='side' ? layerDepth(L,V.layer) : 0;
+    const origin=_v.set(L.ox,L.oy||0,L.oz);
+    if (body.gravityFrame) origin.applyQuaternion(body.gravityFrame.inv);
+    const off=(body.pos.x-origin.x)*L.cx+(body.pos.z-origin.z)*L.cz-depth;
+    return clamp(-off*7,-9,9);
+  }
   function laneHold(p) {
-    const L = R.lane; if (!L || R.kind !== 'side' || layerAnim || scroll || p.mounted || p.dead || CLIMBISH.has(p.state) || p.isHeldBy?.('view-layer')) return;
-    const target = R.key === 'side' ? layerDepth(L, V.layer) : 0;
-    const off = laneD(L, p.pos) - target, vp = p.vel.x * L.cx + p.vel.z * L.cz, want = clamp(-off * 7, -9, 9);
-    p.vel.x += (want - vp) * L.cx; p.vel.z += (want - vp) * L.cz;
+    const L=R.lane;
+    if (!L || R.kind!=='side' || busy(p)) return;
+    const v=p.vel, correction=depthCorrection(p,L) - (v.x*L.cx+v.z*L.cz);
+    v.x+=correction*L.cx;
+    v.z+=correction*L.cz;
   }
+  // Native mounts use the same left/right convention in side view. Karts,
+  // custom craft, wild rides and old levels retain their own steering.
+  V.rideLane = r => rideAllowed(r) && R.kind==='side' && !excursion ? R.lane : null;
+  V.rideDepthSpeed = (r,L) => depthCorrection(r,L);
+  V.rideClearance = r => rideAllowed(r) && (R.kind==='side' || !!excursion);
+  V.canBoard = (p,r) => {
+    if (!V.rideClearance(r)) return true;
+    // The interaction query returns local positions inside gravity.run().
+    // Direct/API mounts outside a substep use the scene-space frame.
+    const gravity=world.gravity, local=gravity?.inFrame, frame=p.gravityFrame;
+    const at=r.pos.clone();
+    if (local && !gravity.localVectors?.has(r.pos)) at.applyQuaternion(local.inv);
+    const opts={ignore:new Set([p,r]),skin:.01,stepClear:.035};
+    const clear=(pos,radius,h)=>!local && frame && gravity
+      ? !gravity.standBlocker(frame,pos,radius,h,opts)
+      : ctx.world.canStand(pos,radius,h,opts);
+    const seat=seatOffset(r,r.yaw||0,new THREE.Vector3());
+    if (frame && !local) seat.applyQuaternion(frame.q);
+    if (clear(at,r.body.radius,riddenHeight(r,p)) &&
+        (r.hidePlayer || clear(seat.add(at),p.radius,p.height))) return true;
+    toast('Too low to ride here.');
+    return false;
+  };
 
   // ------------------------------------------------------------------------------------------------ profile, tuning, input
   // A held direction belongs to the view where the gesture began. Project it
@@ -360,7 +466,7 @@ export function createView(ctx, world) {
     if(reset||!aligned(m,lastWish)){lastWish=carry=null;return}
     if(R.key===n.key&&R.kind===n.kind)return;
     carry=null;
-    if(R.kind==='free'||n.kind==='free')return;
+    if(R.key==='excursion'||n.key==='excursion'||(R.kind==='free'&&n.kind==='free'))return;
     const a={...lastWish};
     if(n.kind==='side'&&n.lane){
       const L=n.lane,d=a.x*L.ax+a.z*L.az;
@@ -375,6 +481,9 @@ export function createView(ctx, world) {
   }
   setViewProfile(ctx, {
     id: 'view',
+    constrain: laneHold,
+    detourPitch: () => cfg.side.steadyFlip && excursion && !busy(P(),true)
+      ? cfg.side.flipPitch * DEG : null,
     wish(pl, w, move) {
       const len=Math.hypot(move.x,move.z);
       if(aligned(move,carry)){
@@ -454,109 +563,113 @@ export function createView(ctx, world) {
     }
   }
 
-  // ------------------------------------------------------------------------------------------------ systems
-  // Remember the actual lane and layer. Exploring in depth must not
-  // accidentally select a second side camera or activate a Layer Door.
-  let excursion=null,marker=null;
-  const upright=new THREE.Vector3(0,1,0);
-  function preview(at,up,status){
-    if(!scene)return;
-    if(!marker){
-      marker=new THREE.Mesh(new THREE.RingGeometry(.39,.5,32),new THREE.MeshBasicMaterial({transparent:true,opacity:.86,side:THREE.DoubleSide,depthWrite:false,depthTest:false}));
-      marker.renderOrder=31;marker.name='Return to lane';scene.add(marker);
-    }
-    marker.position.copy(at).addScaledVector(up,.06);
-    marker.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),up);
-    marker.userData.returnStatus=status;
-    marker.material.color.setHex(status==='direct'?0x35f6ce:status==='blocked'?0xff405b:0xffb238);
-    marker.visible=true;
+  // ------------------------------------------------------------------------------------------------ excursions
+  let excursion=null, marker=null;
+  function endExcursion() {
+    excursion=null;
+    marker?.hide();
+    hud.returnGuide(null);
   }
-  function flipView(p,dt){
-    if(marker)marker.visible=false;
-    if(!cfg.side.flip)return;
-    if(p.dead||cam.respawned){excursion=null;return}
-    if(ctx.battle?.active||ctx.cutscene||p.mounted||p.held||layerAnim||scroll||CLIMBISH.has(p.state))return;
-    const pressed=ctx.input?.flipView?.pressed;
-    if(pressed)ctx.input.flipView.pressed=false;
-    if(!excursion){
-      if(!pressed||R.kind!=='side'||!R.lane)return;
-      excursion={lane:R.lane,layer:V.layer,key:R.key,origin:p.pos.clone(),time:cfg.side.flipTime};
-      sfx('chime');return;
+  function cancelTransition(p, retreat=false) {
+    endExcursion();
+    cam.returnShot=cam.rejoin=null;
+    if (!p) return;
+    p._laneOffset=null;
+    stopLayer(p,retreat);
+    if (scroll) {
+      p.release('view-room');scroll=null;
+      if (pausedByUs) {ctx.paused=false;pausedByUs=false;}
+    }
+    carry=lastWish=null;
+    lockT=0;
+  }
+  function liveLane(source) {
+    if (source.zone) {
+      const z=source.zone;
+      return makeLane(z.yaw+z.dir,z.pos.x,z.pos.z,1,6,z.pos.y);
+    }
+    if (source.room && source.key==='r'+source.room.key) {
+      const r=source.room;
+      return makeLane(r.yaw+Math.PI/2,r.pos.x,r.pos.z,1,6,r.pos.y);
+    }
+    return source.lane;
+  }
+  function prepareFlip(p,dt) {
+    const edge=ctx.input?.flipView,pressed=!!edge?.pressed;
+    if (pressed) edge.pressed=false;
+    if (!cfg.side.flip || cam.respawned) return;
+    if (excursion) excursion.request=false;
+    if (busy(p,true)) return;
+    if (!excursion) {
+      if (!pressed || R.kind!=='side' || !R.lane) return;
+      excursion={lane:R.lane,zone:R.zone,room:R.room,key:R.key,layer:V.layer,
+        origin:rememberOrigin(p),frame:{q:p.gravityFrame?.q.clone() || new THREE.Quaternion()},
+        time:cfg.side.flipTime,request:false};
+      sfx('chime');
+      return;
     }
     const f=excursion;
-    if(f.time>0){
-      const before=Math.ceil(f.time);
-      f.time=Math.max(0,f.time-dt);
-      if(before!==Math.ceil(f.time)&&before<=4&&f.time>0)hud.room('Back to 2D in '+Math.ceil(f.time));
+    if (f.time>0) f.time=Math.max(0,f.time-dt);
+    f.request=pressed || (cfg.side.flipTime>0 && f.time<=0);
+  }
+  function returnPoint(p,f) {
+    return findReturn(world,p,f,liveLane(f),pos=>{
+      const view=resolve({pos});
+      return view.kind==='side' && view.key===f.key &&
+        (!f.zone || view.zone===f.zone) &&
+        (!(f.room && f.key==='r'+f.room.key) || view.room===f.room);
+    });
+  }
+  function guide(p) {
+    if (!excursion) return;
+    if (p.dead) {cancelTransition(p);return;}
+    const f=excursion;
+    if (busy(p,true)) {
+      marker?.hide();
+      hud.returnGuide(null);
+      return;
     }
-    const passive=!pressed&&(!cfg.side.flipTime||f.time>0);
-    const L=f.lane;
-    const depth=f.key==='side'?layerDepth(L,f.layer):0;
-    const shift=depth-laneD(L,p.pos);
-    const target=p.pos.clone();target.x+=L.cx*shift;target.z+=L.cz*shift;
-    const radius=p.radius||.42,height=p.height||1.6;
-    const up=p.gravityFrame?upright.clone().applyQuaternion(p.gravityFrame.q):upright;
-    function clear(at){
-      const view=resolve({pos:at});
-      if(view.key!==f.key||view.kind!=='side')return false;
-      if(up.y<.9999){
-        const pos=new THREE.Vector3();
-        for(const d of [radius,height*.5,height-radius]){
-          pos.copy(at).addScaledVector(up,d);
-          if(world.col.overlapSphere(pos,Math.max(.02,radius-.025)).some(c=>c.flags.solid&&!c.flags.sensor&&!c.flags.oneWay&&c.owner!==p))return false;
-        }
-        return true;
-      }
-      for(const c of world.col.query(at.x-radius,at.z-radius,at.x+radius,at.z+radius)){
-        if(!c.enabled||c.removed||!c.flags.solid||c.flags.sensor||c.flags.oneWay||c.owner===p)continue;
-        if(c.cylOverlap(at.x,at.z,radius,at.y+.035,at.y+height-.015))return false;
-      }
-      return true;
+    const result=returnPoint(p,f);
+    if (scene) {
+      marker ||= createReturnMarker(scene);
+      marker.show(result,ctx.camera?.camera,ctx.time,p.mounted?.pos||p.pos);
     }
-    // Try nearby spots along the original line.
-    // A fully blocked return goes back to the launch spot if it is clear.
-    const exact=clear(target);
-    if(passive&&exact){f.hint=null;preview(target,up,'direct');return}
-    // Only slow down the expensive search when the projected point is
-    // occupied. A button press or timeout always rechecks moving blockers.
-    if(passive&&f.hint&&f.hint.until>ctx.time&&target.distanceToSquared(f.hint.target)<.025){
-      preview(f.hint.at,up,f.hint.status);return;
-    }
-    let landing=exact?target:null;
-    for(let i=1;!landing&&i<=12;i++){
-      for(const sign of [-1,1]){
-        const at=target.clone();
-        at.x+=sign*L.ax*i*.25;at.z+=sign*L.az*i*.25;
-        if(clear(at)){landing=at;break}
-      }
-    }
-    let fallback=false;
-    if(!landing){
-      fallback=true;
-      const start=f.origin.clone(),off=depth-laneD(L,start);
-      start.x+=L.cx*off;start.z+=L.cz*off;
-      if(clear(start))landing=start;
-    }
-    if(passive){
-      f.hint={until:ctx.time+.1,target,at:landing||target,status:!landing?'blocked':fallback?'origin':'nearby'};
-      preview(f.hint.at,up,f.hint.status);return;
-    }
-    if(!landing){
+    hud.returnGuide(result,f.time,!!p.mounted);
+  }
+  function tryReturn(p) {
+    const f=excursion;
+    if (!f?.request || busy(p,true)) return;
+    f.request=false;
+    // Check only after the movers and their collision proxies have synced.
+    // The previous frame's marker is an aid, never an admission ticket.
+    const dest=returnPoint(p,f);
+    if (dest.status==='blocked') {
       toast('Lane blocked. Move along the path and try again.');
-      f.time=cfg.side.flipTime?2:0;return;
+      f.time=cfg.side.flipTime ? 2 : 0;return;
     }
-    const speed=p.vel.dot(new THREE.Vector3(L.ax,0,L.az)),vy=p.vel.y;
     const lens=ctx.camera?.camera,rig=ctx.camera?.rig;
-    if(lens && rig){
-      const pos=lens.position.clone(),look=lens.getWorldDirection(new THREE.Vector3());
-      const dist=Math.max(1,pos.distanceTo(p.pos));
+    if (lens && rig) {
+      const pos=lens.position.clone(), look=lens.getWorldDirection(new THREE.Vector3());
+      const pivot=p.gravityFrame
+        ? new THREE.Vector3(0,(p.height||1.6)*.55,0).applyQuaternion(p.gravityFrame.q).add(p.pos)
+        : p.pos;
+      const dist=Math.max(.2,pos.distanceTo(pivot));
       look.multiplyScalar(dist).add(pos);
-      cam.returnShot={pos,look,offset:p.pos.clone().sub(landing),duration:Math.min(.95,.46+p.pos.distanceTo(landing)*.032)};
-      rig.follow?.lastPos?.copy(landing);
+      // Gravity rotates authored shots on output. Undo that rotation on the
+      // outgoing lens so that the same pose is not rotated a second time.
+      if (world.gravity?.visual) {
+        const inverse=world.gravity.visual.clone().invert();
+        pos.sub(look).applyQuaternion(inverse).add(look);
+      }
+      const offset=p.pos.clone().sub(dest.feet);
+      cam.returnShot={pos,look,offset,ride:p.mounted,duration:Math.min(.95,.46+offset.length()*.032)};
+      rig.follow?.lastPos?.copy(dest.feet);
     }
-    p.teleport(landing,Math.atan2(L.ax,L.az)+(speed<0?Math.PI:0),!!cam.returnShot);
-    p.vel.set(speed*L.ax,vy,speed*L.az);
-    V.layer=f.layer;excursion=null;
+    V.layer=f.layer;
+    endExcursion();
+    placeGroup(world,p,dest,!!cam.returnShot);
+    applyView(p,false);
+    moveFields(p);
     sfx('chime',{pitch:1.3});
   }
   // Compose each field independently. The underlying unlocks survive field exit.
@@ -584,23 +697,54 @@ export function createView(ctx, world) {
     p._zoneMoves=localMoves;
   }
   let first = true;
-  on('respawn', () => { cam.respawned = true; });
+  on('respawn', () => {
+    cam.respawned=true;
+    cancelTransition(P());
+    hud.clearTips();
+  });
+  function applyView(p,respawned) {
+    const N=resolve(p);
+    if (excursion) Object.assign(N,{kind:'free',key:'excursion',lane:null,zone:null,blend:.45});
+    else if (R.key==='excursion') N.blend=.45;
+    // A named entry may have repositioned the player before the first
+    // substep. Resolve its nearest layer just as for an active checkpoint.
+    // Keep the explicit first-lane offset for a normal Start.
+    const arrival=first && p.spawnPos && p.pos.distanceToSquared(p.spawnPos)>.0025;
+    if (respawned || arrival) {
+      const distance=laneError(p.pos,laneBasis(levelLane,p.gravityFrame),0);
+      V.layer=N.key==='side' ? clamp(Math.round(-distance/levelLane.spacing)||0,0,levelLane.layers-1) : 0;
+    }
+    if (respawned) {
+      cam.from=null;
+      cam.groundY=cam.focusY=null;
+      cam.hasFocus=false;
+    }
+    if (carry && !aligned(ctx.input?.move,carry)) carry=null;
+    // A scroll owns a short hold on purpose. Preserve the initiating
+    // direction through it, but release it when another controller takes over.
+    const otherHold=p._holds?.size && !p.isHeldBy('view-room');
+    handoff(ctx.input?.move,N,first||respawned||p.dead||p.mounted||otherHold||layerAnim);
+    if (first || N.key!==R.key || N.kind!==R.kind) {
+      if (respawned && !first) N.blend=0;
+      enter(N,p,first);first=false;
+    } else {
+      const old=V.room;
+      Object.assign(R,N);
+      V.lane=N.lane;V.zone=N.zone;V.room=N.room;
+      if (old!==V.room) onRoomChange(old,V.room,p,false);
+      if (respawned && N.key==='side') hud.layer(V.layer,levelLane.layers);
+    }
+  }
   const pre = {
     update(dt) {
-      const p = P(); if (!p) return;
-      attachPlayer(p); if (!scanned) scan();
-      flipView(p,dt);
-      const N = resolve(p);
-      if(excursion)Object.assign(N,{kind:'free',key:'excursion',lane:null,zone:null,blend:.45});
-      else if(R.key==='excursion')N.blend=.45;
-      // (INT-P1) a respawn into another view or room cuts to it: blending (or scrolling) from the old room's far-away shot left
-      // the hero off screen (behind the lens) for most of a second
-      const respawned = cam.respawned; cam.respawned = false;
-      if(carry&&!aligned(ctx.input?.move,carry))carry=null;
-      handoff(ctx.input?.move,N,first||respawned||p.dead||p.mounted||layerAnim);
-      if (first || N.key !== R.key || N.kind !== R.kind) { if (respawned && !first && N.kind !== 'free') N.blend = 0; enter(N, p, first); first = false; }
-      else { R.room = N.room; R.zone = N.zone; R.bounds = N.bounds; }
-      const inp = ctx.input;
+      const p=P();if (!p) return;
+      attachPlayer(p);if (!scanned) scan();
+      if (p.dead || excursion?.zone?.alive===false ||
+          (excursion?.room?.alive===false && excursion?.key==='r'+excursion.room.key)) cancelTransition(p);
+      prepareFlip(p,dt);
+      const respawned=cam.respawned;cam.respawned=false;
+      applyView(p,respawned);
+      const inp=ctx.input;
       moveFields(p);
       // facing lock while attacking (top-down): face the aim, keep that facing through the swing
       if (inp?.attack?.pressed && (R.kind === 'top' || R.kind === 'room') && !p.mounted) {
@@ -609,7 +753,11 @@ export function createView(ctx, world) {
       }
     },
   };
-  const mid = { update() { const p = P(); if (p) laneHold(p); } };
+  const mid = { update() {
+    const p=P();if (!p) return;
+    tryReturn(p);
+    if (R.kind==='side' && (R.zone || R.room)) R.lane=V.lane=liveLane(R);
+  } };
   const post = {
     dispose() { V.dispose(); },
     update(dt) {
@@ -626,9 +774,9 @@ export function createView(ctx, world) {
       camStep(p, dt);
     },
     frameUpdate(dt) {
-      const p = P(); if (p) aimFrame(p, dt);
+      const p = P(); if (p) { aimFrame(p,dt); guide(p); }
       // lens: the hint carries the view's fov (CameraRig blends it with the hint weight; W4K hook)
-      hud.update(dt);
+      hud.update(dt,!p?.mounted||rideAllowed(p.mounted));
       const c = ctx.camera?.camera; if (c?.position) for (const b of V.backdrops) b.follow(c.position);
     },
   };
@@ -650,7 +798,7 @@ export function createView(ctx, world) {
     try { tunedOn?.tuningMods?.delete?.(tune); if(tunedOn)tunedOn._zoneMoves=null; } catch (e) {}
     try { unFacing?.(); } catch (e) {} unFacing = null;
     for (const u of unAim) { try { u(); } catch (e) {} } unAim.length = 0;
-    if(marker){marker.removeFromParent();marker.geometry.dispose();marker.material.dispose()}
+    marker?.dispose();
     if (ring) { try { ring.parent?.remove(ring); ring.geometry.dispose(); ring.material.dispose(); } catch (e) {} }
   };
   return V;

@@ -72,10 +72,26 @@ export class Follow {
     for (const k of ['_fx', '_fz', '_fy', '_ln', '_l2', '_ax', '_az', '_dr', '_fp', '_dip']) this[k].v = 0;
     this.focus.set(p.pos.x, p.pos.y + TARGET_H * sc + (M?.up || 0), p.pos.z);
     this.lastPos = p.pos.clone(); this.wallJumps.length = 0; this.wallChain = false; this.sinceWall = 9; this.landingDip = 0;
+    this.basis = p.ctx?.worldRef?.gravity?.inFrame?.q;
   }
   update(dt, p, rig, M) {
     const sc = p.scale || 1, feet = p.pos.y, world = rig.ctx.world;
     this.time += dt;
+    // Previous absolute positions are expressed in the previous gravity
+    // frame. Rebase them at the last feet while preserving local offsets.
+    // Otherwise a turn far from the origin looks like a teleport and can
+    // send the camera's obstacle probes through the supporting deck.
+    const frame = rig.ctx.worldRef?.gravity?.inFrame;
+    if (this.lastPos && this.basis !== frame?.q) {
+      const shift = _o.copy(this.lastPos);
+      if (this.basis) shift.applyQuaternion(this.basis);
+      if (frame) shift.applyQuaternion(frame.inv);
+      shift.sub(this.lastPos);
+      this.lastPos.add(shift); this.focus.add(shift);
+      this.lineY += shift.y; this.rawY += shift.y; this.gY += shift.y;
+      if (this.landPt != null) this.landPt += shift.y;
+    }
+    this.basis = frame?.q;
     if (this.lastPos && this.lastPos.distanceToSquared(p.pos) > 144) { this.lastPos.copy(p.pos); return 'snap'; }
     (this.lastPos ||= p.pos.clone()).copy(p.pos);
     const cls = classify(p); this.prevCls = this.cls; this.cls = cls;
@@ -91,7 +107,9 @@ export class Follow {
     if (pv && dt > 0 && (pv.x || pv.y || pv.z)) { this.focus.x += pv.x * dt; this.focus.y += pv.y * dt; this.focus.z += pv.z * dt; this.lineY += pv.y * dt; this.rawY += pv.y * dt; this.gY += pv.y * dt; }
 
     // ---------- horizontal: projected focus (look-ahead) ----------
-    const vx = p.vel.x - (pv?.x || 0), vz = p.vel.z - (pv?.z || 0), own = Math.hypot(vx, vz);
+    // Ground carry has moved the focus above. PlayerController keeps the
+    // velocity relative to that support until launch or walk-off.
+    const vx = p.vel.x, vz = p.vel.z, own = Math.hypot(vx, vz);
     let la = 0.24 * clamp((own - 2) / 6.5, 0, 1) * (M.aheadK ?? 1);
     if (rig.manualT < 0.6) la *= 0.5;
     la *= clamp((rig.clipDist - 1.6) / 2.4, 0, 1); // pulled in close: frame the hero, not the road ahead

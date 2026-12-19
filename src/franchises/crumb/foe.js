@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, num, styleFor } from '../../parts/enemies_base.js';
 import { spawnPart } from '../../parts/mech_util.js';
-import { heatAt, addHeat } from './heat.js';
+import { heatAtLocal, addHeat } from './heat.js';
 
 export { fwd, yawOf, num };
 const LETHAL = new Set(['star', 'crush', 'shell']);
@@ -22,7 +22,7 @@ export class Foe extends EnemyBase {
   heatPos() { return this.pos; }
   update(dt, ctx = this.ctx) {
     if (!this.dead && (this._heatT -= dt) <= 0) {
-      this._heatT = 0.5; this.heat = heatAt(ctx, this.pos) - (this.heatPowerV || 0) * 0.9;
+      this._heatT = 0.5; this.heat = heatAtLocal(ctx, this.pos) - (this.heatPowerV || 0) * 0.9;
       if (this.meltsInHeat && this.heat > 0.5) { this.fx('smoke', this.center(), { count: 4, color: 0xffffff }); this.onHeat?.(this.heat); }
     }
     super.update(dt, ctx);

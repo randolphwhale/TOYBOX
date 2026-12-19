@@ -20,6 +20,8 @@
 // | Spring Jackrabbit| hops a fixed arc pad to pad (pattern string)              | tiny   | stepping stone          | B X   |
 // | Steam Kettle     | builds pressure, then a low steam ring rolls outward      | large  | area denial (jump rope) | X     |
 import * as THREE from 'three';
+import { startPulse, drawPulse } from '../../play/pulseMesh.js';
+import { groundLane, markLane, shaftContact, stationChanged } from '../../parts/clockworkContacts.js';
 import { Clockwork, CWD, ROUTE_PROPS, routePath } from '../../parts/enemies_more.js';
 import { pingpong } from '../../systems/behaviors.js';
 import { yawOf } from '../../parts/enemies_base.js';
@@ -87,6 +89,7 @@ function buildRattler(part, kit) {
 // =====================================================================================================================
 // 2. Signal Arm: a semaphore post whose long arm drops level across the path (closed: it sweeps and shoves) then lifts (open)
 // =====================================================================================================================
+const GATE_HEIGHT = 1.2;
 class SignalArm extends Clockwork {
   constructor(part, ctx) { super(part, ctx, { radius: 0.3, height: 3 }); const pp = this.props; this.len = clamp(num(pp.reach, 4), 1, 16); this.open = clamp(num(pp.open, 2), 0.3, 20); this.closed = clamp(num(pp.closed, 1.5), 0.3, 20); this.noContact = true; this.stompable = false; this.arm = this.object3D.getObjectByName('arm'); this.lamp = this.object3D.getObjectByName('lamp'); }
   cycleLen() { return this.period(this.open + this.closed + 0.6); }
@@ -95,18 +98,28 @@ class SignalArm extends Clockwork {
     const L = this._cycleLen, k = L / (this.open + this.closed + 0.6), c = cmod(T, L), o = this.open * k, sw = 0.3 * k;
     let a; // 0 = level (closed), 1 = up (open)
     if (c < o) a = 1; else if (c < o + sw) a = 1 - smooth((c - o) / sw); else if (c < o + sw + this.closed * k) a = 0; else a = smooth((c - o - sw - this.closed * k) / sw);
-    if (this.arm) this.arm.rotation.z = (a * Math.PI) / 2.2;
+    const angle = a * Math.PI / 2.2;
+    if (this.arm) this.arm.rotation.z = angle;
     if (this.lamp?.material) this.lamp.material.color?.setHex(a > 0.5 ? 0x3ddc84 : 0xff3b2e);
     this.telegraph(c > o - this.warnT && c < o ? 1 - (o - c) / Math.max(1e-3, this.warnT) : 0);
-    if (a < 0.35) { const p = this.ctx.player; if (p) { const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z; const lx = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw), lz = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw); const ay = this.pos.y + 1.6 * this.sc; if (lx > -0.3 && lx < this.len * this.sc && Math.abs(lz) < 0.5 && ay > p.pos.y - 0.2 && ay < p.pos.y + 1.6) this.hurtPlayer(1, 1.2, _a.set(this.pos.x, p.pos.y, this.pos.z).addScaledVector(_b.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), lz > 0 ? -1 : 1)); } }
+    if (a > 0.5) return;
+    const p = this.ctx.player, length = this.len * this.sc;
+    const pivot = _a.copy(this.pos); pivot.y += GATE_HEIGHT * this.sc;
+    const sn = Math.sin(this.yaw), cs = Math.cos(this.yaw);
+    const tip = _b.set(cs * Math.cos(angle), Math.sin(angle), -sn * Math.cos(angle)).multiplyScalar(length).add(pivot);
+    if (shaftContact(this.ctx, p, pivot, tip, 0.11 * this.sc)) {
+      const side = Math.sign((p.pos.x - pivot.x) * sn + (p.pos.z - pivot.z) * cs) || 1;
+      this.hurtPlayer(1, 1.2, _a.copy(p.pos).addScaledVector(_b.set(sn, 0, cs), -side));
+    }
   }
   onStomp() { this.clangStomp(2); }
 }
 function buildSignal(part, kit) {
   const { F, r, I } = rig(kit, 3); const L = clamp(num(part?.props?.reach, 4), 1, 16);
   I.add(kit.cyl(0.12, 0.15, 3.2, C.iron, 10)); I.add(at(kit.roundedBox(0.6, 0.3, 0.6, 0.06, C.brass), 0, 0, 0));
-  const arm = named(kit.group(), 'arm'); arm.position.set(0, 1.6, 0); I.add(arm); const bar = kit.box(L, 0.22, 0.12, C.red); bar.geometry.translate(L / 2, 0, 0); arm.add(bar);
-  for (let i = 1; i < L; i += 1) arm.add(at(kit.box(0.24, 0.24, 0.13, C.cream), i, 0, 0));
+  const arm = named(kit.group(), 'arm'); arm.position.set(0, GATE_HEIGHT, 0); I.add(arm);
+  arm.add(at(kit.box(L, 0.22, 0.12, C.red), L / 2, -0.11, 0));
+  for (let i = 1; i < L; i += 1) arm.add(at(kit.box(0.24, 0.24, 0.13, C.cream), i, -0.12, 0));
   const lamp = named(bulb(kit, 0.16, 0xff3b2e), 'lamp'); lamp.material = lamp.material.clone(); lamp.position.set(-0.2, 2.9, 0.15); I.add(lamp);
   eyes(F, I, 'visor', 0, 2.5, 0.16, 0.6); return r.root;
 }
@@ -301,15 +314,23 @@ function buildPaddle(part, kit) {
 // 10. Freight Beetle: a giant beetle shuttling a lane with a cargo deck on its back (ride it); its mandibles shove walkers aside
 // =====================================================================================================================
 class FreightBeetle extends Clockwork {
+  onActiveChange(on) { for (const m of this.laneMarks || []) m.visible = on && !this.dead; }
+  onDeath() { this.onActiveChange(false); }
+  onRevive() { this.onActiveChange(true); }
   constructor(part, ctx) { super(part, ctx, { radius: 1.2, height: 1.9 }); const pp = this.props; this.R = clamp(num(pp.range, 10), 1, 80); this.v = clamp(num(pp.speed, 2), 0.2, 10); this.pause = clamp(num(pp.pause, 1), 0, 10); this.noContact = true; this.stompable = false; this.contactDamage = 0; this.diveable = false; }
-  init() { try { const kit = this.ctx.kit; for (const s of [0, this.R]) { const [wx, wz] = LOCAL(this.homeYaw, 0, s); const d = decalRing(kit, 1.2, C.brass, 0.4); d.position.set(this.home.x + wx, this.home.y + 0.03, this.home.z + wz); this.addFx(d); } } catch (e) {} }
+  init() {
+    this.path = groundLane(this, 0, this.R);
+    if (this.ctx.kit) this.laneMarks = [0, 1].map(() => this.addFx(decalRing(this.ctx.kit, 1.2, C.brass, .4)));
+  }
   cycleLen() { return this.period((2 * this.R) / this.v + 2 * this.pause); }
   clockStep(T, dt) {
     const L = this._cycleLen, k = L / ((2 * this.R) / this.v + 2 * this.pause), run = (this.R / this.v) * k, ps = this.pause * k, c = cmod(T, L);
     let s, dir; if (c < run) { s = (c / run) * this.R; dir = 1; } else if (c < run + ps) { s = this.R; dir = 1; } else if (c < 2 * run + ps) { s = this.R * (1 - (c - run - ps) / run); dir = -1; } else { s = 0; dir = -1; }
-    const [wx, wz] = LOCAL(this.homeYaw, 0, s); const x = this.home.x + wx, z = this.home.z + wz; const y = this.groundY(x, z, this.pos.y, 1, 3) ?? this.home.y;
-    this.place(x, y, z, this.homeYaw + (dir < 0 ? Math.PI : 0), dt, { turnRate: 2.5 });
-    const p = this.ctx.player; if (p && !p.dead && p.pos.y < this.pos.y + 1.4 * this.sc) { const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z; const f = Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz, sd = Math.cos(this.yaw) * dx - Math.sin(this.yaw) * dz; if (f > 0.9 * this.sc && f < 2.2 * this.sc && Math.abs(sd) < 1 * this.sc) { const sg = sd >= 0 ? 1 : -1; p.vel.x += Math.cos(this.yaw) * sg * 40 * dt; p.vel.z -= Math.sin(this.yaw) * sg * 40 * dt; } }
+    markLane(this);
+    const q = this.path.at(s, _a), t = this.path.tangentAt(s, _b);
+    this.place(q.x, this.groundY(q.x, q.z, q.y, 1, 3) ?? q.y, q.z, yawOf(t.x * dir, t.z * dir), dt, { turnRate: 2.5 });
+    const p = this.ctx.player;
+    if (p && !p.dead && !p.mounted && p.pos.y + (p.height ?? 1.6) > this.pos.y && p.pos.y < this.pos.y + 1.4 * this.sc) { const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z; const f = Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz, sd = Math.cos(this.yaw) * dx - Math.sin(this.yaw) * dz; if (f > 0.9 * this.sc && f < 2.2 * this.sc && Math.abs(sd) < 1 * this.sc) { const sg = sd >= 0 ? 1 : -1; p.vel.x += Math.cos(this.yaw) * sg * 40 * dt; p.vel.z -= Math.sin(this.yaw) * sg * 40 * dt; } }
   }
   onStomp() {}
   onHit(hit, ctx) { if (hit && (hit.kind === 'explosion' || hit.kind === 'star')) return super.onHit(hit, ctx); this.sfx('clang', { pitch: 0.6 }); this.poke(-0.1); return false; } // structural: only a blast or a power star breaks it
@@ -356,16 +377,41 @@ function buildRabbit(part, kit) {
 // =====================================================================================================================
 class SteamKettle extends Clockwork {
   constructor(part, ctx) { super(part, ctx, { radius: 1.2, height: 2.6 }); const pp = this.props; this.R = clamp(num(pp.radius, 7), 2, 30); this.build = clamp(num(pp.build, 1.6), 0.3, 20); this.roll = clamp(num(pp.roll, 1.4), 0.3, 10); this.noContact = true; this.stompable = false; this.lid = this.object3D.getObjectByName('lid'); }
-  init() { try { const kit = this.ctx.kit; const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.35, 8, 40), kit.mat(C.steam, { transparent: true, opacity: 0.75 })); m.rotation.x = Math.PI / 2; m.castShadow = false; m.visible = false; this.ring = this.addFx(m); const d = decalRing(kit, this.R, C.steam, 0.18, 0.97); d.position.set(this.home.x, this.home.y + 0.03, this.home.z); this.addFx(d); } catch (e) {} }
+  init() {
+    const ring = opacity => {
+      const mat = new THREE.MeshBasicMaterial({ color: C.steam, transparent: true, opacity, depthWrite: false });
+      const m = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+      m.visible = false; m.renderOrder = 2; m.userData.ownMat = true; return this.addFx(m);
+    };
+    this.ring = ring(0.8); this.guide = ring(0.18);
+  }
+  onActiveChange(on) {
+    this._stationPose = null;
+    if (!on) for (const m of this.extras) m.visible = false;
+  }
+  onDeath() { this.onActiveChange(false); this._fired = false; }
   cycleLen() { return this.period(this.build + this.roll); }
   clockStep(T, dt) {
     this.place(this.home.x, this.home.y, this.home.z, this.homeYaw, dt, { turnRate: Infinity });
     const L = this._cycleLen, k = L / (this.build + this.roll), b = this.build * k, c = cmod(T, L);
+    const changed = stationChanged(this);
+    if (changed) drawPulse(this, startPulse(this, this.R), this.guide, null, this.R);
     if (c < b) { const w = c / b; if (this.lid) { this.lid.position.y = 2.25 + (w > 0.6 ? Math.abs(Math.sin(this.t * 40)) * 0.08 : 0); } if (this.ring) this.ring.visible = false; this.telegraph(w > 0.6 ? (w - 0.6) / 0.4 : 0); this._fired = false; return; }
-    if (!this._fired) { this._fired = true; this.sfx('whistle', { pitch: 0.7, volume: 0.6 }); this.fx('poof', _a.set(this.home.x, this.home.y + 2.6 * this.sc, this.home.z), { count: 12, color: 0xffffff }); }
+    this.telegraph(0);
     const q = (c - b) / (L - b), r = 1.2 * this.sc + (this.R - 1.2 * this.sc) * q;
-    if (this.ring) { this.ring.visible = true; this.ring.position.set(this.home.x, this.home.y + 0.35, this.home.z); this.ring.scale.set(r, r, 1); this.ring.material.opacity = 0.8 * (1 - q * 0.6); }
-    const p = this.ctx.player; if (p && !p.dead) { const d = Math.hypot(p.pos.x - this.home.x, p.pos.z - this.home.z); if (Math.abs(d - r) < 0.5 && p.pos.y < this.home.y + 0.75 && p.pos.y > this.home.y - 0.5) this.hurtPlayer(1, 1.2, _a.set(this.home.x, p.pos.y, this.home.z)); }
+    if (!this._fired) {
+      this._fired = true; this.wave = startPulse(this, r);
+      this.sfx('whistle', { pitch: 0.7, volume: 0.6 });
+      this.fx('poof', _a.set(this.home.x, this.home.y + 2.6 * this.sc, this.home.z), { count: 12, color: 0xffffff });
+    } else if (changed || (this.wave.orbit?.rays && r < this.wave.r)) {
+      // Surface rays advance outwards. A reversed clock retraces from
+      // the source, keeping the once-per-pulse contact latch.
+      const hit = this.wave.hit; this.wave = startPulse(this, r); this.wave.hit = hit;
+    }
+    const p = this.ctx.player;
+    if (drawPulse(this, this.wave, this.ring, p?.dead ? null : p, r))
+      this.hurtPlayer(1, 1.2, _a.set(this.home.x, p.pos.y, this.home.z));
+    this.ring.material.opacity = 0.8 * (1 - q * 0.6);
   }
   onStomp() { this.clangStomp(4); }
 }
@@ -399,7 +445,7 @@ export const CLOCKWORK = [
   cw({ id: 'gulch_cw_signal_arm', label: 'Signal Arm', touch: 'X', structural: true, sizeClass: 'normal', role: 'timing gate', size: [1, 3.2, 1], scaleMode: 'none', tags: ['semaphore', 'signal', 'rail', 'gate', 'barrier'],
     description: 'A railway semaphore with a long striped arm. While its lamp is green the arm points up (pass); then it drops level across the path at hip height and shoves anyone in the way. Its arm points along local +X.',
     props: { reach: CN('Arm length (m)', 4, 1, 16, 0.5, 'How far across the path the arm reaches'), open: CN('Open (s)', 2, 0.3, 20, 0.1, 'Seconds the arm stays up'), closed: CN('Closed (s)', 1.5, 0.3, 20, 0.1, 'Seconds the arm stays down') },
-    buildMesh: buildSignal, create: (part, ctx) => new SignalArm(part, ctx), editorGizmo: (part) => gLine([[0, 1.6, 0], [num(part.props?.reach, 4), 1.6, 0]], 0xff6b6b) }),
+    buildMesh: buildSignal, create: (part, ctx) => new SignalArm(part, ctx), editorGizmo: (part) => gLine([[0, GATE_HEIGHT, 0], [num(part.props?.reach, 4), GATE_HEIGHT, 0]], 0xff6b6b) }),
   cw({ id: 'gulch_cw_stamp_mill', label: 'Stamp Mill', touch: 'X', structural: true, sizeClass: 'giant', role: 'ceiling crusher', tier: 2, size: [7, 5.2, 1.6], scaleMode: 'none', tags: ['stamps', 'crusher', 'mine', 'press', 'sequence'],
     description: 'A towering ore-stamp battery: heavy iron stamps lift on a cam and slam down one by one in the order you set. Read the rhythm and dash under each stamp as it rises.',
     props: { count: CN('Stamps', 4, 1, 8, 1, 'How many stamps side by side (1.4 m apart, along X)'), order: CT('Order', '0123', 'Digits: the slot of each stamp in the drop sequence (equal digits drop together)'), stepTime: CN('Step (s)', 0.6, 0.15, 5, 0.05, 'Time between stamps') },

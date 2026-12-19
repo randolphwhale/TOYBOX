@@ -516,8 +516,9 @@ export class World {
     // Three.js converts Euler angles to a quaternion even on a repeated write.
     if(e.towerBasis){o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(e.towerBasis)}
     else if(e.arenaMark)o.quaternion.fromArray(e._colTilt);
-    else if(e.gravityFrame){
-      o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(e.gravityFrame.q);e._oriented=true;
+    else if(e.carriedBy ? e.carriedBy.gravityFrame : e.gravityFrame){
+      const frame = e.carriedBy ? e.carriedBy.gravityFrame : e.gravityFrame;
+      o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(frame.q);e._oriented=true;
     }else if(e._oriented){o.rotation.set(0,e.yaw,0);e._oriented=false}
     else if(o.rotation.y !== e.yaw)o.rotation.y = e.yaw;
     const s = e.scale, v = e.visScale;
@@ -749,12 +750,20 @@ export class World {
       if (dt > 0) for (let i = 0; i < n; i++) this._substep(h, i === 0);
     }
     // per render frame
-    for (const e of this._liveEntities()) if (!e._static && e.alive !== false) this._place(e);
     const p = this.player;
+    if (p?.loadout?.carry?.item) p.loadout.carry.place(p.gravityFrame);
+    for (const e of this._liveEntities()) if (!e._static && e.alive !== false) this._place(e);
     if (p) { try { if(this.gravity)this.gravity.drawPlayer(dt);else p.frameUpdate(dt); } catch (e) { console.error(e); } }
     if(p?._laneOffset){
-      p.model.root.position.add(p._laneOffset);
-      if(p.model.shadow?.visible)p.model.shadow.position.add(p._laneOffset);
+      // A return interpolation belongs to the whole group, never to collision.
+      p.loadout?.carry?.item?.object3D?.position.add(p._laneOffset);
+      p.mounted?.object3D?.position.add(p._laneOffset);
+      // PlayerModel keeps its last pose on a paused frame. Other actors
+      // have just been placed afresh even if no simulation time elapsed.
+      if (dt>0) {
+        p.model.root.position.add(p._laneOffset);
+        if(p.model.shadow?.visible)p.model.shadow.position.add(p._laneOffset);
+      }
     }
     updatePassages(this,p,dt);
     const eyes=this.ctx.firstPerson?.prepare(dt,cameraInput);
@@ -835,8 +844,20 @@ export class World {
     // 4. contacts, sensors, hazards, actors (mounted players are not moved by moveBody: query overlaps directly)
     if (p && !this._pBody && (p.mounted || p.held) && !p.dead && p.pos) {
       this._ovOpts.ignore = p.mounted || null;
-      const list2 = (p.gravityFrame?.space.col||this.col).overlapCylinder(p.gravityFrame?p.pos.clone().applyQuaternion(p.gravityFrame.inv):p.pos, p.radius ?? 0.4, p.height ?? 1.6, MASK.SENSOR | MASK.WATER | MASK.HAZARD, this._ovOpts);
+      const f = p.gravityFrame, col = f?.space.col || this.col;
+      const at = f ? _v.copy(p.pos).applyQuaternion(f.inv) : p.pos;
+      const list2 = col.overlapCylinder(at, p.radius ?? 0.4, p.height ?? 1.6, MASK.SENSOR | MASK.WATER | MASK.HAZARD, this._ovOpts);
       for (const c of list2) if (!c.solid) this._pOverlaps.add(c);
+      // Mounted movement skips the player's body. A low hazard can catch
+      // the kart without touching its seated rider. Union by collider so
+      // tall flames still count once. Ordinary sensors stay rider-only.
+      const kart = kartOf(p);
+      if (kart) {
+        const sole = f ? _v.copy(kart.pos).applyQuaternion(f.inv) : kart.pos;
+        const b = kart.body;
+        const hazards = col.overlapCylinder(sole, b.radius, b.height, MASK.HAZARD, this._ovOpts);
+        for (const c of hazards) if (!c.solid && c.flags.hazard) this._pOverlaps.add(c);
+      }
       this._pBody = this._pOverlaps.size ? { mounted: true } : null;
     }
     if (p) this._routePlayer(p);

@@ -101,5 +101,5 @@ export function flipTour(){
  for(const x of [-4,4])for(const z of [-1.5,-3])add('coin',[x,.35,z]);
  for(let x=-3;x<=3;x+=1.5)add('coin',[x,.35,-4]);
  add('goal_star',[9,.25,0]);
- return {name:'The Hidden Bend',version:1,parts,settings:{sky:'day'},ext:{view:{preset:'side',side:{flip:true,axis:90,dist:14}}}};
+ return {name:'The Hidden Bend',version:1,parts,settings:{sky:'day'},ext:{view:{preset:'side',side:{flip:true,steadyFlip:true,flipPitch:65,axis:90,dist:14}}}};
 }

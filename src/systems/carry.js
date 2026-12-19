@@ -5,6 +5,7 @@
 // Throw: aim ray direction while aiming, else facing + 25 deg lob (soft auto-aim toward an enemy in a 30 deg cone).
 // F3: aimed throws use the aim service's ballistic solver (systems/aim.js solveBallistic) onto the crosshair point.
 import * as THREE from 'three';
+import { carryBob, carryOffset } from '../play/player/sockets.js';
 import { solveBallistic } from './aim.js';
 
 const _v = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -63,6 +64,14 @@ export class Carry {
     const it = this.item; if (!it) return null;
     this.item = null;
     it.carriedBy = null;
+    // Its last free frame may be on another surface. The release socket is
+    // already expressed in the carrier's frame, so keep the feet there.
+    if (it.rec?.localGravity) {
+      it._propFrameReady = false;
+      it.body.grounded = false;
+      it.body.groundCollider = null;
+      it.wake?.();
+    }
     try { it.setCollidersEnabled?.(true); } catch (e) {}
     this.player.model?.setCarry?.(null);
     return it;
@@ -152,15 +161,17 @@ export class Carry {
     const it = this.item; if (!it) return;
     if (it.alive === false || it._goneT > 0 || it.carriedBy !== this.player) { this.release(); return; }
     this.t += dt;
-    const p = this.player, s = p.scale || 1;
-    const r = it.rec?.radius ?? 0.4, h = it.body?.height ?? r * 2;
-    if (this.mode === 'hand') {
-      const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), d = (p.radius ?? 0.4) + r * 0.8;
-      it.pos.set(p.pos.x + fx * d, p.pos.y + 0.55 * s - h * 0.35, p.pos.z + fz * d);
-    } else {
-      const bob = p.grounded ? Math.abs(Math.sin((p.model?.phase ?? 0))) * 0.04 : 0;
-      it.pos.set(p.pos.x, p.pos.y + 1.72 * s + bob, p.pos.z);
-    }
+    this.place();
+  }
+  // The loadout ticks before movement. Reattach after the last substep so
+  // rendering, throwing and clearance never use yesterday's socket.
+  place(frame = null) {
+    const it = this.item, p = this.player;
+    if (!it || it.carriedBy !== p) return;
+    const bob = p.grounded ? Math.abs(Math.sin(p.model?.phase ?? 0)) * carryBob : 0;
+    carryOffset(p, it, p.yaw, bob, it.pos);
+    if (frame) it.pos.applyQuaternion(frame.q);
+    it.pos.add(p.pos);
     it.yaw = p.yaw;
     it.body.vel.set(0, 0, 0);
   }

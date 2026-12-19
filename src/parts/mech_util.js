@@ -55,6 +55,13 @@ export function distToPlayer(ctx, pt) {
   return Math.hypot(pt.x - p.pos.x, pt.y - y, pt.z - p.pos.z) - r;
 }
 
+// Normalised extension, with independent travel times in each direction.
+// A held signal stays exactly at its stop. Deciding by target > position
+// instead made a full stroke bounce back and replay its impact each tick.
+export function strokeStep(position, extend, dt, outTime, backTime=outTime) {
+  return extend ? Math.min(1, position + dt/outTime) : Math.max(0, position - dt/backTime);
+}
+
 // ---------- base class ----------
 // Mech: Entity with a clock, child refs from buildMesh (object3D.userData.refs), player-on-top detection and helpers.
 export class Mech extends Entity {

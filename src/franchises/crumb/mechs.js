@@ -9,7 +9,7 @@ import { box, cyl, sensor, sensorCyl, waterVolume, hazardVolume, ramp, oneWay } 
 import { crushPlayer } from '../../systems/hazards.js';
 import { Mech, num, bool, str, chan, hurtPlayer, spawnPart, liveSet, chanColor, capsuleHitsPlayer, despawn, toWorld } from '../../parts/mech_util.js';
 import { K, C, emis, glass, hobRing, butterPat, cookie, toastSlice, kettleMesh, rollingPinMesh, whiskMesh, spoonMesh, sugarCube, ball, cylC, coneC, named } from './models.js';
-import { heatAt, addHeat } from './heat.js';
+import { heatAtLocal, addHeat } from './heat.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _l = new THREE.Vector3();
 // allocation-free local -> world point
@@ -35,21 +35,27 @@ function struckBy(ent, ctx, r = 1.4, cy = 0.5) {
 // heat-reactive base: samples the heat field (+ elemental hits) every 0.25 s
 class HeatMech extends Mech {
   constructor(part, ctx) { super(part, ctx); this.heat = 0; this.bonus = 0; this._ht = Math.random() * 0.25; this.flammable = false; }
-  sampleHeat(dt, ctx, y = 0.6) { if ((this._ht -= dt) <= 0) { this._ht = 0.25; this.heat = heatAt(ctx, this.world(0, y, 0)); } this.bonus *= Math.max(0, 1 - dt * 0.8); return this.heat + this.bonus; }
+  sampleHeat(dt, ctx, y = 0.6) { if ((this._ht -= dt) <= 0) { this._ht = 0.25; this.heat = heatAtLocal(ctx, this.world(0, y, 0)); } this.bonus *= Math.max(0, 1 - dt * 0.8); return this.heat + this.bonus; }
   onElement(el) { if (el === 'fire') this.bonus = Math.min(3, this.bonus + 1.5); else if (el === 'ice') this.bonus = Math.max(-3, this.bonus - 1.5); }
   onHit(hit) { const el = hit?.element || hit?.kind; if (el === 'fire' || el === 'ice') this.onElement(el); }
 }
 
 // ============================================================ 1. HOB (signature: channel-lit burner = heat source)
 class Hob extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.on = false; this.cold = this.object3D.getObjectByName('cold'); this.hot = this.object3D.getObjectByName('hot'); this.glowD = this.object3D.getObjectByName('glowD'); this.heatR = num(part, 'radius', 4); this.lvl = 0; addHeat(ctx, this); this.vis(false); }
+  constructor(part, ctx) { super(part, ctx); this.surfaceFixture = true; this.on = false; this.cold = this.object3D.getObjectByName('cold'); this.hot = this.object3D.getObjectByName('hot'); this.glowD = this.object3D.getObjectByName('glowD'); this.heatR = num(part, 'radius', 4); this.lvl = 0; addHeat(ctx, this); this.vis(false); }
   heatPower() { return this.alive === false ? 0 : this.lvl * num(this.part, 'power', 1.2); }
-  heatPos() { return wp(this, 0, 0.5, 0, this._hp || (this._hp = new THREE.Vector3())); }
+  heatPos() {
+    const out = this._hp ??= new THREE.Vector3(), g = this.ctx.worldRef?.gravity;
+    if (!g?.aimPoint) return wp(this, 0, 0.5, 0, out);
+    g.aimPoint(this, 0.5 * (this.scale?.y ?? 1), out);
+    return g.inFrame ? out.applyQuaternion(g.inFrame.q) : out;
+  }
   isOn(ctx) { const ch = str(this.part, 'channel', ''); if (!ch) { const per = num(this.part, 'period', 0); return per > 0 ? (this.t % per) < per * 0.5 : true; } return sig(ctx, ch) !== bool(this.part, 'invert', false); }
   vis(on) { if (this.cold) this.cold.visible = !on; if (this.hot) this.hot.visible = on; if (this.glowD) this.glowD.visible = on; }
   step(dt, ctx) {
     const on = this.isOn(ctx);
-    if (on !== this.on) { this.on = on; this.vis(on); this.setColEnabled(1, on); this.sfx(on ? 'fire' : 'switch', { volume: 0.5 }); if (on) this.burst('fire', this.world(0, 0.4, 0), { count: 8 }); }
+    this.setColEnabled(1, on);
+    if (on !== this.on) { this.on = on; this.vis(on); this.sfx(on ? 'fire' : 'switch', { volume: 0.5 }); if (on) this.burst('fire', this.world(0, 0.4, 0), { count: 8 }); }
     this.lvl += ((on ? 1 : 0) - this.lvl) * Math.min(1, dt * 3);
     if (on && Math.random() < dt * 6) this.burst('ember', this.world((Math.random() - 0.5) * 1.6, 0.4, (Math.random() - 0.5) * 1.6), { count: 1, color: C.ember });
     if (this.glowD) this.glowD.scale.setScalar(0.9 + Math.sin(this.t * 8) * 0.05);
@@ -171,7 +177,7 @@ export const freezerVent = mech('crumb_freezer_vent', 'Freezer Vent', 'SIGNATURE
 
 // ============================================================ 7. THERMOMETER (heat -> channel)
 class Thermometer extends HeatMech {
-  constructor(part, ctx) { super(part, ctx); this.bar = this.object3D.getObjectByName('bar'); this.on = false; }
+  constructor(part, ctx) { super(part, ctx); this.surfaceFixture = true; this.bar = this.object3D.getObjectByName('bar'); this.on = false; }
   step(dt, ctx) {
     const h = this.sampleHeat(dt, ctx, 0.4); const thr = num(this.part, 'threshold', 0.5); const cold = str(this.part, 'mode', 'hot') === 'cold';
     const on = cold ? h < -thr : h > thr; const ch = chan(this.part);
@@ -187,7 +193,7 @@ export const thermometer = mech('crumb_thermometer', 'Thermometer', 'Reads the H
 
 // ============================================================ 8. KETTLE GEYSER (heat it -> steam launch)
 class KettleGeyser extends HeatMech {
-  constructor(part, ctx) { super(part, ctx); this.press = 0; this.blowT = 0; this.lid = this.object3D.getObjectByName('lid'); }
+  constructor(part, ctx) { super(part, ctx); this.surfaceFixture = true; this.press = 0; this.blowT = 0; this.lid = this.object3D.getObjectByName('lid'); }
   step(dt, ctx) {
     const h = this.sampleHeat(dt, ctx, 0.3); const per = num(this.part, 'period', 0); const ch = str(this.part, 'channel', '');
     const heating = h > 0.35 || (ch && sig(ctx, ch)) || (per > 0 && !ch);

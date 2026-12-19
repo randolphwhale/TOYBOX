@@ -81,6 +81,7 @@ const VEHICLE_DEFS = [
   ['aim', 'Turret aim', 'Aim a turret or mount attack', 'Combat'],
   ['trick', 'Trick', 'Ramp trick in the air; barrel roll when flying', 'Extras'],
   ['lookBack', 'Look back', 'Rear view while held', 'Camera'],
+  ['flipView', 'Flip 2D / 3D', 'Change depth on a mount when enabled by the course', 'Extras'],
   ['whistle', 'Horn', 'Sound the horn or call', 'Extras'],
   ['lookLeft', 'Look left', 'Offset the camera left; it swings back behind the ride', 'Camera'], ['lookRight', 'Look right', 'Offset the camera right; it swings back behind the ride', 'Camera'],
   ['lookUp', 'Look up', 'Tilt the camera up', 'Camera'], ['lookDown', 'Look down', 'Tilt the camera down', 'Camera'],
