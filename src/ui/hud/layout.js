@@ -143,6 +143,13 @@ export class HudLayout {
         // the centre column may only be as wide as the space between the corner stacks (boss bar, toasts shrink to it)
         let l = 0, r = vw; for (const s of side) { if (s.top > 200) continue; if (s.cx < vw / 2) l = Math.max(l, s.right); else r = Math.min(r, s.left); }
         this.setVar('--hz-tc-w', Math.max(300, Math.floor(Math.min(r - vw / 2, vw / 2 - l) * 2 - 24)) + 'px');
+        // Toasts float above play. The minimum width of a centred boss
+        // meter cannot also reserve their space on an asymmetric HUD.
+        const gap=r-l-32, width=Math.min(520,vw*.46,Math.max(120,gap));
+        const x=gap>=120?Math.min(r-16-width/2,Math.max(l+16+width/2,vw/2)):vw/2;
+        this.setVar('--hz-toast-x',Math.round(x)+'px');
+        this.setVar('--hz-toast-w',Math.floor(width)+'px');
+        this.setVar('--hz-toast-min',Math.ceil(gap>=120?0:Math.max(0,...side.map(s=>s.bottom+8)))+'px');
       }
       for (const [slot, sel, test, always] of Z.items) {
         // Don't reset a raised strip to the baseline to measure it on

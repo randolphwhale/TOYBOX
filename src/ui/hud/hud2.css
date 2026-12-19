@@ -275,7 +275,7 @@
 #ui .r2-top { top: var(--hz-r2top, 6px); }
 #ui .m2-top { top: var(--hz-m2top, 6px); }
 #ui .w3cs .wave { top: var(--hz-wave, 74px); background: var(--hz-ink); backdrop-filter: blur(4px); border-radius: 18px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12); }
-.hud .hud-toasts { top: var(--hz-toasts, 90px); }
+.hud .hud-toasts { top:max(var(--hz-toast-min,0px),var(--hz-toasts,90px)); left:var(--hz-toast-x,50%); width:var(--hz-toast-w,max-content) }
 body > div:has(> div > span[data-s]) { top: var(--hz-hype, 64px) !important; font-family: var(--font) !important; }
 body > div:has(> div > span[data-s]) > div:first-child { background: rgba(30, 34, 60, 0.62) !important; border: 2px solid #ffc61a !important; border-radius: 18px !important; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12) !important; font-weight: 900; }
 /* centre banners sit below the top stack */
@@ -420,7 +420,7 @@ body > div:has(> div > span[data-s]), body > div[style*="bottom: 118px"], body >
 .hud kbd.hz-k, #ui .r2-btns kbd, #ui .m2-btns kbd { display: inline-block; margin-left: 8px; padding: 0 6px; min-width: 20px; border-radius: 6px; background: rgba(0, 0, 0, 0.18); color: inherit; font: 900 11px/18px var(--font); border: 0; box-shadow: none; vertical-align: 1px; }
 /* a party round shows its own big round clock: the plain elapsed-time counter steps aside (a level time limit stays) */
 #ui:has(.w6pp.on) .hud .hud-timer:not(.limit) { display: none; }
-.hud .hud-toast { max-width: min(520px, 46vw, var(--hz-tc-w, 520px)); text-align: center; }
+.hud .hud-toast { max-width: min(520px, 46vw, var(--hz-toast-w, 520px)); text-align: center; box-sizing:border-box; overflow-wrap:anywhere }
 
 /* =====================================================================================================================
    V2-10 HUD shell additions
@@ -460,7 +460,7 @@ html.hz-nogoals .hx-obj { display: none; }
 .hud:has(.hz-knack.on) .hud-toasts { transition: none; }
 /* Reserve the title and subtitle immediately, before the layout observer runs. */
 .hud:has(.hx-boss.on) .hud-toasts {
-  top: max(var(--hz-toasts, 90px), calc(var(--hz-boss, 64px) + 88px));
+  top: max(var(--hz-toast-min,0px),var(--hz-toasts, 90px), calc(var(--hz-boss, 64px) + 88px));
   transition: none;
 }
 
