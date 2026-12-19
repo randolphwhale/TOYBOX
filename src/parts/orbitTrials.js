@@ -66,10 +66,13 @@ export function trialLevel(type,shape){
   const solar=type==='dune_pharaoh_solstice',tower=type==='volt_overlord_mainframe',injury=type==='cloud_admiral_cumulo'||bat||baron||solar||tower||type==='crumb_head_chef';
   add('start',start);
   add(bat?'gear_champ_baseball_bat':baron?'gear_star_rocket_pod':solar||tower?'gear_gallery_prism':'gear_gallery_six',start.slice());
-  if(moon)add('gravity_planet',[0,-r,0],{enemies:true},[2,2,2]);
-  else add('cylinder',[0,-r,0],{wrapGravity:true,wrapEnemies:true},[16,16,16]);
+  // The spiral rises 12.1 m from its tangent plane. Leave room above
+  // its outer corner for a held bounce, including high-altitude fade.
+  // Keep this local to the starter. A maker's field still ends where set.
+  if(moon)add('gravity_planet',[0,-r,0],tower?{enemies:true,reach:22}:{enemies:true},[2,2,2]);
+  else add('cylinder',[0,-r,0],{wrapGravity:true,wrapEnemies:true,...(tower?{wrapReach:22}:{})},[16,16,16]);
   const ship=type==='cloud_admiral_cumulo',orbit=ship?r+4:r;
-  add(type,[orbit*Math.cos(a),0,orbit*Math.sin(a)],{dropStar:true,loot:'goal_star'},[1,1,1],ship?90:0);
+  add(type,[orbit*Math.cos(a),0,orbit*Math.sin(a)],{dropStar:true,loot:'goal_star',...(tower?{catwalkWidth:3.2}:{})},[1,1,1],ship?90:0);
   for(const [n,d,h] of [[6,tower?7:5,.3],[12,8,.2]])for(let j=0;j<n;j++){
    const y=d*Math.sin(j*2*Math.PI/n),z=d*Math.cos(j*2*Math.PI/n);
    const pos=[Math.sqrt((r+h)**2-z*z-(moon?y*y:0)),y,z];

@@ -576,23 +576,42 @@ class Mainframe extends VoltEnemy {
   constructor(part, ctx) {
     super(part, ctx, { radius: 2.2, height: 6, hp: 12, gravity: 0, stompable: true, contactDamage: 0 }); this.noPhysics = true; this.heavy = true; this.isBoss = true; this.alwaysActive = true;
     this.maxHp = 12; this.hp = 12; this.phase = 0; this.nodes = new Set(); this.shielded = true; this.cd = 3; this.sweepT = 0; this.spawned = false; this.minions = 0; this.started = false; this.hitT = 0;
-    this.levels = [3, 7, 11]; // node ledge heights
   }
   setup() {
-    this.spawned = true; const H = this.pos.y; this.ledges = [];
-    // spiral catwalks around the tower (climb!): 8 ledges over 1.5 turns
+    this.spawned = true;
+    this.ledges = [];
+    const width = Math.max(1.5, Math.min(3.6, +this.part.props?.catwalkWidth || 1.5));
+    // Keep the length radial. Its inner end carries the node, leaving
+    // a separate outside route for players jumping up the spiral.
     for (let i = 0; i < 8; i++) {
-      const a = this.yaw + (i / 8) * Math.PI * 3; const rr = 5.2; const y = H + 1.6 + i * 1.5; this.ledges.push({ a, y });
-      spawnPart(this.ctx, 'volt_catwalk', V(this.pos.x + Math.sin(a) * rr, y, this.pos.z + Math.cos(a) * rr), a + Math.PI / 2);
+      const a = this.yaw + i * Math.PI * 3 / 8;
+      const y = this.pos.y + 1.6 + i * 1.5;
+      const pos = V(this.pos.x + Math.sin(a) * 5.2, y, this.pos.z + Math.cos(a) * 5.2);
+      const deck = this.ctx.spawn('volt_catwalk', { pos, yawRad: a + Math.PI / 2, scale: [1, 1, width / 1.5] });
+      this.ledges.push({ a, y, deck });
     }
     this.spawnNodes();
   }
   spawnNodes() {
-    const H = this.pos.y; const n = 3 + Math.min(1, this.phase); const L = this.ledges || [];
-    const picks = [[1, 3, 5, 7], [2, 4, 6, 0], [3, 5, 7, 1]][this.phase % 3];
-    for (let i = 0; i < n; i++) { const ld = L[picks[i]] || { a: this.yaw + i * 2, y: H + 1 }; const a = ld.a + 0.25; const rr = 3.7;
-      const node = spawnPart(this.ctx, 'volt_power_node', V(this.pos.x + Math.sin(a) * rr, ld.y + 0.2, this.pos.z + Math.cos(a) * rr), a);
-      if (node) { node.boss = this; node.hp = 3 + this.phase; this.nodes.add(node); } }
+    const g = this.ctx.worldRef?.gravity;
+    const picks = [[1, 3, 5], [2, 4, 6, 0], [3, 5, 7, 1]][this.phase % 3];
+    for (const index of picks) {
+      const { deck, a } = this.ledges[index];
+      if (!deck) continue;
+      // A hit can be delivered in the attacker's frame, or with no
+      // temporary frame at all. The actual ledge owns the socket.
+      const offset = V(-1.35 * Math.sin(a), .15, -1.35 * Math.cos(a));
+      const q = deck.towerBasis;
+      if (q) offset.applyQuaternion(q);
+      if (g?.inFrame) offset.applyQuaternion(g.inFrame.inv);
+      const foot = g ? g.aimPoint(deck, 0, V()) : deck.pos.clone();
+      const node = spawnPart(this.ctx, 'volt_power_node', foot.add(offset), a);
+      if (!node) continue;
+      if (q) node._deckFrame = node.towerBasis = q.clone();
+      node.boss = this;
+      node.hp = node.maxHp = 3 + this.phase;
+      this.nodes.add(node);
+    }
     this.shielded = true; if (this.rig.shield) this.rig.shield.visible = true;
   }
   nodeDown(n) { this.nodes.delete(n); if (this.nodes.size === 0) { this.shielded = false; if (this.rig.shield) this.rig.shield.visible = false; toast(this.ctx, 'Shield DOWN! Strike the core!'); this.sfx('unlock'); this.coreT = 10; } else toast(this.ctx, `Power node down (${this.nodes.size} left)`); }
@@ -642,6 +661,8 @@ class Mainframe extends VoltEnemy {
   }
 }
 export const mainframe = E({ id: 'volt_overlord_mainframe', label: 'Overlord MAINFRAME', description: 'BOSS. A server-tower tyrant: climb its spiral catwalks and smash the glowing power nodes to drop its shield, then strike the core. Sweeping lasers + drone minions', size: [4.4, 12, 4.4], scaleMode: 'none', tier: 3, boss: true, tags: ['enemy', 'boss', 'tower', 'robot'],
+  props: { catwalkWidth: { type: 'number', label: 'Catwalk width (m)', default: 1.5, min: 1.5, max: 3.6, step: .1,
+    tip: 'Wider steps give more room to land and run past the power nodes. Leave clear space above the top step for jumps.' } },
   buildMesh(part, kit) {
     const { F, r } = rigOf(kit, 6, 13); r.inner.add(F.panel(4.4, 1, 4.4, 'asphalt', 0.15));
     const tower = F.panel(3.2, 11, 3.2, 'dark', 0.2); r.inner.add(tower);
