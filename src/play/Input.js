@@ -10,7 +10,7 @@
 // Fields (kept from v2):
 //   move:{x,z}            x right, z forward, |move|<=1, raw (NOT camera relative); opposite keys: the LAST pressed wins
 //   moveTap:{x,z}         move EDGE for one frame (a tap shorter than a frame still registers)
-//   jump crouch action attack aim cast swap drop whistle: {pressed, held, released}   respawn: {pressed, held, progress 0..1}
+//   jump crouch action attack aim reload cast swap drop whistle: {pressed, held, released}   respawn: {pressed, held, progress 0..1}
 //   spellSel (-1 | 0..5, edge), spellCycle (0 | +-1, edge), look:{dx,dy} (legacy camera pixels, see foldKeys), zoom (legacy:
 //   wheel delta + held zoom keys, positive = out), usingGamepad, lookActive, enabled
 // New fields (v3):
@@ -53,12 +53,12 @@ const isText = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' 
 const BROWSER_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Enter']);
 
 // facade buttons (pressed / held / released); respawn and swap have their own hold logic
-export const BUTTONS = ['jump', 'crouch', 'action', 'respawn', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'recentre', 'tiptoe', 'trick', 'lookBack', 'zoomIn', 'zoomOut', 'decorate', 'flipView'];
+export const BUTTONS = ['jump', 'crouch', 'action', 'respawn', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'recentre', 'tiptoe', 'trick', 'lookBack', 'zoomIn', 'zoomOut', 'decorate', 'flipView', 'reload'];
 const LATCHED = new Set([...BUTTONS, 'pause']);
 const SPELL = { spell1: 0, spell2: 1, spell3: 2, spell4: 3, spell5: 4, spell6: 5 };
 const MOVE_TAP = { up: ['z', 1], down: ['z', -1], left: ['x', -1], right: ['x', 1] };
 // record / replay bit order (dev/qa/replay.mjs uses the first ten)
-export const SNAP_BITS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn', 'recentre', 'tiptoe', 'trick', 'lookBack', 'flipView'];
+export const SNAP_BITS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn', 'recentre', 'tiptoe', 'trick', 'lookBack', 'flipView', 'reload'];
 
 // R2 polish: an interaction that USES a button press must consume it, so the same press does not also reach the hero
 // (E next to a lever used to flip it AND dive). consumePress(inp, 'action') returns true once per press and clears it.
@@ -503,12 +503,21 @@ export class Input {
       if (start && !this._padPrev._start && (this.enabled || uiAnyOpen())) this._padPause();
       this._padPrev._start = start;
       padHeld.whistle = bt(11);
-      if (bt(12)) zoom -= 900 * dt; if (bt(13)) zoom += 900 * dt;
+      if (bt(12)) zoom -= 900 * dt;
+      // A first-person lens has no follow distance. Its unused zoom-out
+      // button reloads a held magazine, leaving both Interact keys intact.
+      const kit=this.player?.ctx;
+      const reload=kit?.firstPerson?.active&&!kit.borrow?.host&&kit.equipment?.activeRec?.clip>0;
+      if(bt(13)&&!this._padPrev._down)this._padReload=reload;
+      this._padPrev._down=bt(13);
+      if (bt(13)&&!this._padReload) zoom += 900 * dt;
+      padHeld.reload=!!this._padReload&&bt(13)&&!!reload;
+      if(!reload)this._padReload=false;
       const dl = bt(14), dr = bt(15);
       if (dl && !this._padPrev._dl) this._cycleLatch = -1;
       if (dr && !this._padPrev._dr) this._cycleLatch = 1;
       this._padPrev._dl = dl; this._padPrev._dr = dr;
-      const PB = ['jump', 'attack', 'action', 'crouch', 'aim', 'cast', 'respawn', 'whistle'];
+      const PB = ['jump', 'attack', 'action', 'crouch', 'aim', 'cast', 'respawn', 'whistle', 'reload'];
       if (this._padSync) { this._padSync = false; for (const n of PB) this._padPrev[n] = !!padHeld[n]; }
       for (const n of PB) {
         if (padHeld[n] && !this._padPrev[n]) { this._press(n, true); this.usingGamepad = true; }
@@ -591,6 +600,7 @@ export class Input {
     this._untilUp ||= new Set();
     for (const key of keys) {
       const b = this[key];
+      if(!b)continue;
       if (b.held) this._untilUp.add(key);
       b.held = b.pressed = b.released = false;
     }
