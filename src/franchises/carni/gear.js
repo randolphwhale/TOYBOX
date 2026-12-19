@@ -1,3 +1,4 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
 // carni gear: projectiles + weapons/tools (defineWeapon). Juggling Clubs (three in the air = triple damage), Ring Toss
 // (binds foes), Confetti Cannon, Balance Pole (wide sweeps + steadier footing), Squirt Daisy, Unicycle (back: fast, poor
 // brakes), Winding Mallet (blunt: winds keys twice per hit), Ringmaster's Cane (grapple), Big Top Parasol (glider),
@@ -56,9 +57,11 @@ export const jugglingClubs = W({ id: 'carni_juggling_clubs', family: 'returners'
   onUse: (p, ctx, aim) => {
     const S = ctx._carniClubs || (ctx._carniClubs = new Set()); for (const e of S) if (!e || e.alive === false) S.delete(e);
     if (S.size >= 3) { sfx(ctx, 'empty', p.pos, { pitch: 1.4 }); return; }
-    const d = aimDir(p, aim, _a); const e = ctx.combat?.fire('carni_club', { from: chest(p, _b), dir: d.clone(), owner: p }); if (!e) return; S.add(e);
+    const e = ctx.combat?.fire('carni_club',weaponShot(ctx,p,chest(p,_b),aimDir(p,aim,_a).clone()));
+    if (!e) return;
+    e.jugglePower=e.damageMul??1;S.add(e);
     sfx(ctx, 'swing', p.pos, { pitch: 1.3 + S.size * 0.15 });
-    if (S.size === 3) { for (const c of S) c.damageMul = 3; fx(ctx, 'sparkle', chest(p), { count: 16, color: C.bulb }); sfx(ctx, 'cheer', p.pos, { pitch: 1.4, volume: 0.6 }); tellOnce(ctx, 'juggle', 'Triple juggle! All three clubs hit for TRIPLE damage'); }
+    if (S.size === 3) { for (const c of S) c.damageMul = 3*c.jugglePower; fx(ctx, 'sparkle', chest(p), { count: 16, color: C.bulb }); sfx(ctx, 'cheer', p.pos, { pitch: 1.4, volume: 0.6 }); tellOnce(ctx, 'juggle', 'Triple juggle! All three clubs hit for TRIPLE damage'); }
     p.model?.throwAnim?.();
   },
   buildMesh: (kit) => clubsMesh(kit) });

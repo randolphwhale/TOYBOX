@@ -1,3 +1,4 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
 // realm gear: projectiles + swords, polearms, axes, hammers, bows, shields, wands & staves (defineWeapon/defineProjectile).
 // Weapon meshes: built upright (grip at origin, business end toward +Y), ~1 m scale.
 import * as THREE from 'three';
@@ -166,7 +167,11 @@ const spinUse = (r, dmg, kind = 'slash') => (p, ctx) => {
 const castUse = (proj, n = 1, spread = 0, sfx = 'cast') => (p, ctx, aim) => {
   const from = front(p, 0.7, 1.1); let yaw = p.yaw;
   if (aim?.entity) yaw = Math.atan2(aim.entity.pos.x - p.pos.x, aim.entity.pos.z - p.pos.z);
-  for (let i = 0; i < n; i++) { const a = yaw + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); ctx.combat?.fire(proj, { from, dir: V(Math.sin(a), 0, Math.cos(a)), owner: p }); }
+  const dir=V(Math.sin(yaw),0,Math.cos(yaw));
+  for (let i = 0; i < n; i++) {
+    const offset=n>1?(i/(n-1)-.5)*spread:0;
+    ctx.combat?.fire(proj,weaponShot(ctx,p,from,dir,offset));
+  }
   fx(ctx, 'magic', from, { count: 6 }); snd(ctx, sfx, { pos: from }); p.model?.throwAnim?.();
 };
 const lungeUse = (range, dmg, kind, push = 9) => (p, ctx) => {

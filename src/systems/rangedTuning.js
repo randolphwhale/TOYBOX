@@ -53,3 +53,17 @@ export function rangedRecord(base,balance,tune){
   if(t?.shotZoom)rec.zoom=clamp((base.zoom||.72)*t.shotZoom,.2,1);
   return rec;
 }
+
+// A nonstandard weapon chooses its own projectile, sound, resource and
+// action timing. Its ray and multipliers still follow the equipped weapon.
+// Outside first person, retain shoulder convergence and native muzzle offsets.
+export function weaponShot(ctx,p,from,dir,across=0,lift=0){
+  const shot=ctx.firstPerson?.shot?.(p,across,lift);
+  if(shot)return shot;
+  const rec=ctx.equipment?.activeRec;
+  if(across||lift){
+    const width=rec?.spreadScale??1,yaw=Math.atan2(dir.x,dir.z)+across*width;
+    dir=dir.clone().set(Math.sin(yaw),dir.y+lift*width,Math.cos(yaw));
+  }
+  return {from,dir,owner:p,damageMul:rec?.shotScale??1};
+}

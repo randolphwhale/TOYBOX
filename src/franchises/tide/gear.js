@@ -1,3 +1,4 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
 // tide gear: projectiles (defineProjectile) + weapons/tools (defineWeapon). Cutlasses, rapier, pistols, blunderbuss,
 // harpoon grapple, anchor flail, trident, shovel, net thrower, keg launcher, parrot scout, spyglass, diving helm.
 import * as THREE from 'three';
@@ -134,8 +135,12 @@ export const blunderbuss = W({ id: 'tide_blunderbuss', label: 'Blunderbuss', kin
   onUse: (p, ctx, aim) => {
     const eq = ctx.equipment; if (eq?.ammo && eq.ammo('tide_blunderbuss') <= 0) { sfx(ctx, 'empty', p.pos); return; }
     if (eq?.addAmmo && Number.isFinite(eq.ammo('tide_blunderbuss'))) eq.addAmmo('tide_blunderbuss', -1);
-    const d = aimDir(p, aim, _a); const base = Math.atan2(d.x, d.z); const from = chest(p); const rng = ctx.rng || (() => 0.5); // seeded spread
-    for (let i = 0; i < 7; i++) { const a = base + ((i / 6 - 0.5) * 34 * Math.PI) / 180 + (rng() - 0.5) * 0.06; ctx.combat?.fire('tide_pellet', { from, dir: _b.set(Math.sin(a), d.y + (rng() - 0.5) * 0.1, Math.cos(a)), owner: p }); }
+    const {dir:d,from}=weaponShot(ctx,p,chest(p),aimDir(p, aim, _a));
+    const rng = ctx.rng || (() => 0.5); // seeded spread
+    for (let i = 0; i < 7; i++) {
+      const offset=((i/6-.5)*34*Math.PI)/180+(rng()-.5)*.06,lift=(rng()-.5)*.1;
+      ctx.combat?.fire('tide_pellet',weaponShot(ctx,p,from,d,offset,lift));
+    }
     fx(ctx, 'muzzle', from.clone().addScaledVector(d, 0.8), { count: 8, size: 1 }); fx(ctx, 'smoke', from.clone().addScaledVector(d, 0.9), { count: 6 }); sfx(ctx, 'blast', from);
     try { ctx.camera?.shake?.(0.25, 160); } catch (e) {}
     // recoil hop: shove back, and a little lift when airborne
@@ -177,7 +182,12 @@ export const anchorFlail = W({ id: 'tide_anchor_flail', label: 'Anchor Flail', k
 
 export const trident = W({ id: 'tide_trident', label: 'Tide Trident', kind: 'ranged', tier: 2, tags: ['spear', 'throw', 'shock', 'water'], description: 'Throw a trident; in water it crackles with shock and pierces 3 foes',
   fireRate: 1.6,
-  onUse: (p, ctx, aim) => { const wet = inWater(ctx, p); const d = aimDir(p, aim, new THREE.Vector3()); ctx.combat?.fire(wet ? 'tide_trident_shock' : 'tide_trident_bolt', { from: chest(p), dir: d, owner: p }); sfx(ctx, wet ? 'zap' : 'bow', p.pos); p.model?.throwAnim?.(); },
+  onUse: (p, ctx, aim) => {
+    const wet = inWater(ctx, p);
+    ctx.combat?.fire(wet ? 'tide_trident_shock' : 'tide_trident_bolt',
+      weaponShot(ctx,p,chest(p),aimDir(p,aim,new THREE.Vector3())));
+    sfx(ctx, wet ? 'zap' : 'bow', p.pos); p.model?.throwAnim?.();
+  },
   buildMesh: (kit) => tridentMesh(kit, T(kit)) });
 
 export const shovel = W({ id: 'tide_shovel', label: 'Treasure Shovel', kind: 'tool', tier: 0, tags: ['dig', 'treasure', 'spade'], description: 'Bonk foes, and dig up X-marks-the-spot for buried loot',

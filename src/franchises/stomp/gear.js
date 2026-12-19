@@ -1,3 +1,4 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
 // stomp gear: projectiles (defineProjectile) + weapons/tools (defineWeapon).
 // Monster-side: Lamp-post Club, Billboard Shield, Train Nunchuk, Wrecking-Ball Flail, Monster Claw Gloves.
 // Corps-side: Corps Blaster, Beam Bazooka, Hydrant Hose, Megaphone Cone, Rocket Fist, Shrink Ray Pistol, Jet Pack.
@@ -121,7 +122,13 @@ export const hydrantHose = W({ id: 'stomp_hydrant_hose', label: 'Hydrant Hose', 
   projectile: 'stomp_hose_water', fireRate: 9, auto: true, spread: 4, ammo: 120, sfx: 'splash', buildMesh: (kit) => hose(kit) });
 export const megaphoneCone = W({ id: 'stomp_megaphone', label: 'Megaphone Cone', kind: 'ranged', tier: 1, tags: ['sonic', 'shout', 'knockback'], description: '"PLEASE REMAIN CALM!" A sonic ring that knocks everything back',
   fireRate: 1.5,
-  onUse: (p, ctx, aim) => { const d = aimDir(p, aim, _a); for (let i = -1; i <= 1; i++) { const a = Math.atan2(d.x, d.z) + i * 0.25; ctx.combat?.fire('stomp_cone_wave', { from: chest(p, _b), dir: new THREE.Vector3(Math.sin(a), d.y, Math.cos(a)), owner: p }); } sfx(ctx, 'whistle', p.pos, { pitch: 0.6 }); fx(ctx, 'ring', chest(p), { size: 1.5, color: C.hazard }); },
+  onUse: (p, ctx, aim) => {
+    const d = aimDir(p, aim, _a);
+    for (let i = -1; i <= 1; i++) {
+      ctx.combat?.fire('stomp_cone_wave',weaponShot(ctx,p,chest(p,_b),d,i*.25));
+    }
+    sfx(ctx, 'whistle', p.pos, { pitch: 0.6 }); fx(ctx, 'ring', chest(p), { size: 1.5, color: C.hazard });
+  },
   buildMesh: (kit) => megaphone(kit) });
 export const rocketFistW = W({ id: 'stomp_rocket_fist', label: 'Rocket Fist', kind: 'ranged', tier: 2, tags: ['punch', 'robot', 'boomerang'], description: 'Super-robot spare part: launch your fist, it punches through foes and flies back',
   projectile: 'stomp_rocket_fist', fireRate: 1, sfx: 'thrust', buildMesh: (kit) => rocketGlove(kit) });
