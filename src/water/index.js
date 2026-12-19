@@ -39,7 +39,7 @@ const fin = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFin
 const V3 = () => ({ x: 0, y: 0, z: 0 });
 const _l = [0, 0], _q = [0, 0];
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3();
-const _scene = new THREE.Vector3(), _flow = new THREE.Vector3();
+const _scene = new THREE.Vector3(), _flow = new THREE.Vector3(), _delta=[0,0,0];
 const _cs = { dist: 0, n: { x: 0, y: 1, z: 0 } };
 export const LIQUID_DRAG = { water: 0, goo: 0.6, fizz: 0, ink: 0.15, soup: 0.3, lava: 0 };
 
@@ -143,9 +143,14 @@ function sampleImpl(ctx, pos, out, opts, col = ctx?.world?.collision) {
 function flowAt(ctx,c,pos,o){
   const f=c.original&&ctx.worldRef?.gravity?.inFrame;
   const source=c.original||c,at=f?_scene.copy(pos).applyQuaternion(f.q):pos;
-  if(source.velocityAt)source.velocityAt(at.x,at.z,_v);else _v.copy(source.vel||_v.set(0,0,0));
+  const dt=o.body?._waterStep;
+  if(source._prev&&dt>0&&source.pointDelta){
+    source.pointDelta(at.x,at.y,at.z,dt,_delta);
+    _v.fromArray(_delta).multiplyScalar(1/dt);
+  }else if(source.velocityAt)source.velocityAt(at.x,at.z,_v);
+  else _v.copy(source.vel||_v.set(0,0,0));
   const bw=o.body?.velW;
-  if(bw&&_v.lengthSq()<1e-8&&bw.lengthSq()>1e-8)_v.copy(bw);
+  if(!source._prev&&bw&&_v.lengthSq()<1e-8&&bw.lengthSq()>1e-8)_v.copy(bw);
   writeVector(o.vel,_v,f);
   if(source.currentWorld)source.currentWorld(_v);else _v.set(0,0,0);
   writeVector(o.current,_v);

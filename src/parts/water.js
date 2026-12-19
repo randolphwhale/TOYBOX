@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
 import { partYaw } from '../core/math.js';
-import { scaleOf, burst, toWorld } from '../gfx/partkit.js';
+import { scaleOf, burst } from '../gfx/partkit.js';
 import { waterCollider, tubeCurve } from '../water/index.js';
 import { WaterBody, hideEditorOnly } from '../water/body.js';
 import { waterMaterial, waterMesh, gridSurface, discSurface, polySurface, walls, rectPts, circlePts, seaSurface, blobSphere, tubeGeometry, mergeSimple, LIQUID_KEYS, liquidOf } from '../water/render.js';
@@ -225,14 +225,29 @@ const waterSea = {
 };
 
 // ---------------------------------------------------------------- zones
+const zoneUp=new THREE.Vector3(0,1,0),zoneQ=new THREE.Quaternion(),zoneV=new THREE.Vector3();
 class ZoneEntity extends Entity {
   constructor(part, ctx) {
     super(part, ctx); hideEditorOnly(this.object3D);
     this.zone = { owner: this, air: false, contains: (x, y, z) => this.contains(x, y, z), flow: (x, y, z, out) => this.flow(x, y, z, out) };
     this._off = ctx.water?.addZone?.(this.zone) || null;
   }
-  local(x, y, z, out) { const dx = x - this.pos.x, dz = z - this.pos.z, c = Math.cos(this.yaw), s = Math.sin(this.yaw); out[0] = dx * c - dz * s; out[1] = y - this.pos.y; out[2] = dx * s + dz * c; return out; }
-  toWorldDir(lx, ly, lz, out) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); out.x = lx * c + lz * s; out.y = ly; out.z = -lx * s + lz * c; return out; }
+  basis() {
+    zoneQ.setFromAxisAngle(zoneUp,this.yaw);
+    if(this._motionTilt)zoneQ.multiply(this._motionTilt.quaternion);
+    return zoneQ;
+  }
+  local(x,y,z,out) {
+    return zoneV.set(x,y,z).sub(this.pos).applyQuaternion(this.basis().invert()).toArray(out);
+  }
+  toWorldDir(x,y,z,out=new THREE.Vector3()) {
+    const v=zoneV.set(x,y,z).applyQuaternion(this.basis());
+    out.x=v.x;out.y=v.y;out.z=v.z;
+    return out;
+  }
+  point(x,y,z) {
+    return this.toWorldDir(x*this.scale.x,y*this.scale.y,z*this.scale.z).add(this.pos);
+  }
   dispose() { this._off?.(); }
 }
 const _L = [0, 0, 0];
@@ -282,7 +297,7 @@ class WhirlEntity extends ZoneEntity {
   contains(x, y, z) { const l = this.local(x, y, z, _L); return l[1] >= -0.5 && l[1] <= 3 * this.scale.y + 0.5 && Math.hypot(l[0], l[2]) <= this.R; }
   flow(x, y, z, out) {
     const l = this.local(x, y, z, _L), p = P(this.part), R = this.R, r = Math.hypot(l[0], l[2]);
-    if (r < 1e-4) return out.set(0, -fin(p.sink, 2), 0);
+    if (r < 1e-4) return this.toWorldDir(0, -fin(p.sink, 2), 0, out);
     const k = 1 - r / R, dir = p.dir === 'ccw' ? -1 : 1;
     const tx = (-l[2] / r) * dir, tz = (l[0] / r) * dir, ix = -l[0] / r, iz = -l[2] / r;
     const spin = fin(p.spin, 5) * Math.sqrt(Math.max(0, k)) * Math.min(1, r / 0.8), pull = fin(p.pull, 2) * k, sink = fin(p.sink, 2) * k * k;
@@ -290,7 +305,7 @@ class WhirlEntity extends ZoneEntity {
   }
   update(dt, ctx) {
     this._t = (this._t || 0) - dt;
-    if (this._t <= 0) { this._t = 0.5; ctx.water?.fx?.ring?.(toWorld(this, 0, 3, 0), null, this.R * 0.35, 0.35); }
+    if (this._t <= 0) { this._t = 0.5; ctx.water?.fx?.ring?.(this.point(0,3,0), this.toWorldDir(0,1,0), this.R * 0.35, 0.35); }
   }
 }
 const whirl = {
@@ -317,15 +332,27 @@ class BubbleEntity extends ZoneEntity {
   // bubbles pop at the water surface: shorten the visible column to the water above the vent (re-checked as levels move)
   update(dt, ctx) {
     if ((this._t -= dt) > 0 || !this._mesh) return; this._t = 0.5;
-    const H = 6 * this.scale.y, top = this.pos.y + H;
-    let surf = top;
-    const s = ctx.water?.sample?.({ x: this.pos.x, y: this.pos.y + 0.3, z: this.pos.z });
-    if (s && s.mode === 'pool') surf = Math.min(top, s.surfaceY); else if (!s) surf = this.pos.y + 0.6;
-    this._mesh.scale.y = Math.max(0.05, (surf - this.pos.y) / H);
+    const H=6*this.scale.y,axis=this.toWorldDir(0,1,0);
+    const s=ctx.water?.sample?.(this.pos.clone().addScaledVector(axis,.3));
+    let height=s?H:.6;
+    if(s?.mode==='pool'){
+      if(axis.y>.99999)height=Math.min(H,s.surfaceY-this.pos.y);
+      else {
+        // Follow the vent's tilted axis to the actual water boundary.
+        // A scene-Y surface height is meaningless on a wall.
+        let lo=.3,hi=H;
+        for(let i=0;i<9;i++){
+          const d=(lo+hi)*.5,v=zoneV.copy(this.pos).addScaledVector(axis,d);
+          if(s.collider.containsPoint(v.x,v.y,v.z))lo=d;else hi=d;
+        }
+        height=lo;
+      }
+    }
+    this._mesh.scale.y=Math.max(.05,height/H);
   }
   get R() { return 0.8 * Math.max(this.scale.x, this.scale.z) + 0.25; }
   contains(x, y, z) { const l = this.local(x, y, z, _L); return l[1] >= 0 && l[1] <= 6 * this.scale.y && Math.hypot(l[0], l[2]) <= this.R; }
-  flow(x, y, z, out) { const l = this.local(x, y, z, _L), r = Math.hypot(l[0], l[2]); return out.set(0, fin(P(this.part).lift, 5) * (1 - 0.5 * (r / this.R)), 0); }
+  flow(x, y, z, out) { const l = this.local(x, y, z, _L), r = Math.hypot(l[0], l[2]); return this.toWorldDir(0, fin(P(this.part).lift, 5) * (1 - 0.5 * (r / this.R)), 0, out); }
 }
 const bubbleStream = {
   id: 'bubble_stream', category: 'water', label: 'Bubble Stream', description: 'A vent of rising bubbles: lifts swimmers up and refills their air.',
@@ -363,10 +390,11 @@ class WaterfallEntity extends ZoneEntity {
     if (this.t > 0.35) {
       this.t = 0; this.n++;
       const x = (rnd(this.n, 1) - 0.5) * 1.6;
-      burst(ctx, 'splash', toWorld(this, x, 0.15, 0.3), { count: 3, size: 0.8, speed: 0.6 });
-      if (p.mist !== false && this.n % 3 === 0) burst(ctx, 'steam', toWorld(this, x * 0.5, 0.4, 0.6), { count: 2, size: 1.2, speed: 0.4, color: 0xffffff });
+      const frame=this._motionTilt?this.basis().clone():null;
+      burst(ctx, 'splash', this.point(x,.15,.3), { frame, count: 3, size: 0.8, speed: 0.6 });
+      if (p.mist !== false && this.n % 3 === 0) burst(ctx, 'steam', this.point(x*.5,.4,.6), { frame, count: 2, size: 1.2, speed: 0.4, color: 0xffffff });
     }
-    if (this.rt <= 0) { this.rt = 0.45; ctx.water?.fx?.ring?.(toWorld(this, (rnd(this.n, 9) - 0.5) * 1.2 * this.scale.x, 0.05, 0.5), null, 0.7 * this.scale.x, 0.5); }
+    if (this.rt <= 0) { this.rt = 0.45; ctx.water?.fx?.ring?.(this.point((rnd(this.n,9)-.5)*1.2,.05,.5), this.toWorldDir(0,1,0), 0.7 * this.scale.x, 0.5); }
   }
 }
 const waterfall = {

@@ -426,7 +426,7 @@ export function attachMover(entity, spec, ctx) {
   }
   const sp = normalizeMotion(merged);
   const isActor = !!entity.isActor && entity !== ctx.player;
-  const solid = hasSolid(entity), tiltContacts = solid || hasGrip(entity);
+  const solid = hasSolid(entity), tiltContacts = solid || entity.isWater || hasGrip(entity);
   if (rawSpec?.orient === undefined && sp.kind === 'swing') sp.orient = solid ? 'keep' : 'follow';
   if (rawSpec?.orient === undefined && isActor && LEG_KINDS.has(sp.kind) && sp.kind !== 'pivot') sp.orient = 'follow';
   const base = { pos: [entity.pos.x, entity.pos.y, entity.pos.z], yaw: num(entity.yaw, 0) };
@@ -486,7 +486,10 @@ export function attachMover(entity, spec, ctx) {
     for (let i = saved.length - 1; i >= 0; i--) { const [k, own, v] = saved[i]; if (own) entity[k] = v; else delete entity[k]; }
     saved.length = 0;
     if (tiltG) setTiltNode(tiltG, null, null);
-    for (const f of m.followers) if (f.tilt) setTiltNode(f.tilt, null, null);
+    for (const f of m.followers) if (f.tilt) {
+      setTiltNode(f.tilt, null, null);
+      if (f.tiltContacts && f.e._colTilt) { f.e._colTilt = null; ctx.world?._refreshOwner?.(f.e); }
+    }
     if (entity._colTilt) { entity._colTilt = null; try { ctx.world?._refreshOwner?.(entity); } catch (err) { /* ignore */ } }
   }
   // ---- rigid group followers
@@ -496,7 +499,7 @@ export function attachMover(entity, spec, ctx) {
     for (const f of list) {
       unstatic(f, ctx);
       const rel = [f.pos.x - base.pos[0], f.pos.y - base.pos[1], f.pos.z - base.pos[2]];
-      m.followers.push({ e: f, rel, yaw0: num(f.yaw, 0), last: [f.pos.x, f.pos.y, f.pos.z], lastYaw: num(f.yaw, 0), tilt: tilts ? tiltNode(f) : null, actor: !!f.isActor, tiltContacts: hasSolid(f) || hasGrip(f) });
+      m.followers.push({ e: f, rel, yaw0: num(f.yaw, 0), last: [f.pos.x, f.pos.y, f.pos.z], lastYaw: num(f.yaw, 0), tilt: tilts ? tiltNode(f) : null, actor: !!f.isActor, tiltContacts: hasSolid(f) || f.isWater || hasGrip(f) });
     }
   }
   // ---- touch detection (startOn touch)
