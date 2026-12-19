@@ -1,0 +1,107 @@
+{"name":"shot down","shots":1,"offset":0,"mesh":0.03,"angle":1.5707963,"present":true,"ok":false}
+{"name":"shock down","gap":0,"tilt":0,"hit":true,"local":true,"changed":true,"clear":true,"gone":true,"ok":true}
+{"name":"bounce down","speed":15,"side":0,"height":0.9956944,"ok":false}
+{"name":"lofted down","speed":0,"side":0,"height":0,"angle":0,"ok":false}
+{"name":"updraft down","speed":0.5,"side":0,"height":0,"angle":0,"ok":false}
+{"name":"placed down","speed":0.5,"side":0,"height":0.1256944,"angle":0,"ok":false}
+{"name":"shot up","shots":1,"offset":25.2982213,"mesh":25.2887505,"angle":1.5707963,"present":false,"ok":false}
+{"name":"shock up","gap":26,"tilt":3.1415927,"hit":false,"local":false,"changed":false,"clear":true,"gone":true,"ok":false}
+{"name":"bounce up","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"name":"lofted up","speed":0,"side":0,"height":0,"angle":0,"ok":false}
+{"name":"updraft up","speed":0,"side":0,"height":0,"angle":3.1415927,"ok":false}
+{"name":"placed up","speed":0,"side":0,"height":0.0256944,"angle":3.1415927,"ok":false}
+{"name":"shot right","shots":1,"offset":17.1173888,"mesh":17.0892627,"angle":1.5707963,"present":false,"ok":false}
+{"name":"shock right","gap":18.4120884,"tilt":1.5707963,"hit":false,"local":false,"changed":false,"clear":true,"gone":true,"ok":false}
+{"name":"bounce right","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"name":"lofted right","speed":0,"side":7.5833333,"height":0,"angle":0,"ok":false}
+{"name":"updraft right","speed":0,"side":0,"height":0,"angle":1.5707963,"ok":false}
+{"name":"placed right","speed":0,"side":9,"height":0.0756944,"angle":1.5707963,"ok":false}
+{"name":"shot left","shots":1,"offset":19.7232097,"mesh":19.7353211,"angle":1.5707963,"present":false,"ok":false}
+{"name":"shock left","gap":18.4120884,"tilt":1.5707963,"hit":false,"local":false,"changed":false,"clear":true,"gone":true,"ok":false}
+{"name":"bounce left","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"name":"lofted left","speed":0,"side":7.5833333,"height":0,"angle":0,"ok":false}
+{"name":"updraft left","speed":0,"side":0,"height":0,"angle":1.5707963,"ok":false}
+{"name":"placed left","speed":0,"side":9,"height":0.0756944,"angle":1.5707963,"ok":false}
+{"name":"shot front","shots":1,"offset":12.1037184,"mesh":12.085152,"angle":3.1415927,"present":false,"ok":false}
+{"name":"shock front","gap":7.1417785,"tilt":1.5707963,"hit":false,"local":false,"changed":false,"clear":true,"gone":true,"ok":false}
+{"name":"bounce front","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"name":"lofted front","speed":0,"side":7.5833333,"height":0,"angle":0,"ok":false}
+{"name":"updraft front","speed":0,"side":0,"height":0,"angle":1.5707963,"ok":false}
+{"name":"placed front","speed":0,"side":9,"height":0.0756944,"angle":1.5707963,"ok":false}
+{"name":"shot back","shots":1,"offset":2.5495098,"mesh":2.5437964,"angle":0,"present":false,"ok":false}
+{"name":"shock back","gap":7.1417785,"tilt":1.5707963,"hit":false,"local":false,"changed":false,"clear":true,"gone":true,"ok":false}
+{"name":"bounce back","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"name":"lofted back","speed":0,"side":7.5833333,"height":0,"angle":0,"ok":false}
+{"name":"updraft back","speed":0,"side":0,"height":0,"angle":1.5707963,"ok":false}
+{"name":"placed back","speed":0,"side":9,"height":0.0756944,"angle":1.5707963,"ok":false}
+{"cases":36,"failed":["shot down","bounce down","lofted down","updraft down","placed down","shot up","shock up","bounce up","lofted up","updraft up","placed up","shot right","shock right","bounce right","lofted right","updraft right","placed right","shot left","shock left","bounce left","lofted left","updraft left","placed left","shot front","shock front","bounce front","lofted front","updraft front","placed front","shot back","shock back","bounce back","lofted back","updraft back","placed back"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'shot down',
++   'bounce down',
++   'lofted down',
++   'updraft down',
++   'placed down',
++   'shot up',
++   'shock up',
++   'bounce up',
++   'lofted up',
++   'updraft up',
++   'placed up',
++   'shot right',
++   'shock right',
++   'bounce right',
++   'lofted right',
++   'updraft right',
++   'placed right',
++   'shot left',
++   'shock left',
++   'bounce left',
++   'lofted left',
++   'updraft left',
++   'placed left',
++   'shot front',
++   'shock front',
++   'bounce front',
++   'lofted front',
++   'updraft front',
++   'placed front',
++   'shot back',
++   'shock back',
++   'bounce back',
++   'lofted back',
++   'updraft back',
++   'placed back'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-ij8bbu1r/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-ij8bbu1r/dev/qa/flight45/patches.mjs:100:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'shot down',     'bounce down',  'lofted down',
+    'updraft down',  'placed down',  'shot up',
+    'shock up',      'bounce up',    'lofted up',
+    'updraft up',    'placed up',    'shot right',
+    'shock right',   'bounce right', 'lofted right',
+    'updraft right', 'placed right', 'shot left',
+    'shock left',    'bounce left',  'lofted left',
+    'updraft left',  'placed left',  'shot front',
+    'shock front',   'bounce front', 'lofted front',
+    'updraft front', 'placed front', 'shot back',
+    'shock back',    'bounce back',  'lofted back',
+    'updraft back',  'placed back'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
