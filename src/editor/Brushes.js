@@ -8,7 +8,9 @@ import * as THREE from 'three';
 import { clamp } from '../core/math.js';
 import { sfx } from '../audio/Sfx.js';
 import { AddParts } from './History.js';
-import { defSize } from './EditorScene.js';
+import { defSize, partBase, footprint } from './EditorScene.js';
+import { currentDrawingProps } from './PolygonLibrary.js';
+import { clampScale } from '../terrain/index.js';
 import { readStamps, writeStamps } from './Storage.js';
 import { availableBuiltinStamps } from './stamps_builtin.js';
 import { h } from './dom.js';
@@ -60,8 +62,9 @@ export const brushMethods = {
   // ---------------- path brush ----------------
   pathDefaultSpacing() {
     const def = this.def(this.placeType); if (!def) return 1;
-    const s = defSize(def, this.placePart()); const sc = this.placeScale;
-    const along = (this.placeRot % 2 ? s[2] * sc[2] : s[0] * sc[0]);
+    const part = this.placePart(), s = defSize(def, part), sc = this.placeScale;
+    const [along] = footprint(def, part, s[0] * sc[0], s[2] * sc[2]);
+    if (def.baseFor) return Math.max(.25, Math.ceil(along * 1000 - 1e-8) / 1000);
     if (def.category === 'items') return Math.max(1.5, along + 0.5);
     if (def.category === 'enemies' || def.category === 'powerups') return Math.max(2.5, along + 1);
     return clamp(along, 0.25, 40);
@@ -78,16 +81,25 @@ export const brushMethods = {
     const L = curve ? curve.getLength() : 0;
     const n = Math.min(MAX_PATH, Math.floor(L / step + 1e-6) + 1);
     const out = []; const tan = new THREE.Vector3(1, 0, 0), pt = new THREE.Vector3();
-    const sz = defSize(def, this.placePart()), sc = this.placeScale;
+    const part = this.placePart(), sz = defSize(def, part), sc = this.placeScale;
     const fx = sz[0] * sc[0], fz = sz[2] * sc[2];
     const objs = this.pathFollow ? this.surfacePickables(null) : null;
     const offs = this.placeRot * 90 + this.placeYaw;
     for (let i = 0; i < n; i++) {
       if (curve) { const u = L > 0 ? Math.min(1, (i * step) / L) : 0; curve.getPointAt(u, pt); curve.getTangentAt(u, tan); } else pt.copy(v[0]);
-      let y = pt.y;
-      if (objs) { const ry = this.restHeight(pt.x, pt.z, Math.min(fx, fz), Math.min(fx, fz), pt.y + 1.5, null, objs); if (ry !== null && ry > pt.y - 3) y = ry; }
       const ang = Math.hypot(tan.x, tan.z) > 1e-4 ? (Math.atan2(-tan.z, tan.x) * 180) / Math.PI : 0;
-      out.push({ pos: [r2(pt.x), r2(y), r2(pt.z)], ...splitYaw(ang + offs) });
+      const turn = splitYaw(ang + offs);
+      let y = pt.y;
+      if (objs) {
+        // Each copy turns with the curve. Look under the rotated feet and
+        // return the height of its pivot, which may sit above or below them.
+        const sample = def.baseFor && { ...part, ...turn };
+        const [ox, oy, oz] = sample ? partBase(def, sample) : [0, 0, 0];
+        const [w, d] = sample ? footprint(def, sample, fx, fz) : [Math.min(fx, fz), Math.min(fx, fz)];
+        const ry = this.restHeight(pt.x + ox, pt.z + oz, w, d, pt.y + oy + 1.5, null, objs);
+        if (ry !== null && ry > pt.y + oy - 3) y = ry - oy;
+      }
+      out.push({ pos: [r2(pt.x), r2(y), r2(pt.z)], ...turn });
     }
     return out;
   },
@@ -141,10 +153,16 @@ export const brushMethods = {
 
   // ---------------- scatter brush ----------------
   scatterTypes() { const s = this.scatterSet.filter((id) => this.registry.getDef(id)); return s.length ? s : this.placeType && this.registry.getDef(this.placeType) ? [this.placeType] : []; },
+  scatterDrawing() {
+    if (this.placeType === 'polygon_decor') return this.placePart();
+    const saved = this.scatterDesign;
+    if (!saved) return { type: 'polygon_decor', pos: [0, 0, 0], rot: this.placeRot, yaw: this.placeYaw, scale: [1, 1, 1], props: {} };
+    return { ...saved, props: currentDrawingProps(saved.props, saved.source && this.store.get(saved.source)) };
+  },
   toggleScatter(id) {
     if (this.def(id)?.isTemplate) { this.ui.toast('Scatter works with single parts', 'info'); return; }
     const i = this.scatterSet.indexOf(id);
-    if (i >= 0 && this.scatterSet.length > 1) { this.scatterSet.splice(i, 1); this.ui.toast('Removed ' + (this.def(id)?.label ?? id) + ' from the scatter mix', '', 1200); }
+    if (i >= 0 && this.scatterSet.length > 1) { this.scatterSet.splice(i, 1); if (id === 'polygon_decor') this.scatterDesign = null; this.ui.toast('Removed ' + (this.def(id)?.label ?? id) + ' from the scatter mix', '', 1200); }
     else if (i < 0) { if (this.scatterSet.length >= 16) { this.ui.toast('The scatter mix holds up to 16 parts', 'info'); return; } this.scatterSet.push(id); if (this.scatterSet.length > 1) this.ui.toast(`Scatter mix: ${this.scatterSet.length} parts`, 'good', 1100); }
     this.ui.schedulePanel(true);
   },
@@ -169,23 +187,41 @@ export const brushMethods = {
     const types = this.scatterTypes(); if (!types.length) return;
     const ex = new Set(st.added.map((p) => p.id)); const objs = this.surfacePickables(ex);
     const out = []; const counts = {};
-    const near = (x, z, r) => { for (const p of st.added) if (Math.hypot(p.pos[0] - x, p.pos[2] - z) < r) return true; for (const p of out) if (Math.hypot(p.pos[0] - x, p.pos[2] - z) < r) return true; return false; };
+    const centres = st.centres ||= st.added.map((p) => partBase(this.def(p.type), p));
+    const near = (x, z, r) => centres.some(([cx, , cz]) => Math.hypot(cx - x, cz - z) < r);
+    const drawing = types.includes('polygon_decor') && this.scatterDrawing();
     for (let k = 0; k < this.scatterOpt.count; k++) {
       const type = types[(Math.random() * types.length) | 0]; const def = this.registry.getDef(type);
       counts[type] = (counts[type] || 0) + 1; if (this.maxReached(type, counts[type])) continue;
-      const s = defSize(def, { props: {} }); const foot = Math.max(0.6, Math.min(s[0], s[2]));
-      let placed = false;
-      for (let tries = 0; tries < 6 && !placed; tries++) {
+      const brush = type === 'polygon_decor' && drawing;
+      const s = defSize(def, brush || { props: {} });
+      const pose = () => {
+        const sm = def.scaleMode ?? 'none', j = this.scatterOpt.jitter;
+        const f = sm === 'uniform' || sm === 'xyz' ? r2(clamp(1 + (Math.random() * 2 - 1) * j, 0.25, 4)) : 1;
+        let scale = [f, f, f];
+        if (brush) scale = f === 1 ? [...brush.scale] : clampScale(def, brush.scale.map((v) => r2(v * f)));
+        const turn = this.scatterOpt.yaw ? splitYaw(Math.random() * 360)
+          : brush ? { rot: brush.rot, yaw: brush.yaw } : { rot: this.placeRot, yaw: this.placeYaw };
+        return { ...turn, scale };
+      };
+      // A sampled drawing keeps its proportions. Apply the jitter and turn
+      // before ground and spacing tests so they match the mesh actually placed.
+      const transform = brush && pose();
+      const sample = brush && { ...brush, ...transform };
+      const [ox, oy, oz] = sample ? partBase(def, sample) : [0, 0, 0];
+      const [w, d] = sample ? footprint(def, sample, s[0] * sample.scale[0], s[2] * sample.scale[2]) : [s[0], s[2]];
+      const foot = Math.max(0.6, Math.min(w, d));
+      for (let tries = 0; tries < 6; tries++) {
         const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * R;
         const x = r2(c.x + Math.cos(a) * rr), z = r2(c.z + Math.sin(a) * rr);
-        if (near(x, z, foot * 0.85)) continue;
-        let y = this.restHeight(x, z, s[0] * 0.5, s[2] * 0.5, c.y + 3, ex, objs);
-        if (y === null) y = c.y; if (y < c.y - 4) continue;
-        const sm = def.scaleMode ?? 'none'; const j = this.scatterOpt.jitter;
-        const f = sm === 'uniform' || sm === 'xyz' ? r2(clamp(1 + (Math.random() * 2 - 1) * j, 0.25, 4)) : 1;
-        const yaw = this.scatterOpt.yaw ? splitYaw(Math.random() * 360) : { rot: this.placeRot, yaw: this.placeYaw };
-        out.push({ type, pos: [x, r2(y), z], ...yaw, scale: [f, f, f], props: this.defaultProps(def, type === this.placeType ? this.placeProps : {}) });
-        placed = true;
+        if (near(x + ox, z + oz, foot * 0.85)) continue;
+        const ground = this.restHeight(x + ox, z + oz, w * 0.5, d * 0.5, c.y + 3, ex, objs);
+        if (ground !== null && ground < c.y - 4) continue;
+        const y = ground === null ? c.y : ground - oy;
+        const props = brush ? brush.props : type === this.placeType ? this.placeProps : {};
+        out.push({ type, pos: [x, r2(y), z], ...(transform || pose()), props: this.defaultProps(def, props) });
+        centres.push([x + ox, y + oy, z + oz]);
+        break;
       }
     }
     if (!out.length) return;
