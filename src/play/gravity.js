@@ -198,7 +198,12 @@ export class Gravity{
  // The returned orientation may be a shared axis. Treat it as read-only.
  sample(e,enemy=false){
   const pos=e.pos,old=e.gravityFrame;let f=null;
-  const center=pos.clone().addScaledVector(up.clone().applyQuaternion(old?.q||id),(e.height||e.body?.height||1)*.5);
+  // A projectile with a body is stored by its lower pole. Its field,
+  // trajectory and collisions all refer to the centre. Bodyless spells
+  // already store that point directly.
+  const half=e.isProjectile?(e.body?.height||0)*.5:(e.height||e.body?.height||1)*.5;
+  const center=pos.clone().addScaledVector(up.clone().applyQuaternion(old?.q||id),half);
+  const at=e.isProjectile?center:pos;
   const samples=[];let priority=-Infinity;
   let seen;
   for(let field of this.fields){
@@ -209,7 +214,7 @@ export class Gravity{
      if(seen?.has(shell))continue;
      (seen??=new Set()).add(shell);
     }
-    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||props(a).enemies)&&(+props(a).priority||0)>=priority,101);
+    probe=shellProbe(shell,e.mounted?.pos||at,a=>shell.enabled(a)&&(!enemy||props(a).enemies)&&(+props(a).priority||0)>=priority,101);
     if(!probe)continue;
     field=probe.field;
    }
@@ -220,13 +225,13 @@ export class Gravity{
     samples.length=0;
    }else{
     const start=samples.length;
-    sampleOrbit(field,field._surface&&e.mounted?.pos||pos,old,samples,probe);
+    sampleOrbit(field,field._surface&&e.mounted?.pos||at,old,samples,probe);
     if(start===samples.length)continue;
     if(rank>priority)samples.splice(0,start);
    }
    f=field;priority=rank;
   }
-  const orbit=samples.length?orbitFrame(samples,old,e):null;
+  const orbit=samples.length?orbitFrame(samples,old,e.isProjectile?{isProjectile:true,pos:at}:e):null;
   if(orbit)f=orbit.field;
   const q=orbit?.q||(f?qByDir[this.direction(f)]||id:id);
   return {field:f,q,orbit};
@@ -259,6 +264,12 @@ export class Gravity{
    gravityFrame:{field:old.field,orbit:old.orbit,q:carry.rotation.clone().multiply(old.q).normalize()},
    mounted:e.mounted&&{pos:carry.move(e.mounted.pos),body:e.mounted.body}}:e;
   const {field:f,q,orbit}=this.sample(probe,enemy);
+  if(e.isProjectile&&e.body?.height&&(old?.q||id)!==q){
+   // Keep velocity and centre in world space, even on the tiny continuous
+   // turns around an orbit. Otherwise a reversal jumps by a full diameter.
+   const offset=up.clone().applyQuaternion(old?.q||id).sub(up.clone().applyQuaternion(q));
+   pos.addScaledVector(offset,e.body.height*.5);
+  }
   if(carry&&orbit&&sameSurface(carry.owner,f))orbit.carry=carry;
   const planet=!!orbit;
   // Keep ground traction across convex edges. A jump or an airborne
@@ -673,7 +684,12 @@ export class Gravity{
    }
    if(a?.isProjectile||a?.isActor){
     body(a);
-    if(a.isProjectile)a._gravityProjectile=true;
+    if(a.isProjectile){
+     // Combat supplied a lower pole relative to the shooter's up. Preserve
+     // it on the birth frame, before this shot's first independent query.
+     a._gravityProjectile=true;
+     a.gravityFrame={q,inv,field:f.field,orbit:f.orbit,strength:f.strength,space:new Space(w)};
+    }
    }
    return a;
   };
@@ -772,6 +788,8 @@ export class Gravity{
    }
    return e.update(dt,ctx);
   }
+  // A lodged arrow belongs to its impact pose, not the next room frame.
+  if(e.isProjectile&&e.stuckT>0)return e.update(dt,ctx);
   if(e.isProp&&e.carriedBy){
    // The fuse and its blast are attached to the socket. Its former
    // floor can be a different planet or an ordinary world-Y floor.
