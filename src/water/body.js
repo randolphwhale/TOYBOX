@@ -132,6 +132,7 @@ export class WaterBody extends Entity {
     // velocity from pose deltas (movers move us through setPose), averaged over the time since the pose last changed so a
     // pose set once per render frame (several substeps) still reads as a steady velocity
     if (dt > 0) {
+      this._waterStep=dt;
       this._vt += dt;
       const dx = this.pos.x - this._wlp.x, dy = this.pos.y - this._wlp.y, dz = this.pos.z - this._wlp.z;
       if (dx !== 0 || dy !== 0 || dz !== 0) {
@@ -197,10 +198,15 @@ export class WaterBody extends Entity {
   // axis). Writes {dist (inside depth to the wall), n {x,y,z} outward} into out; false when not inside.
   chainSample(x, y, z, out) {
     const cs = this.colliders; if (!this.cfg.chain || cs.length < 2) return false;
+    // Every bead belongs to the same body. Transform the probe once
+    // instead of reorienting all the centreline segments at each sample.
+    const tilted=cs[0]._tb&&cs[0];
+    if(tilted)[x,y,z]=tilted._waterPoint(x,y,z);
     let best = Infinity, bx = 0, by = 0, bz = 0, br = 1;
     const n = cs.length, segs = this.cfg.closedChain ? n : n - 1;
     for (let i = 0; i < segs; i++) {
-      const a = cs[i], b = cs[(i + 1) % n]; if (!a.enabled) continue;
+      if(!cs[i].enabled)continue;
+      const a=tilted?cs[i]._tbase:cs[i],j=(i+1)%n,b=tilted?cs[j]._tbase:cs[j];
       const ax = a.cx, ay = a.cy, az = a.cz, ex = b.cx - ax, ey = b.cy - ay, ez = b.cz - az, L = ex * ex + ey * ey + ez * ez;
       let t = L > 1e-12 ? ((x - ax) * ex + (y - ay) * ey + (z - az) * ez) / L : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
       const qx = ax + ex * t, qy = ay + ey * t, qz = az + ez * t, d = Math.hypot(x - qx, y - qy, z - qz);
@@ -211,6 +217,7 @@ export class WaterBody extends Entity {
     const dx = x - bx, dy = y - by, dz = z - bz, l = Math.hypot(dx, dy, dz);
     out.dist = -best;
     if (l > 1e-6) { out.n.x = dx / l; out.n.y = dy / l; out.n.z = dz / l; } else { out.n.x = 0; out.n.y = 1; out.n.z = 0; }
+    if(tilted)tilted._waterDirection(out.n.x,out.n.y,out.n.z,out.n);
     void br; return true;
   }
   onActiveChange(on) { if (on && this._empty) { for (const c of this.colliders) c.enabled = false; if (this.object3D) this.object3D.visible = false; } }

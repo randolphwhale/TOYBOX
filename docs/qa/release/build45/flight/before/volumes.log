@@ -1,0 +1,61 @@
+{"name":"water quarter-turn","wet":false,"dry":false,"current":96.6571906,"motion":99,"empty":true,"full":false,"ok":false}
+{"name":"water_round quarter-turn","wet":false,"dry":false,"current":96.6571906,"motion":99,"empty":true,"full":false,"ok":false}
+{"name":"water_poly quarter-turn","wet":false,"dry":false,"current":96.6571906,"motion":99,"empty":true,"full":false,"ok":false}
+{"name":"water_blob inside exit","wet":true,"normal":1.4665467,"gap":0.1961009,"current":2.8445703,"motion":1.6069376,"ok":false}
+{"name":"pill inside exit","wet":false,"normal":99,"gap":99,"current":99,"motion":99,"ok":false}
+{"name":"water_tube inside exit","wet":false,"normal":99,"gap":99,"current":99,"motion":99,"ok":false}
+{"name":"current direction","gap":4.2720019,"air":false,"ring":0,"ok":false}
+{"name":"bubble_stream direction","gap":5,"air":false,"ring":0,"ok":false}
+{"name":"whirl direction","gap":3.9422238,"air":false,"ring":3.4386363,"ok":false}
+{"name":"waterfall direction","gap":4.4390589,"air":false,"ring":1.4142136,"ok":false}
+{"name":"drifting with a spinning pool","swim":240,"wet":0,"lateral":0.7644945,"misaligned":0,"ok":false}
+{"name":"sideways vent and direct mover","column":3,"current":6.3245553,"air":false,"ok":false}
+{"name":"solid control","water":false,"ok":true}
+{"cases":13,"failed":["water quarter-turn","water_round quarter-turn","water_poly quarter-turn","water_blob inside exit","pill inside exit","water_tube inside exit","current direction","bubble_stream direction","whirl direction","waterfall direction","drifting with a spinning pool","sideways vent and direct mover"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'water quarter-turn',
++   'water_round quarter-turn',
++   'water_poly quarter-turn',
++   'water_blob inside exit',
++   'pill inside exit',
++   'water_tube inside exit',
++   'current direction',
++   'bubble_stream direction',
++   'whirl direction',
++   'waterfall direction',
++   'drifting with a spinning pool',
++   'sideways vent and direct mover'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-y78r24vk/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-y78r24vk/dev/qa/flight45/volumes.mjs:105:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'water quarter-turn',
+    'water_round quarter-turn',
+    'water_poly quarter-turn',
+    'water_blob inside exit',
+    'pill inside exit',
+    'water_tube inside exit',
+    'current direction',
+    'bubble_stream direction',
+    'whirl direction',
+    'waterfall direction',
+    'drifting with a spinning pool',
+    'sideways vent and direct mover'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
