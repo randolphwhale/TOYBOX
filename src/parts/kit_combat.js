@@ -1,4 +1,6 @@
-import {beginWave,wavePose,beamPath,markOnPlanet} from '../play/orbits.js';
+import {markOnPlanet} from '../play/orbits.js';
+import {startPulse,drawPulse,pulseMesh} from '../play/pulseMesh.js';
+import {arcVelocity,surfaceSite,surfaceLine,hitsLine,strikeGuide,impactRing,sweepTube,drawSweep} from './bossPath.js';
 import {arenaMark,updateMark} from '../play/materialMark.js';
 import {weaponTouches,floorRing} from '../play/contactShape.js';
 // Wave 3 stream W3-12 (Combat depth). Owner: w3_combat. docs/design/mech_combat.md B0-B7, B9-B10 (B8 suits and C clockwork
@@ -27,7 +29,7 @@ import { EnemyBase, fwd, yawOf } from './enemies_base.js';
 import { makeRig, ball, cylC, coneC, at, sc, bigEyes, cheeks, alertMark } from './enemies_models.js';
 import { Mech, num, str, bool } from './mech_util.js';
 import { Collectible } from '../gfx/partkit.js';
-import { defineProjectile, defineSpell, getWeapon, allWeapons, getSpell } from '../systems/api.js';
+import { defineProjectile, defineSpell, getWeapon, allWeapons, getSpell, getProjectile } from '../systems/api.js';
 import { getMod, attachMod, triggerOpen, unlockTrigger, slotsOf, W3_MODS, MOD_SETS, SLOT_INFO } from '../systems/mods.js';
 import { FAMILIES, ARCHETYPES, TRAITS, TIERS, RANK_PERKS, weaponInfo, GEAR_PROPS, REHOME } from '../systems/weapons.js';
 import { SCHOOLS, CARD_TYPES, spellMeta, spellTeleport } from '../systems/spells.js';
@@ -682,6 +684,8 @@ class BossCore extends EnemyBase {
     this.weak = str(part, 'weak', 'opening'); this.lockEl = str(part, 'lockElement', 'fire'); this.channel = str(part, 'channel', '');
     this.state = 'intro'; this.stateT = 0; this.modI = 0; this.cd = 1.5; this.T = null; this.openT = 0; this.invulnT = 0; this.mods = [];
     this.adds = []; this.gens = []; this.enrageT = 0; this.awake = false; this.beat = 0.5; this.sinceOpen = 0;
+    this.lanes = []; this.fronts = []; this.rays = []; this.boundaries = [];
+    this.waves = []; this.beams = []; this.impacts = [];
     if (this.pattern === 'duelist') ctx.combat?.setDefence?.(this, { guard: 3, poise: 10 });
     // element_lock: the gate in onHit turns away every hit that is not the lock element (no armour plates: those would cancel the
     // lock-element hit in the combat defence hook before the gate sees it)
@@ -689,17 +693,86 @@ class BossCore extends EnemyBase {
   get pace() { return this.ctx.combat?.pace?.() ?? 1; }
   step3() { return Math.min(3, this.phase); }
   hurtP(n = 1, kb = 1.4) { const p = this.ctx.player; if (!p) return false; try { return !!p.hurt?.(n, { from: this.pos.clone(), source: this, knockback: 8 * kb }); } catch (e) { return false; } }
-  shoot(id, speed, yaw, pitch = 0, from) { const c = from || this.center(); const d = V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); try { const e = this.ctx.combat?.fire?.(id, { from: c.clone().addScaledVector(d, this.body.radius + 0.4), dir: d, owner: this, speed }); if (e) e._bossOwner = this; return e; } catch (e) { return null; } }
+  fireShot(id,from,dir,speed) {
+    const record=getProjectile(id);
+    if(!record)return;
+    const e=this.ctx.combat?.fire?.(id,{from,dir,owner:this,speedMul:speed/record.speed});
+    if(e)e._bossOwner=this;
+    return e;
+  }
+  shoot(id,speed,yaw,pitch=0) {
+    const d=V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+    return this.fireShot(id,this.center().addScaledVector(d,this.body.radius+.4),d,speed);
+  }
+  fan(count,speed,yaw){
+    const p=this.ctx.player,h=(p.body?.height||1.6)*.55;
+    const to=this.ctx.worldRef?.gravity?.aimPoint(p,h,V())||p.pos.clone().add(V(0,h,0));
+    const from=this.center(),d=to.clone().sub(from),distance=d.length();
+    const skip=this.body.radius+.4;
+    const muzzle=from.addScaledVector(d,Math.min(1,skip/(distance||1)));
+    const v=distance<=skip?d:arcVelocity(this,getProjectile('cb_foe_bolt'),muzzle,to,Math.max(.04,(distance-skip)/speed));
+    const pitch=Math.atan2(v.y,Math.hypot(v.x,v.z));
+    for(let i=0;i<count;i++)this.shoot('cb_foe_bolt',speed,yaw+(i-(count-1)/2)*.22,pitch);
+  }
+  lob(mark) {
+    const id='cb_foe_lob',rec=getProjectile(id),from=this.center(),to=arenaPoint(this,mark);
+    const horizontal=to.clone().sub(from).setY(0),reach=horizontal.length();
+    from.addScaledVector(horizontal,Math.min(.85,(this.body.radius+.4)/(reach||1)));
+    const time=Math.max(.65,Math.min(1.45,Math.sqrt(from.distanceTo(to)/10)));
+    // Projectiles advance their feet. The ray starts one radius along
+    // the local normal, which is different at the two ends of an arc.
+    const feet=from.clone().add(V(0,-rec.radius,0));
+    const v=arcVelocity(this,rec,feet,arenaPoint(this,mark,-rec.radius),time);
+    const e=this.fireShot(id,from,v,v.length());
+    if(e)this.warnAt(mark,rec.splash,time+.3,e);
+    return e;
+  }
+  // Actor and player velocities are both in the attacker's current frame.
+  // Remove the component along the player's normal before adding launch.
+  pushPlayer(direction,force,launch=0) {
+    const p=this.ctx.player,normal=V(0,1,0);
+    if(p.gravityFrame)normal.applyQuaternion(p.gravityFrame.q);
+    if(this.gravityFrame)normal.applyQuaternion(this.gravityFrame.inv);
+    direction.projectOnPlane(normal);
+    if(launch)p.vel.copy(normal).multiplyScalar(launch);
+    if(direction.lengthSq()>1e-6)p.vel.addScaledVector(direction.normalize(),force);
+  }
+  summon(role,wanted,reach){
+    this.adds=this.adds.filter(e=>e.alive!==false&&!e.dead&&!e.dying);
+    // Compute the available places once. Recounting the new arrivals on
+    // every iteration truncated the later waves. Spread them over the arc.
+    const count=Math.min(wanted,6-this.adds.length),start=this.rng()*TAU;
+    for(let i=0;i<count;i++){
+      const a=start+(i+(this.rng()-.5)*.35)*TAU/count;
+      const point=this.pos.clone().add(V(Math.cos(a)*reach,0,Math.sin(a)*reach));
+      const opts={pos:surfaceSite(this,point,.3).toArray(),props:{role}};
+      if(role==='trickster'){
+        const s=this.size*.8;
+        opts.scale=[s,s,s];opts.props.hp=1;
+      }
+      const e=this.ctx.spawn?.('cb_foe',opts);
+      if(e)this.adds.push(e);
+    }
+  }
   think(dt, ctx) {
     const p = this.plr(); const d = this.toPlayer(_a);
     if (!this.awake) { this.stopH(dt); if (p && d < num(this._P, 'arena', 14)) { this.awake = true; try { ctx.bossBar?.show?.(this.bossName, this.hp, this.maxHp, { entity: this, color: '#ff4d5e', subtitle: this.bossSubtitle, phases: this.bossPhases }); } catch (e) {} toast(ctx, `${this.bossName}: ${this.bossSubtitle}`); this.sfx('roar'); this.shake(0.4, 400); this.cd = 1.5; } return; }
     if (this.invulnT > 0) { this.invulnT -= dt; this.stopH(dt); return; }
     if (this.openT > 0) { this.openT -= dt;
-      if(this.openT<=0 && this.pattern==='machine_tender' && !this.gens.length)this._gensMade=false;
+      if(this.openT<=0){
+        this.restoreGuard();
+        if(this.pattern==='machine_tender'&&!this.gens.length)this._gensMade=false;
+      }
       this.stopH(dt); if ((this._of = (this._of || 0) - dt) <= 0) { this._of = 0.2; this.fx('star', this.pos.clone().setY(this.pos.y + this.body.height + 0.2), { count: 1 }); } return; }
-    if (this.T && this.T.phase !== 'done') { if (this.T.phase === 'windup') { this.stopH(dt, 20); this.turnToPlayer(2.5, dt); } return; }
+    if(this.T&&this.T.phase!=='done'){
+      if(this.T.phase==='windup'){
+        this.stopH(dt,20);
+        if(this.cue?.facing!=null)this.turnToward(this.cue.facing,6,dt);
+        else this.turnToPlayer(2.5,dt);
+      }
+      return;
+    }
     this.T = null;
-    if (this.enrageT > 0) this.enrageT -= dt;
     this.sinceOpen += dt;
     // pattern movement
     if (this.pattern === 'chase') { this.turnToPlayer(3, dt); this.walk(3.2 / this.pace); }
@@ -707,94 +780,422 @@ class BossCore extends EnemyBase {
     if (this.pattern === 'swarm_mother' && (this._sw = (this._sw ?? 3) - dt) <= 0) { this._sw = 5 * this.pace; this.module('summon_adds'); return; }
     this.cd -= dt * (this.enrageT > 0 ? 1.6 : 1);
     if (this.cd > 0 || !p) return;
-    if (this.pattern === 'conductor') { const bt = (ctx.time || 0) % 0.5; if (bt > 0.05) return; }
     const m = this.modules[this.modI % this.modules.length]; this.modI++;
     this.cd = (2.6 - this.phase * 0.35) * this.pace;
-    this.module(m);
-    // the opening: after every 3 modules (pattern gates decide whether it comes)
-    if (this.modI % 3 === 0 && this.weak !== 'never' && ['climb_giant', 'arena_wrecker', 'conductor', 'swarm_mother', 'rising_tide', 'tug_of_war'].includes(this.pattern)) this.later(this.cd * 0.9, () => this.open('tired'));
+    const tired = this.modI % 3 === 0 && this.weak !== 'never' &&
+      ['climb_giant','arena_wrecker','conductor','swarm_mother','rising_tide','tug_of_war'].includes(this.pattern);
+    this.module(m,tired);
   }
-  later(t, fn) { this.mods.push({ t, fn }); }
-  open(why) { if (this.dead || this.openT > 0) return; this.openT = 4.5 / Math.max(0.75, this.pace) * (this.phase === 3 ? 0.85 : 1); this.sinceOpen = 0; this.T?.cancel?.(); const dd = this.ctx.combat?.defenceOf?.(this); if (dd) { dd.stunT = this.openT; dd.guard = 0; } this.fx('ring', this.center(), { color: 0xffd23f, size: 2.5 }); this.sfx('bell', { pitch: 0.7 }); toast(this.ctx, why === 'reflect' ? 'Sent back! It is open!' : why === 'devices' ? 'Generators down: it is open!' : why === 'missed' ? 'It missed: punish it!' : 'It is open: hit it!'); }
-  isOpen() { return this.openT > 0; }
-  telegraph(id, o) { const M = BOSS_MODULES[id]; this.T = this.ctx.combat?.telegraph?.(this, { windup: (M.windup + (this.phase === 1 ? 0.3 : 0)) * this.pace, counter: M.counter, recover: 0.6, ...o }) || null; if (!this.T) o.onCommit?.(); return this.T; }
-  module(id) {
+  later(t,fn) { this.mods.push({t,fn}); }
+  restoreGuard() {
+    const d=this.ctx.combat?.defenceOf?.(this);
+    if (d && this.guardBefore!=null) {
+      d.guard=this.guardBefore;
+      d.stunT=0;
+    }
+    this.guardBefore=null;
+  }
+  open(why) {
+    if(this.dead||this.openT>0||this.invulnT>0)return;
+    this.openT=4.5/Math.max(.75,this.pace)*(this.phase===3?.85:1);
+    this.sinceOpen=0;
+    this.T?.cancel?.();
+    this.hideGuide();
+    const d=this.ctx.combat?.defenceOf?.(this);
+    if(d){
+      this.guardBefore=this.orbitT>0 ? this.shieldBefore : d.guard;
+      d.stunT=this.openT;d.guard=0;
+      this.orbitT=0;
+    }
+    this.fx('ring',this.center(),{color:0xffd23f,size:2.5});
+    this.sfx('bell',{pitch:.7});
+    toast(this.ctx,why==='reflect'?'Sent back! It is open!':why==='devices'?'Generators down: it is open!':why==='missed'?'It missed: punish it!':'It is open: hit it!');
+  }
+  isOpen() { return this.openT>0; }
+  telegraph(id,o) {
+    const M=BOSS_MODULES[id],pace=this.pace;
+    // combat.telegraph applies the maker's pace once. Quantize the attack,
+    // not its warning, so even two modules with unlike winds hit the beat.
+    let windup=M.windup+(this.phase===1?.3:0);
+    if(this.pattern==='conductor'){
+      const time=this.ctx.time||0;
+      const next=Math.ceil((time+windup*pace-1e-6)/this.beat)*this.beat;
+      windup=(next-time)/pace;
+    }
+    const onCommit=T=>{
+      this.hideGuide();
+      o.onCommit?.();
+      // An interrupted windup cannot open the boss. Wait through the hit,
+      // including the last delayed slam, before conceding the opening.
+      if(o.tired){
+        const end=id==='floor_wave'?(this.phase-1)*.7+.65:
+          id==='laser_grid'?2.5:id==='sweep_beam'?1.3:id==='ceiling_drop'?1.05:
+          id==='suction_bite'?1.8+this.phase*.3:id==='wind_push'?2+this.phase*.5:
+          id==='bullet_spiral'?(10+this.phase*4)*.08:id==='charge_lane'?.65+this.phase*.15:
+          id==='burrow_erupt'?1.4:.55;
+        this.later(Math.max(end,this.cd*.9-(T?.wind||0)),()=>this.open('tired'));
+      }
+    };
+    this.T=this.ctx.combat?.telegraph?.(this,{id,windup,counter:M.counter,recover:.6,onCommit})||null;
+    if(!this.T)onCommit();
+    return this.T;
+  }
+  module(id,tired=false) {
+    const tell=o=>this.telegraph(id,{...o,tired});
     const ctx = this.ctx, p = ctx.player, k = this.step3(), c = this.center(); if (!p) return;
     const pyaw = () => Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z);
     const R = this.body.radius;
-    switch (id) {
-      case 'slam_ring': this.telegraph(id, { onCommit: () => { const r0 = R + 0.3; this.fx('ring', this.pos.clone().setY(this.pos.y + 0.2), { color: 0xffa04a, size: 2 + k }); this.shake(0.35, 250); this.waveRing(r0, 5 + k * 2, 9); if (this.pattern === 'climb_giant') for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + this.t; arenaShape(this,arenaMark(this,this.pos.clone().add(V(Math.cos(a) * (R + 2.5), 0, Math.sin(a) * (R + 2.5)))), { shape: 'pillar', w: 1.4, h: 1 + i * 0.6, d: 1.4, color: 0x9a8a7a, life: 10 }); } } }); break;
-      case 'sweep_beam': this.telegraph(id, { onCommit: () => { let a0 = pyaw() - 1.4; this.later(0, () => this.beam(a0, 2.8, 1.3, 0.75)); } }); break;
-      case 'charge_lane': { const yaw = pyaw(); for (let i = 1; i <= 6; i++) this.fx('ring', this.pos.clone().add(V(Math.sin(yaw) * i * 2, 0.1, Math.cos(yaw) * i * 2)), { color: 0xff4d4d, size: 0.8 }); this.telegraph(id, { onCommit: () => { this.charge = { yaw, t: 0.6 + k * 0.15, hit: false }; } }); break; }
-      case 'bullet_fan': this.telegraph(id, { onCommit: () => { const n = 3 + k * 2, y = pyaw(); for (let i = 0; i < n; i++) this.shoot('cb_foe_bolt', 12 + k * 2, y + (i - (n - 1) / 2) * 0.22); } }); break;
-      case 'bullet_spiral': this.telegraph(id, { onCommit: () => { const n = 10 + k * 4; for (let i = 0; i < n; i++) this.later(i * 0.08, () => this.shoot('cb_foe_bolt', 10, this.t * 3 + i * 0.6)); } }); break;
-      case 'homing_orb': this.telegraph(id, { onCommit: () => { for (let i = 0; i < Math.max(1, k - 1); i++) this.later(i * 0.6, () => { const e = this.shoot('cb_boss_orb', 8 + k, pyaw()); if (e) e._bossOrb = this; }); } }); break;
-      case 'lob_barrage': this.telegraph(id, { onCommit: () => { for (let i = 0; i < 2 + k; i++) { const tp = p.pos.clone().add(V((this.rng() - 0.5) * 4, 0, (this.rng() - 0.5) * 4)); this.fx('ring', tp.clone().setY(tp.y + 0.1), { color: 0xff4d4d, size: 1.6 }); this.later(i * 0.2, () => { const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z, L = Math.hypot(dx, dz); this.shoot('cb_foe_lob', Math.min(20, Math.sqrt(Math.max(1, L * 20 / Math.sin(1.6)))), Math.atan2(dx, dz), 0.8); }); } } }); break;
-      case 'floor_wave': this.telegraph(id, { onCommit: () => { for (let i = 0; i < k; i++) this.later(i * 0.7, () => this.waveRing(R + 0.3, 14, 7)); } }); break;
-      case 'grab_throw': this.telegraph(id, { onCommit: () => { if (p.pos.distanceTo(this.pos) < R + 2.2) { if (this.hurtP(1, 0.5)) { p.vel.y = 12; p.vel.x = Math.sin(this.yaw) * 10; p.vel.z = Math.cos(this.yaw) * 10; } } else if (this.pattern === 'duelist') this.later(0.3, () => this.open('missed')); } }); break;
-      case 'summon_adds': this.telegraph(id, { onCommit: () => { this.adds = this.adds.filter((e) => e.alive !== false && !e.dead); for (let i = 0; i < Math.min(2 + k, 6 - this.adds.length); i++) { const a = this.rng() * TAU; const e = ctx.spawn?.('cb_foe', { pos: [this.pos.x + Math.cos(a) * (R + 1.5), this.pos.y + 0.3, this.pos.z + Math.sin(a) * (R + 1.5)], props: { role: this.pattern === 'swarm_mother' ? 'swarm' : 'fodder' } }); if (e) this.adds.push(e); } } }); break;
-      case 'laser_grid': this.telegraph(id, { onCommit: () => { const a0 = this.t; this.beam(a0, 1.6 + k * 0.4, 2.5, 1.0); this.beam(a0 + Math.PI / 2, 1.6 + k * 0.4, 2.5, 1.0); } }); break;
-      case 'suction_bite': this.telegraph(id, { onCommit: () => { this.suck = { t: 1.8 + k * 0.3 }; } }); break;
-      case 'ceiling_drop': this.telegraph(id, { onCommit: () => { for (let i = 0; i < k; i++) { const tp = p.pos.clone().add(V((this.rng() - 0.5) * 3 * i, 0, (this.rng() - 0.5) * 3 * i)); const mark=arenaMark(this,tp);
-        this.fx('ring', arenaPoint(this,mark,.05), { color: 0x2a2a3a, size: 1.4,worldFrame:mark.rotation });
-        this.later(1.0, () => {
-          this.fx('debris',arenaPoint(this,mark,1), { count: 14,worldFrame:mark.rotation });
-          if (p.pos.distanceTo(arenaPoint(this,mark)) < 1.4) this.hurtP(1);
-          arenaShape(this,mark, { shape: 'boulder', w: 1.2, h: 1, d: 1.2, color: 0x8a7a6a, life: 8 }); }); } } }); break;
-      case 'burrow_erupt': this.telegraph(id, { onCommit: () => { this.object3D.visible = false; this.invulnT = 1.2; this.later(1.2, () => { const tp = p.pos.clone(); const g = ctx.world?.groundAt?.(tp.x, tp.z, tp.y + 2, 5); if (g) tp.y = g.y; this.setPose(tp.add(V(Math.sin(p.yaw) * -2, 0, Math.cos(p.yaw) * -2))); this.object3D.visible = true; this.fx('debris', this.center(), { count: 20 }); this.waveRing(R, 4, 10); }); } }); break;
-      case 'shield_orbit': this.telegraph(id, { onCommit: () => { const dd = ctx.combat?.defenceOf?.(this); if (dd) { dd.guard = 3; this.later(5, () => { if (this.pattern !== 'duelist') dd.guard = 0; }); } this.orbitT = 5; } }); break;
-      case 'arena_tilt': this.telegraph(id, { onCommit: () => { this.tilt = { t: 2, dir: this.rng() < 0.5 ? -1 : 1 }; try { ctx.camera?.shake?.(0.2, 2000); } catch (e) {} } }); break;
-      case 'wind_push': this.telegraph(id, { onCommit: () => { this.wind = { t: 2 + k * 0.5 }; } }); break;
-      case 'surface_flood': this.telegraph(id, { onCommit: () => { const kind = { fire: 'flame', ice: 'ice', water: 'puddle', shock: 'charged', earth: 'mud', shadow: 'shade' }[this.lockEl] || 'oil'; for (let i = 0; i < 3 + k; i++) { const a = this.rng() * TAU, r = R + 2 + this.rng() * 6; this.ownSurface(ctx.elements?.surface?.(this.pos.clone().add(V(Math.cos(a) * r, 0, Math.sin(a) * r)), 1.4 + this.rng(), kind, 8)); } } }); break;
-      case 'clone_split': this.telegraph(id, { onCommit: () => { for (let i = 0; i < 2; i++) { const a = this.rng() * TAU; const e = ctx.spawn?.('cb_foe', { pos: [this.pos.x + Math.cos(a) * 4, this.pos.y + 0.3, this.pos.z + Math.sin(a) * 4], props: { role: 'trickster', hp: 1 } }); if (e) { e.object3D.scale.multiplyScalar(this.size * 0.8); this.adds.push(e); } } this.fx('magic', this.center(), { count: 20, color: 0xff5ab0 }); } }); break;
-      case 'enrage': this.telegraph(id, { onCommit: () => { this.enrageT = 6; this.glowColor.setHex(0xff2020); this.glow = 0.6; this.later(6, () => { this.glow = 0; }); } }); break;
+    switch(id){
+      case 'slam_ring':
+        this.cue={radius:R+.3};
+        tell({onCommit:()=>{
+          this.fx('ring',this.pos.clone().setY(this.pos.y+.2),{color:0xffa04a,size:2+k});
+          this.shake(.35,250);this.waveRing(R+.3,5+k*2,9);
+          if(this.pattern==='climb_giant')for(let i=0;i<3;i++){
+            const a=i*TAU/3+this.t;
+            const mark=arenaMark(this,this.pos.clone().add(V(Math.cos(a)*(R+2.5),0,Math.sin(a)*(R+2.5))));
+            arenaShape(this,mark,{shape:'pillar',w:1.4,h:1+i*.6,d:1.4,color:0x9a8a7a,life:10});
+          }
+        }});
+        break;
+      case 'sweep_beam': {
+        const yaw=pyaw()-1.4;
+        this.cue={angles:[yaw],reach:12,width:.34};
+        tell({onCommit:()=>this.beam(yaw,2.8,1.3,.75)});
+        break;
+      }
+      case 'charge_lane': {
+        const yaw=pyaw(),t=.6+k*.15;
+        this.cue={angles:[yaw],facing:yaw,reach:t*13/this.pace,width:R+.3};
+        tell({onCommit:()=>{this.charge={yaw,t,hit:false}}});
+        break;
+      }
+      case 'bullet_fan':
+        tell({onCommit:()=>this.fan(3+k*2,12+k*2,pyaw())});
+        break;
+      case 'bullet_spiral':
+        tell({onCommit:()=>{
+          for(let i=0;i<10+k*4;i++)this.later(i*.08,()=>this.shoot('cb_foe_bolt',10,this.t*3+i*.6));
+        }});
+        break;
+      case 'homing_orb':
+        tell({onCommit:()=>{
+          for(let i=0;i<Math.max(1,k-1);i++)this.later(i*.6,()=>{
+            const e=this.shoot('cb_boss_orb',8+k,pyaw());
+            if(e)e._bossOrb=this;
+          });
+        }});
+        break;
+      case 'lob_barrage':
+        tell({onCommit:()=>{
+          for(let i=0;i<2+k;i++){
+            const mark=this.targetMark((this.rng()-.5)*4,(this.rng()-.5)*4);
+            this.later(i*.2,()=>this.lob(mark));
+          }
+        }});
+        break;
+      case 'floor_wave':
+        this.cue={radius:R+.3};
+        tell({onCommit:()=>{
+          for(let i=0;i<k;i++)this.later(i*.7,()=>this.waveRing(R+.3,14,7));
+        }});
+        break;
+      case 'grab_throw':
+        this.cue={radius:R+2.2};
+        tell({onCommit:()=>{
+          if(p.pos.distanceTo(this.pos)<R+2.2){
+            if(this.hurtP(1,.5))this.pushPlayer(V(Math.sin(this.yaw),0,Math.cos(this.yaw)),10,12);
+          }else if(this.pattern==='duelist')this.later(.3,()=>this.open('missed'));
+        }});
+        break;
+      case 'summon_adds':
+        tell({onCommit:()=>this.summon(this.pattern==='swarm_mother'?'swarm':'fodder',2+k,R+1.5)});
+        break;
+      case 'laser_grid': {
+        const angles=[this.t,this.t+Math.PI/2];
+        this.cue={angles,reach:12,width:.34};
+        tell({onCommit:()=>{for(const a of angles)this.beam(a,1.6+k*.4,2.5,1)}});
+        break;
+      }
+      case 'suction_bite':
+        this.cue={radius:R+2.2};
+        tell({onCommit:()=>{this.suck={t:1.8+k*.3}}});
+        break;
+      case 'ceiling_drop':
+        tell({onCommit:()=>{
+          for(let i=0;i<k;i++){
+            const mark=this.targetMark((this.rng()-.5)*3*i,(this.rng()-.5)*3*i);
+            this.warnAt(mark,1.4,1);
+            this.later(1,()=>{
+              this.fx('debris',arenaPoint(this,mark,1),{count:14,worldFrame:mark.rotation});
+              if(p.pos.distanceTo(arenaPoint(this,mark))<1.4)this.hurtP(1);
+              arenaShape(this,mark,{shape:'boulder',w:1.2,h:1,d:1.2,color:0x8a7a6a,life:8});
+            });
+          }
+        }});
+        break;
+      case 'burrow_erupt':
+        tell({onCommit:()=>{
+          // Pick a site once. Hiding the model must also remove contact.
+          const behind=V(-Math.sin(p.yaw)*2,0,-Math.cos(p.yaw)*2);
+          if(p.gravityFrame)behind.applyQuaternion(p.gravityFrame.q);
+          if(this.gravityFrame)behind.applyQuaternion(this.gravityFrame.inv);
+          const mark=this.targetMark(behind.x,behind.z);
+          this.warnAt(mark,R,1.2);
+          this.burrow={prior:this.noContact,mark};
+          this.object3D.visible=false;this.noContact=true;this.invulnT=1.2;
+          this.later(1.2,()=>{
+            this.setPose(arenaPoint(this,mark));
+            this.unearth();
+            this.fx('debris',this.center(),{count:20});this.waveRing(R,4,10);
+          });
+        }});
+        break;
+      case 'shield_orbit':
+        tell({onCommit:()=>{
+          const base=ctx.combat?.defenceOf?.(this);
+          const d=base||ctx.combat?.setDefence?.(this,{guard:3});
+          if(d){
+            if(!(this.orbitT>0))this.shieldBefore=base?.guard||0;
+            d.guard=3;this.orbitT=5;
+          }
+        }});
+        break;
+      case 'arena_tilt':
+        tell({onCommit:()=>{
+          this.tilt={t:2,dir:this.rng()<.5?-1:1};
+          this.shake(.2,2000);
+        }});
+        break;
+      case 'wind_push':
+        tell({onCommit:()=>{this.wind={t:2+k*.5}}});
+        break;
+      case 'surface_flood':
+        tell({onCommit:()=>{
+          const kind={fire:'flame',ice:'ice',water:'puddle',shock:'charged',earth:'mud',shadow:'shade'}[this.lockEl]||'oil';
+          for(let i=0;i<3+k;i++){
+            const a=this.rng()*TAU,r=R+2+this.rng()*6;
+            const site=surfaceSite(this,this.pos.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)));
+            this.ownSurface(ctx.elements?.surface?.(site,1.4+this.rng(),kind,8));
+          }
+        }});
+        break;
+      case 'clone_split':
+        tell({onCommit:()=>{
+          this.summon('trickster',2,4);
+          this.fx('magic',this.center(),{count:20,color:0xff5ab0});
+        }});
+        break;
+      case 'enrage':
+        tell({onCommit:()=>{
+          this.enrageT=6;this.glowColor.setHex(0xff2020);this.glow=.6;
+        }});
+        break;
     }
   }
-  waveRing(r0, r1, speed) { const s = { r: r0, r1, speed, hit: false }; beginWave(this,s); (this.waves ||= []).push(s); }
-  beam(a0, sweep, dur, h) { (this.beams ||= []).push({ a: a0, a1: a0 + sweep, t: 0, dur, h }); }
-  afterPhysics(dt, ctx) {
-    const p = ctx.player;
-    for (let i = this.mods.length - 1; i >= 0; i--) { const m = this.mods[i]; if ((m.t -= dt) <= 0) { this.mods.splice(i, 1); try { m.fn(); } catch (e) { console.error('[boss]', e); } } }
-    if (this.waves) for (let i = this.waves.length - 1; i >= 0; i--) { const w = this.waves[i]; w.r += w.speed * dt;
-      if(w.orbit){
-        const a=wavePose(this,w,p);
-        if((w.fxT=(w.fxT||0)-dt)<=0){
-          w.fxT=.09;
-          const count=a.points?.length||Math.max(10,Math.min(48,Math.ceil(a.radius*6)));
-          for(let j=0;j<count;j++){
-            const t=TAU*j/count,at=a.points?.[j]||V(Math.sin(t)*a.radius,0,Math.cos(t)*a.radius).applyQuaternion(a.q).add(a.pos);
-            if(this.gravityFrame)at.applyQuaternion(this.gravityFrame.inv);
-            this.fx('sparkle',at,{count:1,color:0xffa04a,size:.23,speed:.2});
-          }
-        }
-        if(a.hits&&!w.hit&&p.grounded){w.hit=true;this.hurtP(1)}
-        if(a.done||w.r>w.r1)this.waves.splice(i,1);
-        continue;
+  targetMark(x,z){
+    const point=this.ctx.player.pos.clone().add(V(x,0,z));
+    if(!this.gravityFrame?.orbit){
+      const floor=this.ctx.world?.groundAt?.(point.x,point.z,point.y+1,12);
+      if(floor)point.y=floor.y;
+    }
+    return arenaMark(this,point);
+  }
+  unearth(){
+    if(!this.burrow)return;
+    this.noContact=this.burrow.prior;
+    this.object3D.visible=true;
+    this.burrow=null;
+  }
+  hideGuide(){
+    for(const lane of this.lanes)lane.hide();
+    this.limit?.hide();
+    this.cue=null;
+  }
+  guide(){
+    if(!this.cue)return;
+    if(this.T?.phase!=='windup'){this.hideGuide();return}
+    const {radius,angles,reach,width}=this.cue;
+    const progress=Math.min(1,this.T.t/this.T.wind);
+    if(radius){
+      this.limit??=impactRing(this,0xffbb40);
+      this.limit.draw(this.pos,radius,.42+.55*progress);
+    }
+    angles?.forEach((yaw,i)=>{
+      this.lanes[i]??=strikeGuide(this);
+      this.lanes[i].draw(surfaceLine(this,yaw,reach,.08),yaw,width,.34+.44*progress);
+    });
+  }
+  warnAt(mark,radius,t,shot=null){
+    let ring=this.boundaries.find(b=>!b.active);
+    if(!ring){
+      ring=impactRing(this);
+      this.boundaries.push(ring);
+    }
+    ring.active=true;
+    this.impacts.push({mark,radius,t,shot,ring});
+  }
+  waveRing(r0,r1,speed){
+    let mesh=this.fronts.find(m=>!m.userData.active);
+    if(!mesh){
+      mesh=this.addFx(pulseMesh(new THREE.MeshBasicMaterial({
+        color:0xff872a,transparent:true,depthWrite:false,toneMapped:false
+      }),true));
+      mesh.name='bossWave';this.fronts.push(mesh);
+    }
+    mesh.userData.active=true;
+    this.waves.push({...startPulse(this,r0),r1,speed,mesh});
+  }
+  beam(a0,sweep,dur,h){
+    let mesh=this.rays.find(m=>!m.userData.active);
+    if(!mesh){
+      mesh=sweepTube(this.ctx.kit.glow(0xff3629,{opacity:.94}));
+      this.object3D.add(mesh);
+      this.rays.push(mesh);
+    }
+    mesh.userData.active=true;
+    this.beams.push({a:a0,a1:a0+sweep,t:0,dur,h,mesh});
+  }
+  endAttack(list,i){
+    const {mesh}=list[i];
+    mesh.userData.active=false;mesh.visible=false;
+    list.splice(i,1);
+  }
+  endImpact(i){
+    const {ring}=this.impacts[i];
+    ring.active=false;ring.hide();
+    this.impacts.splice(i,1);
+  }
+  clearAttacks(){
+    this.T?.cancel?.();
+    this.mods.length=0;
+    this.hideGuide();
+    this.unearth();
+    this.restoreGuard();
+    while(this.waves.length)this.endAttack(this.waves,this.waves.length-1);
+    while(this.beams.length)this.endAttack(this.beams,this.beams.length-1);
+    while(this.impacts.length)this.endImpact(this.impacts.length-1);
+    if(this.orbitT>0)this.endShield();
+    if(this.charge)this.walk(0);
+    this.charge=this.suck=this.wind=this.tilt=null;
+    if(this.enrageT>0){this.glow=0;this.enrageT=0}
+  }
+  endShield(){
+    const d=this.ctx.combat?.defenceOf?.(this);
+    if(d)d.guard=this.shieldBefore;
+    this.orbitT=0;
+  }
+  onActiveChange(on){
+    // Detached visuals have their own scene parent. The central timeline
+    // runs even when the actor sleeps, so cancel any uncommitted attack.
+    if(on){
+      if(this.burrow)this.object3D.visible=false;
+      return;
+    }
+    this.T?.cancel?.();
+    this.hideGuide();
+    for(const {mesh} of this.waves)mesh.visible=false;
+    for(const {mesh} of this.beams)mesh.visible=false;
+    for(const {ring} of this.impacts)ring.hide();
+  }
+  afterPhysics(dt,ctx) {
+    const p=ctx.player;
+    this.guide();
+    if(this.enrageT>0&&(this.enrageT-=dt)<=0)this.glow=0;
+    for(let i=this.mods.length-1;i>=0;i--){
+      const m=this.mods[i];
+      if((m.t-=dt)<=0){
+        this.mods.splice(i,1);
+        try{m.fn()}catch(e){console.error('[boss]',e)}
       }
-      if ((w.fxT = (w.fxT || 0) - dt) <= 0) { w.fxT = 0.06; this.fx('ring', this.pos.clone().setY(this.pos.y + 0.15), { color: 0xffa04a, size: w.r }); } if (p && !w.hit && p.grounded && Math.abs(Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) - w.r) < 0.6 && Math.abs(p.pos.y - this.pos.y) < 1) { w.hit = true; this.hurtP(1); } if (w.r > w.r1) this.waves.splice(i, 1); }
-    if (this.beams) for (let i = this.beams.length - 1; i >= 0; i--) { const b = this.beams[i]; b.t += dt; const a = b.a + (b.a1 - b.a) * Math.min(1, b.t / b.dur); const len = 12;
-      if(this.gravityFrame?.orbit){
-        const path=beamPath(this,a,b.h,len);
-        const axis=V(0,1,0);
-        if(p?.gravityFrame)axis.applyQuaternion(p.gravityFrame.q).applyQuaternion(this.gravityFrame.inv);
-        for(const at of path){
-          this.fx('sparkle',at,{count:1,color:0xff3030,size:.48,speed:.06});
-          if(!p||b.hit)continue;
-          const v=at.clone().sub(p.pos);
-          v.addScaledVector(axis,-Math.max(.28,Math.min((p.height||1.6)-.28,v.dot(axis))));
-          if(v.lengthSq()<.36){b.hit=true;this.hurtP(1)}
-        }
-        if(b.t>=b.dur)this.beams.splice(i,1);
-        continue;
+    }
+    for(let i=this.impacts.length-1;i>=0;i--){
+      const w=this.impacts[i];
+      if((w.t-=dt)<=0||w.shot?.alive===false){this.endImpact(i);continue}
+      w.ring.draw(arenaPoint(this,w.mark),w.radius,.64+.28*Math.cos(w.t*16));
+    }
+    const grounded=p?.mounted?.body?.grounded??p?.grounded;
+    for(let i=this.waves.length-1;i>=0;i--){
+      const w=this.waves[i];
+      w.r+=w.speed*dt;
+      w.mesh.material.opacity=Math.min(.94,.34+Math.max(0,w.r1-w.r)*.45);
+      if(drawPulse(this,w,w.mesh,grounded?p:null,w.r))this.hurtP(1);
+      if(!w.mesh.visible||w.r>w.r1)this.endAttack(this.waves,i);
+    }
+    for(let i=this.beams.length-1;i>=0;i--){
+      const b=this.beams[i];
+      b.t+=dt;
+      const yaw=b.a+(b.a1-b.a)*Math.min(1,b.t/b.dur);
+      const path=surfaceLine(this,yaw,12,b.h);
+      drawSweep(this,b.mesh,path,.2,yaw);
+      if(!b.hit&&hitsLine(this,path,.2,p)){b.hit=true;this.hurtP(1)}
+      if(b.t>=b.dur)this.endAttack(this.beams,i);
+    }
+    if(this.charge){
+      const c=this.charge;
+      c.t-=dt;this.yaw=c.yaw;
+      this.walk(13/this.pace);
+      if(p&&!c.hit&&p.pos.distanceTo(this.pos)<this.body.radius+.8){
+        c.hit=true;this.hurtP(1,2);
       }
-      for (let j = 1; j <= 10; j += (this.ctx.particles ? 1 : 10)) this.fx('sparkle', this.pos.clone().add(V(Math.sin(a) * j * len / 10, b.h, Math.cos(a) * j * len / 10)), { count: 1, color: 0xff3030, size: 0.5, speed: 0.1 }); if (p && !b.hit) { const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, L = Math.hypot(dx, dz); const pa = Math.atan2(dx, dz); const da = Math.abs(((pa - a + Math.PI * 3) % TAU) - Math.PI); if (L < len && da * L < 0.6 && p.pos.y < this.pos.y + b.h + 0.2 && p.pos.y + 1.6 > this.pos.y + b.h) { b.hit = true; this.hurtP(1); } } if (b.t >= b.dur) this.beams.splice(i, 1); }
-    if (this.charge) { const cg = this.charge; cg.t -= dt; this.yaw = cg.yaw; this.walk(13 / this.pace); if (p && !cg.hit && p.pos.distanceTo(this.pos) < this.body.radius + 0.8) { cg.hit = true; this.hurtP(1, 2); } const wall = this.wallHit(dt); if (wall || cg.t <= 0) { this.charge = null; if (wall) { this.shake(0.4, 300); this.fx('star', this.center(), { count: 10 }); if (this.pattern === 'chase' || this.pattern === 'duelist') this.open('missed'); else this.stopT = 1; } else if (!cg.hit && this.pattern === 'duelist') this.open('missed'); } }
-    if (this.suck && p) { this.suck.t -= dt; const d = V(this.pos.x - p.pos.x, 0, this.pos.z - p.pos.z); const L = d.length(); if (L > 0.5) { d.divideScalar(L); p.vel.x += d.x * 18 * dt; p.vel.z += d.z * 18 * dt; } if (Math.random() < 0.4) this.fx('smoke', p.pos.clone().setY(p.pos.y + 1).lerp(this.center(), 0.3), { count: 1, color: 0xd8f0ff }); if (this.suck.t <= 0) { this.suck = null; this.fx('ring', this.center(), { color: 0xff4d4d, size: this.body.radius + 2 }); if (p.pos.distanceTo(this.pos) < this.body.radius + 2.2) this.hurtP(1); } }
-    if (this.wind && p) { this.wind.t -= dt; const d = V(p.pos.x - this.pos.x, 0, p.pos.z - this.pos.z).normalize(); p.vel.x += d.x * 14 * dt; p.vel.z += d.z * 14 * dt; if (Math.random() < 0.5) this.fx('sparkle', p.pos.clone().setY(p.pos.y + 1), { count: 1, color: 0xe8fff8 }); if (this.wind.t <= 0) this.wind = null; }
-    if (this.tilt && p) { this.tilt.t -= dt; const s = this.tilt.dir; p.vel.x += Math.cos(this.yaw) * 8 * s * dt; p.vel.z -= Math.sin(this.yaw) * 8 * s * dt; if (this.tilt.t <= 0) this.tilt = null; }
-    if (this.orbitT > 0) { this.orbitT -= dt; for (let i = 0; i < 3; i++) { const a = this.t * 3 + (i / 3) * TAU; this.fx('sparkle', this.pos.clone().add(V(Math.cos(a) * (this.body.radius + 0.9), this.body.height * 0.6, Math.sin(a) * (this.body.radius + 0.9))), { count: 1, color: 0x7fd8ff, size: 0.8 }); } }
-    // machine tender: spawn generators once, open when they are gone
-    if (this.pattern === 'machine_tender' && this.awake) { if (!this.gens.length && !this._gensMade) { this._gensMade = true; for (let i = 0; i < 2 + this.phase; i++) { const a = (i / (2 + this.phase)) * TAU; const sup = this.supportDef(), e = ctx.spawn?.(sup, { pos: this.supportPoint(a), props: sup === 'cb_foe' ? { role: 'support', hp: 2, speed: 0.5 } : {} }); if (e) { e.bossSupport = this; this.gens.push(e); } } } else if (this._gensMade && this.gens.length && this.gens.every((e) => e.dead || e.alive === false)) { this.gens = []; this.open('devices'); } }
+      const wall=this.wallHit(dt);
+      if(wall||c.t<=0){
+        this.charge=null;this.walk(0);
+        if(wall){
+          this.shake(.4,300);this.fx('star',this.center(),{count:10});
+          if(this.pattern==='chase'||this.pattern==='duelist')this.open('missed');
+          else this.stopT=1;
+        }else if(!c.hit&&this.pattern==='duelist')this.open('missed');
+      }
+    }
+    if(this.suck&&p){
+      this.suck.t-=dt;
+      const v=this.pos.clone().sub(p.pos);
+      if(v.lengthSq()>.25)this.pushPlayer(v,18*dt);
+      if(Math.random()<.4)this.fx('smoke',p.pos.clone().setY(p.pos.y+1).lerp(this.center(),.3),{count:1,color:0xd8f0ff});
+      if(this.suck.t<=0){
+        this.suck=null;
+        this.fx('ring',this.center(),{color:0xff4d4d,size:this.body.radius+2});
+        if(p.pos.distanceTo(this.pos)<this.body.radius+2.2)this.hurtP(1);
+      }
+    }
+    if(this.wind&&p){
+      this.wind.t-=dt;
+      this.pushPlayer(p.pos.clone().sub(this.pos),14*dt);
+      if(Math.random()<.5)this.fx('sparkle',p.pos.clone().setY(p.pos.y+1),{count:1,color:0xe8fff8});
+      if(this.wind.t<=0)this.wind=null;
+    }
+    if(this.tilt&&p){
+      this.tilt.t-=dt;
+      this.pushPlayer(V(Math.cos(this.yaw),0,-Math.sin(this.yaw)),8*this.tilt.dir*dt);
+      if(this.tilt.t<=0)this.tilt=null;
+    }
+    if(this.orbitT>0){
+      this.orbitT-=dt;
+      for(let i=0;i<3;i++){
+        const a=this.t*3+i*TAU/3;
+        this.fx('sparkle',this.pos.clone().add(V(Math.cos(a)*(this.body.radius+.9),this.body.height*.6,Math.sin(a)*(this.body.radius+.9))),{count:1,color:0x7fd8ff,size:.8});
+      }
+      if(this.orbitT<=0)this.endShield();
+    }
+    if(this.pattern==='machine_tender'&&this.awake){
+      if(!this.gens.length&&!this._gensMade){
+        this._gensMade=true;
+        for(let i=0;i<2+this.phase;i++){
+          const a=i*TAU/(2+this.phase);
+          const sup=this.supportDef();
+          const e=ctx.spawn?.(sup,{pos:this.supportPoint(a),props:sup==='cb_foe'?{role:'support',hp:2,speed:.5}:{}});
+          if(e){e.bossSupport=this;this.gens.push(e)}
+        }
+      }else if(this._gensMade&&this.gens.length&&this.gens.every(e=>e.dead||e.alive===false)){
+        // The last device can fall during the two-second phase entrance.
+        // Keep that earned opening until the boss can actually be hit.
+        if(!(this.invulnT>0)&&!this.isOpen()){
+          this.gens=[];
+          this.open('devices');
+        }
+      }
+    }
   }
   // gates: which hits get through (the 'answer' of the pattern), phase changes, the bar
   onHit(hit, ctx = this.ctx) {
@@ -823,12 +1224,12 @@ class BossCore extends EnemyBase {
     return true;
   }
   nextPhase() {
-    const ctx = this.ctx; this.phase++; this.openT = 0; this.invulnT = 2; this.T?.cancel?.(); this.modI = 0; this._gensMade = false;
+    const ctx = this.ctx; this.clearAttacks(); this.phase++; this.openT = 0; this.invulnT = 2; this.modI = 0; this._gensMade = false;
     this.fx('ring', this.center(), { color: 0xff4d4d, size: 5 }); this.sfx('roar', { pitch: 0.8 }); this.shake(0.6, 600);
     toast(ctx, `${this.bossName}: phase ${this.phase}!`);
     try { ctx.events?.emit('bossPhase', { entity: this, phase: this.phase, pattern: this.pattern }); ctx.rules?.fire?.('onBossPhase', { n: this.phase, entity: this }); } catch (e) {}
     if (this.channel) { try { ctx.signals?.set?.(this.channel + ':' + this.phase, true); } catch (e) {} }
-    if (this.pattern === 'arena_wrecker' || this.pattern === 'rising_tide') { const kind = this.pattern === 'rising_tide' ? 'puddle' : 'flame'; for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; this.ownSurface(ctx.elements?.surface?.(this.pos.clone().add(V(Math.cos(a) * 10, 0, Math.sin(a) * 10)), 2.5, kind, 30)); } }
+    if (this.pattern === 'arena_wrecker' || this.pattern === 'rising_tide') { const kind = this.pattern === 'rising_tide' ? 'puddle' : 'flame'; for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; this.ownSurface(ctx.elements?.surface?.(surfaceSite(this,this.pos.clone().add(V(Math.cos(a)*10,0,Math.sin(a)*10))),2.5,kind,30)); } }
   }
   // surfaces the fight made (phase floods, surface_flood) are cleared when the boss dies or is removed (W4K: rising_tide puddles outlived it)
   ownSurface(s) { if (s) (this._surfs ||= new Set()).add(s); return s; }
@@ -844,9 +1245,9 @@ class BossCore extends EnemyBase {
   supportDef() { const id = str(this._P, 'support', 'cb_foe'); return id && id !== 'cb_foe' && this.ctx.registry?.getDef?.(id) ? id : 'cb_foe'; }
   // adds and generators never outlive the fight: they go with the boss whether it is defeated or removed (restart, editor, despawn)
   clearMinions(quiet = false) { if (!this.ctx.world?._disposed) for (const e of [...this.adds, ...this.gens]) if (e && !e.dead && e.alive !== false && !e._removed) { try { if (!quiet && typeof e.die === 'function') e.die('poof'); else this.ctx.despawn?.(e); } catch (err) {} } this.adds = []; this.gens = []; }
-  dispose() { this.clearOwnSurfaces(); this.clearMinions(true); super.dispose?.(); }
+  dispose() { this.clearAttacks(); this.clearOwnSurfaces(); this.clearMinions(true); super.dispose?.(); }
   onDeath() {
-    const ctx = this.ctx; this.clearOwnSurfaces(); this.clearMinions();
+    const ctx = this.ctx; this.clearAttacks(); this.clearOwnSurfaces(); this.clearMinions();
     try { ctx.bossBar?.update?.(0, this.maxHp); } catch (e) {}
     try { ctx.events?.emit('bossDefeated', { entity: this, pattern: this.pattern }); } catch (e) {}
     if (this.channel) { try { ctx.signals?.set?.(this.channel, true); } catch (e) {} }
