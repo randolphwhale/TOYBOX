@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { Actor } from '../play/Actor.js';
 import { MASK } from '../core/constants.js';
 import { getAim } from './aim.js';
+import {materialMark} from '../play/materialMark.js';
 // W3-12 per-shot instance flags (set by the Loadout's family verbs / traits; never on the shared record):
 //   hitOverride extras pass the whole hit vocabulary through makeHit (launch, pull, stagger, guardBreak, pierceArmor, weakMul,
 //   precise, mark, status, traits, source, fabled ...); _cbSplit n (split into n shards on impact), _cbReturn (comes back like a
@@ -129,7 +130,7 @@ export class ProjectileEntity extends Actor {
         if (ow && ow !== this && !ow.isActor && ow.alive !== false && (typeof ow.onProjectileHit === 'function' || ow.hittable === true)) {
           const res = this._hitStatic(ow, hit, ctx);
           if (!this.alive || this._done) return;
-          if (res === true) { this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); this.impact(null, hit.point, hit.normal); return; }
+          if (res === true) { this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); this.impact(null, hit.point, hit.normal,false,hit.collider); return; }
           if (res === 'pass') pass = true;
         }
       }
@@ -143,7 +144,7 @@ export class ProjectileEntity extends Actor {
           this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); bounced = true;
           this.bouncesLeft--; const dn = v.dot(hit.normal); v.addScaledVector(hit.normal, -2 * dn).multiplyScalar(0.85);
           try { ctx.audio?.play('bounce', { pos: this.pos, volume: 0.4 }); } catch (e) {}
-        } else { this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); this.impact(null, hit.point, hit.normal); return; }
+        } else { this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); this.impact(null, hit.point, hit.normal,false,hit.collider); return; }
       }
     }
     if (!bounced) this.pos.addScaledVector(v, dt);
@@ -254,13 +255,31 @@ export class ProjectileEntity extends Actor {
     targetPoint(this.ctx,best,.8,_d).sub(c).normalize().multiplyScalar(sp);
     v.lerp(_d, Math.min(1, (this.homingOverride ?? this.rec.homing) * dt * 0.5)).setLength(sp);
   }
-  impact(entity, point, normal, expired = false) {
+  impact(entity, point, normal, expired = false, collider = null) {
     if (!this.alive || this._done) return; this._done = true;
     const ctx = this.ctx, r = this.rec, p = point || this.center(new THREE.Vector3());
     try { r.onImpact?.(this, { entity, point: p, normal, expired }, ctx); } catch (e) { console.error(e); }
     try { this._cbImpact?.(this, { entity, point: p, normal, expired }); } catch (e) { console.error(e); }
     if ((this._cbSticky || this._cbDevice) && !expired && !entity && normal) { this._done = false; this.stuckT = this._cbDevice ? 0.05 : 8; this.body.vel.set(0, 0, 0); if (this._cbDevice) { try { ctx.player?.loadout?._placeDevice?.(this._cbDevice.rec, p.clone(), {}); } catch (e) {} } try { ctx.audio?.play('land', { pos: p, pitch: 1.6, volume: 0.5 }); } catch (e) {} return; }
-    if (this._cbSurface && !expired) { try { const k = this._cbSurface; if (k === 'grow') ctx.spawn?.('cb_temp_shape', { pos: [p.x, p.y - 0.1, p.z], props: { shape: 'flower', life: 10, w: 1.4, h: 0.5, d: 1.4, color: 0xff6ad5 } }); else if (k === 'slick' || k === 'sticky' || k === 'bouncy') ctx.elements?.surface?.(p.clone(), 1.6, 'paint', 8, { variant: k }); else ctx.elements?.surface?.(p.clone(), 1.6, k, 6); } catch (e) {} }
+    if(this._cbSurface&&!expired){
+      const k=this._cbSurface;
+      if(k==='grow'){
+        const y=new THREE.Vector3(0,1,0),axis=normal||y;
+        const shape=ctx.spawn?.('cb_temp_shape',{pos:p.clone().addScaledVector(axis,-.1),
+          props:{shape:'flower',life:10,w:1.4,h:.5,d:1.4,color:0xff6ad5}});
+        if(shape){
+          const q=new THREE.Quaternion().setFromUnitVectors(y,axis),f=ctx.worldRef?.gravity?.inFrame;
+          if(f)q.premultiply(f.q);
+          const owner=(collider?.original||collider)?.owner;
+          shape.arenaMark=materialMark(shape.pos,q,owner?.pos&&!owner.isActor?owner:null);
+          shape._colTilt=q.toArray();
+          ctx.world?._refreshOwner?.(shape);
+        }
+      }else{
+        const paint=k==='slick'||k==='sticky'||k==='bouncy';
+        ctx.elements?.surface?.(p.clone(),1.6,paint?'paint':k,paint?8:6,{variant:k,hitNormal:normal,collider});
+      }
+    }
     if (this._cbSplit > 0 && !expired && this.fromPlayer) { const n = this._cbSplit; this._cbSplit = 0; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; try { const sh = ctx.combat?.fire?.('cb_shard', { from: p.clone().setY(p.y + 0.2), dir: new THREE.Vector3(Math.sin(a), 0.25, Math.cos(a)), owner: this.owner, aimed: true, damageMul: Math.max(0.4, (this.damageMul ?? 1) * 0.5) }); if (sh && entity) sh.hitSet.add(entity); } catch (e) {} } }
     if (r.stick && !entity && !expired && normal) { this._done = false; this.stuckT = +r.stick || 2; this.body.vel.set(0, 0, 0); try { ctx.audio?.play('land', { pos: p, pitch: 1.8, volume: 0.4 }); ctx.particles?.burst('dust', p, { count: 3, size: 0.3 }); } catch (e) {} return; }
     if (r.splash > 0 && !expired) { try { ctx.combat?.explode?.(p, r.splash * (this._cbBlast || 1), { ...r.hit, ...(this.hitOverride || {}), damage: r.hit.damage * (this.damageMul ?? 1), kind: r.hit.kind === 'shot' ? 'explosion' : r.hit.kind, from: this.owner ?? this, owner: this.owner }); } catch (e) { console.error(e); } }
