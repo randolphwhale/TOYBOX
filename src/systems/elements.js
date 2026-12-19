@@ -1,4 +1,5 @@
 import {markOnPlanet} from '../play/orbits.js';
+import {materialMark,materialRotation,updateMark} from '../play/materialMark.js';
 // W3-02 Elements table (stream W3-creatures). ctx.elements = createElements(ctx) (built + ticked by World: registered system, phase 'post').
 //
 // One table maps hit element x target material to an effect + damage multiplier:
@@ -65,7 +66,11 @@ export function createElements(ctx) {
   let sweepT = 0, auraT = 0;
   const burst = (k, p, o) => { try { ctx.particles?.burst(k, p, o); } catch (e) {} };
   const sfx = (n, p, o = {}) => { try { ctx.audio?.play(n, { pos: p, ...o }); } catch (e) {} };
-  const center = (e, out = new THREE.Vector3()) => out.set(e.pos.x, e.pos.y + (e.body?.height ?? e.elemH ?? 0.6) * 0.5, e.pos.z);
+  const center = (e, out = new THREE.Vector3()) => {
+    const g=ctx.worldRef?.gravity,height=(e.body?.height??e.elemH??.6)*.5;
+    if(g&&(e.gravityFrame||g.inFrame))return g.aimPoint(e,height,out);
+    return out.set(e.pos.x,e.pos.y+height,e.pos.z);
+  };
   const st = (e) => (e._es ||= { burn: 0, wet: 0, stun: 0, heat: 0, fxT: 0, dotT: 1, spreadT: 0.5 });
 
   const E = {
@@ -240,8 +245,9 @@ export function createElements(ctx) {
           const h = pr.hitOverride || pr.rec?.hit; let el = h ? (h.element ?? KIND_EL[h.kind]) : null;
           if (!el && E.infused && pr.fromPlayer) el = E.infused.el;
           if (!el) continue;
-          const list = ctx.world?.entitiesInRadius?.(pr.pos, (pr.rec?.radius ?? 0.2) + 0.7, (x) => !x.isActor && x.alive !== false && (typeof x.onElement === 'function' || FLAMMABLE.has(E.materialOf(x)))) || [];
-          for (const x of list) { const hs = (pr._elHit ||= new Set()); if (hs.has(x)) continue; hs.add(x); E.apply(x, el, { from: pr.owner, pos: pr.pos.clone(), projectile: pr }); }
+          const at=typeof pr.center==='function'?pr.center(new THREE.Vector3()):pr.pos;
+          const list = ctx.world?.entitiesInRadius?.(at, (pr.rec?.radius ?? 0.2) + 0.7, (x) => !x.isActor && x.alive !== false && (typeof x.onElement === 'function' || FLAMMABLE.has(E.materialOf(x)))) || [];
+          for (const x of list) { const hs = (pr._elHit ||= new Set()); if (hs.has(x)) continue; hs.add(x); E.apply(x, el, { from: pr.owner, pos: at.clone(), projectile: pr }); }
         }
       }
     },
@@ -298,10 +304,80 @@ function installW3(E, ctx, H) {
   const { burst, sfx, center, st, active } = H;
   const list = [];
   const root = () => ctx.root || ctx.scene;
+  const roots=new Set();
   let geo = null, enemyT = 0, sweepT2 = 0, pAir = true;
   const _p = new THREE.Vector3();
   const now = () => ctx.time || 0;
   const isP = (e) => e === ctx.player;
+  const Y=new THREE.Vector3(0,1,0),offset=new THREE.Vector3(),normal=new THREE.Vector3();
+  const frame=()=>ctx.worldRef?.gravity?.inFrame;
+  const scenePoint=pos=>frame()?new THREE.Vector3().copy(pos).applyQuaternion(frame().q):pos;
+  const localPoint=pos=>frame()?pos.clone().applyQuaternion(frame().inv):pos;
+  const velocity=e=>isP(e)?e.vel:e.body?.vel;
+  function addAxis(v,axis,k){
+    v.x+=axis.x*k;v.y+=axis.y*k;v.z+=axis.z*k;
+  }
+  // A hit callback can run in the attacker's frame. Affected bodies can
+  // have a different up vector, or still be in scene coordinates.
+  function actorUp(e){
+    normal.copy(Y);
+    if(e.gravityFrame)normal.applyQuaternion(e.gravityFrame.q);
+    if(frame()&&ctx.worldRef.gravity.localVectors?.has(velocity(e)))normal.applyQuaternion(frame().inv);
+    return normal;
+  }
+  function traction(e,k){
+    const v=velocity(e);if(!v)return;
+    const axis=actorUp(e),speed=axis.dot(v);
+    v.x*=k;v.y*=k;v.z*=k;addAxis(v,axis,speed*(1-k));
+  }
+  function lift(e,speed){
+    const v=velocity(e);if(!v)return;
+    const axis=actorUp(e);
+    addAxis(v,axis,Math.max(0,speed-axis.dot(v)));
+    if(e.body)e.body.grounded=false;
+    if(isP(e)&&e.grounded&&!e.mounted){
+      e.grounded=false;e.jumpCutDone=true;e.coyoteT=1;e.setState?.('fall');
+    }
+  }
+  function inPatch(s,point,lo=-.6,hi=s.kind==='updraft'?8:.9,reach=s.r){
+    const d=offset.subVectors(point,s.pos),height=d.dot(s.axis);
+    return height>=lo&&height<=hi&&d.lengthSq()-height*height<=reach*reach;
+  }
+  function lay(s){
+    if(!s.mesh)return;
+    s.mesh.quaternion.copy(s.mark.rotation);s.ring.quaternion.copy(s.mark.rotation);
+    s.mesh.position.copy(s.pos).addScaledVector(s.axis,.03+(list.indexOf(s)%6)*.004);
+    s.ring.position.copy(s.pos).addScaledVector(s.axis,.06);
+  }
+  function follow(s){
+    if(!s.mark.field||(ctx.tick!=null&&s._movedTick===ctx.tick))return;
+    s._movedTick=ctx.tick;
+    updateMark(s.mark);s.axis.copy(Y).applyQuaternion(s.mark.rotation);lay(s);
+  }
+  function emit(s,k,pos,o){
+    const q=s.mark.rotation.clone();
+    burst(k,localPoint(pos),{...o,frame:q,worldFrame:q});
+  }
+  function replace(s,kind,t,o={}){
+    E._removeSurface(s);
+    const next=E.surface(s.pos,s.r*(o.k??1),kind,t,{...o,mark:s.mark,source:s.source});
+    if(s.source?.made===s)s.source.made=next;
+    return next;
+  }
+  function pinRoots(e){
+    const mesh=e._cbRootMesh;
+    mesh.position.copy(e.pos);
+    if(frame()&&ctx.worldRef.gravity.localVectors?.has(e.pos))mesh.position.applyQuaternion(frame().q);
+    mesh.quaternion.copy(e.gravityFrame?.q||identity);
+  }
+  const identity=new THREE.Quaternion();
+  function removeRoots(e){
+    const g=e._cbRootMesh;
+    g.parent?.remove(g);
+    g.children[0].material.dispose();
+    for(const m of g.children)m.geometry.dispose();
+    roots.delete(e);e._cbRootMesh=null;
+  }
   const foes = (pos, r, f) => ctx.world?.entitiesInRadius?.(pos, r, (x) => x.isActor && x !== ctx.player && !x.dead && !x.dying && !x.isPal && !x.friendly && !x.isProjectile && (!f || f(x))) || [];
   Object.assign(E, {
     ELEMENTS8, STATUS_IDS, STATUS_INFO, SURFACES, SURFACE_KINDS,
@@ -318,7 +394,7 @@ function installW3(E, ctx, H) {
       const c = center(e);
       if (isP(e)) {
         if (id === 'stunned') { try { e.stun?.(Math.min(t, 1.2)); } catch (err) {} return true; }
-        if (id === 'lofted') { e.vel.y = Math.max(e.vel.y, 8); }
+        if (id === 'lofted'&&!e.mounted)lift(e,8);
         s[k] = Math.max(s[k] || 0, Math.min(t, id === 'rooted' ? 1.2 : 4)); active.add(e); return true;
       }
       if (id === 'chilled') {
@@ -326,7 +402,7 @@ function installW3(E, ctx, H) {
         burst('ice', c, { count: 6 });
       }
       if (id === 'stunned') { if ('stopT' in e) e.stopT = Math.max(e.stopT || 0, Math.min(t, 1.5)); try { e.hurtFlash?.(0.5, 0xfff06a); } catch (err) {} burst('shock', c, { count: 8 }); }
-      if (id === 'lofted') { if (e.body?.vel) { e.body.vel.y = Math.max(e.body.vel.y, 7); e.body.grounded = false; } burst('ring', c, { size: 1, color: 0xd8fff0 }); }
+      if (id === 'lofted') { lift(e,7); burst('ring', c, { size: 1, color: 0xd8fff0 }); }
       if (id === 'rooted') { burst('debris', e.pos.clone(), { count: 8, color: 0x8a6a3a }); E._rootMesh(e, true); }
       if (id === 'dazzled') { burst('sparkle', c, { count: 12, color: 0xfff6c8 }); e.dazzled = true; e.blinded = true; if ('stopT' in e) e.stopT = Math.max(e.stopT || 0, 0.4); }
       if (id === 'hexed') { burst('magic', c, { count: 10, color: 0x9a6ad8 }); }
@@ -340,9 +416,9 @@ function installW3(E, ctx, H) {
       if (!e._cbRootMesh && root()) {
         const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x6b4a2a });
         for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const v = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.7, 5), m); v.position.set(Math.cos(a) * 0.45, 0.25, Math.sin(a) * 0.45); v.rotation.z = Math.cos(a) * 0.5; v.rotation.x = -Math.sin(a) * 0.5; g.add(v); }
-        root().add(g); e._cbRootMesh = g; (E._extraMeshes ||= []).push(g);
+        root().add(g); e._cbRootMesh = g;roots.add(e);
       }
-      if (e._cbRootMesh) { e._cbRootMesh.visible = true; const r = (e.body?.radius ?? 0.45) / 0.45; e._cbRootMesh.scale.setScalar(Math.max(0.6, r)); e._cbRootMesh.position.set(e.pos.x, e.pos.y, e.pos.z); }
+      if (e._cbRootMesh) { e._cbRootMesh.visible = true; const r = (e.body?.radius ?? 0.45) / 0.45; e._cbRootMesh.scale.setScalar(Math.max(0.6, r));pinRoots(e); }
     },
     _fx8(e, fx, el, hit, c) {
       if (e.dead || e.dying) { if (fx === 'shatter' || fx === 'glass') burst('sparkle', c, { count: 12, color: 0xdff4ff }); return; }
@@ -362,34 +438,60 @@ function installW3(E, ctx, H) {
     surfaces() { return list; },
     surface(pos, r = 2, kind = 'puddle', t = 8, o = {}) {
       if (!pos || !SURFACES[kind]) return null;
-      const frame=ctx.worldRef?.gravity?.inFrame;
-      let axis=o.axis;
-      if(frame?.orbit&&!axis){
-        const at=markOnPlanet(frame,pos);pos=at.pos;axis=at.axis;
+      // Store a scene mark once. Reactions reuse it, including when a
+      // projectile is updating inside another controller's coordinates.
+      let mark=o.mark;
+      if(!mark){
+        const f=frame(),v=new THREE.Vector3().copy(pos);
+        const owner=(o.collider?.original||o.collider)?.owner;
+        let support=o.source||owner||null,axis=o.axis;
+        if(o.hitNormal) {
+          pos=scenePoint(v);axis=scenePoint(new THREE.Vector3().copy(o.hitNormal));
+        }else if(o.source){
+          const sourceFrame=ctx.worldRef?.gravity?.sample(o.source);
+          const q=sourceFrame?.field?sourceFrame.q:materialRotation(o.source);
+          axis=Y.clone().applyQuaternion(q);
+        }else if(f?.orbit&&!axis){
+          const at=markOnPlanet(f,v);pos=at.pos;axis=at.axis;
+          support=f.orbit.ground?.owner||f.field;
+        }else if(!axis){
+          pos=scenePoint(v);axis=scenePoint(Y);
+          const hit=ctx.world?.groundAt?.(v.x,v.z,v.y+.12,.32);
+          support=hit?.collider?.owner||null;
+        }
+        if(!axis?.lengthSq?.())axis=Y;
+        const q=new THREE.Quaternion().setFromUnitVectors(Y,axis.clone().normalize());
+        mark=materialMark(new THREE.Vector3().copy(pos),q,support?.pos&&!support.isActor?support:null);
       }
+      pos=mark.pos;
+      const axis=Y.clone().applyQuaternion(mark.rotation);
       r = Math.max(0.4, Math.min(10, +r || 2)); t = Math.max(0.5, +t || 8);
       const variant = kind === 'paint' ? (PAINT_COL[o.variant] ? o.variant : 'bouncy') : null;
-      for (const s of list) if (s.kind === kind && s.variant === variant && (axis?s.axis&&axis.dot(s.axis)>.85&&s.pos.distanceTo(pos)<(s.r+r)*.6:!s.axis&&Math.abs(s.pos.y - pos.y) < 1 && Math.hypot(s.pos.x - pos.x, s.pos.z - pos.z) < (s.r + r) * 0.6)) {
+      for (const s of list) if (!s.source&&!o.source&&s.mark.field===mark.field&&s.kind===kind&&s.variant===variant&&axis.dot(s.axis)>.85&&
+          inPatch(s,pos,-1,1,(s.r+r)*.6)) {
         s.r = Math.min(8, Math.max(s.r, s.r + r * 0.3)); s.t = Math.max(s.t, t); s.t0 = Math.max(s.t0, s.t); E._visual(s); return s;
       }
       while (list.length >= SURF_CAP) E._removeSurface(list[0]);
-      const s = { axis,kind, variant, pos: new THREE.Vector3(pos.x, pos.y, pos.z), r, t, t0: t, hot: !!o.hot, mesh: null, ring: null, fxT: 0, inside: new Set(), from: o.from ?? null, permanent: !!o.permanent };
+      const s = { axis,kind,variant,pos,mark,source:o.source, r, t, t0: t, hot: !!o.hot, mesh: null, ring: null, fxT: 0, inside: new Set(), from: o.from ?? null, permanent: !!o.permanent };
       list.push(s); E._visual(s);
       try { ctx.events?.emit('surface', { kind, pos: s.pos, r }); } catch (err) {}
       return s;
     },
-    clearSurface(pos, r = 3, kind = null) { for (const s of [...list]) if ((!kind || s.kind === kind) && (!pos || Math.hypot(s.pos.x - pos.x, s.pos.z - pos.z) < r + s.r)) E._removeSurface(s); },
+    clearSurface(pos, r = 3, kind = null) {
+      const at=pos&&scenePoint(pos),h=Math.max(1,r);
+      for(const s of [...list]){
+        follow(s);
+        if((!kind||s.kind===kind)&&(!at||inPatch(s,at,-h,h,s.r+r)))E._removeSurface(s);
+      }
+    },
     surfaceAt(pos, kind = null) {
       if (!pos) return null; let best = null;
-      const frame=ctx.worldRef?.gravity?.inFrame;
-      if(frame)pos=new THREE.Vector3().copy(pos).applyQuaternion(frame.q);
-      for (const s of list) { if (kind && s.kind !== kind) continue;
-        if(s.axis){
-          const v=new THREE.Vector3().subVectors(pos,s.pos),height=v.dot(s.axis);
-          if(height>=-.6&&height<=(s.kind==='updraft'?8:.9)&&v.addScaledVector(s.axis,-height).lengthSq()<=s.r*s.r)best=s;
-          continue;
-        }
-        const dy = pos.y - s.pos.y; if (dy < -0.6 || dy > (s.kind === 'updraft' ? 8 : 0.9)) continue; if (Math.hypot(s.pos.x - pos.x, s.pos.z - pos.z) <= s.r) best = s; }
+      pos=scenePoint(pos);
+      for(const s of list){
+        if(kind&&s.kind!==kind)continue;
+        follow(s);
+        if(inPatch(s,pos))best=s;
+      }
       return best;
     },
     _removeSurface(s) { const i = list.indexOf(s); if (i >= 0) list.splice(i, 1); if (s.mesh) { s.mesh.parent?.remove(s.mesh); s.mesh.material.dispose(); } if (s.ring) { s.ring.parent?.remove(s.ring); s.ring.material.dispose(); s.ring.geometry.dispose(); } s.mesh = null; s.ring = null; },
@@ -405,34 +507,50 @@ function installW3(E, ctx, H) {
         s.ring.renderOrder = 4; R.add(s.ring);
       }
       s.mesh.material.color.setHex(col);
-      s.mesh.position.set(s.pos.x, s.pos.y + 0.03 + (list.indexOf(s) % 6) * 0.004, s.pos.z); s.mesh.scale.setScalar(s.r);
-      s.ring.position.set(s.pos.x, s.pos.y + 0.05, s.pos.z);
-      if(s.axis){
-        s.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),s.axis);
-        s.ring.quaternion.copy(s.mesh.quaternion);
-        s.mesh.position.copy(s.pos).addScaledVector(s.axis,.045);
-        s.ring.position.copy(s.pos).addScaledVector(s.axis,.065);
-      }
+      s.mesh.scale.setScalar(s.r);s.ring.scale.setScalar(s.r);s.ring.visible=!s.permanent;
+      lay(s);
     },
     // react(surface, element): the surface combos (B7.2)
     react(s, el) {
       if (!s || !el || !list.includes(s)) return;
-      const p = s.pos, k = s.kind, swap = (nk, t = 8, o = {}) => { const r = s.r; E._removeSurface(s); return E.surface(p, r * (o.k ?? 1), nk, t, {...o,axis:s.axis}); };
-      const steam = () => { burst('smoke', p.clone().setY(p.y + 0.5), { count: 18, size: 1.4, color: 0xf0f6ff, speed: 2 }); sfx('fire', p, { pitch: 1.8, volume: 0.5 }); for (const x of foes(p, s.r + 0.5)) if (x.body?.vel && (x.body.radius ?? 0.5) < 0.6) x.body.vel.y = Math.max(x.body.vel.y, 5); };
+      follow(s);
+      const p=s.pos,k=s.kind,swap=(nk,t=8,o={})=>replace(s,nk,t,o);
+      const burst=(kind,at,opts)=>emit(s,kind,at,opts);
+      const steam=()=>{
+        burst('smoke',p.clone().addScaledVector(s.axis,.5),{count:18,size:1.4,color:0xf0f6ff,speed:2});
+        sfx('fire',p,{pitch:1.8,volume:.5});
+        for(const x of foes(localPoint(p),s.r+.5))if((x.body?.radius??.5)<.6)lift(x,5);
+      };
       if (el === 'fire') {
         if (k === 'oil' || k === 'bramble') { sfx('fire', p, { volume: 0.8 }); return swap('flame', 7, { k: k === 'oil' ? 1.4 : 1 }); }
         if (k === 'puddle' || k === 'charged') { steam(); return E._removeSurface(s); }
         if (k === 'ice') { burst('splash', p.clone(), { count: 12 }); return swap('puddle', 10); }
-        if (k === 'mud') { E._removeSurface(s); try { ctx.spawn?.('cb_temp_shape', { pos: p.clone(), props: { shape: 'disc', w: s.r * 2, h: 0.2, color: 0xb0704a, life: 14, solid: true } }); } catch (err) {} burst('debris', p.clone(), { count: 10, color: 0xb0704a }); return; }
+        if (k === 'mud') {
+          E._removeSurface(s);
+          const step=ctx.spawn?.('cb_temp_shape',{pos:localPoint(p).clone(),props:{shape:'disc',w:s.r*2,h:.2,color:0xb0704a,life:14,solid:true}});
+          if(step){
+            step.arenaMark=s.mark;
+            step._colTilt=s.mark.rotation.toArray();
+            ctx.world?._refreshOwner?.(step);
+          }
+          burst('debris',p.clone(),{count:10,color:0xb0704a});return;
+        }
         if (k === 'updraft') { s.hot = true; E._visual(s); return; }
         if (k === 'paint') return;
       }
       if (el === 'water') { if (k === 'flame') { steam(); return swap('puddle', 8); } if (k === 'paint') { burst('splash', p.clone(), { count: 10, color: PAINT_COL[s.variant] }); return E._removeSurface(s); } if (k === 'puddle') { s.t = Math.max(s.t, 10); s.r = Math.min(8, s.r + 0.3); E._visual(s); return; } }
       if (el === 'ice') { if (k === 'puddle' || k === 'charged') { burst('ice', p.clone(), { count: 16 }); sfx('freeze', p); return swap('ice', 12); } if (k === 'flame') { steam(); return E._removeSurface(s); } }
-      if (el === 'shock') { if (k === 'puddle') { burst('shock', p.clone().setY(p.y + 0.2), { count: 14 }); sfx('zap', p); const n = swap('charged', 4); if (n) n._drain = true; return n; } }
+      if (el === 'shock') { if (k === 'puddle') { burst('shock', p.clone().addScaledVector(s.axis,.2), { count: 14 }); sfx('zap', p); const n = swap('charged', 4); if (n) n._drain = true; return n; } }
       if (el === 'earth') { if (k === 'puddle') return swap('mud', 12); }
       if (el === 'wind') {
-        if (k === 'flame') { const w = ctx.weather?.wind || ctx.player?.facing || { x: 1, z: 0 }; const wx = w.x ?? Math.sin(ctx.player?.yaw ?? 0), wz = w.z ?? Math.cos(ctx.player?.yaw ?? 0), m = Math.hypot(wx, wz) || 1; E.surface({ x: p.x + (wx / m) * s.r * 1.6, y: p.y, z: p.z + (wz / m) * s.r * 1.6 }, s.r * 0.8, 'flame', s.t * 0.8); return; }
+        if (k === 'flame') {
+          const w=ctx.weather?.wind||ctx.player?.facing;
+          const d=new THREE.Vector3(w?.x??1,w?.y??0,w?.z??0).projectOnPlane(s.axis);
+          if(d.lengthSq()<1e-8)d.set(0,0,1).applyQuaternion(s.mark.rotation);
+          const at=p.clone().addScaledVector(d.normalize(),s.r*1.6);
+          E.surface(at,s.r*.8,'flame',s.t*.8,{mark:materialMark(at,s.mark.rotation,s.mark.field)});
+          return;
+        }
         if (k === 'updraft') { s.t += 3; return; }
       }
       if (el === 'light' && k === 'shade') { burst('sparkle', p.clone(), { count: 14, color: 0xfff6c8 }); return E._removeSurface(s); }
@@ -456,31 +574,52 @@ function installW3(E, ctx, H) {
     _tick8(dt) {
       const p = ctx.player, tt = now();
       // statuses on actors
+      for(const e of roots)if(e.dead||e.alive===false||e._removed)removeRoots(e);
       for (const e of active) {
         const s = e._es; if (!s || e.dead || e.alive === false) continue;
         const pl = isP(e);
-        if (s.chill > 0) { s.chill -= dt; if (!pl && e.body?.vel) { e.body.vel.x *= 0.85; e.body.vel.z *= 0.85; } if (Math.random() < dt * 6) burst('ice', center(e).clone(), { count: 1, size: 0.4, speed: 0.4 }); }
-        if (s.loft > 0) { s.loft -= dt; const v = pl ? e.vel : e.body?.vel; if (v && v.y < 0) v.y *= Math.pow(0.04, dt); if (!pl && e.body?.grounded && s.loft < 1.7) s.loft = 0; }
-        if (s.root > 0) { s.root -= dt; if (!pl && e.body?.vel) { e.body.vel.x = 0; e.body.vel.z = 0; if (e.flying && e.body.vel.y > -6) e.body.vel.y -= 25 * dt; } if (e._cbRootMesh) e._cbRootMesh.position.set(e.pos.x, e.pos.y, e.pos.z); if (s.root <= 0 || (s.burn > 0)) { s.root = 0; E._rootMesh(e, false); } }
-        if (s.dazzle > 0) { s.dazzle -= dt; if (Math.random() < dt * 5) burst('sparkle', center(e).clone().setY(e.pos.y + (e.body?.height ?? 1) + 0.2), { count: 1, size: 0.4, color: 0xfff6c8 }); if (s.dazzle <= 0) { e.dazzled = false; e.blinded = false; } }
+        if (s.chill > 0) { s.chill -= dt; if(!pl)traction(e,.85); if (Math.random() < dt * 6) burst('ice', center(e), { count: 1, size: 0.4, speed: 0.4 }); }
+        if (s.loft > 0) {
+          s.loft-=dt;
+          const v=velocity(e),axis=actorUp(e),speed=v&&axis.dot(v);
+          if(speed<0)addAxis(v,axis,speed*(Math.pow(.04,dt)-1));
+          if(!pl&&e.body?.grounded&&s.loft<1.7)s.loft=0;
+        }
+        if (s.root > 0) {
+          s.root-=dt;
+          if(!pl&&e.body?.vel){
+            traction(e,0);
+            const axis=actorUp(e);
+            if(e.flying&&axis.dot(e.body.vel)>-6)addAxis(e.body.vel,axis,-25*dt);
+          }
+          if(e._cbRootMesh)pinRoots(e);
+          if(s.root<=0||s.burn>0){s.root=0;E._rootMesh(e,false)}
+        }
+        if (s.dazzle > 0) { s.dazzle -= dt; if (Math.random() < dt * 5) burst('sparkle', e.pos.clone().addScaledVector(actorUp(e),(e.body?.height??1)+.2), { count: 1, size: 0.4, color: 0xfff6c8 }); if (s.dazzle <= 0) { e.dazzled = false; e.blinded = false; } }
         if (s.hexed > 0) { s.hexed -= dt; if (Math.random() < dt * 4) burst('magic', center(e).clone(), { count: 1, size: 0.4, color: 0x9a6ad8 }); }
         if (s.brittle > 0) s.brittle -= dt;
       }
       // surfaces
-      if (!list.length) return;
-      const pIn = p?.pos && !p.dead ? E.surfaceAt(p.pos) : null;
+      if(!list.length){
+        if(p){p._cbShade=p._cbGlow=false;pAir=!p.grounded}
+        return;
+      }
       for (const s of [...list]) {
+        const field=s.mark.field;
+        if(field&&(field.alive===false||field.inactive)){E._removeSurface(s);continue}
+        follow(s);
         if (!s.permanent) s.t -= dt;
-        if (s.t <= 0) { if (s._drain) { const r = s.r, q = s.pos; E._removeSurface(s); E.surface(q, r, 'puddle', 8,{axis:s.axis}); } else E._removeSurface(s); continue; }
+        if (s.t <= 0) { if (s._drain)replace(s,'puddle',8,{permanent:!!s.source}); else E._removeSurface(s); continue; }
         if (s.mesh) { const f = s.permanent ? 1 : Math.min(1, s.t / 1.2); s.mesh.material.opacity = SURFACES[s.kind].opacity * f; if (s.ring) { s.ring.scale.setScalar(s.r * (s.permanent ? 1 : Math.max(0.05, s.t / s.t0))); s.ring.visible = !s.permanent; } }
         if ((s.fxT -= dt) <= 0) {
           s.fxT = 0.12; const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * s.r; _p.set(s.pos.x + Math.cos(a) * rr, s.pos.y + 0.1, s.pos.z + Math.sin(a) * rr);
           if(s.axis&&s.mesh)_p.sub(s.pos).applyQuaternion(s.mesh.quaternion).add(s.pos);
+          const burst=(kind,at,opts)=>emit(s,kind,at,opts);
           const k = s.kind;
           if (k === 'flame') burst('fire', _p.clone(), { count: 1, size: 0.8, speed: 1.6 });
           else if (k === 'charged') burst('shock', _p.clone(), { count: 1, size: 0.5 });
           else if (k === 'updraft') burst(s.hot ? 'ember' : 'sparkle', _p.clone(), { count: 1, size: 0.5, speed: 6, color: 0xe8fff8 });
-          else if (k === 'glow') burst('sparkle', _p.clone().setY(_p.y + 0.3), { count: 1, size: 0.4, color: 0xfff2a8 });
+          else if (k === 'glow') burst('sparkle', _p.clone().addScaledVector(s.axis,.3), { count: 1, size: 0.4, color: 0xfff2a8 });
           else if (k === 'shade') burst('smoke', _p.clone(), { count: 1, size: 0.6, color: 0x2a1a44 });
           else if (k === 'bramble' && Math.random() < 0.3) burst('leaf', _p.clone(), { count: 1, size: 0.4, color: 0x3f7a2a });
         }
@@ -491,12 +630,16 @@ function installW3(E, ctx, H) {
           if (inside) E._onPlayer(s, p, !was, dt);
         }
       }
+      const pIn = p?.pos && !p.dead ? E.surfaceAt(p.pos) : null;
       if (p) { p._cbShade = pIn?.kind === 'shade'; p._cbGlow = pIn?.kind === 'glow'; }
       if (p) pAir = !p.grounded;
       // enemies (5 Hz)
       if ((enemyT -= dt) <= 0) {
         enemyT = 0.2;
-        for (const s of list) for (const x of foes(s.pos, s.r + 0.6)) { if (Math.abs(x.pos.y - s.pos.y) > (s.kind === 'updraft' ? 8 : 1)) continue; if (Math.hypot(x.pos.x - s.pos.x, x.pos.z - s.pos.z) > s.r) continue; E._onFoe(s, x); }
+        for(const s of list){
+          const r=s.kind==='updraft'?Math.hypot(s.r,8):s.r+.6;
+          for(const x of foes(s.pos,r))if(inPatch(s,x.pos,-.6,s.kind==='updraft'?8:1))E._onFoe(s,x);
+        }
       }
       // elemental projectiles crossing surfaces react them
       if ((sweepT2 -= dt) <= 0) {
@@ -505,7 +648,7 @@ function installW3(E, ctx, H) {
           if (!pr || pr.alive === false) continue;
           const h = pr.hitOverride || pr.rec?.hit; const el = h ? (h.element ?? KIND_EL[h.kind]) : (E.infused && pr.fromPlayer ? E.infused.el : null);
           if (!el) continue;
-          const s = E.surfaceAt(pr.pos); if (!s || s.kind === 'updraft') continue;
+          const s = E.surfaceAt(typeof pr.center==='function'?pr.center(_p):pr.pos); if (!s || s.kind === 'updraft') continue;
           const seen = (pr._sfHit ||= new Set()); if (seen.has(s)) continue; seen.add(s); E.react(s, el);
         }
       }
@@ -516,30 +659,44 @@ function installW3(E, ctx, H) {
       const grounded = p.grounded !== false;
       if (k === 'flame' && grounded) hurt(1, 'fire');
       else if (k === 'puddle') { if (!(es.wet > 0)) burst('splash', p.pos.clone(), { count: 4 }); es.wet = Math.max(es.wet, 4); active.add(p); }
-      else if (k === 'charged' && enter && grounded) { try { p.stun?.(0.6); } catch (err) {} burst('shock', p.pos.clone().setY(p.pos.y + 0.6), { count: 10 }); }
+      else if (k === 'charged' && (enter||pAir) && grounded) { try { p.stun?.(0.6); } catch (err) {} emit(s,'shock',p.pos.clone().addScaledVector(actorUp(p),.6),{count:10}); }
       else if (k === 'bramble' && grounded) hurt(1, 'slash');
-      else if (k === 'updraft') { const lift = s.hot ? 1.5 : 1; if (p.vel) p.vel.y = Math.min(p.vel.y + 60 * lift * dt, 9 * lift); }
-      else if (k === 'paint' && s.variant === 'bouncy' && grounded && pAir && p.vel) { p.vel.y = Math.max(p.vel.y, 15); sfx('bounce', p.pos, { volume: 0.6 }); }
-      else if (k === 'mud' && enter && grounded && pAir) { es.root = Math.max(es.root || 0, 0.35); active.add(p); }
+      else if (k==='updraft'&&p.vel&&!p.mounted) {
+        const k=s.hot?1.5:1,speed=p.vel.dot(actorUp(p));
+        lift(p,Math.max(grounded?4:-Infinity,Math.min(speed+60*k*dt,9*k)));
+      }
+      else if (k==='paint'&&s.variant==='bouncy'&&grounded&&pAir&&p.vel&&!p.mounted) {
+        if(p.bounce)p.bounce(15);else lift(p,15);
+        sfx('bounce',p.pos,{volume:.6});
+      }
+      else if (k === 'mud' && grounded && pAir) { es.root = Math.max(es.root || 0, 0.35); active.add(p); }
     },
     _onFoe(s, x) {
       const k = s.kind, xs = x._es;
       if (k === 'flame') E.ignite(x, 3);
       else if (k === 'puddle') { if (!(xs?.wet > 0)) E.soak(x, 4); }
       else if (k === 'charged') { if (!(xs?.stun > 0)) E.setStatus(x, 'stunned', 1.5); }
-      else if (k === 'ice') { if (x.body?.vel) { x.body.vel.x *= 1.25; x.body.vel.z *= 1.25; } if (Math.random() < 0.15 && 'stopT' in x) x.stopT = Math.max(x.stopT || 0, 0.4); }
-      else if (k === 'oil' || (k === 'paint' && s.variant === 'sticky')) { if (x.body?.vel) { x.body.vel.x *= 0.5; x.body.vel.z *= 0.5; } }
-      else if (k === 'mud') { if (!(xs?.root > 0) && Math.random() < 0.3) E.setStatus(x, 'rooted', 1); else if (x.body?.vel) { x.body.vel.x *= 0.5; x.body.vel.z *= 0.5; } }
+      else if (k === 'ice') { traction(x,1.25); if (Math.random() < 0.15 && 'stopT' in x) x.stopT = Math.max(x.stopT || 0, 0.4); }
+      else if (k === 'oil' || (k === 'paint' && s.variant === 'sticky'))traction(x,.5);
+      else if (k === 'mud') { if (!(xs?.root > 0) && Math.random() < 0.3) E.setStatus(x, 'rooted', 1); else traction(x,.5); }
       else if (k === 'bramble') { try { x.onHit?.({ kind: 'slash', damage: 0.25, knock: 0, from: s.from, _el: true, noHooks: true }, ctx); } catch (err) {} }
       else if (k === 'glow') { if (!(xs?.dazzle > 0)) E.setStatus(x, 'dazzled', 1.5); x._cbRevealed = 1; }
       else if (k === 'updraft') { if (!(xs?.loft > 0)) E.setStatus(x, 'lofted', 2); }
-      else if (k === 'paint' && s.variant === 'bouncy') { if (x.body?.grounded && x.body.vel) x.body.vel.y = 10; }
+      else if (k === 'paint' && s.variant === 'bouncy'&&x.body?.grounded)lift(x,10);
     },
-    _dispose8() { for (const s of [...list]) E._removeSurface(s); for (const m of E._extraMeshes || []) m.parent?.remove(m); E._extraMeshes = []; },
+    _dispose8() { for(const s of [...list])E._removeSurface(s);for(const e of roots)removeRoots(e);geo?.dispose();geo=null; },
   });
   // elements reaching an area also react the surfaces in it
   const area0 = E.area.bind(E);
-  E.area = (pos, r, el, info = {}) => { area0(pos, r, el, info); if (pos && el) for (const s of [...list]) if (Math.abs(s.pos.y - pos.y) < 2 && Math.hypot(s.pos.x - pos.x, s.pos.z - pos.z) < r + s.r) E.react(s, el); };
+  E.area = (pos,r,el,info={})=>{
+    area0(pos,r,el,info);
+    if(!pos||!el)return;
+    const at=scenePoint(pos);
+    for(const s of [...list]){
+      follow(s);
+      if(inPatch(s,at,-2,2,s.r+r))E.react(s,el);
+    }
+  };
   // brittle: fire then ice (or reverse) within 3 s on the same target
   const post0 = E.postHit.bind(E);
   E.postHit = (e, hit, pre) => {
