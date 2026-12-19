@@ -541,6 +541,7 @@ export class World {
     o.position.copy(e.pos);
     // Three.js converts Euler angles to a quaternion even on a repeated write.
     if(e.towerBasis){o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(e.towerBasis)}
+    else if(e._pickupPose){o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(e._pickupPose.root);e._oriented=true}
     else if(e.arenaMark)o.quaternion.fromArray(e._colTilt);
     else if(e.carriedBy ? e.carriedBy.gravityFrame : e.gravityFrame){
       const frame = e.carriedBy ? e.carriedBy.gravityFrame : e.gravityFrame;

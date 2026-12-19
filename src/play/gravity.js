@@ -177,6 +177,16 @@ export class Gravity{
   for(const f of this.fields)if(f._surface?.shell){
    f._surface.shell.enabled=a=>!props(a).enable||w.signals.get(props(a).enable);
   }
+  const place=e=>{
+   // Spawn assigns a launch velocity after construction. A flying or
+   // popping reward still follows its own simulated trajectory.
+   if(!e.isCollectible||e.vel||e.pop||!(e.part?.type==='heart'||e.def?.weaponId))return;
+   e._gravityPickup=true;
+   this.placePickup(e);
+   if(e._pickupPose){w._place(e);w.ctx.world._refreshOwner(e)}
+  };
+  for(const e of w.entities)place(e);
+  this.off.push(w.events.on('entitySpawned',place));
  }
  dispose(){
   for(const f of this.off)f();
@@ -207,7 +217,7 @@ export class Gravity{
   // A projectile with a body is stored by its lower pole. Its field,
   // trajectory and collisions all refer to the centre. Bodyless spells
   // already store that point directly.
-  const half=e._gravityDevice?0:e.isProjectile?(e.body?.height||0)*.5:(e.height||e.body?.height||1)*.5;
+  const half=e._gravityDevice||e._gravityPickup?0:e.isProjectile?(e.body?.height||0)*.5:(e.height||e.body?.height||1)*.5;
   const center=pos.clone().addScaledVector(up.clone().applyQuaternion(old?.q||id),half);
   const at=e.isProjectile?center:pos;
   const samples=[];let priority=-Infinity;
@@ -808,6 +818,27 @@ export class Gravity{
   const native=e.rec?.gravity??e.gravity??0;
   return (e.spawner?.part?.type==='gravity_battery'?native:(native||12))*(props(e.gravityFrame.field).shots??1);
  }
+ // Anchored pickups never integrate a body. Keep their sensor, bob and
+ // effects in the same frame without building a collision world for each.
+ placePickup(e){
+  const {field,q}=this.sample(e),old=e._pickupPose;
+  if(!field){
+   if(old){e._pickupPose=null;e._colTilt=null}
+   return;
+  }
+  const motion=e._motionTilt?.quaternion||id;
+  if(old&&old.yaw===e.yaw&&Math.abs(old.gravity.dot(q))>1-1e-14&&
+     Math.abs(old.motion.dot(motion))>1-1e-14)return;
+  const yaw=new Q().setFromAxisAngle(up,e.yaw||0),material=yaw.clone().multiply(motion);
+  const axis=up.clone().applyQuaternion(q);
+  // A rigid group may already have turned its child into this frame.
+  // Only rotate what remains, preserving any spin around the normal.
+  const root=new Q().setFromUnitVectors(up.clone().applyQuaternion(material),axis);
+  const rotation=material.premultiply(root).normalize();
+  e._pickupPose={root,rotation,up:axis,gravity:q,motion:motion.clone(),yaw:e.yaw};
+  const tilt=yaw.invert().multiply(rotation);
+  e._colTilt=Math.abs(tilt.w)>1-1e-14?null:tilt.toArray();
+ }
  update(e,dt,ctx){
   const p=this.w.player;
   if(e.isLayerDoor){
@@ -858,7 +889,13 @@ export class Gravity{
    e._mountFrameReady=true;
    const placed=!e.spawned&&!e.part.props?.$motion&&!e.part.props?.$ai&&!e.body?.vel?.lengthSq();
    this.select(e,true,{keepFeet:placed});
-  }else if(e.isCollectible&&(e.vel||e.pop||e.gravityFrame)||['goal_star','watch_relay','watch_supplies'].includes(e.part?.type))this.select(e);
+  }else if(e._gravityPickup&&!e.vel&&!e.pop){
+   this.placePickup(e);return e.update(dt,ctx);
+  }else if(e.isCollectible&&(e.vel||e.pop||e.gravityFrame)||['goal_star','watch_relay','watch_supplies'].includes(e.part?.type)){
+   if(e._pickupPose){e._pickupPose=null;e._colTilt=null}
+   e._gravityPickup=false;
+   this.select(e);
+  }
   else if(e!==p?.mounted&&(e.isEnemy||e.isAlly&&e.isActor||e.isProjectile||e._gravityProjectile||e.mountable))this.select(e,!(e.isProjectile||e._gravityProjectile));
   if(!e.gravityFrame){if(e._stations)this.sampleStations(e,null);if(e._clockTilt){e._colTilt=null;e._clockTilt=false}return e.update(dt,ctx)}
   this.run(e,()=>{
