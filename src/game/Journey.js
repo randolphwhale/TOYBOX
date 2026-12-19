@@ -30,6 +30,7 @@ export function prepareJourney(ctx,source){
    save.getFlag=k=>Object.hasOwn(dst.flags,k)&&!!dst.flags[k];
    save.setFlag=(k,v=true)=>{Object.defineProperty(dst.flags,k,{configurable:true,enumerable:true,writable:true,value:!!v});return !!v};
    save.getVar=k=>Number.isFinite(dst.vars[k])?dst.vars[k]:0;
+   save.addVar=(k,n)=>save.setVar(k,save.getVar(k)+(+n||0));
    save.setVar=(k,v)=>{Object.defineProperty(dst.vars,k,{configurable:true,enumerable:true,writable:true,value:+v||0});return +v||0};
   }
  }

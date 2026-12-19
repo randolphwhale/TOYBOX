@@ -1,3 +1,4 @@
+import { projectProgress } from '../../game/PlaySettings.js';
 import { matchesSchedule } from '../../systems/calendar.js';
 // w4_quest runtime: ctx.kits.quest (API in ./index.js). One service per World build: progress state (abilities, items, upgrades,
 // shards, rooms, bosses, opened gates, warps), the hero layer (ability tuning + unlocked moves, energy, Comet Dash, Snaplash zips,
@@ -18,10 +19,10 @@ export function createQuest(ctx, world) {
   const level = ctx.level || world?.level || {};
   const parts = Array.isArray(level.parts) ? level.parts : [];
   const cfg = (level.ext && typeof level.ext.quest === 'object' && level.ext.quest) || {};
-  const levelKey = String(ctx.gameInfo?.levelId || ctx.gameInfo?.level?.id || level.id || level.name || 'level');
+  const levelKey = String(ctx.gameInfo?.levelId || ctx.gameInfo?.level?.id || level.ext?.gamePreview?.id || level.id || level.name || 'level');
   const inGame = !!ctx.save?.active;
   let S;
-  if (inGame) { const d = ctx.save.data; S = d.quest && typeof d.quest === 'object' ? d.quest : (d.quest = emptyQuestState()); }
+  if (projectProgress(ctx)) { const d = ctx.save.data; S = d.quest && typeof d.quest === 'object' ? d.quest : (d.quest = emptyQuestState()); }
   else { const key = world || ctx; S = MEM.get(key); if (!S) { S = emptyQuestState(); MEM.set(key, S); } }
   for (const [k, v] of Object.entries(emptyQuestState())) if (S[k] === undefined) S[k] = structuredClone(v);
   const startAb = (Array.isArray(cfg.abilities) ? cfg.abilities : String(cfg.abilities || '').split(',')).map(norm).filter(Boolean);

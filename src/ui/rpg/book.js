@@ -6,7 +6,7 @@
 import { domNav, hintHTML, menuKbd } from '../hud/menunav.js';
 import { ensureRpgCss } from './css.js';
 import { icon } from './icons.js';
-import { STAT_IDS, STATS, SLOTS, RARITY, xpToNext, gearBlock, statLine, AFFIX } from '../../kits/rpg/data/stats.js';
+import { STAT_IDS, STATS, SLOTS, RARITY, gearBlock, statLine, AFFIX } from '../../kits/rpg/data/stats.js';
 import { CONSUMABLE, CONSUMABLES, KEY_ITEMS, ITEM_GROUPS, itemInfo, franchiseBagItems } from '../../kits/rpg/data/items.js';
 import { stepSentence } from '../../kits/rpg/data/quests.js';
 import { SKILL_NODES, SKILL_HEROES, BRANCHES, CAPSTONE_LEVEL } from '../../kits/rpg/data/skills.js';
@@ -21,35 +21,38 @@ const pct = (v) => Math.round(v * 100) + '%';
 
 export function openBook(ctx, rpg, o = {}) {
   ensureRpgCss();
+  const previousFocus = document.activeElement;
+  const tabs = TABS.filter(([id]) => id !== 'map' || rpg.cfg.map !== false);
   const S = rpg.state, R = rpg.R;
   const back = document.createElement('div'); back.className = 'rpg-book-back';
-  back.innerHTML = `<div class="rpg-book" role="dialog" aria-label="Journal"><header><div class="tabs"></div><button class="x" title="Close">${icon('close', 18)}</button></header><div class="pane"></div><footer></footer></div>`;
+  back.innerHTML = `<div class="rpg-book" role="dialog" aria-modal="true" aria-label="Journal"><header><div class="tabs"></div><button class="x" title="Close" aria-label="Close journal">${icon('close', 18)}</button></header><div class="pane"></div><footer></footer></div>`;
   (document.getElementById('ui') || document.body).appendChild(back);
   const book = back.firstChild, tabsEl = book.querySelector('.tabs'), pane = book.querySelector('.pane'), foot = book.querySelector('footer');
-  const st = { tab: TABS.some((t) => t[0] === o.tab) ? o.tab : 'char', slot: null, item: null, group: 'all', quest: S.tracked, qfilter: 'active', hero: rpg.heroId(), msg: '', msgT: 0, map: { zoom: 1, cx: null, cz: null }, sel: null };
+  const st = { tab: tabs.some((t) => t[0] === o.tab) ? o.tab : 'char', slot: null, item: null, group: 'all', quest: S.tracked, qfilter: 'active', hero: rpg.heroId(), msg: '', msgT: 0, map: { zoom: 1, cx: null, cz: null }, sel: null };
   let ver = -1, open = true, nav = null, mapCanvas = null;
   const say = (m) => { st.msg = m; st.msgT = 2.5; renderFoot(); };
   const verbs = {}; // F / X verbs of the current tab
   function renderTabs() {
-    tabsEl.innerHTML = TABS.map(([id, label, ic]) => {
+    tabsEl.innerHTML = tabs.map(([id, label, ic]) => {
       let n = 0; if (id === 'char') n = S.pts; if (id === 'skills') n = S.skillPts;
-      return `<button data-tab="${id}" class="${st.tab === id ? 'on' : ''}">${icon(ic, 16)}${label}${n ? `<span class="n">${n}</span>` : ''}</button>`;
+      return `<button data-tab="${id}" aria-pressed="${st.tab === id}" class="${st.tab === id ? 'on' : ''}">${icon(ic, 16)}${label}${n ? `<span class="n">${n}</span>` : ''}</button>`;
     }).join('');
   }
   function renderFoot() {
-    const items = [[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'choose'], [['tabPrev', 'tabNext'], 'tab']];
-    if (verbs.f) items.push(['alt1', verbs.f]); if (verbs.x) items.push(['alt2', verbs.x]); items.push(['back', 'close']);
-    foot.innerHTML = hintHTML(items) + (st.msgT > 0 ? `<span style="margin-left:auto;color:#c0303a">${esc(st.msg)}</span>` : `<span style="margin-left:auto">${esc(rpg.levelKey)}</span>`);
+    const items = st.pad ? [['#D-pad','move'],['#A','choose'],['#LB / RB','tab'],['#B','close']] : [[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'choose'], [['tabPrev', 'tabNext'], 'tab']];
+    if (!st.pad) { if (verbs.f) items.push(['alt1', verbs.f]); if (verbs.x) items.push(['alt2', verbs.x]); items.push(['back', 'close']); }
+    foot.innerHTML = hintHTML(items) + (st.msgT > 0 ? `<span style="margin-left:auto;color:#c0303a">${esc(st.msg)}</span>` : `<span style="margin-left:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(ctx.level?.name || rpg.levelKey)}</span>`);
   }
   function render() {
     ver = R.version; renderTabs(); verbs.f = verbs.x = null;
     const f = { char: renderChar, skills: renderSkills, bag: renderBag, quests: renderQuests, map: renderMap, party: renderParty }[st.tab];
     mapCanvas = null; pane.innerHTML = ''; f(); renderFoot();
+    nav?.restoreFocus?.();
   }
   // ---------------------------------------------------------------- Character
   function renderChar() {
     const d = rpg.derived(); const hero = getHero(rpg.heroId());
-    const need = xpToNext(S.lvl);
+    const need = rpg.xpNext;
     const left = `<div class="col" style="width:46%"><div class="card who"><div class="lvbig"><small>LEVEL</small><b>${S.lvl}</b></div><div class="grow"><h2>${esc(hero?.name || 'Hero')}</h2>
       <div style="font-size:12.5px;font-weight:800;color:#6a6a7a">${S.lvl >= rpg.cfg.cap ? 'Max level!' : `${S.xp} / ${need} XP to level ${S.lvl + 1}`}</div><div class="xpbar"><i style="width:${S.lvl >= rpg.cfg.cap ? 100 : Math.round((S.xp / need) * 100)}%"></i></div>
       <div style="font-size:12.5px;font-weight:800;margin-top:4px">HP ${Math.ceil(rpg.hp)} / ${rpg.maxHp}${S.pts ? ` · <span style="color:#d0306a">${S.pts} stat point${S.pts > 1 ? 's' : ''} to spend</span>` : ''}</div></div></div>
@@ -115,18 +118,24 @@ export function openBook(ctx, rpg, o = {}) {
     const ids = [...rpg.quests.keys()].filter((id) => { const s = rpg.questState(id); return st.qfilter === 'active' ? s === 'active' : st.qfilter === 'done' ? s === 'done' : s === 'none'; });
     if (st.quest && !ids.includes(st.quest)) st.quest = ids[0] || null; if (!st.quest) st.quest = ids[0] || null;
     const chips = [['active', 'Active'], ['done', 'Done'], ['open', 'Not started']].map(([k, l]) => `<button data-qf="${k}" class="${st.qfilter === k ? 'on' : ''}">${l} (${[...rpg.quests.keys()].filter((id) => { const s = rpg.questState(id); return k === 'active' ? s === 'active' : k === 'done' ? s === 'done' : s === 'none'; }).length})</button>`).join('');
-    const list = ids.length ? ids.map((id) => { const q = rpg.quests.get(id); return `<button class="item ${st.quest === id ? 'sel' : ''}" data-quest="${id}">${icon(S.tracked === id ? 'flag' : 'scroll', 22)}<span><b>${esc(q.name)}</b><em>${esc(q.giver ? 'From ' + q.giver : q.summary.slice(0, 60))}</em></span></button>`; }).join('') : `<div class="empty">${st.qfilter === 'active' ? 'No quests yet. Look for townsfolk with a gold !' : 'Nothing here yet.'}</div>`;
+    const list = ids.length ? ids.map((id) => { const q = rpg.quests.get(id); return `<button class="item ${st.quest === id ? 'sel' : ''}" data-quest="${esc(id)}">${icon(S.tracked === id ? 'flag' : 'scroll', 22)}<span><b>${esc(q.name)}</b><em>${esc(q.giver ? 'From ' + q.giver : q.summary.slice(0, 60))}</em></span></button>`; }).join('') : `<div class="empty">${st.qfilter === 'active' ? 'No quests yet. Look for townsfolk with a gold !' : 'Nothing here yet.'}</div>`;
     let detail = '<div class="empty">Pick a quest.</div>';
     const def = st.quest && rpg.quests.get(st.quest);
     if (def) {
       const qs = S.quests[st.quest]; const state = rpg.questState(st.quest);
-      const steps = def.steps.map((s, i) => { const done = state === 'done' || (qs && i < qs.i); const cur = qs && state === 'active' && i === qs.i; if (!done && !cur && state !== 'none') return ''; const prog = cur && (+s.n > 1) ? ` (${qs.n}/${s.n})` : cur && s.type === 'survive' ? ` (${Math.floor(qs.t || 0)}/${s.time}s)` : '';
-        return `<div class="qstep ${done ? 'done' : cur ? 'cur' : ''}">${icon(done ? 'check' : cur ? 'arrow' : 'lock', 18)}<span>${md(stepSentence(s))}${prog}${s.hint && cur ? `<br><i style="font-weight:600;color:#6a6a7a">${esc(s.hint)}</i>` : ''}</span></div>`; }).join('');
-      const more = state === 'active' ? def.steps.length - qs.i - 1 : 0;
+      const steps = def.steps.map((s, i) => { const cur = qs && state === 'active' && i === qs.i;
+        const done = !cur && (Array.isArray(qs?.completed) ? qs.completed.includes(s.id) : state === 'done' || (qs && i < qs.i)); if (!done && !cur && state !== 'none') return ''; const prog = cur && (+s.n > 1) ? ` (${qs.n}/${s.n})` : cur && s.type === 'survive' ? ` (${Math.floor(qs.t || 0)}/${s.time}s)` : '';
+        return `<div class="qstep ${done ? (qs?.answers?.[s.id] ? 'answered' : 'done') : cur ? 'cur' : ''}">${icon(done ? 'check' : cur ? 'arrow' : 'lock', 18)}<span>${done && qs?.answers?.[s.id] ? esc([qs.answers[s.id],...(qs.effects?.[s.id] || [])].join(' · ')) : s.type === 'choice' ? esc(s.prompt || 'What will you do?') : md(stepSentence(s))}${prog}${s.hint && cur ? `<br><i style="font-weight:600;color:#6a6a7a">${esc(s.hint)}</i>` : ''}</span></div>`; }).join('');
+      const branched = def.steps.some(s => s.goto || s.type === 'choice');
+      const more = !branched && state === 'active' ? def.steps.length - qs.i - 1 : 0;
+      const choice = rpg.curStep(st.quest)?.type === 'choice';
+      const pending = choice && rpg.availableReplies(st.quest).length > 0;
       const r = def.rewards; const rw = [r.xp && `${r.xp} XP`, r.sparks && `${r.sparks} Sparks`, ...(r.items || []).map((i) => `${itemInfo(i.id)?.label || i.id}${i.n > 1 ? ' x' + i.n : ''}`), r.table && 'a treasure roll', r.gear && 'a piece of gear', r.skill && `${r.skill} skill point`, r.stat && `${r.stat} stat points`].filter(Boolean);
       detail = `<div class="detail"><h4>${icon('scroll', 22)}${esc(def.name)}</h4>${def.giver ? `<div style="font-weight:800;color:#6a6a7a">From ${esc(def.giver)}</div>` : ''}<p>${esc(def.summary)}</p>${steps}${more > 0 ? `<div class="qstep" style="color:#8a7a5a">${icon('lock', 18)}${more} more step${more > 1 ? 's' : ''}…</div>` : ''}
-        ${rw.length ? `<p><b>Reward:</b> ${esc(rw.join(', '))}</p>` : ''}${state === 'active' ? `<button class="b" data-track="${st.quest}">${S.tracked === st.quest ? '✔ Tracked' : 'Track this quest'}</button>` : ''}${state === 'none' ? '<p style="color:#6a6a7a"><i>Find who offers it.</i></p>' : ''}</div>`;
-      if (state === 'active') verbs.f = 'track';
+        ${rw.length ? `<p><b>Reward:</b> ${esc(rw.join(', '))}</p>` : ''}${state === 'active' ? `<button class="b" data-track="${esc(st.quest)}">${S.tracked === st.quest ? '✔ Tracked' : 'Track this quest'}</button>` : ''}${state === 'none' ? '<p style="color:#6a6a7a"><i>Find who offers it.</i></p>' : ''}</div>`;
+      if (pending) detail += '<button class="b" style="margin-top:12px" data-answer="' + esc(st.quest) + '">Answer now</button>';
+      else if (choice) detail += '<p>No replies available here yet. Check your quest hint and return when the requirements are met.</p>';
+      if (state === 'active') verbs.f = pending ? 'answer' : 'track';
     }
     pane.innerHTML = `<div class="col" style="width:38%"><div class="chips">${chips}</div><div class="list">${list}</div></div><div class="col grow"><div class="card">${detail}</div></div>`;
   }
@@ -227,6 +236,7 @@ export function openBook(ctx, rpg, o = {}) {
     if (d.node) { if (st.hero !== rpg.heroId()) { say('Play as this hero to learn their skills'); return; } const why = rpg.learn(d.node); if (why && why !== 'Learned') say(why); render(); return; }
     if (d.qf) { st.qfilter = d.qf; st.quest = null; render(); return; }
     if (d.quest) { st.quest = d.quest; render(); return; }
+    if (d.answer) { if (rpg.resumeChoice(d.answer)) close(); return; }
     if (d.track) { rpg.track(d.track); render(); return; }
     if (d.travel != null) { const s = rpg.pins().filter((p) => p.kind === 'signpost')[+d.travel]; if (s && rpg.travelTo(s.ref)) close(); return; }
     if (d.dismiss != null) { rpg.dismiss(+d.dismiss); render(); return; }
@@ -234,8 +244,13 @@ export function openBook(ctx, rpg, o = {}) {
   }
   back.addEventListener('click', (e) => { const t = e.target.closest('button'); if (t && back.contains(t)) act(t); else if (e.target === back) close(); });
   function verb(which) {
+    if (which === 'f' && st.tab === 'quests' && verbs.f === 'answer') {
+      const answer = pane.querySelector('[data-answer]');
+      if (answer) act(answer);
+      return;
+    }
     const c = nav?.current; if (!c) return;
-    if (which === 'f') { if (c.dataset.alloc || c.dataset.node || c.dataset.use || c.dataset.track || c.dataset.travel != null || c.dataset.equip || c.dataset.gear) act(c); else if (st.tab === 'bag' && st.item) act({ dataset: { use: st.item }, classList: { contains: () => false } }); else if (st.tab === 'quests' && st.quest) act({ dataset: { track: st.quest }, classList: { contains: () => false } }); }
+    if (which === 'f') { if (c.dataset.answer || c.dataset.alloc || c.dataset.node || c.dataset.use || c.dataset.track || c.dataset.travel != null || c.dataset.equip || c.dataset.gear) act(c); else if (st.tab === 'bag' && st.item) act({ dataset: { use: st.item }, classList: { contains: () => false } }); else if (st.tab === 'quests' && st.quest) act({ dataset: { track: st.quest }, classList: { contains: () => false } }); }
     if (which === 'x') { if (c.dataset.dismiss != null) act(c); else if (st.tab === 'bag' && st.sel) act({ dataset: { salvage: st.sel }, classList: { contains: () => false } }); }
   }
   const onKey = (e) => {
@@ -245,19 +260,20 @@ export function openBook(ctx, rpg, o = {}) {
     e.stopPropagation(); e.stopImmediatePropagation?.();
   };
   addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true);
-  function tabStep(dir) { const i = TABS.findIndex((t) => t[0] === st.tab); st.tab = TABS[(i + dir + TABS.length) % TABS.length][0]; st.sel = null; render(); nav?.focus(tabsEl.querySelector('button.on')); try { ctx.audio?.play('ui', { pitch: 1.2 }); } catch (er) {} }
+  function tabStep(dir) { const i = tabs.findIndex((t) => t[0] === st.tab); st.tab = tabs[(i + dir + tabs.length) % tabs.length][0]; st.sel = null; render(); nav?.focus(tabsEl.querySelector('button.on')); try { ctx.audio?.play('ui', { pitch: 1.2 }); } catch (er) {} }
   function close() {
     if (!open) return; open = false;
     removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true);
     try { nav?.stop(); } catch (e) {} back.remove();
+    if (previousFocus?.isConnected) previousFocus.focus?.({preventScroll:true});
     try { o.onClose?.(); } catch (e) {}
   }
   render();
-  nav = domNav(back, { id: 'rpg-book', pause: true, selector: 'button', onBack: () => close(), onTab: tabStep, start: () => tabsEl.querySelector('button.on') });
+  nav = domNav(back, { id: 'rpg-book', focusButtons:true, pad:true, onPadChange:v=>{st.pad=v;renderFoot()}, pause: true, selector: 'button', onBack: () => close(), onTab: tabStep, start: () => tabsEl.querySelector('button.on') });
   try { ctx.audio?.play('switch', { pitch: 1.3, volume: 0.6 }); } catch (e) {}
   let mapT = 0;
   return {
-    el: back, get tab() { return st.tab; }, close, act, setTab(t) { st.tab = t; render(); }, render,
+    el: back, get tab() { return st.tab; }, close, act, setTab(t) { if (tabs.some(([id])=>id===t)) { st.tab = t; render(); } }, render,
     refresh(dt) {
       if (!open) return;
       if (st.msgT > 0) { st.msgT -= dt; if (st.msgT <= 0) renderFoot(); }

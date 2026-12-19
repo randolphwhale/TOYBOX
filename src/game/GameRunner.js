@@ -1,4 +1,4 @@
-import {balance} from './Balance.js';
+import {playSettings} from './PlaySettings.js';
 import {threads} from './Threads.js';
 import {bringSystems,areaParts,currentRoom,switchRoom,room} from './Areas.js';
 import { projectTrack } from '../audio/musicEngine.js';
@@ -179,6 +179,10 @@ export class GameRunner {
   }
   continueGame() {
     const at = this.save.data.at;
+    if (at && !this.levelExists(at.level)) {
+      const matches = Object.keys(this.game.levels).filter(id => this.game.levels[id]?.min?.n === at.level);
+      if (matches.length === 1) at.level = matches[0];
+    }
     if (this.opts.from && this.levelExists(this.opts.from)) { const f = this.opts.from; this.opts.from = null; if (this.travelTo('game:' + f, { force: true })) return; }
     if (at && this.levelExists(at.level) && this.isUnlocked(at.level)) { if (this.travelTo('game:' + at.level + (at.entrance ? '#' + at.entrance : ''))) return; }
     if (raceOptions(this.game,this.save)) { this.showMap(); return; }
@@ -221,21 +225,12 @@ export class GameRunner {
     if(o.entrance)t.entrance=o.entrance;
     if(o.area&&t.entrance&&!level.parts.some(p=>p.type===ENTRY_TYPE&&String(p.props?.name||'').trim()===t.entrance)){toast('Arrival entrance not found');return false}
     if(o.keepRun)this.run?.world.ctx.journey?.capture();
-    this.save._journey=level.ext?.atlas||this.game.options.memory?{level:t.levelId,policy:this.game.options.memory}:null;
-    if(level.ext?.atlas){
-      const st=this.game.story||{};
-      level.ext.dialogues={...st.dialogues,...level.ext.dialogues};
-      level.ext.cutscenes={...st.cutscenes,...level.ext.cutscenes};
-    }
-    if(this.game.options.obstruction){level.ext??={};level.ext.gameObstruction=this.game.options.obstruction}
-    if(this.game.options.balance){level.ext??={};level.ext.balance=balance(this.game.options.balance)}
-    if(this.game.options.evolutions){level.ext??={};level.ext.battle??={};level.ext.battle.evolutions=clone(this.game.options.evolutions)}
-    if(this.game.options.learnsets){
-      level.ext??={};level.ext.battle??={};
-      level.ext.battle.learnsets=clone(this.game.options.learnsets);
-    }
-    bringSystems(level,this.save);
+    // Battle arenas and the paddock replace the entire room, including its
+    // settings. Resolve project defaults on the room we will actually enter.
     raceOptions(this.game,this.save)?.prepare(level);
+    this.save._journey=level.ext?.atlas||this.game.options.memory?{level:t.levelId,policy:this.game.options.memory}:null;
+    playSettings(level, this.game, t.levelId);
+    bringSystems(level,this.save);
     if (this.assistOn() && this.game.options.assist.slowClock && +level.settings?.timeLimit > 0) level.settings.timeLimit = Math.round(+level.settings.timeLimit * 1.5); // I6
     // arrival: a named entrance, else the level's Start
     let spawnAt = null, spawnYaw;
@@ -257,6 +252,10 @@ export class GameRunner {
     if (hub && this.ret?.levelId !== t.levelId) this.ret = null;
     if (!o.area&&!level.ext?.kart?.practice) this.save.setAt(hub ? t.levelId : w?.hub ? w.hub : w?.select === 'order' || !w ? t.levelId : null, hub ? t.entrance : null);
     if (hub && this.save.active && this.game.options.savesWhen !== 'clear') this.save.commit();
+    // Keep live context off the serializable data and level. Their clones go
+    // through the editor codec before World constructs systems and entities.
+    this.save._gameInfo = { runner: this, game: this.game, levelId: t.levelId, worldId: w?.id || null,
+      isHub: hub, systems: this.game.systems, entrance: t.entrance || null };
     const ok = this.app?.travel?.(level, { flight:o.flight,spawnAt, spawnYaw, title: room(level)?.label||this.levelName(t.levelId), sub: hub ? w?.name : w ? `${w.name}` : this.game.title, color: w?.color, game: true, carry: this.save._journey?null:o.carry || null });
     if (ok === false) { this.phase = 'off'; return false; }
     return true;
@@ -367,7 +366,7 @@ export class GameRunner {
     S.clear(id); const stars = this.recount(id);
     const rec = S.record(id, { time: result.time, coins: result.coins });
     S.bumpStat('clears'); S.bumpStat('coins', result.coins | 0);
-    const fin = finaleLevel(this.game); const finale = id === fin && !S.data.finished;
+    const fin = finaleLevel(this.game); const finale = id === fin && (!S.data.finished || firstClear && !!threads(this.game.options.threads, S).ended());
     if (finale) S.data.finished = true;
     const news = [];
     for (const x of all) if (!before.has(x) && this.isUnlocked(x)) { const ww = this.game.worlds.find((k) => k.id === x); news.push(ww ? `${ww.name} is open!` : `New level: ${this.levelName(x)}`); }

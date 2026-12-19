@@ -1,3 +1,4 @@
+import { projectProgress } from '../../../game/PlaySettings.js';
 // W3-05 battle world: the player's pet collection (party of 6, 8 storage boxes x 24, almanac, bag, befriending tools, badges,
 // defeated trainers) and where it is saved.
 //   Inside a game (ctx.save.active): ctx.save.data.party = party records, ctx.save.data.battle = everything else (GameSave keeps
@@ -33,8 +34,8 @@ export function sanitizeStore(d, ext) {
 const memKey = (ctx) => 'lvl:' + (ctx.level?.name || ctx.level?.id || 'level');
 export function loadStore(ctx) {
   const ext = ctx.level?.ext?.battle || {};
-  const sv = ctx.save;
-  if (sv?.active && sv.data) {
+  const sv = projectProgress(ctx);
+  if (sv) {
     const d = isObj(sv.data.battle) ? sv.data.battle : {};
     return sanitizeStore({ ...d, party: Array.isArray(sv.data.party) && sv.data.party.length ? sv.data.party : d.party }, ext);
   }
@@ -42,8 +43,8 @@ export function loadStore(ctx) {
   return m ? sanitizeStore(clone(m), ext) : blankStore(ext);
 }
 export function saveStore(ctx, s) {
-  const sv = ctx.save;
-  if (sv?.active && sv.data) {
+  const sv = projectProgress(ctx);
+  if (sv) {
     const { party, ...rest } = s;
     sv.data.party = clone(party); sv.data.battle = clone(rest);
     try { sv.commit?.(); } catch (e) {}

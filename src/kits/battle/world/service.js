@@ -37,7 +37,7 @@ export function createBattleWorld(ctx, world) {
   const reg = { trainer: new Set(), zone: new Set(), healer: new Set(), arena: new Set() };
   const ext = ctx.level?.ext?.battle || {};
   const rules = ext.rules || {};
-  const tables=()=>ctx.gameInfo?.game?.options?.learnsets??ext.learnsets;
+  const tables=()=>ext.learnsets??ctx.gameInfo?.game?.options?.learnsets;
   let store = loadStore(ctx);
   let battleN = 0, cur = null, starterAsked = false, saveT = 0, dirty = false;
   const B = {
@@ -56,9 +56,12 @@ export function createBattleWorld(ctx, world) {
   const spOf = (rec) => B.speciesFor(rec?.species) || { id: rec?.species || 'unknown', name: rec?.species || '?', types: ['paper'] };
   const petName = (rec) => rec?.nickname || spOf(rec).name || 'Pet';
   const seed = (k) => hashSeed(String(ctx.rng?.seed ?? 1) + ':' + k);
+  const petLevel = level => Math.max(1, Math.min(B.levelCap, Math.round(num(level, 5))));
+  const petSeed = (id, n) => seed('pet' + n + id);
+  B.starterMoves = (id, level) => E.suggestMoves(id, petLevel(level), petSeed(id, battleN + 1), tables());
   B.makePet = (species, level, o = {}) => {
     const sp = B.speciesFor(species); if (!sp) return null;
-    try { return E.makePet({ ...o, learnsets:tables(), species: sp.id, level: Math.max(1, Math.min(B.levelCap, Math.round(num(level, 5)))) }, seed('pet' + (++battleN) + sp.id)); } catch (e) { console.error('[battle] makePet', e); return null; }
+    try { return E.makePet({ ...o, learnsets:tables(), species: sp.id, level: petLevel(level) }, petSeed(sp.id, ++battleN)); } catch (e) { console.error('[battle] makePet', e); return null; }
   };
   B.save = () => { dirty = false; saveStore(ctx, store); };
   const mark = () => { dirty = true; };
@@ -440,7 +443,7 @@ export function createBattleWorld(ctx, world) {
     const gains = [...used.map((r) => [r, Math.max(1, Math.round(each))]), ...bench.map((r) => [r, Math.max(1, Math.round(total * 0.5 / Math.max(1, used.length)))])];
     for (const [rec, amt] of gains) {
       if ((rec.lvl || 1) >= B.levelCap) continue;
-      let res = null; try { res = E.gainXp(rec, amt, { cap: B.levelCap, learnsets:tables(), evolutions:ctx.gameInfo?.game?.options?.evolutions??ext.evolutions }); } catch (e) { console.error('[battle] gainXp', e); continue; }
+      let res = null; try { res = E.gainXp(rec, amt, { cap: B.levelCap, learnsets:tables(), evolutions:ext.evolutions??ctx.gameInfo?.game?.options?.evolutions }); } catch (e) { console.error('[battle] gainXp', e); continue; }
       const nm = petName(rec);
       hud.log(`${nm} gained ${amt} XP.`); await stage.wait(0.35);
       for (const lv of res?.levels || []) { hud.log(`${nm} grew to level ${lv}!`, 'good'); try { ctx.audio?.play('powerup', { pitch: 1.3, volume: 0.6 }); } catch (e) {} try { ctx.events?.emit?.('petLevel', { rec, lvl: lv }); } catch (e) {} await stage.wait(0.5); }
@@ -526,11 +529,12 @@ export function createBattleWorld(ctx, world) {
   B.pickStarter = async (ids, level = 5, o = {}) => {
     const sps = (ids || []).map((id) => B.speciesFor(id)).filter(Boolean);
     if (!sps.length) return null;
+    const offers = new Map(sps.map(sp => [sp.id, B.starterMoves(sp.id, level)]));
     let pick = null;
     if (B.auto) pick = sps[0];
-    else pick = await openStarterPicker(B, sps, level, o);
+    else pick = await openStarterPicker(B, sps, petLevel(level), { ...o, offers });
     if (!pick) return null;
-    const rec = B.givePet(pick.id, level, { how: 'starter' });
+    const rec = B.givePet(pick.id, level, { how: 'starter', moves: offers.get(pick.id) });
     if (rec) { store.starter = true; B.save(); }
     return rec;
   };
