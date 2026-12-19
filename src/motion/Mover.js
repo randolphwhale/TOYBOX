@@ -387,13 +387,16 @@ function shiftEntity(e, dx, dy, dz, dyaw) {
 const _q1 = [0, 0, 0, 1], _q2 = [0, 0, 0, 1], _q3 = [0, 0, 0, 1], _v1 = [0, 0, 0];
 // the visual tilt about the part origin, applied AFTER the part's (maybe non-uniform) scale like its colliders: the tilt node
 // sits inside the scaled object3D, so it gets S^-1 Q S (a stretched wall on a hinge turns as a stretched wall, never sheared)
-const _tm = new THREE.Matrix4(), _tsm = new THREE.Matrix4(), _tsi = new THREE.Matrix4(), _tqq = new THREE.Quaternion();
+const _tm = new THREE.Matrix4(), _tsm = new THREE.Matrix4(), _tsi = new THREE.Matrix4();
 function setTiltNode(o, q, sc) {
   const nu = sc && (Math.abs(sc.x - sc.y) > 1e-6 || Math.abs(sc.x - sc.z) > 1e-6) && sc.x && sc.y && sc.z;
-  if (!nu) { if (!o.matrixAutoUpdate) o.matrixAutoUpdate = true; if (q) o.quaternion.set(q[0], q[1], q[2], q[3]); else o.quaternion.set(0, 0, 0, 1); return; }
-  o.matrixAutoUpdate = false; o.quaternion.set(0, 0, 0, 1);
+  // Keep the physical rotation available to controls such as launchers
+  // and currents even when rendering needs the scale-corrected matrix.
+  if(q)o.quaternion.fromArray(q);else o.quaternion.identity();
+  o.matrixAutoUpdate=!nu;
+  if(!nu)return;
   if (!q) { o.matrix.identity(); o.matrixWorldNeedsUpdate = true; return; }
-  _tsm.makeScale(sc.x, sc.y, sc.z); _tsi.makeScale(1 / sc.x, 1 / sc.y, 1 / sc.z); _tm.makeRotationFromQuaternion(_tqq.set(q[0], q[1], q[2], q[3]));
+  _tsm.makeScale(sc.x, sc.y, sc.z); _tsi.makeScale(1 / sc.x, 1 / sc.y, 1 / sc.z); _tm.makeRotationFromQuaternion(o.quaternion);
   o.matrix.copy(_tsi).multiply(_tm).multiply(_tsm); o.matrixWorldNeedsUpdate = true;
 }
 // p2_moving: a solid's tilt for its colliders (entity._colTilt, a fresh array whenever it changes: World._syncColliders compares

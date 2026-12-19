@@ -10,6 +10,7 @@ import {CollisionWorld} from '../collision/CollisionWorld.js';
 import {box,sphere} from '../collision/shapes.js';
 import {sampleOrbit,orbitFrame,orbitalPart,markOnPlanet,sphereCenter} from './orbits.js';
 import {vectors} from '../parts/gravity.js';
+import {getProjectile} from '../systems/api.js';
 function boundsNear(c,p,r){
  return c.minX<p.x+r&&c.maxX>p.x-r&&c.minY<p.y+r&&c.maxY>p.y-r&&c.minZ<p.z+r&&c.maxZ>p.z-r;
 }
@@ -158,7 +159,7 @@ export class Gravity{
   for(const e of w.entities){
    const type=e.part?.type;
    if(type==='gravity_field'||orbitalPart(e))this.fields.push(e);
-   if(type==='gravity_sling'||type==='gravity_battery')this.devices.push(e);
+   if(type==='gravity_sling'||type==='gravity_battery'){e._gravityDevice=true;this.devices.push(e)}
    if(type==='gravity_bot'){this.bots.push(e);e.origin=e.pos.clone()}
    if(type==='gravity_relay'||type==='gravity_switch'||type==='gravity_compass'){
     this.dials.push(e);
@@ -205,7 +206,7 @@ export class Gravity{
   // A projectile with a body is stored by its lower pole. Its field,
   // trajectory and collisions all refer to the centre. Bodyless spells
   // already store that point directly.
-  const half=e.isProjectile?(e.body?.height||0)*.5:(e.height||e.body?.height||1)*.5;
+  const half=e._gravityDevice?0:e.isProjectile?(e.body?.height||0)*.5:(e.height||e.body?.height||1)*.5;
   const center=pos.clone().addScaledVector(up.clone().applyQuaternion(old?.q||id),half);
   const at=e.isProjectile?center:pos;
   const samples=[];let priority=-Infinity;
@@ -383,10 +384,18 @@ export class Gravity{
  }
  device(e,p){
   const a=props(e),w=this.w,now=w.ctx.time;
+  // A bolted device pivots about the authored origin even while unarmed.
+  // Its child already tilts with a rigid group. On a wrapped support only
+  // align the remaining difference to the surface, preserving the bearing.
+  this.select(e,false,{keepFeet:true});
+  const f=e.gravityFrame,q=f?.q||id,tilt=e._motionTilt?.quaternion;
+  const material=new Q().setFromAxisAngle(up,e.yaw);
+  if(tilt)material.multiply(tilt);
+  e._deviceAlignment=tilt&&f?.orbit?new Q().setFromUnitVectors(
+    up.clone().applyQuaternion(material),up.clone().applyQuaternion(q)):null;
   if(a.enable&&!w.signals.get(a.enable))return;
-  this.select(e);
-  const q=e.gravityFrame?.q||id;
-  const vector=(speed,lift,yaw)=>new V(Math.sin(yaw)*speed,lift,Math.cos(yaw)*speed).applyQuaternion(q);
+  material.premultiply(e._deviceAlignment||q);
+  const vector=(speed,lift,yaw=0)=>new V(Math.sin(yaw)*speed,lift,Math.cos(yaw)*speed).applyQuaternion(material);
   if(e.part.type==='gravity_sling'){
    const near=p.pos.clone().addScaledVector(up.clone().applyQuaternion(p.gravityFrame?.q||id),p.height*.5).distanceTo(e.pos)<(a.reach??1.15)*e.scale.x;
    const was=e.inside;e.inside=near;
@@ -397,7 +406,7 @@ export class Gravity{
     }
     return;
    }
-   const v=vector(a.speed??19,a.lift??10,e.yaw);
+   const v=vector(a.speed??19,a.lift??10);
    this.run(p,()=>p.launch(p.gravityFrame?v.applyQuaternion(p.gravityFrame.inv):v,{lockMs:(a.lock??.45)*1000}));
    p._orbitRide=a.orbitTime>0&&p.gravityFrame?.orbit?{
     field:p.gravityFrame.field,end:now+a.orbitTime,height:Math.min(a.altitude??2,(props(p.gravityFrame.field).reach??10)*.8),
@@ -412,10 +421,13 @@ export class Gravity{
    e.nextAt=now+Math.max(.25,a.period??2);
    const count=Math.max(1,Math.min(9,a.count||1)),s=a.shotSize||1;
    for(let j=0;j<count;j++){
-    const yaw=e.yaw+(count===1?0:j/(count-1)-.5)*(a.arc??30)*Math.PI/180;
+    const yaw=(count===1?0:j/(count-1)-.5)*(a.arc??30)*Math.PI/180;
     const pos=e.pos.clone().add(vector(e.scale.x*.94,0,yaw));
     const ammo=a.ammo||'cb_foe_bolt';
     if(!w.deps.registry.getDef(ammo)?.hidden)continue;
+    // spawn() takes the lower pole in scene coordinates. The centre of
+    // the emitted ball must be on the indicated ray at every shot size.
+    pos.y-=(getProjectile(ammo)?.radius||0)*s;
     const shot=w.spawn(ammo,{pos,owner:e,scale:[s,s,s],vel:vector(a.speed??13,a.lift??2,yaw),
       props:{flightDamage:a.damage??1,flightGravity:a.gravity??12,flightLife:a.life??3}});
     if(shot)shot.owner=e;

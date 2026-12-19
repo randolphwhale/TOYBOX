@@ -1,0 +1,66 @@
+{"name":"ferry y 0","count":2,"casts":1,"looks":384,"aim":0,"normal":0,"bearing":0.0000012,"muzzle":0.1,"ok":false}
+{"name":"ferry y 37","count":2,"casts":1,"looks":384,"aim":0,"normal":0,"bearing":0.0000012,"muzzle":0.1,"ok":false}
+{"name":"ferry x 0","count":2,"casts":1,"looks":384,"aim":91.5,"normal":96,"bearing":96,"muzzle":0.1,"ok":false}
+{"name":"ferry x 37","count":7,"casts":1,"looks":1480,"aim":105.6303602,"normal":180,"bearing":106,"muzzle":0.1,"ok":false}
+{"name":"ferry z 0","count":2,"casts":1,"looks":384,"aim":0,"normal":96,"bearing":0,"muzzle":0.1,"ok":false}
+{"name":"ferry z 37","count":2,"casts":1,"looks":384,"aim":51.0723998,"normal":96,"bearing":53.1329369,"muzzle":0.1,"ok":false}
+{"name":"ferry 1,1,0.3 0","count":2,"casts":1,"looks":384,"aim":88.9679045,"normal":64.9155235,"bearing":41.1577502,"muzzle":0.9555629,"ok":false}
+{"name":"ferry 1,1,0.3 37","count":2,"casts":1,"looks":384,"aim":71.2506505,"normal":64.9155235,"bearing":11.4888264,"muzzle":0.9096435,"ok":false}
+{"name":"anchored gun down","count":1,"off":0,"offset":0,"muzzle":0.4,"aim":0,"ok":false}
+{"name":"anchored gun up","count":1,"off":180,"offset":1,"muzzle":1.4,"aim":0,"ok":false}
+{"name":"anchored gun right","count":1,"off":90,"offset":0.7071068,"muzzle":1.029563,"aim":0,"ok":false}
+{"name":"anchored gun left","count":1,"off":90,"offset":0.7071068,"muzzle":1.029563,"aim":0,"ok":false}
+{"name":"anchored gun front","count":1,"off":90,"offset":0.7071068,"muzzle":1.029563,"aim":0,"ok":false}
+{"name":"anchored gun back","count":1,"off":90,"offset":0.7071068,"muzzle":1.029563,"aim":0.0000012,"ok":false}
+{"cases":14,"failed":["ferry y 0","ferry y 37","ferry x 0","ferry x 37","ferry z 0","ferry z 37","ferry 1,1,0.3 0","ferry 1,1,0.3 37","anchored gun down","anchored gun up","anchored gun right","anchored gun left","anchored gun front","anchored gun back"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'ferry y 0',
++   'ferry y 37',
++   'ferry x 0',
++   'ferry x 37',
++   'ferry z 0',
++   'ferry z 37',
++   'ferry 1,1,0.3 0',
++   'ferry 1,1,0.3 37',
++   'anchored gun down',
++   'anchored gun up',
++   'anchored gun right',
++   'anchored gun left',
++   'anchored gun front',
++   'anchored gun back'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-y3g0ri8z/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-y3g0ri8z/dev/qa/flight45/groups.mjs:69:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'ferry y 0',
+    'ferry y 37',
+    'ferry x 0',
+    'ferry x 37',
+    'ferry z 0',
+    'ferry z 37',
+    'ferry 1,1,0.3 0',
+    'ferry 1,1,0.3 37',
+    'anchored gun down',
+    'anchored gun up',
+    'anchored gun right',
+    'anchored gun left',
+    'anchored gun front',
+    'anchored gun back'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
