@@ -1,0 +1,25 @@
+  0/1487 1 s
+  400/1487 19 s
+  800/1487 34 s
+  1200/1487 47 s
+p1_collide: 504 defs, 1487 cases in 57 s; 390 mismatching (missTop 240, phantomTop 76, missSide 194, phantomSide 0): 0 new / must-fix, 390 known (baseline), 114 baseline entries now pass (refresh with --update-baseline); full report docs/qa/polish/scenery.json
+
+[p1_collide] WARN: 114/504 defs: collision matches the visible shape at every tested scale / yaw (missTop 240, phantomTop 76, missSide 194); 0 new, 390 known in the baseline
+top offenders:
+  - hill (scenery): [4,4,4 y37] walk-through sides 28/60
+  - plank_bridge (scenery): [1,1,1] visible top not solid 1.3/1.3 m2 | [1,1,1] walk-through sides 10/10 | [1,1,1] miss@(-1.1,-2.9) vis 1.26 col -
+  - cloud_platform (scenery): [4,4,4 y37] invisible collider top 21.2 m2 | [4,4,4 y37] phantom@(-6.9,0.2) col 2.40 vis - | [4,4,4 y37] phantom@(-6.9,0.7) col 2.40 vis -
+  - tree (scenery): [4,4,4 y37] invisible collider top 15.3 m2 | [4,4,4 y37] phantom@(-4.0,-0.9) col 15.00 vis - | [4,4,4 y37] phantom@(-4.0,-0.6) col 15.00 vis -
+  - flowers (scenery): [4,4,4 y37] walk-through sides 68/68 | [4,4,4 y37] miss@(-1.9,-0.3) vis 1.54 col - | [4,4,4 y37] miss@(-1.7,-0.5) vis 1.58 col -
+  - snowy_pine (scenery): [1,1,1] invisible collider top 2.3 m2 | [1,1,1] phantom@(-0.9,-0.4) col 3.60 vis 0.97 | [1,1,1] phantom@(-0.9,-0.2) col 3.60 vis 1.62
+  - banner (scenery): [1,1,1] walk-through sides 34/50 | [1,1,1] miss@(-0.9,0.0) vis 2.63 col - | [1,1,1] miss@(-0.6,0.0) vis 2.63 col -
+  - crystal_cluster (scenery): [1,1,1] phantom@(-0.6,0.2) col 1.40 vis 0.89 | [1,1,1] phantom@(-0.4,-0.4) col 1.40 vis 0.42 | [1,1,1] phantom@(-0.4,0.4) col 1.40 vis 0.40
+  - lamp_post (scenery): [1,1,1] miss@(-0.2,-0.2) vis 3.36 col - | [1,1,1] miss@(-0.2,0.2) vis 3.36 col - | [1,1,1] miss@(0.2,-0.2) vis 3.36 col -
+  - ferris_wheel (scenery): [1,1,1] walk-through sides 8/8 | [1,1,1] miss@(-0.5,-1.4) vis 5.49 col 0.40 | [1,1,1] miss@(-0.5,-1.3) vis 5.49 col 0.40
+  - cannon (scenery): [1,1,1] visible top not solid 1.0/3.4 m2 | [1,1,1] walk-through sides 32/80 | [1,1,1] miss@(-1.6,0.0) vis 1.64 col -
+  - teleporter (scenery): [1,1,1] walk-through sides 20/20 | [1,1,1] miss@(-0.9,-0.5) vis 1.97 col - | [1,1,1] miss@(-0.2,-0.7) vis 0.95 col 0.33
+  - zipline (scenery): [1,1,1] visible top not solid 1.0/1.2 m2 | [1,1,1] miss@(-0.1,11.8) vis 2.14 col -1.10 | [1,1,1] miss@(-0.1,11.8) vis 2.17 col -1.10
+  - grind_rail (scenery): [1,1,1] visible top not solid 1.9/1.9 m2 | [1,1,1] miss@(-0.1,0.2) vis 1.05 col 0.12 | [1,1,1] miss@(-0.1,3.3) vis 1.06 col -
+  - swing_rope (scenery): [1,1,1] visible top not solid 1.1/1.7 m2 | [1,1,1] miss@(-1.2,-0.2) vis 7.11 col - | [1,1,1] miss@(-1.2,0.2) vis 7.11 col -
+
+Resolved 114 carni_queue_rails carni_shape_loop champ_kt_hurdle_strip champ_kt_ice_chicane champ_kt_podium_climb champ_kt_ski_jump champ_press_box champ_snack_stand champ_trophy_statue cloud_kt_gale_ribbon cloud_kt_jetstream_arch cloud_kt_mast_slalom cloud_kt_storm_eye cloud_kt_supply_balloon cloud_kt_updraft_ring cloud_shape_loop crumb_shape_loop crumb_tap crumb_toast_slab dune_colossus_hand dune_colossus_head dune_flat_house dune_lotus_column dune_market_stall dune_shape_loop dune_sphinx_statue dune_urn_cluster fern_broken_column fern_fossil_skull fern_shape_loop fold_crayon_fence fold_shape_loop frost_crag_rock frost_lift_tower frost_shape_loop gloom_bone_pile gloom_grave_mound gloom_kt_crooked_bridge gloom_kt_grand_stair gloom_shape_loop gulch_cow_skull gulch_hoodoo gulch_kt_mesa_hop gulch_mesa_pillar gulch_rock_pile gulch_shape_loop kt_ai_hint kt_arch_bridge kt_cannon kt_climb_s kt_corkscrew_l kt_corkscrew_r kt_crossover kt_guard_rail kt_halfpipe kt_kite_launcher kt_loop kt_mag_gate_in kt_mag_gate_out kt_mag_wall kt_meadow_barn_run kt_meadow_hay_chicane kt_meadow_hedge_lane kt_meadow_log_leap kt_meadow_molehill_whoops kt_meadow_windmill_bend kt_ramp_up kt_respawn_marker kt_spiral_up kt_split_jump kt_trick_ramp kt_twist_180 kt_updraft kt_vertical_dive kt_wallride kt_washboard kt_wind_ring meadow_footbridge meadow_hay_cart meadow_ladybird_rock meadow_log_tunnel meadow_root_arch realm_drawbridge realm_palisade realm_round_tower realm_shape_loop rock shape_loop star_antenna star_antenna_farm star_crater_rock star_egg_pods star_shape_loop star_space_console stomp_awning_row stomp_giant_toy_car stomp_kt_skyscraper_wall stomp_shape_loop tide_amphora_pile tide_anchor_monument tide_brain_coral_dome tide_cannon_emplacement tide_cannonball_pile tide_kt_pier_boardwalk tide_kt_wreck_corkscrew tide_rock_islet tide_shape_loop volt_antenna_mast volt_kt_parking_spiral volt_kt_rooftop_gap volt_noodle_stand volt_rooftop_garden volt_shape_loop wind_zone

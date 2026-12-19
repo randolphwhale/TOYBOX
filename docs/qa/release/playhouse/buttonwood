@@ -1,0 +1,27 @@
+step  route            ok   s    stars  why
+----  ---------------  ---  ---  -----  ---
+1     green            yes  2.5  0         
+2     beach:visit      yes  2.1  1         
+3     wood:visit       yes  2.1  2         
+4     hill:visit       yes  2.1  3         
+5     market:visit     yes  2.1  4         
+6     garden:visit     yes  2.1  5         
+7     pippa:visit      yes  1.7  6         
+8     bramble:visit    yes  1.7  7         
+9     tock:visit       yes  1.7  8         
+10    juniper:visit    yes  1.7  9         
+11    dash:visit       yes  1.7  10        
+12    marigold:visit   yes  1.7  11        
+13    nimbus:visit     yes  1.7  12        
+14    wren:visit       yes  1.7  13        
+15    cobble:visit     yes  1.7  14        
+16    fennel:visit     yes  1.7  15        
+17    quill:visit      yes  1.7  16        
+18    sprocket:visit   yes  1.7  17        
+19    cottage:visit    yes  1.7  18        
+20    loft:visit       yes  1.7  19        
+21    longhouse:visit  yes  1.7  20        
+22    hall:visit       yes  1.7  21        
+23    shop:visit       yes  1.7  22        
+
+[g_complete] PASS: tb-buttonwood: new file to credits in 42 s of play, 23 routes, 100 % (--full)

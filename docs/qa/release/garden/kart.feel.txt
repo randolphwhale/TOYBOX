@@ -1,0 +1,75 @@
+{
+  top: 20,
+  t90: 2.15,
+  tap: 3.3465030154266824,
+  turn: 81.22345009988356,
+  speed: 1,
+  tier: 1,
+  turbo: 0.40833333333333305,
+  reverseGap: 0.000007778248095798993,
+  recovery: 0.21666666666666667
+}
+{
+  name: 'Sky bridge',
+  maxSide: 0,
+  maxTurn: 1.9153960343011056,
+  minUp: 0.49999999999999895,
+  stopFrames: 0,
+  done: true
+}
+{
+  name: 'Ceiling run',
+  maxSide: 0,
+  maxTurn: 1.4977569452091024,
+  minUp: -1,
+  stopFrames: 260,
+  done: true
+}
+{
+  name: 'Wall slalom',
+  maxSide: 7.169947506084182e-14,
+  maxTurn: 1.3873620876687724,
+  minUp: 6.123233995736749e-17,
+  stopFrames: 0,
+  done: true
+}
+{
+  name: 'Vertical switchback',
+  maxSide: 1.3147681753683532e-31,
+  maxTurn: 1.570901237084778,
+  minUp: -1,
+  stopFrames: 0,
+  done: true
+}
+{
+  name: 'Double spiral',
+  maxSide: 2.666434096903958e-13,
+  maxTurn: 2.092542113503508,
+  minUp: -0.9999993585750382,
+  stopFrames: 0,
+  done: true
+}
+{
+  name: 'Sky loop',
+  maxSide: 6.316504913698954e-14,
+  maxTurn: 1.6425601057246286,
+  minUp: -0.9999987925423923,
+  stopFrames: 0,
+  done: true
+}
+{
+  name: 'Blank straight',
+  maxSide: 0,
+  maxTurn: 1.002097317273907,
+  minUp: 1,
+  stopFrames: 0,
+  done: true
+}
+{
+  basic: true,
+  full: 1,
+  angle: 102.3491701623903,
+  slide: -3.6622331440227,
+  boost: 0.6083333333333336,
+  back: 8.537736462515939e-7
+}

@@ -1,0 +1,21 @@
+airpuck   novice   easy:71%  medium:13%  hard:8%  pro:0%
+airpuck   decent   easy:96%  medium:54%  hard:17%  pro:4%
+airpuck   strong   easy:96%  medium:79%  hard:63%  pro:38%
+airpuck   perfect  easy:100%  medium:100%  hard:96%  pro:88%
+spotkick  novice   easy:68%  medium:39%  hard:19%  pro:3%
+spotkick  decent   easy:85%  medium:51%  hard:26%  pro:7%
+spotkick  strong   easy:93%  medium:68%  hard:39%  pro:15%
+spotkick  perfect  easy:97%  medium:79%  hard:51%  pro:39%
+curling   novice   easy:42%  medium:21%  hard:8%  pro:13%
+curling   decent   easy:71%  medium:42%  hard:29%  pro:4%
+curling   strong   easy:96%  medium:54%  hard:46%  pro:21%
+curling   perfect  easy:96%  medium:100%  hard:88%  pro:83%
+airpuck   exploit turtle (park in goal) vs medium: 0% (max 20%)
+airpuck   exploit spam (always charge) vs medium: 0% (max 20%)
+spotkick  exploit standing keeper vs medium: 3% (max 20%)
+spotkick  exploit one-corner kicker vs medium: 76% (max 85%)
+spotkick  exploit one-corner kicker vs pro: 18% (max 45%)
+curling   exploit all-blast thrower vs medium: 8% (max 20%)
+(178 s)
+
+[w4_champ_sports] PASS: 0 failures

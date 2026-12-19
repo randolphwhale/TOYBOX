@@ -1,0 +1,278 @@
+fold_craft_table | land | [ 8, 1, 8 ] | 
+fold_kraft_block | land | [ 2, 2, 2 ] | 
+fold_washi_block | land | [ 2, 2, 2 ] | pattern="dots"
+fold_card_ramp | land | [ 4, 2, 4 ] | 
+fold_card_corner | land | [ 4, 2, 4 ] | 
+fold_curl_ramp | land | [ 4, 3, 4 ] | 
+fold_crumple_hill | land | [ 6, 2, 6 ] | 
+fold_arch_bridge | land | [ 3, 2.5, 8 ] | 
+fold_folded_mountain | land | [ 6, 3, 4 ] | 
+fold_origami_pine | land | [ 2.4, 4.5, 2.4 ] | 
+fold_blossom_tree | land | [ 3, 4, 3 ] | 
+fold_pencil_pillar | land | [ 1, 5, 1 ] | 
+fold_crayon_fence | land | [ 4, 1.6, 0.5 ] | 
+fold_ruler_bridge | land | [ 1.2, 0.3, 10 ] | 
+fold_eraser_block | land | [ 2.4, 1.2, 1.4 ] | 
+fold_tape_roll | land | [ 2, 4, 4 ] | pattern="sakura"
+fold_book_stack | land | [ 3, 2.4, 3 ] | 
+fold_paper_house | land | [ 3, 3.4, 3 ] | 
+fold_pagoda | land | [ 5, 7, 5 ] | 
+fold_scroll_wall | land | [ 4, 4, 0.6 ] | 
+fold_ink_pot | land | [ 2, 3.5, 2 ] | 
+fold_paper_cloud | land | [ 3.2, 1, 2 ] | 
+fold_card_tube | land | [ 3, 3, 6 ] | 
+fold_fan_wall | land | [ 4, 3, 0.8 ] | 
+fold_torii_gate | land | [ 5, 4.5, 1 ] | 
+fold_paper_steps | land | [ 2.5, 2, 3 ] | 
+fold_lily_pad | land | [ 2.4, 0.5, 2.4 ] | 
+fold_lantern_post | land | [ 6, 3.4, 0.4 ] | 
+fold_w4_valley | land | [ 6, 2, 6 ] | 
+fold_w4_zigzag | land | [ 3, 1.2, 8 ] | 
+fold_w4_concertina_stair | land | [ 2.5, 2.5, 4 ] | 
+fold_w4_cliff | land | [ 4, 4, 4 ] | 
+fold_w4_notebook | land | [ 6, 0.6, 8 ] | 
+fold_w4_open_book | land | [ 8, 1.6, 6 ] | 
+fold_w4_card_tower | land | [ 4, 4.5, 4 ] | 
+fold_w4_envelope_cave | land | [ 4, 3, 5 ] | 
+fold_w4_desk_lamp | land | [ 3, 6, 3 ] | 
+fold_w4_pencil_pot | land | [ 3, 6, 3 ] | 
+fold_w4_stapler_arch | land | [ 2, 2.6, 7 ] | 
+fold_w4_palette | land | [ 6.4, 0.5, 4.4 ] | 
+fold_w4_quilled_flower | land | [ 1.2, 1.6, 1.2 ] | color="pink"
+fold_w4_backdrop | land | [ 16, 8, 3 ] | 
+fold_w4_honeycomb_tree | land | [ 2.6, 4.4, 2.6 ] | 
+fold_w4_garland | land | [ 8, 3.4, 0.4 ] | 
+fold_w4_cutting_mat | land | [ 8, 0.3, 8 ] | 
+fold_shape_block | land | [ 2, 1, 2 ] | style="fold_card"
+fold_shape_slab | land | [ 2, 0.5, 2 ] | style="fold_card"
+fold_shape_plate | land | [ 2, 0.25, 2 ] | style="fold_card"
+fold_shape_cube | land | [ 2, 2, 2 ] | style="fold_card"
+fold_shape_ground | land | [ 8, 1, 8 ] | style="fold_card"
+fold_shape_beam | land | [ 1, 1, 4 ] | style="fold_card"
+fold_shape_column | land | [ 1, 4, 1 ] | style="fold_card"
+fold_shape_cylinder | land | [ 2, 2, 2 ] | style="fold_card"
+fold_shape_disc | land | [ 3, 0.5, 3 ] | style="fold_card"
+fold_shape_hex | land | [ 2, 2, 1.732 ] | style="fold_card"
+fold_shape_octagon | land | [ 3, 1, 3 ] | style="fold_card"
+fold_shape_round_corner | land | [ 2, 1, 2 ] | style="fold_card"
+fold_shape_cove | land | [ 2, 1, 2 ] | style="fold_card"
+fold_shape_slope15 | land | [ 2, 1.072, 4 ] | style="fold_card"
+fold_shape_slope30 | land | [ 2, 1.155, 2 ] | style="fold_card"
+fold_shape_slope45 | land | [ 2, 2, 2 ] | style="fold_card"
+fold_shape_slope60 | land | [ 2, 3.464, 2 ] | style="fold_card"
+fold_shape_ridge | land | [ 2, 1, 2 ] | style="fold_card"
+fold_shape_valley | land | [ 4, 1, 2 ] | lip=0.15 style="fold_card"
+fold_shape_quarter_pipe | land | [ 2, 2, 2 ] | style="fold_card"
+fold_shape_bullnose | land | [ 2, 1, 2 ] | easing="auto" style="fold_card"
+fold_shape_s_slope | land | [ 2, 1, 4 ] | style="fold_card"
+fold_shape_half_pipe | land | [ 8, 3, 4 ] | style="fold_card"
+fold_shape_corner_out30 | land | [ 2, 1.155, 2 ] | style="fold_card"
+fold_shape_corner_in30 | land | [ 2, 1.155, 2 ] | style="fold_card"
+fold_shape_corner_out45 | land | [ 2, 2, 2 ] | style="fold_card"
+fold_shape_corner_in45 | land | [ 2, 2, 2 ] | style="fold_card"
+fold_shape_corner_round | land | [ 2, 1, 2 ] | style="fold_card"
+fold_shape_pyramid | land | [ 4, 2, 4 ] | style="fold_card"
+fold_shape_step_pyramid | land | [ 6, 2, 6 ] | tiers=0 style="fold_card"
+fold_shape_cone | land | [ 3, 3, 3 ] | style="fold_card"
+fold_shape_mesa | land | [ 5, 2, 5 ] | style="fold_card"
+fold_shape_dome | land | [ 4, 2, 4 ] | style="fold_card"
+fold_shape_sphere | land | [ 3, 3, 3 ] | style="fold_card"
+fold_shape_bowl | land | [ 6, 2, 6 ] | style="fold_card"
+fold_shape_crater | land | [ 8, 1.5, 8 ] | style="fold_card"
+fold_shape_hill | land | [ 6, 2, 6 ] | style="fold_card"
+fold_shape_mound | land | [ 4, 1.5, 8 ] | style="fold_card"
+fold_shape_log | land | [ 2, 2, 6 ] | style="fold_card"
+fold_shape_half_round | land | [ 2, 1, 4 ] | style="fold_card"
+fold_shape_torus | land | [ 6, 1, 6 ] | style="fold_card"
+fold_shape_ring_floor | land | [ 6, 0.5, 6 ] | style="fold_card"
+fold_shape_arch | land | [ 4, 4, 1 ] | style="fold_card"
+fold_shape_arch_bridge | land | [ 2, 2, 8 ] | style="fold_card"
+fold_shape_tunnel | land | [ 4, 3, 4 ] | style="fold_card"
+fold_shape_pipe | land | [ 3, 3, 6 ] | style="fold_card"
+fold_shape_gutter | land | [ 3, 1.5, 6 ] | style="fold_card"
+fold_shape_loop | land | [ 6, 8, 9 ] | style="fold_card"
+fold_shape_window_wall | land | [ 4, 3, 0.5 ] | style="fold_card"
+fold_shape_wall | land | [ 4, 3, 0.5 ] | style="fold_card"
+fold_shape_wall_l | land | [ 3, 3, 3 ] | style="fold_card"
+fold_shape_curved_wall | land | [ 4.5, 3, 4.5 ] | style="fold_card"
+fold_shape_ring_wall | land | [ 8, 3, 8 ] | style="fold_card"
+fold_shape_cliff | land | [ 6, 6, 3 ] | style="fold_card"
+fold_shape_cliff_corner | land | [ 4, 6, 4 ] | style="fold_card"
+fold_shape_overhang | land | [ 3, 3, 4 ] | style="fold_card"
+fold_shape_ledge | land | [ 3, 4, 2 ] | style="fold_card"
+fold_shape_stairs | land | [ 2, 2, 2 ] | riser=0.25 style="fold_card"
+fold_shape_stairs_wide | land | [ 6, 1.5, 4 ] | riser=0.15 style="fold_card"
+fold_shape_spiral_stair | land | [ 6, 4.25, 6 ] | style="fold_card" radius=2.4 width=1.6 turns=1 climb=4
+fold_shape_spiral_ramp | land | [ 9, 4.5, 9 ] | style="fold_card" radius=3.5 width=2 turns=1 climb=4
+fold_shape_stepping_stones | land | [ 2, 2, 8 ] | style="fold_card"
+fold_shape_cross | land | [ 6, 1, 6 ] | style="fold_card"
+fold_shape_tee | land | [ 6, 1, 4 ] | style="fold_card"
+fold_shape_ell | land | [ 4, 1, 4 ] | style="fold_card"
+fold_shape_island | land | [ 6, 3, 6 ] | style="fold_card"
+fold_shape_spire | land | [ 2.5, 6, 2.5 ] | style="fold_card"
+fold_shape_boulder | land | [ 2.4, 1.6, 2.4 ] | style="fold_card"
+fold_fold_bridge | contraptions | [ 3, 4, 4 ] | length=4 width=3 pattern="stripes" channel="" folded=false invert=false autoBack=0 pressE=true fireproof=false respawn=10
+fold_stair_slide | contraptions | [ 2.5, 2.5, 4 ] | channel="" folded=false invert=false autoBack=0 pressE=true fireproof=false respawn=10
+fold_screen_gate | contraptions | [ 4, 3, 0.6 ] | channel="" folded=false invert=false autoBack=0 pressE=true fireproof=false respawn=10
+fold_boat_crane | contraptions | [ 2.4, 1, 1.6 ] | rise=5 channel="" folded=false invert=false autoBack=6 pressE=true fireproof=false respawn=10
+fold_accordion_lift | contraptions | [ 2, 0.6, 2 ] | height=4 channel="" folded=false invert=false autoBack=0 pressE=true fireproof=false respawn=10
+fold_popup_tree | contraptions | [ 3, 4.2, 3 ] | channel="" folded=true invert=false autoBack=0 pressE=true fireproof=false respawn=10
+fold_fan_bridge | contraptions | [ 6, 0.4, 4 ] | channel="" folded=false invert=false autoBack=0 pressE=true fireproof=false respawn=10
+fold_fortune_bumper | contraptions | [ 2, 1.4, 2 ] | period=2.4 power=17 channel="" folded=false invert=false autoBack=0 pressE=true fireproof=false respawn=10
+fold_crease_switch | contraptions | [ 1.6, 1, 1.6 ] | channel="A" mode="toggle" time=5 pressE=true fireproof=false respawn=10
+fold_slit_wall | contraptions | [ 4, 3, 0.5 ] | fireproof=false respawn=10
+fold_popup_book | contraptions | [ 8, 3, 5 ] | period=6 channel="" pressE=true fireproof=false respawn=10
+fold_pinwheel_fan | contraptions | [ 1.2, 2.6, 1.2 ] | height=9 radius=1.6 power=11 channel="" invert=false pressE=true fireproof=false respawn=10
+fold_ink_river | contraptions | [ 4, 1.5, 8 ] | current=3
+fold_stamp_press | contraptions | [ 2.2, 5, 2.2 ] | height=4 period=3 delay=1 channel=""
+fold_scissor_snipper | contraptions | [ 1.4, 2, 4 ] | period=2.2 phase=0 reach=3.2
+fold_glue_pad | contraptions | [ 3, 0.15, 3 ] | 
+fold_lantern_checkpoint | items | [ 1, 3, 1 ] | 
+fold_push_pin | contraptions | [ 1.8, 1.6, 1.8 ] | power=14 color="red"
+fold_ink_step | contraptions | [ 1.6, 0.2, 1.6 ] | life=4
+fold_cardboard_box | contraptions | [ 1.6, 1.6, 1.6 ] | channel="" folded=false invert=false autoBack=0 pressE=true fireproof=false respawn=0
+fold_seal_door | contraptions | [ 3, 3.4, 0.6 ] | channel="" fireproof=true respawn=10
+fold_confetti_cannon | contraptions | [ 1.2, 1.4, 1.6 ] | interval=2.5 delay=1 range=22 aim="track"
+fold_ink_geyser | contraptions | [ 1.6, 1.2, 1.6 ] | period=4 phase=0 height=7
+fold_ruler_conveyor | contraptions | [ 2, 0.4, 8 ] | speed=3
+fold_crease_panel | contraptions | [ 4, 0.4, 4 ] | width=4 depth=4 fold="over" pattern="grid" channel="" folded=false invert=false autoBack=0 pressE=true fireproof=false respawn=10
+fold_popup_spread | contraptions | [ 8, 3.6, 6 ] | channel="" fireproof=false respawn=10
+fold_flat_lane | contraptions | [ 10, 4.5, 1.6 ] | width=10 height=4.5 ledges="-3:1.2, -1:2.2, 1:3.2, 3:2.2" auto=false pattern="waves"
+fold_ink_easel | contraptions | [ 1.6, 2.4, 10 ] | shape="line" length=8 rise=0 life=6 charges=3
+fold_wetdry_sheet | contraptions | [ 4, 1.6, 4 ] | wetTime=14 bounce=18 fireproof=false respawn=10
+fold_fuse_wall | contraptions | [ 4, 3, 7 ] | width=4 height=3 fuse=6 speed=2 channel="" respawn=0
+fold_tape_line | contraptions | [ 0.6, 3.6, 8 ] | length=8 height=3.2 pattern="sakura"
+fold_spiral_binding | contraptions | [ 1.4, 6, 1.4 ] | height=6
+fold_dot_panel | contraptions | [ 4, 0.3, 4 ] | width=4 depth=4 dots=8 channel="" reset=0
+fold_envelope_post | contraptions | [ 1.2, 1.8, 1.2 ] | name="" to="" apex=8
+fold_scissor_snip | enemies | [ 1, 1.3, 1.2 ] | patrol=4 speed=2.2 loot="fold_paper_coin"
+fold_stapler_chomper | enemies | [ 1.2, 1, 1.4 ] | interval=1.8 patrol=4 loot="fold_paper_coin"
+fold_paper_samurai | enemies | [ 1, 1.8, 1 ] | patrol=4 speed=2 loot="fold_paper_coin"
+fold_ink_blot | enemies | [ 1.2, 0.8, 1.2 ] | patrol=4 small=false
+fold_glue_slug | enemies | [ 1.2, 0.8, 1.6 ] | interval=2.6 patrol=4 loot="fold_paper_coin"
+fold_hole_punch | enemies | [ 1.2, 1.1, 1.2 ] | loot="fold_paper_coin"
+fold_origami_crane | enemies | [ 1.6, 0.8, 1.6 ] | flock=3 height=4 phase=0 delay=0
+fold_plane_diver | enemies | [ 1.4, 0.6, 2 ] | height=5 radius=6
+fold_pencil_lancer | enemies | [ 1, 1.6, 1 ] | patrol=4 loot="fold_paper_coin"
+fold_eraser_brute | enemies | [ 1.8, 1.5, 1.4 ] | patrol=4 loot="fold_paper_crane_gem"
+fold_crumple_ball | enemies | [ 1, 1, 1 ] | patrol=4 speed=3.5
+fold_tack_turret | enemies | [ 1.2, 1, 1.2 ] | interval=2 range=16
+fold_tape_mummy | enemies | [ 1, 1.7, 1 ] | interval=2.8 patrol=4 loot="fold_tape_roll_ammo"
+fold_shuriken_star | enemies | [ 1, 0.6, 1 ] | zone=5 speed=5
+fold_fortune_snapper | enemies | [ 1.2, 1.1, 1.2 ] | loot="fold_paper_crane_gem"
+fold_lantern_yokai | enemies | [ 1, 1.4, 1 ] | interval=2.2 loot="fold_paper_coin"
+fold_cw_accordion | enemies | [ 1.6, 1, 6 ] | length=6 extend=1 hold=1.5 rest=1.2 phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false bounce=4
+fold_cw_flipbook | enemies | [ 0.9, 1.4, 0.6 ] | range=5 speed=2.2 flip=1.6 duty=0.5 phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false
+fold_cw_chain | enemies | [ 6.6, 1.4, 0.6 ] | count=6 gapEvery=3 spacing=1.1 steps=3 step=1 stepTime=0.6 phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false
+fold_cw_pinwheel | enemies | [ 5.2, 1.3, 5.2 ] | radius=2.6 blades=4 turn=4 dir="cw" bladeHeight=0.55 channel="" phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false bounce=5
+fold_cw_orbit | enemies | [ 3.6, 1.6, 3.6 ] | radius=1.8 count=2 turn=3 dir="cw" height=0.8 phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false
+fold_cw_stamp | enemies | [ 1.9, 1.6, 1.9 ] | tiles=4 cell=2 lift=2.2 rest=0.7 leaves="none" phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false
+fold_cw_notes | enemies | [ 2.6, 6.4, 1.2 ] | count=5 pattern="zigzag" hold=1.4 gap=0.7 phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false
+fold_cw_plane | enemies | [ 1.8, 0.7, 2.6 ] | shape="loop" length=10 width=10 depth=6 radius=5 track="" speed=3 height=0 phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false
+fold_cw_punch | enemies | [ 2.6, 3, 12 ] | cells=6 pattern="sweep" stepTime=0.7 heal=2.2 rest=1 phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false
+fold_cw_mortar | enemies | [ 0.8, 0.9, 0.8 ] | range=6 spots=1 spacing=2 period=2.4 leaves="none" phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false
+fold_cw_shredder | enemies | [ 6, 2.8, 1.8 ] | width=6 speed=2.2 range=30 rest=2 start="time" phase=0 warn=0.4 sync="time" beats=4 respawn="never" respawnTime=5 combat=false
+fold_paper_tiger | enemies | [ 3, 2.8, 0.6 ] | turnRate=1.1 patrol=4 speed=1.4 loot="fold_paper_crane_gem"
+fold_crease_golem | enemies | [ 1.8, 1.6, 1.8 ] | patrol=4 speed=1.2 loot="fold_paper_crane_gem"
+fold_blotter | enemies | [ 1.2, 1, 1.2 ] | capacity=3 patrol=4 speed=1.6 loot="fold_paper_coin"
+fold_shredder_shogun | enemies | [ 2, 2.8, 2 ] | hp=12 loot="fold_seal_stamp"
+fold_great_unraveller | enemies | [ 6, 4, 6 ] | hp=16 arena=9 loot="goal_star"
+fold_bookworm | enemies | [ 2, 2.6, 2 ] | hp=10 arena=8 loot="fold_seal_stamp"
+fold_empress_kirigami | enemies | [ 3, 3, 3 ] | hp=12 arena=10 loot="goal_star"
+fold_paper_coin | items | [ 0.8, 1, 0.3 ] | 
+fold_paper_crane_gem | items | [ 1, 1.1, 1 ] | 
+fold_seal_stamp | items | [ 0.8, 1.1, 0.8 ] | 
+fold_heart_envelope | items | [ 0.9, 1, 0.4 ] | 
+fold_tape_roll_ammo | items | [ 0.8, 0.8, 0.8 ] | 
+fold_origami_star | items | [ 1, 1.2, 1 ] | 
+fold_ink_refill | items | [ 0.8, 1.1, 0.8 ] | 
+fold_bone_folder | items | [ 0.6, 1.2, 0.6 ] | 
+fold_flat_charm | items | [ 0.8, 1.2, 0.3 ] | 
+fold_matchbook | items | [ 0.7, 1, 0.4 ] | 
+fold_blotting_sheet | items | [ 0.9, 1, 0.3 ] | 
+fold_eraser_nub | items | [ 0.7, 0.9, 0.5 ] | 
+fold_popup_card | items | [ 0.8, 1, 0.4 ] | 
+fold_royal_seal | items | [ 0.9, 1.2, 0.9 ] | 
+fold_crumple_ball_prop | sports | [ 0.7, 0.7, 0.7 ] | mass=0.3 bounce=0.55 gravityScale=1 throwSpeed=14 kickable=true carry="overhead"
+fold_card_crate | items | [ 0.9, 0.9, 0.9 ] | mass=1.5 bounce=0.15 gravityScale=1 throwSpeed=14 kickable=true carry="overhead"
+fold_ink_bottle | items | [ 0.5, 0.5, 0.5 ] | mass=0.6 bounce=0.2 gravityScale=1 throwSpeed=15 kickable=true carry="hand"
+fold_paper_lantern_prop | items | [ 0.6, 0.6, 0.6 ] | mass=0.3 bounce=0.2 gravityScale=1 throwSpeed=12 kickable=true carry="hand"
+fold_glue_pot | items | [ 0.6, 0.6, 0.6 ] | mass=0.8 bounce=0.1 gravityScale=1 throwSpeed=13 kickable=true carry="hand"
+fold_water_balloon | sports | [ 0.6, 0.6, 0.6 ] | mass=0.5 bounce=0.1 gravityScale=1 throwSpeed=14 kickable=true carry="overhead"
+fold_master_crease | characters | [ 1, 1.6, 1 ] | name="Master Crease" lines="Welcome, little sheet, to the Paperfold Kingdom.|Here, everything with a crease can change its shape. Strike a fold, and a wall becomes a bridge!|Beware fire: paper burns. And water makes us soggy and slow... though it puts fires out.|The Great Unraveller has torn through our valley. Will you help? {I will!>A>Then fold your courage and go!}{Tell me more>>Strike crease tabs to send signals. Fold Flat to slip through slits. Ride the wind!}" dialogue="" bark="Fold. Unfold. Breathe." wander=3 tag="" quest="" busy="" done="" thanks="" wants="" escort=false shop="" flee=true
+fold_inkwell_scribe | characters | [ 1, 1.3, 1 ] | name="Inkwell the Scribe" lines="Inkwell's the name, calligraphy's the game!|My Brush Sword paints steps in mid-air. Swing it while jumping, you'll see!|Mind the Lantern Yokai. They LOVE setting paper on fire. A splash of water sends them packing.|Want a tip? {Yes please>>A Seal Stamp opens any Wax-Seal Door. The Shredder Shogun keeps one!}{Bye!}" dialogue="" bark="Fresh ink! Fresh ink!" wander=3 tag="" quest="" busy="" done="" thanks="" wants="" escort=false shop="" flee=true
+fold_lady_vellum | characters | [ 1, 1.7, 1 ] | name="Lady Vellum" lines="Welcome to the Scriptorium. Every island here is a chapter.|{What happened?>>A page has been torn out of the storybook. Where it was, the world is simply... blank.} {Goodbye}" dialogue="" bark="Quiet pages, please." wander=3 tag="" quest="" busy="" done="" thanks="" wants="" escort=false shop="" flee=true
+fold_tuck_tab | characters | [ 1, 1.2, 1 ] | name="Tuck & Tab" lines="TUCK: We build bridges!|TAB: Out of boxes! Mostly!|{Can you build me one?>>TUCK: Bring card. TAB: And glue. TUCK: Mostly card.} {Bye}" dialogue="" bark="Measure twice, fold once!" wander=3 tag="" quest="" busy="" done="" thanks="" wants="" escort=false shop="" flee=true
+fold_postmistress_dot | characters | [ 1, 1.3, 1 ] | name="Postmistress Dot" lines="Post! Post! Mind your fingers, the envelopes snap.|{How does the post work?>>Hop into an Envelope Post and it flings you to the next one with the same name. First class!} {Bye}" dialogue="" bark="Signed, sealed, delivered!" wander=3 tag="" quest="" busy="" done="" thanks="" wants="" escort=false shop="" flee=true
+fold_smudge | characters | [ 1, 1, 1 ] | name="Smudge" lines="Oh! Sorry. I used to be a blot. Now I mostly just... drip politely.|{Any secrets?>>Flat Lane murals wrap right round the buildings. Look for the doors that are only painted on.} {Bye}" dialogue="" bark="Drip... sorry." wander=3 tag="" quest="" busy="" done="" thanks="" wants="" escort=false shop="" flee=true
+fold_vh_corrugator | vehicles | [ 1.87, 1, 2.38 ] | hullPoints=3 topMul=1 accMul=1 turnMul=1 locked=false key="" startOccupied=false fuel="infinite" respawn="home" driver="none" track="" aiSpeed=0.8 invulnerable=false allowWeapons=true
+fold_vh_dart_glider | vehicles | [ 1.32, 1.6, 1.68 ] | hullPoints=1 topMul=1 accMul=1 turnMul=1 locked=false key="" startOccupied=false fuel="infinite" respawn="home" driver="none" track="" aiSpeed=0.8 invulnerable=false allowWeapons=true
+fold_vh_ink_roller | vehicles | [ 1.7600000000000002, 1, 2.2399999999999998 ] | hullPoints=4 topMul=1 accMul=1 turnMul=1 locked=false key="" startOccupied=false fuel="infinite" respawn="home" driver="none" track="" aiSpeed=0.8 invulnerable=false allowWeapons=true
+fold_suit_crane | powerups | [ 1.2, 1.6, 1.2 ] | respawn=8
+fold_suit_popup | powerups | [ 1.2, 1.6, 1.2 ] | respawn=8
+fold_kt_unfolding_road | sports | [ 12, 2, 16 ] | width=12 surface="tarmac" edgeL="kerb" edgeR="kerb" verge=2.5 theme="paper" pitchIn=0 rollIn=0 stick="auto" supports="auto" aiSpeed=100 length=18
+fold_kt_page_turn | sports | [ 12, 2, 16 ] | width=12 surface="tarmac" edgeL="kerb" edgeR="kerb" verge=2.5 theme="paper" pitchIn=0 rollIn=0 stick="auto" supports="auto" aiSpeed=100 length=16
+fold_kt_scissor_gate | sports | [ 12, 2, 16 ] | width=12 surface="tarmac" edgeL="kerb" edgeR="kerb" verge=2.5 theme="paper" pitchIn=0 rollIn=0 stick="auto" supports="auto" aiSpeed=100 period=2.8 phase=0 length=14
+fold_kt_ink_slick | sports | [ 12, 2, 16 ] | width=12 surface="tarmac" edgeL="kerb" edgeR="kerb" verge=2.5 theme="paper" pitchIn=0 rollIn=0 stick="auto" supports="auto" aiSpeed=100 radius=3.5 length=20
+fold_kt_popup_jump | sports | [ 12, 2, 16 ] | width=12 surface="tarmac" edgeL="kerb" edgeR="kerb" verge=2.5 theme="paper" pitchIn=0 rollIn=0 stick="auto" supports="auto" aiSpeed=100 period=3 hop=11 phase=0 length=16
+fold_kt_flat_tunnel | sports | [ 12, 2, 16 ] | width=12 surface="tarmac" edgeL="kerb" edgeR="kerb" verge=2.5 theme="paper" pitchIn=0 rollIn=0 stick="auto" supports="auto" aiSpeed=100 gap=3.6 depth=6 length=14
+fold_kt_paper_tube | sports | [ 12, 2, 16 ] | width=12 surface="tarmac" edgeL="kerb" edgeR="kerb" verge=2.5 theme="paper" pitchIn=0 rollIn=0 stick="auto" supports="auto" aiSpeed=100 radius=6.5 minSpeed=10 length=22
+fold_kt_fan_updraft | sports | [ 12, 2, 16 ] | width=12 surface="tarmac" edgeL="kerb" edgeR="kerb" verge=2.5 theme="paper" pitchIn=0 rollIn=0 stick="auto" supports="auto" aiSpeed=100 lift=14 length=18
+mv_fold_wax_seal_door | logic | [ 4.3, 4.6, 1.1 ] | need="item:fold_royal_seal" look="door" style="fold" width=3 height=3.6 remember=true name="" channel=""
+mv_fold_dojo_screen | logic | [ 4.3, 4.6, 1.1 ] | need="item:fold_bone_folder" look="barrier" style="fold" width=4 height=3.4 remember=true name="" channel=""
+mv_fold_crane_screen | logic | [ 4.3, 4.6, 1.1 ] | need="ability:fold_crane_wings | ability:glide" look="barrier" style="fold" width=4 height=3.6 remember=true name="" channel=""
+mv_fold_torn_wall | land | [ 3, 3, 1 ] | width=3 height=3 depth=0.4 cracks="visible" look="stone" by="any" remember=true name=""
+mv_fold_crane_wings | items | [ 2.4, 2.4, 2.4 ] | ability="fold_crane_wings" style="fold" persist=true name=""
+mv_fold_flatfold_charm | items | [ 2.4, 2.4, 2.4 ] | ability="fold_flatfold" style="fold" persist=true name=""
+mv_fold_royal_seal | items | [ 1.3, 2, 1.3 ] | item="fold_royal_seal" persist=true name=""
+mv_fold_bone_folder | items | [ 1.3, 2, 1.3 ] | item="fold_bone_folder" persist=true name=""
+fold_tape_shot | gear | [ 0.5, 0.5, 0.5 ] | 
+fold_shuriken | gear | [ 0.44, 0.44, 0.44 ] | 
+fold_band_shot | gear | [ 0.3, 0.3, 0.3 ] | 
+fold_band_big | gear | [ 0.44, 0.44, 0.44 ] | 
+fold_glue_shot | gear | [ 0.5, 0.5, 0.5 ] | 
+fold_crayon | gear | [ 0.24, 0.24, 0.24 ] | 
+fold_mist | gear | [ 0.7, 0.7, 0.7 ] | 
+fold_candle_bolt | gear | [ 0.5, 0.5, 0.5 ] | 
+fold_crane_missile | gear | [ 0.6, 0.6, 0.6 ] | 
+fold_plane_dart | gear | [ 0.6, 0.6, 0.6 ] | 
+fold_staple | gear | [ 0.24, 0.24, 0.24 ] | 
+fold_glue_gob | gear | [ 0.56, 0.56, 0.56 ] | 
+fold_tack | gear | [ 0.24, 0.24, 0.24 ] | 
+fold_tape_strip | gear | [ 0.6, 0.6, 0.6 ] | 
+fold_ember | gear | [ 0.5, 0.5, 0.5 ] | 
+fold_shred | gear | [ 0.36, 0.36, 0.36 ] | 
+fold_paper_bomb | gear | [ 0.7, 0.7, 0.7 ] | 
+fold_feather_dart | gear | [ 0.3, 0.3, 0.3 ] | 
+fold_confetti_shot | gear | [ 0.44, 0.44, 0.44 ] | 
+gear_fold_brush_sword | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_paper_fan | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_tape_launcher | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_stamp_hammer | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_scissor_blades | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_pencil_spear | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_shuriken_toss | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_rubber_band | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_glue_gun | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_crayon_blaster | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_mister | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_candle_wand | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_paper_glider | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+gear_fold_wagasa_shield | gear | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+spell_fold_fold_flat | spells | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+spell_fold_crane_flock | spells | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+spell_fold_ink_wave | spells | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+spell_fold_paper_wall | spells | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+spell_fold_great_unfold | spells | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+spell_fold_confetti_storm | spells | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+spell_fold_plane_squadron | spells | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+spell_fold_ink_stairway | spells | [ 1, 1.3, 1 ] | takeWhen="touch" spinMul=1 bobMul=1 rewardSignal=""
+fold_fx | items | [ 3, 2.2, 0.4 ] | 
+fold_status | items | [ 0.2, 0.2, 0.2 ] | 
+fold_origami_frog | mounts | [ 1.4, 1, 1.68 ] | topMul=1 turnMul=1 accMul=1 jumpMul=1 extraJumps=1 staminaPool=100 recoveryRate=22
+fold_paper_boat | mounts | [ 1.8, 0.9, 2.16 ] | topMul=1 turnMul=1 accMul=1 jumpMul=1 extraJumps=0 staminaPool=100 recoveryRate=22
+fold_crane_steed | mounts | [ 1.6, 1.4, 1.92 ] | topMul=1 turnMul=1 accMul=1 jumpMul=1 extraJumps=0 staminaPool=100 recoveryRate=22
+fold_box_kart | mounts | [ 1.6, 1, 1.92 ] | topMul=1 turnMul=1 accMul=1 jumpMul=1 extraJumps=0 staminaPool=100 recoveryRate=22
+fold_paper_plane | vehicles | [ 2.88, 0.8, 2.88 ] | topMul=1 turnMul=1 accMul=1 hullPoints=4
+fold_pinwheel_copter | vehicles | [ 2.4, 1.6, 2.4 ] | topMul=1 turnMul=1 accMul=1 hullPoints=5
+fold_dragon_kite | vehicles | [ 2.88, 1.6, 2.88 ] | topMul=1 turnMul=1 accMul=1 hullPoints=3

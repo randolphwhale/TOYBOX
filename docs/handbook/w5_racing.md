@@ -1,0 +1,7 @@
+# Racing and challenge courses
+
+Keep a straight approach to a start grid. Reserve space for every grid slot, measure both track boundaries, and leave the slowest driver enough runway to clear a gap after a tow. Verify jumps on the last lap. Make each bend’s entry visible before the driver commits. On wall rides and loops check both the forward vector and the changing up direction. A camera tracking world up through the top of an inverted loop can obscure the road.
+
+Grand Prix uses a copy of the selected track. Classic cup runs carry points across four rounds and save them separately by speed class. Starting a mission, trial, battle or practice run must leave those results alone. Pit Lane is a walkable practice scene. Use its doors to start a cup. Verify that a temporary practice selection does not follow the player into the cup. Clockwork staff recordings are retimed for the other speed classes. Preserve original timings when changing the track or regenerate the traces.
+
+For a challenge course, align gate and map medal thresholds. Include a ghost lantern close to the start. Verify the mint staff run, personal best, medal pace and off settings. Staff traces are sampled from the successful path recorded by QA. The challenge player can display a reference before the first personal run. A retry clears only current-run state. Test a new save and verify that the personal record stays empty until a real clear.

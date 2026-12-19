@@ -1,0 +1,9 @@
+  0/16 3 s
+p1_collide: 8 defs, 16 cases in 3 s; 4 mismatching (missTop 3, phantomTop 0, missSide 3, phantomSide 0): 0 new / must-fix, 4 known (baseline), 0 baseline entries now pass; full report ../road7-kh.json
+
+[p1_collide] WARN: 4/8 defs: collision matches the visible shape at every tested scale / yaw (missTop 3, missSide 3); 0 new, 4 known in the baseline
+top offenders:
+  - crumb_kh_rolling_pin (scenery): [1,1,1] miss@(-6.8,12.3) vis 1.43 col - | [1,1,1] miss@(6.8,12.3) vis 1.43 col - | [1,1,1 y37] walk-through sides 8/8
+  - crumb_kh_cleaver_gate (scenery): [1,1,1] visible top not solid 12.8/16.2 m2 | [1,1,1] miss@(-5.3,7.7) vis 7.00 col 0.35 | [1,1,1] miss@(-5.3,8.3) vis 7.00 col 0.35
+  - crumb_kh_toaster_jump (scenery): [1,1,1] visible top not solid 16.2/16.2 m2 | [1,1,1] walk-through sides 16/16 | [1,1,1] miss@(-2.1,6.6) vis 1.05 col 0.35
+  - crumb_kh_sugar_chicane (scenery): [1,1,1] visible top not solid 11.8/11.8 m2 | [1,1,1] walk-through sides 26/26 | [1,1,1] miss@(-4.5,3.9) vis 1.30 col 0.35

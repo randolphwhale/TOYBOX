@@ -1,0 +1,62 @@
+-- 1280x720
+  PASS 1280x720 HUD attached
+  PASS 1280x720 controls card up on the first visit
+  PASS 1280x720 start: no HUD overlaps []
+  PASS 1280x720 controls card re-renders on rebinding (shows K)
+  PASS 1280x720 toast tokens expand to the live key glyph
+  PASS 1280x720 controls card fades on the wall clock
+  PASS 1280x720 editor hint dims
+  PASS 1280x720 goal tracker compacts when idle
+  PASS 1280x720 busy: no HUD overlaps []
+  PASS 1280x720 knack badge shows the move (New moveWall KickSpace off a wall in mid)
+  PASS 1280x720 rule countdown drawn in the top-centre stack (Bridge0:25)
+  PASS 1280x720 rule counter "Show on HUD" in the counters row (Gems3 / 5)
+  PASS 1280x720 level time limit counts down
+  PASS 1280x720 boss bar subtitle + phase notches
+  PASS 1280x720 logic/overlay.js pills step aside (no double timer)
+  PASS 1280x720 crossing a phase notch flashes the bar
+  PASS 1280x720 boss bar stamps Defeated!
+  PASS 1280x720 air meter: on, low, seconds left (3)
+  PASS 1280x720 air meter on screen
+  PASS 1280x720 air meter hides at full air
+  PASS 1280x720 pause card uses the game-layer panel
+  PASS 1280x720 lose card
+  PASS 1280x720 win card with Play again selected
+  FAIL 1280x720 win card: one tap moves one step
+  PASS 1280x720 HUD dims behind the card
+  PASS 1280x720 win card hint uses glyphs
+  PASS 1280x720 no page errors 
+-- 1024x640
+  PASS 1024x640 HUD attached
+  PASS 1024x640 controls card up on the first visit
+  PASS 1024x640 start: no HUD overlaps []
+  PASS 1024x640 controls card re-renders on rebinding (shows K)
+  PASS 1024x640 toast tokens expand to the live key glyph
+  PASS 1024x640 controls card fades on the wall clock
+  PASS 1024x640 editor hint dims
+  PASS 1024x640 goal tracker compacts when idle
+  PASS 1024x640 busy: no HUD overlaps []
+  PASS 1024x640 knack badge shows the move (New moveWall KickSpace off a wall in mid)
+  PASS 1024x640 rule countdown drawn in the top-centre stack (Bridge0:25)
+  PASS 1024x640 rule counter "Show on HUD" in the counters row (Gems3 / 5)
+  PASS 1024x640 level time limit counts down
+  PASS 1024x640 boss bar subtitle + phase notches
+  PASS 1024x640 logic/overlay.js pills step aside (no double timer)
+  PASS 1024x640 crossing a phase notch flashes the bar
+  PASS 1024x640 boss bar stamps Defeated!
+  PASS 1024x640 air meter: on, low, seconds left (3)
+  PASS 1024x640 air meter on screen
+  FAIL 1024x640 air meter hides at full air
+  PASS 1024x640 pause card uses the game-layer panel
+  PASS 1024x640 lose card
+  PASS 1024x640 win card with Play again selected
+  FAIL 1024x640 win card: one tap moves one step
+  PASS 1024x640 HUD dims behind the card
+  PASS 1024x640 win card hint uses glyphs
+  PASS 1024x640 no page errors 
+
+[v2_hud.browser] FAIL: 51/54 checks pass (HUD overlaps 1280x720: 0, 1024x640: 0)
+top offenders:
+  - 1280x720 win card: one tap moves one step
+  - 1024x640 air meter hides at full air
+  - 1024x640 win card: one tap moves one step

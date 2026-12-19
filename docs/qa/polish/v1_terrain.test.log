@@ -1,0 +1,9 @@
+terrain-owned scalable defs: 124 (land files 56)
+UV density: 107 textured defs (17 untextured), 0 offenders
+collider vs mesh top: 64 placements, 1600 samples, 0 mismatches
+spiral_ramp 40 turns r64: 29216 tris, 15 ms
+limits sweep: 124 defs, worst 56352 tris (banked_curve {"radius":64} @[64,1,64]), 0 failures
+
+48 passed, 0 failed
+
+[v1_terrain] PASS: 48 passed, 0 failed

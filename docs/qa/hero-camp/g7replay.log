@@ -1,0 +1,27 @@
+golden                         frames  max_m  diverge  errors  ok 
+-----------------------------  ------  -----  -------  ------  ---
+tb-buttonwood/beach:visit      129     0.001  -        0       yes
+tb-buttonwood/bramble:visit    101     0.001  -        0       yes
+tb-buttonwood/cobble:visit     101     0.001  -        0       yes
+tb-buttonwood/cottage:visit    101     0.001  -        0       yes
+tb-buttonwood/dash:visit       101     0.001  -        0       yes
+tb-buttonwood/fennel:visit     101     0.001  -        0       yes
+tb-buttonwood/garden:visit     129     0.001  -        0       yes
+tb-buttonwood/green            149     0.001  -        0       yes
+tb-buttonwood/hall:visit       101     0.001  -        0       yes
+tb-buttonwood/hill:visit       129     0.001  -        0       yes
+tb-buttonwood/juniper:visit    101     0.001  -        0       yes
+tb-buttonwood/loft:visit       101     0.001  -        0       yes
+tb-buttonwood/longhouse:visit  101     0.001  -        0       yes
+tb-buttonwood/marigold:visit   101     0.001  -        0       yes
+tb-buttonwood/market:visit     129     0.001  -        0       yes
+tb-buttonwood/nimbus:visit     101     0.001  -        0       yes
+tb-buttonwood/pippa:visit      101     0.001  -        0       yes
+tb-buttonwood/quill:visit      101     0.001  -        0       yes
+tb-buttonwood/shop:visit       101     0.001  -        0       yes
+tb-buttonwood/sprocket:visit   101     0.001  -        0       yes
+tb-buttonwood/tock:visit       101     0.001  -        0       yes
+tb-buttonwood/wood:visit       129     0.001  -        0       yes
+tb-buttonwood/wren:visit       101     0.001  -        0       yes
+
+[g_replay] PASS: 23/23 game goldens replay within 0.25 m (tb-buttonwood)

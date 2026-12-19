@@ -1,0 +1,82 @@
+PASS quarter_pipe full run launches
+PASS shape_quarter_pipe full run launches
+PASS star_shape_quarter_pipe full run launches
+PASS realm_shape_quarter_pipe full run launches
+PASS tide_shape_quarter_pipe full run launches
+PASS gulch_shape_quarter_pipe full run launches
+PASS gloom_shape_quarter_pipe full run launches
+PASS fern_shape_quarter_pipe full run launches
+PASS volt_shape_quarter_pipe full run launches
+PASS crumb_shape_quarter_pipe full run launches
+PASS frost_shape_quarter_pipe full run launches
+PASS fold_shape_quarter_pipe full run launches
+PASS dune_shape_quarter_pipe full run launches
+PASS stomp_shape_quarter_pipe full run launches
+PASS carni_shape_quarter_pipe full run launches
+PASS cloud_shape_quarter_pipe full run launches
+PASS volt_launch_kicker full run launches
+PASS champ_vault_horse full run launches
+PASS quarter_pipe 30 Hz speed=0.35 scale=0.75
+PASS quarter_pipe 30 Hz speed=0.35 scale=1
+PASS quarter_pipe 30 Hz speed=0.35 scale=2
+PASS quarter_pipe 30 Hz speed=1 scale=0.75
+PASS quarter_pipe 30 Hz speed=1 scale=1
+PASS quarter_pipe 30 Hz speed=1 scale=2
+PASS quarter_pipe 60 Hz speed=0.35 scale=0.75
+PASS quarter_pipe 60 Hz speed=0.35 scale=1
+PASS quarter_pipe 60 Hz speed=0.35 scale=2
+PASS quarter_pipe 60 Hz speed=1 scale=0.75
+PASS quarter_pipe 60 Hz speed=1 scale=1
+PASS quarter_pipe 60 Hz speed=1 scale=2
+PASS quarter_pipe 144 Hz speed=0.35 scale=0.75
+PASS quarter_pipe 144 Hz speed=0.35 scale=1
+PASS quarter_pipe 144 Hz speed=0.35 scale=2
+PASS quarter_pipe 144 Hz speed=1 scale=0.75
+PASS quarter_pipe 144 Hz speed=1 scale=1
+PASS quarter_pipe 144 Hz speed=1 scale=2
+PASS spring jump held false
+PASS spring jump held true
+PASS wind_zone gust or impact
+PASS cw_huffkin wind
+PASS cw_huffkin water
+PASS cloud_gust_bellows gust or impact
+PASS ch_hammer_carousel gust or impact
+PASS elem_oil_puddle active damage
+PASS elem_metal_plate active damage
+PASS cloud_weather_cloud active damage
+PASS gulch_steam_turret active damage
+PASS gloom_cw_lantern_warden active damage
+PASS cw_dozer pin against wall
+PASS cw_dozer no wall
+PASS ch_side_crusher pin against wall
+PASS ch_side_crusher no wall
+PASS carni_wind_platform overwind
+PASS carni_wind_carousel overwind
+PASS meadow_picnic_catapult ground pound false
+PASS meadow_picnic_catapult ground pound true
+PASS crumb_kettle_geyser channel on
+PASS gulch_steam_pipe channel on
+PASS cw_snapclam snap shut
+PASS star_pulsar_press under descending hazard
+PASS tide_anchor_drop under descending hazard
+PASS gloom_cw_falling_chandelier under descending hazard
+PASS champ_barbell_titan under descending hazard
+PASS crumb_rolling_pin_roller under descending hazard
+PASS fold_stamp_press under descending hazard
+PASS dune_glyph_slab under descending hazard
+PASS kt_crusher_gate under descending hazard
+PASS star_kt_pulsar_press under descending hazard
+PASS dune_kt_crusher_tunnel under descending hazard
+PASS stomp_fire_escape strike releases ladder safely
+PASS volt_cw_ping_pong land on ball
+PASS tide_breath_gate air lock then refill
+PASS fern_waterfall_curtain downward push x=4
+PASS fern_waterfall_curtain downward push x=0
+PASS crumb_soup_lake broth
+PASS crumb_soup_lake fizz
+PASS cloud_kt_mast_slalom increasing boost chain
+PASS fern_kt_rib_arch increasing boost chain
+PASS dune_kt_dune_crest grounded kart launched and boosted
+PASS carni_wind_porter overwind hits nearby walker
+PASS champ_medicine_ball drop on walker
+81 checks 0 failures

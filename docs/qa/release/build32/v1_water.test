@@ -1,0 +1,99 @@
+collider descs
+  PASS box desc (pool, non-solid)
+  PASS sphere defaults to blob mode
+  PASS capsule (pill) desc
+  PASS poly desc
+  PASS tube -> sphere chain with flow  (51 spheres)
+  PASS lava liquid is a hazard volume, not swimmable
+  PASS fizz pushes up
+  PASS every tube / lake preset makes a shape
+  PASS crescent lake has area
+point queries for every water part
+  PASS bodies and zones register  (8 bodies, 4 zones)
+  PASS box pool: surface 2 (scale y 2), depth
+  PASS current zone adds its push inside the pool  ({"x":0,"y":0,"z":5})
+  PASS above the pool: no water
+  PASS above tolerance option
+  PASS round pool scaled 1x2 is an oval
+  PASS L-shaped lake: inside the L, not in the cut-out corner
+  PASS blob near its bottom: exit normal points down  ({"x":0,"y":-1,"z":0})
+  PASS blob side: exit normal outward
+  PASS just under a floating blob: dry (no swimming from below)
+  PASS pill blob is 8 m long
+  PASS tube axis: 1.6 m from the wall (exact chain distance)  (1.600)
+  PASS tube flow along the path  ({"x":0,"y":-0.44361901818430177,"z":3.9753241586951362})
+  PASS sea covers the whole level
+  PASS bubble stream: lifts and gives air
+  PASS whirlpool spins and sucks down  ({"x":0.5,"y":-0.125,"z":-2.5})
+  PASS goo is draggy
+  PASS sampleWater never throws
+levels: API, marks, rules, channel
+  PASS find by name
+  PASS mark high
+  PASS rose 1.5 m above where it was placed (collider too)
+  PASS drain takes its time  (1.69)
+  PASS drained: no water, hidden
+  PASS rule action fill brings it back
+  PASS relative metres (value -1)
+  PASS next mark up (low -> placed)
+  PASS absolute y
+  PASS onRuleAction drain
+  PASS setLevel by $group
+  PASS lake lowered to y -2.5
+  PASS drained blob evaporates
+  PASS blob refills (grows from its centre)  (0.53)
+  PASS sea level raised by setLevel
+  PASS ctx.rules.run waterLevel -> pool high  (run=true)
+  PASS ctx.rules.run drain
+  PASS channel off: as placed
+  PASS channel on: drains
+  PASS channel off again: refills
+moving water, swimming (legacy swim until swim.js), currents
+  PASS hero swims in a pool  (swim)
+  PASS body.water carries mode / exitNormal / current
+  PASS current pushes the swimming hero  (1.63)
+  PASS hero swims inside a floating blob  (swim)
+  PASS body.water.mode = blob
+  PASS moving blob carries the swimmer  (blob 4.55 hero 4.40)
+  PASS sample reports the blob velocity  (3.00)
+  PASS body.water.vel = blob velocity  (3.00)
+  PASS swim.js (when installed) sees blob mode through ctx.water.sample  (blob)
+  PASS starts swimming in blob A
+  PASS leaps from blob A into blob B across a 4 m gap (swims in B)  (max x 18.41, state jump3)
+  PASS water accepts $motion (mover attached)
+  PASS blob slides along its path (eased); sample.vel follows it  (moved 4.61 vel 3.68)
+  PASS swimmer rides the moving blob  (hero 4.61)
+  PASS bobbing pool: its surface moves with it  (1.43 -> -0.44)
+  PASS hero swims in a tube  (swim)
+tide (kept working), hold, air
+  PASS tide active at low
+  PASS tide rises  (0.01)
+  PASS tide.hold parks the sea  (-4.00)
+  PASS ctx.water.setLevel(null) drives the tide too
+  PASS tide at 1
+  PASS released back to its cycle
+  PASS bubble stream under the tide gives air
+old levels, restart, dispose, budgets
+  PASS old "water" part: same 4x1x4 water box
+  PASS old "waterfall" keeps its id and size
+  PASS def water: label, description, prop labels + tips
+  PASS def water_round: label, description, prop labels + tips
+  PASS def water_blob: label, description, prop labels + tips
+  PASS def water_tube: label, description, prop labels + tips
+  PASS def water_poly: label, description, prop labels + tips
+  PASS def water_sea: label, description, prop labels + tips
+  PASS def current: label, description, prop labels + tips
+  PASS def whirl: label, description, prop labels + tips
+  PASS def bubble_stream: label, description, prop labels + tips
+  PASS def waterfall: label, description, prop labels + tips
+  PASS distance-capped tessellation: 2 km pool / sea / huge lake stay under budget  (36888 / 8650 / 15784)
+  PASS small pools still tessellated for the swell
+  PASS lake surface triangles stay inside the outline  (0 outside)
+  PASS restart: fresh water system, bodies and zones re-registered  (8)
+  PASS restart: hook re-installed once
+  PASS dispose clears the old system
+  PASS no console errors
+
+89 passed, 0 failed
+
+[v1_water] PASS: 89 passed, 0 failed

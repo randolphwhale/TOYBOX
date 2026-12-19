@@ -1,0 +1,171 @@
+6000 battles (pool both, 3v3, level 50, AI tier 2, random sets) in 6.7 s (1.11 ms each)
+turns: median 9, p98 18, mean 9.3, reached turn 60: 0.08%, turn-limit 0, draws 0, illegal 0
+
+Move comparison including the unused bench (same 42% and 58% thresholds)
+All-roster low: 1, high: 0
+  move Safety Valve: 31.4% of 70 (z -3.1)
+  move Boiling Spray over 58% but not significant: 59.6% of 183
+  move Brinewash over 58% but not significant: 62.2% of 90
+  move Ink Jet Escape over 58% but not significant: 59.4% of 128
+  move Soul Sip over 58% but not significant: 61.3% of 186
+  move Cornered over 58% but not significant: 58.7% of 143
+  move Beam Breath over 58% but not significant: 58.7% of 189
+  move Gulp Down over 58% but not significant: 58.5% of 272
+  move Aftershock over 58% but not significant: 59.6% of 260
+  move Tonnage over 58% but not significant: 58.1% of 437
+  move Gravity Well over 58% but not significant: 58.2% of 153
+The original move flags below include only pets that entered combat.
+
+highest-winning species:
+name        win    n    z  
+----------  -----  ---  ---
+Stormpuff   64.1%  220  4.2
+Ankylobash  62.9%  232  3.9
+Drilltank   62.2%  201  3.5
+Crumplet    60.8%  559  5.1
+Bogslime    59.1%  232  2.8
+Plazacone   58.2%  201  2.3
+Aurorafox   57.9%  240  2.5
+Cragmot     57.7%  291  2.6
+
+highest-winning moves:
+name           win    n    z    usedWin  uses
+-------------  -----  ---  ---  -------  ----
+Soul Sip       58.9%  175  2.3  65.8%    255 
+Brinewash      58.5%  82   1.5  43.8%    33  
+Boiling Spray  56.7%  171  1.8  63.0%    244 
+Aftershock     56.4%  241  2.0  59.5%    261 
+Gulp Down      55.7%  255  1.8  62.0%    270 
+Earthshaker    55.6%  153  1.4  62.8%    146 
+Creeper Seed   55.3%  199  1.5  53.2%    140 
+Cornered       54.6%  130  1.1  66.2%    125 
+
+types:
+name    win    n     z   
+------  -----  ----  ----
+Titan   55.0%  1786  4.2 
+Astral  52.8%  1247  2.0 
+Primal  52.5%  1660  2.0 
+Ember   51.8%  2847  1.9 
+Frost   51.6%  1480  1.2 
+Brine   51.2%  2162  1.2 
+Gale    50.2%  2680  0.2 
+Sand    50.0%  2174  0.0 
+Bloom   49.9%  2454  -0.1
+Spark   49.8%  1845  -0.2
+Grit    49.4%  1846  -0.5
+Gear    48.8%  2059  -1.1
+Gloam   48.7%  2126  -1.2
+Trick   48.1%  2475  -1.9
+Sugar   47.8%  1625  -1.8
+Paper   44.5%  1291  -3.9
+
+archetypes (info):
+name       win    n     z   
+---------  -----  ----  ----
+Bruiser    54.5%  1835  3.9 
+Caster     53.6%  1295  2.6 
+Tank       51.9%  1568  1.5 
+Striker    51.2%  1833  1.0 
+Wall       50.9%  1281  0.6 
+Glass      50.6%  1475  0.5 
+Cannon     49.6%  1801  -0.4
+Pivot      47.6%  1880  -2.1
+Ward       47.4%  665   -1.4
+Trickster  46.5%  1397  -2.6
+Support    46.2%  1477  -2.9
+
+dominant (1):
+  species Stormpuff: 64.1% of 220 (z 4.2)
+
+useless (25):
+  move Seedshot Volley: 41.7% of 434 (z -3.5)
+  move Sand Flick: 40.1% of 349 (z -3.7)
+  move Dust Devil: 41.0% of 317 (z -3.2)
+  move Cog Toss: 40.9% of 330 (z -3.3)
+  move Piston Jab: 38.4% of 305 (z -4.1)
+  move Scrap Blast: 38.9% of 244 (z -3.5)
+  move Safety Valve: 28.4% of 67 (z -3.5)
+  move Kickoff: 36.1% of 144 (z -3.3)
+  move Underdog: 40.4% of 260 (z -3.1)
+  move Pep Rally: 36.3% of 157 (z -3.4)
+  move Sticky Glaze: 34.6% of 107 (z -3.2)
+  move Paper Cut: 37.8% of 196 (z -3.4)
+  move Dart Volley: 38.0% of 221 (z -3.6)
+  move Rubber Stamp: 40.2% of 291 (z -3.3)
+  move Ink Splash: 38.2% of 204 (z -3.4)
+  move Papercut Cyclone: 38.5% of 218 (z -3.4)
+  move Final Fold: 36.0% of 203 (z -4.0)
+  move Origami Shift: 33.3% of 84 (z -3.1)
+  move Rewrite: 31.6% of 76 (z -3.2)
+  move Blueprint: 28.3% of 60 (z -3.4)
+  move Cream Pie: 39.9% of 446 (z -4.3)
+  move Prize Toss: 40.6% of 419 (z -3.9)
+  move Supernova: 40.3% of 355 (z -3.7)
+  species Lotusfold: 37.5% of 232 (z -3.8)
+  type Paper: 44.5% of 1291 (z -3.9)
+
+broken (0):
+
+dead (49):
+  Bramble Coat: 18 uses (0.039% of moves)
+  Compost: 0 uses (0.000% of moves)
+  Heat Haze: 16 uses (0.035% of moves)
+  Ashfall: 4 uses (0.009% of moves)
+  Cinder Wall: 16 uses (0.035% of moves)
+  Phoenix Vow: 10 uses (0.022% of moves)
+  Downpour Call: 20 uses (0.043% of moves)
+  Lay Live Wire: 14 uses (0.030% of moves)
+  Overclock: 17 uses (0.037% of moves)
+  Hotwire: 13 uses (0.028% of moves)
+  Snow In: 22 uses (0.048% of moves)
+  Northern Lights: 9 uses (0.020% of moves)
+  Numb: 23 uses (0.050% of moves)
+  Ice Sculpt: 18 uses (0.039% of moves)
+  Blow Away: 3 uses (0.007% of moves)
+  Sands of Time: 10 uses (0.022% of moves)
+  Magnetise: 9 uses (0.020% of moves)
+  Fog Bank: 17 uses (0.037% of moves)
+  Grudge Whisper: 7 uses (0.015% of moves)
+  Last Laugh: 23 uses (0.050% of moves)
+  Bellow: 9 uses (0.020% of moves)
+  Molt: 9 uses (0.020% of moves)
+  Primeval Howl: 18 uses (0.039% of moves)
+  Dig Deep: 20 uses (0.043% of moves)
+  Second Wind: 14 uses (0.030% of moves)
+
+warn (16):
+  move Brinewash over 58% but not significant: 58.5% of 82
+  move Soul Sip over 58% but not significant: 58.9% of 175
+  species Bogslime over 57% but not significant: 59.1% of 232
+  species Ankylobash over 57% but not significant: 62.9% of 232
+  species Aurorafox over 57% but not significant: 57.9% of 240
+  species Plazacone over 57% but not significant: 58.2% of 201
+  species Drilltank over 57% but not significant: 62.2% of 201
+  species Slimelet (bases) over 57% but not significant: 57.7% of 274
+  species Cragmot (bases) over 57% but not significant: 57.7% of 291
+  species Crumplet (starters) over 57% but not significant: 60.8% of 559
+  early-stage useless species Gustsprite (bases): 41.3% of 315 (z -3.1)
+  type Titan over 54% but not significant: 55.0% of 1786
+  ability Tidy Paws over 56% but not significant: 56.1% of 107
+  ability Static Fur over 56% but not significant: 58.1% of 227
+  ability Bristles over 56% but not significant: 57.3% of 347
+  ability Momentum over 56% but not significant: 56.1% of 337
+
+[w3_battle_engine.sim] FAIL: 6000/6000 battles ok; median 9 turns (p98 18); dominant 1, useless 25, broken 0, dead 49, loops/errors 0
+top offenders:
+  - species Stormpuff: 64.1% of 220 (z 4.2)
+  - move Seedshot Volley: 41.7% of 434 (z -3.5)
+  - move Sand Flick: 40.1% of 349 (z -3.7)
+  - move Dust Devil: 41.0% of 317 (z -3.2)
+  - move Cog Toss: 40.9% of 330 (z -3.3)
+  - move Piston Jab: 38.4% of 305 (z -4.1)
+  - move Scrap Blast: 38.9% of 244 (z -3.5)
+  - move Safety Valve: 28.4% of 67 (z -3.5)
+  - move Kickoff: 36.1% of 144 (z -3.3)
+  - move Underdog: 40.4% of 260 (z -3.1)
+  - move Pep Rally: 36.3% of 157 (z -3.4)
+  - move Sticky Glaze: 34.6% of 107 (z -3.2)
+  - move Paper Cut: 37.8% of 196 (z -3.4)
+  - move Dart Volley: 38.0% of 221 (z -3.6)
+  - move Rubber Stamp: 40.2% of 291 (z -3.3)

@@ -1,0 +1,58 @@
+quarter_pipe|launch|Curved ramp that launches you up
+cw_dozer|crush|Only squashes you against a wall
+spring|launch|Bounces you high (hold jump for extra height)
+wind_zone|push|Invisible wind that pushes you along its arrows in gusts
+elem_oil_puddle|harm|Any fire (fire shots, burning critters, braziers, explosions) sets it ablaze for 7 s: burns whoever stands in it and spreads to nearby oil and wood
+elem_metal_plate|harm|6 s: zaps whoever stands on it, arcs to touching plates and wet floors, and pulses its channel (a shock switch)
+shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+kt_crusher_gate|crush|A heavy block drops across the road on a beat: squashed if caught
+ch_side_crusher|crush|squashes you against walls
+ch_hammer_carousel|push|Wooden hammers on spokes going round and round: they knock you flying (and hurt) if you are in the way
+cw_huffkin|push|wind and water jets push you
+cw_snapclam|launch|Giant clam that opens (step inside and grab its pearl, coin or gem), rattles, then snaps shut: being inside at the snap hurts and throws you out
+meadow_picnic_catapult|crush|Ground-pound the raised end (the one with the red cloth) and the plank slams down and flings you sky-high
+meadow_picnic_catapult|launch|Ground-pound the raised end (the one with the red cloth) and the plank slams down and flings you sky-high
+star_pulsar_press|crush|Giant press that slams down on a glowing mark, rises, then slides to the next mark along its row, there and back
+star_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+star_kt_pulsar_press|crush|A gantry press whose head marches across the road one lane at a time and slams down in each
+realm_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+tide_anchor_drop|crush|It plunges, rests on the floor (safe while it rests), then is winched back up
+tide_breath_gate|push|A coral frame filled with a churning bubble curtain that pushes you back unless you have at least Air seconds of air left: refill at an Air Pocket or the surface, then swim straight through
+tide_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+gulch_steam_pipe|launch|Weak pipes burst after 3 s of pressure into a jet that launches you skyward
+gulch_steam_turret|launch|Brass turret that fires steam bolts at outlaws while powered (team outlaw: shoots you and can be wrecked)
+gulch_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+gloom_cw_falling_chandelier|crush|Its candles light the floor beneath it (Dark Floors there are solid), then it shudders, drops and crushes whatever stands in its circle, rests and winches back up
+gloom_cw_lantern_warden|harm|Its vision cone IS its lantern beam: Dark Floors are solid in it and Shylights freeze in it, but if it sees you it whistles (hurts you, or only raises the alarm)
+gloom_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+fern_waterfall_curtain|push|Walking through soaks you and pushes you down
+fern_kt_rib_arch|boost|The ribcage of a long-gone giant arches over the road. Drive through every rib in order without leaving the road between them: each one adds a bigger boost to the chain (the bones chime).
+fern_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+volt_cw_ping_pong|launch|Touching the ball from the side hurts, landing on it bounces you high, and hitting it back with {attack} knocks out the paddle that served it
+volt_launch_kicker|launch|Hit it fast (running, grinding off a rail, on a board) and it throws you up: the faster you come, the higher you fly
+volt_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+champ_medicine_ball|crush|Very heavy: slows you down but flattens anything it lands on
+champ_barbell_titan|crush|It presses its barbell from the floor to overhead (stand on the bar: it is a lift), holds it up, then SLAMS it down in front of it
+champ_vault_horse|launch|Springboard in front of a padded horse: hit the board at a full run and the handspring throws you far over the horse (and whatever is beyond)
+crumb_kettle_geyser|launch|A mint kettle: HEAT it (stand it on a lit hob) and it boils, whistles and blasts a steam column from its lid that launches you sky-high
+crumb_rolling_pin_roller|crush|A giant rolling pin that rolls back and forth along Z flattening everything: jump over it
+crumb_soup_lake|push|fizz pushes swimmers up
+crumb_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+frost_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+fold_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+fold_stamp_press|crush|A giant rubber stamp that rises, wobbles, then SLAMS down (timer or channel)
+dune_glyph_slab|crush|Floating carved block with a watching eye: slams down when you walk under it, then sits stunned (hit it then
+dune_kt_crusher_tunnel|crush|A tomb tunnel over the road with carved ceiling slabs that slam down one after another in a wave
+dune_kt_dune_crest|launch|A wind-carved sand crest across the road: it launches you with a boost (trick in the air for more), but land square or the soft sand slews you off your line
+dune_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+stomp_fire_escape|crush|The bottom ladder is pulled up: hit it, stomp it or switch it on and it slams down so you can climb in
+stomp_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+carni_wind_platform|launch|Overwound: double speed, then SPROING launches whoever stands on it
+carni_wind_carousel|launch|Overwound: flings riders off with a SPROING
+carni_wind_porter|crush|Overwound: marches double-time, then SPROINGs and flattens everything around it
+carni_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+cloud_gust_bellows|push|Big copper-and-leather bellows: every few seconds (or on a channel pulse) it blasts a gust down +Z that shoves you, props and foes
+cloud_weather_cloud|harm|rains below and switches its channel on), ice (slippery) or charged (zaps whoever stands on it and powers its channel)
+cloud_shape_quarter_pipe|launch|Concave curved ramp that launches you upward
+cloud_kt_mast_slalom|boost|A row of pennant masts down the road, staggered left and right. Weave past each mast on the side away from it: every clean pass adds a bigger boost to the chain.
+Inventory only. 57 clauses. Run node dev/qa/p5_effects.mjs for the focused checks.

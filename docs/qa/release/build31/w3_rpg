@@ -1,0 +1,58 @@
+ok   6 stats
+ok   60 consumables  (60)
+ok   consumable ids unique
+ok   17 quest step types  (talk,visit,donate,decorate,goto,collect,defeat,bring,escort,useAt,make,catch,win,photo,survive,choice,waitFor)
+ok   8 quest templates normalise
+ok   17 heroes x 12 skill nodes  (17 heroes)
+ok   skill node ids unique
+ok   12 companions over 6 roles
+ok   24 affixes, 5 rarities, 30 wearables  (24/5/30)
+ok   39 built-in loot tables  (39)
+ok   XP curve rises  (L1 65, L10 560, L49 8321)
+ok   every loot table rolls known things
+ok   heroic gear has 3 affixes and a stat block  (Tamer's Wooden Sword)
+ok   quest lint names unknown tags
+ok   rpg parts build (11 defs x 3 scales) with prop tips  (11 defs)
+ok   no static import of the kit from the palette file
+ok   showcase: every part type exists
+ok   kit installs on ctx.kits.rpg
+ok   enemies get levels (zones, $lvl)  (3,1,3,4,5,4,5,3,6,6,7)
+ok   ranks: boss and elite
+ok   HP scales with level  (4 -> 13.0)
+ok   an old heart of damage becomes HP  (42 -> 35)
+ok   hearts mirror HP
+ok   heal caps at max HP
+ok   hero hit damages a levelled foe and pops a number  (2.00 -> 0.88)
+ok   Might raises melee damage  (1.12 -> 1.36)
+ok   a stomp no longer one-shots a levelled foe  (6.00 -> 3.46)
+ok   XP levels the hero up (queued until grounded)  (L1 -> L5, 8 pts)
+ok   Grit raises max HP  (58 -> 70)
+ok   learn a skill node  (Pom-pom Bounce)
+ok   a tonic heals
+ok   a meal buffs a stat  (9 -> 13)
+ok   a chest opens and spills drops  (2 drops)
+ok   drops fly to the hero and are picked up
+ok   a once-chest is remembered
+ok   quest giver shows a ! marker  (give)
+ok   accepting starts the quest
+ok   collect step finishes from loot (3 honeycomb)  (3 comb, step bring)
+ok   the giver marker turns ready  (ready)
+ok   bring step completes and rewards are paid
+ok   defeat step counts foes of a group  (useAt)
+ok   use-at marker offers its verb
+ok   use-at advances the quest
+ok   defeats gave XP and drops
+ok   a companion joins
+ok   the companion follows  (10.8 -> 2.7)
+ok   a level-locked companion refuses
+ok   a paid companion needs sparks
+ok   the level gate opens at its level  (L5)
+ok   vendor stock understands rpg:<item>  (Heart Tonic:8, Fuse Bomb:10, Fish Pie:20)
+ok   buying rpg stock fills the bag
+ok   map: fog uncovers around the hero, wayposts pin  (26.9%)
+ok   state is plain JSON in ctx.save.data.rpg
+ok   restart reinstalls once (one rpg hit hook, old api disposed)  (new true, old alive false, hooks 1 -> 1)
+ok   progress survives a restart (same save)
+ok   no console errors
+
+[w3_rpg] PASS: 56/56 checks

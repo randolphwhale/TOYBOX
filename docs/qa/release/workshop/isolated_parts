@@ -1,0 +1,26 @@
+250 0
+500 0
+750 0
+1000 0
+1250 0
+1500 0
+1750 0
+2000 0
+2250 0
+2500 0
+2750 0
+3000 0
+3250 0
+3500 0
+3750 0
+4000 0
+4250 0
+4500 0
+4750 0
+5000 0
+5250 0
+5500 0
+5750 0
+6000 0
+6250 0
+{"count":6416,"dependencies":[],"interactive":["npc_meadow_baker","npc_meadow_farmer","npc_meadow_kid","npc_star_mechanic","npc_star_cadet","npc_realm_smith","npc_realm_wizard","npc_realm_squire","npc_tide_captain","npc_tide_fishmonger","npc_gulch_sheriff","npc_gulch_tinker","npc_gloom_ghost","npc_gloom_witch","npc_fern_elder","npc_fern_explorer","npc_volt_hacker","npc_volt_courier","npc_champ_coach","npc_champ_mascot","vendor_stall","shop_star","shop_realm","shop_tide","shop_gulch","shop_gloom","shop_fern","shop_volt","shop_champ","sticker_book","boxgen_machine","bt_trainer","bt_leader","bt_healer","bt_storage","bt_starter","bt_static","card_shop","card_duelist","card_table","card_binder","card_swap_board","rpg_quest_giver","rpg_loot_chest","rpg_stat_shrine","rpg_companion_recruit","rpg_companion","rpg_signpost","rpg_map_marker","rpg_rest_spot","mv_save_station","mv_warp_gate","mv_map_station","vw_layer_door","md_upgrade_station","npc_meadow_miller","npc_meadow_beekeeper","npc_meadow_mole","npc_star_wrenna","npc_star_pip","npc_star_odo","npc_star_lumen","npc_star_vey","npc_star_scrap","star_holo_projector","npc_realm_hale","npc_realm_quillon","npc_realm_bram","npc_realm_innkeeper","npc_realm_bard","npc_realm_queen","npc_tide_harbourmistress","npc_tide_shipwright","npc_tide_lightkeeper","npc_tide_diver","npc_tide_parrot","npc_tide_cabin_kid","npc_gulch_mayor","npc_gulch_stationmaster","npc_gulch_prospector","npc_gulch_inventor","npc_gulch_saloon","npc_gulch_kid","gloom_candle_stand","gloom_moon_window","gloom_house_clock","gloom_hourglass_platform","gloom_bell_pull","gloom_rotating_bookcase","npc_gloom_mope","npc_gloom_hazel","npc_gloom_ned","npc_gloom_quill","npc_gloom_odette","npc_gloom_cat","npc_fern_moa","npc_fern_tamsin","npc_fern_kesh","npc_fern_bo","npc_fern_gneiss","npc_fern_fitz","npc_fern_pip","npc_volt_nyx","npc_volt_dash","npc_volt_brothwell","npc_volt_juno","npc_volt_bolt","npc_volt_lark","npc_champ_marshal","npc_champ_juno","npc_champ_bench","npc_champ_twins","npc_champ_lindqvist","npc_champ_rollo","crumb_nana_nibbles","crumb_sir_sprinkleton","crumb_pip_pepperpot","crumb_madame_brulee","crumb_osgood_strainer","crumb_little_morsel","npc_frost_granny","npc_frost_fiddler","npc_frost_lift_warden","npc_frost_pippa","npc_frost_odalie","npc_frost_tumble","fold_fold_bridge","fold_stair_slide","fold_screen_gate","fold_boat_crane","fold_accordion_lift","fold_popup_tree","fold_fan_bridge","fold_fortune_bumper","fold_crease_switch","fold_popup_book","fold_pinwheel_fan","fold_cardboard_box","fold_crease_panel","fold_popup_spread","fold_flat_lane","fold_ink_easel","fold_fuse_wall","fold_envelope_post","fold_master_crease","fold_inkwell_scribe","fold_lady_vellum","fold_tuck_tab","fold_postmistress_dot","fold_smudge","dune_sun_mirror","dune_sun_prism","dune_hourglass_switch","dune_npc_tomb_keeper","dune_npc_caravan_trader","dune_sun_wheel","dune_mirror_cart","dune_npc_lens_grinder","dune_npc_well_keeper","dune_npc_tomb_mapper","dune_npc_dustwhistle","stomp_npc_mayor","stomp_npc_sergeant","stomp_npc_fan","stomp_npc_dot","stomp_npc_ottoline","stomp_npc_benny","carni_tin_drummer","carni_wind_platform","carni_wind_carousel","carni_wind_lift","carni_wind_bridge","carni_wind_gate","carni_wind_porter","carni_belt_pulley","carni_key_keeper","carni_jack_spring","carni_human_cannon","carni_wind_trapeze","carni_ferris_wheel","carni_npc_barker","carni_npc_keysmith","carni_gear_cog","carni_mainspring_barrel","carni_tempo_lever","carni_npc_latchford","carni_npc_volanta","carni_npc_pip_quaver","carni_npc_gus","cloud_wind_vane","cloud_storm_sail","cloud_weathercock","cloud_deck_cannon","cloud_npc_wingmaster","cloud_npc_quartermistress","cloud_cloud_seeder","cloud_pressure_valve","cloud_skyway_junction","cloud_npc_isobar","cloud_npc_bosun_jo","cloud_npc_wrenna","cloud_npc_old_stratus"],"errors":[]}

@@ -1,0 +1,9 @@
+scale.sweep: 49 scalable defs, 250 builds
+  60/250
+builds 250 (0 failed) in 2s; parts with issues 0/49
+zfight parts 0 (coplanar 0); flicker builds old->new policy 10 -> 0
+shadow: old camera would clip casters in 49 builds (now 0); shadow detach builds old->new 0 -> 0
+tris 0, texture 0, collider drift 0, walkability 0, detail that stretches 8
+offender parts by franchise: 
+
+[scale.sweep] PASS: 0/49 scalable parts with any-size issues (zfight 0, tris 0, texture 0, collider 0, walk 0); flicker builds 10 -> 0, old shadow clip 49 -> 0

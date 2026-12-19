@@ -1,0 +1,24 @@
+import {engine} from './lib.mjs';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const {kit,THREE}=await engine();
+const {allMounts,allSpells}=await import('../../src/systems/api.js');
+const {FUSIONS,GRAND_FUSIONS,aspectsOf}=await import('../../src/systems/fusion.js');
+const {SPECIES_LIST}=await import('../../src/kits/battle/data/species.js');
+const {buildPet,animatePet,planOf,stageOf}=await import('../../src/kits/battle/world/petModel.js');
+const {design}=await import('../../src/kits/battle/world/speciesDesign.js');
+const {mountMesh}=await import('../../src/systems/mounts.js');
+const write=(k,rows)=>fs.writeFileSync('docs/qa/release/appearance21/'+k+'.csv',rows.map(r=>r.map(x=>JSON.stringify(String(x??'')).replaceAll('\\"','""')).join(',')).join('\n')+'\n');
+const size=m=>new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).toArray().map(x=>+x.toFixed(2));
+write('pets',[['Name','Body','Motif','Stage','Width','Height','Depth'],...SPECIES_LIST.map(s=>{
+ const m=buildPet(kit,s);for(const mood of ['happy','idle','hurt','faint','sleep','idle'])animatePet(m,1,.016,mood);const dims=size(m);
+ assert(dims.every(x=>Number.isFinite(x)&&x>0));return [s.name,planOf(s),design(s).mark,stageOf(s),...dims];
+})]);
+const spells=allSpells(),mounts=allMounts();
+console.log(SPECIES_LIST.length,spells.length,mounts.length,FUSIONS.length,GRAND_FUSIONS.length);
+const norm=f=>String(f).replace(/0x[0-9a-f]+|\b\d+(\.\d+)?\b|'[^']*'|\s+/gi,'');
+const same=(l,key,x)=>l.filter(y=>x!==y&&key(x)===key(y)).map(y=>y.label).join(' / ');
+write('spells',[['Spell','ID','Aspects','Mana','Description','Similar cast structure'],...spells.map(s=>[s.label,s.id,[...aspectsOf(s)],s.mana,s.description,same(spells,y=>norm(y.cast),s)])]);
+const combos=FUSIONS.concat(GRAND_FUSIONS);
+write('fusions',[['Fusion','Aspects','Effect','Similar structure'],...combos.map(s=>[s.label,s.aspects||[s.a,s.b],s.desc,same(combos,y=>norm(y.run),s)])]);
+write('mounts',[['Mount','ID','Ride','Swim','Jump','Glide','Flaps','Run','Ability','Width','Height','Depth','Shared movement profile'],...mounts.map(s=>[s.label,s.id,s.description,s.swim,s.jump.vel,s.jump.glide,s.jump.flap,s.gait.run,typeof s.ability==='function'?'custom':s.ability,...size(mountMesh(s,kit,{props:{},scale:[1,1,1]})),same(mounts,y=>JSON.stringify([y.gait,y.jump,y.swim,String(y.ability)]),s)])]);

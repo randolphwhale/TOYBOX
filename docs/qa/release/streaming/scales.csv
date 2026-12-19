@@ -1,0 +1,248 @@
+ID,Name,Category,Scale,Test set,Findings before geometry changes,Current findings
+tower,Round Tower,land,radial,review,min: crossing surfaces 0.54%,min: crossing surfaces 0.54%
+banner,Banner,land,uniform,review,16x: crossing surfaces 1.39% | max: crossing surfaces 0.67%,16x: crossing surfaces 1.39% | max: crossing surfaces 0.67%
+balloon_1up,1-Up Balloon,items,uniform,review,min: crossing surfaces 0.22% | 1x: crossing surfaces 0.22% | max: crossing surfaces 0.22%,min: crossing surfaces 0.22% | 1x: crossing surfaces 0.22% | max: crossing surfaces 0.22%
+moving_platform,Moving Platform,contraptions,xz,review,16x: crossing surfaces 0.92% | max: crossing surfaces 0.94%,16x: crossing surfaces 0.92% | max: crossing surfaces 0.94%
+elevator,Elevator,contraptions,xz,review,16x: crossing surfaces 1.43% | max: crossing surfaces 1.58%,16x: crossing surfaces 1.43% | max: crossing surfaces 1.58%
+signal_platform,Signal Platform,contraptions,xz,review,16x: crossing surfaces 0.92% | max: crossing surfaces 0.99%,16x: crossing surfaces 0.92% | max: crossing surfaces 0.99%
+rotating_platform,Spinner Platform,contraptions,xz,review,max: zfight 0.65% (near),max: zfight 0.65% (near)
+spring,Spring Pad,contraptions,radial,review,16x: crossing surfaces 0.95% | max: crossing surfaces 0.95%,16x: crossing surfaces 0.95% | max: crossing surfaces 0.95%
+trampoline,Trampoline,contraptions,xz,review,16x: crossing surfaces 0.71% | max: crossing surfaces 1.06%,16x: crossing surfaces 0.71% | max: crossing surfaces 1.06%
+conveyor,Conveyor Belt,contraptions,xz,review,16x: crossing surfaces 2.90% | max: crossing surfaces 1.08%,16x: crossing surfaces 2.90% | max: crossing surfaces 1.08%
+fun_crumble_champ_chunk,Foam Block Chunk,land,xyz,review,min: crossing surfaces 1.49% | 1x: crossing surfaces 1.49% | 16x: crossing surfaces 1.49% | 16x: collider drifts from visual (41% cells vs 16% at 1x) | max: crossing surfaces 1.49% | max: collider drifts from visual (41% cells vs 16% at 1x),min: crossing surfaces 1.49% | 1x: crossing surfaces 1.49% | 16x: crossing surfaces 1.49% | 16x: collider drifts from visual (41% cells vs 16% at 1x) | max: crossing surfaces 1.49% | max: collider drifts from visual (41% cells vs 16% at 1x)
+fun_crumble_champ_wall,Foam Block Wall,land,xyz,review,min: crossing surfaces 1.04% | 1x: crossing surfaces 1.04% | 16x: crossing surfaces 1.04% | max: crossing surfaces 1.04%,min: crossing surfaces 1.04% | 1x: crossing surfaces 1.04% | 16x: crossing surfaces 1.04% | max: crossing surfaces 1.04%
+elem_oil_puddle,Oil Puddle,obstacles,xz,review,"16x: zfight 3.78% (near, tie-broken by the engine) | max: zfight 6.80% (near, tie-broken by the engine)","16x: zfight 3.78% (near, tie-broken by the engine) | max: zfight 6.80% (near, tie-broken by the engine)"
+sticker_book,Sticker Book,items,uniform,review,16x: collider drifts from visual (58% cells vs 42% at 1x) | max: collider drifts from visual (58% cells vs 42% at 1x),16x: collider drifts from visual (58% cells vs 42% at 1x) | max: collider drifts from visual (58% cells vs 42% at 1x)
+garage_nitro_tank,Nitro Tank,vehicles,uniform,review,min: crossing surfaces 0.27% | 1x: crossing surfaces 0.25% | max: crossing surfaces 0.25%,min: crossing surfaces 0.27% | 1x: crossing surfaces 0.25% | max: crossing surfaces 0.25%
+satchel_spark,Spark Dust,items,uniform,review,min: crossing surfaces 0.62% | 1x: crossing surfaces 0.62% | max: crossing surfaces 0.62%,min: crossing surfaces 0.62% | 1x: crossing surfaces 0.62% | max: crossing surfaces 0.62%
+terrain_ribbon,Ribbon,land,uniform,review,max: crossing surfaces 0.27%,max: crossing surfaces 0.27%
+home_build_steps,Porch Steps,land,xyz,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+home_villager,Villager,characters,uniform,review,min: crossing surfaces 0.76% | 1x: crossing surfaces 0.76% | 16x: crossing surfaces 0.76% | max: crossing surfaces 0.76%,min: crossing surfaces 0.76% | 1x: crossing surfaces 0.76% | 16x: crossing surfaces 0.76% | max: crossing surfaces 0.76%
+home_f_clover_desk,Clover Desk,items,uniform,review,min: crossing surfaces 0.60% | 1x: crossing surfaces 0.60% | max: crossing surfaces 0.60%,min: crossing surfaces 0.60% | 1x: crossing surfaces 0.60% | max: crossing surfaces 0.60%
+home_f_cabin_hammock,Hammock,items,uniform,review,min: crossing surfaces 0.76% | 1x: crossing surfaces 0.76% | max: crossing surfaces 0.76%,min: crossing surfaces 0.76% | 1x: crossing surfaces 0.76% | max: crossing surfaces 0.76%
+home_f_manor_portrait,Watching Portrait,items,uniform,review,min: crossing surfaces 0.30% | 1x: crossing surfaces 0.30% | max: crossing surfaces 0.30%,min: crossing surfaces 0.30% | 1x: crossing surfaces 0.30% | max: crossing surfaces 0.30%
+home_f_canopy_desk,Canopy Desk,items,uniform,review,min: crossing surfaces 0.31% | 1x: crossing surfaces 0.31% | max: crossing surfaces 0.31%,min: crossing surfaces 0.31% | 1x: crossing surfaces 0.31% | max: crossing surfaces 0.31%
+home_f_canopy_plant,Canopy Giant Fern,items,uniform,review,min: 21756 tris | 1x: 21756 tris,min: 21756 tris | 1x: 21756 tris
+home_f_suite_desk,Sunscript Desk,items,uniform,review,min: crossing surfaces 0.42% | 1x: crossing surfaces 0.42% | max: crossing surfaces 0.42%,min: crossing surfaces 0.42% | 1x: crossing surfaces 0.42% | max: crossing surfaces 0.42%
+home_f_cadet_plant,Cadet Air Fern,items,uniform,review,min: 21756 tris | 1x: 21756 tris,min: 21756 tris | 1x: 21756 tris
+home_f_base_plain_desk,Writing Desk,items,uniform,review,min: crossing surfaces 0.31% | 1x: crossing surfaces 0.31% | max: crossing surfaces 0.31%,min: crossing surfaces 0.31% | 1x: crossing surfaces 0.31% | max: crossing surfaces 0.31%
+home_f_base_ball_pit,Ball Pit,items,uniform,review,min: crossing surfaces 0.64% | 1x: crossing surfaces 0.64% | max: crossing surfaces 0.64%,min: crossing surfaces 0.64% | 1x: crossing surfaces 0.64% | max: crossing surfaces 0.64%
+home_f_base_scarecrow,Scarecrow,items,uniform,review,min: crossing surfaces 1.29% | 1x: crossing surfaces 1.29% | max: crossing surfaces 1.29%,min: crossing surfaces 1.29% | 1x: crossing surfaces 1.29% | max: crossing surfaces 1.29%
+home_f_everyday_dog_pet,Puppy Basket,items,uniform,review,min: crossing surfaces 0.49% | 1x: crossing surfaces 0.49% | max: crossing surfaces 0.49%,min: crossing surfaces 0.49% | 1x: crossing surfaces 0.49% | max: crossing surfaces 0.49%
+home_f_everyday_cat_pet,Cat Nest,items,uniform,review,min: crossing surfaces 0.49% | 1x: crossing surfaces 0.49% | max: crossing surfaces 0.49%,min: crossing surfaces 0.49% | 1x: crossing surfaces 0.49% | max: crossing surfaces 0.49%
+suit_kite,Kite Suit,powerups,uniform,review,min: crossing surfaces 1.31% | 1x: crossing surfaces 1.31% | max: crossing surfaces 1.31%,min: crossing surfaces 1.31% | 1x: crossing surfaces 1.31% | max: crossing surfaces 1.31%
+suit_sparkplug,Sparkplug Suit,powerups,uniform,review,min: crossing surfaces 0.24% | 1x: crossing surfaces 0.24% | max: crossing surfaces 0.24%,min: crossing surfaces 0.24% | 1x: crossing surfaces 0.24% | max: crossing surfaces 0.24%
+suit_fizzrocket,Fizzrocket Suit,powerups,uniform,review,min: crossing surfaces 0.23% | 1x: crossing surfaces 0.22% | max: crossing surfaces 0.23%,min: crossing surfaces 0.23% | 1x: crossing surfaces 0.22% | max: crossing surfaces 0.23%
+suit_twinling,Twinling Suit,powerups,uniform,review,min: crossing surfaces 0.24% | 1x: crossing surfaces 0.43% | max: crossing surfaces 0.43%,min: crossing surfaces 0.24% | 1x: crossing surfaces 0.43% | max: crossing surfaces 0.43%
+suit_pillbug,Pillbug Suit,powerups,uniform,review,min: crossing surfaces 0.34% | 1x: crossing surfaces 0.34% | max: crossing surfaces 0.34%,min: crossing surfaces 0.34% | 1x: crossing surfaces 0.34% | max: crossing surfaces 0.34%
+suit_echobell,Echo Bell Suit,powerups,uniform,review,min: crossing surfaces 0.42% | 1x: crossing surfaces 0.42% | max: crossing surfaces 0.42%,min: crossing surfaces 0.42% | 1x: crossing surfaces 0.42% | max: crossing surfaces 0.42%
+suit_cling_ceiling,Cling Ceiling,contraptions,xz,review,max: crossing surfaces 0.46%,max: crossing surfaces 0.46%
+suit_bramble,Bramble Patch,contraptions,xyz,review,16x: crossing surfaces 0.29% | 16x: collider drifts from visual (31% cells vs 1% at 1x) | max: crossing surfaces 0.29% | max: collider drifts from visual (31% cells vs 1% at 1x),16x: crossing surfaces 0.29% | 16x: collider drifts from visual (31% cells vs 1% at 1x) | max: crossing surfaces 0.29% | max: collider drifts from visual (31% cells vs 1% at 1x)
+meadow_picket_fence,Picket Fence,land,free,review,max: collider drifts from visual (96% cells vs 62% at 1x),max: collider drifts from visual (96% cells vs 62% at 1x)
+meadow_pumpkin,Prize Pumpkin,land,uniform,review,max: collider drifts from visual (46% cells vs 27% at 1x),max: collider drifts from visual (46% cells vs 27% at 1x)
+meadow_hedge_wall,Hedge Wall,land,free,review,min: collider drifts from visual (79% cells vs 22% at 1x),min: collider drifts from visual (79% cells vs 22% at 1x)
+meadow_toadstool_stairs,Toadstool Stairs,land,uniform,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+meadow_stepping_stone,Stepping Stone,land,uniform,review,min: crossing surfaces 0.36% | 1x: crossing surfaces 0.36% | 16x: crossing surfaces 0.36% | max: crossing surfaces 0.36%,min: crossing surfaces 0.36% | 1x: crossing surfaces 0.36% | 16x: crossing surfaces 0.36% | max: crossing surfaces 0.36%
+meadow_burrow_wall,Burrow Wall,land,free,review,min: collider drifts from visual (23% cells vs 5% at 1x),min: collider drifts from visual (23% cells vs 5% at 1x)
+meadow_lantern_beetle,Lantern Beetle Light,land,uniform,review,min: crossing surfaces 0.22% | 1x: crossing surfaces 0.22% | 16x: crossing surfaces 0.22% | max: crossing surfaces 0.22%,min: crossing surfaces 0.22% | 1x: crossing surfaces 0.22% | 16x: crossing surfaces 0.22% | max: crossing surfaces 0.22%
+meadow_cloud_lawn,Cloud Lawn,land,xz,review,max: crossing surfaces 3.82%,max: crossing surfaces 3.82%
+star_half_moon,Half Moon,land,uniform,review,"16x: no longer walkable (walk 0, jump 1) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 1) | max: no longer walkable (walk 0, jump 0)"
+star_tube_corridor,Glass Tube Corridor,land,xyz,review,max: 64824 tris,max: 64824 tris
+star_crystal_spire,Crystal Spire,land,uniform,review,16x: collider drifts from visual (52% cells vs 32% at 1x) | max: collider drifts from visual (52% cells vs 32% at 1x),16x: collider drifts from visual (52% cells vs 32% at 1x) | max: collider drifts from visual (52% cells vs 32% at 1x)
+realm_rune_stone,Rune Stone,land,xyz,review,min: crossing surfaces 0.37% | 1x: crossing surfaces 0.37% | 16x: crossing surfaces 0.37% | max: crossing surfaces 0.37%,min: crossing surfaces 0.37% | 1x: crossing surfaces 0.37% | 16x: crossing surfaces 0.37% | max: crossing surfaces 0.37%
+realm_wyrm_emberjaw,Wyrm Emberjaw (Boss),enemies,uniform,review,min: crossing surfaces 0.45% | 1x: crossing surfaces 0.45% | 16x: crossing surfaces 0.45% | max: crossing surfaces 0.45%,min: crossing surfaces 0.45% | 1x: crossing surfaces 0.45% | 16x: crossing surfaces 0.45% | max: crossing surfaces 0.45%
+gear_realm_mallet,Thunder Maul,gear,uniform,review,"min: zfight 2.26% (coplanar) | 1x: zfight 2.26% (coplanar) | max: zfight 2.26% (coplanar, tie-broken by the engine)",
+realm_cobble_road,Cobble Road,land,xyz,review,16x: collider drifts from visual (41% cells vs 0% at 1x) | max: collider drifts from visual (41% cells vs 0% at 1x),16x: collider drifts from visual (41% cells vs 0% at 1x) | max: collider drifts from visual (41% cells vs 0% at 1x)
+realm_mushroom_ring,Mushroom Ring,land,uniform,review,16x: collider drifts from visual (28% cells vs 6% at 1x) | max: collider drifts from visual (28% cells vs 6% at 1x),16x: collider drifts from visual (28% cells vs 6% at 1x) | max: collider drifts from visual (28% cells vs 6% at 1x)
+realm_banner_post,Banner Post,land,uniform,review,min: crossing surfaces 0.43% | 1x: crossing surfaces 0.43% | 16x: crossing surfaces 0.43% | max: crossing surfaces 0.43%,min: crossing surfaces 0.43% | 1x: crossing surfaces 0.43% | 16x: crossing surfaces 0.43% | max: crossing surfaces 0.43%
+realm_castle_key,Castle Key,items,uniform,review,min: crossing surfaces 0.40% | 1x: crossing surfaces 0.39% | max: crossing surfaces 0.40%,min: crossing surfaces 0.40% | 1x: crossing surfaces 0.39% | max: crossing surfaces 0.40%
+realm_suit_mage,Mage Robe Suit,powerups,uniform,review,min: crossing surfaces 0.57% | 1x: crossing surfaces 0.57% | max: crossing surfaces 0.57%,min: crossing surfaces 0.57% | 1x: crossing surfaces 0.57% | max: crossing surfaces 0.57%
+realm_shape_cliff_corner,Cliff Corner,land,xyz,review,16x: texture shrinks (density 1.26) | max: texture shrinks (density 1.29),16x: texture shrinks (density 1.26) | max: texture shrinks (density 1.29)
+realm_shape_stepping_stones,Stepping Pillars,land,xyz,review,16x: texture stretches (density 0.82) | max: texture stretches (density 0.80),16x: texture stretches (density 0.82) | max: texture stretches (density 0.80)
+realm_earthwork,Earthwork Rampart,land,uniform,review,"max: no longer walkable (walk 0, jump 0.999)","max: no longer walkable (walk 0, jump 0.999)"
+tide_brine_bess,Brine Bess (mini-boss),enemies,uniform,review,min: crossing surfaces 0.21% | 1x: crossing surfaces 0.22% | 16x: crossing surfaces 0.22% | max: crossing surfaces 0.22%,min: crossing surfaces 0.21% | 1x: crossing surfaces 0.22% | 16x: crossing surfaces 0.22% | max: crossing surfaces 0.22%
+tide_maelstrom_kraken,Maelstrom Kraken (boss),enemies,uniform,review,min: crossing surfaces 0.27% | 1x: crossing surfaces 0.27% | 16x: crossing surfaces 0.27% | max: crossing surfaces 0.28%,min: crossing surfaces 0.27% | 1x: crossing surfaces 0.27% | 16x: crossing surfaces 0.27% | max: crossing surfaces 0.28%
+tide_sand_cay,Sand Cay,land,xyz,review,"16x: no longer walkable (walk 0.01, jump 1) | max: no longer walkable (walk 0, jump 1)","16x: no longer walkable (walk 0.01, jump 1) | max: no longer walkable (walk 0, jump 1)"
+tide_palm,Bendy Palm,land,xyz,review,min: crossing surfaces 0.55% | 1x: crossing surfaces 0.55% | 16x: crossing surfaces 0.55% | max: crossing surfaces 0.55%,min: crossing surfaces 0.55% | 1x: crossing surfaces 0.55% | 16x: crossing surfaces 0.55% | max: crossing surfaces 0.55%
+tide_tide_pool,Tide Pool,land,xyz,review,16x: collider drifts from visual (26% cells vs 11% at 1x) | max: collider drifts from visual (26% cells vs 11% at 1x),16x: collider drifts from visual (26% cells vs 11% at 1x) | max: collider drifts from visual (26% cells vs 11% at 1x)
+tide_bubble_column,Bubble Column,contraptions,xyz,review,16x: collider drifts from visual (62% cells vs 27% at 1x) | max: collider drifts from visual (62% cells vs 27% at 1x),16x: collider drifts from visual (62% cells vs 27% at 1x) | max: collider drifts from visual (62% cells vs 27% at 1x)
+tide_coral_shelf,Coral Shelf,land,xyz,review,min: collider drifts from visual (33% cells vs 3% at 1x),min: collider drifts from visual (33% cells vs 3% at 1x)
+tide_anchor_chain,Anchor Chain,land,xyz,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+tide_sea_wall,Sea Wall,land,xyz,review,min: collider drifts from visual (19% cells vs 4% at 1x),min: collider drifts from visual (19% cells vs 4% at 1x)
+gulch_corral_fence,Corral Fence,land,xyz,review,max: collider drifts from visual (23% cells vs 0% at 1x),max: collider drifts from visual (23% cells vs 0% at 1x)
+gloom_grave_mound,Grave Hill,land,xyz,review,"max: no longer walkable (walk 0, jump 0.007)","max: no longer walkable (walk 0, jump 0.007)"
+gloom_pumpkin_patch,Pumpkin Patch,land,xyz,review,min: 23052 tris | 1x: 23052 tris | 16x: 23052 tris,min: 23052 tris | 1x: 23052 tris | 16x: 23052 tris
+spell_gloom_veil_step,Veil Step,spells,uniform,review,min: crossing surfaces 0.49% | 1x: crossing surfaces 0.49% | max: crossing surfaces 0.49%,min: crossing surfaces 0.49% | 1x: crossing surfaces 0.49% | max: crossing surfaces 0.49%
+home_f_gloom_bat_rug,Bat-Wing Rug,items,uniform,review,min: crossing surfaces 2.24% | 1x: crossing surfaces 2.24% | max: crossing surfaces 2.24%,min: crossing surfaces 2.24% | 1x: crossing surfaces 2.24% | max: crossing surfaces 2.24%
+gear_fern_leaf_glider,Leaf Glider,gear,uniform,review,min: crossing surfaces 0.44% | 1x: crossing surfaces 0.44% | max: crossing surfaces 0.44%,min: crossing surfaces 0.44% | 1x: crossing surfaces 0.44% | max: crossing surfaces 0.44%
+fern_tusk_fence,Tusk Fence,land,uniform,review,max: collider drifts from visual (24% cells vs 2% at 1x),max: collider drifts from visual (24% cells vs 2% at 1x)
+volt_catwalk,Neon Catwalk,land,xyz,review,16x: collider drifts from visual (93% cells vs 0% at 1x) | max: collider drifts from visual (93% cells vs 0% at 1x),16x: collider drifts from visual (93% cells vs 0% at 1x) | max: collider drifts from visual (93% cells vs 0% at 1x)
+volt_elevator_pod,Elevator Pod,contraptions,xz,review,16x: crossing surfaces 0.58% | max: crossing surfaces 0.59%,16x: crossing surfaces 0.58% | max: crossing surfaces 0.59%
+volt_facade_corner,Facade: Outer Corner,land,uniform,review,min: collider drifts from visual (17% cells vs 1% at 1x),min: collider drifts from visual (17% cells vs 1% at 1x)
+volt_solar_array,Solar Array,land,uniform,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+volt_crosswalk_street,Crosswalk Street,land,xyz,review,"1x: zfight 0.66% (coplanar, tie-broken by the engine) | 16x: zfight 2.01% (coplanar, tie-broken by the engine) | max: zfight 2.09% (coplanar, tie-broken by the engine)",
+volt_lobby_front,Lobby Front,land,uniform,review,"min: zfight 9.04% (coplanar, tie-broken by the engine) | 1x: zfight 9.05% (coplanar, tie-broken by the engine) | 16x: zfight 9.60% (coplanar, tie-broken by the engine) | max: zfight 9.67% (coplanar, tie-broken by the engine)",
+champ_grand_champion,The Grand Champion,enemies,uniform,review,min: crossing surfaces 0.25% | 1x: crossing surfaces 0.25% | 16x: crossing surfaces 0.25% | max: crossing surfaces 0.25%,min: crossing surfaces 0.25% | 1x: crossing surfaces 0.25% | 16x: crossing surfaces 0.25% | max: crossing surfaces 0.25%
+champ_curling_house,Curling House,sports,xyz,review,16x: collider drifts from visual (88% cells vs 1% at 1x) | max: collider drifts from visual (88% cells vs 1% at 1x),16x: collider drifts from visual (88% cells vs 1% at 1x) | max: collider drifts from visual (88% cells vs 1% at 1x)
+champ_bleachers,Bleachers,land,xyz,review,1x: 35868 tris | 16x: 35868 tris,1x: 35868 tris | 16x: 35868 tris
+champ_foam_pit,Foam Pit,land,xyz,review,"16x: collider drifts from visual (54% cells vs 13% at 1x) | 16x: no longer walkable (walk 0, jump 0) | max: collider drifts from visual (54% cells vs 13% at 1x) | max: no longer walkable (walk 0, jump 0)","16x: collider drifts from visual (54% cells vs 13% at 1x) | 16x: no longer walkable (walk 0, jump 0) | max: collider drifts from visual (54% cells vs 13% at 1x) | max: no longer walkable (walk 0, jump 0)"
+champ_pool_lane,Pool Lane,land,xyz,review,min: 22312 tris | 1x: 22312 tris | 16x: 22312 tris,min: 22312 tris | 1x: 22312 tris | 16x: 22312 tris
+champ_ski_ramp,Ski Ramp,land,xyz,review,"max: no longer walkable (walk 0, jump 0.999)","max: no longer walkable (walk 0, jump 0.999)"
+champ_half_pipe,Half-Pipe,land,xyz,review,min: crossing surfaces 0.52% | 1x: crossing surfaces 0.52% | 16x: crossing surfaces 0.52% | max: crossing surfaces 0.52%,min: crossing surfaces 0.52% | 1x: crossing surfaces 0.52% | 16x: crossing surfaces 0.52% | max: crossing surfaces 0.52%
+champ_rope_net,Cargo Net Climb,land,xyz,review,"max: no longer walkable (walk 0, jump 0.997)","max: no longer walkable (walk 0, jump 0.997)"
+champ_trampoline,Gym Trampoline,contraptions,uniform,review,"16x: collider drifts from visual (29% cells vs 15% at 1x) | 16x: no longer walkable (walk 0, jump 0) | max: collider drifts from visual (29% cells vs 15% at 1x) | max: no longer walkable (walk 0, jump 0)","16x: collider drifts from visual (29% cells vs 15% at 1x) | 16x: no longer walkable (walk 0, jump 0) | max: collider drifts from visual (29% cells vs 15% at 1x) | max: no longer walkable (walk 0, jump 0)"
+champ_minigolf_loop,Mini-Golf Loop Ramp,contraptions,xyz,review,"16x: no longer walkable (walk 0.225, jump 0.225) | max: no longer walkable (walk 0.225, jump 0.225)","16x: no longer walkable (walk 0.225, jump 0.225) | max: no longer walkable (walk 0.225, jump 0.225)"
+crumb_fridge_yeti,Fridge Yeti,enemies,uniform,review,min: crossing surfaces 0.81% | 1x: crossing surfaces 0.81% | 16x: crossing surfaces 0.81% | max: crossing surfaces 0.81%,min: crossing surfaces 0.81% | 1x: crossing surfaces 0.81% | 16x: crossing surfaces 0.81% | max: crossing surfaces 0.81%
+crumb_cookie_spiral,Cookie Spiral Stair,land,uniform,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+crumb_bread_loaf,Bread Loaf Hill,land,xyz,review,"max: no longer walkable (walk 0, jump 0.003)","max: no longer walkable (walk 0, jump 0.003)"
+crumb_toast_slab,Toast Slab,land,xyz,review,min: crossing surfaces 0.59% | 1x: crossing surfaces 0.59% | 16x: crossing surfaces 0.59% | max: crossing surfaces 0.59%,min: crossing surfaces 0.59% | 1x: crossing surfaces 0.59% | 16x: crossing surfaces 0.59% | max: crossing surfaces 0.59%
+crumb_cake_tiers,Three-Tier Cake,land,uniform,review,min: 29416 tris | 1x: 29416 tris | 16x: 29416 tris,min: 29416 tris | 1x: 29416 tris | 16x: 29416 tris
+crumb_mixing_bowl,Mixing Bowl,land,uniform,review,min: crossing surfaces 0.49% | 1x: crossing surfaces 0.49% | 16x: crossing surfaces 0.49% | max: crossing surfaces 0.49%,min: crossing surfaces 0.49% | 1x: crossing surfaces 0.49% | 16x: crossing surfaces 0.49% | max: crossing surfaces 0.49%
+crumb_pie_hill,Cherry Pie Hill,land,uniform,review,"16x: no longer walkable (walk 0.035, jump 1) | max: no longer walkable (walk 0, jump 0.082)","16x: no longer walkable (walk 0.035, jump 1) | max: no longer walkable (walk 0, jump 0.082)"
+crumb_tea_towel_slope,Tea Towel Slope,land,xyz,review,"max: no longer walkable (walk 0, jump 0.999)","max: no longer walkable (walk 0, jump 0.999)"
+crumb_recipe_book_ramp,Recipe Book Ramp,land,xyz,review,"max: no longer walkable (walk 0, jump 0.995)","max: no longer walkable (walk 0, jump 0.995)"
+frost_sled_chute,Sled Chute,land,xyz,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+frost_ice_sculpture,Ice Sculpture,land,uniform,review,16x: collider drifts from visual (65% cells vs 53% at 1x) | max: collider drifts from visual (65% cells vs 53% at 1x),16x: collider drifts from visual (65% cells vs 53% at 1x) | max: collider drifts from visual (65% cells vs 53% at 1x)
+frost_ski_fence,Ski Fence,land,xyz,review,min: collider drifts from visual (81% cells vs 59% at 1x),min: collider drifts from visual (81% cells vs 59% at 1x)
+frost_suit_penguin,Penguin Suit,powerups,uniform,review,min: crossing surfaces 0.64% | 1x: crossing surfaces 0.64% | max: crossing surfaces 0.64%,min: crossing surfaces 0.64% | 1x: crossing surfaces 0.64% | max: crossing surfaces 0.64%
+fold_folded_mountain,Folded Mountain,land,xyz,review,"1x: crossing surfaces 0.26% | 16x: crossing surfaces 0.34% | max: crossing surfaces 0.65% | max: no longer walkable (walk 0, jump 0.997)","1x: crossing surfaces 0.26% | 16x: crossing surfaces 0.34% | max: crossing surfaces 0.65% | max: no longer walkable (walk 0, jump 0.997)"
+fold_pencil_pillar,Pencil Pillar,land,xyz,review,16x: crossing surfaces 0.29% | max: crossing surfaces 0.43%,16x: crossing surfaces 0.29% | max: crossing surfaces 0.43%
+fold_book_stack,Book Stack,land,xyz,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+fold_w4_valley,Folded Valley,land,xyz,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+fold_w4_zigzag,Zig-Zag Screen Path,land,xyz,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+fold_w4_concertina_stair,Concertina Stair,land,xyz,review,"max: no longer walkable (walk 0, jump 0)","max: no longer walkable (walk 0, jump 0)"
+fold_w4_open_book,Open Book Plateau,land,xyz,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+fold_w4_pencil_pot,Pencil Pot Tower,land,uniform,review,16x: crossing surfaces 0.23% | max: crossing surfaces 0.31%,16x: crossing surfaces 0.23% | max: crossing surfaces 0.31%
+fold_w4_palette,Paint Palette Island,land,xyz,review,16x: collider drifts from visual (14% cells vs 0% at 1x) | max: collider drifts from visual (14% cells vs 0% at 1x),16x: collider drifts from visual (14% cells vs 0% at 1x) | max: collider drifts from visual (14% cells vs 0% at 1x)
+fold_empress_kirigami,Empress Kirigami (boss),enemies,uniform,review,min: zfight 3.06% (coplanar) | min: crossing surfaces 12.40% | 1x: zfight 2.95% (coplanar) | 1x: crossing surfaces 8.62% | 16x: zfight 3.15% (coplanar) | 16x: crossing surfaces 25.76% | max: zfight 3.20% (coplanar) | max: crossing surfaces 27.02%,min: crossing surfaces 0.22%
+gear_fold_pencil_spear,Pencil Spear,gear,uniform,review,min: crossing surfaces 0.57% | max: crossing surfaces 0.31%,min: crossing surfaces 0.57% | max: crossing surfaces 0.31%
+dune_pharaoh_solstice,Pharaoh Solstice,enemies,uniform,review,min: crossing surfaces 4.67% | 1x: crossing surfaces 4.70% | 16x: crossing surfaces 4.63% | max: crossing surfaces 4.63%,min: crossing surfaces 4.67% | 1x: crossing surfaces 4.70% | 16x: crossing surfaces 4.63% | max: crossing surfaces 4.63%
+gear_dune_feather_fan,Feather Fan,gear,uniform,review,min: crossing surfaces 7.10% | 1x: crossing surfaces 7.04% | max: crossing surfaces 7.06%,min: crossing surfaces 7.10% | 1x: crossing surfaces 7.04% | max: crossing surfaces 7.06%
+dune_sun_coin,Sun Coin,items,uniform,review,min: crossing surfaces 0.46% | 1x: crossing surfaces 0.46% | max: crossing surfaces 0.46%,min: crossing surfaces 0.46% | 1x: crossing surfaces 0.46% | max: crossing surfaces 0.46%
+dune_dune_ridge,Dune Ridge,land,xyz,review,"max: no longer walkable (walk 0.321, jump 1)","max: no longer walkable (walk 0.321, jump 1)"
+dune_step_pyramid,Step Pyramid,land,xyz,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+dune_smooth_pyramid,Great Pyramid,land,xyz,review,"max: no longer walkable (walk 0, jump 0.997)","max: no longer walkable (walk 0, jump 0.997)"
+dune_sphinx_statue,Sphinx Statue,land,xyz,review,min: crossing surfaces 0.29% | 1x: crossing surfaces 0.29% | 16x: crossing surfaces 0.29% | max: crossing surfaces 0.29%,min: crossing surfaces 0.29% | 1x: crossing surfaces 0.29% | 16x: crossing surfaces 0.29% | max: crossing surfaces 0.29%
+dune_jackal_statue,Jackal Guardian Statue,land,xyz,review,min: crossing surfaces 0.27% | 1x: crossing surfaces 0.27% | 16x: crossing surfaces 0.27% | max: crossing surfaces 0.27%,min: crossing surfaces 0.27% | 1x: crossing surfaces 0.27% | 16x: crossing surfaces 0.27% | max: crossing surfaces 0.27%
+dune_urn_cluster,Urn Cluster,land,xyz,review,min: crossing surfaces 2.97% | 1x: crossing surfaces 2.97% | 16x: crossing surfaces 2.97% | max: crossing surfaces 2.97%,min: crossing surfaces 2.97% | 1x: crossing surfaces 2.97% | 16x: crossing surfaces 2.97% | max: crossing surfaces 2.97%
+dune_sand_river,Sand River,contraptions,xz,review,1x: crossing surfaces 0.32%,1x: crossing surfaces 0.32%
+dune_shape_cliff_corner,Cliff Corner,land,xyz,review,16x: texture shrinks (density 1.26) | max: texture shrinks (density 1.29),16x: texture shrinks (density 1.26) | max: texture shrinks (density 1.29)
+dune_shape_stepping_stones,Stepping Pillars,land,xyz,review,16x: texture stretches (density 0.82) | max: texture stretches (density 0.80),16x: texture stretches (density 0.82) | max: texture stretches (density 0.80)
+dune_colossus_head,Colossus Head,land,xyz,review,min: crossing surfaces 0.58% | 1x: crossing surfaces 0.58% | 16x: crossing surfaces 0.58% | max: crossing surfaces 0.58%,min: crossing surfaces 0.58% | 1x: crossing surfaces 0.58% | 16x: crossing surfaces 0.58% | max: crossing surfaces 0.58%
+dune_ziggurat_tier,Ziggurat Tier,land,xyz,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+dune_light_well,Light Well,land,uniform,review,min: crossing surfaces 0.47% | 1x: crossing surfaces 0.47% | max: crossing surfaces 0.47%,min: crossing surfaces 0.47% | 1x: crossing surfaces 0.47% | max: crossing surfaces 0.47%
+dune_market_stall,Market Stall,land,uniform,review,min: crossing surfaces 0.30% | 1x: crossing surfaces 0.30% | max: crossing surfaces 0.30%,min: crossing surfaces 0.30% | 1x: crossing surfaces 0.30% | max: crossing surfaces 0.30%
+stomp_billboard,Roadside Billboard,land,xyz,review,min: crossing surfaces 0.54% | 1x: crossing surfaces 0.54% | 16x: crossing surfaces 0.54% | max: crossing surfaces 0.54%,min: crossing surfaces 0.54% | 1x: crossing surfaces 0.54% | 16x: crossing surfaces 0.54% | max: crossing surfaces 0.54%
+stomp_monster_suit,Monster Suit: Mega Mungo,mounts,uniform,review,min: crossing surfaces 0.41% | 1x: crossing surfaces 0.41% | max: crossing surfaces 0.41%,min: crossing surfaces 0.41% | 1x: crossing surfaces 0.41% | max: crossing surfaces 0.41%
+stomp_monster_suit_vexa,Monster Suit: Vexa Wyrmling,mounts,uniform,review,min: crossing surfaces 0.36% | 1x: crossing surfaces 0.36% | max: crossing surfaces 0.36%,min: crossing surfaces 0.36% | 1x: crossing surfaces 0.36% | max: crossing surfaces 0.36%
+stomp_citizen,Lost Citizen,items,uniform,review,min: crossing surfaces 2.21% | 1x: crossing surfaces 2.21% | max: crossing surfaces 2.21%,min: crossing surfaces 2.21% | 1x: crossing surfaces 2.21% | max: crossing surfaces 2.21%
+stomp_giant_toy_car,Giant Toy Car,land,uniform,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+home_f_stomp_kaiju_plush,Kaiju Plush,items,uniform,review,min: crossing surfaces 0.67% | 1x: crossing surfaces 0.67% | max: crossing surfaces 0.67%,min: crossing surfaces 0.67% | 1x: crossing surfaces 0.67% | max: crossing surfaces 0.67%
+carni_carousel_cavalry,The Carousel Cavalry,enemies,uniform,review,min: crossing surfaces 0.41% | 1x: crossing surfaces 0.41% | 16x: crossing surfaces 0.41% | max: crossing surfaces 0.41%,min: crossing surfaces 0.41% | 1x: crossing surfaces 0.41% | 16x: crossing surfaces 0.41% | max: crossing surfaces 0.41%
+carni_coaster_hill,Coaster Hump,land,xyz,review,"max: no longer walkable (walk 0, jump 1)","max: no longer walkable (walk 0, jump 1)"
+carni_tier_seating,Big Top Tier Seating,land,uniform,review,"16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)","16x: no longer walkable (walk 0, jump 0) | max: no longer walkable (walk 0, jump 0)"
+carni_tent_roof,Bouncy Tent Roof,land,uniform,review,16x: collider drifts from visual (100% cells vs 1% at 1x) | max: collider drifts from visual (100% cells vs 1% at 1x),16x: collider drifts from visual (100% cells vs 1% at 1x) | max: collider drifts from visual (100% cells vs 1% at 1x)
+cloud_cloud_floor,Cloud Floor,land,xyz,review,min: crossing surfaces 7.23% | 1x: crossing surfaces 7.23% | 16x: crossing surfaces 7.23% | max: crossing surfaces 7.24%,min: crossing surfaces 7.23% | 1x: crossing surfaces 7.23% | 16x: crossing surfaces 7.23% | max: crossing surfaces 7.24%
+cloud_cloud_stairs,Cloud Steps,land,xyz,review,min: crossing surfaces 0.50% | 1x: crossing surfaces 0.50%,min: crossing surfaces 0.50% | 1x: crossing surfaces 0.50%
+cloud_spiral_stair,Spiral Cloud Stair,land,uniform,review,min: crossing surfaces 2.65% | min: 26856 tris | 1x: crossing surfaces 2.73% | 1x: 26856 tris | max: crossing surfaces 2.65%,min: crossing surfaces 2.65% | min: 26856 tris | 1x: crossing surfaces 2.73% | 1x: 26856 tris | max: crossing surfaces 2.65%
+cloud_academy_tower,Academy Tower,land,xyz,review,min: crossing surfaces 0.23% | 1x: crossing surfaces 0.23% | 16x: crossing surfaces 0.23% | max: crossing surfaces 0.30%,min: crossing surfaces 0.23% | 1x: crossing surfaces 0.23% | 16x: crossing surfaces 0.23% | max: crossing surfaces 0.30%
+cloud_cloud_shelf,Cloud Shelf,land,xyz,review,min: crossing surfaces 4.02% | 1x: crossing surfaces 4.02% | 16x: crossing surfaces 4.02% | 16x: collider drifts from visual (61% cells vs 29% at 1x) | max: crossing surfaces 4.02% | max: collider drifts from visual (61% cells vs 29% at 1x),min: crossing surfaces 4.02% | 1x: crossing surfaces 4.02% | 16x: crossing surfaces 4.02% | 16x: collider drifts from visual (61% cells vs 29% at 1x) | max: crossing surfaces 4.02% | max: collider drifts from visual (61% cells vs 29% at 1x)
+cloud_pressure_cartridge,Pressure Cartridge,items,uniform,review,min: crossing surfaces 0.77% | 1x: crossing surfaces 0.76% | max: crossing surfaces 0.76%,min: crossing surfaces 0.77% | 1x: crossing surfaces 0.76% | max: crossing surfaces 0.76%
+cloud_headmaster_nimbostratus,Headmaster Nimbostratus,enemies,uniform,review,min: crossing surfaces 0.55% | 1x: crossing surfaces 0.55% | 16x: crossing surfaces 0.55% | max: crossing surfaces 0.55%,min: crossing surfaces 0.55% | 1x: crossing surfaces 0.55% | 16x: crossing surfaces 0.55% | max: crossing surfaces 0.55%
+fun_arcade_brick_bopper,Arcade: Brick Bopper,contraptions,uniform,new,,
+fun_arcade_hop_lane,Arcade: Hop Lane,contraptions,uniform,new,,
+fun_arcade_star_shoo,Arcade: Star Shoo,contraptions,uniform,new,,
+fun_arcade_wiggle,Arcade: Wiggle,contraptions,uniform,new,,
+fun_arcade_beat_tapper,Arcade: Beat Tapper,contraptions,uniform,new,,
+fun_arcade_sky_stacker,Arcade: Sky Stacker,contraptions,uniform,new,,
+fun_arcade_kite_mail,Arcade: Kite Mail,contraptions,uniform,new,,
+fun_arcade_parcel_pop,Arcade: Parcel Pop,contraptions,uniform,new,,
+fun_arcade_multi,Arcade: Multicade,contraptions,uniform,new,,
+mv_ability_shrine,Ability Shrine,items,uniform,new,,
+mv_key_item,Key Item,items,uniform,new,min: zfight 0.35% (coplanar) | 1x: zfight 0.35% (coplanar) | max: zfight 0.35% (coplanar),
+mv_heart_vessel,Heart Vessel,items,uniform,new,,
+mv_energy_cell,Energy Cell,items,uniform,new,,
+mv_shard,Area Shard,items,uniform,new,,
+mv_star_comet_pod,Comet Suit Pod,items,uniform,new,,
+mv_star_moonwalk_pod,Moonwalk Suit Pod,items,uniform,new,,
+mv_star_ion_key,Ion Keycard,items,uniform,new,,
+mv_star_black_box,Black Box,items,uniform,new,,
+mv_star_power_cell,Spare Power Cell,items,uniform,new,,
+mv_realm_knight_shrine,Knight Suit Stand,items,uniform,new,,
+mv_realm_mage_shrine,Mage Robe Lectern,items,uniform,new,,
+mv_realm_boss_key_chest,Boss Key Chest,items,uniform,new,,
+mv_realm_royal_writ,Royal Writ,items,uniform,new,,
+mv_realm_crown_shard,Crown Shard,items,uniform,new,,
+mv_tide_diver_shrine,Pearl Diver Shrine,items,uniform,new,,
+mv_tide_gull_shrine,Gullwing Shrine,items,uniform,new,,
+mv_tide_tidefins,Tidefins Shrine,items,uniform,new,,
+mv_tide_compass,Brass Compass,items,uniform,new,,
+mv_tide_pearl_key,Pearl Key,items,uniform,new,min: zfight 0.35% (coplanar) | 1x: zfight 0.35% (coplanar) | max: zfight 0.35% (coplanar),
+mv_tide_ticket,Captain's Ticket,items,uniform,new,,
+mv_tide_clam_heart,Heart Clam,items,uniform,new,,
+mv_gulch_blasting_shrine,Blasting License Desk,items,uniform,new,,
+mv_gulch_steamjack_shrine,Steamjack Rig Stand,items,uniform,new,,
+mv_gulch_marshal_shrine,Marshal's Duster Rack,items,uniform,new,,
+mv_gulch_vault_key,Vault Key,items,uniform,new,min: zfight 0.35% (coplanar) | 1x: zfight 0.35% (coplanar) | max: zfight 0.35% (coplanar),
+mv_gulch_rail_pass,Rail Pass,items,uniform,new,,
+mv_gulch_canteen_vessel,Bottomless Canteen,items,uniform,new,,
+mv_gloom_ghost_sheet_shrine,Ghost Sheet Linen Chest,items,uniform,new,max: collider drifts from visual (58% cells vs 34% at 1x),
+mv_gloom_lamplighter_shrine,Lamplighter Coat Stand,items,uniform,new,,
+mv_gloom_raven_shrine,Raven Perch,items,uniform,new,,
+mv_gloom_crypt_key,Crypt Key,items,uniform,new,min: zfight 0.35% (coplanar) | 1x: zfight 0.35% (coplanar) | max: zfight 0.35% (coplanar),
+mv_gloom_attic_key,Attic Key,items,uniform,new,min: zfight 0.35% (coplanar) | 1x: zfight 0.35% (coplanar) | max: zfight 0.35% (coplanar),
+mv_gloom_heart_locket,Heart Locket,items,uniform,new,,
+mv_fern_raptor_shrine,Raptor Hide Shrine,items,uniform,new,,
+mv_fern_glider_shrine,Frond Glider Shrine,items,uniform,new,,
+mv_fern_voice_shrine,Thunder Voice Shrine,items,uniform,new,,
+mv_fern_sun_stone,Sun Stone,items,uniform,new,,
+mv_fern_bone_key,Bone Key,items,uniform,new,min: zfight 0.35% (coplanar) | 1x: zfight 0.35% (coplanar) | max: zfight 0.35% (coplanar),
+mv_fern_amber_heart,Amber Heart,items,uniform,new,,
+mv_volt_hack_shrine,Root Access Terminal,items,uniform,new,,
+mv_volt_circuit_shrine,Circuit Suit Pod,items,uniform,new,,
+mv_volt_skater_shrine,Skater Rig Locker,items,uniform,new,,
+mv_volt_metro_card,Metro Card,items,uniform,new,,
+mv_volt_master_mixtape,Master Mixtape,items,uniform,new,,
+mv_volt_battery_heart,Spare Heart Battery,items,uniform,new,,
+mv_champ_vault_shrine,Pole-Vaulter Locker,items,uniform,new,,
+mv_champ_keeper_shrine,Goalkeeper Locker,items,uniform,new,,
+mv_champ_locker_key,Locker Key,items,uniform,new,min: zfight 0.35% (coplanar) | 1x: zfight 0.35% (coplanar) | max: zfight 0.35% (coplanar),
+mv_champ_season_pass,Season Pass,items,uniform,new,,
+mv_champ_village_medal,Village Medal,items,uniform,new,,
+mv_champ_heart_cup,Heart Cup,items,uniform,new,,
+mv_crumb_jelly_shrine,Jelly Mould Shrine,items,uniform,new,,
+mv_crumb_sauce_shrine,Hot Sauce Shrine,items,uniform,new,,
+mv_crumb_golden_whisk,Golden Whisk,items,uniform,new,,
+mv_crumb_oven_mitt,Oven Mitt,items,uniform,new,,
+mv_frost_crampon_shrine,Crampon Charm Shrine,items,uniform,new,"max: no longer walkable (walk 0, jump 0)","max: no longer walkable (walk 0, jump 0)"
+mv_frost_penguin_shrine,Penguin Suit Shrine,items,uniform,new,,
+mv_frost_compass,Northstar Compass,items,uniform,new,,
+mv_frost_sleighbell_key,Sleighbell Key,items,uniform,new,min: zfight 0.35% (coplanar) | 1x: zfight 0.35% (coplanar) | max: zfight 0.35% (coplanar),
+mv_frost_cocoa_vessel,Cocoa Heart Mug,items,uniform,new,,
+mv_fold_crane_wings,Crane Wings Shrine,items,uniform,new,,
+mv_fold_flatfold_charm,Flatfold Charm Shrine,items,uniform,new,,
+mv_fold_royal_seal,Royal Seal,items,uniform,new,,
+mv_fold_bone_folder,Bone Folder,items,uniform,new,,
+mv_dune_sunmirror_shrine,Sunmirror Shrine,items,uniform,new,,
+mv_dune_dunecaller_shrine,Dunecaller Shrine,items,uniform,new,,
+mv_dune_tomb_lens,Tomb Lens,items,uniform,new,,
+mv_dune_sun_cartouche,Sun Cartouche,items,uniform,new,,
+mv_dune_golden_ankh,Golden Life Loop,items,uniform,new,,
+mv_stomp_kaiju_heart,Kaiju Heart Shrine,items,uniform,new,,
+mv_stomp_pocket_charm,Pocket Charm Pedestal,items,uniform,new,,
+mv_stomp_anvil_drop,Anvil Drop Pedestal,items,uniform,new,,
+mv_stomp_city_seal,Key to the City,items,uniform,new,min: zfight 0.35% (coplanar) | 1x: zfight 0.35% (coplanar) | max: zfight 0.35% (coplanar),
+mv_stomp_corps_keycard,Corps Keycard,items,uniform,new,,
+mv_stomp_hotdog_heart,Hot-Dog Heart,items,uniform,new,,
+mv_carni_acrobat_trunk,Acrobat's Trunk,items,uniform,new,,
+mv_carni_mainspring_trunk,Mainspring Trunk,items,uniform,new,,
+mv_carni_wristband_key,All-Rides Wristband,items,uniform,new,,
+mv_carni_master_key_pickup,Master Winding Key,items,uniform,new,,
+mv_carni_prize_heart,Prize Heart,items,uniform,new,,
+mv_carni_ticket_stub,Golden Ticket Stub,items,uniform,new,,
+mv_cloud_galecape_shrine,Gale Cape Locker,items,uniform,new,,
+mv_cloud_stormcaller_shrine,Stormcaller Locker,items,uniform,new,,
+mv_cloud_commission_scroll_key,Captain's Commission (key),items,uniform,new,,
+mv_cloud_star_compass_key,Star Compass,items,uniform,new,,
+mv_cloud_heart_balloon,Heart Balloon,items,uniform,new,,
+mv_cloud_sky_pearl_shard,Sky Pearl Shard,items,uniform,new,,

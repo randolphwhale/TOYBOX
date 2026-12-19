@@ -1,0 +1,49 @@
+block 0 [ 0, 4, 0.01 ] run
+block 50 [ 0, 2.65, 5.98 ] run
+block 100 [ 0, -3.93, 4.88 ] run
+block 150 [ 0, -4, -2.2 ] run
+block 200 [ 0, -0.03, -6 ] run
+block 250 [ 0, 4, -2.26 ] run
+block 300 [ 0, 3.94, 4.82 ] run
+block 350 [ 0, -2.6, 5.99 ] run
+block 400 [ 0, -4, -0.37 ] run
+block 450 [ 0, -1.86, -6 ] run
+block 500 [ 0, 4, -4.09 ] run
+trace block 0 0.08857061443873347 -3.999230157544681 3.9999782984639376 12.566370614358204
+linked 0 [ 0, 4, -0.99 ] run
+linked 50 [ 0, 3.53, 5.53 ] run
+linked 100 [ 0, -3.36, 5.68 ] run
+linked 150 [ 0, -4, -1.2 ] run
+linked 200 [ 0, -1.03, -6 ] run
+linked 250 [ 0, 4, -3.26 ] run
+linked 300 [ 0, 4, 3.82 ] run
+linked 350 [ 0, -1.6, 6 ] run
+linked 400 [ 0, -4, 0.63 ] run
+linked 450 [ 0, -2.86, -5.93 ] run
+linked 500 [ 0, 3.85, -5.07 ] run
+trace linked 0 0.13339103083237294 -3.998920859112654 3.9999782984639376 12.916489004256862
+ring 0 [ 0, 2, 9.01 ] run
+ring 50 [ 0, -1.96, 8.63 ] run
+ring 100 [ 0, 1.66, 10.11 ] run
+ring 150 [ 0, -1.1, 7.33 ] run
+ring 200 [ 0, 0.36, 10.97 ] run
+ring 250 [ 0, 0.44, 7.05 ] run
+ring 300 [ 0, -1.16, 10.63 ] run
+ring 350 [ 0, 1.71, 7.96 ] run
+ring 400 [ 0, -1.98, 9.29 ] run
+ring 450 [ 0, 1.94, 9.5 ] run
+ring 500 [ 0, -1.59, 7.78 ] run
+trace ring 0 0.07084814988195079 -1.9999945991983785 1.999981527314863 36.52187132759721
+eight 0 [ 0, 2, 0.01 ] run
+eight 50 [ 1.91, -0.88, 5.17 ] run
+eight 100 [ 8.37, -0.48, 6.7 ] run
+eight 150 [ 13.99, 1.06, 4.11 ] run
+eight 200 [ 15.69, 5.23, -0.71 ] run
+eight 250 [ 13.82, 7.32, -7.19 ] run
+eight 300 [ 8.93, 6.26, -10.77 ] run
+eight 350 [ 3.74, 6.04, -6.08 ] run
+eight 400 [ -1.04, 6.53, -0.87 ] run
+eight 450 [ -5.88, 6.96, 4.28 ] run
+eight 500 [ -11.65, 7.05, 5.86 ] run
+trace eight 0 0.17879886255606742 -1.753383830629467 7.529382611106557 15.325434299884051
+Six faces, twelve actual shock ring matrices, six pooled resets and curved attack checks passed

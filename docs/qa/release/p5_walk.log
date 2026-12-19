@@ -1,0 +1,12 @@
+meadow_log_tunnel 30 Z 9.27 high 0.18 mid 0.18 damage 0 PASS
+meadow_log_tunnel 60 Z 9.13 high 0.18 mid 0.18 damage 0 PASS
+meadow_log_tunnel 144 Z 9.01 high 0.18 mid 0.18 damage 0 PASS
+meadow_root_arch 30 Z 9.27 high 0.01 mid 0.00 damage 0 PASS
+meadow_root_arch 60 Z 9.13 high 0.04 mid 0.00 damage 0 PASS
+meadow_root_arch 144 Z 9.01 high 0.05 mid 0.00 damage 0 PASS
+meadow_footbridge 30 Z 9.27 high 0.94 mid 0.88 damage 0 PASS
+meadow_footbridge 60 Z 9.13 high 0.94 mid 0.85 damage 0 PASS
+meadow_footbridge 144 Z 9.01 high 0.94 mid 0.84 damage 0 PASS
+realm_drawbridge 30 Z 9.27 high 0.25 mid 0.25 damage 0 PASS
+realm_drawbridge 60 Z 9.13 high 0.25 mid 0.25 damage 0 PASS
+realm_drawbridge 144 Z 9.01 high 0.25 mid 0.25 damage 0 PASS

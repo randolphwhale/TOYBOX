@@ -1,0 +1,1665 @@
+{
+ "note": "p1_collide known remaining mismatches (scenery / soft intents). Shrink it; never grow it by hand.",
+ "count": 504,
+ "offenders": {
+  "arena_spectator_booth": [
+   "missTop"
+  ],
+  "ath_archery_range": [
+   "missSide"
+  ],
+  "ath_relay_lane": [
+   "missSide"
+  ],
+  "banner": [
+   "missSide"
+  ],
+  "campfire": [
+   "missSide",
+   "missTop"
+  ],
+  "cannon": [
+   "missTop",
+   "missSide"
+  ],
+  "carni_balloon_bunch": [
+   "missTop",
+   "missSide"
+  ],
+  "carni_belt_pulley": [
+   "missTop",
+   "missSide"
+  ],
+  "carni_big_top_wall": [
+   "phantomTop"
+  ],
+  "carni_bulb_arch": [
+   "missTop"
+  ],
+  "carni_clock_tower": [
+   "missTop"
+  ],
+  "carni_clown_statue": [
+   "phantomTop"
+  ],
+  "carni_coaster_hill": [
+   "missSide"
+  ],
+  "carni_duck_gallery": [
+   "missTop"
+  ],
+  "carni_ferris_wheel": [
+   "missTop",
+   "missSide"
+  ],
+  "carni_fortune_tent": [
+   "phantomTop"
+  ],
+  "carni_helter_skelter": [
+   "missTop"
+  ],
+  "carni_human_cannon": [
+   "missTop",
+   "missSide"
+  ],
+  "carni_kt_cannon_launcher": [
+   "missTop",
+   "missSide"
+  ],
+  "carni_kt_carousel_sweep": [
+   "missTop"
+  ],
+  "carni_kt_punch_clown": [
+   "missTop"
+  ],
+  "carni_pier_deck": [
+   "missSide"
+  ],
+  "carni_popcorn_stand": [
+   "missTop"
+  ],
+  "carni_prize_wall": [
+   "missTop"
+  ],
+  "carni_queue_rails": [
+   "phantomTop"
+  ],
+  "carni_ring_curb": [
+   "phantomTop"
+  ],
+  "carni_safety_net": [
+   "phantomTop"
+  ],
+  "carni_shape_loop": [
+   "missSide"
+  ],
+  "carni_tempo_lever": [
+   "phantomTop"
+  ],
+  "carni_ticket_booth": [
+   "missTop"
+  ],
+  "carni_tightrope": [
+   "phantomTop"
+  ],
+  "carni_wall_of_death": [
+   "missTop"
+  ],
+  "carni_whack_a_cog": [
+   "missTop"
+  ],
+  "carni_wind_carousel": [
+   "missTop"
+  ],
+  "cb_shrine_earth": [
+   "missSide"
+  ],
+  "cb_shrine_light": [
+   "missSide"
+  ],
+  "cb_shrine_shadow": [
+   "missSide"
+  ],
+  "cb_shrine_wind": [
+   "missSide"
+  ],
+  "ceiling_grate": [
+   "phantomTop"
+  ],
+  "ch_beat_lift": [
+   "missSide"
+  ],
+  "ch_crusher": [
+   "missTop"
+  ],
+  "ch_double_bar": [
+   "missTop",
+   "missSide"
+  ],
+  "ch_giant_saw": [
+   "missTop",
+   "missSide"
+  ],
+  "ch_hammer_carousel": [
+   "missTop",
+   "missSide"
+  ],
+  "ch_paddle_sweeper": [
+   "missTop"
+  ],
+  "ch_puff_cloud": [
+   "phantomTop"
+  ],
+  "ch_saw_ring": [
+   "missTop"
+  ],
+  "ch_spark_chain": [
+   "missTop"
+  ],
+  "ch_spike_press": [
+   "missTop"
+  ],
+  "ch_spin_bar": [
+   "missSide",
+   "missTop"
+  ],
+  "ch_time_gate": [
+   "missTop"
+  ],
+  "champ_arena_spotkick": [
+   "missSide"
+  ],
+  "champ_ball_cannon": [
+   "missTop"
+  ],
+  "champ_bleachers": [
+   "missTop"
+  ],
+  "champ_boxing_ring": [
+   "phantomTop"
+  ],
+  "champ_bracket_gate": [
+   "missTop"
+  ],
+  "champ_foam_pit": [
+   "missTop"
+  ],
+  "champ_golf_hole": [
+   "missSide"
+  ],
+  "champ_hockey_net": [
+   "phantomTop"
+  ],
+  "champ_kt_home_straight": [
+   "missTop"
+  ],
+  "champ_kt_hurdle_strip": [
+   "phantomTop"
+  ],
+  "champ_kt_ice_chicane": [
+   "phantomTop"
+  ],
+  "champ_kt_pit_lane": [
+   "missTop"
+  ],
+  "champ_kt_podium_climb": [
+   "missSide"
+  ],
+  "champ_kt_skate_snake": [
+   "missTop"
+  ],
+  "champ_kt_ski_jump": [
+   "missSide"
+  ],
+  "champ_minigolf_loop": [
+   "missSide",
+   "missTop"
+  ],
+  "champ_minigolf_volcano": [
+   "missTop",
+   "missSide"
+  ],
+  "champ_minigolf_windmill": [
+   "missTop"
+  ],
+  "champ_monkey_bars": [
+   "phantomTop"
+  ],
+  "champ_press_box": [
+   "missSide"
+  ],
+  "champ_referee_chair": [
+   "missTop"
+  ],
+  "champ_rope_net": [
+   "phantomTop"
+  ],
+  "champ_shot_clock": [
+   "missSide"
+  ],
+  "champ_slalom_course": [
+   "missSide"
+  ],
+  "champ_snack_stand": [
+   "missTop",
+   "missSide"
+  ],
+  "champ_soccer_goal": [
+   "phantomTop"
+  ],
+  "champ_sprint_strip": [
+   "missSide"
+  ],
+  "champ_starting_pistol": [
+   "missSide"
+  ],
+  "champ_treadmill": [
+   "missSide"
+  ],
+  "champ_trophy_statue": [
+   "missTop"
+  ],
+  "circuit_finish": [
+   "missTop"
+  ],
+  "circuit_item_box": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_academy_gate": [
+   "missTop"
+  ],
+  "cloud_balloon_cluster": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_balloon_lift": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_bell_cloister": [
+   "missSide",
+   "missTop"
+  ],
+  "cloud_cloud_bank": [
+   "missTop"
+  ],
+  "cloud_cloud_floor": [
+   "phantomTop"
+  ],
+  "cloud_cloud_hill": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_cloud_sheep": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_cloud_shelf": [
+   "phantomTop"
+  ],
+  "cloud_cloud_stairs": [
+   "phantomTop"
+  ],
+  "cloud_cloud_tunnel": [
+   "phantomTop"
+  ],
+  "cloud_convoy_sloop": [
+   "missTop"
+  ],
+  "cloud_envelope": [
+   "missTop",
+   "phantomTop",
+   "missSide"
+  ],
+  "cloud_figurehead": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_hangar_tent": [
+   "missSide"
+  ],
+  "cloud_hull_bow": [
+   "missTop"
+  ],
+  "cloud_hull_section": [
+   "missTop"
+  ],
+  "cloud_kt_cloud_cushion": [
+   "missTop",
+   "phantomTop"
+  ],
+  "cloud_kt_gale_ribbon": [
+   "phantomTop"
+  ],
+  "cloud_kt_jetstream_arch": [
+   "phantomTop"
+  ],
+  "cloud_kt_mast_slalom": [
+   "phantomTop"
+  ],
+  "cloud_kt_storm_eye": [
+   "phantomTop"
+  ],
+  "cloud_kt_supply_balloon": [
+   "phantomTop"
+  ],
+  "cloud_kt_updraft_ring": [
+   "phantomTop"
+  ],
+  "cloud_launch_deck": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_observatory": [
+   "missTop"
+  ],
+  "cloud_platform": [
+   "phantomTop"
+  ],
+  "cloud_propeller_nacelle": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_rock_chain": [
+   "missSide"
+  ],
+  "cloud_rudder_fin": [
+   "missSide"
+  ],
+  "cloud_shape_loop": [
+   "missSide"
+  ],
+  "cloud_sky_dock": [
+   "missSide"
+  ],
+  "cloud_sky_lantern": [
+   "missSide"
+  ],
+  "cloud_skyway_junction": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_stone_ring": [
+   "missSide"
+  ],
+  "cloud_storm_cloud": [
+   "missTop",
+   "missSide"
+  ],
+  "cloud_telescope": [
+   "missSide"
+  ],
+  "cloud_wind_lane": [
+   "missTop",
+   "missSide"
+  ],
+  "collapse_bridge": [
+   "missTop"
+  ],
+  "crumb_cupcake_mound": [
+   "missTop",
+   "missSide",
+   "phantomTop"
+  ],
+  "crumb_dough_mound": [
+   "missTop",
+   "missSide"
+  ],
+  "crumb_drainer_rack": [
+   "phantomTop"
+  ],
+  "crumb_fork_fence": [
+   "phantomTop"
+  ],
+  "crumb_fridge_magnets": [
+   "missSide"
+  ],
+  "crumb_fruit_bowl": [
+   "missTop",
+   "phantomTop"
+  ],
+  "crumb_kh_cleaver_gate": [
+   "missTop"
+  ],
+  "crumb_kh_rolling_pin": [
+   "missSide"
+  ],
+  "crumb_kh_sugar_chicane": [
+   "missTop",
+   "missSide"
+  ],
+  "crumb_kh_toaster_jump": [
+   "missTop",
+   "missSide"
+  ],
+  "crumb_mixer_beaters": [
+   "missTop"
+  ],
+  "crumb_oven_conveyor": [
+   "missSide"
+  ],
+  "crumb_recipe_book_ramp": [
+   "phantomTop"
+  ],
+  "crumb_rolling_pin_log": [
+   "missTop"
+  ],
+  "crumb_rolling_pin_roller": [
+   "missTop",
+   "missSide"
+  ],
+  "crumb_salad_spinner": [
+   "missTop"
+  ],
+  "crumb_shape_loop": [
+   "missSide"
+  ],
+  "crumb_shelf": [
+   "missSide"
+  ],
+  "crumb_spoon_bridge": [
+   "missTop"
+  ],
+  "crumb_spoon_catapult": [
+   "missTop",
+   "missSide"
+  ],
+  "crumb_swiss_roll_log": [
+   "missSide"
+  ],
+  "crumb_tap": [
+   "missTop"
+  ],
+  "crumb_teacup": [
+   "missTop"
+  ],
+  "crumb_toast_slab": [
+   "missTop"
+  ],
+  "crystal_cluster": [
+   "phantomTop"
+  ],
+  "dogfight_space_rock": [
+   "missTop"
+  ],
+  "dune_colossus_hand": [
+   "missTop",
+   "missSide"
+  ],
+  "dune_colossus_head": [
+   "missTop"
+  ],
+  "dune_flat_house": [
+   "missTop"
+  ],
+  "dune_hourglass_chamber": [
+   "missTop",
+   "missSide"
+  ],
+  "dune_kt_dune_crest": [
+   "missTop"
+  ],
+  "dune_kt_pyramid_gate": [
+   "phantomTop"
+  ],
+  "dune_lotus_column": [
+   "missTop",
+   "missSide"
+  ],
+  "dune_market_awning": [
+   "missSide"
+  ],
+  "dune_market_stall": [
+   "missTop",
+   "missSide"
+  ],
+  "dune_oasis_pool": [
+   "phantomTop"
+  ],
+  "dune_plank_bridge": [
+   "missTop",
+   "missSide"
+  ],
+  "dune_sand_arch": [
+   "missTop"
+  ],
+  "dune_sand_body": [
+   "missTop",
+   "missSide"
+  ],
+  "dune_shape_loop": [
+   "missSide"
+  ],
+  "dune_sphinx_statue": [
+   "missTop"
+  ],
+  "dune_tomb_gate": [
+   "phantomTop"
+  ],
+  "dune_urn_cluster": [
+   "phantomTop"
+  ],
+  "fern_amber_crystals": [
+   "missSide",
+   "missTop"
+  ],
+  "fern_bone_arch": [
+   "missTop",
+   "missSide"
+  ],
+  "fern_broken_column": [
+   "phantomTop"
+  ],
+  "fern_caldera_rim": [
+   "missTop",
+   "phantomTop",
+   "missSide"
+  ],
+  "fern_canopy_platform": [
+   "missSide"
+  ],
+  "fern_fossil_skull": [
+   "phantomTop"
+  ],
+  "fern_kt_rib_arch": [
+   "missTop"
+  ],
+  "fern_kt_stampede_crossing": [
+   "missTop",
+   "missSide"
+  ],
+  "fern_lava_tube": [
+   "phantomTop"
+  ],
+  "fern_log_elevator": [
+   "missTop",
+   "missSide"
+  ],
+  "fern_rib_tunnel": [
+   "phantomTop",
+   "missSide"
+  ],
+  "fern_root_arch": [
+   "phantomTop"
+  ],
+  "fern_shape_loop": [
+   "missSide"
+  ],
+  "fern_treetop_walkway": [
+   "missSide"
+  ],
+  "fern_tusk_fence": [
+   "phantomTop"
+  ],
+  "ferris_wheel": [
+   "missSide",
+   "missTop"
+  ],
+  "finish_line": [
+   "missTop"
+  ],
+  "firefly_swarm": [
+   "missSide"
+  ],
+  "flowers": [
+   "missSide"
+  ],
+  "fold_boat_crane": [
+   "missSide"
+  ],
+  "fold_card_corner": [
+   "missTop"
+  ],
+  "fold_crayon_fence": [
+   "phantomTop"
+  ],
+  "fold_crease_switch": [
+   "missSide"
+  ],
+  "fold_crumple_hill": [
+   "missSide"
+  ],
+  "fold_curl_ramp": [
+   "missTop"
+  ],
+  "fold_fortune_bumper": [
+   "phantomTop"
+  ],
+  "fold_glue_pad": [
+   "missTop",
+   "missSide"
+  ],
+  "fold_kt_flat_tunnel": [
+   "missTop"
+  ],
+  "fold_kt_ink_slick": [
+   "missTop",
+   "missSide"
+  ],
+  "fold_kt_paper_tube": [
+   "missTop",
+   "missSide"
+  ],
+  "fold_lantern_post": [
+   "missTop",
+   "missSide"
+  ],
+  "fold_lily_pad": [
+   "missSide"
+  ],
+  "fold_paper_cloud": [
+   "missSide",
+   "phantomTop"
+  ],
+  "fold_paper_house": [
+   "missTop"
+  ],
+  "fold_screen_gate": [
+   "phantomTop"
+  ],
+  "fold_shape_loop": [
+   "missSide"
+  ],
+  "fold_stamp_press": [
+   "missTop",
+   "phantomTop"
+  ],
+  "fold_w4_backdrop": [
+   "missSide"
+  ],
+  "fold_w4_card_tower": [
+   "missSide"
+  ],
+  "fold_w4_cliff": [
+   "missTop"
+  ],
+  "fold_w4_desk_lamp": [
+   "missTop",
+   "missSide"
+  ],
+  "fold_wetdry_sheet": [
+   "missSide"
+  ],
+  "frost_aurora_arch": [
+   "missTop"
+  ],
+  "frost_campfire": [
+   "missSide"
+  ],
+  "frost_crag_rock": [
+   "missTop",
+   "phantomTop"
+  ],
+  "frost_freeze_totem": [
+   "missSide"
+  ],
+  "frost_frozen_pond": [
+   "missSide"
+  ],
+  "frost_hot_spring": [
+   "missTop"
+  ],
+  "frost_ice_fishing_hut": [
+   "missTop"
+  ],
+  "frost_ice_sculpture": [
+   "missSide"
+  ],
+  "frost_icicle_trap": [
+   "missSide"
+  ],
+  "frost_kt_avalanche_chute": [
+   "missTop",
+   "missSide"
+  ],
+  "frost_kt_mogul_run": [
+   "missTop",
+   "missSide"
+  ],
+  "frost_lantern_string": [
+   "missSide"
+  ],
+  "frost_lift_tower": [
+   "missTop",
+   "missSide"
+  ],
+  "frost_log_bridge": [
+   "missTop"
+  ],
+  "frost_shape_loop": [
+   "missSide"
+  ],
+  "frost_ski_lift": [
+   "missTop",
+   "missSide"
+  ],
+  "frost_snow_cannon": [
+   "missSide"
+  ],
+  "frost_snow_cornice": [
+   "missTop"
+  ],
+  "fun_crumble_tide_block": [
+   "phantomTop"
+  ],
+  "fun_crumble_tide_wall": [
+   "phantomTop"
+  ],
+  "fun_domino_run": [
+   "missTop",
+   "missSide"
+  ],
+  "gloom_bell_pull": [
+   "missSide"
+  ],
+  "gloom_big_moon": [
+   "missSide"
+  ],
+  "gloom_bone_pile": [
+   "phantomTop"
+  ],
+  "gloom_crooked_house": [
+   "missTop"
+  ],
+  "gloom_four_poster": [
+   "missTop",
+   "missSide"
+  ],
+  "gloom_grave_mound": [
+   "missTop"
+  ],
+  "gloom_haunted_elevator": [
+   "missTop",
+   "missSide"
+  ],
+  "gloom_hedge_wall": [
+   "missTop"
+  ],
+  "gloom_hourglass_platform": [
+   "missSide",
+   "missTop"
+  ],
+  "gloom_kt_ballroom_floor": [
+   "missTop"
+  ],
+  "gloom_kt_crooked_bridge": [
+   "missSide"
+  ],
+  "gloom_kt_grand_stair": [
+   "phantomTop"
+  ],
+  "gloom_kt_graveyard_chicane": [
+   "missSide"
+  ],
+  "gloom_kt_hallway_doors": [
+   "missTop"
+  ],
+  "gloom_kt_hedge_bend": [
+   "missTop"
+  ],
+  "gloom_kt_manor_grid": [
+   "missTop",
+   "missSide"
+  ],
+  "gloom_manor_window_wall": [
+   "missSide"
+  ],
+  "gloom_mausoleum": [
+   "missTop"
+  ],
+  "gloom_moon_gate": [
+   "phantomTop",
+   "missSide"
+  ],
+  "gloom_portrait": [
+   "missSide"
+  ],
+  "gloom_pumpkin_patch": [
+   "phantomTop"
+  ],
+  "gloom_shadow_bridge": [
+   "phantomTop"
+  ],
+  "gloom_shape_loop": [
+   "missSide"
+  ],
+  "gloom_veil_bell": [
+   "missTop"
+  ],
+  "gloom_veil_rift": [
+   "missTop",
+   "missSide"
+  ],
+  "gloom_witch_hut": [
+   "missTop",
+   "missSide"
+  ],
+  "grind_rail": [
+   "missTop"
+  ],
+  "gulch_boardwalk": [
+   "missSide"
+  ],
+  "gulch_canyon_wall": [
+   "missTop"
+  ],
+  "gulch_company_office": [
+   "missTop"
+  ],
+  "gulch_corral_fence": [
+   "phantomTop"
+  ],
+  "gulch_cow_skull": [
+   "missSide"
+  ],
+  "gulch_hoodoo": [
+   "missSide"
+  ],
+  "gulch_hot_spring": [
+   "missTop"
+  ],
+  "gulch_kt_depot_grid": [
+   "missTop"
+  ],
+  "gulch_kt_mesa_hop": [
+   "missTop"
+  ],
+  "gulch_kt_piston_pass": [
+   "missTop",
+   "missSide"
+  ],
+  "gulch_kt_rail_crossing": [
+   "missSide",
+   "missTop"
+  ],
+  "gulch_kt_steam_strip": [
+   "missSide",
+   "missTop"
+  ],
+  "gulch_loading_ramp": [
+   "missTop"
+  ],
+  "gulch_mesa_pillar": [
+   "missSide"
+  ],
+  "gulch_ore_heap": [
+   "missSide"
+  ],
+  "gulch_ore_mine": [
+   "missTop"
+  ],
+  "gulch_rock_pile": [
+   "phantomTop"
+  ],
+  "gulch_rope_bridge": [
+   "missTop"
+  ],
+  "gulch_shape_loop": [
+   "missSide"
+  ],
+  "gulch_station_platform": [
+   "missTop"
+  ],
+  "gulch_steam_train": [
+   "missSide"
+  ],
+  "gulch_telegraph_line": [
+   "missTop",
+   "missSide"
+  ],
+  "gulch_trestle_bridge": [
+   "missSide"
+  ],
+  "gulch_wagon_wreck": [
+   "missTop"
+  ],
+  "gulch_water_tank_spout": [
+   "missTop"
+  ],
+  "gulch_wheel_fence": [
+   "phantomTop"
+  ],
+  "gulch_windmill": [
+   "phantomTop",
+   "missTop"
+  ],
+  "hill": [
+   "missSide"
+  ],
+  "hub_lamp": [
+   "missSide"
+  ],
+  "kart_cup_kiosk": [
+   "missTop",
+   "missSide"
+  ],
+  "kart_item_box": [
+   "missTop",
+   "missSide"
+  ],
+  "kart_item_double": [
+   "missTop",
+   "missSide"
+  ],
+  "kart_lap_board": [
+   "missTop"
+  ],
+  "kt_ai_hint": [
+   "missSide"
+  ],
+  "kt_arch_bridge": [
+   "missSide"
+  ],
+  "kt_cannon": [
+   "missTop"
+  ],
+  "kt_climb_s": [
+   "missSide"
+  ],
+  "kt_corkscrew_l": [
+   "missTop",
+   "phantomTop"
+  ],
+  "kt_corkscrew_r": [
+   "missTop",
+   "phantomTop"
+  ],
+  "kt_crossover": [
+   "missSide"
+  ],
+  "kt_guard_rail": [
+   "phantomTop"
+  ],
+  "kt_halfpipe": [
+   "missTop"
+  ],
+  "kt_kite_launcher": [
+   "phantomTop"
+  ],
+  "kt_loop": [
+   "phantomTop"
+  ],
+  "kt_mag_gate_in": [
+   "phantomTop"
+  ],
+  "kt_mag_gate_out": [
+   "phantomTop"
+  ],
+  "kt_mag_wall": [
+   "missTop",
+   "missSide"
+  ],
+  "kt_meadow_barn_run": [
+   "missTop"
+  ],
+  "kt_meadow_hay_chicane": [
+   "missTop",
+   "missSide"
+  ],
+  "kt_meadow_hedge_lane": [
+   "missTop"
+  ],
+  "kt_meadow_log_leap": [
+   "missSide"
+  ],
+  "kt_meadow_molehill_whoops": [
+   "missSide"
+  ],
+  "kt_meadow_windmill_bend": [
+   "missTop"
+  ],
+  "kt_ramp_up": [
+   "missSide"
+  ],
+  "kt_respawn_marker": [
+   "missSide"
+  ],
+  "kt_spiral_up": [
+   "missSide"
+  ],
+  "kt_split_jump": [
+   "missSide"
+  ],
+  "kt_trick_ramp": [
+   "missSide"
+  ],
+  "kt_twist_180": [
+   "missSide"
+  ],
+  "kt_updraft": [
+   "missTop"
+  ],
+  "kt_vertical_dive": [
+   "phantomTop"
+  ],
+  "kt_wallride": [
+   "missTop",
+   "missSide"
+  ],
+  "kt_washboard": [
+   "missTop"
+  ],
+  "kt_wind_ring": [
+   "missTop",
+   "missSide"
+  ],
+  "lamp_post": [
+   "missSide"
+  ],
+  "make_plank": [
+   "missSide"
+  ],
+  "make_trap_boom": [
+   "missSide"
+  ],
+  "make_trap_decoy": [
+   "missSide"
+  ],
+  "meadow_barn": [
+   "missTop"
+  ],
+  "meadow_beanstalk_leaf": [
+   "missTop"
+  ],
+  "meadow_beehive_gate": [
+   "missTop",
+   "missSide"
+  ],
+  "meadow_burrow_hole": [
+   "missTop",
+   "missSide"
+  ],
+  "meadow_cloud_lawn": [
+   "missTop",
+   "missSide"
+  ],
+  "meadow_crystal_seam": [
+   "missSide"
+  ],
+  "meadow_dandelion_lift": [
+   "missTop"
+  ],
+  "meadow_footbridge": [
+   "missSide",
+   "phantomTop"
+  ],
+  "meadow_garden_sprinkler": [
+   "missTop"
+  ],
+  "meadow_hay_cart": [
+   "missTop"
+  ],
+  "meadow_ladybird_rock": [
+   "phantomTop"
+  ],
+  "meadow_lantern_beetle": [
+   "missSide"
+  ],
+  "meadow_log_tunnel": [
+   "phantomTop",
+   "missSide"
+  ],
+  "meadow_picnic_catapult": [
+   "missTop",
+   "missSide"
+  ],
+  "meadow_root_arch": [
+   "phantomTop"
+  ],
+  "meadow_seed_pod_cannon": [
+   "missTop",
+   "missSide"
+  ],
+  "meadow_topiary": [
+   "missTop",
+   "missSide"
+  ],
+  "meadow_windmill_wheel": [
+   "missTop"
+  ],
+  "meadow_wishing_well": [
+   "missTop"
+  ],
+  "meadow_worm_rail": [
+   "missSide"
+  ],
+  "mg_loop": [
+   "missSide"
+  ],
+  "mg_windmill": [
+   "missTop"
+  ],
+  "mv_elevator": [
+   "missTop",
+   "missSide"
+  ],
+  "night_lamp": [
+   "missSide"
+  ],
+  "pendulum_axe": [
+   "missTop"
+  ],
+  "plank_bridge": [
+   "missTop",
+   "missSide"
+  ],
+  "race_ring": [
+   "missTop",
+   "missSide"
+  ],
+  "realm_bone_pile": [
+   "missSide"
+  ],
+  "realm_castle_block": [
+   "missTop"
+  ],
+  "realm_chandelier": [
+   "missSide"
+  ],
+  "realm_crystal_cave_wall": [
+   "missTop"
+  ],
+  "realm_crystal_cluster": [
+   "phantomTop"
+  ],
+  "realm_drawbridge": [
+   "phantomTop"
+  ],
+  "realm_earthwork": [
+   "missTop",
+   "phantomTop"
+  ],
+  "realm_gatehouse": [
+   "missTop"
+  ],
+  "realm_great_oak": [
+   "phantomTop"
+  ],
+  "realm_keep_roof": [
+   "phantomTop"
+  ],
+  "realm_kt_drawbridge_jump": [
+   "missTop",
+   "missSide"
+  ],
+  "realm_kt_portcullis_row": [
+   "missTop"
+  ],
+  "realm_kt_throne_hall": [
+   "missTop"
+  ],
+  "realm_kt_tilt_chicane": [
+   "missTop",
+   "phantomTop",
+   "missSide"
+  ],
+  "realm_kt_tower_spiral": [
+   "missTop",
+   "missSide"
+  ],
+  "realm_kt_wall_walk": [
+   "missTop"
+  ],
+  "realm_market_stall": [
+   "missSide"
+  ],
+  "realm_mushroom_ring": [
+   "missTop"
+  ],
+  "realm_oil_cauldron": [
+   "missSide"
+  ],
+  "realm_palisade": [
+   "phantomTop"
+  ],
+  "realm_room_seal": [
+   "missSide"
+  ],
+  "realm_round_tower": [
+   "missTop"
+  ],
+  "realm_shape_loop": [
+   "missSide"
+  ],
+  "realm_stone_bridge": [
+   "missTop"
+  ],
+  "realm_thatched_hut": [
+   "missSide",
+   "missTop"
+  ],
+  "realm_tourney_tent": [
+   "missTop",
+   "missSide"
+  ],
+  "realm_trebuchet": [
+   "phantomTop"
+  ],
+  "realm_vaulted_arch": [
+   "phantomTop"
+  ],
+  "realm_wall_walk": [
+   "missSide"
+  ],
+  "realm_well": [
+   "missTop"
+  ],
+  "rising_liquid": [
+   "missSide"
+  ],
+  "rock": [
+   "phantomTop"
+  ],
+  "shape_loop": [
+   "missSide"
+  ],
+  "sneak_sentry_tower": [
+   "missTop"
+  ],
+  "snowy_pine": [
+   "phantomTop",
+   "missTop"
+  ],
+  "spikes": [
+   "phantomTop"
+  ],
+  "star_antenna": [
+   "missSide"
+  ],
+  "star_antenna_farm": [
+   "missTop",
+   "missSide"
+  ],
+  "star_asteroid_belt": [
+   "missTop",
+   "missSide"
+  ],
+  "star_asteroid_chunk": [
+   "phantomTop"
+  ],
+  "star_cable_bundle": [
+   "phantomTop"
+  ],
+  "star_catwalk": [
+   "missSide"
+  ],
+  "star_comet_tail": [
+   "missTop",
+   "missSide"
+  ],
+  "star_comm_dish_deco": [
+   "missTop",
+   "missSide"
+  ],
+  "star_crater_rock": [
+   "phantomTop"
+  ],
+  "star_crystal_spire": [
+   "phantomTop",
+   "missTop",
+   "missSide"
+  ],
+  "star_dead_satellite": [
+   "missTop",
+   "phantomTop"
+  ],
+  "star_egg_pods": [
+   "missTop",
+   "phantomTop",
+   "missSide"
+  ],
+  "star_escape_pod": [
+   "missSide"
+  ],
+  "star_gas_giant": [
+   "missTop"
+  ],
+  "star_glass_bridge": [
+   "phantomTop"
+  ],
+  "star_ice_spike": [
+   "phantomTop",
+   "missSide",
+   "missTop"
+  ],
+  "star_kt_airlock_doors": [
+   "missTop"
+  ],
+  "star_kt_launch_gantry": [
+   "missTop"
+  ],
+  "star_kt_mag_rail": [
+   "missTop",
+   "missSide"
+  ],
+  "star_kt_meteor_drop": [
+   "missTop"
+  ],
+  "star_kt_orbit_pylon": [
+   "phantomTop"
+  ],
+  "star_kt_pulsar_press": [
+   "missTop"
+  ],
+  "star_launch_tube": [
+   "missTop"
+  ],
+  "star_moon_arch": [
+   "phantomTop"
+  ],
+  "star_nebula_card": [
+   "missSide",
+   "missTop"
+  ],
+  "star_planetoid_rock": [
+   "phantomTop",
+   "missSide"
+  ],
+  "star_ring_planet_deco": [
+   "missTop"
+  ],
+  "star_ring_station": [
+   "missTop",
+   "phantomTop"
+  ],
+  "star_rock_ring": [
+   "missTop",
+   "phantomTop"
+  ],
+  "star_shape_loop": [
+   "missSide"
+  ],
+  "star_space_console": [
+   "missSide"
+  ],
+  "star_tube_corridor": [
+   "phantomTop",
+   "missTop"
+  ],
+  "star_warp_gate": [
+   "missSide",
+   "missTop"
+  ],
+  "stomp_awning_row": [
+   "missTop"
+  ],
+  "stomp_billboard_flipper": [
+   "missSide"
+  ],
+  "stomp_brittle_facade": [
+   "missTop"
+  ],
+  "stomp_corner_shop": [
+   "missTop"
+  ],
+  "stomp_dollhouse": [
+   "missTop"
+  ],
+  "stomp_fountain_plaza": [
+   "missTop",
+   "missSide"
+  ],
+  "stomp_giant_toy_car": [
+   "phantomTop"
+  ],
+  "stomp_grass_hill": [
+   "missSide"
+  ],
+  "stomp_grow_pad": [
+   "missSide"
+  ],
+  "stomp_kt_city_grid": [
+   "missTop"
+  ],
+  "stomp_kt_collapsing_flyover": [
+   "missTop"
+  ],
+  "stomp_kt_kaiju_footfall": [
+   "missTop",
+   "missSide"
+  ],
+  "stomp_kt_skyscraper_wall": [
+   "missTop",
+   "missSide"
+  ],
+  "stomp_kt_subway_dive": [
+   "missTop",
+   "missSide"
+  ],
+  "stomp_lost_marble": [
+   "missTop",
+   "missSide"
+  ],
+  "stomp_neon_sign": [
+   "missSide"
+  ],
+  "stomp_shape_loop": [
+   "missSide"
+  ],
+  "stomp_size_gate": [
+   "phantomTop"
+  ],
+  "stomp_skate_curve": [
+   "missTop"
+  ],
+  "stomp_storm_vent": [
+   "missTop",
+   "missSide"
+  ],
+  "stomp_traffic_lane": [
+   "missTop",
+   "missSide"
+  ],
+  "stomp_water_tower": [
+   "missSide"
+  ],
+  "stomp_wrecking_crane": [
+   "missTop"
+  ],
+  "suit_bramble": [
+   "phantomTop"
+  ],
+  "suit_wire": [
+   "missTop"
+  ],
+  "sun_dial": [
+   "missSide"
+  ],
+  "swing_hammer": [
+   "missTop"
+  ],
+  "swing_rope": [
+   "missTop"
+  ],
+  "teleporter": [
+   "missSide"
+  ],
+  "tide_air_pocket": [
+   "missTop"
+  ],
+  "tide_amphora_pile": [
+   "phantomTop"
+  ],
+  "tide_anchor_monument": [
+   "missTop",
+   "missSide"
+  ],
+  "tide_brain_coral_dome": [
+   "missTop"
+  ],
+  "tide_cannon_emplacement": [
+   "phantomTop"
+  ],
+  "tide_cannonball_pile": [
+   "phantomTop"
+  ],
+  "tide_coral_arch": [
+   "phantomTop"
+  ],
+  "tide_diving_bell": [
+   "missTop",
+   "missSide"
+  ],
+  "tide_gangplank": [
+   "missTop",
+   "missSide"
+  ],
+  "tide_glow_anemone": [
+   "missSide"
+  ],
+  "tide_kt_cannon_launch": [
+   "missTop"
+  ],
+  "tide_kt_deck_jump": [
+   "missTop",
+   "missSide"
+  ],
+  "tide_kt_pier_boardwalk": [
+   "phantomTop"
+  ],
+  "tide_kt_wreck_corkscrew": [
+   "missTop",
+   "phantomTop"
+  ],
+  "tide_lighthouse": [
+   "missTop"
+  ],
+  "tide_lobster_pots": [
+   "phantomTop"
+  ],
+  "tide_low_tide_gate": [
+   "missSide"
+  ],
+  "tide_mast_bridge": [
+   "missTop"
+  ],
+  "tide_mast_sail": [
+   "missTop",
+   "missSide"
+  ],
+  "tide_rock_islet": [
+   "phantomTop"
+  ],
+  "tide_sea_cave_arch": [
+   "missTop"
+  ],
+  "tide_shape_loop": [
+   "missSide"
+  ],
+  "tide_shell_hut": [
+   "missTop",
+   "phantomTop"
+  ],
+  "tide_sunken_hull": [
+   "missTop"
+  ],
+  "tide_tidal_mill": [
+   "missTop",
+   "missSide"
+  ],
+  "tide_tide_pool": [
+   "phantomTop"
+  ],
+  "tide_treasure_pile": [
+   "missTop",
+   "missSide"
+  ],
+  "tide_vault_door": [
+   "missTop"
+  ],
+  "tide_whirlpool": [
+   "missTop",
+   "missSide"
+  ],
+  "tide_wreck_rib": [
+   "missTop",
+   "phantomTop"
+  ],
+  "tree": [
+   "phantomTop"
+  ],
+  "volt_antenna_mast": [
+   "missSide"
+  ],
+  "volt_elevator_pod": [
+   "missTop"
+  ],
+  "volt_flow_gate": [
+   "missTop"
+  ],
+  "volt_glass_dome": [
+   "phantomTop"
+  ],
+  "volt_glass_skybridge": [
+   "phantomTop"
+  ],
+  "volt_grind_cable": [
+   "missTop",
+   "missSide"
+  ],
+  "volt_grind_ribbon": [
+   "missTop",
+   "missSide"
+  ],
+  "volt_holo_tree": [
+   "missTop",
+   "missSide"
+  ],
+  "volt_kt_parking_spiral": [
+   "phantomTop"
+  ],
+  "volt_kt_plaza_grid": [
+   "missTop",
+   "missSide"
+  ],
+  "volt_kt_rooftop_gap": [
+   "missTop"
+  ],
+  "volt_kt_rush_hour": [
+   "missTop",
+   "missSide"
+  ],
+  "volt_magnet_crane": [
+   "missTop"
+  ],
+  "volt_noodle_stand": [
+   "missTop"
+  ],
+  "volt_rooftop_garden": [
+   "missTop",
+   "missSide"
+  ],
+  "volt_satellite_dish": [
+   "missTop"
+  ],
+  "volt_save_booth": [
+   "missSide"
+  ],
+  "volt_shape_loop": [
+   "missSide"
+  ],
+  "volt_solar_array": [
+   "missTop"
+  ],
+  "volt_window_washer": [
+   "missSide"
+  ],
+  "vw_backdrop": [
+   "missSide"
+  ],
+  "vw_layer_door": [
+   "missTop",
+   "missSide"
+  ],
+  "wind_zone": [
+   "missSide"
+  ],
+  "wrecking_ball": [
+   "missTop"
+  ],
+  "zipline": [
+   "missTop"
+  ]
+ }
+}

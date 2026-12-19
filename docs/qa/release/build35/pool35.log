@@ -1,0 +1,4 @@
+water swim surface [ [ 18, 4 ], [ 181, 4 ], [ 218, 4 ] ]
+water_round swim surface [ [ 18, 4 ], [ 181, 4 ], [ 218, 4 ] ]
+water_poly swim surface [ [ 18, 4 ], [ 181, 4 ], [ 218, 4 ] ]
+bounded spray and isolated bubbles

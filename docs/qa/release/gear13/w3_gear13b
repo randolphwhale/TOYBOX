@@ -1,0 +1,43 @@
+
+[w3_combat] PASS: combat depth: counts, vocab, families, spells, foes, bosses and parts all check out
+metrics
+  families           16
+  archetypes         57
+  traits             36
+  fabled             32
+  weapons            265
+  combatWeapons      223
+  nonCombat          42
+  unmapped           0
+  weaponsPerFamily   {"blades":23,"bats":22,"polearms":17,"twins":8,"greats":17,"shields":11,"bows":6,"blasters":33,"streams":16,"returners":9,"flails":15,"instruments":12,"lobbers":10,"staves":12,"trappers":7,"fists":5}
+  spells             183
+  spellsDeclared     183
+  spellsBySchool     {"ember":20,"rime":15,"tempest":30,"dawn":23,"dusk":24,"clockwork":26,"grove":27,"tide":18}
+  spellsByType       {"bolt":31,"ward":18,"move":24,"zone":38,"charm":20,"summon":18,"trick":15,"shape":19}
+  newSpells          48
+  riders             27
+  fusions            76
+  fusionPartners     {"fire":15,"wind":11,"ice":12,"water":12,"shock":12,"earth":12,"shield":6,"nature":7,"blink":8,"time":8,"gravity":8,"light":13,"heal":6,"shadow":9,"summon":9,"treasure":2,"arcane":2}
+  grandFusions       12
+  elements           8
+  statuses           9
+  surfaces           11
+  roles              12
+  mods               34
+  modSlots           {"core":12,"payload":12,"trigger":10}
+  modSets            8
+  styleRanks         6
+  flourishes         16
+  bossPatterns       12
+  bossModules        20
+  surfaceCombos      6/6
+  statusesApplied    9/9
+  familyDrill        blades:57 greats:52 twins:11 polearms:46 flails:7 bats:11 shields:6 bows:6 returners:15 blasters:20 streams:14 lobbers:60 trappers:6 staves:37 fists:29 instruments:16
+  newSpellsCast      48/48
+  deckCasts          18
+  deckHand           3
+  roleTelegraphs     33
+  squadMaxHolders    1
+  bossRuns           return_to_sender:2/1/2 climb_giant:2/1/2 arena_wrecker:2/1/2 machine_tender:2/1/12 chase:2/1/1 duelist:2/1/1 conductor:2/1/2 swarm_mother:2/1/14 element_lock:2/1/2 tug_of_war:2/1/2 shell_game:2/1/8 rising_tide:2/1/2
+  partsSpawned       106/106
+  showcaseEntities   84

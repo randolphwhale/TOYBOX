@@ -1,0 +1,32 @@
+scale.sweep: 244 scalable defs, 746 builds (quick)
+  60/746  660/746
+builds 746 (0 failed) in 5s; parts with issues 10/244
+zfight parts 9 (coplanar 0); flicker builds old->new policy 30 -> 25
+shadow: old camera would clip casters in 5 builds (now 0); shadow detach builds old->new 158 -> 0
+tris 1, texture 0, collider drift 1, walkability 0, detail that stretches 3
+offender parts by franchise: meadow 4, dune 2, realm 1, fern 1, frost 1, cloud 1
+id                  fr      issues                                                                                 
+------------------  ------  ---------------------------------------------------------------------------------------
+cloud_spiral_stair  cloud   min: crossing surfaces 2.47%; min: 26856 tris; 1x: crossing surfaces 2.51% (+2)        
+garage_nitro_tank   meadow  min: crossing surfaces 0.27%; 1x: crossing surfaces 0.25%; max: crossing surfaces 0.25%
+satchel_spark       meadow  min: crossing surfaces 0.62%; 1x: crossing surfaces 0.62%; max: crossing surfaces 0.62%
+realm_castle_key    realm   min: crossing surfaces 0.40%; 1x: crossing surfaces 0.39%; max: crossing surfaces 0.39%
+frost_suit_penguin  frost   min: crossing surfaces 0.64%; 1x: crossing surfaces 0.64%; max: crossing surfaces 0.64%
+dune_light_well     dune    min: crossing surfaces 0.47%; 1x: crossing surfaces 0.47%; max: crossing surfaces 0.47%
+dune_market_stall   dune    min: crossing surfaces 0.30%; 1x: crossing surfaces 0.30%; max: crossing surfaces 0.30%
+spring              meadow  16x: crossing surfaces 0.95%; max: crossing surfaces 0.95%                             
+trampoline          meadow  16x: crossing surfaces 0.71%; max: crossing surfaces 1.06%                             
+fern_tusk_fence     fern    max: collider drifts from visual (24% cells vs 2% at 1x)                               
+
+[scale.sweep] WARN: 10/244 scalable parts with any-size issues (zfight 9, tris 1, texture 0, collider 1, walk 0); flicker builds 30 -> 25, old shadow clip 5 -> 0
+top offenders:
+  - spring (meadow): 16x: crossing surfaces 0.95%; max: crossing surfaces 0.95%
+  - trampoline (meadow): 16x: crossing surfaces 0.71%; max: crossing surfaces 1.06%
+  - garage_nitro_tank (meadow): min: crossing surfaces 0.27%; 1x: crossing surfaces 0.25%; max: crossing surfaces 0.25%
+  - satchel_spark (meadow): min: crossing surfaces 0.62%; 1x: crossing surfaces 0.62%; max: crossing surfaces 0.62%
+  - realm_castle_key (realm): min: crossing surfaces 0.40%; 1x: crossing surfaces 0.39%; max: crossing surfaces 0.39%
+  - fern_tusk_fence (fern): max: collider drifts from visual (24% cells vs 2% at 1x)
+  - frost_suit_penguin (frost): min: crossing surfaces 0.64%; 1x: crossing surfaces 0.64%; max: crossing surfaces 0.64%
+  - dune_light_well (dune): min: crossing surfaces 0.47%; 1x: crossing surfaces 0.47%; max: crossing surfaces 0.47%
+  - dune_market_stall (dune): min: crossing surfaces 0.30%; 1x: crossing surfaces 0.30%; max: crossing surfaces 0.30%
+  - cloud_spiral_stair (cloud): min: crossing surfaces 2.47%; min: 26856 tris; 1x: crossing surfaces 2.51%

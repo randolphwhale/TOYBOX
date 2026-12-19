@@ -1,0 +1,57 @@
+Type,Review findings
+banner,16x: crossing surfaces 0.96% / max: crossing surfaces 0.21%
+carni_coaster_hill,"max: no longer walkable (walk 0, jump 1)"
+carni_tier_seating,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+champ_curling_house,16x: collider drifts from visual (88% cells vs 1% at 1x) / max: collider drifts from visual (88% cells vs 1% at 1x)
+champ_foam_pit,"16x: collider drifts from visual (54% cells vs 13% at 1x) / 16x: no longer walkable (walk 0, jump 0) / max: collider drifts from visual (54% cells vs 13% at 1x) / max: no longer walkable (walk 0, jump 0)"
+champ_minigolf_loop,"16x: no longer walkable (walk 0.225, jump 0.225) / max: no longer walkable (walk 0.225, jump 0.225)"
+champ_rope_net,"max: no longer walkable (walk 0, jump 0.997)"
+champ_ski_ramp,"max: no longer walkable (walk 0, jump 0.999)"
+champ_trampoline,"16x: collider drifts from visual (29% cells vs 15% at 1x) / 16x: no longer walkable (walk 0, jump 0) / max: collider drifts from visual (29% cells vs 15% at 1x) / max: no longer walkable (walk 0, jump 0)"
+cloud_cloud_shelf,16x: collider drifts from visual (61% cells vs 29% at 1x) / max: collider drifts from visual (61% cells vs 29% at 1x)
+crumb_bread_loaf,"max: no longer walkable (walk 0, jump 0.003)"
+crumb_cookie_spiral,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+crumb_pie_hill,"16x: no longer walkable (walk 0.035, jump 1) / max: no longer walkable (walk 0, jump 0.082)"
+crumb_recipe_book_ramp,"max: no longer walkable (walk 0, jump 0.995)"
+crumb_tea_towel_slope,"max: no longer walkable (walk 0, jump 0.999)"
+dune_dune_ridge,"max: no longer walkable (walk 0.321, jump 1)"
+dune_shape_stepping_stones,16x: texture stretches (density 0.82) / max: texture stretches (density 0.80)
+dune_smooth_pyramid,"max: no longer walkable (walk 0, jump 0.997)"
+dune_step_pyramid,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+dune_ziggurat_tier,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+fold_book_stack,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+fold_empress_kirigami,1x: crossing surfaces 0.22%
+fold_folded_mountain,"max: no longer walkable (walk 0, jump 0.997)"
+fold_w4_concertina_stair,"max: no longer walkable (walk 0, jump 0)"
+fold_w4_open_book,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+fold_w4_palette,16x: collider drifts from visual (14% cells vs 0% at 1x) / max: collider drifts from visual (14% cells vs 0% at 1x)
+fold_w4_valley,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+fold_w4_zigzag,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+frost_ice_sculpture,16x: collider drifts from visual (65% cells vs 53% at 1x) / max: collider drifts from visual (65% cells vs 53% at 1x)
+frost_ski_fence,min: collider drifts from visual (81% cells vs 59% at 1x)
+frost_sled_chute,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+fun_crumble_champ_chunk,16x: collider drifts from visual (41% cells vs 16% at 1x) / max: collider drifts from visual (41% cells vs 16% at 1x)
+gear_dune_feather_fan,min: crossing surfaces 7.10% / 1x: crossing surfaces 7.04% / max: crossing surfaces 7.06%
+gloom_grave_mound,"max: no longer walkable (walk 0, jump 0.007)"
+gulch_corral_fence,max: collider drifts from visual (23% cells vs 0% at 1x)
+meadow_pumpkin,max: collider drifts from visual (42% cells vs 27% at 1x)
+mv_frost_crampon_shrine,"max: no longer walkable (walk 0, jump 0)"
+realm_cobble_road,16x: collider drifts from visual (18% cells vs 0% at 1x) / max: collider drifts from visual (18% cells vs 0% at 1x)
+realm_earthwork,"max: no longer walkable (walk 0, jump 0.999)"
+realm_mushroom_ring,16x: collider drifts from visual (28% cells vs 6% at 1x) / max: collider drifts from visual (28% cells vs 6% at 1x)
+realm_shape_stepping_stones,16x: texture stretches (density 0.82) / max: texture stretches (density 0.80)
+star_crystal_spire,16x: collider drifts from visual (52% cells vs 32% at 1x) / max: collider drifts from visual (52% cells vs 32% at 1x)
+star_half_moon,"16x: no longer walkable (walk 0, jump 1) / max: no longer walkable (walk 0, jump 0)"
+sticker_book,16x: collider drifts from visual (58% cells vs 42% at 1x) / max: collider drifts from visual (58% cells vs 42% at 1x)
+stomp_giant_toy_car,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+suit_bramble,16x: collider drifts from visual (31% cells vs 1% at 1x) / max: collider drifts from visual (31% cells vs 1% at 1x)
+suit_pillbug,min: crossing surfaces 0.27% / 1x: crossing surfaces 0.27% / max: crossing surfaces 0.27%
+terrain_ribbon,max: crossing surfaces 0.27%
+tide_anchor_chain,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"
+tide_bubble_column,16x: collider drifts from visual (62% cells vs 27% at 1x) / max: collider drifts from visual (62% cells vs 27% at 1x)
+tide_sand_cay,"16x: no longer walkable (walk 0.01, jump 1) / max: no longer walkable (walk 0, jump 1)"
+tide_tide_pool,16x: collider drifts from visual (26% cells vs 11% at 1x) / max: collider drifts from visual (26% cells vs 11% at 1x)
+tower,min: crossing surfaces 0.54%
+trampoline,max: crossing surfaces 0.20%
+volt_facade_corner,min: collider drifts from visual (17% cells vs 1% at 1x)
+volt_solar_array,"16x: no longer walkable (walk 0, jump 0) / max: no longer walkable (walk 0, jump 0)"

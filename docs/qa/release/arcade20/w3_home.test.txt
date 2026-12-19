@@ -1,0 +1,11 @@
+PASS counts: 680 checked, 0 bad (2 ms)
+PASS models: 2008 checked, 0 bad (8356 ms)
+PASS showcase: 68 checked, 0 bad (1108 ms)
+PASS decorate: 13 checked, 0 bad (185 ms)
+PASS fishing: 2 checked, 0 bad (577 ms)
+PASS bugs_dig_garden: 3 checked, 0 bad (281 ms)
+PASS village: 12 checked, 0 bad (211 ms)
+PASS days_and_save: 6 checked, 0 bad (247 ms)
+
+[w3_home] PASS: 8/8 sections pass
+{"counts":{"checked":680,"bad":0,"ms":2},"models":{"checked":2008,"bad":0,"ms":8356},"showcase":{"checked":68,"bad":0,"ms":1108},"decorate":{"checked":13,"bad":0,"ms":185},"fishing":{"checked":2,"bad":0,"ms":577},"bugs_dig_garden":{"checked":3,"bad":0,"ms":281},"village":{"checked":12,"bad":0,"ms":211},"days_and_save":{"checked":6,"bad":0,"ms":247}}

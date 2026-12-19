@@ -1,0 +1,10 @@
+PASS roster: 146 checked, 0 bad (0 s)
+PASS drive: 146 checked, 0 bad (8 s)
+PASS feel: 23 checked, 0 bad (1 s)
+PASS variety: 855 checked, 0 bad (0 s)
+PASS water: 146 checked, 0 bad (2 s)
+PASS migrate: 50 checked, 0 bad (1 s)
+PASS systems: 16 checked, 0 bad (0 s)
+PASS showcase: 2 checked, 0 bad (0 s)
+
+[w3_vehicles] PASS: 1384 checks in 8 sections, 0 bad (146 vehicles, 15 classes)

@@ -1,0 +1,8 @@
+defs with text props: 865; in-world text surfaces (prop text reaches a canvas): 22
+  signpost[text,title] logic_display[label] hub_portal[label] link_door[label] hub_banner[text] counter_display[label] var_display[label] entry_point[name] progress_door[label] home_plot[name] home_shop[name] home_museum[name] home_spot[name] ch_record_board[course] ch_course_sign[text] md_goal_zone[label] md_score_zone[name] md_seller[name] pz_scoreboard[title] star_holo_sign[text,title] volt_neon_sign[text,title] volt_neon_gate[text]
+showcase texts on text surfaces: 296
+[qa-lock] fx_signs.mjs: waiting for a heavy-test slot (2 busy: 10 v2_shell.browser.mjs 2026-12-18T20:31:27.989Z | 7 p3_kart.mjs 2026-12-18T20:31:39.604Z)
+[qa-lock] fx_signs.mjs: got slot0 after 10 s
+browser: 396 surface builds (long / medium at x1 and x2.5 + 296 showcase texts), 0 with overflow / squash / silent cuts, 218 ellipsized (readable)
+
+[fx_signs] PASS: 752 checks passed, 0 failed; 22 text surfaces of 865 defs with text props; 296 showcase texts; browser 396 builds, 0 bad, 218 ellipsized

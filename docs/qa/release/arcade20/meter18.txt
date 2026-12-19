@@ -1,0 +1,57 @@
+{
+  before: [ '264,814', '264,814' ],
+  after: [ '264,814', '264,814' ],
+  away: [ '264,814', '0' ],
+  total: 'Parts\n' +
+    '104 / 6,000\n' +
+    'Suggested for load time. Larger areas are allowed.\n' +
+    'Moving things\n' +
+    '0 / 500\n' +
+    'Simulation time\n' +
+    'Sculpt patches\n' +
+    '0 / 96\n' +
+    'Collision memory\n' +
+    'Rules\n' +
+    '0 / 400\n' +
+    'Rule checks each frame\n' +
+    'Browser storage used\n' +
+    '0.00 MB / 4.50 MB\n' +
+    'Browser quota (about 5 MB)\n' +
+    'Triangles in this area\n' +
+    '264,814\n' +
+    'In camera view ≈\n' +
+    '0\n' +
+    'The bar shows the share in view. There is no area triangle cap. Counts include whole models even when partly hidden. Shadows, effects and active enemies also affect frame rate.\n' +
+    'Largest totals by piece type\n' +
+    'Flowers × 5\n' +
+    '88,400\n' +
+    'Bounder Toad × 1\n' +
+    '8,520\n' +
+    'Plank Bridge × 1\n' +
+    '7,512\n' +
+    'Spitter × 2\n' +
+    '7,504\n' +
+    'Wobbler × 2\n' +
+    '7,184\n' +
+    'Cloud × 3\n' +
+    '6,840\n' +
+    'Largest individual pieces\n' +
+    'Flowers\n' +
+    '17,680\n' +
+    'Flowers\n' +
+    '17,680\n' +
+    'Flowers\n' +
+    '17,680\n' +
+    'Flowers\n' +
+    '17,680\n' +
+    'Flowers\n' +
+    '17,680\n' +
+    'Bounder Toad\n' +
+    '8,520\n' +
+    '\n' +
+    'For big worlds, playtest the busiest view. Separately loaded areas keep interiors and distant districts out of the current scene.',
+  overflow: 0,
+  lines: 288,
+  meter: '1 fps p95 12.4 ms\nSlowest 12.4 ms\n71 draws 70,412 triangles',
+  hidden: true
+} []

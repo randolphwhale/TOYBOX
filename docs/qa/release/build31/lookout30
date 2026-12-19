@@ -1,0 +1,19 @@
+first nest 1 2 true
+first rack 3 2 true
+first beacon 0 3 true
+first supplies 0 3 true
+first relay 1 3 true
+first cover 0 3 false
+first sidestep 1 3 true
+first switch 0 3 false
+first pulse 0 3 false
+free nest 1 2 true
+free rack 3 2 true
+free beacon 0 3 true
+free supplies 0 3 true
+free relay 1 3 true
+free cover 0 3 false
+free sidestep 1 3 true
+free switch 0 3 false
+free pulse 0 3 false
+errors 0

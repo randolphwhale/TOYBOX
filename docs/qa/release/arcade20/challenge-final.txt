@@ -1,0 +1,18 @@
+
+[w3_challenge] FAIL: 100 ch_ parts, 24 new clockwork (40 total), 126 parts played, 6 showcase courses; 16 problems
+top offenders:
+  - cw_bobwing.stompLift has no tip
+  - cw_penduloon.stompLift has no tip
+  - cw_flitter.stompLift has no tip
+  - cw_plumbob.stompLift has no tip
+  - cw_wallcreep.stompLift has no tip
+  - cw_stalacto.stompLift has no tip
+  - cw_railbug.stompLift has no tip
+  - cw_onoff_imp.stompLift has no tip
+  - cw_flipshell.stompLift has no tip
+  - cw_swellfish.stompLift has no tip
+  - cw_metrognome.stompLift has no tip
+  - cw_arcfin.stompLift has no tip
+  - cw_bellyjelly.stompLift has no tip
+  - cw_mirrormite.stompLift has no tip
+  - cw_hopsync.stompLift has no tip

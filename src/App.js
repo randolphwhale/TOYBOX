@@ -1,0 +1,493 @@
+import {SlingFlight} from './gfx/slingFlight.js';
+import {guides} from './gfx/playDiagnostics.js';
+import {room} from './game/Areas.js';
+import {showMakerPins} from './gfx/makerPins.js';
+import * as THREE from 'three';
+import { LevelStore, unminifyLevel } from './core/LevelStore.js';
+import { registry } from './registry.js';
+import { kit } from './gfx/meshkit.js';
+import { createEnvironment } from './gfx/environment.js';
+import { Particles } from './gfx/particles.js';
+import { sfx } from './audio/Sfx.js';
+import { sampleLevel } from './sampleLevel.js';
+import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
+import { getBindings } from './input/Bindings.js';
+import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
+import { isBuiltin, makeEditCopy } from './games/index.js';
+import { saveGame } from './game/GameProject.js';
+
+// P3 (CONTRACTS3 20): the play engine (World, Hud, PauseOverlay, GameRunner, hub travel) is the lazy chunk assets/play.js
+// (src/play/bundle.js). loadPlayChunk() -> Promise<namespace>; PLAY is set once it has landed. main.js starts the fetch at boot;
+// App builds this.hud / this.pause on arrival (null before), and enterPlay / travel / playGame wait for it behind a loading pill.
+let PLAY = null, playP = null;
+export function loadPlayChunk() {
+  if (PLAY) return Promise.resolve(PLAY);
+  return (playP ||= import('./play/bundle.js').then((m) => (PLAY = m), (e) => { playP = null; throw e; }));
+}
+export const playReady = () => !!PLAY;
+// small "Loading ..." pill (same look as the boot pill), shown only when a wait lasts past 150 ms
+function waitPill(text, p) {
+  let el = null; const t = setTimeout(() => { try { el = document.createElement('div'); el.className = 'tb-loadpill'; el.setAttribute('role', 'status'); el.textContent = text; document.body.appendChild(el); } catch (e) {} }, 150);
+  const done = () => { clearTimeout(t); try { el?.remove(); } catch (e) {} };
+  p.then(done, done); return p;
+}
+
+// W5a-FRONT: unified player settings 'toybox.settings.v1' (V3_WAVE5 2.1 Settings). Read in try / catch with an in-memory fallback
+// (localStorage may throw); the older per-system keys (toybox.controls.v1, toybox.camera.v1, toybox.audio.v1) stay where they are and
+// keep their own owners: this store only holds what had no home (display, game options, assist defaults).
+//   readSettings() -> full settings (defaults filled) ; writeSettings(patch) -> merged settings (section-wise merge, persisted)
+//   App.applySettings(s) applies them (renderer quality, HUD scale, reduce motion, move tips, speedrun timer) and runs at boot.
+// Other modules read the live values from data attributes on <html> (no import needed): data-tb-reduce-motion, data-tb-move-tips
+// ('level'|'on'|'first'|'off'), data-tb-speedrun, data-tb-hud-scale, and the CSS var --tb-hud-scale.
+export const SETTINGS_KEY = 'toybox.settings.v1';
+export const DEFAULT_SETTINGS = {
+  display: { quality: 'high', shadows: 'high', scale: 1, hud: 1, makerPins:false, bodyGuide:false, frameMeter:false, reduceMotion: false },
+  game: { moveTips: 'level', speedrun: false, assist: { extraHearts: false, slowClock: false, skipAfter: 0 } },
+};
+let settingsMem = null;
+const mergeSettings = (a, b) => { const o = { ...a }; for (const k of Object.keys(b || {})) { const v = b[k]; o[k] = v && typeof v === 'object' && !Array.isArray(v) && a[k] && typeof a[k] === 'object' ? mergeSettings(a[k], v) : v; } return o; };
+export function readSettings() {
+  let raw = settingsMem;
+  try { const s = localStorage.getItem(SETTINGS_KEY); if (s) raw = JSON.parse(s); } catch (e) {}
+  return mergeSettings(DEFAULT_SETTINGS, raw && typeof raw === 'object' ? raw : {});
+}
+export function writeSettings(patch) {
+  const next = mergeSettings(readSettings(), patch || {}); next.v = 1; settingsMem = next;
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch (e) {}
+  return next;
+}
+const QUALITY = { high: { shadows: 'high', scale: 1 }, medium: { shadows: 'low', scale: 0.85 }, low: { shadows: 'off', scale: 0.7 } };
+export const qualityPreset = (q) => QUALITY[q] || null;
+const REDUCE_CSS = 'html[data-tb-reduce-motion] *, html[data-tb-reduce-motion] *::before, html[data-tb-reduce-motion] *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }\n'
+  + 'html[data-tb-hud-scale] #ui .hud { inset: auto; left: 0; top: 0; width: calc(100vw / var(--tb-hud-scale, 1)); height: calc(100vh / var(--tb-hud-scale, 1)); zoom: var(--tb-hud-scale, 1); }';
+
+// Integrator owns. Renderer/scene/level ownership and the Edit <-> Play switch.
+export class App {
+  constructor(container, uiRoot) {
+    this.container = container; this.uiRoot = uiRoot;
+    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true }));
+    r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    container.appendChild(r.domElement);
+    installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
+    this.env = createEnvironment(this.scene, r);
+    this.particles = new Particles(this.scene);
+    this.store = new LevelStore(this.loadInitialLevel());
+    // G0.5: the editor is a lazy chunk (assets/editor.js). The shell (renderer, sky, HUD, pause) paints first; loadEditor() builds the
+    // Editor when its chunk lands (main.js starts the fetch at once). Until then this.editor is null: play / travel / backdrop work
+    // without it (the level lives in this.store), and the editor is activated on arrival when the app is in edit mode.
+    this.editor = null; this.editorReady = null;
+    this.hud = null; this.pause = null; // built by loadPlay() when assets/play.js lands
+    if (PLAY) this._buildPlayUi();
+    this.mode = 'edit'; this.world = null;
+    // W7-01: Attic trip ({hubLevel, spawn, yaw, carry, label} while you play a level entered from a hub_portal) and the
+    // loadout that arrived through a Level Link (re-given on restart). See travel() / leavePlay().
+    this.trip = null; this.arrival = null; this._travelling = false;
+    // v3 (CONTRACTS3.md section 7): the running GameProject, if any. Its save api reaches every World as deps.save (ctx.save).
+    // this.front: a game's title / file select / map backdrop ({t, center, r, h}): a World is built but not simulated; the camera circles.
+    this.runner = null; this.front = null;
+    // W5a-FRONT: the play-first front end (src/front/**, chunk front.js): title, main menu, Game Select, Settings, Credits, first run.
+    // this.frontEnd is the Front instance (this.front already names a game's backdrop, see showBackdrop). mode 'front': the front end
+    // owns the screen and nothing simulates (no editor, no World); once the backdrop level is live the mode is 'play' with this.front set.
+    this.frontEnd = null;
+    try { this.applySettings(readSettings(), { boot: true }); } catch (e) { console.warn('[settings]', e); }
+    this.env.setSky(this.store.getLevel().settings.sky);
+    this.store.on('settings', (s) => this.env.setSky(s.sky));
+    this.store.on('reset', (l) => this.env.setSky(l.settings.sky));
+    addEventListener('resize', () => this.resize()); this.resize();
+    // Tab leaves play (not from under a panel: only the pause menu or nothing may be open). p2_tabpick: a tap is ONE clean switch.
+    // The Editor's own window keydown listener runs after this one on the SAME event and saw a fresh Tab in an active editor: it
+    // started play again at once (tap = silent restart at the start, hold = the repeat came back to the editor). The event is marked
+    // as consumed (Editor.onKey skips it); auto-repeats never switch (the Tab that entered play is still held when play starts).
+    // In a built game (GameRunner) Tab does nothing: players leave a level from the pause menu (no Tab hint / key row is shown there).
+    addEventListener('keydown', (e) => { if (this.mode === 'play' && e.code === 'Tab') { e.preventDefault(); if (e.repeat || e._tbTabUsed) return; if (this.front || this.runner?.menuOpen || this._travelling || (this.runner && !this.runner.disposed)) return; const t = uiTop(); if (t && t.id !== 'pause' && t.id !== 'resume') return; e._tbTabUsed = true; this.leavePlay(); } });
+    // F2: Esc, pointer-lock loss and the pointer itself are owned by src/input/uiStack.js (one modal stack for every panel, overlay
+    // and screen). Esc closes the top modal; with nothing open it pauses (an unexpected lock loss too). These hooks tell it when.
+    configureUi({
+      canvas: () => this.renderer.domElement,
+      inPlay: () => this.mode === 'play' && !!this.world && !this.front,
+      canPause: () => !this.world?.finished && !this._travelling && !this._inMenu(),
+      wantLock: () => { try { return getBindings().scheme !== 'th'; } catch (e) { return true; } },
+      pause: () => this.pauseGame(),
+    });
+    this.clock = new THREE.Clock();
+    r.setAnimationLoop(() => this.frame());
+  }
+  // Promise<App>: the play chunk (assets/play.js) is in and this.hud / this.pause exist
+  loadPlay() {
+    if (PLAY && this.hud) return Promise.resolve(this);
+    return loadPlayChunk().then(() => { if (!this.hud) this._buildPlayUi(); return this; });
+  }
+  _buildPlayUi() {
+    const uiRoot = this.uiRoot;
+    this.hud = new PLAY.Hud(uiRoot);
+    this.pause = new PLAY.PauseOverlay(uiRoot, { onResume: () => this.resume(), onRestart: () => this.restartPlay(), onExit: () => this.leavePlay(), exitLabel: () => (this.runner && !this.runner.disposed ? this.runner.exitLabel() : this.trip ? 'Back to the Attic' : this._returnFront ? 'Back to the menu' : 'Back to editor') });
+  }
+  // Promise<Editor>: imports the editor chunk (or takes the already imported module) and builds the Editor once.
+  loadEditor(modP = import('./editor/Editor.js')) {
+    if (this.editorReady) return this.editorReady;
+    this.editorReady = Promise.resolve(modP).then(({ Editor }) => {
+      try { performance.mark('tb:editor-chunk'); } catch (e) {}
+      const r = this.renderer;
+      this.editor = new Editor({ renderer: r, scene: this.scene, camera: this.camera, canvas: r.domElement, uiRoot: this.uiRoot, store: this.store, registry, kit, env: this.env, onPlay: (o) => this.enterPlay(o) });
+      if (this.mode === 'edit') this.editor.activate();
+      else if (this.mode === 'front' || this.frontEnd?.visible) { try { this.editor.deactivate(); } catch (e) {} } // built behind the front end: stays hidden
+      // P3: the editor's DOM (top bar, palette, panels) paints and takes input before the first 3D frame of the level, which
+      // compiles every shader program at once (seconds under software GL); the canvas keeps the shell's sky until then: the first
+      // frame after the build skips the scene render (the DOM paints) and the scene renders from 60 ms after that frame on
+      if (!this._firstScene) { this._firstScene = true; this._sceneHold = 1; }
+      try { performance.mark('tb:editor-built'); } catch (e) {}
+      return this.editor;
+    });
+    this.editorReady.catch((e) => { console.error('[App] editor chunk', e); this.editorReady = null; });
+    return this.editorReady;
+  }
+  loadInitialLevel() {
+    try {
+      const s = localStorage.getItem('toybox.autosave');
+      if (s) { let o = JSON.parse(s); if (o && !Array.isArray(o.parts) && Array.isArray(o.p)) o = unminifyLevel(o); const v = LevelStore.validate(o); if (v.level.parts.length) return v.level; }
+    } catch (e) {}
+    return structuredClone(sampleLevel);
+  }
+  resize() { this._pauseFrame=null; const w = this.container.clientWidth, h = this.container.clientHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
+  // a game front-end screen (title, files, map, level clear, credits) owns the keys and the mouse
+  _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
+  enterPlay(opts) {
+    if (this.mode === 'play') return;
+    // HOOKS3 (0C lazy chunks): never build a World with stub defs
+    const lvl0 = opts?.level || this.store.getLevel();
+    if (!registry.isReady(lvl0) || !this.hud) {
+      if (this._playWait) return; this._playWait = true;
+      const ready = registry.isReady(lvl0) ? Promise.resolve() : registry.ensureFor(lvl0);
+      waitPill(this.hud ? 'Loading parts\u2026' : 'Getting play mode ready\u2026', Promise.all([ready, this.loadPlay()])).catch((e) => console.error('[App] play chunk', e))
+        .finally(() => { this._playWait = false; if (this.hud) this.enterPlay(opts); else { try { this.editor?.ui?.toast?.('Could not load play mode. Try again.', 'bad', 3000); } catch (e) {} } });
+      return;
+    }
+    sfx.unlock();
+    if (!opts?.travel) { this.trip = null; this.arrival = null; this._returnFront = opts?.toFront || null; if (this.runner) { try { this.runner.dispose(); } catch (e) {} this.runner = null; } } // a normal Play from the editor ends any Attic trip / game; W5a-FRONT: opts.toFront = the front-end screen to come back to
+    this.editor?.deactivate(); this.mode = 'play';
+    this._startWorld(opts);
+    this.lock();
+  }
+  _startWorld(opts) {
+    this.ghostCapture = null;
+    this.canRecordGhost = !!this.editor && !opts?.level && !opts?.travel && !this._returnFront && !this.runner;
+    try { const l = opts?.level || this.store.getLevel(); if (!registry.isReady(l)) console.warn('[App] world built before its chunks loaded'); } catch (e) {} // 0C diagnostics
+    // opts.level: play this level instead of the editor's (game levels never replace what you are editing)
+    if(opts?.level?.settings?.sky)this.env.setSky(opts.level.settings.sky,true);
+    const playLevel=structuredClone(opts?.level || this.store.getLevel());
+    const board=window.__tbGameBoard;
+    if(!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
+      playLevel.ext??={};playLevel.ext.threadPreview={...structuredClone(board.currentGame().options.threads),testLevel:board.editingLevel()};
+    }
+    const tables=!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.learnsets;
+    if(tables){playLevel.ext??={};playLevel.ext.battle??={};playLevel.ext.battle.learnsets=structuredClone(tables)}
+    this.world = new PLAY.World(playLevel, { scene: this.scene, renderer: this.renderer, camera: this.camera, dom: this.renderer.domElement, registry, kit, sfx, particles: this.particles, hud: this.hud, env: this.env, onExit: () => this.leavePlay(), save: this.runner?.save || opts?.areaSave || undefined });
+    showMakerPins(this.world,this.makerPinsAllowed() && readSettings().display.makerPins);
+    this.hud.attach(this.world.ctx, { onRestart: () => this.restartPlay(), onExit: () => this.leavePlay(), onPause: () => this.pauseGame(), noWinCard: !!(this.runner && !this.runner.disposed) });
+    if (opts?.spawnAt) {
+      const p = this.world.ctx.player;
+      p.teleport(opts.spawnAt); if (opts.spawnYaw != null) p.yaw = opts.spawnYaw;
+      this.world.ctx.game.setCheckpoint?.(opts.spawnAt.clone(), p.yaw);
+      this.world.ctx.camera?.snapBehind?.();
+    }
+    this._afterStart();
+    if (this.runner && !this.runner.disposed) {
+      try { this.runner.attachWorld(this.world); } catch (e) { console.error('[game] attach', e); }
+      // p2_tabpick: hud.attach ran before attachWorld set ctx.gameInfo, so its "Tab: back" hint showed in a built game, where Tab does nothing
+      try { this.hud.tabhint?.classList.add('tb-hidden'); } catch (e) {}
+    }
+  }
+  // W7-01: re-give a Level Link loadout, and while on an Attic trip relabel the way out
+  _afterStart() {
+    const ctx = this.world?.ctx; if (!ctx) return;
+    if (this.arrival?.carry) { try { PLAY.restoreCarry(ctx, this.arrival.carry); } catch (e) { console.error('[hub carry]', e); } }
+    try { PLAY.hubUI().trip(this.trip ? '\u2190 Tab / pause menu: back to the Attic' : null); } catch (e) {}
+    try { const lab = this.runner && !this.runner.disposed ? ((t) => t[0].toLowerCase() + t.slice(1))(this.runner.exitLabel()) : this.trip ? 'back to the Attic' : this._returnFront ? 'back to the menu' : null; this.hud.setExitLabel?.(lab); } catch (e) {}
+    try { orderWorldDepth(this.world); } catch (e) {} // fx_overlap: no-op when the static batcher already ordered this world
+    // exact level bounds for shadows / fog / far plane (V2-11): the play root only, never editor helpers
+    try { const root = this.world?.root; if (root && this.env?.fitLevel) { root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(root); if(this.world._batch?.bounds)b.union(this.world._batch.bounds); this.env.fitLevel(b.isEmpty() ? null : b); } } catch (e) {}
+    if (this.trip) {
+      try {
+        ctx.events?.on?.('win', () => setTimeout(() => {
+          const b = this.uiRoot?.querySelector?.('.hud-win .hud-winbtns .tb-act.primary');
+          if (b && this.trip) b.innerHTML = b.innerHTML.replace(/Back to editor/, 'Back to the Attic');
+        }, 0));
+      } catch (e) {}
+    }
+  }
+  // Leave play from the HUD / pause menu / Tab: back to the Attic when this level was entered from one, else to the editor.
+  leavePlay() {
+    if (this.mode === 'play' && this.runner && !this.runner.disposed && !this._travelling) { if (this.front || this.runner.menuOpen) return; this.pause.hide(); this.runner.leaveLevel(); return; }
+    if (this.mode === 'play' && this.trip && !this._travelling) { this.pause.hide(); this.lock(); this.returnToHub(); return; }
+    this.exitPlay();
+  }
+  returnToHub() {
+    const t = this.trip; if (!t?.hubLevel) { this.trip = null; this.exitPlay(); return false; }
+    this.trip = null;
+    const at = Array.isArray(t.spawn) ? new THREE.Vector3(t.spawn[0], t.spawn[1] + 0.05, t.spawn[2]) : null;
+    // a Level Link trip brings home what you carry now; a portal trip gives back what you had when you left
+    let carry = t.carry; if (this.arrival?.carry && this.world?.ctx) { try { carry = PLAY.snapshotCarry(this.world.ctx); } catch (e) {} }
+    return this.travel(t.hubLevel, { carry, spawnAt: at, spawnYaw: t.yaw, title: 'The Attic', sub: 'Welcome back!', color: 0xd9503f, home: true });
+  }
+  // W7-01 Level travel (hub portals, link doors): swap the level behind a curtain without leaving play mode or pointer lock.
+  // v3: o.game (GameRunner) plays the level without putting it into the editor.
+  // o: {carry (snapshotCarry json), trip ({hubLevel, spawn, yaw, carry, label}: starts an Attic trip unless one is running),
+  //     spawnAt (Vector3), spawnYaw, title, sub, color}. The new level replaces the editor's level (Ctrl+Z in the editor undoes).
+  travel(level, o = {}) {
+    if (this._travelling) return false;
+    const v = LevelStore.validate(structuredClone(level));
+    if (!v.level.parts.length) { try { this.world?.ctx?.game?.toast?.('That level is empty'); } catch (e) {} return false; }
+    // HOOKS3 (0C lazy chunks): hub portals / link doors / game levels into a lazy franchise wait for its chunk
+    if (!registry.isReady(v.level) || !this.hud) { if (this._travelWait) return false; this._travelWait = true; waitPill('Loading\u2026', Promise.all([registry.ensureFor(v.level), this.loadPlay()])).catch((e) => console.error('[travel]', e)).finally(() => { this._travelWait = false; if (this.hud) this.travel(level, o); }); return true; }
+    if (o.trip && !this.trip) this.trip = o.trip;
+    this._travelling = true;
+    const cur = PLAY.curtain();
+    const swap = () => {
+      try {
+        this.arrival = o.carry ? { carry: o.carry } : null;
+        try { PLAY.hubUI().prompt(null); } catch (e) {}
+        if (this.mode === 'play') { this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this.particles.clear(); closeAllModals('play'); }
+        this._clearFront();
+        if (!o.game&&!o.areaSave) { if (this.editor) this.editor.replaceLevel(v.level, o.home ? 'Back to the Attic' : 'Travel to ' + (v.level.name || 'level')); else this.store.load(v.level); }
+        const opts = { travel: true, spawnAt: o.spawnAt || null, spawnYaw: o.spawnYaw, level: o.game||o.areaSave ? v.level : null,areaSave:o.areaSave };
+        if (this.mode === 'play') { this._startWorld(opts); this.lock(); } else this.enterPlay(opts);
+        try { this.env.setSky(v.level.settings?.sky); } catch (e) {}
+        const got = o.carry ? PLAY.carrySummary(o.carry) : '';
+        if (got && !o.home) { try { this.world?.ctx?.game?.toast?.('Brought along: ' + got); } catch (e) {} }
+      } catch (e) { console.error('[travel]', e); }
+      if(!o.flight){this._travelling = false; cur.reveal();}
+    };
+    if(o.flight&&this.world&&this.mode==='play'){
+      this._sling=new SlingFlight(this,o.flight,swap);return true;
+    }
+    o.flight=null;
+    cur.cover({ title: o.title || v.level.name, sub: o.sub || '', color: o.color, carry: o.carry && !o.home ? PLAY.carrySummary(o.carry) : '', fast: this.mode !== 'play' }).then(swap, swap);
+    return true;
+  }
+  // v3: play a whole GameProject (src/game/GameRunner.js drives title -> file select -> levels via travel()). Returns the runner.
+  // Returns null (and starts the game once it lands) while assets/play.js is still loading.
+  playGame(game, opts = {}) {
+    if (!this.hud) { if (!this._gameWait) { this._gameWait = true; waitPill('Getting play mode ready\u2026', this.loadPlay()).catch((e) => console.error('[game] play chunk', e)).finally(() => { this._gameWait = false; if (this.hud) this.playGame(game, opts); }); } return null; }
+    try { this.runner?.dispose(); } catch (e) {}
+    // W5a-FRONT: opts.toFront ('games' | screen id): leaving the game returns to that front-end screen instead of the editor
+    const onExit = () => { try { this.runner?.dispose(); } catch (e) {} this.runner = null; opts.onExit?.(); if (opts.toFront) this.showFront(opts.toFront); else this.exitPlay(); };
+    this.runner = new PLAY.GameRunner(this, game, { ...opts, onExit });
+    try { this.runner.boot(); } catch (e) { console.error('[game]', e); }
+    return this.runner;
+  }
+  // v3 game front end: show `level` (JSON, or null for none) behind the title / file select / map screens. Builds a World without HUD
+  // and never simulates it: the camera circles the level's start. Enters play mode (editor hidden) if needed.
+  showBackdrop(level) {
+    try { document.exitPointerLock?.(); } catch (e) {}
+    try { PLAY.hubUI().hide(); } catch (e) {}
+    if (this.mode === 'play') { this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this._clearFront(); this.particles.clear(); closeAllModals('play'); }
+    else { sfx.unlock?.(); this.editor?.deactivate(); this.mode = 'play'; this.trip = null; this.arrival = null; }
+    // the backdrop World lives in front.world, never in this.world: play-time pollers (stickers, HUD, hub prompts) must not see it
+    this.front = { t: 0, center: new THREE.Vector3(), r: 16, h: 7, level: null, world: null };
+    if (!level) { try { this.env.setSky('day'); } catch (e) {} return; }
+    const v = LevelStore.validate(structuredClone(level)); this.front.level = v.level;
+    const build = () => {
+      const f = this.front; if (!f || f.level !== v.level || f.world) return;
+      try {
+        const world = (f.world = new PLAY.World(structuredClone(v.level), { scene: this.scene, renderer: this.renderer, camera: this.camera, dom: this.renderer.domElement, registry, kit, sfx, particles: this.particles, hud: null, env: this.env, onExit: () => {}, save: this.runner?.save || undefined }));
+        if (world.input) world.input.enabled = false;
+        // Door labels depend on a live save. On the rotating menu backdrop
+        // they would show placeholder text and obscure the start button.
+        for (const e of world.entities) e.object3D?.traverse(o => {
+          if (o.isSprite && o.name === 'plaque') o.visible = false;
+        });
+        const sp = world.spawnPoint?.pos || world.ctx?.player?.pos; if (sp) this.front.center.copy(sp);
+        // frame the level: radius from the parts' spread around the start (clamped), height a third of it
+        let far = 0; for (const p of v.level.parts) { const d = Math.hypot((p.pos[0] || 0) - this.front.center.x, (p.pos[2] || 0) - this.front.center.z); if (d < 80) far = Math.max(far, d); }
+        this.front.r = Math.max(9, Math.min(30, far * 0.55 + 6)); this.front.h = this.front.r * 0.42;
+        this.front.t = (world.ctx?.player?.yaw || 0) + Math.PI;
+        this.env.setSky(v.level.settings?.sky);
+      } catch (e) { console.error('[game backdrop]', e); f.world = null; }
+    };
+    if (registry.isReady(v.level)) build(); else registry.ensureFor(v.level).then(build, () => {});
+  }
+  _clearFront() { const w = this.front?.world; if (w) { try { w.dispose(); } catch (e) { console.error(e); } } this.front = null; }
+  _frontFrame(dt) {
+    const f = this.front;
+    if (f.replay && f.world) { f.replay(f.world,dt); return; }
+    f.t += dt * 0.07;
+    const c = f.center; const bob = Math.sin(f.t * 2.3) * 0.6;
+    this.camera.position.set(c.x + Math.sin(f.t) * f.r, c.y + f.h + bob, c.z + Math.cos(f.t) * f.r);
+    this.camera.lookAt(c.x, c.y + 1.4, c.z);
+    // keep pickups and the hero alive-looking without simulating anything
+    const w = f.world; if (w) for (const e of w.entities) { const n = e.spinNode; if (n && !e.collected) n.rotation.y += dt * (e.spinRate || 2); }
+  }
+  // the pause card is a pointer modal: opening it frees the mouse (uiStack), closing it gives the pointer back (or a click-to-resume chip)
+  makerPinsAllowed() {
+    return !this.runner || this.runner.disposed || this.runner.game?.options?.allowMakerPins === true;
+  }
+  pauseGame() { if (this.mode !== 'play' || this.world?.finished || this.pause.visible) return; this.pause.show(); }
+  restartPlay() {
+    if (!this.world || this.front) return;
+    this.ghostCapture = null; this.world.restart(); try { PLAY.applyLevelStart(this.world.ctx); } catch (e) {}
+    if (this.arrival?.carry) { try { PLAY.restoreCarry(this.world.ctx, this.arrival.carry); } catch (e) { console.error(e); } }
+    if (this.runner && !this.runner.disposed) { try { this.runner.attachWorld(this.world); } catch (e) { console.error('[game] attach', e); } }
+    // Closing the pause modal already queues a lock restoration. A second
+    // request can generate an unlock event that immediately reopens Pause.
+    const paused = this.pause.visible;
+    this.pause.hide();
+    if (!paused) this.lock();
+  }
+  // grab the pointer for play (gated by the modal stack: never under an open panel; no-op for two-hands players)
+  lock() { if (this.mode !== 'play' || uiAnyOpen()) return; try { if (getBindings().scheme === 'th') return; } catch (e) {} requestLock(); }
+  resume() { this.pause.hide(); } // closing the last modal re-grabs the pointer (uiStack)
+  exitPlay() {
+    this._sling?.finish();
+    this._pauseFrame=null;
+    if (this.mode !== 'play') return;
+    // W5a-FRONT: a level started from the front end (enterPlay {toFront}) goes back there, not to the editor
+    if (this._returnFront && !this.front && !this.runner) { const s = this._returnFront; this._returnFront = null; this.showFront(s); return; }
+    this._clearFront();
+    this.trip = null; this.arrival = null; try { PLAY.hubUI().hide(); this.hud.setExitLabel?.(null); } catch (e) {}
+    try { this.env?.fitLevel?.(null); } catch (e) {}
+    this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this.particles.clear();
+    this.mode = 'edit'; closeAllModals('play'); // nothing from play outlives it (stale panels would block the next world's input)
+    try { document.exitPointerLock?.(); } catch (e) {}
+    if (this.editor) this.editor.activate(); else this.loadEditor();
+    const capture = this.ghostCapture;
+    this.ghostCapture = null;
+    if (this.canRecordGhost && capture) capture.save(this.editor);
+    try { this.env.setSky(this.store.getLevel().settings.sky); } catch (e) {}
+  }
+  // ------------------------------------------------------------------ W5a-FRONT: front end, settings, quality
+  // attachFront(front): main.js hands over the Front it painted before the App existed (mode 'front': the editor stays hidden)
+  attachFront(front) { this.frontEnd = front; if (front?.visible && this.mode === 'edit') { this.editor?.deactivate?.(); this.mode = 'front'; } try { front.attach(this); } catch (e) { console.error('[front] attach', e); } }
+  // Promise<Front>: loads the front chunk (assets/front.js) when it is not in yet (share links, ?notitle and headless runs skip it at boot)
+  loadFront() {
+    if (this.frontEnd) return Promise.resolve(this.frontEnd);
+    return (this._frontP ||= import('./front/Front.js').then((m) => { if (!this.frontEnd) { const f = m.createFront(); this.frontEnd = f; f.attach(this); } return this.frontEnd; }, (e) => { this._frontP = null; throw e; }));
+  }
+  // leave whatever runs (game, level, editor) and show the front end on `screen` ('title' | 'menu' | 'games' | 'make' | 'settings' | ...)
+  showFront(screen = 'menu', o = {}) {
+    if (!this.frontEnd) { waitPill('Loading\u2026', this.loadFront()).then(() => this.showFront(screen, o), (e) => console.error('[front]', e)); return; }
+    if (this.runner) { try { this.runner.dispose(); } catch (e) {} this.runner = null; }
+    if (this.mode === 'play') {
+      try { PLAY.hubUI().hide(); this.hud.setExitLabel?.(null); } catch (e) {}
+      this.pause?.hide(); this.hud?.detach(); this.world?.dispose(); this.world = null; this._clearFront(); this.particles.clear(); closeAllModals('play');
+      this.trip = null; this.arrival = null; try { this.env?.fitLevel?.(null); } catch (e) {}
+    } else if (this.mode === 'edit') { this.editor?.deactivate(); }
+    try { document.exitPointerLock?.(); } catch (e) {}
+    this.mode = 'front';
+    this.frontEnd.show(screen, o);
+  }
+  // to: 'edit' (default: the editor) | 'none' (the caller starts a game / level itself right after)
+  hideFront(to = 'edit') {
+    this.frontEnd?.hide();
+    if (to !== 'edit') return;
+    if (this.mode === 'play') { this.exitPlay(); return; }
+    this.mode = 'edit'; this._clearFront();
+    if (this.editor) this.editor.activate(); else this.loadEditor();
+    try { this.env.setSky(this.store.getLevel().settings.sky); } catch (e) {}
+  }
+  // the front end's live diorama: a level behind the menus (needs play.js; the CSS diorama shows until it is in). null = none
+  frontBackdrop(level) {
+    const want = (this._frontBg = level || null);
+    const go = () => { if (this._frontBg !== want || !this.frontEnd?.visible || this.runner) return; if (this.mode !== 'front' && !(this.mode === 'play' && this.front)) return; this.showBackdrop(want); };
+    if (this.hud) go(); else this.loadPlay().then(go, () => {});
+  }
+  frontBackdropLive() { return !!this.front?.world; }
+  // Settings (pause card, front end): open the unified Settings screen over whatever runs; onClose when it closes
+  openSettings(o = {}) { return this.loadFront().then((f) => f.openOverlay('settings', o)); }
+  settings() { return readSettings(); }
+  setSettings(patch) { const s = writeSettings(patch); this.applySettings(s); return s; }
+  // renderer quality: shadows 'high' | 'low' | 'off', scale 0.5..1 (pixel ratio factor), fov 50..75 (camera.v1, read by the play camera)
+  setQuality(q = {}) {
+    const r = this.renderer;
+    if (q.scale != null) { const k = Math.max(0.5, Math.min(1, +q.scale || 1)); this._renderScale = k; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * k); this.resize(); }
+    if (q.shadows) {
+      const on = q.shadows !== 'off', type = q.shadows === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+      if (r.shadowMap.enabled !== on || r.shadowMap.type !== type) {
+        r.shadowMap.enabled = on; r.shadowMap.type = type; r.shadowMap.needsUpdate = true;
+        this.scene.traverse((o) => { const m = o.material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true; });
+      }
+    }
+    if (q.fov != null) { try { const k = 'toybox.camera.v1'; const c = JSON.parse(localStorage.getItem(k) || '{}') || {}; c.fov = Math.max(50, Math.min(75, +q.fov || 60)); c.v = 1; localStorage.setItem(k, JSON.stringify(c)); } catch (e) {} }
+  }
+  applySettings(s, o = {}) {
+    this._pauseFrame=null;
+    const d = s.display || {}, g = s.game || {};
+    showMakerPins(this.world,this.makerPinsAllowed() && d.makerPins);
+    this.showStats=!!d.frameMeter;this.bodyGuide=!!d.bodyGuide;
+    const pre = qualityPreset(d.quality);
+    this.setQuality({ shadows: pre ? pre.shadows : d.shadows, scale: pre ? pre.scale : d.scale });
+    try {
+      const de = document.documentElement, ds = de.dataset;
+      if (!document.getElementById('tb-settings-css')) { const st = document.createElement('style'); st.id = 'tb-settings-css'; st.textContent = REDUCE_CSS; document.head.append(st); }
+      const hud = Math.max(0.7, Math.min(1.4, +d.hud || 1));
+      if (Math.abs(hud - 1) > 0.001) { ds.tbHudScale = String(hud); de.style.setProperty('--tb-hud-scale', String(hud)); } else { delete ds.tbHudScale; de.style.removeProperty('--tb-hud-scale'); }
+      if (d.reduceMotion) ds.tbReduceMotion = ''; else delete ds.tbReduceMotion;
+      ds.tbMoveTips = g.moveTips || 'level';
+      if (g.speedrun) ds.tbSpeedrun = ''; else delete ds.tbSpeedrun;
+    } catch (e) {}
+  }
+  // I11 "Open this level in the editor" (pause card): a built-in game makes a one-level copy first (read-only originals); a maker's
+  // game opens on the Game Board with that level in the editor; a plain level goes back to the editor. Returns false if nothing to do.
+  editCurrentLevel({ showNotes = false } = {}) {
+    const r = this.runner;
+    if (!r || r.disposed) { if (this.mode === 'play' && !this.front) { this.leavePlay(); return true; } return false; }
+    const g = r.game, lid = r.cur?.levelId || null;
+    let target = g;
+    if (isBuiltin(g)) {
+      try { target = makeEditCopy(g, { scope: lid ? 'level' : 'game', id: lid }); } catch (e) { console.error('[edit copy]', e); return false; }
+      // A starter taken out of a campaign cannot require stars from the omitted levels.
+      if (showNotes && lid) target.unlocks = [];
+      if (!saveGame(target)) { try { this.world?.ctx?.game?.toast?.('Browser storage is full: the copy could not be saved'); } catch (e) {} return false; }
+    }
+    try { r.opts.onExit = () => {}; r.exit(); } catch (e) {}
+    try { r.dispose(); } catch (e) {} this.runner = null;
+    this.frontEnd?.hide();
+    if (this.mode === 'play') this.exitPlay(); else this.hideFront('edit');
+    const levelId = lid && target.levels?.[lid] ? lid : null;
+    Promise.resolve(this.editor || this.loadEditor()).then(() => setTimeout(() => {
+      const GB = (() => { try { return window.__tbGameBoard || null; } catch (e) { return null; } })();
+      try { if (GB?.openGame?.(target.id)) { if (levelId && GB.editLevel) {
+        if (GB.editLevel(levelId) && showNotes) this.editor?.ui?.openPanel?.('notes');
+      } else GB.openGameBoard?.(this.editor); } } catch (e) { console.error('[edit copy] board', e); }
+      try { this.editor?.ui?.toast?.(target !== g ? `Made “${target.title}”: your own copy to change` : `Editing “${g.title}”`, 'good', 3200); } catch (e) {}
+    }, 60)).catch((e) => console.error('[edit copy]', e));
+    return true;
+  }
+  frame() {
+    const dt = Math.min(this.clock.getDelta(), 1 / 20);
+    // W5: the pause menu really pauses (the world used to keep running behind it)
+    if (this.mode === 'play' && this.front) this._frontFrame(dt);
+    else if (this.mode === 'play' && this.world) { if (!pausesSim() && !this._travelling) { this.world.update(dt); this.ghostCapture?.sample(); this.hud.update(dt); try { this.runner?.tick(dt); } catch (e) {} } }
+    else if (this.mode !== 'front') this.editor?.update(dt);
+    // The pause card and its child panels animate in the DOM. Keep the
+    // presented frame until the scene changes. Photo mode still draws live.
+    const frozen=this.mode==='play' && !this.front && this.world && this.pause?.visible &&
+      !this.pause.photo?.active && !this._sceneHold && !this._travelling;
+    if(this.showStats||this.bodyGuide||this._stats||this.world?._bodyLines)guides(this,this.mode==='play'&&!this.front&&!!this.world&&!frozen&&!this._travelling&&!this._sceneHold&&!document.hidden);
+    if(frozen && this._pauseFrame===this.world && this._pauseUntil>performance.now())return;
+    this._pauseFrame=frozen?this.world:null;
+    if(frozen)this._pauseUntil=performance.now()+1500;
+    this.particles.update(frozen?0:dt);
+    this.env.setRoom(room(this.mode==='play'?this.world?.level:this.front?.level||this.store.getLevel()));
+    this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3());
+    if(this.env.interior){this.scene.background?.set?.(this.env.interior);this.scene.fog?.color?.set?.(this.env.interior)}
+    if (this._sceneHold) { if (this._sceneHold === 1) { this._sceneHold = 2; setTimeout(() => { this._sceneHold = 0; }, 60); } return; }
+    // The foreground is a live DOM canvas. Keep the 3D backdrop from
+    // the first frame, while the simulation and input keep running.
+    const seat=this.mode==='play' && !this.front && this.world?.player?.mounted;
+    const cabinet=seat?.arcadeOverlay && seat.playing && !frozen && !this.pause?.photo?.active ? seat : null;
+    seat?.presentArcade?.();
+    if(cabinet && this._cabinetFrame===cabinet && this._cabinetWidth===this.renderer.domElement.width &&
+      this._cabinetHeight===this.renderer.domElement.height && !this.renderer.getContext().isContextLost())return;
+    this._cabinetFrame=cabinet;
+    this._cabinetWidth=this.renderer.domElement.width;
+    this._cabinetHeight=this.renderer.domElement.height;
+    if(this._sling){
+      try{this._sling.frame(dt);return}
+      catch(err){console.error('[sling]',err);this._sling?.finish()}
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+}

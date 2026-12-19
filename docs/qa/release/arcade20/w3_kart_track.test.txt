@@ -1,0 +1,124 @@
+{
+ "defs": 126,
+ "ribbonPieces": 84,
+ "propPieces": 41,
+ "bodies": 20,
+ "wheels": 12,
+ "kites": 8,
+ "avgTris": 2695,
+ "showcase": {
+  "segs": 22,
+  "samples": 1493,
+  "links": 23,
+  "length": 629,
+  "closed": true,
+  "zones": 10
+ },
+ "lap": {
+  "time": 32.3,
+  "dist": 634,
+  "minUp": -1,
+  "cranes": 0,
+  "maxSpeed": 25
+ },
+ "drift": {
+  "speedBefore": 17.1,
+  "tiers": [
+   [
+    1,
+    0.62
+   ],
+   [
+    2,
+    1.35
+   ],
+   [
+    3,
+    2.27
+   ]
+  ],
+  "boostT": 1.58,
+  "boostK": 0.3
+ },
+ "crane": {
+  "reason": "fall",
+  "at": "3.12",
+  "backAfter": 2.55,
+  "coins": 3
+ },
+ "trick": {
+  "tricked": true,
+  "boosts": [
+   "trick"
+  ]
+ },
+ "kite": {
+  "glideSeconds": 1.38
+ },
+ "walls": {
+  "scrapes": 1,
+  "headOn": 0,
+  "speedAlongWall": 19.9,
+  "mode": "track"
+ },
+ "rival": {
+  "speed": 20,
+  "mode": "track"
+ },
+ "overlaps": {
+  "layouts": 24,
+  "starters": 18,
+  "badLayouts": 0,
+  "pieces": 84,
+  "piecesSelfOverlap": 0,
+  "oldStarterClashes": 2,
+  "fourCurves": {
+   "yawErr": 0.0195,
+   "posErr": 0.0078
+  }
+ },
+ "crane_bridge": {
+  "craneAt": 3.13,
+  "belowFrames": 0,
+  "worstBelow": 0,
+  "maxStep": 0.94,
+  "endSnap": 0.02,
+  "landed": {
+   "mode": "track",
+   "h": 0
+  },
+  "top": 36.07
+ },
+ "crane_starter": {
+  "craneAt": 2.77,
+  "belowFrames": 0,
+  "worstBelow": 0,
+  "maxStep": 0.91,
+  "endSnap": 0.02,
+  "landed": {
+   "mode": "track",
+   "h": 0
+  },
+  "top": 18.07
+ },
+ "crane_underBridge": {
+  "craneAt": 1.2,
+  "belowFrames": 0,
+  "worstBelow": 0,
+  "maxStep": 0.9,
+  "endSnap": 0.02,
+  "landed": {
+   "mode": "track",
+   "h": 0
+  },
+  "top": 14.07
+ },
+ "hooks": {
+  "segs": 3,
+  "franchiseSeg": true,
+  "onSnow": true,
+  "drifting": true
+ }
+}
+
+[w3_kart_track] PASS: 126 defs (84 track pieces, 41 props, 1 kart: 20 bodies / 12 wheels / 8 kites); lap 32.3s; 0 problems

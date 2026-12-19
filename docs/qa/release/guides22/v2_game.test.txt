@@ -1,0 +1,77 @@
+Starters
+  PASS 7 game starters incl. hub, challenge, racing cup, pet RPG, cosy village
+  PASS blank: validates (ok)
+  PASS blank: Game Doctor clean (no findings)
+  PASS blank: every part type exists (all)
+  PASS blank: 1/1 levels build a World and step 30 frames
+  PASS hub: validates (ok)
+  PASS hub: Game Doctor clean (no findings)
+  PASS hub: every part type exists (all)
+  PASS hub: 8/8 levels build a World and step 30 frames
+  PASS challenge: validates (ok)
+  PASS challenge: Game Doctor clean (no findings)
+  PASS challenge: every part type exists (all)
+  PASS challenge: 8/8 levels build a World and step 30 frames
+  PASS grandprix: validates (ok)
+  PASS grandprix: Game Doctor clean (no findings)
+  PASS grandprix: every part type exists (all)
+  PASS grandprix: 4/4 levels build a World and step 30 frames
+  PASS creature: validates (ok)
+  PASS creature: Game Doctor clean (no findings)
+  PASS creature: every part type exists (all)
+  PASS creature: 4/4 levels build a World and step 30 frames
+  PASS cosy: validates (ok)
+  PASS cosy: Game Doctor clean (no findings)
+  PASS cosy: every part type exists (all)
+  PASS cosy: 1/1 levels build a World and step 30 frames
+  PASS mixed: validates (ok)
+  PASS mixed: Game Doctor clean (no findings)
+  PASS mixed: every part type exists (all)
+  PASS mixed: 6/6 levels build a World and step 30 frames
+  PASS level starter pad: has parts and a Start
+  PASS level starter course: has parts and a Start
+  PASS level starter hard: has parts and a Start
+  PASS level starter race: has parts and a Start
+  PASS level starter route: has parts and a Start
+  PASS level starter arena: has parts and a Start
+  PASS level starter village: has parts and a Start
+  PASS hub starter: 2 worlds, each with a hub and levels
+  PASS hub starter: world 2 gated by world-1 stars
+Unlock arrows
+  PASS arrow w1l1 -> w1l3 makes "cleared" unlock (Breezy Ridge opens when Pebble Path is cleared)
+  PASS reverse arrow refused as loop (That would make a loop: Breezy Ridge already waits for Pebble Path)
+  PASS self arrow refused
+  PASS arrow onto a hub refused
+  PASS world cannot wait for its own level
+  PASS world arrow sets world stars (Twilight Sands opens with 5 of 7 ★ from Sunny Shelf)
+  PASS no loops after valid arrows (world -> its own levels is not a loop)
+  PASS arrowsOf lists the explicit arrow
+  PASS removeArrow deletes it
+  PASS setNeedKind -> stars 7
+  PASS flag unlock + knownFlags
+  PASS clear unlock
+  PASS one merged rule per target
+  PASS max stars: world 1 = 7
+Game Doctor fixes
+  PASS injected problems found: 10 (Mossy Steps needs 999 ★ but only 12 exist outside it | Mossy Steps can never be reached (its unlock can never be met) | Breezy Ridge can never be reached (its unlock can never be met) | Twilight Bazaar can never be reached: Twilight Sands never opens | Dusk Dunes can never be reached: Twilight Sands never opens | Lantern Rise can never be reached: Twilight Sands never opens | Starfall Peak can never be reached: Twilight Sands never opens | Pebble Path has no Start: the hero appears in the middle | Pebble Path has no goal marker. Check how players complete or leave it. | Sunny Plaza has no door to Pebble Path)
+  PASS after one click each: 0 findings left (clean), 10 commits
+  PASS loop reported with a fix
+  PASS Break the loop removes it
+  PASS doctorSummary works on a clean game
+Share + storage
+  PASS game code (share v2, src/core/share/codec.js) TB2.… (2022 chars)
+  PASS import round trip: same levels, doctor clean
+  PASS junk code is refused with a message
+  PASS test save write/read (memory fallback)
+  PASS test save delete
+  PASS game editor state merges patches
+  PASS storage usage 132 / 5242880
+GameRunner
+  PASS new file starts in hub "Sunny Plaza"
+  PASS hub has an open door to the first level
+  PASS walking into the door travels to "Pebble Path"
+  PASS level cleared (phase clear) and recorded
+  PASS next level opens (in-order chain)
+  PASS no console errors (none)
+
+[v2_game] PASS: 70/70 checks

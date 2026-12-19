@@ -1,0 +1,91 @@
+{
+  "total": 6429,
+  "flagged": 1289,
+  "byCategory": {
+    "contraptions": {
+      "pieces": 628,
+      "flagged": 313,
+      "hidden": 33
+    },
+    "enemies": {
+      "pieces": 644,
+      "flagged": 217,
+      "hidden": 48
+    },
+    "land": {
+      "pieces": 1936,
+      "flagged": 132,
+      "hidden": 4
+    },
+    "water": {
+      "pieces": 15,
+      "flagged": 4,
+      "hidden": 0
+    },
+    "items": {
+      "pieces": 1156,
+      "flagged": 147,
+      "hidden": 21
+    },
+    "powerups": {
+      "pieces": 71,
+      "flagged": 30,
+      "hidden": 1
+    },
+    "obstacles": {
+      "pieces": 146,
+      "flagged": 47,
+      "hidden": 46
+    },
+    "vehicles": {
+      "pieces": 237,
+      "flagged": 43,
+      "hidden": 2
+    },
+    "sports": {
+      "pieces": 416,
+      "flagged": 114,
+      "hidden": 1
+    },
+    "gear": {
+      "pieces": 564,
+      "flagged": 76,
+      "hidden": 247
+    },
+    "spells": {
+      "pieces": 190,
+      "flagged": 39,
+      "hidden": 5
+    },
+    "mounts": {
+      "pieces": 104,
+      "flagged": 21,
+      "hidden": 0
+    },
+    "logic": {
+      "pieces": 182,
+      "flagged": 68,
+      "hidden": 1
+    },
+    "characters": {
+      "pieces": 134,
+      "flagged": 34,
+      "hidden": 0
+    },
+    "magic": {
+      "pieces": 4,
+      "flagged": 3,
+      "hidden": 2
+    },
+    "mechanisms": {
+      "pieces": 1,
+      "flagged": 0,
+      "hidden": 0
+    },
+    "decor": {
+      "pieces": 1,
+      "flagged": 1,
+      "hidden": 0
+    }
+  }
+}

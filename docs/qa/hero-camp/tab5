@@ -1,0 +1,17 @@
+-- free
+-- side2d
+-- topdown
+-- view-side: Lanterntail Run
+-- view-rooms: Hollowbell Keep
+-- kart: Grand Circuit: Meadow Speedway
+-- minigame: Lanes, Strokes and Frames
+  free        tap:edit  again:play  hold:edit  holdEd:play  pause:edit  panel:play  restart:ok/ok
+  side2d      tap:edit  again:play  hold:edit  holdEd:play  pause:edit  panel:play  restart:ok/ok
+  topdown     tap:edit  again:play  hold:edit  holdEd:play  pause:edit  panel:play  restart:ok/ok
+  view-side   tap:edit  again:play  hold:edit  holdEd:play  pause:edit  panel:play  restart:ok/ok
+  view-rooms  tap:edit  again:play  hold:edit  holdEd:play  pause:edit  panel:play  restart:ok/ok
+  kart        tap:edit  again:play  hold:edit  holdEd:play  pause:edit  panel:play  restart:ok/ok
+  minigame    tap:edit  again:play  hold:edit  holdEd:play  pause:edit  panel:play  restart:ok/ok
+  game        tap:play  again:      hold:      holdEd:      pause:      panel:      restart:
+
+[p2_tab] PASS: 66 checks over 8 cases; 0 failed; 0 page errors

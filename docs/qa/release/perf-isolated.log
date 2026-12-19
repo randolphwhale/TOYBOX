@@ -1,0 +1,9 @@
+level  parts  calls  ktris  simMs  sim50  updates  ok  
+-----  -----  -----  -----  -----  -----  -------  ----
+a4     12     99     73     4.7    1.5    122      FAIL
+a5     17     114    76     3.9    1.2    120      ok  
+a6     18     127    65     2.8    1      121      ok  
+
+[g_perf] FAIL: tb-school: 2/3 levels within draws 350, tris 600k, sim 4 ms
+top offenders:
+  - tb-school/a4: sim 4.7 ms

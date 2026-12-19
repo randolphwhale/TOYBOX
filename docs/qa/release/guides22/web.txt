@@ -1,0 +1,6 @@
+pins22.browser 0
+pins_browser 0
+release_layout 0
+appearanceBrowser21 0
+s4_menus 0
+prop_layout 0

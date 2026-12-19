@@ -1,0 +1,25 @@
+// volt physics props (defineProp): throwables & kickables for Voltage City rooftops.
+import { defineProp } from '../../systems/api.js';
+import { VF, C, glowM, ghostM } from './models.js';
+import { addFlow } from './flow.js';
+
+const FR = 'volt';
+// 'spin' child pivots around the prop centre (radius r); content built bottom-up from -r
+const spinOf = (kit, r, ...kids) => { const s = kit.group(); s.name = 'spin'; s.position.y = r; for (const k of kids) { k.position.y -= r; s.add(k); } return kit.group(s); };
+const longThrow = (prop, info, ctx) => { if (info.speed > 12 && !prop._flowed) { prop._flowed = true; addFlow(ctx, 6, 'throw'); } };
+
+export const PROPS = [
+  defineProp({ id: 'volt_neon_crate', franchise: FR, label: 'Neon Crate', description: 'Black shipping crate with magenta neon edges: stack it, throw it', category: 'items', shape: 'box', radius: 0.45, mass: 1.2, bounce: 0.2, carry: 'overhead', hit: { kind: 'blunt', damage: 1 }, tags: ['crate', 'box', 'throw'], onImpact: longThrow,
+    buildMesh: (kit) => { const F = VF(kit); const b = F.panel(0.9, 0.9, 0.9, 'dark', 0.08); const g = kit.group(b); for (const y of [0.04, 0.82]) { const e = kit.box(0.94, 0.05, 0.94, glowM(kit, 'magenta', 1.2)); e.position.y = y; g.add(e); } const lab = kit.box(0.5, 0.2, 0.02, glowM(kit, 'acid', 0.8)); lab.position.set(0, 0.45, 0.46); g.add(lab); return spinOf(kit, 0.45, g); } }),
+  defineProp({ id: 'volt_trash_can', franchise: FR, label: 'Robo Trash Can', description: 'Dented smart-bin: kick it down the alley, it rolls', category: 'items', shape: 'oval', radius: 0.38, mass: 0.9, bounce: 0.35, carry: 'overhead', kickable: true, hit: { kind: 'blunt', damage: 1 }, tags: ['trash', 'kick', 'roll'], onImpact: longThrow,
+    buildMesh: (kit) => { const F = VF(kit); const g = kit.group(); const c = kit.cyl(0.32, 0.28, 0.66, F.m('metal'), 14); g.add(c); const lid = kit.cyl(0.35, 0.35, 0.08, F.m('cyan'), 14); lid.position.y = 0.66; g.add(lid); const band = kit.cyl(0.33, 0.33, 0.06, glowM(kit, 'cyan'), 14); band.position.y = 0.4; g.add(band); const eye = kit.box(0.2, 0.06, 0.02, glowM(kit, 'acid', 1.3)); eye.position.set(0, 0.52, 0.31); g.add(eye); return spinOf(kit, 0.38, g); } }),
+  defineProp({ id: 'volt_hover_ball', franchise: FR, label: 'Hover Ball', description: 'Glowing street-ball that floats a little (low gravity, super bouncy)', shape: 'ball', radius: 0.38, mass: 0.4, bounce: 0.85, gravityScale: 0.55, carry: 'overhead', kickable: true, tags: ['ball', 'bouncy', 'sports'],
+    buildMesh: (kit) => { const F = VF(kit); const b = kit.sphere(0.38, F.m('dark')); const g = kit.group(b); for (const [c, rx] of [['magenta', 0], ['cyan', Math.PI / 2]]) { const t = kit.torus(0.385, 0.03, glowM(kit, c, 1.3)); t.geometry.translate(0, -0.415, 0); t.rotation.x = rx; t.position.y = 0.38; g.add(t); } return spinOf(kit, 0.38, g); } }),
+  defineProp({ id: 'volt_power_cell', franchise: FR, label: 'Power Cell', description: 'Heavy charged cell: throw it to make a shock burst (also powers things)', category: 'items', shape: 'box', radius: 0.32, mass: 1.6, bounce: 0.15, roll: false, carry: 'overhead', hit: { kind: 'shock', damage: 2 }, tags: ['battery', 'shock', 'deliver'],
+    onImpact: (prop, info, ctx) => { if (info.speed > 9 && (prop._zapT ?? 0) < (ctx.time ?? 0)) { prop._zapT = (ctx.time ?? 0) + 1; try { ctx.combat?.explode?.(prop.pos.clone().setY(prop.pos.y + 0.3), 2, { kind: 'shock', damage: 1, from: ctx.player }); ctx.particles?.burst?.('shock', prop.pos, { count: 14, color: C.cyan }); ctx.audio?.play?.('zap'); } catch (e) {} } },
+    buildMesh: (kit) => { const F = VF(kit); const g = kit.group(); g.add(F.panel(0.5, 0.6, 0.5, 'asphalt', 0.06)); const core = kit.box(0.3, 0.42, 0.52, ghostM(kit, 'acid', 0.75)); core.position.y = 0.09; g.add(core); const cap = kit.box(0.22, 0.08, 0.22, F.m('magenta')); cap.position.y = 0.6; g.add(cap); return spinOf(kit, 0.32, g); } }),
+  defineProp({ id: 'volt_paint_can', franchise: FR, label: 'Spray Can Bomb', description: 'Throw it: splats a glowing paint cloud that knocks foes back', category: 'items', shape: 'oval', radius: 0.26, mass: 0.6, bounce: 0.3, carry: 'hand', hit: { kind: 'blunt', damage: 1 }, tags: ['paint', 'throw', 'graffiti'],
+    onImpact: (prop, info, ctx) => { if (info.speed > 8 && (prop._popT ?? 0) < (ctx.time ?? 0)) { prop._popT = (ctx.time ?? 0) + 1.5; try { ctx.particles?.burst?.('magic', prop.pos, { count: 18, color: C.magenta }); ctx.combat?.explode?.(prop.pos.clone(), 1.8, { kind: 'blunt', damage: 1, knock: 10, from: ctx.player }); ctx.audio?.play?.('bounce'); } catch (e) {} addFlow(ctx, 5, 'paint'); } },
+    buildMesh: (kit) => { const F = VF(kit); const g = kit.group(); const c = kit.cyl(0.14, 0.14, 0.42, F.m('magenta'), 12); g.add(c); const top = kit.cone(0.14, 0.12, F.m('light'), 12); top.position.y = 0.42; g.add(top); const noz = kit.box(0.05, 0.05, 0.05, F.m('dark')); noz.position.y = 0.53; g.add(noz); const lab = kit.cyl(0.145, 0.145, 0.12, glowM(kit, 'acid', 0.9), 12); lab.position.y = 0.16; g.add(lab); return spinOf(kit, 0.26, g); } }),
+].filter(Boolean);
+export default PROPS;

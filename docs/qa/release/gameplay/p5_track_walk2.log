@@ -1,0 +1,26 @@
+kt_ramp_up {
+  end: [ 0, 4.225373418686172, 16.12361111111108 ],
+  highest: 4.225373418686172,
+  hurt: 0,
+  deaths: 0
+}
+kt_arch_bridge {
+  end: [ 0, 0.7713259692436368, 29.015277777777662 ],
+  highest: 5.35,
+  hurt: 0,
+  deaths: 0
+}
+kt_meadow_barn_run {
+  end: [ 0, 0.35, 22.010555555555484 ],
+  highest: 0.4370833333333333,
+  hurt: 0,
+  deaths: 0
+}
+kt_halfpipe {
+  end: [ 0, 0.34999999999999964, 26.11888888888879 ],
+  highest: 0.4370833333333333,
+  hurt: 0,
+  deaths: 0
+}
+
+[p5_track_walk] PASS: Four on-foot traversals, 0 failed

@@ -1,0 +1,9 @@
+ok conveyor down 1 1.40 0.00
+ok conveyor down 2 1.40 0.00
+ok conveyor up 1 1.42 0.00
+ok conveyor up 2 1.42 0.00
+ok conveyor front 1 1.45 0.00
+ok conveyor front 2 1.45 0.00
+ok conveyor back 1 1.45 0.00
+ok conveyor back 2 1.45 0.00
+errors 0

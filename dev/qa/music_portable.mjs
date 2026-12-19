@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {freshScore,scoreMidi,compileScore} from '../../src/audio/score.js';
+import {importMidi,projectSongs,cueTimes,encodeWave} from '../../src/audio/songFile.js';
+import {projectTrack,TRACKS} from '../../src/audio/musicEngine.js';
+import {minifyLevel} from '../../src/core/LevelStore.js';
+const s=freshScore('River walk');s.bpm=128;s.credit='Élodie 🌈'.repeat(11);s.order=[0,1,0];
+s.tracks[0].notes=[{step:1,pattern:0,pitch:6,length:3.5,delay:.25},{step:5,pattern:1,pitch:-1,length:.5}];
+s.tracks[3].notes=Array.from({length:8},(_,i)=>({step:i*4,pattern:0,pitch:i,length:1}));
+s.markers=[{name:'Bridge',pattern:0,step:4}];
+const midi=scoreMidi(s),probe=importMidi(midi),song=probe.score;
+assert.equal(song.bpm,128);assert.equal(song.credit,s.credit);assert.deepEqual(song.order,s.order);
+assert.equal(song.tracks.find(l=>l.voice==='marimba').notes[0].delay,.25);
+assert.equal(song.tracks.find(l=>l.voice==='marimba').notes[0].length,3.5);
+assert.deepEqual(song.tracks.find(l=>l.voice==='drum').notes.map(n=>n.pitch),[0,1,2,3,4,5,6,7]);
+assert.equal(song.markers.length,1);assert.equal(probe.noteCount,19);
+for(const cut of [1,6,16,26,32,midi.length-1])assert.throws(()=>importMidi(midi.slice(0,cut)));
+const track=arr=>[77,84,114,107,0,0,0,arr.length,...arr,];
+const two=Uint8Array.from([77,84,104,100,0,0,0,6,0,1,0,2,0,96,
+  ...track([0,255,81,3,7,161,32,0,255,47,0]),
+  ...track([0,144,60,100,0,64,90,96,60,0,0,64,0,0,255,47,0])]);
+assert.equal(compileScore(importMidi(two).score).steps[0].length,2);
+const level={name:'Marsh',settings:{musicTrack:'song:river',bpm:120},ext:{songs:{river:s}},parts:[]};
+const game={levels:{marsh:{name:'Marsh',min:minifyLevel(level)}}};
+const entries=projectSongs(game);assert.equal(entries.length,1);
+assert.equal(TRACKS[projectTrack(game,entries[0].id)].label,'River walk');
+assert.deepEqual(cueTimes(level),[{name:'Bridge',sec:.5},{name:'Bridge',sec:8.5}]);
+const data=encodeWave({length:2,sampleRate:44100,getChannelData:k=>k?[1,-1]:[-1,1]});
+assert.equal(data.length,52);assert.equal(new DataView(data.buffer).getInt16(44,true),-32200);
+console.log('PASS MIDI 0/1, running status, drum palette, linked clips, author credit, malformed files, project title, scene cues, stereo PCM');
+const waltz=freshScore('Three');
+waltz.sig=3;waltz.bpm=120;waltz.order=[0,1];
+waltz.tracks[0].notes=[{step:12,pattern:1,pitch:0,length:2}];
+waltz.markers=[{pattern:1,step:12,name:'Turn'}];
+const opened=importMidi(scoreMidi(waltz)).score;
+assert.equal(opened.sig,3);assert.equal(compileScore(opened).steps.length,48);
+assert.equal(opened.tracks[0].notes[0].pattern,1);
+assert.deepEqual(cueTimes({...level,ext:{songs:{river:opened}}}),[{name:'Turn',sec:4.5}]);
+console.log('PASS 3/4 two-clip MIDI roundtrip and marker at 4.5 s');

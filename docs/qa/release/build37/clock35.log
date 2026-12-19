@@ -1,0 +1,132 @@
+The Three Seals 8 Read the riddle, stand on its glyph and fire while the Sphinx reels.
+The Last Reservoir 11 Find three bullseyes near the supply crates. Hit one, turn back and shoot the stranded rider.
+Chasing Noon 8 Jump the gold rings. Fire when the sun reaches the glyph.
+The Last Roundabout 8 Jump the charge. Shoot the dizzy horses, then fire at the exposed hub.
+Brass Orbit 8 Jump the baton. Press Interact at the lit gong on the downbeat. Follow the lights. Fire during the stun.
+After Midnight 13 Jump the clock hand. Dodge the act, then fire when the Ringmaster winds down. Follow him between rings.
+The Harvest Crown 16 Leap over the shock wave. Use the stone steps to reach the crown or aim high.
+Rush Hour 21 Break all three signal boxes. Fire at the giant before the lights come back.
+King of the Hill 16 Take the high ground and aim for the crown. Circle back for ammunition.
+Craterfall 21 Move off the dark marks before impact. Jump onto the rocks for a clear shot at the top.
+Last Train Home 16 Break the couplings and unload on the engine. Watch for extra couplings after each phase.
+Flight School 22 Jump through five rings in order. Light all four beacons against the wind. Then duel your examiner.
+High Water 22 Climb the pillars or aim high. Move clear of falling rocks and jump the waves.
+The Longest Day 22 Keep moving during the solar sweep. Use the prism to break his shield and press the attack.
+Break Formation 22 Dodge the fists and fire while the vents are open. Watch for the split at half health.
+Double Oven 22 Shoot each mitt while it rests. Daze both together to bring the chef down. Jump the rolling pin.
+Board the Anvilhead 22 Target the four engines under the airship. When it sinks, take on the Admiral.
+Power Spiral 22 Climb the neon ledges or aim up at the nodes. Destroy each set and hit the core before it reboots.
+Return Match 22 Face the purple orb and swing just before it reaches you. Close in and hit the mascot while the shield is down.
+Brass Sunset 22 Use rockets to chip the armour, sidestep the charge and jump the steam rings.
+1 5.9499999999999975 Set(3) { 'A', 'B', 'C' }
+Missed opening restored, no damage or skipped drain
+moon carni_ringmaster_overwind 0 intro/0//24/// [ 14.62, 0.05, 6.71 ] 3
+moon carni_ringmaster_overwind 96 walk/0//24/// [ 15.09, 3.23, 4.23 ] 3
+moon carni_ringmaster_overwind 181 whip/0//24/// [ 15.09, 3.23, 4.23 ] 3
+moon carni_ringmaster_overwind 257 rundown/0//24/// [ 16.13, -3.63, 9.52 ] 2
+moon carni_ringmaster_overwind 287 rundown/0//23/// [ 19.11, -4.79, 11 ] 2
+moon carni_ringmaster_overwind 300 rundown/0//23/// [ 19.62, -3.3, 10.17 ] 2
+moon carni_ringmaster_overwind 331 rundown/0//22/// [ 15.01, 0.79, 5.47 ] 2
+moon carni_ringmaster_overwind 368 rundown/0//21/// [ 15.19, 3.34, 3.77 ] 3
+moon carni_ringmaster_overwind 414 walk/0//21/// [ 17.36, 3.82, 4.31 ] 3
+moon carni_ringmaster_overwind 498 hat/0//21/// [ 15.17, 3.56, 3.61 ] 3
+moon carni_ringmaster_overwind 600 hat/0//21/// [ 15.06, -2.55, 4.77 ] 2
+moon carni_ringmaster_overwind 647 rundown/0//21/// [ 15.2, 2.75, 4.16 ] 3
+moon carni_ringmaster_overwind 654 rundown/0//20/// [ 15.18, 2.92, 4.14 ] 3
+moon carni_ringmaster_overwind 703 rundown/0//19/// [ 15.18, 2.92, 4.14 ] 3
+moon carni_ringmaster_overwind 752 rundown/0//18/// [ 15.18, 2.92, 4.14 ] 3
+moon carni_ringmaster_overwind 801 rundown/0//17/// [ 15.18, 2.92, 4.14 ] 3
+moon carni_ringmaster_overwind 803 walk/0//17/// [ 15.18, 2.92, 4.14 ] 3
+moon carni_ringmaster_overwind 888 bombs/0//17/// [ 15.18, 2.92, 4.14 ] 3
+moon carni_ringmaster_overwind 900 bombs/0//17/// [ 15.18, 2.92, 4.14 ] 3
+moon carni_ringmaster_overwind 991 rundown/0//17/// [ 15.9, -0.25, 1.81 ] 3
+moon carni_ringmaster_overwind 1026 rundown/0//16/// [ 15.44, 3.14, 2.79 ] 3
+moon carni_ringmaster_overwind 1075 hop/1//15/// [ 15.44, 3.14, 2.79 ] 3
+moon carni_ringmaster_overwind 1157 walk/1//15/// [ 15.42, -4.14, 0.98 ] 2
+moon carni_ringmaster_overwind 1200 walk/1//15/// [ 15.45, -4.11, -0.61 ] 2
+moon carni_ringmaster_overwind 1242 call/1//15/// [ 15.22, -4.04, -2.85 ] 3
+moon carni_ringmaster_overwind 1338 rundown/1//15/// [ 17.43, -4.63, -3.26 ] 3
+moon carni_ringmaster_overwind 1355 rundown/1//14/// [ 17.37, -4.61, -3.25 ] 3
+moon carni_ringmaster_overwind 1403 rundown/1//13/// [ 15.22, -4.04, -2.85 ] 3
+moon carni_ringmaster_overwind 1452 rundown/1//12/// [ 15.22, -4.04, -2.85 ] 3
+moon carni_ringmaster_overwind 1495 walk/1//12/// [ 15.22, -4.04, -2.85 ] 3
+moon carni_ringmaster_overwind 1500 walk/1//12/// [ 15.22, -4.04, -2.85 ] 3
+moon carni_ringmaster_overwind 1583 whip/1//12/// [ 15.02, -1.02, -5.41 ] 2
+moon carni_ringmaster_overwind 1656 rundown/1//12/// [ 15.48, 0.13, -4.06 ] 3
+moon carni_ringmaster_overwind 1684 rundown/1//11/// [ 15.47, -1.65, -3.76 ] 3
+moon carni_ringmaster_overwind 1733 rundown/1//10/// [ 15.47, -1.65, -3.76 ] 3
+moon carni_ringmaster_overwind 1782 rundown/1//9/// [ 15.47, -1.65, -3.76 ] 3
+moon carni_ringmaster_overwind 1800 rundown/1//9/// [ 15.47, -1.65, -3.76 ] 3
+moon carni_ringmaster_overwind 1812 walk/1//9/// [ 15.47, -1.65, -3.76 ] 3
+moon carni_ringmaster_overwind 1901 hat/1//9/// [ 12.87, -3.67, -8.77 ] 2
+moon carni_ringmaster_overwind 2045 rundown/1//9/// [ 15.18, 2.78, -4.23 ] 3
+moon carni_ringmaster_overwind 2061 rundown/1//8/// [ 15.51, 1.19, -3.76 ] 3
+moon carni_ringmaster_overwind 2100 rundown/1//8/// [ 15.67, -0.79, -3.11 ] 3
+moon carni_ringmaster_overwind 2104 hop/2//7/// [ 15.67, -0.79, -3.11 ] 3
+moon carni_ringmaster_overwind 2186 walk/2//7/// [ 16.82, -2.45, -1.3 ] 2
+moon carni_ringmaster_overwind 2239 bombs/2//7/// [ 18.05, -4.93, 1.38 ] 2
+moon carni_ringmaster_overwind 2400 bombs/2//7/// [ 15.05, -2.05, 5.03 ] 2
+moon carni_ringmaster_overwind 2427 walk/2//7/// [ 15.49, 1.74, 4.51 ] 2
+moon carni_ringmaster_overwind 2480 dash/2//7/// [ 15.49, 3.83, -1.17 ] 2
+moon carni_ringmaster_overwind 2580 rundown/2//7/// [ 9.95, 10.05, -7.48 ] 2
+moon carni_ringmaster_overwind 2595 rundown/2//6/// [ 10.17, 9.82, -7.48 ] 2
+moon carni_ringmaster_overwind 2643 rundown/2//5/// [ 8.9, 10.5, -8.17 ] 2
+moon carni_ringmaster_overwind 2693 rundown/2//4/// [ 10.44, 13.38, -10.49 ] 2
+moon carni_ringmaster_overwind 2700 rundown/2//4/// [ 9.83, 13.89, -10.96 ] 2
+moon carni_ringmaster_overwind 2701 walk/2//4/// [ 9.72, 13.94, -11.02 ] 2
+moon carni_ringmaster_overwind 2754 dash/2//4/// [ 10.18, 9.51, -7.88 ] 2
+moon carni_ringmaster_overwind 2854 rundown/2//4/// [ 17.57, -1.7, -1.01 ] 2
+moon carni_ringmaster_overwind 2911 rundown/2//2/// [ 17.4, -1.56, 1.68 ] 2
+moon carni_ringmaster_overwind 2962 rundown/2//1/// [ 15.9, 0.46, 2.81 ] 2
+moon carni_ringmaster_overwind 2975 walk/2//1/// [ 15.76, 0.36, 2.72 ] 2
+moon carni_ringmaster_overwind 3000 walk/2//1/// [ 15.36, 2.72, 3.56 ] 2
+moon carni_ringmaster_overwind 3032 dash/2//1/// [ 16.11, 3.22, 4.79 ] 1
+moon carni_ringmaster_overwind 3128 rundown/2//1/// [ 15.64, -3.33, 0.6 ] 2
+moon carni_ringmaster_overwind 3224 rundown/2//0/// [ 15.55, 1.07, 10.37 ] 1
+goal moon carni_ringmaster_overwind true [ 3.2063200903097764, 11.741065121998762, 10.84104093194328 ] [ 3.9574025125117944, 11.102269913979157, 10.820285029107087 ]
+win moon carni_ringmaster_overwind 0 0 1 2 intro,walk,whip,rundown,hat,bombs,hop,call,dash false
+column carni_ringmaster_overwind 0 intro/0//24/// [ 14.62, 0.05, 6.71 ] 3
+column carni_ringmaster_overwind 96 walk/0//24/// [ 15.46, 3.24, 4.11 ] 3
+column carni_ringmaster_overwind 181 whip/0//24/// [ 15.46, 3.24, 4.11 ] 3
+column carni_ringmaster_overwind 253 rundown/0//24/// [ 15.46, 3.24, 4.11 ] 3
+column carni_ringmaster_overwind 262 rundown/0//22.5/// [ 15.46, 3.24, 4.11 ] 3
+column carni_ringmaster_overwind 300 rundown/0//22.5/// [ 15.46, 3.24, 4.11 ] 3
+column carni_ringmaster_overwind 304 rundown/0//21/// [ 15.46, 3.24, 4.11 ] 3
+column carni_ringmaster_overwind 346 rundown/0//19.5/// [ 15.46, 3.24, 4.11 ] 3
+column carni_ringmaster_overwind 388 rundown/0//18/// [ 15.46, 3.24, 4.11 ] 3
+column carni_ringmaster_overwind 410 walk/0//18/// [ 16.65, 3.24, 4.43 ] 3
+column carni_ringmaster_overwind 498 hat/0//18/// [ 12.94, 8.39, 9.41 ] 3
+column carni_ringmaster_overwind 600 hat/0//18/// [ 12.94, 8.39, 9.41 ] 3
+column carni_ringmaster_overwind 643 rundown/0//18/// [ 12.94, 8.39, 9.41 ] 3
+column carni_ringmaster_overwind 650 rundown/0//16.5/// [ 13.18, 8.25, 9.07 ] 3
+column carni_ringmaster_overwind 688 hop/1//15/// [ 14.58, 7.26, 6.59 ] 3
+column carni_ringmaster_overwind 767 walk/1//15/// [ 15.91, -1.06, 1.68 ] 3
+column carni_ringmaster_overwind 851 bombs/1//15/// [ 15.93, -1.87, 1.49 ] 3
+column carni_ringmaster_overwind 900 bombs/1//15/// [ 15.25, -0.65, 4.85 ] 2
+column carni_ringmaster_overwind 997 rundown/1//15/// [ 15.96, -3.39, 1.06 ] 3
+column carni_ringmaster_overwind 1002 rundown/1//13.5/// [ 15.96, -3.39, 1.06 ] 3
+column carni_ringmaster_overwind 1044 rundown/1//12/// [ 15.96, -3.39, 1.06 ] 3
+column carni_ringmaster_overwind 1086 rundown/1//10.5/// [ 15.96, -3.39, 1.06 ] 3
+column carni_ringmaster_overwind 1128 rundown/1//9/// [ 18.43, -3.39, 1.22 ] 3
+column carni_ringmaster_overwind 1153 walk/1//9/// [ 16.73, -3.39, 1.11 ] 3
+column carni_ringmaster_overwind 1200 walk/1//9/// [ 15.71, -8.57, 3.04 ] 2
+column carni_ringmaster_overwind 1242 call/1//9/// [ 15.54, -5.44, 3.82 ] 3
+column carni_ringmaster_overwind 1338 rundown/1//9/// [ 15.54, -5.44, 3.82 ] 3
+column carni_ringmaster_overwind 1344 hop/2//7.5/// [ 15.54, -5.44, 3.82 ] 3
+column carni_ringmaster_overwind 1427 walk/2//7.5/// [ 15.81, -5.37, 2.46 ] 2
+column carni_ringmaster_overwind 1480 whip/2//7.5/// [ 15.94, -4.39, -1.41 ] 2
+column carni_ringmaster_overwind 1500 whip/2//7.5/// [ 15.94, -4.31, 1.42 ] 2
+column carni_ringmaster_overwind 1552 walk/2//7.5/// [ 15.16, -3.76, 5.1 ] 2
+column carni_ringmaster_overwind 1605 dash/2//7.5/// [ 15.43, 3.06, 4.24 ] 3
+column carni_ringmaster_overwind 1706 rundown/2//7.5/// [ 14.5, 10.75, 6.75 ] 2
+column carni_ringmaster_overwind 1711 rundown/2//6/// [ 14.68, 10.48, 6.36 ] 2
+column carni_ringmaster_overwind 1754 rundown/2//4.5/// [ 14.9, 13.99, 9.83 ] 2
+column carni_ringmaster_overwind 1785 rundown/2//2.5/// [ 13.42, 16.36, 10.77 ] 2
+column carni_ringmaster_overwind 1800 rundown/2//2.5/// [ 14.15, 18.36, 12.47 ] 2
+column carni_ringmaster_overwind 1822 rundown/2//1/// [ 14.47, 18.88, 12.32 ] 2
+column carni_ringmaster_overwind 1826 walk/2//1/// [ 14.31, 18.64, 11.91 ] 2
+column carni_ringmaster_overwind 1879 dash/2//1/// [ 14.37, 10.83, 7.04 ] 2
+column carni_ringmaster_overwind 1976 rundown/2//1/// [ 15.48, 7.67, 4.03 ] 3
+column carni_ringmaster_overwind 2021 rundown/2//-0.5/// [ 15.89, 5.64, -1.85 ] 3
+goal column carni_ringmaster_overwind true [ 15.04303781883269, 3.9299706200794353, -6.274026973863069 ] [ 15.086916130268868, 4.280321460262939, -5.3258757433331345 ]
+win column carni_ringmaster_overwind -0.5 0 1 2 intro,walk,whip,rundown,hat,hop,bombs,call,dash false

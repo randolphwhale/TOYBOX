@@ -1,0 +1,32 @@
+open moon star_vanguard_walker 4 4 2200 alive gallery_prism 18.1 idle/walk/crouch/leap
+win moon star_twin_tugs 3 0 175 alive gallery_prism 18.0 idle
+goal moon star_twin_tugs false undefined [ 14.771750206812493, -1.473661512242375, 5.968560762434324 ]
+open moon star_admiral_quasar 6 4 2200 alive gallery_prism 19.9 wait/hover/land/sweep/tired
+win moon tide_brine_bess 9 0 910 alive gallery_prism 16.2 intro/stalk/combo/winded
+goal moon tide_brine_bess false undefined [ 6.812570999287053, 12.207328495293112, -7.782673537267115 ]
+open moon tide_maelstrom_kraken 12 12 2200 alive gallery_prism 16.1 1
+win moon gloom_headless_coachman 6 0 74 alive gallery_prism 16.0 idle
+goal moon gloom_headless_coachman false undefined [ 14.740918571503913, 5.685667903930811, 2.525569273352558 ]
+win moon gloom_countess_vesper 10 0 111 alive gallery_prism 16.1 idle
+goal moon gloom_countess_vesper true [ 14.727810600948557, 0.015103384820839949, 6.745984085446974 ] [ 14.738698117889225, 2.002150587501696, 5.89594528593134 ]
+open moon fern_grumblejaw 6 4 2200 alive gallery_prism 23.9 sleep/roar/stalk/aim/charge/leap/spit/chomp
+win moon champ_coach_klaxon 6 0 1310 alive gallery_prism 16.2 wait/blast/walk/drill
+goal moon champ_coach_klaxon false undefined [ 13.558439571403943, -2.066489168809416, 8.240044836272546 ]
+win moon champ_grand_champion 8 0 864 alive gallery_prism 16.5 intro/sprint/pose/shotput
+goal moon champ_grand_champion true [ -1.9326816029621383, -15.299158558696739, 7.1471498371432425 ] [ -1.2108249727731297, -14.019601178781844, 7.614767604675089 ]
+open moon crumb_souffle_sultan 3 3 2200 alive gallery_prism 16.0 idle
+open moon crumb_blender_baron 3 3 2200 alive gallery_prism 16.0 idle
+win moon frost_chief_yodelmop 12 -0.5 369 alive gallery_prism 16.0 intro/stalk/horn/winded
+goal moon frost_chief_yodelmop false undefined [ 13.112360947078553, 6.666870747280598, 6.294348642439784 ]
+open moon frost_grandmother_glacier 12 12 1153 death gallery_prism 16.0 intro/walk/slam/rain/breath
+open moon frost_cornice_king 9 0.16000000000000242 457 death gallery_prism 16.0 intro/stalk/avalanche
+win moon frost_aurora_stag 14 0 1217 alive gallery_prism 16.0 intro/circle/aim/charge/dazed/beam/stars
+goal moon frost_aurora_stag true [ 16.49496889819495, -0.4996062199034885, 4.062100547191455 ] [ 15.70888808814192, -0.3585255882455297, 3.0170009010286023 ]
+win moon fold_shredder_shogun 12 0 1934 alive gallery_prism 16.0 intro/stalk/inhale/spit/overheat/wind/slash/recover
+goal moon fold_shredder_shogun false undefined [ 0.8610696744001287, 15.496599334131613, -3.8876687221547246 ]
+open moon fold_great_unraveller 16 8 1403 death gallery_prism 23.0 intro/fly/land/landed/unravel/prowl/pounce/dizzy/soar
+win moon fold_bookworm 10 0 1820 alive gallery_prism 16.0 wait/burrow/warn/breach/exposed/dive
+goal moon fold_bookworm false undefined [ 10.511329677580573, 11.550712204625576, 3.4774985226636157 ]
+win moon fold_empress_kirigami 12 0 1819 alive gallery_prism 24.1 1/2/3
+goal moon fold_empress_kirigami true [ 5.86403227606736, -4.729378666890582, 15.858384862020065 ] [ 5.161424237204561, -4.517003662014896, 14.455323509383756 ]
+wins 4 errors 0

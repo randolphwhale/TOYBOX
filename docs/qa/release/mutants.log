@@ -1,0 +1,3 @@
+p1_collide --selftest: 3/3 legacy (pre-fix) colliders caught: p1self_kt_tunnel_shell, p1self_dune_kt_crusher_tunnel, p1self_ramp
+
+[p1_collide.selftest] PASS: 3/3 pre-fix variants caught

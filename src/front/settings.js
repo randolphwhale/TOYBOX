@@ -1,0 +1,147 @@
+// W5a-FRONT: the one Settings screen (V3_WAVE5 2.1). Tabs: Controls, Camera, Sound, Display, Game, Data (Q / R or the tab row).
+// Reachable from the main menu and from the pause card (App.openSettings -> Front.openOverlay('settings')): the same component.
+// Every option is a row of choice buttons (keyboard: left / right walk the choices, Enter picks; mouse: click), applied at once.
+// Where values live (each system keeps its own store; nothing here duplicates them):
+//   Controls  input/Bindings.js live bindings (toybox.controls.v1): scheme, two-hands layout, invert; "Change any key" opens the
+//             Controls panel (src/ui/ControlsPanel.js) on top
+//   Camera    toybox.camera.v1 (read by src/play/camera/options.js): align (follow), zoom, fallLook
+//   Sound     audio/core.js mixer (toybox.audio.v1)
+//   Display   toybox.settings.v1 display (App.applySettings: quality preset, shadows, render scale, HUD scale, reduce motion);
+//             FOV and screen shake go to toybox.camera.v1 (fov, shake) so the play camera reads them as before
+//   Game      toybox.settings.v1 game: moveTips ('level' = what each level says), speedrun timer, assist defaults (I6, read by the
+//             game layer: { extraHearts, slowClock, skipAfter })
+//   Data      storage meter, export / import every toybox.* key as one file, erase a game's save files, reset tips, first-run again
+import { h, ic, plural } from './dom.js';
+import { lsGet, lsSet, lsDel, lsKeys, lsUsage, writeFront } from './store.js';
+import { getBindings } from '../input/Bindings.js';
+import { mixer } from '../audio/core.js';
+import { sfx } from '../audio/Sfx.js';
+import { readSettings, writeSettings, qualityPreset } from '../App.js';
+import { listBuiltinGames } from '../games/index.js';
+import { listGames } from '../game/GameProject.js';
+
+const TABS = [['controls', 'Controls', 'keyboard'], ['camera', 'Camera', 'camera'], ['sound', 'Sound', 'sound'], ['display', 'Display', 'eye'], ['game', 'Game', 'game'], ['data', 'Data', 'save']];
+const CAM_KEY = 'toybox.camera.v1';
+const readCam = () => { try { const o = JSON.parse(lsGet(CAM_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+const writeCam = (patch) => lsSet(CAM_KEY, JSON.stringify({ ...readCam(), ...patch, v: 1 }));
+const kb = (n) => (n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+
+export function settingsScreen(F, p) {
+  const tab = (p.tab ||= 'controls');
+  const app = F.app;
+  const S = app?.settings?.() || readSettings();
+  const set = (patch) => { if (F.app?.setSettings) F.app.setSettings(patch); else writeSettings(patch); F.rerender(); };
+  const B = (() => { try { return getBindings(); } catch (e) { return null; } })();
+  // one option row: label, help, [[value, text], ...], current value, pick(value)
+  const seg = (title, sub, opts, cur, pick, key) => h('div', { class: 'tbf-opt', 'data-opt': key || title },
+    h('div', { class: 'lbl' }, h('b', {}, title), sub ? h('small', {}, sub) : null),
+    h('div', { class: 'tbf-seg', role: 'radiogroup', 'aria-label': title }, opts.map(([v, t]) => h('button', { class: v === cur ? 'on' : '', role: 'radio', 'aria-checked': v === cur ? 'true' : 'false', onclick: () => pick(v) }, t))));
+  const onOff = (title, sub, cur, pick, key) => seg(title, sub, [[false, 'Off'], [true, 'On']], !!cur, pick, key);
+  const action = (title, sub, label, fn, cls = '', key) => h('div', { class: 'tbf-opt', 'data-opt': key || title }, h('div', { class: 'lbl' }, h('b', {}, title), sub ? h('small', {}, sub) : null), h('button', { class: 'tbf-btn ' + cls, onclick: fn }, label));
+  // press twice within 3 s (no confirm() in the sandbox)
+  const armed = (label, armedLabel, fn) => { let t = 0; const b = h('button', { class: 'tbf-btn danger', onclick: () => { if (b.classList.contains('armed')) { clearTimeout(t); fn(); return; } b.classList.add('armed'); b.textContent = armedLabel; t = setTimeout(() => { b.classList.remove('armed'); b.textContent = label; }, 3000); } }, label); return b; };
+  const openControls = (t) => import('../ui/ControlsPanel.js').then((m) => m.openControls({ tab: t, onClose: () => F.rerender() })).catch((e) => { console.error(e); F.toast('The Controls panel could not open', 'bad'); });
+
+  let body;
+  if (tab === 'controls') {
+    const sch = B?.scheme || 'auto';
+    body = [
+      seg('How you play', 'Keys + Mouse: WASD and the mouse. Two Hands: no mouse, the right hand turns the camera. Both: whatever you touch.', [['km', 'Keys + Mouse'], ['th', 'Two Hands'], ['auto', 'Both']], sch, (v) => { B?.setScheme(v); F.rerender(); }, 'scheme'),
+      seg('Two Hands layout', 'Which keys the right hand uses to move the camera and in menus', [['arrows', 'Arrow keys'], ['ijkl', 'I J K L']], B?.thPreset || 'arrows', (v) => { B?.setPreset(v); F.rerender(); }, 'preset'),
+      action('Change any key', 'Every action for walking, vehicles, swimming and climbing; clashes are shown as you go', 'Open the key list', () => openControls('foot'), 'primary', 'keys'),
+      onOff('Hide the cursor with Two Hands', 'The pointer fades after 2 seconds when you are not using the mouse', B?.opts?.cursorHide, (v) => { B?.setOpt('cursorHide', v); F.rerender(); }, 'cursorHide'),
+    ];
+  } else if (tab === 'camera') {
+    const c = readCam();
+    body = [
+      seg('Camera follow', 'How strongly the camera swings behind you as you run', [[null, 'Auto'], ['off', 'Off'], ['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], c.align ?? null, (v) => { writeCam({ align: v }); F.rerender(); }, 'align'),
+      seg('Distance', 'How far the camera stays from the hero', [[0, 'Close'], [1, 'Normal'], [2, 'Far']], typeof c.zoom === 'number' ? c.zoom : 1, (v) => { writeCam({ zoom: v }); F.rerender(); }, 'zoom'),
+      onOff('Look down when falling', 'The camera tips down during long falls so you can see where you land', c.fallLook !== false, (v) => { writeCam({ fallLook: v }); F.rerender(); }, 'fallLook'),
+      onOff('Invert up / down', 'Flip the vertical look direction (flight-stick style)', B?.opts?.invertY, (v) => { B?.setOpt('invertY', v); F.rerender(); }, 'invertY'),
+      onOff('Invert left / right', 'Flip the horizontal look direction', B?.opts?.invertX, (v) => { B?.setOpt('invertX', v); F.rerender(); }, 'invertX'),
+      action('Turning speed', 'Mouse sensitivity and orbit-key speed', 'Adjust', () => openControls('camera'), '', 'sens'),
+    ];
+  } else if (tab === 'sound') {
+    const lv = [[0, 'Off'], [0.25, '25%'], [0.5, '50%'], [0.75, '75%'], [1, '100%']];
+    const near = (v) => lv.reduce((b, [x]) => (Math.abs(x - v) < Math.abs(b - v) ? x : b), 1);
+    const vol = (k, title, sub) => seg(title, sub, lv, near(+mixer[k] || 0), (v) => { mixer.set(k, v); try { sfx.unlock?.(); sfx.play('ui', { pitch: 1.4, volume: 0.6 }); } catch (e) {} F.rerender(); }, k);
+    body = [
+      onOff('Sound', 'Turn every sound and the music on or off', !mixer.muted, (v) => { sfx.setMuted(!v); F.rerender(); }, 'muted'),
+      vol('master', 'Master volume', 'Everything at once'), vol('music', 'Music', 'Level and menu themes'), vol('sfx', 'Effects', 'Jumps, coins, enemies, vehicles'), vol('ui', 'Interface', 'Menu blips and clicks'),
+    ];
+  } else if (tab === 'display') {
+    const d = S.display; const pre = qualityPreset(d.quality); const c = readCam();
+    const custom = (patch) => set({ display: { quality: 'custom', shadows: pre ? pre.shadows : d.shadows, scale: pre ? pre.scale : d.scale, ...patch } });
+    const shake = typeof c.shakeUser === 'number' ? c.shakeUser : typeof c.shake === 'number' ? c.shake : 1;
+    body = [
+      seg('Quality', 'A quick preset for shadows and sharpness. Lower it if play feels slow.', [['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['custom', 'Custom']], d.quality, (v) => set({ display: { quality: v } }), 'quality'),
+      seg('Shadows', 'Soft, simple or none', [['high', 'Soft'], ['low', 'Simple'], ['off', 'Off']], pre ? pre.shadows : d.shadows, (v) => custom({ shadows: v }), 'shadows'),
+      seg('Sharpness', 'Render scale: lower draws fewer pixels and runs faster', [[0.5, '50%'], [0.7, '70%'], [0.85, '85%'], [1, '100%']], pre ? pre.scale : d.scale, (v) => custom({ scale: v }), 'scale'),
+      seg('Field of view', 'How wide the play camera sees', [50, 55, 60, 65, 70, 75].map((v) => [v, v + '\u00b0']), typeof c.fov === 'number' ? c.fov : 60, (v) => { writeCam({ fov: v }); F.rerender(); }, 'fov'),
+      seg('HUD size', 'Hearts, counters, timers and prompts while you play', [[0.8, '80%'], [0.9, '90%'], [1, '100%'], [1.15, '115%'], [1.3, '130%']], d.hud, (v) => set({ display: { hud: v } }), 'hud'),
+      onOff('Enemy contact guide','Nearby bodies in orange, Pip and kart in mint. Special attacks use separate shapes.',!!d.bodyGuide,v=>set({display:{bodyGuide:v}}),'bodyGuide'),
+      onOff('Frame meter','Frame times and WebGL draws in play. The slowest frame helps reveal stutters.',!!d.frameMeter,v=>set({display:{frameMeter:v}}),'frameMeter'),
+      ...(F.app?.makerPinsAllowed?.() === false ? [] : [onOff('Maker note pins', 'Show editor notes and placement guides in play', !!d.makerPins, (v) => set({ display: { makerPins: v } }), 'makerPins')]),
+      onOff('Reduce motion', 'Calmer menus (no bouncing or sliding) and no screen shake', d.reduceMotion, (v) => { set({ display: { reduceMotion: v } }); writeCam({ shake: v ? 0 : shake, shakeUser: shake }); }, 'reduceMotion'),
+      seg('Screen shake', 'The camera shakes on big landings, hits and explosions', [[0, 'Off'], [0.5, 'Low'], [1, 'Full']], d.reduceMotion ? 0 : shake, (v) => { writeCam({ shake: d.reduceMotion ? 0 : v, shakeUser: v }); F.rerender(); }, 'shake'),
+    ];
+  } else if (tab === 'game') {
+    const g = S.game; const a = g.assist || {};
+    body = [
+      seg('Move tips', 'The “New move” card when you first use a move. Level = what each level’s maker chose.', [['level', 'Level'], ['on', 'Always'], ['first', 'First time'], ['off', 'Off']], g.moveTips, (v) => set({ game: { moveTips: v } }), 'moveTips'),
+      onOff('Speedrun timer', 'A count-up clock in every level', g.speedrun, (v) => set({ game: { speedrun: v } }), 'speedrun'),
+      seg('Helping Hand', 'After this many tries at one level, the pause card offers to skip it (it counts as cleared, without its stars)', [[0, 'Off'], [3, '3 tries'], [5, '5 tries'], [8, '8 tries']], +a.skipAfter || 0, (v) => set({ game: { assist: { skipAfter: v } } }), 'skipAfter'),
+      onOff('Extra hearts', 'Start every level with more health', a.extraHearts, (v) => set({ game: { assist: { extraHearts: v } } }), 'extraHearts'),
+      onOff('Slower clock', 'Level timers run at three-quarter speed', a.slowClock, (v) => set({ game: { assist: { slowClock: v } } }), 'slowClock'),
+      h('p', { class: 'tbf-note', style: { margin: '8px 4px 0' } }, 'Assist options apply to new save files of games that allow them. They never lock anything away.'),
+    ];
+  } else {
+    const u = lsUsage(); const frac = Math.min(1, u.used / u.quota);
+    const games = [...listBuiltinGames().map((e) => ({ id: e.id, title: e.title })), ...(() => { try { return listGames(); } catch (e) { return []; } })()];
+    const withSaves = games.map((g) => ({ ...g, keys: lsKeys('toybox.save.' + g.id + '.') })).filter((g) => g.keys.length);
+    body = [
+      h('div', { class: 'tbf-opt', 'data-opt': 'storage' }, h('div', { class: 'lbl' }, h('b', {}, 'Browser storage'), h('small', {}, `${kb(u.used)} of about ${kb(u.quota)} used by Toybox and this page`)),
+        h('span', { class: 'tbf-meter' }, h('i', { style: { width: Math.round(frac * 100) + '%', background: frac > 0.85 ? '#ef5a5a' : frac > 0.6 ? '#ffb020' : '#52c76a' } }))),
+      action('Export everything', 'One file with your levels, games, saves, stickers and settings (keep it safe, or move to another computer)', 'Download file', () => exportAll(F), 'primary', 'export'),
+      action('Import a backup', 'Load a file made with Export everything. Items with the same name are replaced.', 'Choose file', () => importAll(F), '', 'import'),
+      ...withSaves.map((g) => h('div', { class: 'tbf-opt', 'data-opt': 'erase:' + g.id }, h('div', { class: 'lbl' }, h('b', {}, 'Save files: ' + g.title), h('small', {}, plural(g.keys.length, 'save file'))), armed('Erase', 'Press again to erase', () => { g.keys.forEach(lsDel); F.toast(`Erased the save files of ${g.title}`, 'good'); F.rerender(); }))),
+      h('div', { class: 'tbf-opt', 'data-opt': 'tips' }, h('div', { class: 'lbl' }, h('b', {}, 'Reset tips'), h('small', {}, 'Show the editor’s first-visit help and every “New move” card again')), armed('Reset', 'Press again to reset', () => { ['toybox.coach.v1', 'toybox.coachseen.v1'].forEach(lsDel); F.toast('Tips will show again', 'good'); })),
+      action('First-run questions', 'Ask “How do you want to play?” and “What first?” again', 'Show them', () => { writeFront({ firstRun: null }); F.firstRunPending = true; F.go('firstrun'); }, '', 'firstrun'),
+    ];
+  }
+  const tabBtns = TABS.map(([id, label, icon]) => h('button', { class: 'tbf-tab' + (id === tab ? ' on' : ''), 'data-tab': id, role: 'tab', 'aria-selected': id === tab ? 'true' : 'false', onclick: () => { p.tab = id; F.rerender(); requestAnimationFrame(() => F.nav?.focus(F.stage.querySelector(`[data-tab="${id}"]`), false)); } }, ic(icon, 17), label));
+  const tabs = h('div', { class: 'tbf-tabs', role: 'tablist' }, tabBtns);
+  const el = h('div', { class: 'tbf-card mid', 'data-settings': tab, style: { height: 'min(640px, calc(100vh - 90px))' } },
+    h('div', { class: 'tbf-head' }, h('button', { class: 'tb-act tbf-back', onclick: () => F.back() }, ic('chevLeft', 18), F.overlay ? 'Done' : 'Back'), h('h2', {}, ic('settings', 26), 'Settings')),
+    tabs, h('div', { class: 'tbf-scroll', role: 'tabpanel' }, body));
+  return {
+    el, backdrop: 'title',
+    start: () => el.querySelector('.tbf-tab.on'),
+    hints: [[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'choose'], [['tabPrev', 'tabNext'], 'tabs'], ['back', F.overlay ? 'done' : 'back']],
+    onTab(d) { const i = TABS.findIndex((t) => t[0] === p.tab); p.tab = TABS[(i + d + TABS.length) % TABS.length][0]; F.rerender(); requestAnimationFrame(() => F.nav?.focus(F.stage.querySelector('.tbf-tab.on'), false)); },
+  };
+}
+
+// ------------------------------------------------------------------ Data: export / import every toybox.* key
+function exportAll(F) {
+  const keys = {}; for (const k of lsKeys('toybox.')) { const v = lsGet(k); if (v != null) keys[k] = v; }
+  const blob = new Blob([JSON.stringify({ format: 'toybox-backup', v: 1, at: Date.now(), keys })], { type: 'application/json' });
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'toybox-backup.json'; document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    F.toast(`Saved ${plural(Object.keys(keys).length, 'item')} to toybox-backup.json`, 'good');
+  } catch (e) { F.toast('The file could not be saved here', 'bad'); }
+}
+function importAll(F) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => {
+    const f = inp.files?.[0]; if (!f) return;
+    f.text().then((t) => {
+      let o = null; try { o = JSON.parse(t); } catch (e) {}
+      if (!o || o.format !== 'toybox-backup' || !o.keys || typeof o.keys !== 'object') { F.toast('That is not a Toybox backup file', 'bad'); return; }
+      let n = 0, failed = 0; for (const [k, v] of Object.entries(o.keys)) { if (!k.startsWith('toybox.') || typeof v !== 'string') continue; if (lsSet(k, v)) n++; else failed++; }
+      F.toast(failed ? `Restored ${n}; ${failed} did not fit in browser storage` : `Restored ${plural(n, 'item')}. Reload the page to see everything.`, failed ? 'bad' : 'good', 5000);
+    });
+  };
+  inp.click();
+}

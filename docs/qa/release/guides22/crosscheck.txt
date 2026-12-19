@@ -1,0 +1,5 @@
+move,pairs,win_with,win_without,gained,lost,uses_in_battles,delta_pp,paired_z
+Buzz Lock,2200,1039,1019,134,114,690,0.91,1.27
+Overclock,2200,1053,1059,101,107,591,-0.27,-0.42
+Petal Flick,2200,1074,1127,118,171,686,-2.41,-3.12
+Photosynth Beam,2200,1034,1063,142,171,801,-1.32,-1.64

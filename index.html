@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toybox Builder</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="A browser 3D platformer level editor. Place land, ramps, water, coins, enemies, powerups, moving platforms, vehicles and hazards on a grid, then press Play to run and jump through the level you built. Bright toy-like low-poly look, like a toy-box creative mode crossed with a 3D platformer.">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#7ec8f0;font-family:system-ui,sans-serif}#app{position:fixed;inset:0}#app canvas{display:block;width:100%;height:100%}#boot{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:700 28px system-ui;text-shadow:0 2px 0 #3a7}#boot.shell{inset:auto auto 28px 50%;transform:translateX(-50%);font:600 15px system-ui;padding:8px 18px;border-radius:999px;background:rgba(20,40,60,.45);text-shadow:none;pointer-events:none}</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="ui"></div>
+<div id="boot">Loading Toybox Builder…</div>
+<script>window.app = null; /* not the #app element: src/main.js sets the App once the editor is up */</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

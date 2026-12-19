@@ -1,0 +1,57 @@
+  PASS fixture validates (no errors)
+  PASS world with hub + 3 levels
+  PASS levels stored minified
+  PASS totals: 3 levels, 6 stars max (two each on l1 and l2, one each on l3 and hub, including auto pid)
+  PASS Game Doctor: no errors
+  PASS parseLinkTarget
+  PASS boot -> title
+  PASS file select
+  PASS new file starts in the hub
+  PASS save file created on disk (memory fallback in node)
+  PASS ctx.gameInfo + ctx.save wired
+  PASS locks: l2 "Needs clear Pond Hop", l3 "Needs 0/4 ★"
+  PASS locked door is barred in the hub
+  PASS hub bonus star saved (1 star)
+  PASS walking into the Level Door travels to level 1
+  PASS return spot in front of the door remembered
+  PASS persistent coin + bonus star marked got at once
+  PASS win -> clear phase, HUD win card replaced
+  PASS level clear: 2 stars (2 new)
+  PASS unlock news: New level: Gear Climb
+  PASS Continue goes back to the hub
+  PASS clear committed to disk
+  PASS back in the hub in front of door 1 (-8.0, 2.9)
+  PASS l2 open, l3 still needs 4 stars (have 3)
+  PASS door 2 opens (bars gone) after the clear
+  PASS collected hub star is a ghost now
+  PASS travel to a locked level is refused
+  PASS travel to level 2
+  PASS bonus star without $pid gets a stable auto pid
+  PASS 4 stars -> Sky Tower opens (New level: Sky Tower)
+  PASS replay: got coin + star are ghosts, plain coin is not
+  PASS ghost star gives nothing new
+  PASS restart re-applies ghosts
+  PASS pause exit label "Back to Shelf Plaza"
+  PASS leave level -> hub
+  PASS last level -> finished, ending offered
+  PASS credits (node: instant) -> title
+  PASS play time saved
+  PASS reload slot 0: progress kept, continues in the hub
+  PASS file cards: slot 1 used (finished), slot 2 empty
+  PASS slot 2 is a separate fresh adventure
+  PASS copy slot 1 -> 2
+  PASS erase slot 2
+  PASS saveSlots 0: plays at once, nothing written
+  PASS share code round trip (1394 chars)
+  PASS bad code -> friendly error
+  PASS junk input never throws
+  PASS loose levels get a world, bad unlocks dropped
+  PASS map worlds chain levels in order
+  PASS Game Doctor finds an unlock loop
+  PASS Game Doctor finds an impossible star count
+  PASS outside a game ctx.save is inactive and harmless
+  PASS no console errors
+
+53 passed, 0 failed
+
+[v1_game] PASS: 53/53 game-core checks

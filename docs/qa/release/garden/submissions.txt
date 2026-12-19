@@ -1,0 +1,13 @@
+{ z: 0, live: 273, submitted: 55692, previous: 510000 }
+{ z: 80, live: 465, submitted: 94860, previous: 510000 }
+{ z: 150, live: 471, submitted: 96084, previous: 510000 }
+{ z: 275, live: 448, submitted: 91392, previous: 510000 }
+{ z: 150, live: 462, submitted: 94248, previous: 510000 }
+{ z: 80, live: 472, submitted: 96288, previous: 510000 }
+{ z: 0, live: 260, submitted: 53040, previous: 510000 }
+{
+  steps: 7,
+  draws: 581604,
+  prior: 3570000,
+  reduction: 0.8370857142857143
+}

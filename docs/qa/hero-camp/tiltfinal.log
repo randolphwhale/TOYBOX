@@ -1,0 +1,42 @@
+castle_wall spin_z x1/1/1 front hero             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 front enemy            pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 front kart             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 back hero              pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 back enemy             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 left hero              pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 left enemy             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 right hero             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 right enemy            pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 top hero               pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 top enemy              pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 pin hero               pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 pin enemy              pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 front hero       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 front enemy      pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 front kart       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 back hero        pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 back enemy       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 left hero        pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 left enemy       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 right hero       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 right enemy      pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 top hero         pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 top enemy        pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 pin hero         pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 pin enemy        pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 front hero           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 front enemy          pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 front kart           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 back hero            pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 back enemy           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 left hero            pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 left enemy           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 right hero           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 right enemy          pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 top hero             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 top enemy            pen 0.00 floor 0.00 crush 1 resp 0
+castle_wall spin_z x2.5/1/1 pin hero             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 pin enemy            pen 0.00 floor 0.00 crush 0 resp 0
+
+[p2_moving] PASS: moving solids push / carry / crush without clipping; hurt volumes follow the visible danger
+QA_RESULT {"name":"p2_moving","status":"PASS","summary":"moving solids push / carry / crush without clipping; hurt volumes follow the visible danger","metrics":{"motionRuns":39,"motionClips":0,"motionFloor":0,"motionCrushes":1,"pinClean":"6/6"},"offenders":[],"notes":[]}

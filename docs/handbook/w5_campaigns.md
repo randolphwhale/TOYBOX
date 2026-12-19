@@ -1,0 +1,7 @@
+# Testing an adventure
+
+For a platform campaign, work outward from a plain central hub. Give each exit a readable landmark. Walk back through each named entrance and face the camera toward an open approach. Boss rooms need a readable cue, a safe observation position, and a repeatable opening for counterattack. Test a loss after the checkpoint and confirm that the boss, pickups and encounter state reset together. On doors requiring several types of collectible, test once just below the threshold and once exactly at it. Keep a route that finishes with the fewest available powers as well as one that revisits earlier areas.
+
+In an RPG, give every trainer a unique identity across maps. Check the species, move set, level range and type coverage against each starter. Test both orders of a paired encounter and re-enter the map after saving. Keep card duel names exact because rule events can match the name of the duelist. Separate successful team construction from an actual battle victory when interpreting automated checks.
+
+For a connected exploration game, inventory, map reveal and travel points belong to the save. Give each district a return route that still works without the next power. Check alternative district orders, then test the traversal and combat required to make those graph edges usable. Warp to an earlier checkpoint and verify the player's arrival height, facing, available powers and map state. The Underclock checker exercises all six permutations of the middle districts. Physical traversal needs additional playtesting.

@@ -1,0 +1,33 @@
+open column star_vanguard_walker 4 4 2200 alive gallery_prism 18.1 idle/walk/crouch/leap
+win column star_twin_tugs 3 0 155 alive gallery_prism 17.4 idle
+goal column star_twin_tugs false undefined [ 7.087849601579281, -2.551552237763654, 14.344420100700972 ]
+open column star_admiral_quasar 6 4 2200 alive gallery_prism 21.0 wait/hover/land/sweep/tired
+win column tide_brine_bess 9 0 910 alive gallery_prism 20.1 intro/stalk/combo/winded
+goal column tide_brine_bess false undefined [ 14.01177640475987, 15.249700341463914, -7.72464380945909 ]
+open column tide_maelstrom_kraken 12 12 2200 alive gallery_prism 16.1 1
+win column gloom_headless_coachman 6 0 74 alive gallery_prism 16.0 idle
+goal column gloom_headless_coachman false undefined [ 15.780239021611298, 6.016820725547792, 2.6427365401827156 ]
+win column gloom_countess_vesper 10 0 111 alive gallery_prism 16.1 idle
+goal column gloom_countess_vesper true [ 14.728569644236593, -1.5054624213917123e-13, 6.745639218175644 ] [ 14.864703828138314, 1.93031686906864, 5.917460273778758 ]
+open column fern_grumblejaw 6 6 634 alive gallery_prism 71.0 sleep/roar/stalk/aim/charge/leap
+win column champ_coach_klaxon 6 0 1382 alive gallery_prism 22.6 wait/blast/walk/drill
+goal column champ_coach_klaxon false undefined [ 6.104285947441104, -13.651945513302435, 14.789783401790316 ]
+win column champ_grand_champion 8 0 876 alive gallery_prism 22.6 intro/sprint/pose/shotput
+goal column champ_grand_champion true [ 7.400370274060202, -16.0588714106011, 14.195804925527955 ] [ 7.256176781195341, -14.090316389230953, 14.259118481344707 ]
+open column crumb_souffle_sultan 3 3 2200 alive gallery_prism 16.0 idle
+open column crumb_blender_baron 3 3 2200 alive gallery_prism 16.0 idle
+win column frost_chief_yodelmop 12 -0.5 371 alive gallery_prism 16.0 intro/stalk/horn/winded
+goal column frost_chief_yodelmop false undefined [ 15.529590589625174, 14.502076919463741, 3.851209695488548 ]
+open column frost_grandmother_glacier 12 12 2200 alive gallery_prism 16.0 intro/walk/slam/rain/breath/summon
+win column frost_cornice_king 9 -0.1799999999999976 451 alive gallery_prism 16.0 intro/stalk/avalanche
+goal column frost_cornice_king false undefined [ 15.989164000698853, 12.027363682564353, -0.5887567908361658 ]
+win column frost_aurora_stag 14 0 692 alive gallery_prism 21.7 intro/circle/aim/charge/dazed/beam
+goal column frost_aurora_stag true [ 16.64614765377504, 14.60302002824722, -3.430062094939064 ] [ 16.581660190279827, 14.841192074974973, -2.606085489387151 ]
+win column fold_shredder_shogun 12 0 2141 alive gallery_prism 22.6 intro/stalk/inhale/spit/overheat/wind/slash/recover
+goal column fold_shredder_shogun false undefined [ 5.657172787026902, 14.682636898854287, -14.966509147350411 ]
+open column fold_great_unraveller 16 8 2057 death gallery_prism 22.5 intro/fly/land/landed/unravel/prowl/pounce/dizzy/soar
+win column fold_bookworm 10 0 1561 alive gallery_prism 16.4 wait/burrow/warn/breach/exposed/dive
+goal column fold_bookworm false undefined [ 15.920142036650816, -0.32297172022973586, 1.5965830804763632 ]
+win column fold_empress_kirigami 12 0 1854 alive gallery_prism 24.1 1/2/3
+goal column fold_empress_kirigami true [ 13.353381965000636, 5.299094557793486, 0.14861241065733585 ] [ 15.999207613044607, 4.429211932332304, -0.0008886858851805731 ]
+wins 4 errors 0

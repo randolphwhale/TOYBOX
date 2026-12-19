@@ -1,0 +1,3 @@
+p1_collide: 6 defs, 24 cases in 1 s; 0 mismatching (missTop 0, phantomTop 0, missSide 0, phantomSide 0): 0 new / must-fix, 0 known (baseline), 0 baseline entries now pass; full report docs/qa/release/pairs.json
+
+[p1_collide] PASS: 6/6 defs: collision matches the visible shape at every tested scale / yaw (no mismatches); 0 new, 0 known in the baseline

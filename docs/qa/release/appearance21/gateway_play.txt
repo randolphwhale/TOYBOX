@@ -1,0 +1,1 @@
+PASS four gateway modes, teleporter, arrival guards, scaled edge crossing, timer, one-shot event, lock, switch, per-piece exception and enemy memory

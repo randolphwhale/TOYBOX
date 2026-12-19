@@ -1,0 +1,5 @@
+route  ok   s     deaths  errors  why
+-----  ---  ----  ------  ------  ---
+w1-c1  yes  24.5  0       0          
+
+[g_route] PASS: tb-unboxing: 1/1 routes pass, 1 golden(s) written

@@ -1,0 +1,8479 @@
+[
+ {
+  "id": "enemy_walker",
+  "states": [
+   "kart/notice/on",
+   "kart/chase/on",
+   "foot/chase/on",
+   "foot/patrol/on",
+   "foot/notice/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.83,
+  "maxWidthRatio": 1.51
+ },
+ {
+  "id": "enemy_charger",
+  "states": [
+   "kart/aim/on",
+   "kart/paw/on",
+   "kart/dash/on",
+   "foot/dash/on",
+   "foot/skid/on",
+   "foot/idle/on",
+   "foot/aim/on",
+   "foot/paw/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.8,
+  "maxWidthRatio": 0.87
+ },
+ {
+  "id": "enemy_flyer",
+  "states": [
+   "kart/hover/on",
+   "foot/hover/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.11,
+  "maxWidthRatio": 1.35
+ },
+ {
+  "id": "enemy_shell",
+  "states": [
+   "kart/patrol/on",
+   "foot/patrol/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.86,
+  "maxWidthRatio": 1.19
+ },
+ {
+  "id": "enemy_spiky",
+  "states": [
+   "kart/patrol/on",
+   "foot/patrol/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 1.39
+ },
+ {
+  "id": "enemy_turret",
+  "states": [
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.61,
+  "maxWidthRatio": 1.09
+ },
+ {
+  "id": "enemy_bouncer",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.44,
+  "maxWidthRatio": 0.98
+ },
+ {
+  "id": "enemy_chaser",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.24,
+  "maxWidthRatio": 1.33
+ },
+ {
+  "id": "enemy_bomb",
+  "states": [
+   "kart/wander/on",
+   "kart/fuse/on",
+   "foot/fuse/on"
+  ],
+  "problems": [],
+  "probes": 31,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.82,
+  "maxWidthRatio": 0.99
+ },
+ {
+  "id": "enemy_fish",
+  "states": [
+   "kart/flop/on",
+   "foot/flop/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 1.33
+ },
+ {
+  "id": "enemy_boss",
+  "states": [
+   "kart/roar/on",
+   "kart/walk/on",
+   "foot/walk/on",
+   "foot/chargeWind/on",
+   "foot/charge/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.5,
+  "maxWidthRatio": 1.11
+ },
+ {
+  "id": "enemy_mole",
+  "states": [
+   "kart/under/on",
+   "kart/rumble/on",
+   "kart/up/on",
+   "kart/down/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 1.31
+ },
+ {
+  "id": "enemy_top",
+  "states": [
+   "kart/spin/on",
+   "foot/spin/on",
+   "foot/slow/on",
+   "foot/dizzy/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 1.66
+ },
+ {
+  "id": "enemy_snowball",
+  "states": [
+   "kart/curl/on",
+   "kart/roll/on",
+   "foot/roll/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.87,
+  "maxWidthRatio": 1.59
+ },
+ {
+  "id": "enemy_jelly",
+  "states": [
+   "kart/solid/on",
+   "foot/solid/on",
+   "foot/fading/on",
+   "foot/phased/on",
+   "foot/appearing/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.99,
+  "maxWidthRatio": 1.18
+ },
+ {
+  "id": "enemy_puffer",
+  "states": [
+   "kart/calm/on",
+   "kart/puffing/on",
+   "kart/puffed/on",
+   "kart/deflate/on",
+   "foot/calm/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.57,
+  "maxWidthRatio": 1.34
+ },
+ {
+  "id": "enemy_totem",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 1.07
+ },
+ {
+  "id": "enemy_cloud",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "enemy_boomerang",
+  "states": [
+   "kart/idle/on",
+   "kart/windup/on",
+   "kart/throw/on",
+   "foot/throw/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.8,
+  "maxWidthRatio": 1.31
+ },
+ {
+  "id": "enemy_mimic",
+  "states": [
+   "kart/coin/on",
+   "kart/reveal/on",
+   "kart/chomp/on",
+   "foot/chomp/on",
+   "foot/return/on",
+   "foot/reveal/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.73,
+  "maxWidthRatio": 0.65
+ },
+ {
+  "id": "enemy_magnet",
+  "states": [
+   "kart/patrol/on",
+   "foot/patrol/on",
+   "foot/charge/on",
+   "foot/pull/on",
+   "foot/cool/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.18,
+  "maxWidthRatio": 10.7
+ },
+ {
+  "id": "enemy_knight",
+  "states": [
+   "kart/march/on",
+   "foot/march/on",
+   "foot/patrol/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.76,
+  "maxWidthRatio": 1.45
+ },
+ {
+  "id": "enemy_crab",
+  "states": [
+   "kart/scuttle/on",
+   "kart/raise/on",
+   "foot/snap/on",
+   "foot/rest/on",
+   "foot/raise/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.22,
+  "maxWidthRatio": 1.14
+ },
+ {
+  "id": "enemy_golem",
+  "states": [
+   "kart/roar/on",
+   "kart/walk/on",
+   "foot/walk/on",
+   "foot/slamWind/on",
+   "foot/stuck/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.58,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "cw_trundle",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.98,
+  "maxWidthRatio": 1.72
+ },
+ {
+  "id": "cw_hemcrawler",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 0.74
+ },
+ {
+  "id": "cw_boxstep",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.31,
+  "maxWidthRatio": 1.22
+ },
+ {
+  "id": "cw_conga",
+  "states": [
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "cw_sidler",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.06,
+  "maxWidthRatio": 1.33
+ },
+ {
+  "id": "cw_ramrail",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 0.85
+ },
+ {
+  "id": "cw_whirligig",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 1.6
+ },
+ {
+  "id": "cw_rollstone_chute",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "cw_dozer",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.3,
+  "maxWidthRatio": 0.89
+ },
+ {
+  "id": "cw_pogopod",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.46,
+  "maxWidthRatio": 1.04
+ },
+ {
+  "id": "cw_leapfrog",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.99,
+  "maxWidthRatio": 1.3
+ },
+ {
+  "id": "cw_stackaroo",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "cw_popper",
+  "states": [
+   "kart/idle/off",
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.93,
+  "maxWidthRatio": 1.26
+ },
+ {
+  "id": "cw_slamjack",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 5.64,
+  "maxWidthRatio": 1.02
+ },
+ {
+  "id": "cw_bounder",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.26,
+  "maxWidthRatio": 1.37
+ },
+ {
+  "id": "cw_carousel",
+  "states": [
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "sneak_lantern_guard",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 14.91
+ },
+ {
+  "id": "tinker_dummy",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "dogfight_raider",
+  "states": [
+   "kart/break/on",
+   "kart/extend/on",
+   "kart/pursue/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.85,
+  "maxWidthRatio": 1.36
+ },
+ {
+  "id": "dogfight_squadron",
+  "states": [
+   "kart/wait/on",
+   "kart/active/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "territory",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "formation",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "cw_bobwing",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1.63
+ },
+ {
+  "id": "cw_penduloon",
+  "states": [
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 4.15,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "cw_zoom_hatch",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "cw_flitter",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.99,
+  "maxWidthRatio": 1.72
+ },
+ {
+  "id": "cw_plumbob",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 5.5,
+  "maxWidthRatio": 1.51
+ },
+ {
+  "id": "cw_wallcreep",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 0.61
+ },
+ {
+  "id": "cw_stalacto",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 0.95
+ },
+ {
+  "id": "cw_railbug",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "cw_peekaboo",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.96,
+  "maxWidthRatio": 1.35
+ },
+ {
+  "id": "cw_onoff_imp",
+  "states": [
+   "kart/idle/on",
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 0.88
+ },
+ {
+  "id": "cw_flipshell",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 1.25
+ },
+ {
+  "id": "cw_swellfish",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 1.16
+ },
+ {
+  "id": "cw_huffkin",
+  "states": [
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.08
+ },
+ {
+  "id": "cw_metrognome",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.34,
+  "maxWidthRatio": 0.94
+ },
+ {
+  "id": "cw_lighthouse",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 4.39
+ },
+ {
+  "id": "cw_spitpod",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "cw_arcfin",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.54,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "cw_bellyjelly",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 0.98
+ },
+ {
+  "id": "cw_snapclam",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.29,
+  "maxWidthRatio": 1.07
+ },
+ {
+  "id": "cw_lungeel",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.19,
+  "maxWidthRatio": 1.72
+ },
+ {
+  "id": "cw_mirrormite",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 1.15
+ },
+ {
+  "id": "cw_hopsync",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.97,
+  "maxWidthRatio": 1.03
+ },
+ {
+  "id": "cw_bashful_blot",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 1.02
+ },
+ {
+  "id": "cw_afterimp",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 1.2
+ },
+ {
+  "id": "cb_foe",
+  "states": [
+   "kart/idle/on",
+   "kart/idle/windup/on",
+   "kart/idle/commit/on",
+   "foot/idle/commit/on",
+   "foot/idle/recover/on",
+   "foot/idle/on",
+   "foot/idle/windup/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 0.99
+ },
+ {
+  "id": "boss_core",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "foot/intro/commit/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "md_spawner",
+  "states": [
+   "kart/rest/on",
+   "kart/spawn/on",
+   "foot/spawn/on",
+   "foot/clear/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "meadow_cw_hedgeroll",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 1.3
+ },
+ {
+  "id": "meadow_cw_dandypuff",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 1.3
+ },
+ {
+  "id": "meadow_cw_snoozecap",
+  "states": [
+   "kart/idle/on",
+   "kart/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.21,
+  "maxWidthRatio": 1.09
+ },
+ {
+  "id": "meadow_cw_gust_goose",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 2.41
+ },
+ {
+  "id": "meadow_cw_bumblebarge",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.31,
+  "maxWidthRatio": 1.73
+ },
+ {
+  "id": "meadow_cw_leafcutters",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.89,
+  "maxWidthRatio": 5.64
+ },
+ {
+  "id": "meadow_cw_gnat_cloud",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 8.86
+ },
+ {
+  "id": "meadow_cw_nutlob",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 0.95
+ },
+ {
+  "id": "meadow_cw_mudnose",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.14,
+  "maxWidthRatio": 1.31
+ },
+ {
+  "id": "meadow_cw_shellguard",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 0.97
+ },
+ {
+  "id": "meadow_cw_skimdragon",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.27,
+  "maxWidthRatio": 1.62
+ },
+ {
+  "id": "meadow_honey_glob",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.04,
+  "maxWidthRatio": 0.98
+ },
+ {
+  "id": "meadow_scarecrow_sentry",
+  "states": [
+   "kart/alarm/on",
+   "kart/hop/on",
+   "foot/hop/on",
+   "foot/flop/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.99,
+  "maxWidthRatio": 1.18
+ },
+ {
+  "id": "meadow_seedspitter",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 1.05
+ },
+ {
+  "id": "meadow_boss_bumblemum",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.39,
+  "maxWidthRatio": 1.96
+ },
+ {
+  "id": "meadow_boss_rootsnap",
+  "states": [
+   "kart/intro/1/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake",
+   "foot/intro/done/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.81,
+  "maxWidthRatio": 1.92
+ },
+ {
+  "id": "meadow_boss_wobbleton",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/commit/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 1.16
+ },
+ {
+  "id": "meadow_boss_strawgantua",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/commit/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.74,
+  "maxWidthRatio": 0.91
+ },
+ {
+  "id": "star_orbitkin_shell",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "star_pulse_pylon",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.27,
+  "maxWidthRatio": 1.1
+ },
+ {
+  "id": "star_shuttlebug",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.67,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "star_laser_skimmer",
+  "states": [
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.93,
+  "maxWidthRatio": 0.87
+ },
+ {
+  "id": "star_gyro_sentinel",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.98,
+  "maxWidthRatio": 3.33
+ },
+ {
+  "id": "star_comet_train",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "star_airlock_lurker",
+  "states": [
+   "kart/idle/off",
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.89,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "star_mag_hopper",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.88,
+  "maxWidthRatio": 1.32
+ },
+ {
+  "id": "star_drift_jelly",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 1.39
+ },
+ {
+  "id": "star_sweepbot",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.43,
+  "maxWidthRatio": 1.29
+ },
+ {
+  "id": "star_pulsar_press",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.47,
+  "maxWidthRatio": 1.09
+ },
+ {
+  "id": "star_satellite_lobber",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 1.24
+ },
+ {
+  "id": "star_sparklet_swarm",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0.371,
+  "maxHeightRatio": 3.15,
+  "maxWidthRatio": 4.97
+ },
+ {
+  "id": "star_echo_trooper",
+  "states": [
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 0.75
+ },
+ {
+  "id": "star_warden_halo",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "star_hollow_moon",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "star_blip",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.46,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "star_trundle_bot",
+  "states": [
+   "kart/patrol/on",
+   "foot/patrol/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.58,
+  "maxWidthRatio": 1.4
+ },
+ {
+  "id": "star_zap_trooper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "star_orbiter",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 1.77
+ },
+ {
+  "id": "star_gravi_jelly",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.22,
+  "maxWidthRatio": 1.2
+ },
+ {
+  "id": "star_mag_mine",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 7,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.98,
+  "maxWidthRatio": 1.26
+ },
+ {
+  "id": "star_laser_sentry",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.92,
+  "maxWidthRatio": 6.39
+ },
+ {
+  "id": "star_hull_crawler",
+  "states": [
+   "kart/patrol/on",
+   "foot/patrol/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.95,
+  "maxWidthRatio": 0.93
+ },
+ {
+  "id": "star_phase_wisp",
+  "states": [
+   "kart/drift/on",
+   "kart/wind/on",
+   "kart/dash/on",
+   "foot/dash/on",
+   "foot/tired/on",
+   "foot/drift/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 1.24
+ },
+ {
+  "id": "star_rock_mite",
+  "states": [
+   "kart/patrol/on",
+   "foot/patrol/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.38,
+  "maxWidthRatio": 1.1
+ },
+ {
+  "id": "star_comet_pup",
+  "states": [
+   "kart/run/on",
+   "foot/run/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.37,
+  "maxWidthRatio": 0.95
+ },
+ {
+  "id": "star_static_nebulon",
+  "states": [
+   "kart/drift/on",
+   "kart/charge/on",
+   "kart/zap/on",
+   "foot/zap/on",
+   "foot/spent/on",
+   "foot/drift/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.38,
+  "maxWidthRatio": 1.01
+ },
+ {
+  "id": "star_mirror_drone",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.22,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "star_swarmling",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 0.99
+ },
+ {
+  "id": "star_swarm_hive",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 1.17
+ },
+ {
+  "id": "star_shield_projector",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 1.16
+ },
+ {
+  "id": "star_plasma_slug",
+  "states": [
+   "kart/patrol/on",
+   "foot/patrol/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.62,
+  "maxWidthRatio": 0.99
+ },
+ {
+  "id": "star_chrono_cadet",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 0.71
+ },
+ {
+  "id": "star_meteor_mole",
+  "states": [
+   "kart/under/on",
+   "foot/pop/on",
+   "foot/under/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.34,
+  "maxWidthRatio": 0.9
+ },
+ {
+  "id": "star_void_angler",
+  "states": [
+   "kart/idle/on",
+   "kart/chomp/on",
+   "foot/chomp/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.46,
+  "maxWidthRatio": 0.85
+ },
+ {
+  "id": "star_dock_loader",
+  "states": [
+   "kart/idle/on",
+   "kart/lift/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 0.78
+ },
+ {
+  "id": "star_vanguard_walker",
+  "states": [
+   "kart/walk/on",
+   "kart/crouch/on",
+   "kart/leap/on",
+   "foot/walk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.99,
+  "maxWidthRatio": 0.82
+ },
+ {
+  "id": "star_twin_tugs",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.32,
+  "maxWidthRatio": 1.08
+ },
+ {
+  "id": "star_admiral_quasar",
+  "states": [
+   "kart/hover/on",
+   "foot/hover/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.95,
+  "maxWidthRatio": 1.65
+ },
+ {
+  "id": "realm_ser_cinder",
+  "states": [
+   "kart/guard/on",
+   "kart/windup/on",
+   "kart/swing/on",
+   "foot/swing/on",
+   "foot/prep/on",
+   "foot/charge/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.63,
+  "maxWidthRatio": 0.67
+ },
+ {
+  "id": "realm_wyrm_emberjaw",
+  "states": [
+   "kart/takeoff/on",
+   "kart/fly/on",
+   "foot/fly/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.41,
+  "maxWidthRatio": 2.37
+ },
+ {
+  "id": "realm_squire_tin",
+  "states": [
+   "kart/chase/on",
+   "kart/windup/on",
+   "foot/swing/on",
+   "foot/chase/on",
+   "foot/windup/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.6,
+  "maxWidthRatio": 1.25
+ },
+ {
+  "id": "realm_gobbin",
+  "states": [
+   "kart/rush/on",
+   "foot/rush/on",
+   "foot/home/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.89,
+  "maxWidthRatio": 1.33
+ },
+ {
+  "id": "realm_bone_rattler",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "realm_hex_imp",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1.63
+ },
+ {
+  "id": "realm_bog_slime",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 1.04
+ },
+ {
+  "id": "realm_bog_slimelet",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "realm_archer_reed",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "realm_mimic_chest",
+  "states": [
+   "kart/sleep/on",
+   "kart/wake/on",
+   "kart/chomp/on",
+   "foot/chomp/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.98,
+  "maxWidthRatio": 0.96
+ },
+ {
+  "id": "realm_stone_gargoyle",
+  "states": [
+   "kart/swoop/on",
+   "foot/swoop/on",
+   "foot/vuln/on",
+   "foot/return/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.77,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "realm_bat_swarm",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.04,
+  "maxWidthRatio": 1.26
+ },
+ {
+  "id": "realm_troll_bridgekeeper",
+  "states": [
+   "kart/idle/on",
+   "kart/windup/on",
+   "foot/dazed/on",
+   "foot/windup/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.34,
+  "maxWidthRatio": 1.24
+ },
+ {
+  "id": "realm_banner_bearer",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.58,
+  "maxWidthRatio": 1.7
+ },
+ {
+  "id": "realm_bard_goblin",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 1.03
+ },
+ {
+  "id": "realm_cursed_armour",
+  "states": [
+   "kart/idle/on",
+   "kart/windup/on",
+   "foot/idle/on",
+   "foot/windup/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.04,
+  "maxWidthRatio": 1.28
+ },
+ {
+  "id": "realm_hedge_witch",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1.11
+ },
+ {
+  "id": "realm_lantern_knight",
+  "states": [
+   "kart/idle/on",
+   "kart/windup/on",
+   "foot/idle/on",
+   "foot/windup/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 0.91
+ },
+ {
+  "id": "realm_tax_collector",
+  "states": [
+   "kart/idle/on",
+   "foot/flee/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.71,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "realm_cw_drawbridge_troll",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.34,
+  "maxWidthRatio": 1.14
+ },
+ {
+  "id": "realm_cw_hex_swapper",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.28,
+  "maxWidthRatio": 1.68
+ },
+ {
+  "id": "realm_cw_drill_sergeant",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.37,
+  "maxWidthRatio": 1.51
+ },
+ {
+  "id": "realm_cw_rune_sentinel",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.53,
+  "maxWidthRatio": 0.93
+ },
+ {
+  "id": "realm_cw_pawn",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.28,
+  "maxWidthRatio": 1.04
+ },
+ {
+  "id": "realm_cw_fuse_sprite",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.55,
+  "maxWidthRatio": 1.16
+ },
+ {
+  "id": "realm_cw_messenger",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.22,
+  "maxWidthRatio": 0.96
+ },
+ {
+  "id": "realm_cw_grimoire",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.72,
+  "maxWidthRatio": 1.11
+ },
+ {
+  "id": "realm_cw_ladder_crew",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 0.93
+ },
+ {
+  "id": "realm_cw_wyvern_courier",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.55,
+  "maxWidthRatio": 2.21
+ },
+ {
+  "id": "realm_mirror_knight",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.31,
+  "maxWidthRatio": 0.67
+ },
+ {
+  "id": "realm_dozing_ogre",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.42,
+  "maxWidthRatio": 0.95
+ },
+ {
+  "id": "realm_gatewarden_brannoc",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/done/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.94,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "realm_vault_mimic",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.66,
+  "maxWidthRatio": 1.59
+ },
+ {
+  "id": "realm_hollow_king",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/commit/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.66,
+  "maxWidthRatio": 1.05
+ },
+ {
+  "id": "tide_deckhand_crab",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 1.51
+ },
+ {
+  "id": "tide_cutlass_swab",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.26,
+  "maxWidthRatio": 1.35
+ },
+ {
+  "id": "tide_powder_monkey",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.71,
+  "maxWidthRatio": 0.87
+ },
+ {
+  "id": "tide_gull_bandit",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.58,
+  "maxWidthRatio": 1.52
+ },
+ {
+  "id": "tide_urchin",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 1.43
+ },
+ {
+  "id": "tide_jelly_lantern",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 3.38
+ },
+ {
+  "id": "tide_eel_dart",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 9,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.25,
+  "maxWidthRatio": 1.59
+ },
+ {
+  "id": "tide_barnacle_turret",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.19,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "tide_ghost_sailor",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.25,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "tide_hammerhead",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.5,
+  "maxWidthRatio": 1.79
+ },
+ {
+  "id": "tide_squid_inker",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.55,
+  "maxWidthRatio": 0.89
+ },
+ {
+  "id": "tide_pufferbomb",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 17,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.79,
+  "maxWidthRatio": 1.91
+ },
+ {
+  "id": "tide_cannon_hermit",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.94,
+  "maxWidthRatio": 0.84
+ },
+ {
+  "id": "tide_siren_shell",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.1,
+  "maxWidthRatio": 1.09
+ },
+ {
+  "id": "tide_anchor_chucker",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 0.79
+ },
+ {
+  "id": "tide_parrot_spy",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 1.15
+ },
+ {
+  "id": "tide_bilge_rat",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 1.64
+ },
+ {
+  "id": "tide_coral_golem",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.31,
+  "maxWidthRatio": 1.42
+ },
+ {
+  "id": "tide_kelp_strangler",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.32,
+  "maxWidthRatio": 1.33
+ },
+ {
+  "id": "tide_treasure_ghoul",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.55,
+  "maxWidthRatio": 0.91
+ },
+ {
+  "id": "tide_barrel_roller",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 1.03
+ },
+ {
+  "id": "tide_brine_bess",
+  "states": [
+   "kart/stalk/on",
+   "foot/combo/on",
+   "foot/winded/on",
+   "foot/stalk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "tide_kraken_tentacle",
+  "states": [
+   "kart/rise/on",
+   "kart/idle/on",
+   "kart/wind/on",
+   "kart/slam/on",
+   "foot/slam/on",
+   "foot/down/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.97,
+  "maxWidthRatio": 1.71
+ },
+ {
+  "id": "tide_maelstrom_kraken",
+  "states": [
+   "kart/guard/1/on",
+   "foot/guard/1/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.24,
+  "maxWidthRatio": 2.51
+ },
+ {
+  "id": "tide_shoal_wheel",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 7.67
+ },
+ {
+  "id": "tide_urchin_roller",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.38,
+  "maxWidthRatio": 1.43
+ },
+ {
+  "id": "tide_clam_row",
+  "states": [
+   "kart/1,0,0,1/off",
+   "kart/1,0,0,2/off",
+   "kart/1,1,0,0/off",
+   "kart/1,1,1,0/off",
+   "kart/1,1,1,1/off",
+   "kart/2,1,1,1/off",
+   "kart/0,1,1,1/off",
+   "kart/0,2,1,1/off",
+   "kart/0,0,1,1/off",
+   "kart/0,0,2,1/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.07,
+  "maxWidthRatio": 1.12
+ },
+ {
+  "id": "tide_bobber_mine",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.97,
+  "maxWidthRatio": 1.11
+ },
+ {
+  "id": "tide_moray_gate",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.28,
+  "maxWidthRatio": 1.56
+ },
+ {
+  "id": "tide_rigging_monkey",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.19,
+  "maxWidthRatio": 0.83
+ },
+ {
+  "id": "tide_puffer_buoy",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.69,
+  "maxWidthRatio": 2.05
+ },
+ {
+  "id": "tide_reef_ray",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.36,
+  "maxWidthRatio": 1.53
+ },
+ {
+  "id": "tide_anchor_drop",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 0.77
+ },
+ {
+  "id": "tide_cannon_crew",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.93,
+  "maxWidthRatio": 1.53
+ },
+ {
+  "id": "tide_wake_shark",
+  "states": [
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.58,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "tide_bellows_jelly",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.25,
+  "maxWidthRatio": 2.17
+ },
+ {
+  "id": "tide_bosun_barnaby",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.6,
+  "maxWidthRatio": 1.32
+ },
+ {
+  "id": "tide_drowned_dreadnought",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/commit/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.28,
+  "maxWidthRatio": 1.55
+ },
+ {
+  "id": "gulch_tumble_rustler",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1.18
+ },
+ {
+  "id": "gulch_clank_deputy",
+  "states": [
+   "kart/chase/on",
+   "foot/chase/on",
+   "foot/patrol/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.14,
+  "maxWidthRatio": 0.91
+ },
+ {
+  "id": "gulch_dynamite_dan",
+  "states": [
+   "kart/idle/on",
+   "kart/throw/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.19,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "gulch_vulture_vane",
+  "states": [
+   "kart/circle/on",
+   "kart/dive/on",
+   "kart/climb/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.3,
+  "maxWidthRatio": 1.87
+ },
+ {
+  "id": "gulch_rattle_coil",
+  "states": [
+   "kart/idle/on",
+   "kart/wind/on",
+   "kart/leap/on",
+   "foot/idle/on",
+   "foot/wind/on",
+   "foot/leap/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.19,
+  "maxWidthRatio": 0.91
+ },
+ {
+  "id": "gulch_cactus_jack",
+  "states": [
+   "kart/idle/on",
+   "kart/puff/on",
+   "foot/idle/on",
+   "foot/puff/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1.07
+ },
+ {
+  "id": "gulch_steam_hog",
+  "states": [
+   "kart/snort/on",
+   "kart/charge/on",
+   "foot/charge/on",
+   "foot/stun/on",
+   "foot/snort/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.45,
+  "maxWidthRatio": 1.38
+ },
+ {
+  "id": "gulch_sharpshooter",
+  "states": [
+   "kart/idle/on",
+   "kart/aim/on",
+   "kart/lock/on",
+   "foot/idle/on",
+   "foot/aim/on",
+   "foot/lock/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 0.95
+ },
+ {
+  "id": "gulch_lasso_lad",
+  "states": [
+   "kart/idle/on",
+   "kart/spin/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.27,
+  "maxWidthRatio": 1.4
+ },
+ {
+  "id": "gulch_minecart_bandit",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.36,
+  "maxWidthRatio": 1.04
+ },
+ {
+  "id": "gulch_telegraph_spider",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.62,
+  "maxWidthRatio": 1.08
+ },
+ {
+  "id": "gulch_gold_golem",
+  "states": [
+   "kart/idle/on",
+   "kart/slam/on",
+   "kart/walk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 0.93
+ },
+ {
+  "id": "gulch_snake_oil_seller",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/throw/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 1.31
+ },
+ {
+  "id": "gulch_mine_bat",
+  "states": [
+   "kart/swoop/on",
+   "foot/swoop/on",
+   "foot/home/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 1.02
+ },
+ {
+  "id": "gulch_prospector_pete",
+  "states": [
+   "kart/idle/on",
+   "kart/dig/on",
+   "foot/dig/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 0.95
+ },
+ {
+  "id": "gulch_coyote_clockwork",
+  "states": [
+   "kart/howl/on",
+   "kart/circle/on",
+   "foot/circle/on",
+   "foot/lunge/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.28,
+  "maxWidthRatio": 1.27
+ },
+ {
+  "id": "gulch_boiler_twins",
+  "states": [
+   "kart/walk/on",
+   "kart/vent/on",
+   "foot/cool/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.72,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "gulch_iron_baron",
+  "states": [
+   "kart/roar/1/on",
+   "kart/cannon/1/on",
+   "foot/cannon/1/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.33,
+  "maxWidthRatio": 1.4
+ },
+ {
+  "id": "gulch_cw_rail_rattler",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 1.36
+ },
+ {
+  "id": "gulch_cw_signal_arm",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.86,
+  "maxWidthRatio": 1.02
+ },
+ {
+  "id": "gulch_cw_stamp_mill",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.38,
+  "maxWidthRatio": 0.97
+ },
+ {
+  "id": "gulch_cw_gyro_buzzard",
+  "states": [
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 1.4
+ },
+ {
+  "id": "gulch_cw_mortar_mule",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.11,
+  "maxWidthRatio": 0.57
+ },
+ {
+  "id": "gulch_cw_spark_swarm",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 3.7
+ },
+ {
+  "id": "gulch_cw_vault_tortoise",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.93,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "gulch_cw_bounty_hound",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 0.51
+ },
+ {
+  "id": "gulch_cw_paddle_patroller",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 0.84
+ },
+ {
+  "id": "gulch_cw_freight_beetle",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.14,
+  "maxWidthRatio": 1.21
+ },
+ {
+  "id": "gulch_cw_spring_jackrabbit",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.57,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "gulch_cw_steam_kettle",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.52,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "gulch_inspector_gage",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/commit/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.63,
+  "maxWidthRatio": 0.56
+ },
+ {
+  "id": "gulch_overland_juggernaut",
+  "states": [
+   "kart/intro/1/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake",
+   "foot/intro/done/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.32,
+  "maxWidthRatio": 0.87
+ },
+ {
+  "id": "gloom_shylight",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.75,
+  "maxWidthRatio": 0.42
+ },
+ {
+  "id": "gloom_pumpkin_hopper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.84,
+  "maxWidthRatio": 1.33
+ },
+ {
+  "id": "gloom_web_dangler",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.17
+ },
+ {
+  "id": "gloom_candle_imp",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.27,
+  "maxWidthRatio": 1.05
+ },
+ {
+  "id": "gloom_coffin_lurker",
+  "states": [
+   "kart/pop/on",
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.83,
+  "maxWidthRatio": 0.88
+ },
+ {
+  "id": "gloom_jack_in_the_hex",
+  "states": [
+   "kart/idle/on",
+   "kart/pop/on",
+   "foot/pop/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.69,
+  "maxWidthRatio": 1.07
+ },
+ {
+  "id": "gloom_scare_crow",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.43,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "gloom_bat",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/swoop/on",
+   "foot/rise/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1.22
+ },
+ {
+  "id": "gloom_cauldron_blob",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 0.9
+ },
+ {
+  "id": "gloom_poltergeist",
+  "states": [
+   "kart/idle/on",
+   "kart/grab/on",
+   "foot/grab/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.14,
+  "maxWidthRatio": 1.42
+ },
+ {
+  "id": "gloom_wailing_portrait",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.14,
+  "maxWidthRatio": 0.22
+ },
+ {
+  "id": "gloom_mirror_twin",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.22,
+  "maxWidthRatio": 1.09
+ },
+ {
+  "id": "gloom_mummy_wrap",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.84,
+  "maxWidthRatio": 1.47
+ },
+ {
+  "id": "gloom_tome_biter",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.75,
+  "maxWidthRatio": 1.28
+ },
+ {
+  "id": "gloom_chandelier_spider",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 7.11,
+  "maxWidthRatio": 1.54
+ },
+ {
+  "id": "gloom_lamp_moth",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.24,
+  "maxWidthRatio": 1.75
+ },
+ {
+  "id": "gloom_bog_hand",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.16,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "gloom_witchling",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/dive/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.39,
+  "maxWidthRatio": 1.55
+ },
+ {
+  "id": "gloom_headless_coachman",
+  "states": [
+   "kart/idle/on/awake",
+   "kart/windup/on/awake",
+   "kart/charge/on/awake",
+   "foot/charge/on/awake",
+   "foot/dazed/on/awake",
+   "foot/idle/on/awake",
+   "foot/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.49,
+  "maxWidthRatio": 0.93
+ },
+ {
+  "id": "gloom_countess_vesper",
+  "states": [
+   "kart/idle/on/awake",
+   "kart/bolts/on/awake",
+   "foot/bolts/on/awake",
+   "foot/idle/on/awake",
+   "foot/vanish/on/awake",
+   "foot/appear/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1.51
+ },
+ {
+  "id": "gloom_cw_candle_procession",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0.403,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 1.33
+ },
+ {
+  "id": "gloom_cw_falling_chandelier",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 4.807,
+  "maxHeightRatio": 9.6,
+  "maxWidthRatio": 2.9
+ },
+ {
+  "id": "gloom_cw_rocking_chair",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.73,
+  "maxWidthRatio": 0.94
+ },
+ {
+  "id": "gloom_cw_cobweb_shuttle",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 8,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.8,
+  "maxWidthRatio": 2.33
+ },
+ {
+  "id": "gloom_cw_grave_grabbers",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.28,
+  "maxWidthRatio": 2.78
+ },
+ {
+  "id": "gloom_cw_waltzing_pair",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.01,
+  "maxWidthRatio": 3.44
+ },
+ {
+  "id": "gloom_cw_portrait_hopper",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 0.72
+ },
+ {
+  "id": "gloom_cw_gallery_gazer",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 9.86
+ },
+ {
+  "id": "gloom_cw_night_owl",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.38,
+  "maxWidthRatio": 8.86
+ },
+ {
+  "id": "gloom_cw_lantern_warden",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 6.92
+ },
+ {
+  "id": "gloom_statue_knight",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 0.75
+ },
+ {
+  "id": "gloom_snuffer",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "gloom_dimling",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 1.27
+ },
+ {
+  "id": "gloom_glare_bat",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1.28
+ },
+ {
+  "id": "gloom_moon_moths",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.69,
+  "maxWidthRatio": 6.65
+ },
+ {
+  "id": "gloom_the_grandfather",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.65,
+  "maxWidthRatio": 1.8
+ },
+ {
+  "id": "gloom_madame_cobwebb",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.53,
+  "maxWidthRatio": 2
+ },
+ {
+  "id": "fern_nipper",
+  "states": [
+   "kart/chase/on",
+   "foot/chase/on",
+   "foot/leap/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.97,
+  "maxWidthRatio": 1.6
+ },
+ {
+  "id": "fern_bonkhead",
+  "states": [
+   "kart/aim/on",
+   "kart/charge/on",
+   "foot/cool/on",
+   "foot/aim/on",
+   "foot/charge/on",
+   "foot/dazed/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.75,
+  "maxWidthRatio": 0.94
+ },
+ {
+  "id": "fern_spitter_frill",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.14,
+  "maxWidthRatio": 1.31
+ },
+ {
+  "id": "fern_ptero_snatcher",
+  "states": [
+   "kart/circle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.37,
+  "maxWidthRatio": 2.05
+ },
+ {
+  "id": "fern_tar_blob",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "fern_carnivine",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 1.99
+ },
+ {
+  "id": "fern_trilo_roller",
+  "states": [
+   "kart/idle/on",
+   "kart/curl/on",
+   "kart/roll/on",
+   "kart/uncurl/on",
+   "foot/uncurl/on",
+   "foot/walk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.22,
+  "maxWidthRatio": 1.22
+ },
+ {
+  "id": "fern_tribal_mask",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.51,
+  "maxWidthRatio": 0.45
+ },
+ {
+  "id": "fern_boulder_beetle",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 1.44
+ },
+ {
+  "id": "fern_sabre_cub",
+  "states": [
+   "kart/idle/on",
+   "kart/pounce/on",
+   "foot/pounce/on",
+   "foot/play/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.27,
+  "maxWidthRatio": 0.76
+ },
+ {
+  "id": "fern_ankylo_basher",
+  "states": [
+   "kart/idle/on",
+   "kart/swing/on",
+   "foot/swing/on",
+   "foot/walk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1.71
+ },
+ {
+  "id": "fern_quicksand_maw",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.26,
+  "maxWidthRatio": 4.54
+ },
+ {
+  "id": "fern_egg_thief",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 1.6
+ },
+ {
+  "id": "fern_compy",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1.36
+ },
+ {
+  "id": "fern_lava_newt",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.9,
+  "maxWidthRatio": 1.57
+ },
+ {
+  "id": "fern_dimetro_sail",
+  "states": [
+   "kart/idle/on",
+   "kart/fire/on",
+   "foot/fire/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.05,
+  "maxWidthRatio": 1.19
+ },
+ {
+  "id": "fern_moss_sloth",
+  "states": [
+   "kart/hang/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "fern_terror_bird",
+  "states": [
+   "kart/idle/on",
+   "kart/scratch/on",
+   "kart/skid/on",
+   "foot/skid/on",
+   "foot/idle/on",
+   "foot/scratch/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.73,
+  "maxWidthRatio": 0.84
+ },
+ {
+  "id": "fern_stegoshield",
+  "states": [
+   "kart/idle/on",
+   "kart/aim/on",
+   "kart/charge/on",
+   "foot/charge/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.62,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "fern_grumblejaw",
+  "states": [
+   "kart/roar/on",
+   "kart/stalk/on",
+   "kart/aim/on",
+   "kart/charge/on",
+   "foot/charge/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.3,
+  "maxWidthRatio": 0.87
+ },
+ {
+  "id": "fern_compy_nest",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "fern_cw_herd_grazer",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "fern_cw_stampede",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "fern_cw_vine_shuttler",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 7.33,
+  "maxWidthRatio": 0.7
+ },
+ {
+  "id": "fern_cw_dragonfly",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.99,
+  "maxWidthRatio": 3.01
+ },
+ {
+  "id": "fern_cw_snapjaw",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.83,
+  "maxWidthRatio": 0.8
+ },
+ {
+  "id": "fern_cw_pollen_puffer",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 3,
+  "maxWidthRatio": 1.99
+ },
+ {
+  "id": "fern_cw_dung_beetle",
+  "states": [
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 3.25,
+  "maxWidthRatio": 2.7
+ },
+ {
+  "id": "fern_cw_plummet_sloth",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 6.4,
+  "maxWidthRatio": 0.94
+ },
+ {
+  "id": "fern_cw_trilo_march",
+  "states": [
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "fern_cw_geyser_frog",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 1.39
+ },
+ {
+  "id": "fern_cw_pterodrift",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 2.18
+ },
+ {
+  "id": "fern_cw_lava_skipper",
+  "states": [
+   "kart/idle/on",
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.84,
+  "maxWidthRatio": 0.57
+ },
+ {
+  "id": "fern_cw_frill_sentry",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.68,
+  "maxWidthRatio": 2.12
+ },
+ {
+  "id": "fern_queen_carnivine",
+  "states": [
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "fern_mount_thunder",
+  "states": [
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "volt_patrol_drone",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.99,
+  "maxWidthRatio": 1.36
+ },
+ {
+  "id": "volt_riot_bot",
+  "states": [
+   "kart/chase/on",
+   "foot/chase/on",
+   "foot/patrol/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.51,
+  "maxWidthRatio": 1.08
+ },
+ {
+  "id": "volt_neon_ninja",
+  "states": [
+   "kart/stalk/on",
+   "kart/vanish/on",
+   "kart/strike/on",
+   "foot/strike/on",
+   "foot/stalk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.53,
+  "maxWidthRatio": 0.93
+ },
+ {
+  "id": "volt_hack_spider",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.35,
+  "maxWidthRatio": 1.4
+ },
+ {
+  "id": "volt_turbo_skater",
+  "states": [
+   "kart/skate/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.42,
+  "maxWidthRatio": 1.17
+ },
+ {
+  "id": "volt_billboard_bot",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.04,
+  "maxWidthRatio": 0.31
+ },
+ {
+  "id": "volt_taser_cable",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.02,
+  "maxWidthRatio": 0.5
+ },
+ {
+  "id": "volt_sniper_drone",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 2.07
+ },
+ {
+  "id": "volt_compactor_mimic",
+  "states": [
+   "kart/wake/on",
+   "kart/lunge/on",
+   "foot/lunge/on",
+   "foot/chomp/on",
+   "foot/wake/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.84,
+  "maxWidthRatio": 0.73
+ },
+ {
+  "id": "volt_firewall",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 0.67
+ },
+ {
+  "id": "volt_courier_bot",
+  "states": [
+   "kart/flee/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.87,
+  "maxWidthRatio": 1.04
+ },
+ {
+  "id": "volt_spam_popup",
+  "states": [
+   "kart/idle/on",
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 0.54
+ },
+ {
+  "id": "volt_glitch",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.97,
+  "maxWidthRatio": 1.22
+ },
+ {
+  "id": "volt_volt_hound",
+  "states": [
+   "kart/prowl/on",
+   "kart/crouch/on",
+   "kart/pounce/on",
+   "foot/pounce/on",
+   "foot/prowl/on",
+   "foot/crouch/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.34,
+  "maxWidthRatio": 0.58
+ },
+ {
+  "id": "volt_hack_turret",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.97,
+  "maxWidthRatio": 1.08
+ },
+ {
+  "id": "volt_synth_siren",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.26,
+  "maxWidthRatio": 16.27
+ },
+ {
+  "id": "volt_data_leech",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "volt_mecha_bouncer",
+  "states": [
+   "kart/stare/on",
+   "kart/charge/on",
+   "kart/dazed/on",
+   "kart/jump/on",
+   "foot/jump/on",
+   "foot/recover/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.37,
+  "maxWidthRatio": 1.14
+ },
+ {
+  "id": "volt_overlord_mainframe",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.25,
+  "maxWidthRatio": 2.66
+ },
+ {
+  "id": "volt_cw_mirror_mime",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 0.8
+ },
+ {
+  "id": "volt_cw_bass_drop",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 9.86,
+  "maxWidthRatio": 1.21
+ },
+ {
+  "id": "volt_cw_laser_jumprope",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.06,
+  "maxWidthRatio": 1.07
+ },
+ {
+  "id": "volt_cw_beat_bouncer",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 0.49
+ },
+ {
+  "id": "volt_cw_glitch_swapper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.83,
+  "maxWidthRatio": 13.54
+ },
+ {
+  "id": "volt_cw_speed_camera",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 2.06
+ },
+ {
+  "id": "volt_cw_sign_spinner",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 0.98
+ },
+ {
+  "id": "volt_cw_neon_centipede",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.35,
+  "maxWidthRatio": 1.98
+ },
+ {
+  "id": "volt_cw_courier_swarm",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.76,
+  "maxWidthRatio": 1.79
+ },
+ {
+  "id": "volt_cw_ping_pong",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.94,
+  "maxWidthRatio": 2.19
+ },
+ {
+  "id": "volt_cw_pixel_flock",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 4.7,
+  "maxWidthRatio": 9.01
+ },
+ {
+  "id": "volt_dj_overdrive",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/commit/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.49,
+  "maxWidthRatio": 1.2
+ },
+ {
+  "id": "volt_midnight_express",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake",
+   "kart/intro/done/on/awake",
+   "foot/intro/1/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.9,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "champ_goalie_glove",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.9,
+  "maxWidthRatio": 0.82
+ },
+ {
+  "id": "champ_linebacker_lug",
+  "states": [
+   "kart/set/on",
+   "kart/rush/on",
+   "foot/cool/on",
+   "foot/set/on",
+   "foot/rush/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.63,
+  "maxWidthRatio": 1.14
+ },
+ {
+  "id": "champ_dodge_baller",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.22,
+  "maxWidthRatio": 0.81
+ },
+ {
+  "id": "champ_puck_pup",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 1.44
+ },
+ {
+  "id": "champ_referee_whistle",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.64,
+  "maxWidthRatio": 0.76
+ },
+ {
+  "id": "champ_tennis_turret",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.86,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "champ_sumo_bumper",
+  "states": [
+   "kart/push/on",
+   "kart/bump/on",
+   "foot/bump/on",
+   "foot/idle/on",
+   "foot/push/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.5,
+  "maxWidthRatio": 1.38
+ },
+ {
+  "id": "champ_hurdle_hopper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "champ_shuttle_birdie",
+  "states": [
+   "kart/idle/on",
+   "kart/swoop/on",
+   "foot/swoop/on",
+   "foot/climb/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.33,
+  "maxWidthRatio": 1.55
+ },
+ {
+  "id": "champ_mascot_mob",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.4,
+  "maxWidthRatio": 1.38
+ },
+ {
+  "id": "champ_cheer_pyramid",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 0.22
+ },
+ {
+  "id": "champ_zamboni_brute",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.26,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "champ_pingpong_paddle",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.04,
+  "maxWidthRatio": 0.64
+ },
+ {
+  "id": "champ_rival_striker",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 0.76
+ },
+ {
+  "id": "champ_coach_klaxon",
+  "states": [
+   "kart/blast/on",
+   "foot/blast/on",
+   "foot/walk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "champ_grand_champion",
+  "states": [
+   "kart/sprint/on",
+   "foot/sprint/on",
+   "foot/pose/on",
+   "foot/shotput/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.39,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "champ_relay_four",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "champ_rally_serve_bot",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "champ_crowd_wave",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 5.13,
+  "maxWidthRatio": 3.33
+ },
+ {
+  "id": "champ_hammer_spinner",
+  "states": [
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.11,
+  "maxWidthRatio": 3.86
+ },
+ {
+  "id": "champ_shuttle_rally",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "champ_barbell_titan",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.24,
+  "maxWidthRatio": 0.89
+ },
+ {
+  "id": "champ_pin_pack",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "champ_mascot_balloon",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.31,
+  "maxWidthRatio": 1.23
+ },
+ {
+  "id": "champ_scrum_pack",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.82,
+  "maxWidthRatio": 0.77
+ },
+ {
+  "id": "champ_photo_sprinter",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 0.96
+ },
+ {
+  "id": "champ_free_kick_wall",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 0.59
+ },
+ {
+  "id": "champ_heckler",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.56,
+  "maxWidthRatio": 0.57
+ },
+ {
+  "id": "champ_tag_team",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "champ_unbeaten_mascot",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/commit/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.3,
+  "maxWidthRatio": 1.07
+ },
+ {
+  "id": "champ_maestro_riposte",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/done/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.73,
+  "maxWidthRatio": 1.13
+ },
+ {
+  "id": "crumb_whisk_whirler",
+  "states": [
+   "kart/wind/on",
+   "kart/dash/on",
+   "foot/dash/on",
+   "foot/dizzy/on",
+   "foot/wind/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 0.66
+ },
+ {
+  "id": "crumb_angry_toaster",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.94,
+  "maxWidthRatio": 0.85
+ },
+ {
+  "id": "crumb_pepper_grinder",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 1.04
+ },
+ {
+  "id": "crumb_jelly_wobbler",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "crumb_fork_lancer",
+  "states": [
+   "kart/aim/on",
+   "kart/charge/on",
+   "foot/charge/on",
+   "foot/aim/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.97,
+  "maxWidthRatio": 0.76
+ },
+ {
+  "id": "crumb_gingerbread_guard",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.39,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "crumb_sugar_mite",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.99,
+  "maxWidthRatio": 1.08
+ },
+ {
+  "id": "crumb_pea_pod",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.5,
+  "maxWidthRatio": 1.03
+ },
+ {
+  "id": "crumb_meatball_roller",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 1.08
+ },
+ {
+  "id": "crumb_teabag_drifter",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.93,
+  "maxWidthRatio": 0.84
+ },
+ {
+  "id": "crumb_chili_imp",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.31,
+  "maxWidthRatio": 1.19
+ },
+ {
+  "id": "crumb_ice_lolly_bat",
+  "states": [
+   "kart/circle/on",
+   "foot/circle/on",
+   "foot/swoop/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1.96
+ },
+ {
+  "id": "crumb_mousetrap_snapper",
+  "states": [
+   "kart/armed/on",
+   "kart/snap/on",
+   "kart/reset/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.5,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "crumb_egg_trooper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 1.48
+ },
+ {
+  "id": "crumb_fridge_yeti",
+  "states": [
+   "kart/stalk/on",
+   "foot/stalk/on",
+   "foot/breath/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.27,
+  "maxWidthRatio": 1.45
+ },
+ {
+  "id": "crumb_head_chef",
+  "states": [
+   "kart/wait/on",
+   "kart/slam/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.46,
+  "maxWidthRatio": 0.94
+ },
+ {
+  "id": "crumb_rolling_pin_patrol",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 1.39
+ },
+ {
+  "id": "crumb_toast_popper",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.04,
+  "maxWidthRatio": 0.74
+ },
+ {
+  "id": "crumb_pea_stream",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 0.9
+ },
+ {
+  "id": "crumb_meatball_orbit",
+  "states": [
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.75,
+  "maxWidthRatio": 2.51
+ },
+ {
+  "id": "crumb_whisk_top",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.35,
+  "maxWidthRatio": 0.63
+ },
+ {
+  "id": "crumb_egg_timer",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 7.63
+ },
+ {
+  "id": "crumb_kettle_puffer",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 4.34,
+  "maxWidthRatio": 0.96
+ },
+ {
+  "id": "crumb_dumpling_hopper",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.4,
+  "maxWidthRatio": 1.43
+ },
+ {
+  "id": "crumb_cleaver_chopper",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 23.77,
+  "maxWidthRatio": 1.94
+ },
+ {
+  "id": "crumb_sugar_caravan",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.64,
+  "maxWidthRatio": 1.15
+ },
+ {
+  "id": "crumb_jelly_guard",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.02,
+  "maxWidthRatio": 1.25
+ },
+ {
+  "id": "crumb_pepper_mortar",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.44,
+  "maxWidthRatio": 0.98
+ },
+ {
+  "id": "crumb_echo_eclair",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.91,
+  "maxWidthRatio": 1.02
+ },
+ {
+  "id": "crumb_souffle_sultan",
+  "states": [
+   "kart/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.93,
+  "maxWidthRatio": 2.02
+ },
+ {
+  "id": "crumb_blender_baron",
+  "states": [
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.02,
+  "maxWidthRatio": 1.42
+ },
+ {
+  "id": "frost_snowball_imp",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 1.33
+ },
+ {
+  "id": "frost_icicle_bat",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 54,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.11,
+  "maxWidthRatio": 1.23
+ },
+ {
+  "id": "frost_ski_bandit",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.3,
+  "maxWidthRatio": 1.31
+ },
+ {
+  "id": "frost_frost_ram",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.21,
+  "maxWidthRatio": 1.43
+ },
+ {
+  "id": "frost_avalanche_roller",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.21,
+  "maxWidthRatio": 1.52
+ },
+ {
+  "id": "frost_aurora_wisp",
+  "states": [
+   "kart/idle/off",
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.88,
+  "maxWidthRatio": 0.98
+ },
+ {
+  "id": "frost_yodel_yeti",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.95,
+  "maxWidthRatio": 1.14
+ },
+ {
+  "id": "frost_penguin_courier",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.84,
+  "maxWidthRatio": 1.02
+ },
+ {
+  "id": "frost_snowman_sentry",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.11,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "frost_frostbite_fox",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.34,
+  "maxWidthRatio": 1.92
+ },
+ {
+  "id": "frost_icicle_hog",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.58,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "frost_blizzard_sprite",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.88,
+  "maxWidthRatio": 1.69
+ },
+ {
+  "id": "frost_ice_statue_knight",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 1.34
+ },
+ {
+  "id": "frost_crag_marmot",
+  "states": [
+   "kart/idle/off",
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.98,
+  "maxWidthRatio": 1.15
+ },
+ {
+  "id": "frost_chief_yodelmop",
+  "states": [
+   "kart/stalk/on",
+   "foot/stalk/on",
+   "foot/horn/on",
+   "foot/winded/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.19,
+  "maxWidthRatio": 1.12
+ },
+ {
+  "id": "frost_grandmother_glacier",
+  "states": [
+   "kart/walk/on",
+   "kart/slam/on",
+   "foot/slam/on",
+   "foot/walk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.29
+ },
+ {
+  "id": "frost_snow_golem",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 0.96
+ },
+ {
+  "id": "frost_icicle_row",
+  "states": [
+   "kart/0,0,0,0,0,0/off",
+   "kart/1,0,0,0,0,0/off",
+   "kart/2,0,0,0,0,0/off",
+   "kart/2,1,0,0,0,0/off",
+   "kart/3,1,0,0,0,0/off",
+   "kart/3,2,1,0,0,0/off",
+   "kart/3,3,1,0,0,0/off",
+   "kart/3,3,2,0,0,0/off",
+   "kart/3,3,2,1,0,0/off",
+   "kart/3,3,3,1,0,0/off",
+   "kart/3,3,3,2,1,0/off",
+   "kart/3,3,3,3,1,0/off",
+   "kart/3,3,3,3,2,0/off",
+   "kart/3,3,3,3,2,1/off",
+   "kart/3,3,3,3,3,1/off",
+   "kart/3,3,3,3,3,2/off",
+   "kart/3,3,3,3,3,3/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1.18
+ },
+ {
+  "id": "frost_slalom_skier",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 1.66
+ },
+ {
+  "id": "frost_curling_penguin",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 1.21
+ },
+ {
+  "id": "frost_snow_roller",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 1.1
+ },
+ {
+  "id": "frost_geyser_marmot",
+  "states": [
+   "kart/idle/off",
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.24,
+  "maxWidthRatio": 1.25
+ },
+ {
+  "id": "frost_aurora_ribbon",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 2.3
+ },
+ {
+  "id": "frost_frost_breather",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.27,
+  "maxWidthRatio": 0.91
+ },
+ {
+  "id": "frost_lantern_bat",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 4.62,
+  "maxWidthRatio": 0.67
+ },
+ {
+  "id": "frost_plough_yak",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 1.01
+ },
+ {
+  "id": "frost_flurry_devil",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.97,
+  "maxWidthRatio": 2.15
+ },
+ {
+  "id": "frost_tracker_yetling",
+  "states": [
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.95,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "frost_catapult_elk",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.33,
+  "maxWidthRatio": 0.85
+ },
+ {
+  "id": "frost_cornice_king",
+  "states": [
+   "kart/stalk/on",
+   "foot/stalk/on",
+   "foot/avalanche/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.37,
+  "maxWidthRatio": 1.14
+ },
+ {
+  "id": "frost_aurora_stag",
+  "states": [
+   "kart/circle/on",
+   "foot/circle/on",
+   "foot/aim/on",
+   "foot/charge/on",
+   "foot/dazed/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.63,
+  "maxWidthRatio": 1.15
+ },
+ {
+  "id": "fold_scissor_snip",
+  "states": [
+   "kart/open/on",
+   "kart/lunge/on",
+   "foot/rest/on",
+   "foot/open/on",
+   "foot/lunge/on",
+   "foot/walk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.82,
+  "maxWidthRatio": 1.47
+ },
+ {
+  "id": "fold_stapler_chomper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.44,
+  "maxWidthRatio": 1.47
+ },
+ {
+  "id": "fold_paper_samurai",
+  "states": [
+   "kart/stalk/on",
+   "kart/wind/on",
+   "foot/slash/on",
+   "foot/open/on",
+   "foot/stalk/on",
+   "foot/wind/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.51,
+  "maxWidthRatio": 1.64
+ },
+ {
+  "id": "fold_ink_blot",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.99,
+  "maxWidthRatio": 1.43
+ },
+ {
+  "id": "fold_glue_slug",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.31,
+  "maxWidthRatio": 0.91
+ },
+ {
+  "id": "fold_hole_punch",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.02,
+  "maxWidthRatio": 0.9
+ },
+ {
+  "id": "fold_origami_crane",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.1,
+  "maxWidthRatio": 1.48
+ },
+ {
+  "id": "fold_plane_diver",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.98,
+  "maxWidthRatio": 1.98
+ },
+ {
+  "id": "fold_pencil_lancer",
+  "states": [
+   "kart/aim/on",
+   "kart/charge/on",
+   "foot/charge/on",
+   "foot/stuck/on",
+   "foot/aim/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.36,
+  "maxWidthRatio": 1.73
+ },
+ {
+  "id": "fold_eraser_brute",
+  "states": [
+   "kart/walk/on",
+   "kart/rub/on",
+   "foot/rub/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.01,
+  "maxWidthRatio": 0.76
+ },
+ {
+  "id": "fold_crumple_ball",
+  "states": [
+   "kart/roll/on",
+   "foot/roll/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.25,
+  "maxWidthRatio": 1.66
+ },
+ {
+  "id": "fold_tack_turret",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "fold_tape_mummy",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.06,
+  "maxWidthRatio": 1.14
+ },
+ {
+  "id": "fold_shuriken_star",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.85,
+  "maxWidthRatio": 1.26
+ },
+ {
+  "id": "fold_fortune_snapper",
+  "states": [
+   "kart/snap/on",
+   "foot/snap/on",
+   "foot/tired/on",
+   "foot/hide/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.97,
+  "maxWidthRatio": 0.93
+ },
+ {
+  "id": "fold_lantern_yokai",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.37,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "fold_cw_accordion",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.35,
+  "maxWidthRatio": 1.46
+ },
+ {
+  "id": "fold_cw_flipbook",
+  "states": [
+   "kart/idle/on",
+   "kart/idle/off",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.21,
+  "maxWidthRatio": 0.87
+ },
+ {
+  "id": "fold_cw_chain",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.35,
+  "maxWidthRatio": 0.28
+ },
+ {
+  "id": "fold_cw_pinwheel",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 7.72
+ },
+ {
+  "id": "fold_cw_orbit",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 7.8
+ },
+ {
+  "id": "fold_cw_stamp",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.28,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "fold_cw_notes",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0.5,
+  "maxHeightRatio": 16.25,
+  "maxWidthRatio": 2.03
+ },
+ {
+  "id": "fold_cw_plane",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.93,
+  "maxWidthRatio": 2.68
+ },
+ {
+  "id": "fold_cw_punch",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 5.33,
+  "maxWidthRatio": 2.27
+ },
+ {
+  "id": "fold_cw_mortar",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.8,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "fold_cw_shredder",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1.27
+ },
+ {
+  "id": "fold_paper_tiger",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.32,
+  "maxWidthRatio": 0.17
+ },
+ {
+  "id": "fold_crease_golem",
+  "states": [
+   "kart/walk/on",
+   "foot/walk/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.64,
+  "maxWidthRatio": 1.12
+ },
+ {
+  "id": "fold_blotter",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.78,
+  "maxWidthRatio": 1.3
+ },
+ {
+  "id": "fold_shredder_shogun",
+  "states": [
+   "kart/stalk/on",
+   "kart/wind/on",
+   "foot/slash/on",
+   "foot/wind/on",
+   "foot/recover/on",
+   "foot/inhale/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.41,
+  "maxWidthRatio": 1.75
+ },
+ {
+  "id": "fold_great_unraveller",
+  "states": [
+   "kart/fly/on",
+   "foot/fly/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.25,
+  "maxWidthRatio": 2.3
+ },
+ {
+  "id": "fold_bookworm",
+  "states": [
+   "kart/burrow/on",
+   "kart/warn/on",
+   "kart/breach/on",
+   "kart/exposed/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 0.51
+ },
+ {
+  "id": "fold_empress_kirigami",
+  "states": [
+   "kart/circle/1/on",
+   "foot/circle/1/on",
+   "foot/mark/1/on",
+   "foot/cut/1/on",
+   "foot/bite/1/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.8,
+  "maxWidthRatio": 2.13
+ },
+ {
+  "id": "dune_scarab_roller",
+  "states": [
+   "kart/aim/on",
+   "kart/roll/on",
+   "foot/roll/on",
+   "foot/aim/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.47,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "dune_bandage_dancer",
+  "states": [
+   "kart/shamble/on",
+   "foot/shamble/on",
+   "foot/spin/on",
+   "foot/dizzy/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 2.98
+ },
+ {
+  "id": "dune_sand_shark",
+  "states": [
+   "kart/swim/on",
+   "kart/breach/on",
+   "foot/breach/on",
+   "foot/beached/on",
+   "foot/swim/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.43,
+  "maxWidthRatio": 0.89
+ },
+ {
+  "id": "dune_jackal_sentry",
+  "states": [
+   "kart/idle/on",
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.08
+ },
+ {
+  "id": "dune_scorpion_catapult",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.25,
+  "maxWidthRatio": 1.45
+ },
+ {
+  "id": "dune_mirage_twin",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.48
+ },
+ {
+  "id": "dune_canopic_hopper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 0.84
+ },
+ {
+  "id": "dune_sun_wisp",
+  "states": [
+   "kart/idle/on",
+   "kart/dive/on",
+   "foot/dive/on",
+   "foot/orbit/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.38,
+  "maxWidthRatio": 1.58
+ },
+ {
+  "id": "dune_obsidian_golem",
+  "states": [
+   "kart/walk/on",
+   "foot/walk/on",
+   "foot/raise/on",
+   "foot/slam/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.17
+ },
+ {
+  "id": "dune_vulture_glider",
+  "states": [
+   "kart/circle/on",
+   "kart/dive/on",
+   "foot/dive/on",
+   "foot/climb/on",
+   "foot/circle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 2.46
+ },
+ {
+  "id": "dune_sand_spout_worm",
+  "states": [
+   "kart/hide/on",
+   "kart/rise/on",
+   "kart/spit/on",
+   "foot/spit/on",
+   "foot/lower/on",
+   "foot/hide/on",
+   "foot/rise/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.26,
+  "maxWidthRatio": 1.52
+ },
+ {
+  "id": "dune_lapis_bat",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.49
+ },
+ {
+  "id": "dune_basket_cobra",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.39,
+  "maxWidthRatio": 1.34
+ },
+ {
+  "id": "dune_glyph_slab",
+  "states": [
+   "kart/hover/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "dune_sphinx_of_riddles",
+  "states": [
+   "kart/pause/on",
+   "kart/ask/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.72,
+  "maxWidthRatio": 3.25
+ },
+ {
+  "id": "dune_pharaoh_solstice",
+  "states": [
+   "kart/choose/on",
+   "kart/sweep/on",
+   "foot/sweep/on",
+   "foot/choose/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.55,
+  "maxWidthRatio": 2.58
+ },
+ {
+  "id": "dune_scarab_convoy",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "dune_pendulum_censer",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.4,
+  "maxWidthRatio": 2.76
+ },
+ {
+  "id": "dune_glyph_crusher",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2,
+  "maxWidthRatio": 1.04
+ },
+ {
+  "id": "dune_sun_sentry",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.07,
+  "maxWidthRatio": 1.09
+ },
+ {
+  "id": "dune_sand_fin",
+  "states": [
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.69,
+  "maxWidthRatio": 2.63
+ },
+ {
+  "id": "dune_canopic_jumper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.53,
+  "maxWidthRatio": 1.72
+ },
+ {
+  "id": "dune_mummy_wrap",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.01,
+  "maxWidthRatio": 0.91
+ },
+ {
+  "id": "dune_hourglass_guardian",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.02,
+  "maxWidthRatio": 1.22
+ },
+ {
+  "id": "dune_mirror_beetle",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.62,
+  "maxWidthRatio": 2.09
+ },
+ {
+  "id": "dune_dust_devil",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.95,
+  "maxWidthRatio": 2.13
+ },
+ {
+  "id": "dune_shadow_hand",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.68,
+  "maxWidthRatio": 4.23
+ },
+ {
+  "id": "dune_shade_djinn",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.91,
+  "maxWidthRatio": 0.96
+ },
+ {
+  "id": "dune_sand_sculptor",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.25,
+  "maxWidthRatio": 1.47
+ },
+ {
+  "id": "dune_sundial_sentinel",
+  "states": [
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.33,
+  "maxWidthRatio": 0.8
+ },
+ {
+  "id": "dune_dune_leviathan",
+  "states": [
+   "kart/idle/off/awake",
+   "kart/idle/on/awake",
+   "foot/idle/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.77,
+  "maxWidthRatio": 1.75
+ },
+ {
+  "id": "stomp_corps_tank",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.81,
+  "maxWidthRatio": 0.71
+ },
+ {
+  "id": "stomp_jet_wing",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.35,
+  "maxWidthRatio": 1.2
+ },
+ {
+  "id": "stomp_beam_truck",
+  "states": [
+   "kart/drive/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "stomp_corps_trooper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 0.73
+ },
+ {
+  "id": "stomp_heli_spotter",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.93,
+  "maxWidthRatio": 1.04
+ },
+ {
+  "id": "stomp_missile_battery",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.01,
+  "maxWidthRatio": 0.9
+ },
+ {
+  "id": "stomp_shrink_truck",
+  "states": [
+   "kart/drive/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.94,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "stomp_windup_mecha",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.39,
+  "maxWidthRatio": 0.78
+ },
+ {
+  "id": "stomp_cone_hopper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 0.86
+ },
+ {
+  "id": "stomp_bomb_blimp",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 0.61
+ },
+ {
+  "id": "stomp_drill_tank",
+  "states": [
+   "kart/under/on",
+   "kart/warn/on",
+   "kart/up/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.99,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "stomp_lumawing",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/dust/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 0.94
+ },
+ {
+  "id": "stomp_krabbadon",
+  "states": [
+   "kart/idle/on",
+   "kart/pinch/on",
+   "foot/pinch/on",
+   "foot/tired/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 1.5
+ },
+ {
+  "id": "stomp_gulpgantua",
+  "states": [
+   "kart/idle/on",
+   "kart/slam/on",
+   "foot/idle/on",
+   "foot/slam/on",
+   "foot/spit/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.03,
+  "maxWidthRatio": 0.96
+ },
+ {
+  "id": "stomp_gulpling",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.05,
+  "maxWidthRatio": 1.02
+ },
+ {
+  "id": "stomp_crank_walker",
+  "states": [
+   "kart/walk/on",
+   "foot/walk/on",
+   "foot/mortar/on",
+   "foot/shield/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 1.54
+ },
+ {
+  "id": "stomp_titan_bot_five",
+  "states": [
+   "kart/combine/on",
+   "kart/walk/on",
+   "foot/walk/on",
+   "foot/fist/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 3.42,
+  "maxWidthRatio": 7.07
+ },
+ {
+  "id": "stomp_rush_convoy",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "stomp_crossing_warden",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.69,
+  "maxWidthRatio": 0.87
+ },
+ {
+  "id": "stomp_searchlight_chopper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.24,
+  "maxWidthRatio": 1.45
+ },
+ {
+  "id": "stomp_wrecking_pendulum",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.62,
+  "maxWidthRatio": 0.94
+ },
+ {
+  "id": "stomp_liftbot_stack",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "stomp_manhole_mole",
+  "states": [
+   "kart/idle/off",
+   "kart/idle/on",
+   "foot/idle/on",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.33,
+  "maxWidthRatio": 0.94
+ },
+ {
+  "id": "stomp_steam_roller",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 0.79
+ },
+ {
+  "id": "stomp_missile_metronome",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "stomp_pigeon_loop",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.14,
+  "maxWidthRatio": 3.13
+ },
+ {
+  "id": "stomp_semaphore_gantry",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.33,
+  "maxWidthRatio": 5.54
+ },
+ {
+  "id": "stomp_rumble_rex",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 0.83
+ },
+ {
+  "id": "stomp_pocket_rex",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.25,
+  "maxWidthRatio": 0.71
+ },
+ {
+  "id": "stomp_shrink_sniper",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.92,
+  "maxWidthRatio": 0.54
+ },
+ {
+  "id": "stomp_rebuild_crew",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.32,
+  "maxWidthRatio": 0.89
+ },
+ {
+  "id": "stomp_bubblegum_blob",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.44,
+  "maxWidthRatio": 1.05
+ },
+ {
+  "id": "stomp_gum_bit",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.56,
+  "maxWidthRatio": 0.96
+ },
+ {
+  "id": "stomp_grow_gnat",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.22,
+  "maxWidthRatio": 1.15
+ },
+ {
+  "id": "stomp_boss_gridlock",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake",
+   "kart/intro/done/on/awake",
+   "foot/intro/1/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.51,
+  "maxWidthRatio": 0.55
+ },
+ {
+  "id": "stomp_boss_minim",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "kart/intro/recover/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.01,
+  "maxWidthRatio": 0.98
+ },
+ {
+  "id": "stomp_boss_mega_mungo",
+  "states": [
+   "kart/intro/1/on/awake",
+   "kart/intro/windup/on/awake",
+   "kart/intro/commit/on/awake",
+   "foot/intro/commit/on/awake",
+   "foot/intro/recover/on/awake",
+   "foot/intro/1/on/awake",
+   "foot/intro/windup/on/awake"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.27,
+  "maxWidthRatio": 0.77
+ },
+ {
+  "id": "carni_juggle_jack",
+  "states": [
+   "kart/juggle/on",
+   "kart/throw/on",
+   "foot/throw/on",
+   "foot/juggle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.03,
+  "maxWidthRatio": 1.31
+ },
+ {
+  "id": "carni_stilt_strider",
+  "states": [
+   "kart/stride/on",
+   "kart/kick/on",
+   "foot/kick/on",
+   "foot/stride/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 1.16
+ },
+ {
+  "id": "carni_cannon_clown",
+  "states": [
+   "kart/aim/on",
+   "kart/fly/on",
+   "foot/fly/on",
+   "foot/dizzy/on",
+   "foot/back/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "carni_pie_flinger",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.33,
+  "maxWidthRatio": 1.2
+ },
+ {
+  "id": "carni_mirror_mime",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.17,
+  "maxWidthRatio": 1.09
+ },
+ {
+  "id": "carni_tightrope_tabby",
+  "states": [
+   "kart/rope/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 1.7
+ },
+ {
+  "id": "carni_popcorn_popper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "carni_popcorn_kettle",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.12,
+  "maxWidthRatio": 0.75
+ },
+ {
+  "id": "carni_strongbot",
+  "states": [
+   "kart/stomp/on",
+   "foot/stomp/on",
+   "foot/windup/on",
+   "foot/fetch/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.33,
+  "maxWidthRatio": 1.24
+ },
+ {
+  "id": "carni_balloon_hound",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.68,
+  "maxWidthRatio": 0.98
+ },
+ {
+  "id": "carni_tin_drummer",
+  "states": [
+   "kart/march/on",
+   "foot/march/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.25,
+  "maxWidthRatio": 1.01
+ },
+ {
+  "id": "carni_hoop_lion",
+  "states": [
+   "kart/prowl/on",
+   "foot/prowl/on",
+   "foot/crouch/on",
+   "foot/leap/on",
+   "foot/land/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.76,
+  "maxWidthRatio": 1.97
+ },
+ {
+  "id": "carni_gallery_duck",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "carni_wobble_cyclist",
+  "states": [
+   "kart/circle/on",
+   "foot/circle/on",
+   "foot/charge/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 0.92
+ },
+ {
+  "id": "carni_carousel_cavalry",
+  "states": [
+   "foot/play/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.87,
+  "maxWidthRatio": 7.86
+ },
+ {
+  "id": "carni_ringmaster_overwind",
+  "states": [
+   "kart/intro/on",
+   "kart/walk/on",
+   "foot/walk/on",
+   "foot/whip/on",
+   "foot/rundown/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.36,
+  "maxWidthRatio": 1.23
+ },
+ {
+  "id": "carni_cw_marcher",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.34,
+  "maxWidthRatio": 1.2
+ },
+ {
+  "id": "carni_cw_cymbal_monkey",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.14,
+  "maxWidthRatio": 1.28
+ },
+ {
+  "id": "carni_cw_juggler_arc",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "carni_cw_jack_sprung",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 4.36,
+  "maxWidthRatio": 1.05
+ },
+ {
+  "id": "carni_cw_hoop_roller",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.18,
+  "maxWidthRatio": 0.09
+ },
+ {
+  "id": "carni_cw_dove_flight",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "carni_cw_strongbot_press",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.6,
+  "maxWidthRatio": 0.22
+ },
+ {
+  "id": "carni_cw_steamroller",
+  "states": [
+   "kart/idle/off",
+   "foot/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.01,
+  "maxWidthRatio": 1.53
+ },
+ {
+  "id": "carni_cw_mortar",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 1.04
+ },
+ {
+  "id": "carni_cw_carousel_chargers",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "colliders",
+  "mounted": true
+ },
+ {
+  "id": "carni_cw_wire_walker",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.02,
+  "maxWidthRatio": 1.29
+ },
+ {
+  "id": "carni_cw_tin_top",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.2,
+  "maxWidthRatio": 1.47
+ },
+ {
+  "id": "carni_maestro_metronome",
+  "states": [
+   "kart/fight/on",
+   "foot/fight/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.39
+ },
+ {
+  "id": "carni_madame_auguri",
+  "states": [
+   "kart/deal/on",
+   "kart/play/on",
+   "foot/play/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.38,
+  "maxWidthRatio": 0.72
+ },
+ {
+  "id": "cloud_gale_corsair",
+  "states": [
+   "kart/fight/on",
+   "foot/fight/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1
+ },
+ {
+  "id": "cloud_kite_sniper",
+  "states": [
+   "kart/fly/on",
+   "kart/aim/on",
+   "foot/fly/on",
+   "foot/aim/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 3.05,
+  "maxWidthRatio": 1.83
+ },
+ {
+  "id": "cloud_balloon_bomber",
+  "states": [
+   "kart/fly/on",
+   "foot/fly/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 2.8,
+  "maxWidthRatio": 1.74
+ },
+ {
+  "id": "cloud_storm_petrel",
+  "states": [
+   "kart/circle/on",
+   "foot/circle/on",
+   "foot/dive/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.26,
+  "maxWidthRatio": 1.52
+ },
+ {
+  "id": "cloud_ballast_brute",
+  "states": [
+   "kart/stomp/on",
+   "foot/stomp/on",
+   "foot/leap/on",
+   "foot/recover/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.16,
+  "maxWidthRatio": 1.12
+ },
+ {
+  "id": "cloud_propeller_imp",
+  "states": [
+   "kart/buzz/on",
+   "foot/buzz/on",
+   "foot/dart/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.15,
+  "maxWidthRatio": 1.12
+ },
+ {
+  "id": "cloud_thunder_eel",
+  "states": [
+   "kart/drift/on",
+   "kart/charge/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.49,
+  "maxWidthRatio": 1.81
+ },
+ {
+  "id": "cloud_puffling",
+  "states": [
+   "kart/wander/on",
+   "foot/wander/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.97,
+  "maxWidthRatio": 0.94
+ },
+ {
+  "id": "cloud_deck_swabber",
+  "states": [
+   "kart/swab/on",
+   "kart/wind/on",
+   "kart/slide/on",
+   "foot/slide/on",
+   "foot/slip/on",
+   "foot/swab/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.37,
+  "maxWidthRatio": 1.33
+ },
+ {
+  "id": "cloud_cannon_gremlin",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.95,
+  "maxWidthRatio": 0.95
+ },
+ {
+  "id": "cloud_gust_sprite",
+  "states": [
+   "kart/float/on",
+   "kart/inhale/on",
+   "kart/blow/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.08,
+  "maxWidthRatio": 1.59
+ },
+ {
+  "id": "cloud_hail_hopper",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 1.26
+ },
+ {
+  "id": "cloud_rigging_rat",
+  "states": [
+   "kart/scurry/on",
+   "kart/pounce/on",
+   "foot/pounce/on",
+   "foot/scurry/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.02,
+  "maxWidthRatio": 1.01
+ },
+ {
+  "id": "cloud_quartermaster_squall",
+  "states": [
+   "kart/duel/on",
+   "kart/slash/on",
+   "foot/slash/on",
+   "foot/duel/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.27,
+  "maxWidthRatio": 1.11
+ },
+ {
+  "id": "cloud_admiral_cumulo",
+  "states": [
+   "kart/wait/fortress/on",
+   "foot/wait/fortress/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.23,
+  "maxWidthRatio": 1.42
+ },
+ {
+  "id": "cloud_cw_lane_drifter",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "cloud_cw_barometer_bobber",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.9,
+  "maxWidthRatio": 1.08
+ },
+ {
+  "id": "cloud_cw_thunderhead_pacer",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.87,
+  "maxWidthRatio": 1.06
+ },
+ {
+  "id": "cloud_cw_anvil_squall",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.25
+ },
+ {
+  "id": "cloud_cw_propeller_patrol",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.13,
+  "maxWidthRatio": 1.62
+ },
+ {
+  "id": "cloud_cw_kite_train",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "cloud_cw_rat_relay",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "cloud_cw_broadside_battery",
+  "states": [
+   "kart/idle/off"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.28,
+  "maxWidthRatio": 1.25
+ },
+ {
+  "id": "cloud_cw_weathercock",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.45,
+  "maxWidthRatio": 0.98
+ },
+ {
+  "id": "cloud_cw_hail_skippers",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 0,
+  "kind": "custom",
+  "mounted": true
+ },
+ {
+  "id": "cloud_cw_semaphore",
+  "states": [
+   "kart/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.39,
+  "maxWidthRatio": 1.07
+ },
+ {
+  "id": "cloud_cw_swabber_loop",
+  "states": [
+   "kart/idle/on",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.09,
+  "maxWidthRatio": 1.54
+ },
+ {
+  "id": "cloud_cw_echo_gull",
+  "states": [
+   "kart/idle/on/awake",
+   "foot/idle/on/awake",
+   "foot/idle/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.29,
+  "maxWidthRatio": 1.8
+ },
+ {
+  "id": "cloud_captain_petrel",
+  "states": [
+   "kart/wait/convoy/on",
+   "kart/convoy/convoy/on",
+   "foot/convoy/convoy/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 1.3,
+  "maxWidthRatio": 1.43
+ },
+ {
+  "id": "cloud_headmaster_nimbostratus",
+  "states": [
+   "kart/setup/on",
+   "kart/trial/on"
+  ],
+  "problems": [],
+  "probes": 60,
+  "kind": "actor",
+  "mounted": true,
+  "gap": 0,
+  "maxHeightRatio": 0.98,
+  "maxWidthRatio": 1.45
+ }
+]

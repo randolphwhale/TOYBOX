@@ -1,0 +1,64 @@
+  FAIL layout HUD in play 1280x720  off small "New sticker!" 1365,86,1457,99 | off b "First Steps" 1365,99,1457,114 | off i "Adventurer · 1/145" 1365,114,1457,129
+  FAIL layout pause card  off small "New sticker!" 1365,86,1457,99 | off b "First Steps" 1365,99,1457,114 | off i "Adventurer · 1/145" 1365,114,1457,129
+  PASS pause: the keyboard reaches every button  missed 
+  PASS layout pause card, mutators open
+  PASS pause: card fits the screen with the mutators open
+  PASS pause: arrows move into the mutator chips  Bouncy
+  PASS pause: arrows reach "Restart with these"  Restart with these
+  FAIL pause: mutators restart the level in place (trip kept, still playing)  {"ui":{"stack":["pause"],"locked":false,"err":"","trace":["29828 lock off (expected)","80292 close pause","80292 settle: relock","80339 lock off","80341 open pause (restore)","80350 lock on","80350 lock off (expected)","80742 relock refused "]},"mode":"play","trip":true,"paused":true,"active":["bouncy"],"editor":"null","was":"null"}
+  PASS pause: a trip does not write the editor level  null -> null
+  PASS pause: Sound toggles to Muted and is saved  {"label":"Muted","saved":"{\"muted\":true,\"volume\":0.8,\"music\":0.7,\"sfx\":0.9,\"ui\":0.8}"}
+  PASS controls: opens from pause by keys
+  PASS layout controls tab scheme
+  PASS layout controls tab foot
+  PASS layout controls tab vehicle
+  PASS layout controls tab swimclimb
+  PASS layout controls tab camera
+  PASS layout controls tab menu
+  PASS layout controls tab editor
+  PASS controls: R cycles through all 7 tabs  scheme,foot,vehicle,swimclimb,camera,menu,editor
+  PASS controls: Jump rebound to K with keys only  KeyK
+  FAIL controls: K jumps in play after rebinding  vy 0.00 dy 0.00
+  PASS arcade: overlay opens on the cabinet  true
+  PASS arcade: key hints follow the bindings (jump = K)  WASDmoveKbuttonShiftaltEnterleave
+  PASS layout arcade overlay
+  FAIL controls: two-hands scheme picked with keys
+  FAIL two hands: arrow keys orbit the camera  0.00 -> 0.00
+  FAIL photo: opens from pause by keys
+  PASS layout photo mode
+  FAIL photo: arrows look, Z zooms, F changes the filter  [{},{}]
+  FAIL photo: Enter snaps a picture (preview)
+  PASS layout photo preview
+  FAIL photo: Esc closes the preview, then photo mode (back to pause)  [{"prev":false,"active":false},{"active":false,"pause":false}]
+  PASS layout HUD after resize to 1920x1080
+  PASS layout pause at 1920x1080
+  PASS layout HUD after resize back to 1280x720
+  FAIL resize: canvas and camera follow the window  1920,1080,1.7777777777777777
+  PASS no page errors (1280x720 pass)
+  PASS storage throwing: Controls opens
+  PASS storage throwing: play, pause, sound, Controls rebinding run without page errors
+  PASS game title: long logo fits the width 1280x720  [51.203125,1228.796875,1280]
+  PASS layout game title screen, long names 1280x720
+  PASS credits: long logo fits the width 1280x720  [51.203125,1228.796875,1280]
+  PASS no page errors (long names 1280x720)
+  PASS game title: long logo fits the width 1920x1080  [76.796875,1843.1875,1920]
+  PASS layout game title screen, long names 1920x1080
+  PASS credits: long logo fits the width 1920x1080  [76.796875,1843.1875,1920]
+  PASS no page errors (long names 1920x1080)
+  PASS layout HUD in play 1920x1080
+  PASS layout pause card 1920x1080
+  PASS no page errors (1920x1080 pass)
+
+[s4_menus] FAIL: 39/50 menu / HUD / controls checks pass
+top offenders:
+  - layout HUD in play 1280x720 (off small "New sticker!" 1365,86,1457,99 | off b "First Steps" 1365,99,1457,114 | off i "Adventurer · 1/145" 1365,114,1457,129)
+  - layout pause card (off small "New sticker!" 1365,86,1457,99 | off b "First Steps" 1365,99,1457,114 | off i "Adventurer · 1/145" 1365,114,1457,129)
+  - pause: mutators restart the level in place (trip kept, still playing) ({"ui":{"stack":["pause"],"locked":false,"err":"","trace":["29828 lock off (expected)","80292 close pause","80292 settle: relock","80339 lock off","80341 open pause (restore)","80350 lock on","80350 lock off (expected)","80742 relock refused "]},"mode":"play","trip":true,"paused":true,"active":["bouncy"],"editor":"null","was":"null"})
+  - controls: K jumps in play after rebinding (vy 0.00 dy 0.00)
+  - controls: two-hands scheme picked with keys
+  - two hands: arrow keys orbit the camera (0.00 -> 0.00)
+  - photo: opens from pause by keys
+  - photo: arrows look, Z zooms, F changes the filter ([{},{}])
+  - photo: Enter snaps a picture (preview)
+  - photo: Esc closes the preview, then photo mode (back to pause) ([{"prev":false,"active":false},{"active":false,"pause":false}])
+  - resize: canvas and camera follow the window (1920,1080,1.7777777777777777)

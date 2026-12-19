@@ -1,0 +1,13 @@
+{
+  regions: 352,
+  resident: 245,
+  size: 480000,
+  parts: 10143,
+  build: 571.6999999992549,
+  instanced: 10142,
+  calls: [ 4581, 279 ],
+  tris: [ 728572, 900472 ],
+  max: 2,
+  mean: 0.00005625,
+  diff: 0
+} []

@@ -1,0 +1,3 @@
+km arrows 1024 { trace: [ 'menu', 'games', 'menu', 'title' ], clipped: 0 }
+th arrows 800 { trace: [ 'menu', 'games', 'menu', 'title' ], clipped: 0 }
+th ijkl 640 { trace: [ 'menu', 'games', 'menu', 'title' ], clipped: 0 }

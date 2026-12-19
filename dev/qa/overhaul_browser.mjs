@@ -1,0 +1,43 @@
+import {puppeteer} from './lib.mjs';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const errors=[];
+try {
+ const p=await b.newPage();
+ p.on('pageerror',e=>{console.error(e.stack);errors.push(e.message)});
+ p.on('console',m=>{if(['warn','error','log'].includes(m.type()))console.log(m.text().slice(0,180))});
+ await p.setViewport({width:1280,height:720}); await p.setOfflineMode(true);
+ await p.goto(pathToFileURL('../Toybox-Builder.html').href+'?notitle');
+ await p.waitForFunction(()=>!!window.app?.editor,{timeout:60000});
+ await p.keyboard.press('Escape');
+ await p.evaluate(()=>{app.renderer.setAnimationLoop(null);app.editor.ui.showLevelSettings()});
+ const click=async t=>p.evaluate(t=>{const target=[...document.querySelectorAll('button')].find(b=>b.textContent.includes(t));if(!target)throw Error('missing '+t);target.click()},t);
+ await p.waitForFunction(()=>document.body.textContent.includes('Open Music Room'));
+ assert.ok(await p.evaluate(()=>document.body.textContent.includes('Preview a week')));
+ await click('Open Music Room');
+ await p.waitForSelector('#music-room .roll button[aria-pressed]');
+ const cell='#music-room .roll button[aria-pressed="false"]';
+ await p.click(cell);
+ await p.evaluate(()=>document.querySelector('#music-room button.primary').click());
+ await p.screenshot({path:'../music.png'});
+ await click('Use in level');
+ const song=await p.evaluate(()=>{const level=app.store.getLevel();return [level.settings.musicTrack,Object.keys(level.ext?.songs||{})]});
+ console.log('song',song);assert.ok(song[0]?.startsWith('song:'));
+ await p.evaluate(async()=>{
+   const e=app.editor;
+   await e.registry.ensureFor({parts:[{type:'kt_gravity_run'}]});
+   const [road]=e.addParts([{type:'kt_gravity_run',pos:[100,1,0],rot:0,yaw:0,scale:[1,1,1],props:{}}],'Gravity');
+   e.setSelection([road.id]);e.ui.syncSelectionActions(); console.log(e.selectedParts()[0]?.type,e.ui.ctxExtra?.innerText,e.ui.ctxExtra?.childElementCount);
+ });
+ await p.waitForSelector('[data-act="kt_shape"]',{timeout:5000});
+ await p.evaluate(()=>document.querySelector('[data-act="kt_shape"]').click());
+ await p.waitForSelector('#gravity-steps',{timeout:5000});
+ await p.select('[aria-label="Road templates"]','Vertical switchback');
+ await p.screenshot({path:'../gravity.png'});
+ await click('Apply road');
+ const route=await p.evaluate(()=>app.editor.selectedParts()[0].props.route);
+ console.log('route',route);assert.ok(route.includes('pitch 90'));
+ assert.deepEqual(errors,[]);
+ console.log('PASS offline authoring');
+}finally{await b.close()}

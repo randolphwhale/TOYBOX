@@ -1,0 +1,12 @@
+arc_bridge 30 0 depth 0.000021408410761480923 angle 0 brace 36 36
+block 30 0 depth 0 angle 0 brace 36 36
+arc_bridge 30 37 depth 0.000021408410766809993 angle 0 brace 36 36
+block 30 37 depth 1.7763568394002505e-15 angle 0 brace 36 36
+arc_bridge 60 0 depth 0.000026232926638058984 angle 0 brace 72 72
+block 60 0 depth 0 angle 0 brace 72 72
+arc_bridge 60 37 depth 0.000026232926644276233 angle 0 brace 72 72
+block 60 37 depth 1.7763568394002505e-15 angle 0 brace 72 72
+arc_bridge 120 0 depth 0.000027138226183609504 angle 0 brace 144 144
+block 120 0 depth 0 angle 0 brace 144 144
+arc_bridge 120 37 depth 0.000027138226182721326 angle 0 brace 144 144
+block 120 37 depth 1.7763568394002505e-15 angle 0 brace 144 144

@@ -1,0 +1,74 @@
+{
+  edges: 475,
+  probes: 26110,
+  stats: [
+    {
+      type: 'kt_loop',
+      radius: 4,
+      done: true,
+      minUp: -0.9999956198958794,
+      maxTurn: 6.22458087528105,
+      maxRelativeTurn: 3.1782743123990054,
+      minBack: 2.037046894335728,
+      minClear: 0.8051772849153613,
+      maxStep: 14.042224971646913
+    },
+    {
+      type: 'kt_loop_tilted',
+      radius: 4,
+      done: true,
+      minUp: -0.9994714643995016,
+      maxTurn: 9.536116849769362,
+      maxRelativeTurn: 2.617557561634091,
+      minBack: 2.1398305184727127,
+      minClear: 0.6312992683086093,
+      maxStep: 13.721124585843622
+    },
+    {
+      type: 'kt_loop',
+      radius: 6,
+      done: true,
+      minUp: -0.9999977079721979,
+      maxTurn: 3.272959569001793,
+      maxRelativeTurn: 0.89774712994019,
+      minBack: 3.0129143119129775,
+      minClear: 1.167272537850215,
+      maxStep: 10.423255835812942
+    },
+    {
+      type: 'kt_loop_tilted',
+      radius: 6,
+      done: true,
+      minUp: -0.9997526816915483,
+      maxTurn: 3.780552391438092,
+      maxRelativeTurn: 0.9438450100242186,
+      minBack: 3.0453749949742015,
+      minClear: 1.2084213296721467,
+      maxStep: 10.477872861704627
+    },
+    {
+      type: 'kt_loop',
+      radius: 9,
+      done: true,
+      minUp: -0.9999743883504052,
+      maxTurn: 2.2437772262768134,
+      maxRelativeTurn: 0.2728653718763878,
+      minBack: 3.899999999999996,
+      minClear: 1.753700436691334,
+      maxStep: 7.552480660563232
+    },
+    {
+      type: 'kt_loop_tilted',
+      radius: 10,
+      done: true,
+      minUp: -0.999838391746979,
+      maxTurn: 2.0648054151885393,
+      maxRelativeTurn: 0.30444240960480623,
+      minBack: 3.8999999999999946,
+      minClear: 1.8563029709918115,
+      maxStep: 7.4937626251141705
+    }
+  ]
+}
+
+[p3_kart] PASS: 475 edges, 26110 probes, 6 loop drives at 30 Hz, 0 failures

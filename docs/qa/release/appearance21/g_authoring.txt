@@ -1,0 +1,13 @@
+game           levels  errors  warns  result
+-------------  ------  ------  -----  ------
+tb-fixture     3       0       0      ok    
+tb-school      12      0       0      ok    
+tb-unboxing    69      0       4      ok    
+tb-grandprix   24      0       0      ok    
+tb-palbound    26      0       0      ok    
+tb-underclock  6       0       0      ok    
+tb-gauntlet    60      0       0      ok    
+tb-buttonwood  23      0       0      ok    
+tb-arcade      25      0       4      ok    
+
+[g_authoring] PASS: 9 game(s) authored as maker data, 0 stub(s) skipped, 0 problem(s)

@@ -1,0 +1,151 @@
+30000 battles (pool both, 3v3, level 50, AI tier 2, random sets) in 26.8 s (0.89 ms each)
+turns: median 9, p98 18, mean 9.3, reached turn 60: 0.12%, turn-limit 0, draws 0, illegal 0
+
+Move comparison including the unused bench (same 42% and 58% thresholds)
+All-roster low: 2, high: 0
+  move Buzz Lock: 41.8% of 570 (z -3.9)
+  move Overclock: 39.3% of 361 (z -4.1)
+  move Last Laugh over 58% but not significant: 59.1% of 335
+The original move flags below include only pets that entered combat.
+
+highest-winning species:
+name         win    n     z   
+-----------  -----  ----  ----
+Shylight     63.0%  1399  9.8 
+Crumplet     60.1%  2844  10.7
+Cragmot      59.4%  1428  7.1 
+Swarmlet     58.6%  1370  6.4 
+Glacierfang  56.9%  1108  4.6 
+Infernimp    56.7%  1241  4.7 
+Drilltank    56.5%  1141  4.4 
+Bogslime     55.6%  1079  3.7 
+
+highest-winning moves:
+name           win    n     z    usedWin  uses
+-------------  -----  ----  ---  -------  ----
+Last Laugh     54.2%  299   1.4  57.9%    85  
+Plasma Lance   53.3%  2250  3.2  59.1%    2587
+Dream Nibble   52.7%  855   1.6  60.4%    1235
+Nova Burst     52.6%  955   1.6  55.7%    1202
+Boiling Spray  52.2%  949   1.3  54.1%    1310
+Smelt          52.0%  2302  1.9  57.3%    1941
+Gulp Down      51.9%  1495  1.5  58.9%    1416
+Black Hole     51.9%  1099  1.2  60.8%    1254
+
+types:
+name    win    n      z   
+------  -----  -----  ----
+Astral  52.5%  6420   4.0 
+Titan   52.4%  9226   4.6 
+Frost   52.0%  7274   3.4 
+Ember   51.9%  14068  4.6 
+Primal  51.8%  8195   3.2 
+Brine   50.9%  10805  1.9 
+Gale    50.4%  13231  0.8 
+Gear    50.2%  10068  0.5 
+Gloam   50.0%  11047  -0.0
+Grit    49.9%  9058   -0.2
+Bloom   49.3%  12449  -1.6
+Spark   48.7%  9225   -2.5
+Paper   48.6%  6218   -2.3
+Sand    48.6%  10835  -3.0
+Trick   48.4%  12592  -3.7
+Sugar   47.6%  8129   -4.3
+
+archetypes (info):
+name       win    n     z   
+---------  -----  ----  ----
+Bruiser    52.9%  9096  5.6 
+Striker    52.0%  9042  3.9 
+Caster     51.7%  6409  2.7 
+Tank       50.8%  8284  1.5 
+Cannon     50.6%  9033  1.2 
+Support    49.2%  7171  -1.4
+Pivot      49.1%  9155  -1.7
+Glass      49.0%  7336  -1.8
+Wall       48.8%  6313  -1.9
+Ward       47.0%  3345  -3.4
+Trickster  46.3%  7373  -6.4
+
+dominant (0):
+
+useless (46):
+  move Petal Flick: 42.0% of 2195 (z -7.5)
+  move Photosynth Beam: 41.6% of 830 (z -4.9)
+  move Wild Growth: 40.3% of 350 (z -3.6)
+  move Compost: 37.7% of 302 (z -4.3)
+  move Drench: 41.7% of 744 (z -4.5)
+  move Static Snap: 41.9% of 1376 (z -6.0)
+  move Conduct: 41.8% of 799 (z -4.6)
+  move Buzz Lock: 37.8% of 534 (z -5.6)
+  move Lay Live Wire: 38.7% of 351 (z -4.2)
+  move Overclock: 33.2% of 328 (z -6.1)
+  move Hotwire: 41.4% of 336 (z -3.2)
+  move Pack Snow: 42.0% of 653 (z -4.1)
+  move Burrow: 40.8% of 897 (z -5.5)
+  move Sirocco: 41.2% of 374 (z -3.4)
+  move Mirage: 40.3% of 640 (z -4.9)
+  move Tomb Seal: 40.6% of 650 (z -4.8)
+  move Wind Up: 41.7% of 650 (z -4.2)
+  move Lay Caltrops: 40.7% of 658 (z -4.8)
+  move Rattle Chains: 40.1% of 724 (z -5.4)
+  move Even the Scales: 41.3% of 700 (z -4.6)
+  move Possess: 41.7% of 606 (z -4.1)
+  move Bellow: 39.5% of 319 (z -3.8)
+  move Guard Break: 40.2% of 805 (z -5.5)
+  move Skyhook: 41.7% of 851 (z -4.8)
+  move Hold the Line: 41.3% of 739 (z -4.7)
+
+broken (0):
+
+dead (49):
+  Wild Growth: 97 uses (0.042% of moves)
+  Compost: 4 uses (0.002% of moves)
+  Heat Haze: 90 uses (0.039% of moves)
+  Ashfall: 13 uses (0.006% of moves)
+  Cinder Wall: 110 uses (0.047% of moves)
+  Phoenix Vow: 55 uses (0.024% of moves)
+  Lay Live Wire: 93 uses (0.040% of moves)
+  Overclock: 79 uses (0.034% of moves)
+  Hotwire: 74 uses (0.032% of moves)
+  Snow In: 70 uses (0.030% of moves)
+  Northern Lights: 27 uses (0.012% of moves)
+  Ice Sculpt: 54 uses (0.023% of moves)
+  Blow Away: 32 uses (0.014% of moves)
+  Clear Skies: 88 uses (0.038% of moves)
+  Eye of the Storm: 93 uses (0.040% of moves)
+  Sirocco: 104 uses (0.045% of moves)
+  Sands of Time: 59 uses (0.025% of moves)
+  Magnetise: 52 uses (0.022% of moves)
+  Fog Bank: 98 uses (0.042% of moves)
+  Grudge Whisper: 63 uses (0.027% of moves)
+  Last Laugh: 85 uses (0.037% of moves)
+  Bellow: 34 uses (0.015% of moves)
+  Molt: 61 uses (0.026% of moves)
+  Primeval Howl: 101 uses (0.043% of moves)
+  Dig Deep: 102 uses (0.044% of moves)
+
+warn (5):
+  species Swarmlet (bases) over 57% but not significant: 58.6% of 1370
+  species Cragmot (bases) over 57% but not significant: 59.4% of 1428
+  early-stage species Shylight (bases): 63.0% of 1399 (z 9.8)
+  early-stage species Crumplet (starters): 60.1% of 2844 (z 10.7)
+  early-stage useless species Sunwisp (bases): 40.1% of 1434 (z -7.5)
+
+[w3_battle_engine.sim] WARN: 30000/30000 battles ok; median 9 turns (p98 18); dominant 0, useless 46, broken 0, dead 49, loops/errors 0
+top offenders:
+  - move Petal Flick: 42.0% of 2195 (z -7.5)
+  - move Photosynth Beam: 41.6% of 830 (z -4.9)
+  - move Wild Growth: 40.3% of 350 (z -3.6)
+  - move Compost: 37.7% of 302 (z -4.3)
+  - move Drench: 41.7% of 744 (z -4.5)
+  - move Static Snap: 41.9% of 1376 (z -6.0)
+  - move Conduct: 41.8% of 799 (z -4.6)
+  - move Buzz Lock: 37.8% of 534 (z -5.6)
+  - move Lay Live Wire: 38.7% of 351 (z -4.2)
+  - move Overclock: 33.2% of 328 (z -6.1)
+  - move Hotwire: 41.4% of 336 (z -3.2)
+  - move Pack Snow: 42.0% of 653 (z -4.1)
+  - move Burrow: 40.8% of 897 (z -5.5)
+  - move Sirocco: 41.2% of 374 (z -3.4)
+  - move Mirage: 40.3% of 640 (z -4.9)

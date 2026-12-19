@@ -1,0 +1,6 @@
+  0/1155 3 s
+  400/1155 10 s
+  800/1155 24 s
+p1_collide: 391 defs, 1155 cases in 38 s; 0 mismatching (missTop 0, phantomTop 0, missSide 0, phantomSide 0): 0 new / must-fix, 0 known (baseline), 0 baseline entries now pass; full report docs/qa/release/closeout.json
+
+[p1_collide] PASS: 391/391 defs: collision matches the visible shape at every tested scale / yaw (no mismatches); 0 new, 0 known in the baseline

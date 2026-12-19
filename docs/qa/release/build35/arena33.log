@@ -1,0 +1,154 @@
+The Three Seals 8 Read the riddle, stand on its glyph and fire while the Sphinx reels.
+The Last Reservoir 11 Find three bullseyes near the supply crates. Hit one, turn back and shoot the stranded rider.
+Chasing Noon 8 Jump the gold rings. Fire when the sun reaches the glyph.
+The Last Roundabout 8 Jump the charge. Shoot the dizzy horses, then fire at the exposed hub.
+Brass Orbit 8 Jump the baton. Press Interact at the lit gong on the downbeat. Follow the lights. Fire during the stun.
+After Midnight 13 Jump the clock hand. Dodge the act, then fire when the Ringmaster winds down. Follow him between rings.
+1 5.9499999999999975 Set(3) { 'A', 'B', 'C' }
+Missed opening restored, no damage or skipped drain
+moon dune_sphinx_of_riddles 0 pause///3//0/ [ 14.62, 0.05, 6.71 ] 3
+moon dune_sphinx_of_riddles 150 ask///3//2/-1 [ 14.54, 0.05, 6.67 ] 3
+moon dune_sphinx_of_riddles 151 ask///3//2/1 [ 14.54, 0.03, 6.67 ] 3
+moon dune_sphinx_of_riddles 163 ask///3//2/-1 [ 14.54, -1.26, 6.56 ] 3
+moon dune_sphinx_of_riddles 171 ask///3//2/2 [ 14.46, -2.38, 6.43 ] 3
+moon dune_sphinx_of_riddles 207 stunned///3//2/2 [ 14.31, -3.44, 6.27 ] 3
+moon dune_sphinx_of_riddles 217 pause///2//2/2 [ 14.31, -3.44, 6.27 ] 3
+moon dune_sphinx_of_riddles 300 pause///2//2/2 [ 14.31, -3.44, 6.27 ] 3
+moon dune_sphinx_of_riddles 368 ask///2//1/2 [ 14.31, -3.44, 6.27 ] 3
+moon dune_sphinx_of_riddles 381 ask///2//1/-1 [ 14.39, -2.21, 6.63 ] 3
+moon dune_sphinx_of_riddles 389 ask///2//1/1 [ 14.39, -1.12, 6.91 ] 3
+moon dune_sphinx_of_riddles 425 stunned///2//1/1 [ 14.33, -0.17, 7.12 ] 3
+moon dune_sphinx_of_riddles 441 pause///1//1/1 [ 14.33, -0.17, 7.12 ] 3
+moon dune_sphinx_of_riddles 592 ask///1//1/1 [ 14.33, -0.17, 7.12 ] 3
+moon dune_sphinx_of_riddles 600 ask///1//1/1 [ 14.33, -0.17, 7.12 ] 3
+moon dune_sphinx_of_riddles 628 stunned///1//1/1 [ 14.33, -0.17, 7.12 ] 3
+moon dune_sphinx_of_riddles 665 stunned///0//1/1 [ 14.33, -0.17, 7.12 ] 3
+goal moon dune_sphinx_of_riddles true [ 16.29691699096694, -0.0005007192157969855, 0.04289580114480177 ] [ 16.7445278417352, -0.0255479352166168, 1.0853810575303964 ]
+win moon dune_sphinx_of_riddles 0 0 1 2 3 pause,ask,stunned true
+column dune_sphinx_of_riddles 0 pause///3//0/ [ 14.62, 0.05, 6.71 ] 3
+column dune_sphinx_of_riddles 150 ask///3//2/-1 [ 14.54, 0.05, 6.67 ] 3
+column dune_sphinx_of_riddles 151 ask///3//2/1 [ 14.54, 0.04, 6.67 ] 3
+column dune_sphinx_of_riddles 163 ask///3//2/-1 [ 14.58, -1.22, 6.59 ] 3
+column dune_sphinx_of_riddles 174 ask///3//2/2 [ 14.62, -2.78, 6.49 ] 3
+column dune_sphinx_of_riddles 210 stunned///3//2/2 [ 14.65, -3.87, 6.42 ] 3
+column dune_sphinx_of_riddles 225 pause///2//2/2 [ 14.65, -3.87, 6.42 ] 3
+column dune_sphinx_of_riddles 300 pause///2//2/2 [ 14.65, -3.87, 6.42 ] 3
+column dune_sphinx_of_riddles 376 ask///2//2/2 [ 14.65, -3.87, 6.42 ] 3
+column dune_sphinx_of_riddles 412 stunned///2//2/2 [ 14.65, -3.87, 6.42 ] 3
+column dune_sphinx_of_riddles 449 pause///1//2/2 [ 14.65, -3.87, 6.42 ] 3
+column dune_sphinx_of_riddles 600 ask///1//2/2 [ 14.65, -3.87, 6.42 ] 3
+column dune_sphinx_of_riddles 636 stunned///1//2/2 [ 14.65, -3.87, 6.42 ] 3
+column dune_sphinx_of_riddles 673 stunned///0//2/2 [ 14.65, -3.87, 6.42 ] 3
+goal column dune_sphinx_of_riddles true [ 16.297969726040158, -2.4035126102925353e-12, 0.034843110714995816 ] [ 16.85127378451662, -0.5065125477647384, 0.9505799085013149 ]
+win column dune_sphinx_of_riddles 0 0 1 2 3 pause,ask,stunned true
+moon carni_maestro_metronome 0 fight/0//6/0// [ 14.62, 0.05, 6.71 ] 3
+moon carni_maestro_metronome 150 fight/0//6/1// [ 14.95, -4.08, -3.97 ] 3
+moon carni_maestro_metronome 300 fight/0//6/2// [ 14.85, 4.33, -4.1 ] 3
+moon carni_maestro_metronome 450 stunned/0//6/0// [ 14.94, 4.12, 3.98 ] 3
+moon carni_maestro_metronome 463 stunned/0//5/0// [ 14.94, 4.12, 3.98 ] 3
+moon carni_maestro_metronome 512 fight/1//4/0// [ 14.94, 4.12, 3.98 ] 3
+moon carni_maestro_metronome 577 fight/1//4/1// [ 15.07, -3.76, 4.15 ] 3
+moon carni_maestro_metronome 600 fight/1//4/1// [ 13.53, -7.85, 3.38 ] 3
+moon carni_maestro_metronome 900 fight/1//4/1// [ 14.56, 4.05, 5.26 ] 3
+moon carni_maestro_metronome 904 fight/1//4/2// [ 14.77, 4.1, 4.84 ] 3
+moon carni_maestro_metronome 1122 stunned/1//4/0// [ 14.7, -4.88, -4.31 ] 3
+moon carni_maestro_metronome 1195 stunned/1//3/0// [ 15.67, 2.24, -2.31 ] 3
+moon carni_maestro_metronome 1200 stunned/1//3/0// [ 15.67, 2.24, -2.31 ] 3
+moon carni_maestro_metronome 1243 fight/2//2/0// [ 15.67, 2.24, -2.31 ] 3
+moon carni_maestro_metronome 1409 fight/2//2/1// [ 16.24, -5.17, 4.39 ] 3
+moon carni_maestro_metronome 1500 fight/2//2/1// [ 16.37, 3.68, 4.81 ] 2
+moon carni_maestro_metronome 1663 fight/2//2/2// [ 15.63, 5.44, 5.24 ] 2
+moon carni_maestro_metronome 1800 fight/2//2/2// [ 17.64, -3.02, 0.37 ] 2
+moon carni_maestro_metronome 1834 stunned/2//2/0// [ 16.38, -4.31, -3.94 ] 3
+moon carni_maestro_metronome 1935 stunned/2//1/0// [ 9.6, -5.75, -11.43 ] 3
+moon carni_maestro_metronome 1982 stunned/2//0/0// [ 9.6, -5.75, -11.43 ] 3
+goal moon carni_maestro_metronome true [ 17.492222635648748, -0.08856256613997843, -0.1242106183484401 ] [ 15.962634930849122, -0.5091299715625883, -0.9669915907043682 ]
+win moon carni_maestro_metronome 0 0 1 2 fight,stunned false
+column carni_maestro_metronome 0 fight/0//6/0// [ 14.62, 0.05, 6.71 ] 3
+column carni_maestro_metronome 150 fight/0//6/1// [ 16.06, -4.24, -3.99 ] 3
+column carni_maestro_metronome 300 fight/0//6/2// [ 15.4, 4.26, -4.35 ] 3
+column carni_maestro_metronome 450 stunned/0//6/0// [ 15.46, 4.41, 4.11 ] 3
+column carni_maestro_metronome 463 stunned/0//5/0// [ 15.46, 4.41, 4.11 ] 3
+column carni_maestro_metronome 512 fight/1//4/0// [ 15.46, 4.41, 4.11 ] 3
+column carni_maestro_metronome 577 fight/1//4/1// [ 15.5, -4.19, 4.27 ] 3
+column carni_maestro_metronome 600 fight/1//4/1// [ 15.52, -8.53, 3.87 ] 3
+column carni_maestro_metronome 900 fight/1//4/1// [ 15.02, 4.56, 5.51 ] 3
+column carni_maestro_metronome 904 fight/1//4/2// [ 15.23, 4.52, 5.15 ] 3
+column carni_maestro_metronome 1200 fight/1//4/2// [ 15.13, -2.59, -5.98 ] 1
+column carni_maestro_metronome 1340 stunned/1//4/0// [ 15.29, 4.45, 4.97 ] 3
+column carni_maestro_metronome 1413 stunned/1//3/0// [ 15.81, 4.01, -2.47 ] 3
+column carni_maestro_metronome 1461 fight/2//2/0// [ 15.81, 4.01, -2.47 ] 3
+column carni_maestro_metronome 1500 fight/2//2/0// [ 16.9, -0.09, -3.52 ] 3
+column carni_maestro_metronome 1709 fight/2//2/1// [ 15.36, 4.33, 4.91 ] 2
+column carni_maestro_metronome 1800 fight/2//2/1// [ 17.49, 1.48, 6.86 ] 1
+column carni_maestro_metronome 1883 fight/2//2/2// [ 16.79, -4.07, -3.54 ] 2
+column carni_maestro_metronome 2052 stunned/2//2/0// [ 16.52, 4.98, 3.51 ] 1
+column carni_maestro_metronome 2075 stunned/2//1/0// [ 19.08, 8.28, 6.21 ] 1
+column carni_maestro_metronome 2100 stunned/2//1/0// [ 17.47, 11.85, 7.63 ] 1
+column carni_maestro_metronome 2134 stunned/2//0/0// [ 13.99, 14.35, 7.76 ] 1
+goal column carni_maestro_metronome true [ 17.493155329765713, 1.1969769793396257e-12, 0.14313336928005943 ] [ 15.97413279490186, 1.6605236773527912, 0.8958233256375663 ]
+win column carni_maestro_metronome 0 0 1 2 fight,stunned false
+moon dune_sundial_sentinel 0 idle//0/3/// [ 14.62, 0.05, 6.71 ] 3
+moon dune_sundial_sentinel 22 idle//1/2/// [ 15.15, 0.04, 5.14 ] 3
+moon dune_sundial_sentinel 300 idle//1/2/// [ 15.64, 0.03, 3.4 ] 3
+moon dune_sundial_sentinel 354 idle//2/1/// [ 15.64, 0.03, 3.4 ] 3
+moon dune_sundial_sentinel 582 idle//2/0/// [ 19.81, 0.04, 5.08 ] 2
+goal moon dune_sundial_sentinel true [ 16.64043372844477, -0.8544151120789057, 2.9765448855592065 ] [ 18.327382354544262, -1.0866454869636353, 2.703315799823534 ]
+win moon dune_sundial_sentinel 0 0 1 2 idle true
+column dune_sundial_sentinel 0 idle//0/3/// [ 14.62, 0.05, 6.71 ] 3
+column dune_sundial_sentinel 22 idle//1/2/// [ 15.15, 0.04, 5.14 ] 3
+column dune_sundial_sentinel 300 idle//1/2/// [ 15.7, 0.02, 3.1 ] 3
+column dune_sundial_sentinel 354 idle//2/1/// [ 15.7, 0.02, 3.1 ] 3
+column dune_sundial_sentinel 582 idle//2/0/// [ 19.92, 0.03, 5.06 ] 2
+goal column dune_sundial_sentinel true [ 16.592384332844357, -0.8647222372740585, 2.98351072640842 ] [ 18.4163470950457, -1.1181320160127661, 2.4779261860659116 ]
+win column dune_sundial_sentinel 0 0 1 2 idle true
+moon dune_dune_leviathan 0 idle//0/3/// [ 14.62, 0.05, 6.71 ] 3
+moon dune_dune_leviathan 11 idle//1/3/// [ 14.54, 0.05, 6.67 ] 3
+moon dune_dune_leviathan 62 idle//1/2/// [ 14.99, -0, 5.59 ] 3
+moon dune_dune_leviathan 113 idle//2/2/// [ 14.99, -0, 5.59 ] 3
+moon dune_dune_leviathan 156 idle//2/1/// [ 14.99, -0, 5.59 ] 3
+moon dune_dune_leviathan 217 idle//3/1/// [ 14.99, -0, 5.59 ] 3
+moon dune_dune_leviathan 300 idle//3/1/// [ 14.99, -0, 5.59 ] 3
+moon dune_dune_leviathan 334 idle//3/0/// [ 14.99, -0, 5.59 ] 3
+goal moon dune_dune_leviathan true [ 16.91385254852509, -0.22070276667025635, 0.34082812143265007 ] [ 15.944736976025464, -0.17145237589697349, 1.317560946660965 ]
+win moon dune_dune_leviathan 0 0 1 2 3 idle true
+column dune_dune_leviathan 0 idle//0/3/// [ 14.62, 0.05, 6.71 ] 3
+column dune_dune_leviathan 11 idle//1/3/// [ 14.54, 0.05, 6.67 ] 3
+column dune_dune_leviathan 62 idle//1/2/// [ 14.99, -0, 5.59 ] 3
+column dune_dune_leviathan 113 idle//2/2/// [ 14.99, -0, 5.59 ] 3
+column dune_dune_leviathan 156 idle//2/1/// [ 14.99, -0, 5.59 ] 3
+column dune_dune_leviathan 217 idle//3/1/// [ 14.99, -0, 5.59 ] 3
+column dune_dune_leviathan 300 idle//3/1/// [ 14.99, -0, 5.59 ] 3
+column dune_dune_leviathan 333 idle//3/0/// [ 14.99, -0, 5.59 ] 3
+goal column dune_dune_leviathan true [ 16.949040605580052, -4.663023439599456e-14, 0.31515381797281006 ] [ 15.945236916308517, -0.0007269344140889977, 1.3147380104855575 ]
+win column dune_dune_leviathan 0 0 1 2 3 idle true
+moon carni_carousel_cavalry 0 play///7/// [ 14.62, 0.05, 6.71 ] 3
+moon carni_carousel_cavalry 300 play///7/// [ 16.6, 0.23, 9.21 ] 2
+moon carni_carousel_cavalry 401 play///6/// [ 4.64, 1.48, 15.24 ] 2
+moon carni_carousel_cavalry 599 play///5/// [ 6.17, 1.32, 14.71 ] 2
+moon carni_carousel_cavalry 600 play///5/// [ 6.29, 1.3, 14.66 ] 2
+moon carni_carousel_cavalry 799 play///4/// [ 10.31, 0.65, 12.22 ] 2
+moon carni_carousel_cavalry 900 play///4/// [ 10.82, 0.54, 11.77 ] 2
+moon carni_carousel_cavalry 996 exposed///3/// [ 12.92, 0.9, 9.39 ] 2
+moon carni_carousel_cavalry 1029 exposed///2/// [ 12.92, 0.9, 9.39 ] 2
+moon carni_carousel_cavalry 1049 exposed///1/// [ 12.92, 0.9, 9.39 ] 2
+moon carni_carousel_cavalry 1069 exposed///0.5/// [ 12.92, 0.9, 9.39 ] 2
+moon carni_carousel_cavalry 1200 exposed///0.5/// [ 12.92, 0.9, 9.39 ] 2
+moon carni_carousel_cavalry 1250 exposed///0/// [ 12.92, 0.9, 9.39 ] 2
+goal moon carni_carousel_cavalry true [ 16.458598845677574, -0.10658275865792011, 3.2176333154384547 ] [ 16.299018900942585, -0.1129275649976671, 3.267336138236148 ]
+win moon carni_carousel_cavalry 0 undefined play,exposed false
+column carni_carousel_cavalry 0 play///7/// [ 14.62, 0.05, 6.71 ] 3
+column carni_carousel_cavalry 300 play///7/// [ 16.04, 0.05, 7.36 ] 3
+column carni_carousel_cavalry 396 play///6/// [ 7.52, 1.21, 14.13 ] 2
+column carni_carousel_cavalry 596 play///5/// [ 8.08, 1.15, 13.81 ] 2
+column carni_carousel_cavalry 600 play///5/// [ 8.08, 1.15, 13.81 ] 2
+column carni_carousel_cavalry 797 play///4/// [ 11.54, 0.65, 11.08 ] 2
+column carni_carousel_cavalry 900 play///4/// [ 11.69, 0.62, 10.93 ] 2
+column carni_carousel_cavalry 995 exposed///3/// [ 14.31, 1, 7.16 ] 2
+column carni_carousel_cavalry 1026 exposed///2/// [ 14.31, 1, 7.16 ] 2
+column carni_carousel_cavalry 1046 exposed///1/// [ 14.31, 1, 7.16 ] 2
+column carni_carousel_cavalry 1066 exposed///0.5/// [ 14.31, 1, 7.16 ] 2
+column carni_carousel_cavalry 1200 exposed///0.5/// [ 14.31, 1, 7.16 ] 2
+column carni_carousel_cavalry 1247 exposed///0/// [ 14.31, 1, 7.16 ] 2
+goal column carni_carousel_cavalry true [ 16.376907412690347, -0.10565044332740947, 3.6131094506074537 ] [ 16.209970442237633, -0.21534836917077205, 3.686007730876401 ]
+win column carni_carousel_cavalry 0 undefined play,exposed false

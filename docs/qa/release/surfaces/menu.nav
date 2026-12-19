@@ -1,0 +1,44 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+panel        fps  tap  hold1s  end  guard    back  idx/blips  result                                                           
+-----------  ---  ---  ------  ---  -------  ----  ---------  -----------------------------------------------------------------
+garage       30   1    6/6     ok   ok       ok    1/1 6/6    PASS                                                             
+garage       60   1    6/6     ok   ok       ok    1/1 6/6    PASS                                                             
+garage       144  1    6/6     ok   ok       ok    1/1 6/6    PASS                                                             
+dialogue     30   1    7/7     ok   ok       ok    1/1 7/7    PASS                                                             
+dialogue     60   1    8/8     ok   ok       ok    1/1 8/8    PASS                                                             
+dialogue     144  1    8/8     ok   ok       ok    1/1 8/8    PASS                                                             
+shop         30   1    3/3     ok   ok       ok    1/1 3/3    PASS                                                             
+shop         60   1    3/3     ok   ok       ok    1/1 3/3    PASS                                                             
+shop         144  1    3/3     ok   ok       ok    1/1 3/3    PASS                                                             
+bench        30   1    3/3     ok   ok       ok    1/1 3/3    PASS                                                             
+bench        60   1    3/3     ok   ok       ok    1/1 3/3    PASS                                                             
+bench        144  1    3/3     ok   ok       ok    1/1 3/3    PASS                                                             
+closeGuard   30   -    -       -    no jump  -                PASS                                                             
+closeGuard   60   -    -       -    no jump  -                PASS                                                             
+closeGuard   144  -    -       -    no jump  -                PASS                                                             
+workshop     30   1    7/7     -    -        ok    dom        PASS                                                             
+workshop     60   1    7/8     -    -        ok    dom        PASS                                                             
+workshop     144  1    7/8     -    -        ok    dom        PASS                                                             
+boxgen       30   1    3/7     -    -        ok    dom        PASS                                                             
+boxgen       60   1    3/8     -    -        ok    dom        PASS                                                             
+boxgen       144  1    3/8     -    -        ok    dom        PASS                                                             
+stickerBook  30   1    7/7     -    -        ok    dom        PASS                                                             
+stickerBook  60   1    8/8     -    -        ok    dom        PASS                                                             
+stickerBook  144  1    8/8     -    -        ok    dom        PASS                                                             
+stable       -    -    -                                      n/a: proximity info card (stable stall); no selectable items     
+style        -    -    -                                      n/a: combo meter HUD; no input                                   
+fusion       -    -    -                                      n/a: Fusion Tome is a proximity list shown while you stand at the
+hatchery     -    -    -                                      n/a: Pal Den roster: number keys 1-6 toggle followers (press edge
+party        -    -    -                                      n/a: Party Cup: E at the host starts, Jump / E skips the podium (
+athletics    -    -    -                                      n/a: event HUD + prompts only                                    
+volley       -    -    -                                      n/a: match HUD only                                              
+scorecards   -    -    -                                      n/a: score card HUD only                                         
+dogfight     -    -    -                                      n/a: flight HUD only                                             
+hub          -    -    -                                      n/a: travel card only                                            
+
+[menu.nav] PASS: 24/24 panel x fps cases pass (tap=1, 1 s hold = MenuNav count <=8, held repeat stops at the end, open guard, Esc closes); 10 rows without a menu / skipped

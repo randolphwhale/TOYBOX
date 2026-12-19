@@ -1,0 +1,43 @@
+game           levels  errors  warns  result
+-------------  ------  ------  -----  ------
+tb-fixture     3       0       0      ok    
+tb-school      12      0       0      ok    
+tb-unboxing    69      0       4      ok    
+tb-grandprix   24      0       0      ok    
+tb-palbound    26      0       0      ok    
+tb-underclock  6       0       0      ok    
+tb-gauntlet    60      0       0      ok    
+tb-buttonwood  23      0       22     ok    
+tb-arcade      25      0       4      ok    
+  warn tb-unboxing : Lagoon Lanes has no goal marker. Check how players complete or leave it.
+  warn tb-unboxing : The Head Chef's Gloves has no goal marker. Check how players complete or leave it.
+  warn tb-unboxing : Pharaoh Solstice has no goal marker. Check how players complete or leave it.
+  warn tb-unboxing : Attic Landing has no door to The Shut Box
+  warn tb-buttonwood : Pebble Beach has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Fernwood has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Lantern Hill has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Market Row has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : The Allotments has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Pippa’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Bramble’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Tock’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Juniper’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Dash’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Marigold’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Nimbus’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Wren’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Cobble’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Fennel’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Quill’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Sprocket’s place has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Cottage has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Loft has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Longhouse has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : Curio Hall has no goal marker. Check how players complete or leave it.
+  warn tb-buttonwood : The Spool has no goal marker. Check how players complete or leave it.
+  warn tb-arcade : Siege has no goal marker. Check how players complete or leave it.
+  warn tb-arcade : Goal Rush has no goal marker. Check how players complete or leave it.
+  warn tb-arcade : Bumper Bash has no goal marker. Check how players complete or leave it.
+  warn tb-arcade : Berry Market has no goal marker. Check how players complete or leave it.
+
+[g_authoring] PASS: 9 game(s) authored as maker data, 0 stub(s) skipped, 0 problem(s)

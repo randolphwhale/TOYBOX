@@ -1,0 +1,11 @@
+keys Sunny player [{"player":3,"rival":1}]
+keys Moss rival [{"player":3,"rival":5}]
+keys Moss rival [{"player":3,"rival":5}]
+keys Moss player [{"player":5,"rival":1}]
+keys Ember player [{"player":7,"rival":1}]
+keys match seconds 423.3
+mouse Sunny player [{"player":3,"rival":1}]
+mouse Moss player [{"player":5,"rival":0}]
+mouse Ember player [{"player":7,"rival":0}]
+mouse match seconds 165.3
+PASS both table tennis ladders

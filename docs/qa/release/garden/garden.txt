@@ -1,0 +1,7 @@
+0 [ -4, 1, -2.849999999999998 ] [ -4, 1.9956944444444444, -4.365000000500002 ] false undefined
+30 [ -4, 1, -2.099999999999998 ] [ -4, 1.81, -3.7150000010000017 ] true undefined
+60 [ -4, 1, -1.3499999999999979 ] [ -4, 1.81, -2.9650000010000017 ] true undefined
+90 [ -4, 1, -0.5999999999999979 ] [ -4, 1.81, -2.2150000010000017 ] true undefined
+jet 6 0 0 0
+spikes 2.42 true
+PASS leaf ride, halt, restart, ground pound, rotated water, cap cycle, gated collectible and worker contact on foot and both karts

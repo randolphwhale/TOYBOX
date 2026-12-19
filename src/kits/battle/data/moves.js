@@ -1,0 +1,425 @@
+// 320 original moves, 20 per type (docs/design/battle.md section 7). A row is numbers plus a list of effect primitives
+// (section 6); the engine (src/kits/battle/engine/fx.js) implements each primitive once. Content authors never write code.
+// Row: m(name, cat 'S'|'F'|'U', power (0 = none/computed), acc (null = never misses / self), pp, pri, learn lv, fx[], extra{})
+// extra: nc (Strike that makes no contact), sound (passes decoys), hitsVanish ['sky'|'underground'|'underwater'|'shadow'],
+//        target ('foe'|'self'|'field', inferred when omitted), d (hand-written description override)
+import { TYPE_IDS } from './types.js';
+
+export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const m = (name, cat, power, acc, pp, pri, lv, fx = [], extra = {}) => ({ name, cat, power, acc, pp, pri, lv, fx, ...extra });
+// short-hands for primitives
+const H = { p: 'hit' };
+const st = (id, chance, more) => ({ p: 'status', id, ...(chance ? { chance } : {}), ...more });
+const sf = (s, chance) => ({ p: 'statFoe', st: s, ...(chance ? { chance } : {}) });
+const ss = (s, more) => ({ p: 'statSelf', st: s, ...more });
+const tg = (id, who, turns, more) => ({ p: 'tag', id, who, ...(turns ? { turns } : {}), ...more });
+const po = (more) => ({ p: 'payoff', ...more });
+const fl = (chance) => ({ p: 'flinch', chance });
+const multi = (more) => ({ p: 'multiHit', ...more });
+const drain = (pct) => ({ p: 'drain', pct });
+const recoil = (pct) => ({ p: 'recoil', pct });
+const crash = (pct) => ({ p: 'recoil', onMiss: pct });
+const crit = (more) => ({ p: 'critUp', ...more });
+const heal = (pct, more) => ({ p: 'heal', pct, ...more });
+const guard = (kind, more) => ({ p: 'guard', kind, ...more });
+const pivot = (more) => ({ p: 'pivot', ...more });
+const force = (more) => ({ p: 'forceOut', ...more });
+const powerBy = (more) => ({ p: 'powerBy', ...more });
+const charge = (more) => ({ p: 'charge', ...more });
+const lockIn = { p: 'lockIn', min: 2, max: 3, then: 'dizzy' };
+const counter = (cat, mul) => ({ p: 'counter', cat, mul });
+const delayed = (turns, power) => ({ p: 'delayedHit', turns, ...(power ? { power } : {}) });
+const sweep = (more) => ({ p: 'sweep', ...more });
+const screen = (id, more) => ({ p: 'screen', id, ...more });
+const weather = (id) => ({ p: 'weather', id, turns: 5 });
+const ground = (id) => ({ p: 'ground', id, turns: 5 });
+const hazard = (id, layers) => ({ p: 'hazard', id, ...(layers ? { layers } : {}) });
+const sac = (effect) => ({ p: 'sacrifice', effect });
+const decoy = { p: 'decoy', hpCost: 25 };
+const gate = (more) => ({ p: 'gate', ...more });
+const pierce = (more) => ({ p: 'pierce', ...more });
+const item = (op, more) => ({ p: 'itemOp', op, ...more });
+const swap = (mode) => ({ p: 'statSwap', mode });
+const seal = (more) => ({ p: 'seal', ...more });
+const cure = (more) => ({ p: 'cure', ...more });
+
+const ROWS = {
+  bloom: [
+    m('Petal Flick', 'S', 40, 100, 30, 0, 1, [H]),
+    m('Sprout Jab', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Seedshot Volley', 'S', 20, 100, 20, 0, 1, [multi({ min: 2, max: 5 })], { nc: 1 }),
+    m('Tendril Lash', 'S', 65, 100, 20, 0, 14, [H, tg('tangled', 'foe', 3, { chance: 30 })]),
+    m('Nectar Sip', 'F', 50, 100, 15, 0, 10, [drain(50), po({ tag: 'tangled', drain: 100 })]),
+    m('Deep Root Drain', 'F', 80, 100, 10, 0, 28, [drain(50)]),
+    m('Pollen Burst', 'F', 70, 100, 15, 0, 20, [H, sf({ acc: -1 }, 30)]),
+    m('Burr Bounce', 'S', 55, 100, 20, 0, 10, [H, pivot()]),
+    m('Timber Slam', 'S', 120, 100, 10, 0, 40, [recoil(33)]),
+    m('Maypole Whirl', 'F', 110, 100, 10, 0, 38, [lockIn]),
+    m('Photosynth Beam', 'F', 120, 100, 10, 0, 39, [charge({ skipIf: 'heatwave' })]),
+    m('Sow Thorns', 'U', 0, null, 15, 0, 14, [hazard('thornbed', 2)], { target: 'field' }),
+    m('Creeper Seed', 'U', 0, 90, 10, 0, 24, [st('leeched')]),
+    m('Snooze Spores', 'U', 0, 75, 10, 0, 25, [st('dozing')]),
+    m('Wild Growth', 'U', 0, null, 10, 0, 26, [ground('overgrowth')]),
+    m('Sun Soak', 'U', 0, null, 5, 0, 38, [heal(50, { weather: { heatwave: 67, other: 33 } })]),
+    m('Bramble Coat', 'U', 0, null, 10, 3, 25, [guard('full', { onContact: { chip: 8 } })]),
+    m('Grow Tall', 'U', 0, null, 15, 0, 14, [ss({ mgt: 1, flr: 1 }, { inField: { overgrowth: { mgt: 2, flr: 2 } } })]),
+    m('Clover Luck', 'U', 0, null, 15, 0, 12, [crit({ self: 2 })]),
+    m('Compost', 'U', 0, null, 5, 0, 39, [sac('compost')]),
+  ],
+  ember: [
+    m('Cinder Flick', 'F', 40, 100, 30, 0, 1, [H, st('singed', 10)]),
+    m('Hotfoot', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Ember Bite', 'S', 65, 100, 20, 0, 16, [H, st('singed', 10), fl(10)]),
+    m('Torch Stream', 'F', 90, 100, 15, 0, 32, [H, st('singed', 10)]),
+    m('Flare Burst', 'F', 110, 85, 5, 0, 39, [H, st('singed', 20)]),
+    m('Forge Rush', 'S', 120, 100, 10, 0, 40, [recoil(33), st('singed', 10)]),
+    m('Meltdown', 'F', 130, 90, 5, 0, 44, [H, ss({ flr: -2 })]),
+    m('Wreath of Flame', 'F', 35, 85, 15, 0, 1, [H, st('snared')]),
+    m('Burn Away', 'F', 70, 100, 10, 0, 22, [H, item('destroy')]),
+    m('Smelt', 'F', 75, 100, 15, 0, 20, [H, po({ tag: 'sugared', mul: 1.5, status: 'snared', consume: true })]),
+    m('Wildfire', 'F', 80, 100, 10, 0, 27, [H, po({ field: 'overgrowth', mul: 1.5, endField: true })]),
+    m('Last Ember', 'F', 0, 100, 5, 0, 28, [powerBy({ hpLow: [20, 200] })]),
+    m('Backdraft', 'F', 0, 100, 10, -3, 26, [counter('any', 1.5)]),
+    m('Kindle', 'U', 0, 85, 15, 0, 13, [st('singed')]),
+    m('Heat Haze', 'U', 0, null, 5, 0, 40, [weather('heatwave'), ss({ flr: 1 })]),
+    m('Bellows Breath', 'U', 0, null, 15, 0, 12, [ss({ flr: 2 })]),
+    m('Stoke', 'U', 0, null, 15, 0, 13, [ss({ mgt: 1, zip: 1 })]),
+    m('Ashfall', 'U', 0, null, 10, 0, 26, [sweep({ ownHazards: 1, grounds: ['overgrowth', 'fogbank'] })]),
+    m('Cinder Wall', 'U', 0, null, 10, 3, 24, [guard('full', { onContact: { status: 'singed' } })]),
+    m('Phoenix Vow', 'U', 0, null, 1, 0, 47, [sac('revive')]),
+  ],
+  brine: [
+    m('Splash Shot', 'F', 40, 100, 30, 0, 1, [H]),
+    m('Jet Dart', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Foam Stream', 'F', 65, 100, 20, 0, 16, [H, sf({ zip: -1 }, 20)]),
+    m('Tidal Roll', 'F', 80, 100, 15, 0, 26, [H, tg('drenched', 'foe', 3)]),
+    m('Pincer Pinch', 'S', 75, 100, 15, 0, 21, [crit({ stages: 1 }), sf({ grd: -1 }, 20)]),
+    m('Boiling Spray', 'F', 80, 100, 15, 0, 28, [H, st('singed', 30)]),
+    m('Storm Surge', 'F', 105, 70, 5, 0, 38, [H, po({ field: 'downpour', noMiss: true })]),
+    m('Riptide', 'S', 60, 100, 20, 0, 15, [H, pivot()]),
+    m('Undertow', 'F', 60, 90, 10, -3, 16, [H, force()]),
+    m('Whirl Cage', 'F', 35, 85, 15, 0, 1, [H, st('snared')]),
+    m('Depth Charge', 'S', 80, 100, 10, 0, 27, [charge({ vanish: 'underwater' })]),
+    m('Kraken Grip', 'S', 0, 100, 10, 0, 28, [powerBy({ foeHp: 100 })]),
+    m('Drench', 'U', 0, 100, 20, 0, 6, [tg('drenched', 'foe', 4)]),
+    m('Downpour Call', 'U', 0, null, 5, 0, 39, [weather('downpour')]),
+    m('Shell Up', 'U', 0, null, 15, 0, 14, [ss({ grd: 2 })]),
+    m('Pearl Polish', 'U', 0, null, 10, 0, 24, [heal(50)]),
+    m('Brinewash', 'U', 0, null, 10, 0, 25, [cure({ self: 1 }), heal(25)]),
+    m('Ink Jet Escape', 'U', 0, 100, 10, 0, 26, [sf({ acc: -1 }), pivot()]),
+    m('Tide Turn', 'U', 0, 100, 10, 0, 24, [swap('swapAll')]),
+    m('Flood Gate', 'U', 0, null, 10, 3, 25, [guard('full', { onBlock: { tag: 'drenched' } })]),
+  ],
+  spark: [
+    m('Static Snap', 'F', 40, 100, 30, 0, 1, [H, st('jolted', 10)]),
+    m('Zap Dash', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Flash Step', 'S', 75, null, 15, 0, 22, [H]),
+    m('Arc Lance', 'F', 90, 100, 15, 0, 32, [H, st('jolted', 10)]),
+    m('Overload Bolt', 'F', 105, 70, 10, 0, 39, [H, st('jolted', 30), po({ field: 'downpour', noMiss: true })]),
+    m('Dynamo Charge', 'S', 120, 100, 10, 0, 40, [recoil(33), st('jolted', 10)]),
+    m('Relay Jump', 'F', 60, 100, 20, 0, 14, [H, pivot()]),
+    m('Conduct', 'F', 70, 100, 15, 0, 21, [H, po({ tag: 'drenched', mul: 2, consume: true })]),
+    m('Chain Lightning', 'F', 20, 100, 15, 0, 1, [multi({ n: 3, rise: 10 })]),
+    m('Quickcurrent', 'F', 0, 100, 10, 0, 26, [powerBy({ zipRatio: 'user' })]),
+    m('Battery Drain', 'F', 60, 100, 10, 0, 15, [drain(50), seal({ pp: 3 })]),
+    m('Backfeed', 'F', 0, 100, 10, -3, 28, [counter('F', 2)]),
+    m('Blackout', 'F', 140, 100, 5, 0, 44, [H, sweep({ weather: 1, ground: 1 }), charge({ after: true })]),
+    m('Buzz Lock', 'U', 0, 90, 20, 0, 7, [st('jolted')]),
+    m('Strobe', 'U', 0, 100, 15, 0, 14, [st('dizzy')]),
+    m('Coil Up', 'U', 0, null, 15, 0, 12, [tg('charged', 'self'), ss({ wil: 1 })]),
+    m('Lay Live Wire', 'U', 0, null, 10, 0, 25, [ground('livewire')]),
+    m('Overclock', 'U', 0, null, 10, 0, 26, [ss({ zip: 2 })]),
+    m('Surge Protector', 'U', 0, null, 10, 3, 24, [guard('full', { onContact: { status: 'jolted' } })]),
+    m('Hotwire', 'U', 0, 100, 10, 0, 25, [swap('rawZip')]),
+  ],
+  frost: [
+    m('Snow Toss', 'F', 40, 100, 30, 0, 1, [H]),
+    m('Icicle Jab', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Hailburst', 'S', 20, 100, 20, 0, 1, [multi({ min: 2, max: 5 })], { nc: 1 }),
+    m('Rime Bite', 'S', 65, 95, 15, 0, 14, [H, st('chilled', 10), fl(10)]),
+    m('Frost Trail', 'F', 55, 95, 15, 0, 10, [H, sf({ zip: -1 })]),
+    m('Sleet Ray', 'F', 85, 100, 15, 0, 34, [H, st('chilled', 10)]),
+    m('Deep Freeze', 'F', 110, 70, 5, 0, 38, [H, st('chilled', 20), po({ field: 'whiteout', noMiss: true })]),
+    m('Zero Point', 'F', 110, 85, 5, 0, 39, [H, po({ field: 'whiteout', mul: 1.3, endField: true })]),
+    m('Shatter', 'S', 75, 100, 15, 0, 22, [pierce({ screens: true, removeScreens: true })]),
+    m('Brittle Strike', 'S', 70, 100, 15, 0, 20, [H, po({ tag: 'drenched', mul: 1.5, status: 'chilled', consume: true })]),
+    m('Cold Snap', 'F', 60, 100, 10, 0, 15, [powerBy({ status: 'chilled', mul: 2 })]),
+    m('Snowslide', 'S', 50, 100, 10, -3, 16, [{ p: 'revenge', mul: 2 }]),
+    m('Mirror Glaze', 'F', 0, 100, 10, -3, 26, [counter('F', 2)]),
+    m('Snow In', 'U', 0, null, 5, 0, 39, [weather('whiteout')]),
+    m('Chill Touch', 'U', 0, 90, 15, 0, 14, [st('chilled')]),
+    m('Northern Lights', 'U', 0, null, 10, 0, 24, [gate({ weather: 'whiteout' }), screen('both')]),
+    m('Pack Snow', 'U', 0, null, 15, 0, 13, [ss({ grd: 1, wil: 1 })]),
+    m('Numb', 'U', 0, 100, 15, 0, 14, [sf({ mgt: -1, zip: -1 })]),
+    m('Ice Sculpt', 'U', 0, null, 10, 0, 24, [decoy]),
+    m('Hibernate', 'U', 0, null, 5, 0, 39, [heal(100), st('dozing', 0, { self: true, turns: 2 })]),
+  ],
+  gale: [
+    m('Breeze Cut', 'F', 40, 100, 30, 0, 1, [H]),
+    m('Slipstream', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Whistling Edge', 'F', 60, null, 20, 0, 16, [H]),
+    m('Squall Slash', 'F', 75, 95, 15, 0, 20, [crit({ stages: 1 })]),
+    m('Dive Bomb', 'S', 85, 100, 15, 0, 27, [H, po({ tag: 'airborne', self: true, mul: 1.5, consume: true })]),
+    m('Cyclone', 'F', 105, 70, 10, 0, 40, [H, st('dizzy', 30), po({ field: 'downpour', noMiss: true })]),
+    m('Jet Stream', 'S', 120, 100, 10, 0, 38, [recoil(33)]),
+    m('Swoop Around', 'S', 60, 100, 20, 0, 15, [H, pivot()]),
+    m('Sky Lift', 'S', 90, 95, 10, 0, 34, [charge({ vanish: 'sky' })]),
+    m('Thunderhead', 'F', 50, 100, 10, 0, 9, [{ p: 'typeFlex', weather: true }]),
+    m('Scatter', 'F', 50, 100, 15, 0, 10, [H, sweep({ foeScreens: 1, decoy: 1 })]),
+    m('Downburst', 'S', 0, 100, 10, 0, 28, [powerBy({ zipRatio: 'user' })]),
+    m('Updraft', 'U', 0, null, 15, 0, 12, [tg('airborne', 'self', 3), ss({ zip: 1 })]),
+    m('Following Wind', 'U', 0, null, 10, 0, 25, [screen('tailwind', { turns: 4 })]),
+    m('Blow Away', 'U', 0, null, 10, -3, 26, [force()], { target: 'foe' }),
+    m('Clear Skies', 'U', 0, null, 10, 0, 24, [sweep({ weather: 1, grounds: ['fogbank'], ownHazards: 1 })]),
+    m('Featherweight', 'U', 0, null, 15, 0, 13, [ss({ zip: 2 })]),
+    m('Thermal Rest', 'U', 0, null, 10, 0, 26, [heal(50), { p: 'tag', id: 'airborne', who: 'self', remove: true }]),
+    m('Headwind', 'U', 0, 100, 15, 1, 12, [sf({ zip: -1 })]),
+    m('Eye of the Storm', 'U', 0, null, 10, 3, 25, [guard('full')]),
+  ],
+  sand: [
+    m('Sand Flick', 'S', 40, 100, 30, 0, 1, [H, sf({ acc: -1 }, 10)], { nc: 1 }),
+    m('Sand Skim', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Scorpion Sting', 'S', 60, 100, 20, 0, 11, [H, st('blighted', 30)]),
+    m('Glass Shard', 'S', 75, 100, 15, 0, 20, [crit({ stages: 1 })], { nc: 1 }),
+    m('Dune Slam', 'S', 85, 100, 15, 0, 27, [H]),
+    m('Sandblast', 'F', 70, 100, 15, 0, 16, [H, sf({ wil: -1 }, 20)]),
+    m('Solar Flare', 'F', 95, 100, 10, 0, 32, [H, sf({ acc: -1 }, 30)]),
+    m('Tremor', 'S', 100, 100, 10, 0, 33, [H, po({ tag: 'tangled', vanish: 'underground', mul: 2 })], { nc: 1, hitsVanish: ['underground'] }),
+    m('Dune Collapse', 'S', 120, 90, 5, 0, 40, [H, ss({ zip: -1 })]),
+    m('Quicksand', 'S', 35, 85, 15, 0, 1, [H, st('snared')], { nc: 1 }),
+    m('Burrow', 'S', 80, 100, 10, 0, 27, [charge({ vanish: 'underground' })]),
+    m('Scarab Roll', 'S', 30, 90, 20, 0, 1, [{ p: 'rampUp', mul: 2, maxPow: 160 }]),
+    m('Dust Devil', 'S', 60, 100, 10, -3, 14, [H, force()], { nc: 1 }),
+    m('Grain Count', 'F', 0, 100, 15, 0, 27, [{ p: 'fixed', level: true }]),
+    m('Sirocco', 'U', 0, null, 5, 0, 40, [weather('duststorm')]),
+    m('Mirage', 'U', 0, null, 10, 0, 24, [decoy]),
+    m('Sandcastle', 'U', 0, null, 15, 0, 13, [screen('strikeWall')]),
+    m('Sun Baked', 'U', 0, null, 10, 0, 26, [ss({ mgt: 1, grd: 1 })]),
+    m('Tomb Seal', 'U', 0, 100, 10, 0, 24, [item('lock', { turns: 5 })]),
+    m('Sands of Time', 'U', 0, null, 5, 0, 39, [{ p: 'statReset', who: 'both' }, sweep({ tags: 1 })], { target: 'field' }),
+  ],
+  gear: [
+    m('Cog Toss', 'S', 40, 100, 30, 0, 1, [H], { nc: 1 }),
+    m('Piston Jab', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Rivet Burst', 'S', 20, 100, 20, 0, 1, [multi({ min: 2, max: 5 })], { nc: 1 }),
+    m('Cog Crunch', 'S', 50, 85, 15, 0, 9, [multi({ n: 2 })]),
+    m('Buzzsaw', 'S', 90, 100, 15, 0, 33, [H]),
+    m('Steam Vent', 'F', 80, 100, 15, 0, 28, [H, st('singed', 30)]),
+    m('Spring Release', 'S', 50, 100, 15, 0, 9, [H, po({ tag: 'woundup', self: true, perStack: 35, consume: true })]),
+    m('Flywheel', 'S', 0, 100, 10, 0, 27, [powerBy({ zipRatio: 'foe' })]),
+    m('Bolt Cutter', 'S', 70, 100, 15, 0, 22, [pierce({ boosts: true })]),
+    m('Bulwark Ram', 'S', 80, 100, 10, 0, 26, [{ p: 'useStat', atk: 'grd' }]),
+    m('Spanner Throw', 'S', 0, 100, 10, 0, 27, [item('fling')], { nc: 1 }),
+    m('Boiler Burst', 'F', 150, 100, 5, 0, 46, [powerBy({ hpHigh: true })]),
+    m('Time Bomb', 'S', 120, 100, 5, 0, 38, [delayed(2)], { nc: 1 }),
+    m('Scrap Blast', 'S', 200, 100, 5, 0, 45, [H, sac('faint')], { nc: 1 }),
+    m('Wind Up', 'U', 0, null, 20, 0, 8, [tg('woundup', 'self', 0, { stacks: 1, max: 3 }), ss({ grd: 1 })]),
+    m('Lay Caltrops', 'U', 0, null, 15, 0, 12, [hazard('caltrops', 3)], { target: 'field' }),
+    m('Iron Plating', 'U', 0, null, 15, 0, 13, [ss({ grd: 2 })]),
+    m('Magnetise', 'U', 0, 100, 10, 0, 26, [st('snared', 0, { noChip: true, magnet: true })]),
+    m('Autorepair', 'U', 0, null, 10, 0, 24, [heal(50), po({ tag: 'woundup', self: true, cure: true, consume: true })]),
+    m('Safety Valve', 'U', 0, null, 10, 3, 25, [guard('full', { onContact: { st: { grd: -2 } } })]),
+  ],
+  gloam: [
+    m('Shade Poke', 'F', 40, 100, 30, 0, 1, [H]),
+    m('Underbed Lunge', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Boo!', 'S', 40, 100, 10, 3, 9, [gate({ firstTurn: true }), H, fl(100)]),
+    m('Dusk Nip', 'S', 60, 100, 20, 0, 14, [H, fl(20)]),
+    m('Soul Sip', 'F', 70, 100, 10, 0, 21, [drain(50)]),
+    m('Wail', 'F', 80, 100, 15, 0, 28, [pierce({ decoy: true }), sf({ wil: -1 }, 20)], { sound: 1 }),
+    m('Misery Mark', 'F', 65, 100, 10, 0, 14, [powerBy({ anyStatus: 2 })]),
+    m('Dream Nibble', 'F', 70, 100, 10, 0, 21, [drain(50), powerBy({ status: 'dozing', mul: 2 })]),
+    m('Phantom Step', 'S', 90, 100, 10, 0, 34, [charge({ vanish: 'shadow' }), pierce({ guard: true })]),
+    m('Midnight Toll', 'F', 120, 100, 5, 0, 38, [delayed(2)]),
+    m('Jinx', 'U', 0, 100, 15, 0, 13, [st('marked')]),
+    m('Rattle Chains', 'U', 0, 100, 20, 0, 8, [st('rattled', 0, { turns: 3 })], { sound: 1 }),
+    m('Fog Bank', 'U', 0, null, 5, 0, 38, [ground('fogbank')]),
+    m('Even the Scales', 'U', 0, 100, 10, 0, 25, [{ p: 'fixed', average: true }]),
+    m('Grudge Whisper', 'U', 0, 100, 10, 0, 26, [seal({ pp: 4 })]),
+    m('Possess', 'U', 0, 100, 10, 0, 24, [{ p: 'abilityOp', op: 'swap' }]),
+    m('Creeping Dread', 'U', 0, 100, 15, 0, 13, [sf({ mgt: -1, flr: -1 })]),
+    m('Ghost Wall', 'U', 0, null, 10, 3, 26, [guard('full', { onBlock: { seal: 2 } })]),
+    m('Last Laugh', 'U', 0, null, 5, 0, 38, [sac('grudge')]),
+    m('Moonlit Mend', 'U', 0, null, 5, 0, 39, [heal(50, { field: { fogbank: 67 } })]),
+  ],
+  primal: [
+    m('Snap', 'S', 40, 100, 30, 0, 1, [H]),
+    m('Raptor Dart', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Jaw Crunch', 'S', 80, 100, 15, 0, 28, [H, sf({ grd: -1 }, 20)]),
+    m('Rend', 'S', 70, 100, 15, 0, 20, [crit({ stages: 1 }), po({ tag: 'tangled', sureCrit: true })]),
+    m('Tar Spit', 'F', 55, 100, 15, 0, 10, [H, sf({ zip: -1 })]),
+    m('Lava Lick', 'F', 70, 100, 15, 0, 22, [H, st('singed', 30)]),
+    m('Swamp Gas', 'F', 65, 100, 15, 0, 14, [H, st('blighted', 30)]),
+    m('Bonk Rush', 'S', 120, 100, 10, 0, 39, [recoil(33)]),
+    m('Dino Dive', 'S', 95, 95, 10, 0, 34, [H, crash(50)]),
+    m('Rampage', 'S', 95, 100, 10, 0, 38, [lockIn]),
+    m('Cornered', 'S', 0, 100, 10, 0, 27, [powerBy({ hpLow: [20, 200] })]),
+    m('Feeding Frenzy', 'S', 70, 100, 10, 0, 22, [drain(25), po({ tag: 'sugared', mul: 1.5, drain: 50, consume: true })]),
+    m('Ambush', 'S', 70, 100, 10, 1, 26, [gate({ foeAttacking: true })]),
+    m('Hunt Down', 'S', 50, 100, 15, 0, 10, [{ p: 'chase', mul: 2 }]),
+    m('Pack Tactics', 'S', 20, 100, 10, 0, 1, [multi({ party: true })]),
+    m('Bellow', 'U', 0, null, 10, -3, 24, [force()], { target: 'foe', sound: 1 }),
+    m('War Paint', 'U', 0, null, 15, 0, 13, [ss({ mgt: 2 })]),
+    m('Molt', 'U', 0, null, 10, 0, 26, [cure({ self: 1 }), ss({ zip: 1 })]),
+    m('Expose', 'U', 0, 100, 15, 0, 12, [sf({ grd: -2 })]),
+    m('Primeval Howl', 'U', 0, null, 5, 0, 39, [ss({ mgt: 1, zip: 1 }, { hpCost: 15 }), crit({ self: 1 })], { sound: 1 }),
+  ],
+  grit: [
+    m('Quick Jab', 'S', 40, 100, 30, 1, 7, [H]),
+    m('Kickoff', 'S', 90, 100, 10, 2, 33, [gate({ firstTurn: true })]),
+    m('Body Check', 'S', 85, 100, 15, 0, 28, [H]),
+    m('Pulled Punch', 'S', 60, 100, 20, 0, 14, [{ p: 'mercy' }]),
+    m('Slam Dunk', 'S', 100, 90, 10, 0, 33, [H, crash(50)]),
+    m('Haymaker', 'S', 130, 85, 5, -1, 46, [H]),
+    m('Guard Break', 'S', 75, 100, 15, 0, 20, [pierce({ guard: true, screens: true })]),
+    m('Skyhook', 'S', 70, 100, 15, 0, 21, [H, po({ tag: 'airborne', vanish: 'sky', mul: 2, removeTag: true })], { hitsVanish: ['sky'] }),
+    m('Underdog', 'S', 60, 100, 10, 0, 16, [powerBy({ fainted: 30 })]),
+    m('Victory Lap', 'S', 80, 100, 10, 0, 26, [H, ss({ mgt: 1 }, { onKo: true })]),
+    m('Riposte', 'S', 0, 100, 15, -3, 27, [counter('S', 2)]),
+    m('Hip Toss', 'S', 60, 90, 10, -3, 16, [H, force()]),
+    m('Huddle', 'U', 0, null, 15, 0, 12, [ss({ mgt: 1, grd: 1 })]),
+    m('Iron Will', 'U', 0, null, 15, 0, 13, [ss({ wil: 2 })]),
+    m('Dig Deep', 'U', 0, null, 10, 3, 26, [guard('endure')]),
+    m('Hold the Line', 'U', 0, null, 10, 3, 24, [guard('full')]),
+    m('Trash Talk', 'U', 0, 100, 20, 0, 7, [st('rattled', 0, { turns: 3 })], { sound: 1 }),
+    m('Second Wind', 'U', 0, null, 5, 0, 40, [gate({ once: true }), heal(50), cure({ self: 1 })]),
+    m('Tag Out', 'U', 0, null, 15, 0, 12, [{ p: 'baton' }]),
+    m('Pep Rally', 'U', 0, null, 10, 0, 25, [screen('ward')]),
+  ],
+  sugar: [
+    m('Sprinkle Shot', 'F', 40, 100, 30, 0, 1, [H]),
+    m('Gumball Gatling', 'F', 25, 100, 20, 0, 1, [multi({ min: 2, max: 5 })]),
+    m('Fizz Pop', 'F', 75, 100, 15, 0, 22, [H, st('dizzy', 20)]),
+    m('Sour Spray', 'F', 65, 100, 15, 0, 14, [H, sf({ wil: -1 })]),
+    m('Jawbreaker', 'S', 95, 100, 15, 0, 33, [H, sf({ grd: -1 }, 20)]),
+    m('Chili Bite', 'S', 80, 100, 15, 0, 22, [{ p: 'typeFlex', dual: 'ember' }]),
+    m('Lullaby Pulse', 'F', 60, 100, 10, 0, 14, [H, st('dozing', 30)], { sound: 1 }),
+    m('Sugar Crash', 'F', 105, 100, 10, 0, 33, [H, po({ tag: 'sugared', mul: 1.5, consume: true }), ss({ zip: -1 })]),
+    m('Bake Off', 'F', 20, 100, 10, 0, 1, [powerBy({ boosts: 20 })]),
+    m('Syrup Trap', 'U', 0, null, 15, 0, 12, [hazard('syrup')], { target: 'field' }),
+    m('Sticky Glaze', 'U', 0, 100, 20, 0, 7, [tg('sugared', 'foe', 4), sf({ zip: -1 })]),
+    m('Sweet Talk', 'U', 0, 100, 15, 0, 14, [sf({ flr: -2 })]),
+    m('Sugar Rush', 'U', 0, null, 10, 0, 24, [ss({ zip: 2, mgt: 1 }, { later: { turns: 3, st: { zip: -2 } } })]),
+    m('Frosting Mend', 'U', 0, null, 10, 0, 25, [heal(50)]),
+    m('Soothing Song', 'U', 0, null, 5, 0, 40, [heal(25, { party: true })], { sound: 1 }),
+    m('Share a Slice', 'U', 0, null, 5, 0, 38, [heal(50, { delay: 1 })]),
+    m('Spoonful', 'U', 0, null, 5, 0, 39, [cure({ party: 1 })]),
+    m('Cake Wall', 'U', 0, null, 10, 0, 26, [screen('flairWall')]),
+    m('Second Helping', 'U', 0, null, 10, 0, 24, [item('restore')]),
+    m('Pass the Plate', 'U', 0, null, 10, 0, 25, [{ p: 'baton' }]),
+  ],
+  paper: [
+    m('Paper Cut', 'S', 60, 100, 30, 0, 1, [crit({ stages: 1 })]),
+    m('Dart Volley', 'S', 20, 100, 20, 1, 8, [multi({ min: 2, max: 3 })], { nc: 1 }),
+    m('Rubber Stamp', 'S', 85, 100, 15, 0, 28, [H, st('marked', 30)]),
+    m('Ink Splash', 'F', 70, 100, 15, 0, 14, [H, sf({ acc: -1 }, 30)]),
+    m('Confetti Storm', 'F', 95, 100, 10, 0, 33, [H, st('dizzy', 10)]),
+    m('Papercut Cyclone', 'S', 110, 95, 10, 0, 34, [H, ss({ grd: -1, wil: -1 })]),
+    m('Hole Punch', 'S', 70, 100, 15, 0, 14, [H, item('knock', { mul: 1.5 })]),
+    m('Final Fold', 'S', 70, 100, 10, 0, 15, [H, po({ tag: 'creased', perStack: 30, consume: true })]),
+    m('Paper Plane', 'S', 65, 100, 20, 0, 16, [H, pivot()], { nc: 1 }),
+    m('Crease', 'U', 0, 100, 20, 0, 6, [tg('creased', 'foe', 0, { stacks: 1, max: 3 }), sf({ grd: -2 })]),
+    m('Talisman Line', 'U', 0, null, 10, 0, 25, [hazard('talismans')], { target: 'field' }),
+    m('Glue Trap', 'U', 0, 100, 15, 0, 14, [st('snared'), sf({ zip: -1 })]),
+    m('Recolour', 'U', 0, 100, 10, 0, 24, [{ p: 'typeChange', who: 'foe', type: 'paper' }]),
+    m('Origami Shift', 'U', 0, null, 10, 0, 25, [{ p: 'typeChange', who: 'self', firstMove: true }]),
+    m('Tracing Paper', 'U', 0, 100, 10, 0, 26, [{ p: 'abilityOp', op: 'copy' }]),
+    m('Rewrite', 'U', 0, 100, 10, 0, 24, [{ p: 'abilityOp', op: 'suppress' }]),
+    m('Flip the Page', 'U', 0, 100, 10, 0, 25, [swap('swapAtk')]),
+    m('Blueprint', 'U', 0, 100, 10, 0, 26, [swap('copy')]),
+    m('Fine Print', 'U', 0, 100, 10, 0, 24, [seal({ turns: 4 })]),
+    m('Thousand Cranes', 'U', 0, null, 5, 0, 39, [heal(100, { delay: 2, cure: true })]),
+  ],
+  titan: [
+    m('Tail Swipe', 'S', 40, 100, 30, 0, 1, [H]),
+    m('Foot Fall', 'S', 65, 100, 20, 0, 15, [H, fl(20)]),
+    m('Shockwave Step', 'S', 60, null, 15, 0, 16, [H], { nc: 1, hitsVanish: ['underground'] }),
+    m('Rubble Toss', 'S', 75, 90, 15, 0, 20, [H, hazard('caltrops', 1)], { nc: 1 }),
+    m('Trample', 'S', 80, 100, 15, 0, 27, [H, sweep({ allHazards: 1 })]),
+    m('Earthshaker', 'S', 90, 100, 10, 0, 34, [H, sweep({ ground: 1 })], { nc: 1 }),
+    m('Beam Breath', 'F', 90, 100, 10, 0, 32, [pierce({ screens: true, guardPct: 50 })]),
+    m('Shrink Bolt', 'F', 60, 100, 10, 0, 15, [H, sf({ mgt: -1, grd: -1 })]),
+    m('Gulp Down', 'S', 70, 100, 10, 0, 22, [drain(50), item('eat')]),
+    m('Aftershock', 'S', 60, 100, 10, 0, 14, [H, delayed(1, 60)]),
+    m('Tonnage', 'S', 0, 100, 10, 0, 27, [powerBy({ maxHpRatio: [40, 120] })]),
+    m('Kaiju Clash', 'S', 120, 100, 10, 0, 40, [recoil(33)]),
+    m('Skyscraper Fist', 'S', 120, 100, 5, 0, 44, [gate({ notHit: true })]),
+    m('City Crusher', 'S', 150, 90, 5, 0, 45, [H, charge({ after: true })]),
+    m('Last Stand', 'S', 0, 100, 5, 0, 28, [sac('hpDamage')]),
+    m('Monster Roar', 'U', 0, 100, 10, 0, 24, [st('rattled', 0, { turns: 3 }), ss({ mgt: 1 })], { sound: 1 }),
+    m('Tower Over', 'U', 0, 100, 15, 0, 13, [sf({ mgt: -2 })]),
+    m('Grow Spurt', 'U', 0, null, 5, 0, 40, [ss({ mgt: 1, grd: 1, wil: 1, zip: -1 })]),
+    m('Unstoppable', 'U', 0, null, 10, 0, 24, [screen('steadfast')]),
+    m('Mend Scales', 'U', 0, null, 10, 0, 25, [heal(50)]),
+  ],
+  trick: [
+    m('Cream Pie', 'S', 60, 100, 25, 0, 9, [H, sf({ acc: -1 }, 20)], { nc: 1 }),
+    m('Juggle', 'S', 25, 100, 20, 0, 1, [multi({ n: 3, powers: [25, 35, 45] })], { nc: 1 }),
+    m('Prize Toss', 'S', 60, 100, 20, 0, 11, [H, { p: 'loot', coins: 5 }], { nc: 1 }),
+    m('Light Fingers', 'S', 75, 100, 15, 0, 14, [H, item('steal')]),
+    m('Balloon Pop', 'F', 80, 100, 15, 0, 21, [H, { p: 'statReset', who: 'foe' }]),
+    m('Showstopper', 'S', 90, 100, 10, 0, 28, [H, po({ tag: 'spotlit', mul: 1.5, flinch: true })]),
+    m('Wild Card', 'F', 90, 100, 15, 0, 26, [{ p: 'typeFlex', random: true }]),
+    m('Jack-in-the-Box', 'S', 100, 100, 10, 0, 33, [delayed(1)], { nc: 1 }),
+    m('Grand Finale', 'F', 150, 100, 5, 0, 46, [gate({ usedAll: true })]),
+    m('Lucky Dip', 'U', 0, null, 10, 0, 24, [{ p: 'callMove', random: true }]),
+    m('Mime Along', 'U', 0, null, 10, 0, 25, [{ p: 'callMove', foeLast: true }]),
+    m('One More Time!', 'U', 0, 100, 10, 0, 26, [{ p: 'encore', turns: 3 }]),
+    m('Sleight of Hand', 'U', 0, 100, 10, 0, 24, [item('swap')]),
+    m('Follow Spot', 'U', 0, 100, 15, 0, 13, [tg('spotlit', 'foe', 4)]),
+    m('Trapdoor', 'U', 0, null, 10, -1, 26, [pivot({ noHazards: true })]),
+    m('Mirror Maze', 'U', 0, 100, 10, 0, 24, [st('dizzy')]),
+    m('Body Double', 'U', 0, null, 10, 0, 25, [decoy]),
+    m('Limber Up', 'U', 0, null, 15, 0, 14, [ss({ zip: 1 }), crit({ self: 1 })]),
+    m('Hat Trick', 'U', 0, null, 10, 0, 24, [swap('ownStats')]),
+    m('Misdirect', 'U', 0, null, 10, 2, 25, [guard('bounce')]),
+  ],
+  astral: [
+    m('Star Chip', 'F', 40, 100, 30, 0, 1, [H]),
+    m('Comet Dash', 'S', 40, 100, 20, 1, 8, [H]),
+    m('Shooting Star', 'F', 60, null, 20, 0, 16, [H]),
+    m('Afterburner', 'S', 60, 100, 15, 0, 14, [H, ss({ zip: 1 })]),
+    m('Pulsar', 'F', 80, 100, 15, 0, 27, [{ p: 'useStat', def: 'grd' }]),
+    m('Plasma Lance', 'F', 95, 100, 10, 0, 34, [H]),
+    m('Black Hole', 'F', 100, 90, 10, 0, 32, [H, sf({ zip: -1 })]),
+    m('Nova Burst', 'F', 130, 90, 5, 0, 45, [H, ss({ flr: -2 })]),
+    m('Wormhole', 'F', 70, 100, 15, 0, 22, [H, pivot()]),
+    m('Gravity Well', 'F', 0, 100, 10, 0, 26, [powerBy({ zipRatio: 'foe' })]),
+    m('Dark Matter', 'F', 0, 90, 10, 0, 27, [{ p: 'fixed', halfHp: true }]),
+    m('Meteor Call', 'F', 120, 100, 5, 0, 40, [delayed(2)]),
+    m('Supernova', 'F', 200, 100, 5, 0, 44, [H, sac('faint')]),
+    m('Zero-G', 'U', 0, null, 5, -3, 39, [ground('zerog')]),
+    m('Star Chart', 'U', 0, null, 15, 0, 14, [ss({ flr: 1, wil: 1 })]),
+    m('Telescope', 'U', 0, null, 10, 0, 24, [crit({ nextSure: true })]),
+    m('Time Dilation', 'U', 0, 100, 10, 0, 25, [sf({ zip: -2 })]),
+    m('Gravity Flip', 'U', 0, 100, 10, 0, 26, [swap('invert')]),
+    m('Eclipse', 'U', 0, null, 5, 0, 38, [sweep({ weather: 1, ground: 1, allScreens: 1 })], { target: 'field' }),
+    m('Tractor Beam', 'U', 0, 100, 10, -3, 25, [force({ pick: 'last' })]),
+  ],
+};
+
+const FOE_FX = new Set(['status', 'statFoe', 'seal', 'encore', 'abilityOp', 'forceOut', 'statSwap', 'itemOp']);
+export const MOVES = {};
+export const MOVE_LIST = [];
+for (const type of TYPE_IDS) {
+  ROWS[type].forEach((r, i) => {
+    const id = slug(r.name);
+    const mv = { id, name: r.name, type, cat: r.cat, power: r.power || 0, acc: r.acc, pp: r.pp, pri: r.pri, lv: r.lv, fx: r.fx, num: i + 1,
+      contact: r.cat === 'S' && !r.nc, flags: { sound: !!r.sound }, hitsVanish: r.hitsVanish || [], desc: r.d || '' };
+    if (r.target) mv.target = r.target;
+    else if (r.cat !== 'U') mv.target = 'foe';
+    else if (r.acc != null) mv.target = 'foe';
+    else if (r.fx.some((f) => f.p === 'forceOut')) mv.target = 'foe';
+    else if (r.fx.some((f) => f.p === 'hazard' || f.p === 'weather' || f.p === 'ground')) mv.target = 'field';
+    else mv.target = 'self';
+    // a Support move that touches the foe but cannot miss (status with self:true excluded)
+    if (mv.cat === 'U' && mv.target === 'self' && r.fx.some((f) => FOE_FX.has(f.p) && !f.self)) mv.target = 'foe';
+    mv.damaging = mv.cat !== 'U';
+    MOVES[id] = mv; MOVE_LIST.push(mv);
+  });
+}
+export const getMove = (id) => MOVES[id] || null;
+export const PRIMITIVES = ['hit', 'multiHit', 'fixed', 'critUp', 'drain', 'recoil', 'charge', 'powerBy', 'revenge', 'rampUp', 'lockIn', 'mercy', 'gate',
+  'chase', 'counter', 'delayedHit', 'pierce', 'useStat', 'statSelf', 'statFoe', 'statReset', 'statSwap', 'status', 'flinch', 'cure', 'guard', 'decoy',
+  'screen', 'pivot', 'forceOut', 'baton', 'sacrifice', 'weather', 'ground', 'hazard', 'sweep', 'heal', 'encore', 'seal', 'callMove', 'itemOp',
+  'abilityOp', 'typeChange', 'typeFlex', 'tag', 'payoff', 'loot'];

@@ -1,0 +1,12 @@
+== fern
+  PASS fern: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS fern: kart track level found
+  PASS fern: the track lays >= 6 franchise pieces as road  (fern_kt_totem_arch,fern_kt_liana_sling,fern_kt_rib_arch,fern_kt_stampede_crossing,fern_kt_mud_wallow,fern_kt_snapjaw_gate,fern_kt_ptero_drop,fern_kt_spore_puffers)
+  PASS fern: no franchise piece placed off the chain
+  PASS fern: race controller
+  PASS fern: race follows the piece route through the franchise pieces  (kit 450 m)
+  PASS fern: AI rivals finish 2 laps (61 s, par 142)  (7/7, tows 1)
+  PASS fern: franchise pieces act on karts  ({} boost:sling=19 boost:ribs=76)
+  PASS fern: no console errors
+
+w4_retro: all PASS

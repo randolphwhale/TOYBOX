@@ -1,0 +1,22 @@
+== fern
+  PASS fern: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS fern: kart track level found
+  PASS fern: the track lays >= 6 franchise pieces as road  (fern_kt_totem_arch,fern_kt_liana_sling,fern_kt_rib_arch,fern_kt_stampede_crossing,fern_kt_mud_wallow,fern_kt_snapjaw_gate,fern_kt_ptero_drop,fern_kt_spore_puffers)
+  PASS fern: no franchise piece placed off the chain
+  PASS fern: race controller
+  PASS fern: race follows the piece route through the franchise pieces  (kit 450 m)
+  PASS fern: AI rivals finish 2 laps (64 s, par 142)  (7/7, tows 11)
+  PASS fern: franchise pieces act on karts  ({} boost:sling=18 boost:ribs=82)
+  PASS fern: no console errors
+== frost
+  PASS frost: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS frost: kart track level found
+  PASS frost: the track lays >= 6 franchise pieces as road  (frost_kt_yodelhorn_arch,frost_kt_black_ice,frost_kt_ski_jump,frost_kt_avalanche_chute,frost_kt_snowbank_verge,frost_kt_icicle_arch,frost_kt_mogul_run,frost_kt_aurora_gate)
+  PASS frost: no franchise piece placed off the chain
+  PASS frost: race controller
+  PASS frost: race follows the piece route through the franchise pieces  (kit 511 m)
+  PASS frost: AI rivals finish 2 laps (65 s, par 157)  (7/7, tows 0)
+  PASS frost: franchise pieces act on karts  ({"frost_kt_black_ice":15,"frost_kt_avalanche_chute":9,"frost_kt_mogul_run":26,"frost_kt_icicle_arch":2} )
+  PASS frost: no console errors
+
+w4_retro: all PASS

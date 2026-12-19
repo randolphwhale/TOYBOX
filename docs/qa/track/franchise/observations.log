@@ -1,0 +1,20 @@
+  0/90 4 s
+p1_collide: 45 defs, 90 cases in 9 s; 45 mismatching (missTop 42, phantomTop 2, missSide 18, phantomSide 0): 0 new / must-fix, 45 known (baseline), 0 baseline entries now pass; full report ../road7.json
+
+[p1_collide] WARN: 0/45 defs: collision matches the visible shape at every tested scale / yaw (missTop 42, phantomTop 2, missSide 18); 0 new, 45 known in the baseline
+top offenders:
+  - star_kt_airlock_doors (scenery): [1,1,1] visible top not solid 2.4/16.5 m2 | [1,1,1] miss@(-6.9,7.7) vis 8.40 col 7.00 | [1,1,1] miss@(-6.9,8.3) vis 8.40 col 7.00
+  - star_kt_mag_rail (scenery): [1,1,1] visible top not solid 3.7/3.7 m2 | [1,1,1] miss@(-6.2,7.7) vis 3.90 col 0.39 | [1,1,1] miss@(-6.2,8.3) vis 3.90 col 0.39
+  - star_kt_meteor_drop (scenery): [1,1,1] visible top not solid 7.3/7.3 m2 | [1,1,1] miss@(-3.5,5.6) vis 28.09 col 0.35 | [1,1,1] miss@(-3.5,6.4) vis 28.09 col 0.35
+  - star_kt_orbit_pylon (scenery): [1,1,1] invisible collider top 2.2 m2 | [1,1,1] phantom@(-1.0,10.6) col 4.00 vis 0.75 | [1,1,1] phantom@(-1.0,11.4) col 4.00 vis 0.75
+  - star_kt_pulsar_press (scenery): [1,1,1] visible top not solid 15.7/16.9 m2 | [1,1,1] miss@(-7.1,7.7) vis 12.00 col 8.00 | [1,1,1] miss@(-7.1,8.3) vis 12.00 col 8.00
+  - star_kt_launch_gantry (scenery): [1,1,1] visible top not solid 20.1/20.1 m2 | [1,1,1] miss@(-8.4,-4.3) vis 12.00 col 8.00 | [1,1,1] miss@(-8.4,-3.8) vis 12.00 col 8.00
+  - realm_kt_drawbridge_jump (scenery): [1,1,1] visible top not solid 36.7/202.0 m2 | [1,1,1] miss@(-11.3,27.9) vis 6.20 col - | [1,1,1] miss@(-10.2,26.4) vis 6.47 col -
+  - realm_kt_portcullis_row (scenery): [1,1,1] visible top not solid 64.3/91.8 m2 | [1,1,1] miss@(-7.2,3.8) vis 7.20 col - | [1,1,1] miss@(-7.2,11.3) vis 7.20 col -
+  - realm_kt_wall_walk (scenery): [1,1,1] visible top not solid 86.4/157.8 m2 | [1,1,1] miss@(-13.0,-1.3) vis 6.19 col - | [1,1,1] miss@(-13.0,0.3) vis 6.41 col -
+  - realm_kt_tower_spiral (scenery): [1,1,1] visible top not solid 479.2/1519.9 m2 | [1,1,1] miss@(4.1,-2.5) vis 14.12 col 7.76 | [1,1,1] miss@(4.1,-0.9) vis 14.24 col 8.18
+  - realm_kt_throne_hall (scenery): [1,1,1] visible top not solid 27.7/54.4 m2 | [1,1,1] miss@(-8.1,3.3) vis 9.00 col - | [1,1,1] miss@(-8.1,11.2) vis 9.00 col -
+  - realm_kt_tilt_chicane (scenery): [1,1,1] visible top not solid 5.6/20.3 m2 | [1,1,1] walk-through sides 24/66 | [1,1,1] miss@(-3.8,16.4) vis 1.35 col -
+  - tide_kt_deck_jump (scenery): [1,1,1] visible top not solid 134.9/322.4 m2 | [1,1,1] miss@(-4.8,6.6) vis 0.76 col 0.35 | [1,1,1] miss@(-4.8,8.1) vis 0.82 col 0.35
+  - tide_kt_cannon_launch (scenery): [1,1,1] visible top not solid 192.8/304.1 m2 | [1,1,1] miss@(-5.3,17.0) vis 4.17 col 2.32 | [1,1,1] miss@(-4.6,1.3) vis 3.71 col 0.35
+  - gulch_kt_rail_crossing (scenery): [1,1,1] walk-through sides 42/42 | [1,1,1 y37] visible top not solid 3.5/6.4 m2 | [1,1,1 y37] walk-through sides 42/42

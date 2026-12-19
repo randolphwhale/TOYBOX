@@ -1,0 +1,16 @@
+golden             frames  max_m  diverge  errors  ok 
+-----------------  ------  -----  -------  ------  ---
+tb-school/a1       370     0.001  -        0       yes
+tb-school/a10      201     0      -        0       yes
+tb-school/a11      355     0.001  -        0       yes
+tb-school/a2       745     0.001  -        0       yes
+tb-school/a2:star  193     0.001  -        0       yes
+tb-school/a3       230     0.001  -        0       yes
+tb-school/a4       1040    0.001  -        0       yes
+tb-school/a5       674     0.001  -        0       yes
+tb-school/a6       204     0.001  -        0       yes
+tb-school/a7       352     0.001  -        0       yes
+tb-school/a8       316     0.001  -        0       yes
+tb-school/a9       644     0.001  -        0       yes
+
+[g_replay] PASS: 12/12 game goldens replay within 0.25 m (tb-school)

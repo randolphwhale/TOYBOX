@@ -1,0 +1,92 @@
+The Three Seals 8 Read the riddle, stand on its glyph and fire while the Sphinx reels.
+The Last Reservoir 11 Find three bullseyes near the supply crates. Hit one, turn back and shoot the stranded rider.
+Chasing Noon 8 Jump the gold rings. Fire when the sun reaches the glyph.
+The Last Roundabout 8 Jump the charge. Shoot the dizzy horses, then fire at the exposed hub.
+Brass Orbit 8 Jump the baton. Press Interact at the lit gong on the downbeat. Follow the lights. Fire during the stun.
+After Midnight 13 Jump the clock hand. Dodge the act, then fire when the Ringmaster winds down. Follow him between rings.
+The Harvest Crown 16 Leap over the shock wave. Use the stone steps to reach the crown or aim high.
+Rush Hour 21 Break all three signal boxes. Fire at the giant before the lights come back.
+King of the Hill 16 Take the high ground and aim for the crown. Circle back for ammunition.
+Craterfall 21 Move off the dark marks before impact. Jump onto the rocks for a clear shot at the top.
+Last Train Home 16 Break the couplings and unload on the engine. Watch for extra couplings after each phase.
+Flight School 22 Jump through five rings in order. Light all four beacons against the wind. Then duel your examiner.
+High Water 22 Climb the pillars or aim high. Move clear of falling rocks and jump the waves.
+The Longest Day 22 Keep moving during the solar sweep. Use the prism to break his shield and press the attack.
+Break Formation 22 Dodge the fists and fire while the vents are open. Watch for the split at half health.
+Double Oven 22 Shoot each mitt while it rests. Daze both together to bring the chef down. Jump the rolling pin.
+Board the Anvilhead 22 Target the four engines under the airship. When it sinks, take on the Admiral.
+Power Spiral 22 Climb the neon ledges or aim up at the nodes. Destroy each set and hit the core before it reboots.
+Return Match 22 Face the purple orb and swing just before it reaches you. Close in and hit the mascot while the shield is down.
+Brass Sunset 22 Use rockets to chip the armour, sidestep the charge and jump the steam rings.
+The Brass Giant 22 Leap over the orange shock rings. Fire rockets at the cockpit and sidestep the plasma fan.
+Ink Tide 22 Keep clear of the tentacles. Blast the armoured mantle with rockets and jump the ink.
+Spring Thaw 22 Fire the Ember Lantern at the four glowing joints. Jump the ice rings and keep moving during the storm.
+Thunder Run 22 Sidestep each charge and fire rockets between leaps. Stay clear of the landing.
+The Last Shuttle 22 Dodge the beam. Focus the prism on the Admiral when he lands and follow the escape ship.
+The Fourth Fold 22 Watch for four shapes. Aim the prism when the dragon lands, the tiger tires and the crane perches.
+1 5.9499999999999975 Set(3) { 'A', 'B', 'C' }
+Missed opening restored, no damage or skipped drain
+exam moon 300 trial 0 4 [ 1, 1, 1, 1, 0 ] [ 15.146827815283956, 4.767707660552691, 5.716879018398573 ]
+exam moon 600 trial 1 0 [ 1, 1, 0, 1 ] [ 11.839854754194068, 2.755808161611496, 10.40304574516445 ]
+win moon cloud_headmaster_nimbostratus 9 -1 1004 alive gallery_six 21.2 0/1/2
+goal moon cloud_headmaster_nimbostratus true [ 14.998804191791722, -0.33561591353950515, 6.367717158142896 ] [ 15.08480124388782, -0.4316872008507133, 5.316240926916555 ]
+win moon tide_drowned_dreadnought 36 0 1424 alive gallery_six 16.0 1/2/3
+goal moon tide_drowned_dreadnought true [ 16.78733958248847, 2.882726456101383, 4.015609283971095 ] [ 15.23127020444683, 3.957864937814088, 2.8885486136037635 ]
+win moon dune_pharaoh_solstice 12 0 407 alive gallery_prism 16.1 intro/choose/stunned
+goal moon dune_pharaoh_solstice true [ 13.986439056863714, -1.278766864029392, 8.488942534530558 ] [ 14.873944216861469, -0.550535270096332, 8.175956520865533 ]
+win moon stomp_titan_bot_five 40 0 3727 alive gallery_six 16.1 dormant/combine/walk/fist/vent/beam/missiles/separate/separated/quake
+goal moon stomp_titan_bot_five true [ 7.487408582423525, 11.194054095942112, -9.175848758651847 ] [ 7.971162956166331, 11.11908409424973, -8.296175626832204 ]
+chef 0 intro 6 []
+chef 600 pin 5 [ 'sweep/2', 'sweep/2' ]
+chef 1200 wait 5 [ 'idle/2', 'idle/2' ]
+chef 1800 slam 4 [ 'idle/2', 'idle/2' ]
+chef 2400 slam 4 [ 'daze/0', 'hover/2' ]
+chef 3000 slam 3 [ 'hover/2', 'hover/2' ]
+chef 3600 slam 2 [ 'idle/2', 'idle/2' ]
+chef 4200 pin 2 [ 'sweep/1', 'sweep/2' ]
+chef 4800 pin 1 [ 'sweep/2', 'sweep/2' ]
+chef 5400 slam 1 [ 'rest/1', 'rest/2' ]
+chef 6000 tired 1 [ 'daze/0', 'daze/0' ]
+win moon crumb_head_chef 6 0 6012 alive gallery_six 23.3 intro/wait/slam/tired/pin
+goal moon crumb_head_chef true [ 14.988810667117813, -0.0445713937206591, 6.891959996863006 ] [ 14.641186263518792, -1.0705870870937089, 6.924240646958804 ]
+win moon cloud_admiral_cumulo 14 0 1483 alive gallery_six 20.0 fortress/board
+goal moon cloud_admiral_cumulo true [ 8.438963296769689, 0.00036030436840484015, 13.944145559339237 ] [ 9.0066841704509, 0.6275384374609088, 13.209308678475885 ]
+win moon volt_overlord_mainframe 12 0 1844 alive gallery_prism 16.0 0/1/2
+goal moon volt_overlord_mainframe true [ 15.042927587325844, -6.039613253960852e-13, 6.899286736401536 ] [ 14.126747618615845, -0.20621703679575454, 7.509492409854798 ]
+win moon champ_unbeaten_mascot 14 0 313 alive champ_baseball_bat 16.0 1/reflected
+goal moon champ_unbeaten_mascot true [ 16.769347193039497, -4.107825191113079e-14, 5.003897952526631 ] [ 15.51916432923225, 0.007689067612380335, 3.8930039045092952 ]
+win moon gulch_iron_baron 12 0 392 alive star_rocket_pod 16.0 1/2/3
+goal moon gulch_iron_baron true [ 15.79322306479884, 0.04954021009867593, 4.76159184744361 ] [ 15.007174425130684, 1.952393757919427, 5.19354160354389 ]
+exam column 300 trial 0 3 [ 1, 1, 1, 0, 0 ] [ 13.737376826998023, 5.047035973998082, 8.201398723168968 ]
+exam column 600 trial 1 0 [ 1, 1, 0, 1 ] [ 10.414213003548637, -1.0568552274863432, 12.145834325535077 ]
+win column cloud_headmaster_nimbostratus 9 -1 1017 alive gallery_six 21.3 0/1/2
+goal column cloud_headmaster_nimbostratus true [ 14.939489237200155, -0.29516900185385975, 6.519201921452292 ] [ 14.709630132280644, 1.588094226447343, 6.292963485198468 ]
+win column tide_drowned_dreadnought 36 0 1422 alive gallery_six 16.1 1/2/3
+goal column tide_drowned_dreadnought true [ 17.415422873144593, -0.9185263846933689, -1.7184426477418657 ] [ 15.799107827367655, -1.306510433523101, -2.5231813304497805 ]
+win column dune_pharaoh_solstice 12 0 395 alive gallery_prism 16.2 intro/choose/stunned
+goal column dune_pharaoh_solstice true [ 14.081843808224143, -1.0873930220277561, 8.329135444010403 ] [ 14.58582918484593, 0.13897766972141667, 7.603460831882989 ]
+win column stomp_titan_bot_five 40 0 3920 alive gallery_six 16.0 dormant/combine/walk/fist/vent/beam/missiles/separate/separated/quake
+goal column stomp_titan_bot_five true [ 14.833058159808052, -5.011990822367807e-12, 6.748057228040386 ] [ 15.737733076388233, 0.030804945838316167, 5.98978623311312 ]
+chef 0 intro 6 []
+chef 600 pin 5 [ 'sweep/2', 'sweep/2' ]
+chef 1200 wait 5 [ 'idle/2', 'idle/2' ]
+chef 1800 slam 4 [ 'idle/2', 'idle/2' ]
+chef 2400 slam 4 [ 'rest/2', 'idle/2' ]
+chef 3000 slam 4 [ 'rest/2', 'idle/2' ]
+chef 3600 tired 4 [ 'daze/0', 'daze/0' ]
+chef 4200 slam 3 [ 'rest/2', 'rest/1' ]
+chef 4800 slam 2 [ 'hover/2', 'hover/2' ]
+chef 5400 wait 2 [ 'idle/1', 'idle/2' ]
+chef 6000 wait 2 [ 'daze/0', 'rest/1' ]
+chef 6600 slam 1 [ 'rest/2', 'rest/1' ]
+win column crumb_head_chef 6 0 6849 alive gallery_six 22.5 intro/wait/slam/tired/pin
+goal column crumb_head_chef true [ 15.005721709126409, -2.795097486796294e-12, 6.860476040053265 ] [ 15.294479252143361, -0.9435598805888518, 6.303568388051019 ]
+win column cloud_admiral_cumulo 14 0 2451 alive gallery_six 20.0 fortress/board
+goal column cloud_admiral_cumulo true [ 9.22318425036514, 2.3860138815703102, 13.43931448101519 ] [ 9.295251926211197, 3.971827934866453, 13.022786346591356 ]
+win column volt_overlord_mainframe 12 0 1560 alive gallery_prism 16.0 0/1/2
+goal column volt_overlord_mainframe true [ 15.04350482427019, 2.0738966099997924e-13, 6.898946305258668 ] [ 14.158147532110641, 0.4803759874445279, 7.451462372729579 ]
+win column champ_unbeaten_mascot 14 0 313 alive champ_baseball_bat 16.0 1/reflected
+goal column champ_unbeaten_mascot true [ 16.769478727603058, 3.774758283725532e-14, 5.003456544462339 ] [ 15.518557956674504, 0.008606451994618874, 3.89307375049894 ]
+win column gulch_iron_baron 12 0 394 alive star_rocket_pod 16.0 1/2/3
+goal column gulch_iron_baron true [ 15.797501089453107, 1.9828583219805296e-13, 4.757506810092588 ] [ 15.19790677775947, 1.9383924064291054, 4.999811983825074 ]
+wins 18 errors 0

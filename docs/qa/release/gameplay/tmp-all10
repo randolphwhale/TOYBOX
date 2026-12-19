@@ -1,0 +1,102 @@
+
+weapons
+id                     proj                  D   tag                          dist   miss   head  px    gravity  homing  spread  ent  
+---------------------  --------------------  --  ---------------------------  -----  -----  ----  ----  -------  ------  ------  -----
+base_bow               base_arrow            2   level                        5.16   0.015  NaN   19.5  14       0       0       false
+base_bow               base_arrow            2   up-right                     4.8    0      NaN   18.4  14       0       0       false
+base_bow               base_arrow            2   down-left, shoulder swapped  4.84   0      NaN   3.3   14       0       0       false
+base_slingshot         base_pebble           2   level                        5      0      NaN   12.2  20       0       0       false
+base_slingshot         base_pebble           2   up-right                     4.8    0.001  NaN   16.1  20       0       0       false
+base_slingshot         base_pebble           2   down-left, shoulder swapped  4.84   0      NaN   4.5   20       0       0       false
+realm_longbow          realm_arrow_charged   2   level                        5      0.006  NaN   15.3  2        0       0       false
+realm_longbow          realm_arrow_charged   2   up-right                     4.8    0      NaN   15.1  2        0       0       false
+realm_longbow          realm_arrow_charged   2   down-left, shoulder swapped  4.84   0      NaN   10.5  2        0       0       false
+gulch_slingshot        gulch_pebble          2   level                        5      0.002  NaN   13    14       0       0       false
+gulch_slingshot        gulch_pebble          2   up-right                     4.8    0.002  NaN   15.6  14       0       0       false
+gulch_slingshot        gulch_pebble          2   down-left, shoulder swapped  4.84   0      NaN   5.7   14       0       0       false
+fern_stone_spear       fern_spear_throw      2   level                        5      0.006  NaN   22.4  10       0       0       false
+fern_stone_spear       fern_spear_throw      2   up-right                     4.8    0      NaN   21.5  10       0       0       false
+fern_stone_spear       fern_spear_throw      2   down-left, shoulder swapped  4.84   0      NaN   11.2  10       0       0       false
+crumb_fork_javelins    crumb_fork_throw      2   level                        5      0.005  NaN   27.8  6        0       0       false
+crumb_fork_javelins    crumb_fork_throw      2   up-right                     4.8    0      NaN   28.2  6        0       0       false
+crumb_fork_javelins    crumb_fork_throw      2   down-left, shoulder swapped  4.84   0      NaN   9.3   6        0       0       false
+frost_icicle_javelins  frost_icicle_javelin  2   level                        5      0.006  NaN   25.3  6        0       0       false
+frost_icicle_javelins  frost_icicle_javelin  2   up-right                     4.8    0      NaN   24.9  6        0       0       false
+frost_icicle_javelins  frost_icicle_javelin  2   down-left, shoulder swapped  4.84   0      NaN   11.1  6        0       0       false
+fold_rubber_band       fold_band_big         2   level                        5      0.004  NaN   26    2        0       0       false
+fold_rubber_band       fold_band_big         2   up-right                     4.8    0      NaN   27.6  2        0       0       false
+fold_rubber_band       fold_band_big         2   down-left, shoulder swapped  4.84   0      NaN   11.6  2        0       0       false
+dune_dune_bow          dune_sand_arrow       2   level                        5      0.002  NaN   15.4  7        0       0       false
+dune_dune_bow          dune_sand_arrow       2   up-right                     4.8    0.001  NaN   16.9  7        0       0       false
+dune_dune_bow          dune_sand_arrow       2   down-left, shoulder swapped  4.84   0      NaN   3.1   7        0       0       false
+stomp_beam_bazooka     stomp_bazooka_beam    2   level                        5      0.005  NaN   50.6  0        0       0       false
+stomp_beam_bazooka     stomp_bazooka_beam    2   up-right                     4.8    0      NaN   53.6  0        0       0       false
+stomp_beam_bazooka     stomp_bazooka_beam    2   down-left, shoulder swapped  4.84   0      NaN   13.2  0        0       0       false
+base_bow               base_arrow            10  level                        13.17  0.022  NaN   5     14       0       0       false
+base_bow               base_arrow            10  up-right                     13.23  0.003  NaN   1.4   14       0       0       false
+base_bow               base_arrow            10  down-left, shoulder swapped  9.3    0      NaN   0.5   14       0       0       false
+base_slingshot         base_pebble           10  level                        13.01  0.003  NaN   1.7   20       0       0       false
+base_slingshot         base_pebble           10  up-right                     13.23  0.002  NaN   1.1   20       0       0       false
+base_slingshot         base_pebble           10  down-left, shoulder swapped  9.3    0      NaN   3.4   20       0       0       false
+realm_longbow          realm_arrow_charged   10  level                        13.01  0.002  NaN   1.6   2        0       0       false
+realm_longbow          realm_arrow_charged   10  up-right                     13.23  0.002  NaN   1     2        0       0       false
+realm_longbow          realm_arrow_charged   10  down-left, shoulder swapped  9.3    0      NaN   1.6   2        0       0       false
+gulch_slingshot        gulch_pebble          10  level                        13.01  0.002  NaN   1.5   14       0       0       false
+gulch_slingshot        gulch_pebble          10  up-right                     13.23  0.003  NaN   1.2   14       0       0       false
+gulch_slingshot        gulch_pebble          10  down-left, shoulder swapped  9.3    0      NaN   3.2   14       0       0       false
+fern_stone_spear       fern_spear_throw      10  level                        13.01  0.003  NaN   2.2   10       0       0       false
+fern_stone_spear       fern_spear_throw      10  up-right                     13.23  0.002  NaN   1.6   10       0       0       false
+fern_stone_spear       fern_spear_throw      10  down-left, shoulder swapped  9.3    0      NaN   0.9   10       0       0       false
+crumb_fork_javelins    crumb_fork_throw      10  level                        13.01  0.002  NaN   2.4   6        0       0       false
+crumb_fork_javelins    crumb_fork_throw      10  up-right                     13.23  0.002  NaN   1.9   6        0       0       false
+crumb_fork_javelins    crumb_fork_throw      10  down-left, shoulder swapped  9.3    0      NaN   0.9   6        0       0       false
+frost_icicle_javelins  frost_icicle_javelin  10  level                        13.01  0.002  NaN   2.3   6        0       0       false
+frost_icicle_javelins  frost_icicle_javelin  10  up-right                     13.23  0.002  NaN   1.8   6        0       0       false
+frost_icicle_javelins  frost_icicle_javelin  10  down-left, shoulder swapped  9.3    0      NaN   1.1   6        0       0       false
+fold_rubber_band       fold_band_big         10  level                        13.01  0.002  NaN   2.3   2        0       0       false
+fold_rubber_band       fold_band_big         10  up-right                     13.23  0.002  NaN   1.8   2        0       0       false
+fold_rubber_band       fold_band_big         10  down-left, shoulder swapped  9.3    0      NaN   1.8   2        0       0       false
+dune_dune_bow          dune_sand_arrow       10  level                        13.01  0.002  NaN   1.5   7        0       0       false
+dune_dune_bow          dune_sand_arrow       10  up-right                     13.23  0.002  NaN   1.3   7        0       0       false
+dune_dune_bow          dune_sand_arrow       10  down-left, shoulder swapped  9.3    0      NaN   0.6   7        0       0       false
+stomp_beam_bazooka     stomp_bazooka_beam    10  level                        13.01  0.002  NaN   4     0        0       0       false
+stomp_beam_bazooka     stomp_bazooka_beam    10  up-right                     13.23  0.002  NaN   3.4   0        0       0       false
+stomp_beam_bazooka     stomp_bazooka_beam    10  down-left, shoulder swapped  9.3    0      NaN   2.1   0        0       0       false
+base_bow               base_arrow            40  level                        25.37  1.732  NaN   2.7   14       0       0       false
+base_bow               base_arrow            40  up-right                     44.86  0.002  NaN   0.1   14       0       0       false
+base_bow               base_arrow            40  down-left, shoulder swapped  9.3    0      NaN   0.5   14       0       0       false
+base_slingshot         base_pebble           40  level                        23.17  0      NaN   1.7   20       0       0       false
+base_slingshot         base_pebble           40  up-right                     44.86  0      NaN   0.3   20       0       0       false
+base_slingshot         base_pebble           40  down-left, shoulder swapped  9.3    0      NaN   3.4   20       0       0       false
+realm_longbow          realm_arrow_charged   40  level                        23.17  0      NaN   0.9   2        0       0       false
+realm_longbow          realm_arrow_charged   40  up-right                     44.86  0      NaN   0.1   2        0       0       false
+realm_longbow          realm_arrow_charged   40  down-left, shoulder swapped  9.3    0      NaN   1.6   2        0       0       false
+gulch_slingshot        gulch_pebble          40  level                        23.17  0      NaN   1.4   14       0       0       false
+gulch_slingshot        gulch_pebble          40  up-right                     44.86  0      NaN   0.1   14       0       0       false
+gulch_slingshot        gulch_pebble          40  down-left, shoulder swapped  9.3    0      NaN   3.2   14       0       0       false
+fern_stone_spear       fern_spear_throw      40  level                        23.17  0      NaN   1.5   10       0       0       false
+fern_stone_spear       fern_spear_throw      40  up-right                     44.86  0      NaN   0.3   10       0       0       false
+fern_stone_spear       fern_spear_throw      40  down-left, shoulder swapped  9.3    0      NaN   0.9   10       0       0       false
+crumb_fork_javelins    crumb_fork_throw      40  level                        23.17  0      NaN   1.3   6        0       0       false
+crumb_fork_javelins    crumb_fork_throw      40  up-right                     44.86  0.001  NaN   0.1   6        0       0       false
+crumb_fork_javelins    crumb_fork_throw      40  down-left, shoulder swapped  9.3    0      NaN   0.9   6        0       0       false
+frost_icicle_javelins  frost_icicle_javelin  40  level                        23.17  0      NaN   1.3   6        0       0       false
+frost_icicle_javelins  frost_icicle_javelin  40  up-right                     44.86  0.002  NaN   0.2   6        0       0       false
+frost_icicle_javelins  frost_icicle_javelin  40  down-left, shoulder swapped  9.3    0      NaN   1.1   6        0       0       false
+fold_rubber_band       fold_band_big         40  level                        23.17  0      NaN   1     2        0       0       false
+fold_rubber_band       fold_band_big         40  up-right                     44.86  0      NaN   0.1   2        0       0       false
+fold_rubber_band       fold_band_big         40  down-left, shoulder swapped  9.3    0      NaN   1.8   2        0       0       false
+dune_dune_bow          dune_sand_arrow       40  level                        23.17  0      NaN   1.1   7        0       0       false
+dune_dune_bow          dune_sand_arrow       40  up-right                     44.86  0      NaN   0.1   7        0       0       false
+dune_dune_bow          dune_sand_arrow       40  down-left, shoulder swapped  9.3    0      NaN   0.6   7        0       0       false
+stomp_beam_bazooka     stomp_bazooka_beam    40  level                        23.17  0      NaN   1.2   0        0       0       false
+stomp_beam_bazooka     stomp_bazooka_beam    40  up-right                     44.86  0.002  NaN   0.3   0        0       0       false
+stomp_beam_bazooka     stomp_bazooka_beam    40  down-left, shoulder swapped  9.3    0      NaN   2.2   0        0       0       false
+
+F3 aim metrics
+  weapons_D2       n=30 p50=0 p90=0.01 max=0.01 m
+  weapons_D10      n=30 p50=0 p90=0 max=0.02 m
+  weapons_D40      n=30 p50=0 p90=0 max=1.73 m
+  weapons_bad      0/90
+
+[f3_aim] PASS: every aimed shot passes through the crosshair point

@@ -1,0 +1,60 @@
+A. dither rules: only close to the lens, or when the hero is mostly hidden
+  PASS the pillar's edge clips the hero's side far from the lens: the dither never starts (F1: any clipped ray opened it); silhouette shows the hidden part  (gate max 0.00, rays 0, occluded frames 0)
+  PASS a low wall cuts off his feet far from the lens: the dither never starts (F1: any clipped ray opened it); silhouette shows the hidden part  (gate max 0.00, rays 1, occluded frames 90)
+  PASS the low wall really hides part of the hero (1 of 5 rays)  (rays 1, lens 20.00,4.57,-8.34)
+  PASS sliding from clear past the corner to fully behind the pillar: the gate switches on once, no flicker  (toggles 1)
+  PASS hero mostly hidden (>= 3 of 5 rays): the stipple opens  (k 1.00, rays 5)
+  PASS and it reaches the pillar 4 m from the lens  (0.28)
+  PASS bar within the near reach of the lens: dithered even though it hides little  (nearest 1.43 m, reach 3.63, rays 1)
+  PASS the stipple stops at the near reach: nothing near the hero is cut away  (reach 4.83 of 9.08 m)
+  PASS reach: stippled near the lens, untouched beyond reach + 1.2 m
+B. the hero is never see-through (head, ears, hat, held item, mount)
+  PASS the dither is on (post at the lens)  (1.00)
+  PASS every hero vertex keeps full coverage while the stipple is on, from behind / above / the side (F1: the head lay inside the cone)  (8608 vertices, min coverage 1.00)
+  PASS a held item never dithers either  (1.00)
+  PASS tight corridor, orbiting into the walls: hero materials never turn transparent  (0 frames)
+  PASS near-lens hero fade: one coverage for every hero vertex (no self see-through)  (2152 vertices: 0.400)
+  PASS at a normal distance the hero is solid  (1)
+  PASS meshes without a ghost (eyes, effects) also draw after the ghosts (F1: they drew before, so the head ghost painted over them)
+  PASS the mount being ridden draws after the ghosts (legs inside a kart never ghost over it)
+  PASS and gets its order back on dismount
+  PASS ghost body uses the complement of the stipple cells (clean hero through a dithered occluder) and skips safe boxes
+C. maker camera control: secrets
+  PASS hero with his back to a secret wall, camera orbiting: the wall never stands between the lens and the hero  (0 frames looking through, 0 in the wall)
+  PASS the secret wall is a safe box for the shader and the ghost  (1)
+  PASS a secret wall is never stippled and never counts as covered  (cover 1)
+  PASS canFade(secret) is false
+  PASS walking behind a secret wall: nothing is dithered  (hero z 3.3, gate 0.00)
+  PASS the lens never enters a camera blocker (orbiting around)  (0 frames, closest 4.91 m)
+  PASS blocker feeds the lens boxes and (blocksView) the safe boxes
+  PASS hero inside the blocker: the camera follows normally
+  PASS hero inside the blocker: the lens keeps its distance  (9.08)
+  PASS hero inside the limits volume  (7.1,0.0,-4.0)
+  PASS manual look can't turn the camera past ±20°  (max |yaw| 20.00°)
+  PASS entering with the camera outside the range: eased in, no pop  (max step 4.5°/frame)
+  PASS highest view 30° holds (manual look up, squeeze, assists)  (-25.0°)
+  PASS max distance 6 m holds  (3.74)
+  PASS never see-through: no dither (post at the lens), silhouette off  (k 0.00)
+  PASS outside the volume: no limits, silhouette back on
+  PASS level-wide turn limit and never see-through  (yaw -30.0°)
+  PASS photo mode: the level's photo area
+  PASS photo camera stays within its radius  (4.00)
+  PASS free level: free photo camera
+  PASS flying at a wall: stopped in front of it (slides along, never through)  (z 5.52)
+  PASS flying at a camera blocker: stopped outside it  (x 9.50)
+  PASS photo "off": the view stays put
+  PASS inside a limits area, photo mode is held near the game camera
+D. parts, props, previews
+  PASS cam_volume, cam_blocker, cam_curtain defined
+  PASS cam_volume: every prop has a clear tip
+  PASS cam_blocker: every prop has a clear tip
+  PASS cam_curtain: every prop has a clear tip
+  PASS cam_volume has turn / pitch / distance limits and see-through
+  PASS editor preview draws the limits (turn wedge, pitch fan, distance ring, no-see glyph)  (8 -> 19 pieces)
+  PASS hint format carries the limits
+  PASS shader safe boxes: 8 slots
+  PASS curtain: no collider (the hero walks through), camera-solid
+  PASS the hero walks through it and it sways  (sway 0.70)
+  PASS and it is a safe box (no dither, no ghost through it)
+
+f5_camera: 54 passed, 0 failed

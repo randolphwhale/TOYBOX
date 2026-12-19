@@ -1,0 +1,32 @@
+ok   pet models: every species builds  (180/180)
+ok   pet models: distinct looks  (180 distinct signatures)
+ok   pet models: body plans used  (blob,bird,biped,shell,serpent,quad,float)
+ok   kit installs headless (autopilot, skip speed)
+ok   starter picker gives a pet  (tumblet L5)
+ok   wild battles resolve  ({"win":5})
+ok   XP and levels gained  (L5->L6 xp 15)
+ok   rule triggers fire (battleStart / battleWon)
+ok   almanac records seen species
+ok   befriend ends the battle  (befriend)
+ok   befriended pet joins the party  (charmimp,tumblet)
+ok   befriend tool consumed
+ok   petBefriended rule fires
+ok   befriend "off" zones offer no tools
+ok   level-up then evolution  (tumblet L15 -> emberoll L16)
+ok   moves stay at <= 4 from the learnset  (tendril_lash/pulled_punch/grow_tall/sow_thorns)
+ok   losing a trainer battle  (lose)
+ok   whiteout heals the party and costs coins  (coins 50->40)
+ok   battleLost rule fires
+ok   fleeing a wild battle  (flee)
+ok   no battle when every pet is resting
+ok   party caps at 6, overflow goes to storage
+ok   save writes party + battle data
+ok   a fresh install loads the saved party
+ok   tamed/hatched pal bridges into the party once  (tumblet L20)
+ok   level ext bag + starter "give"
+ok   encounter table parser  ([{"species":"tumblet","weight":40,"lvMin":3,"lvMax":5},{"species":"digby","weight":20,"lvMin":4,"lvMax":4}])
+ok   trainer party parser  ([{"species":"tumblet","level":6},{"species":"digby","level":7}])
+ok   bt_ parts registered  (bt_zone,bt_trainer,bt_leader,bt_healer,bt_storage,bt_starter,bt_world_pet,bt_static,bt_arena)
+ok   bt_ parts build a mesh  (9/9)
+
+[w3_battle_world] PASS: 30/30 checks passed

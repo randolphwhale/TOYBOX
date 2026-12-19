@@ -1,0 +1,13 @@
+win moon star_vanguard_walker 4 0 208 alive star_rocket_pod 16.0 idle/walk/stun
+pickup moon star_vanguard_walker true goal_star [ 14.767090706692391, -0.43939335350298414, 7.340741500124115 ] [ 14.667293028625084, 0.08754284286050651, 6.392405764898726 ]
+win moon star_admiral_quasar 6 0 5930 alive gallery_prism 19.9 wait/hover/land/sweep/tired
+pickup moon star_admiral_quasar true goal_star [ 14.801518882646993, 0.004407400759814273, 7.098164150636276 ] [ 14.052786698603628, 0.21756989694577666, 7.646688782963029 ]
+win moon tide_maelstrom_kraken 12 0 389 alive star_rocket_pod 16.1 1
+pickup moon tide_maelstrom_kraken true goal_star [ 15.93779548460039, 1.2841193717699249, 4.291520832610018 ] [ 14.951935626170274, 3.2214613567771084, 4.69699986775095 ]
+win moon fern_grumblejaw 6 0 381 alive star_rocket_pod 19.5 sleep/roar/stalk/aim/charge/leap
+pickup moon fern_grumblejaw true goal_star [ 14.964460662140926, 6.445230155619187, 2.2641610658992506 ] [ 14.27400873052392, 6.861062451758525, 2.275631075986612 ]
+win moon frost_grandmother_glacier 12 0 1119 alive frost_ember_lantern 16.0 intro/walk/slam/rain/stagger/breath
+pickup moon frost_grandmother_glacier true goal_star [ 16.207278920592326, 0.6075342865464581, 5.065652911723023 ] [ 15.235159606173442, 2.48761263375655, 4.2073382510555835 ]
+win moon fold_great_unraveller 16 0 2411 alive gallery_prism 23.0 dragon/tiger/crane/ribbon
+pickup moon fold_great_unraveller true goal_star [ 15.71635223093016, -0.018547073507275358, 3.8638749203229574 ] [ 15.568807005043915, -1.0428566657902727, 3.5390250655106796 ]
+wins 6 errors 0

@@ -1,0 +1,67 @@
+scale.sweep: 3197 scalable defs, 12114 builds (quick)
+  60/12114  660/12114  1260/12114  1860/12114  2460/12114  3060/12114  3660/12114  4260/12114  4860/12114  5460/12114  6060/12114  6660/12114  7260/12114  7860/12114  8460/12114  9060/12114  9660/12114  10260/12114  10860/12114  11460/12114  12060/12114
+builds 12114 (0 failed) in 529s; parts with issues 419/3197
+zfight parts 80 (coplanar 13); flicker builds old->new policy 478 -> 211
+shadow: old camera would clip casters in 1910 builds (now 0); shadow detach builds old->new 675 -> 85
+tris 12, texture 4, collider drift 186, walkability 92, detail that stretches 40
+offender parts by franchise: meadow 206, dune 22, crumb 19, fold 19, tide 18, volt 17, champ 15, realm 15, star 14, gloom 13, cloud 13, stomp 11, carni 11, frost 10, gulch 9, fern 7
+id                        fr      issues                                                                                                                                                                    
+------------------------  ------  --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+fold_empress_kirigami     fold    min: zfight 3.09% (coplanar); min: crossing surfaces 11.56%; 1x: zfight 3.02% (coplanar) (+5)                                                                             
+meadow_stepping_stone     meadow  min: crossing surfaces 0.36%; min: shadow detaches (0.074 m gap on 0.14 m height, 11.5 px); 1x: crossing surfaces 0.36% (+4)                                              
+fun_crumble_champ_chunk   champ   min: crossing surfaces 1.49%; 1x: crossing surfaces 1.49%; 16x: crossing surfaces 1.49% (+3)                                                                              
+tide_sand_cay             tide    min: zfight 0.23% (coplanar); 1x: zfight 0.23% (coplanar); 16x: zfight 0.23% (coplanar) (+3)                                                                              
+volt_solar_array          volt    min: zfight 0.92% (coplanar); 1x: zfight 0.92% (coplanar); 16x: zfight 0.92% (coplanar) (+3)                                                                              
+dune_urn_cluster          dune    min: crossing surfaces 2.97%; 1x: crossing surfaces 2.97%; 16x: crossing surfaces 2.97% (+3)                                                                              
+cloud_cloud_shelf         cloud   min: crossing surfaces 4.02%; 1x: crossing surfaces 4.02%; 16x: crossing surfaces 4.02% (+3)                                                                              
+volt_facade_window        volt    min: crossing surfaces 1.77%; 1x: zfight 2.43% (coplanar, tie-broken by the engine); 1x: crossing surfaces 0.77% (+2)                                                     
+volt_facade_balcony       volt    min: crossing surfaces 1.77%; 1x: zfight 2.00% (coplanar, tie-broken by the engine); 1x: crossing surfaces 0.94% (+2)                                                     
+volt_facade_ledge         volt    min: crossing surfaces 2.00%; 1x: zfight 2.74% (coplanar, tie-broken by the engine); 1x: crossing surfaces 0.87% (+2)                                                     
+fun_crumble_champ_wall    champ   min: crossing surfaces 1.04%; 1x: crossing surfaces 1.04%; 16x: crossing surfaces 1.04% (+1)                                                                              
+home_villager             meadow  min: crossing surfaces 0.76%; 1x: crossing surfaces 0.76%; 16x: crossing surfaces 0.76% (+1)                                                                              
+home_f_base_scarecrow     meadow  min: crossing surfaces 1.29%; 1x: crossing surfaces 1.29%; max: crossing surfaces 1.29% (+1)                                                                              
+home_f_everyday_dog_pet   meadow  min: crossing surfaces 0.49%; min: shadow detaches (0.074 m gap on 0.13 m height, 11.5 px); 1x: crossing surfaces 0.49% (+1)                                              
+home_f_everyday_cat_pet   meadow  min: crossing surfaces 0.49%; min: shadow detaches (0.074 m gap on 0.13 m height, 11.5 px); 1x: crossing surfaces 0.49% (+1)                                              
+suit_bramble              meadow  16x: crossing surfaces 0.29%; 16x: collider drifts from visual (31% cells vs 1% at 1x); max: crossing surfaces 0.29% (+1)                                                 
+meadow_lantern_beetle     meadow  min: crossing surfaces 0.22%; 1x: crossing surfaces 0.22%; 16x: crossing surfaces 0.22% (+1)                                                                              
+realm_rune_stone          realm   min: crossing surfaces 0.37%; 1x: crossing surfaces 0.37%; 16x: crossing surfaces 0.37% (+1)                                                                              
+realm_wyrm_emberjaw       realm   min: crossing surfaces 0.45%; 1x: crossing surfaces 0.45%; 16x: crossing surfaces 0.45% (+1)                                                                              
+realm_banner_post         realm   min: crossing surfaces 0.43%; 1x: crossing surfaces 0.43%; 16x: crossing surfaces 0.43% (+1)                                                                              
+tide_brine_bess           tide    min: crossing surfaces 0.21%; 1x: crossing surfaces 0.22%; 16x: crossing surfaces 0.22% (+1)                                                                              
+tide_maelstrom_kraken     tide    min: crossing surfaces 0.27%; 1x: crossing surfaces 0.27%; 16x: crossing surfaces 0.27% (+1)                                                                              
+tide_palm                 tide    min: crossing surfaces 0.55%; 1x: crossing surfaces 0.55%; 16x: crossing surfaces 0.55% (+1)                                                                              
+gulch_coal_tipple         gulch   min: zfight 0.21% (coplanar, tie-broken by the engine); 1x: zfight 0.21% (coplanar, tie-broken by the engine); 16x: zfight 0.21% (coplanar, tie-broken by the engine) (+1)
+gulch_crossbuck           gulch   min: zfight 0.28% (coplanar); 1x: zfight 0.28% (coplanar); 16x: zfight 0.28% (coplanar, tie-broken by the engine) (+1)                                                    
+volt_lobby_front          volt    min: zfight 9.04% (coplanar, tie-broken by the engine); 1x: zfight 9.05% (coplanar, tie-broken by the engine); 16x: zfight 9.32% (coplanar, tie-broken by the engine) (+1)
+champ_grand_champion      champ   min: crossing surfaces 0.23%; 1x: crossing surfaces 0.25%; 16x: crossing surfaces 0.25% (+1)                                                                              
+champ_foam_pit            champ   16x: collider drifts from visual (54% cells vs 13% at 1x); 16x: no longer walkable (walk 0, jump 0); max: collider drifts from visual (54% cells vs 13% at 1x) (+1)       
+champ_half_pipe           champ   min: crossing surfaces 0.52%; 1x: crossing surfaces 0.52%; 16x: crossing surfaces 0.52% (+1)                                                                              
+champ_trampoline          champ   16x: collider drifts from visual (29% cells vs 15% at 1x); 16x: no longer walkable (walk 0, jump 0); max: collider drifts from visual (29% cells vs 15% at 1x) (+1)       
+crumb_fridge_yeti         crumb   min: crossing surfaces 0.81%; 1x: crossing surfaces 0.81%; 16x: crossing surfaces 0.81% (+1)                                                                              
+crumb_toast_slab          crumb   min: crossing surfaces 0.59%; 1x: crossing surfaces 0.59%; 16x: crossing surfaces 0.59% (+1)                                                                              
+crumb_mixing_bowl         crumb   min: crossing surfaces 0.49%; 1x: crossing surfaces 0.49%; 16x: crossing surfaces 0.49% (+1)                                                                              
+fold_folded_mountain      fold    1x: crossing surfaces 0.26%; 16x: crossing surfaces 0.34%; max: crossing surfaces 0.65% (+1)                                                                              
+dune_pharaoh_solstice     dune    min: crossing surfaces 4.68%; 1x: crossing surfaces 4.64%; 16x: crossing surfaces 4.67% (+1)                                                                              
+dune_sphinx_statue        dune    min: crossing surfaces 0.29%; 1x: crossing surfaces 0.29%; 16x: crossing surfaces 0.29% (+1)                                                                              
+dune_jackal_statue        dune    min: crossing surfaces 0.27%; 1x: crossing surfaces 0.27%; 16x: crossing surfaces 0.27% (+1)                                                                              
+dune_colossus_head        dune    min: crossing surfaces 0.58%; 1x: crossing surfaces 0.58%; 16x: crossing surfaces 0.58% (+1)                                                                              
+stomp_billboard           stomp   min: crossing surfaces 0.54%; 1x: crossing surfaces 0.54%; 16x: crossing surfaces 0.54% (+1)                                                                              
+home_f_stomp_kaiju_plush  stomp   min: crossing surfaces 0.67%; 1x: crossing surfaces 0.67%; max: crossing surfaces 0.67% (+1)                                                                              
+
+[scale.sweep] WARN: 419/3197 scalable parts with any-size issues (zfight 80, tris 12, texture 4, collider 186, walk 92); flicker builds 478 -> 211, old shadow clip 1910 -> 0
+top offenders:
+  - disc_platform (meadow): 16x: crossing surfaces 2.58%; max: crossing surfaces 2.58%
+  - oneway_platform (meadow): 16x: collider drifts from visual (14% cells vs 1% at 1x); max: collider drifts from visual (14% cells vs 1% at 1x)
+  - cloud_platform (meadow): 16x: collider drifts from visual (86% cells vs 4% at 1x); max: collider drifts from visual (30% cells vs 4% at 1x)
+  - tower (meadow): min: crossing surfaces 0.54%
+  - rock (meadow): 16x: collider drifts from visual (51% cells vs 17% at 1x); max: collider drifts from visual (51% cells vs 17% at 1x)
+  - fence (meadow): max: collider drifts from visual (93% cells vs 76% at 1x)
+  - flowers (meadow): min: shadow detaches (0.074 m gap on 0.13 m height, 11.5 px)
+  - banner (meadow): 16x: crossing surfaces 0.42%
+  - giant_leaf (meadow): 16x: collider drifts from visual (71% cells vs 15% at 1x); max: collider drifts from visual (68% cells vs 15% at 1x)
+  - moving_platform (meadow): 16x: crossing surfaces 0.92%; max: crossing surfaces 0.94%
+  - elevator (meadow): 16x: crossing surfaces 1.43%; max: crossing surfaces 1.58%
+  - signal_platform (meadow): 16x: crossing surfaces 0.92%; max: crossing surfaces 0.99%
+  - rotating_platform (meadow): max: zfight 10.63% (near); max: crossing surfaces 2.84%
+  - conveyor (meadow): 16x: crossing surfaces 0.44%; max: crossing surfaces 3.11%
+  - electric_floor (meadow): max: crossing surfaces 0.94%

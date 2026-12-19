@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { engine } from './lib.mjs';
+import { LevelStore, minifyLevel, unminifyLevel } from '../../src/core/LevelStore.js';
+import { History } from '../../src/editor/History.js';
+import { captureGhost } from '../../src/editor/ghostRecording.js';
+import { widgetHTML } from '../../src/ui/mode/widgets.js';
+import { createRules } from '../../src/logic/Rules.js';
+import { PAGES } from '../../src/systems/stickers.js';
+const { registry } = await engine();
+for (const t of ['ghost_guide','md_hud_checklist']) assert(registry.getDef(t));
+const store = new LevelStore(), history = new History(store);
+const ctx={time:0,player:{pos:{x:0,y:1,z:0}},registry};
+const initial = JSON.stringify(store.level);
+const g=captureGhost(ctx);
+for(let n=1;n<=144;n++){ctx.time=n/144;ctx.player.pos.x=6*ctx.time;g.sample();}
+g.save({store,history});
+const level=unminifyLevel(minifyLevel(store.level));
+assert.equal(level.ext.ghosts.run1.pts.length,16);
+assert.equal(level.parts[0].props.ghost,'run1');
+history.undo(); assert.equal(JSON.stringify(store.level),initial);
+history.redo();assert.equal(store.level.ext.ghosts.run1.pts[15][0],6);
+const guide = registry.getDef('ghost_guide').create({type:'ghost_guide',pos:[0,1,0],props:{route:'0 0 0; 4 0 0',speed:2}},ctx);
+assert.equal(guide.total,2);
+const check=widgetHTML('md_hud_checklist',{rows:'<Box> | Keys | 2; Open | Gate | 1'},v=>v==='Keys'?2:0);
+assert(check.html.includes('✓ &lt;Box&gt;')&&check.html.includes('○ Open'));
+assert.equal(PAGES.find(p=>p.id==='school').feats.length,9);
+const input={scheme:'km'}, rules=createRules({input,level:{ext:{}}});
+rules.compile(['keys','hands'].map(value=>({id:value,name:value,when:{on:'controlMode',value},then:[{do:'addVar',var:value,value:1}]})));
+rules.fire('levelStart');
+for(const scheme of ['km','th','th','km']){input.scheme=scheme;rules.update(1/60);}
+assert.equal(rules.vars.get('keys'),2);
+assert.equal(rules.vars.get('hands'),1);
+rules.dispose();
+console.log('PASS ghost timing, history, export, checklist, sticker page and control mode transitions');

@@ -1,0 +1,2 @@
+PASS Palbound tables, unlocks, starter, battle engine, badges, reverse captain order, saved exit
+PASS all 26 live maps, trainer teams, battle rule bindings and exit conditions

@@ -1,0 +1,4 @@
+  0/4 1 s
+p1_collide: 2 defs, 4 cases in 1 s; 0 mismatching (missTop 0, phantomTop 0, missSide 0, phantomSide 0): 0 new / must-fix, 0 known (baseline), 2 baseline entries now pass (refresh with --update-baseline); full report ../road7-bore.json
+
+[p1_collide] PASS: 2/2 defs: collision matches the visible shape at every tested scale / yaw (no mismatches); 0 new, 0 known in the baseline

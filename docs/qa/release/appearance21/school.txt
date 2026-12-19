@@ -1,0 +1,16 @@
+step  route    ok   s     stars  why
+----  -------  ---  ----  -----  ---
+1     a1       yes  6.2   1         
+2     a2       yes  12.4  2         
+3     a3       yes  3.8   4         
+4     a4       yes  17.3  5         
+5     a5       yes  11.2  6         
+6     a6       yes  3.4   7         
+7     a7       yes  5.9   8         
+8     a8       yes  5.3   9         
+9     a9       yes  10.7  10        
+10    a10      yes  3.4   11        
+11    a11      yes  5.9   12        
+12    a2:star  yes  3.2   13        
+
+[g_complete] PASS: tb-school: new file to credits in 89 s of play, 12 routes, 100 % (--full)

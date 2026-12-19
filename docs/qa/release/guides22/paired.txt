@@ -1,0 +1,7 @@
+move,pairs,win_with,win_without,gained,lost,uses_in_battles,delta_pp,paired_z
+Safety Valve,1800,885,855,109,79,598,1.67,2.19
+Sticky Glaze,1800,800,812,85,97,716,-0.67,-0.89
+Piston Jab,1800,911,907,124,120,603,0.22,0.26
+Paper Cut,1800,835,877,84,126,445,-2.33,-2.90
+Dart Volley,1800,847,868,106,127,715,-1.17,-1.38
+Rubber Stamp,1800,948,892,166,110,980,3.11,3.37

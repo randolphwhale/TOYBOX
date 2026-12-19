@@ -1,0 +1,11 @@
+  FAIL photo: opens from pause by keys
+  FAIL photo: arrows look, Z zooms, F changes the filter  [{},{}]
+  FAIL photo: Enter snaps a picture (preview)
+  FAIL photo: Esc closes the preview, then photo mode (back to pause)  [{"prev":false,"active":false},{"active":false,"pause":false}]
+
+[s4_menus] FAIL: 46/50 menu / HUD / controls checks pass
+top offenders:
+  - photo: opens from pause by keys
+  - photo: arrows look, Z zooms, F changes the filter ([{},{}])
+  - photo: Enter snaps a picture (preview)
+  - photo: Esc closes the preview, then photo mode (back to pause) ([{"prev":false,"active":false},{"active":false,"pause":false}])

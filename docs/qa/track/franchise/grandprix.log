@@ -1,0 +1,26 @@
+{"id":"acorn-1","src":"ribbon","closed":true,"laps":1,"finish":7,"time":16.5,"tows":0}
+{"id":"acorn-2","src":"ribbon","closed":true,"laps":1,"finish":7,"time":25.5,"tows":0}
+{"id":"acorn-3","src":"ribbon","closed":true,"laps":1,"finish":7,"time":25,"tows":1}
+{"id":"acorn-4","src":"ribbon","closed":true,"laps":1,"finish":7,"time":23.5,"tows":1}
+{"id":"clover-1","src":"kit","closed":true,"laps":1,"finish":7,"time":38.5,"tows":0}
+{"id":"clover-2","src":"kit","closed":true,"laps":1,"finish":7,"time":33,"tows":1}
+{"id":"clover-3","src":"kit","closed":true,"laps":1,"finish":7,"time":29.5,"tows":0}
+{"id":"clover-4","src":"kit","closed":true,"laps":1,"finish":7,"time":36,"tows":0}
+{"id":"brass-1","src":"kit","closed":true,"laps":1,"finish":7,"time":38,"tows":0}
+{"id":"brass-2","src":"kit","closed":true,"laps":1,"finish":7,"time":34,"tows":2}
+{"id":"brass-3","src":"kit","closed":true,"laps":1,"finish":7,"time":58.5,"tows":0}
+{"id":"brass-4","src":"ribbon","closed":true,"laps":1,"finish":7,"time":22.5,"tows":0}
+{"id":"lantern-1","src":"kit","closed":true,"laps":1,"finish":7,"time":41.5,"tows":0}
+{"id":"lantern-2","src":"kit","closed":true,"laps":1,"finish":7,"time":34.5,"tows":0}
+{"id":"lantern-3","src":"kit","closed":true,"laps":1,"finish":7,"time":37.5,"tows":0}
+{"id":"lantern-4","src":"kit","closed":true,"laps":1,"finish":7,"time":60,"tows":2}
+{"id":"comet-1","src":"kit","closed":true,"laps":1,"finish":7,"time":35,"tows":0}
+{"id":"comet-2","src":"kit","closed":true,"laps":1,"finish":7,"time":27,"tows":0}
+{"id":"comet-3","src":"kit","closed":true,"laps":1,"finish":7,"time":35,"tows":0}
+{"id":"comet-4","src":"ribbon","closed":true,"laps":1,"finish":7,"time":28.5,"tows":0}
+{"id":"crown-1","src":"kit","closed":true,"laps":1,"finish":7,"time":35,"tows":2}
+{"id":"crown-2","src":"kit","closed":true,"laps":1,"finish":7,"time":25.5,"tows":0}
+{"id":"crown-3","src":"kit","closed":true,"laps":1,"finish":7,"time":28,"tows":0}
+{"id":"crown-4","src":"ribbon","closed":true,"laps":1,"finish":7,"time":30.5,"tows":1}
+
+[kart.ai] PASS: 24 grids, 0 problems

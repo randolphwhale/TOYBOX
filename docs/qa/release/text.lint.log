@@ -1,0 +1,8 @@
+defs 5698, props 16956; defs with issues 0
+noLabel 0, noDesc 0, shortDesc 0, descIsLabel 0, placeholder 0, propNoLabel 0, propNoTip 0, bareProp 0
+props tipped by the generic table (PropsPanel tipFor): 4656
+defs with issues by franchise: 
+id  fr  issues
+--  --  ------
+
+[text.lint] PASS: 0/5698 defs have text issues: no label 0, no desc 0, short 0, props without label 0 / tip 0 of 16956

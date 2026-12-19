@@ -1,0 +1,57 @@
+instancing: per-instance motion
+  PASS one InstancedMesh per template mesh (any number of coins = 3 draws)  (3 parts)
+  PASS merge: differently coloured pieces of one look collapse into one palette draw
+  PASS pool shares one set per (host, key)
+  PASS grows past its capacity  (cap 64)
+  PASS bound instance copies its node world matrix (same frame, via scene hook)
+  PASS moving node: instance follows next frame
+  PASS hidden node: instance collapses
+  PASS shown again; detached node (LOD) hides
+  PASS parent transform applies (world space)
+  PASS remove frees the slot for reuse
+  PASS still referenced once
+  PASS last release disposes and detaches
+  PASS bindInstance acquire + add + bind
+  PASS bindInstance dispose releases (idempotent)
+  PASS spinProxy keeps the spin offset on its proxy
+  PASS settings.noInstancing opts out
+instanced collectibles in a World
+  PASS 31 coins share one instance set  (31)
+  PASS coin ring + line coins are instances too  (18)
+  PASS keys, hearts, pickups instanced
+  PASS collectible entities carry no meshes of their own  (0)
+  PASS a coin on a $motion path: its instance moves with it  (z 8 -> 8.94)
+  PASS collecting frees the instance  (coins 1, instances 30)
+  PASS restart rebuilds the sets (no leak)
+  PASS dispose leaves nothing behind
+actor rig batching (skinned merge)
+  PASS animated multi-mesh entity becomes a skinned rig without an observation window  ({"type":"test_actor","state":"merged","plans":0,"merged":1,"hidden":4,"bones":4,"moving":0})
+  PASS one SkinnedMesh per material bucket, bones = meshes
+  PASS limb animation and root motion keep the merge (no restore)
+  PASS a bone matrix tracks the animated mesh (root-relative)
+  PASS hiding a mesh collapses its bone
+  PASS suspend (hit flash): originals drawn, merge kept
+  PASS resume: merged again
+  PASS a tint that ended where it started costs no re-plan
+  PASS material swap restores the originals
+  PASS dispose restores
+determinism + replay
+  PASS same level twice (one with a shifted global random stream) -> identical state hashes (realm:Emberhold:_The_Ember_Crown)
+  PASS recording: 180 rows, hash every 20 frames, jump bits  (180 rows, 9 hashes)
+  PASS replay in a fresh World: no hash mismatch  ({"frames":180,"mismatch":-1})
+  PASS button bit order shared with dev/qa/replay.mjs
+perf counters
+  PASS entity activation counts  (104 ents, 58 awake, 33 static)
+  PASS substeps, frame ms, system / entity ms
+  PASS hot entity types sampled  (enemy_spiky boat enemy_fish)
+  PASS instancing + batching stats  ({"sets":13,"instances":56} {"staticIn":285,"staticOut":53,"actorMerged":0,"rigs":0,"restores":0,"actorIn":0,"actorOut":0})
+blob shadows + shadow policy
+  PASS World runs a blobShadows system (post phase)
+  PASS every visible actor gets a blob  (3)
+  PASS policy: small actors stop casting map shadows, the boss keeps them  (walker 0, boss 36)
+  PASS one instanced draw for all blobs
+  PASS softShadowTexture 64x64
+  PASS restart: exactly one blob mesh
+  PASS settings.blobShadows:false: no blobs, map shadows kept
+
+49 passed, 0 failed

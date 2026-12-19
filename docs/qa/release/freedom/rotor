@@ -1,0 +1,14 @@
+scale.sweep: 1 scalable defs, 5 builds
+  5/5
+builds 5 (0 failed) in 1s; parts with issues 1/1
+zfight parts 1 (coplanar 0); flicker builds old->new policy 2 -> 1
+shadow: old camera would clip casters in 1 builds (now 0); shadow detach builds old->new 0 -> 0
+tris 0, texture 0, collider drift 0, walkability 0, detail that stretches 0
+offender parts by franchise: meadow 1
+id                 fr      issues                  
+-----------------  ------  ------------------------
+rotating_platform  meadow  max: zfight 0.65% (near)
+
+[scale.sweep] WARN: 1/1 scalable parts with any-size issues (zfight 1, tris 0, texture 0, collider 0, walk 0); flicker builds 2 -> 1, old shadow clip 1 -> 0
+top offenders:
+  - rotating_platform (meadow): max: zfight 0.65% (near)

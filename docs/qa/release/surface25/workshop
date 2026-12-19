@@ -1,0 +1,4 @@
+PASS repeat geometry, terrain variants, actor options
+PASS Prickle overrides for armour, springboard and stomp
+PASS reward conditions, exactly-once gem value and collection signal
+48 orbit placements verified

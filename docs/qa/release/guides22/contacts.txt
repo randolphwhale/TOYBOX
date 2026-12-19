@@ -1,0 +1,7 @@
+{ mode: 'native', tests: 2380, checks: 15392, skip: 456, errors: 0 }
+{ mode: 'pace', tests: 4760, checks: 31008, skip: 884, errors: 0 }
+{ mode: 'pace', tests: 7140, checks: 46496, skip: 1328, errors: 0 }
+{ mode: 'circle', tests: 9520, checks: 62112, skip: 1756, errors: 0 }
+{ mode: 'hop', tests: 11900, checks: 77600, skip: 2200, errors: 0 }
+{ mode: 'sentry', tests: 14280, checks: 93216, skip: 2628, errors: 0 }
+[]

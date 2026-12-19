@@ -1,0 +1,4 @@
+  0/264 2 s
+p1_collide: 132 defs, 264 cases in 23 s; 0 mismatching (missTop 0, phantomTop 0, missSide 0, phantomSide 0): 0 new / must-fix, 0 known (baseline), 0 baseline entries now pass; full report /workspace/scratch/10ba4bd9a47d/toybox/node_modules/.qa-reports/p1_collide.json
+
+[p1_collide] PASS: 132/132 defs: collision matches the visible shape at every tested scale / yaw (no mismatches); 0 new, 0 known in the baseline

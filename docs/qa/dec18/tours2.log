@@ -1,0 +1,9 @@
+g9_lessons: 41 lessons (6 selected)
+  b8-tour-platformer: 6 steps, 18.0 s
+  b8-tour-racing: 6 steps, 15.3 s
+  b8-tour-rpg: 6 steps, 7.3 s
+  b8-tour-adventure: 7 steps, 9.5 s
+  b8-tour-challenge: 6 steps, 7.3 s
+  b8-tour-cosy: 6 steps, 13.1 s
+
+[g9_lessons] PASS: 179 checks passed, 0 failed; 6 lessons, 37 steps

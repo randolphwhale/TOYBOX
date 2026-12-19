@@ -1,0 +1,11 @@
+p1_function: 113 defs with promised verbs (57 conditional promises not swept), 167 verb checks in 140 s
+  launch  16 checked, 0 fail
+  crush   31 checked, 0 fail
+  push    18 checked, 0 fail
+  kart    60 checked, 0 fail
+  harm    15 checked, 0 fail
+  any     12 checked, 0 fail
+  boost   8 checked, 0 fail
+  slow    7 checked, 0 fail
+
+[p1_function] PASS: 113 defs, 167 verb checks, 0 broken promises

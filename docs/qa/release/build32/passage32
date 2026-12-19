@@ -1,0 +1,52 @@
+terrain 1932
+auto 2 [ 0, 0, 0 ] [ [ 'block0_0_0', 1, [ false ] ], [ 'cylinder6_0_0', 0, [ false ] ] ]
+outline 2 [ 0, 0, 0 ] [ [ 'block0_0_0', 1, [ false ] ], [ 'cylinder6_0_0', 0, [ false ] ] ]
+opaque 2 [ 0, 0, 0 ] [ [ 'block0_0_0', 1, [ false ] ], [ 'cylinder6_0_0', 0, [ false ] ] ]
+{
+  noShape: [
+    'bush',
+    'flowers',
+    'firefly_swarm',
+    'sunflower',
+    'hub_attic_bay',
+    'hub_rug',
+    'hub_banner',
+    'cam_curtain',
+    'vw_backdrop',
+    'pz_oneway_tile',
+    'pz_goal',
+    'pz_plate',
+    'pz_scale_plate',
+    'pz_color_switch',
+    'pz_reset_button',
+    'meadow_clover_patch',
+    'meadow_reed_clump',
+    'star_glow_lichen',
+    'star_comet_tail',
+    'star_nebula_card',
+    'star_gas_giant',
+    'tide_kelp',
+    'gulch_rail_straight',
+    'gulch_rail_curve',
+    'gulch_rail_switch',
+    'gloom_glow_shrooms',
+    'gloom_big_moon',
+    'gloom_rug',
+    'gloom_mist_pool',
+    'gloom_cobweb_corner',
+    'fern_giant_fern',
+    'fern_glow_mushrooms',
+    'fern_horsetail_reeds',
+    'champ_court_lines',
+    'crumb_sprinkle_scatter',
+    'crumb_icing_drip',
+    'crumb_jam_puddle',
+    'crumb_napkin_flag',
+    'fold_w4_quilled_flower',
+    'fold_w4_backdrop',
+    'cloud_windsock',
+    'cloud_signal_flag_line'
+  ],
+  enabled: [],
+  noVisual: []
+}

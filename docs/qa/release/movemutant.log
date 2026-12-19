@@ -1,0 +1,6 @@
+
+[p2_moving] FAIL: 3 defects (clip 2, phantom-hurt 1)
+top offenders:
+  - [clip] p2self_castle_wall hinge x1/1/1 front hero: hero core inside the moving part at t=0.33 s
+  - [clip] p2self_castle_wall hinge x1/1/1 pin hero: hero core inside the moving part at t=0.33 s
+  - [phantom-hurt] ch_p2self_saw_pendulum x1: Pendulum Saw: hurts the hero 1.73 m from any visible part (152 probes, e.g. at -1.1,1.0,1.9 snap 1)

@@ -1,0 +1,4 @@
+  0/234 4 s
+p1_collide: 117 defs, 234 cases in 25 s; 0 mismatching (missTop 0, phantomTop 0, missSide 0, phantomSide 0): 0 new / must-fix, 0 known (baseline), 45 baseline entries now pass (refresh with --update-baseline); full report ../road7-clean.json
+
+[p1_collide] PASS: 117/117 defs: collision matches the visible shape at every tested scale / yaw (no mismatches); 0 new, 0 known in the baseline

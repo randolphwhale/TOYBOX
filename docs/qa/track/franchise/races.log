@@ -1,0 +1,83 @@
+== carni
+  PASS carni: >= 8 franchise track pieces, all ribbon pieces  (9)
+  PASS carni: kart track level found
+  PASS carni: the track lays >= 6 franchise pieces as road  (carni_kt_ticket_arch,carni_kt_beat_pad,carni_kt_fire_hoop,carni_kt_beat_barrier,carni_kt_calliope_vent,carni_kt_carousel_sweep,carni_kt_teacup_twister,carni_kt_cannon_launcher,carni_kt_punch_clown)
+  PASS carni: no franchise piece placed off the chain
+  PASS carni: race controller
+  PASS carni: race follows the piece route through the franchise pieces  (kit 406 m)
+  PASS carni: AI rivals finish 2 laps (50 s, par 131)  (7/7, tows 0)
+  PASS carni: franchise pieces act on karts  ({"carni_kt_beat_pad":22,"carni_kt_fire_hoop":14,"carni_kt_beat_barrier":1,"carni_kt_calliope_vent":5,"carni_kt_carousel_sweep":6,"carni_kt_teacup_twister":14,"carni_kt_punch_clown":5} )
+  PASS carni: no console errors
+== cloud
+  PASS cloud: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS cloud: kart track level found
+  PASS cloud: the track lays >= 6 franchise pieces as road  (cloud_kt_jetstream_arch,cloud_kt_gale_ribbon,cloud_kt_updraft_ring,cloud_kt_supply_balloon,cloud_kt_storm_eye,cloud_kt_mast_slalom,cloud_kt_cloud_verge,cloud_kt_cloud_cushion)
+  PASS cloud: no franchise piece placed off the chain
+  PASS cloud: race controller
+  PASS cloud: race follows the piece route through the franchise pieces  (kit 469 m)
+  PASS cloud: AI rivals finish 2 laps (53 s, par 147)  (7/7, tows 1)
+  PASS cloud: franchise pieces act on karts  ({"cloud_kt_gale_ribbon":2776,"cloud_kt_updraft_ring":12,"cloud_kt_mast_slalom":171,"cloud_kt_cloud_cushion":14} )
+  PASS cloud: no console errors
+== dune
+  PASS dune: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS dune: kart track level found
+  PASS dune: the track lays >= 6 franchise pieces as road  (dune_kt_pyramid_gate,dune_kt_sun_strip,dune_kt_beam_chicane,dune_kt_scarab_roller,dune_kt_dune_crest,dune_kt_crusher_tunnel,dune_kt_quicksand_pit,dune_kt_sandfall_gate)
+  PASS dune: no franchise piece placed off the chain
+  PASS dune: race controller
+  PASS dune: race follows the piece route through the franchise pieces  (kit 425 m)
+  PASS dune: AI rivals finish 2 laps (71 s, par 136)  (7/7, tows 3)
+  PASS dune: franchise pieces act on karts  ({"dune_kt_sun_strip":11,"dune_kt_beam_chicane":13,"dune_kt_scarab_roller":7,"dune_kt_dune_crest":28,"dune_kt_crusher_tunnel":4,"dune_kt_sandfall_gate":9} boost:grapple=1)
+  PASS dune: no console errors
+== fern
+  PASS fern: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS fern: kart track level found
+  PASS fern: the track lays >= 6 franchise pieces as road  (fern_kt_totem_arch,fern_kt_liana_sling,fern_kt_rib_arch,fern_kt_stampede_crossing,fern_kt_mud_wallow,fern_kt_snapjaw_gate,fern_kt_ptero_drop,fern_kt_spore_puffers)
+  PASS fern: no franchise piece placed off the chain
+  PASS fern: race controller
+  PASS fern: race follows the piece route through the franchise pieces  (kit 450 m)
+  PASS fern: AI rivals finish 2 laps (64 s, par 142)  (7/7, tows 11)
+  PASS fern: franchise pieces act on karts  ({} boost:sling=18 boost:ribs=80)
+  PASS fern: no console errors
+== frost
+  PASS frost: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS frost: kart track level found
+  PASS frost: the track lays >= 6 franchise pieces as road  (frost_kt_yodelhorn_arch,frost_kt_black_ice,frost_kt_ski_jump,frost_kt_avalanche_chute,frost_kt_snowbank_verge,frost_kt_icicle_arch,frost_kt_mogul_run,frost_kt_aurora_gate)
+  PASS frost: no franchise piece placed off the chain
+  PASS frost: race controller
+  PASS frost: race follows the piece route through the franchise pieces  (kit 511 m)
+  PASS frost: AI rivals finish 2 laps (158 s, par 157)  (6/7, tows 1)
+  PASS frost: franchise pieces act on karts  ({"frost_kt_black_ice":34,"frost_kt_avalanche_chute":20,"frost_kt_mogul_run":153,"frost_kt_icicle_arch":2} )
+  PASS frost: no console errors
+== star
+  PASS star: >= 8 franchise track pieces, all ribbon pieces  (9)
+  PASS star: kart track level found
+  PASS star: the track lays >= 6 franchise pieces as road  (star_kt_launch_gantry,star_kt_mag_rail,star_kt_airlock_doors,star_kt_comet_crossing,star_kt_lowg_ring,star_kt_tractor_beam,star_kt_orbit_pylon,star_kt_pulsar_press,star_kt_meteor_drop)
+  PASS star: no franchise piece placed off the chain
+  PASS star: race controller
+  PASS star: race follows the piece route through the franchise pieces  (kit 417 m)
+  PASS star: AI rivals finish 2 laps (55 s, par 134)  (7/7, tows 0)
+  PASS star: franchise pieces act on karts  ({"star_kt_mag_rail":20,"star_kt_comet_crossing":4,"star_kt_lowg_ring":12,"star_kt_tractor_beam":6,"star_kt_orbit_pylon":14,"star_kt_meteor_drop":5,"star_kt_airlock_doors":4,"star_kt_pulsar_press":1} )
+  PASS star: no console errors
+== crumb
+  PASS crumb: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS crumb: kart track level found
+  PASS crumb: the track lays >= 6 franchise pieces as road  (crumb_kh_hob_ring,crumb_kh_syrup_spill,crumb_kh_sugar_chicane,crumb_kh_whisk_spinner,crumb_kh_rolling_pin,crumb_kh_cleaver_gate,crumb_kh_toaster_jump,crumb_kh_kettle_vent)
+  PASS crumb: no franchise piece placed off the chain
+  PASS crumb: race controller
+  PASS crumb: race follows the piece route through the franchise pieces  (kit 388 m)
+  PASS crumb: AI rivals finish 2 laps (51 s, par 127)  (7/7, tows 0)
+  PASS crumb: franchise pieces act on karts  ({"crumb_kh_hob_ring":7,"crumb_kh_syrup_spill":15,"crumb_kh_whisk_spinner":5,"crumb_kh_rolling_pin":12,"crumb_kh_toaster_jump":13} )
+  PASS crumb: no console errors
+== fold
+  PASS fold: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS fold: kart track level found
+  PASS fold: the track lays >= 6 franchise pieces as road  (fold_kt_unfolding_road,fold_kt_page_turn,fold_kt_scissor_gate,fold_kt_ink_slick,fold_kt_flat_tunnel,fold_kt_paper_tube,fold_kt_popup_jump,fold_kt_fan_updraft)
+  PASS fold: no franchise piece placed off the chain
+  PASS fold: race controller
+  PASS fold: race follows the piece route through the franchise pieces  (kit 551 m)
+  PASS fold: AI rivals finish 2 laps (70 s, par 167)  (7/7, tows 1)
+  PASS fold: franchise pieces act on karts  ({} boost:slit=9 boost:tube=28 boost:popup=5 boost:updraft=14)
+  PASS fold: page-turn fork opens left / right / left on laps 1 / 2 / 3  (01 10 01)
+  PASS fold: no console errors
+
+w4_retro: all PASS

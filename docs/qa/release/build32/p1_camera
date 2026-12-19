@@ -1,0 +1,2 @@
+
+[p1_camera] PASS: 134/134 wall-press runs calm and clean (worst jerk 0.054 <= 0.06, rotJ 0.34 <= 0.5, osc 2 <= 2, pop 0.092 <= 0.25, dither on non-occluders 0% <= 0.05%, gate on with nothing between 1 <= 2)

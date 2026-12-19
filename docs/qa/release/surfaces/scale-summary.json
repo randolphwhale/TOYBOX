@@ -1,0 +1,23 @@
+{
+  "defs": 3197,
+  "builds": 12114,
+  "failed": 0,
+  "offenders": 419,
+  "zfight": 80,
+  "zfightCoplanar": 13,
+  "crossing": 63,
+  "tris": 12,
+  "texture": 4,
+  "collider": 186,
+  "walk": 92,
+  "shadowDetach": 85,
+  "flickerBuildsOld": 478,
+  "flickerBuildsNew": 211,
+  "zUnresolvedParts": 12,
+  "shadowClipOld": 1910,
+  "shadowClipNew": 0,
+  "detachOld": 675,
+  "detachNew": 85,
+  "detailStretch": 40,
+  "secs": 529
+}

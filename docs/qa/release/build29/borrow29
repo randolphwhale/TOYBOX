@@ -1,0 +1,52 @@
+enemies 596
+pass enemy_walker walker 0.0 0.4 5.6 10.7
+pass enemy_walker ram 0.0 0.4 8.6 10.7
+pass enemy_walker shell 0.0 0.4 8.6 10.7
+pass enemy_walker spike 0.0 0.4 4.6 10.7
+pass enemy_walker turret 0.0 0.4 3.0 10.7
+pass enemy_walker spring 0.0 0.4 5.0 10.7
+pass enemy_walker flit 0.0 0.4 7.8 10.7
+pass enemy_walker ghost 0.0 0.4 8.2 10.7
+pass enemy_walker bomb 0.0 1.7 5.1 -5.2
+pass enemy_walker fish 0.0 0.4 5.0 10.7
+pass enemy_walker burrow 0.0 0.4 8.6 10.7
+pass enemy_walker spin 0.0 0.4 5.0 10.7
+pass enemy_walker snow 0.0 0.4 7.2 10.7
+pass enemy_walker jelly 0.0 0.4 4.6 10.7
+pass enemy_walker puff 0.0 0.4 4.2 10.7
+pass enemy_walker totem 0.0 0.4 4.2 10.7
+pass enemy_walker cloud 0.0 0.4 5.0 10.7
+pass enemy_walker ranger 0.0 0.4 5.0 10.7
+pass enemy_walker mimic 0.0 0.4 7.6 10.7
+pass enemy_walker magnet 0.0 0.4 4.6 10.7
+pass enemy_walker knight 0.0 0.4 6.7 10.7
+pass enemy_walker crab 0.0 0.4 5.4 10.7
+pass enemy_walker golem 0.0 0.4 4.2 10.7
+pass enemy_walker caster 0.0 0.4 4.6 10.7
+pass enemy_walker hopper 0.0 0.4 7.7 10.7
+pass enemy_walker drone 0.0 0.4 5.0 10.7
+pass enemy_walker walker 0.0 0.4 5.6 10.7
+pass enemy_charger ram 0.0 0.4 8.6 10.7
+pass enemy_flyer flit 0.0 0.4 7.8 10.7
+pass enemy_shell shell 0.0 0.4 8.6 10.7
+pass enemy_spiky spike 0.0 0.4 4.6 10.7
+pass enemy_turret turret 0.0 0.4 3.0 10.7
+pass enemy_bouncer spring 0.0 0.4 5.0 10.7
+pass enemy_chaser ghost 0.0 0.4 8.2 10.7
+pass enemy_bomb bomb 0.0 1.7 5.1 -5.2
+pass enemy_fish fish 0.0 0.4 5.0 10.7
+excluded enemy_boss
+pass enemy_mole burrow 0.0 0.4 8.6 10.7
+pass enemy_top spin 0.0 0.4 5.0 10.7
+pass enemy_snowball snow 0.0 0.4 7.2 10.7
+pass enemy_jelly jelly 0.0 0.4 4.6 10.7
+pass enemy_puffer puff 0.0 0.4 4.2 10.7
+pass enemy_totem totem 0.0 0.4 4.2 10.7
+pass enemy_cloud cloud 0.0 0.4 5.0 10.7
+pass enemy_boomerang ranger 0.0 0.4 5.0 10.7
+pass enemy_mimic mimic 0.0 0.4 7.6 10.7
+pass enemy_magnet magnet 0.0 0.4 4.6 10.7
+pass enemy_knight knight 0.0 0.4 6.6 10.7
+pass enemy_crab crab 0.0 0.4 5.4 10.7
+excluded enemy_golem
+errors 0

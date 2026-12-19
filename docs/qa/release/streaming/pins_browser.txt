@@ -1,0 +1,6 @@
+800 { gap: 10, width: 234, over: 0, txt: 0 }
+1024 { gap: 10, width: 234, over: 0, txt: 0 }
+1280 { gap: 10, width: 260, over: 0, txt: 0 }
+1600 { gap: 10, width: 268, over: 0, txt: 0 }
+{ count: 100, states: [ 0, 2, 0, 2 ], stale: false } []
+PASS Music button geometry and maker pins

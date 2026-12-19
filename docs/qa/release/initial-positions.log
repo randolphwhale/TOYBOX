@@ -1,0 +1,137 @@
+showcase                                          ents  cols  errs  diff                                                          self
+------------------------------------------------  ----  ----  ----  ------------------------------------------------------------  ----
+townShowcase:Town:_Wobbleton_Square               67    81    0     same                                                              
+raceShowcase:Grand_Circuit:_Meadow_Speedway       127   163   0     same                                                              
+matchShowcase:Match_Day:_3v3_Soccer_Showdown      29    51    0     same                                                              
+bossRush:Boss_Rush                                35    67    0     same                                                              
+partyShowcase:Party_Pack:_The_Party_Cup           63    106   0     same                                                              
+volleyShowcase:Net_Sports_Park                    43    61    0     same                                                              
+scorecardsShowcase:Lanes,_Strokes_and_Frames      84    163   0     same                                                              
+modsShowcase:Tinker_Bench:_Target_Range           44    56    0     same                                                              
+fusionShowcase:Fusion_Grounds                     39    36    0     same                                                              
+styleShowcase:Style_Showcase:_Combo_Carnival      71    127   0     same                                                              
+stableShowcase:Sunny_Paddock:_Stable_and_Bonding  65    65    0     same                                                              
+stickersShowcase:Sticker_Safari                   28    24    0     same                                                              
+boxgenShowcase:Box_Machine_Plaza                  12    8     0     same                                                              
+hubShowcase:The_Attic                             148   412   0     same                                                              
+garageShowcase:Toybox_Motors:_Garage_&_Test_Trac  85    85    0     same                                                              
+dogfightShowcase:Starport:_Dogfight_Run           60    61    0     same                                                              
+satchelShowcase:Tinker's_Workshop:_Gather,_Craft  46    60    0     same                                                              
+hatcheryShowcase:Hatchery_Hollow:_Eggs_and_Evolu  53    34    0     same                                                              
+athleticsShowcase:Decathlon_Stadium               80    130   0     same                                                              
+heroesShowcase:Hall_of_Heroes                     117   134   0     same                                                              
+vehicleShowcase:Motor_Meadow:_the_Vehicle_Showca  73    41    0     same                                                              
+kartTrackShowcase:Kart_Kit:_Pebble_Ring           48    909   0     same                                                              
+kartRaceShowcases:Kart_Grand_Prix:_Acorn_Cup      172   366   0     same                                                              
+kartRaceShowcases:Kart_Race:_Clover_Loop          55    77    0     same                                                              
+kartRaceShowcases:Kart_Battle:_Bumper_Bowl        48    32    0     same                                                              
+kartRaceShowcases:Kart_Time_Trial:_Trophy_Park    25    78    0     same                                                              
+kartRaceShowcases:Kart_Race:_Pebble_Ring          75    916   0     same                                                              
+battleShowcase:Clover_Route:_a_Pet_Battle_Advent  42    54    0     same                                                              
+cardsShowcase:Shelf_Scuffle_Club                  33    38    0     same                                                              
+homeShowcase:Thimble_Green                        81    62    0     same                                                              
+rpgShowcase:Thistlewick:_an_RPG_Village           107   263   0     same                                                              
+challengeShowcase:Saw_Sprint                      25    28    0     same                                                              
+challengeShowcase:Beat_Street                     22    29    0     same                                                              
+challengeShowcase:Laser_Lab                       14    17    0     same                                                              
+challengeShowcase:Clock_Tower                     12    25    0     same                                                              
+challengeShowcase:Gem_Garden                      17    10    0     same                                                              
+challengeShowcase:Clockwork_Alley                 24    14    0     same                                                              
+suitsShowcase:Suit_Up_Park                        127   153   0     same                                                              
+combatShowcase:Proving_Grounds:_Combat_Depth      84    86    0     same                                                              
+questShowcase:The_Lanternroot_Depths              163   189   0     same                                                              
+viewShowcase:Lanterntail_Run                      103   100   0     same                                                              
+viewShowcase:Hollowbell_Keep                      81    66    0     same                                                              
+modeShowcase:Pebble_Ring_Siege                    32    170   0     same                                                              
+modeShowcase:Goal_Rush                            28    47    0     same                                                              
+modeShowcase:Bumper_Bash                          31    142   0     same                                                              
+modeShowcase:Berry_Market                         25    26    0     same                                                              
+puzzleShowcase:The_Twelve_Doors                   142   332   0     same                                                              
+puzzleShowcase:Lightworks_Yard                    32    71    0     same                                                              
+meadow:Sunny_Summit                               104   151   0     1 entities moved > 0.5 m (worst enemy_spiky#s41 5.76 m)           
+meadow:Meadow_Games                               37    65    0     same                                                              
+meadow:Clockwork_Clover                           84    99    0     same                                                              
+meadow:Tilly's_Acres:_The_Sky_Garden              119   237   0     same                                                              
+meadow:Sproutling_Trail:_a_Starter_Pet_Route      51    58    0     same                                                              
+meadow:Wobble_Meadows:_Windmill_Whirl             56    684   0     same                                                              
+star:Starhopper_Squadron:_Hangar_to_Hollow_Space  61    91    0     same                                                              
+star:Starhopper:_Hull_Breach_Dash                 62    84    0     same                                                              
+star:Starhopper:_The_Pebble_Belt                  94    139   0     same                                                              
+star:Starhopper:_Dead_Reckoning                   70    73    0     same                                                              
+star:Starhopper:_Ringside_Run                     61    583   0     same                                                              
+realm:Emberhold:_The_Ember_Crown                  70    203   0     same                                                              
+realm:Emberhold:_The_Rampart_Run                  55    128   0     same                                                              
+realm:Emberhold:_Town_and_Keep                    122   286   0     same                                                              
+realm:Emberhold:_The_Sunken_Dungeon               123   146   0     same                                                              
+realm:Emberhold:_Siege_of_Grimgate                74    308   0     same                                                              
+realm:Emberhold:_Grimgate_Gauntlet                79    1246  0     same                                                              
+tide:Brinebeard_Bay                               62    58    0     same                                                              
+tide:Brinebeard_Bay:_Rigging_Race                 59    88    0     same                                                              
+tide:Brinebeard_Bay:_Brinebeard_Lagoon            96    183   0     same                                                              
+tide:Brinebeard_Bay:_Brinebeard_Regatta           56    71    0     same                                                              
+tide:Brinebeard_Bay:_Low_Tide_Lap                 72    2125  0     same                                                              
+tide:Brinebeard_Harbour:_The_Moon_Pearl           60    73    0     same                                                              
+gulch:Brasswater_Gulch                            69    98    0     same                                                              
+gulch:Brasswater_Gulch:_Clockwork_Canyon_Dash     42    83    0     same                                                              
+gulch:Brasswater_Gulch:_Brasswater_Junction       107   139   0     same                                                              
+gulch:Brasswater_Gulch:_The_4:15_Strongbox_Run    34    107   0     same                                                              
+gulch:Brasswater_Gulch:_Brasswater_Freight_Co.    31    119   0     same                                                              
+gulch:Brasswater_Gulch:_Canyon_Run                56    1117  0     same                                                              
+gloom:Gloomwick_Hollow:_Lanterns_&_the_Veil       66    120   0     same                                                              
+gloom:Gloomwick_Hollow:_Candle_Dash               59    67    0     same                                                              
+gloom:Gloomwick_Hollow:_Gloomwick_Manor_and_Grou  156   235   0     same                                                              
+gloom:Gloomwick_Hollow:_Moonbeam_Gallery          113   122   0     same                                                              
+gloom:Gloomwick_Hollow:_Midnight_Manor            54    1143  0     same                                                              
+fern:Thunderfern_Valley:_Grumblejaw_Awakens       87    84    0     same                                                              
+fern:Thunderfern_Valley:_Canopy_Dash              57    75    0     same                                                              
+fern:Thunderfern_Valley:_Thunderfern_Basin        79    83    0     same                                                              
+fern:Moa's_Camp:_The_Long_Migration               86    105   0     same                                                              
+fern:Thunderfern_Valley:_Stampede_Run             90    454   0     4 entities moved > 0.5 m (worst fern_kt_mud_wallow#sr9 4.00       
+volt:Voltage_City:_Rooftop_Run                    58    99    0     1 entities moved > 0.5 m (worst volt_riot_bot#vc29 0.55 m)        
+volt:Voltage_City:_Line_of_the_Night              65    94    0     same                                                              
+volt:Voltage_City:_Voltage_Central                100   136   0     same                                                              
+volt:Voltage_City:_Bassline_Boulevard             47    69    0     same                                                              
+volt:Voltage_City:_Rush_Hour_Ring                 54    905   0     same                                                              
+champ:Champions'_Playground:_The_Grand_Final      79    97    0     same                                                              
+champ:Champions'_Playground:_Qualifier_Heat_7     66    74    0     same                                                              
+champ:Champions'_Playground:_Olympiad_Village     87    125   0     same                                                              
+champ:Champions'_Playground:_The_Champions'_Cup   35    102   0     same                                                              
+champ:Champions'_Circuit                          45    1131  0     same                                                              
+crumb:Crumb_Kingdom                               91    141   0     same                                                              
+crumb:Crumb:_Five-Minute_Fry-Up                   46    30    0     same                                                              
+crumb:Crumb:_The_Great_Pantry                     139   219   0     same                                                              
+crumb:Crumb:_Sunday_Roast_Raceway                 64    388   0     same                                                              
+frost:Frostfiddle_Peaks                           96    167   0     1 entities moved > 0.5 m (worst frost_penguin_courier#frost5      
+frost:Frostfiddle_Peaks:_Icicle_Alley_Slalom      44    51    0     same                                                              
+frost:Frostfiddle_Peaks:_Fiddler's_Valley         72    84    0     same                                                              
+frost:Frostfiddle_Peaks:_Yodelhorn_Descent        66    588   0     same                                                              
+frost:Frostfiddle_Village:_Festival_of_First_Lig  69    117   0     same                                                              
+fold:Paperfold_Kingdom                            93    182   0     same                                                              
+fold:Paperfold_Kingdom:_Thousand-Fold_Dojo        42    167   0     same                                                              
+fold:Paperfold_Kingdom:_The_Scriptorium_Isles     78    151   0     same                                                              
+fold:Paperfold_Kingdom:_Origami_Overpass          72    569   0     same                                                              
+dune:Sunscript_Dunes                              91    160   0     same                                                              
+dune:Gauntlet_of_the_Nine_Slabs                   62    87    0     same                                                              
+dune:The_Thousand-Step_Oasis                      134   223   0     same                                                              
+dune:Sunscript_Dunes:_Solstice_Sprint             63    541   0     same                                                              
+stomp:Big_Stomp_Boulevard                         82    94    0     same                                                              
+stomp:Big_Stomp_Boulevard:_Rooftop_Rush_Hour      52    48    0     same                                                              
+stomp:Big_Stomp_Boulevard:_Downtown_Sandbox       92    114   0     same                                                              
+stomp:Big_Stomp_Boulevard:_Rampage_Arena          48    49    0     same                                                              
+stomp:Big_Stomp_Boulevard:_Rush_Hour_Rampage      63    731   0     same                                                              
+carni:Cogwork_Carnival                            101   337   0     same                                                              
+carni:Three-Ring_Rhythm                           78    158   0     same                                                              
+carni:The_Midway_at_Dusk                          109   373   0     same                                                              
+carni:Cogwork_Carnival:_Calliope_Loop             63    512   0     same                                                              
+cloud:Cloudcastle_Cadets                          89    223   0     same                                                              
+cloud:Cadet_Trial:_Crosswind                      59    68    0     same                                                              
+cloud:The_Archipelago_Above                       112   322   0     1 entities moved > 0.5 m (worst cloud_gale_corsair#arc77 37.      
+cloud:Cloudcastle_Cadets:_Jetstream_Jubilee       60    1624  0     same                                                              
+
+[level.compat] FAIL: 122/127 showcases match the snapshot
+top offenders:
+  - meadow:Sunny_Summit: 1 entities moved > 0.5 m (worst enemy_spiky#s41 5.76 m)
+  - fern:Thunderfern_Valley:_Stampede_Run: 4 entities moved > 0.5 m (worst fern_kt_mud_wallow#sr9 4.00 m)
+  - volt:Voltage_City:_Rooftop_Run: 1 entities moved > 0.5 m (worst volt_riot_bot#vc29 0.55 m)
+  - frost:Frostfiddle_Peaks: 1 entities moved > 0.5 m (worst frost_penguin_courier#frost59 3.99 m)
+  - cloud:The_Archipelago_Above: 1 entities moved > 0.5 m (worst cloud_gale_corsair#arc77 37.75 m)

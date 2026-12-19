@@ -1,0 +1,131 @@
+group    check                                               result  info                                                                           
+-------  --------------------------------------------------  ------  -------------------------------------------------------------------------------
+boot     title painted <= 2.5 s                              PASS    titleAt 517 ms                                                                 
+boot     front visible, editor hidden                        PASS    play                                                                           
+first    learn: Enter -> first run                           PASS    firstrun                                                                       
+first    live test lights move / jump / look                 PASS    [true,true,true]                                                               
+first    learn: step 2 after the test                        PASS    2                                                                              
+first    learn -> tb-school runs                             PASS    tb-school                                                                      
+first    learn: remembered                                   PASS    {"done":true,"choice":"learn","at":1797641526202}                              
+first    play: Enter -> first run                            PASS    firstrun                                                                       
+first    play: step 2 after the test                         PASS    2                                                                              
+first    play -> tb-unboxing runs                            PASS    tb-unboxing                                                                    
+first    play: remembered                                    PASS    {"done":true,"choice":"play","at":1797641541199}                               
+first    lesson: Enter -> first run                          PASS    firstrun                                                                       
+first    lesson: step 2 after the test                       PASS    2                                                                              
+first    lesson -> editor                                    PASS    edit                                                                           
+first    lesson: remembered                                  PASS    {"done":true,"choice":"build","at":1797641555610}                              
+first    editor: Enter -> first run                          PASS    firstrun                                                                       
+first    editor: step 2 after the test                       PASS    2                                                                              
+first    editor -> editor                                    PASS    edit                                                                           
+first    editor: remembered                                  PASS    {"done":true,"choice":"build","at":1797641570925}                              
+first    skip: Enter -> first run                            PASS    firstrun                                                                       
+first    skip -> main menu                                   PASS    menu                                                                           
+first    second boot: title -> menu                          PASS    menu                                                                           
+walk     km: title -> menu                                   PASS    menu                                                                           
+walk     km: menu > play                                     PASS    reached=true screen=games                                                      
+walk     km: Esc from games -> menu                          PASS    menu                                                                           
+walk     km: menu > make                                     PASS    reached=true screen=make                                                       
+walk     km: Esc from make -> menu                           PASS    menu                                                                           
+walk     km: menu > school                                   PASS    reached=true screen=school                                                     
+walk     km: Esc from school -> menu                         PASS    menu                                                                           
+walk     km: menu > sets                                     PASS    reached=true screen=sets                                                       
+walk     km: Esc from sets -> menu                           PASS    menu                                                                           
+walk     km: menu > settings                                 PASS    reached=true screen=settings                                                   
+walk     km: settings tabs with R                            PASS    controls,camera,sound,display,game,data                                        
+walk     km: Esc from settings -> menu                       PASS    menu                                                                           
+walk     km: menu > credits                                  PASS    reached=true screen=credits                                                    
+walk     km: Esc from credits -> menu                        PASS    menu                                                                           
+walk     km: Esc from menu -> title                          PASS    title                                                                          
+walk     th/arrows: title -> menu                            PASS    menu                                                                           
+walk     th/arrows: menu > play                              PASS    reached=true screen=games                                                      
+walk     th/arrows: Esc from games -> menu                   PASS    menu                                                                           
+walk     th/arrows: menu > make                              PASS    reached=true screen=make                                                       
+walk     th/arrows: Esc from make -> menu                    PASS    menu                                                                           
+walk     th/arrows: menu > school                            PASS    reached=true screen=school                                                     
+walk     th/arrows: Esc from school -> menu                  PASS    menu                                                                           
+walk     th/arrows: menu > sets                              PASS    reached=true screen=sets                                                       
+walk     th/arrows: Esc from sets -> menu                    PASS    menu                                                                           
+walk     th/arrows: menu > settings                          PASS    reached=true screen=settings                                                   
+walk     th/arrows: settings tabs with R                     PASS    controls,camera,sound,display,game,data                                        
+walk     th/arrows: Esc from settings -> menu                PASS    menu                                                                           
+walk     th/arrows: menu > credits                           PASS    reached=true screen=credits                                                    
+walk     th/arrows: Esc from credits -> menu                 PASS    menu                                                                           
+walk     th/arrows: Esc from menu -> title                   PASS    title                                                                          
+walk     th/ijkl: title -> menu                              PASS    menu                                                                           
+walk     th/ijkl: menu > play                                PASS    reached=true screen=games                                                      
+walk     th/ijkl: Esc from games -> menu                     PASS    menu                                                                           
+walk     th/ijkl: menu > make                                PASS    reached=true screen=make                                                       
+walk     th/ijkl: Esc from make -> menu                      PASS    menu                                                                           
+walk     th/ijkl: menu > school                              PASS    reached=true screen=school                                                     
+walk     th/ijkl: Esc from school -> menu                    PASS    menu                                                                           
+walk     th/ijkl: menu > sets                                PASS    reached=true screen=sets                                                       
+walk     th/ijkl: Esc from sets -> menu                      PASS    menu                                                                           
+walk     th/ijkl: menu > settings                            PASS    reached=true screen=settings                                                   
+walk     th/ijkl: settings tabs with R                       PASS    controls,camera,sound,display,game,data                                        
+walk     th/ijkl: Esc from settings -> menu                  PASS    menu                                                                           
+walk     th/ijkl: menu > credits                             PASS    reached=true screen=credits                                                    
+walk     th/ijkl: Esc from credits -> menu                   PASS    menu                                                                           
+walk     th/ijkl: Esc from menu -> title                     PASS    title                                                                          
+nav      menu @30fps                                         PASS    tap=1 hold=2/7 back->title                                                     
+nav      menu @60fps                                         PASS    tap=1 hold=2/8 back->title                                                     
+nav      menu @144fps                                        PASS    tap=1 hold=2/8 back->title                                                     
+nav      games @30fps                                        PASS    tap=1 hold=2/7 back->menu                                                      
+nav      games @60fps                                        PASS    tap=1 hold=2/8 back->menu                                                      
+nav      games @144fps                                       PASS    tap=1 hold=2/8 back->menu                                                      
+nav      settings @30fps                                     PASS    tap=1 hold=4/7 back->menu                                                      
+nav      settings @60fps                                     PASS    tap=1 hold=4/8 back->menu                                                      
+nav      settings @144fps                                    PASS    tap=1 hold=4/8 back->menu                                                      
+game     Play -> the game title screen                       PASS    title                                                                          
+game     quit -> back to Game Select                         PASS    games                                                                          
+game     a level of the game runs                            PASS    play                                                                           
+game     pause card shows Settings + Edit level              PASS                                                                                   
+game     pause > Settings overlays the pause card            PASS    {"v":true,"o":true,"s":"settings","top":"front"}                               
+game     Esc -> back to the pause card                       PASS    {"v":false,"top":"pause","pause":true}                                         
+game     Helping Hand: hidden unless offered, switch + skip  PASS    {"none":true,"row":true,"skip0":false,"on":true,"skip1":true,"after":true}     
+game     pause > Edit level -> a maker copy in the editor    PASS    {"id":"gmxtpgwyt2wp","title":"Toybox Grand Prix (my copy)","of":"tb-grandprix"}
+skip     ?notitle skips the title                            PASS    {"front":false,"editor":true}                                                  
+skip     #lvl= share link skips the title                    PASS    {"front":false,"editor":true}                                                  
+skip     headless without forceTitle skips the title         PASS                                                                                   
+skip     Browse > Title screen opens the front end           PASS    menu                                                                           
+storage  title paints                                        PASS                                                                                   
+storage  first run shows                                     PASS    firstrun                                                                       
+storage  skip -> menu                                        PASS    menu                                                                           
+storage  a Settings change is kept in memory and applied     PASS    {"s":1.15,"attr":"1.15"}                                                       
+storage  Data tab renders                                    PASS                                                                                   
+storage  Game Select renders                                 PASS                                                                                   
+storage  no uncaught errors                                  PASS                                                                                   
+shots    title_1280 fits                                     PASS                                                                                   
+shots    menu_1280 fits                                      PASS                                                                                   
+shots    games_1280 fits                                     PASS                                                                                   
+shots    make_1280 fits                                      PASS                                                                                   
+shots    school_1280 fits                                    PASS                                                                                   
+shots    sets_1280 fits                                      PASS                                                                                   
+shots    credits_1280 fits                                   PASS                                                                                   
+shots    copy_1280 fits                                      PASS                                                                                   
+shots    firstrun_1280 fits                                  PASS                                                                                   
+shots    firstrun_2_1280 fits                                PASS                                                                                   
+shots    settings_controls_1280 fits                         PASS                                                                                   
+shots    settings_camera_1280 fits                           PASS                                                                                   
+shots    settings_sound_1280 fits                            PASS                                                                                   
+shots    settings_display_1280 fits                          PASS                                                                                   
+shots    settings_game_1280 fits                             PASS                                                                                   
+shots    settings_data_1280 fits                             PASS                                                                                   
+shots    title_1024 fits                                     PASS                                                                                   
+shots    menu_1024 fits                                      PASS                                                                                   
+shots    games_1024 fits                                     PASS                                                                                   
+shots    make_1024 fits                                      PASS                                                                                   
+shots    school_1024 fits                                    PASS                                                                                   
+shots    sets_1024 fits                                      PASS                                                                                   
+shots    credits_1024 fits                                   PASS                                                                                   
+shots    copy_1024 fits                                      PASS                                                                                   
+shots    firstrun_1024 fits                                  PASS                                                                                   
+shots    firstrun_2_1024 fits                                PASS                                                                                   
+shots    settings_controls_1024 fits                         PASS                                                                                   
+shots    settings_camera_1024 fits                           PASS                                                                                   
+shots    settings_sound_1024 fits                            PASS                                                                                   
+shots    settings_display_1024 fits                          PASS                                                                                   
+shots    settings_game_1024 fits                             PASS                                                                                   
+shots    settings_data_1024 fits                             PASS                                                                                   
+
+[g10_front] PASS: 127/127 checks pass; shots in /workspace/scratch/10ba4bd9a47d/toybox/../newshots

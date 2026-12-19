@@ -1,0 +1,26 @@
+file                  KB    gzKB  initial
+--------------------  ----  ----  -------
+assets/meadow.js      2480  855          
+assets/meta.js        1570  368          
+assets/editor.js      1259  430          
+assets/shows.js       990   180          
+assets/app.js         880   309   yes    
+assets/three.js       698   179          
+assets/play.js        642   214          
+assets/extras.js      603   215          
+assets/kit-kart.js    384   136          
+assets/fr-champ.js    370   126          
+assets/fr-carni.js    344   114          
+assets/fr-cloud.js    340   115          
+assets/fr-fern.js     337   111          
+assets/fr-realm.js    331   106          
+assets/fr-stomp.js    327   109          
+assets/fr-dune.js     323   109          
+assets/fr-fold.js     312   106          
+assets/fr-gloom.js    310   101          
+assets/kit-battle.js  310   111          
+assets/fr-frost.js    307   103          
+initial JS 0.86 MB, total JS 15.92 MB in 52 file(s); franchise chunks 15
+boot-to-app 1.44 s; at 4x CPU throttle 3.92 s (app)
+
+[bundle.budget] PASS: initial JS 0.86 MB (<=1.8), 15 franchise chunks (0 > 400 KB), boot 1.44 s (<=2.5), @4x 3.92 s (<=6)

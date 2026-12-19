@@ -1,0 +1,18 @@
+
+[w3_challenge] FAIL: 100 ch_ parts, 24 new clockwork (40 total), 126 parts played, 6 showcase courses; 21 problems
+top offenders:
+  - cw_bobwing.defeatSignal has no tip
+  - cw_penduloon.defeatSignal has no tip
+  - cw_flitter.defeatSignal has no tip
+  - cw_plumbob.defeatSignal has no tip
+  - cw_wallcreep.defeatSignal has no tip
+  - cw_stalacto.breakSignal has no tip
+  - cw_railbug.defeatSignal has no tip
+  - cw_peekaboo.defeatSignal has no tip
+  - cw_onoff_imp.defeatSignal has no tip
+  - cw_flipshell.defeatSignal has no tip
+  - cw_swellfish.defeatSignal has no tip
+  - cw_huffkin.defeatSignal has no tip
+  - cw_metrognome.defeatSignal has no tip
+  - cw_lighthouse.defeatSignal has no tip
+  - cw_arcfin.defeatSignal has no tip

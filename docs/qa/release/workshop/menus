@@ -1,0 +1,52 @@
+  PASS layout HUD in play 1280x720
+  PASS layout pause card
+  PASS pause: the keyboard reaches every button  missed 
+  PASS layout pause card, mutators open
+  PASS pause: card fits the screen with the mutators open
+  PASS pause: arrows move into the mutator chips  Bouncy
+  PASS pause: arrows reach "Restart with these"  Restart with these
+  PASS pause: mutators restart the level in place (trip kept, still playing)  {"ui":{"stack":[],"locked":true,"err":"","trace":["2082 lock on","3080 open pause (restore)","3081 lock off (expected)","10221 close pause","10221 settle: relock","10291 relock ok","10394 lock on"]},"mode":"play","trip":true,"paused":false,"active":["bouncy"],"editor":"null","was":"null"}
+  PASS pause: a trip does not write the editor level  null -> null
+  PASS pause: Sound toggles to Muted and is saved  {"label":"Muted","saved":"{\"muted\":true,\"volume\":0.8,\"music\":0.7,\"sfx\":0.9,\"ui\":0.8}"}
+  PASS controls: opens from pause by keys
+  PASS layout controls tab scheme
+  PASS layout controls tab foot
+  PASS layout controls tab vehicle
+  PASS layout controls tab swimclimb
+  PASS layout controls tab camera
+  PASS layout controls tab menu
+  PASS layout controls tab editor
+  PASS controls: R cycles through all 7 tabs  scheme,foot,vehicle,swimclimb,camera,menu,editor
+  PASS controls: Jump rebound to K with keys only  KeyK
+  PASS controls: K jumps in play after rebinding  vy 12.43 dy 0.90
+  PASS arcade: overlay opens on the cabinet  true
+  PASS arcade: key hints follow the bindings (jump = K)  WASDmoveKbuttonShiftaltEnterleave
+  PASS layout arcade overlay
+  PASS controls: two-hands scheme picked with keys
+  PASS two hands: arrow keys orbit the camera  0.00 -> 0.10
+  PASS photo: opens from pause by keys
+  PASS layout photo mode
+  PASS photo: arrows look, Z zooms, F changes the filter  [{"yaw":-3.0070834537579807,"fov":60,"f":"none"},{"yaw":-2.8653334537579807,"fov":57.3720000000298,"f":"vivid"}]
+  PASS photo: Enter snaps a picture (preview)
+  PASS layout photo preview
+  PASS photo: Esc closes the preview, then photo mode (back to pause)  [{"prev":false,"active":true},{"active":false,"pause":true}]
+  PASS layout HUD after resize to 1920x1080
+  PASS layout pause at 1920x1080
+  PASS layout HUD after resize back to 1280x720
+  PASS resize: canvas and camera follow the window  1280,720,1.7777777777777777
+  PASS no page errors (1280x720 pass)
+  PASS storage throwing: Controls opens
+  PASS storage throwing: play, pause, sound, Controls rebinding run without page errors
+  PASS game title: long logo fits the width 1280x720  [51.203125,1228.796875,1280]
+  PASS layout game title screen, long names 1280x720
+  PASS credits: long logo fits the width 1280x720  [51.203125,1228.796875,1280]
+  PASS no page errors (long names 1280x720)
+  PASS game title: long logo fits the width 1920x1080  [76.796875,1843.1875,1920]
+  PASS layout game title screen, long names 1920x1080
+  PASS credits: long logo fits the width 1920x1080  [76.796875,1843.1875,1920]
+  PASS no page errors (long names 1920x1080)
+  PASS layout HUD in play 1920x1080
+  PASS layout pause card 1920x1080
+  PASS no page errors (1920x1080 pass)
+
+[s4_menus] PASS: 50/50 menu / HUD / controls checks pass

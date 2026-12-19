@@ -1,0 +1,50 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+g9_lessons: 41 lessons (41 selected)
+  b1-first-level: 6 steps, 18.0 s
+  b1-move-turn-size: 9 steps, 6.3 s
+  b1-find-anything: 7 steps, 8.4 s
+  b1-select-pro: 8 steps, 10.6 s
+  b1-test-fast: 6 steps, 3.1 s
+  b2-make-it-move: 8 steps, 4.1 s
+  b2-coins-dance: 7 steps, 6.1 s
+  b2-rides: 6 steps, 4.3 s
+  b3-collect-reveal: 6 steps, 5.5 s
+  b3-switches-doors: 5 steps, 3.0 s
+  b3-counters-timers: 7 steps, 3.1 s
+  b3-story-beat: 7 steps, 4.1 s
+  b4-shapes-styles: 7 steps, 3.5 s
+  b4-draw-pull: 6 steps, 2.7 s
+  b4-sculpt-ribbon: 5 steps, 2.7 s
+  b4-water: 8 steps, 14.8 s
+  b5-patterns: 6 steps, 4.6 s
+  b5-fences: 5 steps, 6.3 s
+  b5-camera-rooms: 5 steps, 10.1 s
+  b6-level-to-game: 4 steps, 5.6 s
+  b6-hubs-doors: 8 steps, 10.7 s
+  b6-unlocks: 6 steps, 6.1 s
+  b6-title-credits: 6 steps, 6.6 s
+  b6-talk-cutscenes: 7 steps, 4.6 s
+  b6-share: 4 steps, 10.4 s
+  b7-kart: 7 steps, 11.8 s
+  b7-battle: 6 steps, 10.0 s
+  b7-cards: 5 steps, 3.4 s
+  b7-home: 6 steps, 11.4 s
+  b7-rpg: 6 steps, 7.5 s
+  b7-challenge: 6 steps, 6.8 s
+  b7-quest: 7 steps, 5.0 s
+  b7-view: 5 steps, 3.5 s
+  b7-mode: 6 steps, 3.3 s
+  b7-puzzle: 5 steps, 2.5 s
+  b8-tour-platformer: 6 steps, 7.1 s
+  b8-tour-racing: 6 steps, 8.4 s
+  b8-tour-rpg: 6 steps, 7.0 s
+  b8-tour-adventure: 7 steps, 7.6 s
+  b8-tour-challenge: 6 steps, 6.6 s
+  b8-tour-cosy: 6 steps, 8.3 s
+
+[g9_lessons] PASS: 1193 checks passed, 0 failed; 41 lessons, 255 steps

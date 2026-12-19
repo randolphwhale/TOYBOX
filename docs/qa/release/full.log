@@ -1,0 +1,52 @@
+  0/18083 1 s
+  400/18083 10 s
+  800/18083 14 s
+  1200/18083 19 s
+  1600/18083 25 s
+  2000/18083 31 s
+  2400/18083 51 s
+  2800/18083 96 s
+  3200/18083 120 s
+  3600/18083 135 s
+  4000/18083 148 s
+  4400/18083 154 s
+  4800/18083 158 s
+  5200/18083 165 s
+  5600/18083 182 s
+  6000/18083 188 s
+Measured self-expiring status at spawn, case 6351
+  6400/18083 192 s
+  6800/18083 204 s
+  7200/18083 213 s
+  7600/18083 219 s
+  8000/18083 235 s
+  8400/18083 246 s
+  8800/18083 257 s
+  9200/18083 262 s
+  9600/18083 285 s
+  10000/18083 289 s
+  10400/18083 311 s
+  10800/18083 316 s
+  11200/18083 335 s
+  11600/18083 345 s
+  12000/18083 356 s
+  12400/18083 363 s
+  12800/18083 384 s
+  13200/18083 395 s
+  13600/18083 414 s
+  14000/18083 424 s
+  14400/18083 439 s
+  14800/18083 446 s
+  15200/18083 452 s
+  15600/18083 468 s
+  16000/18083 476 s
+  16400/18083 492 s
+  16800/18083 498 s
+  17200/18083 518 s
+  17600/18083 525 s
+  18000/18083 544 s
+p1_collide: 6066 defs, 18083 cases in 546 s; 1 mismatching (missTop 0, phantomTop 1, missSide 0, phantomSide 0): 1 new / must-fix, 0 known (baseline), 0 baseline entries now pass; full report docs/qa/release/final.json
+
+[p1_collide] FAIL: 6065/6066 defs: collision matches the visible shape at every tested scale / yaw (phantomTop 1); 1 new, 0 known in the baseline
+top offenders:
+  - ch_swing_plat (soft:swing): [1,1,1] miss@(-1.6,0.0) vis 5.55 col - | [1,1,1] miss@(-1.4,0.0) vis 5.55 col - | [1,1,1] miss@(-1.1,0.0) vis 5.55 col -

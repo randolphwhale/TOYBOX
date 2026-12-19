@@ -1,0 +1,24 @@
+bosses 49 enemy_boss,enemy_golem,boss_core,meadow_boss_bumblemum,meadow_boss_rootsnap,meadow_boss_wobbleton,meadow_boss_strawgantua,star_warden_halo,star_hollow_moon,realm_ser_cinder,realm_wyrm_emberjaw,realm_gatewarden_brannoc,realm_vault_mimic,realm_hollow_king,tide_bosun_barnaby,tide_drowned_dreadnought,gulch_boiler_twins,gulch_boiler_twin_b,gulch_iron_baron,gulch_inspector_gage,gulch_overland_juggernaut,gloom_the_grandfather,gloom_madame_cobwebb,volt_mecha_bouncer,volt_power_node,volt_overlord_mainframe,volt_dj_overdrive,volt_midnight_express,champ_unbeaten_mascot,champ_maestro_riposte,crumb_fridge_yeti,crumb_head_chef,dune_sphinx_of_riddles,dune_pharaoh_solstice,dune_sundial_sentinel,dune_dune_leviathan,stomp_crank_walker,stomp_titan_bot_five,stomp_boss_gridlock,stomp_boss_minim,stomp_boss_mega_mungo,carni_carousel_cavalry,carni_ringmaster_overwind,carni_maestro_metronome,carni_madame_auguri,cloud_quartermaster_squall,cloud_admiral_cumulo,cloud_captain_petrel,cloud_headmaster_nimbostratus
+stage crumb_fridge_yeti 10 undefined  
+boss crumb_fridge_yeti 1.5707963267948966 16 17.68 true true 39 stalk,breath,slam,charge
+stage crumb_head_chef 6 undefined  
+boss crumb_head_chef 1.5707963267948966 22.5 22.5 true true 0 wait,slam,pin
+stage dune_sphinx_of_riddles 3 undefined  
+boss dune_sphinx_of_riddles 1.5707963267948966 16 16 true true 12 pause,ask,punish
+stage dune_pharaoh_solstice 12 undefined  
+boss dune_pharaoh_solstice 1.5707963267948966 16 19.9 true true 8 choose,sweep,flares,rest,summon
+stage dune_sundial_sentinel 3 undefined  
+boss dune_sundial_sentinel 1.5707963267948966 16 16 true true 0 idle
+stage dune_dune_leviathan 3 undefined  
+boss dune_dune_leviathan 1.5707963267948966 11.76 17.45 true true 0 idle
+stage stomp_crank_walker 14 undefined  
+boss stomp_crank_walker 1.5707963267948966 16 16.07 true true 18 walk,mortar,shield,vented
+stage stomp_titan_bot_five 40 undefined  
+boss stomp_titan_bot_five 1.5707963267948966 16 16 true true 27 combine,walk,fist,vent,beam,missiles,quake
+stage stomp_boss_gridlock 16 1 1 1-charge_lane,1-summon_adds,1-laser_grid
+boss stomp_boss_gridlock 1.5707963267948966 16 17.52 true true 0 intro
+stage stomp_boss_minim 12 1 1 1-clone_split,1-homing_orb,1-burrow_erupt
+boss stomp_boss_minim 1.5707963267948966 16 17.89 true true 36 intro
+stage stomp_boss_mega_mungo 34 3 1,2,3 1-slam_ring,1-ceiling_drop,1-floor_wave,2-slam_ring,3-slam_ring,3-ceiling_drop,3-floor_wave
+boss stomp_boss_mega_mungo 1.5707963267948966 16 16.02 true true 0 intro
+boss outliers 0

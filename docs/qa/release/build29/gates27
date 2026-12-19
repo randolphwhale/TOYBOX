@@ -1,0 +1,413 @@
+Builder types 23
+defeated sphere dune_sundial_sentinel 3
+defeated sphere dune_dune_leviathan 3
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+defeated sphere boss_core 3
+pattern meadow_boss_bumblemum swarm_mother
+pattern meadow_boss_bumblemum swarm_mother
+pattern meadow_boss_bumblemum swarm_mother
+pattern meadow_boss_bumblemum swarm_mother
+defeated sphere meadow_boss_bumblemum 1
+pattern meadow_boss_rootsnap chase
+pattern meadow_boss_rootsnap chase
+pattern meadow_boss_rootsnap chase
+pattern meadow_boss_rootsnap chase
+defeated sphere meadow_boss_rootsnap 1
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+defeated sphere meadow_boss_wobbleton 3
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+defeated sphere meadow_boss_strawgantua 3
+pattern star_warden_halo conductor
+pattern star_warden_halo conductor
+pattern star_warden_halo conductor
+pattern star_warden_halo conductor
+defeated sphere star_warden_halo 1
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+defeated sphere star_hollow_moon 3
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+defeated sphere realm_gatewarden_brannoc 2
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+defeated sphere realm_vault_mimic 2
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+defeated sphere realm_hollow_king 3
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+defeated sphere tide_bosun_barnaby 1
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+defeated sphere tide_drowned_dreadnought 3
+pattern gulch_inspector_gage conductor
+pattern gulch_inspector_gage conductor
+pattern gulch_inspector_gage conductor
+pattern gulch_inspector_gage conductor
+defeated sphere gulch_inspector_gage 1
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+defeated sphere gulch_overland_juggernaut 3
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+defeated sphere gloom_the_grandfather 3
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+defeated sphere gloom_madame_cobwebb 2
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+defeated sphere volt_dj_overdrive 2
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+defeated sphere volt_midnight_express 3
+pattern champ_unbeaten_mascot return_to_sender
+pattern champ_unbeaten_mascot return_to_sender
+pattern champ_unbeaten_mascot return_to_sender
+defeated sphere champ_unbeaten_mascot 1
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+defeated sphere champ_maestro_riposte 3
+pattern stomp_boss_gridlock machine_tender
+pattern stomp_boss_gridlock machine_tender
+pattern stomp_boss_gridlock machine_tender
+defeated sphere stomp_boss_gridlock 1
+pattern stomp_boss_minim shell_game
+pattern stomp_boss_minim shell_game
+pattern stomp_boss_minim shell_game
+pattern stomp_boss_minim shell_game
+defeated sphere stomp_boss_minim 1
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+defeated sphere stomp_boss_mega_mungo 3
+defeated column dune_sundial_sentinel 3
+defeated column dune_dune_leviathan 3
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+pattern boss_core duelist
+defeated column boss_core 3
+pattern meadow_boss_bumblemum swarm_mother
+pattern meadow_boss_bumblemum swarm_mother
+pattern meadow_boss_bumblemum swarm_mother
+pattern meadow_boss_bumblemum swarm_mother
+pattern meadow_boss_bumblemum swarm_mother
+pattern meadow_boss_bumblemum swarm_mother
+pattern meadow_boss_bumblemum swarm_mother
+defeated column meadow_boss_bumblemum 1
+pattern meadow_boss_rootsnap chase
+pattern meadow_boss_rootsnap chase
+pattern meadow_boss_rootsnap chase
+defeated column meadow_boss_rootsnap 1
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+pattern meadow_boss_wobbleton conductor
+defeated column meadow_boss_wobbleton 3
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+pattern meadow_boss_strawgantua climb_giant
+defeated column meadow_boss_strawgantua 3
+pattern star_warden_halo conductor
+pattern star_warden_halo conductor
+pattern star_warden_halo conductor
+pattern star_warden_halo conductor
+pattern star_warden_halo conductor
+pattern star_warden_halo conductor
+pattern star_warden_halo conductor
+defeated column star_warden_halo 1
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+pattern star_hollow_moon climb_giant
+defeated column star_hollow_moon 3
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+pattern realm_gatewarden_brannoc duelist
+defeated column realm_gatewarden_brannoc 2
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+pattern realm_vault_mimic shell_game
+defeated column realm_vault_mimic 2
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+pattern realm_hollow_king conductor
+defeated column realm_hollow_king 3
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+pattern tide_bosun_barnaby tug_of_war
+defeated column tide_bosun_barnaby 1
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+pattern tide_drowned_dreadnought climb_giant
+defeated column tide_drowned_dreadnought 3
+pattern gulch_inspector_gage conductor
+pattern gulch_inspector_gage conductor
+pattern gulch_inspector_gage conductor
+pattern gulch_inspector_gage conductor
+pattern gulch_inspector_gage conductor
+pattern gulch_inspector_gage conductor
+pattern gulch_inspector_gage conductor
+defeated column gulch_inspector_gage 1
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+pattern gulch_overland_juggernaut chase
+defeated column gulch_overland_juggernaut 3
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+pattern gloom_the_grandfather conductor
+defeated column gloom_the_grandfather 3
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+pattern gloom_madame_cobwebb swarm_mother
+defeated column gloom_madame_cobwebb 2
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+pattern volt_dj_overdrive conductor
+defeated column volt_dj_overdrive 2
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+pattern volt_midnight_express machine_tender
+defeated column volt_midnight_express 3
+pattern champ_unbeaten_mascot return_to_sender
+pattern champ_unbeaten_mascot return_to_sender
+pattern champ_unbeaten_mascot return_to_sender
+defeated column champ_unbeaten_mascot 1
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+pattern champ_maestro_riposte duelist
+defeated column champ_maestro_riposte 3
+pattern stomp_boss_gridlock machine_tender
+pattern stomp_boss_gridlock machine_tender
+pattern stomp_boss_gridlock machine_tender
+pattern stomp_boss_gridlock machine_tender
+defeated column stomp_boss_gridlock 1
+pattern stomp_boss_minim shell_game
+pattern stomp_boss_minim shell_game
+pattern stomp_boss_minim shell_game
+pattern stomp_boss_minim shell_game
+pattern stomp_boss_minim shell_game
+pattern stomp_boss_minim shell_game
+defeated column stomp_boss_minim 1
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+pattern stomp_boss_mega_mungo climb_giant
+defeated column stomp_boss_mega_mungo 3

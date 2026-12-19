@@ -1,0 +1,14 @@
+scalable defs 1537; textured 1102; untextured 435; build failures 0
+UV-density offenders (|ratio-1| > 15%): 0 / 1102
+offenders by franchise: 
+id  fr  cat  mode  ratio  tris6
+--  --  ---  ----  -----  -----
+
+parts over 20000 triangles at scale 6: 3
+id                   fr     tris6
+-------------------  -----  -----
+champ_bleachers      champ  36652
+gloom_pumpkin_patch  gloom  23052
+champ_pool_lane      champ  22324
+
+[gallery.scale] PASS: 0/1102 textured scalable parts lose UV density at scale 6 (>15%); 435 untextured, 3 over 20000 tris, 0 failed to build

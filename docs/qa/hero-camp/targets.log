@@ -1,0 +1,112 @@
+castle_wall spin_z x1/1/1 front hero             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 front enemy            pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 front kart             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 back hero              pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 back enemy             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 left hero              pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 left enemy             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 right hero             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 right enemy            pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 top hero               pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 top enemy              pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 pin hero               pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x1/1/1 pin enemy              pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 front hero       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 front enemy      pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 front kart       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 back hero        pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 back enemy       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 left hero        pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 left enemy       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 right hero       pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 right enemy      pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 top hero         pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 top enemy        pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 pin hero         pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/2.5/2.5 pin enemy        pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 front hero           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 front enemy          pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 front kart           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 back hero            pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 back enemy           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 left hero            pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 left enemy           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 right hero           pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 right enemy          pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 top hero             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 top enemy            pen 0.00 floor 0.00 crush 1 resp 0
+castle_wall spin_z x2.5/1/1 pin hero             pen 0.00 floor 0.00 crush 0 resp 0
+castle_wall spin_z x2.5/1/1 pin enemy            pen 0.00 floor 0.00 crush 0 resp 0
+
+[p2_moving] PASS: moving solids push / carry / crush without clipping; hurt volumes follow the visible danger
+QA_RESULT {"name":"p2_moving","status":"PASS","summary":"moving solids push / carry / crush without clipping; hurt volumes follow the visible danger","metrics":{"motionRuns":39,"motionClips":0,"motionFloor":0,"motionCrushes":1,"pinClean":"6/6"},"offenders":[],"notes":[]}
+
+real	0m30.497s
+user	0m25.740s
+sys	0m6.771s
+ramp pendulum x1/1/1 front hero                  pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 front enemy                 pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 front kart                  pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 back hero                   pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 back enemy                  pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 left hero                   pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 left enemy                  pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 right hero                  pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 right enemy                 pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 top hero                    pen 0.06 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 top enemy                   pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x1/1/1 pin hero                    pen 0.00 floor 0.00 crush 1 resp 1
+ramp pendulum x1/1/1 pin enemy                   pen 0.00 floor 0.00 crush 1 resp 0
+ramp pendulum x2.5/2.5/2.5 front hero            pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 front enemy           pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 front kart            pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 back hero             pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 back enemy            pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 left hero             pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 left enemy            pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 right hero            pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 right enemy           pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 top hero              pen 0.10 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 top enemy             pen 0.00 floor 0.00 crush 0 resp 0
+ramp pendulum x2.5/2.5/2.5 pin hero              pen 0.00 floor 0.00 crush 1 resp 1
+ramp pendulum x2.5/2.5/2.5 pin enemy             pen 0.00 floor 0.00 crush 1 resp 0
+
+[p2_moving] PASS: moving solids push / carry / crush without clipping; hurt volumes follow the visible danger
+QA_RESULT {"name":"p2_moving","status":"PASS","summary":"moving solids push / carry / crush without clipping; hurt volumes follow the visible danger","metrics":{"motionRuns":26,"motionClips":0,"motionFloor":0,"motionCrushes":4,"pinClean":"4/4"},"offenders":[],"notes":[]}
+
+real	0m9.530s
+user	0m10.286s
+sys	0m0.478s
+meadow_giant_mushroom spin_x x1/1/1 front hero   pen 0.00 floor 0.00 crush 1 resp 1
+meadow_giant_mushroom spin_x x1/1/1 front enemy  pen 0.00 floor 0.00 crush 1 resp 0
+meadow_giant_mushroom spin_x x1/1/1 front kart   pen 0.17 floor 0.00 crush 1 resp 0
+meadow_giant_mushroom spin_x x1/1/1 back hero    pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x1/1/1 back enemy   pen 0.00 floor 0.00 crush 1 resp 0
+meadow_giant_mushroom spin_x x1/1/1 left hero    pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x1/1/1 left enemy   pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x1/1/1 right hero   pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x1/1/1 right enemy  pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x1/1/1 top hero     pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x1/1/1 top enemy    pen 0.02 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x1/1/1 pin hero     pen 0.00 floor 0.00 crush 1 resp 1
+meadow_giant_mushroom spin_x x1/1/1 pin enemy    pen 0.00 floor 0.00 crush 1 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 front hero pen 0.00 floor 0.00 crush 1 resp 1
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 front enemy pen 0.00 floor 0.00 crush 1 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 front kart pen 0.00 floor 0.00 crush 1 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 back hero pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 back enemy pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 left hero pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 left enemy pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 right hero pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 right enemy pen 0.00 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 top hero pen 0.03 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 top enemy pen 0.05 floor 0.00 crush 0 resp 0
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 pin hero pen 0.00 floor 0.00 crush 1 resp 1
+meadow_giant_mushroom spin_x x2.5/2.5/2.5 pin enemy pen 0.00 floor 0.00 crush 1 resp 0
+
+[p2_moving] PASS: moving solids push / carry / crush without clipping; hurt volumes follow the visible danger
+QA_RESULT {"name":"p2_moving","status":"PASS","summary":"moving solids push / carry / crush without clipping; hurt volumes follow the visible danger","metrics":{"motionRuns":26,"motionClips":0,"motionFloor":0,"motionCrushes":11,"pinClean":"4/4"},"offenders":[],"notes":[]}
+
+real	0m12.041s
+user	0m11.488s
+sys	0m1.954s

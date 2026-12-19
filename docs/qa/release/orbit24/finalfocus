@@ -1,0 +1,22 @@
+gravity_planet -7.999793666396868 7.999990234375225 0 run [ 0, 5.964590609361222, 5.331384328926205 ]
+star_planetoid -2.9994924834377605 2.9999930673692266 0 run [ 0, 2.967238529623804, -0.4421487400366311 ]
+star_planetoid_rock -1.9999945991983652 1.9999815273148758 0 run [ 0, -1.9523100960825428, 0.434148924603249 ]
+star_half_moon -1.9999945991983652 1.9999815273148758 0 run [ 0, -1.9523100960825428, 0.434148924603249 ]
+star_peanut_moon -1.7999572844199074 1.799956590664325 0 run [ -1.3998505934436933, 1.7476826932567455, -0.43081919800367463 ]
+flight 7 [ 2.1357005029145246, 2.10684203533408, 0 ] 0 0 0.23712962915811697 0.03834938528610821 true
+flight 10 [ 2.9719960114698103, 0.4089495174315707, 0 ] 0 0 0.285535936772306 0.07033317201462774 true
+flight 13 [ 8.012312429499909, 0.27151976185738125, 0 ] 1 11 0.32412487139911966 0.12275211366395883 true
+flight 16 [ 9.331875825358074, 2.493463803221374, 0 ] 1 11 0.3582569203292548 0.10057927091131556 true
+flight 19 [ 10.766598409538124, 2.990906835320997, 0 ] 1 11 0.39657181125694085 0.12374158370956502 true
+flight 22 [ 9.510509679041592, -2.6041157009186895, 0 ] 1 11 0.5493401911284596 0.1499999999999986 true
+bosses 49 enemy_boss,enemy_golem,boss_core,meadow_boss_bumblemum,meadow_boss_rootsnap,meadow_boss_wobbleton,meadow_boss_strawgantua,star_warden_halo,star_hollow_moon,realm_ser_cinder,realm_wyrm_emberjaw,realm_gatewarden_brannoc,realm_vault_mimic,realm_hollow_king,tide_bosun_barnaby,tide_drowned_dreadnought,gulch_boiler_twins,gulch_boiler_twin_b,gulch_iron_baron,gulch_inspector_gage,gulch_overland_juggernaut,gloom_the_grandfather,gloom_madame_cobwebb,volt_mecha_bouncer,volt_power_node,volt_overlord_mainframe,volt_dj_overdrive,volt_midnight_express,champ_unbeaten_mascot,champ_maestro_riposte,crumb_fridge_yeti,crumb_head_chef,dune_sphinx_of_riddles,dune_pharaoh_solstice,dune_sundial_sentinel,dune_dune_leviathan,stomp_crank_walker,stomp_titan_bot_five,stomp_boss_gridlock,stomp_boss_minim,stomp_boss_mega_mungo,carni_carousel_cavalry,carni_ringmaster_overwind,carni_maestro_metronome,carni_madame_auguri,cloud_quartermaster_squall,cloud_admiral_cumulo,cloud_captain_petrel,cloud_headmaster_nimbostratus
+boss realm_wyrm_emberjaw 0.38 16 24.49 true true 12 takeoff,fly,lane,descend,ground
+boss crumb_head_chef 0.38 22.5 22.57 true true 0 wait,slam
+boss dune_dune_leviathan 0.38 14.4 16.38 true true 0 idle
+boss realm_wyrm_emberjaw 1.5707963267948966 16 24.49 true true 13 takeoff,fly,lane,descend,ground
+boss crumb_head_chef 1.5707963267948966 22.5 23.29 true true 0 wait,slam
+boss dune_dune_leviathan 1.5707963267948966 14.4 16.38 true true 0 idle
+boss realm_wyrm_emberjaw 3.141592653589793 16 24.49 true true 13 takeoff,fly,lane,descend,ground
+boss crumb_head_chef 3.141592653589793 22.5 22.5 true true 0 wait,slam
+boss dune_dune_leviathan 3.141592653589793 14.4 16.39 true true 0 idle
+boss outliers 0

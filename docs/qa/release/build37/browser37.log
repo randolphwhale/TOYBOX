@@ -1,0 +1,142 @@
+Foam [[[[0,4,0],2.3]],"jump3",[0,4.808333333333328,0]]
+The Three Seals [
+  true,
+  'dune_sphinx_of_riddles',
+  [ 14.543178527755549, 0.04968969020005165, 6.670344012456829 ],
+  3
+]
+Boss to message gap 48.80000305175781
+The Last Reservoir [
+  true,
+  'dune_dune_leviathan',
+  [ 14.543229893589533, 0.050000000000215206, 6.670417097997989 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Chasing Noon [
+  true,
+  'dune_sundial_sentinel',
+  [ 14.543178527755549, 0.04968969020005165, 6.670344012456829 ],
+  3
+]
+Boss to message gap 31.409378051757812
+The Last Roundabout [
+  true,
+  'carni_carousel_cavalry',
+  [ 14.543178527755856, 0.04968969020032166, 6.67034401245618 ],
+  3
+]
+Boss to message gap 48.80000305175781
+Brass Orbit [
+  true,
+  'carni_maestro_metronome',
+  [ 14.543229893589796, 0.050000000000286704, 6.67041709799749 ],
+  3
+]
+Boss to message gap 31.409378051757812
+After Midnight [
+  true,
+  'carni_ringmaster_overwind',
+  [ 14.54322989358981, 0.05000000000004867, 6.670417097997462 ],
+  3
+]
+Boss to message gap 48.80000305175781
+The Harvest Crown [
+  true,
+  'meadow_boss_strawgantua',
+  [ 14.543178527755533, 0.04968969020005076, 6.670344012456853 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Rush Hour [
+  true,
+  'stomp_boss_gridlock',
+  [ 14.543229893589968, 0.05000000000004867, 6.670417097997124 ],
+  3
+]
+Boss to message gap 31.409378051757812
+King of the Hill [
+  true,
+  'stomp_boss_mega_mungo',
+  [ 14.543178527755533, 0.04968969020005076, 6.670344012456853 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Craterfall [
+  true,
+  'star_hollow_moon',
+  [ 14.543229893589775, 0.05000000000029159, 6.670417097997485 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Last Train Home [
+  true,
+  'volt_midnight_express',
+  [ 10.438940661488582, 0.04969031160284665, 12.12542983728222 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Flight School [
+  true,
+  'cloud_headmaster_nimbostratus',
+  [ 15.999922843041047, 0.04968920137577015, 1.3500376540459194e-13 ],
+  3
+]
+Boss to message gap 31.409378051757812
+High Water [
+  true,
+  'tide_drowned_dreadnought',
+  [ 16.000000000000004, 0.049999999999915445, 1.16647352330246e-13 ],
+  3
+]
+Boss to message gap 31.409378051757812
+The Longest Day [
+  true,
+  'dune_pharaoh_solstice',
+  [ 15.999922843041045, 0.04968920137588562, 2.2204973124704443e-13 ],
+  3
+]
+Boss to message gap 48.80000305175781
+Break Formation [
+  true,
+  'stomp_titan_bot_five',
+  [ 16.000000000000004, 0.04999999999996163, 2.114178573322967e-13 ],
+  3
+]
+Boss to message gap 48.80000305175781
+Double Oven [
+  true,
+  'crumb_head_chef',
+  [ 15.999922843041043, 0.04968920137580035, 5.968829994517245e-13 ],
+  3
+]
+Boss to message gap 48.80000305175781
+Board the Anvilhead [
+  true,
+  'cloud_admiral_cumulo',
+  [ 16.000000000000004, 0.0499999999999865, -9.452669554839764e-13 ],
+  3
+]
+Boss to message gap 48.80000305175781
+Power Spiral [
+  true,
+  'volt_overlord_mainframe',
+  [ 15.999922843041045, 0.0496892013758643, 6.182897112190357e-13 ],
+  3
+]
+Boss to message gap 48.80000305175781
+Return Match [
+  true,
+  'champ_unbeaten_mascot',
+  [ 15.999922843041054, 0.04968920137580568, 8.63828054299742e-14 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Brass Sunset [
+  true,
+  'gulch_iron_baron',
+  [ 16.000000000000004, 0.04999999999987992, 4.963392280476613e-14 ],
+  3
+]
+Boss to message gap 48.80000305175781
+[]

@@ -1,0 +1,8 @@
+-- 1024x640
+-- 1280x720
+-- 1440x900
+-- 1920x1080
+
+v2_shell.browser: 120 passed, 0 failed
+
+[v2_shell.browser] PASS: 120 passed, 0 failed at 1024/1280/1440/1920

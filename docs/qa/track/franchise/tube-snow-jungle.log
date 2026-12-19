@@ -1,0 +1,33 @@
+== fold
+  PASS fold: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS fold: kart track level found
+  PASS fold: the track lays >= 6 franchise pieces as road  (fold_kt_unfolding_road,fold_kt_page_turn,fold_kt_scissor_gate,fold_kt_ink_slick,fold_kt_flat_tunnel,fold_kt_paper_tube,fold_kt_popup_jump,fold_kt_fan_updraft)
+  PASS fold: no franchise piece placed off the chain
+  PASS fold: race controller
+  PASS fold: race follows the piece route through the franchise pieces  (kit 551 m)
+  PASS fold: AI rivals finish 2 laps (70 s, par 167)  (7/7, tows 1)
+  PASS fold: franchise pieces act on karts  ({} boost:slit=9 boost:tube=28 boost:popup=5 boost:updraft=14)
+  PASS fold: page-turn fork opens left / right / left on laps 1 / 2 / 3  (01 10 01)
+  PASS fold: no console errors
+== frost
+  PASS frost: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS frost: kart track level found
+  PASS frost: the track lays >= 6 franchise pieces as road  (frost_kt_yodelhorn_arch,frost_kt_black_ice,frost_kt_ski_jump,frost_kt_avalanche_chute,frost_kt_snowbank_verge,frost_kt_icicle_arch,frost_kt_mogul_run,frost_kt_aurora_gate)
+  PASS frost: no franchise piece placed off the chain
+  PASS frost: race controller
+  PASS frost: race follows the piece route through the franchise pieces  (kit 511 m)
+  PASS frost: AI rivals finish 2 laps (158 s, par 157)  (6/7, tows 1)
+  PASS frost: franchise pieces act on karts  ({"frost_kt_black_ice":34,"frost_kt_avalanche_chute":20,"frost_kt_mogul_run":153,"frost_kt_icicle_arch":2} )
+  PASS frost: no console errors
+== fern
+  PASS fern: >= 8 franchise track pieces, all ribbon pieces  (8)
+  PASS fern: kart track level found
+  PASS fern: the track lays >= 6 franchise pieces as road  (fern_kt_totem_arch,fern_kt_liana_sling,fern_kt_rib_arch,fern_kt_stampede_crossing,fern_kt_mud_wallow,fern_kt_snapjaw_gate,fern_kt_ptero_drop,fern_kt_spore_puffers)
+  PASS fern: no franchise piece placed off the chain
+  PASS fern: race controller
+  PASS fern: race follows the piece route through the franchise pieces  (kit 450 m)
+  PASS fern: AI rivals finish 2 laps (64 s, par 142)  (7/7, tows 11)
+  PASS fern: franchise pieces act on karts  ({} boost:sling=18 boost:ribs=80)
+  PASS fern: no console errors
+
+w4_retro: all PASS

@@ -1,0 +1,20 @@
+  0/264 3 s
+p1_collide: 132 defs, 264 cases in 24 s; 30 mismatching (missTop 13, phantomTop 8, missSide 15, phantomSide 0): 0 new / must-fix, 30 known (baseline), 1 baseline entries now pass (refresh with --update-baseline); full report /tmp/p1_collide/report.json
+
+[p1_collide] WARN: 102/132 defs: collision matches the visible shape at every tested scale / yaw (missTop 13, phantomTop 8, missSide 15); 0 new, 30 known in the baseline
+top offenders:
+  - kt_ramp_up (scenery): [1,1,1 y37] walk-through sides 44/88
+  - kt_climb_s (scenery): [1,1,1] walk-through sides 56/88 | [1,1,1 y37] walk-through sides 44/66
+  - kt_spiral_up (scenery): [1,1,1] walk-through sides 42/88 | [1,1,1 y37] walk-through sides 38/70
+  - kt_arch_bridge (scenery): [1,1,1] walk-through sides 36/88 | [1,1,1] phantom@(-6.2,3.9) col 2.69 vis 1.88 | [1,1,1] phantom@(-6.2,7.1) col 4.14 vis 3.26
+  - kt_washboard (scenery): [1,1,1] visible top not solid 5.4/43.1 m2 | [1,1,1] miss@(-6.4,1.1) vis 0.54 col - | [1,1,1] miss@(-6.4,2.5) vis 0.57 col -
+  - kt_wallride (scenery): [1,1,1] visible top not solid 21.4/72.6 m2 | [1,1,1] walk-through sides 58/84 | [1,1,1] phantom@(-5.7,1.8) col 3.99 vis 0.94
+  - kt_loop (scenery): [1,1,1] miss@(-5.8,8.1) vis 2.88 col 1.81 | [1,1,1] phantom@(-3.8,13.9) col 6.76 vis - | [1,1,1] phantom@(-2.8,13.9) col 7.09 vis -
+  - kt_corkscrew_l (scenery): [1,1,1] visible top not solid 30.1/197.2 m2 | [1,1,1] invisible collider top 64.4 m2 | [1,1,1] phantom@(-10.1,21.4) col 6.42 vis -
+  - kt_corkscrew_r (scenery): [1,1,1] visible top not solid 32.9/201.3 m2 | [1,1,1] invisible collider top 64.4 m2 | [1,1,1] phantom@(-10.5,16.1) col 6.66 vis -
+  - kt_halfpipe (scenery): [1,1,1] visible top not solid 35.5/177.6 m2 | [1,1,1] miss@(-8.2,0.9) vis 4.35 col - | [1,1,1] miss@(-8.2,2.6) vis 4.35 col -
+  - kt_twist_180 (scenery): [1,1,1] phantom@(-6.2,1.2) col 1.15 vis 0.26 | [1,1,1] phantom@(-6.2,24.3) col 2.13 vis 1.11 | [1,1,1] phantom@(-5.8,2.5) col 1.15 vis -
+  - kt_vertical_dive (scenery): [1,1,1] phantom@(-6.2,6.1) col 1.15 vis 0.40 | [1,1,1] phantom@(6.2,6.1) col 1.15 vis 0.40 | [1,1,1 y37] invisible collider top 4.0 m2
+  - kt_mag_gate_in (scenery): [1,1,1 y37] invisible collider top 7.2 m2 | [1,1,1 y37] phantom@(-4.1,4.6) col 1.15 vis - | [1,1,1 y37] phantom@(-3.5,5.9) col 1.15 vis -
+  - kt_mag_gate_out (scenery): [1,1,1 y37] invisible collider top 7.2 m2 | [1,1,1 y37] phantom@(-4.1,4.6) col 1.15 vis - | [1,1,1 y37] phantom@(-3.5,5.9) col 1.15 vis -
+  - kt_mag_wall (scenery): [1,1,1] visible top not solid 11.0/85.4 m2 | [1,1,1] walk-through sides 74/90 | [1,1,1] miss@(0.2,13.2) vis 6.35 col -

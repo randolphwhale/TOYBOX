@@ -1,0 +1,1604 @@
+{
+ "metrics": {
+  "defs": 9,
+  "builds": 35,
+  "failed": 0,
+  "offenders": 0,
+  "zfight": 0,
+  "zfightCoplanar": 0,
+  "crossing": 0,
+  "tris": 0,
+  "texture": 0,
+  "collider": 0,
+  "walk": 0,
+  "shadowDetach": 0,
+  "flickerBuildsOld": 1,
+  "flickerBuildsNew": 0,
+  "zUnresolvedParts": 0,
+  "shadowClipOld": 6,
+  "shadowClipNew": 0,
+  "detachOld": 1,
+  "detachNew": 0,
+  "detailStretch": 0,
+  "secs": 1
+ },
+ "rows": [
+  {
+   "id": "gravity_sling",
+   "fr": "meadow",
+   "cat": "contraptions",
+   "mode": "uniform",
+   "file": "",
+   "issues": [],
+   "by": {
+    "min": {
+     "tris": 1768,
+     "area": 0.5570013557939122,
+     "size": [
+      0.574999988079071,
+      0.574999988079071,
+      0.267499998807907
+     ],
+     "diag": 0.8560410165080257,
+     "view": 4,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 6.309091796875,
+      "gapPxOld": 22.505875000000003,
+      "half": 14,
+      "texel": 0.0137,
+      "gapNew": 0.041,
+      "detachNew": 0.07,
+      "detachOld": 0.251,
+      "texelsAcross": 42,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    "1x": {
+     "tris": 1768,
+     "area": 8.912021692702595,
+     "size": [
+      2.299999952316284,
+      2.299999952316284,
+      1.069999995231628
+     ],
+     "diag": 3.4241640660321027,
+     "view": 5.478662505651364,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 5.288696848802601,
+      "gapPxOld": 16.431656432046825,
+      "half": 17.6,
+      "texel": 0.0172,
+      "gapNew": 0.047,
+      "detachNew": 0.02,
+      "detachOld": 0.063,
+      "texelsAcross": 134,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      1,
+      1,
+      1
+     ]
+    },
+    "16x": {
+     "tris": 1768,
+     "area": 2281.4775533318643,
+     "size": [
+      36.79999923706053,
+      36.79999923706055,
+      17.119999923706047
+     ],
+     "diag": 54.786625056513635,
+     "view": 87.65860009042183,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 2.098820735332538,
+      "gapPxOld": 1.0269785270029266,
+      "half": 112,
+      "texel": 0.1094,
+      "gapNew": 0.295,
+      "detachNew": 0.008,
+      "detachOld": 0.004,
+      "texelsAcross": 336,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      16,
+      16,
+      16
+     ]
+    },
+    "max": {
+     "tris": 1768,
+     "area": 36503.64085330983,
+     "size": [
+      147.1999969482422,
+      147.1999969482422,
+      68.47999969482419
+     ],
+     "diag": 219.14650022605457,
+     "view": 350.6344003616873,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 0.9369735425591686,
+      "gapPxOld": 0.25674463175073164,
+      "half": 200,
+      "texel": 0.1953,
+      "gapNew": 0.527,
+      "detachNew": 0.004,
+      "detachOld": 0.001,
+      "texelsAcross": 754,
+      "oldClip": true
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      64,
+      64,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "id": "gravity_battery",
+   "fr": "meadow",
+   "cat": "contraptions",
+   "mode": "uniform",
+   "file": "",
+   "issues": [],
+   "by": {
+    "min": {
+     "tris": 1508,
+     "area": 1.024542259594013,
+     "size": [
+      0.43750000104307674,
+      0.36500000953674316,
+      0.38750000253319744
+     ],
+     "diag": 0.6890482637941574,
+     "view": 4,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 6.309091796875,
+      "gapPxOld": 22.505875000000003,
+      "half": 14,
+      "texel": 0.0137,
+      "gapNew": 0.041,
+      "detachNew": 0.111,
+      "detachOld": 0.396,
+      "texelsAcross": 32,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    "1x": {
+     "tris": 1508,
+     "area": 16.39267615350421,
+     "size": [
+      1.750000004172307,
+      1.4600000381469727,
+      1.5500000101327898
+     ],
+     "diag": 2.7561930551766296,
+     "view": 4.409908888282607,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 5.722650473472263,
+      "gapPxOld": 20.41391382012401,
+      "half": 14,
+      "texel": 0.0137,
+      "gapNew": 0.041,
+      "detachNew": 0.028,
+      "detachOld": 0.099,
+      "texelsAcross": 128,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      1,
+      1,
+      1
+     ]
+    },
+    "16x": {
+     "tris": 1508,
+     "area": 4196.525095297077,
+     "size": [
+      28.000000066757252,
+      23.360000610351562,
+      24.800000162124636
+     ],
+     "diag": 44.099088882826294,
+     "view": 70.55854221252207,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 2.069554871177953,
+      "gapPxOld": 1.275869613757744,
+      "half": 88.9,
+      "texel": 0.0868,
+      "gapNew": 0.234,
+      "detachNew": 0.01,
+      "detachOld": 0.006,
+      "texelsAcross": 323,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      16,
+      16,
+      16
+     ]
+    },
+    "max": {
+     "tris": 1508,
+     "area": 67144.40152475324,
+     "size": [
+      112.00000026702878,
+      93.44000244140625,
+      99.20000064849854
+     ],
+     "diag": 176.39635553130503,
+     "view": 282.23416885008805,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 1.1640516723703473,
+      "gapPxOld": 0.31896740343943625,
+      "half": 200,
+      "texel": 0.1953,
+      "gapNew": 0.527,
+      "detachNew": 0.006,
+      "detachOld": 0.002,
+      "texelsAcross": 573,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      64,
+      64,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "id": "gravity_field",
+   "fr": "meadow",
+   "cat": "contraptions",
+   "mode": "xyz",
+   "file": "",
+   "issues": [],
+   "by": {
+    "min": {
+     "tris": 0,
+     "empty": true,
+     "v": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    "1x": {
+     "tris": 0,
+     "empty": true,
+     "v": [
+      1,
+      1,
+      1
+     ]
+    },
+    "16x": {
+     "tris": 0,
+     "empty": true,
+     "v": [
+      16,
+      16,
+      16
+     ]
+    },
+    "max": {
+     "tris": 0,
+     "empty": true,
+     "v": [
+      64,
+      64,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "id": "gravity_switch",
+   "fr": "meadow",
+   "cat": "contraptions",
+   "mode": "uniform",
+   "file": "",
+   "issues": [],
+   "by": {
+    "min": {
+     "tris": 992,
+     "area": 1.3584147600547931,
+     "size": [
+      0.5600000023841858,
+      0.5134999974071979,
+      0.5600000023841858
+     ],
+     "diag": 0.9438655903664295,
+     "view": 4,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 6.309091796875,
+      "gapPxOld": 22.505875000000003,
+      "half": 14,
+      "texel": 0.0137,
+      "gapNew": 0.041,
+      "detachNew": 0.079,
+      "detachOld": 0.281,
+      "texelsAcross": 41,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": true,
+     "collide": {
+      "cells": 620,
+      "bad": 0.319,
+      "holes": 136,
+      "ghost": 12,
+      "air": 0
+     },
+     "v": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    "1x": {
+     "tris": 992,
+     "area": 21.734636160874715,
+     "size": [
+      2.240000009536743,
+      2.0539999896287915,
+      2.240000009536743
+     ],
+     "diag": 3.775462361465718,
+     "view": 6.040739778345149,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 4.796595482089941,
+      "gapPxOld": 14.902727696153436,
+      "half": 17.6,
+      "texel": 0.0172,
+      "gapNew": 0.047,
+      "detachNew": 0.023,
+      "detachOld": 0.07,
+      "texelsAcross": 130,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": true,
+     "collide": {
+      "cells": 620,
+      "bad": 0.339,
+      "holes": 136,
+      "ghost": 12,
+      "air": 12
+     },
+     "v": [
+      1,
+      1,
+      1
+     ]
+    },
+    "16x": {
+     "tris": 992,
+     "area": 5564.066857183967,
+     "size": [
+      35.84000015258789,
+      32.863999834060664,
+      35.84000015258789
+     ],
+     "diag": 60.407397783451486,
+     "view": 96.65183645352238,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 2.3982977410449706,
+      "gapPxOld": 0.9314204810095897,
+      "half": 141.1,
+      "texel": 0.1378,
+      "gapNew": 0.372,
+      "detachNew": 0.011,
+      "detachOld": 0.004,
+      "texelsAcross": 260,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": true,
+     "collide": {
+      "cells": 620,
+      "bad": 0.397,
+      "holes": 136,
+      "ghost": 12,
+      "air": 48
+     },
+     "v": [
+      16,
+      16,
+      16
+     ]
+    },
+    "max": {
+     "tris": 992,
+     "area": 89025.06971494344,
+     "size": [
+      143.36000061035156,
+      131.45599933624266,
+      143.36000061035156
+     ],
+     "diag": 241.62959113380595,
+     "view": 386.6073458140895,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 0.8497902582740499,
+      "gapPxOld": 0.23285512025239744,
+      "half": 200,
+      "texel": 0.1953,
+      "gapNew": 0.527,
+      "detachNew": 0.004,
+      "detachOld": 0.001,
+      "texelsAcross": 734,
+      "oldClip": true
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": true,
+     "collide": {
+      "cells": 620,
+      "bad": 0.397,
+      "holes": 136,
+      "ghost": 12,
+      "air": 48
+     },
+     "v": [
+      64,
+      64,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "id": "gravity_relay",
+   "fr": "meadow",
+   "cat": "contraptions",
+   "mode": "uniform",
+   "file": "",
+   "issues": [],
+   "by": {
+    "min": {
+     "tris": 1168,
+     "area": 0.31442289226688747,
+     "size": [
+      0.4843055310366253,
+      0.484499990940094,
+      0.4390000104904175
+     ],
+     "diag": 0.8136418731998775,
+     "view": 4,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 6.309091796875,
+      "gapPxOld": 22.505875000000003,
+      "half": 14,
+      "texel": 0.0137,
+      "gapNew": 0.041,
+      "detachNew": 0.084,
+      "detachOld": 0.298,
+      "texelsAcross": 35,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    "1x": {
+     "tris": 1168,
+     "area": 5.030766276270538,
+     "size": [
+      1.9372221241465013,
+      1.937999963760376,
+      1.75600004196167
+     ],
+     "diag": 3.25456749279951,
+     "view": 5.207307988479216,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 5.564292566023817,
+      "gapPxOld": 17.287915406419277,
+      "half": 17.6,
+      "texel": 0.0172,
+      "gapNew": 0.047,
+      "detachNew": 0.024,
+      "detachOld": 0.075,
+      "texelsAcross": 112,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      1,
+      1,
+      1
+     ]
+    },
+    "16x": {
+     "tris": 1168,
+     "area": 1287.8761667252113,
+     "size": [
+      30.995553986342202,
+      31.007999420166016,
+      28.09600067138672
+     ],
+     "diag": 52.07307988479108,
+     "view": 83.31692781566574,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 2.208190968191305,
+      "gapPxOld": 1.080494712901227,
+      "half": 112,
+      "texel": 0.1094,
+      "gapNew": 0.295,
+      "detachNew": 0.01,
+      "detachOld": 0.005,
+      "texelsAcross": 283,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      16,
+      16,
+      16
+     ]
+    },
+    "max": {
+     "tris": 1168,
+     "area": 20606.01866760343,
+     "size": [
+      123.9822159453679,
+      124.03199768066406,
+      112.38400268554688
+     ],
+     "diag": 208.29231953916377,
+     "view": 333.26771126266203,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 0.9857995393711211,
+      "gapPxOld": 0.27012367822530753,
+      "half": 200,
+      "texel": 0.1953,
+      "gapNew": 0.527,
+      "detachNew": 0.004,
+      "detachOld": 0.001,
+      "texelsAcross": 635,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      64,
+      64,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "id": "gravity_compass",
+   "fr": "meadow",
+   "cat": "contraptions",
+   "mode": "uniform",
+   "file": "",
+   "issues": [],
+   "by": {
+    "min": {
+     "tris": 992,
+     "area": 1.358414760054623,
+     "size": [
+      0.5600000023841858,
+      0.5134999974071979,
+      0.5600000023841858
+     ],
+     "diag": 0.9438655903664295,
+     "view": 4,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 6.309091796875,
+      "gapPxOld": 22.505875000000003,
+      "half": 14,
+      "texel": 0.0137,
+      "gapNew": 0.041,
+      "detachNew": 0.079,
+      "detachOld": 0.281,
+      "texelsAcross": 41,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    "1x": {
+     "tris": 992,
+     "area": 21.734636160874587,
+     "size": [
+      2.240000009536743,
+      2.0539999896287915,
+      2.240000009536743
+     ],
+     "diag": 3.775462361465718,
+     "view": 6.040739778345149,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 4.796595482089941,
+      "gapPxOld": 14.902727696153436,
+      "half": 17.6,
+      "texel": 0.0172,
+      "gapNew": 0.047,
+      "detachNew": 0.023,
+      "detachOld": 0.07,
+      "texelsAcross": 130,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      1,
+      1,
+      1
+     ]
+    },
+    "16x": {
+     "tris": 992,
+     "area": 5564.066857183947,
+     "size": [
+      35.84000015258789,
+      32.863999834060664,
+      35.84000015258789
+     ],
+     "diag": 60.407397783451486,
+     "view": 96.65183645352238,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 2.3982977410449706,
+      "gapPxOld": 0.9314204810095897,
+      "half": 141.1,
+      "texel": 0.1378,
+      "gapNew": 0.372,
+      "detachNew": 0.011,
+      "detachOld": 0.004,
+      "texelsAcross": 260,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      16,
+      16,
+      16
+     ]
+    },
+    "max": {
+     "tris": 992,
+     "area": 89025.06971494338,
+     "size": [
+      143.36000061035156,
+      131.45599933624266,
+      143.36000061035156
+     ],
+     "diag": 241.62959113380595,
+     "view": 386.6073458140895,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 0.8497902582740499,
+      "gapPxOld": 0.23285512025239744,
+      "half": 200,
+      "texel": 0.1953,
+      "gapNew": 0.527,
+      "detachNew": 0.004,
+      "detachOld": 0.001,
+      "texelsAcross": 734,
+      "oldClip": true
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      64,
+      64,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "id": "gravity_bot",
+   "fr": "meadow",
+   "cat": "enemies",
+   "mode": "uniform",
+   "file": "",
+   "issues": [],
+   "by": {
+    "min": {
+     "tris": 1364,
+     "area": 1.7606326785675113,
+     "size": [
+      0.6471690487860542,
+      0.47249999716877933,
+      0.3825000069849193
+     ],
+     "diag": 0.8879134419382365,
+     "view": 4,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 6.309091796875,
+      "gapPxOld": 22.505875000000003,
+      "half": 14,
+      "texel": 0.0137,
+      "gapNew": 0.041,
+      "detachNew": 0.086,
+      "detachOld": 0.306,
+      "texelsAcross": 47,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    "1x": {
+     "tris": 1364,
+     "area": 28.170122857079527,
+     "size": [
+      2.5886761951442168,
+      1.8899999886751173,
+      1.5300000279396773
+     ],
+     "diag": 3.551653767752946,
+     "view": 5.682646028404714,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 5.098854474563404,
+      "gapPxOld": 15.841827829855568,
+      "half": 17.6,
+      "texel": 0.0172,
+      "gapNew": 0.047,
+      "detachNew": 0.025,
+      "detachOld": 0.076,
+      "texelsAcross": 150,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      1,
+      1,
+      1
+     ]
+    },
+    "16x": {
+     "tris": 1364,
+     "area": 7211.551451412388,
+     "size": [
+      41.418819122314744,
+      30.239999818801877,
+      24.480000447034836
+     ],
+     "diag": 56.82646028405244,
+     "view": 90.92233645448391,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 2.023481739188488,
+      "gapPxOld": 0.9901142393658806,
+      "half": 112,
+      "texel": 0.1094,
+      "gapNew": 0.295,
+      "detachNew": 0.01,
+      "detachOld": 0.005,
+      "texelsAcross": 379,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      16,
+      16,
+      16
+     ]
+    },
+    "max": {
+     "tris": 1364,
+     "area": 115384.82322259824,
+     "size": [
+      165.67527648925807,
+      120.95999927520751,
+      97.92000178813934
+     ],
+     "diag": 227.3058411362091,
+     "view": 363.68934581793457,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 0.9033400621377207,
+      "gapPxOld": 0.24752855984147087,
+      "half": 200,
+      "texel": 0.1953,
+      "gapNew": 0.527,
+      "detachNew": 0.004,
+      "detachOld": 0.001,
+      "texelsAcross": 848,
+      "oldClip": true
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      64,
+      64,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "id": "gravity_planet",
+   "fr": "meadow",
+   "cat": "land",
+   "mode": "uniform",
+   "file": "",
+   "issues": [],
+   "by": {
+    "min": {
+     "tris": 7104,
+     "area": 53.48121426811008,
+     "size": [
+      4.005292654037476,
+      4,
+      4.009062767028809
+     ],
+     "diag": 6.936494324546316,
+     "view": 11.098390919274106,
+     "zCross": 1.2057582794483485e-7,
+     "zCrossFrac": 2.2545454435714286e-9,
+     "crossAt": [
+      [
+       2950.54,
+       1.9,
+       -1.36
+      ],
+      [
+       2950.5,
+       1.95,
+       -1.32
+      ]
+     ],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 4.144287420541527,
+      "gapPxOld": 8.111401071993239,
+      "half": 28,
+      "texel": 0.0273,
+      "gapNew": 0.074,
+      "detachNew": 0.018,
+      "detachOld": 0.036,
+      "texelsAcross": 147,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": true,
+     "collide": {
+      "cells": 614,
+      "bad": 0.002,
+      "holes": 0,
+      "ghost": 1,
+      "air": 0
+     },
+     "v": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    "1x": {
+     "tris": 7104,
+     "area": 855.6994282897613,
+     "size": [
+      16.021170616149902,
+      16,
+      16.036251068115234
+     ],
+     "diag": 27.745977298185263,
+     "view": 44.393563677096424,
+     "zCross": 0.0000053385996863872575,
+     "zCrossFrac": 6.23887256423347e-9,
+     "crossAt": [
+      [
+       2986.18,
+       7.58,
+       -5.45
+      ],
+      [
+       2993.08,
+       12.53,
+       6.49
+      ]
+     ],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 2.610737478977399,
+      "gapPxOld": 2.0278502679983097,
+      "half": 70.6,
+      "texel": 0.0689,
+      "gapNew": 0.186,
+      "detachNew": 0.012,
+      "detachOld": 0.009,
+      "texelsAcross": 233,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": true,
+     "collide": {
+      "cells": 614,
+      "bad": 0.002,
+      "holes": 0,
+      "ghost": 1,
+      "air": 0
+     },
+     "v": [
+      1,
+      1,
+      1
+     ]
+    },
+    "16x": {
+     "tris": 7104,
+     "area": 219059.0536421789,
+     "size": [
+      256.33872985839844,
+      256,
+      256.58001708984375
+     ],
+     "diag": 443.9356367709642,
+     "view": 710.2970188335428,
+     "zCross": 0.0032608925565787775,
+     "zCrossFrac": 1.4885906345168773e-8,
+     "crossAt": [
+      [
+       3064.87,
+       121.3,
+       -87.23
+      ],
+      [
+       3175.21,
+       200.45,
+       103.89
+      ]
+     ],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 127.59741195497554,
+     "zPairs": 26,
+     "zFrac": 0,
+     "zFracOld": 0.0005824795178901805,
+     "worst": [
+      {
+       "at": [
+        3261.41,
+        72.93,
+        51.05
+       ],
+       "sep": 0.612,
+       "area": 11.6635,
+       "sameMesh": false,
+       "a": "SphereGeometry#7bcf72",
+       "b": "BufferGeometry#53b996",
+       "tie": false
+      },
+      {
+       "at": [
+        3164.68,
+        244.85,
+        -51.54
+       ],
+       "sep": 0.0492,
+       "area": 11.0803,
+       "sameMesh": false,
+       "a": "SphereGeometry#7bcf72",
+       "b": "BufferGeometry#53b996",
+       "tie": false
+      },
+      {
+       "at": [
+        3030.28,
+        142.56,
+        3.23
+       ],
+       "sep": 0.905,
+       "area": 10.8155,
+       "sameMesh": false,
+       "a": "BufferGeometry#53b996",
+       "b": "SphereGeometry#7bcf72",
+       "tie": false
+      }
+     ],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 0.46253207818543834,
+      "gapPxOld": 0.12674064174989436,
+      "half": 200,
+      "texel": 0.1953,
+      "gapNew": 0.527,
+      "detachNew": 0.002,
+      "detachOld": 0.001,
+      "texelsAcross": 1314,
+      "oldClip": true
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": true,
+     "collide": {
+      "cells": 614,
+      "bad": 0.002,
+      "holes": 0,
+      "ghost": 1,
+      "air": 0
+     },
+     "v": [
+      16,
+      16,
+      16
+     ]
+    },
+    "max": {
+     "tris": 7104,
+     "area": 3504944.858274862,
+     "size": [
+      1025.3549194335938,
+      1024,
+      1026.320068359375
+     ],
+     "diag": 1775.7425470838568,
+     "view": 2841.188075334171,
+     "zCross": 7.611367275400787,
+     "zCrossFrac": 0.000002171608280064957,
+     "crossAt": [
+      [
+       3960.12,
+       485.22,
+       -493
+      ],
+      [
+       3960.12,
+       485.22,
+       -493
+      ]
+     ],
+     "zExact": 44.312971216160804,
+     "zNearNew": 679.3047466279168,
+     "zNearOld": 10585.993218947626,
+     "zPairs": 181,
+     "zFrac": 0.00020645623457832174,
+     "zFracOld": 0.0030329453443658557,
+     "worst": [
+      {
+       "at": [
+        3978.25,
+        720.1,
+        442.08
+       ],
+       "sep": 5.57,
+       "area": 275.9751,
+       "sameMesh": false,
+       "a": "SphereGeometry#7bcf72",
+       "b": "BufferGeometry#53b996",
+       "tie": false
+      },
+      {
+       "at": [
+        3529.19,
+        190.01,
+        261.69
+       ],
+       "sep": 2.23,
+       "area": 248.4291,
+       "sameMesh": false,
+       "a": "SphereGeometry#7bcf72",
+       "b": "BufferGeometry#ffea82",
+       "tie": false
+      },
+      {
+       "at": [
+        4089.8,
+        267.86,
+        -364.98
+       ],
+       "sep": 8.83,
+       "area": 202.1345,
+       "sameMesh": false,
+       "a": "SphereGeometry#7bcf72",
+       "b": "BufferGeometry#53b996",
+       "tie": false
+      }
+     ],
+     "zUnresolved": 0.00020645205251362944,
+     "shadow": {
+      "gapPx": 0.11563301954635959,
+      "gapPxOld": 0.03168516043747359,
+      "half": 200,
+      "texel": 0.1953,
+      "gapNew": 0.527,
+      "detachNew": 0.001,
+      "detachOld": 0,
+      "texelsAcross": 5255,
+      "oldClip": true
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": true,
+     "collide": {
+      "cells": 614,
+      "bad": 0.002,
+      "holes": 0,
+      "ghost": 1,
+      "air": 0
+     },
+     "v": [
+      64,
+      64,
+      64
+     ]
+    }
+   }
+  },
+  {
+   "id": "spell_star_gravity_flip",
+   "fr": "star",
+   "cat": "spells",
+   "mode": "uniform",
+   "file": "",
+   "issues": [],
+   "by": {
+    "min": {
+     "tris": 1052,
+     "area": 0.17392328860953687,
+     "size": [
+      0.1550000011920929,
+      0.215000005364418,
+      0.040312500521540645
+     ],
+     "diag": 0.26809531956852173,
+     "view": 4,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 6.309091796875,
+      "gapPxOld": 22.505875000000003,
+      "half": 14,
+      "texel": 0.0137,
+      "gapNew": 0.041,
+      "detachNew": 0.188,
+      "detachOld": 0.672,
+      "texelsAcross": 11,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    "1x": {
+     "tris": 1052,
+     "area": 2.78277261775259,
+     "size": [
+      0.6200000047683716,
+      0.860000021457672,
+      0.16125000208616258
+     ],
+     "diag": 1.072381278274087,
+     "view": 4,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 6.309091796875,
+      "gapPxOld": 22.505875000000003,
+      "half": 14,
+      "texel": 0.0137,
+      "gapNew": 0.041,
+      "detachNew": 0.047,
+      "detachOld": 0.168,
+      "texelsAcross": 45,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      1,
+      1,
+      1
+     ]
+    },
+    "max": {
+     "tris": 1052,
+     "area": 400.7192569563817,
+     "size": [
+      7.438534765038639,
+      10.320000257492064,
+      2.028006521739572
+     ],
+     "diag": 12.882042354283072,
+     "view": 20.61126776685292,
+     "zCross": 0,
+     "zCrossFrac": 0,
+     "crossAt": [],
+     "zExact": 0,
+     "zNearNew": 0,
+     "zNearOld": 0,
+     "zPairs": 0,
+     "zFrac": 0,
+     "zFracOld": 0,
+     "worst": [],
+     "zUnresolved": 0,
+     "shadow": {
+      "gapPx": 2.811567484062185,
+      "gapPxOld": 4.3676837843413,
+      "half": 35.3,
+      "texel": 0.0345,
+      "gapNew": 0.093,
+      "detachNew": 0.009,
+      "detachOld": 0.014,
+      "texelsAcross": 216,
+      "oldClip": false
+     },
+     "uv": 0,
+     "repeats": 0,
+     "solid": false,
+     "v": [
+      12,
+      12,
+      12
+     ]
+    }
+   }
+  }
+ ]
+}

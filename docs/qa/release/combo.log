@@ -1,0 +1,13 @@
+combo: 300 placements (0 failed) from 1805 candidate parts in 14s
+placements with issues 4: coplanar tie-broken 2, coplanar unresolved 0, crossing 0; by kind {"overlap":1,"stack":3}
+kind     A                               B                                  issues                                              
+-------  ------------------------------  ---------------------------------  ----------------------------------------------------
+overlap  stomp_shape_half_round [8,8,8]  shape_slab [16,16,16]              coplanar faces between parts 1.37% (tie-broken)     
+stack    gulch_shape_log [1,1,1]         vw_ledge [1,1,1]                   stack floats 3 m above the lower part's collider    
+stack    gulch_shape_plate [8,8,8]       fern_shape_hill [0.6,0.65,0.61]    coplanar faces between parts 0.36% (tie-broken)     
+stack    gloom_willow [16,16,16]         gulch_shape_slope30 [0.97,1.33,1]  stack floats 36.48 m above the lower part's collider
+
+[combo] WARN: 4/300 placements with issues (coplanar tie-broken 2, unresolved 0, crossing 0, hard 2)
+top offenders:
+  - stack gulch_shape_log x vw_ledge: stack floats 3 m above the lower part's collider
+  - stack gloom_willow x gulch_shape_slope30: stack floats 36.48 m above the lower part's collider

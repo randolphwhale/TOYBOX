@@ -1,0 +1,9 @@
+brick_bopper 460
+hop_lane 8
+star_shoo 1280
+wiggle 432
+beat_tapper 23600
+sky_stacker 243
+kite_mail 1245
+parcel_pop 1160
+PASS all 24 destinations, 8 cabinet machines, save, medal and gate checks

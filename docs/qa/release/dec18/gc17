@@ -1,0 +1,24 @@
+[6:0x326eb000]       55 ms: Scavenge 5.8 (7.1) -> 5.4 (8.1) MB, pooled: 0 MB, 0.89 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+[6:0x326eb000]       70 ms: Scavenge 6.3 (8.3) -> 6.0 (10.8) MB, pooled: 0 MB, 1.47 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+[6:0x326eb000]       93 ms: Scavenge 8.7 (11.8) -> 8.0 (12.1) MB, pooled: 0 MB, 0.69 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+[6:0x326eb000]       95 ms: Scavenge 8.9 (12.1) -> 8.9 (16.8) MB, pooled: 0 MB, 1.61 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+[6:0x326eb000]      131 ms: Scavenge 13.5 (18.6) -> 12.8 (19.8) MB, pooled: 0 MB, 0.95 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+[6:0x326eb000]      154 ms: Scavenge 14.7 (20.3) -> 13.8 (31.1) MB, pooled: 0 MB, 2.90 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+[6:0x326eb000]      279 ms: Scavenge 23.8 (33.5) -> 20.3 (34.5) MB, pooled: 0 MB, 1.01 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+[6:0x326eb000]      345 ms: Scavenge 25.6 (34.9) -> 22.9 (54.2) MB, pooled: 0 MB, 3.21 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+[6:0x326eb000]      478 ms: Mark-Compact 35.5 (57.3) -> 27.6 (63.1) MB, pooled: 0 MB, 4.67 / 0.00 ms  (+ 0.2 ms in 10 steps since start of marking, biggest step 0.1 ms, walltime since start of marking 23 ms) (average mu = 0.990, current mu = 0.990) finalize incremental marking via stack guard; GC in old space requested
+[6:0x326eb000]      701 ms: Scavenge 48.0 (65.6) -> 39.1 (65.6) MB, pooled: 0 MB, 1.55 / 0.00 ms  (average mu = 0.990, current mu = 0.990) allocation failure; 
+[6:0x326eb000]      817 ms: Scavenge 50.3 (67.9) -> 43.7 (105.9) MB, pooled: 0 MB, 4.92 / 0.00 ms  (average mu = 0.990, current mu = 0.990) allocation failure; 
+[6:0x326eb000]     1184 ms: Scavenge 79.2 (111.9) -> 62.9 (115.4) MB, pooled: 0 MB, 4.89 / 0.00 ms  (average mu = 0.990, current mu = 0.990) allocation failure; 
+[6:0x326eb000]     1305 ms: Scavenge 86.7 (119.6) -> 73.9 (196.1) MB, pooled: 0 MB, 14.65 / 0.00 ms  (average mu = 0.990, current mu = 0.990) allocation failure; 
+[6:0x326eb000]     1433 ms: Scavenge 133.4 (198.6) -> 94.7 (205.4) MB, pooled: 0 MB, 7.05 / 0.00 ms  (average mu = 0.990, current mu = 0.990) allocation failure; 
+[6:0x326eb000]     1516 ms: Scavenge 145.3 (210.1) -> 116.6 (229.4) MB, pooled: 0 MB, 13.43 / 0.00 ms  (average mu = 0.990, current mu = 0.990) allocation failure; 
+[6:0x326eb000]     1599 ms: Scavenge 170.4 (235.4) -> 141.5 (252.4) MB, pooled: 0 MB, 11.83 / 0.00 ms  (average mu = 0.990, current mu = 0.990) allocation failure; 
+[6:0x326eb000]     1695 ms: Mark-Compact 173.5 (254.9) -> 148.2 (277.9) MB, pooled: 0 MB, 16.59 / 0.00 ms  (+ 0.4 ms in 107 steps since start of marking, biggest step 0.1 ms, walltime since start of marking 61 ms) (average mu = 0.987, current mu = 0.986) finalize incremental marking via stack guard; GC in old space requested
+[6:0x326eb000]     1967 ms: Scavenge 217.0 (282.0) -> 161.1 (280.2) MB, pooled: 0 MB, 5.88 / 0.00 ms  (average mu = 0.987, current mu = 0.986) allocation failure; 
+[6:0x326eb000]     2134 ms: Scavenge 217.8 (282.8) -> 164.4 (292.8) MB, pooled: 0 MB, 12.10 / 0.00 ms  (average mu = 0.987, current mu = 0.986) allocation failure; 
+[6:0x326eb000]     2430 ms: Scavenge 228.7 (293.8) -> 166.0 (295.2) MB, pooled: 0 MB, 1.12 / 0.00 ms  (average mu = 0.987, current mu = 0.986) allocation failure; 
+[6:0x326eb000]     2788 ms: Scavenge 230.2 (295.8) -> 167.0 (296.0) MB, pooled: 0 MB, 0.75 / 0.00 ms  (average mu = 0.987, current mu = 0.986) allocation failure; 
+[6:0x326eb000]     3294 ms: Scavenge 231.1 (296.2) -> 168.3 (297.2) MB, pooled: 0 MB, 1.14 / 0.00 ms  (average mu = 0.987, current mu = 0.986) allocation failure; 
+[6:0x326eb000]     3742 ms: Scavenge 232.2 (297.8) -> 169.4 (298.5) MB, pooled: 0 MB, 0.92 / 0.00 ms  (average mu = 0.987, current mu = 0.986) allocation failure; 
+{"parts":10661,"built":1819.939544,"meshes":232,"tris":3153886,"position":[0,1,87.12500000000182],"sim":[2.045,3.434,4.3,72.274],"scene":[0.322,0.437,0.701,2.868],"total":[2.383,3.874,5.945,73.293],"over16":1,"over50":1}

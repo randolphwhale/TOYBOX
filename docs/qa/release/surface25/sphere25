@@ -1,0 +1,103 @@
+bosses 49 enemy_boss,enemy_golem,boss_core,meadow_boss_bumblemum,meadow_boss_rootsnap,meadow_boss_wobbleton,meadow_boss_strawgantua,star_warden_halo,star_hollow_moon,realm_ser_cinder,realm_wyrm_emberjaw,realm_gatewarden_brannoc,realm_vault_mimic,realm_hollow_king,tide_bosun_barnaby,tide_drowned_dreadnought,gulch_boiler_twins,gulch_boiler_twin_b,gulch_iron_baron,gulch_inspector_gage,gulch_overland_juggernaut,gloom_the_grandfather,gloom_madame_cobwebb,volt_mecha_bouncer,volt_power_node,volt_overlord_mainframe,volt_dj_overdrive,volt_midnight_express,champ_unbeaten_mascot,champ_maestro_riposte,crumb_fridge_yeti,crumb_head_chef,dune_sphinx_of_riddles,dune_pharaoh_solstice,dune_sundial_sentinel,dune_dune_leviathan,stomp_crank_walker,stomp_titan_bot_five,stomp_boss_gridlock,stomp_boss_minim,stomp_boss_mega_mungo,carni_carousel_cavalry,carni_ringmaster_overwind,carni_maestro_metronome,carni_madame_auguri,cloud_quartermaster_squall,cloud_admiral_cumulo,cloud_captain_petrel,cloud_headmaster_nimbostratus
+stage enemy_boss 3 undefined 0,2 
+boss enemy_boss 1.5707963267948966 16 18.94 true true 0 roar,walk,chargeWind,charge,recover,jumpWind,jump
+stage enemy_golem 4 undefined 0,2,3 
+boss enemy_golem 1.5707963267948966 16 16 true true 10 roar,walk,slamWind,stuck,pullFree,throwWind,recover
+stage boss_core 24 3 1,2,3 1-grab_throw,1-charge_lane,2-grab_throw,2-charge_lane,3-grab_throw,3-charge_lane
+boss boss_core 1.5707963267948966 16 16 true true 0 intro
+stage meadow_boss_bumblemum 14 1 1 1-summon_adds,1-bullet_fan,1-suction_bite
+boss meadow_boss_bumblemum 1.5707963267948966 16 16 true true 10 intro
+stage meadow_boss_rootsnap 16 1 1 1-charge_lane,1-burrow_erupt,1-floor_wave
+boss meadow_boss_rootsnap 1.5707963267948966 16 16 true true 0 intro
+stage meadow_boss_wobbleton 30 3 1,2,3 1-floor_wave,1-slam_ring,1-summon_adds,2-floor_wave,3-floor_wave,3-slam_ring,3-summon_adds
+boss meadow_boss_wobbleton 1.5707963267948966 16 16 true true 0 intro
+stage meadow_boss_strawgantua 36 3 1,2,3 1-slam_ring,1-ceiling_drop,1-floor_wave,2-slam_ring,3-slam_ring,3-ceiling_drop,3-floor_wave
+boss meadow_boss_strawgantua 1.5707963267948966 16 16 true true 0 intro
+stage star_warden_halo 14 1 1 1-sweep_beam,1-shield_orbit,1-floor_wave
+boss star_warden_halo 1.5707963267948966 16 16 true true 0 intro
+stage star_hollow_moon 30 3 1,2,3 1-ceiling_drop,1-slam_ring,1-summon_adds,2-ceiling_drop,3-ceiling_drop,3-slam_ring,3-summon_adds
+boss star_hollow_moon 1.5707963267948966 16 16 true true 0 intro
+stage realm_ser_cinder 14 undefined  
+boss realm_ser_cinder 1.5707963267948966 16 16 true true 0 guard
+stage realm_wyrm_emberjaw 16 undefined  
+boss realm_wyrm_emberjaw 1.5707963267948966 16 24.5 true true 34 takeoff,fly,lane,descend,ground
+stage realm_gatewarden_brannoc 18 2 1,2 1-charge_lane,1-slam_ring,2-charge_lane,2-slam_ring,2-grab_throw
+boss realm_gatewarden_brannoc 1.5707963267948966 16 16 true true 0 intro
+stage realm_vault_mimic 16 2 1,2 1-clone_split,1-homing_orb,1-burrow_erupt,2-clone_split,2-homing_orb,2-burrow_erupt
+boss realm_vault_mimic 1.5707963267948966 15.93 16.8 true true 34 intro
+stage realm_hollow_king 30 3 1,2,3 1-floor_wave,1-bullet_fan,1-sweep_beam,2-floor_wave,3-floor_wave,3-bullet_fan,3-sweep_beam
+boss realm_hollow_king 1.5707963267948966 16 16 true true 14 intro
+stage tide_bosun_barnaby 16 1 1 1-suction_bite,1-wind_push,1-slam_ring,1-lob_barrage
+boss tide_bosun_barnaby 1.5707963267948966 16 16 true true 3 intro
+stage tide_drowned_dreadnought 36 3 1,2,3 1-floor_wave,1-lob_barrage,1-ceiling_drop,2-floor_wave,2-lob_barrage,2-ceiling_drop,3-floor_wave,3-lob_barrage
+boss tide_drowned_dreadnought 1.5707963267948966 16 16 true true 9 intro
+stage gulch_boiler_twins 5 undefined  
+boss gulch_boiler_twins 1.5707963267948966 16 16 true true 80 walk,vent,cool
+stage gulch_boiler_twin_b 5 undefined  
+boss gulch_boiler_twin_b 1.5707963267948966 16 16 true true 80 walk,vent,cool
+stage gulch_iron_baron 12 undefined 1,2,3 
+boss gulch_iron_baron 1.5707963267948966 16 16.43 true true 82 roar,cannon,rings,aimCharge,charge,stun
+stage gulch_inspector_gage 14 1 1 1-floor_wave,1-bullet_fan,1-charge_lane
+boss gulch_inspector_gage 1.5707963267948966 16 16 true true 10 intro
+stage gulch_overland_juggernaut 36 3 1,2,3 1-charge_lane,1-floor_wave,2-charge_lane,2-floor_wave,3-charge_lane,3-floor_wave
+boss gulch_overland_juggernaut 1.5707963267948966 16 16 true true 0 intro
+stage gloom_the_grandfather 24 3 1,2,3 1-sweep_beam,1-floor_wave,1-slam_ring,2-sweep_beam,3-sweep_beam,3-floor_wave,3-slam_ring
+boss gloom_the_grandfather 1.5707963267948966 16 16 true true 0 intro
+stage gloom_madame_cobwebb 16 2 1,2 1-summon_adds,1-ceiling_drop,2-summon_adds,2-ceiling_drop,2-bullet_fan
+boss gloom_madame_cobwebb 1.5707963267948966 16 16 true true 7 intro
+stage volt_mecha_bouncer 10 undefined  
+boss volt_mecha_bouncer 1.5707963267948966 16 19.52 true true 0 stare,charge,dazed,jump,recover
+stage volt_power_node undefined undefined  
+boss volt_power_node 1.5707963267948966 16 16 true true 0 idle
+stage volt_overlord_mainframe 12 undefined 0,1,2 
+boss volt_overlord_mainframe 1.5707963267948966 16 16 true true 1 idle
+stage volt_dj_overdrive 16 2 1,2 1-laser_grid,1-floor_wave,1-sweep_beam,2-laser_grid,2-floor_wave,2-sweep_beam
+boss volt_dj_overdrive 1.5707963267948966 16 16 true true 0 intro
+stage volt_midnight_express 34 3 1,2,3 1-charge_lane,1-laser_grid,1-slam_ring,2-charge_lane,2-laser_grid,2-slam_ring,3-charge_lane,3-laser_grid,3-slam_ring
+boss volt_midnight_express 1.5707963267948966 16 16 true true 0 intro
+stage champ_unbeaten_mascot 14 1 1 1-homing_orb,1-bullet_fan,1-slam_ring
+boss champ_unbeaten_mascot 1.5707963267948966 16 16 true true 18 intro
+stage champ_maestro_riposte 30 3 1,2,3 1-charge_lane,1-grab_throw,2-charge_lane,2-grab_throw,3-charge_lane,3-grab_throw
+boss champ_maestro_riposte 1.5707963267948966 16 16 true true 0 intro
+stage crumb_fridge_yeti 10 undefined  
+boss crumb_fridge_yeti 1.5707963267948966 16 16 true true 39 stalk,breath,slam,charge
+stage crumb_head_chef 6 undefined  
+boss crumb_head_chef 1.5707963267948966 22.5 23.29 true true 0 wait,slam,pin
+stage dune_sphinx_of_riddles 3 undefined  
+boss dune_sphinx_of_riddles 1.5707963267948966 16 16 true true 12 pause,ask,punish
+stage dune_pharaoh_solstice 12 undefined  
+boss dune_pharaoh_solstice 1.5707963267948966 16 19.83 true true 8 choose,sweep,flares,rest,summon
+stage dune_sundial_sentinel 3 undefined  
+boss dune_sundial_sentinel 1.5707963267948966 16 16 true true 0 idle
+stage dune_dune_leviathan 3 undefined  
+boss dune_dune_leviathan 1.5707963267948966 14.4 16.39 true true 0 idle
+stage stomp_crank_walker 14 undefined  
+boss stomp_crank_walker 1.5707963267948966 16 16 true true 18 walk,mortar,shield,vented
+stage stomp_titan_bot_five 40 undefined  
+boss stomp_titan_bot_five 1.5707963267948966 16 16 true true 27 combine,walk,fist,vent,beam,missiles,quake
+stage stomp_boss_gridlock 16 1 1 1-charge_lane,1-summon_adds,1-laser_grid
+boss stomp_boss_gridlock 1.5707963267948966 16 16.01 true true 0 intro
+stage stomp_boss_minim 12 1 1 1-clone_split,1-homing_orb,1-burrow_erupt
+boss stomp_boss_minim 1.5707963267948966 16 16.8 true true 35 intro
+stage stomp_boss_mega_mungo 34 3 1,2,3 1-slam_ring,1-ceiling_drop,1-floor_wave,2-slam_ring,3-slam_ring,3-ceiling_drop,3-floor_wave
+boss stomp_boss_mega_mungo 1.5707963267948966 16 16 true true 0 intro
+stage carni_carousel_cavalry 7 undefined  
+boss carni_carousel_cavalry 1.5707963267948966 16 16 true true 0 play
+stage carni_ringmaster_overwind 24 undefined 0,1,2 
+boss carni_ringmaster_overwind 1.5707963267948966 16 22 true true 6 intro,walk,whip,rundown,hat,hop,bombs,call,dash
+stage carni_maestro_metronome 6 undefined 0,1,2 
+boss carni_maestro_metronome 1.5707963267948966 16 16 true true 0 fight
+stage carni_madame_auguri 6 undefined  
+boss carni_madame_auguri 1.5707963267948966 16 16 true true 0 deal,play,open
+stage cloud_quartermaster_squall 10 undefined  
+boss cloud_quartermaster_squall 1.5707963267948966 16 23.61 true true 3 duel,slash,crouch,leap,guard,gale
+stage cloud_admiral_cumulo 14 undefined fortress,board 
+boss cloud_admiral_cumulo 1.5707963267948966 16 16.15 true true 9 wait,taunt,stalk,thunder,cleave
+mast 480 [ 31.607137980931075, -8.786513493541571, 15.944344299677594 ] [ 31.607137980931086, -8.786513493541587, 20.544344299677622 ] false
+mast 480 [ 14.0870871134327, -1.3286925910245415, 16.07790523558417 ] [ 14.0870871134327, -1.3286925910245326, 20.677905235584202 ] false
+mast 480 [ 29.305774905636223, 10.115206084566134, 15.975542127592417 ] [ 29.305774905636223, 10.115206084566157, 20.57554212759245 ] false
+stage cloud_captain_petrel 8 undefined convoy,duel 
+boss cloud_captain_petrel 1.5707963267948966 16 16 true true 25 wait,convoy,taunt,duel,volley,lunge
+stage cloud_headmaster_nimbostratus 9 undefined  
+boss cloud_headmaster_nimbostratus 1.5707963267948966 16 21.25 true true 0 setup,trial
+boss outliers 0

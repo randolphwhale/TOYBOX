@@ -1,0 +1,36 @@
+import {engine} from './lib.mjs';
+import assert from 'node:assert/strict';
+import {threads,example,inherit} from '../../src/game/Threads.js';
+import {createSaveApi} from '../../src/game/GameSave.js';
+await engine();
+const {makeGame,importGameCode,exportGameCode}=await import('../../src/game/GameProject.js');
+const book={scenes:example(),plus:true,keepMeters:true,keepBag:true};
+const out=await importGameCode(await exportGameCode(makeGame({levels:{port:{name:'Port',version:1,settings:{},parts:[{id:'p',type:'start',pos:[0,0,0]}]}},options:{threads:book}})));
+assert.deepEqual(out.options.threads,book);
+for(const a of [0,1])for(const b of [0,1]){
+ const src=createSaveApi(),t=threads(book,src,'port');
+ const choose=(s,n=0)=>{assert.ok(t.choose(s,s.answers[n]));assert.ok(!t.choose(s,s.answers[n]))};
+ choose(t.available()[0],a);choose(t.available()[0],b);
+ const end=t.available().find(s=>s.ending);choose(end);
+ assert.equal(t.ended().id,b?'mist':'light');
+ const copy=createSaveApi({data:structuredClone(src.data)});
+ assert.equal(threads(book,copy,'pier').ended().id,end.id);
+ const dest=createSaveApi();src.give('rope',2);assert.ok(inherit(book,src,dest));
+ assert.equal(dest.count('rope'),2);
+ const u=threads(book,dest,'pier');
+ assert.equal(u.ended(),undefined);assert.equal(u.value('Mercy'),t.value('Mercy'));
+ assert.ok(u.available().some(s=>s.id==='echo'));assert.ok(dest.getFlag('memory.'+end.id));
+ console.log(a,b,end.id,t.meters.map(t.value));
+}
+book.scenes[0].answers[0].need='ticket';book.scenes[0].place='port';
+const save=createSaveApi();
+assert.equal(threads(book,save,'pier').available().length,0);
+const x=threads(book,save,'port');
+assert.equal(x.choices(book.scenes[0]).length,1);save.setFlag('ticket');assert.equal(x.choices(book.scenes[0]).length,2);
+console.log('PASS • game export, four paths, event, location, save reload and second journey');
+const pal={rec:{key:'nell',name:'Nell',bond:5},bond:5};
+const kit={companions:[pal],questState:k=>k==='before'?'done':'none',startQuest:k=>k==='after'};
+const card={id:'secret',start:true,person:'nell',bond:6,quest:'before',answers:[{join:'after',friend:'Nell',gain:2}]};
+const r=threads({scenes:[card]},save,'port',kit);
+assert.equal(r.available().length,0);pal.bond=6;
+assert.ok(r.choose(card,card.answers[0]));assert.equal(pal.rec.bond,8);console.log('PASS • quest and party adapter');

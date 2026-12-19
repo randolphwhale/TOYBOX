@@ -1,0 +1,52 @@
+  0/16930 1 s
+  400/16930 5 s
+  800/16930 6 s
+  1200/16930 10 s
+  1600/16930 13 s
+  2000/16930 22 s
+  2400/16930 43 s
+  2800/16930 67 s
+  3200/16930 79 s
+  3600/16930 91 s
+  4000/16930 100 s
+  4400/16930 102 s
+  4800/16930 107 s
+  5200/16930 118 s
+  5600/16930 125 s
+  6000/16930 129 s
+  6400/16930 138 s
+  6800/16930 146 s
+  7200/16930 155 s
+  7600/16930 165 s
+  8000/16930 175 s
+  8400/16930 184 s
+  8800/16930 195 s
+  9200/16930 205 s
+  9600/16930 211 s
+  10000/16930 231 s
+  10400/16930 249 s
+  10800/16930 270 s
+  11200/16930 283 s
+  11600/16930 290 s
+  12000/16930 309 s
+  12400/16930 319 s
+  12800/16930 336 s
+  13200/16930 351 s
+  13600/16930 359 s
+  14000/16930 366 s
+  14400/16930 379 s
+  14800/16930 387 s
+  15200/16930 400 s
+  15600/16930 408 s
+  16000/16930 421 s
+  16400/16930 429 s
+  16800/16930 444 s
+p1_collide: 5676 defs, 16930 cases in 447 s; 5 mismatching (missTop 1, phantomTop 2, missSide 2, phantomSide 0): 5 new / must-fix, 0 known (baseline), 0 baseline entries now pass; full report docs/qa/release/catalog.json
+
+[p1_collide] FAIL: 5671/5676 defs: collision matches the visible shape at every tested scale / yaw (missTop 1, phantomTop 2, missSide 2); 5 new, 0 known in the baseline
+top offenders:
+  - suit_phase_block (scenery): [1,1,1] miss@(-0.2,-0.1) vis 0.86 col - | [1,1,1] miss@(-0.2,-0.0) vis 0.89 col - | [1,1,1] miss@(-0.2,0.0) vis 0.89 col -
+  - fern_egg_nest (scenery): [1,1,1] miss@(-1.9,0.2) vis 0.50 col - | [1,1,1] miss@(1.9,-0.2) vis 0.50 col - | [1,1,1 y37] walk-through sides 48/48
+  - stomp_awning_row (scenery): [1,1,1] visible top not solid 3.0/19.7 m2 | [1,1,1] miss@(3.3,0.3) vis 2.94 col - | [1,1,1] miss@(3.3,0.4) vis 2.91 col -
+  - carni_wind_bridge (scenery): [1,1,1] invisible collider top 13.3 m2 | [1,1,1] phantom@(-1.2,1.7) col 1.10 vis - | [1,1,1] phantom@(-1.2,1.9) col 1.10 vis -
+  - cloud_gust_bellows (scenery): [1,1,1] phantom@(-0.7,-0.9) col 1.60 vis 0.40 | [1,1,1] phantom@(-0.7,0.6) col 1.60 vis 0.40 | [1,1,1] phantom@(-0.7,0.8) col 1.60 vis 0.40

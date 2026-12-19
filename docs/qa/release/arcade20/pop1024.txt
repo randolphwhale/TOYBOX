@@ -1,0 +1,7 @@
+{
+  editor: false,
+  checks: [
+    { open: true, hidden: true, overlap: false },
+    { open: false, hidden: false, overlap: false }
+  ]
+} []

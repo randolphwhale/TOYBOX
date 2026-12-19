@@ -1,0 +1,14 @@
+options 0
+g8_shelf 0
+g8_ladder 0
+g8_prizes 0
+w3_home.test 0
+w3_combat 0
+w3_kart_track.test 0
+kart.events 1
+pickup_review 0
+workshop_play 0
+gateway_play 0
+guards 0
+interaction_hitch 0
+render_work 0

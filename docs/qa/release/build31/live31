@@ -1,0 +1,20 @@
+[ true, 'gallery_carbine', 5, [ 0, 1.344, -4 ] ]
+reticle [ 600, 400.00001525878906 ]
+[ 1, 4.833333333333325, 19, 'block' ] [] [
+  [ 'mousedown', 'CANVAS', 1, true ],
+  [ '_codeDown', 'auto', [ 'Mouse0' ], null ],
+  [ '_onMouseDown', 'auto', [ 'Mouse0' ], null ],
+  [ '_codeUp', 'auto', [], null ],
+  [ 'mouseup', 'CANVAS', 0, true ],
+  [ '_codeUp', 'auto', [], null ],
+  [ 'mousedown', 'CANVAS', 1, true ],
+  [ '_codeDown', 'auto', [ 'Mouse0' ], null ],
+  [ '_onMouseDown', 'auto', [ 'Mouse0' ], null ],
+  [ '_codeUp', 'auto', [], null ],
+  [ true, true, [], false, 'idle', 0.11785714285714285, false ],
+  [ true, true, [], false, 'idle', 0.10119047619047619, false ],
+  [ true, true, [], false, 'idle', 0.08452380952380953, false ],
+  [ true, true, [], false, 'idle', 0.06785714285714287, false ],
+  [ true, true, [], false, 'idle', 0.0511904761904762, false ],
+  [ true, true, [], false, 'idle', 0.03452380952380954, false ]
+]

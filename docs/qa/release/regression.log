@@ -1,0 +1,49 @@
+running text.lint ... PASS (4s)
+running originality.lint ... PASS (8s)
+running A:movement.test ... PASS (18s)
+running format.test (0B) ... PASS (4s)
+running w3_vehicles ... PASS (39s)
+running w3_kart_track.test ... PASS (9s)
+running w3_kart_track.pieces ... PASS (29s)
+running w3_kart_race ... PASS (35s)
+running w3_battle_engine.test ... PASS (7s)
+running w3_battle_engine.sim ... WARN (7s)
+running w3_battle_world ... PASS (0s)
+running w3_battle_world.showcase ... PASS (2s)
+running w3_cards ... PASS (2s)
+running w3_home ... PASS (9s)
+running w3_rpg ... PASS (5s)
+running w3_challenge.test ... PASS (9s)
+running w3_suits ... PASS (5s)
+running w3_audio ... PASS (3s)
+running w3_combat ... PASS (10s)
+running g_builder ... PASS (1s)
+running g_layer ... PASS (1s)
+running g_authoring ... PASS (4s)
+running determinism.lint ... PASS (0s)
+
+harness                   status  secs  summary                                                                                                 
+------------------------  ------  ----  --------------------------------------------------------------------------------------------------------
+text.lint                 PASS    4     0/5698 defs have text issues: no label 0, no desc 0, short 0, props without label 0 / tip 0 of 16956    
+originality.lint          PASS    8     0 blocklisted real-IP names, 0 weak hits to review (118 strong + 15 weak names)                         
+A:movement.test           PASS    18    109 passed, 0 failed                                                                                    
+format.test (0B)          PASS    4     44 passed, 0 failed                                                                                     
+w3_vehicles               PASS    39    1384 checks in 8 sections, 0 bad (146 vehicles, 15 classes)                                             
+w3_kart_track.test        PASS    9     125 defs (83 track pieces, 41 props, 1 kart: 20 bodies / 12 wheels / 8 kites); lap 32.6s; 0 problems    
+w3_kart_track.pieces      PASS    29    82/83 pieces crossed by the bot                                                                         
+w3_kart_race              PASS    35    race data, odds, AI races on 5 tracks, 24 items, battle, ghosts, GP, rules                              
+w3_battle_engine.test     PASS    7     1379 passed, 0 failed                                                                                   
+w3_battle_engine.sim      WARN    7     6000/6000 battles ok; median 9 turns (p98 18); dominant 0, useless 20, broken 0, dead 51, loops/errors 0
+w3_battle_world           PASS    0     30/30 checks passed                                                                                     
+w3_battle_world.showcase  PASS    2     [w3_battle_world.showcase] PASS: 13/13 checks passed                                                    
+w3_cards                  PASS    2     199 passed, 0 failed; 606 cards, AI t2 vs t1 63-17, first-player 0.61                                   
+w3_home                   PASS    9     8/8 sections pass                                                                                       
+w3_rpg                    PASS    5     56/56 checks                                                                                            
+w3_challenge.test         PASS    9     100 ch_ parts, 24 new clockwork (40 total), 126 parts played, 6 showcase courses; 0 problems            
+w3_suits                  PASS    5     33 passed, 0 failed                                                                                     
+w3_audio                  PASS    3     207 SFX (166 new), 29 tracks (16 franchise, 9 moods), showcase themes 79/79; 0 problems                 
+w3_combat                 PASS    10    combat depth: counts, vocab, families, spells, foes, bosses and parts all check out                     
+g_builder                 PASS    1     49 checks: every builder helper writes what the editor writes                                           
+g_layer                   PASS    1     30/30 game-layer checks pass                                                                            
+g_authoring               PASS    4     9 game(s) authored as maker data, 0 stub(s) skipped, 0 problem(s)                                       
+determinism.lint          PASS    0     determinism.lint: 146 files, 611 legacy hits (baseline 646)                                             

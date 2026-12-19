@@ -1,0 +1,14 @@
+fx_share: 127 showcase levels x 11 import paths, 8 games x 7 paths, legacy codes, 400 fuzz inputs
+  level codes: 300,227 letters for 1,145,905 chars of JSON (26.2 %), pure-JS deflate 99.7 % of native
+  huge level: 60,032 parts -> 417,556 letters, export+import 1386 ms
+  game blank           1 levels       977 JSON ->     817 letters  12 ms  (1 world, 1 level, 4 parts)
+  game hub             8 levels     16044 JSON ->    6497 letters  68 ms  (2 worlds, 6 levels, 2 hubs, 1 unlock rule, 420 parts, 3 story pages)
+  game challenge       8 levels     16648 JSON ->    6622 letters  103 ms  (1 world, 8 levels, 451 parts)
+  game grandprix       4 levels      4960 JSON ->    2017 letters  29 ms  (1 world, 4 levels, 155 parts)
+  game creature        4 levels      5954 JSON ->    3230 letters  41 ms  (1 world, 3 levels, 1 hub, 137 parts, 3 story pages)
+  game cosy            1 levels      2210 JSON ->    1472 letters  13 ms  (1 world, 1 hub, 35 parts)
+  game mixed           6 levels      8730 JSON ->    4271 letters  27 ms  (1 world, 5 levels, 1 hub, 219 parts)
+  game kitchen-sink  127 levels    600073 JSON ->  219909 letters  2213 ms  (11 worlds, 116 levels, 11 hubs, 2 unlock rules, 8,069 parts, 22 rules, 107 conversations, 1 cutscene, 96 quests, 38 loot tables, 1 song, 3 story pages)
+  fuzz: 400 inputs, 25 imported, refused {"empty":1,"notToybox":62,"newer":15,"truncated":117,"corrupt":131,"missingPart":1,"unsupported":31,"noLevels":1,"tooBig":2,"checksum":32} in 106 ms
+
+[fx_share] PASS: all round trips equal, 400 fuzz inputs safe

@@ -1,0 +1,6 @@
+PASS {
+  checked: 16174,
+  editorTraversalMs: 3.333,
+  worldWithEditorMs: 0.257,
+  enemyCycles: 20
+}

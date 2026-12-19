@@ -1,0 +1,8 @@
+walk shape_corner_round 0 0.23 89.005 false true
+187 [ 0.629, 9.714, -14.612 ] 0.4278654993114075 fall 0.21370812711458093
+188 [ 0.63, 9.678, -14.607 ] 0.38178111010555904 fall 0.02612774427951037
+walk shape_loop 47 0.23 128.575 false true
+walk shape_overhang 0 0.23 46.099 false true
+walk shape_ledge 0 0.23 62.976 false true
+walk shape_spiral_ramp 0 0.23 36.507 false true
+walk shape_stepping_stones 0 0.23 141.564 false true

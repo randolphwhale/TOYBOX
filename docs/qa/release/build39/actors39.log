@@ -1,0 +1,16 @@
+kart_racer 0 native 118.3407 0.0000 0.0000 0.0119 404 true true
+kart_racer 1 native 118.3405 0.0000 0.0000 0.0203 404 true true
+travel_trotter 0 native 80.8344 0.0000 0.0000 0.0070 404 true true
+travel_trotter 1 native 80.8344 0.0000 0.0000 0.0050 404 true true
+travel_bounder 0 native 54.1612 0.0000 0.0000 0.0032 404 true true
+travel_bounder 1 native 54.1613 0.0000 0.0000 0.0019 404 true true
+kart 0 native 104.7785 0.0000 0.0000 0.0127 404 true true
+kart 1 native 104.7782 0.0000 0.0000 0.0054 404 true true
+enemy_walker 0 native 13.2664 0.0000 0.0000 0.0000 404 true false
+enemy_walker 1 pace 11.9810 0.0000 0.0000 0.0001 404 true false
+enemy_charger 0 native 2.4911 0.0000 0.0000 0.0000 404 true false
+enemy_charger 1 pace 11.9810 0.0000 0.0000 0.0001 404 true false
+crumb_jelly_wobbler 0 native 10.3627 0.0000 0.0000 0.0001 285 true false
+crumb_jelly_wobbler 1 pace 11.9810 0.0000 0.0000 0.0001 404 true false
+cw_dozer 0 native 5.0185 0.0000 0.0000 0.0000 404 true false
+cw_dozer 1 native 5.0185 0.0000 0.0000 0.0000 404 true false

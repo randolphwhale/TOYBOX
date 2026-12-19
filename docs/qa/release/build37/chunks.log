@@ -1,0 +1,48 @@
+w3_chunks: 1020 files, 3832 relative static imports; chunks editor 65, extras 40, meadow 179, front 10, games 6, game-arcade 1, game-buttonwood 1, game-gauntlet 3, game-grandprix 5, game-palbound 1, game-school 2, game-unboxing 2, game-unboxing-w1 1, game-unboxing-w2 1, game-unboxing-w3 1, game-unboxing-w4 1, game-unboxing-w5 1, game-unboxing-w6 1, game-unboxing-w7 1, game-unboxing-w8 1, game-underclock 1, kit-battle 30, kit-cards 17, kit-challenge 6, kit-home 20, kit-kart 19, kit-mode 12, kit-puzzle 9, kit-quest 11, kit-rpg 15, kit-view 8, play 55, school 18, app 117
+built: 52 built chunks (dist37), app.js imports three.js, 0 cycle(s)
+  editor.js -> app.js meadow.js three.js meta.js kit-battle.js games.js
+  extras.js -> three.js app.js meadow.js
+  fr-carni.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-champ.js -> three.js app.js meadow.js extras.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-cloud.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-crumb.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-dune.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-fern.js -> three.js app.js meadow.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-fold.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-frost.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-gloom.js -> app.js three.js meadow.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-gulch.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-realm.js -> app.js meadow.js three.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-star.js -> app.js three.js meadow.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-stomp.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-tide.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-volt.js -> app.js three.js meadow.js kit-quest.js kit-kart.js kit-challenge.js
+  game-arcade.js -> meadow.js games.js three.js app.js
+  game-buttonwood.js -> games.js app.js three.js
+  game-gauntlet.js -> games.js app.js three.js
+  game-grandprix.js -> games.js app.js three.js
+  game-palbound.js -> games.js app.js three.js
+  game-school.js -> games.js app.js three.js
+  game-unboxing-w1.js -> games.js app.js three.js
+  game-unboxing-w2.js -> games.js app.js three.js
+  game-unboxing-w3.js -> games.js app.js three.js
+  game-unboxing-w4.js -> games.js app.js three.js
+  game-unboxing-w5.js -> games.js app.js three.js
+  game-unboxing-w6.js -> games.js app.js three.js
+  game-unboxing-w7.js -> games.js app.js three.js
+  game-unboxing-w8.js -> games.js app.js three.js
+  game-unboxing.js -> app.js games.js three.js
+  game-underclock.js -> games.js app.js three.js
+  kit-battle.js -> three.js app.js meadow.js
+  kit-cards.js -> app.js meadow.js three.js
+  kit-challenge.js -> three.js meadow.js app.js
+  kit-home.js -> three.js meadow.js app.js
+  kit-kart.js -> app.js three.js meadow.js
+  kit-mode.js -> three.js app.js meadow.js
+  kit-puzzle.js -> three.js app.js meadow.js
+  kit-quest.js -> app.js three.js meadow.js kit-challenge.js
+  kit-rpg.js -> app.js three.js meadow.js
+  kit-view.js -> meadow.js three.js app.js
+  play.js -> meadow.js three.js app.js
+
+[w3_chunks] PASS: no static import from app into a lazy chunk (1020 files); 52 built chunks (dist37), app.js imports three.js, 0 cycle(s)

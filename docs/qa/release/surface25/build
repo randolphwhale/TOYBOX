@@ -1,0 +1,84 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> toybox@1.0.0 build
+> vite build --outDir dist25
+
+vite v5.4.21 building for production...
+[manifest] 4082 lazy defs, 814 ext ids, 66 parts with deps (carni,champ,cloud,crumb,dune,fern,fold,frost,gloom,gulch,realm,star,stomp,tide,volt | champ,fern,volt | champ | champ,fern,gloom,gulch,realm,star,tide,volt | star | champ,crumb,dune,fern,fold,frost,gloom,gulch,realm,star,stomp,tide,volt), 73 showcases, 25 pack stubs, 3262 KB (unchanged) in 4789 ms
+transforming...
+✓ 1010 modules transformed.
+rendering chunks...
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /workspace/scratch/10ba4bd9a47d/toybox/src/kits/kart/physics/index.js is dynamically imported by /workspace/scratch/10ba4bd9a47d/toybox/src/parts/kit_kart_track.js but also statically imported by /workspace/scratch/10ba4bd9a47d/toybox/src/kits/kart/index.js, /workspace/scratch/10ba4bd9a47d/toybox/src/kits/kart/track/editor.js, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /workspace/scratch/10ba4bd9a47d/toybox/src/kits/load.js is dynamically imported by /workspace/scratch/10ba4bd9a47d/toybox/src/packs/heads/mode.js, /workspace/scratch/10ba4bd9a47d/toybox/src/packs/heads/puzzle.js, /workspace/scratch/10ba4bd9a47d/toybox/src/packs/heads/quest.js, /workspace/scratch/10ba4bd9a47d/toybox/src/packs/heads/rpg.js, /workspace/scratch/10ba4bd9a47d/toybox/src/packs/heads/view.js, /workspace/scratch/10ba4bd9a47d/toybox/src/packs/index.js, /workspace/scratch/10ba4bd9a47d/toybox/src/parts/kit_cards.js but also statically imported by /workspace/scratch/10ba4bd9a47d/toybox/src/editor/CalendarSettings.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/Palette.js, /workspace/scratch/10ba4bd9a47d/toybox/src/parts/kit_home.js, /workspace/scratch/10ba4bd9a47d/toybox/src/parts/kit_rpg.js, /workspace/scratch/10ba4bd9a47d/toybox/src/play/World.js, /workspace/scratch/10ba4bd9a47d/toybox/src/registry.js, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /workspace/scratch/10ba4bd9a47d/toybox/src/game/GameProject.js is dynamically imported by /workspace/scratch/10ba4bd9a47d/toybox/src/packs/heads/mode.js, /workspace/scratch/10ba4bd9a47d/toybox/src/school/lib.js but also statically imported by /workspace/scratch/10ba4bd9a47d/toybox/src/App.js, /workspace/scratch/10ba4bd9a47d/toybox/src/core/share/index.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/Editor.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/EditorUI.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/TitleScreen.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/game/GameBoard.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/game/GameDoctorPanel.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/game/InspectGame.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/game/TitleDesigner.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/game/UnlockRules.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/game/templates.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/share/ExportDialog.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/share/ImportDialog.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/share/actions.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/share/install.js, /workspace/scratch/10ba4bd9a47d/toybox/src/front/Front.js, /workspace/scratch/10ba4bd9a47d/toybox/src/front/attract.js, /workspace/scratch/10ba4bd9a47d/toybox/src/front/games.js, /workspace/scratch/10ba4bd9a47d/toybox/src/front/settings.js, /workspace/scratch/10ba4bd9a47d/toybox/src/game/GameRunner.js, /workspace/scratch/10ba4bd9a47d/toybox/src/game/copy.js, /workspace/scratch/10ba4bd9a47d/toybox/src/game/progress.js, /workspace/scratch/10ba4bd9a47d/toybox/src/games/index.js, /workspace/scratch/10ba4bd9a47d/toybox/src/packs/heads/view.js, /workspace/scratch/10ba4bd9a47d/toybox/src/ui/PauseOverlay.js, /workspace/scratch/10ba4bd9a47d/toybox/src/ui/library/Library.js, /workspace/scratch/10ba4bd9a47d/toybox/src/ui/library/store.js, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /workspace/scratch/10ba4bd9a47d/toybox/src/audio/Sfx.js is dynamically imported by /workspace/scratch/10ba4bd9a47d/toybox/src/audio/mixerUi.js, /workspace/scratch/10ba4bd9a47d/toybox/src/input/MenuNav.js but also statically imported by /workspace/scratch/10ba4bd9a47d/toybox/src/App.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/Brushes.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/Editor.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/game/TitleDesigner.js, /workspace/scratch/10ba4bd9a47d/toybox/src/editor/panels/rulesPanel.js, /workspace/scratch/10ba4bd9a47d/toybox/src/franchises/_base/fun.js, /workspace/scratch/10ba4bd9a47d/toybox/src/front/Front.js, /workspace/scratch/10ba4bd9a47d/toybox/src/front/settings.js, /workspace/scratch/10ba4bd9a47d/toybox/src/game/GameRunner.js, /workspace/scratch/10ba4bd9a47d/toybox/src/gfx/environment.js, /workspace/scratch/10ba4bd9a47d/toybox/src/systems/music.js, /workspace/scratch/10ba4bd9a47d/toybox/src/ui/Hud.js, /workspace/scratch/10ba4bd9a47d/toybox/src/ui/PauseOverlay.js, /workspace/scratch/10ba4bd9a47d/toybox/src/ui/arcade/engine.js, /workspace/scratch/10ba4bd9a47d/toybox/src/ui/game/common.js, /workspace/scratch/10ba4bd9a47d/toybox/src/ui/hud/bossbar.js, /workspace/scratch/10ba4bd9a47d/toybox/src/ui/photo.js, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist25/index.html                      1.39 kB │ gzip:   0.83 kB
+dist25/assets/index.css              139.21 kB │ gzip:  27.88 kB
+dist25/assets/game-buttonwood.js       6.88 kB │ gzip:   3.46 kB
+dist25/assets/game-underclock.js       8.11 kB │ gzip:   4.28 kB
+dist25/assets/games.js                 8.43 kB │ gzip:   3.68 kB
+dist25/assets/game-unboxing.js         9.75 kB │ gzip:   4.57 kB
+dist25/assets/game-unboxing-w4.js      9.83 kB │ gzip:   4.37 kB
+dist25/assets/game-arcade.js          10.68 kB │ gzip:   4.96 kB
+dist25/assets/game-unboxing-w3.js     10.93 kB │ gzip:   4.84 kB
+dist25/assets/game-unboxing-w8.js     11.89 kB │ gzip:   5.44 kB
+dist25/assets/game-unboxing-w7.js     12.04 kB │ gzip:   5.45 kB
+dist25/assets/game-unboxing-w2.js     12.16 kB │ gzip:   5.30 kB
+dist25/assets/game-unboxing-w5.js     12.56 kB │ gzip:   5.56 kB
+dist25/assets/game-unboxing-w6.js     12.93 kB │ gzip:   5.75 kB
+dist25/assets/game-unboxing-w1.js     13.88 kB │ gzip:   5.74 kB
+dist25/assets/game-palbound.js        14.71 kB │ gzip:   7.56 kB
+dist25/assets/game-school.js          16.83 kB │ gzip:   5.99 kB
+dist25/assets/kit-view.js             46.80 kB │ gzip:  18.58 kB
+dist25/assets/game-grandprix.js       72.87 kB │ gzip:  49.83 kB
+dist25/assets/front.js                74.42 kB │ gzip:  24.90 kB
+dist25/assets/kit-mode.js            103.18 kB │ gzip:  37.58 kB
+dist25/assets/kit-puzzle.js          105.81 kB │ gzip:  40.65 kB
+dist25/assets/school.js              113.50 kB │ gzip:  39.55 kB
+dist25/assets/kit-quest.js           168.53 kB │ gzip:  60.65 kB
+dist25/assets/kit-rpg.js             222.18 kB │ gzip:  79.99 kB
+dist25/assets/kit-cards.js           238.88 kB │ gzip:  84.92 kB
+dist25/assets/game-gauntlet.js       244.87 kB │ gzip:  39.13 kB
+dist25/assets/kit-challenge.js       253.37 kB │ gzip:  82.19 kB
+dist25/assets/fr-star.js             286.90 kB │ gzip:  97.00 kB
+dist25/assets/fr-volt.js             288.38 kB │ gzip:  97.48 kB
+dist25/assets/fr-gulch.js            290.87 kB │ gzip:  95.40 kB
+dist25/assets/fr-crumb.js            308.03 kB │ gzip: 103.84 kB
+dist25/assets/fr-tide.js             314.52 kB │ gzip: 103.81 kB
+dist25/assets/fr-frost.js            315.74 kB │ gzip: 106.36 kB
+dist25/assets/kit-home.js            316.12 kB │ gzip: 117.38 kB
+dist25/assets/fr-gloom.js            321.32 kB │ gzip: 104.63 kB
+dist25/assets/fr-fold.js             321.58 kB │ gzip: 109.67 kB
+dist25/assets/fr-dune.js             331.93 kB │ gzip: 112.61 kB
+dist25/assets/fr-stomp.js            336.38 kB │ gzip: 112.51 kB
+dist25/assets/kit-battle.js          342.51 kB │ gzip: 123.48 kB
+dist25/assets/fr-realm.js            342.83 kB │ gzip: 109.91 kB
+dist25/assets/fr-fern.js             346.71 kB │ gzip: 114.48 kB
+dist25/assets/fr-cloud.js            349.87 kB │ gzip: 118.37 kB
+dist25/assets/fr-carni.js            356.53 kB │ gzip: 118.71 kB
+dist25/assets/fr-champ.js            382.39 kB │ gzip: 130.16 kB
+dist25/assets/kit-kart.js            414.13 kB │ gzip: 147.92 kB
+dist25/assets/extras.js              620.48 kB │ gzip: 221.06 kB
+dist25/assets/play.js                712.35 kB │ gzip: 239.29 kB
+dist25/assets/three.js               714.65 kB │ gzip: 183.69 kB
+dist25/assets/shows.js             1,018.50 kB │ gzip: 185.73 kB
+dist25/assets/app.js               1,135.51 kB │ gzip: 388.42 kB
+dist25/assets/editor.js            1,353.98 kB │ gzip: 467.40 kB
+dist25/assets/meta.js              1,793.78 kB │ gzip: 388.09 kB
+dist25/assets/meadow.js            2,702.16 kB │ gzip: 941.31 kB
+✓ built in 29.27s
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+52 offline modules 18918184 bytes

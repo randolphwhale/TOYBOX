@@ -1,0 +1,43 @@
+import {mkdirSync} from 'node:fs';
+mkdirSync('../pass28',{recursive:true});
+import {puppeteer} from './lib.mjs';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const p=await b.newPage(),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));await p.setOfflineMode(true);
+ await p.setViewport({width:1200,height:800});
+ await p.goto(pathToFileURL('../Toybox-Builder.html').href+'?notitle');
+ await p.waitForFunction(()=>!!window.app?.editor,{timeout:80000});await p.keyboard.press('Escape');
+ p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
+ const setup=await p.evaluate(async()=>{
+  app.renderer.setAnimationLoop(null);await app.loadPlay();
+  const reg=app.editor.registry,level=await reg.showcaseLevel('meadow:range');
+  await reg.ensureFor(level);app.enterPlay({level});
+  const w=app.world;for(let j=0;j<42;j++)w.update(1/60);
+  app.hud.update(.05);app.renderer.render(app.scene,app.camera);
+  return [w.ctx.firstPerson?.active,w.ctx.equipment.active,w.game.recovery,app.camera.position.toArray()];
+ });
+ console.log(setup);assert.equal(setup[0],true);assert.equal(setup[1],'gallery_carbine');
+ const ret=await p.evaluate(()=>{
+  const el=document.querySelector('.hx-reticle.show'),b=el?.getBoundingClientRect();
+  return b?[b.x+b.width/2,b.y+b.height/2]:null;
+ });
+ console.log('reticle',ret);
+ await p.screenshot({path:'../pass28/range.png'});
+ assert.ok(ret&&Math.abs(ret[0]-600)<2&&Math.abs(ret[1]-400)<2);
+ await p.mouse.click(600,400);
+ await p.waitForFunction(()=>document.pointerLockElement!=null,{timeout:5000});
+ await p.evaluate(()=>app.world.update(1/60));
+ await p.mouse.down();
+ const result=await p.evaluate(()=>{
+  const w=app.world;for(let j=0;j<6;j++)w.update(1/60);w.player.iframes=0;w.player.hurt(1,{reason:'test'});
+  for(let j=0;j<10;j++)w.update(1/60);
+  app.hud.update(.05);app.renderer.render(app.scene,app.camera);
+  return [w.game.hearts,w.game.wound,w.ctx.equipment.clip('gallery_carbine'),app.hud.injury.style.display];
+ });
+ console.log(result,errors);
+ await p.mouse.up();await p.screenshot({path:'../pass28/injury.png'});
+ assert.ok(result[2]<20);assert.equal(result[0],1);assert.equal(result[3],'block');assert.deepEqual(errors,[]);
+}finally{await b.close()}

@@ -1,0 +1,180 @@
+100000 battles (pool finals, 3v3, level 50, AI tier 2, random sets) in 125.5 s (1.25 ms each)
+turns: median 9, p98 20, mean 9.4, reached turn 60: 0.09%, turn-limit 0, draws 0, illegal 0
+
+Move comparison including the unused bench (same 42% and 58% thresholds)
+All-roster low: 0, high: 0
+The original move flags below include only pets that entered combat.
+
+highest-winning species:
+name         win    n     z   
+-----------  -----  ----  ----
+Hooplion     55.9%  7341  10.1
+Novatail     55.5%  7596  9.7 
+Stormpuff    55.4%  7537  9.4 
+Lampmoth     55.4%  7588  9.4 
+Halotail     55.0%  7484  8.7 
+Lanternking  54.4%  7370  7.6 
+Bridgetroll  54.3%  7548  7.4 
+Infernimp    54.2%  7513  7.2 
+
+highest-winning moves:
+name          win    n      z    usedWin  uses 
+------------  -----  -----  ---  -------  -----
+Dream Nibble  53.2%  5603   4.7  61.2%    8242 
+Soul Sip      53.1%  5618   4.7  61.3%    8104 
+Cyclone       52.1%  8120   3.9  58.3%    9503 
+Black Hole    52.0%  7530   3.5  58.5%    8112 
+Plasma Lance  52.0%  14470  4.8  57.9%    16810
+Pincer Pinch  51.5%  6242   2.3  57.0%    8088 
+Pulsar        51.5%  5199   2.1  57.4%    5690 
+Aftershock    51.4%  8876   2.7  56.5%    9105 
+
+types:
+name    win    n      z    
+------  -----  -----  -----
+Astral  52.7%  42444  11.1 
+Primal  52.1%  54577  9.6  
+Ember   52.0%  93717  12.0 
+Titan   51.9%  60981  9.6  
+Frost   51.6%  48618  6.9  
+Brine   50.6%  72168  3.5  
+Gale    50.5%  88521  2.9  
+Gloam   49.8%  72934  -0.9 
+Grit    49.8%  61119  -1.0 
+Spark   49.5%  60549  -2.6 
+Bloom   49.4%  83536  -3.3 
+Gear    49.4%  66719  -3.1 
+Sand    48.7%  72507  -6.9 
+Trick   48.3%  83014  -10.1
+Sugar   48.2%  55068  -8.6 
+Paper   47.8%  42426  -9.0 
+
+archetypes (info):
+name       win    n      z    
+---------  -----  -----  -----
+Bruiser    52.7%  60879  13.2 
+Striker    51.5%  61065  7.2  
+Caster     51.4%  42269  5.9  
+Cannon     50.4%  60867  1.9  
+Tank       50.0%  55047  0.0  
+Glass      49.8%  48445  -1.0 
+Pivot      49.3%  60581  -3.2 
+Support    49.2%  48855  -3.4 
+Wall       49.0%  42186  -4.0 
+Ward       48.0%  22150  -6.0 
+Trickster  46.3%  48557  -16.3
+
+dominant (0):
+
+useless (39):
+  move Photosynth Beam: 40.4% of 5586 (z -14.3)
+  move Wild Growth: 41.0% of 2115 (z -8.3)
+  move Compost: 41.4% of 2176 (z -8.1)
+  move Conduct: 41.7% of 5149 (z -11.9)
+  move Lay Live Wire: 41.7% of 2134 (z -7.7)
+  move Hotwire: 41.7% of 2099 (z -7.6)
+  move Sand Flick: 42.0% of 10979 (z -16.8)
+  move Burrow: 41.9% of 6105 (z -12.6)
+  move Sirocco: 41.7% of 2533 (z -8.3)
+  move Tomb Seal: 40.6% of 4313 (z -12.3)
+  move Sands of Time: 41.0% of 2548 (z -9.1)
+  move Spanner Throw: 40.0% of 3924 (z -12.6)
+  move Magnetise: 41.2% of 1703 (z -7.2)
+  move Safety Valve: 41.3% of 2542 (z -8.7)
+  move Trash Talk: 41.6% of 3801 (z -10.4)
+  move Bake Off: 40.7% of 9718 (z -18.4)
+  move Syrup Trap: 40.3% of 3386 (z -11.3)
+  move Sticky Glaze: 40.3% of 4204 (z -12.6)
+  move Sweet Talk: 40.5% of 3401 (z -11.1)
+  move Sugar Rush: 40.5% of 3408 (z -11.1)
+  move Cake Wall: 41.2% of 3838 (z -10.9)
+  move Pass the Plate: 41.5% of 2100 (z -7.8)
+  move Paper Cut: 41.4% of 6738 (z -14.1)
+  move Final Fold: 41.8% of 6864 (z -13.6)
+  move Glue Trap: 41.8% of 3422 (z -9.6)
+  move Recolour: 42.0% of 2147 (z -7.4)
+  move Origami Shift: 40.8% of 2157 (z -8.6)
+  move Tracing Paper: 40.9% of 2155 (z -8.5)
+  move Rewrite: 38.7% of 2137 (z -10.5)
+  move Blueprint: 41.1% of 2104 (z -8.2)
+  move Fine Print: 41.0% of 2147 (z -8.4)
+  move Thousand Cranes: 42.0% of 2168 (z -7.5)
+  move One More Time!: 41.5% of 4819 (z -11.9)
+  move Follow Spot: 41.9% of 5911 (z -12.4)
+  move Limber Up: 41.2% of 5554 (z -13.2)
+  species Mirrormime: 41.7% of 7471 (z -14.3)
+  ability Scout: 43.2% of 3766 (z -8.3)
+  ability Deadpan: 43.9% of 3810 (z -7.5)
+  ability Butterfingers Field: 42.9% of 3763 (z -8.7)
+
+broken (0):
+
+dead (48):
+  Wild Growth: 595 uses (0.039% of moves)
+  Compost: 45 uses (0.003% of moves)
+  Heat Haze: 550 uses (0.036% of moves)
+  Ashfall: 158 uses (0.010% of moves)
+  Phoenix Vow: 345 uses (0.022% of moves)
+  Downpour Call: 720 uses (0.047% of moves)
+  Lay Live Wire: 560 uses (0.036% of moves)
+  Overclock: 691 uses (0.045% of moves)
+  Hotwire: 296 uses (0.019% of moves)
+  Snow In: 464 uses (0.030% of moves)
+  Northern Lights: 175 uses (0.011% of moves)
+  Ice Sculpt: 428 uses (0.028% of moves)
+  Blow Away: 205 uses (0.013% of moves)
+  Clear Skies: 579 uses (0.038% of moves)
+  Eye of the Storm: 522 uses (0.034% of moves)
+  Sands of Time: 367 uses (0.024% of moves)
+  Magnetise: 302 uses (0.020% of moves)
+  Fog Bank: 641 uses (0.042% of moves)
+  Grudge Whisper: 408 uses (0.026% of moves)
+  Last Laugh: 607 uses (0.039% of moves)
+  Bellow: 226 uses (0.015% of moves)
+  Molt: 319 uses (0.021% of moves)
+  Primeval Howl: 765 uses (0.050% of moves)
+  Dig Deep: 608 uses (0.039% of moves)
+  Second Wind: 520 uses (0.034% of moves)
+  Tag Out: 262 uses (0.017% of moves)
+  Soothing Song: 509 uses (0.033% of moves)
+  Spoonful: 247 uses (0.016% of moves)
+  Second Helping: 58 uses (0.004% of moves)
+  Pass the Plate: 119 uses (0.008% of moves)
+  Talisman Line: 410 uses (0.027% of moves)
+  Recolour: 355 uses (0.023% of moves)
+  Origami Shift: 332 uses (0.022% of moves)
+  Tracing Paper: 449 uses (0.029% of moves)
+  Rewrite: 408 uses (0.026% of moves)
+  Flip the Page: 59 uses (0.004% of moves)
+  Blueprint: 54 uses (0.004% of moves)
+  Fine Print: 519 uses (0.034% of moves)
+  Thousand Cranes: 334 uses (0.022% of moves)
+  Unstoppable: 601 uses (0.039% of moves)
+  Grand Finale: 366 uses (0.024% of moves)
+  Trapdoor: 716 uses (0.046% of moves)
+  Hat Trick: 478 uses (0.031% of moves)
+  Misdirect: 427 uses (0.028% of moves)
+  Zero-G: 433 uses (0.028% of moves)
+  Gravity Flip: 116 uses (0.008% of moves)
+  Eclipse: 234 uses (0.015% of moves)
+  Tractor Beam: 224 uses (0.015% of moves)
+
+warn (0):
+
+[w3_battle_engine.sim] WARN: 100000/100000 battles ok; median 9 turns (p98 20); dominant 0, useless 39, broken 0, dead 48, loops/errors 0
+top offenders:
+  - move Photosynth Beam: 40.4% of 5586 (z -14.3)
+  - move Wild Growth: 41.0% of 2115 (z -8.3)
+  - move Compost: 41.4% of 2176 (z -8.1)
+  - move Conduct: 41.7% of 5149 (z -11.9)
+  - move Lay Live Wire: 41.7% of 2134 (z -7.7)
+  - move Hotwire: 41.7% of 2099 (z -7.6)
+  - move Sand Flick: 42.0% of 10979 (z -16.8)
+  - move Burrow: 41.9% of 6105 (z -12.6)
+  - move Sirocco: 41.7% of 2533 (z -8.3)
+  - move Tomb Seal: 40.6% of 4313 (z -12.3)
+  - move Sands of Time: 41.0% of 2548 (z -9.1)
+  - move Spanner Throw: 40.0% of 3924 (z -12.6)
+  - move Magnetise: 41.2% of 1703 (z -7.2)
+  - move Safety Valve: 41.3% of 2542 (z -8.7)
+  - move Trash Talk: 41.6% of 3801 (z -10.4)

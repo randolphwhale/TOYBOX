@@ -1,0 +1,99 @@
+import {node,button,select,studio} from '../AreaStudio.js';
+import {SPECIES_LIST,MOVES,MOVE_LIST,learnset,suggestMoves} from '../../kits/battle/engine/index.js';
+
+export function editLessons(game,save){
+ const evo=structuredClone(game.options.evolutions||{});
+ const tables=structuredClone(game.options.learnsets||{});
+ const species=[...SPECIES_LIST].sort((a,b)=>a.name.localeCompare(b.name));
+ const all=[...MOVE_LIST].sort((a,b)=>a.name.localeCompare(b.name));
+ let sp=species.find(a=>tables[a.id])||species[0],level=5,chosen=all[0],filter='',editing=-1,lv=1;
+ const {main,nav,note}=studio('Pet moves',()=>{
+  for(const a of species)if(tables[a.id]&&!tables[a.id].some(e=>e.lv===1&&MOVES[e.id]))throw Error(a.name+' needs at least one move at level 1.');
+  if(Object.keys(evo).length)game.options.evolutions=evo;else delete game.options.evolutions;
+  if(Object.keys(tables).length)game.options.learnsets=tables;else delete game.options.learnsets;
+  save();
+ });
+ const search=node('input');search.type='search';search.placeholder='Find a species or type';search.setAttribute('aria-label','Find a species');
+ const picker=node('select');picker.setAttribute('aria-label','Pet species');picker.style.flex='1';
+ const count=node('small');nav.append(search,picker,count);
+ function options(){
+  const q=search.value.trim().toLowerCase();
+  const list=species.filter(a=>[a.name,...a.types].join(' ').toLowerCase().includes(q));
+  picker.replaceChildren(...list.map(a=>new Option((tables[a.id]?'★ ':'')+a.name+' · '+a.types.join(' / '),a.id)));
+  if(list.includes(sp))picker.value=sp.id;
+  count.textContent=list.length+' species';
+  return list;
+ }
+ search.oninput=()=>{const l=options();if(l.length){sp=l.find(a=>a.id===picker.value)||l[0];editing=-1;draw()}else main.replaceChildren(node('p','No matches. Try another name or type.'))};
+ picker.onchange=()=>{sp=species.find(a=>a.id===picker.value);editing=-1;draw()};
+ function number(v,label,set){
+  const el=node('input');el.type='number';el.value=v;el.min=1;el.max=50;el.style.width='68px';el.setAttribute('aria-label',label);
+  el.onchange=()=>{el.value=Math.min(50,Math.max(1,Math.round(+el.value||1)));set(+el.value)};return el;
+ }
+ function draw(){
+  const rows=structuredClone(tables[sp.id]||learnset(sp.id));
+  const commit=()=>{tables[sp.id]=rows.sort((a,b)=>a.lv-b.lv);editing=-1;options();draw()};
+  main.replaceChildren();
+  for(const path of sp.evolves||[]){
+   const line=node('div'),target=species.find(s=>s.id===path.to);
+   const val=evo[sp.id]?.[path.to];
+   const opts=[['default','Default · Lv '+path.lv],['off','Never'],...Array.from({length:50},(_,i)=>[String(i+1),'Level '+(i+1)])];
+   line.append(node('span','Evolve into '+(target?.name||path.to)+(path.branch?' · '+path.branch:'')),select(opts,val===false?'off':String(val??'default'),v=>{
+    const route=evo[sp.id]||={};
+    if(v==='default')delete route[path.to];else route[path.to]=v==='off'?false:+v;
+    if(!Object.keys(route).length)delete evo[sp.id];
+   }));
+   main.append(line);
+  }
+  const top=node('div'),preview=node('p');
+  const refresh=()=>{
+   const moves=suggestMoves(sp.id,level,0,tables);
+   preview.textContent=moves.map(id=>MOVES[id].name).join('   ·   ')||'No moves yet';
+   if(moves.length&&!moves.some(id=>MOVES[id].damaging))preview.textContent+='   •   No damaging move';
+  };
+  top.append(node('h3',sp.name),node('small','New pet at level'),number(level,'Preview level',x=>{level=x;refresh()}),button('Restore species',()=>{delete evo[sp.id];delete tables[sp.id];editing=-1;options();draw()}));
+  refresh();main.append(top,preview);
+  const copy=node('details');copy.append(node('summary','Borrow another species’ move list'));
+  const source=node('select');source.setAttribute('aria-label','Source species');
+  for(const other of species)if(other!==sp)source.add(new Option(other.name,other.id));
+  const use=button('Copy list',()=>{
+   const list=structuredClone(tables[source.value]||learnset(source.value));
+   rows.splice(0,rows.length,...list);commit();
+  });
+  copy.append(source,use,node('small','Replaces the displayed list. The original species stays unchanged. Cancel the editor to discard unsaved edits.'));
+  main.append(copy);
+  const box=node('div'),find=node('input'),choices=node('select'),desc=node('p');
+  box.style.cssText='padding:12px;background:#dceaff;border-radius:14px';
+  find.type='search';find.placeholder='Find move';find.value=filter;find.setAttribute('aria-label','Search moves');find.style.width='155px';
+  choices.style.cssText='flex:1;min-width:150px';choices.setAttribute('aria-label','Choose move');
+  const apply=button(editing<0?'Add move':'Replace',()=>{
+   if(!chosen)return;
+   if(rows.some((e,i)=>e.id===chosen.id&&i!==editing)){note.textContent='Already in the list. Edit its level below.';return}
+   rows[editing<0?rows.length:editing]={lv,id:chosen.id};filter='';commit();
+  },'selected');
+  const describe=()=>{chosen=MOVES[choices.value];apply.disabled=!chosen;desc.textContent=chosen?[chosen.type,chosen.power?'Power '+chosen.power:'Status',chosen.pp+' PP',chosen.desc].filter(Boolean).join(' · '):'No matching moves'};
+  find.oninput=()=>{
+   filter=find.value;
+   const results=all.filter(m=>(m.name+' '+m.type).toLowerCase().includes(filter.trim().toLowerCase()));
+   choices.replaceChildren(...results.map(m=>new Option(m.name,m.id)));
+   if(results.includes(chosen))choices.value=chosen.id;
+   describe();
+  };
+  choices.onchange=describe;find.oninput();
+  box.append(find,choices,number(lv,'Learn at level',n=>lv=n),apply,desc);
+  if(editing>=0)box.append(button('Cancel replacement',()=>{editing=-1;draw()}));
+  main.append(box,node('p','Custom species start with their latest four moves. Existing pets keep their moves and learn future ones. Explicit trainer moves take priority.'));
+  rows.forEach((e,i)=>{
+   const m=MOVES[e.id];if(!m)return;
+   const line=node('div');line.style.cssText='padding:7px 10px;background:white;border-radius:12px';
+   const label=node('span',m.name);label.style.cssText='flex:1;min-width:112px;overflow-wrap:anywhere';
+   label.append(node('small',m.type+' · '+(m.power||'Status')+' · '+m.pp+' PP'));
+   const up=button('↑',()=>{[rows[i-1],rows[i]]=[rows[i],rows[i-1]];commit()});
+   up.disabled=rows[i-1]?.lv!==e.lv;up.title='Move earlier at this level';up.setAttribute('aria-label','Move '+m.name+' earlier');
+   line.append(node('small','Lv'),number(e.lv,m.name+' level',n=>{e.lv=n;commit()}),label,up,button('Edit',()=>{editing=i;lv=e.lv;chosen=m;filter='';draw();main.querySelector('input[type=search]').focus()}),button('Remove',()=>{rows.splice(i,1);commit()},'remove'));
+   main.append(line);
+  });
+  note.textContent=rows.some(e=>e.lv===1)?Object.keys(tables).length+' custom species · Changes apply to this game only.':'Add a level 1 move before saving.';
+ }
+ options();draw();
+}

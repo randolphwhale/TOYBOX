@@ -1,0 +1,50 @@
+import {mkdirSync} from 'node:fs';
+mkdirSync('../pass31',{recursive:true});
+import {puppeteer} from './lib.mjs';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const p=await b.newPage(),errors=[];
+ p.on('pageerror',e=>{console.log(e.stack);errors.push(e.message)});await p.setOfflineMode(true);
+ await p.setViewport({width:1200,height:800});
+ await p.goto(pathToFileURL('../Toybox-Builder.html').href+'?notitle');
+ await p.waitForFunction(()=>!!window.app?.editor,{timeout:80000});await p.keyboard.press('Escape');
+ p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
+ const click=async t=>{await p.waitForFunction(txt=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===txt&&b.offsetWidth),{timeout:9000},t);await p.evaluate(txt=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===txt&&b.offsetWidth).click(),t)};
+ await p.evaluate(()=>{const b=window.__tbGameBoard;b.newGame('blank');b.openGameBoard(app.editor,{sheet:'settings'})});
+ await click('Story paths…');await click('Use The last ferry');
+ await p.screenshot({path:'../pass31/author.png'});
+ await click('Apply changes');
+ const preview=await p.evaluate(()=>{const b=window.__tbGameBoard;return b.currentGame().options.threads});
+ assert.equal(preview.scenes.length,7);
+ await p.reload();await p.waitForFunction(()=>!!window.app?.editor,{timeout:80000});await p.keyboard.press('Escape');
+ console.log('story saved');
+ const result=await p.evaluate(async book=>{
+  app.renderer.setAnimationLoop(null);await app.loadPlay();
+  const reg=app.editor.registry,level=await reg.showcaseLevel('meadow:range');
+  level.ext.view={possession:true};level.ext.threadPreview=book;
+  level.parts=level.parts.filter(p=>!p.type.startsWith('gear_'));
+  level.parts.push({type:'enemy_flyer',id:'guest',pos:[0,1,-.6],scale:[1,1,1],yaw:0,rot:0,props:{swoop:false,radius:0}});
+  await reg.ensureFor(level);app.enterPlay({level});
+  const w=app.world;for(let j=0;j<10;j++)w.update(1/60);
+  app.pauseGame();
+  return [w.ctx.borrow!=null,app.pause.storyBtn.textContent];
+ },preview);console.log(result);
+ await click('Story •');await click('Nell  ·  The last ferry');
+ await p.screenshot({path:'../pass31/reader.png'});
+ await click('Send the medicine');await click('Stay until dawn');await click('Watch the sunrise');
+ console.log(await p.evaluate(()=>document.querySelector('.tbThreads').innerText));
+ assert.ok(await p.evaluate(()=>app.world.ctx.save.getFlag('read.light')));
+ await p.evaluate(()=>document.querySelector('.tbThreads header button').click());
+ await p.evaluate(()=>app.pause.resume());
+ await p.keyboard.down('ShiftLeft');await p.keyboard.down('e');
+ const host=await p.evaluate(()=>{
+  const w=app.world;
+  for(let j=0;j<10;j++)w.update(1/60);
+  app.hud.update(.05);app.renderer.render(app.scene,app.camera);
+  return [w.borrow.host?.part.type,w.player.hiddenExt,app.hud.formCard.innerText,w.input.crouch.held,w.input.action.held];
+ });console.log(host,errors);
+ await p.screenshot({path:'../pass31/host.png'});
+ assert.equal(host[0],'enemy_flyer');assert.ok(host[1]);assert.deepEqual(errors,[]);
+}finally{await b.close()}

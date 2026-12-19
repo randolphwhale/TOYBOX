@@ -1,0 +1,21 @@
+bosses 49 enemy_boss,enemy_golem,boss_core,meadow_boss_bumblemum,meadow_boss_rootsnap,meadow_boss_wobbleton,meadow_boss_strawgantua,star_warden_halo,star_hollow_moon,realm_ser_cinder,realm_wyrm_emberjaw,realm_gatewarden_brannoc,realm_vault_mimic,realm_hollow_king,tide_bosun_barnaby,tide_drowned_dreadnought,gulch_boiler_twins,gulch_boiler_twin_b,gulch_iron_baron,gulch_inspector_gage,gulch_overland_juggernaut,gloom_the_grandfather,gloom_madame_cobwebb,volt_mecha_bouncer,volt_power_node,volt_overlord_mainframe,volt_dj_overdrive,volt_midnight_express,champ_unbeaten_mascot,champ_maestro_riposte,crumb_fridge_yeti,crumb_head_chef,dune_sphinx_of_riddles,dune_pharaoh_solstice,dune_sundial_sentinel,dune_dune_leviathan,stomp_crank_walker,stomp_titan_bot_five,stomp_boss_gridlock,stomp_boss_minim,stomp_boss_mega_mungo,carni_carousel_cavalry,carni_ringmaster_overwind,carni_maestro_metronome,carni_madame_auguri,cloud_quartermaster_squall,cloud_admiral_cumulo,cloud_captain_petrel,cloud_headmaster_nimbostratus
+stage carni_carousel_cavalry 7 undefined  
+boss carni_carousel_cavalry 1.5707963267948966 16 16 true true 0 play
+stage carni_ringmaster_overwind 24 undefined 0,1,2 
+boss carni_ringmaster_overwind 1.5707963267948966 16 22.55 true true 6 intro,walk,whip,rundown,hat,hop,bombs,call,dash
+stage carni_maestro_metronome 6 undefined 0,1,2 
+boss carni_maestro_metronome 1.5707963267948966 16 16 true true 0 fight
+stage carni_madame_auguri 6 undefined  
+boss carni_madame_auguri 1.5707963267948966 16 16 true true 0 deal,play,open
+stage cloud_quartermaster_squall 10 undefined  
+boss cloud_quartermaster_squall 1.5707963267948966 16 23.57 true true 6 duel,slash,guard,crouch,leap,gale
+stage cloud_admiral_cumulo 14 undefined fortress,board 
+boss cloud_admiral_cumulo 1.5707963267948966 15.99 16.57 true true 7 wait,taunt,stalk,thunder,cleave
+mast 480 [ 31.607137980931075, -8.786513493541566, 15.944344299677594 ] [ 31.607137980931075, -8.786513493541579, 20.54434429967762 ] false
+mast 480 [ 14.0870871134327, -1.328692591024538, 16.07790523558417 ] [ 14.0870871134327, -1.328692591024538, 20.6779052355842 ] false
+mast 480 [ 29.305774905636223, 10.11520608456614, 15.975542127592421 ] [ 29.305774905636223, 10.115206084566143, 20.57554212759245 ] false
+stage cloud_captain_petrel 8 undefined convoy,duel 
+boss cloud_captain_petrel 1.5707963267948966 16 17.9 true true 25 wait,convoy,taunt,duel,volley,lunge
+stage cloud_headmaster_nimbostratus 9 undefined  
+boss cloud_headmaster_nimbostratus 1.5707963267948966 16 21.25 true true 0 setup,trial
+boss outliers 0

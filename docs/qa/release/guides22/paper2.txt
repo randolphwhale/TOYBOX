@@ -1,0 +1,2 @@
+move,pairs,win_with,win_without,gained,lost,uses_in_battles,delta_pp,paired_z
+Paper Cut,5000,2294,2376,250,332,1472,-1.64,-3.40

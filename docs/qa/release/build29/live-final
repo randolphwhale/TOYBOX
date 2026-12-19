@@ -1,0 +1,21 @@
+story saved
+[ true, 'Story •' ]
+Story
+Close
+Mercy 15
+Bram and Nell 10
+Ending • A light across the water
+Conversations
+Bram & Nell · Letters from the bay
+Memories
+The last ferry
+The empty pier
+A light across the water
+[
+  'enemy_flyer',
+  true,
+  'Flit\n' +
+    'Move     Jump / crouch • Rise / dive     Attack • Swoop     Interact • Hop out',
+  true,
+  true
+] []

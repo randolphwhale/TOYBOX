@@ -1,0 +1,4 @@
+{"mode":"line","min":-0.00482998976720105,"max":6.004829989769331}
+{"mode":"both","min":-3,"max":3}
+{"mode":"pace","min":-3,"max":3}
+{ runs: 360, checks: 1440, skips: 0, failures: 0 } []

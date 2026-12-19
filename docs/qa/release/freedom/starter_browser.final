@@ -1,0 +1,35 @@
+empty {
+  pos: [ 0, 1.25, 5.9999 ],
+  near: 'bt_starter',
+  last: 1.799999999999996,
+  registered: 1,
+  picker: 0,
+  party: 0
+}
+wild 1280 [ 5, 0, [] ]
+wild 800 [ 5, 0, [] ]
+wild 1024 [ 5, 0, [] ]
+moves 1280 [ 4, 0, [] ]
+moves 800 [ 4, 0, [] ]
+moves 1024 [ 4, 0, [] ]
+PASS empty
+sample {
+  pos: [ 0, 1.25, 5.9999 ],
+  near: 'bt_starter',
+  last: 1.799999999999996,
+  registered: 2,
+  picker: 0,
+  party: 0
+}
+PASS sample
+lab {
+  pos: [ 0, 1.25, 7.933333333333355 ],
+  near: 'bt_starter',
+  last: 1.799999999999996,
+  registered: 7,
+  picker: 0,
+  party: 0,
+  locked: true
+}
+PASS lab
+PASS cold vendor [ [ 'rpg:fish_pie', 'gear_star_pip_blaster' ], true ]

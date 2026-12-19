@@ -1,0 +1,30 @@
+bosses 49 enemy_boss,enemy_golem,boss_core,meadow_boss_bumblemum,meadow_boss_rootsnap,meadow_boss_wobbleton,meadow_boss_strawgantua,star_warden_halo,star_hollow_moon,realm_ser_cinder,realm_wyrm_emberjaw,realm_gatewarden_brannoc,realm_vault_mimic,realm_hollow_king,tide_bosun_barnaby,tide_drowned_dreadnought,gulch_boiler_twins,gulch_boiler_twin_b,gulch_iron_baron,gulch_inspector_gage,gulch_overland_juggernaut,gloom_the_grandfather,gloom_madame_cobwebb,volt_mecha_bouncer,volt_power_node,volt_overlord_mainframe,volt_dj_overdrive,volt_midnight_express,champ_unbeaten_mascot,champ_maestro_riposte,crumb_fridge_yeti,crumb_head_chef,dune_sphinx_of_riddles,dune_pharaoh_solstice,dune_sundial_sentinel,dune_dune_leviathan,stomp_crank_walker,stomp_titan_bot_five,stomp_boss_gridlock,stomp_boss_minim,stomp_boss_mega_mungo,carni_carousel_cavalry,carni_ringmaster_overwind,carni_maestro_metronome,carni_madame_auguri,cloud_quartermaster_squall,cloud_admiral_cumulo,cloud_captain_petrel,cloud_headmaster_nimbostratus
+stage gulch_boiler_twins 5 undefined  
+boss gulch_boiler_twins 1.5707963267948966 16 16.66 true true 80 walk,vent,cool
+stage gulch_boiler_twin_b 5 undefined  
+boss gulch_boiler_twin_b 1.5707963267948966 16 16.66 true true 80 walk,vent,cool
+stage gulch_iron_baron 12 undefined 1,2,3 
+boss gulch_iron_baron 1.5707963267948966 16 18.18 true true 102 roar,cannon,rings,aimCharge,charge
+stage gulch_inspector_gage 14 1 1 1-floor_wave,1-bullet_fan,1-charge_lane
+boss gulch_inspector_gage 1.5707963267948966 16 16.95 true true 10 intro
+stage gulch_overland_juggernaut 36 3 1,2,3 1-charge_lane,1-floor_wave,2-charge_lane,2-floor_wave,3-charge_lane,3-floor_wave
+boss gulch_overland_juggernaut 1.5707963267948966 16 18.2 true true 0 intro
+stage gloom_the_grandfather 24 3 1,2,3 1-sweep_beam,1-floor_wave,1-slam_ring,2-sweep_beam,3-sweep_beam,3-floor_wave,3-slam_ring
+boss gloom_the_grandfather 1.5707963267948966 16 16.02 true true 0 intro
+stage gloom_madame_cobwebb 16 2 1,2 1-summon_adds,1-ceiling_drop,2-summon_adds,2-ceiling_drop,2-bullet_fan
+boss gloom_madame_cobwebb 1.5707963267948966 16 16.02 true true 7 intro
+stage volt_mecha_bouncer 10 undefined  
+boss volt_mecha_bouncer 1.5707963267948966 16 20.35 true true 0 stare,charge,dazed,jump,recover
+stage volt_power_node undefined undefined  
+boss volt_power_node 1.5707963267948966 16 16 true true 0 idle
+stage volt_overlord_mainframe 12 undefined 0,1,2 
+boss volt_overlord_mainframe 1.5707963267948966 16 16 true true 1 idle
+stage volt_dj_overdrive 16 2 1,2 1-laser_grid,1-floor_wave,1-sweep_beam,2-laser_grid,2-floor_wave,2-sweep_beam
+boss volt_dj_overdrive 1.5707963267948966 16 16.02 true true 0 intro
+stage volt_midnight_express 34 3 1,2,3 1-charge_lane,1-laser_grid,1-slam_ring,2-charge_lane,2-laser_grid,2-slam_ring,3-charge_lane,3-laser_grid,3-slam_ring
+boss volt_midnight_express 1.5707963267948966 16 18.01 true true 0 intro
+stage champ_unbeaten_mascot 14 1 1 1-homing_orb,1-bullet_fan,1-slam_ring
+boss champ_unbeaten_mascot 1.5707963267948966 16 16.02 true true 18 intro
+stage champ_maestro_riposte 30 3 1,2,3 1-charge_lane,1-grab_throw,2-charge_lane,2-grab_throw,3-charge_lane,3-grab_throw
+boss champ_maestro_riposte 1.5707963267948966 16 18.01 true true 0 intro
+boss outliers 0

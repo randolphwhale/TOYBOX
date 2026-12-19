@@ -1,0 +1,186 @@
+100000 battles (pool both, 3v3, level 50, AI tier 2, random sets) in 121.0 s (1.21 ms each)
+turns: median 9, p98 18, mean 9.3, reached turn 60: 0.12%, turn-limit 0, draws 0, illegal 0
+
+Move comparison including the unused bench (same 42% and 58% thresholds)
+All-roster low: 0, high: 0
+The original move flags below include only pets that entered combat.
+
+highest-winning species:
+name         win    n     z   
+-----------  -----  ----  ----
+Shylight     60.8%  4700  14.8
+Crumplet     60.7%  9460  20.8
+Cragmot      59.1%  4739  12.6
+Swarmlet     58.2%  4734  11.3
+Hooplion     56.3%  3703  7.6 
+Lanternking  55.8%  3738  7.0 
+Novatail     55.7%  3764  7.0 
+Halotail     55.7%  3725  6.9 
+
+highest-winning moves:
+name          win    n     z    usedWin  uses
+------------  -----  ----  ---  -------  ----
+Soul Sip      54.4%  2798  4.7  63.2%    4051
+Dream Nibble  53.4%  2848  3.6  61.0%    4273
+Pulsar        51.9%  2575  2.0  58.0%    2831
+Plasma Lance  51.9%  7237  3.3  58.0%    8494
+Black Hole    51.9%  3666  2.3  57.6%    3918
+Last Laugh    51.8%  1026  1.1  57.5%    297 
+Aftershock    51.6%  4448  2.1  56.9%    4596
+Cyclone       51.5%  4058  1.9  58.2%    4752
+
+types:
+name    win    n      z   
+------  -----  -----  ----
+Astral  52.9%  21063  8.5 
+Ember   52.1%  46678  9.0 
+Titan   52.0%  30416  7.1 
+Primal  52.0%  27267  6.6 
+Frost   51.8%  24279  5.6 
+Gale    50.4%  44328  1.8 
+Brine   50.4%  36139  1.5 
+Gloam   50.0%  36438  -0.1
+Grit    49.8%  30775  -0.5
+Bloom   49.4%  41869  -2.4
+Spark   49.3%  30377  -2.4
+Gear    49.2%  33254  -2.8
+Sand    48.6%  36134  -5.5
+Trick   48.2%  41626  -7.4
+Sugar   48.1%  27582  -6.4
+Paper   47.8%  21151  -6.4
+
+archetypes (info):
+name       win    n      z    
+---------  -----  -----  -----
+Bruiser    52.7%  30385  9.4  
+Striker    51.5%  30612  5.1  
+Caster     51.4%  21105  4.0  
+Cannon     50.4%  30432  1.5  
+Tank       50.2%  27557  0.8  
+Glass      49.9%  24098  -0.5 
+Pivot      49.4%  30315  -1.9 
+Support    49.3%  24388  -2.3 
+Wall       48.9%  21095  -3.2 
+Ward       47.7%  11070  -4.8 
+Trickster  46.0%  24350  -12.6
+
+dominant (0):
+
+useless (38):
+  move Photosynth Beam: 40.3% of 2776 (z -10.2)
+  move Wild Growth: 41.5% of 1047 (z -5.5)
+  move Bramble Coat: 41.9% of 1017 (z -5.2)
+  move Compost: 40.3% of 1069 (z -6.3)
+  move Downpour Call: 41.8% of 1267 (z -5.9)
+  move Conduct: 41.5% of 2619 (z -8.7)
+  move Coil Up: 41.7% of 1859 (z -7.2)
+  move Sand Flick: 41.9% of 5368 (z -11.8)
+  move Burrow: 40.4% of 3017 (z -10.6)
+  move Sirocco: 39.9% of 1262 (z -7.1)
+  move Mirage: 41.8% of 2126 (z -7.6)
+  move Tomb Seal: 39.7% of 2156 (z -9.6)
+  move Sands of Time: 38.8% of 1260 (z -7.9)
+  move Bolt Cutter: 41.3% of 1934 (z -7.7)
+  move Spanner Throw: 39.8% of 1948 (z -9.0)
+  move Safety Valve: 39.3% of 1270 (z -7.6)
+  move Rattle Chains: 41.9% of 2322 (z -7.8)
+  move Iron Will: 42.0% of 2163 (z -7.5)
+  move Bake Off: 40.9% of 4869 (z -12.7)
+  move Syrup Trap: 39.7% of 1707 (z -8.5)
+  move Sticky Glaze: 40.8% of 2086 (z -8.4)
+  move Sugar Rush: 39.5% of 1724 (z -8.7)
+  move Cake Wall: 41.7% of 1921 (z -7.3)
+  move Paper Cut: 41.4% of 3384 (z -10.0)
+  move Crease: 42.0% of 1334 (z -5.9)
+  move Talisman Line: 40.2% of 1061 (z -6.4)
+  move Origami Shift: 39.6% of 1053 (z -6.7)
+  move Tracing Paper: 41.2% of 1049 (z -5.7)
+  move Rewrite: 39.8% of 1081 (z -6.7)
+  move Flip the Page: 41.6% of 1035 (z -5.4)
+  move Fine Print: 40.1% of 1071 (z -6.4)
+  move Thousand Cranes: 41.3% of 1081 (z -5.7)
+  move Limber Up: 41.8% of 2865 (z -8.8)
+  species Fortunesnap: 42.5% of 3798 (z -9.2)
+  species Mirrormime: 41.0% of 3730 (z -10.9)
+  ability Scout: 43.5% of 1883 (z -5.6)
+  ability Magpie: 44.0% of 5476 (z -8.9)
+  ability Butterfingers Field: 42.7% of 1876 (z -6.3)
+
+broken (0):
+
+dead (48):
+  Wild Growth: 309 uses (0.040% of moves)
+  Compost: 24 uses (0.003% of moves)
+  Heat Haze: 281 uses (0.037% of moves)
+  Ashfall: 77 uses (0.010% of moves)
+  Phoenix Vow: 188 uses (0.024% of moves)
+  Downpour Call: 357 uses (0.046% of moves)
+  Lay Live Wire: 274 uses (0.036% of moves)
+  Overclock: 353 uses (0.046% of moves)
+  Hotwire: 144 uses (0.019% of moves)
+  Snow In: 236 uses (0.031% of moves)
+  Northern Lights: 84 uses (0.011% of moves)
+  Ice Sculpt: 212 uses (0.028% of moves)
+  Blow Away: 97 uses (0.013% of moves)
+  Clear Skies: 273 uses (0.035% of moves)
+  Eye of the Storm: 267 uses (0.035% of moves)
+  Sands of Time: 187 uses (0.024% of moves)
+  Magnetise: 158 uses (0.021% of moves)
+  Fog Bank: 322 uses (0.042% of moves)
+  Grudge Whisper: 187 uses (0.024% of moves)
+  Last Laugh: 297 uses (0.039% of moves)
+  Bellow: 112 uses (0.015% of moves)
+  Molt: 159 uses (0.021% of moves)
+  Primeval Howl: 351 uses (0.046% of moves)
+  Dig Deep: 302 uses (0.039% of moves)
+  Second Wind: 251 uses (0.033% of moves)
+  Tag Out: 130 uses (0.017% of moves)
+  Soothing Song: 282 uses (0.037% of moves)
+  Spoonful: 135 uses (0.018% of moves)
+  Second Helping: 33 uses (0.004% of moves)
+  Pass the Plate: 57 uses (0.007% of moves)
+  Talisman Line: 220 uses (0.029% of moves)
+  Recolour: 187 uses (0.024% of moves)
+  Origami Shift: 144 uses (0.019% of moves)
+  Tracing Paper: 202 uses (0.026% of moves)
+  Rewrite: 201 uses (0.026% of moves)
+  Flip the Page: 30 uses (0.004% of moves)
+  Blueprint: 29 uses (0.004% of moves)
+  Fine Print: 217 uses (0.028% of moves)
+  Thousand Cranes: 135 uses (0.018% of moves)
+  Unstoppable: 294 uses (0.038% of moves)
+  Grand Finale: 192 uses (0.025% of moves)
+  Trapdoor: 359 uses (0.047% of moves)
+  Hat Trick: 223 uses (0.029% of moves)
+  Misdirect: 211 uses (0.027% of moves)
+  Zero-G: 238 uses (0.031% of moves)
+  Gravity Flip: 68 uses (0.009% of moves)
+  Eclipse: 111 uses (0.014% of moves)
+  Tractor Beam: 103 uses (0.013% of moves)
+
+warn (7):
+  species Swarmlet (bases) over 57% but not significant: 58.2% of 4734
+  early-stage species Shylight (bases): 60.8% of 4700 (z 14.8)
+  early-stage species Cragmot (bases): 59.1% of 4739 (z 12.6)
+  early-stage species Crumplet (starters): 60.7% of 9460 (z 20.8)
+  early-stage useless species Gobbin (bases): 41.5% of 4713 (z -11.7)
+  early-stage useless species Canopip (starters): 42.9% of 9382 (z -13.7)
+  early-stage useless species Sunwisp (bases): 42.6% of 4769 (z -10.2)
+
+[w3_battle_engine.sim] WARN: 100000/100000 battles ok; median 9 turns (p98 18); dominant 0, useless 38, broken 0, dead 48, loops/errors 0
+top offenders:
+  - move Photosynth Beam: 40.3% of 2776 (z -10.2)
+  - move Wild Growth: 41.5% of 1047 (z -5.5)
+  - move Bramble Coat: 41.9% of 1017 (z -5.2)
+  - move Compost: 40.3% of 1069 (z -6.3)
+  - move Downpour Call: 41.8% of 1267 (z -5.9)
+  - move Conduct: 41.5% of 2619 (z -8.7)
+  - move Coil Up: 41.7% of 1859 (z -7.2)
+  - move Sand Flick: 41.9% of 5368 (z -11.8)
+  - move Burrow: 40.4% of 3017 (z -10.6)
+  - move Sirocco: 39.9% of 1262 (z -7.1)
+  - move Mirage: 41.8% of 2126 (z -7.6)
+  - move Tomb Seal: 39.7% of 2156 (z -9.6)
+  - move Sands of Time: 38.8% of 1260 (z -7.9)
+  - move Bolt Cutter: 41.3% of 1934 (z -7.7)
+  - move Spanner Throw: 39.8% of 1948 (z -9.0)

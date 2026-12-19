@@ -1,0 +1,79 @@
+Foam [[[[0,4,0],2.3]],"jump3",[0,4.808333333333328,0]]
+The Three Seals [
+  true,
+  'dune_sphinx_of_riddles',
+  [ 14.543178527755549, 0.04968969020005165, 6.670344012456829 ],
+  3
+]
+Boss to message gap 48.80000305175781
+The Last Reservoir [
+  true,
+  'dune_dune_leviathan',
+  [ 14.543229893589533, 0.050000000000215206, 6.670417097997989 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Chasing Noon [
+  true,
+  'dune_sundial_sentinel',
+  [ 14.543178527755549, 0.04968969020005165, 6.670344012456829 ],
+  3
+]
+Boss to message gap 31.409378051757812
+The Last Roundabout [
+  true,
+  'carni_carousel_cavalry',
+  [ 14.543178527755856, 0.04968969020032166, 6.67034401245618 ],
+  3
+]
+Boss to message gap 48.80000305175781
+Brass Orbit [
+  true,
+  'carni_maestro_metronome',
+  [ 14.543229893589796, 0.050000000000286704, 6.67041709799749 ],
+  3
+]
+Boss to message gap 31.409378051757812
+After Midnight [
+  true,
+  'carni_ringmaster_overwind',
+  [ 14.54322989358981, 0.05000000000004867, 6.670417097997462 ],
+  3
+]
+Boss to message gap 48.80000305175781
+The Harvest Crown [
+  true,
+  'meadow_boss_strawgantua',
+  [ 14.543178527755533, 0.04968969020005076, 6.670344012456853 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Rush Hour [
+  true,
+  'stomp_boss_gridlock',
+  [ 14.543229893589968, 0.05000000000004867, 6.670417097997124 ],
+  3
+]
+Boss to message gap 31.409378051757812
+King of the Hill [
+  true,
+  'stomp_boss_mega_mungo',
+  [ 14.543178527755533, 0.04968969020005076, 6.670344012456853 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Craterfall [
+  true,
+  'star_hollow_moon',
+  [ 14.543229893589775, 0.05000000000029159, 6.670417097997485 ],
+  3
+]
+Boss to message gap 31.409378051757812
+Last Train Home [
+  true,
+  'volt_midnight_express',
+  [ 10.438940661488582, 0.04969031160284665, 12.12542983728222 ],
+  3
+]
+Boss to message gap 31.409378051757812
+[]

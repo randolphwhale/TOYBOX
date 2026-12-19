@@ -1,0 +1,14 @@
+[
+  'Hop, Skip, Triple',
+  745,
+  false,
+  [ 0, 9.608333333333322, 30.75561666666666 ]
+]
+[
+  'Walls and Ledges',
+  204,
+  false,
+  [ 0, 13.142723949891188, 13.948224640935049 ]
+]
+[ 'Graduation Run', 355, false, [ 0, 8.5, 31.723233333333326 ] ]
+PASS demos and key return

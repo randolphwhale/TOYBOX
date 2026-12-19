@@ -1,0 +1,42 @@
+The Three Seals 8 Read the riddle, stand on its glyph and fire while the Sphinx reels.
+The Last Reservoir 11 Find three bullseyes near the supply crates. Hit one, turn back and shoot the stranded rider.
+Chasing Noon 8 Jump the gold rings. Fire when the sun reaches the glyph.
+The Last Roundabout 8 Jump the charge. Shoot the dizzy horses, then fire at the exposed hub.
+Brass Orbit 8 Jump the baton. Press Interact at the lit gong on the downbeat. Follow the lights. Fire during the stun.
+After Midnight 13 Jump the clock hand. Dodge the act, then fire when the Ringmaster winds down. Follow him between rings.
+The Harvest Crown 16 Leap over the shock wave. Use the stone steps to reach the crown or aim high.
+Rush Hour 21 Break all three signal boxes. Fire at the giant before the lights come back.
+King of the Hill 16 Take the high ground and aim for the crown. Circle back for ammunition.
+Craterfall 21 Move off the dark marks before impact. Jump onto the rocks for a clear shot at the top.
+Last Train Home 16 Break the couplings and unload on the engine. Watch for extra couplings after each phase.
+1 5.9499999999999975 Set(3) { 'A', 'B', 'C' }
+Missed opening restored, no damage or skipped drain
+moon stomp_boss_gridlock 0 intro/1//16/3/false/0 [ 14.62, 0.05, 6.71 ] 3
+moon stomp_boss_gridlock 101 intro/1//16/3/false/1 [ 15.74, -2.96, 4.51 ] 3
+moon stomp_boss_gridlock 248 intro/1//16/0/true/1 [ 18.79, 2.56, 0.16 ] 3
+moon stomp_boss_gridlock 300 intro/1//16/0/true/1 [ 15.66, 3.24, 0.39 ] 3
+moon stomp_boss_gridlock 518 intro/1//16/3/false/1 [ 19.97, 1.49, -3.32 ] 3
+moon stomp_boss_gridlock 600 intro/1//16/3/false/1 [ 15.96, 1.03, -0.48 ] 3
+moon stomp_boss_gridlock 623 intro/1//16/0/true/1 [ 15.69, 3.05, 0.67 ] 3
+moon stomp_boss_gridlock 634 intro/1//12/0/true/1 [ 15.5, 3.53, 1.78 ] 3
+moon stomp_boss_gridlock 656 intro/1//8/0/true/1 [ 15.22, 3.56, 4.36 ] 3
+moon stomp_boss_gridlock 768 intro/1//4/0/true/1 [ 18.7, 1.74, -2.68 ] 3
+moon stomp_boss_gridlock 789 intro/1//0/0/true/1 [ 15.77, 2.06, -1.75 ] 3
+Recovered after missed opening moon stomp_boss_gridlock
+goal moon stomp_boss_gridlock true [ 16.974681638597445, -2.8804933812789946, 3.1325614357382934 ] [ 15.98040145091683, -1.8389404577805817, 2.168102375667091 ]
+win moon stomp_boss_gridlock 0 1 intro false
+column stomp_boss_gridlock 0 intro/1//16/3/false/0 [ 14.62, 0.05, 6.71 ] 3
+column stomp_boss_gridlock 101 intro/1//16/3/false/1 [ 16.34, -3.61, 4.62 ] 3
+column stomp_boss_gridlock 248 intro/1//16/0/true/1 [ 18.63, -2.92, -4.59 ] 3
+column stomp_boss_gridlock 300 intro/1//16/0/true/1 [ 15.22, -0.47, -4.94 ] 3
+column stomp_boss_gridlock 518 intro/1//16/3/false/1 [ 19.52, -4.61, -5.39 ] 3
+column stomp_boss_gridlock 600 intro/1//16/3/false/1 [ 15.63, -7.4, -3.43 ] 3
+column stomp_boss_gridlock 666 intro/1//16/3/false/2 [ 16.26, -7.91, -2.03 ] 2
+column stomp_boss_gridlock 776 intro/1//16/0/true/2 [ 16.65, -4.55, 9.21 ] 3
+column stomp_boss_gridlock 791 intro/1//12/0/true/2 [ 15.05, -5.52, 8.05 ] 3
+column stomp_boss_gridlock 812 intro/1//8/0/true/2 [ 14.6, -7.72, 6.53 ] 3
+column stomp_boss_gridlock 856 intro/1//4/0/true/2 [ 18.67, -10.73, 3.41 ] 3
+column stomp_boss_gridlock 878 intro/1//0/0/true/2 [ 15.78, -10.84, 2.63 ] 3
+Recovered after missed opening column stomp_boss_gridlock
+goal column stomp_boss_gridlock true [ 17.49060588825783, -2.722880883336492, 0.5733284778884093 ] [ 15.980464443229174, -3.833104734149387, 0.7742786245095004 ]
+win column stomp_boss_gridlock 0 1 intro false

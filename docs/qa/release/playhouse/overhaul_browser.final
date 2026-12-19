@@ -1,0 +1,5 @@
+[.WebGL-0xd7406476200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+song [ 'song:tune1', [ 'tune1' ] ]
+kt_gravity_run  7
+route line 10; pitch 90 16; line 22; pitch 90 16; line 30; roll 180 40; line 10
+PASS offline authoring

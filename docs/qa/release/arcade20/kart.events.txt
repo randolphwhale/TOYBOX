@@ -1,0 +1,19 @@
+["Bumper Bowl","balloon","done",[[null,0,3],[null,1,3],[null,1,3],[null,5,3],[null,0,3],[null,1,3]]]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(r.racers.some(x=>x.balloons<r.opts.balloons))
+
+    at file:///workspace/scratch/10ba4bd9a47d/toybox/dev/qa/kart.events.mjs:33:27 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0

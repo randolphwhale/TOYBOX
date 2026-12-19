@@ -1,0 +1,34 @@
+bosses 49 enemy_boss,enemy_golem,boss_core,meadow_boss_bumblemum,meadow_boss_rootsnap,meadow_boss_wobbleton,meadow_boss_strawgantua,star_warden_halo,star_hollow_moon,realm_ser_cinder,realm_wyrm_emberjaw,realm_gatewarden_brannoc,realm_vault_mimic,realm_hollow_king,tide_bosun_barnaby,tide_drowned_dreadnought,gulch_boiler_twins,gulch_boiler_twin_b,gulch_iron_baron,gulch_inspector_gage,gulch_overland_juggernaut,gloom_the_grandfather,gloom_madame_cobwebb,volt_mecha_bouncer,volt_power_node,volt_overlord_mainframe,volt_dj_overdrive,volt_midnight_express,champ_unbeaten_mascot,champ_maestro_riposte,crumb_fridge_yeti,crumb_head_chef,dune_sphinx_of_riddles,dune_pharaoh_solstice,dune_sundial_sentinel,dune_dune_leviathan,stomp_crank_walker,stomp_titan_bot_five,stomp_boss_gridlock,stomp_boss_minim,stomp_boss_mega_mungo,carni_carousel_cavalry,carni_ringmaster_overwind,carni_maestro_metronome,carni_madame_auguri,cloud_quartermaster_squall,cloud_admiral_cumulo,cloud_captain_petrel,cloud_headmaster_nimbostratus
+stage enemy_boss 3 undefined 0,1,2 
+boss enemy_boss 1.5707963267948966 16 19.85 true true 0 roar,walk,chargeWind,charge,recover,jumpWind,jump
+stage enemy_golem 4 undefined 0,1,2 
+boss enemy_golem 1.5707963267948966 16 16 true true 9 roar,walk,slamWind,stuck,pullFree,throwWind,recover
+stage boss_core 24 3 1,2,3 1-grab_throw,1-charge_lane,2-grab_throw,2-charge_lane,3-grab_throw,3-charge_lane
+boss boss_core 1.5707963267948966 16 18.01 true true 0 intro
+stage meadow_boss_bumblemum 14 1 1 1-summon_adds,1-bullet_fan,1-suction_bite
+boss meadow_boss_bumblemum 1.5707963267948966 16 16.02 true true 10 intro
+stage meadow_boss_rootsnap 16 1 1 1-charge_lane,1-burrow_erupt,1-floor_wave
+boss meadow_boss_rootsnap 1.5707963267948966 16 22.61 true true 0 intro
+stage meadow_boss_wobbleton 30 3 1,2,3 1-floor_wave,1-slam_ring,1-summon_adds,2-floor_wave,3-floor_wave,3-slam_ring,3-summon_adds
+boss meadow_boss_wobbleton 1.5707963267948966 16 16.02 true true 0 intro
+stage meadow_boss_strawgantua 36 3 1,2,3 1-slam_ring,1-ceiling_drop,1-floor_wave,2-slam_ring,3-slam_ring,3-ceiling_drop,3-floor_wave
+boss meadow_boss_strawgantua 1.5707963267948966 16 16.02 true true 0 intro
+stage star_warden_halo 14 1 1 1-sweep_beam,1-shield_orbit,1-floor_wave
+boss star_warden_halo 1.5707963267948966 16 16.02 true true 0 intro
+stage star_hollow_moon 30 3 1,2,3 1-ceiling_drop,1-slam_ring,1-summon_adds,2-ceiling_drop,3-ceiling_drop,3-slam_ring,3-summon_adds
+boss star_hollow_moon 1.5707963267948966 16 16.02 true true 0 intro
+stage realm_ser_cinder 14 undefined  
+boss realm_ser_cinder 1.5707963267948966 16 16.31 true true 0 guard
+stage realm_wyrm_emberjaw 16 undefined  
+boss realm_wyrm_emberjaw 1.5707963267948966 16.03 25.53 true true 62 takeoff,fly,lane,descend,ground
+stage realm_gatewarden_brannoc 18 2 1,2 1-charge_lane,1-slam_ring,2-charge_lane,2-slam_ring,2-grab_throw
+boss realm_gatewarden_brannoc 1.5707963267948966 16 18.01 true true 0 intro
+stage realm_vault_mimic 16 2 1,2 1-clone_split,1-homing_orb,1-burrow_erupt,2-clone_split,2-homing_orb,2-burrow_erupt
+boss realm_vault_mimic 1.5707963267948966 16 17.89 true true 35 intro
+stage realm_hollow_king 30 3 1,2,3 1-floor_wave,1-bullet_fan,1-sweep_beam,2-floor_wave,3-floor_wave,3-bullet_fan,3-sweep_beam
+boss realm_hollow_king 1.5707963267948966 16 16.02 true true 14 intro
+stage tide_bosun_barnaby 16 1 1 1-suction_bite,1-wind_push,1-slam_ring,1-lob_barrage
+boss tide_bosun_barnaby 1.5707963267948966 16 16.02 true true 3 intro
+stage tide_drowned_dreadnought 36 3 1,2,3 1-floor_wave,1-lob_barrage,1-ceiling_drop,2-floor_wave,2-lob_barrage,2-ceiling_drop,3-floor_wave,3-lob_barrage
+boss tide_drowned_dreadnought 1.5707963267948966 16 16.02 true true 9 intro
+boss outliers 0

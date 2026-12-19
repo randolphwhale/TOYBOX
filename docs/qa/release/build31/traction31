@@ -1,0 +1,25 @@
+ok conveyor down 1 1.40 0.00
+ok conveyor down 2 1.40 0.00
+ok conveyor up 1 1.42 0.00
+ok conveyor up 2 1.42 0.00
+ok conveyor left 1 1.45 0.00
+ok conveyor left 2 1.45 0.00
+ok conveyor right 1 1.45 0.00
+ok conveyor right 2 1.45 0.00
+ok jelly_bouncer down 1 0.00 22.00
+ok jelly_bouncer down 2 0.00 22.00
+ok jelly_bouncer up 1 0.00 21.68
+ok jelly_bouncer up 2 0.00 21.68
+ok jelly_bouncer left 1 0.00 22.00
+ok jelly_bouncer left 2 0.00 22.00
+ok jelly_bouncer right 1 0.00 22.00
+ok jelly_bouncer right 2 0.00 22.00
+ok trampoline down 1 0.00 18.00
+ok trampoline down 2 0.00 18.00
+ok trampoline up 1 0.00 17.68
+ok trampoline up 2 0.00 17.68
+ok trampoline left 1 0.00 18.00
+ok trampoline left 2 0.00 18.00
+ok trampoline right 1 0.00 18.00
+ok trampoline right 2 0.00 18.00
+errors 0

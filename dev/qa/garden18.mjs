@@ -1,0 +1,41 @@
+import {makeWorld,stubInput,setInput} from './lib.mjs';
+import assert from 'node:assert/strict';
+const p=(type,x,y,z,props={},scale=[1,1,1])=>({type,id:type,scale,pos:[x,y,z],rot:0,yaw:0,props});
+const ant='meadow_cw_leafcutters',jet='meadow_garden_sprinkler',cap='meadow_cw_snoozecap';
+const level=(...parts)=>({version:1,settings:{},parts:[p('start',9,1,9),p('block',0,0,0,{},[40,1,40]),...parts]});
+const w=await makeWorld(level(p(ant,0,1,0),p(jet,10,1,0,{rpm:0,arcs:1}),p(cap,-10,1,0)));
+setInput(w,stubInput());
+const a=w.byId.get(ant),s=w.byId.get(jet),c=w.byId.get(cap),u=w.player;
+for(let i=0;i<5;i++)w.update(1/60);
+u.pos.copy(a.pos);u.pos.y+=1;u.pos.z-=1.49;u.vel.set(0,0,0);
+for(let i=0;i<100;i++){w.update(1/60);if(i%30===0)console.log(i,a.pos.toArray(),u.pos.toArray(),u.grounded,u.body?.ground?.owner?.id)}
+assert.ok(u.grounded&&Math.abs(u.pos.y-1.81)<.02&&Math.abs(a.pos.z-u.pos.z-1.49)<.2);
+a.onStomp(u,w.ctx);
+const stopped=a.pos.clone();for(let i=0;i<50;i++)w.update(1/60);
+assert.ok(stopped.distanceTo(a.pos)<.04);
+for(let i=0;i<130;i++)w.update(1/60);
+assert.ok(stopped.distanceTo(a.pos)>.2);
+const move=(x,y,z)=>{u.ext.set(0,0,0);u.pos.set(10+x,1+y,z);s.step(0);return u.ext.length()};
+console.log('jet',move(4,0,0),move(0,0,4),move(4,2,0),move(4,-4,0));
+console.log('spikes',c.body.height,c.rig.spikes.visible);
+assert.equal(move(4,0,0),6);assert.equal(move(0,0,4),0);assert.equal(move(4,2,0),0);assert.equal(move(4,-4,0),0);
+s.yaw=Math.PI/2;assert.equal(move(0,0,-4),6);assert.equal(move(4,0,0),0);
+c.clockStep(.8,.016);c.animate(.016);assert.ok(!c.rig.spikes.visible);c.clockStep(4,.016);c.animate(.016);assert.ok(c.rig.spikes.visible&&c.body.height>2.3);
+a.onStomp({isPounding:true},w.ctx);assert.ok(a.dead||a.dying);assert.ok(a.colliders.every(q=>!q.enabled));
+w.dispose();
+for(const mode of ['walk','kart','kart_racer']){
+ const w=await makeWorld(level(p('coin',6,1,0,{collectSignal:'go',lockedLook:'hide',rewardSignal:'door',rewardMode:'toggle',takeWhen:'in kart'}),p('cb_foe',0,1,0,{role:'swarm'}),...(mode==='walk'?[]:[p(mode,4,1,0)])));
+ const hero=w.player,e=w.byId.get('cb_foe'),k=w.byId.get(mode),item=w.byId.get('coin');let hits=0;
+ if(k)hero.mount(k);
+ const at=(x,y)=>{hero.pos.set(x,y+(k?.body.height||0),0);k?.pos.set(x,y,0)};
+ item.update(.01,w.ctx);assert.equal(item.spinNode.visible,false);
+ w.signals.set('go',true);at(6,1);item.update(.01,w.ctx);
+ assert.equal(item.collected,mode!=='walk');assert.equal(w.signals.get('door'),!!k);
+ hero.hurt=()=>{hits++;return true};at(1.5,1);
+ e.tele=o=>o.onCommit();e.attack(hero,1.5,w.ctx);assert.equal(hits,0);
+ w._actorContacts(hero);assert.equal(hits,0);
+ at(0,3);w._actorContacts(hero);assert.equal(hits,0);
+ at(k?.body.radius||.35,1);w._actorContacts(hero);assert.equal(hits,1,mode);
+ w.dispose();
+}
+console.log('PASS leaf ride, halt, restart, ground pound, rotated water, cap cycle, gated collectible and worker contact on foot and both karts');

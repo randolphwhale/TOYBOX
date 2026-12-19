@@ -1,0 +1,16 @@
+{
+  first: 9,
+  entities: 2570,
+  meshesIn: 2640,
+  meshesOut: 26,
+  materialsIn: 5,
+  materialsOut: 5,
+  verts: 464338,
+  ms: 50.2,
+  regions: 90,
+  resident: 18,
+  evictions: 18,
+  prefetched: 9,
+  required: 27
+}
+camera turn, unbatch, removal, restart and disposal passed

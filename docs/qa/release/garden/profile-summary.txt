@@ -1,0 +1,3 @@
+Node CPU profile, 750 microsecond sampling interval, profiled run only.
+Approximate self time after 2.3 seconds, milliseconds, excluding descendants.
+13658 [('updateMatrixWorld three.module.js', 1458), ('_substep World.js', 983), ('update partkit.js', 711), ('multiplyMatrices three.module.js', 680), ('_syncColliders World.js', 639), ('root.updateMatrixWorld actorBatch.js', 564), ('animate mech_gauntlet.js', 553), ('place mech_gauntlet.js', 546), (' GameState.js', 424), ('_update World.js', 392), ('_egBuild World.js', 323), ('e.update GameState.js', 317), ('_pack instancing.js', 269), ('update hazards.js', 247)] [(6727, 14, 'animate mech_gauntlet.js'), (6747, 18, 'updateMatrixWorld three.module.js')]

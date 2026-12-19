@@ -1,0 +1,27 @@
+
+F3 aim metrics
+  weapons_D2       n=277 p50=0 p90=0 max=0.03 m
+  weapons_D10      n=273 p50=0 p90=0 max=0.09 m
+  weapons_D40      n=195 p50=0 p90=0 max=1.73 m
+  weapons_bad      0/889
+  weapons_shortHeadingDeg n=93 p50=0 p90=0 max=0.04 m
+  spells_D2        n=17 p50=0 p90=0 max=0 m
+  spells_D10       n=18 p50=0 p90=0.03 max=0.06 m
+  spells_D40       n=12 p50=0 p90=0 max=0.11 m
+  spells_bad       0/53
+  spells_shortHeadingDeg n=6 p50=0 p90=1.22 max=1.22 m
+  spells_placed    n=85 p50=0.63 p90=8.49 max=12.44 m
+  throws_D2        n=12 p50=0.14 p90=0.21 max=0.24 m
+  throws_D10       n=8 p50=0.05 p90=0.08 max=0.08 m
+  throws_D40       n=5 p50=0.03 p90=0.04 max=0.04 m
+  throws_bad       0/36
+  throws_shortHeadingDeg n=11 p50=0 p90=0.56 max=0.99 m
+  craft_D10        n=21 p50=0 p90=0 max=0 m
+  craft_D40        n=16 p50=0 p90=0 max=0 m
+  craft_bad        0/44
+  craft_shortHeadingDeg n=7 p50=0 p90=0.03 max=0.03 m
+  actors_hit       42/42
+  actors_hotReticle 42/42
+  math             13/13
+
+[f3_aim] PASS: every aimed shot passes through the crosshair point

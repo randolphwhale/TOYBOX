@@ -1,0 +1,66 @@
+group  check                                               result  info                                                                           
+-----  --------------------------------------------------  ------  -------------------------------------------------------------------------------
+walk   km: title -> menu                                   PASS    menu                                                                           
+walk   km: menu > play                                     PASS    reached=true screen=games                                                      
+walk   km: Esc from games -> menu                          PASS    menu                                                                           
+walk   km: menu > make                                     PASS    reached=true screen=make                                                       
+walk   km: Esc from make -> menu                           PASS    menu                                                                           
+walk   km: menu > school                                   PASS    reached=true screen=school                                                     
+walk   km: Esc from school -> menu                         PASS    menu                                                                           
+walk   km: menu > sets                                     PASS    reached=true screen=sets                                                       
+walk   km: Esc from sets -> menu                           PASS    menu                                                                           
+walk   km: menu > settings                                 PASS    reached=true screen=settings                                                   
+walk   km: settings tabs with R                            PASS    controls,camera,sound,display,game,data                                        
+walk   km: Esc from settings -> menu                       PASS    menu                                                                           
+walk   km: menu > credits                                  PASS    reached=true screen=credits                                                    
+walk   km: Esc from credits -> menu                        PASS    menu                                                                           
+walk   km: Esc from menu -> title                          PASS    title                                                                          
+walk   th/arrows: title -> menu                            PASS    menu                                                                           
+walk   th/arrows: menu > play                              PASS    reached=true screen=games                                                      
+walk   th/arrows: Esc from games -> menu                   PASS    menu                                                                           
+walk   th/arrows: menu > make                              PASS    reached=true screen=make                                                       
+walk   th/arrows: Esc from make -> menu                    PASS    menu                                                                           
+walk   th/arrows: menu > school                            PASS    reached=true screen=school                                                     
+walk   th/arrows: Esc from school -> menu                  PASS    menu                                                                           
+walk   th/arrows: menu > sets                              PASS    reached=true screen=sets                                                       
+walk   th/arrows: Esc from sets -> menu                    PASS    menu                                                                           
+walk   th/arrows: menu > settings                          PASS    reached=true screen=settings                                                   
+walk   th/arrows: settings tabs with R                     PASS    controls,camera,sound,display,game,data                                        
+walk   th/arrows: Esc from settings -> menu                PASS    menu                                                                           
+walk   th/arrows: menu > credits                           PASS    reached=true screen=credits                                                    
+walk   th/arrows: Esc from credits -> menu                 PASS    menu                                                                           
+walk   th/arrows: Esc from menu -> title                   PASS    title                                                                          
+walk   th/ijkl: title -> menu                              PASS    menu                                                                           
+walk   th/ijkl: menu > play                                PASS    reached=true screen=games                                                      
+walk   th/ijkl: Esc from games -> menu                     PASS    menu                                                                           
+walk   th/ijkl: menu > make                                PASS    reached=true screen=make                                                       
+walk   th/ijkl: Esc from make -> menu                      PASS    menu                                                                           
+walk   th/ijkl: menu > school                              PASS    reached=true screen=school                                                     
+walk   th/ijkl: Esc from school -> menu                    PASS    menu                                                                           
+walk   th/ijkl: menu > sets                                PASS    reached=true screen=sets                                                       
+walk   th/ijkl: Esc from sets -> menu                      PASS    menu                                                                           
+walk   th/ijkl: menu > settings                            PASS    reached=true screen=settings                                                   
+walk   th/ijkl: settings tabs with R                       PASS    controls,camera,sound,display,game,data                                        
+walk   th/ijkl: Esc from settings -> menu                  PASS    menu                                                                           
+walk   th/ijkl: menu > credits                             PASS    reached=true screen=credits                                                    
+walk   th/ijkl: Esc from credits -> menu                   PASS    menu                                                                           
+walk   th/ijkl: Esc from menu -> title                     PASS    title                                                                          
+nav    menu @30fps                                         PASS    tap=1 hold=2/7 back->title                                                     
+nav    menu @60fps                                         PASS    tap=1 hold=2/8 back->title                                                     
+nav    menu @144fps                                        PASS    tap=1 hold=2/8 back->title                                                     
+nav    games @30fps                                        PASS    tap=1 hold=2/7 back->menu                                                      
+nav    games @60fps                                        PASS    tap=1 hold=2/8 back->menu                                                      
+nav    games @144fps                                       PASS    tap=1 hold=2/8 back->menu                                                      
+nav    settings @30fps                                     PASS    tap=1 hold=4/7 back->menu                                                      
+nav    settings @60fps                                     PASS    tap=1 hold=4/8 back->menu                                                      
+nav    settings @144fps                                    PASS    tap=1 hold=4/8 back->menu                                                      
+game   Play -> the game title screen                       PASS    title                                                                          
+game   quit -> back to Game Select                         PASS    games                                                                          
+game   a level of the game runs                            PASS    play                                                                           
+game   pause card shows Settings + Edit level              PASS                                                                                   
+game   pause > Settings overlays the pause card            PASS    {"v":true,"o":true,"s":"settings","top":"front"}                               
+game   Esc -> back to the pause card                       PASS    {"v":false,"top":"pause","pause":true}                                         
+game   Helping Hand: hidden unless offered, switch + skip  PASS    {"none":true,"row":true,"skip0":false,"on":true,"skip1":true,"after":true}     
+game   pause > Edit level -> a maker copy in the editor    PASS    {"id":"gmxtj1cb0cyi","title":"Toybox Grand Prix (my copy)","of":"tb-grandprix"}
+
+[g10_front] PASS: 62/62 checks pass; shots in /tmp/w5a_front/shots

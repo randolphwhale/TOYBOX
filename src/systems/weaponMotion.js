@@ -1,0 +1,48 @@
+import * as THREE from 'three';
+const UP=new THREE.Vector3(0,1,0);
+const axis=new THREE.Vector3();
+export function stretchBand(mesh,x,y,z,x1,y1,z1){
+  axis.set(x1-x,y1-y,z1-z);
+  mesh.position.set((x+x1)*.5,(y+y1)*.5,(z+z1)*.5);
+  mesh.scale.y=axis.length();
+  mesh.quaternion.setFromUnitVectors(UP,axis.normalize());
+}
+export function drawString(group,q){
+  const rig=group.stockDraw;
+  if(!rig)return;
+  const z=rig.sling?-.035-q*.31:.231-q*.44;
+  rig.load.position.z=z;
+  rig.load.visible=rig.sling||q>.01;
+  for(let i=0;i<2;i++){
+    const d=i?1:-1;
+    if(rig.sling)stretchBand(rig.lines[i],d*.132,.177,.1,0,.17,z);
+    else stretchBand(rig.lines[i],0,d*.462,.231,0,0,z);
+  }
+}
+// A single reusable physical timing cue per player, anchored to the moving
+// weapon tip or casting glove. The shrinking outer hoop meets the spark on cue.
+export class WeaponMotion {
+  constructor(root){
+    const g=this.group=new THREE.Group();g.name='Charge and timing';
+    const mat=this.mat=new THREE.MeshBasicMaterial({color:0xffda76,transparent:true,opacity:.9,depthWrite:false});
+    this.hoop=new THREE.Mesh(new THREE.TorusGeometry(.158,.014,6,24),mat);
+    this.star=new THREE.Mesh(new THREE.OctahedronGeometry(.09),mat);
+    g.add(this.star,this.hoop);root.add(g);
+  }
+  update(ctx,tip,k,color,ready){
+    const g=this.group;g.visible=true;
+    tip.getWorldPosition(g.position);
+    if(ctx.camera?.isCamera)g.quaternion.copy(ctx.camera.quaternion);
+    const t=ctx.time||0;
+    this.star.rotation.set(t*3,t*8,0);
+    this.hoop.rotation.y=ready?Math.cos(t*25)*.6:Math.cos(t*7)*.23;
+    this.hoop.scale.setScalar(1.5-k*.85);
+    this.star.scale.setScalar(ready?1.25:.36+k*.62);
+    this.mat.color.setHex(color??0xffcf44);
+    this.mat.opacity=ready?.98:.42+.45*k;
+  }
+  dispose(){
+    this.group.parent?.remove(this.group);
+    this.hoop.geometry.dispose();this.star.geometry.dispose();this.mat.dispose();
+  }
+}

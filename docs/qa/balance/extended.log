@@ -1,0 +1,6 @@
+Identical replay event streams and winners: 1000/1000
+AI ladder: rookie vs wild 69.5%, clever vs rookie 67.0%, champion vs clever 64.6% (design target 60-70% each)
+combo value (Dartle: Tidal Roll -> Conduct vs Arc Lance x2): +22%
+
+[w3_battle_engine.test] PASS: 1379 passed, 0 failed
+1379 passed, 0 failed
