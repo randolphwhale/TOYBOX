@@ -455,13 +455,16 @@ const shrineDefs = Object.entries(NEW_SHRINES).map(([elId, label]) => ({
 // cb_surface: surface patch (the B7.2 surface painter)
 // =====================================================================================================================
 class SurfacePatch extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.made = null; this.object3D.visible = false; }
+  constructor(part, ctx) { super(part, ctx); this.made = null; this.object3D.visible = false; this._gravityDevice=true; }
   step(dt, ctx) {
     if (this.made && ctx.elements?.surfaces?.().includes(this.made)) return;
-    if (this.made && !bool(this.part, 'regrow', true)) return;
-    if ((this.wait = (this.wait ?? 0) - dt) > 0) return; this.wait = this.made ? num(this.part, 'regrowAfter', 4) : 0;
+    if(this.made){
+      if(!bool(this.part,'regrow',true))return;
+      this.made=null;this.wait=num(this.part,'regrowAfter',4);
+    }
+    if((this.wait=(this.wait??0)-dt)>0)return;
     const kind = str(this.part, 'kind', 'puddle', SURFACE_KINDS), r = num(this.part, 'radius', 2);
-    this.made = ctx.elements?.surface?.(this.pos.clone(), r, kind, 9999, { permanent: true, variant: str(this.part, 'variant', 'bouncy') }) || null;
+    this.made = ctx.elements?.surface?.(this.pos.clone(), r, kind, 9999, { source:this, permanent: true, variant: str(this.part, 'variant', 'bouncy') }) || null;
   }
   dispose() { if (this.made) { try { this.ctx.elements?._removeSurface?.(this.made); } catch (e) {} this.made = null; } }
 }
