@@ -757,6 +757,21 @@ export class Gravity{
  }
  update(e,dt,ctx){
   const p=this.w.player;
+  if(e.isLayerDoor){
+   // Layer Door paths and the interaction hub stay in scene space.
+   // Turn its recessed frame and matching posts together. A hinge or
+   // rolling group already drives the tilt of both, so keep its pose.
+   if(!e._motionTilt && props(e).alignField!==false){
+    this.select(e,false,{keepFeet:true});
+    const q=e.gravityFrame?.q;
+    if(q && (!e._doorQ || e._doorYaw!==e.yaw || e._doorQ.angleTo(q)>1e-6)){
+     const yaw=new Q().setFromAxisAngle(up,e.yaw);
+     e._colTilt=yaw.clone().invert().multiply(q).multiply(yaw).toArray();
+     e._doorYaw=e.yaw;e._doorQ=q.clone();
+    }else if(!q && e._doorQ){e._colTilt=e._doorQ=null}
+   }
+   return e.update(dt,ctx);
+  }
   if(e.isProp&&e.carriedBy){
    // The fuse and its blast are attached to the socket. Its former
    // floor can be a different planet or an ordinary world-Y floor.

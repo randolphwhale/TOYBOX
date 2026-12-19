@@ -32,6 +32,7 @@
 //   tick still freezes the hero (lockInput) and calls panel.step(dt, k) with only the number-key press (digit) and timers.
 import * as THREE from 'three';
 import { panelNav, frameHook, step as navStep } from '../ui/hud/menunav.js';
+import { intoBody } from '../play/actorFrame.js';
 import { Actor } from '../play/Actor.js';
 import { fkit } from '../franchises/_shared/fkit.js';
 import { compactLookTokens, glyphText } from '../input/glyphs.js';
@@ -464,6 +465,10 @@ function createHub(ctx) {
     },
     // called by every interactable's update(); runs once per substep
     tick(dt) {
+      // Some actors update in a temporary gravity frame. The other
+      // interactables may still be in scene space. World calls us again
+      // after the actors, before player input, with a consistent frame.
+      if (ctx.worldRef?.gravity?.inFrame) return;
       const t = ctx.time; if (t === H.lastT) return; H.lastT = t;
       if (H.cool > 0) H.cool -= dt;
       const inp = ctx.input; const p = ctx.player;
@@ -474,7 +479,8 @@ function createHub(ctx) {
         lockInput(inp);
         // frame the conversation: hero turns to the speaker, camera swings to a three-quarter view
         if (owner?.pos && p?.pos) {
-          const fy = Math.atan2(owner.pos.x - p.pos.x, owner.pos.z - p.pos.z);
+          const to=intoBody(ctx,p,_v.subVectors(owner.pos,p.pos));
+          const fy = Math.atan2(to.x,to.z);
           p.yaw += clampA(wrapA(fy - p.yaw), 8 * dt);
           const cam = ctx.camera; if (cam && Number.isFinite(cam.yaw)) cam.yaw += clampA(wrapA(fy + (H.panel.kind === 'shop' ? 0.2 : 0.6) - cam.yaw), 3 * dt);
         }
@@ -486,10 +492,10 @@ function createHub(ctx) {
       let best = null, bd = Infinity;
       if (p && !p.dead && !p.mounted) {
         for (const e of H.inter) {
-          if (e.alive === false || !e.pos || e.canInteract?.() === false) continue;
-          const r = e.talkRange ?? 2.2, dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, dy = p.pos.y - e.pos.y;
-          if (dy < -1.6 || dy > 2.4) continue;
-          const d2 = dx * dx + dz * dz; if (d2 < r * r && d2 < bd) { bd = d2; best = e; }
+          if (e.alive === false || e.inactive || !e.pos || e.canInteract?.() === false) continue;
+          const r=e.talkRange??2.2, delta=intoBody(ctx,p,_v.subVectors(e.pos,p.pos));
+          if (delta.y>1.6 || delta.y< -2.4) continue;
+          const d2=delta.x*delta.x+delta.z*delta.z; if (d2 < r * r && d2 < bd) { bd = d2; best = e; }
         }
       }
       H.near = best;
