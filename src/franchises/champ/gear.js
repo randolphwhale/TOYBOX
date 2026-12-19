@@ -1,3 +1,4 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
 // champ sports gear (defineWeapon) + projectiles (defineProjectile) + a hidden helper entity for charge / scoop / dash.
 // Melee sports gear uses onUse so it can also LAUNCH balls (props) along the facing/aim direction, not just poke them.
 import * as THREE from 'three';
@@ -66,7 +67,8 @@ class ChampTicker extends Entity {
     hypeTick(ctx, dt);
     // This helper outlives the attack press. End a charge or scoop while
     // another body owns the buttons so its release never fires hero gear.
-    if (!p || p.dead || ctx.borrow?.host || p.isHeldBy?.('glass')) return this.end();
+    if (!p || p.dead || ctx.borrow?.host || p.isHeldBy?.('glass') ||
+        (this.weapon && this.weapon!==ctx.equipment?.active)) return this.end();
     if (this.kind === 'dash') {
       if (this.t > 0.45) return this.end();
       const yaw = p.yaw; p.addExternalVelocity?.(_v.set(Math.sin(yaw) * 9 * (1 - this.t / 0.5), 0, Math.cos(yaw) * 9 * (1 - this.t / 0.5)));
@@ -79,7 +81,12 @@ class ChampTicker extends Entity {
     const pw = Math.min(1, this.t / 1.0);
     if ((this.sparkT -= dt) <= 0) { this.sparkT = 0.1; safe(() => ctx.particles.burst('sparkle', new THREE.Vector3(p.pos.x, p.pos.y + 0.2 + pw, p.pos.z), { count: 2, color: pw >= 1 ? 0xffc61a : 0xffffff })); }
     if (held && this.t < 1.6) return;
-    this.release(pw, ctx, p); this.end();
+    // This entity ticks after the player frame closes. Launch the arrow or
+    // javelin in the owner's frame, including the projectile centre offset.
+    const gravity=ctx.worldRef?.gravity;
+    if(this.kind!=='golf'&&p.gravityFrame&&gravity)gravity.run(p,()=>this.release(pw,ctx,p));
+    else this.release(pw, ctx, p);
+    this.end();
   }
   release(pw, ctx, p) {
     const yaw = aimYaw(p, ctx), fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -91,9 +98,9 @@ class ChampTicker extends Entity {
     }
     const from = new THREE.Vector3(p.pos.x + fx * 0.6, p.pos.y + 1.2, p.pos.z + fz * 0.6);
     const dir = _d.set(fx, 0.08 + 0.12 * pw, fz).normalize();
-    const ar = ctx.combat?.aimRay?.(); if (ar?.entity) { dir.set(ar.entity.pos.x - from.x, ar.entity.pos.y + 0.6 - from.y, ar.entity.pos.z - from.z).normalize(); dir.y += 0.04; }
+    const ar = !ctx.firstPerson?.active&&ctx.combat?.aimRay?.(); if (ar?.entity) { dir.set(ar.entity.pos.x - from.x, ar.entity.pos.y + 0.6 - from.y, ar.entity.pos.z - from.z).normalize(); dir.y += 0.04; }
     const id = this.kind === 'bow' ? 'champ_arrow' : 'champ_javelin';
-    safe(() => ctx.combat.fire(id, { from, dir, owner: p, speedMul: 0.5 + pw }));
+    safe(() => ctx.combat.fire(id, { ...weaponShot(ctx,p,from,dir), speedMul: 0.5 + pw }));
     safe(() => ctx.audio.play(this.kind === 'bow' ? 'bow' : 'swing', { pos: from }));
     safe(() => p.model?.throwAnim?.());
   }
@@ -135,8 +142,12 @@ export const tickerDef = {
   buildMesh: (part, kit) => kit.group(), create: (part, ctx) => new ChampTicker(part, ctx),
 };
 const startTicker = (p, ctx, kind) => {
-  if (kind !== 'dash' && p._champTicker && p._champTicker.alive && !p._champTicker._ended) return p._champTicker;
-  const e = safe(() => ctx.spawn('champ_fx_ticker', { pos: [p.pos.x, p.pos.y, p.pos.z], props: { kind } }));
+  const weapon=kind==='bow'||kind==='javelin'?ctx.equipment?.active:null;
+  if (kind !== 'dash' && p._champTicker && p._champTicker.alive && !p._champTicker._ended) {
+    if(!p._champTicker.weapon||p._champTicker.weapon===weapon)return p._champTicker;
+    p._champTicker.end();
+  }
+  const e = safe(() => ctx.spawn('champ_fx_ticker', { pos: [p.pos.x, p.pos.y, p.pos.z], props: { kind,weapon } }));
   if (e && kind !== 'dash') p._champTicker = e; return e;
 };
 

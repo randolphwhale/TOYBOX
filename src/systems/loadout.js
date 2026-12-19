@@ -293,6 +293,7 @@ export class Loadout {
   // side / top views face the aim cursor); null removes it. Returns an unset function.
   setFacingProvider(fn) { const f = typeof fn === 'function' ? fn : null; this._facingProvider = f; return () => { if (this._facingProvider === f) this._facingProvider = null; }; }
   _aimFacing() {
+    if(this.ctx.firstPerson?.active)return this.ctx.firstPerson.yaw;
     if (this._facingProvider) { try { const y = this._facingProvider(); if (Number.isFinite(y)) return y; } catch (e) { /* provider failed */ } }
     const p = this.player, ctx = this.ctx, cy = ctx.camera?.yaw; let fy = Number.isFinite(cy) ? cy : p.yaw;
     try {
@@ -750,15 +751,18 @@ export class Loadout {
     if (!this.aiming || p.grounded) p.yaw = Math.atan2(dir.x, dir.z);
     for (let i = 0; i < rec.pellets; i++) {
       const d = _d.copy(dir);
-      const spread = (fp&&this.aiming ? .44 : 1)*rec.spread + (this.famInfo(rec)?.family === 'streams' && !this._famInit().nozzle ? 16 : 0);
+      const spread = (fp&&this.aiming ? .44 : 1)*rec.spread + (this.famInfo(rec)?.family === 'streams' && !this._famInit().nozzle ? 16*(rec.spreadScale??1) : 0);
       if (spread > 0) {
         const sx = (Math.random() - 0.5) * spread * DEG, sy = (Math.random() - 0.5) * spread * DEG * 0.6;
-        const yaw = Math.atan2(d.x, d.z) + sx, pitch = Math.asin(Math.max(-1, Math.min(1, d.y))) + sy;
-        d.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+        if(fp)sightLine(p,from,d,fp,sx,sy);
+        else{
+          const yaw = Math.atan2(d.x, d.z) + sx, pitch = Math.asin(Math.max(-1, Math.min(1, d.y))) + sy;
+          d.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+        }
       }
       const inf = this.famInfo(rec), tierMul = inf?.combat ? tierOf(eq.tierOf?.(rec.id)).dmg : 1;
       const dm = (power / nz > 1.45 ? rec.chargeDamageMul : power / nz > 1.2 ? 1.5 : power / nz < 0.8 && !fo.cook ? 0.5 : 1) * tierMul;
-      const e = ctx.combat?.fire?.(projId, { from, dir: d, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * power, damageMul: dm*(ctx.level?.ext?.balance?.shot??1), hit: inf?.combat ? this._famHitExtra(rec) : undefined });
+      const e = ctx.combat?.fire?.(projId, { from, dir: d, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * power, damageMul: dm*(rec.shotScale??1), hit: inf?.combat ? this._famHitExtra(rec) : undefined });
       if (e && inf?.combat) {
         this._decorateShot(rec, e, { charge: fo.charge >= 3 });
         if (fo.charge >= 3 && inf.family === 'bows') { e.pierceLeft = (e.pierceLeft || 0) + 2; e._cbPin = 2; }
@@ -1493,12 +1497,15 @@ export const FamilyVerbs = {
   _famShot(rec, o = {}) {
     const p = this.player, ctx = this.ctx, projId = rec.projectile; if (!projId) return null;
     const prj = getProjectile(projId); if (!prj) return null;
-    const from = this._muzzle(_b).clone();
-    let dir = o.dir ? o.dir.clone() : null;
+    // Special shots with a specified vector (such as a downwards jump)
+    // keep that vector. Aimed follow-ups use the same eye ray as Attack.
+    const eye=!o.dir&&ctx.firstPerson?.shot?.(p,o.yawOff);
+    const from = eye?.from??this._muzzle(_b).clone();
+    let dir = eye?.dir??o.dir?.clone();
     if (!dir) { const aim = this._aimInfo(rec); const sp = prj.speed * (rec.speedMul ?? 1) * (o.power ?? 1); dir = new THREE.Vector3(); if (aim?.point && (this.aiming || aim.entity)) getAim(ctx)?.shotDir(from, aim.point, sp, prj.gravity || 0, dir); else dir.set(Math.sin(p.yaw), prj.gravity > 0 ? 0.08 : 0, Math.cos(p.yaw)); }
-    if (o.yawOff) { const y = Math.atan2(dir.x, dir.z) + o.yawOff, l = Math.hypot(dir.x, dir.z); dir.set(Math.sin(y) * l, dir.y, Math.cos(y) * l); }
+    if (o.yawOff&&!eye) { const y = Math.atan2(dir.x, dir.z) + o.yawOff, l = Math.hypot(dir.x, dir.z); dir.set(Math.sin(y) * l, dir.y, Math.cos(y) * l); }
     dir.normalize();
-    const e = ctx.combat?.fire?.(projId, { from, dir, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * (o.power ?? 1), damageMul: tierOf(this.eq?.tierOf?.(rec.id)).dmg, hit: this._famHitExtra(rec) });
+    const e = ctx.combat?.fire?.(projId, { from, dir, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * (o.power ?? 1), damageMul: tierOf(this.eq?.tierOf?.(rec.id)).dmg*(rec.shotScale??1), hit: this._famHitExtra(rec) });
     if (e) { this._decorateShot(rec, e, o); play(ctx, rec.sfx.fire, { pos: from, pitch: 1.05 }); fx(ctx, 'muzzle', from, { count: 3, size: 0.4, color: rec.color }); this.ctx.combat?.emit?.('weaponShot', { weapon: rec.id, proj: projId, charge: 0, family: this.famInfo(rec)?.family }); }
     return e;
   },
