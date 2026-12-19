@@ -1,0 +1,70 @@
+Button body Quests and defaults…
+Button .tbCampaign + Blank quest
+Button .tbCampaign Choice
+.tbCampaign { width: 900, content: 900, height: 670, main: 614, mainContent: 614 }
+Button .tbCampaign RPG defaults
+.tbCampaign { width: 900, content: 900, height: 670, main: 837, mainContent: 837 }
+Button .tbCampaign Apply changes
+Button body Story paths…
+Button .tbAreas Use The last ferry
+Button .tbAreas Apply changes
+Saved {
+  id: 'gmxv2claf9tj',
+  quest: {
+    id: 'qmxv2cmte',
+    name: 'Night crossing',
+    giver: '',
+    summary: '',
+    steps: [ [Object] ],
+    rewards: { xp: 50, sparks: 10 },
+    autoStart: true
+  },
+  rpg: { startLevel: 6, lootRate: 0, map: false },
+  n: 7
+}
+Reloading file:///workspace/Toybox/story-review/Toybox-Builder.html?notitle
+Saved and reopened project, export length 2105
+Fresh profile imported identical quest and RPG defaults
+Editor preview {
+  level: 6,
+  question: 'What will you do?',
+  choices: [ 'Light the beacon', 'Ring the bell' ],
+  durable: false
+}
+Reply layout { samples: 22, buttons: 2, failures: [] }
+Reloading file:///workspace/Toybox/story-review/Toybox-Builder.html?notitle
+Restored active question
+Button .rpg-book Quests
+Journal tabs obey Map screen, focus moves by Tab and Shift+Tab, footer displays the level name.
+.rpg-book { width: 914, content: 914, height: 618 }
+Reply layout { samples: 22, buttons: 2, failures: [] }
+Deferred, opened Journal, selected by keyboard {
+  done: 'done',
+  bell: true,
+  beacon: false,
+  selected: [ 'Ring the bell' ]
+}
+Button body Story •
+Tab and Shift+Tab stay in both the active quest and Story. Focused replies match the keyboard selection.
+.tbThreads { width: 550, content: 550, height: 405 }
+Button .tbThreads New Game Plus • File 2
+Button .tbThreads Cancel
+Button .tbThreads New Game Plus • File 2
+Button .tbThreads Create new file
+Made and cancelled a request, then created a distinct second file. Source remains complete.
+.tbThreads { width: 550, content: 550, height: 344 }
+Simulated pad reached Story from Pause, backed out, returned, and chose the second-journey ending.
+Reopened second file, picked alternate quest by mouse and played the New Game Plus scene. {
+  level: 6,
+  state: 'active',
+  choices: [ 'Light the beacon', 'Ring the bell' ],
+  cycle: 1,
+  plus: true
+}
+Button body Story •
+Button .tbThreads Nell  ·  The last ferry
+Button .tbThreads Let Bram sail
+Button .tbThreads Wait for calmer water
+Button .tbThreads Remember the bay
+Independent file three reached A quiet shore. No empty slot offered, both earlier files intact.
+PASS offline campaign editor, export, import, preview, reload, keyboard, journal, story and New Game Plus

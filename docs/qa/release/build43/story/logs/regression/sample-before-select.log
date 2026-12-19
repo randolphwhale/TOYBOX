@@ -1,0 +1,41 @@
+PASS standalone array and map switches, initial project install, preview isolation, starter moves, zero settings, identical level names, restart and game code
+PASS dormant campaign defaults, local RPG, empty room, start cap and skills, inherited curve, existing heroes retain earned stats
+PASS a race replacement room receives the project defaults and keeps its own balance
+PASS all 22 game balance fields across three real worlds, enemy scaling, carbine shot and clip, spell pairing, wallet, shop and RPG progression
+PASS both quest branches with and without a vendor, defer, resume, restart, rehydrate, branch histories, rule events and single rewards
+PASS two town conversations in both orders, repeat and optional photograph, level auto-win with no RPG
+PASS typed Level goals and RPG dialogue targets, legacy lookup, scene/reply and RPG rule selectors
+PASS quest waits behind an unrelated conversation
+PASS rule OFF and ON, staying and resetting exploration gates, repeat conversation, matching reply and ending events
+PASS a zero local rule counter takes priority over older saved values in wait conditions
+PASS live companion keys and ambiguity, absent negative bond, party dismissal and return, pair reversal, quest prerequisites, travel and reload
+PASS two independent 24-level journeys, real travelling pair, six branch merges per run, three mid-run file reloads each, score and party-gated ending
+PASS per-area story flags and game-wide notes, score and RPG progress across actual area travel
+PASS completed file made by the original Build 39 save writer and story runtime, new journey created separately
+PASS eight quest templates, legacy Mystery migration and both answers, step IDs across reorder, cycle and missing-target reports
+PASS seven-scene example, cross-scene exclusivity and compound flag, score, quest, companion and ending diagnostics
+PASS non-destructive imported story repair, alternate route around an exclusive lock, single ending, first-journey and repeat checks, bounded path preview
+PASS New Game Plus refuses occupied files, malformed storage and quota denial, and keeps legacy hero supplies
+PASS all 128 New Game Plus switch combinations in root and journey records, ending memories and source isolation
+PASS conditional quest reply, real pair, hidden indices, questReply rule, signal and campaign ending unlocked by a quest
+PASS explicit dialogue kit discovery and cross-level quest activation from a completed prerequisite
+PASS legacy name-key save, old location, Exploration items gates and map, shrine precedence and ID-specific kit progress
+PASS zero-slot project travel and isolation from a second game, standalone cards, homes, pets and Exploration
+PASS controller open guard, held confirm, repeat timing, stick drift, tab, hotplug and keyboard recovery
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Game entered its first level
+    at play (file:///workspace/Toybox/story-review/toybox/dev/qa/story43.mjs:51:10)
+    at file:///workspace/Toybox/story-review/toybox/dev/qa/story43.mjs:879:18
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
