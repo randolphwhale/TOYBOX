@@ -518,7 +518,7 @@ export class World {
     else if(e.arenaMark)o.quaternion.fromArray(e._colTilt);
     else if(e.carriedBy ? e.carriedBy.gravityFrame : e.gravityFrame){
       const frame = e.carriedBy ? e.carriedBy.gravityFrame : e.gravityFrame;
-      o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(frame.q);e._oriented=true;
+      o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(e._deviceAlignment||frame.q);e._oriented=true;
     }else if(e._oriented){o.rotation.set(0,e.yaw,0);e._oriented=false}
     else if(o.rotation.y !== e.yaw)o.rotation.y = e.yaw;
     const s = e.scale, v = e.visScale;
