@@ -201,6 +201,7 @@ export class Input {
     let p = this.player;
     if (!p) { const app = appRef(); if (app?.world && app.world.input === this) p = app.world.player; }
     if (!p) return 'foot';
+    if (p.isHeldBy?.('borrow')) return 'foot';
     if (p.mounted) return 'vehicle';
     const s = String(p.state || '');
     if (s === 'swim' || s.startsWith('swim') || s === 'dive_swim') return 'swim';
@@ -214,6 +215,13 @@ export class Input {
     if (down && name === 'flipView') {
       l.viewKey = this.player?.ctx?.kits?.view?.key;
       l.ride = this.player?.mounted;
+    }
+    if (down && (name === 'action' || name === 'aim' || name === 'attack')) {
+      const b = this.player?.ctx?.borrow;
+      // Both parts of a short keyboard chord can finish before the next
+      // render frame. Remember their order, independently of held state.
+      l.capture = !!b && !b.host && name === 'action' && this._actionHeld('crouch');
+      l.turn = b && (b.host || l.capture) ? { owner: b, host: b.host } : null;
     }
     if (down && name === 'action') l.interact = this.player?.ctx?._npcHub?.near ?? null;
     if (WAIT_FOR_FRAME.has(name)) l.frame = down && this.enabled ? inputFrame(this.player) : null;
@@ -348,7 +356,10 @@ export class Input {
     // Clear BOTH sides of poll(): a respawn or modal can occur between fixed
     // substeps of the same render frame, before another poll can run.
     this._keys.clear(); this._pend = null;
-    for (const l of Object.values(this._latch)) l.down = l.up = false;
+    for (const l of Object.values(this._latch)) {
+      l.down = l.up = l.capture = false;
+      l.turn = null;
+    }
     for (const b of WAIT_FOR_FRAME) this._latch[b].frame = null;
     this._latch.action.interact = null;
     this._latch.flipView.ride = null;
@@ -363,7 +374,7 @@ export class Input {
     this._wheelAcc = this._wheel = this.zoom = 0;
     this._swapT = -1; this._retryT = this.respawn.progress = 0; this._aimOn = false;
     this._kyaw = this._kpitch = this._recT = this._kdirX = this._kdirY = 0;
-    this._padNeedsCentre = this._padSync = true; this._padYT = 0;
+    this._padNeedsCentre = this._padSync = true; this._padYT = 0; this._padYDrop = false;
   }
   _requestPause() {
     if (!this.enabled) return;
@@ -421,6 +432,11 @@ export class Input {
     // modal and life transitions already cancel it in _releaseAll().
     for (const b of LATCHED) {
       if (b === 'recentre') continue;
+      // Compiling a new host's model can stall the first WebGL frame.
+      // Keep a command only while that exact turn still owns the controls.
+      const turn = this._latch[b].turn;
+      if (turn && this.enabled && !this.player?.dead && !this.player?.mounted &&
+          turn.owner === this.player?.ctx?.borrow && turn.host === turn.owner.host) continue;
       // Retry still requires a physically held button and 0.6 s of polled
       // game time. A render hitch must not discard the start of that hold.
       if (b === 'respawn' && gap <= 1000 && !this.instantRetry && this.bindings.opts.holdRetry) continue;
@@ -510,8 +526,9 @@ export class Input {
       }
       padHeld.jump = bt(0); padHeld.attack = bt(7); padHeld.action = bt(1) || bt(2);
       padHeld.crouch = bt(4) || bt(10); padHeld.aim = bt(6); padHeld.cast = bt(5);
-      if (bt(3)) { this._padYT += dt; if (this._padYT >= SWAP_HOLD && !this._padYDrop) { this._padYDrop = true; this._press('drop', true); this._press('drop', false); } }
+      if (bt(3) && !this._padIgnoreY) { this._padYT += dt; if (this._padYT >= SWAP_HOLD && !this._padYDrop) { this._padYDrop = true; this._press('drop', true); this._press('drop', false); } }
       else { if (this._padYT > 0 && !this._padYDrop) { this._press('swap', true); this._press('swap', false); } this._padYT = 0; this._padYDrop = false; }
+      if (!bt(3)) this._padIgnoreY = false;
       padHeld.respawn = bt(8);
       const start = bt(9);
       if (start && !this._padPrev._start && (this.enabled || uiAnyOpen())) this._padPause();
@@ -532,6 +549,7 @@ export class Input {
       if (this.usingGamepad) this._noteFamily('pad');
     } else {
       this._padNeedsCentre = true;
+      this._padYT = 0; this._padYDrop = this._padIgnoreY = false;
       for (const n of Object.keys(this._padPrev)) { if (n[0] !== '_' && this._padPrev[n] && !held[n]) this._press(n, false); this._padPrev[n] = false; }
     }
 
@@ -558,7 +576,10 @@ export class Input {
       if (special[n]) continue;
       const s = this[n], l = this._latch[n];
       const h = this.enabled && (held[n] || !!padHeld[n]);
-      if (this.enabled && l.down) s.pressed = true;
+      if (this.enabled && l.down) {
+        s.pressed = true;
+        if (n === 'action') s.capture = !!l.capture;
+      }
       if (l.up || (s.held && !h)) s.released = true;
       s.held = h; l.down = false; l.up = false;
     }
@@ -569,6 +590,7 @@ export class Input {
     if (this.context === 'vehicle') { const c = this.cast, k = this.trick; if (k.pressed) c.pressed = true; if (k.released) c.released = true; c.held = c.held || k.held; }
     this._pollSwap(dt, held);
     this._pollAim(dt, held, padHeld);
+    this._latch.action.turn = this._latch.attack.turn = this._latch.aim.turn = null;
     this._pollRetry(dt, held, padHeld);
 
     // look: mouse + (folded) keys / stick / recentre tween
@@ -587,6 +609,28 @@ export class Input {
     // two hands: hide an idle cursor (the mouse is not used); keys + mouse: pointer lock hides it anyway
     if (this.family === 'th' && o.cursorHide && !this.pointerLocked) { this._cursorT += dt; if (this._cursorT > 2) this._showCursor(false); }
     this._updateRing(dt);
+    if (this._untilUp?.size) {
+      for (const key of this._untilUp) {
+        const b = this[key];
+        if (!b.held || b.pressed) this._untilUp.delete(key);
+        if (!b.pressed) b.held = b.released = false;
+      }
+    }
+  }
+  // A held trigger, swap or spell must not become a fresh hero action
+  // when the controls return from a host. Keep movement and camera live.
+  releaseActions(keys) {
+    this._untilUp ||= new Set();
+    for (const key of keys) {
+      const b = this[key];
+      if (b.held) this._untilUp.add(key);
+      b.held = b.pressed = b.released = false;
+    }
+    this._swapT = -1; this._swapDropped = false;
+    if (this._padYT > 0) this._padIgnoreY = true;
+    this._padYT = 0; this._padYDrop = false;
+    this._aimOn = this._aimShot = false;
+    this.spellSel = -1; this.spellCycle = 0;
   }
   _pollSwap(dt, held) {
     // tap = swap (fires on release, under 0.5 s), hold 0.5 s = drop; a pad Y tap already latched swap directly
@@ -604,7 +648,8 @@ export class Input {
   _pollAim(dt, held, padHeld) {
     const s = this.aim, l = this._latch.aim; const h = this.enabled && (held.aim || !!padHeld.aim);
     const mode = this.bindings.opts.aimMode || (this.family === 'th' ? 'toggle' : 'hold');
-    if (mode === 'toggle' && !padHeld.aim) {
+    // A host's signature is a press, even when weapon sights toggle on/off.
+    if (mode === 'toggle' && !padHeld.aim && !this.player?.isHeldBy?.('borrow')) {
       const was = this._aimOn;
       if (l.down && this.enabled) this._aimOn = !this._aimOn;
       if (this._aimOn) {
@@ -663,6 +708,7 @@ export class Input {
 
   clearEdges() {
     for (const n of BUTTONS) { const s = this[n]; s.pressed = false; s.released = false; }
+    this.action.capture = false;
     this.spellSel = -1; this.spellCycle = 0; this.zoomStep = 0;
     this.moveTap.x = 0; this.moveTap.z = 0;
   }
@@ -670,6 +716,7 @@ export class Input {
   // ---------------------------------------------------------------- record / replay
   snapshot() {
     let bits = 0; SNAP_BITS.forEach((k, i) => { if (this[k]?.held) bits |= 1 << i; });
+    if (this.action.pressed && this.action.capture) bits |= 1 << SNAP_BITS.indexOf('crouch');
     let edges = 0; SNAP_BITS.forEach((k, i) => { if (this[k]?.pressed) edges |= 1 << i; });
     const r = (v) => Math.round(v * 1000) / 1000;
     return [r(this.move.x), r(this.move.z), bits, r(this.look.dx), r(this.look.dy), edges, this.spellSel, this.spellCycle, this.zoomStep, r(this.zoom), this.moveTap.x, this.moveTap.z];

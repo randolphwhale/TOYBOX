@@ -79,7 +79,7 @@ export class GameState {
   addStar() { this.stars++; this._emit('star', { stars: this.stars }); return this.stars; }
   recover(dt){
     if(!this.recovery||!this.wound)return;
-    this.wound=Math.max(0,this.wound-dt);
+    this.wound=this.wound<=dt+1e-9?0:this.wound-dt;
     if(!this.wound&&this.hearts>0)this.hearts=this.maxHearts;
   }
   heal(n = 1) { if(this.recovery&&n>0){this.wound=0;return this.hearts=this.maxHearts} n = Number.isFinite(+n) ? +n : 1; this.hearts = Math.min(this.maxHearts, Math.max(0, this.hearts + n)); return this.hearts; }

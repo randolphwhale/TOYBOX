@@ -2,6 +2,7 @@
 // collapsing tiles, counterweight log elevators, nests & incubators, stampedes, pitfalls, catapult palms, cuttable rope
 // bridges, amber prisons, fossil digs, compy nests, roar stones + hidden helpers (bone platform, tar puddle).
 import * as THREE from 'three';
+import {inheritBorrow} from '../../play/borrowForms.js';
 import { Mech, num, bool, str, chan, hurtPlayer, spawnPart, sfx, burst, toast, getPlayer, V3, toWorld, toLocal, chanColor } from '../../parts/mech_util.js';
 import { Actor } from '../../play/Actor.js';
 import { box, cyl, sensor, sensorCyl, oneWay, hazardVolume } from '../../collision/shapes.js';
@@ -392,7 +393,7 @@ class CompyNest extends Mech {
   step(dt, ctx) {
     this.kids = this.kids.filter((k) => k && k.alive !== false && !k.dead);
     const p = getPlayer(ctx); if (!p) return; if (this.cd > 0) { this.cd -= dt; return; }
-    if (this.kids.length === 0 && p.pos.distanceTo(this.pos) < 14) { this.cd = 10; for (let i = 0; i < this.n; i++) { const a = (i / this.n) * Math.PI * 2; const e = spawnPart(ctx, 'fern_compy', this.world(Math.sin(a) * 0.8, 0.5, Math.cos(a) * 0.8), a, {}); if (e) { if (e.body) e.body.vel.set(Math.sin(a) * 4, 7, Math.cos(a) * 4); this.kids.push(e); } } this.sfx('whistle', { pitch: 2 }); burst(ctx, 'leaf', this.world(0, 0.5, 0), { count: 12 }); }
+    if (this.kids.length === 0 && p.pos.distanceTo(this.pos) < 14) { this.cd = 10; for (let i = 0; i < this.n; i++) { const a = (i / this.n) * Math.PI * 2; const e = spawnPart(ctx, 'fern_compy', this.world(Math.sin(a) * 0.8, 0.5, Math.cos(a) * 0.8), a, inheritBorrow(this.part)); if (e) { if (e.body) e.body.vel.set(Math.sin(a) * 4, 7, Math.cos(a) * 4); this.kids.push(e); } } this.sfx('whistle', { pitch: 2 }); burst(ctx, 'leaf', this.world(0, 0.5, 0), { count: 12 }); }
   }
 }
 export const compyNest = M('fern_compy_nest', 'Compy Swarm Nest', 'Grassy burrow: a swarm of chirpy Compies bursts out when you come close (refills later)', { category: 'enemies', size: [2, 0.8, 2], tags: ['swarm', 'spawner', 'compy'],

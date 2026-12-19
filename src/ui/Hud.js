@@ -12,6 +12,7 @@ import { sfx } from '../audio/Sfx.js';
 import { getCostume } from '../systems/api.js';
 import './hud/hud2.css';
 import { SpellBar } from './hud/spellbar.js';
+import { HostCard } from './hud/host.js';
 import { WeaponWidget } from './hud/weapon.js';
 import { RulesHud } from './hud/rules.js';
 import { Meters, Hints, Unlocks } from './hud/extras.js';
@@ -101,10 +102,10 @@ export class Hud {
     this.el.prepend(this.scopeLens);
     this.reloadCue=h('div',{style:{position:'absolute',left:'50%',top:'59%',transform:'translateX(-50%)',display:'none',pointerEvents:'none',padding:'5px 14px',borderRadius:'14px',background:'#193459ec',color:'white',fontWeight:800}});
     this.el.append(this.reloadCue);
-    this.formCard=h('div',{style:{display:'none',position:'absolute',left:'50%',bottom:'10%',transform:'translateX(-50%)',background:'#162a4bec',border:'2px solid #ffdb63',borderRadius:'16px',padding:'10px 16px',color:'white',fontWeight:800,textAlign:'center',whiteSpace:'pre-wrap',width:'min(500px,60vw)',pointerEvents:'none'}});
-    this.el.append(this.formCard);
+    this.hostCard=new HostCard(this.el);
+    this.formCard=this.hostCard.el;
     this.injury=h('div',{style:{position:'absolute',inset:'0',pointerEvents:'none',display:'none',boxShadow:'inset 0 0 12vh 2vh #f92239c9'}});
-    this.warning=h('b',{style:{position:'absolute',bottom:'18%',left:'50%',transform:'translateX(-50%)',borderRadius:'20px',padding:'6px 14px',background:'#8b1834',color:'white'}});
+    this.warning=h('b',{class:'hb-warning',style:{position:'absolute',bottom:'18%',left:'50%',transform:'translateX(-50%)',borderRadius:'20px',padding:'6px 14px',background:'#8b1834',color:'white'}});
     this.injury.append(this.warning);this.el.append(this.injury);
     this.hearts = h('div', { class: 'hud-hearts' });
     const counter = (cls, ic, tip) => { const v = h('b', { class: 'hx-num' }, '0'); const el = h('div', { class: 'hud-count ' + cls, 'data-tip': tip || null }, h('span', { class: 'hud-ci', html: ic }), v); return { el, v, shown: 0, target: 0, gain: 0, gainT: 0, chip: null }; };
@@ -158,6 +159,7 @@ export class Hud {
     this._controlLabels = guide?.rows.map(r=>r[0]).join('|');
     const look = getBindings().mouseLook ? ['lookLeft'] : ['lookLeft','lookRight','lookUp','lookDown'];
     const grid = actions.map(([label,keys])=>row(keys.map(a=>G(a)).join(''),label));
+    if (!guide && this.ctx?.borrow) grid.push(row(G('crouch')+' + '+G('action'),'Borrow foe'));
     grid.push(row(look.map(a=>G(a)).join(''),'Look'),row(G('recentre'),'Face forward'),row(G('respawn','global'),'Retry (hold)'));
     this.controls.replaceChildren(h('div',{class:'hd'},guide?.title || 'Controls'),h('div',{class:'grid'},...grid.flat()),
       h('div',{class:'ft',html:glyphText('{global:pause} Pause and all keys')}));
@@ -254,6 +256,7 @@ export class Hud {
   // while it keeps being updated (hidden 0.6 s after the last call, or when value <= 0).
   setMeter(id, spec) { try { this.meters?.ext?.(id, spec); } catch (e) {} }
   detach() {
+    this.hostCard.detach();
     try { closeStickerBook(); } catch (e) {} try { closeArcade(); } catch (e) {} // DOM overlays that are not owned by a system
     this.clearToasts?.(); clearTimeout(this._callT); clearTimeout(this.oopsT);
     this.layout?.stop(); for (const w of this.widgets || []) { try { w.detach(); } catch (e) {} }
@@ -320,15 +323,13 @@ export class Hud {
     this.hearts.style.display=g.recovery?'none':'';
     this.scopeLens.style.display=ctx.firstPerson?.scoped?'block':'none';
     const remaining=pl?.loadout?.reloadT||0;
-    const reload=ctx.firstPerson?.active&&remaining>0;
+    const reload=ctx.firstPerson?.active&&!ctx.borrow?.host&&remaining>0;
     this.reloadCue.style.display=reload?'block':'none';
     if(reload){
      const label='Reloading  ·  '+remaining.toFixed(1)+' s';
      if(this.reloadCue.textContent!==label)this.reloadCue.textContent=label;
     }
-    const host=ctx.borrow;
-    this.formCard.style.display=host?.host?'block':'none';
-    if(host?.host){const text=host.card();if(this.formCard.textContent!==text)this.formCard.textContent=text}
+    this.hostCard.update(ctx,this._glyphDirty);
     this.injury.style.display=g.wound>0&&!pl?.dead?'block':'none';
     if(g.wound>0){
       this.injury.style.boxShadow='inset 0 0 12vh 2vh rgba(249,34,57,'+(.79*Math.max(0,Math.min(100,ctx.level?.ext?.view?.tint??100))/100)+')';
@@ -372,7 +373,7 @@ export class Hud {
     if (this.controlsUntil) {
       const active = Math.hypot(ctx.input?.move?.x || 0, ctx.input?.move?.z || 0) > 0.3 || pl?.mounted || ctx.input?.jump?.held;
       const guide=movementGuide(pl);
-      if (pl?.mounted || now > this.controlsUntil || (active && now > this.controlsUntil - 5.3)) {
+      if (pl?.mounted || ctx.borrow?.host || now > this.controlsUntil || (active && now > this.controlsUntil - 5.3)) {
         this.controlsUntil = 0;
         this.controls.classList.add('fade');
       } else if (this._controlTitle!==guide?.title || this._controlLabels!==guide?.rows.map(r=>r[0]).join('|')) {

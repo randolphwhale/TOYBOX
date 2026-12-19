@@ -1,5 +1,6 @@
 import {setupPassage,updatePassages} from '../gfx/passage.js';
 import {Possession} from './Possession.js';
+import {resumeRoute,blendRoute} from './borrowRecovery.js';
 import {FirstPerson} from './firstPerson.js';
 import {pipeNetwork} from '../parts/glassPipes.js';
 import {gravityPart} from './orbits.js';
@@ -304,7 +305,7 @@ export class World {
     for (const ph of PHASES) { const a = this._sys[ph]; if (a.some((r) => r.sys === sys)) this._sys[ph] = a.filter((r) => r.sys !== sys); }
   }
   _disposeSystems() {
-    this.borrow?.leave(false);this.ctx.firstPerson?.dispose();this.ctx.firstPerson=null;
+    this.borrow?.dispose();this.ctx.firstPerson?.dispose();this.ctx.firstPerson=null;
     this.gravity?.dispose();this.gravity=null;
     const all = [].concat(this._sys.pre, this._sys.world, this._sys.post);
     this._sys = { pre: [], world: [], post: [] };
@@ -741,6 +742,8 @@ export class World {
       }
       cameraInput.zoomStep = controls.zoomStep;
     }
+    // The trigger and the camera use the same frame's look input.
+    this.ctx.firstPerson?.sample(dt,cameraInput);
     if (this.fixedStep) { // replay / determinism: exact SUB_DT substeps from an accumulator (at most 5 per frame)
       this._acc = Math.min(this._acc + dt, SUB_DT * 5); let first = true;
       while (this._acc >= SUB_DT - 1e-9) { this._acc -= SUB_DT; this._substep(SUB_DT, first); first = false; }
@@ -803,7 +806,9 @@ export class World {
     this._tickSystems('pre', h);
     this.gravity?.tick();
     const sub = ++this._subN, paused = ctx.paused;
-    if(this.borrow&&!paused&&!stop)this.borrow.step(h);
+    // Hitstop freezes motion, but the input edges are still cleared below.
+    // Give possession a chance to consume a tap during those frames.
+    if(this.borrow&&!paused)this.borrow.step(stop?0:h,stop);
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if(e._borrowed){
@@ -834,7 +839,11 @@ export class World {
         dt = Math.min(e._actDt, e.isActor ? 1 / 30 : 0.06); e._actDt = 0;
       }
       if (stop && e.isActor && !isProj(e)) continue;
-      try { if(this.gravity)this.gravity.update(e,dt,ctx);else e.update(dt, ctx); } catch (err) { this._err(e, err); }
+      try {
+        if(e._borrowReturn)resumeRoute(e);
+        if(this.gravity)this.gravity.update(e,dt,ctx);else e.update(dt, ctx);
+        if(e._borrowReturn)blendRoute(e,dt,ctx);
+      } catch (err) { this._err(e, err); }
     }
     // 2. collider velocities from pose deltas; light actor-vs-actor separation (enemies don't stack up)
     this._syncColliders(h);
@@ -861,10 +870,11 @@ export class World {
     // 4. Contacts, sensors, hazards and actors. No duplicate touches on a
     // substep where the solver already collected the overlaps.
     if (p && !this._pBody && (p.mounted || p.held || heldSurface || p.onHandhold) && !p.dead && p.pos) {
-      this._ovOpts.ignore = p.mounted || null;
+      const body=this.borrow?.host?.body||p;
+      this._ovOpts.ignore = p.mounted || this.borrow?.host || null;
       const f = p.gravityFrame, col = f?.space.col || this.col;
       const at = f ? _v.copy(p.pos).applyQuaternion(f.inv) : p.pos;
-      const list2 = col.overlapCylinder(at, p.radius ?? 0.4, p.height ?? 1.6, MASK.SENSOR | MASK.WATER | MASK.HAZARD, this._ovOpts);
+      const list2 = col.overlapCylinder(at, body.radius ?? 0.4, body.height ?? 1.6, MASK.SENSOR | MASK.WATER | MASK.HAZARD, this._ovOpts);
       for (const c of list2) if (!c.solid) this._pOverlaps.add(c);
       // Mounted movement skips the player's body. A low hazard can catch
       // the kart without touching its seated rider. Union by collider so
@@ -876,7 +886,8 @@ export class World {
         const hazards = col.overlapCylinder(sole, b.radius, b.height, MASK.HAZARD, this._ovOpts);
         for (const c of hazards) if (!c.solid && c.flags.hazard) this._pOverlaps.add(c);
       }
-      this._pBody = this._pOverlaps.size ? p.body || p : null;
+      if(this.borrow?.host&&!stop&&!paused)for(const k of body.contacts||[])this._pContacts.push(k);
+      this._pBody = this._pOverlaps.size||this._pContacts.length ? body : null;
     }
     if (p) this._routePlayer(p);
     // 5. kill plane
@@ -1105,7 +1116,8 @@ export class World {
       for (const k of this._pContacts) {
         const c = k.collider; if (!c || c.removed) continue;
         const key = (k.kind === 'ground' ? 0 : k.kind === 'side' ? 1 : 2) + c.id * 4; if (done.has(key)) continue; done.add(key);
-        if (k.kind === 'ground') {
+        // Actor.physicsStep already applied its conveyor and bouncy flags.
+        if (k.kind === 'ground'&&!this.borrow?.host) {
           if (c.conveyorWorld) {
             _v.set(c.conveyorWorld[0],0,c.conveyorWorld[1]);
             if(c.original&&p.gravityFrame)_v.applyQuaternion(p.gravityFrame.q);
@@ -1115,7 +1127,7 @@ export class World {
         }
         if (c.flags.hazard) this._hazard(p, c, k);
         const o = c.owner;
-        if (o && !o._borrowed && o.alive !== false && typeof o.onPlayerContact === 'function') {
+        if (o && !o._borrowed && !(o._borrowGrace>ctx.time) && o.alive !== false && typeof o.onPlayerContact === 'function') {
           try { o.onPlayerContact(p, { kind: k.kind, normal: k.normal, collider: c }, ctx); } catch (err) { this._err(o, err); }
         }
         if (p.dead) break;
@@ -1125,7 +1137,7 @@ export class World {
         seen.add(c.original||c);
         if (c.flags.hazard && !p.dead) this._hazard(p, c, null);
         const o = c.owner;
-        if (o && o.alive !== false && typeof o.onPlayerContact === 'function') {
+        if (o && !o._borrowed && !(o._borrowGrace>ctx.time) && o.alive !== false && typeof o.onPlayerContact === 'function') {
           try { o.onPlayerContact(p, { kind: 'overlap', normal: null, collider: c, first: !this._prevOverlaps.has(c.original||c) }, ctx); } catch (err) { this._err(o, err); }
         }
       }
@@ -1162,16 +1174,17 @@ export class World {
     } catch (e) { console.error(e); }
   }
   _actorContacts(p) {
-    const pr = p.radius ?? 0.4, ph = p.height ?? 1.6, t = this.ctx.time, paused = this.ctx.paused;
+    const subject=this.borrow?.subject||p;
+    const pr = subject.radius ?? 0.4, ph = subject.height ?? 1.6, t = this.ctx.time, paused = this.ctx.paused;
     const kart=kartOf(p);
     this._liveEntities();
     for (const e of this._combatCandidates) {
-      if (e._borrowed||e===p.mounted || !e.isActor || e.alive === false || e.dead || e.dying || e.noContact || e.inactive || e._act === 2) continue;
+      if (e._borrowed||e._borrowGrace>t||e.ctrl?._borrowed||e===p.mounted || !e.isActor || e.alive === false || e.dead || e.dying || e.noContact || e.inactive || e._act === 2) continue;
       if (paused && pausableEnt(e)) continue;
       const b = e.body; if (!b) continue;
       const tilted=e.gravityFrame||p.gravityFrame;
       const chassis=kart&&e.isEnemy&&(tilted?this.gravity.contact(kart,e):touches(kart,e));
-      if(tilted&&!chassis&&!this.gravity.contact(p,e))continue;
+      if(tilted&&!chassis&&!this.gravity.contact(subject,e))continue;
       const at=chassis?kart.pos:p.pos;
       const bounds=(e.gravityFrame||p.gravityFrame)?this.gravity.bounds(e):null;
       const dx = at.x - (bounds?.x??e.pos.x), dz = at.z - (bounds?.z??e.pos.z), rr = (chassis?kart.body.radius:pr) + (bounds?.r??b.radius ?? 0.5);
@@ -1185,7 +1198,7 @@ export class World {
         try { e.onHit?.({ kind: 'star', from: p, dir: new THREE.Vector3(-dx / hl, 0, -dz / hl) }, this.ctx); } catch (err) { this._err(e, err); }
         continue;
       }
-      const stomp = !kart && (p.vel?.y ?? 0) < 0 && p.pos.y >= top - 0.35 * (b.height ?? 1);
+      const stomp = !kart && (subject.vel?.y ?? 0) < 0 && p.pos.y >= top - 0.35 * (b.height ?? 1);
       if (!stomp && e._stompGrace > t) continue;
       if (stomp) e._stompGrace = t + 0.2;
       const normal = stomp ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(dx / hl, 0, dz / hl);

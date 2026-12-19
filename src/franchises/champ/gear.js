@@ -64,7 +64,9 @@ class ChampTicker extends Entity {
   update(dt, ctx = this.ctx) {
     this.t += dt; const p = ctx.player, inp = ctx.input || {};
     hypeTick(ctx, dt);
-    if (!p || p.dead) return this.end();
+    // This helper outlives the attack press. End a charge or scoop while
+    // another body owns the buttons so its release never fires hero gear.
+    if (!p || p.dead || ctx.borrow?.host || p.isHeldBy?.('glass')) return this.end();
     if (this.kind === 'dash') {
       if (this.t > 0.45) return this.end();
       const yaw = p.yaw; p.addExternalVelocity?.(_v.set(Math.sin(yaw) * 9 * (1 - this.t / 0.5), 0, Math.cos(yaw) * 9 * (1 - this.t / 0.5)));

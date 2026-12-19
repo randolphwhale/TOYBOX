@@ -1,4 +1,4 @@
-import {forms} from '../play/Possession.js';
+import {forms,roster,hostGroups} from '../play/borrowForms.js';
 import {pipeBuilder} from './PipeBuilder.js';
 import {polygonStudio} from './PolygonStudio.js';
 import {drawingBrush} from './PolygonLibrary.js';
@@ -685,11 +685,57 @@ const BUILTIN = {
   behaviour: {
     title: 'Behaviour', icon: 'enemies', color: '#ef4b4b', order: 20,
     applies: (c) => c.defs.every((d) => d?.category === 'enemies'),
-    on: (c) => c.values('$ai').some((a) => a && a.mode && a.mode !== 'native'),
-    summary: (c) => { const v = c.values('$ai'); return !same(v.map((a) => a?.mode || 'native')) ? 'Mixed behaviours' : describeAI(v[0]); },
+    on: (c) => c.values('$ai').some((a) => a && a.mode && a.mode !== 'native') ||
+      c.values('$form').some(v=>v && v!=='auto') || c.values('$borrow').some(Boolean),
+    summary: (c) => {
+      const v = c.values('$ai'),f=c.values('$form').map(x=>x||'auto');
+      if(!same(f)||!same(v.map((a) => a?.mode || 'native')))return 'Mixed behaviours';
+      if(f[0]==='off')return 'Possession off';
+      return forms[f[0]]?.[0] || (c.has('$borrow')?'Borrowing tuned':describeAI(v[0]));
+    },
     render(el, c) {
-      const fv=c.values('$form').map(x=>x||'auto');
-      el.append(c.row('Possession',c.control({type:'select',options:[{value:'auto',label:'By species'},{value:'off',label:'Never'},...Object.entries(forms).map(([value,[label]])=>({value,label}))]},fv,{live(){},commit:v=>c.set('$form',()=>v,'Possession')}),!same(fv),'Enable possession in Level Settings. Bosses and allies are protected.'));
+      const supported=c.parts.filter(p=>roster.has(p.type)||hostGroups.has(p.type)&&p.props?.side!=='friendly');
+      if(!supported.length)el.append(h('p',{class:'tb-xnote'},'This piece cannot be borrowed. Try a Wobbler, a Sniper Nest or another individual enemy.'));
+      else if(supported.length<c.parts.length)el.append(h('p',{class:'tb-xnote'},'Select only playable enemies to tune possession.'));
+      else{
+        if(c.parts.some(p=>hostGroups.has(p.type)))el.append(h('p',{class:'tb-xnote'},
+          'These settings apply to each playable enemy in the group. Allies and boss parts stay protected.'));
+        if(c.parts.some(p=>p.type==='gulch_boiler_twins'))el.append(h('p',{class:'tb-xnote'},
+          'These settings apply to both twins. Each keeps its own special move.'));
+        const fv=c.values('$form').map(x=>x||'auto');
+        const opts=[{value:'auto',label:'By species'},{value:'off',label:'Never'},...Object.entries(forms).map(([value,[label]])=>({value,label}))];
+        el.append(c.row('Possession',c.control({type:'select',options:opts},fv,{live(){},commit:v=>c.set('$form',()=>v,'Possession')}),!same(fv),'Enable possession in Level Settings. By species uses the creature’s own movement and attack. A classic form replaces both and keeps its signature.'));
+        if(fv.some(v=>v!=='off')){
+          const tuning=c.values('$borrow');
+          const selection=c.parts.map(p=>p.id).join(',');
+          const panel=h('details',{open:c.ui.borrowTuning===selection,ontoggle:e=>{
+            if(e.target.isConnected)c.ui.borrowTuning=e.target.open?selection:null;
+          }},h('summary',{style:{cursor:'pointer'}},'While borrowed'));
+          const add=(key,label,max,tip)=>{
+            const flag=key==='signature',fallback=flag?true:1;
+            const values=tuning.map(o=>o?.[key]??fallback);
+            const spec=flag?{type:'bool'}:{type:'number',label,default:1,min:.25,max,step:.05,hard:[.25,max],unit:'×'};
+            const control=c.control(spec,values,{
+              live:v=>c.live('$borrow',o=>({...o,[key]:v})),
+              commit:v=>c.set('$borrow',o=>{
+                const next={...o,[key]:v};
+                if(v===fallback)delete next[key];
+                return Object.keys(next).length ? next : undefined;
+              },label),
+              commitEach:fn=>c.set('$borrow',o=>({...o,[key]:fn(o?.[key]??fallback)}),label)
+            },{key,label});
+            const row=c.row(label,control,!same(values),tip);
+            control._scrub?.(row.querySelector('label'));panel.append(row);
+          };
+          add('pace','Pace',2,'Scales walking, flight and primary dashes. Fixed sentries still hold their ground.');
+          add('reach','Reach',3,'Scales contact attacks, area effects and lookout sight range.');
+          add('power','Damage',4,'Scales the damage of primary and signature attacks. Shoves stay nonlethal.');
+          add('recovery','Recovery',3,'Scales the wait between attacks and the time to recharge a signature. Smaller values mean faster reuse.');
+          add('signature','Signature',0,'Allow the creature’s unique sequence on Aim.');
+          panel.append(h('div',{class:'tb-quick'},h('button',{onclick:()=>c.set('$borrow',undefined,'Reset possession tuning')},'Reset borrowed settings')));
+          el.append(panel);
+        }
+      }
       const vals = c.values('$ai').map((a) => a || {});
       const mode = vals.map((a) => (AI_MODES.includes(a.mode) ? a.mode : 'native'));
       const patch = (k, label, fallback) => ({ live: (v) => c.live('$ai', (o) => ({ ...(o || {}), [k]: v })), commit: (v) => c.patch('$ai', k, v, label), commitEach: (fn) => c.set('$ai', (o) => ({ ...(o || {}), [k]: fn((o || {})[k] ?? fallback) }), label) });

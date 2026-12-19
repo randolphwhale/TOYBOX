@@ -484,7 +484,7 @@ class WyvernCourier extends Clockwork {
     const y = this.spot.y + 1.4 + (this.alt - 1.4) * (1 - dive);
     if (n !== this._k) { // the snatch moment
       this._k = n;
-      if (p && !p.dead && !this.held && n > 0 && Math.hypot(p.pos.x - this.spot.x, p.pos.z - this.spot.z) < 1.6 && p.pos.y > this.spot.y - 0.5 && p.pos.y < this.spot.y + 2.6) { this.held = true; try { p.hold?.('realm_wyvern', { hide: false }); } catch (e) {} this.sfx('roar', { pitch: 1.4 }); }
+      if (p && !p.dead && !p.held && !p._holds?.size && !(this._borrowGrace > this.ctx.time) && !this.held && n > 0 && Math.hypot(p.pos.x - this.spot.x, p.pos.z - this.spot.z) < 1.6 && p.pos.y > this.spot.y - 0.5 && p.pos.y < this.spot.y + 2.6) { this.held = true; try { p.hold?.('realm_wyvern', { hide: false }); } catch (e) {} this.sfx('roar', { pitch: 1.4 }); }
     }
     if (this.held && (s > this.carryF * this.Lp || !p || p.dead)) { this.held = false; try { p?.release?.('realm_wyvern'); if (p?.vel) p.vel.set(tg.x * 3, -2, tg.z * 3); } catch (e) {} this.sfx('whoosh'); }
     this.place(q.x, y, q.z, Math.hypot(tg.x, tg.z) > 1e-4 ? yawOf(tg.x, tg.z) : this.yaw, dt, { air: true, turnRate: 6 });

@@ -172,6 +172,12 @@ function wardenMesh(part, kit) { const F = S(kit); const r = F.rigBase(1.3); con
 // 3. Searchlight Chopper: circles a route at altitude; a ground spotlight raises the alarm and drops flares
 // =====================================================================================================================
 class SearchChopper extends Clockwork {
+  get borrowAttackName(){return 'Radio alarm'}
+  onBorrowAttack(){
+    const ch=this.props.channel;
+    if(ch&&!this.ctx.signals.get(ch))this.ctx.signals.pulse(ch);
+    this.sfx('alarm',{volume:.5});
+  }
   constructor(part, ctx) { super(part, ctx, { radius: 0.9, height: 1 }); const pp = this.props; this.v = clamp(num(pp.speed, 4), 0.5, 20); this.alt = clamp(num(pp.altitude, 7), 2, 40); this.beam = clamp(num(pp.beam, 2.2), 0.5, 8); this.alarm = 0; this.flare = null; this.rotor = this.object3D.getObjectByName('rotor'); this.contactDamage = 1; }
   init() { this.path = routePath(this.ctx, this.part, this.home, this.homeYaw); this.L = Math.max(1, this.path.length); try { this.spot = this.addFx(decalDisc(this.ctx.kit, this.beam, 0xfff6b0, 0.35)); this.ring = this.addFx(decalRing(this.ctx.kit, 1, C.red, 0.7)); this.ring.visible = false; } catch (e) {} }
   cycleLen() { return this.period(this.L / this.v); }
