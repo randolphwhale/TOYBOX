@@ -56,7 +56,7 @@ export function keyLabel(code) {
 }
 // gamepad (standard mapping, as play/Input.js reads it)
 const PAD = { jump: 'A', action: 'B', crouch: 'LB', attack: 'RT', aim: 'LT', cast: 'RB', swap: 'Y', drop: 'hold Y', whistle: 'R3', respawn: 'Back', pause: 'Start',
-  spellPrev: 'D-pad ←', spellNext: 'D-pad →', zoomIn: 'D-pad ↑', zoomOut: 'D-pad ↓', up: 'L stick', down: 'L stick', left: 'L stick', right: 'L stick',
+  spellPrev: 'D-pad ←', spellNext: 'D-pad →', zoomIn: 'D-pad ↑', zoomOut: 'D-pad ↓', reload:'D-pad ↓', up: 'L stick', down: 'L stick', left: 'L stick', right: 'L stick',
   lookLeft: 'R stick', lookRight: 'R stick', lookUp: 'R stick', lookDown: 'R stick', recentre: 'L3', trick: 'RB', lookBack: 'L3', tiptoe: 'L3',
   confirm: 'A', back: 'B', menuUp: 'D-pad', menuDown: 'D-pad', menuLeft: 'D-pad', menuRight: 'D-pad', tabPrev: 'LB', tabNext: 'RB' };
 

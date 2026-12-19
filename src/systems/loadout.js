@@ -354,8 +354,19 @@ export class Loadout {
     this._ver = eq.version;this._cueFam=this.famInfo(eq.activeRec)?.family;
     if(this._lastWeapon!==eq.active){
       this._lastWeapon=eq.active;this._interruptWindup();this.comboI=0;this.comboT=9;
-      if(this._fam){this._fam.painted.length=0;this._fam.edgeNext=false;}
+      this.swing=null;this.blocking=false;this.idleFireT=this.reloadT=0;
+      if(this._fam){
+        this._fam.painted.length=0;this._fam.edgeNext=false;
+        this._fam.perfectClip=this._fam.jam=0;
+        this._fam.aimTap=false;
+      }
+    }else if(this.reloadT>0){
+      // A restock, back accessory or owner-wide perk also changes version.
+      // Keep the reload's progress when the active weapon didn't change.
+      if(!eq.canReload(eq.active))this.reloadT=0;
+      else if(this._reloadTime)this.reloadT*=eq.activeRec.reload/this._reloadTime;
     }
+    this._reloadTime=eq.activeRec?.reload;
     const model = this.player.model, kit = this.ctx.kit;
     if (!model || !kit) return;
     const owned = new Set([...eq.list, eq.back].filter(Boolean));
@@ -372,7 +383,6 @@ export class Loadout {
     model.setBackItem?.(b ? b.obj : null, b?.rec ?? null);
     this.fuelMax = b?.rec?.tool === 'jetpack' ? 1 : this.fuelMax;
     if (a?.rec?.kind !== 'ranged' && a?.rec?.tool !== 'lasso' && a?.rec?.tool !== 'grapple' && a?.rec?.tool !== 'shield' && !this.carry.item && !this._spellAim()) this._setAim(false);
-    this.swing = null; this.holding = false; this.charge = 0; this.reloadT = 0; this.blocking = false;
   }
 
   // F3: while aiming the hero faces what is under the crosshair (bearing hero -> aim point), not just the camera's yaw: the
@@ -488,7 +498,9 @@ export class Loadout {
     }
     if (this._swapStrikeT > 0) { this._swapStrikeT = 0; this._swapStrike(rec); }
     if (this.swing && input.jump?.pressed && this._traits(rec).includes('springheel')) { this.swing = null; this.player.model?.swingAnim?.(null); }
-    if (this._famDispatch(dt, input, rec, special)) return;
+    const manual=rec.clip>0&&input.reload?.pressed;
+    if(manual)this._reloadPress(rec);
+    if (this._famDispatch(dt, input, rec, special&&!manual)) return;
 
     // Sports bats use their own onUse animation, outside the combo
     // controller. Test only its forward contact frames, once per shot.
@@ -514,10 +526,10 @@ export class Loadout {
         if (this._useHold && (!atk.held || atk.released)) { this._useHold = false; this.charge = 0; if (this._useHoldT >= 0.45) { this.holdT = this._useHoldT; this._famHeavy(rec, hfi, 1); this.cd = Math.max(this.cd, 0.3); return; } }
       }
       // A complete click can fall between polls. Preserve the leading
-    // edge for automatic weapons as well as continuous held fire.
-    const want = atk.pressed || (rec.auto && atk.held);
+      // edge for automatic weapons as well as continuous held fire.
+      const want = atk.pressed || (rec.auto && atk.held);
       if (want && this.cd <= 0 && !this.blocking) {
-        this.cd = 1 / Math.max(0.5, rec.fireRate);
+        this.cd = 1 / Math.max(rec.kind==='ranged'?.05:.5, rec.fireRate);
         this._famUse(rec);
         if(rec.id==='champ_baseball_bat'||rec.id==='champ_cricket_bat'){
           const step=rec.combo?.[0];
@@ -766,6 +778,10 @@ export class Loadout {
   }
   _ranged(dt, atk, rec) {
     const p = this.player, ctx = this.ctx, eq = this.eq, info = this.famInfo(rec), fam = info?.family, A = info?.arch?.p || {}, F = this._famInit(), fx2 = this._fx(rec);
+    if(rec.clip>0&&!atk.pressed&&!atk.held&&!this.holding&&this.reloadT<=0){
+      this.idleFireT+=dt;
+      if(this.idleFireT>1.6&&eq.canReload(rec.id))this._startReload(rec);
+    }
     // bows draw even without a charge on the record (archetype draw time); lobbers / trappers fire on release (hold = cook / long throw)
     const chargeT = rec.charge > 0 ? rec.charge * (fam === 'bows' ? (fx2.drawMul ?? 1) : 1) : fam === 'bows' ? (A.draw ?? 0.8) * (fx2.drawMul ?? 1) : 0;
     if (chargeT > 0) {
@@ -796,18 +812,40 @@ export class Loadout {
     if (fam === 'streams' && atk.held && this.holdT >= 2 && !F.burstDone) { F.burstDone = true; this._sweep(rec, 'cleave', { range: 5, width: 1.6, base: { kind: info.arch?.p?.el === 'fire' ? 'fire' : 'water', element: info.arch?.p?.el ?? 'water', damage: 1.5, knock: 14 * (info.arch?.p?.push ?? 1), launch: fx2.burstKnock ? 5 : 0 } }); fx(ctx, 'splash', this._muzzle(_e).clone(), { count: 20, speed: 8 }); play(ctx, 'splash', { pos: p.pos, pitch: 0.7 }); }
     if (!atk.held) F.burstDone = false;
     const want = atk.pressed || (rec.auto && atk.held);
-    if (!want) { this.idleFireT += dt; if (rec.clip > 0 && this.idleFireT > 1.6 && this.reloadT <= 0 && eq.canReload(rec.id)) this._startReload(rec); return; }
-    this._fire(rec, 1);
+    if(want)this._fire(rec,1);
+  }
+  reloadWindow(rec=this.activeRec){
+    if(!(rec?.clip>0)||this.famInfo(rec)?.family!=='blasters')return 0;
+    return .12*(1+(this._fx(rec).reloadWin||0));
+  }
+  _reloadPress(rec){
+    if(this.reloadT<=0)return this._startReload(rec);
+    const window=this.reloadWindow(rec),f=this._famInit(),ctx=this.ctx,p=this.player;
+    if(!window||f.jam>0)return false;
+    const k=1-this.reloadT/Math.max(.05,rec.reload);
+    if(Math.abs(k-.5)<window){
+      this.reloadT=.001;
+      f.perfectClip=Math.min(rec.clip,this.eq.clip(rec.id)+this.eq.ammo(rec.id));
+      play(ctx,'coin',{pos:p.pos,pitch:1.6});toast(ctx,'Perfect reload! +25%');
+      ctx.combat?.emit?.('perfect',{weapon:rec.id,kind:'reload'});
+    }else{
+      this.reloadT+=.6;f.jam=.6;
+      play(ctx,'empty',{pos:p.pos,pitch:.6});toast(ctx,'Jammed!');
+    }
+    return true;
   }
   _startReload(rec) {
     if (this.reloadT > 0 || !this.eq.canReload(rec.id)) return false;
-    this.reloadT = rec.reload;
+    this._reloadTime=this.reloadT=rec.reload;
+    this.idleFireT=0;
+    if(this._fam)this._fam.perfectClip=0;
+    this._interruptWindup();
     play(this.ctx, rec.sfx.reload, { pos: this.player.pos, pitch: 0.8 });
     this.player.model?.reloadAnim?.(rec.reload);
     emitSafe(this.ctx, 'ammo', { id: rec.id, ammo: this.eq.ammo(rec.id), clip: this.eq.clip(rec.id), clipSize: rec.clip, reloading: true, reload: rec.reload });
     return true;
   }
-  _fire(rec, power, projOverride = null, fo = {}) {
+  _takeRound(rec) {
     const p = this.player, ctx = this.ctx, eq = this.eq;
     if (this.cd > 0 || this.reloadT > 0) return;
     if (!this._famCanFire(rec)) return;
@@ -820,7 +858,18 @@ export class Loadout {
       if (rec.clip > 0 && this._startReload(rec)) return;
       play(ctx, rec.sfx.empty, { pos: p.pos }); this.cd = 0.35; return;
     }
-    this.cd = 1 / Math.max(0.5, rec.fireRate);
+    this.cd = 1 / Math.max(.05, rec.fireRate);
+    return true;
+  }
+  _roundBonus(){
+    if(!(this._fam?.perfectClip>0))return false;
+    this._fam.perfectClip--;
+    return true;
+  }
+  _fire(rec, power, projOverride = null, fo = {}) {
+    const p = this.player, ctx = this.ctx, eq = this.eq;
+    if(!this._takeRound(rec))return;
+    const perfect=this._roundBonus();
     const fp=ctx.firstPerson?.active?ctx.firstPerson:null;
     const aim = fp?null:this._aimInfo(rec);
     const from = fp?new THREE.Vector3():this._muzzle(_b).clone();
@@ -854,7 +903,7 @@ export class Loadout {
       const dm = (power / nz > 1.45 ? rec.chargeDamageMul : power / nz > 1.2 ? 1.5 : power / nz < 0.8 && !fo.cook ? 0.5 : 1) * tierMul;
       const e = ctx.combat?.fire?.(projId, { from, dir: d, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * power, damageMul: dm*(rec.shotScale??1), hit: inf?.combat ? this._famHitExtra(rec) : undefined });
       if (e && inf?.combat) {
-        this._decorateShot(rec, e, { charge: fo.charge >= 3 });
+        this._decorateShot(rec, e, {charge:fo.charge>=3,perfect});
         if (fo.charge >= 3 && inf.family === 'bows') { e.pierceLeft = (e.pierceLeft || 0) + 2; e._cbPin = 2; }
         if (fo.cook > 0) e._cbBlast = 1 + fo.cook;
         if (fo.path) e._cbPath = fo.path.slice();
@@ -1310,9 +1359,12 @@ export const FamilyVerbs = {
     // special = quick tap of aim (melee without a spell deck: the press)
     let special = false;
     const aimable = (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
-    if (input.aim?.pressed) { F.aimDownT = 0; if (!aimable) special = true; }
+    if (input.aim?.pressed) { F.aimDownT = 0; F.aimTap = true; if (!aimable) special = true; }
     if (input.aim?.held) F.aimDownT += dt;
-    if (input.aim?.released && aimable && F.aimDownT < 0.22) special = true;
+    if (input.aim?.released) {
+      if(F.aimTap&&aimable&&F.aimDownT<.22)special=true;
+      F.aimTap=false;
+    }
     // grabbed / tethered / thrown things
     this._famCarryStep(dt, input, rec);
     // channel / stream hover / aura
@@ -1335,7 +1387,19 @@ export const FamilyVerbs = {
     if (special && (input.attack?.held || input.attack?.pressed) && rec && this.famInfo(rec)?.combat && this.ctx.style?.flourish?.(this.famInfo(rec).family)) { this._flourish(rec, this.famInfo(rec)); return true; }
     const F = this._famInit(), p = this.player, info = this.famInfo(rec), fam = info?.family; if (!info?.combat) return false;
     const atk = input.attack || {};
-    if (special && !this.swing) { this._famSpecial(rec, info); }
+    const fp=this.ctx.firstPerson?.active&&rec.kind==='ranged';
+    // Releasing the sights just after a shot must not jam an automatic
+    // reload. A deliberate tap of Aim still performs the family action.
+    if (special && !this.swing && !(fp&&fam==='blasters'&&F.sightShot)) this._famSpecial(rec, info);
+    if(input.aim?.pressed)F.sightShot=false;
+    if(fp&&input.aim?.held&&(atk.held||atk.pressed))F.sightShot=true;
+    if(input.aim?.released)F.sightShot=false;
+    if(fp){
+      // A scoped shot always follows the reticle. Point down to request
+      // the classic rocket hop or bomb drop without using the sights.
+      if(this.aiming)return false;
+      if(!p.grounded&&this.ctx.firstPerson.pitch<.94&&['blasters','lobbers','returners'].includes(fam))return false;
+    }
     // tool-kind weapons with their own onUse (horns, wands, gadgets) keep that use on the button: no dash / air replacement
     if (typeof rec.onUse === 'function' && rec.kind !== 'melee' && rec.kind !== 'ranged') return false;
     if (atk.pressed && F.dashT > 0 && !this.swing && (p.grounded || FAM_DASH_STATES.has(p.state))) {
@@ -1374,11 +1438,7 @@ export const FamilyVerbs = {
       case 'bows': F.arrow = (F.arrow + 1) % 3; toast(ctx, ['Plain arrows', 'Rope arrows: make a tightrope where they land', 'Peg arrows: a foothold where they land'][F.arrow]); play(ctx, 'ui', { pitch: 1.2 + F.arrow * 0.2 }); return;
       case 'returners': { let n = 0; for (const e of this._shotEnts) if (e?.alive !== false && !e._done) { e.returning = true; e._cbReturn = true; e._cbRecallDrag = !!fx.recallDrag; if (e.body?.vel) e.body.vel.multiplyScalar(1.5); n++; } play(ctx, n ? 'whoosh' : 'empty', { pos: p.pos, pitch: 1.6 }); return; }
       case 'blasters': {
-        if (this.reloadT > 0) {
-          const k = 1 - this.reloadT / Math.max(0.05, rec.reload), w = 0.12 * (1 + (fx.reloadWin || 0));
-          if (Math.abs(k - 0.5) < w) { this.reloadT = 0.001; F.perfectClip = Math.max(1, rec.clip || 6); play(ctx, 'coin', { pos: p.pos, pitch: 1.6 }); toast(ctx, 'Perfect reload! +25%'); this.ctx.combat?.emit?.('perfect', { weapon: rec.id, kind: 'reload' }); }
-          else { this.reloadT += 0.6; F.jam = 0.6; play(ctx, 'empty', { pos: p.pos, pitch: 0.6 }); toast(ctx, 'Jammed!'); }
-        } else if (rec.clip > 0) this._startReload(rec);
+        if (rec.clip > 0) this._reloadPress(rec);
         else { F.perfectClip = 0; this.cd = 0.4; }
         return;
       }
@@ -1424,9 +1484,13 @@ export const FamilyVerbs = {
       case 'shields': F.dropGuardT = 1.4; p.vel.y = -20; this.player.model?.blockPose?.(true); this._later(0.6, () => this.player.model?.blockPose?.(this.blocking)); return true;
       case 'bows': F.slowFallT = 0.6; return false; // the draw itself happens through the normal charge
       case 'returners': p.vel.y = Math.max(p.vel.y, 10); this.ctx.spawn?.('cb_temp_shape', { pos: [p.pos.x, p.pos.y - 0.25, p.pos.z], props: { shape: 'disc', life: 0.45, w: 1.1, h: 0.12, d: 1.1, color: this.trailColor(rec) } }); play(ctx, 'spring', { pos: p.pos, pitch: 1.7 }); return true;
-      case 'blasters': { const e = this._famShot(rec, { dir: new THREE.Vector3(0, -1, 0), power: 1.2 }); if (!e) return false; p.vel.y = Math.max(p.vel.y, 9 * (A.hop ?? 1) + (fx.hop || 0)); return true; }
+      case 'blasters': {
+        const dir=ctx.firstPerson?.active?null:new THREE.Vector3(0,-1,0);
+        if(!this._famShot(rec,{dir,power:1.2}))return false;
+        p.vel.y=Math.max(p.vel.y,9*(A.hop??1)+(fx.hop||0));return true;
+      }
       case 'streams': return false; // hover runs while the stream is held in the air (_ranged)
-      case 'lobbers': return !!this._famShot(rec, { dir: new THREE.Vector3(0, -1, 0), power: 0.6 });
+      case 'lobbers': return !!this._famShot(rec, {dir:ctx.firstPerson?.active?null:new THREE.Vector3(0,-1,0),power:.6});
       case 'trappers': this._placeDevice(rec, p.pos.clone().setY(p.pos.y - 0.3), { hold: 2 }); return true;
       case 'staves': return false;
       case 'instruments': p.vel.y = Math.max(p.vel.y, 2.5); this._sweep(rec, 'ring', { range: 2.5, base: { kind: 'blunt', damage: 0.8, knock: 7 }, statics: true }); fxb(ctx, 'ring', p.pos.clone(), { color: 0xff6ad5, size: 2.5 }); play(ctx, 'bell', { pos: p.pos, pitch: 1.2 }); return true;
@@ -1455,7 +1519,12 @@ export const FamilyVerbs = {
       case 'bats': dashLine(11, 0.2, { kind: 'blunt', damage: 1.4, knock: 6, launch: 6 }, 'cleave', 1.8); this._batReflect(rec, 2.2); return true;
       case 'shields': dashLine(14, 0.28, { kind: 'blunt', damage: 1.2, knock: 12, guardBreak: 1, stagger: 3 }); F.armorT = 0.3; F.surf = true; return true;
       case 'bows': case 'blasters': case 'returners': case 'lobbers': {
-        if (fam === 'blasters') { for (const da of [-0.25, 0, 0.25]) this._famShot(rec, { yawOff: da, free: da !== 0 }); return true; }
+        if (fam === 'blasters') {
+          const perfect=F.perfectClip>0;
+          if(!this._famShot(rec))return false;
+          for(const yawOff of [-.25,.25])this._famShot(rec,{yawOff,free:true,perfect});
+          return true;
+        }
         if (fam === 'lobbers') return !!this._famShot(rec, { dir: new THREE.Vector3(f.x, 0.05, f.z), power: 0.6, roll: true });
         return !!this._famShot(rec, { dir: new THREE.Vector3(f.x, fam === 'returners' ? -0.02 : 0, f.z), power: 1.2 });
       }
@@ -1587,6 +1656,10 @@ export const FamilyVerbs = {
   _famShot(rec, o = {}) {
     const p = this.player, ctx = this.ctx, projId = rec.projectile; if (!projId) return null;
     const prj = getProjectile(projId); if (!prj) return null;
+    if(!o.free){
+      if(!this._takeRound(rec))return null;
+      o.perfect=this._roundBonus();
+    }
     // Special shots with a specified vector (such as a downwards jump)
     // keep that vector. Aimed follow-ups use the same eye ray as Attack.
     const eye=!o.dir&&ctx.firstPerson?.shot?.(p,o.yawOff);
@@ -1597,6 +1670,11 @@ export const FamilyVerbs = {
     dir.normalize();
     const e = ctx.combat?.fire?.(projId, { from, dir, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * (o.power ?? 1), damageMul: tierOf(this.eq?.tierOf?.(rec.id)).dmg*(rec.shotScale??1), hit: this._famHitExtra(rec) });
     if (e) { this._decorateShot(rec, e, o); play(ctx, rec.sfx.fire, { pos: from, pitch: 1.05 }); fx(ctx, 'muzzle', from, { count: 3, size: 0.4, color: rec.color }); this.ctx.combat?.emit?.('weaponShot', { weapon: rec.id, proj: projId, charge: 0, family: this.famInfo(rec)?.family }); }
+    if(e&&!o.free){
+      this._famConsume(rec);
+      if(rec.maxActive>0||this.famInfo(rec)?.family==='returners')this._shotEnts.push(e);
+      if(rec.clip>0&&this.eq.clip(rec.id)===0)this._startReload(rec);
+    }
     return e;
   },
   // per-shot instance flags read by projectileKit (traits, family resources, arrows, stickies, devices)
@@ -1609,7 +1687,7 @@ export const FamilyVerbs = {
     if (traits.includes('burrowing')) e._cbBurrow = 1.2;
     if (info?.arch?.p?.ricochet) e.bouncesLeft = Math.max(e.bouncesLeft || 0, info.arch.p.ricochet);
     if (info?.arch?.p?.pierce) e.pierceLeft = Math.max(e.pierceLeft || 0, info.arch.p.pierce);
-    if (F.perfectClip > 0 && fam === 'blasters') { F.perfectClip--; e.damageMul = (e.damageMul ?? 1) * 1.25; if (fx.perfectEl) e.hitOverride = { ...(e.hitOverride || {}), element: e.hitOverride?.element || 'shock' }; }
+    if (o.perfect && fam === 'blasters') { e.damageMul = (e.damageMul ?? 1) * 1.25; if (fx.perfectEl) e.hitOverride = { ...(e.hitOverride || {}), element: e.hitOverride?.element || 'shock' }; }
     if (fam === 'bows') {
       if (F.arrow === 1 || info.archetype === 'crossbow' && F.arrow === 0 && o.charge) e._cbImpact = (proj, hit) => { if (hit.entity || !hit.point) return; this._ropeAt(hit.point, hit.normal, 6 + (fx.rope || 0)); };
       if (F.arrow === 2) e._cbImpact = (proj, hit) => { if (hit.entity || !hit.point) return; const n = hit.normal || { x: 0, y: 0, z: 0 }; this.ctx.spawn?.('cb_temp_shape', { pos: [hit.point.x + n.x * 0.35, hit.point.y - 0.1, hit.point.z + n.z * 0.35], props: { shape: 'peg', life: 8 + (fx.peg || 0), w: 0.7, h: 0.18, d: 0.7, color: 0xc9a46a } }); };
@@ -1709,7 +1787,7 @@ Object.assign(FamilyVerbs, {
   _swapStrike(rec) {
     // the incoming weapon's entry move (B0.1): melee = a quick wide arc, ranged = an instant shot
     const info = this.famInfo(rec); if (!info?.combat) return;
-    if (rec.kind === 'ranged' && rec.projectile) this._famShot(rec, { power: 1.1 });
+    if (rec.kind === 'ranged' && rec.projectile) this._famShot(rec, {power:1.1,free:true});
     else { const st = rec.combo[0] || { range: 1.8 }; this._sweep(rec, 'arc', { range: st.range, arcDeg: 160, base: { kind: st.hit || 'slash', damage: 1.3, knock: 7 } }); this.player.model?.swingAnim?.({ anim: 'spin', dur: 0.3, active: [0.02, 0.2], color: this.trailColor(rec), kind: rec.kind }); }
     fx(this.ctx, 'sparkle', this.player.pos.clone().setY(this.player.pos.y + 1), { count: 10, color: rec.color }); play(this.ctx, 'whoosh', { pos: this.player.pos, pitch: 1.3 });
     this.ctx.combat?.emit?.('swapStrike', { weapon: rec.id, family: info.family });
@@ -1765,13 +1843,15 @@ Object.assign(FamilyVerbs, {
     if (info.archetype === 'repeater' || (info.family === 'blasters' && rec.auto)) { F.heat += 0.06; if (F.heat >= 1) { F.overheatT = 1.2; toast(this.ctx, 'Overheated!'); play(this.ctx, 'fire', { pos: this.player.pos, pitch: 1.6 }); if (this._fx(rec).vent) this._sweep(rec, 'ring', { range: 2.6, base: { kind: 'fire', element: 'fire', damage: 1.2, knock: 8 } }); } }
   },
   _overcharge(rec, info) {
-    const eq = this.eq, ctx = this.ctx, p = this.player, n = Math.max(2, rec.clip > 0 ? eq.clip(rec.id) : 4);
-    if (rec.clip > 0 && eq.clip(rec.id) <= 0) return;
+    const eq = this.eq, ctx = this.ctx, p = this.player, n = rec.clip>0 ? eq.clip(rec.id) : Math.min(4,eq.ammo(rec.id));
+    if(n<=0)return;
     const e = this._famShot(rec, { power: 1.3 });
     if (!e) return;
-    e.damageMul = (e.damageMul ?? 1) * n * 0.8; e.pierceLeft = (e.pierceLeft || 0) + (this._fx(rec).overPierce ? 4 : 1);
+    e.damageMul = (e.damageMul ?? 1) * Math.max(1,n*.8); e.pierceLeft = (e.pierceLeft || 0) + (this._fx(rec).overPierce ? 4 : 1);
     if (e.object3D) e.object3D.scale.setScalar(1.6);
-    if (rec.clip > 0) { for (let i = 0; i < n; i++) eq.useAmmo(rec.id); this._startReload(rec); }
+    // The paid family shot spent the first round. Spend only the remainder.
+    for(let j=1;j<n;j++)eq.useAmmo(rec.id);
+    if(rec.clip>0)this._startReload(rec);
     const f = this._fwd(_d); if (!p.grounded) p.vel.y = Math.max(p.vel.y, 7 * (info.arch?.p?.hop ?? 1)); p.vel.x -= f.x * 6; p.vel.z -= f.z * 6;
     try { ctx.camera?.shake?.(0.3, 160); } catch (err) {} fx(ctx, 'ring', this._muzzle(_e).clone(), { color: rec.color, size: 1.2 }); play(ctx, 'explode', { pos: p.pos, pitch: 1.4, volume: 0.6 });
     ctx.combat?.emit?.('overcharge', { weapon: rec.id, n });
