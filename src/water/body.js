@@ -132,6 +132,10 @@ export class WaterBody extends Entity {
     // velocity from pose deltas (movers move us through setPose), averaged over the time since the pose last changed so a
     // pose set once per render frame (several substeps) still reads as a steady velocity
     if (dt > 0) {
+      // A channel can hold a pool at a nonzero path or spin phase. The
+      // authored origin is not a previous physical water pose.
+      this._waterSetup=this._waterSetupTick!=null&&this._waterSetupTick===ctx.tick;
+      if(this._waterSetup)this._wlp.copy(this.pos);
       this._waterStep=dt;
       this._vt += dt;
       const dx = this.pos.x - this._wlp.x, dy = this.pos.y - this._wlp.y, dz = this.pos.z - this._wlp.z;

@@ -136,6 +136,10 @@ export class CameraRig {
     const fc = this.follow.focus;
     const free = (y) => this.collision.los(fc, this._dirFor(y, this.presetPitch, _d2), 6);
     if (free(to) < 2) { const a = free(to + 60 * DEG), b = free(to - 60 * DEG); if (Math.max(a, b) >= 4) to += (a >= b ? 60 : -60) * DEG; }
+    // A key released just before the command can still be coasting or
+    // finishing a tap. Stop that tail here. Fresh or still-held look
+    // input remains free to cancel the turn on the next frame.
+    for(const k of [this.keys.x,this.keys.y]){k.on=false;k.tw=null;k.decay=0}
     this.recentreTw = { y0: this.yaw, p0: this.pitch, y1: to, p1: this.presetPitch, t: 0, d: 0.25 };
     this.manualT = 0; this.autoRate = 0; this._ar.v = 0;
   }
@@ -320,7 +324,13 @@ export class CameraRig {
       const sp = Math.hypot(p.vel.x, p.vel.z);
       if (gm > 0 && M.aimK < 0.5 && M.flyK < 0.5 && (sp > 1 || Math.abs(this.autoRate) > 0.05) && this.clipDist > 1.2) {
         const w = this.collision.whiskers(this.follow.focus, this.yaw, this.pitchEff, Math.max(2, this._desiredDist || this.zoomDist));
-        target += clamp(1.6 * w.yaw, -1.6, 1.6) * gm;
+        // The submerged gravity camera rolls around forward and clears its
+        // own sightline. In a turn its side rays see the previous arch as
+        // a wall. Feeding that yaw back into a held stroke steers the
+        // swimmer out of the next arch. Keep pitch and direct look input.
+        const submerged=p.state==='swim'&&(p.swimSub==='under'||p.swimSub==='blob');
+        if(!submerged||!this.ctx.worldRef?.gravity?.inFrame)
+          target += clamp(1.6 * w.yaw, -1.6, 1.6) * gm;
         this.whiskerPitch = smoothDamp(this.whiskerPitch, w.pitch * 10 * DEG * gm, this._wp, 0.3, dt);
       } else this.whiskerPitch = smoothDamp(this.whiskerPitch, 0, this._wp, 0.4, dt);
       // cramp guard: auto yaw (align + whiskers) never swings the lens into a spot it would have to come in from (a wall the

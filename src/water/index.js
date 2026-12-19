@@ -144,7 +144,8 @@ function flowAt(ctx,c,pos,o){
   const f=c.original&&ctx.worldRef?.gravity?.inFrame;
   const source=c.original||c,at=f?_scene.copy(pos).applyQuaternion(f.q):pos;
   const dt=o.body?._waterStep;
-  if(source._prev&&dt>0&&source.pointDelta){
+  if(o.body?._waterSetup)_v.set(0,0,0);
+  else if(source._prev&&dt>0&&source.pointDelta){
     source.pointDelta(at.x,at.y,at.z,dt,_delta);
     _v.fromArray(_delta).multiplyScalar(1/dt);
   }else if(source.velocityAt)source.velocityAt(at.x,at.z,_v);
