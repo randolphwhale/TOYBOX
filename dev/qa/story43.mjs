@@ -876,7 +876,15 @@ pass('controller open guard, held confirm, repeat timing, stick drift, tab, hotp
   const {knownFlags}=await import('../../src/editor/game/UnlockRules.js');
   assert.ok(knownFlags(game).includes('bell')&&knownFlags(game).includes('beacon'));
   for(const slot of [0,1]){
-    const runner=play(game,slot), rpg=app.world.ctx.kits.rpg, story=storyFor(app).t;
+    // Game Board conversions first present the world's list. Select its one
+    // level through the normal, locked-door-aware travel path.
+    const runner=app.runner=new GameRunner(app,game);
+    runner.start(slot);
+    const id=game.worlds[0].levels[0];
+    assert.ok(runner.isUnlocked(id));
+    assert.ok(runner.travelTo('game:'+id));
+    tick(app.world);
+    const rpg=app.world.ctx.kits.rpg, story=storyFor(app).t;
     assert.equal(rpg.level,6);
     selectDialogue(app.world,slot);tick(app.world);
     assert.equal(rpg.questState(game.story.quests[0].id),'done');
