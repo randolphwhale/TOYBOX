@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { Actor } from '../play/Actor.js';
 import { MASK } from '../core/constants.js';
 import { getAim } from './aim.js';
-import {materialMark} from '../play/materialMark.js';
+import {materialMark,updateMark} from '../play/materialMark.js';
 // W3-12 per-shot instance flags (set by the Loadout's family verbs / traits; never on the shared record):
 //   hitOverride extras pass the whole hit vocabulary through makeHit (launch, pull, stagger, guardBreak, pierceArmor, weakMul,
 //   precise, mark, status, traits, source, fabled ...); _cbSplit n (split into n shards on impact), _cbReturn (comes back like a
@@ -102,16 +102,40 @@ export class ProjectileEntity extends Actor {
   get fromPlayer() { const o = this.owner ?? this.spawner; return !!o && (o === this.ctx.player || o.isPlayer || o === 'player'); }
   center(out = _o) {
     const g=this.ctx.worldRef?.gravity;
+    if(this._lodged){
+      const m=this._lodged;
+      out.set(0,this.rec.radius,0).applyQuaternion(m.rotation).add(m.pos);
+      return g?.inFrame?out.applyQuaternion(g.inFrame.inv):out;
+    }
     // Outside update(), trails, mods and remote detonators may query the
     // same shot from another actor's frame, or directly in scene space.
     if(g&&(this.gravityFrame||g.inFrame)&&this.gravityFrame!==g.inFrame)return g.aimPoint(this,this.rec.radius,out);
     return out.set(this.pos.x, this.pos.y + this.rec.radius, this.pos.z);
   }
+  _stick(seconds,collider){
+    this._done=false;this.stuckT=seconds;this.body.vel.set(0,0,0);
+    const support=(collider?.original||collider)?.owner;
+    if(!support?.pos||support.isActor)return;
+    const f=this.ctx.worldRef?.gravity?.inFrame;
+    const pos=f?this.pos.clone().applyQuaternion(f.q):this.pos;
+    this._lodged=materialMark(pos,f?.q||new THREE.Quaternion(),support);
+    this.towerBasis=this._lodged.rotation;
+  }
   update(dt, ctx = this.ctx) {
     if (!this.alive) return;
     const v = this.body.vel, r = this.rec;
     this.age += dt;
-    if (this.stuckT > 0) { this.stuckT -= dt; if (this.stuckT <= 0) this.destroy(); else if (this.stuckT < 0.3 && this.vis) this.vis.scale.setScalar(Math.max(0.01, this.stuckT / 0.3)); return; }
+    if(this.stuckT>0){
+      this.stuckT-=dt;
+      // A pinned shot lives on the material, even after its surrounding
+      // gravity changes. Remote detonation reads the same moved centre.
+      const m=this._lodged;
+      if(m&&(m.field.alive===false||m.field.inactive))this.stuckT=0;
+      if(this.stuckT<=0){this.destroy();return}
+      if(m)this.pos.copy(updateMark(m).pos);
+      if(this.stuckT<.3&&this.vis)this.vis.scale.setScalar(Math.max(.01,this.stuckT/.3));
+      return;
+    }
     if (this._cbPath?.length) { if (this._pathStep(dt, ctx)) return; }
     else if (r.returns || this._cbReturn) { if (this._returnStep(dt, ctx)) return; }
     else if ((this.life -= dt) <= 0) { this.impact(null, null, null, true); return; }
@@ -257,7 +281,12 @@ export class ProjectileEntity extends Actor {
     const ctx = this.ctx, r = this.rec, p = point || this.center(new THREE.Vector3());
     try { r.onImpact?.(this, { entity, point: p, normal, expired }, ctx); } catch (e) { console.error(e); }
     try { this._cbImpact?.(this, { entity, point: p, normal, expired }); } catch (e) { console.error(e); }
-    if ((this._cbSticky || this._cbDevice) && !expired && !entity && normal) { this._done = false; this.stuckT = this._cbDevice ? 0.05 : 8; this.body.vel.set(0, 0, 0); if (this._cbDevice) { try { ctx.player?.loadout?._placeDevice?.(this._cbDevice.rec, p.clone(), {}); } catch (e) {} } try { ctx.audio?.play('land', { pos: p, pitch: 1.6, volume: 0.5 }); } catch (e) {} return; }
+    if ((this._cbSticky || this._cbDevice) && !expired && !entity && normal) {
+      this._stick(this._cbDevice ? .05 : 8,collider);
+      if(this._cbDevice){try{ctx.player?.loadout?._placeDevice?.(this._cbDevice.rec,p.clone(),{})}catch(e){}}
+      try{ctx.audio?.play('land',{pos:p,pitch:1.6,volume:.5})}catch(e){}
+      return;
+    }
     if(this._cbSurface&&!expired){
       const k=this._cbSurface;
       if(k==='grow'){
@@ -278,7 +307,11 @@ export class ProjectileEntity extends Actor {
       }
     }
     if (this._cbSplit > 0 && !expired && this.fromPlayer) { const n = this._cbSplit; this._cbSplit = 0; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; try { const sh = ctx.combat?.fire?.('cb_shard', { from: p.clone().setY(p.y + 0.2), dir: new THREE.Vector3(Math.sin(a), 0.25, Math.cos(a)), owner: this.owner, aimed: true, damageMul: Math.max(0.4, (this.damageMul ?? 1) * 0.5) }); if (sh && entity) sh.hitSet.add(entity); } catch (e) {} } }
-    if (r.stick && !entity && !expired && normal) { this._done = false; this.stuckT = +r.stick || 2; this.body.vel.set(0, 0, 0); try { ctx.audio?.play('land', { pos: p, pitch: 1.8, volume: 0.4 }); ctx.particles?.burst('dust', p, { count: 3, size: 0.3 }); } catch (e) {} return; }
+    if (r.stick && !entity && !expired && normal) {
+      this._stick(+r.stick||2,collider);
+      try{ctx.audio?.play('land',{pos:p,pitch:1.8,volume:.4});ctx.particles?.burst('dust',p,{count:3,size:.3})}catch(e){}
+      return;
+    }
     if (r.splash > 0 && !expired) { try { ctx.combat?.explode?.(p, r.splash * (this._cbBlast || 1), { ...r.hit, ...(this.hitOverride || {}), damage: r.hit.damage * (this.damageMul ?? 1), kind: r.hit.kind === 'shot' ? 'explosion' : r.hit.kind, from: this.owner ?? this, owner: this.owner }); } catch (e) { console.error(e); } }
     try { ctx.particles?.burst(expired ? 'poof' : 'sparkle', p, { count: expired ? 3 : 6, size: 0.6, color: r.color }); } catch (e) {}
     this.destroy();
