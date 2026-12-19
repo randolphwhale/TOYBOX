@@ -47,6 +47,7 @@ const FOOT_DEFS = [
   ['action', 'Interact', 'Talk, open, ride, pick up: whatever the prompt shows. Otherwise a dive (running) or roll (crouched)', 'Core'],
   ['attack', 'Attack', 'Swing or fire the gear you hold. Empty-handed: a spin attack', 'Combat'],
   ['aim', 'Aim', 'Raise your aim for bows, blasters, grapples and throws', 'Combat'],
+  ['reload', 'Reload', 'Refill a magazine. For blasters, tap again at the centre mark to finish early', 'Combat'],
   ['cast', 'Cast spell', 'Cast the selected spell card', 'Combat'],
   ['swap', 'Swap gear', 'Switch to your next gear. Hold to drop what you hold', 'Combat'],
   ['drop', 'Drop gear', 'Drop the gear in your hands (also: hold Swap gear)', 'Combat'],
@@ -136,6 +137,7 @@ const DEFAULTS = {
   foot: {
     up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), crouch: D('ShiftLeft'),
     action: D('KeyE', 'Enter', 'KeyO'), attack: D(null, 'Slash', 'KeyH', 'Mouse0'), aim: D(null, 'Period', 'Semicolon', 'Mouse2'),
+    reload: D('Backquote','Backslash'),
     cast: D('KeyF', 'Comma', 'KeyU', 'Mouse1'), swap: D('KeyQ'), drop: D(), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), // T: M is the IJKL preset's zoom-out
     spell1: D('Digit1'), spell2: D('Digit2'), spell3: D('Digit3'), spell4: D('Digit4'), spell5: D('Digit5'), spell6: D('Digit6'),
     spellPrev: D('BracketLeft'), spellNext: D('BracketRight'),
