@@ -211,12 +211,24 @@ export function createHeroes(ctx) {
       if (kitOn) {
         const eq = ctx.equipment, sp = ctx.spells;
         if (swap && prev) {
-          for (const g of given.gear) { try { if (eq?.has?.(g)) eq.remove(g); } catch (e) {} }
-          for (const s of given.spells) { try { const i = sp?.deck?.findIndex((d) => d.id === s) ?? -1; if (i >= 0) sp.remove(i); } catch (e) {} }
+          for (const {id, receipt} of given.gear) {
+            if (eq?.receipt?.(id) === receipt && !eq.isLocked?.(id)) eq.remove(id);
+          }
+          for (const release of given.spells) release();
         }
-        given = heroKit(hero);
-        for (const g of given.gear) { try { if (!eq?.has?.(g)) eq?.give?.(g); } catch (e) { console.error(e); } }
-        for (const s of given.spells) { try { if (!sp?.deck?.some((d) => d.id === s)) sp?.add?.(s); } catch (e) { console.error(e); } }
+        const kit = heroKit(hero);
+        given = { gear: [], spells: [] };
+        const active = eq?.active;
+        for (const id of kit.gear) {
+          if (eq && !eq.has(id) && eq.give(id, { keep: true, quiet: true })) {
+            given.gear.push({id, receipt: eq.receipt?.(id)});
+          }
+        }
+        if (!swap && active) eq.select(eq.list.indexOf(active));
+        for (const id of kit.spells) {
+          const release = sp?.loan?.(id);
+          if (release) given.spells.push(release);
+        }
       }
       if (swap) {
         data.hero = hero.id; saveHeroData(data);
