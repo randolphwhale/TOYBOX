@@ -1,0 +1,12 @@
+{"who":"detached effects","expected":1,"failed":{"SphereGeometry:6":1,"MeshToonMaterial:6":1}}
+{"who":"external template and paint","expected":0,"failed":{"BoxGeometry:1":1}}
+{"who":"first ghost","expected":1,"failed":{"SphereGeometry:2":14,"CylinderGeometry:2":5,"ConeGeometry:2":7,"BoxGeometry:2":1}}
+{"adoptedOptOut":true}
+{"who":"external template and paint","expected":0,"failed":{"BoxGeometry:1":1}}
+{"who":"removed ghost","expected":1,"failed":{"SphereGeometry:2":14,"CylinderGeometry:2":5,"ConeGeometry:2":7,"BoxGeometry:2":1}}
+{"who":"second ghost","expected":1,"failed":{"MeshToonMaterial:2":27,"SphereGeometry:4":14,"CylinderGeometry:4":5,"ConeGeometry:4":7,"BoxGeometry:4":1}}
+{"who":"caster","expected":1,"failed":{"SphereGeometry:2":14,"CylinderGeometry:2":5,"ConeGeometry:2":7,"BoxGeometry:2":1,"BufferGeometry:4":1,"MeshToonMaterial:0":1}}
+{"who":"first template","expected":1,"failed":{"BoxGeometry:2":1}}
+{"who":"second template","expected":1,"failed":{"BoxGeometry:2":1}}
+{"adoptedOptOut":true}
+{"who":"external template and paint","expected":0,"failed":{"BoxGeometry:1":1,"BoxGeometry:2":1}}
