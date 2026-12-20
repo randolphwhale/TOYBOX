@@ -804,6 +804,29 @@ await group('Racing Kart, Drift Karts and classic kart carry a pinned passenger 
     assert.equal(scenePet(w).scale.x,1);assert.deepEqual(pet,state);
   }
 });
+await group('matching 150-frame steering, position and speed traces with a rear passenger switched off and on',async()=>{
+  const trace=async kartRide=>{
+    const level=slab({},[part('kart_racer',[0,.04,0],{body:'dune',wheels:'slicks'})],{seed:'jetty'});
+    level.parts[1].scale=[140,1,140];level.parts[0].pos=[0,.03,3];
+    const campaign=await encode({id:'qa47-trace-'+kartRide,start:'a',levels:{a:level},systems:{battle:true},
+      options:{petGrowth:{kartRide}}});
+    play(campaign);
+    const w=app.world,b=kits().battle,kart=w.entities.find(e=>e.part?.type==='kart_racer');
+    b.givePet('heximp',6);tick(w,20);
+    assert.ok(w.player.mount(kart));tick(w,5);
+    const samples=[];
+    for(let i=0;i<150;i++){
+      w.input.move.x=i<30?0:i<75?.56:i<132?-.62:0;
+      w.input.move.z=i<132?1:0;tick(w,1);
+      assert.equal(w.player.mounted===kart,true);assert.equal(!!scenePet(w)?.visible,kartRide);
+      samples.push([...kart.pos.toArray(),kart.yaw,kart.speed]);
+    }
+    assert.ok(samples.at(-1).some((n,i)=>i<3&&Math.abs(n)>3));
+    assert.ok(samples.some(row=>Math.abs(row[3])>.1),'steered');
+    return samples;
+  };
+  assert.deepEqual(await trace(true),await trace(false));
+});
 await group('Cat Nest pose follows the pinned walker, respects visibility, returns on wake and cancels at respawn',async()=>{
   const bed=part('home_f_everyday_cat_pet',[1.7,.01,0]);bed.yaw=43;
   const campaign=await encode({id:'qa47-nap',start:'a',levels:{a:slab({},[bed])},systems:{battle:true,home:true}});

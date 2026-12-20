@@ -130,7 +130,9 @@ export async function exercisePetShelf(browser,{screen,file='../Toybox-Builder.h
 
 if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])) {
  const pp=await puppeteer();
- const browser=await pp.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ // Match the rest of the isolated SwiftShader run. The software shell
+ // can spend minutes compositing its own window under load.
+ const browser=await pp.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-compositing']});
  try{await exercisePetShelf(browser,{screen:process.argv[2]})}
  finally{await browser.close()}
 }
