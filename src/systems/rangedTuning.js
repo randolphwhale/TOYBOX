@@ -9,7 +9,6 @@ const controls={
   shotDamage:['Damage ×',.25,4,'Changes impact damage before armour and defences. A pure push stays nonlethal.'],
   shotZoom:['Aim field of view ×',.5,1.4,'Smaller values zoom in further. A final field of view at half the normal angle or less gives a scope.']
 };
-const customFans=new Set(['realm_frost_staff','tide_blunderbuss','stomp_megaphone']);
 const enabled=p=>p.props?.tuneShots===true;
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const value=(v,lo,hi)=>Number.isFinite(v)?clamp(v,lo,hi):1;
@@ -21,7 +20,7 @@ export function rangedFields(rec){
   for(const [k,[label,min,max,tip]] of Object.entries(controls)){
     if(k==='shotCapacity'&&!Number.isFinite(rec.ammo))continue;
     if((k==='shotClip'||k==='shotReload')&&!rec.clip)continue;
-    if(k==='shotSpread'&&!rec.spread&&!customFans.has(rec.id))continue;
+    if(k==='shotSpread'&&!rec.spread&&(rec.onUse||rec.family!=='streams'))continue;
     out[k]={type:'number',label,default:1,min,max,step:.05,hard:[min,max],showIf:enabled,tip};
   }
   return out;
@@ -47,9 +46,10 @@ export function rangedRecord(base,balance,tune){
   if(base.clip>0)rec.clip=Math.max(1,Math.round(base.clip*product('mag','shotClip',.25,4)));
   rec.reload=base.reload*product('time','shotReload',.2,3);
   rec.fireRate=base.fireRate*product('rate','shotRate',.25,3);
-  rec.spreadScale=product('spread','shotSpread',0,3);
+  const width=base.spread>0?150/base.spread:9;
+  rec.spreadScale=Math.min(width,product('spread','shotSpread',0,3));
   rec.shotScale=product('shot','shotDamage',.25,4);
-  rec.spread=Math.min(150,base.spread*rec.spreadScale);
+  rec.spread=base.spread*rec.spreadScale;
   if(t?.shotZoom)rec.zoom=clamp((base.zoom||.72)*t.shotZoom,.2,1);
   return rec;
 }

@@ -3,7 +3,7 @@ import { playtestStrip } from './hud/playtest.js';
 import * as THREE from 'three';
 import { icon } from '../editor/icons.js';
 import { h, esc } from '../editor/dom.js';
-import { glyphHTML, glyphText, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
+import { glyphHTML, glyphInfo, glyphText, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
 import { getBindings } from '../input/Bindings.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
 import { openModal } from '../input/uiStack.js';
@@ -101,7 +101,12 @@ export class Hud {
     this.el = h('div', { class: 'hud tb-hidden' }); this.root.append(this.el);
     this.scopeLens=h('div',{style:{position:'absolute',inset:'0',pointerEvents:'none',display:'none',background:'radial-gradient(circle closest-side, transparent 0 80%, #19454b35 84%, #18263dcc 84.5% 86%, #93efdd 86.4%, #10182ed4 87%)'}});
     this.el.prepend(this.scopeLens);
-    this.reloadCue=h('div',{style:{position:'absolute',left:'50%',top:'59%',transform:'translateX(-50%)',display:'none',pointerEvents:'none',padding:'5px 14px',borderRadius:'14px',background:'#193459ec',color:'white',fontWeight:800}});
+    this.reloadText=h('b');
+    this.reloadKey=h('span');
+    this.reloadGoal=h('i');
+    this.reloadTick=h('b');
+    this.reloadLine=h('div',{class:'hx-reload-line'},this.reloadGoal,this.reloadTick);
+    this.reloadCue=h('div',{class:'hx-reload-cue',style:{display:'none'}},this.reloadText,this.reloadKey,this.reloadLine);
     this.el.append(this.reloadCue);
     this.hostCard=new HostCard(this.el);
     this.formCard=this.hostCard.el;
@@ -325,10 +330,24 @@ export class Hud {
     this.scopeLens.style.display=ctx.firstPerson?.scoped?'block':'none';
     const remaining=pl?.loadout?.reloadT||0;
     const reload=ctx.firstPerson?.active&&!ctx.borrow?.host&&remaining>0;
+    if(this._glyphDirty)this.reloadKey.replaceChildren();
     this.reloadCue.style.display=reload?'block':'none';
     if(reload){
-     const label='Reloading  ·  '+remaining.toFixed(1)+' s';
-     if(this.reloadCue.textContent!==label)this.reloadCue.textContent=label;
+     const lo=pl.loadout,rec=lo.activeRec,win=lo.reloadWindow?.(rec)||0;
+     const jam=lo._fam?.jam>0;
+     const label=(jam?'Jammed':'Reloading')+' · '+Math.max(.1,remaining).toFixed(1)+' s';
+     if(this.reloadText.textContent!==label)this.reloadText.textContent=label;
+     this.reloadCue.classList.toggle('jam',jam);
+     const timed=win>0&&!jam;
+     this.reloadKey.hidden=this.reloadLine.hidden=!timed;
+     if(timed){
+      if(!this.reloadKey.firstChild)
+       this.reloadKey.innerHTML=glyphHTML(glyphInfo('reload').unbound?'aim':'reload',{size:'inline'});
+      const k=Math.max(0,Math.min(1,1-remaining/rec.reload));
+      this.reloadGoal.style.width=200*win+'%';
+      this.reloadTick.style.left=100*k+'%';
+      this.reloadLine.classList.toggle('ready',Math.abs(k-.5)<win);
+     }
     }
     this.hostCard.update(ctx,this._glyphDirty);
     this.injury.style.display=g.wound>0&&!pl?.dead?'block':'none';
