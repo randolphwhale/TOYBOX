@@ -15,7 +15,7 @@ import {printCard} from './spellSeals.js';
 import * as THREE from 'three';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { getSpell, allSpells } from './api.js';
-import { MASK } from '../core/constants.js';
+import {travelTo} from '../play/spellSpace.js';
 import { remember, returnTo } from '../play/rewind.js';
 
 export function spellPickupMesh(rec, kit, part) {
@@ -314,15 +314,10 @@ const say = (ctx, t) => { try { if (ctx.game?.toast) ctx.game.toast(t); else ctx
 const foesNear = (ctx, pos, r) => ctx.world?.entitiesInRadius?.(pos, r, (x) => x.isActor && x !== ctx.player && !x.dead && !x.dying && !x.isPal && !x.friendly && !x.isProjectile) || [];
 // teleport the hero to `to` (feet), stopping before walls; returns the landing point or null
 export function spellTeleport(ctx, p, to, o = {}) {
-  if (!p || !to) return null;
-  const from = V3(p.pos.x, p.pos.y + 1, p.pos.z), d = V3(to.x - p.pos.x, to.y + 1 - from.y, to.z - p.pos.z); let dist = d.length(); if (dist < 0.3) return null; d.normalize();
-  if (!o.through) { let hit = null; try { hit = ctx.world?.raycast?.(from, d, dist + 0.5, MASK.SOLID); } catch (e) {} if (hit && !hit.collider?.flags?.oneWay) dist = Math.max(0, hit.dist - 0.6); }
-  if (dist < 0.6) return null;
-  const t = from.clone().addScaledVector(d, dist); t.y -= 1;
-  const g = ctx.world?.groundAt?.(t.x, t.z, t.y + 1.2, 1.4); if (g) t.y = Math.max(t.y, g.y + 0.02);
-  pfx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 14, color: o.color ?? 0x9a6ad8 });
-  if (typeof p.teleport === 'function') p.teleport(t, o.yaw ?? p.yaw); else p.pos.copy(t);
-  pfx(ctx, 'magic', t.clone().setY(t.y + 1), { count: 14, color: o.color ?? 0x9a6ad8 }); psfx(ctx, 'whoosh', { pos: t, pitch: 1.4 });
+  const glow=()=>pfx(ctx,'magic',p.pos.clone().setY(p.pos.y+(p.scale||1)),{count:14,color:o.color??0x9a6ad8});
+  const t=travelTo(ctx,p,to,{...o,leaving:glow});
+  if(!t)return null;
+  glow();psfx(ctx,'whoosh',{pos:t,pitch:1.4});
   return t;
 }
 export function tempShape(ctx, pos, props) { try { return ctx.spawn?.('cb_temp_shape', { pos: pos.clone ? pos.clone() : V3(pos.x, pos.y, pos.z), props }); } catch (e) { console.error(e); return null; } }

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { defineSpell } from '../../systems/api.js';
 import { Entity } from '../../play/Entity.js';
 import { liveSet } from '../../parts/mech_util.js';
-import { MASK } from '../../core/constants.js';
+import {travelTo} from '../../play/spellSpace.js';
 import { D, C, sunDisc, ball, cylC, coneC, torusC } from './models.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -77,10 +77,9 @@ export const sandstorm = S({ id: 'dune_sandstorm', label: 'Sandstorm', color: 0x
 export const mirageStep = S({ id: 'dune_mirage_step', label: 'Mirage Step', color: 0x3ff0dc, glyph: '≈', mana: 18, cooldown: 1.5, tags: ['blink', 'teleport', 'dash'], description: 'Shimmer forward up to 6 m (8 at level 3), leaving a heat-haze afterimage',
   cast: (p, ctx, aim, lvl) => {
     const d = 4 + lvl * 1.3; const dir = _v.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); const from = new THREE.Vector3(p.pos.x, p.pos.y + 0.9, p.pos.z);
-    let dist = d; try { const h = ctx.world?.raycast?.(from, dir, d + 0.6, MASK.SOLID); if (h) dist = Math.max(0, h.dist - 0.6); } catch (e) {}
-    if (dist < 0.5) return false; fx(ctx, 'sparkle', from.clone(), { count: 14, color: 0x3ff0dc });
-    const to = new THREE.Vector3(p.pos.x + dir.x * dist, p.pos.y + 0.05, p.pos.z + dir.z * dist);
-    try { if (p.teleport) p.teleport(to, p.yaw); else p.pos.copy(to); } catch (e) { return false; }
+    const to=travelTo(ctx,p,p.pos.clone().addScaledVector(dir,d).setY(p.pos.y+.05),{min:.5});
+    if(!to)return false;
+    fx(ctx,'sparkle',from,{count:14,color:0x3ff0dc});
     fx(ctx, 'sparkle', to.clone().setY(to.y + 0.9), { count: 14, color: 0x3ff0dc }); sfx(ctx, 'whoosh', to, { pitch: 1.6 }); return true; } });
 export const scarabSwarm = S({ id: 'dune_scarab_swarm', label: 'Scarab Swarm', color: 0xf2b632, glyph: '❂', mana: 24, cooldown: 2.5, tags: ['homing', 'summon', 'bug'], description: 'Release golden scarabs that home in on foes (3 + level)',
   cast: (p, ctx, aim, lvl) => { const n = 3 + lvl; for (let i = 0; i < n; i++) { const a = p.yaw + (i - (n - 1) / 2) * 0.4; ctx.combat?.fire('dune_swarm_scarab', { from: new THREE.Vector3(p.pos.x, p.pos.y + 1.2, p.pos.z), dir: new THREE.Vector3(Math.sin(a), 0.35, Math.cos(a)), owner: p }); } sfx(ctx, 'cast', p.pos, { pitch: 1.3 }); return true; } });

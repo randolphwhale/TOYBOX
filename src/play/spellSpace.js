@@ -2,7 +2,7 @@
 // mechanisms and detached meshes live in the scene even during a callback.
 import {Vector3 as V,Quaternion as Q} from 'three';
 import {materialMark,updateMark} from './materialMark.js';
-const Y=new V(0,1,0);
+const Y=new V(0,1,0),identity=new Q();
 const grown=new Set(['pole','flower','tree','disc','rope']);
 const cards={
  cb_beanstalk:['pole',12],cb_lilypad_hop:['disc',8],cb_bramble_fence:['disc',10],
@@ -26,6 +26,77 @@ export function scenePoint(ctx,v){
 export function localPoint(ctx,v){
  const f=ctx.worldRef?.gravity?.inFrame;
  return f?v.clone().applyQuaternion(f.inv):v.clone();
+}
+
+// A spell's path and destination are different questions. A doorway
+// can skip the path check. It can never leave a body inside a solid.
+function reachable(ctx,p,dir,dist,margin){
+ const c=ctx.world,feet=p.pos,r=p.radius,h=p.height;
+ // A shallow connected step (for example the rim of a neighbouring
+ // lily pad) should not trap a grounded cast at its take-off point.
+ // Keep the smaller threshold for suspended edges and free fall.
+ const step=p.grounded&&dir.y>=-1e-6?Math.min(.15*(p.scale||1),p.body?.stepHeight??.15):.035;
+ const opts={ignore:p,stepClear:.035,skin:.005};
+ if(step>.035)opts.filter=c=>c.minY>feet.y+.035||c.maxY>feet.y+step;
+ const pad=Math.max(.035,margin-r);
+ if(Math.abs(dir.y)<1e-6&&c?.sweepBody){
+  const hit=c.sweepBody({pos:feet,radius:r,height:h,stepHeight:.035,owner:p},dir.x,dir.z,dist,opts);
+  if(hit)return Math.max(0,hit.dist-pad);
+  return dist;
+ }
+ // A tilted path changes both hand and foot height. Subdivide by body
+ // radius and refine the first overlap at the obstacle, not at its far side.
+ const probe=new V(),steps=Math.min(512,Math.ceil(dist/Math.min(.15,r*.4)));
+ const blocked=t=>c?.canStand?.(probe.copy(feet).addScaledVector(dir,t),r,h,opts)===false;
+ for(let i=1;i<=steps;i++){
+  let hi=dist*i/steps;
+  if(!blocked(hi))continue;
+  let lo=dist*(i-1)/steps;
+  for(let j=0;j<10;j++){
+   const mid=(lo+hi)*.5;
+   if(blocked(mid))hi=mid;else lo=mid;
+  }
+  return Math.max(0,lo-pad);
+ }
+ return dist;
+}
+function landing(ctx,p,target,{ignore=p,snap=true}={}){
+ const g=ctx.worldRef?.gravity,pos=scenePoint(ctx,target);
+ const height=p.height||p.body?.height||1.6,r=p.radius||p.body?.radius||.4;
+ const opts={ignore,skin:.005,stepClear:.035};
+ let frame=g?.sample({pos,height,gravityFrame:p.gravityFrame});
+ if(snap){
+  const up=Y.clone().applyQuaternion(frame?.q||identity),raise=Math.min(1.2,.4*(p.scale||1));
+  const origin=pos.clone().addScaledVector(up,raise);
+  const floor=g?g.groundAt(frame,origin,raise+.04,opts):
+   ctx.world?.groundAt?.(origin.x,origin.z,origin.y,raise+.04,opts);
+  if(floor)pos.addScaledVector(up,Math.max(0,floor.y+.02-pos.dot(up)));
+ }
+ if(g){
+  // A field selected using the old up axis can change once the new
+  // centre is known. Check the same axis the following tick will use.
+  const next=g.sample({pos,height,gravityFrame:frame});
+  if(next.field!==frame.field&&g.sample({pos,height,gravityFrame:next}).field!==next.field)return null;
+  frame=next;
+  if(g.standBlocker(frame,pos,r,height,opts))return null;
+ }else if(ctx.world?.canStand?.(pos,r,height,opts)===false)return null;
+ return {point:localPoint(ctx,pos),frame};
+}
+export function travelTo(ctx,p,dest,opts={}){
+ if(!p||!dest||p.mounted||p.dead)return null;
+ const d=new V().subVectors(dest,p.pos),length=d.length();
+ if(!Number.isFinite(length)||length<1e-5)return null;
+ d.divideScalar(length);
+ const reach=opts.through?length:reachable(ctx,p,d,length,opts.margin??.6);
+ if(reach<(opts.min??.6))return null;
+ const target=landing(ctx,p,p.pos.clone().addScaledVector(d,reach),opts);
+ if(!target)return null;
+ opts.leaving?.();
+ const yaw=opts.yaw??p.yaw;
+ if(p.teleport)p.teleport(target.point,yaw);
+ else{p.pos.copy(target.point);p.yaw=yaw}
+ if(target.frame)ctx.worldRef.gravity.arrive(p,target.frame);
+ return target.point;
 }
 // The scene applies frame * yaw. Collider construction applies yaw * tilt.
 // Transport the basis to the actual placement surface, without limiting

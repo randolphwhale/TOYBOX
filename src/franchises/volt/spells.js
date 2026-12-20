@@ -1,8 +1,9 @@
 // volt spells: Overclock, Holo Decoy, EMP Burst, Short Circuit, Surge Dash (defineSpell) + the holo decoy part.
 import * as THREE from 'three';
 import { defineSpell } from '../../systems/api.js';
-import { Mech, spawnPart, toWorld, V3 } from '../../parts/mech_util.js';
-import { MASK } from '../../core/constants.js';
+import { Mech, spawnPart, toWorld } from '../../parts/mech_util.js';
+import { bodyPoint, fromBody } from '../../play/actorFrame.js';
+import { travelTo } from '../../play/spellSpace.js';
 import { VF, C, glowM, ghostM, neonRing } from './models.js';
 import { addFlow, tickFlow } from './flow.js';
 
@@ -67,22 +68,27 @@ export const shortCircuit = defineSpell({ ...SD('volt_short_circuit'), id: 'volt
 export const surgeDash = defineSpell({ ...SD('volt_surge_dash'), id: 'volt_surge_dash', franchise: FR, label: 'Surge Dash', color: C.magenta, glyph: '>', mana: 25, cooldown: 3, tier: 1, tags: ['teleport', 'dash', 'cable'],
   description: 'Ride the grid: zap to the far end of the nearest cable or rail (15 m), else blink 8 m forward',
   cast(p, ctx) {
-    const src = V(p.pos.x, p.pos.y + 1, p.pos.z);
-    const cables = ctx.world?.entitiesInRadius?.(p.pos, 15, (e) => /grind_rail|grind_cable|kunai_cable|zipline/.test(e.part?.type || '')) || [];
-    let dest = null;
-    if (cables.length) {
-      cables.sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos));
-      const c = cables[0]; const off = c.part?.props?.offset || [0, 0, 10];
-      const A = toWorld(c, V3(0, 1, 0)), B = toWorld(c, V3(+off[0] || 0, (+off[1] || 0) + 1, +off[2] || 10));
-      dest = (A.distanceTo(p.pos) > B.distanceTo(p.pos) ? A : B).add(V(0, 0.8, 0));
-    } else {
-      const f = V(Math.sin(p.yaw), 0, Math.cos(p.yaw)); let d = 8;
-      try { const h = ctx.world?.raycast?.(src, f, 8, MASK.SOLID); if (h) d = Math.max(0, h.dist - 0.8); } catch (e) {}
-      dest = V(p.pos.x + f.x * d, p.pos.y + 0.3, p.pos.z + f.z * d);
+    const chest = V(0, p.scale || 1, 0), src = p.pos.clone().add(chest);
+    let cable = null, closest = 15 * 15;
+    // The nearest point on a long line can be many metres from its origin.
+    // Read the rider's live endpoints, including authored zeros and movers.
+    for (const c of ctx.worldRef?.entities || []) {
+      if (!c.aL || !c.bL || c.alive === false || c.inactive || !/grind_rail|grind_cable|kunai_cable|zipline/.test(c.part?.type || '')) continue;
+      const origin = bodyPoint(ctx, c, 0, V());
+      const tip = local => fromBody(ctx, c, toWorld(c, local).sub(c.pos)).add(origin);
+      const a = tip(c.aL), b = tip(c.bL), line = new THREE.Line3(a, b);
+      if (line.distanceSq() < 1e-8) continue;
+      const gap = line.closestPointToPoint(p.pos, true, V()).distanceToSquared(p.pos);
+      if (gap > closest) continue;
+      closest = gap;
+      cable = (a.distanceToSquared(p.pos) > b.distanceToSquared(p.pos) ? a : b).add(V(0, .8, 0));
     }
-    for (let k = 0; k <= 8; k++) fx(ctx, 'trail', src.clone().lerp(dest.clone().setY(dest.y + 1), k / 8), { count: 1, color: C.magenta });
-    try { p.teleport?.(dest, p.yaw); } catch (e) { return false; }
-    sfx(ctx, 'zap', { pitch: 1.6 }); fx(ctx, 'shock', dest.clone().setY(dest.y + 1), { count: 14, color: C.magenta }); addFlow(ctx, 10, 'surge'); return true;
+    const to = cable || p.pos.clone().add(V(Math.sin(p.yaw) * 8, .3, Math.cos(p.yaw) * 8));
+    const dest = travelTo(ctx, p, to, { through: !!cable, margin: .8 });
+    if (!dest) return false;
+    const end = dest.clone().add(chest);
+    for (let k = 0; k <= 8; k++) fx(ctx, 'trail', src.clone().lerp(end, k / 8), { count: 1, color: C.magenta });
+    sfx(ctx, 'zap', { pitch: 1.6 }); fx(ctx, 'shock', end, { count: 14, color: C.magenta }); addFlow(ctx, 10, 'surge'); return true;
   } });
 
 // ---------------------------------------------------------------- holo decoy part (hidden, spawned by the spell)
