@@ -1,5 +1,6 @@
 import {STEP_TICKS,stepTick,noteTicks,MAX_NOTES,MAX_CLIPS,makeId,checkDuration} from '../../audio/arrangement.js';
 import {clamp,lane} from '../../audio/score.js';
+import {beatNumber,laneSolid,cleanPattern,patternAt} from '../../audio/beatPattern.js';
 
 const mod=(v,d)=>(v%d+d)%d;
 const pitch=n=>Math.round(clamp(n,-36,48,0));
@@ -218,15 +219,8 @@ export function beatGuide(part,beat,band='A'){
   }
   const hazard=part.type==='ch_beat_spikes'||part.type==='ch_beat_flame';
   const max=hazard?16:8;
-  const n=Math.floor(beat+Math.round(clamp(part.props?.offset,-max,max,0)));
-  switch(part.type){
-    case 'ch_beat_red':return mod(n,4)<2;
-    case 'ch_beat_blue':return mod(n,4)>=2;
-    case 'ch_beat_yellow':return mod(n,2)===0;
-    case 'ch_beat_green':return mod(n,2)===1;
-    default:{
-      const pattern=String(part.props?.pattern??(part.type==='ch_beat_flame'?'x.x.':'x...')).replace(/\s+/g,'');
-      return pattern[mod(n,pattern.length)]==='x';
-    }
-  }
+  const n=beatNumber(beat+Math.round(clamp(part.props?.offset,-max,max,0)));
+  if(!hazard)return laneSolid(part.type.slice(8),n);
+  const pattern=cleanPattern(part.props?.pattern??(part.type==='ch_beat_flame'?'x.x.':'x...'));
+  return patternAt(pattern,n)==='x';
 }

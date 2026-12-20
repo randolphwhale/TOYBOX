@@ -15,6 +15,7 @@ import { Clock, levelBpm, bounceVy } from '../../systems/behaviors.js';
 import { num, bool, str, heroSegDist, heroDist, arcY, jumpCount } from '../../parts/kit_challenge.js';
 import { routePath } from '../../parts/enemies_more.js';
 import { clamp } from '../../core/math.js';
+import {beatNumber,laneSolid,beatsLeft,patternAt,cleanPattern,warningSteps,hazardBeat,spikeDimension} from '../../audio/beatPattern.js';
 
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const mod = (a, n) => (n > 0 ? ((a % n) + n) % n : 0);
@@ -586,24 +587,82 @@ class TrailBlock extends SolidToggle {
     this.apply(0, this.solid, this.leaveT > 0 && this.leaveT < 0.5 && Math.sin(this.t * 40) > 0, 0);
   }
 }
-const LANE_RULE = { red: (n) => mod(n, 4) < 2, blue: (n) => mod(n, 4) >= 2, yellow: (n) => mod(n, 2) === 0, green: (n) => mod(n, 2) === 1 };
+function lamp(mesh,color,amount){
+  const m=ownMat(mesh);
+  if(!m)return;
+  m.color?.setHex(color);
+  if(m.emissive){m.emissive.setHex(color);m.emissiveIntensity=amount}
+}
 class BeatBlock extends SolidToggle {
-  constructor(part, ctx, K, lane) { super(part, ctx, K); this.lane = lane; this.rule = LANE_RULE[lane]; this.off = Math.round(this.n('offset', 0, -8, 8)); for (const p of this.refs.pips || []) ownMat(p); }
-  step() {
-    const b = this.beats(this.off), n = Math.floor(b + 1e-9), f = b - n, solid = this.rule(n); let left = 0; for (let k = 1; k <= 4; k++) { if (this.rule(n + k) !== solid) { left = k; break; } }
-    const flick = left === 1 && f > 0.5 && Math.sin(this.t * 40) > 0; this.apply(0, solid, flick, 0);
-    (this.refs.pips || []).forEach((p, i) => setGlow(p, solid ? 0xffffff : 0x000000, i < left && solid ? 1.4 : 0));
-    if (n !== this._n) { if (this._n != null && left === 1 && solid && this.lane !== 'blue' && this.lane !== 'green') this.sfx('blip', { pitch: 1.3, volume: 0.15 }); this._n = n; }
+  constructor(part,ctx,K,lane){
+    super(part,ctx,K);
+    this.lane=lane;
+    this.off=Math.round(this.n('offset',0,-8,8));
+  }
+  step(){
+    const b=this.beats(this.off),n=beatNumber(b),f=Math.max(0,b-n);
+    const solid=laneSolid(this.lane,n),left=beatsLeft(this.lane,n);
+    const warning=left===1&&f>=.5;
+    // A tile never draws as a ghost while its collider is active. The lamps
+    // count down for both states, shrinking on exit and filling on arrival.
+    this.apply(0,solid);
+    const lights=this.refs.pips;
+    if(lights)for(let i=0;i<lights.length;i++){
+      const light=lights[i],lit=i<left;
+      const color=!lit?0x464969:solid?(warning?0xff9b25:0xfff5cd):(warning?0x6dffd5:0x82bdff);
+      const k=warning?(2*f-1):0;
+      const size=!lit?.54:solid?1-k*.56:.58+k*.42;
+      light.scale.set(size,1,size);
+      lamp(light,color,lit?.24+k*.35:0);
+    }
+    if(n!==this._n){
+      if(this._n!=null&&left===1&&solid&&this.lane!=='blue'&&this.lane!=='green')
+        this.sfx('blip',{pitch:1.3,volume:.15});
+      this._n=n;
+    }
   }
 }
-const patAt = (pat, n) => { const s = String(pat || '').replace(/\s+/g, ''); return s.length ? s[mod(n, s.length)] : ''; };
-class BeatSpikes extends ChPart {
-  constructor(part, ctx, K) { super(part, ctx, K); this.off = Math.round(this.n('offset', 0, -16, 16)); this.pat = this.s('pattern', 'x...'); this.wd = this.n('width', 2, 0.5, 12); this.d = this.n('depth', 2, 0.5, 12); }
-  step() {
-    const b = this.beats(this.off), n = Math.floor(b + 1e-9), f = b - n, up = patAt(this.pat, n) === 'x', next = patAt(this.pat, n + 1) === 'x';
-    const y = up ? (f < 0.12 ? -0.5 + f / 0.12 * 0.5 : 0) : next && f > 0.5 ? -0.5 + (f - 0.5) * 0.3 : -0.5; if (this.refs.spikes) this.refs.spikes.position.y = y;
-    if (up && !this._up) this.sfx('stab', { pitch: 1.3, volume: 0.3 }); this._up = up;
-    if (up && f >= 0.05) { const l = this.local(); if (l && Math.abs(l.x) < this.wd / 2 + 0.1 && Math.abs(l.z) < this.d / 2 + 0.1 && l.y < 0.85 && l.y > -0.2) this.hurt(this.w(0, 0.3, 0), 1); }
+const patAt=(pat,n)=>patternAt(cleanPattern(pat),n);
+class BeatHazard extends ChPart {
+  constructor(part,ctx,K,flame){
+    super(part,ctx,K);
+    this.off=Math.round(this.n('offset',0,-16,16));
+    this.pat=cleanPattern(this.s('pattern',flame?'x.x.':'x...'));
+    this.warningLead=warningSteps(part.props)/4;
+    this.chime=this.b('chime',false);
+    this.isFlame=flame;
+    this.phase={};
+  }
+  read(){
+    const was=this.phase.warn;
+    const phase=hazardBeat(this.beats(this.off),this.pat,this.warningLead,this.isFlame,this.phase);
+    if(this.chime&&phase.warn&&!was)this.sfx('blip',{pitch:this.isFlame?1.5:1.22,volume:.16});
+    const orange=phase.warn||phase.active;
+    lamp(this.refs.warning,phase.hot?0xff263e:orange?0xffa51c:0x49c8c3,
+      phase.hot?.8:orange?.22+.55*phase.progress:.12);
+    return phase;
+  }
+}
+class BeatSpikes extends BeatHazard {
+  constructor(part,ctx,K){
+    super(part,ctx,K,false);
+    this.wd=spikeDimension(part.props,'width');
+    this.d=spikeDimension(part.props,'depth');
+  }
+  step(){
+    const {active,warn,progress,rise,hot}=this.read();
+    const pins=this.refs.spikes;
+    if(pins){
+      pins.visible=active||warn;
+      pins.scale.y=active?.19+.81*rise:.045+.145*progress;
+    }
+    if(active&&!this._up)this.sfx('stab',{pitch:1.3,volume:.3});
+    this._up=active;
+    if(hot){
+      const l=this.local();
+      if(l&&Math.abs(l.x)<this.wd/2+.1&&Math.abs(l.z)<this.d/2+.1&&l.y<.85&&l.y>-.2)
+        this.hurt(this.w(0,.3,0),1);
+    }
   }
 }
 class BeatPad extends ChPart {
@@ -621,13 +680,26 @@ class BeatLift extends ChPart {
   constructor(part, ctx, K) { super(part, ctx, K); this.off = Math.round(this.n('offset', 0, -16, 16)); this.steps = Math.round(this.n('steps', 4, 1, 16)); this.st = this.n('step', 0.8, 0.1, 4); }
   step() { const b = this.beats(this.off), n = Math.floor(b + 1e-9), f = b - n, i = mod(n, this.steps + 1), prev = mod(n - 1, this.steps + 1), e = sm(f / 0.18), y = (prev + (i - prev) * e) * this.st; if (this.refs.plat) this.refs.plat.position.y = y; this.moveCol(0, null, y, null); }
 }
-class BeatFlame extends ChPart {
-  constructor(part, ctx, K) { super(part, ctx, K); this.off = Math.round(this.n('offset', 0, -16, 16)); this.pat = this.s('pattern', 'x.x.'); this.H = this.n('height', 3, 0.5, 12); }
-  step() {
-    const b = this.beats(this.off), n = Math.floor(b + 1e-9), f = b - n, on = patAt(this.pat, n) === 'x', nxt = patAt(this.pat, n + 1) === 'x', fl = this.refs.flame;
-    if (fl) { fl.visible = on || (nxt && f > 0.5); fl.scale.y = on ? Math.min(1, f / 0.08) * (0.92 + Math.sin(this.t * 40) * 0.08) : nxt && f > 0.5 ? 0.06 : 0.01; }
-    if (on && !this._on) this.sfx('fire', { volume: 0.35 }); this._on = on;
-    if (on && f > 0.05) { const l = this.local(); if (l && Math.hypot(l.x, l.z) < 0.75 && l.y > -1.4 && l.y < 0.6 + this.H) this.hurt(this.w(0, 1, 0), 1); }
+class BeatFlame extends BeatHazard {
+  constructor(part,ctx,K){
+    super(part,ctx,K,true);
+    this.H=this.n('height',3,.5,12);
+  }
+  step(){
+    const {active,warn,progress,rise,hot}=this.read();
+    const fl=this.refs.flame;
+    if(fl){
+      fl.visible=active||warn;
+      const width=.94+.06*Math.sin(this.t*28);
+      fl.scale.set(width,active?.08+.92*rise:.03+.05*progress,width);
+      fl.rotation.y=Math.sin(this.t*5)*.3;
+    }
+    if(active&&!this._on)this.sfx('fire',{volume:.35});
+    this._on=active;
+    if(hot){
+      const l=this.local();
+      if(l&&Math.hypot(l.x,l.z)<.75&&l.y> -1.4&&l.y<.6+this.H)this.hurt(this.w(0,1,0),1);
+    }
   }
 }
 class BeatGate extends ChPart {

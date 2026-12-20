@@ -53,13 +53,15 @@ async function run(mode){
     w.registerSystem({update(){
       const f=ctx.beat.beats;
       const hurt=!!thorns._up;
-      const peek=thorns.refs.spikes.position.y>-.5&&!hurt;
+      const peek=thorns.refs.spikes.visible&&!hurt;
+      assert.equal(peek,thorns.phase.warn);
+      if(thorns.phase.hot)assert.equal(thorns.refs.spikes.scale.y,1);
       if(peek)warning++;
       if(hurt&&!wasUp)onsets++;
       wasUp=hurt;
       trace.push([
         Math.round(f*1e6),+red.colliders[0].enabled,+blue.colliders[0].enabled,
-        +hurt,Math.round(thorns.refs.spikes.position.y*10000),bridge.on,
+        +hurt,Math.round(thorns.refs.spikes.scale.y*10000),bridge.on,
         +bridge.colliders[0].enabled,+bridge.colliders[1].enabled
       ]);
     }},{name:'trace',phase:'post'});
