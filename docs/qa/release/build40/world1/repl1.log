@@ -1,0 +1,26 @@
+[qa-lock] replay40Browser.mjs: waiting for a heavy-test slot, queue position 11 (2 busy: 164360 pets47-release 2026-12-20T01:18:50.734Z | 171619 npcBrowser40.mjs 2026-12-20T01:26:01.696Z)
+[qa-lock] replay40Browser.mjs: got slot1 after 1901 s
+before start {"level":"w1-c4","phase":"play","at":[0,1,-3],"state":"idle","won":false,"on":true,"move":[0,0],"lock":true,"paused":false,"keys":[],"stars":0,"card":false,"error":false}
+before pointer {"level":"w1-c4","phase":"play","at":[0,1,-3],"state":"idle","won":false,"on":true,"move":[0,0],"lock":true,"paused":false,"keys":[],"stars":0,"card":false,"error":false}
+before finish {"level":"w1-c4","phase":"clear","at":[0,1,98.0717],"state":"run","won":true,"on":false,"move":[0,1],"lock":true,"paused":false,"keys":["KeyW"],"stars":1,"card":false,"error":false}
+before card {"level":"w1-c4","phase":"clear","at":[0,1,98.0717],"state":"run","won":true,"on":false,"move":[0,0],"lock":false,"paused":false,"keys":[],"stars":1,"card":true,"error":false}
+before replay {"level":"w1-c4","phase":"play","at":[0,1.05,-3],"state":"fall","won":false,"on":false,"move":[0,0],"lock":false,"paused":true,"keys":[],"stars":0,"card":false,"error":false}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(!r.error&&!r.paused&&r.state!=='dead')
+
+    at step (file:///workspace/Toybox/toybox/dev/qa/replay40Browser.mjs:42:5)
+    at async file:///workspace/Toybox/toybox/dev/qa/replay40Browser.mjs:66:3 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

@@ -6,6 +6,10 @@ Open Toybox-Builder.html in a desktop browser. Export your levels from the older
 
 **Signal Hill** is a short course you can [import and edit](qa/release/build40/climbing/signal-hill.level.toybox). Hold forward up the pole. Pause on the cap or jump to launch toward the pier. Climb the ladder, spin through the open net near the yellow stripes, then jump off. Take a running leap from the red stripe at the last wall. There are 22 coins to find.
 
+### Trying again
+
+**Play again** returns control to Pip. If a menu needs the mouse just as the browser asks you to click to resume, you can use the menu directly. Retrying from a kit also closes the editor's old victory card.
+
 ### Climbing and jumping
 
 - Jump off, slide down and let go work on ladders, poles and nets. Release the slide button to brake. After letting go, you can keep holding forward without catching the same grip immediately. Follow the prompts for your current controls. Pause while hanging to see the full list.
