@@ -156,19 +156,38 @@ const tempShapeDef = {
 // =====================================================================================================================
 // cb_decoy: enemies chase it (wraps ctx.targetProvider while alive)
 // =====================================================================================================================
+// Cloaks and decoys can end in any order. A finished layer must delegate
+// even under a newer lure and must not be restored when that lure ends.
+function targetLayer(ctx,choose){
+  const resolve=e=>{
+    const result=choose?.(e);
+    return result===undefined?resolve.previousTarget?.(e):result;
+  };
+  resolve.previousTarget=ctx.targetProvider;
+  ctx.targetProvider=resolve;
+  return ()=>{
+    choose=null;
+    resolve.spentLayer=true;
+    if(ctx.targetProvider!==resolve)return;
+    let prev=resolve.previousTarget;
+    while(prev?.spentLayer)prev=prev.previousTarget;
+    ctx.targetProvider=ctx.worldRef?._disposed?null:prev;
+  };
+}
 const DECOY_TINT = { hero: 0xff8ad8, ice: 0xbfeaff, shade: 0x4a2a6a, light: 0xfff2a8 };
 class Decoy extends Mech {
   constructor(part, ctx) {
     super(part, ctx); this.life = Math.max(0.5, num(part, 'life', 5)); this.isDecoy = true; this.radius = 0.4; this.height = 1.6; this.vel = V(); this.hp = 3;
-    this._prev = ctx.targetProvider || null; const me = this;
-    this._prov = (e) => { if (me.alive !== false && !me.gone && e?.isEnemy && !e.isPal && e.pos.distanceTo(me.pos) < 14) return me; return me._prev ? me._prev(e) : undefined; };
-    ctx.targetProvider = this._prov; this.dead = false;
+    this.dead=false;
+    this._unmask=targetLayer(ctx,e=>{
+      if(this.alive!==false&&e?.isEnemy&&!e.isPal&&e.pos.distanceTo(this.pos)<14)return this;
+    });
   }
   hurt() { this.hp--; if (this.hp <= 0) this.life = 0; fx(this.ctx, 'sparkle', this.pos.clone().setY(this.pos.y + 1), { count: 4 }); return true; }
   bounce() {}
   step(dt, ctx) { this.life -= dt; this.object3D.rotation.y += dt * 0.5; const k = this.life < 1 ? (Math.sin(this.t * 30) > 0 ? 1 : 0.3) : 1; this.object3D.visible = k > 0.5 || this.life > 1; if (this.life <= 0) { fx(ctx, 'poof', this.pos.clone().setY(this.pos.y + 0.8), { count: 10 }); this.destroy(); } }
   onHit(hit) { this.hurt(); }
-  dispose() { this.gone = true; if (this.ctx.targetProvider === this._prov) this.ctx.targetProvider = this._prev; }
+  dispose(){this._unmask()}
 }
 const decoyDef = {
   id: 'cb_decoy', category: 'magic', label: 'Decoy', hidden: true, tier: 2, size: [0.8, 1.6, 0.8], scaleMode: 'none', tags: ['decoy', 'spell'],
@@ -1594,7 +1613,7 @@ spell('ember', 'move', ['fire', 'wind'], { id: 'cb_flare_lift', label: 'Flare Li
   cast(p, ctx, aim, lv) { p.vel.y = Math.max(p.vel.y, 13 + lv * 2); p.grounded = false; try { p.setState?.('jump'); } catch (e) {} surf(ctx, p.pos.clone(), 1.6, 'updraft', 4, { hot: true }); fx(ctx, 'fire', p.pos.clone().setY(p.pos.y + 0.2), { count: 14 }); sfx(ctx, 'whoosh', p.pos, { pitch: 0.8 }); return true; } });
 spell('ember', 'charm', ['fire'], { id: 'cb_wick', label: 'Wick', color: 0xff5a1a, glyph: '!', mana: 20, cooldown: 3, description: 'Lights a fuse on a foe: 2 s later it bursts into flame, burning everything near it (bigger with level).',
   cast(p, ctx, aim, lv) { const t = targetOf(ctx, p, aim, 18); if (!t) { toast(ctx, 'No target in reach'); return false; } const S = ctx.spells; fx(ctx, 'ember', centerE(t), { count: 8 }); sfx(ctx, 'burn', t.pos);
-    S?.effect({ dur: 2, step(dt, k) { if (Math.random() < 0.4 && t.alive !== false) fx(ctx, 'ember', centerE(t).setY(t.pos.y + (t.height || 1) + 0.2), { count: 1 }); }, end(e, cut) { if (t.dead || t.alive === false) return; const c = centerE(t); fx(ctx, 'fire', c, { count: 22, size: 1.2 }); sfx(ctx, 'explode', c); const r = 2 + lv * 0.5; for (const f of foesNear(ctx, c, r)) { hitE(ctx, p, f, { kind: 'explode', damage: 1 + (f === t ? 1 : 0), element: 'fire' }); stE(ctx, f, 'burning', 3); } areaEl(ctx, c, r, 'fire', { from: p }); } }); return true; } });
+    S?.effect({ dur: 2, step(dt, k) { if (Math.random() < 0.4 && t.alive !== false) fx(ctx, 'ember', centerE(t).setY(t.pos.y + (t.height || 1) + 0.2), { count: 1 }); }, end(e, cut) { if (cut || t.dead || t.alive === false) return; const c = centerE(t); fx(ctx, 'fire', c, { count: 22, size: 1.2 }); sfx(ctx, 'explode', c); const r = 2 + lv * 0.5; for (const f of foesNear(ctx, c, r)) { hitE(ctx, p, f, { kind: 'explode', damage: 1 + (f === t ? 1 : 0), element: 'fire' }); stE(ctx, f, 'burning', 3); } areaEl(ctx, c, r, 'fire', { from: p }); } }); return true; } });
 spell('ember', 'zone', ['fire', 'light'], { id: 'cb_sunspot', label: 'Sunspot', color: 0xffd24a, glyph: 'o', mana: 22, cooldown: 4, description: 'A pool of sunfire at the crosshair: burns foes, lights the dark, melts ice (6 s, wider with level).',
   cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 18); surf(ctx, pt, 1.8 + lv * 0.4, 'flame', 6, { from: p }); surf(ctx, pt, 2.4 + lv * 0.4, 'glow', 6); areaEl(ctx, pt, 2.4, 'fire', { from: p }); fx(ctx, 'fire', pt.clone().setY(pt.y + 0.3), { count: 18 }); sfx(ctx, 'fire', pt); return true; } });
 spell('ember', 'trick', ['fire'], { id: 'cb_backdraft', label: 'Backdraft', color: 0xff3a1a, glyph: '<', mana: 12, cooldown: 5, description: 'Snuffs every burning foe near you at once: each takes the rest of its burn as damage and refunds 5 mana.',
@@ -1728,9 +1747,13 @@ spell('dusk', 'trick', ['shadow', 'time'], { id: 'cb_pocket', label: 'Pocket', c
   cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const k = S?._cbPocket; if (k && k.t > (ctx.time || 0)) { S._cbPocket = null; const d = dirOf(ctx, p, aim); const sp = Math.max(10, k.v.length()) * (1.15 + lv * 0.1); p.vel.copy(d.multiplyScalar(sp)); p.grounded = false; S.addMana?.(12); fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 12, color: 0x8a5ac8 }); sfx(ctx, 'whoosh', p.pos, { pitch: 1.2 }); return true; }
     if (S) S._cbPocket = { v: p.vel.clone(), t: (ctx.time || 0) + 8 }; p.vel.set(0, 0, 0); S?.effect({ dur: 0.35, step() { if (p.vel.y < 0) p.vel.y = 0; } }); fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 8, color: 0x8a5ac8 }); sfx(ctx, 'pop', p.pos); return true; } });
 spell('dusk', 'ward', ['shadow'], { id: 'cb_gloomcloak', label: 'Gloomcloak', color: 0x3a2a5a, glyph: 'c', mana: 20, cooldown: 12, description: 'Wrap yourself in gloom for 5 s (+1 a level): foes lose track of you and sentries look right past. Attacking ends it.',
-  cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const prev = ctx.targetProvider || null; const prov = (e) => (e?.isEnemy && !e.isPal ? null : prev ? prev(e) : undefined); ctx.targetProvider = prov; const off = ctx.events?.on?.('weaponSwing', () => { if (eff) eff.t = eff.dur; });
-    const eff = S?.effect({ dur: 4 + lv, tag: 'cbGloom', step() { if (Math.random() < 0.3) fx(ctx, 'smoke', p.pos.clone().setY(p.pos.y + 0.6), { count: 1, color: 0x3a2a5a }); try { p.model?.setOpacity?.(0.4); } catch (e) {} }, end() { if (ctx.targetProvider === prov) ctx.targetProvider = prev; try { off?.(); } catch (e) {} try { p.model?.setOpacity?.(1); } catch (e) {} } });
-    if (!eff) { ctx.targetProvider = prev; return false; } fx(ctx, 'smoke', p.pos.clone().setY(p.pos.y + 1), { count: 14, color: 0x3a2a5a }); sfx(ctx, 'whoosh', p.pos, { pitch: 0.5 }); return true; } });
+  cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); if(!S)return false;
+    // Replacing the tagged effect first lets it restore the real target provider.
+    let release,off;
+    const eff = S.effect({ dur: 4 + lv, tag: 'cbGloom', step() { if (Math.random() < 0.3) fx(ctx, 'smoke', p.pos.clone().setY(p.pos.y + 0.6), { count: 1, color: 0x3a2a5a }); try { p.model?.setOpacity?.(0.4); } catch (e) {} }, end() { release(); try { off?.(); } catch (e) {} try { p.model?.setOpacity?.(1); } catch (e) {} } });
+    release=targetLayer(ctx,e=>e?.isEnemy&&!e.isPal?null:undefined);
+    off=ctx.events?.on?.('weaponSwing',()=>{eff.t=eff.dur});
+    fx(ctx, 'smoke', p.pos.clone().setY(p.pos.y + 1), { count: 14, color: 0x3a2a5a }); sfx(ctx, 'whoosh', p.pos, { pitch: 0.5 }); return true; } });
 spell('dusk', 'trick', ['shadow', 'blink'], { id: 'cb_trade', label: 'Trade', color: 0x9a6ad8, glyph: 'x', mana: 18, cooldown: 2, description: 'Swap places with the foe or prop at the crosshair. Foes are dizzy (stunned 1 s) after the swap.',
   cast(p, ctx, aim, lv) { let t = aim?.entity && aim.entity !== p && aim.entity.pos && !aim.entity.isProjectile && (aim.entity.isActor || aim.entity.isProp) ? aim.entity : targetOf(ctx, p, aim, 20); if (!t || t.isBoss || t.heavy) { toast(ctx, 'Nothing to swap with'); return false; }
     const swap = tradePlaces(ctx, p, t, 20);

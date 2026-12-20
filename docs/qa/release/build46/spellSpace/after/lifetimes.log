@@ -1,0 +1,22 @@
+{"name":"down clear","active":true,"stale":[],"layer":false,"hook":false,"target":false,"cuts":1,"disposals":1,"count":0,"fresh":true,"ok":true}
+{"name":"down restart","active":true,"stale":[],"layer":false,"hook":false,"target":false,"cuts":1,"disposals":1,"count":0,"fresh":true,"ok":true}
+{"name":"down dispose","active":true,"stale":[],"layer":false,"hook":false,"target":false,"cuts":1,"disposals":1,"count":0,"fresh":true,"ok":true}
+{"name":"right clear","active":true,"stale":[],"layer":false,"hook":false,"target":false,"cuts":1,"disposals":1,"count":0,"fresh":true,"ok":true}
+{"name":"right restart","active":true,"stale":[],"layer":false,"hook":false,"target":false,"cuts":1,"disposals":1,"count":0,"fresh":true,"ok":true}
+{"name":"right dispose","active":true,"stale":[],"layer":false,"hook":false,"target":false,"cuts":1,"disposals":1,"count":0,"fresh":true,"ok":true}
+{"name":"cloak then decoy release cloak","active":true,"fallback":true,"clean":true,"ok":true}
+{"name":"cloak then decoy release decoy","active":true,"fallback":true,"clean":true,"ok":true}
+{"name":"decoy then cloak release cloak","active":true,"fallback":true,"clean":true,"ok":true}
+{"name":"decoy then cloak release decoy","active":true,"fallback":true,"clean":true,"ok":true}
+{"name":"down unchanged timed strikes","count":6,"rock":0,"miss":0,"ok":true}
+{"name":"down changed timed strikes","count":6,"rock":0,"miss":0,"ok":true}
+{"name":"right unchanged timed strikes","count":6,"rock":0,"miss":0,"ok":true}
+{"name":"right changed timed strikes","count":6,"rock":0,"miss":0,"ok":true}
+{"name":"front unchanged timed strikes","count":6,"rock":0,"miss":0,"ok":true}
+{"name":"front changed timed strikes","count":6,"rock":0,"miss":0,"ok":true}
+{"name":"down changed slow bubble","near":0.12,"far":0,"ok":true}
+{"name":"right changed slow bubble","near":0.12,"far":0,"ok":true}
+{"name":"front changed slow bubble","near":0.12,"far":0,"ok":true}
+{"name":"Wick clear","used":true,"explosions":0,"ok":true}
+{"name":"Wick natural","used":true,"explosions":1,"ok":true}
+{"cases":21,"failed":[],"errors":0}

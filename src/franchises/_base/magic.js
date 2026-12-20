@@ -419,8 +419,9 @@ const spells = [
         const pulse = 1 + Math.sin(ctx.time * 6) * 0.03 + (st.hits < hits0 ? 0.06 : 0); bub.scale.setScalar(pulse * (k > 0.85 && Math.sin(ctx.time * 30) > 0 ? 0.9 : 1));
         bub.visible = !p.dead;
       };
-      const eff = ctx.spells.effect({ dur: 15, tag: 'shield', step, end: () => {
+      const eff = ctx.spells.effect({ dur: 15, tag: 'shield', step, end: (_,cut) => {
         holder.parent?.remove(holder); if (p.hurt === shieldHurt) { if (own) p.hurt = prev; else delete p.hurt; } if (ctx.spells.shield === st) ctx.spells.shield = null;
+        if(cut)return;
         burst(ctx, 'bubble', chest(p), { count: 18 }); sound(ctx, 'bounce', { pos: p.pos, pitch: 1.8 });
       } });
       st.eff = eff; step(0, 0); (ctx.root || ctx.scene).add(holder); sound(ctx, 'powerup', { pos: p.pos, pitch: 1.3 });
@@ -463,7 +464,7 @@ const spells = [
         if (p.body) p.body.grounded = false;
         cloud.position.set(p.pos.x, p.pos.y - 0.35, p.pos.z); cloud.rotation.y += dt; cloud.scale.setScalar(k > 0.85 ? (1 - k) * 6.6 : Math.min(1, e.t * 5));
         if (((e.t * 20) | 0) % 2 === 0) burst(ctx, 'sparkle', _a.set(p.pos.x, p.pos.y - 0.2, p.pos.z).clone(), { count: 1, size: 0.3, color: 0xb8e1ff });
-      }, end: () => { cloud.parent?.remove(cloud); burst(ctx, 'poof', p.pos.clone(), { count: 6 }); } });
+      }, end: (_,cut) => { cloud.parent?.remove(cloud); if(!cut)burst(ctx, 'poof', p.pos.clone(), { count: 6 }); } });
       sound(ctx, 'whoosh', { pos: p.pos, pitch: 0.7 });
       return true;
     } }),
@@ -519,7 +520,7 @@ const spells = [
       const slow = 0.3, dur = 2.5 + lv * 1.5; w.timeScale = slow;
       ctx.spells.timeSlow = { t: 0, dur };
       ctx.spells.effect({ dur, tag: 'timeslow', step: (dt, k, e) => { if (w.timeScale === 1) w.timeScale = slow; ctx.spells.timeSlow = { t: e.t, dur }; },
-        end: () => { if (w.timeScale === slow) w.timeScale = 1; ctx.spells.timeSlow = null; sound(ctx, 'whoosh', { pos: ctx.player?.pos, pitch: 1.6 }); } });
+        end: (_,cut) => { if (w.timeScale === slow) w.timeScale = 1; ctx.spells.timeSlow = null; if(!cut)sound(ctx, 'whoosh', { pos: ctx.player?.pos, pitch: 1.6 }); } });
       burst(ctx, 'ring', chest(p), { color: 0xffd27a, size: 6 }); burst(ctx, 'magic', chest(p), { count: 24, color: 0xffd27a }); sound(ctx, 'whoosh', { pos: p.pos, pitch: 0.5 });
       return true;
     } }),
