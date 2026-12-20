@@ -225,6 +225,9 @@ export class Input {
     if (edges) this._edges(code);
   }
   _edges(code) {
+    // An attachment, dismount or water entry can happen after the last
+    // poll. Resolve this press against the same state the HUD just drew.
+    this.context=this._deriveContext();
     const acts = this._acts(code); if (!acts) return;
     for (const a of acts) {
       if (LATCHED.has(a)) this._press(a, true);

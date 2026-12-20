@@ -22,7 +22,7 @@ const TABS = [
   { id: 'menu', label: 'Menus', ic: 'grid', ro: true },
   { id: 'editor', label: 'Editor', ic: 'pencil', ro: true },
 ];
-const SWIM_ROWS = ['up', 'jump', 'crouch', 'attack'], CLIMB_ROWS = ['up', 'left', 'jump', 'crouch', 'action'];
+const SWIM_ROWS = ['up', 'jump', 'crouch', 'attack'], CLIMB_ROWS = ['up', 'down', 'left', 'right', 'jump', 'crouch', 'action', 'attack'];
 const KB_ROWS = [
   [['Backquote', 1], ['Digit1', 1], ['Digit2', 1], ['Digit3', 1], ['Digit4', 1], ['Digit5', 1], ['Digit6', 1], ['Digit7', 1], ['Digit8', 1], ['Digit9', 1], ['Digit0', 1], ['Minus', 1], ['Equal', 1], ['Backspace', 2]],
   [['Tab', 1.5], ['KeyQ', 1], ['KeyW', 1], ['KeyE', 1], ['KeyR', 1], ['KeyT', 1], ['KeyY', 1], ['KeyU', 1], ['KeyI', 1], ['KeyO', 1], ['KeyP', 1], ['BracketLeft', 1], ['BracketRight', 1], ['Backslash', 1.5]],
