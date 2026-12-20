@@ -6,6 +6,7 @@
 // the same API (fade runs its callback at once, timing games score 0).
 import * as THREE from 'three';
 import { actionKbd, panelNav, hintHTML } from '../hud/menunav.js';
+import { HudLayout } from '../hud/layout.js';
 import { ensureHomeCss } from './decorui.js';
 
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub;
@@ -16,10 +17,12 @@ const CUE = { bite: 'BITE!', hook: 'Hooked!', run: 'It\'s running! Steer against
 const TOOL_HINT = { rod: ['attack', 'hold to cast, release to throw'], net: ['attack', 'swing the net (walk up slowly)'], shovel: ['attack', 'dig (try the star cracks)'], can: ['attack', 'water the plants in front of you'] };
 globalThis.__hmExtraCss = `
 .hm-hud{position:fixed;inset:0;pointer-events:none;z-index:30;font:700 14px/1.25 system-ui,sans-serif;color:#4a3020}
-.hm-stat{position:absolute;top:10px;right:12px;background:#fff8eae6;border:2px solid #c48a52;border-radius:999px;padding:4px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 10px #0003}
+.hm-stat{position:absolute;top:var(--hz-homeStatus,16px);right:var(--hz-edge,12px);max-width:46vw;box-sizing:border-box;flex-wrap:wrap;justify-content:center;background:#fff8eae6;border:2px solid #c48a52;border-radius:999px;padding:4px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 10px #0003}
 .hm-hud :is(.hm-tool,.hm-prompt){max-width:min(90vw,560px);white-space:normal;overflow-wrap:anywhere;text-align:center}
 html:has(.hud .hn-dlg:not(.tb-hidden)) .hm-hud :is(.hm-tool,.hm-prompt){display:none!important}
 .hm-stat b{color:#7a4a20}
+.hm-stat span{white-space:nowrap}
+@media(max-width:860px){.hm-stat{gap:4px 7px;padding:4px 9px;font-size:12px;border-radius:14px}}
 .hm-prompt{position:absolute;left:50%;bottom:var(--hz-homeAction,112px);transform:translateX(-50%);background:#fff8eaf0;border:2px solid #c48a52;border-radius:14px;padding:6px 14px;box-shadow:0 3px 12px #0004;white-space:nowrap;display:none}
 .hm-tool{position:absolute;left:50%;bottom:var(--hz-homeTool,76px);transform:translateX(-50%);background:#2a1a10aa;color:#fff8ea;border-radius:12px;padding:3px 12px;font-size:13px;display:none;white-space:nowrap}
 .hm-toasts{position:absolute;left:50%;bottom:var(--hz-homeMessages,160px);transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -56,6 +59,8 @@ export function createHomeHud(H) {
   root.innerHTML = `<div class="hm-stat"></div><div class="hm-toasts"></div><div class="hm-tool"></div><div class="hm-prompt"></div><div class="hm-banner"><div class="t"></div><div class="s"></div></div>
     <div class="hm-card"></div><div class="hm-fish"><div class="cue"></div><div class="lb a"></div><div class="hm-bar p"><i></i></div><div class="lb b"></div><div class="hm-bar t"><i></i></div></div><div class="hm-tg"></div><div class="hm-fade"></div><div class="hm-bubs"></div>`;
   (d.getElementById('ui') || d.body).appendChild(root);
+  // Reserve space ahead of goals and sticker alerts in the shared column.
+  const removeStatus=HudLayout.register('tr','homeStatus','.hm-hud .hm-stat',{before:'right'});
   const $ = (s) => root.querySelector(s);
   const stat = $('.hm-stat'), prompt = $('.hm-prompt'), tool = $('.hm-tool'), toasts = $('.hm-toasts'), banner = $('.hm-banner'), card = $('.hm-card'), fish = $('.hm-fish'), fade = $('.hm-fade'), bubs = $('.hm-bubs'), tg = $('.hm-tg');
   let dirty = true, statT = 0, cardT = 0, bannerT = 0, cueT = 0, lastStat = '', lastPrompt = '', lastTool = '', F = null;
@@ -125,7 +130,7 @@ export function createHomeHud(H) {
       for (const [c, el] of bubbleEls) if (!seen.has(c)) { el.remove(); bubbleEls.delete(c); }
       tgFrame(dt);
     },
-    dispose() { tgStop(); root.remove(); },
+    dispose() { removeStatus();tgStop();root.remove(); },
   };
   // ---- timing game (arcade cabinet, mini hoop): a marker sweeps, stop it in the green
   let G = null;
