@@ -2,7 +2,7 @@
 // settings.weather = { kind: 'clear'|'rain'|'snow'|'wind'|'fog'|'storm' (default clear), intensity 0..1 (1),
 //   windDir: degrees (60), windSpeed: m/s (kind default), cold: bool (snow drains warmth; campfires warm) }
 // ctx.weather: { kind, intensity, wet, snowing, storm, windVec (Vector3 m/s), visibility (0..1), cold, warmth (0..1),
-//   set(kind, {intensity, windDir, windSpeed, cold}), push(kind, opts) -> token / pop(token) (zones), strike(pos) (manual lightning),
+//   set(kind, {intensity, windDir, windSpeed, cold}) for ambient weather, push(kind, opts) -> token / pop(token) for zones and spells, strike(pos) (manual lightning),
 //   update(h) }. Events: 'weather' (kind), 'lightning' (pos, target entity | null).
 // Gameplay: wind adds external velocity to a gliding player (and a little while airborne in strong wind) and pushes light
 //   PhysProps (mass <= 1.5); storm strikes the highest metal part near the player every 6-10 s (lightning rods win), with a
@@ -28,15 +28,53 @@ const UP = new THREE.Vector3(0, 1, 0);
 export function createWeather(ctx, deps = {}) {
   const env = deps.env || null, root = ctx.root;
   const S = ctx.settings?.weather && typeof ctx.settings.weather === 'object' ? ctx.settings.weather : {};
+  // Ambient changes (including a new day) survive temporary zones and spells.
+  // Each layer owns only the fields it changed. Recompose on removal so a
+  // blizzard exiting below a fog bank can't leave its wind or cold behind.
+  function layer(kind,o) {
+    const state = {
+      kind: Object.hasOwn(DEF,kind) ? kind : 'clear',
+      intensity: Math.max(0,Math.min(1,fin(o.intensity,W._baseI ?? 1))),
+    };
+    if (o.windDir != null && fin(o.windDir,null) != null) state.windDir = +o.windDir;
+    if (o.windSpeed != null) state.windSpeed = fin(o.windSpeed,null);
+    if (o.cold != null) state.cold = !!o.cold;
+    return state;
+  }
+  function snapshot() {
+    const {kind,intensity,windDir,windSpeed,cold}=W;
+    return {kind,intensity,windDir,windSpeed,cold};
+  }
+  // A switch can own a level-wide change without taking the current forecast
+  // away from the calendar. Walk-in zones and short spells still take priority.
+  const machines = new Map();
+  const unmasked=()=>!machines.size&&!W._stack.length;
+  let ambient;
+  function refresh(force,instant) {
+    const state={...ambient};
+    for (const command of machines.values()) Object.assign(state,command);
+    for (const entry of W._stack) Object.assign(state,entry.state);
+    if (!force && Object.keys(state).every(k=>W[k]===state[k])) return;
+    Object.assign(W,state);
+    W._apply(state.kind,instant);
+  }
   const W = {
     kind: 'clear', intensity: 1, wet: false, snowing: false, storm: false, windVec: new THREE.Vector3(), visibility: 1, cold: !!S.cold, warmth: 1,
     windDir: fin(S.windDir, 60), windSpeed: null, _stack: [], _tok: 0,
     set(kind, o = {}) {
-      if (!DEF[kind]) kind = 'clear';
-      this.kind = kind; this.intensity = Math.max(0, Math.min(1, fin(o.intensity, this._baseI ?? 1)));
-      if (o.windDir != null) this.windDir = fin(o.windDir, this.windDir);
-      if (o.windSpeed != null) this.windSpeed = fin(o.windSpeed, null);
-      if (o.cold != null) this.cold = !!o.cold;
+      if (unmasked()) ambient=snapshot();
+      Object.assign(ambient,layer(kind,o));
+      refresh(unmasked(),o.instant);
+      return ambient.kind;
+    },
+    setMachine(source,kind,o={}) {
+      if (unmasked()) ambient=snapshot();
+      const prior=machines.delete(source);
+      if (kind && kind!=='level') machines.set(source,layer(kind,o));
+      else if (!prior) return;
+      refresh(false,o.instant);
+    },
+    _apply(kind,instant) {
       const d = DEF[kind], I = this.intensity;
       const ws = (this.windSpeed ?? d.wind) * (kind === 'clear' ? 1 : 0.4 + 0.6 * I);
       const a = (this.windDir * Math.PI) / 180;
@@ -44,18 +82,27 @@ export function createWeather(ctx, deps = {}) {
       this.wet = d.rain * I > 0.2; this.snowing = d.snow * I > 0.2; this.storm = d.lightning > 0 && I > 0.3;
       this.visibility = Math.max(0.15, 1 - d.fog * I * 0.75 - d.overcast * I * 0.15);
       if (this.wet) this._rainedT = 0;
-      try { env?.setWeather?.(kind === 'clear' ? null : { rain: d.rain * I, snow: d.snow * I, fog: d.fog * I, overcast: d.overcast * I, lightning: d.lightning * I, wind: [this.windVec.x, this.windVec.z], instant: !!o.instant }); } catch (e) {}
+      try { env?.setWeather?.(kind === 'clear' ? null : { rain: d.rain * I, snow: d.snow * I, fog: d.fog * I, overcast: d.overcast * I, lightning: d.lightning * I, wind: [this.windVec.x, this.windVec.z], instant: !!instant }); } catch (e) {}
       this._strikeT = 4 + Math.random() * 3;
       try { ctx.events?.emit('weather', kind); } catch (e) {}
-      return kind;
     },
-    // zone helpers: push a temporary weather, pop restores what was before
-    push(kind, o) { const tok = ++this._tok; this._stack.push({ tok, kind: this.kind, i: this.intensity }); this.set(kind, o); return tok; },
-    pop(tok) { const i = this._stack.findIndex((s) => s.tok === tok); if (i < 0) return; const s = this._stack[i]; this._stack.splice(i); this.set(s.kind, { intensity: s.i }); },
+    push(kind, o = {}) {
+      if (unmasked()) ambient=snapshot();
+      const tok=++this._tok;
+      this._stack.push({tok,state:layer(kind,o)});
+      refresh(true,o.instant);
+      return tok;
+    },
+    pop(tok) {
+      const i=this._stack.findIndex(s=>s.tok===tok);
+      if (i<0) return;
+      this._stack.splice(i,1);
+      refresh(i===this._stack.length);
+    },
     get justRained() { return !this.wet && this._rainedT != null && this._rainedT < 40; },
     strike(pos, target = null) { queueStrike(pos.clone ? pos.clone() : _v.set(...pos).clone(), target, 0.6); },
     update(h) { step(h); },
-    dispose() { try { env?.setWeather?.(null); } catch (e) {} for (const b of bolts) { b.parent?.remove(b); } boltMat.dispose(); markMat.dispose(); markGeo.dispose(); meter?.dispose(); },
+    dispose() { machines.clear(); this._stack.length=0; try { env?.setWeather?.(null); } catch (e) {} for (const b of bolts) { b.parent?.remove(b); } boltMat.dispose(); markMat.dispose(); markGeo.dispose(); meter?.dispose(); },
   };
 
   // ---- lightning visuals: pooled jagged bolt (12 segments + 6 branch) and a ground telegraph ring
@@ -178,7 +225,7 @@ export function createWeather(ctx, deps = {}) {
     } else if (W.warmth < 1) W.warmth = Math.min(1, W.warmth + h * 0.5);
     if (W.cold || meter) { if (!meter) meter = meterUI(ctx, 'warmth', '#ff9a4a', 'WARM'); meter?.set(W.warmth, W.warmth < 0.999 && W.snowing); }
   }
-  W.levelKind = DEF[S.kind] ? S.kind : 'clear'; W.levelIntensity = fin(S.intensity, 1);
+  W.levelKind = Object.hasOwn(DEF,S.kind) ? S.kind : 'clear'; W.levelIntensity = fin(S.intensity, 1);
   W.set(W.levelKind, { intensity: W.levelIntensity, windSpeed: S.windSpeed, instant: true });
   W._baseI = null;
   return W;

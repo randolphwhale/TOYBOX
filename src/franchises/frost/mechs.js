@@ -84,13 +84,18 @@ class BlizzardZone extends Mech {
     const w = 5, d = 5, h = 6; const inside = !!l && Math.abs(l.x) <= w && Math.abs(l.z) <= d && l.y > -1 && l.y < h && this.active(ctx);
     if (inside !== this.inside && W) {
       this.inside = inside;
-      if (inside) { this._cold = W.cold; this.tok = W.push?.('snow', { intensity: num(this.part, 'intensity', 1), cold: true, windDir: (this.yaw * 180) / Math.PI, windSpeed: num(this.part, 'wind', 4) }); toast(ctx, 'Blizzard! Your warmth is draining: find a fire or cocoa'); }
-      else { if (this.tok != null) W.pop?.(this.tok); this.tok = null; if (this._cold === false) W.cold = false; }
+      if (inside) { this.tok = W.push?.('snow', { intensity: num(this.part, 'intensity', 1), cold: true, windDir: (this.yaw * 180) / Math.PI, windSpeed: num(this.part, 'wind', 4) }); toast(ctx, 'Blizzard! Your warmth is draining: find a fire or cocoa'); }
+      else { this._release(); }
     }
     if (this.flurry) { this.flurry.visible = this.active(ctx) && !!this.player && this.player.pos.distanceTo(this.pos) < 40 * Math.max(sx, sz); this.flurry.rotation.y += dt * 2; }
     if (this.active(ctx) && this.player && this.player.pos.distanceTo(this.pos) < 30) { this.acc += dt * 6; while (this.acc >= 1) { this.acc -= 1; this.burst('snowpuff', this.world((Math.random() - 0.5) * 9, Math.random() * 4, (Math.random() - 0.5) * 9), { count: 1, size: 0.8 }); } }
   }
-  dispose() { try { if (this.tok != null) this.ctx.weather?.pop?.(this.tok); } catch (e) {} super.dispose?.(); }
+  _release() {
+    if(this.tok!=null)this.ctx.weather?.pop?.(this.tok);
+    this.tok=null;this.inside=false;
+  }
+  onActiveChange(active) { if(!active)this._release(); }
+  dispose() { this._release(); super.dispose?.(); }
 }
 export const blizzardZone = mech('frost_blizzard_zone', 'Blizzard Zone', 'WARMTH: a 10x10 m area (scale it) of howling cold snowstorm: while you are inside, your warmth meter drains. Optional channel switches it on/off.', [10, 6, 10],
   { tags: ['weather', 'snow', 'cold', 'zone', 'signature', 'blizzard'], scaleMode: 'xyz', props: { intensity: N('Intensity', 1, 0.3, 1, 0.1), wind: N('Wind (m/s)', 4, 0, 12, 1), channel: CH0, invert: B('On when channel OFF', false) } },

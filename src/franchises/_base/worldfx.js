@@ -31,7 +31,11 @@ class SkyController extends Mech {
       if (bool(part, 'clock', true)) ctx.clock?.configure({ start: num(part, 'start', 8), speed: num(part, 'speed', 1) });
       const k = str(part, 'weather', 'level', ['level', ...KINDS]);
       if (k !== 'level' && ctx.weather) { ctx.weather.levelKind = k; ctx.weather.levelIntensity = num(part, 'intensity', 1); ctx.weather.set(k, { intensity: num(part, 'intensity', 1), windDir: num(part, 'windDir', 60), cold: bool(part, 'cold', false), instant: true }); }
-      else if (ctx.weather) { ctx.weather.windDir = num(part, 'windDir', ctx.weather.windDir); if (bool(part, 'cold', false)) ctx.weather.cold = true; }
+      else if (ctx.weather) {
+        const w=ctx.weather;
+        const windDir=num(part,'windDir',w.windDir),cold=w.cold||bool(part,'cold',false);
+        if(windDir!==w.windDir||cold!==w.cold)w.set(w.kind,{intensity:w.intensity,windDir,cold,instant:true});
+      }
       if (bool(part, 'tide', false)) ctx.tide?.configure({ low: num(part, 'tideLow', -2), high: num(part, 'tideHigh', 2), period: num(part, 'tidePeriod', 60), channel: chOf(part, 'tideChannel') });
     } catch (e) { console.error('[sky_controller]', e); }
   }
@@ -74,16 +78,28 @@ export const skyController = {
 // ------------------------------------------------------------------ weather machine (channel switches weather)
 class WeatherMachine extends Mech {
   constructor(part, ctx) { super(part, ctx); this.ch = chOf(part, 'channel', 'A'); this.on = false; this.spin = 0; }
-  _apply(on) {
-    const w = this.ctx.weather; if (!w) return;
-    this.on = on;
+  _apply(on,quiet=false) {
+    this.on=on;this.commanded=true;
+    const w=this.ctx.weather;if(!w||this.inactive)return;
     const k = on ? str(this.part, 'onKind', 'storm', KINDS) : str(this.part, 'offKind', 'level', ['level', ...KINDS]);
-    if (k === 'level') w.set(w.levelKind || 'clear', { intensity: w.levelIntensity ?? 1 }); else w.set(k, { intensity: num(this.part, 'intensity', 1) });
-    this.sfx('switch'); this.burst(on ? 'shock' : 'poof', this.world(0, 2.6, 0), { count: 8 });
+    const opts={intensity:num(this.part,'intensity',1)};
+    if(w.setMachine)w.setMachine(this,k,opts);
+    else if(k==='level')w.set(w.levelKind || 'clear',{intensity:w.levelIntensity??1});
+    else w.set(k,opts);
+    if(!quiet){this.sfx('switch');this.burst(on?'shock':'poof',this.world(0,2.6,0),{count:8})}
     const r = this.refs; swapMat(r.lamp, on ? r.onM : r.offM);
   }
   onSignal(ch, on) { if (this.ch && ch === this.ch) this._apply(on); }
+  onActiveChange(active) {
+    if(!active)this.ctx.weather?.setMachine?.(this,'level');
+    else if(this.commanded)this._apply(this.on,true);
+  }
+  dispose() { this.ctx.weather?.setMachine?.(this,'level'); }
   step(dt, ctx) {
+    if(!this.seeded){
+      this.seeded=true;
+      if(this.ch&&!this.commanded&&ctx.signals?.get?.(this.ch))this._apply(true,true);
+    }
     const r = this.refs; const w = ctx.weather; const ws = w ? w.windVec.length() : 1;
     this.spin += dt * (2 + ws * 1.5 + (this.on ? 6 : 0)); if (r.cups) r.cups.rotation.y = this.spin;
     if (r.dish) r.dish.rotation.y = Math.sin(this.t * 0.6) * 0.8;
@@ -116,7 +132,8 @@ export const weatherMachine = {
 class WeatherZone extends Mech {
   constructor(part, ctx) { super(part, ctx); this.object3D.visible = false; this.tok = null; this.lastT = -1; }
   onContact(player, c) { if (c.kind !== 'overlap') return; this.lastT = this.t; if (this.tok == null && this.ctx.weather) this.tok = this.ctx.weather.push(str(this.part, 'kind', 'snow', KINDS), { intensity: num(this.part, 'intensity', 1) }); }
-  step() { if (this.tok != null && this.t - this.lastT > 0.15) { this.ctx.weather?.pop(this.tok); this.tok = null; } }
+  step() { if (this.tok != null && this.t - this.lastT > 0.15) this.dispose(); }
+  onActiveChange(active) { if(!active)this.dispose(); }
   dispose() { if (this.tok != null) { try { this.ctx.weather?.pop(this.tok); } catch (e) {} this.tok = null; } }
 }
 export const weatherZone = {
@@ -176,10 +193,21 @@ export const rainCloud = {
 // ------------------------------------------------------------------ snow / fog machines
 class AtmoMachine extends Mech {
   constructor(part, ctx, kind) { super(part, ctx); this.kind = kind; this.ch = chOf(part, 'channel', 'none'); this.on = !this.ch; this.tok = null; this.acc = 0; this.global = bool(part, 'global', true); }
-  onSignal(ch, on) { if (this.ch && ch === this.ch) this.on = on; }
+  onSignal(ch,on) {
+    if(this.ch&&ch===this.ch){this.on=on;this.seeded=true;this._weather()}
+  }
+  _weather() {
+    if(!this.global||!this.ctx.weather)return;
+    if(!this.on||this.inactive)this.dispose();
+    else if(this.tok==null)this.tok=this.ctx.weather.push(this.kind,{intensity:num(this.part,'intensity',1)});
+  }
+  onActiveChange(active) { if(!active)this.dispose();else this._weather(); }
   step(dt, ctx) {
-    const w = ctx.weather;
-    if (this.global && w) { if (this.on && this.tok == null) this.tok = w.push(this.kind, { intensity: num(this.part, 'intensity', 1) }); else if (!this.on && this.tok != null) { w.pop(this.tok); this.tok = null; } }
+    if(!this.seeded){
+      this.seeded=true;
+      if(this.ch)this.on=!!ctx.signals?.get?.(this.ch);
+      this._weather();
+    }
     const r = this.refs; if (r.fan) r.fan.rotation.z += dt * (this.on ? 14 : 1);
     if (this.on && ctx.player && this.pos.distanceToSquared(ctx.player.pos) < 1600) {
       this.acc += dt * (this.kind === 'snow' ? 6 : 3);
