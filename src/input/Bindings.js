@@ -47,7 +47,7 @@ const FOOT_DEFS = [
   ['action', 'Interact', 'Talk, open, ride, pick up: whatever the prompt shows. Otherwise a dive (running) or roll (crouched)', 'Core'],
   ['attack', 'Attack', 'Swing or fire the gear you hold. Empty-handed: a spin attack', 'Combat'],
   ['aim', 'Aim', 'Raise your aim for bows, blasters, grapples and throws', 'Combat'],
-  ['reload', 'Reload', 'Refill a magazine. For blasters, tap again at the centre mark. The default key is left of 1 on US keyboards.', 'Combat'],
+  ['reload', 'Reload / Bunt', 'Reload a magazine or bunt with a bat. Tap again at the centre mark for blasters. The default key is left of 1 on US keyboards.', 'Combat'],
   ['cast', 'Cast spell', 'Cast the selected spell card', 'Combat'],
   ['swap', 'Swap gear', 'Switch to your next gear. Hold to drop what you hold', 'Combat'],
   ['drop', 'Drop gear', 'Drop the gear in your hands (also: hold Swap gear)', 'Combat'],

@@ -10,13 +10,13 @@ const only=opt('only','');
 const failures=[];
 let n=0;
 
-export async function test(label,id,fn,{extra=[],first=false,hz=60,setup,level}={}){
+export async function test(label,id,fn,{extra=[],first=false,hz=60,setup,level,profile}={}){
  if(only&&!label.includes(only))return;
  const w=await makeWorld(level??{name:'Home plate',version:1,settings:{sky:'day'},
   ext:{view:{preset:first?'first':'free'}},
   parts:[part('start',[0,.1,0]),part('block',[0,-2,0],[45,2,45]),part('gear_'+id,[0,.1,0]),...extra]});
- const c=w.ctx,p=w.player,lo=p.loadout,eq=c.equipment,f=c.firstPerson,i=stubInput(),events=[];
- const tick=(k=1)=>{while(k-->0){w.update(1/hz);i.clearEdges()}};
+ const c=w.ctx,p=w.player,lo=p.loadout,eq=c.equipment,f=c.firstPerson,i=profile?w.input:stubInput(),events=[];
+ const tick=(k=1)=>{while(k-->0){w.update(1/hz);if(!profile)i.clearEdges()}};
  const down=(k=1,action='attack')=>{const b=i[action]??={};b.pressed=b.held=true;tick(k)};
  const up=(k=1,action='attack')=>{const b=i[action]??={};b.held=false;b.released=true;tick(k)};
  const tap=(k=1,action='attack')=>{down(k,action);up(1,action)};
@@ -33,20 +33,23 @@ export async function test(label,id,fn,{extra=[],first=false,hz=60,setup,level}=
   const from=new V(x,y+(rec.gravity||0)*t*t*.5,z??1.42+t*s);
   return c.combat.fire(type,{owner:target,from,dir:new V(...v),speedMul:s/rec.speed,aimed:true});
  };
- for(const name of ['batted','perfect','chargeFull','weaponSwing'])c.events.on(name,e=>events.push({name,t:c.time,...e}));
- setInput(w,i);n++;
+ for(const name of ['batted','perfect','chargeFull','weaponSwing','weaponSpecial','flourish','spellCast'])c.events.on(name,e=>events.push({name,t:c.time,...e}));
+ if(profile){
+  i.bindings.reset(profile);i.family=profile==='kbm'?'km':'th';i.testPointerLock=true;
+ }else setInput(w,i);
+ n++;
  try{
   setup?.(w);
   tick(Math.ceil(.3*hz));
-  assert.equal(eq.active,id);assert.equal(f.active,first);assert(p.grounded);
+  assert.equal(eq.active,id);assert.equal(!!f?.active,first);assert(p.grounded);
   if(first&&!level){f.pitch=f.yaw=0;tick(2)}
   await fn({c,w,p,lo,eq,i,f,tick,tap,down,up,dummy,fire,events,hz});
-  assert(!w._pErr&&!w.entities.some(e=>e._errd),'engine exception');
+  assert(!w._pErr&&!p._loErr&&!w.entities.some(e=>e._errd),'engine exception');
   console.log('PASS',label);
  }catch(err){
   failures.push(label);console.log('FAIL',label,'·',String(err.message).slice(0,127).replace(/\s+/g,' '));
   if(process.argv.includes('--stack'))console.log(err.stack?.split('\n').slice(0,5).join('\n').slice(0,430));
- }finally{w.dispose()}
+ }finally{if(profile)i.bindings.reset('auto');w.dispose()}
 }
 export function finish(){
  console.log(n-failures.length,'passed of',n);

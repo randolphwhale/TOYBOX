@@ -11,7 +11,7 @@ const canReturn=e=>{
   if(e.fromPlayer||e.fromPlayerShot||e.stuckT>0||e._lodged||e._cbPath?.length)return false;
   return e.reflectable!==false&&e.rec?.reflectable!==false;
 };
-const friendly=(e,p)=>e===p||e?.isPlayer||e==='player'||e?._borrowed||e?.ctrl?._borrowed;
+const friendly=(e,p)=>e===p||e?.isPlayer||e==='player'||e?.isPal||e?.isCompanion||e?.friendly||e?.team==='player'||e?._borrowed||e?.ctrl?._borrowed;
 
 export function batWindow(rec,step,t){
   const pad=rec.batWindow??0;
@@ -96,7 +96,7 @@ function outgoing(ctx,p,shot,at,speed,mode,aimed){
 
 export function batContact(p,ctx,rec,options={}){
   const {mode='tap',power=1,range=1.9,arcDeg=120}=options;
-  const drive=mode!=='tap',lo=p.loadout;
+  const drive=mode==='drive'||mode==='spike',lo=p.loadout;
   const gain=(options.gain??(drive?1.3*power:rec?.returnGain??1.2))*(rec?.batSpeed??1);
   const origin=bodyPoint(ctx,p,Math.min(1,p.body?.height*.62||1),new Vector3());
   const shots=ctx.world.entitiesInRadius(origin,range+1,canReturn);
@@ -104,7 +104,7 @@ export function batContact(p,ctx,rec,options={}){
   const x=Math.sin(p.yaw),z=Math.cos(p.yaw),cos=Math.cos(Math.min(360,arcDeg)*Math.PI/360);
   const d=new Vector3(),center=new Vector3();
   const force=rec?.batDirection;
-  const aimed=force==='crosshair'||(force!=='thrower'&&(lo?.aiming||drive&&lo?.famInfo?.(rec)?.archetype==='racket'));
+  const aimed=force==='crosshair'||(force!=='thrower'&&(options.aimed||lo?._batSteer||lo?.aiming||drive&&lo?.famInfo?.(rec)?.archetype==='racket'));
   let n=0;
   for(const shot of shots){
     if(options.only&&!options.only(shot))continue;

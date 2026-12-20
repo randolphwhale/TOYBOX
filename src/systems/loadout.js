@@ -278,6 +278,7 @@ export class Loadout {
   }
   get eq() { return this.ctx.equipment; }
   get activeRec() { return this.eq?.activeRec ?? null; }
+  get canBunt(){return this._cueFam==='bats'&&this.activeRec?.kind==='melee'&&!this.carry.item&&this._canUseGear();}
   get backRec() { return this.eq?.backRec ?? null; }
   get frozen() { return this.hitstopT > 0; }
   _handsBusy() { const p = this.player; return p.isHeldBy?.('borrow') || p.isHeldBy?.('glass') || p.isHeldBy?.('homeSeat') || p.isHeldBy?.('homeDecor'); }
@@ -345,7 +346,8 @@ export class Loadout {
 
   _interruptWindup(){
     this._itemSwing=null;
-    this.batCue='';this._batCheck=this._batNotice=0;
+    this.batCue='';this._batCheck=this._batNotice=0;this._batSteer=false;
+    if(this._fam){this._fam.aimTap=false;this._fam.aimDownT=0;}
     this.player.model?.drawPose?.(false); this.player.model?.blockPose?.(false);
     this.holding=this._useHold=this.buffered=this._chargeFx=this._specialHeld=false;
     this.charge=this._useHoldT=this.holdT=0;
@@ -440,7 +442,7 @@ export class Loadout {
     this.comboT += dt;
     if (p.grounded || p.state === 'swim') { this.fuel = Math.min(this.fuelMax, this.fuel + dt * 0.9); }
     if (p.dead) { this._interruptWindup();this._setAim(false); this.holding = false; this.blocking = false; return; }
-    if (!this._canUseGear()) { this._interruptWindup();this._setAim(false); this.blocking = false; this.swing = null; return; }
+    if (!this._canUseGear()||p.stunned&&this._cueFam==='bats') { this._interruptWindup();this._setAim(false); this.blocking = false; this.swing = null; return; }
     if (!eq) return;
     let rec = this.activeRec;
 
@@ -464,6 +466,7 @@ export class Loadout {
     const aimable = this.carry.item || direct || (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
     const wantAim = !!input.aim?.held && !!aimable && !p.mounted && p.state !== 'swim';
     this._setAim(wantAim);
+    this._batSteer=batting&&(this.aiming||!!(input.aim?.pressed&&input.attack?.pressed));
     if (this.aiming) { this.faceLock = this._aimFacing(); if (ctx.aim) ctx.aim.yaw = this.faceLock; }
     else this.faceLock = null;
 
@@ -517,7 +520,8 @@ export class Loadout {
     if(item){
       item.t+=dt;
       if(rec.id!==item.rec.id||item.t>=item.st.time)this._itemSwing=null;
-      else if(item.bat&&batWindow(rec,item.st,item.t))this._returnPitch(rec,item.st);
+      else if(item.bat&&batWindow(rec,item.st,item.t))this._returnPitch(rec,item.st,item.aimed);
+      if(item.bunt&&this._itemSwing)return;
     }
     // active swing
     if (this.swing) this._swingStep(dt, input);
@@ -532,7 +536,13 @@ export class Loadout {
       if (hfi?.combat && HOLD_FAMS.has(hfi.family)) {
         if (atk.pressed) { this._useHold = true; this._useHoldT = 0; }
         else if (this._useHold && atk.held) { this._useHoldT += dt; this.charge = Math.min(1, this._useHoldT / (hfi.family==='bats'?1:hfi.family==='greats'?1.5*(this._fx(rec).chargeMul??1):.45)); }
-        if (this._useHold && (!atk.held || atk.released)) { this._useHold = false; this.charge = 0; if (this._useHoldT >= 0.45) { this.holdT = this._useHoldT; this._famHeavy(rec, hfi, 1); this.cd = Math.max(this.cd, 0.3); return; } }
+        if (this._useHold && (!atk.held || atk.released)) {
+          this._useHold=false;this.charge=0;
+          if(this._useHoldT>=.45&&(!batting||atk.released)){
+            this.holdT=this._useHoldT;this._famHeavy(rec,hfi,1);
+            this.cd=Math.max(this.cd,.3);return;
+          }
+        }
       }
       // A complete click can fall between polls. Preserve the leading
       // edge for automatic weapons as well as continuous held fire.
@@ -545,7 +555,7 @@ export class Loadout {
         try { rec.onUse(p, ctx, this._aimInfo(rec)); } catch (e) { console.error(e); }
         if (meleeish) {
           const st = rec.combo[this._useI % Math.max(1, rec.combo.length)] || null; this._useI = (this._useI + 1) | 0;
-          if(st)this._itemSwing={rec,t:0,k:1,st:{...st,time:Math.min(.45,st.time)},bat:batting};
+          if(st)this._itemSwing={rec,t:0,k:1,st:{...st,time:Math.min(.45,st.time)},bat:batting,aimed:this._batSteer};
           if(st&&batting&&!rec.returnImmediate&&batWindow(rec,st,0))this._returnPitch(rec,st);
           p.model?.swingAnim?.({ anim: rec.tool === 'shield' ? 'bash' : st?.anim ?? 'slashR', dur: Math.min(0.45, st?.time ?? 0.3), active: st?.active ?? [0.04, 0.16], color: this.trailColor(rec), step: this._useI, kind: rec.kind });
           play(ctx, rec.sfx.swing, { pos: p.pos, pitch: 0.95 + Math.random() * 0.1 });
@@ -582,6 +592,7 @@ export class Loadout {
       }
       if (!atk.held || atk.released) {
         this.holding = false;
+        if(info?.family==='bats'&&!atk.released){this.charge=0;this._chargeFx=false;return;}
         if (rec.heavy && this.charge >= 1) { this.swing = null; this._startSwing(rec, true); }
         else if (famHold && this.holdT >= 0.45) { this.swing = null; this._famHeavy(rec, info, this.charge); }
         this.charge = 0; this._chargeFx = false;
@@ -618,6 +629,7 @@ export class Loadout {
     }
     if (info?.family === 'flails') { F.momentum = Math.min(5, F.momentum + 1); F.momT = 1.2; }
     this.swing = { rec, st, i, t: 0, hits: new Set(), heavy, hitAny: false, n: heavy ? 3 : i, shape, hit, k, finisher, alt };
+    this.swing.aimed=this._batSteer;
     if(info?.family==='bats'&&rec.kind==='melee'&&batWindow(rec,st,0))this._returnPitch(rec,st);
     if(info?.family==='blades'&&!heavy)this.swing.edgeTime=st.time-((A.edge??.08)+(fx2.edge||0)+(ctx.stylePerks?.().window??0)+.04)/k;
     if (info?.combat) ctx.combat?.emit?.('weaponSwing', { weapon: rec.id, step: i, shape, heavy, family: info.family, finisher, alt });
@@ -652,7 +664,7 @@ export class Loadout {
     const s = this.swing, st = s.st, p = this.player, ctx = this.ctx, rec = s.rec;
     s.t += dt / (s.k || 1);
     const bat=this._cueFam==='bats'&&rec.kind==='melee';
-    if(bat&&batWindow(rec,st,s.t))this._returnPitch(rec,st);
+    if(bat&&batWindow(rec,st,s.t))this._returnPitch(rec,st,s.aimed);
     if (s.hit && s.t >= st.active[0] && s.t <= st.active[1] + dt) {
       // W3-12: family swings go through combat.sweep with the step's shape and the folded family hit
       const arc = st.anim === 'spin' ? 360 : st.arcDeg;
@@ -1394,12 +1406,22 @@ export const FamilyVerbs = {
     // special = quick tap of aim (melee without a spell deck: the press)
     let special = false;
     const aimable = (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
-    if (input.aim?.pressed) { F.aimDownT = 0; F.aimTap = true; if (!aimable) special = true; }
+    const bat=fam==='bats'&&rec.kind==='melee';
+    if (input.aim?.pressed) {
+      F.aimDownT=0;
+      // Toggle Aim is a single-press accessibility option. Turning it on
+      // or off should never spend a charge, bunt or cast a spell.
+      const toggle=input.family!=='pad'&&(input.bindings?.opts?.aimMode??(input.family==='th'?'toggle':'hold'))==='toggle';
+      F.aimTap=!bat||!toggle;
+      if(!aimable&&!bat)special=true;
+    }
     if (input.aim?.held) F.aimDownT += dt;
+    if(bat&&(input.attack?.pressed||input.attack?.held||input.attack?.released))F.aimTap=false;
     if (input.aim?.released) {
-      if(F.aimTap&&aimable&&F.aimDownT<.22)special=true;
+      if(F.aimTap&&(aimable||bat)&&F.aimDownT<(bat ? .18 : .22))special=true;
       F.aimTap=false;
     }
+    if(bat&&input.reload?.pressed){F.aimTap=false;special=true;}
     // grabbed / tethered / thrown things
     this._famCarryStep(dt, input, rec);
     // channel / stream hover / aura
@@ -1419,6 +1441,19 @@ export const FamilyVerbs = {
   },
   // ---------------------------------------------------------------- dispatch: returns true when the family consumed the input
   _famDispatch(dt, input, rec, special) {
+    if(this.canBunt){
+      const attack=input.attack;
+      // A deliberate second button during a charge spends a style pip.
+      // A simultaneous Aim and Attack is an ordinary steered return.
+      if(input.aim?.pressed&&attack?.held&&!attack.pressed&&(this.holding||this._useHold)&&this.ctx.style?.flourish?.('bats')){
+        this._interruptWindup();this.swing=null;this._flourish(rec,this.famInfo(rec));
+        this.cd=Math.max(this.cd,.35);return true;
+      }
+      if(special&&!attack?.pressed&&!attack?.held&&!this.holding&&!this._useHold&&!this.swing&&this.cd<=0){
+        this._famSpecial(rec,this.famInfo(rec));return true;
+      }
+      special=false;
+    }
     if (special && (input.attack?.held || input.attack?.pressed) && rec && this.famInfo(rec)?.combat && this.ctx.style?.flourish?.(this.famInfo(rec).family)) { this._flourish(rec, this.famInfo(rec)); return true; }
     const F = this._famInit(), p = this.player, info = this.famInfo(rec), fam = info?.family; if (!info?.combat) return false;
     const atk = input.attack || {};
@@ -1468,7 +1503,19 @@ export const FamilyVerbs = {
         else play(ctx, 'empty', { pos: p.pos });
         return;
       }
-      case 'bats': this._sweep(rec, 'arc', { range: 1.6, arcDeg: 90, base: { kind: 'blunt', damage: 0.3, knock: 0, launch: 3.5 }, bunt: true }).forEach((e) => { if (fx.buntHold && 'stopT' in e) e.stopT = 1; if (A.squash && e.isEnemy && !e.dead && 'stopT' in e) { e.stopT = Math.max(e.stopT || 0, A.squash); try { e.poke?.(-0.6); } catch (err) {} } }); p.model?.swingAnim?.({ anim: 'chop', dur: 0.22, active: [0.04, 0.14], color: this.trailColor(rec), kind: rec.kind }); return;
+      case 'bats': {
+        const st={anim:'chop',time:.22,active:[0,.14],range:1.6,arcDeg:90,bunt:true};
+        if(rec.kind==='melee'){
+          this.cd=Math.max(this.cd,.24);
+          this._itemSwing={rec,t:0,k:1,st,bat:true,bunt:true,aimed:this._batSteer};
+          this._returnPitch(rec,st);
+        }
+        this._sweep(rec,'arc',{range:1.6,arcDeg:90,base:{kind:'blunt',damage:.3,knock:0,launch:3.5},bunt:true}).forEach(e=>{
+          if(fx.buntHold&&'stopT' in e)e.stopT=1;
+          if(A.squash&&e.isEnemy&&!e.dead&&'stopT' in e){e.stopT=Math.max(e.stopT||0,A.squash);e.poke?.(-.6);}
+        });
+        p.model?.swingAnim?.({anim:st.anim,dur:st.time,active:st.active,color:this.trailColor(rec),kind:rec.kind});return;
+      }
       case 'shields': this.blockT = 0; this._blockTapT = 0.2; return; // a quick guard = a parry attempt (aim held already guards)
       case 'bows': F.arrow = (F.arrow + 1) % 3; toast(ctx, ['Plain arrows', 'Rope arrows: make a tightrope where they land', 'Peg arrows: a foothold where they land'][F.arrow]); play(ctx, 'ui', { pitch: 1.2 + F.arrow * 0.2 }); return;
       case 'returners': { let n = 0; for (const e of this._shotEnts) if (e?.alive !== false && !e._done) { e.returning = true; e._cbReturn = true; e._cbRecallDrag = !!fx.recallDrag; if (e.body?.vel) e.body.vel.multiplyScalar(1.5); n++; } play(ctx, n ? 'whoosh' : 'empty', { pos: p.pos, pitch: 1.6 }); return; }
@@ -1595,6 +1642,7 @@ export const FamilyVerbs = {
         this._later(0.15, () => { this._sweep(rec, 'slam', { point: pt, radius: 1.6, base: { kind: 'blunt', damage: 1.8, knock: 8, stagger: 4 }, charge: true }); fxb(ctx, 'dust', pt, { count: 8 }); play(ctx, 'stomp', { pos: pt }); if (A.chain) this.ctx.spawn?.('cb_temp_shape', { pos: [pt.x, pt.y, pt.z], props: { shape: 'pole', life: A.chain, w: 0.3, h: 4, d: 0.3, color: 0x8a8f99 } }); });
         return; }
       case 'bats': { const k = Math.min(1, this.holdT / 1.0), sweet = this.holdT >= 1.0 && this.holdT <= 1.1 + (fx.sweet || 0); anim('slashR', 0.38);
+        this._itemSwing={rec,t:0,k:1,st:{time:.38,anim:'slashR'},heavy:true};
         this._sweep(rec, 'cleave', { range: 2.2, width: 1.4, base: { kind: 'blunt', damage: (1.2 + k) * (sweet ? 2 : 1), knock: 8 + k * 8, launch: 3 + k * 6 * (A.launch ?? 1), stagger: 3 }, charge: true });
         this._batReflect(rec, 2.4, false, sweet ? 2 : 1 + k * 0.5); if (sweet) { play(ctx, 'clang', { pos: p.pos, pitch: 1.8 }); toast(ctx, 'CRACK!'); this.ctx.combat?.emit?.('perfect', { weapon: rec.id, kind: 'sweet' }); } return; }
       case 'fists': if (this._uppercutUsed && !p.grounded) return; anim('chop', 0.35); this._sweep(rec, 'rise', { range: 1.6, base: { kind: 'blunt', damage: 1.6, launch: 9, stagger: 4 }, charge: true }); p.vel.y = Math.max(p.vel.y, 13 * (1 + (fx.upper || 0))); p.grounded = false; p.body.grounded = false; p.setState?.('jump'); this._uppercutUsed = true; return;
@@ -1604,8 +1652,10 @@ export const FamilyVerbs = {
     // default heavy: a stronger version of the first step
     this._sweep(rec, 'arc', { range: (rec.combo[0]?.range ?? 1.8) * 1.15, base: { kind: rec.combo[0]?.hit ?? 'slash', damage: 2, knock: 10 }, charge: true });
   },
-  _returnPitch(rec,step){
-    return batContact(this.player,this.ctx,rec,{range:rec.returnReach??step.range,arcDeg:rec.returnArc??step.arcDeg});
+  _returnPitch(rec,step,aimed=false){
+    return batContact(this.player,this.ctx,rec,step.bunt
+      ?{range:step.range,arcDeg:step.arcDeg,mode:'bunt',gain:.78,aimed}
+      :{range:rec.returnReach??step.range,arcDeg:rec.returnArc??step.arcDeg,aimed});
   },
   _batReflect(rec, range, down = false, power = 1) {
     return batContact(this.player,this.ctx,rec,{range,mode:down?'spike':'drive',power});

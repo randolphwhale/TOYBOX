@@ -50,7 +50,7 @@ export class Projectile extends EnemyBase {
     const at=this.center(),vel=this.body.vel;
     if(Math.hypot(vel.x,vel.z)>.01)this.yaw=yawOf(vel.x,vel.z);
     for(const e of this.nearbyActors(this.body.radius+.4,at)){
-      if(e===this.owner||e.isProjectile||e._borrowed||e.ctrl?._borrowed||e.carriedBy||this.hitSet.has(e))continue;
+      if(e===this.owner||e.isProjectile||e.isPal||e.isCompanion||e.friendly||e.team==='player'||e._borrowed||e.ctrl?._borrowed||e.carriedBy||this.hitSet.has(e))continue;
       if(shotCovered(this.ctx,at,e))continue;
       this.hitSet.add(e);
       const hit={kind,damage:1,...this.hitOverride,from:this.owner,projectile:this,

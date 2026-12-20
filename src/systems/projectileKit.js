@@ -200,6 +200,9 @@ export class ProjectileEntity extends Actor {
     for (const e of list) {
       if (this.hitSet.has(e)) continue;
       if (this.fromPlayer && (e._borrowed || e.ctrl?._borrowed)) continue;
+      // A Pal can stand in a firing lane. Ignoring damage in its onHit
+      // alone would still consume the shot and flash a false hit marker.
+      if(this.fromPlayer&&!r.friendlyFire&&(e.isPal||e.isCompanion||e.friendly||e.team==='player'))continue;
       if (!this.fromPlayer && e.isEnemy && !r.friendlyFire) continue; // enemy shots don't hit enemies
       if(covered(ctx,c,e))continue;
       this.hitSet.add(e);
@@ -217,7 +220,9 @@ export class ProjectileEntity extends Actor {
       if (this.pierceLeft-- <= 0) { this.impact(e, c.clone(), null); return; }
     }
     // player
-    if (!this.fromPlayer) {
+    const source=this.owner??this.spawner;
+    const ally=source&&(source.isPal||source.isCompanion||source.friendly||source.team==='player');
+    if (!this.fromPlayer&&(!ally||r.friendlyFire)) {
       const p = ctx.player;
       if (p && !p.dead && p.pos) {
         const target=ctx.borrow?.subject||p, height=target.height??1.6;

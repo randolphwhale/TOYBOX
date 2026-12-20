@@ -609,9 +609,9 @@ export class Input {
       padHeld.whistle = bt(11);
       if (bt(12)) zoom -= 900 * dt;
       // A first-person lens has no follow distance. Its unused zoom-out
-      // button reloads a held magazine, leaving both Interact keys intact.
+      // button reloads a magazine or bunts with a bat.
       const kit=this.player?.ctx;
-      const reload=kit?.firstPerson?.active&&!kit.borrow?.host&&kit.equipment?.activeRec?.clip>0;
+      const reload=kit?.firstPerson?.active&&!kit.borrow?.host&&(kit.equipment?.activeRec?.clip>0||this.player?.loadout?.canBunt);
       if(bt(13)&&!this._padPrev._down)this._padReload=reload;
       this._padPrev._down=bt(13);
       if (bt(13)&&!this._padReload) zoom += 900 * dt;

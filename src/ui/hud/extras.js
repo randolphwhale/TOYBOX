@@ -93,7 +93,10 @@ export class Hints {
         ||(!rec?.onUse&&lo?.famInfo?.(rec)?.family==='bows');
       const use = rec?.tool === 'lasso' ? 'lasso and reel' : rec?.kind === 'ranged' ? (charge ? 'hold to charge' : 'fire') : rec?.tool === 'grapple' ? 'grapple' : rec?.tool === 'shield' ? 'block' : 'attack';
       const reload=ctx.firstPerson?.active&&rec?.clip>0&&bound('reload',gameContext);
-      const last=reload?`${DOT}${key('reload')} reload`:bound('drop',gameContext)?`${DOT}${key('drop')} drop`:'';
+      const bat=lo?.canBunt;
+      const pad=bat&&glyphInfo('reload',{context:gameContext}).kind==='pad';
+      const bunt=bat&&bound('reload',gameContext)&&(!pad||ctx.firstPerson?.active);
+      const last=bunt?`${DOT}${key('reload')} bunt`:bat&&pad?`${DOT}tap ${key('aim')} to bunt`:reload?`${DOT}${key('reload')} reload`:bound('drop',gameContext)?`${DOT}${key('drop')} drop`:'';
       rows.push(['', 'gear', `${key('attack')} ${use}${guide?.context==='swim' ? '' : DOT+key('aim')+' aim'}${eq.list?.length > 1 ? `${DOT}${key('swap')} swap` : ''}${last}`]);
     }
     if (S?.deck?.length) rows.push(['', 'spells', `${key('cast')} cast${DOT}${key('spell1')}–${key('spell' + Math.min(5, S.deck.length))} pick`]);
