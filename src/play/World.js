@@ -756,6 +756,8 @@ export class World {
   // but leave the level, rider, timers, hazards and recovery exactly where
   // they were. Ordinary dialogues still use the normal pausable systems.
   _battleFrame(dt) {
+    // External battle adapters can acquire the frame without a start event.
+    if(this.borrow?.host)this.borrow.interrupt();
     try { this.input.clearEdges(); } catch (e) {}
     try { this.ctx.musicDirector?.frameUpdate?.(dt); } catch (e) { console.error('[battle music]',e); }
     this.ctx.battle?.frameUpdate?.(dt);

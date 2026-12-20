@@ -58,10 +58,22 @@ export class Possession{
  constructor(w){
   this.w=w;this.lock=0;
   this.remove=['respawn','playerDied','playerTeleported'].map(name=>w.events.on(name,()=>this.leave(false,name)));
+  // The turn-based arena saves the overworld pose as it opens. Restore
+  // the hero before that happens, including on rule-started battles.
+  this.remove.push(w.events.on('battleStart',()=>this.interrupt()));
  }
  dispose(){
   for(const off of this.remove)off();
   this.leave(false,'dispose');
+ }
+ handingOff(){
+  const w=this.w,p=w.player;
+  return p.dead||!p.isHeldBy('borrow')||p._holds.size>1||p.mounted||w.pipes?.ride;
+ }
+ interrupt(){
+  if(!this.host)return;
+  const handoff=this.handingOff();
+  this.leave(!handoff,handoff?'handoff':'interrupted');
  }
  step(dt,stopped=false){
   const w=this.w,p=w.player,i=w.input,c=w.ctx;
@@ -76,11 +88,8 @@ export class Possession{
    }
    const requested=i.action?.pressed;
    if(requested)i.action.pressed=false;
-   if(p.dead||!p.isHeldBy('borrow')||p._holds.size>1||p.mounted||w.pipes?.ride){
-    this.leave(false,'handoff');return;
-   }
-   if(!live(this.host)||c.cutscene||c.battle?.active){
-    this.leave(true,'interrupted');return;
+   if(this.handingOff()||!live(this.host)||c.cutscene||c.battle?.active){
+    this.interrupt();return;
    }
    if(requested&&!this.lock)this.leave(true,'exit');
    return;
