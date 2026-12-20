@@ -126,12 +126,20 @@ function glCoverage(renderer) {
   } catch (e) { return 1; }
 }
 const encode = (canvas) => { let u = ''; try { u = canvas.toDataURL('image/webp', 0.9); } catch (e) {} return u && u.startsWith('data:image/webp') ? u : canvas.toDataURL('image/png'); };
-function renderWith(renderer, obj) {
+function renderWith(renderer, obj, lamp = false) {
   setup();
   scene.add(obj); frame(obj);
   let url = '', cov = 1;
   const g0 = shared.grade?.value.clone(); shared.grade?.value.set(1, 1, 1, 0); // thumbnails ignore the sky grade
   const unboost = boostFaint(obj);
+  // A separate thumbnail key selects the maker's warm indoor preview.
+  // These are private lights. Restore them even if the frame fails.
+  const lights = lamp ? scene.children.filter(x => x.isLight).map(x => [x, x.color.clone(), x.intensity]) : [];
+  if (lamp) {
+    lights[0][0].color.setHex(0xbbcfff); lights[0][0].intensity = .67;
+    lights[1][0].color.setHex(0xffb867); lights[1][0].intensity = 2;
+    lights[2][0].color.setHex(0xa889e5); lights[2][0].intensity = 1.2;
+  }
   try {
     if (renderer === own) {
       let t = performance.now(); renderer.render(scene, camera); const t1 = performance.now(); stats.tRender += t1 - t;
@@ -139,7 +147,10 @@ function renderWith(renderer, obj) {
       url = cov < 0.006 ? '' : encode(renderer.domElement); stats.tEncode += performance.now() - t2;
     }
     else { const r = renderViaTarget(renderer); cov = r.cov; url = cov < 0.006 ? '' : r.url; }
-  } finally { unboost(); scene.remove(obj); if (g0) shared.grade.value.copy(g0); }
+  } finally {
+    for (const [light, color, intensity] of lights) { light.color.copy(color); light.intensity = intensity; }
+    unboost(); scene.remove(obj); if (g0) shared.grade.value.copy(g0);
+  }
   return { url, cov };
 }
 
@@ -178,7 +189,7 @@ export function makeThumbnail(def, renderer) {
     if (obj) {
       if (Number.isFinite(def.thumbYaw)) obj.rotation.y += def.thumbYaw;
       const r = getOwnRenderer() || renderer;
-      if (r) { const res = renderWith(r, obj); url = res.url; coverage.set(key, res.cov); }
+      if (r) { const res = renderWith(r, obj, def.thumbLamp); url = res.url; coverage.set(key, res.cov); }
       obj.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints) o.geometry?.dispose?.(); });
     }
   } catch (e) { console.warn('thumbnail failed for', key, e); url = ''; }

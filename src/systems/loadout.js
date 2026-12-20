@@ -279,7 +279,7 @@ export class Loadout {
   get activeRec() { return this.eq?.activeRec ?? null; }
   get backRec() { return this.eq?.backRec ?? null; }
   get frozen() { return this.hitstopT > 0; }
-  _handsBusy() { const p = this.player; return p.isHeldBy?.('borrow') || p.isHeldBy?.('glass'); }
+  _handsBusy() { const p = this.player; return p.isHeldBy?.('borrow') || p.isHeldBy?.('glass') || p.isHeldBy?.('homeSeat') || p.isHeldBy?.('homeDecor'); }
   _canUseGear() { const p = this.player, m = p.mounted; return !p.dead && p.climb?.kind !== 'net' && !this._handsBusy() && (!m || !!m.allowLoadout); }
   wantsAttack() {
     if (this.carry.item) return true;
