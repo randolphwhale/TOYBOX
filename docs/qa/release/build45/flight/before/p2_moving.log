@@ -1,0 +1,6 @@
+[qa-lock] p2_moving: waiting for a heavy-test slot (2 busy: 36678 story43-node 2026-12-19T22:45:45.151Z | 36188 story43_browser.mjs 2026-12-19T22:45:24.058Z)
+[qa-lock] p2_moving: got slot0 after 285 s
+
+[p2_moving] FAIL: 1 defects (clip 1)
+top offenders:
+  - [clip] pillar spin_x x2.5/2.5/2.5 top enemy: enemy core 0.25 m into the moving part at t=0.85 s
