@@ -47,6 +47,7 @@ for(const [notes,issue] of [
 }
 const s=gardenScore(),level={settings:{musicTrack:'song:a'},ext:{songs:{a:s}}};
 const {chart}=cabinetChart(level,'@level');
+assert.equal(chart.maximum,22700);
 assert.equal(chart.notes.length,68);assert.equal(chart.instrument.voice,'drum');
 assert.deepEqual(cabinetChart(level,'song:a').chart,chart);
 assert.deepEqual(cabinetChart(level,'a').chart,chart);
@@ -101,6 +102,7 @@ function perform(machine,drive=null){
 m.start();
 cfg.clock.calendar.date='2028-03-01'; // date changes during that run
 const ranked=perform(m),eventKey=m.board();
+assert.equal(ranked.score,chart.maximum);
 assert.equal(eventKey,'beat_tapper|board:Glasshouse|event:'+day);
 assert.equal(save.data.arcadeBest[eventKey],ranked.score);
 assert.equal(wallet(save).earned,3);assert.equal(over,1);assert.equal(goals,1);
@@ -135,10 +137,22 @@ const w=new World(worldLevel,{scene:new THREE.Scene(),camera:new THREE.Perspecti
 try{
   const cab=w.byId.get('cabinet');
   assert.ok(cab?.mountable);
+  for(const id of ['fun_arcade_beat_tapper','fun_arcade_multi']){
+    const limit=registry.getDef(id).props.target;
+    assert.deepEqual(limit.soft,[0,5000]);
+    assert.ok(limit.max>=chart.maximum&&limit.hard[1]>=2048*400);
+  }
+  assert.equal(registry.getDef('fun_arcade_hop_lane').props.target.max,5000);
   assert.equal(typeof w.ctx.music.openHomeCabinet,'function');
   assert.equal(w.ctx.music.openHomeCabinet(w.ctx,{song:'@level'}),null);
   const before=engineState.suppress;
-  w.player.mount(cab);assert.equal(w.player.mounted,cab);
+  const tick=n=>{for(let j=0;j<n;j++)w.update(1/60)};
+  const key=(code,on)=>w.input.simulateKey(code,on);
+  tick(120);
+  key('KeyD',true);key('KeyW',true);tick(47);
+  key('KeyD',false);key('KeyW',false);tick(8);
+  key('KeyE',true);tick(1);key('KeyE',false);tick(30);
+  assert.equal(w.player.mounted,cab);
   assert.equal(engineState.suppress,before+1);
   const drive=(dt,p)=>cab.drive({move:{x:p.left?-1:p.right?1:0,z:0},jump:{pressed:p.a}},dt);
   for(let k=0;k<30;k++)drive(.01,{});

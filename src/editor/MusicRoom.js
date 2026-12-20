@@ -655,6 +655,7 @@ export function openMusicRoom(ed,key,initialTab=''){
                 }});
               if(!rehearsal)notice('Cannot open the cabinet here.');
             })));
+          tip('A perfect streak earns '+chart.maximum+' points. Set cabinet goals up to this score.');
           tip('First taps · '+chart.notes.slice(0,12).map(n=>tapNames[n.lane]).join(' · '));
         }catch(e){sub.append(h('p',{class:'watch'},e.message))}
       }
