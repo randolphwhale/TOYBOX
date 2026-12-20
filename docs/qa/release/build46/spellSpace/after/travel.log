@@ -1,0 +1,63 @@
+{"name":"down blink clear","kind":"clear","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":true}
+{"name":"down blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,1.3344727],"fit":true,"ok":true}
+{"name":"down blink lip","kind":"lip","size":1,"used":true,"position":[0,0.02,1.3400879],"fit":true,"ok":true}
+{"name":"down blink low","kind":"low","size":1,"used":true,"position":[0,0.02,1.3300781],"fit":true,"ok":true}
+{"name":"right blink clear","kind":"clear","size":1,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":true}
+{"name":"right blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0.05,0.02,1.2928223],"fit":true,"ok":true}
+{"name":"right blink lip","kind":"lip","size":1,"used":true,"position":[0.05,0.02,1.3400879],"fit":true,"ok":true}
+{"name":"right blink low","kind":"low","size":1,"used":true,"position":[0.05,0.02,1.3300781],"fit":true,"ok":true}
+{"name":"up blink clear","kind":"clear","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":true}
+{"name":"up blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,1.3344727],"fit":true,"ok":true}
+{"name":"up blink lip","kind":"lip","size":1,"used":true,"position":[0,0.02,1.3400879],"fit":true,"ok":true}
+{"name":"up blink low","kind":"low","size":1,"used":true,"position":[0,0.02,1.3300781],"fit":true,"ok":true}
+{"name":"front blink clear","kind":"clear","size":1,"used":true,"position":[0,0.02,9.05],"fit":true,"ok":true}
+{"name":"front blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,1.3344727],"fit":true,"ok":true}
+{"name":"front blink lip","kind":"lip","size":1,"used":true,"position":[0,0.02,1.3400879],"fit":true,"ok":true}
+{"name":"front blink low","kind":"low","size":1,"used":true,"position":[0,0.02,1.3300781],"fit":true,"ok":true}
+{"name":"cb_lightning_rail clear","kind":"clear","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"cb_lightning_rail shoulder","kind":"shoulder","size":1,"used":true,"position":[0.03915,0.02,1.3020056],"fit":true,"ok":true}
+{"name":"cb_halo_step clear","kind":"clear","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"cb_halo_step shoulder","kind":"shoulder","size":1,"used":true,"position":[0.03915,0.02,1.3020056],"fit":true,"ok":true}
+{"name":"cb_burrow clear","kind":"clear","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"cb_burrow shoulder","kind":"shoulder","size":1,"used":true,"position":[0.03915,0.02,1.3020056],"fit":true,"ok":true}
+{"name":"cb_shade_door clear","kind":"clear","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"cb_shade_door shoulder","kind":"shoulder","size":1,"used":true,"position":[0.03915,0.02,1.3020056],"fit":true,"ok":true}
+{"name":"gloom_blink clear","kind":"clear","size":1,"used":true,"position":[0.05,0.15,6],"fit":true,"ok":true}
+{"name":"gloom_blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0.05,0.032473,1.2989192],"fit":true,"ok":true}
+{"name":"dune_mirage_step clear","kind":"clear","size":1,"used":true,"position":[0.05,0.05,5.3],"fit":true,"ok":true}
+{"name":"dune_mirage_step shoulder","kind":"shoulder","size":1,"used":true,"position":[0.05,0.02,1.2988289],"fit":true,"ok":true}
+{"name":"volt_surge_dash clear","kind":"clear","size":1,"used":true,"position":[0.05,0.3,8],"fit":true,"ok":true}
+{"name":"volt_surge_dash shoulder","kind":"shoulder","size":1,"used":true,"position":[0.05,0.0412171,1.0991235],"fit":true,"ok":true}
+{"name":"size 0.55 low","kind":"low","size":0.55,"used":true,"position":[0.05,0.02,1.3300757],"fit":true,"ok":true}
+{"name":"size 0.55 shoulder","kind":"shoulder","size":0.55,"used":true,"position":[0.05,0.02,1.2462329],"fit":true,"ok":true}
+{"name":"size 0.55 clear","kind":"clear","size":0.55,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":true}
+{"name":"size 1.8 low","kind":"low","size":1.8,"used":true,"position":[0.05,0.02,1.175083],"fit":true,"ok":true}
+{"name":"size 1.8 shoulder","kind":"shoulder","size":1.8,"used":true,"position":[0.05,0.02,1.2262915],"fit":true,"ok":true}
+{"name":"size 1.8 clear","kind":"clear","size":1.8,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":true}
+{"name":"layer oneway","kind":"oneway","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"layer mixed","kind":"mixed","size":1,"used":true,"position":[0,0.02,3.3800781],"fit":true,"ok":true}
+{"name":"layer wedge","kind":"wedge","size":1,"used":false,"position":[0,0,0],"fit":true,"ok":true}
+{"name":"layer step","kind":"step","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"Burrow shallow step","kind":"step","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"phase buried endpoint","used":false,"count":0,"gap":0,"ok":true}
+{"name":"phase clear endpoint","used":true,"count":1,"gap":0.02,"ok":true}
+{"name":"Surge Dash grind_rail down","target":[18,6.8,2],"actual":[18,6.8,2],"gap":0,"ok":true}
+{"name":"Surge Dash zipline down","target":[18,9.4,2],"actual":[18,9.4,2],"gap":0,"ok":true}
+{"name":"Surge Dash grind_rail right","target":[10.2,11,2],"actual":[10.2,11,2],"gap":0,"ok":true}
+{"name":"Surge Dash zipline right","target":[7.6,11,2],"actual":[7.6,11,2],"gap":0,"ok":true}
+{"name":"Surge Dash yaw volt_grind_cable down","target":[14,6.8,3],"actual":[14,6.8,3],"gap":0,"center":[14,6,0.5],"meshGap":0,"ok":true}
+{"name":"Surge Dash yaw volt_grind_cable right","target":[10.2,7,3],"actual":[10.2,7,3],"gap":0,"center":[11,7,0.5],"meshGap":0,"ok":true}
+{"name":"Surge Dash yaw volt_kunai_cable down","target":[14,6.8,3],"actual":[14,6.8,3],"gap":0,"center":[14,6,0.5],"meshGap":0,"ok":true}
+{"name":"Surge Dash yaw volt_kunai_cable right","target":[10.2,7,3],"actual":[10.2,7,3],"gap":0,"center":[11,7,0.5],"meshGap":0,"ok":true}
+{"name":"cable long","count":1,"actual":[-8,6.8,4],"gap":0,"ok":true}
+{"name":"cable blocked","count":0,"actual":[12,5,0],"gap":0,"ok":true}
+{"name":"cable inactive","count":1,"actual":[12,5.3,8],"gap":0,"ok":true}
+{"name":"cable nearer","count":1,"actual":[17,6.8,2],"gap":0,"ok":true}
+{"name":"shade door same","out":true,"back":true,"gap":0,"kept":false,"ok":true}
+{"name":"shade door turned","out":true,"back":true,"gap":0,"kept":false,"ok":true}
+{"name":"shade door blocked","out":true,"back":false,"gap":0,"kept":true,"ok":true}
+{"name":"cb_shade_door clearEffects","deadline":6,"stale":false,"ok":true}
+{"name":"cb_shade_door timeout","deadline":6,"stale":false,"ok":true}
+{"name":"cb_rewind_mark clearEffects","deadline":10,"stale":false,"ok":true}
+{"name":"cb_rewind_mark timeout","deadline":10,"stale":false,"ok":true}
+{"cases":62,"failed":[],"errors":0}
