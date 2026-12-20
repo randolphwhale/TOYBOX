@@ -51,7 +51,7 @@ const norm = (s) => String(s ?? '').trim().toLowerCase();
 (function installVocab() {
   try {
     registerTriggers({
-      viewChanged: { fam: 'View', label: 'the view changes to GROUP (free, side, top, rooms)', slots: ['group'] },
+      viewChanged: { fam: 'View', label: 'the view changes to GROUP (free, first, side, top, room)', slots: ['group'] },
       layerChanged: { fam: 'View', label: 'the hero steps onto depth layer GROUP (1 = front)', slots: ['group'] },
       roomEntered: { fam: 'Exploration', label: 'the hero enters room GROUP', slots: ['group'] },
       roomCleared: { fam: 'View', label: 'every enemy in room GROUP is defeated', slots: ['group'] },
@@ -84,8 +84,11 @@ function settingsGroup(c) {
   const sel = (sub, key, val, opts, label) => h('select', { class: 'tb-select', onchange: (e) => put(sub, key, e.target.value, label) }, opts.map(([v, l]) => h('option', { value: v, selected: v === val }, l)));
   const out = [row('View', sel(null, 'preset', cfg.preset, VIEW_PRESETS.map(([v, l]) => [v, l]), 'View preset'))];
   const note = (t) => h('p', { class: 'tb-row-note' }, t);
-  out.push(note(VIEW_PRESETS.find((p) => p[0] === cfg.preset)[2] + '. View Zones (vw) switch the view in one area, with a smooth blend.'));
-  if(cfg.preset==='first')out.push(row('Field of view (°)',num(null,'fov',cfg.fov,55,100,1,'Field of view')));
+  out.push(note(VIEW_PRESETS.find(p=>p[0]===cfg.preset)[2].replace(/\.?$/,'.')+' Add a View Zone to change the camera in one area.'));
+  if(cfg.preset==='first'||level.parts?.some(p=>p.type==='vw_view_zone'&&p.props?.view==='first')){
+    const label=cfg.preset==='first'?'Field of view (°)':'First-person field of view (°)';
+    out.push(row(label,num(null,'fov',cfg.fov,55,100,1,'Field of view')));
+  }
   out.push(row('Enemy possession',tog(null,'possession',cfg.possession,'Enemy possession')));
   if(cfg.possession)out.push(note('Hold Crouch and tap Interact within 5 m of a visible enemy. Use Attack for its ability, Aim for its special move and Interact to hop out. Tune each enemy under Part → Behaviour → While borrowed.'));
   out.push(row('Two-hit recovery',tog(null,'injury',cfg.injury,'Two-hit recovery')));
