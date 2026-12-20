@@ -353,6 +353,11 @@ export function attachDecor(H) {
     const f=c.f,V=f.verb;
     const special=station.prompt(c);
     if(special)return special;
+    if(f.id==='clover_beehive'){
+      const range=num(c.ent,'pollinationRadius',4,0,20);
+      const honey=home.daily[itemKey(c)]===H.day?'Honey tomorrow':'Collect honey';
+      return range?honey+' • +1 crop per bed within '+range+' m':honey;
+    }
     if(ctx.clock?.calendar?.source==='computer'&&['weather','nap'].includes(V))return 'Rest and recover';
     switch (V) {
       case 'sit': if(D.seat?.c===c)return 'Stand up';return 'Sit on '+f.label;
@@ -486,9 +491,9 @@ export function attachDecor(H) {
     };
     T.refresh(); return T;
   }
-  // daily passives: robot butler waters gardens, beehives cheer crops
+  // Robot butlers water gardens at dawn. Harvest checks live hive reach.
   H.onDay.push(() => {
-    if (H.list('furniture').some((c) => c.verb === 'butler')) for (const g of H.list('garden')) { const T = g.tiles?.(); if (T) { for (let k = 0; k < T.length; k++) if (T[k]?.[0]) T[k][2] = 1; g.refresh?.(); } }
+    if (H.list('furniture').some((c) => c.verb === 'butler'&&c.ent.alive&&!c.ent.inactive)) for (const g of H.list('garden')) { const T = g.tiles?.(); if (T) { for (let k = 0; k < T.length; k++) if (T[k]?.[0]) T[k][2] = 1; g.refresh?.(); } }
   });
 
   // ================================================================== decorate mode

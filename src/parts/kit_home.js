@@ -55,7 +55,7 @@ import { forgetThumbnails } from '../gfx/thumbnails.js';
 export const HOME_SETS = [
   ['clover', 'meadow', 'Clover Cottage', 'Clover', 0x7fc65a, { music: 'Music Box', window: 'Daisy Window', art: 'Meadow Sampler', stove: 'Cottage Range' },
     ['springsofa', 'Springy Sofa', [2, 0.95, 0.9], 'floor', 'bounce', 2400, 'A sofa with real springs: a bounce pad you can nap on'],
-    ['beehive', 'Beehive Box', [0.7, 1.2, 0.7], 'floor', 'daily', 2200, 'Makes a jar of honey every morning; nearby crops grow happier']],
+    ['beehive', 'Beehive Box', [0.7, 1.2, 0.7], 'floor', 'daily', 2200, 'Collect honey daily. Harvest one extra crop per nearby bed each day.']],
   ['bunk9', 'star', 'Bunkroom Nine', 'Orbit', 0x5aa8ff, { window: 'Porthole', stove: 'Ration Heater', music: 'Synth Pod', art: 'Star Chart', plant: 'Hydro Pod' },
     ['gravpad', 'Grav-Lift Pad', [1.5, 0.3, 1.5], 'rug', 'bounce', 2600, 'Floats you up high: reach the top of tall shelves'],
     ['hologlobe', 'Hologlobe', [0.8, 1.3, 0.8], 'floor', 'hint', 2400, 'A glowing globe that tells you what is biting and buzzing right now']],
@@ -452,6 +452,9 @@ const furnitureFields=f=>({
     variant:f.builder==='collection'?
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright;3=Fair'),0,'Makers can place a Fair piece directly. Award the finish in Rules to unlock it on other pieces.'):
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright'),0,'Three colourways per piece'),
+    ...(f.id==='clover_beehive'?{
+      pollinationRadius:N('Pollination reach (m)',4,0,20,.5,'Adds one crop to the first harvest in range from each bed per day. Extra hives extend coverage. Zero turns off the bonus.')
+    }:{}),
     ...(f.verb==='arcade'?{
       cabinet:S('Game',['Spark Stack','Beat Tapper'],'Spark Stack','Play the timing game or a three-lane rhythm challenge.'),
       song:beat(T('Song or ID','','Mark a Beat Tapper lane in Music Room. Use @level for the selected level song or leave blank for the house chart.')),
