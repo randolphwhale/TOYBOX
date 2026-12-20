@@ -39,7 +39,7 @@ async function scenario(name,l,run){
  finally{i.simulateBlur();i.bindings.resetContext('climb');i.bindings.setScheme(old);w.dispose()}
 }
 await scenario('remap at first visible ladder frame',setup('ladder'),({p,key,tap,wait,bind,hint})=>{
- bind('action','KeyP');key('KeyW');wait(()=>p.state==='ladder');assert(hint().includes('P'),hint());tap('KeyP');assert(!p.climb);
+ bind('action','KeyM');key('KeyW');wait(()=>p.state==='ladder');assert(hint().includes('M'),hint());tap('KeyM');assert(!p.climb);
 });
 await scenario('close upgrade bench',setup('ladder',{extra:[part('cb_rank_bench',[1.8,2,-.42],{},undefined,0,'bench')]}),({w,p,tap,reach,tick})=>{
  reach('ladder');const b=w.byId.get('bench');assert(b.near,'bench out of range');tap('Enter');tick(8);assert(!p.climb&&!b.cd,'stole release');
@@ -53,10 +53,10 @@ for (const scheme of ['th','km'])await scenario('armed net '+scheme,setup('climb
  assert.equal(e.active,id);assert(!p.loadout.swing);
 });
 await scenario('rebound slide spin jump and drop',setup('climb_net'),({p,key,wait,tap,reach,tick,hint,bind})=>{
- for(const [a,k] of [['action','KeyP'],['attack','KeyG'],['jump','KeyU'],['crouch','KeyH']])bind(a,k);
+ for(const [a,k] of [['action','KeyM'],['attack','KeyL'],['jump','KeyU'],['crouch','KeyH']])bind(a,k);
  reach('net',3.6);const bar=hint();
- assert(['P','G','U','H'].every(k=>bar.includes(k)),bar);
- tap('KeyG');tick(22);assert(p.climb?.side===1);key('KeyH');tick(12);key('KeyH',false);
+ assert(['M','L','U','H'].every(k=>bar.includes(k)),bar);
+ tap('KeyL');tick(22);assert(p.climb?.side===1);key('KeyH');tick(12);key('KeyH',false);
  assert(p.vel.y<-6&&p.climb);tap('KeyU');assert(!p.climb&&p.vel.y>10);
 });
 await scenario('maker disabled',setup('climb_net',{moves:{jump:false,spin:false}}),({p,tap,tick,reach,hint})=>{
@@ -113,6 +113,20 @@ for(const type of ['ladder','climb_net','climb_pole']){
   tick(10);assert(p.grounded||p.state==='polePerch');assert(Math.max(...samples.filter(x=>x.state==='climbUp').map(x=>x.d))<.24);
  });
 }
+// Looking through an open mesh works from either face. Deliberate orbit
+// chooses the other face, but the move itself leaves screen axes intact.
+for(const side of [0,1,-1])await scenario('camera and net '+side,setup('climb_net'),({w,p,tap,reach,key,tick})=>{
+ reach('net',3);const cam=w.camera,focus=cam.yaw,delta=()=>Math.acos(Math.cos(cam.yaw-focus));
+ if(side){
+  const k=side===1?'ArrowRight':'ArrowLeft';
+  key(k);for(let j=0;j<134&&delta()<2.88;++j)tick();key(k,false);
+  assert(delta()>2.65,'manual turn never reached the other face '+delta());tick(145);
+ }
+ for (const target of [1,-1]) {
+  tap('Slash');tick(110);assert.equal(p.climb?.side,target);
+  assert((side ? Math.PI-delta() : delta())<.12,'unwanted orbit '+delta());
+ }
+});
 await scenario('launch while balancing',setup('climb_pole'),({p,key,tap,tick,wait,events})=>{
  key('KeyW');wait(()=>p.state==='climbUp');key('KeyW',false);tick(6);tap('Space');wait(()=>p.state==='jump3');
  assert(p.vel.y>15);assert.equal(events.filter(e=>e==='poleTopJump').length,1);

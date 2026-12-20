@@ -114,15 +114,15 @@ try{
    part('block',[0,-1,0],[20,1,20]),part('start',[0,0,z]),toy]});
  await scene(flat('Net turn',-2,part('climb_net',[0,0,0],[1,1,1],{width:4,height:7})),'screen');
  await down('w');await step(125,'14-front','net',3.7);await up('w');
- await page.evaluate(()=>app.world.input.bindings.bind('action','KeyP',{context:'climb',slot:'b'}));
- const face=await step(3,'15-remap');assert(/spin through/i.test(face.hint)&&/P/.test(face.hint));
- await pause('15-remap','Net',['P','Let go','Spin through','Slide down']);
+ assert(await page.evaluate(()=>app.world.input.bindings.assign('action','KeyM',{context:'climb',slot:'b'}).ok));
+ const face=await step(3,'15-remap');assert(/spin through/i.test(face.hint)&&/M/.test(face.hint));
+ await pause('15-remap','Net',['M','Let go','Spin through','Slide down']);
  await page.evaluate(()=>{app.hud.controlsUntil=0;app.hud.controls.classList.add('fade')});
  await down('/');await step(9,'16-spin');await up('/');
  const back=await step(18,'17-back');assert.equal(back.side,1);
  await down('ShiftLeft');const slide=await step(12,'18-slide');await up('ShiftLeft');
  assert(slide.state==='net'&&slide.at[1]<face.at[1]-.6);
- await down('p');await step(3,'19-release','fall');await up('p');
+ await down('m');await step(3,'19-release','fall');await up('m');
  await trace('net');
  for(const fast of [true,false]) {
   const name=fast?'20-vault':'21-pullup';

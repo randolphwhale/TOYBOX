@@ -417,7 +417,13 @@ export class CameraRig {
     if (M.chase === 'climb') {
       const ck = p.climb?.kind || p.climbKind || p.state; if (ck === 'pole') return 0;
       const ny = p.climb?.normal ? Math.atan2(-p.climb.normal.x, -p.climb.normal.z) : p.yaw;
-      return clamp(wrap(ny - this.yaw) * 2, -1.2, 1.2);
+      let turn = wrap(ny - this.yaw);
+      // A net can be viewed through either face. Crossing the mesh must
+      // not drive an automatic half-turn, which would also steer the
+      // following jump. Manual orbit can still choose the other side.
+      if (ck === 'net' && p.climb?.crossable && Math.abs(turn)>Math.PI/2)
+        turn = wrap(turn+Math.PI);
+      return clamp(turn * 2, -1.2, 1.2);
     }
     return 0;
   }
