@@ -89,7 +89,7 @@ export function makerOptions(d){
   const fields={
    wrapGroup:{type:'text',label:'Gravity island',default:'',tip:'Use the same name to join touching or overlapping pieces. Match pull and activation settings.'},
    wrapEase:number('Edge smoothing (m)',1.05,.15,1.5,.05,'Distance over which gravity turns near a corner. Use less on narrow ledges.'),
-   wrapReach:number('Field reach (m)',8,1,100,.5,'How far from the solid surface the field can catch a jump or a passing actor.'),
+   wrapReach:number('Field reach (m)',8,1,100,.5,'How far from the surface gravity can catch an actor. Leave room for jumps and rebounds above raised platforms. Try 12 m for a giant boss arena.'),
    wrapPull:number('Surface pull ×',1,.25,3,.05,'More pull brings jumps back to the surface sooner. One keeps normal gravity strength.'),
    wrapEnemies:{type:'bool',label:'Turn enemies too',default:false,tip:'Let enemies walk around this surface. Match this setting across a gravity island.'},
    wrapShots:number('Shot curvature',1,0,3,.1,'Bend shots toward the surface. Zero sends shots straight across the field.'),

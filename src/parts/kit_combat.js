@@ -1291,6 +1291,24 @@ class BossCore extends EnemyBase {
       }
     }
   }
+  // A pillar plus a tall head can use most of a shallow orbital field.
+  // Leave enough height to land a released-jump stomp. Player.bounce
+  // still upgrades held or buffered Jump, including deliberate escapes.
+  stompRebound(){
+    const p=this.ctx.player,frame=p?.gravityFrame,orbit=frame?.orbit;
+    if(this.pattern!=='climb_giant'||!orbit)return 13;
+    const props=orbit.field.part.props||{},wrapped=!!orbit.field._surface;
+    const reach=wrapped ? props.wrapReach??8 : props.reach??10;
+    const margin=Math.max(0,reach-orbit.d-.65);
+    const pull=wrapped ? props.wrapPull??1 : props.strength??1;
+    const taper=wrapped ? .55 : props.falloff??.55;
+    // Player tuning already includes the pull at takeoff. Use the weaker
+    // pull at the edge and allow for curved travel while moving sideways.
+    const gravity=(p._t?.gravityUp??38)*pull*(1-taper)/(frame.strength||1);
+    const lateral=(p.vel.x*p.vel.x+p.vel.z*p.vel.z)/Math.max(1,orbit.r);
+    const decel=Math.max(gravity*.55,gravity-lateral);
+    return Math.min(13,Math.max(4,Math.sqrt(2*margin*decel)));
+  }
   // gates: which hits get through (the 'answer' of the pattern), phase changes, the bar
   onHit(hit, ctx = this.ctx) {
     if (this.dying || this.dead || !hit) return false;
@@ -1320,7 +1338,7 @@ class BossCore extends EnemyBase {
     if (this.isOpen()) dmg *= 2;
     if (this.invuln > 0 && !hit.pierceInvuln) return false;
     this.invuln = 0.15; this.hp -= dmg; this.hurtFlash(0.3); this.poke(-0.3); this.sfx('kick', { pitch: 0.8 });
-    if (hit.kind === 'stomp' || hit.kind === 'pound') this.bouncePlayer(13);
+    if (hit.kind === 'stomp' || hit.kind === 'pound') this.bouncePlayer(this.stompRebound());
     try { ctx.bossBar?.update?.(Math.max(0, this.hp), this.maxHp); } catch (e) {}
     if (this.hp <= 0) { this.die('launch', hit); return true; }
     const nextAt = 1 - this.phase / this.phases;

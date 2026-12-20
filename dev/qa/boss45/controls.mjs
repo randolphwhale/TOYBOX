@@ -240,6 +240,29 @@ for(const shape of ['flat','moon','column']){
    assert.deepEqual([row.shot,row.rebound],[false,true]);
   });
  }
+ for(const held of [false,true]){
+  await run('bounce-'+(held?'held':'released'),shape,({e,w,p,row,input,step})=>{
+   const f=p.gravityFrame;
+   // An isolated high contact at five metres. Move the player for this
+   // control only, then recompute the live field at that height.
+   if(f){
+    p.pos.addScaledVector(new T.Vector3(0,1,0).applyQuaternion(f.q),5);
+    p.body.grounded=p.grounded=false;step();
+   }else p.pos.y+=5;
+   p._lastInput.jump.held=input.jump.held=held;
+   p.vel.set(0,0,0);
+   const act=()=>{
+    row.nearLimit=num(e.stompRebound());
+    e.onHit({kind:'stomp',from:p},w.ctx);
+    row.velocity=num(p.vel.y);
+   };
+   if(p.gravityFrame)w.gravity.run(p,act);else act();
+   if(shape==='column')assert(row.nearLimit<12,'unlimited shallow bounce');
+   if(shape==='flat')assert.equal(row.nearLimit,13);
+   if(held)assert.equal(row.velocity,p._t.stompBounceHeld,'held impulse');
+   else assert.equal(row.velocity,row.nearLimit);
+  },{props:{pattern:'climb_giant'}});
+ }
  await run('guard',shape,({e,w,row,step,local})=>{
   const guard=()=>w.ctx.combat.defenceOf(e)?.guard||0;
   row.before=guard();local(()=>e.open('missed'));row.exposed=guard();
