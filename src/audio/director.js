@@ -1,3 +1,4 @@
+import {musicPlayers} from './musicPlayers.js';
 import {createZoneDirector,fadeDuration,boundary,sectionStep} from './zoneDirector.js';
 import {openHomeCabinet} from '../ui/arcade/homeBridge.js';
 import {callScore,rememberCall} from './petCall.js';
@@ -184,10 +185,9 @@ export function attachWorld(ctx) {
   E.setTrack(choice.id, { fade: 1.2 });
   // Resolve only active music volumes. Queue by world beat, never a timer:
   // leaving before the boundary cancels a pending change, including on restart.
-  const zones=new Set(),speakers=new Map(),owned=new Set(),volumes=createZoneDirector();
+  const zones=new Set(),speakers=musicPlayers(4),owned=new Set(),volumes=createZoneDirector();
   let heard=[],stopMotif=null,stopPet=null;
   A.stopSpeakers=()=>{
-    for(const item of speakers.values())item.stop();
     speakers.clear();
     for(const close of owned)close();
     owned.clear();
@@ -195,24 +195,22 @@ export function attachWorld(ctx) {
     stopPet?.();stopPet=null;
   };
   function spatialMix(){
-    const voices=E.engineState.wantPlay&&E.isRunning()?heard:[];
-    for(const [z,voice] of speakers){
-      if(!voices.some(v=>v.zone===z)||z.part.props.musicCue!==voice.id){
-        voice.stop(E.engineState.wantPlay?fadeDuration(z.part.props,false,clock.bpm):0);speakers.delete(z);
-      }
-    }
-    for(const {zone,gain,pan} of voices){
+    if(!E.engineState.wantPlay||!E.isRunning()){speakers.clear();return}
+    const current=new Set();
+    for(const {zone,gain,pan} of heard){
       const props=zone.part.props;
-      let voice=speakers.get(zone);
-      if(!voice){
-        const stop=E.startSpeaker(props.musicCue);if(!stop)continue;
-        speakers.set(zone,voice={id:props.musicCue,stop});
-      }
-      if(voice.gain==null||Math.abs(voice.gain-gain)>.001||Math.abs(voice.pan-pan)>.005){
-        voice.stop.place(gain,pan,voice.gain==null?fadeDuration(props,true,clock.bpm):.1);
-        voice.gain=gain;voice.pan=pan;
+      current.add(zone);
+      const voice=speakers.take(zone,props.musicCue,()=>{
+        const end=E.startSpeaker(props.musicCue,E.engineState.inputs);
+        return end?{end}:null;
+      });
+      if(!voice)continue;
+      if(voice.level==null||Math.abs(voice.level-gain)>.001||Math.abs(voice.pan-pan)>.005){
+        voice.end.place(gain,pan,voice.level==null?fadeDuration(props,true,clock.bpm):.1);
+        voice.level=gain;voice.pan=pan;
       }
     }
+    speakers.keep(current,z=>fadeDuration(z.part.props,false,clock.bpm));
   }
   music.addZone=z=>{zones.add(z);return ()=>{zones.delete(z);volumes.remove(z)}};
   let overrideToken=null,sceneRequest=null;
@@ -290,7 +288,7 @@ export function attachWorld(ctx) {
   music.source=()=>{
     const next=lastSample?.waiting?.[0];
     return {
-      speakers:heard.map(s=>s.zone.part.id),zone:inside?.part.id,requested,
+      speakers:heard.map(s=>s.zone.part.id),speakerStats:speakers.stats(),zone:inside?.part.id,requested,
       beat:rule?.at??next?.at,override,owner,cue:A.lastCue,
       pending:rule?.id??next?.zone?.part.id,
       layers:{...A.areas},mix:{...mix,areas:{...A.areas}},volume:A.volume,filter:A.areaFilter,

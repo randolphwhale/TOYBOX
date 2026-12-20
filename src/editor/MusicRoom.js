@@ -898,11 +898,14 @@ export function openMusicRoom(ed,key,initialTab=''){
     const resume=recovered?.song?bar('Interrupted draft · '+recovered.song.name,btn('Recover',()=>{
       const d=recovered;clearDraft();takeScore(d.song,true);
     }),btn('Dismiss',()=>{clearDraft();draw()})):null;
+    const timingChange=tempo.bpm!==song.bpm||tempo.sig!==song.sig;
+    const timingHelp=adopt?'Changing the level clock retimes '+tempo.affected+'.'+
+      (tempo.conductors.length&&tempo.bpm!==song.bpm?' Conductor BPM will also change.':''):
+      'Keeps the current timing for '+tempo.affected+'.';
     const clockChoice=h('div',{class:'clock-choice'},
       tag('Tempo when used',select([['song','Adopt '+song.bpm+' BPM · '+song.sig+'/4'],['level','Fit level · '+tempo.bpm+' BPM · '+tempo.sig+'/4']],
         adopt?'song':'level',v=>{adopt=v==='song';draw()},'Tempo when used')),
-      tempo.affected?h('span',{class:'impact'},'Adopting the song clock retimes '+tempo.affected+
-        (tempo.conductors.length?'. It also updates conductor BPM.':'')):null);
+      tempo.affected&&timingChange?h('span',{class:adopt?'impact':'fit',role:'status'},timingHelp):null);
     const help=h('p',{class:'hint help'},'Click to stamp or erase. Offset notes are selected first. Delete erases them. Drag to sustain. Shift and drag to select notes. Use arrows to move, Space to listen, Enter to stamp, M for a cue and P to play or stop. Tap record uses the keys on the left.');
     const advanced=expanded||detail;
     body.replaceChildren(...(resume?[resume]:[]),...(advanced?[settings,order]:[]),lanes,

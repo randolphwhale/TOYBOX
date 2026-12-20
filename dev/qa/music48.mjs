@@ -8,6 +8,7 @@ import {importMidi,cueTimes} from '../../src/audio/songFile.js';
 import {inspectScore} from '../../src/audio/scoreImport.js';
 import {arrangementSize,playbackSpan,sequenceIndex,cueAtOrAfter,stepTick,noteTicks} from '../../src/audio/arrangement.js';
 import {TRACKS,TRACK_LIST,MUSIC_VOICES,engineState,resolveTrack,registerSongs} from '../../src/audio/musicEngine.js';
+import {musicPlayers} from '../../src/audio/musicPlayers.js';
 import {voiceBank,rememberVoice,rideGain,laneMix} from '../../src/audio/voiceBank.js';
 import {classicScore} from '../../src/audio/classicSong.js';
 import {boundary,createZoneDirector,fadeDuration,sectionStep,zoneSchedule} from '../../src/audio/zoneDirector.js';
@@ -294,3 +295,61 @@ assert.equal(laneMix(score.tracks[0],{areas:{Glasshouse:.2}}),.8);
 assert.equal(laneMix(score.tracks[1],{areas:{Glasshouse:.2}}),.2);
 assert.equal(engineState.decks.length,0);
 console.log('PASS 16 equal-power envelope points, correlated layers, future-only and full bank cancellation');
+
+{
+  const source=zoneFromPart({id:'courtyard',pos:[0,0,0],scale:[1,1,1],
+    props:{musicCue:'town',musicSpatial:true,musicStay:.3,musicSync:'bar',musicExitSync:'now'}});
+  const manager=createZoneDirector();
+  const sample=(x,time)=>manager.sample([source],{x,y:1,z:0},{
+    time,dt:.016,resolve:resolveTrack,clock:{beats:time*2,bpm:120,sig:4}
+  });
+  assert.equal(sample(0,.1).waiting[0].stay,true);
+  assert.equal(sample(0,.5).waiting[0].at,4);
+  assert.equal(sample(5,1).speakers.length,0);
+  assert.equal(sample(0,1.5).waiting[0].stay,true);
+  assert.equal(sample(0,1.9).waiting[0].at,4);
+  const on=sample(0,2.1);
+  assert.equal(on.speakers[0].zone,source);
+  assert.equal(on.entered[0],source);
+  assert.equal(on.winner,undefined);
+  const off=sample(5,2.2);
+  assert.equal(off.speakers.length,0);
+  assert.equal(off.left[0],source);
+  console.log('PASS positional cues wait, cancel, enter on the level bar and release without changing the theme');
+}
+
+for(const cap of [1,4]){
+  const pool=musicPlayers(cap);
+  let created=0,stopped=0;
+  const spawn=()=>{
+    created++;
+    const end=()=>{stopped++};
+    end.place=(gain,pan,seconds,power)=>{
+      assert.equal(gain,0);
+      assert.equal(pan,.4);
+      assert.equal(seconds,12);
+      assert.equal(power,cap===1);
+    };
+    return {end,pan:.4,level:1};
+  };
+  const leave=()=>pool.keep(new Set(),()=>12,cap===1);
+  const initial=pool.take(0,'track',spawn);
+  for(let i=0;i<200;i++){
+    leave();
+    assert.equal(pool.size,1);
+    assert.equal(pool.take(0,'track',spawn),initial);
+  }
+  assert.deepEqual(pool.stats(),{starts:1,returns:200,active:1,fading:0});
+  leave();
+  assert.notEqual(pool.take(0,'different',spawn),initial);
+  assert.equal(stopped,1);
+  for(let i=1;i<=24;i++){
+    leave();
+    pool.take(i,'track',spawn);
+    assert.equal(pool.size,Math.min(i,cap)+1);
+  }
+  assert.equal(pool.stats().fading,cap);
+  pool.clear();pool.clear();
+  assert.equal(pool.size,0);assert.equal(stopped,created);
+}
+console.log('PASS 400 fade reversals reuse the same player, track replacement, one outgoing theme and four fading speakers maximum');
