@@ -1,0 +1,49 @@
+{"name":"sea yaw 0 phase 0","gap":0.9433981,"wet":4,"dry":4,"line":4,"ok":true}
+{"name":"sea yaw 90 phase 0","gap":4311.4287655,"wet":4,"dry":4,"line":4,"ok":false}
+{"name":"sea yaw 180 phase 0","gap":6097.0614889,"wet":4,"dry":4,"line":4,"ok":false}
+{"name":"sea yaw 37 phase 0.25","gap":1816.8015852,"wet":4,"dry":4,"line":4,"ok":false}
+{"name":"sea yaw 0 phase 0.5","gap":4755.4000042,"wet":4,"dry":4,"line":4,"ok":false}
+{"name":"sea yaw 28 phase 0.135","gap":967.1152982,"wet":4,"dry":4,"line":4,"ok":false}
+{"name":"crest z 0","gap":1.4999679,"bad":2,"ok":false}
+{"name":"crest z 0.25","gap":1.4999679,"bad":2,"ok":false}
+{"name":"crest x 0.5","gap":1.4999679,"bad":2,"ok":false}
+{"cases":9,"failed":["sea yaw 90 phase 0","sea yaw 180 phase 0","sea yaw 37 phase 0.25","sea yaw 0 phase 0.5","sea yaw 28 phase 0.135","crest z 0","crest z 0.25","crest x 0.5"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'sea yaw 90 phase 0',
++   'sea yaw 180 phase 0',
++   'sea yaw 37 phase 0.25',
++   'sea yaw 0 phase 0.5',
++   'sea yaw 28 phase 0.135',
++   'crest z 0',
++   'crest z 0.25',
++   'crest x 0.5'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/sea.mjs:57:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'sea yaw 90 phase 0',
+    'sea yaw 180 phase 0',
+    'sea yaw 37 phase 0.25',
+    'sea yaw 0 phase 0.5',
+    'sea yaw 28 phase 0.135',
+    'crest z 0',
+    'crest z 0.25',
+    'crest x 0.5'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

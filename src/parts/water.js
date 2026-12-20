@@ -176,6 +176,7 @@ const waterTube = {
 };
 
 // level-wide sea
+const seaCamera=new THREE.Vector3();
 class SeaBody extends WaterBody {
   constructor(part, ctx) {
     super(part, ctx, { kind: 'sea', mode: modeOf(part, 'pool'), levelKind: 'offset', full: 0, drainDepth: 12 });
@@ -185,20 +186,18 @@ class SeaBody extends WaterBody {
     if (!this.amp) return;
     this._t += dt;
     const w = this.amp * Math.sin((this._t / this.period) * Math.PI * 2);
-    if (Math.abs(w - this.wave) < 1e-4) return;
-    this.wave = w;
-    const b = this._baseDescs[0]; const c = this.colliders[0];
-    if (c && b) { c.desc.offset = [b.off[0], b.off[1] + this.level + w, b.off[2]]; try { this.ctx.world?._refreshOwner?.(this); } catch (e) { /* */ } }
-    for (const s of this.cfg.surfaces || []) s.position.y = this.level + w;
+    if (Math.abs(w - this.wave) >= 1e-4) this.wave = w;
   }
   worldSurface() { return this.pos.y + this.level + this.wave; }
   // follow the camera so the sheet always reaches the horizon; snapped so its rings do not crawl
   frameUpdate(dt, cam) {
-    const s = this.cfg.surfaces?.[0]; if (!s || !cam) return;
+    const s = this.cfg.surfaces?.[0]; if (!s?.parent || !cam) return;
     cam.updateMatrixWorld?.();
-    const cx = cam.matrixWorld.elements[12], cz = cam.matrixWorld.elements[14];
-    const sx = Math.round((cx - this.pos.x) / 2) * 2, sz = Math.round((cz - this.pos.z) / 2) * 2;
-    s.position.x = sx; s.position.z = sz;
+    // The concentric rings live below the yaw and motion transforms.
+    // A scene-space offset would rotate them away from a distant camera.
+    s.parent.worldToLocal(seaCamera.setFromMatrixPosition(cam.matrixWorld));
+    s.position.x = Math.round(seaCamera.x / 2) * 2;
+    s.position.z = Math.round(seaCamera.z / 2) * 2;
   }
 }
 const waterSea = {

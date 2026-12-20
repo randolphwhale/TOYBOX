@@ -161,13 +161,16 @@ export class WaterBody extends Entity {
       const d = this.target - this.level;
       this.level = Math.abs(d) <= step ? this.target : this.level + Math.sign(d) * step;
     }
-    if (this.level !== this._applied) this._applyLevel();
     this.tick?.(dt, ctx);
+    // Apply a tide and a commanded level together. Near the crest the
+    // wave may stand still for several ticks while a rule moves its base.
+    if (this.level !== this._applied || this.wave !== this._appliedWave) this._applyLevel();
   }
   _applyLevel() {
-    const first = Number.isNaN(this._applied);
+    const changed = !Number.isNaN(this._applied) && this.level !== this._applied;
     this._applied = this.level;
-    const L = this.level, cfg = this.cfg;
+    this._appliedWave = this.wave;
+    const L = this.level + (this.wave ?? 0), cfg = this.cfg;
     const empty = this.levelKind !== 'offset' && L <= MIN_LEVEL / (this.levelKind === 'fill' ? 1 : this.sy);
     // colliders
     this.colliders.forEach((c, i) => {
@@ -196,7 +199,7 @@ export class WaterBody extends Entity {
       const k = Math.max(0.001, L), c = cfg.fillCentre || [0, 0, 0];
       for (const s of cfg.fills || []) { s.scale.setScalar(k); s.position.set(c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k)); }
     }
-    if (!first) this.onLevel?.(L);
+    if (changed) this.onLevel?.(this.level);
   }
   // tubes (sphere chains): exact distance to the swept capsule chain (the chain's own spheres give a bumpy normal near the
   // axis). Writes {dist (inside depth to the wall), n {x,y,z} outward} into out; false when not inside.
