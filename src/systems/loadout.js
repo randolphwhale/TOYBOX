@@ -189,7 +189,7 @@ export class Loadout {
   get activeRec() { return this.eq?.activeRec ?? null; }
   get backRec() { return this.eq?.backRec ?? null; }
   get frozen() { return this.hitstopT > 0; }
-  _canUseGear() { const p = this.player, m = p.mounted; return !p.dead && (!m || !!m.allowLoadout); }
+  _canUseGear() { const p = this.player, m = p.mounted; return !p.dead && p.climb?.kind !== 'net' && (!m || !!m.allowLoadout); }
   wantsAttack() {
     if (this.carry.item) return true;
     if (this.player.mounted) return !!(this.player.mounted.allowLoadout && this.activeRec);

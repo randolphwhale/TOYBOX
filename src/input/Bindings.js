@@ -92,7 +92,7 @@ const SWIM_LABELS = { up: ['Swim forward', 'Swim away from the camera; in floati
   attack: ['Swim dash', 'A quick dash through the water (or your weapon, if it works underwater)'], action: ['Interact', 'Talk, grab or use what the prompt shows'] };
 const CLIMB_LABELS = { up: ['Climb up', 'Climb up ladders, nets, poles and ropes'], down: ['Climb down', 'Climb down'], left: ['Climb left', 'Move left; on a pole, turn around it; on a rope, pump the swing'],
   right: ['Climb right', 'Move right; on a pole, turn around it'], jump: ['Jump off', 'Leap off (add a direction to leap sideways); at the top, hop onto the ledge'],
-  crouch: ['Slide down', 'Hold to slide down fast; on bars, let go'], action: ['Let go', 'Drop off whatever you hold'], attack: ['Attack', 'Spin through a net'] };
+  crouch: ['Slide down', 'Hold to slide down fast; on bars, let go'], action: ['Let go', 'Drop off whatever you hold'], attack: ['Spin through', 'Spin to the far side of an open net. Against a wall, spin in place'] };
 const MENU_DEFS = [
   ['menuUp', 'Up', 'Move up', 'Navigate'], ['menuDown', 'Down', 'Move down', 'Navigate'], ['menuLeft', 'Left', 'Move left', 'Navigate'], ['menuRight', 'Right', 'Move right', 'Navigate'],
   ['confirm', 'Choose', 'Pick the highlighted item', 'Choose'], ['back', 'Back', 'Close or go back', 'Choose'],

@@ -77,8 +77,17 @@ export class Hints {
       return rows;
     }
     if (p.isClimbing) {
-      const k = p.climb?.kind || ''; const bars = /bar|grate|ceiling|hang/.test(k);
-      rows.push(['', 'climb:' + (bars ? 'bars' : 'up'), bars ? `${G('jump', 'climb')} swing off${DOT}${G('action', 'climb')} let go` : `${G('jump', 'climb')} jump off${DOT}${G('crouch', 'climb')} slide down${DOT}${G('action', 'climb')} let go`]);
+      const C=p.climb, k=C?.kind || '', bars=/bar|grate|ceiling|hang/.test(k);
+      const perch=p.state==='polePerch', over=p.state==='climbUp';
+      const hints=[];
+      if (p.moveEnabled?.('climbLeap')!==false && (!over || (C?.top?.pole && !C.top.down)))
+        hints.push(['jump',bars ? 'swing off' : perch || over ? 'pole jump' : 'jump off']);
+      if (!bars && !over) hints.push(['crouch','slide down']);
+      hints.push(['action','let go']);
+      if (k==='net' && !over && p.moveEnabled?.('spin')!==false)
+        hints.push(['attack',C?.crossable ? 'spin through' : 'spin']);
+      const html=hints.filter(([a])=>bound(a,'climb')).map(([a,label])=>G(a,'climb')+' '+label).join(DOT);
+      if (html) rows.push(['','climb:'+k,html]);
       return rows;
     }
     if (p.stateClass === 'swim' || p.isSwimming) {

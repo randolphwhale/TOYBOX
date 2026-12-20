@@ -17,7 +17,7 @@
 //   parented to root and the hero body (squashG) is hidden; null removes the form (not disposed: the caller owns it) and
 //   shows the hero again. formMesh = the current form.
 // V1-03 (Feel stream): poses for spin / air spin / twirl / roll / tiptoe, climbing (ladder, net, pole + perch, bars, rope,
-//   climbUp vault) driven by player.climbPhase (metres climbed: hand-over-hand at 2 steps per metre) and player.climb.rope,
+//   climbUp pull-up and descent) driven by player.climbPhase (metres climbed: hand-over-hand at 2 steps per metre) and player.climb.rope,
 //   swim sub-modes (player.swimSub 'surface'|'under'|'blob', swim dash torpedo, blob pitch from player.swimPitch), spinOnce();
 //   always-on drop shadow (straight down up to 60 m, 0.55 opacity, shrinks to 70 % at 10 m, never fades out). Cosmetic
 //   randomness uses a seeded PRNG (replay determinism).
@@ -722,6 +722,13 @@ export class PlayerModel {
         T.armLX = -2.55 + a * 0.4; T.armRX = -2.55 - a * 0.4; T.armLZ = -0.25 - wide; T.armRZ = 0.25 + wide;
         T.legLX = -0.85 - a * 0.45; T.legRX = -0.85 + a * 0.45; T.legLZ = -0.12 - wide * 0.6; T.legRZ = 0.12 + wide * 0.6;
         T.torsoX = -0.05; T.headX = -0.25 - (vy > 0.5 ? 0.15 : 0); T.bodyY = 0.02; T.capeX = 0.1; T.mouth = 0.2;
+        if (p.climb?.turn) {
+          const u=Math.sin(Math.PI*p.climb.turn.f);
+          T.armLZ-=.95*u; T.armRZ+=.95*u;
+          T.legLX-=.72*u; T.legRX+=.88*u;
+          T.armLX+=1.5*u; T.armRX+=1.55*u;
+          T.torsoZ=.25*u; T.capeX=.55*u;
+        }
         if (vy < -5) { T.armLX = T.armRX = -2.85; T.legLX = T.legRX = -0.4; T.mouth = 0.8; } // sliding down
         break;
       }
@@ -748,10 +755,22 @@ export class PlayerModel {
         T.headX = -0.3; T.capeX = 0.6 + clamp(Math.abs(om) * 0.2, 0, 0.8); T.mouth = Math.abs(om) > 2 ? 0.8 : 0.3;
         this.direct = { flipX: -th }; break;
       }
-      case 'climbUp': { // ladder / net top vault (11 f)
-        const f = clamp(s / 0.183, 0, 1);
-        T.armLX = T.armRX = lerp(-2.9, -0.5, f); T.armLZ = -0.35; T.armRZ = 0.35; T.torsoX = lerp(-0.1, 0.6, f); T.headX = lerp(-0.3, 0.1, f);
-        T.legLX = lerp(-0.9, -1.4, f); T.legRX = lerp(-0.4, 0.2, f); T.mouth = 0.6; break;
+      case 'climbUp': {
+        // Hands plant, the leading knee rises, then the arms release as
+        // weight shifts over the rim. Reverse the pose to climb back down.
+        const top=p.climb?.top, f=top?.f ?? 0, pole=!!top?.pole;
+        const pull=easeIO(f/.63), plant=easeIO((f-.43)/.38), stand=easeIO((f-.7)/.3);
+        const tuck=Math.sin(Math.PI*f), wide=pole ? -.4 : p.climb?.kind==='net' ? .48 : .24;
+        T.armLX=lerp(lerp(pole?-2.2:-2.7,-.83,pull),-.2,plant);
+        T.armRX=T.armLX-.33*tuck;
+        T.armLZ=-lerp(wide,pole?1.35:.26,plant); T.armRZ=-T.armLZ;
+        T.legLX=lerp(-.9-1.05*tuck,pole?-1:0,stand);
+        T.legRX=lerp(lerp(-.72,.36,pull),pole?-1:0,plant);
+        T.legLZ=-.13*tuck; T.legRZ=.12*tuck;
+        T.torsoX=.66*tuck+(pole?.3:0)*stand;
+        T.headX=-.27*(1-stand); T.bodyY=-.12*tuck-(pole?.22:0)*stand;
+        T.capeX=.22+.34*tuck; T.mouth=.18+.42*tuck;
+        break;
       }
       default: air();
     }
@@ -763,7 +782,7 @@ export class PlayerModel {
     if (st === 'glide') T.wingFlap = 0.6;
     if (st === 'glide' && this.backRec?.tool === 'glider') { T.armRX = -2.9; T.armRZ = 0.1; T.flipX = 0.5; T.headX = -0.4; }
     if(p.suit)modePose(T,p,this);
-    this._gearPose(dt, p);
+    if (!p.climb?.turn && st!=='climbUp') this._gearPose(dt, p);
   }
   _runPose(sp, dt) {
     const T = this.tgt;

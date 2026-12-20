@@ -116,7 +116,7 @@ export class PlayerController {
     this._pivotT = 0; this._pivotX = 0; this._pivotZ = 0; this._skidT = 0;
     this.lowered = false; this._forcedLow = false; this._lastLandKind = ''; this._ljKind = ''; this._rollAir = false;
     this._wsAwayT = 0; this._gripT = 0;
-    this.climb = null; this._climbCd = 0; this.climbPhase = 0;
+    this.climb = null; this._releasedGrip = null; this._climbCd = 0; this.climbPhase = 0;
     this.suit = null; this.suitReserve = null; this.unseen = false; this.heroMove = null; this._hm = {}; // W3-10 suits + hero signature moves
     this.handlesWaterFlow = true; // V1-07 hand-off: swim.js applies water currents and body velocity itself
     this.water = null; this.swimSub = null; this.swimPitch = 0; this._dash = null; this._dashCd = 0; this._swimIdleT = 0;
@@ -414,6 +414,7 @@ export class PlayerController {
   // position that did not go through moveBody (teleport, respawn, an entity writing pos) they are stale: the climb probe used to
   // re-grab the ladder you had just left from the stale overlap list and snap you back onto it from across the level.
   _dropContacts() {
+    this._releasedGrip = null;
     this._leavingBlob=this._lastBlob=null;
     this._laneOffset=null;this._brace = this._wallProbe = 0;
     const b = this.body; if (!b) return;
@@ -617,7 +618,7 @@ export class PlayerController {
     // action (mount / carry / powerup / roll / dive)
     if (input.action?.pressed && this.controlLock <= 0) { this._handleAction(input, t); if (this.mounted) { this.ext.set(0, 0, 0); return; } }
     // unarmed attack: spin / air spin / swim dash (armed attacks belong to the loadout)
-    if (input.attack?.pressed && this._unarmed()) this._tryAttack(input, t);
+    if (input.attack?.pressed && this.climb?.kind !== 'net' && this._unarmed()) this._tryAttack(input, t);
     // W3-10: power suit (its own states own the substep) and hero signature moves
     if ((this.suit || this.suitReserve) && this._suitStep(dt, input, t)) { this.ext.set(0, 0, 0); return; }
     if (this.heroMove && this._heroStep(dt, input, t)) { this.ext.set(0, 0, 0); return; }
@@ -658,7 +659,7 @@ export class PlayerController {
 
   _handleAction(input, t) {
     const st = this.state;
-    if (CLIMB_STATES.has(st)) return; // climbing: action does nothing (jump leaps, crouch slides / lets go)
+    if (CLIMB_STATES.has(st)) return; // the grip controller owns Let go
     // 1. mount a nearby vehicle
     if (this.mountCooldown <= 0 && st !== 'pound') {
       let best = null, bd = 1.8 * this.scale + 0.2;
@@ -1211,6 +1212,12 @@ export class PlayerController {
     // walls
     const wn = b.wallNormal;
     this.wallT += dt;
+    // Keep a released grip from immediately becoming a wall slide or
+    // ledge grab on the same pole or backing wall.
+    const leaving = this._releasedGrip;
+    const dropping = leaving && (leaving.collider === b.wallCollider ||
+      (b.wallCollider?.owner && b.wallCollider.owner === leaving.collider.owner) ||
+      (wn && wn.x*leaving.nx+wn.z*leaving.nz>.8));
     if (wn && Math.abs(wn.y ?? 0) < 0.5) {
       const l = Math.hypot(wn.x, wn.z) || 1;
       this.wallN.set(wn.x / l, 0, wn.z / l); this.wallT = 0;
@@ -1223,14 +1230,14 @@ export class PlayerController {
       else if (this.state === 'roll' && preInto < -t.rollBonk) this._bonk(preInto);
       else if (this.state === 'swim' && this._dash && preInto < -9) { this._dash = null; this.vel.x = this.wallN.x * 3; this.vel.z = this.wallN.z * 3; this._audio('stomp', { pitch: 0.7, volume: 0.5 }); this._burst('star', _b.copy(this.pos).setY(this.pos.y + this.height * 0.7), { count: 4 }); }
       else if (b.grounded && wasGrounded && b.wallCollider && b.wallCollider === b.groundCollider && b.wallCollider.topFn && !b.wallCliff && !AIR_STATES.has(this.state)) this._steepAhead(preInto, t, b); // a pipe lip launches, a cliff in the same field (wall behind a shelf) does not
-      else if (!b.grounded && this.vel.y < 0 && this.state !== 'wallslide' && WALLSLIDE_FROM.has(this.state) && (this.state !== 'walljump' || this.controlLock <= 0) && !this._wallSlick && this.moveEnabled('wallKick') && (this.loadout?.canWallSlide?.() ?? true)) {
+      else if (!dropping && !b.grounded && this.vel.y < 0 && this.state !== 'wallslide' && WALLSLIDE_FROM.has(this.state) && (this.state !== 'walljump' || this.controlLock <= 0) && !this._wallSlick && this.moveEnabled('wallKick') && (this.loadout?.canWallSlide?.() ?? true)) {
         const w = this._wish(input);
         if (w.mag > 0.2 && (w.x * this.wallN.x + w.z * this.wallN.z) < -0.3) { this.setState('wallslide'); this._wsAwayT = 0; this._gripT = this._wallGrip ? t.gripTime : 0; this.vel.y = Math.max(this.vel.y, -t.wallSlideCap * 0.5); }
       }
     }
 
     // ledge grab: falling past the top of a wall we're pressing into
-    if (!b.grounded && this.vel.y < 0 && this.ledge.cd <= 0 && GRAB_FROM.has(this.state) && this.moveEnabled('ledgeGrab') && this._tryLedgeGrab(input, t, wn && Math.abs(wn.y ?? 0) < 0.5 ? this.wallN : null)) return;
+    if (!dropping && !b.grounded && this.vel.y < 0 && this.ledge.cd <= 0 && GRAB_FROM.has(this.state) && this.moveEnabled('ledgeGrab') && this._tryLedgeGrab(input, t, wn && Math.abs(wn.y ?? 0) < 0.5 ? this.wallN : null)) return;
     // ceiling
     if (b.hitCeiling && preVy > 0) this._headBonk(b, preVy);
     // squeezed between colliders (thwomper, closing door, elevator into a ceiling)

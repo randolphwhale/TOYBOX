@@ -88,7 +88,7 @@ import { Entity } from './Entity.js';
 import { GameState, installSimServices } from './GameState.js';
 import { createBlobShadows } from '../gfx/particles.js';
 import { Signals } from './Signals.js';
-import { Input } from './Input.js';
+import { Input, consumePress } from './Input.js';
 import { PlayerController } from './PlayerController.js';
 import { ThirdPersonCamera } from './ThirdPersonCamera.js';
 import { Events } from '../core/Events.js';
@@ -783,6 +783,15 @@ export class World {
     if (!this.game.finished) this.game.time += h;
     if (this._lavaCd > 0) this._lavaCd -= h;
     this._egDirty = true;
+    // Grip controls have priority over nearby actors, levers, pickups and gear.
+    // Keep the press on a player-only view. Everyone else sees the consumed edge.
+    let playerInput = this.input;
+    const grip = this.player?.isClimbing && this.player.climb;
+    if (grip && !ctx.paused) {
+      const dropGrip = consumePress(this.input, 'action');
+      const turnNet = grip.kind === 'net' && consumePress(this.input, 'attack');
+      if (dropGrip || turnNet) playerInput = Object.assign(Object.create(this.input), { dropGrip, turnNet });
+    }
     // 1. entities (movers set poses, actors think + move); timeScale slows entities only (not the player)
     const list = this._liveEntities();
     const ts = Number.isFinite(this.timeScale) && this.timeScale >= 0 ? this.timeScale : 1, eh = h * ts;
@@ -839,7 +848,7 @@ export class World {
     this._pBody = null; this._pContacts.length = 0; this._pOverlaps.clear();
     const p = this.player;
     if(first && p && ctx.sampleMove)ctx.sampleMove(p,this.input);
-    if (p) { try { if(p.gravityFrame)this.gravity.run(p,()=>p.fixedUpdate(h,this.input));else p.fixedUpdate(h, this.input); } catch (err) { if (!this._pErr) { this._pErr = true; console.error('[player]', err); } } }
+    if (p) { try { if(p.gravityFrame)this.gravity.run(p,()=>p.fixedUpdate(h,playerInput));else p.fixedUpdate(h, playerInput); } catch (err) { if (!this._pErr) { this._pErr = true; console.error('[player]', err); } } }
     for (const sys of this._systems) { if((this.pipes?.ride||this.borrow?.host)&&(sys===ctx.equipment||sys===ctx.spells))continue; if (typeof sys?.update === 'function') { try { if(p?.gravityFrame&&(sys===ctx.spells||sys===ctx.equipment))this.gravity.run(p,()=>sys.update(h,ctx),true);else sys.update(h, ctx); } catch (err) { if (!sys._errd) { sys._errd = true; console.error('[system]', err); } } } }
     this._tickSystems('post', h);
     if (first) { try { this.input.clearEdges(); } catch (e) {} }

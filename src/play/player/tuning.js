@@ -51,6 +51,7 @@ export const T0 = {
   stompBounce: 11, stompBounceHeld: 16,
   // ---- climbing (src/play/player/climb.js) ----
   climbCatchMax: 14, climbCooldown: 18 * F, climbSnap: 4 * F,
+  climbOverTime: 28 * F, poleOverTime: 26 * F, netTurnTime: 19 * F,
   ladderUp: 3.2, ladderDown: 4.0, ladderSlide: 9, ladderLeapVy: 13, ladderLeapAway: 6, ladderSideVy: 12, ladderSide: 6,
   netSpeed: 2.8,
   poleUp: 3.0, poleSlide: 8.0, poleOrbit: 3.5, poleLeapFwd: 8.5, poleLeapVy: 13, poleTopVy: 17,

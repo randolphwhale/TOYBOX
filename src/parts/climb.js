@@ -111,12 +111,12 @@ const netProps = (style) => ({
 const netColliders = (part) => { const W = P(part, 'width', 3, 0.6, 32), H = P(part, 'height', 4, 0.6, 32); return [sBox('net', W, H, 1.0, [0, 0, 0], { standoff: 0.42 })]; };
 const climbNet = {
   id: 'climb_net', category: 'contraptions', label: 'Climbing Net', tags: ['climb', 'vertical'], tier: 0,
-  description: 'Climb freely in every direction. Jump leaps off (add a side key for a side leap), crouch lets go; vault over the top',
+  description: 'Climb in any direction. Jump off or leap sideways, hold Crouch to slide and use Let go to drop. Attack spins through an open net.',
   size: [3, 4, 0.2], scaleMode: 'none', props: netProps('rope'), buildMesh: (part, kit) => netMesh(part, kit), colliders: netColliders,
 };
 const climbVines = {
   id: 'climb_vines', category: 'contraptions', label: 'Climbing Vines', tags: ['climb', 'vertical', 'nature'], tier: 0,
-  description: 'A curtain of vines to climb in any direction; hang it on a cliff face. Jump leaps off, crouch lets go',
+  description: 'A curtain of vines to climb in any direction. Jump off, hold Crouch to slide or use Let go to drop. Spin through free-hanging vines.',
   size: [3, 4, 0.2], scaleMode: 'none', props: { ...netProps('vine'), frame: { type: 'bool', label: 'Frame', default: false, tip: 'Wooden posts around the vines' } },
   buildMesh: (part, kit) => netMesh(part, kit, 'vine'), colliders: netColliders,
 };

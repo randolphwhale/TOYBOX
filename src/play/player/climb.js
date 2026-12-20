@@ -11,16 +11,21 @@
 //                  ({th, om, dx, dz, len} while held, else null) to draw the swing.
 // The climbable may move ($motion / movers): the hero's position is re-derived from the live collider every substep.
 // Input on climbables: move forward/back (raw move.z) = up/down; left/right (camera-relative) = sideways / orbit / pump;
-// jump = leap (back leap, side leap with a side key, pole leap, bars swing-off, rope release); crouch = slide (ladder, pole,
-// rope) or let go (net, bars). Public: player.climb = {kind, collider, normal} | null; events 'playerClimb' {kind, on}.
+// jump = leap (back leap, side leap with a side key, pole leap, bars swing-off, rope release); crouch = slide (drop on bars),
+// action = let go, attack = turn through open net or spin on backed net. Public: player.climb = {kind, collider, normal} | null; events 'playerClimb' {kind, on}.
 import * as THREE from 'three';
 import { clamp, approach, angleApproach } from '../../core/math.js';
 import { MASK } from '../../core/constants.js';
+import { planOver, beginOver, stepOver } from './climbOver.js';
 import { CATCH_FROM, CLIMB_STATES } from './states.js';
 
+const _prev = new THREE.Vector3(), _pose = new THREE.Vector3();
 const _l = [0, 0], _d2 = [0, 0], _v = new THREE.Vector3(), _ov = { out: [] };
 // a climb-flagged SOLID wall / column (CONTRACTS3 2: `climb` on a solid desc): the hero hangs off its face, not its centre plane
 const solidClimb = (c) => !!c && (c.mask & MASK.SOLID) !== 0 && c.flags?.solid !== false;
+const planeOffset = (c,s) => (c.desc?.standoff ?? .42)*s + (solidClimb(c) ? c.hz || 0 : 0);
+const poleOffset = (c,s) => solidClimb(c) ? (c.r || c.hx || .1)+.42*s : Math.max((c.desc?.standoff ?? .5)*s, .11+.38*s);
+const ease = k => k*k*(3-2*k);
 export const climbKindOf = (c) => (c && (c.desc?.climb || c.flags?.climb)) || null;
 const HANDS = 1.55; // hands above the feet while hanging on a ladder / net / pole (x scale)
 
@@ -40,6 +45,17 @@ const staticCol = (c) => !(c?.vel && c.vel.lengthSq?.() > 1e-8) && !c?.angVel;
 export const ClimbMixin = {
   // ---------- attach ----------
   _climbProbe(input, w, t) {
+    // A deliberate drop must not turn into another automatic catch when the
+    // cooldown runs out halfway down a tall net. Clear on separation, a new
+    // grab attempt, or after touching ground with the stick released.
+    const r=this._releasedGrip;
+    if (r) {
+      if (w.mag<.15) r.neutral=true;
+      const c=r.collider;
+      if (c.removed || !c.enabled || (r.neutral && (this.grounded || w.mag>.4)) || input.jump?.pressed ||
+          this.pos.y+this.height<c.minY || this.pos.y>c.maxY+.3 ||
+          (this.body.climb?.collider!==c && !this.body.overlaps?.includes(c) && this._climbCd<=0)) this._releasedGrip=null;
+    }
     if (this.climb || this._climbCd > 0 || !this.moveEnabled('climb')) return false;
     if (this.loadout?.carry?.item || this.mounted || this.held || this.dead) return false;
     const st = this.state, air = !this.grounded || this._isAir(st);
@@ -49,7 +65,7 @@ export const ClimbMixin = {
     // standing at a ladder top (the ladder sensor sits in front of the wall, beside the feet): crouch climbs down onto it
     if (!air && input.crouch?.pressed && this.hSpeed < 3) {
       let near = null; try { near = this.ctx.world?.overlapCylinder?.(_v.set(this.pos.x, this.pos.y - 0.6, this.pos.z), this.radius + 0.9 * this.scale, 1.2, MASK.SENSOR, _ov); } catch (e) { near = null; }
-      if (near) for (let i = 0; i < near.length; i++) { const c = near[i]; if (climbKindOf(c) === 'ladder' && c.enabled && !c.removed && Math.abs(this.pos.y - c.maxY) < 0.6 && this._tryAttach(c, 'ladder', false, input, w, t)) return true; }
+      if (near) for (let i = 0; i < near.length; i++) { const c = near[i]; if (['ladder','net'].includes(climbKindOf(c)) && c.enabled && !c.removed && Math.abs(this.pos.y - c.maxY) < 0.6 && this._tryAttach(c, climbKindOf(c), false, input, w, t)) return true; }
     }
     const bc = this.body.climb; // climb-flagged solid wall touched this move (CollisionWorld body.climb)
     if (bc && bc.collider && solidClimb(bc.collider) && bc.collider.enabled !== false && !bc.collider.removed) {
@@ -64,6 +80,7 @@ export const ClimbMixin = {
     return false;
   },
   _tryAttach(c, kind, air, input, w, t) {
+    if (this._releasedGrip?.collider === c) return false;
     const s = this.scale, p = this.pos;
     if (kind === 'ladder' || kind === 'net') {
       const L = c.toLocal(p.x, p.z, _l), lx = L[0], lz = L[1];
@@ -72,8 +89,19 @@ export const ClimbMixin = {
       c.dirToWorld(0, side, _d2); const nx = _d2[0], nz = _d2[1]; // outward normal (toward the hero)
       const hands = p.y + HANDS * s;
       if (hands < c.minY + 0.3 || p.y > c.maxY - 0.5 * s) {
-        // standing on top of a ladder: crouch climbs down onto it
-        if (!air && kind === 'ladder' && input.crouch?.pressed && Math.abs(p.y - c.maxY) < 0.6) return this._attach(c, kind, { side: -side, y: c.maxY - HANDS * s - 0.1, u: 0 }, t);
+        // Lower over an edge using the same path as an ascent. Test both
+        // faces so that approaching a rung flush with a deck still works.
+        if (!air && input.crouch?.pressed && Math.abs(p.y-c.maxY)<.6 && this.hSpeed<3) {
+          const u=kind==='net' ? clamp(lx,-Math.max(0,c.hx-.3*s),Math.max(0,c.hx-.3*s)) : 0;
+          const deck=this.groundCollider || this._ground(p.x,p.z,p.y+.1,.25)?.collider;
+          for (const dir of [-side,side]) {
+            const y=c.maxY-HANDS*s;
+            c.dirToWorld(u,dir*planeOffset(c,s),_d2);
+            const low=_pose.set(c.cx+_d2[0],y,c.cz+_d2[1]);
+            const top=planOver(this,{kind,collider:c},low,p,deck,t,true);
+            if (top) return this._attach(c,kind,{side:dir,y,u,top},t);
+          }
+        }
         return false;
       }
       if (!air) { if (w.mag < 0.3 || -(w.x * nx + w.z * nz) < 0.5) return false; } // hold toward it within 60 deg
@@ -122,9 +150,23 @@ export const ClimbMixin = {
     this.vel.set(0, 0, 0); this.airBase.set(0, 0, 0); this.ledge.col = null;
     this.grounded = false; this.body.grounded = false; this.body.groundCollider = null;
     this.airJumpsLeft = t.airJumps; this.diveUsed = false; this.airSpinUsed = false; this._airSpun = this._airRolled = false; this.bufferT = 0; this.chain = 0;
-    this.setState(kind);
     this._apiMoved = true;
-    this._climbPose(t, 0);
+    this._releasedGrip = null;
+    this.setState(kind);
+    if (o.top) {
+      c.dirToWorld(0,C.side,_l);
+      C.normal.set(_l[0],0,_l[1]);
+      beginOver(this,C,o.top);
+    } else if (kind==='net' || kind==='ladder' || kind==='pole') {
+      // Ease from the true catch point into the grip. Preserve immediate
+      // input and move the offset with a turning ladder.
+      const pos=this.pos.clone(), yaw=this.yaw;
+      this._climbPose(t,0);
+      const delta=pos.sub(this.pos);
+      c.toLocal(c.cx+delta.x,c.cz+delta.z,_d2);
+      C.pull={u:_d2[0],v:_d2[1],duration:Math.max(t.climbSnap,delta.length()/5.65),yaw};
+      this.pos.add(delta); this.yaw=yaw;
+    } else this._climbPose(t, 0);
     this._audio('kick', { pitch: kind === 'rope' ? 0.9 : 1.4, volume: 0.35 });
     this.model?.squash?.(0.9);
     this._emit('playerClimb', { kind, on: true });
@@ -146,10 +188,16 @@ export const ClimbMixin = {
     if (!c || !c.enabled || c.removed) { this._leaveClimb(); this.setState('fall'); return false; }
     C.t += dt; this.coyoteT = 1; this._apiMoved = true;
     const s = this.scale, mz = clamp(input.move?.z || 0, -1, 1), crouch = !!input.crouch?.held;
-    const prev = _v.copy(this.pos);
+    const prev = _prev.copy(this.pos);
+    if (input.dropGrip || input.action?.pressed) {
+      if (this.state==='polePerch') return this._lowerPole(t,true);
+      if (C.top && C.top.f>.48) {
+        C.top.down=true; C.top.release=true;
+      } else return this._letGo();
+    }
     const kind = this.state === 'climbUp' ? 'climbUp' : this.state === 'polePerch' ? 'polePerch' : C.kind;
     const keep = { y: C.y, u: C.u, theta: C.theta, th: C.rope?.th, yaw: this.yaw, x: prev.x, py: prev.y, z: prev.z }, wasFree = staticCol(c) && kind !== 'climbUp' && kind !== 'polePerch' && !axisEmbedded(this, prev.x, prev.y, prev.z, c);
-    if (kind === 'climbUp') return this._climbUpStep(dt, t);
+    if (kind === 'climbUp') return stepOver(this,C,dt,input,w,t);
     if (kind === 'ladder' || kind === 'net') {
       if (this._planeStep(dt, input, w, t, mz, crouch)) return true;
     } else if (kind === 'pole') {
@@ -176,13 +224,13 @@ export const ClimbMixin = {
   _climbPose(t, dt) {
     const C = this.climb, c = C.collider, s = this.scale, k = C.kind;
     if (k === 'ladder' || k === 'net') {
-      const so = (c.desc?.standoff ?? 0.42) * s + (solidClimb(c) ? c.hz || 0 : 0);
+      const so = planeOffset(c,s);
       c.dirToWorld(C.u, C.side * so, _d2);
       c.dirToWorld(0, C.side, _l); C.normal.set(_l[0], 0, _l[1]);
       this.pos.set(c.cx + _d2[0], C.y, c.cz + _d2[1]);
       this.yaw = Math.atan2(-C.normal.x, -C.normal.z);
     } else if (k === 'pole') {
-      const so = solidClimb(c) ? (c.r || c.hx || 0.1) + 0.42 * s : (c.desc?.standoff ?? 0.5) * s;
+      const so = poleOffset(c,s);
       C.normal.set(Math.sin(C.theta), 0, Math.cos(C.theta));
       this.pos.set(c.cx + C.normal.x * so, C.y, c.cz + C.normal.z * so);
       this.yaw = C.theta + Math.PI;
@@ -194,8 +242,14 @@ export const ClimbMixin = {
       this.pos.set(c.cx + R.dx * sn * R.len, c.maxY - cs * R.len - 1.7 * s, c.cz + R.dz * sn * R.len);
       this.yaw = Math.atan2(R.dx, R.dz); C.normal.set(-R.dx, 0, -R.dz);
     }
+    if (C.pull) {
+      const b=C.pull, k=Math.min(1,C.t/b.duration);
+      c.dirToWorld(b.u,b.v,_d2);
+      this.pos.x+=_d2[0]*(1-ease(k)); this.pos.z+=_d2[1]*(1-ease(k));
+      this.yaw=angleApproach(b.yaw,this.yaw,Math.PI*ease(k));
+      if (k>=1) C.pull=null;
+    }
   },
-  _sideInput(w, tx, tz) { return w.mag > 0.2 ? (w.x * tx + w.z * tz) * w.mag : 0; },
   _ground(x, z, y, down) { try { return this.ctx.world?.groundAt?.(x, z, y, down) || null; } catch (e) { return null; } },
   _standRoom(x, y, z) {
     let busy = null; try { busy = this.ctx.world?.overlapCylinder?.(_v.set(x, y + 0.05, z), this.radius * 0.9, this.height - 0.1, MASK.SOLID, _ov); } catch (e) { busy = null; }
@@ -214,80 +268,158 @@ export const ClimbMixin = {
   },
   _letGo(push = 0.8) {
     const C = this.climb; const n = C?.normal || _v.set(0, 0, 0);
+    if (C?.collider) this._releasedGrip={collider:C.collider,nx:n.x,nz:n.z,neutral:false};
+    this.bufferT=0; this.coyoteT=1;
     this._leaveClimb();
     this.vel.set(n.x * push, 0, n.z * push);
     this.setState('fall'); return true;
   },
-  _stepOff() {
+  _stepOff(g) {
     this._leaveClimb();
     this.vel.set(0, 0, 0); this.setState('idle'); this.grounded = true; this.body.grounded = true; this.coyoteT = 0; this.sinceLand = 1;
+    this.groundCollider=this.body.groundCollider=g?.collider || null;
     this._audio('land', { pitch: 1.4, volume: 0.15 });
     return true;
   },
 
-  // ladder / net: the climbing plane
-  _planeStep(dt, input, w, t, mz, crouch) {
-    const C = this.climb, c = C.collider, s = this.scale, net = C.kind === 'net';
-    c.dirToWorld(1, 0, _l); const tx = _l[0], tz = _l[1]; // plane tangent (local +x)
-    let side = this._sideInput(w, tx, tz);
-    // the camera may look from behind the plane: _wish is camera-relative, so `side` already maps screen-right correctly
-    if (this.bufferT > 0 && this.moveEnabled('climbLeap')) {
-      this.bufferT = 0;
-      const sx = input.move?.x || 0;
-      if (Math.abs(sx) > 0.5) { const sg = Math.sign(side || sx); return this._climbLeap(tx * sg, tz * sg, t.ladderSide, t.ladderSideVy, 'jump'); }
-      return this._climbLeap(C.normal.x, C.normal.z, t.ladderLeapAway, t.ladderLeapVy);
+  // Left/right follows the screen tangent. Forward is exclusively climb up,
+  // even when the player looks at the net from an oblique angle.
+  _planeSide(input,tx,tz) {
+    const cam=this.ctx.camera;
+    const yaw=Number.isFinite(cam?.inputYaw) ? cam.inputYaw : cam?.yaw ?? this.yaw;
+    const dot=-Math.cos(yaw)*tx+Math.sin(yaw)*tz;
+    const C=this.climb;
+    if (Math.abs(dot)>.08 || !C.screenSide) C.screenSide=Math.abs(dot)>.08 ? Math.sign(dot) : C.side;
+    return clamp(input.move?.x || 0,-1,1)*C.screenSide;
+  },
+  _planeOver(t,jump=false) {
+    const C=this.climb,c=C.collider,s=this.scale;
+    if (C.pull || (!jump && C.retry>C.t)) return false;
+    C.retry=C.t+.09;
+    // Look for a shoe-sized landing. Keep the original deeper reach as a
+    // fallback for levels with a small step back from the ladder.
+    const inset=solidClimb(c) ? c.hz || 0 : 0;
+    for (const offset of [.59,.83,.38]) {
+      c.dirToWorld(C.u,-C.side*(offset*s+inset),_d2);
+      const x=c.cx+_d2[0],z=c.cz+_d2[1],g=this._ground(x,z,c.maxY+.65,1.3);
+      if (!g || Math.abs(g.y-c.maxY)>.6 || (g.normal?.y ?? 1)<.7) continue;
+      const T=planOver(this,C,this.pos,_pose.set(x,g.y,z),g.collider,t,false,jump);
+      if (!T) continue;
+      beginOver(this,C,T);
+      return true;
     }
-    if (net && input.crouch?.pressed) return this._letGo();
-    let vy = 0, vu = 0;
-    if (net) {
-      let ix = side, iy = mz; const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
-      vu = ix * t.netSpeed; vy = iy * t.netSpeed;
-      if (crouch) vy = -t.netSpeed;
-    } else {
-      if (crouch) { C.slideV = approach(C.slideV, t.ladderSlide, 60 * dt); vy = -C.slideV; if ((this._sparkT = (this._sparkT || 0) - dt) <= 0) { this._sparkT = 0.06; this._burst('spark', _v.set(this.pos.x, this.pos.y + HANDS * s, this.pos.z), { count: 1, speed: 1.5, size: 0.2 }); } }
-      else { C.slideV = approach(C.slideV, 0, 90 * dt); vy = C.slideV > 0.1 ? -C.slideV : mz > 0.15 ? mz * t.ladderUp : mz < -0.15 ? mz * t.ladderDown : 0; }
-      C.u = approach(C.u, 0, Math.max(Math.abs(C.u) / t.climbSnap, 2) * dt); // snap to the centre line in ~4 f
-    }
-    // moving climbable: the collider carries us (pose is collider-relative); vertical motion of the collider shifts y
-    if (c.vel?.y) C.y += c.vel.y * dt;
-    C.y += vy * dt; C.u = clamp(C.u + vu * dt, -(c.hx - 0.3), c.hx - 0.3);
-    const top = c.maxY, hands = C.y + HANDS * s;
-    // top: up (or jump) vaults onto ground beyond the plane; else stop with the hands at the top
-    if (hands >= top - 0.05 && (mz > 0.3 || vy > 0)) {
-      const bx = this.pos.x - C.normal.x * (0.45 + this.radius) * 1, bz = this.pos.z - C.normal.z * (0.45 + this.radius);
-      const g = this._ground(bx - C.normal.x * 0.4, bz - C.normal.z * 0.4, top + 0.7, 1.4);
-      if (g && Math.abs(g.y - top) < 0.6 && (g.normal?.y ?? 1) > 0.7 && this._standRoom(bx - C.normal.x * 0.4, g.y, bz - C.normal.z * 0.4)) {
-        C.top = { from: this.pos.clone(), to: new THREE.Vector3(bx - C.normal.x * 0.4, g.y, bz - C.normal.z * 0.4), col: g.collider };
-        this.setState('climbUp'); this._audio('jump', { pitch: 1.3, volume: 0.45 }); this.model?.squash?.(1.12);
-        return true;
-      }
-      C.y = Math.min(C.y, top - HANDS * s + 0.05);
-    }
-    // bottom: down onto the ground steps off; below the climbable's end lets go
-    if (vy < 0) {
-      const g = this._ground(this.pos.x, this.pos.z, C.y + 0.4, 0.45);
-      if (g && C.y <= g.y + 0.02) { this.pos.y = g.y; return this._stepOff(); }
-      if (hands < c.minY + 0.15) return this._letGo(0.3);
-    }
-    this._climbPose(t, dt);
-    if (vy !== 0 && (this._rungT = (this._rungT || 0) - Math.abs(vy) * dt) <= 0) { this._rungT = 0.5; this._audio('kick', { pitch: (net ? 1.1 : 1.7) + (vy > 0 ? 0.1 : 0), volume: 0.12 }); }
     return false;
   },
-  _climbUpStep(dt, t) {
-    const C = this.climb, T = C?.top; if (!T) { this._leaveClimb(); this.setState('fall'); return false; }
-    const k = Math.min(1, this.stateTime / t.vaultTime), e = (u) => u * u * (3 - 2 * u);
-    const ky = Math.min(1, k / 0.6), kx = Math.max(0, (k - 0.3) / 0.7);
-    const yTop = Math.max(T.to.y, T.from.y) + 0.15 * Math.sin(k * Math.PI);
-    this.pos.set(T.from.x + (T.to.x - T.from.x) * e(kx), T.from.y + (yTop - T.from.y) * e(ky), T.from.z + (T.to.z - T.from.z) * e(kx));
-    if (k >= 1) {
-      this.pos.copy(T.to); this._leaveClimb();
-      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-      this.vel.set(fx * t.vaultExit, 0, fz * t.vaultExit);
-      this.grounded = true; this.body.grounded = true; this.body.groundCollider = T.col || null; this.groundCollider = T.col || null;
-      this.coyoteT = 0; this.sinceLand = 0; this.setState('run'); this._dust(3, 1);
+  // Check a cylinder along the entire crossing, including the back of a
+  // thin panel. A backed net still offers a spinning attack on this face.
+  _canTurnNet(C) {
+    const c=C.collider;
+    if (solidClimb(c)) return false;
+    const d=planeOffset(c,this.scale),n=Math.max(3,Math.ceil(2*d/this.radius));
+    for (let i=1;i<=n;i++) {
+      c.dirToWorld(C.u,C.side*d*(1-2*i/n),_d2);
+      if (!this._standRoom(c.cx+_d2[0],C.y,c.cz+_d2[1])) return false;
     }
-    this.vel.set(0, 0, 0);
     return true;
+  },
+  _netStep(dt,t) {
+    const C=this.climb,c=C.collider,B=C.turn;
+    B.f=Math.min(1,B.f+dt/t.netTurnTime);
+    if (c.vel?.y) C.y+=c.vel.y*dt;
+    this._climbPose(t,dt);
+    // For an obstruction arriving mid-turn, reverse along the last clear
+    // segment rather than warping to the opposite side.
+    if (B.cross) {
+      const d=2*planeOffset(c,this.scale);
+      const q=ease(B.f);
+      const x=this.pos.x-C.normal.x*d*q,z=this.pos.z-C.normal.z*d*q;
+      if (this._standRoom(x,this.pos.y,z)) {
+        B.progress=q; this.pos.x=x; this.pos.z=z;
+      } else {
+        B.cross=false; B.reverse=B.f; B.angle=Math.PI*B.progress;
+      }
+    }
+    if (!B.cross && B.progress) {
+      const q=1-ease((B.f-B.reverse)/Math.max(.0001,1-B.reverse)),d=2*planeOffset(c,this.scale)*q*B.progress;
+      this.pos.x-=C.normal.x*d; this.pos.z-=C.normal.z*d;
+      if (!this._standRoom(this.pos.x,this.pos.y,this.pos.z)) {
+        this.pos.copy(_prev); return this._letGo(0);
+      }
+    }
+    this.yaw+=B.cross ? Math.PI*ease(B.f) : B.progress ? B.angle*(1-ease((B.f-B.reverse)/Math.max(.0001,1-B.reverse))) : Math.PI*2*ease(B.f);
+    if (B.f>.15 && B.f<.8) this._spinRing(t);
+    if (B.f>=1) {
+      if (B.cross) { C.side*=-1; C.normal.negate(); }
+      C.turn=null;
+      this._spinCd=t.spinCooldown;
+    }
+    return false;
+  },
+  _planeStep(dt, input, w, t, mz, crouch) {
+    const C=this.climb,c=C.collider,s=this.scale,net=C.kind==='net';
+    c.dirToWorld(1,0,_l); const tx=_l[0],tz=_l[1],side=this._planeSide(input,tx,tz);
+    if (net && !(C.checkSpace>C.t)) {
+      C.checkSpace=C.t+.1;
+      C.crossable=this._canTurnNet(C);
+    }
+    if (net && (input.turnNet || input.attack?.pressed) && !(C.turn?.f<.75) && this.moveEnabled('spin')) C.turnQueued=true;
+    if (C.turnQueued && !C.turn && !C.pull && this._spinCd<=0) {
+      C.turnQueued=false;
+      C.turn={cross:this._canTurnNet(C),f:0};
+      C.slideV=0;
+      this._spinHits.clear();
+      this._move_('spin');
+      this._audio('whoosh',{pitch:1.15,volume:.5});
+    }
+    if (C.turn) {
+      if (input.jump?.pressed) C.turn.jump=true;
+      const queued=C.turn.jump;
+      const done=this._netStep(dt,t);
+      if (this.climb && !C.turn && queued) this.bufferT=t.buffer;
+      return done;
+    }
+    if (this.bufferT>0 && this.moveEnabled('climbLeap')) {
+      this.bufferT=0;
+      if (Math.abs(side)>.5) {
+        const sg=Math.sign(side);
+        return this._climbLeap(tx*sg,tz*sg,t.ladderSide,t.ladderSideVy,'jump');
+      }
+      if (C.y+HANDS*s>=c.maxY-.26*s && mz>-.25 && this._planeOver(t,true)) return true;
+      return this._climbLeap(C.normal.x,C.normal.z,t.ladderLeapAway,t.ladderLeapVy);
+    }
+    let vy=0,vu=0;
+    if (net) {
+      const m=Math.max(1,Math.hypot(side,mz));
+      vu=side*t.netSpeed/m; vy=mz*t.netSpeed/m;
+    } else {
+      vy=mz>.15 ? mz*t.ladderUp : mz<-.15 ? mz*t.ladderDown : 0;
+      C.u=approach(C.u,0,Math.max(Math.abs(C.u)/t.climbSnap,2)*dt);
+    }
+    C.slideV=approach(C.slideV,crouch?t.ladderSlide:0,(crouch?60:90)*dt);
+    if (C.slideV>.1) {
+      vy=-C.slideV; vu*=.65;
+      if (C.slideV>2 && (this._sparkT=(this._sparkT || 0)-dt)<=0) {
+        this._sparkT=.06;
+        this._burst(net?'dust':'spark',_v.set(this.pos.x,this.pos.y+HANDS*s,this.pos.z),{count:1,speed:1.5,size:.2});
+      }
+    }
+    const edge=Math.max(0,c.hx-.3*s);
+    C.u=clamp(C.u+vu*dt,-edge,edge);
+    if (c.vel?.y) C.y+=c.vel.y*dt;
+    const limit=c.maxY-(HANDS-.05)*s;
+    C.y=vy>0 ? Math.min(C.y+vy*dt,Math.max(limit,C.y)) : C.y+vy*dt;
+    this._climbPose(t,dt);
+    if (C.y>=limit-.001 && vy>0 && this._planeOver(t)) return true;
+    if (vy<0) {
+      const g=this._ground(this.pos.x,this.pos.z,C.y+.4,.45);
+      if (g && C.y<=g.y+.02) { this.pos.y=g.y; return this._stepOff(g); }
+      if (C.y+HANDS*s<c.minY+.15) return this._letGo(.3);
+    }
+    const travel=Math.abs(this.pos.y-_prev.y-(c.vel?.y || 0)*dt);
+    if (travel>.0001 && C.slideV<.1 && (this._rungT=(this._rungT || 0)-travel)<=0) {
+      this._rungT=.5; this._audio('kick',{pitch:(net?1.1:1.7)+(vy>0?.1:0),volume:.12});
+    }
+    return false;
   },
   // pole: up/down, left/right orbit, top perch
   _poleStep(dt, input, w, t, mz, crouch) {
@@ -307,20 +439,34 @@ export const ClimbMixin = {
     if (Math.abs(side) > 0.15) C.theta += Math.sign(side) * Math.min(1, Math.abs(side) * 1.3) * t.poleOrbit * dt;
     if (c.vel?.y) C.y += c.vel.y * dt;
     if (c.angVel) C.theta += c.angVel * dt;
-    C.y += vy * dt;
-    const top = c.maxY;
-    if (C.y + HANDS * s >= top + 0.05) {
-      if (mz > 0.3) { this.setState('polePerch'); this.pos.set(c.cx, top, c.cz); this._audio('kick', { pitch: 1.8, volume: 0.3 }); this.model?.squash?.(0.85); return true; }
-      C.y = top - HANDS * s + 0.05;
+    const limit=c.maxY-(HANDS-.05)*s;
+    C.y=vy>0 ? Math.min(C.y+vy*dt,Math.max(limit,C.y)) : C.y+vy*dt;
+    this._climbPose(t,dt);
+    if (C.y>=limit-.001 && vy>0 && !C.pull && !(C.retry>C.t)) {
+      C.retry=C.t+.09;
+      const T=planOver(this,C,this.pos,_pose.set(c.cx,c.maxY,c.cz),c,t);
+      if (T) { beginOver(this,C,T); return true; }
     }
-    if (vy < 0) {
-      const g = this._ground(this.pos.x, this.pos.z, C.y + 0.4, 0.45);
-      if (g && C.y <= g.y + 0.02) { this.pos.y = g.y; return this._stepOff(); }
-      if (C.y + HANDS * s < c.minY + 0.1) return this._letGo(0.3);
+    if (vy<0) {
+      const g=this._ground(this.pos.x,this.pos.z,C.y+.4,.45);
+      if (g && C.y<=g.y+.02) { this.pos.y=g.y; return this._stepOff(g); }
+      if (C.y+HANDS*s<c.minY+.1) return this._letGo(.3);
     }
-    this._climbPose(t, dt);
     if (crouch && C.slideV > 2 && (this._sparkT = (this._sparkT || 0) - dt) <= 0) { this._sparkT = 0.07; this._burst('spark', _v.set(this.pos.x, this.pos.y + HANDS * s, this.pos.z), { count: 1, speed: 1.2, size: 0.2 }); }
     return false;
+  },
+  _lowerPole(t,release=false) {
+    const C=this.climb,c=C.collider,r=poleOffset(c,this.scale);
+    const y=c.maxY-HANDS*this.scale;
+    for (const angle of [0,Math.PI/2,-Math.PI/2,Math.PI]) {
+      const theta=this.yaw+Math.PI+angle;
+      const low=_pose.set(c.cx+Math.sin(theta)*r,y,c.cz+Math.cos(theta)*r);
+      const T=planOver(this,C,low,this.pos,c,t,true);
+      if (!T) continue;
+      C.theta=theta; T.release=release;
+      beginOver(this,C,T); return true;
+    }
+    return release ? this._letGo() : true;
   },
   _perchStep(dt, input, w, t, mz) {
     const C = this.climb, c = C.collider, s = this.scale;
@@ -334,7 +480,7 @@ export const ClimbMixin = {
       this._move_('poleTopJump', 'climbLeap');
       return true;
     }
-    if (mz < -0.3 || input.crouch?.pressed) { C.y = c.maxY - HANDS * s - 0.1; C.theta = this.yaw + Math.PI; this.setState('pole'); this._climbPose(t, dt); return true; }
+    if (mz < -.3 || input.crouch?.held || input.crouch?.pressed) return this._lowerPole(t);
     this.vel.set(0, 0, 0);
     return true;
   },

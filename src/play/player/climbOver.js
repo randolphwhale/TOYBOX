@@ -1,0 +1,109 @@
+// Hand-over-edge motion shared by plane grabs and pole caps. Both endpoints
+// live in collider-local space so a moving ladder can meet a moving deck.
+// Progress always means height in the animation, even on the way down.
+import { Vector3 } from 'three';
+import { clamp, angleApproach } from '../../core/math.js';
+
+const dir = [0, 0], point = new Vector3();
+const smooth = k => { k = clamp(k, 0, 1); return k*k*(3-2*k); };
+function pin(c, p) {
+  c.toLocal(p.x, p.z, dir);
+  return { c, u:dir[0], v:dir[1], y:p.y-c.maxY, pos:p.clone() };
+}
+function read(pin) {
+  const {c,u,v,y,pos} = pin;
+  if (!c || c.removed || c.enabled === false) return false;
+  c.dirToWorld(u,v,dir);
+  pos.set(c.cx+dir[0], c.maxY+y, c.cz+dir[1]);
+  return true;
+}
+function sample(T, f, out) {
+  const a = T.low.pos, b = T.high.pos;
+  // Keep weight over the hands until the shoes clear the lip. A small
+  // vertical arc peaks during the weight transfer, then settles onto it.
+  const x = smooth((f-T.inset)/(1-T.inset)), y = Math.min(1,f/.625);
+  const lift = smooth(y) + T.startSlope*y*(1-y)*(1-y);
+  const arc = smooth((f-.22)/.405) * (1-smooth((f-.625)/.375));
+  out.lerpVectors(a,b,x);
+  out.y = a.y + (b.y-a.y)*lift + arc*T.arc;
+  return out;
+}
+
+// Call from either end with the two *actual* poses. Refuse low ceilings,
+// intervening rails, and the far side of a solid face before committing.
+export function planOver(pl, C, low, high, deck, t, down=false, jump=false) {
+  const pole = C.kind === 'pole', rise = high.y-low.y, s = pl.scale;
+  if (rise < .05*s || !deck || Math.hypot(high.x-low.x,high.z-low.z)>2.35*s) return null;
+  const duration = (pole ? t.poleOverTime : t.climbOverTime) * (jump ? .87 : 1) * clamp(rise/(1.55*s),.88,1.3);
+  const T = {
+    low:pin(C.collider, low), high:pin(deck, high), pole, down, duration, f:down ? 1 : 0,
+    startSlope:clamp((down ? 0 : pl.vel.y)*duration*.625/rise,0,1),
+    arc:(jump ? .18 : pole ? .085 : .075)*s, inset:pole ? .58 : .535,
+    yaw:pl.yaw, jump, scale:s, oldDistance:low.distanceTo(high)
+  };
+  for (let i=0; i<=16; ++i) {
+    sample(T,i/16,point);
+    if (!pl._standRoom(point.x,point.y,point.z)) return null;
+  }
+  return T;
+}
+export function beginOver(pl, C, T) {
+  C.top = T;
+  C.pull = null;
+  C.slideV = 0;
+  pl.setState('climbUp');
+  pl._audio(T.jump ? 'jump' : 'kick', {pitch:T.down ? .95 : 1.28,volume:T.jump ? .46 : .24});
+}
+export function stepOver(pl, C, dt, input, w, t) {
+  const T=C.top;
+  if (!T || !read(T.low) || !read(T.high) || Math.abs(T.low.pos.distanceTo(T.high.pos)-T.oldDistance) > .65*T.scale)
+    return pl._letGo(0);
+  if (T.pole && !T.down && pl.bufferT>0 && pl.moveEnabled('climbLeap')) T.jumpPending=true;
+  if (T.down && T.pole && C.collider.angVel) C.theta += C.collider.angVel*dt;
+  T.f=clamp(T.f+(T.down ? -1 : 1)*dt/T.duration,0,1);
+  const target=sample(T,T.f,point);
+  // Movers can remove a platform or close a passage after the initial
+  // clearance check. Return physics at the last free position.
+  if (target.distanceToSquared(pl.pos)>(.38*T.scale+dt*18)**2 || !pl._standRoom(target.x,target.y,target.z))
+    return pl._letGo(0);
+  pl.vel.subVectors(target,pl.pos).multiplyScalar(1/dt);
+  pl.pos.copy(target);
+  const c=C.collider;
+  if (T.pole) {
+    if (!T.down && c.angVel) C.theta += c.angVel*dt;
+    C.normal.set(Math.sin(C.theta),0,Math.cos(C.theta));
+  } else {
+    c.dirToWorld(0,C.side,dir);
+    C.normal.set(dir[0],0,dir[1]);
+  }
+  const toward=Math.atan2(-C.normal.x,-C.normal.z);
+  pl.yaw=angleApproach(pl.yaw,toward,dt*13);
+  if (T.down ? T.f>1e-6 : T.f<1-1e-6) return true;
+  C.top=null;
+  if (T.down) {
+    C.y=pl.pos.y;
+    pl.setState(C.kind);
+    pl.vel.set(0,0,0);
+    if (T.release) return pl._letGo();
+    return true;
+  }
+  pl._audio('land',{pitch:1.3,volume:.22});
+  if (T.pole) {
+    pl.setState('polePerch');
+    pl.vel.set(0,0,0);
+    if (T.jumpPending) pl.bufferT=t.buffer;
+    return true;
+  }
+  const g=pl._ground(pl.pos.x,pl.pos.z,pl.pos.y+.08,.17);
+  if (!g || Math.abs(g.y-pl.pos.y)>.09 || (g.normal?.y ?? 1)<.7) return pl._letGo(0);
+  pl.pos.y=g.y;
+  pl._leaveClimb();
+  pl.grounded=pl.body.grounded=true;
+  pl.groundCollider=pl.body.groundCollider=g.collider;
+  if (g.normal) pl.groundNormal.copy(g.normal);
+  const speed=(input.move?.z || 0)>.25 ? t.vaultExit*w.mag : 0;
+  pl.vel.set(-C.normal.x*speed,0,-C.normal.z*speed);
+  pl.coyoteT=0; pl.sinceLand=0; pl.setState(speed ? 'run' : 'idle');
+  pl._dust(3,1);
+  return true;
+}
