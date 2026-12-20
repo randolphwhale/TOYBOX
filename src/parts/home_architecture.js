@@ -74,7 +74,7 @@ export function architectureDefs({meshFor,make,ROOM,wallOpts}){
           ...compactOnly({style:styleOption(id),...skin,...extent,h,glazing,doorLeaf:leaf,wall,...faces}),
           layout:select('Starting furniture',['empty','bakery','lounge','workshop'],id==='bakery'?'bakery':'empty'),
           furniture:select('Decorating',['free','owned'],'free'),sets,maxItems,independent,shareName,decorate,adopt,
-          cutRoof:{type:'bool',label:'Lift roof when inside',default:true,tip:'Fade the roof and the walls between the camera and the player.'}},
+          cutRoof:{type:'bool',label:'Lift roof for camera',default:true,tip:'Fade the roof and near walls inside. Outside, reveal the street if the camera looks through a house.'}},
         buildMesh:meshFor(()=>[8,3,6]),colliders:architectureCols,create:make('room') };
     }),
   ];
