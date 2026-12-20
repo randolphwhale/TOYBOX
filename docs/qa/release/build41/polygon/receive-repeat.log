@@ -1,0 +1,9 @@
+Offline recipient HeadlessChrome/151.0.7922.34 {"empty":true,"lost":false,"editor":"Sunny Summit"}
+Opened mothlight-lane.level.toybox
+Play now opened Mothlight Lane
+PASS downloaded level, Play now in a fresh browser context and 120 ticks {"designs":["Harbour lamp","Moon moth","Cloud arch","Dawn steps","Harbour lamp","Harbour lamp","Moon moth"],"proxies":[0,0,0,1,0,0,0],"y":2,"grounded":true}
+Walk from steps through arch {"ticks":58,"z":7.65,"y":0,"grounded":true,"coins":3,"deaths":0,"finished":false}
+Jump across opening {"ticks":25,"z":11.19,"y":2.66,"grounded":false,"coins":5,"deaths":0,"finished":false}
+Land between lamps {"ticks":33,"z":15.87,"y":0,"grounded":true,"coins":7,"deaths":0,"finished":false}
+Jump up ledge to goal {"ticks":10,"z":20.82,"y":1.67,"grounded":false,"coins":10,"deaths":0,"finished":true}
+PASS offline level file picker, preview, Play now and two-jump finish without a shelf

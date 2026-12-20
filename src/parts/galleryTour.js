@@ -21,9 +21,11 @@ export function borrowTour(){
  const parts=[],add=(type,pos,scale=[1,1,1],props={})=>parts.push({id:'visitor'+parts.length,type,pos,rot:0,yaw:0,scale,props});
  add('grass_block',[0,-2,0],[7,2,7]);add('start',[0,.08,-4]);
  add('enemy_flyer',[0,1,0],[1,1,1],{radius:1,swoop:false});
- add('signpost',[-2,0,-2],[1,1,1],{text:'Borrow Flit! Hold Crouch and tap Interact near it. Hold Jump to fly over the water. Interact to hop out.'});
+ add('signpost',[-2,0,-2],[1,1,1],{text:'Borrow Flit! Hold Crouch and tap Interact nearby. Let go of Crouch. Hold Jump to rise, then release to hover. Tap Interact over the garden to hop out.'});
  for(const x of [-5,5])add('tree',[x,0,2]);
- for(let j=0;j<8;j++)add('coin',[0,1+j*.56,4+j*1.35]);
+ // The far bank starts at z=12 and its grass is 5 m high. Lift the
+ // last coins clear of that lip and trace a rise with room to hover.
+ for(let j=0;j<8;j++)add('coin',[0,1+j*.7,4+j*1.35]);
  add('grass_block',[0,2,18],[6,3,6]);add('enemy_turret',[0,5,17]);
  add('block',[0,5,21],[6,1,1]);
  for(const x of [-4,4])add('tree',[x,5,19]);

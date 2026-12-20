@@ -34,3 +34,13 @@ The [integrated pass](integrated-5dee6d8.log) repeated those cases and added a W
 | [gravity40/grips](gravity40_grips.log) | 45 oriented grips and moving decks |
 
 Run `node dev/qa/topiaryBrowser40.mjs --file ../Toybox-Builder.html --out /tmp/door-lip` for the offline campaign check. It starts a test save in the W1 hub with levels unlocked, sends browser key events at a stepped 60 Hz and saves the normal game view and a separate close-up.
+
+## Offline campaign check on 40s
+
+The [browser run](40s/run.log) used `40s.html`, SHA-256 `0715e9957b8ec8ee4d4409d3503270c0aae64fafaf6838ae5e6b132cbd86cef0`. The [event and pose samples](40s/browser.json) recorded zero page errors or HTTP requests. The main camera was untouched apart from drawing the single close-up through a copy.
+
+* Approaching from the lawn with W and Space led to a [settled catch](40s/hang-controls.jpg). After waiting over 6.8 real seconds the HUD still identified pull-up, release and drop. The portal prompt yielded during the grip and the climb. Space got Pip [onto the lintel](40s/climbed.jpg).
+* E on a fresh approach entered fall and cleared the grip hint. On the first downward frame the foliage obstructed a full standing body. The longer release and movement tests are in the source-world runs above.
+* [W and D together](40s/diagonal.jpg) also gave a clear catch. Walking into the door on the ground loaded Sunny Side Sprint in the campaign runner.
+
+Visual review found three remaining issues on this build. The [side view](40s/hang-side.jpg) shows the hands short of the lip, despite the boots clearing the foliage. A nearby door label intrudes at the bottom of the diagonal view. The entry prompt also appears on top of the lintel. These captures precede any follow-up corrections.

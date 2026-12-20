@@ -12,7 +12,7 @@ import { Mech, num, str, bool } from '../../parts/mech_util.js';
 import { box } from '../../collision/shapes.js';
 import { FRANCHISES, getFranchise } from '../../core/constants.js';
 import { SPECIAL_SHOWCASE_KEYS } from '../index.js';
-import { describeTarget, targetOptions, travelVia, ensureHub } from '../../systems/hub.js';
+import { fitHubLabel, describeTarget, targetOptions, travelVia, ensureHub } from '../../systems/hub.js';
 
 const WOOD = 0xb07a48, WOOD_D = 0x7a4e2c, WOOD_L = 0xd6a26a, PLANK = [0xc08a56, 0xb27c4a, 0xcc9862, 0xa8743f], CREAM = 0xfff1d6;
 const MODE_GLYPH = { townShowcase: '⌂', raceShowcase: '⚑', matchShowcase: '⚽', bossRush: '☠', partyShowcase: '★', volleyShowcase: '◎', scorecardsShowcase: '⛳',
@@ -78,7 +78,7 @@ function labelSprite(title, sub, color, glyph) {
     labelMats.set(key, m);
   }
   const s = new THREE.Sprite(m); s.scale.set(4.4, 1.375, 1); s.name = 'label'; s.renderOrder = 3; s.userData.noClone = true; s.raycast = () => {};
-  return s;
+  return fitHubLabel(s);
 }
 const swirlMats = new Map();
 function swirlMat(kit, color) {
@@ -157,7 +157,7 @@ class Portal extends Mech {
     this.L = look(this.target); this.custom = str(part, 'label', '').trim();
     this.carry = bool(part, 'carry', false);
     this.r = { swirl: this.object3D.getObjectByName('swirl'), swirl2: this.object3D.getObjectByName('swirl2'), label: this.object3D.getObjectByName('label'), beam: this.object3D.getObjectByName('beam'), lid: this.object3D.getObjectByName('lid') };
-    this.labelY = this.r.label?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 6;
+    this.labelY = this.r.label?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 6; this.promptHeight = PH - .3;
     this.hub = ensureHub(ctx); this.hub?.add(this);
   }
   promptInfo() { return { title: this.custom || this.L.label, sub: this.L.ok ? this.L.sub : 'This box is still being packed', glyph: this.L.glyph, color: this.L.color, tag: this.L.ok ? 'Walk in!' : 'Coming soon', closed: !this.L.ok }; }
@@ -170,7 +170,7 @@ class Portal extends Mech {
     if (r.lid && this.L.ok) r.lid.rotation.x = -1.15 + Math.sin(this.t * 2.2 + this.pos.x) * 0.06;
     if (this.warnT > 0) this.warnT -= dt;
     const l = this.playerLocal(); if (!l || this.used) return;
-    const inside = Math.abs(l.x) < 1.05 && l.z < PD / 2 - 0.25 && l.z > -PD / 2 && l.y > -0.6 && l.y < PH - 0.3;
+    const inside = Math.abs(l.x) < 1.05 && l.z < PD / 2 - 0.25 && l.z > -PD / 2 && l.y > -0.6 && l.y < this.promptHeight;
     if (!inside) { if (this.t > 0.4) this.armed = true; return; }
     if (!this.armed || this.player?.dead) return;
     if (!this.L.ok && this.warnT <= 0) this.L = look(this.target);
@@ -231,7 +231,7 @@ class LinkDoor extends Mech {
     super(part, ctx);
     this.target = str(part, 'target', ''); this.L = look(this.target); this.custom = str(part, 'label', '').trim(); this.carry = bool(part, 'carry', true);
     this.r = { swirl: this.object3D.getObjectByName('swirl'), swirl2: this.object3D.getObjectByName('swirl2'), label: this.object3D.getObjectByName('label'), door: this.object3D.getObjectByName('door') };
-    this.labelY = this.r.label?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 4.5;
+    this.labelY = this.r.label?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 4.5; this.promptHeight = 2.7;
     this.hub = ensureHub(ctx); this.hub?.add(this);
   }
   promptInfo() { return { title: this.custom || this.L.label, sub: this.L.ok ? (this.carry ? 'Level Link • brings your gear, spells & pals' : 'Level Link') : this.L.sub, glyph: this.L.glyph, color: this.L.color, tag: this.L.ok ? 'Step through!' : 'Locked', closed: !this.L.ok }; }
@@ -243,7 +243,7 @@ class LinkDoor extends Mech {
     if (r.door && this.L.ok) r.door.rotation.y = -1.95 + Math.sin(this.t * 1.3) * 0.05;
     if (this.warnT > 0) this.warnT -= dt;
     const l = this.playerLocal(); if (!l || this.used) return;
-    const inside = Math.abs(l.x) < 0.85 && Math.abs(l.z) < 0.42 && l.y > -0.6 && l.y < 2.7;
+    const inside = Math.abs(l.x) < 0.85 && Math.abs(l.z) < 0.42 && l.y > -0.6 && l.y < this.promptHeight;
     if (!inside) { if (this.t > 0.4) this.armed = true; if (Math.abs(l.z) < 3) this.side = l.z >= 0 ? 1 : -1; return; }
     if (!this.armed || this.player?.dead) return;
     if (!this.L.ok && this.warnT <= 0) this.L = look(this.target); // saved levels may have appeared since the level started
