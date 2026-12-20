@@ -324,6 +324,15 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 /* bottom-right */
 .hud .hud-tabhint { bottom: var(--hz-tab, 14px); right: var(--hz-edge); }
 .hud .hx-weapon { bottom: var(--hz-weapon, 56px); right: var(--hz-edge); }
+.hud .hx-weapon.hx-hand-view {
+  bottom: var(--hz-eye-weapon, 56px); right: auto; left: var(--hz-edge);
+  align-items: flex-start; max-width: min(42vw, 286px);
+}
+.hx-hand-view .hx-wmain { flex-direction: row-reverse; padding: 6px 12px 6px 6px; max-width: 100%; }
+.hx-hand-view .hx-wtxt { align-items: flex-start; min-width: 0; }
+.hx-hand-view .hx-wname { overflow-wrap: anywhere; }
+.hx-hand-view .hx-wico { flex: none; width: 44px; height: 44px; }
+.hx-hand-view .hx-slots { flex-wrap: wrap; }
 /* smooth re-stacking */
 .hud .hud-top, .hud .hx-token, .hud .hx-right, .hud .hn-quests, .hud .hud-toasts, #ui .w3cs .wave, #ui .r2-list, #ui .r2-item { transition: top 0.25s ease, bottom 0.25s ease, opacity 0.3s, transform 0.3s; }
 /* Enter inside the destination slot. Interpolating bottom on a context
