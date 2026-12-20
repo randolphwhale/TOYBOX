@@ -17,6 +17,7 @@
 // and the Hollow Keep dungeon below it (levelled foes, an elite, a boss, chests and a level gate).
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
+import {sceneHeight} from '../play/actorFrame.js';
 import { Mech, num, str, bool } from './mech_util.js';
 import { box, cyl } from '../collision/shapes.js';
 import { NPC, townsfolk, npcHub } from '../systems/npc.js';
@@ -517,7 +518,7 @@ class Drop extends Entity {
       this.vel.y -= 22 * dt; this.pos.addScaledVector(this.vel, dt);
       const g = ctx.world?.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.6, 3);
       if (this.vel.y < 0 && g && this.pos.y <= g.y + 0.3) { this.pos.y = g.y + 0.3; this.landed = true; this.vel.set(0, 0, 0); }
-      if (this.t > 2.5 || this.pos.y < (ctx.world?.killY ?? -50) + 2) { this.landed = true; this.magnet = true; }
+      if (this.t > 2.5 || sceneHeight(ctx,this.pos) < (ctx.world?.killY ?? -50) + 2) { this.landed = true; this.magnet = true; }
     }
     if (this.spin) { this.spin.rotation.y += dt * 3; this.spin.position.y = this.landed ? 0.1 + Math.sin(this.t * 3) * 0.08 : 0; }
     if (this.beam?.visible) this.beam.material.opacity = 0.25 + Math.sin(this.t * 4) * 0.1;

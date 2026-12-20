@@ -10,6 +10,7 @@ import {propRecord} from '../systems/tuning.js';
 // killY return home. Resting props sleep (cheap) and wake on any impulse / kick / ground motion.
 // Carry: carriedBy = player => no physics, no contacts (the Carry system positions it).
 import * as THREE from 'three';
+import {sceneHeight} from '../play/actorFrame.js';
 import { Actor } from '../play/Actor.js';
 
 const _v = new THREE.Vector3();
@@ -109,9 +110,7 @@ export class PhysProp extends Actor {
     else if (sp2 > 25 && (this.thrownT > 0 || this.lastTouch === 'player' || this.lastTouch === ctx.player)) this._hitActors(ctx, Math.sqrt(sp2));
     else if (sp2 < 9) this._hitSet.clear();
     const ky = ctx.world?.killY ?? -30;
-    const frame = ctx.worldRef?.gravity?.inFrame;
-    const worldY = frame ? _v.copy(this.pos).applyQuaternion(frame.q).y : this.pos.y;
-    if (worldY < ky + 2) this._returnHome(ctx);
+    if (sceneHeight(ctx,this.pos) < ky + 2) this._returnHome(ctx);
   }
   // W3-feel: simple prop-vs-prop contacts (spheres around each prop's middle): positional separation weighted by mass,
   // inelastic-ish impulse along the normal, stacking (a prop resting on a sleeping / grounded one doesn't push it down).
