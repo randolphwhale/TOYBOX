@@ -1,0 +1,233 @@
+{
+  "id": "qa47-original",
+  "data": {
+    "v": 1,
+    "flags": {},
+    "vars": {},
+    "stars": {},
+    "got": {},
+    "cleared": {},
+    "inventory": {},
+    "party": [
+      {
+        "uid": "old-leaf",
+        "species": "tumblet",
+        "nickname": "Drift",
+        "lvl": 12,
+        "xp": 51,
+        "moves": [
+          {
+            "id": "burr_bounce",
+            "pp": 1
+          },
+          {
+            "id": "pulled_punch",
+            "pp": 20
+          },
+          {
+            "id": "clover_luck",
+            "pp": 15
+          },
+          {
+            "id": "nectar_sip",
+            "pp": 15
+          }
+        ],
+        "ability": "shake_it_off",
+        "item": "training_weights",
+        "hp": 27,
+        "status": null,
+        "upbringing": {
+          "fight": 0,
+          "spicy": 0,
+          "roam": 0,
+          "sweet": 0,
+          "treats": 0,
+          "guard": 0
+        },
+        "branch": null,
+        "shimmer": false,
+        "met": null
+      },
+      {
+        "uid": "old-kite",
+        "species": "cometpup",
+        "nickname": "",
+        "lvl": 6,
+        "xp": 0,
+        "moves": [
+          {
+            "id": "star_chip",
+            "pp": 30
+          },
+          {
+            "id": "comet_dash",
+            "pp": 20
+          }
+        ],
+        "ability": "scout",
+        "item": null,
+        "hp": 22,
+        "status": null,
+        "upbringing": {
+          "fight": 0,
+          "spicy": 0,
+          "roam": 0,
+          "sweet": 0,
+          "treats": 0,
+          "guard": 0
+        },
+        "branch": null,
+        "shimmer": false,
+        "met": null
+      }
+    ],
+    "cards": {},
+    "home": {},
+    "stats": {
+      "best": {},
+      "coins": 0,
+      "deaths": 0,
+      "clears": 0
+    },
+    "playtime": 0,
+    "at": {
+      "level": "jetty",
+      "entrance": null
+    },
+    "finished": false,
+    "created": 1773025200000,
+    "savedAt": 1773025200000,
+    "kinds": {},
+    "fails": {},
+    "skipped": {},
+    "assist": {
+      "on": false
+    },
+    "rpg": {
+      "v": 1,
+      "lvl": 4,
+      "xp": 31,
+      "pts": 3,
+      "alloc": {
+        "might": 5,
+        "grit": 1
+      },
+      "skillPts": 0,
+      "skills": {},
+      "bag": {},
+      "gear": [],
+      "equip": {},
+      "weaponGear": {},
+      "quests": {},
+      "tracked": null,
+      "map": {},
+      "party": [
+        {
+          "key": "ivy",
+          "arch": "herbalist",
+          "name": "Ivy",
+          "fr": "meadow",
+          "xp": 82.6,
+          "bond": 18
+        }
+      ],
+      "pity": {},
+      "seen": {},
+      "shrines": {},
+      "signposts": {},
+      "hpFrac": 1,
+      "luckRoll": 0
+    },
+    "battle": {
+      "v": 1,
+      "boxes": [
+        [],
+        [],
+        [
+          {
+            "uid": "old-mask",
+            "species": "heximp",
+            "nickname": "",
+            "lvl": 13,
+            "xp": 0,
+            "moves": [
+              {
+                "id": "hotfoot",
+                "pp": 20
+              },
+              {
+                "id": "shade_poke",
+                "pp": 30
+              },
+              {
+                "id": "pulled_punch",
+                "pp": 20
+              },
+              {
+                "id": "bellows_breath",
+                "pp": 15
+              }
+            ],
+            "ability": "home_turf",
+            "item": null,
+            "hp": 33,
+            "status": null,
+            "upbringing": {
+              "fight": 0,
+              "spicy": 0,
+              "roam": 0,
+              "sweet": 0,
+              "treats": 0,
+              "guard": 0
+            },
+            "branch": null,
+            "shimmer": false,
+            "met": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "boxNames": [
+        "Meadow Box",
+        "Harbour Box",
+        "Ember Box",
+        "Moon Box",
+        "Gear Box",
+        "Snow Box",
+        "Candy Box",
+        "Star Box"
+      ],
+      "almanac": {
+        "seen": {
+          "deckcrab": 3
+        },
+        "owned": {}
+      },
+      "badges": [
+        "jetty"
+      ],
+      "defeated": {},
+      "bag": {
+        "potion": 3,
+        "super_potion": 1,
+        "tonic": 1,
+        "revive_bell": 1
+      },
+      "tools": {
+        "treat": 6,
+        "net": 1,
+        "sweet_treat": 2,
+        "spicy_treat": 2
+      },
+      "starter": true,
+      "heal": null,
+      "wins": 4,
+      "befriended": 0
+    }
+  }
+}
