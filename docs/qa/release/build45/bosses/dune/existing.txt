@@ -1,0 +1,25 @@
+dev/qa/arena33.mjs dune_ (goal and win lines)
+goal moon dune_sphinx_of_riddles true [ 16.297325948061882, -0.0071741972944676284, 0.0393168094170649 ] [ 16.744526775206822, -0.03161318850136574, 1.0852377897840166 ]
+win moon dune_sphinx_of_riddles 0 0 1 2 3 pause,ask,stunned true
+goal column dune_sphinx_of_riddles true [ 16.29791512200405, -2.2080132047828244e-12, 0.03530694098490939 ] [ 16.796411821581263, -0.5772040111788364, 1.0701958842970547 ]
+win column dune_sphinx_of_riddles 0 0 1 2 3 pause,ask,stunned true
+goal moon dune_sundial_sentinel true [ 16.573518954867392, -1.244927787954921, 2.849777326600072 ] [ 15.563643069972478, -0.7423224623312066, 3.6362029305880763 ]
+win moon dune_sundial_sentinel 0 0 1 2 idle true
+goal column dune_sundial_sentinel true [ 16.57031887292985, -1.2491822500895262, 2.848557545367484 ] [ 15.578587716095909, -0.754720129546645, 3.6448985642959846 ]
+win column dune_sundial_sentinel 0 0 1 2 idle true
+goal moon dune_dune_leviathan true [ 16.92790489374379, -0.18259525381619746, 0.32504073817099266 ] [ 15.940373199827064, -0.13975485136674148, 1.3729423992855634 ]
+win moon dune_dune_leviathan 0 0 1 2 3 idle true
+goal column dune_dune_leviathan true [ 16.944045184830767, -3.079394378380229e-14, 0.3298161442689212 ] [ 15.9452446961903, -0.0002905107042452393, 1.3146436630852367 ]
+win column dune_dune_leviathan 0 0 1 2 3 idle true
+
+dev/qa/w4_dune.mjs
+parity {"shapes":68,"land":44,"enemies":31,"clockwork":11,"minibosses":3,"mechanisms":33,"items":21,"rides":9,"kartPieces":8,"townsfolk":6,"suits":2,"questParts":9}
+play gauntlet: 58 parts, entities 58 -> 62, errors 0
+play oasis: 134 parts, entities 134 -> 134, errors 0
+play sprint: 41 parts, entities 41 -> 63, errors 0
+determinism: 17 clockwork entities; two worlds agree
+sun: noon h=12 plate S=false; after one turn h=15 plate S=true; sentinel glyph aligned at 15h: 1
+kart: 12 road pieces, 8 distinct dune kart pieces, controller true
+kart: after 7 s the race is 'intro', hero in a kart: true
+
+[w4_dune] PASS: dune Wave 4: parity, showcases, clockwork determinism, sun and kart all check out

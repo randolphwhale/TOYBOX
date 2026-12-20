@@ -84,6 +84,7 @@ export function gustSector(owner,angle,reach){
   const mesh=owner.addFx(new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
     side:THREE.DoubleSide,vertexColors:true,transparent:true,opacity:.5,depthWrite:false,toneMapped:false
   })));
+  mesh.userData.ownMat=true;
   mesh.name='glacierGust';mesh.visible=false;mesh.material.forceSinglePass=true;
   mesh.renderOrder=2;
   const point=new THREE.Vector3();
@@ -130,6 +131,7 @@ export function prepareWave(owner,gap,low,delay){
       const stripe=new THREE.Mesh(belt,edge);stripe.rotation.z=.55;stripe.rotation.y=.31;
       ball.add(stripe);
       const sign=new THREE.Mesh(arrow,safe);
+      ball.userData.ownMat=stripe.userData.ownMat=sign.userData.ownMat=true;
       g.add(ball,sign);bars.push(ball);arrows.push(sign);
     }
     w={g,bars,arrows,snow};owner.waves.push(w);
