@@ -1,0 +1,60 @@
+1 fall   0,0 0 1.037 -3 0 -1.033 0 0 -0.01 0 undefined
+3 land   0,0 0 1 -3 0 0 0 0 -0.01 0 ground_slab
+8 idle   0,0 0 1 -3 0 0 0 0 -0.01 0 ground_slab
+12 idle   0,0 0 1 -3 0 0 0 0 -0.01 0 ground_slab
+16 run  KeyD 1,0 -0.012 1 -3 -1 0 -0.01 -0.233 0 1 ground_slab
+24 run  KeyD 1,0 -0.708 1 -3 -8.5 0 0 -1.571 0 1 ground_slab
+36 run  KeyD 1,0 -2.408 1 -3.007 -8.5 0 -0.085 -1.581 -0.01 1 ground_slab
+48 run  KeyD 1,0 -4.108 1 -3.021 -8.5 0 0 -1.571 0 1 ground_slab
+60 run  KeyD 1,0 -5.808 1 -3.021 -8.5 0 0 -1.571 0 1 ground_slab
+72 run  KeyD 1,0 -7.508 1 -3.037 -8.5 0 -0.085 -1.581 -0.01 1 ground_slab
+84 run  KeyD 1,0 -9.208 1 -3.043 -8.5 0 0 -1.571 0 1 ground_slab
+93 run  KeyW 0,1 -10.468 1 -3.033 -7.26 0 0.927 -1.347 -0.01 1 ground_slab
+96 run  KeyW 0,1 -10.722 1 -2.898 -3.54 0 3.965 -0.647 -0.01 1 ground_slab
+108 run  KeyW 0,1 -10.802 1 -1.349 0 0 8.5 0 0 1 ground_slab
+120 run  KeyW 0,1 -10.802 1 0.351 0 0 8.5 0 0 1 ground_slab
+132 run  KeyW 0,1 -10.818 1 2.051 -0.085 0 8.5 -0.01 -0.01 1 ground_slab
+144 run  KeyW 0,1 -10.824 1 3.751 0 0 8.5 0 0 1 ground_slab
+156 run  KeyW 0,1 -10.831 1 5.451 -0.085 0 8.5 -0.01 -0.01 1 ground_slab
+168 run  KeyW 0,1 -10.845 1 7.151 0 0 8.5 0 0 1 ground_slab
+180 run  KeyW 0,1 -10.845 1 8.851 0 0 8.5 0 0 1 ground_slab
+192 run  KeyW 0,1 -10.861 1 10.551 -0.085 0 8.5 -0.01 -0.01 1 ground_slab
+204 run  KeyW 0,1 -10.866 1 12.251 0 0 8.5 0 0 1 ground_slab
+216 run  KeyW 0,1 -10.873 1 13.951 -0.085 0 8.5 -0.01 -0.01 1 ground_slab
+228 run  KeyW 0,1 -10.887 1 15.651 0 0 8.5 0 0 1 ground_slab
+233 fall  KeyW 0,1 -10.887 0.996 16.359 0 -0.517 8.5 0 0 1 undefined
+240 fall  KeyW 0,1 -10.887 0.483 17.351 0 -7.75 8.5 0 0 1 undefined
+248 swim surface KeyW 0,1 -10.897 -0.93 18.431 -0.054 -3.329 5.4 -0.01 -0.01 1 undefined
+252 swim surface KeyW 0,1 -10.901 -1.09 18.798 -0.055 -1.662 5.5 -0.01 -0.01 1 undefined
+262 swim surface  0,0 -10.904 -1.029 19.713 0 1.321 5.4 0 0 0 undefined
+264 swim surface  0,0 -10.904 -0.989 19.889 0 1.103 5.2 0 0 0 undefined
+276 swim surface  0,0 -10.904 -0.855 20.804 0 0.391 4 0 -0.01 0 undefined
+288 swim surface  0,0 -10.904 -0.81 21.479 0 0.111 2.8 0 0 0 undefined
+300 swim surface  0,0 -10.904 -0.805 21.914 0 -0.041 1.6 0 0 0 undefined
+312 swim surface  0,0 -10.904 -0.823 22.109 0 -0.13 0.4 0 -0.01 0 undefined
+324 swim surface  0,0 -10.904 -0.853 22.121 0 -0.16 0 0 0 0 undefined
+330 swim surface KeyS 0,-1 -10.904 -0.869 22.117 0 -0.152 -0.3 -0.117 0 1 undefined
+336 swim surface KeyS 0,-1 -10.903 -0.883 21.99 0.021 -0.129 -2.1 -0.817 -0.01 1 undefined
+348 swim surface KeyS 0,-1 -10.897 -0.901 21.197 0 -0.053 -5.5 -2.217 0 1 undefined
+360 swim surface KeyS 0,-1 -10.897 -0.902 20.097 0 0.043 -5.5 -3.142 0 1 undefined
+364 jump  KeyS.Space 0,-1 -10.894 -0.693 19.728 0.057 12.183 -5.733 3.132 -0.01 1 undefined
+372 jump  KeyS.Space 0,-1 -10.884 0.572 18.72 0.085 7.117 -8.5 3.132 -0.01 1 undefined
+384 jump  Space 0,0 -10.878 1.24 17.022 0 0.372 -8.367 -3.142 0 0 undefined
+391 land  Space 0,0 -10.878 1 16.104 0 0 -7.433 -3.142 -0.01 0 ground_slab
+394 land   0,0 -10.878 1 15.762 0 0 -4.933 -3.142 -0.01 0 ground_slab
+396 run   0,0 -10.878 1 15.632 0 0 -3.267 -3.142 -0.01 0 ground_slab
+400 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 -0.01 0 ground_slab
+408 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 0 0 ground_slab
+420 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 0 0 ground_slab
+432 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 -0.01 0 ground_slab
+444 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 0 0 ground_slab
+456 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 -0.01 0 ground_slab
+468 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 0 0 ground_slab
+480 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 0 0 ground_slab
+492 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 -0.01 0 ground_slab
+504 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 0 0 ground_slab
+516 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 -0.01 0 ground_slab
+528 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 0 0 ground_slab
+540 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 0 0 ground_slab
+552 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 -0.01 0 ground_slab
+564 idle   0,0 -10.878 1 15.539 0 0 0 -3.142 0 0 ground_slab
