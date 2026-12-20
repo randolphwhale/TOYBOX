@@ -1,0 +1,27 @@
+{"name":"corkscrew-reef.level.toybox","hash":"1ef1y7d","parts":67}
+{"name":"course 60Hz","goal":false,"time":10.4,"pos":[3.1003005,-32.2645033,47.0538314],"coins":8,"dry":107,"fields":["down","field1","field2","field3"],"pools":["pool0","pool1","pool2","pool3"],"speeds":[5.5,8,9.0070951,9.4442634],"error":0,"ok":false}
+{"cases":1,"failed":["course 60Hz"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'course 60Hz'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/course.mjs:73:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'course 60Hz' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
