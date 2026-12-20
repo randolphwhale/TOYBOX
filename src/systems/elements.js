@@ -265,7 +265,8 @@ export function createElements(ctx) {
 //   setStatus(e, id, t) / clearStatus(e, id) / hasStatus(e, id)   ids: STATUS_IDS (burning wet chilled stunned lofted rooted dazzled
 //     hexed brittle; 'frozen' = chilled twice or chilled while wet). Brittle also appears on its own when fire and ice land within 3 s.
 //   surface(pos, r, kind, t, {variant}) -> surface   kinds: SURFACE_KINDS (flame puddle ice charged oil mud bramble glow shade updraft
-//     paint[slick|sticky|bouncy]); 24 live at most (oldest goes), overlapping same-kind patches merge.
+//     paint[slick|sticky|bouncy]); 24 live at most (oldest goes). Overlapping
+//     patches of the same kind, support, lifetime class and owner can merge.
 //   clearSurface(pos, r, kind?), surfaceAt(pos, kind?) -> surface | null, surfaces() -> live list, react(surface, element),
 //   tunePlayer(t) (called by loadout.tuning: friction / speed on surfaces and statuses).
 // Elements reach surfaces through area(), elemental projectiles flying over them and direct react() calls.
@@ -360,7 +361,7 @@ function installW3(E, ctx, H) {
   }
   function replace(s,kind,t,o={}){
     E._removeSurface(s);
-    const next=E.surface(s.pos,s.r*(o.k??1),kind,t,{...o,mark:s.mark,source:s.source});
+    const next=E.surface(s.pos,s.r*(o.k??1),kind,t,{...o,mark:s.mark,source:s.source,from:s.from});
     if(s.source?.made===s)s.source.made=next;
     return next;
   }
@@ -467,7 +468,10 @@ function installW3(E, ctx, H) {
       const axis=Y.clone().applyQuaternion(mark.rotation);
       r = Math.max(0.4, Math.min(10, +r || 2)); t = Math.max(0.5, +t || 8);
       const variant = kind === 'paint' ? (PAINT_COL[o.variant] ? o.variant : 'bouncy') : null;
-      for (const s of list) if (!s.source&&!o.source&&s.mark.field===mark.field&&s.kind===kind&&s.variant===variant&&axis.dot(s.axis)>.85&&
+      // Disposing a caster's effects must never take a nearby puzzle or
+      // another caster's attack with it, even after a surface reaction.
+      for (const s of list) if (!s.source&&!o.source&&s.from===(o.from??null)&&s.permanent===!!o.permanent&&
+          s.mark.field===mark.field&&s.kind===kind&&s.variant===variant&&axis.dot(s.axis)>.85&&
           inPatch(s,pos,-1,1,(s.r+r)*.6)) {
         s.r = Math.min(8, Math.max(s.r, s.r + r * 0.3)); s.t = Math.max(s.t, t); s.t0 = Math.max(s.t0, s.t); E._visual(s); return s;
       }
@@ -548,7 +552,7 @@ function installW3(E, ctx, H) {
           const d=new THREE.Vector3(w?.x??1,w?.y??0,w?.z??0).projectOnPlane(s.axis);
           if(d.lengthSq()<1e-8)d.set(0,0,1).applyQuaternion(s.mark.rotation);
           const at=p.clone().addScaledVector(d.normalize(),s.r*1.6);
-          E.surface(at,s.r*.8,'flame',s.t*.8,{mark:materialMark(at,s.mark.rotation,s.mark.field)});
+          E.surface(at,s.r*.8,'flame',s.t*.8,{mark:materialMark(at,s.mark.rotation,s.mark.field),from:s.from});
           return;
         }
         if (k === 'updraft') { s.t += 3; return; }
