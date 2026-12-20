@@ -3,6 +3,7 @@ import {weaponShot} from '../../systems/rangedTuning.js';
 // Grapnel Bow (grapple), Wing Pack (back glider with three flaps), Storm Bottle (throwable lightning), Signal Flags (call a cadet
 // wingmate), Anchor Flail, Gust Bellows Gun, Boarding Pike, Rivet Carbine, Sky Shield.
 import * as THREE from 'three';
+import {rodBetween} from '../../gfx/gearMesh.js';
 import { defineWeapon, defineProjectile } from '../../systems/api.js';
 import { CK, C, boltMesh, propeller, ball, cylC, coneC, torusC } from './models.js';
 
@@ -75,7 +76,8 @@ export const flarePistol = W({ id: 'cloud_flare_pistol', label: 'Flare Pistol', 
   buildMesh: mk((kit, F) => { const g = kit.group(); const grip = kit.box(0.08, 0.2, 0.1, F.m('woodDark')); grip.position.set(0, -0.15, -0.05); grip.rotation.x = 0.3; g.add(grip); const barrel = cylC(kit, 0.07, 0.06, 0.4, F.m('cadet'), 10); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.0, 0.18); g.add(barrel); const muz = torusC(kit, 0.07, 0.02, F.m('gold'), undefined, 10); muz.position.z = 0.38; g.add(muz); return g; }) });
 export const grapnelBow = W({ id: 'cloud_grapnel_bow', label: 'Grapnel Bow', kind: 'tool', tool: 'grapple', range: 24, color: 0xc87a3a, tags: ['grapple', 'hook', 'bow', 'traversal', 'boarding'],
   description: 'Crossbow that fires a hooked line: latch onto walls, masts and hulls and reel yourself across (boarding!)', muzzle: [0, 0.05, 0.4],
-  buildMesh: mk((kit, F) => { const g = kit.group(); const stock = kit.box(0.08, 0.1, 0.6, F.m('wood')); stock.position.z = 0.05; g.add(stock); const arm = torusC(kit, 0.3, 0.025, F.m('copper'), undefined, 14, Math.PI * 0.8); arm.rotation.set(Math.PI / 2, 0, Math.PI * 0.6); arm.position.z = 0.25; g.add(arm);
+  buildMesh: mk((kit, F) => { const g = kit.group(); const stock = kit.box(0.08, 0.1, 0.6, F.m('wood')); stock.position.z = 0.05; g.add(stock); const arm = torusC(kit, 0.3, 0.025, F.m('copper'), undefined, 14, Math.PI * 0.8); arm.rotation.set(Math.PI/2,0,Math.PI*.1);arm.position.set(0,.082,.007);g.add(arm);
+    for(const side of [-1,1])g.add(rodBetween(kit,[.285*side,.082,.10],[0,.087,-.12],.01,F.m('iron')));
     const hook = kit.group(); hook.position.z = 0.4; g.add(hook); for (let i = 0; i < 3; i++) { const h = torusC(kit, 0.05, 0.015, F.m('iron'), undefined, 8, Math.PI); h.rotation.set(0, (i / 3) * Math.PI * 2, 0); hook.add(h); } return g; }) });
 export const wingPack = W({ id: 'cloud_wing_pack', label: 'Wing Pack', slot: 'back', kind: 'tool', tool: 'glider', glideFall: 1.4, color: 0xd8342c, tags: ['glider', 'wings', 'back', 'flap', 'flying'],
   description: 'Academy-issue canvas wings: hold jump in the air to glide (lanes carry gliders FAST) - and tap jump mid-air for up to THREE wing flaps per flight',
@@ -102,11 +104,16 @@ export const signalFlags = W({ id: 'cloud_signal_flags', label: 'Signal Flags', 
 export const anchorFlail = W({ id: 'cloud_anchor_flail', label: 'Sky Anchor Flail', kind: 'melee', color: 0x4a5060, tags: ['flail', 'anchor', 'heavy', 'blunt', 'chain'],
   description: 'A ship\'s anchor on a chain: slow, sweeping blunt blows with huge knockback (knock corsairs clean off the deck)',
   combo: [{ time: 0.6, active: [0.18, 0.34], range: 2.6, arcDeg: 200, damage: 2, hit: 'blunt', knock: 13, anim: 'spin' }, { time: 0.7, active: [0.2, 0.36], range: 2.2, arcDeg: 90, damage: 3, hit: 'blunt', knock: 10, lunge: 3, anim: 'chop' }],
-  buildMesh: mk((kit, F) => { const g = kit.group(); const h = kit.cyl(0.04, 0.04, 0.3, F.m('woodDark'), 6); h.position.y = -0.15; g.add(h); for (let i = 0; i < 4; i++) { const l = torusC(kit, 0.05, 0.015, F.m('iron'), undefined, 8); l.position.y = 0.2 + i * 0.1; l.rotation.y = i * 1.57; g.add(l); }
-    const a = kit.group(); a.position.y = 0.6; g.add(a); const shank = kit.box(0.06, 0.45, 0.06, F.m('iron')); a.add(shank); const arm = torusC(kit, 0.2, 0.04, F.m('iron'), undefined, 12, Math.PI); arm.rotation.z = Math.PI; arm.position.y = 0.05; a.add(arm); for (const sx of [-1, 1]) { const fl = coneC(kit, 0.07, 0.15, F.m('iron'), 4); fl.position.set(sx * 0.2, 0.08, 0); fl.rotation.z = -sx * 0.6; a.add(fl); } const ring = torusC(kit, 0.06, 0.02, F.m('copper'), undefined, 8); ring.position.y = 0.5; a.add(ring); return g; }) });
+  buildMesh: mk((kit, F) => { const g = kit.group(); const h = kit.cyl(0.04, 0.04, 0.3, F.m('woodDark'), 6); h.position.y = -0.15; g.add(h); // Alternate interlocking links right through the anchor eye.
+    for(let i=0;i<6;i++){
+      const link=torusC(kit,.05,.013,F.m('iron'),undefined,8);
+      link.position.y=.194+i*.067;link.rotation.y=(i%2)*Math.PI/2;g.add(link);
+    }
+    const a=kit.group();a.position.y=1.101;a.rotation.z=Math.PI;g.add(a);
+    const shank=kit.box(.06,.621,.06,F.m('iron'));shank.position.y=-.165;a.add(shank); const arm = torusC(kit, 0.2, 0.04, F.m('iron'), undefined, 12, Math.PI); arm.rotation.z = Math.PI; arm.position.y = 0.05; a.add(arm); for (const sx of [-1, 1]) { const fl = coneC(kit, 0.07, 0.15, F.m('iron'), 4); fl.position.set(sx * 0.2, 0.08, 0); fl.rotation.z = -sx * 0.6; a.add(fl); } const ring = torusC(kit, .055, .012, F.m('copper'), undefined, 8); ring.position.y = 0.5; a.add(ring); return g; }) });
 export const gustGun = W({ id: 'cloud_gust_gun', label: 'Gust Gun', kind: 'ranged', projectile: 'cloud_gust_ring', fireRate: 1.4, color: 0xffffff, tags: ['wind', 'gust', 'push', 'knockback', 'bellows'],
   description: 'A hand-pumped bellows blunderbuss: blasts rings of wind that shove foes (and light props) a long way. Blow corsairs overboard!', muzzle: [0, 0.05, 0.5], recoil: 3,
-  buildMesh: mk((kit, F) => { const g = kit.group(); const bel = kit.box(0.24, 0.2, 0.26, F.m('woodDark')); bel.position.z = -0.1; g.add(bel); const pl = kit.box(0.26, 0.04, 0.28, F.m('copper')); pl.position.set(0, 0.1, -0.1); g.add(pl); const horn = coneC(kit, 0.16, 0.5, F.m('copper'), 10); horn.rotation.x = -Math.PI / 2; horn.position.z = 0.3; g.add(horn); return g; }) });
+  buildMesh: mk((kit, F) => { const g = kit.group(); const bel = kit.box(0.24, 0.2, 0.26, F.m('woodDark')); bel.position.z = -0.1; g.add(bel); const pl = kit.box(0.26, 0.04, 0.28, F.m('copper')); pl.position.set(0, 0.1, -0.1); g.add(pl); const horn = coneC(kit, 0.16, 0.5, F.m('copper'), 10); horn.rotation.x = -Math.PI / 2; horn.position.set(0,.103,.255);g.add(horn); return g; }) });
 export const boardingPike = W({ id: 'cloud_boarding_pike', label: 'Boarding Pike', kind: 'melee', color: 0xc87a3a, tags: ['spear', 'pike', 'reach', 'polearm'],
   description: 'Long copper-tipped pike for repelling boarders: long-reach thrusts, then a sweeping spin', combo: [{ time: 0.38, active: [0.08, 0.2], range: 2.9, arcDeg: 40, damage: 1, hit: 'pierce', lunge: 3, anim: 'thrust' }, { time: 0.38, active: [0.08, 0.2], range: 2.9, arcDeg: 40, damage: 1, hit: 'pierce', lunge: 3, anim: 'thrust' }, { time: 0.55, active: [0.1, 0.28], range: 2.6, arcDeg: 300, damage: 2, hit: 'slash', knock: 9, anim: 'spin' }],
   buildMesh: mk((kit, F) => { const g = kit.group(); const s = kit.cyl(0.03, 0.03, 1.9, F.m('woodLight'), 6); s.position.y = -0.4; g.add(s); const h = coneC(kit, 0.07, 0.35, F.m('copper'), 4); h.position.y = 1.67; g.add(h); const hook = torusC(kit, 0.08, 0.02, F.m('copper'), undefined, 8, Math.PI); hook.position.set(0.07, 1.45, 0); g.add(hook); const rib = kit.box(0.04, 0.2, 0.02, F.m('cadet')); rib.position.set(0.04, 1.35, 0); g.add(rib); return g; }) });

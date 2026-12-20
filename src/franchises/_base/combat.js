@@ -160,11 +160,11 @@ def({ id: 'base_toy_blaster', label: 'Toy Blaster', kind: 'ranged', projectile: 
 def({ id: 'base_water_pistol', label: 'Water Pistol', kind: 'ranged', projectile: 'base_water_shot', auto: true, fireRate: 14, spread: 5, clip: 80, reload: 1.3, color: 0x7fd6ff, aimAssist: 25, tags: ['water', 'squirt', 'ranged', 'toy'],
   description: 'Hold attack to squirt: pushes enemies and balls around', sfx: { fire: 'splash' },
   buildMesh: (kit) => { const g = gunBody(kit, 0x2ec4b6, 0xffd23f, 0.4, 0.18);
-    add(g, place(mesh(sphG(0.13, 12), M(kit, 0x7fd6ff, { transparent: true, opacity: 0.7 })), 0, 0.26, 0.08), place(mesh(cylG(0.025, 0.03, 0.14, 8), M(kit, 0xffd23f)), 0, 0.08, 0.4, Math.PI / 2)); return g; } });
+    add(g, place(mesh(sphG(0.13, 12), M(kit, 0x7fd6ff, { transparent: true, opacity: 0.7 })), 0, 0.26, 0.08), place(mesh(cylG(0.025, 0.03, 0.18, 8), M(kit, 0xffd23f)), 0, 0.08, 0.38, Math.PI / 2)); return g; } });
 def({ id: 'base_confetti_cannon', label: 'Confetti Popper', kind: 'ranged', projectile: 'base_confetti_pellet', pellets: 8, spread: 24, fireRate: 1.6, clip: 2, reload: 1.2, ammo: 40, recoil: 5, color: 0xff7ab8, tags: ['shotgun', 'spread', 'ranged', 'party'],
   description: 'Close-range party blast; big recoil hop (shoot down mid-air!)', sfx: { fire: 'blast' },
   buildMesh: (kit) => { const g = new THREE.Group();
-    add(g, place(mesh(boxG(0.1, 0.2, 0.12), M(kit, 0x9b6bff)), 0, -0.06, -0.02, 0.35), place(mesh(cylG(0.08, 0.15, 0.5, 14), M(kit, 0xff7ab8)), 0, 0.09, 0.0, Math.PI / 2),
+    add(g, place(mesh(boxG(0.1, 0.2, 0.12), M(kit, 0x9b6bff)), 0, -0.06, -0.02, 0.35), place(mesh(cylG(0.15, 0.08, 0.6, 14), M(kit, 0xff7ab8)), 0, 0.09, 0.2, Math.PI / 2),
       place(mesh(torG(0.15, 0.025, 16), M(kit, 0xffd23f)), 0, 0.09, 0.5), place(mesh(torG(0.11, 0.02, 14), M(kit, 0x52d06a)), 0, 0.09, 0.25)); return g; } });
 def({ id: 'base_boomerang', label: 'Boomerang', kind: 'ranged', projectile: 'base_boomerang_spin', fireRate: 3, maxActive: 1, color: 0xff9a2e, aimAssist: 30, tags: ['boomerang', 'thrown', 'ranged'],
   description: 'Throw it, it hits everything on the way out and back', sfx: { fire: 'whoosh' },
@@ -176,6 +176,7 @@ def({ id: 'base_grappling_hook', label: 'Grappling Hook', kind: 'tool', tool: 'g
     const claw = new THREE.Group(); claw.position.set(0, 0.08, 0.36);
     add(claw, place(mesh(coneG(0.06, 0.14, 8), hk), 0, 0, 0.06, Math.PI / 2));
     for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; add(claw, place(mesh(boxG(0.025, 0.1, 0.025), hk), Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0.0, Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9)); }
+    add(g, place(mesh(cylG(.048,.059,.164,10),M(kit,0xb57a43)),0,.08,.288,Math.PI/2));
     add(g, claw, place(mesh(torG(0.06, 0.02, 12), M(kit, 0xb57a43)), 0, 0.08, 0.05)); return g; } });
 def({ id: 'base_jetpack', label: 'Jetpack', kind: 'tool', tool: 'jetpack', slot: 'back', fuel: 1.8, color: 0xff7a2a, tags: ['jetpack', 'fly', 'back', 'tool'],
   description: 'Back slot. Hold jump in the air to fly up (fuel refills on the ground)',
@@ -322,6 +323,8 @@ for(const [id,label,era,color,clip,ammo,reload,fireRate,spread,pellets,speed,dam
     block(0,.142,.02,.19,.072,.18,lit);
     if(id==='wisp'){
      rig.fins=[];
+     // Both vanes rock around the same fixed axle.
+     block(0,.12,.31,.289,.049,.061,steel);
      for(const side of [-1,1]){
       const fin=block(side*.136,.12,.31,.05,.22,.27,paint);
       fin.add(place(mesh(sphG(.045,8),lit),0,.095,.107));rig.fins.push(fin);

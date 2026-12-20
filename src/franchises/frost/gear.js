@@ -59,7 +59,9 @@ function pickMesh(kit, F, sx = 1) {
   const g = kit.group(); g.add(kit.cyl(0.035, 0.04, 0.5, C.wood, 6));
   const grip = kit.cyl(0.045, 0.045, 0.16, C.wool, 8); g.add(grip);
   const head = kit.box(0.34, 0.06, 0.06, C.metal); head.position.set(0.08 * sx, 0.5, 0); g.add(head);
-  const pick = kit.cone(0.035, 0.22, C.ice, 4); pick.rotation.z = -Math.PI / 2 * sx; pick.position.set(0.25 * sx + 0.1 * sx, 0.53, 0); g.add(pick);
+  const pick = kit.cone(0.035, 0.22, C.ice, 4); pick.rotation.z = -Math.PI / 2 * sx; pick.position.set(0.236 * sx, 0.53, 0); g.add(pick);
+  const socket=kit.cyl(.041,.035,.058,C.metal,8);
+  socket.rotation.z=pick.rotation.z;socket.position.set(.211*sx,.53,0);g.add(socket);
   return g;
 }
 const shovelMesh = (kit) => { const g = kit.group(); g.add(kit.cyl(0.035, 0.035, 0.95, C.wood, 6)); const h = kit.box(0.24, 0.05, 0.05, C.wool); h.position.y = 0.0; g.add(h); const blade = kit.roundedBox(0.4, 0.42, 0.05, 0.03, C.wool); blade.position.y = 0.92; g.add(blade); const snow = kit.blob(0.16, C.snow, undefined, 1.1, 0.5, 0.4); snow.position.set(0, 1.08, 0.05); g.add(snow); return g; };
@@ -127,7 +129,7 @@ export const sledShield = W({ id: 'frost_sled_shield', label: 'Sled Shield', kin
 export const snowballSling = W({ id: 'frost_snowball_sling', label: 'Snowball Sling', kind: 'ranged', tier: 0, color: C.snow, tags: ['snowball', 'sling', 'freeze'],
   description: 'Mitten sling of packed snowballs: every hit freezes foes into ice blocks (then shatter them!)',
   projectile: 'frost_snowball_p', fireRate: 3, ammo: 40, sfx: 'swing',
-  buildMesh: mk((kit) => { const g = kit.group(); const y = kit.cyl(0.03, 0.03, 0.35, C.wood, 6); g.add(y); for (const sx of [-1, 1]) { const arm = kit.cyl(0.025, 0.025, 0.2, C.wood, 6); arm.position.set(sx * 0.06, 0.32, 0); arm.rotation.z = -sx * 0.4; g.add(arm); } const band = kit.box(0.2, 0.03, 0.03, C.wool); band.position.y = 0.48; g.add(band); const sb = ball(kit, 0.09, C.snow); sb.position.set(0, 0.42, -0.08); g.add(sb); return g; }) });
+  buildMesh: mk((kit) => { const g = kit.group(); const y = kit.cyl(0.03, 0.03, 0.35, C.wood, 6); g.add(y); for (const sx of [-1, 1]) { const arm = kit.cyl(0.025, 0.025, 0.2, C.wood, 6); arm.position.set(sx * 0.022, 0.32, 0); arm.rotation.z = -sx * 0.4; g.add(arm); } const band = kit.box(0.2, 0.03, 0.03, C.wool); band.position.y = 0.48; g.add(band); const sb = ball(kit, 0.09, C.snow); sb.position.set(0, 0.42, -0.08); g.add(sb); return g; }) });
 
 export const skiPoles = W({ id: 'frost_ski_poles', label: 'Ski Poles', kind: 'melee', tier: 1, color: C.wool, tags: ['poles', 'dual', 'thrust', 'speed'],
   description: 'Jabbing ski poles: long thrusts that lunge you forward. Great for dashing across ice.',

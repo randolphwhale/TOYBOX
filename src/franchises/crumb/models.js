@@ -55,7 +55,7 @@ export function toastSlice(kit, w = 1.6, h = 0.3, d = 1.6, c = C.toast) {
   const hump = kit.blob(w * 0.3, C.toastDark, undefined, 1.4, 0.35, 0.5); hump.position.set(0, h * 0.3, d * 0.42); g.add(hump);
   return g;
 }
-export function sugarCube(kit, s = 1) { const F = K(kit); const g = kit.group(F.panel(s, s, s, C.sugar, s * 0.08)); for (let i = 0; i < 5; i++) { const sp = kit.box(s * 0.08, s * 0.08, s * 0.02, C.shade); sp.position.set(((i * 37) % 9) / 10 * s - s * 0.4, ((i * 53) % 8) / 10 * s + s * 0.1, s / 2 + 0.005); g.add(sp); } return g; }
+export function sugarCube(kit, s = 1) { const F = K(kit); const g = kit.group(F.panel(s, s, s, C.sugar, s * 0.08)); for (let i = 0; i < 5; i++) { const sp = kit.box(s * 0.08, s * 0.08, s * 0.02, C.shade); sp.position.set(((i * 37) % 9) / 10 * s - s * 0.4, ((i * 53) % 8) / 10 * s + s * 0.1, s * .504); g.add(sp); } return g; }
 export function sprinkles(kit, g, r, y, n = 8) { const cs = [C.sprinkle1, C.sprinkle2, C.sprinkle3, C.mint]; for (let i = 0; i < n; i++) { const a = i * 2.4, rr = r * (0.3 + ((i * 29) % 7) / 10); const s = kit.capsule(0.03 * Math.max(1, r), 0.1 * Math.max(1, r), cs[i % 4]); s.rotation.set(Math.PI / 2, a, 0); s.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr); g.add(s); } return g; }
 export function cupcake(kit, s = 1) {
   const g = kit.group(); const cup = kit.cyl(0.42 * s, 0.32 * s, 0.45 * s, C.pink, 12); g.add(cup);
@@ -82,7 +82,7 @@ export function spoonMesh(kit, len = 4, c = C.steel) {
 export function forkMesh(kit, len = 1.4, c = C.steel) {
   const g = kit.group(); const h = kit.box(len * 0.07, len * 0.55, len * 0.04, c); g.add(h);
   const neck = kit.box(len * 0.2, len * 0.06, len * 0.04, c); neck.position.y = len * 0.55; g.add(neck);
-  for (let i = 0; i < 4; i++) { const t = kit.box(len * 0.035, len * 0.32, len * 0.035, c); t.position.set((i - 1.5) * len * 0.06, len * 0.6, 0); g.add(t); const tip = coneC(kit, len * 0.02, len * 0.06, c, 4); tip.position.set((i - 1.5) * len * 0.06, len * 0.95, 0); g.add(tip); }
+  for (let i = 0; i < 4; i++) { const t = kit.box(len * 0.035, len * 0.32, len * 0.035, c); t.position.set((i - 1.5) * len * 0.06, len * 0.6, 0); g.add(t); const tip = coneC(kit, len * 0.02, len * 0.06, c, 4); tip.position.set((i - 1.5) * len * 0.06, len * .941, 0); g.add(tip); }
   return g;
 }
 export function whiskMesh(kit, len = 1.2, c = C.steel) {
@@ -106,7 +106,16 @@ export function mitt(kit, s = 1, c = C.jam) {
   const g = kit.group(); const palm = kit.blob(0.7 * s, c, undefined, 1, 0.55, 1.15); g.add(palm);
   const thumb = kit.blob(0.28 * s, c, undefined, 1, 0.8, 1.2); thumb.position.set(0.72 * s, 0.1 * s, 0.1 * s); thumb.rotation.z = -0.5; g.add(thumb);
   const cuff = kit.cyl(0.55 * s, 0.6 * s, 0.4 * s, C.porcelain, 16); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0.35 * s, -0.85 * s); g.add(cuff);
-  for (let i = 0; i < 3; i++) { const q = kit.box(1.1 * s, 0.03 * s, 0.05 * s, C.jamDark); q.position.set(0, 0.76 * s, (i - 1) * 0.35 * s); g.add(q); }
+  // Quilt across the curved palm. A flat strip hovers over both sides.
+  for(const z of [-.35,0,.35]){
+    const seam=[];
+    for(let i=-4;i<=4;i++){
+      const x=i*.125,y=.385*(1+Math.sqrt(1-(x/.7)**2-(z/.805)**2));
+      seam.push(new THREE.Vector3(x*s,(y-.008)*s,z*s));
+    }
+    const curve=new THREE.CatmullRomCurve3(seam);
+    g.add(kit.mesh(new THREE.TubeGeometry(curve,8,.023*s,6),C.jamDark));
+  }
   return g;
 }
 export function chefHat(kit, s = 1) {

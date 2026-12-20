@@ -34,7 +34,7 @@ export const WEAPONS = [
       fx(ctx, 'ring', c, { size: 3.2, color: CYAN }); fx(ctx, 'shock', c, { count: 12, color: CYAN }); fx(ctx, 'dust', c, { count: 10 }); sfx(ctx, 'pound', c); try { ctx.camera?.shake?.(0.25, 200); } catch (e) {}
       p.model?.throwAnim?.();
     },
-    buildMesh: (kit) => { const F = SF(kit); const g = kit.group(); g.add(at(kit.cyl(0.05, 0.05, 0.9, F.m('metal'), 8), 0, -0.5, 0)); g.add(at(F.panel(0.55, 0.32, 0.32, 'navy', 0.08), 0, 0.35, 0)); for (const s of [-1, 1]) g.add(at(F.panel(0.08, 0.36, 0.36, 'accent', 0.04), s * 0.3, 0.33, 0)); g.add(at(F.glowStrip(0.5, 'glow', 0.06), 0, 0.68, 0)); return g; } }),
+    buildMesh: (kit) => { const F = SF(kit); const g = kit.group(); g.add(at(kit.cyl(0.05, 0.05, 0.9, F.m('metal'), 8), 0, -0.5, 0)); g.add(at(F.panel(0.55, 0.32, 0.32, 'navy', 0.08), 0, 0.35, 0)); for (const s of [-1, 1]) g.add(at(F.panel(0.08, 0.36, 0.36, 'accent', 0.04), s * 0.3, 0.33, 0)); g.add(at(F.glowStrip(0.5, 'glow', 0.06), 0, 0.651, 0)); return g; } }),
   defineWeapon({ id: 'star_plasma_wrench', family: 'greats', archetype: 'maul', traits: ['conductor'], franchise: S, label: 'Plasma Wrench', description: 'Mechanic\'s wrench: fast bonks that also fix crafts', kind: 'melee', sfx: 'clang', tags: ['wrench', 'tool', 'melee'],
     combo: [{ time: 0.28, active: [0.05, 0.16], range: 1.6, arcDeg: 100, damage: 1, hit: 'blunt' }, { time: 0.32, active: [0.06, 0.18], range: 1.7, arcDeg: 120, damage: 1, hit: 'blunt', knock: 3 }],
     buildMesh: (kit) => { const F = SF(kit); const g = kit.group(); g.add(at(F.panel(0.1, 0.7, 0.06, 'metal', 0.03), 0, -0.3, 0)); const h = kit.torus(0.13, 0.05, F.m('accent')); at(h, 0, 0.36, 0); g.add(h); g.add(at(F.glowStrip(0.3, 'glow', 0.04), 0, 0.1, 0.04, 0, 0, Math.PI / 2)); return g; } }),
@@ -49,9 +49,11 @@ export const WEAPONS = [
       fx(ctx, 'sparkle', _b.copy(o).addScaledVector(d, len).clone(), { count: 3, color: 0xfff1a0 });
       if (Math.random() < 0.3) sfx(ctx, 'zap', o, { volume: 0.4, pitch: 1.6 });
     },
-    buildMesh: (kit) => { const F = SF(kit); const g = kit.group(); g.add(F.panel(0.24, 0.26, 0.6, 'accent', 0.06)); const l = kit.cone(0.1, 0.25, F.m('navy'), 10); at(l, 0, 0.13, 0.42, Math.PI / 2); g.add(l); g.add(at(kit.sphere(0.05, glowMat(kit, RED)), 0, 0.08, 0.55)); g.add(at(F.panel(0.12, 0.22, 0.12, 'navy', 0.03), 0, -0.2, -0.1)); return g; } }),
+    buildMesh: (kit) => { const F = SF(kit); const g = kit.group(); g.add(F.panel(0.24, 0.26, 0.6, 'accent', 0.06)); const l = kit.cone(0.1, 0.25, F.m('navy'), 10); at(l, 0, 0.13, 0.42, Math.PI / 2); g.add(l);
+      const barrel=kit.cyl(.084,.095,.192,F.m('metal'),10);
+      at(barrel,0,.13,.244,Math.PI/2);g.add(barrel); g.add(at(kit.sphere(0.05, glowMat(kit, RED)), 0, 0.08, 0.55)); g.add(at(F.panel(0.12, 0.22, 0.12, 'navy', 0.03), 0, -0.2, -0.1)); return g; } }),
   defineWeapon({ id: 'star_freeze_foam', family: 'streams', archetype: 'froster', traits: ['soaking'], franchise: S, label: 'Freeze Foam Sprayer', description: 'Lob foam globs that harden into temporary platforms', kind: 'ranged', projectile: 'star_foam_glob', fireRate: 2, ammo: 24, sfx: 'freeze', tier: 2, tags: ['foam', 'ice', 'builder', 'platform'],
-    buildMesh: (kit) => { const F = SF(kit); const g = kit.group(); g.add(kit.capsule(0.14, 0.3, F.m('light'))); g.add(at(F.panel(0.18, 0.18, 0.5, 'navy', 0.05), 0, 0.1, 0.15)); const n = kit.cone(0.1, 0.2, glowMat(kit, 0xbff6ff), 10); n.rotation.x = Math.PI / 2; at(n, 0, 0.2, 0.45, Math.PI / 2); g.add(n); return g; } }),
+    buildMesh: (kit) => { const F = SF(kit); const g = kit.group(); g.add(kit.capsule(0.14, 0.3, F.m('light'))); g.add(at(F.panel(0.18, 0.18, 0.5, 'navy', 0.05), 0, 0.1, 0.15)); const n = kit.cone(0.1, 0.2, glowMat(kit, 0xbff6ff), 10); n.rotation.x = Math.PI / 2; at(n, 0, 0.2, 0.368, Math.PI / 2); g.add(n); return g; } }),
   // ---------------------------------------------------------------- back slot
   defineWeapon({ id: 'star_jetpack', family: 'rig', franchise: S, label: 'Squadron Jetpack', description: 'Back slot: hold jump in the air to thrust upward (fuel refills on the ground)', slot: 'back', kind: 'tool', tier: 1, tags: ['jetpack', 'fly', 'back'], tool: 'jetpack', fuel: 1.6,
     passive: (p, ctx, dt) => {
