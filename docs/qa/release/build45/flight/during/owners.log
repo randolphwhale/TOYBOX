@@ -1,0 +1,42 @@
+{"name":"down puddle","distinct":false,"merged":false,"owned":false,"drained":false,"isolated":false,"ok":false}
+{"name":"down flame","distinct":false,"merged":false,"owned":false,"drained":true,"isolated":false,"ok":false}
+{"name":"right puddle","distinct":false,"merged":false,"owned":false,"drained":false,"isolated":false,"ok":false}
+{"name":"right flame","distinct":false,"merged":false,"owned":false,"drained":true,"isolated":false,"ok":false}
+{"name":"up puddle","distinct":false,"merged":false,"owned":false,"drained":false,"isolated":false,"ok":false}
+{"name":"up flame","distinct":false,"merged":false,"owned":false,"drained":true,"isolated":false,"ok":false}
+{"cases":6,"failed":["down puddle","down flame","right puddle","right flame","up puddle","up flame"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'down puddle',
++   'down flame',
++   'right puddle',
++   'right flame',
++   'up puddle',
++   'up flame'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/owners.mjs:37:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'down puddle',
+    'down flame',
+    'right puddle',
+    'right flame',
+    'up puddle',
+    'up flame'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
