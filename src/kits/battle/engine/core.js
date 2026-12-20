@@ -1,13 +1,13 @@
 // Battle state machine: createBattle, legalActions, step (state in, choices in, events out). Pure and deterministic.
 import { MOVES } from '../data/moves.js';
 import { SPECIES } from '../data/species.js';
-import { BAG_ITEMS, BEFRIEND_TOOLS } from '../data/items.js';
+import { BAG_ITEMS, BEFRIEND_TOOLS, ITEMS } from '../data/items.js';
 import { MAJOR } from '../data/types.js';
 import { calcStats } from './pets.js';
 import { befriendGain } from './progress.js';
 import { hashSeed, rnd, rint, roll } from './rng.js';
 import {
-  setSink, emit, active, alive, abil, itemOf, hasType, grounded, speed, damage, heal, changeStats, applyStatus, cureStatus, removeTag,
+  setSink, emit, active, alive, abil, itemOf, locksMove, hasType, grounded, speed, damage, heal, changeStats, applyStatus, cureStatus, removeTag,
   clearField, faintCheck, aliveCount, benchOptions, switchIn, freshStay, effOf, statValue, consumeItem, addTag, entryAbility,
 } from './mech.js';
 import { runMove, DESPERATE } from './fx.js';
@@ -45,6 +45,10 @@ export function createBattle(cfg = {}) {
     let party = (sd.party || []).slice(0, 6);
     if (s.rules.levelCap) party = party.map((r) => (r.lvl > s.rules.levelCap ? { ...r, lvl: s.rules.levelCap, hp: null } : r));
     s.sides[n].party = party.map((r, i) => toBattlePet(r, n, i, s.sides[n]));
+    // Item moves, theft and Scout can read the actual held slot even
+    // when its passive effect is suppressed. Check items at the arena
+    // door for a no-items battle and return them untouched on export.
+    if (s.rules.noItems) for (const p of s.sides[n].party) p.item = null;
     s.sides[n].fainted = s.sides[n].party.filter((p) => p.fainted).length;
   });
   if (s.format === 'wild') s.wild = { hearts: 0, wariness: 0, side: 1 };
@@ -80,22 +84,27 @@ function trapped(s, p) {
   return false;
 }
 export function moveOptions(s, p) {
-  const st = p.stay;
-  if (st.charging) return [st.charging.mi];
-  if (st.lockIn) return [st.lockIn.mi];
-  const it = itemOf(s, p);
-  const out = [];
-  p.moves.forEach((m, i) => {
-    const mv = MOVES[m.id]; if (!mv || m.pp <= 0) return;
-    if (st.seals[m.id] > 0) return;
-    if (st.choiceLock && st.choiceLock !== m.id && p.moves.some((x) => x.id === st.choiceLock && x.pp > 0)) return;
-    if (st.encore && st.encore.move !== m.id && p.moves.some((x) => x.id === st.encore.move && x.pp > 0)) return;
-    if (p.vol.rattled && !mv.damaging) return;
-    if (it === 'chunky_vest' && !mv.damaging) return;
-    if (p.status?.id === 'chilled' && mv.pri > 0) return;
-    out.push(i);
-  });
+  const it=itemOf(s,p),out=[];
+  for(let i=0;i<p.moves.length;i++)if(!moveRestriction(s,p,i,it))out.push(i);
   return out;
+}
+// This is also the explanation shown on a disabled move card. Forced
+// continuations run automatically, even on the last PP of a charge.
+export function moveRestriction(s,p,i,it=itemOf(s,p)){
+  const st=p.stay,m=p.moves[i],mv=MOVES[m?.id];
+  if(!mv)return 'Move unavailable';
+  if(st.recharge)return 'Recovering';
+  if(st.charging)return st.charging.mi===i ? null : 'Charging';
+  if(st.lockIn)return st.lockIn.mi===i ? null : 'Locked in';
+  if(m.pp<=0)return 'Out of uses';
+  if(st.seals[m.id]>0)return 'Sealed';
+  if(locksMove(it) && st.choiceLock && st.choiceLock!==m.id &&
+      p.moves.some(x=>x.id===st.choiceLock && x.pp>0))return ITEMS[it].name;
+  if(st.encore && st.encore.move!==m.id && p.moves.some(x=>x.id===st.encore.move && x.pp>0))return 'Encore';
+  if(p.vol.rattled && !mv.damaging)return 'Rattled';
+  if(it==='chunky_vest' && !mv.damaging)return ITEMS[it].name;
+  if(p.status?.id==='chilled' && mv.pri>0)return 'Chilled';
+  return null;
 }
 export function legalActions(s, side) {
   if (!s || s.phase === 'over') return [];
@@ -111,7 +120,7 @@ export function legalActions(s, side) {
   const out = mo.length ? mo.map((index) => ({ type: 'move', index })) : [{ type: 'move', index: -1 }];
   if (!trapped(s, p)) for (const to of benchOptions(s, side)) out.push({ type: 'switch', to });
   if (!sd.wild) {
-    for (const id in sd.bag) {
+    if (!s.rules.noItems) for (const id in sd.bag) {
       if (!(sd.bag[id] > 0)) continue;
       const b = BAG_ITEMS[id];
       if (b) {
@@ -122,7 +131,8 @@ export function legalActions(s, side) {
           if (b.kind === 'revive' && q.fainted) out.push({ type: 'bag', id, target: i });
           if (b.kind === 'pp' && alive(q) && q.moves.some((m) => m.pp < m.max)) out.push({ type: 'bag', id, target: i });
         });
-      } else if (s.format === 'wild' && (BEFRIEND_TOOLS[id] || id.startsWith('treat_'))) out.push({ type: 'befriend', tool: id });
+      } else if (s.format === 'wild' && (BEFRIEND_TOOLS[id] || id.startsWith('treat_')) && befriendPreview(s,side,id).gain>0)
+        out.push({ type: 'befriend', tool: id });
     }
     if (s.format === 'wild') { if (!trapped(s, p)) out.push({ type: 'flee' }); }
   }
@@ -253,15 +263,25 @@ function useBag(s, side, a) {
   else if (b.kind === 'pp' && q) { for (const m of q.moves) m.pp = Math.min(m.max, m.pp + b.amount); emit({ t: 'msg', text: `${q.name}'s moves were refreshed.` }); }
   else if (b.kind === 'flee') { s.result = { winner: null, reason: 'flee' }; emit({ t: 'flee', side, ok: true, smoke: true }); }
 }
-function befriend(s, side, a) {
-  const sd = s.sides[side]; const w = active(s, 1 - side); if (!w || !s.wild) return;
-  const tool = a.tool; const def = BEFRIEND_TOOLS[tool.startsWith('treat_') ? 'treat_fr' : tool];
-  if (!def) return;
-  if (!def.reusable) sd.bag[tool] = Math.max(0, (sd.bag[tool] || 0) - 1);
+// This is pure. The preview and the turn use the same target, tool, status
+// and zone. Wariness affects a possible escape, never the heart prediction.
+export function befriendPreview(s,side,tool) {
+  const w = active(s,1-side);
+  if (!w || !s.wild || s.rules.noItems || s.rules.storageFull || !(s.sides[side].bag[tool]>0))
+    return {gain:0};
+  const def = BEFRIEND_TOOLS[tool.startsWith('treat_') ? 'treat_fr' : tool];
+  if (!def) return {gain:0};
   const sp = SPECIES[w.species];
   const fav = tool.startsWith('treat_') && sp.favouriteFood === 'pal_' + tool;
   const gain = befriendGain({ tool, species: w.species, hp: w.hp, maxHp: w.maxHp, status: !!w.status, favourite: fav, netBonus: w.status?.id === 'dozing' || !!w.vol.snared || !!w.tags.tangled, seenLine: s.rules.seenLine || 0, zone: s.rules.befriend || 'normal', questOk: s.rules.questOk });
-  s.wild.hearts = Math.min(3, s.wild.hearts + gain);
+  return {gain,favourite:fav,reusable:!!def.reusable,hearts:Math.min(3,s.wild.hearts+gain)};
+}
+function befriend(s, side, a) {
+  const sd=s.sides[side], w=active(s,1-side), tool=a.tool;
+  const {gain,favourite:fav,reusable,hearts}=befriendPreview(s,side,tool);
+  if (!(gain>0)) return;
+  if (!reusable) sd.bag[tool]--;
+  s.wild.hearts=hearts;
   const done = s.wild.hearts >= 3;
   emit({ t: 'befriend', tool, gain, hearts: s.wild.hearts, done, favourite: fav });
   if (done) { s.result = { winner: side, reason: 'befriend', uid: w.uid, species: w.species }; return; }
@@ -375,7 +395,6 @@ function endTurn(s) {
   afterReplace(s);
 }
 function afterReplace(s) { s.phase = 'choose'; s.need = []; s.queue = []; }
-import { ITEMS } from '../data/items.js';
 const itemGroup = (id) => ITEMS[id]?.group;
 
 export const needs = (s) => s.need || [];
@@ -384,7 +403,7 @@ export const activePet = (s, side) => active(s, side);
 export function exportParty(s, side) {
   return s.sides[side].party.map((p) => ({
     uid: p.uid, species: p.species, hp: p.fainted ? 0 : p.hp, status: p.status ? p.status.id : null,
-    moves: p.moves.map((m) => ({ id: m.id, pp: m.pp })), item: p.item, itemStart: p.itemStart, entered: p.entered, fainted: p.fainted,
+    moves: p.moves.map((m) => ({ id: m.id, pp: m.pp })), item: s.rules.noItems ? p.itemStart : p.item, itemStart: p.itemStart, entered: p.entered, fainted: p.fainted,
   }));
 }
 export function effectivenessHint(s, side, moveIndex) {

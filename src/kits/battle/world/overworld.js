@@ -14,6 +14,10 @@ import * as THREE from 'three';
 import { makeIcons } from '../../../systems/stealth.js';
 import { npcHub, lockInput } from '../../../systems/npc.js';
 import { animatePet, disposePet } from './petModel.js';
+import { makeTrail } from './walker.js';
+import { createSearch } from './search.js';
+import { bedRest } from './rest.js';
+import { kartPassenger, supportsPassenger } from './passenger.js';
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
 const num = (v, d) => (v === '' || v == null || !Number.isFinite(+v) ? d : +v);
@@ -194,9 +198,9 @@ export function attachOverworld(ctx, B) {
           } else { randomPoint(R.goal); R.wait = 1 + rand() * 3; }
           if ((R.gyT -= dt) <= 0) { R.gyT = 0.25; const y = groundY(R.pos.x, R.pos.z, R.pos.y + 1); if (Number.isFinite(y)) R.gy = y; }
           R.pos.y += (R.gy - R.pos.y) * Math.min(1, dt * 10);
-          R.m.position.copy(R.pos); R.m.position.y += Math.abs(Math.sin(R.t * 9)) * (d > 0.3 && R.wait <= 0 ? 0.08 : 0); R.m.rotation.y = R.yaw; R.m.scale.setScalar(R.sc);
+          R.m.position.copy(R.pos); R.m.rotation.y = R.yaw; R.m.scale.setScalar(R.sc);
           R.m.visible = !(B.active && B.current?.spec?.entity === R);
-          animatePet(R.m, R.t, dt, R.stun > 0 ? 'sleep' : 'idle');
+          animatePet(R.m,R.t,dt,R.stun>0?'sleep':d>.3 && R.wait<=0?'walk':'idle');
         }
       } else if (style === 'rustle') {
         if ((C.spawnT -= dt) <= 0) { C.spawnT = 1.6 + rand() * 1.6; if (table.length && C.rustles.length < Math.max(1, Math.ceil(density / 2))) spawnRustle(); }
@@ -262,7 +266,10 @@ export function attachOverworld(ctx, B) {
         if (guest) list = [{species: guest.id, level: Math.max(1, level - 1)}, ...list.filter(x => x.species !== guest.id).slice(-5)];
       }
       const recs = list.map((x) => B.makePet(x.species, Math.max(1, x.level))).filter(Boolean);
-      if (repeat() && !alternate.length) for (const r of recs) { try { E.gainXp(r, E.xpNeed(r.lvl) * 2, { cap: 50 }); } catch (e) {} }
+      if (repeat() && !alternate.length) for (const r of recs) {
+        const growth=B.training.progress(r);
+        E.gainXp(r,E.xpNeed(r.lvl,growth.curve)*2,growth);
+      }
       return recs;
     };
     T.battleField = () => { if (repeat() && sky) return { sky, turns: 8 }; if (!T.isLeader || P.gimmick === false) return null; const cap = (E.CAPTAINS || []).find((c) => c.type === lc(P.type)); const g = cap?.gimmick || {}; return g.sky || g.ground ? { sky: g.sky, ground: g.ground, turns: 8 } : null; };
@@ -361,76 +368,113 @@ export function attachOverworld(ctx, B) {
   B.pedestalPets = (e, ids, at) => {
     const ms = ids.map((id, i) => {
       const m = B.buildPet(id, { scale: 0.9 }); if (!m) return null;
-      const p = at(i); m.position.copy(p); m.rotation.y = e.yaw; scene()?.add(m); return { m, id, t: i * 1.3, mood: 'idle' };
+      m.name = 'battle-starter-preview';
+      m.position.copy(at(i)); m.rotation.y = e.yaw; scene()?.add(m); return { m, i, t: i * 1.3 };
     });
     const api = {
-      step(dt) { for (const x of ms) if (x) { x.t += dt; animatePet(x.m, x.t, dt, x.mood); } },
-      happy(i) { const x = ms[i]; if (x) { x.mood = 'happy'; setTimeout(() => { x.mood = 'idle'; }, 1500); } },
+      step(dt) {
+        for (const x of ms) if (x) {
+          x.m.position.copy(at(x.i)); x.m.rotation.y = e.yaw;
+          x.t += dt; animatePet(x.m, x.t, dt, 'idle');
+        }
+      },
       remove(i) { const x = ms[i]; if (x) { disposePet(x.m); ms[i] = null; } },
       dispose() { for (let i = 0; i < ms.length; i++) api.remove(i); },
     };
     return api;
   };
-  B.staticPet = (e, species, scale = 1) => {
-    const m = B.buildPet(species, { scale }); if (!m) return null;
+  B.staticPet = (e, species, scale=1, shimmer=false) => {
+    const m = B.buildPet(species, { scale,shimmer }); if (!m) return null;
     m.position.copy(e.pos); m.rotation.y = e.yaw; scene()?.add(m);
     let t = 0;
     return { m, step(dt, mood = 'idle') { t += dt; m.position.copy(e.pos); m.rotation.y = e.yaw; animatePet(m, t, dt, mood); }, hide(v) { m.visible = !v; }, dispose() { disposePet(m); } };
   };
-  // Retrace the player's path through corners and jumps. Reuse the ring so a
-  // walking companion never allocates waypoints or needs a physics body.
-  const trail = Array.from({ length: 24 }, () => new THREE.Vector3());
-  const target = new THREE.Vector3();
-  let head = 0, samples = 0, companion = null, lead = '', clock = 0;
-  const prevUpdate = B.update;
-  B.update = (dt) => {
+  const trail=makeTrail(ctx), search=createSearch(ctx,B), rest=bedRest(ctx,B);
+  const passenger=kartPassenger(ctx);
+  B.restAtBed=rest.begin;
+  let companion=null, lead='', clock=0, departure=null;
+  B.departPedestal=(pet,from)=>{
+    if(pet === B.walker())departure={uid:pet.uid,from:from.clone(),to:new THREE.Vector3(),age:0};
+  };
+  function hideWalker() {
+    passenger.release();rest.cancel();departure=null;
+    search.forget();
+    if (companion?.visible) { companion.visible=false; trail.reset(); }
+  }
+  const prevUpdate=B.update;
+  B.update=dt=>{
     prevUpdate(dt);
-    const p = player(), pet = B.store.party[0];
-    if (!pet || !p || p.mounted || B.active || ctx.cutscene || !scene()) {
-      if (companion) companion.visible = false;
-      samples = 0;
+    const p=player(), pet=B.walker();
+    const active=p && !p.hiddenExt && !B.active && !ctx.cutscene;
+    const mount=active && p.mounted;
+    B.onFoot(active && !mount && !ctx.paused && !B.panel?p:null,trail,dt);
+    if (!pet || !active || !scene() ||
+      (mount && (!B.training.profile(pet.species).kartRide || !supportsPassenger(mount)))) {
+      hideWalker();
+      if(!pet && companion){ disposePet(companion);companion=null;lead=''; }
       return;
     }
-    const key = pet.species + (pet.shimmer ? ':shine' : '');
-    if (lead !== key) {
-      disposePet(companion);
-      lead = key;
-      companion = B.buildPet(pet.species, { shimmer: pet.shimmer, scale: 0.75 });
-      if (companion) { companion.name = 'battle-companion'; scene().add(companion); }
-      samples = 0;
+    if(passenger.active && !mount)passenger.release();
+    const pal=B.activePalFor(pet);
+    if(pal){
+      // Keep the Pal's combat, commands and locomotion. The same walker
+      // can point out a find without growing an extra body to do it.
+      if(passenger.active || companion?.visible)hideWalker();
+      departure=null;
+      if(mount || pal.ko>0 || pal.evo)search.forget();
+      else search.update(p,pal.object3D,pet,dt);
+      return;
     }
-    if (!companion) return;
-    const m = companion, yaw = p.yaw || 0;
-    if (!samples || trail[head].distanceToSquared(p.pos) > 36) {
-      samples = 1;
-      trail[head].copy(p.pos);
-      m.position.copy(p.pos);
-      m.position.x += Math.cos(yaw) * 0.95 - Math.sin(yaw) * 1.15;
-      m.position.z -= Math.sin(yaw) * 0.95 + Math.cos(yaw) * 1.15;
-      const floor = groundY(m.position.x, m.position.z, p.pos.y);
-      if (Number.isFinite(floor) && Math.abs(floor - p.pos.y) < 1) m.position.y = floor;
-      m.rotation.y = yaw;
-      target.copy(m.position);
+    const key=pet.species+(pet.shimmer?':shine':'');
+    if (lead!==key) {
+      passenger.release();search.forget();disposePet(companion);lead=key;trail.reset();
+      companion=B.buildPet(pet.species,{shimmer:pet.shimmer,scale:.75});
+      if(companion){companion.name='battle-companion';scene().add(companion)}
     }
-    m.visible = true;
-    if (trail[head].distanceToSquared(p.pos) >= 0.01) {
-      head = (head + 1) % trail.length;
-      trail[head].copy(p.pos);
-      samples = Math.min(samples + 1, trail.length);
+    if(!companion)return;
+    companion.userData.walkUid=pet.uid;
+    companion.userData.walkName=pet.nickname || B.speciesFor(pet.species)?.name;
+    if(mount){
+      if(!passenger.active){search.forget();rest.cancel();trail.reset();departure=null}
+      passenger.ride(companion,mount,ctx.paused?0:dt);
+      return;
     }
-    for (let i = 1; i < samples; i++) {
-      const v = trail[(head + trail.length - i) % trail.length];
-      if (v.distanceToSquared(p.pos) >= 1.65) { target.copy(v); break; }
+    if(rest.active){
+      search.forget();trail.reset();departure=null;
+      if(rest.step(p,companion,pet,dt))return;
+      if(companion.visible)B.departPedestal(pet,companion.position);
     }
-    const dx = target.x - m.position.x, dz = target.z - m.position.z;
-    const moving = dx * dx + dz * dz > 0.0025;
-    const turn = Math.atan2(moving ? dx : p.pos.x - m.position.x, moving ? dz : p.pos.z - m.position.z) - m.rotation.y;
-    m.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 12);
-    m.position.lerp(target, 1 - Math.exp(-14 * dt));
-    clock += dt;
-    animatePet(m, clock, dt, moving ? 'happy' : pet.hp <= 0 ? 'sleep' : 'idle');
+    // The hop is presentation only. Trailing still samples real support
+    // positions, including moving decks and a changed gravity frame.
+    if(departure?.uid!==pet.uid)departure=null;
+    if(departure?.age)companion.position.copy(departure.to);
+    const moving=trail.follow(p,companion,dt);
+    if(departure) {
+      const d=departure;
+      d.to.copy(companion.position);
+      d.age+=dt;
+      if(!companion.visible || d.age>=.48 || d.to.distanceToSquared(d.from)>49)departure=null;
+      else {
+        const phase=d.age/.48;
+        _v.set(0,Math.sin(phase*Math.PI)*.72,0);
+        if(p.gravityFrame?.q)_v.applyQuaternion(p.gravityFrame.q);
+        companion.position.lerpVectors(d.from,d.to,phase).add(_v);
+      }
+    }
+    if(!departure)search.update(p,companion,pet,dt);
+    if(companion.visible){
+      clock+=dt;
+      const rig=companion.userData.pet?.rig;
+      const aerial=rig?.floats || rig?.wings?.length;
+      animatePet(companion,clock,dt,moving?'walk':'idle');
+      if(aerial && moving)rig.bob.position.y+=.1+.04*Math.sin(clock*8);
+    }
   };
+  for(const name of ['battleStart','respawn']) {
+    const off=ctx.events?.on?.(name,hideWalker);
+    if(typeof off==='function')extras.add(off);
+  }
   const prevDispose = B.dispose;
-  B.dispose = () => { disposePet(companion); for (const C of [...zones]) C.dispose(); for (const C of [...trainers]) C.dispose(); for (const off of extras) off(); extras.clear(); icons.dispose(); prevDispose(); };
+  B.dispose = () => { passenger.release();rest.cancel();search.dispose();disposePet(companion); for (const C of [...zones]) C.dispose(); for (const C of [...trainers]) C.dispose(); for (const off of extras) off(); extras.clear(); icons.dispose(); prevDispose(); };
   return B;
 }

@@ -307,7 +307,16 @@ class Director {
     this.t = 0; this.active = true; this._idx = -1; this._blendT = 0; this._waitKey = false; this._holdSkip = 0; this._shake = 0; this._fade = 0;
     this._ev = { signals: 0, sounds: 0, screen: 0, words: -1, actorEv: new Set() };
     this._lb = opts.letterbox !== false;
-    if (cam) { this._fov0 = cam.fov || 60; this.fov = this._fov0; this._start.pos.copy(cam.position); cam.getWorldDirection(_a); this._start.look.copy(cam.position).addScaledVector(_a, 10); this._start.fov = this._fov0; }
+    if (cam) {
+      // A battle reward can start a scene while the arena is wiping out.
+      // Blend from the playable camera, never the temporary battle lens.
+      const base=this.ctx.battle?.stage?.cameraBase;
+      this._fov0=base?.fov || cam.fov || 60;this.fov=this._fov0;
+      this._start.pos.copy(base?.pos || cam.position);
+      if(base)_a.set(0,0,-1).applyQuaternion(base.q);
+      else cam.getWorldDirection(_a);
+      this._start.look.copy(this._start.pos).addScaledVector(_a,10);this._start.fov=this._fov0;
+    }
     this.ctx.cutscene = C.shots.length > 0; this._camOwned = C.shots.length > 0;
     this._initActors();
     const ui = cutsceneUI();
@@ -316,7 +325,7 @@ class Director {
     ui.skipHint(!!opts.skippable && opts.lockControls !== false);
     try { this.ctx.audio?.play?.('whoosh', { pitch: 0.7 }); } catch (e) {}
     try { this.ctx.events?.emit?.('cutscene', { name: this.name, start: true }); } catch (e) {}
-    if (cam && this._camOwned) this.apply(0);
+    if (cam && this._camOwned && !this.ctx.battle?.stage?.open) this.apply(0);
     return true;
   }
   // actors: resolve targets now, remember their pose; frozen while their track drives them

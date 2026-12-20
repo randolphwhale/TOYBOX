@@ -17,7 +17,7 @@ export async function editCampaign(game, save) {
     for (const { q, where } of rows) if (where !== 'Campaign') external.push({...q, where});
   }
   const data = {
-    external, catalog,
+    external, catalog, balance:game.options.balance,
     draft: { ...structuredClone(rpgDefaults(game)), quests: structuredClone(game.story.quests || []) },
     level: { parts: allLevelIds(game).flatMap(id => areaParts(getLevel(game, id) || {parts:[]})) }
   };

@@ -595,6 +595,8 @@ const defs = [
       name: T('Name', '', 'Empty = the companion\'s own name'),
       look: S('Palette', ['', ...STYLE_OPTS], '', 'Empty = their own colours'),
       key: T('Companion key', '', 'Use a unique name such as bram in Story paths. The same key in another level identifies the returning companion. Blank uses this placement ID.'),
+      training: S('Training', ['inherit','classic','choose','steady','drive','tempo','craft'], 'inherit', 'Use game or area rules, classic bond only, player choice or one fixed practice. Travels with this companion.'),
+      xpShare: N('XP share', -1, -1, 2, .05, '−1 inherits from the area. 0 gives none. 1 gives the full award. Travels with this companion.'),
       cost: N('Price (sparks)', 0, 0, 999, 5, 'Sparks to hire them (0 = joins for free)'),
       minLevel: N('Needs level', 0, 0, 50, 1, 'Joins only heroes of this level or more'),
       wander: N('Wander radius', 1.5, 0, 10, 0.5, 'How far they stroll before joining'),

@@ -84,7 +84,7 @@ export const CSS = `
 .rpg-book .xpbar{height:10px;border-radius:5px;background:#e6dcc4;overflow:hidden;margin-top:4px}.rpg-book .xpbar i{display:block;height:100%;background:linear-gradient(90deg,#4dc8ff,#8f7bff)}
 .rpg-book .stat{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:12px}
 .rpg-book .stat:hover,.rpg-book .stat:has(.tb-navfocus){background:#f6efdc}
-.rpg-book .stat .nm{font-weight:900;width:58px}
+.rpg-book .stat .nm{font-weight:900;width:58px;overflow-wrap:anywhere}
 .rpg-book .stat .v{font-weight:900;font-size:18px;width:34px;text-align:right}
 .rpg-book .stat .tip{flex:1;font-size:12px;color:#6a6a7a;line-height:1.2}
 .rpg-book .stat button{border:0;background:none;padding:0;cursor:pointer;line-height:0;border-radius:50%}
@@ -123,7 +123,15 @@ export const CSS = `
 .rpg-book .mapwrap canvas{position:absolute;inset:0;width:100%;height:100%}
 .rpg-book .legend{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800}
 .rpg-book .legend span{display:flex;align-items:center;gap:6px}
-.rpg-book .party{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rpg-book .party{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr));gap:10px}
+.rpg-book .pal .grow{min-width:0;overflow-wrap:anywhere}
+.rpg-book .xpRates{color:#575e79;font-weight:650;font-size:12px;margin:4px 0;line-height:1.45}
+.rpg-book .practice{background:#eef5fb;border-radius:14px;padding:9px;margin:8px 0;font-size:13px}
+.rpg-book .practice button{display:block;width:100%;background:white;color:#314568;border:1px solid #b9cfe8;text-align:left;border-radius:9px;padding:6px 8px;font:600 12px/1.35 var(--font,system-ui);margin-top:6px;cursor:pointer}
+.rpg-book .practice button[aria-pressed=true]{background:#305db7;border-color:#223882;color:#fff}
+.rpg-book .practice button[aria-pressed=true] b:before{content:'✓ '}
+.rpg-book .practice button:hover{border-color:#305db7}
+@media(max-width:740px){.rpg-book .pal .av{display:none!important}.rpg-book .pane:has(.who){flex-direction:column}.rpg-book .pane:has(.who)>.col{width:100%!important;flex:none}}
 .rpg-book .pal{display:flex;gap:10px;align-items:flex-start}
 .rpg-book .pal .av{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:none}
 .rpg-book .hearts{color:#ff5a8a;letter-spacing:2px}

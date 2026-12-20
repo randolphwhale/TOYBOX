@@ -12,6 +12,7 @@ import { stepSentence } from '../../kits/rpg/data/quests.js';
 import { SKILL_NODES, SKILL_HEROES, BRANCHES, CAPSTONE_LEVEL } from '../../kits/rpg/data/skills.js';
 import { ROLES, bondRank } from '../../kits/rpg/data/companions.js';
 import { getHero } from '../../systems/heroes.js';
+import { PRACTICE, XP_SOURCES } from '../../kits/rpg/data/advancement.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -54,10 +55,10 @@ export function openBook(ctx, rpg, o = {}) {
     const d = rpg.derived(); const hero = getHero(rpg.heroId());
     const need = rpg.xpNext;
     const left = `<div class="col" style="width:46%"><div class="card who"><div class="lvbig"><small>LEVEL</small><b>${S.lvl}</b></div><div class="grow"><h2>${esc(hero?.name || 'Hero')}</h2>
-      <div style="font-size:12.5px;font-weight:800;color:#6a6a7a">${S.lvl >= rpg.cfg.cap ? 'Max level!' : `${S.xp} / ${need} XP to level ${S.lvl + 1}`}</div><div class="xpbar"><i style="width:${S.lvl >= rpg.cfg.cap ? 100 : Math.round((S.xp / need) * 100)}%"></i></div>
+      <div style="font-size:12.5px;font-weight:800;color:#6a6a7a">${S.lvl >= rpg.cfg.cap ? 'Max level!' : `${S.xp} / ${need} XP to level ${S.lvl + 1}`}</div><div class="xpbar"><i style="width:${S.lvl >= rpg.cfg.cap ? 100 : Math.min(100,Math.round((S.xp / need) * 100))}%"></i></div>
       <div style="font-size:12.5px;font-weight:800;margin-top:4px">HP ${Math.ceil(rpg.hp)} / ${rpg.maxHp}${S.pts ? ` · <span style="color:#d0306a">${S.pts} stat point${S.pts > 1 ? 's' : ''} to spend</span>` : ''}</div></div></div>
-      <div class="card"><h3>${icon('star', 14)}Stats</h3>${STAT_IDS.map((s) => { const base = 3 + (S.alloc[s] || 0); const fin = rpg.stat(s); const bonus = fin - base;
-        return `<div class="stat">${icon(STATS[s].icon, 22)}<span class="nm" style="color:${STATS[s].color}">${esc(rpg.statLabel(s))}</span><span class="v">${fin}</span><span class="tip">${esc(STATS[s].tip)}${bonus ? ` <b style="color:${bonus > 0 ? '#2a8a4a' : '#c0303a'}">(${bonus > 0 ? '+' : ''}${bonus} gear/skills)</b>` : ''}</span><button data-alloc="${s}" title="Spend a point on ${esc(STATS[s].label)}" ${S.pts ? '' : 'disabled'}>${icon('plus', 24)}</button></div>`; }).join('')}
+      <div class="card"><h3>${icon('star', 14)}Stats</h3>${STAT_IDS.map((s) => { const {base,bought,cost,limit,reason} = rpg.attribute(s); const fin = rpg.stat(s); const bonus = fin - base - bought;
+        return `<div class="stat">${icon(STATS[s].icon, 22)}<span class="nm" style="color:${STATS[s].color}">${esc(rpg.statLabel(s))}</span><span class="v">${fin}</span><span class="tip">${esc(STATS[s].tip)}<br><b>Base ${base} · +${bought}${limit == null ? '' : ' / '+limit} bought${cost===1?'':' · Cost '+cost}</b>${bonus ? ` <b style="color:${bonus > 0 ? '#2a8a4a' : '#c0303a'}">(${bonus > 0 ? '+' : ''}${bonus} bonus)</b>` : ''}</span><button data-alloc="${s}" aria-label="Raise ${esc(rpg.statLabel(s))} for ${cost} stat point${cost===1?'':'s'}" title="${esc(reason||('Raise '+rpg.statLabel(s)+' · Cost '+cost))}" ${reason ? 'disabled' : ''}>${icon('plus', 24)}</button></div>`; }).join('')}
       <div style="display:flex;justify-content:flex-end;margin-top:4px"><button class="b s" data-act="resetStats">Take back stat points</button></div></div></div>`;
     const eq = ctx.equipment;
     const slotRows = [['hand', 'Hand', eq?.active], ['back', 'Back', eq?.back], ...SLOTS.map((sl) => [sl.id, sl.label, S.equip[sl.id]])].map(([id, label, v]) => {
@@ -74,7 +75,7 @@ export function openBook(ctx, rpg, o = {}) {
       <div>Max HP<b>${d.maxHp}</b></div><div>Defence<b>${d.defence}</b></div><div>Dodge<b>${pct(d.dodge)}</b></div>
       <div>Melee<b>x${d.melee.toFixed(2)}</b></div><div>Ranged<b>x${d.ranged.toFixed(2)}</b></div><div>Spells<b>x${d.spell.toFixed(2)}</b></div>
       <div>Stomps<b>x${d.move.toFixed(2)}</b></div><div>Crit<b>${pct(d.crit)}</b></div><div>Crit hit<b>x${d.critDmg.toFixed(2)}</b></div>
-      <div>Luck<b>${d.luck}</b></div><div>XP gain<b>x${d.xp.toFixed(2)}</b></div><div>Regen<b>${d.regen ? d.regen + '/s' : '-'}</b></div></div></div></div>`;
+      <div>Luck<b>${d.luck}</b></div><div>Base XP<b>×${rpg.xpRate().toFixed(2)}</b></div><div>Regen<b>${d.regen ? d.regen + '/s' : '-'}</b></div></div><p class="xpRates">${S.lvl>=rpg.cfg.cap?'Level cap here':Object.values(XP_SOURCES).map((label,i)=>label+' ×'+rpg.xpRate(['defeat','quest','loot','rule'][i]).toFixed(2)).join(' · ')}</p></div></div>`;
     pane.innerHTML = left + right;
     verbs.f = S.pts ? 'spend point' : null;
   }
@@ -130,7 +131,7 @@ export function openBook(ctx, rpg, o = {}) {
       const more = !branched && state === 'active' ? def.steps.length - qs.i - 1 : 0;
       const choice = rpg.curStep(st.quest)?.type === 'choice';
       const pending = choice && rpg.availableReplies(st.quest).length > 0;
-      const r = def.rewards; const rw = [r.xp && `${r.xp} XP`, r.sparks && `${r.sparks} Sparks`, ...(r.items || []).map((i) => `${itemInfo(i.id)?.label || i.id}${i.n > 1 ? ' x' + i.n : ''}`), r.table && 'a treasure roll', r.gear && 'a piece of gear', r.skill && `${r.skill} skill point`, r.stat && `${r.stat} stat points`].filter(Boolean);
+      const r = def.rewards; const rw = [r.xp && (state==='done'?(qs?.paidXp!=null?qs.paidXp+' XP':r.xp+' base XP'):rpg.questXp(r.xp)+' XP at current rates'), r.sparks && `${r.sparks} Sparks`, ...(r.items || []).map((i) => `${itemInfo(i.id)?.label || i.id}${i.n > 1 ? ' x' + i.n : ''}`), r.table && 'a treasure roll', r.gear && 'a piece of gear', r.skill && `${r.skill} skill point`, r.stat && `${r.stat} stat points`].filter(Boolean);
       detail = `<div class="detail"><h4>${icon('scroll', 22)}${esc(def.name)}</h4>${def.giver ? `<div style="font-weight:800;color:#6a6a7a">From ${esc(def.giver)}</div>` : ''}<p>${esc(def.summary)}</p>${steps}${more > 0 ? `<div class="qstep" style="color:#8a7a5a">${icon('lock', 18)}${more} more step${more > 1 ? 's' : ''}…</div>` : ''}
         ${rw.length ? `<p><b>Reward:</b> ${esc(rw.join(', '))}</p>` : ''}${state === 'active' ? `<button class="b" data-track="${esc(st.quest)}">${S.tracked === st.quest ? '✔ Tracked' : 'Track this quest'}</button>` : ''}${state === 'none' ? '<p style="color:#6a6a7a"><i>Find who offers it.</i></p>' : ''}</div>`;
       if (pending) detail += '<button class="b" style="margin-top:12px" data-answer="' + esc(st.quest) + '">Answer now</button>';
@@ -202,15 +203,38 @@ export function openBook(ctx, rpg, o = {}) {
     if (p) { g.save(); g.translate(X(p.pos.x), Z(p.pos.z)); g.rotate(-(p.yaw || 0) + Math.PI); g.fillStyle = '#ffd23f'; g.strokeStyle = '#5a3a00'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   }
   // ---------------------------------------------------------------- Party
+  function trainingPanel(c,i) {
+    const t=rpg.practice(c);
+    const progress=(Math.floor(c.xp||0))+(t.next?' / '+t.next:'')+' XP · '+Math.round(t.share*100)+'% share';
+    if(!t.active)return '<p class="xpRates">'+progress+'</p>';
+    const options=Object.entries(PRACTICE).map(([id,row])=>
+      '<button data-practice="'+id+'" data-member="'+i+'" aria-pressed="'+String(id===t.style)+'" aria-label="'+esc(c.rec.name+' · '+row.name+' · '+row.help)+'">'+
+      '<b>'+row.name+'</b> '+row.help+'</button>').join('');
+    return '<section class="practice"><b>Training '+t.rank+' · '+PRACTICE[t.style].name+'</b><p class="xpRates">'+progress+'</p>'+
+      (t.select?options:PRACTICE[t.style].help)+'</section>';
+  }
+  function skillText(c) {
+    const s=rpg.practice(c).skill, dmg=rpg.compDamage(c,true)*10;
+    const what={
+      bruiser:'Deals about '+Math.round(dmg*2.2)+' damage within 3.5 m.',
+      ranger:'Hits all foes within 12 m for about '+Math.round(dmg*1.4)+' damage.',
+      tinker:'Deals about '+Math.round(dmg*3.5)+' damage within 4 m.',
+      bard:'+30% damage and +5 defence for '+12*s+' s.',
+      scout:'Reveals '+50*s+' m of the map and pins every chest.',
+      mender:'Restores '+Math.round(40*s)+'% of your max HP.'
+    };
+    const cooldown=ROLES[c.role].skill.cd*rpg.derived().cooldown*rpg.practice(c).wait;
+    return what[c.role]+' Cooldown '+cooldown.toFixed(1)+' s.';
+  }
   function renderParty() {
     const cs = R.companions;
     const cards = cs.map((c, i) => { const role = ROLES[c.role]; const rank = bondRank(c.bond || 0);
       return `<div class="card pal"><div class="av" style="background:${['#ffd6d6', '#d6ecff', '#d8f8de', '#fff0c4', '#efe0ff', '#ffe0f0'][i % 6]}">${icon(c.role === 'bruiser' ? 'shield' : c.role === 'ranger' ? 'target' : c.role === 'mender' ? 'potion' : c.role === 'tinker' ? 'bomb' : c.role === 'scout' ? 'map' : 'star', 34)}</div>
         <div class="grow"><h4 style="margin:0;font-size:17px">${esc(c.rec.name)}</h4><div style="font-weight:800;color:#6a6a7a">${esc(role.label)} · bond <span class="hearts">${'♥'.repeat(rank)}${'♡'.repeat(5 - rank)}</span></div>
-        <p style="margin:4px 0;font-size:12.5px">${esc(role.text)}</p><p style="margin:0;font-size:12.5px"><b>${esc(role.skill.label)}</b>: ${esc(role.skill.text)} ${c.cd > 0 ? `<i>(ready in ${Math.ceil(c.cd)} s)</i>` : '<b style="color:#2a8a4a">Ready</b>'}</p>
-        <p style="margin:4px 0 0;font-size:12px;color:#6a6a7a">Hits for about ${Math.round(rpg.compDamage(c) * 10)} · ${esc(c.arch.blurb)}</p>
+        <p style="margin:4px 0;font-size:12.5px">${esc(role.text)}</p><p style="margin:0;font-size:12.5px"><b>${esc(role.skill.label)}</b>: ${esc(skillText(c))} ${c.cd > 0 ? `<i>(ready in ${Math.ceil(c.cd)} s)</i>` : '<b style="color:#2a8a4a">Ready</b>'}</p>
+        <p style="margin:4px 0 0;font-size:12px;color:#6a6a7a">Hits for about ${Math.round(rpg.compDamage(c) * 10)} · ${esc(c.arch.blurb)}</p>${trainingPanel(c,i)}
         <div style="margin-top:6px"><button class="b r" data-dismiss="${i}">Part ways</button></div></div></div>`; }).join('');
-    pane.innerHTML = `<div class="col grow"><div class="card"><h3>${icon('people', 14)}Party · ${cs.length} / 2</h3><div style="font-size:12.5px;font-weight:700;color:#6a6a7a">Companions follow you, fight by their role and use their skill when a fight starts (Pep Whistle: right now). They catch up by themselves if you leave them behind, and share 70% of your XP.</div></div>
+    pane.innerHTML = `<div class="col grow"><div class="card"><h3>${icon('people', 14)}Party · ${cs.length} / 2</h3><div style="font-size:12.5px;font-weight:700;color:#6a6a7a">Companions fight by role and catch up when you move ahead. A Pep Whistle readies their skills. Each training rank after the first adds 4% to regular hits and cuts 2% from the skill cooldown.</div></div>
       ${cs.length ? `<div class="party">${cards}</div>` : '<div class="empty">No companions yet. Look for a Companion Recruit (a townsfolk with a banner) and ask them to join.</div>'}</div>`;
     verbs.x = cs.length ? 'part ways' : null;
   }
@@ -219,7 +243,7 @@ export function openBook(ctx, rpg, o = {}) {
     if (!t) return;
     const d = t.dataset;
     if (d.tab) { st.tab = d.tab; st.sel = null; render(); nav?.focus(tabsEl.querySelector('button.on')); return; }
-    if (d.alloc) { if (!rpg.allocate(d.alloc)) say('No stat points to spend'); render(); return; }
+    if (d.alloc) { if (!rpg.allocate(d.alloc)) say(rpg.attribute(d.alloc)?.reason || 'No stat points to spend'); render(); return; }
     if (d.act === 'resetStats') { const n = rpg.resetStats(); say(n ? `Took back ${n} point${n > 1 ? 's' : ''}` : 'No points spent yet'); render(); return; }
     if (d.act === 'respec') { const n = rpg.respec(); say(`Refunded ${n} skill point${n === 1 ? '' : 's'}`); render(); return; }
     if (d.act === 'centre') { st.map.cx = null; st.map.zoom = 1.6; drawMap(); return; }
@@ -239,6 +263,7 @@ export function openBook(ctx, rpg, o = {}) {
     if (d.answer) { if (rpg.resumeChoice(d.answer)) close(); return; }
     if (d.track) { rpg.track(d.track); render(); return; }
     if (d.travel != null) { const s = rpg.pins().filter((p) => p.kind === 'signpost')[+d.travel]; if (s && rpg.travelTo(s.ref)) close(); return; }
+    if (d.practice) { if(rpg.choosePractice(R.companions[+d.member],d.practice)) render(); return; }
     if (d.dismiss != null) { rpg.dismiss(+d.dismiss); render(); return; }
     if (t.classList.contains('x')) close();
   }

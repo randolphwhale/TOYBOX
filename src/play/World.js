@@ -59,7 +59,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 //     run around every actor's onHit (see play/Actor.js installHitDispatch; elements + stealth register here).
 //   * ctx.targetProvider: null | (enemy) => target-like {pos, dead, ...} | null. Actor.getTarget() (and so EnemyBase.plr(),
 //     Actor.dirToPlayer / distToPlayer / facePlayer) asks it for enemies; ctx.teams installs it.
-//   * ctx.paused (get/set): true while a dialogue / shop panel is open (ctx.events 'dialogue' {open}) or when set by code.
+//   * ctx.paused (get/set): true during a battle, while a dialogue / shop panel is open (ctx.events 'dialogue' {open}) or when set by code.
 //     Paused entities (isEnemy / isProjectile / isPal / pausable:true; opt out with pausable:false) skip update() and actor
 //     contacts; the player, NPCs, mechanisms and the dialogue camera keep running.
 //   * W5: ctx.bossBar.show(name, hp, max, {color,id,entity}) / update(hp, max?) / hide(); emits ctx.events 'bossbar'
@@ -397,7 +397,7 @@ export class World {
       tick: 0, rng: createRng(this._seed()), motion: null, rules: null, water: null, save: null,
       setActive: (e, on, o) => this.setEntityActive(e, on, o),
     };
-    Object.defineProperty(ctx, 'paused', { get: () => self._pauseFlag || self._dlgOpen, set: (v) => { self._pauseFlag = !!v; }, configurable: true, enumerable: true });
+    Object.defineProperty(ctx, 'paused', { get: () => self._pauseFlag || self._dlgOpen || !!ctx.battle?.active, set: (v) => { self._pauseFlag = !!v; }, configurable: true, enumerable: true });
     return ctx;
   }
   // PLAN2 cross-cutting systems (safe baselines; S1/S2 replace internals in their own files) + W4 registered systems
@@ -761,6 +761,16 @@ export class World {
     this._update(dt);
     if (t0) { const ms = performance.now() - t0, pf = this._perf; pf.n++; pf.ms += (ms - pf.ms) * (pf.n < 30 ? 1 / pf.n : 0.05); pf.max = Math.max(pf.max * 0.995, ms); }
   }
+  // A battle owns its animation clock. Keep polling to release modal keys
+  // but leave the level, rider, timers, hazards and recovery exactly where
+  // they were. Ordinary dialogues still use the normal pausable systems.
+  _battleFrame(dt) {
+    // External battle adapters can acquire the frame without a start event.
+    if(this.borrow?.host)this.borrow.interrupt();
+    try { this.input.clearEdges(); } catch (e) {}
+    try { this.ctx.musicDirector?.frameUpdate?.(dt); } catch (e) { console.error('[battle music]',e); }
+    this.ctx.battle?.frameUpdate?.(dt);
+  }
   _update(dt) {
     if (!(dt > 0)) dt = 0;
     dt = Math.min(dt, MAX_DT);
@@ -781,6 +791,7 @@ export class World {
         if (inp.moveTap) inp.moveTap.x = inp.moveTap.z = 0;
       }
     }
+    if (this.ctx.battle?.active) return this._battleFrame(dt);
     // Physics consumes edges on its first substep. Keep the camera's edges
     // for the single render update, even on frames with zero or many steps.
     const controls = this.input;
@@ -797,11 +808,19 @@ export class World {
     this.ctx.firstPerson?.sample(dt,cameraInput);
     if (this.fixedStep) { // replay / determinism: exact SUB_DT substeps from an accumulator (at most 5 per frame)
       this._acc = Math.min(this._acc + dt, SUB_DT * 5); let first = true;
-      while (this._acc >= SUB_DT - 1e-9) { this._acc -= SUB_DT; this._substep(SUB_DT, first); first = false; }
+      while (this._acc >= SUB_DT - 1e-9) {
+        this._acc -= SUB_DT; this._substep(SUB_DT, first); first = false;
+        // A trigger can open a battle inside a substep. Finish that step,
+        // then drop the unused budget, including on the replay clock.
+        if (this.ctx.battle?.active) { this._acc=0; return this._battleFrame(dt); }
+      }
       if (first) { try { this.input.clearEdges(); } catch (e) {} } // no substep ran this frame: still clear the edges once
     } else {
       const n = Math.max(1, Math.ceil(dt / SUB_DT - 1e-6)), h = dt / n;
-      if (dt > 0) for (let i = 0; i < n; i++) this._substep(h, i === 0);
+      if (dt > 0) for (let i = 0; i < n; i++) {
+        this._substep(h, i === 0);
+        if (this.ctx.battle?.active) return this._battleFrame(dt);
+      }
     }
     // per render frame
     const p = this.player;
