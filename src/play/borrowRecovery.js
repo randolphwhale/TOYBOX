@@ -101,7 +101,7 @@ export function startReturn(h,e) {
     // as the native clown does after recovering from its landing.
     e.inside=false;e.setState(e.body.grounded?'back':'fly');
   }
-  if (e.isClockwork || e.behavior?.kinematic || e.noPhysics || e.part.type === 'volt_spam_popup') {
+  if (!e._borrowReturn && (e.isClockwork || e.behavior?.kinematic || e.noPhysics || e.part.type === 'volt_spam_popup')) {
     e._borrowReturn = {start:now, from:e.pos.clone(), elapsed:0};
   }
 }
