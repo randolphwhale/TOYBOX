@@ -276,6 +276,7 @@ const ROOM = {
     wall: S('Wallpaper', HOME_WALL_OPTS, 'wall_cream', 'Starting wallpaper (players can change it with finishes)'),
     ...roomFaces(HOME_WALL_OPTS),
     floor: S('Flooring', HOME_FLOOR_OPTS, 'floor_oak', 'Starting floor'),
+    furniture: S('Furniture',opts('plot=Follow the plot;owned=Owned pieces;free=Every piece, free'),'plot','Follow the first plot when present, use storage and shopping, or decorate for free.'),
     decorate: BO('Decorate inside', true, 'Players can decorate this room'),
     adopt: BO('Adopt furniture inside', true, 'Furniture inside becomes the movable starting layout'),
   },
