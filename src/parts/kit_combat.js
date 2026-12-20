@@ -373,7 +373,7 @@ function deckPanel(ctx) {
         const row = el('div', { class: 'row sec' }, el('span', { class: 'lbl', text: `${rec.label} Lv${c.level}  -  ${SCHOOLS[m.school]?.label} ${CARD_TYPES[m.type]?.label}` }));
         if (c.level >= 3 && !dup) for (const v of ['A', 'B']) row.append(el('button', { class: S.twistOf(c.id) === v ? 'on' : '', title: v === 'A' ? 'Thrifty: costs 25% less' : 'Echo: leaves the school aftershock', on: { click: () => { S.setTwist(c.id, S.twistOf(c.id) === v ? null : v); render(); } } }, `Twist ${v}`));
         if (S.mode === 'deck' && !dup) row.append(el('button', { class: S.opening === c.id ? 'on' : '', on: { click: () => { S.setOpening(S.opening === c.id ? null : c.id); render(); } } }, 'Opening card'));
-        if (S.mode === 'deck') row.append(el('button', { on: { click: () => { S.library.splice(i, 1); S.newRun(); render(); } } }, 'Remove'));
+        if (S.mode === 'deck') row.append(el('button', { on: { click: () => { S.removeCard(i); render(); } } }, 'Remove'));
         out.push(row);
       });
       if (S.mode === 'deck') out.push(el('div', { class: 'row sec' }, el('button', { on: { click: () => { S.newRun(); toast(ctx, 'Deck shuffled, new hand drawn'); render(); } } }, 'Shuffle and draw')));

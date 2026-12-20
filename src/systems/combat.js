@@ -12,7 +12,7 @@
 //       while aiming = the held item's muzzle
 //   autoAim(origin, yaw, {deg=35, range=25}) -> Entity|null  nearest enemy inside the cone with line of sight
 //   hitstop(s=0.04)        tiny freeze on impact (world.timeScale + player loadout), restores any time-slow afterwards
-//   reflect(proj, owner)   flip a projectile back toward where it came from, now owned by `owner`
+//   reflect(proj, owner, velocity?)   redirect and transfer a projectile, preserving the outgoing owner in reflectedFrom
 // Wave 3 companion systems ctx.elements / ctx.teams / ctx.pals / ctx.stealth are built and ticked by World (W4 registered
 //   systems, phase 'post'); they hook in through official engine hooks: ctx.hitHooks (elements + stealth around every actor's
 //   onHit), ctx.targetProvider (teams) and ctx.events 'entitySpawned'. explode() feeds elemental areas + noise; fire()/meleeArc()
@@ -275,11 +275,12 @@ export function createCombat(ctx) {
       if (o.juice !== false && isPlayer(owner) && out.length) juiceFor(out, o);
       return out;
     },
-    reflect(p, owner = ctx.player) {
-      if (!p?.body?.vel) return;
+    reflect(p, owner = ctx.player, velocity = null) {
+      if (!p?.body?.vel||p._done||p.stuckT>0||p._lodged||p.reflectable===false||p.rec?.reflectable===false) return false;
       const v = p.body.vel; const sp = Math.max(8, v.length()) * 1.2;
       const src = p.owner?.pos ?? p.spawner?.pos;
-      if (src) {
+      if(velocity?.isVector3)v.copy(velocity);
+      else if (src) {
         const g=ctx.worldRef?.gravity;
         if(g){
           g.aimPoint(p.owner?.pos?p.owner:p.spawner,.6,_v).sub(p.pos);
@@ -294,8 +295,15 @@ export function createCombat(ctx) {
         v.copy(_v.normalize().multiplyScalar(sp));
       }
       else v.multiplyScalar(-1.2);
+      p.reflectedFrom=p.owner??p.spawner??null;
       p.owner = owner; p.spawner = null; p.fromPlayerShot = true; p.hitSet?.clear?.(); p.life = Math.max(p.life ?? 1, 1.5);
+      if(p.rec?.returns||p._cbReturn){
+        // A returner's old recall must not override the new outbound leg.
+        p.age=0;p.returning=false;p._cbCatch=null;
+      }
+      p.onReflected?.(owner);
       try { ctx.audio?.play('clang', { pos: p.pos, pitch: 1.3 }); ctx.particles?.burst('sparkle', p.pos.clone(), { count: 8, color: 0xffffff }); } catch (e) {}
+      return true;
     },
     fire(projId, o = {}) {
       const rec = getProjectile(projId);

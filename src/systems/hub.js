@@ -160,7 +160,8 @@ export function snapshotCarry(ctx) {
     if (pending.size) out.gear.stowed = [...pending.values()];
   }
   const S = ctx?.spells;
-  if (S?.deck) out.deck = { cards: S.deck.map((d) => ({ id: d.id, level: d.level | 0 || 1 })), selected: S.selected | 0, mana: S.mana };
+  if (S?.snapshot) out.deck = S.snapshot();
+  else if (S?.deck) out.deck = { cards: S.deck.map((d) => ({ id: d.id, level: d.level | 0 || 1 })), selected: S.selected | 0, mana: S.mana };
   const P = ctx?.pals;
   if (P?.list) for (const p of P.list) { if (!p || p.alive === false || p.released || !p.rec) continue; const r = clone(p.rec); if (r) out.pals.push(r); }
   for (const [k, c] of carriers) { try { const v = c.snapshot?.(ctx); if (v !== undefined) out.extra[k] = clone(v); } catch (e) { console.error('[hub carry ' + k + ']', e); } }
@@ -168,7 +169,7 @@ export function snapshotCarry(ctx) {
 }
 export function carrySummary(snap) {
   if (!snap) return '';
-  const g = (snap.gear?.list?.length || 0) + (snap.gear?.back ? 1 : 0) + (snap.gear?.stowed?.length || 0), d = snap.deck?.cards?.length || 0, p = snap.pals?.length || 0;
+  const g = (snap.gear?.list?.length || 0) + (snap.gear?.back ? 1 : 0) + (snap.gear?.stowed?.length || 0), d = (snap.deck?.cards?.length || 0) + (snap.deck?.stowed?.length || 0), p = snap.pals?.length || 0;
   const bits = []; if (g) bits.push(`${g} gear`); if (d) bits.push(`${d} spell${d === 1 ? '' : 's'}`); if (p) bits.push(`${p} pal${p === 1 ? '' : 's'}`);
   return bits.join(' • ');
 }
@@ -212,7 +213,8 @@ export function restoreCarry(ctx, snap) {
     if (i >= 0) eq.select?.(i);
   }
   const S = ctx.spells;
-  if (S && snap.deck?.cards) {
+  if (S?.restore && snap.deck?.cards) n += S.restore(snap.deck);
+  else if (S && snap.deck?.cards) {
     for (const c of snap.deck.cards) {
       if (!c?.id) continue;
       const have = S.deck.find((d) => d.id === c.id);
