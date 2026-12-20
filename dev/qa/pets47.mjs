@@ -761,6 +761,49 @@ await group('a visible walker points to a real star crack; only digging grants t
   tick(w,60);assert.ok(!scenePet(w).userData.sniffing);
   w.ctx.events.emit('homeCatch',{kind:'find',id});assert.equal(found.length,1);
 });
+await group('Racing Kart, Drift Karts and classic kart carry a pinned passenger without steering or progression side effects',async()=>{
+  const style=[
+    ['kart',{}],['kart_racer',{body:'windup',wheels:'monsters'}],['vh_sprocket',{}],
+    ['vh_box_kart',{}],['vh_bmx',{}]
+  ];
+  const level=slab({battle:{rules:{species:{deckcrab:{kartRide:false}}}}},style.map(([type,props],i)=>
+    part(type,[-8+i*4,.08,3],props)));
+  level.parts[1].scale=[90,1,90];
+  const campaign=await encode({id:'qa47-kart',start:'a',levels:{a:level},systems:{battle:true},
+    options:{petGrowth:{kartRide:true,raising:true}}});
+  play(campaign);
+  const w=app.world,b=kits().battle,p=w.player,scene=w.ctx.scene||w.ctx.root;
+  const lead=b.givePet('deckcrab',6),pet=b.givePet('heximp',7,{nickname:'Scout'});
+  tick(w,10);
+  const tray=()=>scene.getObjectByName('battle-pet-carrier');
+  const state=structuredClone(pet);
+  for(const [type] of style){
+    const kart=w.entities.find(e=>e.part?.type===type);
+    assert.ok(kart,'mounted fixture '+type);
+    b.walkWith(lead);
+    assert.ok(p.mount(kart));tick(w,4);
+    assert.ok(!tray() && !scenePet(w)?.visible);
+    b.walkWith(pet);tick(w,8);
+    if(type==='vh_bmx'){
+      assert.ok(!tray() && !scenePet(w)?.visible);
+    } else {
+      const body=scenePet(w),holder=tray();
+      assert.ok(holder && holder.parent===kart.vis && body.parent===holder && body.visible,type);
+      assert.equal(body.userData.walkUid,pet.uid);assert.equal(body.userData.walkName,'Scout');
+      assert.ok(body.userData.passenger);assert.ok(body.scale.x<1);
+      const before=kart.pos.clone();
+      w.input.move.z=1;tick(w,25);w.input.move.z=0;
+      assert.ok(kart.pos.distanceTo(before)>.1,'moved '+type);
+      assert.ok(p.mounted===kart && tray()===holder && scenePet(w)===body);
+      b.showWalker(false);tick(w,2);assert.ok(!tray() && !scenePet(w));
+      b.showWalker(true);tick(w,2);assert.equal(scenePet(w).userData.walkUid,pet.uid);
+    }
+    p.dismount(true);p.teleport([0,.05,-3]);tick(w,40);
+    assert.ok(!tray() && !kart.vis?.getObjectByName('battle-pet-carrier'));
+    assert.ok(scenePet(w)?.visible && !scenePet(w).userData.passenger);
+    assert.equal(scenePet(w).scale.x,1);assert.deepEqual(pet,state);
+  }
+});
 await group('Cat Nest pose follows the pinned walker, respects visibility, returns on wake and cancels at respawn',async()=>{
   const bed=part('home_f_everyday_cat_pet',[1.7,.01,0]);bed.yaw=43;
   const campaign=await encode({id:'qa47-nap',start:'a',levels:{a:slab({},[bed])},systems:{battle:true,home:true}});

@@ -105,6 +105,9 @@ assert.equal(E.MOVE_LIST.length,320);
 }
 {
   const rec=pet('tumblet',20);
+  assert.equal(E.growthFor(null,null,'heximp').kartRide,false);
+  assert.equal(E.growthFor({kartRide:true},{species:{heximp:{kartRide:false}}},'heximp').kartRide,false);
+  assert.equal(E.growthFor({kartRide:true},{species:{heximp:{kartRide:false}}},'tumblet').kartRide,true);
   assert.equal(E.growthFor({raising:true},{species:{tumblet:{raising:false}}},'tumblet').raising,false);
   assert.equal(E.growthFor({raising:true},{species:{tumblet:{raising:false}}},'deckcrab').raising,true);
   assert.deepEqual(E.practiceFromTreat('treat',false),{});
