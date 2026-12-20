@@ -1,0 +1,16 @@
+{"name":"down held floor","on":162,"peak":2.0956944,"rise":0,"bad":0,"held":true,"pulse":1,"alive":false,"ok":true}
+{"name":"down rising under roof","on":162,"peak":3.495,"rise":1.495,"bad":0,"held":true,"pulse":1,"alive":false,"ok":true}
+{"name":"right held floor","on":164,"peak":2.0456944,"rise":0,"bad":0,"held":true,"pulse":1,"alive":false,"ok":true}
+{"name":"right rising under roof","on":164,"peak":3.495,"rise":1.495,"bad":0,"held":true,"pulse":1,"alive":false,"ok":true}
+{"name":"up held floor","on":168,"peak":2,"rise":0,"bad":0,"held":true,"pulse":1,"alive":false,"ok":true}
+{"name":"up rising under roof","on":168,"peak":3.495,"rise":1.495,"bad":0,"held":true,"pulse":1,"alive":false,"ok":true}
+{"name":"down rotated narrow rope","pose":0,"ends":[true,true,false,false],"ok":true}
+{"name":"right rotated narrow rope","pose":0,"ends":[true,true,false,false],"ok":true}
+{"name":"up rotated narrow rope","pose":0,"ends":[true,true,false,false],"ok":true}
+{"name":"front rotated narrow rope","pose":0,"ends":[true,true,false,false],"ok":true}
+{"name":"moon still","first":[0,15.7565046,2.7807488],"grip":true,"lift":6.0487797,"launch":16.0012864,"dot":1,"miss":0,"drift":0,"peak":0.0708335,"ok":true}
+{"name":"moon slide","first":[0.5537267,15.7564993,2.7807614],"grip":true,"lift":6.0487997,"launch":16.0012864,"dot":1,"miss":0,"drift":1.4365,"peak":0.07132,"ok":true}
+{"name":"moon spin","first":[0.5637324,15.7565046,2.7230074],"grip":true,"lift":6.0502247,"launch":15.9796854,"dot":1,"miss":0,"drift":1.4231874,"peak":0.0710333,"ok":true}
+{"name":"24 seconds continuous Grove grip","on":1,"off":1,"held":1424,"warn":120,"lived":1440,"pole":false,"cap":false,"ok":true}
+{"name":"shape card clocks","n":86,"errors":[],"ok":true}
+{"cases":15,"failed":[],"errors":0}
