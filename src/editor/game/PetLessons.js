@@ -1,5 +1,5 @@
 import {node,button,select,studio} from '../AreaStudio.js';
-import {SPECIES_LIST,MOVES,MOVE_LIST,learnset,suggestMoves,growthFor,xpNeed} from '../../kits/battle/engine/index.js';
+import {SPECIES_LIST,MOVES,MOVE_LIST,learnset,suggestMoves,growthFor,xpNeed,petItem,ITEMS} from '../../kits/battle/engine/index.js';
 import {SetExt} from '../History.js';
 import {petLessons} from '../../game/PetLessons.js';
 import {growthDrawer,savedPreview} from './PetGrowth.js';
@@ -80,7 +80,11 @@ export function editLessons(game,save,{local=false,project=game}={}){
    const moves=suggestMoves(sp.id,lv,0,learnsets);
    preview.textContent='Level '+lv+' · '+(lv===settings.levelCap?'At cap':xpNeed(lv,settings.curve)+' XP to next level')+' · '+(moves.map(id=>MOVES[id].name).join('   ·   ')||'No moves yet');
    if(!Array.isArray(learnsets[sp.id])&&rows.filter(e=>e.lv<=lv).length>4)preview.textContent+='   •   Example. Default pets can start with a different mix.';
+   const held=ITEMS[petItem(parent.petGrowth,growth,sp.id)];
+   if(held)preview.textContent+='   •   Holds '+held.name+(settings.noItems?' (suspended here)':'');
    if(moves.length&&!moves.some(id=>MOVES[id].damaging))preview.textContent+='   •   No damaging move';
+   if(!settings.noItems&&held?.id==='chunky_vest'&&moves.some(id=>!MOVES[id].damaging))
+     preview.textContent+='   •   Chunky Vest blocks Support moves';
    if(project?.id){
     const next=savedPreview(project,sp,settings,learnsets,evolutions);
     if(saved.firstChild?.open)next.open=true;

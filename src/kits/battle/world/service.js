@@ -62,7 +62,11 @@ export function createBattleWorld(ctx, world) {
   B.starterMoves = (id, level) => E.suggestMoves(id, training.level(id,level), petSeed(id, battleN + 1), training.learnsets);
   B.makePet = (species, level, o = {}) => {
     const sp = B.speciesFor(species); if (!sp) return null;
-    try { return E.makePet({ ...o, call:o.call??training.call(sp.id), learnsets:training.learnsets, species: sp.id, level: training.level(sp.id,level) }, petSeed(sp.id, ++battleN)); } catch (e) { console.error('[battle] makePet', e); return null; }
+    const item=o.item===undefined?training.heldItem(sp.id):o.item;
+    try {
+      return E.makePet({ ...o,item,call:o.call??training.call(sp.id),learnsets:training.learnsets,
+        species:sp.id,level:training.level(sp.id,level) },petSeed(sp.id,++battleN));
+    }catch(e){console.error('[battle] makePet',e);return null}
   };
   B.save = () => { if (!alive) return; dirty = false; saveStore(ctx, store); };
   B.walker = (includeHidden=false) => walkingPet(store,includeHidden);
@@ -375,7 +379,7 @@ export function createBattleWorld(ctx, world) {
     const sp = B.speciesFor(w.species); if (!sp) { console.warn('[battle] unknown species', w.species); return null; }
     out.wild = { ...w, species: sp.id }; out.name = sp.name;
     const lvl = training.level(sp.id,w.level);
-    const pet = B.makePet(sp.id, lvl, { shimmer: !!w.shimmer }); if (pet) out.foeParty = [pet];
+    const pet = B.makePet(sp.id, lvl, { shimmer: !!w.shimmer, item:w.item }); if (pet) out.foeParty = [pet];
     return out;
   }
   function arenaFor(spec) {
@@ -468,7 +472,14 @@ export function createBattleWorld(ctx, world) {
     const st = c.state, spec = c.spec;
     // HP / PP / status carry over
     let out = []; try { out = E.exportParty(st, 0) || []; } catch (e) { out = []; }
-    for (const r of out) { const mine = store.party.find((x) => x.uid === r.uid); if (mine) { mine.hp = r.hp; mine.status = r.status; mine.moves = r.moves; mine.item = r.itemStart ?? r.item ?? mine.item; } }
+    for(const r of out){
+      const mine=store.party.find(x=>x.uid===r.uid);if(!mine)continue;
+      mine.hp=r.hp;mine.status=r.status;mine.moves=r.moves;
+      // Equipment returns to its original owner between battles. Null is
+      // an actual empty slot. An item stolen in the arena must not be
+      // duplicated if its owner also joins the party.
+      if(Object.hasOwn(r,'itemStart'))mine.item=r.itemStart;
+    }
     if (result.outcome === 'win' || result.outcome === 'befriend') {
       const foes = (() => { let ex = []; try { ex = E.exportParty(st, 1) || []; } catch (e) {} return (spec.foeParty || []).map((rec, i) => ({ ...rec, hp: ex[i]?.hp ?? rec.hp, status: ex[i]?.status ?? null, fainted: !!ex[i]?.fainted })); })();
       if (result.outcome === 'win') {

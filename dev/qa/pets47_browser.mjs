@@ -229,6 +229,70 @@ async function author(){
   await reader.close();
   console.log('PASS created, reset, cancelled, undo, redo, exported, imported in a fresh profile and played local rules');
 }
+async function held(){
+  const from=await start(1160,820,'th');
+  await importGame(sample());
+  await p.evaluate(()=>{board.editLevel('jetty');board.openGameBoard(app.editor,{sheet:'settings'})});
+  const selector='select[aria-label="Species held item"]';
+  const show=async(id,name)=>{
+    await p.select('select[aria-label="Pet species"]',id);
+    await section('Growth for '+name);
+    await p.$eval(selector,el=>el.scrollIntoView({block:'center'}));
+  };
+  const caption=()=>p.$eval(selector,el=>el.closest('label').textContent);
+  await button('Pet moves…');
+  await show('tumblet','Tumblet');
+  assert.deepEqual(await p.$eval(selector,el=>[el.value,el.options.length]),['inherit',72]);
+  await p.select(selector,'chunky_vest');
+  assert.match(await p.$eval('.tbAreas',el=>el.innerText),/Chunky Vest blocks Support moves/);
+  await p.select(selector,'lucky_coin');
+  assert.match(await caption(),/Doubles trainer prize coins/);
+  await show('heximp','Heximp');
+  await p.select(selector,'share_bell');
+  await button('Apply changes','.tbAreas');
+  assert.deepEqual(await p.evaluate(()=>{
+    const s=board.currentGame().options.petGrowth.species;
+    return [s.tumblet.heldItem,s.heximp.heldItem];
+  }),['lucky_coin','share_bell']);
+  await p.evaluate(()=>{board.flush();board.editLevel('jetty');app.editor.ui.showLevelSettings();app.editor.ui.renderPanel()});
+  await button('Pet growth and moves…');
+  await show('tumblet','Tumblet');assert.match(await caption(),/Inherited · Lucky Coin/);
+  await p.select(selector,'none');
+  await button('Cancel','.tbAreas');
+  await button('Pet growth and moves…');
+  await show('tumblet','Tumblet');assert.match(await caption(),/Inherited · Lucky Coin/);
+  await p.select(selector,'share_bell');assert.match(await caption(),/Holder earns a full XP share/);
+  await p.select(selector,'inherit');assert.match(await caption(),/Inherited · Lucky Coin/);
+  await settle();await dimensions('.tbAreas');await screenshot('held-item');
+  await show('heximp','Heximp');assert.match(await caption(),/Inherited · Share Bell/);
+  await p.select(selector,'none');
+  await button('Apply changes','.tbAreas');
+  const edits=await p.evaluate(()=>{
+    const read=()=>app.editor.store.getLevel().ext?.battle?.rules?.species?.heximp?.heldItem??null;
+    const local=read();app.editor.history.undo();const clear=read();app.editor.history.redo();
+    const again=read();
+    board.flush();window.share=__tbShare.openGameExport(board.currentGame());return [local,clear,again];
+  });
+  assert.deepEqual(edits,[false,null,false]);
+  await p.waitForFunction(()=>window.share?.code);
+  const code=await p.evaluate(()=>share.code);
+  await from.close();
+  const to=await start(1024,720,'th');
+  const id=await importGame(code);await loadSlot(0);
+  assert.deepEqual(await p.evaluate(()=>[B.training.heldItem('tumblet'),B.training.heldItem('heximp')]),['lucky_coin',null]);
+  await pressInGame('w',30,true);await visible('.bts-starters');await settle();await dimensions('.bts-card');
+  await p.keyboard.press('1');await settle();
+  const text=await p.$eval('.bts-starters',el=>el.innerText);
+  assert.match(text,/Holds Lucky Coin/);assert.doesNotMatch(text,/Share Bell/);
+  await screenshot('held-starter');
+  await p.keyboard.press('1');await vanished('.bts');await p.evaluate(()=>advanceFrames(45));
+  const uid=await p.evaluate(()=>{B.save();app.runner.save.commit();return B.walker().uid});
+  await p.reload({timeout:150000});await ready();await loadSlot(0,null,id);
+  assert.deepEqual(await p.evaluate(()=>[B.walker().uid,B.walker().item]),[uid,'lucky_coin']);
+  await party();assert.match(await p.$eval('.bts-card',el=>el.innerText),/Holding Lucky Coin/);
+  await screenshot('held-party');await to.close();
+  console.log('PASS all 70 options, support warning, game inheritance, local none, cancel, undo, redo, export, fresh import, starter, file reload and party');
+}
 async function importGame(code) {
   await p.evaluate(text=>{window.importView=__tbShare.openImport({text})},code);
   await p.waitForSelector('[data-act=add-open]',{visible:true});await p.click('[data-act=add-open]');
@@ -941,7 +1005,7 @@ const shelf=async()=>{
 };
 const failures=[];
 try {
-  const tests={author,voyage,stress,controls,travel,shelf,profiles},target=process.argv[2];
+  const tests={author,voyage,stress,controls,travel,shelf,profiles,held},target=process.argv[2];
   assert.ok(!target||Object.hasOwn(tests,target),'Unknown exercise '+target);
   for(const [name,run] of Object.entries(tests)){
     if(target && target!==name && !(target==='controls'&&name==='travel'))continue;

@@ -2,7 +2,7 @@
 // override, so a later change to the parent setting will take effect here.
 import {node,button} from '../AreaStudio.js';
 import {listSaves} from '../../game/GameSave.js';
-import {GROWTH,growthFor,petCall,validCall,learnset,xpNeed,MOVES,evolutionPaths,SPECIES} from '../../kits/battle/engine/index.js';
+import {GROWTH,growthFor,petCall,petItem,ITEMS,validCall,learnset,xpNeed,MOVES,evolutionPaths,SPECIES} from '../../kits/battle/engine/index.js';
 
 export function growthDrawer({title,species,parent,draft,refresh}) {
   const drawer=node('details'), table=node('article');
@@ -15,6 +15,13 @@ export function growthDrawer({title,species,parent,draft,refresh}) {
       if (!draft.species[species] || typeof draft.species[species]!=='object' || Array.isArray(draft.species[species])) draft.species[species]={};
     }
     return draft.species?.[species];
+  };
+  const remove=key=>{
+    const row=record();
+    if(!row)return;
+    delete row[key];
+    if(species&&!Object.keys(row).length)delete draft.species[species];
+    if(draft.species&&!Object.keys(draft.species).length)delete draft.species;
   };
   const controls=[];
   for (const [key,rule] of Object.entries(GROWTH)) {
@@ -30,11 +37,7 @@ export function growthDrawer({title,species,parent,draft,refresh}) {
     else Object.assign(el,{type:'number',min:rule.min,max:rule.max,step:rule.step});
     el.style.maxWidth=rule.options?'162px':'85px';
     const clear=button('Reset',()=>{
-      const row=record();
-      if (!row) return;
-      delete row[key];if(legacy)delete row[legacy];
-      if(species && !Object.keys(row).length)delete draft.species[species];
-      if(draft.species && !Object.keys(draft.species).length)delete draft.species;
+      remove(key);if(legacy)remove(legacy);
       refresh();el.focus({preventScroll:true});
     });
     clear.setAttribute('aria-label','Reset '+(species?'species ':'')+rule.label);
@@ -58,6 +61,31 @@ export function growthDrawer({title,species,parent,draft,refresh}) {
     group.append(el,clear);label.append(title,group);table.append(label);
   }
   if(species){
+    const gift=node('label'),text=node('span','Held item'),explain=node('small'),select=node('select');
+    select.setAttribute('aria-label','Species held item');
+    select.add(new Option('Inherit','inherit'));select.add(new Option('No item','none'));
+    const groups=new Map();
+    for(const item of Object.values(ITEMS).sort((a,b)=>a.group.localeCompare(b.group)||a.name.localeCompare(b.name))){
+      if(!groups.has(item.group)){
+        const group=node('optgroup');group.label=item.group;groups.set(item.group,group);select.append(group);
+      }
+      groups.get(item.group).append(new Option(item.name,item.id));
+    }
+    select.onchange=()=>{
+      if(select.value==='inherit')remove('heldItem');
+      else record(true).heldItem=select.value==='none'?false:select.value;
+      refresh();
+    };
+    controls.push(settings=>{
+      const id=record()?.heldItem;
+      select.value=id===false?'none':typeof id==='string'&&Object.hasOwn(ITEMS,id)?id:'inherit';
+      const item=ITEMS[petItem(parent,draft,species)];
+      const lead=select.value==='inherit'?'Inherited · ':'';
+      const effect=item?item.name+' · '+item.desc:'No item';
+      explain.textContent=lead+effect+(item&&settings.noItems?' Suspended in battles here.':'')+
+        ' Applies to new pets, including wild and trainer pets. Saved pets keep their equipment.';
+    });
+    text.append(explain);gift.append(text,select);table.append(gift);
     const row=node('article');
     const title=node('label'), mode=node('select'), notes=node('div');
     title.append(node('span','Four-note call'),mode);
@@ -79,12 +107,8 @@ export function growthDrawer({title,species,parent,draft,refresh}) {
       keys.push(note);notes.append(note);
     }
     mode.onchange=()=>{
-      const row=record(true);
-      if(mode.value==='inherit'){
-        delete row.call;
-        if(!Object.keys(row).length)delete draft.species[species];
-        if(!Object.keys(draft.species).length)delete draft.species;
-      }else row.call=mode.value==='auto'?false:petCall(parent,draft,species) || [0,4,7,12];
+      if(mode.value==='inherit')remove('call');
+      else record(true).call=mode.value==='auto'?false:petCall(parent,draft,species) || [0,4,7,12];
       refresh();
     };
     const detail=node('small');
@@ -127,6 +151,7 @@ export function savedPreview(game,sp,settings,lessons,evolutions) {
         const text=[
           'File '+(index+1)+(i?' · local party '+i:''),
           (rec.nickname||sp.name)+' · level '+rec.lvl,
+          ITEMS[rec.item]?.name?'Holds '+ITEMS[rec.item].name:'No held item',
           'Keeps '+(Array.isArray(rec.moves)?rec.moves:[]).map(m=>MOVES[m?.id||m]?.name||'?').join(', '),
           rec.lvl>=settings.levelCap?'At the cap here':'XP '+(rec.xp||0)+' / '+xpNeed(rec.lvl,settings.curve),
           next?'Next lesson at '+next.lv+' · '+MOVES[next.id].name:'No later lessons here',
