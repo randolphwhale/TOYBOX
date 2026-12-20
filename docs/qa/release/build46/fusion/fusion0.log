@@ -1,0 +1,117 @@
+PASS classic requires Tome for aspect bonuses
+FAIL on before first tick Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   'steam_blast'
+- ]
+ [] []
+PASS three keyboard casts + one school pair
+PASS late second
+FAIL project sets window, local shortens it Cannot read properties of undefined (reading 'window') [] []
+FAIL numeric boundary inclusive Expected values to be strictly deep-equal:
+
+1.5 !== 0.25
+ [ 'steam_blast' ] []
+PASS Tome-specific timing
+FAIL active Tome releases back to configured timing Expected values to be strictly deep-equal:
+
+3 !== 2
+ [] []
+FAIL zero means no automatic pair even at t = 0 Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'steam_blast'
++ ]
+- []
+ [ 'steam_blast' ] []
+FAIL zero in a level wins over a Tome Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'steam_blast'
++ ]
+- []
+ [ 'steam_blast' ] []
+FAIL grand only Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'geyser',
+    'tidal_forge'
+  ]
+ [ 'geyser', 'tidal_forge' ] [ 'Cool spring' ]
+FAIL zero grand window even on immediate casts Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'geyser',
++   'tidal_forge'
+  ]
+ [ 'geyser', 'tidal_forge' ] [ 'Cool spring' ]
+FAIL short grand window Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'geyser',
++   'tidal_forge'
+  ]
+ [ 'geyser', 'tidal_forge' ] [ 'Cool spring' ]
+FAIL first grand enters recovery, later one pays off The expression evaluated to a falsy value:
+
+  assert(s().grandCooldown>.65&&s().grandCooldown<=.8)
+ [ 'geyser', 'tidal_forge' ] [ 'Cool spring' ]
+FAIL zero recovery Expected values to be strictly deep-equal:
+
+29.8 !== 0
+ [ 'geyser', 'tidal_forge', 'geyser' ] [ 'Cool spring', 'Cool spring' ]
+PASS legacy balance zero still wins
+FAIL game school setting, no book Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'Cool spring'
++ ]
+- []
+ [] [ 'Cool spring' ]
+FAIL late school pair, longer project timing Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   'Cool spring'
+- ]
+ [] []
+FAIL off, even with a tome Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'Cool spring'
++ ]
+- []
+ [] [ 'Cool spring' ]
+PASS discovered mode includes only known aspects
+FAIL skip an old life or failed cast The expression evaluated to a falsy value:
+
+  assert(!s().pending)
+ [] []
+FAIL restart from off to on then back Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   'steam_blast'
+- ]
+ [] []
+FAIL options normalization Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+-   fusion: 'on',
+    grandWindow: 0,
+-   pairWindow: 15
+  }
+ [] []
+{ good: 6, bad: 17 }

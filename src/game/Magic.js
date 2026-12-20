@@ -5,7 +5,7 @@ const idOf = s => typeof s === 'string' && /^[a-z][a-z0-9_-]{0,95}$/i.test(s)
   && s !== 'constructor' && s !== 'prototype' ? s.replace(/^spell_/, '') : '';
 const fields = {
   deckSize: [4, 12, true], handSize: [1, 5, true], manaMax: [1, 300],
-  manaRegen: [0, 300], fusionWindow: [0, 15], grandWindow: [0, 15], grandCooldown: [0, 300],
+  manaRegen: [0, 300], pairWindow: [0, 15], fusionWindow: [0, 15], grandWindow: [0, 15], grandCooldown: [0, 300],
 };
 const limits = { mana: [0, 300], cooldown: [0, 300], level: [1, 3, true] };
 function numbers(out, src, schema) {
@@ -20,7 +20,7 @@ export function magicSettings(src) {
   if (!object(src)) return out;
   numbers(out, src, fields);
   for (const key of ['overcast','spellsOff']) if (typeof src[key] === 'boolean') out[key] = src[key];
-  for (const [key, values] of [['spellMode',['bar','deck']],['fusionMode',['classic','auto','off']]]) {
+  for (const [key, values] of [['spellMode',['bar','deck']],['fusion',['tome','on','discovered-only','off']]]) {
     if (values.includes(src[key])) out[key] = src[key];
   }
   for (const key of ['schools','startSpells','startDeck']) {

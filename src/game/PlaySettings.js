@@ -33,7 +33,13 @@ export function playSettings(level, game, levelId, preview = false) {
   }
   if (options.magic) Object.assign(level.settings, inheritMagic(options.magic, level.settings));
   if (options.obstruction) ext.gameObstruction = options.obstruction;
-  if (options.balance) ext.balance = playBalance(ext.balance,game);
+  if (options.balance) {
+    // Preserve the legacy per-level school window, including explicit zero
+    // or the default. A local rule outranks a game-wide balance change.
+    const local = ext.balance?.window ?? level.settings.pairWindow;
+    ext.balance = playBalance(ext.balance,game);
+    if (Number.isFinite(local)) ext.balance.window = Math.max(0, Math.min(15, local));
+  }
   if (options.learnsets || options.evolutions) {
     const battle = ext.battle = { ...ext.battle };
     if (options.learnsets) battle.learnsets = { ...structuredClone(options.learnsets), ...battle.learnsets };

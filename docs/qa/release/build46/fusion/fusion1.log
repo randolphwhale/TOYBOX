@@ -1,0 +1,31 @@
+PASS classic requires Tome for aspect bonuses
+PASS on before first tick
+PASS three keyboard casts + one school pair
+PASS late second
+PASS project sets window, local shortens it
+PASS numeric boundary inclusive
+PASS Tome-specific timing
+PASS active Tome releases back to configured timing
+PASS zero means no automatic pair even at t = 0
+PASS zero in a level wins over a Tome
+PASS grand only
+PASS zero grand window even on immediate casts
+PASS short grand window
+PASS first grand enters recovery, later one pays off
+PASS zero recovery
+PASS legacy balance zero still wins
+PASS game school setting, no book
+PASS late school pair, longer project timing
+PASS off, even with a tome
+FAIL discovered mode includes only known aspects Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'mudslide'
++ ]
+- []
+ [ 'mudslide' ] [ 'Cool spring' ]
+PASS skip an old life or failed cast
+PASS restart from off to on then back
+PASS options normalization
+{ good: 22, bad: 1 }

@@ -5,7 +5,7 @@ export const groups=[
  ['RPG difficulty',[['health','Enemy HP ×',1,.25,5,.05],['boss','Boss HP ×',1,.25,5,.05],['damage','Incoming damage ×',1,.25,4,.05]]],
  ['Ranged equipment',[['reserve','Pickup ammunition ×',1,.25,4,.05],['rate','Fire rate ×',1,.25,3,.05],['mag','Magazine size ×',1,.25,4,.05],['time','Reload duration ×',1,.2,3,.05],['spread','Shot spread ×',1,0,3,.05],['shot','Projectile damage ×',1,.25,4,.05]]],
  ['Shops and currency',[['price','Vendor prices ×',1,0,5,.05],['stock','Finite stock ×',1,.25,5,.25],['sparks','Sparks per coin',1,0,20,1]]],
- ['Magic',[['window','Fusion window (seconds, 0 turns off)',3,0,15,.25],['mana','Mana cost ×',1,0,4,.05],['cool','Cooldown duration ×',1,.1,4,.05]]]
+ ['Magic',[['window','School pair window (seconds, 0 turns off)',3,0,15,.25],['mana','Mana cost ×',1,0,4,.05],['cool','Cooldown duration ×',1,.1,4,.05]]]
 ];
 export function balance(src){
  const out={};

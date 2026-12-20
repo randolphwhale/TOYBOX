@@ -19,7 +19,7 @@ const _v = new THREE.Vector3();
 class FusionTome extends Mech {
   constructor(part, ctx) {
     super(part, ctx);
-    this.sys = acquireFusion(ctx, { window: num(part, 'window', 1.5) });
+    this.sys = acquireFusion(ctx, { owner: this, window: num(part, 'window', 1.5) });
     this.radius = num(part, 'readRadius', 3.2); this.near = false; this.lastCount = 0;
     this.ui = fusionUI();
     if (bool(part, 'announce', true)) { this._announce = 1.2; }
@@ -40,7 +40,7 @@ class FusionTome extends Mech {
   }
   dispose() {
     try { if (this.near && this.sys) this.sys.bookNear = Math.max(0, this.sys.bookNear - 1); this.ui.book(null); } catch (e) {}
-    try { releaseFusion(this.ctx); } catch (e) { console.error(e); }
+    try { releaseFusion(this.ctx, this); } catch (e) { console.error(e); }
     this.sys = null; super.dispose?.();
   }
 }

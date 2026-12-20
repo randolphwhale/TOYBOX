@@ -72,7 +72,7 @@ export class SpellPickup extends Collectible {
       const school=spellMeta(this.rec).school;
       const [opposite,label]=SPELL_PAIRS[school];
       const other=deck.find(d=>spellMeta(d.id)?.school===opposite);
-      const seconds=ctx.level?.ext?.balance?.window??3;
+      const seconds=ctx.spells.pairWindow;
       if(other&&seconds>0)msg=`${getSpell(other.id)?.label} → ${this.rec.label} · ${label} (${seconds}s)`;
     }else if(ok&&had&&prev<3&&ctx.spells.mode==='deck'&&had.level===prev)msg=`Added ${this.rec.label}`;
     say(ctx,msg);
@@ -382,7 +382,7 @@ function joinSpells(S,ctx,school,cost){
   if(!(cost>0)||!SPELL_PAIRS[school])return;
   const t=ctx.time||0, [opposite,label]=SPELL_PAIRS[school], a=S._link;
   S._link={school,t};
-  const windowSec=ctx.level?.ext?.balance?.window??3;
+  const windowSec=S.pairWindow;
   if(!windowSec||!a||a.school!==opposite||t<a.t||t-a.t>windowSec)return;
   S._link=null;
   const p=ctx.player,at=p.pos.clone(),f=fwdOf(p);
@@ -410,6 +410,8 @@ function joinSpells(S,ctx,school,cost){
 
 function installDeck(S,ctx) {
   const st=magicSettings(ctx.settings);
+  const legacy=ctx.level?.ext?.balance?.window;
+  S.pairWindow=st.fusion==='off'?0:Number.isFinite(legacy)?Math.max(0,Math.min(15,legacy)):st.pairWindow??3;
   if(!st.startSpells && Array.isArray(ctx.settings?.startLoadout?.spells)) st.startLoadout=ctx.settings.startLoadout;
   const emit = (n, p) => { try { ctx.events?.emit(n, p); } catch (e) {} };
   const now = () => ctx.time || 0;
