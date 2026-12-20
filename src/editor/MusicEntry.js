@@ -1,4 +1,5 @@
 // Keep the sequencer itself behind the workshop button.
+import {isClassic} from '../audio/classicSong.js';
 import {h} from './dom.js';
 import {cabinetChart} from '../audio/tapChart.js';
 import {pickTrack} from '../audio/director.js';
@@ -23,12 +24,13 @@ export async function openRoom(ed,key,tab){
 }
 export function clockImpact(level,registry){
   const s=level.settings||{},songs=level.ext?.songs;
-  const custom=String(s.musicTrack||'').startsWith('song:')?songs?.[s.musicTrack.slice(5)]:null;
+  const key=String(s.musicTrack??s.track??level.ext?.music?.track??'');
+  const custom=Object.hasOwn(TRACKS,key)&&!key.startsWith('song:')?null:songs?.[key.replace(/^song:/,'')];
   const resolved=custom||TRACKS[pickTrack(level,{registry}).id];
   const conductors=(level.parts||[]).filter(p=>p.type==='ch_beat_conductor'&&+p.props?.bpm>0);
   const bpm=conductors.length?Math.min(200,Math.max(60,+conductors.at(-1).props.bpm)):
-    s.bpm>=60&&s.bpm<=200?+s.bpm:resolved?.bpm||120;
-  const sig=[3,4].includes(+s.timeSig)?+s.timeSig:resolved?.sig===3?3:4;
+    s.bpm>=60&&s.bpm<=200?+s.bpm:Math.max(60,Math.min(200,+resolved?.bpm||(isClassic(custom)?110:120)));
+  const sig=[3,4].includes(+s.timeSig)?+s.timeSig:+resolved?.sig===3?3:4;
   const counts=new Map();
   for(const p of level.parts||[]){
     const o=p.props||{};
@@ -91,7 +93,8 @@ export function musicSection(ed,level,dom,row,sec){
         row(title,select([['','No jingle'],...saved.filter(([id])=>level.ext.songs[id.slice(5)]?.version===2),...library],
           st[key]||'',v=>use(v,key,title+' jingle'),title))):null),
     saved.map(([key,name])=>level.ext.songs[key.slice(5)]?.version===2?
-      row(key,button('Edit '+name,()=>openRoom(ed,key.slice(5)))):row(key,h('span',{},name+' · Classic sequencer'))));
+      row(key,button('Edit '+name,()=>openRoom(ed,key.slice(5)))):isClassic(level.ext.songs[key.slice(5)])?
+      row(key,button('Copy classic · '+name,()=>openRoom(ed,key.slice(5)))):row(key,h('span',{},name+' · Unavailable'))));
 }
 
 export function tapperControls(ed,parts){

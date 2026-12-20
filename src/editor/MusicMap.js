@@ -1,16 +1,18 @@
+import {classicScore,isClassic} from '../audio/classicSong.js';
 import {calendarInfo,civilDay} from '../systems/calendar.js';
 // Lightweight plan view. Rasterize part footprints once per selected region,
 // never on every pointer event. Audition on independent preview buses only.
 import {h} from './dom.js';
 import {partYaw} from '../core/math.js';
 import {zoneFromPart} from '../audio/zoneMix.js';
-import {createZoneDirector,fadeDuration,musicZone} from '../audio/zoneDirector.js';
-import {S} from '../audio/core.js';
+import {createZoneDirector,fadeDuration,musicZone,sectionStep} from '../audio/zoneDirector.js';
+import {ensure} from '../audio/core.js';
+import {requirePlayable,sequenceIndex} from '../audio/arrangement.js';
 import {TRACKS,resolveTrack,previewScore} from '../audio/musicEngine.js';
 import {compileScore,remix} from '../audio/score.js';
 import {pickTrack} from '../audio/director.js';
 const zoneName=z=>z.part.props.name||z.part.id;
-export function musicMap(ed,level,key,draft,claim){
+export function musicMap(ed,level,key,draft,claim,tempo={}){
  const zones=level.parts.filter(p=>p.type==='trigger_zone'&&musicZone(p.props)).map(zoneFromPart);
  const el=h('div',{class:'music-map'});
  if(!zones.length){
@@ -22,10 +24,11 @@ export function musicMap(ed,level,key,draft,claim){
  const canvas=h('canvas',{width:W,height:H,'aria-label':'Listener position. Drag or use arrow keys.',tabindex:0,style:{width:'100%',maxWidth:W+'px',display:'block',touchAction:'none',cursor:'crosshair',margin:'10px 0',borderRadius:'12px'}});
  const g=base.getContext('2d'),ctx=canvas.getContext('2d');
  const label=h('output',{'aria-live':'polite'}),legend=h('p',{class:'hint'});
+ const status=h('output',{class:'map-clock','aria-live':'off',style:{display:'block',marginTop:'7px',fontWeight:800}});
  const listener={x:0,y:0,z:0};
  let scale,cx,cz,active=false,previous=null;
  const X=x=>W/2+(x-cx)*scale,Z=z=>H/2+(z-cz)*scale;
- const cache=new Map(),players=new Map();
+ const cache=new Map(),players=new Map(),memory=new Map(),issues=new Set();
  // Keep this map independent of a running world, its saves and its wall clock.
  const calendar=level.settings.calendar||{};
  const filter=h('input',{type:'checkbox',onchange:()=>render(true)});
@@ -34,25 +37,34 @@ export function musicMap(ed,level,key,draft,claim){
  const weather=h('select',{'aria-label':'Simulated weather',onchange:()=>render(true)},['clear','rain','storm','snow','fog'].map(v=>h('option',{value:v},v)));
  const settings=h('div',{class:'bar'},h('label',{},filter,'Apply schedules'),h('label',{},'Date',day),h('label',{},'Time',time),weather);
 
- const main=level.settings.musicTrack||pickTrack(level).id;
+ const main=level.settings.musicTrack||pickTrack(level,{registry:ed.registry}).id;
  const song=id=>{
    if(id==='silence')return null;
    if(cache.has(id))return cache.get(id);
    const name=String(id||'').replace(/^song:/,''),saved=name===key?draft:level.ext?.songs?.[name];
    const tr=TRACKS[resolveTrack(id)];
-   const score=saved?.version===2?saved:tr&&!tr.song?remix(tr):null;
+   let score=null;
+   try{
+     const raw=saved?.version===2?saved:isClassic(saved)?classicScore(saved,name):tr&&!tr.song?remix(tr):null;
+     if(raw)score=requirePlayable(compileScore(raw));
+   }catch(e){issues.add(name+' · '+e.message)}
    cache.set(id,score);return score;
  };
  const zonesAt=createZoneDirector();
- const mainScore=song(main)?compileScore(song(main)):null;
- const bpm=level.settings.bpm||mainScore?.bpm||112,sig=level.settings.timeSig||mainScore?.sig||4;
- const now=()=>S.ctx?.currentTime??performance.now()/1000;
- let started=0,stamp=0,timer,kept='';
+ const mainScore=song(main);
+ const bpm=tempo.bpm||level.settings.bpm||mainScore?.bpm||112,sig=tempo.sig||level.settings.timeSig||mainScore?.sig||4;
+ // First gesture can create the device clock. Capture its time origin
+ // only after that gesture and use one clock until Stop.
+ let device=null;
+ const now=()=>device?device.currentTime:performance.now()/1000;
+ let started=0,stamp=0,timer,kept='',lastId='',lastZone=null,offset=0,entryBeat=0;
+ const positionOf=beats=>Math.max(0,Math.floor((beats-entryBeat)*4+offset));
  const stop=()=>{
    clearInterval(timer);
    zonesAt.clear();active=false;previous=null;kept='';
    for(const v of players.values())v.end();
-   players.clear();
+   players.clear();memory.clear();lastId='';lastZone=null;entryBeat=offset=0;
+   device=null;status.textContent='Stopped';
  };
  function render(listen){
    ctx.drawImage(base,0,0);
@@ -68,7 +80,8 @@ export function musicMap(ed,level,key,draft,claim){
    const night=phase==='night'?1:phase==='day'?0:.5;
    const layers={night,day:1-night,spring:0,summer:0,autumn:0,winter:0,[clock.calendar.season]:1,rain:['rain','storm'].includes(weather.value)?1:0,snow:weather.value==='snow'?1:0};
    if(listen&&!active){
-     claim(stop);active=true;zonesAt.clear();started=stamp=now();
+     claim(stop);device=ensure();active=true;zonesAt.clear();
+     previous=null;kept='';started=stamp=now();
      timer=setInterval(()=>{if(el.isConnected)render(false);else stop()},80);
    }
    const current=now(),elapsed=active?Math.max(0,current-started):0;
@@ -80,8 +93,16 @@ export function musicMap(ed,level,key,draft,claim){
    stamp=current;
    const winner=mix.winner,props=winner?.part.props||{};
    if(winner)kept='';
-   else if(previous?.musicLeave==='continue')kept=previous.musicCue;
-   const id=props.musicCue||kept||main;
+   else if(lastZone&&mix.left.includes(lastZone)&&previous?.musicLeave==='continue')kept=previous.musicCue;
+   const id=String(props.musicCue||kept||main).trim();
+   const theme=id==='silence'?null:song(id)||mainScore;
+   let startAt=null;
+   if(active&&(id!==lastId||winner!==lastZone)){
+     if(lastId)memory.set(lastId,positionOf(beat.beats));
+     startAt=sectionStep(winner?props:null,lastZone?previous:null,theme,memory.get(id));
+     entryBeat=beat.beats;offset=startAt??beat.beats*4;
+     lastZone=winner;lastId=id;
+   }
    const extra=mix.intensity;
    Object.assign(layers,{intensity:extra,areas:mix.areas});
    const next=new Set();
@@ -92,15 +113,14 @@ export function musicMap(ed,level,key,draft,claim){
      if(!v){
        const inputs={...layers};
        const end=previewScore(score,null,null,inputs,false,'map',{bpm:typeof tag==='string'?bpm:score.bpm});
-       if(typeof tag==='string'&&beat.beats>0)end.seek?.(Math.floor(beat.beats*4));
+       if(typeof tag==='string'&&positionOf(beat.beats)>0)end.seek?.(sequenceIndex(score,positionOf(beat.beats)));
        players.set(tag,v={end,mix:inputs,exit});
-     }
+     }else if(typeof tag==='string'&&startAt!=null)v.end.seek?.(sequenceIndex(score,startAt));
      Object.assign(v.mix,layers);v.mix.intensity=extra;v.exit=exit;
      if(v.level!==level||v.pan!==pan)v.end.place?.(level,pan,v.level==null?fade:.1,typeof tag==='string');
      if(v.filter!==mix.filter){v.filter=mix.filter;v.end.filter?.(mix.filter)}
      v.level=level;v.pan=pan;
    }
-   const theme=id==='silence'?null:song(id)||song(main);
    const fade=winner?fadeDuration(props,true,bpm):fadeDuration(previous||{},false,bpm);
    play('theme:'+id,theme,1,0,fade,fade);
    const audible=id==='silence'?[]:mix.speakers;
@@ -113,6 +133,13 @@ export function musicMap(ed,level,key,draft,claim){
    const events=mix.waiting.map(w=>zoneName(w.zone)+(w.stay?' · waiting inside':' · '+(w.enter?'in':'out')+' at beat '+(+w.at.toFixed(2))));
    const quiet=mix.active.filter(z=>z!==winner&&z.part.props.musicCue);
    const playing=Object.entries(mix.areas).map(([k,v])=>k+' '+Math.round(v*100)+'%');
+   const index=theme?sequenceIndex(theme,positionOf(beat.beats)):0;
+   const cue=theme?.cues.findLast(c=>c.index<=index&&c.index<theme.loopTo);
+   const bar=1+Math.floor(beat.beats/sig),pulse=Math.floor(beat.beats)%sig+1;
+   const counter=[active&&!device?'Silent preview':null,bpm+' BPM',sig+'/4',
+     'Bar '+bar+' · '+pulse,'Next bar in '+Math.ceil(sig-beat.beats%sig)+(Math.ceil(sig-beat.beats%sig)===1?' beat':' beats'),
+     cue?'Cue '+cue.marker.name:null].filter(Boolean).join(' · ');
+   if(status.textContent!==counter)status.textContent=counter;
    const description=[
      'X '+listener.x.toFixed(1)+' · Z '+listener.z.toFixed(1),
      (winner?zoneName(winner):kept?'Continuing':'Level')+' → '+(theme?.name||'Silence'),
@@ -121,7 +148,7 @@ export function musicMap(ed,level,key,draft,claim){
      filter.checked?phase+' · '+clock.calendar.season+' · '+mix.closed+' closed':null,
      quiet.length?'Lower priority · '+quiet.map(zoneName).join(', '):null,
      ...audible.map(v=>zoneName(v.zone)+' '+Math.round(v.gain*100)+'%'),
-     mix.missing.length?'Unknown track '+mix.missing.join(', '):null
+     mix.missing.length?'Unknown track '+mix.missing.join(', '):null,...issues
    ].filter(Boolean).join(' · ');
    if(label.textContent!==description)label.textContent=description;
  }
@@ -170,8 +197,8 @@ export function musicMap(ed,level,key,draft,claim){
    const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
    if(d){e.preventDefault();listener.x+=d[0]*.5;listener.z+=d[1]*.5;render(true)}
  };
- el.append(h('div',{class:'bar'},select,h('label',{},'Y metres',height),h('button',{type:'button',onclick:()=>render(true)},'Listen here')),settings,canvas,label,legend,
-   h('p',{class:'hint'},'Drag the listener or use arrow keys. Footprints show nearby pieces from above. Listen here follows the level beat. Apply schedules uses the chosen date and weather with save flags off. Built-in themes use toy arrangements. Test entry jingles and section starts in play.'));
+ el.append(h('div',{class:'bar'},select,h('label',{},'Y metres',height),h('button',{type:'button',onclick:()=>render(true)},'Listen here')),settings,canvas,label,status,legend,
+   h('p',{class:'hint'},'Drag the listener or use arrow keys. Footprints show nearby pieces from above. Listen here follows the level beat. Apply schedules uses the chosen date and weather with save flags off. Built-in themes use toy arrangements. Test entry and exit jingles in play.'));
  focus(0);
  return el;
 }

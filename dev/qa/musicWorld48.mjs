@@ -28,7 +28,8 @@ const shot=async name=>{
 const check=fn=>page.waitForFunction(fn,{polling:120});
 const setup=async()=>{
   await check(()=>!!window.app?.editor&&!!window.__tbShare&&!!window.__tbAudio);
-  await page.evaluate(()=>app.renderer.setAnimationLoop(null));
+  await page.evaluate(()=>{app.renderer.setAnimationLoop(null);app.setQuality({scale:.75,shadows:'off'})});
+  console.log('Offline editor ready');
   await page.keyboard.press('Escape');
 };
 const read=()=>page.evaluate(()=>app.editor.store.toJSON());
@@ -38,13 +39,11 @@ const button=async title=>{
   assert.ok(b,'No button '+title);await b.click();await handle.dispose();
 };
 const open=async()=>{
-  await page.evaluate(()=>{
-    const e=app.editor;e.setTool('select');e.setSelection([]);e.ui.renderPanel();
-    document.querySelector('.tb-ptab.props')?.click();
-    app.frame();
-  });
-  await check(()=>!!document.querySelector('.tb-music-entry button'));
-  await page.click('.tb-music-entry button');
+  await page.evaluate(()=>app.editor.ui.showLevelSettings());
+  await check(()=>!app.editor.ui.panelRaf&&!!document.querySelector('.tb-music-entry button')?.offsetWidth);
+  // Level Settings can rebuild during lazy content arrival. Resolve the
+  // live button at the gesture rather than retaining the previous node.
+  await page.locator('.tb-music-entry button').click();
   await check(()=>!!document.querySelector('#music-room .roll'));
 };
 const play=async()=>{
@@ -93,7 +92,7 @@ const scene=async name=>{
 try{
   console.log('Offline',await browser.version());
   await page.setOfflineMode(true);
-  await page.setViewport({width:1080,height:720});
+  await page.setViewport({width:940,height:640});
   const seed=await page.evaluateOnNewDocument(()=>{
     if(localStorage.getItem('toybox.autosave'))return;
     const part=(id,type,pos,scale=[1,1,1])=>({id,type,pos,props:{},rot:0,yaw:0,scale});
@@ -108,12 +107,14 @@ try{
     const before=await state();
     await open();console.log('Music Room opened from Level Settings');
     await button('▶ Play');await button('Cancel');
+    assert.ok(!await page.evaluate(()=>!!app.editor.studioBackdrop));
     assert.deepEqual(await state(),before);
     await open();
     for(const name of ['C4 bar 1 beat 1','D4 bar 1 beat 2','E4 bar 1 beat 3','G4 bar 1 beat 4','A4 bar 2 beat 1','G4 bar 2 beat 2','C4 bar 2 beat 3','Kick bar 1 beat 1','Kick bar 2 beat 1']){
       await page.click('#music-room .roll [aria-label^="'+name+' ·"]');
     }
     await button('▶ Play');
+    console.log('Stamped two bars');
     const preview=await signal();log('Live editor output',preview);
     assert.ok(preview.peak>.0001);
     await shot('stamps');
@@ -145,10 +146,11 @@ try{
   await page.evaluate(async()=>{
     await Promise.all([...document.querySelectorAll('.tbs-dialog,.tbs-back')].flatMap(d=>d.getAnimations().map(a=>a.finished)));
   });
-  const [picker]=await Promise.all([page.waitForFileChooser(),page.click('.tbs-dialog [data-act="open-file"]')]);
+  console.log('Opening the lesson file');
+  const [picker]=await Promise.all([page.waitForFileChooser(),page.locator('.tbs-dialog [data-act="open-file"]').click()]);
   await picker.accept([lesson]);
   await check(()=>[...document.querySelectorAll('.tbs-dialog button')].some(b=>b.offsetWidth&&b.textContent.includes('Play now')));
-  await page.click('.tbs-dialog [data-act="play"]');await play();
+  await page.locator('.tbs-dialog [data-act="play"]').click();await play();
   assert.equal(await page.evaluate(()=>app.world.level.name),course.name);
   assert.deepEqual(await page.evaluate(()=>app.world.level.ext.songs),course.ext.songs);
   await page.evaluate(()=>{
@@ -181,8 +183,52 @@ try{
   const cues=await page.evaluate(()=>proof.cues);
   assert.deepEqual(cues,['Garden gate','Window']);
   await scene('finish');
-  assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
   console.log('PASS offline import, 10 piano keys, timed gate, drum and bell transitions, 3 jumps, 20 coins and final star');
+  await page.evaluate(()=>app.restartPlay());await run(120);
+  await page.evaluate(()=>{
+    const w=app.world;
+    w.player.mount(w.byId.get('cabinet'));
+  });
+  const cabinet=()=>page.evaluate(()=>{
+    const c=app.world.byId.get('cabinet'),m=c.machine;
+    c.presentArcade();
+    return {mode:m.mode,taps:m.opts.chart?.notes.length,playing:c.playing,
+      suppressed:__tbAudio.engine.engineState.suppress,combo:m.s?.combo,score:m.score,
+      time:m.s?.time,latency:m.latency};
+  });
+  const press=async(k,ticks=15)=>{
+    await page.keyboard.down(k);await run(1);await page.keyboard.up(k);
+    await run(ticks);return cabinet();
+  };
+  await run(30);const at=await cabinet();log('Mounted',at);
+  assert.ok(at.playing&&at.suppressed===1&&at.taps===68);
+  assert.equal((await press('s')).mode,'records');
+  await shot('medals');
+  assert.equal((await press('Space',45)).mode,'calibration');
+  await shot('calibration');
+  assert.equal((await press('w')).mode,'records');
+  assert.equal((await press('w')).mode,'title');
+  assert.equal((await press('Space',127)).mode,'play');
+  const tapped=await press('a',1);log('Tap',tapped);
+  assert.equal(tapped.combo,1);assert.equal(tapped.score,100);
+  await shot('beat-tapper');
+  const left=await press('e',6);assert.ok(!left.playing&&!left.suppressed);
+  const home=await page.evaluate(()=>{
+    const ctx=app.world.ctx;
+    window.closedCount=0;
+    window.homeExit=ctx.music.openHomeCabinet(ctx,{song:'@level',board:'Glasshouse',onClose(){closedCount++}});
+    return typeof homeExit;
+  });
+  assert.equal(home,'function');
+  await check(()=>!!document.querySelector('.tbx-arcade.on'));
+  await shot('home-cabinet');
+  await page.keyboard.press('e');
+  await check(()=>window.closedCount===1);
+  assert.deepEqual(await page.evaluate(()=>{
+    homeExit();return [closedCount,__tbAudio.engine.engineState.suppress,document.querySelector('.tbx-arcade').style.display];
+  }),[1,0,'none']);
+  console.log('PASS mounted cabinet, records, calibration screen, perfect tap from keyboard, Home opener and idempotent close');
+  assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
 }catch(error){
   await page.screenshot({path:path.join(out,'failed.png')}).catch(()=>{});
   throw error;

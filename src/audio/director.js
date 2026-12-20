@@ -1,4 +1,4 @@
-import {createZoneDirector,fadeDuration,boundary} from './zoneDirector.js';
+import {createZoneDirector,fadeDuration,boundary,sectionStep} from './zoneDirector.js';
 import {openHomeCabinet} from '../ui/arcade/homeBridge.js';
 import {callScore,rememberCall} from './petCall.js';
 import {sequenceIndex} from './arrangement.js';
@@ -265,15 +265,8 @@ export function attachWorld(ctx) {
         Math.max(0,Math.min(12,+fade||0));
       transitionFade=duration;
       memory.set(requested,Math.max(0,Math.floor((clock.beats-entryBeat)*4+offset)));
-      let position=null;
-      if(nextOwner==='zone'){
-        if(next.musicPosition==='restart')position=0;
-        else if(next.musicPosition==='resume')position=memory.get(wanted)||0;
-        else if(next.musicPosition==='marker'){
-          const name=String(next.musicTo||'').trim();
-          position=E.TRACKS[wanted]?.score?.cues.find(c=>c.marker.name===name||c.marker.id===name)?.index??null;
-        }
-      }else if(nextOwner==='level'&&leaving&&prev.musicLeave==='restart')position=0;
+      const position=nextOwner==='zone'?sectionStep(next,null,E.TRACKS[wanted]?.score,memory.get(wanted)):
+        nextOwner==='level'&&leaving?sectionStep(null,prev):null;
       entryBeat=clock.beats;
       offset=position??clock.beats*4;
       if(wanted!=='silence')E.setTrack(wanted,{now:true,fade:duration,position});
