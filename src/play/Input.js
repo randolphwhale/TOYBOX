@@ -40,7 +40,7 @@ import { getBindings, PLAY_CONTEXTS } from '../input/Bindings.js';
 import { setGlyphBindings, setFamily, getFamily } from '../input/glyphs.js';
 import { createRetryRing } from '../input/retryRing.js';
 import { isSwallowed, releaseKey, onSwallow, menuOpen } from '../input/keyGuard.js';
-import { subscribe as subscribeKeys, releaseAll as releaseAllKeys } from '../input/keyState.js';
+import { subscribe as subscribeKeys, releaseAll as releaseAllKeys, pointerMotion } from '../input/keyState.js';
 import { anyOpen as uiAnyOpen, blocksInput as uiBlocksInput, wantsPointer as uiWantsPointer, back as uiBack } from '../input/uiStack.js';
 
 const PX_PER_RAD = 400; // legacy camera: 0.0025 rad per look pixel
@@ -296,13 +296,28 @@ export class Input {
     if (this._mouse.rmb && !(b & 2)) this._mouse.rmb = false;
   }
   _onMouseMove(e) {
-    const locked = this.pointerLocked;
-    if (locked && this._skipMove && !this.testPointerLock) { this._skipMove = false; return; } // first locked event: often a huge bogus delta
-    // Pointer lock can inject a synthetic zero-button recenter event.
-    // Reconcile missing mouseups only on real movement. Mouseup and blur
-    // still release immediately, including when the pointer has not moved.
-    if(e.movementX||e.movementY)this._syncButtons(e);
-    if (this.bindings.scheme !== 'th' && (locked || this._mouse.rmb)) {
+    const move=pointerMotion(e);
+    if(!move)return;
+    if(move.pair){
+      if(this._sample===move.pair){this._sample=null;this._lookDelta(move)}
+      return;
+    }
+    this._flushMotion();
+    if(this.pointerLocked&&this._skipMove&&!this.testPointerLock){
+      this._skipMove=false;
+      if(!move.candidate&&Math.abs(e.movementX)+Math.abs(e.movementY)>80)return;
+    }
+    this._syncButtons(e);
+    // Only defer a possible absolute sample after an observed warp. If it
+    // has no inverse by the next poll, preserve the entire relative move.
+    if(move.candidate)this._sample=e;
+    else this._lookDelta(e);
+  }
+  _flushMotion(){
+    if(this._sample){this._lookDelta(this._sample);this._sample=null}
+  }
+  _lookDelta(e){
+    if (this.bindings.scheme !== 'th' && (this.pointerLocked || this._mouse.rmb)) {
       const c = (v) => (v > MOVE_CLAMP ? MOVE_CLAMP : v < -MOVE_CLAMP ? -MOVE_CLAMP : v || 0);
       const dx = c(e.movementX), dy = c(e.movementY);
       this._mouse.dx += dx; this._mouse.dy += dy; this._lookT = now();
@@ -367,7 +382,7 @@ export class Input {
     this.clearEdges();
     this.move.x = this.move.z = this._tapLatch.x = this._tapLatch.z = 0;
     this._selLatch = -1; this._cycleLatch = this._zoomLatch = 0;
-    this._mouse.rmb = false; this._mouse.dx = this._mouse.dy = 0;
+    this._mouse.rmb = false; this._mouse.dx = this._mouse.dy = 0;this._sample=null;
     this.look.dx = this.look.dy = this.lookMouse.dx = this.lookMouse.dy = 0;
     for (const k in this.lookKeys) this.lookKeys[k] = 0;
     this.lookPad.x = this.lookPad.y = 0; this.lookActive = false;
@@ -478,6 +493,7 @@ export class Input {
     this._poll(dt);
   }
   _poll(dt) {
+    this._flushMotion();
     if (!(dt >= 0)) dt = 0;
     const t0 = now(); this._dropStale(t0); this._lastPoll = t0;
     const ctx = this._deriveContext();
