@@ -77,6 +77,12 @@ export function createBattleWorld(ctx, world) {
     B.save(); return true;
   };
   const mark = () => { dirty = true; };
+  B.onFoot = (p,trail,dt)=>{
+    const candidate=walkingPet(store,true);
+    const rec=candidate && training.profile(candidate.species).raising ? candidate : null;
+    const metres=trail.walked(rec,p,ctx.input?.move,dt);
+    if(metres>0 && E.addPractice(rec,{roam:metres}))mark();
+  };
   B.usable = () => store.party.filter((r) => (r.hp ?? 1) > 0).length;
   B.seen = (spId) => { if (spId && !store.almanac.seen[spId]) { store.almanac.seen[spId] = 1; mark(); } };
   B.givePet = (species, level = 5, o = {}) => {
@@ -467,6 +473,16 @@ export function createBattleWorld(ctx, world) {
       if (!cur) return;
       // Split each reward using the participating and benched pets’ own growth profiles.
       const beaten = result.outcome === 'befriend' ? foes.slice(0, 1) : foes.filter((f) => f.fainted || c.fainted.includes(f.uid) || (f.hp ?? 0) <= 0);
+      // These counters come from resolved turns. Skipping an animation,
+      // changing the camera or examining a menu cannot affect their totals.
+      for(const rec of store.party){
+        if(!c.used.has(rec.uid) || !training.profile(rec.species).raising)continue;
+        let guard=0;
+        for(const ev of c.events){
+          if(ev.t==='damage' && ev.side===0 && ev.uid===rec.uid && ev.src==='move' && ev.amount>0 && ev.hp>0)guard++;
+        }
+        E.addPractice(rec,{guard,fight:result.outcome==='win'&&rec.hp>0?1:0});
+      }
       await shareXp(c, beaten);
       if (!cur) return;
       if (result.outcome === 'befriend') { const f0 = foes[0]; if (f0) { delete f0.fainted; await befriended(c, f0); } }
@@ -506,16 +522,37 @@ export function createBattleWorld(ctx, world) {
       if (cur && res.evolveTo) await growthChoice(rec,res.evolveTo);
     }
   }
+  // Battle state is a turn snapshot. After rewards it has the wrong
+  // level, HP and even the wrong partner when the bench learns a move.
+  async function showRecipient(rec) {
+    if(!cur || !hud.ok)return;
+    if(stage.open){
+      stage.shot('wide');
+      const pet=stage.pets[0];
+      if(pet?.rec?.uid!==rec.uid || pet.species?.id!==rec.species)
+        await stage.setPet(0,spOf(rec),rec,{entry:true});
+    }
+    if(!cur)return;
+    const view=viewOf(cur.state);
+    view.sides[0].pet=petView(rec,0);
+    view.sides[0].party=store.party.map(r=>({ko:r.hp<=0,hurt:r.hp>0 && r.hp<E.maxHp(r)/2}));
+    hud.update(view);
+  }
   async function offerMove(rec, moveId) {
     const mv = E.getMove?.(moveId); if (!mv) return;
     const nm = petName(rec);
     if ((rec.moves || []).some((m) => (m.id || m) === moveId)) { hud.log(`${nm} learned ${mv.name}!`, 'good'); await stage.wait(0.5); return; }
-    if ((rec.moves || []).length < 4) { rec.moves.push({ id: moveId, pp: mv.pp }); hud.log(`${nm} learned ${mv.name}!`, 'good'); await stage.wait(0.5); return; }
+    if ((rec.moves || []).length < 4) { E.exchangeMove(rec,moveId,rec.moves.length); hud.log(`${nm} learned ${mv.name}!`, 'good'); await stage.wait(0.5); return; }
     let forget = -1;
     if (B.auto) { forget = -1; }
     else {
-      const moves = rec.moves.map((m) => { const x = E.getMove?.(m.id || m) || {}; return { id: x.id, name: x.name, type: lc(x.type), power: x.power, pp: m.pp, maxPp: x.pp, desc: x.desc || '' }; });
-      const a = await hud.ask({ kind: 'learn', pet: nm, move: { id: mv.id, name: mv.name, type: lc(mv.type), power: mv.power, desc: mv.desc || E.describeMove?.(mv.id) || '' }, moves });
+      await showRecipient(rec);if(!cur)return;
+      const moves=rec.moves.map(m=>{
+        const x=E.getMove(m.id||m)||{};
+        return {id:x.id,name:x.name,type:lc(x.type),power:x.power,pp:m.pp??x.pp,maxPp:x.pp,
+          acc:x.acc,desc:x.desc||E.describeMove(x.id)||''};
+      });
+      const a = await hud.ask({ kind: 'learn', pet: nm, move: { id: mv.id, name: mv.name, type: lc(mv.type), power: mv.power, acc:mv.acc,pp:rec.moveUses?.[mv.id]??mv.pp,maxPp:mv.pp, desc: mv.desc || E.describeMove?.(mv.id) || '' }, moves });
       if (!cur) return;
       forget = Number.isInteger(a?.forget) ? a.forget : -1;
     }
@@ -531,6 +568,20 @@ export function createBattleWorld(ctx, world) {
     try { ctx.events?.emit?.('petEvolved',{rec,from,to:toId}); } catch (e) {}
   }
   const withParty = rec => alive && !cur && store.party.includes(rec);
+  B.snackPreview = (rec,id)=>{
+    const remaining=store.tools[id];
+    if(!withParty(rec) || !training.profile(rec.species).raising ||
+       !['treat','sweet_treat','spicy_treat'].includes(id) || !(remaining>0))return null;
+    const next={...rec,upbringing:{...rec.upbringing}};
+    if(!E.addPractice(next,E.practiceFromTreat(id,true)))return null;
+    return next;
+  };
+  B.shareTreat=(rec,id)=>{
+    const preview=B.snackPreview(rec,id);
+    if(!preview)return false;
+    store.tools[id]--;rec.upbringing=preview.upbringing;rec.hp=preview.hp;
+    B.save();ctx.audio?.play?.('pop',{pitch:1.35});return true;
+  };
   B.chooseForm = (rec,toId) => {
     if (!withParty(rec)) return false;
     const {manual,paths}=training.details(rec);
@@ -555,6 +606,7 @@ export function createBattleWorld(ctx, world) {
       const signature=ready.map(p=>p.to).join(',');
       if (rec.waitForForm===signature) return;
       if (evolution==='ask' && !B.auto) {
+        await showRecipient(rec);if(!cur)return;
         const items=ready.map(({to})=>{
           const sp=B.speciesFor(to);
           return {label:sp.name, value:to, sub:sp.types.map(t=>typeLook(t).label).join(' / ')+' · '+sp.archetype+(to===toId?' · natural path':'')};
@@ -584,6 +636,7 @@ export function createBattleWorld(ctx, world) {
     if (!cur) return;
     changeForm(rec,to.id);
     if (stage.open) await stage.evolveFx(0, to, rec);
+    if(cur && !B.auto)await showRecipient(rec);
     if (!cur) return;
     hud.banner(`${nm} became ${to.name}!`, (to.types || []).map((t) => typeLook(t).label).join(' / '), hex(typeLook(to.types?.[0]).dark), 2.4);
     hud.log(`${nm} evolved into ${to.name}!`, 'good');
@@ -591,6 +644,8 @@ export function createBattleWorld(ctx, world) {
   }
   async function befriended(c, foe) {
     if (!foe) return;
+    const raising=training.profile(foe.species).raising;
+    for(const ev of c.events)if(ev.t==='befriend')E.addPractice(foe,E.practiceFromTreat(ev.tool,raising));
     try { E.healRec?.(foe); } catch (e) {}
     foe.met = { level: ctx.level?.name || '', zone: c.spec.zone?.zoneName || '' };
     const sp = spOf(foe);

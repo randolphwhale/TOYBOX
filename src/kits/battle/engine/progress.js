@@ -33,9 +33,12 @@ export function gainXp(rec, amount, o = {}) {
   res.evolveTo = evolveTarget(rec,o.evolutions);
   return res;
 }
-export function leaning(rec) {
+export function branchTotals(rec) {
   const u = rec.upbringing || {};
-  const fiery = (u.spicy || 0) * 2 + (u.fight || 0), gentle = (u.sweet || 0) * 2 + (u.roam || 0) / 50;
+  return {fiery:(+u.spicy || 0)*2+(+u.fight || 0),gentle:(+u.sweet || 0)*2+(+u.roam || 0)/50};
+}
+export function leaning(rec) {
+  const {fiery,gentle}=branchTotals(rec);
   if (fiery === gentle) return hashSeed(rec.uid || rec.species) % 2 ? 'fiery' : 'gentle';
   return fiery > gentle ? 'fiery' : 'gentle';
 }
