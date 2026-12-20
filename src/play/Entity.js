@@ -32,7 +32,14 @@ export class Entity {
         else {
           obj = this.def.buildMesh(part, ctx.kit);
           if (obj && cache.size < 1024) {
-            obj.traverse(m=>{ if(m.geometry) m.geometry.userData.shared=true; });
+            // Claim only private shapes. The kit can supply externally
+            // managed geometry alongside shapes built for this template.
+            const shapes = ctx.worldRef._templateShapes ||= new Set();
+            obj.traverse(m => {
+              if (!m.geometry || m.geometry.userData.shared || m.userData?.sharedGeo) return;
+              shapes.add(m.geometry);
+              m.geometry.userData.shared = true;
+            });
             cache.set(key,obj.clone());
           }
         }
