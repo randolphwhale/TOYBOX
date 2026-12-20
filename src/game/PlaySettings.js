@@ -1,6 +1,7 @@
 // A playing copy gets the same project settings in the editor and in a campaign.
 // Resolve them before registry.ensureFor so a kit can work in an otherwise empty room.
 import { balance } from './Balance.js';
+import { petLessons } from './PetLessons.js';
 
 // The game switch controls installation in otherwise empty rooms. Defaults
 // still belong to a level where a placed part or local settings request RPG.
@@ -34,18 +35,15 @@ export function playSettings(level, game, levelId, preview = false) {
   if (options.balance) ext.balance = playBalance(ext.balance,game);
   if (options.learnsets || options.evolutions) {
     const battle = ext.battle = { ...ext.battle };
-    if (options.learnsets) battle.learnsets = { ...structuredClone(options.learnsets), ...battle.learnsets };
-    if (options.evolutions) {
-      const paths = structuredClone(options.evolutions);
-      for (const [from, row] of Object.entries(battle.evolutions || {})) paths[from] = { ...paths[from], ...row };
-      battle.evolutions = paths;
-    }
+    const inherited = petLessons(options, battle);
+    if (options.learnsets) battle.learnsets = structuredClone(inherited.learnsets);
+    if (options.evolutions) battle.evolutions = structuredClone(inherited.evolutions);
   }
   if (preview) {
     // A preview has no runner or durable file. Do not give it campaign UI or let
     // its Story page create new saves. Only expose data needed by those two tools.
     if (options.threads) ext.threadPreview = { ...structuredClone(options.threads), testLevel: levelId };
-    ext.gamePreview = structuredClone({ id: levelId, memory: options.memory,
+    ext.gamePreview = structuredClone({ id: levelId, memory: options.memory, petGrowth:options.petGrowth,
       systems: { rpg: rpgDefaults(game) }, story: { quests: story.quests } });
   }
   return level;

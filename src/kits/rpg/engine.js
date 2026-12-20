@@ -25,7 +25,8 @@ import { rpgDefaults } from '../../game/PlaySettings.js';
 //   rpg.count(id), rpg.takeItem(id, n), rpg.useItem(id), rpg.giveGear(inst), rpg.equip(uid), rpg.startQuest(id), rpg.questState(id),
 //   rpg.openBook(tab), rpg.onChange(fn) -> off. Events: ctx.events 'rpg' {kind: 'xp'|'level'|'item'|'quest'|'equip'|'skill'|'party', ...}.
 import * as THREE from 'three';
-import { STAT_IDS, STATS, BASE_STAT, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_PER_LEVEL, HP_PER_HEART, xpToNext, enemyHealthScale, enemyDamageScale, killXp,
+import { XP_KEY, PRACTICE, heroRules, companionRules, trainingDetails } from './data/advancement.js';
+import { STAT_IDS, STATS, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_PER_LEVEL, HP_PER_HEART, xpToNext, enemyHealthScale, enemyDamageScale, killXp,
   DISPLAY_SCALE, derive, hitFamily, gearBlock, rollGear, SLOTS, wearableFor, RARITY, AFFIX } from './data/stats.js';
 import { CONSUMABLE, KEY_ITEM, itemInfo, STACK } from './data/items.js';
 import { rollLoot, lootTable } from './data/loot.js';
@@ -94,6 +95,13 @@ export function createRpg(ctx, world) {
 
   // ------------------------------------------------------------------ stats and modifiers
   function heroId() { return ctx.heroes?.hero?.id || ctx.settings?.hero || 'pip'; }
+  const baseRules = rpgDefaults(game);
+  const profiles = new Map();
+  function profile() {
+    const id = heroId();
+    if (!profiles.has(id)) profiles.set(id,heroRules(baseRules.advancement,ext.advancement,id));
+    return profiles.get(id);
+  }
   function equippedBlocks() {
     const out = [];
     for (const sl of SLOTS) { const uid = S.equip[sl.id]; const inst = uid && S.gear.find((g) => g.uid === uid); const b = inst && gearBlock(inst); if (b) out.push(b); }
@@ -102,7 +110,8 @@ export function createRpg(ctx, world) {
     return out;
   }
   function recompute() {
-    const st = {}; for (const s of STAT_IDS) st[s] = BASE_STAT + (+S.alloc[s] || 0);
+    const {stats} = profile(); R.heroId = heroId();
+    const st = {}; for (const s of STAT_IDS) st[s] = stats[s].base + (+S.alloc[s] || 0);
     const mods = {}; const fx = [];
     const addS = (o) => { for (const [k, v] of Object.entries(o || {})) if (k in st) st[k] += +v || 0; };
     const addM = (o) => { for (const [k, v] of Object.entries(o || {})) mods[k] = (mods[k] || 0) + (+v || 0); };
@@ -114,11 +123,13 @@ export function createRpg(ctx, world) {
     const d = derive(st, S.lvl, mods);
     if (mods.hpPct) d.maxHp = Math.max(10, Math.round(d.maxHp * (1 + mods.hpPct)));
     const oldMax = R.maxHp; R.stats = st; R.mods = mods; R.fx = fx; R.d = d; R.maxHp = d.maxHp;
-    if (!oldMax) R.hp = clamp(Math.round((S.hpFrac ?? 1) * d.maxHp) || d.maxHp, 1, d.maxHp);
-    else if (d.maxHp !== oldMax) R.hp = clamp(R.hp + Math.max(0, d.maxHp - oldMax), 0, d.maxHp);
+    // Carry the exact health fraction. Adding the full difference each time
+    // gear or a hero increases max HP permits unlimited healing by swapping.
+    if (!oldMax) R.hp = clamp((S.hpFrac > 0 ? S.hpFrac : 1)*d.maxHp, 0, d.maxHp);
+    else if (d.maxHp !== oldMax) R.hp = clamp(R.hp/oldMax, 0, 1)*d.maxHp;
     R.dirty = false; syncHearts();
   }
-  const D = () => { if (R.dirty || !R.d) recompute(); return R.d; };
+  const D = () => { if (R.dirty || !R.d || R.heroId !== heroId()) recompute(); return R.d; };
   const hasFx = (name) => { D(); return R.fx.filter((f) => f.fx === name); };
   const dirty = () => { R.dirty = true; R.version++; };
 
@@ -276,27 +287,61 @@ export function createRpg(ctx, world) {
   }
 
   // ------------------------------------------------------------------ XP and levels
+  function xpRate(why) {
+    return D().xp * cfg.xpRate * (profile().rates[XP_KEY[why]] ?? 1);
+  }
+  function xpAmount(n,why) {
+    const gain = Math.round(n*xpRate(why));
+    return Number.isSafeInteger(gain) && gain>0 ? gain : 0;
+  }
+  function questXp(n) { return S.lvl>=cfg.cap ? 0 : xpAmount(n,'quest'); }
   function giveXp(n, why = '') {
-    n = Math.round(n * D().xp * cfg.xpRate); if (!(n > 0)) return 0;
+    n=xpAmount(n,why);
+    if(!n)return 0;
+    for (const c of R.companions) {
+      const training=practice(c);
+      if(S.lvl<cfg.cap || training.active) awardCompanion(c,n * training.share);
+    }
     if (S.lvl >= cfg.cap) return 0;
     S.xp += n; feed('+' + n + ' XP', '#8fd8ff', why);
     while (S.lvl < cfg.cap && S.xp >= required(S.lvl)) { S.xp -= required(S.lvl); S.lvl++; S.pts += tune.points??POINTS_PER_LEVEL; S.skillPts += tune.skills??SKILL_POINTS_PER_LEVEL; R.lvQueue.push(S.lvl); }
     if (S.lvl >= cfg.cap) S.xp = 0;
-    for (const c of R.companions) { c.rec.xp = c.xp = (c.xp || 0) + n * 0.7; }
     dirty(); emit('xp', { n, why }); return n;
   }
   function levelUpMoment(lv) {
-    const before = R.maxHp; recompute(); R.hp = R.maxHp; syncHearts();
+    recompute(); R.hp = R.maxHp; syncHearts();
     const p = ctx.player;
     if (p) { fxb('ring', _v.copy(p.pos).setY(p.pos.y + 0.1), { color: 0xffd23f, size: 2.2 }); fxb('confetti', _v.copy(p.pos).setY(p.pos.y + 1.4), { count: 36 }); fxb('sparkle', _v.copy(p.pos).setY(p.pos.y + 1), { count: 24 }); }
     snd('oneup'); snd('cheer', { volume: 0.6 });
     R.slowT = 0.6;
-    banner('Level ' + lv + '!', `Max HP ${before} → ${R.maxHp} · +${POINTS_PER_LEVEL} stat points · +${SKILL_POINTS_PER_LEVEL} skill point${lv === CAPSTONE_LEVEL ? ' · capstones unlocked' : ''}`, 'level');
+    banner('Level ' + lv + '!', `Max HP ${R.maxHp} · +${tune.points??POINTS_PER_LEVEL} stat points · +${tune.skills??SKILL_POINTS_PER_LEVEL} skill point${(tune.skills??SKILL_POINTS_PER_LEVEL) === 1 ? '' : 's'}${lv === CAPSTONE_LEVEL ? ' · capstones unlocked' : ''}`, 'level');
     emit('level', { lvl: lv });
     try { ctx.rules?.fire?.('levelReached', { value: lv, n: lv, group: String(lv), groups: Array.from({ length: lv }, (_, i) => String(i + 1)) }); } catch (e) {}
   }
-  function allocate(stat, n = 1) { if (!STAT_IDS.includes(stat) || S.pts < n) return false; S.pts -= n; S.alloc[stat] = (S.alloc[stat] || 0) + n; dirty(); recompute(); emit('stats', { stat }); snd('ui', { pitch: 1.3 }); return true; }
-  function resetStats() { let back = 0; for (const s of STAT_IDS) { back += S.alloc[s] || 0; S.alloc[s] = 0; } S.pts += back; dirty(); recompute(); emit('stats'); return back; }
+  function attribute(stat) {
+    if (!STAT_IDS.includes(stat)) return null;
+    const {base,cost,limit}=profile().stats[stat];
+    const bought=Number.isSafeInteger(S.alloc[stat]) && S.alloc[stat]>0 ? S.alloc[stat] : 0;
+    // Old saves bought every point for one. Refunding today's price instead
+    // would either cost a transfer its points or mint extra points on return.
+    const paid=S.allocPaid?.[stat];
+    const spent=Number.isSafeInteger(paid) && paid>=bought && paid<=6*bought ? paid : bought;
+    const reason=limit!=null && bought>=limit ? 'No further purchases here' : S.pts<cost ? 'Costs '+cost+' stat point'+(cost===1?'':'s') : '';
+    return {base,cost,limit,bought,spent,reason};
+  }
+  function allocate(stat,n=1) {
+    const row=attribute(stat);
+    if (!row || !Number.isSafeInteger(n) || n<=0 || n*row.cost>S.pts || (row.limit!=null && row.bought+n>row.limit)) return false;
+    if(!S.allocPaid || typeof S.allocPaid!=='object' || Array.isArray(S.allocPaid)) S.allocPaid={};
+    S.allocPaid[stat]=row.spent+n*row.cost;
+    S.pts-=n*row.cost; S.alloc[stat]=row.bought+n;
+    dirty(); recompute(); emit('stats',{stat}); snd('ui',{pitch:1.3}); return true;
+  }
+  function resetStats() {
+    let back=0;
+    for(const s of STAT_IDS){ back+=attribute(s).spent; S.alloc[s]=0; }
+    delete S.allocPaid; S.pts+=back; dirty(); recompute(); emit('stats'); return back;
+  }
 
   // ------------------------------------------------------------------ skill trees
   function canLearn(id) {
@@ -351,6 +396,10 @@ export function createRpg(ctx, world) {
     if (count(id) <= 0) return 'You have none left';
     const u = info.use || {}; const p = ctx.player; if (!p || p.dead) return 'Not now';
     D();
+    if (u.companion && !R.companions.length && !u.heal) return 'Recruit a companion first';
+    if (u.companion==='skill' && !R.companions.some(c=>c.cd>0)) return 'All companion skills are ready';
+    if (u.companion && u.heal && R.hp>=R.maxHp && !R.companions.some(c=>c.dead || c.cd>0 && u.refresh))
+      return 'You are at full HP and no companion needs rest';
     if ((u.heal != null && !u.meal && !u.buff && !u.companion && !u.cure && !u.mana && R.hp >= R.maxHp && !u.cooldowns && !u.checkpoint)) return 'You are already at full HP';
     if (u.heal === 'full') healHp(R.maxHp, true); else if (u.heal) healHp(+u.heal, true);
     if (u.mana) { const Sp = ctx.spells; if (Sp?.addMana) Sp.addMana(u.mana); else if (Sp) Sp.mana = Math.min(Sp.maxMana || 100, (Sp.mana || 0) + u.mana); }
@@ -367,7 +416,7 @@ export function createRpg(ctx, world) {
     if (u.warp === 'rewind') { const r = R.rewind[0]; if (r) { fxb('poof', p.pos.clone(), { count: 12 }); p.pos.copy(r.pos); p.vel?.set?.(0, 0, 0); R.hp = Math.max(R.hp, r.hp); syncHearts(); fxb('sparkle', p.pos.clone().setY(p.pos.y + 1), { count: 18, color: 0xffe8a0 }); } }
     if (u.throw) throwItem(u.throw);
     if (u.companion) companionItem(u);
-    if (u.xp) giveXp(u.xp, 'item');
+    if (u.xp && !u.companion) giveXp(u.xp, 'item');
     const keep = R.fx.some((f) => f.fx === 'thrifty') && rng() < 0.2;
     if (!keep) takeItem(id, 1); else feed('Thrifty! Not used up', '#ffd23f');
     snd(info.group === 'throw' ? 'whoosh' : 'pickup', { pitch: 1.2 }); emit('use', { id });
@@ -513,7 +562,7 @@ export function createRpg(ctx, world) {
     if (r.stat) { S.pts += r.stat; lines.push(`+${r.stat} stat point${r.stat > 1 ? 's' : ''}`); }
     if (r.flag) { try { if (ctx.rules?.flags?.set) ctx.rules.flags.set(r.flag, true); else ctx.save?.setFlag?.(r.flag, true); } catch (e) {} }
     if (r.channel) { try { ctx.signals?.set?.(r.channel, true); } catch (e) {} }
-    if (r.xp) { giveXp(r.xp, 'quest'); lines.unshift(`+${r.xp} XP`); }
+    if (r.xp) { q.paidXp=giveXp(r.xp,'quest'); if(q.paidXp)lines.unshift(`+${q.paidXp} XP`); }
     banner('Quest complete!', def.name + (lines.length ? ' · ' + lines.join(' · ') : ''), 'done');
     snd('win', { volume: 0.6 }); fxb('confetti', ctx.player?.pos?.clone?.().setY((ctx.player?.pos?.y || 0) + 1.6), { count: 30 });
     if (S.tracked === id) S.tracked = [...quests.keys()].find((k) => questState(k) === 'active') || null;
@@ -693,7 +742,7 @@ export function createRpg(ctx, world) {
     if (st === 'none' || st === 'done' && def.repeat) {
       if (!available(def.available)) return {nodes:[{id:'a', say:'Come back during ' + def.available + ' for “' + name + '”.'}]};
       if (def.requires && questState(def.requires) !== 'done') return { nodes: [{ id: 'a', say: def.busy || 'Come back when you have a little more experience.' }] };
-      const r = def.rewards; const rw = [r.xp && `${r.xp} XP`, r.sparks && `${r.sparks} Sparks`, ...(r.items || []).map((i) => itemLabel(i.id)), r.table && 'a treasure', r.gear && 'gear', r.skill && 'a skill point'].filter(Boolean).join(', ');
+      const r = def.rewards; const rw = [r.xp && `${questXp(r.xp)} XP at current rates`, r.sparks && `${r.sparks} Sparks`, ...(r.items || []).map((i) => itemLabel(i.id)), r.table && 'a treasure', r.gear && 'gear', r.skill && 'a skill point'].filter(Boolean).join(', ');
       return { nodes: [
         { id: 'a', say: def.offer || def.summary || 'I could use a hand.', emote: 'worried' },
         { id: 'b', say: `{gold}${name}{/}: ${def.summary || stepSentence(def.steps[0] || {}, true)}${rw ? ` Reward: ${rw}.` : ''}`, choices: [{ label: 'I\'ll do it!', do: [{ do: 'rpgQuest', value: questId }], goto: 'y' }, { label: 'Not right now', goto: 'n' }] },
@@ -717,6 +766,40 @@ export function createRpg(ctx, world) {
 
   // ------------------------------------------------------------------ companions
   function partyCap() { return 2; }
+  function setupCompanion(c) {
+    const props=c.entity?.part?.props;
+    // Only a real recruit can update persistent per-character overrides.
+    // A generated travelling companion has no placement of its own.
+    if(c.entity?.part?.type==='rpg_companion_recruit' || c.entity?.part?.def==='rpg_companion_recruit'){
+      const local={};
+      if(props?.training && props.training!=='inherit') local.mode=props.training;
+      if(props?.xpShare!=null && +props.xpShare>=0) local.share=+props.xpShare;
+      if(Object.keys(local).length)c.rec.training=local;
+      else delete c.rec.training;
+    }
+    c.rules=companionRules(baseRules.advancement?.companions,ext.advancement?.companions,c.rec.training);
+    c.rec.xp=c.xp=Number.isFinite(+c.xp)?Math.max(0,+c.xp):0;
+    R.companions.push(c);
+  }
+  function practice(c) {
+    return trainingDetails(c.rules || companionRules(), c.xp || 0, c.rec?.practice);
+  }
+  function choosePractice(c,id) {
+    if(!R.companions.includes(c) || !Object.hasOwn(PRACTICE,id) || !practice(c).select) return false;
+    c.rec.practice=id;
+    // The current cooldown stays in progress. Switching cannot skip it.
+    dirty();emit('party');snd('equip');return true;
+  }
+  function awardCompanion(c,n) {
+    if(!(n>0) || !Number.isFinite(n))return;
+    const before=practice(c);
+    c.rec.xp=c.xp=(c.xp||0)+n;
+    const after=practice(c);
+    if(after.rank!==before.rank){
+      feed(c.rec.name+' · training '+after.rank,'#9cf2ef','party');
+      emit('party');
+    }
+  }
   function recruit(ent, o = {}) {
     if (!ent || R.companions.some((c) => c.entity === ent)) return 'Already in your party';
     if (R.companions.length >= partyCap()) return 'Your party is full (2 companions)';
@@ -731,7 +814,7 @@ export function createRpg(ctx, world) {
     }
     if (!rec) { rec = { key, arch: arch.id, name: ent.displayName || arch.label, bond: 0, xp: 0, fr: o.fr || arch.look.fr }; S.party.push(rec); }
     const c = { rec, entity: ent, role: arch.role, arch, cd: 4, atk: 0.5, healT: 3, stuckT: 0, bond: rec.bond, xp: rec.xp, rally: 0, dead: false };
-    ent.joined = true; ent.isCompanion = true; ent.friendly = true; ent.wanderR = 0; R.companions.push(c);
+    ent.joined = true; ent.isCompanion = true; ent.friendly = true; ent.wanderR = 0; setupCompanion(c);
     banner(`${rec.name} joined you!`, `${ROLES[arch.role].label}: ${ROLES[arch.role].text}`, 'party');
     snd('cheer'); fxb('confetti', ent.pos.clone().setY(ent.pos.y + 1.6), { count: 24 });
     dirty(); emit('party'); return '';
@@ -740,26 +823,33 @@ export function createRpg(ctx, world) {
   function companionItem(u) {
     for (const c of R.companions) {
       if (u.companion === 'heal' || u.companion === 'revive') { c.dead = false; fxb('sparkle', c.entity.pos.clone().setY(c.entity.pos.y + 1), { count: 12, color: 0x7dff9a }); }
-      if (u.xp || u.companion === 'xp') c.xp = (c.xp || 0) + (u.xp || u.n || 0);
-      if (u.companion === 'bond') { c.rec.bond = c.bond = (c.bond || 0) + 3; c.entity?.emote?.('heart', 2); }
+      if (u.xp || u.companion === 'xp') awardCompanion(c,+(u.xp || u.n || 0));
+      if (u.refresh && c.cd>0) c.cd*=1-clamp(u.refresh,0,1);
+      if (u.companion === 'bond' || u.bond) {
+        c.rec.bond = c.bond = (c.bond || 0) + (u.bond || 3);
+        c.entity?.emote?.('heart',2);
+      }
       if (u.companion === 'skill') c.cd = 0;
     }
   }
-  function compDamage(c) { const role = ROLES[c.role]; return role.dmg * (1 + 0.04 * (S.lvl - 1)) * (1 + 0.08 * (bondRank(c.bond) - 1)); }
-  function compHit(c, f, mul = 1, kind = 'blunt') {
-    const e = c.entity; try { f.onHit?.({ kind, damage: compDamage(c) * mul, from: ctx.player, owner: ctx.player, rpgComp: true, comp: e, dir: _v.copy(f.pos).sub(e.pos).setY(0).normalize().clone(), knock: c.role === 'bruiser' ? 6 : 3 }, ctx); } catch (er) {}
+  function compDamage(c,special=false) {
+    const role=ROLES[c.role], t=practice(c);
+    return role.dmg * (1 + 0.04 * (S.lvl - 1)) * (1 + 0.08 * (bondRank(c.bond) - 1)) * (special?t.skill:t.hit);
+  }
+  function compHit(c, f, mul = 1, kind = 'blunt', special = false) {
+    const e = c.entity; try { f.onHit?.({ kind, damage: compDamage(c,special) * mul, from: ctx.player, owner: ctx.player, rpgComp: true, comp: e, dir: _v.copy(f.pos).sub(e.pos).setY(0).normalize().clone(), knock: c.role === 'bruiser' ? 6 : 3 }, ctx); } catch (er) {}
   }
   function compSkill(c) {
-    const e = c.entity, p = ctx.player; c.cd = ROLES[c.role].skill.cd * D().cooldown;
+    const e = c.entity, p = ctx.player, t=practice(c); c.cd = ROLES[c.role].skill.cd * D().cooldown * t.wait;
     e.say?.(c.arch.barks[Math.floor(rng() * c.arch.barks.length)], 2); e.emote?.('note', 1.2);
     const at = e.pos.clone();
     switch (c.role) {
-      case 'bruiser': fxb('ring', at, { size: 1.4 }); fxb('dust', at, { count: 16 }); for (const f of foesNear(at, 3.5)) compHit(c, f, 2.2); snd('stomp'); break;
-      case 'ranger': for (const f of foesNear(p.pos, 12)) { zap(e, f, 0xffd23f); compHit(c, f, 1.4, 'shot'); } break;
-      case 'mender': healHp(R.maxHp * 0.4, true); fxb('sparkle', p.pos.clone().setY(p.pos.y + 1), { count: 30, color: 0x7dff9a }); snd('heal'); break;
-      case 'tinker': { const t = nearestEnemy(p.pos, 12); const c0 = t ? t.pos.clone() : at; fxb('fire', c0, { count: 24, size: 2 }); fxb('ring', c0, { size: 1.6 }); snd('explosion', { pos: c0 }); for (const f of foesNear(c0, 4)) compHit(c, f, 3.5, 'blunt'); break; }
-      case 'scout': revealAround(p.pos, 50); for (const ch of R.chests) if (!ch.opened) ch.pinned = true; R.mapRev++; feed('Recon: map revealed', '#8fd8ff'); break;
-      case 'bard': c.rally = 12; dirty(); fxb('sparkle', p.pos.clone().setY(p.pos.y + 1.5), { count: 24, color: 0xff7ab8 }); snd('chime'); feed('Rousing Song: +30% damage', '#ff7ab8'); break;
+      case 'bruiser': fxb('ring', at, { size: 1.4 }); fxb('dust', at, { count: 16 }); for (const f of foesNear(at, 3.5)) compHit(c, f, 2.2,'blunt',true); snd('stomp'); break;
+      case 'ranger': for (const f of foesNear(p.pos, 12)) { zap(e, f, 0xffd23f); compHit(c, f, 1.4, 'shot',true); } break;
+      case 'mender': healHp(R.maxHp * 0.4 * t.skill, true); fxb('sparkle', p.pos.clone().setY(p.pos.y + 1), { count: 30, color: 0x7dff9a }); snd('heal'); break;
+      case 'tinker': { const t = nearestEnemy(p.pos, 12); const c0 = t ? t.pos.clone() : at; fxb('fire', c0, { count: 24, size: 2 }); fxb('ring', c0, { size: 1.6 }); snd('explosion', { pos: c0 }); for (const f of foesNear(c0, 4)) compHit(c, f, 3.5, 'blunt',true); break; }
+      case 'scout': revealAround(p.pos, 50 * t.skill); for (const ch of R.chests) if (!ch.opened) ch.pinned = true; R.mapRev++; feed('Recon: map revealed', '#8fd8ff'); break;
+      case 'bard': c.rally = 12 * t.skill; dirty(); fxb('sparkle', p.pos.clone().setY(p.pos.y + 1.5), { count: 24, color: 0xff7ab8 }); snd('chime'); feed('Rousing Song: +30% damage', '#ff7ab8'); break;
       default: break;
     }
   }
@@ -779,7 +869,7 @@ export function createRpg(ctx, world) {
     if (target && role.attack === 'melee') { goal = target.pos; const d = Math.hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z); speed = d > role.range * 0.8 ? clamp(d * 2, 3, 7.5) : 0; if (d < role.range + 0.4 && c.atk <= 0) { c.atk = 1 / role.rate; compHit(c, target); e.hopT = 0.2; } }
     else if (target) { const d = Math.hypot(target.pos.x - e.pos.x, target.pos.z - e.pos.z); if (toP > 5) { goal = p.pos; speed = clamp(toP * 1.4, 2.5, 7.5); } if (d < role.range && c.atk <= 0) { c.atk = 1 / role.rate; if (role.attack === 'bomb') { fxb('fire', target.pos.clone().setY(target.pos.y + 0.5), { count: 10 }); snd('pop', { pos: target.pos }); for (const f of foesNear(target.pos, 2.5)) compHit(c, f, 1, 'blunt'); } else { zap(e, target, c.role === 'mender' ? 0x7dff9a : c.role === 'bard' ? 0xff7ab8 : 0xffe066); compHit(c, target, 1, 'shot'); } } e.yaw = Math.atan2(target.pos.x - e.pos.x, target.pos.z - e.pos.z); }
     else if (toP > 3.2) { goal = p.pos; speed = clamp(toP * 1.5, 2, 8); }
-    if (target && c.cd <= 0) compSkill(c);
+    if (target && c.cd <= 0 && (c.role!=='mender' || R.hp<R.maxHp)) compSkill(c);
     if (c.role === 'mender' && c.healT <= 0) { c.healT = 6; if (R.hp < R.maxHp) { healHp(5 + bondRank(c.bond), true); zap(e, p, 0x7dff9a); } }
     if (c.role === 'scout' && (R.t * 2 | 0) % 2 === 0) revealAround(e.pos, 16, true);
     if (goal && speed > 0) {
@@ -802,7 +892,7 @@ export function createRpg(ctx, world) {
       if (!e) try { e = ctx.spawn?.('rpg_companion', { pos: [p.pos.x + 1.5, p.pos.y + 0.3, p.pos.z - 1.5], props: { archetype: rec.arch, name: rec.name, look: rec.fr || '', key: rec.key, joined: true } }); } catch (er) { e = null; }
       if (!e) continue;
       const c = { rec, entity: e, role: arch.role, arch, cd: 4, atk: 0.5, healT: 3, stuckT: 0, bond: rec.bond || 0, xp: rec.xp || 0, rally: 0 };
-      e.joined = true; e.isCompanion = true; e.friendly = true; R.companions.push(c);
+      e.joined = true; e.isCompanion = true; e.friendly = true; setupCompanion(c);
     }
     dirty();
   }
@@ -924,10 +1014,10 @@ export function createRpg(ctx, world) {
     derived() { return { ...D() }; }, mods() { D(); return { ...R.mods }; }, fx() { D(); return R.fx.slice(); }, buffs() { return R.buffs.slice(); },
     outgoing: (hit, target) => outgoing(hit || {}, target, false), incoming: (amount, srcLvl = S.lvl) => Math.max(1, Math.round(amount * HP_PER_HEART * enemyDamageScale(srcLvl,tune) - D().defence * 0.5)),
     enemyLevel: (e) => { levelEnemy(e); return e?.rpg ? { lvl: e.rpg.lvl, rank: e.rpg.rank } : null; }, enemies: R.enemies,
-    giveXp, allocate, resetStats, canLearn, learn, respec, heroId, nodes: () => SKILL_NODES[heroId()] || SKILL_NODES.pip,
+    giveXp, xpRate, questXp, attribute, allocate, resetStats, canLearn, learn, respec, heroId, nodes: () => SKILL_NODES[heroId()] || SKILL_NODES.pip,
     count, addItem, takeItem, useItem, giveGear, equip, unequip, isEquipped, salvage, gearBlock, equippedBlocks, addBuff, heal: healHp,
     roll, spawnDrops, pickup, questState, curStep, beginQuests, canStartQuest, startQuest, canAdvance, advance, choose, availableReplies, resumeChoice, track(id) { S.tracked = id; emit('quest', { id }); }, stepTarget, giverTalk, giverMarker, talkTargetMarker, useAtSpot, useAtPrompt,
-    questEvent, recruit, dismiss, companions: R.companions, companionThink, compDamage, revealAround, isRevealed, mapPct, pins, travelTo, fog,
+    questEvent, recruit, dismiss, companions: R.companions, companionThink, compDamage, practice, choosePractice, revealAround, isRevealed, mapPct, pins, travelTo, fog,
     registerZone(z) { R.zones.push(z); return () => { const i = R.zones.indexOf(z); if (i >= 0) R.zones.splice(i, 1); }; },
     registerMarker(name, e) { if (name) R.markers.set(norm(name), e); return () => { if (R.markers.get(norm(name)) === e) R.markers.delete(norm(name)); }; },
     registerSignpost(e) { R.signposts.add(e); return () => R.signposts.delete(e); }, activateSignpost(e) { const k = levelKey + ':' + e.key; if (S.signposts[k]) return false; S.signposts[k] = 1; R.mapRev++; feed('Signpost found: fast travel from the map', '#8fd8ff'); return true; },
@@ -977,6 +1067,7 @@ export function createRpg(ctx, world) {
   const on = (n, f) => { try { const off = ctx.events?.on?.(n, f); if (off) offs.push(off); } catch (e) {} };
   on('entitySpawned', (e) => { if (isFoe(e)) R.pending.add(e); });
   on('enemyDied', onEnemyDied);
+  on('heroSwap', dirty);
   // non-actor bosses / set pieces (Mech parts such as fern_mount_thunder) announce their end with ctx.events 'defeated' {entity}:
   // they count for Defeat quest steps (and give boss XP once) like an actor kill
   on('defeated', (p) => {

@@ -204,7 +204,7 @@ export function inherit(book,source,dest){
   const supplies=book.keepSupplies??book.keepHero;
   if((book.keepHero||supplies)&&src.rpg){
    const keys=['v'];
-   if(book.keepHero)keys.push('lvl','xp','pts','alloc','skillPts','skills','gear','equip','weaponGear','party','waiting');
+   if(book.keepHero)keys.push('lvl','xp','pts','alloc','allocPaid','skillPts','skills','gear','equip','weaponGear','party','waiting');
    if(supplies)keys.push('bag');
    dst.rpg=structuredClone(Object.fromEntries(keys.filter(k=>Object.hasOwn(src.rpg,k)).map(k=>[k,src.rpg[k]])));
   }

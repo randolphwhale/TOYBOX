@@ -28,6 +28,17 @@ export function sanitizeStore(d, ext) {
   if (Array.isArray(d.badges)) s.badges = d.badges.filter((b) => typeof b === 'string');
   if (isObj(d.defeated)) s.defeated = d.defeated;
   if (isObj(d.bag)) s.bag = d.bag; if (isObj(d.tools)) s.tools = d.tools;
+  // Old IDs include a process-local counter. After a reload the same seed
+  // can produce an existing ID. Keep the first occurrence and reserve valid
+  // IDs before repairing the rest so no pet inherits another one's damage.
+  const team=allRecs(s), reserved=new Set(team.map(p=>p.uid)), used=new Set();
+  for (const rec of team) {
+    if(!rec.uid || used.has(rec.uid))rec.uid=freeUid(rec,reserved);
+    used.add(rec.uid);reserved.add(rec.uid);
+    if(!Array.isArray(rec.moves))rec.moves=[];
+  }
+  if (typeof d.walkUid==='string' && d.walkUid && s.party.some(p=>p.uid===d.walkUid)) s.walkUid=d.walkUid;
+  if (d.hideWalker===true) s.hideWalker=true;
   s.starter = !!d.starter; s.heal = isObj(d.heal) ? d.heal : null; s.wins = +d.wins || 0; s.befriended = +d.befriended || 0;
   return s;
 }
@@ -37,12 +48,13 @@ export function loadStore(ctx) {
   const sv = projectProgress(ctx);
   if (sv) {
     const d = isObj(sv.data.battle) ? sv.data.battle : {};
-    return sanitizeStore({ ...d, party: Array.isArray(sv.data.party) && sv.data.party.length ? sv.data.party : d.party }, ext);
+    return sanitizeStore(clone({ ...d, party: Array.isArray(sv.data.party) && sv.data.party.length ? sv.data.party : d.party }), ext);
   }
   const m = MEM.get(memKey(ctx));
   return m ? sanitizeStore(clone(m), ext) : blankStore(ext);
 }
 export function saveStore(ctx, s) {
+  if (s.walkUid && !s.party.some(r=>r.uid===s.walkUid)) delete s.walkUid;
   const sv = projectProgress(ctx);
   if (sv) {
     const { party, ...rest } = s;
@@ -54,11 +66,51 @@ export function saveStore(ctx, s) {
   return false;
 }
 export function forgetStore(ctx) { MEM.delete(memKey(ctx)); }
-// put a record in the party, else the first box with room; -> {where:'party'|'box', box?} | null (everything full)
-export function addRec(s, rec) {
-  if (s.party.length < PARTY_MAX) { s.party.push(rec); return { where: 'party' }; }
-  for (let i = 0; i < BOXES; i++) if (s.boxes[i].length < BOX_SIZE) { s.boxes[i].push(rec); return { where: 'box', box: i }; }
-  return null;
+// Resolve the destination once for both the pre-spend hint and actual transfer.
+export function nextSpace(s) {
+  if (s.party.length<PARTY_MAX) return {where:'party'};
+  const box=s.boxes.findIndex(row=>row.length<BOX_SIZE);
+  return box<0 ? null : {where:'box',box};
 }
-export const roomFor = (s) => s.party.length < PARTY_MAX || s.boxes.some((b) => b.length < BOX_SIZE);
+function freeUid(rec,used) {
+  const base=rec.uid || 'pet-'+rec.species;
+  if(!used.has(base))return base;
+  let n=2;
+  while(used.has(base+'-'+n))n++;
+  return base+'-'+n;
+}
+export function addRec(s, rec) {
+  const space=nextSpace(s);
+  if (space) {
+    rec.uid=freeUid(rec,new Set(allRecs(s).map(p=>p.uid)));
+    (space.where==='party'?s.party:s.boxes[space.box]).push(rec);
+  }
+  return space;
+}
+// A picked record retains its own box index even when the visible box
+// changes. Lists stay compact. Dropping in a later empty cell appends.
+export function movePet(store,from,to) {
+  function row(slot) {
+    if (!slot) return null;
+    const list=slot.from==='party'?store.party:slot.from==='box' && Number.isInteger(slot.box) && slot.box>=0 && slot.box<BOXES && store.boxes[slot.box];
+    const n=slot.from==='party'?PARTY_MAX:BOX_SIZE;
+    if(!list || !Number.isInteger(slot.i) || slot.i<0 || slot.i>=n)return null;
+    return list;
+  }
+  const a=row(from),b=row(to);
+  if(!a || !b || !a[from.i])return {error:'Pick a pet first.'};
+  const rec=a[from.i], other=b[to.i];
+  if(!other && a===store.party && b!==a && a.length<=1)return {error:'Keep at least one pet in your party.'};
+  if(other){a[from.i]=other;b[to.i]=rec}
+  else {a.splice(from.i,1);b.push(rec)}
+  const unpinned=store.walkUid && !store.party.some(r=>r.uid===store.walkUid);
+  if(unpinned)delete store.walkUid;
+  return {index:b.indexOf(rec),unpinned:!!unpinned};
+}
+export const roomFor = (s) => !!nextSpace(s);
+const able = r => (r.hp ?? 1)>0;
+export function walkingPet(s) {
+  if (s.hideWalker) return null;
+  return (s.walkUid && s.party.find(r=>r.uid===s.walkUid && able(r))) || s.party.find(able) || null;
+}
 export const allRecs = (s) => [...s.party, ...s.boxes.flat()];

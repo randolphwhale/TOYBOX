@@ -83,6 +83,7 @@ export class PauseOverlay {
     this.volBox = h('div', { class: 'pause-vol tb-hidden' }); this.mixer = null;
     this.volBtn = h('button', { class: 'tb-act pause-volbtn', 'data-tip': 'Volume', 'data-sub': 'Music, effects and interface volume', onclick: () => this.toggleVolume(), html: icon('sliders', 18) + 'Volume' });
     this.mapBtn = h('button', { class: 'tb-act pause-map tb-hidden', 'data-tip': 'Map', 'data-sub': 'Rooms found, gates, items and warps', onclick: () => this.openMap(), html: icon('map', 18) + 'Map' });
+    this.petBtn=h('button',{class:'tb-act tb-hidden',onclick:()=>{const pets=this.pets();if(pets){this.resume();pets.openParty();}}},'Pet party');
     this.storyBtn=h('button',{class:'tb-act tb-hidden',onclick:()=>openBook(this)},'Story');
     this.journalBtn = h('button', { class: 'tb-act pause-journal tb-hidden', 'data-tip': 'Journal', 'data-sub': 'Character, skills, bag, quests, map and party', onclick: () => this.openJournal(), html: icon('bookmark', 18) + 'Journal' });
     // W5a-FRONT: the unified Settings screen (src/front/settings.js, App.openSettings) and V3_WAVE5 I11 "Open this level in the editor"
@@ -109,7 +110,7 @@ export class PauseOverlay {
       h('h2', {}, 'Paused'), this.sub, this.resumeBtn,
       h('div', { class: 'pause-row' }, this.restartBtn, this.exitBtn),
       h('div', { class: 'pause-extra' }, this.ctrlBtn, this.photoBtn, this.mutBtn, this.sndBtn),
-      this.mutBox, h('div', { class: 'pause-extra2' }, this.storyBtn,this.journalBtn, this.mapBtn, this.volBtn, this.setBtn, this.editBtn, this.ghostBtn), this.assistRow, this.kindsEl, this.volBox, this.keysHead, this.keys,
+      this.mutBox, h('div', { class: 'pause-extra2' }, this.storyBtn,this.journalBtn,this.petBtn, this.mapBtn, this.volBtn, this.setBtn, this.editBtn, this.ghostBtn), this.assistRow, this.kindsEl, this.volBox, this.keysHead, this.keys,
       this.padKeys = h('div', { class: 'pause-pad tb-hidden' }, 'Gamepad: A jump · B/X interact · LB crouch · RT attack · LT aim · RB cast · Y swap (hold: drop) · Back retry · Start pause'));
     this.card = card;
     this.navRows = this.baseRows();
@@ -177,7 +178,7 @@ export class PauseOverlay {
     openControls({ tab, root: this.root, onClose: () => { if (this.visible) { this.renderKeys(); this.nav?.reset(); this.focusAt(c[0], c[1]); } } });
   }
   paintSound() { const off = !!sfx.muted; this.sndBtn.classList.toggle('off', off); this.sndBtn.innerHTML = icon(off ? 'mute' : 'sound', 18) + (off ? 'Muted' : 'Sound'); }
-  baseRows() { return [[this.resumeBtn], [this.restartBtn, this.exitBtn], [this.ctrlBtn, this.photoBtn, this.mutBtn, this.sndBtn], [...(storyFor(this.app())?[this.storyBtn]:[]),...(this.rpg() ? [this.journalBtn] : []), ...(this.quest() ? [this.mapBtn] : []), this.volBtn, this.setBtn, ...(this.inGame() ? [this.editBtn] : this.app()?.canRecordGhost ? [this.ghostBtn] : [])], ...this.assistRows()]; }
+  baseRows() { return [[this.resumeBtn], [this.restartBtn, this.exitBtn], [this.ctrlBtn, this.photoBtn, this.mutBtn, this.sndBtn], [...(storyFor(this.app())?[this.storyBtn]:[]),...(this.rpg() ? [this.journalBtn] : []), ...(this.pets() ? [this.petBtn] : []), ...(this.quest() ? [this.mapBtn] : []), this.volBtn, this.setBtn, ...(this.inGame() ? [this.editBtn] : this.app()?.canRecordGhost ? [this.ghostBtn] : [])], ...this.assistRows()]; }
   runner() { try { const r = this.app()?.runner; return r && !r.disposed ? r : null; } catch (e) { return null; } }
   assistRows() { const r = this.runner(); if (!r?.assistOffer?.()) return []; let skip = false; try { skip = !!r.canSkip?.(); } catch (e) {} return [[this.assistBtn, ...(skip ? [this.skipBtn] : [])]]; }
   paintAssist() {
@@ -199,6 +200,7 @@ export class PauseOverlay {
   editLevel() { const a = this.app(); if (!a?.editCurrentLevel) return; this.hide(); try { a.editCurrentLevel(); } catch (e) { console.error('[pause edit]', e); } }
   quest() { try { return this.app()?.world?.ctx?.kits?.quest || null; } catch (e) { return null; } }
   openMap() { const q = this.quest(); if (!q?.openMap) return; this.resume(); try { q.openMap(); } catch (e) { console.error('[pause map]', e); } }
+  pets() { const b=this.app()?.world?.ctx?.kits?.battle;return b?.store?.party?.length && !b.active && b.openParty ? b:null; }
   rpg() { try { return this.app()?.world?.ctx?.kits?.rpg || null; } catch (e) { return null; } }
   openJournal() { const r = this.rpg(); if (!r?.openBook) return; this.resume(); try { r.openBook(); } catch (e) { console.error('[pause journal]', e); } }
   toggleVolume() {
@@ -272,6 +274,7 @@ export class PauseOverlay {
     this.ghostBtn.textContent = !take ? 'Record a ghost' : take.stopped ? 'Retake ghost' : 'Stop recording';
     const story=storyFor(this.app());this.storyBtn.classList.toggle('tb-hidden',!story);
     this.storyBtn.textContent=story?.t.available().length?'Story •':'Story';
+    this.petBtn.classList.toggle('tb-hidden', !this.pets());
     this.journalBtn.classList.toggle('tb-hidden', !this.rpg()); this.mapBtn.classList.toggle('tb-hidden', !this.quest()); this.editBtn.classList.toggle('tb-hidden', !this.inGame()); this.volBox.classList.add('tb-hidden'); this.volBtn.classList.remove('on');
     this.renderKeys(); this.paintSound();
     this.el.classList.remove('tb-hidden');

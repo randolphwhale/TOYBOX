@@ -5,6 +5,7 @@ import { ARCHETYPES, ARCHETYPE_PICK_LEVELS } from '../data/archetypes.js';
 import { ITEMS, ITEM_KINDS } from '../data/items.js';
 import { TYPE_IDS } from '../data/types.js';
 import { createRng, hashSeed } from './rng.js';
+import { STYLES, styledStat, validCall } from './growth.js';
 
 const STAT_KEYS = ['hp', 'mgt', 'grd', 'flr', 'wil', 'zip'];
 // Upbringing (13.3): counter -> % per unit, max +12% per stat, +24% total
@@ -23,7 +24,7 @@ export function calcStats(rec) {
   for (const k of STAT_KEYS) {
     const b = sp.base[k];
     let v = k === 'hp' ? Math.floor((b * L) / 50) + L + 10 : Math.floor((b * L) / 50) + 5;
-    out[k] = Math.floor(v * (1 + ub[k] / 100));
+    out[k] = styledStat(Math.floor(v * (1 + ub[k] / 100)),rec.training,k);
   }
   return out;
 }
@@ -86,9 +87,9 @@ export function learnset(speciesId, tables) {
   return list;
 }
 export const movesAt = (speciesId, lvl, tables) => learnset(speciesId,tables).filter((e) => e.lv <= lvl).map((e) => e.id);
-export function canLearn(speciesId, moveId) {
+export function canLearn(speciesId, moveId, tables) {
   const sp = SPECIES[speciesId], mv = MOVES[moveId]; if (!sp || !mv) return false;
-  if (learnset(speciesId).some((e) => e.id === moveId)) return true;
+  if (learnset(speciesId,tables).some((e) => e.id === moveId)) return true;
   return sp.types.includes(mv.type) || ARCHETYPES[sp.archetype].picks.map(slug).includes(moveId);
 }
 
@@ -145,10 +146,17 @@ export function makePet(opts = {}, seed) {
     upbringing: { fight: 0, spicy: 0, roam: 0, sweet: 0, treats: 0, guard: 0, ...(opts.upbringing || {}) },
     branch: opts.branch || null, shimmer: !!opts.shimmer, met: opts.met || null,
   };
+  if (validCall(opts.call)) rec.call=opts.call.slice();
+  if (opts.training && opts.training!=='balanced' && Object.hasOwn(STYLES,opts.training)) rec.training=opts.training;
   rec.hp = calcStats(rec).hp;
   return rec;
 }
-export function healRec(rec) { rec.hp = calcStats(rec).hp; rec.status = null; for (const m of rec.moves) m.pp = MOVES[m.id]?.pp ?? m.pp; return rec; }
+export function healRec(rec) {
+  rec.hp = calcStats(rec).hp; rec.status = null;
+  for (const m of rec.moves) if (m && typeof m === 'object') m.pp = MOVES[m.id]?.pp ?? m.pp;
+  if (rec.moveUses) delete rec.moveUses;
+  return rec;
+}
 
 const randomItem = (rng) => { const k = ITEM_KINDS[rng.int(ITEM_KINDS.length)]; return k === 'badge' || k === 'wafer' ? k + '_' + TYPE_IDS[rng.int(TYPE_IDS.length)] : k; };
 // random team for sims and quick fills: {size, level, pool (species ids), sets:'random'|'suggest', items: 0..1 chance, noStatic}
