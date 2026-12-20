@@ -22,15 +22,8 @@ export function install(ctx, world) {
 export default { id, install };
 
 import * as engine from './engine/index.js';
-import { resolveEncounters } from './world/overworld.js';
-export function previewEncounters(props, clock, weather, flags) {
-  const speciesFor = id => engine.SPECIES_LIST.find(s => [s.id, s.name].some(v => String(v).toLowerCase() === String(id).toLowerCase()));
-  const result = resolveEncounters({ engine, speciesFor }, props, clock, weather, flags);
-  const weights = new Map();
-  let sum = 0;
-  for (const row of result.table) {
-    sum += row.weight; weights.set(row.species, (weights.get(row.species) || 0) + row.weight);
-  }
-  result.odds = Array.from(weights, ([species, weight]) => speciesFor(species).name + ' ' + +(100 * weight / sum).toFixed(1) + '%');
-  return result;
+import {speciesLookup,previewFor} from './world/encounters.js';
+const catalogue={engine,speciesFor:speciesLookup(engine)};
+export function previewEncounters(props,clock,weather,flags) {
+  return previewFor(catalogue,props,clock,weather,flags);
 }

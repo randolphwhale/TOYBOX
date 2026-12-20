@@ -119,7 +119,8 @@ export function createStage(ctx) {
     // Roamers, displays and starter previews are scene drawings. They
     // don't have their own actor record, but would look like extra foes.
     for (const m of scene()?.children || []) {
-      if(m.visible && m.userData?.pet && m.position.distanceToSquared(S.center)<196){
+      if((m.visible||m.userData?.ownerHidden) && (m.userData?.pet||m.userData?.battleRustle) &&
+          m.position.distanceToSquared(S.center)<196){
         S.previews.push(m);m.visible=false;
       }
     }
@@ -174,7 +175,7 @@ export function createStage(ctx) {
     for (let i = 0; i < 2; i++) S.removePet(i, 'gone');
     if (S.root) { S.root.parent?.remove(S.root); S.root.traverse((o) => { if (o.isMesh) { o.geometry?.dispose?.(); } }); S.root = null; }
     try { S.padMat?.dispose?.(); } catch (e) {} S.padMat = null;
-    for (const m of S.previews) if(m.parent)m.visible=true;
+    for (const m of S.previews) if(m.parent)m.visible=!m.userData.ownerHidden;
     S.previews.length=0;
     for (const e of S.hidden) { try { if (e.object3D && e.alive !== false && !e.inactive) e.object3D.visible = true; } catch (er) {} } S.hidden.length = 0;
     for (const [e, ts] of S.frozen) { if (ts === undefined) delete e.timeScale; else e.timeScale = ts; } S.frozen.length = 0;

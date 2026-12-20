@@ -9,7 +9,8 @@
 //                                    interact key and the "nearest thing" choice match every other NPC)
 // Tables in part props are plain text so makers can type them: "Tumblet 40 3-5, Digby 25 4-6, Flitwing 10" (species name or id,
 // optional weight, optional level range). Leave it empty to fill from a type (`type` prop) at the zone's level range.
-import { matchesSchedule } from '../../../systems/calendar.js';
+import {encounterPlan} from './encounters.js';
+export {parseRange,parseTable,typeTable,resolveEncounters} from './encounters.js';
 import * as THREE from 'three';
 import { makeIcons } from '../../../systems/stealth.js';
 import { npcHub, lockInput } from '../../../systems/npc.js';
@@ -23,18 +24,6 @@ const lc = (s) => String(s ?? '').trim().toLowerCase();
 const num = (v, d) => (v === '' || v == null || !Number.isFinite(+v) ? d : +v);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const toast = (ctx, t) => { try { ctx.game?.toast?.(t); } catch (e) {} };
-export function parseRange(s, d = [3, 6]) { const m = /(\d+)\s*(?:-|to|\.\.)\s*(\d+)/.exec(String(s ?? '')); if (m) { const a = +m[1], b = +m[2]; return [Math.min(a, b), Math.max(a, b)]; } const n = /(\d+)/.exec(String(s ?? '')); return n ? [+n[1], +n[1]] : d; }
-// "Tumblet 40 3-5, Digby 25" -> [{species, weight, lvMin, lvMax}]
-export function parseTable(B, text, lv = [3, 6]) {
-  const rows = [];
-  for (const raw of String(text ?? '').split(/[,;\n|]+/)) {
-    const s = raw.trim(); if (!s) continue;
-    const m = /^(.*?)(?:\s+(\d+(?:\.\d+)?)(?!\s*(?:-|to)))?(?:\s+(?:lv\.?\s*)?(\d+)(?:\s*(?:-|to)\s*(\d+))?)?\s*$/i.exec(s);
-    const name = (m?.[1] || s).trim(); const sp = B.speciesFor(name); if (!sp) continue;
-    rows.push({ species: sp.id, weight: Math.max(0.1, num(m?.[2], 10)), lvMin: m?.[3] ? +m[3] : lv[0], lvMax: m?.[4] ? +m[4] : m?.[3] ? +m[3] : lv[1] });
-  }
-  return rows;
-}
 // party text "Tumblet 6, Digby 7" -> [{species, level}]
 export function parseParty(B, text, dl = 5) {
   const out = [];
@@ -45,55 +34,6 @@ export function parseParty(B, text, dl = 5) {
   }
   return out.slice(0, 6);
 }
-export function typeTable(B, type, lv) {
-  const E = B.engine; const t = lc(type);
-  let list = (E.SPECIES_LIST || []).filter((s) => !s.static && !/apex|myth/i.test(String(s.line || s.lineKind || '')) && (t === 'any' || !t || (s.types || []).includes(t)));
-  const base = list.filter((s) => (s.stage || 0) === 0), mid = list.filter((s) => (s.stage || 0) === 1);
-  const rows = base.slice(0, 7).map((s, i) => ({ species: s.id, weight: 30 - i * 3, lvMin: lv[0], lvMax: lv[1] }));
-  if (lv[1] >= 14) for (const s of mid.slice(0, 3)) rows.push({ species: s.id, weight: 6, lvMin: Math.max(lv[0], 14), lvMax: lv[1] });
-  return rows.length ? rows : (E.SPECIES_LIST || []).slice(0, 3).map((s) => ({ species: s.id, weight: 10, lvMin: lv[0], lvMax: lv[1] }));
-}
-
-// Use one resolver for wild spawn rolls and the maker's non-mutating preview.
-export function resolveEncounters(B, props, clock, weather, flags) {
-  const lv = parseRange(props.levels);
-  let table = parseTable(B, props.pets, lv);
-  if (!table.length) table = typeTable(B, props.type || 'any', lv);
-  const applied = [], warnings = [];
-  const rows = [{ when: props.during, mode: props.change || 'replace', pets: props.visitors }];
-  for (const line of String(props.schedule || '').split(/[;\n]/).slice(0, 60)) {
-    if (!line.trim()) continue;
-    const [when, mode, pets] = line.split('>').map(x => x.trim());
-    rows.push({when, mode, pets});
-  }
-  const modifiers = [];
-  let best = -Infinity, tied = false, paused = false;
-  for (const {when, mode: raw, pets} of rows) {
-    const [, mode, priorityText] = /^(\w+)(?:\s+(-?\d+))?$/.exec(raw || '') || [];
-    const priority = Number(priorityText || 0);
-    if (!when || when === 'off' || !matchesSchedule(when, clock, weather, flags)) continue;
-    const entries = parseTable(B, pets, lv);
-    if (!entries.length && mode !== 'close') { warnings.push('No recognized pets for ' + when); continue; }
-    if (mode === 'replace') {
-      if (priority === best) tied = true;
-      if (priority > best) {
-        best = priority; tied = false; table = entries; applied[0] = when;
-      }
-    } else modifiers.push({ when, mode, entries });
-  }
-  if (tied) warnings.push('Tied replacements at priority ' + best + '. Using the first.');
-  for (const { when, mode, entries } of modifiers) {
-    if (mode === 'add') table.push(...entries);
-    else if (mode === 'remove') table = table.filter(r => !entries.some(n => n.species === r.species));
-    else if (mode === 'multiply') {
-      for (const n of entries) for (const r of table) if (r.species === n.species) r.weight *= Math.min(100, n.weight);
-    } else if (mode === 'close') paused = true;
-    else { warnings.push('Unknown change for ' + when); continue; }
-    applied.push(when);
-  }
-  return { table: paused ? [] : table, applied, warnings };
-}
-
 // Resolve against current progress so either captain can be beaten first.
 export function rematchUnlocked(B, ctx, gate) {
   const key = String(gate || '').trim();
@@ -113,27 +53,57 @@ export function attachOverworld(ctx, B) {
   const groundY = (x, z, from) => { try { return ctx.world?.groundAt?.(x, z, from + 2, 8)?.y; } catch (e) { return undefined; } };
   const player = () => { const p = ctx.player; return p && p.pos && !p.dead ? p : null; };
   const free = () => !B.active && !ctx.cutscene && !(ctx._npcHub?.busy);
+  // A running battle temporarily masks nearby drawings. A signal can
+  // independently remove the owner until the maker reveals it again.
+  function showModel(m,on){
+    m.userData.ownerHidden=!on;
+    m.visible=on&&!B.stage?.previews?.includes(m);
+  }
 
   // ------------------------------------------------------------------ encounter zones
   B.zoneController = (Z) => {
     const P = Z.part?.props || {};
-    const scheduled = (P.during && P.during !== 'off') || !!P.schedule;
-    const flags = { getFlag: key => ctx.rules?.flags?.get?.(key) ?? ctx.save?.getFlag?.(key) };
-    const resolve = () => resolveEncounters(B, P, ctx.clock, ctx.weather?.kind, flags).table;
-    let table = resolve(), elapsed = 0;
-    const signature = () => [ctx.clock?.phase, Math.floor((ctx.clock?.hours || 0) * 60), ctx.clock?.calendar?.day, ctx.clock?.calendar?.season, ctx.weather?.kind].join('/');
-    let last = scheduled ? signature() : '';
-    const checksFlags = /flag:/.test(P.schedule);
+    const plan=encounterPlan(B,P),scheduled=plan.scheduled;
+    const flags={
+      getFlag:key=>ctx.rules?.flags?.get?.(key)??ctx.save?.getFlag?.(key),
+      getSignal:key=>ctx.signals?.get?.(key),
+    };
+    const read=()=>plan.read(ctx.clock,ctx.weather?.kind,flags);
+    const initial=read();
+    let table=initial.table;
     const style = ['roaming', 'rustle', 'hidden'].includes(P.style) ? P.style : 'roaming';
     const density = Math.max(0, Math.min(10, Math.round(num(P.density, 4))));
     const rate = Math.max(0, Math.min(100, num(P.rate, 12))) / 100;
     const shimmer = Math.max(0, Math.min(10, num(P.shimmer, 0.4))) / 100;
     const size = Z.zoneSize?.() || { hx: 6, hz: 6 };
     const C = { Z, table, style, roamers: [], rustles: [], walked: 0, last: null, cool: 2, spawnT: 0.5, name: String(P.name || '').trim() || 'Tall grass', disposed: false };
-    Z.zoneName = C.name; Z.zoneTable = table;
+    Z.zoneName=C.name;Z.zoneTable=table;C.closed=initial.closed;
+    function refresh(){
+      if(!scheduled)return;
+      const result=read();
+      if(result.table===table)return;
+      table=C.table=Z.zoneTable=result.table;
+      if(C.closed&&!result.closed&&style==='roaming')C.cool=Math.max(C.cool,.75);
+      C.closed=result.closed;
+      if(!table.length){C.last=null;C.walked=0}
+      if(C.closed)for(const r of [...C.rustles])removeRustle(r);
+    }
+    // The grass belongs to the entity. Its independent actors live in
+    // the world scene, so generic activation cannot hide them by itself.
+    C.setActive=on=>{
+      if(C.disposed)return;
+      C.last=null;
+      if(on)refresh();
+      for(const R of C.roamers){
+        showModel(R.m,on);
+        if(B.active&&B.current?.spec?.entity===R)R.m.visible=false;
+      }
+      for(const r of C.rustles)showModel(r.g,on);
+    };
     const inside = (p, pad = 0) => { _v.copy(p).sub(Z.pos); const c = Math.cos(-Z.yaw), s = Math.sin(-Z.yaw); const lx = _v.x * c + _v.z * s, lz = -_v.x * s + _v.z * c; return Math.abs(lx) <= size.hx + pad && Math.abs(lz) <= size.hz + pad && Math.abs(p.y - Z.pos.y) < 6; };
     const randomPoint = (out) => { const lx = (rand() * 2 - 1) * size.hx * 0.85, lz = (rand() * 2 - 1) * size.hz * 0.85; const c = Math.cos(Z.yaw), s = Math.sin(Z.yaw); out.set(Z.pos.x + lx * c + lz * s, Z.pos.y, Z.pos.z - lx * s + lz * c); const y = groundY(out.x, out.z, Z.pos.y + 1); if (Number.isFinite(y)) out.y = y; return out; };
     const roll = () => {
+      if(!table.length)return null;
       let tot = 0; for (const r of table) tot += r.weight; let k = rand() * tot;
       for (const r of table) { k -= r.weight; if (k <= 0) return { species: r.species, level: r.lvMin + Math.floor(rand() * (r.lvMax - r.lvMin + 1)), shimmer: rand() < shimmer }; }
       const r = table[0]; return r ? { species: r.species, level: r.lvMin, shimmer: false } : null;
@@ -154,20 +124,15 @@ export function attachOverworld(ctx, B) {
     function spawnRustle() {
       const p = randomPoint(new THREE.Vector3());
       const g = new THREE.Group(); g.position.copy(p);
+      g.userData.battleRustle=true;
       for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; const b = ctx.kit.cone(0.09, 0.7 + (i % 3) * 0.15, P.surface === 'sand' ? 0xd8b46a : P.surface === 'snow' ? 0xf2f8ff : 0x5ab84a, 4); b.position.set(Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35); b.rotation.z = Math.cos(a) * 0.25; b.rotation.x = Math.sin(a) * 0.25; g.add(b); }
       scene()?.add(g);
       C.rustles.push({ g, w: roll(), pos: p, t: 0, life: 6 + rand() * 4 });
     }
     C.step = (dt) => {
-      if (C.disposed) return;
-      if (scheduled && (elapsed -= dt) <= 0) {
-        elapsed = 0.15;
-        const next = signature();
-        if (next !== last || checksFlags) {
-          last = next; table = C.table = Z.zoneTable = resolve();
-        }
-      }
-      const pl = player(); const busy = !free();
+      if(C.disposed||Z.inactive)return;
+      refresh();
+      const pl=player(),busy=C.closed||!free();
       if (C.cool > 0 && !busy) C.cool -= dt;
       if (style === 'roaming') {
         if ((C.spawnT -= dt) <= 0) { C.spawnT = 2.5; if (C.roamers.length < density) spawnRoamer(); }
@@ -177,6 +142,12 @@ export function attachOverworld(ctx, B) {
           }
           if (B.active && B.current?.spec?.entity === R) continue; // in battle: frozen under the arena
           R.t += dt; if (R.sc < 1) R.sc = Math.min(1, R.sc + dt * 2.5);
+          if(C.closed){
+            if(R.saw){R.saw=false;icons.hide(R)}
+            R.m.scale.setScalar(R.sc);
+            animatePet(R.m,R.t,dt,'curl');
+            continue;
+          }
           const sp = 1.8 + (R.temper === 'bold' ? 0.8 : 0);
           let gx = R.goal.x, gz = R.goal.z, speed = sp, flee = false;
           if (pl && !busy && R.stun <= 0) {
@@ -203,7 +174,7 @@ export function attachOverworld(ctx, B) {
           animatePet(R.m,R.t,dt,R.stun>0?'sleep':d>.3 && R.wait<=0?'walk':'idle');
         }
       } else if (style === 'rustle') {
-        if ((C.spawnT -= dt) <= 0) { C.spawnT = 1.6 + rand() * 1.6; if (table.length && C.rustles.length < Math.max(1, Math.ceil(density / 2))) spawnRustle(); }
+        if ((C.spawnT -= dt) <= 0) { C.spawnT = 1.6 + rand() * 1.6; if (table.length && C.rustles.length < Math.ceil(density / 2)) spawnRustle(); }
         for (const r of [...C.rustles]) {
           r.t += dt; const k = Math.min(1, r.t * 3) * Math.min(1, (r.life - r.t) * 2);
           r.g.scale.setScalar(Math.max(0.01, k)); r.g.rotation.y = Math.sin(r.t * 20) * 0.12; r.g.children.forEach((b, i) => { b.rotation.z = Math.sin(r.t * 24 + i) * 0.3; });
@@ -211,22 +182,21 @@ export function attachOverworld(ctx, B) {
           if (pl && !busy && C.cool <= 0 && pl.pos.distanceToSquared(r.pos) < 0.9 * 0.9 && Math.abs(pl.pos.y - r.pos.y) < 1.5) { removeRustle(r); battle(r.w, { pos: r.pos.clone() }); break; }
           if (r.t >= r.life) removeRustle(r);
         }
-      } else if (style === 'hidden' && pl && !busy) {
-        if (inside(pl.pos)) {
+      } else if (style === 'hidden') {
+        if (table.length && pl && !busy && inside(pl.pos)) {
           if (C.last) { const d = Math.hypot(pl.pos.x - C.last.x, pl.pos.z - C.last.z); if (d < 2) C.walked += d; }
           C.last = (C.last || new THREE.Vector3()).copy(pl.pos);
           if (C.walked >= 8) { C.walked = 0; if (C.cool <= 0 && rand() < rate) { const y = Math.atan2(Math.sin(pl.yaw || 0), Math.cos(pl.yaw || 0)); battle(roll(), { pos: pl.pos.clone().add(_w.set(Math.sin(y) * 4, 0, Math.cos(y) * 4)) }); } }
         } else C.last = null;
       }
-      icons.update(dt);
     };
     function removeRustle(r) { r.g.parent?.remove(r.g); r.g.traverse((o) => { if (o.isMesh) o.geometry?.dispose?.(); }); const i = C.rustles.indexOf(r); if (i >= 0) C.rustles.splice(i, 1); }
     Z.onBattleEnd = (res, spec) => {
-      const R = spec?.entity?.isRoamer ? spec.entity : null; if (!R) return;
-      if (res?.outcome === 'flee' || res?.outcome === 'lose' || res?.outcome === 'draw') { R.stun = 3; R.m.visible = true; C.cool = 3; }
+      const R = spec?.entity?.isRoamer ? spec.entity : null; if (!R||!R.alive||C.disposed) return;
+      if (res?.outcome === 'flee' || res?.outcome === 'lose' || res?.outcome === 'draw') { R.stun = 3; R.m.visible = !Z.inactive; C.cool = 3; }
       else { removeRoamer(R); C.spawnT = 6; }
     };
-    C.dispose = () => { C.disposed = true; for (const R of [...C.roamers]) removeRoamer(R); for (const r of [...C.rustles]) removeRustle(r); zones.delete(C); };
+    C.dispose = () => { C.disposed = true; for (const R of [...C.roamers]) removeRoamer(R); for (const r of [...C.rustles]) removeRustle(r); zones.delete(C); B.unregister(Z); };
     zones.add(C); B.register('zone', Z);
     return C;
   };
@@ -317,7 +287,6 @@ export function attachOverworld(ctx, B) {
     const C = {
       T, st,
       step(dt) {
-        icons.update(dt);
         if (st.cool > 0) st.cool -= dt;
         const pl = player(); if (!pl) return;
         if (st.mode === 'idle') {
@@ -378,6 +347,7 @@ export function attachOverworld(ctx, B) {
           x.t += dt; animatePet(x.m, x.t, dt, 'idle');
         }
       },
+      setActive(on){for(const x of ms)if(x)showModel(x.m,on)},
       remove(i) { const x = ms[i]; if (x) { disposePet(x.m); ms[i] = null; } },
       dispose() { for (let i = 0; i < ms.length; i++) api.remove(i); },
     };
@@ -387,7 +357,7 @@ export function attachOverworld(ctx, B) {
     const m = B.buildPet(species, { scale,shimmer }); if (!m) return null;
     m.position.copy(e.pos); m.rotation.y = e.yaw; scene()?.add(m);
     let t = 0;
-    return { m, step(dt, mood = 'idle') { t += dt; m.position.copy(e.pos); m.rotation.y = e.yaw; animatePet(m, t, dt, mood); }, hide(v) { m.visible = !v; }, dispose() { disposePet(m); } };
+    return { m, step(dt, mood = 'idle') { t += dt; m.position.copy(e.pos); m.rotation.y = e.yaw; animatePet(m, t, dt, mood); }, hide(v) { showModel(m,!v); }, dispose() { disposePet(m); } };
   };
   const trail=makeTrail(ctx), search=createSearch(ctx,B), rest=bedRest(ctx,B);
   const passenger=kartPassenger(ctx);
@@ -404,6 +374,9 @@ export function attachOverworld(ctx, B) {
   const prevUpdate=B.update;
   B.update=dt=>{
     prevUpdate(dt);
+    // Advance each sight warning once, independent of the number of
+    // grass patches and trainers sharing this world.
+    icons.update(dt);
     const p=player(), pet=B.walker();
     const active=p && !p.hiddenExt && !B.active && !ctx.cutscene;
     const mount=active && p.mounted;

@@ -20,6 +20,7 @@
 import * as E from '../engine/index.js';
 import { createStage, verbOf } from './stage.js';
 import { trainingFor } from './training.js';
+import {encounterSky,speciesLookup} from './encounters.js';
 import { loadStore, saveStore, addRec, roomFor, nextSpace, walkingPet } from './store.js';
 import { typeLook, hex, statusLook, statChange } from './look.js';
 import { createBattleHud } from '../../../ui/battle/battleHud.js';
@@ -27,7 +28,6 @@ import { openPartyScreen, openStorageScreen, openStarterPicker } from '../../../
 import { hashSeed } from '../../../core/rng.js';
 
 const FIELD_TYPE = { heatwave: 'ember', downpour: 'brine', whiteout: 'frost', duststorm: 'sand', overgrowth: 'bloom', livewire: 'spark', fogbank: 'gloam', zerog: 'astral' };
-const WEATHER_SKY = { rain: 'downpour', storm: 'downpour', snow: 'whiteout', sand: 'duststorm', sun: 'heatwave', heat: 'heatwave' };
 const toast = (ctx, t) => { try { ctx.game?.toast?.(t); } catch (e) {} };
 const lc = (s) => String(s ?? '').trim().toLowerCase();
 const num = (v, d) => (Number.isFinite(+v) && v !== '' && v != null ? +v : d);
@@ -52,9 +52,7 @@ export function createBattleWorld(ctx, world) {
   };
 
   // ------------------------------------------------------------------ species helpers
-  const SPEC = E.SPECIES || {};
-  const byName = new Map(); for (const s of E.SPECIES_LIST || []) { byName.set(lc(s.name), s); byName.set(lc(s.id), s); }
-  B.speciesFor = (q) => { if (!q) return null; if (typeof q === 'object') return q; return SPEC[q] || byName.get(lc(q)) || byName.get(lc(String(q).replace(/[_-]+/g, ' '))) || null; };
+  B.speciesFor=speciesLookup(E);
   const spOf = (rec) => B.speciesFor(rec?.species) || { id: rec?.species || 'unknown', name: rec?.species || '?', types: ['paper'] };
   const petName = (rec) => rec?.nickname || spOf(rec).name || 'Pet';
   const seed = (k) => hashSeed(String(ctx.rng?.seed ?? 1) + ':' + k);
@@ -338,7 +336,8 @@ export function createBattleWorld(ctx, world) {
     const mine = store.party.map((r) => r);
     const field = { ...(spec.field || {}) };
     // the overworld weather becomes the starting sky (15.1)
-    if (!field.sky) { const w = lc(ctx.weather?.kind || ctx.weather?.current || ctx.settings?.weather); if (WEATHER_SKY[w]) { field.sky = WEATHER_SKY[w]; field.turns = 3; } }
+    const sky=encounterSky(ctx.weather?.kind || ctx.weather?.current || ctx.settings?.weather?.kind || ctx.settings?.weather);
+    if(!field.sky && sky){field.sky=sky;field.turns=3}
     const {noItems,inverse}=training.profile();
     let state;
     try {
@@ -390,7 +389,7 @@ export function createBattleWorld(ctx, world) {
     const p = ctx.player; const at = (spec.entity?.pos || p?.pos)?.clone?.(); if (!at || !p?.pos) return null;
     // nearest marked arena within 30 m wins
     let best = null, bd = 30 * 30;
-    for (const a of reg.arena) { if (a.alive === false || !a.pos) continue; const d = a.pos.distanceToSquared(p.pos); if (d < bd) { bd = d; best = a; } }
+    for (const a of reg.arena) { if (a.alive === false || a.inactive || !a.pos) continue; const d = a.pos.distanceToSquared(p.pos); if (d < bd) { bd = d; best = a; } }
     if (best) { const d = best.arenaDir?.() || { x: Math.sin(best.yaw || 0), z: Math.cos(best.yaw || 0) }; return { center: best.pos.clone(), dir: { x: d.x, y: 0, z: d.z }, surface: best.part?.props?.surface || spec.surface, arena: best }; }
     const c = p.pos.clone(); let dx = at.x - p.pos.x, dz = at.z - p.pos.z; const L = Math.hypot(dx, dz);
     if (L < 0.5) { dx = Math.sin(p.yaw || 0); dz = Math.cos(p.yaw || 0); } else { dx /= L; dz /= L; }
@@ -452,7 +451,9 @@ export function createBattleWorld(ctx, world) {
     cur=null;
     stage.close();
     if (!c) return;
-    if (c.hiddenActor?.alive !== false && c.hiddenActor?.object3D) c.hiddenActor.object3D.visible=true;
+    const actor=c.hiddenActor;
+    if(actor?.alive!==false && actor?.object3D)
+      actor.object3D.visible=!actor.inactive&&!actor.object3D.userData?.ownerHidden&&!c.spec?.zone?.inactive;
     if (c.ownsPause) ctx.paused=false;
   }
   async function teardown(result) {

@@ -173,6 +173,7 @@ function arenaMesh(part, kit) {
 // ------------------------------------------------------------------ entities
 class Zone extends Mech {
   constructor(part, ctx) { super(part, ctx); this.alwaysActive = true; this.noLod = true; this.ctl = null; this._tried = false; }
+  onActiveChange(on){this.ctl?.setActive(on)}
   zoneSize() { return { hx: 4 * (this.scale.x || 1), hz: 4 * (this.scale.z || 1) }; }
   step(dt, ctx) {
     if (!this._tried) { this._tried = true; try { this.ctl = B(ctx)?.zoneController?.(this) || null; } catch (e) { console.error('[bt_zone]', e); } }
@@ -222,6 +223,10 @@ class Storage extends Mech {
   dispose() { try { this.off?.(); } catch (e) {} super.dispose?.(); }
 }
 class Starter extends Mech {
+  onActiveChange(on){
+    this.pets?.setActive(on);
+    if(!on&&this.picking)B(this.ctx)?.panel?.();
+  }
   constructor(part, ctx) { super(part, ctx); this.off = null; this._tried = false; this.pets = null; this.orbs = [0, 1, 2].map((i) => this.object3D.getObjectByName('orb' + i)); }
   dim() {
     // The whole display closes on a confirmed pick, including other
@@ -279,6 +284,7 @@ class Starter extends Mech {
   dispose() { try { this.off?.(); this.pets?.dispose(); B(this.ctx)?.reg?.starter?.delete(this); } catch (e) {} super.dispose?.(); }
 }
 class StaticPet extends Mech {
+  onActiveChange(on){this.pet?.hide(!on)}
   constructor(part, ctx) { super(part, ctx); this.off = null; this._tried = false; this.pet = null; this.statue = this.object3D.getObjectByName('statue'); this.sigil = this.object3D.getObjectByName('sigil'); this.trainerName = ''; }
   get pid() { return 'static:' + (this.part?.$pid || this.part?.id || str(this.part, 'species', '')); }
   step(dt, ctx) {
@@ -300,7 +306,7 @@ class StaticPet extends Mech {
     const k = B(this.ctx); if (!k || !this.pet || k.active) return;
     const sp = k.speciesFor(str(this.part, 'species', 'Old Thornback'));
     return k.start({ wild: { species: sp?.id || str(this.part, 'species', ''), shimmer:bool(this.part,'shimmer',false), level: Math.round(num(this.part, 'level', 20)) }, entity: { pos: this.pos.clone(), object3D: this.pet.m, isRoamer: true }, surface: str(this.part, 'surface', 'grass'), befriend: str(this.part, 'befriend', 'normal'),
-      onEnd: (res) => { if (res && (res.outcome === 'win' || res.outcome === 'befriend') && str(this.part, 'respawn', 'never') === 'never') { k.store.defeated[this.pid] = true; k.save(); this.pet?.dispose(); this.pet = null; if (this.statue) this.statue.visible = true; } else if (this.pet) this.pet.m.visible = true; } });
+      onEnd: (res) => { if (res && (res.outcome === 'win' || res.outcome === 'befriend') && str(this.part, 'respawn', 'never') === 'never') { k.store.defeated[this.pid] = true; k.save(); this.pet?.dispose(); this.pet = null; if (this.statue) this.statue.visible = true; } else if(this.pet)this.pet.hide(!!this.inactive); } });
   }
   dispose() { try { this.off?.(); this.pet?.dispose(); } catch (e) {} super.dispose?.(); }
 }
@@ -357,7 +363,8 @@ const defs = [
       during: S('Change encounters during', ['off','dawn','day','dusk','night','spring','summer','autumn','winter','weekend','weekday','rain','storm','snow','wind','fog'], 'off', 'Choose when to apply the visiting table. For seasons and weekdays, enable Calendar in Level Settings.'),
       change: S('Table change', ['replace','add','remove','multiply','close'], 'replace', 'Multiply scales matching weights. Close stops new wild encounters.'),
       visitors: T('Visiting pets', '', 'Use the wild pet format. For multiply, Heximp 3 triples its chance weight.'),
-      schedule: T('Extra schedules', '', 'Highest replacement first, then edits in order. Example: dusk > replace 2 > Heximp 75, Digby 25; rain > add > Deckcrab 25; winter weekend > close. Check odds in Level Settings → Calendar.'),
+      encounterOrder: S('Table order', ['priority','listed'], 'priority', 'Priority uses the highest replacement, then applies the changes. Listed reads each row in order and stops at Close.'),
+      schedule: T('Extra schedules', '', 'Try dusk > multiply > Heximp 3; rain > add > Deckcrab 2; signal:gate > close. Use When… below Wild pets to edit rows and check odds.'),
       type: S('Type (when the list is empty)', ['any', ...TYPES], 'bloom', 'Fills the table with base pets of this type'),
       levels: T('Levels', '3-6', 'Level range for the automatic table and rows without their own range'),
       density: N('Pets at once', 4, 0, 10, 1, 'Roaming pets alive at once (rustle: spots at once is half of this)'),

@@ -850,6 +850,12 @@ export function renderProps(ui, ed) {
     const reset = dflt !== undefined && s.type !== 'bool' ? h('button', { class: 'tb-reset' + (off ? '' : ' ph'), 'data-tip': 'Back to the default', 'data-sub': 'Default: ' + (typeof dflt === 'object' ? JSON.stringify(dflt) : String(dflt === '' ? 'none' : dflt)), 'aria-label': 'Reset ' + label, html: icon('restart', 12), onclick: () => io.commit(structuredClone(dflt)) }) : null;
     const r = row(label, ctl, !same(vals), tip, { ...extra, reset, key: k, scrub: !!ctl?._scrub });
     r.dataset.tb = 'prop:' + k; // W5a-SCHOOL S1 anchor
+    if(k==='pets'&&parts.length===1&&parts[0].type==='bt_zone'){
+      return [r,h('button',{class:'tb-act',title:'Edit visiting pets and preview encounter odds',onclick:async()=>{
+        const {editEncounters}=await import('./EncounterTable.js');
+        editEncounters(ed,ui,parts[0]);
+      }},'When…')];
+    }
     ctl?._scrub?.(r.querySelector('label'));
     const note = noteFor(k);
     return note ? [r, note] : r;

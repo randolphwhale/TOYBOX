@@ -57,16 +57,37 @@ function build({ h, row, settings, level, set }) {
   const stalls = (level.parts || []).filter(p => (p.type === 'vendor_stall' || p.type.startsWith('shop_')) && (p.props?.opening || String(p.props?.stock || '').includes('@')));
   const offers = Object.values(level.ext?.rpg?.quests || {}).filter(q=>q?.available);
   const rules = (level.ext?.rules || []).filter(r=>r?.when?.on === 'calendar' && r.enabled !== false);
-  const summary = h('strong',{}), info = h('div',{}), days = h('div',{});
+  const summary = h('strong',{}), info = h('div',{}), days = h('div',{}), switches = h('div',{});
+  const simulated = new Set();
+  const previewInputs = {getFlag:k=>simulated.has('flag:'+k),getSignal:k=>simulated.has('signal:'+k)};
+  let lastKeys='';
+  function drawSwitches(keys) {
+    const next = [...keys].join(' ');
+    if (next===lastKeys) return;
+    lastKeys=next;
+    switches.replaceChildren();
+    if(!keys.size)return;
+    switches.append(hint('Preview switches apply to Encounter Grass only.'));
+    for (const key of keys) {
+      const box = h('input',{type:'checkbox','aria-label':'Try '+key});
+      box.checked=simulated.has(key);
+      box.onchange=()=>{if(box.checked)simulated.add(key);else simulated.delete(key);render()};
+      const label=h('label',{},box,h('span',{},key));
+      label.style.cssText='display:flex;align-items:center;gap:6px;cursor:pointer;overflow-wrap:anywhere;margin:5px 0';
+      box.style.cssText='width:17px;height:17px;flex:none';
+      switches.append(label);
+    }
+  }
   const date = input('date',dateLabel(initial.day),null,{min:'1001-01-01',max:'9998-12-24'});
   const hour = input('range',Math.round(initial.hours*4)/4,null,{min:0,max:23.75,step:0.25});
   const test = input('text','',null,{placeholder:'winter fri 17-22'});
   let day = initial.day;
   const weather = select(['clear','rain','snow','wind','fog','storm'],settings.weather?.kind || 'clear',()=>render());
+  for (const [input,name] of [[date,'Preview date'],[hour,'Preview hour'],[weather,'Preview weather'],[test,'Test condition']]) input.setAttribute('aria-label',name);
   days.style.cssText='display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:6px 0';
   const pad = v=>String(v).padStart(2,'0');
   function render() {
-    const calendar = calendarInfo(day,cfg), hours = +hour.value;
+    const calendar = calendarInfo(day,cfg,real?'auto':cfg.season), hours = +hour.value;
     const clock = {calendar,hours,phase:phaseOf(hours)};
     summary.textContent = title(calendar.weekday) + ' · ' + title(calendar.season) + ' · ' + pad(Math.floor(hours)) + ':' + pad(Math.round((hours%1)*60)) + ' · ' + title(clock.phase);
     info.replaceChildren();
@@ -80,13 +101,15 @@ function build({ h, row, settings, level, set }) {
     }
     for (const q of offers) info.append(hint((match(q.available) ? '● ' : '○ ') + 'Offer · ' + q.name));
     for (const rule of rules) info.append(hint((match(rule.when.value)?'● ':'○ ') + (rule.name || rule.when.value)));
-    const battle = getKit('battle');
+    const battle = getKit('battle'), keys=new Set();
     if (battle?.previewEncounters) for (const zone of zones) {
-      const result = battle.previewEncounters(zone.props || {}, clock, weather.value);
-      info.append(h('b',{},zone.props?.name || 'Encounter grass'),hint(result.odds.join(' · ') || 'No encounters'));
+      const result = battle.previewEncounters(zone.props || {}, clock, weather.value, previewInputs);
+      for(const {kind,key} of result.inputs || [])keys.add(kind+':'+key);
+      info.append(h('b',{},zone.props?.name || 'Encounter grass'),hint(result.closed?'Habitat closed':result.odds.join(' · ') || 'No encounters'));
       if (result.applied.length) info.append(hint('Active changes — '+result.applied.join(', ')));
       for (const warning of result.warnings) info.append(hint(warning));
     }
+    drawSwitches(keys);
     for (const b of days.children) {
       b.style.background = +b.dataset.day === day ? '#ffe393' : '#e7f1ff';
     }
@@ -104,7 +127,7 @@ function build({ h, row, settings, level, set }) {
   }
   date.onchange=()=>{if(civilDay(date.value)!=null && date.checkValidity()){day=civilDay(date.value);week();}};
   hour.oninput=test.oninput=render;
-  out.push(h('div',{class:'tb-row tb-row-col'},h('b',{},'Preview a week'),hint('Changes here never affect play or saved rewards. Story flags are off.'),date,days,summary,hour),row('Preview weather',weather),row('Test condition',test),info,
+  out.push(h('div',{class:'tb-row tb-row-col'},h('b',{},'Preview a week'),hint('Preview changes stay here. Story flags start off.'),date,days,summary,hour),row('Preview weather',weather),row('Test condition',test),switches,info,
     hint('Use conditions in Rules → Time or Encounter Grass. Try night, rain, first fri, 12-25, 12-20..01-06 or winter weekend 18-06. Separate alternatives with |.'));
   week();
   if(zones.length && !getKit('battle')) ensureKits(['battle']).then(render);

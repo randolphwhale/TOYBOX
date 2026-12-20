@@ -29,6 +29,7 @@ function termMatches(t, clock, weather, flags) {
   if (t.startsWith('!')) return !termMatches(t.slice(1), clock, weather, flags);
   if (t === '*' || t === 'always') return true;
   if (t.startsWith('flag:')) return !!flags?.getFlag?.(t.slice(5));
+  if (t.startsWith('signal:')) return !!flags?.getSignal?.(t.slice(7));
   t = t.toLowerCase();
   const c = clock?.calendar, h = clock?.hours ?? 12;
   if (t === clock?.phase || t === weather) return true;
@@ -73,8 +74,9 @@ export function createCalendar(ctx, clock, settings, now = localTime) {
   let override = !real && SEASONS.includes(settings.season) ? settings.season : 'auto';
   if (!real && Number.isInteger(vars?.[key + '/season'])) override = SEASONS[vars[key + '/season']] || 'auto';
   let elapsed = 0, pending = 0;
+  const inputs={getFlag:key=>ctx.save?.getFlag?.(key),getSignal:key=>ctx.signals?.get?.(key)};
   const api = {
-    source, reset, matches: expr => matchesSchedule(expr, clock, ctx.weather?.kind, ctx.save),
+    source, reset, matches: expr => matchesSchedule(expr, clock, ctx.weather?.kind, inputs),
     setDate(date) { const next = civilDay(date); if (real || next == null) return false; day = next; sync(true); return true; },
     setSeason(next) {
       if (real || !(next === 'auto' || SEASONS.includes(next))) return false;
