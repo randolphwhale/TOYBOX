@@ -5,6 +5,7 @@ import {designEdit,levelDrawings,readShelf,sameDesign,saveChoices,saveShelf} fro
 import {designGallery} from './PolygonGallery.js';
 import {outlineCanvas,translate} from './PolygonCanvas.js';
 import {metres,modelPreview,proxyOutline} from './PolygonPreview.js';
+import {watchStudio} from '../core/studioBackdrop.js';
 import {polygonStyle} from './PolygonStyle.js';
 
 const box=(cls,...children)=>{const el=node('div',null,cls);el.append(...children);return el};
@@ -364,9 +365,9 @@ export function polygonStudio(ed,part){
  }
  const resize=new ResizeObserver(()=>{outline.frame();redraw(MODEL)});
  resize.observe(grid);resize.observe(preview);
- ed.studioBackdrop=dialog;
+ const releaseView=watchStudio(ed,dialog);
  dialog.addEventListener('close',()=>{
-  if(ed.studioBackdrop===dialog)ed.studioBackdrop=null;
+  releaseView();
   resize.disconnect();cancelAnimationFrame(raf);model.dispose();
  },{once:true});
  refresh();grid.focus({preventScroll:true});

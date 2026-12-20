@@ -4,6 +4,7 @@ import {room} from './game/Areas.js';
 import {playSettings} from './game/PlaySettings.js';
 import {showMakerPins} from './gfx/makerPins.js';
 import * as THREE from 'three';
+import {holdStudioBackdrop} from './core/studioBackdrop.js';
 import { LevelStore, unminifyLevel } from './core/LevelStore.js';
 import { registry } from './registry.js';
 import { kit } from './gfx/meshkit.js';
@@ -474,23 +475,7 @@ export class App {
     this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3());
     if(this.env.interior){this.scene.background?.set?.(this.env.interior);this.scene.fog?.color?.set?.(this.env.interior)}
     if (this._sceneHold) { if (this._sceneHold === 1) { this._sceneHold = 2; setTimeout(() => { this._sceneHold = 0; }, 60); } return; }
-    // A blocking workshop has its own canvas and frame requests. Keep the
-    // editor clock and UI live but avoid drawing a settled background for
-    // every point drag. Never hold play, camera moves or animation previews.
-    const ed=this.editor, studio=this.mode==='edit' && ed?.active && ed.studioBackdrop;
-    if(studio?.open && studio.isConnected && !this._sling && !ed.preview?.playing &&
-       !ed.scene3d.anims?.length && !ed.scene3d.flashes?.length &&
-       !ed.cam.dragging && !ed.ptr && ed.cam.flyT<=0 &&
-       !this.renderer.getContext().isContextLost()){
-      const now=performance.now(), last=this._studioFrame;
-      if(last?.studio===studio && last.info===this.renderer.info && last.view.equals(this.camera.matrixWorld)){
-        // A slow render can itself exceed the deadline. Give the workshop
-        // at least eleven intervening frames before refreshing a still view.
-        last.held++;
-        if(last.held<12 || last.until>now)return;
-      }
-      this._studioFrame={studio,info:this.renderer.info,held:0,until:now+1500,view:this.camera.matrixWorld.clone()};
-    }else this._studioFrame=null;
+    if(holdStudioBackdrop(this))return;
     // The foreground is a live DOM canvas. Keep the 3D backdrop from
     // the first frame, while the simulation and input keep running.
     const seat=this.mode==='play' && !this.front && this.world?.player?.mounted;

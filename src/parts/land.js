@@ -1,3 +1,4 @@
+import {sectionBudget,trimBox} from '../terrain/sectionDetail.js';
 import {lookout} from './lookout.js';
 import {defineProjectile} from '../systems/api.js';
 import {pipeDefs} from './glassPipes.js';
@@ -160,9 +161,24 @@ const land = [
       const g = kit.group();
       const sc = scaleOf(part), k = Math.min(...sc) || 1;
       g.add(kit.tiled(kit.geo.rounded(2, 1, 2, 0.14, sc), kit.texMat('ice', 0xbfeaff, { transparent: true, opacity: 0.9, depthWrite: true }), { scale: sc, tile: 1 }));
-      // glints repeat across the top instead of one stretched streak
-      const gl = kit.glow(0xffffff, { opacity: 0.7 }); const nx = kit.repeatCount(2 * sc[0], 2.2), nz = kit.repeatCount(2 * sc[2], 2.2);
-      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const m = kit.box(1.4 / sc[0], 0.04, 0.12 / sc[2], gl); m.position.set(-1 + (2 * (i + 0.45 + 0.1 * ((i + j) % 2))) / nx, 1.0, -1 + (2 * (j + 0.3)) / nz); m.rotation.y = 0.6; g.add(kit.shadowless(m)); }
+      // A transparent repeat layer on the flat top. The inset follows
+      // the world radius and the UVs counter both scale axes independently.
+      const inset=Math.min(.14,.6*k);
+      const w=2-2*inset/sc[0],d=2-2*inset/sc[2];
+      const geo=new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2);
+      const uv=geo.attributes.uv;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,
+        .25+(uv.getX(i)-.5)*w*sc[0]/4.4,
+        .75+(uv.getY(i)-.5)*d*sc[2]/4.4);
+      geo.userData.worldUV=true;
+      const map=kit.tex('iceGlints');
+      if(map){
+        const gl=kit.texMat('iceGlints',0xffffff,{emissive:0xffffff,opacity:.7,transparent:true,depthWrite:false,layer:1,rim:false});
+        gl.userData.decal=true;
+        const frost=kit.shadowless(new THREE.Mesh(geo,gl));
+        frost.name='iceGlints'; frost.position.y=1+.002/sc[1];frost.renderOrder=1;
+        g.add(frost);
+      }
       return g;
     },
     colliders: () => [box(2, 1, 2, [0, 0, 0], { ice: true })],
@@ -296,14 +312,21 @@ const land = [
       const g = kit.group(); const sc = scaleOf(part);
       const body = new THREE.CylinderGeometry(2, 2.1, 5.6, 28, 1, false); lift(body, 5.6);
       g.add(kit.terrain(body, { top: 5.6, scale: sc, topMat: kit.texMat('stone', 0xd7dce4), sideMat: kit.texMat('brick', 0xe3a07a, { ao: 0.3 }), topTile: 1, sideTile: 1, vTile: 1, radialU: true }));
-      const nm = towerMerlons(part), k = sc[0];
-      for (let i = 0; i < nm; i++) { const a = (i / nm) * Math.PI * 2; const mm = kit.at(nm > 24 ? kit.box(0.7, 0.52, 0.45, 0xd98a62) : kit.roundedBox(0.7, 0.52, 0.45, 0.06, 0xd98a62), Math.sin(a) * (2 - 0.2 / k), 5.58, Math.cos(a) * (2 - 0.2 / k), a); mm.scale.set(1 / k, 1, 1 / k); g.add(mm); } // merlons sunk 2 cm into the roof: no coplanar bottom
+      const nm = towerMerlons(part), k = sc[0], budget=sectionBudget(part);
+      // Allocate the outer lip after reserving a complete ring of teeth
+      // and the three front ornaments. The edge remains a closed torus.
+      const toothBudget=Math.min(nm>24?12:300,(budget-112-324-12*32)/nm);
+      const toothTris=toothBudget>=300?300:toothBudget>=108?108:12;
+      const frontBudget=Math.min(300,(budget-112-toothTris*nm-12*32)/3);
+      const spare=budget-112-toothTris*nm-3*(frontBudget>=300?300:108);
+      const lipSegments=Math.max(32,Math.min(Math.floor(spare/12),256,Math.round(32*k)));
+      for (let i = 0; i < nm; i++) { const a = (i / nm) * Math.PI * 2; const mm = kit.at(trimBox(kit,toothBudget,0.7,0.52,0.45,0.06,0xd98a62), Math.sin(a) * (2 - 0.2 / k), 5.58, Math.cos(a) * (2 - 0.2 / k), a); mm.scale.set(1 / k, 1, 1 / k); g.add(mm); } // merlons sunk 2 cm into the roof: no coplanar bottom
       { // stone lip ring: the tube keeps a 12 cm round section in world metres under the radial scale (was a 2 m flat band at 16x)
-        const tg = new THREE.TorusGeometry(2.05, 0.12, 6, Math.max(32, Math.min(256, Math.round(32 * k)))).rotateX(Math.PI / 2); const tp = tg.attributes.position;
+        const tg = new THREE.TorusGeometry(2.05, 0.12, 6, lipSegments).rotateX(Math.PI / 2); const tp = tg.attributes.position;
         for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), z = tp.getZ(i), r = Math.hypot(x, z) || 1, nr = 2.05 + (r - 2.05) / k; tp.setXYZ(i, (x * nr) / r, tp.getY(i), (z * nr) / r); }
         tg.computeVertexNormals(); g.add(kit.at(kit.mesh(tg, 0xc9ced8), 0, 5.55, 0)); }
-      const door = kit.roundedBox(1, 1.6, 0.3, 0.12, 0x6b4426); door.position.set(0, 0, 1.97); g.add(door);
-      for (const y of [2.5, 4.0]) { const w = kit.roundedBox(0.4, 0.6, 0.2, 0.08, 0x2a3350); w.position.set(0, y, 2.02); g.add(w); }
+      const door = trimBox(kit,frontBudget,1,1.6,.3,.12,0x6b4426); door.position.set(0, 0, 1.97); g.add(door);
+      for (const y of [2.5, 4.0]) { const w = trimBox(kit,frontBudget,.4,.6,.2,.08,0x2a3350); w.position.set(0, y, 2.02); g.add(w); }
       return g;
     },
     colliders: (part) => { const nm = towerMerlons(part), k = scaleOf(part)[0]; return [cyl(2, 5.6), ...Array.from({ length: nm }, (_, i) => { const a = (i / nm) * Math.PI * 2; return box(0.45 / k, 0.5, 0.45 / k, [Math.sin(a) * (2 - 0.2 / k), 5.6, Math.cos(a) * (2 - 0.2 / k)]); })]; },
@@ -339,10 +362,17 @@ const land = [
     id: 'fence', category: 'land', label: 'Fence', description: 'Wooden picket fence (2 m)', size: H(2, 1, 0.3), scaleMode: 'xyz', props: {},
     buildMesh: (part, kit) => {
       const g = kit.group(); const sc = scaleOf(part);
-      // pickets every 0.6 m of real length: a stretched fence gets more pickets
-      // (past 48 pickets they are plain boxes: same silhouette, a tenth of the triangles)
-      const lo = kit.repeatCount(2 * sc[0], 0.6) > 48; const picket = () => (lo ? kit.box(0.2, 0.9, 0.12, 0xfff3dc) : kit.roundedBox(0.2, 0.9, 0.12, 0.04, 0xfff3dc));
-      g.add(kit.repeatAlong(() => kit.group(picket(), kit.at(kit.mesh(new THREE.ConeGeometry(0.14, 0.2, 4).rotateY(Math.PI / 4).translate(0, 0.1, 0), 0xfff3dc), 0, 0.9, 0)), 2 * sc[0], 0.6, { axis: 'x', scale: sc }));
+      const n=kit.repeatCount(2*sc[0],.6), each=(sectionBudget(part)-600)/n;
+      // At very high counts the post and its cap share one outline, with
+      // no hidden top or cap base. Keep every picket in all four layouts.
+      const pale=0xfff3dc;
+      const picket=()=>{
+        if (each<20) return kit.mesh(picketGeo(),pale);
+        const post=trimBox(kit,n>48?12:each-8,.2,.9,.12,.04,pale);
+        const cap=new THREE.ConeGeometry(.14,.2,4).rotateY(Math.PI/4).translate(0,.1,0);
+        return kit.group(post,kit.at(kit.mesh(cap,pale),0,.9,0));
+      };
+      g.add(kit.repeatAlong(picket,2*sc[0],.6,{axis:'x',scale:sc}));
       for (const y of [0.25, 0.65]) g.add(kit.at(kit.roundedBox(2, 0.12, 0.08, 0.03, 0xe8cfa6), 0, y, -0.09));
       return g;
     },
@@ -386,6 +416,17 @@ function lift(geo, h) { geo.translate(0, h / 2, 0); return geo; }
 // steps of about 25 cm whatever the scale (2 to 128)
 function stairCount(part) { const s = scaleOf(part)[1]; return Math.max(2, Math.min(512, Math.round((2 * s) / 0.25))); }
 // tower battlements keep their size on a wider tower (about 1.25 m apart)
+function picketGeo() {
+  const corners=[[-.1,-.06],[-.1,.06],[.1,.06],[.1,-.06]];
+  const pts=corners.map(([x,z])=>[x,0,z]).concat(corners.map(([x,z])=>[x,.9,z]),[[0,1.1,0]]);
+  const ids=[0,2,1,0,3,2];
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;ids.push(i,j,j+4,i,j+4,i+4,i+4,j+4,8);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(ids.flatMap(i=>pts[i]),3));
+  g.computeVertexNormals();return g;
+}
 function towerMerlons(part) { const k = scaleOf(part)[0]; return Math.max(6, Math.min(160, Math.round((Math.PI * 2 * 2 * k) / 1.25))); }
 land.push(...curves, ...themes);
 for(const d of land)if(tiles.includes(d.id)){

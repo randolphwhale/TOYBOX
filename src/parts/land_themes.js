@@ -1,3 +1,4 @@
+import {sectionBudget,trimBox} from '../terrain/sectionDetail.js';
 // Stream D owns (land_* prefix). Themed terrain sets + scenery: desert, snow, castle, candy, sky islands, lights, signs.
 import * as THREE from 'three';
 import { box, cyl, ramp, surface, oneWay } from '../collision/shapes.js';
@@ -106,10 +107,10 @@ function snowman(kit) {
   for (const sx of [-1, 1]) { const arm = kit.cyl(0.03, 0.04, 0.8, 'woodDark', 5); arm.position.set(sx * 0.45, 1.35, 0); arm.rotation.z = sx * -1.0; g.add(arm); }
   return g;
 }
-function merlons(kit, w, y, z, d, c, n) {
+function merlons(kit, w, y, z, d, c, n, allowance) {
   const g = kit.group(); const mw = w / (n * 2 - 1);
-  const lo = n > 40; // long walls: plain boxes (a 64x castle wall would otherwise cost ~100k triangles of bevels)
-  for (let i = 0; i < n; i++) g.add(kit.at(lo ? kit.box(mw, 0.6, d, c) : kit.roundedBox(mw, 0.6, d, 0.05, c), -w / 2 + mw / 2 + i * 2 * mw, y, z));
+  const perTooth=n>40?12:allowance/n;
+  for (let i=0;i<n;i++) g.add(kit.at(trimBox(kit,perTooth,mw,.6,d,.05,c), -w/2+mw/2+i*2*mw,y,z));
   return g;
 }
 // merlon count for a wall of local width w at x-scale sx: teeth stay ~0.57 m wide however long the wall is stretched
@@ -162,25 +163,33 @@ const themes = [
   { id: 'castle_wall', category: 'land', label: 'Castle Wall', description: 'Stone wall with battlements on top', size: [4, 3.6, 1], scaleMode: 'xyz', props: {},
     buildMesh: (part, kit) => {
       const g = kit.group(kit.terrain(kit.geo.rounded(4, 3, 1, 0.05, scaleOf(part)), { top: 3, scale: scaleOf(part), topMat: kit.texMat('stone', 0xd7dce4), sideMat: kit.texMat('stone', 0xc3c9d3, { ao: 0.35 }), topTile: 1, sideTile: 1, vTile: 1 }));
-      g.add(merlons(kit, 4, 3, 0, 1, 0xc9ced8, merlonCount(4, part)));
-      g.add(kit.at(kit.roundedBox(4.1, 0.18, 1.1, 0.04, 0xb3bac6), 0, 2.92, 0));
-      // arrow slits every 2 m of wall
-      const sx = scaleOf(part)[0];
-      const loS = kit.repeatCount(4 * sx, 2) > 24;
-      g.add(kit.repeatAlong(() => (loS ? kit.box(0.25, 0.7, 0.1, 0x2a3350) : kit.roundedBox(0.25, 0.7, 0.1, 0.05, 0x2a3350)), 4 * sx, 2, { axis: 'x', scale: scaleOf(part) }).translateY(1.6).translateZ(0.5));
+      const teeth=merlonCount(4,part),sc=scaleOf(part),slots=kit.repeatCount(4*sc[0],2);
+      const available=sectionBudget(part)-600;
+      const perDetail=available/(teeth+slots);
+      // Narrow slits on long runs read as dark cutouts in the wall.
+      // A flat inset also avoids a six-metre protrusion on a deep stretch.
+      const flush=slots>24||perDetail<12;
+      const slotCost=flush ? 2 : perDetail>=300 ? 300 : perDetail>=108 ? 108 : 12;
+      g.add(merlons(kit,4,3,0,1,0xc9ced8,teeth,available-slots*slotCost));
+      g.add(kit.at(kit.roundedBox(4.1,.18,1.1,.04,0xb3bac6),0,2.92,0));
+      const slit=()=>flush
+        ? kit.mesh(new THREE.PlaneGeometry(.25,.7).translate(0,.35,0),0x2a3350,{layer:1})
+        : trimBox(kit,slotCost,.25,.7,.1,.05,0x2a3350);
+      g.add(kit.repeatAlong(slit,4*sc[0],2,{axis:'x',scale:sc}).translateY(1.6).translateZ(.5+(flush?.002/sc[2]:0)));
       return g;
     },
     colliders: (part) => [box(4, 3, 1), ...merlonBoxes(4, 3, 0, 1, merlonCount(4, part))] },
   { id: 'battlement', category: 'land', label: 'Battlement Floor', description: 'Stone floor tile with a crenellated front edge', size: [2, 1.6, 2], scaleMode: 'xyz', props: {},
-    buildMesh: (part, kit) => { const g = themedBlock(kit, part, 2, 1, 2, 'castle', 0.05); g.add(merlons(kit, 2, 1, 0.8, 0.4, 0xc9ced8, merlonCount(2, part, 4 / 3))); return g; },
+    buildMesh: (part, kit) => { const g = themedBlock(kit, part, 2, 1, 2, 'castle', 0.05); g.add(merlons(kit, 2, 1, 0.8, 0.4, 0xc9ced8, merlonCount(2, part, 4 / 3), sectionBudget(part)-300)); return g; },
     colliders: (part) => [box(2, 1, 2), ...merlonBoxes(2, 1, 0.8, 0.4, merlonCount(2, part, 4 / 3))] },
   { id: 'arch_gate', category: 'land', label: 'Arch Gate', description: 'Stone gateway you can walk through and stand on', size: [4, 4, 1.2], scaleMode: 'xyz', props: {},
     buildMesh: (part, kit) => {
       const s = new THREE.Shape(); s.moveTo(-2, 0); s.lineTo(-1, 0); s.lineTo(-1, 2); s.absarc(0, 2, 1, Math.PI, 0, true); s.lineTo(1, 0); s.lineTo(2, 0); s.lineTo(2, 4); s.lineTo(-2, 4); s.closePath();
       const geo = new THREE.ExtrudeGeometry(s, { depth: 1.2, bevelEnabled: false, curveSegments: 16 }); geo.translate(0, 0, -0.6);
       const g = kit.group(kit.terrain(geo, { top: 4, scale: scaleOf(part), topMat: kit.texMat('stone', 0xd7dce4), sideMat: kit.texMat('stone', 0xc3c9d3, { ao: 0.3 }), topTile: 1, sideTile: 1, vTile: 1 }));
-      for (let i = 0; i < 7; i++) { const a = Math.PI - (i / 6) * Math.PI; const k = kit.roundedBox(0.36, 0.5, 1.26, 0.05, i === 3 ? 0xffd23f : 0xb3bac6); k.position.set(Math.cos(a) * 0.98, 2 + Math.sin(a) * 0.98, 0); k.rotation.z = a - Math.PI / 2; g.add(k); }
-      g.add(merlons(kit, 4, 4, 0, 1.2, 0xc9ced8, merlonCount(4, part)));
+      const teeth=merlonCount(4,part),each=(sectionBudget(part)-152-teeth*12)/7;
+      for (let i = 0; i < 7; i++) { const a = Math.PI - (i / 6) * Math.PI; const k = trimBox(kit,each,0.36, 0.5, 1.26, 0.05, i === 3 ? 0xffd23f : 0xb3bac6); k.position.set(Math.cos(a) * 0.98, 2 + Math.sin(a) * 0.98, 0); k.rotation.z = a - Math.PI / 2; g.add(k); }
+      g.add(merlons(kit, 4, 4, 0, 1.2, 0xc9ced8, teeth, sectionBudget(part)-152-7*(each>=300?300:108)));
       return g;
     },
     colliders: (part) => [box(1, 4, 1.2, [-1.5, 0, 0]), box(1, 4, 1.2, [1.5, 0, 0]), surface(2, 2, 1.2, () => 1, [0, 2, 0], {}, (u) => 0.5 * Math.sqrt(Math.max(0, 1 - u * u))),
@@ -215,7 +224,9 @@ const themes = [
     create: (part, ctx) => new BannerEntity(part, ctx) },
   // ---------------- candy / toy ----------------
   { id: 'candy_block', category: 'land', label: 'Cake Block', description: 'Sponge cake block with pink icing', size: [2, 1, 2], scaleMode: 'xyz', props: {},
-    buildMesh: (part, kit) => { const g = themedBlock(kit, part, 2, 1, 2, 'candy', 0.14); const cols = [0xff4d4d, 0x52d06a, 0x4d8dff, 0xffd23f, 0x9b6bff]; for (let i = 0; i < 7; i++) { const s = kit.capsule(0.03, 0.08, cols[i % 5]); s.rotation.set(1.57, i * 1.3, 0); s.position.set(Math.sin(i * 2.4) * 0.7, 1.0, Math.cos(i * 1.7) * 0.7); g.add(s); } return g; },
+    buildMesh: (part, kit) => { const g = themedBlock(kit, part, 2, 1, 2, 'candy', 0.14); const cols = [0xff4d4d, 0x52d06a, 0x4d8dff, 0xffd23f, 0x9b6bff]; for (let i = 0; i < 7; i++) { const s = sectionBudget(part)<5300
+        ? kit.mesh(new THREE.CapsuleGeometry(.03,.08,4,12).translate(0,.07,0),cols[i%5])
+        : kit.capsule(.03,.08,cols[i%5]); s.rotation.set(1.57, i * 1.3, 0); s.position.set(Math.sin(i * 2.4) * 0.7, 1.0, Math.cos(i * 1.7) * 0.7); g.add(s); } return g; },
     colliders: () => [box(2, 1, 2)] },
   { id: 'striped_pillar', category: 'land', label: 'Candy Pillar', description: 'Peppermint-striped column', size: [1, 4, 1], scaleMode: 'xyz', props: {},
     buildMesh: (part, kit) => {
