@@ -36,3 +36,7 @@ node dev/qa/w4_carni.mjs
 The [revised Arena 33 choices](arena33.log) and [Clock 35 choices](clock35.log) won all six encounters and picked up the stars. They approach the carousel after pursuing a distant horse, clear marked ground, manage performers and supplies, and time jumps to the current conductor. They retain natural input and normal damage rules.
 
 For comparison, append `--legacy` to each of those two commands. The [prior Arena 33 route](arena33-legacy.log) wins both cylinder tests and loses on the sphere. An instrumented rerun found that the earlier carousel pilot kept firing at the exposed hub from 13.957 m, with terrain between muzzle and target, then stood in two marked blasts. The [prior Clock 35 route](clock35-legacy.log) does not aim at performers or sidestep red warnings and dies at 13 HP remaining on the moon and 3 on the cylinder. These two optional comparisons return a nonzero status. They replay earlier **inputs** against current mechanics. The separate 8 m course check above tests the older level setting.
+
+## Landing controls
+
+`node dev/qa/boss45/marked.mjs` tests the [shared marked throws](landing.jsonl). From deliberately selected launch sites 4 m and 11 m away, all 16 shots made real terrain impacts within 0.181 m of the mark. These include confetti bombs, shot put, cannonballs and ink. Two further checks interrupted the attack before World had even published its projectile, and left neither a shot nor a live marker. The separate bomb-warning controls still retained a shot given to the player.

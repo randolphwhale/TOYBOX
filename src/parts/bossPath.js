@@ -52,7 +52,9 @@ export function floorMark(owner,point){
 export function clearBossShots(owner){
   const {ctx}=owner;
   if(ctx.worldRef?._disposed||ctx.world?._disposed)return;
-  for(const shot of [...(ctx.worldRef?.entities||[])]){
+  // The boss can be disabled by a reaction in the same substep
+  // that fired a shot, before World publishes its spawn queue.
+  for(const shot of [...(ctx.worldRef?.entities||[]),...(ctx.worldRef?._spawnQ||[])]){
     if(shot.isProjectile&&shot.alive!==false&&shot.owner===owner&&!shot.fromPlayer)ctx.despawn?.(shot);
   }
 }

@@ -1,3 +1,4 @@
+import {magicSettings} from './Magic.js';
 import {balance} from './Balance.js';
 import {areaParts} from './Areas.js';
 // Wave 1 Game-core stream (V1-09). A Game = several levels + front end + progression, playable as a whole (CONTRACTS3.md section 7).
@@ -191,6 +192,7 @@ export function validateGame(json) {
   const op = isObj(g.options) ? g.options : {};
   g.options = { ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), lives: Math.max(0, Math.min(99, Math.round(+op.lives || 0))), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
   if (isObj(op.petGrowth)) g.options.petGrowth = structuredClone(op.petGrowth);
+  if (isObj(op.magic)) g.options.magic = magicSettings(op.magic);
   if (isObj(op.kitDefaults)) {
     const configs = Object.entries(op.kitDefaults).filter(([id, v]) => KITS.includes(id) && isObj(v));
     if (configs.length) g.options.kitDefaults = structuredClone(Object.fromEntries(configs));

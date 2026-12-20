@@ -1,0 +1,18 @@
+{"id":"carni_ringmaster_overwind","shape":"moon","name":"carni_confetti_bomb 4","hits":[],"issues":[],"miss":0.02,"object":"terrain","frames":44}
+{"id":"carni_ringmaster_overwind","shape":"moon","name":"carni_confetti_bomb 11","hits":[],"issues":[],"miss":0.085,"object":"terrain","frames":64}
+{"id":"champ_grand_champion","shape":"moon","name":"champ_shot_lob 4","hits":[63],"issues":[],"miss":0.02,"object":"terrain","frames":44}
+{"id":"champ_grand_champion","shape":"moon","name":"champ_shot_lob 11","hits":[63],"issues":[],"miss":0.073,"object":"terrain","frames":64}
+{"id":"tide_maelstrom_kraken","shape":"moon","name":"tide_cannonball 4","hits":[],"issues":[],"miss":0.035,"object":"terrain","frames":44}
+{"id":"tide_maelstrom_kraken","shape":"moon","name":"tide_cannonball 11","hits":[],"issues":[],"miss":0.063,"object":"terrain","frames":64}
+{"id":"tide_maelstrom_kraken","shape":"moon","name":"tide_ink 4","hits":[],"issues":[],"miss":0.025,"object":"terrain","frames":44}
+{"id":"tide_maelstrom_kraken","shape":"moon","name":"tide_ink 11","hits":[],"issues":[],"miss":0.156,"object":"terrain","frames":63}
+{"id":"carni_ringmaster_overwind","shape":"moon","name":"interruption on launch","hits":[],"issues":[],"queued":true,"live":false,"ring":false}
+{"id":"carni_ringmaster_overwind","shape":"column","name":"carni_confetti_bomb 4","hits":[],"issues":[],"miss":0.02,"object":"terrain","frames":44}
+{"id":"carni_ringmaster_overwind","shape":"column","name":"carni_confetti_bomb 11","hits":[],"issues":[],"miss":0.081,"object":"terrain","frames":63}
+{"id":"champ_grand_champion","shape":"column","name":"champ_shot_lob 4","hits":[63],"issues":[],"miss":0.032,"object":"terrain","frames":44}
+{"id":"champ_grand_champion","shape":"column","name":"champ_shot_lob 11","hits":[63],"issues":[],"miss":0.065,"object":"terrain","frames":63}
+{"id":"tide_maelstrom_kraken","shape":"column","name":"tide_cannonball 4","hits":[],"issues":[],"miss":0.023,"object":"terrain","frames":44}
+{"id":"tide_maelstrom_kraken","shape":"column","name":"tide_cannonball 11","hits":[],"issues":[],"miss":0.086,"object":"terrain","frames":62}
+{"id":"tide_maelstrom_kraken","shape":"column","name":"tide_ink 4","hits":[],"issues":[],"miss":0.03,"object":"terrain","frames":44}
+{"id":"tide_maelstrom_kraken","shape":"column","name":"tide_ink 11","hits":[],"issues":[],"miss":0.043,"object":"terrain","frames":63}
+{"id":"carni_ringmaster_overwind","shape":"column","name":"interruption on launch","hits":[],"issues":[],"queued":true,"live":false,"ring":false}
