@@ -111,6 +111,28 @@ function fittedField(mesh, bounds, out, flags) {
     [x+w/2,y,z+d/2],flags,(u,v)=>height(u,v,i,false)));
 }
 
+// A single rigid ellipsoid may have several differently coloured panels.
+// Its parent can declare the local centre and radii of the whole shell.
+// The columns of the transformed axes include all nested scales and turns.
+// Their outer products give the exact squared extents. A nonzero cross
+// term means an oblique ellipsoid, which our axis-aligned descriptor cannot
+// represent. In that case retain the regular fit of each visible panel.
+function solidEllipsoid(o,flags){
+  const {center,radii}=o.userData.solidEllipsoid;
+  if(![center,radii].every(a=>Array.isArray(a)&&a.length===3&&[...a].every(Number.isFinite))||
+      radii.some(r=>r<=0))return null;
+  const m=o.matrixWorld.elements;
+  const rows=[0,1,2].map(i=>new Vector3(m[i]*radii[0],m[i+4]*radii[1],m[i+8]*radii[2]));
+  const axes=rows.map(v=>v.length());
+  for(let i=0;i<3;i++){
+    if(!Number.isFinite(axes[i])||axes[i]<=.001)return null;
+    for(let j=0;j<i;j++)if(Math.abs(rows[i].dot(rows[j]))>1e-7*axes[i]*axes[j])return null;
+  }
+  const c=new Vector3().fromArray(center).applyMatrix4(o.matrixWorld);
+  if(!Number.isFinite(c.lengthSq()))return null;
+  return ellipsoid(...axes,[c.x,c.y-axes[1],c.z],flags);
+}
+
 export function fitSolids(root, flags={}) {
   const out=[],animated=new Set();
   root.updateMatrixWorld(true);
@@ -120,6 +142,10 @@ export function fitSolids(root, flags={}) {
   });
   function visit(o){
     if(!o.visible||isPassableObject(o)||animated.has(o))return;
+    if(o.userData?.solidEllipsoid){
+      const solid=solidEllipsoid(o,flags);
+      if(solid){out.push(solid);return}
+    }
     const g=o.geometry;
     if(o.isMesh&&!o.isInstancedMesh&&g?.attributes?.position){
       if(!g.boundingBox)g.computeBoundingBox();
