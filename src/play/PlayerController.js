@@ -1406,7 +1406,7 @@ export class PlayerController {
     }
     this.vel.set(0,0,0);
     if(!followRim(this,dt)){
-      L.col=null;L.pending=null;L.cd=t.ledgeCd;this.setState('fall');return true;
+      L.col=null;L.pending=null;L.cd=t.ledgeCd;this.wallT=1;this.setState('fall');return true;
     }
     const nx = L.n.x, nz = L.n.z, toward = w.mag > 0.25 ? -(w.x * nx + w.z * nz) : 0;
     L.towardT = toward > 0.5 ? L.towardT + dt : 0; L.awayT = toward < -0.5 ? (L.awayT || 0) + dt : 0;

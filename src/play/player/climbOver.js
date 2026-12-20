@@ -4,7 +4,7 @@
 import { Vector3 } from 'three';
 import { clamp, angleApproach, wrapAngle } from '../../core/math.js';
 
-const dir = [0, 0], point = new Vector3();
+const dir = [0, 0, 0], point = new Vector3(), probe = new Vector3();
 const smooth = k => { k = clamp(k, 0, 1); return k*k*(3-2*k); };
 // The enclosing footprint changes size as a tilted collider rotates.
 // A point fixed to that footprint slides across the actual surface.
@@ -18,12 +18,30 @@ function carryPoint(c,p,dt) {
   p.x+=x; p.y+=y; p.z+=z;
   return true;
 }
+// Ledge movement bypasses moveBody. Inspect the swept route before
+// applying a mover's displacement. Ignore only the rim itself, which
+// has already advanced to the end of the substep. The regular standing
+// checks still test against it at the new grip and pull-up poses.
+function clearCarry(pl,c,target,dt) {
+  const dist=target.distanceTo(pl.pos);
+  if(dist<1e-7)return true;
+  if(dist>.38*pl.scale+dt*18)return false;
+  const n=Math.max(1,Math.ceil(dist/Math.max(.04,.4*pl.radius)));
+  const options={ignore:c,owner:pl,skin:.01,stepClear:.05};
+  for(let j=1;j<=n;j++){
+    probe.lerpVectors(pl.pos,target,j/n);
+    if(!pl.ctx.world.canStand(probe,pl.radius,pl.height,options))return false;
+  }
+  return true;
+}
 export function followRim(pl,dt) {
   const L=pl.ledge,c=L.col;
-  if(!carryPoint(c,L.from,dt)||!carryPoint(c,L.to,dt)||!carryPoint(c,pl.pos,dt))return false;
+  point.copy(pl.pos);
+  if(!carryPoint(c,point,dt)||!clearCarry(pl,c,point,dt)||
+     !carryPoint(c,L.from,dt)||!carryPoint(c,L.to,dt))return false;
   L.n.set(L.from.x-L.to.x,0,L.from.z-L.to.z);
   if(L.n.lengthSq()<.01*pl.scale*pl.scale)return false;
-  L.n.normalize();L.y=L.to.y;
+  L.n.normalize();L.y=L.to.y;pl.pos.copy(point);
   return true;
 }
 function pin(c, p, rim) {
@@ -88,6 +106,7 @@ export function advanceOver(pl,T,dt) {
   // clearance check. Return physics at the last free position.
   if (target.distanceToSquared(pl.pos)>(.38*T.scale+dt*18)**2 || !pl._standRoom(target.x,target.y,target.z))
     return false;
+  if (T.low.rim&&T.low.c.moving&&!clearCarry(pl,T.low.c,target,dt)) return false;
   if(T.heading!=null){
     const a=T.low.pos,b=T.high.pos,heading=Math.atan2(b.x-a.x,b.z-a.z);
     pl.yaw+=wrapAngle(heading-T.heading);T.heading=heading;
