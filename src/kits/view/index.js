@@ -10,16 +10,16 @@
 // B. RUNTIME (this chunk): ctx.kits.view = install(ctx, world), once per World build, before entities are constructed:
 //    id, ctx, world, cfg (viewConfig), create(part, ctx) -> Entity | undefined (vw_view_zone, vw_room_zone, vw_layer_door, vw_shutter,
 //    vw_backdrop; the land parts are static), dispose()
-//    preset() -> 'free' | 'side' | 'top' | 'rooms'          (level.ext.view.preset; absent = 'free', i.e. no change)
+//    preset() -> 'free' | 'side' | 'top' | 'rooms' | 'first' (level.ext.view.preset; absent = 'free')
 //    kind  -> 'free' | 'side' | 'top' | 'room'               (the view in effect now: a View Zone > a quest side room > the preset)
 //    state() -> {kind, key, layer, room, zone, hint, scrolling, layerAnim, runK}
 //    room (the View Room the hero is in, or null)  rooms (all View Room entities)  zones  doors  shutters  backdrops
 //    lane (the active side lane {a, ax, az, cx, cz, ox, oz, layers, spacing}) levelLane  layer (0 = front)
-//    setView('side' | 'top' | 'free' | 'rooms' | 'level')  (rule action setView; 'level' = back to the preset)
+//    setView('side' | 'top' | 'free' | 'rooms' | 'first' | 'level')  (rule action setView; 'level' = back to the preset)
 //    setLayer(n | 'next') -> bool (rule action setLayer; 1-based numbers)   liveIn(room) -> live enemies in it
 //    aimDir() -> Vector3, aimYaw() -> rad, aimActive() -> bool   (twin-stick aim: mouse cursor or look keys; shots follow it)
 //    stats {switches, transitions, resets, cleared}
-//    Rules fired: viewChanged {group: kind}, layerChanged {group: '1'..'3'}, roomEntered {group: room name}, roomCleared {group}.
+//    Rules fired: viewChanged {group: kind, or 'first' for key='first' with free movement}, layerChanged {group: '1'..'3'}, roomEntered {group: room name}, roomCleared {group}.
 //    The player profile hook: setViewProfile(ctx, {wish}) from src/play/player/viewProfile.js (one call site in PlayerController._wish).
 //    Camera: ONE 'fixed' hint with live pos / target and the view's fov (CameraRig hint API, priority 20), never edits CameraRig. Aim:
 //    the aim service's ray / reticle providers (aim.setRayProvider / setReticleProvider, id 'view') and the loadout's
