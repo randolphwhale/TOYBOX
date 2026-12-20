@@ -20,6 +20,25 @@ function attach(a){
  stats.openings=[];stats.warnings=0;stats.commits=0;
  stats.timing=0;
  stats.cleanup=true;
+ if(a.spec.climb){
+  const hit=e.onHit;
+  stats.columns=[];stats.stamps=[];stats.rebounds=[];
+  const bounce=e.bouncePlayer;
+  e.bouncePlayer=function(v){
+   const r=bounce.call(this,v);
+   stats.rebounds.push([a.frames,num(v),num(a.p.vel.y)]);
+   return r;
+  };
+  e.onHit=function(x,...rest){
+   const hp=e.hp;
+   const result=hit.call(this,x,...rest);
+   if(['stomp','pound'].includes(x.kind)&&e.hp<hp){
+    stats.stamps.push([a.frames,x.kind,hp-e.hp,a.takeoff?.frame]);
+    a.trace('stamp',x.kind,e.hp);
+   }
+   return result;
+  };
+ }
  if(a.spec.wall){
   stats.walls=stats.braced=stats.exposed=stats.blocked=0;
   const query=e.wallHit;
@@ -165,6 +184,23 @@ function circle(a){
  rel.set(dx*pull+dz*3,0,dz*pull-dx*3);
  a.walk(p.pos.clone().add(world(p,rel)));
 }
+function avoidFlame(a){
+ const {p,w}=a;
+ let danger=0,turn;
+ for(const s of w.ctx.elements?.surfaces?.()||[]){
+  if(s.kind!=='flame')continue;
+  const delta=local(p,p.pos.clone().sub(s.pos)).setY(0);
+  const threat=delta.clone().addScaledVector(local(p,p.vel.clone()).setY(0),.19);
+  const depth=s.r+1.42-threat.length();
+  if(depth<=danger)continue;
+  danger=depth;turn=delta.normalize();
+ }
+ if(!turn)return false;
+ const side=turn.z;
+ turn.z-=.55*turn.x;turn.x+=.55*side;
+ a.walk(p.pos.clone().add(world(p,turn.multiplyScalar(2))));
+ return true;
+}
 function outside(a,x){
  const {p,e}=a;
  const lane=x.pos.clone().sub(p.pos),to=e.pos.clone().sub(p.pos);
@@ -173,8 +209,51 @@ function outside(a,x){
  // Keep the boss out of the line of fire while dispatching the swarm.
  return lane.angleTo(to)>.65+Math.asin(Math.min(.88,e.body.radius/gap));
 }
+function climb(a){
+ const {e,p,frames,stats}=a;
+ const success=stats.stamps.find(([f,,d,t])=>t!=null&&d>0&&f-t<95);
+ if(success){
+  if(frames-success[0]<62){
+   a.walk(a.firstPos,.88);
+   return true;
+  }
+  return false;
+ }
+ if(a.takeoff?.frame<frames-1&&p.grounded)a.takeoff=null;
+ const columns=a.w.entities.filter(x=>live(x)&&x.shape==='pillar');
+ if(!columns.length)return false;
+ const route=columns.sort((x,y)=>y.part.props.h-x.part.props.h)[0];
+ const ground=p.groundCollider?.original||p.groundCollider;
+ if(p.grounded&&ground?.owner===route&&a.takeoff?.frame!==frames-1){
+  if(a.spec.id==='star_hollow_moon'&&a.spec.shape==='column'){
+   a.pillarAt??=frames;
+   if(frames-a.pillarAt<15)return true;
+  }
+  a.takeoff={frame:frames,h:route.part.props.h};
+  stats.columns.push([frames,a.takeoff.h,num(p.pos.distanceTo(route.pos))]);
+  a.trace('on column',position(p.pos));
+ }
+ const launch=frames-(a.takeoff?.frame??-99)<95;
+ const at=launch?e.pos:route.pos;
+ if(!launch)a.aim(e,.77);
+ const dist=a.walk(at,launch?.85:.83,.12);
+ const gap=e.pos.distanceTo(p.pos);
+ const wave=e.waves.some(w=>gap-w.r<3&&gap-w.r>.4);
+ const stuck=frames-(a.progress??=frames)>9;
+ if(!p.grounded||dist<(a.previous??1e6)-.025)a.progress=frames;
+ a.previous=dist;
+ const doJump=launch?frames===a.takeoff.frame:dist<=4.1||stuck||wave;
+ a.jump(doJump,launch?14:29);
+ if(p.state==='ledge'){
+  a.i.move.x=a.i.move.z=0;
+  a.i.jump.pressed=a.i.jump.held=true;
+ }
+ if(frames%15===0)a.trace('climb',num(dist),num(local(e,p.pos.clone().sub(e.pos)).y),ground?.owner?.part.type,p.state,launch);
+ return true;
+}
 function drive(a){
  const {e,p,i,spec,frames}=a;
+ if(spec.climb&&climb(a))return;
  if(e.pattern==='return_to_sender')return reflect(a);
  if(spec.wall&&!a.stats.walls){
   a.aim(e,.5);
@@ -200,6 +279,7 @@ function drive(a){
  a.aim(target,h);
  const dist=target.pos.distanceTo(p.pos);
  if((swarm||flank||spec.circle)&&!ready)circle(a);
+ else if(e.pattern==='element_lock'&&ready)a.strafe(e,spec.period||141,spec.speed||.59,2.5,4.5);
  else if(dist>11)a.walk(target.pos,.96);
  else a.strafe(target,spec.period||157,spec.speed||.76,4.8,8);
  const rel=local(e,p.pos.clone().sub(e.pos));
@@ -211,7 +291,8 @@ function drive(a){
  });
  const threat=!!e.charge||!!e.suck||!!e.wind||!!e.orbitT||wave||beam;
  const nearAdd=add&&p.pos.distanceTo(add.pos)<2.2;
- const hop=threat||nearAdd||frames%91===39;
+ const hazard=(e.pattern==='arena_wrecker'||e.pattern==='element_lock')&&avoidFlame(a);
+ const hop=threat||nearAdd||hazard||frames%91===39;
  a.jump(hop,threat?23:15);
  const attack=target!==e&&dist<11&&(!flank||a.last===flank)||ready&&!shield&&!(e.invulnT>0)&&e.object3D.visible;
  const semi=a.w.ctx.equipment.active==='gallery_six';
@@ -269,6 +350,10 @@ function verify(a){
   a.fail(stats.blocked>0,'missed guard test');
   return;
  }
+ if(a.spec.climb){
+  a.fail(stats.columns.some(x=>x[1]>2&&x[2]>2),'no high column');
+  a.fail(stats.stamps.some(([f,,d,t])=>t!=null&&d>0&&f-t<95),'no column stomp');
+ }
  for(const [i,r] of stats.rounds.entries()){
   const phase=i+1;
   for(const id of unique(e.modules))a.fail(!!r.attacks[id],'phase '+phase+' missed '+id);
@@ -311,6 +396,7 @@ function verify(a){
 const special={
  champ_unbeaten_mascot:{gear:'champ_baseball_bat'},
  stomp_boss_mega_mungo:{period:120},
+ volt_midnight_express:{period:138,speed:.7},
  gulch_overland_juggernaut:{period:105},
  tide_drowned_dreadnought:{period:114,circle:true},
 };

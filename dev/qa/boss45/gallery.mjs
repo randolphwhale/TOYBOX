@@ -9,7 +9,9 @@ import {core} from './core.mjs';
 const [file,out,...args]=process.argv.slice(2);
 assert(file&&out,'Specify offline HTML and a destination directory');
 mkdirSync(out,{recursive:true});
-const ids=args.length?args:Object.keys(core);
+const plain=args.includes('--defaults');
+const selected=args.filter(s=>!s.startsWith('--'));
+const ids=selected.length?selected:Object.keys(core);
 heavySlot('boss45-gallery');
 const P=await puppeteer();
 const b=await P.launch({headless:'shell',protocolTimeout:420000,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -30,7 +32,7 @@ try{
   app.uiRoot.style.display='none';
   document.body.replaceChildren(app.renderer.domElement);
  },ids);
- for(const size of [null,1,4]){
+ for(const size of plain?[null]:[null,1,4]){
   for(let i=0;i<ids.length;i+=cols*rows){
    const batch=ids.slice(i,i+cols*rows);
    const result=await pg.evaluate(({batch,size,cols,rows,S})=>{
@@ -69,9 +71,10 @@ try{
      const label=document.createElement('div');label.className='label';
      label.style.cssText='position:fixed;z-index:10;text-align:center;color:#d8e7ee;font:600 15px system-ui;letter-spacing:.2px;left:'+x*S+'px;top:'+(y+.874)*S+'px;width:'+S+'px';
      const name=(d.bossName||d.label||id).replace(/ \((mini-)?boss\)$/,'');
-     label.textContent=name+'  /  '+(size||d.props.size.default);
+     const chosen=size||d.props?.size?.default;
+     label.textContent=name+(chosen?'  /  '+chosen:'');
      document.body.append(label);
-     return {id,size:size||d.props.size.default,pose:size&&pose?size===1?'strike':'windup':'editor',recolor:size===4};
+     return {id,size:chosen,pose:size&&pose?size===1?'strike':'windup':'editor',recolor:size===4};
     });
     app.renderer.render(scene,cam);
     scene.traverse(m=>m.geometry?.dispose());
