@@ -97,6 +97,7 @@ try{
   await init();
   assert.equal(await page.$$eval('.roll button.ruler',r=>r.length),16);
   await controls('Stamps');await shot('stamps');
+  assert.match(await page.$eval('.clock-choice .fit',e=>e.textContent),/Keeps.*Beat Conductor, Beat Spikes/);
   await click('Zone map');await click('Listen here');
   const at=await page.$eval('.map-clock',el=>el.textContent);
   assert.ok(at.includes('134 BPM'),at);
@@ -179,6 +180,7 @@ try{
 
   await page.evaluate(()=>openRoom('tune1'));
   await click('Piano roll');await field('Tempo when used','song');
+  assert.match(await page.$eval('.clock-choice .impact',e=>e.textContent),/retimes.*Beat Spikes.*Conductor BPM/);
   await click('Use in level');
   const adopted=await page.evaluate(()=>{
     const read=()=>[level.settings.bpm,ed.store.get('tempo').props.bpm];
@@ -203,7 +205,7 @@ try{
   assert.equal(await page.$$eval('.answer',nodes=>nodes.length),3);
   await click('Listen','.answer',0);await click('■ Stop');
   await click('Keep','.answer',1);
-  await click('Add C2','.readout',0);
+  await click('Add A2','.readout',0);
   await shot('answer');
   await click('Piano roll');await click('Synth');
   await field('Noise %',18);await field('Waveform','sawtooth');await field('Patch name','Fuzzy keys');
@@ -222,6 +224,7 @@ try{
   assert.equal(changed.tracks[0].notes[0].slide,5);
   assert.ok(changed.tracks[0].notes.length>=12);
   assert.equal(changed.tracks[0].noise,.18);
+  assert.ok(changed.tracks[2].notes.some(n=>n.pitch===-15&&n.step===0));
   assert.equal(changed.tracks[0].gainMap[0].value,.55);
   assert.ok(changed.tracks.some(l=>l.voice==='bell'&&l.notes.length));
   assert.equal(changed.tracks[3].notes.length,3);

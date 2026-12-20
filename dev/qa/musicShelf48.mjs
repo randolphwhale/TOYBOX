@@ -95,6 +95,7 @@ songs.empty={version:2,tracks:[]};
 songs.classic={tracks:[{voice:'bell',steps:[0,1e100]}]};
 songs.odd={...score,tracks:[{...score.tracks[0],voice:'old-ocarina'}]};
 songs.older={tracks:[{voice:'old-pipe',steps:[0,4]}]};
+songs.early={tracks:[{voice:'lead',steps:[1,2,3]}]};
 songs.stillGood={...score,name:'The next song'};
 const room=stage('Attic',songs.empty);
 damaged.ext.atlas={current:'main',entry:'main',rooms:[{id:'main',label:'Front'},{id:'attic',label:'Attic',level:room}]};
@@ -115,7 +116,7 @@ try{
   playable=registerSongs(recovered.level.ext.songs);
 }finally{console.warn=realWarn}
 assert.equal(reported.length,5);
-assert.deepEqual(playable,['song:theme','song:odd','song:older','song:stillGood']);
+assert.deepEqual(playable,['song:theme','song:odd','song:older','song:early','song:stillGood']);
 assert.ok(!TRACKS['song:long']);
 assert.equal(TRACKS['song:stillGood'].label,'The next song');
 assert.deepEqual(songs,recovered.level.ext.songs);

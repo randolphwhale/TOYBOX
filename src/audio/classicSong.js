@@ -6,7 +6,9 @@ import {freshScore,lane,cleanScore} from './score.js';
 
 const scales={pentatonic:[0,2,4,7,9],major:SCALES.major,minor:SCALES.minor,blues:SCALES.blues,
   chromatic:[0,1,2,3,4,5,6,7,8,9,10,11]};
-const voices={bell:'bell',marimba:'marimba',synth:'saw_lead',flute:'flute',
+// Early projects called the untrimmed pad ‘lead’. Keep that alias when
+// creating an editable copy, so the new missing-patch fallback stays silent.
+const voices={lead:'pad',bell:'bell',marimba:'marimba',synth:'saw_lead',flute:'flute',
   bass:'sub',pluck:'pluck',horn:'brass',organ:'organ',chip:'chip'};
 const limit=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const classicVoice=v=>Object.hasOwn(voices,v)?voices[v]:v;

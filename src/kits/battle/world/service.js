@@ -495,7 +495,7 @@ export function createBattleWorld(ctx, world) {
     mark();
   }
   async function shareXp(c, beaten) {
-    const gains = training.rewards(store.party,c.used,beaten,!!(c.spec.trainer || c.spec.trainerLike));
+    const gains = training.rewards(store.party,c.used,beaten,!!(c.spec.trainer || c.spec.trainerLike),c.state.rules.noItems);
     // A maker can start a partner at a route's threshold and set XP or
     // local growth to zero. It must still be able to take a ready path.
     if (beaten.length) for (const rec of store.party) {

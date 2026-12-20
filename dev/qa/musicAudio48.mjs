@@ -72,10 +72,24 @@ try{
       const key=ctx.music.note(5,{voice:'epiano',velocity:.7,length:.5});
       expect(typeof key==='function','keyboard API');
       await delay(120);speaker(.04);key();
+      const positional=zoneFromPart({id:'speaker',pos:[0,0,0],scale:[1,1,1],
+        props:{musicSpatial:true,musicCue:'song:garden',musicFade:.12,musicExit:.55}});
+      const forget=ctx.music.addZone(positional);
+      ctx.player.pos.x=0;advance();
+      expect(ctx.music.source().speakerStats.active===0,'speaker displaced a rule');
+      ctx.music.release();
+      for(let i=0;i<30;i++){
+        ctx.player.pos.x=i%2?8:0;advance();
+        if(i%6===5)await delay(17);
+      }
+      const speakers=ctx.music.source().speakerStats;
+      expect(speakers?.active===0&&speakers.fading===1&&speakers.starts===1&&speakers.returns===14,
+        'spatial source restarted '+JSON.stringify(speakers));
+      forget();await delay(740);
+      expect(ctx.music.source().speakerStats.fading===0,'spatial player was retained');
       const baseline=ctx.beat.bpm;
       const z=zoneFromPart({id:'gate',pos:[0,0,0],scale:[1,1,1],props:{musicCue:'song:garden',musicFade:.55,musicExit:.55}});
       const remove=ctx.music.addZone(z);
-      ctx.music.release();
       ctx.player.pos.x=0;advance();
       expect(E.mainDeck().id==='song:garden'&&stats().decks===2,'crossfade entry');
       await delay(170);ctx.player.pos.x=8;advance();
@@ -118,7 +132,7 @@ try{
       await delay(125);
       const ending=await measure(output,160);
       expect(ending.rms<.00001,'output persisted after Stop');
-      return {rate:c.sampleRate,audible,muted,ending,stable,suspended,resumed,after,stopped,crossings:counts.length,heard,sought};
+      return {rate:c.sampleRate,audible,muted,ending,stable,suspended,resumed,after,stopped,crossings:counts.length,speakers,heard,sought};
     }finally{clearInterval(timer);sys.dispose();E.stop(0)}
   });
   console.log('PASS gameplay output, mute, same-song phase, speaker, keyboard, 28 reversals, battle, teleport, suspend, forced 1200 ms scheduling stall, seek and Stop',JSON.stringify(result));

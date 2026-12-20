@@ -1,40 +1,9 @@
-// Force a named attack to check one boundary. These controls issue phases,
-// damage and direct actor commands and are excluded from encounter totals.
 import assert from 'node:assert/strict';
-import {engine,makeWorld,setInput,stubInput,seedRandom} from '../lib.mjs';
 import {gloomLive} from '../../../src/franchises/gloom/enemies_base.js';
-import {mission} from './levels.mjs';
 import {live,num} from './drive.mjs';
-
-const {registry}=await engine();await registry.ensureAll();
-const filter=process.argv.slice(2);
+import {run,finish} from './controlWorld.mjs';
 const coach='gloom_headless_coachman',vesper='gloom_countess_vesper';
 const king='frost_cornice_king',stag='frost_aurora_stag',glacier='frost_grandmother_glacier',chief='frost_chief_yodelmop';
-let failures=0,count=0;
-async function run(id,shape,name,fn){
- if(filter.length&&!filter.some(f=>name.includes(f)||id.includes(f)))return;
- const restore=seedRandom(45),input=stubInput();
- const row={id,shape,name,hits:[],issues:[]};count++;
- let w;
- try{
-  const {level}=mission(id,shape);
-  w=await makeWorld(level);setInput(w,input);
-  const e=w.entities.find(x=>x.part.type===id),p=w.player;
-  let frame=0;
-  const step=(n=1)=>{for(let i=0;i<n;i++){w.update(1/60);input.clearEdges();frame++}};
-  const local=fn=>w.gravity.run(e,fn,true);
-  const face=()=>{e.yaw=Math.atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z)};
-  const spawned={};
-  w.ctx.events.on('playerHurt',()=>row.hits.push(frame));
-  w.ctx.events.on('entitySpawned',x=>{(spawned[x.part.type]??=[]).push(frame)});
-  step(29);
-  assert(e.gravityFrame?.orbit&&p.gravityFrame?.orbit&&p.grounded,'invalid fixture');
-  const foreign=id=>local(()=>w.ctx.spawn(id,{pos:e.pos.clone().add(e.pos.clone().set(0,1,4)).toArray()}));
-  fn({w,e,p,step,local,face,foreign,row,input,spawned});
- }catch(error){row.issues.push(error.message);console.error(error.stack);failures++}
- finally{w?.dispose();restore()}
- console.log(JSON.stringify(row));
-}
 for(const shape of ['moon','column']){
  await run(coach,shape,'interrupt pumpkins',({e,step,row,spawned})=>{
   e.setState('throw');step(20);
@@ -128,4 +97,4 @@ for(const shape of ['moon','column']){
   });
  }
 }
-assert(count&&!failures,failures+' failures in '+count+' controls');
+finish();
