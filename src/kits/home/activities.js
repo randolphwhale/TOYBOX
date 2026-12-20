@@ -383,6 +383,22 @@ export function attachActivities(H) {
   H.factories.garden = (ent) => {
     const { cols, rows } = bedDims(ent.part);
     const key = String(P(ent).name || 'bed') + '@' + ent.pos.x.toFixed(0) + ',' + ent.pos.z.toFixed(0);
+    // Pollination is a perk of a live harvest, never an unattended daily
+    // deposit. One receipt per saved bed prevents repeated claims if two
+    // boxes overlap or if a grow action ripens a regrowing crop again.
+    const receipt='hive|'+key;
+    function pollinated(k){
+      if(H.home.daily[receipt]===H.day||!ent.alive||ent.inactive)return false;
+      const at=c.tilePos(k);
+      for(const hive of H.things.furniture||[]){
+        const e=hive.ent;
+        if(hive.f.id!=='clover_beehive'||!e?.alive||e.inactive)continue;
+        const r=num(e,'pollinationRadius',4,0,20);
+        if(!r||Math.abs(e.pos.y-at.y)>1.5||Math.hypot(e.pos.x-at.x,e.pos.z-at.z)>r)continue;
+        if(H.decor.roomAt(at)===H.decor.roomAt(e.pos))return true;
+      }
+      return false;
+    }
     const c = {
       cols, rows, key, meshes: [],
       tiles() { let t = H.home.garden[key]; if (!Array.isArray(t) || t.length !== cols * rows) { t = H.home.garden[key] = Array.from({ length: cols * rows }, () => ['', 0, 0, 0, 0]); const pre = P(ent).crop; if (pre && CROPS.find((x) => x.id === pre || x.name === pre)) { const cr = CROPS.find((x) => x.id === pre || x.name === pre); for (const tt of t) { tt[0] = cr.id; tt[1] = Math.max(0, cr.days - 1); } } } return t; },
@@ -400,11 +416,18 @@ export function attachActivities(H) {
       plant(k, seedId) { const T = c.tiles(); const cr = CROPS.find((x) => x.seedId === seedId); if (!cr || T[k][0] || !H.bag.take(seedId, 1)) return false; T[k] = [cr.id, 0, H.weatherKind === 'rain' ? 1 : 0, 0, 0]; H.sfx('pickup', { pitch: 1.4 }); H.fx('dust', c.tilePos(k), { count: 5 }); c.refresh(); H.commit(); return true; },
       harvest(k) {
         const T = c.tiles(); const t = T[k]; const cr = CROPS.find((x) => x.id === t[0]); if (!cr || c.stage(t) < 3) return false;
-        const n = (cr.yield[0] + Math.floor(rand() * (cr.yield[1] - cr.yield[0] + 1))) * (t[3] ? 3 : 1);
+        if(!ent.alive||ent.inactive)return false;
+        const extra=pollinated(k)?1:0;
+        const n=(cr.yield[0]+Math.floor(rand()*(cr.yield[1]-cr.yield[0]+1)))*(t[3]?3:1)+extra;
+        // Complete the pick before invoking bag and rule callbacks.
+        if(extra)H.home.daily[receipt]=H.day;
+        if (cr.regrow) { t[1] = cr.days - cr.regrow; t[4]++; } else T[k] = ['', 0, 0, 0, 0];
         H.bag.add(cr.id, n); H.stat('harvested', n); H.record(cr.id, 0); H.rule('harvested', { crop: cr.id, n }); H.emit('homeHarvest', { id: cr.id, n });
         if (cr.name === 'Cotton Puff') H.bag.add('good_cloth', 1);
-        if (cr.regrow) { t[1] = cr.days - cr.regrow; t[4]++; } else T[k] = ['', 0, 0, 0, 0];
-        H.sfx('pickup'); H.fx('leaf', c.tilePos(k), { count: 10 }); H.hud?.catchCard({ id: cr.id, name: (n > 1 ? n + ' x ' : '') + cr.name, kind: 'crop', fact: cr.special, isNew: (H.home.rec[cr.id]?.n || 0) <= 1 });
+        H.sfx('pickup');H.fx('leaf',c.tilePos(k),{count:10});
+        if(extra)H.fx('sparkle',c.tilePos(k),{count:4,color:0xffcd40});
+        const fact=extra?'Hive bonus +1 • '+cr.special:cr.special;
+        H.hud?.catchCard({id:cr.id,name:(n>1?n+' × ':'')+cr.name,kind:'crop',fact,isNew:(H.home.rec[cr.id]?.n||0)<=1});
         // a fruit tree shake sometimes drops a bug
         if (cr.tree && rand() < 0.2) { const b = BUGS.filter((x) => x.host === 'tree')[Math.floor(rand() * 6)]; if (b) H.gotCatch(b.id, 0, 'bug'); }
         c.refresh(); H.village?.checkRequests?.(); H.commit(); return true;
@@ -414,7 +437,17 @@ export function attachActivities(H) {
         range: 2.6, priority: 0.3,
         pos: () => { const p = player(); const k = p ? c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6) : -1; return k >= 0 ? c.tilePos(k, _w.clone()) : ent.pos; },
         when: () => { const p = player(); return !!p && c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6) >= 0; },
-        label: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t) return 'Garden'; if (!t[0]) return 'Plant'; const st = c.stage(t); const cr = CROPS.find((x) => x.id === t[0]); return st >= 3 ? 'Harvest ' + cr.name : `${cr.name}: ${Math.max(0, cr.days - t[1])} day${cr.days - t[1] === 1 ? '' : 's'} to go${t[2] ? ' (watered)' : ''}`; },
+        label: () => {
+          const p=player();if(!p)return 'Garden';
+          const k=c.tileAt(p.pos.x+Math.sin(p.yaw)*.6,p.pos.z+Math.cos(p.yaw)*.6),t=c.tiles()[k];
+          if(!t)return 'Garden';
+          if(!t[0])return 'Plant';
+          const cr=CROPS.find(x=>x.id===t[0]);if(!cr)return 'Garden';
+          const extra=pollinated(k)?' • hive +1':'';
+          if(c.stage(t)>=3)return 'Harvest '+cr.name+extra;
+          const left=Math.max(0,cr.days-t[1]);
+          return cr.name+' · '+left+(left===1?' day':' days')+' to go'+(t[2]?' (watered)':'')+extra;
+        },
         act: () => { const p = player(); const k = c.tileAt(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.z + Math.cos(p.yaw) * 0.6); const t = c.tiles()[k]; if (!t) return; if (!t[0]) { H.panels?.seedPicker?.((seed) => c.plant(k, seed)); return; } if (c.stage(t) >= 3) c.harvest(k); else H.toast(t[2] ? 'Growing nicely. Come back tomorrow' : 'Thirsty! Water it with the watering can'); },
       },
       dispose() { for (const m of c.meshes) unscene(m); },
