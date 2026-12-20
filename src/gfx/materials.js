@@ -306,6 +306,24 @@ const painters = {
     for (const [x, y, w, h] of rects) { g.fillStyle = shade(0xffffff, 0.88 + r() * 0.12); g.fillRect(x + 1.5, y + 1.5, w - 3, h - 3); g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(x + 1.5, y + 1.5, w - 3, 2); }
     return cv;
   },
+  // Two staggered rows per tile. Mipmapped glints stay legible in
+  // perspective without thousands of transparent box meshes.
+  iceGlints() {
+    const [cv,g]=canvas(256,256);
+    for (let i=0;i<2;i++) for (let j=0;j<2;j++) {
+      g.save();
+      g.translate(128*(i+.45+.1*((i+j)%2)),128*(j+.32));
+      g.rotate(-.6);
+      g.fillStyle='#ffffff';
+      g.beginPath();
+      g.moveTo(-42,-3);g.lineTo(42,-3);g.lineTo(36,3);g.lineTo(-41,3);
+      g.closePath();g.fill();
+      g.fillStyle='rgba(255,255,255,.65)';
+      g.fillRect(-18,7,32,1.8);
+      g.restore();
+    }
+    return cv;
+  },
   ice() {
     const [cv, g] = canvas(64, 64); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
     g.strokeStyle = 'rgba(160,210,255,0.55)'; g.lineWidth = 3;
