@@ -155,6 +155,14 @@ for(const mode of ['e','c','away','kick','warp','lost lip','shimmy','forward','t
 for(const yaw of [0,90,133,272]){
  await run('rotated '+yaw,{yaw},({p,approach,until,top})=>{approach();until(()=>p.state==='climb','wj');top()});
 }
+await run('W1 diagonal from behind the ball',{full:true},({w,p,start,tick,local,top})=>{
+ start(-7.2,.22,135);tick(8,'wd');tick(27,'wdj');tick(25);
+ const v=local(p.pos),yaw=w.ctx.camera.inputYaw;
+ console.log('oblique',JSON.stringify({world:xyz(p.pos),local:xyz(v),view:round(yaw/R)}));
+ assert(p.state==='ledge'&&Math.abs(v.x+2.32)<.025&&v.y>2.39);
+ assert(Math.cos(yaw)<-.85&&Math.sin(yaw)<0);
+ tick(1,'j');top();
+});
 for(const shape of ['spiral','bunny','ball'])for(const size of [.75,1,1.16]){
  await run(shape+' x'+size,{shape,size},({p,d,b,start,tick,until,local,clear,events})=>{
   start();tick(8,'w');tick(60,'wj');

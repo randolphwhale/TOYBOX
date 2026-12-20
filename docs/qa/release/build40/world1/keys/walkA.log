@@ -1,0 +1,36 @@
+walk normal [{"pos":[-5,-0.81,50],"vel":[0,-0.09,0],"state":"swim","m":[0,0],"keys":[],"map":[]},{"pos":[-5,-0.81,50],"vel":[0,-0.09,0],"state":"swim","m":[0,0],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-5,-0.85,50.58],"vel":[0.05,-0.16,4.5],"state":"swim","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-4.95,-0.88,51.93],"vel":[0.36,-0.13,5.49],"state":"swim","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-4.81,-0.9,53.3],"vel":[0.71,-0.03,5.45],"state":"swim","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-4.54,0.82,53.6],"vel":[1.44,7.36,0],"state":"jump","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-4.34,1.4,54.55],"vel":[1.32,-3.34,7.13],"state":"jump","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-3.95,1,56.61],"vel":[1.56,0,8.36],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-3.83,1,57.29],"vel":[0,0,0],"state":"idle","m":[0,0],"keys":[],"map":[]},{"pos":[-3.83,1,57.29],"vel":[0,0,0],"state":"idle","m":[0,0],"keys":[],"map":[]}]
+walk lost [{"pos":[-3.95,1,56.61],"vel":[1.56,0,8.36],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-3.33,1,59.95],"vel":[1.56,0,8.36],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-1.3,1,66.31],"vel":[2.1,0,8.24],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]}]
+walk watchdog [{"pos":[-4.12,-0.82,53.6],"vel":[1.02,0.14,0],"state":"swim","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-4.04,-0.8,53.6],"vel":[0,-0.02,0],"state":"swim","m":[0,0],"keys":[],"map":[]},{"pos":[-4.04,-0.9,53.6],"vel":[0,0,0],"state":"swim","m":[0,0],"keys":[],"map":[]}]
+walk focus [{"pos":[-3.95,1,56.61],"vel":[1.56,0,8.36],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-3.83,1,57.29],"vel":[0,0,0],"state":"idle","m":[0,0],"keys":[],"map":[]},{"pos":[-3.83,1,57.29],"vel":[0,0,0],"state":"idle","m":[0,0],"keys":[],"map":[]}]
+walk pad [{"pos":[-3.95,1,56.61],"vel":[1.56,0,8.36],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-4.55,1,57.17],"vel":[-1.74,0,0.25],"state":"run","m":[0.20731707317073167,0],"keys":[],"map":[]},{"pos":[-6.31,1,57.22],"vel":[-1.76,0,-0.15],"state":"run","m":[0.20731707317073167,0],"keys":[],"map":[]}]
+walk padcentred [{"pos":[-3.95,1,56.61],"vel":[1.56,0,8.36],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-3.83,1,57.29],"vel":[0,0,0],"state":"idle","m":[0,0],"keys":[],"map":[]},{"pos":[-3.83,1,57.29],"vel":[0,0,0],"state":"idle","m":[0,0],"keys":[],"map":[]}]
+walk extra [{"pos":[-3.95,1,56.61],"vel":[1.56,0,8.36],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-3.57,1,60.31],"vel":[0,0,0],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]},{"pos":[-3.6,1,60.31],"vel":[0,0,0],"state":"run","m":[0,1],"keys":["KeyW"],"map":["KeyW"]}]
+walk test w+space (W held Mac) {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space then W up {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test w+space then key only {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space then legacy {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space then unidentified {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space then keyless {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+d (no repeats) {"move":[0.7071067811865475,0.7071067811865475],"keys":["KeyW","KeyD"],"map":["KeyW","KeyD"],"pad":false}
+walk test w+d+space (no repeats) {"move":[0.7071067811865475,0.7071067811865475],"keys":["KeyW","KeyD"],"map":["KeyW","KeyD"],"pad":false}
+walk test w+d (D repeats then releases) {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space (W resumes repeat then lost) {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test w+d+shift (shift releases) {"move":[0.7071067811865475,0.7071067811865475],"keys":["KeyW","KeyD"],"map":["KeyW","KeyD"],"pad":false}
+walk test w focus lost no blur {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test w hidden no event {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test w freeze {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test w iframe blur {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test pad residual between disconnected controllers {"move":[1,0],"keys":[],"map":[],"pad":true}
+walk test pad starts under modal {"move":[1,0],"keys":[],"map":[],"pad":true}
+walk test pad was active before blur then moves {"move":[0,-0.5121951219512194],"keys":[],"map":[],"pad":true}
+walk test pad drift with button {"move":[0.09756097560975611,0],"keys":[],"map":[],"pad":true}
+walk moment feed release {"move":[0.75,-0.3],"keys":[],"map":[],"pad":false}
+walk test feed release {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk moment feed modal {"move":[0.75,-0.3],"keys":[],"map":[],"pad":false}
+walk test feed modal {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk moment feed disabled {"move":[0.75,-0.3],"keys":[],"map":[],"pad":false}
+walk test feed disabled {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test pause movement key held then resume {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk moment replay {"pos":[-4.95,-0.88,51.93],"vel":[0.36,-0.13,5.49],"state":"swim","m":[0,1],"keys":[],"map":[]}
+walk later replay {"pos":[-4.83,-0.82,53.6],"vel":[0,-0.13,0],"state":"swim","m":[0,0],"keys":[],"map":[]}
+walk test replay {"move":[0,0],"keys":[],"map":[],"pad":false}

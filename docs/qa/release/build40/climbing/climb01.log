@@ -1,0 +1,35 @@
+tower 20 grab 0.276 top 0.376 m/frame mean duration 0.500 s
+PASS Walls and Ledges tower 20Hz
+pole 20 up 0.413 down 0.433 m/frame
+PASS lesson pole up, perch, return 20Hz
+tower 30 grab 0.158 top 0.254 m/frame mean duration 0.489 s
+PASS Walls and Ledges tower 30Hz
+pole 30 up 0.277 down 0.299 m/frame
+PASS lesson pole up, perch, return 30Hz
+tower 60 grab 0.030 top 0.128 m/frame mean duration 0.472 s
+PASS Walls and Ledges tower 60Hz
+pole 60 up 0.139 down 0.152 m/frame
+PASS lesson pole up, perch, return 60Hz
+tower 120 grab 0.000 top 0.064 m/frame mean duration 0.467 s
+PASS Walls and Ledges tower 120Hz
+pole 120 up 0.070 down 0.076 m/frame
+PASS lesson pole up, perch, return 120Hz
+PASS ladder Let go keeps dropping while holding up
+PASS ladder Slide and brake
+PASS ladder Jump off
+PASS net Let go keeps dropping while holding up
+PASS net Slide and brake
+PASS net Jump off
+FAIL pole Let go keeps dropping while holding up Expected values to be strictly equal:
++ actual - expected
+
++ 'wallslide'
+- 'fall'
+ + actual - expected
+PASS pole Slide and brake
+PASS pole Jump off
+FAIL net Spin through twice The expression evaluated to a falsy value:
+
+  assert(p.pos.distanceTo(start)<.01)
+ 
+Climb controls and transitions 16 passed 2 failed

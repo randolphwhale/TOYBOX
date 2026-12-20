@@ -1,0 +1,13 @@
+[ 'side', [ 'KeyV' ], true ]
+[
+  'free',
+  [ -9, 0, 0 ],
+  'V Return to your 2D lane',
+  { switches: 1, transitions: 0, resets: 0, cleared: 0 }
+]
+[
+  'side',
+  [ -9, 0, 0 ],
+  'V Flip into 3D',
+  { switches: 2, transitions: 0, resets: 0, cleared: 0 }
+]

@@ -1,0 +1,4 @@
+{"mode":"normal","swim":true,"exited":true,"driftM":0,"keys":[],"map":[],"move":{"x":0,"z":0},"state":"idle"}
+{"mode":"silent","swim":true,"exited":true,"driftM":6.672,"keys":["KeyW"],"map":["KeyW"],"move":{"x":0,"z":1},"state":"run"}
+{"mode":"silent then blur","swim":true,"exited":true,"driftM":0,"keys":[],"map":[],"move":{"x":0,"z":0},"state":"idle"}
+{"mode":"later repeats then silent","swim":true,"exited":true,"driftM":0,"keys":[],"map":[],"move":{"x":0,"z":0},"state":"idle"}

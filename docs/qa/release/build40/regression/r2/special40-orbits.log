@@ -1,0 +1,91 @@
+PASS tide_shoal_wheel sphere old-start kart_racer gap=0 radius=0.35 hit=0.008
+PASS tide_shoal_wheel cylinder old-start kart_racer gap=0 radius=0.35 hit=0.008
+PASS tide_shoal_wheel sphere approach-start kart_racer
+PASS tide_shoal_wheel cylinder approach-start kart_racer
+PASS tide_shoal_wheel sphere old-start kart gap=0 radius=0.35 hit=0.008
+PASS tide_shoal_wheel cylinder old-start kart gap=0 radius=0.35 hit=0.008
+PASS tide_shoal_wheel sphere approach-start kart
+PASS tide_shoal_wheel cylinder approach-start kart
+PASS tide_shoal_wheel sphere edge foot at=16.02/0.85/3
+PASS tide_shoal_wheel cylinder edge foot at=16.02/0.85/3
+PASS tide_shoal_wheel sphere clear foot at=16.02/1.43/3
+PASS tide_shoal_wheel cylinder clear foot at=16.02/1.43/3
+PASS tide_shoal_wheel sphere above foot at=18.5/0/3
+PASS tide_shoal_wheel cylinder above foot at=18.5/0/3
+PASS tide_shoal_wheel sphere edge kart_racer at=16.02/0.85/3
+PASS tide_shoal_wheel cylinder edge kart_racer at=16.02/0.85/3
+PASS tide_shoal_wheel sphere clear kart_racer at=16.02/1.43/3
+PASS tide_shoal_wheel cylinder clear kart_racer at=16.02/1.43/3
+PASS tide_shoal_wheel sphere above kart_racer at=18.5/0/3
+PASS tide_shoal_wheel cylinder above kart_racer at=18.5/0/3
+PASS tide_shoal_wheel sphere edge kart at=16.02/0.85/3
+PASS tide_shoal_wheel cylinder edge kart at=16.02/0.85/3
+PASS tide_shoal_wheel sphere clear kart at=16.02/1.43/3
+PASS tide_shoal_wheel cylinder clear kart at=16.02/1.43/3
+PASS tide_shoal_wheel sphere above kart at=18.5/0/3
+PASS tide_shoal_wheel cylinder above kart at=18.5/0/3
+PASS tide_shoal_wheel sphere body foot
+PASS tide_shoal_wheel cylinder body foot
+PASS crumb_meatball_orbit sphere old-start kart_racer gap=0 radius=0.5 hit=0.008
+PASS crumb_meatball_orbit cylinder old-start kart_racer gap=0 radius=0.5 hit=0.008
+PASS crumb_meatball_orbit sphere approach-start kart_racer
+PASS crumb_meatball_orbit cylinder approach-start kart_racer
+PASS crumb_meatball_orbit sphere old-start kart gap=0 radius=0.5 hit=0.008
+PASS crumb_meatball_orbit cylinder old-start kart gap=0 radius=0.5 hit=0.008
+PASS crumb_meatball_orbit sphere approach-start kart
+PASS crumb_meatball_orbit cylinder approach-start kart
+PASS crumb_meatball_orbit sphere edge foot at=16.02/1/3
+PASS crumb_meatball_orbit cylinder edge foot at=16.02/1/3
+PASS crumb_meatball_orbit sphere clear foot at=16.02/1.58/3
+PASS crumb_meatball_orbit cylinder clear foot at=16.02/1.58/3
+PASS crumb_meatball_orbit sphere above foot at=18.5/0/3
+PASS crumb_meatball_orbit cylinder above foot at=18.5/0/3
+PASS crumb_meatball_orbit sphere edge kart_racer at=16.02/1/3
+PASS crumb_meatball_orbit cylinder edge kart_racer at=16.02/1/3
+PASS crumb_meatball_orbit sphere clear kart_racer at=16.02/1.58/3
+PASS crumb_meatball_orbit cylinder clear kart_racer at=16.02/1.58/3
+PASS crumb_meatball_orbit sphere above kart_racer at=18.5/0/3
+PASS crumb_meatball_orbit cylinder above kart_racer at=18.5/0/3
+PASS crumb_meatball_orbit sphere edge kart at=16.02/1/3
+PASS crumb_meatball_orbit cylinder edge kart at=16.02/1/3
+PASS crumb_meatball_orbit sphere clear kart at=16.02/1.58/3
+PASS crumb_meatball_orbit cylinder clear kart at=16.02/1.58/3
+PASS crumb_meatball_orbit sphere above kart at=18.5/0/3
+PASS crumb_meatball_orbit cylinder above kart at=18.5/0/3
+PASS crumb_meatball_orbit sphere body foot
+PASS crumb_meatball_orbit cylinder body foot
+PASS frost_flurry_devil sphere old-start kart_racer gap=0.05 radius=0.3 hit=0.008
+PASS frost_flurry_devil cylinder old-start kart_racer gap=0.104 radius=0.3 hit=0.017
+PASS frost_flurry_devil sphere approach-start kart_racer
+PASS frost_flurry_devil cylinder approach-start kart_racer
+PASS frost_flurry_devil sphere old-start kart gap=0 radius=0.3 hit=0.008
+PASS frost_flurry_devil cylinder old-start kart gap=0.067 radius=0.3 hit=0.017
+PASS frost_flurry_devil sphere approach-start kart
+PASS frost_flurry_devil cylinder approach-start kart
+PASS frost_flurry_devil sphere edge foot at=16.02/3.2/0
+PASS frost_flurry_devil cylinder edge foot at=16.02/3.2/0
+PASS frost_flurry_devil sphere clear foot at=16.02/3.78/0
+PASS frost_flurry_devil cylinder clear foot at=16.02/3.78/0
+PASS frost_flurry_devil sphere above foot at=18.5/2.4/0
+PASS frost_flurry_devil cylinder above foot at=18.5/2.4/0
+PASS frost_flurry_devil sphere edge kart_racer at=16.02/3.2/0
+PASS frost_flurry_devil cylinder edge kart_racer at=16.02/3.2/0
+PASS frost_flurry_devil sphere clear kart_racer at=16.02/3.78/0
+PASS frost_flurry_devil cylinder clear kart_racer at=16.02/3.78/0
+PASS frost_flurry_devil sphere above kart_racer at=18.5/2.4/0
+PASS frost_flurry_devil cylinder above kart_racer at=18.5/2.4/0
+PASS frost_flurry_devil sphere edge kart at=16.02/3.2/0
+PASS frost_flurry_devil cylinder edge kart at=16.02/3.2/0
+PASS frost_flurry_devil sphere clear kart at=16.02/3.78/0
+PASS frost_flurry_devil cylinder clear kart at=16.02/3.78/0
+PASS frost_flurry_devil sphere above kart at=18.5/2.4/0
+PASS frost_flurry_devil cylinder above kart at=18.5/2.4/0
+PASS frost_flurry_devil sphere body foot
+PASS frost_flurry_devil cylinder body foot
+PASS tide_shoal_wheel sphere empty-slot foot
+PASS tide_shoal_wheel cylinder empty-slot foot
+PASS crumb_meatball_orbit sphere stomp foot rebound=11.239
+PASS crumb_meatball_orbit cylinder stomp foot rebound=11.272
+PASS frost_flurry_devil sphere heat-and-return foot
+PASS frost_flurry_devil cylinder heat-and-return foot
+90 cases, 0 failures

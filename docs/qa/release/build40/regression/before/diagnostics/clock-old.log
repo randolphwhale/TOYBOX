@@ -1,0 +1,32 @@
+The Three Seals 8 Read the riddle, stand on its glyph and fire while the Sphinx reels.
+The Last Reservoir 11 Find three bullseyes near the supply crates. Hit one, turn back and shoot the stranded rider.
+Chasing Noon 8 Jump the gold rings. Fire when the sun reaches the glyph.
+The Last Roundabout 8 Jump the charge. Shoot the dizzy horses, then fire at the exposed hub.
+Brass Orbit 8 Jump the baton. Press Interact at the lit gong on the downbeat. Follow the lights. Fire during the stun.
+After Midnight 13 Jump the clock hand. Dodge the act, then fire when the Ringmaster winds down. Follow him between rings.
+The Harvest Crown 16 Leap over the shock wave. Use the stone steps to reach the crown or aim high.
+Rush Hour 21 Break all three signal boxes. Fire at the giant before the lights come back.
+King of the Hill 16 Take the high ground and aim for the crown. Circle back for ammunition.
+Craterfall 21 Move off the dark marks before impact. Jump onto the rocks for a clear shot at the top.
+Last Train Home 16 Break the couplings and unload on the engine. Watch for extra couplings after each phase.
+Flight School 22 Jump through five rings in order. Light all four beacons against the wind. Then duel your examiner.
+High Water 22 Climb the pillars or aim high. Move clear of falling rocks and jump the waves.
+The Longest Day 22 Keep moving during the solar sweep. Use the prism to break his shield and press the attack.
+Break Formation 22 Dodge the fists and fire while the vents are open. Watch for the split at half health.
+Double Oven 22 Shoot each mitt while it rests. Daze both together to bring the chef down. Jump the rolling pin.
+Board the Anvilhead 22 Target the four engines under the airship. When it sinks, take on the Admiral.
+Power Spiral 22 Climb the neon ledges or aim up at the nodes. Destroy each set and hit the core before it reboots.
+Return Match 22 Face the purple orb and swing just before it reaches you. Close in and hit the mascot while the shield is down.
+Brass Sunset 22 Use rockets to chip the armour, sidestep the charge and jump the steam rings.
+The Brass Giant 22 Leap over the orange shock rings. Fire rockets at the cockpit and sidestep the plasma fan.
+Ink Tide 22 Keep clear of the tentacles. Blast the armoured mantle with rockets and jump the ink.
+Spring Thaw 22 Fire the Ember Lantern at the four glowing joints. Jump the ice rings and keep moving during the storm.
+Thunder Run 22 Sidestep each charge and fire rockets between leaps. Stay clear of the landing.
+The Last Shuttle 22 Dodge the beam. Focus the prism on the Admiral when he lands and follow the escape ship.
+The Fourth Fold 22 Watch for four shapes. Aim the prism when the dragon lands, the tiger tires and the crane perches.
+1 5.9499999999999975 Set(3) { 'A', 'B', 'C' }
+Missed opening restored, no damage or skipped drain
+{"seed":1,"shape":"column","wins":true,"goal":true,"hp":-0.5,"hearts":3,"c":2021,"loss":[[445,3,2,"walk","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.sweep/RingmasterOverwind.think"],[869,3,2,"bombs","explosion","Object.explode/ProjectileEntity.impact/ProjectileEntity.update"],[1154,3,2,"walk","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.sweep/RingmasterOverwind.think"],[1363,3,2,"hop","carni_balloon_hound","BalloonHound.hurtPlayer/BalloonHound.onTouch/BalloonHound.onPlayerContact"],[1652,3,2,"dash","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.strike/RingmasterOverwind.think"]],"states":["intro","walk","whip","rundown","hat","hop","bombs","call","dash"]}
+{"seed":2,"shape":"column","wins":true,"goal":true,"hp":-0.5,"hearts":3,"c":2021,"loss":[[445,3,2,"walk","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.sweep/RingmasterOverwind.think"],[869,3,2,"bombs","explosion","Object.explode/ProjectileEntity.impact/ProjectileEntity.update"],[1154,3,2,"walk","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.sweep/RingmasterOverwind.think"],[1363,3,2,"hop","carni_balloon_hound","BalloonHound.hurtPlayer/BalloonHound.onTouch/BalloonHound.onPlayerContact"],[1652,3,2,"dash","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.strike/RingmasterOverwind.think"]],"states":["intro","walk","whip","rundown","hat","hop","bombs","call","dash"]}
+{"seed":3,"shape":"column","wins":true,"goal":true,"hp":-0.5,"hearts":3,"c":2021,"loss":[[445,3,2,"walk","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.sweep/RingmasterOverwind.think"],[869,3,2,"bombs","explosion","Object.explode/ProjectileEntity.impact/ProjectileEntity.update"],[1154,3,2,"walk","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.sweep/RingmasterOverwind.think"],[1363,3,2,"hop","carni_balloon_hound","BalloonHound.hurtPlayer/BalloonHound.onTouch/BalloonHound.onPlayerContact"],[1652,3,2,"dash","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.strike/RingmasterOverwind.think"]],"states":["intro","walk","whip","rundown","hat","hop","bombs","call","dash"]}
+{"seed":4,"shape":"column","wins":true,"goal":true,"hp":-0.5,"hearts":3,"c":2021,"loss":[[445,3,2,"walk","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.sweep/RingmasterOverwind.think"],[869,3,2,"bombs","explosion","Object.explode/ProjectileEntity.impact/ProjectileEntity.update"],[1154,3,2,"walk","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.sweep/RingmasterOverwind.think"],[1363,3,2,"hop","carni_balloon_hound","BalloonHound.hurtPlayer/BalloonHound.onTouch/BalloonHound.onPlayerContact"],[1652,3,2,"dash","carni_ringmaster_overwind","RingmasterOverwind.hurtPlayer/RingmasterOverwind.strike/RingmasterOverwind.think"]],"states":["intro","walk","whip","rundown","hat","hop","bombs","call","dash"]}

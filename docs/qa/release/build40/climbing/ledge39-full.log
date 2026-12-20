@@ -1,0 +1,99 @@
+step straight run and jump 20 1 land [ 0, 0, 0 ] 0.05 0
+step straight run and jump 20 3 idle [ 0, 0, 0 ] 0 0
+step straight run and jump 20 11 run [ 0, 0, 0.09 ] 0.09 0
+step straight run and jump 20 51 jump [ 0, 0.662, 16.865 ] 0.78668 12.48
+step straight run and jump 20 65 land [ 0, 0, 22.815 ] 0.48022 0
+Motion 20 Hz {"start":7.94,"runningDistance":8.5,"speed":8.5,"apex":2.67704,"landing":22.815,"steps":65}
+step straight run and jump 30 1 fall [ 0, 0.00694, 0 ] 0.04306 -2.06667
+step straight run and jump 30 2 land [ 0, 0, 0 ] 0.00694 0
+step straight run and jump 30 4 idle [ 0, 0, 0 ] 0 0
+step straight run and jump 30 16 run [ 0, 0, 0.04167 ] 0.04167 0
+step straight run and jump 30 76 jump [ 0, 0.45083, 16.71667 ] 0.53247 13.05
+step straight run and jump 30 97 land [ 0, 0, 22.66667 ] 0.34521 0
+Motion 30 Hz {"start":7.93333,"runningDistance":8.5,"speed":8.5,"apex":2.66688,"landing":22.66667,"steps":97}
+step straight run and jump 60 1 fall [ 0, 0.03708, 0 ] 0.01292 -1.03333
+step straight run and jump 60 3 land [ 0, 0, 0 ] 0.00694 0
+step straight run and jump 60 8 idle [ 0, 0, 0 ] 0 0
+step straight run and jump 60 31 run [ 0, 0, 0.0125 ] 0.0125 0
+step straight run and jump 60 151 jump [ 0, 0.23069, 16.575 ] 0.27072 13.68333
+step straight run and jump 60 193 land [ 0, 0, 22.525 ] 0.24282 0
+Motion 60 Hz {"start":7.93333,"runningDistance":8.5,"speed":8.5,"apex":2.66688,"landing":22.525,"steps":193}
+step straight run and jump 120 1 fall [ 0, 0.04569, 0 ] 0.00431 -0.51667
+step straight run and jump 120 5 land [ 0, 0, 0 ] 0.00694 0
+step straight run and jump 120 15 idle [ 0, 0, 0 ] 0 0
+step straight run and jump 120 61 run [ 0, 0, 0.00417 ] 0.00417 0
+step straight run and jump 120 301 jump [ 0, 0.11667, 16.50417 ] 0.13649 14
+step straight run and jump 120 386 land [ 0, 0, 22.525 ] 0.08668 0
+Motion 120 Hz {"start":7.93333,"runningDistance":8.5,"speed":8.5,"apex":2.66688,"landing":22.525,"steps":386}
+step quick vault 20 1 land [ 0, 0, 0 ] 0.05 0
+step quick vault 20 3 idle [ 0, 0, 0 ] 0 0
+step quick vault 20 11 run [ 0, 0, 0.09 ] 0.09 0
+step quick vault 20 14 jump [ 0, 0.662, 1.14 ] 0.78668 12.48
+step quick vault 20 22 wallslide [ 0, 2.63734, 2.5999 ] 0.0397 -1.414
+step quick vault 20 26 climb [ 0, 1.88377, 2.58 ] 0.21772 0
+step quick vault 20 30 run [ 0, 3.3, 3.62 ] 0.194 0
+Ledge 20 quick catch 0.21772 transition 0.78982 duration 0.25 end run 5.2 events ledgeVault
+step hang and pull up 20 1 land [ 0, 0, -2.43 ] 0.05 0
+step hang and pull up 20 3 idle [ 0, 0, -2.43 ] 0 0
+step hang and pull up 20 11 run [ 0, 0, -2.34 ] 0.09 0
+step hang and pull up 20 14 jump [ 0, 0.662, -1.29 ] 0.78668 12.48
+step hang and pull up 20 25 ledge [ 0, 1.85, 2.58 ] 0.1604 0
+step hang and pull up 20 33 climb [ 0, 2.03299, 2.58 ] 0.18299 0
+step hang and pull up 20 39 idle [ 0, 3.3, 3.52 ] 0.00716 0
+Ledge 20 normal catch 0.1604 transition 0.54788 duration 0.35 end idle 0 events ledgeClimb
+step quick vault 30 1 fall [ 0, 0.00694, 0 ] 0.04306 -2.06667
+step quick vault 30 2 land [ 0, 0, 0 ] 0.00694 0
+step quick vault 30 4 idle [ 0, 0, 0 ] 0 0
+step quick vault 30 16 run [ 0, 0, 0.04167 ] 0.04167 0
+step quick vault 30 20 jump [ 0, 0.45083, 0.84333 ] 0.52896 13.05
+step quick vault 30 32 wallslide [ 0, 2.64879, 2.5999 ] 0.01808 -0.93
+step quick vault 30 38 climb [ 0, 1.85, 2.58 ] 0.24046 0
+step quick vault 30 44 run [ 0, 3.3, 3.60117 ] 0.13119 0
+Ledge 30 quick catch 0.24046 transition 0.63347 duration 0.23333 end run 5 events ledgeVault
+step hang and pull up 30 1 fall [ 0, 0.00694, -2.27 ] 0.04306 -2.06667
+step hang and pull up 30 2 land [ 0, 0, -2.27 ] 0.00694 0
+step hang and pull up 30 4 idle [ 0, 0, -2.27 ] 0 0
+step hang and pull up 30 16 run [ 0, 0, -2.22833 ] 0.04167 0
+step hang and pull up 30 20 jump [ 0, 0.45083, -1.42667 ] 0.52896 13.05
+step hang and pull up 30 36 ledge [ 0, 1.85, 2.58 ] 0.05134 0
+step hang and pull up 30 47 climb [ 0, 1.92614, 2.58 ] 0.07614 0
+step hang and pull up 30 56 idle [ 0, 3.3, 3.52 ] 0.005 0
+Ledge 30 normal catch 0.05134 transition 0.38699 duration 0.33333 end idle 0 events ledgeClimb
+step quick vault 60 1 fall [ 0, 0.03708, 0 ] 0.01292 -1.03333
+step quick vault 60 3 land [ 0, 0, 0 ] 0.00694 0
+step quick vault 60 8 idle [ 0, 0, 0 ] 0 0
+step quick vault 60 31 run [ 0, 0, 0.0125 ] 0.0125 0
+step quick vault 60 39 jump [ 0, 0.23069, 0.70194 ] 0.26743 13.68333
+step quick vault 60 63 wallslide [ 0, 2.66214, 2.5999 ] 0.00474 -0.41333
+step quick vault 60 76 climb [ 0, 1.85, 2.58 ] 0.16584 0
+step quick vault 60 87 run [ 0, 3.3, 3.52 ] 0.05002 0
+Ledge 60 quick catch 0.16584 transition 0.32582 duration 0.2 end run 4 events ledgeVault
+step hang and pull up 60 1 fall [ 0, 0.03708, -2.27 ] 0.01292 -1.03333
+step hang and pull up 60 3 land [ 0, 0, -2.27 ] 0.00694 0
+step hang and pull up 60 8 idle [ 0, 0, -2.27 ] 0 0
+step hang and pull up 60 31 run [ 0, 0, -2.2575 ] 0.0125 0
+step hang and pull up 60 39 jump [ 0, 0.23069, -1.56806 ] 0.26743 13.68333
+step hang and pull up 60 71 ledge [ 0, 1.85, 2.58 ] 0.05134 0
+step hang and pull up 60 92 climb [ 0, 1.85904, 2.58 ] 0.00904 0
+step hang and pull up 60 110 idle [ 0, 3.3, 3.52 ] 0.005 0
+Ledge 60 normal catch 0.05134 transition 0.19971 duration 0.31667 end idle 0 events ledgeClimb
+step quick vault 120 1 fall [ 0, 0.04569, 0 ] 0.00431 -0.51667
+step quick vault 120 5 land [ 0, 0, 0 ] 0.00694 0
+step quick vault 120 15 idle [ 0, 0, 0 ] 0 0
+step quick vault 120 61 run [ 0, 0, 0.00417 ] 0.00417 0
+step quick vault 120 77 jump [ 0, 0.11667, 0.63333 ] 0.13437 14
+step quick vault 120 125 wallslide [ 0, 2.66558, 2.5999 ] 0.00129 -0.155
+step quick vault 120 151 ledge [ 0, 1.85, 2.58 ] 0.16584 0
+step quick vault 120 152 climb [ 0, 1.85, 2.58 ] 0 0
+step quick vault 120 174 run [ 0, 3.3, 3.52 ] 0.01315 0
+Ledge 120 quick catch 0.16584 transition 0.16584 duration 0.19167 end run 4 events ledgeVault
+step hang and pull up 120 1 fall [ 0, 0.04569, -2.27 ] 0.00431 -0.51667
+step hang and pull up 120 5 land [ 0, 0, -2.27 ] 0.00694 0
+step hang and pull up 120 15 idle [ 0, 0, -2.27 ] 0 0
+step hang and pull up 120 61 run [ 0, 0, -2.26583 ] 0.00417 0
+step hang and pull up 120 77 jump [ 0, 0.11667, -1.63667 ] 0.13437 14
+step hang and pull up 120 142 ledge [ 0, 1.85, 2.58 ] 0.07227 0
+step hang and pull up 120 184 climb [ 0, 1.85, 2.58 ] 0 0
+step hang and pull up 120 220 idle [ 0, 3.3, 3.52 ] 0.005 0
+Ledge 120 normal catch 0.07227 transition 0.10054 duration 0.30833 end idle 0 events ledgeClimb
+Ledges and speed 12 passed 0 failed
