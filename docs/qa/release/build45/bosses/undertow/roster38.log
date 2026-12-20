@@ -1,0 +1,6 @@
+win moon tide_maelstrom_kraken 12 0 390 alive star_rocket_pod 16.2 1
+pickup moon tide_maelstrom_kraken true goal_star [ 16.153803067503162, 0.7412586896335769, 4.198636624792643 ] [ 15.05293733213252, 2.5992490218872746, 4.759514911953708 ]
+wins 1 errors 0
+win column tide_maelstrom_kraken 12 0 390 alive star_rocket_pod 16.2 1
+pickup column tide_maelstrom_kraken true goal_star [ 16.315495594599934, -1.3988810110276972e-13, 4.198119439673603 ] [ 15.273358479854501, 1.8900919068803597, 4.764390313772056 ]
+wins 1 errors 0
