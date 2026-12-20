@@ -40,12 +40,13 @@ import { getBindings, PLAY_CONTEXTS } from '../input/Bindings.js';
 import { setGlyphBindings, setFamily, getFamily } from '../input/glyphs.js';
 import { createRetryRing } from '../input/retryRing.js';
 import { isSwallowed, releaseKey, onSwallow, menuOpen } from '../input/keyGuard.js';
-import { subscribe as subscribeKeys, releaseAll as releaseAllKeys, pointerMotion } from '../input/keyState.js';
+import { subscribe as subscribeKeys, releaseAll as releaseAllKeys, pointerMotion, inputFocused } from '../input/keyState.js';
 import { anyOpen as uiAnyOpen, blocksInput as uiBlocksInput, wantsPointer as uiWantsPointer, back as uiBack } from '../input/uiStack.js';
 
 const PX_PER_RAD = 400; // legacy camera: 0.0025 rad per look pixel
 const PAD_LOOK_RATE = 1100; // px/s equivalent at full right-stick deflection
 const DEAD = 0.18;
+const PAD_TAKEOVER = 0.4; // raw stick travel required only to take movement back from the keyboard
 const STALE_MS = 250;
 const WAIT_FOR_FRAME = new Set(['action', 'jump', 'attack', 'aim', 'cast']);
 
@@ -148,6 +149,9 @@ export class Input {
     this._unsubK = subscribeKeys((ev) => this._onTracker(ev));
     on(win, 'keydown', (e) => this._preventKey(e)); // bubble: page scrolling etc. (a panel that stopped the event keeps its keys)
     on(win, 'blur', () => this._onBlur());
+    on(win, 'gamepaddisconnected', (e) => {
+      if (!e.gamepad || e.gamepad.index === this._stickDevice?.index) this._forgetSticks();
+    });
     if (typeof document !== 'undefined') {
       on(document, 'pointerlockchange', () => { this._skipMove = this.pointerLocked; });
     }
@@ -370,7 +374,7 @@ export class Input {
   _releaseAll() {
     // Clear BOTH sides of poll(): a respawn or modal can occur between fixed
     // substeps of the same render frame, before another poll can run.
-    this._keys.clear(); this._pend = null;
+    this._keys.clear(); this._pend = null; this._fed = null;
     for (const l of Object.values(this._latch)) {
       l.down = l.up = l.capture = false;
       l.turn = null;
@@ -389,7 +393,8 @@ export class Input {
     this._wheelAcc = this._wheel = this.zoom = 0;
     this._swapT = -1; this._retryT = this.respawn.progress = 0; this._aimOn = false;
     this._kyaw = this._kpitch = this._recT = this._kdirX = this._kdirY = 0;
-    this._padNeedsCentre = this._padSync = true; this._padYT = 0; this._padYDrop = false;
+    this._forgetSticks();
+    this._padSync = true; this._padYT = 0; this._padYDrop = false;
   }
   _requestPause() {
     if (!this.enabled) return;
@@ -415,6 +420,11 @@ export class Input {
     const want = on ? '' : 'none'; if (d.style.cursor !== want) d.style.cursor = want;
   }
 
+  _forgetSticks() {
+    this._stickDevice = null;
+    this._padNeedsCentre = this._lookNeedsCentre = true;
+    this._stickWas = false;
+  }
   _readPad() {
     let pads = null;
     try { pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : null; } catch (e) { pads = null; }
@@ -424,7 +434,7 @@ export class Input {
   }
   static _stick(x, y) {
     const m = Math.hypot(x, y);
-    if (m < DEAD) return [0, 0];
+    if (!Number.isFinite(m) || m < DEAD) return [0, 0];
     const k = Math.min(1, (m - DEAD) / (1 - DEAD)) / m;
     return [x * k, y * k];
   }
@@ -488,6 +498,7 @@ export class Input {
 
   // ---------------------------------------------------------------- poll
   poll(dt = 1 / 60) {
+    if (!inputFocused()) { this._releaseAll(); return; }
     // a modal menu (input/MenuNav.js) is open: the hero gets neutral input this frame
     if (menuOpen() || uiBlocksInput()) { const en = this.enabled; this.enabled = false; try { this._poll(dt); } finally { this.enabled = en; } if (uiWantsPointer()) { this._cursorT = 0; this._showCursor(true); } return; }
     this._poll(dt);
@@ -498,7 +509,11 @@ export class Input {
     const t0 = now(); this._dropStale(t0); this._lastPoll = t0;
     const ctx = this._deriveContext();
     if (ctx !== this.context) { this.context = ctx; }
-    if (this._fed) { this._applyFed(this._fed); this._fed = null; return; }
+    if (this._fed) {
+      const frame = this._fed;
+      this._fed = null;
+      if (this.enabled) { this._applyFed(frame); return; }
+    }
     const b = this.bindings, o = b.opts;
     const held = {}; for (const n of BUTTONS) held[n] = false;
     for (const c of this._keys.keys()) { const l = this._acts(c); if (l) for (const a of l) if (a in held) held[a] = true; }
@@ -526,17 +541,30 @@ export class Input {
     // Y swap (hold 0.5 s = drop), Back/Select retry, Start pause, d-pad up/down zoom, d-pad left/right spell cycle, R3 whistle
     const pad = this._readPad();
     const padHeld = {}; let stickMag = 0; this.lookPad.x = 0; this.lookPad.y = 0;
+    if (this.enabled && (mx || mz)) this._keyboardMoved = true;
     if (pad) {
       const ax = (i) => (pad.axes[i] ?? 0);
       const bt = (i) => { const k = pad.buttons[i]; return !!k && (k.pressed || (k.value ?? 0) > 0.35); };
       const [px, py] = Input._stick(ax(0), ax(1));
       const [rx, ry] = Input._stick(ax(2), ax(3));
-      // A drifting stick must not take over from a laptop keyboard. Once
-      // keyboard movement wins, wait for neutral before accepting stick input.
-      if (!px && !py) this._padNeedsCentre = false;
+      // Each stick needs its own neutral sample in live play. A controller
+      // can change between polls, and a snapshot object can change every poll.
+      if (!this.enabled) this._forgetSticks();
+      else if (!this._stickDevice || pad.index !== this._stickDevice.index || pad.id !== this._stickDevice.id) {
+        this._forgetSticks();
+        this._stickDevice = {index:pad.index, id:pad.id};
+      }
+      if (this.enabled && !rx && !ry) this._lookNeedsCentre = false;
+      if (this.enabled && !px && !py) this._padNeedsCentre = false;
       else if (mx || mz) this._padNeedsCentre = true;
-      else if (!this._padNeedsCentre) { mx = px; mz = -py; this.usingGamepad = true; stickMag = Math.hypot(px, py); }
-      if (rx || ry) {
+      else if (this.enabled && !this._padNeedsCentre &&
+               (!this._keyboardMoved || Math.hypot(ax(0), ax(1)) >= PAD_TAKEOVER)) {
+        // Ignore a small drift just after the last movement key lifts. Once
+        // the pad takes over, restore its full precision for slow walking.
+        this._keyboardMoved = false;
+        mx = px; mz = -py; this.usingGamepad = true; stickMag = Math.hypot(px, py);
+      }
+      if (!this._lookNeedsCentre && (rx || ry)) {
         this.lookPad.x = rx * ix; this.lookPad.y = ry * iy; this.usingGamepad = true;
         if (this.foldKeys) { lx += rx * Math.abs(rx) * PAD_LOOK_RATE * dt * ks * ix; ly += ry * Math.abs(ry) * PAD_LOOK_RATE * 0.6 * dt * ks * iy; }
       }
@@ -567,13 +595,16 @@ export class Input {
       const PB = ['jump', 'attack', 'action', 'crouch', 'aim', 'cast', 'respawn', 'whistle', 'reload'];
       if (this._padSync) { this._padSync = false; for (const n of PB) this._padPrev[n] = !!padHeld[n]; }
       for (const n of PB) {
-        if (padHeld[n] && !this._padPrev[n]) { this._press(n, true); this.usingGamepad = true; }
+        if (padHeld[n] && !this._padPrev[n]) {
+          this._press(n, true); this.usingGamepad = true;
+          if (this.enabled && !mx && !mz && !px && !py) this._keyboardMoved = false;
+        }
         if (!padHeld[n] && this._padPrev[n] && !held[n]) this._press(n, false);
         this._padPrev[n] = !!padHeld[n];
       }
       if (this.usingGamepad) this._noteFamily('pad');
     } else {
-      this._padNeedsCentre = true;
+      if (this._stickDevice) this._forgetSticks();
       this._padYT = 0; this._padYDrop = this._padIgnoreY = false;
       for (const n of Object.keys(this._padPrev)) { if (n[0] !== '_' && this._padPrev[n] && !held[n]) this._press(n, false); this._padPrev[n] = false; }
     }

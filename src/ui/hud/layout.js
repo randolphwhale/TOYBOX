@@ -36,7 +36,7 @@ export const REGION_INFO = {
   tc: 'top-centre: timers, mode scoreboards, boss bar, knack badge, toasts',
   tr: 'top-right: powerups, goals, style meter, quest log, sticker toasts',
   bc: 'bottom-centre: spell bar, meters, prompts, dialogue',
-  bl: 'bottom-left: controls card, context strip, mutator chips',
+  bl: 'bottom-left: controls card, context strip, first-person weapon, mutator chips',
   br: 'bottom-right: editor hint, weapon, vehicle chips',
 };
 
@@ -46,8 +46,8 @@ const ZONES = {
   tc: { edge: 'top', start: 12, gap: 8, items: [['timer', '.hud .hud-timer:not(.tb-hidden)'], ['rtimers', '.hud .hz-rtimers', (e) => e.childElementCount > 0], ['r2top', '.r2-top'], ['m2top', '.m2-top'], ['sc', '#ui .w6sc', (e) => !!e.querySelector('.card.on')], ['boss', '.hud .hx-boss'], ['wave', '.w3cs .wave.on'], ['strace', '#ui .w6st .race'], ['dfsl', '#ui .w7df .sl'], ['pptop', '#ui .w6pp.on .top'], ['hype', HYPE], ['hrbn', '#ui .w7hr .bn.on'], ['knack', '.hud .hz-knack'], ['toasts', '.hud .hud-toasts', () => true, true]] },
   tr: { edge: 'top', start: 16, gap: 10, items: [['eye-host', '.hud .hx-host.hb-eye:not([hidden])'], ['pu', '.hud .hud-pu', (e) => e.childElementCount > 0], ['trip', '#ui .w7hub .trip'], ['right', '.hud .hx-right', (e) => [...e.children].some((c) => !c.classList.contains('tb-hidden'))], ['style', '#ui .w6sty.on'], ['quests', '.hud .hn-quests:not(.tb-hidden)'], ['stkt', '.stkt', () => true, true]] },
   bc: { edge: 'bottom', start: 16, gap: 10, items: [['spells', '.hud .hx-spells:not(.empty)'], ['vb', '#ui .vb:not(.off) .vb-top'], ['athsb', '#ui .ath .ath-sb'], ['athcard', '#ui .ath .ath-card'], ['meters', '.hud .hx-meters', (e) => e.childElementCount > 0], ['air', '.hud .hz-air.on.dock'], ['tide', TIDE], ['r2hint', '.r2-hint'], ['scpow', '#ui .w6scpow'], ['hubpr', '#ui .w7hub .pr.on'], ['dfhint', '#ui .w7df .hint'], ['dfdk', '#ui .w7df .dk'], ['hrpr', '#ui .w7hr .pr.on'], ['pppr', '#ui .w6pp .pr'], ['homeTool','.hm-tool'], ['homeAction','.hm-prompt'], ['dlg', '.hud .hn-dlg:not(.tb-hidden)'], ['homeMessages','.hm-toasts',e=>e.childElementCount>0]] },
-  bl: { edge: 'bottom', start: 16, gap: 10, items: [['host', '.hud .hx-host:not(.hb-eye):not([hidden])'], ['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.star-o2']] },
-  br: { edge: 'bottom', start: 16, gap: 10, items: [['tab', '.hud .hud-tabhint:not(.tb-hidden)'], ['weapon', '.hud .hx-weapon:not(.empty)'], ['gach', '#ui .w7ga .ch'], ['gahl', '#ui .w7ga .hl'], ['mods', '#ui .w6mods .strip', (e) => e.childElementCount > 0], ['stwh', '#ui .w6st .wh']] },
+  bl: { edge: 'bottom', start: 16, gap: 10, items: [['host', '.hud .hx-host:not(.hb-eye):not([hidden])'], ['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['eye-weapon', '.hud .hx-weapon.hx-hand-view:not(.empty)'], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.star-o2']] },
+  br: { edge: 'bottom', start: 16, gap: 10, items: [['tab', '.hud .hud-tabhint:not(.tb-hidden)'], ['weapon', '.hud .hx-weapon:not(.empty):not(.hx-hand-view)'], ['gach', '#ui .w7ga .ch'], ['gahl', '#ui .w7ga .hl'], ['mods', '#ui .w6mods .strip', (e) => e.childElementCount > 0], ['stwh', '#ui .w6st .wh']] },
 };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const animating = (el) => { try { return (el.getAnimations?.() || []).some((a) => a.playState === 'running'); } catch (e) { return false; } };
