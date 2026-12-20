@@ -1475,6 +1475,10 @@ export const FamilyVerbs = {
   _famHitExtra(rec) {
     // the non-damage part of the family hit for projectiles (damage itself goes through damageMul)
     const h = this._famHit(rec, { damage: 1 }); const { damage, kind, knock, ...rest } = h; void damage; void kind; void knock;
+    // Projectile.makeHit merges these values over the round's authored
+    // hit. A missing weapon element must leave the shot's own one intact.
+    // Intentional trait and imbue overrides still take precedence.
+    if(rest.element==null)delete rest.element;
     return rest;
   },
   _famShot(rec, o = {}) {
