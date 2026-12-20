@@ -197,7 +197,10 @@ export class Hud {
     on('sparks', (p) => { if (p?.why && p.why !== 'coin') this.showSparks = true; });
     on('star', () => this.burst(this.cStar.el));
     on('playerHurt', () => this.flashHurt());
-    on('playerDied', () => { this.showOops(); setTimeout(() => this._checkOut(), 0); });
+    on('playerDied', () => {
+      this.showOops(); clearTimeout(this._checkT);
+      this._checkT = setTimeout(() => this._checkOut(), 0);
+    });
     // Knack badge (feel.md 7): a move unlocked by a rule / pickup; the first use of a freshly learned move gets a small cheer
     on('playerKnack', (p) => { if (p?.on && p.name && !this.knackSeen.has(p.name)) { this.knackSeen.add(p.name); this.learned.add(p.name); if (this._coachOk(p.name)) this.knackQ.push(p.name); } });
     on('playerMove', (p) => {
@@ -213,7 +216,16 @@ export class Hud {
     on('playerAir', () => { this._airPing = wall(); });
     on('powerup', (p) => this.addPowerup(typeof p === 'string' ? p : p?.id ?? p?.powerup, p?.duration));
     on('win', (p) => { if (this.handlers?.noWinCard || this.ctx.gameInfo) return; this.showWin(p); }); // a GameRunner shows its own level-clear card
-    on('respawn', () => { this.oops.classList.remove('show'); setTimeout(() => applyLevelStart(this.ctx, { music: false }), 0); });
+    on('respawn', () => {
+      this.oops.classList.remove('show'); clearTimeout(this._startT);
+      this._startT = setTimeout(() => applyLevelStart(this.ctx, { music: false }), 0);
+    });
+    // A kit or the move lab can restart directly, without pressing the card's
+    // button. Drop its input modal along with the old attempt's result.
+    on('worldRestart', () => {
+      clearTimeout(this._checkT); clearTimeout(this.oopsT);
+      this.oops.classList.remove('show'); this.hideWin(); this.hideLose();
+    });
     for (const w of this.widgets) { try { w.attach(this.ctx, on); } catch (e) { console.error('[hud widget attach]', e); } }
     if (!this.ctx.hud) { try { this.ctx.hud = this; } catch (e) {} } // systems call ctx.hud?.setMeter (volt flow)
     applyLevelStart(this.ctx);
@@ -259,6 +271,7 @@ export class Hud {
     this.hostCard.detach();
     try { closeStickerBook(); } catch (e) {} try { closeArcade(); } catch (e) {} // DOM overlays that are not owned by a system
     this.clearToasts?.(); clearTimeout(this._callT); clearTimeout(this.oopsT);
+    clearTimeout(this._checkT); clearTimeout(this._startT);
     this.layout?.stop(); for (const w of this.widgets || []) { try { w.detach(); } catch (e) {} }
     if (this.ctx) { try { sfx.music?.(false); } catch (e) {} }
     for (const off of this.offs) { try { off(); } catch (e) {} } this.offs = [];
@@ -540,7 +553,8 @@ export class Hud {
     this.el.append(this.winEl); this.el.classList.add('hz-dim');
     const exitLb = (this.tabhint.querySelector('.lb')?.textContent || 'back to editor · F8 Move Lab').replace(/^./, (c) => c.toUpperCase());
     this.winHint.innerHTML = glyphText('{menu:menuUp}{menu:menuDown} Choose   {menu:confirm} OK   ') + glyphText('{global:backToEditor} ') + esc(exitLb);
-    rows.forEach((_, i) => setTimeout(() => { try { if (this.winEl) sfx.play('blip', { pitch: 1.1 + i * 0.1, volume: 0.5 }); } catch (e) {} }, 550 + i * 160));
+    const win = this.winEl;
+    rows.forEach((_, i) => setTimeout(() => { try { if (this.winEl === win) sfx.play('blip', { pitch: 1.1 + i * 0.1, volume: 0.5 }); } catch (e) {} }, 550 + i * 160));
     // keyboard: arrows / confirm through MenuNav (one step per tap), R plays again (Tab already leaves play in App)
     this._winNav = this._cardNav(card, [b1, b2], { onBack: () => {}, el: this.winEl });
     const onKey = (e) => { if (!this.winEl || e.repeat) return; if (e.code === 'KeyR') { e.preventDefault(); e.stopImmediatePropagation(); again(); } };
