@@ -35,6 +35,8 @@ export class Gloomy extends EnemyBase {
   // them always awake (an inactive clock would otherwise mean "always day"). props.activeAt: auto | night | day | always.
   get activeAt() { const a = this.props?.activeAt; if (a === 'night' || a === 'day') return a; if (a === 'always') return undefined; return this.isGhost && this.ctx?.clock?.active ? 'night' : undefined; }
   onRemoved() { gloomLive(this.ctx).delete(this); }
+  // Quiet despawn and level teardown bypass the death animation.
+  dispose() { gloomLive(this.ctx).delete(this); super.dispose(); }
   stun(t = 2) { if (this.dead || this.boss && this.stunT > 0) return; this.stunT = Math.max(this.stunT, this.boss ? t * 0.5 : t); this.hurtFlash(0.3, 0xb79cff); this.poke(-0.5); if (this.rig.dizzy) this.rig.dizzy.visible = true; this.onStun?.(); }
   fear(t = 3) { if (this.dead || this.boss) return; this.fearT = Math.max(this.fearT, t); this.showAlert(0.8); this.poke(0.6); }
   // the player is "hidden" while wearing the shadow cloak and standing (almost) still
