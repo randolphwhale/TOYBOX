@@ -1,0 +1,33 @@
+{"name":"down rising under roof","on":71,"peak":3.5166667,"rise":1.6466667,"bad":48,"held":false,"pulse":0,"alive":false,"ok":false}
+{"name":"right rising under roof","on":0,"peak":2.0456944,"rise":0,"bad":48,"held":false,"pulse":0,"alive":false,"ok":false}
+{"name":"up rising under roof","on":0,"peak":1.9956944,"rise":0,"bad":48,"held":false,"pulse":0,"alive":false,"ok":false}
+{"cases":3,"failed":["down rising under roof","right rising under roof","up rising under roof"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'down rising under roof',
++   'right rising under roof',
++   'up rising under roof'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/spell-review/toybox/.control/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/spell-review/toybox/.control/dev/qa/spell46/support.mjs:117:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'down rising under roof',
+    'right rising under roof',
+    'up rising under roof'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
