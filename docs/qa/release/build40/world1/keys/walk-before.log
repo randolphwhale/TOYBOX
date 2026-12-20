@@ -1,0 +1,50 @@
+ok background document that never reported focus {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok focus method unavailable {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok uninterrupted long hold without repeat {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok hold forward across jump with no later repeats {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok diagonal and jump without later repeats {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL partial up by character after jump {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL partial up with Unidentified and changed case {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL partial up by legacy keyCode {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL partial up by legacy which on a different layout {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL partial up by original character on a different layout {"keys":["KeyW","KeyZ"],"move":{"x":0,"z":1}}
+FAIL position distinguishes two keys with the same character {"keys":["Enter","NumpadEnter"],"move":{"x":0,"z":0}}
+ok unknown location with two candidates stays ambiguous {"keys":["Enter","NumpadEnter"],"move":{"x":0,"z":0}}
+ok conflicting legacy and character do not guess {"keys":["KeyW","KeyD"],"move":{"x":0.7071067811865475,"z":0.7071067811865475}}
+ok release at a different position does not guess {"keys":["Enter"],"move":{"x":0,"z":0}}
+ok unknown IME release has no matching identity {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok canonical physical code always wins {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL partial release reaches menu and live input subscribers {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok blur clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL freeze clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok pagehide clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok focus without blur clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL focus lost without blur clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL hidden without event clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL retry drops pending replay frame {"keys":[],"move":{"x":0.8,"z":0.2}}
+FAIL blur drops pending replay frame {"keys":[],"move":{"x":0.8,"z":0.2}}
+FAIL disabled drops pending replay frame {"keys":[],"move":{"x":0.8,"z":0.2}}
+FAIL modal drops pending replay frame {"keys":[],"move":{"x":0.8,"z":0.2}}
+ok single replay frame ends at the next poll {"keys":[],"move":{"x":0,"z":0}}
+ok Kickabout Canal ordinary keyup last second 0.000 m {"keys":[],"move":{"x":0,"z":0}}
+FAIL Kickabout Canal partial character keyup last second 6.672 m {"keys":["KeyW"],"move":{"x":0,"z":1}}
+FAIL Kickabout Canal focus lost without blur last second 6.672 m {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok Kickabout Canal hold across jump last second 6.672 m {"keys":["KeyW"],"move":{"x":0,"z":1}}
+
+[input40_handoff] FAIL: 16/32 handoff scenarios
+top offenders:
+  - partial up by character after jump {"keys":["KeyW"],"move":{"x":0,"z":1}}
+  - partial up with Unidentified and changed case {"keys":["KeyW"],"move":{"x":0,"z":1}}
+  - partial up by legacy keyCode {"keys":["KeyW"],"move":{"x":0,"z":1}}
+  - partial up by legacy which on a different layout {"keys":["KeyW"],"move":{"x":0,"z":1}}
+  - partial up by original character on a different layout {"keys":["KeyW","KeyZ"],"move":{"x":0,"z":1}}
+  - position distinguishes two keys with the same character {"keys":["Enter","NumpadEnter"],"move":{"x":0,"z":0}}
+  - partial release reaches menu and live input subscribers {"keys":["KeyW"],"move":{"x":0,"z":1}}
+  - freeze clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+  - focus lost without blur clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+  - hidden without event clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+  - retry drops pending replay frame {"keys":[],"move":{"x":0.8,"z":0.2}}
+  - blur drops pending replay frame {"keys":[],"move":{"x":0.8,"z":0.2}}
+  - disabled drops pending replay frame {"keys":[],"move":{"x":0.8,"z":0.2}}
+  - modal drops pending replay frame {"keys":[],"move":{"x":0.8,"z":0.2}}
+  - Kickabout Canal partial character keyup last second 6.672 m {"keys":["KeyW"],"move":{"x":0,"z":1}}

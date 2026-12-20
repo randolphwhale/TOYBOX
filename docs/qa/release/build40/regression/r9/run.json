@@ -1,0 +1,431 @@
+{
+  "began": "2026-12-20T01:59:28.212+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 8000.0,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "canal40",
+    "input40_handoff",
+    "input40_pad",
+    "v1_controls.test",
+    "v1_game.test",
+    "replay40",
+    "topiary40",
+    "mascot40",
+    "grips",
+    "grip40",
+    "climb40",
+    "ledge40",
+    "trail40",
+    "npcWalk40",
+    "npcRigs40",
+    "bevel40",
+    "v1_water.test",
+    "linkedWater35",
+    "v1_feel.test",
+    "v1_camera.test",
+    "controls32",
+    "signal40",
+    "v2_story.test"
+  ],
+  "results": [
+    {
+      "name": "canal40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/canal40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:59:28.523+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "canal40.log",
+      "returncode": 0,
+      "duration_s": 14.939,
+      "bytes": 1149,
+      "sha256": "f80d925803a954afc41190effb8aa1e06aba0d1a504829e10c65e33cfaf61824"
+    },
+    {
+      "name": "input40_handoff",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/input40_handoff.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:59:43.464+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "input40_handoff.log",
+      "returncode": 0,
+      "duration_s": 10.346,
+      "bytes": 2842,
+      "sha256": "9a140e4df44c22b3d35ec7373c3194a8a8dedcf149f7a744bff0f6471deb3c3f"
+    },
+    {
+      "name": "input40_pad",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/input40_pad.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:59:53.812+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "input40_pad.log",
+      "returncode": 0,
+      "duration_s": 5.957,
+      "bytes": 2274,
+      "sha256": "68012c01a92aa5e530d52ba7c8edd8ea75934e52ba486f47b1e016edf94fd87c"
+    },
+    {
+      "name": "v1_controls.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_controls.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:59:59.770+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_controls.test.log",
+      "returncode": 0,
+      "duration_s": 0.888,
+      "bytes": 305,
+      "sha256": "509a376e854a7c928f86272627e505d63756e55c3d5fbeaf42233c8b85db473a"
+    },
+    {
+      "name": "v1_game.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_game.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:00:00.659+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_game.test.log",
+      "returncode": 0,
+      "duration_s": 12.15,
+      "bytes": 2286,
+      "sha256": "2b96bada6756dad293df20bf00c82a020b166fc15b5edfee3136d09bbb2208b8"
+    },
+    {
+      "name": "replay40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/replay40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:00:12.811+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "replay40.log",
+      "returncode": 0,
+      "duration_s": 12.681,
+      "bytes": 1068,
+      "sha256": "be6c1c48c358b9e26079d797c98688d40c23e5de2570773f1feeb8fef6a60a71"
+    },
+    {
+      "name": "topiary40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/topiary40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:00:25.493+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "topiary40.log",
+      "returncode": 0,
+      "duration_s": 14.05,
+      "bytes": 5908,
+      "sha256": "6a2c37c6b39871e05e3baca4321c37241b5a61557513a07f4102d2257f8d6d70"
+    },
+    {
+      "name": "mascot40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/mascot40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:00:39.545+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "mascot40.log",
+      "returncode": 0,
+      "duration_s": 7.047,
+      "bytes": 2794,
+      "sha256": "25864ebbcabbf0afe83ee34ee4c420f74cd8efbec071c2bd00e726001580b553"
+    },
+    {
+      "name": "grips",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/grips.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:00:46.593+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "grips.log",
+      "returncode": 0,
+      "duration_s": 16.565,
+      "bytes": 2117,
+      "sha256": "e25f8aa9a50089d1c58c21e6a0decc7299ba44134aeae4c086d54684e454022c"
+    },
+    {
+      "name": "grip40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/grip40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:01:03.161+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "grip40.log",
+      "returncode": 0,
+      "duration_s": 19.597,
+      "bytes": 1446,
+      "sha256": "11941b37add92a2b9dc96f3d82f85cb7ee7e16fa3285a4b2794dc6d27a514cab"
+    },
+    {
+      "name": "climb40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/climb40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:01:22.760+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "climb40.log",
+      "returncode": 0,
+      "duration_s": 9.91,
+      "bytes": 1043,
+      "sha256": "4aa87fe5cb5f33c1a3e76b1aa29d5ce33508b91e6464abcf993900faeb607382"
+    },
+    {
+      "name": "ledge40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/ledge40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:01:32.671+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "ledge40.log",
+      "returncode": 0,
+      "duration_s": 12.932,
+      "bytes": 1336,
+      "sha256": "a6e361c5f779f28844e99a516b8c3222a05100f5c82644766d1934c3299e61e8"
+    },
+    {
+      "name": "trail40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/trail40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:01:45.606+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "trail40.log",
+      "returncode": 0,
+      "duration_s": 9.311,
+      "bytes": 1546,
+      "sha256": "68d1bc2155014265c0bacb2d142293858ad78c7f116fbf147c51930226a5dcca"
+    },
+    {
+      "name": "npcWalk40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/npcWalk40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:01:54.918+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "npcWalk40.log",
+      "returncode": 0,
+      "duration_s": 19.337,
+      "bytes": 2951,
+      "sha256": "b58e2c28871f65f9b8a737085125e8411592c3f473cb974d25ad27fb30b60b92"
+    },
+    {
+      "name": "npcRigs40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/npcRigs40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:02:14.256+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "npcRigs40.log",
+      "returncode": 0,
+      "duration_s": 13.001,
+      "bytes": 481,
+      "sha256": "460bac446410ce86a52d109c606e0952975a2eb03fd14c467bf4818a4f364a0a"
+    },
+    {
+      "name": "bevel40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/bevel40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:02:27.258+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "bevel40.log",
+      "returncode": 0,
+      "duration_s": 8.892,
+      "bytes": 614,
+      "sha256": "231215d27bcd13491722f3c0f26b3f25d671eea0e52ba88c447668a490a6188b"
+    },
+    {
+      "name": "v1_water.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_water.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:02:36.152+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_water.test.log",
+      "returncode": 0,
+      "duration_s": 12.399,
+      "bytes": 4368,
+      "sha256": "021b15e19886167d3a348a4583ad83f7b72ab4943664ec210d1aa48cb72c0119"
+    },
+    {
+      "name": "linkedWater35",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/linkedWater35.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:02:48.552+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "linkedWater35.log",
+      "returncode": 0,
+      "duration_s": 8.152,
+      "bytes": 194,
+      "sha256": "56ede3a943153072c2d993fcb2f94b5a95568975b798a693f83cc0add3ea61c8"
+    },
+    {
+      "name": "v1_feel.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_feel.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:02:56.706+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_feel.test.log",
+      "returncode": 0,
+      "duration_s": 47.355,
+      "bytes": 1601,
+      "sha256": "e216f42e672fffe02021453906b289b86cc49459205d804a4bb37cdb177d9fb4"
+    },
+    {
+      "name": "v1_camera.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_camera.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:03:44.095+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_camera.test.log",
+      "returncode": 0,
+      "duration_s": 29.862,
+      "bytes": 4082,
+      "sha256": "15eafad684d0831476aa1b51b7f0d6fececcebf0eecb185dd2a568a663495355"
+    },
+    {
+      "name": "controls32",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/controls32.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:04:13.963+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "controls32.log",
+      "returncode": 0,
+      "duration_s": 9.042,
+      "bytes": 646,
+      "sha256": "8b16a48395500e089de97d4f2bd8f1317811b3243b03c175ab8115344c38beb2"
+    },
+    {
+      "name": "signal40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/signal40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:04:23.006+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "signal40.log",
+      "returncode": 0,
+      "duration_s": 15.558,
+      "bytes": 1374,
+      "sha256": "dd4067631a109d7aa5c2a79aa5d7fe442abe93673bd4c2da575a6d69a0eacb99"
+    },
+    {
+      "name": "v2_story.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v2_story.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:04:38.566+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v2_story.test.log",
+      "returncode": 0,
+      "duration_s": 7.501,
+      "bytes": 109,
+      "sha256": "57ac5b73ead219fcef655ddc2f460c94ed64ae615adb29997b64109090fac773"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "5dee6d846d83ef69aa2c5566b7fe3fe5f9fe0a29",
+  "input_manifest_sha256": "98fae7c685fe8db8aed568c0031fc2e62a5cd1cb1ced966097a010aa8b42c071",
+  "changed_inputs": [],
+  "ended": "2026-12-20T02:04:47.412+00:00"
+}

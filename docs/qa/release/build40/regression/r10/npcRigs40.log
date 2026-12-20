@@ -1,0 +1,3 @@
+rigs {"grounded":112,"ghost":2,"modes":{"bob":24,"sway":33,"hop":14,"tap":31,"float":6,"wave":6},"total":9968,"maxGap":0.0007205540817267486,"minLift":0.08497672154136768,"maxTurn":0.2607531211462905}
+36 seconds of natural wandering {"walks":{"npc_champ_marshal":8,"npc_meadow_miller":7,"npc_meadow_beekeeper":8,"npc_champ_bench":6,"npc_champ_juno":7,"npc_meadow_mole":7},"limit":0.17696187792096169,"largest":0.053333333333306955,"maxSlide":0}
+PASS talk, follow, alarm and settle

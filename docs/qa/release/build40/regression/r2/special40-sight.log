@@ -1,0 +1,55 @@
+PASS territory sphere box-auto foot clamp=15.516/0/-3.904
+PASS territory cylinder box-auto foot clamp=15.516/0/-3.904
+PASS territory sphere box-named foot clamp=15.516/0/-3.904
+PASS territory cylinder box-named foot clamp=15.516/0/-3.904
+PASS territory sphere box-ignore foot
+PASS territory cylinder box-ignore foot
+PASS territory sphere cyl-auto foot clamp=15.521/0/-3.884
+PASS territory cylinder cyl-auto foot clamp=15.522/0/-3.881
+PASS territory sphere cyl-named foot clamp=15.521/0/-3.884
+PASS territory cylinder cyl-named foot clamp=15.522/0/-3.881
+PASS territory sphere cyl-ignore foot
+PASS territory cylinder cyl-ignore foot
+PASS gloom_cw_candle_procession sphere floor-and-lights foot maxFlameOffset=0.478
+PASS gloom_cw_candle_procession cylinder floor-and-lights foot maxFlameOffset=0.478
+PASS gloom_cw_falling_chandelier sphere oriented-shaft foot
+PASS gloom_cw_falling_chandelier cylinder oriented-shaft foot
+PASS gloom_cw_gallery_gazer sphere dark foot
+PASS gloom_cw_gallery_gazer cylinder dark foot
+PASS gloom_cw_gallery_gazer sphere lit foot
+PASS gloom_cw_gallery_gazer cylinder lit foot
+PASS gloom_cw_gallery_gazer sphere side foot
+PASS gloom_cw_gallery_gazer cylinder side foot
+PASS gloom_cw_gallery_gazer sphere shadow foot
+PASS gloom_cw_gallery_gazer cylinder shadow foot
+PASS gloom_cw_gallery_gazer sphere unseen foot
+PASS gloom_cw_gallery_gazer cylinder unseen foot
+PASS gloom_cw_gallery_gazer sphere rear foot
+PASS gloom_cw_gallery_gazer cylinder rear foot
+PASS dune_shadow_hand sphere brief foot
+PASS dune_shadow_hand cylinder brief foot
+PASS dune_shadow_hand sphere dwell foot
+PASS dune_shadow_hand cylinder dwell foot
+PASS dune_shadow_hand sphere edge foot
+PASS dune_shadow_hand cylinder edge foot
+PASS dune_shadow_hand sphere far foot
+PASS dune_shadow_hand cylinder far foot
+PASS dune_shadow_hand sphere leap foot
+PASS dune_shadow_hand cylinder leap foot
+PASS dune_shadow_hand sphere overlap-disable-suit foot
+PASS dune_shadow_hand cylinder overlap-disable-suit foot
+PASS gloom_cw_gallery_gazer sphere wall foot
+PASS gloom_cw_gallery_gazer cylinder wall foot
+PASS gloom_cw_gallery_gazer sphere sleep foot
+PASS gloom_cw_gallery_gazer cylinder sleep foot
+PASS gloom_cw_gallery_gazer sphere reawaken foot
+PASS gloom_cw_gallery_gazer cylinder reawaken foot
+PASS gloom_cw_gallery_gazer sphere alarm-handoff foot
+PASS gloom_cw_gallery_gazer cylinder alarm-handoff foot
+PASS gloom_cw_gallery_gazer sphere noise foot
+PASS gloom_cw_gallery_gazer cylinder noise foot
+PASS gloom_cw_gallery_gazer sphere decoy foot
+PASS gloom_cw_gallery_gazer cylinder decoy foot
+PASS gloom_cw_gallery_gazer sphere near foot
+PASS gloom_cw_gallery_gazer cylinder near foot
+54 cases, 0 failures

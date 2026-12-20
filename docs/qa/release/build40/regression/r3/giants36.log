@@ -1,0 +1,264 @@
+The Three Seals 8 Read the riddle, stand on its glyph and fire while the Sphinx reels.
+The Last Reservoir 11 Find three bullseyes near the supply crates. Hit one, turn back and shoot the stranded rider.
+Chasing Noon 8 Jump the gold rings. Fire when the sun reaches the glyph.
+The Last Roundabout 8 Jump the charge. Shoot the dizzy horses, then fire at the exposed hub.
+Brass Orbit 8 Jump the baton. Press Interact at the lit gong on the downbeat. Follow the lights. Fire during the stun.
+After Midnight 13 Jump the clock hand. Dodge the act, then fire when the Ringmaster winds down. Follow him between rings.
+The Harvest Crown 16 Leap over the shock wave. Use the stone steps to reach the crown or aim high.
+Rush Hour 21 Break all three signal boxes. Fire at the giant before the lights come back.
+King of the Hill 16 Take the high ground and aim for the crown. Circle back for ammunition.
+Craterfall 21 Move off the dark marks before impact. Jump onto the rocks for a clear shot at the top.
+Last Train Home 16 Break the couplings and unload on the engine. Watch for extra couplings after each phase.
+Flight School 22 Jump through five rings in order. Light all four beacons against the wind. Then duel your examiner.
+High Water 22 Climb the pillars or aim high. Move clear of falling rocks and jump the waves.
+The Longest Day 22 Keep moving during the solar sweep. Use the prism to break his shield and press the attack.
+Break Formation 22 Dodge the fists and fire while the vents are open. Watch for the split at half health.
+Double Oven 22 Shoot each mitt while it rests. Daze both together to bring the chef down. Jump the rolling pin.
+Board the Anvilhead 22 Target the four engines under the airship. When it sinks, take on the Admiral.
+Power Spiral 22 Climb the neon ledges or aim up at the nodes. Destroy each set and hit the core before it reboots.
+Return Match 22 Face the purple orb and swing just before it reaches you. Close in and hit the mascot while the shield is down.
+Brass Sunset 22 Use rockets to chip the armour, sidestep the charge and jump the steam rings.
+The Brass Giant 22 Leap over the orange shock rings. Fire rockets at the cockpit and sidestep the plasma fan.
+Ink Tide 22 Keep clear of the tentacles. Blast the armoured mantle with rockets and jump the ink.
+Spring Thaw 22 Fire the Ember Lantern at the four glowing joints. Jump the ice rings and keep moving during the storm.
+Thunder Run 22 Sidestep each charge and fire rockets between leaps. Stay clear of the landing.
+The Last Shuttle 22 Dodge the beam. Focus the prism on the Admiral when he lands and follow the escape ship.
+The Fourth Fold 22 Watch for four shapes. Aim the prism when the dragon lands, the tiger tires and the crane perches.
+1 5.9499999999999975 Set(3) { 'A', 'B', 'C' }
+Missed opening restored, no damage or skipped drain
+moon meadow_boss_strawgantua 0 intro/1//36/0/false/0 [ 14.62, 0.05, 6.71 ] 3
+moon meadow_boss_strawgantua 62 intro/1//34/0/false/0 [ 17.31, -6.36, 4.37 ] 3
+moon meadow_boss_strawgantua 90 intro/1//34/0/false/1 [ 14.76, -6.12, 0.8 ] 3
+moon meadow_boss_strawgantua 300 intro/1//34/0/false/1 [ 12.43, -6.48, 7.72 ] 2
+moon meadow_boss_strawgantua 327 intro/1//32/0/false/1 [ 14.58, -4.89, 11.11 ] 2
+moon meadow_boss_strawgantua 349 intro/1//32/0/false/2 [ 12.48, -1.87, 9.9 ] 2
+moon meadow_boss_strawgantua 447 intro/1//30/0/false/2 [ 13, -3.83, 10.53 ] 2
+moon meadow_boss_strawgantua 502 intro/1//28/0/false/2 [ 14.99, -6.32, 11.76 ] 2
+moon meadow_boss_strawgantua 525 intro/1//26/0/false/2 [ 14.57, -3.71, 12.41 ] 2
+moon meadow_boss_strawgantua 600 intro/1//26/0/false/2 [ 13.56, -4.74, 11.28 ] 2
+moon meadow_boss_strawgantua 608 intro/1//26/0/false/3 [ 12.44, -5.18, 9.98 ] 2
+moon meadow_boss_strawgantua 678 intro/2//24/0/false/0 [ 15.82, -9.45, 4.28 ] 2
+moon meadow_boss_strawgantua 734 intro/2//24/0/true/0 [ 11.2, -13.6, 5.53 ] 1
+moon meadow_boss_strawgantua 899 intro/2//20/0/true/0 [ 14.06, -7.64, 0.03 ] 1
+moon meadow_boss_strawgantua 900 intro/2//20/0/true/0 [ 14.02, -7.71, 0.11 ] 1
+moon meadow_boss_strawgantua 922 intro/2//16/0/true/0 [ 13.62, -9.34, 2.24 ] 1
+moon meadow_boss_strawgantua 944 intro/3//12/0/false/0 [ 14.54, -11.12, 5.04 ] 1
+moon meadow_boss_strawgantua 1118 intro/3//10/0/false/0 [ 14.87, -11.22, 3.48 ] 1
+moon meadow_boss_strawgantua 1200 intro/3//10/0/false/1 [ 15.75, -9.96, 0.34 ] 1
+moon meadow_boss_strawgantua 1206 intro/3//8/0/false/1 [ 16.29, -9.69, -0.16 ] 1
+moon meadow_boss_strawgantua 1382 intro/3//6/0/false/1 [ 15.17, -11.32, 0.95 ] 1
+moon meadow_boss_strawgantua 1399 intro/3//6/0/false/2 [ 14.78, -9.49, -0.58 ] 1
+moon meadow_boss_strawgantua 1500 intro/3//6/0/false/2 [ 11.87, -10.36, 2.78 ] 1
+moon meadow_boss_strawgantua 1558 intro/3//4/0/false/2 [ 14.13, -12.41, 2.33 ] 1
+moon meadow_boss_strawgantua 1598 intro/3//4/0/false/3 [ 13.19, -8.94, -1.42 ] 1
+moon meadow_boss_strawgantua 1647 intro/3//2/0/false/3 [ 15.97, -12.14, -1.83 ] 1
+moon meadow_boss_strawgantua 1670 intro/3//0/0/false/3 [ 14.31, -12.99, 0.24 ] 1
+goal moon meadow_boss_strawgantua true [ 15.9256330642153, -6.250009671436823, 3.6826064968879013 ] [ 14.46381849122538, -5.954800924391014, 3.3672393148926965 ]
+win moon meadow_boss_strawgantua 0 1 2 3 intro false
+column meadow_boss_strawgantua 0 intro/1//36/0/false/0 [ 14.62, 0.05, 6.71 ] 3
+column meadow_boss_strawgantua 60 intro/1//34/0/false/0 [ 18.07, -5.72, 5.2 ] 3
+column meadow_boss_strawgantua 82 intro/1//32/0/false/0 [ 16.56, -6.76, 2.51 ] 3
+column meadow_boss_strawgantua 90 intro/1//32/0/false/1 [ 15.93, -6.81, 1.46 ] 3
+column meadow_boss_strawgantua 300 intro/1//32/0/false/1 [ 13.97, -8.86, 7.8 ] 2
+column meadow_boss_strawgantua 326 intro/1//30/0/false/1 [ 15.33, -6.52, 11.02 ] 2
+column meadow_boss_strawgantua 349 intro/1//30/0/false/2 [ 12.51, -3.96, 9.98 ] 2
+column meadow_boss_strawgantua 447 intro/1//28/0/false/2 [ 13.88, -6.72, 10.3 ] 2
+column meadow_boss_strawgantua 500 intro/1//26/0/false/2 [ 16.61, -8.03, 11.02 ] 2
+column meadow_boss_strawgantua 522 intro/2//24/0/false/0 [ 16.06, -5.93, 12.47 ] 2
+column meadow_boss_strawgantua 600 intro/2//24/0/false/0 [ 13.96, -0.78, 11.88 ] 2
+column meadow_boss_strawgantua 676 intro/2//22/0/false/0 [ 14.68, -8.59, 11.7 ] 2
+column meadow_boss_strawgantua 729 intro/2//22/0/false/1 [ 11.36, -4.12, 11.27 ] 2
+column meadow_boss_strawgantua 765 intro/2//20/0/false/1 [ 14.5, -0.41, 11.98 ] 2
+column meadow_boss_strawgantua 787 intro/2//18/0/false/1 [ 12.29, -0.67, 10.49 ] 2
+column meadow_boss_strawgantua 900 intro/2//18/0/false/1 [ 11.33, 4.21, 11.3 ] 1
+column meadow_boss_strawgantua 943 intro/2//16/0/false/1 [ 16.65, 5.73, 9.2 ] 1
+column meadow_boss_strawgantua 949 intro/2//16/0/false/2 [ 16.96, 5.69, 8.56 ] 1
+column meadow_boss_strawgantua 964 intro/2//14/0/false/2 [ 15.34, 5.52, 6.82 ] 1
+column meadow_boss_strawgantua 1116 intro/3//12/0/false/0 [ 15.45, 5.12, 10.81 ] 1
+column meadow_boss_strawgantua 1200 intro/3//12/0/false/0 [ 14.73, 4.81, 11.29 ] 1
+column meadow_boss_strawgantua 1289 intro/3//12/0/false/1 [ 15.42, 5.03, 10.59 ] 1
+column meadow_boss_strawgantua 1380 intro/3//10/0/false/1 [ 15.54, 5.38, 10.79 ] 1
+column meadow_boss_strawgantua 1402 intro/3//8/0/false/1 [ 12.88, 4.23, 11.56 ] 1
+column meadow_boss_strawgantua 1488 intro/3//8/0/false/2 [ 14.63, 5.95, 9.29 ] 1
+column meadow_boss_strawgantua 1500 intro/3//8/0/false/2 [ 14.2, 5.85, 7.37 ] 1
+column meadow_boss_strawgantua 1556 intro/3//6/0/false/2 [ 16.47, 6.27, 9.23 ] 2
+column meadow_boss_strawgantua 1578 intro/3//4/0/false/2 [ 13.66, 6.11, 10.4 ] 2
+column meadow_boss_strawgantua 1644 intro/3//2/0/false/2 [ 13.99, 5.08, 14.12 ] 2
+column meadow_boss_strawgantua 1666 intro/3//0/0/false/2 [ 15.62, 6.53, 12.74 ] 2
+goal column meadow_boss_strawgantua true [ 14.435195187255955, 1.5058376314981947, 9.893113311588781 ] [ 13.154684361950785, 3.376014003723463, 9.106523275359786 ]
+win column meadow_boss_strawgantua 0 1 2 3 intro false
+moon stomp_boss_mega_mungo 0 intro/1//34/0/false/0 [ 14.62, 0.05, 6.71 ] 3
+moon stomp_boss_mega_mungo 62 intro/1//32/0/false/0 [ 17.31, -6.34, 4.4 ] 3
+moon stomp_boss_mega_mungo 90 intro/1//32/0/false/1 [ 14.57, -5.09, 4.21 ] 3
+moon stomp_boss_mega_mungo 300 intro/1//32/0/false/1 [ 13.2, -8.95, -1.31 ] 2
+moon stomp_boss_mega_mungo 327 intro/1//30/0/false/1 [ 16.26, -11.87, 0.65 ] 2
+moon stomp_boss_mega_mungo 348 intro/1//28/0/false/1 [ 15.68, -11.44, 3.04 ] 2
+moon stomp_boss_mega_mungo 349 intro/1//28/0/false/2 [ 15.56, -11.33, 3.13 ] 2
+moon stomp_boss_mega_mungo 502 intro/1//26/0/false/2 [ 15.82, -12.3, 1.1 ] 2
+moon stomp_boss_mega_mungo 524 intro/1//24/0/false/2 [ 15.79, -11.61, -1.4 ] 2
+moon stomp_boss_mega_mungo 600 intro/1//24/0/false/2 [ 13.97, -11.94, 0.58 ] 2
+moon stomp_boss_mega_mungo 608 intro/1//24/0/false/3 [ 12.84, -11.01, 1.16 ] 2
+moon stomp_boss_mega_mungo 678 intro/2//22/0/false/0 [ 15.28, -10.08, -4.58 ] 2
+moon stomp_boss_mega_mungo 734 intro/2//22/0/true/0 [ 10.3, -14.47, -5.11 ] 1
+moon stomp_boss_mega_mungo 900 intro/2//18/0/true/0 [ 11.69, -10.13, -4.1 ] 1
+moon stomp_boss_mega_mungo 922 intro/2//14/0/true/0 [ 11.78, -11.41, -2.96 ] 1
+moon stomp_boss_mega_mungo 945 intro/3//10/0/false/0 [ 12.98, -13.84, -0.7 ] 1
+moon stomp_boss_mega_mungo 1118 intro/3//8/0/false/0 [ 13.27, -13.04, -3.6 ] 1
+moon stomp_boss_mega_mungo 1200 intro/3//8/0/false/0 [ 12.47, -13.86, -0.31 ] 1
+moon stomp_boss_mega_mungo 1201 intro/3//8/0/false/1 [ 12.52, -13.91, -0.2 ] 1
+moon stomp_boss_mega_mungo 1206 intro/3//6/0/false/1 [ 12.67, -14.08, 0.2 ] 1
+moon stomp_boss_mega_mungo 1327 intro/3//4/0/false/1 [ 11.34, -12.82, 1.12 ] 1
+moon stomp_boss_mega_mungo 1382 intro/3//2/0/false/1 [ 12.81, -13.32, -4.22 ] 1
+moon stomp_boss_mega_mungo 1400 intro/3//2/0/false/2 [ 11.75, -11.93, -4.14 ] 1
+moon stomp_boss_mega_mungo 1500 intro/3//2/0/false/2 [ 12.15, -12.46, -4.68 ] 1
+moon stomp_boss_mega_mungo 1558 intro/3//0/0/false/2 [ 11.88, -14.77, -0.34 ] 1
+goal moon stomp_boss_mega_mungo true [ 15.175273913846391, -8.704923208447292, -0.43053330459406314 ] [ 13.795588757650634, -9.134275091794045, -0.2465337164757413 ]
+win moon stomp_boss_mega_mungo 0 1 2 3 intro false
+column stomp_boss_mega_mungo 0 intro/1//34/0/false/0 [ 14.62, 0.05, 6.71 ] 3
+column stomp_boss_mega_mungo 60 intro/1//32/0/false/0 [ 18.06, -5.73, 5.23 ] 3
+column stomp_boss_mega_mungo 82 intro/1//30/0/false/0 [ 16.07, -6.03, 4.29 ] 3
+column stomp_boss_mega_mungo 90 intro/1//30/0/false/1 [ 15.27, -5.58, 4.76 ] 3
+column stomp_boss_mega_mungo 240 intro/1//28/0/false/1 [ 19.11, -9.67, 6.52 ] 2
+column stomp_boss_mega_mungo 260 intro/1//26/0/false/1 [ 18.73, -8.47, 6.29 ] 2
+column stomp_boss_mega_mungo 300 intro/1//26/0/false/1 [ 15.95, -9.04, 1.22 ] 2
+column stomp_boss_mega_mungo 324 intro/1//24/0/false/1 [ 19.64, -9.43, 3.49 ] 2
+column stomp_boss_mega_mungo 345 intro/2//22/0/false/0 [ 19.74, -8.88, 5.96 ] 2
+column stomp_boss_mega_mungo 470 intro/2//22/0/false/1 [ 14.99, -9.83, 5.59 ] 2
+column stomp_boss_mega_mungo 501 intro/2//20/0/false/1 [ 19.04, -10.5, 6.16 ] 2
+column stomp_boss_mega_mungo 523 intro/2//18/0/false/1 [ 19.95, -11.15, 3.83 ] 2
+column stomp_boss_mega_mungo 583 intro/2//16/0/false/1 [ 17.93, -16.6, -1.17 ] 1
+column stomp_boss_mega_mungo 600 intro/2//16/0/false/1 [ 15.57, -16.01, -1.42 ] 1
+column stomp_boss_mega_mungo 679 intro/2//14/0/false/1 [ 17.91, -9.78, -5.76 ] 1
+column stomp_boss_mega_mungo 690 intro/2//14/0/false/2 [ 17.26, -10.63, -5.24 ] 1
+column stomp_boss_mega_mungo 767 intro/2//12/0/false/2 [ 17.9, -9.8, -5.93 ] 1
+column stomp_boss_mega_mungo 900 intro/2//12/0/false/2 [ 15.22, -6.66, -4.92 ] 1
+column stomp_boss_mega_mungo 910 intro/2//12/0/false/3 [ 15.2, -6.8, -4.99 ] 1
+column stomp_boss_mega_mungo 941 intro/3//10/0/false/0 [ 17.67, -10.4, -6.34 ] 1
+column stomp_boss_mega_mungo 1012 intro/3//10/0/true/0 [ 15.9, -7.73, -6.16 ] 1
+column stomp_boss_mega_mungo 1118 intro/3//6/0/true/0 [ 17.46, -7.06, -6.93 ] 1
+column stomp_boss_mega_mungo 1140 intro/3//2/0/true/0 [ 15.2, -4.7, -4.98 ] 2
+column stomp_boss_mega_mungo 1162 intro/3//-2/0/true/0 [ 14.93, -6.03, -5.76 ] 2
+goal column stomp_boss_mega_mungo true [ 17.49955358648377, -9.19276838715316, -0.12499707253190911 ] [ 16.19694294577789, -8.672229112871285, -1.0429561752788548 ]
+win column stomp_boss_mega_mungo -2 1 2 3 intro false
+moon star_hollow_moon 0 intro/1//30/0/false/0 [ 14.62, 0.05, 6.71 ] 3
+moon star_hollow_moon 62 intro/1//28/0/false/0 [ 17.31, -6.36, 4.37 ] 3
+moon star_hollow_moon 90 intro/1//28/0/false/1 [ 14.76, -6.12, 0.8 ] 3
+moon star_hollow_moon 238 intro/1//26/0/false/1 [ 16.99, -5.65, 6.22 ] 3
+moon star_hollow_moon 300 intro/1//26/0/false/1 [ 14.58, -6.48, 1.16 ] 3
+moon star_hollow_moon 326 intro/1//24/0/false/1 [ 16.98, -7.06, 4.6 ] 3
+moon star_hollow_moon 349 intro/1//24/0/false/2 [ 14.43, -4.82, 5.83 ] 3
+moon star_hollow_moon 448 intro/1//22/0/false/2 [ 14.7, -7.55, 3.26 ] 3
+moon star_hollow_moon 600 intro/1//22/0/false/2 [ 13.85, -5.28, 10.74 ] 2
+moon star_hollow_moon 608 intro/1//22/0/false/3 [ 12.59, -5.69, 9.53 ] 2
+moon star_hollow_moon 679 intro/2//20/0/false/0 [ 14.71, -11.18, 4.12 ] 2
+moon star_hollow_moon 730 intro/2//20/0/true/0 [ 11.73, -7.41, 7.96 ] 2
+moon star_hollow_moon 867 intro/2//16/0/true/0 [ 13.84, -11.1, 4.27 ] 2
+moon star_hollow_moon 888 intro/2//12/0/true/0 [ 11.85, -9.45, 5.12 ] 2
+moon star_hollow_moon 900 intro/2//12/0/true/0 [ 11.64, -8.91, 6.4 ] 2
+moon star_hollow_moon 910 intro/3//8/0/false/0 [ 11.52, -8.28, 7.39 ] 2
+moon star_hollow_moon 1118 intro/3//6/0/false/0 [ 13.77, -7.55, 10.61 ] 2
+moon star_hollow_moon 1166 intro/3//6/0/false/1 [ 11.72, -5.64, 9.32 ] 2
+moon star_hollow_moon 1200 intro/3//6/0/false/1 [ 13.06, -10.24, 8.5 ] 2
+moon star_hollow_moon 1206 intro/3//4/0/false/1 [ 13.29, -10.84, 8.07 ] 2
+moon star_hollow_moon 1305 intro/3//2/0/false/1 [ 13.08, -7.64, 10.69 ] 2
+moon star_hollow_moon 1365 intro/3//2/0/false/2 [ 12, -7.3, 10 ] 2
+moon star_hollow_moon 1382 intro/3//0/0/false/2 [ 12.9, -9.76, 9.88 ] 2
+goal moon star_hollow_moon true [ 15.763759263440386, -5.684331520425905, 5.044033014383466 ] [ 14.535594198198226, -6.0523027021564895, 5.364525692619148 ]
+win moon star_hollow_moon 0 1 2 3 intro false
+column star_hollow_moon 0 intro/1//30/0/false/0 [ 14.62, 0.05, 6.71 ] 3
+column star_hollow_moon 60 intro/1//28/0/false/0 [ 18.07, -5.72, 5.2 ] 3
+column star_hollow_moon 82 intro/1//26/0/false/0 [ 16.56, -6.76, 2.51 ] 3
+column star_hollow_moon 90 intro/1//26/0/false/1 [ 15.93, -6.82, 1.47 ] 3
+column star_hollow_moon 236 intro/1//24/0/false/1 [ 17.46, -5.01, 6.87 ] 3
+column star_hollow_moon 258 intro/1//22/0/false/1 [ 15.88, -6.73, 4.35 ] 3
+column star_hollow_moon 300 intro/1//22/0/false/1 [ 15.89, -7.31, 1.89 ] 3
+column star_hollow_moon 324 intro/2//20/0/false/0 [ 18.2, -6.9, 5.18 ] 3
+column star_hollow_moon 446 intro/2//18/0/false/0 [ 16.95, -8.12, 5.45 ] 3
+column star_hollow_moon 470 intro/2//18/0/false/1 [ 15.84, -8.79, 2.26 ] 3
+column star_hollow_moon 500 intro/2//16/0/false/1 [ 19.53, -8.89, 4.1 ] 3
+column star_hollow_moon 523 intro/2//14/0/false/1 [ 19.38, -8.03, 6.69 ] 3
+column star_hollow_moon 600 intro/2//14/0/false/1 [ 16.03, -3.76, 8.78 ] 3
+column star_hollow_moon 676 intro/2//12/0/false/1 [ 17.37, -7.91, 7.04 ] 3
+column star_hollow_moon 690 intro/2//12/0/false/2 [ 16.34, -7.04, 7.62 ] 3
+column star_hollow_moon 765 intro/3//10/0/false/0 [ 16.89, 0.77, 8.26 ] 3
+column star_hollow_moon 900 intro/3//10/0/false/0 [ 13.41, -5.04, 8.73 ] 3
+column star_hollow_moon 941 intro/3//8/0/false/0 [ 15.98, -0.31, 9.85 ] 3
+column star_hollow_moon 1000 intro/3//8/0/false/1 [ 13.15, -2.17, 9.11 ] 3
+column star_hollow_moon 1117 intro/3//6/0/false/1 [ 15.22, -1.08, 10.97 ] 3
+column star_hollow_moon 1199 intro/3//6/0/false/2 [ 14.43, -4.1, 11.53 ] 3
+column star_hollow_moon 1200 intro/3//6/0/false/2 [ 14.49, -4.22, 11.56 ] 3
+column star_hollow_moon 1205 intro/3//4/0/false/2 [ 14.73, -4.81, 11.63 ] 3
+column star_hollow_moon 1381 intro/3//2/0/false/2 [ 14.11, -3.28, 12.39 ] 3
+column star_hollow_moon 1398 intro/3//2/0/false/3 [ 13.2, -5.27, 11.15 ] 3
+column star_hollow_moon 1481 intro/3//2/0/true/3 [ 13.52, -3.06, 12.3 ] 3
+column star_hollow_moon 1500 intro/3//2/0/true/3 [ 12.06, -0.85, 10.51 ] 3
+column star_hollow_moon 1557 intro/3//-2/0/true/3 [ 13.94, -1.74, 12.64 ] 3
+goal column star_hollow_moon true [ 15.946450413216755, -2.9238444230046574, 7.2083779321091495 ] [ 14.133187882475147, -2.870175282142029, 7.4987597572241045 ]
+win column star_hollow_moon -2 1 2 3 intro false
+moon stomp_boss_gridlock 0 intro/1//16/3/false/0 [ 14.62, 0.05, 6.71 ] 3
+moon stomp_boss_gridlock 101 intro/1//16/3/false/1 [ 15.74, -2.96, 4.51 ] 3
+moon stomp_boss_gridlock 248 intro/1//16/0/true/1 [ 18.79, 2.56, 0.16 ] 3
+moon stomp_boss_gridlock 258 intro/1//12/0/true/1 [ 17.83, 1.91, -0.04 ] 3
+moon stomp_boss_gridlock 280 intro/1//8/0/true/1 [ 15.66, 3.23, 0.53 ] 3
+moon stomp_boss_gridlock 300 intro/1//8/0/true/1 [ 15.67, 3.23, 0.38 ] 3
+moon stomp_boss_gridlock 303 intro/1//4/0/true/1 [ 15.7, 3.08, 0.06 ] 3
+moon stomp_boss_gridlock 326 intro/1//0/0/true/1 [ 18.75, 1.78, -2.12 ] 3
+goal moon stomp_boss_gridlock true [ 17.165376835887955, -1.769572922119737, 2.9100600947883843 ] [ 16.081716748096117, -1.2106289830721166, 1.8353104234576252 ]
+win moon stomp_boss_gridlock 0 1 intro false
+column stomp_boss_gridlock 0 intro/1//16/3/false/0 [ 14.62, 0.05, 6.71 ] 3
+column stomp_boss_gridlock 101 intro/1//16/3/false/1 [ 16.34, -3.61, 4.62 ] 3
+column stomp_boss_gridlock 248 intro/1//16/0/true/1 [ 18.63, -2.92, -4.58 ] 3
+column stomp_boss_gridlock 261 intro/1//12/0/true/1 [ 17.27, -2.53, -5.16 ] 3
+column stomp_boss_gridlock 282 intro/1//8/0/true/1 [ 15.24, -0.1, -4.87 ] 3
+column stomp_boss_gridlock 300 intro/1//8/0/true/1 [ 15.22, -0.48, -4.93 ] 3
+column stomp_boss_gridlock 304 intro/1//4/0/true/1 [ 15.44, -0.95, -5.01 ] 3
+column stomp_boss_gridlock 327 intro/1//0/0/true/1 [ 18.05, -3.61, -5.24 ] 3
+goal column stomp_boss_gridlock true [ 17.429044791283, -0.6804530211387624, 1.574292477287532 ] [ 16.863013117466632, -1.2977963857446972, 0.6618852763218968 ]
+win column stomp_boss_gridlock 0 1 intro false
+moon volt_midnight_express 0 intro/1//34/3/false/0 [ 10.5, 0.05, 12.19 ] 3
+moon volt_midnight_express 101 intro/1//34/3/false/1 [ 13.57, -5.63, 6.33 ] 3
+moon volt_midnight_express 249 intro/1//34/0/true/1 [ 17.5, -3.89, -6.56 ] 2
+moon volt_midnight_express 264 intro/1//30/0/true/1 [ 15.59, -2.54, -6.33 ] 2
+moon volt_midnight_express 285 intro/1//26/0/true/1 [ 14.96, -0.05, -5.67 ] 2
+moon volt_midnight_express 300 intro/1//26/0/true/1 [ 14.9, -0.77, -5.77 ] 2
+moon volt_midnight_express 307 intro/2//22/4/false/0 [ 15.63, -1.67, -6.11 ] 2
+moon volt_midnight_express 517 intro/2//22/0/true/0 [ 18.78, 0.74, 1.8 ] 2
+moon volt_midnight_express 521 intro/2//18/0/true/0 [ 18.32, 0.44, 2.04 ] 2
+moon volt_midnight_express 541 intro/2//14/0/true/0 [ 15.91, 0.52, 1.58 ] 2
+moon volt_midnight_express 566 intro/3//10/0/false/0 [ 15.89, 0.98, -1.61 ] 2
+moon volt_midnight_express 567 intro/3//10/5/false/0 [ 15.89, 0.89, -1.69 ] 2
+moon volt_midnight_express 600 intro/3//10/5/false/0 [ 18.08, -0.7, -4.82 ] 2
+moon volt_midnight_express 688 intro/3//11/5/false/0 [ 18.63, -2.43, -1.7 ] 2
+moon volt_midnight_express 723 intro/3//12/5/false/0 [ 15.86, -2.06, 0.37 ] 2
+moon volt_midnight_express 725 intro/3//13/5/false/0 [ 15.86, -2.08, 0.28 ] 2
+moon volt_midnight_express 768 intro/3//13/5/false/1 [ 18.15, -3.71, -3.05 ] 2
+moon volt_midnight_express 900 intro/3//13/5/false/1 [ 14.69, -6.26, 1.05 ] 1
+moon volt_midnight_express 901 intro/3//13/0/true/1 [ 14.64, -6.36, 1.14 ] 1
+moon volt_midnight_express 906 intro/3//9/0/true/1 [ 14.41, -6.75, 1.66 ] 1
+moon volt_midnight_express 942 intro/3//5/0/true/1 [ 17.17, -5.77, 5.57 ] 1
+moon volt_midnight_express 963 intro/3//1/0/true/1 [ 15.29, -3.57, 5.31 ] 1
+moon volt_midnight_express 985 intro/3//-3/0/true/1 [ 14.38, -5.3, 4.58 ] 1
+goal moon volt_midnight_express true [ 17.20205056243208, -3.191955820939984, -0.3884256488678831 ] [ 16.05047496539969, -3.0848405362259292, -0.18869041124374153 ]
+win moon volt_midnight_express -3 1 2 3 intro false
+column volt_midnight_express 0 intro/1//34/3/false/0 [ 10.5, 0.05, 12.19 ] 3
+column volt_midnight_express 101 intro/1//34/3/false/1 [ 14.62, -5.2, 6.5 ] 3
+column volt_midnight_express 249 intro/1//34/0/true/1 [ 18.84, -2.58, -3.71 ] 3
+column volt_midnight_express 261 intro/1//30/0/true/1 [ 17.58, -1.46, -4.51 ] 3
+column volt_midnight_express 283 intro/1//26/0/true/1 [ 15.54, 1.11, -3.83 ] 3
+column volt_midnight_express 300 intro/1//26/0/true/1 [ 15.49, 0.64, -3.99 ] 3
+column volt_midnight_express 305 intro/2//22/4/false/0 [ 15.89, 0.06, -4.24 ] 3
+column volt_midnight_express 456 intro/2//22/0/true/0 [ 14.99, 4.22, 5.58 ] 3
+column volt_midnight_express 468 intro/2//18/0/true/0 [ 14.55, 3.58, 6.65 ] 3
+column volt_midnight_express 502 intro/2//14/0/true/0 [ 18.66, 4.5, 7.44 ] 3
+column volt_midnight_express 525 intro/3//10/5/false/0 [ 19.36, 5.53, 5.07 ] 3
+column volt_midnight_express 600 intro/3//10/5/false/0 [ 18.19, 5.63, 4.41 ] 3
+column volt_midnight_express 666 intro/3//11/5/false/0 [ 13.67, 4.77, 11.74 ] 3
+column volt_midnight_express 795 intro/3//11/5/false/1 [ 13.49, 1.06, 8.6 ] 2
+column volt_midnight_express 868 intro/3//12/5/false/1 [ 15.5, -6.58, 5.56 ] 1
+column volt_midnight_express 900 intro/3//12/5/false/1 [ 15.45, -4.73, 4.15 ] 1
+column volt_midnight_express 922 intro/3//12/0/true/1 [ 15.71, -5.89, 5.56 ] 1
+column volt_midnight_express 942 intro/3//8/0/true/1 [ 16.92, -6.14, 8.66 ] 1
+column volt_midnight_express 964 intro/3//4/0/true/1 [ 14.22, -5.8, 9.01 ] 1
+column volt_midnight_express 985 intro/3//0/0/true/1 [ 14.39, -6.19, 6.99 ] 1
+goal column volt_midnight_express true [ 15.808779785090582, 0.2625964354698871, 7.505496323822568 ] [ 14.772385288549884, -0.5540586573629529, 6.992920320725265 ]
+win column volt_midnight_express 0 1 2 3 intro false

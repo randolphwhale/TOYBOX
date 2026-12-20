@@ -1,0 +1,15 @@
+chromium 151.0.7922.34 {"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","gpuLost":false,"width":900,"height":540} ride
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForEvent: Timeout 90000ms exceeded while waiting for event "filechooser"
+=========================== logs ===========================
+waiting for event "filechooser"
+============================================================
+    at /workspace/Toybox/final40/toybox/dev/qa/view40Import.mjs:49:18 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3

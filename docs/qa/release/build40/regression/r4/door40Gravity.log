@@ -1,0 +1,25 @@
+PASS down 90 Interact return with crate
+PASS down 90 Up return with crate
+PASS down 37 Interact return with crate
+PASS down 37 Up return with crate
+PASS up 90 Interact return with crate
+PASS up 90 Up return with crate
+PASS up 37 Interact return with crate
+PASS up 37 Up return with crate
+PASS left 90 Interact return with crate
+PASS left 90 Up return with crate
+PASS left 37 Interact return with crate
+PASS left 37 Up return with crate
+PASS right 90 Interact return with crate
+PASS right 90 Up return with crate
+PASS right 37 Interact return with crate
+PASS right 37 Up return with crate
+PASS front 90 Interact return with crate
+PASS front 90 Up return with crate
+PASS front 37 Interact return with crate
+PASS front 37 Up return with crate
+PASS back 90 Interact return with crate
+PASS back 90 Up return with crate
+PASS back 37 Interact return with crate
+PASS back 37 Up return with crate
+24 passed, 0 failed

@@ -1,0 +1,67 @@
+PASS remap at first visible ladder frame
+PASS close upgrade bench
+PASS armed net th
+PASS armed net km
+PASS rebound slide spin jump and drop
+PASS maker disabled
+PASS thin wall
+PASS thick deck
+PASS holds
+PASS ladder side leap KeyA
+PASS ladder side leap KeyD
+PASS ladder jump at edge
+PASS ladder lower from deck
+PASS ladder low headroom
+PASS ladder loses deck
+PASS climb_net side leap KeyA
+PASS climb_net side leap KeyD
+PASS climb_net jump at edge
+PASS climb_net lower from deck
+PASS climb_net low headroom
+PASS climb_net loses deck
+PASS ladder yaw 0
+PASS ladder yaw 37
+PASS ladder yaw 90
+PASS ladder yaw 180
+PASS ladder yaw 270
+PASS ladder lift
+PASS ladder shift
+PASS ladder pivot
+PASS climb_net yaw 0
+PASS climb_net yaw 37
+PASS climb_net yaw 90
+PASS climb_net yaw 180
+PASS climb_net yaw 270
+PASS climb_net lift
+PASS climb_net shift
+PASS climb_net pivot
+PASS climb_pole yaw 0
+PASS climb_pole yaw 37
+PASS climb_pole yaw 90
+PASS climb_pole yaw 180
+PASS climb_pole yaw 270
+PASS climb_pole lift
+PASS climb_pole shift
+PASS climb_pole pivot
+PASS launch while balancing
+PASS bars release
+PASS rope release
+FAIL ladder flag and coin missing or repeated flag entry [] at file:///workspace/Toybox/toybox/dev/qa/grip40.mjs:136:3
+FAIL ladder lava true Expected values to be strictly equal:
+
+3 !== 2
+ 
+PASS ladder lava false
+FAIL climb_net flag and coin missing or repeated flag entry [] at file:///workspace/Toybox/toybox/dev/qa/grip40.mjs:136:3
+FAIL climb_net lava true Expected values to be strictly equal:
+
+3 !== 2
+ 
+PASS climb_net lava false
+FAIL climb_pole flag and coin missing or repeated flag entry [] at file:///workspace/Toybox/toybox/dev/qa/grip40.mjs:136:3
+FAIL climb_pole lava true Expected values to be strictly equal:
+
+3 !== 2
+ 
+PASS climb_pole lava false
+Grip controls and edge cases 51 passed 6 failed

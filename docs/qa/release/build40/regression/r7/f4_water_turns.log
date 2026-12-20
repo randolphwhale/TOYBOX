@@ -1,0 +1,53 @@
+1. Turns winds every preset that can wind
+  PASS arch: turns 1,2,3,5,8 -> humps  (got 1,2,3,5,8 want 1,2,3,5,8)
+  PASS scurve: turns 1,2,3,5,8 -> side-to-side waves  (got 1,2,3,5,8 want 1,2,3,5,8)
+  PASS loop: turns 1,2,3,5,8 -> loops in a row  (got 1,2,3,5,8 want 1,2,3,5,8)
+  PASS spiral: turns 1,2,3,5,8 -> full circles  (got 1,2,3,5,8 want 1,2,3,5,8)
+  PASS zigzag: turns 1,2,3,5,8 -> corners  (got 1,2,3,5,8 want 1,2,3,5,8)
+2. coils / loops stay apart (more turns always look like more turns)
+  PASS spiral turns 2 thickness 0.6: neighbouring coils clear of each other  (closest 2.00 m vs tube diameter 1.20)
+  PASS spiral turns 2 thickness 1.6: neighbouring coils clear of each other  (closest 3.66 m vs tube diameter 3.20)
+  PASS spiral turns 2 thickness 4: neighbouring coils clear of each other  (closest 8.93 m vs tube diameter 8.00)
+  PASS spiral turns 6 thickness 0.6: neighbouring coils clear of each other  (closest 1.38 m vs tube diameter 1.20)
+  PASS spiral turns 6 thickness 1.6: neighbouring coils clear of each other  (closest 3.67 m vs tube diameter 3.20)
+  PASS spiral turns 6 thickness 4: neighbouring coils clear of each other  (closest 8.94 m vs tube diameter 8.00)
+  PASS spiral turns 20 thickness 0.6: neighbouring coils clear of each other  (closest 1.41 m vs tube diameter 1.20)
+  PASS spiral turns 20 thickness 1.6: neighbouring coils clear of each other  (closest 3.68 m vs tube diameter 3.20)
+  PASS spiral turns 20 thickness 4: neighbouring coils clear of each other  (closest 8.94 m vs tube diameter 8.00)
+  PASS spiral turns 40 thickness 0.6: neighbouring coils clear of each other  (closest 1.38 m vs tube diameter 1.20)
+  PASS spiral turns 40 thickness 1.6: neighbouring coils clear of each other  (closest 3.68 m vs tube diameter 3.20)
+  PASS spiral turns 40 thickness 4: neighbouring coils clear of each other  (closest 8.93 m vs tube diameter 8.00)
+  PASS loop turns 2 thickness 0.6: neighbouring coils clear of each other  (closest 2.32 m vs tube diameter 1.20)
+  PASS loop turns 2 thickness 1.6: neighbouring coils clear of each other  (closest 3.44 m vs tube diameter 3.20)
+  PASS loop turns 2 thickness 4: neighbouring coils clear of each other  (closest 8.61 m vs tube diameter 8.00)
+  PASS loop turns 6 thickness 0.6: neighbouring coils clear of each other  (closest 2.32 m vs tube diameter 1.20)
+  PASS loop turns 6 thickness 1.6: neighbouring coils clear of each other  (closest 3.44 m vs tube diameter 3.20)
+  PASS loop turns 6 thickness 4: neighbouring coils clear of each other  (closest 8.61 m vs tube diameter 8.00)
+  PASS loop turns 20 thickness 0.6: neighbouring coils clear of each other  (closest 2.32 m vs tube diameter 1.20)
+  PASS loop turns 20 thickness 1.6: neighbouring coils clear of each other  (closest 3.44 m vs tube diameter 3.20)
+  PASS loop turns 20 thickness 4: neighbouring coils clear of each other  (closest 8.62 m vs tube diameter 8.00)
+  PASS loop turns 40 thickness 0.6: neighbouring coils clear of each other  (closest 2.32 m vs tube diameter 1.20)
+  PASS loop turns 40 thickness 1.6: neighbouring coils clear of each other  (closest 3.45 m vs tube diameter 3.20)
+  PASS loop turns 40 thickness 4: neighbouring coils clear of each other  (closest 8.62 m vs tube diameter 8.00)
+3. the swim volume follows the path; mesh and colliders build at the extremes
+  PASS spiral turns 1: builds (49 swim spheres)  (size 15.2 x 7.2 x 15.2)
+  PASS spiral turns 6: builds (261 swim spheres)  (size 15.2 x 25.3 x 15.2)
+  PASS spiral turns 40: builds (986 swim spheres)  (size 15.2 x 150.4 x 15.2)
+  PASS arch turns 4: builds (45 swim spheres)  (size 3.2 x 7.2 x 15.2)
+  PASS loop turns 3: builds (104 swim spheres)  (size 14.3 x 10.2 x 17.6)
+  PASS scurve turns 5: builds (70 swim spheres)  (size 8.5 x 7.2 x 15.2)
+  PASS zigzag turns 7: builds (48 swim spheres)  (size 7.5 x 7.2 x 15.2)
+  PASS spiral: more turns = a taller tower (rise grows with the coils)  (height 7.2 -> 25.3 m)
+4. props panel: the Turns row shows only where it acts; the tip explains it
+  PASS Turns row shown for arch
+  PASS Turns row hidden for straight
+  PASS Turns row shown for scurve
+  PASS Turns row shown for loop
+  PASS Turns row hidden for ring
+  PASS Turns row shown for spiral
+  PASS Turns row shown for zigzag
+  PASS Turns row hidden for custom
+  PASS tip names what Turns does for each path
+  PASS default tube is still a single arch
+
+[f4_water_turns] PASS: 47 passed, 0 failed
