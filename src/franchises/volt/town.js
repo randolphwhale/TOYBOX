@@ -106,14 +106,28 @@ export const LEGENDS = [
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 const F = (o) => defineFurniture('volt', { set: 'neon', accent: 0xff2fa8, ...o, tags: ['volt', 'neon loft', ...(o.tags || [])] });
 export const FURNITURE = [
-  F({ id: 'volt_capsule_bed', label: 'Capsule Bed', size: [1.2, 1.2, 2.2], layer: 'floor', verb: 'sleep', price: 2400, desc: 'A glowing sleep pod with a sliding glass hood: sleep in the city\'s smallest, coziest room',
+  F({ id: 'volt_capsule_bed', label: 'Capsule Bed', size: [1.2, 1.2, 2.2], layer: 'floor', verb: 'sleep', price: 2400, desc: 'A glowing sleep pod with a glass hood. Sleep in the city\'s smallest, coziest room',
     build: (kit) => { const g = kit.group(); g.add(kit.roundedBox(1.2, 0.5, 2.2, 0.12, C.dark)); g.add(at(kit.roundedBox(1.1, 0.12, 2.0, 0.05, C.light), 0, 0.5, 0)); const hood = kit.roundedBox(1.15, 0.6, 1.4, 0.25, ghostM(kit, 'cyan', 0.25)); hood.position.set(0, 0.6, 0.35); hood.castShadow = false; g.add(hood);
       g.add(at(kit.box(1.22, 0.05, 2.22, glowM(kit, 'magenta', 0.8)), 0, 0.45, 0)); return g; } }),
-  F({ id: 'volt_turntable_deck', label: 'Turntable Deck', size: [1.4, 1.0, 0.7], layer: 'floor', verb: 'music', price: 2800, top: 0.95, desc: 'Two turntables and a mixer on a stand: plays back every Mixtape you have collected',
-    build: (kit) => { const g = kit.group(); g.add(kit.box(1.4, 0.9, 0.7, C.asphalt)); for (const x of [-0.38, 0.38]) { g.add(at(kit.cyl(0.26, 0.26, 0.04, C.dark, 20), x, 0.9, 0)); g.add(at(kit.cyl(0.05, 0.05, 0.06, glowM(kit, 'cyan'), 8), x, 0.92, 0)); } g.add(at(kit.box(0.2, 0.05, 0.4, glowM(kit, 'magenta', 0.8)), 0, 0.9, 0)); return g; } }),
-  F({ id: 'volt_skate_rack', label: 'Skate Rack', size: [1.6, 1.4, 0.3], layer: 'wall', verb: 'display', price: 1500, desc: 'A wall rack of neon-edged skateboards: shows off every board you have earned',
-    build: (kit) => { const g = kit.group(); g.add(kit.box(1.6, 0.06, 0.1, C.dark)); g.add(at(kit.box(1.6, 0.06, 0.1, C.dark), 0, 1.3, 0)); ['magenta', 'cyan', 'acid', 'violet'].forEach((c, i) => { const d = kit.roundedBox(0.28, 1.2, 0.05, 0.12, glowM(kit, c, 0.5)); d.position.set(-0.6 + i * 0.4, 0.08, 0.1); g.add(d); }); return g; } }),
+  F({ id: 'volt_turntable_deck', label: 'Turntable Deck', size: [1.4, 1.0, 0.7], layer: 'floor', verb: 'music', price: 2800, top: 0.95, desc: 'Play a saved song or collect up to three Mixtapes for new mixes',
+    build: (kit) => { const g = kit.group(); g.add(kit.box(1.4, 0.9, 0.7, C.asphalt)); for(const x of [-.38,.38]){
+        const platter=kit.group();platter.name='animDeck';platter.position.set(x,.9,0);
+        platter.add(kit.cyl(.26,.26,.038,C.dark,20));
+        platter.add(at(kit.cyl(.06,.06,.009,glowM(kit,'cyan'),12),0,.038,0));
+        platter.add(at(kit.box(.079,.006,.028,C.magenta),.173,.039,0));
+        g.add(platter);
+      } g.add(at(kit.box(0.2, 0.05, 0.4, glowM(kit, 'magenta', 0.8)), 0, 0.9, 0)); return g; } }),
+  F({ id: 'volt_skate_rack', label: 'Skate Rack', size: [1.6, 1.4, 0.3], layer: 'wall', verb: 'display', price: 1500, desc: 'A rack of neon city skateboards with trucks, wheels and accent paint',
+    build: (kit) => { const g = kit.group(); g.add(kit.box(1.6, 0.06, 0.1, C.dark)); g.add(at(kit.box(1.6, 0.06, 0.1, C.dark), 0, 1.3, 0)); ['magenta', 'cyan', 'acid', 'violet'].forEach((c, i) => { const d = kit.roundedBox(0.28, 1.2, 0.05, 0.12, glowM(kit, c, 0.5)); const x=-.6+i*.4;d.position.set(x,.071,.066);g.add(d);
+      for(const y of [.241,1.04]){
+        g.add(at(kit.box(.247,.022,.027,C.dark),x,y,.103));
+        for(const a of [-1,1])g.add(at(kit.cyl(.044,.044,.04,C.light,10),x+a*.111+.02,y,.114,0,0,Math.PI/2));
+      } }); return g; } }),
   F({ id: 'volt_vending_buddy', label: 'Vending Buddy', size: [0.9, 1.9, 0.8], layer: 'floor', verb: 'shop', price: 3200, desc: 'A friendly little vending machine with a screen face: it dispenses one free snack a day',
     build: (kit) => { const g = kit.group(); g.add(kit.roundedBox(0.9, 1.9, 0.8, 0.08, C.red)); g.add(at(kit.box(0.6, 1.0, 0.05, ghostM(kit, 'cyan', 0.4)), -0.08, 0.7, 0.41)); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g.add(at(kit.box(0.12, 0.12, 0.06, [C.acid, C.magenta, C.orange][(r + c) % 3]), -0.26 + c * 0.18, 0.85 + r * 0.28, 0.36));
-      g.add(at(kit.box(0.14, 0.4, 0.05, C.dark), 0.33, 1.1, 0.41)); g.add(at(kit.box(0.5, 0.14, 0.05, C.dark), -0.08, 0.3, 0.41)); return g; } }),
+      g.add(at(kit.box(0.14, 0.4, 0.05, C.dark), 0.33, 1.1, 0.41)); g.add(at(kit.box(0.5, 0.14, 0.05, C.dark), -0.08, 0.3, 0.41));
+      for(const a of [-1,1])g.add(at(kit.box(.076,.084,.019,C.dark),-.081+a*.113,1.517,.437));
+      g.add(at(kit.box(.129,.025,.019,C.dark),-.081,1.464,.438));
+      const gift=kit.group();gift.name='animSnack';gift.position.set(-.08,.228,.44);g.add(gift);
+      gift.add(kit.roundedBox(.196,.088,.068,.026,C.orange)); return g; } }),
 ].filter(Boolean);

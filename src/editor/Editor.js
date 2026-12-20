@@ -15,6 +15,7 @@ import { EditorUI } from './EditorUI.js';
 import { isTyping, propSpec, h, esc } from './dom.js';
 import { icon } from './icons.js';
 import { registerPanel } from './panels/registry.js';
+import { identifyHomes } from '../parts/homePlan.js';
 import { partGroups, plainProps } from '../core/LevelStore.js';
 import { STAR_TYPES } from '../game/GameProject.js';
 import { brushMethods } from './Brushes.js';
@@ -424,6 +425,7 @@ export class Editor {
   // "saved forever" parts (def.persistId e.g. bonus_star, STAR_TYPES) get their own $pid inside the undoable add; any part that already
   // carries a $pid keeps it only while it is unique (copies, pastes and stamps get fresh ones, so two coins never share a save slot)
   _withPids(parts) {
+    parts = identifyHomes(parts, this.store.parts);
     let used = null;
     return parts.map((p) => {
       const cur = p.props?.$pid; const has = cur != null && cur !== '';

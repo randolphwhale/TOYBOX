@@ -6,19 +6,34 @@
 //   layout and can be moved); after that the saved layout wins. Placed pieces are real entities (ctx.spawn('home_f_<id>')).
 // Decorate mode (interact inside a zone, or the plot sign): a top-down camera over the zone, the world keeps running, the hero waits.
 //   Hand = the piece you are placing (from Storage, or picked up from the room). Grid snap 0.5 m and 90 degree turns; hold
-//   tiptoe for free placement (5 cm, 15 degrees). Layers: rug (under everything), floor, surface (stacks on tables / desks /
+//   tiptoe for fine placement (10 cm steps, 15 degrees). Layers: rug (under everything), floor, surface (stacks on tables / desks /
 //   counters, anything with a top), wall (room walls or the plot fence), ceiling (rooms). Finishes (w:*) repaint walls / floors.
 //   Undo / redo (40 steps, whole-zone snapshots incl. storage). Keyboard: menu directions move the cursor, confirm places /
 //   picks up, tab keys turn, page keys pick from Storage, alt1 undo, alt2 picks up / puts away, back leaves. Mouse: point,
 //   left-click place / pick up, right-click pick up / put away, wheel turns.
 import * as THREE from 'three';
 import { FURNITURE, furn } from '../../parts/kit_home.js';
+import {mechanism} from './mechanisms.js';
+import {roomRide,ridePrompt} from './rides.js';
+import {landing} from './landing.js';
+import {planLayout} from './arrangements.js';
+import {furnitureMotion} from './furnitureMotion.js';
 import { buildFurniture } from './models/furniture.js';
-import { finishMat, finishInfo, metreUV } from './finishes.js';
+import { finishMat, metreUV } from './finishes.js';
 import { roomDims, ROOM_T } from './meshes.js';
 import { FISH, BUGS, itemInfo, timeMatches, weatherMatches, HABITAT_LABEL } from './data/nature.js';
 import { fishMesh, bugMesh } from './models/critters.js';
 import { createDecorUi } from '../../ui/home/decorui.js';
+import { stations } from './stations.js';
+import { attachFair } from './fair.js';
+import { roomLight } from './lighting.js';
+import { attachMusic } from './roomMusic.js';
+import { attachComfort } from './comfort.js';
+import { attachEditing } from './editRoom.js';
+import { contains, currentBounds, displaced, fp, measure, recBox, supports } from './layout.js';
+import { makeStorage, prepareRecord, recordFromEntity } from './storage.js';
+import { attachStructures } from './structure.js';
+import { attachRoomData, decorBusy } from './roomState.js';
 import { consumePress } from '../../play/Input.js';
 
 const P = (ent) => ent?.part?.props || {};
@@ -26,10 +41,9 @@ const num = (ent, k, d, lo = -Infinity, hi = Infinity) => { const v = Number(P(e
 const str = (ent, k, d) => (typeof P(ent)[k] === 'string' && P(ent)[k] ? P(ent)[k] : d);
 const DEG = Math.PI / 180;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
-const UNDO_MAX = 40;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const snap = (v, s) => Math.round(v / s) * s;
-const wrapDeg = (a) => ((Math.round(a) % 360) + 360) % 360;
+
 
 // starter layouts (zone-local, plot origin centre): [fid, x, z, yawDeg]
 const LAYOUTS = {
@@ -50,6 +64,8 @@ export function attachDecor(H) {
   const player = () => { const p = ctx.player; return p && !p.dead ? p : null; };
 
   // ================================================================== zones
+  const views=attachStructures(H,D);
+  const bag=makeStorage(H,D);
   const zones = new Map(); // key -> zone
   const uniqueKey = (name) => { let k = name, i = 2; while (zones.has(k)) k = name + ' #' + i++; return k; };
   function makeZone(kind, ent, c) {
@@ -60,39 +76,88 @@ export function attachDecor(H) {
       W: isRoom ? dims.W - 2 * ROOM_T : num(ent, 'w', 12, 4, 32), D: isRoom ? dims.D - 2 * ROOM_T : num(ent, 'd', 10, 4, 32),
       H: isRoom ? dims.H : 0, floorY: isRoom ? 0.2 : 0.02, fence: !isRoom && P(ent).fence !== false, cut: isRoom ? dims.cut : true, door: isRoom ? dims.door : 'front',
       get yaw() { return ent.yaw || 0; },
-      data() { return home.plots[z.key] || (home.plots[z.key] = { items: [], wall: null, floor: null }); },
       toLocal(v, out = { x: 0, z: 0 }) { const dx = v.x - ent.pos.x, dz = v.z - ent.pos.z, c0 = Math.cos(-z.yaw), s0 = Math.sin(-z.yaw); out.x = dx * c0 + dz * s0; out.z = -dx * s0 + dz * c0; return out; },
       toWorld(x, y, zz, out = new THREE.Vector3()) { const c0 = Math.cos(z.yaw), s0 = Math.sin(z.yaw); return out.set(ent.pos.x + x * c0 + zz * s0, ent.pos.y + y, ent.pos.z - x * s0 + zz * c0); },
       contains(v, pad = 0) { const l = z.toLocal(v); return Math.abs(l.x) <= z.W / 2 + pad && Math.abs(l.z) <= z.D / 2 + pad && v.y > ent.pos.y - 1.5 && v.y < ent.pos.y + Math.max(4, z.H + 1); },
       area() { return z.W * z.D; },
     };
-    if(ent.part.type.startsWith('home_house_') && P(ent).independent!==false){
-      const storageKey = '@house/'+(ctx.gameInfo?.levelId||ctx.level?.name||'')+'/'+ent.part.id;
-      z.data=()=>home.plots[storageKey] ||= {items:[],wall:null,floor:null};
-      z.storageKey=storageKey;
-    }
+    attachRoomData(ctx,home,z,str(ent,'name',isRoom?'Room':'My Plot'));
     zones.set(z.key, z);
     return z;
   }
   D.zones = () => [...zones.values()];
-  D.zoneAt = (pos) => { let best = null; for (const z of zones.values()) if (z.contains(pos) && (!best || z.area() < best.area())) best = z; return best; };
-  D.placedCount = () => { let n = 0; for (const z of zones.values()) n += z.data().items.length; return n; };
-  D.isPlaced = (fid) => { for (const z of zones.values()) if (z.data().items.some((r) => r[0] === fid)) return true; return false; };
-  D.catalogue = () => { const plot = H.first('plot'); const sets = plot ? str(plot.ent, 'sets', 'all') : 'all'; if (sets === 'all') return FURNITURE; const ok = new Set(sets.split(',').map((s) => s.trim()).concat('base')); return FURNITURE.filter((f) => ok.has(f.set)); };
-  D.freeMode = () => { if(D.zone?.ent.part.type.startsWith('home_house_')) return str(D.zone.ent,'furniture','free')==='free'; const plot = H.first('plot'); return !!plot && str(plot.ent, 'furniture', 'owned') === 'free'; };
-  D.maxItems = () => { const plot = H.first('plot'); return plot ? num(plot.ent, 'maxItems', 80, 5, 200) : 80; };
+  D.zoneAt = (pos) => { let best = null; for (const z of zones.values()) if (!z.ent.inactive && z.ent.alive!==false && z.contains(pos) && (z.kind!=='room'||pos.y<z.ent.pos.y+z.floorY+z.H) && (!best || (z.kind==='room'&&best.kind!=='room') || (z.kind===best.kind&&z.area()<best.area()))) best = z; return best; };
+  D.placedCount=()=>{
+    let n=0;const seen=new Set();
+    for(const z of zones.values()){
+      if(!z.started||z.asleep||seen.has(z.storageKey))continue;
+      n+=z.live.length;seen.add(z.storageKey);
+    }
+    return n;
+  };
+  D.isPlaced = (fid) => { for (const z of zones.values()) if (z.live.some(({rec})=>rec[0]===fid)) return true; return false; };
+  D.catalogue=()=>{
+    const plot=D.zone?.kind==='plot'?D.zone.c:H.first('plot');
+    const room=D.zone?.kind==='room'?str(D.zone.ent,'sets','plot'):'plot';
+    const sets=(room==='plot'?str(plot?.ent,'sets','all'):room).toLowerCase();
+    if(sets==='all')return FURNITURE;
+    const ok=new Set(sets.split(',').map(s=>s.trim()).concat('base'));
+    return FURNITURE.filter(f=>ok.has(f.set));
+  };
+  D.freeMode=()=>{
+    const z=D.zone;
+    if(z?.ent.part.type.startsWith('home_house_'))return str(z.ent,'furniture','free')==='free';
+    if(z?.kind==='room'&&['free','owned'].includes(P(z.ent).furniture))return P(z.ent).furniture==='free';
+    const plot=z?.kind==='plot'?z.c:H.first('plot');
+    return !!plot&&str(plot.ent,'furniture','owned')==='free';
+  };
+  D.maxItems=(z=D.zone)=>{
+    const local=z&&num(z.ent,'maxItems',0,0,200);
+    return Math.floor(local||num(H.first('plot')?.ent,'maxItems',80,5,200));
+  };
 
   // ---- spawning a zone's layout
   function spawnRec(z, rec) {
     const [fid, x, y, zz, yawD, , variant] = rec; const f = furn(fid); if (!f) return null;
     const pos = z.toWorld(x, y, zz);
-    const e = ctx.spawn?.(f.part, { pos: [pos.x, pos.y, pos.z], yaw: (z.yaw / DEG) + (yawD || 0), props: { variant: variant | 0, placed: z.key, song:rec[7] || '' } });
-    if (e) z.live.push({ rec, ent: e });
+    const old=!rec[8]?.uid;
+    const meta=prepareRecord(home,rec);
+    const e=ctx.spawn?.(f.part,{pos:pos.toArray(),yaw:z.yaw/DEG+(yawD||0),scale:meta.scale,
+      props:{...meta.props,variant:variant|0,placed:z.key,song:rec[7]||''}});
+    if(e){
+      if(e.c){
+        e.c.record=rec;e.c.zone=z;
+        // Carry forward a daily gift already claimed in a legacy layout.
+        if(old)for(const suffix of ['','sit','prize']){
+          const legacy=spotKey(e.c)+suffix;
+          if(home.daily[legacy]===H.day)home.daily[itemKey(e.c)+suffix]=H.day;
+        }
+      }
+      // An arrangement can be accepted or undone between two draws. Raycast
+      // the new furniture at its room position even before the next render.
+      e.object3D?.updateWorldMatrix(true,true);
+      z.live.push({rec,ent:e});
+    }
     return e;
   }
   function clearLive(z) { for (const l of z.live) { try { ctx.despawn?.(l.ent); } catch (e) {} } z.live.length = 0; }
-  function rebuild(z) { clearLive(z); for (const rec of z.data().items) spawnRec(z, rec); applyFinish(z); }
+  function rebuild(z){
+    clearLive(z);
+    const skip=new Set(displaced(z));
+    for(const r of z.data().items)if(!skip.has(r))spawnRec(z,r);
+    applyFinish(z);
+  }
+  function dropLive(z,rec){
+    const i=z.live.findIndex(l=>l.rec===rec);
+    if(i>=0){ctx.despawn?.(z.live[i].ent);z.live.splice(i,1);}
+  }
   D.rebuild = rebuild;
+  function zoneTick(z){
+    if(!z.started&&H.started)begin(z);
+    if(!z.started)return;
+    if(z.ent.inactive&&!z.asleep){clearLive(z);z.asleep=true;if(z.ground)z.ground.visible=false;}
+    if(!z.ent.inactive&&z.asleep){rebuild(z);z.asleep=false;}
+  }
   // adopt editor-placed furniture inside the zone (first run) or hide it (the saved layout wins)
   function adopt(z, first) {
     const out = [];
@@ -100,21 +165,35 @@ export function attachDecor(H) {
       const e = c.ent; if (!e || e.part?.props?.placed || e.alive === false || !e.part || e.part.spawned) continue;
       if (D.zoneAt(e.pos) !== z) continue;
       const f = c.f; if (!f) continue;
-      if (first) { const l = z.toLocal(e.pos); out.push([f.id, round2(l.x), round2(e.pos.y - z.ent.pos.y), round2(l.z), wrapDeg(((e.yaw || 0) - z.yaw) / DEG), f.layer, num(e, 'variant', 0, 0, 2) | 0, str(e,'song','')]); }
+      // Hidden pieces and movers belong to the level's event system.
+      if(e.inactive||P(e).$motion||P(e).$hidden||e._motion)continue;
+      if(first)out.push(recordFromEntity(home,f,e,z));
       ctx.despawn?.(e);
     }
     return out;
   }
-  const round2 = (v) => Math.round(v * 100) / 100;
   function begin(z) {
-    const first = !home.plots[z.storageKey || z.key];
+    if(z.started||z.ent.alive===false||z.ent.inactive)return;
+    z.started=true;views.refresh();
+    const first = !Object.hasOwn(home.plots,z.storageKey);
     const d = z.data();
     const adopted = P(z.ent).adopt === false ? [] : adopt(z, first);
     if (first) {
       d.items = adopted;
-      const lay = LAYOUTS[str(z.ent,'layout',z.ent.part.type==='home_house_bakery'?'bakery':'none')];
-      if (lay && !adopted.length) for (const [fid, x, zz, yawD, onTop] of lay) { const f = furn(fid); if (!f || Math.abs(x) > z.W / 2 - 0.3 || Math.abs(zz) > z.D / 2 - 0.3) continue; let y = z.floorY; if (onTop) { const under = d.items.find((r) => furn(r[0])?.top > 0 && Math.abs(r[1] - x) < 0.5 && Math.abs(r[3] - zz) < 0.5); if (under) y = under[2] + furn(under[0]).top; } d.items.push([fid, x, y, zz, yawD, f.layer, 0]); }
+      const name=str(z.ent,'layout',z.ent.part.type==='home_house_bakery'?'bakery':'none');
+      if(Object.hasOwn(LAYOUTS,name)&&!adopted.length){
+        const plan=planLayout(z,name,LAYOUTS[name],{zones:D.zones(),limit:D.maxItems(z)});
+        if(plan.records)d.items=plan.records;
+        if(plan.storage?.length){
+          d.storage=plan.storage;
+          for(const r of d.storage)prepareRecord(home,r);
+          d.firstStored=d.storage.length;
+        }
+      }
     }
+    if(Array.isArray(d.held)&&D.zone?.storageKey!==z.storageKey){d.items.push(...d.held);delete d.held;}
+    if(!d.bounds)d.bounds=currentBounds(z);
+    if(!displaced(z).length)d.bounds=currentBounds(z);
     rebuild(z);
   }
 
@@ -123,7 +202,17 @@ export function attachDecor(H) {
     const d = z.data();
     if (z.kind === 'room') {
       const wall = d.wall || str(z.ent, 'wall', 'wall_cream'), floor = d.floor || str(z.ent, 'floor', 'floor_oak');
-      z.ent.object3D?.traverse?.((m) => { if (m.isMesh && m.userData.fin) { const face=P(z.ent)['wall_'+m.userData.side]; const want = finishMat(m.userData.fin === 'wall' ? (!d.wall && face && face!=='inherit' ? face : wall) : floor); if (m.material !== want) m.material = want; } });
+      for(const e of z.structures||[z.ent])e.object3D?.traverse(m=>{
+        if(!m.isMesh||!m.userData.fin)return;
+        const side=m.userData.side;
+        const face=P(z.ent)['wall_'+side];
+        const module=P(e).inside;
+        const fallback=module&&module!=='none'?module:face&&face!=='inherit'?face:wall;
+        const paper=d.faces?.[side]||d.wall||fallback;
+        const bare=m.userData.plaster!=null&&!d.faces?.[side]&&!d.wall;
+        const want=bare?kit.mat(m.userData.plaster):finishMat(m.userData.fin==='wall'?paper:floor);
+        if(m.material!==want)m.material=want;
+      });
     } else {
       if (z.ground) { unscene(z.ground); z.ground.geometry.dispose(); z.ground = null; }
       if (!d.floor) return;
@@ -164,60 +253,52 @@ export function attachDecor(H) {
       },
       dispose() { clearLive(z); if (z.ground) unscene(z.ground); zones.delete(z.key); },
     };
-    z.c = c;
+    z.c=c;
+    // Every plot owns furniture. Only the lead plot sets the clock, tools
+    // and starting wallet.
+    c.tick=()=>zoneTick(z);
+    H.onStart.push(()=>{if(H.first('plot')!==c)begin(z);});
     return c;
   };
   H.factories.room = (ent) => {
-    const z = makeZone('room', ent, null);
-    const roof=ent.object3D?.getObjectByName('house:roof');
-    const front=ent.object3D?.getObjectByName('house:front');
-    const c = {
-      zone: z,
-      tick: !roof ? null : () => {
-        const pl=player();
-        const cut=(D.active && D.zone===z) || (P(ent).cutRoof!==false && pl && z.contains(pl.pos,.3) && pl.pos.y < ent.pos.y+3.2);
-        roof.visible=!cut;
-        if(front)front.visible=!cut;
+    const z=makeZone('room',ent,null);
+    const view=views.add(z);
+    const c={
+      zone:z,
+      tick(dt){
+        zoneTick(z);
+        view.tick(dt);
       },
-      interact: { range: 99, priority: 1.7, ambient: true, pos: () => player()?.pos || ent.pos, when: () => { const p = player(); return !!p && P(ent).decorate !== false && D.zoneAt(p.pos) === z; }, label: () => 'Decorate ' + z.key, act: () => D.open(z) },
-      dispose() { clearLive(z); zones.delete(z.key); },
+      interact:{range:99,priority:1.7,ambient:true,pos:()=>player()?.pos||ent.pos,
+        when:()=>{const p=player();return !!p&&P(ent).decorate!==false&&D.zoneAt(p.pos)===z;},
+        label:()=>'Decorate '+z.key,act:()=>D.open(z)},
+      dispose(){view.dispose();clearLive(z);zones.delete(z.key);},
     };
-    z.c = c;
-    H.onStart.push(() => begin(z));
+    z.c=c;
+    H.onStart.push(()=>begin(z));
     return c;
   };
 
   // ================================================================== furniture (verbs)
+  function spotKey(c){
+    return 'f|'+c.f.id+'|'+Math.round(c.ent.pos.x*2)+','+Math.round(c.ent.pos.z*2);
+  }
+  function itemKey(c){
+    const meta=c.record?.[8];
+    if(meta?.free)return 'catalogue|'+c.zone.storageKey+'|'+c.f.id;
+    return meta?.uid?'placed|'+meta.uid:(c.directKey||spotKey(c));
+  }
   const daily = (key) => { if (home.daily[key] === H.day) return false; home.daily[key] = H.day; return true; };
+  const comfort=attachComfort(H,D,{itemKey,daily});
+  const station=stations(H,{daily,itemKey,primary:verb});
   const rareNow = () => { const now = [...FISH, ...BUGS].filter((x) => timeMatches(x.when, H.phase) && weatherMatches(x.wx, H.weatherKind) && (x.rarity === 'rare' || x.rarity === 'legend') && !home.rec[x.id]); return now[Math.floor(Math.random() * now.length)] || null; };
-  let playerBox=null;
-  function stopBox(c){
-    c.music=false;
-    if(playerBox===c){
-      playerBox=null;
-      if(c.songKey && ctx.music?.source?.()?.override===c.songKey)ctx.music.auto();
-    }
-    c.songKey=null;
-  }
-  function playBox(c,ent){
-    if(c.music){stopBox(c);H.toast('Back to the level music');return;}
-    if(playerBox)stopBox(playerBox);
-    playerBox=c;
-    c.music=true;
-    const wanted=str(ent,'song','').trim().replace(/^song:/,'').toLowerCase();
-    const songs=ctx.level?.ext?.songs || {};
-    const id=Object.keys(songs).find(key=>!wanted || key.toLowerCase()===wanted || String(songs[key]?.name).toLowerCase()===wanted);
-    if(id && ctx.music?.set?.('song:'+id,{fade:.45})!=null){
-      c.songKey='song:'+id;
-      H.toast('Playing '+(songs[id].name || id));
-    } else {
-      H.toast(wanted?'Song unavailable. Playing the music-box tune.':'Playing the music-box tune');
-    }
-  }
+  const music=attachMusic(H,D);
+  const lighting=roomLight(H,D);
   H.factories.furniture = (ent) => {
     const f = furn(ent.part?.type); if (!f) return null;
     const o3 = ent.object3D; const glows = []; const anims = [];
     o3?.traverse?.((m) => { if (/^glow/.test(m.name || '')) glows.push(m); if (/^anim/.test(m.name || '')) anims.push(m); });
+    const motion=furnitureMotion(H,ctx,ent,f,anims);
     const lightMode=f.verb==='light'?P(ent).lightMode:null;
     const autoLight=['after sunset','daytime','nearby','channel'].includes(lightMode);
     function lightState(){
@@ -229,7 +310,6 @@ export function attachDecor(H) {
       const night=H.phase==='dusk'||H.phase==='night';
       return lightMode==='after sunset'?night:!night;
     }
-    const key = 'f|' + f.id + '|' + Math.round(ent.pos.x * 2) + ',' + Math.round(ent.pos.z * 2);
     const c = {
       f, verb: f.verb, on: true, t: 0, spin: 0, tank: null,
       label() { return lab(c); },
@@ -239,61 +319,129 @@ export function attachDecor(H) {
           const on=lightState();
           if(on!==c.on){c.on=on;for(const g of glows)g.visible=on}
         }
-        if (c.spin > 0) { c.spin = Math.max(0, c.spin - dt); for (const a of anims) a.rotation.y += dt * 3; }
-        else if (f.verb === 'clock') { for (const a of anims) a.rotation.z = -((H.hour % 12) / 12) * Math.PI * 2; }
-        else if (/disco|carousel|railway|mobile|globe/.test(f.id)) { for (const a of anims) a.rotation.y += dt * 0.6; }
-        if (c.music && !c.songKey && Math.floor(c.t*3)!==Math.floor((c.t-dt)*3)) {
-          const melody=[0,4,7,12,11,7,4,2,0,7,9,12,14,12,9,7];
-          H.sfx('ui',{volume:.19,pitch:Math.pow(2,melody[Math.floor(c.t*3)%melody.length]/12)});
+        moving?.tick(dt);
+        motion?.(c,dt);
+        if(D.seat?.c===c)D.followRide(c);
+        if(f.verb==='music'){
+          music.tick(c,dt);
+          if(c.piano){
+            const keys=music.keyState(c);
+            for(const a of anims)if(a.name.startsWith('animKey:')){
+              const travel=keys.has(+a.name.slice(8))? .105:0;
+              a.rotation.x+=(travel-a.rotation.x)*Math.min(1,dt*36);
+            }
+          }
         }
         if (c.music && Math.floor(c.t * 1.5) !== Math.floor((c.t - dt) * 1.5)) H.fx('sparkle', _v.set(ent.pos.x, ent.pos.y + f.size[1] + 0.2, ent.pos.z), { count: 2, color: 0xffd23f });
         if (c.tank) c.tank.tick(dt);
       },
-      interact: f.verb && !autoLight ? { range: Math.max(1.6, Math.max(f.size[0], f.size[2]) * (ent.scale?.x||1) * 0.6 + 1.1), label: () => lab(c), act: () => verb(c, ent) } : null,
-      dispose() { if(c.music)stopBox(c); if (c.tank) c.tank.dispose(); },
+      interact:f.verb&&!autoLight?{
+        range:Math.max(1.6,Math.max(f.size[0]*(ent.scale?.x||1),f.size[2]*(ent.scale?.z||1))*.6+1.1),
+        label:()=>lab(c),act:()=>station.use(c,ent)
+      }:null,
+      dispose() { moving?.dispose?.();c.endCabinet?.();lighting.lamps.delete(c);if(D.seat?.c===c)D.stand(); if(c.music)music.stop(c); if (c.tank) c.tank.dispose(); },
     };
-    if (f.verb === 'light') { c.on = autoLight?lightState():P(ent).lit !== false; for (const g of glows) g.visible = c.on; }
+    const moving=mechanism(H,D,c,ent);
+    if(!P(ent).placed&&!ent.part.spawned&&ent.part.id){
+      // Position keys follow a mover and collide across levels. Keep any
+      // outstanding Build 39 receipt on the first load of an authored piece.
+      c.directKey='direct|'+JSON.stringify([ctx.gameInfo?.levelId||ctx.level?.name||'',ent.part.id,f.id]);
+      const old=spotKey({ent,f});
+      for(const suffix of ['','sit','prize'])if(home.daily[old+suffix]===H.day)home.daily[c.directKey+suffix]=H.day;
+    }
+    if(f.verb==='music')music.init(c,ent);
+    if (f.verb === 'light') { lighting.lamps.add(c);c.on = autoLight?lightState():P(ent).lit !== false; for (const g of glows) g.visible = c.on; }
     if (f.verb === 'aquarium' || f.verb === 'terrarium') c.tank = tankFill(c, ent, f.verb === 'aquarium' ? 'fish' : 'bug');
     return c;
   };
   function lab(c) {
-    const f = c.f; const V = f.verb;
+    const f=c.f,V=f.verb;
+    const special=ridePrompt(c,D.seat?.c===c)||station.prompt(c);
+    if(special)return special;
+    if(f.id==='club_trophycase'){
+      const {earned,tiers}=H.village.awards();
+      return 'Collection log • '+earned+'/'+tiers.length+' trophies';
+    }
+    if(f.id==='clover_beehive'){
+      const range=num(c.ent,'pollinationRadius',4,0,20);
+      const honey=home.daily[itemKey(c)]===H.day?'Honey tomorrow':'Collect honey';
+      return range?honey+' • +1 crop per bed within '+range+' m':honey;
+    }
+    if(ctx.clock?.calendar?.source==='computer'&&['weather','nap'].includes(V))return 'Rest and recover';
     switch (V) {
-      case 'petcare': return 'Rest your lead pet';
+      case 'sit': if(D.seat?.c===c)return 'Stand up';return 'Sit on '+f.label;
+      case 'petcare': return 'Rest your pet';
       case 'sleep': if(ctx.clock?.calendar?.source==='computer')return 'Rest and recover'; return H.phase === 'night' || H.phase === 'dusk' ? 'Sleep till morning' : 'Sleep (skip to tomorrow)';
       case 'nap': return 'Nap (3 hours)';
       case 'light': return c.on ? 'Switch off' : 'Switch on';
-      case 'music': return c.music ? 'Stop the music' : 'Play music';
-      case 'daily': return home.daily['f|' + f.id + '|' + Math.round(c.ent.pos.x * 2) + ',' + Math.round(c.ent.pos.z * 2)] === H.day ? 'Come back tomorrow' : 'Collect';
+      case 'music': return c.piano&&P(c.ent).keyboard!==false&&H.panels?.piano?'Play the piano':c.music?'Stop the music':'Play music';
+      case 'daily': return home.daily[itemKey(c)] === H.day ? 'Come back tomorrow' : 'Collect';
       case 'fish': return 'Fish here with the rod';
       default: return (VERB[V] || 'Use') + ' ' + f.label;
     }
   }
   const VERB = { sit: 'Sit on', store: 'Open', display: 'Look at', cook: 'Cook at', clock: 'Check', desk: 'Use', wardrobe: 'Dress up at', bounce: 'Bounce on', aquarium: 'Look at', terrarium: 'Look at', hint: 'Ask the', weather: 'Sleep in', ride: 'Ride', toy: 'Play with', arcade: 'Play', hoop: 'Shoot at', snow: 'Shake', forecast: 'Look at', grow: 'Shine', butler: 'Talk to', bath: 'Wash in', mail: 'Check', save: 'Write in' };
   function verb(c, ent) {
-    const f = c.f; const p = player(); const key = 'f|' + f.id + '|' + Math.round(ent.pos.x * 2) + ',' + Math.round(ent.pos.z * 2);
+    const f = c.f; const p = player(); const key=itemKey(c);
+    if(D.seat?.c===c){D.stand();return;}
+    if(f.verb==='ride'||f.id==='base_slide'){
+      const ride=roomRide(c,H);
+      if(ride){D.sit(c,ride);return;}
+    }
     switch (f.verb) {
       case 'petcare': {
-        const B=ctx.kits?.battle, pet=B?.store?.party?.[0];
-        if(!pet){ H.toast('Bring a battle pet here to help it recover');return; }
-        B.engine.healRec(pet); B.save(); H.sfx('star'); H.toast('Your lead pet feels refreshed!');return;
+        const B=ctx.kits?.battle,pet=B?.walker?.(true)||B?.store?.party?.[0];
+        c.spin=1.4;
+        H.fx('dust',ent.pos,{count:3});
+        if(!pet||!B?.engine?.healRec){
+          H.sfx('ui',{pitch:1.35});
+          H.toast('Pillow fluffed. Bring a party pet here for a rest.');return;
+        }
+        B.engine.healRec(pet);B.save?.();H.sfx('star');
+        const cushion=f.id==='everyday_dog_pet'?{x:0,y:.325,z:.018}:{x:0,y:.347,z:0};
+        B.restAtBed?.(pet,ent,cushion);
+        H.toast((pet.nickname||B.speciesFor?.(pet.species)?.name||pet.name||'Your pet')+' feels refreshed!');return;
       }
       case 'sleep': H.sleep(); return;
       case 'nap': H.sleep({ hours: 3 }); return;
-      case 'weather': H.panels?.choose?.('Tomorrow\'s weather', [['clear', 'Sunny'], ['rain', 'Rain'], ['snow', 'Snow'], ['fog', 'Fog'], ['storm', 'Storm']], (k) => { home.wxNext = k; H.sleep(); }); return;
-      case 'sit': if (p) { const top = Math.max(0.35, f.size[1] * 0.45); p.teleport?.(_v.set(ent.pos.x, ent.pos.y + top + 0.05, ent.pos.z), (ent.yaw || 0)); if (daily(key + 'sit') && H.heal(1)) H.toast('Ahh, comfy. +1 heart'); else H.toast('Ahh, comfy'); } return;
-      case 'light': if(c.interact===null)return; c.on = !c.on; o3vis(ent, c.on); if(P(ent).lightOutput)ctx.signals?.set(P(ent).lightOutput,c.on); H.sfx('ui', { pitch: c.on ? 1.4 : 0.9 }); return;
-      case 'music': playBox(c,ent); return;
-      case 'store': H.panels?.storage?.(); return;
+      case 'weather': if(ctx.clock?.calendar?.source==='computer'){H.sleep();return;} H.panels?.choose?.('Tomorrow\'s weather', [['clear', 'Sunny'], ['rain', 'Rain'], ['snow', 'Snow'], ['fog', 'Fog'], ['storm', 'Storm']], (k) => { home.wxNext = k; H.sleep(); }); return;
+      case 'sit': D.sit(c);return;
+      case 'light': {
+        if(c.interact===null)return;
+        c.on=!c.on;o3vis(ent,c.on);
+        if(c.record){
+          const meta=prepareRecord(home,c.record);
+          (meta.props||={}).lit=c.on;
+          for(const z of D.zones())if(z.storageKey===c.zone.storageKey){
+            for(const l of z.live)if(l.rec===c.record&&l.ent.c!==c){
+              l.ent.c.on=c.on;o3vis(l.ent,c.on);
+            }
+          }
+          H.commit();
+        }
+        if(P(ent).lightOutput)ctx.signals?.set(P(ent).lightOutput,c.on);
+        H.sfx('ui',{pitch:c.on?1.4:.9});return;
+      }
+      case 'music': c.perform();return;
+      case 'store':
+        // Keep the lid under any contents stacked on the case.
+        if(c.record&&c.zone&&!supports(c.zone,c.record).length)c.openT=1;
+        H.panels?.storage?.();return;
       case 'desk': case 'display': H.panels?.log?.(); return;
       case 'clock': H.toast(`${ctx.clock?.calendar ? ctx.clock.calendar.date + ' · ' + ctx.clock.calendar.season : 'Day '+H.day}, ${hhmm(H.hour)}. ${H.forecastLine()}`); return;
-      case 'forecast': H.toast(H.forecastLine()); c.spin = 1.5; return;
+      case 'forecast':
+        if(H.forecast&&H.panels?.forecast)H.panels.forecast();else H.toast(H.forecastLine());
+        c.spin=1.5;return;
       case 'cook': cook(f); return;
       case 'wardrobe': import('../../ui/hud/workshop.js').then((m) => { if (H.panelOpen) return; H.panelOpen = 'workshop'; m.openWorkshop({ inPlay: true, onClose: () => { H.panelOpen = null; } }); }).catch(() => H.toast('The wardrobe is stuck')); return;
-      case 'bounce': if (p) { if (p.bounce) p.bounce(f.id.includes('grav') ? 24 : 18); else if (p.vel) p.vel.y = 18; H.sfx('spring'); H.fx('star', _v.copy(ent.pos).setY(ent.pos.y + f.size[1]), { count: 6 }); } return;
+      case 'bounce': c.spring?.use();return;
       case 'daily': {
         if (!daily(key)) { H.toast('Nothing yet. Come back tomorrow'); return; }
-        const g = f.model==='pie'?'good_cake':/beehive/.test(f.id) ? 'good_honey' : /cakestand/.test(f.id) ? 'good_cake' : /toaster/.test(f.id) ? 'good_toast' : /well/.test(f.id) ? null : /sandbox/.test(f.id) ? 'good_clay' : 'good_toast';
+        c.openT=1;
+        if(f.form==='stand'&&(f.model==='pie'||f.model==='loaf')){
+          serve(c);return;
+        }
+        const g = /beehive/.test(f.id) ? 'good_honey' : /cakestand/.test(f.id) ? 'good_cake' : /toaster/.test(f.id) ? 'good_toast' : /well/.test(f.id) ? null : /sandbox/.test(f.id) ? 'good_clay' : 'good_toast';
         if (g) { H.bag.add(g, 1); H.toast(`You got ${H.nameOf(g)}!`); if (g === 'good_cake' && H.heal(1)) H.toast('A slice of cake: +1 heart'); }
         else { const sp = 50 + Math.floor(Math.random() * 6) * 50; H.addSparks(sp, 'well'); H.toast(`The wishing well gives ${sp} sparks`); }
         H.sfx('coin'); H.commit(); return;
@@ -304,7 +452,15 @@ export function attachDecor(H) {
       case 'arcade': case 'hoop': H.hud?.timingGame?.({ title: f.verb === 'hoop' ? 'Mini Hoop' : 'Spark Stack', rounds: 5, onDone: (score) => { const k = f.verb; const best = home.highs[k] || 0; if (score > best) { home.highs[k] = score; H.toast(`New high score: ${score}!`); H.commit(); } else H.toast(`Score ${score} (best ${best})`); if (score >= 4 && daily(key + 'prize')) H.addSparks(score * 20, 'arcade'); } }); return;
       case 'fish': H.toast(ctx.equipment?.has?.('home_rod') ? 'Hold your rod and cast into the basin' : 'You need a fishing rod'); return;
       case 'snow': { const w = ctx.weather; if (!w?.set) { H.toast('Shake shake!'); return; } const on = w.kind !== 'snow'; c.prevWx = on ? w.kind : c.prevWx; try { w.set(on ? 'snow' : c.prevWx || 'clear', { intensity: 0.8 }); } catch (e) {} return; }
-      case 'grow': if (!daily(key)) { H.toast('The mirror needs to recharge. Tomorrow!'); return; } for (const g of H.list('garden')) g.grow?.(false, true); H.fx('sparkle', _v.copy(ent.pos).setY(ent.pos.y + 1.6), { count: 20 }); H.toast('Sunbeams! Your crops grew a day'); H.commit(); return;
+      case 'grow': {
+        const beds=H.list('garden').filter(g=>!g.ent.inactive&&g.ent.alive!==false&&
+          g.tiles().some(t=>t[0]&&g.stage(t)>=0&&g.stage(t)<3));
+        if(!beds.length){H.toast('Plant a seed in a garden bed to catch the sun');return;}
+        if(!daily(key)){H.toast('Out of sunshine. Try again tomorrow.');return;}
+        for(const g of beds)g.grow(false,true);
+        H.fx('sparkle',_v.copy(ent.pos).setY(ent.pos.y+1.6),{count:20});
+        H.toast('Sunbeams! Your crops grew a day');H.commit();return;
+      }
       case 'butler': H.toast('Robot Butler: I water every crop at dawn. Beep.'); return;
       case 'bath': if (H.heal(99)) H.toast('Squeaky clean! Hearts full'); else H.toast('Squeaky clean!'); H.fx('splash', _v.copy(ent.pos).setY(ent.pos.y + 0.8), { count: 14 }); return;
       case 'mail': H.panels?.mail?.(); return;
@@ -314,6 +470,19 @@ export function attachDecor(H) {
   }
   function o3vis(ent, on) { ent.object3D?.traverse?.((m) => { if (/^glow/.test(m.name || '')) m.visible = on; }); }
   const hhmm = (h) => { const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60); return `${hh}:${String(mm).padStart(2, '0')}`; };
+  function serve(c){
+    const raw=String(P(c.ent).recipe||'').trim().toLowerCase().replace(/^good_/,'');
+    const fallback=c.f.model==='pie'?'cake':'toast';
+    const known=['cake','toast','meal','honey'].includes(raw);
+    const id='good_'+(known?raw:fallback);
+    const old=ctx.game?.hearts;
+    H.bag.add(id);H.sfx('coin');
+    if(id==='good_cake')H.heal(1);
+    const benefit=ctx.game?.hearts>old?'  +1 heart':'';
+    const prefix=raw&&!known?'Recipe unavailable. Today’s special is ':'Fresh from the kitchen • ';
+    H.toast(prefix+H.nameOf(id)+benefit);
+    H.emit('homeServe',{id,stand:c.f.id});H.commit();
+  }
   function cook(f) {
     const fish = H.bag.list((i) => i.startsWith('fish_')).sort((a, b) => (a.info?.value || 0) - (b.info?.value || 0))[0];
     const crop = H.bag.list((i) => i.startsWith('crop_')).sort((a, b) => (a.info?.sell || 0) - (b.info?.sell || 0))[0];
@@ -336,168 +505,116 @@ export function attachDecor(H) {
     };
     T.refresh(); return T;
   }
-  // daily passives: robot butler waters gardens, beehives cheer crops
+  // Robot butlers water gardens at dawn. Harvest checks live hive reach.
   H.onDay.push(() => {
-    if (H.list('furniture').some((c) => c.verb === 'butler')) for (const g of H.list('garden')) { const T = g.tiles?.(); if (T) { for (let k = 0; k < T.length; k++) if (T[k]?.[0]) T[k][2] = 1; g.refresh?.(); } }
+    if (H.list('furniture').some((c) => c.verb === 'butler'&&c.ent.alive&&!c.ent.inactive)) for (const g of H.list('garden')) { const T = g.tiles?.(); if (T) { for (let k = 0; k < T.length; k++) if (T[k]?.[0]) T[k][2] = 1; g.refresh?.(); } }
   });
 
   // ================================================================== decorate mode
-  const free = () => D.freeMode();
-  D.stripList = () => {
-    const out = [];
-    if (D.tab === 'finishes') { for (const x of H.bag.list((i) => i.startsWith('w:'))) out.push({ id: x.id, n: x.n, fi: finishInfo(x.id.slice(2)), name: x.info?.name || finishInfo(x.id.slice(2))?.name }); return out; }
-    if (free()) { for (const f of D.catalogue()) if (D.tab === 'storage' || f.set === D.tab) out.push({ id: 'f:' + f.id, n: Infinity, f, name: f.label }); return out; }
-    for (const x of H.bag.list((i) => i.startsWith('f:'))) { const f = furn(x.id.slice(2)); if (f) out.push({ id: x.id, n: x.n, f, name: f.label }); }
-    return out.sort((a, b) => a.name.localeCompare(b.name));
-  };
-  function snapshot(z) { const d = z.data(); const bag = {}; for (const [k, v] of Object.entries(home.bag)) if (k.startsWith('f:') || k.startsWith('w:')) bag[k] = v; return JSON.stringify({ items: d.items, wall: d.wall, floor: d.floor, bag, hand: D.hand ? { id: D.hand.f?.id || null, src: D.hand.src } : null }); }
-  function restore(z, s) {
-    const o = JSON.parse(s); const d = z.data(); d.items = o.items; d.wall = o.wall; d.floor = o.floor;
-    for (const k of Object.keys(home.bag)) if (k.startsWith('f:') || k.startsWith('w:')) delete home.bag[k];
-    Object.assign(home.bag, o.bag); D.hand = null; rebuild(z); H.hud?.dirty(); setGhost();
-  }
-  const push = () => { if (!D.zone) return; D.undo.push(snapshot(D.zone)); if (D.undo.length > UNDO_MAX) D.undo.shift(); D.redo.length = 0; };
-  D.doUndo = () => { const z = D.zone; if (!z || !D.undo.length) { say('Nothing to undo'); return; } putAwayHand(true); D.redo.push(snapshot(z)); restore(z, D.undo.pop()); say('Undone'); H.sfx('ui', { pitch: 0.8 }); D.ui?.render(); };
-  D.doRedo = () => { const z = D.zone; if (!z || !D.redo.length) { say('Nothing to redo'); return; } putAwayHand(true); D.undo.push(snapshot(z)); restore(z, D.redo.pop()); say('Redone'); H.sfx('ui', { pitch: 1.2 }); D.ui?.render(); };
-  const say = (m) => { D.msg = m; D.msgT = 2.5; D.ui?.render(); };
-
-  // hand: { f, variant, src: 'bag' | 'free' | 'world', fin?: finishInfo }
-  D.pick = (i) => {
-    const list = D.stripList(); if (!list.length) { D.sel = 0; if (D.hand?.src !== 'world') D.hand = null; setGhost(); D.ui?.render(); return; }
-    putAwayHand(false);
-    D.sel = ((i % list.length) + list.length) % list.length; const it = list[D.sel];
-    D.hand = it.fi ? { fin: it.fi, id: it.id, src: 'bag' } : { f: it.f, variant: 0, src: free() ? 'free' : 'bag', id: it.id };
-    if (it.f && (it.f.layer === 'wall')) D.yaw = 0;
-    setGhost(); D.ui?.render();
-  };
-  D.setTab = (t) => { D.tab = t; D.sel = 0; if (D.hand?.src !== 'world') { D.hand = null; setGhost(); } D.ui?.render(); };
-  function putAwayHand(silent) { // a piece picked up from the room goes back to storage
-    const h = D.hand; if (!h || h.src !== 'world') return;
-    if (!free()) H.bag.add('f:' + h.f.id, 1);
-    D.hand = null; setGhost(); if (!silent) say(`${h.f.label} put away`);
-  }
-
-  // ---- placement maths
-  const fp = (f, yawD) => { const r = yawD * DEG; const c0 = Math.abs(Math.cos(r)), s0 = Math.abs(Math.sin(r)); return { w: f.size[0] * c0 + f.size[2] * s0, d: f.size[0] * s0 + f.size[2] * c0 }; };
-  const recBox = (r) => { const f = furn(r[0]); if (!f) return null; const s = fp(f, r[4] || 0); return { x0: r[1] - s.w / 2, x1: r[1] + s.w / 2, z0: r[3] - s.d / 2, z1: r[3] + s.d / 2, y0: r[2], y1: r[2] + f.size[1], f, r }; };
-  const hit = (a, b, m = 0.02) => a.x0 < b.x1 - m && a.x1 > b.x0 + m && a.z0 < b.z1 - m && a.z1 > b.z0 + m;
-  function roomsInPlot(z) { if (z.kind !== 'plot') return []; const out = []; for (const o of zones.values()) { if (o.kind !== 'room' || !z.contains(o.ent.pos, 1)) continue; const l = z.toLocal(o.ent.pos); const W = o.W + 2 * ROOM_T, Dd = o.D + 2 * ROOM_T; const r = (o.yaw - z.yaw); const c0 = Math.abs(Math.cos(r)), s0 = Math.abs(Math.sin(r)); const w = W * c0 + Dd * s0, d = W * s0 + Dd * c0; out.push({ x0: l.x - w / 2, x1: l.x + w / 2, z0: l.z - d / 2, z1: l.z + d / 2 }); } return out; }
-  // -> { ok, why, x, y, z, yaw, layer, wall? }
-  D.solve = (z, f, cx, cz, yawD, under) => {
-    const items = z.data().items; const L = f.layer; const W2 = z.W / 2, D2 = z.D / 2;
-    if (L === 'wall') {
-      if (z.kind === 'plot' && !z.fence) return { ok: false, why: 'Hang wall items in a room (or on a fence)', x: cx, y: z.floorY, z: cz, yaw: 0, layer: L };
-      // nearest wall (rooms: back / left / right, front too when it is not cut away)
-      const sides = [['back', D2 + cz], ['left', W2 + cx], ['right', W2 - cx]]; if (z.kind === 'room' && !z.cut) sides.push(['front', D2 - cz]);
-      sides.sort((a, b) => a[1] - b[1]); const side = sides[0][0];
-      const w = f.size[0], d = f.size[2], h = f.size[1];
-      const top = z.kind === 'room' ? z.H - 0.15 : 0.95; const y = z.floorY + (z.kind === 'room' ? clamp(1.55 - h / 2, 0.6, top - h) : clamp(0.75 - h / 2, 0.05, top));
-      let x = cx, zz = cz, yaw = 0, len = z.kind === 'room' ? 0 : 0;
-      if (side === 'back') { zz = -D2 + d / 2 + (z.kind === 'plot' ? -0.1 : 0); x = clamp(cx, -W2 + w / 2, W2 - w / 2); yaw = 0; len = W2; }
-      else if (side === 'front') { zz = D2 - d / 2; x = clamp(cx, -W2 + w / 2, W2 - w / 2); yaw = 180; len = W2; }
-      else if (side === 'left') { x = -W2 + d / 2 + (z.kind === 'plot' ? -0.1 : 0); zz = clamp(cz, -D2 + w / 2, D2 - w / 2); yaw = 90; len = D2; }
-      else { x = W2 - d / 2 + (z.kind === 'plot' ? 0.1 : 0); zz = clamp(cz, -D2 + w / 2, D2 - w / 2); yaw = -90; len = D2; }
-      if (z.kind === 'room' && side === z.door) { const along = side === 'back' || side === 'front' ? x : zz; if (Math.abs(along) < 0.7 + w / 2) return { ok: false, why: 'That is the doorway', x, y, z: zz, yaw, layer: L, side }; }
-      const me = { x0: x - (yaw % 180 ? d : w) / 2, x1: x + (yaw % 180 ? d : w) / 2, z0: zz - (yaw % 180 ? w : d) / 2, z1: zz + (yaw % 180 ? w : d) / 2 };
-      for (const r of items) { const fr = furn(r[0]); if (!fr || fr.layer !== 'wall' || r === under) continue; const b = recBox(r); if (hit(me, b) && y < b.y1 && y + h > b.y0) return { ok: false, why: 'Something hangs there', x, y, z: zz, yaw, layer: L, side }; }
-      return { ok: true, x, y, z: zz, yaw, layer: L, side };
-    }
-    if (L === 'ceiling' && z.kind !== 'room') return { ok: false, why: 'Ceiling lights need a room', x: cx, y: z.floorY, z: cz, yaw: yawD, layer: L };
-    const s = fp(f, yawD);
-    const x = clamp(cx, -W2 + s.w / 2, W2 - s.w / 2), zz = clamp(cz, -D2 + s.d / 2, D2 - s.d / 2);
-    const me = { x0: x - s.w / 2, x1: x + s.w / 2, z0: zz - s.d / 2, z1: zz + s.d / 2 };
-    if (L!=='ceiling' && L!=='rug' && z.kind==='room' && z.door!=='none') {
-      const block={front:me.z1>D2-1.2,back:me.z0< -D2+1.2,left:me.x0< -W2+1.2,right:me.x1>W2-1.2}[z.door];
-      const inPath=z.door==='left'||z.door==='right'?me.z0<.92&&me.z1>-.92:me.x0<.92&&me.x1>-.92;
-      if(block && inPath)return {ok:false,why:'Leave a path to the door',x,y:z.floorY,z:zz,yaw:yawD,layer:L};
-    }
-    if (s.w > z.W + 0.01 || s.d > z.D + 0.01) return { ok: false, why: 'Too big for this space', x, y: z.floorY, z: zz, yaw: yawD, layer: L };
-    if (L === 'ceiling') { const y = z.floorY + z.H - f.size[1]; for (const r of items) { if (r === under || furn(r[0])?.layer !== 'ceiling') continue; if (hit(me, recBox(r))) return { ok: false, why: 'Too close to another light', x, y, z: zz, yaw: yawD, layer: L }; } return { ok: true, x, y, z: zz, yaw: yawD, layer: L }; }
-    if (L === 'rug') { let n = 0; for (const r of items) { if (r !== under && furn(r[0])?.layer === 'rug' && hit(me, recBox(r))) n++; } for (const rb of roomsInPlot(z)) if (hit(me, rb)) return { ok: false, why: 'A room is in the way', x, y: z.floorY, z: zz, yaw: yawD, layer: L }; return { ok: true, x, y: z.floorY + 0.004 * (n + 1), z: zz, yaw: yawD, layer: L }; }
-    // surface items stack on a top (table, desk, counter...) under their middle
-    if (L === 'surface') {
-      let host = null;
-      for (const r of items) { if (r === under) continue; const fr = furn(r[0]); if (!fr || !(fr.top > 0) || fr.layer === 'wall') continue; const b = recBox(r); if (x > b.x0 && x < b.x1 && zz > b.z0 && zz < b.z1 && (!host || r[2] + fr.top > host[2] + furn(host[0]).top)) host = r; }
-      if (host) {
-        const hb = recBox(host); const y = host[2] + furn(host[0]).top;
-        const xi = clamp(x, hb.x0 + s.w / 2, hb.x1 - s.w / 2), zi = clamp(zz, hb.z0 + s.d / 2, hb.z1 - s.d / 2); const m2 = { x0: xi - s.w / 2, x1: xi + s.w / 2, z0: zi - s.d / 2, z1: zi + s.d / 2 };
-        for (const r of items) { if (r === under || r === host) continue; const b = recBox(r); if (!b || b.f.layer === 'rug' || b.f.layer === 'wall' || b.f.layer === 'ceiling') continue; if (hit(m2, b) && Math.abs(b.y0 - y) < 0.05) return { ok: false, why: 'No room on top', x: xi, y, z: zi, yaw: yawD, layer: L, host }; if (hit(m2, b) && b.y0 > y - 0.01 && b.y0 < y + f.size[1]) return { ok: false, why: 'No room on top', x: xi, y, z: zi, yaw: yawD, layer: L, host }; }
-        return { ok: true, x: xi, y, z: zi, yaw: yawD, layer: L, host };
-      }
-    }
-    for (const rb of roomsInPlot(z)) if (hit(me, rb)) return { ok: false, why: 'A room is in the way', x, y: z.floorY, z: zz, yaw: yawD, layer: L };
-    for (const r of items) {
-      if (r === under) continue; const b = recBox(r); if (!b) continue; const lr = b.f.layer;
-      if (lr === 'rug' || lr === 'wall' || lr === 'ceiling') continue;
-      if (b.y0 > z.floorY + 0.05) continue; // things on tops do not block the floor
-      if (hit(me, b)) return { ok: false, why: `${b.f.label} is in the way`, x, y: z.floorY, z: zz, yaw: yawD, layer: L };
-    }
-    return { ok: true, x, y: z.floorY, z: zz, yaw: yawD, layer: L };
-  };
-  // put the hand down at the cursor
-  D.place = () => {
-    const z = D.zone, h = D.hand; if (!z || !h) return false;
-    if (h.fin) return D.applyFinish(h);
-    const s = D.solve(z, h.f, D.cursor.x, D.cursor.z, D.yaw);
-    if (!s.ok) { say(s.why); H.sfx('ui', { pitch: 0.6 }); return false; }
-    const d = z.data();
-    if (h.src !== 'world' && d.items.length >= D.maxItems()) { say(`This home holds ${D.maxItems()} pieces`); return false; }
-    if (h.src === 'bag' && H.bag.count('f:' + h.f.id) < 1) { say('None left in storage'); return false; }
-    push();
-    if (h.src === 'bag') H.bag.take('f:' + h.f.id, 1);
-    const rec = [h.f.id, round2(s.x), round2(s.y), round2(s.z), wrapDeg(s.yaw), s.layer, h.variant | 0, h.song || '']; d.items.push(rec); spawnRec(z, rec);
-    H.sfx('pickup', { pitch: 1.2 }); H.fx('dust', z.toWorld(s.x, s.y, s.z), { count: 5 });
-    H.stat('placed'); H.emit('homePlace', { id: h.f.id }); H.rule('placedFurniture', { id: h.f.id, count: D.placedCount() }); H.village?.checkRequests?.();
-    if (h.src === 'world') { D.hand = null; setGhost(); }
-    else if (h.src === 'bag' && H.bag.count('f:' + h.f.id) < 1) { D.hand = null; setGhost(); const list = D.stripList(); if (list.length) D.pick(Math.min(D.sel, list.length - 1)); }
-    H.commit(); D.ui?.render(); return true;
-  };
-  // pick up the piece under the cursor (things on top come with... no: things on top fall to storage)
-  D.pickUp = (rec) => {
-    const z = D.zone; if (!z || !rec) return false;
-    putAwayHand(true); push();
-    const d = z.data(); const i = d.items.indexOf(rec); if (i < 0) return false; d.items.splice(i, 1);
-    const f = furn(rec[0]); const top = f?.top > 0 ? rec[2] + f.top : -1;
-    // anything standing on it goes to storage
-    if (top > 0) { const b = recBox(rec); for (const r of [...d.items]) { const fr = furn(r[0]); if (fr?.layer === 'surface' && Math.abs(r[2] - top) < 0.05 && r[1] > b.x0 && r[1] < b.x1 && r[3] > b.z0 && r[3] < b.z1) { d.items.splice(d.items.indexOf(r), 1); if (!free()) H.bag.add('f:' + r[0], 1); dropLive(z, r); } } }
-    dropLive(z, rec);
-    D.hand = { f, variant: rec[6] | 0, song: rec[7] || '', src: 'world', id: 'f:' + f.id }; D.yaw = f.layer === 'wall' ? 0 : rec[4] || 0; D.cursor.x = rec[1]; D.cursor.z = rec[3];
-    setGhost(); H.sfx('pickup'); D.ui?.render(); return true;
-  };
-  function dropLive(z, rec) { const i = z.live.findIndex((l) => l.rec === rec); if (i >= 0) { ctx.despawn?.(z.live[i].ent); z.live.splice(i, 1); } }
-  D.store = () => { // alt2: put the hand away, or pick up and store what is under the cursor
-    if (D.hand?.src === 'world') { putAwayHand(false); D.ui?.render(); return; }
-    const rec = D.hover; if (rec) { D.pickUp(rec); putAwayHand(false); H.commit(); D.ui?.render(); return; }
-    if (D.hand) { D.hand = null; setGhost(); D.ui?.render(); }
-  };
-  D.applyFinish = (h) => {
-    const z = D.zone; const fi = h.fin; if (!fi) return false;
-    const isWall = fi.kind === 'wall';
-    if (isWall && z.kind !== 'room') { say('Wallpaper needs a room'); return false; }
-    if (H.bag.count(h.id) < 1) { say('None left'); return false; }
-    push();
-    const d = z.data(); const prev = isWall ? d.wall : d.floor;
-    H.bag.take(h.id, 1); if (prev) H.bag.add('w:' + prev, 1);
-    if (isWall) d.wall = fi.id; else d.floor = fi.id;
-    applyFinish(z); H.sfx('star', { volume: 0.4 }); say(`${fi.name} applied`); H.commit();
-    if (H.bag.count(h.id) < 1) { D.hand = null; setGhost(); }
-    D.ui?.render(); return true;
-  };
-  D.clearFinish = (which) => { const z = D.zone; if (!z) return; const d = z.data(); const prev = d[which]; if (!prev) return; push(); H.bag.add('w:' + prev, 1); d[which] = null; applyFinish(z); H.commit(); D.ui?.render(); };
-  D.rotate = (dir) => { const st = D.fine ? 15 : 90; D.yaw = wrapDeg(D.yaw + dir * st); H.sfx('ui', { pitch: 1.5, volume: 0.3 }); };
+  attachFair(H,D);
+  attachEditing(H,D,{bag,layouts:LAYOUTS,rebuild,spawnRec,dropLive,applyFinish,setGhost,showOrder,disposeHover});
 
   // ---- the visuals: ghost, grid, hover box, camera
   let ghost = null, ghostKey = '', grid = null, hoverBox = null, camHint = null;
   const ghostMats = new Map();
   const gmat = (m, ok) => { const k = m.uuid + (ok ? 1 : 0); let g = ghostMats.get(k); if (!g) { g = m.clone(); g.transparent = true; g.opacity = ok ? 0.72 : 0.5; g.depthWrite = false; if (!ok && g.color) g.color.lerp(new THREE.Color(0xff3030), 0.65); if (g.emissive) g.emissive.set(ok ? 0x000000 : 0x5a0000); g.userData = { ...g.userData, noBatch: true }; ghostMats.set(k, g); } return g; };
-  function setGhost() {
-    const h = D.hand; const key = h?.f ? h.f.id + '|' + (h.variant | 0) : '';
-    if (key === ghostKey) return; ghostKey = key;
-    if (ghost) { unscene(ghost); ghost = null; }
-    if (!h?.f) return;
-    try { ghost = buildFurniture(kit, h.f, h.variant | 0, { merge: false }); } catch (e) { ghost = kit.box(h.f.size[0], h.f.size[1], h.f.size[2], 0xffffff); }
-    ghost.traverse((m) => { if (m.isMesh) { m.userData.base = m.material; m.castShadow = false; m.userData.noBatch = true; m.raycast = () => {}; } });
-    ghost.userData.noBatch = true; ghost.renderOrder = 5; scene(ghost); ghost.userData.ok = null;
+  let preview=null,cursor=null,guide=null;
+  function makeCursor(){
+    const group=new THREE.Group();
+    for(const [inner,outer,color] of [[.115,.255,0x264039],[.15,.215,0xffcd48]]){
+      const ring=new THREE.Mesh(new THREE.RingGeometry(inner,outer,24),new THREE.MeshBasicMaterial({color,
+        transparent:true,depthTest:false,depthWrite:false}));
+      ring.rotation.x=-Math.PI/2;ring.renderOrder=inner===.115?12:13;ring.raycast=()=>{};group.add(ring);
+    }
+    group.userData.noBatch=true;return group;
+  }
+  function drawCursor(z){
+    if(!cursor)return;
+    cursor.visible=!!z&&!D.order&&!D.hand?.f;
+    if(cursor.visible)z.toWorld(D.cursor.x,z.floorY+.06,D.cursor.z,cursor.position);
+  }
+  function drawGuide(z,h,s,valid){
+    // Always legible, even over the taller piece blocking placement.
+    if(!guide){
+      const g=new THREE.BoxGeometry();
+      const m=new THREE.LineBasicMaterial({color:0xff5c51,depthWrite:false,depthTest:false,transparent:true,opacity:.94});
+      guide=scene(new THREE.LineSegments(new THREE.EdgesGeometry(g),m));
+      g.dispose();guide.renderOrder=9;guide.userData.noBatch=true;guide.raycast=()=>{};
+    }
+    const size=measure(h.f,h.meta);
+    guide.visible=true;guide.material.color.set(valid?0x45d9ac:0xff5c51);
+    z.toWorld(s.x,s.y+size.h/2+.018,s.z,guide.position);
+    guide.scale.set(size.w+.022,size.h+.022,size.d+.022);guide.rotation.y=z.yaw+s.yaw*DEG;
+  }
+  function removeModel(group){
+    if(!group)return;
+    unscene(group);
+    const shapes=new Set();
+    group.traverse(m=>{if(m.geometry?.userData?.homePreview)shapes.add(m.geometry);});
+    for(const shape of shapes)shape.dispose();
+  }
+  function displayModel(f,variant,meta){
+    // Use the same factory as the placed entity. Includes franchise art,
+    // part-specific options and the maker's supplemental palette wash.
+    const part={type:f.part,pos:[0,0,0],rot:0,yaw:0,
+      props:{...meta?.props,variant},scale:meta?.scale||[1,1,1]};
+    const model=ctx.registry?.getDef?.(f.part)?.buildMesh?.(part,kit);
+    const object=model&&!model.userData?.homeStub?model:buildFurniture(kit,f,variant,{part});
+    if(meta?.scale)object.scale.fromArray(meta.scale);
+    object.traverse(m=>{
+      m.userData.noBatch=true;m.raycast=()=>{};
+      if(m.isMesh&&m.geometry&&!m.geometry.userData?.shared&&!m.userData.sharedGeo){
+        // The preview owns its merged meshes, including moving subgroups.
+        m.geometry.userData.homePreview=true;
+      }
+    });
+    return object;
+  }
+  function setGhost(){
+    const h=D.order?null:D.hand;
+    const key=h?.f?[h.f.id,h.variant|0,h.meta?.uid||'',(h.records||[]).map(r=>r[8]?.uid).join('.')].join('|'):'';
+    if(key===ghostKey)return;
+    ghostKey=key;removeModel(ghost);ghost=null;if(guide)guide.visible=false;
+    if(!h?.f)return;
+    ghost=kit.group();
+    ghost.add(displayModel(h.f,h.variant|0,h.meta));
+    for(const r of (h.records||[]).slice(1))ghost.add(displayModel(furn(r[0]),r[6]|0,r[8]));
+    ghost.traverse(m=>{if(m.isMesh){m.userData.base=m.material;m.castShadow=false;}});
+    ghost.userData.noBatch=true;ghost.renderOrder=5;scene(ghost);ghost.userData.ok=null;
+  }
+  function showOrder(order){
+    if(preview){
+      for(const [obj,visible] of preview.hidden)obj.visible=visible;
+      removeModel(preview.group);preview.lines?.dispose();preview=null;
+    }
+    if(!order)return;
+    setGhost();disposeHover();
+    const z=D.zone,group=kit.group(),hidden=[];
+    if(order.kind==='resize'){
+      const lines=new THREE.LineBasicMaterial({color:0xd54128,transparent:true,opacity:.95,depthTest:false,depthWrite:false});
+      const cube=new THREE.BoxGeometry(1,1,1);
+      const edges=new THREE.EdgesGeometry(cube);cube.dispose();edges.userData.homePreview=true;
+      for(const rec of order.records){
+        const f=furn(rec[0]);if(!f)continue;
+        const {w,h,d}=measure(f,rec[8]);
+        const box=new THREE.LineSegments(edges,lines);
+        box.scale.set(w,h,d);box.rotation.y=z.yaw+rec[4]*DEG;
+        z.toWorld(rec[1],rec[2]+h/2,rec[3],box.position);box.renderOrder=8;
+        group.add(box);
+      }
+      if(!group.children.length)edges.dispose();
+      preview={group:scene(group),hidden,lines};return;
+    }
+    if(order.kind!=='layout')return;
+    for(const {ent} of z.live){
+      const o=ent.object3D;if(o){hidden.push([o,o.visible]);o.visible=false;}
+    }
+    for(const r of order.records){
+      const o=displayModel(furn(r[0]),r[6]|0,r[8]);
+      z.toWorld(r[1],r[2],r[3],o.position);o.rotation.y=z.yaw+r[4]*DEG;
+      group.add(o);
+    }
+    preview={group:scene(group),hidden};
   }
   function paintGhost(ok) { if (!ghost || ghost.userData.ok === ok) return; ghost.userData.ok = ok; ghost.traverse((m) => { if (m.isMesh && m.userData.base) m.material = Array.isArray(m.userData.base) ? m.userData.base.map((x) => gmat(x, ok)) : gmat(m.userData.base, ok); }); }
   function makeGrid(z) {
@@ -518,59 +635,111 @@ export function attachDecor(H) {
 
   // ---- open / close
   D.open = (z) => {
-    if (D.active || !z || H.panelOpen) return false;
+    if (D.active || !z || P(z.ent).decorate===false || H.panelOpen || decorBusy(ctx) || z.ent.inactive || z.ent.alive===false) return false;
     H.act?.cancel?.();
     D.active = true; D.zone = z; D.undo.length = 0; D.redo.length = 0; D.hand = null; D.view = 0; D.tab = 'storage'; D.msg = '';
+    D.sel=0;D.finishSide='all';D.wallHeight=1.55;D.slot='auto';D.yaw=0;D.why='';D.filters={};D.groupMove=true;
     const p = player();
-    // the camera rig always keeps the hero in frame, so the hero steps inside the zone (by its door) before the overhead view
-    if (p && !z.contains(p.pos)) { try { const w = z.toWorld(0, z.floorY + 0.1, z.D / 2 - 1); p.teleport?.([w.x, w.y, w.z], z.yaw + Math.PI); } catch (e) {} }
+    // The fixed camera frames the room without moving the hero. Keep
+    // other systems from capturing the player while their input is here.
+    p?.hold?.('homeDecor',{hide:true});
+    H.near=null;D.pointer.has=false;
     if (p) { const l = z.toLocal(p.pos); D.cursor.x = clamp(snap(l.x, 0.5), -z.W / 2, z.W / 2); D.cursor.z = clamp(snap(l.z, 0.5), -z.D / 2, z.D / 2); }
-    grid = scene(makeGrid(z));
+    grid = scene(makeGrid(z));cursor=scene(makeCursor());drawCursor(z);
     setCam();
     try { D.ui = createDecorUi(D, H); } catch (e) { console.error('[home decor ui]', e); D.ui = null; }
-    if (D.stripList().length) D.pick(0);
+    if(D.unplaced().length)D.reviewResize();
+    else if(z.data().firstStored){
+      const n=z.data().firstStored;delete z.data().firstStored;
+      D.say(n+(n===1?' starting piece is':' starting pieces are')+' in Storage to leave enough space here.');
+      D.msgT=6;
+    }
     H.sfx('ui', { pitch: 1.2 }); H.emit('homeDecorate', { zone: z.key, open: true });
     return true;
   };
-  D.close = () => {
-    if (!D.active) return; putAwayHand(true);
-    D.active = false; ghostKey = ''; if (ghost) { unscene(ghost); ghost = null; }
-    if (grid) { unscene(grid); grid.geometry.dispose(); grid = null; } if (hoverBox) { unscene(hoverBox); hoverBox = null; }
+  D.close = (restore=true) => {
+    if (!D.active) return;
+    D.endEdit();
+    if(restore)restoreLanding(D.zone);
+    ctx.player?.release?.('homeDecor');
+    D.active=false;ghostKey='';removeModel(ghost);ghost=null;
+    for(const mat of ghostMats.values())mat.dispose();ghostMats.clear();
+    if(guide){unscene(guide);guide.geometry.dispose();guide.material.dispose();guide=null;}
+    if(cursor){unscene(cursor);for(const m of cursor.children){m.geometry.dispose();m.material.dispose();}cursor=null;}
+    if(grid){unscene(grid);grid.geometry.dispose();grid.material.dispose();grid=null;}disposeHover();
     try { if (camHint) ctx.camera?.clearHint?.(camHint, 0.5); } catch (e) {} camHint = null;
     try { D.ui?.dispose(); } catch (e) {} D.ui = null;
     H.commit(); H.emit('homeDecorate', { zone: D.zone?.key, open: false }); D.zone = null; D.hover = null;
   };
+
+  function restoreLanding(z){
+    if(H.disposed)return;
+    const spot=landing(ctx,z);
+    const p=player();
+    if(spot?.isVector3&&p&&spot!==p.pos){
+      p.pos.copy(spot);p.vel.set(0,0,0);p.grounded=false;
+      if(p.body){p.body.grounded=false;p.body.groundCollider=null;}
+    }
+  }
 
   // ---- pointer (the decor UI forwards canvas events here): ray -> zone-local point
   const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2(); const plane = new THREE.Plane();
   D.pointer = { has: false, x: 0, y: 0 };
   function pointerLocal(z, h) {
     const cam = ctx.camera?.camera; if (!cam || !D.pointer.has) return null;
-    ndc.set(D.pointer.x, D.pointer.y); ray.setFromCamera(ndc, cam);
+    cam.updateWorldMatrix(true,false);ndc.set(D.pointer.x,D.pointer.y);ray.setFromCamera(ndc,cam);
     // hovered piece (any layer)
     const objs = z.live.map((l) => l.ent.object3D).filter(Boolean);
     const hits = ray.intersectObjects(objs, true); let hov = null;
     if (hits.length) { const o = hits[0].object; for (const l of z.live) { let q = o; while (q && q !== l.ent.object3D) q = q.parent; if (q) { hov = l.rec; break; } } }
     let y = z.floorY;
-    if (h?.f?.layer === 'surface' && hov && furn(hov[0])?.top > 0) y = hov[2] + furn(hov[0]).top;
+    if(h?.f?.layer==='surface'&&hov){const b=recBox(hov);if(b?.top)y=hov[2]+b.top;}
     const wy = z.ent.pos.y + y; plane.set(_w.set(0, 1, 0), -wy);
     const pt = ray.ray.intersectPlane(plane, _v); if (!pt) return { hov, l: null };
     return { hov, l: z.toLocal(pt, {}) };
   }
   D.hoverAt = () => D.hover;
-  D.click = (button) => {
-    if (!D.active) return;
-    if (button === 2) { D.store(); return; }
-    if (D.hand) D.place(); else if (D.hover) D.pickUp(D.hover);
+  D.click=button=>{
+    if(!D.active||D.order)return;
+    refreshCursor(D.zone);
+    if(button===2){if(D.hand&&D.hand.src!=='world')D.clearHand();else D.store();}
+    else if(D.hand)D.place();
+    else D.lift();
   };
-
+  function refreshCursor(z){
+    let hover=null;
+    if(D.pointer.has){
+      const r=pointerLocal(z,D.hand);
+      if(r){
+        hover=r.hov;
+        if(r.l){
+          const x=r.l.x,d=r.l.z;
+          D.cursor.x=clamp(D.fine?snap(x,.05):snapFor(D.hand,x,.5,'x'),-z.W/2,z.W/2);
+          D.cursor.z=clamp(D.fine?snap(d,.05):snapFor(D.hand,d,.5,'z'),-z.D/2,z.D/2);
+        }
+      }
+    }else{
+      for(const {rec} of z.live){
+        const b=recBox(rec);
+        if(!b||!contains(b,D.cursor.x,D.cursor.z,.035))continue;
+        if(!hover||b.y0>hover[2])hover=rec;
+      }
+    }
+    if(hover!==D.hover){D.hover=hover;showHover(z,hover);D.ui?.render();}
+  }
   // ---- per-frame: keys (MenuNav through the UI), pointer, ghost
   D.frame = (dt) => {
     if (!D.active) return;
-    const z = D.zone; if (!z || z.ent.alive === false) { D.close(); return; }
+    const z = D.zone; if (!z || z.ent.alive === false || z.ent.inactive || !player() || ctx.player.mounted || (ctx.player._holds?.size||0)>1) { D.close(); return; }
     if (D.msgT > 0) { D.msgT -= dt; if (D.msgT <= 0) { D.msg = ''; D.ui?.render(); } }
     const k = D.ui?.keys?.(dt) || {};
+    if(!D.active)return;drawCursor(z);
+    if(k.handled)return;
     D.fine = !!k.fine;
+    if(D.order){
+      if(k.back)D.cancelOrder();else if(k.confirm)D.acceptOrder();
+      return;
+    }
     if (k.back) { D.close(); return; }
     if (k.undo) D.doUndo(); if (k.redo) D.doRedo();
     if (k.tabPrev) D.rotate(-1); if (k.tabNext) D.rotate(1);
@@ -580,34 +749,44 @@ export function attachDecor(H) {
       D.pointer.has = false; const st = D.fine ? 0.1 : 0.5; const a = D.view * Math.PI / 2; const rx = k.dx, rz = k.dy;
       D.cursor.x = clamp(D.cursor.x + (rx * Math.cos(a) + rz * Math.sin(a)) * st, -z.W / 2, z.W / 2); D.cursor.z = clamp(D.cursor.z + (-rx * Math.sin(a) + rz * Math.cos(a)) * st, -z.D / 2, z.D / 2);
     }
-    let hov = null;
-    if (D.pointer.has) { const r = pointerLocal(z, D.hand); if (r) { hov = r.hov; if (r.l) { const st = D.fine ? 0.05 : 0.5; D.cursor.x = clamp(D.fine ? snap(r.l.x, st) : snapFor(D.hand, r.l.x, st, 'x'), -z.W / 2, z.W / 2); D.cursor.z = clamp(D.fine ? snap(r.l.z, st) : snapFor(D.hand, r.l.z, st, 'z'), -z.D / 2, z.D / 2); } } }
-    else { // keyboard: whatever stands under the cursor
-      for (const r of z.data().items) { const b = recBox(r); if (b && D.cursor.x > b.x0 && D.cursor.x < b.x1 && D.cursor.z > b.z0 && D.cursor.z < b.z1 && (!hov || b.y0 > hov[2])) hov = r; }
-    }
-    if (hov !== D.hover) { D.hover = hov; showHover(z, hov); D.ui?.render(); }
-    if (k.confirm) { if (D.hand) D.place(); else if (D.hover) D.pickUp(D.hover); }
+    refreshCursor(z);drawCursor(z);
+    if(k.confirm){if(D.hand)D.place();else D.lift();}
     // ghost
     const h = D.hand;
     if (ghost && h?.f) {
       const s = D.solve(z, h.f, D.cursor.x, D.cursor.z, D.yaw);
-      z.toWorld(s.x, s.y + 0.01, s.z, ghost.position); ghost.rotation.y = z.yaw + s.yaw * DEG; paintGhost(s.ok);
-      ghost.position.y += Math.sin(H.time * 6) * 0.02;
-      if (s.why !== D.why) { D.why = s.ok ? '' : s.why; D.ui?.render(); }
+      const rise=Math.sin(H.time*6)*.012;
+      ghost.children.forEach((object,i)=>{
+        const r=s.records[i];
+        object.visible=!!r||i===0;
+        if(!object.visible)return;
+        z.toWorld(r?r[1]:s.x,(r?r[2]:s.y)+.01+rise,r?r[3]:s.z,object.position);
+        object.rotation.y=z.yaw+(r?r[4]:s.yaw)*DEG;
+      });
+      const valid=s.ok&&!D.finishLocked(h);
+      paintGhost(valid);drawGuide(z,h,s,valid);
+      const reason=D.finishLocked(h)?D.lockReason(h):s.why||s.slot||'';
+      if(reason!==D.why){D.why=reason;D.ui?.render();}
     } else if (D.why) { D.why = ''; D.ui?.render(); }
   };
   // grid snap keeps odd-sized pieces aligned to their edges (a 1.5 m bed snaps its sides to the grid, not its middle)
-  function snapFor(h, v, st, axis) { if (!h?.f) return snap(v, st); const s = fp(h.f, D.yaw); const ext = axis === 'x' ? s.w : s.d; const half = ext / 2; const off = half - Math.floor(half / st) * st; return snap(v - off, st) + off; }
+  function snapFor(h, v, st, axis) { if (!h?.f) return snap(v, st); const s = fp(h.f, D.yaw,h.meta); const ext = axis === 'x' ? s.w : s.d; const half = ext / 2; const off = half - Math.floor(half / st) * st; return snap(v - off, st) + off; }
+  function disposeHover(){
+    if(!hoverBox)return;
+    unscene(hoverBox);hoverBox.geometry.dispose();hoverBox.material.dispose();hoverBox=null;
+  }
   function showHover(z, rec) {
-    if (hoverBox) { unscene(hoverBox); hoverBox = null; }
+    disposeHover();
     if (!rec) return; const l = z.live.find((q) => q.rec === rec); if (!l?.ent.object3D) return;
     const b = new THREE.Box3().setFromObject(l.ent.object3D); hoverBox = new THREE.Box3Helper(b, 0xffc61a); hoverBox.userData.noBatch = true; hoverBox.raycast = () => {}; scene(hoverBox);
   }
   // the Decorate key (Bindings 'decorate', default B) opens decorate mode for the zone the hero stands in, like the Interact prompt
-  D.update = () => {
+  D.update = (dt) => {
+    lighting.tick(dt);
+    if(comfort.tick(dt))return;
     if (D.active || ctx.paused || !consumePress(ctx.input, 'decorate')) return;
     const p = player(); const z = p && D.zoneAt(p.pos); if (z && P(z.ent).decorate !== false) D.open(z);
   };
-  D.dispose = () => { D.close(); for (const z of zones.values()) { if (z.ground) unscene(z.ground); } zones.clear(); };
+  D.dispose = () => { lighting.clear();comfort.dispose();D.close(false); views.dispose(); for (const z of zones.values()) { if (z.ground) unscene(z.ground); } zones.clear(); };
   return D;
 }

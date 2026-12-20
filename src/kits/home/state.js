@@ -10,7 +10,7 @@ import { itemInfo } from './data/nature.js';
 const MEM = new Map(); // level name -> home (editor test play)
 export const HOME_V = 1;
 export function emptyHome() {
-  return { v: HOME_V, day: 1, hour: 8, sparks: 0, bag: {}, rec: {}, museum: {}, plots: {}, garden: {}, friends: {}, mail: [], stats: {}, highs: {}, daily: {}, wxNext: null, given: {}, seen: {}, cracks: {} };
+  return { v: HOME_V, day: 1, hour: 8, sparks: 0, bag: {}, rec: {}, museum: {}, plots: {}, garden: {}, friends: {}, mail: [], stats: {}, highs: {}, daily: {}, fair:{}, wxNext: null, given: {}, seen: {}, cracks: {} };
 }
 function fill(h) {
   const e = emptyHome(); if (!h || typeof h !== 'object') return e;
@@ -31,7 +31,12 @@ export function createBag(home, onChange) {
   const B = {
     count: (id) => +home.bag[id] || 0,
     add(id, n = 1) { if (!id || !(n > 0)) return 0; home.bag[id] = B.count(id) + n; onChange?.('add', id, n); return home.bag[id]; },
-    take(id, n = 1) { const c = B.count(id); if (c < n) return false; const left = c - n; if (left) home.bag[id] = left; else delete home.bag[id]; onChange?.('take', id, n); return true; },
+    take(id, n = 1) { const c = B.count(id); if (c < n) return false; const left = c - n; if (left) home.bag[id] = left; else delete home.bag[id]; // Unmodified stock is used first by ordinary shops and recipes.
+      // A sale cannot leave a stale customised piece behind to reappear on purchase.
+      if(id.startsWith('f:')&&home.keeps?.length){
+        let kept=0;home.keeps=home.keeps.filter(r=>'f:'+r[0]!==id||++kept<=left);
+      }
+      onChange?.('take', id, n); return true; },
     list(pred) { return Object.entries(home.bag).filter(([id, n]) => n > 0 && (!pred || pred(id))).map(([id, n]) => ({ id, n, info: infoOf(id) })); },
     kinds: (kind) => B.list((id) => kindOf(id) === kind),
   };

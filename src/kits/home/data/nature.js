@@ -188,6 +188,11 @@ const CROP_SRC = [
 export const CROPS = CROP_SRC.map(([name, days, regrow, sell, seed, yld, soil, color, special]) => ({ id: 'crop_' + slug(name), seedId: 'seed_' + slug(name), name, days, regrow, sell, seed, yield: yld, soil, color, special, kind: 'crop', tree: /Tree$/.test(name) }));
 
 export const ALL_CATCH = [...FISH, ...BUGS, ...FINDS];
+// Count the base collection before optional packs register their catches.
+// A pouch opens on discovery and never enters the bag.
+export const SPARK_POUCH='find_spark_pouch';
+export const EXHIBIT_FINDS=FINDS.filter(f=>f.id!==SPARK_POUCH);
+export const BASE_MUSEUM_TOTAL=FISH.length+BUGS.length+EXHIBIT_FINDS.length;
 const BY_ID = new Map([...FISH, ...BUGS, ...FINDS, ...CROPS].map((x) => [x.id, x]));
 for (const c of CROPS) BY_ID.set(c.seedId, { ...c, id: c.seedId, name: c.name + (c.tree ? ' Sapling' : ' Seeds'), kind: 'seed', value: Math.round(c.seed / 2) });
 export const itemInfo = (id) => BY_ID.get(id) || null;
@@ -223,6 +228,8 @@ export const GOODS = [
   { id: 'good_wish', name: 'Wishing Coin', value: 80, fact: 'Tossed in a well; came back shinier.' },
   { id: 'good_clay', name: 'Clay', value: 8, fact: 'Dug from soft ground.' },
   { id: 'good_worm', name: 'Wriggly Worm', value: 3, fact: 'Fish love these. Used as bait automatically.' },
+  { id: 'good_cider', name: 'Apple Cider', value: 100, fact: 'Press two apples. Sip it to restore up to two hearts.' },
+  { id: 'good_ice', name: 'Fruit Ice', value: 66, fact: 'Made at a shaved ice cart. Restores one heart.' },
   { id: 'good_cloth', name: 'Soft Cloth', value: 25, fact: 'Spun from cotton puffs.' },
 ];
 for (const j of GOODS) BY_ID.set(j.id, { ...j, kind: 'good' });

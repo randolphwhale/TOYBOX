@@ -674,6 +674,23 @@ export class PlayerModel {
         break;
       }
       case 'held': {
+        if (p.isHeldBy?.('homeSeat')) {
+          const seat=this.ctx.kits?.home?.decor?.seat;
+          const breath = Math.sin(t * 2.2);
+          if(seat?.ride){
+            const slide=seat.ride.kind==='slide';
+            T.bodyY=-.34;T.legLX=T.legRX=slide?-1.19:-.72;
+            T.legLZ=slide?-.09:-.58;T.legRZ=-T.legLZ;
+            T.armLX=T.armRX=slide?-.52:-1.11;T.armLZ=slide?-.84:-.14;T.armRZ=-T.armLZ;
+            T.torsoX=seat.ride.pitch()+(slide?0:.07);T.headX=-T.torsoX*.37;
+            T.mouth=.28+.05*breath;T.capeX=.38;
+            break;
+          }
+          T.bodyY = -.34 + breath * .008; T.legLX = T.legRX = -1.45; T.legLZ = -.18; T.legRZ = .18;
+          T.armLX = T.armRX = -.69; T.armLZ = -.16; T.armRZ = .16; T.torsoX = -.075;
+          T.headX = .045 + breath * .03; T.headY = Math.sin(t * .81) * .16; T.capeX = .37;
+          break;
+        }
         const ride = p.isHeldBy?.('glass') && this.ctx.worldRef?.pipes?.ride;
         if (ride) { pipePose(T, ride, t, this.carryMode); break; }
         T.armLX = T.armRX = -2.95; T.armLZ = -0.25; T.armRZ = 0.25; T.legLX = 0.25 + Math.sin(t * 7) * 0.15; T.legRX = -0.1 - Math.sin(t * 7) * 0.15; T.torsoX = -0.05; T.headX = -0.25; T.mouth = 0.5; T.capeX = 0.9; break;

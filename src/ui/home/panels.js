@@ -13,6 +13,23 @@ const hex = (c) => '#' + ((c ?? 0xc48a52) >>> 0).toString(16).padStart(6, '0');
 const WHEN = { any: 'any time', dawn: 'at dawn', day: 'by day', dusk: 'at dusk', night: 'at night' };
 const WXL = { any: '', clear: ', clear skies', rain: ', in rain', storm: ', in storms', snow: ', in snow', fog: ', in fog' };
 const CSS = `
+.hm-keys{position:relative;margin:4px 0 10px;height:clamp(115px,25vh,186px);border:7px solid #53372e;border-top:12px solid #7b423b;background:#352932;border-radius:11px}
+.hm-keys .hm-pkey{position:absolute;top:0;display:flex;align-items:end;justify-content:center;width:12.5%;height:100%;font:800 13px system-ui;background:#fff9e9;color:#4e4037;border:1px solid #64504d;border-radius:0 0 6px 6px;box-shadow:inset 0 -7px #e4d4b8;cursor:pointer;padding:0 0 13px}
+.hm-keys .ebony{width:8%;height:62%;background:#362f41;color:#ffeab8;box-shadow:inset 0 -7px #211723;z-index:2}
+.hm-keys button.hm-pkey.struck{background:#f2b65b;color:#432032;box-shadow:inset 0 -2px #965433}
+.hm-keys button.hm-pkey:hover{background:#c1e3cb;color:#315542}
+.hm-keys button.hm-pkey.tb-navfocus{outline:4px solid #23a68e;outline-offset:-5px}
+.hm-pcontrols{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.hm-pcontrols button{padding:7px 14px;border-radius:10px;border:0;background:#dbc7a6;color:#54342c;font:800 13px system-ui;cursor:pointer}
+.hm-pcontrols button:hover{background:#f2b65b}
+.hm-pcontrols .track{margin-left:auto;color:white;background:#176256}
+.hm-pcontrols button.record{background:#ad352b;color:white}
+.hm-pcontrols button:disabled{opacity:.5;cursor:default}
+.hm-pcontrols small{margin-left:auto}
+.hm-phrase{padding:9px 13px;line-height:1.65;background:#f1e7d3;border-radius:10px;margin:11px 0}
+.hm-phrase div{word-spacing:.23em}
+.hm-pnote{color:#953124}
+
 .hm-back{position:fixed;inset:0;background:#2a1a1055;display:flex;align-items:center;justify-content:center;z-index:60;pointer-events:auto;font:600 14px/1.3 system-ui,sans-serif;color:#4a3020}
 .hm-pn{width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;background:#fff8ea;border:3px solid #c48a52;border-radius:20px;box-shadow:0 12px 40px #0006;overflow:hidden}
 .hm-pn .hh{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f2e2c4;border-bottom:2px solid #e2cba4}
@@ -42,7 +59,7 @@ export function attachHomePanels(H) {
   const P = { last: null, open: null };
   H.panels = P;
   const stub = (name) => (...a) => { P.last = name; P.lastArgs = a; return null; };
-  if (!hasDom()) { for (const n of ['shop', 'museum', 'villagerTalk', 'seedPicker', 'storage', 'log', 'board', 'mail', 'choose']) P[n] = stub(n); P.closeAll = () => {}; return P; }
+  if (!hasDom()) { for (const n of ['shop', 'museum', 'villagerTalk', 'seedPicker', 'storage', 'log', 'board', 'mail', 'choose', 'forecast']) P[n] = stub(n); P.closeAll = () => {}; return P; }
   const d = document; ensureHomeCss(d);
   if (!d.getElementById('hm-pcss')) { const s = d.createElement('style'); s.id = 'hm-pcss'; s.textContent = CSS; d.head?.appendChild(s); }
   const V = () => H.village;
@@ -86,14 +103,73 @@ export function attachHomePanels(H) {
       const t = e.target.closest('button'); if (!t || t.disabled) return;
       if (t.dataset.tab) { api.setTab(t.dataset.tab); return; }
       try { o.click?.(t.dataset.a, t.dataset.v, api, t); } catch (err) { console.error('[home panel]', err); }
-      if (!closed) api.render();
+      if(!closed){
+        api.render();
+        if(o.live){
+          const next=[...pn.querySelectorAll('button')].find(el=>el.dataset.a===t.dataset.a&&el.dataset.v===t.dataset.v);
+          if(next&&!next.disabled)nav?.focus(next,false);
+        }
+      }
     });
     H.panelOpen = name; P.open = api; api.render();
     const tabStep = o.tabs ? (dir) => { const i = o.tabs.findIndex(([id]) => id === tab); const n = o.tabs.length; api.setTab(o.tabs[(i + dir + n) % n][0]); } : null;
-    nav = domNav(back, { id: 'home-' + name, pause: true, selector: '.hm-pn button', onBack: () => api.close(), onTab: tabStep, start: () => pn.querySelector('.bd button:not(:disabled)') || pn.querySelector('button') });
+    nav = domNav(back, { id: 'home-' + name, pause: !o.live, selector: '.hm-pn button', onBack: () => api.close(), onTab: tabStep, start: () => pn.querySelector('.bd button:not(:disabled)') || pn.querySelector('button') });
     return api;
   }
   P.closeAll = () => { try { P.open?.close(); } catch (e) {} };
+
+
+  // One octave of black and white keys with a three-octave range. The
+  // panel stays live so the player's notes can accompany the room music.
+  P.piano=c=>{
+    let octave=4,last='',armed=false;
+    const keyName=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((n%12)+12)%12]+(4+Math.floor(n/12));
+    const keyboard=()=>Array.from({length:13},(_,n)=>{
+      const black=[1,3,6,8,10].includes(n);
+      const p=12*(octave-4)+n;
+      const x=[0,.68,1,1.68,2,3,3.68,4,4.68,5,5.68,6,7][n]*12.5;
+      return `<button data-a="key" data-v="${n}" aria-label="${keyName(p)}" style="left:${x}%" class="hm-pkey ${black?'ebony':'ivory'} ${last===p?'struck':''}">${keyName(p)}</button>`;
+    }).join('');
+    function edit(step){
+      if(!armed)return;
+      if(c.phrase.length<16)c.phrase.push(step);
+      if(c.phrase.length===16)armed=false;
+      c.savePhrase();
+    }
+    return open('piano',{
+      live:true,
+      title:c.f.label,
+      right:()=>esc(c.score?.name||'House tune'),
+      body:()=>{
+        const phrase=c.phrase.map(i=>i===null?'—':keyName(i));
+        const fallback=c.score?.missing?'The saved song is missing. The music-box tune is available instead.':
+          c.music&&c.score?.id&&!c.songKey?'The song is unavailable. Playing the music-box tune.':'';
+        return `<div class="hm-keys">${keyboard()}</div>
+          <div class="hm-pcontrols"><button data-a="down" ${octave===3?'disabled':''}>Lower</button>
+            <strong>Octave ${octave}</strong><button data-a="up" ${octave===5?'disabled':''}>Higher</button>
+            <button data-a="track" class="track">${c.music?'Stop song':'Play song'}</button>
+            <button data-a="close">Done</button></div>
+          ${fallback?`<p class="hm-pnote">${fallback}</p>`:''}
+          <div class="hm-phrase"><strong>${armed?'Recording':'My phrase'} · ${phrase.length} / 16</strong>
+            <div>${phrase.join('  ')||'Record a few notes, then repeat them over the song.'}</div></div>
+          <div class="hm-pcontrols"><button data-a="record" class="${armed?'record':''}" ${phrase.length>=16?'disabled':''}>${armed?'Stop recording':'Record'}</button>
+            <button data-a="rest" ${armed?'':'disabled'}>Rest</button>
+            <button data-a="undo" ${phrase.length?'':'disabled'}>Undo note</button>
+            <button data-a="loop" ${phrase.length?'':'disabled'}>${c.loop?'Stop loop':'Repeat'}</button>
+            <small>${c.record?'Saved with this piano':'Kept for this visit'}</small></div>`;
+      },
+      click(a,v,api){
+        if(a==='key'){last=(octave-4)*12+Number(v);c.note(last);edit(last);}
+        else if(a==='up'||a==='down'){octave+=a==='up'?1:-1;last='';}
+        else if(a==='record'){armed=!armed;}
+        else if(a==='rest')edit(null);
+        else if(a==='undo'){c.phrase.pop();c.savePhrase();if(!c.phrase.length)c.loop=false;}
+        else if(a==='loop'){c.loop=!c.loop;c.beat=0;c.nextKey=c.t;armed=false;}
+        else if(a==='track')c.toggle();
+        else if(a==='close')api.close();
+      },
+    });
+  };
 
   // ================================================================== shop
   P.shop = (c) => open('shop', {
@@ -116,16 +192,23 @@ export function attachHomePanels(H) {
   });
 
   // ================================================================== museum
-  const DONATABLE = (idd) => ['fish', 'bug', 'find'].includes(kindOf(idd)) && !H.home.museum[idd] && itemInfo(idd)?.name !== 'Spark Pouch';
+  function awardsLine(){
+    const awards=V()?.awards?.();
+    if(!awards)return '';
+    const {next,earned,tiers}=awards,n=V().donatedCount();
+    const needed=next?Math.max(0,next.at-n):0;
+    const message=next?needed+' more donation'+(needed===1?'':'s')+' for '+H.nameOf('f:'+next.fid)+' and '+next.sparks+' sparks':'All trophies earned';
+    return '<div class="hm-row"><b class="nm">Museum trophies '+earned+' / '+tiers.length+'</b><span>'+esc(message)+'</span></div>';
+  }
   P.museum = (kind) => open('museum', {
     title: () => H.first('museum')?.name || 'Museum',
     right: () => `${V()?.donatedCount?.() || 0} / ${V()?.total?.() || 0} donated`,
     tabs: [['fish', 'Fish'], ['bug', 'Bugs'], ['find', 'Finds']],
     body: (api, tab) => {
-      const k = tab || kind || 'fish'; const list = k === 'fish' ? FISH : k === 'bug' ? BUGS : FINDS.filter((f) => f.name !== 'Spark Pouch');
-      const n = H.bag.list(DONATABLE).length; const got = list.filter((x) => H.home.museum[x.id]).length;
+      const k = tab || kind || 'fish'; const list = V().exhibits(k);
+      const n = H.bag.list(V().donatable).length; const got = list.filter((x) => H.home.museum[x.id]).length;
       const head = `<div class="hm-row"><span class="nm"><b>${got} / ${list.length}</b> ${k === 'fish' ? 'fish' : k === 'bug' ? 'bugs' : 'finds'} on display${n ? ` · you carry ${n} new thing${n > 1 ? 's' : ''}` : ''}</span><button class="b" data-a="donate" ${n ? '' : 'disabled'}>Donate all new</button></div>`;
-      return head + `<div class="hm-grid">${list.map((x) => { const g = H.home.museum[x.id]; const seen = H.home.rec[x.id]; const where = x.kind === 'fish' ? `${HABITAT_LABEL[x.hab]}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.kind === 'bug' ? `${BUG_HOST_LABEL[x.host] || x.host}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.group;
+      return awardsLine() + head + `<div class="hm-grid">${list.map((x) => { const g = H.home.museum[x.id]; const seen = H.home.rec[x.id]; const where = x.kind === 'fish' ? `${HABITAT_LABEL[x.hab]}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.kind === 'bug' ? `${BUG_HOST_LABEL[x.host] || x.host}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.group;
         return `<div class="hm-cell ${g ? 'got' : ''}"><div class="sw" style="background:${g || seen ? hex(x.color) : '#ddd'}"></div><b>${g || seen ? esc(x.name) : '???'}</b><br><small>${g ? 'Donated' : esc(where)}${x.rarity && (g || seen) ? ' · ' + RARITY_LABEL[x.rarity] : ''}</small></div>`; }).join('')}</div>`;
     },
     click: (a) => { if (a === 'donate') { const got = V()?.donateAll?.() || []; H.toast(got.length ? `Donated ${got.length}: ${got.slice(0, 3).map((i) => H.nameOf(i)).join(', ')}${got.length > 3 ? '...' : ''}` : 'Nothing new to donate'); } },
@@ -169,11 +252,15 @@ export function attachHomePanels(H) {
     click: (a, v, api) => { if (a === 'plant') { api.close(); cb?.(v); } },
   });
   const KIND_TABS = [['fish', 'Fish'], ['bug', 'Bugs'], ['find', 'Finds'], ['crop', 'Crops & seeds'], ['good', 'Goods'], ['furniture', 'Furniture'], ['finish', 'Finishes']];
+  const foods={good_meal:2,good_cider:2,good_honey:1,good_toast:1,good_cake:1,good_ice:1};
   P.storage = () => open('storage', {
     title: 'Storage', tabs: KIND_TABS,
     body: (api, tab) => { const items = H.bag.list((idd) => { const k = kindOf(idd); return tab === 'crop' ? k === 'crop' || k === 'seed' : tab === 'good' ? k === 'good' || k === 'junk' : k === tab; });
-      return items.length ? items.map((x) => `<div class="hm-row">${icon(x.id, H.infoOf(x.id))}<span class="nm">${esc(H.nameOf(x.id))}<small>${esc(H.infoOf(x.id)?.fact || H.infoOf(x.id)?.f?.desc || '')}</small></span><span class="pr">x${x.n}</span>${['good_cake', 'good_meal', 'good_toast', 'good_honey'].includes(x.id) ? `<button class="b" data-a="eat" data-v="${x.id}">Eat</button>` : ''}</div>`).join('') : '<p>Nothing here yet.</p>'; },
-    click: (a, v) => { if (a === 'eat') { if (H.heal(v === 'good_meal' ? 2 : 1)) { H.bag.take(v, 1); H.toast('Yum! Hearts restored'); } else H.toast('Your hearts are already full'); } },
+      return items.length ? items.map((x) => `<div class="hm-row">${icon(x.id, H.infoOf(x.id))}<span class="nm">${esc(H.nameOf(x.id))}<small>${esc(H.infoOf(x.id)?.fact || H.infoOf(x.id)?.f?.desc || '')}</small></span><span class="pr">x${x.n}</span>${Object.hasOwn(foods,x.id) ? `<button class="b" data-a="eat" data-v="${x.id}">${x.id==='good_cider'?'Drink':'Eat'}</button>` : ''}</div>`).join('') : '<p>Nothing here yet.</p>'; },
+    click: (a, v) => { if(a==='eat'&&Object.hasOwn(foods,v)&&H.bag.count(v)>0){
+      if(H.heal(foods[v])){H.bag.take(v,1);H.commit();H.toast('Yum! Hearts restored');}
+      else H.toast('Your hearts are already full');
+    } },
   });
   P.log = () => open('log', {
     title: 'Collection log',
@@ -182,6 +269,7 @@ export function attachHomePanels(H) {
       const big = FISH.filter((f) => rec[f.id]?.big).sort((a, b) => rec[b.id].big - rec[a.id].big).slice(0, 5);
       return `<div class="hm-grid"><div class="hm-cell got"><b>${cnt(FISH)} / ${FISH.length}</b><br>fish caught</div><div class="hm-cell got"><b>${cnt(BUGS)} / ${BUGS.length}</b><br>bugs caught</div><div class="hm-cell got"><b>${cnt(FINDS)} / ${FINDS.length}</b><br>finds dug up</div><div class="hm-cell got"><b>${cnt(CROPS)} / ${CROPS.length}</b><br>crops grown</div>
         <div class="hm-cell"><b>${V()?.donatedCount?.() || 0}</b><br>donated</div><div class="hm-cell"><b>${H.decor?.placedCount?.() || 0}</b><br>pieces placed</div><div class="hm-cell"><b>${st.sold || 0}</b><br>things sold</div><div class="hm-cell"><b>${st.requests || 0}</b><br>favours done</div></div>
+        ${awardsLine()}
         <h3>Biggest catches</h3>${big.length ? big.map((f) => `<div class="hm-row"><span class="nm">${esc(f.name)}</span><span class="pr">${rec[f.id].big} cm</span></div>`).join('') : '<p>No fish yet.</p>'}
         <h3>High scores</h3><div class="hm-row"><span class="nm">Spark Stack</span><span class="pr">${H.home.highs.arcade || 0}</span></div><div class="hm-row"><span class="nm">Mini Hoop</span><span class="pr">${H.home.highs.hoop || 0}</span></div>`;
     },
@@ -209,6 +297,25 @@ export function attachHomePanels(H) {
     body: () => { const m = H.home.mail.slice().reverse(); return m.length ? m.map((x, i) => { const idx = H.home.mail.length - 1 - i; return `<div class="hm-row"><span class="nm"><b>${esc(x.from)}</b>${x.read ? '' : ' (new)'}<small>${esc(x.text)}${x.item ? ` · Enclosed: ${esc(H.nameOf(x.item))}` : ''}</small></span>${x.item && !x.taken ? `<button class="b" data-a="take" data-v="${idx}">Take</button>` : ''}</div>`; }).join('') : '<p>No letters yet. Make friends and they will write!</p>'; },
     onClose: () => { for (const x of H.home.mail) x.read = true; H.commit(); },
     click: (a, v) => { if (a === 'take') { const x = H.home.mail[+v]; if (x && x.item && !x.taken) { x.taken = true; H.bag.add(x.item, 1); H.toast(`${H.nameOf(x.item)} put in storage`); H.commit(); } } },
+  });
+  P.forecast=()=>open('forecast',{
+    title:'Seven-day outlook',
+    body:()=>{
+      const cards=Array.from({length:7},(_,i)=>H.forecast(i)).filter(Boolean);
+      if(!cards.length)return '<p>'+esc(H.forecastLine())+'</p>';
+      const hr=cards[0].reset??ctx.clock?.calendar?.reset??6;
+      const minutes=Math.round(hr*60)%1440;
+      const reset=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+      return '<p>Each forecast starts at '+esc(reset)+' when gardens and shops refresh.</p>'+
+        cards.map((day,i)=>{
+          const label=i===0?'Current':i===1?'Next':'';
+          const date=day.date||'Day '+day.day,season=day.season||'';
+          const events=Array.isArray(day.events)?day.events.map(e=>e?.name||e?.label||e?.id||e).join(', '):'';
+          return '<div class="hm-row"><span class="nm"><b>'+esc(date)+'</b> '+esc(label)+
+            '<small>'+esc([season,events].filter(Boolean).join(' · '))+'</small></span><b>'+esc(day.weather||'—')+'</b></div>';
+        }).join('')+'<button class="b" data-a="done">Done</button>';
+    },
+    click:(a,v,api)=>{if(a==='done')api.close();}
   });
   P.choose = (title, opts, cb) => open('choose', {
     title,

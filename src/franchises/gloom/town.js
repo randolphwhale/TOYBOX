@@ -4,6 +4,8 @@
 // furniture pieces that join the home kit's 20-piece 'manor' set (kit_home.js). The home kit already has the gloom fish and bugs.
 import { defineNPC } from '../../systems/npc.js';
 import { defineLootTable, defineLegendCard, defineFurniture } from '../../systems/kitdata.js';
+import * as THREE from 'three';
+import {mergeByMaterial} from '../../parts/homeMerge.js';
 import { GL } from './models.js';
 
 const NP = (o) => defineNPC({ franchise: 'gloom', ...o, tags: ['gloom', 'spooky', 'townsfolk', ...(o.tags || [])] });
@@ -110,24 +112,126 @@ export const LEGENDS = [
 const at = (o, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
 const glow = (kit, r, c) => { const m = kit.sphere(r, kit.mat(c, { emissive: c, emissiveIntensity: 0.9 })); m.castShadow = false; return m; };
 const FU = (o) => defineFurniture('gloom', { set: 'manor', accent: GL.plum, ...o, tags: ['gloom', 'spooky', 'manor', ...(o.tags || [])] });
+// A six-sided taper gives the coffin a shoulder and a narrow foot.
+// The raised upper lid hinges under the pillow along the headboard.
+function coffinBed(kit){
+  const g=kit.group(),ruby=0x9a2548,lining=0xcb425c;
+  function plank(points,h,color,y,bevel=0){
+    const outline=new THREE.Shape(points.map(([x,z])=>new THREE.Vector2(x,-z)));
+    const geo=new THREE.ExtrudeGeometry(outline,{depth:h,bevelEnabled:bevel>0,
+      bevelThickness:bevel,bevelSize:bevel,bevelSegments:1});
+    geo.rotateX(-Math.PI/2);
+    const mesh=kit.mesh(geo,kit.mat(color));g.add(mesh);mesh.position.y=y;return mesh;
+  }
+  const hex=[[-.339,-1.114],[.339,-1.114],[.53,-.604],[.29,1.105],[-.29,1.105],[-.53,-.604]];
+  const inset=s=>hex.map(([x,z])=>[x*s,z*s]);
+  plank(inset(.967),.094,GL.woodDark,0);
+  plank(hex,.029,GL.gold,.093);
+  plank(inset(.98),.186,GL.wood,.123,.009);
+  plank(hex,.04,GL.woodDark,.316,.012);
+  plank(inset(.907),.019,GL.gold,.363);
+  plank(inset(.838),.034,ruby,.367,.009);
+  plank([[-.391,-.356],[.391,-.356],[.236,.918],[-.236,.918]],.034,lining,.404,.012);
+  g.add(at(kit.roundedBox(.697,.135,.419,.06,GL.ghost),0,.404,-.62));
+  g.add(at(kit.roundedBox(.781,.049,.106,.023,ruby),0,.427,-.304));
+  for(const side of [-1,1]){
+    for(const z of [-.145,.611]){
+      const x=side*(.544-(z+.604)*.14);
+      const handle=kit.group();g.add(at(handle,x,.173,z,0,-.14*side));
+      for(const j of [-1,1])handle.add(at(kit.box(.099,.066,.059,GL.gold),0,0,j*.138));
+      handle.add(at(kit.box(.031,.037,.314,GL.gold),side*.051,.012,0));
+    }
+    for(const z of [.032,.39,.758])g.add(at(kit.cyl(.029,.031,.022,ruby,8),.158*side,.437,z));
+  }
+  const lid=kit.group();g.add(at(lid,0,.317,-1.077,-1.223));
+  lid.add(at(kit.roundedBox(.758,.049,.477,.023,GL.woodDark),0,0,.238));
+  lid.add(at(kit.box(.659,.02,.386,GL.plum),0,-.018,.238));
+  lid.add(at(kit.cyl(.092,.092,.021,GL.gold,8),0,-.037,.263));
+  lid.add(at(kit.cyl(.077,.077,.019,GL.plum,8),.039,-.05,.265));
+  return mergeByMaterial(g);
+}
+function batMat(kit){
+  const g=kit.group();
+  function layer(parent,points,color,y,d=.007){
+    const outline=new THREE.Shape(points.map(([x,z])=>new THREE.Vector2(x,-z)));
+    const geo=new THREE.ExtrudeGeometry(outline,{depth:d,bevelEnabled:false}).rotateX(-Math.PI/2);
+    parent.add(at(kit.mesh(geo,kit.mat(color)),0,y,0));
+  }
+  const wings=[[.085,-.222],[.458,-.462],[.958,-.504],[.884,-.413],[.988,.117],
+    [.821,.037],[.671,.063],[.603,.239],[.534,.155],[.388,.145],[.294,.393],[.187,.298],[.102,.32]];
+  for(const side of [-1,1]){
+    const wing=kit.group();
+    wing.name=side<0?'animBatL':'animBatR';g.add(wing);
+    layer(wing,wings.map(([x,z])=>[x*side,z]),GL.plum,0,.013);
+    layer(wing,wings.map(([x,z])=>[(x*.938+.036)*side,z*.916]),GL.violet,.011,.01);
+    for(const [x,z] of [[.91,.038],[.586,.162],[.299,.288]])layer(wing,[[.454,-.402],[x,z],[.489,-.401]].map(([u,v])=>[u*side,v]),GL.plum,.021);
+    mergeByMaterial(wing);
+  }
+  layer(g,[[-.149,-.451],[0,-.359],[.149,-.451],[.211,-.148],[.127,.298],[0,.576],[-.127,.298],[-.211,-.148]],GL.deep,0,.031);
+  for(const x of [-.081,.081]){
+    g.add(at(kit.cyl(.034,.038,.009,GL.gold,8),x,.029,-.198));
+    g.add(at(kit.cyl(.018,.018,.004,GL.deep,6),x,.036,-.193));
+  }
+  return mergeByMaterial(g);
+}
+function ravenPerch(kit){
+  const g=kit.group(),ink=0x211b33;
+  const oval=(x,y,z,w,h,d,color)=>{
+    const o=kit.mesh(new THREE.SphereGeometry(.5,10,8),kit.mat(color));
+    o.scale.set(w,h,d);g.add(at(o,x,y,z));return o;
+  };
+  g.add(kit.cyl(.226,.259,.055,GL.iron,12));
+  g.add(at(kit.cyl(.132,.196,.081,GL.woodDark,12),0,.055,0));
+  g.add(at(kit.cyl(.024,.041,1.107,GL.iron,8),0,.103,0));
+  for(let j=0;j<4;j++){
+    const a=j*Math.PI/2;
+    g.add(at(kit.box(.197,.047,.037,GL.gold),0,.71+j*.047,0,0,a,.49));
+  }
+  for(const side of [-1,1]){
+    g.add(at(kit.cyl(.015,.019,.314,GL.iron,6),0,.899,0,0,0,side*.614));
+    g.add(at(kit.cyl(.026,.029,.055,GL.gold,7),.192*side,1.123,0));
+    g.add(at(kit.box(.044,.073,.07,GL.gold),side*.069,1.182,.027));
+    oval(side*.132,1.296,-.021,.107,.155,.329,GL.violet).rotation.x=-.628;
+  }
+  g.add(at(kit.roundedBox(.524,.075,.077,.031,GL.woodDark),0,1.136,0));
+  oval(0,1.331,-.027,.286,.284,.338,ink);
+  oval(0,1.451,.066,.267,.249,.247,ink);
+  oval(0,1.402,.175,.136,.054,.201,GL.gold);
+  const eyes=kit.group();eyes.name='animBlink';eyes.position.set(0,1.485,.18);g.add(eyes);
+  for(const side of [-1,1]){
+    const eye=kit.mesh(new THREE.SphereGeometry(.024,8,6),kit.glow(GL.slime));
+    eyes.add(at(eye,side*.049,0,0));
+  }
+  return mergeByMaterial(g);
+}
 export const FURNITURE = [
   FU({ id: 'gloom_coffin_bed', label: 'Coffin Bed', size: [1.1, 0.8, 2.3], layer: 'floor', verb: 'sleep', price: 1800, desc: 'A velvet-lined coffin with a plump pillow, lid propped open. Surprisingly cosy',
-    build: (kit) => { const g = kit.group(); g.add(kit.roundedBox(1.1, 0.6, 2.3, 0.08, GL.woodDark)); g.add(at(kit.box(0.9, 0.06, 2.1, 0x8a2a3a), 0, 0.56, 0)); g.add(at(kit.roundedBox(0.7, 0.16, 0.4, 0.07, GL.ghost), 0, 0.6, -0.8));
-      const lid = kit.roundedBox(1.1, 0.08, 2.3, 0.04, GL.wood); at(lid, -0.6, 0.6, 0, 0, 0, 1.25); g.add(lid); g.add(at(kit.box(0.08, 0.02, 0.5, GL.gold), -0.55, 1.1, 0, 0, 0, 1.25)); return g; } }),
+    build:coffinBed }),
   FU({ id: 'gloom_jack_lamp', label: 'Jack-o\'-Lantern Lamp', size: [0.6, 1.2, 0.6], layer: 'floor', verb: 'light', price: 700, desc: 'A carved pumpkin on a crooked iron stand, grinning with candlelight',
     build: (kit) => { const g = kit.group(); g.add(kit.cyl(0.25, 0.28, 0.06, GL.iron, 12)); g.add(at(kit.cyl(0.04, 0.04, 0.8, GL.iron, 6), 0, 0, 0, 0, 0, 0.06)); g.add(at(kit.blob(0.26, GL.pumpkin, undefined, 1.2, 0.85, 1.2), 0.04, 0.8, 0));
-      g.add(at(kit.cyl(0.03, 0.04, 0.12, GL.moss, 6), 0.04, 1.02, 0)); for (const sx of [-1, 1]) g.add(at(glow(kit, 0.045, GL.flame), 0.04 + sx * 0.1, 0.96, 0.27)); g.add(at(kit.box(0.2, 0.04, 0.02, GL.flame), 0.04, 0.86, 0.29)); return g; } }),
+      g.add(at(kit.cyl(.036,.045,.117,GL.moss,6),.04,1.193,0));
+      const light=kit.group();light.name='glowLamp';g.add(light);
+      for(const a of [-1,1]){
+        g.add(at(kit.sphere(.048,GL.woodDark),.04+a*.102,.983,.271));
+        light.add(at(glow(kit,.039,GL.flame),.04+a*.102,1.001,.289));
+      }
+      g.add(at(kit.box(.157,.044,.023,GL.woodDark),.04,.914,.295));
+      light.add(at(kit.box(.122,.027,.012,kit.glow(GL.flame)),.04,.92,.306));
+      return g; } }),
   FU({ id: 'gloom_crystal_ball_table', label: 'Crystal Ball Table', size: [0.9, 1.15, 0.9], layer: 'floor', verb: 'toy', price: 1500, desc: 'A round fortune-teller\'s table with a fringed cloth and a swirling crystal ball',
     build: (kit) => { const g = kit.group(); g.add(kit.cyl(0.08, 0.12, 0.75, GL.woodDark, 8)); g.add(at(kit.cyl(0.45, 0.45, 0.05, GL.wood, 20), 0, 0.75, 0)); g.add(at(kit.cyl(0.47, 0.42, 0.18, GL.violet, 20), 0, 0.6, 0));
-      g.add(at(kit.cyl(0.12, 0.14, 0.06, GL.gold, 10), 0, 0.8, 0)); const b = kit.sphere(0.16, kit.mat(GL.lilac, { transparent: true, opacity: 0.7, emissive: GL.plum, emissiveIntensity: 0.6 })); b.position.y = 0.98; g.add(b); return g; } }),
+      g.add(at(kit.cyl(0.12, 0.14, 0.06, GL.gold, 10), 0, 0.8, 0)); const b = kit.sphere(0.16, kit.mat(GL.lilac, { transparent: true, opacity: 0.7, emissive: GL.plum, emissiveIntensity: 0.6 })); b.position.y=.845;g.add(b);
+      const swirl=kit.group();swirl.name='animCrystal';g.add(swirl);
+      for(let j=0;j<3;j++){
+        const a=j*2.094;
+        swirl.add(at(glow(kit,.026,GL.lilac),Math.cos(a)*.089,.926+j*.051,Math.sin(a)*.089));
+      } return g; } }),
   FU({ id: 'gloom_raven_perch', label: 'Raven Perch', size: [0.6, 1.6, 0.6], layer: 'floor', verb: 'display', price: 900, desc: 'A twisted iron perch with a sleepy stuffed raven that blinks when you are not looking',
-    build: (kit) => { const g = kit.group(); g.add(kit.cyl(0.24, 0.26, 0.06, GL.iron, 10)); g.add(kit.cyl(0.03, 0.03, 1.3, GL.iron, 6)); g.add(at(kit.box(0.5, 0.04, 0.04, GL.iron), 0, 1.3, 0));
-      g.add(at(kit.blob(0.13, 0x1a1426, undefined, 0.9, 1.2, 1.3), 0.1, 1.36, 0)); g.add(at(kit.sphere(0.08, 0x1a1426), 0.1, 1.55, 0.08)); g.add(at(kit.cone(0.03, 0.1, GL.gold, 5), 0.1, 1.52, 0.17, Math.PI / 2)); g.add(at(glow(kit, 0.02, GL.slime), 0.13, 1.58, 0.14)); return g; } }),
+    build:ravenPerch }),
   FU({ id: 'gloom_ghost_armoire', label: 'Ghostly Armoire', size: [1.3, 2.1, 0.7], layer: 'floor', verb: 'display', price: 2100, top: 2.05, desc: 'A tall crooked wardrobe; a friendly bedsheet ghost peeks out of the door',
-    build: (kit) => { const g = kit.group(); const body = kit.roundedBox(1.3, 2, 0.7, 0.06, GL.woodDark); body.rotation.z = 0.03; g.add(body); g.add(at(kit.box(1.36, 0.1, 0.76, GL.wood), 0, 2, 0));
+    build: (kit) => { const g = kit.group(); const body = kit.roundedBox(1.3, 1.98, 0.7, 0.06, GL.woodDark); g.add(body); g.add(at(kit.box(1.36, 0.1, 0.76, GL.wood), 0, 1.95, 0));
       g.add(at(kit.box(0.58, 1.7, 0.04, GL.wood), -0.32, 0.15, 0.36)); const door = kit.box(0.58, 1.7, 0.04, GL.wood); at(door, 0.55, 0.15, 0.55, 0, -0.9); g.add(door);
       g.add(at(kit.blob(0.24, kit.mat(GL.ghost, { transparent: true, opacity: 0.85 }), undefined, 1, 1.4, 0.8), 0.25, 0.9, 0.3)); for (const sx of [-1, 1]) g.add(at(kit.sphere(0.035, GL.deep), 0.25 + sx * 0.08, 1.2, 0.48)); return g; } }),
-  FU({ id: 'gloom_bat_rug', label: 'Bat-Wing Rug', size: [2, 0.04, 1.2], layer: 'rug', verb: 'bounce', price: 800, desc: 'A violet rug cut like a pair of spread bat wings. Step on it for a little flutter of a bounce',
-    build: (kit) => { const g = kit.group(); g.add(at(kit.blob(0.35, GL.deep, undefined, 1, 0.08, 1.2), 0, 0, 0)); for (const sx of [-1, 1]) { for (let i = 0; i < 3; i++) g.add(at(kit.blob(0.32, GL.violet, undefined, 1.3, 0.06, 0.7), sx * (0.4 + i * 0.22), 0, 0.1 - i * 0.12, 0, sx * 0.3)); }
-      for (const sx of [-1, 1]) g.add(at(kit.cone(0.07, 0.12, GL.deep, 4), sx * 0.12, 0.01, -0.38, -Math.PI / 2)); return g; } }),
+  FU({ id: 'gloom_bat_rug', label: 'Bat-Wing Rug', size: [2, 0.04, 1.2], layer: 'rug', verb: 'bounce', price: 800, desc: 'A fluttering violet spring mat. Use it to bounce, or set it to spring on step or landing.',
+    build:batMat }),
 ].filter(Boolean);

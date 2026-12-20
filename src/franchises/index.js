@@ -1,6 +1,7 @@
 import {galleryTour} from '../parts/galleryTour.js';
 import {glassTour} from '../parts/glassPipes.js';
 import {glassHarbour} from '../parts/glassHarbour.js';
+import {bakeryShowcase} from '../parts/homeBakery.js';
 import {gravityTour,orbitTour,surfaceTour,skyFerry,flipTour,islandTour} from '../parts/gravityShowcase.js';
 // S4 owns (Phase S0 aggregator by the integrator; wave 7 stream 0C made franchises lazy). Every franchise module default-exports
 // { id, defs:[partDef...], weapons:[], spells:[], costumes:[], showcase? }; the registry stamps def.franchise = id.
@@ -162,6 +163,7 @@ function getShowcasesUncached() {
   showcases.push({franchise:'meadow',level:gravityTour(),key:'meadow:gravity'},{franchise:'meadow',level:gravityTour(true),key:'meadow:planet'},{franchise:'meadow',level:orbitTour(),key:'meadow:sling'},{franchise:'meadow',level:orbitTour(true),key:'meadow:match'},{franchise:'meadow',level:surfaceTour(),key:'meadow:parcel'},{franchise:'meadow',level:surfaceTour(true),key:'meadow:ribbon'},{franchise:'meadow',level:skyFerry(),key:'meadow:ferry'},{franchise:'meadow',level:islandTour(),key:'meadow:island'},{franchise:'meadow',level:flipTour(),key:'meadow:flip'},{franchise:'meadow',level:glassTour(),key:'meadow:glass'},{franchise:'meadow',level:galleryTour(),key:'meadow:range'});
   // Append to keep every saved meadow#N portal pointing at its original showcase.
   showcases.push({franchise:'meadow',level:glassHarbour(),key:'meadow:glassBell'});
+  showcases.push({franchise:'meadow',level:bakeryShowcase(),key:'meadow:homeBakery'});
   return showcases;
 }
 // Game-mode showcases: `townShowcase`, `raceShowcase`, `matchShowcase`, `bossRush` exported (level | [level] | () => ...) by

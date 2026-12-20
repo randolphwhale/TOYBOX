@@ -24,11 +24,24 @@
 // Saves: ctx.save.data.home (inside a game) or a per-level memory fallback (editor test play).
 import { COLLECTIONS, collectionFurniture } from './home_collections.js';
 export { COLLECTIONS };
+import { roomFaces, roomColliders } from './homePlan.js';
 import { architectureDefs } from './home_architecture.js';
+import {padHeight,padRadius} from './homePlay.js';
+import { customFurniture } from './homeFinish.js';
 import * as THREE from 'three';
 import { defineWeapon } from '../systems/api.js';
 import { box, sensorCyl, cyl } from '../collision/shapes.js';
 import { registerTrigger } from '../logic/vocab.js';
+import { registerAction } from '../logic/actions.js';
+registerAction('awardHomeFinish',(X,a)=>{
+  const D=X.ctx.kits?.home?.decor;
+  const set=String(a.value??'village');
+  if(!D)X.log?.('Add a Home piece to enable furniture rewards','warn');
+  else if(set!=='all'&&!Object.hasOwn(COLLECTIONS,set))X.log?.('Unknown furniture collection','warn');
+  else D.awardFinish(set);
+},{fam:'Home',label:'award the fair finish for VALUE',slots:[
+  {key:'value',type:'select',default:'village',options:[...Object.entries(COLLECTIONS).map(([k,[v]])=>[k,v]),['all','All collections']]}
+]});
 for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested:'harvest a crop', placedFurniture:'place furniture', donated:'donate to the museum', newDay:'a new day begins', slept:'sleep until morning' })) {
   registerTrigger(key, {fam:'Home', label, slots:[]}, {repeat:true});
 }
@@ -43,7 +56,7 @@ import { forgetThumbnails } from '../gfx/thumbnails.js';
 export const HOME_SETS = [
   ['clover', 'meadow', 'Clover Cottage', 'Clover', 0x7fc65a, { music: 'Music Box', window: 'Daisy Window', art: 'Meadow Sampler', stove: 'Cottage Range' },
     ['springsofa', 'Springy Sofa', [2, 0.95, 0.9], 'floor', 'bounce', 2400, 'A sofa with real springs: a bounce pad you can nap on'],
-    ['beehive', 'Beehive Box', [0.7, 1.2, 0.7], 'floor', 'daily', 2200, 'Makes a jar of honey every morning; nearby crops grow happier']],
+    ['beehive', 'Beehive Box', [0.7, 1.2, 0.7], 'floor', 'daily', 2200, 'Collect honey daily. Harvest one extra crop per nearby bed each day.']],
   ['bunk9', 'star', 'Bunkroom Nine', 'Orbit', 0x5aa8ff, { window: 'Porthole', stove: 'Ration Heater', music: 'Synth Pod', art: 'Star Chart', plant: 'Hydro Pod' },
     ['gravpad', 'Grav-Lift Pad', [1.5, 0.3, 1.5], 'rug', 'bounce', 2600, 'Floats you up high: reach the top of tall shelves'],
     ['hologlobe', 'Hologlobe', [0.8, 1.3, 0.8], 'floor', 'hint', 2400, 'A glowing globe that tells you what is biting and buzzing right now']],
@@ -218,7 +231,11 @@ const pn = (part, k, d, lo, hi) => { const v = Number(P(part)[k]); return Number
 // ------------------------------------------------------------------ the entity: a thin shell, the kit controller does the work
 class HomeThing extends Entity {
   constructor(part, ctx, kind) {
-    super(part, ctx); this.isHome = true; this.homeKind = kind; this.c = null;
+    const shell=kind==='structure'||(kind==='room'&&part.type?.startsWith('home_house_'));
+    const object3D=shell?ctx?.kits?.home?.structureMesh?.(part,ctx):undefined;
+    super(part, ctx,{object3D});
+    if(shell)this.noBatch=true;
+    this.isHome = true; this.homeKind = kind; this.c = null;
     try { this.c = ctx?.kits?.home?.attach?.(kind, this) || null; } catch (e) { console.error('[home attach ' + kind + ']', e); }
   }
   get interact() { return this.c?.interact || null; }
@@ -235,10 +252,10 @@ const PLOT = {
   size: [12, 0.9, 10], scaleMode: 'none', max: 4, editorHint: 'Size it with the Width / Depth props; put furniture inside to make the starting layout',
   sizeFor: (part) => [pn(part, 'w', 12, 4, 32), 0.9, pn(part, 'd', 10, 4, 32)],
   props: {
-    name: T('Name', 'My Plot', 'Shown on the sign and in decorate mode; two plots with the same name share one layout'),
+    name: T('Name', 'My Plot', 'Shown on the sign and in Decorate. A duplicate name gets a numbered layout.'),
     w: N('Width (m)', 12, 4, 32, 0.5, 'Inside size, left to right'), d: N('Depth (m)', 10, 4, 32, 0.5, 'Inside size, front to back'),
     fence: BO('Picket fence', true, 'A fence on three sides (the front stays open); wall items can hang on it'),
-    layout: S('Starting layout', opts('none=Empty;starter=Starter (bed, table, chest, campfire);cosy=Cosy cottage (Clover set)'), 'starter', 'Placed the first time the game runs (only when you did not put furniture inside yourself)'),
+    layout: S('Starting layout', opts('none=Empty;starter=Starter (bed, table, chest, campfire);cosy=Cosy cottage (Clover set)'), 'starter', 'Applied on first entry to an empty plot. Extra pieces that do not fit go into Storage.'),
     furniture: S('Furniture', opts('owned=Bought pieces only (game);free=Every piece, free (sandbox)'), 'owned', 'Game: players place what they bought or were given. Sandbox: the whole catalogue is free to place'),
     storage: S('Start storage', opts('starter=Starter pieces;empty=Empty'), 'starter', 'A few starter pieces in storage on the first visit'),
     sparks: N('Starting sparks', 500, 0, 99999, 50, 'Given once per save, to spend at the shops'),
@@ -259,33 +276,29 @@ const PLOT = {
 const ROOM = {
   id: 'home_room', category: 'items', kit: KIT, label: 'Room', tags: TAGS('room', 'house', 'interior', 'wallpaper', 'floor'),
   description: 'An indoor room with a cut-away front wall and a door gap. Decorate inside it in play; wallpaper and flooring change its walls and floor.',
-  size: [8, 3, 6], scaleMode: 'none', editorHint: 'Size with Width / Depth / Height; furniture you put inside is its starting layout',
-  sizeFor: (part) => [pn(part, 'w', 8, 4, 24), pn(part, 'h', 3, 2.4, 8), pn(part, 'd', 6, 4, 24)],
+  size: [8, 3.2, 6], scaleMode: 'none', editorHint: 'Size with Width / Depth / Height; furniture you put inside is its starting layout',
+  sizeFor: (part) => [pn(part, 'w', 8, 4, 24), .2+pn(part, 'h', 3, 2.4, 8), pn(part, 'd', 6, 4, 24)],
   props: {
-    name: T('Name', 'Room', 'Shown in decorate mode; rooms with the same name share one layout'),
+    name: T('Name', 'Room', 'Shown in decorate mode. Rooms from old saves retain name-based layouts.'),
+    independent: BO('Independent layout', true, 'New rooms and copies keep separate furnishings. Turn off to share by name.'),
+    shareName: {...T('Layout name', '', 'Use the same label on each room to share a layout. Blank uses the room name.'),showIf:p=>p.props?.independent===false},
     w: N('Width (m)', 8, 4, 24, 0.5, 'Outside width'), d: N('Depth (m)', 6, 4, 24, 0.5, 'Outside depth'), h: N('Height (m)', 3, 2.4, 8, 0.1, 'Wall height'),
     door: S('Door', opts('front=Front;back=Back;left=Left;right=Right;none=No door'), 'front', 'Where the doorway is'),
     cutaway: BO('Cut-away front', true, 'A low front wall so the camera sees in'),
     wall: S('Wallpaper', HOME_WALL_OPTS, 'wall_cream', 'Starting wallpaper (players can change it with finishes)'),
+    ...roomFaces(HOME_WALL_OPTS),
     floor: S('Flooring', HOME_FLOOR_OPTS, 'floor_oak', 'Starting floor'),
+    furniture: S('Furniture',opts('plot=Follow the plot;owned=Owned pieces;free=Every piece, free'),'plot','Follow the first plot when present, use storage and shopping, or decorate for free.'),
+    sets:T('Catalogue sets','plot','Follow the plot, use all, or list sets such as village, luxury. Base pieces are always included.'),
+    maxItems:N('Max pieces',0,0,200,1,'Zero follows the plot limit, or 80 without a plot. Existing furniture stays in place.'),
     decorate: BO('Decorate inside', true, 'Players can decorate this room'),
     adopt: BO('Adopt furniture inside', true, 'Furniture inside becomes the movable starting layout'),
   },
   buildMesh: meshFor((part) => [pn(part, 'w', 8, 4, 24), 0.2, pn(part, 'd', 6, 4, 24)]),
-  colliders: (part) => roomCols(part),
+  colliders: (part) => roomColliders(part,box),
   create: make('room'),
 };
-function roomCols(part) {
-  const W = pn(part, 'w', 8, 4, 24), D = pn(part, 'd', 6, 4, 24), H = pn(part, 'h', 3, 2.4, 8); const door = typeof P(part).door === 'string' ? P(part).door : 'front'; const cut = P(part).cutaway !== false;
-  const T0 = 0.2, doorW = 1.4; const out = [box(W, 0.2, D, [0, 0, 0])];
-  for (const side of ['back', 'left', 'right', 'front']) {
-    const isX = side === 'back' || side === 'front'; const len = isX ? W : D; const hgt = side === 'front' && cut ? 0.9 : H;
-    const pos = { back: [0, -D / 2 + T0 / 2], front: [0, D / 2 - T0 / 2], left: [-W / 2 + T0 / 2, 0], right: [W / 2 - T0 / 2, 0] }[side];
-    const seg = (a, b) => { const l = b - a; if (l <= 0.01) return; const c = (a + b) / 2; out.push(isX ? box(l, hgt, T0, [c, 0, pos[1]]) : box(T0, hgt, l, [pos[0], 0, c])); };
-    if (door === side) { seg(-len / 2, -doorW / 2); seg(doorW / 2, len / 2); } else seg(-len / 2, len / 2);
-  }
-  return out;
-}
+
 const POND = {
   id: 'home_fishing_spot', category: 'water', kit: KIT, label: 'Fishing Pond', tags: TAGS('fishing', 'fish', 'pond', 'water'),
   description: 'A pond (or a marker on your own water) where fish shadows swim. Equip the Fishing Rod: hold attack to cast, wait for the bite, press, then reel. Which fish come depends on the water, the time and the weather.',
@@ -417,6 +430,27 @@ function furnCols(f,part) {
   if(mode==='full box')return [box(...f.size)];
   if(mode==='top only')return [box(f.size[0],.08,f.size[2],[0,(f.top||f.size[1])-.08,0],{oneWay:true})];
   const [w, h, d] = f.size;
+  if(f.id==='stomp_city_model_table')return [box(1.56,.824,1.065)];
+  if(f.verb==='bounce'&&part?.props?.springMode==='on landing'){
+    const h=padHeight(f),y=h-.055;
+    if(f.id==='canopy_vineswing')return [box(.832,.055,.351,[0,y,0],{oneWay:true})];
+    if(f.id==='base_swing_set')return [-1,1].map(side=>box(.61,.055,.351,[side*.54,y,0],{oneWay:true}));
+    if(f.id==='clover_springsofa')return [box(1.91,.055,.83,[0,y,0],{oneWay:true})];
+    if(h>.06)return [cyl(padRadius(f),.055,[0,y,0],{oneWay:true})];
+  }
+  if(f.id==='stomp_bus_bed')return [box(1.466,1.205,2.274),box(1.25,.065,.453,[0,1.205,-.785])];
+  if(f.id==='gloom_coffin_bed'){
+    return [box(.969,.439,1.038,[0,0,-.589]),box(.721,.44,1.226,[0,0,.495]),
+      box(.746,.339,.15,[0,.439,-1.047])];
+  }
+  if(f.id==='ember_secretcase'){
+    return [...[-1,1].map(side=>box(.166,2.113,.459,[side*.517,0,0])),
+      box(1.2,.087,.476,[0,2.113,0]),box(.87,2.113,.385,[0,0,-.019],{homeLeaf:true})];
+  }
+  if(f.id==='studio_foldbed'){
+    return [box(1.5,1.6,.445,[0,0,-.777]),
+      box(1.365,.491,1.549,[0,0,.212],{homeLeaf:true})];
+  }
   if (f.layer === 'rug' || f.layer === 'wall' || f.layer === 'ceiling') return [];
   if (f.verb === 'bounce' || f.layer === 'surface' && h < 0.4) return [];
   if (f.builder==='sofa'||f.builder==='armchair'){
@@ -429,25 +463,71 @@ function furnCols(f,part) {
     shade.top=(u,v)=>Math.max(.08,Math.min(1,3.33*(1-Math.hypot(u,v))));
     return [cyl(.092,.2),cyl(.016,h-.19,[0,.19,0]),shade];
   }
-  if(f.builder==='desk')return [box(w,h,d)];
+  if(f.builder==='desk')return [box(w,f.top||h,d)];
   if (f.top > 0) return [box(w * 0.96, f.top, d * 0.96)];
   if (f.verb === 'sit' || f.verb === 'sleep' || f.verb === 'nap' || f.verb === 'weather') return [box(w * 0.9, Math.min(h, Math.max(0.35, h * 0.45)), d * 0.9)];
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
-const FURN_DEFS = FURNITURE.map((f) => ({
-  id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id,
-  tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
-  size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
-  props: {
+const beat=prop=>({...prop,showIf:p=>p.props?.cabinet==='Beat Tapper'});
+const furnitureFields=f=>({
     solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
-    variant: S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'),
-    ...(f.verb === 'music' ? { song:T('Song', '', 'Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.') } : {}),
+    variant:f.builder==='collection'?
+      S('Colours',opts('0=Classic;1=Alt colour;2=Bright;3=Fair'),0,'Makers can place a Fair piece directly. Award the finish in Rules to unlock it on other pieces.'):
+      S('Colours',opts('0=Classic;1=Alt colour;2=Bright'),0,'Three colourways per piece'),
+    ...(f.verb==='bounce'?{
+      springMode:S('Trigger',['on use','on step','on landing'],'on use','Use always works. Step fires once per visit. Landing springs on each new touchdown.'),
+      springPower:N('Launch speed',f.id==='bunk9_gravpad'?24:18,3,32,.5,'Upward launch speed in metres per second. Holding jump adds lift.'),
+      springOutput:{type:'channel',label:'On launch',tip:'Pulse whenever the player launches from this piece.',default:''}
+    }:{}),
+    ...(f.id==='stomp_city_model_table'?{
+      targetSignal:{type:'channel',label:'On stomp',tip:'Pulse on a landing or manual stomp.',default:''}
+    }:{}),
+    ...(f.id==='studio_foldbed'||f.id==='ember_secretcase'?{
+      homeOpen:BO(f.id==='studio_foldbed'?'Start folded away':'Start open',false,'Automatic collision frees the opening when the hinges have parked. Full box stays solid.'),
+      homeOutput:{type:'channel',label:'Folded state',tip:'Switch on when fully folded away and off when closed. Reserve this output for the moving piece.',default:''},
+    }:{}),
+    ...(f.id==='tinytown_playmat'?{
+      targetSignal:{type:'channel',label:'City down',tip:'Pulse after toppling all five towers. Use the mat again to rebuild.',default:''},
+    }:{}),
+    ...(f.verb==='ride'||f.id==='base_slide'?{
+      ...(f.verb==='ride'?{rideTime:N('Ride time (s)',6.4,2,24,.2,'Move, jump or use the ride again to hop off early.')}:{ }),
+      rideDone:{type:'channel',label:'Finish ride',tip:'Pulse this channel after a full ride. Leaving early cancels the pulse.',default:''}
+    }:{}),
+    ...(f.id==='clover_beehive'?{
+      pollinationRadius:N('Pollination reach (m)',4,0,20,.5,'Adds one crop to the first harvest in range from each bed per day. Extra hives extend coverage. Zero turns off the bonus.')
+    }:{}),
+    ...(f.verb==='arcade'?{
+      cabinet:S('Game',['Spark Stack','Beat Tapper'],'Spark Stack','Play the timing game or a three-lane rhythm challenge.'),
+      song:beat(T('Song or ID','','Mark a Beat Tapper lane in Music Room. Use @level for the selected level song or leave blank for the house chart.')),
+      board:beat(T('Score board','','Use a common board name to share high scores with another cabinet.')),
+      practicePercent:beat(N('Practice speed (%)',75,40,95,5,'Rehearsals run more slowly and do not submit scores.')),
+      tapOffset:beat(N('Timing offset (ms)',0,-250,250,5,'Adjust this cabinet’s timing in addition to the player’s calibration.')),
+      medals:beat(BO('Award medals',true,'Record medals with the score.')),
+      tournament:beat(T('Tournament date','','Optional calendar date YYYY-MM-DD for a one-day board.')),
+      target:beat(N('Target score',0,0,999999,1,'Reach the target to pulse a channel. Zero disables the target.')),
+      targetSignal:beat({type:'channel',label:'Target channel',tip:'Pulse once per round when the player reaches the target score.',default:''}),
+    }:{}),
+    ...(f.verb==='music'?{
+      song:T('Song','','Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.'),
+      speaker:S('Playback',['level','local'],'level','Level replaces the background tune. Local keeps the level music running and fades with distance and walls.'),
+      speakerRange:{...N('Hearing range (m)',8,2,45,.5,'Full volume near the instrument, silent beyond this distance.'),showIf:p=>p.props?.speaker==='local'},
+      autoplay:{...BO('Play when nearby',false,'Start the local speaker on the first visit. The player can turn it off.'),showIf:p=>p.props?.speaker==='local'},
+      ...(f.id==='luxury_piano'||f.builder==='piano'?{keyboard:BO('Playable keyboard',true,'Open the keys on use, or switch the saved song directly.')}:{})
+    }:{}),
+    ...(f.form==='stand'&&(f.model==='pie'||f.model==='loaf')?{
+      recipe:T('Daily special',f.model==='pie'?'cake':'toast','Choose cake, toast, honey or meal. Unknown recipes serve the house special.')
+    }:{}),
     ...(f.verb === 'light' ? { lit: BO('Lit', true, 'Initial state for manual lamps'),
       lightMode:S('Switch',['manual','after sunset','daytime','nearby','channel'],'manual','Automatic lamps follow the level clock, player or signal.'),
       lightChannel:{type:'channel',label:'Light channel',tip:'Keep the lamp lit while this channel is on.',default:'A',showIf:p=>p.props?.lightMode==='channel'},
       lightRange:{...N('Reach (m)',5,1,40,.5,'The lamp lights up when the player comes this close.'),showIf:p=>p.props?.lightMode==='nearby'},
       lightOutput:{type:'channel',label:'Send switch state',tip:'Switch this channel on or off when the player toggles the lamp.',default:'',showIf:p=>!p.props?.lightMode||p.props.lightMode==='manual'} } : {}),
-  },
+});
+const FURN_DEFS = FURNITURE.map((f) => ({
+  id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id,
+  tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr,...[f.also,f.previous].filter(Boolean)),
+  size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
+  props:furnitureFields(f),
   buildMesh: meshFor(() => f.size),
   colliders: (part) => furnCols(f,part),
   create: make('furniture'),
@@ -487,7 +567,7 @@ const GEAR = [
 
 // W4-INT: franchise furniture (defineFurniture, src/systems/kitdata.js) joins the same catalogue: FURNITURE / FURN are shared with
 // the kit, so the shop, decorate mode and the village see it as soon as the franchise chunk registers it.
-setFurnitureHooks({ colliders: furnCols, create: make('furniture'), mesh: (f) => meshFor(() => f.size) });
+setFurnitureHooks({ fields:furnitureFields, custom: customFurniture, colliders: furnCols, create: make('furniture'), mesh: (f) => meshFor(() => f.size) });
 const addExtraFurniture = (f) => { if (!f?.id) return; const i = FURNITURE.findIndex((x) => x.id === f.id); if (i >= 0) FURNITURE[i] = f; else FURNITURE.push(f); FURN.set(f.id, f); };
 for (const f of FURNITURE_EXTRA) addExtraFurniture(f);
 onKitData((kind, f) => { if (kind === 'furniture') addExtraFurniture(f); });

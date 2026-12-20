@@ -31,6 +31,7 @@ import { createHomeHud } from '../../ui/home/hud.js';
 import { attachHomePanels } from '../../ui/home/panels.js';
 import { attachActivities } from './activities.js';
 import { attachVillage } from './village.js';
+import { decorBusy } from './roomState.js';
 import { attachDecor } from './decorate.js';
 
 export const id = 'home';
@@ -128,8 +129,18 @@ export function install(ctx, world) {
   // ---- interaction (nearest wins, facing breaks ties), runs in the 'world' phase: after entities, before the player
   H.near = null;
   H.nearBlocks = () => false; // tools read attack, interact reads action: a prompt nearby never blocks a tool
+  const eye=new THREE.Vector3(),target=new THREE.Vector3();
+  function reachable(p,c,pos){
+    if(c.interact.ambient||!ctx.world?.raycast)return true;
+    const h=c.f?c.f.size[1]*(c.ent.scale?.y||1):1.6;
+    eye.copy(p.pos);eye.y+=Math.min(1.32,(p.body?.height||p.height||1.6)*.78);
+    target.copy(pos);target.y+=Math.min(1.35,h*.68);
+    target.sub(eye);
+    const range=target.length()-.04;
+    return range<=0||!ctx.world.raycast(eye,target,range,undefined,{skipOneWay:true,ignore:c.ent});
+  }
   const pickInteract = () => {
-    const p = ctx.player; if (!p || p.dead || H.busy()) return null;
+    const p = ctx.player; if (decorBusy(ctx) || H.busy()) return null;
     let best = null, bs = Infinity; const fx = Math.sin(p.yaw || 0), fz = Math.cos(p.yaw || 0);
     for (const c of H.ctl.values()) {
       const it = c.interact; if (!it || c.ent?.alive === false || c.ent?.inactive) continue;
@@ -138,7 +149,7 @@ export function install(ctx, world) {
       const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, dy = p.pos.y - pos.y; const r = it.range ?? 1.8;
       if (dy < -2 || dy > 2.6) continue; const d2 = dx * dx + dz * dz; if (d2 > r * r) continue;
       const d = Math.sqrt(d2) || 1e-3; const facing = (dx * fx + dz * fz) / d; const s = d - facing * 0.6 + (it.priority || 0);
-      if (s < bs) { bs = s; best = c; }
+      if (s < bs && reachable(p,c,pos)) { bs = s; best = c; }
     }
     return best;
   };
@@ -157,10 +168,10 @@ export function install(ctx, world) {
       try { H.decor?.update(dt); } catch (e) { console.error('[home decor]', e); }
       for (const c of H.ctl.values()) if (c.tick) { try { c.tick(dt); } catch (e) { console.error('[home tick ' + c.kind + ']', e); c.tick = null; } }
       const inp = ctx.input;
-      H.near = pickInteract();
-      if (H.near && inp?.action?.pressed && !(ctx._npcHub?.near) && !ctx._npcHub?.panel) {
+      H.near = H.decor?.seat?.c || pickInteract();
+      if (H.near && inp?.action?.pressed && (H.decor?.seat||!ctx._npcHub?.near) && !ctx._npcHub?.panel) {
         inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false;
-        try { H.near.interact.act(); } catch (e) { console.error('[home interact]', e); }
+        try { H.near.interact.act(); if (H.busy() || decorBusy(ctx)) H.near=null; } catch (e) { console.error('[home interact]', e); }
       }
     },
     frameUpdate(dt) { if (!H.disposed) { try { H.decor?.frame(dt); } catch (e) { console.error('[home decor frame]', e); } try { H.hud?.frame(dt); } catch (e) { console.error('[home hud]', e); } } },
