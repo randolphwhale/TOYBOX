@@ -205,7 +205,7 @@ export class PlayerController {
     // External launches, hits and support removal can all interrupt a
     // pull-up. Discard both surface pins before the next gravity change.
     if ((this.state==='ledge' || this.state==='climb') && s!=='climb' && s!=='ledge') {
-      this.ledge.col = null; this.ledge.path = null;
+      this.ledge.col = null; this.ledge.path = null; this.ledge.pending = null;
     }
     this.prevState = this.state; this.state = s; this.stateTime = 0;
     this.model?.onState?.(s, this.prevState);
@@ -1317,6 +1317,20 @@ export class PlayerController {
   // ---------- ledge grab / hang / climb ----------
   // Falling past the top edge of a wall we press into (or steer toward): hang by the hands. Jump / push toward the wall =
   // climb up, crouch / push away = drop (jump while pushing away = wall jump off the ledge).
+  // Stand as close as possible to the normal hang height. A landing below
+  // the hands can meet the boots (for example a ball beside a door post).
+  // Lift them at most one step. The entire body must still fit, and the
+  // pull-up planner still checks every pose including its starting point.
+  _hangHeight(x, y, z) {
+    if (this._standRoom(x, y, z)) return y;
+    let low = y, high = y + Math.min(this.body.stepHeight, .35 * this.scale);
+    if (!this._standRoom(x, high, z)) return null;
+    for (let i = 0; i < 5; i++) {
+      const mid = (low + high) * .5;
+      if (this._standRoom(x, mid, z)) high = mid; else low = mid;
+    }
+    return high;
+  }
   _tryLedgeGrab(input, t, wallN) {
     const world = this.ctx.world; if (!world?.raycast || !world.groundAt) return false;
     if (this.loadout?.carry?.item || input.crouch?.held || this.controlLock > 0.05) return false;
@@ -1348,12 +1362,15 @@ export class PlayerController {
       let lb = null; try { lb = world.overlapCylinder(_lo.set(px, top + 0.05, pz), 0.08, this.height - 0.1, MASK.SOLID, _ov); } catch (e) { lb = null; }
       if (lb && lb.some((o) => !o.flags?.oneWay && o.maxY > top + 0.06)) return false;
     }
+    const hx = h.point.x + nx * (r + 0.02), hz = h.point.z + nz * (r + 0.02);
+    const hy = this._hangHeight(hx, top - t.ledgeHang * s, hz);
+    if (hy == null) return false;
     // grab
     const L = this.ledge; L.col = c; L.n.set(nx, 0, nz); L.y = top; L.towardT = 0;
     // Keep the contact point continuous. While hanging, settle into the
     // grip. A quick vault can begin at the actual catch height immediately.
-    L.from.set(h.point.x + nx * (r + 0.02), top - t.ledgeHang * s, h.point.z + nz * (r + 0.02));
-    L.awayT = 0; L.vault = false; L.path = null;
+    L.from.set(hx, hy, hz);
+    L.awayT = 0; L.vault = false; L.path = null; L.pending = null;
     L.to.set(tx, top, tz);
     this.vel.set(0, 0, 0); this.airBase.set(0, 0, 0); this.yaw = Math.atan2(-nx, -nz);
     this.grounded = false; this.body.grounded = false; this.body.groundCollider = null; this._apiMoved = true;
@@ -1398,7 +1415,7 @@ export class PlayerController {
     }
     const nx = L.n.x, nz = L.n.z, toward = w.mag > 0.25 ? -(w.x * nx + w.z * nz) : 0;
     L.towardT = toward > 0.5 ? L.towardT + dt : 0; L.awayT = toward < -0.5 ? (L.awayT || 0) + dt : 0;
-    const drop = (vx, vz) => { L.col = null; this.ledge.cd = t.ledgeCd; this.vel.set(vx, 0, vz); this.setState('fall'); this.wallT = 1; };
+    const drop = (vx, vz) => { L.col = null; L.pending = null; this.ledge.cd = t.ledgeCd; this.vel.set(vx, 0, vz); this.setState('fall'); this.wallT = 1; };
     // An explicit release wins. A jump on the final frame of holding
     // away still gets a wall kick when the maker allows it.
     const kick = this.bufferT>0 && toward<-.5 && this.moveEnabled('wallKick');
@@ -1409,17 +1426,28 @@ export class PlayerController {
     if (kick) {
       this.wallN.set(nx, 0, nz); L.col = null; this.ledge.cd = t.ledgeCd; this._wallJump(t); return true;
     }
+    // A solid can move into a grip during a hang. Never leave the player
+    // pinned to an occupied pose. A clear grip with a blocked route above
+    // it is still usable for shimmying.
+    if (!this._standRoom(L.from.x, L.from.y, L.from.z)) { drop(nx*.5, nz*.5); return true; }
+    if (toward < -.5) L.pending = null;
     // Jump or toward held at the grab still gives a faster running exit.
-    const vault = this.stateTime <= t.vaultWindow && (this.bufferT > 0 || input.jump?.held || toward > 0.5);
-    if (vault || this.bufferT > 0 || L.towardT > 0.25) { // climb up
+    const vault = L.pending === 'vault' || (this.stateTime <= t.vaultWindow && (this.bufferT > 0 || input.jump?.held || toward > 0.5));
+    if (vault || L.pending || this.bufferT > 0 || L.towardT > 0.25) { // climb up
       this.bufferT=0;
       L.path=planOver(this,{kind:'ledge',collider:c},this.pos,L.to,c,t,false,vault);
-      if (!L.path) { L.towardT=0; return true; } // headroom lost after the grab
-      L.vault=vault;
-      this.setState('climb'); this._move_(vault ? 'ledgeVault' : 'ledgeClimb');
-      this._audio('jump', { pitch: 1.25, volume: 0.5 });
-      this.model?.squash?.(1.15);
-      return true;
+      if (L.path) {
+        L.vault=vault; L.pending=null;
+        this.setState('climb'); this._move_(vault ? 'ledgeVault' : 'ledgeClimb');
+        this._audio('jump', { pitch: 1.25, volume: 0.5 });
+        this.model?.squash?.(1.15);
+        return true;
+      }
+      // At the instant of the catch, the old fall pose may still brush
+      // something below. Finish settling and honour a tap through that
+      // brief transition. Never stall the settle or the sideways controls.
+      L.pending=this.pos.distanceToSquared(L.from)>1e-10 ? (vault ? 'vault' : 'climb') : null;
+      L.towardT=0;
     }
     this.pos.lerp(L.from, Math.min(1,dt/Math.max(dt,.09-this.stateTime+dt)));
     // shimmy along the ledge (sideways input), staying on it
@@ -1430,7 +1458,9 @@ export class PlayerController {
         const fx = px - nx * (this.radius + 0.25), fz = pz - nz * (this.radius + 0.25);
         const tp = c.contains(fx, fz) ? c.worldTop(fx, fz) : -Infinity;
         let blk = null; try { blk = this.ctx.world.raycast(_lo.set(this.pos.x, this.pos.y + 0.8 * this.scale, this.pos.z), _lr.set(sx * Math.sign(side), 0, sz * Math.sign(side)), this.radius + Math.abs(step) + 0.02, MASK.SOLID); } catch (e) { blk = null; }
-        if (!blk && Math.abs(tp - L.y) < 0.12) { this.pos.x = px; this.pos.z = pz; L.from.x += sx * step; L.from.z += sz * step; L.to.x += sx * step; L.to.z += sz * step; }
+        if (!blk && Math.abs(tp - L.y) < 0.12 && this._standRoom(L.from.x + sx*step, L.from.y, L.from.z + sz*step)) {
+          this.pos.x = px; this.pos.z = pz; L.from.x += sx * step; L.from.z += sz * step; L.to.x += sx * step; L.to.z += sz * step;
+        }
       }
     }
     this.yaw = Math.atan2(-nx, -nz);
