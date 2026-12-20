@@ -1,0 +1,164 @@
+{"name":"down blink clear","kind":"clear","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":true}
+{"name":"down blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":false}
+{"name":"down blink lip","kind":"lip","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":false}
+{"name":"down blink low","kind":"low","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":false}
+{"name":"right blink clear","kind":"clear","size":1,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":true}
+{"name":"right blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":false}
+{"name":"right blink lip","kind":"lip","size":1,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":false}
+{"name":"right blink low","kind":"low","size":1,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":false}
+{"name":"up blink clear","kind":"clear","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":true}
+{"name":"up blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":false}
+{"name":"up blink lip","kind":"lip","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":false}
+{"name":"up blink low","kind":"low","size":1,"used":true,"position":[0,0.02,9],"fit":true,"ok":false}
+{"name":"front blink clear","kind":"clear","size":1,"used":true,"position":[0,0.02,9.05],"fit":true,"ok":true}
+{"name":"front blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,9.05],"fit":true,"ok":false}
+{"name":"front blink lip","kind":"lip","size":1,"used":true,"position":[0,0.02,9.05],"fit":true,"ok":false}
+{"name":"front blink low","kind":"low","size":1,"used":true,"position":[0,0.02,9.05],"fit":true,"ok":false}
+{"name":"cb_lightning_rail clear","kind":"clear","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"cb_lightning_rail shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":false}
+{"name":"cb_halo_step clear","kind":"clear","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"cb_halo_step shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":false}
+{"name":"cb_burrow clear","kind":"clear","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"cb_burrow shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":false}
+{"name":"cb_shade_door clear","kind":"clear","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"cb_shade_door shoulder","kind":"shoulder","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":false}
+{"name":"gloom_blink clear","kind":"clear","size":1,"used":true,"position":[0.05,0.15,6],"fit":true,"ok":true}
+{"name":"gloom_blink shoulder","kind":"shoulder","size":1,"used":true,"position":[0.05,0.15,6],"fit":true,"ok":false}
+{"name":"dune_mirage_step clear","kind":"clear","size":1,"used":true,"position":[0.05,0.05,5.3],"fit":true,"ok":true}
+{"name":"dune_mirage_step shoulder","kind":"shoulder","size":1,"used":true,"position":[0.05,0.05,5.3],"fit":true,"ok":false}
+{"name":"volt_surge_dash clear","kind":"clear","size":1,"used":true,"position":[0.05,0.3,8],"fit":true,"ok":true}
+{"name":"volt_surge_dash shoulder","kind":"shoulder","size":1,"used":true,"position":[0.05,0.3,8],"fit":true,"ok":false}
+{"name":"size 0.55 low","kind":"low","size":0.55,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":false}
+{"name":"size 0.55 shoulder","kind":"shoulder","size":0.55,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":false}
+{"name":"size 0.55 clear","kind":"clear","size":0.55,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":true}
+{"name":"size 1.8 low","kind":"low","size":1.8,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":false}
+{"name":"size 1.8 shoulder","kind":"shoulder","size":1.8,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":false}
+{"name":"size 1.8 clear","kind":"clear","size":1.8,"used":true,"position":[0.05,0.02,9],"fit":true,"ok":true}
+{"name":"layer oneway","kind":"oneway","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":true}
+{"name":"layer mixed","kind":"mixed","size":1,"used":true,"position":[0,0.02,6],"fit":true,"ok":false}
+{"name":"layer wedge","kind":"wedge","size":1,"used":false,"position":[0,0,0],"fit":true,"ok":true}
+{"name":"phase buried endpoint","used":true,"count":1,"gap":6.0002417,"ok":false}
+{"name":"phase clear endpoint","used":true,"count":1,"gap":0.02,"ok":true}
+{"name":"Surge Dash grind_rail down","target":[18,6.8,2],"actual":[18,6.8,12],"gap":10,"ok":false}
+{"name":"Surge Dash zipline down","target":[18,9.4,2],"actual":[18,6.8,12],"gap":10.3324731,"ok":false}
+{"name":"Surge Dash grind_rail right","target":[10.2,11,2],"actual":[-11.8,11,12],"gap":24.1660919,"ok":false}
+{"name":"Surge Dash zipline right","target":[7.6,11,2],"actual":[-11.8,11,12],"gap":21.825673,"ok":false}
+{"name":"Surge Dash yaw volt_grind_cable down","target":[14,6.8,3],"actual":[24,6.8,-2],"gap":11.1803399,"center":[19,6,0.5],"meshGap":5,"ok":false}
+{"name":"Surge Dash yaw volt_grind_cable right","target":[10.2,7,3],"actual":[-17.8,11,-2],"gap":28.7228132,"center":[11,12,0.5],"meshGap":5,"ok":false}
+{"name":"Surge Dash yaw volt_kunai_cable down","target":[14,6.8,3],"actual":[24,6.8,-2],"gap":11.1803399,"center":[19,6,0.5],"meshGap":5,"ok":false}
+{"name":"Surge Dash yaw volt_kunai_cable right","target":[10.2,7,3],"actual":[-17.8,11,-2],"gap":28.7228132,"center":[11,12,0.5],"meshGap":5,"ok":false}
+{"name":"cable long","count":1,"actual":[12,5.3,3.07],"gap":20.0777215,"ok":false}
+{"name":"cable blocked","count":1,"actual":[12,5.3,3.07],"gap":3.0846232,"ok":false}
+{"name":"cable inactive","count":1,"actual":[12,5.3,8],"gap":0,"ok":true}
+{"name":"cable nearer","count":1,"actual":[17,6.8,12],"gap":10,"ok":false}
+{"name":"shade door same","out":true,"back":true,"gap":0.02,"kept":false,"ok":true}
+{"name":"shade door turned","out":true,"back":true,"gap":17.3748381,"kept":false,"ok":false}
+{"name":"shade door blocked","out":true,"back":true,"gap":4.4002191,"kept":false,"ok":false}
+{"name":"cb_shade_door clearEffects","deadline":6,"stale":true,"ok":false}
+{"name":"cb_shade_door timeout","deadline":6,"stale":true,"ok":false}
+{"name":"cb_rewind_mark clearEffects","deadline":10,"stale":false,"ok":true}
+{"name":"cb_rewind_mark timeout","deadline":10,"stale":false,"ok":true}
+{"cases":60,"failed":["down blink shoulder","down blink lip","down blink low","right blink shoulder","right blink lip","right blink low","up blink shoulder","up blink lip","up blink low","front blink shoulder","front blink lip","front blink low","cb_lightning_rail shoulder","cb_halo_step shoulder","cb_burrow shoulder","cb_shade_door shoulder","gloom_blink shoulder","dune_mirage_step shoulder","volt_surge_dash shoulder","size 0.55 low","size 0.55 shoulder","size 1.8 low","size 1.8 shoulder","layer mixed","phase buried endpoint","Surge Dash grind_rail down","Surge Dash zipline down","Surge Dash grind_rail right","Surge Dash zipline right","Surge Dash yaw volt_grind_cable down","Surge Dash yaw volt_grind_cable right","Surge Dash yaw volt_kunai_cable down","Surge Dash yaw volt_kunai_cable right","cable long","cable blocked","cable nearer","shade door turned","shade door blocked","cb_shade_door clearEffects","cb_shade_door timeout"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'down blink shoulder',
++   'down blink lip',
++   'down blink low',
++   'right blink shoulder',
++   'right blink lip',
++   'right blink low',
++   'up blink shoulder',
++   'up blink lip',
++   'up blink low',
++   'front blink shoulder',
++   'front blink lip',
++   'front blink low',
++   'cb_lightning_rail shoulder',
++   'cb_halo_step shoulder',
++   'cb_burrow shoulder',
++   'cb_shade_door shoulder',
++   'gloom_blink shoulder',
++   'dune_mirage_step shoulder',
++   'volt_surge_dash shoulder',
++   'size 0.55 low',
++   'size 0.55 shoulder',
++   'size 1.8 low',
++   'size 1.8 shoulder',
++   'layer mixed',
++   'phase buried endpoint',
++   'Surge Dash grind_rail down',
++   'Surge Dash zipline down',
++   'Surge Dash grind_rail right',
++   'Surge Dash zipline right',
++   'Surge Dash yaw volt_grind_cable down',
++   'Surge Dash yaw volt_grind_cable right',
++   'Surge Dash yaw volt_kunai_cable down',
++   'Surge Dash yaw volt_kunai_cable right',
++   'cable long',
++   'cable blocked',
++   'cable nearer',
++   'shade door turned',
++   'shade door blocked',
++   'cb_shade_door clearEffects',
++   'cb_shade_door timeout'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/spell-review/toybox/.control/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/spell-review/toybox/.control/dev/qa/spell46/travel.mjs:145:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'down blink shoulder',
+    'down blink lip',
+    'down blink low',
+    'right blink shoulder',
+    'right blink lip',
+    'right blink low',
+    'up blink shoulder',
+    'up blink lip',
+    'up blink low',
+    'front blink shoulder',
+    'front blink lip',
+    'front blink low',
+    'cb_lightning_rail shoulder',
+    'cb_halo_step shoulder',
+    'cb_burrow shoulder',
+    'cb_shade_door shoulder',
+    'gloom_blink shoulder',
+    'dune_mirage_step shoulder',
+    'volt_surge_dash shoulder',
+    'size 0.55 low',
+    'size 0.55 shoulder',
+    'size 1.8 low',
+    'size 1.8 shoulder',
+    'layer mixed',
+    'phase buried endpoint',
+    'Surge Dash grind_rail down',
+    'Surge Dash zipline down',
+    'Surge Dash grind_rail right',
+    'Surge Dash zipline right',
+    'Surge Dash yaw volt_grind_cable down',
+    'Surge Dash yaw volt_grind_cable right',
+    'Surge Dash yaw volt_kunai_cable down',
+    'Surge Dash yaw volt_kunai_cable right',
+    'cable long',
+    'cable blocked',
+    'cable nearer',
+    'shade door turned',
+    'shade door blocked',
+    'cb_shade_door clearEffects',
+    'cb_shade_door timeout'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

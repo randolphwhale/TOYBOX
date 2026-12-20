@@ -1,6 +1,7 @@
 // W3-10 The 24 power suits (docs/design/mech_combat.md B8.2). Each one adds a traversal verb, not a stat. Engine and shared
 // states: ./suits.js. Looks: ./suitlook.js. Pickups / wardrobe / stripper / surface parts: src/parts/kit_suits.js.
 // Names, creatures and items are original.
+import {iceSurface} from '../../gfx/ice.js';
 import * as THREE from 'three';
 import { defineSuit, hasTag, isWet, suitSettings, closestOnWire, wireAt, suitPoint, lash, SUITS, SUIT_IDS } from './suits.js';
 import { SUIT_STATES, CLIMB_STATES, GLIDE_FROM } from './states.js';
@@ -434,7 +435,7 @@ export function freezeUnder(p) {
     if (Math.hypot(foot.x - p.pos.x, foot.z - p.pos.z) < 0.9 && Math.abs(foot.y - sy) < 0.3) return false;
   }
   const geo = new THREE.CylinderGeometry(1.15, 1.0, 0.22, 20); geo.translate(0, -0.11, 0);
-  const g = new THREE.Group(); const m = new THREE.Mesh(geo, mat(p, 0xcff4ff, { transparent: true, opacity: 0.88 })); m.receiveShadow = true; g.add(m);
+  const g = new THREE.Group(); const m = new THREE.Mesh(geo, mat(p, 0xcff4ff, iceSurface(0.88))); m.receiveShadow = true; g.add(m);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.06, 6, 20), glowMat(p, 0xffffff, 0.8)); rim.rotation.x = Math.PI / 2; rim.position.y = -0.02; g.add(rim);
   p.suitProp({ type: 'rime_disc', tags: ['ice'], pos: _b.set(p.pos.x, sy, p.pos.z), life: 5, mesh: g, colliders: [{ shape: 'cyl', radius: 1.1, h: 0.25, offset: [0, -0.25, 0], flags: { solid: true, ice: true } }] });
   p._audio('freeze', { pitch: 1.3, volume: 0.4 }); p._burst('ice', _b, { count: 5 });
@@ -469,7 +470,7 @@ defineSuit({
     // waterfall: an ice pillar you can climb (6 s)
     const top = Math.max(e.pos.y + 3, (e.colliders?.[0]?.maxY) || e.pos.y + 6), h = Math.min(14, top - e.pos.y);
     const geo = new THREE.CylinderGeometry(0.7, 0.85, h, 10); geo.translate(0, h / 2, 0);
-    const m = new THREE.Mesh(geo, mat(p, 0xbfeeff, { transparent: true, opacity: 0.85 }));
+    const m = new THREE.Mesh(geo, mat(p, 0xbfeeff, iceSurface(0.85)));
     p.suitProp({ type: 'rime_pillar', tags: ['ice'], pos: suitPoint(p,e,0,_b), life: 6, mesh: m, colliders: [{ shape: 'cyl', radius: 0.8, h, flags: { solid: true, climb: 'pole', ice: true } }] });
     p._move_('freezeFalls'); return true;
   },

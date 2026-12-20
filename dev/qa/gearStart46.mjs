@@ -69,5 +69,24 @@ await probe('picking up a copy leaves a real spell when a gifted bar card expire
   const hero=ensureHeroes(c);assert(c.spells.add('spring_leap'));assert.equal(c.spells.deck[0].level,2);
   hero.swap('pip');assert.equal(c.spells.deck[0].level,1);assert.equal(c.spells.deck[0].id,'spring_leap');
  });
+await probe('hero rank is loaned, permanent levels survive repeated restores and swaps',{hero:'clover'},(w,c)=>{
+  const hero=ensureHeroes(c),card=()=>c.spells.deck[0],id='spring_leap';
+  assert(c.spells.add(id));assert.equal(card().level,2);
+  const snap=snapshotCarry(c);assert.equal(snap.deck.cards[0].level,1);
+  restoreCarry(c,snap);restoreCarry(c,snap);assert.equal(card().level,2);
+  assert(c.spells.add(id));assert.equal(card().level,3);
+  assert.equal(snapshotCarry(c).deck.cards[0].level,2);hero.swap('pip');
+  assert.equal(card().level,2);assert.equal(card().id,id);
+  assert(c.spells.add(id));assert.equal(card().level,3);
+  hero.swap('clover');hero.swap('pip');assert.equal(card().level,3);
+ });
+await probe('an item loan and a hero gift do not rank each other up',{hero:'pip'},(w,c)=>{
+  const hero=ensureHeroes(c),id='spring_leap',s=c.spells;
+  const done=s.loan(id,{select:true});hero.swap('clover');
+  assert.equal(s.current.level,1);assert.equal(s.current.loan,2);
+  assert.equal(s.snapshot().cards.length,0);
+  s.add(id);done();assert.equal(s.current.level,2);assert.equal(s.snapshot().cards[0].level,1);
+  hero.swap('pip');assert.equal(s.current.level,1);assert(!s.current.loan);
+ });
 console.log(passes,'passed,',fails,'failed');if(fails)process.exitCode=1;
 

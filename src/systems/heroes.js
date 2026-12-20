@@ -208,25 +208,22 @@ export function createHeroes(ctx) {
       if (p) { p.heroMove = st.heroMoves !== false && HERO_MOVES[hero.id] ? hero.id : null; p._hm = {}; }
       pulled.clear();
       // kit: take back what the previous hero brought (if still held), hand out the new one
-      if (kitOn) {
+      if (kitOn&&prev!==hero) {
         const eq = ctx.equipment, sp = ctx.spells;
-        if (swap && prev) {
-          for (const {id, receipt} of given.gear) {
-            if (eq?.receipt?.(id) === receipt && !eq.isLocked?.(id)) eq.remove(id);
-          }
+        if (prev) {
+          for (const release of given.gear) release();
           for (const release of given.spells) release();
         }
         const kit = heroKit(hero);
         given = { gear: [], spells: [] };
         const active = eq?.active;
         for (const id of kit.gear) {
-          if (eq && !eq.has(id) && eq.give(id, { keep: true, quiet: true })) {
-            given.gear.push({id, receipt: eq.receipt?.(id)});
-          }
+          const release=eq?.loan?.(id,{share:true});
+          if(release)given.gear.push(release);
         }
         if (!swap && active) eq.select(eq.list.indexOf(active));
         for (const id of kit.spells) {
-          const release = sp?.loan?.(id);
+          const release = sp?.loan?.(id,{hero:true});
           if (release) given.spells.push(release);
         }
       }

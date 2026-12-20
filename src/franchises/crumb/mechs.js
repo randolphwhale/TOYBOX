@@ -4,6 +4,7 @@
 // Geyser (heat it -> steam launch). Plus: Dishwater (rising water escape), Sink Basin, Toaster Pad, Oven Conveyor (oven run),
 // Rolling Pin Roller, Mixer Beaters, Spoon Catapult, Cookie Crumble, Drawer Slide, Coaster Plate, Tap, Cake Door, and the
 // temporary Toast Platform / Cream Foam that toasters and the Whipped-Cream Cannon leave behind.
+import {iceSurface} from '../../gfx/ice.js';
 import * as THREE from 'three';
 import { box, cyl, sensor, sensorCyl, waterVolume, hazardVolume, ramp, oneWay } from '../../collision/shapes.js';
 import { crushPlayer } from '../../systems/hazards.js';
@@ -156,7 +157,7 @@ class IceCube extends HeatMech {
     if (h > 0.3 && Math.random() < dt * 5) this.burst('splash', this.world(0, 2, 0), { count: 1, color: C.ice });
   }
 }
-const iceMesh = (part, kit) => { const g = kit.group(); const m = kit.mat(0xd8f6ff, { transparent: true, opacity: 0.78, emissive: 0x3a7aa0, emissiveIntensity: 0.15 }); g.add(kit.roundedBox(2, 2, 2, 0.3, m)); const core = kit.roundedBox(1.2, 1.2, 1.2, 0.2, kit.mat(0xffffff, { transparent: true, opacity: 0.4 })); core.position.y = 0.4; core.castShadow = false; g.add(core); for (let i = 0; i < 3; i++) { const b = kit.sphere(0.12, kit.mat(0xffffff, { transparent: true, opacity: 0.6 })); b.position.set(-0.5 + i * 0.45, 0.6 + i * 0.3, 0.2); g.add(b); } return g; };
+const iceMesh = (part, kit) => { const g = kit.group(); const m = kit.mat(0xd8f6ff, iceSurface(0.78, { emissive: 0x3a7aa0, emissiveIntensity: 0.15 })); g.add(kit.roundedBox(2, 2, 2, 0.3, m)); const core = kit.roundedBox(1.2, 1.2, 1.2, 0.2, kit.mat(0xffffff, { transparent: true, opacity: 0.4 })); core.position.y = 0.4; core.renderOrder = -1; core.castShadow = false; g.add(core); for (let i = 0; i < 3; i++) { const b = kit.sphere(0.12, kit.mat(0xffffff, { transparent: true, opacity: 0.6 })); b.position.set(-0.5 + i * 0.45, 0.6 + i * 0.3, 0.2); b.renderOrder = -1; g.add(b); } return g; };
 export const iceCube = mech('crumb_ice_cube', 'Ice Cube Raft', 'SIGNATURE: a giant slippery ice cube. Floats and bobs on any water (the sink sea, dishwater), melts away near heat and reforms at home. A small chill source', [2, 2, 2],
   { tags: ['chill', 'ice', 'float', 'raft', 'platform'], props: { meltRate: NUM('Melt speed', 0.12, 0.02, 1, 0.02), respawn: NUM('Reform after (s)', 5, 1, 30, 1), drift: NUM('Drift', 0.3, 0, 2, 0.1) } },
   iceMesh, () => [box(2, 2, 2, [0, 0, 0], { ice: true })], IceCube);

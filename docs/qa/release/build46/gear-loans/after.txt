@@ -1,0 +1,25 @@
+PASS 10 active seconds at 20 Hz
+PASS 10 active seconds at 30 Hz
+PASS 10 active seconds at 60 Hz
+PASS 10 active seconds at 120 Hz
+PASS standing pickup, cooldown and retake
+PASS gate and boxes removed during independent gear and deck loans
+PASS paused timer and box respawn wait for the world
+PASS box local time cannot accelerate or stall a gift
+PASS locked earned gear and disabled spells cannot be displaced
+PASS fully pinned hand and full equipment allow mana, no paid card exchange
+PASS permanent gear and spell claims clear both chips and their expiry messages
+PASS late receipt survives the old timer
+PASS collecting a partial physical drop never tops up its replacement
+PASS repeated spell in two boxes refreshes one card without leaking another owner
+PASS box removes the last of two independent owners only on release
+PASS expired loan under a lock is removed on unlock only
+PASS gear shared with a hero survives the timer until the other owner releases
+PASS restart discards the timer and its old owner
+PASS dead player cannot trigger an award
+PASS kart item prompt and action kbm F
+PASS kart item prompt and action keys ,
+PASS kart item prompt and action keysIJKL U
+PASS kart item prompt and action kbm P
+PASS kart item prompt and action pad RB
+Item boxes 24 of 24

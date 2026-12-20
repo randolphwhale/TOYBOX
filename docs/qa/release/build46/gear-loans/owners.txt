@@ -1,0 +1,20 @@
+equipment records 278
+PASS every registered hand and back item expires without salvage
+PASS already owned, locked, invalid and full slots stay untouched
+PASS excluded family and lock on another hand
+PASS reselect, nested timeouts and portable selection
+PASS switching back to earned gear before expiry preserves that choice
+PASS drop ends this grant and cannot outlive the next receipt
+PASS an earned pickup replaces timed supply and keeps its tuning
+PASS a real partial drop replaces a timed copy without extra ammo
+PASS a locked expiration waits for unlock without becoming portable
+PASS no theft or stow of timed supplies and no loan of a pending item
+PASS restoring a real link claims a timed receipt once
+PASS a full hero slot yields to permanent travel equipment
+PASS a pending recovery can take a nonactive temporary slot
+PASS hero and timed grant share a weapon without a refill
+PASS hero replacement with a true stand survives later swaps
+PASS equip listener sees no loan in carry and may immediately replace it
+PASS Journey writes only permanent loadout, including selection
+PASS a reset and restart reject stale timer releases
+18 passed of 18

@@ -11,6 +11,7 @@ import {pickupFields} from '../systems/tuning.js';
 //                      (Ember lights it: channel ON), mirror line (Twinling), bramble patch (plant; hurts anyone but Thornvine)
 // Engine: src/play/player/suits.js (+ suitdefs.js, suitlook.js, suithud.js). Level settings: level.ext.suits {hitsToLose, duration,
 // keepOnCheckpoint, reserveSlot, popOut, soilAnywhere, freeToggle}. Showcase: suitsShowcase ("Suit Up Park").
+import {iceSurface} from '../gfx/ice.js';
 import * as THREE from 'three';
 import { sensorCyl, sensor, box, cyl } from '../collision/shapes.js';
 import { Collectible, toWorld, burst, sound, playerTouches } from '../gfx/partkit.js';
@@ -548,8 +549,8 @@ class IceBlock extends Mech {
 const iceBlock = simple('suit_ice_block', 'Melt-Ice Block', 'A clear block of ice: Ember melts it with a touch or a flare dash. Rime\'s frozen things look like this too', [2, 2, 2], 'xyz',
   (part, kit) => {
     const g = kit.group();
-    const m = kit.roundedBox(2, 2, 2, 0.14, kit.mat(0xbfeeff, { transparent: true, opacity: 0.75 })); g.add(m);
-    const core = kit.roundedBox(1.3, 1.3, 1.3, 0.2, kit.mat(0x8fd8ff, { transparent: true, opacity: 0.5 })); core.position.y = 0.35; g.add(core);
+    const m = kit.roundedBox(2, 2, 2, 0.14, kit.mat(0xbfeeff, iceSurface(0.75))); g.add(m);
+    const core = kit.roundedBox(1.3, 1.3, 1.3, 0.2, kit.mat(0x8fd8ff, { transparent: true, opacity: 0.5 })); core.position.y = 0.35; core.renderOrder = -1; g.add(core);
     for (const [x, y, z] of [[-0.6, 1.6, 1.01], [0.5, 0.5, 1.01]]) { const s = kit.box(0.4, 0.06, 0.02, 0xffffff); s.position.set(x, y, z); s.rotation.z = 0.5; g.add(s); }
     return g;
   },

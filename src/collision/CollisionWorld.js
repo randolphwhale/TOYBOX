@@ -99,7 +99,13 @@ export class CollisionWorld {
     this._unbucket(c); this.all.delete(c); c.removed = true; c.enabled = false;
     const o = c.owner; if (o && Array.isArray(o.colliders)) { const i = o.colliders.indexOf(c); if (i >= 0) o.colliders.splice(i, 1); }
   }
-  clear() { for (const c of this.all) { c.removed = true; c.enabled = false; } this.all.clear(); this.cells.clear(); this.ccells.clear(); this.big.length = 0; }
+  clear() {
+    for (const c of this.all) { c.removed = true; c.enabled = false; }
+    this.all.clear(); this.cells.clear(); this.ccells.clear(); this.big.length = 0;
+    // Only the default, world-owned query buffer retains proxy owners here.
+    // Caller-supplied output arrays and body scratch storage stay untouched.
+    this._cands.length = 0;
+  }
   // re-place a collider after its owner moved (re-buckets only if the level or cell range changed)
   refresh(c) {
     if (c.removed) return;

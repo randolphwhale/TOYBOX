@@ -1,7 +1,7 @@
 // W3-11 Grand Circuit HUD (W3-games stream). Mounted under #ui by the circuit start gate (removed on dispose).
 // Top centre: position / lap / race time / best lap. Left: live standings. Centre: countdown + lap flashes.
-// Bottom left: kart item (G) or timed item-box grants. Grid prompt. Results board with Race again / Continue.
-import { ordinal, fmtRace, activeGrants } from '../../systems/racing.js';
+// Bottom left: kart item (Trick) or timed item-box grants. Grid prompt. Results board with Race again / Continue.
+import { ordinal, fmtRace, activeGrants, kartItemKey } from '../../systems/racing.js';
 import { domNav, hintHTML } from './menunav.js';
 
 const CSS = `
@@ -34,7 +34,7 @@ const CSS = `
 .r2-item { position: absolute; left: 18px; top: calc(50% - 196px); display: flex; gap: 8px; align-items: flex-end; }
 .r2-slot { width: 74px; height: 74px; border-radius: 18px; display: grid; place-items: center; font: 900 38px var(--font); border: 3px solid #fff; box-shadow: inset 0 -5px 0 rgba(0,0,0,.2), 0 4px 0 rgba(0,0,0,.18); position: relative; animation: r2pop2 .4s; }
 .r2-slot .n { position: absolute; right: -6px; bottom: -6px; background: #fff; color: #2a3252; border-radius: 9px; font: 900 13px/20px var(--font); min-width: 22px; text-align: center; }
-.r2-slot .k { position: absolute; left: -6px; top: -6px; background: #2a3252; color: #fff; border-radius: 7px; font: 900 11px/18px var(--font); padding: 0 6px; }
+.r2-slot .k { position: absolute; left: -6px; top: -6px; background: #2a3252; color: #fff; border-radius: 7px; font: 900 15px/22px var(--font); min-width: 22px; text-align: center; padding: 0 6px; white-space: nowrap; }
 .r2-chip { padding: 5px 12px; border-radius: 12px; background: rgba(30,34,60,.55); font: 800 13px var(--font); }
 .r2-chip b { color: #ffd23f; margin-left: 4px; }
 @keyframes r2pop2 { from { transform: scale(.2) rotate(-30deg); } to { transform: none; } }
@@ -127,10 +127,11 @@ export class RaceHud {
     if (L.hint !== hint) { L.hint = hint; this.hint.innerHTML = hint; this.hint.style.display = hint ? '' : 'none'; }
     // items
     const ki = R.ctx._kartItem, gr = activeGrants(R.ctx);
-    const ik = (ki ? ki.id + ki.n : '') + '|' + gr.map((g) => g.label + Math.ceil(g.t)).join(',');
+    const key = ki ? kartItemKey(R.ctx) : '';
+    const ik = (ki ? ki.id + ki.n + key : '') + '|' + gr.map((g) => g.label + Math.ceil(g.t)).join(',');
     if (L.item !== ik) {
       L.item = ik; this.item.replaceChildren();
-      if (ki) { const s = el('div', 'r2-slot', ki.glyph); s.style.background = ki.color; if (ki.n > 1) s.append(el('span', 'n', 'x' + ki.n)); s.append(el('span', 'k', 'G')); this.item.append(s); }
+      if (ki) { const s = el('div', 'r2-slot', ki.glyph); s.style.background = ki.color; if (ki.n > 1) s.append(el('span', 'n', 'x' + ki.n)); s.append(el('span', 'k', key)); this.item.append(s); }
       for (const g of gr) { const c = el('div', 'r2-chip', g.label); c.append(el('b', null, Math.ceil(g.t) + 's')); this.item.append(c); }
     }
     // results
