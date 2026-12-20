@@ -16,6 +16,7 @@ import {sequenceIndex} from './arrangement.js';
 // Without attachWorld (the hook not wired yet) a light fallback still reacts: speed from the listener position, danger from
 // combat SFX, ducking while a pausing modal is open.
 import * as E from './musicEngine.js';
+import {layerResponse,lowHealth,speedBands} from './layerResponse.js';
 import { registerTriggers } from '../logic/vocab.js';
 import { createBeatClock } from './beat.js';
 import { pausesSim } from '../input/uiStack.js';
@@ -92,7 +93,7 @@ function poll() {
   const ctx = A.ctx;
   const dialogue = !!ctx.paused && !menu;
   let duck = 1;
-  if (menu) duck = 0.35; else if (A.won) duck = 0.4; else if (A.dead) duck = 0.4; else if (dialogue) duck = 0.65; else if (ctx.cutscene) duck = 0.8;
+  if (menu) duck = 0.35; else if (A.won) duck = 0.4; else if (A.dead) duck = 0.4; else if (dialogue) duck = A.response.dialogue/100; else if (ctx.cutscene) duck = 0.8;
   const w = A.inputs.water;
   const filter = menu ? 1500 : w > 0.8 ? 850 : w > 0.2 ? 3500 : 18000;
   E.setDuck(duck*A.volume, Math.min(filter,A.areaFilter));
@@ -112,6 +113,8 @@ export function attachWorld(ctx) {
     ctx, clock, level: choice.id, why: choice.why, prevTrack: null, boss: false, won: false, dead: false, hurtT: 0, ruleIntensity: 0,
     volume:1, areaFilter:18000, inputs: { danger: 0, speed: 0, water: 0, intensity: 0 }, lastPos: null, scanT: 0, rawDanger: 0, offs: [], disposed: false,
   };
+  const response=A.response=layerResponse(level.ext?.music);
+  const [slow,fast]=speedBands[response.speed];
   ctx.beat = clock;
   const music = {
     get bpm() { return clock.bpm; }, get track() { return E.currentTrack(); }, get level() { return A.level; }, get playing() { return E.isPlaying(); },
@@ -181,7 +184,7 @@ export function attachWorld(ctx) {
   clock.onBpm = () => E.clockBpmChanged();
   if (active && active !== A) {active.disposed = true;active.stopSpeakers?.()}
   active = A;
-  E.attachClock(clock);
+  E.attachClock(clock,response.prerender);
   E.setTrack(choice.id, { fade: 1.2 });
   // Resolve only active music volumes. Queue by world beat, never a timer:
   // leaving before the boundary cancels a pending change, including on restart.
@@ -348,11 +351,11 @@ export function attachWorld(ctx) {
     for (const key of ['spring','summer','autumn','winter'])mix[key]=season===key?1:0;
     mix.areas=A.areas;
     mix.finalLap=lastLap&&clock.beats+1e-7>=lapAt?1:0;
-    mix.combo=clamp01((ctx.kits?.mode?.combo?.n??ctx.game?.combo??0)/8);
+    mix.combo=clamp01((ctx.kits?.mode?.combo?.n??ctx.game?.combo??0)/response.combo);
     mix.draft=slipstream(ctx);
     mix.leading=leading?1:0;
     mix.pet=ctx.kits?.battle?.store?.party?.length?1:0;
-    mix.health=ctx.game?.hearts>0&&ctx.game.hearts<=Math.max(1,ctx.game.maxHearts/3)?1:0;
+    mix.health=lowHealth(response,ctx.game);
     E.setSceneMix(mix);
   }
   // Explicit markers in the level theme follow simulation time, independently
@@ -406,7 +409,7 @@ export function attachWorld(ctx) {
       // speed: position delta (covers running, vehicles, mounts, flight)
       let spd = 0;
       if (p?.pos) { if (A.lastPos) { const dx = p.pos.x - A.lastPos.x, dy = p.pos.y - A.lastPos.y, dz = p.pos.z - A.lastPos.z; spd = Math.hypot(dx, dy * 0.5, dz) / dt; if (spd > 80) spd = 0; } A.lastPos = { x: p.pos.x, y: p.pos.y, z: p.pos.z }; }
-      const sTarget = clamp01((spd - 7.5) / 14);
+      const sTarget = clamp01((spd-slow)/(fast-slow));
       A.inputs.speed += (sTarget - A.inputs.speed) * Math.min(1, dt / (sTarget > A.inputs.speed ? 0.6 : 1.5));
       // water
       const under = p && p.state === 'swim' ? (p.swimSub === 'surface' ? 0.3 : 1) : 0;

@@ -104,6 +104,37 @@ try{
   await page.waitForFunction(a=>document.querySelector('.map-clock').textContent!==a,{polling:100},at);
   await click('■ Stop');await click('Zone map');
   console.log('PASS first gesture starts a moving map clock with the conductor BPM');
+  await click('Cancel');
+  const settings=await page.evaluate(async()=>{
+    const {musicSection}=await import('/editor/MusicEntry.js');
+    const {h}=await import('/editor/dom.js');
+    const before={track:'song:garden',bpm:109,custom:{choir:[1,2]}};
+    level.ext.music=before;delete level.settings.musicTrack;
+    const line=(label,...body)=>h('div',{},label,...body);
+    document.body.replaceChildren(musicSection(ed,level,h,line,line));
+    return document.querySelector('[aria-label="Level theme"]').value;
+  });
+  assert.equal(settings,'song:garden');
+  await page.click('details summary');
+  await page.select('[aria-label="Low health"]','last');
+  await page.select('[aria-label="Always layers"]','true');
+  await page.$eval('[aria-label="Dialogue mix %"]',el=>{el.value='23';el.dispatchEvent(new Event('change'))});
+  const configured=await page.evaluate(()=>{
+    const after=structuredClone(level.ext.music);ed.history.undo();
+    const undone=structuredClone(level.ext.music);ed.history.redo();
+    return {after,undone,redo:level.ext.music};
+  });
+  assert.deepEqual(configured.after,{track:'song:garden',bpm:109,custom:{choir:[1,2]},
+    room:{version:1,health:'last',prerender:true,dialogue:23}});
+  assert.deepEqual(configured.redo,configured.after);
+  assert.equal(configured.undone.room.dialogue,undefined);
+  await page.evaluate(()=>openRoom());
+  await click('▶ Play');
+  await page.waitForFunction(()=>document.querySelector('.layer-status')?.textContent.includes('sounds prerendered'),{polling:90});
+  await click('Cancel');
+  assert.deepEqual(await page.evaluate(()=>level.ext.music),configured.after);
+  await init();
+  console.log('PASS inherited theme, local rendering choice, legacy data, mix undo and redo, active render status');
   await range('C4 bar 1 beat 1','G4 bar 1 beat 2.5');
   const count=await dots();assert.ok(count>=3);
   await click('Undo');assert.equal(await dots(),0);

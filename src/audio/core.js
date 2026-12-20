@@ -90,16 +90,33 @@ export function ensure() {
     const musicFilter = ctx.createBiquadFilter(); musicFilter.type = 'lowpass'; musicFilter.frequency.value = 18000; musicFilter.Q.value = 0.7;
     const musicDuck = ctx.createGain(); const musicVol = ctx.createGain();
     musicSum.connect(musicFilter); musicFilter.connect(musicDuck); musicDuck.connect(musicVol); musicVol.connect(glue);
-    // gentle echo send (adds air to the procedural instruments; feedback kept low so nothing smears)
-    const dly = ctx.createDelay(1.5); dly.delayTime.value = 0.36; const fb = ctx.createGain(); fb.gain.value = 0.28; const dlf = ctx.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 2600;
-    const wet = ctx.createGain(); wet.gain.value = 0.18;
-    musicSum.connect(dly); dly.connect(dlf); dlf.connect(fb); fb.connect(dly); dlf.connect(wet); wet.connect(musicFilter);
+    const echo=echoSend(ctx,musicSum,musicFilter);
     const len = ctx.sampleRate; const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
     let seed = 12345; for (let i = 0; i < len; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; d[i] = (seed / 0x3fffffff) - 1; }
-    Object.assign(S, { ctx, master, sfxBus, uiBus, musicSum, musicFilter, musicDuck, musicVol, noise: buf, echo: { dly, fb, wet }, glue, lim });
+    Object.assign(S, { ctx, master, sfxBus, uiBus, musicSum, musicFilter, musicDuck, musicVol, noise: buf, echo, glue, lim });
     applyMixer();
   } catch (e) { S.ctx = null; S.failed = true; }
   return S.ctx;
+}
+function echoSend(c,input,out){
+  const dly=c.createDelay(1.5);dly.delayTime.value=.36;
+  const fb=c.createGain();fb.gain.value=.28;
+  const filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=2600;
+  const wet=c.createGain();wet.gain.value=.18;
+  input.connect(dly);dly.connect(filter);filter.connect(fb);fb.connect(dly);
+  filter.connect(wet);wet.connect(out);
+  return {dly,fb,wet,dispose(){
+    input.disconnect(dly);
+    dly.disconnect();filter.disconnect();fb.disconnect();wet.disconnect();
+  }};
+}
+// A delay still holds audio after all oscillators have stopped. On an
+// immediate stop or interruption, discard the queued samples without
+// changing the SFX, UI, mute or mixer connections.
+export function flushMusicEcho(){
+  if(!S.echo?.dispose)return;
+  S.echo.dispose();
+  S.echo=echoSend(S.ctx,S.musicSum,S.musicFilter);
 }
 export const running = () => !!(S.ctx && S.ctx.state === 'running');
 export const now = () => (S.ctx ? S.ctx.currentTime : 0);
