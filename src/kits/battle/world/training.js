@@ -49,5 +49,6 @@ export function trainingFor(ctx) {
     });
   }
   const call=species=>E.petCall(game.petGrowth,area.rules,species);
-  return {profile,level,progress,details,rewards,share,learnsets,call};
+  const heldItem=species=>E.petItem(game.petGrowth,area.rules,species);
+  return {profile,level,progress,details,rewards,share,learnsets,call,heldItem};
 }

@@ -1,3 +1,5 @@
+import {ITEMS} from '../data/items.js';
+
 // Pet growth is resolved for each recipient of a reward. Species settings in
 // the level beat the level defaults, then the project's species and defaults.
 // Never write resolved values into a pet or into the shared species catalogue.
@@ -25,6 +27,16 @@ export function petCall(game,level,species) {
     const notes=source?.species?.[species]?.call;
     if(notes===false)return null;
     if(validCall(notes))return notes.slice();
+  }
+  return null;
+}
+// Only new instances consult this table. Explicitly empty in an area
+// overrides a project gift. A mistyped import falls back to its parent.
+export function petItem(game,level,species) {
+  for(const source of [level,game]){
+    const id=source?.species?.[species]?.heldItem;
+    if(id===false)return null;
+    if(typeof id==='string'&&Object.hasOwn(ITEMS,id))return id;
   }
   return null;
 }
