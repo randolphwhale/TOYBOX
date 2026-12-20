@@ -2,6 +2,7 @@ import {kartOf} from '../play/contactShape.js';
 // Stream D owns. Shared runtime helpers for stream D part files (land/water/items/pickups).
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
+import { tiltedMover, moverPoint } from '../play/movingPose.js';
 
 const _v = new THREE.Vector3();
 const _one = new THREE.Vector3(1, 1, 1);
@@ -11,6 +12,7 @@ export function toWorld(ent, x, y, z, out = new THREE.Vector3()) {
   const s = ent.scale || _one; const c = Math.cos(ent.yaw || 0), sn = Math.sin(ent.yaw || 0);
   const lx = x * s.x, ly = y * s.y, lz = z * s.z;
   if(ent._pickupPose)return out.set(lx,ly,lz).applyQuaternion(ent._pickupPose.rotation).add(ent.pos);
+  if(tiltedMover(ent))return moverPoint(ent,x,y,z,out);
   return out.set(ent.pos.x + lx * c + lz * sn, ent.pos.y + ly, ent.pos.z - lx * sn + lz * c);
 }
 // is the player touching a sphere-ish item at world position p with radius r?

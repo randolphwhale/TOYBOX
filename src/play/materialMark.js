@@ -3,13 +3,9 @@
 // a yawing platform and a translating moon use the same update.
 import {Vector3 as V,Quaternion as Q} from 'three';
 import {markOnPlanet} from './orbits.js';
-const Y=new V(0,1,0),delta=new Q(),tilt=new Q();
-export function materialRotation(e,out=new Q()){
- out.setFromAxisAngle(Y,e.yaw||0);
- if(e._colTilt)out.multiply(tilt.fromArray(e._colTilt));
- else if(e._motionTilt)out.multiply(e._motionTilt.quaternion);
- return out.normalize();
-}
+import {materialRotation} from './movingPose.js';
+export {materialRotation};
+const Y=new V(0,1,0),delta=new Q();
 export function materialMark(pos,rotation,field=null){
  const m={pos:pos.clone(),rotation:rotation.clone(),field,turn:0};
  if(field){

@@ -453,7 +453,10 @@ class Plate extends Logic {
             // carried item or a prop resting beside the plate cannot count.
             const b=e.body, g=b?.groundCollider;
             if (e.carriedBy || e._goneT>0 || !b?.grounded || (g?.original||g)?.owner!==this) continue;
-          } else if (e.pos.y < this.pos.y - 0.3 || e.pos.y > this.pos.y + 0.8) continue;
+          } else {
+            const h = this._motionTilt ? toLocal(this, e.pos, this._plLocal).y * this.scale.y : e.pos.y - this.pos.y;
+            if (h < -.3 || h > .8) continue;
+          }
           on = true; break;
         }
       }

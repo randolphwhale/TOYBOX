@@ -1,6 +1,7 @@
 // Stream E shared helpers for mechanism parts (contraptions, obstacles, vehicles).
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
+import { tiltedMover, moverPoint, moverLocal } from '../play/movingPose.js';
 import { rotY, clamp } from '../core/math.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -16,11 +17,13 @@ export const scl = (part) => (Array.isArray(part?.scale) ? part.scale.map((s) =>
 
 // ---------- local/world transforms for an entity (pos + yaw + scale) ----------
 export function toLocal(ent, w, out = new THREE.Vector3()) {
+  if (tiltedMover(ent)) return moverLocal(ent, w, out);
   const s = ent.scale || { x: 1, y: 1, z: 1 };
   const [lx, lz] = rotY(w.x - ent.pos.x, w.z - ent.pos.z, -ent.yaw);
   return out.set(lx / (s.x || 1), (w.y - ent.pos.y) / (s.y || 1), lz / (s.z || 1));
 }
 export function toWorld(ent, l, out = new THREE.Vector3()) {
+  if (tiltedMover(ent)) return moverPoint(ent, l.x, l.y, l.z, out);
   const s = ent.scale || { x: 1, y: 1, z: 1 };
   const [x, z] = rotY(l.x * s.x, l.z * s.z, ent.yaw);
   return out.set(ent.pos.x + x, ent.pos.y + l.y * s.y, ent.pos.z + z);
