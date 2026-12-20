@@ -198,6 +198,40 @@ def({ id: 'base_umbrella', label: 'Umbrella Glider', kind: 'tool', tool: 'glider
 // The gallery shares normal gear slots, ammo and damage events with the
 // rest of the game. Each cartridge is an actual travelling projectile.
 const cartridges=[];
+// Sound, pitch, gain, hand travel and time back on target. The hand
+// motion never turns the lens or changes the trajectory of another shot.
+const reports={
+ flint:['cannon',1.32,.67,1.12,.19],musket:['blast',.86,.70,1.26,.24],
+ blunder:['cannon',.73,.78,1.50,.28],six:['shoot',.78,1,1.06,.18],
+ pistol:['shoot',1.23,.88,.57,.11],smg:['shoot',1.51,.61,.34,.072],
+ carbine:['shoot',.97,.86,.62,.13],pump:['blast',1.07,.70,1.34,.23],
+ scope:['blast',1.41,.59,.93,.20],prism:['laser',1.28,.84,.49,.105],
+ comet:['laser',.48,1,1.24,.23],wisp:['zap',.76,.94,.38,.18],
+ rail:['laser',.81,1,1.05,.21]
+};
+function roundMesh(k,id,era,color,r){
+ const shell=k.glow(color),core=k.glow(0xfff9d7);
+ const g=pivot(k,r),body=g.children[0];
+ if(id==='prism'){
+  const oct=mesh(geo('prismRound',()=>new THREE.OctahedronGeometry(.092)),M(k,color));
+  oct.scale.z=1.65;body.add(oct,mesh(torG(.066,.012,8),core));
+ }else if(id==='wisp'){
+  body.add(mesh(sphG(.064,8),core));
+  for(const s of [-1,1])body.add(place(mesh(coneG(.04,.23,6),shell),s*.069,0,-.062,-Math.PI/2,0,-.12*s));
+ }else if(id==='comet'){
+  body.add(mesh(sphG(.145,10),shell),mesh(torG(.153,.016,12),core));
+  body.add(place(mesh(coneG(.078,.27,7),core),0,0,-.156,-Math.PI/2));
+ }else if(id==='rail'){
+  body.add(mesh(sphG(.073,8),core),place(mesh(cylG(.047,.021,.49,7),shell),0,0,-.235,Math.PI/2));
+ }else if(era==='antique'||id==='pump'){
+  body.add(mesh(sphG(.084,8),shell));
+  if(id==='musket'||id==='flint')body.add(place(mesh(sphG(.048,7),core),0,0,-.053));
+ }else{
+  const l=id==='scope'?.36:id==='pistol'?.125:.21;
+  body.add(mesh(sphG(.061,8),core),place(mesh(coneG(.063,l,7),shell),0,0,-l*.5,-Math.PI/2));
+ }
+ return g;
+}
 const arsenal=[
  ['flint','Firefly Flintlock','antique',0xc07840,1,18,1.45,1,2,1,38,5,{knock:15,gravity:4},'One emphatic shot pushes a foe off a ledge.'],
  ['musket','Longleaf Musket','antique',0x81503a,1,15,2.2,1,.4,1,67,6,{pierce:3,zoom:.45},'Line up several targets before committing.'],
@@ -214,12 +248,13 @@ const arsenal=[
  ['rail','Aurora Rail','future',0x9bfa61,2,20,2.1,1,.18,1,72,3,{pierce:12,zoom:.48},'Drive a green beam through a whole column.']
 ];
 for(const [id,label,era,color,clip,ammo,reload,fireRate,spread,pellets,speed,damage,o,role] of arsenal){
- const projectile='gallery_round_'+id;
- cartridges.push(defineProjectile({id:projectile,label:label+' shot',speed,radius:o.splash?.18:.09,life:o.life||1.45,
+ const projectile='gallery_round_'+id,radius=o.splash?.18:.09;
+ const [fire,firePitch,fireVolume,kick,settle]=reports[id];
+ cartridges.push(defineProjectile({id:projectile,label:label+' shot',speed,radius,life:o.life||1.45,
   gravity:o.gravity,bounce:o.bounce,pierce:o.pierce,splash:o.splash,homing:o.homing,color,
-  hit:{kind:'shot',damage,knock:o.knock||2},buildMesh:k=>pivot(k,.09,place(mesh(sphG(.085,8),k.glow(color)),0,0,0,0,0,0,1))}));
+  hit:{kind:'shot',damage,knock:o.knock||2},buildMesh:k=>roundMesh(k,id,era,color,radius)}));
  def({id:'gallery_'+id,label,kind:'ranged',projectile,color,clip,ammo,reload,fireRate,spread,pellets,auto:!!o.auto,zoom:o.zoom,
-  sfx:{fire:era==='future'?'laser':'shoot'},tags:['gun','fps',era,'shooter','ranged',id],description:role+' '+clip+' per reload · '+reload+' s · '+ammo+' rounds.',
+  sfx:{fire,firePitch,fireVolume},tags:['gun','fps',era,'shooter','ranged',id],description:role+' '+clip+' per reload · '+reload+' s · '+ammo+' rounds.',
   buildMesh:k=>{
    const antique=era==='antique',future=era==='future',compact=['six','flint','pistol','smg'].includes(id);
    const L=compact?.43:id==='musket'||id==='scope'?.93:.7;
@@ -227,7 +262,7 @@ for(const [id,label,era,color,clip,ammo,reload,fireRate,spread,pellets,speed,dam
    const g=gunBody(k,antique?0xa35930:color,0x25304d,L*.75,.17);
    // Separate moving parts from the stock. Both the hand model and the
    // eye model read a shared clock, including if the camera changes.
-   const rig=g.galleryRig={id};
+   const rig=g.galleryRig={id,kick,settle,tip:L+.034,flashColor:future?color:0xffde7d};
    const mount=child=>{g.add(child);return child};
    const block=(x,y,z,w,h,d,m)=>mount(place(mesh(boxG(w,h,d),m),x,y,z));
    const barrel=(y,z,r,l,m,r2=r)=>mount(place(mesh(cylG(r2,r,l,12),m),0,y,z,Math.PI/2));
