@@ -20,7 +20,8 @@ const sharedGeo = (name, make) => { let g = G[name]; if (!g) { g = make(); g.use
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const chest = (p, out = V()) => out.set(p.pos.x, p.pos.y + 1.0 * (p.scale || 1), p.pos.z);
+const actorPoint = (e, h, out) => e.ctx?.worldRef?.gravity?.aimPoint(e, h, out) || out.copy(e.pos).addScaledVector(UP, h);
+const chest = (p, out = V()) => actorPoint(p, p.scale || 1, out);
 const say = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
 const isPl = (o) => !!o && (o.isPlayer || o.isPlayerController);
 
@@ -30,7 +31,7 @@ export function isFoe(e) {
   return !!(e.isEnemy || e.def?.category === 'enemies');
 }
 const foesNear = (ctx, pos, r) => ctx.world?.entitiesInRadius?.(pos, r, isFoe) || [];
-const centerOf = (e, out = V()) => out.set(e.pos.x, e.pos.y + (e.body?.height ?? 1) * 0.5, e.pos.z);
+const centerOf = (e, out = V()) => actorPoint(e, (e.body?.height ?? 1) * 0.5, out);
 
 // soft auto-aim: aiming = camera ray; enemy under reticle; nearest foe within 35 deg of facing (25 m); else facing
 function castDir(p, ctx, aim, out = V()) {
@@ -47,11 +48,28 @@ function castDir(p, ctx, aim, out = V()) {
 }
 const faceDir = (p, d) => { if (Math.abs(d.x) + Math.abs(d.z) > 1e-3) p.yaw = Math.atan2(d.x, d.z); };
 
-// temporary visual in the world, removed after dur (seconds, real time) via ctx.spells.effect
-function tempVis(ctx, obj, dur, step) {
+// Spells simulate in the caster's frame, while their meshes live in the
+// scene. Keep a trail in its launch frame. Only worn effects follow turns.
+function orientEffect(ctx, group, follow) {
+  const frame = ctx.worldRef?.gravity?.inFrame;
+  if (frame) group.quaternion.copy(frame.q); else group.quaternion.identity();
+  if (follow && ctx.player?._laneOffset) group.position.copy(ctx.player._laneOffset);
+  else group.position.set(0, 0, 0);
+}
+function tempVis(ctx, obj, dur, step, follow = false) {
   const root = ctx.root || ctx.scene; if (!root) return null;
-  root.add(obj);
-  return ctx.spells?.effect?.({ dur, step: (dt, k, e) => step?.(obj, k, dt, e), end: () => { obj.parent?.remove(obj); obj.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); } }) || (setTimeout(() => obj.parent?.remove(obj), dur * 1000), null);
+  const holder = new THREE.Group(); holder.add(obj);
+  orientEffect(ctx, holder, follow);
+  step?.(obj, 0, 0);
+  root.add(holder);
+  const end = () => {
+    holder.parent?.remove(holder);
+    obj.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); });
+  };
+  return ctx.spells?.effect?.({ dur, step: (dt, k, e) => {
+    if (follow) orientEffect(ctx, holder, true);
+    step?.(obj, k, dt, e);
+  }, end }) || (setTimeout(end, dur * 1000), null);
 }
 // jagged bolt between points (cylinder segments, shared geometry)
 function boltMesh(ctx, a, b, color = 0x9fe8ff, width = 0.07) {
@@ -308,7 +326,7 @@ const spells = [
       g.heal(lv >= 3 ? 2 : 1); sound(ctx, 'heal', { pos: p.pos }); sound(ctx, 'oneup', { pos: p.pos, volume: 0.5 });
       const c = chest(p); burst(ctx, 'sparkle', c, { count: 18, color: 0x6cf08a }); burst(ctx, 'ring', c, { color: 0x6cf08a, size: 1.6 });
       const h = ctx.kit.heart(0.4, 0xff5a8a); h.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-      tempVis(ctx, h, 0.9, (o, k) => { o.position.set(p.pos.x, p.pos.y + 2 + k * 1.2, p.pos.z); o.rotation.y = k * 8; o.scale.setScalar(k < 0.2 ? k * 5 : 1 - Math.max(0, k - 0.7) * 3.3); });
+      tempVis(ctx, h, 0.9, (o, k) => { o.position.set(p.pos.x, p.pos.y + 2 + k * 1.2, p.pos.z); o.rotation.y = k * 8; o.scale.setScalar(k < 0.2 ? k * 5 : 1 - Math.max(0, k - 0.7) * 3.3); }, true);
       return true;
     } }),
   defineSpell({ id: 'shield_bubble', label: 'Shield Bubble', color: 0x7fd8ff, glyph: '\u{1F6E1}', mana: 40, cooldown: 6, tags: ['shield', 'support'], buildMesh: icon.bubble,
@@ -332,15 +350,18 @@ const spells = [
         return prev.call(this, n, o);
       };
       p.hurt = shieldHurt; ctx.spells.shield = st;
-      const eff = ctx.spells.effect({ dur: 15, tag: 'shield', step: (dt, k) => {
+      const holder = new THREE.Group(); holder.add(bub);
+      const step = (dt, k) => {
+        orientEffect(ctx, holder, true);
         bub.position.set(p.pos.x, p.pos.y + 0.95 * (p.scale || 1), p.pos.z); rim.rotation.z += dt * 2; bub.rotation.y += dt;
         const pulse = 1 + Math.sin(ctx.time * 6) * 0.03 + (st.hits < hits0 ? 0.06 : 0); bub.scale.setScalar(pulse * (k > 0.85 && Math.sin(ctx.time * 30) > 0 ? 0.9 : 1));
         bub.visible = !p.dead;
-      }, end: () => {
-        bub.parent?.remove(bub); if (p.hurt === shieldHurt) { if (own) p.hurt = prev; else delete p.hurt; } if (ctx.spells.shield === st) ctx.spells.shield = null;
+      };
+      const eff = ctx.spells.effect({ dur: 15, tag: 'shield', step, end: () => {
+        holder.parent?.remove(holder); if (p.hurt === shieldHurt) { if (own) p.hurt = prev; else delete p.hurt; } if (ctx.spells.shield === st) ctx.spells.shield = null;
         burst(ctx, 'bubble', chest(p), { count: 18 }); sound(ctx, 'bounce', { pos: p.pos, pitch: 1.8 });
       } });
-      st.eff = eff; (ctx.root || ctx.scene).add(bub); sound(ctx, 'powerup', { pos: p.pos, pitch: 1.3 });
+      st.eff = eff; step(0, 0); (ctx.root || ctx.scene).add(holder); sound(ctx, 'powerup', { pos: p.pos, pitch: 1.3 });
       return true;
     } }),
   defineSpell({ id: 'blink', label: 'Blink', color: 0xc58cff, glyph: '⇨', mana: 20, cooldown: 1.2, tags: ['teleport', 'movement'], buildMesh: icon.ring,
