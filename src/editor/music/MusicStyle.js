@@ -18,7 +18,7 @@ export const styles = `
 #music-room .order .clip {min-width:38px}
 #music-room .order .clip.live {outline:3px solid #ffb626}
 #music-room .lanes {margin:12px 0; padding:10px; background:#e5eafb; border-radius:14px}
-#music-room .lanes button {border-left:6px solid var(--paint)}
+#music-room .lanes button.lane-label {border-left:6px solid var(--paint)}
 #music-room .scroll {overflow:auto; overscroll-behavior:contain; margin:10px 0; padding:4px; border-radius:14px; background:#d9e2f6}
 #music-room .roll {display:grid; gap:3px;touch-action:none;user-select:none;grid-template-columns:72px repeat(var(--n),minmax(0,1fr));min-width:var(--w)}
 #music-room .roll button {padding:0;min-height:var(--height);border:0;box-shadow:none;border-radius:6px;font-size:11px;background:#f7faff}
@@ -73,7 +73,7 @@ export const styles = `
 #music-room .lanes .lane-label{display:flex;gap:7px;align-items:center;max-width:100%}
 #music-room .lane-label span{display:block;text-align:left}
 #music-room .lane-label small{display:block;font-size:10px;opacity:.85;margin-top:2px}
-#music-room .lanes button.on{background:var(--paint);border-color:var(--paint)}
+#music-room .lanes button.lane-label.on{background:var(--paint);border-color:var(--paint)}
 #music-room .lane-label svg{width:26px;height:20px;flex:none}
 #music-room .scroll{margin:8px 0;border:1px solid #cbd6eb;background:#dce4f4}
 #music-room .roll{gap:2px}
@@ -87,6 +87,8 @@ export const styles = `
 #music-room .roll .ruler.live{color:transparent}
 #music-room .roll button.accidental:not(.dot):not(.tail){background:#cad2e4}
 #music-room .roll button.dot::before{content:'';position:absolute;bottom:3px;left:8%;height:2px;width:min(84%,var(--velocity));background:#ffffffa3;border-radius:6px}
+#music-room .roll button.stamp{background:radial-gradient(circle at 50% 47%,white 0 4px,transparent 4.8px),var(--paint)}
+#music-room .roll button.delayed{background:radial-gradient(circle at 50% 47%,transparent 0 3.6px,white 4px 5px,transparent 5.6px),linear-gradient(90deg,transparent 50%,white 50%) center 47%/9px 9px no-repeat,var(--paint)}
 #music-room .roll button.tie::after{content:'›';position:absolute;right:2px;top:0;color:white}
 #music-room .roll button.live{outline-offset:-2px;outline-width:2px}
 #music-room .roll button.cursor{outline:2px solid #12234d;outline-offset:-2px;box-shadow:inset 0 0 0 3px #fff8db}

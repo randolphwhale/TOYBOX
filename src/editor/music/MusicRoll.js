@@ -212,9 +212,13 @@ export function makeRoll({song,track,pattern,detail,oct,ui,paint,beat},actions){
         select.toggle('dot',!!n);select.toggle('tail',!n&&(held||cross));
         select.toggle('cursor',chosen);select.toggle('tie',!!tied);
         c.el.style.setProperty('--velocity',String(n?Math.min(100,n.velocity*80):0)+'%');
-        c.el.textContent=n?(starts.length>1?String(starts.length):offset?'◒':n.slide?'↗':'●'):'';
+        const single=starts.length===1&&!n.slide;
+        select.toggle('stamp',single&&!offset);select.toggle('delayed',single&&offset);
+        c.el.textContent=starts.length>1?String(starts.length):n?.slide?'↗':'';
         c.el.setAttribute('aria-pressed',String(!!n));
-        const detail=n?' · '+noteTicks(n)+' ticks · '+Math.round(100*n.velocity)+'% · '+Math.round(n.delay*STEP_TICKS)+' ticks late'+
+        const detail=n?(starts.length>1?' · '+starts.length+' notes':'')+
+          ' · '+noteTicks(n)+' ticks · '+Math.round(100*n.velocity)+'% · '+
+          Math.round((n.step-c.step+n.delay)*STEP_TICKS)+' ticks after grid'+
           (tied?' · sustained across bar':'')+(chosen?' · selected':''):held||cross?' · held':' · empty';
         const label=c.name+' bar '+(c.step<song.sig*4?1:2)+' beat '+(1+(c.step%(song.sig*4))/4)+detail;
         c.el.setAttribute('aria-label',label);

@@ -13,6 +13,7 @@ import { compileScore,remix,clamp,lane } from './score.js';
 import { sequenceIndex,playbackSpan,requirePlayable } from './arrangement.js';
 import { voiceBank,rideGain,laneMix } from './voiceBank.js';
 import { S, ensure, running, tone, noise, N, onUnlock } from './core.js';
+import {classicTrack,classicPitch,classicScore,classicVoice} from './classicSong.js';
 import { TRACK_DATA, TRACK_ALIASES, SCALES } from './tracks.js';
 
 // ===================================================================================== parse tracks
@@ -53,8 +54,6 @@ for (const d of TRACK_DATA) {
 // ---- maker songs (level.ext.songs[id] = { name?, bpm, scale, bars?, root?, sig?, swing?, tracks:[{voice, steps:[deg|null|{n,len}], volume?, octave?}] })
 // registered per level as 'song:<id>' tracks (resolveTrack also accepts the bare id). Steps are eighth notes unless `bars` says
 // otherwise (bars * steps-per-bar / steps.length sixteenths each). Degrees index the scale (pentatonic default), 0 = root.
-const SONG_SCALES = { pentatonic: [0, 2, 4, 7, 9], major: SCALES.major, minor: SCALES.minor, blues: SCALES.blues, chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] };
-const SONG_VOICE = { bell: 'bell', marimba: 'marimba', synth: 'saw_lead', flute: 'flute', bass: 'sub', pluck: 'pluck', horn: 'brass', organ: 'organ', chip: 'chip' };
 export function projectTrack(game,id){
   if(!String(id).startsWith('shelf/'))return id;
   const entries=projectSongs(game);
@@ -69,14 +68,12 @@ export function registerSongs(songs,replace=true) {
   if (!songs || typeof songs !== 'object') return ids;
   for (const [id, sp] of Object.entries(songs)) {
     if (!sp || !Array.isArray(sp.tracks) || !sp.tracks.length) continue;
-    const tracks = sp.tracks.slice(0, 6).map((t) => ({ voice: String(t?.voice || 'bell'), steps: Array.isArray(t?.steps) ? t.steps.slice(0, 64) : [], vol: Number.isFinite(+t?.volume) ? Math.max(0, Math.min(1.5, +t.volume)) : 1, oct: Math.max(-2, Math.min(2, Math.round(+t?.octave || 0))) }));
-    const len = Math.max(1, ...tracks.map((t) => t.steps.length));
-    const sig = +sp.sig === 3 ? 3 : 4, spb = sig === 3 ? 12 : 16;
-    const per = +sp.bars > 0 ? Math.max(1, Math.round((+sp.bars * spb) / len)) : 2;
-    const key = 'song:' + id;
-    TRACKS[key] = { id: key, label: String(sp.name || id), group: 'song', bpm: Math.max(60, Math.min(200, +sp.bpm || 110)), sig, swing: Math.max(0, Math.min(0.33, +sp.swing || 0)), root: Math.max(-12, Math.min(12, Math.round(+sp.root || 0))),
-      scaleArr: SONG_SCALES[sp.scale] || SONG_SCALES.pentatonic, harmArr: SCALES.major, steps: spb, leadOct: 0, mix: {}, inst: { lead: 'bell', pad: 'pad', bass: 'sub', arp: 'bell' }, drums: 'none', bass: 'sustain', pad: 'none', arp: 'none',
-      song: { len, per, tracks }, A: { mel: [], chords: [{ root: 0, tones: [0, 4, 7] }] }, B: { mel: [], chords: [{ root: 0, tones: [0, 4, 7] }] } };
+    const key='song:'+id;
+    TRACKS[key]={id:key,label:String(sp.name||id),group:'song',...classicTrack(sp),
+      harmArr:SCALES.major,leadOct:0,mix:{},inst:{lead:'bell',pad:'pad',bass:'sub',arp:'bell'},
+      drums:'none',bass:'sustain',pad:'none',arp:'none',
+      A:{mel:[],chords:[{root:0,tones:[0,4,7]}]},B:{mel:[],chords:[{root:0,tones:[0,4,7]}]}};
+    if(sp.version!==2)TRACKS[key].classic=sp;
     if (sp.version === 2) {
       let score;
       try{score=requirePlayable(compileScore(sp))}catch(error){
@@ -325,7 +322,11 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
 
 export function startSpeaker(id){
   const tr=TRACKS[resolveTrack(id)];
-  if(!tr||(!tr.score&&tr.song)||!running()||!st.wantPlay)return null;
+  if(!tr||!running()||!st.wantPlay)return null;
+  if(tr.classic){
+    try{return previewScore(classicScore(tr.classic,tr.label),null,null,null,false,'world')}
+    catch{return null}
+  }
   return previewScore(tr.score||remix(tr),null,null,null,false,'world');
 }
 
@@ -373,8 +374,8 @@ function playSongStep(d, t) {
     n = Math.round(+n); if (!Number.isFinite(n)) continue;
     if (trk.voice === 'drum') { const k = SONG_DRUMS[((n % 8) + 8) % 8]; if (stemOn(d, 'drumsLo')) D[k](d.stems.drumsLo, tt, trk.vol); continue; }
     if (!stemOn(d, 'lead')) continue;
-    const sc = tr.scaleArr, L = sc.length; const semi = tr.root + sc[((n % L) + L) % L] + 12 * Math.floor(n / L) + 12 * trk.oct + (trk.voice === 'bass' ? -12 : 0);
-    voice(SONG_VOICE[trk.voice] || trk.voice)(d.stems.lead, tt, N(semi), len * sg.per * sd, 0.18 * trk.vol);
+    const semi=classicPitch(tr,trk,n);
+    voice(classicVoice(trk.voice))(d.stems.lead, tt, N(semi), len * sg.per * sd, 0.18 * trk.vol);
   }
 }
 export const TRACK_LIST = TRACK_DATA.map((d) => ({ id: d.id, label: d.label, group: d.group, franchise: d.franchise || null, bpm: d.bpm }));

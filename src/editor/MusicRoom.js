@@ -5,6 +5,8 @@ import {musicMap} from './MusicMap.js';
 import {h} from './dom.js';
 import {openModal} from '../input/uiStack.js';
 import {Batch,PatchParts,SetExt,SetSettings} from './History.js';
+import {watchStudio} from '../core/studioBackdrop.js';
+import {classicScore,isClassic} from '../audio/classicSong.js';
 import {builtins,clockImpact} from './MusicEntry.js';
 import {ROLES,WAVES,gainAt,scoreMidi,cleanScore,freshScore,DRUMS,pitchName,lane,remix,clamp,compileScore,publishScore} from '../audio/score.js';
 import {importMidi} from '../audio/songFile.js';
@@ -43,6 +45,7 @@ export function openMusicRoom(ed,key,initialTab=''){
   const level=ed.store.getLevel(),old=level.ext?.songs||{},st=level.settings||{};
   const tempo=clockImpact(level,ed.registry);
   let id=key||String(st.musicTrack||'').replace(/^song:/,'');
+  const legacy=isClassic(old[id])?old[id]:null,sourceId=id;
   if(!isSong(old[id]))id=emptyTune(old);
   let warning=isSong(old[id])?scoreSizeProblem(old[id]):'';
   if(warning){
@@ -50,6 +53,12 @@ export function openMusicRoom(ed,key,initialTab=''){
     id=emptyTune(old);
   }
   let song=cleanScore(old[id]||freshScore());
+  if(legacy){
+    try{
+      song=classicScore(legacy,sourceId);
+      warning='Editing a copy of '+song.name+'. Save only keeps the original tune selected.';
+    }catch(e){warning=e.message+' The original stays in the project. This is a new draft.'}
+  }
   const missing=song.tracks.find(l=>!['custom','drum'].includes(l.voice)&&!MUSIC_VOICES.includes(l.voice));
   if(missing)warning='Patch '+missing.voice+' is unavailable. Toy marimba will play this lane.';
   let track=0,clip=0,oct=0,detail=false,tab=initialTab,simulate=false,adopt=!tempo.fit;
@@ -107,7 +116,7 @@ export function openMusicRoom(ed,key,initialTab=''){
   const levelBar=h('i');
   const meterView=h('span',{class:'meter',role:'meter','aria-label':'Peak level',
     'aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':0},levelBar);
-  const releaseWorld=suppressScore();
+  const releaseWorld=suppressScore(),releaseView=watchStudio(ed,root);
 
   const laneBar=h('i');
   const laneMeter=h('span',{class:'meter lane-meter',role:'meter','aria-label':'Selected lane level',
@@ -222,7 +231,7 @@ export function openMusicRoom(ed,key,initialTab=''){
   function close(){
     if(closed)return;
     rehearsal?.();rehearsal=null;
-    closed=true;clearDraft();stop();releaseWorld();
+    closed=true;clearDraft();stop();releaseWorld();releaseView();
     modal.close();root.remove();
     window.removeEventListener('blur',blur);
     window.removeEventListener('pagehide',storeDraft);
@@ -514,7 +523,7 @@ export function openMusicRoom(ed,key,initialTab=''){
 
 
     if(tab==='map'){
-      sub.append(musicMap(ed,level,id,song,end=>{stop();mapStop=end;playButton.classList.add('running')}));
+      sub.append(musicMap(ed,level,id,song,end=>{stop();mapStop=end;playButton.classList.add('running')},tempo));
     }
     if(tab==='test'){
       const apply=(key,t,container=testInputs)=>tag(t,h('input',{type:'range',min:0,max:100,
@@ -672,6 +681,17 @@ export function openMusicRoom(ed,key,initialTab=''){
         ...Object.entries(old).filter(([,s])=>isSong(s)).map(([k,score])=>({label:'Here · '+score.name+' · '+k,score})),...shelf];
       sub.append(h('div',{class:'readout'},entries.map(({label,score})=>bar(
         btn('Listen',()=>listen(score)),btn('Copy · '+label,()=>takeScore(score,true))))));
+      for(const [id,oldSong] of Object.entries(old))if(isClassic(oldSong)){
+        const copy=play=>{
+          try{
+            const q=classicScore(oldSong,id);
+            if(play)listen(q);
+            else takeScore(q,true);
+          }catch(e){notice(e.message)}
+        };
+        sub.querySelector('.readout').append(bar(btn('Listen',()=>copy(true)),
+          btn('Copy · Classic · '+(oldSong.name||id),()=>copy(false))));
+      }
       tip('Befriend a starter in play to capture its four notes here until the game closes.');
       tip('Copy creates an independent draft. Save it to keep every note with this level. Clockwork Garden has hand drums for intensity, a Glasshouse layer for bells and an extra melody at night.');
     }
@@ -801,7 +821,7 @@ export function openMusicRoom(ed,key,initialTab=''){
       const next=lane('bell');next.id=makeId('lane',song.tracks);
       track=song.tracks.push(next)-1;oct=0;ui.cursor={step:0};
     }),'',song.tracks.length>=12),h('span',{class:'filler'}),
-      btn(detail?'Simple stamps':'Piano roll',()=>{detail=!detail;draw()},detail?'on':''),
+      btn(detail?'Simple stamps':'Piano roll',()=>{detail=!detail;draw()}),
       btn('Mixer',()=>{expanded=!expanded;draw()},expanded?'on':''));
     lanes.classList.add('lanes');
     const voices=Array.from(new Set([...MUSIC_VOICES,'drum','custom',l.voice]));

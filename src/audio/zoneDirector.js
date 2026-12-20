@@ -19,6 +19,18 @@ export function fadeDuration(o={},enter=true,bpm=120){
   const value=enter?o.musicFade??1:o.musicExit??1.5;
   return clamp(+value*(o.musicFadeUnit==='beats'?60/bpm:1),12);
 }
+// Shared by the gameplay director and editor listener. Null preserves the
+// shared beat. Absolute starts are in sixteenth notes on the target score.
+export function sectionStep(next,leaving,score,resume=0){
+  if(!next)return leaving?.musicLeave==='restart'?0:null;
+  if(next.musicPosition==='restart')return 0;
+  if(next.musicPosition==='resume')return resume;
+  if(next.musicPosition==='marker'){
+    const name=String(next.musicTo||'').trim();
+    return score?.cues.find(c=>c.marker.name===name||c.marker.id===name)?.index??null;
+  }
+  return null;
+}
 export function boundary(sync,marker,clock,theme){
   if(sync==='marker'){
     const tick=cueAtOrAfter(theme,String(marker||'').trim(),Math.ceil(clock.beats*4-1e-7));
