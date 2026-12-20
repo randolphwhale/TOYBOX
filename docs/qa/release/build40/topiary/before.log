@@ -1,0 +1,2 @@
+blocked hang {"world":[-15.9698,3.2,-4.8924],"local":[-2.32,2.2,0.0118],"actual":{"vertices":1388,"gap":-0.0466},"events":["jump","ledgeGrab"]}
+PASS original W1, forced release {"events":["jump","ledgeGrab"],"final":{"state":"fall","pos":[-2.3236,2.1957,0.0118],"ground":false,"clear":true}}
