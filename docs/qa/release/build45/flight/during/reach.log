@@ -1,0 +1,17 @@
+{"name":"near down","reach":8.167772,"attached":false,"coins":0,"error":null,"released":true,"ok":false}
+{"name":"far down","reach":9.2597246,"attached":false,"coins":0,"error":null,"released":true,"ok":true}
+{"name":"wall down","reach":0,"attached":false,"coins":1,"error":null,"released":true,"ok":false}
+{"name":"through down","reach":0,"attached":false,"coins":1,"error":null,"released":true,"ok":true}
+{"name":"near right","reach":8.167772,"attached":false,"coins":0,"error":null,"released":true,"ok":false}
+{"name":"far right","reach":9.2597246,"attached":false,"coins":0,"error":null,"released":true,"ok":true}
+{"name":"wall right","reach":0,"attached":false,"coins":1,"error":null,"released":true,"ok":false}
+{"name":"through right","reach":0,"attached":false,"coins":1,"error":null,"released":true,"ok":true}
+{"name":"near up","reach":8.167772,"attached":false,"coins":0,"error":null,"released":true,"ok":false}
+{"name":"far up","reach":9.2597246,"attached":false,"coins":0,"error":null,"released":true,"ok":true}
+{"name":"wall up","reach":0,"attached":false,"coins":1,"error":null,"released":true,"ok":false}
+{"name":"through up","reach":0,"attached":false,"coins":1,"error":null,"released":true,"ok":true}
+{"name":"near front","reach":8.167772,"attached":false,"coins":0,"error":null,"released":true,"ok":false}
+{"name":"far front","reach":9.2597246,"attached":false,"coins":0,"error":null,"released":true,"ok":true}
+{"name":"wall front","reach":0,"attached":false,"coins":1,"error":null,"released":true,"ok":false}
+{"name":"through front","reach":0,"attached":false,"coins":1,"error":null,"released":true,"ok":true}
+{"cases":16,"failed":["near down","wall down","near right","wall right","near up","wall up","near front","wall front"],"errors":0}

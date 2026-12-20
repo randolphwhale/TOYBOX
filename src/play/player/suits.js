@@ -90,6 +90,22 @@ export function suitSettings(ctx) {
   };
 }
 
+// Suit queries run in player coordinates. Mechanisms and stationary
+// pickups remain in the scene while combat actors can be local already.
+export function suitPoint(p,e,height,out) {
+  const g = p.ctx.worldRef?.gravity;
+  if (e._pickupPose) {
+    out.copy(e.pos).addScaledVector(e._pickupPose.up, height * (e.scale?.y || 1));
+    if (g?.inFrame) out.applyQuaternion(g.inFrame.inv);
+    return out;
+  }
+  return g ? g.aimPoint(e,height,out) : out.copy(e.pos).addScaledVector(_up,height);
+}
+export function lash(p,point,color,seconds) {
+  const frame = p.ctx.worldRef?.gravity?.inFrame;
+  p.model?.lash?.(frame ? point.clone().applyQuaternion(frame.q) : point, color, seconds);
+}
+
 // ---------------------------------------------------------------- shared states
 const SHARED = {
   // cling to a wall and crawl over it (Gecko / Lodestone / Thornvine / Kipa / Umbra). data.crawl = {speed, ok(col) -> bool, drain}
@@ -196,7 +212,14 @@ const SHARED = {
   },
   // pendulum on a latch point (Lasher / Kipa). data.anchor (Vector3), data.len
   swing(p, dt, input, w, t) {
-    const S = p.suit, A = S.data.anchor; if (!A) { p.setState('fall'); return; }
+    const S = p.suit, {anchor, hook} = S.data;
+    if (!anchor || hook?.inactive || hook?.alive === false) {
+      S.data.anchor=S.data.hook=null;
+      p.setState('fall');return;
+    }
+    if (hook) anchor.copy(hook.hookPoint(anchor));
+    const A = _d.copy(anchor), frame = p.ctx.worldRef?.gravity?.inFrame;
+    if (frame) A.applyQuaternion(frame.inv);
     const cy = p.height * 0.55;
     const c = _a.set(p.pos.x, p.pos.y + cy, p.pos.z);
     p.vel.y -= t.gravityDown * 0.8 * dt;
@@ -222,15 +245,15 @@ const SHARED = {
   },
   // ride a wire as a spark (Sparkplug). data.wire = {pts, len, cum}, data.ws (metres along), data.wd (+1 / -1)
   spark(p, dt, input, w, t) {
-    const S = p.suit, W = S.data.wire; if (!W || W.ent?.alive === false || W.ent?.inactive) { p._suitLeaveWire(false); return; }
+    const S = p.suit, W = S.data.wire; if (!W || W.dead || W.ent?.alive === false || W.ent?.inactive) { p._suitLeaveWire(false); return; }
     const sp = S.data.wireSpeed || 14;
     // steer: held direction picks the way along the wire
     if (w.mag > 0.4) { const tg = wireAt(W, S.data.ws, _a, _b); const dd = w.x * _b.x + w.z * _b.z; if (Math.abs(dd) > 0.35) S.data.wd = dd > 0 ? 1 : -1; void tg; }
     S.data.ws += S.data.wd * sp * dt;
     if (S.data.ws < 0 || S.data.ws > W.len) { S.data.ws = clamp(S.data.ws, 0, W.len); p._suitLeaveWire(true); return; }
-    wireAt(W, S.data.ws, _a, _b);
+    wireAt(W, S.data.ws, _a, _b, _c);
     p.pos.set(_a.x, _a.y - p.height * 0.45, _a.z); p._apiMoved = true;
-    p.vel.set(_b.x * sp * S.data.wd, _b.y * sp * S.data.wd, _b.z * sp * S.data.wd);
+    p.vel.copy(_b).multiplyScalar(sp * S.data.wd).add(_c);
     if (Math.hypot(_b.x, _b.z) > 0.1) p.yaw = Math.atan2(_b.x * S.data.wd, _b.z * S.data.wd);
     p.grounded = false; p.coyoteT = 1; p.airSpinUsed = false; p.diveUsed = false;
     S.def.wireTick?.(p, dt);
@@ -256,25 +279,38 @@ const SHARED = {
 };
 const ray = (world, o, dir, max) => { try { return world?.raycast?.(o, dir, max, MASK.SOLID, { skipOneWay: true }) || null; } catch (e) { return null; } };
 const canStand = (world, x, y, z, r, h) => { try { return world?.canStand ? world.canStand(_d.set(x, y + 0.02, z), r * 0.9, h - 0.05) : true; } catch (e) { return true; } };
-export function wireAt(W, s, outP, outT) {
+export function wireAt(W, s, outP, outT, outV) {
   const pts = W.pts, cum = W.cum; let i = 1;
   while (i < pts.length - 1 && cum[i] < s) i++;
   const a = pts[i - 1], b = pts[i], seg = Math.max(1e-6, cum[i] - cum[i - 1]), k = clamp((s - cum[i - 1]) / seg, 0, 1);
   outP.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k);
   outT.set(b.x - a.x, b.y - a.y, b.z - a.z).normalize();
+  if (outV) {
+    if (W.moving) outV.lerpVectors(W.velocity[i-1], W.velocity[i], k);
+    else outV.set(0,0,0);
+  }
+  const frame=W.ent?.ctx?.worldRef?.gravity?.inFrame;
+  if (frame) {
+    outP.applyQuaternion(frame.inv); outT.applyQuaternion(frame.inv);
+    outV?.applyQuaternion(frame.inv);
+  }
   return outP;
 }
 export function makeWire(pts, ent) {
   const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
   return { pts, cum, len: cum[cum.length - 1], ent };
 }
+const wireQuery = new THREE.Vector3();
 export function closestOnWire(W, p, out) {
+  const frame=W.ent?.ctx?.worldRef?.gravity?.inFrame;
+  if (frame) p=wireQuery.copy(p).applyQuaternion(frame.q);
   let best = Infinity, bs = 0;
   for (let i = 1; i < W.pts.length; i++) {
     const a = W.pts[i - 1], b = W.pts[i]; _c.subVectors(b, a); const L2 = _c.lengthSq() || 1e-6;
     const k = clamp(_d.subVectors(p, a).dot(_c) / L2, 0, 1); _d.copy(a).addScaledVector(_c, k);
     const dd = _d.distanceToSquared(p); if (dd < best) { best = dd; bs = W.cum[i - 1] + Math.sqrt(L2) * k; out?.copy(_d); }
   }
+  if (frame && out) out.applyQuaternion(frame.inv);
   return { d: Math.sqrt(best), s: bs };
 }
 
@@ -449,11 +485,11 @@ export const SuitMixin = {
   // entities in a cone in front (tongue, freeze breath, lash)
   suitPick(range, cos = 0.8, filter = null) {
     let list = []; const f = this.forward, c = _c.set(this.pos.x, this.pos.y + 0.8 * this.scale, this.pos.z);
-    try { list = this.ctx.world?.entitiesInRadius?.(c, range, (e) => e && e !== this && e.alive !== false && !e.dead && e.pos && (!filter || filter(e))) || []; } catch (e) { list = []; }
+    try { list = this.ctx.world?.entitiesInRadius?.(c, range, (e) => e && e !== this && e.alive !== false && !e.inactive && !e.dead && e.pos && (!filter || filter(e))) || []; } catch (e) { list = []; }
     let best = null, bd = Infinity;
     for (const e of list) {
-      const dx = e.pos.x - c.x, dz = e.pos.z - c.z, d = Math.hypot(dx, dz) || 1e-6;
-      if ((dx * f.x + dz * f.z) / d < cos || d > range || Math.abs(e.pos.y + 0.5 - c.y) > range * 0.6) continue;
+      const pos = suitPoint(this,e,0,_b), dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz) || 1e-6;
+      if ((dx * f.x + dz * f.z) / d < cos || d > range || Math.abs(pos.y + 0.5 - c.y) > range * 0.6) continue;
       if (d < bd) { bd = d; best = e; }
     }
     return best;

@@ -1,0 +1,25 @@
+{"name":"touch down","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.0001745,"released":true,"flying":true,"ok":true}
+{"name":"arc down","count":28,"lit":true,"attached":0,"mesh":0,"speed":1.7801933,"released":true,"flying":true,"ok":true}
+{"name":"turn down","count":28,"lit":true,"attached":0.1131053,"mesh":0.1131053,"speed":0.0003491,"released":true,"flying":true,"ok":false}
+{"name":"off down","lit":false,"count":0,"ok":true}
+{"name":"cut down","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.0003491,"released":true,"flying":true,"ok":true}
+{"name":"long down","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.0002555,"released":true,"flying":true,"ok":true}
+{"name":"touch right","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.0001743,"released":true,"flying":true,"ok":true}
+{"name":"arc right","count":28,"lit":true,"attached":0,"mesh":0,"speed":1.7781917,"released":true,"flying":true,"ok":true}
+{"name":"turn right","count":28,"lit":true,"attached":0.1131053,"mesh":0.1131053,"speed":0.0003484,"released":true,"flying":true,"ok":false}
+{"name":"off right","lit":false,"count":0,"ok":true}
+{"name":"cut right","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.0003484,"released":true,"flying":true,"ok":true}
+{"name":"long right","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.0002555,"released":true,"flying":true,"ok":true}
+{"name":"touch up","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.0001745,"released":true,"flying":true,"ok":true}
+{"name":"arc up","count":28,"lit":true,"attached":0,"mesh":0,"speed":1.7801933,"released":true,"flying":true,"ok":true}
+{"name":"turn up","count":28,"lit":true,"attached":0.1131053,"mesh":0.1131053,"speed":0.0003491,"released":true,"flying":true,"ok":false}
+{"name":"off up","lit":false,"count":0,"ok":true}
+{"name":"cut up","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.0003491,"released":true,"flying":true,"ok":true}
+{"name":"long up","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.0002555,"released":true,"flying":true,"ok":true}
+{"name":"touch front","count":28,"lit":true,"attached":0,"mesh":0,"speed":0,"released":true,"flying":true,"ok":true}
+{"name":"arc front","count":28,"lit":true,"attached":0,"mesh":0,"speed":0.1331604,"released":true,"flying":true,"ok":true}
+{"name":"turn front","count":28,"lit":true,"attached":0.1131048,"mesh":0.1131048,"speed":0,"released":true,"flying":true,"ok":false}
+{"name":"off front","lit":false,"count":0,"ok":true}
+{"name":"cut front","count":28,"lit":true,"attached":0,"mesh":0,"speed":0,"released":true,"flying":true,"ok":true}
+{"name":"long front","count":28,"lit":true,"attached":0,"mesh":0,"speed":0,"released":true,"flying":true,"ok":true}
+{"cases":24,"failed":["turn down","turn right","turn up","turn front"],"errors":0}

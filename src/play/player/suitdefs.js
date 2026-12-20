@@ -2,7 +2,7 @@
 // states: ./suits.js. Looks: ./suitlook.js. Pickups / wardrobe / stripper / surface parts: src/parts/kit_suits.js.
 // Names, creatures and items are original.
 import * as THREE from 'three';
-import { defineSuit, hasTag, isWet, suitSettings, closestOnWire, wireAt, SUITS, SUIT_IDS } from './suits.js';
+import { defineSuit, hasTag, isWet, suitSettings, closestOnWire, wireAt, suitPoint, lash, SUITS, SUIT_IDS } from './suits.js';
 import { SUIT_STATES, CLIMB_STATES, GLIDE_FROM } from './states.js';
 import { MASK } from '../../core/constants.js';
 import { clamp, approach, angleApproach } from '../../core/math.js';
@@ -122,6 +122,11 @@ defineSuit({
 });
 
 // ======================================================================= 2 Gecko
+const reachableItem = (p,e) => typeof e.collect === 'function' && !e.collected && (!e.canCollect || e.canCollect(p.ctx));
+function grabItem(p,e) {
+  const gravity = p.ctx.worldRef?.gravity;
+  if (gravity) gravity.collectPickup(e); else e.collect(p.ctx);
+}
 const geckoGrip = (p) => (c) => !!c && !hasTag(c, 'ice') && !c.flags?.slick && !c.flags?.hazard && !c.flags?.oneWay && !(p.ctx.weather?.wet) && !c.owner?.isActor;
 defineSuit({
   id: 'gecko', label: 'Gecko', color: 0x3ccf8e, accent: 0xff9a3c, P: 1, tags: ['cling'],
@@ -136,8 +141,8 @@ defineSuit({
       const e = d.snapTarget;
       if (e && d.snapT <= 0.19) {
         d.snapTarget = null;
-        if (e.alive !== false && !e.dead && !e.collected && e.pos.distanceTo(p.pos) < 6) {
-          if (typeof e.collect === 'function') e.collect(p.ctx);
+        if (e.alive !== false && !e.inactive && !e.dead && !e.collected && suitPoint(p,e,0,_a).distanceTo(p.pos) < 6) {
+          if (typeof e.collect === 'function') grabItem(p,e);
           else p._hitConfirm(e, { kind:'tongue', damage:1, from:p, dir:_b.copy(p.forward).negate(), pos:p.pos.clone(), knock:-6, source:{suit:'gecko'} }, t);
         }
       }
@@ -162,14 +167,14 @@ defineSuit({
   action(p, input, t) {
     const d = p.suit.data;
     if (d.snapT > 0) return true;
-    const e = p.suitPick(5, 0.7, (e) => (typeof e.collect === 'function' && !e.collected) || (e.isEnemy && !e.isBoss && (e.body?.height ?? 1) < 1.8));
+    const e = p.suitPick(5, 0.7, (e) => reachableItem(p,e) || (e.isEnemy && !e.isBoss && (e.body?.height ?? 1) < 1.8));
     const start = _b.copy(p.pos).addScaledVector(UP, 1.32 * p.scale);
-    const tip = e ? _a.set(e.pos.x, e.pos.y + (e.centerY ?? 0.5), e.pos.z) : _a.copy(start).addScaledVector(p.forward, 5);
+    const tip = e ? suitPoint(p,e,e.centerY ?? .5,_a) : _a.copy(start).addScaledVector(p.forward, 5);
     const dir = _c.subVectors(tip, start), len = dir.length();
     const wall = len > 0.05 && ray(p, start, dir.normalize(), len - 0.05);
     d.snapTarget = wall ? null : e;
     d.snapT = 0.29;
-    p.model?.lash?.(wall?.point || tip, 0xff6f91, d.snapT);
+    lash(p, wall?.point || tip, 0xff6f91, d.snapT);
     p._audio('whoosh', { pitch: 2.2, volume: 0.5 });
     return true;
   },
@@ -465,13 +470,15 @@ defineSuit({
     const top = Math.max(e.pos.y + 3, (e.colliders?.[0]?.maxY) || e.pos.y + 6), h = Math.min(14, top - e.pos.y);
     const geo = new THREE.CylinderGeometry(0.7, 0.85, h, 10); geo.translate(0, h / 2, 0);
     const m = new THREE.Mesh(geo, mat(p, 0xbfeeff, { transparent: true, opacity: 0.85 }));
-    p.suitProp({ type: 'rime_pillar', tags: ['ice'], pos: _b.set(e.pos.x, e.pos.y, e.pos.z), life: 6, mesh: m, colliders: [{ shape: 'cyl', radius: 0.8, h, flags: { solid: true, climb: 'pole', ice: true } }] });
+    p.suitProp({ type: 'rime_pillar', tags: ['ice'], pos: suitPoint(p,e,0,_b), life: 6, mesh: m, colliders: [{ shape: 'cyl', radius: 0.8, h, flags: { solid: true, climb: 'pole', ice: true } }] });
     p._move_('freezeFalls'); return true;
   },
 });
 
 // ======================================================================= 9 Sparkplug
-function wiresNear(p, r) { try { return p.ctx.world?.entitiesInRadius?.(p.pos, r, (e) => e && e.wire && e.alive !== false && !e.inactive) || []; } catch (e) { return []; } }
+// The authored cable may span 60 m, with its origin halfway between
+// posts. Narrow to the nearest chord before accepting a touch or arc.
+function wiresNear(p, r) { try { return p.ctx.world?.entitiesInRadius?.(p.pos, r + 36, (e) => e?.wire && !e.wire.dead && e.alive !== false && !e.inactive) || []; } catch (e) { return []; } }
 function grabWire(p, e, s, dirSign) {
   const d = p.suit.data; d.wire = e.wire; d.ws = s; d.wd = dirSign; d.wireEnt = e;
   p.setState('spark'); p._audio('zap', { pitch: 1.6 }); p._burst('sparkle', chest(p), { count: 12, color: 0x9ff3ff }); p.model?.squash?.(0.7); p._move_('sparkRide');
@@ -488,7 +495,6 @@ defineSuit({
     if (p.state === 'spark' || d.wireCd > 0 || isWet(p) || BUSY.has(p.state) || CLIMB_STATES.has(p.state)) return false;
     const c = chest(p, _a), H = p.height || 1.6;
     for (const e of wiresNear(p, 10)) {
-      if (e.wire.dead) continue;
       // the wire may touch anywhere along the body: test feet, chest and head
       let r = closestOnWire(e.wire, c, _b);
       for (const hy of [0.25, H - 0.2]) { if (r.d <= 0.6) break; const q = closestOnWire(e.wire, _d.set(p.pos.x, p.pos.y + hy, p.pos.z), _b); if (q.d < r.d) r = q; }
@@ -510,12 +516,12 @@ defineSuit({
     let best = null, bs = 0, bd = 5.2;
     for (const e of wiresNear(p, 12)) { if (e === d.wireEnt && p.state === 'spark') continue; const r = closestOnWire(e.wire, c, _b); if (r.d < bd && r.d > 0.3) { bd = r.d; best = e; bs = r.s; } }
     if (best) {
-      p.model?.lash?.(wireAt(best.wire, bs, _c, _d).clone(), 0x9ff3ff, 0.18);
-      wireAt(best.wire, bs, _c, _d); const v = p.vel.x * _d.x + p.vel.z * _d.z;
+      lash(p, wireAt(best.wire, bs, _c, _d), 0x9ff3ff, 0.18);
+      const v = p.vel.dot(_d);
       grabWire(p, best, bs, Math.abs(v) > 0.5 ? Math.sign(v) : (d.wd || 1)); p._move_('arcHop'); return true;
     }
     const foe = p.suitPick(5, 0.6, (e) => e.isActor);
-    if (foe) { p.model?.lash?.(_c.set(foe.pos.x, foe.pos.y + 0.6, foe.pos.z).clone(), 0xfff27a, 0.18); p._hitConfirm(foe, { kind: 'shock', element: 'shock', damage: 1, from: p, dir: p.forward.clone(), pos: p.pos.clone(), status: { id: 'stun', t: 2 } }, t); return true; }
+    if (foe) { lash(p, suitPoint(p,foe,.6,_c), 0xfff27a, 0.18); p._hitConfirm(foe, { kind: 'shock', element: 'shock', damage: 1, from: p, dir: p.forward.clone(), pos: p.pos.clone(), status: { id: 'stun', t: 2 } }, t); return true; }
     if (p.state === 'spark') return true;
     p._burst('sparkle', chest(p), { count: 6, color: 0x9ff3ff }); p._audio('zap', { pitch: 2, volume: 0.3 });
     return true;
@@ -551,14 +557,14 @@ defineSuit({
     if (d.pol === 'red') {
       // attract: metal crates to us, else us to the nearest metal surface in view
       const crate = p.suitPick(8, 0.6, (e) => (e.isProp || e.carryable) && (hasTag({ owner: e, flags: {} }, 'metal') || e.metal));
-      if (crate) { const v = _a.copy(chest(p)).sub(crate.pos); const L = v.length(); if (crate.body?.vel) crate.body.vel.copy(v.multiplyScalar(Math.min(14, L * 2.2) / (L || 1))).setY(4); p.model?.lash?.(crate.pos.clone(), 0xff5a5a, 0.2); flip(); return true; }
+      if (crate) { const point = suitPoint(p,crate,0,_b), v = _a.copy(chest(p)).sub(point); const L = v.length(); if (crate.body?.vel) crate.body.vel.copy(v.multiplyScalar(Math.min(14, L * 2.2) / (L || 1))).setY(4); lash(p, point, 0xff5a5a, 0.2); flip(); return true; }
       const cy = camYaw(p), dirs = [[Math.sin(cy), 0.35, Math.cos(cy)], [Math.sin(p.yaw), 0.2, Math.cos(p.yaw)], [0, 1, 0], [Math.sin(cy), 0, Math.cos(cy)]];
       for (const dv of dirs) {
         const dir = _b.set(dv[0], dv[1], dv[2]).normalize(), h = ray(p, chest(p, _a), dir, 8);
         if (h && isMetal(h.collider)) {
           const v = _c.copy(h.point).sub(chest(p, _a)); const L = v.length() || 1;
           p.launch(v.multiplyScalar(Math.min(20, 8 + L * 2) / L), { lockMs: 220 }); d.zipT = 0.9;
-          p.model?.lash?.(h.point.clone(), 0xff5a5a, 0.25); flip(); p._move_('magnetPull'); return true;
+          lash(p, h.point, 0xff5a5a, 0.25); flip(); p._move_('magnetPull'); return true;
         }
       }
       p._burst('sparkle', chest(p), { count: 6, color: 0xff6a6a }); flip(); return true;
@@ -747,15 +753,22 @@ defineSuit({
 });
 
 // ======================================================================= 15 Lasher
-export function findLatch(p) {
+export function findLatch(p, holder = null) {
   const c = chest(p, _a), f = p.forward, R = 9;
   // hook points (parts flagged hook) first, best ahead and above
-  let list = []; try { list = p.ctx.world?.entitiesInRadius?.(c, R, (e) => e && (e.hookPoint || e.suitTags?.includes?.('hook')) && e.alive !== false && !e.inactive) || []; } catch (e) { list = []; }
+  // Search posts wide enough to admit the 2.6 m offset of a tilted ring.
+  // The actual latch point still has to pass the full 9 m reach check.
+  let list = []; try { list = p.ctx.world?.entitiesInRadius?.(c, R+2.6, (e) => e && (e.hookPoint || e.suitTags?.includes?.('hook')) && e.alive !== false && !e.inactive) || []; } catch (e) { list = []; }
   let best = null, bs = -Infinity;
+  const frame = p.ctx.worldRef?.gravity?.inFrame;
+  if (holder) holder.hook = null;
   for (const e of list) {
-    const hp = typeof e.hookPoint === 'function' ? e.hookPoint(_b) : e.hookPoint?.isVector3 ? _b.copy(e.hookPoint) : _b.set(e.pos.x, e.pos.y + 2, e.pos.z);
+    const live = typeof e.hookPoint === 'function';
+    const hp = live ? _b.copy(e.hookPoint(_b)) : e.hookPoint?.isVector3 ? _b.copy(e.hookPoint) : _b.set(e.pos.x, e.pos.y + 2, e.pos.z);
+    if (frame) hp.applyQuaternion(frame.inv);
     const dx = hp.x - c.x, dy = hp.y - c.y, dz = hp.z - c.z, L = Math.hypot(dx, dy, dz); if (L > R || dy < 0.5) continue;
-    const sc = (dx * f.x + dz * f.z) / (L || 1) + dy / R - L / R * 0.5; if (sc > bs) { bs = sc; best = hp.clone(); }
+    const sc = (dx * f.x + dz * f.z) / (L || 1) + dy / R - L / R * 0.5;
+    if (sc > bs) { bs = sc; best = hp.clone(); if (holder) holder.hook = live ? e : null; }
   }
   if (best) return best;
   // any ceiling, bough or beam ahead and above
@@ -774,17 +787,28 @@ defineSuit({
     const d = p.suit.data;
     if (p.state === 'swing') { d.anchor = null; p.vel.y = Math.max(p.vel.y, 0) + 5; p.jumpCutDone = true; p.setState('jump3'); return true; }
     if (!isAir(p)) {
-      const e = p.suitPick(9, 0.75, (e) => (e.isActor && !e.isBoss) || (typeof e.collect === 'function' && !e.collected));
+      const e = p.suitPick(9, 0.75, (e) => (e.isActor && !e.isBoss) || reachableItem(p,e));
       if (e) {
-        p.model?.lash?.(_b.set(e.pos.x, e.pos.y + 0.6, e.pos.z).clone(), 0x5ec85a, 0.25);
-        if (typeof e.collect === 'function') { try { e.collect(p.ctx); } catch (err) {} }
+        const tip=suitPoint(p,e,.6,_b), start=chest(p,_a), dir=_c.subVectors(tip,start);
+        const hit=ray(p,start,dir,dir.length()-.05);
+        const owner=hit&&(hit.collider.original||hit.collider).owner;
+        // Match Gecko's solid obstruction rule. Jump-through platforms
+        // stay permeable, and a target's own collision hull is a valid hit.
+        if(hit&&owner!==e){
+          lash(p, hit.point, 0x5ec85a, 0.25);
+          p._audio('whoosh', { pitch: 1.4 });return true;
+        }
+        lash(p, tip, 0x5ec85a, 0.25);
+        if (typeof e.collect === 'function') grabItem(p,e);
         else p._hitConfirm(e, { kind: 'yank', damage: 0.5, from: p, dir: p.forward.clone().negate(), knock: -9, pos: p.pos.clone() }, t);
         p._audio('whoosh', { pitch: 1.4 }); return true;
       }
     }
-    const A = findLatch(p);
-    if (!A) { p.model?.lash?.(_b.copy(chest(p)).addScaledVector(p.forward, 4).setY(p.pos.y + 4).clone(), 0x5ec85a, 0.2); p._audio('whoosh', { pitch: 1.1, volume: 0.4 }); return true; }
-    d.anchor = A; d.len = clamp(A.distanceTo(chest(p, _a)), 2, 9); d.maxLen = 10;
+    const A = findLatch(p, d);
+    if (!A) { lash(p, _b.copy(chest(p)).addScaledVector(p.forward, 4).setY(p.pos.y + 4), 0x5ec85a, 0.2); p._audio('whoosh', { pitch: 1.1, volume: 0.4 }); return true; }
+    d.len = clamp(A.distanceTo(chest(p, _a)), 2, 9); d.maxLen = 10;
+    const frame = p.ctx.worldRef?.gravity?.inFrame;
+    d.anchor = frame ? A.applyQuaternion(frame.q) : A;
     if (!isAir(p)) { p.vel.y = 7; p.grounded = false; p.body.grounded = false; p.pos.y += 0.05; }
     p.setState('swing'); resetAir(p, t); p._audio('whoosh', { pitch: 0.9 }); p._audio('kick', { pitch: 1.4, volume: 0.4 }); p._move_('lash');
     return true;
