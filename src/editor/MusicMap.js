@@ -1,15 +1,17 @@
-import {calendarInfo,civilDay,matchesSchedule} from '../systems/calendar.js';
+import {calendarInfo,civilDay} from '../systems/calendar.js';
 // Lightweight plan view. Rasterize part footprints once per selected region,
 // never on every pointer event. Audition on independent preview buses only.
 import {h} from './dom.js';
 import {partYaw} from '../core/math.js';
-import {zoneFromPart,edgeOf,speakerAt,strongest} from '../audio/zoneMix.js';
+import {zoneFromPart} from '../audio/zoneMix.js';
+import {createZoneDirector,fadeDuration,musicZone} from '../audio/zoneDirector.js';
+import {S} from '../audio/core.js';
 import {TRACKS,resolveTrack,previewScore} from '../audio/musicEngine.js';
-import {remix} from '../audio/score.js';
+import {compileScore,remix} from '../audio/score.js';
 import {pickTrack} from '../audio/director.js';
 const zoneName=z=>z.part.props.name||z.part.id;
 export function musicMap(ed,level,key,draft,claim){
- const zones=level.parts.filter(p=>p.type==='trigger_zone'&&(p.props?.musicCue||+p.props?.musicLayer)).map(zoneFromPart);
+ const zones=level.parts.filter(p=>p.type==='trigger_zone'&&musicZone(p.props)).map(zoneFromPart);
  const el=h('div',{class:'music-map'});
  if(!zones.length){
    el.append(h('p',{class:'hint'},'Place a Trigger Zone and set its Music track ID or Extra intensity. Return here to walk the mix before playing.'));
@@ -41,8 +43,14 @@ export function musicMap(ed,level,key,draft,claim){
    const score=saved?.version===2?saved:tr&&!tr.song?remix(tr):null;
    cache.set(id,score);return score;
  };
+ const zonesAt=createZoneDirector();
+ const mainScore=song(main)?compileScore(song(main)):null;
+ const bpm=level.settings.bpm||mainScore?.bpm||112,sig=level.settings.timeSig||mainScore?.sig||4;
+ const now=()=>S.ctx?.currentTime??performance.now()/1000;
+ let started=0,stamp=0,timer,kept='';
  const stop=()=>{
-   active=false;previous=null;
+   clearInterval(timer);
+   zonesAt.clear();active=false;previous=null;kept='';
    for(const v of players.values())v.end();
    players.clear();
  };
@@ -52,59 +60,70 @@ export function musicMap(ed,level,key,draft,claim){
    ctx.beginPath();ctx.arc(x,z,9,0,Math.PI*2);
    ctx.fillStyle='#ffcd49';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#293459';ctx.stroke();
    ctx.fillStyle='#293459';ctx.fillRect(x-4,z-3,2,4);ctx.fillRect(x+2,z-3,2,4);
-   const voices=[],areas=[],missing=[];
+   ctx.fillStyle='#12bdb4';ctx.beginPath();ctx.arc(x,z-4,10,Math.PI,2*Math.PI);ctx.fill();
+   ctx.fillStyle='#dFFFF7';ctx.fillRect(x-11,z-5,22,3);
    const [hour,minute]=(time.value||'12:00').split(':').map(Number),hours=hour+minute/60;
    const phase=hours>=5&&hours<7.5?'dawn':hours>=7.5&&hours<17?'day':hours>=17&&hours<19.5?'dusk':'night';
    const clock={phase,hours,calendar:calendarInfo(civilDay(day.value)??0,calendar)};
    const night=phase==='night'?1:phase==='day'?0:.5;
    const layers={night,day:1-night,spring:0,summer:0,autumn:0,winter:0,[clock.calendar.season]:1,rain:['rain','storm'].includes(weather.value)?1:0,snow:weather.value==='snow'?1:0};
-   let closed=0;
-
-   for(const z of zones){
-     if(listener.y<z.pos.y||listener.y>z.pos.y+3*z.scale.y||edgeOf(z,listener)<0)continue;
-     const o=z.part.props;
-     if(filter.checked&&((o.musicTime&&o.musicTime!=='any'&&o.musicTime!==clock.phase)||(o.musicSchedule&&!matchesSchedule(o.musicSchedule,clock,weather.value)))){closed++;continue}
-     if(o.musicCue&&o.musicCue!=='silence'&&!song(o.musicCue))missing.push(o.musicCue);
-     if(o.musicSpatial){
-       const v=speakerAt(z,listener);
-       if(v.gain>.0001&&song(o.musicCue))voices.push(v);
-     }else areas.push(z);
+   if(listen&&!active){
+     claim(stop);active=true;zonesAt.clear();started=stamp=now();
+     timer=setInterval(()=>{if(el.isConnected)render(false);else stop()},80);
    }
-   const volume=z=>z.scale.x*z.scale.y*z.scale.z*(z.round?Math.PI/4:1);
-   areas.sort((a,b)=>(+b.part.props.musicPriority||0)-(+a.part.props.musicPriority||0)||volume(a)-volume(b)||String(a.part.id).localeCompare(String(b.part.id)));
-   const winner=areas[0],props=winner?.part.props||{},id=props.musicCue||main;
-   const extra=(+props.musicLayer||0)*(+props.musicFeather>0?Math.min(1,edgeOf(winner,listener)/+props.musicFeather):1);
+   const current=now(),elapsed=active?Math.max(0,current-started):0;
+   const beat={beats:elapsed*bpm/60,bpm,sig};
+   const mix=zonesAt.sample(zones,listener,{
+     clock:beat,theme:mainScore,calendar:clock,weather:weather.value,
+     time:elapsed,dt:Math.max(0,current-stamp),schedules:filter.checked,resolve:song,immediate:!active
+   });
+   stamp=current;
+   const winner=mix.winner,props=winner?.part.props||{};
+   if(winner)kept='';
+   else if(previous?.musicLeave==='continue')kept=previous.musicCue;
+   const id=props.musicCue||kept||main;
+   const extra=mix.intensity;
+   Object.assign(layers,{intensity:extra,areas:mix.areas});
    const next=new Set();
-   if(listen&&!active){claim(stop);active=true}
    function play(tag,score,level,pan,fade,exit){
      if(!active||!score)return;
      next.add(tag);
      let v=players.get(tag);
      if(!v){
-       const mix={intensity:extra};
-       const end=previewScore(score,null,null,mix,false,'map');
-       players.set(tag,v={end,mix,exit});
+       const inputs={...layers};
+       const end=previewScore(score,null,null,inputs,false,'map',{bpm:typeof tag==='string'?bpm:score.bpm});
+       if(typeof tag==='string'&&beat.beats>0)end.seek?.(Math.floor(beat.beats*4));
+       players.set(tag,v={end,mix:inputs,exit});
      }
      Object.assign(v.mix,layers);v.mix.intensity=extra;v.exit=exit;
-     if(v.level!==level||v.pan!==pan)v.end.place?.(level,pan,v.level==null?fade:.1);
+     if(v.level!==level||v.pan!==pan)v.end.place?.(level,pan,v.level==null?fade:.1,typeof tag==='string');
+     if(v.filter!==mix.filter){v.filter=mix.filter;v.end.filter?.(mix.filter)}
      v.level=level;v.pan=pan;
    }
    const theme=id==='silence'?null:song(id)||song(main);
-   const fade=props.musicFade??previous?.musicExit??1;
+   const fade=winner?fadeDuration(props,true,bpm):fadeDuration(previous||{},false,bpm);
    play('theme:'+id,theme,1,0,fade,fade);
-   const audible=id==='silence'?[]:strongest(voices);
+   const audible=id==='silence'?[]:mix.speakers;
    for(const {zone,gain,pan} of audible){
      const o=zone.part.props;
-     play(zone,song(o.musicCue),gain,pan,o.musicFade??.25,o.musicExit??.2);
+     play(zone,song(o.musicCue),gain,pan,fadeDuration(o,true,bpm),fadeDuration(o,false,bpm));
    }
-   for(const [k,v] of players)if(!next.has(k)){v.end(typeof k==='string'?fade:v.exit);players.delete(k)}
+   for(const [k,v] of players)if(!next.has(k)){v.end(typeof k==='string'?fade:v.exit,typeof k==='string');players.delete(k)}
    previous=props;
-   label.textContent='X '+listener.x.toFixed(1)+' · Z '+listener.z.toFixed(1)+' · '+(winner?zoneName(winner):'Level')+' → '+(theme?.name||'Silence')+
-     ' · Layer '+Math.round(extra*100)+'%'+(props.musicSync&&props.musicSync!=='now'?' · in play on next '+props.musicSync:'')+
-     (filter.checked?' · '+phase+' · '+clock.calendar.season+' · '+closed+' closed':'')+
-     (areas.length>1?' · '+(areas.length-1)+' lower priority':'')+
-     audible.map(v=>' · '+zoneName(v.zone)+' '+Math.round(v.gain*100)+'%').join('')+
-     (missing.length?' · Unknown track '+missing.join(', '):'');
+   const events=mix.waiting.map(w=>zoneName(w.zone)+(w.stay?' · waiting inside':' · '+(w.enter?'in':'out')+' at beat '+(+w.at.toFixed(2))));
+   const quiet=mix.active.filter(z=>z!==winner&&z.part.props.musicCue);
+   const playing=Object.entries(mix.areas).map(([k,v])=>k+' '+Math.round(v*100)+'%');
+   const description=[
+     'X '+listener.x.toFixed(1)+' · Z '+listener.z.toFixed(1),
+     (winner?zoneName(winner):kept?'Continuing':'Level')+' → '+(theme?.name||'Silence'),
+     'Layer '+Math.round(extra*100)+'%',...playing,
+     mix.filter<17999?Math.round(mix.filter)+' Hz':null,...events,
+     filter.checked?phase+' · '+clock.calendar.season+' · '+mix.closed+' closed':null,
+     quiet.length?'Lower priority · '+quiet.map(zoneName).join(', '):null,
+     ...audible.map(v=>zoneName(v.zone)+' '+Math.round(v.gain*100)+'%'),
+     mix.missing.length?'Unknown track '+mix.missing.join(', '):null
+   ].filter(Boolean).join(' · ');
+   if(label.textContent!==description)label.textContent=description;
  }
  const height=h('input',{type:'number',step:.25,style:{width:'82px'},oninput:e=>{listener.y=+e.target.value;render(true)}});
  const select=h('select',{'aria-label':'Map region',onchange:e=>focus(+e.target.value)},zones.map((z,i)=>h('option',{value:i},(i+1)+' · '+zoneName(z)+' · '+(z.part.props.musicCue||'Layer'))));
@@ -130,9 +149,13 @@ export function musicMap(ed,level,key,draft,claim){
      outline(w,d);g.fill();
      const margin=o.musicSpatial?Math.min(w,d)*.5:(+o.musicFeather||0)*scale;
      if(margin>0&&margin<Math.min(w,d)){g.setLineDash([4,4]);outline(w-margin,d-margin)}
+     if(!o.musicSpatial){
+       const pad=(o.musicMargin??.35)*scale;
+       if(pad>0){g.strokeStyle='#ffc260';g.setLineDash([3,4]);outline(w+pad,d+pad)}
+     }
      g.restore();g.font='bold 16px sans-serif';g.fillStyle='#fff';g.fillText(String(j+1),X(z.pos.x)+10,Z(z.pos.z)-10);
    });
-   legend.textContent='Cyan theme zones · Pink speakers · Dashed fade bands · '+(W/scale).toFixed(1)+' m wide';
+   legend.textContent='Cyan zones · Pink speakers · Dashed fade bands · Gold exits · '+(W/scale).toFixed(1)+' m wide';
    render(false);
  }
  function move(e){
@@ -148,7 +171,7 @@ export function musicMap(ed,level,key,draft,claim){
    if(d){e.preventDefault();listener.x+=d[0]*.5;listener.z+=d[1]*.5;render(true)}
  };
  el.append(h('div',{class:'bar'},select,h('label',{},'Y metres',height),h('button',{type:'button',onclick:()=>render(true)},'Listen here')),settings,canvas,label,legend,
-   h('p',{class:'hint'},'Drag the listener or use arrow keys. Footprints show nearby pieces from above. Preview starts transitions immediately. Apply schedules tests the chosen time and weather with save flags off. Built-in music uses a toy arrangement. Test in play for exact beat changes, time and weather.'));
+   h('p',{class:'hint'},'Drag the listener or use arrow keys. Footprints show nearby pieces from above. Listen here follows the level beat. Apply schedules uses the chosen date and weather with save flags off. Built-in themes use toy arrangements. Test entry jingles and section starts in play.'));
  focus(0);
  return el;
 }

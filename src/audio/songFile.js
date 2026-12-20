@@ -1,6 +1,7 @@
 // Portable score interchange. All deltas stay in PPQ ticks until notes are paired.
 // No synth, DOM, level or clock state is touched during the preview.
-import {freshScore,lane,cleanScore,clamp} from './score.js';
+import {freshScore,lane,cleanScore,compileScore,clamp} from './score.js';
+import {MAX_ONSETS,STEP_TICKS} from './arrangement.js';
 const programs={4:'epiano',8:'celesta',11:'vibes',12:'marimba',14:'bell',19:'organ',24:'lute',38:'sub',46:'harp',48:'strings',52:'choir',58:'tuba',61:'brass',73:'flute',80:'square_lead'};
 function patch(program){
  return programs[program]||['epiano','marimba','organ','lute','sub','strings','strings','brass','flute','flute','saw_lead','pad','bell','koto','vibes','chip'][program>>3];
@@ -32,7 +33,7 @@ export function importMidi(buffer,name='MIDI tune'){
  const steps=t=>t*4/division;
  function finish(note,time){
    note.length=steps(time)-note.start;
-   if(note.length<.25||note.length>32)warn('Lengths outside ¼–32 steps are shortened or extended.');
+   if(note.length<1/STEP_TICKS||note.length>32)warn('Lengths outside 1 tick to 32 steps are shortened or extended.');
  }
  for(let track=0;track<count;track++){
    end=chunk(0x4d54726b);
@@ -83,14 +84,15 @@ export function importMidi(buffer,name='MIDI tune'){
      }
      const l=sources.get(src);
      if(l.notes.length>=4096)throw Error('A lane exceeds 4,096 notes');
-     const start=steps(clock),at=Math.floor(start+1e-8);
+     const start=Math.round(steps(clock)*STEP_TICKS)/STEP_TICKS,at=Math.floor(start);
      if(at>=span*32)throw Error('Over 64 bars. Choose a shorter passage.');
      poly.set(at,(poly.get(at)||0)+1);
-     if(poly.get(at)>24)throw Error('More than 24 notes in a step. Split the arrangement.');
+     if(poly.get(at)>MAX_ONSETS)throw Error('More than '+MAX_ONSETS+' notes in a step. Split the arrangement.');
+     if(poly.get(at)>24)warn('A dense passage contains more than 24 note starts per step.');
      const pitch=ch===9?percussion(a):a-60;
      if(ch===9&&!drumKey.includes(a))warn('Extra drum sounds use the closest toy percussion.');
      if(pitch<-36||pitch>48)warn('Pitches outside C1–C8 move to the nearest supported note.');
-     if(start-at>.95)warn('Fine note offsets are rounded at 95% of a step.');
+     if(Math.abs(start-steps(clock))>1e-8)warn('Fine offsets use the nearest of 480 ticks per beat.');
      const note={pattern:Math.floor(at/span),step:at%span,pitch,start,delay:start-at,velocity:v/96};
      if(!open.has(key))open.set(key,[]);open.get(key).push(note);l.notes.push(note);noteCount++;lastStep=Math.max(lastStep,at);
    }
@@ -142,15 +144,30 @@ export function encodeWave(audio){
 
 // The board already stores every song in its originating level. Reuse those
 // entries directly, without expanding, loading or mutating the levels.
+const segment=value=>encodeURIComponent(String(value).replace(/[\uD800-\uDFFF]/gu,'\ufffd'));
+export function roomSongs(ext,levelId,levelName){
+ const rooms=Array.isArray(ext?.atlas?.rooms)?ext.atlas.rooms:[];
+ const current=ext?.atlas?.current||'main';
+ const entries=[];
+ const append=(room,songs)=>{
+   const area=room?.id||'main';
+   const suffix=area==='main'?'':'/room/'+segment(area);
+   for(const [key,score] of Object.entries(songs||{})){
+     if(score?.version!==2||!Array.isArray(score.tracks)||!score.tracks.length)continue;
+     const root='shelf/'+segment(levelId);
+     const label=[levelName,room?.label,score.name||key].filter(Boolean).join(' · ');
+     entries.push({id:root+suffix+'/'+segment(key),label,score,area,key,levelId,
+       legacy:area===current?root+'/'+segment(key):null});
+   }
+ };
+ append(rooms.find(room=>room?.id===current)||{id:current},ext?.songs);
+ for(const room of rooms)if(room&&room.id!==current)append(room,room.level?.ext?.songs);
+ return entries;
+}
 export function projectSongs(game){
  const entries=[];
  for(const [id,level] of Object.entries(game?.levels||{})){
-   const songs=(level?.min?.x || level?.level?.ext)?.songs;
-   for(const [key,score] of Object.entries(songs||{})){
-     if(score?.version!==2||!Array.isArray(score.tracks)||!score.tracks.length)continue;
-     entries.push({id:'shelf/'+encodeURIComponent(id)+'/'+encodeURIComponent(key),
-       label:(level.name||id)+' · '+String(score.name||key),score});
-   }
+   entries.push(...roomSongs(level?.min?.x||level?.level?.ext,id,level?.name||id));
  }
  return entries;
 }
@@ -160,8 +177,10 @@ export function levelSongs(level) {
 export function cueTimes(level){
  const song=level?.ext?.songs?.[String(level?.settings?.musicTrack||'').replace(/^song:/,'')];
  if(song?.version!==2)return [];
- const clean=cleanScore(song),sd=15/clamp(level?.settings?.bpm,60,200,clean.bpm);
- return clean.order.flatMap((p,k)=>clean.markers.filter(m=>m.pattern===p).map(m=>({
-   name:m.name,sec:Math.round((clean.sig*8*k+m.step)*sd*1000)/1000
- }))).sort((a,b)=>a.sec-b.sec);
+ try {
+   const score=compileScore(song),sd=15/clamp(level?.settings?.bpm,60,200,score.bpm);
+   return score.cues.filter(c=>c.index<score.loopTo).map(({marker,index})=>({
+     name:marker.name,sec:Math.round(index*sd*1000)/1000
+   }));
+ }catch{return []}
 }

@@ -38,6 +38,7 @@ export function explicitChunk(file, kitRx) {
   if (/\/src\/play\/bundle\.js$/.test(n)) return 'play';
   const kit = kitRx.exec(n); if (kit) return 'kit-' + (kit[1] || kit[2]);
   if (/\/src\/editor\/Editor\.js$/.test(n)) return 'editor';
+  if (n.endsWith('/src/editor/MusicRoom.js')) return 'music-room';
   return waveFiveChunk(n);
 }
 // W5a-INFRA (V3_WAVE5 1.2, CONTRACTS3 20): front / school / built-in game roots by path. src/games/index.js (registry) stays in app;

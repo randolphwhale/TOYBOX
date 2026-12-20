@@ -14,7 +14,7 @@
 import { S, ensure, tone, noise, N, mixer, markGesture } from './core.js';
 import { R, SFX_ALIAS, UI_SOUNDS, HEAVY, PRIORITY } from './sfxLib.js';
 import * as E from './musicEngine.js';
-import { attachWorld, noteSfx, noteListener, directorActive, activeLevelTrack } from './director.js';
+import { attachWorld, noteSfx, noteListener, directorActive, worldRequest } from './director.js';
 
 const listener = { x: 0, y: 0, z: 0 };
 
@@ -72,8 +72,7 @@ export const sfx = {
   },
   // switch the procedural track (any id / alias / label; 'auto' = the level's own track); keeps playing if music is on
   setMusicStyle(id) {
-    const s = String(id ?? '').toLowerCase();
-    if ((s === 'auto' || s === 'level') && activeLevelTrack()) return E.setTrack(activeLevelTrack());
+    if(directorActive())return worldRequest(id);
     return E.setTrack(E.resolveTrack(id) || 'meadow');
   },
   unlock() { markGesture(); const c = ensure(); if (!c) return; try { if (c.state === 'suspended') c.resume(); } catch (e) {} },

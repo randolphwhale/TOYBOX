@@ -30,6 +30,7 @@ import { validateGame, KITS } from '../../game/GameProject.js';
 import { encodeCode, decodeCode, ShareError, CODE_VERSION, MAX_UNPACKED, crc32, splitParts, joinParts, findCode } from './codec.js';
 import { sanitize, cleanString, reportText } from './sanitize.js';
 import { gunzip, InflateError } from './deflate.js';
+import { bundleMusic, expandMusic } from './songBundles.js';
 
 export { ShareError, CODE_VERSION, splitParts, joinParts, findCode, crc32 };
 export const MAX_LEVELS = 2000;          // levels in one game
@@ -71,18 +72,18 @@ export function gameEnvelope(game, meta = {}) {
 async function exportEnv(env, opts = {}) {
   // the cover lives in game.cover already: do not send the same picture twice
   const e = env.kind === 'game' && env.meta.cover && env.meta.cover === env.data.cover ? { ...env, meta: { ...env.meta, cover: undefined } } : env;
-  const json = JSON.stringify(e);
+  const json = JSON.stringify(opts.dedupeMusic===false?e:bundleMusic(e,stableStringify));
   const code = await encodeCode(env.kind, json, { compress: opts.compress !== false, native: opts.native !== false });
   return { code, env, json };
 }
 export const exportLevel = (level, opts = {}) => exportEnv(levelEnvelope(level, opts), opts);
 export const exportGame = (game, opts = {}) => exportEnv(gameEnvelope(game, opts), opts);
-export async function exportFile(env, { compact = null, native = true } = {}) {
-  const json = JSON.stringify({ format: 'toybox-share', ...env });
+export async function exportFile(env, { compact = null, native = true, dedupeMusic = true } = {}) {
+  const json = JSON.stringify({ format: 'toybox-share', ...(dedupeMusic?bundleMusic(env,stableStringify):env) });
   const useCompact = compact == null ? json.length > BIG_FILE : !!compact;
   const name = fileNameFor(env.meta?.title, env.kind);
   if (!useCompact) return { name, text: json, mime: 'application/json', compact: false };
-  const { code } = await exportEnv(env, { native });
+  const { code } = await exportEnv(env, { native, dedupeMusic });
   return { name, text: code + '\n', mime: 'text/plain', compact: true };
 }
 
@@ -168,6 +169,10 @@ export async function readShare(input, { native = true, maxOut = MAX_UNPACKED } 
   } else {
     const ids = isObj(s.value.levels) ? Object.keys(s.value.levels) : [];
     if (ids.length > MAX_LEVELS) throw new ShareError('tooBig', `This game has ${ids.length} levels: the most Toybox opens is ${MAX_LEVELS}`);
+    if(raw.kind==='game'&&raw.musicBundle!==undefined){
+      if(raw.musicBundle!==1)throw new ShareError('newer','This project uses an unfamiliar music bundle version.');
+      expandMusic(s.value,{maxBytes:maxOut-enc(json).length,usedNodes:s.report.nodes});
+    }
     const v = validateGame(s.value);
     const g = v.game;
     if (!Object.keys(g.levels).length) throw new ShareError('noLevels', 'This game has no levels in it');

@@ -1,7 +1,8 @@
+import { PPQ, STEP_TICKS, stepTick, noteTicks, stableIds, cleanArrangement, buildTimeline } from './arrangement.js';
 // Music Room scores store pitch in semitones from C4, time in sixteenths.
 // A pattern is two bars. Repeated letters in the order share all their notes.
 export const LENGTH = 32;
-export const ROLES = [['always','Always'],['speed','Speed'],['water','Water'],['danger','Danger'],['intensity','Intensity'],['night','Night'],['day','Day'],['rain','Rain / storm'],['snow','Snow'],['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['winter','Winter'],['finalLap','Last lap'],['leading','Race leader'],['pet','Pet in party'],['health','Low health']];
+export const ROLES = [['always','Always'],['area','Named layer'],['speed','Speed'],['water','Water'],['danger','Danger'],['intensity','Intensity'],['night','Night'],['day','Day'],['rain','Rain / storm'],['snow','Snow'],['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['winter','Winter'],['finalLap','Last lap'],['leading','Race leader'],['pet','Pet in party'],['health','Low health'],['combo','Combo'],['draft','Slipstream']];
 export const WAVES = ['sine','triangle','square','sawtooth'];
 export const DRUMS = ['Kick','Snare','Hat','Tom','Clap','Open hat','Rim','Crash'];
 export const PITCH = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -21,10 +22,16 @@ export function cleanScore(raw) {
   for (const m of Array.isArray(raw?.markers) ? raw.markers.slice(0,832):[]) {
     if(!m || !Number.isInteger(m.step)||m.step<0||m.step>=LENGTH||!Number.isInteger(m.pattern)||m.pattern<0||m.pattern>25)continue;
     const name=String(m.name||'').trim().slice(0,32);
-    if(name&&!s.markers.some(x=>x.pattern===m.pattern&&x.step===m.step)) s.markers.push({name,pattern:m.pattern,step:m.step,channel:/^[A-H]$/.test(m.channel)?m.channel:''});
+    if(name&&!s.markers.some(x=>x.pattern===m.pattern&&x.step===m.step)) s.markers.push({id:m.id,name,pattern:m.pattern,step:m.step,channel:/^[A-H]$/.test(m.channel)?m.channel:''});
   }
   if (Array.isArray(raw?.tracks) && raw.tracks.length) s.tracks = raw.tracks.slice(0,12).map(t=>{
-    const l = lane(typeof t?.voice==='string' ? t.voice : 'marimba');
+    const l = lane(typeof t?.voice==='string' ? t.voice.slice(0,64) : 'marimba');
+    l.id=t?.id;
+    if(t?.title)l.title=String(t.title).trim().slice(0,36);
+    if(t?.layer)l.layer=String(t.layer).trim().slice(0,32);
+    if(t?.invert)l.invert=true;
+    if(t?.noise)l.noise=clamp(t.noise,0,1,0);
+    if(Array.isArray(t?.pads))l.pads=DRUMS.map((_,i)=>Math.round(clamp(t.pads[i],0,7,i)));
     l.echo=clamp(t?.echo,0,1,0);l.room=clamp(t?.room,0,1,0);
     l.volume=clamp(t?.volume,0,1.5,0.85);
     l.pan=clamp(t?.pan,-1,1,0);
@@ -41,13 +48,33 @@ export function cleanScore(raw) {
     }
     l.gainMap.sort((a,b)=>a.step-b.step);
     for (const n of (Array.isArray(t?.notes)?t.notes.slice(0,4096):[])) {
-      if (!n || !Number.isFinite(n.pitch) || !Number.isFinite(n.step)) continue;
-      l.notes.push({pattern:Math.round(clamp(n.pattern,0,25,0)),step:Math.round(clamp(n.step,0,31,0)),
-        pitch:Math.round(clamp(n.pitch,-36,48,0)),length:clamp(n.length,0.25,32,2),
-        velocity:clamp(n.velocity,0.05,1.5,1),delay:clamp(n.delay,0,0.95,0)});
+      if (!n || !Number.isFinite(n.pitch) || !(Number.isFinite(n.step)||Number.isInteger(n.tick))) continue;
+      const tick = Math.round(clamp(Number.isFinite(n.step) ?
+        (n.step+clamp(n.delay,0,1,0))*STEP_TICKS : n.tick, 0, LENGTH*STEP_TICKS-1, 0));
+      const span = Math.round(clamp(Number.isFinite(n.length) ?
+        n.length*STEP_TICKS : n.ticks, 1, LENGTH*STEP_TICKS, 2*STEP_TICKS));
+      const note = {pattern:Math.round(clamp(n.pattern,0,25,0)),step:Math.floor(tick/STEP_TICKS),
+        pitch:Math.round(clamp(n.pitch,-36,48,0)),length:span/STEP_TICKS,
+        velocity:clamp(n.velocity,0.05,1.5,1),delay:(tick%STEP_TICKS)/STEP_TICKS};
+      if(n.slide)note.slide=Math.round(clamp(n.slide,-24,24,0));
+      l.notes.push(note);
     }
     return l;
   });
+  stableIds('lane',s.tracks);
+  stableIds('cue',s.markers);
+  cleanArrangement(raw,s);
+  return s;
+}
+// A single versioned song remains embedded in the level. Integer ticks are
+// generated on publication, never kept as a second editable source of truth.
+export function publishScore(raw) {
+  const s=cleanScore(raw);
+  s.ppq=PPQ;
+  for (const l of s.tracks) for (const n of l.notes) {
+    n.tick=stepTick(n);
+    n.ticks=noteTicks(n);
+  }
   return s;
 }
 // Precompute once so every running step is proportional to its polyphony.
@@ -72,11 +99,10 @@ export function compileScore(raw) {
     for(const p of l.gainMap){if(!maps.has(p.pattern))maps.set(p.pattern,[]);maps.get(p.pattern).push(p);}
     for (const n of l.notes) {
       const slot=patterns.get(n.pattern)?.[n.step];
-      if (slot && slot.length<24) slot.push({...n,i,velocity:n.velocity*gainAt(maps.get(n.pattern)||[],n.step)});
+      if (slot) slot.push({...n,i,velocity:n.velocity*gainAt(maps.get(n.pattern)||[],n.step+n.delay)});
     }
   });
-  s.steps = s.order.flatMap(k=>patterns.get(k));
-  return s;
+  return buildTimeline(s,patterns);
 }
 export function remix(tr) {
   const s=freshScore(tr.label+' remix');
@@ -105,7 +131,7 @@ export function remix(tr) {
 // Type 0 Standard MIDI file. One channel per audible lane, percussion on 10.
 // Toybox automation becomes velocity and game cues become marker meta-events.
 export function scoreMidi(raw) {
-  const s=compileScore(raw), events=[], out=[], tick=120;
+  const s=compileScore(raw), events=[], out=[], tick=STEP_TICKS;
   const tempo=Math.round(60000000/s.bpm);
   const event=(at,data)=>events.push([at,data]);
   event(0,[255,81,3,tempo>>16,(tempo>>8)&255,tempo&255]);
@@ -126,14 +152,15 @@ export function scoreMidi(raw) {
     event(0,[176+c,10,Math.round((l.pan+1)*63.5)]);
   });
   for (let step=0;step<s.steps.length;step++) {
-    const marker=s.markers.find(m=>m.pattern===s.order[Math.floor(step/s.clipSteps)]&&m.step===step%s.clipSteps);
+    const marker=s.positions[step].marker;
     if(marker){
       const bytes=new TextEncoder().encode(marker.name);
       event(step*tick,[255,6,bytes.length,...bytes]);
     }
     for(const n of s.steps[step]){
       const l=s.tracks[n.i], c=channel(l,n.i);
-      const pitch=c===9?drums[(n.pitch%8+8)%8]:Math.min(127,Math.max(0,60+n.pitch+12*l.octave));
+      const pad=(n.pitch%8+8)%8;
+      const pitch=c===9?drums[l.pads?.[pad]??pad]:Math.min(127,Math.max(0,60+n.pitch+12*l.octave));
       const vel=Math.min(127,Math.round(96*l.volume*n.velocity));if(!vel)continue;
       const start=Math.round(tick*(step+n.delay+(step%4===2?s.swing*2:0)));
       event(start,[144+c,pitch,vel]);

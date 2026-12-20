@@ -1,0 +1,138 @@
+// Keep the sequencer itself behind the workshop button.
+import {h} from './dom.js';
+import {pickTrack} from '../audio/director.js';
+import {TRACKS,TRACK_LIST} from '../audio/musicEngine.js';
+import {levelSongs} from '../audio/songFile.js';
+import {musicZone} from '../audio/zoneDirector.js';
+import {availableSongs,chooseLocal,shelfOptions} from './SongShelf.js';
+import {Batch,PatchParts,SetSettings} from './History.js';
+
+export const builtins=TRACK_LIST.map(t=>[t.id,t.label]);
+const button=(title,click,cls='')=>h('button',{type:'button',class:'tb-act '+cls,onclick:click},title);
+const select=(choices,value,change,title)=>h('select',{'aria-label':title,class:'tb-select',onchange:e=>change(e.target.value)},
+ choices.map(([id,t])=>h('option',{value:id,selected:id===value},t)));
+export async function openRoom(ed,key,tab){
+  try{
+    const {openMusicRoom}=await import('./MusicRoom.js');
+    openMusicRoom(ed,key,tab);
+  }catch(e){
+    console.error('[Music Room]',e);
+    ed.ui?.toast?.('Could not open Music Room. '+e.message,'bad');
+  }
+}
+export function clockImpact(level,registry){
+  const s=level.settings||{},songs=level.ext?.songs;
+  const custom=String(s.musicTrack||'').startsWith('song:')?songs?.[s.musicTrack.slice(5)]:null;
+  const resolved=custom||TRACKS[pickTrack(level,{registry}).id];
+  const conductors=(level.parts||[]).filter(p=>p.type==='ch_beat_conductor'&&+p.props?.bpm>0);
+  const bpm=conductors.length?Math.min(200,Math.max(60,+conductors.at(-1).props.bpm)):
+    s.bpm>=60&&s.bpm<=200?+s.bpm:resolved?.bpm||120;
+  const sig=[3,4].includes(+s.timeSig)?+s.timeSig:resolved?.sig===3?3:4;
+  const counts=new Map();
+  for(const p of level.parts||[]){
+    const o=p.props||{};
+    if(!p.type.startsWith('ch_beat_')&&o.sync!=='beat'&&o.$motion?.sync!=='beat'&&o.$ai?.sync!=='beat')continue;
+    const label=registry?.getDef?.(p.type)?.label||p.type.replaceAll('_',' ');
+    counts.set(label,(counts.get(label)||0)+1);
+  }
+  const rules=level.ext?.rules;
+  const mapped=Array.isArray(rules)?rules:Array.isArray(rules?.list)?rules.list:[];
+  const n=mapped.filter(r=>['onBeat','beat','bar','musicCue'].includes(r.when?.on)).length;
+  if(n)counts.set('music rule',n);
+  const affected=[...counts].map(([key,n])=>n+' × '+key).join(', ');
+  return {bpm,sig,affected,conductors,fit:!!(affected||s.bpm||s.timeSig)};
+}
+
+export function musicSection(ed,level,dom,row,sec){
+  const saved=levelSongs(level),st=level.settings||{};
+  const current=st.musicTrack||'',clock=clockImpact(level,ed.registry);
+  const shelf=availableSongs(level),library=shelfOptions(shelf);
+  const chooser=[['','Automatic'],...saved,...library,...builtins];
+  if(current&&!chooser.some(([id])=>id===current))chooser.splice(1,0,[current,'Unavailable · '+current]);
+  const use=(value,key,title)=>chooseLocal(ed,value,shelf,({track,update,score})=>{
+    const patch={[key]:track};
+    if(key==='musicTrack'){
+      patch.music=true;
+      const song=score||(track.startsWith('song:')?level.ext?.songs?.[track.slice(5)]:null);
+      if(clock.fit)Object.assign(patch,{bpm:clock.bpm,timeSig:clock.sig});
+      else if(song?.version===2)Object.assign(patch,{bpm:song.bpm,timeSig:song.sig,swing:song.swing});
+    }
+    if(!update){ed.setSettings(patch,title);return}
+    const before=Object.fromEntries(Object.keys(patch).map(k=>[k,st[k]]));
+    ed.history.push(new Batch([update,new SetSettings(before,patch)],title));
+  });
+  const choose=id=>use(id,'musicTrack','Change soundtrack');
+  const theme=(key,title,fallback)=>row(title,select([['',fallback],...saved,...library,...builtins],st[key]||'',
+    id=>use(id,key,title+' theme'),title+' theme'));
+  const entry=h('div',{class:'tb-music-entry'},
+    button('♫  Open Music Room',()=>openRoom(ed),'primary'),
+    h('p',{},'Paint a tune or remix a theme. Add a Trigger Zone for crossfades.'));
+  if(clock.fit)entry.append(h('p',{},'Choosing music here keeps '+clock.bpm+' BPM in '+clock.sig+'/4. Adopt a song’s tempo in the Music Room.'));
+  return sec('Music Room',
+    row('Theme',select(chooser,current,choose,'Level theme')),entry,
+    h('details',{},h('summary',{},'Event music'),
+      theme('petTheme','Pet battles','Battle theme'),theme('bossTheme','Bosses','Boss theme'),
+      theme('victoryTheme','Victory','Keep current mix'),
+      row('Last lap',select([['now','Immediately'],['bar','Next bar']],st.lapSync||'now',
+        id=>ed.setSettings({lapSync:id},'Last lap mix'),'Last lap music')),
+      saved.length||library.length?h('p',{},'Play the first bar as a jingle'):null,
+      saved.length||library.length?[['petMotif','Pet joins'],['cardMotif','Card victory'],['finishMotif','Kart finish'],['dawnMotif','Dawn']].map(([key,title])=>
+        row(title,select([['','No jingle'],...saved.filter(([id])=>level.ext.songs[id.slice(5)]?.version===2),...library],
+          st[key]||'',v=>use(v,key,title+' jingle'),title))):null),
+    saved.map(([key,name])=>level.ext.songs[key.slice(5)]?.version===2?
+      row(key,button('Edit '+name,()=>openRoom(ed,key.slice(5)))):row(key,h('span',{},name+' · Classic sequencer'))));
+}
+
+const disclosure=new WeakMap();
+export const isMusicKey=k=>k.startsWith('music')||k==='speakerGain';
+export function zoneControls(ed,parts,entries,makeRow){
+  const level=ed.store.getLevel(),saved=levelSongs(level);
+  const songs=saved.filter(([id])=>level.ext.songs[id.slice(5)]?.version===2);
+  const options=choices=>choices.map(([value,label])=>({value,label}));
+  const active=parts.some(p=>musicZone(p.props));
+  const shelf=availableSongs(level);
+  const cue=parts[0].props?.musicCue;
+  const edit=cue?.startsWith('song:')&&level.ext?.songs?.[cue.slice(5)]?.version===2?cue.slice(5):undefined;
+  const open=disclosure.get(ed)??active;
+  const section=h('details',{class:'tb-sec tb-music-zone',open,ontoggle:e=>{
+    if(e.currentTarget.isConnected)disclosure.set(ed,e.currentTarget.open);
+  }},h('summary',{class:'tb-sec-title',style:{cursor:'pointer'}},'♫ Music'+(active?' · active':'')));
+  const byId=new Map(entries.map(e=>[e.key,e]));
+  function field(key){
+    const entry=byId.get(key);
+    if(!entry)return null;
+    let spec=entry.spec;
+    if(key==='musicEnterMotif'||key==='musicExitMotif'){
+      spec={...spec,type:'select',options:options([['','None'],...songs])};
+    }
+    return makeRow({...entry,spec});
+  }
+  function block(title,...keys){
+    const memory='musicZone'+title;
+    const panel=h('details',{open:ed[memory],ontoggle:e=>{
+      if(e.currentTarget.isConnected)ed[memory]=e.currentTarget.open;
+    }},h('summary',{style:{cursor:'pointer',padding:'8px 0',fontWeight:800}},title),keys.map(field));
+    section.append(panel);
+  }
+  const bar=()=>ed.editSelected(()=>({props:{musicSync:'bar',musicFadeUnit:'beats',
+    musicFade:clockImpact(level,ed.registry).sig,musicExit:clockImpact(level,ed.registry).sig}}),'Fade over a bar');
+  const selectSong=id=>chooseLocal(ed,id,shelf,({track,update})=>{
+    const sig=clockImpact(level,ed.registry).sig;
+    const changes=parts.map(p=>{
+      const o=p.props||{};
+      const fresh=track&&!musicZone(o)&&o.musicSync===undefined&&o.musicFade===undefined&&o.musicExit===undefined;
+      const defaults=fresh?{musicSync:'bar',musicFadeUnit:'beats',musicFade:sig,musicExit:sig}:{};
+      return {id:p.id,patch:{props:{...o,...defaults,musicCue:track}}};
+    });
+    const before=parts.map(p=>({id:p.id,patch:{props:p.props||{}}}));
+    ed.history.push(new Batch([update,new PatchParts(before,changes)],'Choose zone music'));
+  });
+  section.append(h('div',{},select([['','Keep playing'],['silence','Silence'],...saved,...shelfOptions(shelf),...builtins],cue||'',selectSong,'Inside music'),
+    field('musicCue'),field('musicStem'),field('musicLayer'),field('musicFeather'),
+    button('Walk the mix…',()=>openRoom(ed,edit,'map')),button('One-bar change',bar),
+    h('p',{class:'tb-row-note'},'Green marks full intensity. Gold marks the exit margin. Set height and altitude under Placement.')));
+  block('Enter and leave','musicSync','musicMarker','musicExitSync','musicExitMarker','musicFadeUnit','musicFade','musicExit','musicPosition','musicTo','musicLeave');
+  block('Layer and speaker','musicStemGain','musicFilter','musicSpatial','speakerGain','musicEnterMotif','musicExitMotif');
+  block('Edge and schedule','musicMargin','musicStay','musicDirection','musicPriority','musicTime','musicSchedule');
+  return section;
+}

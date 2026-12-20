@@ -36,7 +36,7 @@ import { MOVE_NAMES, REQUIREMENTS } from '../play/player/states.js';
 import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, setGameKit, levelCode } from './game/GameBoard.js';
 import { KIT_INFO } from './game/TitleDesigner.js';
 import './CalendarSettings.js';
-import { musicSection } from './MusicRoom.js';
+import { musicSection } from './MusicEntry.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
 
 const FALLBACK_OBJECTIVES = [

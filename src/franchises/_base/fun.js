@@ -504,7 +504,12 @@ class Jukebox extends Mech {
   next() { if (this.cd > 0) return; this.cd = 0.6; const i = STYLE_IDS.indexOf(this.mine ? this.style : (sfx.musicStyle || 'meadow')); this.apply(STYLE_IDS[(i + 1) % STYLE_IDS.length]); }
   onSignal(ch, on) { if (on && ch === this.ch) this.next(); }
   onHit() { this.next(); return true; }
-  dispose() { if (this.mine) { try { sfx.setMusicStyle?.('meadow'); } catch (e) {} } }
+  dispose() {
+    if(!this.mine)return;
+    const music=this.ctx.music;
+    if(music?.source?.().override===this.style)music.auto?.();
+    else if(!music&&sfx.musicStyle===this.style)sfx.setMusicStyle?.('meadow');
+  }
   step(dt, ctx) {
     this.cd -= dt;
     if (!this.started) { this.started = true; if (this.auto) this.apply(this.style, false); }
