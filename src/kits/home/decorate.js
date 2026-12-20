@@ -358,6 +358,10 @@ export function attachDecor(H) {
     const f=c.f,V=f.verb;
     const special=ridePrompt(c,D.seat?.c===c)||station.prompt(c);
     if(special)return special;
+    if(f.id==='club_trophycase'){
+      const {earned,tiers}=H.village.awards();
+      return 'Collection log • '+earned+'/'+tiers.length+' trophies';
+    }
     if(f.id==='clover_beehive'){
       const range=num(c.ent,'pollinationRadius',4,0,20);
       const honey=home.daily[itemKey(c)]===H.day?'Honey tomorrow':'Collect honey';

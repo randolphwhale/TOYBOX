@@ -11,7 +11,7 @@
 //   Gardening (Watering Can + seeds): home_garden_bed tiles: interact to plant (seed picker) or harvest; attack with the can waters
 //     the tiles in front of you (rain waters all); growth advances per in-game day, never dies (unless the bed is harsh).
 import * as THREE from 'three';
-import { FISH, BUGS, FINDS, CROPS, JUNK, timeMatches, weatherMatches, itemInfo, HABITATS } from './data/nature.js';
+import { SPARK_POUCH, FISH, BUGS, FINDS, CROPS, JUNK, timeMatches, weatherMatches, itemInfo, HABITATS } from './data/nature.js';
 import { fishMesh, shadowMesh, bugMesh, findMesh, cropMesh, crackMesh, holeMesh } from './models/critters.js';
 import { bedDims } from './meshes.js';
 import { seeded, pickWeighted } from './state.js';
@@ -335,7 +335,7 @@ export function attachActivities(H) {
           const key = c.key(); const rec = H.home.cracks[key]?.day === H.day ? H.home.cracks[key] : (H.home.cracks[key] = { day: H.day, dug: [] }); rec.dug.push(best.i);
           if (best.lost) { H.village?.foundLost?.(best.lost); return true; }
           const f = itemInfo(best.find);
-          if (f?.name === 'Spark Pouch') { const n = 50 + Math.floor(rand() * 10) * 50; H.addSparks(n, 'dig'); H.hud?.catchCard({ id: f.id, name: f.name, kind: 'find', fact: `+${n} sparks!` }); H.sfx('coin'); return true; }
+          if (f?.id === SPARK_POUCH) { const n = 50 + Math.floor(rand() * 10) * 50; H.addSparks(n, 'dig'); H.hud?.catchCard({ id: f.id, name: f.name, kind: 'find', fact: `+${n} sparks!` }); H.sfx('coin'); return true; }
           const m = scene(findMesh(kit, f)); m.position.copy(hole.position); let t = 0; const up = { tick(dt) { t += dt; m.position.y = hole.position.y + Math.min(1, t * 2) * 1.2; m.rotation.y += dt * 4; if (t > 0.8) { unscene(m); return false; } return true; } }; A.anims.push(up);
           H.gotCatch(f.id, 0, 'find'); return true;
         }

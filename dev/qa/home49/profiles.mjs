@@ -1,5 +1,6 @@
 // Geometry review, intentionally independent of the renderer and its materials.
 // --out directory writes small diagnostic PNGs in catalogue order (Node 22+).
+// --slots groups the same furniture function across different themes.
 // --baseline reports design flags without failing. Similarity is a prompt for
 // visual inspection, never a claim that a model or interaction is good enough.
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -16,7 +17,8 @@ const out=opt('out',''),baseline=flag('baseline'),extras=flag('extras'),legacy=f
 // Packed bitset for Jaccard. Four different angles catch common flat fronts,
 // shelves, base plates, ceiling filaments and the profile of a turned piece.
 const views=[[0,0],[Math.PI/2,0],[.57,.4],[0,Math.PI/2]];
-const pieces=FURNITURE.filter(f=>extras?f.builder==='extra':legacy?!['extra','collection'].includes(f.builder):f.builder==='collection'),sets=[...new Set(pieces.map(f=>f.set))];
+const slot=flag('slots')?f=>f.builder:f=>f.set;
+const pieces=FURNITURE.filter(f=>extras?f.builder==='extra':legacy?!['extra','collection'].includes(f.builder):f.builder==='collection'),sets=[...new Set(pieces.map(slot))];
 let animated=0;
 const errs=[],labels=new Set(),profiles=[];
 const word=x=>{const b=Buffer.alloc(4);b.writeUInt32BE(x);return b;};
@@ -96,7 +98,7 @@ function describe(g){
 }
 if(out)mkdirSync(out,{recursive:true});
 for(const set of sets){
-  const range=pieces.filter(f=>f.set===set);
+  const range=pieces.filter(f=>slot(f)===set);
   const tile=168,W=8*tile,H=Math.ceil(range.length/8)*tile;
   const data=out&&Buffer.alloc(W*H*3,240);
   for(const [i,f] of range.entries()){

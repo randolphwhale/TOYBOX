@@ -4,7 +4,8 @@
 // (tank, vivarium, plinth show what you donated), noticeboard, mailbox and spots.
 import * as THREE from 'three';
 import { PERSONALITIES, PERSONALITY_IDS, RAIN_OVERRIDE, LOOK_BY_NAME, VILLAGER_POOL, REQUEST_LABEL, LOST_ITEMS, GIFT_LINES, HEART_LINES, ACTIVITIES } from './data/folk.js';
-import { FISH, BUGS, FINDS, CROPS, HABITAT_LABEL, BUG_CLASSES, itemInfo, sellValue, SKELETON_SETS, timeMatches, weatherMatches } from './data/nature.js';
+import {MILESTONES,milestoneKey} from './data/museum.js';
+import { FISH, BUGS, FINDS, EXHIBIT_FINDS, SPARK_POUCH, CROPS, HABITAT_LABEL, BUG_CLASSES, itemInfo, sellValue, SKELETON_SETS, timeMatches, weatherMatches } from './data/nature.js';
 import { FURNITURE, furn, HOME_SETS } from '../../parts/kit_home.js';
 import { FINISHES } from './finishes.js';
 import { fishMesh, bugMesh, findMesh } from './models/critters.js';
@@ -15,7 +16,7 @@ const P = (ent) => ent?.part?.props || {};
 const str = (ent, k, d) => (typeof P(ent)[k] === 'string' && P(ent)[k] ? P(ent)[k] : d);
 const num = (ent, k, d, lo = -Infinity, hi = Infinity) => { const v = Number(P(ent)[k]); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 export const TOOLS = [['home_rod', 'Fishing Rod', 400], ['home_net', 'Bug Net', 400], ['home_shovel', 'Shovel', 500], ['home_can', 'Watering Can', 300]];
-export const MILESTONES = [[10, 'base_tank_m', 500], [25, 'base_glass_case', 1000], [50, 'club_trophycase', 2000], [80, 'cabin_aquawall', 3000], [110, 'canopy_terrawall', 4000], [158, 'base_globe', 10000]];
+export {MILESTONES};
 
 export function attachVillage(H) {
   const rand = H.rng('village');
@@ -224,21 +225,57 @@ export function attachVillage(H) {
   };
 
   // ================================================================== museum
-  const donatable = (idd) => ['fish', 'bug', 'find'].includes(kindOf(idd)) && !home.museum[idd] && itemInfo(idd)?.name !== 'Spark Pouch';
-  V.total = () => FISH.length + BUGS.length + FINDS.filter((f) => f.name !== 'Spark Pouch').length;
-  V.donatedCount = (kind) => Object.keys(home.museum).filter((k) => !kind || kindOf(k) === kind).length;
-  V.donateAll = () => {
-    const list = H.bag.list(donatable).map((x) => x.id); const got = [];
-    for (const idd of list) { if (H.bag.take(idd, 1)) { home.museum[idd] = H.day; got.push(idd); H.emit('homeDonate', { id: idd }); H.rule('donated', { id: idd }); } }
-    if (got.length) { H.stat('donated', got.length); V.milestones(); H.commit(); H.sfx('win', { volume: 0.45 }); }
-    for (const sk of SKELETON_SETS) if (sk.pieces.every((p) => home.museum[p]) && !home.museum['skel_' + sk.id]) { home.museum['skel_' + sk.id] = H.day; H.toast(`The ${sk.name} skeleton stands complete!`); }
+  const isExhibit=id=>id!==SPARK_POUCH&&['fish','bug','find'].includes(itemInfo(id)?.kind);
+  V.donatable=id=>isExhibit(id)&&!home.museum[id];
+  V.exhibits=kind=>kind==='fish'?FISH:kind==='bug'?BUGS:EXHIBIT_FINDS;
+  V.total=()=>FISH.length+BUGS.length+EXHIBIT_FINDS.length;
+  // Skeleton display flags are not separate pieces. Leave unavailable pack
+  // records intact so a visit with that pack enabled restores its exhibits.
+  V.donatedCount=kind=>Object.keys(home.museum).filter(id=>
+    home.museum[id]&&isExhibit(id)&&(!kind||kindOf(id)===kind)).length;
+  V.awards=()=>{
+    const tiers=MILESTONES.map(([at,fid,sparks])=>({at,fid,sparks,earned:!!home.given[milestoneKey(at)]}));
+    return {tiers,next:tiers.find(t=>!t.earned),earned:tiers.filter(t=>t.earned).length};
+  };
+  V.milestones=()=>{
+    const n=V.donatedCount();
+    let changed=false;
+    for(const [at,fid,sp] of MILESTONES){
+      const key=milestoneKey(at);
+      if(n<at||home.given[key])continue;
+      home.given[key]=true;
+      H.bag.add('f:'+fid);
+      H.addSparks(sp,'museum');changed=true;
+      H.toast('Museum milestone '+at+'! You got a '+(furn(fid)?.label||fid)+' and '+sp+' sparks');
+    }
+    for(const sk of SKELETON_SETS){
+      const key='skel_'+sk.id;
+      if(home.museum[key]||!sk.pieces.every(p=>home.museum[p]))continue;
+      home.museum[key]=H.day;changed=true;
+      H.toast('The '+sk.name+' skeleton stands complete!');
+    }
+    return changed;
+  };
+  // Previous versions checked grants only on the donation itself. Restore a
+  // complete base-only museum even if there is nothing left to donate.
+  H.onStart.push(()=>{if(V.milestones())H.commit();});
+  V.donateAll=()=>{
+    const list=H.bag.list(V.donatable).map(x=>x.id),got=[];
+    for(const id of list){
+      if(!H.bag.take(id))continue;
+      home.museum[id]=H.day;got.push(id);
+      H.emit('homeDonate',{id});H.rule('donated',{id});
+    }
+    if(got.length){
+      H.stat('donated',got.length);V.milestones();H.commit();
+      H.sfx('win',{volume:.45});
+    }
     return got;
   };
-  V.milestones = () => { const n = V.donatedCount() - Object.keys(home.museum).filter((k) => k.startsWith('skel_')).length; for (const [at, fid, sp] of MILESTONES) { const key = 'ms' + at; if (n >= at && !home.given[key]) { home.given[key] = true; H.bag.add('f:' + fid, 1); H.addSparks(sp, 'museum'); H.toast(`Museum milestone ${at}! You got a ${furn(fid)?.label} and ${sp} sparks`); } } };
   H.factories.museum = (ent) => {
     const keeper = ent.object3D.getObjectByName?.('animKeeper'); const krefs = keeper?.userData?.refs || {}; let t = 0;
     return { name: str(ent, 'name', 'Village Museum'), tick(dt) { t += dt; if (krefs.head) krefs.head.rotation.x = Math.sin(t * 0.8) * 0.08; },
-      interact: { range: 3, label: () => { const n = H.bag.list(donatable).length; return n ? `Donate ${n} new thing${n > 1 ? 's' : ''}` : 'Museum'; }, act: () => H.panels?.museum?.() } };
+      interact: { range: 3, label: () => { const n = H.bag.list(V.donatable).length; return n ? `Donate ${n} new thing${n > 1 ? 's' : ''}` : 'Museum'; }, act: () => H.panels?.museum?.() } };
   };
   // exhibits: show donated things (auto = newest, or one pinned id)
   const exhibit = (kind) => (ent) => {

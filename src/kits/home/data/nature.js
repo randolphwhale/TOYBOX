@@ -188,6 +188,11 @@ const CROP_SRC = [
 export const CROPS = CROP_SRC.map(([name, days, regrow, sell, seed, yld, soil, color, special]) => ({ id: 'crop_' + slug(name), seedId: 'seed_' + slug(name), name, days, regrow, sell, seed, yield: yld, soil, color, special, kind: 'crop', tree: /Tree$/.test(name) }));
 
 export const ALL_CATCH = [...FISH, ...BUGS, ...FINDS];
+// Count the base collection before optional packs register their catches.
+// A pouch opens on discovery and never enters the bag.
+export const SPARK_POUCH='find_spark_pouch';
+export const EXHIBIT_FINDS=FINDS.filter(f=>f.id!==SPARK_POUCH);
+export const BASE_MUSEUM_TOTAL=FISH.length+BUGS.length+EXHIBIT_FINDS.length;
 const BY_ID = new Map([...FISH, ...BUGS, ...FINDS, ...CROPS].map((x) => [x.id, x]));
 for (const c of CROPS) BY_ID.set(c.seedId, { ...c, id: c.seedId, name: c.name + (c.tree ? ' Sapling' : ' Seeds'), kind: 'seed', value: Math.round(c.seed / 2) });
 export const itemInfo = (id) => BY_ID.get(id) || null;

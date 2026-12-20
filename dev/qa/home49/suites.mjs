@@ -9,9 +9,7 @@ function heights(f,variant=0){
   const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));
   return (x,z)=>{
     ray.ray.origin.set(x,4,z);
-    const y=ray.intersectObject(art,true)[0]?.point?.y;
-    assert(Number.isFinite(y),f.id+' gap at '+x+', '+z);
-    return y;
+    return ray.intersectObject(art,true)[0]?.point?.y;
   };
 }
 const seats=FURNITURE.filter(f=>['sofa','armchair','springsofa'].includes(f.builder));
@@ -41,3 +39,18 @@ for(const f of seats){
   }
 }
 console.log('PASS',seats.length,'sofas, armchair and spring sofa, 114 cushion contacts in three variants, 38 seated offsets at two scales, hold and safe dismount');
+const supports=FURNITURE.filter(f=>['desk','shelf','wardrobe','chest','toychest','stove'].includes(f.builder)&&f.top);
+const errors=[];
+for(const f of supports){
+  const [w,,d]=f.size;
+  for(const v of [0,1,2]){
+    const visible=heights(f,v);
+    for(const x of [-.38,0,.38])for(const z of [-.35,0,.35]){
+      const y=visible(x*w,z*d);
+      if(!Number.isFinite(y)||Math.abs(y-f.top)>.012)errors.push([f.id,x,z,y]);
+    }
+  }
+}
+if(errors.length)console.log([...new Set(errors.map(x=>x[0]))]);
+assert.equal(errors.length,0,JSON.stringify(errors.slice(0,12)));
+console.log('PASS',supports.length,'work surfaces with',supports.length*27,'ray contacts through all three finishes');

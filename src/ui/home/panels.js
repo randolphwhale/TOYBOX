@@ -192,16 +192,23 @@ export function attachHomePanels(H) {
   });
 
   // ================================================================== museum
-  const DONATABLE = (idd) => ['fish', 'bug', 'find'].includes(kindOf(idd)) && !H.home.museum[idd] && itemInfo(idd)?.name !== 'Spark Pouch';
+  function awardsLine(){
+    const awards=V()?.awards?.();
+    if(!awards)return '';
+    const {next,earned,tiers}=awards,n=V().donatedCount();
+    const needed=next?Math.max(0,next.at-n):0;
+    const message=next?needed+' more donation'+(needed===1?'':'s')+' for '+H.nameOf('f:'+next.fid)+' and '+next.sparks+' sparks':'All trophies earned';
+    return '<div class="hm-row"><b class="nm">Museum trophies '+earned+' / '+tiers.length+'</b><span>'+esc(message)+'</span></div>';
+  }
   P.museum = (kind) => open('museum', {
     title: () => H.first('museum')?.name || 'Museum',
     right: () => `${V()?.donatedCount?.() || 0} / ${V()?.total?.() || 0} donated`,
     tabs: [['fish', 'Fish'], ['bug', 'Bugs'], ['find', 'Finds']],
     body: (api, tab) => {
-      const k = tab || kind || 'fish'; const list = k === 'fish' ? FISH : k === 'bug' ? BUGS : FINDS.filter((f) => f.name !== 'Spark Pouch');
-      const n = H.bag.list(DONATABLE).length; const got = list.filter((x) => H.home.museum[x.id]).length;
+      const k = tab || kind || 'fish'; const list = V().exhibits(k);
+      const n = H.bag.list(V().donatable).length; const got = list.filter((x) => H.home.museum[x.id]).length;
       const head = `<div class="hm-row"><span class="nm"><b>${got} / ${list.length}</b> ${k === 'fish' ? 'fish' : k === 'bug' ? 'bugs' : 'finds'} on display${n ? ` · you carry ${n} new thing${n > 1 ? 's' : ''}` : ''}</span><button class="b" data-a="donate" ${n ? '' : 'disabled'}>Donate all new</button></div>`;
-      return head + `<div class="hm-grid">${list.map((x) => { const g = H.home.museum[x.id]; const seen = H.home.rec[x.id]; const where = x.kind === 'fish' ? `${HABITAT_LABEL[x.hab]}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.kind === 'bug' ? `${BUG_HOST_LABEL[x.host] || x.host}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.group;
+      return awardsLine() + head + `<div class="hm-grid">${list.map((x) => { const g = H.home.museum[x.id]; const seen = H.home.rec[x.id]; const where = x.kind === 'fish' ? `${HABITAT_LABEL[x.hab]}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.kind === 'bug' ? `${BUG_HOST_LABEL[x.host] || x.host}, ${WHEN[x.when]}${WXL[x.wx] || ''}` : x.group;
         return `<div class="hm-cell ${g ? 'got' : ''}"><div class="sw" style="background:${g || seen ? hex(x.color) : '#ddd'}"></div><b>${g || seen ? esc(x.name) : '???'}</b><br><small>${g ? 'Donated' : esc(where)}${x.rarity && (g || seen) ? ' · ' + RARITY_LABEL[x.rarity] : ''}</small></div>`; }).join('')}</div>`;
     },
     click: (a) => { if (a === 'donate') { const got = V()?.donateAll?.() || []; H.toast(got.length ? `Donated ${got.length}: ${got.slice(0, 3).map((i) => H.nameOf(i)).join(', ')}${got.length > 3 ? '...' : ''}` : 'Nothing new to donate'); } },
@@ -262,6 +269,7 @@ export function attachHomePanels(H) {
       const big = FISH.filter((f) => rec[f.id]?.big).sort((a, b) => rec[b.id].big - rec[a.id].big).slice(0, 5);
       return `<div class="hm-grid"><div class="hm-cell got"><b>${cnt(FISH)} / ${FISH.length}</b><br>fish caught</div><div class="hm-cell got"><b>${cnt(BUGS)} / ${BUGS.length}</b><br>bugs caught</div><div class="hm-cell got"><b>${cnt(FINDS)} / ${FINDS.length}</b><br>finds dug up</div><div class="hm-cell got"><b>${cnt(CROPS)} / ${CROPS.length}</b><br>crops grown</div>
         <div class="hm-cell"><b>${V()?.donatedCount?.() || 0}</b><br>donated</div><div class="hm-cell"><b>${H.decor?.placedCount?.() || 0}</b><br>pieces placed</div><div class="hm-cell"><b>${st.sold || 0}</b><br>things sold</div><div class="hm-cell"><b>${st.requests || 0}</b><br>favours done</div></div>
+        ${awardsLine()}
         <h3>Biggest catches</h3>${big.length ? big.map((f) => `<div class="hm-row"><span class="nm">${esc(f.name)}</span><span class="pr">${rec[f.id].big} cm</span></div>`).join('') : '<p>No fish yet.</p>'}
         <h3>High scores</h3><div class="hm-row"><span class="nm">Spark Stack</span><span class="pr">${H.home.highs.arcade || 0}</span></div><div class="hm-row"><span class="nm">Mini Hoop</span><span class="pr">${H.home.highs.hoop || 0}</span></div>`;
     },
