@@ -943,11 +943,14 @@ async function travel(){
   const nap=await p.evaluate(()=>{
     W.player.dismount(true);W.player.teleport([4,.02,1.85],Math.PI);advanceFrames(58,false);
     const bed=W.entities.find(e=>e.part?.type==='home_f_everyday_cat_pet');
-    const ok=B.restAtBed(scout,bed,{x:0,y:.347,z:0});
+    // At this isolated checkpoint the old rectangular bed has a .50 top.
+    // The later Cat Nest has an animated cushion at .347.
+    const top=bed.object3D.getObjectByName('animPillow') ? .347 : .5;
+    const ok=B.restAtBed(scout,bed,{x:0,y:top,z:0});
     advanceFrames(60);
-    return {ok,seat:!!carrier(),sleep:model()?.userData.resting===scout.uid,closed:model().userData.pet.rig.eyes.scale.y};
+    return {ok,seat:!!carrier(),sleep:model()?.userData.resting===scout.uid,closed:model().userData.pet.rig.lids.visible&&!model().userData.pet.rig.eyes.visible};
   });
-  assert.deepEqual(nap,{ok:true,seat:false,sleep:true,closed:.15});
+  assert.deepEqual(nap,{ok:true,seat:false,sleep:true,closed:true});
   await p.evaluate(()=>{
     const t=model().position.clone(),cam=app.camera;t.y+=.14;
     cam.position.copy(t);cam.position.x+=1.3;cam.position.z+=2.1;cam.position.y+=.86;
