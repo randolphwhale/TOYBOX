@@ -1,3 +1,4 @@
+import {capturedCall} from '../audio/petCall.js';
 import {musicMap} from './MusicMap.js';
 import {h} from './dom.js';
 import {openModal} from '../input/uiStack.js';
@@ -617,10 +618,13 @@ export function openMusicRoom(ed,key,initialTab=''){
       }
     }
     if(tab==='shelf'){
-      const entries=[{label:'Example · Clockwork Garden',score:gardenScore()},
+      const call=capturedCall();
+      const entries=[...(call?[{label:'Captured starter · '+call.name,score:call}]:[]),
+        {label:'Example · Clockwork Garden',score:gardenScore()},
         ...Object.entries(old).filter(([,s])=>isSong(s)).map(([k,score])=>({label:'Here · '+score.name+' · '+k,score})),...shelf];
       sub.append(h('div',{class:'readout'},entries.map(({label,score})=>bar(
         btn('Listen',()=>listen(score)),btn('Copy · '+label,()=>takeScore(score,true))))));
+      tip('Befriend a starter in play to capture its four notes here until the game closes.');
       tip('Copy creates an independent draft. Save it to keep every note with this level. Clockwork Garden has hand drums for intensity, a Glasshouse layer for bells and an extra melody at night.');
     }
     if(tab==='file'){

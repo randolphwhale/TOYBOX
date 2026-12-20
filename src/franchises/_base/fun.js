@@ -188,7 +188,12 @@ const sequencer = {
   create: (part, ctx) => new Sequencer(part, ctx),
 };
 
-// melody lock: a gate that opens when the last 4 notes played nearby match its tune (octave doesn't matter)
+// An optional series of beat intervals repeats between gems. An empty field
+// preserves the original pitch-only puzzle. Every timed action uses sim time.
+function lockRhythm(part) {
+  return str(part,'rhythm','').slice(0,120).split(/[\s,]+/).map(Number)
+    .filter(n=>Number.isFinite(n)&&n>=.125&&n<=16).slice(0,7);
+}
 class MelodyLock extends Mech {
   constructor(part, ctx) {
     super(part, ctx);
@@ -196,16 +201,42 @@ class MelodyLock extends Mech {
     this.channel = chan(part, 'channel', 'A'); this.radius = num(part, 'radius', 14); this.hint = bool(part, 'playHint', true);
     this.prog = 0; this.open = false; this.openK = 0; this.hintT = 2; this.hintI = -1; this.wrongT = 0;
     this.door = this.refs.door; this.gems = this.refs.gems || [];
+    this.rhythm=lockRhythm(part);
+    this.tolerance=Math.max(.04,Math.min(1,num(part,'tolerance',.22)));
+    this.lastBeat=-Infinity;
+    this.cursor=this.refs.cursor;
+    this.hintGlow=0;
     this.off = ctx.events?.on?.('note', (n) => this.onNote(n));
     this.kit = ctx.kit;
   }
   dispose() { try { this.off?.(); } catch (e) {} }
+  beat() { return this.ctx.beat?.beats??this.t*2; }
+  gap(i) { return this.rhythm[i%this.rhythm.length]; }
+  miss(first,beat) {
+    if(this.prog>0){
+      this.wrongT=.4;
+      this.sfx('empty',{pitch:.8,volume:.5});
+    }
+    this.prog=first?1:0;
+    this.lastBeat=beat;
+    this.light(this.prog);
+  }
   onNote(n) {
-    if (this.open || this.hintI >= 0) return;
-    if (n.pos) { const dx = n.pos.x - this.pos.x, dz = n.pos.z - this.pos.z; if (dx * dx + dz * dz > this.radius * this.radius) return; }
-    const d = n.deg % 5;
-    if (d === this.mel[this.prog] % 5) { this.prog++; this.light(this.prog); if (this.prog >= this.mel.length) this.unlock(); }
-    else { const restart = d === this.mel[0] % 5 ? 1 : 0; if (this.prog > 0) { this.wrongT = 0.4; this.sfx('empty', { pitch: 0.8, volume: 0.5 }); } this.prog = restart; this.light(this.prog); }
+    if(this.open||this.hintI>=0||!Number.isFinite(n?.deg))return;
+    if(n.pos){
+      const dx=n.pos.x-this.pos.x,dz=n.pos.z-this.pos.z;
+      if(dx*dx+dz*dz>this.radius*this.radius)return;
+    }
+    const d=n.deg%5, beat=this.beat();
+    const timed=this.rhythm.length&&this.prog;
+    const onTime=!timed||Math.abs((beat-this.lastBeat)-this.gap(this.prog-1))<=this.tolerance+1e-6;
+    this.hintT=12;
+    if(onTime&&d===this.mel[this.prog]%5){
+      this.lastBeat=beat;
+      this.wrongT=0;
+      this.light(++this.prog);
+      if(this.prog>=this.mel.length)this.unlock();
+    }else this.miss(d===this.mel[0]%5,beat);
   }
   light(n) { for (let i = 0; i < this.gems.length; i++) { const g = this.gems[i]; if (!g) continue; g.scale.setScalar(i < n ? 1.35 : 1); } }
   unlock() {
@@ -220,11 +251,37 @@ class MelodyLock extends Mech {
     this.setColEnabled(0, this.openK < 0.6);
     for (let i = 0; i < this.gems.length; i++) { const g = this.gems[i]; if (g) g.position.y = 3.25 + (i < this.prog || this.open ? Math.sin(this.t * 6 + i) * 0.05 : 0) + (this.wrongT > 0 ? Math.sin(this.t * 60) * 0.03 : 0); }
     if (this.wrongT > 0) this.wrongT -= dt;
+    if(this.hintGlow>0&&(this.hintGlow-=dt)<=0)this.light(this.prog);
+    if(this.rhythm.length&&!this.open&&this.prog){
+      const gap=this.gap(this.prog-1), passed=this.beat()-this.lastBeat;
+      if(passed>gap+this.tolerance+1e-6||passed<-.001)this.miss(false,this.beat());
+      else if(this.cursor){
+        const a=this.gems[this.prog-1], b=this.gems[this.prog];
+        if(a&&b){
+          this.cursor.position.x=a.position.x+(b.position.x-a.position.x)*Math.min(1,Math.max(0,passed/gap));
+          this.cursor.scale.setScalar(Math.abs(gap-passed)<=this.tolerance?1.55:1);
+        }
+      }
+    }
+    if(this.cursor)this.cursor.visible=!!this.prog&&!this.open;
     // hint: play the tune when the player comes close (every 12 s max)
     if (this.open || !this.hint) return;
     this.hintT -= dt;
     if (this.hintI >= 0) {
-      if (this.hintT <= 0) { if (this.hintI >= this.mel.length) { this.hintI = -1; this.hintT = 12; return; } const d = this.mel[this.hintI]; playNote(ctx, d, { voice: 'bell', pos: this.world(0, 3.4, 0.3), volume: 0.7, fx: true }); const g = this.gems[this.hintI]; if (g) g.scale.setScalar(1.5); setTimeout(() => this.light(this.prog), 250); this.hintI++; this.hintT = 0.42; }
+      if(this.hintT<=0){
+        if(this.hintI>=this.mel.length){
+          this.hintI=-1;this.hintT=12;this.hintGlow=0;this.light(0);return;
+        }
+        const i=this.hintI++;
+        playNote(ctx,this.mel[i],{voice:'bell',pos:this.world(0,3.4,.3),volume:.7,broadcast:false});
+        this.light(0);
+        this.gems[i]?.scale.setScalar(1.5);
+        this.hintGlow=.25;
+        // Preserve the elapsed fraction at the boundary. A slow rendering
+        // frame should never progressively lengthen a demonstration.
+        this.hintT+=this.hintI<this.mel.length&&this.rhythm.length?
+          this.gap(i)*60/(ctx.beat?.bpm||120):.42;
+      }
       return;
     }
     if (this.hintT <= 0) { const p = ctx.player; if (p?.pos && p.pos.distanceToSquared(this.pos) < 49) { this.hintI = 0; this.hintT = 0.3; this.prog = 0; this.light(0); } else this.hintT = 0.5; }
@@ -232,10 +289,12 @@ class MelodyLock extends Mech {
 }
 const melodyLock = {
   id: 'fun_melody_lock', category: 'contraptions', label: 'Melody Lock', tier: 1, tags: ['music', 'door', 'gate', 'puzzle', 'lock', 'jam'],
-  description: 'Gate with four note gems. Play its tune nearby (note blocks, floor piano, instruments...) to open it and fire the channel. It hums the tune when you come close',
+  description: 'Play the gems from left to right with instruments, note blocks or a piano. Each gem shows a pitch. Set a rhythm to follow the gold light between notes and open the door',
   size: [3.6, 3.8, 0.8], scaleMode: 'none',
   props: {
     melody: { type: 'text', label: 'Melody (C D E G A, C2..A2)', default: 'C E G A' },
+    rhythm: {type:'text',label:'Beats between notes (e.g. 1 0.5 1.5)',default:''},
+    tolerance: {type:'number',label:'Timing leeway in beats',default:.22,min:.04,max:1,step:.02},
     channel: { type: 'channel', label: 'Channel on open', default: 'A' },
     playHint: { type: 'bool', label: 'Hums the tune', default: true },
     stayOpen: { type: 'bool', label: 'Stays open', default: true },
@@ -250,9 +309,31 @@ const melodyLock = {
     for (let i = 0; i < 5; i++) door.add(kit.at(kit.box(2.4, 0.03, 0.32, kit.mat(0xc9b8ff)), 0, 0.7 + i * 0.22, 0));
     const big = noteGlyph(kit, 0xffd23f, 1.6); big.position.set(0, 0.6, 0.17); big.scale.z = 0.3; door.add(big);
     const mel = parseMelody(str(part, 'melody', 'C E G A'), 8).filter((d) => d != null); const gems = [];
-    const n = Math.max(1, mel.length || 4);
-    for (let i = 0; i < n; i++) { const d = mel[i] ?? 0, c = noteColor(d); const gm = kit.mesh(geo('gem', () => new THREE.OctahedronGeometry(0.16, 0)), kit.mat(c, { emissive: c, emissiveIntensity: 0.6 })); gm.position.set((i - (n - 1) / 2) * 0.55, 3.25, 0.45); gems.push(gm); g.add(gm); }
-    return refs(g, { door, gems });
+    if(!mel.length)mel.push(0,2,3,4);
+    const n=mel.length, rhythm=lockRhythm(part);
+    const gaps=Array.from({length:n-1},(_,i)=>rhythm[i%rhythm.length]||1);
+    const avg=gaps.reduce((a,b)=>a+b,0)/(n-1)||1;
+    // A minimum gap keeps even the fastest notes individually readable.
+    const weights=gaps.map(t=>.63+.37*t/avg);
+    const width=Math.min(2.8,(n-1)*(rhythm.length?.75:.55));
+    let x=-width/2;
+    for(let i=0;i<n;i++){
+      const c=noteColor(mel[i]);
+      const gm=kit.mesh(geo('gem',()=>new THREE.OctahedronGeometry(.16,0)),kit.mat(c,{emissive:c,emissiveIntensity:.6}));
+      gm.position.set(x,3.25,.45);
+      gems.push(gm);g.add(gm);
+      if(i<n-1)x+=width*weights[i]/(n-1);
+    }
+    let cursor;
+    if(n>1&&rhythm.length){
+      g.add(kit.at(kit.box(width,.035,.055,0x33215b),0,2.97,.42));
+      const tickMat=kit.mat(0xffefad);
+      for(const gm of gems)g.add(kit.at(kit.box(.042,.14,.065,tickMat),gm.position.x,2.92,.44));
+      cursor=kit.sphere(.09,kit.mat(0xffd23f,{emissive:0xff9e24,emissiveIntensity:.62}));
+      cursor.position.set(-width/2,2.97,.5);
+      cursor.visible=false;g.add(cursor);
+    }
+    return refs(g,{door,gems,cursor});
   },
   colliders: () => [box(2.6, 2.95, 0.5), box(0.5, 3.8, 0.8, [-1.55, 0, 0]), box(0.5, 3.8, 0.8, [1.55, 0, 0]), box(3.6, 0.4, 0.8, [0, 2.95, 0])],
   create: (part, ctx) => new MelodyLock(part, ctx),
@@ -498,7 +579,8 @@ class Jukebox extends Mech {
   }
   apply(id, announce = true) {
     this.style = id; this.mine = true;
-    try { sfx.setMusicStyle?.(id); if (!sfx.musicOn && !sfx.muted) sfx.music?.(true); } catch (e) {}
+    if(this.ctx.music?.claim)this.releaseMusic=this.ctx.music.claim(id);
+    else try { sfx.setMusicStyle?.(id); } catch (e) {}
     if (announce) { const lbl = MUSIC_STYLES.find((s) => s.id === id)?.label || id; try { this.ctx.game?.toast?.(`Now playing: ${lbl}`); this.ctx.particles?.burst('sparkle', this.world(0, 2.4, 0.4), { count: 14 }); } catch (e) {} this.sfx('switch', { pitch: 1.3 }); }
   }
   next() { if (this.cd > 0) return; this.cd = 0.6; const i = STYLE_IDS.indexOf(this.mine ? this.style : (sfx.musicStyle || 'meadow')); this.apply(STYLE_IDS[(i + 1) % STYLE_IDS.length]); }
@@ -506,6 +588,7 @@ class Jukebox extends Mech {
   onHit() { this.next(); return true; }
   dispose() {
     if(!this.mine)return;
+    if(this.releaseMusic){this.releaseMusic();this.releaseMusic=null;this.mine=false;return;}
     const music=this.ctx.music;
     if(music?.source?.().override===this.style)music.auto?.();
     else if(!music&&sfx.musicStyle===this.style)sfx.setMusicStyle?.('meadow');

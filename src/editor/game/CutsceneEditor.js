@@ -790,6 +790,9 @@ function drawInspector(el, d, C) {
     fill(el, head('Sound', 'music'),
       F('Kind', seg(it.kind || 'sfx', [['sfx', 'Effect'], ['music', 'Music'], ['silence', 'Silence']], (v) => up('Sound kind', (x) => { x.kind = v; }))),
       it.kind !== 'silence' ? F(it.kind === 'music' ? 'Track' : 'Sound', txt(it.value, (v) => up('Sound', (x) => setOr(x, 'value', v.trim())), it.kind === 'music' ? 'e.g. boss' : 'e.g. whoosh')) : null,
+      it.kind==='music'||it.kind==='silence'?chk(it.duringScene,'Only while this scene plays',
+        v=>up('Scene music',x=>setOr(x,'duringScene',v||undefined)),
+        'Release on the last shot or a skip. Any music rule underneath is kept.'):null,
       it.kind==='music'&&songs.length ? F('Saved songs',sel(it.value,[['','Choose song…'],...songs],v=>{if(v)choose(v)})):null,
       cues.length ? F('Snap to cue',sel('',[['','From scene start…'],...cues.map(({sec,name},i)=>[String(i),name+' · '+sec+' s'])],v=>{if(v!=='')up('Snap sound to cue',x=>x.at=cues[+v].sec)}),'Using the level theme from time zero'):null,
       F('At', num(it.at, (v) => up('Retime sound', (x) => { x.at = Math.max(0, v || 0); }), { min: 0 })));
