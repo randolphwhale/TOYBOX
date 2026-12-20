@@ -491,11 +491,24 @@ const FURN_DEFS = FURNITURE.map((f) => ({
 const noop = () => {};
 const toolMesh = (kind) => (k) => {
   const g = new THREE.Group(); const wood = 0x9a6a3a;
-  const handle = k.cyl(0.025, 0.03, kind === 'rod' ? 1.3 : 0.9, wood, 8); g.add(handle);
+  if(kind!=='can')g.add(k.cyl(0.025, 0.03, kind === 'rod' ? 1.3 : 0.9, wood, 8));
   if (kind === 'rod') { const reel = k.cyl(0.06, 0.06, 0.05, 0xd8d8e0, 12); reel.rotation.z = Math.PI / 2; reel.position.y = 0.25; g.add(reel); const tip = k.sphere(0.035, 0xe84a4a); tip.position.y = 1.3; g.add(tip); }
   else if (kind === 'net') { const ring = k.torus(0.2, 0.02, 0xd8d8e0); ring.position.y = 1.08; g.add(ring); const bag = k.cone(0.19, 0.35, 0xf2f2f2, 10); bag.rotation.x = Math.PI; bag.position.y = 1.08; g.add(bag); }
   else if (kind === 'shovel') { const blade = k.roundedBox(0.22, 0.28, 0.04, 0.03, 0xa8b0b8); blade.position.y = 0.9; g.add(blade); const grip = k.box(0.18, 0.04, 0.04, wood); grip.position.y = -0.02; g.add(grip); }
-  else { const can = k.cyl(0.13, 0.15, 0.24, 0x5aa8e8, 14); can.position.y = 0.0; g.add(can); const sp = k.cyl(0.02, 0.035, 0.3, 0x5aa8e8, 8); sp.rotation.z = -1; sp.position.set(0.17, 0.12, 0); g.add(sp); handle.visible = false; const h2 = k.torus(0.09, 0.015, 0x3a88c8); h2.position.y = 0.26; g.add(h2); }
+  else {
+    // Grip the rear handle and point the spout toward the watered tile.
+    const can=k.cyl(.13,.15,.24,0x5aa8e8,14);
+    can.position.set(0,-.134,.145);
+    const lid=k.cyl(.138,.138,.027,0x3a88c8,14);
+    lid.position.set(0,.09,.145);
+    const loop=k.torus(.09,.018,0x3a88c8);
+    loop.rotation.y=Math.PI/2;loop.position.y=-.108;
+    const spout=k.cyl(.021,.035,.3,0x5aa8e8,8);
+    spout.rotation.x=1.06;spout.position.set(0,-.063,.245);
+    const rose=k.cyl(.058,.02,.061,0xffc751,10);
+    rose.rotation.x=1.06;rose.position.set(0,.073,.49);
+    g.add(can,lid,loop,spout,rose);
+  }
   return g;
 };
 const GEAR_ICON = { rod: 'ʃ', net: '⌗', shovel: '⛏', can: '∴' };

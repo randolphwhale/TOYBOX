@@ -1,5 +1,6 @@
 import {weaponShot} from '../../systems/rangedTuning.js';
 import {drawString} from '../../systems/weaponMotion.js';
+import {rodBetween} from '../../gfx/gearMesh.js';
 // realm gear: projectiles + swords, polearms, axes, hammers, bows, shields, wands & staves (defineWeapon/defineProjectile).
 // Weapon meshes: built upright (grip at origin, business end toward +Y), ~1 m scale.
 import * as THREE from 'three';
@@ -21,7 +22,7 @@ function sword(kit, o = {}) {
     for (let i = 0; i < segs; i++) { const s = kit.box(w * (1 - i * 0.12), len / segs + 0.02, 0.03, bm); s.position.set(Math.sin((i / segs) * 0.9) * o.curve, gy + 0.05 + (i * len) / segs, 0); s.rotation.z = -i * 0.12 * (o.curve / 0.1); g.add(s); }
   } else {
     const b = kit.box(w, len, 0.03, bm); b.position.y = gy + 0.05; g.add(b);
-    const tip = kit.cone(w * 0.72, w * 1.3, bm, 4); tip.position.y = gy + 0.05 + len; tip.rotation.y = Math.PI / 4; tip.scale.z = 0.3; g.add(tip);
+    const tip = kit.cone(w * 0.72, w * 1.3, bm, 4); tip.position.y = gy + 0.041 + len; tip.rotation.y = Math.PI / 4; tip.scale.z = 0.3; g.add(tip);
     const fuller = kit.box(w * 0.22, len * 0.75, 0.046, F.m(o.fuller ?? 0x9aa0ad)); fuller.position.y = gy + 0.1; g.add(fuller);
   }
   if (o.gem) { const gm = kit.sphere(0.045, glowMat(F, o.gem, 1)); gm.position.set(0, gy - 0.015, 0.04); g.add(gm); }
@@ -55,7 +56,7 @@ function spear(kit, o = {}) {
   const head = kit.cone(0.08, 0.36, F.m(o.head ?? C.steel), 4); head.position.y = top; g.add(head);
   const col = kit.cyl(0.05, 0.05, 0.08, F.m(C.gold), 8); col.position.y = top - 0.05; g.add(col);
   if (o.pennant) { const p = kit.box(0.02, 0.18, 0.26, F.m(o.pennant)); p.position.set(0, top - 0.25, 0.14); g.add(p); }
-  if (o.halberd) { const b = kit.roundedBox(0.28, 0.26, 0.04, 0.03, F.m(C.steel)); b.position.set(0.16, top - 0.2, 0); g.add(b); const hook = kit.cone(0.05, 0.16, F.m(C.steel), 4); hook.position.set(-0.1, top - 0.12, 0); hook.rotation.z = Math.PI / 2; g.add(hook); }
+  if (o.halberd) { const b = kit.roundedBox(0.28, 0.26, 0.04, 0.03, F.m(C.steel)); b.position.set(0.16, top - 0.2, 0); g.add(b); const hook = kit.cone(0.05, 0.16, F.m(C.steel), 4); hook.position.set(-0.1, top - 0.12, 0); hook.rotation.z = Math.PI / 2; g.add(hook,rodBetween(kit,[.05,top-.12,0],[-.112,top-.12,0],.039,F.m(C.gold),8)); }
   if (o.lance) { const cone = kit.cone(0.16, 1.0, F.m(o.lance), 12); cone.position.y = 0.2; g.add(cone); const vam = kit.cone(0.22, 0.2, F.m(C.steel), 12); vam.position.y = 0.05; vam.rotation.x = Math.PI; g.add(vam); }
   return g;
 }
@@ -98,8 +99,8 @@ function crossbow(kit) {
   const F = R(kit); const g = kit.group();
   const stock = kit.roundedBox(0.1, 0.1, 0.7, 0.03, F.m(C.wood)); g.add(stock);
   const limb = kit.roundedBox(0.7, 0.05, 0.08, 0.02, F.m(C.steelDark)); limb.position.set(0, 0.05, 0.28); g.add(limb);
-  const bolt = kit.box(0.03, 0.03, 0.5, F.m(C.steel)); bolt.position.set(0, 0.11, 0.1); g.add(bolt);
-  const str = kit.box(0.66, 0.015, 0.015, F.m(C.cream)); str.position.set(0, 0.08, 0.12); g.add(str);
+  const bolt = kit.box(0.03, 0.03, 0.5, F.m(C.steel)); bolt.position.set(0, .092, 0.1); g.add(bolt);
+  for(const side of [-1,1])g.add(rodBetween(kit,[side*.328,.081,.28],[0,.107,-.15],.009,F.m(C.cream)));
   return g;
 }
 function shield(kit, o = {}) {
@@ -121,7 +122,10 @@ function wand(kit, o = {}) {
   const F = R(kit); const g = kit.group();
   const s = kit.cyl(0.025, 0.035, o.len ?? 0.5, F.m(o.wood ?? C.woodDark), 8); g.add(s);
   const orb = kit.sphere(o.orb ?? 0.07, glowMat(F, o.color ?? C.purpleLight, 1)); orb.position.y = (o.len ?? 0.5); g.add(orb);
-  if (o.staff) { for (let i = 0; i < 3; i++) { const p = kit.cone(0.025, 0.16, F.m(C.gold), 5); const a = (i / 3) * Math.PI * 2; p.position.set(Math.sin(a) * 0.07, (o.len ?? 0.5) - 0.05, Math.cos(a) * 0.07); p.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); g.add(p); } }
+  if (o.staff) {
+    const collar=kit.cyl(.086,.034,.084,F.m(C.gold),10);
+    collar.position.y=(o.len??.5)-.093;g.add(collar);
+    for (let i = 0; i < 3; i++) { const p = kit.cone(0.025, 0.16, F.m(C.gold), 5); const a = (i / 3) * Math.PI * 2; p.position.set(Math.sin(a) * 0.07, (o.len ?? 0.5) - 0.05, Math.cos(a) * 0.07); p.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); g.add(p); } }
   return g;
 }
 function flail(kit) {

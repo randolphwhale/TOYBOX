@@ -67,11 +67,17 @@ export const crescentBlade = W({ id: 'dune_crescent_blade', label: 'Crescent Bla
   description: 'Hooked bronze blade: a quick 3-hit combo whose swing knocks shots (and solar orbs!) back',
   combo: [{ time: 0.32, active: [0.05, 0.16], range: 1.9, arcDeg: 120, damage: 1, hit: 'slash', anim: 'slashR' }, { time: 0.32, active: [0.05, 0.16], range: 1.9, arcDeg: 120, damage: 1, hit: 'slash', anim: 'slashL' }, { time: 0.5, active: [0.08, 0.22], range: 2.2, arcDeg: 160, damage: 2, hit: 'slash', lunge: 4, knock: 7, anim: 'spin' }],
   buildMesh: mk((kit, F) => { const g = kit.group(); const h = cylC(kit, 0.04, 0.045, 0.3, F.m('lapis'), 8); h.position.y = 0.0; g.add(h); const gd = kit.box(0.2, 0.05, 0.08, F.m('gold')); gd.position.y = 0.15; g.add(gd);
-    const shaft = kit.box(0.06, 0.45, 0.03, F.m('gold')); shaft.position.y = 0.17; g.add(shaft); const hook = torusC(kit, 0.2, 0.05, F.m('gold'), undefined, 12, Math.PI * 1.1); hook.position.set(0.12, 0.72, 0); hook.rotation.z = -0.4; hook.scale.z = 0.4; g.add(hook); return g; }) });
+    const shaft = kit.box(0.06, 0.45, 0.03, F.m('gold')); shaft.position.y = 0.17; g.add(shaft); const hook = torusC(kit, 0.2, 0.05, F.m('gold'), undefined, 12, Math.PI * 1.1); hook.position.set(0.12, 0.72, 0); hook.rotation.z = .524; hook.scale.z = 0.4; g.add(hook); return g; }) });
 export const sandGlass = W({ id: 'dune_sand_glass', label: 'Sand Glass', kind: 'tool', color: 0xedcf8e, tags: ['time', 'slow', 'hourglass', 'tool'],
   description: 'Flip it: a bubble of slow sand (8 m) makes foes and their shots crawl for 5 s. 8 s recharge',
   onUse: (player, ctx) => { const now = ctx.time || 0; if ((player._duneGlassT ?? -99) > now) { sfx(ctx, 'empty'); return; } player._duneGlassT = now + 8; spawnFx(ctx, player.pos, { kind: 'slow', dur: 5, r: 8 }); sfx(ctx, 'cast', { pitch: 0.6 }); try { ctx.game?.toast?.('Time pours like sand...'); } catch (e) {} },
-  buildMesh: mk((kit, F) => { const g = kit.group(); for (const y of [0, 0.5]) { const p = cylC(kit, 0.16, 0.16, 0.04, F.m('gold'), 10); p.position.y = y; g.add(p); } const gm = kit.mat(0xdff8ff, { transparent: true, opacity: 0.4 }); const a = coneC(kit, 0.13, 0.22, gm, 10); a.rotation.x = Math.PI; a.position.y = 0.37; g.add(a); const b = coneC(kit, 0.13, 0.22, gm, 10); b.position.y = 0.13; g.add(b); const s = coneC(kit, 0.1, 0.14, F.m('sand'), 10); s.position.y = 0.09; g.add(s); return g; }) });
+  buildMesh: mk((kit, F) => { const g = kit.group(); for (const y of [0, 0.5]) { const p = cylC(kit, 0.16, 0.16, 0.04, F.m('gold'), 10); p.position.y = y; g.add(p); } const gm = kit.mat(0xdff8ff, { transparent: true, opacity: 0.4 }); const a = coneC(kit, 0.13, 0.22, gm, 10); a.rotation.x = Math.PI; a.position.y = 0.37; g.add(a); const b = coneC(kit, 0.13, 0.22, gm, 10); b.position.y = 0.13; g.add(b); const s = coneC(kit, 0.1, 0.14, F.m('sand'), 10); s.position.y = 0.09; g.add(s);
+    const throat=cylC(kit,.022,.022,.075,F.m('gold'),8);throat.position.y=.25;g.add(throat);
+    for(const sign of [-1,1]){
+      const pillar=cylC(kit,.012,.012,.49,F.m('lapis'),6);
+      pillar.position.set(sign*.138,.25,0);g.add(pillar);
+    }
+    return g; }) });
 export const scarabSling = W({ id: 'dune_scarab_sling', label: 'Scarab Sling', kind: 'ranged', projectile: 'dune_scarab_shot', fireRate: 2.6, color: 0x2fc6b8, tags: ['sling', 'slingshot', 'ranged', 'bounce'],
   description: 'Flings little turquoise scarab stones that bounce twice', muzzle: [0, 0.1, 0.35],
   buildMesh: mk((kit, F) => { const g = kit.group(); const h = cylC(kit, 0.035, 0.035, 0.3, F.m('clay'), 6); h.position.y = -0.05; g.add(h); const pouch = kit.blob(0.09, F.m('linen'), undefined, 1, 0.6, 1); pouch.position.set(0, 0.05, 0.2); g.add(pouch); for (const sx of [-1, 1]) { const c = kit.box(0.015, 0.015, 0.25, F.m('clay')); c.position.set(sx * 0.05, 0.1, 0.1); c.rotation.y = sx * 0.2; g.add(c); } return g; }) });
@@ -93,7 +99,12 @@ export const duneBow = W({ id: 'dune_dune_bow', label: 'Dune Bow', kind: 'ranged
   buildMesh: mk((kit, F) => { const g = kit.group(); const arc = torusC(kit, 0.45, 0.03, F.m('clay'), undefined, 16, Math.PI); arc.rotation.y = Math.PI / 2; arc.rotation.z = Math.PI / 2; g.add(arc); const str = cylC(kit, 0.006, 0.006, 0.9, F.m('linen'), 4); str.position.z = -0.02; g.add(str); for (const y of [-0.45, 0.45]) { const t = ball(kit, 0.04, F.m('gold')); t.position.y = y; g.add(t); } return g; }) });
 export const glyphChakram = W({ id: 'dune_glyph_chakram', label: 'Glyph Chakram', kind: 'ranged', projectile: 'dune_chakram', fireRate: 1.5, color: 0x2fc6b8, tags: ['chakram', 'ring', 'throw', 'bounce'],
   description: 'Spinning gold ring that ricochets off walls and slices through two foes', muzzle: [0, 0, 0.3],
-  buildMesh: mk((kit, F) => { const g = kit.group(); const t = torusC(kit, 0.24, 0.045, F.m('gold'), undefined, 16); g.add(t); const i = torusC(kit, 0.15, 0.025, F.m('turq'), undefined, 12); g.add(i); return g; }) });
+  buildMesh: mk((kit, F) => { const g = kit.group(); const t = torusC(kit, 0.24, 0.045, F.m('gold'), undefined, 16); g.add(t); const i = torusC(kit, 0.15, 0.025, F.m('turq'), undefined, 12); g.add(i);
+    for(let n=0;n<4;n++){
+      const spoke=kit.box(.038,.09,.045,F.m('gold'));
+      spoke.rotation.z=n*Math.PI/2;
+      spoke.position.set(-.15*Math.sin(spoke.rotation.z),.15*Math.cos(spoke.rotation.z),0);g.add(spoke);
+    } return g; }) });
 export const featherFan = W({ id: 'dune_feather_fan', label: 'Feather Fan', slot: 'back', kind: 'tool', tool: 'glider', glideFall: 2.2, color: 0xf4e7c8, tags: ['glider', 'wing', 'back', 'feather'],
   description: 'Great fan of desert feathers worn on the back: hold jump in the air to glide down the dunes',
   buildMesh: mk((kit, F) => { const g = kit.group(); for (let i = 0; i < 7; i++) { const f = kit.blob(0.1, F.m(i % 2 ? 'linen' : 'turq'), undefined, 1, 4, 0.2); f.rotation.z = (i - 3) * 0.28; f.position.y = 0.1; g.add(f); } const hub = ball(kit, 0.08, F.m('gold')); g.add(hub); return g; }) });
