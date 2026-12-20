@@ -30,6 +30,9 @@ export class Foe extends EnemyBase {
     let d = (hit?.damage ?? 1) * (this.weak[k] ?? 1) * (this.resist[k] ?? 1); const el = hit?.element; if (el && el !== k) d *= (this.weak[el] ?? 1) * (this.resist[el] ?? 1);
     if (k === 'stomp' || k === 'dive' || k === 'head') d = Math.max(d, 1); if (k === 'pound' || k === 'explosion') d = Math.max(d, 2);
     if (LETHAL.has(k)) d = Math.max(d, 3);
+    // Encounter budgets also apply to shells, crushes and the minimum
+    // pound/explosion damage. Preserve the original hit for callbacks.
+    if (this.limitDamage) d = this.limitDamage(d);
     if (d <= 0) { this.sfx('clang'); this.poke(-0.2); return false; }
     this.hp -= d; this.hurtFlash(); this.poke(-0.6); this.invuln = this.isBoss ? 0.5 : 0.22;
     if (!this.heavy && hit?.dir && this.body && !this.noPhysics && this.hp > 0) { const kb = hit.knock ?? 3; this.body.vel.x += hit.dir.x * kb; this.body.vel.z += hit.dir.z * kb; if (this.gravity > 0) { this.body.vel.y = Math.max(this.body.vel.y, 4); this.body.grounded = false; } }

@@ -6,8 +6,11 @@ import {engine,makeWorld,stubInput,setInput} from './lib.mjs';
 import assert from 'node:assert/strict';
 const {registry,THREE}=await engine();await registry.ensureAll();
 const V=THREE.Vector3,up=new V(0,1,0);
+// --legacy keeps the earlier piloting choices on the current courses.
+const legacy=process.argv.includes('--legacy');
+const filter=process.argv.slice(2).find(x=>!x.startsWith('--'));
 const types=['dune_sphinx_of_riddles','carni_maestro_metronome','dune_sundial_sentinel','dune_dune_leviathan','carni_carousel_cavalry'];
-for(const type of types.filter(t=>!process.argv[2]||t.includes(process.argv[2])))for(const shape of ['moon','column']){
+for(const type of types.filter(t=>!filter||t.includes(filter)))for(const shape of ['moon','column']){
  const idx=trials.findIndex(t=>t[0]===type);
  const level=trials[idx][2]===shape?courses[idx]:trialLevel(type,shape);
  const w=await makeWorld(level);
@@ -34,11 +37,16 @@ for(const type of types.filter(t=>!process.argv[2]||t.includes(process.argv[2]))
    const target=w.gravity.aimPoint(aim,aim.body.height*.52,new V()).sub(w.camera.camera.position).normalize().applyQuaternion(p.gravityFrame.inv);
    const diff=Math.atan2(target.x,target.z)-cam.yaw;
    i.lookMouse={dx:-Math.atan2(Math.sin(diff),Math.cos(diff))/.0025,dy:(-Math.asin(target.y)-cam.pitch)/.0025};
-   let jump=false;
+   let jump=false,ring=false;
    if(e.horses){
     jump=e.horses.some(h=>!h.dead&&h.state==='charge'&&p.pos.distanceTo(h.pos)<2.9);
     if(e.state==='exposed'&&!e.w.over){i.attack.pressed=i.attack.held=n%20===0}
     if(horse&&p.pos.distanceTo(horse.pos)>5)walk(horse.pos);
+    if(!legacy&&e.state==='exposed'){
+     // Recover a line of sight to the hub after chasing the last horse.
+     if(p.pos.distanceTo(e.pos)>6)walk(e.pos);
+     if(e.bombs?.some(b=>b.shot&&b.mark.pos.distanceTo(p.pos)<b.radius+.85))i.move.x=i.move.x>0?1:-1;
+    }
    }
    if(e.plateAngle){
     const dist=p.pos.distanceTo(e.pos);
@@ -50,14 +58,32 @@ for(const type of types.filter(t=>!process.argv[2]||t.includes(process.argv[2]))
     const idx=(bar+(beat>.34||e._struck?1:0))%4;
     const target=e.gongs[idx].obj.position;
     walk(target);
-    if(beat<.28&&!e._struck&&target.distanceTo(p.pos)<1.9)i.action.pressed=true;
+    if(legacy){if(beat<.28&&!e._struck&&target.distanceTo(p.pos)<1.9)i.action.pressed=true}
+    else if(!e._struck&&(beat<.34||beat>sig-.19&&e.phase>0)&&target.distanceTo(p.pos)<1.95){
+     if(e.phase===1)ring=true;
+     else i.action.pressed=true;
+    }
     const loc=p.pos.clone().sub(e.pos).applyQuaternion(e.gravityFrame.inv);
     const dot=Math.cos(e.batonA)*loc.x-Math.sin(e.batonA)*loc.z;
     jump=dot>loc.length()*(shape==='moon'?.62:.72)||e.ringR>=0&&Math.abs(loc.length()-e.ringR-3)<1.1;
+    if(!legacy){
+     const guard=e.guard&&e.guard.until>B&&e.guard.gong.obj.position.distanceTo(p.pos)<e.guard.radius;
+     const reversal=e.phase===2&&beat>1.99&&beat<2.22;
+     jump=!e.countingIn&&(reversal||jump&&!guard);
+     if(w.game.hearts<3&&beat>.45&&beat<2.6){
+      const supplies=w.entities.filter(x=>x.part.type==='watch_supplies'&&x.ready)
+       .sort((a,b)=>a.pos.distanceTo(p.pos)-b.pos.distanceTo(p.pos))[0];
+      if(supplies)walk(supplies.pos);
+     }
+    }
    }
    if(e.drained&&e.strandT>0&&p.pos.distanceTo(e.pos)>6)walk(e.pos);
-   i.jump.pressed=jump&&p.grounded&&n>jumpEnd+10;if(i.jump.pressed)jumpEnd=n+19;i.jump.held=n<jumpEnd;
+   const measured=e.gongs&&!legacy;
+   i.jump.pressed=jump&&p.grounded&&n>jumpEnd+(measured?38:10);
+   if(i.jump.pressed)jumpEnd=n+(measured?(e.phase===2?16:12):19);
+   i.jump.held=n<jumpEnd;
    if(e.plates&&e.state==='ask')walk(coord(e.plates[e.ans]));
+   if(ring)i.attack.pressed=true;
    if(aim!==e||e.state==='stunned'||e.openT>0||e.strandT>0)i.attack.pressed=i.attack.held=n%8===0;
   }
   w.update(1/60);i.clearEdges();
