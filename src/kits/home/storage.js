@@ -16,7 +16,8 @@ export function prepareRecord(home,r){
 }
 export function recordFromEntity(home,f,e,z){
   const l=z.toLocal(e.pos),p=e.part.props||{},details={};
-  for(const k of ['solidity','paletteWash','lit','lightMode','lightRange','lightChannel','lightOutput','rideTime','rideDone','homeOpen','homeOutput','pollinationRadius','recipe','speaker','speakerRange','keyboard','autoplay','$look',
+  for(const k of ['solidity','paletteWash','lit','lightMode','lightRange','lightChannel','lightOutput','rideTime','rideDone',
+    'springMode','springPower','springOutput','homeOpen','homeOutput','pollinationRadius','recipe','speaker','speakerRange','keyboard','autoplay','$look',
     'cabinet','board','practicePercent','tapOffset','medals','target','targetSignal','tournament']){
     if(p[k]!=null)details[k]=structuredClone(p[k]);
   }

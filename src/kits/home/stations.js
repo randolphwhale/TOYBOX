@@ -87,6 +87,9 @@ export function stations(H,{daily,itemKey,primary}){
     primary(c,c.ent);
   }
   function prompt(c){
+    if(H.decor.seat?.c===c)return 'Stand up';
+    if(c.f.id==='clover_springsofa')return 'Bounce, sit or nap';
+    if(c.f.id==='gloom_crystal_ball_table')return 'See tomorrow';
     if(c.hinge)return c.hinge.label();
     if(c.city)return c.city.label();
     const id=c.f.id;
@@ -103,7 +106,18 @@ export function stations(H,{daily,itemKey,primary}){
   }
   function use(c,ent){
     if(!active(c))return;
+    if(H.decor.seat?.c===c){primary(c,ent);return;}
     if(c.city){c.city.use();return;}
+    if(c.f.id==='clover_springsofa'&&H.panels?.choose){
+      choice(c,[['usual','Bounce'],['sit','Rest a moment'],['nap','Nap for three hours']],id=>{
+        if(id==='nap')H.sleep({hours:3});else H.decor.sit(c);
+      });
+      return;
+    }
+    if(c.f.id==='gloom_crystal_ball_table'){
+      c.spin=2.6;
+      H.toast(H.forecastLine());H.sfx('star',{pitch:.86,volume:.44});return;
+    }
     if(c.hinge){
       if(c.hinge.moving)return;
       if(c.f.id==='studio_foldbed'&&!c.hinge.open){

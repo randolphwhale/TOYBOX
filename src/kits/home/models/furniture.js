@@ -406,7 +406,7 @@ export function buildFurniture(k, f, variant = 0, o = {}) {
   try { fn(C); } catch (e) { console.error('[home] furniture ' + f.id, e); }
   if (o.merge !== false) {
     // Merge static detail inside each moving object in its own local frame.
-    for(const child of C.g.children)if(/^anim(Mobile|Tile|Jump|Lid|Rock|Train|Scope|Ride|Globe|Bucket|Bees)$/.test(child.name)&&!child.isMesh)mergeByMaterial(child);
+    for(const child of C.g.children)if(/^anim(Mobile|Tile|Jump|Lid|Rock|Train|Scope|Ride|Globe|Bucket|Bees|Swing[LR]?)$/.test(child.name)&&!child.isMesh)mergeByMaterial(child);
     if(['secretcase','foldbed','playmat'].includes(f.builder)){
       const parts=[];
       C.g.traverse(a=>{if(/^anim(Leaf|Inner|Fold|Tower|Book)/.test(a.name))parts.push(a);});

@@ -430,7 +430,7 @@ export function attachDecor(H) {
         c.spin=1.5;return;
       case 'cook': cook(f); return;
       case 'wardrobe': import('../../ui/hud/workshop.js').then((m) => { if (H.panelOpen) return; H.panelOpen = 'workshop'; m.openWorkshop({ inPlay: true, onClose: () => { H.panelOpen = null; } }); }).catch(() => H.toast('The wardrobe is stuck')); return;
-      case 'bounce': if (p) { c.pulse=.38; if (p.bounce) p.bounce(f.id.includes('grav') ? 24 : 18); else if (p.vel) p.vel.y = 18; H.sfx('spring'); H.fx('star', _v.copy(ent.pos).setY(ent.pos.y + f.size[1]), { count: 6 }); } return;
+      case 'bounce': c.spring?.use();return;
       case 'daily': {
         if (!daily(key)) { H.toast('Nothing yet. Come back tomorrow'); return; }
         c.openT=1;

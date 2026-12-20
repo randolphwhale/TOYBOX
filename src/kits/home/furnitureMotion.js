@@ -34,6 +34,32 @@ export function furnitureMotion(H,ctx,ent,f,parts){
           if(minute!==time){clockDigits(a,time);minute=time;}
           break;
         }
+        case 'animSwingL':case 'animSwingR':case 'animSwing':{
+          const vine=a.name==='animSwing';
+          const hit=vine||c.left===(a.name==='animSwingL');
+          const length=Math.max(.1,(origin.y-.569)*(ent.scale?.y||1));
+          const time=c.t-(c.launchAt??-20);
+          const angle=calm||!hit||time>7?0:(vine?.117:.247)*Math.sin(time*Math.sqrt(9.81/length))*Math.exp(-.77*time);
+          a.rotation.x=angle;break;
+        }
+        case 'animManhole':
+          a.position.y=origin.y+(calm?0:.062*Math.sin(progress*PI));
+          break;
+        case 'animBatL':case 'animBatR':
+          a.rotation.z=calm?0:(a.name==='animBatL'?-1:1)*.066*Math.abs(Math.sin(progress*PI*2));
+          break;
+        case 'animTown':{
+          const wave=c.wave;
+          const travel=wave?Math.hypot(wave.x-origin.x,wave.z-origin.z)*.19:0;
+          const t=wave?c.t-wave.at-travel:-1;
+          if(!wave||t<=0||t>=.61||calm){a.scale.y=1;break;}
+          if(t<.175)a.scale.y=1-.849*Math.sin(t/.175*PI*.5);
+          else{
+            const elapsed=t-.175;
+            a.scale.y=1-.849*Math.sin((1-Math.min(1,elapsed/.435))*PI*.5)*Math.cos(elapsed*14)*Math.exp(-elapsed*10.9);
+          }
+          break;
+        }
         case 'animJump':case 'animPad':
           a.position.y=origin.y-(a.name==='animPad'?.069:.145)*Math.sin(progress*PI*3)*Math.exp(-progress*3.5);
           break;
@@ -94,7 +120,11 @@ export function furnitureMotion(H,ctx,ent,f,parts){
         case 'animCrystal':
           if(!calm)a.rotation.y+=speed*dt;break;
         case 'animBlink':
-          if(!calm)a.scale.y=1-.924*Math.pow(Math.max(0,Math.sin(c.t*1.733)),180);break;
+          {
+            const p=ctx.player,dx=ent.pos.x-p.pos.x,dz=ent.pos.z-p.pos.z;
+            const watching=dx*Math.sin(p.yaw||0)+dz*Math.cos(p.yaw||0)>Math.hypot(dx,dz)*.76;
+            a.scale.y=calm||watching?1:1-.924*Math.pow(Math.max(0,Math.sin(c.t*1.733)),138);break;
+          }
         case 'animRail':
           if(!calm)a.position.x=origin.x+Math.sin(c.t*1.439)*.376;
           break;
