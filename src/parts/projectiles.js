@@ -6,6 +6,7 @@ import { EnemyBase, fwd, yawOf, num } from './enemies_base.js';
 import { Shellby } from './enemies_ai.js';
 import { buildFireball, buildSeed, buildCannonball, buildShellby } from './enemies_models.js';
 import { buildSpikeSeed, buildBoomerang, buildIceball } from './enemies_models2.js';
+import { covered as shotCovered } from '../systems/projectileKit.js';
 
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
@@ -28,7 +29,40 @@ export class Projectile extends EnemyBase {
   }
   // World may set body.vel after construction: derive heading lazily
   start() { this.started = true; const v = this.body.vel; if (Math.hypot(v.x, v.z) > 0.01) this.yaw = yawOf(v.x, v.z); }
-  think(dt) { if (!this.started) this.start(); this.life -= dt; if (this.life <= 0) this.pop(); }
+  onReflected() {
+    // These originals use enemy thinkers. They must stop attacking through
+    // both their explicit proximity checks and ordinary player contacts.
+    this.fromPlayer=true;this.noContact=true;this.noSeparate=true;
+    this.contactDamage=0;this.noPhysics=false;this.hitSet=new Set();
+    this.returned=true;
+    if(this.thrower?.boom===this)this.thrower.lostBoomerang?.();
+    this.thrower=null;
+  }
+  onPlayerContact(...args) { if(!this.returned)super.onPlayerContact(...args); }
+  think(dt) {
+    if(!this.started)this.start();
+    this.life-=dt;
+    if(this.life<=0){this.pop();return true}
+    if(this.dying)return true;
+    if(!this.returned)return false;
+    const type=this.part.type,cannon=type==='proj_cannonball';
+    const kind=cannon?'shell':type==='proj_iceball'?'ice':type==='proj_boomerang'?'slash':'blunt';
+    const at=this.center(),vel=this.body.vel;
+    if(Math.hypot(vel.x,vel.z)>.01)this.yaw=yawOf(vel.x,vel.z);
+    for(const e of this.nearbyActors(this.body.radius+.4,at)){
+      if(e===this.owner||e.isProjectile||e._borrowed||e.ctrl?._borrowed||e.carriedBy||this.hitSet.has(e))continue;
+      if(shotCovered(this.ctx,at,e))continue;
+      this.hitSet.add(e);
+      const hit={kind,damage:1,...this.hitOverride,from:this.owner,projectile:this,
+        dir:vel.clone().setY(0).normalize(),pos:at.clone()};
+      e.onHit(hit,this.ctx);
+      this.ctx.aim?.markHit?.({kind:e.dead?'kill':'hit',pos:at.clone()});
+      this.fx('star',at,{count:5});
+      if(!cannon&&!(this.pierceLeft>0)){this.pop();break}
+      if(this.pierceLeft>0)this.pierceLeft--;
+    }
+    return true;
+  }
   pop() { this.die('poof'); }
   hitsPlayer(r) { const p = this.plr(); if (!p) return false; v1.copy(p.pos); v1.y += (p.height ?? 1.6) * 0.5; return v1.distanceTo(this.center()) < r + (p.radius ?? 0.4) + 0.15; }
   inWater() { const w = this.ctx.world; try { return !!w?.waterAt?.(this.center()); } catch (e) { return false; } }
@@ -36,13 +70,14 @@ export class Projectile extends EnemyBase {
 
 // ---------- player fireball: bounces along the ground ----------
 export class Fireball extends Projectile {
+  get reflectable(){return false}
   constructor(part, ctx) { super(part, ctx, { radius: 0.22, height: 0.44, gravity: 32, life: 3 }, 12); this.speed = 12; this.dir = new THREE.Vector3(); this.trailT = 0; }
   start() {
     super.start(); const v = this.body.vel; const h = Math.hypot(v.x, v.z);
     if (h > 0.01) { this.dir.set(v.x / h, 0, v.z / h); this.speed = Math.max(8, h); } else fwd(this.yaw, this.dir);
   }
   think(dt) {
-    super.think(dt); if (this.dying) return;
+    if(super.think(dt))return;
     this.body.vel.x = this.dir.x * this.speed; this.body.vel.z = this.dir.z * this.speed;
     for (const e of this.nearbyActors(this.body.radius + 0.5, this.center())) {
       if (e.isProjectile || e === this.owner) continue;
@@ -65,13 +100,13 @@ export class Fireball extends Projectile {
 export class Seed extends Projectile {
   constructor(part, ctx) { super(part, ctx, { radius: 0.16, height: 0.3, gravity: 0, life: 4, stepHeight: 0.01 }, 9); this.gravity = num(this.props.gravity, 0); }
   think(dt) {
-    super.think(dt); if (this.dying) return;
+    if(super.think(dt))return;
     if (this.hitsPlayer(0.18)) this.hitPlayer();
   }
   hitPlayer() { const p = this.plr(); if (p && !p.invincible) this.hurtPlayer(1, 0.8); this.pop(); }
   afterPhysics(dt) { if (this.wallHit(dt) || (this.body.grounded && this.t > 0.05)) this.pop(); }
   pop() { if (this.dying) return; this.fx('debris', this.center(), { count: 6, color: 0x8a5a2e, speed: 3 }); this.sfx('break', { pitch: 1.8, volume: 0.4 }); this.die('poof'); }
-  onPlayerContact(player) { if (!this.dying) this.hitPlayer(); }
+  onPlayerContact(player) { if (!this.dying&&!this.returned) this.hitPlayer(); }
   onHit() { this.pop(); }
   animate(dt) { this.rig.spin.rotation.z += dt * 12; }
 }
@@ -80,7 +115,7 @@ export class Seed extends Projectile {
 export class Cannonball extends Projectile {
   constructor(part, ctx) { super(part, ctx, { radius: 0.5, height: 1.0, gravity: 0, life: 8, stepHeight: 0.02 }, 8); this.gravity = num(this.props.gravity, 0); this.smokeT = 0; }
   think(dt) {
-    super.think(dt); if (this.dying) return;
+    if(super.think(dt))return;
     const v = this.body.vel; if (Math.hypot(v.x, v.z) > 0.1) this.yaw = yawOf(v.x, v.z);
     for (const e of this.nearbyActors(this.body.radius + 0.5, this.center())) { if (e.isProjectile || e === this.owner) continue; e.onHit({ kind: 'shell', from: this, dir: v.clone().setY(0).normalize() }, this.ctx); }
     if (this.hitsPlayer(0.45)) { const p = this.plr(); if (p?.invincible) this.die('launch', { from: p }); else this.hurtPlayer(1, 1.5); }
@@ -89,7 +124,7 @@ export class Cannonball extends Projectile {
   afterPhysics(dt) { if (this.wallHit(dt)) this.pop(); }
   pop() { if (this.dying) return; this.fx('smoke', this.center(), { count: 12, speed: 3 }); this.fx('debris', this.center(), { count: 8, color: 0x2b2b3a }); this.sfx('explode', { pitch: 1.3, volume: 0.6 }); this.shake(0.2, 150); this.die('poof'); }
   onPlayerContact(player, contact) {
-    if (this.dying) return;
+    if (this.dying||this.returned) return;
     if (player?.invincible) return this.die('launch', { from: player });
     if (contact?.kind === 'stomp') { this.bouncePlayer(11); this.sfx('stomp'); this.die('launch', { from: player }); return; }
     this.hurtPlayer(1, 1.5);
@@ -100,13 +135,15 @@ export class Cannonball extends Projectile {
 
 // ---------- spike seed (dropped by Nimbo): falls, sprouts into a short-lived spiky hazard ----------
 export class SpikeSeed extends Projectile {
+  get reflectable(){return this.mode==='fall'}
   constructor(part, ctx) { super(part, ctx, { radius: 0.24, height: 0.5, gravity: 26, life: 9, stepHeight: 0.02 }, 0); this.contactDamage = 1; this.mode = 'fall'; this.sproutT = num(this.props.sprout, 3); }
   think(dt) {
-    super.think(dt); if (this.dying) return;
+    if(super.think(dt))return;
     if (this.mode === 'fall') { this.stopH(dt, 2); if (this.t > 0.05 && Math.random() < dt * 20) this.fx('sparkle', this.center(), { count: 1, color: 0xb5e86a, size: 0.4 }); }
     else { this.stopH(dt, 60); if (this.stateT > this.sproutT) { this.fx('poof', this.center(), { count: 6, color: 0xb5e86a }); this.die('poof'); } }
   }
-  afterPhysics() {
+  afterPhysics(dt) {
+    if(this.returned){if(this.body.grounded||this.wallHit(dt))this.pop();return}
     if (this.mode === 'fall' && this.body.grounded) { this.mode = 'sprout'; this.setState('sprout'); this.poke(-1.4); this.sfx('land', { pitch: 1.8, volume: 0.4 }); this.fx('dust', this.pos, { count: 4 }); this.rig.spikes.scale.setScalar(1.4); }
     if (this.inWater()) { this.fx('splash', this.center(), { count: 4 }); this.die('poof'); }
   }
@@ -135,6 +172,7 @@ export class Boomerang extends Projectile {
   }
   drop() { if (this.lost || this.dying) return; this.lost = true; this.noPhysics = false; this.gravity = 25; this.body.vel.set(this.dir.x * 3, 2, this.dir.z * 3); }
   think(dt) {
+    if(this.returned)return super.think(dt);
     if (!this.started) this.start();
     this.life -= dt; if (this.life <= 0) return this.pop();
     this.whirT -= dt; if (this.whirT <= 0) { this.whirT = 0.22; this.sfx('whoosh', { pitch: 1.8, volume: 0.25 }); }
@@ -152,7 +190,7 @@ export class Boomerang extends Projectile {
       this.dead = true; this._removed = true; this.destroy(); // caught: vanish silently
     }
   }
-  afterPhysics() { if (this.lost && this.inWater()) this.pop(); }
+  afterPhysics(dt) { if ((this.returned&&this.wallHit(dt))||(this.lost&&this.inWater())) this.pop(); }
   onStomp() { this.hurtPlayer(1, 1); this.bouncePlayer(10); }
   onTouch() { this.hurtPlayer(1, 1); }
   onHit(hit) { const k = hit?.kind; if (k === 'fire' || k === 'star' || k === 'explosion' || k === 'pound') this.drop(); }
@@ -164,7 +202,7 @@ export class Boomerang extends Projectile {
 export class Iceball extends Projectile {
   constructor(part, ctx) { super(part, ctx, { radius: 0.45, height: 0.9, gravity: 25, life: 5, stepHeight: 0.02 }, 6); this.contactDamage = 1; this.spinV = new THREE.Vector3(rnd(-6, 6), rnd(-3, 3), rnd(-6, 6)); }
   think(dt) {
-    super.think(dt); if (this.dying) return;
+    if(super.think(dt))return;
     if (this.hitsPlayer(0.4)) { this.hurtPlayer(1, 1.2); this.pop(); return; }
     if (Math.random() < dt * 20) this.fx('sparkle', this.center(), { count: 1, color: 0xccf4ff, size: 0.5 });
   }
@@ -172,11 +210,11 @@ export class Iceball extends Projectile {
   pop() {
     if (this.dying) return;
     const c = this.center(); this.fx('debris', c, { count: 14, color: 0xc8f0ff, speed: 5 }); this.fx('poof', c, { count: 8, color: 0xffffff }); this.sfx('break', { pitch: 0.9 }); this.shake(0.15, 120);
-    const p = this.plr(); if (p && p.pos.distanceTo(this.pos) < 1.5 && Math.abs(p.pos.y - this.pos.y) < 1.2) this.hurtPlayer(1, 1);
+    const p = this.plr(); if (!this.returned&&p && p.pos.distanceTo(this.pos) < 1.5 && Math.abs(p.pos.y - this.pos.y) < 1.2) this.hurtPlayer(1, 1);
     this.die('poof');
   }
   onPlayerContact(player, contact) {
-    if (this.dying) return;
+    if (this.dying||this.returned) return;
     if (player?.invincible) return this.pop();
     if (contact?.kind === 'stomp') { this.bouncePlayer(11); this.sfx('stomp'); this.die('launch', { from: player }); return; }
     this.hurtPlayer(1, 1.2); this.pop();

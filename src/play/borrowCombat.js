@@ -66,12 +66,10 @@ export function parry(h,aim){
  for(const shot of list){
   if(!clearLine(h,pos,shot))continue;
   const mag=Math.max(18,shot.body.vel.length());
-  shot.body.vel.copy(aim).multiplyScalar(mag);
-  shot.owner=p;shot.fromPlayerShot=true;
+  if(!c.combat?.reflect?.(shot,p,aim.clone().multiplyScalar(mag)))continue;
   // Reflected rounds start inside the protector. They must not immediately
   // damage their host or curve back toward it when homing.
-  shot.spawner=e;shot.hitSet?.clear();shot.life=Math.max(1,shot.life||0);
-  c.audio?.play?.('clang',{pos:e.pos});
+  shot.spawner=e;
   h.contactAt=c.time;
  }
 }

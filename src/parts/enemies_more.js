@@ -230,7 +230,7 @@ export class Rangler extends EnemyBase {
   think(dt) {
     this.stopH(dt, 30);
     const p = this.plr(); const d = this.toPlayer(v1); const inRange = p && d < this.range && Math.abs(this.playerDY()) < 4;
-    if (this.boom && (this.boom.alive === false || this.boom.dying)) this.boom = null;
+    if (this.boom && (this.boom.alive === false || this.boom.dying)) this.lostBoomerang();
     switch (this.state) {
       case 'idle':
         if (inRange) this.turnToPlayer(4, dt); else this.turnToward(this.homeYaw, 1.5, dt);
@@ -253,7 +253,8 @@ export class Rangler extends EnemyBase {
     if (e && e.launch) { e.launch(this, fwd(this.yaw).clone(), R); this.boom = e; this.rig.held.visible = false; }
     this.setState('throw'); this.sfx('whoosh', { pitch: 1.1 }); this.poke(0.6);
   }
-  catchBoomerang() { this.boom = null; this.rig.held.visible = true; this.cd = this.interval; this.sfx('ui', { pitch: 1.6, volume: 0.4 }); this.poke(-0.5); }
+  lostBoomerang() { this.boom = null; this.rig.held.visible = true; this.cd = this.interval; }
+  catchBoomerang() { this.lostBoomerang(); this.sfx('ui', { pitch: 1.6, volume: 0.4 }); this.poke(-0.5); }
   onDeath() { if (this.boom?.drop) this.boom.drop(); this.boom = null; }
   animate(dt) {
     const r = this.rig;

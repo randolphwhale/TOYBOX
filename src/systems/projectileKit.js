@@ -37,7 +37,7 @@ const _toBody=new THREE.Vector3(),_up=new THREE.Vector3();
 // line to the nearest point on the receiver's axis, including when their
 // feet and the projectile obey different gravity fields. Deliberate
 // tunnelling remains a projectile travel rule above the contact test.
-function covered(ctx,center,actor){
+export function covered(ctx,center,actor){
   const h=actor.body?.height??actor.height??1;
   bodyPoint(ctx,actor,0,_toBody).sub(center);
   fromBody(ctx,actor,_up.set(0,1,0));
