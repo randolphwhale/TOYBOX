@@ -13,6 +13,23 @@ const hex = (c) => '#' + ((c ?? 0xc48a52) >>> 0).toString(16).padStart(6, '0');
 const WHEN = { any: 'any time', dawn: 'at dawn', day: 'by day', dusk: 'at dusk', night: 'at night' };
 const WXL = { any: '', clear: ', clear skies', rain: ', in rain', storm: ', in storms', snow: ', in snow', fog: ', in fog' };
 const CSS = `
+.hm-keys{position:relative;margin:4px 0 10px;height:clamp(115px,25vh,186px);border:7px solid #53372e;border-top:12px solid #7b423b;background:#352932;border-radius:11px}
+.hm-keys .hm-pkey{position:absolute;top:0;display:flex;align-items:end;justify-content:center;width:12.5%;height:100%;font:800 13px system-ui;background:#fff9e9;color:#4e4037;border:1px solid #64504d;border-radius:0 0 6px 6px;box-shadow:inset 0 -7px #e4d4b8;cursor:pointer;padding:0 0 13px}
+.hm-keys .ebony{width:8%;height:62%;background:#362f41;color:#ffeab8;box-shadow:inset 0 -7px #211723;z-index:2}
+.hm-keys button.hm-pkey.struck{background:#f2b65b;color:#432032;box-shadow:inset 0 -2px #965433}
+.hm-keys button.hm-pkey:hover{background:#c1e3cb;color:#315542}
+.hm-keys button.hm-pkey.tb-navfocus{outline:4px solid #23a68e;outline-offset:-5px}
+.hm-pcontrols{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.hm-pcontrols button{padding:7px 14px;border-radius:10px;border:0;background:#dbc7a6;color:#54342c;font:800 13px system-ui;cursor:pointer}
+.hm-pcontrols button:hover{background:#f2b65b}
+.hm-pcontrols .track{margin-left:auto;color:white;background:#176256}
+.hm-pcontrols button.record{background:#ad352b;color:white}
+.hm-pcontrols button:disabled{opacity:.5;cursor:default}
+.hm-pcontrols small{margin-left:auto}
+.hm-phrase{padding:9px 13px;line-height:1.65;background:#f1e7d3;border-radius:10px;margin:11px 0}
+.hm-phrase div{word-spacing:.23em}
+.hm-pnote{color:#953124}
+
 .hm-back{position:fixed;inset:0;background:#2a1a1055;display:flex;align-items:center;justify-content:center;z-index:60;pointer-events:auto;font:600 14px/1.3 system-ui,sans-serif;color:#4a3020}
 .hm-pn{width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;background:#fff8ea;border:3px solid #c48a52;border-radius:20px;box-shadow:0 12px 40px #0006;overflow:hidden}
 .hm-pn .hh{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f2e2c4;border-bottom:2px solid #e2cba4}
@@ -86,14 +103,73 @@ export function attachHomePanels(H) {
       const t = e.target.closest('button'); if (!t || t.disabled) return;
       if (t.dataset.tab) { api.setTab(t.dataset.tab); return; }
       try { o.click?.(t.dataset.a, t.dataset.v, api, t); } catch (err) { console.error('[home panel]', err); }
-      if (!closed) api.render();
+      if(!closed){
+        api.render();
+        if(o.live){
+          const next=[...pn.querySelectorAll('button')].find(el=>el.dataset.a===t.dataset.a&&el.dataset.v===t.dataset.v);
+          if(next&&!next.disabled)nav?.focus(next,false);
+        }
+      }
     });
     H.panelOpen = name; P.open = api; api.render();
     const tabStep = o.tabs ? (dir) => { const i = o.tabs.findIndex(([id]) => id === tab); const n = o.tabs.length; api.setTab(o.tabs[(i + dir + n) % n][0]); } : null;
-    nav = domNav(back, { id: 'home-' + name, pause: true, selector: '.hm-pn button', onBack: () => api.close(), onTab: tabStep, start: () => pn.querySelector('.bd button:not(:disabled)') || pn.querySelector('button') });
+    nav = domNav(back, { id: 'home-' + name, pause: !o.live, selector: '.hm-pn button', onBack: () => api.close(), onTab: tabStep, start: () => pn.querySelector('.bd button:not(:disabled)') || pn.querySelector('button') });
     return api;
   }
   P.closeAll = () => { try { P.open?.close(); } catch (e) {} };
+
+
+  // One octave of black and white keys with a three-octave range. The
+  // panel stays live so the player's notes can accompany the room music.
+  P.piano=c=>{
+    let octave=4,last='',armed=false;
+    const keyName=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((n%12)+12)%12]+(4+Math.floor(n/12));
+    const keyboard=()=>Array.from({length:13},(_,n)=>{
+      const black=[1,3,6,8,10].includes(n);
+      const p=12*(octave-4)+n;
+      const x=[0,.68,1,1.68,2,3,3.68,4,4.68,5,5.68,6,7][n]*12.5;
+      return `<button data-a="key" data-v="${n}" aria-label="${keyName(p)}" style="left:${x}%" class="hm-pkey ${black?'ebony':'ivory'} ${last===p?'struck':''}">${keyName(p)}</button>`;
+    }).join('');
+    function edit(step){
+      if(!armed)return;
+      if(c.phrase.length<16)c.phrase.push(step);
+      if(c.phrase.length===16)armed=false;
+      c.savePhrase();
+    }
+    return open('piano',{
+      live:true,
+      title:c.f.label,
+      right:()=>esc(c.score?.name||'House tune'),
+      body:()=>{
+        const phrase=c.phrase.map(i=>i===null?'—':keyName(i));
+        const fallback=c.score?.missing?'The saved song is missing. The music-box tune is available instead.':
+          c.music&&c.score?.id&&!c.songKey?'The song is unavailable. Playing the music-box tune.':'';
+        return `<div class="hm-keys">${keyboard()}</div>
+          <div class="hm-pcontrols"><button data-a="down" ${octave===3?'disabled':''}>Lower</button>
+            <strong>Octave ${octave}</strong><button data-a="up" ${octave===5?'disabled':''}>Higher</button>
+            <button data-a="track" class="track">${c.music?'Stop song':'Play song'}</button>
+            <button data-a="close">Done</button></div>
+          ${fallback?`<p class="hm-pnote">${fallback}</p>`:''}
+          <div class="hm-phrase"><strong>${armed?'Recording':'My phrase'} · ${phrase.length} / 16</strong>
+            <div>${phrase.join('  ')||'Record a few notes, then repeat them over the song.'}</div></div>
+          <div class="hm-pcontrols"><button data-a="record" class="${armed?'record':''}" ${phrase.length>=16?'disabled':''}>${armed?'Stop recording':'Record'}</button>
+            <button data-a="rest" ${armed?'':'disabled'}>Rest</button>
+            <button data-a="undo" ${phrase.length?'':'disabled'}>Undo note</button>
+            <button data-a="loop" ${phrase.length?'':'disabled'}>${c.loop?'Stop loop':'Repeat'}</button>
+            <small>${c.record?'Saved with this piano':'Kept for this visit'}</small></div>`;
+      },
+      click(a,v,api){
+        if(a==='key'){last=(octave-4)*12+Number(v);c.note(last);edit(last);}
+        else if(a==='up'||a==='down'){octave+=a==='up'?1:-1;last='';}
+        else if(a==='record'){armed=!armed;}
+        else if(a==='rest')edit(null);
+        else if(a==='undo'){c.phrase.pop();c.savePhrase();if(!c.phrase.length)c.loop=false;}
+        else if(a==='loop'){c.loop=!c.loop;c.beat=0;c.nextKey=c.t;armed=false;}
+        else if(a==='track')c.toggle();
+        else if(a==='close')api.close();
+      },
+    });
+  };
 
   // ================================================================== shop
   P.shop = (c) => open('shop', {

@@ -168,8 +168,8 @@ export function install(ctx, world) {
       try { H.decor?.update(dt); } catch (e) { console.error('[home decor]', e); }
       for (const c of H.ctl.values()) if (c.tick) { try { c.tick(dt); } catch (e) { console.error('[home tick ' + c.kind + ']', e); c.tick = null; } }
       const inp = ctx.input;
-      H.near = pickInteract();
-      if (H.near && inp?.action?.pressed && !(ctx._npcHub?.near) && !ctx._npcHub?.panel) {
+      H.near = H.decor?.seat?.c || pickInteract();
+      if (H.near && inp?.action?.pressed && (H.decor?.seat||!ctx._npcHub?.near) && !ctx._npcHub?.panel) {
         inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false;
         try { H.near.interact.act(); if (H.busy() || decorBusy(ctx)) H.near=null; } catch (e) { console.error('[home interact]', e); }
       }

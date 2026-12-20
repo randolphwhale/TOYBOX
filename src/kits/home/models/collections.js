@@ -1,3 +1,4 @@
+import { hero } from './bakery.js';
 // Tiny marquetry patterns. One extrusion per horizontal run; merged by
 // material along with the timber, turned legs and brasswork of the host.
 const glyphs={
@@ -11,6 +12,7 @@ const glyphs={
  pie:'.w.w./...../.oyo./yoyoy/.bbb.',loaf:'...../.ooo./oyoyo/ooooo/.bbb.',flour:'.ooo./..b../.www./wwyww/wwwww',rack:'.w.w./.wcwc/.wcwc/bbbbb/.b.b.',honey:'..y../.bbb./.yyy./ywwwy/.yyy.',crate:'.rgro/rorgr/bbbbb/bbobb/bbbbb',mail:'...../rrrrr/wrwrw/wwrww/wwwww',pretzel:'.o.o./o.o.o/ooooo/.o.o./..o..'
 };
 export function collection(C,f){
+  if(hero(C,f))return;
   const {W,H,D,S,k,g}=C, wood=S.wood, dark=S.wood2, gold=0xe5ac43, ivory=0xfff4d7, a=S.acc;
   const B=C.box,T=C.cyl;
   function motif(x,y,z,w,h=w,depth=.04,parent=g){
@@ -89,14 +91,9 @@ export function collection(C,f){
     case 'mailbox':
       T(.12,.12,.86,dark);T(.24,.3,.11,wood);B(W,.60,D,a,0,.86,0);B(.6,.07,.03,dark,0,1.32,.317);motif(0,.91,.318,.34);break;
     case 'record':
-      if(f.model==='piano'){
-        feet(.75);B(W,.33,.85,0x372633,0,.75,-.12);B(W,.1,.28,dark,0,.75,.39);
-        for(let j=-8;j<=8;j++){B(.085,.055,.26,ivory,j*.09,.84,.39);if(j%3)B(.04,.05,.135,0x291e2a,j*.09+.046,.89,.34);}
-        const lid=B(1.45,.09,.81,0x372633,0,1.37,-.12);lid.rotation.z=.53;B(.055,.67,.055,gold,.44,1,-.15);
-      }else{
         B(W,.17,D,dark);for(const j of [-1,1]){B(.27,2,D,wood,j*.65,.15,0);for(const y of [.6,1.45])disc(j*.65,y,.5,.125,0x303337);}
         B(W,.1,D,gold,0,2.08,0);framed(0,1.1,-.25,.85,.89);B(1,.17,.65,wood,0,.74,0);T(.28,.28,.05,dark,0,.91,0);
-      }break;
+      break;
     case 'shelf':case 'cupboard':
       B(W,H,.09,dark,0,0,-.27);
       for(const j of [-1,1])B(.09,H,D,wood,j*(W/2-.045),0,0);

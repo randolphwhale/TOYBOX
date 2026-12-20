@@ -440,7 +440,16 @@ const FURN_DEFS = FURNITURE.map((f) => ({
   props: {
     solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
     variant: S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'),
-    ...(f.verb === 'music' ? { song:T('Song', '', 'Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.') } : {}),
+    ...(f.verb==='music'?{
+      song:T('Song','','Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.'),
+      speaker:S('Playback',['level','local'],'level','Level replaces the background tune. Local keeps the level music running and fades with distance and walls.'),
+      speakerRange:{...N('Hearing range (m)',8,2,45,.5,'Full volume near the instrument, silent beyond this distance.'),showIf:p=>p.props?.speaker==='local'},
+      autoplay:{...BO('Play when nearby',false,'Start the local speaker on the first visit. The player can turn it off.'),showIf:p=>p.props?.speaker==='local'},
+      ...(f.id==='luxury_piano'||f.builder==='piano'?{keyboard:BO('Playable keyboard',true,'Open the keys on use, or switch the saved song directly.')}:{})
+    }:{}),
+    ...(f.form==='stand'&&(f.model==='pie'||f.model==='loaf')?{
+      recipe:T('Daily special',f.model==='pie'?'cake':'toast','Choose cake, toast, honey or meal. Unknown recipes serve the house special.')
+    }:{}),
     ...(f.verb === 'light' ? { lit: BO('Lit', true, 'Initial state for manual lamps'),
       lightMode:S('Switch',['manual','after sunset','daytime','nearby','channel'],'manual','Automatic lamps follow the level clock, player or signal.'),
       lightChannel:{type:'channel',label:'Light channel',tip:'Keep the lamp lit while this channel is on.',default:'A',showIf:p=>p.props?.lightMode==='channel'},
