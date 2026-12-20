@@ -1,0 +1,59 @@
+PASS down/ladder/still step 0.127 rebuilds 0
+PASS down/ladder/deck step 0.127 rebuilds 26
+PASS down/ladder/grip step 0.127 rebuilds 26
+PASS down/climb_net/still step 0.128 rebuilds 0
+PASS down/climb_net/deck step 0.128 rebuilds 26
+PASS down/climb_net/grip step 0.129 rebuilds 26
+PASS down/climb_pole/still step 0.139 rebuilds 0
+PASS down/climb_pole/grip step 0.139 rebuilds 51
+PASS down/edge/still step 0.174 rebuilds 0
+PASS down/edge/deck step 0.174 rebuilds 38
+PASS up/ladder/still step 0.127 rebuilds 26
+PASS up/ladder/deck step 0.127 rebuilds 52
+PASS up/climb_net/still step 0.128 rebuilds 26
+PASS up/climb_net/deck step 0.128 rebuilds 52
+PASS up/climb_pole/still step 0.139 rebuilds 51
+PASS up/edge/still step 0.174 rebuilds 0
+PASS up/edge/deck step 0.174 rebuilds 38
+PASS left/ladder/still step 0.127 rebuilds 26
+PASS left/ladder/deck step 0.127 rebuilds 52
+PASS left/climb_net/still step 0.128 rebuilds 26
+PASS left/climb_net/deck step 0.128 rebuilds 52
+left/climb_pole/still 1 fall [ -0.04999999999999938, 0.9865666666666625, -2 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] undefined
+left/climb_pole/still 11 land [ -0.049999999999998004, 5.55805401702969e-15, -2 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] undefined
+left/climb_pole/still 16 idle [ -0.04999999999999717, 5.5441762292218755e-15, -2 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] undefined
+left/climb_pole/still 25 idle [ -0.04999999999999566, 5.55805401702969e-15, -2 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] undefined
+left/climb_pole/still 46 run [ -0.04999999999999215, 5.5441762292218755e-15, -1.9875 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] undefined
+left/climb_pole/still 50 run [ -0.04999999999999147, 5.5441762292218755e-15, -1.7708333333333335 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] undefined
+left/climb_pole/still 57 pole [ -0.04999999999999029, 5.537237335317968e-15, -0.9375000000000002 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] pole
+left/climb_pole/still 75 pole [ -0.02662882145807044, 0.9000000000000042, -0.4992904023389136 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] pole
+left/climb_pole/still 100 pole [ -0.02662882145807055, 2.149999999999997, -0.4992904023389136 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] pole
+left/climb_pole/still 125 pole [ -0.02662882145807055, 3.3999999999999906, -0.4992904023389136 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] pole
+left/climb_pole/still 127 climbUp [ -0.026628821458070995, 3.49999999999999, -0.4992904023389136 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] pole
+left/climb_pole/still 150 climbUp [ -0.0028858598952155035, 5.011336314677755, -0.054109873035302125 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] pole
+left/climb_pole/still 153 polePerch [ 0, 4.999999999999989, 0 ] [ 0, 0, -0.7071067811865475, 0.7071067811865475 ] pole
+PASS left/climb_pole/still step 0.139 rebuilds 51
+PASS left/edge/still step 0.174 rebuilds 0
+PASS left/edge/deck step 0.174 rebuilds 38
+PASS right/ladder/still step 0.127 rebuilds 26
+PASS right/ladder/deck step 0.127 rebuilds 52
+PASS right/climb_net/still step 0.128 rebuilds 26
+PASS right/climb_net/deck step 0.128 rebuilds 52
+PASS right/climb_pole/still step 0.139 rebuilds 51
+PASS right/edge/still step 0.174 rebuilds 0
+PASS right/edge/deck step 0.174 rebuilds 38
+PASS front/ladder/still step 0.127 rebuilds 27
+PASS front/ladder/deck step 0.127 rebuilds 54
+PASS front/climb_net/still step 0.128 rebuilds 27
+PASS front/climb_net/deck step 0.128 rebuilds 54
+PASS front/climb_pole/still step 0.139 rebuilds 49
+PASS front/edge/still step 0.174 rebuilds 0
+PASS front/edge/deck step 0.174 rebuilds 38
+PASS back/ladder/still step 0.127 rebuilds 26
+PASS back/ladder/deck step 0.127 rebuilds 52
+PASS back/climb_net/still step 0.128 rebuilds 26
+PASS back/climb_net/deck step 0.128 rebuilds 52
+PASS back/climb_pole/still step 0.139 rebuilds 51
+PASS back/edge/still step 0.174 rebuilds 0
+PASS back/edge/deck step 0.174 rebuilds 38
+Oriented grips 45 passed 0 failed

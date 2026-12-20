@@ -1,0 +1,48 @@
+  PASS show: subtitle + phases (sorted, out-of-range dropped)
+  PASS update down: hit
+  PASS update up: heal
+  PASS no event when nothing changed
+  PASS hp 0: defeated
+  PASS hide
+  PASS auto-track: label, subtitle, phases
+  PASS auto-track: boss down -> defeated
+  PASS auto-track: hides 1.2 s after the boss falls
+  PASS six regions, each documented
+  PASS slot names unique (55)
+  PASS no touch-era pause button slot
+  PASS core slot 'top' is a region member
+  PASS core slot 'timer' is a region member
+  PASS core slot 'rtimers' is a region member
+  PASS core slot 'boss' is a region member
+  PASS core slot 'knack' is a region member
+  PASS core slot 'toasts' is a region member
+  PASS core slot 'pu' is a region member
+  PASS core slot 'right' is a region member
+  PASS core slot 'spells' is a region member
+  PASS core slot 'meters' is a region member
+  PASS core slot 'air' is a region member
+  PASS core slot 'controls' is a region member
+  PASS core slot 'hints' is a region member
+  PASS core slot 'tab' is a region member
+  PASS core slot 'weapon' is a region member
+  PASS register: new member stacks ahead of the toasts
+  PASS register {before}
+  PASS unregister
+  PASS unknown region is ignored
+  PASS knack how-to covers every move (20)
+  PASS how-to tokens are all known actions
+  PASS HUD token template expands: {menu:menuUp}{menu:menuDown} Choose
+  PASS HUD token template expands: {menu:confirm} OK
+  PASS HUD token template expands: {global:backToEditor} Editor
+  PASS HUD token template expands: {global:pause} Pause and all keys
+  PASS src/ui/Hud.js: no literal key prompts
+  PASS src/ui/hud/extras.js: no literal key prompts
+  PASS src/ui/hud/rules.js: no literal key prompts
+  PASS src/ui/hud/bossbar.js: no literal key prompts
+  PASS src/ui/hud/layout.js: no literal key prompts
+  PASS src/ui/hud/dogfight.js: no literal key prompts
+  PASS src/ui/hud/volley.js: no literal key prompts
+  PASS src/ui/hud/pals.js: no literal key prompts
+  PASS src/play/bossBar.js: no literal key prompts
+
+[v2_hud.test] PASS: 46 passed, 0 failed

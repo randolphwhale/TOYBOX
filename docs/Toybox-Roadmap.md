@@ -1,5 +1,20 @@
 # Toybox Builder • Overhaul roadmap
 
+## Build 40 • 20 December 2026 • Climbing, gravity, view changes and game rules
+
+Stages 1 and 2 continue. The [checkpoint record](qa/release/build40/README.md) distinguishes simulator, transfer, browser and visual evidence. The Build 39 archive remains the reference for earlier levels and defaults.
+
+- Reworked grip controls, entry, pull-ups, pole caps, reversals, ledge catches and vaults. [Signal Hill and the climbing record](qa/release/build40/climbing/README.md) cover four update rates, remapped buttons, both sides of a net and changes in gravity. The white jump ribbon and weapon trails now use the final posed attachment in world space. A Harbour Moon triple jump reproduced the gap with identical jumps and coin pickups before and after. Continue checking animated extremities, mobile supports and camera clearance.
+- [Sunny Side Up](qa/release/build40/world1/README.md) now restores input on campaign replay and separates boss tracking from reading. Recheck transitions with commands from multiple owners, especially pauses, focus changes, editor play, host transfers and moving supports. Preserve long holds on keyboards that stop repeating when another key is pressed.
+- Reworked NPC stepping, sign framing, terrain bevel materials and the hang clearance in [Clover Common](qa/release/build40/topiary/README.md). Check more poses at oblique viewing angles and around moving geometry.
+- The original terrain test reports 17 over-budget meshes on both Build 39 and Build 40. Prioritise the actual geometry, scale fidelity and picks alongside Polygon Studio. Do not raise the ceiling or drop landable components.
+- Made the 2D return marker use the destination gravity frame and check the rider, mount and cargo together. Added opt-in heading and mount settings, moving-door checks, area and forced-camera tests, Orchard Post and a revised Hidden Bend. Continue with complex moving joins, pipe exits and large possessed actors.
+- Reworked transport on turning supports and probes at seams, patrols, field entries, held props and sight lines. [Tumbling Ferry and the motion tests](qa/release/build40/gravity/README.md) cover rigid assemblies. Separate moving joints, shape changes and arbitrary routes remain open.
+- Ran [directed contact and ride tests](qa/release/build40/special/README.md) for the 27 entries from Build 38 and checked the three early dismounts. Keep testing attack windows, visibility, timing and scale across the catalogue. Registry names and four-second approaches cannot establish safety.
+- Addressed the Ringmaster glancing landing and Power Spiral atmosphere, node placement and climb. Check all boss phases, assists, summons and intended counterplay with ordinary inputs. A short winning route can still bypass entire attack patterns.
+- Made the move picker, coaching and rule events agree across all 20 hero moves. Preserved existing wildcard counts. Fixed circuit start routing and selectable kart grids. Continue the remaining game rules audit across starting equipment, spells, RPG, companions, economy, damage and difficulty.
+- Next system passes cover Polygon Studio, possession, story, transparent pipes, equipment, calendar, village, music and Home. Keep the Build 35 mission-editor decision open. Continue original content, feedback, keyboard-only and remapped controls throughout. The Stage 3 overhaul, inventory freeze, full validation, balance and performance work below remain active requirements.
+
 ## Build 39 • Ribbon Moon visual regression
 
 Keep the new mesh and model measurements in gravity regression. Previous tests of grounded state alone missed the visual error on the figure eight. Include actor placement, mounted seats and idle recovery when modifying rendering, along with the earlier movement and attack checks. See docs/qa/release/build39. The Stage 2 and special-piece priorities below remain open.

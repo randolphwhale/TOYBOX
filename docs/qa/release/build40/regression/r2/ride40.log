@@ -1,0 +1,125 @@
+PASS cloud_cw_barometer_bobber sphere ride-cycle foot ride=255/261 first=6 travel=2.914 deckError=0 radiusError=0
+PASS cloud_cw_barometer_bobber cylinder ride-cycle foot ride=255/261 first=6 travel=2.914 deckError=0 radiusError=0
+PASS fern_cw_dragonfly sphere ride-cycle foot ride=333/339 first=6 travel=5.316 deckError=0.005 radiusError=0
+PASS fern_cw_dragonfly cylinder ride-cycle foot ride=333/339 first=6 travel=5.316 deckError=0.005 radiusError=0
+PASS fern_cw_snapjaw sphere ride-cycle foot ride=251/258 first=7 travel=5.243 deckError=0.006 radiusError=0.05
+PASS fern_cw_snapjaw cylinder ride-cycle foot ride=251/258 first=7 travel=5.243 deckError=0.006 radiusError=0.05
+PASS gulch_cw_freight_beetle sphere ride-cycle foot ride=332/339 first=7 travel=5.48 deckError=0.006 radiusError=0
+PASS gulch_cw_freight_beetle cylinder ride-cycle foot ride=332/339 first=7 travel=5.48 deckError=0.006 radiusError=0
+PASS meadow_cw_bumblebarge sphere ride-cycle foot ride=332/339 first=7 travel=5.67 deckError=0.006 radiusError=0
+PASS meadow_cw_bumblebarge cylinder ride-cycle foot ride=332/339 first=7 travel=5.669 deckError=0.006 radiusError=0
+PASS tide_reef_ray sphere ride-cycle foot ride=254/261 first=7 travel=5.155 deckError=0.006 radiusError=0
+PASS tide_reef_ray cylinder ride-cycle foot ride=254/261 first=7 travel=5.155 deckError=0.006 radiusError=0
+PASS cw_dozer sphere ride-cycle foot ride=394/401 first=7 travel=4.886 deckError=0.006 radiusError=0
+PASS cw_dozer cylinder ride-cycle foot ride=394/401 first=7 travel=4.886 deckError=0.006 radiusError=0
+PASS frost_curling_penguin sphere ride-cycle foot ride=332/339 first=7 travel=5.965 deckError=0.004 radiusError=0
+PASS frost_curling_penguin cylinder ride-cycle foot ride=332/339 first=7 travel=5.965 deckError=0.006 radiusError=0
+PASS carni_cw_steamroller sphere ride-cycle foot ride=194/201 first=7 travel=6.394 deckError=0.014 radiusError=0
+PASS carni_cw_steamroller cylinder ride-cycle foot ride=194/201 first=7 travel=6.393 deckError=0.014 radiusError=0
+PASS cloud_cw_barometer_bobber sphere pressure foot rise=2
+PASS cloud_cw_barometer_bobber cylinder pressure foot rise=2
+PASS meadow_cw_bumblebarge sphere sag-recovery foot sag=0.876
+PASS meadow_cw_bumblebarge cylinder sag-recovery foot sag=0.867
+PASS fern_cw_snapjaw sphere bite foot hit=1.008
+PASS fern_cw_snapjaw cylinder bite foot hit=1.008
+PASS fern_cw_snapjaw sphere leave foot hit=none
+PASS fern_cw_snapjaw cylinder leave foot hit=none
+PASS fern_cw_dragonfly sphere grab foot
+PASS fern_cw_dragonfly cylinder grab foot
+PASS fern_cw_dragonfly sphere miss foot
+PASS fern_cw_dragonfly cylinder miss foot
+PASS frost_curling_penguin sphere station-marks foot maxError=0.104
+PASS frost_curling_penguin cylinder station-marks foot maxError=0.105
+PASS gulch_cw_freight_beetle sphere station-marks foot maxError=0.104
+PASS gulch_cw_freight_beetle cylinder station-marks foot maxError=0.105
+PASS tide_reef_ray sphere return-heading foot forwardSpeed=2.983
+PASS tide_reef_ray cylinder return-heading foot forwardSpeed=2.983
+PASS cw_dozer sphere polite-and-rule-pause foot
+PASS cw_dozer cylinder polite-and-rule-pause foot
+PASS carni_cw_jack_sprung sphere short-pop foot standing=24 peak=13.834
+PASS carni_cw_jack_sprung cylinder short-pop foot standing=24 peak=13.838
+PASS carni_cw_jack_sprung sphere normal-pop foot standing=23 peak=19.691
+PASS carni_cw_jack_sprung cylinder normal-pop foot standing=23 peak=19.695
+PASS carni_cw_jack_sprung sphere stomp-head foot standing=0 peak=13.214
+PASS carni_cw_jack_sprung cylinder stomp-head foot standing=1 peak=12.289
+PASS carni_cw_jack_sprung sphere miss foot standing=0 peak=0
+PASS carni_cw_jack_sprung cylinder miss foot standing=0 peak=0
+PASS champ_crowd_wave sphere clock foot ride=211 crest=1.1 deckError=0
+PASS champ_crowd_wave cylinder clock foot ride=211 crest=1.1 deckError=0
+PASS champ_crowd_wave sphere beat foot ride=116 crest=1.1 deckError=0
+PASS champ_crowd_wave cylinder beat foot ride=116 crest=1.1 deckError=0
+PASS carni_cw_steamroller sphere waiting foot
+PASS carni_cw_steamroller cylinder waiting foot
+PASS carni_cw_steamroller sphere out-front foot
+PASS carni_cw_steamroller cylinder out-front foot
+PASS carni_cw_steamroller sphere out-rear foot
+PASS carni_cw_steamroller cylinder out-rear foot
+PASS carni_cw_steamroller sphere high foot
+PASS carni_cw_steamroller cylinder high foot
+PASS carni_cw_steamroller sphere return-front foot
+PASS carni_cw_steamroller cylinder return-front foot
+PASS carni_cw_steamroller sphere return-rear foot
+PASS carni_cw_steamroller cylinder return-rear foot
+PASS carni_cw_steamroller sphere clock foot
+PASS carni_cw_steamroller cylinder clock foot
+PASS volt_cw_pixel_flock sphere bridge foot
+PASS volt_cw_pixel_flock cylinder bridge foot
+PASS volt_cw_pixel_flock sphere stomp foot
+PASS volt_cw_pixel_flock cylinder stomp foot
+PASS volt_cw_pixel_flock sphere sting foot
+PASS volt_cw_pixel_flock cylinder sting foot
+PASS volt_cw_pixel_flock sphere kart-edge kart_racer
+PASS volt_cw_pixel_flock cylinder kart-edge kart_racer
+PASS volt_cw_pixel_flock sphere jump foot
+PASS volt_cw_pixel_flock cylinder jump foot
+PASS cw_dozer sphere pin foot pins=1 limit=2.25
+PASS cw_dozer cylinder pin foot pins=1 limit=2.25
+PASS cw_dozer sphere release foot pins=0 limit=2.25
+PASS cw_dozer cylinder release foot pins=0 limit=2.25
+PASS cw_dozer sphere pass-by foot pins=0 limit=2.25
+PASS cw_dozer cylinder pass-by foot pins=0 limit=2.25
+PASS gulch_cw_freight_beetle sphere left foot side=0.442 speed=2.931
+PASS gulch_cw_freight_beetle cylinder left foot side=0.444 speed=2.917
+PASS gulch_cw_freight_beetle sphere right foot side=0.442 speed=2.931
+PASS gulch_cw_freight_beetle cylinder right foot side=0.444 speed=2.917
+PASS gulch_cw_freight_beetle sphere behind foot side=-0.006 speed=0
+PASS gulch_cw_freight_beetle cylinder behind foot side=0 speed=0
+PASS gulch_cw_freight_beetle sphere above foot side=-0.023 speed=0
+PASS gulch_cw_freight_beetle cylinder above foot side=0 speed=0
+PASS gulch_cw_freight_beetle sphere marks-hidden foot
+PASS gulch_cw_freight_beetle cylinder marks-hidden foot
+PASS frost_curling_penguin sphere left foot side=0.084 speed=0.247
+PASS frost_curling_penguin cylinder left foot side=0.088 speed=0.299
+PASS frost_curling_penguin sphere right foot side=0.084 speed=0.247
+PASS frost_curling_penguin cylinder right foot side=0.088 speed=0.299
+PASS frost_curling_penguin sphere behind foot side=-0.015 speed=0
+PASS frost_curling_penguin cylinder behind foot side=0 speed=0
+PASS frost_curling_penguin sphere above foot side=-0.055 speed=0
+PASS frost_curling_penguin cylinder above foot side=0 speed=0
+PASS frost_curling_penguin sphere marks-hidden foot
+PASS frost_curling_penguin cylinder marks-hidden foot
+PASS carni_cw_steamroller sphere kart-edge kart_racer
+PASS carni_cw_steamroller cylinder kart-edge kart_racer
+PASS carni_cw_steamroller sphere kart-miss kart_racer
+PASS carni_cw_steamroller cylinder kart-miss kart_racer
+PASS carni_cw_steamroller sphere kart-rear kart_racer
+PASS carni_cw_steamroller cylinder kart-rear kart_racer
+PASS volt_cw_pixel_flock sphere rule-stop foot
+PASS volt_cw_pixel_flock cylinder rule-stop foot
+PASS volt_cw_pixel_flock sphere phase foot
+PASS volt_cw_pixel_flock cylinder phase foot
+PASS volt_cw_pixel_flock sphere second-life foot
+PASS volt_cw_pixel_flock cylinder second-life foot
+PASS cw_dozer sphere death-deck foot
+PASS cw_dozer cylinder death-deck foot
+PASS frost_curling_penguin sphere death-deck foot
+PASS frost_curling_penguin cylinder death-deck foot
+PASS gulch_cw_freight_beetle sphere death-deck foot
+PASS gulch_cw_freight_beetle cylinder death-deck foot
+PASS volt_cw_pixel_flock sphere death-deck foot
+PASS volt_cw_pixel_flock cylinder death-deck foot
+PASS star_shuttlebug sphere safe-deck foot ride=67/72
+PASS star_shuttlebug cylinder safe-deck foot ride=67/72
+PASS star_sweepbot sphere safe-deck foot ride=66/72
+PASS star_sweepbot cylinder safe-deck foot ride=66/72
+124 cases, 0 failures

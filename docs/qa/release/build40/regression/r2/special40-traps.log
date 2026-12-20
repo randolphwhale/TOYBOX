@@ -1,0 +1,109 @@
+PASS gloom_cw_falling_chandelier sphere hang foot height=3 hit=none
+PASS gloom_cw_falling_chandelier cylinder hang foot height=3 hit=none
+PASS gloom_cw_falling_chandelier sphere shake foot height=3 hit=none
+PASS gloom_cw_falling_chandelier cylinder shake foot height=3 hit=none
+PASS gloom_cw_falling_chandelier sphere drop foot height=0 hit=1.608
+PASS gloom_cw_falling_chandelier cylinder drop foot height=0 hit=1.608
+PASS gloom_cw_falling_chandelier sphere outside foot height=0 hit=none
+PASS gloom_cw_falling_chandelier cylinder outside foot height=0 hit=none
+PASS gloom_cw_falling_chandelier sphere chassis kart_racer height=0 hit=1.658
+PASS gloom_cw_falling_chandelier cylinder chassis kart_racer height=0 hit=1.65
+PASS gloom_cw_falling_chandelier sphere rest foot height=0 hit=none
+PASS gloom_cw_falling_chandelier cylinder rest foot height=0 hit=none
+PASS gloom_cw_falling_chandelier sphere rise foot height=0.949 hit=none
+PASS gloom_cw_falling_chandelier cylinder rise foot height=0.949 hit=none
+PASS dune_glyph_crusher sphere station foot
+PASS dune_glyph_crusher cylinder station foot
+PASS dune_glyph_crusher sphere warn foot
+PASS dune_glyph_crusher cylinder warn foot
+PASS dune_glyph_crusher sphere advance foot hit=0.85
+PASS dune_glyph_crusher cylinder advance foot hit=0.85
+PASS dune_glyph_crusher sphere hold foot
+PASS dune_glyph_crusher cylinder hold foot
+PASS dune_glyph_crusher sphere return foot
+PASS dune_glyph_crusher cylinder return foot
+PASS dune_glyph_crusher sphere roof foot
+PASS dune_glyph_crusher cylinder roof foot
+PASS dune_glyph_crusher sphere side foot
+PASS dune_glyph_crusher cylinder side foot
+PASS dune_glyph_crusher sphere chassis kart_racer hit=0.85
+PASS dune_glyph_crusher cylinder chassis kart_racer hit=0.85
+PASS dune_glyph_crusher sphere fast foot hit=0.317
+PASS dune_glyph_crusher cylinder fast foot hit=0.317
+PASS dune_glyph_crusher sphere above foot
+PASS dune_glyph_crusher cylinder above foot
+PASS dune_dust_devil sphere outward foot up=11.583 along=7.891
+PASS dune_dust_devil cylinder outward foot up=11.586 along=7.891
+PASS dune_dust_devil sphere reverse foot up=11.581 along=-7.895
+PASS dune_dust_devil cylinder reverse foot up=11.583 along=-7.895
+PASS dune_dust_devil sphere side foot
+PASS dune_dust_devil cylinder side foot
+PASS dune_dust_devil sphere high foot
+PASS dune_dust_devil cylinder high foot
+PASS dune_dust_devil sphere cooldown foot up=11.583 along=7.891
+PASS dune_dust_devil cylinder cooldown foot up=11.586 along=7.891
+PASS gloom_cw_cobweb_shuttle sphere startup foot
+PASS gloom_cw_cobweb_shuttle cylinder startup foot
+PASS gloom_cw_cobweb_shuttle sphere gap foot
+PASS gloom_cw_cobweb_shuttle cylinder gap foot
+PASS gloom_cw_cobweb_shuttle sphere ride-decay foot
+PASS gloom_cw_cobweb_shuttle cylinder ride-decay foot
+PASS gloom_cw_cobweb_shuttle sphere side foot
+PASS gloom_cw_cobweb_shuttle cylinder side foot
+PASS gloom_cw_cobweb_shuttle sphere stomp foot
+PASS gloom_cw_cobweb_shuttle cylinder stomp foot
+PASS gloom_cw_cobweb_shuttle sphere burn foot
+PASS gloom_cw_cobweb_shuttle cylinder burn foot
+PASS gloom_cw_cobweb_shuttle sphere respawn foot
+PASS gloom_cw_cobweb_shuttle cylinder respawn foot
+PASS gloom_cw_grave_grabbers sphere down foot
+PASS gloom_cw_grave_grabbers cylinder down foot
+PASS gloom_cw_grave_grabbers sphere catch foot
+PASS gloom_cw_grave_grabbers cylinder catch foot
+PASS gloom_cw_grave_grabbers sphere disable foot
+PASS gloom_cw_grave_grabbers cylinder disable foot
+PASS gloom_cw_grave_grabbers sphere destroy foot
+PASS gloom_cw_grave_grabbers cylinder destroy foot
+PASS gloom_cw_grave_grabbers sphere stomp foot
+PASS gloom_cw_grave_grabbers cylinder stomp foot
+PASS gloom_cw_grave_grabbers sphere outside foot
+PASS gloom_cw_grave_grabbers cylinder outside foot
+PASS gloom_cw_grave_grabbers sphere mounted kart_racer
+PASS gloom_cw_grave_grabbers cylinder mounted kart_racer
+PASS gloom_cw_grave_grabbers sphere overlap foot
+PASS gloom_cw_grave_grabbers cylinder overlap foot
+PASS cw_snapclam sphere open foot
+PASS cw_snapclam cylinder open foot
+PASS cw_snapclam sphere coin foot
+PASS cw_snapclam cylinder coin foot
+PASS cw_snapclam sphere gem foot
+PASS cw_snapclam cylinder gem foot
+PASS cw_snapclam sphere pearl foot
+PASS cw_snapclam cylinder pearl foot
+PASS cw_snapclam sphere rattle foot
+PASS cw_snapclam cylinder rattle foot
+PASS cw_snapclam sphere snap foot
+PASS cw_snapclam cylinder snap foot
+PASS cw_snapclam sphere escape foot
+PASS cw_snapclam cylinder escape foot
+PASS cw_snapclam sphere closed foot
+PASS cw_snapclam cylinder closed foot
+PASS cw_snapclam sphere high foot
+PASS cw_snapclam cylinder high foot
+PASS cw_snapclam sphere late-snap foot
+PASS cw_snapclam cylinder late-snap foot
+PASS cw_snapclam sphere kart-edge kart_racer
+PASS cw_snapclam cylinder kart-edge kart_racer
+PASS cw_snapclam sphere kart-miss kart_racer
+PASS cw_snapclam cylinder kart-miss kart_racer
+PASS cw_snapclam sphere gem-shut foot
+PASS cw_snapclam cylinder gem-shut foot
+PASS cw_snapclam sphere gem-active foot
+PASS cw_snapclam cylinder gem-active foot
+PASS cw_snapclam sphere gem-course foot
+PASS cw_snapclam cylinder gem-course foot
+PASS cw_snapclam sphere gem-destroy foot
+PASS cw_snapclam cylinder gem-destroy foot
+PASS cw_snapclam sphere gem-revive foot
+PASS cw_snapclam cylinder gem-revive foot
+108 cases, 0 failures

@@ -1,0 +1,9 @@
+[qa-lock] trail40Browser.mjs: waiting for a heavy-test slot, queue position 11 (2 busy: 99284 browser.mjs 2026-12-20T00:02:53.520Z | 93897 p2_moving 2026-12-19T23:56:09.793Z)
+[qa-lock] trail40Browser.mjs: got slot0 after 1442 s
+old throw {"state":"jump3","visible":true,"coins":7,"at":[0,4.056,11.2653],"max":17.086219,"fault":false}
+old turn {"state":"jump3","visible":true,"coins":7,"at":[0,3.7174,13.2617],"max":20.185162,"fault":false}
+old rim {"state":"jump3","visible":true,"coins":7,"at":[0,2.566,15.4488],"max":23.194134,"fault":false}
+new throw {"state":"jump3","visible":true,"coins":7,"at":[0,4.056,11.2653],"max":0,"fault":false}
+new turn {"state":"jump3","visible":true,"coins":7,"at":[0,3.7174,13.2617],"max":0,"fault":false}
+new rim {"state":"jump3","visible":true,"coins":7,"at":[0,2.566,15.4488],"max":0.000001,"fault":false}
+PASS offline Harbour Moon triple jump 2 builds

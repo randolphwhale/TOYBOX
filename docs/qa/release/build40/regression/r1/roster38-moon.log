@@ -1,0 +1,41 @@
+win moon star_vanguard_walker 4 0 208 alive star_rocket_pod 16.0 idle/walk/stun
+pickup moon star_vanguard_walker true goal_star [ 14.767090706692438, -0.4393933535029073, 7.340741500123932 ] [ 14.667293028625151, 0.08754284286056868, 6.392405764898582 ]
+win moon star_twin_tugs 3 0 122 alive gallery_prism 17.5 idle
+pair moon star_twin_tugs true 0
+win moon star_admiral_quasar 6 0 5930 alive gallery_prism 19.9 wait/hover/land/sweep/tired
+pickup moon star_admiral_quasar true goal_star [ 14.801518882646993, 0.004407400759814273, 7.098164150636276 ] [ 14.052786698603628, 0.21756989694577666, 7.646688782963029 ]
+win moon tide_brine_bess 9 0 910 alive gallery_prism 16.2 intro/stalk/combo/winded
+pickup moon tide_brine_bess true tide_token [ 8.477338538416614, 8.8411004336229, -10.753376239831503 ] [ 8.022564739715856, 9.64463344162132, -9.930735157772968 ]
+win moon tide_maelstrom_kraken 12 0 389 alive star_rocket_pod 16.1 1
+pickup moon tide_maelstrom_kraken true goal_star [ 15.937795484599102, 1.2841193717701, 4.291520832609602 ] [ 14.951935626170316, 3.22146135677696, 4.696999867750915 ]
+win moon gloom_headless_coachman 6 0 74 alive gallery_prism 16.0 idle
+pickup moon gloom_headless_coachman true gloom_token_capsule [ 14.730689682485163, 0.012991375915553993, 6.739021712516408 ] [ 14.86182915363544, 0.9410022825273013, 5.851542438744682 ]
+win moon gloom_countess_vesper 10 0 111 alive gallery_prism 16.1 idle
+pickup moon gloom_countess_vesper true goal_star [ 14.727810600948557, 0.015103384820839949, 6.745984085446974 ] [ 14.738698117889225, 2.002150587501696, 5.89594528593134 ]
+win moon fern_grumblejaw 6 0 381 alive star_rocket_pod 19.5 sleep/roar/stalk/aim/charge/leap
+pickup moon fern_grumblejaw true goal_star [ 14.964460662141182, 6.445230155619016, 2.264161065898966 ] [ 14.274008730523901, 6.861062451758669, 2.2756310759862557 ]
+win moon champ_coach_klaxon 6 0 1310 alive gallery_prism 16.2 wait/blast/walk/drill
+pickup moon champ_coach_klaxon true champ_trophy [ 11.081159655339633, -6.48373435242555, 11.139354353572882 ] [ 11.080039733337786, -5.6871303765427665, 10.04436496687866 ]
+win moon champ_grand_champion 8 0 864 alive gallery_prism 16.5 intro/sprint/pose/shotput
+pickup moon champ_grand_champion true goal_star [ -1.9326816029621383, -15.299158558696739, 7.1471498371432425 ] [ -1.2108249727731297, -14.019601178781844, 7.614767604675089 ]
+win moon crumb_souffle_sultan 3 0 1561 alive gallery_prism 16.0 idle/0/1/2/3/4
+pickup moon crumb_souffle_sultan true crumb_golden_spoon [ 15.091214522336195, 0.002697192406797555, 6.914777562377984 ] [ 15.86919697334196, -0.2898929499369898, 7.962665920369027 ]
+win moon crumb_blender_baron 3 0 1820 alive gallery_prism 16.0 idle/blend/spit/rest
+pickup moon crumb_blender_baron true crumb_golden_spoon [ 15.088831444663882, -1.4210854715202004e-13, 6.92005532034499 ] [ 14.313261605800593, 0.30958171845431215, 7.143857596810953 ]
+win moon frost_chief_yodelmop 12 -0.5 369 alive gallery_prism 16.0 intro/stalk/horn/winded
+pickup moon frost_chief_yodelmop true frost_aurora_shard [ 15.07072259177288, 0.4445018928296567, 5.923311595796859 ] [ 14.779395742549903, 1.511721405664433, 5.940047127485928 ]
+win moon frost_grandmother_glacier 12 0 1119 alive frost_ember_lantern 16.0 intro/walk/slam/rain/stagger/breath
+pickup moon frost_grandmother_glacier true goal_star [ 16.207278920592326, 0.6075342865464581, 5.065652911723023 ] [ 15.235159606173442, 2.48761263375655, 4.2073382510555835 ]
+win moon frost_cornice_king 9 -0.11999999999999833 529 alive star_rocket_pod 16.0 intro/stalk/avalanche/slump
+pickup moon frost_cornice_king true frost_aurora_shard [ 14.929666601792524, 0.8409749197073362, 6.2284234397325955 ] [ 14.924586756402357, 1.1879435962103366, 5.6431817410786165 ]
+win moon frost_aurora_stag 14 0 1217 alive gallery_prism 16.0 intro/circle/aim/charge/dazed/beam/stars
+pickup moon frost_aurora_stag true goal_star [ 16.494968898194944, -0.4996062199034921, 4.062100547191452 ] [ 15.735168234221636, -0.3394395069302286, 2.8791077544748567 ]
+win moon fold_shredder_shogun 12 0 1934 alive gallery_prism 16.0 intro/stalk/inhale/spit/overheat/wind/slash/recover
+pickup moon fold_shredder_shogun true fold_seal_stamp [ -3.1809181276484293, 14.356880165913463, -7.480233638383819 ] [ -2.7184487667903707, 14.29730556470533, -6.6480891910219135 ]
+win moon fold_great_unraveller 16 0 2411 alive gallery_prism 23.0 dragon/tiger/crane/ribbon
+pickup moon fold_great_unraveller true goal_star [ 15.71635223093016, -0.018547073507275358, 3.8638749203229574 ] [ 15.568807005043915, -1.0428566657902727, 3.5390250655106796 ]
+win moon fold_bookworm 10 0 1820 alive gallery_prism 16.0 wait/burrow/warn/breach/exposed/dive
+pickup moon fold_bookworm true fold_seal_stamp [ 13.607966275528177, 7.845359238852493, 3.9609768782140686 ] [ 13.06084292828015, 8.571598984697014, 3.455730436295089 ]
+win moon fold_empress_kirigami 12 0 1819 alive gallery_prism 24.1 1/2/3
+pickup moon fold_empress_kirigami true goal_star [ 5.86403227606736, -4.729378666890582, 15.858384862020065 ] [ 5.161424237204561, -4.517003662014896, 14.455323509383756 ]
+wins 20 errors 0

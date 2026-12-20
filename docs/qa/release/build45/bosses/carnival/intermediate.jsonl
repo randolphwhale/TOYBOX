@@ -1,0 +1,56 @@
+{"id":"carni_madame_auguri","shape":"moon","name":"hand cap star","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"moon","name":"hand cap crush","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"moon","name":"hand cap shell","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"moon","name":"hand cap explosion","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"moon","name":"hand cap pound","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"moon","name":"half left inside","hits":[29],"issues":[],"forward":10.201}
+{"id":"carni_madame_auguri","shape":"moon","name":"half left other side","hits":[],"issues":[],"forward":10.201}
+{"id":"carni_madame_auguri","shape":"moon","name":"half left high","hits":[],"issues":[],"forward":10.201}
+{"id":"carni_madame_auguri","shape":"moon","name":"half left outside","hits":[],"issues":[],"forward":10.201}
+{"id":"carni_madame_auguri","shape":"moon","name":"half right inside","hits":[29],"issues":[],"forward":10.201}
+{"id":"carni_madame_auguri","shape":"moon","name":"half right other side","hits":[],"issues":[],"forward":10.201}
+{"id":"carni_madame_auguri","shape":"moon","name":"half right high","hits":[],"issues":[],"forward":10.201}
+{"id":"carni_madame_auguri","shape":"moon","name":"half right outside","hits":[],"issues":[],"forward":10.201}
+{"id":"carni_madame_auguri","shape":"moon","name":"hands on target","hits":[29],"issues":[],"targets":2}
+{"id":"carni_madame_auguri","shape":"moon","name":"hands over","hits":[],"issues":[],"targets":2}
+{"id":"carni_madame_auguri","shape":"moon","name":"stars on target","hits":[29],"issues":[],"targets":8}
+{"id":"carni_madame_auguri","shape":"moon","name":"stars over","hits":[],"issues":[],"targets":8}
+{"id":"carni_madame_auguri","shape":"moon","name":"orbs on target","hits":[29],"issues":[]}
+{"id":"carni_madame_auguri","shape":"moon","name":"orbs over","hits":[],"issues":[]}
+{"id":"carni_maestro_metronome","shape":"moon","name":"tempo off","hits":[],"issues":[],"hitBudget":2,"bpm":113}
+{"id":"carni_maestro_metronome","shape":"moon","name":"tempo remove","hits":[],"issues":[],"hitBudget":2,"bpm":113}
+{"id":"carni_maestro_metronome","shape":"moon","name":"tempo external","hits":[],"issues":[],"hitBudget":2,"bpm":172}
+{"id":"carni_carousel_cavalry","shape":"moon","name":"wind bonk","hits":[],"issues":["Expected values to be strictly equal:\n\n0 !== 1\n"],"offset":0,"winds":0}
+{"id":"carni_carousel_cavalry","shape":"moon","name":"wind hand","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(Math.abs(row.offset+.4)<.016)\n"],"offset":0,"winds":1}
+{"id":"carni_carousel_cavalry","shape":"moon","name":"wind far","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(Math.abs(row.offset+.4)<.016)\n"],"offset":0,"winds":0}
+{"id":"carni_carousel_cavalry","shape":"moon","name":"release and pause","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(!row.active&&!row.left&&row.lift>5.93&&row.side<.1)\n"],"lift":5.922,"side":0.966,"active":4,"left":4}
+{"id":"carni_ringmaster_overwind","shape":"moon","name":"clock rotation","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(row.travel>2&&row.drift<.05)\n"],"travel":2.876,"drift":2.876}
+{"id":"carni_ringmaster_overwind","shape":"moon","name":"clock pause","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(row.count===2&&!row.active&&!row.hand&&!row.left)\n"],"count":2,"active":2,"hand":true,"left":2}
+{"id":"carni_madame_auguri","shape":"column","name":"hand cap star","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"column","name":"hand cap crush","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"column","name":"hand cap shell","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"column","name":"hand cap explosion","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"column","name":"hand cap pound","hits":[],"issues":[],"first":2,"hand":3}
+{"id":"carni_madame_auguri","shape":"column","name":"half left inside","hits":[29],"issues":[],"forward":10.983}
+{"id":"carni_madame_auguri","shape":"column","name":"half left other side","hits":[],"issues":[],"forward":10.983}
+{"id":"carni_madame_auguri","shape":"column","name":"half left high","hits":[],"issues":[],"forward":10.983}
+{"id":"carni_madame_auguri","shape":"column","name":"half left outside","hits":[],"issues":[],"forward":10.983}
+{"id":"carni_madame_auguri","shape":"column","name":"half right inside","hits":[29],"issues":[],"forward":10.983}
+{"id":"carni_madame_auguri","shape":"column","name":"half right other side","hits":[],"issues":[],"forward":10.983}
+{"id":"carni_madame_auguri","shape":"column","name":"half right high","hits":[],"issues":[],"forward":10.983}
+{"id":"carni_madame_auguri","shape":"column","name":"half right outside","hits":[],"issues":[],"forward":10.983}
+{"id":"carni_madame_auguri","shape":"column","name":"hands on target","hits":[29],"issues":[],"targets":2}
+{"id":"carni_madame_auguri","shape":"column","name":"hands over","hits":[],"issues":[],"targets":2}
+{"id":"carni_madame_auguri","shape":"column","name":"stars on target","hits":[29],"issues":[],"targets":8}
+{"id":"carni_madame_auguri","shape":"column","name":"stars over","hits":[],"issues":[],"targets":8}
+{"id":"carni_madame_auguri","shape":"column","name":"orbs on target","hits":[29],"issues":[]}
+{"id":"carni_madame_auguri","shape":"column","name":"orbs over","hits":[],"issues":[]}
+{"id":"carni_maestro_metronome","shape":"column","name":"tempo off","hits":[],"issues":[],"hitBudget":2,"bpm":113}
+{"id":"carni_maestro_metronome","shape":"column","name":"tempo remove","hits":[],"issues":[],"hitBudget":2,"bpm":113}
+{"id":"carni_maestro_metronome","shape":"column","name":"tempo external","hits":[],"issues":[],"hitBudget":2,"bpm":172}
+{"id":"carni_carousel_cavalry","shape":"column","name":"wind bonk","hits":[],"issues":["Expected values to be strictly equal:\n\n0 !== 1\n"],"offset":0,"winds":0}
+{"id":"carni_carousel_cavalry","shape":"column","name":"wind hand","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(Math.abs(row.offset+.4)<.016)\n"],"offset":0,"winds":1}
+{"id":"carni_carousel_cavalry","shape":"column","name":"wind far","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(Math.abs(row.offset+.4)<.016)\n"],"offset":0,"winds":0}
+{"id":"carni_carousel_cavalry","shape":"column","name":"release and pause","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(!row.active&&!row.left&&row.lift>5.93&&row.side<.1)\n"],"lift":5.939,"side":0.856,"active":4,"left":4}
+{"id":"carni_ringmaster_overwind","shape":"column","name":"clock rotation","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(row.travel>2&&row.drift<.05)\n"],"travel":2.876,"drift":2.876}
+{"id":"carni_ringmaster_overwind","shape":"column","name":"clock pause","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(row.count===2&&!row.active&&!row.hand&&!row.left)\n"],"count":2,"active":2,"hand":true,"left":2}

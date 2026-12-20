@@ -59,7 +59,7 @@ export const projMoon = defineProjectile({ id: 'gloom_moon_sliver', franchise: F
 export const lantern = defineWeapon({
   id: 'gloom_lantern', franchise: FR, label: 'Shylight Lantern', kind: 'tool', fireRate: 1.2, color: GL.slime, tier: 0, tags: ['light', 'lamp'],
   description: 'Carry it lit: Shylights turn solid in its glow. Attack = dazzling flash that stuns spooks in front of you.',
-  buildMesh: (kit) => { const F = gk(kit); const g = kit.group(); const h = kit.torus(0.1, 0.02, F.m(GL.iron)); h.position.y = 0.25; g.add(h); const top = kit.cone(0.15, 0.12, F.m(GL.iron), 6); top.position.y = 0.15; g.add(top); const gl = kit.cyl(0.12, 0.12, 0.24, emis(F, GL.slime, 1.2), 6); gl.position.y = -0.1; g.add(gl); const b = kit.cyl(0.14, 0.14, 0.04, F.m(GL.iron), 6); b.position.y = -0.14; g.add(b); for (let i = 0; i < 3; i++) { const bar = kit.box(0.02, 0.26, 0.02, F.m(GL.iron)); const a = (i / 3) * Math.PI * 2; bar.position.set(Math.sin(a) * 0.13, -0.12, Math.cos(a) * 0.13); g.add(bar); } return g; },
+  buildMesh: (kit) => { const F = gk(kit); const g = kit.group(); const h = kit.torus(0.1, 0.02, F.m(GL.iron)); h.position.y = 0.219; g.add(h); const top = kit.cone(0.15, 0.12, F.m(GL.iron), 6); top.position.y = 0.123; g.add(top); const gl = kit.cyl(0.12, 0.12, 0.24, emis(F, GL.slime, 1.2), 6); gl.position.y = -0.1; g.add(gl); const b = kit.cyl(0.14, 0.14, 0.04, F.m(GL.iron), 6); b.position.y = -0.14; g.add(b); for (let i = 0; i < 3; i++) { const bar = kit.box(0.02, 0.26, 0.02, F.m(GL.iron)); const a = (i / 3) * Math.PI * 2; bar.position.set(Math.sin(a) * 0.13, -0.12, Math.cos(a) * 0.13); g.add(bar); } return g; },
   onUse(p, ctx, aim) {
     const c = chest(p); sfx(ctx, 'zap', { pos: c, pitch: 1.6 }); fx(ctx, 'ring', c, { size: 4, color: GL.slime }); fx(ctx, 'sparkle', c, { count: 20, color: 0xeaffd8 });
     for (const e of cone(ctx, p, 8, 0.3, aim)) { if (e.isGhost || e.isGloom) stunEnemy(e, 2.2); }
@@ -70,7 +70,7 @@ const vacStore = new WeakMap();
 export const spookVac = defineWeapon({
   id: 'gloom_spook_vac', franchise: FR, label: 'Spook-Vac', kind: 'tool', auto: true, fireRate: 12, color: GL.lilac, tier: 1, tags: ['vacuum', 'ghost'],
   description: 'Hold attack to vacuum up spooks (small ones get captured). With captures stored, aim + attack (or attack with nothing near) blasts them back out.',
-  buildMesh: (kit) => { const F = gk(kit); const g = kit.group(); const tank = kit.capsule(0.12, 0.25, F.m(GL.violet)); tank.rotation.x = Math.PI / 2; tank.position.set(0, -0.05, -0.15); g.add(tank); const nz = kit.cyl(0.07, 0.13, 0.45, F.m(GL.iron), 10); nz.rotation.x = Math.PI / 2; nz.position.z = 0.05; g.add(nz); const mouth = kit.torus(0.13, 0.03, emis(F, GL.slime, 1)); mouth.position.z = 0.5; mouth.position.y = -0.16; g.add(mouth); const gauge = kit.sphere(0.06, emis(F, GL.pumpkin, 0.9)); gauge.position.set(0, 0.1, -0.15); g.add(gauge); return g; },
+  buildMesh: (kit) => { const F = gk(kit); const g = kit.group(); const tank = kit.capsule(0.12, 0.25, F.m(GL.violet)); tank.rotation.x = Math.PI / 2; tank.position.set(0, -0.05, -0.15); g.add(tank); const nz = kit.cyl(0.13, 0.07, 0.45, F.m(GL.iron), 10); nz.rotation.x = Math.PI / 2; nz.position.z = 0.05; g.add(nz); const mouth = kit.torus(0.13, 0.03, emis(F, GL.slime, 1)); mouth.position.z = 0.5; mouth.position.y = -0.16; g.add(mouth); const gauge = kit.sphere(0.06, emis(F, GL.pumpkin, 0.9)); gauge.position.set(0,.042,.006); g.add(gauge); return g; },
   onUse(p, ctx, aim) {
     const st = vacStore.get(ctx) || 0; const blastWanted = ctx.input?.aim?.held;
     const targets = cone(ctx, p, 7, 0.55, aim);
@@ -100,12 +100,12 @@ export const scythe = defineWeapon({
   description: 'Wide sweeping arcs that hit everything around you; finisher spins',
   combo: [{ time: 0.42, range: 2.6, arcDeg: 170, damage: 1, hit: 'slash', anim: 'slashR' }, { time: 0.42, range: 2.6, arcDeg: 170, damage: 1, hit: 'slash', anim: 'slashL' }, { time: 0.6, range: 2.8, arcDeg: 360, damage: 2, hit: 'slash', anim: 'spin', knock: 10 }],
   heavy: { time: 0.7, range: 3.2, arcDeg: 360, damage: 3, hit: 'slash', anim: 'spin', knock: 12, charge: 0.6 },
-  buildMesh: (kit) => { const F = gk(kit); const g = kit.group(); const sh = kit.cyl(0.035, 0.04, 1.3, F.m(GL.woodDark), 6); sh.position.y = -0.25; g.add(sh); const bl = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.05, 4, 16, Math.PI * 0.75), F.m(0xc8d0e0, { emissive: GL.slime, emissiveIntensity: 0.25 })); bl.scale.set(1, 1, 0.5); bl.position.set(-0.4, 1.02, 0); bl.rotation.z = 0.1; g.add(bl); const band = kit.cyl(0.05, 0.05, 0.06, emis(F, GL.slime, 1), 8); band.position.y = 0.95; g.add(band); return g; },
+  buildMesh: (kit) => { const F = gk(kit); const g = kit.group(); const sh = kit.cyl(0.035, 0.04, 1.3, F.m(GL.woodDark), 6); sh.position.y = -0.25; g.add(sh); const bl = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.05, 4, 16, Math.PI * 0.75), F.m(0xc8d0e0, { emissive: GL.slime, emissiveIntensity: 0.25 })); bl.scale.set(1, 1, 0.5); bl.position.set(-0.4,.954,0); bl.rotation.z = 0.1; g.add(bl); const band = kit.cyl(0.05, 0.05, 0.06, emis(F, GL.slime, 1), 8); band.position.y = 0.95; g.add(band); return g; },
 });
 export const candleStaff = defineWeapon({
   id: 'gloom_candle_staff', franchise: FR, label: 'Candle Staff', kind: 'tool', fireRate: 1.5, color: GL.flame, tier: 1, tags: ['light', 'staff', 'candle'],
   description: 'Lit staff (counts as lantern light). Attack plants a candle on the ground: a light bubble that keeps Shylights solid (max 3).',
-  buildMesh: (kit) => { const F = gk(kit); const g = kit.group(); const st = kit.cyl(0.035, 0.045, 1.2, F.m(GL.wood), 6); st.position.y = -0.3; g.add(st); const cup = kit.cyl(0.1, 0.06, 0.08, F.m(GL.gold), 8); cup.position.y = 0.9; g.add(cup); const c = candle(kit, F, 0.2, 0.06); c.position.y = 0.96; g.add(c); return g; },
+  buildMesh: (kit) => { const F = gk(kit); const g = kit.group(); const st = kit.cyl(0.035, 0.045, 1.2, F.m(GL.wood), 6); st.position.y = -0.3; g.add(st); const cup = kit.cyl(0.1, 0.06, 0.08, F.m(GL.gold), 8); cup.position.y = 0.9; g.add(cup); const c = candle(kit, F, 0.2, 0.06); c.position.y = 0.96; const wick=kit.cyl(.009,.009,.045,F.m(GL.woodDark),5);wick.position.y=.187;c.add(wick);g.add(c); return g; },
   onUse(p, ctx) {
     const x = p.pos.x + Math.sin(p.yaw) * 1.1, z = p.pos.z + Math.cos(p.yaw) * 1.1; let y = p.pos.y;
     try { const g = ctx.world?.groundAt?.(x, z, p.pos.y + 1, 3); if (g) y = g.y ?? g; } catch (e) {}

@@ -115,6 +115,11 @@ export function skis(kit, len = 1.4, c = C.wool) { const g = kit.group(); for (c
 export function sledMesh(kit, w = 0.7, len = 1.4, c = C.wool) {
   const g = kit.group();
   for (const sx of [-1, 1]) { const run = kit.box(0.05, 0.05, len, C.metal); run.position.set(sx * w * 0.42, 0, 0); g.add(run); const curl = kit.torus(0.12, 0.025, C.metal); curl.rotation.y = Math.PI / 2; curl.position.set(sx * w * 0.42, 0, len / 2 - 0.05); g.add(curl); for (const z of [-len * 0.3, len * 0.25]) { const post = kit.box(0.05, 0.18, 0.05, C.woodDark); post.position.set(sx * w * 0.42, 0.04, z); g.add(post); } }
+  for(const side of [-1,1]){
+    const rail=kit.box(.045,.055,len*.94,C.woodDark);
+    rail.position.set(side*w*.42,.16,0);
+    g.add(rail);
+  }
   for (let i = 0; i < 5; i++) { const slat = kit.box(w, 0.05, len / 6, i % 2 ? c : C.wood); slat.position.set(0, 0.2, -len / 2 + (len / 5) * (i + 0.5)); g.add(slat); }
   return g;
 }

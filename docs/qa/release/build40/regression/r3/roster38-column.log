@@ -1,0 +1,41 @@
+win column star_vanguard_walker 4 0 209 alive star_rocket_pod 16.1 idle/walk/stun
+pickup column star_vanguard_walker true goal_star [ 15.012613249980827, -1.341149413747189e-13, 6.842813481611614 ] [ 14.872408983484098, 0.5598032378567487, 5.898340718071026 ]
+win column star_twin_tugs 3 0 122 alive gallery_prism 17.4 idle
+pair column star_twin_tugs true 0
+win column star_admiral_quasar 6 0 652 alive gallery_prism 20.1 wait/hover/land
+pickup column star_admiral_quasar true goal_star [ 15.042580507618213, 1.5543122344752192e-13, 6.699440934594803 ] [ 14.723347935645739, -1.0874233140588876, 6.260842976153363 ]
+win column tide_brine_bess 9 0 910 alive gallery_prism 20.1 intro/stalk/combo/winded
+pickup column tide_brine_bess true tide_token [ 12.312318022998735, 11.880172156249266, -10.681030394676986 ] [ 12.442796192000444, 12.438145678423343, -10.057583891883915 ]
+win column tide_maelstrom_kraken 12 0 390 alive star_rocket_pod 16.1 1
+pickup column tide_maelstrom_kraken true goal_star [ 16.142812175515534, 1.2654708004211244, 4.413690239844866 ] [ 15.247310777490304, 3.2033255157272342, 4.847081869115618 ]
+win column gloom_headless_coachman 6 0 74 alive gallery_prism 16.0 idle
+pickup column gloom_headless_coachman true gloom_token_capsule [ 14.731838361242728, -1.6986412276764895e-14, 6.7370936677676 ] [ 14.88583931493483, 0.9219652376280664, 5.864255850506099 ]
+win column gloom_countess_vesper 10 0 111 alive gallery_prism 16.1 idle
+pickup column gloom_countess_vesper true goal_star [ 14.728569644236593, -1.5054624213917123e-13, 6.745639218175644 ] [ 14.864703828138314, 1.93031686906864, 5.917460273778758 ]
+win column fern_grumblejaw 6 0 529 alive star_rocket_pod 19.6 sleep/roar/stalk/aim/leap/spit
+pickup column fern_grumblejaw true goal_star [ 16.17187354022099, -1.0353133240981536, 3.0121429685880363 ] [ 15.860318842233132, -0.10603495959212254, 2.1041697374716106 ]
+win column champ_coach_klaxon 6 0 1382 alive gallery_prism 22.6 wait/blast/walk/drill
+pickup column champ_coach_klaxon true champ_trophy [ 11.055666746064126, -16.999513742005256, 10.303128804807404 ] [ 10.591215836282519, -16.002223990549396, 11.061488890548745 ]
+win column champ_grand_champion 8 0 876 alive gallery_prism 22.6 intro/sprint/pose/shotput
+pickup column champ_grand_champion true goal_star [ 7.400370274060202, -16.0588714106011, 14.195804925527955 ] [ 7.256176781195341, -14.090316389230953, 14.259118481344707 ]
+win column crumb_souffle_sultan 3 0 1240 alive gallery_prism 16.0 idle/0/1/2/3
+pickup column crumb_souffle_sultan true crumb_golden_spoon [ 15.089502910332916, -2.6645352591003757e-13, 6.918586006321102 ] [ 16.055891363050485, 0.6908501827696842, 7.561934140220405 ]
+win column crumb_blender_baron 3 0 1786 alive gallery_prism 16.1 idle/blend/spit/rest
+pickup column crumb_blender_baron true crumb_golden_spoon [ 15.088964172416748, -2.0525803279269894e-12, 6.919765711298067 ] [ 16.86742694226194, 0.4336101751929562, 8.368048020281005 ]
+win column frost_chief_yodelmop 12 0 363 alive gallery_prism 16.0 intro/stalk/horn/winded
+pickup column frost_chief_yodelmop true frost_aurora_shard [ 15.105948067238852, 0.4085178621098793, 5.850443546153645 ] [ 15.12750820289884, 0.7398595531826897, 5.2097848733852725 ]
+win column frost_grandmother_glacier 12 0 1118 alive frost_ember_lantern 16.0 intro/walk/slam/rain/stagger
+pickup column frost_grandmother_glacier true goal_star [ 15.483824715986529, -2.886579864025407e-13, 7.010078609453489 ] [ 14.825281544189192, 1.8817176894671865, 6.015524103702395 ]
+win column frost_cornice_king 9 -0.11999999999999833 540 alive star_rocket_pod 16.0 intro/stalk/avalanche/slump
+pickup column frost_cornice_king true frost_aurora_shard [ 14.730871285257372, 7.176481631177012e-13, 6.739746946065775 ] [ 14.724688445594799, 1.085114664219967, 6.25773413127764 ]
+win column frost_aurora_stag 14 0 692 alive gallery_prism 21.7 intro/circle/aim/charge/dazed/beam
+pickup column frost_aurora_stag true goal_star [ 16.64614765377504, 14.60302002824722, -3.430062094939064 ] [ 15.841552563855554, 14.901009979998413, -2.2416472471385864 ]
+win column fold_shredder_shogun 12 0 2141 alive gallery_prism 22.6 intro/stalk/inhale/spit/overheat/wind/slash/recover
+pickup column fold_shredder_shogun true fold_seal_stamp [ 9.916215606904215, 10.565210282808643, -13.185331518598208 ] [ 9.133904151509588, 10.596557515284566, -13.13617928193964 ]
+win column fold_great_unraveller 16 0 2152 alive gallery_prism 23.5 dragon/tiger/crane/ribbon
+pickup column fold_great_unraveller true goal_star [ 15.178307467077609, -0.12113167861349217, 3.6980166816282636 ] [ 15.763125585798587, -0.2480578129759063, 2.7393572661141743 ]
+win column fold_bookworm 10 0 1561 alive gallery_prism 16.4 wait/burrow/warn/breach/exposed/dive
+pickup column fold_bookworm true fold_seal_stamp [ 15.015821016653808, -0.35793498260905343, 6.029308814546997 ] [ 15.0739211065324, -0.5993377349989386, 5.362905771868329 ]
+win column fold_empress_kirigami 12 0 1854 alive gallery_prism 24.1 1/2/3
+pickup column fold_empress_kirigami true goal_star [ 13.353381965000636, 5.299094557793486, 0.14861241065733585 ] [ 15.999207613044607, 4.429211932332304, -0.0008886858851805731 ]
+wins 20 errors 0

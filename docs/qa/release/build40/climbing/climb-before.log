@@ -1,0 +1,42 @@
+tower 20 grab 0.716 top 1.094 m/frame mean duration 0.250 s
+FAIL Walls and Ledges tower 20Hz rushes over ledge at file:///workspace/Toybox/toybox/dev/qa/climb40.mjs:52:3
+pole 20 up 1.686 down 1.878 m/frame
+FAIL lesson pole up, perch, return 20Hz abrupt pole transition at file:///workspace/Toybox/toybox/dev/qa/climb40.mjs:65:3
+tower 30 grab 0.581 top 0.783 m/frame mean duration 0.222 s
+FAIL Walls and Ledges tower 30Hz rushes over ledge at file:///workspace/Toybox/toybox/dev/qa/climb40.mjs:52:3
+pole 30 up 1.629 down 1.820 m/frame
+FAIL lesson pole up, perch, return 30Hz abrupt pole transition at file:///workspace/Toybox/toybox/dev/qa/climb40.mjs:65:3
+tower 60 grab 0.439 top 0.407 m/frame mean duration 0.200 s
+FAIL Walls and Ledges tower 60Hz rushes over ledge at file:///workspace/Toybox/toybox/dev/qa/climb40.mjs:52:3
+pole 60 up 1.581 down 1.756 m/frame
+FAIL lesson pole up, perch, return 60Hz abrupt pole transition at file:///workspace/Toybox/toybox/dev/qa/climb40.mjs:65:3
+tower 120 grab 0.438 top 0.204 m/frame mean duration 0.192 s
+FAIL Walls and Ledges tower 120Hz rushes over ledge at file:///workspace/Toybox/toybox/dev/qa/climb40.mjs:52:3
+pole 120 up 1.581 down 1.724 m/frame
+FAIL lesson pole up, perch, return 120Hz abrupt pole transition at file:///workspace/Toybox/toybox/dev/qa/climb40.mjs:65:3
+FAIL ladder Let go keeps dropping while holding up Expected values to be strictly equal:
+
+'ladder' !== 'fall'
+ 
+PASS ladder Slide and brake
+PASS ladder Jump off
+FAIL net Let go keeps dropping while holding up Expected values to be strictly equal:
+
+'net' !== 'fall'
+ 
+FAIL net Slide and brake Expected values to be strictly equal:
+
+'fall' !== 'net'
+ 
+PASS net Jump off
+FAIL pole Let go keeps dropping while holding up Expected values to be strictly equal:
+
+'pole' !== 'fall'
+ 
+PASS pole Slide and brake
+PASS pole Jump off
+FAIL net Spin through twice Expected values to be strictly equal:
+
+-1 !== 1
+ 
+Climb controls and transitions 5 passed 13 failed

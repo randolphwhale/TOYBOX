@@ -1,0 +1,20 @@
+PASS chain jump@39 doubleJump@80 tripleJump@128 wildcard 2
+PASS wings jump@15 airJump@32 wildcard 0
+PASS air jump@15 airSpin(spin)@29 wildcard 1
+PASS ground spin@15 twirl@21 wildcard 2
+PASS roll roll@15 rollJump@22 wildcard 2
+PASS long longJump@33 wildcard 1
+PASS dive jump@15 dive@27 wildcard 1
+PASS flip flips(backflip)@20 wildcard 1
+PASS pound jump@15 groundPound@34 poundJump@50 wildcard 2
+PASS ladder climb@27 climbLeap@47 wildcard 2
+PASS pool waterJump@39 wildcard 0
+PASS under swimDash@15 wildcard 1
+PASS wall jump@27 wallKick@53 wildcard 1
+PASS edge jump@23 ledgeGrab@58 ledgeVault@59 wildcard 1
+PASS withheld-air spin@15 jump@57 wildcard 1
+PASS no-jump  wildcard 0
+PASS water-only-lock  wildcard 0
+PASS ladder-only-lock climb@27 wildcard 1
+PASS teach-after-jump jump@15 airSpin(spin)@25 wildcard 1
+PASS 20 editor moves observed, legacy wildcard, equipment, locks and rule-driven teaching

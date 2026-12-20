@@ -1,0 +1,19 @@
+climb parts
+  PASS ladder: builds at min / default / max size within budget, carries climb 'ladder'  (tris 80 / 432 / 6832)
+  PASS climb_net: builds at min / default / max size within budget, carries climb 'net'  (tris 116 / 396 / 3256)
+  PASS climb_vines: builds at min / default / max size within budget, carries climb 'net'  (tris 72 / 1008 / 43452)
+  PASS climb_wall: builds at min / default / max size within budget, carries climb 'net'  (tris 24 / 660 / 35628)
+  PASS climb_pole: builds at min / default / max size within budget, carries climb 'pole'  (tris 632 / 632 / 632)
+  PASS monkey_bars: builds at min / default / max size within budget, carries climb 'bars'  (tris 200 / 584 / 5224)
+  PASS ceiling_grate: builds at min / default / max size within budget, carries climb 'bars'  (tris 168 / 276 / 1236)
+  PASS climb_rope: builds at min / default / max size within budget, carries climb 'rope'  (tris 1236 / 1716 / 4956)
+  PASS wallkick_shaft: builds at min / default / max size within budget, carries climb 'wall flags'  (tris 48 / 144 / 984)
+  PASS climb parts scale by length props (scaleMode none, longer ladder -> taller climb sensor)  (scaleMode none, sensor h 2 -> 12)
+tuning / toggles
+  PASS feel presets derive sane jump heights (floaty > default > weighty)  (floaty 3.44 default 2.58 weighty 2.24)
+  PASS level ext.player.moves turns moves off (no spin, no climb)  (spun false, climbed false)
+  PASS setMove() toggles at runtime and emits playerKnack  (events 2)
+replay metrics
+  PASS movement.metrics.mjs: every row passes  (24 pass, 0 warn)
+
+[v1_feel] PASS: 14 passed, 0 failed

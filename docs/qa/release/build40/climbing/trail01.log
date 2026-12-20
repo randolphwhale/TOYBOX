@@ -1,0 +1,41 @@
+Trail Harbour 20 {"shown":24,"swings":0,"angle":3.141593,"error":23.635813,"segment":4.104524,"path":23.387859,"blade":0,"events":["longJump"]}
+FAIL Harbour 20 detached jump stripe 23.635812928295028
+Trail Harbour 30 {"shown":34,"swings":0,"angle":3.141593,"error":23.42762,"segment":2.79012,"path":23.225619,"blade":0,"events":["longJump"]}
+FAIL Harbour 30 detached jump stripe 23.427620148440734
+step 1 fall [ 0, 4.117086, -4 ] 0 false 0 false
+step 4 land [ 0, 4, -4 ] 0 false 0 false
+step 9 idle [ 0, 4, -4 ] 0 false 0 false
+step 12 idle [ 0, 4, -4 ] 0 false 0 false
+step 24 idle [ 0, 4, -4 ] 0 false 0 false
+step 31 run [ 0, 3.999989, -3.9875 ] 0 false 0 false
+step 36 run [ 0, 3.999603, -3.675 ] 0 false 1 false
+step 48 run [ 0, 3.999203, -2.016667 ] 0 false 2 false
+step 60 run [ 0, 3.999203, -0.316667 ] 0 false 3 false
+step 72 run [ 0, 3.978529, 1.3832 ] 0.009524 false 4 false
+step 84 run [ 0, 3.979203, 3.083232 ] 0 false 5 false
+step 96 run [ 0, 3.979203, 4.783232 ] 0 false 7 false
+step 108 run [ 0, 3.979203, 6.483232 ] 0 false 8 false
+step 120 run [ 0, 3.654529, 8.040732 ] 1.052062 false 9 false
+step 129 longjump [ 0, 2.235963, 8.17212 ] 1.570796 true 10 false
+step 132 longjump [ 0, 1.488213, 8.640925 ] 1.570796 true 10 false
+step 144 longjump [ 0, -1.472787, 9.775101 ] 1.570796 true 11 false
+step 156 longjump [ 0, -4.380197, 9.745547 ] 1.771407 true 11 false
+step 168 longjump [ 0, -6.864652, 8.725808 ] 2.874187 true 11 false
+step 180 longjump [ 0, -8.352876, 7.228886 ] 3.134844 true 11 false
+step 192 longjump [ 0, -8.841436, 5.529192 ] 3.141593 true 11 false
+Trail Harbour 60 {"shown":67,"swings":0,"angle":3.141593,"error":23.42762,"segment":1.513153,"path":23.260704,"blade":0,"events":["longJump"]}
+FAIL Harbour 60 detached jump stripe 23.427620148441598
+Trail Harbour 120 {"shown":132,"swings":0,"angle":3.141593,"error":23.347504,"segment":0.611464,"path":23.176912,"blade":0,"events":["longJump"]}
+FAIL Harbour 120 detached jump stripe 23.347504143452266
+Trail down {"shown":46,"swings":20,"angle":0,"error":0.000001,"segment":0.303906,"path":0.000001,"blade":0.000001,"events":["longJump"]}
+Trail up {"shown":46,"swings":20,"angle":3.141593,"error":12.898407,"segment":0.303906,"path":12.790037,"blade":11.47122,"events":["longJump"]}
+FAIL up detached jump stripe 12.898407029982955
+Trail left {"shown":46,"swings":20,"angle":1.570796,"error":9.098871,"segment":0.303906,"path":9.098237,"blade":8.069562,"events":["longJump"]}
+FAIL left detached jump stripe 9.09887087417177
+Trail right {"shown":46,"swings":20,"angle":1.570796,"error":9.142727,"segment":0.303906,"path":9.139933,"blade":8.153555,"events":["longJump"]}
+FAIL right detached jump stripe 9.142726809460822
+Trail front {"shown":46,"swings":20,"angle":1.570796,"error":13.783181,"segment":0.303905,"path":14.331078,"blade":17.41205,"events":["longJump"]}
+FAIL front detached jump stripe 13.783181318925898
+Trail back {"shown":46,"swings":20,"angle":1.570796,"error":13.909349,"segment":0.303906,"path":15.690394,"blade":17.543244,"events":["longJump"]}
+FAIL back detached jump stripe 13.909349094395179
+Speed and swing trails 1 passed 9 failed

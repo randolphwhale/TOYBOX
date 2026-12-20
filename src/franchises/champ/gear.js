@@ -238,7 +238,7 @@ export const bow = W({ id: 'champ_archery_bow', label: 'Archery Bow', kind: 'ran
       piece(g,new THREE.CylinderGeometry(.029,.029,.066,10),C.gold,.565*s,-.073,0,Math.PI/2);
       lines.push(piece(g,new THREE.CylinderGeometry(.009,.009,1,6),C.chalk,0,0));
     }
-    piece(g,new THREE.BoxGeometry(.021,.029,.115),C.navy,.204,.102);
+    piece(g,new THREE.BoxGeometry(.021,.029,.133),C.navy,.152,.102);
     piece(g,new THREE.TorusGeometry(.052,.011,6,14),C.track,.204,.158);
     piece(load,new THREE.CylinderGeometry(.014,.014,.77,8),C.silver,0,.385,Math.PI/2);
     piece(load,new THREE.ConeGeometry(.046,.122,8),C.navy,0,.82,Math.PI/2);
@@ -257,10 +257,10 @@ export const discus = W({ id: 'champ_discus', label: 'Discus', kind: 'ranged', t
   buildMesh: (kit) => { const g = kit.group(); const d = kit.cyl(0.24, 0.24, 0.07, C.silver, 18); d.rotation.x = Math.PI / 2; d.position.set(0, 0.24, -0.035); g.add(d); const c = kit.cyl(0.09, 0.09, 0.09, C.gold, 12); c.rotation.x = Math.PI / 2; c.position.set(0, 0.24, -0.045); g.add(c); return g; } });
 export const paintball = W({ id: 'champ_paintball_marker', label: 'Paintball Marker', kind: 'ranged', tier: 2, fireRate: 7, auto: true, spread: 4, color: C.pink, projectile: 'champ_paint_pellet', ammo: 80, tags: ['paint', 'blaster'],
   description: 'Rapid splatty paint pellets in four flavours.',
-  buildMesh: (kit) => { const g = kit.group(); const b = kit.roundedBox(0.14, 0.18, 0.5, 0.05, C.navy); b.position.set(0, 0.1, 0.1); g.add(b); const br = kit.cyl(0.03, 0.03, 0.4, C.black, 8); br.rotation.x = Math.PI / 2; br.position.set(0, 0.24, 0.5); g.add(br); const hop = kit.sphere(0.11, C.pink, { transparent: true, opacity: 0.8 }); hop.position.set(0, 0.26, 0); g.add(hop); const gr = kit.box(0.08, 0.2, 0.1, C.black); gr.position.set(0, -0.1, -0.05); g.add(gr); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const b = kit.roundedBox(0.14, 0.18, 0.5, 0.05, C.navy); b.position.set(0, 0.1, 0.1); g.add(b); const br = kit.cyl(0.03, 0.03, .605, C.black, 8); br.rotation.x = Math.PI / 2; br.position.set(0, 0.24, .295); g.add(br); const hop = kit.sphere(0.11, C.pink, { transparent: true, opacity: 0.8 }); hop.position.set(0, 0.26, 0); g.add(hop); const gr = kit.box(0.08, 0.2, 0.1, C.black); gr.position.set(0, -0.1, -0.05); g.add(gr); return g; } });
 export const launcher = W({ id: 'champ_ball_launcher', label: 'Tennis Ball Launcher', kind: 'ranged', tier: 1, fireRate: 3.5, color: C.lime, projectile: 'champ_tennis_shot', ammo: 40, tags: ['tennis', 'cannon'],
   description: 'Lobs bouncy tennis balls that ricochet around corners.',
-  buildMesh: (kit) => { const g = kit.group(); const t = kit.cyl(0.12, 0.1, 0.6, C.lime, 14); t.rotation.x = Math.PI / 2; t.position.set(0, 0.12, 0.2); g.add(t); const h = kit.box(0.08, 0.22, 0.1, C.black); h.position.set(0, -0.12, -0.05); g.add(h); const r = kit.cyl(0.13, 0.13, 0.05, C.chalk, 14); r.rotation.x = Math.PI / 2; r.position.set(0, 0.12, 0.48); g.add(r); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const t = kit.cyl(0.12, 0.1, .89, C.lime, 14); t.rotation.x = Math.PI / 2; t.position.set(0, 0.12, -.09); g.add(t); const h = kit.box(0.08, 0.22, 0.1, C.black); h.position.set(0, -0.12, -0.05); g.add(h); const r = kit.cyl(0.13, 0.13, 0.05, C.chalk, 14); r.rotation.x = Math.PI / 2; r.position.set(0, 0.12, 0.48); g.add(r); return g; } });
 export const pogo = W({ id: 'champ_pogo_stick', label: 'Pogo Stick', kind: 'tool', tier: 0, fireRate: 2.2, color: C.track, tags: ['bounce', 'jump'],
   description: 'Attack on the ground for a mighty boing (and some Hype).',
   onUse: (p, ctx) => {
@@ -302,7 +302,7 @@ export const rope = W({ id: 'champ_jump_rope', label: 'Jump Rope', kind: 'tool',
   buildMesh: (kit) => { const g = kit.group(); for (const x of [-0.25, 0.25]) { const h = kit.cyl(0.04, 0.04, 0.22, C.track, 8); h.position.x = x; g.add(h); } const r = kit.torus(0.26, 0.015, C.yellow); r.geometry.translate(0, -(0.26 + 0.015), 0); r.rotation.x = Math.PI / 2; r.position.y = 0.0; g.add(r); return g; } });
 export const slingshotBall = W({ id: 'champ_puck_slinger', label: 'Puck Slinger', kind: 'ranged', tier: 2, fireRate: 2.5, color: C.black, projectile: 'champ_puck_shot', ammo: 30, tags: ['hockey', 'puck'],
   description: 'Fires ricocheting hard pucks.',
-  buildMesh: (kit) => { const g = kit.group(); const b = kit.roundedBox(0.18, 0.18, 0.55, 0.06, C.foam); b.position.z = 0.1; g.add(b); const m = kit.cyl(0.12, 0.12, 0.08, C.black, 14); m.rotation.x = Math.PI / 2; m.position.set(0, 0.09, 0.4); g.add(m); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const b = kit.roundedBox(0.18, 0.18, 0.55, 0.06, C.foam); b.position.z = 0.1; g.add(b); const m = kit.cyl(0.12, 0.12, 0.08, C.black, 14); m.rotation.x = Math.PI / 2; m.position.set(0, 0.09, .345); g.add(m); return g; } });
 
 export const PROJECTILES = [P_TENNIS, P_ARROW, P_JAV, P_DISCUS, P_PAINT, P_DODGE, P_PING, P_WHISTLE, P_SHOTLOB, P_HURDLE, P_SUPER, P_PUCK, P_SNOW];
 export const GEAR = [bat, racket, hockey, golfClub, gloves, cricketBat, lacrosse, bow, javelin, discus, paintball, launcher, pogo, skateboard, skates, foamFingerW, broom, rope, slingshotBall];

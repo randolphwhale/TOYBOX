@@ -479,11 +479,16 @@ for(const down of [false,true]){
   const r={speed:16,n:{rate:1},incline:.1,look:.3};
   const previous=globalThis.document;
   try {
-    globalThis.document={body:{dataset:{tbReduceMotion:''}}};
+    const dataset={tbReduceMotion:''};
+    globalThis.document={documentElement:{dataset},body:{dataset:{}}};
     const a={},b={},gear={};
     pipePose(a,r,0);pipePose(b,r,2.5);assert.deepEqual(a,b);
     pipePose(gear,r,1,true);assert.equal(gear.bodyY,0);
-    console.log('PASS reduced-motion and parcel pose constraints');
+    delete dataset.tbReduceMotion;
+    const free={},again={};
+    pipePose(free,r,2.5);assert.notDeepEqual(free,a);
+    dataset.tbReduceMotion='';pipePose(again,r,2.5);assert.deepEqual(again,a);
+    console.log('PASS live root reduced-motion toggles and parcel pose constraints');
   }finally{globalThis.document=previous;}
 }
 

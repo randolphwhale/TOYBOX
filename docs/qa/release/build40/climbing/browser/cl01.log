@@ -1,0 +1,22 @@
+[qa-lock] climb40Browser.mjs: waiting for a heavy-test slot, queue position 9 (2 busy: 98661 street.mjs 2026-12-20T00:02:08.692Z | 93897 p2_moving 2026-12-19T23:56:09.793Z)
+[qa-lock] climb40Browser.mjs: got slot0 after 1435 s
+scene Walls and Ledges Walls and Ledges
+01-ladder {"state":"ladder","at":[0,2.147,6.48],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(/slide down/.test(ladder.hint)&&/let go/.test(ladder.hint)&&/jump off/.test(ladder.hint))
+
+    at file:///workspace/Toybox/toybox/dev/qa/climb40Browser.mjs:84:2 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

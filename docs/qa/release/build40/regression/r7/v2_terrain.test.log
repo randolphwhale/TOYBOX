@@ -1,0 +1,24 @@
+  PASS Terrain tool registered on T
+  PASS Water tool registered on U
+  PASS tools implement activate
+  PASS tools implement deactivate
+  PASS tools implement onPointerDown
+  PASS tools implement onPointerMove
+  PASS tools implement onPointerUp
+  PASS tools implement onKey
+  PASS tools implement hint
+  PASS Terrain panel registered
+  PASS eight sculpt brushes keyed 1-8
+  PASS sculptFor gives a sculpt object
+  PASS a raise stroke changes the stored heights
+  PASS heights stored as base64 (CONTRACTS3 section 6)
+  PASS heights survive a save / load round trip
+  PASS blob motion "bob" is a valid $motion
+  PASS blob motion "drift" is a valid $motion
+  PASS blob motion "orbit" is a valid $motion
+  PASS blob motion "rise" is a valid $motion
+  PASS blob motion "none" writes nothing
+  PASS nine water brush modes keyed 1-9
+  PASS ribbon profile cards match RIBBON_PROFILES: road,bridge,wall,fence,halfpipe,tube,slide,trench,track
+
+v2_terrain.test: 22 passed, 0 failed
