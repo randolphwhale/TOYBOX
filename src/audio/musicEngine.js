@@ -62,30 +62,56 @@ export function projectTrack(game,id){
   registerSongs({[id]:entry.score},false);
   return 'song:'+id;
 }
+// Project import, the composer and gameplay use the same bounds. Keep this
+// pure. Looking at a project must not change the current world's soundtrack.
+export function prepareProjectSong(id,sp) {
+  if(!Array.isArray(sp?.tracks)||!sp.tracks.length)throw Error('This song needs at least one instrument lane.');
+  const score=sp.version===2?requirePlayable(compileScore(sp)):null;
+  const tr={id:'song:'+id,label:String(sp.name||id),group:'song',...classicTrack(sp),
+    harmArr:SCALES.major,leadOct:0,mix:{},inst:{lead:'bell',pad:'pad',bass:'sub',arp:'bell'},
+    drums:'none',bass:'sustain',pad:'none',arp:'none',
+    A:{mel:[],chords:[{root:0,tones:[0,4,7]}]},B:{mel:[],chords:[{root:0,tones:[0,4,7]}]}};
+  const warnings=[];
+  if(score){
+    Object.assign(tr,{score,bpm:score.bpm,sig:score.sig,steps:score.sig*4,label:score.name});
+    const missing=score.tracks.flatMap((l,i)=>l.voice==='custom'||l.voice==='drum'||MUSIC_VOICES.includes(l.voice)?[]:[i+1]);
+    if(missing.length)warnings.push('Toy marimba replaces missing patches on '+(missing.length===1?'lane ':'lanes ')+missing.join(', ')+'.');
+  }else{
+    tr.classic=sp;
+    const {len,per,tracks}=tr.song;
+    if(!Number.isSafeInteger(len*per))throw Error('The classic song has an invalid duration.');
+    if(sp.tracks.length>6||sp.tracks.some(t=>Array.isArray(t?.steps)&&t.steps.length>64))
+      warnings.push('The original file is intact. Classic playback uses six lanes and 64 steps.');
+    for(const [i,t] of tracks.entries()){
+      if(t.voice!=='drum'&&!MUSIC_VOICES.includes(classicVoice(t.voice)))
+        warnings.push('Pad replaces a missing classic patch on lane '+(i+1)+'.');
+      for(const [index,value] of t.steps.entries()){
+        if(value==null||value===''||value==='-')continue;
+        const n=Math.round(+(typeof value==='object'?value.n:value));
+        const hz=N(classicPitch(tr,t,n));
+        // Check the same conversion as Web Audio before the scheduler runs.
+        if(typeof value==='object'&&value.len!=null&&!Number.isFinite(+value.len)||
+           !Number.isSafeInteger(n)||!(hz>0)||!Number.isFinite(Math.fround(hz)))
+          throw Error('Check classic lane '+(i+1)+', step '+(index+1)+'.');
+      }
+    }
+  }
+  return {track:tr,warnings};
+}
 export function registerSongs(songs,replace=true) {
   if(replace)for (const k of Object.keys(TRACKS)) if (TRACKS[k].group === 'song') delete TRACKS[k];
   const ids = [];
   if (!songs || typeof songs !== 'object') return ids;
   for (const [id, sp] of Object.entries(songs)) {
-    if (!sp || !Array.isArray(sp.tracks) || !sp.tracks.length) continue;
-    const key='song:'+id;
-    TRACKS[key]={id:key,label:String(sp.name||id),group:'song',...classicTrack(sp),
-      harmArr:SCALES.major,leadOct:0,mix:{},inst:{lead:'bell',pad:'pad',bass:'sub',arp:'bell'},
-      drums:'none',bass:'sustain',pad:'none',arp:'none',
-      A:{mel:[],chords:[{root:0,tones:[0,4,7]}]},B:{mel:[],chords:[{root:0,tones:[0,4,7]}]}};
-    if(sp.version!==2)TRACKS[key].classic=sp;
-    if (sp.version === 2) {
-      let score;
-      try{score=requirePlayable(compileScore(sp))}catch(error){
-        // Isolate a malformed embedded song. A separate, valid level theme
-        // remains available even if this asset cannot be performed.
-        delete TRACKS[key];
-        console.warn('[Music Room]',key,error.message);
-        continue;
-      }
-      Object.assign(TRACKS[key], {score,bpm:score.bpm,sig:score.sig,steps:score.sig*4,label:score.name});
+    try{
+      const {track}=prepareProjectSong(id,sp);
+      TRACKS[track.id]=track;
+      ids.push(track.id);
+    }catch(error){
+      // Never register a partial track or lose the next valid one.
+      delete TRACKS['song:'+id];
+      console.warn('[Music Room]','song:'+id,error.message);
     }
-    ids.push(key);
   }
   return ids;
 }
@@ -444,8 +470,11 @@ export const MUSIC_VOICES = Object.keys(V);
 // loudness trim per voice (sustained sines read much louder than plucks at the same peak); measured with the stem meter
 const TRIM = { flute: 0.55, ney: 0.55, ocarina: 0.55, whistle: 0.6, theremin: 0.6, calliope: 0.6, choir: 0.7, brass: 0.75, accordion: 0.7, saw_lead: 0.8, square_lead: 0.8, chip: 0.8,
   marimba: 1.25, pizz: 1.2, koto: 1.1, celesta: 1.1, lute: 1.1, sub: 0.4, tuba: 1.4, drone: 0.8, strings: 0.85, pad: 0.8, dark_pad: 0.9 };
-const _vc = {};
-const voice = (id) => _vc[id] || (_vc[id] = TRIM[id] ? ((f) => (o, t, hz, d, v) => f(o, t, hz, d, v * TRIM[id]))(V[id] || V.pad) : V[id] || V.pad);
+const _vc=Object.fromEntries(MUSIC_VOICES.map(id=>{
+  const play=V[id],scale=TRIM[id];
+  return [id,scale?(o,t,hz,d,v)=>play(o,t,hz,d,v*scale):play];
+}));
+const voice=id=>Object.hasOwn(_vc,id)?_vc[id]:_vc.pad;
 
 // ===================================================================================== drums
 const D = {

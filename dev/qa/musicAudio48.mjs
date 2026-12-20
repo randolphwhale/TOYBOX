@@ -121,7 +121,7 @@ try{
       return {rate:c.sampleRate,audible,muted,ending,stable,suspended,resumed,after,stopped,crossings:counts.length,heard,sought};
     }finally{clearInterval(timer);sys.dispose();E.stop(0)}
   });
-  console.log('PASS gameplay output, mute, same-song phase, speaker, keyboard, 28 reversals, battle, teleport, suspend, forced 640 ms scheduling stall, seek and Stop',JSON.stringify(result));
+  console.log('PASS gameplay output, mute, same-song phase, speaker, keyboard, 28 reversals, battle, teleport, suspend, forced 1200 ms scheduling stall, seek and Stop',JSON.stringify(result));
   assert.equal(result.stopped.errors,0);
   const wave=await page.evaluate(async()=>{
     const {cleanScore,freshScore}=await import('/audio/score.js');
@@ -144,7 +144,40 @@ try{
   assert.deepEqual(wave.map(s=>s.frames),[88200,22050,44100,22050]);
   for(const s of wave.slice(0,3)){assert.ok(s.levels[0]>100);assert.equal(s.levels[1],0)}
   assert.deepEqual(wave[3].levels,[0,0]);
-  assert.deepEqual(errors,[]);
   console.log('PASS whole arrangement, clip, bounded loop, gain and pan in Web Audio WAV',JSON.stringify(wave));
+  const proof=await page.evaluate(async()=>{
+    const {gardenScore}=await import('/editor/music/GardenScore.js');
+    const song=gardenScore(),night={areas:{Glasshouse:1},intensity:1,night:1},day={};
+    const read=async(raw,inputs,clip=1)=>{
+      const bytes=await E.renderWave(raw,{clip,inputs,tail:false});
+      return new Int16Array(bytes.buffer,44);
+    };
+    const rms=pcm=>{
+      let sum=0;
+      for(const n of pcm)sum+=n*n;
+      return +Math.sqrt(sum/pcm.length/32768**2).toFixed(6);
+    };
+    const instruments=[];
+    for(const [i,l] of song.tracks.entries()){
+      const copy=structuredClone(song);copy.tracks[i].solo=true;
+      instruments.push([l.title,rms(await read(copy,day)),rms(await read(copy,night))]);
+    }
+    const mix=await read(song,night,null);
+    const one=structuredClone(song);
+    one.tracks[0].solo=true;
+    const original=await read(one,day);
+    one.tracks[0].voice='absent';
+    const replaced=await read(one,day);
+    return {frames:mix.length/2,rms:rms(mix),instruments,
+      patch:original.length===replaced.length&&original.every((n,i)=>n===replaced[i])};
+  });
+  assert.equal(proof.frames,Math.round(44100*128*15/112));
+  assert.ok(proof.rms>.001&&proof.rms<.35);
+  assert.deepEqual(proof.instruments.map(([,day,night])=>[day>0,night>0]),[
+    [true,false],[false,true],[true,true],[false,true],[true,true],[false,true]
+  ]);
+  assert.equal(proof.patch,true);
+  assert.deepEqual(errors,[]);
+  console.log('PASS eight bars of Clockwork Garden, six solo stems across two mixes and exact missing-patch fallback',JSON.stringify(proof));
 }catch(e){console.error('Page errors',errors);throw e}
 finally{await browser.close();srv.close()}
