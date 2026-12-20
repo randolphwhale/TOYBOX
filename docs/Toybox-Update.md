@@ -2,6 +2,16 @@
 
 Open Toybox-Builder.html in a desktop browser. Export your levels from the older build before moving files. Browsers can keep local saves separate for different paths.
 
+## Build 42 • Borrowed Wings and Melt and Set
+
+**Borrowed Wings** is a short flying course. Stand by Flit, press Shift + E, release Shift and fly forward with W. Hold Space to climb, let go to hover and press E over the garden to come back as Pip. These are the default bindings. Use the on-screen prompts with remapped controls. The [maker guide](qa/release/build42/hosts/Maker-guide.md) explains how to build a course and the [exceptions list](qa/release/build42/hosts/Exceptions.md) explains protected actors.
+
+- Hosts use movement, abilities and poses drawn from their species. First-person view, control prompts, exit clearance and the return to ordinary enemy behaviour have changed.
+- In **Melt and Set**, solid ice keeps its outline against the lake. Ice still lets some colour through, water in front can cover it, and thin ice shows an advancing fracture. Its collision, breaking and refreezing remain part of the challenge.
+- On **Sunny Side Sprint**, clicking Play Again no longer leaves the character frozen. The game also filters the abrupt mouse movement some browsers send on recapture. In **Clover Common**, ledge grips sit closer to the rim and portal labels scale down at close range. A turning ledge releases Pip if it would drag the character through another solid.
+- Reading signs now takes the lettering and Pip’s hat into account. During the Mascot challenge, reading takes priority over boss tracking. Base movement speed has not been increased.
+- [Test record and limits](qa/release/build42/README.md) · [Where the roadmap stands](ROADMAP-STATUS.md) · [Wednesday handoff](CLAUDE-HANDOFF.md)
+
 ## Build 41 • Mothlight Lane and Polygon Studio
 
 Import [Mothlight Lane](qa/release/build41/polygon/mothlight-lane.level.toybox) and run through the arch. Jump beneath the moth, then jump beyond the lamps. Open the level in the editor and inspect the blue step, the arch and the lamps. The step is solid. The arch is safe to walk through. One drawing supplies three lamps with different glass colours.

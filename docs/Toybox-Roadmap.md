@@ -1,5 +1,15 @@
 # Toybox Builder • Overhaul roadmap
 
+## Build 42 • 20 December 2026 • Borrowed Wings and Melt and Set
+
+**Stages 1 and 2 remain active.** This is the latest packaged checkpoint. See the [status by requirement](ROADMAP-STATUS.md), [Build 42 evidence](qa/release/build42/README.md) and [Wednesday handoff](CLAUDE-HANDOFF.md).
+
+- Tested possession on spawn and after native behaviour starts. Added Borrowed Wings, first-person host control, species actions, safe exits and distinct recovery. Continue compound gravity tests, individual visual and mechanical reviews, and the exceptions review.
+- Fixed water overdraw on ice. Updated ledge contacts and obstruction checks, portal hints, restart mouse capture, and sign framing. Retest across other browsers, physical inputs, steep camera pitches and at different screen scales.
+- Resume the separate story candidate first, then moving transparent pipes and the boss/gravity combinations. Preserve the other branches for equipment, spells, pets, music, home, weather and sports. Their working numbers are provisional.
+- **Open decision** — the maker has not authorized a merger of Level Goals, Exploration and RPG Quests. [Pros and cons](Mission-Tools.md) distinguish available gameplay rules, editor layout and implementation. Keep the tools distinct pending the maker’s decision.
+- Stages 3–5 still require the full mechanical, art and editing audit, balancing, optimization, a reviewed freeze and independent release tests. Historical coverage is evidence for the cases recorded.
+
 ## Build 41 • 20 December 2026 • Mothlight Lane and Polygon Studio
 
 Stage 1 and the gravity pass continue. The [Build 41 record](qa/release/build41/README.md) links the drawing guide, terrain stress cases, browser routes and results.

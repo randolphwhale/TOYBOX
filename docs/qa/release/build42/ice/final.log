@@ -1,0 +1,43 @@
+[qa-lock] ice42Browser.mjs: waiting for a heavy-test slot, queue position 2 (0 busy: )
+[qa-lock] ice42Browser.mjs: got slot0 after 23 s
+before cbe9ab7f1980dfa7aeeb71da51638377ab0ededbc79c2a99e14bcb6638080e1b
+before {
+  counts: [ 5, 5, 1 ],
+  pool: [ 0, -1, 41 ],
+  state: 'idle',
+  ground: 'frost_thin_ice',
+  errors: false
+}
+before crossing 164 [405,228,209,149,95] [337,175,225,178,142] [268,153,117,131,137]
+before grazing 113 [369,256,215,184,159] [299,234,161,109,114] [229,218,105,121,131]
+before falls 83 [656,176,211,159,112] [546,199,209,160,112] [495,240,214,159,115]
+before sheet 50 [192,232,209,149,94] null null
+before below 61 [21,234,195,161,124] [42,259,198,165,130] null
+before crossing-bed 94 [405,228,178,130,106] [337,175,213,181,177] [268,153,117,131,137]
+before falls-bed 79 [656,176,195,161,151] [546,199,131,151,152] [495,240,173,156,145]
+before crossing-dry 93 [405,228,201,159,161] [337,175,213,181,177] [268,153,117,131,137]
+before falls-dry 78 [656,176,203,164,168] [546,199,132,152,153] [495,240,177,158,153]
+after a3f652aa3a93a1ac3e2ade86c17c68dfa0b160023925357e6be43047619ac2c0
+after {
+  counts: [ 5, 5, 1 ],
+  pool: [ 0, -1, 41 ],
+  state: 'idle',
+  ground: 'frost_thin_ice',
+  errors: false
+}
+after crossing 138 [405,228,180,160,162] [337,175,214,184,179] [268,153,121,132,137]
+after grazing 105 [369,256,196,174,160] [299,234,161,109,114] [229,218,110,122,129]
+after falls 88 [656,176,178,163,157] [546,199,146,152,148] [495,240,173,156,145]
+after sheet 55 [192,232,174,157,148] null null
+after below 64 [21,234,194,160,123] [42,259,197,165,130] null
+after crossing-bed 99 [405,228,180,160,162] [337,175,213,181,177] [268,153,121,132,137]
+after falls-bed 84 [656,176,178,163,157] [546,199,146,152,148] [495,240,173,156,145]
+after crossing-dry 98 [405,228,180,160,162] [337,175,213,181,177] [268,153,121,132,137]
+after falls-dry 83 [656,176,184,166,171] [546,199,146,153,149] [495,240,177,158,153]
+sheet entire pool removed including the background [ 14, 0, 11, 14, 14 ]
+sheet water behind front faces, max channel change [ 33, 31, 45, 37, 33 ] → [ 0, 0, 0, 0, 0 ]
+raft entire pool removed including the background [ 3, 10, 0, 10, 0 ]
+raft water behind front faces, max channel change [ 35, 70, 46, 68, 28 ] → [ 3, 0, 0, 0, 0 ]
+fall entire pool removed including the background [ 2, 2, 8, 9, 8, 0 ]
+fall water behind front faces, max channel change [ 51, 86, 41, 89, 46, 0 ] → [ 0, 0, 0, 0, 0, 0 ]
+PASS real world, ice above water at sunset

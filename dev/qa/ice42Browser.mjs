@@ -40,14 +40,18 @@ try{
    const cams={
      crossing:[[-21,14,39],[0,1,40],51],
      grazing:[[-18,2.4,39],[1,1.7,41],57],
-     falls:[[11,3.2,18],[3,3,36],56],
+     falls:[[8,7.8,18],[8,2.7,27.8],50],
      sheet:[[-7,6,39],[0,.85,41],50],
      below:[[-3,-.35,40.8],[0,.6,41],61],
    };
    const r=app.renderer,c=app.camera;
    w.root.updateMatrixWorld(true);r.setPixelRatio(1);r.setSize(960,480,false);
    window.paintIce=(label,water=true,fall=false)=>{
-    pool.object3D.visible=water;
+    // Keep the earlier-drawn lake bed as the background for the control.
+    // Hiding the entire pool also changes the colour underneath the ice.
+    // Only the two late water passes should be unable to paint over ice.
+    pool.object3D.visible=water!==false;
+    for(const name of ['waterSurface','waterSides'])pool.object3D.getObjectByName(name).visible=water===true;
     const [eye,at,fov]=cams[label];c.position.set(...eye);c.up.set(0,1,0);c.fov=fov;c.aspect=2;c.lookAt(...at);c.updateProjectionMatrix();c.updateMatrixWorld(true);
     if(fall){for(let j=0;j<100;j++)w.update(1/60);c.position.set(...eye);c.lookAt(...at);c.updateMatrixWorld(true)}
     r.render(app.scene,c);
@@ -71,9 +75,9 @@ try{
   console.log(tag,r);
   assert.deepEqual(r.counts,[5,5,1]);assert(!r.errors);
   results[tag]={...r,hash,views:{}};
-  for(const [label,water] of [['crossing',true],['grazing',true],['falls',true],['sheet',true],['below',true],['crossing',false],['falls',false]]){
+  for(const [label,water] of [['crossing',true],['grazing',true],['falls',true],['sheet',true],['below',true],['crossing','bed'],['falls','bed'],['crossing',false],['falls',false]]){
    const {data,...row}=await p.evaluate((l,w)=>paintIce(l,w),label,water);
-   const name=label+(water?'':'-dry');
+   const name=label+(water==='bed'?'-bed':water?'':'-dry');
    writeFileSync(out+'/'+tag+'-'+name+'.png',Buffer.from(data,'base64'));
    results[tag].views[name]=row;
    console.log(tag,name,row.calls,JSON.stringify(row.samples.sheet1),JSON.stringify(row.samples.raft0),JSON.stringify(row.samples.fall2));
@@ -82,12 +86,13 @@ try{
  }
 }finally{await b.close();writeFileSync(out+'/ice.json',JSON.stringify({results,errors},null,2)+'\n')}
 assert.deepEqual(errors,[]);
-function loss(v,type){
- const a=v.views[type==='fall'?'falls':'crossing'],d=v.views[type==='fall'?'falls-dry':'crossing-dry'];
+function loss(v,type,control='-bed'){
+ const a=v.views[type==='fall'?'falls':'crossing'],d=v.views[(type==='fall'?'falls':'crossing')+control];
  const delta=Object.keys(a.samples).filter(k=>k.startsWith(type)&&a.samples[k]&&d.samples[k]).map(k=>Math.max(...a.samples[k].slice(2).map((x,i)=>Math.abs(x-d.samples[k][i+2]))));
  return delta;
 }
 for(const type of ['sheet','raft','fall']){
+ console.log(type,'entire pool removed including the background',loss(results.after,type,'-dry'));
  const max=loss(results.after,type); console.log(type,'water behind front faces, max channel change',results.before&&loss(results.before,type),'→',max);
  assert(max.length>=3);assert(max.filter(n=>n<=3).length>=3,type+' still obscured');
 }
