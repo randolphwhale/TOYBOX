@@ -36,7 +36,7 @@ export function onGlyphChange(fn) { subs.add(fn); return () => subs.delete(fn); 
 const NAMES = { Space: 'Space', Enter: 'Enter', NumpadEnter: 'Enter', Escape: 'Esc', Backspace: 'Bksp', Delete: 'Del', Insert: 'Ins', Home: 'Home', End: 'End',
   ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'AltGr', Tab: 'Tab', CapsLock: 'Caps',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Slash: '/', Backslash: '\\', Period: '.', Comma: ',', Semicolon: ';', Quote: "'",
-  BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '` ~', IntlBackslash: '<', Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB', Mouse3: 'M4', Mouse4: 'M5',
+  BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '` ~', IntlBackslash: '<', IntlRo:'Ro', IntlYen:'¥', Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB', Mouse3: 'M4', Mouse4: 'M5',
   WheelUp: 'Wheel ↑', WheelDown: 'Wheel ↓', PageUp: 'PgUp', PageDown: 'PgDn', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .' };
 let layout = null; // Map code -> printed legend (navigator.keyboard.getLayoutMap, Chrome)
 try {
@@ -45,7 +45,7 @@ try {
 } catch (e) {}
 export function keyLabel(code) {
   if (!code) return '?';
-  if (layout && /^(Key|Digit)|^(Slash|Period|Comma|Semicolon|Quote|Bracket|Minus|Equal|Backquote|Backslash|IntlBackslash)/.test(code)) {
+  if (layout && /^(Key|Digit)|^(Slash|Period|Comma|Semicolon|Quote|Bracket|Minus|Equal|Backquote|Backslash|IntlBackslash|IntlRo|IntlYen)/.test(code)) {
     try {
       const v = layout.get(code);
       // A lone grave mark is almost invisible at HUD size. Show both
@@ -59,6 +59,15 @@ export function keyLabel(code) {
   m = /^Digit(\d)$/.exec(code); if (m) return m[1];
   m = /^Numpad(\d)$/.exec(code); if (m) return 'Num ' + m[1];
   return String(code);
+}
+// Classify what is printed. On another layout the same physical key can
+// be an ordinary letter, a small accent or a common punctuation mark.
+export function keyMark(label) {
+  if(label===NAMES.Backquote)return 'pair';
+  if(!/^[\p{P}\p{S}]$/u.test(label))return '';
+  if('.,'.includes(label))return 'low';
+  if("'\u0060´".includes(label))return 'high';
+  return 'symbol';
 }
 // gamepad (standard mapping, as play/Input.js reads it)
 const PAD = { jump: 'A', action: 'B', crouch: 'LB', attack: 'RT', aim: 'LT', cast: 'RB', swap: 'Y', drop: 'hold Y', whistle: 'R3', respawn: 'Back', pause: 'Start',
@@ -117,7 +126,12 @@ export function codeHTML(code, o = {}) {
   else if (code === 'Enter' || code === 'NumpadEnter') { cls.push('tb-key-wide'); inner = ENTER + '<span>Enter</span>'; }
   else if (code === 'ShiftLeft' || code === 'ShiftRight') { cls.push('tb-key-wide'); inner = SHIFT + `<span>${code === 'ShiftRight' ? 'R-Shift' : 'Shift'}</span>`; }
   else if (code === 'Space') { cls.push('tb-key-wide', 'tb-key-space'); inner = SPACE + '<span>Space</span>'; }
-  else { const l = o.label || keyLabel(code); if (l.length > 1) cls.push('tb-key-wide'); inner = esc(l); }
+  else {
+    const l=o.label||keyLabel(code),mark=keyMark(l);
+    if(l.length>1)cls.push('tb-key-wide');
+    if(mark)cls.push('tb-key-mark','tb-key-'+mark);
+    inner=esc(l);
+  }
   if (o.form === 'double') inner += '<i class="tb-key-x2">×2</i>';
   return `<kbd class="${cls.join(' ')}"${o.title ? ` title="${esc(o.title)}"` : ''}>${inner}</kbd>`;
 }
@@ -165,6 +179,11 @@ kbd.tb-key { display: inline-flex; align-items: center; justify-content: center;
   font: 800 13px/1 var(--font, system-ui); letter-spacing: 0; vertical-align: middle; white-space: nowrap; position: relative; margin: 0 1px 2px; }
 kbd.tb-key.tb-key-sm { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; font-size: 11px; box-shadow: 0 2px 0 #12182e; margin-bottom: 2px; }
 kbd.tb-key.tb-key-wide { padding: 0 8px; }
+kbd.tb-key.tb-key-mark { font-size:19px; padding:0 5px; }
+kbd.tb-key.tb-key-mark.tb-key-sm { font-size:16px; padding:0 3px; }
+kbd.tb-key.tb-key-mark.tb-key-low { font-size:22px; line-height:.8; padding-bottom:6px; }
+kbd.tb-key.tb-key-mark.tb-key-high { font-size:21px; line-height:.8; padding-top:5px; }
+kbd.tb-key.tb-key-mark.tb-key-pair { font-size:14px; padding-inline:6px; }
 kbd.tb-key.tb-key-space { min-width: 58px; }
 kbd.tb-key .tb-key-ico { display: block; flex: none; }
 kbd.tb-key.tb-key-sm .tb-key-ico { width: 11px; height: 11px; }

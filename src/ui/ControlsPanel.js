@@ -10,7 +10,7 @@ import { h } from '../editor/dom.js';
 import { icon } from '../editor/icons.js';
 import { getBindings, ACTIONS, EDITOR_KEYS, MENU_DEFAULTS, refusalReason, isMouseCode, MOUSE_LOOK_ACTIONS, REQUIRED } from '../input/Bindings.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
-import { codeHTML, keyLabel, glyphText, ensureGlyphStyles, getFamily } from '../input/glyphs.js';
+import { codeHTML, keyLabel, keyMark, glyphText, ensureGlyphStyles, getFamily } from '../input/glyphs.js';
 import { openModal } from '../input/uiStack.js';
 
 const TABS = [
@@ -30,7 +30,7 @@ const KB_ROWS = [
   [['ShiftLeft', 2.25], ['KeyZ', 1], ['KeyX', 1], ['KeyC', 1], ['KeyV', 1], ['KeyB', 1], ['KeyN', 1], ['KeyM', 1], ['Comma', 1], ['Period', 1], ['Slash', 1], ['ShiftRight', 2.75]],
   [['ControlLeft', 1.5], ['MetaLeft', 1.25], ['AltLeft', 1.25], ['Space', 6.25], ['AltRight', 1.25], ['ControlRight', 1.5]],
 ];
-const KB_SHORT = { Backquote: '`', Backspace: '⌫', Tab: 'Tab', CapsLock: 'Caps', Enter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', MetaLeft: '⌘', AltLeft: 'Alt', Space: '', AltRight: 'Alt', ControlRight: 'Ctrl' };
+const KB_SHORT = { Backspace: '⌫', Tab: 'Tab', CapsLock: 'Caps', Enter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', MetaLeft: '⌘', AltLeft: 'Alt', Space: '', AltRight: 'Alt', ControlRight: 'Ctrl' };
 const SCHEME_CARDS = [
   { id: 'auto', title: 'Both at once', sub: 'Keys + mouse and two hands both work. Prompts follow what you touch.', art: 'both' },
   { id: 'km', title: 'Keys + Mouse', sub: 'Left hand on WASD, mouse to look, click to attack, right-click to aim.', art: 'km' },
@@ -60,6 +60,9 @@ const CSS = `
 .tb-kb { display: flex; flex-direction: column; gap: 3px; }
 .tb-kb-row { display: flex; gap: 3px; }
 .tb-kb-k { --u: 25px; width: calc(var(--u) * var(--w, 1) + 3px * (var(--w, 1) - 1)); height: 22px; border-radius: 5px; background: #fff; box-shadow: 0 2px 0 #d5dcee; font: 800 9.5px/22px var(--font); color: #a2aac6; text-align: center; overflow: hidden; white-space: nowrap; transition: background .12s, color .12s, transform .08s; }
+.tb-kb-k.tb-kb-symbol { font-size: 15px; }
+.tb-kb-k.tb-kb-low, .tb-kb-k.tb-kb-high { font-size: 18px; }
+.tb-kb-k.tb-kb-pair { font-size: 12px; }
 .tb-kb-k.used { background: #dfe7ff; color: var(--blue2); box-shadow: 0 2px 0 #b9c8f5; }
 .tb-kb-k.off { background: repeating-linear-gradient(135deg, #f1f3f9 0 4px, #e8ebf4 4px 8px); color: #c3c9dc; box-shadow: none; }
 .tb-kb-k.hl { background: var(--sun); color: var(--ink); box-shadow: 0 2px 0 var(--sun2); transform: translateY(-1px); }
@@ -463,7 +466,10 @@ export class ControlsPanel {
     const t = TABS.find((x) => x.id === this.tab);
     if (t.id === 'editor' || t.id === 'camera') { this.kb.classList.add('tb-hidden'); return; }
     this.kb.classList.remove('tb-hidden');
-    const key = (code, w) => h('div', { class: 'tb-kb-k', 'data-code': code, style: { '--w': w }, title: keyLabel(code) }, KB_SHORT[code] ?? keyLabel(code));
+    const key = (code,w) => {
+      const label=keyLabel(code),short=KB_SHORT[code],mark=short==null&&keyMark(label);
+      return h('div',{class:'tb-kb-k'+(mark?' tb-kb-'+mark:''),'data-code':code,style:{'--w':w},title:label},short??label);
+    };
     const kb = h('div', { class: 'tb-kb' }, KB_ROWS.map((r) => h('div', { class: 'tb-kb-row' }, r.map(([c, w]) => key(c, w)))));
     const arrows = h('div', { class: 'tb-kb-arrows' }, h('span'), key('ArrowUp', 1), h('span'), key('ArrowLeft', 1), key('ArrowDown', 1), key('ArrowRight', 1));
     const mouse = h('div', { class: 'tb-kb-mouse', title: 'Mouse' }, h('div', { class: 'm m0', 'data-code': 'Mouse0' }), h('div', { class: 'm m2', 'data-code': 'Mouse2' }), h('div', { class: 'm m1', 'data-code': 'Mouse1' }), h('div', { class: 'm body', 'data-code': 'MouseMove' }));
