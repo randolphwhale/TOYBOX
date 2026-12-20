@@ -1,6 +1,7 @@
 // Portable score interchange. All deltas stay in PPQ ticks until notes are paired.
 // No synth, DOM, level or clock state is touched during the preview.
-import {freshScore,lane,cleanScore,compileScore,clamp} from './score.js';
+import {freshScore,lane,cleanScore,compileScore} from './score.js';
+import {levelTempo,songKey,trackReference} from './trackReference.js';
 import {MAX_ONSETS,STEP_TICKS} from './arrangement.js';
 const programs={4:'epiano',8:'celesta',11:'vibes',12:'marimba',14:'bell',19:'organ',24:'lute',38:'sub',46:'harp',48:'strings',52:'choir',58:'tuba',61:'brass',73:'flute',80:'square_lead'};
 function patch(program){
@@ -188,10 +189,11 @@ export function levelSongs(level) {
  return Object.entries(level?.ext?.songs||{}).filter(([,s])=>s?.tracks?.length).map(([id,s])=>['song:'+id,String(s.name||id)+' · '+id]);
 }
 export function cueTimes(level){
- const song=level?.ext?.songs?.[String(level?.settings?.musicTrack||'').replace(/^song:/,'')];
+ const name=songKey(trackReference(level));
+ const song=name?level?.ext?.songs?.[name]:null;
  if(song?.version!==2)return [];
  try {
-   const score=compileScore(song),sd=15/clamp(level?.settings?.bpm,60,200,score.bpm);
+   const score=compileScore(song),sd=15/levelTempo(level,score.bpm).bpm;
    return score.cues.filter(c=>c.index<score.loopTo).map(({marker,index})=>({
      name:marker.name,sec:Math.round(index*sd*1000)/1000
    }));

@@ -1,6 +1,7 @@
 // A cabinet reads an ordinary marked lane from the level-local score.
 // Flatten the authored arrangement once, including pickups and the ending.
 // Never emit game cues or silently drop a difficult chord.
+import {songKey,trackReference} from './trackReference.js';
 import {compileScore} from './score.js';
 import {PPQ,scoreSizeProblem} from './arrangement.js';
 
@@ -46,8 +47,8 @@ export function compileChart(raw){
 export function cabinetChart(level,value){
   const id=String(value||'').trim();
   if(!id)return {chart:null};
-  const key=String(id==='@level'?level?.settings?.musicTrack||'':id).replace(/^song:/,'');
+  const key=id==='@level'?songKey(trackReference(level)):id.replace(/^song:/,'');
   try{
-    return {chart:compileChart(level?.ext?.songs?.[key]),key};
+    return {chart:compileChart(key?level?.ext?.songs?.[key]:null),key};
   }catch(e){return {chart:null,key,error:e.message}}
 }

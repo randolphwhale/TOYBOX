@@ -355,6 +355,48 @@ try{
   assert.ok(rescued.tracks[0].notes.some(n=>n.pitch===2));
   assert.equal(await page.evaluate(()=>sessionStorage.length),0);
   console.log('PASS bar count-in, tap recording, interruption, session recovery and cleanup');
+  const preserved=await page.evaluate(()=>{
+    level.settings.musicTrack='meadow';
+    level.ext.songs.meadow=structuredClone(level.ext.songs.garden);
+    openRoom();return structuredClone(level.ext.songs.meadow);
+  });
+  await click('Piano roll');await field('Song name','Brand new');
+  await click('Save only');
+  const isolated=await page.evaluate(()=>({songs:level.ext.songs,theme:level.settings.musicTrack}));
+  assert.deepEqual(isolated.songs.meadow,preserved);
+  assert.equal(isolated.theme,'meadow');assert.equal(isolated.songs.tune2.name,'Brand new');
+  await page.evaluate(()=>openRoom('tune2'));
+  await click('Piano roll');await field('Song name','New response');
+  const latest=await page.evaluate(()=>{
+    level.ext.songs.tune2.name='Supplier edit';
+    level.ext.songs.tune3={unknown:42};
+    return structuredClone(level.ext.songs);
+  });
+  await click('Save only');
+  const changes=await page.evaluate(()=>{
+    const after=structuredClone(level.ext.songs);ed.history.undo();
+    return {after,before:level.ext.songs};
+  });
+  assert.equal(changes.after.tune4.name,'New response');
+  delete changes.after.tune4;
+  assert.deepEqual(changes.after,latest);assert.deepEqual(changes.before,latest);
+  await page.evaluate(()=>{
+    openRoom('tune2');
+    // A store operation can replace the whole part object. Preserve its
+    // latest settings on both sides of a tempo adoption.
+    level.settings={...level.settings,bpm:145};
+    level.parts=level.parts.map(p=>p.id==='tempo'?{...p,props:{bpm:149,perBar:'3',accent:'chord'}}:p);
+  });
+  await click('Piano roll');await field('BPM',108);await field('Tempo when used','song');await click('Use in level');
+  const replaced=await page.evaluate(()=>{
+    const read=()=>structuredClone([level.settings.bpm,ed.store.get('tempo').props]);
+    const after=read();ed.history.undo();return [after,read()];
+  });
+  assert.deepEqual(replaced,[[108,{bpm:108,perBar:'3',accent:'chord'}],[145,{bpm:149,perBar:'3',accent:'chord'}]]);
+  await page.evaluate(()=>{level.ext.songs=['foreign'];openRoom()});
+  await click('Save only');assert.match(await page.$eval('.error',e=>e.textContent),/different format/);
+  await click('Cancel');assert.deepEqual(await page.evaluate(()=>level.ext.songs),['foreign']);
+  console.log('PASS built-in selection isolates a local namesake, concurrent changes kept through save and undo, unsupported collection preserved');
   assert.deepEqual(errors,[]);
 }catch(error){
   try{await shot('failed');console.error(errors,await page.$eval('.error',el=>el.textContent))}catch{}

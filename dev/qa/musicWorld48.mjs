@@ -79,7 +79,7 @@ const run=ticks=>page.evaluate(n=>{
   if(w._pErr||w.entities.some(e=>e._errd)||app.renderer.getContext().isContextLost())throw Error('Runtime or graphics error');
   const p=w.player,music=w.ctx.music,source=music.source();
   return {
-    z:+p.pos.z.toFixed(2),y:+p.pos.y.toFixed(2),coins:w.game.coins,deaths:w.game.deaths,
+    x:+p.pos.x.toFixed(2),z:+p.pos.z.toFixed(2),y:+p.pos.y.toFixed(2),yaw:+w.camera.yaw.toFixed(3),coins:w.game.coins,deaths:w.game.deaths,
     grounded:p.grounded,finished:w.game.finished,gate:w.byId.get('gate')?.open,
     layer:source.layers.Glasshouse||0,drums:music.layers.intensity,bpm:music.bpm,
     pending:source.pending||'',theme:music.track
@@ -94,6 +94,9 @@ try{
   await page.setOfflineMode(true);
   await page.setViewport({width:940,height:640});
   const seed=await page.evaluateOnNewDocument(()=>{
+    // Keep the approach deterministic. A synthetic pointer-lock movement at
+    // Play now can otherwise steer the first W hold away from the keys.
+    localStorage.setItem('toybox.controls.v1',JSON.stringify({scheme:'th'}));
     if(localStorage.getItem('toybox.autosave'))return;
     const part=(id,type,pos,scale=[1,1,1])=>({id,type,pos,props:{},rot:0,yaw:0,scale});
     localStorage.setItem('toybox.autosave',JSON.stringify({name:'First loop',version:1,settings:{sky:'day',killY:-32},

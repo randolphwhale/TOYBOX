@@ -5,6 +5,7 @@ import {cabinetChart} from '../audio/tapChart.js';
 import {goals,medals,rank} from '../ui/arcade/prizes.js';
 import {pickTrack} from '../audio/director.js';
 import {TRACKS,TRACK_LIST} from '../audio/musicEngine.js';
+import {levelTempo,songKey,trackReference} from '../audio/trackReference.js';
 import {levelSongs} from '../audio/songFile.js';
 import {musicZone} from '../audio/zoneDirector.js';
 import {availableSongs,chooseLocal,shelfOptions} from './SongShelf.js';
@@ -26,12 +27,11 @@ export async function openRoom(ed,key,tab){
 }
 export function clockImpact(level,registry){
   const s=level.settings||{},songs=level.ext?.songs;
-  const key=String(s.musicTrack??s.track??level.ext?.music?.track??'');
-  const custom=Object.hasOwn(TRACKS,key)&&!key.startsWith('song:')?null:songs?.[key.replace(/^song:/,'')];
+  const key=songKey(trackReference(level));
+  const custom=key?songs?.[key]:null;
   const resolved=custom||TRACKS[pickTrack(level,{registry}).id];
-  const conductors=(level.parts||[]).filter(p=>p.type==='ch_beat_conductor'&&+p.props?.bpm>0);
-  const bpm=conductors.length?Math.min(200,Math.max(60,+conductors.at(-1).props.bpm)):
-    s.bpm>=60&&s.bpm<=200?+s.bpm:Math.max(60,Math.min(200,+resolved?.bpm||(isClassic(custom)?110:120)));
+  const defaultBpm=isClassic(custom)?110:custom?.version===2?112:120;
+  const {bpm,conductors}=levelTempo(level,+resolved?.bpm||defaultBpm);
   const sig=[3,4].includes(+s.timeSig)?+s.timeSig:+resolved?.sig===3?3:4;
   const counts=new Map();
   for(const p of level.parts||[]){
@@ -88,7 +88,7 @@ function responseControls(ed,level,row){
 
 export function musicSection(ed,level,dom,row,sec){
   const saved=levelSongs(level),st=level.settings||{};
-  const current=String(st.musicTrack??st.track??level.ext?.music?.track??''),clock=clockImpact(level,ed.registry);
+  const current=trackReference(level),clock=clockImpact(level,ed.registry);
   const shelf=availableSongs(level),library=shelfOptions(shelf);
   const chooser=[['','Automatic'],...saved,...library,...builtins];
   if(current&&!chooser.some(([id])=>id===current))chooser.splice(1,0,[current,'Unavailable · '+current]);
@@ -167,7 +167,7 @@ export function zoneControls(ed,parts,entries,makeRow){
   const options=choices=>choices.map(([value,label])=>({value,label}));
   const active=parts.some(p=>musicZone(p.props));
   const shelf=availableSongs(level);
-  const cue=parts[0].props?.musicCue;
+  const cue=trackReference(level,parts[0].props?.musicCue||'');
   const edit=cue?.startsWith('song:')&&level.ext?.songs?.[cue.slice(5)]?.version===2?cue.slice(5):undefined;
   const open=disclosure.get(ed)??active;
   const section=h('details',{class:'tb-sec tb-music-zone',open,ontoggle:e=>{

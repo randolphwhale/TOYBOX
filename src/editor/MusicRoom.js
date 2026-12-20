@@ -12,6 +12,7 @@ import {classicScore,isClassic} from '../audio/classicSong.js';
 import {builtins,clockImpact} from './MusicEntry.js';
 import {ROLES,WAVES,gainAt,scoreMidi,cleanScore,freshScore,DRUMS,pitchName,lane,remix,clamp,compileScore,publishScore} from '../audio/score.js';
 import {importMidi} from '../audio/songFile.js';
+import {songKey,trackReference,writableSongs} from '../audio/trackReference.js';
 import {availableSongs} from './SongShelf.js';
 import {inspectScore} from '../audio/scoreImport.js';
 import {prepareProjectSong,renderWave,TRACKS,MUSIC_VOICES,previewScore,suppressScore} from '../audio/musicEngine.js';
@@ -44,13 +45,14 @@ const isSong=s=>s?.version===2;
 
 export function openMusicRoom(ed,key,initialTab=''){
   if(document.getElementById('music-room'))return;
-  const level=ed.store.getLevel(),old=level.ext?.songs||{},st=level.settings||{};
+  const level=ed.store.getLevel();
+  const old=writableSongs(level.ext?.songs)?{...level.ext?.songs}:{};
   const tempo=clockImpact(level,ed.registry);
   const {prerender}=layerResponse(level.ext?.music);
-  const assigned=String(st.musicTrack??st.track??level.ext?.music?.track??'');
-  let id=key||assigned.replace(/^song:/,'');
-  const legacy=isClassic(old[id])?old[id]:null,sourceId=id;
-  if(!isSong(old[id]))id=emptyTune(old);
+  const assigned=trackReference(level);
+  let id=key||songKey(assigned);
+  const legacy=id&&isClassic(old[id])?old[id]:null,sourceId=id;
+  if(!id||!isSong(old[id]))id=emptyTune(old);
   let warning='';
   if(isSong(old[id])){
     try{prepareProjectSong(id,old[id])}catch(e){warning=e.message}
@@ -59,6 +61,7 @@ export function openMusicRoom(ed,key,initialTab=''){
     warning+=' The original stays in the project. This is a new draft.';
     id=emptyTune(old);
   }
+  const opened=id,original=JSON.stringify(old[opened]);
   let song=cleanScore(old[id]||freshScore());
   if(legacy){
     try{
@@ -263,21 +266,38 @@ export function openMusicRoom(ed,key,initialTab=''){
   function save(use){
     let score;
     try{score=publishScore(inspectScore(song,MUSIC_VOICES).score)}catch(e){notice(e.message);return}
-    const before=level.ext?.songs,after={...old,[id]:score};
-    const patch=use?{music:true,musicTrack:'song:'+id}:{};
-    if(use||assigned==='song:'+id){
-      if(adopt)Object.assign(patch,{bpm:song.bpm,timeSig:song.sig,swing:song.swing});
-      else Object.assign(patch,{bpm:tempo.bpm,timeSig:tempo.sig});
+    if(ed.store.getLevel()!==level){
+      notice('The level changed. Use Share to export this draft and reopen the right level.');
+      return;
     }
-    const prev=Object.fromEntries(Object.keys(patch).map(k=>[k,st[k]]));
+    const before=level.ext?.songs;
+    if(!writableSongs(before)){
+      notice('The existing song collection uses a different format. Use Share to export this draft.');
+      return;
+    }
+    // A file import or a board operation may have supplied another song
+    // since the drawer opened. Merge the latest collection and give a new
+    // key to the draft if the intended slot now holds somebody else's work.
+    const conflict=before&&Object.hasOwn(before,id)&&
+      (id!==opened||JSON.stringify(before[id])!==original);
+    if(conflict)id=emptyTune(before);
+    const after={...before,[id]:score};
+    const patch=use?{music:true,musicTrack:'song:'+id}:{};
+    const clock=clockImpact(level,ed.registry);
+    if(use||trackReference(level)==='song:'+id){
+      if(adopt)Object.assign(patch,{bpm:song.bpm,timeSig:song.sig,swing:song.swing});
+      else Object.assign(patch,{bpm:clock.bpm,timeSig:clock.sig});
+    }
+    const prev=Object.fromEntries(Object.keys(patch).map(k=>[k,level.settings?.[k]]));
     const commands=[new SetExt('songs',before,after),new SetSettings(prev,patch)];
-    if(adopt&&patch.bpm&&tempo.conductors.length){
-      const rows=tempo.conductors.map(p=>({id:p.id,patch:{props:p.props}}));
-      const next=tempo.conductors.map(p=>({id:p.id,patch:{props:{...p.props,bpm:patch.bpm}}}));
+    if(adopt&&patch.bpm&&clock.conductors.length){
+      const rows=clock.conductors.map(p=>({id:p.id,patch:{props:p.props}}));
+      const next=clock.conductors.map(p=>({id:p.id,patch:{props:{...p.props,bpm:patch.bpm}}}));
       commands.push(new PatchParts(rows,next));
     }
     ed.history.push(new Batch(commands,'Music · '+song.name));
-    close();ed.ui?.toast?.('Saved song:'+id+' · '+song.name,'good');
+    close();ed.ui?.toast?.((conflict?'The original changed. Saved a separate copy as ':'Saved ')+
+      'song:'+id+' · '+song.name,'good');
   }
   function newSong(){
     stop();change(()=>{id=emptyTune(old);song=cleanScore(freshScore());track=clip=oct=point=0;detail=false;tab=''});

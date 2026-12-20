@@ -1,3 +1,4 @@
+import {trackReference} from '../audio/trackReference.js';
 import {musicPlayers} from '../audio/musicPlayers.js';
 import {classicScore,isClassic} from '../audio/classicSong.js';
 import {calendarInfo,civilDay} from '../systems/calendar.js';
@@ -42,7 +43,7 @@ export function musicMap(ed,level,key,draft,claim,tempo={}){
  const weather=h('select',{'aria-label':'Simulated weather',onchange:()=>render(true)},['clear','rain','storm','snow','fog'].map(v=>h('option',{value:v},v)));
  const settings=h('div',{class:'bar'},h('label',{},filter,'Apply schedules'),h('label',{},'Date',day),h('label',{},'Time',time),weather);
 
- const assigned=level.settings.musicTrack??level.settings.track??level.ext?.music?.track;
+ const assigned=trackReference(level);
  const main=assigned||pickTrack(level,{registry:ed.registry}).id;
  const song=id=>{
    if(id==='silence')return null;

@@ -1,5 +1,6 @@
 // The editor copies a referenced song into the level at the point of use.
 // No project IDs escape into level settings, rules, scenes or trigger props.
+import {writableSongs} from '../audio/trackReference.js';
 import {projectSongs,roomSongs} from '../audio/songFile.js';
 import {inspectScore} from '../audio/scoreImport.js';
 import {MUSIC_VOICES} from '../audio/musicEngine.js';
@@ -20,6 +21,7 @@ export function linkedSong(level,key,entries){
   const entry=entries.find(s=>s.id===key);
   if(!entry)throw Error('This project song is no longer available.');
   const result=inspectScore(entry.score,MUSIC_VOICES);
+  if(!writableSongs(level.ext?.songs))throw Error('The existing song collection uses a different format. No songs changed.');
   const songs=level.ext?.songs||{};
   const signature=JSON.stringify(entry.score);
   for(const [id,score] of Object.entries(songs)){
