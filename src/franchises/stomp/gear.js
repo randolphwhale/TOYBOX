@@ -121,7 +121,7 @@ export const beamBazooka = W({ id: 'stomp_beam_bazooka', label: 'Beam Bazooka', 
 export const hydrantHose = W({ id: 'stomp_hydrant_hose', label: 'Hydrant Hose', kind: 'ranged', tier: 1, tags: ['water', 'hose', 'spray'], description: 'Fire-hydrant hose: a strong water stream that shoves foes back',
   projectile: 'stomp_hose_water', fireRate: 9, auto: true, spread: 4, ammo: 120, sfx: 'splash', buildMesh: (kit) => hose(kit) });
 export const megaphoneCone = W({ id: 'stomp_megaphone', label: 'Megaphone Cone', kind: 'ranged', tier: 1, tags: ['sonic', 'shout', 'knockback'], description: '"PLEASE REMAIN CALM!" A sonic ring that knocks everything back',
-  fireRate: 1.5,
+  fireRate: 1.5,spread:90/Math.PI,
   onUse: (p, ctx, aim) => {
     const d = aimDir(p, aim, _a);
     for (let i = -1; i <= 1; i++) {

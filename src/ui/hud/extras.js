@@ -89,8 +89,11 @@ export class Hints {
     if (lo?.carry?.item) rows.push(['', 'carry', `${G('attack')} throw (hold: far)${DOT}${G('action')} put down`]);
     else if (eq?.active) {
       const rec = eq.activeRec || ctx.registry?.getWeapon?.(eq.active);
-      const use = rec?.tool === 'lasso' ? 'lasso and reel' : rec?.kind === 'ranged' ? (rec.charge > 0 ? 'hold to charge' : 'fire') : rec?.tool === 'grapple' ? 'grapple' : rec?.tool === 'shield' ? 'block' : 'attack';
-      rows.push(['', 'gear', `${G('attack')} ${use}${DOT}${G('aim')} aim${eq.list?.length > 1 ? `${DOT}${G('swap')} swap` : ''}${bound('drop') ? `${DOT}${G('drop')} drop` : ''}`]);
+      const charge=rec?.charge>0||rec?.id==='champ_archery_bow'||rec?.id==='champ_javelin_thrower';
+      const use = rec?.tool === 'lasso' ? 'lasso and reel' : rec?.kind === 'ranged' ? (charge ? 'hold to charge' : 'fire') : rec?.tool === 'grapple' ? 'grapple' : rec?.tool === 'shield' ? 'block' : 'attack';
+      const reload=ctx.firstPerson?.active&&rec?.clip>0&&bound('reload');
+      const last=reload?`${DOT}${G('reload')} reload`:bound('drop')?`${DOT}${G('drop')} drop`:'';
+      rows.push(['', 'gear', `${G('attack')} ${use}${DOT}${G('aim')} aim${eq.list?.length > 1 ? `${DOT}${G('swap')} swap` : ''}${last}`]);
     }
     if (S?.deck?.length) rows.push(['', 'spells', `${G('cast')} cast${DOT}${G('spell1')}–${G('spell' + Math.min(5, S.deck.length))} pick`]);
     return rows;

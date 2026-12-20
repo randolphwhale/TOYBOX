@@ -19,7 +19,7 @@ import {sightLine} from '../play/firstPerson.js';
 // crosshair target with an exact ballistic solution for arcing projectiles (combat.fire({aimed:true}) skips re-correction).
 import {gearRecovery} from './gearRecovery.js';
 import {rangedRecord, shotSettings} from './rangedTuning.js';
-import {WeaponMotion,drawString} from './weaponMotion.js';
+import {WeaponMotion,drawString,cycleGallery,weaponCharge} from './weaponMotion.js';
 import * as THREE from 'three';
 import { getWeapon, getProjectile } from './api.js';
 import { Carry } from './carry.js';
@@ -819,10 +819,13 @@ export class Loadout {
     return .12*(1+(this._fx(rec).reloadWin||0));
   }
   _reloadPress(rec){
-    if(this.reloadT<=0)return this._startReload(rec);
+    if(this.reloadT<=0)return this._startReload(rec,false);
     const window=this.reloadWindow(rec),f=this._famInit(),ctx=this.ctx,p=this.player;
     if(!window||f.jam>0)return false;
-    const k=1-this.reloadT/Math.max(.05,rec.reload);
+    const k=1-this.reloadT/Math.max(.001,rec.reload);
+    // An empty magazine starts itself. A nearly simultaneous request
+    // acknowledges that start, before a timing prompt could be read.
+    if(this._autoLoading&&k<.25&&k*rec.reload<.18)return true;
     if(Math.abs(k-.5)<window){
       this.reloadT=.001;
       f.perfectClip=Math.min(rec.clip,this.eq.clip(rec.id)+this.eq.ammo(rec.id));
@@ -834,9 +837,10 @@ export class Loadout {
     }
     return true;
   }
-  _startReload(rec) {
+  _startReload(rec,automatic=true) {
     if (this.reloadT > 0 || !this.eq.canReload(rec.id)) return false;
     this._reloadTime=this.reloadT=rec.reload;
+    this._autoLoading=automatic;
     this.idleFireT=0;
     if(this._fam)this._fam.perfectClip=0;
     this._interruptWindup();
@@ -859,12 +863,22 @@ export class Loadout {
       play(ctx, rec.sfx.empty, { pos: p.pos }); this.cd = 0.35; return;
     }
     this.cd = 1 / Math.max(.05, rec.fireRate);
+    this.cycled=rec.id;
+    this.cycledAt=ctx.time;
     return true;
   }
   _roundBonus(){
     if(!(this._fam?.perfectClip>0))return false;
     this._fam.perfectClip--;
     return true;
+  }
+  shotSpread(rec=this.activeRec){
+    if(!rec)return 0;
+    // Keep wide streams and full-area tuning on the same side of the
+    // muzzle. The HUD reads this cone too, including the nozzle mode.
+    const spray=!rec.onUse&&this.famInfo(rec)?.family==='streams'&&!this._fam?.nozzle;
+    const degrees=Math.min(150,rec.spread+(spray?16*(rec.spreadScale??1):0));
+    return this.ctx.firstPerson?.active&&this.aiming ? .44*degrees : degrees;
   }
   _fire(rec, power, projOverride = null, fo = {}) {
     const p = this.player, ctx = this.ctx, eq = this.eq;
@@ -888,9 +902,9 @@ export class Loadout {
     if (dir.lengthSq() < 1e-6) dir.set(Math.sin(p.yaw), 0, Math.cos(p.yaw));
     dir.normalize();
     if (!this.aiming || p.grounded) p.yaw = Math.atan2(dir.x, dir.z);
+    const spread=this.shotSpread(rec);
     for (let i = 0; i < rec.pellets; i++) {
       const d = _d.copy(dir);
-      const spread = (fp&&this.aiming ? .44 : 1)*rec.spread + (this.famInfo(rec)?.family === 'streams' && !this._famInit().nozzle ? 16*(rec.spreadScale??1) : 0);
       if (spread > 0) {
         const sx = (Math.random() - 0.5) * spread * DEG, sy = (Math.random() - 0.5) * spread * DEG * 0.6;
         if(fp)sightLine(p,from,d,fp,sx,sy);
@@ -1162,10 +1176,15 @@ export class Loadout {
     const p=this.player,m=p.model,ctx=this.ctx,rec=this.activeRec,S=ctx.spells;
     if(this._motion)this._motion.group.visible=false;
     if(!m||!this._canUseGear()||this.carry.item)return;
-    if(m.held?.stockDraw) drawString(m.held,this.charge);
+    const power=weaponCharge(p,rec);
+    if(m.held?.stockDraw) drawString(m.held,power);
+    if(m.held?.galleryRig)cycleGallery(m.held,this);
+    // The third-person tip can be above the eye in first-person view.
+    // Keep its hoop off the lens. The reticle carries the timing cue.
+    if(ctx.firstPerson?.active&&rec?.kind==='ranged'&&power>0)return;
     const root=ctx.root||ctx.scene;
     if(!root)return;
-    let tip=m.tipNode,q=this.charge,color=rec?.color,ready=q>=1;
+    let tip=m.tipNode,q=power,color=rec?.color,ready=q>=1;
     if(S?.charge>0){
       q=S.charge;tip=m.sockets?.handL;color=S.SCHOOLS?.[S.meta?.(S.current?.id)?.school]?.color;
       ready=q>.92&&S.mana>=S.costOf(S.selected,{overcast:true});
@@ -1390,9 +1409,9 @@ export const FamilyVerbs = {
     const fp=this.ctx.firstPerson?.active&&rec.kind==='ranged';
     // Releasing the sights just after a shot must not jam an automatic
     // reload. A deliberate tap of Aim still performs the family action.
-    if (special && !this.swing && !(fp&&fam==='blasters'&&F.sightShot)) this._famSpecial(rec, info);
     if(input.aim?.pressed)F.sightShot=false;
-    if(fp&&input.aim?.held&&(atk.held||atk.pressed))F.sightShot=true;
+    if(fam==='blasters'&&(input.aim?.pressed||input.aim?.held||input.aim?.released)&&(atk.held||atk.pressed))F.sightShot=true;
+    if (special && !this.swing && !(fam==='blasters'&&F.sightShot)) this._famSpecial(rec, info);
     if(input.aim?.released)F.sightShot=false;
     if(fp){
       // A scoped shot always follows the reticle. Point down to request

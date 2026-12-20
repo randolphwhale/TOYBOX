@@ -1,4 +1,5 @@
 import {weaponShot} from '../../systems/rangedTuning.js';
+import {drawString} from '../../systems/weaponMotion.js';
 // champ sports gear (defineWeapon) + projectiles (defineProjectile) + a hidden helper entity for charge / scoop / dash.
 // Melee sports gear uses onUse so it can also LAUNCH balls (props) along the facing/aim direction, not just poke them.
 import * as THREE from 'three';
@@ -79,7 +80,7 @@ class ChampTicker extends Entity {
     // charge kinds: golf, bow, javelin
     const held = inp.attack ? !!inp.attack.held : false;
     const pw = Math.min(1, this.t / 1.0);
-    if ((this.sparkT -= dt) <= 0) { this.sparkT = 0.1; safe(() => ctx.particles.burst('sparkle', new THREE.Vector3(p.pos.x, p.pos.y + 0.2 + pw, p.pos.z), { count: 2, color: pw >= 1 ? 0xffc61a : 0xffffff })); }
+    if (!ctx.firstPerson?.active&&(this.sparkT -= dt) <= 0) { this.sparkT = 0.1; safe(() => ctx.particles.burst('sparkle', new THREE.Vector3(p.pos.x, p.pos.y + 0.2 + pw, p.pos.z), { count: 2, color: pw >= 1 ? 0xffc61a : 0xffffff })); }
     if (held && this.t < 1.6) return;
     // This entity ticks after the player frame closes. Launch the arrow or
     // javelin in the owner's frame, including the projectile centre offset.
@@ -218,7 +219,35 @@ export const lacrosse = W({ id: 'champ_lacrosse_stick', label: 'Lacrosse Scoop',
 export const bow = W({ id: 'champ_archery_bow', label: 'Archery Bow', kind: 'ranged', tier: 1, fireRate: 3, color: C.gold, charge: true, projectile: 'champ_arrow', tags: ['archery', 'arrow'],
   description: 'Hold attack to draw, release to loose an arrow. Hit Archery Targets for points.',
   onUse: (p, ctx) => { startTicker(p, ctx, 'bow'); },
-  buildMesh: (kit) => { const g = kit.group(); for (const s of [-1, 1]) { const l = kit.cyl(0.03, 0.04, 0.55, C.wood, 8); l.rotation.z = s * 0.35; l.position.set(-0.05, s > 0 ? 0 : -0.5, 0); g.add(l); } const grip = kit.cyl(0.045, 0.045, 0.18, C.track, 8); grip.position.y = -0.09; g.add(grip); const str = kit.box(0.01, 1.05, 0.01, C.chalk); str.position.set(-0.24, -0.52, 0); g.add(str); return g; } });
+  muzzle:[0,.104,.35],
+  buildMesh:kit=>{
+    const g=kit.group(),load=kit.group(),lines=[];
+    const piece=(parent,geometry,color,y,z,rx=0,rz=0)=>{
+      const m=new THREE.Mesh(geometry,kit.mat(color));parent.add(m);
+      m.position.set(0,y,z);m.rotation.set(rx,0,rz);return m;
+    };
+    // Recurved limbs, sight and two end cams distinguish the tournament
+    // bow from the simple wooden arc. Grip centre is the hand socket.
+    piece(g,new THREE.CylinderGeometry(.045,.045,.23,10),C.track,0,0);
+    for(const s of [-1,1]){
+      const path=new THREE.CatmullRomCurve3([[.08,0],[.20,.036],[.36,.015],[.50,-.076],[.565,-.073]]
+        .map(([y,z])=>new THREE.Vector3(0,y*s,z)));
+      piece(g,new THREE.TubeGeometry(path,12,.029,8),C.wood,0,0);
+      piece(g,new THREE.CylinderGeometry(.039,.039,.042,8),C.gold,.167*s,.032);
+      piece(g,new THREE.CylinderGeometry(.061,.061,.05,12),C.navy,.565*s,-.073,0,Math.PI/2);
+      piece(g,new THREE.CylinderGeometry(.029,.029,.066,10),C.gold,.565*s,-.073,0,Math.PI/2);
+      lines.push(piece(g,new THREE.CylinderGeometry(.009,.009,1,6),C.chalk,0,0));
+    }
+    piece(g,new THREE.BoxGeometry(.021,.029,.115),C.navy,.204,.102);
+    piece(g,new THREE.TorusGeometry(.052,.011,6,14),C.track,.204,.158);
+    piece(load,new THREE.CylinderGeometry(.014,.014,.77,8),C.silver,0,.385,Math.PI/2);
+    piece(load,new THREE.ConeGeometry(.046,.122,8),C.navy,0,.82,Math.PI/2);
+    piece(load,new THREE.BoxGeometry(.012,.096,.11),C.track,0,.081);
+    piece(load,new THREE.BoxGeometry(.096,.012,.11),C.track,0,.081);
+    g.add(load);load.position.y=.104;
+    g.stockDraw={load,lines,half:.565,rest:-.129,pull:.40};drawString(g,0);
+    return g;
+  } });
 export const javelin = W({ id: 'champ_javelin_thrower', label: 'Javelin', kind: 'ranged', tier: 1, fireRate: 1.5, color: C.track, charge: true, projectile: 'champ_javelin', tags: ['athletics', 'spear', 'throw'],
   description: 'Hold to wind up, release to hurl a piercing javelin.',
   onUse: (p, ctx) => { startTicker(p, ctx, 'javelin'); },
