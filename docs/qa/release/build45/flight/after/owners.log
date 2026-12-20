@@ -1,0 +1,7 @@
+{"name":"down puddle","distinct":true,"merged":true,"owned":true,"drained":true,"isolated":true,"ok":true}
+{"name":"down flame","distinct":true,"merged":true,"owned":true,"drained":true,"isolated":true,"ok":true}
+{"name":"right puddle","distinct":true,"merged":true,"owned":true,"drained":true,"isolated":true,"ok":true}
+{"name":"right flame","distinct":true,"merged":true,"owned":true,"drained":true,"isolated":true,"ok":true}
+{"name":"up puddle","distinct":true,"merged":true,"owned":true,"drained":true,"isolated":true,"ok":true}
+{"name":"up flame","distinct":true,"merged":true,"owned":true,"drained":true,"isolated":true,"ok":true}
+{"cases":6,"failed":[],"errors":0}
