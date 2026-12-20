@@ -109,7 +109,7 @@ export class App {
       canvas: () => this.renderer.domElement,
       inPlay: () => this.mode === 'play' && !!this.world && !this.front,
       canPause: () => !this.world?.finished && !this._travelling && !this._inMenu(),
-      wantLock: () => { try { return getBindings().scheme !== 'th'; } catch (e) { return true; } },
+      wantLock: () => { if (this.world?.finished || this._inMenu() || this._travelling) return false; try { return getBindings().scheme !== 'th'; } catch (e) { return true; } },
       pause: () => this.pauseGame(),
     });
     this.clock = new THREE.Clock();
