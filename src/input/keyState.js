@@ -59,6 +59,23 @@ function up(code, forced, event = null, why = '') {
 }
 const metaHeld = () => { for (const c of down.keys()) if (isMeta(c)) return true; return false; };
 
+// Embedded windows sometimes miss blur or visibilitychange. Only act on
+// a confirmed transition. A background tab, headless test or browser shell
+// may report false from startup, or may not support hasFocus at all.
+let page, sawFocus = false, sawVisible = false, accepting = true;
+export function inputFocused() {
+  if (!page) return true;
+  let focused, hidden;
+  try { focused = page.hasFocus?.(); } catch {}
+  try { hidden = page.hidden; } catch {}
+  if (focused === true) sawFocus = true;
+  if (hidden === false) sawVisible = true;
+  const next = !(sawFocus && focused === false || sawVisible && hidden === true);
+  if (!next && (accepting || down.size)) releaseAll(hidden ? 'hidden at poll' : 'focus lost at poll');
+  accepting = next;
+  return next;
+}
+
 export function releaseAll(reason = '') {
   note('releaseAll ' + reason + (down.size ? ' [' + [...down.keys()].join(' ') + ']' : ''));
   stopRepeat(); down.clear();
@@ -81,9 +98,38 @@ function armTimer() {
   if (any && !timer && typeof setTimeout === 'function') timer = setTimeout(() => { timer = 0; sweep(); }, 120);
 }
 
+// Some host bridges keep code on keydown but only forward key or keyCode
+// on release. Remember the actual layout once, without inferring a US key
+// from a character. A location alone is never enough to match a release.
+function identity(e) {
+  const key = typeof e.key === 'string' && !['Unidentified', 'Dead', 'Process'].includes(e.key) ? e.key : '';
+  const legacy = e.keyCode || e.which;
+  return {
+    key: key.length === 1 ? key.toLowerCase() : key,
+    legacy: Number.isInteger(legacy) && legacy > 0 && legacy !== 229 ? legacy : 0,
+    location: Number.isInteger(e.location) ? e.location : null,
+  };
+}
+function releasedCode(e) {
+  if (e.code && e.code !== 'Unidentified') return e.code;
+  const r = identity(e);
+  if (!r.key && !r.legacy) return null;
+  let match = null;
+  for (const [code, { identity: k }] of down) {
+    if (r.location != null && k.location != null && r.location !== k.location) continue;
+    if (r.key && k.key && r.key !== k.key) continue;
+    if (r.legacy && k.legacy && r.legacy !== k.legacy) continue;
+    if (!(r.key && r.key === k.key || r.legacy && r.legacy === k.legacy)) continue;
+    if (match) return null;
+    match = code;
+  }
+  return match;
+}
+
 function onKeyDown(e) {
+  if (!inputFocused()) return;
   const code = e.code; reconcile(e, code);
-  if (!code) return;
+  if (!code || code === 'Unidentified') return;
   if (code !== repeating) stopRepeat();
   const k = down.get(code), t = now();
   if (k && e.repeat && !MOD[code]) { repeating = code; repeatCount++; armTimer(); }
@@ -91,13 +137,13 @@ function onKeyDown(e) {
   if (e.repeat || isText(e.target) || e.isComposing || e.keyCode === 229) return;
   const meta = isMeta(code);
   if (meta) for (const v of down.values()) v.taint = true; // held under Meta from now on: their keyups may never come
-  down.set(code, { seq: ++seq, t, refresh: t, taint: !meta && (metaHeld() || !!e.metaKey) });
+  down.set(code, { seq: ++seq, t, refresh: t, taint: !meta && (metaHeld() || !!e.metaKey), identity: identity(e) });
   emit({ type: 'down', code, event: e });
   armTimer();
 }
 function onKeyUp(e) {
-  const code = e.code; if (!code) return;
-  up(code, false, e);
+  const code = releasedCode(e);
+  if (code) up(code, false, e);
   reconcile(e, code);
 }
 function onMouse(e) {
@@ -111,6 +157,10 @@ function onMouse(e) {
 export function installKeyState(win = typeof window !== 'undefined' ? window : null, doc = typeof document !== 'undefined' ? document : null) {
   if (!win?.addEventListener || installed === win) return false;
   installed = win;
+  page = doc?.__qaStub ? null : doc;
+  sawFocus = sawVisible = false;
+  accepting = true;
+  inputFocused();
   win.addEventListener('keydown', onKeyDown, true);
   win.addEventListener('keyup', onKeyUp, true);
   win.addEventListener('mousedown', onMouse, true);
@@ -122,6 +172,7 @@ export function installKeyState(win = typeof window !== 'undefined' ? window : n
   // bubble phase: the game canvas prevents its own context menu (right-click aim); only a real native menu steals the keyups
   win.addEventListener('contextmenu', (e) => { if (!e.defaultPrevented) releaseAll('contextmenu'); });
   if (doc?.addEventListener && !doc.__qaStub) {
+    doc.addEventListener('freeze', () => releaseAll('freeze'));
     doc.addEventListener('visibilitychange', () => { if (doc.hidden) releaseAll('hidden'); });
     doc.addEventListener('pointerlockchange', () => { if (!doc.pointerLockElement) releaseAll('unlock'); });
   }
