@@ -46,9 +46,9 @@ export function gardenScore(){
       for(const n of chord)put(strings,step+2,n,2,.64);
       put(glass,step+5.5,chord[2],1.5,.46);
       put(drums,step,0,1,.8);
-      put(drums,step+2,3,1,.55);
+      put(drums,step+2,k%2?3:2,1,.55);
       put(drums,step+4+1/12,1,1,.64);
-      put(drums,step+6,6,1,.46);
+      put(drums,step+6,k%2?5:6,1,.46);
       if(k===3)put(drums,step+7,3,1,.62);
     }
     strings.gainMap.push({pattern:p,step:0,value:.84},{pattern:p,step:16,value:1.18},{pattern:p,step:30,value:.76});
@@ -58,5 +58,6 @@ export function gardenScore(){
     {id:'window',pattern:1,step:0,name:'Window',channel:''},
     {id:'return',pattern:2,step:16,name:'Home',channel:''}
   ];
+  drums.id=s.tapLane='drums';
   return cleanScore(s);
 }

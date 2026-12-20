@@ -100,7 +100,8 @@ try{
       ctx.time+=3;sys.update();await c.resume();await delay(260);
       const resumed=stats();
       expect(!resumed.suspended&&resumed.voices>0,'missing resumption');
-      const before=stats();const until=performance.now()+640;
+      // The scheduler can be .325 s ahead of the device with a .4 s grace window.
+      const before=stats();const until=performance.now()+1200;
       while(performance.now()<until){} // force an overdue scheduling tick
       await delay(180);
       const after=stats();

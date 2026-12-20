@@ -56,10 +56,12 @@ const controls=async label=>{
   assert.equal(report.overflow,0);assert.ok(report.visible);assert.deepEqual(report.clipped,[]);assert.equal(report.unlabeled,0);
 };
 const download=async(label,suffix)=>{
-  const original=new Set(fs.readdirSync(files));
+  // Download managers can replace the same filename in place.
+  const modified=name=>fs.statSync(path.join(files,name),{bigint:true,throwIfNoEntry:false})?.mtimeNs;
+  const original=new Map(fs.readdirSync(files).map(n=>[n,modified(n)]));
   await click(label);
   for(let n=0;n<300;n++){
-    const file=fs.readdirSync(files).find(name=>name.endsWith(suffix)&&!original.has(name));
+    const file=fs.readdirSync(files).find(name=>name.endsWith(suffix)&&modified(name)!==original.get(name));
     if(file)return path.join(files,file);
     await wait(80);
   }

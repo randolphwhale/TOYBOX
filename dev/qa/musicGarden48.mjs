@@ -95,6 +95,8 @@ export function gardenLevel(){
   add('grass_block',[0,-1,36],{},[8,1,12]);
   add('grass_block',[0,-.6,53],{},[6,2,5]);
   add('fun_floor_piano',[0,.01,7],{voice:'marimba'},[1,1,1],3,'keys');
+  add('fun_arcade_beat_tapper',[-4.25,0,5.6],{beatSong:'@level',board:'Glasshouse',
+    medals:true,target:1600,practicePercent:75,channel:'H'},[1,1,1],2,'cabinet');
   add('fun_melody_lock',[0,0,15],{playHint:false,melody:'C D E G A',rhythm:'.22',tolerance:.14,radius:16,channel:'G'},[1,1,1],2,'gate');
   const rib=arch(),pane=window(),flower=tulip();
   for(const z of [14.2,19.4,24.6,29.8,35,40.2])decor(rib,[0,0,z]);
@@ -129,7 +131,7 @@ export function gardenLevel(){
   return {name:'Clockwork Garden',settings:{music:true,musicTrack:'song:garden',sky:'day',bpm:112,timeSig:4},
     meta:{author:'Toybox Music Room'},parts,ext:{songs:{garden:gardenLesson()}}};
 }
-if(resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const {registry}=await engine(),level=gardenLevel();
   const doc=levelEnvelope(level,{note:'Run across the keys. Jump over the drums, the spikes and the last step.'});
   const file=await exportFile(doc,{compact:false});

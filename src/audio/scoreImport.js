@@ -83,6 +83,8 @@ export function inspectScore(raw, voices) {
   }
   list(raw.tracks,1,MAX_LANES,'Instrument lanes');
   ids(raw.tracks,'lane');
+  if(raw.tapLane!==undefined)
+    check(typeof raw.tapLane==='string'&&raw.tapLane&&raw.tracks.some(l=>l.id===raw.tapLane),'The Beat Tapper lane is missing.');
   let noteCount=0;
   for(const [i,l] of raw.tracks.entries()){
     const loc='Lane '+(i+1)+' ';

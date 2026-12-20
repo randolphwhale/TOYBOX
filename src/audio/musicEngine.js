@@ -329,6 +329,23 @@ export function startSpeaker(id){
   return previewScore(tr.score||remix(tr),null,null,null,false,'world');
 }
 
+// A tapped chart is direct input feedback. Use the song instrument
+// (including custom synth, octave, slides and remapped drums) on the
+// effects bus, so temporarily suppressing the level score can't mute it.
+export function tapInstrument(){
+  if(!running())return null;
+  const c=S.ctx,bank=voiceBank(),bus=bank.bind(c.createGain());
+  bus.connect(S.sfxBus);
+  return {
+    strike(chart,n,rate){
+      const stamp={...n,velocity:Math.min(1,Math.max(.1,n.velocity)),
+        length:Math.max(.02,Math.min(n.length,4*rate/chart.beat))};
+      renderStamp(chart.instrument,stamp,bus,c.currentTime+.005,chart.beat/(4*rate),.8);
+    },
+    dispose(){bank.cancel(c.currentTime);bus.disconnect()}
+  };
+}
+
 export function playKey(pitch,{voice='epiano',velocity=1,length=1}={},onEnd){
   if(!running())return null;
   const instrument=lane(MUSIC_VOICES.includes(voice)||voice==='drum'?voice:'epiano');

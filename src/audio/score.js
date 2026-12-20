@@ -62,6 +62,7 @@ export function cleanScore(raw) {
     return l;
   });
   stableIds('lane',s.tracks);
+  if(raw?.tapLane&&s.tracks.some(l=>l.id===raw.tapLane))s.tapLane=raw.tapLane;
   stableIds('cue',s.markers);
   cleanArrangement(raw,s);
   return s;

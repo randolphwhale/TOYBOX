@@ -12,6 +12,13 @@ import { GAMES } from './games.js';
 import { openArcade, closeArcade, setArcadeTitle, syncArcade, arcadeHintText } from './overlay.js';
 
 import { counter, paintFor } from './prizes.js';
+import {cabinetChart} from '../../audio/tapChart.js';
+import {suppressScore} from '../../audio/musicEngine.js';
+import {installHomeCabinet} from './homeBridge.js';
+import {openHomeCabinet} from './home.js';
+import {cabinetDay} from './sessions.js';
+
+installHomeCabinet(openHomeCabinet);
 
 const CAB = { w: 1.3, h: 2.3, d: 1.1 };
 const hex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0').slice(-6);
@@ -59,7 +66,10 @@ class Cabinet extends Mech {
     this.target = Math.max(0, num(part, 'target', 0)); this.channel = chan(part, 'channel', 'A');
     this.desk = games.length > 1 && part.props?.prizeDesk === true;
     if (this.desk) games = [counter(ctx.save, games)];
-    this.machine = new ArcadeMachine(games, { save: ctx.save, desk: this.desk, board: part.props?.board, practicePercent: part.props?.practicePercent, tapOffset: part.props?.tapOffset, medals: part.props?.medals === true, target: this.target, onTarget: (s) => this.onTarget(s), onOver: (s) => { try { ctx.objectives?.report?.('arcade', { tag: this.machine.game.id, n: s }); } catch (e) {} } });
+    const music=games.some(g=>g.id==='beat_tapper')?cabinetChart(ctx.level,part.props?.beatSong):{};
+    this.machine = new ArcadeMachine(games, {
+      chart:music.chart,chartKey:music.key,chartError:music.error,
+      tournament:part.props?.tournament,today:()=>cabinetDay(ctx),save:ctx.save, desk: this.desk, board: part.props?.board, practicePercent: part.props?.practicePercent, tapOffset: part.props?.tapOffset, medals: part.props?.medals === true, target: this.target, onTarget: (s) => this.onTarget(s), onOver: (s) => { try { ctx.objectives?.report?.('arcade', { tag: this.machine.game.id, n: s }); } catch (e) {} } });
     this.stick = this.object3D.getObjectByName('stick'); this.btns = this.object3D.getObjectByName('btns'); this.mq = this.object3D.getObjectByName('marquee');
     const scr = this.object3D.getObjectByName('screen');
     // Keep the rigid case in local space. Keep the moving controls, interchangeable side
@@ -141,20 +151,27 @@ class Cabinet extends Mech {
     try { ctx.game?.toast?.(`High score goal ${this.target} reached!`); ctx.audio?.play('win', { pos: this.pos }); ctx.particles?.burst('confetti', this.world(0, 2.4, 0.3), { count: 40 }); } catch (e) {}
     try { ctx.objectives?.report?.('arcade_goal', { tag: this.machine.game.id, n: 1 }); } catch (e) {}
   }
+  updateSound(){
+    const listening=this.playing&&this.machine.game.id==='beat_tapper';
+    if(listening&&!this.restoreSound)this.restoreSound=suppressScore();
+    if(!listening&&this.restoreSound){this.restoreSound();this.restoreSound=null}
+  }
   onMount(p) {
     this.playing = true; this.machine.practice = false; this.machine.audible = true;
     // Walking forward to the cabinet must not select practice by accident.
     this.mem = {dy: this.ctx.input?.move?.z > .5 ? 1 : 0};
     if (this.machine.mode === 'over') { this.machine.mode = 'title'; this.machine.modeT = 0; }
     const g = this.machine.game;
+    this.updateSound();
     this.arcadeOverlay = openArcade(this.machine, { title: this.machine.games.length > 1 ? 'MULTICADE' : g.title, color: g.color || hex(this.color), target: this.target, onBack: () => { try { if (this.playing) this.ctx.player?.dismount?.(); } catch (e) {} } });
     try { this.ctx.game?.toast?.(arcadeHintText()); } catch (e) {}
   }
   onDismount() {
     this.arcadeOverlay=false; this.screenDirty=true;
     this.playing = false; this.machine.audible = false;
+    this.updateSound();
     if (this.machine.mode === 'play' && !this.desk && this.machine.score>0) this.machine._over();
-    if (this.machine.mode === 'play') { this.machine.mode = 'title'; this.machine.modeT = 0; }
+    if (['play','calibration','records'].includes(this.machine.mode)) { this.machine.mode = 'title'; this.machine.modeT = 0; }
     closeArcade(this.machine);
   }
   presentArcade(){
@@ -167,7 +184,7 @@ class Cabinet extends Mech {
     const pad = padFrom(input, this.mem);
     const gi = this.machine.gi;
     this.machine.update(dt, pad);
-    if (gi !== this.machine.gi) setArcadeTitle('MULTICADE', this.machine.game.color);
+    if(gi!==this.machine.gi){this.updateSound();setArcadeTitle('MULTICADE',this.machine.game.color)}
     if (this.stick) { this.stick.rotation.z = -pad.x * 0.4; this.stick.rotation.x = pad.y * 0.4; }
     if (this.btns) { const b0 = this.btns.children[0]; if (b0) b0.position.y = pad.aHeld ? -0.02 : 0; const b1 = this.btns.children[1]; if (b1) b1.position.y = pad.bHeld ? -0.02 : 0; }
   }
@@ -191,6 +208,8 @@ class Cabinet extends Mech {
     this.screenDirty = true;
   }
   dispose() {
+    this.machine.audible=false;
+    this.restoreSound?.();this.restoreSound=null;
     try { if (this.playing) closeArcade(this.machine); } catch (e) {}
     if (this.screen) this.screen.onBeforeRender = () => {};
     this.clearCharm(); this.panel?.dispose();
@@ -208,8 +227,11 @@ export function cabinetDef(game) {
     props: {
       ...(multi ? { prizeDesk:{ type:'bool', label:'Prize desk instead of games', default:false } } : {}),
       board:{ type:'text', label:'Scoreboard name (blank for shared scores)', default:'' },
+      tournament:{type:'text',label:'Tournament date (YYYY-MM-DD)',default:'',tip:'Keep a separate ranked board for one calendar date. Blank plays the ordinary board every day.'},
       practicePercent:{ type:'number', label:'Practice speed (%)', default:75, min:40, max:95, step:5 },
-      ...(multi || game.id === 'beat_tapper' ? { tapOffset:{ type:'number', label:'Tap delay (ms)', default:0, min:-150,max:150,step:5 } } : {}),
+      ...(multi || game.id === 'beat_tapper' ? {
+        beatSong:{type:'text',label:'Beat Tapper song',default:'',tip:'Mark a Music Room lane, then choose its song. Blank plays the original tunes.'},
+        tapOffset:{ type:'number', label:'Tap delay (ms)', default:0, min:-150,max:150,step:5 } } : {}),
       medals:{ type:'bool', label:'Show medal targets', default:false },
       target: { type: 'number', label: 'Goal score (0 = none)', default: 0, min: 0, max: 5000, step: 10 },
       channel: { type: 'channel', label: 'Goal channel', default: 'A' },

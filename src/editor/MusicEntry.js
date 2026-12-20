@@ -1,5 +1,6 @@
 // Keep the sequencer itself behind the workshop button.
 import {h} from './dom.js';
+import {cabinetChart} from '../audio/tapChart.js';
 import {pickTrack} from '../audio/director.js';
 import {TRACKS,TRACK_LIST} from '../audio/musicEngine.js';
 import {levelSongs} from '../audio/songFile.js';
@@ -93,6 +94,25 @@ export function musicSection(ed,level,dom,row,sec){
       row(key,button('Edit '+name,()=>openRoom(ed,key.slice(5)))):row(key,h('span',{},name+' · Classic sequencer'))));
 }
 
+export function tapperControls(ed,parts){
+  const level=ed.store.getLevel();
+  const value=parts[0].props?.beatSong||'';
+  const saved=levelSongs(level).filter(([key])=>level.ext?.songs?.[key.slice(5)]?.tapLane);
+  const shelf=availableSongs(level).filter(entry=>entry.score?.tapLane);
+  const choices=[['','House tunes'],['@level','Marked level theme'],...saved,...shelfOptions(shelf)];
+  if(value&&!choices.some(([key])=>key===value))choices.push([value,'Check · '+value]);
+  const choose=id=>chooseLocal(ed,id,shelf,({track,update})=>{
+    const before=parts.map(p=>({id:p.id,patch:{props:p.props||{}}}));
+    const after=parts.map(p=>({id:p.id,patch:{props:{...p.props,beatSong:track}}}));
+    ed.history.push(new Batch([update,new PatchParts(before,after)],'Choose Beat Tapper song'));
+  });
+  const {key,chart,error}=cabinetChart(level,value);
+  const title=chart?chart.name+' · '+chart.notes.length+' taps':error||'Mark a lane in Music Room to bring a tune to this cabinet.';
+  return h('div',{class:'tb-sec'},h('div',{class:'tb-sec-title'},'Beat Tapper'),
+    select(choices,value,choose,'Beat Tapper chart'),
+    button('Open Music Room',()=>openRoom(ed,key,'beats')),
+    h('p',{class:'tb-row-note'},title+' Down on the title opens the medal shelf and tap calibration.'));
+}
 const disclosure=new WeakMap();
 export const isMusicKey=k=>k.startsWith('music')||k==='speakerGain';
 export function zoneControls(ed,parts,entries,makeRow){
