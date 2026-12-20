@@ -1,0 +1,30 @@
+Browser HeadlessChrome/151.0.7922.34 offline with an isolated profile
+Editor draws during workshop {"held":0,"cooling":0,"renewed":1,"moved":1,"animated":2,"resized":1,"bounce":1,"flash":1}
+desktop {"width":1190,"height":800,"w":1154,"h":690,"overflow":[0,0],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[397,409,581],[397,407,581]]}
+small {"width":800,"height":600,"w":776,"h":572,"overflow":[0,0],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[248,319,437],[248,315,437]]}
+compact-760 {"width":760,"height":540,"w":737,"h":514,"overflow":[0,0],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[228,251,367],[228,257,378]]}
+compact-650 {"width":650,"height":840,"w":631,"h":806,"overflow":[0,194],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[303,359,479],[303,355,479]]}
+compact-390 {"width":390,"height":844,"w":378,"h":810,"overflow":[0,631],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[362,219,379],[362,215,735]]}
+gallery {"width":960,"height":720,"w":931,"h":686,"overflow":[0,0],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[312,405,539],[312,403,539]]}
+pivot {"width":1200,"height":768,"w":1164,"h":690,"overflow":[0,0],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[402,409,565],[402,407,565]]}
+collision {"width":1200,"height":768,"w":1164,"h":690,"overflow":[0,0],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[402,409,565],[402,407,565]]}
+PASS editor presents immediately after close
+After first Apply {"source":"file:","count":3,"stored":"Studio run","keys":4,"current":"Studio run"}
+First reload {"source":"file:","count":3,"stored":"Studio run","keys":4,"current":"Studio run"}
+PASS drawn with pointer, point edits, keyboard undo/redo, material, pivot, collision, file and reload {"id":"0351a7fe-fdac-4b4b-a67e-0212306d7aeb","name":"Dawn steps","layers":[{"pts":[[-1,0],[1,0],[1,2],[-1,2]],"color":"#347cc4","z":0.5,"depth":1.5,"finish":"enamel"}],"pivot":[-0.5,1,0.5],"hit":{"kind":"cylinder","w":2.5,"h":2,"d":1.5,"x":0,"y":0,"z":0.5,"stretch":true}}
+PASS keyboard-only blank drawing, finish, cancel
+PASS stale shelf cannot link, staged removal, Undo and Cancel
+shelf {"width":960,"height":720,"w":931,"h":686,"overflow":[0,0],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[312,405,539],[312,403,539]]}
+PASS 3 copies in 2 rooms, restored scope, update together, undo/redo, detach, shelf link and copy
+PASS invalid inactive outline blocks Apply and identifies the layer
+PASS damaged, oversized, crossing and out-of-range files retain the draft. Reimported a downloaded design
+extreme {"width":800,"height":600,"w":776,"h":572,"overflow":[0,0],"unlabeled":0,"clipped":[],"tab":[0,0],"stage":[[248,319,437],[248,315,437]]}
+PASS 16 m drawing at x=6. Fit, reopen and drag off-centre corner at 800×600
+PASS 64× / ¼× / ¼× preview and hitbox, original size, Cancel keeps placement scale
+PASS maximum-sized draft, disabled extra layer, one-centimetre nudge and undo
+PASS inspector thumbnail brush, unlinked copy, Alt+click, actual selection and ghost transforms
+PASS placement colours, invisible solid, stretched preview, hidden and false terrain labels
+PASS simulated shelf quota failure saves to the level, preserves prior shelf and remains undoable
+Level file mothlight-lane.level.toybox 17244 bytes
+Autosaved for file transfer ["Mothlight Lane",38,7]
+PASS offline Polygon Studio and downloaded level. Run polygonPlay41 with the downloaded file to play it in a new browser.
