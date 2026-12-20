@@ -18,8 +18,8 @@ function matches(row,q,z){
   const size=measure(f,row.rec?.[8]),edge=Math.max(size.w,size.d);
   const footprint=edge<=.65?'small':edge<=1.5?'medium':'large';
   const height=size.h<=.65?'low':size.h<=1.4?'middle':'tall';
-  if(q.search&&!(f.label+' '+f.id+' '+f.desc).toLowerCase().includes(q.search.toLowerCase().trim()))return false;
-  if(q.set&&q.set!==f.set||q.layer&&q.layer!==f.layer||q.verb&&q.verb!==(f.verb||'decor'))return false;
+  if(q.search&&!(f.label+' '+f.id+' '+(f.previous||'')+' '+f.desc).toLowerCase().includes(q.search.toLowerCase().trim()))return false;
+  if(q.set&&q.set!==f.set||q.layer&&q.layer!==f.layer||q.verb&&q.verb!==(f.verb||'decor')&&q.verb!==f.also)return false;
   if(q.season&&q.season!==(season.has(f.set)?f.set:'everyday'))return false;
   if(q.footprint&&q.footprint!==footprint)return false;
   if(q.height==='fits'?(z.kind==='room'&&size.h>z.H):q.height&&q.height!==height)return false;

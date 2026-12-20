@@ -427,9 +427,33 @@ export function attachActivities(H) {
     if (A.cool > 0) { A.cool -= dt; return; }
     const atk = inp?.attack; if (!atk?.pressed || H.nearBlocks()) return; atk.pressed = false; A.cool = 0.4;
     fwd(p, _w); let n = 0;
-    for (const c of H.things.garden || []) { const seen = new Set(); for (const [ox, oz] of [[0, 0.8], [0.5, 0.8], [-0.5, 0.8], [0, 1.4]]) { const x = p.pos.x + _w.x * oz + _w.z * ox, z = p.pos.z + _w.z * oz - _w.x * ox; const k = c.tileAt(x, z); if (k >= 0 && !seen.has(k)) { seen.add(k); if (c.water(k)) n++; } } if (seen.size) c.refresh(); }
+    let extra=0;
+    for(const c of H.things.garden||[]){
+      if(c.ent?.inactive||c.ent?.alive===false)continue;
+      const seen=new Set();
+      for(const [ox,oz] of [[0,.8],[.5,.8],[-.5,.8],[0,1.4]]){
+        const x=p.pos.x+_w.x*oz+_w.z*ox,z=p.pos.z+_w.z*oz-_w.x*ox;
+        const k=c.tileAt(x,z);
+        if(k<0||seen.has(k))continue;
+        seen.add(k);
+        if(c.water(k))n++;
+      }
+      if(!seen.size)continue;
+      // A rain-chain charge adds the neighbouring tiles of the frontmost
+      // patch. Save the charge when a regular sweep already covered them.
+      if(H.home.rainCan){
+        const k=seen.values().next().value,x=k%c.cols,z=Math.floor(k/c.cols);
+        for(let j=Math.max(0,z-1);j<=Math.min(c.rows-1,z+1);j++){
+          for(let i=Math.max(0,x-1);i<=Math.min(c.cols-1,x+1);i++){
+            if(c.water(j*c.cols+i))extra++;
+          }
+        }
+        if(extra){H.home.rainCan=0;n+=extra;}
+      }
+      c.refresh();
+    }
     H.fx('splash', _v.set(p.pos.x + _w.x * 1, p.pos.y + 0.4, p.pos.z + _w.z * 1), { count: 10 }); H.sfx('splash', { pitch: 1.6, volume: 0.4 });
-    if (n) { H.toast(n > 1 ? `Watered ${n} plants` : 'Watered'); H.commit(); }
+    if(n){H.toast((n>1?'Watered '+n+' plants':'Watered')+(extra?' • Rainwater used':''));H.commit();}
   }
 
   // ================================================================== per-substep driver
