@@ -2,7 +2,7 @@
 import { MOVES, MOVE_LIST, slug } from '../data/moves.js';
 import { SPECIES, SPECIES_LIST } from '../data/species.js';
 import { ARCHETYPES, ARCHETYPE_PICK_LEVELS } from '../data/archetypes.js';
-import { ITEMS, ITEM_KINDS } from '../data/items.js';
+import { ITEMS, ITEM_KINDS, BEFRIEND_TOOLS } from '../data/items.js';
 import { TYPE_IDS } from '../data/types.js';
 import { createRng, hashSeed } from './rng.js';
 import { STYLES, styledStat, validCall } from './growth.js';
@@ -17,6 +17,33 @@ export function upbringingBonus(up) {
   for (const k in UP) { const [st, per] = UP[k]; const v = Math.min(12, Math.max(0, (+up[k] || 0) * per)); b[st] += v; tot += v; }
   if (tot > 24) for (const k in b) b[k] *= 24 / tot;
   return b;
+}
+// Only known, finite positive counters can enter through an event. Keep
+// an imported partner's higher totals. A fresh recording cannot grow one
+// stat beyond +12%, or all six beyond +24% combined.
+export function addPractice(rec, gains) {
+  if(!rec || !SPECIES[rec.species])return false;
+  if(!rec.upbringing || typeof rec.upbringing!=='object' || Array.isArray(rec.upbringing))rec.upbringing={};
+  const up=rec.upbringing;
+  let changed=false;
+  for (const [key,n] of Object.entries(gains)) {
+    if(!Object.hasOwn(UP,key) || !Number.isSafeInteger(n) || n<=0)continue;
+    const current=Number.isFinite(+up[key])?Math.max(0,+up[key]):0;
+    const next=Math.min(Math.ceil(12/UP[key][1]),current+n);
+    if(next>current){up[key]=next;changed=true}
+  }
+  // The shared ceiling can lower Heart's share. Never heal through food
+  // or leave a partner above its new maximum.
+  if(changed && rec.hp>0)rec.hp=Math.min(rec.hp,calcStats(rec).hp);
+  return changed;
+}
+export function practiceFromTreat(tool,raising) {
+  const gains={};
+  const snack=typeof tool==='string' && BEFRIEND_TOOLS[tool.startsWith('treat_')?'treat_fr':tool];
+  if(!snack || snack.reusable)return gains;
+  if(raising)gains.treats=1;
+  if(snack.upbringing)gains[snack.upbringing]=1;
+  return gains;
 }
 export function calcStats(rec) {
   const sp = SPECIES[rec.species]; const L = Math.max(1, Math.min(100, rec.lvl | 0 || 1));

@@ -38,8 +38,32 @@ function aimDir(p, aim) {
 }
 
 // ---------------------------------------------------------------- projectiles
+let throwingStarGeo;
+function throwingStar(kit){
+  // A single edged plate keeps overlapping blade faces from flickering
+  // at eye distance. The bright hub stands proud on both sides.
+  if(!throwingStarGeo){
+    const shape=new THREE.Shape();
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4;
+      shape[j?'lineTo':'moveTo'](.205*Math.cos(a),.205*Math.sin(a));
+      shape.lineTo(.104*Math.cos(a+.23),.104*Math.sin(a+.23));
+      shape.lineTo(.111*Math.cos(a+.49),.111*Math.sin(a+.49));
+    }
+    shape.closePath();
+    throwingStarGeo=new THREE.ExtrudeGeometry(shape,{depth:.018,bevelSize:.006,bevelThickness:.006,bevelSegments:1});
+    throwingStarGeo.translate(0,0,-.009).rotateX(Math.PI/2);
+    throwingStarGeo.userData.shared=true;
+  }
+  const plate=kit.mesh(throwingStarGeo,VF(kit).m('metal'));
+  const light=kit.cyl(.073,.073,.046,glowM(kit,'cyan'),8);
+  const stud=kit.cyl(.043,.043,.061,VF(kit).m('dark'),8);
+  light.position.y=-.023;stud.position.y=-.0305;
+  const g=kit.group(plate,light,stud);g.name='spin';
+  return kit.group(g);
+}
 export const shurikenStar = defineProjectile({ id: 'volt_shuriken_star', franchise: FR, label: 'Shuriken', speed: 30, radius: 0.18, life: 1.4, pierce: 1, hit: { kind: 'slash', damage: 1 }, trail: 'trail', color: C.cyan,
-  buildMesh(kit) { const g = kit.group(); for (let i = 0; i < 4; i++) { const b = kit.box(0.42, 0.03, 0.1, VF(kit).m('metal')); b.rotation.y = (i * Math.PI) / 4; g.add(b); } g.add(kit.cyl(0.07, 0.07, 0.05, glowM(kit, 'cyan'), 8)); const s = kit.group(g); s.name = 'spin'; return kit.group(s); } });
+  buildMesh:throwingStar });
 export const plasmaBolt = defineProjectile({ id: 'volt_plasma_bolt', franchise: FR, label: 'Plasma Bolt', speed: 36, radius: 0.12, life: 0.9, hit: { kind: 'shock', damage: 0.5 }, trail: 'trail', color: C.magenta,
   buildMesh(kit) { const m = kit.capsule(0.08, 0.3, glowM(kit, 'magenta', 1.5)); m.rotation.x = Math.PI / 2; m.castShadow = false; return kit.group(m); } });
 export const railSlug = defineProjectile({ id: 'volt_rail_slug', franchise: FR, label: 'Rail Slug', speed: 90, radius: 0.16, life: 0.8, pierce: 6, hit: { kind: 'pierce', damage: 3, knock: 10 }, trail: 'trail', color: C.acid,
@@ -67,7 +91,7 @@ export const sonicRing = defineProjectile({ id: 'volt_sonic_ring', franchise: FR
 // ---------------------------------------------------------------- weapon models
 const katanaMesh = (kit) => { const F = VF(kit); const g = kit.group(); const blade = kit.box(0.05, 1.0, 0.12, glowM(kit, 'cyan', 1.1)); blade.position.y = 0.25; g.add(blade); const guard = kit.box(0.24, 0.05, 0.2, F.m('acid')); guard.position.y = 0.2; g.add(guard); const h = kit.cyl(0.04, 0.04, 0.32, F.m('dark'), 8); h.position.y = -0.12; g.add(h); return g; };
 const tonfaMesh = (kit) => { const F = VF(kit); const g = kit.group(); for (const x of [-0.18, 0.18]) { const b = kit.cyl(0.05, 0.05, 0.7, F.m('dark'), 8); b.rotation.x = Math.PI / 2; b.position.set(x, 0, -0.1); g.add(b); const t = kit.cyl(0.055, 0.055, 0.25, glowM(kit, 'acid'), 8); t.rotation.x = Math.PI / 2; t.position.set(x, 0, 0.2); g.add(t); const hd = kit.cyl(0.035, 0.035, 0.2, 'metal', 6); hd.position.set(x, -0.2, -0.2); g.add(hd); } return g; };
-const starMesh = (kit) => { const g = kit.group(); for (let i = 0; i < 4; i++) { const b = kit.box(0.4, 0.03, 0.1, VF(kit).m('metal')); b.rotation.y = (i * Math.PI) / 4; g.add(b); } const c = kit.cyl(0.07, 0.07, 0.05, glowM(kit, 'cyan'), 8); g.add(c); const w = kit.group(g); w.rotation.x = Math.PI / 2; return w; };
+const starMesh = (kit) => { const w=throwingStar(kit);w.rotation.x=Math.PI/2;return w; };
 const gunMesh = (kit, len, body = 'dark', glow = 'magenta', extra) => { const F = VF(kit); const g = kit.group(); const b = F.panel(0.18, 0.22, len, body, 0.05); b.position.y = -0.11; g.add(b); const br = kit.cyl(0.05, 0.05, len * 0.5, 'metal', 8); br.rotation.x = Math.PI / 2; br.position.set(0, 0.02, len * 0.55); g.add(br); const s = kit.box(0.2, 0.05, len * 0.6, glowM(kit, glow)); s.position.set(0, 0.11, 0); g.add(s); const gr = kit.box(0.1, 0.22, 0.12, F.m('asphalt')); gr.position.set(0, -0.3, -len * 0.2); gr.rotation.x = 0.3; g.add(gr); if (extra) extra(g, F); return g; };
 
 const _up = new THREE.Vector3();

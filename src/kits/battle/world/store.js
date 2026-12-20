@@ -109,8 +109,8 @@ export function movePet(store,from,to) {
 }
 export const roomFor = (s) => !!nextSpace(s);
 const able = r => (r.hp ?? 1)>0;
-export function walkingPet(s) {
-  if (s.hideWalker) return null;
+export function walkingPet(s,includeHidden=false) {
+  if (s.hideWalker && !includeHidden) return null;
   return (s.walkUid && s.party.find(r=>r.uid===s.walkUid && able(r))) || s.party.find(able) || null;
 }
 export const allRecs = (s) => [...s.party, ...s.boxes.flat()];

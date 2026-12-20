@@ -2,7 +2,7 @@
 // the level beat the level defaults, then the project's species and defaults.
 // Never write resolved values into a pet or into the shared species catalogue.
 export const GROWTH = {
-  noItems:    { label:'No battle items', base:false, battle:true, hint:'Disable the bag and befriending tools in battle. Held items still work.' },
+  noItems:    { label:'No battle items', base:false, battle:true, hint:'Disable the bag, befriending tools and held items in battle. Pets keep their items afterwards.' },
   inverse:    { label:'Inverse types', base:false, battle:true, hint:'Reverse type strengths and weaknesses. Immunities become weaknesses. A captain may also set inverse rules.' },
   levelCap:   { label:'Level cap', base:50, min:1, max:50, step:1, hint:'Stops new levels here. A visiting pet keeps its earned levels.' },
   curve:      { label:'XP needed', base:1, min:.1, max:10, step:.05, hint:'Scale the XP needed for the next level. Earned XP travels with the pet.' },
@@ -11,6 +11,7 @@ export const GROWTH = {
   benchRate:  { label:'Bench share', base:.5, min:0, max:1, step:.05, hint:'A fit pet that sat out earns this share of a participant’s award.' },
   evolution:  { label:'Evolution', base:'auto', options:[['auto','Automatic'],['ask','Ask after battle'],['manual','In Party only'],['off','No evolution here']], hint:'Automatic follows upbringing. Ask and Party let a player choose a ready form or wait.' },
   recall:     { label:'Review moves', base:false, hint:'Let players revisit lessons in Party. Replacing a move will not refill its uses.' },
+  raising:    { label:'Raise together', base:false, hint:'Give small stat bonuses for walking, fighting, surviving hits and sharing treats. Sweet and spicy treats influence a branching pet’s natural path.' },
   training:   { label:'Choose training', base:false, hint:'Let players trade one battle stat for another in Party. A chosen style travels with the pet.' }
 };
 
