@@ -1,0 +1,9 @@
+{"name":"{}","inside":0,"outside":[1,1],"ok":true}
+{"name":"{\"gap\":-0.012,\"turn\":0.25}","inside":0,"outside":[1,1],"ok":true}
+{"name":"{\"turn\":0.5}","inside":0,"outside":[1,1],"ok":true}
+{"name":"{\"turn\":0.75}","inside":0,"outside":[1,1],"ok":true}
+{"name":"{\"gap\":0.025}","inside":2,"outside":[1,1],"ok":true}
+{"name":"{\"liquid\":\"fizz\"}","inside":2,"outside":[1,1],"ok":true}
+{"name":"{\"gap\":-0.012,\"liquid\":\"goo\"}","inside":2,"outside":[1,1],"ok":true}
+{"name":"partial level and moving pool","full":0,"low":0,"rim":1,"refilled":0,"gap":2,"back":0,"exposed":2,"visible":0,"outside":[1,1],"ok":true}
+{"cases":8,"failed":[],"errors":0}

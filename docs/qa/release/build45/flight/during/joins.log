@@ -1,0 +1,42 @@
+{"name":"{}","inside":2,"outside":[1,1],"ok":false}
+{"name":"{\"gap\":-0.012,\"turn\":0.25}","inside":2,"outside":[1,1],"ok":false}
+{"name":"{\"turn\":0.5}","inside":2,"outside":[1,1],"ok":false}
+{"name":"{\"turn\":0.75}","inside":2,"outside":[1,1],"ok":false}
+{"name":"{\"gap\":0.025}","inside":2,"outside":[1,1],"ok":true}
+{"name":"{\"liquid\":\"fizz\"}","inside":2,"outside":[1,1],"ok":true}
+{"name":"{\"gap\":-0.012,\"liquid\":\"goo\"}","inside":2,"outside":[1,1],"ok":true}
+{"name":"partial level and moving pool","full":2,"low":2,"rim":1,"refilled":2,"gap":2,"back":2,"exposed":2,"visible":2,"outside":[1,1],"ok":false}
+{"cases":8,"failed":["{}","{\"gap\":-0.012,\"turn\":0.25}","{\"turn\":0.5}","{\"turn\":0.75}","partial level and moving pool"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   '{}',
++   '{"gap":-0.012,"turn":0.25}',
++   '{"turn":0.5}',
++   '{"turn":0.75}',
++   'partial level and moving pool'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/joins.mjs:55:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    '{}',
+    '{"gap":-0.012,"turn":0.25}',
+    '{"turn":0.5}',
+    '{"turn":0.75}',
+    'partial level and moving pool'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
