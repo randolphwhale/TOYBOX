@@ -46,6 +46,7 @@ for(const id of ids){
     assert(find('L').rotation.x>.028&&!find('R').rotation.x);
   }
   if(id==='canopy_vineswing')assert(c.ent.object3D.getObjectByName('animSwing').rotation.x>.014);
+  if(id==='clover_springsofa')assert(c.ent.object3D.getObjectByName('animFoam').scale.y>1.025);
   if(id==='gloom_bat_rug')assert(c.ent.object3D.getObjectByName('animBatL').rotation.z<0);
   if(id==='stomp_manhole_rug')assert(c.ent.object3D.getObjectByName('animManhole').position.y>.032);
   tick(65);assert(signals.length>=2,id+' did not rearm');
