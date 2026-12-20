@@ -19,6 +19,7 @@ import { roomDims, ROOM_T } from './meshes.js';
 import { FISH, BUGS, itemInfo, timeMatches, weatherMatches, HABITAT_LABEL } from './data/nature.js';
 import { fishMesh, bugMesh } from './models/critters.js';
 import { createDecorUi } from '../../ui/home/decorui.js';
+import { attachFair } from './fair.js';
 import { roomLight } from './lighting.js';
 import { attachMusic } from './roomMusic.js';
 import { attachComfort } from './comfort.js';
@@ -89,7 +90,14 @@ export function attachDecor(H) {
     return n;
   };
   D.isPlaced = (fid) => { for (const z of zones.values()) if (z.live.some(({rec})=>rec[0]===fid)) return true; return false; };
-  D.catalogue = () => { const plot = H.first('plot'); const sets = plot ? str(plot.ent, 'sets', 'all') : 'all'; if (sets === 'all') return FURNITURE; const ok = new Set(sets.split(',').map((s) => s.trim()).concat('base')); return FURNITURE.filter((f) => ok.has(f.set)); };
+  D.catalogue=()=>{
+    const plot=D.zone?.kind==='plot'?D.zone.c:H.first('plot');
+    const room=D.zone?.kind==='room'?str(D.zone.ent,'sets','plot'):'plot';
+    const sets=(room==='plot'?str(plot?.ent,'sets','all'):room).toLowerCase();
+    if(sets==='all')return FURNITURE;
+    const ok=new Set(sets.split(',').map(s=>s.trim()).concat('base'));
+    return FURNITURE.filter(f=>ok.has(f.set));
+  };
   D.freeMode=()=>{
     const z=D.zone;
     if(z?.ent.part.type.startsWith('home_house_'))return str(z.ent,'furniture','free')==='free';
@@ -97,7 +105,10 @@ export function attachDecor(H) {
     const plot=z?.kind==='plot'?z.c:H.first('plot');
     return !!plot&&str(plot.ent,'furniture','owned')==='free';
   };
-  D.maxItems = () => { const plot = H.first('plot'); return plot ? num(plot.ent, 'maxItems', 80, 5, 200) : 80; };
+  D.maxItems=()=>{
+    const local=D.zone&&num(D.zone.ent,'maxItems',0,0,200);
+    return Math.floor(local||num(H.first('plot')?.ent,'maxItems',80,5,200));
+  };
 
   // ---- spawning a zone's layout
   function spawnRec(z, rec) {
@@ -440,6 +451,7 @@ export function attachDecor(H) {
   });
 
   // ================================================================== decorate mode
+  attachFair(H,D);
   attachEditing(H,D,{bag,layouts:LAYOUTS,rebuild,spawnRec,dropLive,applyFinish,setGhost,showOrder,disposeHover});
 
   // ---- the visuals: ghost, grid, hover box, camera
@@ -661,7 +673,7 @@ export function attachDecor(H) {
         object.rotation.y=z.yaw+(r?r[4]:s.yaw)*DEG;
       });
       paintGhost(s.ok);
-      const reason=s.why||s.slot||'';
+      const reason=D.finishLocked(h)?D.lockReason(h):s.why||s.slot||'';
       if(reason!==D.why){D.why=reason;D.ui?.render();}
     } else if (D.why) { D.why = ''; D.ui?.render(); }
   };

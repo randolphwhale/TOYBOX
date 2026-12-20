@@ -176,6 +176,7 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
     const z=D.zone,h=D.hand;
     if(!z||!h||!D.canEdit())return false;
     if(h.fin)return D.applyFinish(h);
+    if(D.finishLocked(h)){say(D.lockReason(h));return false;}
     const s=D.solve(z,h.f,D.cursor.x,D.cursor.z,D.yaw);
     if(!s.ok){say(s.why);H.sfx('ui',{pitch:.6});return false;}
     const d=z.data();
@@ -250,7 +251,8 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
   };
   D.recolour=()=>{
     if(!D.hand?.f||D.order)return;
-    D.hand.variant=((D.hand.variant|0)+1)%3;setGhost();render();
+    D.hand.variant=((D.hand.variant|0)+1)%D.colours(D.hand.f);
+    D.msg='';D.why='';setGhost();render();
   };
   function reclaim(id){
     if(id&&!free())H.bag.add('w:'+id,1);

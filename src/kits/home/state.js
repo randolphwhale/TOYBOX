@@ -10,7 +10,7 @@ import { itemInfo } from './data/nature.js';
 const MEM = new Map(); // level name -> home (editor test play)
 export const HOME_V = 1;
 export function emptyHome() {
-  return { v: HOME_V, day: 1, hour: 8, sparks: 0, bag: {}, rec: {}, museum: {}, plots: {}, garden: {}, friends: {}, mail: [], stats: {}, highs: {}, daily: {}, wxNext: null, given: {}, seen: {}, cracks: {} };
+  return { v: HOME_V, day: 1, hour: 8, sparks: 0, bag: {}, rec: {}, museum: {}, plots: {}, garden: {}, friends: {}, mail: [], stats: {}, highs: {}, daily: {}, fair:{}, wxNext: null, given: {}, seen: {}, cracks: {} };
 }
 function fill(h) {
   const e = emptyHome(); if (!h || typeof h !== 'object') return e;

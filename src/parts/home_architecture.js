@@ -45,7 +45,7 @@ export function architectureDefs({meshFor,make,ROOM,wallOpts}){
       create:(part,ctx)=>part.props?.$homeAnchor || (id==='door' && part.props?.doorLeaf==='swing') ? make('structure')(part,ctx) : undefined,
     })),
     ...Object.entries(styles).map(([id,[label]])=>{
-      const {floor,wall,decorate,adopt,independent,shareName}=ROOM.props;
+      const {floor,wall,decorate,adopt,independent,shareName,sets,maxItems}=ROOM.props;
       const faces = roomFaces(wallOpts);
       return { ...ROOM, id:'home_house_'+id, category:'land', label, tags:['house','building','architecture','terrain','village','walk-in','home',id],
         size:[8.6,4.82,6.6], sizeFor:p=>p.props?.$modular?[8,.2,6]:[8.6,4.82,6.6],
@@ -53,7 +53,7 @@ export function architectureDefs({meshFor,make,ROOM,wallOpts}){
         editorHint:'Place flush with the ground. The doorway faces the front (+Z).',
         props:{ name:{type:'text',label:'Name',default:label,tip:'Shown in decoration mode'},style:styleOption(id),...skin,doorLeaf:leaf,floor,wall,...faces,
           layout:select('Starting furniture',['empty','bakery','lounge','workshop'],id==='bakery'?'bakery':'empty'),
-          furniture:select('Decorating',['free','owned'],'free'),independent,shareName,decorate,adopt,
+          furniture:select('Decorating',['free','owned'],'free'),sets,maxItems,independent,shareName,decorate,adopt,
           cutRoof:{type:'bool',label:'Lift roof when inside',default:true,tip:'Fade the roof and the walls between the camera and the player.'}},
         buildMesh:meshFor(()=>[8,3,6]),colliders:architectureCols,create:make('room') };
     }),
