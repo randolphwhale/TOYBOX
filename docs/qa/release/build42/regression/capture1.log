@@ -1,0 +1,9 @@
+PASS replay recapture, empty event then a centre warp
+PASS capture with two centre warps, followed by deliberate motion
+PASS small deliberate first move survives on capture
+PASS release and restore before the next update throws away stale deltas
+PASS menu look cannot accumulate while the level is disabled
+PASS away from capture deliberate swings retain the normal movement cap
+PASS unlocked pointer cannot turn the camera
+PASS test and replay mouse are independent of capture spikes
+Mouse handoff 8 passed, 0 failed

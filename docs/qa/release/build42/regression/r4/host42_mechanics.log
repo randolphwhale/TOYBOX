@@ -1,0 +1,55 @@
+PASS walkers cannot jump and held attacks stay in the host 
+PASS a grounded host cannot earn Hang Time 
+PASS flight and neutral capture key 
+PASS swimmer can rise in water but cannot fly on dry land 
+PASS dry fin movement and one flop 
+PASS wall climb requires contact 
+PASS shell banks instead of clipping 
+PASS ram stops and stuns at a wall 
+PASS growing snowball uses a larger contact body then resets 
+PASS tunnel through crawlspace and emerge safely 
+PASS no room after a forced release falls back to spawn 
+PASS logic_pressure_plate uses actual ground 
+PASS tide_pressure_plate uses actual ground 
+PASS spring sends the host up 6.71 m
+PASS a solid wall blocks capture 
+PASS Huffkin wind narrow sustained jet 
+PASS Huffkin water narrow sustained jet 
+PASS Huffkin fire narrow sustained jet 
+PASS Huffkin frost narrow sustained jet 
+PASS a visible target takes a hit once 
+PASS cover stops close attacks 
+PASS shield deflects an enemy shot without self damage 
+PASS lookout range, sleep, partial shot, full shot and signal 
+PASS giant first-person sentry aims along a spinning planet 
+PASS oversized solid on a curved floor cw_dozer 
+PASS oversized solid on a curved floor champ_crowd_wave 
+PASS oversized solid on a curved floor cloud_cw_anvil_squall 
+PASS aerial attack keeps its downward spread in first person 
+PASS borrowed alarms gloom_cw_gallery_gazer 
+PASS borrowed alarms gloom_cw_lantern_warden 
+PASS borrowed alarms stomp_searchlight_chopper 
+PASS borrowed lights gloom_cw_night_owl 
+PASS borrowed lights gloom_snuffer 
+PASS borrowed parrot calls only nearby sentries 
+PASS view zone masks the host only while inside 
+PASS moving rig and host stay aligned on a gravity switch 
+PASS controller edges survive hitstop 
+PASS interrupt respawn 
+PASS interrupt death 
+PASS interrupt despawn 
+PASS interrupt teleport 
+PASS interrupt competing hold 
+PASS interrupt cutscene 
+PASS interrupt battle 
+PASS interrupt host killed 
+PASS inventory, ammo, reload and aim resume after release gallery_carbine
+PASS cancel independent charge champ_archery_bow 
+PASS cancel independent charge champ_javelin_thrower 
+PASS cancel independent putt 
+PASS damage and healing retain the host until death 
+PASS linked twins reward exactly one token 
+PASS nearest flock member can take its own turn 
+PASS legacy form and tuning round trips LevelStore, level code, readable file, game code
+PASS blocked form stays protected 
+world checks 54 passed of 54

@@ -1,0 +1,11 @@
+counts {"enemies":27,"clockwork":13,"minibosses":2,"bosses":2,"mechanisms":29,"land":47,"shapes":68,"items":18,"rides":10,"track":8,"townsfolk":6,"suits":2,"quest":9}
+spawned 138 defs
+showcase                     parts  ents  errs
+---------------------------  -----  ----  ----
+Crumb Kingdom                90     91    0   
+Crumb: Five-Minute Fry-Up    38     46    0   
+Crumb: The Great Pantry      134    139   0   
+Crumb: Sunday Roast Raceway  38     64    0   
+doctor Crumb: The Great Pantry: 7/7 rooms, order double_jump
+
+[w4_crumb] PASS: 138 defs spawned, 13 clockwork, 4 showcases; counts {"enemies":27,"clockwork":13,"minibosses":2,"bosses":2,"mechanisms":29,"land":47,"shapes":68,"items":18,"rides":10,"track":8,"townsfolk":6,"suits":2,"quest":9}

@@ -1,0 +1,143 @@
+{
+  "began": "2026-12-20T03:02:51.344+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 4800.0,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "ice42",
+    "w4_frost",
+    "w4_crumb",
+    "k3_puzzle",
+    "suit_modes",
+    "v1_water.test",
+    "water35"
+  ],
+  "results": [
+    {
+      "name": "ice42",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/ice42.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:02:52.159+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "ice42.log",
+      "returncode": 0,
+      "duration_s": 7.94,
+      "bytes": 864,
+      "sha256": "835d2d84b6fc028f5ad7e378bdc5e5e8a577f2c593725b738a10a787801c3773"
+    },
+    {
+      "name": "w4_frost",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/w4_frost.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:03:00.100+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "w4_frost.log",
+      "returncode": 0,
+      "duration_s": 19.847,
+      "bytes": 684,
+      "sha256": "93e84f806ecd95a99c28442ebab0e06c331822b236d859d0ae1bcd4c702b03f0"
+    },
+    {
+      "name": "w4_crumb",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/w4_crumb.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:03:19.948+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "w4_crumb.log",
+      "returncode": 0,
+      "duration_s": 29.609,
+      "bytes": 757,
+      "sha256": "6d412e5357d77d9f9969691e285e8297be1daa1477f21a4d1d801b1025b183d6"
+    },
+    {
+      "name": "k3_puzzle",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/k3_puzzle.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:03:49.562+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "k3_puzzle.log",
+      "returncode": 0,
+      "duration_s": 16.653,
+      "bytes": 34,
+      "sha256": "92c8e6dd4fce692380f7c60278a519d7ac8b41d2b3ea83c113b0f28cb9e87910"
+    },
+    {
+      "name": "suit_modes",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/suit_modes.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:04:06.216+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "suit_modes.log",
+      "returncode": 0,
+      "duration_s": 14.353,
+      "bytes": 182,
+      "sha256": "fbcc5e343885930cd1227deef17178aadc3d619fc7f3f9584ba4a3e99f40f368"
+    },
+    {
+      "name": "v1_water.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_water.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:04:20.570+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_water.test.log",
+      "returncode": 0,
+      "duration_s": 15.491,
+      "bytes": 4368,
+      "sha256": "021b15e19886167d3a348a4583ad83f7b72ab4943664ec210d1aa48cb72c0119"
+    },
+    {
+      "name": "water35",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/water35.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:04:36.064+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "water35.log",
+      "returncode": 0,
+      "duration_s": 7.091,
+      "bytes": 1747,
+      "sha256": "03ffb90911a9ce848a7a687b2930e83cb5250a06ffb13ecd8b05cb7372fbaff1"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "86793a0662f634350a68d028630b2c9aee7e99dc",
+  "input_manifest_sha256": "46fe1339a072182ae50499f5506cfd20b80fd94a3a3f02cc48317bf0c2624af8",
+  "changed_inputs": [],
+  "ended": "2026-12-20T03:04:43.874+00:00"
+}

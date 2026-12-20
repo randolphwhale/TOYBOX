@@ -1,0 +1,63 @@
+FAIL replay recapture, empty event then a centre warp Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   -300,
++   -300
+-   0,
+-   0
+  ]
+
+FAIL capture with two centre warps, followed by deliberate motion Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   -288,
++   -297
+-   12,
+-   3
+  ]
+
+FAIL small deliberate first move survives on capture Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0,
++   0
+-   6,
+-   8
+  ]
+
+FAIL release and restore before the next update throws away stale deltas Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   12,
++   9
+-   0,
+-   0
+  ]
+
+FAIL menu look cannot accumulate while the level is disabled Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   110,
++   -50
+-   0,
+-   0
+  ]
+
+FAIL away from capture deliberate swings retain the normal movement cap Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0,
++   0
+-   300,
+-   -300
+  ]
+
+PASS unlocked pointer cannot turn the camera
+PASS test and replay mouse are independent of capture spikes
+Mouse handoff 2 passed, 6 failed
