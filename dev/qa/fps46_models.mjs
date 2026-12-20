@@ -52,6 +52,12 @@ for(const fixture of tests){
      const g=f.gun;
      if(f.scoped){assert(!g?.visible);scoped++;continue}
      assert(g.visible);g.updateMatrixWorld();
+     for(const hand of g.userData.wrists??[]){
+      if(!hand.visible)continue;
+      const cuff=hand.userData.cuff;
+      v.set(0,.11,0).applyMatrix4(cuff.matrixWorld).project(c);
+      assert(v.y< -1.2,rec.id+' sleeve ends in view');
+     }
      if(rec.id.startsWith('gallery_'))assert.equal(g.userData.flash?.visible,pose==='kick');
      let count=0,near=0,visible=0,blocked=0,x1=1,y1=1,x2=-1,y2=-1;
      g.traverseVisible(m=>{
