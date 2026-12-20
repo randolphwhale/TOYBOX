@@ -1,0 +1,113 @@
+{"name":"cloud down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":-0.04,"landed":true,"separation":0,"ok":true}
+{"name":"meadow_leaf_step down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"vine down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":false,"separation":4.575,"ok":true}
+{"name":"fold_popup_step down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":false,"separation":1.1,"ok":true}
+{"name":"snowsmith_step down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":false,"separation":0.8,"ok":true}
+{"name":"dune_pillar down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":2.6,"landed":true,"separation":0,"ok":true}
+{"name":"rime_disc down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"hero_updraft down","lift":0.4170833,"angle":0,"error":0,"ok":false}
+{"name":"cloud right","count":1,"error":15.735414,"gap":0,"angle":1.5707963,"ray":99,"lift":-2.0716667,"landed":false,"separation":2.0316667,"ok":false}
+{"name":"meadow_leaf_step right","count":1,"error":15.904182,"gap":0,"angle":1.5707963,"ray":99,"lift":-2.0716667,"landed":false,"separation":2.0716667,"ok":false}
+{"name":"vine right","count":1,"error":18.4120884,"gap":0,"angle":1.5707963,"ray":99,"lift":0,"landed":false,"separation":4.575,"ok":false}
+{"name":"fold_popup_step right","count":1,"error":18.4120884,"gap":0,"angle":1.5707963,"ray":99,"lift":0,"landed":false,"separation":1.1,"ok":false}
+{"name":"snowsmith_step right","count":1,"error":18.4120884,"gap":0,"angle":1.5707963,"ray":99,"lift":0,"landed":false,"separation":0.8,"ok":false}
+{"name":"dune_pillar right","count":1,"error":18.4120884,"gap":0,"angle":1.5707963,"ray":99,"lift":0,"landed":false,"separation":2.6,"ok":false}
+{"name":"rime_disc right","count":1,"error":18.8799086,"gap":0,"angle":1.5707963,"ray":99,"lift":0.1444424,"landed":false,"separation":0.1444424,"ok":false}
+{"name":"hero_updraft right","lift":0,"angle":1.5707963,"error":18.4120884,"ok":false}
+{"name":"cloud up","count":1,"error":24.7233495,"gap":0,"angle":3.1415927,"ray":99,"lift":-2.0716667,"landed":false,"separation":2.0316667,"ok":false}
+{"name":"meadow_leaf_step up","count":1,"error":24.7622564,"gap":0,"angle":3.1415927,"ray":99,"lift":-2.0716667,"landed":false,"separation":2.0716667,"ok":false}
+{"name":"vine up","count":1,"error":26,"gap":0,"angle":3.1415927,"ray":99,"lift":0,"landed":false,"separation":4.575,"ok":false}
+{"name":"fold_popup_step up","count":1,"error":26,"gap":0,"angle":3.1415927,"ray":99,"lift":0,"landed":false,"separation":1.1,"ok":false}
+{"name":"snowsmith_step up","count":1,"error":26,"gap":0,"angle":3.1415927,"ray":99,"lift":0,"landed":false,"separation":0.8,"ok":false}
+{"name":"dune_pillar up","count":1,"error":26,"gap":0,"angle":3.1415927,"ray":99,"lift":0,"landed":false,"separation":2.6,"ok":false}
+{"name":"rime_disc up","count":1,"error":26.4406119,"gap":0,"angle":3.1415927,"ray":99,"lift":0.0828155,"landed":false,"separation":0.0828155,"ok":false}
+{"name":"hero_updraft up","lift":0,"angle":3.1415927,"error":26,"ok":false}
+{"name":"cloud front","count":1,"error":7.816293,"gap":0,"angle":1.5707963,"ray":99,"lift":-2.0716667,"landed":false,"separation":2.0316667,"ok":false}
+{"name":"meadow_leaf_step front","count":1,"error":7.6565662,"gap":0,"angle":1.5707963,"ray":99,"lift":-2.0716667,"landed":false,"separation":2.0716667,"ok":false}
+{"name":"vine front","count":1,"error":8.9802561,"gap":0,"angle":1.5707963,"ray":99,"lift":0,"landed":false,"separation":4.575,"ok":false}
+{"name":"fold_popup_step front","count":1,"error":9.8287843,"gap":0,"angle":1.5707963,"ray":99,"lift":0,"landed":false,"separation":1.1,"ok":false}
+{"name":"snowsmith_step front","count":1,"error":9.1216775,"gap":0,"angle":1.5707963,"ray":99,"lift":0,"landed":false,"separation":0.8,"ok":false}
+{"name":"dune_pillar front","count":1,"error":7.1417785,"gap":0,"angle":1.5707963,"ray":99,"lift":0,"landed":false,"separation":2.6,"ok":false}
+{"name":"rime_disc front","count":1,"error":6.3754175,"gap":0,"angle":1.5707963,"ray":99,"lift":0.1444424,"landed":false,"separation":0.1444424,"ok":false}
+{"name":"hero_updraft front","lift":0,"angle":1.5707963,"error":7.4246212,"ok":false}
+{"name":"plant while turning down","error":0,"ray":0,"angle":0,"ok":true}
+{"name":"plant while turning right","error":18.4120884,"ray":99,"angle":1.5707963,"ok":false}
+{"name":"plant while turning front","error":8.9802561,"ray":99,"angle":1.5707963,"ok":false}
+{"cases":35,"failed":["hero_updraft down","cloud right","meadow_leaf_step right","vine right","fold_popup_step right","snowsmith_step right","dune_pillar right","rime_disc right","hero_updraft right","cloud up","meadow_leaf_step up","vine up","fold_popup_step up","snowsmith_step up","dune_pillar up","rime_disc up","hero_updraft up","cloud front","meadow_leaf_step front","vine front","fold_popup_step front","snowsmith_step front","dune_pillar front","rime_disc front","hero_updraft front","plant while turning right","plant while turning front"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'hero_updraft down',
++   'cloud right',
++   'meadow_leaf_step right',
++   'vine right',
++   'fold_popup_step right',
++   'snowsmith_step right',
++   'dune_pillar right',
++   'rime_disc right',
++   'hero_updraft right',
++   'cloud up',
++   'meadow_leaf_step up',
++   'vine up',
++   'fold_popup_step up',
++   'snowsmith_step up',
++   'dune_pillar up',
++   'rime_disc up',
++   'hero_updraft up',
++   'cloud front',
++   'meadow_leaf_step front',
++   'vine front',
++   'fold_popup_step front',
++   'snowsmith_step front',
++   'dune_pillar front',
++   'rime_disc front',
++   'hero_updraft front',
++   'plant while turning right',
++   'plant while turning front'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight-merge45-spl3b3bz/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight-merge45-spl3b3bz/dev/qa/flight45/suitProps.mjs:81:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'hero_updraft down',
+    'cloud right',
+    'meadow_leaf_step right',
+    'vine right',
+    'fold_popup_step right',
+    'snowsmith_step right',
+    'dune_pillar right',
+    'rime_disc right',
+    'hero_updraft right',
+    'cloud up',
+    'meadow_leaf_step up',
+    'vine up',
+    'fold_popup_step up',
+    'snowsmith_step up',
+    'dune_pillar up',
+    'rime_disc up',
+    'hero_updraft up',
+    'cloud front',
+    'meadow_leaf_step front',
+    'vine front',
+    'fold_popup_step front',
+    'snowsmith_step front',
+    'dune_pillar front',
+    'rime_disc front',
+    'hero_updraft front',
+    'plant while turning right',
+    'plant while turning front'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

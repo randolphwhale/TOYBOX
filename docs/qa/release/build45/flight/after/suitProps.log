@@ -1,0 +1,36 @@
+{"name":"cloud down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":-0.04,"landed":true,"separation":0,"ok":true}
+{"name":"meadow_leaf_step down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"vine down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":false,"separation":4.575,"ok":true}
+{"name":"fold_popup_step down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":false,"separation":1.1,"ok":true}
+{"name":"snowsmith_step down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":false,"separation":0.8,"ok":true}
+{"name":"dune_pillar down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":2.6,"landed":true,"separation":0,"ok":true}
+{"name":"rime_disc down","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"hero_updraft down","lift":2.9195833,"angle":0,"error":0,"ok":true}
+{"name":"cloud right","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000069,"lift":-0.04,"landed":true,"separation":0,"ok":true}
+{"name":"meadow_leaf_step right","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000026,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"vine right","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000038,"lift":0,"landed":false,"separation":4.575,"ok":true}
+{"name":"fold_popup_step right","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000099,"lift":0,"landed":false,"separation":1.1,"ok":true}
+{"name":"snowsmith_step right","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000099,"lift":0,"landed":false,"separation":0.8,"ok":true}
+{"name":"dune_pillar right","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000099,"lift":2.6,"landed":true,"separation":0,"ok":true}
+{"name":"rime_disc right","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000069,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"hero_updraft right","lift":2.9195833,"angle":0,"error":0,"ok":true}
+{"name":"cloud up","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":-0.04,"landed":true,"separation":0,"ok":true}
+{"name":"meadow_leaf_step up","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"vine up","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":false,"separation":4.575,"ok":true}
+{"name":"fold_popup_step up","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":false,"separation":1.1,"ok":true}
+{"name":"snowsmith_step up","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":false,"separation":0.8,"ok":true}
+{"name":"dune_pillar up","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":2.6,"landed":true,"separation":0,"ok":true}
+{"name":"rime_disc up","count":1,"error":0,"gap":0,"angle":0,"ray":0,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"hero_updraft up","lift":2.9195833,"angle":0,"error":0,"ok":true}
+{"name":"cloud front","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000069,"lift":-0.04,"landed":true,"separation":0,"ok":true}
+{"name":"meadow_leaf_step front","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000026,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"vine front","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000038,"lift":0,"landed":false,"separation":4.575,"ok":true}
+{"name":"fold_popup_step front","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000099,"lift":0,"landed":false,"separation":1.1,"ok":true}
+{"name":"snowsmith_step front","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000099,"lift":0,"landed":false,"separation":0.8,"ok":true}
+{"name":"dune_pillar front","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000099,"lift":2.6,"landed":true,"separation":0,"ok":true}
+{"name":"rime_disc front","count":1,"error":0,"gap":0,"angle":0,"ray":0.0000069,"lift":0,"landed":true,"separation":0,"ok":true}
+{"name":"hero_updraft front","lift":2.9195833,"angle":0,"error":0,"ok":true}
+{"name":"plant while turning down","error":0,"ray":0,"angle":0,"ok":true}
+{"name":"plant while turning right","error":0,"ray":0.0000038,"angle":0,"ok":true}
+{"name":"plant while turning front","error":0,"ray":0.0000038,"angle":0,"ok":true}
+{"cases":35,"failed":[],"errors":0}
