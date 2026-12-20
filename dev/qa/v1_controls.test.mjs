@@ -58,7 +58,12 @@ for (const [scheme, thPreset] of VARIANTS) {
   for (const ctx of ['global', ...PLAY_CONTEXTS]) for (const a of ACTIONS[ctx]) {
     const s = b.slots(a, ctx);
     for (const k of ['a', 'b', 'm']) if (s[k]) ok(!refusalReason(s[k]), `default ${ctx}.${a}.${k}=${s[k]} bindable`);
-    if (s.a && !['pause', 'spellPrev', 'spellNext'].includes(a)) ok(LEFT.test(s.a) || (groupOf(ctx, a) === 'Extras' && LEFT_EXTRA.test(s.a)), `left-hand default ${ctx}.${a}=${s.a}`);
+    // Reload occupies the physical key immediately left of 1. The other
+    // left-hand keys are all used, including all six spell slots and R.
+    if (a === 'reload') {
+      eq(s.a, 'Backquote', 'left-hand default ' + ctx + '.reload');
+      eq(s.b, 'Backslash', 'right-hand default ' + ctx + '.reload');
+    } else if (s.a && !['pause', 'spellPrev', 'spellNext'].includes(a)) ok(LEFT.test(s.a) || (groupOf(ctx, a) === 'Extras' && LEFT_EXTRA.test(s.a)), `left-hand default ${ctx}.${a}=${s.a}`);
   }
   eq(b.codesFor('pause', 'global').includes('Escape'), true, 'Esc pauses (fixed)');
   eq(b.codesFor('attack'), ['Slash', 'Mouse0'], 'attack = / + LMB');
@@ -97,6 +102,36 @@ section('bindings: rebinding');
   b.setPreset('arrows'); eq(b.slots('attack').b, 'Slash', 'arrows slot B untouched');
 }
 
+section('bindings: Reload on keyboards with a different layout');
+{
+  const {keyLabel,glyphInfo}=await import('../../src/input/glyphs.js');
+  eq(keyLabel('Backquote'),'` ~','grave and tilde share one keycap');
+  const b=createBindings({v:1,profile:'kbm',binds:{
+    foot:{attack:{a:'Backquote'},action:{bi:'Backslash'}}
+  }});
+  eq(b.actionsFor('Backquote'),['attack'],'old left-hand shortcut still has one owner');
+  eq(b.codesFor('reload'),[],'no overlapping automatic reload');
+  eq(b.conflicts(),[],'old save loads without a clash');
+  eq(b.check('reload','Backquote').conflicts.map(r=>r.action),['attack'],'interactive clash shows the old action');
+  ok(b.assign('reload','Mouse4',{slot:'m'}).ok,'side button is a valid reload binding');
+  eq(glyphInfo('reload',{family:'km',bindings:b}).code,'Mouse4','mouse reload in prompts');
+  const round=createBindings(b.toJSON());
+  eq(round.codesFor('reload'),['Mouse4'],'custom binding survives a save and restore');
+  round.setProfile('keys');
+  eq(round.actionsFor('Backslash'),['reload'],'arrows preset keeps its free key');
+  round.setProfile('keysIJKL');
+  eq(round.actionsFor('Backslash'),['action'],'IJKL shortcut stays with its owner');
+  eq(round.check('reload','KeyP',{slot:'b'}).conflicts.map(c=>c.action),['pause'],'warn before changing the pause key');
+  ok(round.assign('reload','Digit7',{slot:'b'}).ok,'another right-hand key can be assigned');
+  eq(glyphInfo('reload',{family:'th',bindings:round}).code,'Digit7','new key in prompts');
+  round.resetAction('reload');
+  eq(round.actionsFor('Backslash'),['action'],'reset preserves older remap');
+  const swim=createBindings({binds:{swim:{action:{a:'Backquote'}}}});
+  eq(swim.actionsFor('Backquote','swim'),['action'],'local override only masks the inherited slot here');
+  for(const ctx of ['foot','climb'])eq(swim.actionsFor('Backquote',ctx),['reload'],'normal reload in '+ctx);
+  const older=createBindings({overrides:{global:{respawn:['Backquote']}}});
+  for(const ctx of PLAY_CONTEXTS)eq(older.actionsFor('Backquote',ctx),['respawn'],'global legacy shortcut in '+ctx);
+}
 section('bindings: storage');
 {
   store.clear(); _resetLiveBindings();
