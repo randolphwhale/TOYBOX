@@ -13,6 +13,7 @@
 //   left-click place / pick up, right-click pick up / put away, wheel turns.
 import * as THREE from 'three';
 import { FURNITURE, furn } from '../../parts/kit_home.js';
+import {mechanism} from './mechanisms.js';
 import {roomRide,ridePrompt} from './rides.js';
 import {landing} from './landing.js';
 import {planLayout} from './arrangements.js';
@@ -318,6 +319,7 @@ export function attachDecor(H) {
           const on=lightState();
           if(on!==c.on){c.on=on;for(const g of glows)g.visible=on}
         }
+        moving?.tick(dt);
         motion?.(c,dt);
         if(D.seat?.c===c)D.followRide(c);
         if(f.verb==='music'){
@@ -337,8 +339,9 @@ export function attachDecor(H) {
         range:Math.max(1.6,Math.max(f.size[0]*(ent.scale?.x||1),f.size[2]*(ent.scale?.z||1))*.6+1.1),
         label:()=>lab(c),act:()=>station.use(c,ent)
       }:null,
-      dispose() { c.endCabinet?.();lighting.lamps.delete(c);if(D.seat?.c===c)D.stand(); if(c.music)music.stop(c); if (c.tank) c.tank.dispose(); },
+      dispose() { moving?.dispose?.();c.endCabinet?.();lighting.lamps.delete(c);if(D.seat?.c===c)D.stand(); if(c.music)music.stop(c); if (c.tank) c.tank.dispose(); },
     };
+    const moving=mechanism(H,D,c,ent);
     if(!P(ent).placed&&!ent.part.spawned&&ent.part.id){
       // Position keys follow a mover and collide across levels. Keep any
       // outstanding Build 39 receipt on the first load of an authored piece.

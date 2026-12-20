@@ -7,6 +7,7 @@
 import { customFurniture,fitFurniture,alternatePaint } from '../../../parts/homeFinish.js';
 import * as walls from './walls.js';
 import * as shop from './workshop.js';
+import * as moving from './mechanisms.js';
 import * as woodwork from './joinery.js';
 import { collection } from './collections.js';
 import * as THREE from 'three';
@@ -159,7 +160,7 @@ const SIG = {
   gravpad:shop.gravpad,
   hologlobe(C) { const { W, H, S } = C; C.cyl(W * 0.35, W * 0.45, 0.2, S.metal, 0, 0, 0, 18); C.cyl(0.05, 0.05, H * 0.35, S.metal, 0, 0.2, 0, 8); const gl = C.named('animGlobe'); gl.position.y = H * 0.68; const s = C.k.sphere(W * 0.3, C.k.mat(0x5aa8ff, { transparent: true, opacity: 0.55, emissive: 0x2a6aaa })); s.position.y = -W * 0.3; gl.add(s); for (let i = 0; i < 3; i++) { const r = C.k.torus(W * 0.36, 0.008, C.glow(0x9ae8ff)); r.geometry.translate(0, -(W * 0.36 + 0.008), 0); r.rotation.set(Math.PI / 2 + i * 0.6, i, 0); gl.add(r); } },
   armour:shop.armour,
-  secretcase:woodwork.shelf,
+  secretcase:moving.secretCase,
   aquawall(C) { const { W, H, D, S } = C; C.box(W, 0.6, D, S.wood, 0, 0, 0); C.box(W, 0.08, D, S.wood2, 0, H - 0.08, 0); C.add(C.k.roundedBox(W - 0.06, H - 0.7, D - 0.06, 0.02, C.k.mat(0x6ac8e8, { transparent: true, opacity: 0.4, emissive: 0x1a4a6a })), 0, 0.6, 0); C.sharp(W - 0.1, 0.06, D - 0.1, 0xe8d8a8, 0, 0.6, 0); for (let i = 0; i < 4; i++) C.blob(0.05 + (i % 2) * 0.03, 0x3aa85a, 0.4, 3, 0.4, -W / 2 + 0.3 + i * 0.45, 0.62, -D / 4 + (i % 2) * 0.1); C.named('animTank').position.set(0, 0.6 + (H - 0.7) / 2, 0); C.motif(0, 0.42, D / 2 + 0.01, 0.14); },
   hammock:shop.hammock,
   railway(C) { const { W, D, S } = C; C.box(W, 0.2, D, 0x5aa85a, 0, 0, 0); const t = C.add(C.k.torus(W * 0.36, 0.03, 0x5a4a3a), 0, 0.2, 0, 0, Math.PI / 2, 0); t.geometry.translate(0, -(W * 0.36 + 0.03), 0); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; C.sharp(0.03, 0.02, 0.14, S.wood2, Math.cos(a) * W * 0.36, 0.2, Math.sin(a) * W * 0.36, -a); } const tr = C.named('animTrain'); tr.position.y = 0.22; const loco = C.k.group(); loco.position.x = W * 0.36; tr.add(loco); const bd = C.k.roundedBox(0.12, 0.12, 0.26, 0.03, 0xc83a3a); loco.add(bd); const ch = C.k.cyl(0.025, 0.025, 0.1, 0x2a2a2a, 8); ch.position.set(0, 0.12, 0.08); loco.add(ch); C.add(C.k.cone(0.2, 0.3, 0x5a8a4a, 10), -W * 0.12, 0.2, -D * 0.1); C.blob(0.1, 0x8a9aa8, 1.2, 0.8, 1, W * 0.12, 0.2, D * 0.08); },
@@ -176,11 +177,11 @@ const SIG = {
   cakestand(C) { const { W, H, S } = C; C.cyl(W * 0.3, W * 0.4, 0.04, S.metal, 0, 0, 0, 16); C.cyl(0.02, 0.02, H * 0.5, S.metal, 0, 0.04, 0, 8); C.cyl(W / 2, W / 2, 0.03, 0xffffff, 0, H * 0.3, 0, 20); const cake = C.named('animCake'); C.cyl(W * 0.36, W * 0.36, H * 0.3, 0xf8d8e8, 0, H * 0.33, 0, 20, cake); C.cyl(W * 0.37, W * 0.37, 0.04, 0xff8ab0, 0, H * 0.6, 0, 20, cake); C.sph(0.04, 0xe83a3a, 0, H * 0.7, 0, cake); },
   hearth(C) { const { W, H, D, S } = C; C.box(W, H, D, 0xb8b0a8, 0, 0, 0); C.box(W + 0.1, 0.12, D + 0.1, S.wood2, 0, H * 0.6, 0); C.sharp(W * 0.6, H * 0.42, 0.05, 0x1a1a1a, 0, 0.05, D / 2 - 0.02); const gl = C.named('glowFire'); C.add(C.k.cone(0.16, 0.36, C.glow(0xff8a2a), 8), -0.1, 0.1, D / 2 - 0.05, 0, 0, 0, gl); C.add(C.k.cone(0.12, 0.28, C.glow(0xffd23f), 8), 0.12, 0.1, D / 2 - 0.05, 0, 0, 0, gl); C.rod(0.05, W * 0.4, S.wood2, W * 0.2, 0.08, D / 2 - 0.1, 'x', 8); for (let i = 0; i < 5; i++) C.sharp(W / 5 - 0.02, 0.08, 0.02, 0x9a9088, -W / 2 + (i + 0.5) * W / 5, 0.3 + (i % 2) * 0.4, D / 2 + 0.001); C.motif(0, H * 0.8, D / 2 + 0.02, 0.16); },
   snowglobe(C) { const { W, H, S } = C; C.cyl(W * 0.42, W * 0.48, H * 0.25, S.wood2, 0, 0, 0, 18); C.add(C.k.sphere(W * 0.4, C.k.mat(0xdff4ff, { transparent: true, opacity: 0.45 })), 0, H * 0.22, 0); C.add(C.k.cone(0.08, 0.18, 0x3a8a5a, 8), 0, H * 0.3, 0); C.blob(0.12, 0xffffff, 1, 0.3, 1, 0, H * 0.25, 0); },
-  foldbed:C=>shop.folding(C,SLOT.bed),
+  foldbed:moving.foldingBed,
   mobile:shop.mobile,
   sunmirror(C) { const { W, H, D, S } = C; C.cyl(W * 0.4, W * 0.45, 0.12, S.wood2, 0, 0, 0, 16); C.cyl(0.04, 0.04, H * 0.45, S.metal, 0, 0.12, 0, 8); const disc = C.add(C.k.cyl(W * 0.45, W * 0.45, 0.06, S.metal, 24), 0, H * 0.72, 0.03, 0, Math.PI / 2 - 0.3, 0); disc.geometry.translate(0, -0.03, 0); const gl = C.named('glowMirror'); const m2 = C.add(C.k.cyl(W * 0.38, W * 0.38, 0.065, C.glow(0xfff4c0), 24), 0, H * 0.72, 0.035, 0, Math.PI / 2 - 0.3, 0, gl); m2.geometry.translate(0, -0.0325, 0); C.motif(0, H * 0.3, W * 0.2, 0.12); },
   sarcophagus(C) { const { W, H, D, S } = C; C.box(W, H, D, S.metal, 0, 0, 0); C.box(W - 0.08, H - 0.1, 0.04, S.fab, 0, 0.05, D / 2); C.blob(W * 0.28, 0xe8c890, 1, 1.2, 0.3, 0, H * 0.72, D / 2 + 0.02); for (let i = 0; i < 4; i++) C.sharp(W - 0.12, 0.04, 0.05, S.metal, 0, H * 0.2 + i * 0.12, D / 2 + 0.01); C.motif(0, H * 0.55, D / 2 + 0.05, 0.14); },
-  playmat(C) { const { W, D } = C; C.sharp(W, 0.02, D, 0x5a5a6a, 0, 0, 0).castShadow = false; C.sharp(W, 0.022, 0.3, 0x3a3a3a, 0, 0, 0).castShadow = false; for (let x = -W / 2 + 0.15; x < W / 2; x += 0.3) C.sharp(0.12, 0.024, 0.03, 0xffffff, x, 0, 0).castShadow = false; const cols = [0xe84a4a, 0x3a8ae8, 0xffd23f, 0x4ac86a]; for (let i = 0; i < 5; i++) { const h = 0.08 + (i % 3) * 0.06; C.box(0.18, h, 0.18, cols[i % 4], -W / 2 + 0.3 + i * (W - 0.6) / 4, 0.02, (i % 2 ? 1 : -1) * D * 0.3); } },
+  playmat:moving.city,
   robot(C) { const { W, H, S } = C; C.cyl(W * 0.3, W * 0.35, 0.15, 0x5a5a6a, 0, 0, 0, 16); C.box(W * 0.6, H * 0.45, W * 0.5, S.metal, 0, 0.15, 0); C.box(W * 0.5, H * 0.28, W * 0.45, S.metal, 0, H * 0.65, 0); C.sharp(W * 0.36, 0.06, 0.02, C.glow(0x5af0ff), 0, H * 0.78, W * 0.23); C.rod(0.01, 0.18, S.metal, 0, H * 0.93, 0, 'y', 6); C.sph(0.03, C.glow(0xff3a3a), 0, H + 0.03, 0); for (const sx of [-1, 1]) C.add(C.k.capsule(0.045, 0.3, S.metal), sx * W * 0.38, H * 0.25, 0); C.motif(0, H * 0.45, W * 0.26, 0.12); C.cyl(0.08, 0.06, 0.12, 0x5a8ac8, W * 0.38, H * 0.2, 0.08, 10); },
   carousel:shop.merry,
   fortune(C) { const { W, H, D, S } = C; C.box(W, H * 0.5, D, S.wood2, 0, 0, 0); C.box(W, 0.1, D, 0xe8c040, 0, H - 0.1, 0); for (const sx of [-1, 1]) C.cyl(0.04, 0.04, H * 0.5, 0xe8c040, sx * (W / 2 - 0.05), H * 0.5, D / 2 - 0.05, 8); C.sharp(W - 0.04, H * 0.5, 0.02, 0x3a1a3a, 0, H * 0.5, -D / 2 + 0.02); const gl = C.named('glowBall'); C.sph(0.15, C.k.mat(0xc8a0ff, { transparent: true, opacity: 0.75, emissive: 0x6a3aaa }), 0, H * 0.5 + 0.3, 0, gl); C.cyl(0.1, 0.12, 0.06, 0xe8c040, 0, H * 0.5, 0, 12); C.blob(0.16, S.fab, 1, 1.1, 0.8, 0, H * 0.62, -D * 0.25); C.motif(0, H * 0.3, D / 2 + 0.01, 0.16); },
@@ -435,11 +436,18 @@ export function buildFurniture(k, f, variant = 0, o = {}) {
   if (o.merge !== false) {
     // Merge static detail inside each moving object in its own local frame.
     for(const child of C.g.children)if(/^anim(Mobile|Tile|Jump|Lid|Rock|Train|Scope|Ride|Globe|Bucket|Bees)$/.test(child.name)&&!child.isMesh)mergeByMaterial(child);
+    if(['secretcase','foldbed','playmat'].includes(f.builder)){
+      const parts=[];
+      C.g.traverse(a=>{if(/^anim(Leaf|Inner|Fold|Tower|Book)/.test(a.name))parts.push(a);});
+      for(const a of parts.reverse())mergeByMaterial(a);
+    }
     mergeByMaterial(C.g);
   }
   C.g.userData.furn = f.id;
   if(f.builder==='collection'||o.raw)return C.g;
   if(painted.has(f.id))alternatePaint(C.g,variant);
-  return fitFurniture(k,f,C.g,true);
+  const result=fitFurniture(k,f,C.g,true);
+  if(o.part?.props?.homeOpen)C.g.traverse(a=>moving.poseLeaf(a,1));
+  return result;
 }
 export const BUILDER_NAMES = () => ({ slot: Object.keys(SLOT), sig: Object.keys(SIG), base: Object.keys(BASE) });

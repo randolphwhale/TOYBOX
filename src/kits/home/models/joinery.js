@@ -233,7 +233,6 @@ export function shelf(C){
   const {W,H,D,S}=C,type=family(C)[0],city=type==='city';
   const tiers=city?6:['bubble','cloud','bloom','step','bow','rail','fan'].includes(type)?4:5;
   const display=C.f.builder==='trophycase';
-  const secret=C.f.builder==='secretcase';
   const z=D/2-.055;
   C.sharp(W-.109,H-.154,.033,S.wood2,0,.082,-D/2+.025);
   for(const a of sides)C.box(.057,H-.055,D-.03,S.wood,a*(W/2-.046),.025);
@@ -291,11 +290,6 @@ export function shelf(C){
       }
     }else{
       C.books(W-.165,y+.05,0,t===0?9:7);
-      if(secret&&t===2){
-        const hidden=C.named('animBook');
-        C.sharp(.057,.229,.167,S.metal,W*.17,y+.049,.03,0,hidden);
-        C.sharp(.049,.035,.013,S.acc,W*.17,y+.194,.111,0,hidden);
-      }
     }
   }
   C.box(W,.065,D,S.wood2,0,H-.065,0);

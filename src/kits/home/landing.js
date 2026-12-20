@@ -17,7 +17,7 @@ function proposed(ctx,z,records){
     const part={type,props:{...meta?.props,variant,song},pos:pos.toArray(),yaw:angle*180/Math.PI,rot:0,scale};
     const pose={part,pos,yaw:angle,scale:new Vector3().fromArray(scale)};
     for(const desc of def.colliders(part)||[]){
-      if(!desc)continue;
+      if(!desc||desc.flags?.homeLeaf&&part.props.homeOpen)continue;
       const c=new Collider(desc,pose);
       if(c.solid&&!c.flags.oneWay)solids.push(c);
     }

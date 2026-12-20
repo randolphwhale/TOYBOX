@@ -87,6 +87,8 @@ export function stations(H,{daily,itemKey,primary}){
     primary(c,c.ent);
   }
   function prompt(c){
+    if(c.hinge)return c.hinge.label();
+    if(c.city)return c.city.label();
     const id=c.f.id;
     if(c.f.verb==='arcade'&&prop(c).cabinet==='Beat Tapper')return 'Play Beat Tapper';
     if(id==='volt_vending_buddy')return fresh(c)?'Get a free snack':'Snacks return tomorrow';
@@ -101,6 +103,15 @@ export function stations(H,{daily,itemKey,primary}){
   }
   function use(c,ent){
     if(!active(c))return;
+    if(c.city){c.city.use();return;}
+    if(c.hinge){
+      if(c.hinge.moving)return;
+      if(c.f.id==='studio_foldbed'&&!c.hinge.open){
+        if(!H.panels?.choose){primary(c,ent);return;}
+        choice(c,[['usual','Sleep'],['away','Fold bed away']],()=>c.hinge.toggle());return;
+      }
+      c.hinge.toggle();return;
+    }
     if(c.f.verb==='arcade'&&prop(c).cabinet==='Beat Tapper'){cabinet(c);return;}
     switch(c.f.id){
       case 'volt_vending_buddy':
