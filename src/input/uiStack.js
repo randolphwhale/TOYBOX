@@ -42,6 +42,8 @@ let userUnlockT = -1e9;       // last unexpected unlock (browser Esc / focus los
 let lockedAtExitT = -1e9;     // last programmatic exit while locked (App.pauseGame, GameRunner...)
 let escLockedT = -1e9;        // an Esc keydown handled by a modal while locked: the browser's lock loss that follows is that same Esc
 let evalQueued = false;
+let locking = null;           // same-canvas requests share a native operation
+let restoreEpoch = 0;         // old rejections/retries never own a newer menu
 let hint = null;              // the "Click to resume" chip (a modal itself)
 let lastError = '';
 const trace = []; // last events, for QA (uiState().trace)
@@ -55,6 +57,10 @@ export const locked = () => { try { return hasDoc() && !!document.pointerLockEle
 export function openModal(id, o = {}) {
   install();
   id = String(id || 'modal' + (seq + 1));
+  // Resume is a fallback for play. A real menu owns the pointer and must
+  // also be clickable if the browser previously refused a relock.
+  restoreEpoch++;
+  if (o.pointer !== false && hint) removeHint();
   const old = stack.find((e) => e.id === id); if (old) drop(old, false);
   if (o.block !== false && !(old && old.block)) releaseKeys('modal ' + id);
   const e = {
@@ -73,7 +79,7 @@ export function openModal(id, o = {}) {
     close: () => closeModal(h),
     get open() { return stack.includes(e); },
     get isTop() { return stack[stack.length - 1] === e; },
-    set(p = {}) { if ('pointer' in p) e.pointer = !!p.pointer; if ('block' in p) { if (p.block && !e.block) releaseKeys('modal ' + id); e.block = !!p.block; } if ('pause' in p) e.pause = !!p.pause; if (p.back) e.back = p.back; if (e.pointer && locked()) releaseLock(); changed(); return h; },
+    set(p = {}) { if ('pointer' in p) { e.pointer = !!p.pointer; if (e.pointer && hint && hint.entry !== e) removeHint(); } if ('block' in p) { if (p.block && !e.block) releaseKeys('modal ' + id); e.block = !!p.block; } if ('pause' in p) e.pause = !!p.pause; if (p.back) e.back = p.back; if (e.pointer && locked()) releaseLock(); changed(); return h; },
   };
   e.handle = h;
   changed();
@@ -131,7 +137,11 @@ export function requestLock() {
   if (!hasDoc() || !c?.requestPointerLock) return Promise.resolve(false);
   if (locked()) return Promise.resolve(true);
   if (wantsPointer()) return Promise.resolve(false);
-  return new Promise((res) => {
+  // Both a click on Play again and the closing modal may request a lock
+  // in the same event. Chromium can report a spurious unlock for the second.
+  if (locking?.canvas === c) return locking.promise;
+  const entry = locking = { canvas: c };
+  entry.promise = new Promise((res) => {
     let done = false, timer = 0;
     const fin = (ok) => { if (done) return; done = true; clearTimeout(timer); document.removeEventListener('pointerlockchange', onCh); document.removeEventListener('pointerlockerror', onErr); res(ok); };
     const onCh = () => { if (locked()) fin(true); };
@@ -139,8 +149,10 @@ export function requestLock() {
     document.addEventListener('pointerlockchange', onCh); document.addEventListener('pointerlockerror', onErr);
     try { const r = c.requestPointerLock(); if (r && typeof r.then === 'function') r.then(() => { if (locked()) fin(true); }, (err) => { lastError = String(err?.name || err); fin(false); }); }
     catch (err) { lastError = String(err?.name || err); fin(false); }
-    timer = setTimeout(() => fin(locked()), 450);
+    if (!done) timer = setTimeout(() => fin(locked()), 450);
   });
+  entry.promise.then(() => { if (locking === entry) locking = null; });
+  return entry.promise;
 }
 function queueEval() {
   if (evalQueued) return; evalQueued = true;
@@ -152,15 +164,28 @@ function settle() {
   if (!restoreLock) return;
   if (!call('inPlay') || call('wantLock') === false) { restoreLock = false; return; }
   if (locked()) { restoreLock = false; return; }
+  const epoch = ++restoreEpoch;
+  const current = () => epoch === restoreEpoch && !stack.length && call('inPlay') && call('wantLock') !== false;
   note('settle: relock');
   requestLock().then((ok) => {
     note('relock ' + (ok ? 'ok' : 'refused ' + lastError));
-    if (ok) { restoreLock = false; return; }
-    if (stack.length || !call('inPlay') || locked()) return;
+    if (!current()) return;
+    if (ok || locked()) { restoreLock = false; return; }
     // refused only because the user left a lock < ~1 s ago (Esc, then a quick click on Resume): the click's activation is still
     // valid when that cooldown ends, so try once more then instead of asking for another click
     const wait = cooldownLeft();
-    if (wait > 0) { setTimeout(() => { if (stack.length || locked() || !call('inPlay')) return; requestLock().then((ok2) => { note('relock retry ' + (ok2 ? 'ok' : 'refused')); if (ok2) restoreLock = false; else if (!stack.length && call('inPlay') && !locked()) showHint(); }); }, wait); return; }
+    if (wait > 0) {
+      setTimeout(() => {
+        if (!current() || locked()) return;
+        requestLock().then((ok2) => {
+          if (!current()) return;
+          note('relock retry ' + (ok2 ? 'ok' : 'refused'));
+          if (ok2 || locked()) restoreLock = false;
+          else showHint();
+        });
+      }, wait);
+      return;
+    }
     showHint();
   });
 }
@@ -202,11 +227,13 @@ function removeHint() {
 }
 function resumeFromHint() {
   if (!hint) return;
+  const owner = hint;
   requestLock().then((ok) => {
+    if (owner !== hint) return;
     if (ok) { removeHint(); return; }
     // refused during the browser's ~1 s cooldown after the user left a lock: this click still counts once it ends
     const wait = cooldownLeft();
-    if (wait > 0) { setTimeout(() => { if (hint) requestLock().then((ok2) => { if (ok2) removeHint(); else nudge(); }); }, wait); return; }
+    if (wait > 0) { setTimeout(() => { if (owner === hint && call('inPlay') && call('wantLock') !== false) requestLock().then((ok2) => { if (owner !== hint) return; if (ok2) removeHint(); else nudge(); }); }, wait); return; }
     nudge();
   });
 }
@@ -276,7 +303,7 @@ function onLockChange() {
 export function uiState() {
   return { stack: stack.map((e) => ({ id: e.id, pointer: e.pointer, block: e.block, pause: e.pause, scope: e.scope })), locked: locked(), restoreLock, hint: !!hint, wantsPointer: wantsPointer(), blocksInput: blocksInput(), pausesSim: pausesSim(), lastError, trace: trace.slice() };
 }
-export function _resetUi() { stack.length = 0; restoreLock = false; expectUnlock = 0; userUnlockT = lockedAtExitT = -1e9; if (hint) { try { hint.el.remove(); } catch (e) {} hint = null; } changed(); }
+export function _resetUi() { restoreEpoch++; locking=null; stack.length = 0; restoreLock = false; expectUnlock = 0; userUnlockT = lockedAtExitT = -1e9; if (hint) { try { hint.el.remove(); } catch (e) {} hint = null; } changed(); }
 export const uiStack = { openModal, closeModal, closeAll, back, top, isTop, has, anyOpen, wantsPointer, blocksInput, pausesSim, list, onChange, requestLock, configureUi, uiState, hintOpen, locked };
 try { if (typeof globalThis !== 'undefined') globalThis.__tbUi = uiStack; } catch (e) {}
 install();
