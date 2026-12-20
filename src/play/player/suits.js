@@ -279,20 +279,26 @@ export function closestOnWire(W, p, out) {
 }
 
 // ---------------------------------------------------------------- temporary props (clouds, ice discs, vines)
-// spec = {mesh (Object3D, world space), collider desc (local to pos), pos, life (s), fade, onTick(prop, dt), onEnd(prop), owner}
+// Effects are built during a controller step and tick later in the scene.
+// A recorded position with an explicit basis is already in scene space.
+// The mesh and colliders keep their authored local coordinates.
 class SuitProp {
   constructor(p, spec) {
     this.p = p; this.ctx = p.ctx; this.spec = spec; this.life = spec.life ?? 4; this.t = 0; this.alive = true;
     this.pos = new THREE.Vector3().copy(spec.pos || p.pos); this.yaw = spec.yaw || 0; this.scale = { x: 1, y: 1, z: 1 };
     this.suitTags = spec.tags || []; this.part = { type: spec.type || 'suit_prop', props: {} }; this.isSuitProp = true;
+    const frame = p.ctx.worldRef?.gravity?.inFrame;
+    if (!spec.basis && frame) this.pos.applyQuaternion(frame.q);
     this.mesh = spec.mesh || null;
-    if (this.mesh) { this.mesh.position.copy(this.pos); this.mesh.rotation.y = this.yaw; (this.ctx.root || this.ctx.scene)?.add(this.mesh); }
-    if (spec.basis) this.setBasis(spec.basis);
+    if (this.mesh) { this.mesh.position.copy(this.pos); (this.ctx.root || this.ctx.scene)?.add(this.mesh); }
+    this.up = _up.clone();
+    this.setBasis(spec.basis || frame?.q || new THREE.Quaternion());
     this.colliders = [];
     for (const d of spec.colliders || []) { try { const c = this.ctx.world?.addCollider?.(d, this); if (c && !this.colliders.includes(c)) this.colliders.push(c); } catch (e) { console.error('[suit prop]', e); } }
   }
   setBasis(q) {
     // A mesh yaws about its own up. Collision owners apply yaw first.
+    this.up.copy(_up).applyQuaternion(q);
     const yaw = new THREE.Quaternion().setFromAxisAngle(_up, this.yaw);
     this.mesh?.quaternion.copy(q).multiply(yaw);
     this._colTilt = Math.abs(q.w) > 1 - 1e-12 ? null : yaw.clone().invert().multiply(q).multiply(yaw).toArray();

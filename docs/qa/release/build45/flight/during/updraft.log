@@ -1,0 +1,72 @@
+{"name":"down 60Hz ×0.2","first":8.2475556,"peak":10.0160833,"late":9.4899167,"lateral":0,"overlap":1,"gone":true,"ok":false}
+{"name":"down 60Hz ×0.7","first":6.3985139,"peak":9.2564167,"late":0.5612778,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"down 60Hz ×1","first":0.9916667,"peak":8.3,"late":6.8251389,"lateral":0,"overlap":1,"gone":true,"ok":false}
+{"name":"down 60Hz ×1.1","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"down 60Hz ×1.5","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"late drop down at 0","lift":0,"speed":0,"ok":false}
+{"name":"late drop down at 1.5","lift":0,"speed":0,"ok":true}
+{"name":"right 30Hz ×0.2","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"right 30Hz ×0.7","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"right 30Hz ×1","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"right 30Hz ×1.1","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"right 30Hz ×1.5","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"late drop right at 0","lift":0,"speed":0,"ok":false}
+{"name":"late drop right at 1.5","lift":0,"speed":0,"ok":true}
+{"name":"front 120Hz ×0.2","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"front 120Hz ×0.7","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"front 120Hz ×1","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"front 120Hz ×1.1","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"front 120Hz ×1.5","first":0,"peak":0,"late":0,"lateral":0,"overlap":1,"gone":false,"ok":false}
+{"name":"late drop front at 0","lift":0,"speed":0,"ok":false}
+{"name":"late drop front at 1.5","lift":0,"speed":0,"ok":true}
+{"cases":21,"failed":["down 60Hz ×0.2","down 60Hz ×0.7","down 60Hz ×1","down 60Hz ×1.1","down 60Hz ×1.5","late drop down at 0","right 30Hz ×0.2","right 30Hz ×0.7","right 30Hz ×1","right 30Hz ×1.1","right 30Hz ×1.5","late drop right at 0","front 120Hz ×0.2","front 120Hz ×0.7","front 120Hz ×1","front 120Hz ×1.1","front 120Hz ×1.5","late drop front at 0"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'down 60Hz ×0.2',
++   'down 60Hz ×0.7',
++   'down 60Hz ×1',
++   'down 60Hz ×1.1',
++   'down 60Hz ×1.5',
++   'late drop down at 0',
++   'right 30Hz ×0.2',
++   'right 30Hz ×0.7',
++   'right 30Hz ×1',
++   'right 30Hz ×1.1',
++   'right 30Hz ×1.5',
++   'late drop right at 0',
++   'front 120Hz ×0.2',
++   'front 120Hz ×0.7',
++   'front 120Hz ×1',
++   'front 120Hz ×1.1',
++   'front 120Hz ×1.5',
++   'late drop front at 0'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight-merge45-spl3b3bz/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight-merge45-spl3b3bz/dev/qa/flight45/updraft.mjs:46:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'down 60Hz ×0.2',   'down 60Hz ×0.7',
+    'down 60Hz ×1',     'down 60Hz ×1.1',
+    'down 60Hz ×1.5',   'late drop down at 0',
+    'right 30Hz ×0.2',  'right 30Hz ×0.7',
+    'right 30Hz ×1',    'right 30Hz ×1.1',
+    'right 30Hz ×1.5',  'late drop right at 0',
+    'front 120Hz ×0.2', 'front 120Hz ×0.7',
+    'front 120Hz ×1',   'front 120Hz ×1.1',
+    'front 120Hz ×1.5', 'late drop front at 0'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

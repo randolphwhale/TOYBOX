@@ -422,7 +422,11 @@ export function freezeUnder(p) {
   const water = p.ctx.world?.waterAt?.(_a.set(p.pos.x, p.pos.y - 0.2, p.pos.z), 0.8); if (!water || water.mode === 'blob') return false;
   const sy = water.surfaceY ?? water.y ?? water.top ?? water.maxY; if (!Number.isFinite(sy)) return false;
   if (p.pos.y - sy > 0.7 || p.pos.y - sy < -0.35) return false;
-  for (const q of p.suitPropsOf('rime_disc')) if (Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 0.9 && Math.abs(q.pos.y - sy) < 0.3) return false;
+  for (const q of p.suitPropsOf('rime_disc')) {
+    const foot = _b.copy(q.pos), frame = p.ctx.worldRef?.gravity?.inFrame;
+    if (frame) foot.applyQuaternion(frame.inv);
+    if (Math.hypot(foot.x - p.pos.x, foot.z - p.pos.z) < 0.9 && Math.abs(foot.y - sy) < 0.3) return false;
+  }
   const geo = new THREE.CylinderGeometry(1.15, 1.0, 0.22, 20); geo.translate(0, -0.11, 0);
   const g = new THREE.Group(); const m = new THREE.Mesh(geo, mat(p, 0xcff4ff, { transparent: true, opacity: 0.88 })); m.receiveShadow = true; g.add(m);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.06, 6, 20), glowMat(p, 0xffffff, 0.8)); rim.rotation.x = Math.PI / 2; rim.position.y = -0.02; g.add(rim);
@@ -1060,7 +1064,15 @@ defineSuit({
     for (const [x, y, z, r] of [[0, 0, 0, 0.62], [0.6, -0.05, 0.1, 0.48], [-0.6, -0.05, -0.1, 0.5], [0.15, 0.05, 0.55, 0.42], [-0.2, 0, -0.55, 0.45], [0.45, 0.02, -0.4, 0.38], [-0.45, 0.02, 0.42, 0.38]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), y < 0 ? mb : mw); s.position.set(x, y - 0.18, z); s.scale.y = 0.62; g.add(s); }
     const wv = p.ctx.weather?.windVec;
     p.suitProp({ type: 'cloud', tags: ['cloud'], pos: _b.set(p.pos.x, p.pos.y - 0.04, p.pos.z), life: 4, mesh: g, colliders: [{ shape: 'cyl', radius: 0.95, h: 0.35, offset: [0, -0.35, 0], flags: { solid: true, oneWay: true } }],
-      onTick(q, dt) { q.mesh.scale.setScalar(Math.min(1, q.t * 6)); if (wv && (wv.x || wv.z)) { q.pos.x += wv.x * 0.4 * dt; q.pos.z += wv.z * 0.4 * dt; q.mesh.position.copy(q.pos); for (const c of q.colliders) c.vel?.set(wv.x * 0.4, 0, wv.z * 0.4); try { p.ctx.world?._refreshOwner?.(q); } catch (e) {} } } });
+      onTick(q, dt) {
+        q.mesh.scale.setScalar(Math.min(1, q.t * 6));
+        if (!wv) return;
+        const wind = _a.set(wv.x, 0, wv.z).projectOnPlane(q.up).multiplyScalar(.4);
+        for (const c of q.colliders) c.vel?.copy(wind);
+        if (!wind.lengthSq()) return;
+        q.pos.addScaledVector(wind, dt); q.mesh.position.copy(q.pos);
+        p.ctx.world?._refreshOwner?.(q);
+      } });
     p.vel.y = Math.max(p.vel.y, 0); p._audio('whoosh', { pitch: 1.6, volume: 0.5 }); p._burst('smoke', p.pos, { count: 8, color: 0xffffff }); p._move_('cloudPuff');
     return true;
   },
@@ -1143,7 +1155,8 @@ defineSuit({
     if (!soilOk(p)) { p._burst('dust', p.pos, { count: 4 }); p._audio('ui', { pitch: 0.5, volume: 0.3 }); p.ctx.game?.toast?.('Needs soil'); return true; }
     const f = p.forward, h = ray(p, chest(p, _a), f, 1.6);
     if (h && Math.abs(h.normal.y) < 0.4) { plantVine(p, { ladder: true, pt: h.point.clone(), n: h.normal.clone(), h: 6 }); return true; }
-    d.grow = { h: 3.5, pt: new THREE.Vector3(p.pos.x + f.x * 1.3, p.pos.y, p.pos.z + f.z * 1.3) };
+    d.grow = { h: 3.5, pt: new THREE.Vector3(p.pos.x + f.x * 1.3, p.pos.y, p.pos.z + f.z * 1.3),
+      basis: p.ctx.worldRef?.gravity?.inFrame?.q || new THREE.Quaternion() };
     p._audio('pop', { pitch: 0.7 }); p._dust(6, 1.5, d.grow.pt);
     return true;
   },
@@ -1165,7 +1178,11 @@ function plantVine(p, g) {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, H, 8), green); stem.position.y = H / 2; grp.add(stem);
     for (let y = 0.5; y < H; y += 0.5) { const a = y * 2.4; const l = new THREE.Mesh(new THREE.SphereGeometry(0.2, 6, 4), leaf); l.scale.set(1.5, 0.4, 0.8); l.position.set(Math.cos(a) * 0.32, y, Math.sin(a) * 0.32); l.rotation.y = -a; grp.add(l); }
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), bloom); top.position.y = H + 0.1; top.scale.y = 0.6; grp.add(top);
-    p.suitProp({ type: 'vine', tags: ['plant'], pos: g.pt, life: 90, mesh: grp, colliders: [{ shape: 'cyl', radius: 0.32, h: H, flags: { solid: true, climb: 'pole' }, climb: 'pole', standoff: 0.55 }, { shape: 'cyl', radius: 0.5, h: 0.2, offset: [0, H, 0], flags: { solid: true } }],
+    // The seed belongs to its original patch of soil, even if gravity
+    // turns while Action is held. Hit tests still use the current frame.
+    const scene = g.pt.applyQuaternion(g.basis).clone(), frame = p.ctx.worldRef?.gravity?.inFrame;
+    if (frame) g.pt.applyQuaternion(frame.inv);
+    p.suitProp({ type: 'vine', tags: ['plant'], pos: scene, basis: g.basis, life: 90, mesh: grp, colliders: [{ shape: 'cyl', radius: 0.32, h: H, flags: { solid: true, climb: 'pole' }, climb: 'pole', standoff: 0.55 }, { shape: 'cyl', radius: 0.5, h: 0.2, offset: [0, H, 0], flags: { solid: true } }],
       onTick(q) { q.mesh.scale.y = Math.min(1, q.t * 2.5); } });
     p.suitHitAround(1.2, 'root', { at: g.pt, damage: 0, status: { id: 'rooted', t: 3 } });
   }

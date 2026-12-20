@@ -271,11 +271,22 @@ export const HeroMovesMixin = {
       onTick(q, dt) {
         for (const r of rings) { r.position.y = (r.position.y + dt * 5) % H; r.scale.setScalar(1 + r.position.y / H * 0.4); }
         const p = self; if (p.dead || p.mounted || CLIMB_STATES.has(p.state)) return;
-        const dx = p.pos.x - q.pos.x, dz = p.pos.z - q.pos.z, dy = p.pos.y - q.pos.y;
-        if (dx * dx + dz * dz > 1.3 * 1.3 || dy < -0.3 || dy > H) return;
+        const d = _a.subVectors(p.pos, q.pos), dy = d.dot(q.up);
+        if (d.lengthSq() - dy * dy > 1.3 * 1.3 || dy < -0.3 || dy > H) return;
         if (p.grounded && !p._isAir(p.state)) { p.grounded = false; p.body.grounded = false; p.coyoteT = 1; p.setState('fall'); }
         if (p.state === 'pound') return;
-        p.vel.y = approach(p.vel.y, dy > H - 2 ? 4 : 11, 40 * dt); p.airSpinUsed = false;
+        // This hook runs before air gravity. Counter its component along
+        // the column, so a strong field cannot pin Skye to the launch pad.
+        const up = _b.set(0, 1, 0);
+        if (p.gravityFrame) up.applyQuaternion(p.gravityFrame.q);
+        const speed = p.vel.dot(q.up), target = dy > H - 2 ? Math.min(4, 4 * (H - dy)) : 11;
+        const thrust = approach(speed, target, (speed > target ? 40 : speed < 0 ? 28 : 14) * dt) - speed;
+        const opposed = Math.max(0, up.dot(q.up));
+        // Choose the weaker rising compensation only when that impulse
+        // itself clears zero. Otherwise a descent can stall near the apex.
+        const rising = p.vel.dot(up) + thrust * opposed + p._t.gravityUp * dt * opposed ** 2 > 0;
+        p.vel.addScaledVector(q.up, thrust + opposed * (rising ? p._t.gravityUp : p._t.gravityDown) * dt);
+        p.airSpinUsed = false;
       },
     });
     this._audio('whoosh', { pitch: 0.8, volume: 0.8 }); this._burst('dust', this.pos, { count: 10, speed: 3 });
