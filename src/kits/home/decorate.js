@@ -13,6 +13,7 @@
 //   left-click place / pick up, right-click pick up / put away, wheel turns.
 import * as THREE from 'three';
 import { FURNITURE, furn } from '../../parts/kit_home.js';
+import {furnitureMotion} from './furnitureMotion.js';
 import { buildFurniture } from './models/furniture.js';
 import { finishMat, metreUV } from './finishes.js';
 import { roomDims, ROOM_T } from './meshes.js';
@@ -25,7 +26,7 @@ import { roomLight } from './lighting.js';
 import { attachMusic } from './roomMusic.js';
 import { attachComfort } from './comfort.js';
 import { attachEditing } from './editRoom.js';
-import { contains, currentBounds, displaced, fp, measure, recBox } from './layout.js';
+import { contains, currentBounds, displaced, fp, measure, recBox, supports } from './layout.js';
 import { makeStorage, prepareRecord, recordFromEntity } from './storage.js';
 import { attachStructures } from './structure.js';
 import { attachRoomData, decorBusy } from './roomState.js';
@@ -285,6 +286,7 @@ export function attachDecor(H) {
     const f = furn(ent.part?.type); if (!f) return null;
     const o3 = ent.object3D; const glows = []; const anims = [];
     o3?.traverse?.((m) => { if (/^glow/.test(m.name || '')) glows.push(m); if (/^anim/.test(m.name || '')) anims.push(m); });
+    const motion=furnitureMotion(H,ctx,ent,f,anims);
     const lightMode=f.verb==='light'?P(ent).lightMode:null;
     const autoLight=['after sunset','daytime','nearby','channel'].includes(lightMode);
     function lightState(){
@@ -305,24 +307,7 @@ export function attachDecor(H) {
           const on=lightState();
           if(on!==c.on){c.on=on;for(const g of glows)g.visible=on}
         }
-        if(c.pulse>0){
-          c.pulse=Math.max(0,c.pulse-dt);
-          const t=1-c.pulse/.38;
-          for(const a of anims)if(a.name==='animJump')a.position.y=-.145*Math.sin(t*Math.PI*3)*Math.exp(-t*3.5);
-        }
-        if(c.spin>0){
-          c.spin=Math.max(0,c.spin-dt);
-          for(const a of anims)if(a.name==='animPillow')a.position.y=Math.abs(Math.sin(c.spin*8))*c.spin*.065;
-          else a.rotation.y+=dt*3;
-        }
-        else if(f.verb==='clock'){
-          for(const a of anims){
-            const cycle=a.name==='animMinute'?1:12;
-            a.rotation.z=-(H.hour%cycle)/cycle*Math.PI*2;
-          }
-        }
-        else if(f.form==='toy'&&c.music){for(const a of anims)if(a.name==='animTile')a.rotation.y+=dt*1.15;}
-        else if (/disco|carousel|railway|mobile|globe/.test(f.id)) { for (const a of anims) a.rotation.y += dt * 0.6; }
+        motion?.(c,dt);
         if(f.verb==='music'){
           music.tick(c,dt);
           if(c.piano){
@@ -376,7 +361,7 @@ export function attachDecor(H) {
     const f = c.f; const p = player(); const key=itemKey(c);
     switch (f.verb) {
       case 'petcare': {
-        const B=ctx.kits?.battle,pet=B?.walker?.()||B?.store?.party?.[0];
+        const B=ctx.kits?.battle,pet=B?.walker?.(true)||B?.store?.party?.[0];
         c.spin=1.4;
         H.fx('dust',ent.pos,{count:3});
         if(!pet||!B?.engine?.healRec){
@@ -384,7 +369,9 @@ export function attachDecor(H) {
           H.toast('Pillow fluffed. Bring a party pet here for a rest.');return;
         }
         B.engine.healRec(pet);B.save?.();H.sfx('star');
-        H.toast((pet.nickname||pet.name||'Your pet')+' feels refreshed!');return;
+        const cushion=f.id==='everyday_dog_pet'?{x:0,y:.325,z:.018}:{x:0,y:.347,z:0};
+        B.restAtBed?.(pet,ent,cushion);
+        H.toast((pet.nickname||B.speciesFor?.(pet.species)?.name||pet.name||'Your pet')+' feels refreshed!');return;
       }
       case 'sleep': H.sleep(); return;
       case 'nap': H.sleep({ hours: 3 }); return;
@@ -407,7 +394,10 @@ export function attachDecor(H) {
         H.sfx('ui',{pitch:c.on?1.4:.9});return;
       }
       case 'music': c.perform();return;
-      case 'store': H.panels?.storage?.(); return;
+      case 'store':
+        // Keep the lid under any contents stacked on the case.
+        if(c.record&&c.zone&&!supports(c.zone,c.record).length)c.openT=1;
+        H.panels?.storage?.();return;
       case 'desk': case 'display': H.panels?.log?.(); return;
       case 'clock': H.toast(`${ctx.clock?.calendar ? ctx.clock.calendar.date + ' · ' + ctx.clock.calendar.season : 'Day '+H.day}, ${hhmm(H.hour)}. ${H.forecastLine()}`); return;
       case 'forecast':
@@ -415,9 +405,10 @@ export function attachDecor(H) {
         c.spin=1.5;return;
       case 'cook': cook(f); return;
       case 'wardrobe': import('../../ui/hud/workshop.js').then((m) => { if (H.panelOpen) return; H.panelOpen = 'workshop'; m.openWorkshop({ inPlay: true, onClose: () => { H.panelOpen = null; } }); }).catch(() => H.toast('The wardrobe is stuck')); return;
-      case 'bounce': if (p) { if(f.form==='spring')c.pulse=.38; if (p.bounce) p.bounce(f.id.includes('grav') ? 24 : 18); else if (p.vel) p.vel.y = 18; H.sfx('spring'); H.fx('star', _v.copy(ent.pos).setY(ent.pos.y + f.size[1]), { count: 6 }); } return;
+      case 'bounce': if (p) { c.pulse=.38; if (p.bounce) p.bounce(f.id.includes('grav') ? 24 : 18); else if (p.vel) p.vel.y = 18; H.sfx('spring'); H.fx('star', _v.copy(ent.pos).setY(ent.pos.y + f.size[1]), { count: 6 }); } return;
       case 'daily': {
         if (!daily(key)) { H.toast('Nothing yet. Come back tomorrow'); return; }
+        c.openT=1;
         if(f.form==='stand'&&(f.model==='pie'||f.model==='loaf')){
           serve(c);return;
         }
@@ -529,14 +520,21 @@ export function attachDecor(H) {
   function removeModel(group){
     if(!group)return;
     unscene(group);
-    group.traverse(m=>{if(m.geometry?.userData?.homePreview)m.geometry.dispose();});
+    const shapes=new Set();
+    group.traverse(m=>{if(m.geometry?.userData?.homePreview)shapes.add(m.geometry);});
+    for(const shape of shapes)shape.dispose();
   }
   function displayModel(f,variant,meta){
-    const object=buildFurniture(kit,f,variant);
+    // Use the same factory as the placed entity. Includes franchise art,
+    // part-specific options and the maker's supplemental palette wash.
+    const part={type:f.part,pos:[0,0,0],rot:0,yaw:0,
+      props:{...meta?.props,variant},scale:meta?.scale||[1,1,1]};
+    const model=ctx.registry?.getDef?.(f.part)?.buildMesh?.(part,kit);
+    const object=model&&!model.userData?.homeStub?model:buildFurniture(kit,f,variant,{part});
     if(meta?.scale)object.scale.fromArray(meta.scale);
     object.traverse(m=>{
       m.userData.noBatch=true;m.raycast=()=>{};
-      if(m.isMesh&&m.geometry&&!m.geometry.userData?.shared){
+      if(m.isMesh&&m.geometry&&!m.geometry.userData?.shared&&!m.userData.sharedGeo){
         // The preview owns its merged meshes, including moving subgroups.
         m.geometry.userData.homePreview=true;
       }

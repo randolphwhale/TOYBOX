@@ -89,6 +89,8 @@ export function stations(H,{daily,itemKey,primary}){
   function prompt(c){
     const id=c.f.id;
     if(c.f.verb==='arcade'&&prop(c).cabinet==='Beat Tapper')return 'Play Beat Tapper';
+    if(id==='volt_vending_buddy')return fresh(c)?'Get a free snack':'Snacks return tomorrow';
+    if(id==='volt_turntable_deck')return c.music?'Stop the turntables':'Spin a record';
     if(id==='winter_bell')return countdown(H.hour)+' to midnight';
     if(id==='odd_moon_fountain')return 'Moon bath • '+lunarPhase(H);
     if(id==='spring_drop'&&home.rainCan)return 'Rainwater ready';
@@ -101,6 +103,21 @@ export function stations(H,{daily,itemKey,primary}){
     if(!active(c))return;
     if(c.f.verb==='arcade'&&prop(c).cabinet==='Beat Tapper'){cabinet(c);return;}
     switch(c.f.id){
+      case 'volt_vending_buddy':
+        if(fresh(c))c.openT=1;
+        grant(c,'good_toast');return;
+      case 'volt_turntable_deck':{
+        const count=()=>Math.max(0,Math.min(3,Number(ctx.rules?.vars?.get?.('mixtapes'))||0))|0;
+        if(c.music||!count()||!H.panels?.choose){primary(c,ent);return;}
+        const sets=['Skate park','Tram stop','Last train'];
+        const buttons=[['song','Saved song or music box'],...sets.slice(0,count()).map((name,i)=>[String(i+1),name])];
+        choice(c,buttons,id=>{
+          const tape=id==='song'?0:+id;
+          if(tape>count()){H.toast('Find the Mixtape again');return;}
+          c.tape=tape;primary(c,ent);
+        });
+        return;
+      }
       case 'spring_drop':
         choice(c,[['water',home.rainCan?'Check rainwater':'Fill watering can'],['usual','Grow crops']],()=>rain(c));return;
       case 'spring_sprout':{

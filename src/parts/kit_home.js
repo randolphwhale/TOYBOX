@@ -26,6 +26,7 @@ import { COLLECTIONS, collectionFurniture } from './home_collections.js';
 export { COLLECTIONS };
 import { roomFaces, roomColliders } from './homePlan.js';
 import { architectureDefs } from './home_architecture.js';
+import { customFurniture } from './homeFinish.js';
 import * as THREE from 'three';
 import { defineWeapon } from '../systems/api.js';
 import { box, sensorCyl, cyl } from '../collision/shapes.js';
@@ -440,17 +441,13 @@ function furnCols(f,part) {
     shade.top=(u,v)=>Math.max(.08,Math.min(1,3.33*(1-Math.hypot(u,v))));
     return [cyl(.092,.2),cyl(.016,h-.19,[0,.19,0]),shade];
   }
-  if(f.builder==='desk')return [box(w,h,d)];
+  if(f.builder==='desk')return [box(w,f.top||h,d)];
   if (f.top > 0) return [box(w * 0.96, f.top, d * 0.96)];
   if (f.verb === 'sit' || f.verb === 'sleep' || f.verb === 'nap' || f.verb === 'weather') return [box(w * 0.9, Math.min(h, Math.max(0.35, h * 0.45)), d * 0.9)];
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
 const beat=prop=>({...prop,showIf:p=>p.props?.cabinet==='Beat Tapper'});
-const FURN_DEFS = FURNITURE.map((f) => ({
-  id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id,
-  tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr,...[f.also,f.previous].filter(Boolean)),
-  size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
-  props: {
+const furnitureFields=f=>({
     solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
     variant:f.builder==='collection'?
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright;3=Fair'),0,'Makers can place a Fair piece directly. Award the finish in Rules to unlock it on other pieces.'):
@@ -481,7 +478,12 @@ const FURN_DEFS = FURNITURE.map((f) => ({
       lightChannel:{type:'channel',label:'Light channel',tip:'Keep the lamp lit while this channel is on.',default:'A',showIf:p=>p.props?.lightMode==='channel'},
       lightRange:{...N('Reach (m)',5,1,40,.5,'The lamp lights up when the player comes this close.'),showIf:p=>p.props?.lightMode==='nearby'},
       lightOutput:{type:'channel',label:'Send switch state',tip:'Switch this channel on or off when the player toggles the lamp.',default:'',showIf:p=>!p.props?.lightMode||p.props.lightMode==='manual'} } : {}),
-  },
+});
+const FURN_DEFS = FURNITURE.map((f) => ({
+  id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id,
+  tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr,...[f.also,f.previous].filter(Boolean)),
+  size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
+  props:furnitureFields(f),
   buildMesh: meshFor(() => f.size),
   colliders: (part) => furnCols(f,part),
   create: make('furniture'),
@@ -508,7 +510,7 @@ const GEAR = [
 
 // W4-INT: franchise furniture (defineFurniture, src/systems/kitdata.js) joins the same catalogue: FURNITURE / FURN are shared with
 // the kit, so the shop, decorate mode and the village see it as soon as the franchise chunk registers it.
-setFurnitureHooks({ colliders: furnCols, create: make('furniture'), mesh: (f) => meshFor(() => f.size) });
+setFurnitureHooks({ fields:furnitureFields, custom: customFurniture, colliders: furnCols, create: make('furniture'), mesh: (f) => meshFor(() => f.size) });
 const addExtraFurniture = (f) => { if (!f?.id) return; const i = FURNITURE.findIndex((x) => x.id === f.id); if (i >= 0) FURNITURE[i] = f; else FURNITURE.push(f); FURN.set(f.id, f); };
 for (const f of FURNITURE_EXTRA) addExtraFurniture(f);
 onKitData((kind, f) => { if (kind === 'furniture') addExtraFurniture(f); });

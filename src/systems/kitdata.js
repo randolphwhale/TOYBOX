@@ -44,8 +44,16 @@ export function defineLootTable(franchise, name, table) {
 }
 
 export const FURNITURE_EXTRA = []; // furniture records (same shape as kit_home FURNITURE entries) + build
-const furnHooks = {}; // installed by src/parts/kit_home.js: {colliders(f), create(part, ctx), mesh(f) -> buildMesh}
-export function setFurnitureHooks(h) { Object.assign(furnHooks, h); }
+const furnHooks = {}; // installed by src/parts/kit_home.js: {colliders(f), create(part, ctx), mesh(f) -> buildMesh, custom(kit,f,part)}
+// A pack can register before the Home catalogue has loaded in a headless
+// world. Fill in the same maker fields in place regardless of module order.
+const pendingFields=new Map();
+export function setFurnitureHooks(h) {
+  Object.assign(furnHooks,h);
+  if(!h.fields)return;
+  for(const [f,{props,custom}] of pendingFields)Object.assign(props,h.fields(f),custom);
+  pendingFields.clear();
+}
 export function defineFurniture(franchise, spec = {}) {
   if (!spec.id || !Array.isArray(spec.size)) return null;
   const id = String(spec.id);
@@ -53,12 +61,18 @@ export function defineFurniture(franchise, spec = {}) {
     layer: spec.layer || 'floor', verb: spec.verb || '', price: spec.price ?? 120, top: spec.top ?? 0, group: spec.set || franchise, accent: spec.accent ?? 0xc48a52,
     desc: spec.desc || spec.description || `${spec.label || id} (${franchise} furniture)`, build: spec.build || null, part: 'home_f_' + id };
   const i = FURNITURE_EXTRA.findIndex((x) => x.id === id); if (i >= 0) FURNITURE_EXTRA[i] = f; else FURNITURE_EXTRA.push(f);
+  const props=furnHooks.fields?furnHooks.fields(f):{
+    solidity:{type:'select',label:'Collision',options:['automatic','pass through','full box','top only'],default:'automatic'}
+  };
+  Object.assign(props,spec.props);
+  if(!furnHooks.fields)pendingFields.set(f,{props,custom:spec.props});
   bump('furniture', f);
   return {
     id: f.part, category: 'items', kit: 'home', label: f.label, description: f.desc, homeFurniture: f.id, franchise,
     tags: ['home', 'cosy', 'furniture', 'decor', franchise, f.layer, f.verb || 'decor', ...(spec.tags || [])],
-    size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6], props: {solidity:{type:'select',label:'Collision',options:['automatic','pass through','full box','top only'],default:'automatic'},...spec.props},
-    buildMesh: (part, kit) => (f.build ? f.build(kit, f, part) : furnHooks.mesh ? furnHooks.mesh(f)(part, kit) : kit.box(f.size[0], f.size[1], f.size[2], f.accent)),
+    size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
+    props,
+    buildMesh: (part, kit) => (f.build ? (furnHooks.custom?furnHooks.custom(kit,f,part):f.build(kit,f,part)) : furnHooks.mesh ? furnHooks.mesh(f)(part, kit) : kit.box(f.size[0], f.size[1], f.size[2], f.accent)),
     colliders: (part) => (furnHooks.colliders ? furnHooks.colliders(f,part) : []),
     create: (part, ctx) => furnHooks.create?.(part, ctx),
   };

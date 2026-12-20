@@ -4,6 +4,10 @@
 // ~70 base builders add the rest. Meshes are merged per material (mergeByMaterial) so a piece costs a few draw calls; nodes
 // named 'anim*' (moving bits) and 'glow*' (lamp light: verbs switch them) stay separate. Everything is built from rounded
 // solids with real thickness and detail at 1x, so pieces read as finished at any size (no textures that stretch).
+import { customFurniture,fitFurniture,alternatePaint } from '../../../parts/homeFinish.js';
+import * as walls from './walls.js';
+import * as shop from './workshop.js';
+import * as woodwork from './joinery.js';
 import { collection } from './collections.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -44,11 +48,18 @@ function ctxFor(k, S, dims) {
   const C = {
     k, S, g, W, H, D,
     add(o, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, parent = g) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); parent.add(o); return o; },
-    box(w, h, d, c, x = 0, y = 0, z = 0, ry = 0, parent) { return C.add(k.roundedBox(w, h, d, rr(w, h, d), c), x, y, z, ry, 0, 0, parent); },
+    box(w, h, d, c, x = 0, y = 0, z = 0, ry = 0, parent) {
+      if(C.f?.builder!=='collection'&&Math.min(w,h,d)<.042)return C.sharp(w,h,d,c,x,y,z,ry,parent);
+      return C.add(k.roundedBox(w, h, d, rr(w, h, d), c), x, y, z, ry, 0, 0, parent);
+    },
     sharp(w, h, d, c, x = 0, y = 0, z = 0, ry = 0, parent) { return C.add(k.box(w, h, d, c), x, y, z, ry, 0, 0, parent); },
     cyl(rt, rb, h, c, x = 0, y = 0, z = 0, seg = 16, parent) { return C.add(k.cyl(rt, rb, h, c, seg), x, y, z, 0, 0, 0, parent); },
     rod(r, len, c, x, y, z, axis = 'x', seg = 10, parent) { const m = k.cyl(r, r, len, c, seg); m.geometry.translate(0, -len / 2, 0); const o = C.add(m, x, y, z, 0, 0, 0, parent); if (axis === 'x') o.rotation.z = Math.PI / 2; else if (axis === 'z') o.rotation.x = Math.PI / 2; return o; },
-    sph(r, c, x = 0, y = 0, z = 0, parent) { return C.add(k.sphere(r, c), x, y - r, z, 0, 0, 0, parent); },
+    sph(r, c, x = 0, y = 0, z = 0, parent) {
+      if(C.f?.builder==='collection'||r>=.19)return C.add(k.sphere(r,c),x,y-r,z,0,0,0,parent);
+      const n=r<.055?8:12;
+      return C.add(k.mesh(new THREE.SphereGeometry(r,n,n/2+1),c),x,y,z,0,0,0,parent);
+    },
     blob(r, c, sx, sy, sz, x = 0, y = 0, z = 0, parent) { return C.add(k.blob(r, c, undefined, sx, sy, sz), x, y, z, 0, 0, 0, parent); },
     glow(c = S.glow) { return k.glow(c); },
     named(name, parent = g) { const n = k.group(); n.name = name; parent.add(n); return n; },
@@ -103,7 +114,7 @@ function ctxFor(k, S, dims) {
     books(w, y, z, n, parent = g) { // a row of books standing on a shelf at height y
       const cols = [0xc83a3a, 0x3a6ac8, 0x3aa85a, 0xe8b040, 0x8a4fc8, 0xf2ead8, 0x2a2a3a];
       let x = -w / 2 + 0.03; let i = 0;
-      while (x < w / 2 - 0.06 && i < n) { const bw = 0.04 + ((i * 37) % 5) * 0.008; const bh = 0.16 + ((i * 53) % 7) * 0.015; C.box(bw, bh, 0.16, cols[(i * 3 + n) % cols.length], x + bw / 2, y, z, 0, parent); x += bw + 0.008; i++; }
+      while (x < w / 2 - 0.06 && i < n) { const bw = 0.04 + ((i * 37) % 5) * 0.008; const bh = 0.16 + ((i * 53) % 7) * 0.015; C.sharp(bw, bh, 0.16, cols[(i * 3 + n) % cols.length], x + bw / 2, y, z, 0, parent); x += bw + 0.008; i++; }
     },
     frame(w, h, c, x, y, z, inner, parent = g) { // picture frame: border + inner panel
       C.box(w, h, 0.05, c, x, y, z, 0, parent); C.sharp(w * 0.8, h * 0.78, 0.02, inner ?? S.fab2, x, y + h * 0.11, z + 0.025, 0, parent);
@@ -114,119 +125,59 @@ function ctxFor(k, S, dims) {
 
 // ------------------------------------------------------------------ slot builders (shared by every set)
 const SLOT = {
-  bed(C) { const { W, H, D, S } = C; const fh = 0.32;
-    C.box(W, fh, D, S.wood, 0, 0.12, 0); C.legs(W, D, 0.14, 0.08);
-    C.cushion(W - 0.12, 0.2, D - 0.2, 0xf8f6f0, 0, 0.12 + fh, 0.02); // mattress
-    C.cushion(W - 0.1, 0.12, D * 0.62, S.fab, 0, 0.12 + fh + 0.12, D * 0.17); // quilt
-    C.sharp(W - 0.08, 0.03, 0.12, S.fab2, 0, 0.12 + fh + 0.2, D * 0.17 - D * 0.31 + 0.05);
-    C.cushion(W * 0.36, 0.12, 0.32, 0xffffff, -W * 0.22, 0.12 + fh + 0.18, -D / 2 + 0.3); C.cushion(W * 0.36, 0.12, 0.32, 0xffffff, W * 0.22, 0.12 + fh + 0.18, -D / 2 + 0.3);
-    C.box(W, H, 0.1, S.wood, 0, 0, -D / 2 + 0.05); C.box(W, 0.5, 0.08, S.wood, 0, 0, D / 2 - 0.04);
-    C.box(W + 0.04, 0.05, 0.14, S.wood2, 0, H - 0.05, -D / 2 + 0.05); C.motif(0, H * 0.72, -D / 2 + 0.11, 0.18); },
+  bed:woodwork.bed,
   sofa(C) { const { W, H, D, S } = C; const arm = 0.18;
     C.box(W, 0.3, D, S.fab, 0, 0.1, 0); C.legs(W, D, 0.12, 0.08);
+    if(S.motif==='gear')for(const a of [-1,1])C.cushion(.195,.18,D*.861,S.wood2,a*(W/2-.1),.609,0);
     for (const sx of [-1, 1]) C.cushion(arm, 0.62, D, S.fab, sx * (W / 2 - arm / 2), 0.1, 0);
     C.cushion(W - arm * 2, H - 0.12, 0.22, S.fab, 0, 0.1, -D / 2 + 0.11);
     const n = W > 1.4 ? 2 : 1; for (let i = 0; i < n; i++) C.cushion((W - arm * 2) / n - 0.03, 0.14, D - 0.3, S.fab2, -((W - arm * 2) / 2) + ((W - arm * 2) / n) * (i + 0.5), 0.4, 0.06);
     C.cushion(0.36, 0.3, 0.12, S.acc, -W / 2 + arm + 0.25, 0.5, -D / 2 + 0.3); C.motif(0, H * 0.7, -D / 2 + 0.23, 0.12); },
-  chair(C) { const { W, H, D, S } = C; const sh = 0.46;
-    C.legs(W, D, sh - 0.05, 0.06); C.box(W, 0.06, D, S.wood, 0, sh - 0.06, 0); C.cushion(W - 0.08, 0.06, D - 0.1, S.fab, 0, sh, 0.01);
-    for (const sx of [-1, 1]) C.box(0.05, H - sh + 0.05, 0.05, S.wood, sx * (W / 2 - 0.05), sh - 0.05, -D / 2 + 0.04);
-    C.box(W - 0.06, (H - sh) * 0.42, 0.05, S.wood, 0, H - (H - sh) * 0.42, -D / 2 + 0.04); C.motif(0, H - (H - sh) * 0.2, -D / 2 + 0.075, 0.1); },
-  table(C) { const { W, H, D, S } = C;
-    C.box(W, 0.06, D, S.wood, 0, H - 0.06, 0); C.sharp(W - 0.14, 0.08, D - 0.14, S.wood2, 0, H - 0.14, 0); C.legs(W, D, H - 0.06, 0.1);
-    C.sharp(W * 0.55, 0.008, D * 0.3, S.fab2, 0, H, 0); C.cyl(0.05, 0.06, 0.12, S.metal, 0, H, 0, 10); C.sph(0.06, S.acc, 0, H + 0.2, 0); },
-  side(C) { const { W, H, D, S } = C;
-    C.box(W, 0.05, D, S.wood, 0, H - 0.05, 0); C.box(W - 0.06, H * 0.38, D - 0.06, S.wood, 0, H * 0.45, 0); C.legs(W, D, H * 0.46, 0.06);
-    C.sph(0.025, S.metal, 0, H * 0.66, D / 2 - 0.01); C.motif(0, H * 0.58, D / 2 - 0.02, 0.08); },
-  desk(C) { const { W, H, D, S } = C;
-    C.box(W, 0.05, D, S.wood, 0, H - 0.05, 0); C.box(W * 0.34, H - 0.05, D - 0.04, S.wood, W / 2 - W * 0.17, 0, 0); C.legs(W, D, H - 0.05, 0.05);
-    for (let i = 0; i < 3; i++) { C.sharp(W * 0.3, (H - 0.12) / 3 - 0.03, 0.02, S.wood2, W / 2 - W * 0.17, 0.04 + i * ((H - 0.12) / 3), D / 2); C.sph(0.018, S.metal, W / 2 - W * 0.17, 0.12 + i * ((H - 0.12) / 3), D / 2 + 0.02); }
-    C.box(0.3, 0.02, 0.22, 0xf8f4e8, -W * 0.15, H, 0.02); C.cyl(0.035, 0.03, 0.1, S.acc, -W * 0.38, H, -D * 0.2, 10); },
-  shelf(C) { const { W, H, D, S } = C; const n = Math.max(3, Math.round(H / 0.42));
-    for (const sx of [-1, 1]) C.box(0.05, H, D, S.wood, sx * (W / 2 - 0.025), 0, 0);
-    C.sharp(W - 0.06, H - 0.01, 0.02, S.wood2, 0, 0.005, -D / 2 + 0.013);
-    for (let i = 0; i <= n; i++) { const y = i === n ? H - 0.04 : 0.02 + (i * (H - 0.06)) / n; C.box(W - 0.02, 0.04, D - 0.01, S.wood, 0, y, 0.004); if (i < n && i % 2 === 0) C.books(W - 0.1, y + 0.04, 0.0, 9 + i); }
-    C.motif(0, H - 0.02, D / 2 - 0.02, 0.1); },
-  wardrobe(C) { const { W, H, D, S } = C;
-    C.box(W, H - 0.1, D, S.wood, 0, 0.08, 0); C.legs(W, D, 0.1, 0.06); C.box(W + 0.06, 0.06, D + 0.05, S.wood2, 0, H - 0.06, 0);
-    for (const sx of [-1, 1]) { C.sharp(W / 2 - 0.05, H - 0.32, 0.02, S.wood2, sx * (W / 4), 0.2, D / 2); C.sharp(W / 2 - 0.12, H - 0.5, 0.02, S.fab2, sx * (W / 4), 0.29, D / 2 + 0.016); C.cyl(0.015, 0.015, 0.16, S.metal, sx * 0.05, H * 0.5, D / 2 + 0.03, 8); }
-    C.motif(0, H - 0.18, D / 2 + 0.02, 0.12); },
-  lamp(C) { const { H, S } = C; C.cyl(0.18, 0.2, 0.04, S.wood2, 0, 0, 0, 18); C.cyl(0.022, 0.022, H - 0.4, S.metal, 0, 0.04, 0, 8); C.lampShade(0.24, 0.34, 0, H - 0.38, 0); },
-  tlamp(C) { const { H, S } = C; C.cyl(0.08, 0.1, 0.06, S.wood2, 0, 0, 0, 14); C.blob(0.08, S.acc, 1, 1.2, 1, 0, 0.05, 0); C.cyl(0.015, 0.015, H * 0.35, S.metal, 0, 0.2, 0, 6); C.lampShade(0.15, 0.2, 0, H - 0.2, 0); },
-  rug(C) { const { W, D, S } = C;
-    const base = C.add(C.k.roundedBox(W, 0.02, D, 0.008, S.fab), 0, 0, 0); base.receiveShadow = true; base.castShadow = false;
-    C.sharp(W - 0.18, 0.024, D - 0.18, S.fab2, 0, 0.0, 0).castShadow = false; C.sharp(W - 0.34, 0.028, D - 0.34, S.acc, 0, 0.0, 0).castShadow = false;
-    C.sharp(W - 0.5, 0.03, D - 0.5, S.fab, 0, 0, 0).castShadow = false;
-    for (const sz of [-1, 1]) for (let x = -W / 2 + 0.08; x <= W / 2 - 0.07; x += 0.12) C.sharp(0.025, 0.012, 0.08, S.fab2, x, 0, sz * (D / 2 + 0.03)).castShadow = false; },
-  art(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.025;
-    C.box(W, H, 0.05, S.wood2, 0, 0, z); C.sharp(W - 0.1, H - 0.1, 0.02, 0xf4eedc, 0, 0.05, z + 0.025);
-    C.sharp(W - 0.14, (H - 0.14) * 0.45, 0.02, S.acc, 0, 0.07, z + 0.03); C.add(C.k.sphere(Math.min(W, H) * 0.1, 0xffd23f), W * 0.22, H * 0.62, z + 0.03);
-    C.add(C.k.cone(W * 0.22, H * 0.35, S.fab, 3), -W * 0.12, 0.08 + (H - 0.14) * 0.3, z + 0.035).scale.z = 0.1; C.motif(0, H - 0.02, z + 0.06, 0.06); },
-  clock(C) { const { W, H, D, S } = C; const r = Math.min(W, H) / 2; const z = -D / 2;
-    const face = C.add(C.k.cyl(r, r, 0.05, S.wood, 24), 0, r, z + 0.03, 0, Math.PI / 2, 0); face.geometry.translate(0, -0.025, 0);
-    const f2 = C.add(C.k.cyl(r * 0.84, r * 0.84, 0.02, 0xfaf6ec, 24), 0, r, z + 0.06, 0, Math.PI / 2, 0); f2.geometry.translate(0, -0.01, 0);
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; C.sharp(0.015, i % 3 ? 0.025 : 0.05, 0.01, S.wood2, Math.sin(a) * r * 0.7, r + Math.cos(a) * r * 0.7 - 0.012, z + 0.07, -a); }
-    const hands = C.named('animClock'); hands.position.set(0, r, z + 0.075);
-    const hh = C.k.box(0.02, r * 0.45, 0.008, 0x2a2a2a); hands.add(hh); const mh = C.k.box(0.012, r * 0.68, 0.008, 0x2a2a2a); mh.name = 'min'; mh.position.z = 0.006; hands.add(mh);
-    C.sph(0.02, S.acc, 0, r + 0.02, z + 0.085); },
-  plant(C) { const { H, S } = C; const ph = Math.min(0.4, H * 0.35);
-    C.cyl(0.2, 0.15, ph, S.acc, 0, 0, 0, 16); C.cyl(0.215, 0.215, 0.05, S.wood2, 0, ph - 0.04, 0, 16); C.cyl(0.18, 0.18, 0.02, 0x5a3a24, 0, ph + 0.003, 0, 16);
-    const leaves = [0x4aa84a, 0x5ac85a, 0x3e8a3e];
-    for (let i = 0; i < 7; i++) { const a = i * 2.39; const h = ph + (H - ph) * (0.35 + ((i * 37) % 10) / 16); const l = C.blob(0.1 + (i % 3) * 0.03, leaves[i % 3], 0.7, 1.7, 0.35, Math.cos(a) * 0.08, ph, Math.sin(a) * 0.08); l.rotation.set(Math.sin(a) * 0.5, a, Math.cos(a) * 0.5); l.scale.y = (h - ph) / 0.5; }
-    C.sph(0.035, S.fab, 0.06, H * 0.88, 0.04); },
-  stove(C) { const { W, H, D, S } = C;
-    C.box(W, H - 0.06, D, S.wood, 0, 0.04, 0); C.sharp(W + 0.02, 0.05, D + 0.02, S.metal, 0, H - 0.05, 0); C.legs(W, D, 0.05, 0.05, S.metal);
-    C.sharp(W * 0.7, H * 0.42, 0.02, 0x2a2a2a, 0, 0.16, D / 2); C.sharp(W * 0.56, H * 0.28, 0.025, C.glow(0xff8a3a), 0, 0.22, D / 2 + 0.005);
-    C.rod(0.012, W * 0.6, S.metal, W * 0.3, H * 0.66, D / 2 + 0.04, 'x', 8);
-    for (const sx of [-1, 1]) { const b = C.cyl(0.11, 0.11, 0.02, 0x3a3a3a, sx * W * 0.22, H + 0.002, 0, 16); C.cyl(0.06, 0.06, 0.022, 0x5a5a5a, sx * W * 0.22, H + 0.004, 0, 12); }
-    for (let i = 0; i < 3; i++) C.cyl(0.025, 0.025, 0.03, S.acc, -W * 0.3 + i * W * 0.3, H * 0.8, D / 2 + 0.01, 10).rotation.x = Math.PI / 2;
-    C.cyl(0.1, 0.09, 0.12, S.acc, W * 0.22, H + 0.02, 0, 14); },
-  chest(C) { const { W, H, D, S } = C;
-    C.box(W, H * 0.62, D, S.wood, 0, 0, 0); const lid = C.named('animLid'); lid.position.set(0, H * 0.62, -D / 2);
-    const l = C.k.roundedBox(W + 0.02, H * 0.38, D + 0.02, Math.min(S.r, 0.05), S.wood); l.position.z = D / 2; lid.add(l);
-    for (const sx of [-0.33, 0.33]) { C.sharp(0.06, H * 0.62, D + 0.02, S.metal, sx * W, 0.006, 0); const s2 = C.k.box(0.06, H * 0.38 + 0.01, D + 0.04, S.metal); s2.position.set(sx * W, 0, D / 2); lid.add(s2); }
-    C.box(0.12, 0.12, 0.04, S.metal, 0, H * 0.5, D / 2 + 0.01); C.motif(0, H * 0.34, D / 2 + 0.01, 0.12); },
-  music(C) { const { W, H, D, S } = C;
-    C.box(W, H * 0.8, D, S.wood, 0, 0, 0); C.sharp(W * 0.45, H * 0.5, 0.02, S.fab2, -W * 0.18, H * 0.12, D / 2);
-    for (let i = 0; i < 4; i++) C.sharp(W * 0.4, 0.01, 0.022, S.wood2, -W * 0.18, H * 0.16 + i * H * 0.11, D / 2 + 0.002);
-    C.cyl(0.04, 0.04, 0.03, S.acc, W * 0.26, H * 0.5, D / 2, 12).rotation.x = Math.PI / 2; C.cyl(0.03, 0.03, 0.03, S.metal, W * 0.26, H * 0.25, D / 2, 12).rotation.x = Math.PI / 2;
-    C.rod(0.008, H * 0.6, S.metal, W * 0.35, H * 0.8, -D * 0.2, 'y', 6); C.sph(0.02, S.acc, W * 0.35, H * 1.4, -D * 0.2);
-    C.box(W * 0.5, 0.05, D * 0.4, S.wood2, 0, H * 0.8, 0); },
-  window(C) { const { W, H, D, S } = C; const z = -D / 2;
-    C.box(W, H, 0.06, S.wood, 0, 0, z + 0.03); C.sharp(W - 0.1, H - 0.1, 0.02, C.glow(0xcfeaff), 0, 0.05, z + 0.056);
-    C.sharp(0.04, H - 0.1, 0.03, S.wood, 0, 0.05, z + 0.065); C.sharp(W - 0.1, 0.04, 0.03, S.wood, 0, H / 2 - 0.02, z + 0.065);
-    C.box(W + 0.1, 0.05, 0.16, S.wood2, 0, -0.02, z + 0.08);
-    for (const sx of [-1, 1]) C.cushion(W * 0.22, H * 0.9, 0.04, S.fab, sx * (W / 2 - W * 0.06), H * 0.05, z + 0.1);
-    C.cyl(0.05, 0.04, 0.08, S.acc, W * 0.25, 0.03, z + 0.1, 10); C.blob(0.06, 0x5ac85a, 1, 1, 1, W * 0.25, 0.1, z + 0.1); },
+  chair:woodwork.chair,
+  table:woodwork.table,
+  side:woodwork.side,
+  desk:woodwork.desk,
+  shelf:woodwork.shelf,
+  wardrobe:woodwork.wardrobe,
+  lamp:woodwork.lamp,
+  tlamp:woodwork.tlamp,
+  rug:woodwork.rug,
+  art:walls.artwork,
+  clock:woodwork.clock,
+  plant:shop.planter,
+  stove:shop.stove,
+  chest:shop.chest,
+  music:shop.radio,
+  window:walls.windowPane,
 };
 SLOT.tlamp.top = 0;
 
 // ------------------------------------------------------------------ signature builders (2 per set)
 const SIG = {
   springsofa(C) { SLOT.sofa(C); const { W, D, S } = C; for (let i = 0; i < 4; i++) { const t = C.add(C.k.torus(0.05, 0.012, S.metal), -W / 2 + 0.35 + i * (W - 0.7) / 3, 0.0, D / 2 - 0.02, 0, 0, 0); t.scale.y = 0.7; } C.sph(0.05, 0xff4fa0, W / 2 - 0.3, 0.6, D / 2 - 0.1); },
-  beehive(C) { const { W, H, S } = C; C.legs(W * 0.8, W * 0.8, 0.35, 0.06); for (let i = 0; i < 3; i++) C.box(W * (0.9 - i * 0.06), (H - 0.5) / 3 - 0.02, W * (0.9 - i * 0.06), i % 2 ? 0xf2d26a : 0xe8b840, 0, 0.35 + i * ((H - 0.5) / 3), 0); C.add(C.k.cone(W * 0.6, 0.22, S.wood2, 4), 0, H - 0.22, 0, Math.PI / 4); C.sharp(0.16, 0.04, 0.04, 0x2a1a0a, 0, 0.42, W * 0.45); const b = C.named('animBees'); for (let i = 0; i < 3; i++) { const bee = C.k.blob(0.035, 0xffd23f, undefined, 1.3, 1, 1); bee.position.set(Math.cos(i * 2.1) * 0.35, 0.6 + i * 0.15, Math.sin(i * 2.1) * 0.35); b.add(bee); } },
-  gravpad(C) { const { W, D, S } = C; C.cyl(W / 2, W / 2 + 0.02, 0.12, S.metal, 0, 0, 0, 24); C.cyl(W / 2 - 0.12, W / 2 - 0.12, 0.14, 0x2a3a5a, 0, 0, 0, 24); const gl = C.named('glowPad'); C.cyl(W / 2 - 0.2, W / 2 - 0.2, 0.16, C.glow(0x9ae8ff), 0, 0, 0, 24, gl); for (let i = 0; i < 3; i++) { const r = C.add(C.k.torus(W / 2 - 0.25 - i * 0.12, 0.015, C.glow(0x5af0ff)), 0, 0.3 + i * 0.2, 0, 0, Math.PI / 2, 0, gl); r.geometry.translate(0, -(W / 2 - 0.25 - i * 0.12 + 0.015), 0); } },
+  beehive(C) { const { W, H, S } = C; C.legs(W * 0.8, W * 0.8, 0.35, 0.06); for (let i = 0; i < 3; i++) C.box(W * (0.9 - i * 0.06), (H - 0.5) / 3 - 0.02, W * (0.9 - i * 0.06), i % 2 ? 0xf2d26a : 0xe8b840, 0, 0.35 + i * ((H - 0.5) / 3), 0); C.add(C.k.cone(W * 0.6, 0.22, S.wood2, 4), 0, H - 0.22, 0, Math.PI / 4); C.sharp(0.16, 0.04, 0.04, 0x2a1a0a, 0, 0.42, W * 0.45); const b = C.named('animBees'); for (let i = 0; i < 3; i++) { const bee = C.k.blob(0.035, 0xffd23f, undefined, 1.3, 1, 1); bee.position.set(Math.cos(i * 2.1) * .298, 0.6 + i * 0.15, Math.sin(i * 2.1) * .298); b.add(bee); } },
+  gravpad:shop.gravpad,
   hologlobe(C) { const { W, H, S } = C; C.cyl(W * 0.35, W * 0.45, 0.2, S.metal, 0, 0, 0, 18); C.cyl(0.05, 0.05, H * 0.35, S.metal, 0, 0.2, 0, 8); const gl = C.named('animGlobe'); gl.position.y = H * 0.68; const s = C.k.sphere(W * 0.3, C.k.mat(0x5aa8ff, { transparent: true, opacity: 0.55, emissive: 0x2a6aaa })); s.position.y = -W * 0.3; gl.add(s); for (let i = 0; i < 3; i++) { const r = C.k.torus(W * 0.36, 0.008, C.glow(0x9ae8ff)); r.geometry.translate(0, -(W * 0.36 + 0.008), 0); r.rotation.set(Math.PI / 2 + i * 0.6, i, 0); gl.add(r); } },
-  armour(C) { const { W, H, S } = C; C.cyl(W * 0.4, W * 0.45, 0.1, S.wood2, 0, 0, 0, 16); C.cyl(0.03, 0.03, H * 0.4, S.wood2, 0, 0.1, 0, 8); const m = S.metal; C.box(0.28, 0.35, 0.18, m, 0, H * 0.42, 0); C.box(0.42, 0.5, 0.26, m, 0, H * 0.58, 0); C.sph(0.14, m, 0, H * 0.94, 0); C.sharp(0.2, 0.03, 0.02, 0x1a1a1a, 0, H * 0.9, 0.13); for (const sx of [-1, 1]) { C.sph(0.1, m, sx * 0.27, H * 0.82, 0); C.add(C.k.capsule(0.06, 0.4, m), sx * 0.3, H * 0.42, 0); } C.motif(0, H * 0.75, 0.14, 0.16); C.add(C.k.cone(0.05, 0.25, S.acc, 8), 0, H, 0); },
-  secretcase(C) { SLOT.shelf(C); const { W, H, D } = C; C.box(0.05, 0.22, 0.16, 0xc8a040, W * 0.18, H * 0.5, 0.02); },
+  armour:shop.armour,
+  secretcase:woodwork.shelf,
   aquawall(C) { const { W, H, D, S } = C; C.box(W, 0.6, D, S.wood, 0, 0, 0); C.box(W, 0.08, D, S.wood2, 0, H - 0.08, 0); C.add(C.k.roundedBox(W - 0.06, H - 0.7, D - 0.06, 0.02, C.k.mat(0x6ac8e8, { transparent: true, opacity: 0.4, emissive: 0x1a4a6a })), 0, 0.6, 0); C.sharp(W - 0.1, 0.06, D - 0.1, 0xe8d8a8, 0, 0.6, 0); for (let i = 0; i < 4; i++) C.blob(0.05 + (i % 2) * 0.03, 0x3aa85a, 0.4, 3, 0.4, -W / 2 + 0.3 + i * 0.45, 0.62, -D / 4 + (i % 2) * 0.1); C.named('animTank').position.set(0, 0.6 + (H - 0.7) / 2, 0); C.motif(0, 0.42, D / 2 + 0.01, 0.14); },
-  hammock(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) { C.cyl(0.05, 0.06, H, S.wood2, sx * (W / 2 - 0.06), 0, 0, 10); C.cyl(0.12, 0.12, 0.06, S.wood2, sx * (W / 2 - 0.06), 0, 0, 12); } const cloth = C.add(C.k.blob(0.5, S.fab, undefined, (W - 0.4) / 1, 0.18, D * 0.9), 0, H * 0.32, 0); for (const sx of [-1, 1]) C.rod(0.012, 0.32, 0xe8d6a8, sx * (W / 2 - 0.08), H * 0.9, 0, 'y', 6); for (let i = -2; i <= 2; i++) C.sharp(0.04, 0.012, D * 0.85, S.fab2, i * (W - 0.6) / 5, H * 0.32 + 0.16, 0); },
+  hammock:shop.hammock,
   railway(C) { const { W, D, S } = C; C.box(W, 0.2, D, 0x5aa85a, 0, 0, 0); const t = C.add(C.k.torus(W * 0.36, 0.03, 0x5a4a3a), 0, 0.2, 0, 0, Math.PI / 2, 0); t.geometry.translate(0, -(W * 0.36 + 0.03), 0); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; C.sharp(0.03, 0.02, 0.14, S.wood2, Math.cos(a) * W * 0.36, 0.2, Math.sin(a) * W * 0.36, -a); } const tr = C.named('animTrain'); tr.position.y = 0.22; const loco = C.k.group(); loco.position.x = W * 0.36; tr.add(loco); const bd = C.k.roundedBox(0.12, 0.12, 0.26, 0.03, 0xc83a3a); loco.add(bd); const ch = C.k.cyl(0.025, 0.025, 0.1, 0x2a2a2a, 8); ch.position.set(0, 0.12, 0.08); loco.add(ch); C.add(C.k.cone(0.2, 0.3, 0x5a8a4a, 10), -W * 0.12, 0.2, -D * 0.1); C.blob(0.1, 0x8a9aa8, 1.2, 0.8, 1, W * 0.12, 0.2, D * 0.08); },
   piano(C) { const { W, H, D, S } = C; C.box(W, H, D * 0.6, S.wood, 0, 0, -D * 0.2); C.box(W, 0.08, D, S.wood, 0, H * 0.52, 0); C.sharp(W - 0.1, 0.03, D * 0.3, 0xf8f6f0, 0, H * 0.6, D * 0.25); for (let i = 0; i < 14; i++) C.sharp(0.03, 0.02, D * 0.17, 0x1a1a1a, -W / 2 + 0.12 + i * (W - 0.24) / 13, H * 0.63, D * 0.2); C.legs(W, D * 0.4, H * 0.52, 0.06); C.sharp(W * 0.4, H * 0.25, 0.02, S.fab2, 0, H * 0.68, D * 0.1 + 0.01); C.motif(0, H * 0.95, D * 0.1 + 0.02, 0.14); C.lampShade(0.08, 0.1, W * 0.38, H, -D * 0.2); },
   portrait(C) { const { W, H, D, S } = C; const z = -D / 2; C.box(W, H, 0.06, 0xc8a040, 0, 0, z + 0.03); C.sharp(W - 0.14, H - 0.14, 0.02, 0x3a2a4a, 0, 0.07, z + 0.06); C.blob(W * 0.22, 0xe8d0b0, 1, 1.2, 0.3, 0, H * 0.42, z + 0.07); C.blob(W * 0.3, 0x2a1a3a, 1.2, 0.6, 0.3, 0, 0.07, z + 0.07); const e = C.named('animEyes'); e.position.set(0, H * 0.62, z + 0.12); for (const sx of [-1, 1]) { const ey = C.k.sphere(0.03, 0xffffff); ey.position.x = sx * 0.06; e.add(ey); const pu = C.k.sphere(0.014, 0x1a1a1a); pu.position.set(sx * 0.06, 0.016, 0.022); e.add(pu); } },
   cauldron(C) { const { W, H, S } = C; for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; C.cyl(0.03, 0.04, 0.2, 0x2a2a2a, Math.cos(a) * W * 0.3, 0, Math.sin(a) * W * 0.3, 8); } C.blob(W * 0.45, 0x2a2a32, 1, 0.8, 1, 0, 0.1, 0); const rim = C.add(C.k.torus(W * 0.36, 0.04, 0x3a3a42), 0, H * 0.78, 0, 0, Math.PI / 2, 0); rim.geometry.translate(0, -(W * 0.36 + 0.04), 0); const gl = C.named('glowBrew'); C.cyl(W * 0.34, W * 0.34, 0.04, C.glow(0x7aff5a), 0, H * 0.74, 0, 20, gl); for (let i = 0; i < 4; i++) C.sph(0.04 + i * 0.01, C.glow(0xb8ff8a), Math.cos(i * 1.7) * 0.12, H * 0.82 + i * 0.03, Math.sin(i * 1.7) * 0.12, gl); },
-  vineswing(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) C.cyl(0.07, 0.08, H, S.wood2, sx * (W / 2 - 0.08), 0, 0, 10); C.rod(0.07, W, S.wood2, W / 2, H - 0.08, 0, 'x', 10); for (const sx of [-1, 1]) C.rod(0.014, H - 0.7, 0x5a8a3a, sx * 0.25, H - 0.08, 0, 'y', 6); C.box(0.7, 0.06, 0.32, S.wood, 0, 0.6, 0); for (let i = 0; i < 6; i++) C.blob(0.08, 0x4aa84a, 1, 0.6, 0.6, -W / 2 + 0.2 + i * (W - 0.4) / 5, H - 0.12, 0.05); },
+  vineswing:shop.swings,
   terrawall(C) { SIG.aquawall(C); const { W, D } = C; for (let i = 0; i < 3; i++) C.blob(0.12, 0x6a5a3a, 1.4, 0.4, 1, -W / 3 + i * W / 3, 0.62, 0); },
   arcade(C) { const { W, H, D, S } = C; C.box(W, H * 0.55, D, S.wood, 0, 0, 0); C.box(W, H * 0.45, D * 0.6, S.wood, 0, H * 0.55, -D * 0.2); C.sharp(W - 0.12, H * 0.3, 0.03, C.glow(0x2a6aff), 0, H * 0.6, D * 0.1 + 0.01); C.box(W, 0.05, D * 0.4, S.wood2, 0, H * 0.53, D * 0.3); C.cyl(0.02, 0.02, 0.08, S.metal, -W * 0.2, H * 0.58, D * 0.3, 8); C.sph(0.04, 0xff3a3a, -W * 0.2, H * 0.66, D * 0.3); for (let i = 0; i < 2; i++) C.cyl(0.035, 0.035, 0.02, i ? 0xffd23f : 0x3aff8a, W * (0.05 + i * 0.18), H * 0.58, D * 0.3, 12); C.sharp(W - 0.06, H * 0.08, 0.03, C.glow(S.acc), 0, H * 0.9, D * 0.1 + 0.005); for (const sx of [-1, 1]) C.sharp(0.02, H - 0.1, D - 0.02, C.glow(S.glow), sx * (W / 2 + 0.005), 0.05, 0); },
   discofloor(C) { const { W, D } = C; const n = 4; const cols = [0xff3fbf, 0x5af0ff, 0xffe03a, 0x7aff5a]; const gl = C.named('animDisco'); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const t = C.k.roundedBox(W / n - 0.04, 0.05, D / n - 0.04, 0.01, C.glow(cols[(i + j) % 4])); t.position.set(-W / 2 + (i + 0.5) * W / n, 0, -D / 2 + (j + 0.5) * D / n); t.castShadow = false; gl.add(t); } C.sharp(W + 0.04, 0.03, D + 0.04, 0x1a1a2a, 0, 0, 0); },
-  trophycase(C) { SLOT.shelf(C); const { W, H, D } = C; for (let i = 0; i < 3; i++) { const x = -W / 3 + i * W / 3; C.cyl(0.05, 0.07, 0.04, 0x3a3a3a, x, H * 0.52, 0); C.cyl(0.02, 0.02, 0.08, 0xffd23f, x, H * 0.56, 0, 8); C.cyl(0.08, 0.04, 0.1, 0xffd23f, x, H * 0.64, 0, 12); } },
+  trophycase:woodwork.shelf,
   hoop(C) { const { W, H, D, S } = C; C.box(W, 0.12, D, S.wood2, 0, 0, 0); C.cyl(0.04, 0.04, H - 0.5, S.metal, 0, 0.12, -D / 2 + 0.1, 10); C.box(W * 0.9, 0.6, 0.05, 0xffffff, 0, H - 0.65, -D / 2 + 0.1); C.sharp(W * 0.4, 0.3, 0.06, S.acc, 0, H - 0.6, -D / 2 + 0.1); const r = C.add(C.k.torus(0.18, 0.015, 0xff6a2a), 0, H - 0.65, -D / 2 + 0.33, 0, Math.PI / 2, 0); r.geometry.translate(0, -0.195, 0); C.add(C.k.cyl(0.18, 0.12, 0.25, C.k.mat(0xffffff, { transparent: true, opacity: 0.6 }), 12, { }), 0, H - 0.9, -D / 2 + 0.33); C.sph(0.11, 0xff8a2a, W * 0.3, 0.34, D * 0.25); },
   teapot(C) { const { W, H, S } = C; C.cyl(W / 2, W / 2 + 0.05, 0.4, S.wood, 0, 0, 0, 24); C.cyl(W / 2 - 0.08, W / 2 - 0.08, 0.42, C.k.mat(0xd8a060, { emissive: 0x3a2008 }), 0, 0, 0, 24); C.blob(W * 0.25, S.fab, 1, 0.9, 1, 0, 0.55, 0); C.cyl(0.04, 0.04, 0.2, S.fab, 0, 0.45, 0, 8); C.sph(0.05, S.acc, 0, H, 0); const sp = C.add(C.k.cyl(0.035, 0.06, 0.4, S.fab, 10), W * 0.28, 0.8, 0, 0, 0, -0.9); const h = C.add(C.k.torus(0.12, 0.03, S.fab), -W * 0.27, 0.62, 0, Math.PI / 2); C.cyl(0.02, 0.03, 0.35, C.k.mat(0xd8a060, { transparent: true, opacity: 0.7 }), W * 0.42, 0.42, 0, 8); },
   cakestand(C) { const { W, H, S } = C; C.cyl(W * 0.3, W * 0.4, 0.04, S.metal, 0, 0, 0, 16); C.cyl(0.02, 0.02, H * 0.5, S.metal, 0, 0.04, 0, 8); C.cyl(W / 2, W / 2, 0.03, 0xffffff, 0, H * 0.3, 0, 20); const cake = C.named('animCake'); C.cyl(W * 0.36, W * 0.36, H * 0.3, 0xf8d8e8, 0, H * 0.33, 0, 20, cake); C.cyl(W * 0.37, W * 0.37, 0.04, 0xff8ab0, 0, H * 0.6, 0, 20, cake); C.sph(0.04, 0xe83a3a, 0, H * 0.7, 0, cake); },
   hearth(C) { const { W, H, D, S } = C; C.box(W, H, D, 0xb8b0a8, 0, 0, 0); C.box(W + 0.1, 0.12, D + 0.1, S.wood2, 0, H * 0.6, 0); C.sharp(W * 0.6, H * 0.42, 0.05, 0x1a1a1a, 0, 0.05, D / 2 - 0.02); const gl = C.named('glowFire'); C.add(C.k.cone(0.16, 0.36, C.glow(0xff8a2a), 8), -0.1, 0.1, D / 2 - 0.05, 0, 0, 0, gl); C.add(C.k.cone(0.12, 0.28, C.glow(0xffd23f), 8), 0.12, 0.1, D / 2 - 0.05, 0, 0, 0, gl); C.rod(0.05, W * 0.4, S.wood2, W * 0.2, 0.08, D / 2 - 0.1, 'x', 8); for (let i = 0; i < 5; i++) C.sharp(W / 5 - 0.02, 0.08, 0.02, 0x9a9088, -W / 2 + (i + 0.5) * W / 5, 0.3 + (i % 2) * 0.4, D / 2 + 0.001); C.motif(0, H * 0.8, D / 2 + 0.02, 0.16); },
   snowglobe(C) { const { W, H, S } = C; C.cyl(W * 0.42, W * 0.48, H * 0.25, S.wood2, 0, 0, 0, 18); C.add(C.k.sphere(W * 0.4, C.k.mat(0xdff4ff, { transparent: true, opacity: 0.45 })), 0, H * 0.22, 0); C.add(C.k.cone(0.08, 0.18, 0x3a8a5a, 8), 0, H * 0.3, 0); C.blob(0.12, 0xffffff, 1, 0.3, 1, 0, H * 0.25, 0); },
-  foldbed(C) { SLOT.bed(C); const { W, H, D, S } = C; for (let i = 0; i < 3; i++) C.box(W / 3 - 0.02, H + 0.5, 0.04, i % 2 ? S.fab : 0xf8f4ec, -W / 3 + i * W / 3, 0, -D / 2 - 0.02, (i - 1) * 0.12); },
-  mobile(C) { const { W, H, S } = C; C.rod(0.008, H * 0.4, S.wood2, 0, H, 0, 'y', 6); const m = C.named('animMobile'); m.position.y = H * 0.6; const bar = C.k.cyl(0.006, 0.006, W, S.wood2, 6); bar.rotation.z = Math.PI / 2; bar.position.x = W / 2; m.add(bar); for (const [x, c] of [[-W * 0.4, S.acc], [W * 0.4, 0x7ab8d8], [0, 0xffd23f]]) { const s = C.k.cone(0.09, 0.16, c, 3); s.position.set(x, -0.35, 0); m.add(s); const str = C.k.cyl(0.003, 0.003, 0.2, 0xffffff, 4); str.position.set(x, -0.2, 0); m.add(str); } },
+  foldbed:C=>shop.folding(C,SLOT.bed),
+  mobile:shop.mobile,
   sunmirror(C) { const { W, H, D, S } = C; C.cyl(W * 0.4, W * 0.45, 0.12, S.wood2, 0, 0, 0, 16); C.cyl(0.04, 0.04, H * 0.45, S.metal, 0, 0.12, 0, 8); const disc = C.add(C.k.cyl(W * 0.45, W * 0.45, 0.06, S.metal, 24), 0, H * 0.72, 0.03, 0, Math.PI / 2 - 0.3, 0); disc.geometry.translate(0, -0.03, 0); const gl = C.named('glowMirror'); const m2 = C.add(C.k.cyl(W * 0.38, W * 0.38, 0.065, C.glow(0xfff4c0), 24), 0, H * 0.72, 0.035, 0, Math.PI / 2 - 0.3, 0, gl); m2.geometry.translate(0, -0.0325, 0); C.motif(0, H * 0.3, W * 0.2, 0.12); },
   sarcophagus(C) { const { W, H, D, S } = C; C.box(W, H, D, S.metal, 0, 0, 0); C.box(W - 0.08, H - 0.1, 0.04, S.fab, 0, 0.05, D / 2); C.blob(W * 0.28, 0xe8c890, 1, 1.2, 0.3, 0, H * 0.72, D / 2 + 0.02); for (let i = 0; i < 4; i++) C.sharp(W - 0.12, 0.04, 0.05, S.metal, 0, H * 0.2 + i * 0.12, D / 2 + 0.01); C.motif(0, H * 0.55, D / 2 + 0.05, 0.14); },
   playmat(C) { const { W, D } = C; C.sharp(W, 0.02, D, 0x5a5a6a, 0, 0, 0).castShadow = false; C.sharp(W, 0.022, 0.3, 0x3a3a3a, 0, 0, 0).castShadow = false; for (let x = -W / 2 + 0.15; x < W / 2; x += 0.3) C.sharp(0.12, 0.024, 0.03, 0xffffff, x, 0, 0).castShadow = false; const cols = [0xe84a4a, 0x3a8ae8, 0xffd23f, 0x4ac86a]; for (let i = 0; i < 5; i++) { const h = 0.08 + (i % 3) * 0.06; C.box(0.18, h, 0.18, cols[i % 4], -W / 2 + 0.3 + i * (W - 0.6) / 4, 0.02, (i % 2 ? 1 : -1) * D * 0.3); } },
@@ -234,39 +185,39 @@ const SIG = {
   carousel(C) { const { W, H, D, S } = C; C.cyl(0.5, 0.55, 0.12, S.metal, 0, 0, 0, 20); C.cyl(0.03, 0.03, H - 0.12, 0xe8c040, 0, 0.12, 0, 10); const hz = C.named('animRide'); hz.position.y = 0.7; const body = C.k.blob(0.22, 0xffffff, undefined, 0.8, 0.9, 1.6); body.position.y = -0.1; hz.add(body); const nk = C.k.blob(0.1, 0xffffff, undefined, 0.8, 1.6, 0.9); nk.position.set(0, 0.2, 0.3); hz.add(nk); const hd = C.k.blob(0.1, 0xffffff, undefined, 0.8, 0.9, 1.5); hd.position.set(0, 0.42, 0.4); hz.add(hd); const mane = C.k.blob(0.06, S.acc, undefined, 0.6, 2, 0.8); mane.position.set(0, 0.32, 0.22); hz.add(mane); const sad = C.k.roundedBox(0.3, 0.06, 0.3, 0.02, S.acc); sad.position.y = 0.26; hz.add(sad); C.add(C.k.cone(0.4, 0.3, S.fab, 12), 0, H - 0.3, 0); C.motif(0, 0.06, 0.52, 0.1); },
   fortune(C) { const { W, H, D, S } = C; C.box(W, H * 0.5, D, S.wood2, 0, 0, 0); C.box(W, 0.1, D, 0xe8c040, 0, H - 0.1, 0); for (const sx of [-1, 1]) C.cyl(0.04, 0.04, H * 0.5, 0xe8c040, sx * (W / 2 - 0.05), H * 0.5, D / 2 - 0.05, 8); C.sharp(W - 0.04, H * 0.5, 0.02, 0x3a1a3a, 0, H * 0.5, -D / 2 + 0.02); const gl = C.named('glowBall'); C.sph(0.15, C.k.mat(0xc8a0ff, { transparent: true, opacity: 0.75, emissive: 0x6a3aaa }), 0, H * 0.5 + 0.3, 0, gl); C.cyl(0.1, 0.12, 0.06, 0xe8c040, 0, H * 0.5, 0, 12); C.blob(0.16, S.fab, 1, 1.1, 0.8, 0, H * 0.62, -D * 0.25); C.motif(0, H * 0.3, D / 2 + 0.01, 0.16); },
   cloudbed(C) { const { W, H, D, S } = C; C.legs(W, D, 0.18, 0.12, S.metal); for (let i = 0; i < 5; i++) C.blob(W * 0.3, 0xffffff, 1.1, 0.55, 1, -W * 0.3 + (i % 3) * W * 0.3, 0.16 + (i > 2 ? 0.08 : 0), -D * 0.3 + Math.floor(i / 3) * D * 0.5 + (i % 2) * 0.1); C.cushion(W - 0.2, 0.12, D * 0.55, S.fab, 0, 0.42, D * 0.15); C.add(C.k.cloud(0.4, 0xffffff), 0, H - 0.45, -D / 2 + 0.1); C.motif(0, H * 0.6, -D / 2 + 0.3, 0.14); },
-  telescope(C) { const { W, H, S } = C; for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; const l = C.add(C.k.cyl(0.02, 0.025, H * 0.6, S.wood2, 8), Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2); l.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3); } const t = C.named('animScope'); t.position.y = H * 0.6; const tube = C.k.cyl(0.07, 0.09, 0.8, S.metal, 14); tube.rotation.x = -1.0; tube.position.z = -0.1; t.add(tube); const ey = C.k.cyl(0.03, 0.03, 0.1, 0x3a3a3a, 8); ey.rotation.x = -1.0; ey.position.set(0, -0.05, 0.12); t.add(ey); },
+  telescope:shop.telescope,
 };
 
 // ------------------------------------------------------------------ base builders (80 base pieces; slot builders cover some)
 const BASE = {
   bunk(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) for (const sz of [-1, 1]) C.box(0.07, H, 0.07, S.wood2, sx * (W / 2 - 0.035), 0, sz * (D / 2 - 0.035)); for (const y of [0.25, H * 0.55]) { C.box(W, 0.1, D, S.wood, 0, y, 0); C.cushion(W - 0.1, 0.14, D - 0.1, 0xf8f6f0, 0, y + 0.1, 0); C.cushion(W - 0.08, 0.08, D * 0.6, y < 0.5 ? S.fab : S.acc, 0, y + 0.22, D * 0.18); C.cushion(W * 0.6, 0.1, 0.28, 0xffffff, 0, y + 0.22, -D / 2 + 0.25); } for (let i = 0; i < 4; i++) C.sharp(0.36, 0.04, 0.04, S.wood2, W / 2 - 0.25, 0.4 + i * (H * 0.55 - 0.3) / 3, D / 2 + 0.02); C.box(W, 0.18, 0.05, S.wood, 0, H - 0.18, D / 2 - 0.03); },
-  cot(C) { const { W, H, D, S } = C; for (const sz of [-1, 0, 1]) { const x1 = C.add(C.k.cyl(0.015, 0.015, H * 1.3, S.metal, 6), 0, 0, sz * (D / 2 - 0.1)); x1.rotation.z = 1.0; const x2 = C.add(C.k.cyl(0.015, 0.015, H * 1.3, S.metal, 6), 0, 0, sz * (D / 2 - 0.1)); x2.rotation.z = -1.0; } C.box(W, 0.06, D, 0x6a8a4a, 0, H - 0.06, 0); C.cushion(W * 0.6, 0.1, 0.3, 0xf2ead8, 0, H, -D / 2 + 0.25); C.cushion(W - 0.06, 0.06, D * 0.5, 0x8aa86a, 0, H, D * 0.15); },
+  cot:shop.cot,
   sofa: SLOT.sofa, bed: SLOT.bed, table: SLOT.table, desk: SLOT.desk, shelf: SLOT.shelf, wardrobe: SLOT.wardrobe, chest: SLOT.chest, stove: SLOT.stove, lamp: SLOT.lamp, clock: SLOT.clock,
   armchair(C) { const { W, H, D, S } = C; C.box(W, 0.3, D, S.fab, 0, 0.1, 0); C.legs(W, D, 0.12, 0.08); for (const sx of [-1, 1]) C.cushion(0.18, 0.62, D, S.fab, sx * (W / 2 - 0.09), 0.1, 0); C.cushion(W - 0.36, H - 0.12, 0.2, S.fab, 0, 0.1, -D / 2 + 0.1); C.cushion(W - 0.4, 0.14, D - 0.3, S.fab2, 0, 0.4, 0.06); C.cushion(0.3, 0.26, 0.1, S.acc, 0, 0.5, -D / 2 + 0.26); },
   beanbag(C) { const { W, H, S } = C; C.blob(W / 2, S.fab, 1, (H / W) * 1.1, 1, 0, 0, 0); C.blob(W * 0.3, S.fab, 1, 0.7, 0.8, 0, H * 0.55, -W * 0.18); C.sharp(0.02, 0.02, 0.02, S.acc, 0, H * 0.9, 0); },
   stool(C) { const { W, H, S } = C; C.cyl(W / 2, W / 2, 0.06, S.wood, 0, H - 0.06, 0, 18); C.cyl(W / 2 - 0.04, W / 2 - 0.04, 0.04, S.fab, 0, H, 0, 18); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; const l = C.add(C.k.cyl(0.02, 0.028, H - 0.04, S.wood2, 8), Math.cos(a) * W * 0.3, 0, Math.sin(a) * W * 0.3); l.rotation.set(-Math.sin(a) * 0.1, 0, Math.cos(a) * 0.1); } const r = C.add(C.k.torus(W * 0.28, 0.012, S.wood2), 0, H * 0.35, 0, 0, Math.PI / 2, 0); r.geometry.translate(0, -(W * 0.28 + 0.012), 0); },
   bench(C) { const { W, H, D, S } = C; C.box(W, 0.06, D, S.wood, 0, H - 0.06, 0); for (const sx of [-1, 1]) C.box(0.06, H - 0.06, D - 0.06, S.wood2, sx * (W / 2 - 0.12), 0, 0); C.sharp(W - 0.3, 0.05, 0.04, S.wood2, 0, H * 0.3, 0); },
-  roundtable(C) { const { W, H, S } = C; C.cyl(W / 2, W / 2, 0.05, S.wood, 0, H - 0.05, 0, 28); C.cyl(W / 2 - 0.05, W / 2 - 0.05, 0.05, S.wood2, 0, H - 0.1, 0, 28); C.cyl(0.05, 0.06, H - 0.1, S.wood2, 0, 0.05, 0, 12); C.cyl(W * 0.25, W * 0.3, 0.05, S.wood2, 0, 0, 0, 18); C.cyl(0.06, 0.05, 0.12, 0xf2f2f2, 0, H, 0, 12); C.blob(0.06, 0xff6a8a, 1, 1, 1, 0, H + 0.12, 0); },
-  dresser(C) { const { W, H, D, S } = C; C.box(W, H - 0.06, D, S.wood, 0, 0.06, 0); C.legs(W, D, 0.08, 0.05); C.box(W + 0.04, 0.04, D + 0.03, S.wood2, 0, H - 0.04, 0); for (let r = 0; r < 3; r++) for (const sx of [-1, 1]) { const y = 0.12 + r * (H - 0.2) / 3; C.sharp(W / 2 - 0.06, (H - 0.2) / 3 - 0.04, 0.02, S.wood2, sx * W / 4, y, D / 2); C.sph(0.02, S.metal, sx * W / 4, y + (H - 0.2) / 6 - 0.04, D / 2 + 0.02); } C.add(C.k.roundedBox(0.3, 0.4, 0.03, 0.02, C.k.mat(0xcfeaff, { emissive: 0x2a3a4a })), -W * 0.2, H, -D / 2 + 0.06); },
+  roundtable:shop.roundtable,
+  dresser:shop.dresser,
   coatstand(C) { const { H, S } = C; C.cyl(0.2, 0.22, 0.04, S.wood2, 0, 0, 0, 16); C.cyl(0.025, 0.03, H - 0.06, S.wood, 0, 0.04, 0, 10); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; const p = C.add(C.k.cyl(0.012, 0.012, 0.2, S.wood2, 6), Math.cos(a) * 0.06, H - 0.3, Math.sin(a) * 0.06); p.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); } C.blob(0.14, S.fab, 0.8, 1.6, 0.5, 0.1, H - 0.75, 0); C.sph(0.05, S.wood2, 0, H + 0.02, 0); C.add(C.k.cyl(0.13, 0.09, 0.08, S.acc, 14), -0.08, H - 0.2, 0.04); },
   fridge(C) { const { W, H, D, S } = C; C.box(W, H, D, 0xf2f2f2, 0, 0, 0); C.sharp(W - 0.04, 0.02, 0.02, 0xc8c8c8, 0, H * 0.62, D / 2); for (const y of [H * 0.4, H * 0.78]) C.rod(0.014, 0.25, S.metal, W / 2 - 0.08, y + 0.12, D / 2 + 0.03, 'y', 8); C.sharp(0.1, 0.1, 0.01, S.acc, -W * 0.2, H * 0.75, D / 2 + 0.01); C.sharp(0.08, 0.12, 0.01, 0xffd23f, -W * 0.05, H * 0.8, D / 2 + 0.01); },
-  sink(C) { const { W, H, D, S } = C; BASE.counter(C); C.sharp(W * 0.5, 0.02, D * 0.6, 0x9aa8b8, 0, H, 0); const t = C.add(C.k.cyl(0.015, 0.015, 0.22, S.metal, 8), 0, H, -D / 2 + 0.08); const sp = C.rod(0.012, 0.14, S.metal, 0, H + 0.22, -D / 2 + 0.08, 'z', 8); },
-  counter(C) { const { W, H, D, S } = C; C.box(W, H - 0.05, D - 0.02, S.wood, 0, 0, -0.01); C.sharp(W + 0.02, 0.05, D + 0.02, 0xe8e4dc, 0, H - 0.05, 0); C.sharp(W - 0.06, 0.06, 0.02, 0x3a3a3a, 0, 0, D / 2 - 0.03); for (const sx of [-1, 1]) { C.sharp(W / 2 - 0.05, H - 0.2, 0.02, S.wood2, sx * W / 4, 0.08, D / 2 - 0.01); C.sph(0.018, S.metal, sx * 0.06, H * 0.7, D / 2 + 0.01); } },
-  island(C) { BASE.counter(C); const { W, H, D, S } = C; for (const sx of [-1, 1]) { C.cyl(0.15, 0.15, 0.05, S.fab, sx * W * 0.3, 0.66, D / 2 + 0.3, 14); C.cyl(0.02, 0.02, 0.66, S.metal, sx * W * 0.3, 0, D / 2 + 0.3, 8); } C.blob(0.12, 0xffa03a, 1, 0.8, 1, -W * 0.2, H, 0); C.blob(0.06, 0xe83a3a, 1, 1, 1, W * 0.1, H, 0.05); },
+  sink:shop.sink,
+  counter:shop.counter,
+  island:shop.island,
   kettle(C) { const { W, H, S } = C; C.blob(W * 0.4, S.acc, 1, (H / W) * 0.9, 1, 0, 0, 0); C.cyl(0.03, 0.03, 0.03, 0x2a2a2a, 0, H * 0.82, 0, 8); const sp = C.add(C.k.cyl(0.015, 0.03, 0.14, S.acc, 8), W * 0.32, H * 0.3, 0, 0, 0, -0.8); const h = C.add(C.k.torus(0.07, 0.012, 0x2a2a2a), 0, H * 0.72, 0, 0, 0, 0); },
   toaster(C) { const { W, H, D, S } = C; C.box(W, H, D, S.metal, 0, 0, 0); for (const sx of [-1, 1]) C.sharp(W * 0.32, 0.01, D * 0.25, 0x2a2a2a, sx * W * 0.2, H, 0); const t = C.named('animToast'); C.box(W * 0.28, 0.12, D * 0.2, 0xe8b070, -W * 0.2, H - 0.06, 0, 0, t); C.sharp(0.03, 0.06, 0.02, 0x2a2a2a, W / 2 - 0.03, H * 0.6, 0); },
   bathtub(C) { const { W, H, D, S } = C; C.box(W, H, D, 0xffffff, 0, 0.08, 0); C.sharp(W - 0.14, 0.02, D - 0.14, C.k.mat(0x9ad8f0, { emissive: 0x1a4a5a }), 0, H + 0.065, 0); C.legs(W, D, 0.1, 0.12, S.metal); C.rod(0.015, 0.18, S.metal, -W / 2 + 0.1, H + 0.08, 0, 'y', 8); for (let i = 0; i < 5; i++) C.sph(0.04 + (i % 2) * 0.02, 0xffffff, -W * 0.2 + i * 0.12, H + 0.14, (i % 2) * 0.1 - 0.05); C.blob(0.06, 0xffd23f, 1, 0.8, 1.3, W * 0.25, H + 0.08, 0.05); },
   shower(C) { const { W, H, D, S } = C; C.box(W, 0.1, D, 0xe8eef2, 0, 0, 0); for (const sx of [-1, 1]) C.cyl(0.02, 0.02, H - 0.1, S.metal, sx * (W / 2 - 0.03), 0.1, D / 2 - 0.03, 8); C.sharp(W, 0.04, 0.04, S.metal, 0, H - 0.04, D / 2 - 0.03); C.sharp(W - 0.06, H - 0.12, 0.02, C.k.mat(0xbfe6ff, { transparent: true, opacity: 0.4 }), 0, 0.1, -D / 2 + 0.02); C.cyl(0.02, 0.02, H - 0.2, S.metal, 0, 0.1, -D / 2 + 0.06, 8); const hd = C.add(C.k.cyl(0.1, 0.06, 0.05, S.metal, 14), 0, H - 0.15, -D / 2 + 0.2); C.add(C.k.cyl(0.015, 0.015, 0.18, S.metal, 8), 0, H - 0.12, -D / 2 + 0.12).rotation.x = Math.PI / 2; C.cushion(W * 0.45, H * 0.8, 0.03, S.fab, -W * 0.25, 0.15, D / 2 - 0.05); },
-  basin(C) { const { W, H, D, S } = C; C.cyl(0.08, 0.12, H - 0.15, 0xf2f2f2, 0, 0, -0.05, 14); const b = C.add(C.k.blob(W / 2, 0xffffff, undefined, 1, 0.35, D / W), 0, H - 0.2, 0); C.sharp(W * 0.6, 0.01, D * 0.5, C.k.mat(0x9ad8f0, { emissive: 0x1a4a5a }), 0, H - 0.02, 0.02); C.rod(0.012, 0.12, S.metal, 0, H + 0.08, -D / 2 + 0.06, 'y', 8); C.add(C.k.roundedBox(W * 0.7, W * 0.8, 0.03, 0.02, C.k.mat(0xcfeaff, { emissive: 0x2a3a4a })), 0, H + 0.25, -D / 2); },
+  basin:shop.basin,
   laundry(C) { const { W, H, S } = C; C.cyl(W / 2, W / 2 - 0.05, H, 0xd8c08a, 0, 0, 0, 16); for (let i = 1; i < 5; i++) { const r = C.add(C.k.torus(W / 2 - 0.05 + i * 0.012, 0.01, 0xb89a68), 0, (i * H) / 5, 0, 0, Math.PI / 2, 0); r.geometry.translate(0, -(W / 2 - 0.05 + i * 0.012 + 0.01), 0); } C.blob(0.15, S.fab, 1.2, 0.6, 1, 0, H - 0.05, 0); C.blob(0.1, S.acc, 1, 0.8, 1, 0.08, H, 0.06); },
-  towelrail(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) { C.cyl(0.02, 0.02, H, S.metal, sx * (W / 2 - 0.03), 0, 0, 8); C.cyl(0.08, 0.08, 0.02, S.metal, sx * (W / 2 - 0.03), 0, 0, 12); } for (const y of [H * 0.55, H - 0.04]) C.rod(0.015, W - 0.06, S.metal, W / 2 - 0.03, y, 0, 'x', 8); C.box(W * 0.55, H * 0.45, 0.05, S.fab, 0, H * 0.5, 0.02); C.sharp(W * 0.55, 0.03, 0.06, S.fab2, 0, H * 0.58, 0.02); },
-  ceilinglamp(C) { const { H, S } = C; C.cyl(0.08, 0.08, 0.04, S.metal, 0, H - 0.04, 0, 12); C.rod(0.006, H * 0.6, 0x2a2a2a, 0, H - 0.04, 0, 'y', 6); const sh = C.add(C.k.cone(0.28, 0.24, S.fab2, 20, { side: THREE.DoubleSide }), 0, H * 0.28, 0); const gl = C.named('glowLamp'); C.sph(0.08, C.glow(), 0, H * 0.32, 0, gl); },
+  towelrail:shop.towelrail,
+  ceilinglamp:shop.floorLight,
   fairylights(C) { const { W, H, D } = C; const z = -D / 2 + 0.03; const n = Math.max(6, Math.round(W / 0.16)); const gl = C.named('glowLamp'); const cols = [0xffd23f, 0xff6a8a, 0x5af0ff, 0x7aff5a]; for (let i = 0; i < n; i++) { const t = i / (n - 1); const x = -W / 2 + t * W; const y = H - 0.05 - Math.sin(t * Math.PI) * H * 0.6; C.sph(0.025, C.glow(cols[i % 4]), x, y, z, gl); if (i < n - 1) { const x2 = -W / 2 + ((i + 1) / (n - 1)) * W; const y2 = H - 0.05 - Math.sin(((i + 1) / (n - 1)) * Math.PI) * H * 0.6; const l = Math.hypot(x2 - x, y2 - y); const w = C.add(C.k.cyl(0.004, 0.004, l, 0x2a3a2a, 4), x, y, z); w.rotation.z = -Math.atan2(x2 - x, y2 - y); } } },
   candle(C) { const { W, S } = C; C.cyl(W * 0.45, W * 0.5, 0.03, S.metal, 0, 0, 0, 14); const gl = C.named('glowLamp'); [[0, 0.2], [-0.07, 0.14], [0.07, 0.11]].forEach(([x, h], i) => { C.cyl(0.025, 0.025, h, 0xf8f0e0, x, 0.03, (i % 2) * 0.03, 10); C.add(C.k.cone(0.015, 0.05, C.glow(0xffb040), 6), x, 0.03 + h + 0.01, (i % 2) * 0.03, 0, 0, 0, gl); }); },
   lantern(C) { const { W, H, S } = C; C.cyl(W * 0.4, W * 0.45, 0.04, S.metal, 0, 0, 0, 8); C.add(C.k.cyl(W * 0.3, W * 0.3, H * 0.55, C.k.mat(0xffe6a0, { transparent: true, opacity: 0.55, emissive: 0x6a4a10 }), 8), 0, 0.04, 0); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; C.cyl(0.008, 0.008, H * 0.55, S.metal, Math.cos(a) * W * 0.3, 0.04, Math.sin(a) * W * 0.3, 6); } C.add(C.k.cone(W * 0.42, H * 0.2, S.metal, 8), 0, H * 0.59, 0); const h = C.add(C.k.torus(0.04, 0.008, S.metal), 0, H * 0.78, 0); const gl = C.named('glowLamp'); C.sph(0.04, C.glow(0xffb040), 0, H * 0.32, 0, gl); },
   desklamp(C) { const { H, S } = C; C.cyl(0.1, 0.12, 0.03, S.acc, 0, 0, 0, 14); const a1 = C.add(C.k.cyl(0.012, 0.012, H * 0.55, S.metal, 6), 0, 0.03, 0); a1.rotation.z = 0.3; const a2 = C.add(C.k.cyl(0.012, 0.012, H * 0.45, S.metal, 6), -H * 0.16, H * 0.55, 0); a2.rotation.z = -1.1; const sh = C.add(C.k.cone(0.09, 0.12, S.acc, 14, { side: THREE.DoubleSide }), 0.06, H * 0.62, 0, 0, 0, 2.4); const gl = C.named('glowLamp'); C.sph(0.035, C.glow(), 0.08, H * 0.6, 0, gl); },
   nightlight(C) { const { W, H, S } = C; C.cyl(W * 0.4, W * 0.45, 0.04, S.wood2, 0, 0, 0, 14); const gl = C.named('glowLamp'); C.add(C.k.blob(W * 0.35, C.k.mat(0xfff4c8, { emissive: 0xffd880, emissiveIntensity: 0.8 }), undefined, 1, 1.1, 1), 0, 0.04, 0, 0, 0, 0, gl); C.add(C.k.cone(0.03, 0.06, 0xffd23f, 5), 0.06, H * 0.8, 0.03); },
-  discoball(C) { const { W, H, S } = C; C.rod(0.006, H * 0.4, 0x2a2a2a, 0, H, 0, 'y', 6); const b = C.named('animDisco'); b.position.y = H * 0.32; const ball = C.k.mesh(new THREE.IcosahedronGeometry(W * 0.4, 1), C.k.mat(0xd8dce8, { emissive: 0x3a3a4a })); ball.material.flatShading = true; b.add(ball); },
+  discoball:shop.floorLight,
   fishtank(C) { const { W, H, D, S } = C; C.box(W, 0.06, D, S.wood2, 0, 0, 0); C.add(C.k.roundedBox(W - 0.03, H - 0.1, D - 0.03, 0.01, C.k.mat(0x6ac8e8, { transparent: true, opacity: 0.4, emissive: 0x1a4a6a })), 0, 0.06, 0); C.sharp(W - 0.05, 0.04, D - 0.05, 0xe8d8a8, 0, 0.06, 0); C.box(W, 0.04, D, S.wood2, 0, H - 0.04, 0); C.blob(0.05, 0x3aa85a, 0.4, 3 * (H / 1), 0.4, -W * 0.3, 0.1, -D * 0.15); C.blob(0.04, 0x8a9aa8, 1.3, 0.6, 1, W * 0.25, 0.1, 0); C.named('animTank').position.set(0, H * 0.5, 0); },
   fishbowl(C) { const { W, H, S } = C; const r = Math.min(W, H) * 0.5; // a round goldfish bowl with a flared rim, gravel and a weed
     C.cyl(r * 0.45, r * 0.5, 0.03, S.wood2, 0, 0, 0, 16); C.add(C.k.mesh(new C.k.THREE.SphereGeometry(r, 20, 14, 0, Math.PI * 2, 0.55, Math.PI - 0.95).translate(0, r * 0.84, 0), C.k.mat(0x6ac8e8, { transparent: true, opacity: 0.4, emissive: 0x1a4a6a })), 0, 0.02, 0);
@@ -281,37 +232,37 @@ const BASE = {
   stickerboard(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.02; C.box(W, H, 0.04, 0xc8a070, 0, 0, z); C.sharp(W - 0.08, H - 0.08, 0.02, 0xe8d0a0, 0, 0.04, z + 0.02); const cols = [0xff4fa0, 0x5af0ff, 0xffd23f, 0x7aff5a, 0xff8a3a]; for (let i = 0; i < 8; i++) { const x = -W / 2 + 0.16 + (i % 4) * (W - 0.3) / 3, y = 0.16 + Math.floor(i / 4) * (H - 0.3); const s = C.add(C.k.cyl(0.06, 0.06, 0.01, cols[i % 5], i % 2 ? 5 : 12), x, y + 0.06, z + 0.035); s.rotation.x = Math.PI / 2; } },
   photoframe(C) { const { W, H, D, S } = C; const f = C.add(C.k.roundedBox(W, H, 0.03, 0.01, S.wood2), 0, 0, 0); f.rotation.x = -0.2; const p = C.add(C.k.box(W * 0.75, H * 0.7, 0.01, 0x8ac8e8), 0, H * 0.13, 0.02); p.rotation.x = -0.2; const p2 = C.add(C.k.blob(W * 0.15, 0xffd9b3, undefined, 1, 1.2, 0.3), 0, H * 0.3, 0.035); C.sharp(0.02, H * 0.6, 0.15, S.wood2, 0, 0, -0.08); },
   easel(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) { const l = C.add(C.k.cyl(0.02, 0.025, H, S.wood, 6), sx * W * 0.3, 0, D * 0.15); l.rotation.z = sx * 0.15; l.rotation.x = -0.1; } const b = C.add(C.k.cyl(0.02, 0.025, H, S.wood, 6), 0, 0, -D * 0.3); b.rotation.x = 0.3; C.sharp(W * 0.8, 0.04, 0.1, S.wood, 0, H * 0.4, D * 0.18); const cv = C.add(C.k.roundedBox(W * 0.75, H * 0.45, 0.03, 0.01, 0xf8f6f0), 0, H * 0.43, D * 0.15); cv.rotation.x = -0.12; C.add(C.k.blob(W * 0.15, S.acc, undefined, 1.4, 1, 0.2), -W * 0.1, H * 0.6, D * 0.17).rotation.x = -0.12; C.add(C.k.blob(W * 0.1, 0x3aa85a, undefined, 1.6, 0.8, 0.2), W * 0.12, H * 0.5, D * 0.17).rotation.x = -0.12; },
-  mannequin(C) { const { W, H, S } = C; C.cyl(W * 0.35, W * 0.4, 0.05, S.wood2, 0, 0, 0, 16); C.cyl(0.02, 0.02, H * 0.45, S.wood2, 0, 0.05, 0, 8); C.blob(0.2, S.fab, 1, 1.4, 0.75, 0, H * 0.45, 0); C.blob(0.14, S.fab, 1.3, 0.9, 0.9, 0, H * 0.4, 0); C.cyl(0.04, 0.05, 0.12, 0xe8d8c0, 0, H * 0.82, 0, 10); C.sph(0.1, 0xe8d8c0, 0, H, 0); C.sharp(0.36, 0.06, 0.02, S.acc, 0, H * 0.75, 0.12); },
-  globe(C) { const { W, H, S } = C; C.cyl(W * 0.35, W * 0.4, 0.05, S.wood2, 0, 0, 0, 16); C.cyl(0.025, 0.03, H * 0.4, S.wood2, 0, 0.05, 0, 8); const ring = C.add(C.k.torus(W * 0.42, 0.015, S.metal), 0, H * 0.45, 0, Math.PI / 2, 0.4); const gb = C.named('animGlobe'); gb.position.y = H * 0.45 + W * 0.42; const s = C.k.sphere(W * 0.38, 0x3a8ae8); s.position.y = -W * 0.38; gb.add(s); for (let i = 0; i < 4; i++) { const l = C.k.blob(W * 0.12, 0x5ac85a, undefined, 1.2, 0.9, 0.5); const a = i * 1.6; l.position.set(Math.cos(a) * W * 0.33, -W * 0.38 + Math.sin(i) * W * 0.15, Math.sin(a) * W * 0.33); l.lookAt(0, l.position.y, 0); gb.add(l); } },
-  toychest(C) { SLOT.chest(C); const { W, H, D } = C; C.sph(0.08, 0xe84a4a, -W * 0.25, H + 0.08, 0); C.box(0.12, 0.12, 0.12, 0x3a8ae8, W * 0.2, H, 0); },
+  mannequin:shop.mannequin,
+  globe:shop.globe,
+  toychest:shop.chest,
   gametable(C) { const { W, H, D, S } = C; C.box(W, 0.06, D, S.wood, 0, H - 0.06, 0); C.sharp(W - 0.1, 0.01, D - 0.1, 0x2a8a4a, 0, H, 0); C.cyl(0.08, 0.1, H - 0.06, S.wood2, 0, 0, 0, 12); C.cyl(W * 0.3, W * 0.35, 0.05, S.wood2, 0, 0, 0, 16); for (let i = 0; i < 4; i++) C.sharp(0.12, 0.012, 0.17, i % 2 ? 0xffffff : 0xe84a4a, -0.3 + i * 0.2, H + 0.01, (i % 2) * 0.2 - 0.1, i * 0.3); },
-  rockinghorse(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) { const r = C.add(C.k.torus(D * 0.6, 0.025, S.wood2), sx * W * 0.35, -D * 0.6 * 0.55, 0, Math.PI / 2); r.scale.y = 0.6; } const hz = C.named('animRide'); hz.position.y = 0.3; const body = C.k.blob(0.2, S.wood, undefined, 0.8, 0.85, 1.7); hz.add(body); const nk = C.k.blob(0.09, S.wood, undefined, 0.8, 1.6, 0.9); nk.position.set(0, 0.25, 0.3); hz.add(nk); const hd = C.k.blob(0.09, S.wood, undefined, 0.8, 0.9, 1.5); hd.position.set(0, 0.48, 0.38); hz.add(hd); const mn = C.k.blob(0.05, S.fab, undefined, 0.6, 2, 0.8); mn.position.set(0, 0.36, 0.2); hz.add(mn); const sd = C.k.roundedBox(0.28, 0.05, 0.3, 0.02, S.acc); sd.position.y = 0.32; hz.add(sd); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = C.k.cyl(0.025, 0.025, 0.25, S.wood2, 6); l.position.set(sx * 0.1, -0.2, sz * 0.25); hz.add(l); } },
-  trampoline(C) { const { W, H, S } = C; for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; C.cyl(0.025, 0.025, H - 0.05, S.metal, Math.cos(a) * W * 0.44, 0, Math.sin(a) * W * 0.44, 8); } const r = C.add(C.k.torus(W * 0.46, 0.06, 0x3a8ae8), 0, H - 0.06, 0, 0, Math.PI / 2, 0); r.geometry.translate(0, -(W * 0.46 + 0.06), 0); r.position.y = H - 0.03; const m = C.named('animPad'); m.position.y = H - 0.05; const mat = C.k.cyl(W * 0.4, W * 0.4, 0.02, 0x2a2a2a, 24); m.add(mat); C.cyl(W * 0.1, W * 0.1, 0.025, 0xffd23f, 0, H - 0.05, 0, 16); },
-  slide(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) { C.cyl(0.025, 0.025, H, S.metal, sx * (W / 2 - 0.04), 0, -D / 2 + 0.1, 8); C.cyl(0.025, 0.025, H + 0.3, S.metal, sx * (W / 2 - 0.04), 0, -D / 2 + 0.5, 8); } C.box(W, 0.06, 0.5, S.acc, 0, H, -D / 2 + 0.3); for (let i = 0; i < 4; i++) C.sharp(W - 0.1, 0.03, 0.05, S.metal, 0, 0.25 + i * (H - 0.3) / 3, -D / 2 + 0.1); const sl = C.add(C.k.roundedBox(W - 0.08, 0.05, Math.hypot(H, D - 0.5), 0.02, 0xffd23f), 0, H * 0.5, 0.25, 0, Math.atan2(H, D - 0.5), 0); sl.geometry.translate(0, -0.025, 0); for (const sx of [-1, 1]) { const rl = C.add(C.k.roundedBox(0.04, 0.12, Math.hypot(H, D - 0.5), 0.015, 0xffd23f), sx * (W / 2 - 0.06), H * 0.5, 0.25, 0, Math.atan2(H, D - 0.5), 0); rl.geometry.translate(0, -0.03, 0); } },
-  swingset(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = C.add(C.k.cyl(0.035, 0.04, H * 1.04, S.acc, 8), sx * (W / 2 - 0.1), 0, sz * D * 0.35); l.rotation.x = -sz * 0.32; } C.rod(0.045, W, S.metal, W / 2, H - 0.05, 0, 'x', 10); for (const sx of [-0.25, 0.25]) { for (const o of [-0.16, 0.16]) C.rod(0.008, H - 0.55, 0x5a5a5a, sx * W + o, H - 0.05, 0, 'y', 4); C.box(0.42, 0.05, 0.2, S.fab, sx * W, 0.5, 0); } },
+  rockinghorse:shop.horse,
+  trampoline(C) { const { W, H, S } = C; for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; C.cyl(0.025, 0.025, H - 0.05, S.metal, Math.cos(a) * W * 0.44, 0, Math.sin(a) * W * 0.44, 8); } const r = C.add(C.k.torus(W * 0.46, 0.06, 0x3a8ae8), 0, H - 0.06, 0, 0, Math.PI / 2, 0); r.geometry.translate(0, -(W * 0.46 + 0.06), 0); r.position.y = H - 0.03; const m = C.named('animPad'); m.position.y = H - 0.05; const mat = C.k.cyl(W * 0.4, W * 0.4, 0.02, 0x2a2a2a, 24); m.add(mat); C.cyl(W * 0.1, W * 0.1, 0.025, 0xffd23f, 0, 0, 0, 16,m); },
+  slide:shop.slide,
+  swingset:shop.swings,
   ballpit(C) { const { W, H, S } = C; C.box(W, H * 0.7, W, S.acc, 0, 0, 0); C.box(W - 0.12, H * 0.72, W - 0.12, 0x3a8ae8, 0, 0, 0); const cols = [0xe84a4a, 0xffd23f, 0x4ac86a, 0xff4fa0, 0xffffff, 0xff8a3a]; for (let i = 0; i < 22; i++) { const a = i * 2.39, r = Math.sqrt(i / 22) * (W / 2 - 0.15); C.sph(0.07, cols[i % 6], Math.cos(a) * r, H * 0.7 + 0.07 + (i % 3) * 0.04, Math.sin(a) * r); } },
   sandbox(C) { const { W, H, S } = C; for (const r of [0, 1, 2, 3]) C.box(r % 2 ? 0.12 : W, H, r % 2 ? W : 0.12, S.wood, r === 1 ? -W / 2 + 0.06 : r === 3 ? W / 2 - 0.06 : 0, 0, r === 0 ? -W / 2 + 0.06 : r === 2 ? W / 2 - 0.06 : 0); C.sharp(W - 0.2, H * 0.7, W - 0.2, 0xf2d898, 0, 0, 0); C.add(C.k.cone(0.15, 0.18, 0xe8c878, 10), -W * 0.2, H * 0.7, 0.1); C.cyl(0.08, 0.1, 0.12, 0xe84a4a, W * 0.2, H * 0.7, -0.1, 12); C.rod(0.01, 0.25, 0x3a8ae8, W * 0.25, H * 0.9, 0.2, 'x', 6); },
   dartboard(C) { const { W, H, D, S } = C; const z = -D / 2; const r = Math.min(W, H) / 2; const cols = [0x2a2a2a, 0xf2e8c8, 0xc83a3a, 0x2a8a4a]; for (let i = 0; i < 4; i++) { const d = C.add(C.k.cyl(r * (1 - i * 0.22), r * (1 - i * 0.22), 0.04 + i * 0.004, cols[i], 24), 0, r, z + 0.02, 0, Math.PI / 2, 0); d.geometry.translate(0, -0.02 - i * 0.003, 0); } C.sph(0.025, 0xc83a3a, 0, r + 0.02, z + 0.06); C.add(C.k.cyl(0.006, 0.006, 0.12, 0x3a8ae8, 6), r * 0.3, r * 1.2, z + 0.08).rotation.x = Math.PI / 2; },
   blocks(C) { const { W, H, S } = C; const cols = [0xe84a4a, 0x3a8ae8, 0xffd23f, 0x4ac86a, 0xff8a3a]; const B = [[-0.2, 0, -0.15], [0.12, 0, -0.1], [-0.05, 0, 0.18], [-0.1, 0.2, -0.05], [0.05, 0.4, -0.05]]; B.forEach(([x, y, z], i) => C.box(0.2, 0.2, 0.2, cols[i % 5], x * (W / 0.8), y, z * (W / 0.8), i * 0.3)); C.add(C.k.cone(0.12, 0.18, 0x8a4fc8, 4), 0.05, 0.6, -0.05, Math.PI / 4); },
-  workbench(C) { const { W, H, D, S } = C; C.box(W, 0.08, D, S.wood, 0, H - 0.08, 0); C.legs(W, D, H - 0.08, 0.08, S.wood2); C.sharp(W - 0.2, 0.04, D - 0.2, S.wood2, 0, 0.2, 0); C.box(W, 0.6, 0.05, S.wood2, 0, H, -D / 2 + 0.025); for (let i = 0; i < 3; i++) C.sharp(0.03, 0.2, 0.02, S.metal, -W * 0.3 + i * 0.25, H + 0.25, -D / 2 + 0.06); C.box(0.2, 0.12, 0.15, 0xc83a3a, W * 0.3, H, 0.05); C.add(C.k.cyl(0.02, 0.02, 0.3, S.wood2, 6), -W * 0.1, H + 0.02, 0.1).rotation.z = Math.PI / 2; C.box(0.08, 0.06, 0.12, S.metal, -W * 0.1 - 0.15, H, 0.1); },
-  shed(C) { const { W, H, D, S } = C; C.box(W, H * 0.72, D, S.wood, 0, 0, 0); for (let i = 0; i < 6; i++) C.sharp(0.02, H * 0.72, 0.02, S.wood2, -W / 2 + (i + 0.5) * W / 6, 0, D / 2 + 0.005); const r1 = C.add(C.k.roundedBox(W / 2 + 0.25, 0.08, D + 0.3, 0.02, S.acc), -W / 4 - 0.05, H * 0.72 + H * 0.12, 0, 0, 0, 0.5); const r2 = C.add(C.k.roundedBox(W / 2 + 0.25, 0.08, D + 0.3, 0.02, S.acc), W / 4 + 0.05, H * 0.72 + H * 0.12, 0, 0, 0, -0.5); C.add(C.k.wedge(D, H * 0.28, W, S.wood), 0, H * 0.72, 0, Math.PI / 2).scale.set(1, 1, 1); C.sharp(W * 0.4, H * 0.55, 0.03, S.wood2, 0, 0, D / 2 + 0.01); C.sph(0.03, S.metal, W * 0.12, H * 0.3, D / 2 + 0.04); },
+  workbench:shop.workbench,
+  shed:shop.shed,
   mailbox(C) { const { W, H, S } = C; C.box(0.08, H * 0.7, 0.08, S.wood2, 0, 0, 0); C.box(W, W * 0.6, W * 1.2, S.acc, 0, H * 0.7, 0); C.add(C.k.cyl(W / 2, W / 2, W * 1.2, S.acc, 16), 0, H * 0.7 + W * 0.6, 0, 0, Math.PI / 2, 0).geometry.translate(0, -W * 0.6, 0); C.sharp(0.03, 0.2, 0.06, 0xe83a3a, W / 2 + 0.015, H * 0.75, 0.05); C.sharp(0.1, 0.04, 0.04, 0xe83a3a, W / 2 + 0.06, H * 0.92, 0.05); },
   noticeboard(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.025; C.box(W, H, 0.04, S.wood2, 0, 0, z); C.sharp(W - 0.08, H - 0.08, 0.02, 0xc8a070, 0, 0.04, z + 0.02); const cols = [0xffffff, 0xfff4b0, 0xc8e8ff, 0xffd0e0]; for (let i = 0; i < 5; i++) { const p = C.add(C.k.box(0.22, 0.26, 0.01, cols[i % 4]), -W / 2 + 0.2 + (i % 3) * (W - 0.4) / 2, 0.12 + Math.floor(i / 3) * 0.32, z + 0.035); p.rotation.z = ((i * 37) % 7 - 3) * 0.04; C.sph(0.015, 0xe84a4a, p.position.x, p.position.y + 0.25, z + 0.05); } },
-  calendar(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.015; C.box(W, H, 0.02, 0xffffff, 0, 0, z); C.sharp(W, H * 0.25, 0.022, S.acc, 0, H * 0.75, z + 0.002); for (let i = 0; i < 20; i++) C.sharp(W * 0.1, H * 0.08, 0.024, i === 9 ? 0xe84a4a : 0xd8d8d8, -W * 0.36 + (i % 5) * W * 0.18, H * 0.08 + Math.floor(i / 5) * H * 0.15, z + 0.003); C.rod(0.008, W * 0.9, S.metal, W * 0.45, H, z + 0.01, 'x', 6); },
-  maptable(C) { BASE.table(C); const { W, H, D, S } = C; C.sharp(W * 0.8, 0.012, D * 0.7, 0xf2e2b8, 0, H, 0); C.blob(W * 0.15, 0x5ac85a, 1.4, 0.1, 1, -W * 0.15, H + 0.012, 0); C.blob(W * 0.1, 0x5ac85a, 1.2, 0.1, 1, W * 0.2, H + 0.012, D * 0.1); C.add(C.k.cone(0.02, 0.12, 0xe84a4a, 6), W * 0.1, H + 0.01, -D * 0.1); },
+  calendar(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.015; C.box(W, H, 0.02, 0xffffff, 0, 0, z); C.sharp(W, H * 0.25, 0.022, S.acc, 0, H * 0.75, z + 0.002); for (let i = 0; i < 20; i++) C.sharp(W * 0.1, H * 0.08, 0.024, i === 9 ? 0xe84a4a : 0xd8d8d8, -W * 0.36 + (i % 5) * W * 0.18, H * 0.08 + Math.floor(i / 5) * H * 0.15, z + 0.003); C.rod(0.008, W * 0.9, S.metal, 0, H-.009, z + 0.01, 'x', 6); },
+  maptable:C=>shop.mapdesk(C,woodwork.table),
   diary(C) { const { W, H, D, S } = C; C.box(W, H * 0.6, D, S.acc, 0, 0, 0); C.sharp(W - 0.03, H * 0.5, D - 0.02, 0xf8f4e8, 0.01, 0.01, 0); C.sharp(0.02, H * 0.62, D, S.wood2, -W / 2 + 0.01, 0, 0); C.add(C.k.cyl(0.006, 0.006, 0.18, 0x2a2a2a, 6), W * 0.25, H * 0.65, 0).rotation.z = Math.PI / 2 - 0.3; },
   doorbell(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.02; C.box(W, H, 0.04, S.metal, 0, 0, z); C.add(C.k.cyl(W * 0.25, W * 0.25, 0.03, C.glow(0xffd23f), 12), 0, H * 0.5, z + 0.03, 0, Math.PI / 2, 0); },
   safe(C) { const { W, H, D, S } = C; C.box(W, H, D, 0x4a5058, 0, 0, 0); C.sharp(W - 0.1, H - 0.1, 0.02, 0x5a6068, 0, 0.05, D / 2); const dial = C.add(C.k.cyl(0.08, 0.08, 0.04, S.metal, 18), 0, H * 0.55, D / 2 + 0.02, 0, Math.PI / 2, 0); C.rod(0.015, 0.16, S.metal, W * 0.2, H * 0.4, D / 2 + 0.04, 'y', 8); for (const sx of [-1, 1]) C.sharp(0.04, 0.1, 0.03, S.metal, -W / 2 + 0.04, H * (sx > 0 ? 0.75 : 0.2), D / 2 + 0.01); },
   fence(C) { const { W, H, D, S } = C; const n = Math.max(3, Math.round(W / 0.25)); for (let i = 0; i < n; i++) { const x = -W / 2 + (i + 0.5) * W / n; C.box(0.09, H - 0.08, 0.04, 0xf8f6f0, x, 0, 0); C.add(C.k.cone(0.065, 0.1, 0xf8f6f0, 4), x, H - 0.1, 0, Math.PI / 4); } for (const y of [H * 0.25, H * 0.7]) C.sharp(W, 0.06, 0.03, 0xf2eee6, 0, y, -0.035); },
   hedge(C) { const { W, H, D } = C; C.box(W, H * 0.85, D, 0x3e8a3e, 0, 0, 0); const n = Math.max(2, Math.round(W / 0.5)); for (let i = 0; i < n; i++) C.blob(D * 0.55, i % 2 ? 0x4aa84a : 0x45a045, (W / n) / D * 1.3, 0.7, 1, -W / 2 + (i + 0.5) * W / n, H * 0.55, 0); for (let i = 0; i < 4; i++) C.sph(0.04, 0xff6a8a, -W * 0.35 + i * W * 0.22, H * 0.7, D / 2); },
-  gate(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) { C.box(0.12, H + 0.1, 0.12, S.wood2, sx * (W / 2 - 0.06), 0, 0); C.sph(0.07, S.wood2, sx * (W / 2 - 0.06), H + 0.24, 0); } for (let i = 0; i < 5; i++) C.box(0.08, H * 0.8, 0.035, 0xf8f6f0, -W * 0.3 + i * W * 0.15, 0.05, 0); for (const y of [0.2, H * 0.65]) C.sharp(W - 0.24, 0.07, 0.03, 0xf2eee6, 0, y, -0.03); const dg = C.add(C.k.box(0.06, W * 0.8, 0.03, 0xf2eee6), 0, 0.2, -0.03); dg.rotation.z = Math.atan2(W - 0.3, H * 0.45) ; },
+  gate:shop.gate,
   gardenbench(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) { C.box(0.06, 0.45, D, 0x3a3a3a, sx * (W / 2 - 0.05), 0, 0); C.box(0.06, H - 0.45, 0.06, 0x3a3a3a, sx * (W / 2 - 0.05), 0.45, -D / 2 + 0.05); C.box(0.06, 0.06, D * 0.7, 0x3a3a3a, sx * (W / 2 - 0.05), 0.62, 0); } for (let i = 0; i < 4; i++) C.box(W, 0.035, D / 4 - 0.02, S.wood, 0, 0.42, -D / 2 + (i + 0.5) * D / 4); for (let i = 0; i < 3; i++) C.box(W - 0.1, 0.08, 0.03, S.wood, 0, 0.55 + i * 0.12, -D / 2 + 0.06); },
   picnic(C) { const { W, D, S } = C; const n = 6; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C.sharp(W / n, 0.02 + ((i + j) % 2) * 0.002, D / n, (i + j) % 2 ? 0xffffff : 0xe84a4a, -W / 2 + (i + 0.5) * W / n, 0, -D / 2 + (j + 0.5) * D / n).castShadow = false; C.box(0.36, 0.2, 0.26, 0xc8a070, W * 0.25, 0.02, -D * 0.2); C.add(C.k.torus(0.12, 0.015, 0x9a7a4a), W * 0.25, 0.22, -D * 0.2, 0); C.cyl(0.04, 0.05, 0.15, 0xe8f4ff, -W * 0.2, 0.02, D * 0.15, 10); C.sph(0.06, 0xe83a3a, -W * 0.05, 0.08, -D * 0.05); },
-  campfire(C) { const { W, S } = C; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; C.blob(0.09, 0x8a9098, 1.2, 0.7, 1, Math.cos(a) * W * 0.4, 0, Math.sin(a) * W * 0.4); } for (let i = 0; i < 3; i++) C.rod(0.045, W * 0.6, 0x6a4a2a, (W * 0.3), 0.05, 0, 'x', 8).rotation.y = i * 1.05; const gl = C.named('glowFire'); C.add(C.k.cone(0.16, 0.42, C.glow(0xff7a2a), 8), 0, 0.08, 0, 0, 0, 0, gl); C.add(C.k.cone(0.1, 0.3, C.glow(0xffd23f), 8), 0.03, 0.08, 0.02, 0, 0, 0, gl); },
-  well(C) { const { W, H, S } = C; C.cyl(W / 2, W / 2, 0.7, 0x9a9890, 0, 0, 0, 20); C.cyl(W / 2 - 0.1, W / 2 - 0.1, 0.72, 0x3a4a5a, 0, 0, 0, 20); const rim = C.add(C.k.torus(W / 2 - 0.02, 0.06, 0xb8b4ac), 0, 0.7, 0, 0, Math.PI / 2, 0); rim.geometry.translate(0, -(W / 2 + 0.04), 0); for (const sx of [-1, 1]) C.box(0.1, H - 0.8, 0.1, S.wood2, sx * (W / 2 - 0.08), 0.7, 0); C.rod(0.04, W - 0.1, S.wood2, W / 2 - 0.05, H - 0.65, 0, 'x', 8); const r1 = C.add(C.k.roundedBox(W * 0.62, 0.06, W * 0.9, 0.02, S.acc), -W * 0.24, H - 0.28, 0, 0, 0, 0.6); const r2 = C.add(C.k.roundedBox(W * 0.62, 0.06, W * 0.9, 0.02, S.acc), W * 0.24, H - 0.28, 0, 0, 0, -0.6); C.rod(0.008, 0.6, 0xe8d6a8, 0, H - 0.65, 0, 'y', 4); C.cyl(0.1, 0.08, 0.16, S.wood, 0, H - 1.4, 0, 10); },
-  scarecrow(C) { const { W, H, S } = C; C.cyl(0.035, 0.04, H * 0.85, S.wood2, 0, 0, 0, 8); C.rod(0.03, W, S.wood2, W / 2, H * 0.62, 0, 'x', 8); C.blob(0.16, 0x6a8ac8, 1.2, 1.4, 0.8, 0, H * 0.45, 0); for (const sx of [-1, 1]) C.blob(0.08, 0x6a8ac8, 2.2, 0.8, 0.8, sx * W * 0.28, H * 0.58, 0); C.sph(0.14, 0xf2d898, 0, H * 0.92, 0); C.add(C.k.cone(0.22, 0.24, 0xc8a060, 14), 0, H * 0.9, 0); for (const sx of [-1, 1]) C.sph(0.02, 0x2a2a2a, sx * 0.05, H * 0.86, 0.12); C.sharp(0.08, 0.015, 0.02, 0x2a2a2a, 0, H * 0.8, 0.13); },
+  campfire(C) { const { W, S } = C; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; C.blob(0.09, 0x8a9098, 1.2, 0.7, 1, Math.cos(a) * W * 0.4, 0, Math.sin(a) * W * 0.4); } for (let i = 0; i < 3; i++) C.rod(0.045, W * 0.6, 0x6a4a2a, 0, 0.05, 0, 'x', 8).rotation.y = i * 1.05; const gl = C.named('glowFire'); C.add(C.k.cone(0.16, 0.42, C.glow(0xff7a2a), 8), 0, 0.08, 0, 0, 0, 0, gl); C.add(C.k.cone(0.1, 0.3, C.glow(0xffd23f), 8), 0.03, 0.08, 0.02, 0, 0, 0, gl); },
+  well:shop.well,
+  scarecrow:shop.scarecrow,
   birdbath(C) { const { W, H, S } = C; C.cyl(W * 0.3, W * 0.35, 0.08, 0xd8d0c0, 0, 0, 0, 16); C.cyl(0.08, 0.12, H - 0.2, 0xe0d8c8, 0, 0.08, 0, 12); C.add(C.k.cyl(W / 2, W * 0.25, 0.14, 0xd8d0c0, 20), 0, H - 0.14, 0); C.cyl(W / 2 - 0.05, W / 2 - 0.05, 0.02, C.k.mat(0x8ad8f0, { emissive: 0x1a4a5a }), 0, H - 0.03, 0, 20); C.blob(0.05, 0x8a6a4a, 1, 1, 1.4, W * 0.35, H, 0); },
-  lamppost(C) { const { H, S } = C; C.cyl(0.14, 0.18, 0.2, 0x2a2a32, 0, 0, 0, 12); C.cyl(0.04, 0.05, H - 0.5, 0x2a2a32, 0, 0.2, 0, 10); C.add(C.k.torus(0.08, 0.015, 0x2a2a32), 0, H - 0.5, 0); C.add(C.k.cyl(0.14, 0.1, 0.3, C.k.mat(0xfff4c8, { transparent: true, opacity: 0.6, emissive: 0x8a6a2a }), 8), 0, H - 0.38, 0); const gl = C.named('glowLamp'); C.sph(0.07, C.glow(0xffe6a0), 0, H - 0.18, 0, gl); C.add(C.k.cone(0.2, 0.15, 0x2a2a32, 8), 0, H - 0.1, 0); },
+  lamppost:shop.floorLight,
 };
 // slot builders double as base builders for the remaining names
 for (const k of Object.keys(SLOT)) if (!BASE[k]) BASE[k] = SLOT[k];
@@ -374,34 +325,32 @@ export const NOUN_LOOK = {
   drum(C) { const { W, H, D, S } = C;
     const r = Math.min(H, D) * 0.45; const log = C.add(C.k.cyl(r, r, W * 0.9, S.wood2, 16), -W * 0.45, r + 0.02, 0, 0, 0, -Math.PI / 2); void log;
     C.sharp(W * 0.6, 0.03, r * 0.35, 0x2a1a10, 0, r * 2 + 0.005, 0); for (const sx of [-1, 1]) { C.box(0.06, 0.06, D * 0.8, S.wood, sx * W * 0.3, 0, 0); C.rod(0.008, W * 0.25, S.wood, sx * W * 0.1, r * 2 + 0.05, D * 0.3, 'x', 6); } },
-  chimes(C) { const { W, H, S } = C;
-    C.cyl(W * 0.35, W * 0.35, 0.03, S.wood, 0, H - 0.05, 0, 18); C.rod(0.006, 0.1, S.metal, 0, H + 0.08, 0, 'y', 6);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, l = H * (0.4 + (i % 3) * 0.12); C.cyl(0.018, 0.018, l, S.metal, Math.cos(a) * W * 0.25, H - 0.08 - l, Math.sin(a) * W * 0.25, 8); }
-    C.cyl(0.04, 0.04, 0.02, S.acc, 0, H * 0.35, 0, 10); },
+  chimes:shop.chimes,
   harp(C) { const { W, H, D, S } = C;
     C.box(W * 0.6, 0.06, D * 0.7, S.wood2, 0, 0, 0); C.cyl(0.03, 0.035, H * 0.9, S.metal, -W * 0.25, 0.05, 0, 10);
     const top = C.add(C.k.torus(W * 0.28, 0.025, S.metal), 0, H * 0.72, 0, 0, 0, 0); top.scale.y = 0.5;
     C.box(0.05, H * 0.75, 0.06, S.wood, W * 0.2, 0.05, 0); for (let i = 0; i < 6; i++) C.cyl(0.004, 0.004, H * (0.75 - i * 0.07), 0xf6eedc, -W * 0.18 + i * W * 0.07, 0.06, 0, 4); },
-  lute(C) { const { W, H, D, S } = C;
-    C.cyl(W * 0.3, W * 0.34, 0.04, S.wood2, 0, 0, 0, 14); C.cyl(0.02, 0.02, H * 0.55, S.wood2, 0, 0.04, -D * 0.2, 8); C.rod(0.015, W * 0.5, S.wood2, -W * 0.25, H * 0.12, 0.02, 'x', 6);
-    const body = C.blob(W * 0.25, S.wood, 0.85, 1.25, 0.4, 0, H * 0.12, 0); void body; C.cyl(W * 0.06, W * 0.06, 0.02, 0x2a1a10, 0, H * 0.32, W * 0.1, 12).rotation.x = Math.PI / 2;
-    C.box(W * 0.08, H * 0.45, 0.04, S.wood2, 0, H * 0.48, 0.02); C.box(W * 0.12, H * 0.1, 0.05, S.wood2, 0, H * 0.9, 0.02); },
+  lute:shop.lute,
   synth(C) { const { W, H, D, S } = C;
+    if(C.f.set==='bunk9'){
+      C.box(W,.112,.083,S.wood,0,H*.25,-D*.351);
+      for(const a of [-1,1])C.cyl(.041,.041,.014,S.metal,a*.151,H*.5,-D*.349,10);
+    }
     C.box(W, H * 0.25, D, S.wood2, 0, 0, 0); C.sharp(W * 0.92, 0.02, D * 0.5, 0xf6f6f6, 0, H * 0.25, D * 0.2);
     for (let i = 0; i < 7; i++) C.sharp(W * 0.05, 0.015, D * 0.28, 0x1a1a1a, -W * 0.39 + i * W * 0.13, H * 0.27, D * 0.12);
     for (let i = 0; i < 4; i++) C.cyl(0.02, 0.02, 0.03, C.glow(S.acc), -W * 0.3 + i * W * 0.2, H * 0.25, -D * 0.25, 10); },
   squeezebox(C) { const { W, H, D, S } = C;
     for (const sx of [-1, 1]) { C.box(W * 0.22, H * 0.8, D * 0.8, S.wood, sx * W * 0.36, 0, 0); for (let i = 0; i < 3; i++) C.sph(0.02, 0xf6eedc, sx * W * 0.36, H * (0.25 + i * 0.2), D * 0.42); }
     for (let i = 0; i < 6; i++) C.sharp(W * 0.07, H * 0.72 - (i % 2) * 0.03, D * 0.74, i % 2 ? S.fab : S.fab2, -W * 0.22 + i * W * 0.088, 0.02 + (i % 2) * 0.015, 0); },
-  musicbox(C) { const { W, H, D, S } = C;
-    C.box(W * 0.85, H * 0.45, D * 0.85, S.wood, 0, 0, 0); const lid = C.named('animLid'); lid.position.set(0, H * 0.45, -D * 0.42);
-    const l = C.k.roundedBox(W * 0.85, 0.04, D * 0.85, 0.01, S.wood2); l.position.set(0, D * 0.42, 0); l.rotation.x = -Math.PI / 2; lid.add(l);
-    C.cyl(0.03, 0.03, 0.08, 0xf6eedc, 0, H * 0.45, 0, 10); C.sph(0.05, S.acc, 0, H * 0.62, 0); C.rod(0.01, 0.1, S.metal, W * 0.43, H * 0.22, 0, 'x', 6); C.box(0.02, 0.08, 0.02, S.metal, W * 0.52, H * 0.18, 0); C.motif(0, H * 0.22, D * 0.43, 0.08); },
+  musicbox:shop.musicbox,
   kelpjar(C) { const { H, S } = C;
     C.cyl(0.2, 0.2, 0.05, S.wood2, 0, 0, 0, 18); const jar = C.add(C.k.cyl(0.19, 0.19, H * 0.75, C.k.glow ? 0xbfe6f0 : 0xbfe6f0, 20), 0, 0.05, 0); jar.material = jar.material.clone(); jar.material.transparent = true; jar.material.opacity = 0.35;
     C.cyl(0.13, 0.15, 0.08, S.metal, 0, H * 0.8, 0, 16); for (let i = 0; i < 5; i++) { const a = i * 1.3; const k = C.blob(0.05, i % 2 ? 0x4f7a32 : 0x6a8a3a, 0.6, 1, 0.3, Math.cos(a) * 0.08, 0.06, Math.sin(a) * 0.08); k.scale.y = (H * (0.45 + (i % 3) * 0.08)) / 0.1; } },
   fern(C) { const { H } = C; const ph = potBase(C, 0.2, Math.min(0.34, H * 0.3));
-    for (let i = 0; i < 9; i++) { const a = i * 0.7; const fr = C.named('frond'); fr.position.set(0, ph, 0); fr.rotation.set(0, a, 0.9 - (i % 3) * 0.15);
+    const air=C.f.set==='cadet';
+    for(let i=0;i<(air?6:9);i++){
+      const a=air?i*1.046:i*.7;
+      const fr=C.named('frond');fr.position.set(0,ph,0);fr.rotation.set(0,a,(air?.339:.382)-(i%3)*.119);
       C.add(C.k.cyl(0.008, 0.008, (H - ph) * 0.9, 0x3e8a3e, 5), 0, 0, 0, 0, 0, 0, fr); for (let j = 1; j < 7; j++) { const blade=new THREE.SphereGeometry(1,10,6);
         const width=.078*(1-.05*j);
         blade.scale(width,.011,.03);
@@ -414,18 +363,11 @@ export const NOUN_LOOK = {
   bonsai(C) { const { H, S } = C; C.box(0.45, 0.12, 0.3, S.acc, 0, 0, 0); const t = C.cyl(0.03, 0.05, H * 0.45, 0x6a4a2a, 0, 0.12, 0, 8); t.rotation.z = 0.3;
     for (const [x, y, r] of [[-0.12, H * 0.55, 0.13], [0.06, H * 0.68, 0.11], [0.16, H * 0.5, 0.09]]) C.blob(r, 0x3e8a3e, 1.4, 0.55, 1, x, y, 0); },
   balloontree(C) { const { H, S } = C; const ph = potBase(C, 0.2, Math.min(0.3, H * 0.27));
-    const cols = [0xe83a5a, 0xffd23f, 0x3a8ae8, 0x4ac86a, 0xffffff]; for (let i = 0; i < 6; i++) { const a = i * 1.1, h = H * (0.6 + (i % 3) * 0.12); C.rod(0.004, h - ph, 0xf6eedc, Math.cos(a) * 0.06, h, Math.sin(a) * 0.06, 'y', 4); C.sph(0.09, cols[i % 5], Math.cos(a) * 0.12, h + 0.05, Math.sin(a) * 0.12); } },
+    const cols = [0xe83a5a, 0xffd23f, 0x3a8ae8, 0x4ac86a, 0xffffff]; for (let i = 0; i < 6; i++) { const a = i * 1.1, h = H * (0.6 + (i % 3) * 0.12); C.rod(0.004, h - ph, 0xf6eedc, Math.cos(a) * 0.06, (h+ph)*.5, Math.sin(a) * 0.06, 'y', 4); C.sph(0.09, cols[i % 5], Math.cos(a) * 0.12, h + 0.05, Math.sin(a) * 0.12); } },
   turf(C) { const { W, H, S } = C; C.cyl(0.24, 0.2, H * 0.3, S.metal, 0, 0, 0, 18); C.cyl(0.22, 0.22, 0.03, 0x4aa84a, 0, H * 0.3, 0, 18);
     for (let i = 0; i < 24; i++) { const a = i * 2.4, r = 0.04 + (i % 6) * 0.03; C.cyl(0.006, 0.002, 0.12 + (i % 4) * 0.03, 0x5ac85a, Math.cos(a) * r, H * 0.3, Math.sin(a) * r, 4); } C.motif(0, H * 0.18, 0.22, 0.1); },
-  hearth(C) { const { W, H, D, S } = C; const stone = 0x9a948a;
-    C.box(W, H - 0.06, D, stone, 0, 0, 0); C.sharp(W + 0.08, 0.06, D + 0.06, S.wood2, 0, H - 0.06, 0);
-    C.sharp(W * 0.6, H * 0.5, 0.04, 0x1a1410, 0, 0.08, D / 2 - 0.01); const fire = C.named('glowFire'); C.add(C.k.cone(W * 0.12, H * 0.25, C.glow(0xff8a3a), 8), 0, 0.1, D / 2 - 0.12, 0, 0, 0, fire); C.add(C.k.cone(W * 0.08, H * 0.18, C.glow(0xffd23f), 8), W * 0.1, 0.1, D / 2 - 0.1, 0, 0, 0, fire);
-    for (const sx of [-1, 1]) C.rod(0.02, W * 0.2, 0x5a3a24, sx * W * 0.05 - W * 0.1, 0.1, D / 2 - 0.12, 'x', 6);
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) C.sharp(W * 0.22, 0.012, 0.01, 0x7a746a, -W * 0.37 + c * W * 0.25 + (r % 2) * 0.06, H * (0.15 + r * 0.2), D / 2 + 0.005); },
-  porthole(C) { const { W, H, D, S } = C; const z = -D / 2; const r = Math.min(W, H) * 0.45;
-    const rim = C.add(C.k.torus(r, Math.max(0.035, r * 0.12), S.metal), 0, H / 2, z + 0.04); rim.geometry.translate(0, -(r + Math.max(0.035, r * 0.12)), 0); rim.position.y = H / 2 + r + Math.max(0.035, r * 0.12) - r - Math.max(0.035, r * 0.12);
-    const gl = C.cyl(r, r, 0.02, C.glow(0xcfeaff), 0, H / 2, z + 0.03, 24); gl.rotation.x = Math.PI / 2; gl.geometry.translate(0, -0.01, 0);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; C.sph(0.018, S.metal, Math.cos(a) * r * 1.12, H / 2 + Math.sin(a) * r * 1.12, z + 0.07); } },
+  hearth:shop.oven,
+  porthole:walls.porthole,
   slit(C) { const { W, H, D, S } = C; const z = -D / 2; const stone = 0x9a948a;
     for (const sx of [-1, 1]) C.box(W * 0.4, H, 0.08, stone, sx * W * 0.3, 0, z + 0.04); C.box(W * 0.2, H * 0.12, 0.08, stone, 0, H * 0.88, z + 0.04); C.box(W * 0.2, H * 0.12, 0.08, stone, 0, 0, z + 0.04);
     C.sharp(W * 0.2, H * 0.76, 0.02, C.glow(0xcfeaff), 0, H * 0.12, z + 0.02); C.sharp(W * 0.45, H * 0.07, 0.03, C.glow(0xcfeaff), 0, H * 0.48, z + 0.02); },
@@ -434,21 +376,17 @@ export const NOUN_LOOK = {
     for (let i = 1; i < 4; i++) C.sharp(0.025, H - 0.08, 0.03, S.wood2, -W / 2 + (i * W) / 4, 0.04, z + 0.06); for (let i = 1; i < 4; i++) C.sharp(W - 0.08, 0.025, 0.03, S.wood2, 0, (i * H) / 4, z + 0.06); C.motif(W * 0.3, H * 0.75, z + 0.08, 0.1); },
   locker(C) { const { W, H, D, S } = C; const lw = W * 0.9; C.box(lw, H, D, S.metal, 0, 0, 0);
     C.sharp(lw * 0.9, H * 0.92, 0.02, S.acc, 0, H * 0.04, D / 2); for (let i = 0; i < 4; i++) C.sharp(lw * 0.5, 0.02, 0.025, S.wood2, 0, H * (0.68 + i * 0.06), D / 2 + 0.005); C.sharp(0.03, 0.1, 0.03, S.metal, lw * 0.32, H * 0.42, D / 2 + 0.01); C.motif(0, H * 0.25, D / 2 + 0.02, 0.1); },
-  tin(C) { const { W, H, D, S } = C; const r = Math.min(W, D) * 0.48; C.cyl(r, r, H * 0.82, S.acc, 0, 0, 0, 24); const lid = C.named('animLid'); lid.position.set(0, H * 0.8, 0); C.add(C.k.cyl(r * 1.03, r * 1.03, H * 0.18, S.metal, 24), 0, 0, 0, 0, 0, 0, lid);
+  tin(C) { const { W, H, D, S } = C; const r = Math.min(W, D) * 0.48; C.cyl(r, r, H * 0.82, S.acc, 0, 0, 0, 24); const lid = C.named('animLid'); lid.position.set(0, H * 0.82, 0); C.add(C.k.cyl(r * 1.03, r * 1.03, H * 0.18, S.metal, 24), 0, 0, 0, 0, 0, 0, lid);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; C.sph(0.035, 0x7a4a2a, Math.cos(a) * r * 0.98, H * 0.45, Math.sin(a) * r * 0.98); } C.motif(0, H * 0.45, r + 0.01, 0.12); },
-  candelabra(C) { const { H, S } = C; C.cyl(0.16, 0.2, 0.04, S.metal, 0, 0, 0, 14); C.cyl(0.02, 0.025, H * 0.72, S.metal, 0, 0.04, 0, 8); C.rod(0.012, 0.42, S.metal, -0.21, H * 0.72, 0, 'x', 6);
+  candelabra(C) { const { H, S } = C; C.cyl(0.16, 0.2, 0.04, S.metal, 0, 0, 0, 14); C.cyl(0.02, 0.025, H * 0.72, S.metal, 0, 0.04, 0, 8); C.rod(0.012, 0.42, S.metal, 0, H * 0.72, 0, 'x', 6);
     const gl = C.named('glowLamp'); for (const x of [-0.21, 0, 0.21]) { C.cyl(0.03, 0.03, 0.04, S.metal, x, H * 0.72, 0, 8); C.cyl(0.02, 0.02, H * 0.16, 0xf2ead8, x, H * 0.75, 0, 8); C.add(C.k.cone(0.018, 0.06, C.glow(0xffb040), 8), x, H * 0.91, 0, 0, 0, 0, gl); } },
   paperlantern(C) { const { H, S } = C; C.cyl(0.14, 0.18, 0.04, S.wood2, 0, 0, 0, 14); C.cyl(0.015, 0.015, H * 0.55, S.wood2, 0, 0.04, 0, 6);
     const gl = C.named('glowLamp'); C.add(C.k.blob(0.2, C.glow(0xfff2d8), undefined, 1, 1.25, 1), 0, H * 0.55, 0, 0, 0, 0, gl); for (let i = 0; i < 4; i++) { const t = C.add(C.k.torus(0.2 * (i === 0 || i === 3 ? 0.7 : 0.98), 0.008, S.fab), 0, H * 0.58 + i * 0.12, 0, 0, Math.PI / 2, 0); t.geometry.translate(0, 0, 0); } C.cyl(0.08, 0.08, 0.04, S.fab, 0, H - 0.04, 0, 12); },
   streetlamp(C) { const { H, S } = C; C.cyl(0.12, 0.15, 0.1, 0x3a3a4a, 0, 0, 0, 10); C.cyl(0.025, 0.03, H * 0.82, 0x3a3a4a, 0, 0.1, 0, 8); C.rod(0.015, 0.2, 0x3a3a4a, 0, H * 0.9, 0, 'x', 6);
     C.add(C.k.cone(0.12, 0.12, 0x3a3a4a, 4), 0, H * 0.9, 0, Math.PI / 4); const gl = C.named('glowLamp'); C.sph(0.06, C.glow(), 0, H * 0.86, 0, gl); C.cyl(0.08, 0.1, 0.08, 0x3a3a4a, 0, H * 0.82, 0, 4); },
-  digiclock(C) { const { W, H, D, S } = C; const z = -D / 2; C.box(W, H * 0.55, 0.06, 0x1a1a24, 0, H * 0.22, z + 0.03); const gl = C.named('glowDigits');
-    for (let i = 0; i < 4; i++) { const x = -W * 0.33 + i * W * 0.22 + (i > 1 ? 0.03 : 0); C.add(C.k.box(W * 0.13, H * 0.3, 0.01, C.glow(S.acc)), x, H * 0.34, z + 0.065, 0, 0, 0, gl); } C.sph(0.012, C.glow(S.acc), 0, H * 0.55, z + 0.07); C.sph(0.012, C.glow(S.acc), 0, H * 0.43, z + 0.07); },
-  banner(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.03;
-    C.rod(0.02, W * 0.9, S.wood2, -W * 0.45, H - 0.03, z + 0.02, 'x', 8); const b = C.add(C.k.cone(W * 0.36, H * 0.9, S.acc, 3), 0, 0.02, z, Math.PI, Math.PI, 0); b.scale.z = 0.05; b.rotation.set(0, 0, Math.PI); b.position.y = H * 0.48;
-    C.sharp(W * 0.62, H * 0.6, 0.02, S.acc, 0, H * 0.32, z); C.motif(0, H * 0.75, z + 0.02, 0.18); },
-  pennant(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.02; C.rod(0.015, H * 0.7, S.wood2, -W * 0.45, H * 0.15, z + 0.015, 'y', 6);
-    const p = C.add(C.k.cone(H * 0.25, W * 0.85, S.acc, 3), -W * 0.02, H * 0.55, z, 0, 0, -Math.PI / 2); p.scale.z = 0.06; C.motif(-W * 0.22, H * 0.48, z + 0.02, 0.12); },
+  digiclock:woodwork.digital,
+  banner:walls.banner,
+  pennant:walls.pennant,
   mask(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.03;
     const m = C.blob(Math.min(W, H) * 0.38, S.wood, 0.8, 1.15, 0.25, 0, 0.02, z); void m; for (const sx of [-1, 1]) { C.sph(0.05, 0x1a1410, sx * W * 0.1, H * 0.58, z + 0.07); const l = C.blob(0.12, 0x4aa84a, 0.6, 1.4, 0.2, sx * W * 0.32, H * 0.3, z); l.rotation.z = sx * 0.5; }
     C.sharp(W * 0.16, 0.03, 0.03, 0x1a1410, 0, H * 0.32, z + 0.08); },
@@ -461,11 +399,30 @@ export const NOUN_LOOK = {
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) C.sharp(W * 0.1, H * 0.12, 0.02, r === 1 && c === 1 ? S.acc : 0x7a5a2a, -W * 0.2 + c * W * 0.2, H * (0.2 + r * 0.28), z + 0.03); },
   gauges(C) { const { W, H, D, S } = C; const z = -D / 2 + 0.03; C.box(W, H, 0.05, S.wood2, 0, 0, z);
     for (const [x, y, r] of [[-W * 0.24, H * 0.55, H * 0.25], [W * 0.18, H * 0.62, H * 0.18], [W * 0.22, H * 0.25, H * 0.12]]) { const f = C.cyl(r, r, 0.03, S.metal, x, y, z + 0.03, 18); f.rotation.x = Math.PI / 2; const fc = C.cyl(r * 0.82, r * 0.82, 0.035, 0xf6eedc, x, y, z + 0.035, 18); fc.rotation.x = Math.PI / 2; C.sharp(0.01, r * 0.7, 0.01, 0xc8301c, x, y - 0.02, z + 0.06, 0); }
-    C.rod(0.012, W * 0.8, S.metal, -W * 0.4, H * 0.12, z + 0.05, 'x', 6); },
+    C.rod(0.012, W * 0.8, S.metal, 0, H * 0.12, z + 0.05, 'x', 6); },
 };
+// Several original miniatures use only literal colours (stone, iron,
+// enamel, plants). Give their two authorable finishes a restrained wash.
+const painted=new Set([
+  'ember_window','manor_portrait','manor_cauldron','neon_discofloor',
+  'tinytown_playmat','base_fairy_lights','base_plinth','base_sticker_board',
+  'base_dartboard','base_blocks','base_picket_fence','base_hedge',
+  'base_picnic','base_campfire','base_bird_bath',
+]);
 export function buildFurniture(k, f, variant = 0, o = {}) {
+  if(typeof f.build==='function')return customFurniture(k,f,o.part||{type:f.part,props:{variant},scale:[1,1,1],yaw:0,rot:0,pos:[0,0,0]});
   const S = styleFor(f.style || f.set, variant);
   const C = ctxFor(k, S, f.size);
+  C.f=f;
+  if(f.builder!=='collection' && variant>0 && variant<=2){
+    // Door trim, painted metal and shades also have a palette of their own.
+    const mix=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t).getHex();
+    S.acc=mix(S.acc,S.fab,.72);
+    S.wood2=mix(S.wood2,S.wood,.34);
+    S.fab2=mix(S.fab2,S.fab,.42);
+    S.metal=mix(S.metal,S.fab,.29);
+    S.glow=mix(S.glow,S.fab,.33);
+  }
   if(f.builder==='collection'){
     S.acc=variant?S.fab:f.accent;
     if(variant===3){
@@ -477,10 +434,12 @@ export function buildFurniture(k, f, variant = 0, o = {}) {
   try { fn(C); } catch (e) { console.error('[home] furniture ' + f.id, e); }
   if (o.merge !== false) {
     // Merge static detail inside each moving object in its own local frame.
-    for(const child of C.g.children)if(/^anim(Mobile|Tile|Jump)$/.test(child.name))mergeByMaterial(child);
+    for(const child of C.g.children)if(/^anim(Mobile|Tile|Jump|Lid|Rock|Train|Scope|Ride|Globe|Bucket|Bees)$/.test(child.name)&&!child.isMesh)mergeByMaterial(child);
     mergeByMaterial(C.g);
   }
   C.g.userData.furn = f.id;
-  return C.g;
+  if(f.builder==='collection'||o.raw)return C.g;
+  if(painted.has(f.id))alternatePaint(C.g,variant);
+  return fitFurniture(k,f,C.g,true);
 }
 export const BUILDER_NAMES = () => ({ slot: Object.keys(SLOT), sig: Object.keys(SIG), base: Object.keys(BASE) });
