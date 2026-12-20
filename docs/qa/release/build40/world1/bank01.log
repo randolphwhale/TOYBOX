@@ -1,0 +1,22 @@
+[qa-lock] canal40Browser.mjs: waiting for a heavy-test slot, queue position 11 (2 busy: 181870 browser.mjs 2026-12-20T01:36:27.002Z | 177117 qa 2026-12-20T01:31:14.764Z)
+[qa-lock] canal40Browser.mjs: got slot0 after 1612 s
+HeadlessChrome/151.0.7922.34
+before start {"t":15,"kind":"foot","state":"idle","pos":[0,1,-3],"move":[0,0],"keys":[],"pad":false,"err":false}
+before side {"t":92,"kind":"foot","state":"run","pos":[-10.34144,1,-3.04404],"move":[1,0],"keys":["KeyD"],"pad":false,"err":false}
+before swimming {"t":329,"kind":"swim","state":"swim","pos":[-10.90418,-0.86618,22.12091],"move":[0,0],"keys":[],"pad":false,"err":false}
+before leap {"t":383,"kind":"foot","state":"jump","pos":[-10.87835,1.23147,17.16189],"move":[0,-1],"keys":["KeyS","Space"],"pad":false,"err":false}
+before bank {"t":451,"kind":"foot","state":"idle","pos":[-10.87835,1,15.53897],"move":[0,0],"keys":[],"pad":false,"err":false}
+before rest {"t":573,"kind":"foot","state":"idle","pos":[-10.87835,1,15.53897],"move":[0,0],"keys":[],"pad":false,"err":false}
+before new input {"t":598,"kind":"foot","state":"run","pos":[-7.90341,1,15.55172],"move":[-1,0],"keys":["KeyA"],"pad":false,"err":false}
+before sprint start {"t":45,"kind":"foot","state":"idle","pos":[0,1,-3],"move":[0,0],"keys":[],"pad":false,"err":false}
+errors []
+after start {"t":15,"kind":"foot","state":"idle","pos":[0,1,-3],"move":[0,0],"keys":[],"pad":false,"err":false}
+after side {"t":92,"kind":"foot","state":"run","pos":[-10.34144,1,-3.04404],"move":[1,0],"keys":["KeyD"],"pad":false,"err":false}
+after swimming {"t":329,"kind":"swim","state":"swim","pos":[-10.90418,-0.86618,22.12091],"move":[0,0],"keys":[],"pad":false,"err":false}
+after leap {"t":383,"kind":"foot","state":"jump","pos":[-10.87835,1.23147,17.16189],"move":[0,-1],"keys":["KeyS","Space"],"pad":false,"err":false}
+after bank {"t":451,"kind":"foot","state":"idle","pos":[-10.87835,1,15.53897],"move":[0,0],"keys":[],"pad":false,"err":false}
+after rest {"t":573,"kind":"foot","state":"idle","pos":[-10.87835,1,15.53897],"move":[0,0],"keys":[],"pad":false,"err":false}
+after new input {"t":598,"kind":"foot","state":"run","pos":[-7.90341,1,15.55172],"move":[-1,0],"keys":["KeyA"],"pad":false,"err":false}
+after sprint start {"t":45,"kind":"foot","state":"idle","pos":[0,1,-3],"move":[0,0],"keys":[],"pad":false,"err":false}
+errors []
+PASS offline stadium, canal keyboard exit and bank

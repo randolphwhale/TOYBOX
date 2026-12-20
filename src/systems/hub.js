@@ -243,6 +243,49 @@ export function travelVia(ctx, target, o = {}) {
 }
 export function colorFor(fr) { const f = fr && getFranchise(fr); return f ? f.color : 0xffb21a; }
 
+// Keep nearby floating labels readable without letting an arch behind
+// the player cover the playfield. Limit this draw only. A distant label,
+// another camera and an editor selection still use the authored size.
+export function fitHubLabel(sprite) {
+  const base=sprite.matrixWorld.clone();
+  let scaled=false;
+  sprite.onBeforeRender=function(renderer,scene,camera) {
+    scaled=false;
+    if (!camera?.isPerspectiveCamera) return;
+    const m=this.matrixWorld.elements, v=camera.matrixWorldInverse.elements;
+    const z=-(v[2]*m[12]+v[6]*m[13]+v[10]*m[14]+v[14]);
+    const width=Math.hypot(m[0],m[1],m[2]);
+    const height=Math.hypot(m[4],m[5],m[6]);
+    if (!(width>0 && height>0)) return;
+    const proj=camera.projectionMatrix.elements;
+    // The native sprite shader takes the length of the first two columns.
+    // A foreground sign shrinks away before crossing the near plane.
+    const near=Math.min(1,Math.max(0,(z-1.6)/2.2));
+    const k=Math.min(1,.49*z/(width*proj[0]),.235*z/(height*proj[5]))*near*near*(3-2*near);
+    if (k>=1) return;
+    base.copy(this.matrixWorld); scaled=true;
+    for (let j=0;j<3;j++) {m[j]*=k;m[j+4]*=k;}
+  };
+  sprite.onAfterRender=function() {if(scaled)this.matrixWorld.copy(base);scaled=false;};
+  return sprite;
+}
+
+export function nearestDoor(gates,player) {
+  if (!player?.pos || player.dead || player.state==='ledge' || player.state==='climb') return null;
+  let best=null,dist=Infinity;
+  for(const g of gates) {
+    if(g.dead || !g.pos || g.alive===false || g.used || g.inactive) continue;
+    const d=g.pos.distanceToSquared(player.pos);
+    if(d>=dist || d>=(g.promptR||5.5)**2) continue;
+    if(g.promptHeight!=null) {
+      const y=g.playerLocal()?.y;
+      if(!(y>-.6 && y<g.promptHeight))continue;
+    }
+    best=g;dist=d;
+  }
+  return best;
+}
+
 // ------------------------------------------------------------------ per-world system: nearest portal prompt
 export function ensureHub(ctx) {
   if (!ctx) return null;
@@ -255,13 +298,8 @@ export function ensureHub(ctx) {
     add(g) { gates.add(g); }, remove(g) { gates.delete(g); },
     update() {},
     frameUpdate() {
-      const p = ctx.player; if (!p?.pos || H.disposed) return;
-      // The portal prompt radius can extend to the outer lip. Leave room
-      // for the ledge controls until the player leaves the grip.
-      if (p.state === 'ledge' || p.state === 'climb') { ui.prompt(null); return; }
-      let best = null, bd = 1e9;
-      for (const g of gates) { if (g.dead || !g.pos) continue; const d = g.pos.distanceToSquared(p.pos); if (d < bd) { bd = d; best = g; } }
-      if (best && bd < (best.promptR || 5.5) ** 2) ui.prompt(best.promptInfo?.()); else ui.prompt(null);
+      if (H.disposed) return;
+      ui.prompt(nearestDoor(gates,ctx.player)?.promptInfo?.()??null);
     },
     dispose() { H.disposed = true; ui.prompt(null); gates.clear(); },
   };
