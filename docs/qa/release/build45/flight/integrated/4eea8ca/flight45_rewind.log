@@ -1,0 +1,29 @@
+{"name":"ticktock down down plain","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock right down cross","ghost":0,"angle":0,"line":4e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock down right cross","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock up front cross","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock front right cross","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock right down turn","ghost":0,"angle":0,"line":4e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0704095,"fit":true,"active":true,"ok":true}
+{"name":"ticktock down right turn","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0704095,"fit":true,"active":true,"ok":true}
+{"name":"ticktock right front blocked","ghost":0,"angle":0,"line":4e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":false,"ok":true}
+{"name":"ticktock right front checkpoint","ghost":0,"angle":0,"line":4e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":false,"ok":true}
+{"name":"dune_hourglass down down plain","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass right down cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass down right cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass up front cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass front right cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass right down turn","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass down right turn","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass right front blocked","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":false,"ok":true}
+{"name":"cb_rewind_mark down down plain","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark right down cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark down right cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark up front cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark front right cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark right down turn","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark down right turn","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark right front blocked","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":false,"ok":true}
+{"name":"walk moon and recall 30","arc":0.9828199,"gap":0,"angle":0,"drift":0,"grounded":true,"ok":true}
+{"name":"walk moon and recall 60","arc":0.9828199,"gap":0,"angle":0,"drift":0,"grounded":true,"ok":true}
+{"name":"walk moon and recall 120","arc":0.9828199,"gap":0,"angle":0,"drift":0,"grounded":true,"ok":true}
+{"cases":28,"failed":[],"errors":0}

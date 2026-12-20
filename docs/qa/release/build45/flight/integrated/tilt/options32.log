@@ -1,0 +1,14 @@
+Overlay a6043a2 + e4c2955..6e11a59 node dev/qa/options32.mjs
+Passed export, level and field precedence, event unlocks, dependencies
+30 top -1 -5.437518518518517 side 1
+30 top 1 5.437518518518517 side 1
+30 side -1 -5.65373148148149 top 1
+30 side 1 5.65373148148149 top 1
+60 top -1 -5.437518518518517 side 1
+60 top 1 5.437518518518517 side 1
+60 side -1 -5.65373148148149 top 1
+60 side 1 5.65373148148149 top 1
+120 top -1 -5.437518518518517 side 1
+120 top 1 5.437518518518517 side 1
+120 side -1 -5.65373148148149 top 1
+120 side 1 5.65373148148149 top 1

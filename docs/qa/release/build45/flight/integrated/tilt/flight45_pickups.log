@@ -1,0 +1,28 @@
+Overlay a6043a2 + e4c2955..moving pose and twin candidate node dev/qa/flight45/pickups.mjs
+{"name":"gear_gallery_prism moon","count":12,"angle":0,"axisGap":0,"miss":0,"grave":0,"ok":true}
+{"name":"gear_gallery_prism column","count":12,"angle":0.0005137,"axisGap":0.0003339,"miss":0,"grave":0,"ok":true}
+{"name":"gear_gallery_prism down","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"gear_gallery_prism right","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"gear_gallery_prism up","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"gear_gallery_prism front","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"heart moon","count":12,"angle":0,"axisGap":0,"miss":0,"grave":0,"ok":true}
+{"name":"heart column","count":12,"angle":0.0005137,"axisGap":0.0002825,"miss":0,"grave":0,"ok":true}
+{"name":"heart down","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"heart right","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"heart up","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"heart front","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"drop down","born":0,"angle":0,"shift":0,"height":0.16,"locked":true,"received":true,"ok":true}
+{"name":"drop right","born":0,"angle":0,"shift":0,"height":0.16,"locked":true,"received":true,"ok":true}
+{"name":"drop up","born":0,"angle":0,"shift":0,"height":0.16,"locked":true,"received":true,"ok":true}
+{"name":"drop front","born":0,"angle":0,"shift":0,"height":0.16,"locked":true,"received":true,"ok":true}
+{"name":"beside gear_gallery_prism","missed":true,"collected":true,"ok":true}
+{"name":"rotating gear_gallery_prism 20","angle":0,"miss":0,"inverted":5,"ok":true}
+{"name":"rotating gear_gallery_prism 60","angle":0,"miss":0,"inverted":17,"ok":true}
+{"name":"rotating gear_gallery_prism 120","angle":0,"miss":0,"inverted":33,"ok":true}
+{"name":"beside heart","missed":true,"collected":true,"ok":true}
+{"name":"rotating heart 20","angle":0,"miss":0,"inverted":5,"ok":true}
+{"name":"rotating heart 60","angle":0,"miss":0,"inverted":17,"ok":true}
+{"name":"rotating heart 120","angle":0,"miss":0,"inverted":33,"ok":true}
+{"name":"refill on side","first":true,"left":true,"last":true,"ok":true}
+{"name":"cycled direction","angle":0,"miss":0,"shift":0,"ok":true}
+{"cases":26,"failed":[],"errors":0}

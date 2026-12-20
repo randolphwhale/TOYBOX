@@ -324,9 +324,18 @@ export function installSimServices(world) {
       P.i++;
       if (P.i >= P.rec.frames.length && !P.done) { P.done = true; R.play = null; try { P.onEnd?.({ frames: P.i, mismatch: P.mismatch }); } catch (e) { console.error(e); } }
     } else {
-      const row = R.rec && inp ? snap(inp) : null; // input as polled LAST frame is what this frame consumes: record after poll
-      if (R.rec && inp) { const poll = inp.poll; let rowNow = null; inp.poll = (d) => { try { poll?.call(inp, d); } catch (e) {} rowNow = snap(inp); }; try { upd.call(this, dt); } finally { inp.poll = poll; } R.rec.frames.push(rowNow || row); R.rec.dt.push(dt); const f = R.rec.frames.length - 1; if (f % (R.rec.every || 30) === 0) R.rec.hashes.push([f, stateHash(world)]); }
-      else upd.call(this, dt);
+      if (R.rec && inp) {
+        const poll = inp.poll;
+        let rowNow = null;
+        // Let the same World guard handle a failed read during recording.
+        // If polling fails, record the neutral input the simulation consumed.
+        inp.poll = (d) => { poll?.call(inp, d); rowNow = snap(inp); };
+        try { upd.call(this, dt); } finally { inp.poll = poll; }
+        R.rec.frames.push(rowNow || snap(inp));
+        R.rec.dt.push(dt);
+        const f = R.rec.frames.length - 1;
+        if (f % (R.rec.every || 30) === 0) R.rec.hashes.push([f, stateHash(world)]);
+      } else upd.call(this, dt);
     }
     const perf = perfObj(); perf.frame = r3(nowMs() - t0); perf.subs = subs;
     if (sample) {

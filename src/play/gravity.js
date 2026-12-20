@@ -995,11 +995,16 @@ export class Gravity{
   let dir=authored?view.pos.clone().sub(view.look):null;
   const pitch=top?1.43:Math.max(-.3,Math.min(1.45,rig.pitch||.38)),yaw=rig.yaw||0;
   const focus=up.clone().applyQuaternion(target).multiplyScalar((p.height||1.6)*.55).add(p.pos);
+  const read=!authored&&rig.readView;
+  if(read)focus.addScaledVector(read.shift.clone().applyQuaternion(target),read.k);
   // The body is already at the checked lane. A rejoining shot tracks the
   // rendered group through the blend, just like the upright view camera.
   if(p._laneOffset)focus.add(p._laneOffset);
   let distance=dir?.length()||(top?15:Math.max(5,Math.min(15,rig.M?.dist||8)));
-  if(!dir||dir.lengthSq()<.01)dir=new V(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+  if(!dir||dir.lengthSq()<.01){
+   const az=yaw+(read?read.turn*read.k:0),el=pitch+(read?read.tilt*read.k:0);
+   dir=new V(-Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
+  }
   this.visual.slerp(target,1-Math.exp(-dt*7));
   dir.normalize().applyQuaternion(this.visual);
   const hit=w.col.raycast(focus,dir,distance);

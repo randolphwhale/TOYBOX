@@ -1,0 +1,41 @@
+Overlay a6043a2 + e4c2955..6e11a59 node dev/qa/v2_rules.test.mjs
+
+== V2-05 rules and wires
+  PASS every trigger has a card sentence (100)
+  PASS every action has a card sentence (84)
+  PASS condition sentences  (14)
+  PASS Wire tool registered  (wire)
+  PASS Rules panel registered  (rules,rpg,quest,hudlayout,puzzle)
+  PASS coins -> block = collects all, appear with poof
+  PASS target starts hidden, with an undo note
+  PASS alternative chips offered  (collects 3 of | collects any of | make it vanish | switch between there and gone)
+  PASS six coins grouped under one name  (Coins 1)
+  PASS switch -> door = on opens, off closes
+  PASS switch gets a private signal (no colour-matching)
+  PASS zone -> enemy = ambush (enemy starts hidden)
+  PASS enemy -> door = defeated, open, once
+  PASS self-wire on a block = crumble and return
+  PASS far-away target gets "show it" automatically
+  PASS hidden-from-view target gets "show it"
+  PASS drop on empty space offers world actions  (win the level | give a star | change the music | make it rain | spawn a coin here | shake the screen)
+  PASS six coins in the group in play
+  PASS platform hidden at start
+  PASS platform appears after the 6th coin
+  PASS debug log recorded the rule firing
+  PASS no errors in play
+  PASS switch -> door rules compile clean
+  PASS 30 recipes  (30)
+  PASS recipes build and compile with no warnings (30/30)
+  PASS Coin bridge recipe plays
+  PASS Crumbling path tile vanishes under the hero
+  PASS commit writes rule and part props
+  PASS group picker count: 6 coins  (6)
+  PASS wire endpoints found from the rule
+  PASS selection finds the rule that touches it
+  PASS one undo removes rule and part changes together
+  PASS redo restores it
+  PASS chip swap replaces its own step (no redo left behind)
+  PASS deleting the target shows a broken reference
+  PASS rules debug HUD safe headless
+
+36 passed, 0 failed

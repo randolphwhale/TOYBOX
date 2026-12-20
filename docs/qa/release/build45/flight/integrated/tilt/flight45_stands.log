@@ -1,0 +1,26 @@
+Overlay a6043a2 + e4c2955..moving pose and twin candidate node dev/qa/flight45/stands.mjs
+{"name":"gear_gallery_prism plain 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism plain 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism plain controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"gear_gallery_prism right 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism right 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism right controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"gear_gallery_prism up 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism up 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism up controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"gear_gallery_prism back 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism back 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism back controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"spell_fireball plain 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball plain 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball plain controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"spell_fireball right 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball right 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball right controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"spell_fireball up 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball up 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball up controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"spell_fireball back 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball back 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball back controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"cases":24,"failed":[],"errors":0}
