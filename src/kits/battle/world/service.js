@@ -193,10 +193,14 @@ export function createBattleWorld(ctx, world) {
     if (B.auto) { let a = null; try { a = B.autoPick?.(state, legal); } catch (e) {} return a || E.chooseAction(state, 0, 2); }
     let act = null; try { act = E.activePet(state, 0); } catch (e) {}
     const legalMoves = new Set(legal.filter((a) => a.type === 'move').map((a) => a.index));
-    const moves = (act?.moves || []).map((m, i) => ({ ...moveInfo(state, m, i), disabled: !legalMoves.has(i) }));
+    const moves=(act?.moves||[]).map((m,i)=>{
+      const disabled=!legalMoves.has(i);
+      return {...moveInfo(state,m,i),disabled,reason:disabled?E.moveRestriction(state,act,i):null};
+    });
     const space = nextSpace(store);
     const spec = {
       kind: 'main', wild: !!cur.wild, petName: act ? petView(act, 0).name : '', moves, struggle:legalMoves.has(-1), party: partyInfo(state, legal), bag: bagInfo(legal),
+      recoil:legalMoves.has(-1)?E.desperateRecoil(act):null,
       canFlee: legal.some((a) => a.type === 'flee'), canBefriend: !!cur.wild && cur.befriend !== 'off' && legal.some((a) => a.type === 'befriend'), hearts: cur.hearts || 0,
       tools: cur.wild ? toolInfo(state) : [], wariness:state.wild?.wariness || 0,
       destination:space?.where==='party'?'your party':space?.where==='box'?store.boxNames[space.box]:'', full:!space,

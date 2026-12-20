@@ -333,6 +333,63 @@ pass('last party guard · sparse drop · pinned deposit · cross-box transfer an
 }
 pass('exact befriending preview with net, sleep and HP, a favourite, full storage, no items, no PP and legal targets');
 {
+  const fast=E.MOVE_LIST.find(m=>m.damaging && m.pri>0).id;
+  const state=(item,first='pulled_punch',counter='clover_luck',ability='scout')=>{
+    const opt={ability:'scout',anyAbility:true};
+    const one=pet('heximp',35,{...opt,item,moves:[first,'clover_luck',fast]});
+    const two=pet('deckcrab',35,{...opt,ability,moves:[counter,'petal_flick']});
+    return E.createBattle({seed:428,format:'trainer',sides:[{party:[one]},{party:[two]}]});
+  };
+  const turn=(s,index=0)=>E.step(s,[{type:'move',index},{type:'move',index:0}]).state;
+  function reasons(s,expected){
+    const a=active(s),why=a.moves.map((m,i)=>E.moveRestriction(s,a,i));
+    assert.deepEqual(why,expected);
+    const ids=expected.flatMap((r,i)=>r?[]:[i]);
+    assert.deepEqual(E.legalActions(s,0).filter(x=>x.type==='move').map(x=>x.index),ids.length?ids:[-1]);
+  }
+  for(const item of ['racing_stripe','bold_bandana','thinking_cap']){
+    const s=turn(state(item)),name=E.ITEMS[item].name;
+    reasons(s,[null,name,name]);
+    active(s).moves[0].pp=0;
+    reasons(s,['Out of uses',null,null]);
+    reasons(turn(s,1),['Out of uses',null,name]);
+    const fling=turn(state(item,'spanner_throw'));
+    assert.equal(active(fling).item,null);
+    assert.equal(active(fling).stay.choiceLock,null);
+    reasons(fling,[null,null,null]);
+    for(const counter of ['light_fingers','hole_punch','sleight_of_hand','tomb_seal']){
+      const s=turn(state(item,'pulled_punch',counter));
+      const a=active(s);
+      reasons(s,[null,null,null]);
+      if(counter==='tomb_seal'){
+        assert.ok(a.stay.itemLock>0 && a.item===item);
+        a.stay.itemLock=0;
+        reasons(s,[null,name,name]);
+      }else assert.equal(a.stay.choiceLock,null);
+    }
+    const mist=turn(state(item));
+    active(mist,1).stay.abilityOverride='butterfingers_field';
+    reasons(mist,[null,null,null]);
+    active(mist,1).stay.abilityOverride=null;
+    reasons(mist,[null,name,name]);
+  }
+  const s=state('chunky_vest'),a=active(s);
+  reasons(s,[null,'Chunky Vest',null]);
+  a.stay.itemLock=2;a.status={id:'chilled'};
+  reasons(s,[null,null,'Chilled']);
+  a.stay.seals.pulled_punch=1;a.vol.rattled={turns:2};
+  reasons(s,['Sealed','Rattled','Chilled']);
+  const recoil=E.step(s,[{type:'move',index:-1},{type:'move',index:0}]);
+  const hit=recoil.events.find(e=>e.t==='damage'&&e.side===0&&e.src==='recoil');
+  assert.equal(hit?.amount,E.desperateRecoil(a));
+  assert.equal(hit.amount,Math.floor(a.maxHp/4));
+  a.status=null;a.stay.seals={};a.stay.encore={move:'pulled_punch'};
+  reasons(s,[null,'Encore','Encore']);
+  a.stay.charging={move:'pulled_punch',mi:0};a.moves[0].pp=0;
+  reasons(s,[null,'Charging','Charging']);
+}
+pass('legal move explanations, three lock items, reselect after zero PP, fling, knock, theft, swap, item seal, field, Encore, charge, all-blocked fallback and actual recoil');
+{
   const left={pos:new Vector3(),yaw:0}, right={pos:new Vector3(3,0,0),yaw:0};
   const support=x=>x<1.5?left:right;
   const floor=x=>({collider:{owner:support(x)},y:support(x).pos.y});
