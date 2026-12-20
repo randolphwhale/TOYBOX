@@ -18,15 +18,16 @@ Both conversations count in either order. Talking to the same person again leave
 
 A story ending records a choice. A gate changes access. A level goal clears the level. The maker decides how they connect.
 
-## Three possible directions
+## Four possible directions
 
-| Choice | Maker experience | Compatibility and cost |
+Read the [pros and cons with both examples](Pros-and-cons.md). An editor is the screen used to build a mission. Tracking is how the game remembers what happened during play.
+
+| While you play ↓ / While you build → | Separate screens with shortcuts | One mission editor |
 | --- | --- | --- |
-| **A. Keep separate tools with links** | A checklist stays short. Dialogue offers qualified Level goals and RPG targets. A campaign can connect choices, gates and goals with flags or rules. | Retains old save fields and optional RPG. Makers still need to know which tool controls completion and which progress survives travel. |
-| **B. Share a mission runtime behind separate editors** | One evaluation and history system could explain why a mission step, route or reply is blocked. | Needs an explicit mapping for ordered and parallel goals, activation, chapter scope, retries, repeated rewards, existing dialogue IDs and old completed files. A checklist must remain usable with RPG disabled. |
-| **C. Build one mission editor** | One view could follow speakers, conditions, rewards, doors and endings across a project. A small starter mode could hide advanced controls. | Highest migration and usability cost. An automatic rewrite risks turning a side quest into a required exit or misreading a named level goal as an RPG quest. |
+| **Each system keeps its own records** | **A** · Separate screens, separate tracking | **C** · One screen, separate tracking |
+| **One system keeps all the records** | **B** · Separate screens, shared tracking | **D** · One screen, shared tracking |
 
-**Recommendation for now is A.** A decision in favour of B or C should come before any shared mission lifecycle or data conversion. No such conversion took place in this checkpoint.
+The decision is open. This checkpoint keeps the existing screens, save fields and rules for level goals, gates and character quests.
 
 ## Compatibility examples
 
