@@ -99,11 +99,16 @@ class FusionPrimer extends Mech {
   }
   apply(ctx) {
     const S = ctx.spells; if (!S) return;
-    const list = presetSpells(this.preset); if (!list.length) return;
-    const same = S.deck.length === list.length && list.every((id, i) => S.deck[i]?.id === id);
     this.cool = 1;
-    if (same) { toast(ctx, `${PRIMER_PRESETS[this.preset].label} deck already equipped. Try fusing two of them!`); return; }
-    try { while (S.deck.length) S.remove(S.deck.length - 1); for (const id of list) S.add(id); S.select(0); S.addMana?.(S.maxMana); } catch (e) { console.error('[fusion_primer]', e); }
+    const list=S.previewDeck(presetSpells(this.preset));
+    if (!list.length) {toast(ctx,'None of these spells can be used here.');return}
+    const cards=S.mode==='deck'?S.library:S.deck;
+    const same=cards.length===list.length && list.every((id,i)=>cards[i].id===id&&!cards[i].loan);
+    if (same) { toast(ctx, `${PRIMER_PRESETS[this.preset].label} deck already equipped.`); return; }
+    // A drawing slot has no card to remove. Replace the library once, even
+    // during a reshuffle, and never discard a bar for a forbidden preset.
+    if (!S.setDeck(list)) return;
+    S.select(0);S.addMana(S.maxMana);
     const asp = list.map((id) => ASPECTS[[...aspectsOf(getSpell(id))][0]]?.label || '?');
     toast(ctx, `${PRIMER_PRESETS[this.preset].label} deck: ${asp.join(', ')}`);
     const p = _v.set(this.pos.x, this.pos.y + 1, this.pos.z);

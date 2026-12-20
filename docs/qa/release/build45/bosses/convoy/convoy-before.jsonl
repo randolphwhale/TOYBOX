@@ -1,0 +1,2 @@
+{"shape":"moon","frames":160,"counts":{"sphere":2,"box":26,"surface":13},"mastError":0,"travel":9.051,"wallMs":26870.969,"cpuMs":7937.085,"perFrameCPU":49.607,"medianMs":135.949,"p95Ms":323.482}
+{"shape":"column","frames":160,"counts":{"sphere":2,"box":26,"surface":13},"mastError":0,"travel":9.051,"wallMs":26691.583,"cpuMs":6596.294,"perFrameCPU":41.227,"medianMs":141.672,"p95Ms":375.601}

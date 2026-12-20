@@ -181,11 +181,13 @@ export const scorpionCatapult = enemy('dune_scorpion_catapult', 'Scorpion Catapu
 class MirageTwin extends Foe {
   constructor(part, ctx) {
     const clone = !!part.props?.clone; super(part, ctx, { radius: 0.45, height: 1.5, hp: clone ? 1 : 2, speed: 3.5, gravity: 0, contactDamage: clone ? 0 : 1, loot: clone ? 'none' : 'dune_sun_coin' });
-    this.isClone = clone; this.ang = Math.random() * 6; this.cd = 1.5 + Math.random(); this.twin = null; this.spawned = false; if (clone) { this.quietDeath = true; this.setOpacity(0.55); this.object3D.traverse((o) => { if (o.isMesh) o.castShadow = false; }); }
+    this.isClone = clone; this.ang = Math.random() * 6; this.cd = 1.5 + Math.random(); this.twin = null; this.twinCalled = false; this.mirageAge = 0; if (clone) { this.quietDeath = true; this.setOpacity(0.55); this.object3D.traverse((o) => { if (o.isMesh) o.castShadow = false; }); }
   }
   think(dt, ctx) {
-    if (!this.isClone && !this.spawned && this.t > 0.2) { this.spawned = true; const e = spawnPart(ctx, 'dune_mirage_twin', _v.set(this.pos.x + 2, this.pos.y, this.pos.z), this.yaw, { clone: true }); if (e) { this.twin = e; e.twin = this; e.ang = this.ang + Math.PI; } }
-    if (this.isClone && (!this.twin || this.twin.dead)) { if (this.twin?.dead || this.t > 1) { this.die('poof'); return; } }
+    // EnemyBase.t starts at a random animation phase.
+    this.mirageAge+=dt;
+    if (!this.isClone && !this.twinCalled && this.mirageAge >= 0.2) { this.twinCalled = true; const e = spawnPart(ctx, 'dune_mirage_twin', _v.set(this.pos.x + 2, this.pos.y, this.pos.z), this.yaw, { clone: true }); if (e) { this.twin = e; e.twin = this; e.ang = this.ang + Math.PI; } }
+    if (this.isClone && (!this.twin || this.twin.dead)) { if (this.twin?.dead || this.mirageAge > 1) { this.die('poof'); return; } }
     const p = this.plr(); const d = this.toPlayer(_v);
     if (!p || d > 18) { this.flyTo(dt, this.home.x + Math.cos(this.t) * 2, this.home.y + 1, this.home.z + Math.sin(this.t) * 2, 2); return; }
     this.ang += dt * 0.9; const R = 5.5; const tx = p.pos.x + Math.cos(this.ang) * R, tz = p.pos.z + Math.sin(this.ang) * R;
@@ -194,6 +196,13 @@ class MirageTwin extends Foe {
   }
   onHit(hit, ctx) { if (this.isClone) { if (this.dying || this.dead) return false; this.fx('sparkle', this.center(), { count: 12, color: 0x3ff0dc }); toast(ctx || this.ctx, 'Just a mirage!'); this.die('poof', hit); return true; } return super.onHit(hit, ctx); }
   onDeath(style, hit) { if (!this.isClone) { super.onDeath(style, hit); if (this.twin && !this.twin.dead) this.twin.die?.('poof'); } }
+  dispose() {
+    const peer=this.twin;
+    this.twin=null;
+    if(peer?.twin===this)peer.twin=null;
+    if(!this.isClone&&peer?.isClone&&!peer.dead&&!peer.dying)this.ctx.despawn?.(peer);
+    super.dispose();
+  }
   animate() { this.rig.spin.position.y = 0.75 + Math.sin(this.t * 3) * 0.08; if (this.isClone) this.rig.spin.scale.x = 1 + Math.sin(this.t * 9) * 0.05; }
 }
 export const mirageTwin = enemy('dune_mirage_twin', 'Mirage Twin', 'A floating dune sprite that splits into two shimmering copies. Only one is real (it casts a shadow and drops loot); hitting the fake pops it', [1, 1.6, 1],

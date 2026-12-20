@@ -2,17 +2,57 @@
 // live in collider-local space so a moving ladder can meet a moving deck.
 // Progress always means height in the animation, even on the way down.
 import { Vector3 } from 'three';
-import { clamp, angleApproach } from '../../core/math.js';
+import { clamp, angleApproach, wrapAngle } from '../../core/math.js';
 
-const dir = [0, 0], point = new Vector3();
+const dir = [0, 0, 0], point = new Vector3(), probe = new Vector3();
 const smooth = k => { k = clamp(k, 0, 1); return k*k*(3-2*k); };
-function pin(c, p) {
+// The enclosing footprint changes size as a tilted collider rotates.
+// A point fixed to that footprint slides across the actual surface.
+// Carry ledge contacts by the same material transform as a standing foot,
+// including projection into the player's current gravity frame.
+function carryPoint(c,p,dt) {
+  if (!c._prev && !c.angVel && !c.vel?.lengthSq()) return true;
+  c.pointDelta(p.x,p.y,p.z,dt,dir);
+  const [x,y,z]=dir;
+  if (!(x*x+y*y+z*z<=25)) return false;
+  p.x+=x; p.y+=y; p.z+=z;
+  return true;
+}
+// Ledge movement bypasses moveBody. Inspect the swept route before
+// applying a mover's displacement. Ignore only the rim itself, which
+// has already advanced to the end of the substep. The regular standing
+// checks still test against it at the new grip and pull-up poses.
+function clearCarry(pl,c,target,dt) {
+  const dist=target.distanceTo(pl.pos);
+  if(dist<1e-7)return true;
+  if(dist>.38*pl.scale+dt*18)return false;
+  const n=Math.max(1,Math.ceil(dist/Math.max(.04,.4*pl.radius)));
+  const options={ignore:c,owner:pl,skin:.01,stepClear:.05};
+  for(let j=1;j<=n;j++){
+    probe.lerpVectors(pl.pos,target,j/n);
+    if(!pl.ctx.world.canStand(probe,pl.radius,pl.height,options))return false;
+  }
+  return true;
+}
+export function followRim(pl,dt) {
+  const L=pl.ledge,c=L.col;
+  point.copy(pl.pos);
+  if(!carryPoint(c,point,dt)||!clearCarry(pl,c,point,dt)||
+     !carryPoint(c,L.from,dt)||!carryPoint(c,L.to,dt))return false;
+  L.n.set(L.from.x-L.to.x,0,L.from.z-L.to.z);
+  if(L.n.lengthSq()<.01*pl.scale*pl.scale)return false;
+  L.n.normalize();L.y=L.to.y;pl.pos.copy(point);
+  return true;
+}
+function pin(c, p, rim) {
+  if(rim)return {c,rim,pos:p.clone()};
   c.toLocal(p.x, p.z, dir);
   return { c, u:dir[0], v:dir[1], y:p.y-c.maxY, pos:p.clone() };
 }
-function read(pin) {
+function read(pin,dt) {
   const {c,u,v,y,pos} = pin;
   if (!c || c.removed || c.enabled === false) return false;
+  if(pin.rim)return carryPoint(c,pos,dt);
   c.dirToWorld(u,v,dir);
   pos.set(c.cx+dir[0], c.maxY+y, c.cz+dir[1]);
   return true;
@@ -38,7 +78,8 @@ export function planOver(pl, C, low, high, deck, t, down=false, jump=false) {
     ? (jump ? t.vaultTime : t.climbTime)*clamp(rise/(t.ledgeHang*s),.96,1.28)
     : (pole ? t.poleOverTime : t.climbOverTime) * (jump ? .87 : 1) * clamp(rise/(1.55*s),.88,1.3);
   const T = {
-    low:pin(C.collider, low), high:pin(deck, high), pole, down, duration, f:down ? 1 : 0,
+    low:pin(C.collider, low, ledge), high:pin(deck, high, ledge), pole, down, duration, f:down ? 1 : 0,
+    heading:ledge?Math.atan2(high.x-low.x,high.z-low.z):null,
     startSlope:clamp((down ? 0 : pl.vel.y)*duration*.625/rise,0,1),
     arc:(ledge ? .055 : jump ? .18 : pole ? .085 : .075)*s, inset:pole ? .58 : .535,
     jump, scale:s, oldDistance:low.distanceTo(high)
@@ -57,7 +98,7 @@ export function beginOver(pl, C, T) {
   pl._audio(T.jump ? 'jump' : 'kick', {pitch:T.down ? .95 : 1.28,volume:T.jump ? .46 : .24});
 }
 export function advanceOver(pl,T,dt) {
-  if (!T || !read(T.low) || !read(T.high) || Math.abs(T.low.pos.distanceTo(T.high.pos)-T.oldDistance)>.65*T.scale)
+  if (!T || !read(T.low,dt) || !read(T.high,dt) || Math.abs(T.low.pos.distanceTo(T.high.pos)-T.oldDistance)>.65*T.scale)
     return false;
   T.f=clamp(T.f+(T.down ? -1 : 1)*dt/T.duration,0,1);
   const target=sample(T,T.f,point);
@@ -65,6 +106,11 @@ export function advanceOver(pl,T,dt) {
   // clearance check. Return physics at the last free position.
   if (target.distanceToSquared(pl.pos)>(.38*T.scale+dt*18)**2 || !pl._standRoom(target.x,target.y,target.z))
     return false;
+  if (T.low.rim&&T.low.c.moving&&!clearCarry(pl,T.low.c,target,dt)) return false;
+  if(T.heading!=null){
+    const a=T.low.pos,b=T.high.pos,heading=Math.atan2(b.x-a.x,b.z-a.z);
+    pl.yaw+=wrapAngle(heading-T.heading);T.heading=heading;
+  }
   pl.vel.subVectors(target,pl.pos).multiplyScalar(1/dt);
   pl.pos.copy(target);
   return true;

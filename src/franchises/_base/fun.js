@@ -767,10 +767,11 @@ const bball = defineProp({ id: 'fun_bowling_ball', label: 'Bowling Ball', shape:
   buildMesh: (kit) => { const spin = kit.group(); spin.name = 'spin'; spin.position.y = 0.3; const b = kit.sphere(0.3, kit.mat(0x6b2fd0)); b.position.y = -0.3; spin.add(b); for (const [x, y] of [[-0.07, 0.12], [0.07, 0.12], [0, 0.2]]) { const h = kit.sphere(0.04, 0x15152a); h.position.set(x, y - 0.3 + 0.3, 0.26); h.scale.z = 0.4; spin.add(h); } const sw = ring(kit, 0.3, 0.02, 0xff7ab8); sw.rotation.x = 0.6; spin.add(sw); return kit.group(spin); } });
 const PIN_SPOTS = [[0, 0], [-0.3, 0.5], [0.3, 0.5], [-0.6, 1], [0, 1], [0.6, 1], [-0.9, 1.5], [-0.3, 1.5], [0.3, 1.5], [0.9, 1.5]];
 class BowlingLane extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.pins = []; this.ball = null; this.spawned = false; this.phase = 'ready'; this.pt = 0; this.ch = optCh(part, 'channel'); this.best = 0; }
+  constructor(part, ctx) { super(part, ctx); this.pins = []; this.ball = null; this.laneReady = false; this.phase = 'ready'; this.pt = 0; this.ch = optCh(part, 'channel'); this.best = 0; }
   spot(i) { const s = PIN_SPOTS[i]; return this.world(s[0], 0.12, 4.5 + s[1]); }
   spawnAll(ctx) {
-    this.spawned = true;
+    if(this.laneReady)return;
+    this.laneReady = true;
     for (let i = 0; i < 10; i++) { const w = this.spot(i); try { const e = ctx.spawn?.('fun_bowling_pin', { pos: [w.x, w.y, w.z], props: {} }); if (e) { e.laneHome = w.clone(); this.pins.push(e); } } catch (e) { console.error(e); } }
     const b = this.world(0, 0.12, -5.6); try { this.ball = ctx.spawn?.('fun_bowling_ball', { pos: [b.x, b.y, b.z], props: {} }); if (this.ball) this.ball.laneHome = b.clone(); } catch (e) {}
   }
@@ -782,7 +783,7 @@ class BowlingLane extends Mech {
   }
   dispose() { for (const e of [...this.pins, this.ball]) { try { if (e && e.alive !== false) this.ctx.despawn?.(e); } catch (err) {} } }
   step(dt, ctx) {
-    if (!this.spawned) { this.spawnAll(ctx); return; }
+    if (!this.laneReady) { this.spawnAll(ctx); return; }
     const k = this.knocked();
     if (this.phase === 'ready' && k > 0) { this.phase = 'rolling'; this.pt = 0; }
     if (this.phase === 'rolling') {
