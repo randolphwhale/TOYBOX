@@ -9,6 +9,7 @@
 // they show up in the F9 rule log like hand-made cards. Every name prop is also a group name (def.nameIsGroup) usable in rules.
 // Conventions: bottom-centre origin, +Z front, props {type, default, label, tip}.
 import {musicZone} from '../audio/zoneDirector.js';
+import {listeningBand} from '../audio/zoneMix.js';
 import { fitLine } from '../gfx/signText.js';
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
@@ -87,9 +88,9 @@ function zoneMesh(part, kit) {
     // The room mesh is scaled outside this builder. Convert metres back into
     // local units so stretching a gate never stretches its listening bands.
     const [sx,,sz]=part.scale||[1,1,1];
-    const band=(offset,color,name)=>{
-      const w=ZW/2+offset/sx,d=ZD/2+offset/sz;
-      if(w<=0||d<=0||!offset)return;
+    const band=([x,z],color,name)=>{
+      const w=x/sx,d=z/sz;
+      if(!(w>0&&d>0))return;
       const pts=round?Array.from({length:48},(_,i)=>{
         const angle=i*Math.PI/24;
         return new THREE.Vector3(w*Math.cos(angle),.045,d*Math.sin(angle));
@@ -99,8 +100,11 @@ function zoneMesh(part, kit) {
       line.computeLineDistances();
       line.name=name;g.add(line);
     };
-    band(-num(part,'musicFeather',0),0x73ffe4,'Full music layer');
-    if(!part.props.musicSpatial)band(num(part,'musicMargin',.35),0xffc260,'Music exit');
+    const x=ZW*sx/2,z=ZD*sz/2,spatial=part.props.musicSpatial;
+    const inner=listeningBand(round,x,z,part.props);
+    if(inner)band(inner,spatial?0xff95c3:0x73ffe4,spatial?'Half speaker gain':'Full music layer');
+    const margin=num(part,'musicMargin',.35);
+    if(!spatial&&margin>0)band([x+margin,z+margin],0xffc260,'Music exit');
   }
   void kit;
   return g;

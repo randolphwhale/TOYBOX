@@ -86,7 +86,7 @@ const init=async()=>{
     const store={level,getLevel:()=>level,get:id=>level.parts.find(p=>p.id===id),
       setExt:o=>Object.assign(level.ext,o),setSettings:o=>Object.assign(level.settings,o),
       patchParts:items=>{for(const {id,patch} of items)Object.assign(store.get(id),patch)}};
-    const ed={store,history:new History(store)};
+    const ed={store,history:new History(store),selection:new Set(['quiet'])};
     document.body.replaceChildren();
     Object.assign(window,{E,S,mixer,ed,level,openRoom:key=>openMusicRoom(ed,key)});
     window.openRoom();
@@ -99,9 +99,35 @@ try{
   await controls('Stamps');await shot('stamps');
   assert.match(await page.$eval('.clock-choice .fit',e=>e.textContent),/Keeps.*Beat Conductor, Beat Spikes/);
   await click('Zone map');await click('Listen here');
+  assert.equal(await page.$eval('[aria-label="Map region"]',el=>el.value),'1');
   const at=await page.$eval('.map-clock',el=>el.textContent);
   assert.ok(at.includes('134 BPM'),at);
   await page.waitForFunction(a=>document.querySelector('.map-clock').textContent!==a,{polling:100},at);
+  const bands=await page.evaluate(()=>{
+    const map=document.querySelector('.music-map'),canvas=map.querySelector('canvas');
+    const height=map.querySelector('input[type=number]');
+    const change=value=>{height.value=value;height.dispatchEvent(new Event('input'));return canvas.toDataURL()};
+    const low=change(.1),high=change(5),back=change(.1);
+    return low!==high&&back===low;
+  });
+  assert.ok(bands,'Altitude changed the sound but left the map stale');
+  await click('Zoom in');await click('Zoom in');await page.focus('.music-map canvas');
+  await page.keyboard.down('Shift');await page.keyboard.press('ArrowRight');await page.keyboard.up('Shift');
+  assert.match(await page.$eval('.music-map output',el=>el.textContent),/^X 0.1/);
+  const follow=await page.$eval('.music-map canvas',canvas=>{
+    for(let j=0;j<55;j++)canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}));
+    const g=canvas.getContext('2d'),pixels=g.getImageData(0,0,canvas.width,canvas.height).data;
+    let gold=0;
+    for(let j=0;j<pixels.length;j+=4){
+      if(pixels[j]===255&&pixels[j+1]===205&&pixels[j+2]===73)gold++;
+    }
+    return gold;
+  });
+  assert.ok(follow>20,'The listener walked off the map');
+  await page.keyboard.press('Home');
+  assert.match(await page.$eval('.music-map output',el=>el.textContent),/^X 0.0 · Y 0.1 · Z 0.0/);
+  await page.evaluate(()=>ed.selection.clear());
+  console.log('PASS map opens the selected zone, redraws altitude, zooms, moves 10 cm, follows arrows and recentres');
   await click('■ Stop');await click('Zone map');
   console.log('PASS first gesture starts a moving map clock with the conductor BPM');
   await click('Cancel');
@@ -282,6 +308,11 @@ try{
   await page.$eval('.music-map input[type=time]',el=>{el.value='22:30';el.dispatchEvent(new Event('change'))});
   await page.click('.music-map input[type=checkbox]');
   await shot('zone');
+  await page.setViewport({width:390,height:840});
+  await controls('Zone map narrow');
+  await page.$eval('.map-layout',map=>map.scrollIntoView({block:'center'}));
+  await shot('zone-narrow');
+  await page.setViewport({width:1280,height:910});
   await page.focus('.music-map canvas');
   for(let i=0;i<10;i++)await page.keyboard.press('ArrowRight');
   const read=await map();
