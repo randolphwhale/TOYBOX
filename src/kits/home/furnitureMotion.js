@@ -11,6 +11,9 @@ export function furnitureMotion(H,ctx,ent,f,parts){
   const disco=f.id==='neon_discofloor';
   const motion=parts.filter(a=>!/^anim(Key:|Tank)/.test(a.name));
   if(!motion.length)return null;
+  for(const a of motion)if(a.userData.milestone){
+    a.visible=!!H.home?.given?.[a.userData.milestone];
+  }
   const anchors=motion.map(a=>a.position.clone());
   const tiles=disco?motion.find(a=>a.name==='animDisco')?.children:null;
   const palette=tiles?.slice(0,4).map(t=>t.material);
@@ -24,6 +27,10 @@ export function furnitureMotion(H,ctx,ent,f,parts){
     const progress=1-(c.pulse||0)/.38;
     for(let n=0;n<motion.length;n++){
       const a=motion[n],origin=anchors[n];
+      if(a.userData.milestone){
+        a.visible=!!H.home?.given?.[a.userData.milestone];
+        continue;
+      }
       switch(a.name){
         case 'animMinute':case 'animHour':case 'animClock':{
           const cycle=a.name==='animMinute'?1:12;

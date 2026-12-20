@@ -8,6 +8,7 @@ import { customFurniture,fitFurniture,alternatePaint } from '../../../parts/home
 import * as walls from './walls.js';
 import * as shop from './workshop.js';
 import * as moving from './mechanisms.js';
+import * as casework from './casework.js';
 import * as woodwork from './joinery.js';
 import {sofa} from './seating.js';
 import { collection } from './collections.js';
@@ -139,9 +140,9 @@ const SLOT = {
   chair:woodwork.chair,
   table:woodwork.table,
   side:woodwork.side,
-  desk:woodwork.desk,
-  shelf:woodwork.shelf,
-  wardrobe:woodwork.wardrobe,
+  desk:casework.desk,
+  shelf:casework.shelf,
+  wardrobe:casework.wardrobe,
   lamp:woodwork.lamp,
   tlamp:woodwork.tlamp,
   rug:woodwork.rug,
@@ -173,7 +174,7 @@ const SIG = {
   terrawall(C) { SIG.aquawall(C); const { W, D } = C; for (let i = 0; i < 3; i++) C.blob(0.12, 0x6a5a3a, 1.4, 0.4, 1, -W / 3 + i * W / 3, 0.62, 0); },
   arcade(C) { const { W, H, D, S } = C; C.box(W, H * 0.55, D, S.wood, 0, 0, 0); C.box(W, H * 0.45, D * 0.6, S.wood, 0, H * 0.55, -D * 0.2); C.sharp(W - 0.12, H * 0.3, 0.03, C.glow(0x2a6aff), 0, H * 0.6, D * 0.1 + 0.01); C.box(W, 0.05, D * 0.4, S.wood2, 0, H * 0.53, D * 0.3); C.cyl(0.02, 0.02, 0.08, S.metal, -W * 0.2, H * 0.58, D * 0.3, 8); C.sph(0.04, 0xff3a3a, -W * 0.2, H * 0.66, D * 0.3); for (let i = 0; i < 2; i++) C.cyl(0.035, 0.035, 0.02, i ? 0xffd23f : 0x3aff8a, W * (0.05 + i * 0.18), H * 0.58, D * 0.3, 12); C.sharp(W - 0.06, H * 0.08, 0.03, C.glow(S.acc), 0, H * 0.9, D * 0.1 + 0.005); for (const sx of [-1, 1]) C.sharp(0.02, H - 0.1, D - 0.02, C.glow(S.glow), sx * (W / 2 + 0.005), 0.05, 0); },
   discofloor(C) { const { W, D } = C; const n = 4; const cols = [0xff3fbf, 0x5af0ff, 0xffe03a, 0x7aff5a]; const gl = C.named('animDisco'); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const t = C.k.roundedBox(W / n - 0.04, 0.05, D / n - 0.04, 0.01, C.glow(cols[(i + j) % 4])); t.position.set(-W / 2 + (i + 0.5) * W / n, 0, -D / 2 + (j + 0.5) * D / n); t.castShadow = false; gl.add(t); } C.sharp(W + 0.04, 0.03, D + 0.04, 0x1a1a2a, 0, 0, 0); },
-  trophycase:woodwork.shelf,
+  trophycase:casework.shelf,
   hoop(C) { const { W, H, D, S } = C; C.box(W, 0.12, D, S.wood2, 0, 0, 0); C.cyl(0.04, 0.04, H - 0.5, S.metal, 0, 0.12, -D / 2 + 0.1, 10); C.box(W * 0.9, 0.6, 0.05, 0xffffff, 0, H - 0.65, -D / 2 + 0.1); C.sharp(W * 0.4, 0.3, 0.06, S.acc, 0, H - 0.6, -D / 2 + 0.1); const r = C.add(C.k.torus(0.18, 0.015, 0xff6a2a), 0, H - 0.65, -D / 2 + 0.33, 0, Math.PI / 2, 0); r.geometry.translate(0, -0.195, 0); C.add(C.k.cyl(0.18, 0.12, 0.25, C.k.mat(0xffffff, { transparent: true, opacity: 0.6 }), 12, { }), 0, H - 0.9, -D / 2 + 0.33); C.sph(0.11, 0xff8a2a, W * 0.3, 0.34, D * 0.25); },
   teapot(C) { const { W, H, S } = C; C.cyl(W / 2, W / 2 + 0.05, 0.4, S.wood, 0, 0, 0, 24); C.cyl(W / 2 - 0.08, W / 2 - 0.08, 0.42, C.k.mat(0xd8a060, { emissive: 0x3a2008 }), 0, 0, 0, 24); C.blob(W * 0.25, S.fab, 1, 0.9, 1, 0, 0.55, 0); C.cyl(0.04, 0.04, 0.2, S.fab, 0, 0.45, 0, 8); C.sph(0.05, S.acc, 0, H, 0); const sp = C.add(C.k.cyl(0.035, 0.06, 0.4, S.fab, 10), W * 0.28, 0.8, 0, 0, 0, -0.9); const h = C.add(C.k.torus(0.12, 0.03, S.fab), -W * 0.27, 0.62, 0, Math.PI / 2); C.cyl(0.02, 0.03, 0.35, C.k.mat(0xd8a060, { transparent: true, opacity: 0.7 }), W * 0.42, 0.42, 0, 8); },
   cakestand(C) { const { W, H, S } = C; C.cyl(W * 0.3, W * 0.4, 0.04, S.metal, 0, 0, 0, 16); C.cyl(0.02, 0.02, H * 0.5, S.metal, 0, 0.04, 0, 8); C.cyl(W / 2, W / 2, 0.03, 0xffffff, 0, H * 0.3, 0, 20); const cake = C.named('animCake'); C.cyl(W * 0.36, W * 0.36, H * 0.3, 0xf8d8e8, 0, H * 0.33, 0, 20, cake); C.cyl(W * 0.37, W * 0.37, 0.04, 0xff8ab0, 0, H * 0.6, 0, 20, cake); C.sph(0.04, 0xe83a3a, 0, H * 0.7, 0, cake); },
@@ -349,8 +350,7 @@ export const NOUN_LOOK = {
     for (let i = 1; i < 4; i++) C.sharp(0.025, H - 0.08, 0.03, S.wood2, -W / 2 + (i * W) / 4, 0.04, z + 0.06); for (let i = 1; i < 4; i++) C.sharp(W - 0.08, 0.025, 0.03, S.wood2, 0, (i * H) / 4, z + 0.06); C.motif(W * 0.3, H * 0.75, z + 0.08, 0.1); },
   locker(C) { const { W, H, D, S } = C; const lw = W * 0.9; C.box(lw, H, D, S.metal, 0, 0, 0);
     C.sharp(lw * 0.9, H * 0.92, 0.02, S.acc, 0, H * 0.04, D / 2); for (let i = 0; i < 4; i++) C.sharp(lw * 0.5, 0.02, 0.025, S.wood2, 0, H * (0.68 + i * 0.06), D / 2 + 0.005); C.sharp(0.03, 0.1, 0.03, S.metal, lw * 0.32, H * 0.42, D / 2 + 0.01); C.motif(0, H * 0.25, D / 2 + 0.02, 0.1); },
-  tin(C) { const { W, H, D, S } = C; const r = Math.min(W, D) * 0.48; C.cyl(r, r, H * 0.82, S.acc, 0, 0, 0, 24); const lid = C.named('animLid'); lid.position.set(0, H * 0.82, 0); C.add(C.k.cyl(r * 1.03, r * 1.03, H * 0.18, S.metal, 24), 0, 0, 0, 0, 0, 0, lid);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; C.sph(0.035, 0x7a4a2a, Math.cos(a) * r * 0.98, H * 0.45, Math.sin(a) * r * 0.98); } C.motif(0, H * 0.45, r + 0.01, 0.12); },
+  tin:casework.tin,
   candelabra(C) { const { H, S } = C; C.cyl(0.16, 0.2, 0.04, S.metal, 0, 0, 0, 14); C.cyl(0.02, 0.025, H * 0.72, S.metal, 0, 0.04, 0, 8); C.rod(0.012, 0.42, S.metal, 0, H * 0.72, 0, 'x', 6);
     const gl = C.named('glowLamp'); for (const x of [-0.21, 0, 0.21]) { C.cyl(0.03, 0.03, 0.04, S.metal, x, H * 0.72, 0, 8); C.cyl(0.02, 0.02, H * 0.16, 0xf2ead8, x, H * 0.75, 0, 8); C.add(C.k.cone(0.018, 0.06, C.glow(0xffb040), 8), x, H * 0.91, 0, 0, 0, 0, gl); } },
   paperlantern(C) { const { H, S } = C; C.cyl(0.14, 0.18, 0.04, S.wood2, 0, 0, 0, 14); C.cyl(0.015, 0.015, H * 0.55, S.wood2, 0, 0.04, 0, 6);
