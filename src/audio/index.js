@@ -35,7 +35,7 @@ import { sfx, NOTE_VOICES, MUSIC_STYLES, SFX_NAMES } from './Sfx.js';
 import { mixer, audioAvailable } from './core.js';
 import { SFX_GROUPS, SFX_ALIAS } from './sfxLib.js';
 import * as E from './musicEngine.js';
-import { pickTrack, attachWorld } from './director.js';
+import { pickTrack, attachWorld, directorActive, worldRequest } from './director.js';
 import { createBeatClock } from './beat.js';
 export { mixerControls } from './mixerUi.js';
 
@@ -47,6 +47,7 @@ export const MUSIC_VOICES = E.MUSIC_VOICES;
 export function playSfx(name, opts) { try { sfx.play(name, opts || {}); } catch (e) {} }
 export const music = {
   set: (track, o) => {
+    if(directorActive())return worldRequest(track,o);
     const s = String(track ?? '').toLowerCase();
     if (s === 'silence' || s === 'off' || s === 'stop') { E.stop(); return null; }
     if (s === 'auto' || s === 'level') return sfx.setMusicStyle(s);

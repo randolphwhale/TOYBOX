@@ -1,4 +1,8 @@
-import { edgeOf, speakerAt, strongest } from './zoneMix.js';
+import {musicPlayers} from './musicPlayers.js';
+import {createZoneDirector,fadeDuration,boundary,sectionStep} from './zoneDirector.js';
+import {openHomeCabinet} from '../ui/arcade/homeBridge.js';
+import {callScore,rememberCall} from './petCall.js';
+import {sequenceIndex} from './arrangement.js';
 // W3-11 music director: connects a play World to the music engine and the Beat Clock.
 // attachWorld(ctx) -> system {update, frameUpdate, dispose} (World registers it; see docs/HOOKS3.md "W3-11 Audio"). It:
 //   - picks the level's track: settings.musicTrack > kit mood (kart race, battle, home cosy, rpg town, challenge) >
@@ -12,12 +16,13 @@ import { edgeOf, speakerAt, strongest } from './zoneMix.js';
 // Without attachWorld (the hook not wired yet) a light fallback still reacts: speed from the listener position, danger from
 // combat SFX, ducking while a pausing modal is open.
 import * as E from './musicEngine.js';
-import { matchesSchedule } from '../systems/calendar.js';
+import {layerResponse,lowHealth,speedBands} from './layerResponse.js';
 import { registerTriggers } from '../logic/vocab.js';
 import { createBeatClock } from './beat.js';
 import { pausesSim } from '../input/uiStack.js';
 
-registerTriggers({musicCue:{fam:'Music',label:'music marker GROUP plays',slots:['group']}},['musicCue']);
+registerTriggers({musicCue:{fam:'Music',label:'music marker GROUP plays',slots:['group'],
+  match:(when,cue)=>!+when.occurrence||+when.occurrence===cue.occurrence}},['musicCue']);
 const KIT_TRACK = { kart: 'race', battle: 'battle', home: 'cosy', rpg: 'town', challenge: 'challenge' };
 const KIT_PREFIX = { kart: ['kart_', 'kt_'], battle: ['bt_'], cards: ['card_'], home: ['home_'], rpg: ['rpg_'], challenge: ['ch_'] };
 const FR = ['meadow', 'star', 'realm', 'tide', 'gulch', 'gloom', 'fern', 'volt', 'champ', 'crumb', 'frost', 'fold', 'dune', 'stomp', 'carni', 'cloud'];
@@ -50,7 +55,28 @@ export function pickTrack(level, { registry = null, kits = null } = {}) {
 // ---------------------------------------------------------------- live state
 let active = null; // the attached world's state
 const loose = { speed: 0, danger: 0, lastPos: null, lastT: 0 }; // fallback (no world attached)
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const clamp01 = v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+
+// A player in another racer's wake. Use the native value where available.
+// Reading positions never changes the race or its timer.
+export function slipstream(ctx){
+  const measured=ctx.player?.mounted?.draft;
+  if(measured!=null)return clamp01(+measured);
+  const race=ctx.race,player=race?.playerRec,kart=player?.handle;
+  if(!kart?.pos||!(kart.speed>5)||player.finished)return 0;
+  const fx=Math.sin(kart.yaw),fz=Math.cos(kart.yaw);
+  let best=0;
+  for(const rec of race.racers||[]){
+    const other=rec?.handle;
+    if(!other?.pos||other===kart||rec.finished||!(other.speed>4)||
+      Math.cos(other.yaw-kart.yaw)<.8||Math.abs(other.pos.y-kart.pos.y)>2)continue;
+    const dx=other.pos.x-kart.pos.x,dz=other.pos.z-kart.pos.z;
+    const ahead=dx*fx+dz*fz, side=Math.abs(dx*fz-dz*fx);
+    if(ahead>1&&ahead<13&&side<2.4)
+      best=Math.max(best,clamp01((13-ahead)/8)*clamp01((2.4-side)/1.3));
+  }
+  return best;
+}
 const nowS = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000);
 
 function poll() {
@@ -67,10 +93,10 @@ function poll() {
   const ctx = A.ctx;
   const dialogue = !!ctx.paused && !menu;
   let duck = 1;
-  if (menu) duck = 0.35; else if (A.won) duck = 0.4; else if (A.dead) duck = 0.4; else if (dialogue) duck = 0.65; else if (ctx.cutscene) duck = 0.8;
+  if (menu) duck = 0.35; else if (A.won) duck = 0.4; else if (A.dead) duck = 0.4; else if (dialogue) duck = A.response.dialogue/100; else if (ctx.cutscene) duck = 0.8;
   const w = A.inputs.water;
   const filter = menu ? 1500 : w > 0.8 ? 850 : w > 0.2 ? 3500 : 18000;
-  E.setDuck(duck, filter);
+  E.setDuck(duck*A.volume, Math.min(filter,A.areaFilter));
   E.setInputs(A.inputs);
 }
 E.setDirector(poll);
@@ -85,22 +111,70 @@ export function attachWorld(ctx) {
   const clock = createBeatClock(ctx, { bpm: bpmSet >= 60 && bpmSet <= 200 ? bpmSet : tr.bpm, sig: sigSet === 3 || sigSet === 4 ? sigSet : tr.sig, swing: st.swing });
   const A = {
     ctx, clock, level: choice.id, why: choice.why, prevTrack: null, boss: false, won: false, dead: false, hurtT: 0, ruleIntensity: 0,
-    inputs: { danger: 0, speed: 0, water: 0, intensity: 0 }, lastPos: null, scanT: 0, rawDanger: 0, offs: [], disposed: false,
+    volume:1, areaFilter:18000, inputs: { danger: 0, speed: 0, water: 0, intensity: 0 }, lastPos: null, scanT: 0, rawDanger: 0, offs: [], disposed: false,
   };
+  const response=A.response=layerResponse(level.ext?.music);
+  const [slow,fast]=speedBands[response.speed];
   ctx.beat = clock;
   const music = {
     get bpm() { return clock.bpm; }, get track() { return E.currentTrack(); }, get level() { return A.level; }, get playing() { return E.isPlaying(); },
     get layers() { return { ...A.inputs }; }, tracks: E.TRACK_LIST,
-    set(name, o = {}) {
-      const reset = ['auto','level'].includes(String(name ?? '').toLowerCase());
-      const r = reset ? '' : E.resolveTrack(name);
-      if (r==null) return null;
-      override = r;
-      requested = null;
+    set(name, o={}) {
+      if(A.disposed||active!==A)return null;
+      const command=String(name??'').trim().toLowerCase();
+      const release=['auto','level','release','on'].includes(command);
+      const id=release?'':['silence','off','stop'].includes(command)?'silence':E.resolveTrack(name);
+      if(id==null)return null;
+      if(command==='release')A.ruleIntensity=0;
+      if(command==='on')E.play();
+      const at=release||o.now?clock.beats:boundary(o.sync,o.marker,clock,tr.score);
+      rule={id,at,token:o.token,scripted:!!o.scripted,fade:o.fade,beats:Math.max(0,+o.beats||0)};
       resolveZones(0,o);
-      return requested;
+      return id||requested;
+    },
+    // A jukebox can give up its own request, even if the next jukebox
+    // deliberately plays the same song. It cannot cancel a later command.
+    claim(name,opts={}){
+      const token={};
+      if(!music.set(name,{...opts,token}))return null;
+      return ()=>{
+        if(rule?.token===token)rule=null;
+        if(overrideToken!==token)return;
+        override='';overrideToken=null;overrideUntil=Infinity;scripted=false;
+        resolveZones(0);
+      };
+    },
+    scene(name,opts={}){
+      if(A.disposed||active!==A)return null;
+      const id=name==='silence'?name:E.resolveTrack(name);
+      if(!id)return null;
+      const request={id};
+      sceneRequest=request;resolveZones(0,opts);
+      return ()=>{
+        if(sceneRequest!==request)return;
+        sceneRequest=null;resolveZones(0,opts);
+      };
     },
     auto() { return music.set('auto'); },
+    release(){return music.set('release')},
+    openHomeCabinet(world,options){
+      if(world!==ctx||A.disposed||active!==A)return null;
+      return openHomeCabinet(ctx,options);
+    },
+    speaker(id,{gain=1,pan=0,fade=.2}={}){
+      if(A.disposed||active!==A)return null;
+      const stop=E.startSpeaker(id);
+      if(!stop)return null;
+      stop.place(gain,pan,fade);
+      const close=fade=>{owned.delete(close);stop(fade)};
+      close.place=stop.place;owned.add(close);return close;
+    },
+    note(pitch,options){
+      if(A.disposed||active!==A)return null;
+      const stop=E.playKey(pitch,options,()=>owned.delete(stop));
+      if(stop)owned.add(stop);
+      return stop;
+    },
     play() { return E.play(); }, stop(fade) { return E.stop(fade); },
     sting(kind, o) { return E.sting(kind, o); },
     intensity(v) { A.ruleIntensity = clamp01(+v || 0); return A.ruleIntensity; },
@@ -110,107 +184,163 @@ export function attachWorld(ctx) {
   clock.onBpm = () => E.clockBpmChanged();
   if (active && active !== A) {active.disposed = true;active.stopSpeakers?.()}
   active = A;
-  E.attachClock(clock);
+  E.attachClock(clock,response.prerender);
   E.setTrack(choice.id, { fade: 1.2 });
   // Resolve only active music volumes. Queue by world beat, never a timer:
   // leaving before the boundary cancels a pending change, including on restart.
-  const zones = new Set(),speakers=new Map(),heard=[];
-  A.stopSpeakers=()=>{for(const item of speakers.values())item.stop();speakers.clear()};
+  const zones=new Set(),speakers=musicPlayers(4),owned=new Set(),volumes=createZoneDirector();
+  let heard=[],stopMotif=null,stopPet=null;
+  A.stopSpeakers=()=>{
+    speakers.clear();
+    for(const close of owned)close();
+    owned.clear();
+    stopMotif?.();stopMotif=null;
+    stopPet?.();stopPet=null;
+  };
   function spatialMix(){
-    const voices=E.engineState.wantPlay&&E.isRunning()?strongest(heard):[];
-    for(const [z,voice] of speakers){
-      if(!voices.some(v=>v.zone===z)||z.part.props.musicCue!==voice.id){
-        voice.stop(E.engineState.wantPlay?z.part.props.musicExit??.2:0);speakers.delete(z);
-      }
-    }
-    for(const {zone,gain,pan} of voices){
+    if(!E.engineState.wantPlay||!E.isRunning()){speakers.clear();return}
+    const current=new Set();
+    for(const {zone,gain,pan} of heard){
       const props=zone.part.props;
-      let voice=speakers.get(zone);
-      if(!voice){
-        const stop=E.startSpeaker(props.musicCue);if(!stop)continue;
-        speakers.set(zone,voice={id:props.musicCue,stop});
-      }
-      if(voice.gain==null||Math.abs(voice.gain-gain)>.001||Math.abs(voice.pan-pan)>.005){
-        voice.stop.place(gain,pan,voice.gain==null?props.musicFade??.25:.1);
-        voice.gain=gain;voice.pan=pan;
+      current.add(zone);
+      const voice=speakers.take(zone,props.musicCue,()=>{
+        const end=E.startSpeaker(props.musicCue,E.engineState.inputs);
+        return end?{end}:null;
+      });
+      if(!voice)continue;
+      if(voice.level==null||Math.abs(voice.level-gain)>.001||Math.abs(voice.pan-pan)>.005){
+        voice.end.place(gain,pan,voice.level==null?fadeDuration(props,true,clock.bpm,clock.sig):.1);
+        voice.level=gain;voice.pan=pan;
       }
     }
+    speakers.keep(current,z=>fadeDuration(z.part.props,false,clock.bpm,clock.sig));
   }
-  music.addZone = zone => { zones.add(zone); return () => zones.delete(zone); };
-  let inside = null, requested = A.level, pending = null, override = '', quiet = false;
-  function resolveZones(dt,opts={}) {
-    const pos = ctx.player?.pos;
-    heard.length=0;
-    let winner = null, priority = -Infinity, volume = Infinity;
-    if (pos && !ctx.player.dead) for (const z of zones) {
-      const o = z.part.props;
-      if (z.inactive || z.alive === false || !z.zoneContains(pos, z===inside ? 0.35 : 0.05)) continue;
-      if (o.musicSchedule && !matchesSchedule(o.musicSchedule,ctx.clock,ctx.weather?.kind,ctx.save)) continue;
-      if (o.musicTime && o.musicTime !== 'any' && o.musicTime !== ctx.clock?.phase) continue;
-      if(o.musicSpatial){
-        const spatial=speakerAt(z,pos,ctx.camera?.camera?.matrixWorld?.elements);
-        if(spatial.gain>.0001&&E.resolveTrack(o.musicCue))heard.push(spatial);
-        continue;
-      }
-      const rank = +o.musicPriority || 0, size = z.scale.x*z.scale.y*z.scale.z*(z.round?Math.PI/4:1);
-      if (rank<priority || (rank===priority && (size>volume || (size===volume && String(z.part.id)>=String(winner?.part.id))))) continue;
-      winner=z; priority=rank; volume=size;
+  music.addZone=z=>{zones.add(z);return ()=>{zones.delete(z);volumes.remove(z)}};
+  let overrideToken=null,sceneRequest=null;
+  let inside=null,requested=A.level,override='',rule=null,overrideUntil=Infinity,scripted=false;
+  let owner='level',lastSample,remembered='',offset=0,entryBeat=0,transitionFade=0;
+  const memory=new Map();
+  A.zoneIntensity=0;
+  A.areas=null;
+  function resolveZones(dt,opts={}){
+    if(A.disposed||active!==A)return;
+    const player=ctx.player;
+    const pos=player&&!player.dead&&!A.dead?player.pos:null;
+    const state=volumes.sample(zones,pos,{
+      clock,theme:tr.score,time:ctx.time||0,dt,calendar:ctx.clock,weather:ctx.weather?.kind,
+      releaseOutside:['battle','rule','script','victory'].includes(owner),
+      save:ctx.save,matrix:ctx.camera?.camera?.matrixWorld?.elements,resolve:E.resolveTrack
+    });
+    lastSample=state;
+    let fade=opts.fade;
+    if(clock.beats+1e-7>=overrideUntil){
+      override='';overrideUntil=Infinity;overrideToken=null;scripted=false;
     }
-    const prev=inside?.part.props, next=winner?.part.props;
-    const target=String(next?.musicCue || '').trim();
-    const combat = ctx.battle?.active ? E.resolveTrack(st.petTheme)||'battle' : A.boss && st.bossMusic!==false ? E.resolveTrack(st.bossTheme)||'boss' : '';
-    const wanted = combat || override || (target==='silence' ? target : E.resolveTrack(target)) || A.level;
-    const duration = Math.max(0,Math.min(12,+(opts.fade ?? next?.musicFade ?? prev?.musicExit ?? 1)));
-    if (wanted!==requested) {
-      requested=wanted;
-      const grid = next ? next.musicSync : prev?.musicSync;
-      const div = opts.now || combat || override ? 0 : grid==='bar' ? clock.sig : grid==='beat'?1:0;
-      pending={at:div?Math.ceil((clock.beats-1e-7)/div)*div:clock.beats, duration};
+    if(rule&&clock.beats+1e-7>=rule.at){
+      override=rule.id;overrideToken=rule.token;scripted=rule.scripted;fade=rule.fade;
+      overrideUntil=rule.beats?rule.at+rule.beats:Infinity;
+      rule=null;
+    }
+    const winner=state.winner,prev=inside?.part.props,next=winner?.part.props;
+    if(winner!==inside){
+      if(inside&&state.left.includes(inside)&&prev.musicLeave==='continue'&&!winner){
+        remembered=E.resolveTrack(prev.musicCue)||'';
+      }else remembered='';
+    }
+    const battling=ctx.battle?.active;
+    const rain=battling&&['rain','storm'].includes(ctx.weather?.kind);
+    const night=battling&&(ctx.clock?.phase==='night'||ctx.clock?.night>.5);
+    const combat=battling?(rain&&E.resolveTrack(st.petRainTheme))||
+      (night&&E.resolveTrack(st.petNightTheme))||E.resolveTrack(st.petTheme)||'battle':
+      A.boss&&st.bossMusic!==false?E.resolveTrack(st.bossTheme)||'boss':'';
+    const victory=A.won?E.resolveTrack(st.victoryTheme):'';
+    const script=sceneRequest?.id||(scripted&&override);
+    const cover=victory||script||combat||override;
+    const nextOwner=victory?'victory':script?'script':combat?'battle':override?'rule':winner?'zone':remembered?'continued':'level';
+    const target=String(next?.musicCue||'').trim();
+    const wanted=cover||(target==='silence'?target:E.resolveTrack(target))||remembered||A.level;
+    const switched=wanted!==requested||owner!==nextOwner||(nextOwner==='zone'&&winner!==inside);
+    if(switched){
+      const leaving=inside!==winner&&prev&&!next;
+      const duration=fade==null?(leaving?fadeDuration(prev,false,clock.bpm,clock.sig):fadeDuration(next,true,clock.bpm,clock.sig)):
+        Math.max(0,Math.min(12,+fade||0));
+      transitionFade=duration;
+      memory.set(requested,Math.max(0,Math.floor((clock.beats-entryBeat)*4+offset)));
+      const position=nextOwner==='zone'?sectionStep(next,null,E.TRACKS[wanted]?.score,memory.get(wanted)):
+        nextOwner==='level'&&leaving?sectionStep(null,prev):null;
+      entryBeat=clock.beats;
+      offset=position??clock.beats*4;
+      if(wanted!=='silence')E.setTrack(wanted,{now:true,fade:duration,position});
+      requested=wanted;owner=nextOwner;
     }
     inside=winner;
-    if (pending && clock.beats+1e-7>=pending.at) {
-      const fade=pending.duration;
-      pending=null;
-      if (wanted==='silence') {
-        if(!quiet) {quiet=E.engineState.wantPlay; E.stop(fade);}
-      } else {
-        E.setTrack(wanted,{now:true,fade});
-        if (quiet) E.play();
-        quiet=false;
-      }
+    if(!cover){
+      for(const z of state.left)motif(z.part.props.musicExitMotif);
+      for(const z of state.entered)motif(z.part.props.musicEnterMotif);
     }
-    if(quiet||combat||override)heard.length=0;
+    const targetVolume=wanted==='silence'?0:1;
+    const rise=transitionFade?Math.min(1,dt/transitionFade):1;
+    A.volume+=Math.max(-rise,Math.min(rise,targetVolume-A.volume));
+    const hidden=!!cover||wanted==='silence';
+    heard=hidden?[]:state.speakers;
     if(heard.length||speakers.size)spatialMix();
-    const amount = Math.min(1,dt/Math.max(0.01,duration));
-    let layer=clamp01(+next?.musicLayer||0);
-    if(layer && winner && next.musicFeather>0){
-      const edge=edgeOf(winner,pos);
-      layer*=clamp01(edge/next.musicFeather);
-    }
-    A.zoneIntensity += ((combat || override ? 0:layer)-A.zoneIntensity)*amount;
+    A.areaFilter=hidden?18000:state.filter;
+    A.zoneIntensity=hidden?0:state.intensity;
+    A.areas=hidden?null:state.areas;
   }
-  A.zoneIntensity=0;
-  music.source=()=>({speakers:heard.map(s=>s.zone.part.id),zone:inside?.part.id,requested,beat:pending?.at,override});
+  music.source=()=>{
+    const next=lastSample?.waiting?.[0];
+    return {
+      speakers:heard.map(s=>s.zone.part.id),speakerStats:speakers.stats(),zone:inside?.part.id,requested,
+      beat:rule?.at??next?.at,override,owner,cue:A.lastCue,
+      pending:rule?.id??next?.zone?.part.id,
+      layers:{...A.areas},mix:{...mix,areas:{...A.areas}},volume:A.volume,filter:A.areaFilter,
+      active:lastSample?.active.map(z=>z.part.id)||[],
+      lower:lastSample?.active.filter(z=>z!==inside&&z.part.props.musicCue).map(z=>z.part.id)||[],
+      missing:lastSample?.missing||[]
+    };
+  };
   // ---- events
   const on = (name, fn) => { try { const off = ctx.events?.on?.(name, fn); if (typeof off === 'function') A.offs.push(off); else A.offs.push(() => { try { ctx.events?.off?.(name, fn); } catch (e) {} }); } catch (e) {} };
-  let stopMotif=null;
   function motif(track){
     if(!track||A.disposed||active!==A)return;
     stopMotif?.();
     stopMotif=E.playMotif(track);
   }
-  on('petBefriended',()=>motif(st.petMotif));
+  const battle=()=>ctx.kits?.battle||ctx.battle;
+  function playCall(rec,gain){
+    if(!st.petCalls||A.disposed||active!==A||!E.engineState.wantPlay||!E.isRunning())return;
+    const score=callScore(rec,battle(),clock.bpm,clock.sig);
+    if(!score)return;
+    stopPet?.();
+    stopPet=E.previewScore(score,null,null,null,false,false,{once:true,gain,length:12,tail:.3});
+  }
+  on('petBefriended',({rec,how}={})=>{
+    if(how==='starter'){
+      rememberCall(rec,battle(),clock.bpm,clock.sig);
+      if(!st.petMotif)playCall(rec,.64);
+    }
+    motif(st.petMotif);
+  });
+  on('petFoundItem',({rec}={})=>playCall(rec||battle()?.walker?.(),.32));
+  on('battleStart',({spec}={})=>{
+    if(spec?.wild?.shimmer)motif(st.rareMotif);
+    else if(spec?.trainer||spec?.trainerLike)
+      playCall(battle()?.walker?.()||battle()?.store?.party?.[0],.48);
+    resolveZones(0);
+  });
+  on('battleEnd',()=>{stopPet?.(.1);stopPet=null;resolveZones(0)});
   on('cards',e=>{if(e?.kind==='duelWon')motif(st.cardMotif);});
   on('kartRace',e=>{if(e?.type==='finish'&&e.who==='player')motif(st.finishMotif);});
   on('time',()=>{if(ctx.clock?.phase==='dawn')motif(st.dawnMotif);});
   const mix = {};
-  let lastLap=false, leading=false;
+  let lastLap=false, leading=false, lapAt=Infinity;
   on('kartRace', e=>{
-    if(e?.type==='start'||e?.type==='countdown'){lastLap=false;leading=false;}
+    if(e?.type==='start'||e?.type==='countdown'){lastLap=false;leading=false;lapAt=Infinity;}
     if(e?.who!=='player')return;
-    if (e.type==='finalLap')lastLap=true;
+    if(e.type==='finalLap'){lastLap=true;lapAt=st.lapSync==='bar'?boundary('bar','',clock):clock.beats;}
     if (e.place!=null)leading=e.place===1;
-    if (['finish','eliminated','battleOver'].includes(e.type)){lastLap=false;leading=false;}
+    if (['finish','eliminated','battleOver'].includes(e.type)){lastLap=false;leading=false;lapAt=Infinity;}
   });
   function sceneMix() {
     const weather=ctx.weather, season=ctx.clock?.calendar?.season;
@@ -219,16 +349,20 @@ export function attachWorld(ctx) {
     mix.rain=weather?.kind==='rain'||weather?.kind==='storm'?weather.intensity??1:0;
     mix.snow=weather?.kind==='snow'?weather.intensity??1:0;
     for (const key of ['spring','summer','autumn','winter'])mix[key]=season===key?1:0;
-    mix.finalLap=lastLap?1:0;
+    mix.areas=A.areas;
+    mix.finalLap=lastLap&&clock.beats+1e-7>=lapAt?1:0;
+    mix.combo=clamp01((ctx.kits?.mode?.combo?.n??ctx.game?.combo??0)/response.combo);
+    mix.draft=slipstream(ctx);
     mix.leading=leading?1:0;
     mix.pet=ctx.kits?.battle?.store?.party?.length?1:0;
-    mix.health=ctx.game?.hearts>0&&ctx.game.hearts<=Math.max(1,ctx.game.maxHearts/3)?1:0;
+    mix.health=lowHealth(response,ctx.game);
     E.setSceneMix(mix);
   }
   // Explicit markers in the level theme follow simulation time, independently
   // of music volume, optional audio deck changes, or a paused AudioContext.
   const cues=tr.score?.markers;
   let previous=-1;
+  const counts=new Map();
   function emitMarkers(){
     if(!cues?.length)return;
     const score=tr.score, through=Math.floor(clock.beats*4+1e-7);
@@ -236,10 +370,14 @@ export function attachWorld(ctx) {
     const from=previous<0||through-previous>64||through<previous?through:previous+1;
     previous=through;
     for(let tick=from;tick<=through;tick++) {
-      const step=tick%score.clipSteps,clip=Math.floor(tick/score.clipSteps)%score.order.length;
-      const cue=cues.find(m=>m.pattern===score.order[clip]&&m.step===step);
+      const index=sequenceIndex(score,tick);
+      if(!index||index===score.loopFrom&&tick>=score.loopTo)counts.clear();
+      const {clip,step,repeat,marker:cue}=score.positions[index];
       if(!cue)continue;
-      const payload={name:cue.name,group:cue.name,channel:cue.channel,clip,step,time:clock.timeOf(tick/4)};
+      A.lastCue=cue.name;
+      const occurrence=(counts.get(cue.name)||0)+1;
+      counts.set(cue.name,occurrence);
+      const payload={id:cue.id,name:cue.name,group:cue.name,channel:cue.channel,clip,repeat,step,occurrence,time:clock.timeOf(tick/4)};
       if(cue.channel)ctx.signals?.pulse?.(cue.channel);
       ctx.events?.emit?.('musicCue',payload);
       ctx.rules?.fire?.('musicCue',payload);
@@ -251,19 +389,15 @@ export function attachWorld(ctx) {
     else if (b.visible===false && A.boss) { A.boss=false; if (st.bossMusic!==false) E.sting('boss_clear'); }
     resolveZones(0);
   });
-  on('win', () => { if (A.disposed) return; A.won = true; });
-  on('playerDied', () => { A.dead = true; });
-  on('respawn', () => { A.dead = false; });
+  on('win', () => { if (A.disposed) return; A.won = true; resolveZones(0); });
+  on('playerDied', () => { A.dead=true;volumes.clear();remembered='';resolveZones(0); });
+  on('respawn', () => { A.dead=false;volumes.clear();remembered='';resolveZones(0); });
   on('playerHurt', () => { A.hurtT = 3.5; });
   on('music', (m) => {
     if (A.disposed || !m) return;
     if (m.intensity != null && Number.isFinite(+m.intensity)) A.ruleIntensity = clamp01(+m.intensity);
-    const v = String(m.theme ?? '').toLowerCase();
-    if (!v) return;
-    override = ['auto','level','on'].includes(v) ? '' : ['off','silence','stop'].includes(v) ? 'silence' : E.resolveTrack(v) || '';
-    requested=null; quiet=false;
-    resolveZones(0);
-    if (requested!=='silence' && !E.isPlaying()) E.play();
+    if(m.motif){motif(m.motif);return}
+    if(m.theme)music.set(m.theme,m);
   });
   const sys = {
     name: 'music',
@@ -275,7 +409,7 @@ export function attachWorld(ctx) {
       // speed: position delta (covers running, vehicles, mounts, flight)
       let spd = 0;
       if (p?.pos) { if (A.lastPos) { const dx = p.pos.x - A.lastPos.x, dy = p.pos.y - A.lastPos.y, dz = p.pos.z - A.lastPos.z; spd = Math.hypot(dx, dy * 0.5, dz) / dt; if (spd > 80) spd = 0; } A.lastPos = { x: p.pos.x, y: p.pos.y, z: p.pos.z }; }
-      const sTarget = clamp01((spd - 7.5) / 14);
+      const sTarget = clamp01((spd-slow)/(fast-slow));
       A.inputs.speed += (sTarget - A.inputs.speed) * Math.min(1, dt / (sTarget > A.inputs.speed ? 0.6 : 1.5));
       // water
       const under = p && p.state === 'swim' ? (p.swimSub === 'surface' ? 0.3 : 1) : 0;
@@ -288,11 +422,12 @@ export function attachWorld(ctx) {
       resolveZones(dt);
       if(active===A)sceneMix();
       A.inputs.intensity = Math.max(A.ruleIntensity,A.zoneIntensity);
-      E.lock();
+      // Turn-based battles advance on audio time while the world is frozen.
+      // Seeking the music back to the same beat every few seconds stutters.
+      if(!ctx.paused&&!ctx.battle?.active)E.lock();
     },
     dispose() {
       A.disposed = true;A.stopSpeakers();
-      stopMotif?.();
       for (const off of A.offs) { try { off(); } catch (e) {} } A.offs = [];
       try { clock.dispose(); } catch (e) {}
       if (active === A) { active = null; E.setSceneMix(null); E.attachClock(null); E.setInputs({ danger: 0, speed: 0, water: 0, intensity: 0 }); E.setDuck(1, 18000); }
@@ -329,4 +464,5 @@ export function noteListener(p) {
   loose.lastPos = { x: p.x, z: p.z }; loose.lastT = t;
 }
 export const directorActive = () => !!active;
+export const worldRequest = (id,o) => active?.ctx.music?.set(id,o);
 export const activeLevelTrack = () => active?.level || null;

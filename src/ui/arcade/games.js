@@ -4,6 +4,7 @@
 // beat_tapper (3-lane rhythm game that plays the melody you tap), sky_stacker (drop sliding blocks, trim overhangs).
 import { kite, courier } from './bonus.js';
 import { GW, GH } from './engine.js';
+import {tapPoints} from '../../audio/tapChart.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const BG = '#140c2e';
@@ -319,6 +320,13 @@ export const wiggle = {
 const LANE_X = [44, 80, 116], LANE_COL = ['#ff5a6a', '#ffd23f', '#39c6ff'], HIT_Y = 118;
 const SONGS = [[0, 2, 4, 2, 0, 4, 7, 4], [5, 4, 2, 0, 2, 4, 5, 7], [7, 5, 4, 5, 7, 9, 7, 4], [0, 4, 7, 9, 7, 4, 2, 0]];
 function btSong(s, api) {
+  if(api.chart){
+    const c=api.chart;
+    Object.assign(s,{song:1,notes:c.notes.map(n=>({...n,hit:0})),end:c.end,
+      time:0,sig:c.sig,beat:c.beat,bpm:c.bpm,lastBeat:-1,chart:true});
+    return;
+  }
+  s.sig=4;
   s.song++; s.notes = []; s.bpm = Math.min(185, 100 + s.song * 10); const beat = 60 / s.bpm; const mel = SONGS[(s.song - 1) % SONGS.length];
   let t = 4 * beat; s.lastBeat = -1;
   for (let i = 0; i < 48; i++) {
@@ -336,7 +344,7 @@ export const beatTapper = {
   update(s, dt, pad, api) {
     s.time += dt; s.judgeT -= dt; for (let i = 0; i < 3; i++) s.flash[i] -= dt;
     // backing beat
-    const bi = Math.floor(s.time / s.beat); if (bi !== s.lastBeat && s.time > 0) { s.lastBeat = bi; if (s.time < s.end - 1) api.note(bi % 4 === 0 ? -12 : -5, 'drum', bi % 4 === 0 ? 0.5 : 0.25, 0.1); }
+    const bi = Math.floor(s.time / s.beat); if (bi !== s.lastBeat && s.time > 0) { s.lastBeat = bi; if (s.time < s.end - .4) api.note(bi % s.sig === 0 ? -12 : -5, 'drum', bi % s.sig === 0 ? 0.5 : 0.25, 0.1); }
     const judged = s.time - (api.offset || 0);
     const press = pad.demo ? [false, false, false] : [pad.left, pad.a || pad.down || pad.up || pad.b, pad.right];
     if (pad.demo) for (const n of s.notes) if (!n.hit && Math.abs(n.t - s.time) <= Math.max(.02,dt)) press[n.lane] = true;
@@ -346,13 +354,19 @@ export const beatTapper = {
       let best = null, bd = 0.2;
       for (const n of s.notes) if (!n.hit && n.lane === l) { const d = Math.abs(n.t - judged); if (d < bd) { bd = d; best = n; } }
       if (best) {
-        best.hit = 1; s.combo++; const mult = 1 + Math.min(3, Math.floor(s.combo / 8));
-        const perfect = bd < 0.07; api.score((perfect ? 100 : 50) * mult); s.judge = perfect ? 'PERFECT' : judged < best.t ? 'EARLY' : 'LATE'; s.judgeT = 0.5; s.hp = Math.min(100, s.hp + 3);
-        api.note(12 + api.penta(best.deg), 'bell', 0.6, 0.3);
-      } else if (judged >= 4*s.beat-.2) { s.combo = 0; s.hp -= 4; s.judge = 'OOPS'; s.judgeT = 0.4; api.sfx('empty', 1, 0.3); }
+        best.hit = 1; s.combo++;
+        const perfect = bd < 0.07; api.score(tapPoints(s.combo,perfect)); s.judge = perfect ? 'PERFECT' : judged < best.t ? 'EARLY' : 'LATE'; s.judgeT = 0.5; s.hp = Math.min(100, s.hp + 3);
+        if(s.chart)api.tap(best);
+        else api.note(12 + api.penta(best.deg), 'bell', 0.6, 0.3);
+      } else if (judged >= s.sig*s.beat-.2) { s.combo = 0; s.hp -= 4; s.judge = 'OOPS'; s.judgeT = 0.4; api.sfx('empty', 1, 0.3); }
     }
     for (const n of s.notes) if (!n.hit && judged - n.t > 0.2) { n.hit = -1; s.combo = 0; s.hp -= 9; s.judge = 'MISS'; s.judgeT = 0.5; }
     if (s.hp <= 0) { if (pad.demo) s.hp = 60; else { api.lose(); return; } }
+    if(s.chart&&s.time>s.end){
+      if(s.notes.some(n=>n.hit===1)||pad.demo)api.complete();
+      else api.lose();
+      return;
+    }
     if (s.time > s.end) { api.score(500 * s.song); api.sfx('win', 1, 0.4); btSong(s, api); }
   },
   draw(s, g, api) {
@@ -369,12 +383,17 @@ export const beatTapper = {
       const c = n.hit < 0 ? '#555' : LANE_COL[n.lane];
       rect(g, LANE_X[n.lane] - 7, y - 3, 14, 6, c); rect(g, LANE_X[n.lane] - 5, y - 3, 10, 2, '#ffffffaa');
     }
-    for (let i=0;i<4;i++) rect(g, 143, 28+10*i, 7, 6, i===s.lastBeat%4?'#ffd23f':'#584974');
-    if (s.time < 4*s.beat) api.textO(g, String(4-Math.floor(s.time/s.beat)), 80, 46, '#fff', 2, 'center');
+    for(let i=0;i<s.sig;i++){
+      const on=i===s.lastBeat%s.sig;
+      rect(g,143,28+10*i,7,6,on?'#ffd23f':'#584974');
+      if(on)rect(g,143,28+10*i,7*pulse,2,'#fff4d4');
+    }
+    if (s.time < s.sig*s.beat) api.textO(g, String(s.sig-Math.floor(s.time/s.beat)), 80, 46, '#fff', 2, 'center');
     if (s.judgeT > 0) api.textO(g, s.judge, GW / 2, 70 - (0.5 - s.judgeT) * 20, s.judge === 'PERFECT' ? '#7dff6a' : (s.judge === 'EARLY' || s.judge === 'LATE') ? '#ffd23f' : '#ff5a6a', 1, 'center');
     if (s.combo > 3) text(g, s.combo + ' COMBO', GW / 2, 82, '#fff', 1, 'center');
     rect(g, 4, 20, 4, 100, '#333'); rect(g, 4, 20 + 100 - s.hp, 4, s.hp, s.hp > 30 ? '#52d06a' : '#ff5a6a');
-    text(g, 'SONG ' + s.song, GW - 2, 2, '#fff', 1, 'right');
+    text(g, s.chart?s.bpm+' BPM':'SONG '+s.song, GW - 2, 2, '#fff', 1, 'right');
+    if(s.chart)rect(g,2,10,156*Math.min(1,s.time/s.end),1,'#8ffced');
   },
 };
 

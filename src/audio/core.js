@@ -8,6 +8,7 @@
 //         ui recipes  -> uiBus  (ui volume)  ───────────────────────────────────────────────────────────────┘
 //         glue comp -> limiter (-3 dB brickwall-ish) -> soft clip -> master (master volume, mute) -> destination
 // Mixer prefs persist in localStorage 'toybox.audio.v1' {muted, volume, music, sfx, ui} (try/catch: sandbox may throw).
+import {rememberVoice} from './voiceBank.js';
 export const S = { ctx: null, master: null, sfxBus: null, uiBus: null, musicSum: null, musicFilter: null, musicDuck: null, musicVol: null, noise: null, gestured: false, failed: false };
 const unlockFns = new Set();
 export const onUnlock = (fn) => { unlockFns.add(fn); return () => unlockFns.delete(fn); };
@@ -89,16 +90,33 @@ export function ensure() {
     const musicFilter = ctx.createBiquadFilter(); musicFilter.type = 'lowpass'; musicFilter.frequency.value = 18000; musicFilter.Q.value = 0.7;
     const musicDuck = ctx.createGain(); const musicVol = ctx.createGain();
     musicSum.connect(musicFilter); musicFilter.connect(musicDuck); musicDuck.connect(musicVol); musicVol.connect(glue);
-    // gentle echo send (adds air to the procedural instruments; feedback kept low so nothing smears)
-    const dly = ctx.createDelay(1.5); dly.delayTime.value = 0.36; const fb = ctx.createGain(); fb.gain.value = 0.28; const dlf = ctx.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 2600;
-    const wet = ctx.createGain(); wet.gain.value = 0.18;
-    musicSum.connect(dly); dly.connect(dlf); dlf.connect(fb); fb.connect(dly); dlf.connect(wet); wet.connect(musicFilter);
+    const echo=echoSend(ctx,musicSum,musicFilter);
     const len = ctx.sampleRate; const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
     let seed = 12345; for (let i = 0; i < len; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; d[i] = (seed / 0x3fffffff) - 1; }
-    Object.assign(S, { ctx, master, sfxBus, uiBus, musicSum, musicFilter, musicDuck, musicVol, noise: buf, echo: { dly, fb, wet }, glue, lim });
+    Object.assign(S, { ctx, master, sfxBus, uiBus, musicSum, musicFilter, musicDuck, musicVol, noise: buf, echo, glue, lim });
     applyMixer();
   } catch (e) { S.ctx = null; S.failed = true; }
   return S.ctx;
+}
+function echoSend(c,input,out){
+  const dly=c.createDelay(1.5);dly.delayTime.value=.36;
+  const fb=c.createGain();fb.gain.value=.28;
+  const filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=2600;
+  const wet=c.createGain();wet.gain.value=.18;
+  input.connect(dly);dly.connect(filter);filter.connect(fb);fb.connect(dly);
+  filter.connect(wet);wet.connect(out);
+  return {dly,fb,wet,dispose(){
+    input.disconnect(dly);
+    dly.disconnect();filter.disconnect();fb.disconnect();wet.disconnect();
+  }};
+}
+// A delay still holds audio after all oscillators have stopped. On an
+// immediate stop or interruption, discard the queued samples without
+// changing the SFX, UI, mute or mixer connections.
+export function flushMusicEcho(){
+  if(!S.echo?.dispose)return;
+  S.echo.dispose();
+  S.echo=echoSend(S.ctx,S.musicSum,S.musicFilter);
 }
 export const running = () => !!(S.ctx && S.ctx.state === 'running');
 export const now = () => (S.ctx ? S.ctx.currentTime : 0);
@@ -115,9 +133,9 @@ export function tone(out, t, { type = 'square', f = 440, f2 = null, dur = 0.12, 
   if (hold > 0) { g.gain.setValueAtTime(vol, t + attack + hold); }
   g.gain.exponentialRampToValueAtTime(0.0001, end);
   let node = o;
-  if (vib) { const l = c.createOscillator(); l.frequency.value = vibRate; const lg = c.createGain(); lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(end + 0.05); }
+  if (vib) { const l = c.createOscillator(); l.frequency.value = vibRate; const lg = c.createGain(); lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); rememberVoice(out,l,t); l.start(t); l.stop(end + 0.05); }
   if (filter) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.min(18000, filter); fl.Q.value = q; node.connect(fl); node = fl; }
-  node.connect(g); g.connect(out); o.start(t); o.stop(end + 0.05);
+  node.connect(g); g.connect(out); rememberVoice(out,o,t); o.start(t); o.stop(end + 0.05);
 }
 // Offline exports share the voice definitions without borrowing the live mixer.
 const offlineNoise=new WeakMap();
@@ -135,7 +153,7 @@ export function noise(out, t, { dur = 0.2, vol = 0.3, type = 'lowpass', f = 1200
   const c = out.context || S.ctx; const src = c.createBufferSource(); src.buffer = noiseFor(c); src.loop = true;
   const fl = c.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(Math.min(18000, f), t); if (f2) fl.frequency.exponentialRampToValueAtTime(Math.max(30, Math.min(18000, f2)), t + dur);
   const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(attack + 0.01, dur));
-  src.connect(fl); fl.connect(g); g.connect(out); src.start(t, c===S.ctx ? Math.random() * 0.5 : (t*13)%0.5); src.stop(t + dur + 0.05);
+  src.connect(fl); fl.connect(g); g.connect(out); rememberVoice(out,src,t); src.start(t, c===S.ctx ? Math.random() * 0.5 : (t*13)%0.5); src.stop(t + dur + 0.05);
 }
 export const N = (semi) => 440 * Math.pow(2, (semi - 9) / 12); // semitones from C4 (0 = C4)
 export function arp(out, t, notes, { step = 0.06, type = 'square', dur = 0.14, vol = 0.18, p = 1, filter = 0 } = {}) { notes.forEach((n, i) => tone(out, t + i * step, { type, f: N(n) * p, dur, vol, filter })); }

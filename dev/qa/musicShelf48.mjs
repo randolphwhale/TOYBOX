@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import {engine} from './lib.mjs';
+import {LevelStore} from '../../src/core/LevelStore.js';
+import {Batch,SetSettings,History} from '../../src/editor/History.js';
+import {commitRules} from '../../src/editor/rulesView.js';
+import {makeGame,getLevel} from '../../src/game/GameProject.js';
+import {switchRoom} from '../../src/game/Areas.js';
+import {availableSongs,linkedSong} from '../../src/editor/SongShelf.js';
+import {gardenScore} from '../../src/editor/music/GardenScore.js';
+import {projectSongs} from '../../src/audio/songFile.js';
+import {registerSongs,resolveTrack,TRACKS} from '../../src/audio/musicEngine.js';
+import {publishScore} from '../../src/audio/score.js';
+import {exportGame,exportFile,exportLevel,readShare,canonGame,canonLevel} from '../../src/core/share/index.js';
+
+await engine();
+const score=publishScore(gardenScore());
+const rival=structuredClone(score);rival.name='Spare tune';
+const parts=[{type:'start',id:'start',pos:[0,1,0]},{type:'grass_block',id:'floor',pos:[0,0,0],scale:[8,1,8]}];
+const stage=(name,tune)=>({name,parts:structuredClone(parts),settings:{musicTrack:'song:theme'},ext:{songs:{theme:structuredClone(tune)}}});
+const house=stage('Orchard',rival);
+house.ext.atlas={current:'main',entry:'main',rooms:[{id:'main',label:'Front'},{id:'office',label:'Office',level:stage('Office',score)}]};
+const game=makeGame({title:'Music shelf',levels:{house,park:stage('Park',score),stars:stage('Stars',score)}});
+const board={editingLevel:()=>'house',currentGame:()=>game};
+const store=new LevelStore(getLevel(game,'house')),history=new History(store),ed={store,history};
+const level=store.getLevel(),choices=availableSongs(level,board);
+assert.equal(choices.length,3);
+const office=choices.find(s=>s.area==='office');
+assert.equal(office.id,'shelf/house/room/office/theme');
+assert.equal(projectSongs(game).length,4);
+const link=linkedSong(level,office.id,choices);
+assert.equal(link.track,'song:tune1');
+history.push(new Batch([link.update,new SetSettings({musicTrack:'song:theme'},{musicTrack:link.track})]));
+assert.equal(level.ext.songs.theme.name,'Spare tune');
+assert.equal(level.ext.songs.tune1.name,'Clockwork Garden');
+assert.notEqual(level.ext.songs.tune1,office.score);
+const reuse=linkedSong(level,choices[1].id,choices);
+assert.equal(reuse.track,'song:tune1');assert.equal(reuse.update,undefined);
+assert.equal(level.settings.musicTrack,'song:tune1');
+history.undo();assert.ok(!level.ext.songs.tune1);assert.equal(level.settings.musicTrack,'song:theme');
+history.redo();assert.equal(level.ext.songs.tune1.name,'Clockwork Garden');history.undo();
+const rule={id:'start',when:{on:'levelStart'},then:[{do:'music',value:link.track}]};
+commitRules(ed,{rules:[rule],songs:link.songs});
+assert.equal(level.ext.rules[0].then[0].value,'song:tune1');
+assert.deepEqual(level.ext.songs.tune1,score);
+const single=await exportLevel(level);
+assert.equal(single.bundledMusic,false);
+assert.deepEqual(canonLevel((await readShare(single.code)).level),canonLevel(level));
+assert.ok(!single.json.includes('shelf/'));
+history.undo();assert.ok(!level.ext.songs.tune1);assert.equal(level.ext.rules.length,0);
+history.redo();
+assert.equal(level.ext.rules[0].then[0].value,'song:tune1');
+assert.equal(getLevel(game,'house').ext.songs.tune1,undefined);
+const switched=switchRoom(level,'office');
+assert.deepEqual(availableSongs(switched).map(s=>s.area),['main','main']);
+console.log('PASS stable room paths, level-local ID remap, song reuse, undo/redo, independent level and rule use');
+
+const signature=canonGame(game);
+const packed=await exportGame(game),expanded=await exportGame(game,{dedupeMusic:false});
+assert.equal(packed.env.musicBundle,undefined);
+assert.equal(packed.bundledMusic,true);
+assert.equal(expanded.bundledMusic,false);
+assert.equal(canonGame(packed.env.data),signature);
+const parsed=JSON.parse(packed.json);
+assert.equal(parsed.musicBundle,1);
+assert.equal(parsed.data.levels.park.min.x.songs.theme.$scoreFrom[0],'house');
+assert.ok(packed.json.length<expanded.json.length*.65);
+const copies=await Promise.all([
+  exportFile(packed.env,{compact:false}),exportFile(packed.env,{compact:true}),exportFile(packed.env,{compact:false,dedupeMusic:false})
+]);
+for(const input of [packed.code,packed.json,expanded.code,...copies.map(c=>c.text)]){
+  const item=await readShare(input);
+  assert.deepEqual(item.warnings,[]);
+  assert.equal(canonGame(item.game),signature);
+  const levels=item.game.levels;
+  levels.park.min.x.songs.theme.tracks[0].notes[0].pitch=47;
+  assert.notEqual(levels.stars.min.x.songs.theme.tracks[0].notes[0].pitch,47);
+  assert.notEqual(levels.house.min.x.atlas.rooms[1].level.ext.songs.theme.tracks[0].notes[0].pitch,47);
+}
+const broken=async change=>{
+  const data=JSON.parse(packed.json);
+  change(data.data.levels.park.min.x.songs.theme);
+  await assert.rejects(()=>readShare(JSON.stringify(data)),e=>e.code==='corrupt');
+};
+await broken(s=>s.$scoreFrom=['stars',-1,'theme']);
+await broken(s=>s.$scoreFrom=['house',-1,'__proto__']);
+await broken(s=>s.$scoreFrom=[]);
+await broken(s=>s.extra=10);
+await assert.rejects(()=>readShare(packed.json,{maxOut:packed.json.length+10}),e=>e.code==='tooBig');
+assert.equal(canonGame(game),signature);
+console.log('PASS 6 project transfers, 4 broken references and expansion limit. Project JSON',expanded.json.length,'→',packed.json.length,'characters');
+
+const damaged=stage('Mixed collection',score),songs=damaged.ext.songs;
+const many={...score.tracks[0],notes:Array(129).fill(score.tracks[0].notes[0])};
+songs.crowd={...score,tracks:[many]};
+songs.tooMany={...score,tracks:Array(13).fill(score.tracks[0])};
+songs.long={...score,tracks:[{...many,notes:Array(4097).fill(many.notes[0])}]};
+songs.empty={version:2,tracks:[]};
+songs.classic={tracks:[{voice:'bell',steps:[0,1e100]}]};
+songs.odd={...score,tracks:[{...score.tracks[0],voice:'old-ocarina'}]};
+songs.older={tracks:[{voice:'old-pipe',steps:[0,4]}]};
+songs.early={tracks:[{voice:'lead',steps:[1,2,3]}]};
+songs.stillGood={...score,name:'The next song'};
+const room=stage('Attic',songs.empty);
+damaged.ext.atlas={current:'main',entry:'main',rooms:[{id:'main',label:'Front'},{id:'attic',label:'Attic',level:room}]};
+const active=registerSongs({current:score}),previous=TRACKS[active[0]];
+const transfer=await exportLevel(damaged);
+const recovered=await readShare(transfer.json);
+assert.deepEqual(recovered.level.ext.songs,songs);
+assert.equal(TRACKS[active[0]],previous,'inspecting a transfer changed the playing soundtrack');
+assert.equal(resolveTrack('theme'),null);
+const warnings=recovered.warnings.join('\n');
+for(const text of [/crowd.*128/,/tooMany.*12 lanes/,/long.*4,096/,/classic.*lane 1, step 2/,/empty.*one instrument/,
+  /odd.*marimba.*lane 1/,/older.*Pad.*lane 1/,/Room 2.*theme.*unavailable/])assert.match(warnings,text);
+assert.equal(recovered.warnings.length,8);
+const reported=[],realWarn=console.warn;
+let playable;
+try{
+  console.warn=(...args)=>reported.push(args.join(' '));
+  playable=registerSongs(recovered.level.ext.songs);
+}finally{console.warn=realWarn}
+assert.equal(reported.length,5);
+assert.deepEqual(playable,['song:theme','song:odd','song:older','song:early','song:stillGood']);
+assert.ok(!TRACKS['song:long']);
+assert.equal(TRACKS['song:stillGood'].label,'The next song');
+assert.deepEqual(songs,recovered.level.ext.songs);
+console.log('PASS damaged collection, 13 lanes, 4,097 notes, 129 simultaneous starts, two fallback voices, isolated room and unopened active track');

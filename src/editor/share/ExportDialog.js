@@ -27,47 +27,70 @@ export function openExport(o = {}) {
   const picLab = canPic ? h('label', { class: 'tbs-check', title: 'A small picture of your level from the editor view. It makes the code longer.' }, picBox, 'Add a picture', h('small', { class: 'tbs-pic-size', style: { color: 'var(--ink3)' } }, '')) : null;
   const codeWrap = h('div', { class: 'tbs-sec' }, h('h3', { html: icon('share', 16) + 'Share code' }), h('div', { class: 'tbs-note info' }, h('span', { class: 'tbs-spin' }), h('div', {}, 'Packing…')));
   const fileWrap = h('div', { class: 'tbs-sec' });
+  const copies=h('input',{type:'checkbox','aria-label':'Full song copies'});
+  const compatibility=h('div',{class:'tbs-row tbs-hidden'},
+    h('label',{class:'tbs-check'},copies,'Full song copies'),
+    h('small',{class:'tbs-hint'},'For older builders. Include each repeated song in every level or room in both the code and file.'));
   const cardWrap = h('div');
   const body = [cardWrap, o.notes || null,
     h('div', { class: 'tbs-row', style: { marginTop: '12px' } }, h('div', { class: 'tbs-field' }, h('label', {}, 'Made by'), author), picLab),
-    codeWrap, fileWrap];
+    kind==='game'?compatibility:null, codeWrap, fileWrap];
   if (kind === 'game') body.push(singleLevel(src));
   const d = openDialog({ title: kind === 'game' ? `Share “${title}”` : 'Share this level', icon: 'share', color: '#9b6bff', wide: true, body });
   d.el.dataset.share = 'export'; d.el.dataset.kind = kind;
-  let seq = 0; let env = null;
-  const meta = () => ({ author: author.value.trim(), cover: picture || undefined });
+  let seq = 0; let env = null; let compactChoice = null;
+  const meta = () => ({ author: author.value.trim(), cover: picture || undefined, dedupeMusic:!copies.checked });
+  copies.addEventListener('change',()=>{
+    // Disable the old outputs until both match the choice on screen.
+    codeWrap.replaceChildren(h('div',{class:'tbs-note info'},'Packing…'));
+    fileWrap.replaceChildren();
+    build();
+  });
   async function build() {
     const my = ++seq;
     try {
       const r = kind === 'game' ? await exportGame(src, meta()) : await exportLevel(src, meta());
       if (my !== seq || !d.open) return;
       env = r.env; d.code = r.code;
+      compatibility.classList.toggle('tbs-hidden',!r.bundledMusic&&!copies.checked);
       const fake = { kind, level: kind === 'level' ? src : null, game: kind === 'game' ? r.env.data : null, meta: r.env.meta, hash: 'exp' + r.code.length, size: { code: r.code.length } };
       cardWrap.replaceChildren(previewCard(fake, describe(fake, registryRef())));
       const box = codeBox(r.code, { kind, link: r.code.length <= LONG_CODE ? linkFor(kind) : null });
       codeWrap.replaceChildren(h('h3', { html: icon('share', 16) + 'Share code <span class="tbs-dim">· paste it anywhere: a chat, an e-mail, a note</span>' }), box.el);
       renderFile(r);
       if (!d.focused) { d.focused = true; const a = document.activeElement; if (!a || a === document.body || a.classList?.contains('tbs-x')) box.el.querySelector('[data-act="copy-code"]')?.focus({ preventScroll: true }); }
-    } catch (e) { console.error('[share] export', e); codeWrap.replaceChildren(h('div', { class: 'tbs-note bad' }, h('span', { html: icon('warn', 18) }), h('div', {}, h('b', {}, 'Could not pack it. '), e.message))); }
+    } catch (e) { if (my !== seq || !d.open) return; console.error('[share] export', e); codeWrap.replaceChildren(h('div', { class: 'tbs-note bad' }, h('span', { html: icon('warn', 18) }), h('div', {}, h('b', {}, 'Could not pack it. '), e.message))); }
   }
   function renderFile(r) {
     const big = r.json.length > 1.5 * 1024 * 1024;
-    const compact = h('input', { type: 'checkbox', checked: big || prefs.compactFile ? true : null });
+    const compact = h('input', { type: 'checkbox', checked: (compactChoice ?? (big || prefs.compactFile)) ? true : null });
     const name = fileNameFor(r.env.meta.title, kind);
     const sizeLab = h('small', { class: 'tbs-hint', style: { margin: 0 } }, '');
-    const paint = () => { const n = compact.checked ? r.code.length : JSON.stringify({ format: 'toybox-share', ...r.env }).length; sizeLab.textContent = `${name} · ${n < 1e6 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'}`; };
-    compact.addEventListener('change', () => { writePrefs({ compactFile: compact.checked }); paint(); }); paint();
+    // Reuse the exact code generated above. Calculate the readable size
+    // from its bundled bytes, including the file header and UTF-8 credits.
+    let readable;
+    const file=()=>compact.checked?
+      {name,text:r.code+'\n',mime:'text/plain'}:
+      (readable??=exportFile(r.env,{compact:false,dedupeMusic:r.bundledMusic}));
+    const paint=async()=>{
+      const selected=compact.checked;
+      const data=await file();
+      if(selected!==compact.checked)return;
+      const n=new TextEncoder().encode(data.text).length;
+      sizeLab.textContent=`${name} · ${n < 1e6 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'}`;
+    };
+    compact.addEventListener('change', () => { compactChoice=compact.checked; writePrefs({ compactFile: compact.checked }); paint(); }); paint();
     const dl = h('button', { class: 'tbs-btn primary', 'data-act': 'download' }, h('span', { html: icon('save', 16) }), 'Download file');
     const cp = h('button', { class: 'tbs-btn', 'data-act': 'copy-file' }, h('span', { html: icon('copy', 16) }), 'Copy file text');
     const note = h('div', { class: 'tbs-hint' + (canDownloadHint() ? '' : ' tbs-hidden') }, 'Downloads can be blocked when Toybox runs inside another page. If no file arrives, use ', h('b', {}, 'Copy file text'), ` and paste it into a new text file named ${name}.`);
     dl.addEventListener('click', async () => {
-      const f = await exportFile(r.env, { compact: compact.checked });
+      const f = await file();
       const ok = saveFile(f.name, f.text, f.mime);
       note.classList.remove('tbs-hidden');
       shareToast(ok ? `Saving ${f.name}… (nothing arrived? use Copy file text)` : 'This page cannot download files: use Copy file text instead', ok ? 'good' : 'info', { ms: 4200 });
     });
     cp.addEventListener('click', async () => {
-      const f = await exportFile(r.env, { compact: compact.checked });
+      const f = await file();
       const ok = await copyText(f.text);
       if (ok) shareToast(`File text copied: paste it into a text file named ${f.name}`, 'good', { ms: 4200 });
       else { const ta = h('textarea', { class: 'tbs-codefull', readonly: true }); ta.value = f.text; cp.after(ta); ta.focus(); ta.select(); shareToast('Copying is blocked here: the text is selected, press Ctrl+C', 'info', { ms: 4200 }); }

@@ -266,6 +266,14 @@ export class Editor {
     this.placeType = id;
     this.drawingSource = opts.drawingSource;
     this.placeProps = opts.props ? structuredClone(opts.props) : {};
+    // A fresh palette choice can opt in to a new behaviour. Sampling a
+    // placement keeps the old fallback for fields absent from its file.
+    if (!opts.props && !opts.fromEyedropper) {
+      for (const [key, raw] of Object.entries(def.props || {})) {
+        const spec = propSpec(raw);
+        if (Object.hasOwn(spec, 'placementDefault')) this.placeProps[key] = structuredClone(spec.placementDefault);
+      }
+    }
     this.placeScale = opts.scale ? [...opts.scale] : [1, 1, 1];
     if (opts.rot !== undefined) { this.placeRot = opts.rot; this.placeYaw = opts.yaw || 0; }
     const ct = this.customTool();

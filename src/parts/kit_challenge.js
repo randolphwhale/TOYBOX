@@ -24,6 +24,7 @@ import * as Mdl from './enemies_models.js';
 import { Clock, levelBpm, bounceVy, buildTimeline, evalTimeline } from '../systems/behaviors.js';
 import { makePath } from '../motion/Path.js';
 import { clamp } from '../core/math.js';
+import { laneBeats, spikeDimension } from '../audio/beatPattern.js';
 import '../packs/heads/challenge.js';
 
 const TAU = Math.PI * 2;
@@ -738,7 +739,14 @@ const SPIN_DEFS = [
 // =====================================================================================================================
 const ghostMat = (kit, c) => kit.mat(c, { transparent: true, opacity: 0.16, depthWrite: false });
 function blockPair(kit, w, h, d, c, extra) { // solid look + ghost outline look (toggled by the kit)
-  const s = new MB(); s.box(w, h, d, 0, h / 2, 0, c); s.box(w * 1.01, h * 0.16, d * 1.01, 0, h * 0.92, 0, COL.white); s.box(w * 1.01, h * 0.12, d * 1.01, 0, h * 0.06, 0, COL.dark); if (extra) extra(s);
+  // Split the edge bands vertically. The former full white top sat on
+  // exactly the same plane as the coloured face, hiding the lane colour.
+  const s=new MB();
+  s.box(w,h*.68,d,0,h*.46,0,c);
+  s.box(w,h*.12,d,0,h*.06,0,COL.dark);
+  s.box(w,h*.10,d,0,h*.85,0,COL.white);
+  s.box(w,h*.10,d,0,h*.95,0,c);
+  if(extra)extra(s);
   const solid = s.build(kit);
   const ghost = new THREE.Group(); const gm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), ghostMat(kit, c)); gm.castShadow = false; ghost.add(gm);
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)).translate(0, h / 2, 0), new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.7 })); ghost.add(edges);
@@ -771,17 +779,72 @@ const seqRowPos = (part, i) => { const w = P(part, 'width', 1.8, 0.5, 8); return
 const seqStairPos = (part, i) => { const R = P(part, 'radius', 3, 1, 16), rise = P(part, 'rise', 0.9, 0.2, 3), a = i * (P(part, 'turn', 40, 10, 120) * DEG); return [Math.sin(a) * R, i * rise, Math.cos(a) * R]; };
 function beatBlockMesh(lane) {
   return (part, kit) => {
-    const w = P(part, 'width', 2, 0.5, 12), d = P(part, 'depth', 2, 0.5, 12), h = 0.6, c = LANE[lane];
-    const { solid, ghost } = blockPair(kit, w, h, d, c, (s) => { for (let i = 0; i < 4; i++) s.box(0.22, 0.06, 0.22, -0.45 + i * 0.3, h + 0.03, d / 2 - 0.25, COL.dark); s.ball(Math.min(w, d) * 0.12, 0, h, 0, COL.white, 10, 1, 0.4, 1); });
-    const pips = []; for (let i = 0; i < 4; i++) { const m = kit.mesh(new THREE.BoxGeometry(0.16, 0.05, 0.16), 0x333344, glow(0x000000, 0)); m.position.set(-0.45 + i * 0.3, h + 0.07, d / 2 - 0.25); solid.add(m); pips.push(m); }
-    const g = grp(solid, ghost); g.userData.refs = { solids: [solid], ghosts: [ghost], pips }; return g;
+    // Older files with omitted dimensions had 3 m colliders. Newly placed
+    // blocks carry explicit 2 m dimensions. Render the actual landing area.
+    const w=slabSpan(part,'width'),d=slabSpan(part,'depth'),h=.6,c=LANE[lane];
+    const size=Math.min(w,d,4),edge=Math.min(.115,size*.058);
+    const {solid,ghost}=blockPair(kit,w,h,d,c,s=>{
+      // Four inset corner catches surround the playing surface.
+      for(const sx of [-1,1])for(const sz of [-1,1]){
+        const x=sx*(w*.5-edge*1.6),z=sz*(d*.5-edge*1.6);
+        s.cyl(edge*.72,edge,.028,x,h+.012,z,COL.white,8);
+      }
+    });
+    const outline=new MB();
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      // Solid corner outlines stay visible against both water and sky.
+      // The open centre distinguishes the ghost even without colour.
+      for(const [r,y,v] of [[edge,.012,COL.dark],[edge*.54,.038,c]]){
+        const x=sx*(w-edge)*.5,z=sz*(d-edge)*.5;
+        const tx=w*.23-edge/2,tz=d*.23-edge/2;
+        outline.box(tx+r,.03,r,x-sx*tx/2,h+y,z,v);
+        outline.box(r,.03,tz-r/2,x,h+y,z-sz*(tz+r/2)/2,v);
+      }
+    }
+    outline.build(kit,ghost);
+    const count=laneBeats(lane),radius=size*(count===1?.135:.11);
+    const face=new MB(),pips=[];
+    for(let i=0;i<count;i++){
+      const x=(i-(count-1)/2)*radius*2.75;
+      face.cyl(radius*1.21,radius*1.3,.052,x,h+.021,0,COL.dark,16);
+      const lamp=kit.mesh(new THREE.CylinderGeometry(radius*.93,radius,.034,16),COL.white,glow(COL.white,.26));
+      lamp.position.set(x,h+.066,0);pips.push(lamp);
+    }
+    const g=grp(solid,ghost,face.build(kit),...pips);
+    g.userData.refs={solids:[solid],ghosts:[ghost],pips};
+    return g;
   };
 }
-function beatSpikesMesh(part, kit) {
-  const w = P(part, 'width', 2, 0.5, 12), d = P(part, 'depth', 2, 0.5, 12), mb = new MB(); mb.box(w, 0.2, d, 0, 0.1, 0, COL.dark); mb.stripes(w, 0.21, 0.12, 0, 0.1, d / 2 - 0.06, Math.max(2, Math.round(w * 2)));
-  const nx = Math.max(1, Math.round(w / 0.5)), nz = Math.max(1, Math.round(d / 0.5)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) mb.cyl(0.08, 0.08, 0.05, -w / 2 + (i + 0.5) * w / nx, 0.22, -d / 2 + (j + 0.5) * d / nz, COL.ink, 8);
-  const g = mb.build(kit); const sp = new MB(); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) sp.cone(0.14, 0.6, -w / 2 + (i + 0.5) * w / nx, 0.3, -d / 2 + (j + 0.5) * d / nz, COL.steel, 6);
-  const spikes = sp.build(kit); spikes.position.y = -0.5; g.add(spikes); g.userData.refs = { spikes }; return g;
+
+function beatSpikesMesh(part,kit){
+  const w=spikeDimension(part.props,'width'),d=spikeDimension(part.props,'depth');
+  const nx=Math.max(1,Math.round(w/.5)),nz=Math.max(1,Math.round(d/.5));
+  const base=new MB(),rail=new MB(),pins=new MB();
+  base.box(w,.17,d,0,.085,0,COL.ink);
+  base.box(w-.05,.035,d-.05,0,.1825,0,0x535276);
+  const inset=Math.min(w,d,1)*.055;
+  for(const side of [-1,1]){
+    const z=side*(d/2-inset*.6);
+    rail.box(w,.054,inset,0,.19,z,COL.orange);
+    rail.box(inset,.054,d-2.2*inset,side*(w/2-inset*.6),.19,0,COL.orange);
+    // A repeated pattern visible when the plate is flush with the floor.
+    for(let i=0;i<nx;i++){
+      const x=((i+.5)/nx-.5)*w;
+      base.box(w/nx*.42,.02,inset*1.5,x,.217,z-side*inset*.4,COL.yellow);
+    }
+  }
+  const radius=Math.min(w/nx,d/nz)*.315;
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+    const x=((i+.5)/nx-.5)*w,z=((j+.5)/nz-.5)*d;
+    base.cyl(radius*1.12,radius*1.22,.03,x,.208,z,COL.ink,8);
+    pins.cone(radius,.65,x,.325,z,COL.white,6);
+    pins.cyl(radius*.78,radius*.96,.105,x,.129,z,0xea4654,6);
+  }
+  const g=base.build(kit),spikes=pins.build(kit),lamps=rail.build(kit);
+  spikes.position.y=.2;
+  g.add(lamps,spikes);
+  g.userData.refs={spikes,warning:lamps.children[0]};
+  return g;
 }
 function padMesh(part, kit, c = COL.orange, r = 1.1) {
   const mb = new MB(); mb.cyl(r, r * 1.08, 0.4, 0, 0.2, 0, COL.dark, 24); mb.torus(r * 0.98, 0.09, 0, 0.42, 0, COL.yellow, Math.PI / 2, 0, 0, 28);
@@ -795,10 +858,29 @@ function liftMesh(part, kit) {
   const g = mb.build(kit); const p = new MB(); p.box(w, 0.4, w, 0, 0.2, 0, COL.blue); p.box(w * 1.01, 0.08, w * 1.01, 0, 0.36, 0, COL.white);
   const plat = p.build(kit); g.add(plat); g.userData.refs = { plat }; return g;
 }
-function burnerMesh(part, kit) {
-  const mb = new MB(); mb.cyl(0.45, 0.6, 0.5, 0, 0.25, 0, COL.dark, 16); mb.cyl(0.25, 0.3, 0.15, 0, 0.55, 0, COL.steelDark, 12); mb.stripes(1.2, 0.04, 0.12, 0, 0.02, 0.7, 4);
-  const g = mb.build(kit); const f = new MB(); const H = P(part, 'height', 3, 0.5, 12); f.cone(0.38, H, 0, H / 2, 0, 0xff7a1a, 10, 0, 0, 0, glow(0xff5a00, 1.4)); f.cone(0.2, H * 0.7, 0, H * 0.35, 0, 0xffe066, 8, 0, 0, 0, glow(0xffc000, 1.6));
-  const flame = f.build(kit); flame.position.y = 0.6; flame.scale.y = 0.01; flame.visible = false; g.add(flame); g.userData.refs = { flame }; return g;
+function burnerMesh(part,kit){
+  const base=new MB(),H=P(part,'height',3,.5,12);
+  base.cyl(.5,.56,.41,0,.205,0,COL.dark,16);
+  base.cyl(.54,.55,.095,0,.12,0,COL.gold,16);
+  base.cyl(.43,.48,.18,0,.49,0,COL.steelDark,16);
+  base.cyl(.31,.34,.05,0,.575,0,COL.ink,16);
+  for(let i=0;i<8;i++){
+    const a=i*TAU/8;
+    base.box(.11,.18,.088,.5*Math.sin(a),.29,.5*Math.cos(a),COL.orange,0,a);
+  }
+  const warning=kit.mesh(new THREE.TorusGeometry(.394,.071,6,24),COL.gold,glow(COL.gold,.6));
+  warning.rotation.x=Math.PI/2;warning.position.y=.55;
+  const g=base.build(kit),f=new MB();
+  f.cone(.35,H,0,H*.5,0,0xffe86f,10,0,0,0,glow(0xffb51a,.58));
+  // The outer wisps reach the visible edge of the jet. The inner tongue
+  // marks the full height even on the first damaging frame.
+  for(let i=0;i<6;i++){
+    const a=TAU*i/6,y=H*(i%2?.71:.46);
+    f.cone(.19,y,.30*Math.sin(a),y*.5,.30*Math.cos(a),0xff611e,6,0,0,0,glow(0xff4017,.52));
+  }
+  const flame=f.build(kit);flame.position.y=.6;
+  g.add(flame,warning);g.userData.refs={flame,warning};
+  return g;
 }
 function beatGateMesh(part, kit) {
   const w = P(part, 'width', 3, 1, 12), h = P(part, 'height', 2.5, 0.5, 8), mb = new MB();
@@ -852,7 +934,12 @@ function platMesh(kind) {
     mb.build(kit, g); g.userData.refs = refs; return g;
   };
 }
-const slabCol = (part, h = 0.5) => [box(P(part, 'width', 3, 0.5, 16), h, P(part, 'depth', 3, 0.5, 16), [0, 0, 0])];
+const slabSpan=(part,key)=>P(part,key,3,.5,16);
+const slabCol=(part,h=.5)=>[box(slabSpan(part,'width'),h,slabSpan(part,'depth'),[0,0,0])];
+const beatWarning={
+  warnBeats:N('Warning lead (beats)',.5,.25,1,.25,'Amber lights and an optional chime cue the next attack. Music Room can copy this lead into a bell lane.'),
+  chime:B('Warning chime',false,'Play a short high tone at each warning. Leave off if a bell lane already cues this part.')
+};
 const wdProps = (w = 3, d = 3) => ({ width: N('Width (m)', w, 0.5, 16, 0.25, 'Size across'), depth: N('Depth (m)', d, 0.5, 16, 0.25, 'Size along the arrow') });
 const BLOCK_DEFS = [
   // ---- sequence
@@ -881,13 +968,14 @@ const BLOCK_DEFS = [
     ['yellow', 'Beat Block (Yellow)', 'Fast lane: solid on the on-beats (1 and 3), outline on the off-beats. Pairs with Green'],
     ['green', 'Beat Block (Green)', 'Fast lane: solid on the off-beats (2 and 4), outline on the on-beats. Pairs with Yellow']].map(([lane, label, desc]) => CHD({
     id: 'ch_beat_' + lane, category: 'contraptions', label, tags: ['beat', 'rhythm', 'tempo', 'block', lane], size: [2, 0.6, 2],
-    description: desc + '. Follows the Beat Conductor tempo; the pips count down to the switch and it ticks on the last beat',
+    description: desc + '. Lamps count down to the next switch. A solid tile turns amber before disappearing. Cycles continue across bar lines.',
     props: { ...wdProps(2, 2), offset: N('Beat offset', 0, -8, 8, 1, 'Shift its timing by whole beats') },
     buildMesh: beatBlockMesh(lane), colliders: (part) => slabCol(part, 0.6) })),
   CHD({ id: 'ch_beat_spikes', category: 'obstacles', label: 'Beat Spikes', tags: ['beat', 'spikes', 'rhythm', 'hazard'], size: [2, 0.9, 2],
-    description: 'Floor spikes that stab up on the beats of their pattern (x = up, . = down, one character per beat) and peek out half a beat early',
-    props: { ...wdProps(2, 2), pattern: T('Pattern', 'x...', 'One character per beat: x spikes up, . down. Loops'), offset: N('Beat offset', 0, -16, 16, 1, 'Shift by whole beats') },
-    buildMesh: beatSpikesMesh, colliders: (part) => [box(P(part, 'width', 2, 0.5, 12), 0.2, P(part, 'depth', 2, 0.5, 12), [0, 0, 0])] }),
+    description: 'Floor spikes rise on each x. Amber edge lights warn before the tips rise and turn red while dangerous.',
+    props: { ...wdProps(2, 2), wideGrate:{...B('Allow up to 16 m',false,'Old grates retain their 12 m limit until enabled. Extends the floor, pins and damage together.'),placementDefault:true},
+      ...beatWarning, pattern: T('Pattern', 'x...', 'One character per beat, x spikes up and . down. Loops'), offset: N('Beat offset', 0, -16, 16, 1, 'Shift by whole beats') },
+    buildMesh: beatSpikesMesh, colliders: part=>[box(spikeDimension(part.props,'width'),.2,spikeDimension(part.props,'depth'),[0,0,0])] }),
   CHD({ id: 'ch_beat_pad', category: 'contraptions', label: 'Beat Pad', tags: ['beat', 'bounce', 'rhythm', 'spring'], size: [2.2, 0.5, 2.2],
     description: 'Bounce pad that pumps on the beat: land within a moment of a beat for a big launch, off-beat for a small hop',
     props: { small: N('Off-beat height (m)', 2.5, 0.5, 20, 0.25, 'Bounce height off the beat'), big: N('On-beat height (m)', 7, 1, 40, 0.25, 'Bounce height on the beat'), window: N('Beat window (s)', 0.14, 0.04, 0.4, 0.01, 'How close to the beat counts') },
@@ -897,8 +985,8 @@ const BLOCK_DEFS = [
     props: { width: N('Size (m)', 2.4, 0.5, 12, 0.1, 'Platform size'), steps: N('Notches', 4, 1, 16, 1, 'Beats it climbs before dropping'), step: N('Notch (m)', 0.8, 0.1, 4, 0.05, 'Height per beat'), offset: N('Beat offset', 0, -16, 16, 1, 'Shift by whole beats') },
     buildMesh: liftMesh, colliders: (part) => { const w = P(part, 'width', 2.4, 0.5, 12); return [box(w, 0.4, w, [0, 0, 0])]; } }),
   CHD({ id: 'ch_beat_flame', category: 'obstacles', label: 'Beat Flame', tags: ['beat', 'fire', 'flame', 'rhythm', 'hazard'], size: [1.2, 3.6, 1.2],
-    description: 'A burner that roars a column of fire on the beats of its pattern (x = fire, . = quiet), glowing half a beat before',
-    props: { height: N('Flame height (m)', 3, 0.5, 12, 0.25, 'Column height'), pattern: T('Pattern', 'x.x.', 'One character per beat: x fire, . quiet'), offset: N('Beat offset', 0, -16, 16, 1, 'Shift by whole beats') },
+    description: 'The brass ring glows amber before each jet of fire. Red means the jet can hurt.',
+    props: { ...beatWarning, height: N('Flame height (m)', 3, 0.5, 12, 0.25, 'Column height'), pattern: T('Pattern', 'x.x.', 'One character per beat, x fire and . quiet'), offset: N('Beat offset', 0, -16, 16, 1, 'Shift by whole beats') },
     buildMesh: burnerMesh, colliders: () => [cyl(0.55, 0.6, [0, 0, 0])] }),
   CHD({ id: 'ch_beat_gate', category: 'contraptions', label: 'Beat Gate', tags: ['beat', 'gate', 'door', 'rhythm'], size: [3.8, 2.9, 0.6],
     description: 'Bars that drop open on the beats of their pattern (o = open, x = shut) and slam shut on the rest',

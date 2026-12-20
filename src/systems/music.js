@@ -51,7 +51,8 @@ export function playNote(ctx, deg, o = {}) {
   if (o.pos && o.fx !== false) {
     try { ctx?.particles?.burst?.('sparkle', o.pos, { count: 5, speed: 0.7, size: 0.8, color: o.color ?? noteColor(deg) }); } catch (e) {}
   }
-  try { ctx?.events?.emit?.('note', { deg: ((Math.round(deg) % 10) + 10) % 10, voice: o.voice || 'bell', pos: o.pos || null, semi }); } catch (e) {}
+  // A puzzle's demonstration must be audible without solving a neighbouring puzzle.
+  if (o.broadcast!==false) try { ctx?.events?.emit?.('note', { deg: ((Math.round(deg) % 10) + 10) % 10, voice: o.voice || 'bell', pos: o.pos || null, semi }); } catch (e) {}
   return semi;
 }
 

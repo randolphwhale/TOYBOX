@@ -7,6 +7,7 @@
 //   assets/play.js       P3: the play engine (src/play/bundle.js: World, HUD, pause card, game runner, hub travel) + what only it
 //                        reaches; fetched at boot next to the editor (App.loadPlay; enterPlay / travel / playGame wait for it)
 //   assets/editor.js     the editor (src/editor/Editor.js + every module only it reaches), loaded right after the first paint
+//   assets/music-room.js the sequencer, zone map and instrument tools, loaded on opening the Music Room
 //   assets/extras.js     wave-6/7 _base part files (party, volley, scorecards, fusion, style, stable, boxgen, hub, garage, dogfight,
 //                        satchel, hatchery, athletics, heroes; src/packs/config.js) + what only they reach (their HUD / systems
 //                        not used by always-on code); loaded by registry.ensureFor / ensurePacks

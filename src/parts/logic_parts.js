@@ -8,6 +8,8 @@
 // Rule-driven helpers contribute their own rules through entity.partRules(ctx) (see logic/Rules.js) using the '@owner' target, so
 // they show up in the F9 rule log like hand-made cards. Every name prop is also a group name (def.nameIsGroup) usable in rules.
 // Conventions: bottom-centre origin, +Z front, props {type, default, label, tip}.
+import {musicZone} from '../audio/zoneDirector.js';
+import {listeningBand} from '../audio/zoneMix.js';
 import { fitLine } from '../gfx/signText.js';
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
@@ -82,6 +84,28 @@ function zoneMesh(part, kit) {
   const edges = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.85 })); edges.name = 'edges'; g.add(edges);
   const floorG = round ? new THREE.CircleGeometry(ZW / 2, 32) : new THREE.PlaneGeometry(ZW, ZD); floorG.rotateX(-Math.PI / 2); floorG.translate(0, 0.02, 0);
   const floor = new THREE.Mesh(floorG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, depthWrite: false })); floor.name = 'floor'; g.add(floor);
+  if(musicZone(part.props)){
+    // The room mesh is scaled outside this builder. Convert metres back into
+    // local units so stretching a gate never stretches its listening bands.
+    const [sx,,sz]=part.scale||[1,1,1];
+    const band=([x,z],color,name)=>{
+      const w=x/sx,d=z/sz;
+      if(!(w>0&&d>0))return;
+      const pts=round?Array.from({length:48},(_,i)=>{
+        const angle=i*Math.PI/24;
+        return new THREE.Vector3(w*Math.cos(angle),.045,d*Math.sin(angle));
+      }):[[-w,-d],[w,-d],[w,d],[-w,d]].map(([x,z])=>new THREE.Vector3(x,.045,z));
+      const line=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineDashedMaterial({color,dashSize:.15,gapSize:.07,transparent:true,opacity:.95}));
+      line.computeLineDistances();
+      line.name=name;g.add(line);
+    };
+    const x=ZW*sx/2,z=ZD*sz/2,spatial=part.props.musicSpatial;
+    const inner=listeningBand(round,x,z,part.props);
+    if(inner)band(inner,spatial?0xff95c3:0x73ffe4,spatial?'Half speaker gain':'Full music layer');
+    const margin=num(part,'musicMargin',.35);
+    if(!spatial&&margin>0)band([x+margin,z+margin],0xffc260,'Music exit');
+  }
   void kit;
   return g;
 }
@@ -90,7 +114,7 @@ class ZoneEntity extends Entity {
     super(part, ctx);
     this.round = str(part, 'shape', 'box') === 'round'; this.who = str(part, 'who', 'hero'); this.channel = str(part, 'channel', ''); this.show = bool(part, 'showInPlay', false);
     this.occ = false; this.t = 0; this.acc = 0;
-    if (str(part,'musicCue','') || num(part,'musicLayer',0)) this.offMusic=ctx.music?.addZone?.(this);
+    if(musicZone(part.props))this.offMusic=ctx.music?.addZone?.(this);
     if (!this.show) this.object3D.visible = false;
     else this.object3D.traverse((o) => { if (o.material?.transparent && o.name === 'fill') o.material.opacity = 0.06; });
   }
@@ -478,12 +502,28 @@ export default [
       shape: P('Shape', 'select', 'box', 'A box or a round (cylinder) area', { options: opts(['box', 'Box'], ['round', 'Round']) }),
       who: P('Who counts for the signal', 'select', 'hero', 'Who switches the signal on by standing inside', { options: opts(['hero', 'The hero'], ['enemies', 'Enemies'], ['anyone', 'Anyone']) }),
       channel: P('Signal while inside', 'channel', '', 'Turns this signal ON while someone is inside and OFF when they leave (blank = none)'),
-      musicCue: P('Music • track ID', 'text', '', 'Enter a Music Room ID like song:tune1, a theme like town, silence or leave blank for the level theme'),
+      musicCue: P('Track ID', 'text', '', 'Use a song ID, a built-in theme or silence. Blank keeps the music already playing.'),
       musicSpatial: P('Local speaker', 'bool', false, 'Play a Music Room tune from this zone’s centre over the level soundtrack. The zone sets its range. Built-in tunes use a toy arrangement.'),
       speakerGain: P('Speaker volume', 'number', 0.7, 'Maximum local level at the centre, fading to zero at the edges', {min:0,max:1,step:0.05}),
-      musicFade: P('Enter fade (s)', 'number', 1, 'Seconds to reach the new theme', {min:0,max:12,step:0.1}),
-      musicExit: P('Exit fade (s)', 'number', 1.5, 'Seconds to return to the level theme', {min:0,max:12,step:0.1}),
-      musicSync: P('Music change', 'select', 'now', 'Wait for the musical boundary', {options:opts(['now','Immediately'],['beat','Next beat'],['bar','Next bar'])}),
+      musicFadeUnit: P('Fade units','select','seconds','Use seconds or count beats or whole bars in the current meter.',{
+        placementDefault:'bars',options:opts(['seconds','Seconds'],['beats','Beats'],['bars','Bars'])}),
+      musicFade: P('Enter fade', 'number', 1, 'Time to reach the new theme, up to twelve seconds.', {min:0,max:12,step:0.1}),
+      musicExit: P('Exit fade', 'number', 1.5, 'Time to restore the underlying arrangement, up to twelve seconds.', {min:0,max:12,step:0.1,placementDefault:1}),
+      musicSync: P('Enter on','select','now','Choose the next musical boundary.',{placementDefault:'bar',options:opts(['now','Immediately'],['beat','Next beat'],['bar','Next bar'],['marker','Named cue'])}),
+      musicMarker: P('Entry cue','text','','Use the next matching cue of the level theme, or the next bar if missing.'),
+      musicExitSync: P('Leave on','select','same','Set an independent boundary for leaving the zone.',{options:opts(['same','Same as entry'],['now','Immediately'],['beat','Next beat'],['bar','Next bar'],['marker','Named cue'])}),
+      musicExitMarker: P('Exit cue','text','','Use a different cue of the level theme when leaving.'),
+      musicPosition: P('Play from','select','beat','Keep the beat or choose a new position in a Music Room song.',{options:opts(['beat','Shared beat'],['restart','Beginning'],['resume','Last position'],['marker','Named cue'])}),
+      musicTo: P('Start at cue','text','','Start the incoming song at this cue. The level beat keeps running.'),
+      musicLeave: P('When leaving','select','restore','Return to the next active theme, keep the song or restart the outside song.',{options:opts(['restore','Restore mix'],['continue','Keep playing'],['restart','Restart outside'])}),
+      musicEnterMotif: P('Entry jingle','text','','Play the first bar of a Music Room song when the zone comes in.'),
+      musicExitMotif: P('Exit jingle','text','','Play the first bar of a Music Room song when the zone ends.'),
+      musicStem: P('Layer name','text','','Bring in every instrument set to this named layer in the Music Room.'),
+      musicStemGain: P('Layer level','number',1,'Strength of this named layer at full volume.',{min:0,max:1,step:.05}),
+      musicFilter: P('Low-pass (Hz)','number',0,'Soften bright sounds. Zero disables the filter.',{min:0,max:18000,step:100}),
+      musicMargin: P('Exit margin (m)','number',.35,'Wait this far past the edge before releasing a theme.',{min:0,max:4,step:.05}),
+      musicStay: P('Minimum stay (s)','number',0,'Wait inside for this long before queuing the change.',{min:0,max:12,step:.1}),
+      musicDirection: P('Approach','select','any','Use the direction of movement relative to the facing of the zone.',{options:opts(['any','Either way'],['front','Toward front'],['back','Toward back'])}),
       musicLayer: P('Extra intensity', 'number', 0, 'Adds drums or brings in lanes marked Intensity', {min:0,max:1,step:0.05}),
       musicFeather: P('Layer fade distance', 'number', 0, 'Metres from the edge to full extra intensity', {min:0,max:40,step:0.25}),
       musicPriority: P('Music priority', 'number', 0, 'Higher wins, then smaller zone', {min:-20,max:20,step:1}),

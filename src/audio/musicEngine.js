@@ -9,8 +9,12 @@
 // Beat Clock is attached, else the track's BPM. A phase-locked nudge keeps the deck on the clock's beat (see lock()).
 // Headless (no AudioContext): everything still keeps state (current track, bpm) and never throws.
 import { encodeWave,projectSongs } from './songFile.js';
-import { compileScore,remix } from './score.js';
-import { S, ensure, running, tone, noise, N, onUnlock } from './core.js';
+import { compileScore,remix,clamp,lane } from './score.js';
+import { sequenceIndex,playbackSpan,requirePlayable } from './arrangement.js';
+import { voiceBank,rideGain,laneMix } from './voiceBank.js';
+import { stableLayers,stampSpan } from './stableLayers.js';
+import { S, ensure, running, tone, noise, N, onUnlock, flushMusicEcho } from './core.js';
+import {classicTrack,classicPitch,classicScore,classicVoice} from './classicSong.js';
 import { TRACK_DATA, TRACK_ALIASES, SCALES } from './tracks.js';
 
 // ===================================================================================== parse tracks
@@ -51,195 +55,391 @@ for (const d of TRACK_DATA) {
 // ---- maker songs (level.ext.songs[id] = { name?, bpm, scale, bars?, root?, sig?, swing?, tracks:[{voice, steps:[deg|null|{n,len}], volume?, octave?}] })
 // registered per level as 'song:<id>' tracks (resolveTrack also accepts the bare id). Steps are eighth notes unless `bars` says
 // otherwise (bars * steps-per-bar / steps.length sixteenths each). Degrees index the scale (pentatonic default), 0 = root.
-const SONG_SCALES = { pentatonic: [0, 2, 4, 7, 9], major: SCALES.major, minor: SCALES.minor, blues: SCALES.blues, chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] };
-const SONG_VOICE = { bell: 'bell', marimba: 'marimba', synth: 'saw_lead', flute: 'flute', bass: 'sub', pluck: 'pluck', horn: 'brass', organ: 'organ', chip: 'chip' };
 export function projectTrack(game,id){
   if(!String(id).startsWith('shelf/'))return id;
-  const entry=projectSongs(game).find(s=>s.id===id);
+  const entries=projectSongs(game);
+  const entry=entries.find(s=>s.id===id)||entries.find(s=>s.legacy===id);
   if(!entry)return 'meadow';
   registerSongs({[id]:entry.score},false);
   return 'song:'+id;
+}
+// Project import, the composer and gameplay use the same bounds. Keep this
+// pure. Looking at a project must not change the current world's soundtrack.
+export function prepareProjectSong(id,sp) {
+  if(!Array.isArray(sp?.tracks)||!sp.tracks.length)throw Error('This song needs at least one instrument lane.');
+  const score=sp.version===2?requirePlayable(compileScore(sp)):null;
+  const tr={id:'song:'+id,label:String(sp.name||id),group:'song',...classicTrack(sp),
+    harmArr:SCALES.major,leadOct:0,mix:{},inst:{lead:'bell',pad:'pad',bass:'sub',arp:'bell'},
+    drums:'none',bass:'sustain',pad:'none',arp:'none',
+    A:{mel:[],chords:[{root:0,tones:[0,4,7]}]},B:{mel:[],chords:[{root:0,tones:[0,4,7]}]}};
+  const warnings=[];
+  if(score){
+    Object.assign(tr,{score,bpm:score.bpm,sig:score.sig,steps:score.sig*4,label:score.name});
+    const missing=score.tracks.flatMap((l,i)=>l.voice==='custom'||l.voice==='drum'||MUSIC_VOICES.includes(l.voice)?[]:[i+1]);
+    if(missing.length)warnings.push('Toy marimba replaces missing patches on '+(missing.length===1?'lane ':'lanes ')+missing.join(', ')+'.');
+  }else{
+    tr.classic=sp;
+    const {len,per,tracks}=tr.song;
+    if(!Number.isSafeInteger(len*per))throw Error('The classic song has an invalid duration.');
+    if(sp.tracks.length>6||sp.tracks.some(t=>Array.isArray(t?.steps)&&t.steps.length>64))
+      warnings.push('The original file is intact. Classic playback uses six lanes and 64 steps.');
+    for(const [i,t] of tracks.entries()){
+      if(t.voice!=='drum'&&!MUSIC_VOICES.includes(classicVoice(t.voice)))
+        warnings.push('Pad replaces a missing classic patch on lane '+(i+1)+'.');
+      for(const [index,value] of t.steps.entries()){
+        if(value==null||value===''||value==='-')continue;
+        const n=Math.round(+(typeof value==='object'?value.n:value));
+        const hz=N(classicPitch(tr,t,n));
+        // Check the same conversion as Web Audio before the scheduler runs.
+        if(typeof value==='object'&&value.len!=null&&!Number.isFinite(+value.len)||
+           !Number.isSafeInteger(n)||!(hz>0)||!Number.isFinite(Math.fround(hz)))
+          throw Error('Check classic lane '+(i+1)+', step '+(index+1)+'.');
+      }
+    }
+  }
+  return {track:tr,warnings};
 }
 export function registerSongs(songs,replace=true) {
   if(replace)for (const k of Object.keys(TRACKS)) if (TRACKS[k].group === 'song') delete TRACKS[k];
   const ids = [];
   if (!songs || typeof songs !== 'object') return ids;
   for (const [id, sp] of Object.entries(songs)) {
-    if (!sp || !Array.isArray(sp.tracks) || !sp.tracks.length) continue;
-    const tracks = sp.tracks.slice(0, 6).map((t) => ({ voice: String(t?.voice || 'bell'), steps: Array.isArray(t?.steps) ? t.steps.slice(0, 64) : [], vol: Number.isFinite(+t?.volume) ? Math.max(0, Math.min(1.5, +t.volume)) : 1, oct: Math.max(-2, Math.min(2, Math.round(+t?.octave || 0))) }));
-    const len = Math.max(1, ...tracks.map((t) => t.steps.length));
-    const sig = +sp.sig === 3 ? 3 : 4, spb = sig === 3 ? 12 : 16;
-    const per = +sp.bars > 0 ? Math.max(1, Math.round((+sp.bars * spb) / len)) : 2;
-    const key = 'song:' + id;
-    TRACKS[key] = { id: key, label: String(sp.name || id), group: 'song', bpm: Math.max(60, Math.min(200, +sp.bpm || 110)), sig, swing: Math.max(0, Math.min(0.33, +sp.swing || 0)), root: Math.max(-12, Math.min(12, Math.round(+sp.root || 0))),
-      scaleArr: SONG_SCALES[sp.scale] || SONG_SCALES.pentatonic, harmArr: SCALES.major, steps: spb, leadOct: 0, mix: {}, inst: { lead: 'bell', pad: 'pad', bass: 'sub', arp: 'bell' }, drums: 'none', bass: 'sustain', pad: 'none', arp: 'none',
-      song: { len, per, tracks }, A: { mel: [], chords: [{ root: 0, tones: [0, 4, 7] }] }, B: { mel: [], chords: [{ root: 0, tones: [0, 4, 7] }] } };
-    if (sp.version === 2) {
-      const score=compileScore(sp);
-      Object.assign(TRACKS[key], {score,bpm:score.bpm,sig:score.sig,steps:score.sig*4,label:score.name});
+    try{
+      const {track}=prepareProjectSong(id,sp);
+      TRACKS[track.id]=track;
+      ids.push(track.id);
+    }catch(error){
+      // Never register a partial track or lose the next valid one.
+      delete TRACKS['song:'+id];
+      console.warn('[Music Room]','song:'+id,error.message);
     }
-    ids.push(key);
   }
   return ids;
 }
 const SONG_DRUMS = ['kick', 'snare', 'hat', 'tom', 'clap', 'ohat', 'rim', 'crash'];
 // Shared by the composer and the world. One filter and pan per instrument.
-function channels(score,out,tempo=score.bpm) {
+function channels(score,out,tempo=score.bpm,bank=null,inputs=null) {
   const c=out.context;
-  // One shared return per effect per deck. Zero sends cost no additional nodes.
-  let echo,room;
-  if(score.tracks.some(l=>l.echo)){
-    echo=c.createDelay(1);echo.delayTime.value=45/tempo;
-    const fb=c.createGain(),filter=c.createBiquadFilter();
-    fb.gain.value=.32;filter.frequency.value=3500;
-    echo.connect(filter);filter.connect(fb);fb.connect(echo);filter.connect(out);
+  // One shared return per effect per deck. Rebuild the wet path on
+  // seek and suspension so a delayed note cannot follow the playhead.
+  const echoSends=[],roomSends=[],returns=[];
+  let impulse,echo;
+  function disconnect(){
+    for(const list of [echoSends,roomSends,returns])for(const node of list)node.disconnect();
+    returns.length=0;
+    echo=null;
   }
-  if(score.tracks.some(l=>l.room)){
-    room=c.createConvolver();
-    const impulse=c.createBuffer(2,Math.floor(c.sampleRate*1.35),c.sampleRate);
-    let seed=391;
-    for(let k=0;k<2;k++){
-      const data=impulse.getChannelData(k);
-      for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=(seed/2147483648-1)*(1-i/data.length)**3}
+  function reset(){
+    disconnect();
+    if(echoSends.length){
+      echo=c.createDelay(1);echo.delayTime.value=45/tempo;
+      const fb=c.createGain(),filter=c.createBiquadFilter();
+      fb.gain.value=.32;filter.frequency.value=3500;
+      echo.connect(filter);filter.connect(fb);fb.connect(echo);filter.connect(out);
+      returns.push(echo,filter,fb);
+      for(const send of echoSends)send.connect(echo);
     }
-    room.buffer=impulse;room.connect(out);
+    if(roomSends.length){
+      if(!impulse){
+        impulse=c.createBuffer(2,Math.floor(c.sampleRate*1.35),c.sampleRate);
+        let seed=391;
+        for(let k=0;k<2;k++){
+          const data=impulse.getChannelData(k);
+          for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=(seed/2147483648-1)*(1-i/data.length)**3}
+        }
+      }
+      const room=c.createConvolver();
+      room.buffer=impulse;room.connect(out);returns.push(room);
+      for(const send of roomSends)send.connect(room);
+    }
   }
-  return score.tracks.map(l=>{
+  const panners=[],levels=[];
+  const buses=score.tracks.map(l=>{
     const f=c.createBiquadFilter();
     f.type='lowpass';f.frequency.value=l.filter;
     let dry=f;
     if(c.createStereoPanner){dry=c.createStereoPanner();dry.pan.value=l.pan;f.connect(dry)}
+    panners.push(dry.pan);
     dry.connect(out);
-    for(const [dest,level] of [[echo,l.echo*.65],[room,l.room*.75]]){
-      if(level){const send=c.createGain();send.gain.value=level;dry.connect(send);send.connect(dest)}
+    for(const [dest,level] of [[echoSends,l.echo*.65],[roomSends,l.room*.75]]){
+      if(level){const send=c.createGain();send.gain.value=level;dry.connect(send);dest.push(send)}
     }
-    return f;
+    levels.push(l.volume);
+    const mix=c.createGain();mix.gain.value=l.volume*laneMix(l,inputs);
+    mix.connect(f);
+    return bank?bank.bind(mix):mix;
   });
+  reset();
+  buses.reset=reset;
+  buses.tempo=bpm=>{
+    if(tempo!==bpm&&echo)echo.delayTime.setTargetAtTime(45/bpm,c.currentTime,.06);
+    tempo=bpm;
+  };
+  const last=buses.map(bus=>bus.gain.value);
+  buses.mix=(inputs,fade=.05)=>{
+    buses.forEach((bus,i)=>{
+      const level=levels[i]*laneMix(score.tracks[i],inputs);
+      if(Math.abs(level-last[i])<.0001)return;
+      last[i]=level;
+      rideGain(bus.gain,c.currentTime,c.currentTime,level,fade);
+    });
+  };
+  buses.adjust=(i,patch,inputs)=>{
+    if(!buses[i])return;
+    if(patch.volume!=null)levels[i]=clamp(patch.volume,0,1.5,levels[i]);
+    buses.mix(inputs,.02);
+    if(patch.pan!=null)panners[i]?.setTargetAtTime(clamp(patch.pan,-1,1,0),c.currentTime,.01);
+  };
+  buses.dispose=()=>{
+    for(const bus of buses)bus.disconnect();
+    disconnect();impulse=null;
+  };
+  return buses;
 }
 function renderStamp(l,n,out,t,sd,volume=1) {
-  const v=l.volume*n.velocity*volume;
+  const v=n.velocity*volume;
   if (v<0.001) return;
-  if (l.voice==='drum') D[SONG_DRUMS[(n.pitch%8+8)%8]](out,t,v);
+  if (l.voice==='drum') {
+    const pad=(n.pitch%8+8)%8;
+    D[SONG_DRUMS[l.pads?.[pad]??pad]](out,t,v);
+  }
   else if(l.voice==='custom'){
-    const f=N(n.pitch+12*l.octave),duration=Math.min(6,n.length*sd);
-    tone(out,t,{type:l.shape,f,dur:duration,vol:0.115*v,attack:Math.min(l.attack,duration*.7),hold:duration*.2,release:l.release,vib:f*.01*l.vibrato,detune:l.detune});
+    const f=N(n.pitch+12*l.octave),duration=Math.min(8,n.length*sd);
+    const f2=n.slide?Math.min(20000,N(n.pitch+12*l.octave+n.slide)):null;
+    const blend=l.noise||0;
+    if(blend<1)tone(out,t,{type:l.shape,f,f2,dur:duration,vol:0.115*v*(1-blend),
+      attack:Math.min(l.attack,duration*.7),hold:duration*.2,release:l.release,vib:f*.01*l.vibrato,detune:l.detune});
+    if(blend>0)noise(out,t,{dur:duration+l.release,f:f*4,f2:f2||f,vol:.2*v*blend,attack:Math.min(l.attack,duration*.7)});
   }
-  else voice(MUSIC_VOICES.includes(l.voice)?l.voice:'marimba')(out,t,N(n.pitch+12*l.octave),Math.min(6,n.length*sd),0.16*v);
+  else voice(MUSIC_VOICES.includes(l.voice)?l.voice:'marimba')(out,t,N(n.pitch+12*l.octave),Math.min(8,n.length*sd),0.16*v);
 }
-function renderScore(score,buses,step,t,sd,inputs) {
-  for (const n of score.steps[step%score.steps.length]) {
-    const l=score.tracks[n.i], mix=!inputs||l.role==='always'?1:inputs[l.role]||0;
-    const shift=(step%4===2?score.swing*2:0)+n.delay;
-    renderStamp(l,n,buses[n.i],t+shift*sd,sd,mix);
+function renderScore(score,buses,index,t,sd,minimum=-Infinity,cache=null) {
+  let missed=0;
+  for (const n of score.steps[index]) {
+    const l=score.tracks[n.i];
+    const shift=(index%4===2?score.swing*2:0)+n.delay;
+    const at=t+shift*sd;
+    if(at<minimum){missed++;continue}
+    if(!cache?.play(n,buses[n.i],at))renderStamp(l,n,buses[n.i],at,sd);
   }
+  return missed;
 }
 // Print the editor mix using identical instrument voices. Render in offline time,
 // never attach a game clock and never start a live deck or trigger a rule.
 export async function renderWave(raw,{clip=null,inputs=null,tail=true}={}){
-  const s=compileScore(raw),sd=15/s.bpm;
-  if(clip!=null){
-    if(!Number.isInteger(clip)||clip<0||clip>=s.order.length)throw Error('Choose a valid clip.');
-    s.steps=s.steps.slice(clip*s.clipSteps,(clip+1)*s.clipSteps);
-  }
-  const total=s.steps.reduce((sum,row)=>sum+row.length,0);
+  const s=requirePlayable(compileScore(raw)),sd=15/s.bpm;
+  const [from,to]=playbackSpan(s,clip);
+  const span=to-from;
+  const total=s.steps.slice(from,to).reduce((sum,row)=>sum+row.length,0);
   if(!total)throw Error('Add or unmute a note first.');
   const AC=globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
   if(!AC)throw Error('This browser does not support offline audio.');
-  const rate=44100,duration=sd*s.steps.length;
-  const end=duration+(tail?3:0);
+  const rate=44100,duration=sd*span;
+  let end=duration+(tail?3:0);
+  if(tail)for(let j=from;j<to;j++)for(const n of s.steps[j]){
+    const lane=s.tracks[n.i],shift=n.delay+(j%4===2?s.swing*2:0);
+    const release=(j-from+shift)*sd+stampSpan(lane,n,sd);
+    end=Math.max(end,release+(lane.room||lane.echo?3:.15));
+  }
   const context=new AC(2,Math.round(end*rate),rate);
   const out=context.createGain();out.connect(context.destination);
   if(tail){out.gain.setValueAtTime(1,end-.12);out.gain.linearRampToValueAtTime(0,end)}
-  const buses=channels(s,out);
+  const buses=channels(s,out,s.bpm,null,inputs);
   // Schedule short batches to keep the graph bounded on dense arrangements.
   let resume=Promise.resolve();
-  const schedule=(first,last)=>{for(let i=first;i<last;i++)renderScore(s,buses,i,i*sd,sd,inputs)};
+  const schedule=(first,last)=>{for(let i=first;i<Math.min(last,span);i++)renderScore(s,buses,from+i,i*sd,sd)};
   if(total>1800 && context.suspend){
     schedule(0,32);
-    for(let next=32;next<s.steps.length;next+=32){
+    for(let next=32;next<span;next+=32){
       const pause=context.suspend((next-1)*sd);
-      resume=resume.then(()=>pause).then(()=>{schedule(next,Math.min(next+32,s.steps.length));return context.resume()});
+      resume=resume.then(()=>pause).then(()=>{schedule(next,next+32);return context.resume()});
     }
-  }else schedule(0,s.steps.length);
+  }else schedule(0,span);
   const [audio]=await Promise.all([context.startRendering(),resume]);
   return encodeWave(audio);
 }
 // Preview uses its own bus. Never takes over the world's deck or Beat Clock.
-export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=false) {
+export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=false,options={}) {
   const c=ensure(); if (!c) return ()=>{};
-  let score=compileScore(raw);
-  const out=c.createGain(), sd=15/score.bpm;
+  const isolated=one?{bpm:raw.bpm,tracks:[{...raw.tracks[one.i],notes:[],gainMap:[]}]}:raw;
+  let score=requirePlayable(compileScore(isolated));
+  const tempo=clamp(options.bpm,60,200,score.bpm), sd=15/tempo, bank=voiceBank();
+  const prepare=()=>options.prerender&&!one?stableLayers(score,tempo,c.sampleRate,renderStamp):null;
+  let cache=prepare(),missed=0;
+  const out=bank.bind(c.createGain());
   const field=spatial&&c.createStereoPanner?c.createStereoPanner():null;
   const destination=spatial==='world'?S.musicSum:S.musicVol;
-  if(spatial)out.gain.value=0;
-  if(field){out.connect(field);field.connect(destination)}else out.connect(destination);
-  const buses=channels(score,out);
-  let next=c.currentTime+0.025, start=next, step=0, timer, last=-1, stopped=false;
-  stop.place=(volume,pan,seconds=.08)=>{
+  out.gain.value=spatial?0:clamp(options.gain,0,1.5,1);
+  const low=spatial==='map'?c.createBiquadFilter():null;
+  if(low){low.frequency.value=18000;low.connect(destination)}
+  if(field){out.connect(field);field.connect(low||destination)}else out.connect(low||destination);
+  const buses=channels(score,out,tempo,bank,inputs);
+  let [from,to]=playbackSpan(score,options.clip);
+  if(options.length)to=Math.min(to,from+Math.round(options.length));
+  let start=c.currentTime+.025, origin=from, step=0, timer, last=-1, stopped=false, suspended=false,editedAt=-Infinity;
+  let observe=null;
+  const linear=options.clip!=null || options.once;
+  const indexOf=t=>linear?from+((origin-from+t)%(to-from)):sequenceIndex(score,origin+t);
+  const position=()=>Math.floor((c.currentTime-start)/sd);
+  const elapsed=()=>Math.max(0,(c.currentTime-start)/sd);
+  const measure=options.meters?c.createAnalyser?.():null;
+  if(measure){measure.fftSize=256;out.connect(measure)}
+  const samples=measure?new Float32Array(measure.fftSize):null;
+  const laneMeter=measure?c.createAnalyser():null;
+  let instrument=null;
+  if(laneMeter)laneMeter.fftSize=measure.fftSize;
+  stop.meter=i=>{
+    if(!laneMeter||stopped||!buses[i]||instrument===buses[i])return;
+    instrument?.disconnect(laneMeter);
+    instrument=buses[i];
+    instrument.connect(laneMeter);
+  };
+  const peak=node=>{
+    if(!node)return 0;
+    node.getFloatTimeDomainData(samples);
+    let value=0;
+    for(const sample of samples)value=Math.max(value,Math.abs(sample));
+    return value;
+  };
+  stop.adjust=(i,patch)=>{if(!stopped)buses.adjust(i,patch,inputs)};
+  stop.stats=()=>({voices:bank.size,peak:peak(measure),lanePeak:peak(laneMeter),
+    stopped,step:indexOf(Math.floor(elapsed())),elapsed:elapsed(),missed,prerender:cache?.stats});
+  stop.filter=hz=>{if(low&&!stopped)low.frequency.setTargetAtTime(clamp(hz,200,18000,18000),c.currentTime,.06)};
+  stop.place=(volume,pan,seconds=.08,power=false)=>{
     if(stopped)return;
     const at=c.currentTime;
-    out.gain.setTargetAtTime(volume,at,Math.max(.008,seconds/4));
-    field?.pan.setTargetAtTime(pan,at,.035);
+    rideGain(out.gain,at,at,clamp(volume,0,1,0),clamp(seconds,0,12,.08),power);
+    field?.pan.setTargetAtTime(clamp(pan,-1,1,0),at,.035);
   };
-  function stop(fade=0){
+  function stop(fade=0,power=false){
     if(stopped)return;
-    stopped=true; clearInterval(timer);
-    const sec=Number.isFinite(fade)?Math.max(0,Math.min(fade,12)):0;
-    out.gain.setTargetAtTime(0,c.currentTime,Math.max(.008,sec/5));
-    setTimeout(()=>{out.disconnect();field?.disconnect()},55+1000*sec);
+    stopped=true;
+    cache?.dispose();
+    if(observe){
+      c.removeEventListener?.('statechange',observe);
+      if(typeof document!=='undefined')document.removeEventListener('visibilitychange',observe);
+    }
+    clearInterval(timer);
+    const sec=clamp(fade,0,12,0);
+    rideGain(out.gain,c.currentTime,c.currentTime,0,sec,power);
+    bank.cancel(c.currentTime,sec+.012);
+    setTimeout(()=>{out.disconnect();field?.disconnect();low?.disconnect();buses.dispose()},25+1000*sec);
+    options.onEnd?.();
   }
   if(lead&&!one){
-    for(let i=0;i<score.sig;i++)tone(out,next+i*4*sd,{type:'sine',f:i?820:1230,dur:.055,vol:.19});
-    next+=score.sig*4*sd;start=next;
+    for(let i=0;i<score.sig;i++)tone(out,start+i*4*sd,{type:'sine',f:i?820:1230,dur:.055,vol:.19});
+    start+=score.sig*4*sd;
   }
   if(one) {
-    renderStamp(score.tracks[one.i],one,buses[one.i],next,sd);
-    timer=setTimeout(stop,1600);
-  } else {
+    renderStamp(score.tracks[0],one,buses[0],start,sd);
+    timer=setTimeout(stop,Math.max(1300,1000*(one.length*sd+score.tracks[0].release+.25)));
+  }else{
     const tick=()=>{
+      if(stopped)return;
       const now=c.currentTime;
-      if (next<now-0.2) {const n=Math.ceil((now-next)/sd);step+=n;next+=n*sd;}
-      while(next<=now+0.15){renderScore(score,buses,step++,next,sd,inputs);next+=sd;}
-      const beat=Math.floor((now-start)/sd)%score.steps.length;
-      if(beat>=0&&beat!==last){last=beat;onStep?.(beat);}
+      if(c.state==='suspended'||c.state==='interrupted'||(typeof document!=='undefined'&&document.hidden)){
+        if(!suspended){bank.cancel(now);buses.reset()}
+        suspended=true;return;
+      }
+      if(suspended){
+        suspended=false;
+        step=Math.max(0,Math.ceil((now-start)/sd));
+      }
+      const cursor=position();
+      if(options.once&&cursor>=to-origin){
+        stop(options.tail??.15);
+        return;
+      }
+      buses.mix(inputs);
+      if(step<cursor-1){
+        // Count missed starts. Resting for a bar, a seek or resuming after a
+        // tab switch are not signs of audio overload.
+        // One complete timeline is enough to report even a very long stall.
+        step=Math.max(step,cursor-score.steps.length);
+        while(step<cursor){missed+=score.steps[indexOf(step)].length;step++}
+      }
+      while(start+step*sd<now+.2 && (!options.once||origin+step<to)){
+        const at=start+step*sd;
+        const late=renderScore(score,buses,indexOf(step),at,sd,Math.max(editedAt,now-.02),cache);
+        if(editedAt<now-.02)missed+=late;
+        step++;
+      }
+      if(cursor>=0&&cursor!==last){
+        last=cursor;
+        const index=indexOf(cursor);
+        onStep?.(index,score.positions[index]);
+      }
     };
-    stop.editNotes=raw=>{score=compileScore(raw);};
-    tick(); timer=setInterval(tick,25);
+    stop.seek=index=>{
+      if(stopped)return;
+      bank.cancel(c.currentTime);buses.reset();
+      origin=Math.max(from,Math.min(to-1,Math.floor(index)));
+      start=c.currentTime+.025;last=-1;step=0;
+      tick();
+    };
+    // Retain the phase and all sounding notes during a paint stroke.
+    stop.editNotes=raw=>{
+      const edited=requirePlayable(compileScore(raw));
+      bank.cancel(c.currentTime,0,true);
+      score=edited;
+      cache?.dispose();cache=prepare();
+      [from,to]=playbackSpan(score,options.clip);
+      editedAt=c.currentTime;
+      step=Math.max(0,Math.floor((c.currentTime-start)/sd));
+      tick();
+    };
+    observe=tick;
+    c.addEventListener?.('statechange',observe);
+    if(typeof document!=='undefined')document.addEventListener('visibilitychange',observe);
+    tick(); if(!stopped)timer=setInterval(tick,25);
   }
   return stop;
 }
-export function startSpeaker(id){
+
+export function startSpeaker(id,inputs=null){
   const tr=TRACKS[resolveTrack(id)];
-  if(!tr||(!tr.score&&tr.song)||!running()||!st.wantPlay)return null;
-  return previewScore(tr.score||remix(tr),null,null,null,false,'world');
-}
-// Short event motifs use the first bar, without changing the world beat or
-// sending gameplay pulses. Bound work even for very dense user arrangements.
-export function playMotif(id) {
-  const score=TRACKS[resolveTrack(id)]?.score, c=S.ctx;
-  if(!score || !st.wantPlay || !running())return null;
-  const out=c.createGain(), sd=15/(st.clockBpm||score.bpm);
-  out.gain.value=.72;out.connect(S.musicVol);
-  const buses=channels(score,out);
-  const start=c.currentTime+.025;
-  let count=0;
-  for(let step=0;step<score.sig*4;step++){
-    for(const n of score.steps[step]){
-      if(count++>=64)break;
-      const l=score.tracks[n.i],shift=(step%4===2?score.swing*2:0)+n.delay;
-      renderStamp(l,n,buses[n.i],start+sd*(step+shift),sd);
-    }
+  if(!tr||!running()||!st.wantPlay)return null;
+  if(tr.classic){
+    try{return previewScore(classicScore(tr.classic,tr.label),null,null,inputs,false,'world')}
+    catch{return null}
   }
-  const end=start+score.sig*4*sd;
-  out.gain.setTargetAtTime(0,end,.1);
-  const timer=setTimeout(()=>out.disconnect(),1000*(score.sig*4*sd+.6));
-  return ()=>{
-    clearTimeout(timer);
-    out.gain.cancelScheduledValues(c.currentTime);
-    out.gain.setTargetAtTime(0,c.currentTime,.02);
-    setTimeout(()=>out.disconnect(),120);
+  return previewScore(tr.score||remix(tr),null,null,inputs,false,'world');
+}
+
+// A tapped chart is direct input feedback. Use the song instrument
+// (including custom synth, octave, slides and remapped drums) on the
+// effects bus, so temporarily suppressing the level score can't mute it.
+export function tapInstrument(){
+  if(!running())return null;
+  const c=S.ctx,bank=voiceBank(),bus=bank.bind(c.createGain());
+  bus.connect(S.sfxBus);
+  return {
+    strike(chart,n,rate){
+      const stamp={...n,velocity:Math.min(1,Math.max(.1,n.velocity)),
+        length:Math.max(.02,Math.min(n.length,4*rate/chart.beat))};
+      renderStamp(chart.instrument,stamp,bus,c.currentTime+.005,chart.beat/(4*rate),.8);
+    },
+    dispose(){bank.cancel(c.currentTime);bus.disconnect()}
   };
 }
+
+export function playKey(pitch,{voice='epiano',velocity=1,length=1}={},onEnd){
+  if(!running())return null;
+  const instrument=lane(MUSIC_VOICES.includes(voice)||voice==='drum'?voice:'epiano');
+  const n={i:0,pitch:Math.round(clamp(pitch,-36,48,0)),length:4*clamp(length,.05,8,1),velocity:clamp(velocity,0,1,1)};
+  return previewScore({tracks:[instrument],bpm:st.clockBpm||112},null,n,null,false,false,{onEnd});
+}
+
+// The first bar uses exactly the same schedule as the song. Event motifs
+// never borrow the gameplay clock, set the main theme or fire marker rules.
+export function playMotif(id){
+  const score=TRACKS[resolveTrack(id)]?.score;
+  if(!score||!st.wantPlay||!running())return null;
+  return previewScore(score,null,null,null,false,false,{
+    bpm:st.clockBpm||score.bpm, length:score.sig*4, once:true, gain:.72, tail:.35
+  });
+}
+
 function playSongStep(d, t) {
   const tr = d.tr, sg = tr.song; if (d.step % sg.per) return;
   const idx = Math.floor(d.step / sg.per) % sg.len, sd = stepDur(d);
@@ -250,18 +450,19 @@ function playSongStep(d, t) {
     n = Math.round(+n); if (!Number.isFinite(n)) continue;
     if (trk.voice === 'drum') { const k = SONG_DRUMS[((n % 8) + 8) % 8]; if (stemOn(d, 'drumsLo')) D[k](d.stems.drumsLo, tt, trk.vol); continue; }
     if (!stemOn(d, 'lead')) continue;
-    const sc = tr.scaleArr, L = sc.length; const semi = tr.root + sc[((n % L) + L) % L] + 12 * Math.floor(n / L) + 12 * trk.oct + (trk.voice === 'bass' ? -12 : 0);
-    voice(SONG_VOICE[trk.voice] || trk.voice)(d.stems.lead, tt, N(semi), len * sg.per * sd, 0.18 * trk.vol);
+    const semi=classicPitch(tr,trk,n);
+    const instrument=trk.voice==='lead'?V.pad:voice(classicVoice(trk.voice));
+    instrument(d.stems.lead,tt,N(semi),len*sg.per*sd,.18*trk.vol);
   }
 }
 export const TRACK_LIST = TRACK_DATA.map((d) => ({ id: d.id, label: d.label, group: d.group, franchise: d.franchise || null, bpm: d.bpm }));
 export function resolveTrack(name) {
   if (name == null) return null;
   const s = String(name).trim(); if (!s) return null;
-  if (TRACKS[s]) return s;
+  if (Object.hasOwn(TRACKS,s)) return s;
   const l = s.toLowerCase();
-  if (TRACKS[l]) return l;
-  if (TRACK_ALIASES[l]) return TRACK_ALIASES[l];
+  if (Object.hasOwn(TRACKS,l)) return l;
+  if (Object.hasOwn(TRACK_ALIASES,l)) return TRACK_ALIASES[l];
   if (TRACKS['song:' + s]) return 'song:' + s;
   const byLabel = TRACK_DATA.find((d) => d.label.toLowerCase() === l); if (byLabel) return byLabel.id;
   return null;
@@ -320,8 +521,11 @@ export const MUSIC_VOICES = Object.keys(V);
 // loudness trim per voice (sustained sines read much louder than plucks at the same peak); measured with the stem meter
 const TRIM = { flute: 0.55, ney: 0.55, ocarina: 0.55, whistle: 0.6, theremin: 0.6, calliope: 0.6, choir: 0.7, brass: 0.75, accordion: 0.7, saw_lead: 0.8, square_lead: 0.8, chip: 0.8,
   marimba: 1.25, pizz: 1.2, koto: 1.1, celesta: 1.1, lute: 1.1, sub: 0.4, tuba: 1.4, drone: 0.8, strings: 0.85, pad: 0.8, dark_pad: 0.9 };
-const _vc = {};
-const voice = (id) => _vc[id] || (_vc[id] = TRIM[id] ? ((f) => (o, t, hz, d, v) => f(o, t, hz, d, v * TRIM[id]))(V[id] || V.pad) : V[id] || V.pad);
+const _vc=Object.fromEntries(MUSIC_VOICES.map(id=>{
+  const play=V[id],scale=TRIM[id];
+  return [id,scale?(o,t,hz,d,v)=>play(o,t,hz,d,v*scale):play];
+}));
+const voice=id=>Object.hasOwn(_vc,id)?_vc[id]:V.pad;
 
 // ===================================================================================== drums
 const D = {
@@ -402,6 +606,7 @@ function chordTone(ch, k) { // k-th tone climbing through octaves
 const LAYERS = ['lead', 'pad', 'bass', 'arp', 'drumsLo', 'drumsHi', 'danger', 'water'];
 const st = {
   track: 'meadow', playing: false, wantPlay: false, decks: [], timer: null, clock: null, clockBpm: 0,
+  suspended:false, suppress:0, skipped:0, peakVoices:0, prerender:false,
   inputs: { danger: 0, speed: 0, water: 0, intensity: 0 }, auto: { danger: 0, speed: 0, water: 0, intensity: 0 }, manual: { danger: 0, speed: 0, water: 0, intensity: 0 }, duck: 1, filter: 18000, lastPoll: 0, played: 0, dropped: 0, errors: 0, listeners: new Set(),
 };
 export const engineState = st;
@@ -423,21 +628,50 @@ export function tempoFor(tr) {
   for (const k of [0.5, 1, 2]) { const b = c * k; const e = Math.abs(Math.log(b / tr.bpm)); if (e < err) { err = e; best = b; } }
   return best;
 }
-function makeDeck(id, at, fade = 0.6) {
-  const c = S.ctx, tr = TRACKS[id] || TRACKS.meadow;
-  const gain = c.createGain(); gain.gain.value = 0.0001; gain.connect(S.musicSum);
-  const stems = {}; const mix = mixFor(tr);
-  for (const L of LAYERS) { const g = c.createGain(); g.gain.value = mix[L]; g.connect(gain); stems[L] = g; }
-  const deck = { id, tr, gain, stems, step: 0, next: at, bpm: tempoFor(tr), rate: 1, stopAt: Infinity, target: mix, alive: true };
-  if (tr.score) deck.buses = channels(tr.score,gain,deck.bpm);
-  gain.gain.setValueAtTime(0.0001, at); gain.gain.linearRampToValueAtTime(1, at + Math.max(0.01,fade));
+function makeDeck(id, at, fade = .6, power = false) {
+  const c=S.ctx, tr=TRACKS[id]||TRACKS.meadow;
+  const gain=c.createGain();gain.gain.value=0;gain.connect(S.musicSum);
+  const stems={}, mix=mixFor(tr), bank=voiceBank();
+  if(!tr.score)for(const key of LAYERS){
+    const g=bank.bind(c.createGain());g.gain.value=mix[key];g.connect(gain);stems[key]=g;
+  }
+  const deck={id,tr,gain,stems,bank,step:0,next:at,bpm:tempoFor(tr),rate:1,offset:0,
+    stopAt:Infinity,target:mix,alive:true};
+  if(tr.score)deck.buses=channels(tr.score,gain,deck.bpm,bank,st.inputs);
+  prepareDeck(deck);
+  rideGain(gain.gain,c.currentTime,at,1,fade,power);
   return deck;
 }
-function killDeck(d, fade = 1.2) {
-  const c = S.ctx; if (!c || !d.alive) return;
-  const t = c.currentTime;
-  try { d.gain.gain.cancelScheduledValues(t); d.gain.gain.setValueAtTime(Math.max(0.0001, d.gain.gain.value), t); d.gain.gain.linearRampToValueAtTime(0.0001, t + fade); } catch (e) {}
-  d.stopAt = t + fade + 0.1;
+function retire(d, at, fade, power=false){
+  if(!d.alive)return;
+  rideGain(d.gain.gain,S.ctx.currentTime,at,0,fade,power);
+  d.stopAt=at+Math.max(.008,fade);
+}
+function release(d){
+  if(!d.alive)return;
+  d.alive=false;
+  d.cache?.dispose();
+  d.bank.cancel(S.ctx.currentTime);
+  d.gain.disconnect();d.buses?.dispose();
+  const index=st.decks.indexOf(d);
+  if(index!==-1)st.decks.splice(index,1);
+}
+export function engineStats(){
+  return {
+    decks:st.decks.length, voices:st.decks.reduce((n,d)=>n+d.bank.size,0),peakVoices:st.peakVoices,
+    played:st.played,dropped:st.dropped,skipped:st.skipped,errors:st.errors,
+    suspended:st.suspended,track:st.track,prerender:mainDeck()?.cache?.stats
+  };
+}
+export function suppressScore(){
+  st.suppress++;
+  if(S.ctx)S.musicDuck.gain.setTargetAtTime(0,S.ctx.currentTime,.03);
+  let active=true;
+  return ()=>{
+    if(!active)return;
+    active=false;st.suppress--;
+    if(!st.suppress&&S.ctx)S.musicDuck.gain.setTargetAtTime(st.duck,S.ctx.currentTime,.04);
+  };
 }
 const stepDur = (d) => 60 / (d.bpm * d.rate) / 4;
 export function deckBeat(d, t) { return (d.step + (t - d.next) / stepDur(d)) / 4; }
@@ -447,7 +681,10 @@ export function mainDeck() { for (let i = st.decks.length - 1; i >= 0; i--) if (
 // ===================================================================================== step scheduler
 function stemOn(d, L) { return (d.target[L] ?? 0) > 0.01 || d.stems[L].gain.value > 0.01; }
 function playStep(d, t) {
-  if (d.tr.score) { renderScore(d.tr.score,d.buses,d.step,t,stepDur(d),st.inputs); return; }
+  if(d.tr.score){
+    renderScore(d.tr.score,d.buses,sequenceIndex(d.tr.score,d.step+d.offset),t,stepDur(d),-Infinity,d.cache);
+    return;
+  }
   if (d.tr.song) { playSongStep(d, t); playAdaptive(d, t); return; }
   const tr = d.tr, spb = tr.steps, s = d.step, bar = Math.floor(s / spb), sb = s % spb;
   const sd = stepDur(d);
@@ -524,26 +761,60 @@ function playAdaptive(d, t) {
   }
 }
 
-function tick() {
-  const c = S.ctx; if (!c) return;
+function tick(){
+  const c=S.ctx;if(!c)return;
   pollDirector();
-  const now = c.currentTime;
-  // apply duck / filter
-  try { S.musicDuck.gain.setTargetAtTime(st.duck, now, 0.12); S.musicFilter.frequency.setTargetAtTime(st.filter, now, 0.15); } catch (e) {}
-  for (let i = st.decks.length - 1; i >= 0; i--) {
-    const d = st.decks[i];
-    if (now > d.stopAt) { try { d.gain.disconnect(); } catch (e) {} d.alive = false; st.decks.splice(i, 1); continue; }
-    // adaptive stem targets (smoothed)
-    const mix = mixFor(d.tr); d.target = mix;
-    for (const L of LAYERS) { try { d.stems[L].gain.setTargetAtTime(mix[L], now, L === 'danger' || L === 'drumsHi' ? 0.5 : 0.8); } catch (e) {} }
-    if (d.next < now - 0.4) { const sd = stepDur(d); const skip = Math.ceil((now - d.next) / sd); d.step += skip; d.next += skip * sd; } // hidden tab: never burst
-    let guard = 0;
-    while (d.next < now + 0.2 && guard++ < 64) {
-      if (d.next >= now - 0.02) { st.played++; try { playStep(d, d.next); } catch (e) { st.errors++; } } else st.dropped++;
-      d.next += stepDur(d); d.step++;
-      if (d.step % 4 === 0 && d === mainDeck()) emitBeat(d);
+  const now=c.currentTime;
+  if(c.state==='suspended'||c.state==='interrupted'||(typeof document!=='undefined'&&document.hidden)){
+    if(!st.suspended){
+      st.suspended=true;
+      flushMusicEcho();
+      for(const d of [...st.decks]){
+        if(d.stopAt!==Infinity)release(d);
+        else{d.bank.cancel(now);d.buses?.reset()}
+      }
+    }
+    if(!st.playing)stopTimer();
+    return;
+  }
+  if(st.suspended){
+    st.suspended=false;
+    for(const d of st.decks){
+      d.rate=1;
+      if(st.clock)alignToClock(d,now+.03);
+      else d.next=now+.03;
     }
   }
+  S.musicDuck.gain.setTargetAtTime(st.suppress?0:st.duck,now,.12);
+  S.musicFilter.frequency.setTargetAtTime(st.filter,now,.15);
+  let voices=0;
+  for(let i=st.decks.length-1;i>=0;i--){
+    const d=st.decks[i];
+    if(now>=d.stopAt){release(d);continue}
+    if(d.buses)d.buses.mix(st.inputs);
+    else{
+      const mix=mixFor(d.tr);d.target=mix;
+      for(const key of LAYERS)d.stems[key].gain.setTargetAtTime(mix[key],now,key==='danger'||key==='drumsHi'?.5:.8);
+    }
+    // Never play an overdue queue in a burst on return from another tab.
+    if(d.next<now-.4){
+      const sd=stepDur(d),skip=Math.ceil((now-d.next)/sd);
+      st.skipped+=skip;
+      d.step+=skip;d.next+=skip*sd;
+    }
+    let guard=0;
+    while(d.next<Math.min(now+.2,d.stopAt)&&guard++<64){
+      if(d.next>=now-.02){
+        st.played++;
+        try{playStep(d,d.next)}catch{st.errors++}
+      }else st.dropped++;
+      d.next+=stepDur(d);d.step++;
+      if(d.step%4===0&&d===mainDeck())emitBeat(d);
+    }
+    voices+=d.bank.size;
+  }
+  st.peakVoices=Math.max(st.peakVoices,voices);
+  if(!st.playing&&!st.decks.length)stopTimer();
 }
 function emitBeat(d) { const b = d.step / 4; for (const fn of st.listeners) { try { fn(b, d); } catch (e) {} } }
 export const onEngineBeat = (fn) => { st.listeners.add(fn); return () => st.listeners.delete(fn); };
@@ -554,36 +825,78 @@ export function setDirector(fn) { director = fn; }
 function pollDirector() { if (director) { try { director(); } catch (e) {} } }
 
 // ===================================================================================== public engine API
-function startTimer() { if (!st.timer) st.timer = setInterval(tick, 50); }
-function stopTimer() { if (st.timer) { clearInterval(st.timer); st.timer = null; } }
-export function play() {
-  st.wantPlay = true;
-  const c = ensure(); if (!c) return false; // no gesture yet / headless: starts on unlock
-  if (!st.playing) {
-    st.playing = true;
-    const at = c.currentTime + 0.12;
-    const d = makeDeck(st.track, at); alignToClock(d, at); st.decks.push(d);
+function startTimer(){
+  if(st.timer)return;
+  st.timer=setInterval(tick,50);
+  S.ctx?.addEventListener?.('statechange',tick);
+  if(typeof document!=='undefined')document.addEventListener('visibilitychange',tick);
+}
+function stopTimer(){
+  if(!st.timer)return;
+  clearInterval(st.timer);st.timer=null;
+  S.ctx?.removeEventListener?.('statechange',tick);
+  if(typeof document!=='undefined')document.removeEventListener('visibilitychange',tick);
+}
+export function play(){
+  st.wantPlay=true;
+  const c=ensure();if(!c)return false;
+  if(!st.playing){
+    st.playing=true;
+    switchDeck(st.track,{fade:.6,now:true});
   }
   startTimer();
   return true;
 }
-export function stop(fade = 0.8) {
-  st.wantPlay = false; st.playing = false;
-  for (const d of st.decks) killDeck(d, fade);
-  if (S.ctx) setTimeout(() => { if (!st.playing) { stopTimer(); for (const d of st.decks) { try { d.gain.disconnect(); } catch (e) {} } st.decks.length = 0; } }, (fade + 0.3) * 1000);
+export function stop(fade=.8){
+  st.wantPlay=false;st.playing=false;
+  const sec=clamp(fade,0,12,.8);
+  if(!sec&&st.decks.length)flushMusicEcho();
+  for(const d of [...st.decks]){
+    if(!sec||st.suspended||!running())release(d);
+    else retire(d,S.ctx.currentTime,sec);
+  }
+  if(!st.decks.length)stopTimer();
 }
-// switch track: quantized to the next bar of the current deck; old deck cross-fades out
-export function setTrack(id, { fade = 1.6, now: immediate = false } = {}) {
-  const r = resolveTrack(id) || 'meadow';
-  if (r === st.track && (st.playing ? mainDeck()?.tr === TRACKS[r] : true)) return r;
-  st.track = r;
-  const c = S.ctx;
-  if (!st.playing || !c) return r;
-  const cur = mainDeck();
-  let at = c.currentTime + 0.1;
-  if (cur && !immediate) { const sd = stepDur(cur), spb = cur.tr.steps; const left = (spb - (cur.step % spb)) % spb; at = Math.max(at, cur.next + left * sd); if (at - c.currentTime > 3) at = c.currentTime + 0.1; }
-  for (const d of st.decks) if (d.stopAt === Infinity) { const dd = d; setTimeout(() => killDeck(dd, fade), Math.max(0, (at - c.currentTime) * 1000)); dd.stopAt = at + fade + 5; }
-  const nd = makeDeck(r, at, fade); alignToClock(nd, at); st.decks.push(nd);
+function switchDeck(id,{fade=1.6,now=false,position=null}={}){
+  const c=S.ctx,cur=mainDeck(),time=c.currentTime;
+  fade=clamp(fade,0,12,1.6);
+  let at=time+.012;
+  if(cur&&!now){
+    const sd=stepDur(cur),width=cur.tr.steps;
+    const left=(width-cur.step%width)%width;
+    at=Math.max(at,cur.next+left*sd);
+    if(at-time>4.1)at=time+.012;
+  }
+  // A reversal reuses its original deck and playhead. Keep just one other
+  // source during a fade. AudioParam ramps replace pending start/stop timers.
+  const retained=position==null?st.decks.find(d=>d.tr===TRACKS[id]&&d.stopAt>time):null;
+  let source=null;
+  for(const d of [...st.decks]){
+    if(d===retained)continue;
+    if(d.stopAt<=time){release(d);continue}
+    if(!source||d.gain.gain.value>source.gain.gain.value){
+      if(source)release(source);
+      source=d;
+    }else release(d);
+  }
+  const power=!!source&&source.id!==id;
+  if(source)retire(source,at,fade,power);
+  if(retained){
+    retained.stopAt=Infinity;
+    rideGain(retained.gain.gain,time,at,1,fade,power);
+  }else{
+    const d=makeDeck(id,at,fade,power);
+    alignToClock(d,at);
+    if(Number.isFinite(position)&&d.tr.score)d.offset=Math.max(0,Math.floor(position))-d.step;
+    st.decks.push(d);
+  }
+  tick();
+}
+export function setTrack(id,options={}){
+  const r=resolveTrack(id)||'meadow';
+  if(r===st.track && options.position==null && (!st.playing||mainDeck()?.tr===TRACKS[r]))return r;
+  st.track=r;
+  if(st.playing&&S.ctx)switchDeck(r,options);
   return r;
 }
 export const currentTrack = () => st.track;
@@ -592,7 +905,8 @@ export const isPlaying = () => st.playing;
 const IN_KEYS = ['danger', 'speed', 'water', 'intensity'];
 function mergeInputs() { for (const k of IN_KEYS) st.inputs[k] = Math.max(st.auto[k], st.manual[k]); }
 export function setSceneMix(values) {
-  for(const name of ['night','day','rain','snow','spring','summer','autumn','winter','finalLap','leading','pet','health'])
+  st.inputs.areas=values?.areas;
+  for(const name of ['night','day','rain','snow','spring','summer','autumn','winter','finalLap','leading','pet','health','combo','draft'])
     st.inputs[name]=values?.[name]||0;
 }
 export function setInputs(o) { for (const k of IN_KEYS) if (o[k] != null && Number.isFinite(+o[k])) st.auto[k] = Math.max(0, Math.min(1, +o[k])); mergeInputs(); }
@@ -601,16 +915,32 @@ export function setDuck(v, filter) { st.duck = Math.max(0, Math.min(1, v)); if (
 
 // ===================================================================================== Beat Clock lock
 // clock: { bpm, beatsAt(): number } (game-time beats). Decks follow it: start aligned, then a gentle tempo nudge (max 3 %).
-export function attachClock(clock) { st.clock = clock; st.clockBpm = clock ? clock.bpm : 0; for (const d of st.decks) d.bpm = tempoFor(d.tr); }
-export function clockBpmChanged() { st.clockBpm = st.clock ? st.clock.bpm : 0; for (const d of st.decks) d.bpm = tempoFor(d.tr); }
+function prepareDeck(deck){
+  if(!deck.tr.score)return;
+  if(st.prerender&&deck.cache?.bpm===deck.bpm)return;
+  deck.cache?.dispose();
+  deck.cache=st.prerender?stableLayers(deck.tr.score,deck.bpm,S.ctx.sampleRate,renderStamp):null;
+}
+export function attachClock(clock,prerender=false){
+  st.clock=clock;
+  st.prerender=!!clock&&prerender===true;
+  clockBpmChanged();
+}
+export function clockBpmChanged(){
+  st.clockBpm=st.clock?st.clock.bpm:0;
+  for(const d of st.decks){d.bpm=tempoFor(d.tr);d.buses?.tempo(d.bpm);prepareDeck(d)}
+}
 function deckClockRatio(d) { return d.bpm / (st.clockBpm || d.bpm); } // deck beats per clock beat
 function alignToClock(d, at) {
   if (!st.clock || !S.ctx) return;
   const lead = at - S.ctx.currentTime; // the clock will have advanced by `lead` seconds when the deck starts
   const cb = st.clock.beatsAt() + lead * st.clockBpm / 60;
   const target = cb * deckClockRatio(d) * 4; // in deck 16ths
-  const whole = Math.ceil(target - 1e-6);
-  d.step = whole; d.next = at + (whole - target) * stepDur(d);
+  // A volume resolved in the first simulation tick after a boundary should
+  // still sound that downbeat. Recover only the first 40 ms of an attack.
+  const early=target-Math.floor(target);
+  const whole=early*stepDur(d)<.04?Math.floor(target):Math.ceil(target-1e-6);
+  d.step=whole;d.next=Math.max(at,at+(whole-target)*stepDur(d));
 }
 // called every render frame by the director with the clock's current beat. Phase is compared modulo one bar (what beat
 // blocks and patterns hear); small errors nudge the tempo (max 3 %), big ones (game running slow, pause, tab switch) shift

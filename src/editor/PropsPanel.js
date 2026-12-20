@@ -1,4 +1,5 @@
 import {forms,roster,hostGroups} from '../play/borrowForms.js';
+import {isMusicKey,zoneControls,tapperControls} from './MusicEntry.js';
 import {pipeBuilder} from './PipeBuilder.js';
 import {polygonStudio} from './PolygonStudio.js';
 import {drawingBrush} from './PolygonLibrary.js';
@@ -974,10 +975,16 @@ export function renderProps(ui, ed) {
     // def props: shared first, then the ones only some parts have
     if (defs.every(Boolean)) {
       const { shared, partial } = propUnion(defs, parts);
-      if (shared.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...shared.map((e) => {
-        const vals = parts.map((p) => p.props?.[e.key] ?? e.spec.default);
-        return propRow(e.key, e.spec, vals, commitIO(e.key, propLabel(e.key, e.spec), null, e.spec), {}, d0);
-      })));
+      const zone=types.length===1&&types[0]==='trigger_zone';
+      const sharedRow=e=>{
+        const vals=parts.map(p=>p.props?.[e.key]??e.spec.default);
+        return propRow(e.key,e.spec,vals,commitIO(e.key,propLabel(e.key,e.spec),null,e.spec),{},d0);
+      };
+      const tapper=shared.some(e=>e.key==='beatSong');
+      const ordinary=zone?shared.filter(e=>!isMusicKey(e.key)):tapper?shared.filter(e=>e.key!=='beatSong'):shared;
+      if (ordinary.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...ordinary.map(sharedRow)));
+      if(zone)kids.push(zoneControls(ed,parts,shared,sharedRow));
+      if(tapper)kids.push(tapperControls(ed,parts));
       if (partial.length && types.length > 1) {
         const rows = partial.map((e) => {
           const ids = new Set([...e.defs].map((d) => d.id)); const sel = parts.filter((p) => ids.has(p.type));

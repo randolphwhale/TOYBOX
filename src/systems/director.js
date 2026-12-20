@@ -358,6 +358,7 @@ class Director {
     if (!this.active) return;
     if (skipped && !silent) this._fastForward();
     this.active = false; this.ctx.cutscene = false;
+    this._releaseScore?.();this._releaseScore=null;
     const cam = this.cam;
     if (this._camOwned) {
       if (this.ctx.camera?.rig) this._blendT = 0; // the camera rig blends the hand-back itself (collision + framing guard)
@@ -488,7 +489,18 @@ class Director {
   _sound(s) {
     const ctx = this.ctx;
     try {
-      if (s.kind === 'music' || s.kind === 'silence') { if (ctx.rules?.run) ctx.rules.run({ do: 'music', value: s.kind === 'silence' ? 'silence' : s.value }); else ctx.events?.emit?.('music', { theme: s.value }); }
+      if(s.kind==='music'||s.kind==='silence'){
+        const theme=s.kind==='silence'?'silence':s.value;
+        const previous=this._releaseScore;
+        if(s.duringScene&&ctx.music?.scene){
+          const next=ctx.music.scene(theme);
+          if(next){this._releaseScore=next;previous?.()}
+        }else{
+          if(ctx.rules?.run)ctx.rules.run({do:'music',value:theme});
+          else ctx.events?.emit?.('music',{theme});
+          previous?.();this._releaseScore=null;
+        }
+      }
       else ctx.audio?.play?.(String(s.value || 'chime'), { volume: num(s.volume, 0.8) });
     } catch (e) {}
   }
@@ -569,6 +581,7 @@ class Director {
     cam.updateMatrixWorld();
   }
   reset() {
+    this._releaseScore?.();this._releaseScore=null;
     if (this.active) { this.active = false; this.ctx.cutscene = false; }
     for (const r of this._actors || []) { if (!r.hero) { if (r.ts === undefined) delete r.e.timeScale; else r.e.timeScale = r.ts; } }
     this._actors = [];
