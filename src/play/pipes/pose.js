@@ -1,7 +1,9 @@
 // Pose targets only. The standard hero springs, costume and gear overlays
 // remain in charge of the skeleton. Do not change feet or carry sockets.
 export function pipePose(T, r, t, carrying) {
-  const still = globalThis.document?.body?.dataset?.tbReduceMotion != null;
+  // App.applySettings updates the root element, including mid-ride changes.
+  const page = globalThis.document;
+  const still = (page?.documentElement?.dataset?.tbReduceMotion ?? page?.body?.dataset?.tbReduceMotion) != null;
   const breath = still ? 0 : Math.sin(t * 3.25);
   const look = r.look || 0;
   if (r.pocket > 0) {
