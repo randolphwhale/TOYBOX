@@ -106,8 +106,11 @@ const CSS = `
 .btl .btl-plate .nm i{flex-shrink:0}
 .btl .btl-plate .nm b{min-width:0}
 .btl-menu .btl-info{height:3.95em;overflow:auto;overflow-wrap:anywhere;color:#394869}
-.btl-menu .btl-grid.lessons {gap:5px}
-.btl-grid.lessons button.btl-mv{padding-block:3px;gap:1px;font-size:15px;min-height:37px}
+.btl-menu .btl-grid.lessons {gap:5px;grid-template-rows:repeat(2,minmax(min-content,1fr)) max-content}
+.btl-grid.lessons button.btl-mv{padding-block:3px;gap:1px;font-size:14px;line-height:1.08;min-height:35px}
+.btl-grid.comparison button.btl-mv{justify-content:flex-start;align-items:flex-start;gap:7px;padding:10px}
+.btl-grid.comparison button.btl-mv strong{font-size:15px}.btl-grid.comparison button.btl-mv small{color:#374364;font-size:13px;line-height:1.33}
+.btl-grid.comparison button.btl-mv .row{color:#334467;font-size:12px}
 .btl-grid.lessons button.keep{grid-column:1/-1;min-height:24px;padding-block:3px;font-size:13px;color:#18356a;background:#d6e7ff}
 .btl-grid .btl-mon{width:100%}
 .btl-grid .btl-mon .col > div{gap:4px}
@@ -433,21 +436,24 @@ export function createBattleHud() {
   }
   function learnPage(spec,start=0) {
     const mv=spec.move;
-    const brief=m=>[typeLook(m.type).label,m.power?'Pow '+m.power:'Support',
+    const brief=(m,showAccuracy=true)=>[typeLook(m.type).label,m.power?'Pow '+m.power:'Support',
       'PP '+(m.maxPp!=null?m.pp+'/'+m.maxPp:m.pp),
-      ...(m.acc? [m.acc+'% accurate']:[])].map(esc).join(' · ');
+      ...(showAccuracy && m.acc? [m.acc+'% accurate']:[])].map(esc).join(' · ');
     const incoming='<b>'+esc(mv.name)+'</b> · '+brief(mv)+'<br>'+esc(mv.desc || 'Choose a move to replace.');
     const compare=(m,i)=>{
-      const old='<b>'+esc(m.name)+'</b> · '+brief(m)+'<br>'+esc(m.desc||'');
       const back=()=>learnPage(spec,i);
-      page({title:'Replace '+m.name+' with '+mv.name+'?',info:incoming,grid:'g2',items:[
-        {label:'Keep '+m.name,sub:'Return to the four moves',info:old,on:back},
-        {label:'Learn '+mv.name,sub:'Replace '+m.name,info:incoming,on:()=>answer({forget:i})}
+      const choice=(verb,move,on)=>({
+        cls:'btl-mv',style:'--tc:'+hex(typeLook(move.type).c),on,
+        html:'<strong>'+verb+' '+esc(move.name)+'</strong><span class="row">'+brief(move)+
+          '</span><small>'+esc(move.desc||'')+'</small>'
+      });
+      page({title:'Replace '+m.name+' with '+mv.name+'?',grid:'g2 comparison',items:[
+        choice('Keep',m,back),choice('Learn',mv,()=>answer({forget:i}))
       ],back});
     };
     const items=spec.moves.map((m,i)=>({
       cls:'btl-mv',n:i+1,style:'--tc:'+hex(typeLook(m.type).c),
-      html:'<span>'+esc(m.name)+'</span><span class="row">'+brief(m)+'</span>',
+      html:'<span>'+esc(m.name)+'</span><span class="row">'+brief(m,false)+'</span>',
       title:m.desc||'',on:()=>compare(m,i)
     }));
     const keep=()=>answer({forget:-1});

@@ -63,20 +63,21 @@ function grandfatherMesh(part,kit,wood=GL.woodDark){
   };
   return g;
 }
-function spidersLegs(kit,g,color){
+function spidersLegs(kit,g,color,shin=color){
   const legs=[];
   for(const side of [-1,1])for(let i=0;i<4;i++){
     const spread=(i-1.5)*.67;
     const leg=at(kit.group(),side*.58,2.02,spread*.77);
     const knee=new THREE.Vector3(side*1.03,.38,spread*.41);
     const foot=new THREE.Vector3(side*1.56,-2.02,spread*.92);
-    function segment(a,b,r,s){
+    function segment(a,b,r,s,mat){
       const vector=b.clone().sub(a);
-      const limb=kit.cyl(s,r,vector.length(),color,6);
+      const limb=kit.cyl(s,r,vector.length(),mat,6);
       limb.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vector.normalize());
       limb.position.copy(a);leg.add(limb);
     }
-    segment(new THREE.Vector3(),knee,.09,.105);segment(knee,foot,.095,.022);
+    segment(new THREE.Vector3(),knee,.09,.105,color);
+    segment(knee,foot,.095,.022,shin);
     leg.add(at(kit.sphere(.125,kit.mat(GL.gold,{emissive:GL.gold,emissiveIntensity:.236})),
       knee.x,knee.y-.125,knee.z));
     g.add(leg);legs.push({leg,side,i});
@@ -107,7 +108,8 @@ function cobwebbMesh(part,kit,silk=GL.deep){
   const velvet=F.m(silk,{emissive:GL.plum,emissiveIntensity:.16});
   g.add(at(kit.blob(1.2,velvet,undefined,1,.8,1.3),0,1.4));
   g.add(at(kit.blob(.7,F.m(GL.plum),undefined,1,.9,1),0,2.2,1.1));
-  const gait=spidersLegs(kit,g,velvet);
+  const stockings=F.m(GL.violet,{emissive:GL.lilac,emissiveIntensity:.196});
+  const gait=spidersLegs(kit,g,velvet,stockings);
   const eyes=F.eyes('glow');eyes.scale.setScalar(1.374);eyes.position.set(0,2.843,1.781);g.add(eyes);
   for(const sx of [-1,1])g.add(at(kit.sphere(.12,emis(F,GL.red,1)),sx*.45,2.75,1.55));
   const hat=at(kit.group(),.12,3.28,.95);g.add(hat);

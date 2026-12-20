@@ -53,6 +53,13 @@ function viewGlyph(kit, view, color) {
   } else if (view === 'top') {
     const m = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.14, 8, 28), mt); m.rotation.x = Math.PI / 2; g.add(m);
     const p = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 16), mt); p.rotation.x = Math.PI; p.position.y = -0.2; g.add(p);
+  } else if (view === 'first') {
+    g.name='First-person sight';
+    g.add(new THREE.Mesh(new THREE.TorusGeometry(.71,.076,7,28),mt));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),mt));
+    for(const d of [-1,1]){
+      g.add(cbox(.64,.105,.105,d*.82,0,0,mt,kit),cbox(.105,.64,.105,0,d*.82,0,mt,kit));
+    }
   } else if (view === 'rooms') {
     for (const [x, y, w, h] of [[0, 0.7, 2.4, 0.18], [0, -0.7, 2.4, 0.18], [-1.15, 0, 0.18, 1.5], [1.15, 0, 0.18, 1.5]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), mt); m.position.set(x, y, 0); g.add(m); }
     const c = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), mt); g.add(c);
@@ -150,6 +157,8 @@ function shutterMesh(part, kit) {
 
 // ---------------------------------------------------------------------------------------------------------------- defs
 const VIEWS = ['side', 'top', 'free','first'];
+const inFirst=p=>p.props?.view==='first';
+const framed=p=>!['free','first'].includes(p.props?.view);
 const ZONE = [16, 10, 16], ROOM = [20, 8, 14];
 export const VIEW_DEFS = [
   VW({id:'vw_move_zone',category:'logic',label:'Move Zone',scaleMode:'xyz',size:ZONE,accepts:['appear','vanish','toggle'],
@@ -158,12 +167,15 @@ export const VIEW_DEFS = [
     props:{name:T('Name','','Optional label'),priority:N('Priority',1,0,9,1,'Smaller fields win ties')},
     buildMesh:(part,kit)=>volumeMesh(kit,...ZONE,0xb083ef,viewGlyph(kit,'side',0xb083ef)),colliders:()=>[]}),
   VW({ id: 'vw_view_zone', category: 'logic', label: 'View Zone', scaleMode: 'xyz', size: ZONE, accepts: ['appear', 'vanish', 'toggle'],
-    tags: ['view', 'zone', 'volume', 'side', 'scroller', '2d', 'top', 'down', 'topdown', 'free', 'switch', 'blend'],
-    description: 'Invisible area that switches the view while the hero is inside: side-scroller, top-down or free 3D, with a smooth blend in and out. Scale it over the area. Side zones run along the arrow (Direction)',
-    props: { name: T('Name', '', 'Rules (viewChanged) can use this'), view: S('View', VIEWS, 'side', 'side: a side-on lane through the middle of the zone. top: a camera above with 8-way movement. free: the normal 3D camera (inside a side or top level)'),
-      direction: N('Direction (deg)', 90, -180, 180, 15, 'side: which way the run goes (adds to the part yaw; 90 = toward +X). top: screen up'),
-      blend: N('Blend (s)', 0.8, 0, 3, 0.1, 'Seconds to blend the camera in and out. 0 = cut'), priority: N('Priority', 1, 0, 9, 1, 'Higher wins where zones overlap'),
-      dist: N('Camera distance (m)', 0, 0, 45, 0.5, '0 = the level setting') },
+    tags: ['view', 'zone', 'volume', 'side', 'scroller', '2d', 'top', 'down', 'topdown', 'free', 'first person', 'fps', 'lens', 'switch', 'blend'],
+    description: 'Scale this area to switch to a side lane, top-down, free 3D or first-person view. The previous camera returns when the hero leaves.',
+    props: { name: T('Name', '', 'Optional label for this zone'), view: S('View', VIEWS, 'side', 'Choose side for a lane, top for overhead, free for a follow camera or first to look through the hero’s eyes.'),
+      direction:{...N('Direction (deg)',90,-180,180,15,'Side uses a running lane. Top turns the overhead camera. Added to the part yaw.'),showIf:framed},
+      blend:{...N('Blend (s)',.8,0,3,.1,'Set to zero for an immediate switch.'),hideIf:inFirst},
+      customLens:{...B('Custom lens',false,'Use a different first-person field of view in this zone.'),showIf:inFirst},
+      fov:{...N('Field of view (°)',76,55,100,1,'Lower angles magnify distant targets before aiming.'),hard:[55,100],showIf:p=>inFirst(p)&&p.props?.customLens===true},
+      priority:N('Priority',1,0,9,1,'Higher wins where zones overlap'),
+      dist:{...N('Camera distance (m)',0,0,45,.5,'0 uses the level setting.'),showIf:framed} },
     buildMesh: (part, kit) => { const v = str(part, 'view', 'side', VIEWS); return volumeMesh(kit, ZONE[0], ZONE[1], ZONE[2], VIEW_COLORS[v], viewGlyph(kit, v, VIEW_COLORS[v])); }, colliders: () => [] }),
   VW({ id: 'vw_room_zone', category: 'logic', label: 'View Room', scaleMode: 'xyz', size: ROOM, accepts: ['appear', 'vanish'],
     tags: ['room', 'screen', 'fixed', 'camera', 'dungeon', 'screen scroll', 'bounds', 'lock', 'reset', 'volume', 'zone'],

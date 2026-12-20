@@ -118,6 +118,12 @@ export class WeaponWidget {
     if (this.L.show !== show) { this.ret.classList.toggle('show', show); this.L.show = show; }
     if (this.L.fl !== flight) { this.ret.classList.toggle('flight', flight); this.L.fl = flight; }
     const fp=ctx.firstPerson;
+    // Keep the ammunition and charge meter on the opposite side from
+    // the hand, including melee poses, bowstrings and reload animations.
+    const left=!!(fp?.active&&!ctx.borrow?.host);
+    if(this.L.left!==left){
+      this.el.classList.toggle('hx-hand-view',left);this.L.left=left;
+    }
     const sight=!!(show&&fp?.active&&!ctx.borrow?.host&&rec?.kind==='ranged');
     if(this.L.sight!==sight){
       this.ret.classList.toggle('sight',sight);this.L.sight=sight;
