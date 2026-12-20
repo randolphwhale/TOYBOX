@@ -1,4 +1,5 @@
-import { levelSongs } from '../../audio/songFile.js';
+import { availableSongs,chooseLocal,shelfOptions } from '../SongShelf.js';
+import { levelSongs,cueTimes } from '../../audio/songFile.js';
 // V2-05 Rules and wires (owns). The Rules tab of the inspector (rules_vocab.md 2, 5, 7, 8; editor_ux.md 3.1, 9.1).
 // Plain-sentence cards: every blank is a chip with a picker (no typing except numbers and text). Every trigger and action of
 // src/logic/vocab.js (ALL_TRIGGERS / ALL_ACTIONS) has a sentence here. Conditions ("and only if", all / any), "and then" actions with
@@ -27,7 +28,7 @@ const BY = [['anything', 'by anything'], ['attack', 'by an attack'], ['pound', '
 const EDGE = [['>=', 'reaches'], ['<=', 'drops to'], ['==', 'is exactly'], ['>', 'passes']];
 const OPS = [['>=', 'is at least'], ['<=', 'is at most'], ['==', 'is exactly'], ['!=', 'is not']];
 // W3-11: every named track (16 franchise themes, 9 moods, 4 classics) + the level's own theme + silence
-const MUSIC = [['auto', 'Level theme'], ...MUSIC_STYLES.map((m) => [m.id, m.label]), ['silence', 'silence']];
+const MUSIC = [['release','Release override and intensity'],['auto','Resume underlying music'],['intensity','Change intensity only'],['jingle','Play one bar'],  ...MUSIC_STYLES.map((m) => [m.id, m.label]), ['silence', 'silence']];
 const SKY = ['day', 'sunset', 'night', 'space', 'nebula', 'neon', 'storm', 'undersea'].map((s) => [s, s]);
 const WEATHER = [['clear', 'clear'], ['rain', 'rainy'], ['snow', 'snowy'], ['wind', 'windy'], ['fog', 'foggy'], ['storm', 'stormy']];
 const SOUNDS = ['chime', 'coin', 'key', 'star', 'switch', 'door', 'win', 'oneup', 'checkpoint', 'whoosh', 'pop', 'confetti', 'firework', 'explode', 'splash', 'bell', 'cheer', 'horn', 'drum', 'quack', 'squeak', 'arcade', 'crumble'].map((s) => [s, s]);
@@ -40,6 +41,7 @@ const TOD = [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'nigh
 const FAMS = ['Collecting', 'Fighting', 'Places', 'Switches', 'Time', 'Story', 'Game'];
 
 export const TRIGGER_UI = {
+  musicCue:{t:['When the level theme reaches',S('group','cue'),S('occurrence','enum',{opts:[[0,'Every time'],[1,'First occurrence'],[2,'Second occurrence'],[3,'Third occurrence'],[4,'Fourth occurrence']],d:0})]},
   levelStart: { t: ['When the level starts'] },
   timer: { t: ['When', S('value', 'sec', { d: 10 }), 'have passed'], make: () => ({ value: 10 }) },
   every: { t: ['Every', S('every', 'sec', { d: 5 }), S('start', 'delay', { word: 'first after' })], make: () => ({ every: 5 }) },
@@ -481,6 +483,8 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     case 'place': chip = v == null || v === '' ? mk(slot.none || 'pick…', slot.none ? 'faint' : 'empty') : Array.isArray(v) ? mk('this spot') : v === 'start' ? mk('the start') : v === '@hero' ? mk('the hero') : v === '@checkpoint' ? mk('the last checkpoint') : groupChip(v); break;
     case 'signal': chip = mk(v == null || v === '' ? 'pick…' : signalLabel(String(v)), v == null || v === '' ? 'empty' : ''); break;
     case 'counter': chip = mk(v || 'pick…', v ? '' : 'empty'); break;
+    case 'cue': chip=mk(v||'Any cue',v?'':'faint');break;
+    case 'motif': chip=mk(v||'Choose jingle…',v?'':'empty');break;
     case 'flag': chip = mk(v ? `“${v}”` : 'pick…', v ? '' : 'empty'); break;
     case 'item': { const o2 = ITEMS.find((x) => x[0] === v); chip = mk(o2 ? o2[1] : v || 'pick…', v ? '' : 'empty'); break; }
     case 'n': case 'num': chip = mk(v == null || v === '' ? fmtNum(slot.d ?? 1) + (slot.unit || '') : fmtNum(v) + (slot.unit || '')); break;
@@ -520,6 +524,25 @@ function chipFor(ctx, slot, obj, set, o = {}) {
       }, { empty: 'No groups yet: use “Pick in the view…”' });
       return;
     }
+    if(T==='cue'){
+      const times=cueTimes(ctx.store.getLevel());
+      const items=[...new Set(times.map(c=>c.name))].map(name=>({
+        v:name,label:name,sub:times.filter(c=>c.name===name).map(c=>c.sec+' s').join(' · ')
+      }));
+      listPop(anchor,[{items:[{v:'',label:'Any cue'},...items]}],v,x=>set(slot.k,x||undefined),{typed:true,ph:'Cue name'});
+      return;
+    }
+    if(T==='motif'||slot.opts===MUSIC){
+      const level=ctx.store.getLevel(),shelf=availableSongs(level);
+      const item=([v,label])=>({v,label});
+      const saved=levelSongs(level).filter(([id])=>T!=='motif'||level.ext.songs[id.slice(5)]?.version===2);
+      const groups=[{title:'In this level',items:saved.map(item)}];
+      if(shelf.length)groups.push({title:'Project songs',items:shelfOptions(shelf).map(item)});
+      if(slot.opts===MUSIC)groups.push({title:'Commands and themes',items:MUSIC.map(item)});
+      listPop(anchor,groups,v,key=>chooseLocal(ctx.ed,key,shelf,({track,songs})=>set(slot.k,track,songs)),
+        {empty:'Save a Music Room tune in this level.'});
+      return;
+    }
     if (T === 'signal') { const { sections } = signalItems(ctx, true); listPop(anchor, sections, v, (val) => set(slot.k, val), { typed: true, ph: 'Signal name (or pick a letter)' }); return; }
     if (T === 'counter') { listPop(anchor, [{ items: counterNames(ctx).map((n) => ({ v: n, label: n, sub: ctx.vars[n] != null ? 'starts at ' + (typeof ctx.vars[n] === 'object' ? ctx.vars[n].value ?? 0 : ctx.vars[n]) : '' })) }], v, (val) => set(slot.k, val), { typed: true, ph: 'Counter name, e.g. Keys', empty: 'Type a name to make a counter' }); return; }
     if (T === 'flag') { listPop(anchor, [{ items: flagNames(ctx).map((n) => ({ v: n, label: n })) }], v, (val) => set(slot.k, val), { typed: true, ph: 'e.g. bridge fixed', empty: 'Type what the game should remember' }); return; }
@@ -532,7 +555,7 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     if (T === 'sec' || T === 'dur' || T === 'delay') { numPop(anchor, +v || slot.d || 0, (x) => set(slot.k, T === 'sec' ? Math.max(0, x) : x > 0 ? x : undefined), { step: 0.5, min: 0, presets: (T === 'sec' ? [] : [[0, T === 'dur' ? slot.none || 'none' : 'none']]).concat([[0.5, '0.5 s'], [1, '1 s'], [2, '2 s'], [4, '4 s'], [8, '8 s'], [30, '30 s']]) }); return; }
     if (T === 'allany') { set(slot.k, v ? undefined : true); return; }
     if (T === 'enum') {
-      const items = (slot.opts===MUSIC?[...levelSongs(ctx.store.getLevel()),...MUSIC]:slot.opts).map(([a, l]) => ({ v: a, label: l }));
+      const items = slot.opts.map(([a, l]) => ({ v: a, label: l }));
       if (slot.other) items.push({ v: '__other', label: slot.other, act: true });
       listPop(anchor, [{ items }], v ?? slot.d, (val) => { if (val === '__other') { textPop(anchor, '', (t) => t && set(slot.k, t), { ph: 'Stop name' }); return; } const o2 = slot.opts.find((x) => String(x[0]) === String(val)); set(slot.k, o2 ? o2[0] : val); }, { search: false });
       return;
@@ -618,13 +641,13 @@ export function renderCard(ed, rule0, o = {}) {
   const rule = clone(rule0); rule.when ||= { on: 'levelStart' }; rule.then = Array.isArray(rule.then) ? rule.then : []; rule.else = Array.isArray(rule.else) ? rule.else : []; rule.if = Array.isArray(rule.if) ? rule.if : [];
   const pairs = ctx.rules.filter((r) => r.pairOf === rule.id);
   const col = ruleColour(rule, idx);
-  const commit = (label, mutate, extraParts) => {
+  const commit = (label, mutate, extraParts, songs) => {
     const r = clone(rule); mutate(r);
     const list = clone(ctx.rules); const i = list.findIndex((x) => x.id === r.id); if (i < 0) list.push(r); else list[i] = r;
     // keep paired off-edge rules in step with the trigger's signal
     for (const p of list) if (p.pairOf === r.id && (r.when.on === 'channelOn') && p.when?.on === 'channelOff') p.when.channel = r.when.channel;
     const parts = takePending().concat(extraParts || []);
-    const cmd = commitRules(ed, { rules: list, parts }, label); o.onCommit?.(cmd, r); return cmd;
+    const cmd = commitRules(ed, { rules: list, parts, songs }, label); o.onCommit?.(cmd, r); return cmd;
   };
   const commitPair = (pid, label, mutate) => {
     const list = clone(ctx.rules); const p = list.find((x) => x.id === pid); if (!p) return; if (mutate(p, list) === 'delete') list.splice(list.indexOf(p), 1);
@@ -691,12 +714,34 @@ export function renderCard(ed, rule0, o = {}) {
   });
   // THEN actions (+ pairs) and ELSE
   const actLine = (a, i, key, kword) => {
-    const setA = (k, v) => commit('Edit action', (r) => { const x = r[key][i]; if (v === undefined) delete x[k]; else x[k] = v; if (k === 'who' && (v === 'hero' || v === '')) delete x.who; });
+    const setA = (k, v, songs) => commit('Edit action', (r) => {
+      const x = r[key][i];
+      if (v === undefined) delete x[k]; else x[k] = v;
+      if (k === 'who' && (v === 'hero' || v === '')) delete x.who;
+      if (x.do==='music' && k==='value'){
+        if(v!=='jingle')delete x.motif;
+        if(v!=='intensity')delete x.intensity;
+        if(['release','auto','jingle','intensity'].includes(v)){
+          for(const key of ['sync','marker','fade','beats','scripted'])delete x[key];
+        }
+      }
+    }, null, songs);
     if (!ACTION_UI[a.do]) syncKitVocab(); const u = ACTION_UI[a.do] || { t: [a.do] };
     const sent = h('div', { class: 'tbr-sent' });
     const t0 = u.t[0];
     sent.append(verbChip(ctx, typeof t0 === 'string' ? t0 : actionLabel(a.do).split(' ')[0], (anc) => actionPicker(anc, a.do, (verb) => commit('Change action', (r) => { r[key][i] = newAction(verb, r[key][i], ctx, r); })), 'Change what happens'));
     sent.append(...sentence(ctx, typeof t0 === 'string' ? u.t.slice(1) : u.t, a, setA, { rule, selfOk: true }));
+    if(a.do==='music'){
+      const option=(k,values,d)=>sent.append(chipFor(ctx,S(k,'enum',{opts:values,d}),a,setA));
+      if(a.value==='jingle')sent.append(chipFor(ctx,S('motif','motif'),a,setA));
+      else if(a.value==='intensity')option('intensity',[[0,'Quiet'],[.25,'25%'],[.5,'50%'],[.75,'75%'],[1,'Full']],0);
+      else if(!['auto','release','on'].includes(a.value)){
+        option('sync',[['now','Now'],['beat','Next beat'],['bar','Next bar'],['marker','Next cue']],'now');
+        if(a.sync==='marker')sent.append(chipFor(ctx,S('marker','cue'),a,setA));
+        option('beats',[[0,'Until released'],[1,'1 beat'],[4,'4 beats'],[8,'8 beats'],[16,'16 beats'],[32,'32 beats']],0);
+        sent.append('fade',chipFor(ctx,S('fade','sec',{d:1}),a,setA));
+      }
+    }
     sent.append(chipFor(ctx, S('delay', 'delay', { word: 'after' }), a, setA));
     if (u.targeted || a.show) sent.append(h('button', { class: 'tbr-chip ' + (a.show ? 'on' : 'faint'), title: 'Show it: a short look-at so the hero sees it happen', onclick: () => setA('show', a.show ? undefined : true) }, h('span', { html: icon('camera', 13) }), a.show ? 'show it ✓' : 'show it'));
     return h('div', { class: 'tbr-line ' + key }, h('span', { class: 'tbr-k' }, kword), sent,

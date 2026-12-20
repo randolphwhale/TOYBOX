@@ -1,3 +1,5 @@
+import { availableSongs,chooseLocal,shelfOptions } from '../SongShelf.js';
+import { Batch } from '../History.js';
 import { levelSongs,cueTimes } from '../../audio/songFile.js';
 // V2-09 Story: the cutscene editor (editor_ux.md 13, PLAN3 3.7). Registers the 'cutscene' panel (bottom drawer, widened to the
 // whole view while open) through src/editor/panels/registry.js.
@@ -195,10 +197,13 @@ function ensureCss() { ensureStoryCss(); if (document.getElementById('cs-css')) 
 // ------------------------------------------------------------------ state
 const S = { ed: null, name: null, sel: null, t: 0, playing: false, preview: false, pv: null, drag: null, widget: null, wkey: '', pick: null, applying: false, view: null, liveBefore: null, endT: 0, posed: new Map() };
 const cur = () => (S.name && allCs(S.ed)[S.name] !== undefined ? rawCutscene(allCs(S.ed)[S.name]) : null);
-function commitCs(label, d, before) {
+function commitCs(label, d, before, songUpdate) {
   const ed = S.ed; const name = S.name; if (!name) return;
   S.applying = true;
-  try { ed.history.push(new SetExtEntries('cutscenes', { [name]: before ?? allCs(ed)[name] }, { [name]: d }, label), true); } finally { S.applying = false; }
+  try {
+    const scene=new SetExtEntries('cutscenes', { [name]: before ?? allCs(ed)[name] }, { [name]: d }, label);
+    ed.history.push(songUpdate?new Batch([songUpdate,scene],label):scene,true);
+  } finally { S.applying = false; }
   ed.autosave?.schedule?.(); render();
 }
 function edit(label, fn) { const d = cur(); if (!d) return; const before = clone(allCs(S.ed)[S.name]); fn(d); commitCs(label, d, before); }
@@ -706,6 +711,8 @@ function drawInspector(el, d, C) {
     const i = s.i; const ns = C.shots[i] || {};
     const up = (label, fn) => setField(label, (sh) => fn(sh));
     const move = ns.move;
+    const arrival=ns.t0+ns.dur;
+    const cues=cueTimes(ed.store.getLevel()).filter(c=>c.sec>=arrival);
     fill(el, head('Shot ' + (i + 1), 'camera'),
       h('div', { class: 'row' },
         h('button', { class: 'dg-btn pri', 'data-tip': 'Use this view', 'data-sub': 'The shot takes the editor camera as it is now', onclick: () => { stopPreview(); const v = viewShot(ed); up('Shot from view', (sh) => { sh.pos = v.pos; sh.look = v.look; }); } }, ico('camera', 14), 'Use this view'),
@@ -715,6 +722,9 @@ function drawInspector(el, d, C) {
       F('Into it', seg(ns.trans, SHOT_TRANS.map((k) => [k, TRANS_LABEL[k], k === 'cut' ? 'Jump straight to it' : k === 'glide' ? 'Slide smoothly' : k === 'arc' ? 'Swing around what it looks at' : 'Glide with a quick zoom']), (v) => up('Shot transition', (sh) => { sh.trans = v; if (v === 'cut') { delete sh.dur; if (sh.ease === 'cut') delete sh.ease; } else { if (!(+sh.dur > 0)) sh.dur = 1.5; if (sh.ease === 'cut') delete sh.ease; } }))),
       ns.trans !== 'cut' ? F('Move time', num(ns.dur, (v) => up('Shot transition', (sh) => setOr(sh, 'dur', v)), { min: 0.1 })) : null,
       ns.trans !== 'cut' ? F('Easing', sel(ns.ease, EASE_NAMES.filter((e) => e !== 'cut').map((e) => [e, e === 'inOut' ? 'In and out' : e[0].toUpperCase() + e.slice(1)]), (v) => up('Shot easing', (sh) => { sh.ease = v; }))) : null,
+      cues.length?F('End on cue',sel('',[['','Choose level cue…'],...cues.map((c,j)=>[String(j),c.name+' · '+c.sec+' s'])],v=>{
+        if(v!=='')up('End shot on cue',sh=>sh.hold=cues[+v].sec-arrival);
+      }),'Sets the hold from the start of the scene. Later shots follow this cut.'):null,
       F('Hold', num(ns.hold, (v) => up('Shot hold', (sh) => setOr(sh, 'hold', v)), { min: 0 }), 'Seconds the shot stays on screen after arriving'),
       F('Movement', sel(move, SHOT_MOVES.map((m) => [m, MOVE_LABEL[m]]), (v) => up('Shot movement', (sh) => { sh.move = v; if (v === 'orbit' && !sh.orbit) sh.orbit = { deg: true, from: 0, to: 90 }; if (v === 'dolly' && !sh.to) { const p = sh.pos || [0, 0, 0], l = sh.look || p; sh.to = [r2(p[0] + (l[0] - p[0]) * 0.4), r2(p[1] + (l[1] - p[1]) * 0.4), r2(p[2] + (l[2] - p[2]) * 0.4)]; } if (v === 'follow' && !sh.target) sh.target = '@hero'; }))),
       F('Look at', targetSelect(ed, ns.target, (v) => up('Shot look-at', (sh) => { setOr(sh, 'target', v); if (v) { const p = pointOf(ed, v); if (p) sh.look = v3a(p); } })), 'Keeps tracking it while it moves'),
@@ -769,11 +779,18 @@ function drawInspector(el, d, C) {
     return;
   }
   if (s.k === 'sound') {
-    const level=ed.store.getLevel(),songs=levelSongs(level),cues=cueTimes(level);
+    const level=ed.store.getLevel(),shelf=availableSongs(level);
+    const songs=[...levelSongs(level),...shelfOptions(shelf)],cues=cueTimes(level);
+    const choose=value=>chooseLocal(ed,value,shelf,({track,update})=>{
+      const scene=cur(),item=selItem(scene);
+      if(!scene||!item)return;
+      item.value=track;
+      commitCs('Choose song',scene,undefined,update);
+    });
     fill(el, head('Sound', 'music'),
       F('Kind', seg(it.kind || 'sfx', [['sfx', 'Effect'], ['music', 'Music'], ['silence', 'Silence']], (v) => up('Sound kind', (x) => { x.kind = v; }))),
       it.kind !== 'silence' ? F(it.kind === 'music' ? 'Track' : 'Sound', txt(it.value, (v) => up('Sound', (x) => setOr(x, 'value', v.trim())), it.kind === 'music' ? 'e.g. boss' : 'e.g. whoosh')) : null,
-      it.kind==='music'&&songs.length ? F('Saved songs',sel(it.value,[['','Choose song…'],...songs],v=>{if(v)up('Choose song',x=>x.value=v)})):null,
+      it.kind==='music'&&songs.length ? F('Saved songs',sel(it.value,[['','Choose song…'],...songs],v=>{if(v)choose(v)})):null,
       cues.length ? F('Snap to cue',sel('',[['','From scene start…'],...cues.map(({sec,name},i)=>[String(i),name+' · '+sec+' s'])],v=>{if(v!=='')up('Snap sound to cue',x=>x.at=cues[+v].sec)}),'Using the level theme from time zero'):null,
       F('At', num(it.at, (v) => up('Retime sound', (x) => { x.at = Math.max(0, v || 0); }), { min: 0 })));
     return;

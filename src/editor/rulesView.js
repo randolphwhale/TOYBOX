@@ -117,7 +117,8 @@ export function ruleRefs(rule) {
   const out = []; if (!rule || typeof rule !== 'object') return out;
   const w = rule.when || {};
   const push = (role, kind, ref, path) => { const s = str(ref); if (s) out.push({ role, kind, ref: s, path }); };
-  push('cause', 'group', w.group, ['when', 'group']); push('cause', 'zone', w.zone, ['when', 'zone']);
+  if(w.on!=='musicCue')push('cause', 'group', w.group, ['when', 'group']);
+  push('cause', 'zone', w.zone, ['when', 'zone']);
   if (w.who && w.who !== 'hero') push('cause', 'group', w.who, ['when', 'who']);
   if (w.channel != null && w.channel !== '') push('cause', 'signal', w.channel, ['when', 'channel']);
   (Array.isArray(rule.if) ? rule.if : []).forEach((c, i) => { if (c && typeof c === 'object') { push('cond', 'group', c.group, ['if', i, 'group']); push('cond', 'zone', c.zone, ['if', i, 'zone']); if (c.channel != null) push('cond', 'signal', c.channel, ['if', i, 'channel']); } });
@@ -181,10 +182,11 @@ class RulesEdit {
   do(store) { if (this.patch) this.patch.do(store); store.setExt(clone(this.extAfter)); }
   undo(store) { store.setExt(clone(this.extBefore)); if (this.patch) this.patch.undo(store); }
 }
-export function commitRules(ed, { rules, vars, parts = [] } = {}, label = 'Edit rule') {
+export function commitRules(ed, { rules, vars, parts = [], songs } = {}, label = 'Edit rule') {
   const store = ed.store; const lvl = store.getLevel();
   const extBefore = {}, extAfter = {};
   if (rules) { extBefore.rules = clone(lvl.ext?.rules || []); extAfter.rules = clone(rules); }
+  if (songs) { extBefore.songs = lvl.ext?.songs; extAfter.songs = songs; }
   if (vars) { extBefore.vars = clone(lvl.ext?.vars || {}); extAfter.vars = clone(vars); }
   const before = [], after = [];
   for (const { id, props } of parts) { const p = store.get(id); if (!p) continue; const b = xform(p); before.push({ id, patch: b }); after.push({ id, patch: { ...b, props: clone(props) } }); }

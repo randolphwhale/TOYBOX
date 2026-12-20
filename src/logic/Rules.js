@@ -528,7 +528,8 @@ export function createRules(ctx) {
       if (SELF.has(s) || s.startsWith('@') || s === 'hero' || s === 'enemy' || s === 'enemies' || s === 'any' || s === 'anything' || s === 'start') return;
       if (groups.count(s) === 0 && !(C.entities || []).some((e) => str(e.part?.props?.name) === s)) miss.push(`"${s}" has no parts${what}`);
     };
-    chk(w.group, ', so this can never happen'); chk(w.zone, ' (zone)'); if (w.who && w.who !== 'hero') chk(w.who, '');
+    if(w.on!=='musicCue')chk(w.group, ', so this can never happen');
+    chk(w.zone, ' (zone)'); if (w.who && w.who !== 'hero') chk(w.who, '');
     for (const c of r.if) { chk(c.group, ' (condition)'); chk(c.zone, ' (condition)'); }
     for (const a of [...r.then, ...r.else]) { if (a.do !== 'say' && a.do !== 'setVar' && a.do !== 'addVar' && a.do !== 'waterLevel' && a.do !== 'drain') chk(a.group ?? a.target, ` (${a.do})`); if (a.do === 'teleport') chk(a.to ?? a.at, ' (teleport)'); }
     if ((w.on === 'collectedN' || w.on === 'defeatedN') && w.group && Number.isFinite(+w.n) && +w.n > groups.count(w.group) && groups.count(w.group) > 0) miss.push(`only ${groups.count(w.group)} in "${w.group}"`);

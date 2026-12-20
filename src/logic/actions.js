@@ -222,12 +222,22 @@ export const ACTIONS = {
   },
   music(X, a) {
     const sfx = X.ctx.worldRef?.deps?.sfx; const v = low(a.value);
+    // The active world owns priority, quantisation and cancellation. A legacy
+    // world without a director still has the original direct SFX fallback.
+    const command={theme:a.value,intensity:a.intensity??null};
+    if(v==='intensity'){command.theme=null;command.intensity=a.intensity??0}
+    else if(v==='jingle'){command.theme=null;command.motif=a.motif}
+    else for(const key of ['sync','marker','fade','beats','scripted'])if(a[key]!=null)command[key]=a[key];
+    if(X.ctx.music?.source&&X.ctx.events?.emit){
+      X.ctx.events.emit('music',command);
+      return;
+    }
     try {
       if (v === 'silence' || v === 'off' || v === 'stop') sfx?.music?.(false);
       else if (v === 'on') sfx?.music?.(true);
       else if (v) sfx?.setMusicStyle?.(String(a.value));
     } catch (err) {}
-    X.ctx.events?.emit?.('music', { theme: a.value, intensity: a.intensity ?? null });
+    X.ctx.events?.emit?.('music',command);
   },
   sky(X, a) { const env = X.ctx.worldRef?.deps?.env; try { env?.setSky?.(String(a.value ?? 'day'), num(a.seconds, 2) <= 0); } catch (err) {} X.ctx.events?.emit?.('sky', { sky: a.value }); },
   weather(X, a) { const w = X.ctx.weather; try { w?.set?.(String(a.value ?? 'clear'), { intensity: num(a.intensity, 1) }); } catch (err) {} },

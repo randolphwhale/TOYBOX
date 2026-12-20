@@ -1,0 +1,149 @@
+// Chromium Web Audio. A single real pointer gesture creates the context.
+// Observe RMS and scheduling on actual nodes, without an app or renderer.
+import assert from 'node:assert/strict';
+import {serve,puppeteer} from './lib.mjs';
+const P=await puppeteer(),browser=await P.launch({headless:'shell',args:['--no-sandbox','--js-flags=--expose-gc']});
+const {srv,url}=serve(process.cwd()+'/src');
+const errors=[];
+const page=await browser.newPage();
+page.on('pageerror',err=>errors.push(String(err.stack||err)));
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+try{
+  await page.goto(url+'audio/score.js');
+  await page.evaluate(async()=>{
+    const E=await import('/audio/musicEngine.js');
+    const {S,mixer}=await import('/audio/core.js');
+    const {attachWorld}=await import('/audio/director.js');
+    const {Events}=await import('/core/Events.js');
+    const {freshScore,cleanScore}=await import('/audio/score.js');
+    const {gardenScore}=await import('/editor/music/GardenScore.js');
+    const {zoneFromPart}=await import('/audio/zoneMix.js');
+    const raw=freshScore('Pulse');
+    raw.tracks.length=1;raw.bpm=144;
+    Object.assign(raw.tracks[0],{voice:'custom',shape:'sine',attack:.003,release:.1,vibrato:.03,noise:.05,
+      notes:Array.from({length:32},(_,step)=>({pattern:0,step,pitch:step%4+1,length:2,delay:0,velocity:.5}))});
+    const level={settings:{musicTrack:'song:pulse',bpm:120},parts:[],ext:{songs:{pulse:cleanScore(raw),garden:gardenScore()}}};
+    const ctx={level,events:new Events(),time:0,player:{pos:{x:10,y:1,z:0}}};
+    const sys=attachWorld(ctx);
+    Object.assign(window,{E,S,ctx,mixer,sys,zoneFromPart});
+    const button=document.createElement('button');button.textContent='Play';
+    button.onclick=()=>ctx.music.play();document.body.replaceChildren(button);
+  });
+  assert.equal(await page.evaluate(()=>S.ctx),null);
+  await page.click('button');
+  await page.waitForFunction(()=>S.ctx?.state==='running');
+  const result=await page.evaluate(async()=>{
+    const expect=(ok,message)=>{if(!ok)throw Error(message+' '+JSON.stringify(E.engineStats()))};
+    const delay=ms=>new Promise(r=>setTimeout(r,ms));
+    const c=S.ctx,st=E.engineState;
+    const stats=()=>E.engineStats();
+    const tap=source=>{const meter=c.createAnalyser();meter.fftSize=1024;source.connect(meter);return meter};
+    const output=tap(S.master);
+    const measure=async(meter,duration=200)=>{
+      const end=performance.now()+duration,buffer=new Float32Array(meter.fftSize);
+      let max=0,n=0;
+      do{
+        meter.getFloatTimeDomainData(buffer);n++;
+        let total=0;
+        for(const x of buffer)total+=x*x;
+        max=Math.max(max,Math.sqrt(total/buffer.length));
+        await delay(18);
+      }while(performance.now()<end);
+      return {rms:+max.toFixed(7),samples:n};
+    };
+    const step=()=>{sys.update();sys.frameUpdate(.017)};
+    const starting=c.currentTime;
+    const advance=()=>{ctx.time=c.currentTime-starting;step()};
+    const timer=setInterval(advance,16);
+    try{
+      const audible=await measure(output,850);
+      expect(audible.rms>.00002,'silent gameplay');
+      const first=E.mainDeck();
+      expect(first.bpm===120,'custom theme missed authoritative BPM');
+      ctx.music.set('song:pulse',{fade:2});
+      expect(first===E.mainDeck()&&stats().decks===1,'same song changed phase');
+      mixer.set('muted',true);await delay(360);
+      const muted=await measure(output,180);
+      expect(muted.rms<audible.rms*.02,'mute did not silence output');
+      mixer.set('muted',false);await delay(120);
+      const speaker=ctx.music.speaker('song:garden',{gain:.35,pan:-.5,fade:.1});
+      expect(typeof speaker==='function'&&typeof speaker.place==='function','speaker API');
+      speaker.place(.75,.5,.06);
+      const key=ctx.music.note(5,{voice:'epiano',velocity:.7,length:.5});
+      expect(typeof key==='function','keyboard API');
+      await delay(120);speaker(.04);key();
+      const baseline=ctx.beat.bpm;
+      const z=zoneFromPart({id:'gate',pos:[0,0,0],scale:[1,1,1],props:{musicCue:'song:garden',musicFade:.55,musicExit:.55}});
+      const remove=ctx.music.addZone(z);
+      ctx.music.release();
+      ctx.player.pos.x=0;advance();
+      expect(E.mainDeck().id==='song:garden'&&stats().decks===2,'crossfade entry');
+      await delay(170);ctx.player.pos.x=8;advance();
+      expect(E.mainDeck()===first,'reverse lost position');
+      const counts=[];
+      for(let i=0;i<28;i++){
+        ctx.player.pos.x=i%2?8:0;advance();counts.push(stats().decks);
+        if(i%4===3)await delay(25);
+      }
+      expect(Math.max(...counts)===2&&E.mainDeck()===first,'extra decks after rapid crossings');
+      ctx.player.pos.x=0;advance();ctx.battle={active:true};advance();
+      expect(ctx.music.track==='battle','battle priority');
+      ctx.player.pos.x=80;ctx.battle.active=false;advance();
+      expect(ctx.music.track==='song:pulse','stale theme');
+      await delay(1500);advance();
+      expect(stats().decks===1&&ctx.beat.bpm===baseline,'deck cleanup or clock drift');
+      remove();
+      const stable=stats();
+      await c.suspend();await delay(130);
+      const suspended=stats();
+      expect(suspended.suspended&&suspended.voices===0,'suspended voices');
+      ctx.time+=3;sys.update();await c.resume();await delay(260);
+      const resumed=stats();
+      expect(!resumed.suspended&&resumed.voices>0,'missing resumption');
+      const before=stats();const until=performance.now()+640;
+      while(performance.now()<until){} // force an overdue scheduling tick
+      await delay(180);
+      const after=stats();
+      expect(after.skipped>before.skipped,'overdue notes were not skipped');
+      expect(after.played-before.played<7,'played a backlog');
+      ctx.music.stop(0);
+      const stopped=stats();
+      expect(!st.timer&&!stopped.decks&&!stopped.voices,'transport teardown');
+      const preview=E.previewScore(ctx.level.ext.songs.pulse,null,null,null,false,false,{meters:true});
+      await delay(200);const heard=preview.stats();expect(heard.voices,'silent preview');
+      preview.seek(12);await delay(120);
+      const sought=preview.stats();expect(sought.step>=12&&sought.step<20,'preview seeking');
+      preview();expect(!preview.stats().voices&&preview.stats().stopped,'preview cancellation');
+      await delay(125);
+      const ending=await measure(output,160);
+      expect(ending.rms<.00001,'output persisted after Stop');
+      return {rate:c.sampleRate,audible,muted,ending,stable,suspended,resumed,after,stopped,crossings:counts.length,heard,sought};
+    }finally{clearInterval(timer);sys.dispose();E.stop(0)}
+  });
+  console.log('PASS gameplay output, mute, same-song phase, speaker, keyboard, 28 reversals, battle, teleport, suspend, forced 640 ms scheduling stall, seek and Stop',JSON.stringify(result));
+  assert.equal(result.stopped.errors,0);
+  const wave=await page.evaluate(async()=>{
+    const {cleanScore,freshScore}=await import('/audio/score.js');
+    const raw=cleanScore(freshScore('Head and tail'));
+    raw.bpm=120;
+    raw.order=[0,1,2];
+    raw.clips=[4,8,4].map((length,i)=>({id:'x'+i,start:0,length,repeat:1,transpose:0}));
+    raw.loop={from:'x1',to:'x1'};
+    const lane=raw.tracks[0];Object.assign(lane,{voice:'custom',shape:'sine',role:'area',layer:'Door',pan:-1});
+    lane.notes=[0,1,2].map(pattern=>({pattern,step:0,pitch:pattern*4,length:2,velocity:.7}));
+    const read=async(clip,gain)=>{
+      const bytes=await E.renderWave(raw,{clip,inputs:{areas:{Door:gain}},tail:false});
+      const pcm=new Int16Array(bytes.buffer,44);
+      const levels=[0,0];
+      for(let i=0;i<pcm.length;i++)levels[i%2]=Math.max(levels[i%2],Math.abs(pcm[i]));
+      return {frames:pcm.length/2,levels};
+    };
+    return [await read(null,1),await read(0,1),await read('loop',1),await read(2,0)];
+  });
+  assert.deepEqual(wave.map(s=>s.frames),[88200,22050,44100,22050]);
+  for(const s of wave.slice(0,3)){assert.ok(s.levels[0]>100);assert.equal(s.levels[1],0)}
+  assert.deepEqual(wave[3].levels,[0,0]);
+  assert.deepEqual(errors,[]);
+  console.log('PASS whole arrangement, clip, bounded loop, gain and pan in Web Audio WAV',JSON.stringify(wave));
+}catch(e){console.error('Page errors',errors);throw e}
+finally{await browser.close();srv.close()}
