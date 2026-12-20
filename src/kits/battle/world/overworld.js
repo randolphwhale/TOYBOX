@@ -17,6 +17,7 @@ import { animatePet, disposePet } from './petModel.js';
 import { makeTrail } from './walker.js';
 import { createSearch } from './search.js';
 import { bedRest } from './rest.js';
+import { kartPassenger, supportsPassenger } from './passenger.js';
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
 const num = (v, d) => (v === '' || v == null || !Number.isFinite(+v) ? d : +v);
@@ -389,13 +390,14 @@ export function attachOverworld(ctx, B) {
     return { m, step(dt, mood = 'idle') { t += dt; m.position.copy(e.pos); m.rotation.y = e.yaw; animatePet(m, t, dt, mood); }, hide(v) { m.visible = !v; }, dispose() { disposePet(m); } };
   };
   const trail=makeTrail(ctx), search=createSearch(ctx,B), rest=bedRest(ctx,B);
+  const passenger=kartPassenger(ctx);
   B.restAtBed=rest.begin;
   let companion=null, lead='', clock=0, departure=null;
   B.departPedestal=(pet,from)=>{
     if(pet === B.walker())departure={uid:pet.uid,from:from.clone(),to:new THREE.Vector3(),age:0};
   };
   function hideWalker() {
-    rest.cancel();departure=null;
+    passenger.release();rest.cancel();departure=null;
     search.forget();
     if (companion?.visible) { companion.visible=false; trail.reset(); }
   }
@@ -403,32 +405,40 @@ export function attachOverworld(ctx, B) {
   B.update=dt=>{
     prevUpdate(dt);
     const p=player(), pet=B.walker();
-    const active=p && !p.mounted && !p.hiddenExt && !B.active && !ctx.cutscene;
-    B.onFoot(active && !ctx.paused && !B.panel?p:null,trail,dt);
-    if (!pet || !active || !scene()) {
+    const active=p && !p.hiddenExt && !B.active && !ctx.cutscene;
+    const mount=active && p.mounted;
+    B.onFoot(active && !mount && !ctx.paused && !B.panel?p:null,trail,dt);
+    if (!pet || !active || !scene() ||
+      (mount && (!B.training.profile(pet.species).kartRide || !supportsPassenger(mount)))) {
       hideWalker();
       if(!pet && companion){ disposePet(companion);companion=null;lead=''; }
       return;
     }
+    if(passenger.active && !mount)passenger.release();
     const pal=B.activePalFor(pet);
     if(pal){
       // Keep the Pal's combat, commands and locomotion. The same walker
       // can point out a find without growing an extra body to do it.
-      if(companion?.visible)hideWalker();
+      if(passenger.active || companion?.visible)hideWalker();
       departure=null;
-      if(pal.ko>0 || pal.evo)search.forget();
+      if(mount || pal.ko>0 || pal.evo)search.forget();
       else search.update(p,pal.object3D,pet,dt);
       return;
     }
     const key=pet.species+(pet.shimmer?':shine':'');
     if (lead!==key) {
-      search.forget();disposePet(companion);lead=key;trail.reset();
+      passenger.release();search.forget();disposePet(companion);lead=key;trail.reset();
       companion=B.buildPet(pet.species,{shimmer:pet.shimmer,scale:.75});
       if(companion){companion.name='battle-companion';scene().add(companion)}
     }
     if(!companion)return;
     companion.userData.walkUid=pet.uid;
     companion.userData.walkName=pet.nickname || B.speciesFor(pet.species)?.name;
+    if(mount){
+      if(!passenger.active){search.forget();rest.cancel();trail.reset();departure=null}
+      passenger.ride(companion,mount,ctx.paused?0:dt);
+      return;
+    }
     if(rest.active){
       search.forget();trail.reset();departure=null;
       if(rest.step(p,companion,pet,dt))return;
@@ -465,6 +475,6 @@ export function attachOverworld(ctx, B) {
     if(typeof off==='function')extras.add(off);
   }
   const prevDispose = B.dispose;
-  B.dispose = () => { rest.cancel();search.dispose();disposePet(companion); for (const C of [...zones]) C.dispose(); for (const C of [...trainers]) C.dispose(); for (const off of extras) off(); extras.clear(); icons.dispose(); prevDispose(); };
+  B.dispose = () => { passenger.release();rest.cancel();search.dispose();disposePet(companion); for (const C of [...zones]) C.dispose(); for (const C of [...trainers]) C.dispose(); for (const off of extras) off(); extras.clear(); icons.dispose(); prevDispose(); };
   return B;
 }
