@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { Foe, enemy, LOOT, fwd, yawOf, num } from './foe.js';
 import { spawnPart } from '../../parts/mech_util.js';
-import { T, C, ball, glowM, iceM, snowPile, iceCrystal, crystalCluster } from './models.js';
+import { T, C, ball, glowM, snowPile, iceCrystal, crystalCluster } from './models.js';
 import {arenaPoint,drawSweep,floorMark,hitsLine,strikeGuide,surfaceHeight,surfaceLine,sweepTube} from '../../parts/bossPath.js';
 import {Snowstorm,moveWave,prepareWave} from './bossWeather.js';
 import { heatAt } from './snowcraft.js';
@@ -123,15 +123,38 @@ class CorniceKing extends Foe {
 export const corniceKing = enemy('frost_cornice_king', 'Cornice King', 'MINI-BOSS: a crowned snowdrift. Avalanche waves with one gap (some low enough to jump), a boomerang icicle crown; stomp his glowing crown gem while he slumps. Heat makes him slump', [3, 3, 3],
   { tags: ['boss', 'miniboss', 'snow', 'avalanche'], tier: 2, boss: true, max: 2, props: { hp: HP(9), loot: LOOT('frost_aurora_shard') } },
   (part, kit) => { const F = T(kit); const r = F.rigBase(2.8);
-    const body = kit.blob(1.5, C.snow, undefined, 1.1, 0.75, 1); body.position.y = 1.1; r.inner.add(body);
-    const lip = kit.blob(1.2, C.snow, undefined, 1.2, 0.35, 0.8); lip.position.set(0, 1.9, 0.5); r.inner.add(lip); // overhanging cornice brow
-    const under = kit.blob(1.45, 0xd6e6f5, undefined, 1.1, 0.3, 1); under.position.y = 0.25; r.inner.add(under);
-    r.inner.add(eyesAt(F, 'angry', 0, 1.65, 1.25, 1.3));
-    const crown = kit.group(); crown.name = 'crown'; crown.position.y = 2.35; r.inner.add(crown);
-    const band = kit.torus(0.55, 0.1, iceM(kit, 0xbfe6ff, 0.9)); band.rotation.x = Math.PI / 2; crown.add(band);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const sp = iceCrystal(kit, 0.45, C.ice); sp.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55); crown.add(sp); }
-    const gem = ball(kit, 0.22, kit.mat(0xff9a3d, { emissive: 0xff7a1a, emissiveIntensity: 0.3 })); gem.name = 'gem'; gem.position.y = 0.2; crown.add(gem);
-    for (const sx of [-1, 1]) { const arm = kit.blob(0.5, C.snow, undefined, 1, 0.8, 1.4); arm.position.set(sx * 1.45, 0.9, 0.5); r.inner.add(arm); const rock = snowPile(kit, 0.3, 0.6); rock.position.set(sx * 1.6, 0.2, 0.9); r.inner.add(rock); }
+    // Meshkit blobs sit on y=0. Keep the crown and eyes above the snow
+    // and the centre of the slump within the 2.6 m stomp volume.
+    const body=kit.blob(1.5,C.snow,undefined,1.1,.75,1);
+    body.position.y=.255;r.inner.add(body);
+    const lip=kit.blob(1.2,0xeaf9ff,undefined,1.23,.285,.88);
+    lip.position.set(0,1.673,.459);r.inner.add(lip);
+    const under=kit.blob(1.45,0xccdff6,undefined,1.1,.245,1);
+    r.inner.add(under);
+    const eyes=eyesAt(F,'angry',0,1.522,1.478,1.836);eyes.name='driftEyes';
+    r.inner.add(eyes);
+    const nose=kit.cone(.169,.517,0xf87328,8);
+    nose.position.set(0,1.303,1.437);nose.rotation.x=1.915;r.inner.add(nose);
+    for(let i=-2;i<=2;i++){
+      const pebble=ball(kit,.059,0x182437);
+      pebble.position.set(i*.162,.978-.025*i*i,1.427-.025*i*i);r.inner.add(pebble);
+    }
+    const crown=kit.group();crown.name='crown';crown.position.y=2.356;r.inner.add(crown);
+    const band=kit.mesh(new THREE.TorusGeometry(.553,.106,7,24),C.gold);
+    band.rotation.x=Math.PI/2;crown.add(band);
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3,sp=iceCrystal(kit,.436,0x5dadf4);
+      sp.position.set(Math.cos(a)*.55,-.075,Math.sin(a)*.55);crown.add(sp);
+    }
+    const gem=ball(kit,.183,kit.mat(0xff9845,{emissive:0xff6d0c,emissiveIntensity:.3}));
+    gem.name='gem';gem.position.set(0,.112,.578);crown.add(gem);
+    for(const side of [-1,1]){
+      const arm=kit.blob(.528,C.snow,undefined,1,.91,1.44);
+      arm.position.set(side*1.397,.53,.498);r.inner.add(arm);
+      const cuff=kit.mesh(new THREE.TorusGeometry(.419,.083,6,18),0x4686ce);
+      cuff.position.set(side*1.397,.967,.699);r.inner.add(cuff);
+      const rock=snowPile(kit,.38,.6);rock.position.set(side*1.45,.02,.666);r.inner.add(rock);
+    }
     return r.root; }, CorniceKing);
 
 // ============================================================ B: Aurora Stag
@@ -139,6 +162,12 @@ class AuroraStag extends Foe {
   constructor(part, ctx) {
     super(part, ctx, { radius: 1.1, height: 3.2, hp: 14, speed: 3, heavy: true, freezable: false, stompable: false, loot: null }); this.isBoss = true;
     this.hp = this.maxHp = num(this.props.hp, 14); this.setState('intro'); this.n = 0; this.trail = []; this.antlers = this.object3D.getObjectByName('antlers');
+    this.neck=this.object3D.getObjectByName('stagNeck');
+    this.legs=this.rig.inner.children.filter(x=>x.name==='stagLeg');
+    this.tines=[];
+    this.antlers?.traverse(o=>{
+      if(o.material?.emissive)this.tines.push({m:o.material,base:o.material.color.clone()});
+    });
     this.sky=new Snowstorm(this);this.bossPhases=[.5];
     this.bossSubtitle='Sidestep the charge and hit while the antlers are dark';
   }
@@ -194,7 +223,10 @@ class AuroraStag extends Foe {
   dispose(){this.sky.clear();super.dispose()}
   think(dt, ctx) {
     this.stepTrail(dt);this.sky.step(dt); const d = this.toPlayer(_v), s = this.state, st = this.stateT;
-    if (this.antlers) this.antlers.traverse((o) => { if (o.material?.emissive) o.material.emissiveIntensity = s === 'dazed' ? 0.05 : 0.8 + Math.sin(this.t * 6) * 0.3; });
+    for(const {m,base} of this.tines){
+      m.emissiveIntensity=s==='dazed' ? .05 : .8+Math.sin(this.t*6)*.3;
+      m.color.copy(base).multiplyScalar(s==='dazed' ? .16 : 1);
+    }
     if (this._beam && s !== 'beam') this._beam.visible = false;
     if (s === 'intro') { this.stopH(dt); if (d < 24) { toast(ctx, 'The Aurora Stag! Dodge its charges; strike while its antlers are dark'); this.sfx('horn', { pitch: 0.7 }); this.setState('circle'); } return; }
     if (s === 'circle') { this.chase(dt, this.speed, -1, 2); this.turnToPlayer(2, dt); if (st > (this.phase2 ? 1.2 : 1.8)) { const k = this.n++ % (this.phase2 ? 3 : 2); this.setState(k === 0 ? 'aim' : k === 1 ? (this.phase2 ? 'beam' : 'aim') : 'stars'); } return; }
@@ -238,23 +270,66 @@ class AuroraStag extends Foe {
     return r;
   }
   onDeath() { this.hide();toast(this.ctx, 'The Aurora Stag bows and fades into the night sky. First Light returns!'); spawnPart(this.ctx, 'goal_star', _w.set(this.pos.x, this.pos.y + 1, this.pos.z), 0, { pop: true }); this.fx('confetti', this.center?.() || this.pos.clone(), { count: 40 }); }
-  animate() { const s = this.state; const r = this.rig?.inner; if (r) r.rotation.x = s === 'aim' ? -0.15 : s === 'dazed' ? Math.sin(this.t * 8) * 0.05 : s === 'charge' ? 0.12 : 0; }
+  animate(dt) {
+    const s=this.state,speed=s==='charge'?1:s==='circle'?.44:0;
+    const approach=Math.min(1,dt*13);
+    this.stride=(this.stride||0)+dt*(5+speed*11);
+    this.legs.forEach((leg,i)=>{
+      const sign=i===0||i===3?1:-1;
+      const aim=sign*speed*.656*Math.sin(this.stride);
+      leg.rotation.x+=(aim-leg.rotation.x)*approach;
+    });
+    if(this.neck){
+      const bow=s==='charge'?.644:s==='aim'?.312:s==='dazed'?.516:s==='beam'?-.169:0;
+      const nod=(s==='dazed'?.072:.028)*Math.sin(this.t*5);
+      this.neck.rotation.x+=(bow+nod-this.neck.rotation.x)*approach;
+    }
+  }
 }
 export const auroraStag = enemy('frost_aurora_stag', 'Aurora Stag', 'BOSS: a stag woven of northern light. Charges leave a burning aurora trail; while its antlers are dark (after a charge or a wall ram) it can be hurt. Phase 2: a sweeping antler beam to jump and falling stars', [2.4, 4.2, 3.4],
   { tags: ['boss', 'aurora', 'stag', 'light'], tier: 3, boss: true, max: 1, props: { hp: HP(14) } },
   (part, kit) => { const F = T(kit); const r = F.rigBase(4); const fur = kit.mat(0x6a7fd0, { emissive: 0x24306a, emissiveIntensity: 0.4 }), pale = kit.mat(0xd8e6ff, { emissive: 0x5a6ab0, emissiveIntensity: 0.3 });
-    const body = kit.roundedBox(1.2, 1.1, 2.4, 0.45, fur); body.position.y = 1.9; r.inner.add(body);
-    const chest = kit.blob(0.62, pale, undefined, 1, 1.1, 0.9); chest.position.set(0, 2.0, 1.05); r.inner.add(chest);
-    const neck = kit.roundedBox(0.55, 1.1, 0.6, 0.2, fur); neck.position.set(0, 2.75, 1.25); neck.rotation.x = 0.5; r.inner.add(neck);
-    const head = kit.roundedBox(0.6, 0.6, 1.0, 0.22, fur); head.position.set(0, 3.35, 1.6); r.inner.add(head);
-    const nose = kit.roundedBox(0.36, 0.3, 0.3, 0.1, pale); nose.position.set(0, 3.25, 2.12); r.inner.add(nose);
-    r.inner.add(eyesAt(F, 'glow', 0, 3.5, 2.05, 0.9));
-    for (const [x, z] of [[-0.42, 0.85], [0.42, 0.85], [-0.42, -0.85], [0.42, -0.85]]) { const leg = kit.roundedBox(0.26, 1.5, 0.26, 0.1, fur); leg.position.set(x, 0, z); r.inner.add(leg); const hoof = kit.box(0.3, 0.18, 0.32, 0x2a2f55); hoof.position.set(x, 0, z + 0.02); r.inner.add(hoof); }
-    const tail = kit.blob(0.25, pale); tail.position.set(0, 2.25, -1.3); r.inner.add(tail);
-    const ant = kit.group(); ant.name = 'antlers'; ant.position.set(0, 3.65, 1.45); r.inner.add(ant);
-    const cols = [0x8ff0d8, 0xc8a8ff, 0x7fd6ff];
-    for (const sx of [-1, 1]) { for (let i = 0; i < 4; i++) { const m = glowM(kit, cols[i % 3], 0.8); const tine = kit.cyl(0.05, 0.09, 0.7 - i * 0.08, m, 6); tine.position.set(sx * (0.25 + i * 0.22), 0.3 + i * 0.25, -i * 0.12); tine.rotation.z = -sx * (0.6 - i * 0.12); ant.add(tine); const tip = ball(kit, 0.07, m); tip.position.set(sx * (0.36 + i * 0.26), 0.62 + i * 0.25, -i * 0.12); tip.castShadow = false; ant.add(tip); } }
-    const cl = crystalCluster(kit, 0.4, 0x9fe8ff); cl.position.set(0, 2.5, -0.5); r.inner.add(cl);
+    const body=kit.roundedBox(1.2,1.04,2.38,.449,fur);body.position.y=1.227;r.inner.add(body);
+    const chest=kit.blob(.613,pale,undefined,1,1.086,.9);chest.position.set(0,1.131,.887);r.inner.add(chest);
+    const neck=kit.group();neck.name='stagNeck';neck.position.set(0,1.941,.881);r.inner.add(neck);
+    const throat=kit.roundedBox(.588,1.19,.665,.226,fur);throat.rotation.x=.566;neck.add(throat);
+    const head=kit.roundedBox(.695,.694,1.084,.242,fur);head.position.set(0,.764,.766);neck.add(head);
+    const muzzle=kit.blob(.28,pale,undefined,1,.669,1.06);muzzle.position.set(0,.753,1.283);neck.add(muzzle);
+    const nose=ball(kit,.094,0x332958);nose.position.set(0,.981,1.551);neck.add(nose);
+    const eyes=eyesAt(F,'round',0,1.205,1.299,.899);eyes.name='stagEyes';neck.add(eyes);
+    for(const side of [-1,1]){
+      const ear=kit.blob(.193,pale,undefined,.556,1.339,.365);
+      ear.position.set(side*.252,1.263,.695);ear.rotation.z=-side*1.1;neck.add(ear);
+    }
+    for(const x of [-.411,.411])for(const z of [.832,-.832]){
+      const pivot=kit.group();pivot.name='stagLeg';pivot.position.set(x,1.497,z);r.inner.add(pivot);
+      const thigh=kit.blob(.208,fur,undefined,1,1.883,1.373);
+      thigh.position.y=-.527;pivot.add(thigh);
+      const leg=kit.cyl(.139,.094,1.22,fur,9);
+      leg.position.y=-1.374;pivot.add(leg);
+      const sock=kit.cyl(.116,.107,.207,pale,9);sock.position.y=-1.353;pivot.add(sock);
+      const hoof=kit.roundedBox(.291,.199,.355,.057,0x2a2f55);hoof.position.set(0,-1.497,.035);pivot.add(hoof);
+    }
+    const tail=kit.blob(.208,pale,undefined,.975,1.783,.886);
+    tail.position.set(0,1.893,-1.007);tail.rotation.x=-.803;r.inner.add(tail);
+    const ant=kit.group();ant.name='antlers';ant.position.set(0,1.31,.676);neck.add(ant);
+    const colors=[0x8ff0d8,0xc8a8ff,0x7fd6ff],up=new THREE.Vector3(0,1,0);
+    function tine(from,to,index,radius,lit=false){
+      const m=glowM(kit,colors[index%3],.8),v=to.clone().sub(from);
+      const beam=kit.cyl(radius*.7,radius,v.length()+.026,m,7);
+      beam.position.copy(from);beam.quaternion.setFromUnitVectors(up,v.normalize());ant.add(beam);
+      if(lit){const tip=ball(kit,.069,m);tip.position.copy(to);tip.castShadow=false;ant.add(tip)}
+    }
+    for(const side of [-1,1]){
+      let a=new THREE.Vector3(side*.174,0,0);
+      for(let i=0;i<4;i++){
+        const b=new THREE.Vector3(side*(.414+i*.233),.362+i*.28,-i*.105);
+        tine(a,b,i,.093-i*.011,i===3);
+        if(i<3)tine(b,new THREE.Vector3(b.x-side*.072,b.y+.396,b.z+.088),i+1,.059,true);
+        a=b;
+      }
+    }
+    const cl=crystalCluster(kit,.411,0x9fe8ff);cl.position.set(0,2.18,-.587);r.inner.add(cl);
     return r.root; }, AuroraStag);
 
 export const BOSSES2 = [corniceKing, auroraStag];

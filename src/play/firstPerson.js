@@ -93,7 +93,18 @@ export function sightLine(p,from,dir,fp,across=0,lift=0){
  fromBody(ctx,p,dir);
 }
 export class FirstPerson{
- constructor(w){this.w=w;this.pitch=.03;this.yaw=0;this.active=false;this.models=new Map()}
+ constructor(w){
+  this.w=w;this.pitch=.03;this.yaw=0;this.active=false;this.models=new Map();
+  // snapBehind updates the follow rig. While first person is active, the
+  // eye keeps its own angles and otherwise overwrites that reset next frame.
+  const reset=(e)=>{if(this.active&&!e?.keepCamera){this.facePlayer();this.snapLens=true}};
+  this.off=['playerTeleported','respawn'].map(name=>w.ctx?.events?.on?.(name,reset));
+ }
+ facePlayer(){
+  this.yaw=this.w.player.yaw;this.pitch=.03;
+  const rig=this.w.camera.rig;
+  rig.yaw=rig.inputYaw=this.yaw;rig.pitch=this.pitch;
+ }
  // For weapons that author their own recoil, ammunition, volley timing or
  // projectile selection. Preserve those behaviours and share the eye ray.
  shot(p,across=0,lift=0){
@@ -141,16 +152,20 @@ export class FirstPerson{
   const w=this.w,p=w.player,rig=w.camera.rig,c=w.camera.camera,ctx=w.ctx;
   if(!this.canLook()){if(this.active)this.leave();return false}
   if(!this.active){
-   this.yaw=p.yaw;this.pitch=.03;this.near=c.near;this.oldFov=c.fov;this.active=true;
+   this.facePlayer();this.near=c.near;this.oldFov=c.fov;this.active=true;
   }
   const host=w.borrow?.host,subject=host||p,aim=!host&&!!p.loadout?.aiming;
   this.mask(host);
   if(host)w.borrow.ring.visible=false;
   if(!this.sampled)this.readLook(dt,input);
   this.sampled=false;
-  const fov=ctx.level.ext?.view?.fov||76;
+  const view=ctx.kits.view;
+  const fov=view.zone?.fov??view.cfg?.fov??76;
   const zoom=host?1-.48*w.borrow.focus:aim?p.loadout?.activeRec?.zoom||.72:1;
-  c.fov=T.MathUtils.lerp(c.fov,fov*zoom,1-Math.exp(-dt*16));
+  // snapBehind also briefly installs the follow camera's field of view.
+  // Never interpolate a retry or directed arrival from that unrelated lens.
+  c.fov=this.snapLens?fov*zoom:T.MathUtils.lerp(c.fov,fov*zoom,1-Math.exp(-dt*16));
+  if(this.snapLens){rig.yaw=rig.inputYaw=this.yaw;rig.pitch=this.pitch;this.snapLens=false}
   c.near=.035;c.updateProjectionMatrix();
   c.position.copy(subject.pos).addScaledVector(y.clone().applyQuaternion(up(subject)),eye(subject));
   c.quaternion.copy(up(subject)).multiply(new T.Quaternion().setFromAxisAngle(y,this.yaw+Math.PI)).multiply(new T.Quaternion().setFromAxisAngle(x,-this.pitch));
@@ -329,16 +344,25 @@ export class FirstPerson{
    if(near<c.near){c.near=near;c.updateProjectionMatrix()}
   }
  }
- leave(){
+ leave(rejoin=true){
   const w=this.w,c=w.camera.camera;
   if(this.active){
-   this.active=false;this.scoped=false;
+   this.active=false;this.scoped=false;this.snapLens=false;
    this.mask(null);
    if(w.borrow?.host)w.borrow.ring.visible=true;
    if(this.gun)this.gun.visible=false;
    if(w.player&&!w.player.hiddenExt)w.player.object3D.visible=true;
-   c.near=this.near;c.fov=this.oldFov;c.updateProjectionMatrix();w.camera.snapBehind?.();
+   c.near=this.near;c.fov=this.oldFov;c.updateProjectionMatrix();
+   // The departing area's aim mode can still be live during disposal.
+   // Let the arriving area compose its camera with its own loadout.
+   if(rejoin)w.camera.snapBehind?.();
   }
  }
- dispose(){this.leave();for(const g of this.models.values())releaseModel(g);this.models.clear()}
+ dispose(){
+  for(const off of this.off)if(typeof off==='function')off();
+  this.off.length=0;
+  this.leave(false);
+  for(const g of this.models.values())releaseModel(g);
+  this.models.clear();
+ }
 }
