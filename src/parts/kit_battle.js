@@ -199,6 +199,7 @@ class Healer extends Mech {
     const k = B(ctx);
     if (!this._tried && k) {
       this._tried = true;
+      k.register('healer',this);
       this.off = k.interactable(this, { range: 2.8, prompt:'Rest pets', onUse: () => this.use() });
     }
     if (this.heart) { this.heart.rotation.y += dt * 1.2; this.heart.position.y = 1.95 + Math.sin(this.t * 2) * 0.06; }
@@ -210,12 +211,12 @@ class Healer extends Mech {
     const price = Math.max(0, Math.round(num(this.part, 'price', 0)));
     if (price && (this.ctx.game?.coins ?? 0) < price) { this.ctx.game?.toast?.(`A rest here costs ${price} coins.`); return; }
     if (price) this.ctx.game?.addCoins?.(-price);
-    const n = k.healParty({ at: { pos: [this.pos.x + Math.sin(this.yaw) * 2.6, this.pos.y, this.pos.z + Math.cos(this.yaw) * 2.6], yaw: this.yaw + Math.PI } });
+    const n = k.healParty({spring:this});
     this.burst('sparkle', this.world(0, 1.4, 0), { count: 30, color: 0xff9ad0 }); this.burst('ring', this.world(0, 0.4, 0), { size: 3, color: 0x9ff2a0 }); this.sfx('heal', { pitch: 1.2 });
     this.ctx.game?.toast?.(n ? `${str(this.part, 'name', 'Rest Spring')}: your ${n === 1 ? 'pet is' : n + ' pets are'} fully healed! This is your new safe spot.` : 'A warm, sparkling spring. Pets rest here.');
     if (n && bool(this.part, 'summary', true)) k.openParty();
   }
-  dispose() { try { this.off?.(); } catch (e) {} super.dispose?.(); }
+  dispose() { try { this.off?.(); B(this.ctx)?.unregister(this); } catch (e) {} super.dispose?.(); }
 }
 class Storage extends Mech {
   constructor(part, ctx) { super(part, ctx); this.off = null; this._tried = false; this.lamp = this.object3D.getObjectByName('lamp'); }

@@ -21,6 +21,7 @@ import * as E from '../engine/index.js';
 import { createStage, verbOf } from './stage.js';
 import { trainingFor } from './training.js';
 import {encounterSky,speciesLookup} from './encounters.js';
+import {lossLanding,restPoint,returnFromLoss,springRecord} from './recovery.js';
 import { loadStore, saveStore, addRec, roomFor, nextSpace, walkingPet } from './store.js';
 import { typeLook, hex, statusLook, statChange } from './look.js';
 import { createBattleHud } from '../../../ui/battle/battleHud.js';
@@ -103,7 +104,15 @@ export function createBattleWorld(ctx, world) {
     B.save(); try { ctx.events?.emit?.('petBefriended', { rec, how: o.how || 'gift' }); } catch (e) {}
     return rec;
   };
-  B.healParty = (o = {}) => { for (const r of store.party) { try { E.healRec(r); } catch (e) { r.hp = E.maxHp?.(r) ?? r.hp; r.status = null; } } if (o.at) store.heal = o.at; B.save(); return store.party.length; };
+  B.healParty = (o = {}) => {
+    for (const r of store.party) {
+      try { E.healRec(r); } catch (e) { r.hp = E.maxHp?.(r) ?? r.hp; r.status = null; }
+    }
+    if(o.spring)store.heal=springRecord(ctx,o.spring);
+    else if(o.at)store.heal=restPoint(ctx,o.at);
+    B.save();
+    return store.party.length;
+  };
   B.register = (kind, e) => { (reg[kind] || (reg[kind] = new Set())).add(e); };
   B.unregister = (e) => { for (const s of Object.values(reg)) s.delete(e); };
   B.trainerByName = (n) => { const q = lc(n); if (!q) return null; for (const t of reg.trainer) if (lc(t.trainerName) === q || lc(t.part?.props?.name) === q || lc(t.part?.$pid) === q) return t; return null; };
@@ -471,7 +480,7 @@ export function createBattleWorld(ctx, world) {
     try { spec.onEnd?.(result); } catch (e) { console.error(e); }
     try { spec.trainer?.onBattleEnd?.(result); } catch (e) { console.error(e); }
     try { spec.zone?.onBattleEnd?.(result, spec); } catch (e) { console.error(e); }
-    if (result?.outcome === 'lose') whiteout(spec);
+    if (result?.outcome === 'lose') whiteout();
   }
   async function afterBattle(c, result) {
     const st = c.state, spec = c.spec;
@@ -708,16 +717,15 @@ export function createBattleWorld(ctx, world) {
     if (!c.spec.repeat && t?.rewardItem && E.BAG_ITEMS?.[t.rewardItem]) { store.bag[t.rewardItem] = (store.bag[t.rewardItem] || 0) + 1; hud.log(`${t.trainerName} gave you a ${E.BAG_ITEMS[t.rewardItem].name}.`); await stage.wait(0.4); }
     if (cur && !c.spec.repeat && t?.flag) { try { ctx.rules?.flags?.set?.(t.flag, true); } catch (e) {} }
   }
-  function whiteout(spec) {
+  function whiteout() {
+    const at=lossLanding(ctx,world,store.heal,reg.healer);
+    if(at?.record)store.heal=at.record;
     B.healParty();
     const lost = Math.min(ctx.game?.coins || 0, rules.whiteout === false ? 0 : 10);
-    if (lost) { try { ctx.game.addCoins(-lost); } catch (e) {} }
-    const at = store.heal; const p = ctx.player;
-    const tp = (x, y, z, yaw) => { if (typeof p.teleport === 'function') p.teleport({ x, y, z }, Number.isFinite(yaw) ? yaw : undefined); else { p.pos.set(x, y, z); p.body?.vel?.set?.(0, 0, 0); if (Number.isFinite(yaw)) p.yaw = yaw; } try { ctx.camera?.snapBehind?.(); } catch (e) {} };
-    if (at?.pos && p?.pos) { try { tp(at.pos[0], at.pos[1] + 0.2, at.pos[2], at.yaw); } catch (e) {} }
-    else if (p?.pos && world?.spawnPoint) { try { const s = world.spawnPoint.pos; tp(s.x, s.y + 0.2, s.z); } catch (e) {} }
-    toast(ctx, `You hurried back${at ? ' to the healing station' : ''} and your pets were patched up.${lost ? ` (dropped ${lost} coins)` : ''}`);
-    void spec;
+    if(lost)ctx.game?.addCoins?.(-lost);
+    returnFromLoss(ctx,at);
+    const where={spring:'Back at the Rest Spring. ',checkpoint:'Back at the checkpoint. ',start:'Back at the start. '};
+    toast(ctx,(where[at?.source]||'')+'Your pets recovered.'+(lost?' Dropped '+lost+' coins.':''));
   }
   function fireRule(trig, spec) {
     const names = [spec?.name, spec?.trainer?.trainerName, spec?.zone?.zoneName, spec?.wild?.species, ...(spec?.trainer ? (spec.trainer.part?.props?.$group ? [].concat(spec.trainer.part.props.$group) : []) : [])].filter(Boolean).map(String);
