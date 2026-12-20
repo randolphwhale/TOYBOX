@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {puppeteer} from './lib.mjs';
+import {createBindings} from '../../src/input/Bindings.js';
+import {STORAGE_KEYS} from '../../src/core/constants.js';
 import {exercisePetShelf} from './pet_shelf.mjs';
 import {exerciseNotice} from './editor_notice.mjs';
 const out = process.env.PETS_SHOTS || '../pets47-shots';
@@ -14,7 +16,15 @@ const file=process.env.PETS_FILE||'../Toybox-Builder.html';
 const url=pathToFileURL(file).href+'?notitle';
 let p;
 const issues=[];
-async function start(width,height) {
+// Start the file with the selected controls. Switching the scheme in code
+// while the renderer holds a pointer lock can pause the window instead.
+async function loadProfile(scheme) {
+  const write=([key,value])=>localStorage.setItem(key,value);
+  const args=[STORAGE_KEYS.controls,JSON.stringify(createBindings({scheme}))];
+  const id=await p.evaluateOnNewDocument(write,args);
+  return ()=>p.removeScriptToEvaluateOnNewDocument(id.identifier);
+}
+async function start(width,height,scheme) {
   const context=await browser.createBrowserContext();
   p=await context.newPage();
   p.setDefaultNavigationTimeout(150000);p.setDefaultTimeout(60000);
@@ -22,7 +32,9 @@ async function start(width,height) {
   p.on('console',m=>{if(m.type()==='error'){issues.push(m.text());console.log('error',m.text().slice(0,240))}});
   await p.setOfflineMode(true);
   await p.setViewport({width,height});
+  const remove=scheme&&await loadProfile(scheme);
   await p.goto(url);
+  if(remove)await remove();
   await ready();
   return context;
 }
@@ -472,7 +484,16 @@ async function clearAction(title,shot){
   // during the tally only fast-forwards the card, even with nonzero bounds.
   await p.waitForFunction(title=>[...document.querySelectorAll('.menu.in button.mi')]
     .some(b=>b.offsetWidth&&b.textContent.trim()===title),{timeout:45000,polling:100},title);
-  await settle();await screenshot(shot);await button(title,'.menu.in');
+  await settle();await screenshot(shot);
+  const target=await p.evaluate(title=>{
+    const b=[...document.querySelectorAll('.menu.in button.mi')].find(b=>b.textContent.trim()===title);
+    const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    const {stack,hint,trace}=window.__tbUi.uiState();
+    return {hint,stack:stack.map(e=>e.id),reached:b.contains(hit),hit:hit?.className,trace:trace.slice(-12)};
+  },title);
+  console.log('Clear target',title,target);
+  assert.ok(target.reached&&!target.hint&&!target.stack.includes('resume'),'Clear action has the pointer');
+  await button(title,'.menu.in');
 }
 async function finishClub(){
   await move(8,11.9);await pressInGame('e');await visible('.bts-card');
@@ -643,13 +664,15 @@ async function stress(){
   console.log('PASS full collection blocks befriending, key 4 runs away');
 }
 async function controls(){
-  const c=await start(1050,720);
+  const c=await start(1050,720,'th');
   const id=await importGame(sample());
   await loadSlot(0);
   const scheme=async mode=>{
-    assert.equal(await p.evaluate(mode=>{
-      const input=app.world.input;input.bindings.setScheme(mode);return input.scheme;
-    },mode),mode);
+    assert.equal(await p.evaluate(()=>app.world.input.scheme),mode);
+  };
+  const reopen=async(slot,mode)=>{
+    const remove=await loadProfile(mode);
+    await p.reload();await remove();await ready();await loadSlot(slot,'jetty',id);await scheme(mode);
   };
   const hold=async key=>{
     await p.keyboard.down(key);await menuFrame();await p.keyboard.up(key);await menuFrame();
@@ -712,8 +735,7 @@ async function controls(){
   await p.evaluate(()=>advanceFrames(20));
   await screenshot('walking-hex');
   console.log('PASS Two Hands W approach, cancel and reopen, directional starter, Pause, pin, train and return');
-  await p.reload();await ready();await loadSlot(1,'jetty',id);
-  await scheme('km');await approach();
+  await reopen(1,'km');await approach();
   const pick='.bts-starters button:nth-child(3)';
   await p.click(pick);await settle();await screenshot('mouse-starter');
   await p.click(pick);await vanished('.bts');await p.evaluate(()=>advanceFrames(30));
@@ -749,8 +771,7 @@ async function controls(){
   await approach();
   await p.evaluate(()=>B.dispose());await vanished('.bts');
   assert.equal(await p.evaluate(()=>B.store.party.length),0);
-  await p.reload();await ready();await loadSlot(0,'jetty',id);
-  await scheme('th');
+  await reopen(0,'th');
   await move(-4,13.5);await talk();await p.evaluate(()=>advanceFrames(24,false));
   assert.equal(await p.evaluate(()=>R.companions[0]?.rec.key),'ivy');
   await pressInGame('g');await visible('.rpg-book');await settle();
@@ -840,7 +861,7 @@ async function travel(){
 // save cannot. Use game APIs to seed our temporary file, then drive actual
 // keyboard and pointer actions, including a disposable release.
 async function profiles() {
-  const c=await start(800,600);
+  const c=await start(800,600,'th');
   const id=await importGame(sample());await loadSlot(0);
   const ids=await p.evaluate(()=>{
     const types=['tumblet','heximp','deckcrab','cometpup','budroll','scorchimp'];
@@ -851,7 +872,8 @@ async function profiles() {
       roster.push(r.uid);
     }
     B.walkWith(B.store.party[5]);
-    app.world.input.bindings.setScheme('th');advanceFrames(12,false);
+    if(app.world.input.scheme!=='th')throw Error('Keyboard profile did not load');
+    advanceFrames(12,false);
     return roster;
   });
   assert.equal(new Set(ids).size,30);
@@ -928,7 +950,7 @@ try {
       failures.push(name);console.log('FAIL',name,String(e.stack||e));
       try{
         const state=await p.evaluate(()=>({
-          kind:window.B?.hud?.pending?.spec?.kind,actor:window.app?.world?.player?.pos,events:window.focusChanges,
+          kind:window.B?.hud?.pending?.spec?.kind,actor:window.app?.world?.player?.pos,events:window.focusChanges,ui:window.__tbUi?.uiState(),
           buttons:[...document.querySelectorAll('button')].filter(b=>b.offsetWidth).slice(-22).map(b=>b.innerText.slice(0,40)),
           text:document.body.innerText.slice(-450)
         }));console.log('State',JSON.stringify(state));await screenshot('failure-'+name);
