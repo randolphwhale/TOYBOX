@@ -7,7 +7,8 @@ const SDECL = { gloom_blink: 'dusk|move|blink,shadow|behindTarget', gloom_spirit
   gloom_veil_step: 'dusk|trick|shadow,blink', gloom_ghost_flash: 'dawn|zone|light' };
 const sDeclared = (id) => { const r = SDECL[id]; if (!r) return {}; const [school, type, asp, rider] = r.split('|'); return { school, type, aspects: asp.split(','), ...(rider ? { rider } : {}) }; };
 const defineSpell = (o) => defineSpell0({ ...sDeclared(o.id), ...o });
-import {travelTo} from '../../play/spellSpace.js';
+import {travelTo,tradePlaces} from '../../play/spellSpace.js';
+import {bodyPoint} from '../../play/actorFrame.js';
 import { GL, gk, emis, pumpkin, ghost, wisp } from './models.js';
 import { fearEnemy, stunEnemy } from './enemies_base.js';
 import { toggleVeil } from './veil.js';
@@ -78,14 +79,21 @@ export const swapPlaces = defineSpell({ id: 'gloom_swap_places', franchise: FR, 
   buildMesh: icon((kit, F) => { const g = kit.group(); for (const sx of [-1, 1]) { const a = kit.cone(0.07, 0.15, emis(F, 0x6ad8ff, 1), 3); a.rotation.z = sx * Math.PI / 2; a.position.set(sx * 0.1, 0.1 + sx * 0.06, 0); g.add(a); } return g; }),
   cast(p, ctx, aim, level) {
     let t = frontEnemy(ctx, p, aim, 15);
-    if (!t) { const f = fdir(p, aim); for (const e of ctx.world?.entitiesInRadius?.(p.pos, 15, (e) => e.isProp && !e.carriedBy) || []) { const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z; if ((dx * f.x + dz * f.z) / (Math.hypot(dx, dz) || 1) > 0.6) { t = e; break; } } }
-    if (!t || t.boss) return false;
-    const a = p.pos.clone(), b = t.pos.clone();
-    fx(ctx, 'magic', a.clone().setY(a.y + 1), { count: 14, color: 0x6ad8ff }); fx(ctx, 'magic', b.clone().setY(b.y + 0.6), { count: 14, color: 0x6ad8ff });
-    p.teleport?.(b.clone().setY(b.y + 0.1), p.yaw);
-    if (t.setPose) t.setPose(a); else t.pos.copy(a);
-    if (t.home && t.isEnemy && !t.noPhysics) { /* keep their patrol home */ }
-    stunEnemy(t, 1); sfx(ctx, 'whoosh', { pos: a, pitch: 1.3 }); return true;
+    if (!t) {
+      const f = fdir(p, aim);
+      for (const e of ctx.world?.entitiesInRadius?.(p.pos, 15, e => e.isProp && !e.carriedBy) || []) {
+        const dir = bodyPoint(ctx, e, 0, _o).sub(p.pos).setY(0).normalize();
+        if (dir.dot(f) > .6) { t = e; break; }
+      }
+    }
+    const swap = tradePlaces(ctx, p, t, 15);
+    if (!swap) return false;
+    const {a,b} = swap;
+    fx(ctx, 'magic', a.clone().setY(a.y + (p.scale || 1)), { count: 14, color: 0x6ad8ff });
+    fx(ctx, 'magic', b.clone().addScaledVector(swap.axis, .6 * (p.scale || 1)), { count: 14, color: 0x6ad8ff });
+    stunEnemy(t, 1);
+    if (!t.isGloom && t.body?.vel) t.body.vel.copy(swap.kick.multiplyScalar(t.body.vel.y));
+    sfx(ctx, 'whoosh', { pos: a, pitch: 1.3 }); return true;
   } });
 export const pumpkinCurse = defineSpell({ id: 'gloom_pumpkin_curse', franchise: FR, label: 'Curse of Pumpkins', color: GL.pumpkin, glyph: '⬡', mana: 30, cooldown: 3, tier: 1, tags: ['curse', 'pumpkin', 'confuse'],
   description: 'Pop a pumpkin over an enemy\'s head: it stumbles around confused for 5 s, then the pumpkin bursts for damage',

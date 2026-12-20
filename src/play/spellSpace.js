@@ -2,6 +2,7 @@
 // mechanisms and detached meshes live in the scene even during a callback.
 import {Vector3 as V,Quaternion as Q} from 'three';
 import {materialMark,updateMark} from './materialMark.js';
+import {bodyPoint} from './actorFrame.js';
 const Y=new V(0,1,0),identity=new Q();
 const grown=new Set(['pole','flower','tree','disc','rope']);
 const cards={
@@ -60,11 +61,12 @@ function reachable(ctx,p,dir,dist,margin){
  }
  return dist;
 }
-function landing(ctx,p,target,{ignore=p,snap=true}={}){
+function landing(ctx,p,target,{ignore=p,snap=true,enemy=false,upright=false}={}){
  const g=ctx.worldRef?.gravity,pos=scenePoint(ctx,target);
- const height=p.height||p.body?.height||1.6,r=p.radius||p.body?.radius||.4;
+ const height=p.height||p.body?.height||1.6,r=p.body?.radius||p.radius||.4;
  const opts={ignore,skin:.005,stepClear:.035};
- let frame=g?.sample({pos,height,gravityFrame:p.gravityFrame});
+ const sample=gravityFrame=>upright?{q:identity}:g.sample({pos,height,gravityFrame},enemy);
+ let frame=g&&sample(p.gravityFrame);
  if(snap){
   const up=Y.clone().applyQuaternion(frame?.q||identity),raise=Math.min(1.2,.4*(p.scale||1));
   const origin=pos.clone().addScaledVector(up,raise);
@@ -75,12 +77,12 @@ function landing(ctx,p,target,{ignore=p,snap=true}={}){
  if(g){
   // A field selected using the old up axis can change once the new
   // centre is known. Check the same axis the following tick will use.
-  const next=g.sample({pos,height,gravityFrame:frame});
-  if(next.field!==frame.field&&g.sample({pos,height,gravityFrame:next}).field!==next.field)return null;
+  const next=sample(frame);
+  if(next.field!==frame.field&&sample(next).field!==next.field)return null;
   frame=next;
   if(g.standBlocker(frame,pos,r,height,opts))return null;
  }else if(ctx.world?.canStand?.(pos,r,height,opts)===false)return null;
- return {point:localPoint(ctx,pos),frame};
+ return {point:localPoint(ctx,pos),scene:pos,frame};
 }
 export function travelTo(ctx,p,dest,opts={}){
  if(!p||!dest||p.mounted||p.dead)return null;
@@ -97,6 +99,39 @@ export function travelTo(ctx,p,dest,opts={}){
  else{p.pos.copy(target.point);p.yaw=yaw}
  if(target.frame)ctx.worldRef.gravity.arrive(p,target.frame);
  return target.point;
+}
+// Validate both destinations with both old bodies absent before moving
+// either one. An ordinary prop keeps world gravity even on a wall level.
+export function tradePlaces(ctx,p,t,range){
+ if(!p||p.dead||p.mounted||!t?.pos||t===p||t.dead||t.dying||t.alive===false||t.inactive||
+    t.isProjectile||t.isBoss||t.boss||t.heavy||t.carriedBy||t._goneT>0)return null;
+ const g=ctx.worldRef?.gravity,a=p.pos.clone(),b=bodyPoint(ctx,t,0,new V());
+ const d=a.distanceToSquared(b);
+ if(!(d>1e-5&&d<=range*range))return null;
+ const ignore=new Set([p,t]),enemy=!!(t.isEnemy||t.isActor&&t.isAlly);
+ const upright=!(enemy||t.isProp&&t.rec?.localGravity);
+ const self=landing(ctx,p,b,{ignore,snap:false});
+ const other=landing(ctx,t,a,{ignore,snap:false,enemy,upright});
+ if(!self||!other)return null;
+ // Some callers use an actor returned by a query, others a scene
+ // reference from the crosshair. Only the former may have been rotated.
+ const target=g?.inFrame&&!g.localVectors?.has(t.pos)?other.scene:other.point;
+ t.pos.copy(target);
+ if(t.body){
+  t.body.vel?.set(0,0,0);t.body.grounded=false;t.body.groundCollider=null;
+  t.body.platformVel?.set?.(0,0,0);
+ }
+ if(t.isProp){t._onProp=false;t.wake?.()}
+ t.setPose?.(target);
+ if(g&&!upright)g.arrive(t,other.frame,enemy);
+ if(p.teleport)p.teleport(self.point,p.yaw);else p.pos.copy(self.point);
+ if(g)g.arrive(p,self.frame);
+ // Swap Places adds a little upward kick to ordinary foes. Its velocity
+ // belongs to the other body, even before the queued frames are installed.
+ const kick=Y.clone().applyQuaternion(other.frame?.q||identity);
+ if(g?.inFrame&&g.localVectors.has(t.body?.vel))kick.applyQuaternion(g.inFrame.inv);
+ const axis=localPoint(ctx,Y.clone().applyQuaternion(self.frame?.q||identity));
+ return {a,b,kick,axis};
 }
 // The scene applies frame * yaw. Collider construction applies yaw * tilt.
 // Transport the basis to the actual placement surface, without limiting
