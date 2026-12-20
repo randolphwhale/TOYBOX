@@ -223,9 +223,14 @@ export const homePlate = { id: 'champ_home_plate', category: 'sports', label: 'H
 // ------------------------------------------------------------------ bowling pin rack (spawns 10 pin props; counts falls; resets)
 const PIN_SPOTS = (() => { const out = []; let row = 0; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) out.push([(i - r / 2) * 0.42, r * 0.38]); void row; return out; })();
 class PinRack extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.pins = []; this.spawned = false; this.downN = 0; this.firstDownT = -1; this.resetT = -1; this.resetDelay = num(part, 'resetDelay', 4); }
+  constructor(part, ctx) { super(part, ctx); this.pins = []; this.pinsReady = false; this.downN = 0; this.firstDownT = -1; this.resetT = -1; this.resetDelay = num(part, 'resetDelay', 4); }
+  dispose() {
+    for(const pin of this.pins)if(pin.e?.alive!==false)this.ctx.despawn?.(pin.e);
+    this.pins.length=0;
+  }
   spawnPins(ctx) {
-    this.spawned = true;
+    if(this.pinsReady)return;
+    this.pinsReady = true;
     for (const [x, z] of PIN_SPOTS) {
       const w = this.world(x, 0.2, z + 0.4);
       const e = safe(() => ctx.spawn('champ_bowling_pin', { pos: [w.x, w.y, w.z], yawRad: this.yaw }));
@@ -234,7 +239,7 @@ class PinRack extends Mech {
   }
   step(dt, ctx) {
     hypeTick(ctx, dt);
-    if (!this.spawned) { this.spawnPins(ctx); return; }
+    if (!this.pinsReady) { this.spawnPins(ctx); return; }
     this.knock(ctx);
     let newly = 0, moving = false;
     for (const s of this.pins) {

@@ -1,0 +1,14 @@
+{"id":"cloud_storm_petrel","summoned":false,"child":"cloud_storm_petrel","n":2,"issues":["missing delay","origin flag changed"],"frames":[1,1],"origin":[true,false]}
+{"id":"cloud_storm_petrel","summoned":true,"child":"cloud_storm_petrel","n":2,"issues":["companion count 0"],"frames":[],"origin":[true,true]}
+{"id":"fold_origami_crane","summoned":false,"child":"fold_origami_crane","n":2,"issues":["origin flag changed","flock stagger missing"],"frames":[1,1],"origin":[true,false],"delays":[0.27,1.3,0.98]}
+{"id":"fold_origami_crane","summoned":true,"child":"fold_origami_crane","n":2,"issues":["companion count 0","flock stagger missing"],"frames":[],"origin":[true,true],"delays":[1.31]}
+{"id":"dune_mirage_twin","summoned":false,"child":"dune_mirage_twin","n":1,"issues":["missing delay","origin flag changed","orphaned dependents"],"frames":[1],"origin":[true,false],"retired":0}
+{"id":"dune_mirage_twin","summoned":true,"child":"dune_mirage_twin","n":1,"issues":["companion count 0","broken duplicate link"],"frames":[],"origin":[true,true]}
+{"id":"volt_overlord_mainframe","summoned":false,"child":"volt_power_node","n":3,"issues":["origin flag changed","orphaned dependents"],"frames":[37,37,37],"origin":[true,false],"retired":0}
+{"id":"volt_overlord_mainframe","summoned":true,"child":"volt_power_node","n":3,"issues":["companion count 0","broken tower"],"frames":[],"origin":[true,true]}
+{"id":"realm_summoning_circle","summoned":false,"child":"realm_gobbin","n":2,"issues":["origin flag changed"],"frames":[199,502],"origin":[true,false]}
+{"id":"realm_summoning_circle","summoned":true,"child":"realm_gobbin","n":2,"issues":["second wave ended early","companion count 1"],"frames":[199],"origin":[true,true]}
+{"id":"champ_pin_rack","summoned":false,"child":"champ_bowling_pin","n":10,"issues":["origin flag changed","orphaned dependents"],"frames":[1,1,1,1,1,1,1,1,1,1],"origin":[true,false],"retired":0}
+{"id":"champ_pin_rack","summoned":true,"child":"champ_bowling_pin","n":10,"issues":["companion count 0","missing pins"],"frames":[],"origin":[true,true]}
+{"id":"fun_bowling_lane","summoned":false,"child":"fun_bowling_pin","n":10,"issues":["origin flag changed"],"frames":[1,1,1,1,1,1,1,1,1,1],"origin":[true,false],"retired":11}
+{"id":"fun_bowling_lane","summoned":true,"child":"fun_bowling_pin","n":10,"issues":["companion count 0","no ball","missing pins"],"frames":[],"origin":[true,true]}
