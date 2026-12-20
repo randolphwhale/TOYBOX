@@ -836,13 +836,90 @@ async function travel(){
   assert.deepEqual(wake,[true,false,true,1]);await c.close();
   console.log('PASS mounted pinned pet, real keyboard drive, dismount, direct Home pose hook, wake after teleport');
 }
+// A full box and a sixth party member expose scrollports which an empty
+// save cannot. Use game APIs to seed our temporary file, then drive actual
+// keyboard and pointer actions, including a disposable release.
+async function profiles() {
+  const c=await start(800,600);
+  const id=await importGame(sample());await loadSlot(0);
+  const ids=await p.evaluate(()=>{
+    const types=['tumblet','heximp','deckcrab','cometpup','budroll','scorchimp'];
+    const roster=[];
+    for(let i=0;i<30;i++){
+      const nickname=i===29?'Periwinkle':i===5?'Aster at the edge of the sea':'Gust '+(i+1);
+      const r=B.givePet(types[i%types.length],5,{toast:false,nickname,shimmer:i===5});
+      roster.push(r.uid);
+    }
+    B.walkWith(B.store.party[5]);
+    app.world.input.bindings.setScheme('th');advanceFrames(12,false);
+    return roster;
+  });
+  assert.equal(new Set(ids).size,30);
+  const key=async code=>{await p.keyboard.press(code);await menuFrame()};
+  const size=async (width,height)=>{await p.setViewport({width,height});await settle()};
+  const focus=async (selector)=>{
+    const data=await p.evaluate(selector=>{
+      const b=document.activeElement,r=b.getBoundingClientRect();
+      const {x,y}=r;
+      return {
+        selector,matched:b.matches(selector),label:b.innerText.slice(0,35),
+        inView:b.contains(document.elementFromPoint(x+r.width/2,y+r.height/2)),
+        width:innerWidth,height:innerHeight,
+        clipped:[...document.querySelectorAll('.bts-card,.bts-detail,.bts-body,.bts-col,.bts-grid')]
+          .filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className)
+      };
+    },selector);
+    console.log('Selection',data);
+    assert.ok(data.matched&&data.inView,selector);assert.deepEqual(data.clipped,[]);
+  };
+  const read=async (name,selector)=>{
+    const position=()=>p.$eval('.bts-detail',el=>[el.scrollTop,el.scrollHeight-el.clientHeight]);
+    const [top,limit]=await position();assert.equal(top,0);assert.ok(limit>0,'Expected a longer summary');
+    await key('PageDown');assert.ok((await position())[0]>0);
+    await key('PageUp');assert.equal((await position())[0],0);
+    await key(']');assert.ok((await position())[0]>0);
+    for(let i=0;i<20 && (await position())[0]<limit-1;i++)await key('PageDown');
+    assert.ok(Math.abs((await position())[0]-limit)<=1);
+    await focus(selector);await screenshot(name);
+    await p.click('.bts-reader button:first-child');await settle();
+    assert.ok((await position())[0]<limit);
+  };
+  await party();await size(640,480);await key('6');await settle();
+  const sixth='.bts-col.party button[data-i="5"]';
+  await focus(sixth);await read('sixth-profile',sixth);
+  await key('Escape');await vanished('.bts');await p.evaluate(()=>advanceFrames(20,false));
+  await p.evaluate(()=>{B.openStorage()});await visible('.bts-grid');await settle();
+  const last='.bts-grid button[data-slot="23"]';
+  // A click first scrolls the grid. The nested menu then rebuilds the
+  // controls. The highlight and actual input must stay on the same pet.
+  await p.click(last);await settle();await focus(last);await read('last-slot',last);
+  await key('r');await settle();
+  assert.ok(await p.$eval('.bts-tabs .on',b=>b.textContent.includes('Harbour')));
+  await key('Escape');await settle();await focus(last);
+  assert.ok(await p.$eval('.bts-tabs .on',b=>b.textContent.includes('Meadow')));
+  await key('Enter');await settle();await focus(last);
+  await prefix('Release…');await settle();await focus('.bts-actions button:first-child');
+  await key('r');await key('Tab');await settle();await focus('.bts-actions .release');
+  assert.equal(await p.$$eval('.bts button:not([disabled])',buttons=>buttons.length),2);
+  await key('Tab');await focus('.bts-actions button:first-child');
+  await screenshot('release-window');await key('Escape');await settle();await focus(last);
+  assert.deepEqual(await p.evaluate(()=>B.store.boxes[0].map(r=>r.uid)),ids.slice(6));
+  await size(800,600);await screenshot('full-box');await prefix('Release…');await settle();
+  await key('Tab');await key('Enter');await settle();
+  assert.deepEqual(await p.evaluate(()=>B.store.boxes[0].map(r=>r.uid)),ids.slice(6,-1));
+  await button('Close','.bts');await vanished('.bts');await p.reload();await ready();await loadSlot(0,'jetty',id);
+  const after=await p.evaluate(()=>({party:B.store.party.map(r=>r.uid),box:B.store.boxes[0].map(r=>r.uid),walker:B.walker()?.uid}));
+  assert.deepEqual(after,{party:ids.slice(0,6),box:ids.slice(6,-1),walker:ids[5]});
+  await c.close();
+  console.log('PASS 640×480 and 800×600, sixth party member, last box slot, keyboard and mouse reading, cross-box cancel, guarded release and reload');
+}
 const shelf=async()=>{
   await exercisePetShelf(browser,{file,screen:out+'/pet-shelf.jpg',requireNavigation:true});
   await exerciseNotice(browser,file);
 };
 const failures=[];
 try {
-  const tests={author,voyage,stress,controls,travel,shelf},target=process.argv[2];
+  const tests={author,voyage,stress,controls,travel,shelf,profiles},target=process.argv[2];
   assert.ok(!target||Object.hasOwn(tests,target),'Unknown exercise '+target);
   for(const [name,run] of Object.entries(tests)){
     if(target && target!==name && !(target==='controls'&&name==='travel'))continue;
