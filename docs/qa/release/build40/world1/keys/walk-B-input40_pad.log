@@ -1,0 +1,21 @@
+ok off-center on connection {"move":{"x":0,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":0,"z":0}}
+ok center then slow pad-only walk {"move":{"x":0.04878048780487806,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":0,"z":0}}
+ok normal analog movement and orbit {"move":{"x":0.6984399748614896,"z":0.6984399748614896},"orbit":{"x":0.45453753583709927,"y":-0.45453753583709927},"tap":{"x":1,"z":0}}
+ok keyboard move then a small stick drift {"move":{"x":0,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":0,"z":0}}
+ok diagonal keyboard then a deliberate pad movement and fine control {"move":{"x":0.06097560975609758,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":0,"z":0}}
+ok fine control after a button signals the switch {"move":{"x":0.06097560975609758,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":0,"z":0}}
+ok keyboard wins until a deflected stick returns to center {"move":{"x":1,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":1,"z":0}}
+ok two pad snapshots with the same device identity keep precision {"move":{"x":0.04878048780487806,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":0,"z":0}}
+ok direct device switch, different slot {"move":{"x":1,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":1,"z":0}}
+ok direct device switch, different device {"move":{"x":1,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":1,"z":0}}
+ok disconnect and reconnect in the same slot between polls {"move":{"x":1,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":1,"z":0}}
+ok unrelated disconnect leaves the live pad alone {"move":{"x":1,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":1,"z":0}}
+ok disconnected device no longer moves either stick {"move":{"x":0,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":0,"z":0}}
+ok retry blocks deflected sticks until center {"move":{"x":1,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":1,"z":0}}
+ok disabled polls cannot arm sticks {"move":{"x":1,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":1,"z":0}}
+ok moving the sticks in a menu does not move the player when it closes {"move":{"x":-1,"z":0},"orbit":{"x":0,"y":0},"tap":{"x":-1,"z":0}}
+ok camera stick can recenter independently of movement {"move":{"x":0,"z":0},"orbit":{"x":1,"y":0},"tap":{"x":0,"z":0}}
+ok Kickabout Canal, keyboard to idle with a drifting stick last second 0.000 m
+ok Kickabout Canal, stick takes over on a deliberate movement 
+
+[input40_pad] PASS: 19/19 controller handoffs

@@ -1,0 +1,42 @@
+[qa-lock] View firefox ride: waiting for a heavy-test slot, queue position 2 (2 busy: 37225 p2_moving 2026-12-19T22:50:46.994Z | 39795 story43_browser.mjs 2026-12-19T22:55:44.079Z)
+[qa-lock] View firefox ride: got slot1 after 338 s
+firefox 153.0 {"renderer":"llvmpipe, or similar","gpuLost":false,"width":1152,"height":648} ride
+start {"pos":[-17,0,0],"ride":false,"coins":0,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+parcel {"pos":[-17,0,0],"carry":"base_crate","ride":false,"coins":0,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+office {"pos":[-10.35,0,0],"carry":"base_crate","ride":false,"coins":2,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+explore {"pos":[-10.35,0,0],"carry":"base_crate","ride":false,"coins":2,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+corner {"pos":[-10.5,0,-4.61],"carry":"base_crate","ride":false,"coins":5,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+behind {"pos":[-6,0,-4.75],"carry":"base_crate","ride":false,"coins":8,"won":false,"view":"excursion","marker":"nearby","guide":"V Return to your 2D lane Nearby","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+return {"pos":[0.96,0,-4.97],"carry":"base_crate","ride":false,"coins":11,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+drop {"pos":[0.96,0,0],"carry":"base_crate","ride":false,"coins":11,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+building {"pos":[3.05,0.1,0],"ride":false,"coins":11,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+bridge {"pos":[3.05,0.1,0],"ride":false,"coins":11,"won":false,"view":"side","marker":null,"obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+crossing {"pos":[11.96,0,0],"ride":false,"coins":13,"won":false,"view":"side","marker":null,"obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+checkpoint {"pos":[24.97,0,0],"ride":false,"coins":18,"won":false,"view":"side","marker":null,"obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+trotter {"pos":[28.68,1.45,0],"ride":true,"coins":18,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[{"a":"meters","b":"hints","area":490}],"damage":3,"signal":true,"error":false}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   {
++     a: 'meters',
++     area: 490,
++     b: 'hints'
++   }
++ ]
+- []
+
+    at file:///workspace/Toybox/toybox/dev/qa/view40Import.mjs:94:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ { a: 'meters', b: 'hints', area: 490 } ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

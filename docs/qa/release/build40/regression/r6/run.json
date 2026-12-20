@@ -1,0 +1,359 @@
+{
+  "began": "2026-12-20T00:16:08.704+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 4800.0,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "flip40",
+    "flip40Gravity",
+    "flip40Areas",
+    "door40Gravity",
+    "aim40Gravity",
+    "foe40Entry",
+    "mechanisms40",
+    "view40Travel",
+    "climb40",
+    "ledge40",
+    "action40",
+    "interaction_hitch",
+    "v1_controls.test",
+    "v1_feel.test",
+    "v2_hud.test",
+    "controls32",
+    "lens34",
+    "race40",
+    "knack40"
+  ],
+  "results": [
+    {
+      "name": "flip40",
+      "group": "view40",
+      "argv": [
+        "node",
+        "dev/qa/flip40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:16:09.044+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "flip40.log",
+      "returncode": 0,
+      "duration_s": 12.298,
+      "bytes": 1711,
+      "sha256": "10f7071b81bf6192ed75f23f466cec333b10e785cb2e842b90899b66b996bce3"
+    },
+    {
+      "name": "flip40Gravity",
+      "group": "view40",
+      "argv": [
+        "node",
+        "dev/qa/flip40Gravity.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:16:21.344+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "flip40Gravity.log",
+      "returncode": 0,
+      "duration_s": 17.072,
+      "bytes": 3795,
+      "sha256": "2e2e2b0a3ee0001bbdf3aa9e3e1d1753201bafef59cfb89ea2e696fb7ab8c718"
+    },
+    {
+      "name": "flip40Areas",
+      "group": "view40",
+      "argv": [
+        "node",
+        "dev/qa/flip40Areas.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:16:38.417+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "flip40Areas.log",
+      "returncode": 0,
+      "duration_s": 6.9,
+      "bytes": 261,
+      "sha256": "7229a268ad07e4045082fd2c6c1b45d0d33cfea4115fd1d113aec5c922ffdd0e"
+    },
+    {
+      "name": "door40Gravity",
+      "group": "view40",
+      "argv": [
+        "node",
+        "dev/qa/door40Gravity.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:16:45.318+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "door40Gravity.log",
+      "returncode": 0,
+      "duration_s": 16.487,
+      "bytes": 908,
+      "sha256": "e11ee4903cf48909799c4deb6864febc2e6e91ebd2d9e3cae313e846280adb7d"
+    },
+    {
+      "name": "aim40Gravity",
+      "group": "view40",
+      "argv": [
+        "node",
+        "dev/qa/aim40Gravity.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:17:01.807+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "aim40Gravity.log",
+      "returncode": 0,
+      "duration_s": 8.057,
+      "bytes": 5206,
+      "sha256": "4c7161b5203df9b616a1ad897ce385a805a40647b7b5757d85cf7feacb03f1c6"
+    },
+    {
+      "name": "foe40Entry",
+      "group": "view40",
+      "argv": [
+        "node",
+        "dev/qa/foe40Entry.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:17:09.865+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "foe40Entry.log",
+      "returncode": 0,
+      "duration_s": 7.641,
+      "bytes": 7929,
+      "sha256": "6b918099edd5a468ff4c42b1892266253d1e20f0c261e40290375f16135ca85f"
+    },
+    {
+      "name": "mechanisms40",
+      "group": "view40",
+      "argv": [
+        "node",
+        "dev/qa/mechanisms40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:17:17.507+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "mechanisms40.log",
+      "returncode": 0,
+      "duration_s": 7.903,
+      "bytes": 530,
+      "sha256": "06025f79c75c26f09eb46a30824acaaeb1c08789fb01b4e34dd20b8fc2c42e67"
+    },
+    {
+      "name": "view40Travel",
+      "group": "view40",
+      "argv": [
+        "node",
+        "dev/qa/view40Travel.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:17:25.411+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "view40Travel.log",
+      "returncode": 0,
+      "duration_s": 22.794,
+      "bytes": 1295,
+      "sha256": "cf4ca485703b104e62ad26ea642888a61a1c704b5604ad7cc5510067f0910b6a"
+    },
+    {
+      "name": "climb40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/climb40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:17:48.208+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "climb40.log",
+      "returncode": 0,
+      "duration_s": 6.285,
+      "bytes": 1043,
+      "sha256": "4aa87fe5cb5f33c1a3e76b1aa29d5ce33508b91e6464abcf993900faeb607382"
+    },
+    {
+      "name": "ledge40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/ledge40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:17:54.499+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "ledge40.log",
+      "returncode": 0,
+      "duration_s": 5.171,
+      "bytes": 1336,
+      "sha256": "ea94005abdb28074f9885a65d2f20004dc333a078d6e27856c231102031baa38"
+    },
+    {
+      "name": "action40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/action40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:17:59.692+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "action40.log",
+      "returncode": 0,
+      "duration_s": 16.767,
+      "bytes": 381,
+      "sha256": "cac08b665ca3d3176d8e8de8aa7b3164e562a19ffd7ba8e949f0a6081e971644"
+    },
+    {
+      "name": "interaction_hitch",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/interaction_hitch.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:18:16.460+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "interaction_hitch.log",
+      "returncode": 0,
+      "duration_s": 2.8,
+      "bytes": 78,
+      "sha256": "4456e4dea1f7a97703257bdef8dce5afcacd13551b3b066f9036250518db4707"
+    },
+    {
+      "name": "v1_controls.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_controls.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:18:19.261+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_controls.test.log",
+      "returncode": 0,
+      "duration_s": 0.217,
+      "bytes": 305,
+      "sha256": "509a376e854a7c928f86272627e505d63756e55c3d5fbeaf42233c8b85db473a"
+    },
+    {
+      "name": "v1_feel.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_feel.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:18:19.479+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_feel.test.log",
+      "returncode": 0,
+      "duration_s": 19.179,
+      "bytes": 1601,
+      "sha256": "e216f42e672fffe02021453906b289b86cc49459205d804a4bb37cdb177d9fb4"
+    },
+    {
+      "name": "v2_hud.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v2_hud.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:18:38.661+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v2_hud.test.log",
+      "returncode": 0,
+      "duration_s": 0.166,
+      "bytes": 2054,
+      "sha256": "33eda8d86d2c16de31360a4fb1c5cba3e7418381b5e56683fa8cac921c495faa"
+    },
+    {
+      "name": "controls32",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/controls32.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:18:38.827+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "controls32.log",
+      "returncode": 0,
+      "duration_s": 4.989,
+      "bytes": 646,
+      "sha256": "8b16a48395500e089de97d4f2bd8f1317811b3243b03c175ab8115344c38beb2"
+    },
+    {
+      "name": "lens34",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/lens34.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:18:43.818+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "lens34.log",
+      "returncode": 0,
+      "duration_s": 4.6,
+      "bytes": 812,
+      "sha256": "5bc23b99e7e358675ecdd53f3a2326af72170d7d3e04c17c507bdb37a95d3c84"
+    },
+    {
+      "name": "race40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/race40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:18:48.421+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "race40.log",
+      "returncode": 0,
+      "duration_s": 4.375,
+      "bytes": 458,
+      "sha256": "7a1d8515f314e04654255ec900f6cbd1cf799eb23676b5c03330d002420f5550"
+    },
+    {
+      "name": "knack40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/knack40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:18:52.798+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "knack40.log",
+      "returncode": 0,
+      "duration_s": 4.397,
+      "bytes": 897,
+      "sha256": "2aee0c5254ffc1ffd9fa616ed5d4905cc456b3a82164b88bb022af152af52fe4"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "535779912c91d3a7deba1626d76a4492025fa0d7",
+  "input_manifest_sha256": "85d8d68be378922eac40c33bf78ae24b9b57b4e9da0c709e74691695db3dcd5e",
+  "changed_inputs": [],
+  "ended": "2026-12-20T00:18:57.597+00:00"
+}

@@ -1,0 +1,24 @@
+terrain-owned scalable defs: 130 (land files 83)
+UV density: 107 textured defs (23 untextured), 0 offenders
+collider vs mesh top: 64 placements, 1600 samples, 0 mismatches
+spiral_ramp 40 turns r64: 29216 tris, 41 ms
+limits sweep: 130 defs, worst 650688 tris (ice_block {"sectionCount":16} @[64,1,64]), 17 failures
+  - ice_block {"sectionCount":16} @[64,1,64] 650688 tris
+  - tower {"sectionCount":16} @[1,1,1] 70336 tris
+  - tower {"sectionCount":16} @[64,1,64] 96064 tris
+  - fence {"sectionCount":16} @[64,1,64] 77760 tris
+  - bumpy_road {"sectionCount":16} @[64,1,64] 65664 tris
+  - castle_wall {"sectionCount":16} @[64,1,64] 72576 tris
+  - arch_gate {"sectionCount":16} @[64,1,64] 74432 tris
+  - candy_block {"sectionCount":16} @[1,1,1] 84480 tris
+  - candy_block {"sectionCount":16} @[0.25,0.25,0.25] 83200 tris
+  - candy_block {"sectionCount":16} @[64,1,64] 84480 tris
+  - shape_corner_round {"sectionCount":16} @[64,1,64] 79936 tris
+  - shape_curved_wall {"sectionCount":16} @[64,1,64] 64128 tris
+
+47 passed, 1 failed
+  FAIL limits sweep failures: ice_block {"sectionCount":16} @[64,1,64] 650688 tris; tower {"sectionCount":16} @[1,1,1] 70336 tris; tower {"sectionCount":16} @[64,1,64] 96064 tris; fence {"sectionCount":16} @[64,1,64] 77760 tris; bumpy_road {"sectionCount":16} @[64,1,64] 65664 tris; castle_wall {"sectionCount":16} @[64,1,64] 72576 tris
+
+[v1_terrain] FAIL: 47 passed, 1 failed
+top offenders:
+  - limits sweep failures: ice_block {"sectionCount":16} @[64,1,64] 650688 tris; tower {"sectionCount":16} @[1,1,1] 70336 tris; tower {"sectionCount":16} @[64,1,64] 96064 tris; fence {"sectionCount":16} @[64,1,64] 77760 tris; bumpy_road {"sectionCount":16} @[64,1,64] 65664 tris; castle_wall {"sectionCount":16} @[64,1,64] 72576 tris

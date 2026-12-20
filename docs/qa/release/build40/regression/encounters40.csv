@@ -1,0 +1,135 @@
+type,surface,verified outcome,test logs,final HP per log,states recorded by those scripts
+boss_core,column,goal_star,replay36,-1.5,
+boss_core,moon,goal_star,replay36,-1.5,
+carni_carousel_cavalry,column,goal_star,arena33,0.0,"arena33 play,exposed"
+carni_carousel_cavalry,moon,goal_star,arena33,0.0,"arena33 play,exposed"
+carni_madame_auguri,column,goal_star,replay36,0.0,
+carni_madame_auguri,moon,goal_star,replay36,0.0,
+carni_maestro_metronome,column,goal_star,arena33,0.0,"arena33 0 1 2 fight,stunned"
+carni_maestro_metronome,moon,goal_star,arena33,0.0,"arena33 0 1 2 fight,stunned"
+carni_ringmaster_overwind,column,goal_star,clock35,-0.5,"clock35 0 1 2 intro,walk,whip,rundown,hat,hop,bombs,call,dash"
+carni_ringmaster_overwind,moon,goal_star,clock35,0.0,"clock35 0 1 2 intro,walk,whip,rundown,hat,bombs,hop,call,dash"
+champ_coach_klaxon,column,champ_trophy,roster38-column,0.0,roster38-column wait/blast/walk/drill
+champ_coach_klaxon,moon,champ_trophy,roster38-moon,0.0,roster38-moon wait/blast/walk/drill
+champ_grand_champion,column,goal_star,roster38-column,0.0,roster38-column intro/sprint/pose/shotput
+champ_grand_champion,moon,goal_star,roster38-moon,0.0,roster38-moon intro/sprint/pose/shotput
+champ_maestro_riposte,column,goal_star,replay36,0.0,
+champ_maestro_riposte,moon,goal_star,replay36,0.0,
+champ_unbeaten_mascot,column,goal_star,duel37,0.0,duel37 1/reflected
+champ_unbeaten_mascot,moon,goal_star,duel37,0.0,duel37 1/reflected
+cloud_admiral_cumulo,column,goal_star,duel37,0.0,duel37 fortress/board
+cloud_admiral_cumulo,moon,goal_star,replay36 | duel37,0.0 | 0.0,duel37 fortress/board
+cloud_captain_petrel,column,goal_star,replay36,0.0,
+cloud_captain_petrel,moon,goal_star,replay36,0.0,
+cloud_headmaster_nimbostratus,column,goal_star,duel37,-1.0,duel37 0/1/2
+cloud_headmaster_nimbostratus,moon,goal_star,duel37,-1.0,duel37 0/1/2
+cloud_quartermaster_squall,column,goal_star,replay36,0.0,
+cloud_quartermaster_squall,moon,goal_star,replay36,0.0,
+crumb_blender_baron,column,crumb_golden_spoon,roster38-column,0.0,roster38-column idle/blend/spit/rest
+crumb_blender_baron,moon,crumb_golden_spoon,roster38-moon,0.0,roster38-moon idle/blend/spit/rest
+crumb_fridge_yeti,column,crumb_golden_spoon,replay36,-0.5,
+crumb_fridge_yeti,moon,crumb_golden_spoon,replay36,-0.5,
+crumb_head_chef,column,goal_star,duel37,0.0,duel37 intro/wait/slam/tired/pin
+crumb_head_chef,moon,goal_star,duel37,0.0,duel37 intro/wait/slam/tired/pin
+crumb_souffle_sultan,column,crumb_golden_spoon,roster38-column,0.0,roster38-column idle/0/1/2/3
+crumb_souffle_sultan,moon,crumb_golden_spoon,roster38-moon,0.0,roster38-moon idle/0/1/2/3/4
+dune_dune_leviathan,column,goal_star,arena33,0.0,arena33 0 1 2 3 idle
+dune_dune_leviathan,moon,goal_star,arena33,0.0,arena33 0 1 2 3 idle
+dune_pharaoh_solstice,column,goal_star,duel37,0.0,duel37 intro/choose/stunned
+dune_pharaoh_solstice,moon,goal_star,duel37,0.0,duel37 intro/choose/stunned
+dune_sphinx_of_riddles,column,goal_star,arena33,0.0,"arena33 0 1 2 3 pause,ask,stunned"
+dune_sphinx_of_riddles,moon,goal_star,arena33,0.0,"arena33 0 1 2 3 pause,ask,stunned"
+dune_sundial_sentinel,column,goal_star,arena33,0.0,arena33 0 1 2 idle
+dune_sundial_sentinel,moon,goal_star,arena33,0.0,arena33 0 1 2 idle
+enemy_boss,column,goal_star,replay36,0.0,
+enemy_boss,moon,goal_star,replay36,0.0,
+enemy_golem,column,goal_star,replay36,0.0,
+enemy_golem,moon,goal_star,replay36,0.0,
+fern_grumblejaw,column,goal_star,roster38-column,0.0,roster38-column sleep/roar/stalk/aim/leap/spit
+fern_grumblejaw,moon,goal_star,roster38-moon,0.0,roster38-moon sleep/roar/stalk/aim/charge/leap
+fold_bookworm,column,fold_seal_stamp,roster38-column,0.0,roster38-column wait/burrow/warn/breach/exposed/dive
+fold_bookworm,moon,fold_seal_stamp,roster38-moon,0.0,roster38-moon wait/burrow/warn/breach/exposed/dive
+fold_empress_kirigami,column,goal_star,roster38-column,0.0,roster38-column 1/2/3
+fold_empress_kirigami,moon,goal_star,roster38-moon,0.0,roster38-moon 1/2/3
+fold_great_unraveller,column,goal_star,roster38-column,0.0,roster38-column dragon/tiger/crane/ribbon
+fold_great_unraveller,moon,goal_star,roster38-moon,0.0,roster38-moon dragon/tiger/crane/ribbon
+fold_shredder_shogun,column,fold_seal_stamp,roster38-column,0.0,roster38-column intro/stalk/inhale/spit/overheat/wind/slash/recover
+fold_shredder_shogun,moon,fold_seal_stamp,roster38-moon,0.0,roster38-moon intro/stalk/inhale/spit/overheat/wind/slash/recover
+frost_aurora_stag,column,goal_star,roster38-column,0.0,roster38-column intro/circle/aim/charge/dazed/beam
+frost_aurora_stag,moon,goal_star,roster38-moon,0.0,roster38-moon intro/circle/aim/charge/dazed/beam/stars
+frost_chief_yodelmop,column,frost_aurora_shard,roster38-column,0.0,roster38-column intro/stalk/horn/winded
+frost_chief_yodelmop,moon,frost_aurora_shard,roster38-moon,-0.5,roster38-moon intro/stalk/horn/winded
+frost_cornice_king,column,frost_aurora_shard,roster38-column,-0.11999999999999833,roster38-column intro/stalk/avalanche/slump
+frost_cornice_king,moon,frost_aurora_shard,roster38-moon,-0.11999999999999833,roster38-moon intro/stalk/avalanche/slump
+frost_grandmother_glacier,column,goal_star,roster38-column,0.0,roster38-column intro/walk/slam/rain/stagger
+frost_grandmother_glacier,moon,goal_star,roster38-moon,0.0,roster38-moon intro/walk/slam/rain/stagger/breath
+gloom_countess_vesper,column,goal_star,roster38-column,0.0,roster38-column idle
+gloom_countess_vesper,moon,goal_star,roster38-moon,0.0,roster38-moon idle
+gloom_headless_coachman,column,gloom_token_capsule,roster38-column,0.0,roster38-column idle
+gloom_headless_coachman,moon,gloom_token_capsule,roster38-moon,0.0,roster38-moon idle
+gloom_madame_cobwebb,column,goal_star,replay36,-0.5,
+gloom_madame_cobwebb,moon,goal_star,replay36,-0.5,
+gloom_the_grandfather,column,goal_star,replay36,0.0,
+gloom_the_grandfather,moon,goal_star,replay36,0.0,
+gulch_boiler_twins,column,gulch_token,replay36,-1.0,
+gulch_boiler_twins,moon,gulch_token,replay36,-1.0,
+gulch_inspector_gage,column,goal_star,replay36,-1.0,
+gulch_inspector_gage,moon,goal_star,replay36,-1.0,
+gulch_iron_baron,column,goal_star,duel37,0.0,duel37 1/2/3
+gulch_iron_baron,moon,goal_star,duel37,0.0,duel37 1/2/3
+gulch_overland_juggernaut,column,goal_star,replay36,0.0,
+gulch_overland_juggernaut,moon,goal_star,replay36,0.0,
+meadow_boss_bumblemum,column,goal_star,replay36,-1.0,
+meadow_boss_bumblemum,moon,goal_star,replay36,-1.0,
+meadow_boss_rootsnap,column,goal_star,replay36,-2.0,
+meadow_boss_rootsnap,moon,goal_star,replay36,-2.0,
+meadow_boss_strawgantua,column,goal_star,giants36,0.0,giants36 1 2 3 intro
+meadow_boss_strawgantua,moon,goal_star,giants36,0.0,giants36 1 2 3 intro
+meadow_boss_wobbleton,column,goal_star,replay36,0.0,
+meadow_boss_wobbleton,moon,goal_star,replay36,0.0,
+realm_gatewarden_brannoc,column,goal_star,replay36,-0.75,
+realm_gatewarden_brannoc,moon,goal_star,replay36,-0.75,
+realm_hollow_king,column,goal_star,replay36,0.0,
+realm_hollow_king,moon,goal_star,replay36,0.0,
+realm_ser_cinder,column,realm_token,replay36,-1.375,
+realm_ser_cinder,moon,realm_token,replay36,-1.375,
+realm_vault_mimic,column,goal_star,replay36,-0.5,
+realm_vault_mimic,moon,goal_star,replay36,-0.5,
+realm_wyrm_emberjaw,column,goal_star,replay36,-1.25,
+realm_wyrm_emberjaw,moon,goal_star,replay36,-0.5,
+star_admiral_quasar,column,goal_star,roster38-column,0.0,roster38-column wait/hover/land
+star_admiral_quasar,moon,goal_star,roster38-moon,0.0,roster38-moon wait/hover/land/sweep/tired
+star_hollow_moon,column,goal_star,giants36,-2.0,giants36 1 2 3 intro
+star_hollow_moon,moon,goal_star,giants36,0.0,giants36 1 2 3 intro
+star_twin_tugs,column,both defeated,roster38-column,0.0,roster38-column idle
+star_twin_tugs,moon,both defeated,roster38-moon,0.0,roster38-moon idle
+star_vanguard_walker,column,goal_star,roster38-column,0.0,roster38-column idle/walk/stun
+star_vanguard_walker,moon,goal_star,roster38-moon,0.0,roster38-moon idle/walk/stun
+star_warden_halo,column,goal_star,replay36,-1.0,
+star_warden_halo,moon,goal_star,replay36,-1.0,
+stomp_boss_gridlock,column,goal_star,giants36,0.0,giants36 1 intro
+stomp_boss_gridlock,moon,goal_star,giants36,0.0,giants36 1 intro
+stomp_boss_mega_mungo,column,goal_star,giants36,-2.0,giants36 1 2 3 intro
+stomp_boss_mega_mungo,moon,goal_star,giants36,0.0,giants36 1 2 3 intro
+stomp_boss_minim,column,goal_star,replay36,0.0,
+stomp_boss_minim,moon,goal_star,replay36,0.0,
+stomp_crank_walker,column,goal_star,replay36,-1.0,
+stomp_crank_walker,moon,goal_star,replay36,-1.0,
+stomp_titan_bot_five,column,goal_star,duel37,0.0,duel37 dormant/combine/walk/fist/vent/beam/missiles/separate/separated/quake
+stomp_titan_bot_five,moon,goal_star,duel37,0.0,duel37 dormant/combine/walk/fist/vent/beam/missiles/separate/separated/quake
+tide_bosun_barnaby,column,goal_star,replay36,-0.5,
+tide_bosun_barnaby,moon,goal_star,replay36,-0.5,
+tide_brine_bess,column,tide_token,roster38-column,0.0,roster38-column intro/stalk/combo/winded
+tide_brine_bess,moon,tide_token,roster38-moon,0.0,roster38-moon intro/stalk/combo/winded
+tide_drowned_dreadnought,column,goal_star,duel37,0.0,duel37 1/2/3
+tide_drowned_dreadnought,moon,goal_star,replay36 | duel37,0.0 | 0.0,duel37 1/2/3
+tide_maelstrom_kraken,column,goal_star,roster38-column,0.0,roster38-column 1
+tide_maelstrom_kraken,moon,goal_star,roster38-moon,0.0,roster38-moon 1
+volt_dj_overdrive,column,goal_star,replay36,-0.5,
+volt_dj_overdrive,moon,goal_star,replay36,-0.5,
+volt_mecha_bouncer,column,volt_token,replay36,-0.5,
+volt_mecha_bouncer,moon,volt_token,replay36,-0.5,
+volt_midnight_express,column,goal_star,giants36,0.0,giants36 1 2 3 intro
+volt_midnight_express,moon,goal_star,giants36,-3.0,giants36 1 2 3 intro
+volt_overlord_mainframe,column,goal_star,duel37,0.0,duel37 0/1/2
+volt_overlord_mainframe,moon,goal_star,duel37,0.0,duel37 0/1/2

@@ -1,0 +1,3 @@
+chromium 151.0.7922.34 {"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","gpuLost":false,"width":854,"height":480} bend
+goal {"pos":[8.38,0,0],"ride":false,"coins":13,"won":true,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+PASS offline file picker, preview, Play now, keyboard and goal The Hidden Bend bend

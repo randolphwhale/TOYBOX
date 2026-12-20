@@ -1,0 +1,21 @@
+start {"t":1.33,"overlap":[],"pinCovered":false,"at":[-17,0,0],"yaw":-3.11,"view":"side","guide":"V Flip into 3D","clipped":false,"marker":null,"ride":false,"crate":false,"plate":false,"on":false,"deck":0,"coins":0,"finish":false,"fault":false}
+rebind foot y Y Flip into 3D Y Flip into 3D
+parcel {"t":1.48,"overlap":[],"pinCovered":false,"at":[-17,0,0],"yaw":-3.11,"view":"side","guide":"Y Flip into 3D","clipped":false,"marker":null,"ride":false,"crate":false,"plate":false,"on":false,"deck":0,"coins":0,"finish":false,"fault":false}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(s.crate)
+
+    at file:///workspace/Toybox/toybox/dev/qa/view40Browser.mjs:77:26 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

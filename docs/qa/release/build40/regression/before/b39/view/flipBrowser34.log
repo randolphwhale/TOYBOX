@@ -1,0 +1,27 @@
+[qa-lock] flipBrowser34.mjs: waiting for a heavy-test slot (2 busy: 6623 browser38.mjs 2026-12-19T21:57:19.157Z | 6614 inspect.mjs 2026-12-19T21:57:13.048Z)
+[qa-lock] flipBrowser34.mjs: got slot1 after 30 s
+[ 'side', [ 'KeyV' ], true ]
+[
+  'side',
+  [ -9, 0, 0 ],
+  'V Flip into 3D',
+  { switches: 0, transitions: 0, resets: 0, cleared: 0 }
+]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'side' !== 'free'
+
+    at file:///workspace/Toybox/baseline39/toybox/dev/qa/flipBrowser34.mjs:35:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'side',
+  expected: 'free',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

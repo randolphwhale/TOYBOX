@@ -1,0 +1,41 @@
+[qa-lock] climb40Browser.mjs: waiting for a heavy-test slot, queue position 12 (2 busy: 112185 pets47-release 2026-12-20T00:20:39.661Z | 93897 p2_moving 2026-12-19T23:56:09.793Z)
+[qa-lock] climb40Browser.mjs: got slot0 after 1296 s
+scene Walls and Ledges Walls and Ledges
+01-ladder {"state":"ladder","at":[0,2.147,6.48],"side":-1,"hint":"Space jump off · Shift slide down · Enter let go","error":false,"win":false,"overlap":[]}
+02-ladder-reach {"state":"climbUp","at":[0,3.529,6.48],"side":-1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+02-ladder-pull {"state":"climbUp","at":[0,4.624,6.48],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+02-ladder-knee {"state":"climbUp","at":[0,5.074,6.625],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+02-ladder-plant {"state":"climbUp","at":[0,5.022,7.29],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+02-ladder-top {"state":"run","at":[0,5,7.49],"hint":"","error":false,"win":false,"overlap":[]}
+03-net {"state":"net","at":[0,6.003,10.48],"side":-1,"hint":"Space jump off · Shift slide down · Enter let go · / spin","error":false,"win":false,"overlap":[]}
+04-net-reach {"state":"climbUp","at":[0,7.526,10.48],"side":-1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+04-net-pull {"state":"climbUp","at":[0,8.613,10.48],"side":-1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+04-net-knee {"state":"climbUp","at":[0,9.074,10.625],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+04-net-plant {"state":"climbUp","at":[0,9.022,11.29],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+04-net-top {"state":"run","at":[0,9,11.49],"hint":"","error":false,"win":false,"overlap":[]}
+05-last {"state":"ladder","at":[0,9.427,13.48],"side":-1,"hint":"Space jump off · Shift slide down · Enter let go","error":false,"win":false,"overlap":[]}
+06-last-reach {"state":"climbUp","at":[0,11.5,13.48],"side":-1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+06-last-pull {"state":"climbUp","at":[0,12.564,13.48],"side":-1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+06-last-knee {"state":"climbUp","at":[0,13.075,13.584],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+06-last-plant {"state":"climbUp","at":[0,13.027,14.239],"side":-1,"hint":"","error":false,"win":true,"overlap":[]}
+06-last-top {"state":"idle","at":[0,13,14.49],"hint":"","error":false,"win":true,"overlap":[]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: 06-last-top {"state":"idle","at":[0,13,14.49],"hint":"","error":false,"win":true,"overlap":[]}
+
+'idle' !== 'run'
+
+    at step (file:///workspace/Toybox/toybox/dev/qa/climb40Browser.mjs:78:19)
+    at async arc (file:///workspace/Toybox/toybox/dev/qa/climb40Browser.mjs:94:3)
+    at async file:///workspace/Toybox/toybox/dev/qa/climb40Browser.mjs:104:40 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'idle',
+  expected: 'run',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

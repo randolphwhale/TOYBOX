@@ -1,0 +1,59 @@
+
+== V1-06 rules: vocabulary, conditions, limits, parts
+  PASS vocab covers every RULE_TRIGGERS / RULE_ACTIONS id
+  PASS every action verb has an implementation
+  PASS normalizeRule drops unknown triggers / actions
+  PASS once defaults: switch-style repeat, reward-style once
+  PASS describeRule reads as a sentence
+  PASS every trigger / action has a sentence
+  PASS control mode announced once at start
+  PASS levelStart fires at once; timer fires at 1.5 s
+  PASS enter / leave fire on each crossing (moving inside does not refire)  (2/1)
+  PASS enemyEnters: a group member walking into a zone
+  PASS broken (flag poll and a real brick smashed by a pound)
+  PASS channelOn / channelOff with a free-form (trimmed) signal name
+  PASS varCompare is edge-triggered (drops to 0, again only after leaving); varChanged  (changes 4)
+  PASS itemHeld (carrying a crate) and delivered (crate brought into a zone)
+  PASS checkpoint (group-filtered)
+  PASS objectiveDone (goal 0 = collect 2 coins)
+  PASS heroHurt, powerChanged (gets / loses)
+  PASS knack (take away / teach a move), moveUsed (spin only)
+  PASS inOrder ($order respected; a wrong hit resets)
+  PASS allAtOnce (hero on one plate, a crate on the other)
+  PASS timeOfDay (hour crossing and phase)
+  PASS seen (in view fires; behind the camera does not)
+  PASS spawn (5 coins at a part, joined to a new group)  (bonus 5)
+  PASS teleport (to a named zone)  (20.0,0.0,20.0)
+  PASS give / take / heal (coins, custom items, power)
+  PASS checkpoint / sky / weather / shake / sound / toast / objective / gravity / cameraHint / startRace  (weather rain g 0.5)
+  PASS hurt (knock out an enemy, hurt the hero)
+  PASS defeatedN (2 of 3 knocked out, fires once)
+  PASS win / lose
+  PASS unlock / setProp / setBehaviour(sleep)
+  PASS stopRule / runRule (by name)
+  PASS pulse (signal on for 1 s)
+  PASS conditions (var, flag, zone, channel, group count, group state, stat), AND / ANY / not, else  (all 1 no 1 any 1)
+  PASS chance is seeded (same count every run, about half)  (59 / 59)
+  PASS once / every time; once with else latches only after THEN  (else 2 late 1)
+  PASS delays are measured from the trigger (0 s now, 0.5 s, 1 s)
+  PASS loop guard pauses a ping-pong rule pair and says so  (These rules keep setting each other off: Ping → Pong → Ping. "Pong" is paused.)
+  PASS 64 actions per frame: overflow waits a frame, nothing dropped  (64 -> 128 -> 150)
+  PASS compile reports bad triggers and broken references in plain words  (Broken ref: "Nowhere" has no parts, so this can never happen | Broken ref: "Ghost" has no parts (appear) | the hero coll)
+  PASS debug log entries {t, rule, name, trigger, actions, text}
+  PASS test-fire a rule and run a single action (editor hooks)
+  PASS restart: mass removal is not "collected", rules rebuilt fresh
+  PASS engine fire() and automatic detection never double-count a pickup
+  PASS trigger_zone holds its signal while the hero is inside
+  PASS counter_display (1 / 3) and var_display (value + HUD declaration)
+  PASS rule_timer countdown ends: timerEnd rule + output signal
+  PASS rule_timer stopwatch records the time and the best time  (SW 1.5)
+  PASS poof_block follows a hold signal (dotted outline while hidden)
+  PASS poof_block crumble mode (stood on: drops, returns)
+  PASS poof_block timed appear (blinks, then goes)
+  PASS reward_spot: defeat the group -> coin shower + gate opens
+  PASS every trigger exercised (97)
+  PASS every action exercised (84)
+
+53 passed, 0 failed
+
+[v1_rules_vocab] PASS: 53/53 vocabulary checks

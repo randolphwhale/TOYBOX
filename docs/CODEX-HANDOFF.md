@@ -1,4 +1,4 @@
-# Codex continuation brief — Build 39
+# Codex continuation brief — Build 40
 
 ## The goal
 
@@ -7,6 +7,20 @@ Deliver a complete, polished, original desktop-browser 3D game-maker and platfor
 The full `Toybox-Roadmap.md` in this folder is the requirements and historical backlog. `Toybox-Update.md` contains build-by-build user-facing descriptions. Older counts and historical plans are valuable context, but the current source and recent evidence supersede earlier statuses. Some earlier requests have partial implementations. Check the actual behavior before classifying them.
 
 ## Latest tested baseline
+
+Build 40 adds Orchard Post and the exported Signal Hill and Tumbling Ferry courses. Start with [the checkpoint and its evidence](qa/release/build40/README.md), [moving geometry](qa/release/build40/gravity/README.md) and [conditional contacts](qa/release/build40/special/README.md). The earlier Build 38 and 39 figures below describe their own runs. Preserve the old records.
+
+[Climbing, ledges and trail alignment](qa/release/build40/climbing/README.md) include a Build 39 speed replay, failure cases, before-and-after browser captures and instructions. The climb context must change with the grip on the same frame. Keep the HUD, opening card and pause guide in sync. Carry the grip in its support frame. Check a landing again as the support moves. Keep the trail history in world space. Sample final posed sockets after gravity and view transforms. The motion cap remains 1/20 s.
+
+[Sunny Side Up](qa/release/build40/world1/README.md) records the campaign restart, the canal keyboard route, the grass rim, NPC walking and the Mascot camera. Test entry and exit as well as the interaction. A result screen can keep its old Input when rebuilding a World. A sign borrows the view but keeps its movement bearing. A keyed release in the shared tracker takes priority over the play input’s cached state. See [the Clover Common door](qa/release/build40/topiary/README.md) for the low-obstacle hang and clearance tests.
+
+The repeated terrain test reported 17 excessive geometry costs both here and on unmodified Build 39. Keep those cases open until the section meshes have been corrected and tested with detailed selection, collisions, imports and rendered checks.
+
+Key changes live in `src/kits/view/laneReturn.js`, `src/play/player/sockets.js`, `src/play/actorFrame.js`, the moving support code in `src/play/gravity.js` and `src/play/terrainGravity.js`, and the conditional contact helpers in `src/parts/clockworkContacts.js`. The return preview and actual transfer must agree on the support, destination orientation and clearance. Keep the original per-level choices. An open gap can still be an intentional jump. A cancelled door must release only its own hold.
+
+For new checks, `python dev/qa/record.py ../evidence40 view40 special40 moves40 power40` writes commands, input hashes, output and exit status to a new directory. Inspect assertions and logs before updating coverage. Use a separate fresh directory for `encounters roster`, then run `python dev/qa/report40.py ../encounters40 --out ../encounters40.csv` if you used that name. Keep the historical report scripts away from the archive during new work. The source, standalone file and examples can be checked and zipped with `dev/build/checkpoint.py` after a clean build.
+
+### Earlier baselines
 
 Build 39 corrected a real user-reported Ribbon Moon figure-eight rendering error. Pip's collision root stayed on the surface but local-Y stair smoothing compared coordinates across rotating gravity frames, producing visible sinking and hovering during running. PlayerModel now uses world displacement projected along the previous/current up bisector, suppresses artificial step correction on continuous orbital supports, and avoids seat smoothing when mounted. See `src/play/PlayerModel.js`, `src/play/gravity.js`, and `qa/release/build39/`. At 20, 30, 60, 120 FPS the tested root offset was zero to recorded precision; physical error was at most 0.0051 units. Actual rendered triangle samples differed by up to 0.033 units. Four enemy types and four ride types passed targeted alignment tests. These are root measurements, not proof that every animated boot or attack is perfect. Chromium offline running test passed; ordinary step smoothing still eases.
 
@@ -54,7 +68,7 @@ node dev/qa/giants36.mjs
 node dev/qa/replay36.mjs
 node dev/qa/duel37.mjs
 # Run roster38.mjs twice with SHAPE=moon and SHAPE=column
-python3 dev/qa/report38.py
+# For fresh encounter logs, use report40.py as described above.
 
 # Browser (requires Puppeteer and a Chromium executable)
 node dev/qa/browser39.mjs
