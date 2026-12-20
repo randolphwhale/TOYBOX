@@ -1,0 +1,32 @@
+{"name":"switch down 0.25x 20Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch down 1x 60Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch down 4x 120Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch up 0.25x 20Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch up 1x 60Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch up 4x 120Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch right 0.25x 20Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch right 1x 60Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch right 4x 120Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch left 0.25x 20Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch left 1x 60Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch left 4x 120Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch front 0.25x 20Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch front 1x 60Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch front 4x 120Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch back 0.25x 20Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch back 1x 60Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"switch back 4x 120Hz","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"proj_seed right","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"proj_seed up","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"proj_cannonball right","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"proj_cannonball up","drift":0,"rendered":0,"query":0,"upError":0,"toggles":8,"ok":true}
+{"name":"fire down","birth":0,"step":0,"mesh":0,"distinct":true,"ok":true}
+{"name":"fire up","birth":0,"step":0,"mesh":0,"distinct":true,"ok":true}
+{"name":"fire right","birth":0,"step":0,"mesh":0,"distinct":true,"ok":true}
+{"name":"fire left","birth":0,"step":0,"mesh":0,"distinct":true,"ok":true}
+{"name":"fire front","birth":0,"step":0,"mesh":0,"distinct":true,"ok":true}
+{"name":"fire back","birth":0,"step":0,"mesh":0,"distinct":true,"ok":true}
+{"name":"retention at the edge","active":36,"error":0,"ok":true}
+{"name":"radial flight","peak":0,"rendered":0,"angle":0.6140372,"steps":74,"gap":0,"ok":true}
+{"name":"stuck arrow","before":[12,5.12,1.88],"offset":0,"rotation":0,"ok":true}
+{"cases":31,"failed":[],"errors":0}

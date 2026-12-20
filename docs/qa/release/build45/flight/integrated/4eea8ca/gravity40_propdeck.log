@@ -1,0 +1,5 @@
+{"move":"still","peak":0,"air":0,"sleep":360,"driftAt":null,"ok":true}
+{"move":"slide","peak":0.00005546910504147966,"air":0,"sleep":12,"driftAt":null,"ok":true}
+{"move":"yaw","peak":3.764195707629705e-12,"air":0,"sleep":12,"driftAt":null,"ok":true}
+{"move":"roll","peak":3.763676463187627e-12,"air":0,"sleep":12,"driftAt":null,"ok":true}
+{"move":"tilt","peak":2.3188379619970066e-12,"air":0,"sleep":12,"driftAt":null,"ok":true}

@@ -1,0 +1,38 @@
+[qa-lock] browser.mjs: waiting for a heavy-test slot, queue position 8 (2 busy: 92464 View chromium ride 2026-12-19T23:54:07.926Z | 90989 pets47-regression 2026-12-19T23:52:36.334Z)
+[qa-lock] browser.mjs: got slot0 after 1228 s
+Import ready
+Chooser retry Timed out after waiting 25000ms
+Activated chooser button
+{"name":"Corkscrew Reef","parts":67,"state":"swim"}
+{"frame":1,"steps":1,"wet":1,"seen":["pool0"],"air":0,"dropped":0,"offset":0,"coins":0,"goal":false,"position":[0,-0.75,-9.996],"field":"down","submerged":true,"tint":0.9895,"yaw":0}
+{"frame":80,"steps":79,"wet":79,"seen":["pool0"],"air":0,"dropped":0,"offset":0,"coins":2,"goal":false,"position":[0,-0.75,-3.484],"field":"down","submerged":true,"tint":1,"yaw":0}
+{"frame":130,"steps":50,"wet":50,"seen":["pool0","pool1"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":4,"goal":false,"position":[0.8,0.05,1.599],"field":"field1","submerged":true,"tint":0.9888,"yaw":0}
+{"frame":177,"steps":47,"wet":47,"seen":["pool1"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":6,"goal":false,"position":[0.8,0.05,7.866],"field":"field1","submerged":true,"tint":1,"yaw":0}
+{"frame":226,"steps":49,"wet":49,"seen":["pool1","pool2"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":8,"goal":false,"position":[0,0.85,14.699],"field":"field2","submerged":true,"tint":1,"yaw":0}
+{"frame":265,"steps":39,"wet":39,"seen":["pool2"],"air":0,"dropped":0,"offset":0,"coins":10,"goal":false,"position":[0,0.85,20.549],"field":"field2","submerged":true,"tint":1,"yaw":0}
+{"frame":314,"steps":49,"wet":49,"seen":["pool2","pool3"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":12,"goal":false,"position":[-0.8,0.05,28.112],"field":"field3","submerged":true,"tint":1,"yaw":0}
+{"frame":332,"steps":18,"wet":18,"seen":["pool3"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":13,"goal":false,"position":[-0.8,0.05,30.962],"field":"field3","submerged":true,"tint":1,"yaw":0}
+{"frame":360,"steps":10,"wet":10,"seen":["pool3"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":13,"goal":true,"position":[-0.8,0.05,32.544],"field":"field3","submerged":true,"tint":1,"yaw":0}
+{"swim":true,"total":342,"wet":342,"air":0,"dropped":0,"offset":3.510833468576701e-16,"pools":["pool0","pool1","pool2","pool3"]}
+Wall ready
+{"paintReady":{"grounded":true,"field":"field"}}
+{"shots":0,"paint":false,"present":false}
+{"errors":[],"warnings":[],"network":[]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(paint.shots===1&&paint.paint&&paint.present&&paint.normal[2]<-.999&&
+
+    at file:///workspace/Toybox/shots-review/toybox/.flight-qa-8czul9wb/dev/qa/flight45/browser.mjs:134:9 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

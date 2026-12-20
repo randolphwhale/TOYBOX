@@ -1,0 +1,29 @@
+{"name":"tilt x yaw 0 solo","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt x yaw 0 group","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt x yaw 47 solo","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt x yaw 47 group","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt z yaw 0 solo","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt z yaw 0 group","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt z yaw 47 solo","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt z yaw 47 group","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt 0.6,0.7,-0.1 yaw 0 solo","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt 0.6,0.7,-0.1 yaw 0 group","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt 0.6,0.7,-0.1 yaw 47 solo","error":0,"render":0,"back":0,"ok":true}
+{"name":"tilt 0.6,0.7,-0.1 yaw 47 group","error":0,"render":0,"back":0,"ok":true}
+{"name":"player down","actual":true,"supported":true,"released":true,"y":0.1000112,"ok":true}
+{"name":"items down","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"settled down","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"enemies down","actual":true,"supported":true,"released":true,"y":0.100007,"ok":true}
+{"name":"player right","actual":true,"supported":true,"released":true,"y":0.1000056,"ok":true}
+{"name":"items right","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"settled right","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"enemies right","actual":true,"supported":true,"released":true,"y":0.100007,"ok":true}
+{"name":"player up","actual":true,"supported":true,"released":true,"y":0.1000112,"ok":true}
+{"name":"items up","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"settled up","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"enemies up","actual":true,"supported":true,"released":true,"y":0.100007,"ok":true}
+{"name":"player front","actual":true,"supported":true,"released":true,"y":0.1000168,"ok":true}
+{"name":"items front","actual":true,"supported":true,"released":true,"y":0.1000188,"ok":true}
+{"name":"settled front","actual":true,"supported":true,"released":true,"y":0.1000188,"ok":true}
+{"name":"enemies front","actual":true,"supported":true,"released":true,"y":0.1000209,"ok":true}
+{"cases":28,"failed":[],"errors":0}

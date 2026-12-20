@@ -1,0 +1,49 @@
+Overlay a6043a2 + e4c2955..6e11a59 node dev/qa/v1_motion.test.mjs
+Path
+  PASS line path: exact length, node arc lengths, clamp  (L=7)
+  PASS closed path wraps and closes back to node 0  (L=16)
+  PASS smooth path: passes through control points, constant speed (<2% step spread)  (spread 0.18%, L 26.05)
+  PASS round path: fillet length = straight - 2t + r*sweep; tangents continuous  (L 19.141 vs 19.142, max step turn 0.024)
+  PASS nearest / degenerate / duplicates / nodes defaults / sample / bounds  (nodes [{"wait":2,"speedMul":1,"signal":"","name":""},{"wait":0,"speedMul":3,"signal":"B","name":""}])
+  PASS curvature sign: left turn positive, right turn negative  (-0.333 / 0.333)
+  PASS path_track presets build valid world paths (every shape, rotated part)
+Evaluator (samplePose)
+  PASS line defaults: 6 m forward, smooth ping-pong, 3 m/s, 0.5 s end pauses  (x(1)=3)
+  PASS period timing: whole cycle incl. waits takes period  (cycle 6, x(2) 10 x(4) 5)
+  PASS node wait / speedMul / once clamp  (x(2.25)=6)
+  PASS phase offsets a cycle; delay holds at start  (3 0)
+  PASS orbit starts on the circle (centre ahead), radius kept, period  (1.00,0.00,1.00 -2.00,0.00,4.00 1.00,0.00,7.00 4.00,0.00,4.00)
+  PASS pivot: hinge rotation moves the origin on an arc and tilts  (0.00,1.00,1.00)
+  PASS spin/bob/swing/wave shapes  (1.571 0.5 0.00,0.88,-2.12 0.00,1.00,1.00)
+  PASS follow orientation faces travel and turns round during end pauses  (1.57 -> -1.57)
+  PASS normalizeMotion fills defaults, keeps unknown keys, never throws
+  PASS legacyMotion maps moving_platform / elevator / signal_platform props  ([[0,0,0],[5,0,3.061616997868383e-16]])
+World: moving things
+  PASS platform (block) on a line: pose matches the evaluator, collider follows, carries collider velocity  (pos 3.00,3.00,0.00 exp 3.00,3.00,0.00 vel 3.00)
+  PASS coin on an orbit moves and can still be collected  (pos 2.00,0.50,6.00 coins 1)
+  PASS walker enemy walks a square route on the ground (rail ground, physics on, think off)  (rail ground maxErr 0.02 minY 0.00)
+  PASS enemy on a vertical route flies (kinematic, no gravity) and faces travel  (rail fly pos 0.85,5.29,0.00)
+  PASS enemy knocked off its route: route waits (leash) and the enemy walks back  (held true z 0.00)
+  PASS hazard (spikes) on a line: hazard collider moves with it  (collider z 0.00 -> 3.00)
+  PASS saw and other self-animating hazards compose with motion (home shifted)  (saw 4.00,0.50,0.00 firebar y 0.50 -> -0.50)
+  PASS water body moves: water collider follows and reports body velocity  (water x 0.00 -> 3.00 collider vel 2.00 body vel 2.00 mover vel 2.00)
+  PASS legacy moving_platform + $motion: $motion replaces the built-in offset motion  (0.00,3.00,0.00)
+  PASS spawned entity with props.$motion is attached  (y 2.6000000000000014)
+  PASS $hidden mover is paused until it appears  (0.00,3.00,0.00 -> 3.00,3.00,0.00)
+World: tracks, rings, groups
+  PASS path_track spawns N riders spread evenly, all riding the track  (n 5 gaps 6.28,6.28,6.28,6.28,6.28)
+  PASS placed followers ($motion.track) are spread in placement order; track settings inherited  (gaps 6.28,6.28,6.28,6.28)
+  PASS rider_ring: riders orbit the centre at the radius (flat and upright)  (flat 6 up 4 bad 0)
+  PASS group rigid mover: motion_anchor spins a group as one piece (distances kept, yaw follows)  (b1 0.00,2.00,-3.00 b2 5.00,2.00,0.00 yaw 1.57)
+  PASS group rigid convoy on a track: followers keep their offsets; own $motion composes on top  (hull 0.00,3.00,3.00 deck 0.00,4.00,5.00 coin 0.00,5.00,3.00)
+  PASS pivot kind folds a group about a hinge (crease line)  (follower 0.00,-4.00,0.00 (rotation about +X takes +Z to -Y))
+World: control, events, determinism
+  PASS startOn touch: idle until the hero stands on it  (0.00,2.00,0.00 -> 3.00,2.00,0.00)
+  PASS onSignal: goes to the far end while the channel is ON, back while OFF; gating freezes loops  (y 2 6.00 2.00 spin 0.00->1.57)
+  PASS node signals pulse their channel and moverArrived events fire (with group)  (pulses 1 events mid:lift:false :lift:true)
+  PASS ctx.motion group ops: stop / start / reverse / setSpeed / reset return counts and act  (a 3.00 b 4.00 -> 2.00)
+  PASS rule verbs: entity.onRuleAction motionStart works for startOn rule  (0 -> 1.500000000000002)
+  PASS deterministic: same dt sequence -> identical poses; restart reproduces the run
+  PASS hero rides a moving platform (carry through World collider velocity)  (rel -0.07 -> -0.07 grounded on platform true)
+
+[v1_motion] PASS: 41 passed, 0 failed, 0 skipped

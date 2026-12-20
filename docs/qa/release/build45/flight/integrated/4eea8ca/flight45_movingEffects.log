@@ -1,0 +1,21 @@
+{"name":"cast x","count":145,"gap":0,"angle":0,"ring":0,"clayError":0,"solid":true,"ok":true}
+{"name":"authored x","count":145,"gap":0,"angle":0,"ring":0,"clayError":0,"solid":true,"ok":true}
+{"name":"cast z","count":145,"gap":0,"angle":0,"ring":0,"clayError":0,"solid":true,"ok":true}
+{"name":"authored z","count":145,"gap":0,"angle":0,"ring":0,"clayError":0,"solid":true,"ok":true}
+{"name":"cast 1,0.35,0.13","count":145,"gap":0,"angle":0,"ring":0,"clayError":0,"solid":true,"ok":true}
+{"name":"authored 1,0.35,0.13","count":145,"gap":0,"angle":0,"ring":0,"clayError":0,"solid":true,"ok":true}
+{"name":"regrow false","a":true,"clear":true,"back":false,"ok":true}
+{"name":"regrow true","a":true,"clear":true,"back":true,"ok":true}
+{"name":"foe status down","slow":0,"loft":0,"start":0,"axis":0,"pin":0,"drift":0,"gone":true,"resources":6,"ok":true}
+{"name":"foe status right","slow":0,"loft":0,"start":0,"axis":0,"pin":0,"drift":0,"gone":true,"resources":6,"ok":true}
+{"name":"foe status front","slow":0,"loft":0,"start":0,"axis":0,"pin":0,"drift":0,"gone":true,"resources":6,"ok":true}
+{"name":"foe status up","slow":0,"loft":0,"start":0,"axis":0,"pin":0,"drift":0,"gone":true,"resources":6,"ok":true}
+{"name":"charged landing down","entered":true,"early":0,"late":72,"expired":true,"ok":true}
+{"name":"mud landing down","entered":true,"early":0,"late":42,"expired":true,"ok":true}
+{"name":"charged landing right","entered":true,"early":0,"late":72,"expired":true,"ok":true}
+{"name":"mud landing right","entered":true,"early":0,"late":42,"expired":true,"ok":true}
+{"name":"charged landing front","entered":true,"early":0,"late":72,"expired":true,"ok":true}
+{"name":"mud landing front","entered":true,"early":0,"late":42,"expired":true,"ok":true}
+{"name":"charged landing up","entered":true,"early":0,"late":72,"expired":true,"ok":true}
+{"name":"mud landing up","entered":true,"early":0,"late":42,"expired":true,"ok":true}
+{"cases":20,"failed":[],"errors":0}

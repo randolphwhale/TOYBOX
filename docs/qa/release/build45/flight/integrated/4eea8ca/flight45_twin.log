@@ -1,0 +1,24 @@
+{"name":"native down","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0,"swap":0,"facing":0,"ok":true}
+{"name":"redraw down","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0,"swap":0,"facing":0,"ok":true}
+{"name":"blocked down","synced":false,"moved":0,"ok":true}
+{"name":"plate down","synced":true,"position":0,"pressed":true,"released":true,"ok":true}
+{"name":"placed line down","error":0,"dropped":0,"ok":true}
+{"name":"native right","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0.0000099,"swap":0,"facing":0,"ok":true}
+{"name":"redraw right","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0.0000099,"swap":0,"facing":0,"ok":true}
+{"name":"blocked right","synced":false,"moved":0,"ok":true}
+{"name":"plate right","synced":true,"position":0,"pressed":true,"released":true,"ok":true}
+{"name":"placed line right","error":0,"dropped":0,"ok":true}
+{"name":"native up","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0,"swap":0,"facing":0,"ok":true}
+{"name":"redraw up","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0,"swap":0,"facing":0,"ok":true}
+{"name":"blocked up","synced":false,"moved":0,"ok":true}
+{"name":"plate up","synced":true,"position":0,"pressed":true,"released":true,"ok":true}
+{"name":"placed line up","error":0,"dropped":0,"ok":true}
+{"name":"native front","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0.0000099,"swap":0,"facing":0,"ok":true}
+{"name":"redraw front","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0.0000099,"swap":0,"facing":0,"ok":true}
+{"name":"blocked front","synced":false,"moved":0,"ok":true}
+{"name":"plate front","synced":true,"position":0,"pressed":true,"released":true,"ok":true}
+{"name":"placed line front","error":0.0001702,"dropped":0,"ok":true}
+{"name":"horizontal mirror right","frozen":true,"fresh":true,"tilt":0,"scene":2.4138633,"ok":true}
+{"name":"horizontal mirror down","frozen":true,"fresh":true,"tilt":0,"scene":2.4138633,"ok":true}
+{"name":"horizontal mirror up","frozen":true,"fresh":true,"tilt":0,"scene":2.4138633,"ok":true}
+{"cases":23,"failed":[],"errors":0}
