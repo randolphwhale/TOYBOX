@@ -1,0 +1,53 @@
+{"name":"arrow down","count":95,"contact":0,"offset":3.1260559,"angle":1.6580628,"clearance":0.1769466,"query":3.1260559,"ok":false}
+{"name":"sticky down","count":95,"contact":0,"offset":3.0965648,"angle":1.6580628,"clearance":0.1474555,"query":3.0965648,"ok":false}
+{"name":"grow down","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"arrow right","count":95,"contact":0,"offset":3.2088899,"angle":0,"clearance":0,"query":3.2088899,"ok":false}
+{"name":"sticky right","count":95,"contact":0,"offset":3.1739749,"angle":0,"clearance":0,"query":3.1739749,"ok":false}
+{"name":"grow right","count":95,"contact":0.0261799,"offset":0,"angle":0,"clearance":0,"query":0,"ok":false}
+{"name":"arrow up","count":95,"contact":0,"offset":3.0724869,"angle":1.5410646,"clearance":0.1671641,"query":3.0724869,"ok":false}
+{"name":"sticky up","count":95,"contact":0,"offset":3.0377938,"angle":1.5410646,"clearance":0.1393035,"query":3.0377938,"ok":false}
+{"name":"grow up","count":95,"contact":0.0247325,"offset":0,"angle":0,"clearance":0,"query":0,"ok":false}
+{"name":"arrow back","count":95,"contact":0,"offset":0.9156016,"angle":1.6580628,"clearance":0.1769466,"query":0.9156016,"ok":false}
+{"name":"sticky back","count":95,"contact":0,"offset":0.8861105,"angle":1.6580628,"clearance":0.1474555,"query":0.8861105,"ok":false}
+{"name":"grow back","count":95,"contact":0.0261799,"offset":0,"angle":0,"clearance":0,"query":0,"ok":false}
+{"cases":12,"failed":["arrow down","sticky down","arrow right","sticky right","grow right","arrow up","sticky up","grow up","arrow back","sticky back","grow back"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'arrow down',
++   'sticky down',
++   'arrow right',
++   'sticky right',
++   'grow right',
++   'arrow up',
++   'sticky up',
++   'grow up',
++   'arrow back',
++   'sticky back',
++   'grow back'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/lodged.mjs:49:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'arrow down',  'sticky down',
+    'arrow right', 'sticky right',
+    'grow right',  'arrow up',
+    'sticky up',   'grow up',
+    'arrow back',  'sticky back',
+    'grow back'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

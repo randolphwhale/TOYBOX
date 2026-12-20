@@ -1,0 +1,13 @@
+[qa-lock] browser.mjs: waiting for a heavy-test slot, queue position 12 (2 busy: 66040 story43-release 2026-12-19T23:22:54.235Z | 63498 boss45-browser 2026-12-19T23:19:59.403Z)
+[qa-lock] browser.mjs: got slot1 after 909 s
+file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/util/Deferred.js:57
+            this.#timeoutError = new TimeoutError(opts.message);
+                                 ^
+
+TimeoutError: Waiting for `FileChooser` failed: 100000ms exceeded
+    at new Deferred (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/util/Deferred.js:57:34)
+    at Deferred.create (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/util/Deferred.js:18:16)
+    at CdpPage.waitForFileChooser (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/cdp/Page.js:507:35)
+    at file:///workspace/Toybox/shots-review/toybox/.flight-qa-n66r5ya6/dev/qa/flight45/browser.mjs:42:41
+
+Node.js v24.22.3

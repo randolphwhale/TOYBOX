@@ -34,7 +34,7 @@ export function explicitChunk(file, kitRx) {
   const pc = PACK_CHUNK.get(n.slice(i + 1)); if (pc) return pc;
   const fr = FR_RE.exec(n); if (fr && fr[1] === 'meadow') return 'meadow';
   if (fr && !['_base', '_shared'].includes(fr[1])) return 'fr-' + fr[1];
-  if (n.endsWith('/src/play/arena.js') || n.endsWith('/src/play/pulseMesh.js')) return 'meadow'; // Shared by lazy franchise fights, imports orbital physics.
+  if (n.endsWith('/src/play/arena.js') || n.endsWith('/src/play/pulseMesh.js') || n.endsWith('/src/parts/bossPath.js') || n.endsWith('/src/parts/bossLobs.js')) return 'meadow'; // Shared by lazy franchise fights, imports orbital physics.
   if (/\/src\/play\/bundle\.js$/.test(n)) return 'play';
   const kit = kitRx.exec(n); if (kit) return 'kit-' + (kit[1] || kit[2]);
   if (/\/src\/editor\/Editor\.js$/.test(n)) return 'editor';

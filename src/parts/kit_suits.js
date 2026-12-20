@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { sensorCyl, sensor, box, cyl } from '../collision/shapes.js';
 import { Collectible, toWorld, burst, sound, playerTouches } from '../gfx/partkit.js';
 import { Mech, num, str, bool, chan } from './mech_util.js';
+import { materialRotation } from '../play/movingPose.js';
 import { consumePress, hintOnce } from '../play/Input.js';
 import { glyphText } from '../input/glyphs.js';
 import { SUITS, SUIT_IDS, suitPid, makeWire } from '../play/player/suits.js';
@@ -295,15 +296,49 @@ const metalPanel = simple('suit_metal_panel', 'Metal Panel', 'Riveted steel: Lod
   () => [box(2, 2, 0.3, [0, 0, 0], { tags: ['metal'] })],
   { tags: ['metal', 'steel', 'magnet'], create: (part, ctx) => new Tagged(part, ctx, ['metal']) });
 
+function wireCurve(L,h,sag) {
+  const pts = [];
+  for (let i = 0; i <= 24; i++) {
+    const u = i / 24;
+    pts.push(new THREE.Vector3(-L / 2 + L * u, h - sag * 4 * u * (1 - u), 0));
+  }
+  return new THREE.CatmullRomCurve3(pts);
+}
+const wireTurn = new THREE.Quaternion();
 class WireEnt extends Mech {
   constructor(part, ctx) {
     super(part, ctx);
-    const L = num(part, 'length', 12), h = num(part, 'height', 3.2), sag = num(part, 'sag', 0.4), n = 10, pts = [];
-    for (let i = 0; i <= n; i++) { const u = i / n; const lx = -L / 2 + L * u, ly = h - sag * 4 * u * (1 - u); pts.push(toWorld(this, lx, ly, 0, new THREE.Vector3())); }
-    this.wire = makeWire(pts, this); this.suitTags = ['wire']; this.live = !str(part, 'channel', '');
+    // The very same 48 chords that make the tube. A rider holds distance
+    // along this path while the owner is free to turn and translate.
+    const curve = wireCurve(num(part,'length',12), num(part,'height',3.2), num(part,'sag',.4));
+    this.nodes = curve.getSpacedPoints(48).map(pt=>pt.multiply(this.scale));
+    this.lastWirePos = this.pos.clone(); this.lastWireTurn = materialRotation(this);
+    this.wire = makeWire(this.nodes.map(pt=>pt.clone().applyQuaternion(this.lastWireTurn).add(this.pos)), this);
+    this.suitTags = ['wire']; this.live = !str(part, 'channel', ''); this.wire.dead = !this.live;
     this.glowM = this.object3D.getObjectByName('wireLine')?.material || null;
   }
+  syncWire(dt) {
+    const W=this.wire, q=materialRotation(this,wireTurn);
+    if (this.lastWirePos.equals(this.pos) && this.lastWireTurn.equals(q)) {
+      W.moving=false;
+    } else {
+      W.moving=this.wireSampled && dt>0;
+      if (W.moving) W.velocity ||= this.nodes.map(()=>new THREE.Vector3());
+      this.nodes.forEach((pt,i)=>{
+        const at=W.pts[i], v=W.moving && W.velocity[i];
+        if (v) v.copy(at);
+        at.copy(pt).applyQuaternion(q).add(this.pos);
+        if (v) {
+          v.subVectors(at,v);
+          if (v.lengthSq()>4) v.set(0,0,0); else v.divideScalar(dt);
+        }
+      });
+      this.lastWirePos.copy(this.pos); this.lastWireTurn.copy(q);
+    }
+    this.wireSampled=true;
+  }
   step(dt, ctx) {
+    this.syncWire(dt);
     const ch = str(this.part, 'channel', '');
     const on = !ch || sigOn(ctx, ch);
     this.inactiveWire = !on; this.wire.dead = !on;
@@ -321,8 +356,7 @@ const wire = simple('suit_wire', 'Power Wire', 'A humming cable between two pole
       for (const ox of [-0.25, 0.25]) { const ins = kit.cyl(0.05, 0.06, 0.14, 0x8fe0ff, 8); ins.position.set(sx * L / 2 + ox, h + 0.12, 0); g.add(ins); }
       const base = kit.cyl(0.3, 0.35, 0.12, 0x5d6673, 12); base.position.set(sx * L / 2, 0, 0); g.add(base);
     }
-    const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24; pts.push(new THREE.Vector3(-L / 2 + L * u, h - sag * 4 * u * (1 - u), 0)); }
-    const curve = new THREE.CatmullRomCurve3(pts);
+    const curve = wireCurve(L,h,sag);
     const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.05, 6, false), kit.mat(0x2a2a3a)); tube.userData.passable="ridden by Sparkplug"; g.add(tube);
     const line = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.022, 5, false), new THREE.MeshBasicMaterial({ color: 0x9ff3ff })); line.name = 'wireLine'; line.userData.passable='wire glow'; line.position.y = 0.035; g.add(line);
     return g;

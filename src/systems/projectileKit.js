@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { Actor } from '../play/Actor.js';
 import { MASK } from '../core/constants.js';
 import { getAim } from './aim.js';
+import {materialMark,updateMark} from '../play/materialMark.js';
 // W3-12 per-shot instance flags (set by the Loadout's family verbs / traits; never on the shared record):
 //   hitOverride extras pass the whole hit vocabulary through makeHit (launch, pull, stagger, guardBreak, pierceArmor, weakMul,
 //   precise, mark, status, traits, source, fabled ...); _cbSplit n (split into n shards on impact), _cbReturn (comes back like a
@@ -42,6 +43,44 @@ function targetPoint(ctx,actor,height,out){
   if(g)return g.aimPoint(actor,height,out);
   return out.copy(actor.pos).setY(actor.pos.y+height);
 }
+// Steering by lerp + normalisation never turns when a toss is exactly
+// outbound. Bank through that half-turn about local up, then close in
+// faster as the target crosses our path. A dead-vertical shot banks on X.
+const turnAxis = new THREE.Vector3();
+function pursue(shot, delta, distance, speed, rate, dt){
+  const v=shot.body.vel;
+  if(!speed||distance<1e-6)return;
+  const towards=_d.copy(delta).divideScalar(distance);
+  if(v.lengthSq()<1e-8){v.copy(towards).multiplyScalar(speed);return}
+  v.normalize();
+  // Ease into the bank to preserve the reach of an ordinary toss.
+  const dot=v.dot(towards),bank=dot<0?Math.max(.14,Math.sqrt(Math.max(0,1-dot*dot))):1;
+  const turn=Math.min(Math.PI,dt*Math.max(rate*bank,speed/distance-1.5));
+  if(dot>=-.8)shot._bankAxis=null;
+  if(dot>=Math.cos(turn)){v.copy(towards).multiplyScalar(speed);return}
+  const axis=turnAxis.crossVectors(v,towards);
+  if(dot<-.8){
+    // A chamber seam may turn "up" half way through a bank. Keep its
+    // original world plane until pursuit has an unambiguous direction.
+    const frame=shot.ctx.worldRef?.gravity?.inFrame;
+    if(shot._bankAxis){
+      axis.copy(shot._bankAxis);
+      if(frame)axis.applyQuaternion(frame.inv);
+    }else{
+      const sign=axis.y<-.0001?-1:1;
+      if(Math.abs(v.y)<.96)axis.set(0,sign,0);
+      else axis.set(1,0,0);
+      shot._bankAxis=axis.clone();
+      if(frame)shot._bankAxis.applyQuaternion(frame.q);
+    }
+    axis.addScaledVector(v,-axis.dot(v));
+    if(axis.lengthSq()<1e-8){
+      if(Math.abs(v.y)<.96)axis.set(0,1,0).addScaledVector(v,-v.y);
+      else axis.set(1,0,0).addScaledVector(v,-v.x);
+    }
+  }
+  v.applyAxisAngle(axis.normalize(),turn).multiplyScalar(speed);
+}
 export class ProjectileEntity extends Actor {
   constructor(part, ctx, rec) {
     // Instance changes must never mutate the shared weapon definition.
@@ -61,12 +100,42 @@ export class ProjectileEntity extends Actor {
     else this.body.vel.set(Math.sin(this.yaw) * rec.speed, 0, Math.cos(this.yaw) * rec.speed);
   }
   get fromPlayer() { const o = this.owner ?? this.spawner; return !!o && (o === this.ctx.player || o.isPlayer || o === 'player'); }
-  center(out = _o) { return out.set(this.pos.x, this.pos.y + this.rec.radius, this.pos.z); }
+  center(out = _o) {
+    const g=this.ctx.worldRef?.gravity;
+    if(this._lodged){
+      const m=this._lodged;
+      out.set(0,this.rec.radius,0).applyQuaternion(m.rotation).add(m.pos);
+      return g?.inFrame?out.applyQuaternion(g.inFrame.inv):out;
+    }
+    // Outside update(), trails, mods and remote detonators may query the
+    // same shot from another actor's frame, or directly in scene space.
+    if(g&&(this.gravityFrame||g.inFrame)&&this.gravityFrame!==g.inFrame)return g.aimPoint(this,this.rec.radius,out);
+    return out.set(this.pos.x, this.pos.y + this.rec.radius, this.pos.z);
+  }
+  _stick(seconds,collider){
+    this._done=false;this.stuckT=seconds;this.body.vel.set(0,0,0);
+    const support=(collider?.original||collider)?.owner;
+    if(!support?.pos||support.isActor)return;
+    const f=this.ctx.worldRef?.gravity?.inFrame;
+    const pos=f?this.pos.clone().applyQuaternion(f.q):this.pos;
+    this._lodged=materialMark(pos,f?.q||new THREE.Quaternion(),support);
+    this.towerBasis=this._lodged.rotation;
+  }
   update(dt, ctx = this.ctx) {
     if (!this.alive) return;
     const v = this.body.vel, r = this.rec;
     this.age += dt;
-    if (this.stuckT > 0) { this.stuckT -= dt; if (this.stuckT <= 0) this.destroy(); else if (this.stuckT < 0.3 && this.vis) this.vis.scale.setScalar(Math.max(0.01, this.stuckT / 0.3)); return; }
+    if(this.stuckT>0){
+      this.stuckT-=dt;
+      // A pinned shot lives on the material, even after its surrounding
+      // gravity changes. Remote detonation reads the same moved centre.
+      const m=this._lodged;
+      if(m&&(m.field.alive===false||m.field.inactive))this.stuckT=0;
+      if(this.stuckT<=0){this.destroy();return}
+      if(m)this.pos.copy(updateMark(m).pos);
+      if(this.stuckT<.3&&this.vis)this.vis.scale.setScalar(Math.max(.01,this.stuckT/.3));
+      return;
+    }
     if (this._cbPath?.length) { if (this._pathStep(dt, ctx)) return; }
     else if (r.returns || this._cbReturn) { if (this._returnStep(dt, ctx)) return; }
     else if ((this.life -= dt) <= 0) { this.impact(null, null, null, true); return; }
@@ -85,7 +154,7 @@ export class ProjectileEntity extends Actor {
         if (ow && ow !== this && !ow.isActor && ow.alive !== false && (typeof ow.onProjectileHit === 'function' || ow.hittable === true)) {
           const res = this._hitStatic(ow, hit, ctx);
           if (!this.alive || this._done) return;
-          if (res === true) { this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); this.impact(null, hit.point, hit.normal); return; }
+          if (res === true) { this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); this.impact(null, hit.point, hit.normal,false,hit.collider); return; }
           if (res === 'pass') pass = true;
         }
       }
@@ -99,7 +168,7 @@ export class ProjectileEntity extends Actor {
           this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); bounced = true;
           this.bouncesLeft--; const dn = v.dot(hit.normal); v.addScaledVector(hit.normal, -2 * dn).multiplyScalar(0.85);
           try { ctx.audio?.play('bounce', { pos: this.pos, volume: 0.4 }); } catch (e) {}
-        } else { this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); this.impact(null, hit.point, hit.normal); return; }
+        } else { this.pos.addScaledVector(_d, Math.max(0, hit.dist - r.radius)); this.impact(null, hit.point, hit.normal,false,hit.collider); return; }
       }
     }
     if (!bounced) this.pos.addScaledVector(v, dt);
@@ -156,12 +225,19 @@ export class ProjectileEntity extends Actor {
     if (!this.returning && this.age > r.life * 0.45) this.returning = true;
     if (this.returning && o?.pos) {
       const sp = Math.max(r.speed, v.length());
-      targetPoint(ctx,o,1,_t).sub(this.pos);
+      targetPoint(ctx,o,1,_t).sub(this.center(_o));
       const d = _t.length();
-      if (d < 0.9 || this.age > r.life * 2.5) { try { ctx.audio?.play('pickup', { pos: this.pos, pitch: 1.4, volume: 0.5 }); } catch (e) {} this.caught = true; if (d < 0.9) { try { this._cbCatch?.(); } catch (e) {} } this.destroy(); return true; }
+      pursue(this,_t,d,sp,6,dt);
+      // Fast recalls may cross the hand completely in a single tick.
+      const toHand=sp>0?Math.min(dt,Math.max(0,v.dot(_t)/(sp*sp))):0;
+      if (_d.copy(_t).addScaledVector(v,-toHand).lengthSq()<.81) {
+        this.pos.addScaledVector(v,toHand);
+        try { ctx.audio?.play('pickup', { pos: this.pos, pitch: 1.4, volume: 0.5 }); } catch (e) {}
+        this.caught=true;try { this._cbCatch?.(); } catch (e) {}
+        this.destroy();return true;
+      }
+      if(this.age>r.life*2.5){this.destroy();return true}
       if (this._cbRecallDrag) { for (const e of ctx.world.entitiesInRadius(this.pos, 1.2, (x) => x.isEnemy && !x.dead && x.body?.vel) || []) { e.body.vel.x = _t.x * 0.5; e.body.vel.z = _t.z * 0.5; } }
-      _t.divideScalar(d).multiplyScalar(sp);
-      v.lerp(_t, Math.min(1, dt * 6)).setLength(sp);
       this.hitSet.clear?.();
     } else v.multiplyScalar(Math.max(0, 1 - dt * 1.2));
     return false;
@@ -171,10 +247,10 @@ export class ProjectileEntity extends Actor {
     const v = this.body.vel, sp = Math.max(this.rec.speed, v.length()), tgt = this._cbPath[0];
     this.life = Math.max(this.life, 1);
     if (!tgt || tgt.dead || tgt.alive === false) { this._cbPath.shift(); if (!this._cbPath.length) { this._cbReturn = true; this.returning = true; this._cbPath = null; } return false; }
-    targetPoint(ctx,tgt,(tgt.body?.height ?? 1)*.5,_t).sub(this.pos);
+    targetPoint(ctx,tgt,(tgt.body?.height ?? 1)*.5,_t).sub(this.center(_o));
     const d = _t.length();
     if (d < 0.8) { this._cbPath.shift(); this.hitSet.delete(tgt); if (!this._cbPath.length) { this._cbReturn = true; this.returning = true; this._cbPath = null; } return false; }
-    v.lerp(_t.divideScalar(d).multiplyScalar(sp), Math.min(1, dt * 9)).setLength(sp);
+    pursue(this,_t,d,sp,9,dt);
     if (this.age > 8) { this._cbPath = null; this._cbReturn = true; this.returning = true; }
     return false;
   }
@@ -203,15 +279,42 @@ export class ProjectileEntity extends Actor {
     targetPoint(this.ctx,best,.8,_d).sub(c).normalize().multiplyScalar(sp);
     v.lerp(_d, Math.min(1, (this.homingOverride ?? this.rec.homing) * dt * 0.5)).setLength(sp);
   }
-  impact(entity, point, normal, expired = false) {
+  impact(entity, point, normal, expired = false, collider = null) {
     if (!this.alive || this._done) return; this._done = true;
     const ctx = this.ctx, r = this.rec, p = point || this.center(new THREE.Vector3());
     try { r.onImpact?.(this, { entity, point: p, normal, expired }, ctx); } catch (e) { console.error(e); }
     try { this._cbImpact?.(this, { entity, point: p, normal, expired }); } catch (e) { console.error(e); }
-    if ((this._cbSticky || this._cbDevice) && !expired && !entity && normal) { this._done = false; this.stuckT = this._cbDevice ? 0.05 : 8; this.body.vel.set(0, 0, 0); if (this._cbDevice) { try { ctx.player?.loadout?._placeDevice?.(this._cbDevice.rec, p.clone(), {}); } catch (e) {} } try { ctx.audio?.play('land', { pos: p, pitch: 1.6, volume: 0.5 }); } catch (e) {} return; }
-    if (this._cbSurface && !expired) { try { const k = this._cbSurface; if (k === 'grow') ctx.spawn?.('cb_temp_shape', { pos: [p.x, p.y - 0.1, p.z], props: { shape: 'flower', life: 10, w: 1.4, h: 0.5, d: 1.4, color: 0xff6ad5 } }); else if (k === 'slick' || k === 'sticky' || k === 'bouncy') ctx.elements?.surface?.(p.clone(), 1.6, 'paint', 8, { variant: k }); else ctx.elements?.surface?.(p.clone(), 1.6, k, 6); } catch (e) {} }
+    if ((this._cbSticky || this._cbDevice) && !expired && !entity && normal) {
+      this._stick(this._cbDevice ? .05 : 8,collider);
+      if(this._cbDevice){try{ctx.player?.loadout?._placeDevice?.(this._cbDevice.rec,p.clone(),{})}catch(e){}}
+      try{ctx.audio?.play('land',{pos:p,pitch:1.6,volume:.5})}catch(e){}
+      return;
+    }
+    if(this._cbSurface&&!expired){
+      const k=this._cbSurface;
+      if(k==='grow'){
+        const y=new THREE.Vector3(0,1,0),axis=normal||y;
+        const shape=ctx.spawn?.('cb_temp_shape',{pos:p.clone().addScaledVector(axis,-.1),
+          props:{shape:'flower',life:10,w:1.4,h:.5,d:1.4,color:0xff6ad5}});
+        if(shape){
+          const q=new THREE.Quaternion().setFromUnitVectors(y,axis),f=ctx.worldRef?.gravity?.inFrame;
+          if(f)q.premultiply(f.q);
+          const owner=(collider?.original||collider)?.owner;
+          shape.arenaMark=materialMark(shape.pos,q,owner?.pos&&!owner.isActor?owner:null);
+          shape._colTilt=q.toArray();
+          ctx.world?._refreshOwner?.(shape);
+        }
+      }else{
+        const paint=k==='slick'||k==='sticky'||k==='bouncy';
+        ctx.elements?.surface?.(p.clone(),1.6,paint?'paint':k,paint?8:6,{variant:k,hitNormal:normal,collider});
+      }
+    }
     if (this._cbSplit > 0 && !expired && this.fromPlayer) { const n = this._cbSplit; this._cbSplit = 0; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; try { const sh = ctx.combat?.fire?.('cb_shard', { from: p.clone().setY(p.y + 0.2), dir: new THREE.Vector3(Math.sin(a), 0.25, Math.cos(a)), owner: this.owner, aimed: true, damageMul: Math.max(0.4, (this.damageMul ?? 1) * 0.5) }); if (sh && entity) sh.hitSet.add(entity); } catch (e) {} } }
-    if (r.stick && !entity && !expired && normal) { this._done = false; this.stuckT = +r.stick || 2; this.body.vel.set(0, 0, 0); try { ctx.audio?.play('land', { pos: p, pitch: 1.8, volume: 0.4 }); ctx.particles?.burst('dust', p, { count: 3, size: 0.3 }); } catch (e) {} return; }
+    if (r.stick && !entity && !expired && normal) {
+      this._stick(+r.stick||2,collider);
+      try{ctx.audio?.play('land',{pos:p,pitch:1.8,volume:.4});ctx.particles?.burst('dust',p,{count:3,size:.3})}catch(e){}
+      return;
+    }
     if (r.splash > 0 && !expired) { try { ctx.combat?.explode?.(p, r.splash * (this._cbBlast || 1), { ...r.hit, ...(this.hitOverride || {}), damage: r.hit.damage * (this.damageMul ?? 1), kind: r.hit.kind === 'shot' ? 'explosion' : r.hit.kind, from: this.owner ?? this, owner: this.owner }); } catch (e) { console.error(e); } }
     try { ctx.particles?.burst(expired ? 'poof' : 'sparkle', p, { count: expired ? 3 : 6, size: 0.6, color: r.color }); } catch (e) {}
     this.destroy();

@@ -1,0 +1,66 @@
+{"name":"gear_gallery_prism moon","count":12,"angle":2.0872819,"axisGap":1.1235141,"miss":12,"grave":6,"ok":false}
+{"name":"gear_gallery_prism column","count":12,"angle":1.5707963,"axisGap":0.9192388,"miss":12,"grave":12,"ok":false}
+{"name":"gear_gallery_prism down","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"gear_gallery_prism right","angle":1.5707963,"shift":0,"gap":0.8485281,"reward":true,"collected":true,"ok":false}
+{"name":"gear_gallery_prism up","angle":3.1415927,"shift":0,"gap":1.2,"reward":true,"collected":true,"ok":false}
+{"name":"gear_gallery_prism front","angle":1.5707963,"shift":0,"gap":0.8485281,"reward":true,"collected":true,"ok":false}
+{"name":"heart moon","count":12,"angle":2.0872819,"axisGap":0.9506658,"miss":9,"grave":6,"ok":false}
+{"name":"heart column","count":12,"angle":1.5707963,"axisGap":0.7778175,"miss":12,"grave":12,"ok":false}
+{"name":"heart down","angle":0,"shift":0,"gap":0,"reward":true,"collected":true,"ok":true}
+{"name":"heart right","angle":1.5707963,"shift":0,"gap":0.7071068,"reward":true,"collected":true,"ok":false}
+{"name":"heart up","angle":3.1415927,"shift":0,"gap":1,"reward":true,"collected":true,"ok":false}
+{"name":"heart front","angle":1.5707963,"shift":0,"gap":0.7071068,"reward":true,"collected":true,"ok":false}
+{"name":"drop down","born":0,"angle":0,"shift":0,"height":0.16,"locked":true,"received":true,"ok":true}
+{"name":"drop right","born":1.5707963,"angle":1.5707963,"shift":0,"height":0.1,"locked":true,"received":true,"ok":false}
+{"name":"drop up","born":3.1415927,"angle":3.1415927,"shift":0,"height":0.04,"locked":true,"received":true,"ok":false}
+{"name":"drop front","born":1.5707963,"angle":1.5707963,"shift":0,"height":0.1,"locked":true,"received":true,"ok":false}
+{"cases":16,"failed":["gear_gallery_prism moon","gear_gallery_prism column","gear_gallery_prism right","gear_gallery_prism up","gear_gallery_prism front","heart moon","heart column","heart right","heart up","heart front","drop right","drop up","drop front"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'gear_gallery_prism moon',
++   'gear_gallery_prism column',
++   'gear_gallery_prism right',
++   'gear_gallery_prism up',
++   'gear_gallery_prism front',
++   'heart moon',
++   'heart column',
++   'heart right',
++   'heart up',
++   'heart front',
++   'drop right',
++   'drop up',
++   'drop front'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/pickups.mjs:75:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'gear_gallery_prism moon',
+    'gear_gallery_prism column',
+    'gear_gallery_prism right',
+    'gear_gallery_prism up',
+    'gear_gallery_prism front',
+    'heart moon',
+    'heart column',
+    'heart right',
+    'heart up',
+    'heart front',
+    'drop right',
+    'drop up',
+    'drop front'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

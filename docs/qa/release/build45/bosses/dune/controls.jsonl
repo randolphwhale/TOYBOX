@@ -1,0 +1,58 @@
+{"id":"dune_sphinx_of_riddles","shape":"moon","name":"roar grounded","hits":[64],"issues":[],"vertical":8.198,"outward":11.893}
+{"id":"dune_sphinx_of_riddles","shape":"moon","name":"roar jump","hits":[],"issues":[],"vertical":2.815,"outward":0}
+{"id":"dune_sphinx_of_riddles","shape":"moon","name":"far side roar","hits":[],"issues":[],"range":50.265}
+{"id":"dune_pharaoh_solstice","shape":"moon","name":"beam unarmed","hits":[29],"issues":[],"origin":0,"rays":1,"broken":false}
+{"id":"dune_pharaoh_solstice","shape":"moon","name":"beam away","hits":[],"issues":[],"origin":0,"rays":2,"broken":false}
+{"id":"dune_pharaoh_solstice","shape":"moon","name":"beam face","hits":[],"issues":[],"origin":0,"rays":2,"broken":true}
+{"id":"dune_pharaoh_solstice","shape":"moon","name":"intervening dancer active","hits":[],"issues":[],"dancer":6}
+{"id":"dune_pharaoh_solstice","shape":"moon","name":"intervening dancer hidden","hits":[29],"issues":[],"dancer":0}
+{"id":"dune_pharaoh_solstice","shape":"moon","name":"eclipse recast","hits":[],"issues":[],"dark":false}
+{"id":"dune_pharaoh_solstice","shape":"moon","name":"interrupted flares","hits":[],"issues":[],"count":14}
+{"id":"dune_pharaoh_solstice","shape":"moon","name":"dismiss dancers","hits":[],"issues":[],"retained":true,"left":0}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"head rebound released","hits":[],"issues":[],"velocity":13.374,"height":6.12,"peak":9.962}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"head rebound held","hits":[],"issues":[],"velocity":16.1,"height":6.12}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"stomp grounded","hits":[133],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"stomp jump","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"stomp interrupt","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"sweep grounded","hits":[114],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"sweep jump","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"sweep interrupt","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"glare grounded","hits":[124],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"glare jump","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"glare interrupt","hits":[],"issues":[]}
+{"id":"dune_dune_leviathan","shape":"moon","name":"spout grounded","hits":[107],"issues":[],"drift":0}
+{"id":"dune_dune_leviathan","shape":"moon","name":"spout jump","hits":[],"issues":[],"drift":0}
+{"id":"dune_dune_leviathan","shape":"moon","name":"spout interrupt","hits":[],"issues":[],"drift":0}
+{"id":"dune_dune_leviathan","shape":"moon","name":"turning sand","hits":[],"issues":[],"travel":2.789,"drift":0}
+{"id":"dune_dune_leviathan","shape":"moon","name":"interrupt breach","hits":[],"issues":[]}
+{"id":"dune_dune_leviathan","shape":"moon","name":"queue distinct drains","hits":[],"issues":[],"states":[[1,3,3],[2,3,2],[3,3,1]]}
+{"id":"dune_dune_leviathan","shape":"moon","name":"repeated channel","hits":[270],"issues":[],"unique":1,"retry":true}
+{"id":"dune_sphinx_of_riddles","shape":"column","name":"roar grounded","hits":[64],"issues":[],"vertical":8.198,"outward":11.893}
+{"id":"dune_sphinx_of_riddles","shape":"column","name":"roar jump","hits":[],"issues":[],"vertical":3.085,"outward":0.001}
+{"id":"dune_sphinx_of_riddles","shape":"column","name":"far side roar","hits":[],"issues":[],"range":50.265}
+{"id":"dune_pharaoh_solstice","shape":"column","name":"beam unarmed","hits":[29],"issues":[],"origin":0,"rays":1,"broken":false}
+{"id":"dune_pharaoh_solstice","shape":"column","name":"beam away","hits":[],"issues":[],"origin":0,"rays":2,"broken":false}
+{"id":"dune_pharaoh_solstice","shape":"column","name":"beam face","hits":[],"issues":[],"origin":0,"rays":2,"broken":true}
+{"id":"dune_pharaoh_solstice","shape":"column","name":"intervening dancer active","hits":[],"issues":[],"dancer":6}
+{"id":"dune_pharaoh_solstice","shape":"column","name":"intervening dancer hidden","hits":[29],"issues":[],"dancer":0}
+{"id":"dune_pharaoh_solstice","shape":"column","name":"eclipse recast","hits":[],"issues":[],"dark":false}
+{"id":"dune_pharaoh_solstice","shape":"column","name":"interrupted flares","hits":[],"issues":[],"count":14}
+{"id":"dune_pharaoh_solstice","shape":"column","name":"dismiss dancers","hits":[],"issues":[],"retained":true,"left":0}
+{"id":"dune_sundial_sentinel","shape":"column","name":"head rebound released","hits":[],"issues":[],"velocity":13.374,"height":6.12,"peak":9.889}
+{"id":"dune_sundial_sentinel","shape":"column","name":"head rebound held","hits":[],"issues":[],"velocity":16.1,"height":6.12}
+{"id":"dune_sundial_sentinel","shape":"column","name":"stomp grounded","hits":[134],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"column","name":"stomp jump","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"column","name":"stomp interrupt","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"column","name":"sweep grounded","hits":[114],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"column","name":"sweep jump","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"column","name":"sweep interrupt","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"column","name":"glare grounded","hits":[124],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"column","name":"glare jump","hits":[],"issues":[]}
+{"id":"dune_sundial_sentinel","shape":"column","name":"glare interrupt","hits":[],"issues":[]}
+{"id":"dune_dune_leviathan","shape":"column","name":"spout grounded","hits":[107],"issues":[],"drift":0}
+{"id":"dune_dune_leviathan","shape":"column","name":"spout jump","hits":[],"issues":[],"drift":0}
+{"id":"dune_dune_leviathan","shape":"column","name":"spout interrupt","hits":[],"issues":[],"drift":0}
+{"id":"dune_dune_leviathan","shape":"column","name":"turning sand","hits":[],"issues":[],"travel":2.789,"drift":0}
+{"id":"dune_dune_leviathan","shape":"column","name":"interrupt breach","hits":[],"issues":[]}
+{"id":"dune_dune_leviathan","shape":"column","name":"queue distinct drains","hits":[],"issues":[],"states":[[1,3,3],[2,3,2],[3,3,1]]}
+{"id":"dune_dune_leviathan","shape":"column","name":"repeated channel","hits":[270],"issues":[],"unique":1,"retry":true}

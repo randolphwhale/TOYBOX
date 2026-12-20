@@ -1,0 +1,57 @@
+{"name":"down 20Hz","calls":1,"at":1.9,"gap":2.0741678,"peak":17.5457366,"bend":8.7558451,"mesh":0.48,"moved":0,"ok":false}
+{"name":"down 60Hz","calls":1,"at":1.9416667,"gap":0.8847733,"peak":18.0591115,"bend":4.1265146,"mesh":0.12,"moved":5.2038819,"ok":false}
+{"name":"down 120Hz","calls":0,"at":0,"gap":99,"peak":58.3830052,"bend":0.32,"mesh":0.12,"moved":0,"ok":false}
+{"name":"right 20Hz","calls":1,"at":1.9,"gap":1.5497208,"peak":17.5457366,"bend":8.7558451,"mesh":1.509437,"moved":0,"ok":false}
+{"name":"right 60Hz","calls":1,"at":1.9416667,"gap":0.8847733,"peak":18.0354681,"bend":3.6874577,"mesh":0.3773592,"moved":5.2038819,"ok":false}
+{"name":"right 120Hz","calls":0,"at":0,"gap":99,"peak":58.3830052,"bend":0.32,"mesh":0.3773592,"moved":0,"ok":false}
+{"name":"front 20Hz","calls":0,"at":0,"gap":99,"peak":58.3882345,"bend":0,"mesh":1.509437,"moved":0,"ok":false}
+{"name":"front 60Hz","calls":1,"at":1.9416667,"gap":0.8847733,"peak":18.3541129,"bend":3.9674865,"mesh":0.3773592,"moved":5.2038819,"ok":false}
+{"name":"front 120Hz","calls":0,"at":0,"gap":99,"peak":58.7021282,"bend":0,"mesh":0.3773592,"moved":0,"ok":false}
+{"name":"native","calls":1,"at":1.975,"gap":1.0522249,"peak":17.9031156,"bend":8.2148435,"mesh":0.12,"moved":0,"ok":false}
+{"name":"waypoint","calls":0,"at":0,"gap":99,"peak":9.3912763,"bend":6.4081116,"mesh":0.12,"moved":0,"marked":0.2494475,"ok":false}
+{"name":"fast","calls":0,"at":0,"gap":99,"peak":469.1111944,"bend":203.3742542,"mesh":0.12,"moved":0,"ok":false}
+{"name":"rolling deck","calls":0,"at":0,"gap":99,"peak":12.8759323,"bend":8.4588014,"mesh":0.5096273,"moved":15.338933,"ok":false}
+{"cases":13,"failed":["down 20Hz","down 60Hz","down 120Hz","right 20Hz","right 60Hz","right 120Hz","front 20Hz","front 60Hz","front 120Hz","native","waypoint","fast","rolling deck"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'down 20Hz',
++   'down 60Hz',
++   'down 120Hz',
++   'right 20Hz',
++   'right 60Hz',
++   'right 120Hz',
++   'front 20Hz',
++   'front 60Hz',
++   'front 120Hz',
++   'native',
++   'waypoint',
++   'fast',
++   'rolling deck'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-8jqgatu9/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-8jqgatu9/dev/qa/flight45/returners.mjs:64:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'down 20Hz',    'down 60Hz',
+    'down 120Hz',   'right 20Hz',
+    'right 60Hz',   'right 120Hz',
+    'front 20Hz',   'front 60Hz',
+    'front 120Hz',  'native',
+    'waypoint',     'fast',
+    'rolling deck'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

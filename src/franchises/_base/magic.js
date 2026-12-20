@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { defineSpell, defineProjectile, defineProp } from '../../systems/api.js';
 import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { Entity } from '../../play/Entity.js';
+import { materialMark, updateMark } from '../../play/materialMark.js';
 import { FRANCHISES, MASK } from '../../core/constants.js';
 import { box, sensorCyl } from '../../collision/shapes.js';
 import { makeGoalPart, makePinPart } from '../../systems/sports.js';
@@ -18,9 +19,10 @@ import { makeGoalPart, makePinPart } from '../../systems/sports.js';
 const G = {};
 const sharedGeo = (name, make) => { let g = G[name]; if (!g) { g = make(); g.userData.shared = true; G[name] = g; } return g; };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion();
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), IDENTITY = new THREE.Quaternion();
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const chest = (p, out = V()) => out.set(p.pos.x, p.pos.y + 1.0 * (p.scale || 1), p.pos.z);
+const actorPoint = (e, h, out) => e.ctx?.worldRef?.gravity?.aimPoint(e, h, out) || out.copy(e.pos).addScaledVector(UP, h);
+const chest = (p, out = V()) => actorPoint(p, p.scale || 1, out);
 const say = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
 const isPl = (o) => !!o && (o.isPlayer || o.isPlayerController);
 
@@ -30,7 +32,7 @@ export function isFoe(e) {
   return !!(e.isEnemy || e.def?.category === 'enemies');
 }
 const foesNear = (ctx, pos, r) => ctx.world?.entitiesInRadius?.(pos, r, isFoe) || [];
-const centerOf = (e, out = V()) => out.set(e.pos.x, e.pos.y + (e.body?.height ?? 1) * 0.5, e.pos.z);
+const centerOf = (e, out = V()) => actorPoint(e, (e.body?.height ?? 1) * 0.5, out);
 
 // soft auto-aim: aiming = camera ray; enemy under reticle; nearest foe within 35 deg of facing (25 m); else facing
 function castDir(p, ctx, aim, out = V()) {
@@ -47,11 +49,28 @@ function castDir(p, ctx, aim, out = V()) {
 }
 const faceDir = (p, d) => { if (Math.abs(d.x) + Math.abs(d.z) > 1e-3) p.yaw = Math.atan2(d.x, d.z); };
 
-// temporary visual in the world, removed after dur (seconds, real time) via ctx.spells.effect
-function tempVis(ctx, obj, dur, step) {
+// Spells simulate in the caster's frame, while their meshes live in the
+// scene. Keep a trail in its launch frame. Only worn effects follow turns.
+function orientEffect(ctx, group, follow) {
+  const frame = ctx.worldRef?.gravity?.inFrame;
+  if (frame) group.quaternion.copy(frame.q); else group.quaternion.identity();
+  if (follow && ctx.player?._laneOffset) group.position.copy(ctx.player._laneOffset);
+  else group.position.set(0, 0, 0);
+}
+function tempVis(ctx, obj, dur, step, follow = false) {
   const root = ctx.root || ctx.scene; if (!root) return null;
-  root.add(obj);
-  return ctx.spells?.effect?.({ dur, step: (dt, k, e) => step?.(obj, k, dt, e), end: () => { obj.parent?.remove(obj); obj.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); } }) || (setTimeout(() => obj.parent?.remove(obj), dur * 1000), null);
+  const holder = new THREE.Group(); holder.add(obj);
+  orientEffect(ctx, holder, follow);
+  step?.(obj, 0, 0);
+  root.add(holder);
+  const end = () => {
+    holder.parent?.remove(holder);
+    obj.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); });
+  };
+  return ctx.spells?.effect?.({ dur, step: (dt, k, e) => {
+    if (follow) orientEffect(ctx, holder, true);
+    step?.(obj, k, dt, e);
+  }, end }) || (setTimeout(end, dur * 1000), null);
 }
 // jagged bolt between points (cylinder segments, shared geometry)
 function boltMesh(ctx, a, b, color = 0x9fe8ff, width = 0.07) {
@@ -85,6 +104,7 @@ function release(e) {
   const s = e?._suspended; if (!s) return;
   if (s.own) e.update = s.prev; else delete e.update;
   e._suspended = null; e.frozen = false; if (!e.dead) e.contactDamage = s.cd;
+  s.end?.();
 }
 
 // ------------------------------------------------------------------ hidden helper entities
@@ -116,7 +136,11 @@ class MagicBolt extends Entity {
       if (e) freezeFoe(ctx, e, 3.5 + lv * 1.5);
       else if (lv >= 2) { // ice patch platform where it hits
         const g = ctx.world?.groundAt?.(point.x, point.z, point.y + 0.5, 3);
-        if (g) ctx.spawn?.('magic_ice_block', { pos: [point.x, g.y - 0.6, point.z], props: { w: 1.6, h: 0.75, d: 1.6, life: 4 } });
+        if (g) {
+          const ice = ctx.spawn?.('magic_ice_block', { pos: [point.x, g.y - 0.6, point.z], props: { w: 1.6, h: 0.75, d: 1.6, life: 4 } });
+          const owner = (g.collider?.original || g.collider)?.owner;
+          if (ice) ice.bind(ctx.worldRef?.gravity?.inFrame?.q, owner?.pos && !owner.isActor ? owner : null);
+        }
       }
     } else if (this.kind === 'bubble') {
       burst(ctx, 'bubble', point, { count: 16 }); sound(ctx, 'bounce', { pos: point, pitch: 1.6 });
@@ -130,31 +154,75 @@ function freezeFoe(ctx, e, dur) {
   if (e.isBoss) dur = Math.min(dur, 1.8);
   if (!suspend(e, dur)) return false;
   const r = (e.body?.radius ?? 0.5) * 1.25 + 0.15, h = (e.body?.height ?? 1) + 0.25;
-  const blk = ctx.spawn?.('magic_ice_block', { pos: [e.pos.x, e.pos.y - 0.05, e.pos.z], props: { w: r * 2, h, d: r * 2, life: dur } });
-  if (blk) blk.victim = e;
+  const blk = ctx.spawn?.('magic_ice_block', { pos: actorPoint(e, -0.05, V()), props: { w: r * 2, h, d: r * 2, life: dur } });
+  if (blk) {
+    blk.victim = e; blk.trap = e._suspended;
+    blk.bind(e.gravityFrame?.q);
+  }
   return true;
 }
 function bubbleFoe(ctx, e, dur, lv) {
+  if (e._suspended) return;
   const vis = ctx.kit.mesh(sharedGeo('bubble', () => new THREE.SphereGeometry(1, 18, 12)), 0xbfefff, { transparent: true, opacity: 0.4, emissive: 0x2a6f8f });
-  const r = (e.body?.radius ?? 0.5) + 0.35, base = e.pos.y; vis.scale.setScalar(Math.max(r, (e.body?.height ?? 1) * 0.6));
+  const r = (e.body?.radius ?? 0.5) + 0.35; vis.scale.setScalar(Math.max(r, (e.body?.height ?? 1) * 0.6));
+  function pose() {
+    centerOf(e, vis.position);
+    const frame = ctx.worldRef?.gravity?.inFrame;
+    if (frame) vis.position.applyQuaternion(frame.q);
+  }
+  pose();
   const root = ctx.root; root?.add(vis);
+  let lift = 0;
   suspend(e, dur, (en, dt, s) => {
-    const k = 1 - s.t / dur; en.pos.y = base + Math.min(2.6, k * 4); vis.position.set(en.pos.x, en.pos.y + (en.body?.height ?? 1) * 0.5, en.pos.z); vis.rotation.y += dt;
-    if (s.t <= dt * 1.5) { vis.parent?.remove(vis); burst(ctx, 'bubble', vis.position.clone(), { count: 20 }); sound(ctx, 'bounce', { pos: en.pos, pitch: 2 }); ctx.combat?.hitstop?.(0.04); try { en.onHit?.({ kind: 'magic', damage: lv, from: ctx.player, dir: V(0, -1, 0), pos: en.pos.clone() }, ctx); } catch (err) {} }
+    // A turn changes the victim's entire coordinate system. Add this
+    // step's rise in the new up instead of retaining the old floor height.
+    const next = Math.min(2.6, (1 - s.t / dur) * 4);
+    en.pos.y += next - lift; lift = next;
+    pose(); vis.rotation.y += dt;
+    if (s.t <= 0 && !en.dead) {
+      burst(ctx, 'bubble', centerOf(en), { count: 20 }); sound(ctx, 'bounce', { pos: en.pos, pitch: 2 });
+      ctx.combat?.hitstop?.(0.04);
+      en.onHit?.({ kind: 'magic', damage: lv, from: ctx.player, dir: V(0, -1, 0), pos: en.pos.clone() }, ctx);
+    }
   });
-  vis.position.set(e.pos.x, e.pos.y + (e.body?.height ?? 1) * 0.5, e.pos.z);
+  const off = ctx.events?.on?.('entityRemoved', actor => { if (actor === e) release(e); });
+  e._suspended.end = () => { off?.(); vis.parent?.remove(vis); };
 }
 
 class IceBlock extends Entity {
   constructor(part, ctx) { super(part, ctx); this.life = +part.props?.life || 4; this.t = 0; this.victim = null; this.vis = this.object3D.getObjectByName('ice'); if (this.vis) this.vis.scale.setScalar(0.2); }
+  bind(rotation, support) {
+    if (!rotation && !support) return;
+    const m = this.arenaMark = materialMark(this.pos, rotation || new THREE.Quaternion(), support);
+    this._colTilt = m.rotation.toArray();
+    this.ctx.world?._refreshOwner?.(this);
+  }
   update(dt, ctx) {
     this.t += dt;
+    if (this.victim) {
+      const v = this.victim, rotation = v.gravityFrame?.q;
+      actorPoint(v, -0.05, this.pos);
+      if (rotation) {
+        if (!this.arenaMark) this.bind(rotation);
+        else if (this.arenaMark.rotation.angleTo(rotation) > 1e-7) {
+          this.arenaMark.rotation.copy(rotation); this._colTilt = rotation.toArray();
+        }
+      } else if (this.arenaMark) {
+        this._colTilt = this.arenaMark = null; this.object3D.quaternion.identity();
+      }
+    } else if (this.arenaMark) {
+      const m = updateMark(this.arenaMark);
+      this.pos.copy(m.pos);
+      if (this.markTurn !== m.turn) { this.markTurn = m.turn; this._colTilt = m.rotation.toArray(); }
+    }
     if (this.vis) { const k = Math.min(1, this.t / 0.15); this.vis.scale.setScalar(0.2 + 0.8 * k); const end = this.life - this.t; if (end < 0.8) this.vis.position.x = Math.sin(this.t * 60) * 0.03; }
     if (this.t >= this.life || (this.victim && this.victim.alive === false)) {
-      const c = this.pos.clone(); c.y += 0.6; burst(ctx, 'ice', c, { count: 18 }); burst(ctx, 'debris', c, { count: 6, color: 0xcff6ff }); sound(ctx, 'break', { pos: c, pitch: 1.4 });
-      if (this.victim) release(this.victim); this.destroy();
+      const c = V(0, 0.6, 0); if (this.arenaMark) c.applyQuaternion(this.arenaMark.rotation); c.add(this.pos);
+      burst(ctx, 'ice', c, { count: 18 }); burst(ctx, 'debris', c, { count: 6, color: 0xcff6ff }); sound(ctx, 'break', { pos: c, pitch: 1.4 });
+      this.dispose(); this.destroy();
     }
   }
+  dispose() { if (this.victim && this.victim._suspended === this.trap) release(this.victim); }
   onHit(hit) { if (hit?.kind === 'fire' || hit?.kind === 'explosion') { this.t = this.life; } }
 }
 
@@ -167,26 +235,37 @@ class HelperSprite extends Entity {
   update(dt, ctx) {
     this.t += dt; this.life -= dt; if (this.cd > 0) this.cd -= dt;
     const p = ctx.player; if (!p?.pos || this.life <= 0) return this.vanish();
+    // Summons update in scene coordinates. Stay upright over the caster,
+    // including while the player transitions to a different support.
+    const frame = p.gravityFrame;
+    this.towerBasis = frame?.q || IDENTITY;
     if (this.wing) this.wing.rotation.z = Math.sin(this.t * 30) * 0.5;
     if (this.target && !isFoe(this.target)) this.target = null;
     if (!this.target && this.cd <= 0) { let bd = 12 * 12; for (const e of foesNear(ctx, p.pos, 12)) { const d = e.pos.distanceToSquared(this.pos); if (d < bd) { bd = d; this.target = e; } } }
     const ang = this.t * 2.2 + (this.part.props?.slot || 0) * Math.PI;
     if (this.target && this.cd <= 0) { centerOf(this.target, _a); }
-    else _a.set(p.pos.x + Math.cos(ang) * 1.4, p.pos.y + 1.9 + Math.sin(this.t * 3) * 0.2, p.pos.z + Math.sin(ang) * 1.4);
+    else _a.set(Math.cos(ang) * 1.4, 1.9 + Math.sin(this.t * 3) * 0.2, Math.sin(ang) * 1.4).applyQuaternion(this.towerBasis).add(p.pos);
     _b.copy(_a).sub(this.pos); const d = _b.length();
     const speed = this.target && this.cd <= 0 ? 16 : Math.min(14, 3 + d * 4);
     if (d > 1e-3) this.pos.addScaledVector(_b, Math.min(1, (speed * dt) / d));
-    if (Math.abs(_b.x) + Math.abs(_b.z) > 0.05) this.yaw = Math.atan2(_b.x, _b.z);
+    const bearing = _c.copy(_b).applyQuaternion(frame?.inv || IDENTITY);
+    if (Math.abs(bearing.x) + Math.abs(bearing.z) > 0.05) this.yaw = Math.atan2(bearing.x, bearing.z);
     if (this.target && this.cd <= 0 && d < 0.8) {
       const e = this.target; this.cd = 0.9; this.target = null;
-      try { e.onHit?.({ kind: 'magic', damage: 1, from: p, dir: _b.clone().setY(0).normalize(), pos: e.pos.clone() }, ctx); } catch (err) {}
+      try { e.onHit?.({ kind: 'magic', damage: 1, from: p, dir: bearing.clone().setY(0).normalize().applyQuaternion(this.towerBasis), pos: e.pos.clone() }, ctx); } catch (err) {}
       burst(ctx, 'star', this.pos.clone(), { count: 6 }); burst(ctx, 'magic', this.pos.clone(), { count: 8, color: 0xffe36b }); sound(ctx, 'zap', { pos: this.pos, pitch: 1.6 });
-      this.pos.y += 1.2;
+      this.pos.add(_a.set(0, 1.2, 0).applyQuaternion(this.towerBasis));
     }
     if (((this.t * 10) | 0) % 3 === 0) burst(ctx, 'sparkle', this.pos.clone(), { count: 1, size: 0.3, speed: 0.2, color: 0xffe36b });
-    if (Math.abs(this.pos.x - p.pos.x) + Math.abs(this.pos.z - p.pos.z) > 40) this.pos.set(p.pos.x, p.pos.y + 2, p.pos.z);
+    if (this.pos.distanceToSquared(p.pos) > 40 * 40) this.pos.set(0, 2, 0).applyQuaternion(this.towerBasis).add(p.pos);
   }
-  vanish() { if (this._v) return; this._v = true; burst(this.ctx, 'poof', this.pos.clone(), { count: 8 }); try { if (this.ctx.spells) this.ctx.spells.summons = Math.max(0, (this.ctx.spells.summons | 0) - 1); } catch (e) {} this.destroy(); }
+  vanish() { if (!this.alive) return; burst(this.ctx, 'poof', this.pos.clone(), { count: 8 }); this.destroy(); }
+  dispose() {
+    if (this._v) return;
+    this._v = true;
+    const s = this.ctx.spells;
+    if (s) s.summons = Math.max(0, (s.summons | 0) - 1);
+  }
 }
 
 const hiddenDefs = [
@@ -308,7 +387,7 @@ const spells = [
       g.heal(lv >= 3 ? 2 : 1); sound(ctx, 'heal', { pos: p.pos }); sound(ctx, 'oneup', { pos: p.pos, volume: 0.5 });
       const c = chest(p); burst(ctx, 'sparkle', c, { count: 18, color: 0x6cf08a }); burst(ctx, 'ring', c, { color: 0x6cf08a, size: 1.6 });
       const h = ctx.kit.heart(0.4, 0xff5a8a); h.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-      tempVis(ctx, h, 0.9, (o, k) => { o.position.set(p.pos.x, p.pos.y + 2 + k * 1.2, p.pos.z); o.rotation.y = k * 8; o.scale.setScalar(k < 0.2 ? k * 5 : 1 - Math.max(0, k - 0.7) * 3.3); });
+      tempVis(ctx, h, 0.9, (o, k) => { o.position.set(p.pos.x, p.pos.y + 2 + k * 1.2, p.pos.z); o.rotation.y = k * 8; o.scale.setScalar(k < 0.2 ? k * 5 : 1 - Math.max(0, k - 0.7) * 3.3); }, true);
       return true;
     } }),
   defineSpell({ id: 'shield_bubble', label: 'Shield Bubble', color: 0x7fd8ff, glyph: '\u{1F6E1}', mana: 40, cooldown: 6, tags: ['shield', 'support'], buildMesh: icon.bubble,
@@ -332,15 +411,18 @@ const spells = [
         return prev.call(this, n, o);
       };
       p.hurt = shieldHurt; ctx.spells.shield = st;
-      const eff = ctx.spells.effect({ dur: 15, tag: 'shield', step: (dt, k) => {
+      const holder = new THREE.Group(); holder.add(bub);
+      const step = (dt, k) => {
+        orientEffect(ctx, holder, true);
         bub.position.set(p.pos.x, p.pos.y + 0.95 * (p.scale || 1), p.pos.z); rim.rotation.z += dt * 2; bub.rotation.y += dt;
         const pulse = 1 + Math.sin(ctx.time * 6) * 0.03 + (st.hits < hits0 ? 0.06 : 0); bub.scale.setScalar(pulse * (k > 0.85 && Math.sin(ctx.time * 30) > 0 ? 0.9 : 1));
         bub.visible = !p.dead;
-      }, end: () => {
-        bub.parent?.remove(bub); if (p.hurt === shieldHurt) { if (own) p.hurt = prev; else delete p.hurt; } if (ctx.spells.shield === st) ctx.spells.shield = null;
+      };
+      const eff = ctx.spells.effect({ dur: 15, tag: 'shield', step, end: () => {
+        holder.parent?.remove(holder); if (p.hurt === shieldHurt) { if (own) p.hurt = prev; else delete p.hurt; } if (ctx.spells.shield === st) ctx.spells.shield = null;
         burst(ctx, 'bubble', chest(p), { count: 18 }); sound(ctx, 'bounce', { pos: p.pos, pitch: 1.8 });
       } });
-      st.eff = eff; (ctx.root || ctx.scene).add(bub); sound(ctx, 'powerup', { pos: p.pos, pitch: 1.3 });
+      st.eff = eff; step(0, 0); (ctx.root || ctx.scene).add(holder); sound(ctx, 'powerup', { pos: p.pos, pitch: 1.3 });
       return true;
     } }),
   defineSpell({ id: 'blink', label: 'Blink', color: 0xc58cff, glyph: '⇨', mana: 20, cooldown: 1.2, tags: ['teleport', 'movement'], buildMesh: icon.ring,
@@ -446,8 +528,9 @@ const spells = [
       const n = lv >= 3 ? 2 : 1; let ok = false;
       for (let i = 0; i < n; i++) {
         if ((ctx.spells.summons | 0) >= 6) break;
-        const e = ctx.spawn?.('magic_helper_sprite', { pos: [p.pos.x + (i ? -1 : 1), p.pos.y + 2, p.pos.z], props: { life: 14 + lv * 4, slot: i } });
-        if (e) { ok = true; burst(ctx, 'sparkle', e.pos.clone(), { count: 14, color: 0xffe36b }); burst(ctx, 'ring', e.pos.clone(), { color: 0xffe36b, size: 1 }); }
+        const pos = V(p.pos.x + (i ? -1 : 1), p.pos.y + 2, p.pos.z);
+        const e = ctx.spawn?.('magic_helper_sprite', { pos, props: { life: 14 + lv * 4, slot: i } });
+        if (e) { e.towerBasis = p.gravityFrame?.q || IDENTITY; ok = true; burst(ctx, 'sparkle', pos, { count: 14, color: 0xffe36b }); burst(ctx, 'ring', pos, { color: 0xffe36b, size: 1 }); }
       }
       if (!ok) say(ctx, 'Too many helpers already!'); else sound(ctx, 'powerup', { pos: p.pos, pitch: 1.6 });
       return ok;
@@ -458,10 +541,15 @@ const spells = [
       const d = castDir(p, ctx, aim); let c;
       if ((p.aiming || ctx.aim?.active) && aim?.point) c = aim.point.clone(); else { const tgt = foesNear(ctx, p.pos, 14)[0]; c = tgt ? tgt.pos.clone() : p.pos.clone().addScaledVector(V(d.x, 0, d.z).normalize(), 6); }
       const r = 3.5 + lv * 0.8, dur = 2.5; let acc = 0;
+      // Keep the shower where the cast landed, even as the caster moves.
+      const gravity = ctx.worldRef?.gravity, launch = gravity?.inFrame?.q || IDENTITY;
       ctx.spells.effect({ dur, step: (dt) => {
         acc += dt * (8 + lv * 3);
         while (acc >= 1) { acc -= 1; const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r; const from = V(c.x + Math.cos(a) * rr + 1.5, c.y + 13, c.z + Math.sin(a) * rr);
-          const e = ctx.combat?.fire?.('magic_star_drop', { from, dir: V(-0.12, -1, 0), owner: p }); if (e) e.fromPlayerShot = true; }
+          const inv = gravity?.inFrame?.inv || IDENTITY;
+          from.applyQuaternion(launch).applyQuaternion(inv);
+          const dir = V(-0.12, -1, 0).applyQuaternion(launch).applyQuaternion(inv);
+          const e = ctx.combat?.fire?.('magic_star_drop', { from, dir, owner: p, aimed: true }); if (e) e.fromPlayerShot = true; }
       } });
       burst(ctx, 'ring', c.clone().setY(c.y + 0.1), { color: 0xffe14a, size: r }); sound(ctx, 'star', { pos: c }); sound(ctx, 'whistle', { pos: c, volume: 0.4 });
       return true;
@@ -486,10 +574,19 @@ const spells = [
       const dur = 4 + lv * 2, range = 12 + lv * 2;
       ctx.spells.effect({ dur, tag: 'magnet', step: (dt, k, e) => {
         e.data.t = (e.data.t || 0) + dt;
+        const g = ctx.worldRef?.gravity, frame = g?.inFrame;
         for (const c of ctx.world?.entitiesInRadius?.(p.pos, range, (x) => typeof x.collect === 'function' && !x.collected && x.part?.type !== 'goal_star' && !x._gone) || []) {
-          _b.set(p.pos.x - c.pos.x, p.pos.y + 0.6 - c.pos.y, p.pos.z - c.pos.z); const dd = _b.length(); if (dd < 0.05) continue;
+          // Respect locked and display-only stands. A collectible can stay
+          // in scene coordinates while the caster and actors run locally.
+          if (c.canCollect && !c.canCollect(ctx)) continue;
+          const scene = frame && !g.localVectors.has(c.pos);
+          actorPoint(p, .6, _b);
+          if (scene) _b.applyQuaternion(frame.q);
+          _b.sub(c.pos); const dd = _b.length(); if (dd < 0.05) continue;
           c.pos.addScaledVector(_b, Math.min(1, (14 * dt) / dd)); try { c.setPose?.(c.pos, c.yaw); } catch (err) {}
-          if (dd < 1.0) { try { c.collect(ctx); } catch (err) {} }
+          // Scene collectibles handle their own touch on the next substep,
+          // including visual feedback, in their own frame.
+          if (dd < 1.0 && !(scene && c.isCollectible)) { try { c.collect(ctx); } catch (err) {} }
         }
         if (e.data.t > 0.15) { e.data.t = 0; burst(ctx, 'magic', chest(p), { count: 2, color: 0xff6b6b, speed: 2 }); }
       } });

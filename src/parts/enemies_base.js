@@ -7,6 +7,9 @@
 // plr() (and toPlayer / turnToPlayer / playerDY ...) target this.getTarget() (Actor): ctx.targetProvider for enemies
 // (pal treat lures, stealth, team hostility) else the player; null when there is no live target.
 import * as THREE from 'three';
+import {sceneHeight} from '../play/actorFrame.js';
+import { releaseMeshes, releaseOnce } from '../play/releaseMeshes.js';
+import { surfaceContact } from '../play/surfaceMoon.js';
 import { Actor, damageMult, KNOCK, knockLift, knockStun } from '../play/Actor.js';
 import { box as boxCol } from '../collision/shapes.js';
 import { ensureRig } from './enemies_models.js';
@@ -104,15 +107,30 @@ export class EnemyBase extends Actor {
   ledgeAhead(dist = 0.8) {
     const w = this.ctx.world; if (!w?.groundAt || !this.body.grounded) return false;
     const r = this.body.radius + dist;
-    try { const g = w.groundAt(this.pos.x + Math.sin(this.yaw) * r, this.pos.z + Math.cos(this.yaw) * r, this.pos.y + 0.6, 1.1); return !g; } catch (e) { return false; }
+    try {
+      const x = this.pos.x + Math.sin(this.yaw) * r, z = this.pos.z + Math.cos(this.yaw) * r;
+      if (w.groundAt(x, z, this.pos.y + 0.6, 1.1)) return false;
+      // A fitted field uses a small local sphere for collision. A large
+      // creature's probe can leave that sphere while the ground continues.
+      // Only consult the underlying surface from its own deck. A bridge
+      // above the field must still have real edges.
+      const frame = this.gravityFrame, field = frame?.orbit?.field;
+      if (field?._surface && this.body.groundCollider?.owner === field) {
+        const at = new THREE.Vector3(x, this.pos.y, z).applyQuaternion(frame.q);
+        const probe = surfaceContact(field, at, field._surface.shell?.enabled);
+        if (probe && probe.distance >= -0.6 && probe.distance <= 0.5 &&
+          probe.normal.applyQuaternion(frame.inv).y > 0.55) return false;
+      }
+      return true;
+    } catch (e) { return false; }
   }
-  // wall hit this step? returns a horizontal normal or null
+  // A caller in think sees the last completed movement. A caller in
+  // afterPhysics sees this step. A fresh walking order is not evidence
+  // that the actor tried to move and got stuck.
   wallHit(dt) {
     const wn = this.body.wallNormal;
     if (wn && (Math.abs(wn.x) + Math.abs(wn.z)) > 0.3) return _v.set(wn.x, 0, wn.z).normalize();
-    const v = this.body.vel; const sp = Math.hypot(v.x, v.z); if (sp < 0.5 || dt <= 0) return null;
-    const moved = Math.hypot(this.pos.x - this.prevPos.x, this.pos.z - this.prevPos.z);
-    if (moved < sp * dt * 0.2) return _v.set(-v.x, 0, -v.z).normalize();
+    if (dt > 0 && (this._blockedX || this._blockedZ)) return _v.set(-this._blockedX, 0, -this._blockedZ).normalize();
     return null;
   }
   sfx(name, o = {}) { try { this.ctx.audio?.play?.(name, { pos: this.pos, ...o }); } catch (e) {} }
@@ -129,7 +147,7 @@ export class EnemyBase extends Actor {
   poke(v) { this.sqV += v; } // kick the squash spring (negative = squash)
   showAlert(t = 0.7) { if (this.rig.alert) { this.alertT = t; this.rig.alert.visible = true; } }
   addFx(obj) { (this.ctx.root || this.ctx.scene)?.add(obj); this.extras.push(obj); return obj; }
-  removeFx(obj) { obj.parent?.remove(obj); const i = this.extras.indexOf(obj); if (i >= 0) this.extras.splice(i, 1); disposeTree(obj); }
+  removeFx(obj) { obj.parent?.remove(obj); const i = this.extras.indexOf(obj); if (i >= 0) this.extras.splice(i, 1); disposeTree(obj, this._releaseSeen); }
   setOpacity(a) { for (const r of this._mats) { r.m.transparent = r.tr || a < 1; r.m.opacity = r.op * a; r.m.depthWrite = a >= 1 ? true : r.m.depthWrite; } }
   // radial blast: hits other actors and the player
   // re-entrancy guard (W5): two mines / bomb enemies in each other's radius used to blow each other up recursively
@@ -182,12 +200,23 @@ export class EnemyBase extends Actor {
     const beh = this.behavior;
     if (this.knockT > 0 && !beh?.kinematic) { this.knockT -= dt; this.stopH(dt, 14); } else if (this._dozing(dt, ctx)) this.stopH(dt, 20); else if (!(beh && beh.update(dt, ctx))) this.think(dt, ctx);
     const kin = !!this.behavior?.kinematic;
-    if (!this.dying && !this.noPhysics && !kin) { this.physicsStep(dt, ctx); this.followPlatform(dt); }
+    this._blockedX = this._blockedZ = 0;
+    if (!this.dying && !this.noPhysics && !kin) {
+      const { x, z } = this.pos, { x: vx, z: vz } = this.body.vel;
+      this.physicsStep(dt, ctx);
+      // Compare displacement to the velocity requested for this movement,
+      // before collision resolution could cancel it or the AI could turn.
+      const speed2 = vx * vx + vz * vz;
+      if (speed2 >= 0.25 && (this.pos.x - x) ** 2 + (this.pos.z - z) ** 2 < 0.04 * speed2 * dt * dt) {
+        this._blockedX = vx; this._blockedZ = vz;
+      }
+      this.followPlatform(dt);
+    }
     if (!this.dying) { if (!kin) this.afterPhysics(dt, ctx); this.behavior?.afterPhysics?.(dt); }
     if (!this.dying) this.animate(dt, ctx);
     this.updateVisualFx(dt);
     const killY = ctx.level?.settings?.killY ?? -30;
-    if (!this.dying && this.pos.y < killY) { this.dying = null; this.finishDeath(); }
+    if (!this.dying && sceneHeight(ctx,this.pos) < killY) { this.dying = null; this.finishDeath(); }
   }
   // W3 Clockwork Sky: part.props.activeAt / def.activeAt / this.activeAt = 'night' | 'day' => the enemy dozes (stands still,
   // little Zzz puffs) outside its time of day (ctx.clock.night; no clock => the sky decides). Checked every 0.5 s.
@@ -225,7 +254,18 @@ export class EnemyBase extends Actor {
     if (amt > 0 || this._glowOn) {
       this._glowOn = amt > 0;
       const col = fl > 0 ? this.flashColor : this.glowColor;
-      for (const r of this._mats) if (r.e && r.m.emissive) r.m.emissive.copy(r.e).lerp(_c.copy(col), Math.min(1, amt) * 0.85);
+      for (const r of this._mats) if (r.e && r.m.emissive) {
+        // A full-strength white telegraph flattened the entire boss into
+        // one silhouette. Keep eyes, joints and dark armour readable. A
+        // bright lens can already have its own emissive multiplier.
+        let tint = .85;
+        if (this.isBoss && fl > 0 && r.m.color) {
+          const c = r.m.color;
+          const brightness = Math.sqrt(.213*c.r + .715*c.g + .072*c.b);
+          tint = (.09 + .36*brightness) / Math.max(1, r.m.emissiveIntensity || 1);
+        }
+        r.m.emissive.copy(r.e).lerp(_c.copy(col), Math.min(1, amt) * tint);
+      }
     }
     if (this.rig.alert) {
       if (this.alertT > 0) { this.alertT -= dt; const a = this.rig.alert; const p = Math.min(1, (0.7 - this.alertT) * 8 + 0.2); a.scale.setScalar(Math.max(0.01, p * (1 + Math.sin(this.t * 30) * 0.05))); }
@@ -343,6 +383,7 @@ export class EnemyBase extends Actor {
       const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
       this._iceShell = new THREE.Mesh(g, m || new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0.45 }));
       this._iceShell.userData.noClone = true;
+      if (!m) this._iceShell.userData.ownMat = true;
     }
     const sc = this.scale, sh = this._iceShell; sh.scale.set((r * 2.15) / (sc.x || 1), (h * 1.08) / (sc.y || 1), (r * 2.15) / (sc.z || 1)); sh.visible = true;
     if (!sh.parent) this.object3D.add(sh);
@@ -407,9 +448,12 @@ export class EnemyBase extends Actor {
     this.behavior?.dispose?.(); this.behavior = null;
     if (this._iceCol) { try { this.ctx.world.removeCollider(this._iceCol); } catch (e) {} this._iceCol = null; }
     for (const o of [...this.extras]) this.removeFx(o);
-    for (const r of this._mats) r.m.dispose?.();
-    if (this._iceShell) { this._iceShell.geometry.dispose(); this._iceShell.parent?.remove(this._iceShell); }
-    this.object3D.traverse((o) => { if (o.isMesh && !o.geometry?.userData?.shared) o.geometry?.dispose?.(); });
+    const seen = this._releaseSeen ?? new Set();
+    if (this._iceShell) { disposeTree(this._iceShell, seen); this._iceShell.parent?.remove(this._iceShell); }
+    // Initial materials are per-actor copies. An attack can also attach
+    // explicitly owned materials after the actor has been constructed.
+    for (const r of this._mats) releaseOnce(r.m, seen);
+    disposeTree(this.object3D, seen);
   }
 }
 
@@ -422,5 +466,5 @@ export function styleFor(kind) {
   }
 }
 const INSTANT = new Set(['stomp', 'pound', 'dive', 'head', 'star', 'shell', 'crush', 'explosion']);
-export function disposeTree(o) { o.traverse?.((m) => { if (m.isMesh) { if (!m.geometry?.userData?.shared) m.geometry?.dispose?.(); if (m.userData.ownMat) m.material?.dispose?.(); } }); }
+export function disposeTree(root, seen) { releaseMeshes(root, seen, true); }
 export { wrapAngle, angleApproach };

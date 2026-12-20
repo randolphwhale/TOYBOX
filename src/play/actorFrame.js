@@ -1,6 +1,18 @@
 // World renders in scene space. Gravity.run temporarily expresses a subset
 // of positions in the active simulation frame. Directions have no translation
 // and do not participate in the position set. Never rotate a stored vector here.
+import {Vector3} from 'three';
+const worldPoint=new Vector3();
+
+// The fall limit is always measured in scene Y. During a controller step
+// only registered vectors use that controller's local coordinates. Pass
+// the actual position (or home anchor), not a copy or a new offset.
+export function sceneHeight(ctx,pos){
+  const g=ctx.worldRef?.gravity;
+  if(g?.inFrame&&g.localVectors?.has(pos))return worldPoint.copy(pos).applyQuaternion(g.inFrame.q).y;
+  return pos.y;
+}
+
 export function bodyPoint(ctx,actor,height,out) {
   const g=ctx.worldRef?.gravity;
   if (g && (g.inFrame || actor.gravityFrame)) return g.aimPoint(actor,height,out);

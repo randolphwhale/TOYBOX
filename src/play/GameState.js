@@ -165,7 +165,16 @@ export class GameState {
     this.finished = true;
     if (this.host) this.host.finished = true;
     this._sound('win');
-    try { const p = this.ctx?.player?.pos; if (p) this.ctx.particles.burst('confetti', p.clone().setY(p.y + 1.5), { count: 60 }); } catch (e) {}
+    try {
+      const p = this.ctx?.player, g = this.ctx?.worldRef?.gravity;
+      if (p?.pos) {
+        // A goal on a ceiling can finish either from scene space (sensor)
+        // or from a simulated local frame (e.g. a moving reward).
+        const at = g?.aimPoint?.(p, 1.5, new THREE.Vector3()) ?? p.pos.clone().setY(p.pos.y + 1.5);
+        const frame = p.gravityFrame?.q ?? (g?.inFrame ? new THREE.Quaternion() : undefined);
+        this.ctx.particles.burst('confetti', at, { count: 60, frame, worldFrame: frame });
+      }
+    } catch (e) {}
     this._emit('win', { time: this.time, coins: this.coins, stars: this.stars, score: this.score.get('player'), rival: this.score.get('rival') });
     return true;
   }

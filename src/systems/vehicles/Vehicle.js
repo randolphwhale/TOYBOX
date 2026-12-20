@@ -16,6 +16,7 @@ const independentAxes = new Set(['kart','bike','buggy','boat','sub','tank','sled
 // named nodes animate if present: wheel* (spin X), steer* (yaw with the steering), rotor (spin Y), prop (spin Z), turret (camera yaw),
 // flame / thrust (throttle glow), legL / legR / legFL / legFR / legBL / legBR (walk cycle), sail (wind), lamp (headlamp).
 import * as THREE from 'three';
+import {sceneHeight} from '../../play/actorFrame.js';
 import { Actor } from '../../play/Actor.js';
 import { clamp, damp, approach, wrapAngle } from '../../core/math.js';
 import { getClass } from './registry.js';
@@ -359,7 +360,7 @@ export class VehicleEntity extends Actor {
   }
   _respawnCheck() {
     const ky = this.ctx.world?.killY ?? this.ctx.killY ?? -30;
-    if (this.pos.y < Math.min(this.home.y - 40, ky - 2) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) {
+    if (sceneHeight(this.ctx,this.pos) < Math.min(sceneHeight(this.ctx,this.home) - 40, ky - 2) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) {
       const p = this.ctx.player; if (p && p.mounted === this && this.isCraft) { /* fliers keep the rider */ }
       if (this.respawnMode === 'never') { this._wreck(); return; }
       this.resetHome();

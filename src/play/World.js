@@ -86,6 +86,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 import { ensureGarage } from '../systems/garage.js';
 import * as THREE from 'three';
 import { CollisionWorld } from '../collision/CollisionWorld.js';
+import { releaseMeshes } from './releaseMeshes.js';
 import { Entity } from './Entity.js';
 import { GameState, installSimServices } from './GameState.js';
 import { createBlobShadows } from '../gfx/particles.js';
@@ -296,7 +297,8 @@ export class World {
   }
   _disposeBatch() {
     if (this._templates) {
-      for (const obj of this._templates.values()) obj.traverse(m=>m.geometry?.dispose());
+      for (const g of this._templateShapes || []) g.dispose();
+      this._templateShapes?.clear();
       this._templates.clear();
     }
     if (this._actorBatch) { try { this._actorBatch.dispose(); } catch (e) {} this._actorBatch = null; }
@@ -334,8 +336,19 @@ export class World {
       try { r.sys.update(h); } catch (err) { if (!r.errd) { r.errd = true; console.error('[system ' + r.name + ']', err); } }
     }
   }
+  _frameSystem(r,dt) {
+    try { r.sys.frameUpdate(dt); } catch (err) { if (!r.ferrd) { r.ferrd = true; console.error('[system ' + r.name + ' frame]', err); } }
+  }
   _frameSystems(dt) {
-    for (const ph of PHASES) { const a = this._sys[ph]; for (let i = 0; i < a.length; i++) { const r = a[i]; if (typeof r.sys.frameUpdate !== 'function') continue; try { r.sys.frameUpdate(dt); } catch (err) { if (!r.ferrd) { r.ferrd = true; console.error('[system ' + r.name + ' frame]', err); } } } }
+    let water;
+    for(const ph of PHASES)for(const r of this._sys[ph]){
+      if(typeof r.sys.frameUpdate!=='function')continue;
+      // Water physics still runs at its usual substep. Its visual pass
+      // must sample the final lens, after any projected camera poses.
+      if(r.sys===this.ctx.water)water=r;
+      else this._frameSystem(r,dt);
+    }
+    return water;
   }
 
   // ------------------------------------------------------------------ ctx
@@ -530,10 +543,11 @@ export class World {
     o.position.copy(e.pos);
     // Three.js converts Euler angles to a quaternion even on a repeated write.
     if(e.towerBasis){o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(e.towerBasis)}
+    else if(e._pickupPose){o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(e._pickupPose.root);e._oriented=true}
     else if(e.arenaMark)o.quaternion.fromArray(e._colTilt);
     else if(e.carriedBy ? e.carriedBy.gravityFrame : e.gravityFrame){
       const frame = e.carriedBy ? e.carriedBy.gravityFrame : e.gravityFrame;
-      o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(frame.q);e._oriented=true;
+      o.rotation.set(0,e.yaw,0);o.quaternion.premultiply(e._deviceAlignment||frame.q);e._oriented=true;
     }else if(e._oriented){o.rotation.set(0,e.yaw,0);e._oriented=false}
     else if(o.rotation.y !== e.yaw)o.rotation.y = e.yaw;
     const s = e.scale, v = e.visScale;
@@ -570,13 +584,20 @@ export class World {
     if (this._inSubstep) this._despawnQ.push(e); else { this._remove(e); this._prune([e]); }
   }
   _remove(e) {
+    // Tearing down an owner can also despawn its children from the same
+    // restart snapshot. Give each entity one teardown and share the set
+    // between its disposal hook and the fallback geometry traversal.
+    if (e._worldRemoved) return;
+    e._worldRemoved = true;
+    e._releaseSeen = new Set();
     e.alive = false;
     if (e._batched && this._batch) { try { this._batch.unbatch(e); } catch (err) {} }
     try { e.dispose?.(); } catch (err) { console.error('[dispose ' + e.part?.type + ']', err); }
     try { e._disposeFlash?.(); } catch (err) {}
     for (const c of [...(e.colliders || [])]) this.col.remove(c);
     const o = e.object3D;
-    if (o) { o.parent?.remove(o); o.traverse?.((m) => { if ((m.isMesh || m.isLine || m.isPoints) && !m.geometry?.userData?.shared && !m.userData?.sharedGeo) m.geometry?.dispose?.(); }); }
+    if (o) { o.parent?.remove(o); releaseMeshes(o, e._releaseSeen); }
+    e._releaseSeen = null;
     e._releasePassage?.();
     if (e.id && this.byId.get(e.id) === e) this.byId.delete(e.id);
     if (e._registered) this.events.emit('entityRemoved', e);
@@ -802,10 +823,11 @@ export class World {
     const eyes=this.ctx.firstPerson?.prepare(dt,cameraInput);
     if (eyes) this.camera.rig?.resetStats?.();
     else try { if(p?.gravityFrame&&(!this.ctx.kits?.view?.kind||this.ctx.kits.view.kind==='free'))this.gravity.run(p,()=>this.camera.update(dt,cameraInput));else this.camera.update(dt, cameraInput); } catch (e) { console.error(e); }
-    this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
+    const water=this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
     if(!eyes)this.gravity?.camera(dt);
     this.ctx.kits?.view?.afterCamera?.();
     this.pipes?.frame();
+    if(water)this._frameSystem(water,dt);
     // These meshes are siblings of the player, so sample them only after
     // the final scene-space pose, view correction and camera are known.
     if (dt>0) p?.model?.finishTrails?.(p,!!eyes);
@@ -1331,7 +1353,7 @@ export class World {
     if (this._ownInput && this._ownInput !== this.input) { try { this._ownInput.dispose?.(); } catch (e) {} }
     this._ownInput = null;
     this.col.clear();
-    this.root.traverse((m) => { if ((m.isMesh || m.isLine || m.isPoints) && !m.geometry?.userData?.shared && !m.userData?.sharedGeo) m.geometry?.dispose?.(); });
+    releaseMeshes(this.root);
     this.root.parent?.remove(this.root);
     this.root.clear();
     this.events.clear();

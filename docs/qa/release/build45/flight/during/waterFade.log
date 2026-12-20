@@ -1,0 +1,44 @@
+{"name":"down deep","jump":0,"speed":0,"depth":1.1137326,"offset":0,"shown":true,"full":1,"tint":0.9999998,"ok":true}
+{"name":"down line","jump":0,"speed":0,"depth":-0.0862674,"offset":0,"shown":true,"full":0,"tint":1,"ok":true}
+{"name":"down dry","jump":0,"speed":0,"depth":-1.8862674,"offset":0,"shown":false,"full":1,"tint":0,"ok":true}
+{"name":"down surface controls","turned":0.5566667,"input":0,"moving":true,"error":0,"sub":"surface","ok":true}
+{"name":"down under controls","turned":0.5566667,"input":0,"moving":true,"error":0,"sub":"under","ok":true}
+{"name":"right deep","jump":0,"speed":0,"depth":1.2244205,"offset":0,"shown":true,"full":1,"tint":0.9999998,"ok":true}
+{"name":"right line","jump":0,"speed":0,"depth":0.0244205,"offset":0,"shown":true,"full":0,"tint":1,"ok":true}
+{"name":"right dry","jump":0,"speed":0,"depth":-1.7755795,"offset":0,"shown":false,"full":1,"tint":0.0002005,"ok":true}
+{"name":"right surface controls","turned":0.5566667,"input":0,"moving":true,"error":0,"sub":"surface","ok":true}
+{"name":"right under controls","turned":0.5566667,"input":0,"moving":true,"error":0,"sub":"under","ok":true}
+{"name":"up deep","jump":0,"speed":0,"depth":1.2744205,"offset":0,"shown":true,"full":1,"tint":0.9999998,"ok":true}
+{"name":"up line","jump":0,"speed":0,"depth":0.0744205,"offset":0,"shown":true,"full":0,"tint":1,"ok":true}
+{"name":"up dry","jump":0,"speed":0,"depth":-1.7255795,"offset":0,"shown":true,"full":1,"tint":0.0010895,"ok":false}
+{"name":"up surface controls","turned":0.5566667,"input":0,"moving":true,"error":0,"sub":"surface","ok":true}
+{"name":"up under controls","turned":0.5566667,"input":0,"moving":true,"error":0,"sub":"under","ok":true}
+{"name":"left deep","jump":0,"speed":0,"depth":1.2244205,"offset":0,"shown":true,"full":1,"tint":0.9999998,"ok":true}
+{"name":"left line","jump":0,"speed":0,"depth":0.0244205,"offset":0,"shown":true,"full":0,"tint":1,"ok":true}
+{"name":"left dry","jump":0,"speed":0,"depth":-1.7755795,"offset":0,"shown":false,"full":1,"tint":0.0002005,"ok":true}
+{"name":"left surface controls","turned":0.5566667,"input":0,"moving":true,"error":0,"sub":"surface","ok":true}
+{"name":"left under controls","turned":0.5566667,"input":0,"moving":true,"error":0,"sub":"under","ok":true}
+{"cases":20,"failed":["up dry"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'up dry'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/waterView.mjs:47:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'up dry' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

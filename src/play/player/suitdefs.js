@@ -3,10 +3,12 @@
 // Names, creatures and items are original.
 import {iceSurface} from '../../gfx/ice.js';
 import * as THREE from 'three';
-import { defineSuit, hasTag, isWet, suitSettings, closestOnWire, wireAt, SUITS, SUIT_IDS } from './suits.js';
+import { defineSuit, hasTag, isWet, suitSettings, closestOnWire, wireAt, suitPoint, lash, SUITS, SUIT_IDS } from './suits.js';
 import { SUIT_STATES, CLIMB_STATES, GLIDE_FROM } from './states.js';
 import { MASK } from '../../core/constants.js';
 import { clamp, approach, angleApproach } from '../../core/math.js';
+import { materialRotation } from '../movingPose.js';
+import { remember, returnTo } from '../rewind.js';
 
 // W4-INT: ids defined before this module (franchise suits loaded early) are not built-ins.
 const _PRE_IDS = new Set(SUIT_IDS);
@@ -121,6 +123,11 @@ defineSuit({
 });
 
 // ======================================================================= 2 Gecko
+const reachableItem = (p,e) => typeof e.collect === 'function' && !e.collected && (!e.canCollect || e.canCollect(p.ctx));
+function grabItem(p,e) {
+  const gravity = p.ctx.worldRef?.gravity;
+  if (gravity) gravity.collectPickup(e); else e.collect(p.ctx);
+}
 const geckoGrip = (p) => (c) => !!c && !hasTag(c, 'ice') && !c.flags?.slick && !c.flags?.hazard && !c.flags?.oneWay && !(p.ctx.weather?.wet) && !c.owner?.isActor;
 defineSuit({
   id: 'gecko', label: 'Gecko', color: 0x3ccf8e, accent: 0xff9a3c, P: 1, tags: ['cling'],
@@ -135,8 +142,8 @@ defineSuit({
       const e = d.snapTarget;
       if (e && d.snapT <= 0.19) {
         d.snapTarget = null;
-        if (e.alive !== false && !e.dead && !e.collected && e.pos.distanceTo(p.pos) < 6) {
-          if (typeof e.collect === 'function') e.collect(p.ctx);
+        if (e.alive !== false && !e.inactive && !e.dead && !e.collected && suitPoint(p,e,0,_a).distanceTo(p.pos) < 6) {
+          if (typeof e.collect === 'function') grabItem(p,e);
           else p._hitConfirm(e, { kind:'tongue', damage:1, from:p, dir:_b.copy(p.forward).negate(), pos:p.pos.clone(), knock:-6, source:{suit:'gecko'} }, t);
         }
       }
@@ -161,14 +168,14 @@ defineSuit({
   action(p, input, t) {
     const d = p.suit.data;
     if (d.snapT > 0) return true;
-    const e = p.suitPick(5, 0.7, (e) => (typeof e.collect === 'function' && !e.collected) || (e.isEnemy && !e.isBoss && (e.body?.height ?? 1) < 1.8));
+    const e = p.suitPick(5, 0.7, (e) => reachableItem(p,e) || (e.isEnemy && !e.isBoss && (e.body?.height ?? 1) < 1.8));
     const start = _b.copy(p.pos).addScaledVector(UP, 1.32 * p.scale);
-    const tip = e ? _a.set(e.pos.x, e.pos.y + (e.centerY ?? 0.5), e.pos.z) : _a.copy(start).addScaledVector(p.forward, 5);
+    const tip = e ? suitPoint(p,e,e.centerY ?? .5,_a) : _a.copy(start).addScaledVector(p.forward, 5);
     const dir = _c.subVectors(tip, start), len = dir.length();
     const wall = len > 0.05 && ray(p, start, dir.normalize(), len - 0.05);
     d.snapTarget = wall ? null : e;
     d.snapT = 0.29;
-    p.model?.lash?.(wall?.point || tip, 0xff6f91, d.snapT);
+    lash(p, wall?.point || tip, 0xff6f91, d.snapT);
     p._audio('whoosh', { pitch: 2.2, volume: 0.5 });
     return true;
   },
@@ -422,7 +429,11 @@ export function freezeUnder(p) {
   const water = p.ctx.world?.waterAt?.(_a.set(p.pos.x, p.pos.y - 0.2, p.pos.z), 0.8); if (!water || water.mode === 'blob') return false;
   const sy = water.surfaceY ?? water.y ?? water.top ?? water.maxY; if (!Number.isFinite(sy)) return false;
   if (p.pos.y - sy > 0.7 || p.pos.y - sy < -0.35) return false;
-  for (const q of p.suitPropsOf('rime_disc')) if (Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 0.9 && Math.abs(q.pos.y - sy) < 0.3) return false;
+  for (const q of p.suitPropsOf('rime_disc')) {
+    const foot = _b.copy(q.pos), frame = p.ctx.worldRef?.gravity?.inFrame;
+    if (frame) foot.applyQuaternion(frame.inv);
+    if (Math.hypot(foot.x - p.pos.x, foot.z - p.pos.z) < 0.9 && Math.abs(foot.y - sy) < 0.3) return false;
+  }
   const geo = new THREE.CylinderGeometry(1.15, 1.0, 0.22, 20); geo.translate(0, -0.11, 0);
   const g = new THREE.Group(); const m = new THREE.Mesh(geo, mat(p, 0xcff4ff, iceSurface(0.88))); m.receiveShadow = true; g.add(m);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.06, 6, 20), glowMat(p, 0xffffff, 0.8)); rim.rotation.x = Math.PI / 2; rim.position.y = -0.02; g.add(rim);
@@ -460,13 +471,15 @@ defineSuit({
     const top = Math.max(e.pos.y + 3, (e.colliders?.[0]?.maxY) || e.pos.y + 6), h = Math.min(14, top - e.pos.y);
     const geo = new THREE.CylinderGeometry(0.7, 0.85, h, 10); geo.translate(0, h / 2, 0);
     const m = new THREE.Mesh(geo, mat(p, 0xbfeeff, iceSurface(0.85)));
-    p.suitProp({ type: 'rime_pillar', tags: ['ice'], pos: _b.set(e.pos.x, e.pos.y, e.pos.z), life: 6, mesh: m, colliders: [{ shape: 'cyl', radius: 0.8, h, flags: { solid: true, climb: 'pole', ice: true } }] });
+    p.suitProp({ type: 'rime_pillar', tags: ['ice'], pos: suitPoint(p,e,0,_b), life: 6, mesh: m, colliders: [{ shape: 'cyl', radius: 0.8, h, flags: { solid: true, climb: 'pole', ice: true } }] });
     p._move_('freezeFalls'); return true;
   },
 });
 
 // ======================================================================= 9 Sparkplug
-function wiresNear(p, r) { try { return p.ctx.world?.entitiesInRadius?.(p.pos, r, (e) => e && e.wire && e.alive !== false && !e.inactive) || []; } catch (e) { return []; } }
+// The authored cable may span 60 m, with its origin halfway between
+// posts. Narrow to the nearest chord before accepting a touch or arc.
+function wiresNear(p, r) { try { return p.ctx.world?.entitiesInRadius?.(p.pos, r + 36, (e) => e?.wire && !e.wire.dead && e.alive !== false && !e.inactive) || []; } catch (e) { return []; } }
 function grabWire(p, e, s, dirSign) {
   const d = p.suit.data; d.wire = e.wire; d.ws = s; d.wd = dirSign; d.wireEnt = e;
   p.setState('spark'); p._audio('zap', { pitch: 1.6 }); p._burst('sparkle', chest(p), { count: 12, color: 0x9ff3ff }); p.model?.squash?.(0.7); p._move_('sparkRide');
@@ -483,7 +496,6 @@ defineSuit({
     if (p.state === 'spark' || d.wireCd > 0 || isWet(p) || BUSY.has(p.state) || CLIMB_STATES.has(p.state)) return false;
     const c = chest(p, _a), H = p.height || 1.6;
     for (const e of wiresNear(p, 10)) {
-      if (e.wire.dead) continue;
       // the wire may touch anywhere along the body: test feet, chest and head
       let r = closestOnWire(e.wire, c, _b);
       for (const hy of [0.25, H - 0.2]) { if (r.d <= 0.6) break; const q = closestOnWire(e.wire, _d.set(p.pos.x, p.pos.y + hy, p.pos.z), _b); if (q.d < r.d) r = q; }
@@ -505,12 +517,12 @@ defineSuit({
     let best = null, bs = 0, bd = 5.2;
     for (const e of wiresNear(p, 12)) { if (e === d.wireEnt && p.state === 'spark') continue; const r = closestOnWire(e.wire, c, _b); if (r.d < bd && r.d > 0.3) { bd = r.d; best = e; bs = r.s; } }
     if (best) {
-      p.model?.lash?.(wireAt(best.wire, bs, _c, _d).clone(), 0x9ff3ff, 0.18);
-      wireAt(best.wire, bs, _c, _d); const v = p.vel.x * _d.x + p.vel.z * _d.z;
+      lash(p, wireAt(best.wire, bs, _c, _d), 0x9ff3ff, 0.18);
+      const v = p.vel.dot(_d);
       grabWire(p, best, bs, Math.abs(v) > 0.5 ? Math.sign(v) : (d.wd || 1)); p._move_('arcHop'); return true;
     }
     const foe = p.suitPick(5, 0.6, (e) => e.isActor);
-    if (foe) { p.model?.lash?.(_c.set(foe.pos.x, foe.pos.y + 0.6, foe.pos.z).clone(), 0xfff27a, 0.18); p._hitConfirm(foe, { kind: 'shock', element: 'shock', damage: 1, from: p, dir: p.forward.clone(), pos: p.pos.clone(), status: { id: 'stun', t: 2 } }, t); return true; }
+    if (foe) { lash(p, suitPoint(p,foe,.6,_c), 0xfff27a, 0.18); p._hitConfirm(foe, { kind: 'shock', element: 'shock', damage: 1, from: p, dir: p.forward.clone(), pos: p.pos.clone(), status: { id: 'stun', t: 2 } }, t); return true; }
     if (p.state === 'spark') return true;
     p._burst('sparkle', chest(p), { count: 6, color: 0x9ff3ff }); p._audio('zap', { pitch: 2, volume: 0.3 });
     return true;
@@ -546,14 +558,14 @@ defineSuit({
     if (d.pol === 'red') {
       // attract: metal crates to us, else us to the nearest metal surface in view
       const crate = p.suitPick(8, 0.6, (e) => (e.isProp || e.carryable) && (hasTag({ owner: e, flags: {} }, 'metal') || e.metal));
-      if (crate) { const v = _a.copy(chest(p)).sub(crate.pos); const L = v.length(); if (crate.body?.vel) crate.body.vel.copy(v.multiplyScalar(Math.min(14, L * 2.2) / (L || 1))).setY(4); p.model?.lash?.(crate.pos.clone(), 0xff5a5a, 0.2); flip(); return true; }
+      if (crate) { const point = suitPoint(p,crate,0,_b), v = _a.copy(chest(p)).sub(point); const L = v.length(); if (crate.body?.vel) crate.body.vel.copy(v.multiplyScalar(Math.min(14, L * 2.2) / (L || 1))).setY(4); lash(p, point, 0xff5a5a, 0.2); flip(); return true; }
       const cy = camYaw(p), dirs = [[Math.sin(cy), 0.35, Math.cos(cy)], [Math.sin(p.yaw), 0.2, Math.cos(p.yaw)], [0, 1, 0], [Math.sin(cy), 0, Math.cos(cy)]];
       for (const dv of dirs) {
         const dir = _b.set(dv[0], dv[1], dv[2]).normalize(), h = ray(p, chest(p, _a), dir, 8);
         if (h && isMetal(h.collider)) {
           const v = _c.copy(h.point).sub(chest(p, _a)); const L = v.length() || 1;
           p.launch(v.multiplyScalar(Math.min(20, 8 + L * 2) / L), { lockMs: 220 }); d.zipT = 0.9;
-          p.model?.lash?.(h.point.clone(), 0xff5a5a, 0.25); flip(); p._move_('magnetPull'); return true;
+          lash(p, h.point, 0xff5a5a, 0.25); flip(); p._move_('magnetPull'); return true;
         }
       }
       p._burst('sparkle', chest(p), { count: 6, color: 0xff6a6a }); flip(); return true;
@@ -742,15 +754,22 @@ defineSuit({
 });
 
 // ======================================================================= 15 Lasher
-export function findLatch(p) {
+export function findLatch(p, holder = null) {
   const c = chest(p, _a), f = p.forward, R = 9;
   // hook points (parts flagged hook) first, best ahead and above
-  let list = []; try { list = p.ctx.world?.entitiesInRadius?.(c, R, (e) => e && (e.hookPoint || e.suitTags?.includes?.('hook')) && e.alive !== false && !e.inactive) || []; } catch (e) { list = []; }
+  // Search posts wide enough to admit the 2.6 m offset of a tilted ring.
+  // The actual latch point still has to pass the full 9 m reach check.
+  let list = []; try { list = p.ctx.world?.entitiesInRadius?.(c, R+2.6, (e) => e && (e.hookPoint || e.suitTags?.includes?.('hook')) && e.alive !== false && !e.inactive) || []; } catch (e) { list = []; }
   let best = null, bs = -Infinity;
+  const frame = p.ctx.worldRef?.gravity?.inFrame;
+  if (holder) holder.hook = null;
   for (const e of list) {
-    const hp = typeof e.hookPoint === 'function' ? e.hookPoint(_b) : e.hookPoint?.isVector3 ? _b.copy(e.hookPoint) : _b.set(e.pos.x, e.pos.y + 2, e.pos.z);
+    const live = typeof e.hookPoint === 'function';
+    const hp = live ? _b.copy(e.hookPoint(_b)) : e.hookPoint?.isVector3 ? _b.copy(e.hookPoint) : _b.set(e.pos.x, e.pos.y + 2, e.pos.z);
+    if (frame) hp.applyQuaternion(frame.inv);
     const dx = hp.x - c.x, dy = hp.y - c.y, dz = hp.z - c.z, L = Math.hypot(dx, dy, dz); if (L > R || dy < 0.5) continue;
-    const sc = (dx * f.x + dz * f.z) / (L || 1) + dy / R - L / R * 0.5; if (sc > bs) { bs = sc; best = hp.clone(); }
+    const sc = (dx * f.x + dz * f.z) / (L || 1) + dy / R - L / R * 0.5;
+    if (sc > bs) { bs = sc; best = hp.clone(); if (holder) holder.hook = live ? e : null; }
   }
   if (best) return best;
   // any ceiling, bough or beam ahead and above
@@ -769,17 +788,28 @@ defineSuit({
     const d = p.suit.data;
     if (p.state === 'swing') { d.anchor = null; p.vel.y = Math.max(p.vel.y, 0) + 5; p.jumpCutDone = true; p.setState('jump3'); return true; }
     if (!isAir(p)) {
-      const e = p.suitPick(9, 0.75, (e) => (e.isActor && !e.isBoss) || (typeof e.collect === 'function' && !e.collected));
+      const e = p.suitPick(9, 0.75, (e) => (e.isActor && !e.isBoss) || reachableItem(p,e));
       if (e) {
-        p.model?.lash?.(_b.set(e.pos.x, e.pos.y + 0.6, e.pos.z).clone(), 0x5ec85a, 0.25);
-        if (typeof e.collect === 'function') { try { e.collect(p.ctx); } catch (err) {} }
+        const tip=suitPoint(p,e,.6,_b), start=chest(p,_a), dir=_c.subVectors(tip,start);
+        const hit=ray(p,start,dir,dir.length()-.05);
+        const owner=hit&&(hit.collider.original||hit.collider).owner;
+        // Match Gecko's solid obstruction rule. Jump-through platforms
+        // stay permeable, and a target's own collision hull is a valid hit.
+        if(hit&&owner!==e){
+          lash(p, hit.point, 0x5ec85a, 0.25);
+          p._audio('whoosh', { pitch: 1.4 });return true;
+        }
+        lash(p, tip, 0x5ec85a, 0.25);
+        if (typeof e.collect === 'function') grabItem(p,e);
         else p._hitConfirm(e, { kind: 'yank', damage: 0.5, from: p, dir: p.forward.clone().negate(), knock: -9, pos: p.pos.clone() }, t);
         p._audio('whoosh', { pitch: 1.4 }); return true;
       }
     }
-    const A = findLatch(p);
-    if (!A) { p.model?.lash?.(_b.copy(chest(p)).addScaledVector(p.forward, 4).setY(p.pos.y + 4).clone(), 0x5ec85a, 0.2); p._audio('whoosh', { pitch: 1.1, volume: 0.4 }); return true; }
-    d.anchor = A; d.len = clamp(A.distanceTo(chest(p, _a)), 2, 9); d.maxLen = 10;
+    const A = findLatch(p, d);
+    if (!A) { lash(p, _b.copy(chest(p)).addScaledVector(p.forward, 4).setY(p.pos.y + 4), 0x5ec85a, 0.2); p._audio('whoosh', { pitch: 1.1, volume: 0.4 }); return true; }
+    d.len = clamp(A.distanceTo(chest(p, _a)), 2, 9); d.maxLen = 10;
+    const frame = p.ctx.worldRef?.gravity?.inFrame;
+    d.anchor = frame ? A.applyQuaternion(frame.q) : A;
     if (!isAir(p)) { p.vel.y = 7; p.grounded = false; p.body.grounded = false; p.pos.y += 0.05; }
     p.setState('swing'); resetAir(p, t); p._audio('whoosh', { pitch: 0.9 }); p._audio('kick', { pitch: 1.4, volume: 0.4 }); p._move_('lash');
     return true;
@@ -849,13 +879,16 @@ defineSuit({
   gauge: (p) => { const d = p.suit.data; return d.cd > 0 ? 1 - d.cd / 6 : Math.min(1, (d.buf?.length || 0) / TT_N); },
   step(p, dt, input, w, t) {
     const d = p.suit.data; if (d.cd > 0) d.cd -= dt;
+    // Never run a collision step in the departure frame after a rewind.
+    if (d.recalled) { d.recalled = false; return true; }
     if ((p.ctx.game?.checkpoint || null) !== d.cp) { d.cp = p.ctx.game?.checkpoint || null; d.buf.length = 0; }
     d.acc += dt;
-    while (d.acc >= TT_DT) { d.acc -= TT_DT; d.buf.push([p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z, p.yaw]); if (d.buf.length > TT_N) d.buf.shift(); }
+    while (d.acc >= TT_DT) { d.acc -= TT_DT; d.buf.push(remember(p, true)); if (d.buf.length > TT_N) d.buf.shift(); }
     return false;
   },
   hold(p, dt, input, t) {
     const d = p.suit.data; if (d.pressT == null) return;
+    if ((p.ctx.game?.checkpoint || null) !== d.cp) { d.pressT = null; d.echoed = false; return; }
     if (input.action?.held) { d.pressT += dt; if (d.pressT > 0.4 && !d.echoed) { d.echoed = true; dropEcho(p); } return; }
     if (!d.echoed) rewind(p, t);
     d.pressT = null; d.echoed = false;
@@ -865,12 +898,10 @@ defineSuit({
 });
 function rewind(p, t) {
   const d = p.suit.data; if (d.buf.length < 25) return;
-  const s = d.buf[0];
-  p._burst('sparkle', chest(p), { count: 16, color: 0x4ad9c8 });
-  if (p.climb) p._leaveClimb(false);
-  p.pos.set(s[0], s[1], s[2]); p.vel.set(s[3], s[4], s[5]); p.yaw = s[6]; p._apiMoved = true; p._dropContacts();
-  p.grounded = false; p.body.grounded = false; p.coyoteT = 1; p.setState('fall');
-  d.buf.length = 0; d.cd = 6;
+  if (!returnTo(p, d.buf[0], {leaving: () => p._burst('sparkle', chest(p), { count: 16, color: 0x4ad9c8 })})) {
+    p._audio('stomp', { pitch: .6, volume: .4 }); return;
+  }
+  d.buf.length = 0; d.cd = 6; d.recalled = true;
   p._audio('warp', { pitch: 0.8 }); p._audio('ui', { pitch: 0.5 }); p._burst('ring', chest(p), { count: 1, size: 1.6, color: 0x4ad9c8 }); p.model?.squash?.(1.3); p._move_('rewind');
 }
 function dropEcho(p) {
@@ -880,16 +911,23 @@ function dropEcho(p) {
   const g = new THREE.Group(), m = glowMat(p, 0x7ff2e2, 0.45);
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.8, 4, 10), m); body.position.y = 0.8; g.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 9), m); head.position.y = 1.55; g.add(head);
-  const pr = p.suitProp({ type: 'tt_echo', pos: _a.set(path[0][0], path[0][1], path[0][2]), life: path.length * TT_DT + 0.6, mesh: g, presses: true,
+  const pr = p.suitProp({ type: 'tt_echo', pos: path[0].pos, basis: path[0].q, yaw: path[0].yaw, life: path.length * TT_DT + 0.6, mesh: g, presses: true,
     colliders: [{ shape: 'box', half: [0.4, 0.4], h: 1.5, flags: { solid: true, echo: true } }],
     onTick(q, dt) {
       const i = Math.min(path.length - 1, Math.floor(q.t / TT_DT)), s = path[i];
-      const nx = s[0], ny = s[1], nz = s[2];
-      for (const c of q.colliders) if (c.vel) c.vel.set((nx - q.pos.x) / Math.max(1e-3, dt), (ny - q.pos.y) / Math.max(1e-3, dt), (nz - q.pos.z) / Math.max(1e-3, dt));
-      q.pos.set(nx, ny, nz); q.mesh.position.copy(q.pos); q.mesh.rotation.y = s[6];
-      try { p.ctx.world?._refreshOwner?.(q); } catch (e) {}
+      const delta = _a.subVectors(s.pos, q.pos);
+      // A replay can contain a warp. Never launch riders across that gap.
+      if (delta.lengthSq() > 25) delta.set(0, 0, 0);
+      for (const c of q.colliders) c.vel?.copy(delta).divideScalar(Math.max(1e-3, dt));
+      if (q.sample === s) return;
+      q.sample = s; q.pos.copy(s.pos); q.mesh.position.copy(q.pos);
+      q.yaw = s.yaw; q.setBasis(s.q);
+      p.ctx.world?._refreshOwner?.(q);
     } });
   pr.presses = true;
+  _a.copy(pr.pos);
+  const frame = p.ctx.worldRef?.gravity?.inFrame;
+  if (frame) _a.applyQuaternion(frame.inv);
   p._audio('warp', { pitch: 1.3 }); p._burst('sparkle', _a, { count: 14, color: 0x7ff2e2 }); p._move_('echo');
 }
 
@@ -910,52 +948,83 @@ defineSuit({
   action(p) { p.suit.data.pressT = 0; p.suit.data.dropped = false; return true; },
   step(p, dt) {
     const d = p.suit.data, tw = d.twin; if (!tw?.alive) { twinMake(p); return false; }
-    const M = d.mirror, k = (p.pos.x - M.x) * M.nx + (p.pos.z - M.z) * M.nz;
+    const M = localMirror(p);
+    if (!M) { tw.synced = false; return false; }
+    const k = (p.pos.x - M.x) * M.nx + (p.pos.z - M.z) * M.nz;
     const tx = p.pos.x - 2 * k * M.nx, tz = p.pos.z - 2 * k * M.nz, ty = p.pos.y;
-    if (free(p, tx, ty, tz, 0.35, 1.5)) { tw.pos.set(tx, ty, tz); tw.synced = true; } else tw.synced = false;
+    tw.synced = free(p, tx, ty, tz, .35, 1.5);
+    if (!tw.synced) return false;
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), fk = fx * M.nx + fz * M.nz;
     tw.yaw = Math.atan2(fx - 2 * fk * M.nx, fz - 2 * fk * M.nz);
-    for (const c of tw.colliders) { if (c.vel) c.vel.set(0, 0, 0); }
-    try { p.ctx.world?._refreshOwner?.(tw); } catch (e) {}
+    const basis = p.ctx.worldRef?.gravity?.inFrame?.q || TWIN_ID;
+    tw.pos.set(tx, ty, tz).applyQuaternion(basis);
+    tw.mesh.position.copy(tw.pos); tw.setBasis(basis);
+    p.ctx.world?._refreshOwner?.(tw);
     // the twin's spins / pounds hit
-    if (p.isSpinning || p.state === 'poundLand') { tw.hits = tw.hits || new Set(); p.suitHitAround(1.4, p.isSpinning ? 'spin' : 'pound', { at: _a.set(tw.pos.x, tw.pos.y + 0.5, tw.pos.z), skip: tw.hits }); } else tw.hits = null;
+    if (p.isSpinning || p.state === 'poundLand') { tw.hits = tw.hits || new Set(); p.suitHitAround(1.4, p.isSpinning ? 'spin' : 'pound', { at: _a.set(tx, ty + 0.5, tz), skip: tw.hits }); } else tw.hits = null;
     // the twin is hit: hazards or foes touching it
     let hit = false;
-    try { const L = p.ctx.world?.overlapCylinder?.(_a.set(tw.pos.x, tw.pos.y + 0.1, tw.pos.z), 0.4, 1.4, MASK.ALL, { out: [] }) || []; for (const c of L) if (c.flags?.hazard && c.owner !== tw) { hit = true; break; } } catch (e) {}
-    if (!hit) { let foes = []; try { foes = p.ctx.world?.entitiesInRadius?.(tw.pos, 0.9, (e) => e && e.isActor && e.alive !== false && !e.dead && !(e.frozenT > 0)) || []; } catch (e) {} if (foes.length && !p.isSpinning) hit = true; }
-    if (hit && p.iframes <= 0) { p._burst('poof', _a.set(tw.pos.x, tw.pos.y + 0.8, tw.pos.z), { count: 12 }); p.takeSuit('hit'); p.iframes = p._t.iframes; }
+    try { const L = p.ctx.world?.overlapCylinder?.(_a.set(tx, ty + 0.1, tz), 0.4, 1.4, MASK.ALL, { out: [] }) || []; for (const c of L) if (c.flags?.hazard && c.owner !== tw) { hit = true; break; } } catch (e) {}
+    if (!hit) { let foes = []; try { foes = p.ctx.world?.entitiesInRadius?.(_a.set(tx, ty, tz), 0.9, (e) => e && e.isActor && e.alive !== false && !e.dead && !(e.frozenT > 0)) || []; } catch (e) {} if (foes.length && !p.isSpinning) hit = true; }
+    if (hit && p.iframes <= 0) { p._burst('poof', _a.set(tx, ty + 0.8, tz), { count: 12 }); p.takeSuit('hit'); p.iframes = p._t.iframes; }
     return false;
   },
 });
+const TWIN_ID = new THREE.Quaternion();
+function localMirror(p) {
+  const M = p.suit.data.mirror, frame = p.ctx.worldRef?.gravity?.inFrame;
+  if (M.owner) {
+    if (M.owner.inactive || M.owner.alive === false) return null;
+    const line = M.owner.mirrorLine();
+    M.point.set(line.x, M.owner.pos.y, line.z);
+    if (M.owner._motionTilt || M.owner._colTilt)
+      M.normal.set(0, 0, 1).applyQuaternion(materialRotation(M.owner, M.rotation));
+    else M.normal.set(line.nx, 0, line.nz);
+  }
+  const point = _a.copy(M.point), normal = _b.copy(M.normal);
+  if (frame) { point.applyQuaternion(frame.inv); normal.applyQuaternion(frame.inv); }
+  const length = Math.hypot(normal.x, normal.z);
+  // If a turn has made the mirror horizontal, a reflection at the
+  // player's own height has no solution. Wait for a new line or turn.
+  if (length < 1e-5) return null;
+  M.x = point.x; M.z = point.z; M.nx = normal.x / length; M.nz = normal.z / length;
+  return M;
+}
 function nearestMirror(p) {
   let list = []; try { list = p.ctx.world?.entitiesInRadius?.(p.pos, 60, (e) => e && e.mirrorLine && e.alive !== false && !e.inactive) || []; } catch (e) {}
-  let best = null, bd = Infinity; for (const e of list) { const dd = e.pos.distanceToSquared(p.pos); if (dd < bd) { bd = dd; best = e; } }
-  return best ? best.mirrorLine() : null;
+  if (!list.length) return null;
+  const {pos} = remember(p);
+  let owner = null, bd = Infinity;
+  for (const e of list) { const dd = e.pos.distanceToSquared(pos); if (dd < bd) { bd = dd; owner = e; } }
+  return owner && { owner, point: new THREE.Vector3(), normal: new THREE.Vector3(), rotation: new THREE.Quaternion() };
 }
 function makeMirror(p) {
-  const f = p.forward, M = { x: p.pos.x + f.x * 1.2, z: p.pos.z + f.z * 1.2, nx: f.x, nz: f.z };
+  const {pos, q, yaw} = remember(p);
+  const normal = p.forward.clone().applyQuaternion(q), point = pos.addScaledVector(normal, 1.2);
   for (const q of p.suitPropsOf('twin_line')) q.remove();
   const g = new THREE.Group(), m = glowMat(p, 0xd8c8ff, 0.35);
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), m); plane.position.y = 1.5; g.add(plane);
   const bar = new THREE.Mesh(new THREE.BoxGeometry(6, 0.06, 0.06), glowMat(p, 0xffffff, 0.9)); bar.position.y = 0.03; g.add(bar);
-  p.suitProp({ type: 'twin_line', pos: _a.set(M.x, p.pos.y, M.z), yaw: Math.atan2(f.x, f.z), life: 1e9, mesh: g });
-  return M;
+  p.suitProp({ type: 'twin_line', pos: point, yaw, basis: q, life: 1e9, mesh: g });
+  return {point, normal};
 }
 function twinMake(p) {
   const d = p.suit.data; for (const q of p.suitPropsOf('twin')) q.remove();
   const g = new THREE.Group(); let model = null;
   try { const PM = p.model?.constructor; if (PM) { model = new PM(p.ctx.kit, {}); model.setHeroLook?.(p.model?.look?.hero || null); model.setSuit?.('twinling'); model.setOpacity?.(0.75); g.add(model.root); } } catch (e) { model = null; }
   const tw = p.suitProp({ type: 'twin', pos: p.pos, life: 1e9, mesh: g, presses: true, colliders: [{ shape: 'box', half: [0.35, 0.35], h: 1.5, flags: { solid: false, sensor: true, twin: true } }],
-    onTick(q, dt) { q.mesh.position.copy(q.pos); if (model) { const fp = q._fp || (q._fp = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null, climbPhase: 0 }); fp.pos.copy(q.pos); fp.vel.copy(p.vel); fp.yaw = q.yaw; fp.state = p.state; fp.stateTime = p.stateTime; fp.grounded = p.grounded; fp.poundPhase = p.poundPhase; model.update(dt, fp); model.root.position.set(0, 0, 0); g.rotation.y = 0; model.root.rotation.y = q.yaw; model.setOpacity?.(q.synced === false ? 0.35 : 0.75); } },
+    onTick(q, dt) { q.mesh.position.copy(q.pos); if (model) { const fp = q._fp || (q._fp = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null, climbPhase: 0 }); fp.pos.copy(q.pos); fp.vel.copy(p.vel); if (p.gravityFrame) fp.vel.applyQuaternion(p.gravityFrame.inv); fp.yaw = q.yaw; fp.state = p.state; fp.stateTime = p.stateTime; fp.grounded = p.grounded; fp.poundPhase = p.poundPhase; model.update(dt, fp); model.root.position.set(0, 0, 0); model.root.rotation.y = 0; model.setOpacity?.(q.synced === false ? 0.35 : 0.75); } },
     onEnd() { try { model?.dispose?.(); } catch (e) {} } });
   tw.presses = true; d.twin = tw; return tw;
 }
 function twinSwap(p) {
   const tw = p.suit.data.twin; if (!tw?.alive) return;
-  if (!tw.synced || !free(p, tw.pos.x, tw.pos.y, tw.pos.z, p.radius * 0.9, p.height - 0.1)) { p._audio('stomp', { pitch: 0.6, volume: 0.4 }); return; }
-  const M = p.suit.data.mirror, vk = p.vel.x * M.nx + p.vel.z * M.nz;
+  const M = localMirror(p), frame = p.ctx.worldRef?.gravity?.inFrame;
+  const target = _b.copy(tw.pos); if (frame) target.applyQuaternion(frame.inv);
+  if (!M || !tw.synced || !free(p, target.x, target.y, target.z, p.radius * 0.9, p.height - 0.1)) { p._audio('stomp', { pitch: 0.6, volume: 0.4 }); return; }
+  const vk = p.vel.x * M.nx + p.vel.z * M.nz;
   p._burst('sparkle', chest(p), { count: 10, color: 0xd8c8ff });
-  p.pos.copy(tw.pos); p.vel.x -= 2 * vk * M.nx; p.vel.z -= 2 * vk * M.nz; p.yaw = tw.yaw; p._apiMoved = true; p._dropContacts();
+  p.pos.copy(target); p.vel.x -= 2 * vk * M.nx; p.vel.z -= 2 * vk * M.nz; p.yaw = tw.yaw; p._apiMoved = true; p._dropContacts();
   p._burst('sparkle', chest(p), { count: 10, color: 0xff7ad9 }); p._audio('warp', { pitch: 1.2 }); p.model?.squash?.(1.2); p._move_('twinSwap');
 }
 
@@ -1052,7 +1121,15 @@ defineSuit({
     for (const [x, y, z, r] of [[0, 0, 0, 0.62], [0.6, -0.05, 0.1, 0.48], [-0.6, -0.05, -0.1, 0.5], [0.15, 0.05, 0.55, 0.42], [-0.2, 0, -0.55, 0.45], [0.45, 0.02, -0.4, 0.38], [-0.45, 0.02, 0.42, 0.38]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), y < 0 ? mb : mw); s.position.set(x, y - 0.18, z); s.scale.y = 0.62; g.add(s); }
     const wv = p.ctx.weather?.windVec;
     p.suitProp({ type: 'cloud', tags: ['cloud'], pos: _b.set(p.pos.x, p.pos.y - 0.04, p.pos.z), life: 4, mesh: g, colliders: [{ shape: 'cyl', radius: 0.95, h: 0.35, offset: [0, -0.35, 0], flags: { solid: true, oneWay: true } }],
-      onTick(q, dt) { q.mesh.scale.setScalar(Math.min(1, q.t * 6)); if (wv && (wv.x || wv.z)) { q.pos.x += wv.x * 0.4 * dt; q.pos.z += wv.z * 0.4 * dt; q.mesh.position.copy(q.pos); for (const c of q.colliders) c.vel?.set(wv.x * 0.4, 0, wv.z * 0.4); try { p.ctx.world?._refreshOwner?.(q); } catch (e) {} } } });
+      onTick(q, dt) {
+        q.mesh.scale.setScalar(Math.min(1, q.t * 6));
+        if (!wv) return;
+        const wind = _a.set(wv.x, 0, wv.z).projectOnPlane(q.up).multiplyScalar(.4);
+        for (const c of q.colliders) c.vel?.copy(wind);
+        if (!wind.lengthSq()) return;
+        q.pos.addScaledVector(wind, dt); q.mesh.position.copy(q.pos);
+        p.ctx.world?._refreshOwner?.(q);
+      } });
     p.vel.y = Math.max(p.vel.y, 0); p._audio('whoosh', { pitch: 1.6, volume: 0.5 }); p._burst('smoke', p.pos, { count: 8, color: 0xffffff }); p._move_('cloudPuff');
     return true;
   },
@@ -1135,7 +1212,8 @@ defineSuit({
     if (!soilOk(p)) { p._burst('dust', p.pos, { count: 4 }); p._audio('ui', { pitch: 0.5, volume: 0.3 }); p.ctx.game?.toast?.('Needs soil'); return true; }
     const f = p.forward, h = ray(p, chest(p, _a), f, 1.6);
     if (h && Math.abs(h.normal.y) < 0.4) { plantVine(p, { ladder: true, pt: h.point.clone(), n: h.normal.clone(), h: 6 }); return true; }
-    d.grow = { h: 3.5, pt: new THREE.Vector3(p.pos.x + f.x * 1.3, p.pos.y, p.pos.z + f.z * 1.3) };
+    d.grow = { h: 3.5, pt: new THREE.Vector3(p.pos.x + f.x * 1.3, p.pos.y, p.pos.z + f.z * 1.3),
+      basis: p.ctx.worldRef?.gravity?.inFrame?.q || new THREE.Quaternion() };
     p._audio('pop', { pitch: 0.7 }); p._dust(6, 1.5, d.grow.pt);
     return true;
   },
@@ -1157,7 +1235,11 @@ function plantVine(p, g) {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, H, 8), green); stem.position.y = H / 2; grp.add(stem);
     for (let y = 0.5; y < H; y += 0.5) { const a = y * 2.4; const l = new THREE.Mesh(new THREE.SphereGeometry(0.2, 6, 4), leaf); l.scale.set(1.5, 0.4, 0.8); l.position.set(Math.cos(a) * 0.32, y, Math.sin(a) * 0.32); l.rotation.y = -a; grp.add(l); }
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), bloom); top.position.y = H + 0.1; top.scale.y = 0.6; grp.add(top);
-    p.suitProp({ type: 'vine', tags: ['plant'], pos: g.pt, life: 90, mesh: grp, colliders: [{ shape: 'cyl', radius: 0.32, h: H, flags: { solid: true, climb: 'pole' }, climb: 'pole', standoff: 0.55 }, { shape: 'cyl', radius: 0.5, h: 0.2, offset: [0, H, 0], flags: { solid: true } }],
+    // The seed belongs to its original patch of soil, even if gravity
+    // turns while Action is held. Hit tests still use the current frame.
+    const scene = g.pt.applyQuaternion(g.basis).clone(), frame = p.ctx.worldRef?.gravity?.inFrame;
+    if (frame) g.pt.applyQuaternion(frame.inv);
+    p.suitProp({ type: 'vine', tags: ['plant'], pos: scene, basis: g.basis, life: 90, mesh: grp, colliders: [{ shape: 'cyl', radius: 0.32, h: H, flags: { solid: true, climb: 'pole' }, climb: 'pole', standoff: 0.55 }, { shape: 'cyl', radius: 0.5, h: 0.2, offset: [0, H, 0], flags: { solid: true } }],
       onTick(q) { q.mesh.scale.y = Math.min(1, q.t * 2.5); } });
     p.suitHitAround(1.2, 'root', { at: g.pt, damage: 0, status: { id: 'rooted', t: 3 } });
   }

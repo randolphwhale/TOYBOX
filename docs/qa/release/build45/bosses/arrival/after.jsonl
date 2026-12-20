@@ -1,0 +1,14 @@
+{"id":"cloud_storm_petrel","summoned":false,"child":"cloud_storm_petrel","n":2,"issues":[],"frames":[10,10],"origin":[false,false]}
+{"id":"cloud_storm_petrel","summoned":true,"child":"cloud_storm_petrel","n":2,"issues":[],"frames":[10,10],"origin":[true,true]}
+{"id":"fold_origami_crane","summoned":false,"child":"fold_origami_crane","n":2,"issues":[],"frames":[1,1],"origin":[false,false],"delays":[0.27,-0.19,-1.09]}
+{"id":"fold_origami_crane","summoned":true,"child":"fold_origami_crane","n":2,"issues":[],"frames":[1,1],"origin":[true,true],"delays":[0.27,-0.19,-1.09]}
+{"id":"dune_mirage_twin","summoned":false,"child":"dune_mirage_twin","n":1,"issues":[],"frames":[13],"origin":[false,false],"retired":1}
+{"id":"dune_mirage_twin","summoned":true,"child":"dune_mirage_twin","n":1,"issues":[],"frames":[13],"origin":[true,true],"retired":1}
+{"id":"volt_overlord_mainframe","summoned":false,"child":"volt_power_node","n":3,"issues":[],"frames":[37,37,37],"origin":[false,false],"retired":11}
+{"id":"volt_overlord_mainframe","summoned":true,"child":"volt_power_node","n":3,"issues":[],"frames":[37,37,37],"origin":[true,true],"retired":11}
+{"id":"realm_summoning_circle","summoned":false,"child":"realm_gobbin","n":2,"issues":[],"frames":[199,502],"origin":[false,false]}
+{"id":"realm_summoning_circle","summoned":true,"child":"realm_gobbin","n":2,"issues":[],"frames":[199,502],"origin":[true,true]}
+{"id":"champ_pin_rack","summoned":false,"child":"champ_bowling_pin","n":10,"issues":[],"frames":[1,1,1,1,1,1,1,1,1,1],"origin":[false,false],"retired":10}
+{"id":"champ_pin_rack","summoned":true,"child":"champ_bowling_pin","n":10,"issues":[],"frames":[1,1,1,1,1,1,1,1,1,1],"origin":[true,true],"retired":10}
+{"id":"fun_bowling_lane","summoned":false,"child":"fun_bowling_pin","n":10,"issues":[],"frames":[1,1,1,1,1,1,1,1,1,1],"origin":[false,false],"retired":11}
+{"id":"fun_bowling_lane","summoned":true,"child":"fun_bowling_pin","n":10,"issues":[],"frames":[1,1,1,1,1,1,1,1,1,1],"origin":[true,true],"retired":11}

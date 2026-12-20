@@ -387,13 +387,16 @@ function shiftEntity(e, dx, dy, dz, dyaw) {
 const _q1 = [0, 0, 0, 1], _q2 = [0, 0, 0, 1], _q3 = [0, 0, 0, 1], _v1 = [0, 0, 0];
 // the visual tilt about the part origin, applied AFTER the part's (maybe non-uniform) scale like its colliders: the tilt node
 // sits inside the scaled object3D, so it gets S^-1 Q S (a stretched wall on a hinge turns as a stretched wall, never sheared)
-const _tm = new THREE.Matrix4(), _tsm = new THREE.Matrix4(), _tsi = new THREE.Matrix4(), _tqq = new THREE.Quaternion();
+const _tm = new THREE.Matrix4(), _tsm = new THREE.Matrix4(), _tsi = new THREE.Matrix4();
 function setTiltNode(o, q, sc) {
   const nu = sc && (Math.abs(sc.x - sc.y) > 1e-6 || Math.abs(sc.x - sc.z) > 1e-6) && sc.x && sc.y && sc.z;
-  if (!nu) { if (!o.matrixAutoUpdate) o.matrixAutoUpdate = true; if (q) o.quaternion.set(q[0], q[1], q[2], q[3]); else o.quaternion.set(0, 0, 0, 1); return; }
-  o.matrixAutoUpdate = false; o.quaternion.set(0, 0, 0, 1);
+  // Keep the physical rotation available to controls such as launchers
+  // and currents even when rendering needs the scale-corrected matrix.
+  if(q)o.quaternion.fromArray(q);else o.quaternion.identity();
+  o.matrixAutoUpdate=!nu;
+  if(!nu)return;
   if (!q) { o.matrix.identity(); o.matrixWorldNeedsUpdate = true; return; }
-  _tsm.makeScale(sc.x, sc.y, sc.z); _tsi.makeScale(1 / sc.x, 1 / sc.y, 1 / sc.z); _tm.makeRotationFromQuaternion(_tqq.set(q[0], q[1], q[2], q[3]));
+  _tsm.makeScale(sc.x, sc.y, sc.z); _tsi.makeScale(1 / sc.x, 1 / sc.y, 1 / sc.z); _tm.makeRotationFromQuaternion(o.quaternion);
   o.matrix.copy(_tsi).multiply(_tm).multiply(_tsm); o.matrixWorldNeedsUpdate = true;
 }
 // p2_moving: a solid's tilt for its colliders (entity._colTilt, a fresh array whenever it changes: World._syncColliders compares
@@ -423,7 +426,7 @@ export function attachMover(entity, spec, ctx) {
   }
   const sp = normalizeMotion(merged);
   const isActor = !!entity.isActor && entity !== ctx.player;
-  const solid = hasSolid(entity), tiltContacts = solid || hasGrip(entity);
+  const solid = hasSolid(entity), tiltContacts = solid || entity.isWater || hasGrip(entity);
   if (rawSpec?.orient === undefined && sp.kind === 'swing') sp.orient = solid ? 'keep' : 'follow';
   if (rawSpec?.orient === undefined && isActor && LEG_KINDS.has(sp.kind) && sp.kind !== 'pivot') sp.orient = 'follow';
   const base = { pos: [entity.pos.x, entity.pos.y, entity.pos.z], yaw: num(entity.yaw, 0) };
@@ -483,7 +486,10 @@ export function attachMover(entity, spec, ctx) {
     for (let i = saved.length - 1; i >= 0; i--) { const [k, own, v] = saved[i]; if (own) entity[k] = v; else delete entity[k]; }
     saved.length = 0;
     if (tiltG) setTiltNode(tiltG, null, null);
-    for (const f of m.followers) if (f.tilt) setTiltNode(f.tilt, null, null);
+    for (const f of m.followers) if (f.tilt) {
+      setTiltNode(f.tilt, null, null);
+      if (f.tiltContacts && f.e._colTilt) { f.e._colTilt = null; ctx.world?._refreshOwner?.(f.e); }
+    }
     if (entity._colTilt) { entity._colTilt = null; try { ctx.world?._refreshOwner?.(entity); } catch (err) { /* ignore */ } }
   }
   // ---- rigid group followers
@@ -493,7 +499,7 @@ export function attachMover(entity, spec, ctx) {
     for (const f of list) {
       unstatic(f, ctx);
       const rel = [f.pos.x - base.pos[0], f.pos.y - base.pos[1], f.pos.z - base.pos[2]];
-      m.followers.push({ e: f, rel, yaw0: num(f.yaw, 0), last: [f.pos.x, f.pos.y, f.pos.z], lastYaw: num(f.yaw, 0), tilt: tilts ? tiltNode(f) : null, actor: !!f.isActor, tiltContacts: hasSolid(f) || hasGrip(f) });
+      m.followers.push({ e: f, rel, yaw0: num(f.yaw, 0), last: [f.pos.x, f.pos.y, f.pos.z], lastYaw: num(f.yaw, 0), tilt: tilts ? tiltNode(f) : null, actor: !!f.isActor, tiltContacts: hasSolid(f) || f.isWater || hasGrip(f) });
     }
   }
   // ---- touch detection (startOn touch)
@@ -568,6 +574,19 @@ export function attachMover(entity, spec, ctx) {
     } else if (sp.channel && !gate) rate = 0;
     // ground actors: the route waits while the actor is far from it (knocked away, blocked)
     if (rail === 'ground') { const ex = m._target[0] - entity.pos.x, ez = m._target[2] - entity.pos.z; if (ex * ex + ez * ez > sp.leash * sp.leash) rate = 0; }
+    if(m._lastT===null&&(entity.isWater||m.followers.some(f=>f.e?.isWater))){
+      // A pool's pose at time zero can already be displaced by a phase,
+      // a track or an offset orbit. Distinguish that placement from the
+      // first real step of motion on an initially aligned moving raft.
+      const initial=newPose();
+      E.pose(Math.max(0,m.clock-sp.delay)+sp.phase*(E.T||0),initial);
+      if(!isIdent(initial.tilt)||Math.abs(initial.yawD)>1e-7||
+         initial.pos.some((x,i)=>Math.abs(x-base.pos[i])>1e-7)||
+         (initial.tan&&(sp.orient==='follow'||sp.orient==='bank'))){
+        if(entity.isWater)entity._waterSetupTick=ctx.tick;
+        for(const f of m.followers)if(f.e?.isWater)f.e._waterSetupTick=ctx.tick;
+      }
+    }
     m.clock += rate * h;
     if (sp.mode === 'onSignal' && E.tl && !E.tl.closed) m.clock = clamp(m.clock, 0, E.T + sp.delay);
     if (sp.mode === 'once') { const end = E.T + sp.delay - sp.phase * (E.T || 0); if (m.clock >= end) { if (!m.done && rate > 0) m.done = true; m.clock = Math.min(m.clock, end); } if (m.clock < 0) m.clock = 0; }

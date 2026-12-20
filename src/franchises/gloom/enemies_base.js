@@ -26,6 +26,7 @@ export class Gloomy extends EnemyBase {
     this.maxHp = this.hp = Math.max(1, Math.round((opts.hp ?? 1) * (this.props.tough ? 2 : 1)));
     this.stompable = opts.stompable ?? true; this.contactDamage = opts.contactDamage ?? 1;
     this.stunT = 0; this.fearT = 0; this.boss = !!opts.boss;
+    if (this.boss) this.isBoss = true;
     if (opts.flying) { this.noPhysics = true; this.vel = new THREE.Vector3(); }
     if (opts.resist) this.resist = opts.resist; if (opts.weak) this.weak = opts.weak;
     gloomLive(ctx).add(this);
@@ -34,6 +35,8 @@ export class Gloomy extends EnemyBase {
   // them always awake (an inactive clock would otherwise mean "always day"). props.activeAt: auto | night | day | always.
   get activeAt() { const a = this.props?.activeAt; if (a === 'night' || a === 'day') return a; if (a === 'always') return undefined; return this.isGhost && this.ctx?.clock?.active ? 'night' : undefined; }
   onRemoved() { gloomLive(this.ctx).delete(this); }
+  // Quiet despawn and level teardown bypass the death animation.
+  dispose() { gloomLive(this.ctx).delete(this); super.dispose(); }
   stun(t = 2) { if (this.dead || this.boss && this.stunT > 0) return; this.stunT = Math.max(this.stunT, this.boss ? t * 0.5 : t); this.hurtFlash(0.3, 0xb79cff); this.poke(-0.5); if (this.rig.dizzy) this.rig.dizzy.visible = true; this.onStun?.(); }
   fear(t = 3) { if (this.dead || this.boss) return; this.fearT = Math.max(this.fearT, t); this.showAlert(0.8); this.poke(0.6); }
   // the player is "hidden" while wearing the shadow cloak and standing (almost) still
@@ -76,7 +79,7 @@ export class Gloomy extends EnemyBase {
     if (this.weak) { const w = this.weak[hit.kind] ?? (hit.element ? this.weak[hit.element] : undefined); if (w != null) dmg *= w; }
     if (dmg <= 0) { this.poke(0.4); this.sfx('clang', { pitch: 1.4, volume: 0.5 }); return; }
     this.hp -= dmg; this.onDamaged?.(hit, dmg);
-    if (this.boss) try { ctx.events?.emit?.('bossHp', { name: this.part?.type, hp: Math.max(0, this.hp), max: this.maxHp }); } catch (e) {}
+    if (this.boss) try { ctx.events?.emit?.('bossHp', { id: this.id, name: this.part?.type, hp: Math.max(0, this.hp), max: this.maxHp }); } catch (e) {}
     if (this.hp <= 0) { this.die(styleFor(hit.kind), hit); return; }
     this.hurtFlash(); this.invuln = this.boss ? 0.8 : 0.35; this.poke(-0.6);
     const kb = hit.knock ?? (this.boss ? 0 : 5);

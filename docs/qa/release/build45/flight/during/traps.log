@@ -1,0 +1,90 @@
+{"name":"plain ice 120","first":0,"next":0,"frozen":true,"thawed":true,"ok":true}
+{"name":"plain platform 120","first":0,"next":0,"frozen":true,"thawed":true,"ok":true}
+{"name":"plain bubble 120","first":0,"movement":0.0111111,"worst":0,"lift":2.2777778,"hits":3,"frames":335,"ok":false}
+{"name":"plain bubble remove 120","first":0,"detached":false,"ok":false}
+{"name":"down ice 120","first":0,"next":1.5707963,"frozen":true,"thawed":true,"ok":false}
+{"name":"down platform 120","first":0,"next":0,"frozen":true,"thawed":true,"ok":true}
+{"name":"down bubble 120","first":0,"movement":8.8333333,"worst":14.1073223,"lift":11.1,"hits":3,"frames":337,"ok":false}
+{"name":"down bubble remove 120","first":0,"detached":false,"ok":false}
+{"name":"right ice 120","first":"Infinity","next":"Infinity","frozen":true,"thawed":true,"ok":false}
+{"name":"right platform 120","first":1.5707963,"next":1.5707963,"frozen":true,"thawed":true,"ok":false}
+{"name":"right bubble 30","first":17.3172005,"movement":8.1666667,"worst":17.3028578,"lift":0,"hits":3,"frames":83,"ok":false}
+{"name":"right bubble 60","first":17.3172005,"movement":8.1666667,"worst":17.3028578,"lift":0,"hits":3,"frames":167,"ok":false}
+{"name":"right bubble 120","first":17.3172005,"movement":8.1666667,"worst":17.3028578,"lift":0,"hits":3,"frames":335,"ok":false}
+{"name":"right bubble remove 120","first":17.3172005,"detached":false,"ok":false}
+{"name":"up ice 120","first":"Infinity","next":"Infinity","frozen":true,"thawed":true,"ok":false}
+{"name":"up platform 120","first":"Infinity","next":"Infinity","frozen":true,"thawed":true,"ok":false}
+{"name":"up bubble 120","first":25.4128965,"movement":1.1666667,"worst":8.3444518,"lift":1.1,"hits":3,"frames":335,"ok":false}
+{"name":"up bubble remove 120","first":25.4128965,"detached":false,"ok":false}
+{"name":"front ice 120","first":"Infinity","next":"Infinity","frozen":true,"thawed":true,"ok":false}
+{"name":"front platform 120","first":1.5707963,"next":1.5707963,"frozen":true,"thawed":true,"ok":false}
+{"name":"front bubble 120","first":11.3733064,"movement":12.8333333,"worst":12.1334249,"lift":15.1,"hits":3,"frames":337,"ok":false}
+{"name":"front bubble remove 120","first":11.3733064,"detached":false,"ok":false}
+{"name":"tilting ledge down","tilt":0.3054326,"worst":0.3054326,"ok":false}
+{"name":"tilting ledge right","tilt":0.3054326,"worst":"Infinity","ok":false}
+{"cases":24,"failed":["plain bubble 120","plain bubble remove 120","down ice 120","down bubble 120","down bubble remove 120","right ice 120","right platform 120","right bubble 30","right bubble 60","right bubble 120","right bubble remove 120","up ice 120","up platform 120","up bubble 120","up bubble remove 120","front ice 120","front platform 120","front bubble 120","front bubble remove 120","tilting ledge down","tilting ledge right"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'plain bubble 120',
++   'plain bubble remove 120',
++   'down ice 120',
++   'down bubble 120',
++   'down bubble remove 120',
++   'right ice 120',
++   'right platform 120',
++   'right bubble 30',
++   'right bubble 60',
++   'right bubble 120',
++   'right bubble remove 120',
++   'up ice 120',
++   'up platform 120',
++   'up bubble 120',
++   'up bubble remove 120',
++   'front ice 120',
++   'front platform 120',
++   'front bubble 120',
++   'front bubble remove 120',
++   'tilting ledge down',
++   'tilting ledge right'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight-merge45-ztujy3oe/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight-merge45-ztujy3oe/dev/qa/flight45/traps.mjs:94:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'plain bubble 120',
+    'plain bubble remove 120',
+    'down ice 120',
+    'down bubble 120',
+    'down bubble remove 120',
+    'right ice 120',
+    'right platform 120',
+    'right bubble 30',
+    'right bubble 60',
+    'right bubble 120',
+    'right bubble remove 120',
+    'up ice 120',
+    'up platform 120',
+    'up bubble 120',
+    'up bubble remove 120',
+    'front ice 120',
+    'front platform 120',
+    'front bubble 120',
+    'front bubble remove 120',
+    'tilting ledge down',
+    'tilting ledge right'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

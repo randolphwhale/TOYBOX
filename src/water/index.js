@@ -33,12 +33,14 @@ import * as THREE from 'three';
 import { WATER_MODES, WATER_SHAPES } from '../core/constants.js';
 import { createWaterFx } from './fx.js';
 import { createUnderwater } from './underwater.js';
+import { poolJoins } from './joins.js';
 import { liquidOf } from './render.js';
 
 const fin = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFinite(+v) ? +v : d);
 const V3 = () => ({ x: 0, y: 0, z: 0 });
 const _l = [0, 0], _q = [0, 0];
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3();
+const _scene = new THREE.Vector3(), _flow = new THREE.Vector3(), _delta=[0,0,0];
 const _cs = { dist: 0, n: { x: 0, y: 1, z: 0 } };
 export const LIQUID_DRAG = { water: 0, goo: 0.6, fizz: 0, ink: 0.15, soup: 0.3, lava: 0 };
 
@@ -133,23 +135,66 @@ function sampleImpl(ctx, pos, out, opts, col = ctx?.world?.collision) {
     nc.outwardNormal(pos.x, pos.y, pos.z, _n); o.exitNormal.x = _n.x; o.exitNormal.y = _n.y; o.exitNormal.z = _n.z;
     o.dist = typeof nc.sdf === 'function' ? Math.max(0, -nc.sdf(pos.x, pos.y, pos.z)) : Math.max(0, o.depth);
   } else { o.exitNormal.x = 0; o.exitNormal.y = 1; o.exitNormal.z = 0; o.dist = Math.max(0, o.depth); }
-  if (typeof best.velocityAt === 'function') best.velocityAt(pos.x, pos.z, _v); else _v.copy(best.vel || _v.set(0, 0, 0));
-  const bw = o.body?.velW; if (bw && _v.lengthSq() < 1e-8 && bw.lengthSq() > 1e-8) _v.copy(bw);
-  o.vel.x = _v.x; o.vel.y = _v.y; o.vel.z = _v.z;
-  const cc = o.mode === 'blob' && deep ? deep : best;
-  if (typeof cc.currentWorld === 'function') cc.currentWorld(_v); else _v.set(0, 0, 0);
-  o.current.x = _v.x; o.current.y = _v.y; o.current.z = _v.z;
-  o.air = false;
-  const W = ctx?.water;
-  if (W?.zones?.length) addZones(W.zones, pos.x, pos.y, pos.z, o);
+  flowAt(ctx,best,pos,o);
   return o;
+}
+// A local pool can use a projected box whose yaw and pivot differ from
+// the real water. Query the material and its independent zones in scene
+// space once, then return both velocities to the swimmer's frame.
+function flowAt(ctx,c,pos,o){
+  const f=c.original&&ctx.worldRef?.gravity?.inFrame;
+  const source=c.original||c,at=f?_scene.copy(pos).applyQuaternion(f.q):pos;
+  const dt=o.body?._waterStep;
+  if(o.body?._waterSetup)_v.set(0,0,0);
+  else if(source._prev&&dt>0&&source.pointDelta){
+    source.pointDelta(at.x,at.y,at.z,dt,_delta);
+    _v.fromArray(_delta).multiplyScalar(1/dt);
+  }else if(source.velocityAt)source.velocityAt(at.x,at.z,_v);
+  else _v.copy(source.vel||_v.set(0,0,0));
+  const bw=o.body?.velW;
+  if(!source._prev&&bw&&_v.lengthSq()<1e-8&&bw.lengthSq()>1e-8)_v.copy(bw);
+  writeVector(o.vel,_v,f);
+  if(source.currentWorld)source.currentWorld(_v);else _v.set(0,0,0);
+  writeVector(o.current,_v);
+  o.air=false;
+  const zones=ctx?.water?.zones;
+  if(zones?.length)addZones(zones,at.x,at.y,at.z,o);
+  if(f)writeVector(o.current,_v.copy(o.current),f);
+}
+function writeVector(out,v,f){
+  if(f)v.applyQuaternion(f.inv);
+  out.x=v.x;out.y=v.y;out.z=v.z;
 }
 function addZones(zones, x, y, z, o) {
   for (let i = 0; i < zones.length; i++) {
     const zn = zones[i];
     if (!zn || zn.off || (zn.owner && (zn.owner.inactive || zn.owner.alive === false))) continue;
-    try { if (zn.contains(x, y, z)) { zn.flow(x, y, z, _p.set(0, 0, 0)); o.current.x += _p.x; o.current.y += _p.y; o.current.z += _p.z; if (zn.air) o.air = true; } } catch (e) { /* */ }
+    try { if (zn.contains(x, y, z)) { zn.flow(x, y, z, _flow.set(0, 0, 0)); o.current.x += _flow.x; o.current.y += _flow.y; o.current.z += _flow.z; if (zn.air) o.air = true; } } catch (e) { /* */ }
   }
+}
+
+// Swimming uses gravity's local vertical. The camera cuts against the
+// visible sheet itself. Just above a wall pool there is no wet world-Y
+// column, so include nearby tilted sheets in the waterline query.
+function cameraWater(ctx,pos,out,above){
+  if(!pos)return null;
+  const raw=sampleWater(ctx,pos,out,{above});
+  if(raw&&(raw.mode==='blob'||!raw.collider?._tb))return raw;
+  const col=ctx?.world?.collision;
+  if(!col?.query||!raw&&!ctx?.water?.bodies?.some(e=>e._colTilt))return raw;
+  let selected=null,depth=-Infinity,top;
+  for(const c of col.query(pos.x-above,pos.z-above,pos.x+above,pos.z+above)){
+    if(!c.enabled||!c._tb||!c.flags.water||c.flags.waterMode==='blob')continue;
+    const [x,y,z]=c._waterPoint(pos.x,pos.y,pos.z),b=c._tbase;
+    const l=b.toLocal(x,z,_l);
+    if(b.closestLocal(l[0],l[1],_q)>1e-6||y<b.bottomLocal(l[0],l[1]))continue;
+    const h=b.topLocal(l[0],l[1]);
+    if(h-y>=-above&&h-y>depth){selected=c;depth=h-y;top=h}
+  }
+  if(!selected)return null;
+  out.collider=selected;out.mode='pool';out.depth=depth;out.surfaceY=top;
+  out.body=selected.owner;out.liquid=selected.flags.liquid||'water';
+  return out;
 }
 
 // ---------------------------------------------------------------- system
@@ -157,17 +202,18 @@ export function createWater(ctx) {
   const col = ctx?.world?.collision || null;
   const deps = ctx?.worldRef?.deps || {};
   const fx = createWaterFx(ctx);
+  const joins = poolJoins();
   let uw = null; // created lazily on the first render frame (needs the real camera + scene)
   const S = { k: 0, surf: null, tint: new THREE.Color(), deep: new THREE.Color(), glow: 0 };
   const track = new Map(); // body -> {in, t}
   const tmp={},point=new THREE.Vector3(),dir=new THREE.Vector3(),chest=new THREE.Vector3();
+  const poolView=new THREE.Matrix4(),poolQ=new THREE.Quaternion(),tilt=new THREE.Quaternion();
   // Blobs and tube chains are authored in world space. Project only the
   // returned vectors, never approximate a stretched volume by a rotated box.
   function sample(pos,out,opts){
     const f=ctx.worldRef?.gravity?.inFrame;
     if(!f)return sampleWater(ctx,pos,out,opts);
     const raw=sampleImpl(ctx,point.copy(pos).applyQuaternion(f.q),out,opts,col);
-    if(!raw)return null;
     if(raw?.mode==='blob'){
       for(const v of [raw.vel,raw.current,raw.exitNormal]){
         dir.copy(v).applyQuaternion(f.inv);v.x=dir.x;v.y=dir.y;v.z=dir.z;
@@ -175,6 +221,8 @@ export function createWater(ctx) {
       raw.surfaceY=pos.y+raw.dist;raw.depth=raw.dist;
       return raw;
     }
+    // Above/below are measured on the local vertical. A dry scene-Y
+    // column can still be within the swimmer's waterline tolerance.
     const pool=sampleWater(ctx,pos,out,opts);
     return pool?.mode==='blob'?null:pool;
   }
@@ -190,12 +238,16 @@ export function createWater(ctx) {
     if (!w.vel) w.vel = V3(); if (!w.current) w.current = V3();
     if (w.mode === undefined) w.mode = f.waterMode === 'blob' ? 'blob' : 'pool';
     w.liquid = f.liquid || 'water'; w.drag = fin(f.drag, 0); w.body = c?.owner?.isWater ? c.owner : null; w.air = false;
-    const bw = w.body?.velW;
-    if (bw && Math.abs(w.vel.x) + Math.abs(w.vel.y) + Math.abs(w.vel.z) < 1e-6 && bw.lengthSq() > 1e-8) { w.vel.x = bw.x; w.vel.y = bw.y; w.vel.z = bw.z; }
-    if (w.mode === 'blob' && w.body?.cfg?.chain && b.pos && w.body.chainSample(b.pos.x, b.pos.y + (b.height || 1.6) * 0.5, b.pos.z, _cs)) {
-      w.exitNormal.x = _cs.n.x; w.exitNormal.y = _cs.n.y; w.exitNormal.z = _cs.n.z; w.dist = _cs.dist;
+    if(!b.pos||!c)return;
+    chest.copy(b.pos);chest.y+=(b.height||1.6)*.5;
+    flowAt(ctx,c,chest,w);
+    if (w.mode==='blob'&&w.body?.cfg?.chain) {
+      const frame=c.original&&ctx.worldRef?.gravity?.inFrame;
+      if(frame)chest.applyQuaternion(frame.q);
+      if(w.body.chainSample(chest.x,chest.y,chest.z,_cs)){
+        writeVector(w.exitNormal,dir.copy(_cs.n),frame);w.dist=_cs.dist;
+      }
     }
-    if (W.zones.length && b.pos) addZones(W.zones, b.pos.x, b.pos.y + (b.height || 1.6) * 0.5, b.pos.z, w);
   }
 
   const W = {
@@ -291,10 +343,20 @@ export function createWater(ctx) {
       cam.updateMatrixWorld?.();
       _p.setFromMatrixPosition(cam.matrixWorld);
       // camera in water? straddling a flat surface (within 0.6 m) shows the waterline cut
-      let s = sampleWater(ctx, _p, tmp, { above: 0.6 }), want = 0, surf = null, murk = true;
+      const s=cameraWater(ctx,_p,tmp,.6);
+      joins(W.bodies,s?.body,ctx.player?.body?.water?.body);
+      let want=0,surf=null,murk=true,toPool=null,camY=_p.y;
       if (s) {
         if (s.mode === 'blob') { want = s.inside ? 1 : 0; surf = null; murk = !(s.body && (s.body.water?.kind === 'blob' || s.body.water?.kind === 'tube')); }
-        else { want = 1; surf = s.depth > 0.6 ? null : s.surfaceY; }
+        else {
+          want=1;surf=s.depth>.6?null:s.surfaceY;
+          const c=s.collider;
+          if(c?._tb){
+            poolQ.setFromAxisAngle(dir.set(0,1,0),c.yaw).multiply(tilt.fromArray(c._tq));
+            toPool=poolView.makeRotationFromQuaternion(poolQ).setPosition(c.pivot).invert();
+            camY=s.surfaceY-s.depth;
+          }
+        }
         const L = liquidOf(s.liquid), tintC = s.body?.tintColor;
         S.tint.set(tintC ?? L.tint); S.deep.set(s.body?.deepColor ?? L.deep); S.glow = L.glow;
         if (s.collider?.flags?.tag === 'tide' && ctx.tide?.tint) S.tint.set(ctx.tide.tint);
@@ -304,12 +366,13 @@ export function createWater(ctx) {
       S.k += (want - S.k) * Math.min(1, dt * rate);
       if (surf != null) S.k = want;
       S.surf = surf; W.tint = S.k;
-      uw.update(dt, { k: S.k, surfaceY: surf, tint: S.tint, deep: S.deep, glow: S.glow, camY: _p.y, murk });
+      uw.update(dt, { k: S.k, surfaceY: surf, tint: S.tint, deep: S.deep, glow: S.glow, camY, murk, toPool });
     },
     dispose() {
       if (col && col.onWater === hook) col.onWater = null;
       for (const off of W._offs || []) { try { off?.(); } catch (e) { /* */ } }
       fx.dispose(); uw?.dispose(); uw = null;
+      joins(W.bodies,null,null);
       W.bodies.length = 0; W.zones.length = 0; track.clear();
     },
   };
@@ -329,7 +392,7 @@ function surfacePoint(s, p, out = new THREE.Vector3()) {
 }
 
 export function underwaterTint(ctx, cameraPos) {
-  const s = sampleWater(ctx, cameraPos); if (!s) return 0;
+  const s = cameraWater(ctx,cameraPos,{},1e-6); if (!s) return 0;
   if (s.mode === 'blob') return Math.max(0, Math.min(1, (s.dist ?? 0) / 0.15 + 0.3));
-  return Math.max(0, Math.min(1, (s.surfaceY - cameraPos.y) / 0.15 + 0.5));
+  return Math.max(0, Math.min(1, s.depth / 0.15 + 0.5));
 }

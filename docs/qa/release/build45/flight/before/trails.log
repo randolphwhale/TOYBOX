@@ -1,0 +1,49 @@
+{"name":"sword and launch down","n":21,"m":18,"blade":5e-7,"flight":2e-7,"shadow":0,"ok":true}
+{"name":"sword and launch up","n":21,"m":18,"blade":27.1477905,"flight":25.4292881,"shadow":0,"ok":false}
+{"name":"sword and launch right","n":21,"m":18,"blade":18.8443581,"flight":17.3782405,"shadow":0,"ok":false}
+{"name":"sword and launch left","n":21,"m":18,"blade":19.2538877,"flight":19.9854698,"shadow":0,"ok":false}
+{"name":"sword and launch front","n":21,"m":18,"blade":9.1662617,"flight":11.3448441,"shadow":0,"ok":false}
+{"name":"sword and launch back","n":21,"m":18,"blade":7.9727781,"flight":6.9645796,"shadow":0,"ok":false}
+{"name":"swing across gravity and lane blend","n":21,"turned":13,"aligned":21.8111197,"old":21.6884607,"ok":false}
+{"name":"held shadow false","carried":true,"count":0,"error":1.4442136,"ok":false}
+{"name":"held shadow true","carried":true,"count":0,"error":1.4442136,"ok":false}
+{"cases":9,"failed":["sword and launch up","sword and launch right","sword and launch left","sword and launch front","sword and launch back","swing across gravity and lane blend","held shadow false","held shadow true"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'sword and launch up',
++   'sword and launch right',
++   'sword and launch left',
++   'sword and launch front',
++   'sword and launch back',
++   'swing across gravity and lane blend',
++   'held shadow false',
++   'held shadow true'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-8jqgatu9/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-8jqgatu9/dev/qa/flight45/trails.mjs:89:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'sword and launch up',
+    'sword and launch right',
+    'sword and launch left',
+    'sword and launch front',
+    'sword and launch back',
+    'swing across gravity and lane blend',
+    'held shadow false',
+    'held shadow true'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

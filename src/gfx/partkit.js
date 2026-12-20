@@ -2,6 +2,7 @@ import {kartOf} from '../play/contactShape.js';
 // Stream D owns. Shared runtime helpers for stream D part files (land/water/items/pickups).
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
+import { tiltedMover, moverPoint } from '../play/movingPose.js';
 
 const _v = new THREE.Vector3();
 const _one = new THREE.Vector3(1, 1, 1);
@@ -10,6 +11,8 @@ const _c = new THREE.Vector3(); // scratch for per-frame proximity checks (no al
 export function toWorld(ent, x, y, z, out = new THREE.Vector3()) {
   const s = ent.scale || _one; const c = Math.cos(ent.yaw || 0), sn = Math.sin(ent.yaw || 0);
   const lx = x * s.x, ly = y * s.y, lz = z * s.z;
+  if(ent._pickupPose)return out.set(lx,ly,lz).applyQuaternion(ent._pickupPose.rotation).add(ent.pos);
+  if(tiltedMover(ent))return moverPoint(ent,x,y,z,out);
   return out.set(ent.pos.x + lx * c + lz * sn, ent.pos.y + ly, ent.pos.z - lx * sn + lz * c);
 }
 // is the player touching a sphere-ish item at world position p with radius r?
@@ -87,7 +90,12 @@ export class Collectible extends Entity {
     }
     if(this.stock?.leave){
       const p=ctx.player, r=this.radius+(p?.radius??.4)+.2;
-      if(p?.pos && (p.pos.x-this.pos.x)**2+(p.pos.z-this.pos.z)**2>r*r)this.stock.leave=false;
+      if(p?.pos){
+        const delta=_v.subVectors(p.pos,this.pos);
+        if(this._pickupPose)delta.addScaledVector(this._pickupPose.up,-delta.dot(this._pickupPose.up));
+        else delta.y=0;
+        if(delta.lengthSq()>r*r)this.stock.leave=false;
+      }
     }
     const n = this.spinNode;
     if(this.collectSignal&&this.hideLocked){
@@ -115,8 +123,9 @@ export class Collectible extends Entity {
     const pl=ctx.player;
     if(!pl?.pos || this.takeWhen==='display only')return;
     const reach=this.radius+(pl.radius??.4);
-    if(!pl.mounted&&!pl.gravityFrame&&!this.gravityFrame&&(Math.abs(this.pos.x-pl.pos.x)>reach||Math.abs(this.pos.z-pl.pos.z)>reach))return;
-    _c.set(this.pos.x,this.pos.y+(this.centerY+(y-this.baseY))*this.scale.y,this.pos.z);
+    if(!pl.mounted&&!pl.gravityFrame&&!this.gravityFrame&&!this._pickupPose&&(Math.abs(this.pos.x-pl.pos.x)>reach||Math.abs(this.pos.z-pl.pos.z)>reach))return;
+    if(this._pickupPose)toWorld(this,0,this.centerY+(y-this.baseY),0,_c);
+    else _c.set(this.pos.x,this.pos.y+(this.centerY+(y-this.baseY))*this.scale.y,this.pos.z);
     if(playerTouches(ctx,_c,this.radius))this.collect(ctx);
   }
   onPlayerContact(player, contact, ctx) { if (!(this.reachMul<1)&&contact?.kind === 'overlap' && !(this.pop && this.pop.t < 0.3)) this.collect(ctx); }

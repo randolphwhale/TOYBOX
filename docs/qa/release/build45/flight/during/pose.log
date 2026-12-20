@@ -1,0 +1,90 @@
+{"name":"tilt x yaw 0 solo","error":1.2584705,"render":1.2584705,"back":1.6578176,"ok":false}
+{"name":"tilt x yaw 0 group","error":0.517772,"render":0.517772,"back":0.7762386,"ok":false}
+{"name":"tilt x yaw 47 solo","error":1.2584705,"render":1.2584705,"back":1.6578176,"ok":false}
+{"name":"tilt x yaw 47 group","error":2.2865457,"render":2.2865457,"back":2.8434947,"ok":false}
+{"name":"tilt z yaw 0 solo","error":2.4054613,"render":2.4054613,"back":2.9011293,"ok":false}
+{"name":"tilt z yaw 0 group","error":2.6649398,"render":2.6649398,"back":3.2042721,"ok":false}
+{"name":"tilt z yaw 47 solo","error":2.4054613,"render":2.4054613,"back":2.9011293,"ok":false}
+{"name":"tilt z yaw 47 group","error":1.4634551,"render":1.4634551,"back":1.8521837,"ok":false}
+{"name":"tilt 0.6,0.7,-0.1 yaw 0 solo","error":2.0171555,"render":2.0171555,"back":2.9332919,"ok":false}
+{"name":"tilt 0.6,0.7,-0.1 yaw 0 group","error":1.9358924,"render":1.9358924,"back":2.9421108,"ok":false}
+{"name":"tilt 0.6,0.7,-0.1 yaw 47 solo","error":2.0171555,"render":2.0171555,"back":2.9332919,"ok":false}
+{"name":"tilt 0.6,0.7,-0.1 yaw 47 group","error":2.3726756,"render":2.3726756,"back":2.7949386,"ok":false}
+{"name":"player down","actual":true,"supported":true,"released":true,"y":0.1000112,"ok":true}
+{"name":"items down","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"settled down","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"enemies down","actual":true,"supported":true,"released":true,"y":0.100007,"ok":true}
+{"name":"player right","actual":false,"supported":true,"released":true,"y":0.1000056,"ok":false}
+{"name":"items right","actual":false,"supported":true,"released":true,"y":0.1000126,"ok":false}
+{"name":"settled right","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"enemies right","actual":false,"supported":true,"released":true,"y":0.099993,"ok":false}
+{"name":"player up","actual":true,"supported":true,"released":true,"y":0.1000112,"ok":true}
+{"name":"items up","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"settled up","actual":true,"supported":true,"released":true,"y":0.1000126,"ok":true}
+{"name":"enemies up","actual":false,"supported":false,"released":true,"y":-4.7772373,"ok":false}
+{"name":"player front","actual":false,"supported":true,"released":true,"y":0.1000168,"ok":false}
+{"name":"items front","actual":false,"supported":true,"released":true,"y":0.1000188,"ok":false}
+{"name":"settled front","actual":true,"supported":true,"released":true,"y":0.1000188,"ok":true}
+{"name":"enemies front","actual":false,"supported":false,"released":true,"y":0.0900816,"ok":false}
+{"cases":28,"failed":["tilt x yaw 0 solo","tilt x yaw 0 group","tilt x yaw 47 solo","tilt x yaw 47 group","tilt z yaw 0 solo","tilt z yaw 0 group","tilt z yaw 47 solo","tilt z yaw 47 group","tilt 0.6,0.7,-0.1 yaw 0 solo","tilt 0.6,0.7,-0.1 yaw 0 group","tilt 0.6,0.7,-0.1 yaw 47 solo","tilt 0.6,0.7,-0.1 yaw 47 group","player right","items right","enemies right","enemies up","player front","items front","enemies front"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'tilt x yaw 0 solo',
++   'tilt x yaw 0 group',
++   'tilt x yaw 47 solo',
++   'tilt x yaw 47 group',
++   'tilt z yaw 0 solo',
++   'tilt z yaw 0 group',
++   'tilt z yaw 47 solo',
++   'tilt z yaw 47 group',
++   'tilt 0.6,0.7,-0.1 yaw 0 solo',
++   'tilt 0.6,0.7,-0.1 yaw 0 group',
++   'tilt 0.6,0.7,-0.1 yaw 47 solo',
++   'tilt 0.6,0.7,-0.1 yaw 47 group',
++   'player right',
++   'items right',
++   'enemies right',
++   'enemies up',
++   'player front',
++   'items front',
++   'enemies front'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight-merge45-wbo4cthk/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight-merge45-wbo4cthk/dev/qa/flight45/pose.mjs:58:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'tilt x yaw 0 solo',
+    'tilt x yaw 0 group',
+    'tilt x yaw 47 solo',
+    'tilt x yaw 47 group',
+    'tilt z yaw 0 solo',
+    'tilt z yaw 0 group',
+    'tilt z yaw 47 solo',
+    'tilt z yaw 47 group',
+    'tilt 0.6,0.7,-0.1 yaw 0 solo',
+    'tilt 0.6,0.7,-0.1 yaw 0 group',
+    'tilt 0.6,0.7,-0.1 yaw 47 solo',
+    'tilt 0.6,0.7,-0.1 yaw 47 group',
+    'player right',
+    'items right',
+    'enemies right',
+    'enemies up',
+    'player front',
+    'items front',
+    'enemies front'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

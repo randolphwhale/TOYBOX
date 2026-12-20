@@ -4,6 +4,8 @@
 // half-in / half-out view. Works for any water: pools, seas, tide, blobs and tubes (inside a blob the whole view is tinted).
 //
 // createUnderwater({ scene, camera, env }) -> { update(dt, state), dispose(), mesh }
+//   Optional toPool transforms the camera into a moving surface's axes.
+//   When supplied, surfaceY and camY are measured in those coordinates.
 //   state = { k: 0..1 (how much of the effect; eased by the caller), surfaceY: number|null (flat surface to cut along; null =
 //             the whole view is under), tint: THREE.Color|hex, deep: THREE.Color|hex, glow: 0..1 (lava) }
 // The pass only draws for the camera it was made for (thumbnails / photo renders with other cameras are unaffected).
@@ -25,7 +27,7 @@ void main() {
   vec4 v = uInvProj * vec4(ndc, 1.0, 1.0); vec3 dir = normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
   vec3 p = uCamPos + dir * 0.35;
   float wave = sin(p.x * 1.4 + uTime * 1.9) * 0.035 + sin(p.z * 1.2 - uTime * 1.5) * 0.035;
-  float under = uFull > 0.5 ? 1.0 : smoothstep(0.012, -0.012, p.y - (uSurf + wave));
+  float under = uFull > 0.5 ? 1.0 : 1.0 - smoothstep(-0.012, 0.012, p.y - (uSurf + wave));
   float line = uFull > 0.5 ? 0.0 : 1.0 - smoothstep(0.0, 0.02, abs(p.y - (uSurf + wave)));
   if (under <= 0.001 && line <= 0.001) discard;
   float up = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
@@ -33,7 +35,7 @@ void main() {
   float c = cau(cuv, uTime * 0.9);
   float ang = atan(dir.x, dir.z);
   float rays = pow(max(0.0, sin(ang * 13.0 + uTime * 0.35) * sin(ang * 7.0 - uTime * 0.21)), 3.0) * smoothstep(0.45, 1.0, up);
-  float vig = smoothstep(1.6, 0.4, length(ndc));
+  float vig = 1.0 - smoothstep(0.4, 1.6, length(ndc));
   vec3 col = mix(uDeep, uTint, 0.35 + 0.5 * up) + vec3(0.75, 0.95, 1.0) * (c * 0.22 * up + rays * 0.16) + uDeep * uGlow;
   float a = (0.26 + 0.3 * (1.0 - up)) * under;
   a = mix(a, a + 0.25, 1.0 - vig);
@@ -56,11 +58,14 @@ export function createUnderwater({ scene, camera, env } = {}) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false; mesh.renderOrder = 1e6; mesh.name = 'underwaterPass'; mesh.visible = false;
   const _sz = new THREE.Vector2();
+  let toPool=null;
   mesh.onBeforeRender = (renderer, sc, cam) => {
     U.uOn.value = cam === camera ? 1 : 0;
     try { renderer.getDrawingBufferSize(_sz); U.uRes.value.copy(_sz); } catch (e) { /* */ }
     cam.updateMatrixWorld?.();
-    U.uInvProj.value.copy(cam.projectionMatrixInverse); U.uCamWorld.value.copy(cam.matrixWorld); U.uCamPos.value.setFromMatrixPosition(cam.matrixWorld);
+    U.uInvProj.value.copy(cam.projectionMatrixInverse); U.uCamWorld.value.copy(cam.matrixWorld);
+    if(toPool)U.uCamWorld.value.premultiply(toPool);
+    U.uCamPos.value.setFromMatrixPosition(U.uCamWorld.value);
   };
   scene.add(mesh);
   let fogOn = false, envHidden = false;
@@ -74,6 +79,7 @@ export function createUnderwater({ scene, camera, env } = {}) {
   return {
     mesh,
     update(dt, st = {}) {
+      toPool=st.toPool||null;
       const k = Math.max(0, Math.min(1, +st.k || 0));
       U.uK.value = k; mesh.visible = k > 0.001;
       U.uFull.value = st.surfaceY == null ? 1 : 0; U.uSurf.value = st.surfaceY ?? 0;

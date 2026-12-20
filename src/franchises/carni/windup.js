@@ -64,11 +64,18 @@ export class Winder {
   get running() { return this.charge > 0; }
   get rate() { return this.charge > 0 ? (this.over ? 2 : 1) : 0; }
   get lit() { return this.over ? 3 : Math.min(2, Math.ceil(this.charge / this.per - 1e-6)); }
-  canInteract() { return this.hand && !this.disabled && this.sprung <= 0 && this.ent.alive !== false && !this.ent.dead && !this.ent.dying && !this.ent.rider; }
+  canInteract() { return this.hand && !this.disabled && !this.ent.inactive && this.sprung <= 0 && this.ent.alive !== false && !this.ent.dead && !this.ent.dying && !this.ent.rider; }
   keyPos(out = _v) {
     if (this.keyObj) { this.keyObj.getWorldPosition(out); return out; }
     const e = this.ent; const k = this.keyAt || [0, 1, -0.6]; const c = Math.cos(e.yaw || 0), s = Math.sin(e.yaw || 0);
-    return out.set(e.pos.x + k[0] * c + k[2] * s, e.pos.y + k[1], e.pos.z - k[0] * s + k[2] * c);
+    // The interaction hub always compares world positions, even if
+    // this winder runs inside its owner's temporary gravity frame.
+    const gravity=this.ctx.worldRef?.gravity;
+    const origin=e.pos.clone();
+    if(gravity?.localVectors?.has(e.pos))origin.applyQuaternion(gravity.inFrame.q);
+    out.set(k[0]*c+k[2]*s,k[1],-k[0]*s+k[2]*c);
+    if(e.gravityFrame)out.applyQuaternion(e.gravityFrame.q);
+    return out.add(origin);
   }
   // src: 'hand' | 'hit' | 'belt' | 'spell' | 'item'. free = does not spend the wind allowance.
   wind(src = 'hand', free = false) {
@@ -126,15 +133,22 @@ export class Winder {
     if (this.hand && !this.disabled) {
       try {
         const h = npcHub(ctx); if (h !== this._hub) { this._hub?.remove?.(this.proxy); h.add(this.proxy); this._hub = h; }
-        this.keyPos(this.proxy.pos); this.proxy.pos.y -= 0.4; h.tick(dt);
+        this.keyPos(this.proxy.pos);
+        const up=_v.set(0,1,0);
+        if(this.ent.gravityFrame)up.applyQuaternion(this.ent.gravityFrame.q);
+        this.proxy.pos.addScaledVector(up,-.4);h.tick(dt);
         const near = h.near === this.proxy && !h.panel;
         this.proxy.bubble = near ? (this.sprung > 0 ? 'Sprung! (resting)' : `[E] ${this.label} ${this.lit}/3${this.lit >= 2 && !this.over ? ' - next one OVERWINDS' : ''}`) : '';
         if (near && ctx.input?.action?.held) { this.holdT -= dt; if (this.holdT <= 0) { this.holdT = 0.6; this.wind('hand'); } } else this.holdT = 0.55;
         // bare-handed bonk: attack pressed right next to the key
         const pl = ctx.player;
-        if (this.bonk && ctx.input?.attack?.pressed && pl && !pl.mounted && this.hitCd <= 0 && this.canInteract() && pl.pos.distanceTo(this.proxy.pos) < 1.7) { this.hitCd = 0.35; this.wind('hit'); }
+        if (this.bonk && ctx.input?.attack?.pressed && pl && !pl.mounted && this.hitCd <= 0 && this.canInteract() && pl.pos.distanceTo(this.localProxy()) < 1.7) { this.hitCd = 0.35; this.wind('hit'); }
       } catch (e) { /* hub unavailable (headless) */ }
     }
+  }
+  localProxy() {
+    const f=this.ctx.worldRef?.gravity?.inFrame;
+    return f?_v.copy(this.proxy.pos).applyQuaternion(f.inv):this.proxy.pos;
   }
   dispose() { try { this._hub?.remove?.(this.proxy); } catch (e) {} this._hub = null; this.proxy.alive = false; try { windables(this.ctx).delete(this); } catch (e) {} }
 }

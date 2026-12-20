@@ -279,7 +279,7 @@ const convoySloop = mech('cloud_convoy_sloop', 'Convoy Sloop', 'A small airship 
     const rl = railing(kit, 5.6, 0.7); rl.rotation.y = Math.PI / 2; rl.position.set(1.3, 1.4, 0); g.add(rl); const rr = railing(kit, 5.6, 0.7); rr.rotation.y = Math.PI / 2; rr.position.set(-1.3, 1.4, 0); g.add(rr);
     const mast = kit.cyl(0.1, 0.12, 3.8, F.m('woodDark'), 8); mast.position.set(0, 1.4, 0.4); g.add(mast);
     const sl = sail(kit, 2.2, 2.2, 'canvas', 'sky'); sl.position.set(0, 2.2, 0.5); sl.userData.passable = 'loose sailcloth'; g.add(sl);
-    const bal = balloon(kit, 1.1, 'canvas', 'sky', 1); bal.scale.set(1, 1, 2.2); bal.position.set(0, 3.0, -1.6); g.add(bal);
+    const bal = balloon(kit, 1.1, 'canvas', 'sky', 1, true); bal.scale.set(1, 1, 2.2); bal.position.set(0, 3.0, -1.6); g.add(bal);
     const prop = propeller(kit, 0.9, 3); prop.position.set(0, 1.0, -3.7); g.add(prop);
     const flag = kit.group(); flag.position.set(0, 5.2, 0.4); g.add(flag); const fl = kit.box(0.04, 0.4, 0.8, kit.mat(SLOT_COLORS[['red', 'gold', 'teal', 'violet'].indexOf(part.props?.flag ?? 'red')] ?? SLOT_COLORS[0])); fl.position.z = -0.4; flag.add(fl);
     g.userData.fitSolids = 'replace'; g.userData.refs = { prop, flag }; return g;

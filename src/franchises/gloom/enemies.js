@@ -1,7 +1,9 @@
 // gloom enemies (PLAN2 list + IDEAS 2.6 / 4.1 extras). All cute-spooky, toon, chunky.
 import * as THREE from 'three';
-import { Gloomy, _v1, _v2, fwd, yawOf, gloomLive } from './enemies_base.js';
+import { Gloomy, _v1, _v2, fwd, yawOf } from './enemies_base.js';
 import { GL, gk, emis, ghostMat, pumpkin, ghost, candle, batWings, wisp } from './models.js';
+import { getProjectile } from '../../systems/api.js';
+import { arenaPoint, clearBossShots, floorMark, homeLevel, impactRing, lobVelocity, surfaceLine, surfaceHeight, strikeGuide } from '../../parts/bossPath.js';
 import { veilOn } from './veil.js';
 
 const T = Math.PI * 2;
@@ -215,21 +217,59 @@ class Bat extends Gloomy {
   constructor(part, ctx) { super(part, ctx, { radius: 0.4, height: 0.6, hp: 1, flying: true }); this.ang = Math.random() * T; this.cd = 2 + Math.random() * 2; this.target = new THREE.Vector3(); this.leash = part.spawned ? 30 : 12; }
   act(dt) {
     const d = this.dist(); const p = this.plr();
-    if (this.state === 'swoop') { this.flyTo(this.target.x, this.target.y, this.target.z, 9, dt, 5); if (this.stateT > 1.4 || this.pos.distanceTo(this.target) < 0.6) this.setState('rise'); return; }
-    if (this.state === 'rise') { this.flyTo(this.pos.x, this.home.y, this.pos.z, 6, dt, 4); if (this.stateT > 0.9) this.setState('idle'); return; }
+    const frame = this.gravityFrame;
+    if (this.state === 'swoop') {
+      // A dive commits to a scene point. Re-express it in each new frame
+      // rather than turning the target with the circling bat.
+      const target = _v1.copy(this.target);
+      if (frame) target.applyQuaternion(frame.inv);
+      this.flyTo(target.x, target.y, target.z, 9, dt, 5);
+      if (this.stateT > 1.4 || this.pos.distanceTo(target) < 0.6) this.setState('rise');
+      return;
+    }
+    const level = homeLevel(this);
+    if (this.state === 'rise') { this.flyTo(this.pos.x, level, this.pos.z, 6, dt, 4); if (this.stateT > 0.9) this.setState('idle'); return; }
     this.ang += dt * 1.6; const cx = this.part.spawned && p ? p.pos.x : this.home.x, cz = this.part.spawned && p ? p.pos.z : this.home.z;
-    this.flyTo(cx + Math.cos(this.ang) * 2.5, this.home.y + Math.sin(this.t * 2) * 0.3, cz + Math.sin(this.ang) * 2.5, 4.5, dt, 3);
-    if (d < this.leash && (this.cd -= dt) <= 0) { this.cd = 2.2 + Math.random(); this.target.set(p.pos.x, p.pos.y + 0.6, p.pos.z); this.setState('swoop'); this.sfx('whoosh', { pitch: 1.8, volume: 0.3 }); this.showAlert(0.4); }
+    this.flyTo(cx + Math.cos(this.ang) * 2.5, level + Math.sin(this.t * 2) * 0.3, cz + Math.sin(this.ang) * 2.5, 4.5, dt, 3);
+    if (d < this.leash && (this.cd -= dt) <= 0) {
+      this.cd = 2.2 + Math.random();
+      const gravity = this.ctx.worldRef?.gravity;
+      if (gravity) gravity.aimPoint(p, 0.6, this.target);
+      else this.target.set(p.pos.x, p.pos.y + 0.6, p.pos.z);
+      if (frame) this.target.applyQuaternion(frame.q);
+      this.setState('swoop'); this.sfx('whoosh', { pitch: 1.8, volume: 0.3 }); this.showAlert(0.4);
+    }
   }
   animate() { const f = Math.sin(this.t * (this.state === 'swoop' ? 30 : 18)); this.rig.wings[0].rotation.z = f * 0.7; this.rig.wings[1].rotation.z = -f * 0.7; this.rig.inner.position.y = -this.rig.h / 2 + f * 0.04; }
 }
+// Thin straps, rails and ribs meet at their actual endpoints. Group the
+// moving parts under their hinge so their ends never circle the pivot.
+function spar(kit,parent,start,end,r,mat){
+  const a=new THREE.Vector3(...start),axis=new THREE.Vector3(...end).sub(a);
+  const part=kit.cyl(r,r,axis.length(),mat,6);
+  part.position.copy(a);
+  part.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+  parent.add(part);return part;
+}
+
 function batMesh(kit, F, s = 1) {
   const r = F.rigBase(0.6);
-  const body = kit.blob(0.22, F.m(GL.violet), undefined, 1, 1, 0.95); body.position.y = 0.1; r.inner.add(body);
-  for (const sx of [-1, 1]) { const ear = kit.cone(0.08, 0.18, F.m(GL.violet), 4); ear.position.set(sx * 0.12, 0.48, 0); ear.rotation.z = -sx * 0.3; r.inner.add(ear); }
+  const body = kit.blob(0.22, emis(F,GL.violet,.36), undefined, 1, 1, 0.95); body.position.y = 0.1; r.inner.add(body);
+  for(const side of [-1,1]){
+    const ear=kit.cone(.09,.19,emis(F,GL.violet,.32),5);
+    ear.position.set(side*.12,.46,0);ear.rotation.z=-side*.3;r.inner.add(ear);
+    const earTip=kit.cone(.047,.126,emis(F,GL.blush,.46),4);
+    earTip.position.set(0,.012,.036);ear.add(earTip);
+  }
   const e = F.eyes('round'); e.scale.setScalar(0.55); e.position.set(0, 0.36, 0.18); r.inner.add(e);
   for (const sx of [-1, 1]) { const f = kit.cone(0.025, 0.07, F.m(0xffffff), 4); f.rotation.x = Math.PI; f.position.set(sx * 0.05, 0.22, 0.2); r.inner.add(f); }
-  const ws = batWings(kit, F, 0.55, GL.plum); ws.forEach((w, i) => { w.position.set((i ? 1 : -1) * 0.15, 0.3, -0.02); r.inner.add(w); }); r.wings = ws;
+  r.wings=batWings(kit,F,.55,GL.plum);
+  r.wings.forEach((wing,i)=>{
+    const side=i?1:-1;
+    wing.children[0].material=emis(F,GL.plum,.36);
+    spar(kit,wing,[0,0,0],[side*.55,.18,0],.017,emis(F,GL.lilac,.62));
+    wing.position.set(side*.15,.3,-.02);r.inner.add(wing);
+  });
   r.root.scale.setScalar(s);
   return r.root;
 }
@@ -534,7 +574,43 @@ export const witchling = en({
 
 // ============================================================ MB: Headless Coachman
 class Coachman extends Gloomy {
-  constructor(part, ctx) { super(part, ctx, { radius: 1.1, height: 2.2, hp: 6, boss: true, stompable: false }); this.cd = 2; this.heavy = true; this.noPush = true; this.stompBounceOnly = true; this.dir = new THREE.Vector3(); }
+  constructor(part, ctx) { super(part, ctx, { radius: 1.1, height: 2.2, hp: 6, boss: true, stompable: false }); this.cd = 2; this.heavy = true; this.noPush = true; this.stompBounceOnly = true; this.dir = new THREE.Vector3(); this.headMarks = []; }
+  planThrow(p){
+    const side = fwd(yawOf(p.pos.x-this.pos.x,p.pos.z-this.pos.z) + Math.PI/2);
+    for(let i=0;i<3;i++){
+      const target=this.headMarks[i]??={ring:impactRing(this,i===1?0xff5020:0xff9b19)};
+      target.mark=floorMark(this,p.pos.clone().addScaledVector(side,(i-1)*2.15));
+      target.shot=null;
+    }
+    this.sfx('cast',{pitch:.75});
+  }
+  throwHeads(){
+    const id='gloom_pumpkin_head',rec=getProjectile(id);
+    const origin=this.pos.clone().addScaledVector(fwd(this.yaw),.45*this.sc);
+    origin.y+=2.75*this.sc;
+    for(const target of this.headMarks){
+      const duration=THREE.MathUtils.clamp(Math.sqrt(origin.distanceTo(arenaPoint(this,target.mark))/10),.76,1.4);
+      const velocity=lobVelocity(this,rec,origin,target.mark,duration);
+      target.shot=this.ctx.combat?.fire?.(id,{from:origin.clone(),owner:this,
+        speedMul:velocity.length()/rec.speed,dir:velocity.normalize()});
+      if(!target.shot)target.mark=null;
+    }
+    this.thrown=true;this.sfx('whoosh');
+  }
+  cancelTell(){
+    this.guide?.hide();
+    if(this.state==='windup'||this.state==='throw'){
+      this.setState('idle');this.cd=1.25;
+      this.thrown=false;
+      for(const t of this.headMarks)if(!t.shot){t.ring.hide();t.mark=null}
+    }
+  }
+  onStun(){this.cancelTell()}
+  stopAttacks(){
+    this.cancelTell();
+    for(const t of this.headMarks){t.ring.hide();t.mark=t.shot=null}
+    clearBossShots(this);
+  }
   act(dt, ctx) {
     const d = this.toPlayer(_v1); const p = this.plr();
     if (!this.awake) { if (d < 16) { this.awake = true; this.showAlert(1); this.sfx('neigh'); ctx.game?.toast?.('The Headless Coachman rides!'); } else return; }
@@ -543,7 +619,19 @@ class Coachman extends Gloomy {
         this.stopH(dt, 20); this.turnToPlayer(3, dt);
         if ((this.cd -= dt) <= 0) { if (Math.random() < 0.55) { this.setState('windup'); this.sfx('neigh'); } else { this.setState('throw'); } }
         break;
-      case 'windup': this.stopH(dt); this.turnToPlayer(6, dt); this.poke(Math.sin(this.stateT * 30) * 0.02); if (this.stateT > 0.8) { this.dir.copy(fwd(this.yaw)); this.setState('charge'); this.sfx('gallop'); } break;
+      case 'windup': {
+        this.stopH(dt);
+        if (this.stateT < 0.52) this.turnToPlayer(6, dt);
+        this.poke(Math.sin(this.stateT * 30) * 0.02);
+        this.guide ??= strikeGuide(this, 0x6c278a, GL.slime);
+        const path = surfaceLine(this, this.yaw, 10, surfaceHeight(this) + 0.08);
+        this.guide.draw(path, this.yaw, this.body.radius, this.stateT < 0.52 ? 0.42 : 0.7);
+        if (this.stateT > 0.8) {
+          this.guide.hide(); this.dir.copy(fwd(this.yaw));
+          this.setState('charge'); this.sfx('gallop');
+        }
+        break;
+      }
       case 'charge':
         this.body.vel.x = this.dir.x * 13; this.body.vel.z = this.dir.z * 13;
         if ((this.stateT * 6) % 1 < 0.1) this.fx('dust', this.pos, { count: 4 });
@@ -552,19 +640,34 @@ class Coachman extends Gloomy {
         break;
       case 'throw':
         this.stopH(dt); this.turnToPlayer(5, dt);
-        if (this.stateT > 0.4 && !this.thrown) { this.thrown = true; const c = this.center(); c.y += 1; for (const a of [-0.3, 0, 0.3]) { const yy = this.yaw + a; ctx.combat?.fire?.('gloom_pumpkin_head', { from: c, dir: new THREE.Vector3(Math.sin(yy), 0.55, Math.cos(yy)).normalize(), owner: this, speedMul: Math.min(1.4, Math.max(0.6, d / 10)) }); } this.sfx('whoosh'); }
+        if (!this.thrown&&!this.headMarks.some(t=>t.mark)) this.planThrow(p);
+        if (this.stateT >= .55 && !this.thrown) this.throwHeads();
         if (this.stateT > 1.2) { this.thrown = false; this.setState('idle'); this.cd = 1.6; }
         break;
       case 'dazed': if (this.stunT <= 0 || this.stateT > 3) { this.setState('idle'); this.cd = 1.2; this.stompable = false; this.stompBounceOnly = true; } break;
     }
   }
   think(dt, ctx) { if (this.stunT > 0 && this.state === 'dazed') { this.stunT -= dt; this.stopH(dt, 40); this.act(dt, ctx); return; } super.think(dt, ctx); }
-  onDeath() { this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 40 }); this.ctx.game?.toast?.('The Coachman tips his (missing) hat. Defeated!'); }
-  animate() {
+  onActiveChange(on) { if (!on) this.stopAttacks(); }
+  dispose(){this.stopAttacks();super.dispose()}
+  onDeath() { this.stopAttacks(); this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 40 }); this.ctx.game?.toast?.('The Coachman tips his (missing) hat. Defeated!'); }
+  animate(dt) {
+    for(const t of this.headMarks){
+      if(!t.mark)continue;
+      if(t.shot&&(t.shot.alive===false||t.shot.fromPlayer)){
+        t.mark=t.shot=null;t.ring.hide();continue;
+      }
+      t.ring.draw(arenaPoint(this,t.mark),getProjectile('gloom_pumpkin_head').splash,.72+.24*Math.cos(this.t*12));
+    }
     const r = this.rig; const sp = Math.hypot(this.body.vel.x, this.body.vel.z);
     r.legs.forEach((l, i) => (l.rotation.x = Math.sin(this.t * (sp > 1 ? 16 : 3) + i * 1.6) * (sp > 1 ? 0.7 : 0.1)));
-    r.wheels.forEach((w) => (w.rotation.x += sp * 0.02));
-    r.head.position.y = 2.35 + Math.sin(this.t * 3) * 0.08; r.head.rotation.y = Math.sin(this.t) * 0.5;
+    r.wheels.forEach((w) => (w.rotation.x += sp * dt / (0.48 * this.sc)));
+    const toss = this.state === 'throw' ? Math.max(0, 1 - Math.abs(this.stateT - 0.55) / 0.52) : 0;
+    r.head.position.set(0.7 - 0.6 * toss, 2.35 + Math.sin(this.t * 3) * 0.08 + 0.5 * toss, -0.6 + toss);
+    r.head.rotation.y = Math.sin(this.t) * 0.5;
+    r.head.scale.setScalar(this.thrown ? THREE.MathUtils.clamp((this.stateT-.8)*2.5,.001,1) : 1 + .2*toss);
+    r.dizzy.visible = this.stunT > 0;
+    if (this.stunT > 0) {r.dizzy.rotation.y+=dt*4;this.guide?.hide()}
     r.whip.rotation.z = this.state === 'windup' ? Math.sin(this.t * 20) * 0.8 : 0.3;
     this.setOpacity(1);
   }
@@ -573,24 +676,85 @@ export const headlessCoachman = en({
   id: 'gloom_headless_coachman', label: 'Headless Coachman (mini-boss)', description: 'Spectral horse-and-cart driver: charges in lines and lobs flaming pumpkin heads. Make him crash into a wall, then stomp him while dazed.', size: [2.4, 2.8, 3.4], tier: 2, tags: ['boss', 'miniboss', 'horse', 'carriage'],
   buildMesh(part, kit) {
     const F = gk(kit); const r = F.rigBase(2.2); const hm = ghostMat(F, 0xc8f0ff, 0.8);
-    const horse = kit.group(); horse.position.z = 0.9; r.inner.add(horse);
-    const hb = kit.capsule(0.35, 0.8, hm); hb.rotation.x = Math.PI / 2; hb.position.set(0, 0.7, 0); horse.add(hb);
-    const neck = kit.capsule(0.2, 0.4, hm); neck.rotation.x = -0.6; neck.position.set(0, 1.0, 0.55); horse.add(neck);
-    const hh = kit.blob(0.25, hm, undefined, 0.9, 0.9, 1.4); hh.position.set(0, 1.35, 0.85); horse.add(hh);
-    const he = F.eyes('glow'); he.scale.setScalar(0.6); he.position.set(0, 1.55, 1.05); horse.add(he);
-    const mane = kit.box(0.08, 0.35, 0.6, emis(F, GL.slime, 0.8)); mane.position.set(0, 1.2, 0.45); mane.rotation.x = -0.6; horse.add(mane);
-    r.legs = []; for (const [x, z] of [[-0.2, 0.45], [0.2, 0.45], [-0.2, -0.45], [0.2, -0.45]]) { const l = kit.group(); l.position.set(x, 0.75, z); const c = kit.capsule(0.07, 0.45, hm); c.position.y = -0.75; l.add(c); horse.add(l); r.legs.push(l); }
-    const cart = kit.group(); cart.position.z = -0.8; r.inner.add(cart);
-    const bed = F.panel(1.6, 0.7, 1.4, GL.deep, 0.08); bed.position.y = 0.45; cart.add(bed);
-    const trim = F.trim(1.64, 0.08, 1.44, GL.gold); trim.position.y = 1.1; cart.add(trim);
-    r.wheels = []; for (const sx of [-1, 1]) { const w = kit.group(); w.position.set(sx * 0.85, 0.45, 0); const t = kit.torus(0.42, 0.06, F.m(GL.wood)); t.rotation.y = Math.PI / 2; t.position.y = -0.48; w.add(t); for (let i = 0; i < 4; i++) { const s = kit.box(0.04, 0.8, 0.04, F.m(GL.wood)); s.position.y = -0.4; s.rotation.x = (i / 4) * Math.PI; const sg = kit.group(s); sg.rotation.x = (i / 4) * Math.PI; w.add(sg); } cart.add(w); r.wheels.push(w); }
-    const driver = kit.group(); driver.position.set(0, 1.15, 0.2); cart.add(driver);
-    const coat = kit.cone(0.4, 0.95, F.m(GL.deep), 10); driver.add(coat); const coll = kit.cyl(0.18, 0.22, 0.1, F.m(GL.violet), 10); coll.position.y = 0.92; driver.add(coll);
-    const neckGlow = kit.cyl(0.12, 0.12, 0.05, emis(F, GL.slime, 1)); neckGlow.position.y = 1.0; driver.add(neckGlow);
-    const whip = kit.group(); whip.position.set(0.35, 0.7, 0.1); const wr = kit.cyl(0.02, 0.02, 0.9, F.m(GL.wood), 4); wr.rotation.z = -0.4; whip.add(wr); driver.add(whip); r.whip = whip;
-    const head = kit.group(); head.position.set(0.7, 2.35, -0.6); r.inner.add(head); r.head = head; head.add(pumpkin(kit, F, 0.28, { angry: true }));
-    const hat = kit.cyl(0.18, 0.2, 0.35, F.m(GL.deep), 10); hat.position.y = 0.5; head.add(hat);
-    const ring = kit.sphere(0.12, emis(F, GL.lilac, 1)); ring.visible = false; r.dizzy = ring; ring.position.set(0, 2.9, -0.6); r.inner.add(ring);
+    const brass=emis(F,GL.gold,.37),lacquer=emis(F,GL.violet,.33),magic=emis(F,GL.slime,.98);
+    const horse=kit.group();horse.position.z=.61;r.inner.add(horse);
+    const body=kit.capsule(.35,.78,hm);
+    body.rotation.x=Math.PI/2;body.position.set(0,.76,-.74);horse.add(body);
+    const neck=kit.capsule(.21,.54,hm);
+    neck.rotation.x=.54;neck.position.set(0,.72,.24);horse.add(neck);
+    const mane=kit.group();horse.add(mane);
+    for(let j=0;j<4;j++){
+      const tuft=kit.cone(.14,.47-j*.05,magic,6);
+      tuft.position.set(0,1.55-j*.17,.63-j*.11);tuft.rotation.x=-1.75;mane.add(tuft);
+    }
+    const head=kit.blob(.29,hm,undefined,1,.96,1.33);
+    head.position.set(0,1.25,.84);horse.add(head);
+    const muzzle=kit.blob(.21,hm,undefined,1.1,.96,1.08);
+    muzzle.position.set(0,1.19,1.09);horse.add(muzzle);
+    const band=kit.torus(.192,.034,brass);band.scale.x=1.12;band.position.set(0,1.175,1.16);horse.add(band);
+    const eyes=F.eyes('glow');eyes.scale.setScalar(.76);eyes.position.set(0,1.59,1.094);horse.add(eyes);
+    for(const side of [-1,1]){
+      const ear=kit.cone(.085,.28,hm,6);
+      ear.position.set(side*.156,1.68,.73);ear.rotation.z=-side*.26;horse.add(ear);
+      const nose=kit.blob(.041,lacquer,undefined,1,.78,.64);
+      nose.position.set(side*.087,1.37,1.28);horse.add(nose);
+      spar(kit,horse,[side*.206,1.47,1.12],[side*.324,.82,-.22],.024,lacquer);
+      spar(kit,horse,[side*.34,.85,.36],[side*.46,.82,-1.03],.058,brass);
+    }
+    r.legs=[];
+    for(const [x,z] of [[-.2,.42],[.2,.42],[.2,-.42],[-.2,-.42]]){
+      const leg=kit.group();leg.position.set(x,.72,z);
+      const shin=kit.capsule(.081,.52,hm);shin.position.y=-.68;leg.add(shin);
+      const hoof=kit.cyl(.092,.13,.156,lacquer,8);hoof.position.y=-.72;leg.add(hoof);
+      const shoe=kit.cyl(.125,.13,.056,magic,8);shoe.position.y=-.72;leg.add(shoe);
+      horse.add(leg);r.legs.push(leg);
+    }
+    const cart=kit.group();cart.position.z=-.8;r.inner.add(cart);
+    const bed=F.panel(1.6,.7,1.4,GL.deep,.08);bed.position.y=.45;cart.add(bed);
+    for(const y of [.45,1.1]){
+      const trim=kit.box(1.64,.078,1.44,brass);trim.position.y=y;cart.add(trim);
+    }
+    const back=F.panel(1.44,.46,.11,GL.violet,.04);back.position.set(0,.57,-.69);cart.add(back);
+    const crest=kit.star(.205,.045,magic);crest.position.set(0,.60,-.772);cart.add(crest);
+    r.wheels=[];
+    for(const side of [-1,1]){
+      const wheel=kit.group();wheel.position.set(side*.86,.48,0);
+      const rim=kit.torus(.42,.06,F.m(GL.wood));rim.rotation.y=Math.PI/2;rim.position.y=-.48;wheel.add(rim);
+      for(let j=0;j<4;j++){
+        const spoke=kit.box(.047,.82,.047,brass);spoke.position.y=-.41;
+        const pivot=kit.group(spoke);pivot.rotation.x=j*Math.PI/4;wheel.add(pivot);
+      }
+      const hub=kit.sphere(.107,magic);hub.position.y=-.107;wheel.add(hub);
+      cart.add(wheel);r.wheels.push(wheel);
+      const lamp=kit.group();lamp.position.set(side*.702,.87,-.76);
+      lamp.add(kit.cyl(.12,.085,.24,magic,6));
+      const lid=kit.cone(.154,.13,brass,6);lid.position.y=.24;lamp.add(lid);cart.add(lamp);
+    }
+    const driver=kit.group();driver.position.set(0,1.15,.2);cart.add(driver);
+    const coat=kit.cyl(.26,.39,.87,lacquer,10);driver.add(coat);
+    const cape=kit.cyl(.24,.48,.39,emis(F,GL.plum,.22),9);cape.position.set(0,.50,-.06);driver.add(cape);
+    const collar=kit.cyl(.27,.209,.154,brass,10);collar.position.y=.86;driver.add(collar);
+    const glow=kit.cyl(.195,.195,.054,magic,10);glow.position.y=1;driver.add(glow);
+    for(const side of [-1,1]){
+      spar(kit,driver,[side*.21,.69,.04],[side*.44,.47,.36],.121,lacquer);
+      const hand=kit.sphere(.118,hm);hand.position.set(side*.44,.34,.36);driver.add(hand);
+    }
+    const whip=kit.group();whip.position.set(-.44,.47,.36);
+    spar(kit,whip,[0,-.15,0],[0,1,.19],.027,F.m(GL.wood));
+    spar(kit,whip,[0,1,.19],[0,1.11,.52],.018,magic);
+    driver.add(whip);r.whip=whip;
+    const lantern=kit.group();lantern.position.set(.7,2.35,-.6);r.inner.add(lantern);r.head=lantern;
+    lantern.add(pumpkin(kit,F,.28,{angry:true}));
+    const hat=kit.cyl(.18,.2,.35,lacquer,10);hat.position.y=.5;lantern.add(hat);
+    const brim=kit.cyl(.298,.31,.05,lacquer,10);brim.position.y=.455;lantern.add(brim);
+    const ribbon=kit.cyl(.201,.207,.065,magic,10);ribbon.position.y=.52;lantern.add(ribbon);
+    const ring = kit.group(); ring.visible = false; r.dizzy = ring;
+    ring.position.set(0, 2.9, -0.6); r.inner.add(ring);
+    for (let j = 0; j < 4; j++) {
+      const a = j * Math.PI / 2, star = kit.star(0.15, 0.04, emis(F, j % 2 ? GL.gold : GL.lilac, 1));
+      star.position.set(Math.sin(a) * 0.63, j % 2 ? 0.1 : 0, Math.cos(a) * 0.63);
+      star.rotation.y = a; ring.add(star);
+    }
     return r.root;
   },
   create: (part, ctx) => new Coachman(part, ctx),
@@ -603,6 +767,7 @@ class Vesper extends Gloomy {
     const R = Math.max(4, +this.props.arena || 8);
     for (let i = 0; i < 5; i++) { const a = (i / 5) * T; this.spots.push(new THREE.Vector3(this.home.x + Math.sin(a) * R, this.home.y + 1.2, this.home.z + Math.cos(a) * R)); }
     this.spots.push(this.home.clone().setY(this.home.y + 1.2)); this.cur = 5; this.weak = { magic: 1.5 }; this.alpha = 1;
+    this.bossPhases = [0.5]; this.mirrorFrames = []; this.nextMirror = null; this.court = []; this.lastShot = 0; this.hexClock = 0;
   }
   act(dt, ctx) {
     const d = this.toPlayer(_v1); const p = this.plr();
@@ -613,21 +778,70 @@ class Vesper extends Gloomy {
         this.flyTo(sp.x, sp.y + Math.sin(this.t * 2) * 0.3, sp.z, 3, dt, 3); this.turnToPlayer(4, dt);
         if ((this.cd -= dt) <= 0) { const r = Math.random(); this.setState(r < 0.35 ? 'vanish' : r < 0.7 ? 'bolts' : 'bats'); }
         break;
-      case 'vanish': this.alpha = Math.max(0, 1 - this.stateT * 3); if (this.stateT > 0.4) { this.fx('poof', this.center(), { count: 14, color: GL.plum }); let n; do n = (Math.random() * this.spots.length) | 0; while (n === this.cur); this.cur = n; this.pos.copy(this.spots[n]); this.vel.set(0, 0, 0); this.fx('magic', this.center(), { count: 20, color: GL.red }); this.sfx('whoosh', { pitch: 0.7 }); this.setState('appear'); } break;
-      case 'appear': this.alpha = Math.min(1, this.stateT * 3); if (this.stateT > 0.5) { this.setState('bolts'); } break;
+      case 'vanish': {
+        if (this.nextMirror === null) {
+          do this.nextMirror = (Math.random() * this.spots.length) | 0;
+          while (this.nextMirror === this.cur);
+        }
+        const site = this.spots[this.nextMirror];
+        if (this.sigil) {
+          this.sigil.visible = true;
+          this.sigil.position.copy(site);
+          if (this.gravityFrame) this.sigil.position.applyQuaternion(this.gravityFrame.q);
+          const normal = this._mirrorNormals?.[this.nextMirror];
+          if (normal) this.sigil.quaternion.setFromUnitVectors(_v2.set(0, 1, 0), normal);
+          else if (this.gravityFrame) this.sigil.quaternion.copy(this.gravityFrame.q);
+          else this.sigil.quaternion.identity();
+          this.sigil.rotateY(this.stateT * 6);
+        }
+        this.alpha = Math.max(0, 1 - this.stateT * 3);
+        if (this.stateT > 0.4) {
+          this.fx('poof', this.center(), { count: 14, color: GL.plum });
+          this.cur = this.nextMirror; this.nextMirror = null;
+          this.pos.copy(site); this.vel.set(0, 0, 0);
+          this.fx('magic', this.center(), { count: 20, color: GL.red });
+          this.sfx('whoosh', { pitch: 0.7 }); this.setState('appear');
+        }
+        break;
+      }
+      case 'appear': this.alpha = Math.min(1, this.stateT * 3); if (this.stateT > 0.5) { if (this.sigil) this.sigil.visible = false; this.setState('bolts'); } break;
       case 'bolts':
         this.vel.multiplyScalar(0.9); this.turnToPlayer(6, dt);
-        if (p && this.stateT > 0.3 && Math.floor(this.stateT * 2.5) !== this.lastShot && this.stateT < 1.6) { this.lastShot = Math.floor(this.stateT * 2.5); const c = this.center(); c.y += 0.5; ctx.combat?.fire?.('gloom_vesper_bolt', { from: c, dir: _v2.set(p.pos.x - c.x, p.pos.y + 0.8 - c.y, p.pos.z - c.z).normalize(), owner: this }); this.sfx('zap', { pitch: 0.8 }); }
-        if (this.stateT > 2) { this.setState('idle'); this.cd = 1.4; this.lastShot = -1; }
+        // The fan opens before each note. An even cadence leaves room to
+        // dodge the first heart before the second leaves her hand.
+        // Stun pauses this clock. Resuming a delayed cast must never
+        // squeeze three overdue shots into three consecutive updates.
+        this.hexClock+=dt;
+        if (p && this.lastShot<4 && this.hexClock+1e-6 >= (this.lastShot+1)*.35) {
+          this.lastShot++;
+          const from=this.center();from.y+=.5*this.sc;
+          const aim=ctx.worldRef?.gravity?.aimPoint?.(p,.8,_v2)??_v2.copy(p.pos).setY(p.pos.y+.8);
+          ctx.combat?.fire?.('gloom_vesper_bolt',{from,dir:aim.sub(from).normalize(),owner:this});
+          this.sfx('zap',{pitch:.8+this.lastShot*.07});
+        }
+        if (this.hexClock>2) { this.setState('idle'); this.cd = 1.4; this.lastShot=this.hexClock=0; }
         break;
       case 'bats':
         this.vel.multiplyScalar(0.9); this.turnToPlayer(4, dt);
-        if (this.stateT > 0.5 && !this.batted) { this.batted = true; this.sfx('roar', { pitch: 1.6 }); const n = this.hp < this.maxHp / 2 ? 4 : 3; let alive = 0; for (const e of gloomLive(ctx)) if (e.part?.type === 'gloom_bat' && e.part.spawned && !e.dead) alive++;
-          for (let i = 0; i < Math.min(n, 6 - alive); i++) { const a = (i / n) * T; ctx.spawn?.('gloom_bat', { pos: [this.pos.x + Math.sin(a) * 1.5, this.pos.y + 1, this.pos.z + Math.cos(a) * 1.5] }); } }
+        if (this.stateT > 0.5 && !this.batted) {
+          this.batted = true; this.sfx('roar', { pitch: 1.6 });
+          const n=this.hp < this.maxHp/2?4:3;
+          this.court=this.court.filter(bat=>bat.alive!==false&&!bat.dead);
+          const count=Math.min(n,6-this.court.length);
+          for(let i=0;i<count;i++){
+            const a=i*T/count;
+            const bat=ctx.spawn?.('gloom_bat',{pos:[this.pos.x+Math.sin(a)*1.5,this.pos.y+1,this.pos.z+Math.cos(a)*1.5]});
+            if(bat)this.court.push(bat);
+          }
+        }
         if (this.stateT > 1.2) { this.batted = false; this.setState('curtsy'); this.sfx('cheer', { pitch: 1.3, volume: 0.4 }); }
         break;
       case 'curtsy': // vulnerable: she floats down for a bow
-        this.flyTo(sp.x, this.home.y + 0.05, sp.z, 6, dt, 4); this.stompable = true; this.rig.spin.rotation.x = Math.min(0.5, this.stateT);
+        this.flyTo(sp.x, sp.y - 1.15, sp.z, 6, dt, 4);
+        // The site is 1.2 m above its own floor. Respect the hem clearance
+        // even when the damped descent would overshoot a short bow.
+        this.vel.y = Math.max(this.vel.y, (sp.y - 1.15 - this.pos.y) / Math.max(1e-6, dt));
+        this.stompable = true; this.rig.spin.rotation.x = Math.min(0.5, this.stateT);
         if (this.stateT > 2.6) { this.stompable = false; this.rig.spin.rotation.x = 0; this.setState('vanish'); }
         break;
     }
@@ -641,10 +855,47 @@ class Vesper extends Gloomy {
         g.position.addScaledVector(normal,-1.2);
         g.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(up,normal));
       }
-      this.addFx(g); } }
+      this.mirrorFrames.push(this.addFx(g));
+    }
+    // Only the destination lights up. A ring of stars also identifies the
+    // centre site, where there is no standing mirror.
+    const sigil = kit.group();
+    for (let j = 0; j < 6; j++) {
+      const a = j * Math.PI / 3, star = kit.star(0.14, 0.04, emis(F, GL.gold, 1));
+      star.position.set(Math.sin(a) * 0.85, 0.5 + j % 2 * 0.3, Math.cos(a) * 0.85);
+      star.rotation.y = a; sigil.add(star);
+    }
+    sigil.visible = false; this.sigil = this.addFx(sigil);
+  }
+  canBeHit() { return this.alpha >= 0.25; }
+  onTouch(player, ctx) { if (this.canBeHit()) super.onTouch(player, ctx); }
+  onStomp(player, ctx) { if (this.canBeHit()) super.onStomp(player, ctx); }
+  onActiveChange(on) {
+    if(!on)this.dismiss();
+    for (const mirror of this.mirrorFrames) mirror.visible = on;
+    if (this.sigil) this.sigil.visible = on && (this.state === 'vanish' || this.state === 'appear');
+  }
   onDamaged() { if (this.state !== 'curtsy') { this.cd = Math.min(this.cd, 0.4); } else if (Math.random() < 0.5) { this.setState('vanish'); this.stompable = false; this.rig.spin.rotation.x = 0; } }
-  onDeath() { this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 60 }); this.ctx.game?.toast?.('Countess Vesper bows out... "What a delightful dance!"'); try { this.ctx.spawn?.('goal_star', { pos: [this.home.x, this.home.y + 0.2, this.home.z] }); } catch (e) {} }
-  animate() { const r = this.rig; this.setOpacity(this.alpha); r.cape.rotation.x = 0.2 + Math.sin(this.t * 3) * 0.1; r.fan.rotation.z = Math.sin(this.t * 4) * 0.3; r.skirt.rotation.y = this.t * 0.6; }
+  dismiss(){
+    if(!this.ctx.worldRef?._disposed&&!this.ctx.world?._disposed){
+      for(const bat of this.court)if(bat.alive!==false&&!bat.dead)this.ctx.despawn?.(bat);
+    }
+    this.court.length=0;
+    clearBossShots(this);
+  }
+  dispose(){this.dismiss();super.dispose()}
+  onDeath() { this.onActiveChange(false); this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 60 }); this.ctx.game?.toast?.('Countess Vesper bows out... "What a delightful dance!"'); try { this.ctx.spawn?.('goal_star', { pos: [this.home.x, this.home.y + 0.2, this.home.z] }); } catch (e) {} }
+  animate() {
+    const r=this.rig,bolts=this.state==='bolts'&&this.lastShot<4;
+    const draw=bolts?THREE.MathUtils.clamp((this.hexClock-this.lastShot*.35)/.35,0,1):0;
+    const summon=this.state==='bats'?Math.min(1,this.stateT*2):0;
+    this.setOpacity(this.alpha);
+    r.cape.rotation.x=.2+Math.sin(this.t*3)*.1+.17*summon;
+    r.fan.rotation.z=-.42+Math.sin(this.t*4)*.22+.65*draw-1.08*summon;
+    r.fan.scale.x=.61+.39*Math.max(draw,summon);
+    r.spell.visible=bolts;r.spell.scale.setScalar(.15+draw);
+    r.skirt.rotation.y=this.t*.6;
+  }
 }
 export const countessVesper = en({
   id: 'gloom_countess_vesper', label: 'Countess Vesper (boss)', description: 'Glamorous vampire countess: teleports between her magic mirrors, fires heart-hex bolts and summons bat storms. Stomp her when she curtsies!', size: [2, 2.6, 2], tier: 3, tags: ['boss', 'vampire', 'countess'],
@@ -652,18 +903,57 @@ export const countessVesper = en({
   buildMesh(part, kit) {
     const F = gk(kit); const r = F.rigBase(2.2);
     const skirt = kit.group(); r.inner.add(skirt); r.skirt = skirt;
-    const sk = kit.cone(0.75, 1.3, F.m(GL.red), 12); skirt.add(sk);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * T; const fr = kit.sphere(0.12, F.m(GL.deep)); fr.position.set(Math.sin(a) * 0.72, 0.05, Math.cos(a) * 0.72); skirt.add(fr); }
-    const bod = kit.capsule(0.26, 0.35, F.m(GL.deep)); bod.position.y = 1.15; r.inner.add(bod);
-    const head = kit.sphere(0.3, F.m(0xe8e4f4)); head.position.y = 1.75; r.inner.add(head);
-    const hair = kit.blob(0.34, F.m(GL.deep), undefined, 1, 0.8, 1); hair.position.set(0, 1.95, -0.06); r.inner.add(hair);
-    const bun = kit.sphere(0.16, F.m(GL.deep)); bun.position.set(0, 2.38, -0.1); r.inner.add(bun);
-    const tiara = kit.cone(0.08, 0.16, F.m(GL.gold), 4); tiara.position.set(0, 2.2, 0.18); r.inner.add(tiara);
-    const e = F.eyes('slit'); e.scale.setScalar(0.85); e.position.set(0, 1.98, 0.25); r.inner.add(e);
-    for (const sx of [-1, 1]) { const f = kit.cone(0.025, 0.07, F.m(0xffffff), 4); f.rotation.x = Math.PI; f.position.set(sx * 0.05, 1.82, 0.28); r.inner.add(f); }
-    const coll = kit.cone(0.55, 0.6, F.m(GL.plum), 8, ); coll.position.set(0, 1.45, -0.15); coll.scale.z = 0.4; r.inner.add(coll);
-    const cape = kit.group(); cape.position.set(0, 1.55, -0.25); const cm = kit.box(1.1, 1.4, 0.05, F.m(GL.plum)); cm.position.y = -1.4; cape.add(cm); const lining = kit.box(1.0, 1.3, 0.02, F.m(GL.red)); lining.position.set(0, -1.35, 0.04); cape.add(lining); r.inner.add(cape); r.cape = cape;
-    const fan = kit.group(); fan.position.set(0.45, 1.3, 0.25); const fm = kit.cyl(0.3, 0.3, 0.02, F.m(GL.violet), 12, ); fm.rotation.x = Math.PI / 2; fm.scale.y = 0.5; fan.add(fm); r.inner.add(fan); r.fan = fan;
+    const wine=emis(F,GL.red,.29),silk=emis(F,GL.violet,.31),gold=emis(F,GL.gold,.46);
+    const hairMat=emis(F,0x4c296a,.38),gloss=emis(F,GL.lilac,.42);
+    const sk=kit.cyl(.23,.73,1.13,wine,12);skirt.add(sk);
+    const hem=kit.cyl(.697,.744,.1,gold,12);hem.position.y=.025;skirt.add(hem);
+    for(let i=0;i<6;i++){
+      const a=i*T/6,x=Math.sin(a),z=Math.cos(a);
+      spar(kit,skirt,[x*.72,.07,z*.72],[x*.25,1.13,z*.25],.029,silk);
+      const petal=kit.blob(.109,silk,undefined,1,.85,1);
+      petal.position.set(x*.674,.026,z*.674);skirt.add(petal);
+    }
+    const bodice=kit.cyl(.31,.235,.59,silk,10);bodice.position.y=1.115;r.inner.add(bodice);
+    const sash=kit.cyl(.272,.286,.105,gold,12);sash.position.y=1.045;r.inner.add(sash);
+    const brooch=kit.heart(.126,emis(F,0xff6192,.66));brooch.position.set(0,1.36,.31);r.inner.add(brooch);
+    const face=kit.sphere(.319,emis(F,0xfeeaff,.23));face.position.y=1.693;r.inner.add(face);
+    const hair=kit.blob(.363,hairMat,undefined,1,.77,1);hair.position.set(0,1.945,-.07);r.inner.add(hair);
+    const bun=kit.sphere(.18,hairMat);bun.position.set(0,2.36,-.1);r.inner.add(bun);
+    const tiara=kit.cyl(.323,.307,.061,gold,14);tiara.position.y=2.239;r.inner.add(tiara);
+    const eyes=F.eyes('round');eyes.scale.setScalar(.76);eyes.position.set(0,1.996,.265);r.inner.add(eyes);
+    for(const side of [-1,1]){
+      const fang=kit.cone(.026,.085,F.m(0xffffff),5);
+      fang.rotation.x=Math.PI;fang.position.set(side*.059,1.889,.287);r.inner.add(fang);
+      spar(kit,r.inner,[side*.155,2.065,.325],[side*.237,2.109,.31],.019,hairMat);
+      const lock=kit.blob(.111,hairMat,undefined,.91,1.87,1.09);
+      lock.position.set(side*.298,1.872,0);r.inner.add(lock);
+      const jewel=kit.sphere(.047,gold);jewel.position.set(side*.305,1.819,.109);r.inner.add(jewel);
+      spar(kit,r.inner,[side*.238,1.56,.016],[side*.482,1.281,.346],.105,wine);
+      const hand=kit.sphere(.114,emis(F,GL.bone,.21));hand.position.set(side*.482,1.167,.346);r.inner.add(hand);
+    }
+    for(let j=-1;j<=1;j++){
+      const peak=kit.cone(.087,j===0?.209:.141,gold,4);
+      peak.position.set(j*.168,2.257,.302-.056*Math.abs(j));r.inner.add(peak);
+    }
+    const ruby=kit.heart(.074,wine);ruby.position.set(0,2.23,.357);r.inner.add(ruby);
+    const collar=kit.cyl(.561,.286,.406,silk,10);
+    collar.position.set(0,1.46,-.186);collar.scale.z=.42;r.inner.add(collar);
+    const cape=kit.group();cape.position.set(0,1.62,-.19);
+    const fabric=kit.cyl(.462,.821,1.41,silk,10);fabric.position.y=-1.41;fabric.scale.z=.336;cape.add(fabric);
+    const lining=kit.cyl(.451,.797,1.343,wine,10);lining.position.set(0,-1.367,.066);lining.scale.z=.367;cape.add(lining);
+    r.inner.add(cape);r.cape=cape;
+    const fan=kit.group();fan.position.set(.482,1.284,.426);fan.rotation.z=-.42;
+    const leaf=kit.mesh(new THREE.CircleGeometry(.492,16,Math.PI*.15,Math.PI*.7),
+      F.m(GL.plum,{side:THREE.DoubleSide,emissive:GL.plum,emissiveIntensity:.53}));
+    fan.add(leaf);
+    for(let j=0;j<=6;j++){
+      const a=(j/6-.5)*Math.PI*.7;
+      spar(kit,fan,[0,0,.013],[Math.sin(a)*.517,Math.cos(a)*.517,.013],.016,j%2?gold:gloss);
+    }
+    const hinge=kit.heart(.078,gold);hinge.position.set(0,-.06,.054);fan.add(hinge);
+    r.inner.add(fan);r.fan=fan;
+    r.spell=kit.heart(.215,emis(F,0xff6192,.94));r.spell.position.set(0,1.463,.53);
+    r.spell.visible=false;r.inner.add(r.spell);
     return r.root;
   },
   editorGizmo(part, kit) { const R = +part.props?.arena || 8; const ring = kit.sparkleRing(R, 0xd2344a); ring.position.y = 0.1; return ring; },

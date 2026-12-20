@@ -1,0 +1,10 @@
+{"name":"sword and launch down","n":21,"m":18,"blade":5e-7,"flight":2e-7,"shadow":0,"ok":true}
+{"name":"sword and launch up","n":21,"m":18,"blade":5e-7,"flight":1e-7,"shadow":0,"ok":true}
+{"name":"sword and launch right","n":21,"m":18,"blade":5e-7,"flight":4e-7,"shadow":0,"ok":true}
+{"name":"sword and launch left","n":21,"m":18,"blade":5e-7,"flight":4e-7,"shadow":0,"ok":true}
+{"name":"sword and launch front","n":21,"m":18,"blade":5e-7,"flight":2e-7,"shadow":0,"ok":true}
+{"name":"sword and launch back","n":21,"m":18,"blade":5e-7,"flight":1e-7,"shadow":0,"ok":true}
+{"name":"swing across gravity and lane blend","n":21,"turned":13,"aligned":5e-7,"old":5e-7,"ok":true}
+{"name":"held shadow false","carried":true,"count":1,"error":0,"ok":true}
+{"name":"held shadow true","carried":true,"count":1,"error":0,"ok":true}
+{"cases":9,"failed":[],"errors":0}

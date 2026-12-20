@@ -1,0 +1,10 @@
+{"name":"sea yaw 0 phase 0","gap":0.9433981,"wet":4,"dry":4,"line":4,"ok":true}
+{"name":"sea yaw 90 phase 0","gap":0.9433981,"wet":4,"dry":4,"line":4,"ok":true}
+{"name":"sea yaw 180 phase 0","gap":0.9433981,"wet":4,"dry":4,"line":4,"ok":true}
+{"name":"sea yaw 37 phase 0.25","gap":0.9433981,"wet":4,"dry":4,"line":4,"ok":true}
+{"name":"sea yaw 0 phase 0.5","gap":0.9433981,"wet":4,"dry":4,"line":4,"ok":true}
+{"name":"sea yaw 28 phase 0.135","gap":0.9433981,"wet":4,"dry":4,"line":4,"ok":true}
+{"name":"crest z 0","gap":0.0000964,"bad":0,"changes":20,"signals":20,"ok":true}
+{"name":"crest z 0.25","gap":0.0000964,"bad":0,"changes":20,"signals":20,"ok":true}
+{"name":"crest x 0.5","gap":0.0000964,"bad":0,"changes":20,"signals":20,"ok":true}
+{"cases":9,"failed":[],"errors":0}

@@ -1,0 +1,66 @@
+{"name":"paintball down","shots":1,"offset":0,"mesh":0.03,"present":true,"ok":true}
+{"name":"shock down","gap":0,"tilt":0,"hit":true,"local":true,"changed":true,"clear":true,"ok":true}
+{"name":"bounce down","speed":15,"side":0,"height":0.9956944,"ok":false}
+{"name":"paintball up","shots":1,"offset":24.9084402,"mesh":24.8965216,"present":false,"ok":false}
+{"name":"shock up","gap":26,"tilt":3.1415927,"hit":false,"local":false,"changed":false,"clear":true,"ok":false}
+{"name":"bounce up","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"name":"paintball right","shots":1,"offset":18.6830428,"mesh":18.6548201,"present":false,"ok":false}
+{"name":"shock right","gap":18.4120884,"tilt":1.5707963,"hit":false,"local":false,"changed":false,"clear":true,"ok":false}
+{"name":"bounce right","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"name":"paintball left","shots":1,"offset":18.1736007,"mesh":18.186117,"present":false,"ok":false}
+{"name":"shock left","gap":18.4120884,"tilt":1.5707963,"hit":false,"local":false,"changed":false,"clear":true,"ok":false}
+{"name":"bounce left","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"name":"paintball front","shots":1,"offset":12.0209671,"mesh":11.9998798,"present":false,"ok":false}
+{"name":"shock front","gap":7.1417785,"tilt":1.5707963,"hit":false,"local":false,"changed":false,"clear":true,"ok":false}
+{"name":"bounce front","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"name":"paintball back","shots":1,"offset":2.1224524,"mesh":2.1020573,"present":false,"ok":false}
+{"name":"shock back","gap":7.1417785,"tilt":1.5707963,"hit":false,"local":false,"changed":false,"clear":true,"ok":false}
+{"name":"bounce back","speed":0,"side":0,"height":0.9956944,"ok":false}
+{"cases":18,"failed":["bounce down","paintball up","shock up","bounce up","paintball right","shock right","bounce right","paintball left","shock left","bounce left","paintball front","shock front","bounce front","paintball back","shock back","bounce back"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'bounce down',
++   'paintball up',
++   'shock up',
++   'bounce up',
++   'paintball right',
++   'shock right',
++   'bounce right',
++   'paintball left',
++   'shock left',
++   'bounce left',
++   'paintball front',
++   'shock front',
++   'bounce front',
++   'paintball back',
++   'shock back',
++   'bounce back'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-df1s_z_l/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-df1s_z_l/dev/qa/flight45/patches.mjs:65:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'bounce down',     'paintball up',
+    'shock up',        'bounce up',
+    'paintball right', 'shock right',
+    'bounce right',    'paintball left',
+    'shock left',      'bounce left',
+    'paintball front', 'shock front',
+    'bounce front',    'paintball back',
+    'shock back',      'bounce back'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

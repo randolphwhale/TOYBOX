@@ -1,0 +1,15 @@
+{"name":"ferry y 0","count":2,"casts":1,"looks":384,"aim":0,"normal":0,"bearing":0.0000012,"muzzle":0,"ok":true}
+{"name":"ferry y 37","count":2,"casts":1,"looks":384,"aim":0,"normal":0,"bearing":0.0000012,"muzzle":0,"ok":true}
+{"name":"ferry x 0","count":2,"casts":1,"looks":384,"aim":0,"normal":0.0000012,"bearing":0.0000012,"muzzle":0,"ok":true}
+{"name":"ferry x 37","count":7,"casts":1,"looks":1480,"aim":0.0000012,"normal":0.0000012,"bearing":0.0000012,"muzzle":0,"ok":true}
+{"name":"ferry z 0","count":2,"casts":1,"looks":384,"aim":0,"normal":0.0000012,"bearing":0,"muzzle":0,"ok":true}
+{"name":"ferry z 37","count":2,"casts":1,"looks":384,"aim":0,"normal":0.0000012,"bearing":0.0000012,"muzzle":0,"ok":true}
+{"name":"ferry 1,1,0.3 0","count":2,"casts":1,"looks":384,"aim":0,"normal":0.0000012,"bearing":0.0000012,"muzzle":0,"ok":true}
+{"name":"ferry 1,1,0.3 37","count":2,"casts":1,"looks":384,"aim":0,"normal":0.0000012,"bearing":0.0000012,"muzzle":0,"ok":true}
+{"name":"anchored gun down","count":1,"off":0,"offset":0,"muzzle":0,"aim":0,"ok":true}
+{"name":"anchored gun up","count":1,"off":0,"offset":0,"muzzle":0,"aim":0,"ok":true}
+{"name":"anchored gun right","count":1,"off":0,"offset":0,"muzzle":0,"aim":0.0000012,"ok":true}
+{"name":"anchored gun left","count":1,"off":0,"offset":0,"muzzle":0,"aim":0,"ok":true}
+{"name":"anchored gun front","count":1,"off":0,"offset":0,"muzzle":0,"aim":0,"ok":true}
+{"name":"anchored gun back","count":1,"off":0,"offset":0,"muzzle":0,"aim":0.0000012,"ok":true}
+{"cases":14,"failed":[],"errors":0}

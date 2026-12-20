@@ -10,10 +10,13 @@ import {CollisionWorld} from '../collision/CollisionWorld.js';
 import {box,sphere} from '../collision/shapes.js';
 import {sampleOrbit,orbitFrame,orbitalPart,markOnPlanet,sphereCenter} from './orbits.js';
 import {vectors} from '../parts/gravity.js';
+import {getProjectile} from '../systems/api.js';
 function boundsNear(c,p,r){
  return c.minX<p.x+r&&c.maxX>p.x-r&&c.minY<p.y+r&&c.maxY>p.y-r&&c.minZ<p.z+r&&c.maxZ>p.z-r;
 }
 const up=new V(0,1,0),id=new Q(),qByDir={};
+const looseItems=new Set(['coin','big_coin','key']);
+const loosePickup=e=>!!e.suitId||looseItems.has(e.part?.type);
 for(const [key,v]of Object.entries(vectors))qByDir[key]=new Q().setFromUnitVectors(up,new V(...v).negate());
 const props=e=>e._surface?.shell?shellControls(e):e.part.props||{},group=e=>String(props(e).group||'A').trim(),active=e=>e.alive!==false&&!e.inactive;
 function sameSurface(a,b){
@@ -48,8 +51,8 @@ function contains(e,p){
  const c=Math.cos(e.yaw),a=Math.sin(e.yaw);
  return y>=-.01&&y<=10*s.y+.01&&Math.abs(c*x-a*z)<=6*s.x+.01&&Math.abs(a*x+c*z)<=6*s.z+.01;
 }
-function project(c,inv){
- const o=c.owner,rot=new Q().setFromAxisAngle(up,o?.yaw||0);
+function project(c,inv,o=c.owner){
+ const rot=new Q().setFromAxisAngle(up,o?.yaw||0);
  if(o?._colTilt)rot.multiply(new Q().fromArray(o._colTilt));
  rot.premultiply(inv);
  const owner={pos:(o?.pos?.clone()||new V()).applyQuaternion(inv),scale:o?.scale,yaw:0,_colTilt:rot.toArray()};
@@ -71,21 +74,51 @@ function project(c,inv){
  }
  return {d,owner};
 }
+const queries=['moveBody','groundAt','raycast','overlapCylinder','sweepSphere','sweepBody','canStand','overlapSphere','volumesAt','volumesNamed','waterAt'];
 class Space{
  constructor(w){
-  this.w=w;this.col=new CollisionWorld();this.entries=new Map();
+  this.w=w;this._col=new CollisionWorld();this.entries=new Map();
   this.col.onMoveBody=b=>w._onMoveBody(b);
-  const api=this.api=Object.create(w.ctx.world);api.collision=this.col;
-  for(const k of ['moveBody','groundAt','raycast','overlapCylinder','sweepSphere','sweepBody','canStand','overlapSphere','volumesAt','volumesNamed','waterAt'])
-    if(this.col[k])api[k]=this.col[k].bind(this.col);
+  this.col.onWater=b=>w.col.onWater?.(b);
+  const api=this.api=Object.create(w.ctx.world);
+  // A shot spawned inside a fixture may inherit a deferred collision
+  // getter. Define its own grid without reading or assigning the parent.
+  Object.defineProperty(api,'collision',{enumerable:true,configurable:true,writable:true,value:this.col});
+  for(const k of queries)if(this.col[k])api[k]=this.col[k].bind(this.col);
   api.entitiesInRadius=(p,r,filter)=>{
     const list=w.entitiesInRadius(p,r,filter);
     if(this.localize)for(const a of list)if(a.isActor)this.localize(a);
     return list;
   };
  }
- prepare(center,q,orbit,r=32){
-  const inv=this.inv=q.clone().invert(),world=this.w;
+ // An anchored object can animate, follow its mast or dispense a pickup
+ // without querying a single solid. Build its private grid only on a read
+ // through a world method, world.collision or the frame's direct col API.
+ get col(){
+  if(this.pending)this.activate();
+  return this._col;
+ }
+ activate(){
+  const p=this.pending;
+  this.prepare(p.center,p.q,p.orbit,32,p.poses);
+ }
+ defer(center,q,orbit){
+  // Keep the direct bound methods on player, projectile and mover grids.
+  if(!this.lazy){
+   this.lazy=true;
+   Object.defineProperty(this.api,'collision',{enumerable:true,get:()=>this.col});
+   for(const k of queries)if(this._col[k])this.api[k]=(...args)=>this.col[k](...args);
+  }
+  // If a former mover stops using collision, release old proxy owners.
+  if(this.pending&&this.entries.size&&++this.skipped>=120){
+   this._col.clear();this.entries.clear();this.near.length=0;
+   this.patch=this.carry=null;
+  }
+  this.pending={center:center.clone(),q,orbit};
+ }
+ prepare(center,q,orbit,r=32,poses){
+  this.pending=null;this.skipped=0;
+  const inv=this.inv=q.clone().invert(),world=this.w,col=this._col;
   const changed=!this.q||this.q.angleTo(q)>1e-7;this.q=q;
   const near=world.col.query(center.x-r,center.z-r,center.x+r,center.z+r,this.near??=[]);
   const mark=this.mark=(this.mark||0)+1;
@@ -99,16 +132,17 @@ class Space{
    if(member&&c!==orbit.ground&&boundsNear(c,center,1.2))continue;
    const patch=shell?c===orbit.ground:orbit?.field?._surface&&c.owner===orbit.field;
    if(patch&&proxy)continue;
+   const pose=poses?.get(c.owner)||c.owner;
    let a=this.entries.get(c);
-   if(patch||a?.patch||!a||changed||a.desc!==c.desc||a.width!==c.maxX-c.minX||a.depth!==c.maxZ-c.minZ||a.x!==c.cx||a.z!==c.cz||a.y!==c.y0||a.h!==c.h||a.angle!==c.yaw||c.owner?._colTilt){
-    if(a){a.local.owner=null;this.col.remove(a.local)}
+   if(patch||a?.patch||!a||changed||a.desc!==c.desc||a.width!==c.maxX-c.minX||a.depth!==c.maxZ-c.minZ||a.x!==c.cx||a.z!==c.cz||a.y!==c.y0||a.h!==c.h||a.angle!==c.yaw||pose?._colTilt){
+    if(a){a.local.owner=null;col.remove(a.local)}
     let projection;
     if(patch){
      proxy=true;
      const pos=orbit.center.clone().applyQuaternion(inv);pos.y-=orbit.r;
      projection={d:sphere(orbit.r,[0,0,0],c.flags),owner:{pos,yaw:0}};
-    }else projection=project(c,inv);
-    const local=this.col.add(projection.d,projection.owner);
+    }else projection=project(c,inv,pose);
+    const local=col.add(projection.d,projection.owner);
     local.owner=c.owner;local.flags=c.flags;local.original=c;
     // A moving support's previous pose is expressed in world coordinates.
     // Transform the actual contact displacement, including its pivot and tilt.
@@ -138,12 +172,12 @@ class Space{
    }
    const normalY=1-2*(q.x*q.x+q.z*q.z);
    a.local.angVel=c.angVel*normalY;
-   a.local._prev=c._prev||c.angVel?[0,0,0,(c.owner?.yaw||0)-((c.owner?.yaw||0)-(c._prev?.[3]??c.owner?.yaw??0))*normalY]:null;
+   a.local._prev=c._prev||c.angVel?[0,0,0,(pose?.yaw||0)-((pose?.yaw||0)-(c._prev?.[3]??pose?.yaw??0))*normalY]:null;
    // Its heading is already in the transported frame. Do not yaw twice.
    if(this.carry&&sameSurface(this.carry.owner,c.owner))
-    a.local._prev=[0,0,0,c.owner.yaw||0];
+    a.local._prev=[0,0,0,pose.yaw||0];
   }
-  for(const [c,a]of this.entries)if(a.mark!==mark){a.local.owner=null;this.col.remove(a.local);this.entries.delete(c)}
+  for(const [c,a]of this.entries)if(a.mark!==mark){a.local.owner=null;col.remove(a.local);this.entries.delete(c)}
  }
 }
 export class Gravity{
@@ -158,7 +192,7 @@ export class Gravity{
   for(const e of w.entities){
    const type=e.part?.type;
    if(type==='gravity_field'||orbitalPart(e))this.fields.push(e);
-   if(type==='gravity_sling'||type==='gravity_battery')this.devices.push(e);
+   if(type==='gravity_sling'||type==='gravity_battery'){e._gravityDevice=true;this.devices.push(e)}
    if(type==='gravity_bot'){this.bots.push(e);e.origin=e.pos.clone()}
    if(type==='gravity_relay'||type==='gravity_switch'||type==='gravity_compass'){
     this.dials.push(e);
@@ -167,7 +201,7 @@ export class Gravity{
      e.seq=String(p.sequence||'down, up').toLowerCase().split(/[,;\s]+/).filter(k=>Object.hasOwn(vectors,k)).slice(0,32);
      if(!e.seq.length)e.seq=['down','up'];
      if(p.advance)this.off.push(w.signals.on(p.advance,on=>{if(on&&active(e))this.advance(e)}));
-     if(p.reset)this.off.push(w.signals.on(p.reset,on=>{if(on&&active(e)){this.groups.delete(group(e));e.i=null}}));
+     if(p.reset)this.off.push(w.signals.on(p.reset,on=>{if(on&&active(e)){this.groups.delete(group(e));e.i=null;this.pickupVersion++}}));
     }
    }
   }
@@ -175,6 +209,26 @@ export class Gravity{
   for(const f of this.fields)if(f._surface?.shell){
    f._surface.shell.enabled=a=>!props(a).enable||w.signals.get(props(a).enable);
   }
+  // A shelf of coins can share a static field for the whole course. Track
+  // changes once per field, including switches tripped inside this tick.
+  this.pickupVersion=0;
+  this.pickupFields=this.fields.map(f=>{
+   const p=props(f),dirty=()=>this.pickupVersion++;
+   if(p.enable)this.off.push(w.signals.on(p.enable,dirty));
+   if(p.signal)this.off.push(w.signals.on(p.signal,dirty));
+   return {f,pos:f.pos.clone(),scale:f.scale.clone(),yaw:f.yaw};
+  });
+  const place=e=>{
+   // Spawn assigns a launch velocity after construction. A flying or
+   // popping reward still follows its own simulated trajectory.
+   if(!e.isCollectible||e.vel||e.pop)return;
+   if(!(loosePickup(e)||e.part?.type==='heart'||e.part?.type==='goal_star'||e.def?.weaponId||e.def?.spellId))return;
+   e._gravityPickup=true;
+   this.placePickup(e);
+   if(e._pickupPose){w._place(e);w.ctx.world._refreshOwner(e)}
+  };
+  for(const e of w.entities)place(e);
+  this.off.push(w.events.on('entitySpawned',place));
  }
  dispose(){
   for(const f of this.off)f();
@@ -194,6 +248,7 @@ export class Gravity{
  advance(e){
   if(e.busy)return;
   e.i=this.next(e);this.groups.set(group(e),e.seq[e.i]);
+  this.pickupVersion++;
   e.busy=true;
   try{if(props(e).output)this.w.signals.pulse(props(e).output);e.sfx?.('switch')}finally{e.busy=false}
  }
@@ -202,7 +257,12 @@ export class Gravity{
  // The returned orientation may be a shared axis. Treat it as read-only.
  sample(e,enemy=false){
   const pos=e.pos,old=e.gravityFrame;let f=null;
-  const center=pos.clone().addScaledVector(up.clone().applyQuaternion(old?.q||id),(e.height||e.body?.height||1)*.5);
+  // A projectile with a body is stored by its lower pole. Its field,
+  // trajectory and collisions all refer to the centre. Bodyless spells
+  // already store that point directly.
+  const half=e._gravityDevice||e._gravityPickup?0:e.isProjectile?(e.body?.height||0)*.5:(e.height||e.body?.height||1)*.5;
+  const center=pos.clone().addScaledVector(up.clone().applyQuaternion(old?.q||id),half);
+  const at=e.isProjectile?center:pos;
   const samples=[];let priority=-Infinity;
   let seen;
   for(let field of this.fields){
@@ -213,7 +273,7 @@ export class Gravity{
      if(seen?.has(shell))continue;
      (seen??=new Set()).add(shell);
     }
-    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||props(a).enemies)&&(+props(a).priority||0)>=priority,101);
+    probe=shellProbe(shell,e.mounted?.pos||at,a=>shell.enabled(a)&&(!enemy||props(a).enemies)&&(+props(a).priority||0)>=priority,101);
     if(!probe)continue;
     field=probe.field;
    }
@@ -224,13 +284,13 @@ export class Gravity{
     samples.length=0;
    }else{
     const start=samples.length;
-    sampleOrbit(field,field._surface&&e.mounted?.pos||pos,old,samples,probe);
+    sampleOrbit(field,field._surface&&e.mounted?.pos||at,old,samples,probe);
     if(start===samples.length)continue;
     if(rank>priority)samples.splice(0,start);
    }
    f=field;priority=rank;
   }
-  const orbit=samples.length?orbitFrame(samples,old,e):null;
+  const orbit=samples.length?orbitFrame(samples,old,e.isProjectile?{isProjectile:true,pos:at}:e):null;
   if(orbit)f=orbit.field;
   const q=orbit?.q||(f?qByDir[this.direction(f)]||id:id);
   return {field:f,q,orbit};
@@ -253,7 +313,13 @@ export class Gravity{
   if(hit)hit.collider=hit.collider.original;
   return hit;
  }
- select(e,enemy=false,{keepFeet=false,spawn=false}={}){
+ // Rewinds can be requested inside a local step. Finish restoring scene
+ // vectors in the old frame before installing the checked destination.
+ arrive(e,sample){
+  if(this.inFrame)this.arrival={e,sample};
+  else this.select(e,false,{keepFeet:true,sample});
+ }
+ select(e,enemy=false,{keepFeet=false,spawn=false,sample=null}={}){
   const pos=e.pos,old=e.gravityFrame;
   const carry=!keepFeet&&old?.orbit&&!e.isProjectile&&supportMotion(e);
   // Transport the grounding frame with the material before applying the
@@ -262,7 +328,26 @@ export class Gravity{
   const probe=carry?{pos:carry.move(pos),height:e.height,body:e.body,
    gravityFrame:{field:old.field,orbit:old.orbit,q:carry.rotation.clone().multiply(old.q).normalize()},
    mounted:e.mounted&&{pos:carry.move(e.mounted.pos),body:e.mounted.body}}:e;
-  const {field:f,q,orbit}=this.sample(probe,enemy);
+  const {field:f,q,orbit}=sample||this.sample(probe,enemy);
+  if(e===this.w.player&&e.state==='swim'&&(old?.q||id)!==q){
+   // Unlike velocity, dash direction and the last wet exit probe are
+   // retained in controller coordinates between steps.
+   const turn=q.clone().invert().multiply(old?.q||id);
+   if(e._dash){
+    const d=new V().copy(e._dash).applyQuaternion(turn);
+    e._dash.x=d.x;e._dash.y=d.y;e._dash.z=d.z;
+   }
+   if(e.swimSub==='blob'&&e._lastBlob){
+    e._lastBlob.vel.applyQuaternion(turn);
+    e._lastBlob.exitNormal.applyQuaternion(turn);
+   }
+  }
+  if(e.isProjectile&&e.body?.height&&(old?.q||id)!==q){
+   // Keep velocity and centre in world space, even on the tiny continuous
+   // turns around an orbit. Otherwise a reversal jumps by a full diameter.
+   const offset=up.clone().applyQuaternion(old?.q||id).sub(up.clone().applyQuaternion(q));
+   pos.addScaledVector(offset,e.body.height*.5);
+  }
   if(carry&&orbit&&sameSurface(carry.owner,f))orbit.carry=carry;
   const planet=!!orbit;
   // Keep ground traction across convex edges. A jump or an airborne
@@ -321,7 +406,10 @@ export class Gravity{
    if(e.body){e.body.grounded=false;e.body.groundCollider=null}
    if(e===this.w.player){
     e._apiMoved=true;e.ledge.col=null;e.climb=null;
-    if(!e.dead&&!e.mounted)e.setState('fall');
+    // The stroke, wire and pendulum each own their exit checks. A seam
+    // by itself shouldn't drop a rider or trigger a second attachment.
+    const attached=e.state==='spark'&&e.suit?.data?.wire||e.state==='swing'&&e.suit?.data?.anchor;
+    if(!e.dead&&!e.mounted&&e.state!=='swim'&&!attached)e.setState('fall');
    }
   }
   if(!f||!planet&&q.angleTo(id)<1e-8&&(+props(f).strength||1)===1){e.gravityFrame=null;return}
@@ -331,6 +419,19 @@ export class Gravity{
  }
  tick(){
   const w=this.w,p=w.player;if(!p)return;
+  for(const state of this.pickupFields){
+   const f=state.f;
+   // Animated terrain may change its own geometry without moving its pivot.
+   const dynamic=f.update&&!f._static||f.motionVel||f._motionTilt;
+   const dir=f.part.type==='gravity_field'?this.direction(f):null;
+   const disabled=f.colliders?.some(c=>c.removed||!c.enabled);
+   if(dynamic||disabled||disabled!==state.disabled||active(f)!==state.active||dir!==state.dir||
+     state.yaw!==f.yaw||!state.pos.equals(f.pos)||!state.scale.equals(f.scale)){
+    state.pos.copy(f.pos);state.scale.copy(f.scale);state.yaw=f.yaw;
+    state.active=active(f);state.dir=dir;state.disabled=disabled;
+    this.pickupVersion++;
+   }
+  }
   for(const e of this.dials)if(active(e)){
    const field=this.fields.find(f=>f.part.type==='gravity_field'&&group(f)===group(e)),a=props(e);
    let dir=field?this.direction(field):this.groups.get(group(e))||'down';
@@ -372,10 +473,18 @@ export class Gravity{
  }
  device(e,p){
   const a=props(e),w=this.w,now=w.ctx.time;
+  // A bolted device pivots about the authored origin even while unarmed.
+  // Its child already tilts with a rigid group. On a wrapped support only
+  // align the remaining difference to the surface, preserving the bearing.
+  this.select(e,false,{keepFeet:true});
+  const f=e.gravityFrame,q=f?.q||id,tilt=e._motionTilt?.quaternion;
+  const material=new Q().setFromAxisAngle(up,e.yaw);
+  if(tilt)material.multiply(tilt);
+  e._deviceAlignment=tilt&&f?.orbit?new Q().setFromUnitVectors(
+    up.clone().applyQuaternion(material),up.clone().applyQuaternion(q)):null;
   if(a.enable&&!w.signals.get(a.enable))return;
-  this.select(e);
-  const q=e.gravityFrame?.q||id;
-  const vector=(speed,lift,yaw)=>new V(Math.sin(yaw)*speed,lift,Math.cos(yaw)*speed).applyQuaternion(q);
+  material.premultiply(e._deviceAlignment||q);
+  const vector=(speed,lift,yaw=0)=>new V(Math.sin(yaw)*speed,lift,Math.cos(yaw)*speed).applyQuaternion(material);
   if(e.part.type==='gravity_sling'){
    const near=p.pos.clone().addScaledVector(up.clone().applyQuaternion(p.gravityFrame?.q||id),p.height*.5).distanceTo(e.pos)<(a.reach??1.15)*e.scale.x;
    const was=e.inside;e.inside=near;
@@ -386,7 +495,7 @@ export class Gravity{
     }
     return;
    }
-   const v=vector(a.speed??19,a.lift??10,e.yaw);
+   const v=vector(a.speed??19,a.lift??10);
    this.run(p,()=>p.launch(p.gravityFrame?v.applyQuaternion(p.gravityFrame.inv):v,{lockMs:(a.lock??.45)*1000}));
    p._orbitRide=a.orbitTime>0&&p.gravityFrame?.orbit?{
     field:p.gravityFrame.field,end:now+a.orbitTime,height:Math.min(a.altitude??2,(props(p.gravityFrame.field).reach??10)*.8),
@@ -401,10 +510,13 @@ export class Gravity{
    e.nextAt=now+Math.max(.25,a.period??2);
    const count=Math.max(1,Math.min(9,a.count||1)),s=a.shotSize||1;
    for(let j=0;j<count;j++){
-    const yaw=e.yaw+(count===1?0:j/(count-1)-.5)*(a.arc??30)*Math.PI/180;
+    const yaw=(count===1?0:j/(count-1)-.5)*(a.arc??30)*Math.PI/180;
     const pos=e.pos.clone().add(vector(e.scale.x*.94,0,yaw));
     const ammo=a.ammo||'cb_foe_bolt';
     if(!w.deps.registry.getDef(ammo)?.hidden)continue;
+    // spawn() takes the lower pole in scene coordinates. The centre of
+    // the emitted ball must be on the indicated ray at every shot size.
+    pos.y-=(getProjectile(ammo)?.radius||0)*s;
     const shot=w.spawn(ammo,{pos,owner:e,scale:[s,s,s],vel:vector(a.speed??13,a.lift??2,yaw),
       props:{flightDamage:a.damage??1,flightGravity:a.gravity??12,flightLife:a.life??3}});
     if(shot)shot.owner=e;
@@ -516,12 +628,18 @@ export class Gravity{
   const f=e?.gravityFrame,w=this.w,p=w.player;
   if(!f||this.inFrame)return fn();
   const {q,inv,space}=f,ctx=w.ctx,api=ctx.world,scale=w.gravityScale,spawn=ctx.spawn;
-  if(space.tick!==ctx.tick){space.prepare(e.pos,q,f.orbit);space.tick=ctx.tick}
+  if(space.tick!==ctx.tick){
+   if(!others&&e!==p&&!e.isProjectile&&!e.behavior&&(!e.body||e.noPhysics||e.surfaceFixture))
+    space.defer(e.pos,q,f.orbit);
+   else space.prepare(e.pos,q,f.orbit);
+   space.tick=ctx.tick;
+  }
   // A projection can be rebuilt every tick. Preserve the identity of the
   // supporting world collider across builds so carry and ledge checks survive.
   const remap=(o,key='groundCollider')=>{
    const old=o?.[key];
    if(!old)return;
+   if(space.pending)space.activate(); // Contacts need the current projection before remapping.
    const source=old.original||old;
    let current=space.entries.get(source)?.local;
    // A ribbon can have dozens of backing colliders. Grid order and seam
@@ -545,7 +663,16 @@ export class Gravity{
   }
   const vectors=new Set();
   const turn=v=>{if(v?.isVector3&&!vectors.has(v)){vectors.add(v);v.applyQuaternion(inv)}};
-  const body=a=>{if(!a)return;turn(a.pos);turn(a.vel);turn(a.body?.vel);turn(a.body?.pos);
+  const body=a=>{
+   if(!a)return;
+   // Collision descriptors reference the live owner. Retain the entry
+   // pose of any solid that will be rotated into the temporary frame.
+   // A late first query must never project that owner's position twice.
+   if(space.pending&&a.colliders?.length&&a.pos&&!vectors.has(a.pos)){
+    const poses=space.pending.poses??=new Map();
+    if(!poses.has(a))poses.set(a,{pos:a.pos.clone(),yaw:a.yaw,_colTilt:a._colTilt?.slice(),scale:a.scale?.clone?.()||a.scale});
+   }
+   turn(a.pos);turn(a.vel);turn(a.body?.vel);turn(a.body?.pos);
    // Damage callbacks can drop loot at home while processing a projectile
    // or a rider's impact in a different local frame.
    if(a.isEnemy||a.isProp)turn(a.home);
@@ -681,7 +808,12 @@ export class Gravity{
    }
    if(a?.isProjectile||a?.isActor){
     body(a);
-    if(a.isProjectile)a._gravityProjectile=true;
+    if(a.isProjectile){
+     // Combat supplied a lower pole relative to the shooter's up. Preserve
+     // it on the birth frame, before this shot's first independent query.
+     a._gravityProjectile=true;
+     a.gravityFrame={q,inv,field:f.field,orbit:f.orbit,strength:f.strength,space:new Space(w)};
+    }
    }
    return a;
   };
@@ -699,7 +831,21 @@ export class Gravity{
    space.localize=null;space.api._refreshOwner=api._refreshOwner;
    if(burst)particles.burst=burst;
    ctx.world=api;ctx.spawn=spawn;w.gravityScale=scale;this.localVectors=null;this.inFrame=null;
+   if(this.arrival){
+    const {e,sample}=this.arrival;this.arrival=null;
+    this.arrive(e,sample);
+   }
+   if(this.pendingPickups){
+    const items=this.pendingPickups;this.pendingPickups=null;
+    for(const item of items)if(item.alive!==false&&!item.inactive&&!item.collected)item.collect(ctx);
+   }
   }
+ }
+ // A tongue or vine can reach an item whose transform and reward code
+ // still live in the scene. Finish the action before this substep ends.
+ collectPickup(item){
+  if(this.inFrame&&!this.localVectors.has(item.pos))(this.pendingPickups??=new Set()).add(item);
+  else item.collect(this.w.ctx);
  }
  // Aim in the current simulation frame, even when the receiver stands
  // on another face or is still in world coordinates.
@@ -764,6 +910,35 @@ export class Gravity{
   const native=e.rec?.gravity??e.gravity??0;
   return (e.spawner?.part?.type==='gravity_battery'?native:(native||12))*(props(e.gravityFrame.field).shots??1);
  }
+ // Anchored pickups never integrate a body. Keep their sensor, bob and
+ // effects in the same frame without building a collision world for each.
+ placePickup(e){
+  const sample=e._pickupSample??={pos:new V()};
+  if(sample.version!==this.pickupVersion||!sample.pos.equals(e.pos)){
+   const {field,q}=this.sample(e);
+   sample.pos.copy(e.pos);sample.version=this.pickupVersion;sample.field=field;sample.q=q;
+  }
+  const {field,q}=sample,old=e._pickupPose;
+  // An explicit hinge, spin or tilted rigid assembly owns the item axis.
+  // Preserve it even when the current field points in another direction.
+  const authored=!!e._motionTilt&&loosePickup(e);
+  if(!field&&!authored){
+   if(old){e._pickupPose=null;e._colTilt=null}
+   return;
+  }
+  const motion=e._motionTilt?.quaternion||id;
+  if(old&&old.authored===authored&&old.yaw===e.yaw&&Math.abs(old.gravity.dot(q))>1-1e-14&&
+     Math.abs(old.motion.dot(motion))>1-1e-14)return;
+  const yaw=new Q().setFromAxisAngle(up,e.yaw||0),material=yaw.clone().multiply(motion);
+  const axis=up.clone().applyQuaternion(authored?material:q);
+  // A rigid group may already have turned its child into this frame.
+  // Only rotate what remains, preserving any spin around the normal.
+  const root=new Q().setFromUnitVectors(up.clone().applyQuaternion(material),axis);
+  const rotation=material.premultiply(root).normalize();
+  e._pickupPose={root,rotation,up:axis,gravity:q,motion:motion.clone(),yaw:e.yaw,authored};
+  const tilt=yaw.invert().multiply(rotation);
+  e._colTilt=Math.abs(tilt.w)>1-1e-14?null:tilt.toArray();
+ }
  update(e,dt,ctx){
   const p=this.w.player;
   if(e.isLayerDoor){
@@ -781,6 +956,8 @@ export class Gravity{
    }
    return e.update(dt,ctx);
   }
+  // A lodged arrow belongs to its impact pose, not the next room frame.
+  if(e.isProjectile&&e.stuckT>0)return e.update(dt,ctx);
   if(e.isProp&&e.carriedBy){
    // The fuse and its blast are attached to the socket. Its former
    // floor can be a different planet or an ordinary world-Y floor.
@@ -812,7 +989,18 @@ export class Gravity{
    e._mountFrameReady=true;
    const placed=!e.spawned&&!e.part.props?.$motion&&!e.part.props?.$ai&&!e.body?.vel?.lengthSq();
    this.select(e,true,{keepFeet:placed});
-  }else if(e.isCollectible&&(e.vel||e.pop||e.gravityFrame)||['goal_star','watch_relay','watch_supplies'].includes(e.part?.type))this.select(e);
+  }else if(e._gravityPickup&&!e.vel&&!e.pop){
+   this.placePickup(e);return e.update(dt,ctx);
+  }else if(e.part?.type==='watch_relay'||e.part?.type==='watch_supplies'){
+   // These two range fixtures are bolted to their authored feet. Keeping
+   // their former centre would bury the whole relay on an inverted floor.
+   this.select(e,false,{keepFeet:true});
+  }else if(e.isCollectible&&(e.vel||e.pop||e.gravityFrame)||e.part?.type==='goal_star'){
+   if(e._pickupPose){e._pickupPose=null;e._colTilt=null}
+   e._gravityPickup=false;
+   this.select(e);
+  }
+  else if(e._encounterReturned){e._encounterReturned=false;this.select(e,true,{keepFeet:true})}
   else if(e!==p?.mounted&&(e.isEnemy||e.isAlly&&e.isActor||e.isProjectile||e._gravityProjectile||e.mountable))this.select(e,!(e.isProjectile||e._gravityProjectile));
   if(!e.gravityFrame){if(e._stations)this.sampleStations(e,null);if(e._clockTilt){e._colTilt=null;e._clockTilt=false}return e.update(dt,ctx)}
   this.run(e,()=>{

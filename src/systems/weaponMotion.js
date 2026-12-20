@@ -32,6 +32,11 @@ export class WeaponMotion {
   update(ctx,tip,k,color,ready){
     const g=this.group;g.visible=true;
     tip.getWorldPosition(g.position);
+    // The glove is still in controller coordinates until drawPlayer
+    // finishes posing the model. The timing cue is a separate scene node.
+    const frame=ctx.worldRef?.gravity?.inFrame;
+    if(frame)g.position.applyQuaternion(frame.q);
+    if(ctx.player?._laneOffset)g.position.add(ctx.player._laneOffset);
     if(ctx.camera?.isCamera)g.quaternion.copy(ctx.camera.quaternion);
     const t=ctx.time||0;
     this.star.rotation.set(t*3,t*8,0);

@@ -1,0 +1,97 @@
+{"name":"plain chain_lightning","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":0,"after":0,"ok":true}
+{"name":"plain heal","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":13.892444,"after":0,"functional":true,"ok":false}
+{"name":"plain shield_bubble","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":13.3941218,"after":0,"functional":true,"ok":false}
+{"name":"plain blink","paid":true,"cueGap":0,"hidden":true,"removed":true,"distance":9,"gap":0.015,"ok":true}
+{"name":"plain quake","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":0,"height":0.1507277,"ok":true}
+{"name":"plain gust","paid":true,"cueGap":0,"hidden":true,"removed":true,"distance":1.1666667,"ok":true}
+{"name":"plain sparkle_nova","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":0,"after":0,"ok":true}
+{"name":"down chain_lightning","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":0,"after":0,"ok":true}
+{"name":"down heal","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":13.892444,"after":25.7093864,"functional":true,"ok":false}
+{"name":"down shield_bubble","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":13.3941218,"after":26.582435,"functional":true,"ok":false}
+{"name":"down blink","paid":true,"cueGap":0,"hidden":true,"removed":true,"distance":9,"gap":0.015,"ok":true}
+{"name":"down quake","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":0,"height":0.1507277,"ok":true}
+{"name":"down gust","paid":true,"cueGap":0,"hidden":true,"removed":true,"distance":1.1666667,"ok":true}
+{"name":"down sparkle_nova","paid":true,"cueGap":0,"hidden":true,"removed":true,"born":0,"after":0,"ok":true}
+{"name":"right chain_lightning","paid":true,"cueGap":17.4686479,"hidden":true,"removed":true,"born":17.7341479,"after":17.7341479,"ok":false}
+{"name":"right heal","paid":true,"cueGap":17.4686479,"hidden":true,"removed":true,"born":11.2027898,"after":23.6923697,"functional":true,"ok":false}
+{"name":"right shield_bubble","paid":true,"cueGap":17.4686479,"hidden":true,"removed":true,"born":12.1492798,"after":24.5020071,"functional":true,"ok":false}
+{"name":"right blink","paid":true,"cueGap":17.4686479,"hidden":true,"removed":true,"distance":9,"gap":18.4120884,"ok":false}
+{"name":"right quake","paid":true,"cueGap":17.4686479,"hidden":true,"removed":true,"born":18.3078617,"height":6.95,"ok":false}
+{"name":"right gust","paid":true,"cueGap":17.4686479,"hidden":true,"removed":true,"distance":1.1666667,"ok":false}
+{"name":"right sparkle_nova","paid":true,"cueGap":17.4686479,"hidden":true,"removed":true,"born":17.1173888,"after":17.1173888,"ok":false}
+{"name":"up chain_lightning","paid":true,"cueGap":26.3029929,"hidden":true,"removed":true,"born":25.6320112,"after":25.6320112,"ok":false}
+{"name":"up heal","paid":true,"cueGap":26.3029929,"hidden":true,"removed":true,"born":12.3693169,"after":6.1738829,"functional":true,"ok":false}
+{"name":"up shield_bubble","paid":true,"cueGap":26.3029929,"hidden":true,"removed":true,"born":12.6650109,"after":5.9409252,"functional":true,"ok":false}
+{"name":"up blink","paid":true,"cueGap":26.3029929,"hidden":true,"removed":true,"distance":9,"gap":26,"ok":false}
+{"name":"up quake","paid":true,"cueGap":26.3029929,"hidden":true,"removed":true,"born":25.938882,"height":9.8492723,"ok":false}
+{"name":"up gust","paid":true,"cueGap":26.3029929,"hidden":true,"removed":true,"distance":1.1666667,"ok":false}
+{"name":"up sparkle_nova","paid":true,"cueGap":26.3029929,"hidden":true,"removed":true,"born":25.2982213,"after":25.2982213,"ok":false}
+{"name":"front chain_lightning","paid":true,"cueGap":7.1926484,"hidden":true,"removed":true,"born":11.335784,"after":11.335784,"ok":false}
+{"name":"front heal","paid":true,"cueGap":7.1926484,"hidden":true,"removed":true,"born":13.1720348,"after":25.2104816,"functional":true,"ok":false}
+{"name":"front shield_bubble","paid":true,"cueGap":7.1926484,"hidden":true,"removed":true,"born":13.0539266,"after":25.9728387,"functional":true,"ok":false}
+{"name":"front blink","paid":true,"cueGap":7.1926484,"hidden":true,"removed":true,"distance":9,"gap":16.6771168,"ok":false}
+{"name":"front quake","paid":true,"cueGap":7.1926484,"hidden":true,"removed":true,"born":7.1426746,"height":-5.05,"ok":false}
+{"name":"front gust","paid":true,"cueGap":7.1926484,"hidden":true,"removed":true,"distance":-4.05,"ok":false}
+{"name":"front sparkle_nova","paid":true,"cueGap":7.1926484,"hidden":true,"removed":true,"born":7.2804533,"after":7.2804533,"ok":false}
+{"cases":35,"failed":["plain heal","plain shield_bubble","down heal","down shield_bubble","right chain_lightning","right heal","right shield_bubble","right blink","right quake","right gust","right sparkle_nova","up chain_lightning","up heal","up shield_bubble","up blink","up quake","up gust","up sparkle_nova","front chain_lightning","front heal","front shield_bubble","front blink","front quake","front gust","front sparkle_nova"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'plain heal',
++   'plain shield_bubble',
++   'down heal',
++   'down shield_bubble',
++   'right chain_lightning',
++   'right heal',
++   'right shield_bubble',
++   'right blink',
++   'right quake',
++   'right gust',
++   'right sparkle_nova',
++   'up chain_lightning',
++   'up heal',
++   'up shield_bubble',
++   'up blink',
++   'up quake',
++   'up gust',
++   'up sparkle_nova',
++   'front chain_lightning',
++   'front heal',
++   'front shield_bubble',
++   'front blink',
++   'front quake',
++   'front gust',
++   'front sparkle_nova'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/casts.mjs:78:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'plain heal',            'plain shield_bubble',
+    'down heal',             'down shield_bubble',
+    'right chain_lightning', 'right heal',
+    'right shield_bubble',   'right blink',
+    'right quake',           'right gust',
+    'right sparkle_nova',    'up chain_lightning',
+    'up heal',               'up shield_bubble',
+    'up blink',              'up quake',
+    'up gust',               'up sparkle_nova',
+    'front chain_lightning', 'front heal',
+    'front shield_bubble',   'front blink',
+    'front quake',           'front gust',
+    'front sparkle_nova'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

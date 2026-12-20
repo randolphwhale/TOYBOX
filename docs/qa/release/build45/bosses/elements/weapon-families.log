@@ -1,0 +1,12 @@
+
+[w3_combat] PASS: combat depth: counts, vocab, families, spells, foes, bosses and parts all check out
+metrics
+  families           16
+  archetypes         57
+  traits             36
+  fabled             32
+  weapons            278
+  combatWeapons      236
+  nonCombat          42
+  unmapped           0
+  weaponsPerFamily   {"blades":23,"bats":22,"polearms":17,"twins":8,"greats":17,"shields":11,"bows":6,"blasters":46,"streams":16,"returners":9,"flails":15,"instruments":12,"lobbers":10,"staves":12,"trappers":7,"fists":5}

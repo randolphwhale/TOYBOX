@@ -99,7 +99,13 @@ export class CollisionWorld {
     this._unbucket(c); this.all.delete(c); c.removed = true; c.enabled = false;
     const o = c.owner; if (o && Array.isArray(o.colliders)) { const i = o.colliders.indexOf(c); if (i >= 0) o.colliders.splice(i, 1); }
   }
-  clear() { for (const c of this.all) { c.removed = true; c.enabled = false; } this.all.clear(); this.cells.clear(); this.ccells.clear(); this.big.length = 0; }
+  clear() {
+    for (const c of this.all) { c.removed = true; c.enabled = false; }
+    this.all.clear(); this.cells.clear(); this.ccells.clear(); this.big.length = 0;
+    // Only the default, world-owned query buffer retains proxy owners here.
+    // Caller-supplied output arrays and body scratch storage stay untouched.
+    this._cands.length = 0;
+  }
   // re-place a collider after its owner moved (re-buckets only if the level or cell range changed)
   refresh(c) {
     if (c.removed) return;
@@ -521,7 +527,10 @@ export class CollisionWorld {
     // At a new face the feet can spend one step of clearance over the entire ray.
     // Re-granting that step at every sample lets smooth, tall slopes reach into the
     // torso. Keep the support surface free for sliding, and allow landings from above.
-    const flank = this._pg && c !== this._pg && !flat;
+    // A tilting support can become a wall under its own rider. It gets
+    // the same single step plus walkable rise as any new face. Otherwise
+    // a long, steepening ramp can rotate through the rider's whole body.
+    const flank = this._pg && !flat && (c !== this._pg || (c._tb && c.moving));
     const K = Math.max(6, Math.ceil(maxT / 0.07));
     let hPrev = feet, tPrev = 0;
     for (let k = 1; k <= K; k++) {

@@ -1,0 +1,92 @@
+PASS down foot reach 1.22
+PASS down crate reach 1.23
+PASS down trotter reach 1.17
+PASS down held reach 0.00
+PASS down signal reach 0.00
+PASS down small reach 0.46
+PASS down wide reach 1.64
+PASS down display
+PASS down switch
+PASS down pop
+PASS down throw
+PASS down kart reach 1.83
+PASS down excursion reach 1.21
+PASS down objective reach 0.00
+PASS up foot reach 1.06
+PASS up crate reach 1.23
+PASS up trotter reach 1.17
+PASS up held reach 0.00
+PASS up signal reach 0.00
+PASS up small reach 0.46
+PASS up wide reach 1.64
+PASS up display
+PASS up switch
+PASS up pop
+PASS up throw
+PASS up kart reach 1.83
+PASS up excursion reach 1.21
+PASS up objective reach 0.00
+PASS left foot reach 1.08
+PASS left crate reach 1.12
+PASS left trotter reach 1.17
+PASS left held reach 0.00
+PASS left signal reach 0.00
+PASS left small reach 0.46
+PASS left wide reach 1.64
+PASS left display
+PASS left switch
+PASS left pop
+PASS left throw
+PASS left kart reach 1.84
+PASS left excursion reach 1.22
+PASS left objective reach 0.00
+PASS right foot reach 1.17
+PASS right crate reach 1.18
+PASS right trotter reach 1.17
+PASS right held reach 0.00
+PASS right signal reach 0.00
+PASS right small reach 0.46
+PASS right wide reach 1.64
+PASS right display
+PASS right switch
+PASS right pop
+PASS right throw
+PASS right kart reach 1.80
+PASS right excursion reach 1.16
+PASS right objective reach 0.00
+PASS front foot reach 1.06
+PASS front crate reach 1.23
+PASS front trotter reach 1.17
+PASS front held reach 0.00
+PASS front signal reach 0.00
+PASS front small reach 0.46
+PASS front wide reach 1.64
+PASS front display
+PASS front switch
+PASS front pop
+PASS front throw
+PASS front kart reach 1.59
+PASS front excursion reach 1.21
+PASS front objective reach 0.00
+PASS back foot reach 1.19
+PASS back crate reach 1.20
+PASS back trotter reach 1.17
+PASS back held reach 0.00
+PASS back signal reach 0.00
+PASS back small reach 0.46
+PASS back wide reach 1.64
+PASS back display
+PASS back switch
+PASS back pop
+PASS back throw
+PASS back kart reach 1.59
+PASS back excursion reach 1.17
+PASS back objective reach 0.00
+PASS rotating 20 5 inverted steps
+PASS rotating 60 17 inverted steps
+PASS rotating 120 33 inverted steps
+PASS Harbour Moon 20 13 coins in 66 steps
+PASS Harbour Moon 30 13 coins in 99 steps
+PASS Harbour Moon 60 13 coins in 197 steps
+PASS Harbour Moon 120 13 coins in 393 steps
+goals 91 of 91

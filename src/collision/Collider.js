@@ -215,6 +215,20 @@ export class Collider {
   }
   _tTop(lx, lz) { return this._tCol(lx, lz)[4]; }
   _tBot(lx, lz) { return this._tCol(lx, lz)[3]; }
+  // Query a tilted water volume in the same scaled base shape used by
+  // its column tests. The proxy's broad-phase box has no useful normal
+  // inside an ellipsoid, capsule or tube.
+  _waterPoint(x,y,z) {
+    const q=this._tq,c=this.cos,s=this.sin;
+    _tiq[0]=-q[0];_tiq[1]=-q[1];_tiq[2]=-q[2];_tiq[3]=q[3];
+    x-=this.pivot.x;z-=this.pivot.z;
+    return qrot(_tiq,x*c-z*s,y-this.pivot.y,x*s+z*c,_ta);
+  }
+  _waterDirection(x,y,z,out) {
+    const d=qrot(this._tq,x,y,z,_ta);
+    out.x=d[0]*this.cos+d[2]*this.sin;out.y=d[1];out.z=d[2]*this.cos-d[0]*this.sin;
+    return out;
+  }
   // p2_moving: is the collider's material moving this substep (World._syncColliders: linear / yaw velocity, or a tilt change)
   get moving() { return this.vel.lengthSq() > 0.01 || this.angVel !== 0 || !!this._prev; }
   // displacement of the collider's material at world point (x,y,z) over the last substep (World._syncColliders records the
@@ -429,6 +443,10 @@ export class Collider {
   // Signed distance from a world point to the shape (negative inside). Exact for box / cyl / poly / sphere (circular) / capsule;
   // a conservative estimate for ellipsoids and height-field tops (distance to the tangent plane). Used by sweeps and blobs.
   sdf(x, y, z) {
+    if(this._tb&&this.flags.water){
+      const p=this._waterPoint(x,y,z);
+      return this._tbase.sdf(p[0],p[1],p[2]);
+    }
     const l = this.toLocal(x, z, _l2), sh = this.shape;
     if (sh === 'sphere') {
       const u = l[0] / this.rx, v = (y - this.cy) / this.ry, w = l[1] / this.rz;
@@ -455,6 +473,11 @@ export class Collider {
   }
   // outward unit normal of the nearest surface at a world point (gradient of sdf); writes {x,y,z} into out
   outwardNormal(x, y, z, out = new THREE.Vector3()) {
+    if(this._tb&&this.flags.water){
+      const p=this._waterPoint(x,y,z);
+      this._tbase.outwardNormal(p[0],p[1],p[2],out);
+      return this._waterDirection(out.x,out.y,out.z,out);
+    }
     const sh = this.shape;
     if (sh === 'sphere') { // analytic ellipsoid gradient
       const l = this.toLocal(x, z, _l2);
@@ -482,6 +505,7 @@ export class Collider {
     const cv = this.flags.current;
     if (!Array.isArray(cv)) { out.x = 0; out.y = 0; out.z = 0; return out; }
     const vx = fin(cv[0], 0), vz = fin(cv[2], 0);
+    if(this._tb&&this.flags.water)return this._waterDirection(vx,fin(cv[1],0),vz,out);
     out.x = vx * this.cos + vz * this.sin; out.y = fin(cv[1], 0); out.z = -vx * this.sin + vz * this.cos; return out;
   }
   // Ray test (world), returns t >= 0 or -1; writes the world normal into nOut. Rays starting inside the solid are ignored.

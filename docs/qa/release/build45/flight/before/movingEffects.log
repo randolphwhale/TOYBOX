@@ -1,0 +1,58 @@
+{"name":"cast x","count":5,"gap":15.2806156,"angle":2.5307274,"ring":15.3995882,"clayError":99,"solid":false,"ok":false}
+{"name":"authored x","count":7,"gap":15.2880827,"angle":2.7750735,"ring":15.3957553,"clayError":99,"solid":false,"ok":false}
+{"name":"cast z","count":5,"gap":15.2600395,"angle":2.5307274,"ring":15.379237,"clayError":99,"solid":false,"ok":false}
+{"name":"authored z","count":7,"gap":15.7568617,"angle":2.7750735,"ring":15.8588428,"clayError":99,"solid":false,"ok":false}
+{"name":"cast 1,0.35,0.13","count":5,"gap":14.8665016,"angle":2.2440974,"ring":14.9789176,"clayError":99,"solid":false,"ok":false}
+{"name":"authored 1,0.35,0.13","count":8,"gap":13.21162,"angle":2.3828417,"ring":13.3129067,"clayError":99,"solid":false,"ok":false}
+{"name":"regrow false","a":true,"clear":false,"back":false,"ok":false}
+{"name":"regrow true","a":true,"clear":false,"back":true,"ok":false}
+{"name":"foe status down","slow":0,"loft":0,"axis":0,"pin":0,"drift":0,"gone":true,"ok":true}
+{"name":"foe status right","slow":1,"loft":10.6301458,"axis":1.5707963,"pin":0,"drift":6.9278857,"gone":true,"ok":false}
+{"name":"foe status front","slow":2.236068,"loft":9.4339811,"axis":1.5707963,"pin":0,"drift":6.925,"gone":true,"ok":false}
+{"name":"foe status up","slow":0,"loft":14,"axis":3.1415927,"pin":0,"drift":0,"gone":true,"ok":false}
+{"cases":12,"failed":["cast x","authored x","cast z","authored z","cast 1,0.35,0.13","authored 1,0.35,0.13","regrow false","regrow true","foe status right","foe status front","foe status up"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'cast x',
++   'authored x',
++   'cast z',
++   'authored z',
++   'cast 1,0.35,0.13',
++   'authored 1,0.35,0.13',
++   'regrow false',
++   'regrow true',
++   'foe status right',
++   'foe status front',
++   'foe status up'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight45-s2h5qvh6/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight45-s2h5qvh6/dev/qa/flight45/movingEffects.mjs:83:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'cast x',
+    'authored x',
+    'cast z',
+    'authored z',
+    'cast 1,0.35,0.13',
+    'authored 1,0.35,0.13',
+    'regrow false',
+    'regrow true',
+    'foe status right',
+    'foe status front',
+    'foe status up'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

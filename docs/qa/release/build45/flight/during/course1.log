@@ -1,0 +1,33 @@
+{"name":"corkscrew-reef.level.toybox","hash":"4mj8mt","parts":67}
+{"name":"course 20Hz","goal":false,"time":10.4,"coins":0,"dry":0,"fields":["down"],"pools":["pool0"],"speeds":[0,0,0,0],"error":0,"ok":false}
+{"name":"course 30Hz","goal":false,"time":10.4,"coins":0,"dry":0,"fields":["down"],"pools":["pool0"],"speeds":[0,0,0,0],"error":0,"ok":false}
+{"name":"course 60Hz","goal":false,"time":10.4,"coins":0,"dry":0,"fields":["down"],"pools":["pool0"],"speeds":[0,0,0,0],"error":0,"ok":false}
+{"name":"course 120Hz","goal":false,"time":10.4,"coins":0,"dry":0,"fields":["down"],"pools":["pool0"],"speeds":[0,0,0,0],"error":0,"ok":false}
+{"cases":4,"failed":["course 20Hz","course 30Hz","course 60Hz","course 120Hz"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'course 20Hz',
++   'course 30Hz',
++   'course 60Hz',
++   'course 120Hz'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/course.mjs:73:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'course 20Hz', 'course 30Hz', 'course 60Hz', 'course 120Hz' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

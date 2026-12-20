@@ -155,8 +155,15 @@ export function tentacleSeg(kit, len = 3, r0 = 0.35, c = C.purple, segs = 7) {
   let parent = g;
   for (let i = 0; i < segs; i++) {
     const r = r0 * (1 - (i / segs) * 0.7); const node = kit.group(); node.position.y = i === 0 ? 0 : len / segs; parent.add(node);
-    const s = ball(kit, r, c); s.position.y = len / segs / 2; s.scale.y = 1.25; node.add(s);
-    const cup = ball(kit, r * 0.35, 0xffc6e8); cup.position.set(0, len / segs / 2, r * 0.82); cup.scale.z = 0.4; node.add(cup);
+    // The sections taper to their neighbours' radii. A rounded elbow
+    // covers the join when the arm curls. Place the cups above the skin.
+    const h=len/segs,next=r0*(1-(i+1)/segs*.7),mid=(r+next)*.5;
+    node.add(kit.cyl(next,r,h,c,12));
+    const elbow=ball(kit,next,c);elbow.position.y=h;node.add(elbow);
+    const rim=kit.torus(mid*.44,mid*.106,0xffc6e8);
+    rim.position.set(0,h*.5-mid*.546,mid);node.add(rim);
+    const cup=ball(kit,mid*.34,0xba448e);
+    cup.position.set(0,h*.5,mid*.996);cup.scale.z=.2;node.add(cup);
     nodes.push(node); parent = node;
   }
   g.userData.nodes = nodes;

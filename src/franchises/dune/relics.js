@@ -107,7 +107,12 @@ export const DUNECALLER = defineSuit({
     if (kit) { const cap = kit.blob ? kit.blob(0.6, 0xe8c98a, undefined, 1.2, 0.25, 1.2) : null; if (cap) { cap.position.y = 2.6; g.add(cap); } }
     const base = p.pos.y - 2.6; const rise = 0.45;
     p.suitProp({ type: 'dune_pillar', tags: ['soft', 'sand'], pos: _a.set(p.pos.x, base, p.pos.z), life: 9, mesh: g, colliders: [box(1.4, 2.6, 1.4, [0, 0, 0], { soft: true })],
-      onTick(q) { const k = Math.min(1, q.t / rise); const y = base + 2.6 * k * k * (3 - 2 * k); if (Math.abs(q.pos.y - y) > 1e-4) { q.pos.y = y; q.mesh.position.y = y; try { p.ctx.world?._refreshOwner?.(q); } catch (e) {} } } });
+      onTick(q) {
+        const k = Math.min(1, q.t / rise), lift = 2.6 * k * k * (3 - 2 * k);
+        if (lift === q.lift) return;
+        q.pos.addScaledVector(q.up, lift - (q.lift || 0)); q.lift = lift;
+        q.mesh.position.copy(q.pos); p.ctx.world?._refreshOwner?.(q);
+      } });
     p._audio?.('pound', { pitch: 0.7 }); p._burst?.('dust', p.pos, { count: 14, color: 0xe0c084 }); p._move_?.('sandPillar'); return true;
   },
 });

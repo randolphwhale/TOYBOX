@@ -11,7 +11,7 @@ import { consumePress, hintOnce } from '../../play/Input.js';
 import * as THREE from 'three';
 import { Entity } from '../../play/Entity.js';
 import { partYaw } from '../../core/math.js';
-import { Mech, num, bool, str, chan, glow, chanColor, V3 } from '../../parts/mech_util.js';
+import { Mech, num, bool, str, chan, glow, chanColor, V3, toLocal } from '../../parts/mech_util.js';
 import { box, cyl } from '../../collision/shapes.js';
 import { director, bossIntro, EASE_NAMES } from '../../systems/director.js';
 import { mutators, MUTATORS } from '../../systems/mutators.js';
@@ -435,6 +435,16 @@ class Plate extends Logic {
         on = !!l && !!body && Math.abs(l.x) <= 1.05 && Math.abs(l.z) <= 1.05 &&
           l.y > -0.3 && l.y < 0.6 && (body.grounded || body.mounted);
       }
+      // Tick-Tock and Twinling are registered as suit colliders, outside
+      // the actor list. Only the general pressure plate accepts an echo.
+      if (!on && this.kind === 'pressure' && this.who === 'anything') {
+        const props = this.player?._suitProps;
+        if (props) for (const e of props) {
+          if (!e.alive || !e.presses || e.synced === false || !this.matchItem(e)) continue;
+          const l = toLocal(this, e.pos, this._plLocal);
+          if (Math.abs(l.x) <= 1.05 && Math.abs(l.z) <= 1.05 && l.y > -.05 && l.y < .25) { on = true; break; }
+        }
+      }
       if (!on && this.who !== 'player') {
         for (const e of this.ctx.world.entitiesInRadius(this.pos, 1.3 * Math.max(sx, sz), 'actor')) {
           if (e === this || e === this.ctx.player || e.alive === false || e.isProjectile) continue;
@@ -447,7 +457,10 @@ class Plate extends Logic {
             // carried item or a prop resting beside the plate cannot count.
             const b=e.body, g=b?.groundCollider;
             if (e.carriedBy || e._goneT>0 || !b?.grounded || (g?.original||g)?.owner!==this) continue;
-          } else if (e.pos.y < this.pos.y - 0.3 || e.pos.y > this.pos.y + 0.8) continue;
+          } else {
+            const h = this._motionTilt ? toLocal(this, e.pos, this._plLocal).y * this.scale.y : e.pos.y - this.pos.y;
+            if (h < -.3 || h > .8) continue;
+          }
           on = true; break;
         }
       }
