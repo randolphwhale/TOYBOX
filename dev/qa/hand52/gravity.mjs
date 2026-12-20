@@ -9,7 +9,8 @@ for(const [direction,up] of Object.entries(axes)){
  const floor=pos(0,-.5,0),[a,b,c]=pos(50,1,50).toArray().map(Math.abs);
  floor.y-=b*.5;
  for(const id of [bat,racket])for(const type of ['watch_nest','watch_rack']){
-  const label=[direction,id,type].join(' ');
+  const byGuide=process.argv.includes('--guide');
+  const label=[byGuide?'prompt':'position',direction,id,type].join(' ');
   const level={name:label,version:1,settings:{killY:-80},ext:{view:{preset:'first'}},parts:[
    part('block',floor.toArray(),[a*.5,b,c*.5]),
    part('gravity_field',[0,-28,0],[6,6,6],{direction,enemies:true}),
@@ -24,10 +25,12 @@ for(const [direction,up] of Object.entries(axes)){
     const current=w.entities.filter(e=>e.isProjectile&&e.owner===target);
     // The middle pellet has the most direct path to the player.
     shot=current.sort((a,b)=>a.pos.distanceToSquared(p.pos)-b.pos.distanceToSquared(p.pos))[0];
-    if(shot&&shot.pos.distanceTo(p.pos)<(type==='watch_nest'?6:3.7))break;
+    if(shot&&(byGuide?p.loadout.batCue==='swing':shot.pos.distanceTo(p.pos)<(type==='watch_nest'?6:3.7)))break;
     tick();
    }
-   assert(shot,'lookout did not fire');tap();tick(72);
+   assert(shot,'lookout did not fire');
+   if(byGuide)assert.equal(p.loadout.batCue,'swing');
+   tap();tick(72);
    assert(shot.owner===p,'no return');
    assert(events.some(e=>e.name==='batted'));
    assert.equal(c.game.hearts,player,'took damage');

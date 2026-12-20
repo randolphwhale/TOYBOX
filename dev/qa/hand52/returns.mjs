@@ -55,6 +55,7 @@ for(const id of [bat,racket]){
 await test('racket immediate',racket,({p,tap,dummy,fire,events})=>{
  const owner=dummy(),s=fire(owner,{z:.85});tap();
  assert(s.owner===p,'lost a close return');score(events);
+ assert.equal(events.find(e=>e.name==='batted').weapon,racket,'pickup id instead of weapon');
 });
 await test('two incoming shots',bat,({tick,tap,dummy,fire,events})=>{
  const e=dummy();fire(e,{x:-.24,t:.09});fire(e,{x:.24,t:.17});

@@ -6,6 +6,7 @@
 // while aiming, the craft guns' convergence point while flying. Hot = an enemy under it (or soft-assisted), blocked ring =
 // the muzzle line hits something before the target, hit / kill markers from ProjectileEntity -> aim.markHit.
 import { h } from '../../editor/dom.js';
+import {glyphHTML,onGlyphChange} from '../../input/glyphs.js';
 import { getFranchise } from '../../core/constants.js';
 import { getWeapon } from '../../systems/api.js';
 import { getAim, crosshairCss } from '../../systems/aim.js';
@@ -54,16 +55,24 @@ export class WeaponWidget {
     this.ret = h('div', { class: 'hx-reticle' }, h('i'), h('i'), h('i'), h('i'), h('b'));
     this.hit = h('div', { class: 'hx-hitmark' });
     this.blk = h('div', { class: 'hx-aimblock' });
-    root.append(this.ret, this.blk, this.hit);
+    this.batKey=h('span');this.batText=h('b');
+    this.bat=h('div',{class:'hx-bat-cue'},this.batKey,this.batText);
+    this.bat.hidden=true;
+    root.append(this.ret, this.blk, this.hit,this.bat);
     this.root = root; this.ctx = null; this.L = {}; this.rayT = 0; this.hot = false; this.pos = { x: NaN, y: NaN }; this.hitAt = -1; this.shotAt = -1;
   }
   attach(ctx, on) {
     this.ctx = ctx; this.L = {}; this.sig = '';
+    this._offBat?.();this._offBat=onGlyphChange(()=>{this.L.bat=null;});
     on('equip', () => { this.sig = ''; });
     on('ammo', (p) => { if (p?.id && p.id === this.ctx?.equipment?.active) { this.ammo.classList.remove('bump'); void this.ammo.offsetWidth; this.ammo.classList.add('bump'); } });
     on('enemyDied', (p) => { const pl = this.ctx?.player; if (!pl || !p?.pos || p.pos.distanceTo?.(pl.pos) > 40) return; if (this.ctx?.aim?.hitT > 0) return; this.flashHit('kill'); });
   }
-  detach() { this.ctx = null; this.ret.classList.remove('show'); this.blk.classList.remove('show'); }
+  detach() {
+    this.ctx=null;this.ret.classList.remove('show');this.blk.classList.remove('show');
+    this._offBat?.();this._offBat=null;this.bat.hidden=true;
+    this.root.classList.remove('in-hand-view');
+  }
   flashHit(kind) { const el = this.hit; el.classList.remove('show'); el.classList.toggle('kill', kind === 'kill'); void el.offsetWidth; el.classList.add('show'); }
   // canvas rect -> crosshair css point inside the HUD root
   _frame(ctx) {
@@ -122,7 +131,18 @@ export class WeaponWidget {
     // the hand, including melee poses, bowstrings and reload animations.
     const left=!!(fp?.active&&!ctx.borrow?.host);
     if(this.L.left!==left){
+      this.root.classList.toggle('in-hand-view',left);
       this.el.classList.toggle('hx-hand-view',left);this.L.left=left;
+    }
+    const cue=pl?.dead||m||ctx.borrow?.host||lo?.carry?.item?'':lo?.batCue||'';
+    if(cue!==this.L.bat){
+      this.L.bat=cue;this.bat.hidden=!cue;
+      if(cue){
+        this.bat.dataset.phase=cue;
+        this.batKey.hidden=cue!=='swing';
+        if(cue==='swing')this.batKey.innerHTML=glyphHTML('attack',{context:'foot',size:'inline'});
+        this.batText.textContent=cue==='incoming'?'Incoming':cue==='swing'?'Swing!':'Return!';
+      }
     }
     const sight=!!(show&&fp?.active&&!ctx.borrow?.host&&rec?.kind==='ranged');
     if(this.L.sight!==sight){

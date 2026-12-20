@@ -6,7 +6,7 @@ function stockFields(){
   };
 }
 import {number,pickupFields,propFields,ridingFields} from '../systems/tuning.js';
-import {rangedFields} from './rangedTuning.js';
+import {weaponFields} from './gearTuning.js';
 // Phase S0 (integrator). Data-driven content factories (PLAN2 section 3). Franchise streams call these at module level
 // and put the RETURNED part defs into their franchise `defs` array (see CONTRACTS2.md).
 //   defineWeapon(spec)     -> pickup part `gear_<id>` (category 'gear')            + weapon record  (getWeapon(id))
@@ -54,7 +54,7 @@ export function defineWeapon(spec) {
   const rec = store(R.weapon, 'Weapon', normalizeWeapon({ ...spec, label: labelOf(spec) }));
   return {
     id: 'gear_' + rec.id, category: 'gear', label: rec.label, description: spec.description || `Pick up to equip the ${rec.label}`,
-    size: [1, 1.3, 1], scaleMode: 'uniform', scaleLimits:[.25,12], props:{...stockFields(),...rangedFields(rec)}, ...meta(spec), weaponId: rec.id,
+    size: [1, 1.3, 1], scaleMode: 'uniform', scaleLimits:[.25,12], props:{...stockFields(),...weaponFields(rec)}, ...meta(spec), weaponId: rec.id,
     buildMesh: (part, kit) => gearPickupMesh(rec, kit, part),
     colliders: () => [sensorCyl(0.55, 1.3)],
     create: (part, ctx) => new GearPickup(part, ctx, rec),

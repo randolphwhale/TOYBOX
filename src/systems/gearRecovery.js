@@ -1,7 +1,7 @@
 // An enemy may temporarily hold one actual item. A level restriction can
 // keep equipment out of the player's hands without deleting it on the next
 // link. Neither kind of stored item is usable ammunition or a hand slot.
-import {shotSettings} from './rangedTuning.js';
+import {gearSettings} from './gearTuning.js';
 
 const count = n => Number.isSafeInteger(n) && n >= 0 ? n : undefined;
 
@@ -28,7 +28,7 @@ export function gearRecovery(ctx, eq) {
     if (!rec || eq.has(id)) return;
     const total = count(payload.rounds?.total), clip = count(payload.rounds?.clip);
     if (Number.isFinite(rec.ammo) && total == null) return;
-    stored.set(id, { id, rounds: { total, clip }, tune: shotSettings(payload.tune) });
+    stored.set(id, { id, rounds: { total, clip }, tune: gearSettings(rec,payload.tune) });
   }
   return {
     takeBy(owner, id = eq.active, field = 'stolen') {

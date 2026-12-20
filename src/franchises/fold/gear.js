@@ -3,7 +3,8 @@
 // Hammer (charged STAMP slam), Scissor Blades, Pencil Spear, Shuriken Toss, Rubber-Band Sling, Glue Gun, Crayon Blaster,
 // Misting Bottle (water: douses fire, sogs paper), Candle Wand (fire: burns paper!), Paper Glider (back), Wagasa Shield.
 import * as THREE from 'three';
-import { defineWeapon, defineProjectile } from '../../systems/api.js';
+import { defineWeapon, defineProjectile, getWeapon } from '../../systems/api.js';
+import {batContact} from '../../systems/batting.js';
 import { spawnPart } from '../../parts/mech_util.js';
 import { C, FK, sheet, tri, facet, gem, pyramid, crane, pencil, brush, lantern, plane, at, M, G } from './models.js';
 import { slowPlayer } from './status.js';
@@ -97,9 +98,12 @@ export const brushSword = W({ id: 'fold_brush_sword', label: 'Brush Sword', kind
 
 export const paperFan = W({ id: 'fold_paper_fan', label: 'Paper Fan', kind: 'melee', tier: 0, tags: ['fan', 'wind', 'gust', 'reflect'], color: 0xffffff,
   description: 'Snap open a war-fan: a GUST that blows foes away, bats projectiles back and spins pinwheels; in the air each flap slows your fall',
-  fireRate: 2.5,
+  fireRate: 2.5,returnImmediate:true,returnReach:3.4,returnArc:110,
   onUse: (p, ctx) => {
-    ctx.combat?.meleeArc(p.pos, p.yaw, { range: 3.4, arcDeg: 110, hit: { kind: 'blunt', damage: 1, knock: 13 }, owner: p, reflect: true, statics: true });
+    const active=p.loadout?.activeRec;
+    const rec=active?.id==='fold_paper_fan'?active:getWeapon('fold_paper_fan');
+    batContact(p,ctx,rec,{range:rec.returnReach,arcDeg:rec.returnArc});
+    ctx.combat?.meleeArc(p.pos, p.yaw, { range: 3.4, arcDeg: 110, hit: { kind: 'blunt', damage: 1, knock: 13 }, owner: p, statics: true });
     const f = facing(p, _a); for (const e of ctx.world?.entitiesInRadius?.(p.pos, 4, (e) => e.isProp && e.body && !e.carriedBy) || []) { e.body.vel.x += f.x * 10; e.body.vel.z += f.z * 10; e.body.vel.y += 3; }
     fx(ctx, 'ring', chest(p).addScaledVector(f, 1.4), { size: 2, color: 0xffffff }); for (let i = 0; i < 6; i++) fx(ctx, 'leaf', chest(p, _b).addScaledVector(f, 1 + i * 0.4), { count: 1, color: C.paper }); sfx(ctx, 'whoosh', p.pos, { pitch: 1.2 });
     if (!p.grounded && p.vel.y < 2) p.vel.y = Math.max(p.vel.y, 3);

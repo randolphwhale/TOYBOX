@@ -18,8 +18,8 @@ import {sightLine} from '../play/firstPerson.js';
 // F3: aim also raises for spell casting (a spell in the deck); every aimed shot goes through systems/aim.js: muzzle ->
 // crosshair target with an exact ballistic solution for arcing projectiles (combat.fire({aimed:true}) skips re-correction).
 import {gearRecovery} from './gearRecovery.js';
-import {batContact} from './batting.js';
-import {rangedRecord, shotSettings} from './rangedTuning.js';
+import {batContact,batGuide,batWindow} from './batting.js';
+import {gearRecord, gearSettings} from './gearTuning.js';
 import {WeaponMotion,drawString,cycleGallery,weaponCharge} from './weaponMotion.js';
 import * as THREE from 'three';
 import { getWeapon, getProjectile } from './api.js';
@@ -48,13 +48,13 @@ export function createEquipment(ctx) {
   const ammo = new Map(), clips = new Map(), receipts = new Map();
   function getWeapon(id) {
     const base = registeredWeapon(id);
-    if (base?.kind !== 'ranged') return base;
-    if (!variants.has(id)) variants.set(id, rangedRecord(base, balance, tuning.get(id)));
+    if (base?.kind !== 'ranged'&&!tuning.has(id)) return base;
+    if (!variants.has(id)) variants.set(id, gearRecord(base, balance, tuning.get(id)));
     return variants.get(id);
   }
   function setTune(id, opts) {
-    const next = shotSettings(opts);
-    if (next && registeredWeapon(id)?.kind === 'ranged') {
+    const next = gearSettings(registeredWeapon(id),opts);
+    if (next) {
       tuning.set(id, next);
       variants.delete(id);
     }
@@ -345,6 +345,7 @@ export class Loadout {
 
   _interruptWindup(){
     this._itemSwing=null;
+    this.batCue='';this._batCheck=this._batNotice=0;
     this.player.model?.drawPose?.(false); this.player.model?.blockPose?.(false);
     this.holding=this._useHold=this.buffered=this._chargeFx=this._specialHeld=false;
     this.charge=this._useHoldT=this.holdT=0;
@@ -458,6 +459,7 @@ export class Loadout {
     // Keep a tap of Aim as the soft bunt. Holding it through the windup
     // lets a batter pick a different target with the existing crosshair.
     const batting=rec?.kind==='melee'&&this._cueFam==='bats';
+    this.batCue=batting&&!this.carry.item&&!p.mounted?batGuide(this,rec):'';
     const direct=batting&&(this.aiming||this._fam?.aimDownT>=.18||input.attack?.pressed||input.attack?.held);
     const aimable = this.carry.item || direct || (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
     const wantAim = !!input.aim?.held && !!aimable && !p.mounted && p.state !== 'swim';
@@ -515,7 +517,7 @@ export class Loadout {
     if(item){
       item.t+=dt;
       if(rec.id!==item.rec.id||item.t>=item.st.time)this._itemSwing=null;
-      else if(item.bat&&item.t>=item.st.active[0]&&item.t<=item.st.active[1]+1e-6)this._returnPitch(rec,item.st);
+      else if(item.bat&&batWindow(rec,item.st,item.t))this._returnPitch(rec,item.st);
     }
     // active swing
     if (this.swing) this._swingStep(dt, input);
@@ -544,6 +546,7 @@ export class Loadout {
         if (meleeish) {
           const st = rec.combo[this._useI % Math.max(1, rec.combo.length)] || null; this._useI = (this._useI + 1) | 0;
           if(st)this._itemSwing={rec,t:0,k:1,st:{...st,time:Math.min(.45,st.time)},bat:batting};
+          if(st&&batting&&!rec.returnImmediate&&batWindow(rec,st,0))this._returnPitch(rec,st);
           p.model?.swingAnim?.({ anim: rec.tool === 'shield' ? 'bash' : st?.anim ?? 'slashR', dur: Math.min(0.45, st?.time ?? 0.3), active: st?.active ?? [0.04, 0.16], color: this.trailColor(rec), step: this._useI, kind: rec.kind });
           play(ctx, rec.sfx.swing, { pos: p.pos, pitch: 0.95 + Math.random() * 0.1 });
         } else p.model?.throwAnim?.();
@@ -615,6 +618,7 @@ export class Loadout {
     }
     if (info?.family === 'flails') { F.momentum = Math.min(5, F.momentum + 1); F.momT = 1.2; }
     this.swing = { rec, st, i, t: 0, hits: new Set(), heavy, hitAny: false, n: heavy ? 3 : i, shape, hit, k, finisher, alt };
+    if(info?.family==='bats'&&rec.kind==='melee'&&batWindow(rec,st,0))this._returnPitch(rec,st);
     if(info?.family==='blades'&&!heavy)this.swing.edgeTime=st.time-((A.edge??.08)+(fx2.edge||0)+(ctx.stylePerks?.().window??0)+.04)/k;
     if (info?.combat) ctx.combat?.emit?.('weaponSwing', { weapon: rec.id, step: i, shape, heavy, family: info.family, finisher, alt });
     if(finisher && hit?.edge && rec.id==='base_wooden_sword')this._groundWave(rec,4);
@@ -648,7 +652,7 @@ export class Loadout {
     const s = this.swing, st = s.st, p = this.player, ctx = this.ctx, rec = s.rec;
     s.t += dt / (s.k || 1);
     const bat=this._cueFam==='bats'&&rec.kind==='melee';
-    if(bat&&s.t>=st.active[0]&&s.t<=st.active[1]+1e-6)this._returnPitch(rec,st);
+    if(bat&&batWindow(rec,st,s.t))this._returnPitch(rec,st);
     if (s.hit && s.t >= st.active[0] && s.t <= st.active[1] + dt) {
       // W3-12: family swings go through combat.sweep with the step's shape and the folded family hit
       const arc = st.anim === 'spin' ? 360 : st.arcDeg;
@@ -718,6 +722,12 @@ export class Loadout {
       }
     }
     if (!this.blocking && !(this.swing && this.swing.rec.reflect && this.swing.t < this.swing.st.active[1] + 0.05)) return false;
+    // The Pan has a close guard through windup and a short recovery.
+    // Keep it, including tuning and ownership checks, on a body contact.
+    if(!this.blocking&&this._cueFam==='bats'){
+      const {rec,st}=this.swing;
+      return batContact(this.player,this.ctx,rec,{range:st.range,arcDeg:st.arcDeg,only:s=>s===proj})>0;
+    }
     const v = proj.body?.vel; if (!v) return false;
     const src = _d.set(proj.pos.x - v.x, proj.pos.y, proj.pos.z - v.z);
     if (this._facingDot(src) < Math.min(0.25, this._blockArc())) return false;

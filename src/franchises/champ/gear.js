@@ -4,7 +4,7 @@ import {drawString} from '../../systems/weaponMotion.js';
 // champ sports gear (defineWeapon) + projectiles (defineProjectile) + a hidden helper entity for charge / scoop / dash.
 // Melee sports gear uses onUse so it can also LAUNCH balls (props) along the facing/aim direction, not just poke them.
 import * as THREE from 'three';
-import { defineWeapon, defineProjectile } from '../../systems/api.js';
+import { defineWeapon, defineProjectile, getWeapon } from '../../systems/api.js';
 import { Entity } from '../../play/Entity.js';
 import { C, F, foamFinger, ballMesh } from './models.js';
 import { hype, hypeTick, isGolden } from './hype.js';
@@ -42,7 +42,9 @@ export function sportSwing(p, ctx, o) {
 // A close volley may arrive before the racket is fully extended. The
 // normal swing then covers arrivals through the authored contact interval.
 export function reflectShots(p,ctx,range=2.4,mul=1.3) {
-  return batContact(p,ctx,racket,{range,gain:mul,arcDeg:180});
+  const active=p.loadout?.activeRec;
+  const rec=active?.id==='champ_tennis_racket'?active:getWeapon('champ_tennis_racket');
+  return batContact(p,ctx,rec,{range,gain:mul,arcDeg:180});
 }
 
 // ------------------------------------------------------------------ helper entity: charge / scoop / dash (hidden part)
@@ -179,7 +181,7 @@ export const bat = W({ id: 'champ_baseball_bat', label: 'Baseball Bat', kind: 'm
   buildMesh: (kit) => { const g = kit.group(); g.add(kit.cyl(0.04, 0.035, 0.35, C.black, 8)); const b = kit.cyl(0.085, 0.045, 0.75, C.wood, 12); b.position.y = 0.33; g.add(b); const cap = kit.sphere(0.085, C.wood); cap.position.y = 1.0; g.add(cap); const knob = kit.cyl(0.06, 0.06, 0.04, C.black, 10); knob.position.y = -0.02; g.add(knob); return g; } });
 export const racket = W({ id: 'champ_tennis_racket', label: 'Tennis Racket', kind: 'melee', tier: 0, fireRate: 3, color: C.lime, reflect: true, tags: ['tennis', 'reflect'],
   description: 'Volley a close shot back at once. Hold Aim to pick a different target.',
-  returnReach:2.6,returnArc:180,returnGain:1.4,
+  returnImmediate:true,returnReach:2.6,returnArc:180,returnGain:1.4,
   onBatted:(p,ctx,n)=>hype(ctx,6*n,'Return Winner'),
   combo: [{ time: 0.32, active: [0.05, 0.2], range: 1.8, arcDeg: 130, damage: 1, hit: 'blunt' }],
   onUse: (p, ctx) => { reflectShots(p, ctx, 2.6, 1.4); return sportSwing(p, ctx, { range: 1.8, arc: 130, kind: 'blunt', damage: 1, launch: 18, lift: 0.3, color: C.lime }); },
