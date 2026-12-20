@@ -31,8 +31,13 @@ export const WATCHDOG_MS = 650; // > the OS auto-repeat delay (~500 ms): a reall
 // Only time out an established OS repeat stream. Never expire a long hold
 // merely for its age. Any other key can take over repeat (W + D, W + jump).
 const REPEAT_SILENCE_MS = 1500;
-let repeating = null, repeatCount = 0;
-const stopRepeat = () => { repeating = null; repeatCount = 0; };
+// Keep evidence of repeat for the lifetime of each *physical hold*.
+// Space may take over repeat while W stays down. If W then resumes even
+// once, its original stream is established again. Without that resumption
+// no browser API can distinguish "still holding W" from a lost release.
+let repeating = null;
+const stopRepeat = () => { repeating = null; };
+const watching = () => down.get(repeating)?.repeats >= 3;
 const isText = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || !!t.isContentEditable);
 const MOD = { ShiftLeft: 'shiftKey', ShiftRight: 'shiftKey', ControlLeft: 'ctrlKey', ControlRight: 'ctrlKey', AltLeft: 'altKey', AltRight: 'altKey', MetaLeft: 'metaKey', MetaRight: 'metaKey', OSLeft: 'metaKey', OSRight: 'metaKey' };
 const isMeta = (c) => MOD[c] === 'metaKey';
@@ -90,11 +95,11 @@ function reconcile(e, self) {
 // mouse buttons are not keys, but their state rides along on every mouse event: consumers read it from the event
 export function sweep(t = now()) {
   for (const [c, k] of [...down]) if (k.taint && t - k.refresh > WATCHDOG_MS) up(c, true, null, 'watchdog');
-  if (repeatCount >= 3 && t - down.get(repeating).refresh > REPEAT_SILENCE_MS) up(repeating, true, null, 'repeat stopped');
+  if (watching() && t - down.get(repeating).refresh > REPEAT_SILENCE_MS) up(repeating, true, null, 'repeat stopped');
   armTimer();
 }
 function armTimer() {
-  let any = repeatCount >= 3; for (const k of down.values()) if (k.taint) { any = true; break; }
+  let any = watching(); for (const k of down.values()) if (k.taint) { any = true; break; }
   if (any && !timer && typeof setTimeout === 'function') timer = setTimeout(() => { timer = 0; sweep(); }, 120);
 }
 
@@ -132,12 +137,12 @@ function onKeyDown(e) {
   if (!code || code === 'Unidentified') return;
   if (code !== repeating) stopRepeat();
   const k = down.get(code), t = now();
-  if (k && e.repeat && !MOD[code]) { repeating = code; repeatCount++; armTimer(); }
+  if (k && e.repeat && !MOD[code]) { repeating = code; k.repeats++; armTimer(); }
   if (k) { k.refresh = t; if (metaHeld() && !isMeta(code)) k.taint = true; return; } // auto-repeat (or a doubled event): refresh only
   if (e.repeat || isText(e.target) || e.isComposing || e.keyCode === 229) return;
   const meta = isMeta(code);
   if (meta) for (const v of down.values()) v.taint = true; // held under Meta from now on: their keyups may never come
-  down.set(code, { seq: ++seq, t, refresh: t, taint: !meta && (metaHeld() || !!e.metaKey), identity: identity(e) });
+  down.set(code, { seq: ++seq, t, refresh: t, repeats: 0, taint: !meta && (metaHeld() || !!e.metaKey), identity: identity(e) });
   emit({ type: 'down', code, event: e });
   armTimer();
 }

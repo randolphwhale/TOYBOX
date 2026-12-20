@@ -40,7 +40,7 @@ import { getBindings, PLAY_CONTEXTS } from '../input/Bindings.js';
 import { setGlyphBindings, setFamily, getFamily } from '../input/glyphs.js';
 import { createRetryRing } from '../input/retryRing.js';
 import { isSwallowed, releaseKey, onSwallow, menuOpen } from '../input/keyGuard.js';
-import { subscribe as subscribeKeys, releaseAll as releaseAllKeys, inputFocused } from '../input/keyState.js';
+import { isDown, subscribe as subscribeKeys, releaseAll as releaseAllKeys, inputFocused } from '../input/keyState.js';
 import { anyOpen as uiAnyOpen, blocksInput as uiBlocksInput, wantsPointer as uiWantsPointer, back as uiBack } from '../input/uiStack.js';
 
 const PX_PER_RAD = 400; // legacy camera: 0.0025 rad per look pixel
@@ -130,6 +130,7 @@ export class Input {
     this.context = 'foot'; this.family = getFamily(); this.testPointerLock = false;
     this._keys = new Map(); // code -> press sequence number (last-pressed ordering)
     this._seq = 0;
+    this._physical = new Set(); // only keys from the shared tracker, never injected controls or mouse buttons
     this._latch = {}; for (const b of LATCHED) this._latch[b] = { down: false, up: false, t: 0 };
     this._mouse = { dx: 0, dy: 0, rmb: false, travel: 0, travelT: 0 };
     this._wheel = 0; this._wheelAcc = 0; this._lastPoll = 0; this._lookT = 0; this._skipMove = false;
@@ -244,6 +245,7 @@ export class Input {
     }
   }
   _codeUp(code) {
+    this._physical.delete(code);
     releaseKey(code);
     if (!this._keys.has(code)) return;
     this._keys.delete(code);
@@ -255,6 +257,7 @@ export class Input {
     const code = ev.code; if (!code) return;
     if (ev.type === 'up') { this._codeUp(code); return; }
     if (ev.type !== 'down') return;
+    this._physical.add(code);
     this.usingGamepad = false;
     if (this._acts(code) && this._isTHKey(code)) this._noteFamily('th');
     // held at once; the press EDGE only if the event reaches the page (bubble phase): a panel or the modal stack that handled the key
@@ -342,16 +345,16 @@ export class Input {
     // focus lost while playing without pointer lock (two hands): pause, like losing the lock does for keys + mouse
     try { const app = appRef(); if (app?.mode === 'play' && app.world?.input === this && !this.pointerLocked && !uiAnyOpen()) app.pauseGame?.(); } catch (e) {}
   }
-  resetForSpawn() {
+  resetForSpawn(reason = 'respawn') {
     // A new life starts from neutral even when the host swallowed keyup.
     // Keep headless worlds independent when several sims run in one process.
-    if (typeof window !== 'undefined') releaseAllKeys('respawn');
+    if (typeof window !== 'undefined') releaseAllKeys(reason);
     else this._releaseAll();
   }
   _releaseAll() {
     // Clear BOTH sides of poll(): a respawn or modal can occur between fixed
     // substeps of the same render frame, before another poll can run.
-    this._keys.clear(); this._pend = null; this._fed = null;
+    this._physical.clear(); this._keys.clear(); this._pend = null; this._fed = null;
     for (const l of Object.values(this._latch)) l.down = l.up = false;
     for (const b of WAIT_FOR_FRAME) this._latch[b].frame = null;
     this._latch.action.interact = null;
@@ -468,6 +471,9 @@ export class Input {
   // ---------------------------------------------------------------- poll
   poll(dt = 1 / 60) {
     if (!inputFocused()) { this._releaseAll(); return; }
+    // A release in the shared tracker always wins, even if this facade
+    // missed its notification. Never synthesize new presses at a handoff.
+    for (const code of this._physical) if (!isDown(code)) this._codeUp(code);
     // a modal menu (input/MenuNav.js) is open: the hero gets neutral input this frame
     if (menuOpen() || uiBlocksInput()) { const en = this.enabled; this.enabled = false; try { this._poll(dt); } finally { this.enabled = en; } if (uiWantsPointer()) { this._cursorT = 0; this._showCursor(true); } return; }
     this._poll(dt);
@@ -723,7 +729,7 @@ export class Input {
   dispose() {
     for (const [t, ev, fn, opt] of this._listeners) t.removeEventListener(ev, fn, opt);
     this._listeners.length = 0;
-    this._keys.clear();
+    this._physical.clear(); this._keys.clear();
     try { this._unsubB?.(); this._unsubG?.(); this._unsubK?.(); } catch (e) {}
     if (typeof window !== 'undefined') releaseAllKeys('play input disposed');
     if (this._origLock && this.dom) { try { delete this.dom.requestPointerLock; if (this.dom.requestPointerLock !== this._origLock) this.dom.requestPointerLock = this._origLock; } catch (e) {} }
