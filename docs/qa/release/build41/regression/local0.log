@@ -1,0 +1,30 @@
+lava restart, extra trap, different seed true true true
+fire_bar restart, extra trap, different seed true true true
+saw restart, extra trap, different seed true true true
+flame_jet restart, extra trap, different seed true true true
+wind_zone restart, extra trap, different seed false false true
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: wind_zone
++ actual - expected
+
+  [
++   false,
++   false,
+    true,
+-   true,
+-   true
+  ]
+
+    at file:///workspace/Toybox/roll41/toybox/dev/qa/localFx41.mjs:42:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [ false, false, true ],
+  expected: [ true, true, true ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

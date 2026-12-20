@@ -1,163 +1,374 @@
-import * as T from 'three';
-import {node,button,select,studio} from './AreaStudio.js';
-import {fitOutline,cleanArt,decorMesh,validOutline,designs,layer,flower} from '../parts/polygonDecor.js';
-import {PatchParts,xform} from './History.js';
 
-const KEY='toybox.polygon.v1';
-function shelf(){
- try{const list=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(list))return list.map(cleanArt)}catch{}
- return [];
+import {node,button,select,studio} from './AreaStudio.js';
+import {FINISHES,LIMITS,cleanArt,designId,drawingBounds,fitOutline,flower,layer,outlineIssue,readArtwork} from '../parts/polygonDecor.js';
+import {designEdit,levelDrawings,readShelf,sameDesign,saveChoices,saveShelf} from './PolygonLibrary.js';
+import {designGallery} from './PolygonGallery.js';
+import {outlineCanvas,translate} from './PolygonCanvas.js';
+import {metres,modelPreview,proxyOutline} from './PolygonPreview.js';
+import {watchStudio} from '../core/studioBackdrop.js';
+import {polygonStyle} from './PolygonStyle.js';
+
+const box=(cls,...children)=>{const el=node('div',null,cls);el.append(...children);return el};
+const row=(...items)=>box('ps-row',...items);
+const line=()=>node('hr',null,'ps-sep');
+const title=s=>node('h3',s,'ps-section');
+const named=(el,label)=>{el.setAttribute('aria-label',label);return el};
+const field=(label,input)=>{const el=node('label');el.append(node('span',label),input);return el};
+const choice=(label,options,run)=>named(select(options,'',run),label);
+const options=(s,items,value)=>{
+ const key=JSON.stringify(items);
+ if(s.dataset.items!==key){s.replaceChildren(...items.map(([v,text])=>new Option(text,v)));s.dataset.items=key}
+ s.value=String(value);
+};
+const colours=['#253752','#674263','#a6573d','#da554c','#f48555','#ffba36','#ffe78c','#f9f1db','#ccddec','#ffffff',
+ '#315f69','#359567','#9bcb56','#61d7b5','#3fb5d3','#347cc4','#4c50a5','#9457ac','#e474aa','#ffa8bb'];
+const format=n=>+n.toFixed(5);
+function describe(el,value){if(el.textContent!==value)el.textContent=value}
+
+// Point lists are replaced on edit. Recheck only changed outlines while dragging.
+const errors=new WeakMap();
+function layerError(q){
+ if(!errors.has(q.pts))errors.set(q.pts,outlineIssue(q.pts));
+ return errors.get(q.pts);
 }
+function issues(art){
+ if(!art.name.trim())return 'Name your design before saving.';
+ for(const [i,q] of art.layers.entries()){
+  const error=layerError(q);
+  if(error)return 'Layer '+(i+1)+' · '+error;
+ }
+ return '';
+}
+
 export function polygonStudio(ed,part){
- const saved=shelf(),original=part.props.$art?.id;
- const linked=ed.store.parts.filter(p=>p.type===part.type&&original&&p.props.$art?.id===original);
- let art=cleanArt(part.props.$art),i=0,yaw=.55,drag=-1,show=true,mode='edit';
+ const level=ed.store.level,saved=readShelf(),groups=levelDrawings(level);
+ const initial=readArtwork(part.props?.$art),original=initial.art.id;
+ const stale=original&&saved.items.some(a=>a.id===original&&!sameDesign(a,initial.art));
+ let state={
+  art:initial.art,layer:0,point:0,panel:'Layers',tool:'points',adding:false,
+  scope:stale?'copy':saveChoices(initial.art,part,groups)[0][0],
+  recovered:initial.issue,remove:new Set()
+ };
+ const get=()=>state,cur=()=>state.art.layers[state.layer],hit=()=>state.art.hit;
+ let atScale=true,show=true,raf=0,dirty=0,editing=null;
  const undo=[],redo=[];
+
  const {main,nav,note}=studio('Polygon Studio',()=>{
-  if(!art.layers.every(q=>validOutline(q.pts)))throw Error('Each outline needs at least three corners and no crossings.');
-  if(!art.name.trim())throw Error('Name your piece first.');
-  const update=scope.value==='linked',copy=scope.value==='copy';
-  art.id=copy||!art.id?crypto.randomUUID():art.id;
-  const targets=update?linked:[part];
-  const before=targets.map(p=>({id:p.id,patch:xform(p)}));
-  const after=structuredClone(before);
-  for(const item of after)item.patch.props.$art=structuredClone(art);
-  ed.history.push(new PatchParts(before,after,'Design '+art.name));
-  try{localStorage.setItem(KEY,JSON.stringify([art,...saved.filter(a=>a.id!==art.id)]))}catch{ed.ui.toast('Design saved in this level. Browser shelf is full.','info')}
+  if(ed.store.level!==level||ed.store.get(part.id)!==part)throw Error('Reopen this drawing from its placement.');
+  const {art,command}=designEdit(level,part,state.art,state.scope);
+  ed.history.push(command);
+  try{saveShelf(art,state.remove)}
+  catch{ed.ui.toast('Saved inside the level. Browser shelf unavailable or full.','info')}
   ed.ui.schedulePanel(true);
  });
- const dialog=main.closest('dialog');dialog.style.width='min(940px,96vw)';
- dialog.setAttribute('aria-label','Polygon Studio');
- const name=node('input');name.maxLength=40;name.setAttribute('aria-label','Design name');name.style.width='165px';
- name.oninput=()=>art.name=name.value;
- const choices=linked.length>1?[['copy','Independent copy'],['linked','Update all '+linked.length+' in this level']]:[['single','Save design'],['copy','Save as a copy']];
- const scope=select(choices,choices[0][0],()=>{});scope.setAttribute('aria-label','Save mode');
- const all=[...designs,...saved];
- const library=select([['','Load design…'],...all.map((a,k)=>[String(k),(k<designs.length?'Example · ':'Saved · ')+a.name])],'',v=>{
-  if(v==='')return;
-  remember();art=cleanArt(all[+v]);i=0;scope.value='copy';library.value='';render();
+ const dialog=main.closest('dialog'),header=dialog.querySelector('header'),footer=dialog.querySelector('footer');
+ dialog.classList.add('tbPolygon');dialog.append(node('style',polygonStyle));
+ main.className='ps-work';note.setAttribute('role','status');
+ const name=named(node('input'),'Design name');name.maxLength=40;
+ const back=button('Undo',()=>restore(undo,redo)),forward=button('Redo',()=>restore(redo,undo));
+ const designName=field('Name',name);designName.className='ps-name';
+ const cancel=header.lastChild;
+ for(const item of [designName,button('New drawing',()=>load(null,false,true)),back,forward])header.insertBefore(item,cancel);
+ const scope=choice('Save mode',[],v=>{state.scope=v;refresh()});
+ footer.insertBefore(scope,footer.lastChild);
+ function notify(text,error=true){describe(note,text);note.classList.toggle('ps-error',error)}
+ // Pan, zoom and cursor motion on the drawing need no WebGL update.
+ const SHEET=1,MODEL=2;
+ function redraw(views=SHEET|MODEL){
+  dirty|=views;
+  if(!raf&&dialog.open)raf=requestAnimationFrame(()=>{
+   raf=0;if(!dialog.open)return;
+   const pending=dirty;dirty=0;
+   if(pending&SHEET)outline.paint();
+   if(pending&MODEL)model.draw(state.art,{atScale,show,pivot:state.panel==='Pivot'});
+  });
+ }
+ function remember(){
+  undo.push(structuredClone(state));if(undo.length>60)undo.shift();redo.length=0;editing=null;
+  back.disabled=false;forward.disabled=true;
+ }
+ function edit(change,frame=false){remember();change(state);if(frame)outline.frame();refresh()}
+ function restore(from,to){
+  if(!from.length)return;
+  to.push(state);state=from.pop();editing=null;outline.stop();
+  name.value=state.art.name;layerName.value=cur().name||'';
+  outline.frame();refresh();
+ }
+ function grouped(input,set){
+  input.oninput=()=>{
+   if(input!==editing){remember();editing=input}
+   set(input.value);changed();
+  };
+  input.onblur=()=>{editing=null;if(input!==name)refresh()};
+ }
+ grouped(name,v=>state.art.name=v);
+ dialog.addEventListener('keydown',e=>{
+  if(!e.ctrlKey&&!e.metaKey)return;
+  if(e.code==='KeyZ'||e.code==='KeyY'){
+   e.preventDefault();
+   if(e.code==='KeyY'||e.shiftKey)restore(redo,undo);else restore(undo,redo);
+  }
  });
- nav.append(name,library,scope,button('Undo',()=>restore(undo,redo)),button('Redo',()=>restore(redo,undo)));
- const file=node('input');file.type='file';file.accept='.json,application/json';
- file.onchange=async()=>{
-  const f=file.files?.[0];file.value='';if(!f)return;
-  try{
-   if(f.size>524288)throw Error();
-   const data=JSON.parse(await f.text());
-   if(data.format!=='toybox-decor-1'||!Array.isArray(data.art?.layers)||!data.art.layers.length||data.art.layers.length>24||!data.art.layers.every(q=>validOutline(q?.pts)))throw Error();
-   remember();art=cleanArt(data.art);art.id='';i=0;scope.value='copy';render();
-  }catch{note.textContent='Choose a Toybox design with valid outlines (up to 512 KB).'}
- };
- nav.append(button('Import design',()=>file.click()),button('Export design',()=>{
-  if(!art.layers.every(q=>validOutline(q.pts))){note.textContent='Finish all outlines before exporting.';return}
-  const a=node('a');a.download=(art.name||'Design')+'.toybox.json';
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'toybox-decor-1',art})],{type:'application/json'}));
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
- }));
- const views=node('div'),grid=node('canvas'),preview=node('canvas'),tools=node('div'),detail=node('div'),body=node('div');
- grid.width=grid.height=640;
- grid.style.cssText=preview.style.cssText='width:min(100%,335px);aspect-ratio:1;touch-action:none;border-radius:15px;cursor:crosshair;flex:1 1 230px;min-width:0';
- preview.style.cursor='grab';views.style.justifyContent='center';
- views.append(grid,preview);
- main.append(views,node('p','Left • Drag a dot, click an edge to insert a dot or right-click to remove one. The grid is ¼ m. Right • Drag to turn the model.'),tools,detail,body);
- const renderer=new T.WebGLRenderer({canvas:preview,antialias:true});
- renderer.setSize(640,640,false);
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-3,3,3,-3,.01,60),sun=new T.DirectionalLight(0xfff5e1,2);
- scene.background=new T.Color(0xd9ebfa);sun.position.set(-3,7,4);
- scene.add(sun,new T.HemisphereLight(0xffffff,0xc5cef1,1.7),new T.GridHelper(12,24,0x7b99bd,0xb4cce4));
- let model;
- function release(obj){obj?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}
- dialog.addEventListener('close',()=>{release(scene);renderer.dispose();renderer.forceContextLoss()},{once:true});
- const cur=()=>art.layers[i],ctx=grid.getContext('2d');
- function remember(){undo.push(structuredClone(art));if(undo.length>60)undo.shift();redo.length=0}
- function restore(a,b){if(!a.length)return;b.push(art);art=a.pop();i=Math.min(i,art.layers.length-1);render()}
- function cameraPose(){
-  const sphere=new T.Box3().setFromObject(model).getBoundingSphere(new T.Sphere());
-  const at=sphere.center;
-  camera.zoom=2.65/Math.max(.25,sphere.radius);
-  camera.updateProjectionMatrix();
-  camera.position.set(18*Math.sin(yaw),6,18*Math.cos(yaw)).add(at);camera.lookAt(at);renderer.render(scene,camera);
+ const fields=[];
+ function numeric(label,read,set,limits,caption=label){
+  const input=named(node('input'),label),[lo,hi]=limits;
+  input.type='number';input.min=lo;input.max=hi;input.step='any';input.title=lo+' to '+hi+' m';
+  const reset=()=>{
+   const n=read(),value=n==null?'':String(format(n));
+   if(input.disabled!==(n==null))input.disabled=n==null;
+   if(input.value!==value)input.value=value;
+  };
+  fields.push(()=>{if(input!==document.activeElement)reset()});
+  input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
+  input.onchange=()=>{
+   const n=input.valueAsNumber;
+   if(!Number.isFinite(n)||n<lo||n>hi){reset();notify(label+' needs a number from '+lo+' to '+hi+' m.');return}
+   if(n!==read())edit(()=>set(n),state.panel==='Collision');
+   reset();
+  };
+  return field(caption,input);
  }
- preview.onpointerdown=e=>{preview.setPointerCapture(e.pointerId)};
- preview.onpointermove=e=>{if(preview.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.015;cameraPose()}};
- function draw(){
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,640,640);
-  for(let n=0;n<=20;n++){
-   ctx.fillStyle=n===10?'#9eb6d8':'#e4ecf7';ctx.fillRect(n*32,0,2,640);
-   ctx.fillStyle=n===18?'#6486bb':'#e4ecf7';ctx.fillRect(0,n*32,640,2);
-  }
-  for(const q of [...art.layers].sort((a,b)=>a.z-b.z)){
-   ctx.beginPath();for(const [x,y] of q.pts)ctx.lineTo(320+x*128,576-y*128);
-   ctx.closePath();ctx.fillStyle=q.color;ctx.globalAlpha=q===cur()?1:.58;ctx.fill();ctx.globalAlpha=1;
-  }
-  const q=cur();ctx.beginPath();for(const [x,y] of q.pts)ctx.lineTo(320+x*128,576-y*128);
-  ctx.closePath();ctx.strokeStyle=validOutline(q.pts)?'#243e69':'#c64454';ctx.lineWidth=4;ctx.stroke();
-  for(const [x,y] of q.pts){ctx.beginPath();ctx.arc(320+x*128,576-y*128,8,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.stroke()}
-  if(model){scene.remove(model);release(model)}
-  model=decorMesh(art);scene.add(model);
-  const h=art.hit;
-  if(show&&h.kind!=='none'){
-   const g=h.kind==='box'?new T.BoxGeometry(h.w,h.h,h.d):new T.CylinderGeometry(h.w/2,h.w/2,h.h,16);
-   const wire=new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:0x203caa,depthTest:false}));
-   g.dispose();wire.position.set(h.x,h.y+h.h/2,h.z);wire.renderOrder=4;model.add(wire);
-  }
-  cameraPose();
-  note.textContent=validOutline(q.pts)?'Each piece stores its own artwork. The design shelf stays in this browser.':'Draw at least three corners. Avoid crossing lines.';
+ function check(label,run){
+  const el=node('label',null,'ps-check'),input=named(node('input'),label);
+  input.type='checkbox';input.onchange=()=>run(input.checked);
+  el.append(input,node('span',label));return {el,input};
  }
- const point=e=>{const r=grid.getBoundingClientRect();return [(e.clientX-r.left)*5/r.width-2.5,4.5-(e.clientY-r.top)*5/r.height]};
- const snap=([x,y],e)=>[Math.max(-2.4,Math.min(2.4,x)),Math.max(-.4,Math.min(4.4,y))].map(v=>e.shiftKey?+v.toFixed(2):Math.round(v*8)/8);
- grid.oncontextmenu=e=>e.preventDefault();
- grid.onpointerdown=e=>{
-  const p=cur().pts,a=point(e),at=p.findIndex(([x,y])=>Math.hypot(a[0]-x,a[1]-y)<.1);
-  if(e.button===2){if(at>=0){remember();p.splice(at,1);draw()}return}
-  if(at>=0){remember();drag=at}
-  else{
-   if(p.length>=64)return;
-   let idx=p.length;
-   if(mode==='edit'&&p.length>=3){
-    let best=.14;
-    p.forEach(([x,y],j)=>{const b=p[(j+1)%p.length],u=b[0]-x,v=b[1]-y,t=Math.max(0,Math.min(1,((a[0]-x)*u+(a[1]-y)*v)/(u*u+v*v||1))),d=Math.hypot(x+t*u-a[0],y+t*v-a[1]);if(d<best){best=d;idx=j+1}});
-    if(best===.14){note.textContent='Click closer to an edge, or choose Draw polygon for a new outline.';return}
-   }
-   remember();p.splice(idx,0,snap(a,e));drag=idx;
-  }
-  grid.setPointerCapture(e.pointerId);draw();
- };
- grid.onpointermove=e=>{if(drag>=0&&grid.hasPointerCapture(e.pointerId)){cur().pts[drag]=snap(point(e),e);draw()}};
- grid.onlostpointercapture=()=>drag=-1;
- function num(label,v,set,min=-4,max=4){
-  const box=node('input');box.type='number';box.min=min;box.max=max;box.step=.05;box.value=v;box.style.width='73px';box.setAttribute('aria-label',label);
-  box.onchange=()=>{remember();box.value=Math.min(max,Math.max(min,+box.value||0));set(+box.value);draw()};
-  return [node('small',label),box];
+
+ // The grid always works in authored metres. The model can show the current
+ // placement or the reusable asset, without writing placement overrides back.
+ const grid=named(node('canvas'),'Drawing grid'),preview=named(node('canvas'),'3D preview'),overlay=node('canvas');
+ grid.tabIndex=preview.tabIndex=0;overlay.setAttribute('aria-hidden','true');
+ const layerTools=[['points','Edit points'],['move','Move layer'],['pan','Pan grid']];
+ const tools=choice('Grid tool',layerTools,v=>{state.tool=v;refresh()});
+ const snap=choice('Snap spacing',[['.5','½ m'],['.25','¼ m'],['.125','⅛ m'],['.05','5 cm'],['.01','1 cm']],()=>grid.focus());
+ snap.value='.125';
+ const help=node('small');help.id='tb-polygon-help';grid.setAttribute('aria-describedby',help.id);
+ const fit=button('Fit',()=>outline.frame()),all=button('All',()=>outline.frame(true));
+ fit.title='Frame the drawing (F)';all.title='Show the whole 16 m sheet';
+ const out=named(button('−',()=>outline.zoom(.8),'ps-zoom'),'Zoom out'),into=named(button('+',()=>outline.zoom(1.25),'ps-zoom'),'Zoom in');
+ const drawing=node('article',null,'ps-view');
+ drawing.append(box('ps-title',node('h3','Drawing'),fit,all,out,into),box('ps-canvas',grid),box('ps-detail',row(tools,snap),help));
+ const scene=node('article',null,'ps-view'),dimensions=node('strong'),hint=node('small');
+ hint.id='tb-polygon-orbit';preview.setAttribute('aria-describedby',hint.id);
+ const scale=button('At scale',()=>{atScale=!atScale;model.view('Orbit',atScale);view.value='Orbit';refresh()});
+ scale.title='Switch between this placement and the original drawing';
+ const view=choice('View model from',['Orbit','Front','Side','Top','Level'].map(s=>[s,s]),v=>model.view(v,atScale));
+ view.value='Orbit';
+ const wire=button('Hide outline',()=>{show=!show;outline.frame();refresh()});
+ scene.append(box('ps-title',node('h3','3D'),scale,view),box('ps-canvas ps-scene',preview,overlay),
+  box('ps-detail',box('ps-meta',dimensions),hint));
+ const aside=node('aside'),scroll=named(box('ps-scroll'),'Studio controls'),warning=node('p',null,'ps-warning');
+ scroll.tabIndex=0;scroll.setAttribute('role','region');
+ nav.className='ps-tabs';aside.append(nav,scroll);scroll.append(warning);
+ main.append(drawing,scene,aside);
+ const outline=outlineCanvas(grid,{get,step:()=>+snap.value,remember,changed,refresh,finish,notify,redraw:()=>redraw(SHEET),wireVisible:()=>show});
+ const model=modelPreview(preview,overlay,part,()=>redraw(MODEL));
+ const tabs={},panels={};
+ for(const key of ['Layers','Pivot','Collision','Designs']){
+  tabs[key]=button(key,()=>{
+   state.panel=key;state.tool='points';scroll.scrollTop=0;
+   if(key==='Pivot'||key==='Collision')outline.frame();
+   refresh();
+  });
+  nav.append(tabs[key]);panels[key]=box('ps-panel');
  }
- function render(){
-  mode='edit';name.value=art.name;
-  const q=cur(),h=art.hit;
-  function add(value){
-   if(art.layers.length>=24){note.textContent='Up to 24 layers per piece.';return}
-   remember();i=art.layers.push(value)-1;render();
-  }
-  const next=()=>Math.min(4,+(q.z+q.depth/2+.18).toFixed(2));
-  tools.replaceChildren(select(art.layers.map((l,n)=>[String(n),'Layer '+(n+1)+' · '+l.color]),String(i),v=>{i=+v;render()}),
-   button('Draw polygon',()=>{add(layer([],'#ed7460',next()));mode='draw'}),
-   button('Star',()=>add(layer(flower(0,2,1), '#ffc755',next()))),
-   button('Square',()=>add(layer([[-1,0],[1,0],[1,2],[-1,2]],'#5b99dc',next()))),
-   button('Duplicate',()=>add({...structuredClone(q),z:next()})),
-   button('Delete layer',()=>{if(art.layers.length===1)return;remember();art.layers.splice(i,1);i=Math.max(0,i-1);render()},'remove'));
-  if(!q.pts.length)mode='draw';
-  const color=node('input');color.type='color';color.value=q.color;color.style.cssText='width:62px;height:37px;padding:3px';color.setAttribute('aria-label','Layer colour');
-  color.onfocus=()=>remember();color.oninput=()=>{q.color=color.value;draw()};
-  detail.replaceChildren(color,...num('Depth',q.depth,v=>q.depth=v,.04,6),...num('Front / back',q.z,v=>q.z=v),
-   button('Mirror',()=>{remember();q.pts=q.pts.map(([x,y])=>[-x,y]);draw()}),button('Finish outline',()=>{if(validOutline(q.pts)){mode='edit';render()}}));
-  body.replaceChildren(node('h3','Collision'),select([['none','Pass through'],['box','Box'],['cylinder','Cylinder']],h.kind,v=>{remember();h.kind=v;render()}));
-  if(h.kind!=='none'){
-   for(const [k,label]of Object.entries({w:h.kind==='box'?'Width':'Diameter',h:'Height',...(h.kind==='box'?{d:'Depth'}:{}),x:'X',y:'Y',z:'Z'})){
-    const size='whd'.includes(k);body.append(...num(label,h[k],v=>h[k]=v,size ? .1 : -5,size?12:5));
-   }
-   body.append(button('Fit to drawing',()=>{remember();fitOutline(art);render()}));
-   body.append(button(show?'Hide outline':'Show outline',()=>{show=!show;render()}));
-  }
-  draw();
+ // Keep collision last for older workshop controls.
+ scroll.append(panels.Layers,panels.Pivot,panels.Designs,panels.Collision);
+ function load(art,linked=false,fresh=false){
+  edit(d=>{
+   d.art=fresh?{...cleanArt(),name:'New design',layers:[layer([])]}:structuredClone(art);
+   d.art.id=linked?art.id:original;
+   d.scope=linked?(saveChoices(d.art,part,groups).some(([mode])=>mode==='linked')?'linked':'single'):'copy';
+   if(linked)d.remove.delete(art.id);
+   d.layer=d.point=0;d.adding=fresh;d.panel='Layers';d.tool='points';d.recovered='';
+   scroll.scrollTop=0;show=true;
+  },true);
+  grid.focus({preventScroll:true});
  }
- render();
+ const gallery=designGallery({panel:panels.Designs,get,saved,groups,load,edit,notify});
+
+ // Layer order breaks ties on coplanar faces. Depth and front / back position
+ // remain geometric properties, so changing the order never shifts the proxy.
+ function add(q){
+  if(state.art.layers.length>=LIMITS.layers){notify('Up to 24 layers per design.');return}
+  const front=drawingBounds(state.art)?.max[2]??-.17;
+  q.z=Math.min(4,format(front+q.depth/2+.02));
+  edit(d=>{d.layer=d.art.layers.push(q)-1;d.point=0;d.adding=!q.pts.length;d.tool='points'},true);
+  if(!q.pts.length)grid.focus({preventScroll:true});
+ }
+ function finish(){
+  const error=outlineIssue(cur().pts);
+  if(error){notify('Layer '+(state.layer+1)+' · '+error);return}
+  state.adding=false;state.tool='points';refresh();
+ }
+ const layerPick=choice('Layer',[],v=>{
+  state.layer=+v;state.point=0;state.adding=cur().pts.length<3;state.tool='points';refresh();
+ });
+ const draw=button('Draw polygon',()=>add(layer([],'#ed7460')),'selected');
+ const capacity=node('small','All 24 layers are in use. Remove a layer before adding another.','ps-warning');
+ const star=button('Star',()=>add(layer(flower(0,2,1),'#ffbc39')));
+ const square=button('Square',()=>add(layer([[-1,0],[1,0],[1,2],[-1,2]],'#559add')));
+ const duplicate=button('Duplicate',()=>add(structuredClone(cur())));
+ const drop=button('Delete layer',()=>edit(d=>{
+  d.art.layers.splice(d.layer,1);d.layer=Math.max(0,d.layer-1);d.point=0;d.adding=cur().pts.length<3;
+ }),'remove');
+ const finishButton=button('Finish outline',finish,'selected');
+ const colour=named(node('input'),'Layer colour');colour.type='color';
+ grouped(colour,v=>cur().color=v);
+ const finishPick=choice('Material finish',Object.entries(FINISHES).map(([id,f])=>[id,f.label]),v=>edit(()=>{cur().finish=v}));
+ function chip(c){
+  const b=named(button('',()=>{if(cur().color!==c)edit(()=>cur().color=c)}),'Paint '+c);
+  b.title=c;b.style.background=c;b.dataset.colour=c;return b;
+ }
+ const palette=box('ps-swatches',...colours.map(chip)),used=box('ps-swatches');
+ const z=numeric('Front / back',()=>cur().z,v=>cur().z=v,LIMITS.z,'Front / back (m)');
+ const thickness=numeric('Depth',()=>cur().depth,v=>cur().depth=v,LIMITS.depth,'Depth (m)');
+ const mirror=button('Mirror',()=>edit(()=>{cur().pts=cur().pts.map(([x,y])=>[-x,y])},true));
+ const point=choice('Selected point',[],v=>{state.point=+v;changed()});
+ const coords=['X','Y'].map((key,i)=>numeric('Point '+key,()=>cur().pts[state.point]?.[i],v=>{
+  cur().pts=cur().pts.map((p,n)=>n===state.point?p.map((a,k)=>i===k?v:a):p);
+ },LIMITS.xy,key+' (m)'));
+ const removePoint=button('Remove point',()=>outline.remove(state.point),'remove');
+ const layerName=named(node('input'),'Layer name');layerName.maxLength=32;layerName.placeholder='Optional name';
+ grouped(layerName,v=>cur().name=v);
+ function reorder(dir){
+  edit(d=>{
+   const q=d.art.layers.splice(d.layer,1)[0];
+   d.layer+=dir;d.art.layers.splice(d.layer,0,q);
+  });
+ }
+ const lower=button('Earlier',()=>reorder(-1)),higher=button('Later',()=>reorder(1));
+ function transform(deg,ratio){
+  const q=cur();if(!q.pts.length)return;
+  const {base:[x,y],size:[,h]}=drawingBounds({layers:[q]});
+  const cy=y+h/2,c=ratio*Math.cos(deg*Math.PI/180),s=ratio*Math.sin(deg*Math.PI/180);
+  const pts=q.pts.map(([u,v])=>[format(x+c*(u-x)-s*(v-cy)),format(cy+s*(u-x)+c*(v-cy))]);
+  const bounds=drawingBounds({layers:[{...q,pts}]});
+  if(bounds.size[0]>16||bounds.size[1]>16){notify('This layer would be larger than the sheet.');return}
+  const shifted=translate(pts,0,0);
+  if(!outlineIssue(q.pts)&&outlineIssue(shifted)){notify('This change would collapse an edge.');return}
+  edit(()=>q.pts=shifted,true);
+ }
+ const extra=node('details');
+ extra.append(node('summary','Arrange & name layer'),field('Layer name',layerName),
+  row(button('Turn −15°',()=>transform(-15,1)),button('Turn +15°',()=>transform(15,1))),
+  row(button('Shrink 10%',()=>transform(0,.9)),button('Grow 10%',()=>transform(0,1.1))),
+  row(lower,higher),node('small','Later layers win ties on flat faces. Front / back moves a layer in space.'),
+  title('Colours in this design'),used);
+ const shortcuts=node('details');
+ shortcuts.append(node('summary','Drawing shortcuts'),node('small','Drag a corner or a face. Click an edge to insert a point. Right-click a point to remove it. Use Shift for 1 cm steps. Middle-drag to pan and scroll to zoom.'),
+  node('small','On the grid, [ and ] pick corners. Arrows move the point or drawing cursor. Enter adds a point and Shift+Enter finishes. Delete removes the point. F fits the drawing. + and − zoom.'));
+ panels.Layers.append(layerPick,row(draw,star,square),finishButton,capacity,line(),
+  row(field('Colour',colour),field('Finish',finishPick)),palette,row(thickness,z),
+  row(duplicate,mirror,drop),line(),row(point,removePoint),row(...coords),extra,shortcuts);
+
+ // Hitboxes stay in drawing coordinates as the pivot changes, so a proxy
+ // follows the artwork in the level without another Fit operation.
+ const pivotFields=['X','Y','Z'].map((key,i)=>numeric('Pivot '+key,()=>state.art.pivot[i],v=>state.art.pivot[i]=v,LIMITS.xy,key+' (m)'));
+ function pivotAt(t){
+  const bounds=drawingBounds(state.art);if(!bounds&&t!==null){notify('Draw a layer first.');return}
+  edit(d=>{
+   d.art.pivot=t===null?[0,0,0]:bounds.base.map((v,i)=>i===1?v+bounds.size[1]*t:v);
+  },true);
+ }
+ panels.Pivot.append(title('Rotation & placement'),node('p','Drag the pink cross to set the anchor, or enter coordinates. Use Z for front and back.'),
+  row(...pivotFields),row(button('Base',()=>pivotAt(0)),button('Centre',()=>pivotAt(.5)),button('Top',()=>pivotAt(1))),
+  button('Reset to origin',()=>pivotAt(null)),line(),node('p','The anchor stays at the level position. Changing it moves the artwork and hitbox together, including on linked copies.'),
+  node('small','Use Base to stand a prop on the floor, Centre for a spinning sign or Top to hang a lantern.'));
+ const collision=choice('Collision',[['none','Pass through'],['box','Box'],['cylinder','Cylinder']],v=>edit(()=>{
+  const first=hit().kind==='none'&&hit().w===2&&hit().h===3&&hit().d===1&&!hit().x&&!hit().y&&!hit().z;
+  hit().kind=v;if(first&&v!=='none')fitOutline(state.art);show=true;
+ },true));
+ const stretch=check('Stretch with X and Z',v=>edit(()=>{hit().stretch=v}));
+ const measure=(key,label,caption=label)=>numeric('Collision '+label,()=>hit()[key],v=>hit()[key]=v,'whd'.includes(key)?LIMITS.size:LIMITS.xy,caption);
+ const width=measure('w','Width'),depth=measure('d','Depth');
+ const proxySize=node('p'),proxyHint=node('small');
+ const hitFields=box('ps-panel',row(width,measure('h','Height'),depth),stretch.el,
+  row(measure('x','X'),measure('y','Y','Base Y'),measure('z','Z')),
+  row(button('Fit to drawing',()=>edit(()=>{fitOutline(state.art);show=true},true)),wire),proxySize,proxyHint);
+ hitFields.style.padding='0';
+ panels.Collision.append(title('Collision shape'),collision,hitFields,line(),node('small','Dimensions and positions use drawing metres. A single solid shape bridges gaps and holes. For an arch, leave it permeable and add separate supports.'));
+
+ function updateScope(){
+  const items=saveChoices(state.art,part,groups);
+  if(!items.some(([id])=>id===state.scope))state.scope=items[0][0];
+  if(state.scope!=='copy')state.remove.delete(state.art.id);
+  options(scope,items,state.scope);
+ }
+ function changed(){
+  for(const sync of fields)sync();
+  const q=cur(),art=state.art,h=hit(),s=atScale?part.scale||[1,1,1]:[1,1,1];
+  const b=drawingBounds(art),placed=atScale&&part.props?.$look;
+  describe(dimensions,b?metres(b.size.map((n,i)=>n*s[i])):'No faces yet');
+  const overrides=[];
+  if(atScale&&part.props?.$hidden)overrides.push('Starts hidden');
+  if(placed?.invisible)overrides.push('Invisible in play');
+  if(placed?.passage)overrides.push('False terrain');
+  if(placed?.colors&&Object.keys(placed.colors).length)overrides.push('Placement colours');
+  describe(hint,overrides.length?overrides.join(' · '):'Drag or use arrow keys to turn. Scroll or press + and − to zoom.');
+  if(state.panel==='Collision'){
+   const proxy=proxyOutline(art,s);
+   proxySize.textContent=proxy?(atScale?'Placed hitbox · ':'Hitbox · ')+metres(proxy.size):'';
+   proxyHint.textContent=h.kind==='box'?'The outline shows the box. Its top is solid.':h.stretch?'The oval uses 48 sides and follows both horizontal scales.':'The round cylinder uses the larger horizontal scale. Enable Stretch for an oval.';
+  }
+  const group=groups.get(designId(art)),error=issues(art);
+  const off=placed?.passage?'False terrain disables collision here.':atScale&&part.props?.$hidden?'This placement is inactive until revealed.':'';
+  const linked=state.scope==='linked';
+  const count=(group?.areas.size||0)+(group&&!group.areas.has(level.ext?.atlas?.current||'main')?1:0);
+  const message=linked?'Shared across '+count+' '+(count===1?'area.':'areas.')+' Each placement keeps its own settings.':
+   state.scope==='copy'&&group?'Only this placement changes. Other copies keep their design.':'Stored in the level and on this browser’s shelf.';
+  notify(error||off||message,!!error);
+  point.value=String(state.point);
+  for(const b of palette.children){
+   const on=String(b.dataset.colour===q.color.toLowerCase());
+   if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on);
+  }
+  redraw();
+ }
+ function refresh(){
+  const d=state,art=d.art,q=cur(),h=hit();
+  if(document.activeElement!==name)name.value=art.name;
+  if(document.activeElement!==layerName)layerName.value=q.name||'';
+  back.disabled=!undo.length;forward.disabled=!redo.length;
+  updateScope();
+  warning.hidden=!d.recovered;
+  warning.textContent=d.recovered?'Drawing recovered. '+d.recovered+' Cancel keeps the original data.':'';
+  for(const [key,panel] of Object.entries(panels)){
+   panel.hidden=d.panel!==key;tabs[key].setAttribute('aria-pressed',String(!panel.hidden));
+  }
+  if(d.panel==='Designs')gallery();
+  const layerPage=d.panel==='Layers',pivotPage=d.panel==='Pivot';
+  options(tools,layerPage?layerTools:pivotPage?[['pivot','Move pivot']]:[['pan','Pan grid']],layerPage?d.tool:pivotPage?'pivot':'pan');
+  tools.disabled=!layerPage;snap.disabled=!layerPage&&!pivotPage;
+  help.textContent=d.panel==='Pivot'?'Click or use arrows to set the anchor.':d.panel!=='Layers'?'Drag the grid to pan. Use Fit to frame the drawing.':
+   d.tool==='pan'?'Drag the grid to pan. Scroll to zoom.':d.tool==='move'?'Drag or use arrows to move this layer. Hold Shift for 1 cm steps.':
+   d.adding?'Click to draw or use arrows and Enter. Click the first dot or press Shift+Enter to finish.':
+   'Drag dots or faces. Click an edge to add a dot. Right-click a dot to remove it.';
+  options(layerPick,art.layers.map((l,i)=>[i,'Layer '+(i+1)+' · '+(l.name||l.pts.length+' points')+(layerError(l)?' · !':'')]),d.layer);
+  for(const el of [draw,star,square,duplicate])el.disabled=art.layers.length>=LIMITS.layers;
+  capacity.hidden=art.layers.length<LIMITS.layers;
+  drop.disabled=art.layers.length===1;
+  finishButton.hidden=!d.adding;finishButton.disabled=!!outlineIssue(q.pts);
+  colour.value=q.color;finishPick.value=q.finish||'matte';
+  options(point,q.pts.length?q.pts.map((_,i)=>[i,'Point '+(i+1)+' / '+q.pts.length]):[[0,'No points']],d.point);
+  removePoint.disabled=point.disabled=!q.pts.length;
+  lower.disabled=!d.layer;higher.disabled=d.layer===art.layers.length-1;
+  used.replaceChildren(...[...new Set(art.layers.map(l=>l.color))].map(chip));
+  scale.textContent=atScale?'At scale':'Original';scale.setAttribute('aria-pressed',String(atScale));
+  collision.value=h.kind;hitFields.hidden=h.kind==='none';
+  const cylinder=h.kind==='cylinder';
+  width.firstChild.textContent=cylinder?'Diameter':'Width';depth.hidden=cylinder;
+  named(width.lastChild,'Collision '+width.firstChild.textContent);
+  stretch.el.hidden=!cylinder;stretch.input.checked=!!h.stretch;
+  wire.textContent=show?'Hide outline':'Show outline';
+  changed();
+ }
+ const resize=new ResizeObserver(()=>{outline.frame();redraw(MODEL)});
+ resize.observe(grid);resize.observe(preview);
+ const releaseView=watchStudio(ed,dialog);
+ dialog.addEventListener('close',()=>{
+  releaseView();
+  resize.disconnect();cancelAnimationFrame(raf);model.dispose();
+ },{once:true});
+ refresh();grid.focus({preventScroll:true});
 }

@@ -3,6 +3,7 @@ import {guides} from './gfx/playDiagnostics.js';
 import {room} from './game/Areas.js';
 import {showMakerPins} from './gfx/makerPins.js';
 import * as THREE from 'three';
+import {holdStudioBackdrop} from './core/studioBackdrop.js';
 import { LevelStore, unminifyLevel } from './core/LevelStore.js';
 import { registry } from './registry.js';
 import { kit } from './gfx/meshkit.js';
@@ -151,7 +152,7 @@ export class App {
     } catch (e) {}
     return structuredClone(sampleLevel);
   }
-  resize() { this._pauseFrame=null; const w = this.container.clientWidth, h = this.container.clientHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
+  resize() { this._studioFrame=null; this._pauseFrame=null; const w = this.container.clientWidth, h = this.container.clientHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
   // a game front-end screen (title, files, map, level clear, credits) owns the keys and the mouse
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
   enterPlay(opts) {
@@ -474,6 +475,7 @@ export class App {
     this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3());
     if(this.env.interior){this.scene.background?.set?.(this.env.interior);this.scene.fog?.color?.set?.(this.env.interior)}
     if (this._sceneHold) { if (this._sceneHold === 1) { this._sceneHold = 2; setTimeout(() => { this._sceneHold = 0; }, 60); } return; }
+    if(holdStudioBackdrop(this))return;
     // The foreground is a live DOM canvas. Keep the 3D backdrop from
     // the first frame, while the simulation and input keep running.
     const seat=this.mode==='play' && !this.front && this.world?.player?.mounted;

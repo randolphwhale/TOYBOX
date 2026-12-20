@@ -1,0 +1,79 @@
+Combined candidate c73afc0
+c73afc0 Keep slow backdrop refreshes from monopolizing Polygon Studio
+df7aaae Respect drawing pivots, facing and scale in line and scatter brushes
+b735604 Complete Polygon Studio drawing, placement and portable design workflows
+59bf4d7 Route race requests through declining controllers and package verified offline checkpoints
+3293f5cea6a75e372919c8a75d6cc3a7f19c22d84687f00be62c9f13268520ef  ../Toybox-Builder.html
+33e31721f2f03cb6a1fb212e4e1d4e1967823943cce10e373e8ac5d67d8207ca  docs/qa/release/build41/polygon/mothlight-lane.level.toybox
+node dev/qa/polygonBackdrop41.mjs
+Settled editor 1 initial, 0 of 30 idle, 5 of 60 with expired deadline
+PASS updates, view and resize, motion, preview, pop, flash, close, detach and gameplay
+exit 0
+node dev/qa/polygonBrush41.mjs
+Surface pivot [ 0, 1.2, 0 ] base offset [ 0.2704505929874327, -1.2000000000000002, -3.2197603135563906 ]
+Path pivot heights [
+  1.2, 1.2, 1.2,
+  1.2, 1.2, 1.2,
+  1.2, 1.2, 1.2
+]
+PASS curved path, rotating offset, independent ownership, Undo and path without ground follow
+PASS narrow remote supports, yaw-aware automatic spacing 1.305
+PASS pivot below feet and ordinary block path spacing, ground and facing
+PASS scatter over a raised pad under the rotated feet, with no floor below pivot
+PASS scatter at source facing, 30 sampled turns and jitter range 0.6888 1.3488
+PASS mixed brush with retained design, distinct ordinary parts and Undo [ 'polygon_decor', 'flowers' ] 11 9
+PASS linked brush tracks source changes, explicit removal and unlinked eyedropper
+PASS saved stamp matches the measured base, size and colour. Resize retains footing and Undo restores it
+exit 0
+node dev/qa/polygon41.mjs with Build 40 spawn coordinates (dcb1ade)
+PASS outline validation, inverse grid, actual geometry and preview against runtime proxy 180 combinations
+PASS legacy file, damaged level recovery and 18 rejected file cases
+PASS exact duplicate grouping ignores intentional design, pivot, hitbox, paint, scale and facing differences
+PASS brush isolation, recolour, named materials, hidden metadata, group preservation, room-wide edit, undo, redo, detachment, shelf recovery
+PASS level code 7720 characters, 3 embedded maximum-layer designs
+PASS legacy code 7488 characters, 3 embedded maximum-layer designs
+PASS readable file 72501 characters, 3 embedded maximum-layer designs
+PASS compact file 7721 characters, 3 embedded maximum-layer designs
+PASS game code 8226 characters, 3 embedded maximum-layer designs
+PASS game file 73227 characters, 3 embedded maximum-layer designs
+permeable Pip feet 0 grounded true
+box Pip feet 1 grounded true
+yaw-box Pip feet 1 grounded true
+yaw-box-side Pip feet 0 grounded true
+round Pip feet 1 grounded true
+legacy-round-side Pip feet 1 grounded true
+oval-side-clear Pip feet 0 grounded true
+thin-box Pip feet 0.25 grounded true
+tall-box Pip feet 64 grounded true
+tiny-oval Pip feet 0.25 grounded true
+broad-oval Pip feet 0.25 grounded true
+broad-oval-side Pip feet 0 grounded true
+oval-top Pip feet 1 grounded true
+shifted-top Pip feet 3 grounded true
+shifted-outside Pip feet 0 grounded true
+false Pip feet 0 grounded true
+false-radius Pip feet 0 grounded true
+invisible Pip feet 1 grounded true
+starts-hidden Pip feet 0 grounded true
+damaged Pip feet 0 grounded true
+PASS controlled actor landings
+solid wall end [ -1.4, 0, 0 ] top ticks 0 slip 0 travel 0
+false wall end [ 2.63, 0, 0 ] top ticks 0 slip 0 travel 0
+jump end [ 1.01, 1, 0 ] top ticks 47 slip 0 travel 0
+platform end [ 2.88, 1, 0 ] top ticks 357 slip 0.12 travel 3.88
+pivot spin end [ 1, 1, 0.06 ] top ticks 357 slip 0.06 travel 2
+walker end [ -5, 0, 0 ] top ticks 0 slip 0 travel 0
+Floor, ceiling, floor with guard kart forward travel 2.154
+Floor, ceiling, floor with guard kart_racer forward travel 1.448
+Floor, ceiling, floor with guard travel_trotter forward travel 2.471
+Floor, ceiling, floor with guard travel_bounder forward travel 1.901
+Floor, ceiling, floor with guard travel_gustwing forward travel 2.281
+moving support down initial offset / drift / airborne ticks / travel -0.083 0 0 4
+moving support up initial offset / drift / airborne ticks / travel -0.5 0 0 4
+moving support left initial offset / drift / airborne ticks / travel -0.5 0 0 4
+moving support right initial offset / drift / airborne ticks / travel -0.5 0 0 4
+moving support front initial offset / drift / airborne ticks / travel -0.5 0 0 4
+moving support back initial offset / drift / airborne ticks / travel -0.5 0 0 4
+moving support planet initial offset / drift / airborne ticks / travel -0.083 0.005 0 4
+24 copies × 24 layers × 64 points, reused geometry, separate collisions. CPU ms build / p50 / p95 / worst 312.448 0.25 0.948 6.466
+PASS Polygon Studio geometry, lifecycle, transfers and gameplay

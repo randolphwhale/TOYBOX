@@ -1,0 +1,19 @@
+Orchard Post fixture c0a2c05cbdba1ca1a97377c5a3113bf90d6e075125f7d6970f9ab3ca6ca10f3b
+Orchard post office 23 layers [ 7.16, 6.97, 3.104 ] box {"kind":"box","w":6,"h":4.05,"d":2.584,"x":0,"y":0,"z":0}
+Parcel drop 7 layers [ 2, 3.1, 0.63 ] none {"kind":"none"}
+Parcel pinwheel 10 layers [ 5.36, 5.36, 0.545 ] none {"kind":"none"}
+Cable support 9 layers [ 5.25, 4.72, 2.085 ] none {"kind":"none"}
+Express parcel 10 layers [ 1.72, 2.72, 1.565 ] box {"kind":"box","w":1.7,"h":1.36,"d":1.44,"x":0,"y":0,"z":0}
+Moving design Parcel pinwheel angle after 1.5 s 60 degrees
+Start above Express parcel 360 ticks, travel 2.35 maximum offset 0.007 airborne after settle 0
+PASS authored placement data, geometry, native motion and runtime contacts
+Studio preview and Cancel Orchard post office 23 layers box
+Studio preview and Cancel Parcel drop 7 layers none
+Studio preview and Cancel Parcel pinwheel 10 layers none
+Studio preview and Cancel Cable support 9 layers none
+Studio preview and Cancel Express parcel 10 layers box
+PASS offline Orchard Post editor views, all authored Studio designs and untouched level
+Stamp, resize and drop {"counts":[1,1,2,3,4,5,5],"details":{"base":[0.46250000000000013,-1,-0.4224999999999999],"size":[8.95,5.5760000000000005,4.656000000000001],"actualBase":[0.46250000000000036,-1,-0.4224999899864197],"actualSize":[8.949999809265137,5.575999832153321,4.65600002002716],"tint":"46b8ad"},"before":[349.4625,6,-359.4225],"after":[349.46290999999997,6,-359.422125],"dropped":[349.4625,0,-359.4225]}
+PASS distinct same-pivot paint, exact repeat suppression, stamped bounds and colour, resize, drop and Undo
+Line and scatter thumbnails {"line":["Orchard post office"],"scatter":["Orchard post office"],"art":"Orchard post office","turn":[1,17],"scale":[1.25,0.8,1.5],"types":["polygon_decor","flowers"]}
+PASS custom drawing thumbnail, sampled facing and scale survive a second brush type

@@ -1,0 +1,12 @@
+Trail Harbour 20 {"shown":24,"swings":0,"angle":3.141593,"error":0,"segment":0.320646,"path":0,"blade":0,"events":["longJump"]}
+Trail Harbour 30 {"shown":34,"swings":0,"angle":3.141593,"error":0.000001,"segment":0.330768,"path":0.000001,"blade":0,"events":["longJump"]}
+Trail Harbour 60 {"shown":67,"swings":0,"angle":3.141593,"error":0.000001,"segment":0.332969,"path":0.000001,"blade":0,"events":["longJump"]}
+Trail Harbour 120 {"shown":132,"swings":0,"angle":3.141593,"error":0.000001,"segment":0.335366,"path":0.000001,"blade":0,"events":["longJump"]}
+Trail Harbour triple {"shown":32,"swings":0,"angle":1.570796,"error":0.000001,"segment":0.511425,"path":0.000001,"blade":0,"events":["jump","doubleJump","tripleJump"]}
+Trail down {"shown":46,"swings":20,"angle":0,"error":0.000001,"segment":0.298964,"path":0.000001,"blade":0.000001,"events":["longJump"]}
+Trail up {"shown":46,"swings":20,"angle":3.141593,"error":0,"segment":0.298964,"path":0.000001,"blade":0,"events":["longJump"]}
+Trail left {"shown":46,"swings":20,"angle":1.570796,"error":0,"segment":0.298964,"path":0,"blade":0.000001,"events":["longJump"]}
+Trail right {"shown":46,"swings":20,"angle":1.570796,"error":0,"segment":0.298964,"path":0,"blade":0.000001,"events":["longJump"]}
+Trail front {"shown":46,"swings":20,"angle":1.570796,"error":0,"segment":0.298964,"path":0,"blade":0,"events":["longJump"]}
+Trail back {"shown":46,"swings":20,"angle":1.570796,"error":0,"segment":0.298964,"path":0,"blade":0.000001,"events":["longJump"]}
+Speed and swing trails 11 passed 0 failed

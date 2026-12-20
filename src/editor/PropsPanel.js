@@ -1,6 +1,9 @@
 import {forms} from '../play/Possession.js';
 import {pipeBuilder} from './PipeBuilder.js';
 import {polygonStudio} from './PolygonStudio.js';
+import {drawingBrush} from './PolygonLibrary.js';
+import {designThumb} from './PolygonThumbnail.js';
+import {readArtwork} from '../parts/polygonDecor.js';
 import {appearance} from "./appearance.js";
 import {patternEditor} from './Pattern.js';
 // Stream F / S4, rebuilt by v3 Wave 2 stream V2-03 (Palette and props). Right-hand property panel, generated from def.props.
@@ -859,11 +862,19 @@ export function renderProps(ui, ed) {
     const defs = parts.map((p) => ed.def(p.type));
     const types = [...new Set(parts.map((p) => p.type))];
     const d0 = defs[0];
-    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, d0 ? ui.thumbEl(d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, d0?.label ?? parts[0].type), h('p', {}, d0?.description || '')),
+    const drawing = parts.length === 1 && parts[0].type === 'polygon_decor' ? readArtwork(parts[0].props?.$art) : null;
+    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.art, parts[0].props?.$look, 52) : d0 ? ui.thumbEl(d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, d0?.label ?? parts[0].type), h('p', {}, drawing ? drawing.issue ? 'Open Polygon Studio to recover this design.' : drawing.art.name : d0?.description || '')),
       d0 ? h('button', { class: 'tb-x tb-ph-info', 'data-tip': 'More about this part', html: icon('qmark', 18), onclick: () => ui.openPartInfo(d0) }) : null));
     else kids.push(h('div', { class: 'tb-ph' }, h('div', { class: 'tb-thumb', style: { background: '#fff3d1', color: '#e09a00' }, html: icon('all', 30) }),
       h('div', {}, h('h3', {}, `${parts.length} parts selected`), h('p', {}, types.length === 1 ? `All ${d0?.label ?? types[0]}` : `${types.length} kinds • ${types.slice(0, 3).map((t) => ed.def(t)?.label || t).join(', ')}${types.length > 3 ? '…' : ''}`))));
-    if(parts.length===1&&parts[0].type==='polygon_decor'){const p=parts[0];kids.push(h('button',{class:'tb-btn primary',onclick:()=>polygonStudio(ed,p)},'Polygon Studio…'),h('button',{class:'tb-btn',onclick:()=>ed.pickType(p.type,{props:{$art:p.props.$art}})},'Place another'))}
+    if (drawing) {
+      const p = parts[0];
+      kids.push(h('button', { class:'tb-btn primary', onclick:()=>polygonStudio(ed,p) }, 'Polygon Studio…'));
+      if (!drawing.issue) {
+        kids.push(h('button', { class:'tb-btn', 'data-tip':'Use this artwork, scale and facing. Saved designs stay linked.', onclick:()=>ed.pickType(p.type,drawingBrush(p)) }, 'Place another'));
+        if (drawing.art.id) kids.push(h('button', { class:'tb-btn', 'data-tip':'Each piece uses its own copy of this artwork', onclick:()=>ed.pickType(p.type,drawingBrush(p,true)) }, 'Place unlinked'));
+      }
+    }
     if(parts.length===1&&parts[0].type.startsWith('glass_')&&d0?.label.startsWith('Glass Pipe'))kids.push(pipeBuilder(ed,parts[0]));
     // transform
     const piv = ed.selectionPivot(parts);
@@ -931,7 +942,8 @@ export function renderProps(ui, ed) {
     brushPanel(ui, ed, kids, acts);
   } else if ((ed.tool === 'place' || ed.tool === 'paint') && ed.placeType) {
     const d = ed.def(ed.placeType);
-    kids.push(h('div', { class: 'tb-ph' }, ui.thumbEl(d, 52), h('div', {}, h('p', { style: { margin: 0, fontWeight: 800, color: 'var(--ink3)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '.6px' } }, ed.tool === 'paint' ? 'Painting with' : 'Placing'), h('h3', {}, d?.label ?? ed.placeType), h('p', {}, d?.description || ''))));
+    const drawing = ed.placeType === 'polygon_decor' ? ed.placePart().props : null;
+    kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.$art, drawing.$look, 52) : ui.thumbEl(d, 52), h('div', {}, h('p', { style: { margin: 0, fontWeight: 800, color: 'var(--ink3)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '.6px' } }, ed.tool === 'paint' ? 'Painting with' : 'Placing'), h('h3', {}, d?.label ?? ed.placeType), h('p', {}, drawing?.$art ? readArtwork(drawing.$art).art.name : d?.description || ''))));
     kids.push(sec('Next part', row('Facing', h('div', { class: 'tb-rotbtns' }, [0, 1, 2, 3].map((r) => h('button', { class: 'tb-iconbtn' + (ed.placeRot === r ? ' on' : ''), 'data-tip': `Face ${r * 90}°`, 'data-key': 'R',
       html: `<span style="display:inline-block;transform:rotate(${-r * 90}deg)">${icon('up', 16)}</span>`, onclick: () => { ed.placeRot = r; ed.refreshHover(); ui.schedulePanel(true); } }))))));
     const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden);
@@ -978,7 +990,10 @@ function brushPanel(ui, ed, kids, acts) {
   const bool = (v, commit) => control({ type: 'bool' }, [v], { live: () => {}, commit });
   if (ed.tool === 'path') {
     const d = ed.def(ed.placeType); const n = ed.pathPts.length;
-    kids.push(h('div', { class: 'tb-ph' }, ui.thumbEl(d, 52), h('div', {}, tag('Line brush'), h('h3', {}, d?.label ?? ed.placeType), h('p', {}, n ? `${n} point${n === 1 ? '' : 's'} • ${ed.pathSamplesFor(ed.pathPts).length} parts so far` : 'Click in the world to drop points.'))));
+    const paint = ed.placeType === 'polygon_decor' ? ed.placePart().props : null;
+    const thumb = paint ? designThumb(paint.$art, paint.$look, 52) : ui.thumbEl(d, 52);
+    const name = paint ? readArtwork(paint.$art).art.name : d?.label ?? ed.placeType;
+    kids.push(h('div', { class: 'tb-ph' }, thumb, h('div', {}, tag('Line brush'), h('h3', {}, name), h('p', {}, n ? `${n} point${n === 1 ? '' : 's'} • ${ed.pathSamplesFor(ed.pathPts).length} parts so far` : 'Click in the world to drop points.'))));
     kids.push(sec('Line',
       row('Spacing', [num({ min: 0.5, max: 12, soft: [0.5, 12], hard: [0.1, 64], step: 0.25, unit: 'm' }, ed.pathStep(), (v) => ed.setPathSpacing(v), 'spacing'),
         h('button', { class: 'tb-iconbtn' + (ed.pathSpacing ? '' : ' on'), 'data-tip': 'Automatic spacing', 'data-sub': 'Based on the part size', onclick: () => { ed.pathSpacing = 0; ed.refreshHover(); ui.schedulePanel(true); } }, 'Auto')], false, 'Distance between copies along the line. Type a value past the slider for wide spacing.'),
@@ -992,7 +1007,11 @@ function brushPanel(ui, ed, kids, acts) {
   }
   const types = ed.scatterTypes(); const o = ed.scatterOpt;
   kids.push(h('div', { class: 'tb-ph' }, h('div', { class: 'tb-thumb', style: { background: '#efe8ff', color: '#8a5cf6' }, html: icon('scatter', 30) }), h('div', {}, tag('Scatter brush'), h('h3', {}, types.length > 1 ? `Mix of ${types.length} parts` : ed.def(types[0])?.label ?? 'Pick a part'), h('p', {}, 'Drag across the world to sprinkle parts.'))));
-  kids.push(sec('Scatter mix', h('div', { class: 'tb-scatmix' }, types.map((id) => { const d = ed.def(id); return h('div', { class: 'tb-scatchip' }, ui.thumbEl(d, 34), h('span', {}, d?.label ?? id),
+  kids.push(sec('Scatter mix', h('div', { class: 'tb-scatmix' }, types.map((id) => {
+    const d = ed.def(id), paint = id === 'polygon_decor' ? ed.scatterDrawing().props : null;
+    const thumb = paint ? designThumb(paint.$art, paint.$look, 34) : ui.thumbEl(d, 34);
+    const name = paint ? readArtwork(paint.$art).art.name : d?.label ?? id;
+    return h('div', { class: 'tb-scatchip' }, thumb, h('span', {}, name),
     types.length > 1 ? h('button', { class: 'tb-x', 'data-tip': 'Remove from the mix', html: icon('close', 13), onclick: () => ed.toggleScatter(id) }) : null); })),
   h('p', { class: 'tb-row-note' }, 'Click parts in the palette to add them to the mix or take them out.')));
   kids.push(sec('Brush',

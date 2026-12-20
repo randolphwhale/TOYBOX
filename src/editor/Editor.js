@@ -4,7 +4,9 @@ import { TransformControls } from 'three/examples/jsm/controls/TransformControls
 import { GRID, HEIGHT_STEP } from '../core/constants.js';
 import { clamp, partYaw, wrapAngle } from '../core/math.js';
 import { sampleLevel as builtinSample } from '../sampleLevel.js';
-import { EditorScene, defSize } from './EditorScene.js';
+import { EditorScene, defSize, footprint, partBase } from './EditorScene.js';
+import { currentDrawingProps, drawingBrush } from './PolygonLibrary.js';
+import { dress } from '../gfx/appearance.js';
 import { EditorCamera } from './EditorCamera.js';
 import { History, AddParts, RemoveParts, PatchParts, ReplaceLevel, SetSettings, SetExt, Batch, xform } from './History.js';
 import { Autosaver, loadPrefs, savePrefs } from './Storage.js';
@@ -25,7 +27,7 @@ import { clock as motionClock, motionEditor } from './tools/motionTool.js';
 import './tools/wireTool.js';
 import './panels/rulesPanel.js';
 import './tools/volumeTool.js';
-import './tools/duplicateHint.js'; // fx_overlap: hint + one-click fix for a part placed exactly on an identical one
+import { sameSpot } from './tools/duplicateHint.js'; // fx_overlap: hint + one-click fix for a part placed exactly on an identical one
 import './panels/behaviorPanel.js';
 import './panels/cameraPanel.js';
 import './game/DialogueEditor.js';
@@ -241,6 +243,7 @@ export class Editor {
     if (t === 'scatter' && !this.scatterTypes().length) { this.ui.toast('Pick a part to scatter first (trees, rocks, flowers…)', 'info'); this.ui.flashPalette(); return; }
     if ((t === 'path' || t === 'scatter') && this.def(this.placeType)?.isTemplate) { this.ui.toast('Brushes work with single parts, not templates or stamps', 'info'); return; }
     if (t === 'scatter' && !this.scatterSet.length && this.placeType) this.scatterSet = [this.placeType];
+    if (t === 'scatter' && this.placeType === 'polygon_decor' && this.placeProps.$art && !this.scatterSet.includes(this.placeType)) this.toggleScatter(this.placeType);
     if (t !== this.tool) this.sound('tool');
     this.cancelGesture(); if (t !== 'path') this.cancelPath?.();
     const prev = this.customTool();
@@ -255,21 +258,36 @@ export class Editor {
   }
   pickType(id, opts = {}) {
     const def = this.def(id); if (!def) return;
+    // A scatter mix keeps one entry per catalogue type. Keep the actual
+    // drawing in that entry when a tree or flower joins the mix.
+    if (this.placeType === 'polygon_decor' && this.scatterSet.includes(this.placeType) && id !== this.placeType) {
+      this.scatterDesign = { ...this.placePart(), source: this.drawingSource };
+    }
     this.placeType = id;
+    this.drawingSource = opts.drawingSource;
     this.placeProps = opts.props ? structuredClone(opts.props) : {};
     this.placeScale = opts.scale ? [...opts.scale] : [1, 1, 1];
     if (opts.rot !== undefined) { this.placeRot = opts.rot; this.placeYaw = opts.yaw || 0; }
     const ct = this.customTool();
     if (ct?.onPick) { try { ct.onPick(id, this); } catch (err) { console.warn('[Editor] tool pick failed', err); } this.ui.refreshTools(); this.ui.refreshPalette(); this.ui.schedulePanel(true); return; }
     if (ct) { try { ct.deactivate?.(this); } catch (err) { console.warn('[Editor] tool deactivate failed', err); } this.tool = 'place'; }
-    if (this.tool === 'scatter' && !opts.fromEyedropper) { if (def.isTemplate) { this.ui.toast('Scatter works with single parts: switched to Place', 'info'); this.tool = 'place'; } else this.toggleScatter(id); }
+    if (this.tool === 'scatter' && id === 'polygon_decor' && opts.fromEyedropper) {
+      if (!this.scatterSet.includes(id)) this.toggleScatter(id);
+    } else if (this.tool === 'scatter' && !opts.fromEyedropper) { if (def.isTemplate) { this.ui.toast('Scatter works with single parts: switched to Place', 'info'); this.tool = 'place'; } else this.toggleScatter(id); }
     else if (this.tool === 'path' && def.isTemplate) { this.ui.toast('Paths use single parts: switched to Place', 'info'); this.tool = 'place'; this.cancelPath(); }
     else if (this.tool !== 'paint' && this.tool !== 'path' && this.tool !== 'scatter') this.tool = 'place';
     this.cancelGesture(); this.clearSelection();
     this.refreshGhostType(); this.updateGizmo(); this.ui.refreshTools(); this.ui.refreshPalette(); this.ui.schedulePanel(true); this.refreshHover();
   }
   defaultProps(def, extra = {}) { const o = {}; for (const [k, s] of Object.entries(def?.props || {})) o[k] = structuredClone(propSpec(s).default); return { ...o, ...structuredClone(extra) }; }
-  placePart() { const def = this.def(this.placeType); return { type: this.placeType, pos: [0, 0, 0], rot: this.placeRot, yaw: this.placeYaw, scale: [...this.placeScale], props: this.defaultProps(def, this.placeProps) }; }
+  placePart() {
+    // A large drawing can have 1,536 points. Keep the brush's immutable
+    // artwork through pointer motion. Placement still clones each new part.
+    const drawing = this.placeType === 'polygon_decor';
+    const props = drawing ? currentDrawingProps(this.placeProps, this.drawingSource && this.store.get(this.drawingSource))
+      : this.defaultProps(this.def(this.placeType), this.placeProps);
+    return { type: this.placeType, pos: [0, 0, 0], rot: this.placeRot, yaw: this.placeYaw, scale: [...this.placeScale], props };
+  }
   refreshGhostType() {
     if ((this.tool === 'place' || this.tool === 'paint' || this.tool === 'path') && this.placeType) this.scene3d.setGhostType(this.def(this.placeType), this.placePart());
     else { this.scene3d.setGhostType(null); }
@@ -416,7 +434,12 @@ export class Editor {
     // after an Alt+drag copy, Ctrl+D repeats the same offset (a row of copies in two keys)
     if (this.lastDup && this.lastDup.ids.length === parts.length && parts.every((p) => this.lastDup.ids.includes(p.id))) off = this.lastDup.off;
     if (!off) {
-      let minX = Infinity, maxX = -Infinity; for (const p of parts) { const s = this.scene3d.sizeOf(p); const w = p.rot % 2 ? s[2] : s[0]; minX = Math.min(minX, p.pos[0] - w / 2); maxX = Math.max(maxX, p.pos[0] + w / 2); }
+      let minX = Infinity, maxX = -Infinity;
+      for (const p of parts) {
+        const s = this.scene3d.sizeOf(p), def = this.def(p.type), [x] = partBase(def, p);
+        const [w] = footprint(def, p, s[0], s[2]);
+        minX = Math.min(minX, x - w / 2); maxX = Math.max(maxX, x + w / 2);
+      }
       const g = this.snap ? this.gridSize : GRID; off = [Math.max(g, Math.ceil((maxX - minX) / g - 1e-6) * g), 0, 0];
     }
     const added = this.pasteClip(this.clipFor(parts), off, 'Duplicate');
@@ -535,10 +558,11 @@ export class Editor {
     const parts = this.selectedParts(); if (!parts.length) return;
     const ex = new Set(parts.map((p) => p.id)); const objs = this.surfacePickables(ex); let moved = 0;
     this.editSelected((p) => {
-      const s = this.scene3d.sizeOf(p); const fx = p.rot % 2 ? s[2] : s[0], fz = p.rot % 2 ? s[0] : s[2];
-      let y = this.restHeight(p.pos[0], p.pos[2], fx, fz, p.pos[1] + 0.01, ex, objs);
-      if (y === null) y = p.pos[1] > 0 ? 0 : p.pos[1];
-      y = r2(y); if (Math.abs(y - p.pos[1]) > 1e-3) moved++;
+      const s = this.scene3d.sizeOf(p), def = this.def(p.type), [x, base, z] = partBase(def, p);
+      const [fx, fz] = footprint(def, p, s[0], s[2]);
+      let y = this.restHeight(x, z, fx, fz, base + 0.01, ex, objs);
+      if (y === null) y = base > 0 ? 0 : base;
+      y = r2(y + p.pos[1] - base); if (Math.abs(y - p.pos[1]) > 1e-3) moved++;
       return { pos: [p.pos[0], y, p.pos[2]] };
     }, 'Drop to ground');
     this.ui.toast(moved ? `Dropped ${moved} part${moved > 1 ? 's' : ''} to the ground` : 'Already resting on the ground', moved ? 'good' : 'info', 1300);
@@ -653,18 +677,22 @@ export class Editor {
   // slopes, curved tops), sticks to side faces, or falls back to the build layer.
   _surfacePlacement(free = false) {
     const def = this.def(this.placeType); if (!def) return null;
-    const sz = defSize(def, this.placePart()), sc = this.placeScale;
+    const brush = this.placePart(), sz = defSize(def, brush), sc = this.placeScale;
     const w = sz[0] * sc[0], hgt = sz[1] * sc[1], d = sz[2] * sc[2];
-    const fx = this.placeRot % 2 ? d : w, fz = this.placeRot % 2 ? w : d;
+    const [fx, fz] = footprint(def, brush, w, d);
+    const [ox, oy, oz] = partBase(def, brush);
     const cx = (v, size) => (free ? v : this.snapCell(v, size, 'x')), cz = (v, size) => (free ? v : this.snapCell(v, size, 'z'));
-    const out = (x, y, z, onPart, surface = false) => ({ pos: [r2(x), r2(y), r2(z)], rot: this.placeRot, yaw: this.placeYaw, fx, fz, onPart, surface });
+    // Place the pivot under the pointer. On real surfaces rest the base on the
+    // surface. On an empty build plane the pivot itself snaps to the layer.
+    const out = (x, y, z, onPart, surface = false) => ({ pos: [r2(x), r2(y - (onPart ? oy : 0)), r2(z)], rot: this.placeRot, yaw: this.placeYaw, fx, fz, onPart, surface,
+      ...(def.baseFor ? { baseOffset: [ox, oy, oz] } : {}) });
     const hp = this.hitPart(true);
     if (hp) {
       const h = hp.hit; const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
       const part = this.store.get(hp.id);
       if (n.y > 0.35) {
         const x = cx(h.point.x, fx), z = cz(h.point.z, fz);
-        let y = this.restHeight(x, z, fx, fz, h.point.y + 1.0);
+        let y = this.restHeight(x + ox, z + oz, fx, fz, h.point.y + 1.0);
         if (y === null || y < h.point.y - 0.01) y = h.point.y;
         if (!free && this.snapOn('y')) { const s = Math.round(y / HEIGHT_STEP) * HEIGHT_STEP; if (Math.abs(s - y) < 0.07) y = s; }
         return out(x, y, z, part, true);
@@ -673,10 +701,10 @@ export class Editor {
         let y = h.point.y - hgt; if (!free && this.snapOn('y')) y = Math.floor(y / HEIGHT_STEP + 0.05) * HEIGHT_STEP;
         return out(cx(h.point.x, fx), y, cz(h.point.z, fz), part);
       }
-      const ax = Math.abs(n.x) > Math.abs(n.z); const y = part.pos[1];
-      if (ax) { let x = h.point.x + Math.sign(n.x) * fx / 2; if (!free && this.snapOn('x')) x = Math.round(x * 2) / 2; return out(x, y, cz(h.point.z, fz), part); }
+      const ax = Math.abs(n.x) > Math.abs(n.z); const y = partBase(this.def(part.type), part)[1];
+      if (ax) { let x = h.point.x + Math.sign(n.x) * fx / 2; if (!free && this.snapOn('x')) x = Math.round(x * 2) / 2; return out(x - ox, y, cz(h.point.z, fz), part); }
       let z = h.point.z + Math.sign(n.z) * fz / 2; if (!free && this.snapOn('z')) z = Math.round(z * 2) / 2;
-      return out(cx(h.point.x, fx), y, z, part);
+      return out(cx(h.point.x, fx), y, z - oz, part);
     }
     const p = this.planeHit(this.layerY); if (!p) return null;
     return out(cx(p.x, fx), this.layerY, cz(p.z, fz), null);
@@ -694,7 +722,11 @@ export class Editor {
       const x = r2(a.pos[0] + Math.sign(nx) * i * sx), z = r2(a.pos[2] + Math.sign(nz) * j * sz);
       let y = a.pos[1];
       // painting across a surface follows it (hills, ramps); painting on the layer stays flat
-      if (objs && (i || j)) { const ry = this.restHeight(x, z, a.fx, a.fz, a.pos[1] + 1.0, null, objs); if (ry !== null) y = r2(ry); }
+      if (objs && (i || j)) {
+        const [ox,oy,oz] = a.baseOffset || [0,0,0];
+        const ry = this.restHeight(x+ox, z+oz, a.fx, a.fz, a.pos[1]+oy+1.0, null, objs);
+        if (ry !== null) y = r2(ry-oy);
+      }
       out.push({ pos: [x, y, z], rot: a.rot, yaw: a.yaw });
     }
     return out;
@@ -868,7 +900,7 @@ export class Editor {
     if (p.kind === 'scale') { this.endScaleDrag(); this.refreshHover(); return; }
     this.ptr = null;
     if (p.kind === 'alt') { // Alt+click without a drag: eyedropper
-      const hp = p.hp; if (hp) { const q = this.store.get(hp.id); if (q) { this.pickType(q.type, { props: plainProps(q), rot: q.rot, yaw: q.yaw, scale: q.scale, fromEyedropper: true }); this.ui.toast('Picked ' + (this.def(q.type)?.label ?? q.type) + ' (eyedropper)', 'good', 1300); } }
+      const hp = p.hp; if (hp) { const q = this.store.get(hp.id); if (q) { const opts = q.type === 'polygon_decor' ? drawingBrush(q) : { props: plainProps(q), rot: q.rot, yaw: q.yaw, scale: q.scale }; this.pickType(q.type, { ...opts, fromEyedropper: true }); this.ui.toast('Picked ' + (this.def(q.type)?.label ?? q.type) + ' (eyedropper)', 'good', 1300); } }
       return;
     }
     if (p.kind === 'custom') { try { p.tool.onPointerUp?.(e, this); } catch (err) { console.warn('[Editor] tool pointerup failed', err); } return; }
@@ -900,7 +932,10 @@ export class Editor {
     if (def?.isTemplate) return this.commitTemplate(def, cells[0]);
     if (this.maxReached(this.placeType, cells.length)) { this.ui.toast(`Only ${def?.max ?? 1} ${def?.label ?? 'of this part'} allowed. Select it to move it.`, 'bad', 2600); return; }
     // skip cells that already hold an identical part at the same spot (painting over)
-    const same = (a, b) => a.type === b.type && Math.abs(a.pos[0] - b.pos[0]) < 1e-3 && Math.abs(a.pos[1] - b.pos[1]) < 1e-3 && Math.abs(a.pos[2] - b.pos[2]) < 1e-3;
+    // Different designs can share an anchor. Match their full placement,
+    // using the same check as the editor's Remove duplicate action.
+    const same = (a, b) => a.type === 'polygon_decor' ? sameSpot(a, b) :
+      a.type === b.type && Math.abs(a.pos[0] - b.pos[0]) < 1e-3 && Math.abs(a.pos[1] - b.pos[1]) < 1e-3 && Math.abs(a.pos[2] - b.pos[2]) < 1e-3;
     const base = this.placePart();
     const parts = cells.map((c) => ({ ...structuredClone(base), pos: c.pos, rot: c.rot, yaw: c.yaw })).filter((np) => !this.store.parts.some((q) => same(q, np)));
     if (!parts.length) return;
@@ -1003,18 +1038,25 @@ Editor.prototype.lockedUnderCursor = function () {
 
 // pseudo part-def for a template: one ghost / thumbnail built from all its parts, centred on its footprint
 function makeTemplateDef(t, registry) {
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, maxY = 0.5;
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  let minY = Infinity, maxY = -Infinity, custom = false;
   for (const p of t.parts) {
     const d = registry.getDef(p.type); const s = defSize(d, p); const sc = p.scale || [1, 1, 1];
-    const w = s[0] * sc[0], hh = s[1] * sc[1], dd = s[2] * sc[2]; const fx = (p.rot || 0) % 2 ? dd : w, fz = (p.rot || 0) % 2 ? w : dd;
-    minX = Math.min(minX, p.pos[0] - fx / 2); maxX = Math.max(maxX, p.pos[0] + fx / 2); minZ = Math.min(minZ, p.pos[2] - fz / 2); maxZ = Math.max(maxZ, p.pos[2] + fz / 2);
-    maxY = Math.max(maxY, p.pos[1] + hh);
+    const [fx, fz] = footprint(d, p, s[0] * sc[0], s[2] * sc[2]), [x, y, z] = partBase(d, p);
+    minX = Math.min(minX, x - fx / 2); maxX = Math.max(maxX, x + fx / 2); minZ = Math.min(minZ, z - fz / 2); maxZ = Math.max(maxZ, z + fz / 2);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y + s[1] * sc[1]);
+    if (d?.baseFor) custom = true;
   }
   const ox = Math.round((minX + maxX) / 2), oz = Math.round((minZ + maxZ) / 2);
   const parts = t.parts.map((p) => ({ ...structuredClone(p), pos: [p.pos[0] - ox, p.pos[1], p.pos[2] - oz] }));
   return {
     id: t.id, category: 'templates', label: t.label, description: t.description, icon: t.icon, color: t.color, isTemplate: true, parts,
-    size: [Math.max(1, Math.round(maxX - minX)), maxY, Math.max(1, Math.round(maxZ - minZ))], scaleMode: 'none', props: {},
+    // Retain the stamp's anchor. A hanging design can extend well below
+    // it. Surface placement and the ghost need that same base offset.
+    ...(custom ? { baseFor: () => [(minX + maxX) / 2 - ox, minY, (minZ + maxZ) / 2 - oz],
+      size: [maxX - minX, maxY - minY, maxZ - minZ] } :
+      { size: [Math.max(1, Math.round(maxX - minX)), Math.max(.5, maxY), Math.max(1, Math.round(maxZ - minZ))] }),
+    scaleMode: 'none', props: {},
     buildMesh(part, kit) {
       const g = new THREE.Group();
       for (const p of parts) {
@@ -1022,6 +1064,7 @@ function makeTemplateDef(t, registry) {
         const props = {}; for (const [k, sp] of Object.entries(d.props || {})) props[k] = propSpec(sp).default; Object.assign(props, p.props);
         let m = null; try { m = d.buildMesh({ ...p, id: 'tpl', props }, kit); } catch (e) { m = null; }
         if (!m) continue;
+        if (p.type === 'polygon_decor') dress(m, props.$look);
         const holder = new THREE.Group(); holder.add(m); holder.position.set(...p.pos); holder.rotation.y = partYaw(p); holder.scale.set(...(p.scale || [1, 1, 1]));
         g.add(holder);
       }
@@ -1755,13 +1798,14 @@ export const coreMethods = {
       const p = parts[0], sm = this.def(p.type)?.scaleMode ?? 'none'; if (sm === 'none') return null;
       const size = this.scene3d.sizeOf(p);
       const axes = sm === 'xyz' ? { x: true, y: true, z: true } : sm === 'uniform' ? { x: true, y: true, z: true } : { x: true, y: false, z: true };
-      return { pos: [...p.pos], size, yaw: partYaw(p), axes, corners: true, single: true, mode: sm };
+      return { pos: [...partBase(this.def(p.type), p)], size, yaw: partYaw(p), axes, corners: true, single: true, mode: sm };
     }
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const p of parts) {
       const [w, hh, d] = this.scene3d.sizeOf(p), a = partYaw(p), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
       const hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2;
-      x0 = Math.min(x0, p.pos[0] - hx); x1 = Math.max(x1, p.pos[0] + hx); z0 = Math.min(z0, p.pos[2] - hz); z1 = Math.max(z1, p.pos[2] + hz); y0 = Math.min(y0, p.pos[1]); y1 = Math.max(y1, p.pos[1] + hh);
+      const [x, y, z] = partBase(this.def(p.type), p);
+      x0 = Math.min(x0, x - hx); x1 = Math.max(x1, x + hx); z0 = Math.min(z0, z - hz); z1 = Math.max(z1, z + hz); y0 = Math.min(y0, y); y1 = Math.max(y1, y + hh);
     }
     return { pos: [(x0 + x1) / 2, y0, (z0 + z1) / 2], size: [Math.max(0.05, x1 - x0), Math.max(0.05, y1 - y0), Math.max(0.05, z1 - z0)], yaw: 0, axes: { x: true, y: true, z: true }, corners: true, single: false };
   },
