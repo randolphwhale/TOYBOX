@@ -39,6 +39,7 @@ try{
   const step=async(n,label)=>{
     const r=await page.evaluate(n=>tickRun(n),n);
     if(label)console.log(name,label,JSON.stringify(r));
+    if(r.paused||label==='replay'||label==='keyboard replay')console.log(name,'stack',JSON.stringify(await page.evaluate(()=>__tbUi.uiState())));
     assert(!r.error&&!r.paused&&r.state!=='dead');return r;
   };
   const shot=async tag=>{
@@ -63,6 +64,16 @@ try{
   assert(btn>0);
   await page.click('.tbg.clear .mi[data-i="'+btn+'"]');
   await until(()=>!document.querySelector('.tbg.clear')&&app.runner.phase==='play'&&!app.world.game.finished);
+  const settlePointer=async()=>{
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    if(name==='before'&&await page.evaluate(()=>app.pause.visible)){
+      console.log('old build auto-paused',JSON.stringify(await page.evaluate(()=>__tbUi.uiState())));
+      await page.evaluate(()=>app.resume());
+      await until(()=>!app.pause.visible&&!__tbUi.anyOpen());
+    }
+    if(name==='after')assert(!await page.evaluate(()=>app.pause.visible||__tbUi.anyOpen()));
+  };
+  await settlePointer();
   await step(10,'replay');await down('w');const run=await step(30,'movement');await up('w');await shot('movement');
   if(name==='before')assert(!run.on&&run.at[2]===-3);
   else {
@@ -78,7 +89,7 @@ try{
    await until(()=>document.querySelector('.tbg.clear .mi.sel')?.textContent.trim()==='Play again');
    await choose('Enter');
    await until(()=>!document.querySelector('.tbg.clear')&&app.runner.phase==='play'&&!app.world.game.finished);
-   const idle=await step(15,'keyboard replay');assert(idle.on&&idle.at[2]===-3);
+   await settlePointer();const idle=await step(15,'keyboard replay');assert(idle.on&&idle.at[2]===-3);
    await down('d');const right=await step(24,'strafe');await up('d');assert(right.at[0]<-1.8);
   }
   console.log('errors',JSON.stringify(errors));
