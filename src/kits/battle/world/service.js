@@ -66,6 +66,11 @@ export function createBattleWorld(ctx, world) {
   };
   B.save = () => { if (!alive) return; dirty = false; saveStore(ctx, store); };
   B.walker = () => walkingPet(store);
+  // A linked Pal has its own AI and mesh. Match by individual identity so
+  // two pets of the same species can still walk together.
+  B.activePalFor = rec => rec?.palUid ? ctx.pals?.list?.find(p =>
+    p.rec?.uid===rec.palUid && p.alive!==false && !p.dead && !p.released && p.object3D?.visible
+  ) : null;
   B.walkWith = rec => {
     if (!alive || cur || rec && (!rec.uid || !store.party.includes(rec))) return false;
     if (rec) store.walkUid=rec.uid; else delete store.walkUid;
@@ -89,6 +94,7 @@ export function createBattleWorld(ctx, world) {
     if (!alive) return null;
     const rec = B.makePet(species, level, o); if (!rec) return null;
     rec.met = { level: ctx.level?.name || '', zone: o.zone || o.how || 'gift' };
+    if (o.palUid) rec.palUid = o.palUid;
     const where = addRec(store, rec); if (!where) { toast(ctx, 'Your party and every storage box are full!'); return null; }
     store.almanac.seen[rec.species] = 1; store.almanac.owned[rec.species] = 1;
     if (o.toast !== false) toast(ctx, `${petName(rec)} joined ${where.where === 'party' ? 'your party' : 'storage (' + store.boxNames[where.box] + ')'}!`);
@@ -721,13 +727,16 @@ export function createBattleWorld(ctx, world) {
   // hatchery / taming bridge: a critter tamed or hatched in the overworld also joins the battle party as its species
   B.speciesForModel = (type) => (E.SPECIES_LIST || []).filter((s) => s.model === type).sort((a, b) => (a.stage || 0) - (b.stage || 0))[0] || null;
   const offTame = ctx.events?.on?.('palTamed', (ev) => {
-    if (cur) return;
-    const src = ev?.rec?.src; const sp = B.speciesForModel(src) || (() => { const fr = ev?.rec?.franchise; const t = E.FRANCHISE_TYPE?.[fr]; return (E.SPECIES_LIST || []).find((s) => s.fr === fr && s.stage === 0 && s.types[0] === t) || null; })();
+    if (cur || !ev?.rec) return;
+    const src = ev.rec.src; const sp = B.speciesForModel(src) || (() => { const fr = ev?.rec?.franchise; const t = E.FRANCHISE_TYPE?.[fr]; return (E.SPECIES_LIST || []).find((s) => s.fr === fr && s.stage === 0 && s.types[0] === t) || null; })();
     if (!sp) return;
     if (store.party.concat(store.boxes.flat()).some((r) => r.palUid && r.palUid === ev.rec.uid)) return;
-    const lvl = Math.max(3, Math.min(B.levelCap, Math.round((ev.rec.lvl || 1) * 50 / 15)));
-    const rec = B.givePet(sp.id, lvl, { how: ev.how === 'hatch' ? 'egg' : 'tamed', toast: false });
-    if (rec) { rec.palUid = ev.rec.uid; if (ev.rec.name && ev.rec.name !== sp.name) rec.nickname = ev.rec.name; toast(ctx, `${sp.name} (Lv ${lvl}) also joined your battle party!`); B.save(); }
+    // Let makePet apply the resolved species cap, including a local ceiling
+    // above the game default. Publish only the complete, saved identity.
+    const lvl = Math.max(3, Math.round((ev.rec.lvl || 1) * 50 / 15));
+    const nickname = ev.rec.name && ev.rec.name !== sp.name ? ev.rec.name : '';
+    const rec = B.givePet(sp.id, lvl, { how: ev.how === 'hatch' ? 'egg' : 'tamed', toast: false, nickname, palUid:ev.rec.uid });
+    if (rec) toast(ctx, `${sp.name} (Lv ${rec.lvl}) also joined ${store.party.includes(rec) ? 'your battle party' : 'storage'}!`);
   });
 
   // ------------------------------------------------------------------ system hooks

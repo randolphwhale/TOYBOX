@@ -189,6 +189,7 @@ function detailHtml(B, rec) {
   const path=naturalPath(B,rec,data?.paths);
   return `${silhouette(B,I.sp,rec.shimmer)}<h3><span>${esc(I.name)}${rec.shimmer ? ' \u2728' : ''}</span><small>Lv ${I.lvl} \u00b7 ${esc(I.sp.name)}</small></h3>
     <div class="chips">${I.types.map(typeChip).join('')}${statusChip(rec.status)}</div>
+    ${B.activePalFor?.(rec)?'<div><b>Active Pal</b> · This pet already travels with you. Hide follower keeps your Pal active. Visit the Pal Den to let it rest.</div>':''}
     <div>${need?(rec.xp>=need?'Stored XP · next award checks level':'XP '+Math.floor(rec.xp||0)+' / '+need+' to next level'):'At the level cap here'}${ab ? ` \u00b7 Ability <b>${esc(ab.name)}</b>: ${esc(ab.desc || '')}` : ''}</div>
     ${held?'<div>Holding <b>'+esc(held.name)+'</b> · '+esc(held.desc)+'</div>':''}
     ${rec.training?'<div>Training · '+esc(E.STYLES[rec.training]?.name||'All-round')+'</div>':''}
