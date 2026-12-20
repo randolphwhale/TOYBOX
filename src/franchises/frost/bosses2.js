@@ -100,10 +100,12 @@ class CorniceKing extends Foe {
     const gold=new THREE.MeshStandardMaterial({color:C.gold,emissive:C.gold,emissiveIntensity:.38});
     const blue=new THREE.MeshStandardMaterial({color:0xbfe6ff,emissive:0x3a7ab0,emissiveIntensity:.57});
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.51,.089,6,24),gold);
+    ring.userData.ownMat=true;
     ring.rotation.x=Math.PI/2;g.add(ring);
     const spike=new THREE.ConeGeometry(.14,.56,6);
     for(let i=0;i<6;i++){
       const a=i*Math.PI/3,c=new THREE.Mesh(spike,blue);
+      c.userData.ownMat=true;
       c.position.set(Math.sin(a)*.49,.254,Math.cos(a)*.49);g.add(c);
     }
     return g;
@@ -143,7 +145,12 @@ class AuroraStag extends Foe {
   get phase2() { return this.hp <= this.maxHp / 2; }
   trailAt(x, y, z) {
     let t = this.trail.find((q) => !q.alive);
-    if (!t) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.12, 12), new THREE.MeshBasicMaterial({ color: 0x8ff0d8, transparent: true, opacity: 0.7, depthWrite: false })); t = { m: this.addFx(m) }; this.trail.push(t); }
+    if (!t) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.12, 12),
+        new THREE.MeshBasicMaterial({ color: 0x8ff0d8, transparent: true, opacity: 0.7, depthWrite: false }));
+      m.userData.ownMat=true;
+      t = { m: this.addFx(m) }; this.trail.push(t);
+    }
     Object.assign(t,{alive:true,life:this.phase2?3.5:2.5,mark:floorMark(this,_w.set(x,y,z)),x,y,z});
     t.m.visible=false;
   }
@@ -167,7 +174,8 @@ class AuroraStag extends Foe {
   beam(dt,st) {
     if(!this._beam){
       const mat=new THREE.MeshBasicMaterial({color:0xc8a8ff,transparent:true,opacity:.87,depthWrite:false,toneMapped:false});
-      this._beam=sweepTube(mat);this.object3D.add(this._beam);
+      this._beam=sweepTube(mat);this._beam.userData.ownMat=true;
+      this.object3D.add(this._beam);
     }
     const yaw=this.yaw+Math.max(0,st-.8)*2.2;
     const path=surfaceLine(this,yaw,14,.55);

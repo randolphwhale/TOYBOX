@@ -88,8 +88,10 @@ export function trialLevel(type,shape){
  const start=at(type==='volt_midnight_express'?.86:.43);
  add('start',start,{},[1,1,1],worm?0:giant&&moon?Math.round(180-Math.atan2(start[2],start[0])*180/Math.PI):180);
  add(giant?'gear_gallery_six':ride||clock&&!moon?'gear_gallery_carbine':'gear_gallery_pump',start);
- if(moon)add('gravity_planet',[0,-r,0],{enemies:true},[2,2,2]);
- else add('cylinder',[0,-16,0],{wrapGravity:true,wrapEnemies:true},[16,16,16]);
+ // The Sentinel stands 6 m tall. Give a player above its head room for
+ // the Pump's airborne shot as well as a normal jump.
+ if(moon)add('gravity_planet',[0,-r,0],dial?{enemies:true,reach:12}:{enemies:true},[2,2,2]);
+ else add('cylinder',[0,-16,0],{wrapGravity:true,wrapEnemies:true,...(dial?{wrapReach:12}:{})},[16,16,16]);
  add(type,[r,0,0],giant?{dropStar:true}:clock?{ringGap:8,loot:'goal_star'}:ride?{charge:4,loot:'goal_star'}:maestro?{arena:8,gongs:3}:{channel:'victory',loot:'goal_star'});
  if(worm)for(let j=-1;j<=1;j++){
   const target=at(.76+j*.29,.3);target[1]=j*2.4;

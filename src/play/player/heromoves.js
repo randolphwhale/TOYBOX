@@ -24,7 +24,7 @@ import { clamp, approach } from '../../core/math.js';
 import { MASK } from '../../core/constants.js';
 import { CLIMB_STATES, SUIT_STATES } from './states.js';
 import { freezeUnder, findLatch } from './suitdefs.js';
-import { hasTag } from './suits.js';
+import { hasTag, lash, suitPoint } from './suits.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const FLIPS = new Set(['backflip', 'sideflip']);
@@ -126,7 +126,7 @@ export const HeroMovesMixin = {
         if (air(this)) {
           const pt = findLatch(this); if (!pt) return false;
           const c = _a.set(this.pos.x, this.pos.y + 0.8, this.pos.z), dx = pt.x - c.x, dy = pt.y - c.y, dz = pt.z - c.z, L = Math.hypot(dx, dy, dz) || 1;
-          this.model?.lash?.(pt, 0x5ec85a, 0.3);
+          lash(this, pt, 0x5ec85a, 0.3);
           const sp = clamp(L * 2.4, 10, 18); this.vel.set(dx / L * sp, Math.max(dy / L * sp, 0) + 5, dz / L * sp); this.yaw = Math.atan2(dx, dz);
           this.jumpCutDone = true; this.controlLock = 0.12; this.diveUsed = false; this.airSpinUsed = false; this.setState('jump3'); h.cd = 0.5;
           this._audio('whoosh', { pitch: 1.2 }); this._heroDid('vineWhip'); return true;
@@ -134,7 +134,7 @@ export const HeroMovesMixin = {
         if (this.hSpeed > 4 || held(input.crouch)) return false; // running: dive / roll as usual
         const e = this.suitPick(4, 0.6, (e) => e.isActor && !e.isBoss && typeof e.onHit === 'function');
         if (!e) return false;
-        this.model?.lash?.(_b.set(e.pos.x, e.pos.y + 0.6, e.pos.z).clone(), 0x5ec85a, 0.22);
+        lash(this, suitPoint(this,e,.6,_b), 0x5ec85a, 0.22);
         try { e.onHit({ kind: 'spin', damage: 1, from: this, dir: _b.set(e.pos.x - this.pos.x, 0.4, e.pos.z - this.pos.z).normalize().clone(), pos: this.pos.clone(), source: { hero: 'kipa' } }, this.ctx); } catch (err) {}
         h.cd = 0.45; this._audio('whoosh', { pitch: 1.5 }); this._heroDid('vineWhip'); return true;
       }
