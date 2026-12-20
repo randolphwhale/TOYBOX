@@ -1,0 +1,138 @@
+skip gravity_bot
+skip cw_conga
+skip cw_rollstone_chute
+skip cw_dozer
+skip cw_popper
+skip cw_slamjack
+skip cw_carousel
+skip dogfight_squadron
+skip territory
+skip formation
+skip cw_zoom_hatch
+skip cw_peekaboo
+skip cw_huffkin
+skip cw_lighthouse
+skip cw_spitpod
+skip cw_snapclam
+skip cw_lungeel
+skip cw_afterimp
+skip md_spawner
+skip meadow_cw_bumblebarge
+skip meadow_cw_mudnose
+skip star_orbitkin_shell
+skip star_shuttlebug
+skip star_comet_train
+skip star_airlock_lurker
+skip star_sweepbot
+skip star_pulsar_press
+skip star_sparklet_swarm
+review star_vanguard_walker true false Vanguard Walker (mini-boss)
+review star_twin_tugs true false Twin Tugs Pollux & Pax (mini-boss)
+review star_admiral_quasar true false Admiral Quasar (boss)
+review tide_brine_bess true false Brine Bess (mini-boss)
+review tide_maelstrom_kraken true false Maelstrom Kraken (boss)
+skip tide_shoal_wheel
+skip tide_clam_row
+skip tide_moray_gate
+skip tide_reef_ray
+skip tide_anchor_drop
+skip tide_bellows_jelly
+skip gulch_cw_signal_arm
+skip gulch_cw_stamp_mill
+skip gulch_cw_spark_swarm
+skip gulch_cw_freight_beetle
+skip gulch_cw_steam_kettle
+review gloom_headless_coachman undefined true Headless Coachman (mini-boss)
+review gloom_countess_vesper undefined true Countess Vesper (boss)
+skip gloom_cw_candle_procession
+skip gloom_cw_falling_chandelier
+skip gloom_cw_rocking_chair
+skip gloom_cw_cobweb_shuttle
+skip gloom_cw_grave_grabbers
+skip gloom_cw_waltzing_pair
+skip gloom_cw_portrait_hopper
+skip gloom_cw_gallery_gazer
+skip gloom_moon_moths
+review fern_grumblejaw true false Grumblejaw the Thunder Monarch
+skip fern_compy_nest
+skip fern_cw_herd_grazer
+skip fern_cw_stampede
+skip fern_cw_dragonfly
+skip fern_cw_snapjaw
+skip fern_cw_plummet_sloth
+skip fern_cw_trilo_march
+skip fern_queen_carnivine
+skip fern_mount_thunder
+skip volt_cw_bass_drop
+skip volt_cw_laser_jumprope
+skip volt_cw_speed_camera
+skip volt_cw_sign_spinner
+skip volt_cw_neon_centipede
+skip volt_cw_courier_swarm
+skip volt_cw_pixel_flock
+review champ_coach_klaxon true false Coach Klaxon
+review champ_grand_champion true false The Grand Champion
+skip champ_relay_four
+skip champ_rally_serve_bot
+skip champ_crowd_wave
+skip champ_shuttle_rally
+skip champ_pin_pack
+skip champ_tag_team
+skip crumb_rolling_pin_patrol
+skip crumb_toast_popper
+skip crumb_pea_stream
+skip crumb_meatball_orbit
+skip crumb_kettle_puffer
+skip crumb_cleaver_chopper
+skip crumb_sugar_caravan
+review crumb_souffle_sultan true false Souffle Sultan
+review crumb_blender_baron true false The Blender Baron
+skip frost_aurora_wisp
+skip frost_frostbite_fox
+skip frost_crag_marmot
+review frost_chief_yodelmop true false Chief Yodelmop
+review frost_grandmother_glacier true false Grandmother Glacier
+skip frost_snow_golem
+skip frost_icicle_row
+skip frost_curling_penguin
+skip frost_geyser_marmot
+skip frost_aurora_ribbon
+skip frost_flurry_devil
+review frost_cornice_king true false Cornice King
+review frost_aurora_stag true false Aurora Stag
+skip fold_cw_chain
+skip fold_cw_orbit
+skip fold_cw_stamp
+skip fold_cw_notes
+skip fold_cw_plane
+skip fold_cw_punch
+skip fold_cw_shredder
+review fold_shredder_shogun true false Shredder Shogun (mini-boss)
+review fold_great_unraveller true false The Great Unraveller (boss)
+review fold_bookworm true false The Bookworm (mini-boss)
+review fold_empress_kirigami true false Empress Kirigami (boss)
+skip dune_scarab_convoy
+skip dune_pendulum_censer
+skip dune_glyph_crusher
+skip dune_dust_devil
+skip dune_shadow_hand
+skip stomp_rush_convoy
+skip stomp_liftbot_stack
+skip stomp_manhole_mole
+skip stomp_semaphore_gantry
+skip carni_cw_juggler_arc
+skip carni_cw_jack_sprung
+skip carni_cw_hoop_roller
+skip carni_cw_dove_flight
+skip carni_cw_strongbot_press
+skip carni_cw_steamroller
+skip carni_cw_carousel_chargers
+skip cloud_cw_lane_drifter
+skip cloud_cw_barometer_bobber
+skip cloud_cw_anvil_squall
+skip cloud_cw_kite_train
+skip cloud_cw_rat_relay
+skip cloud_cw_broadside_battery
+skip cloud_cw_hail_skippers
+{ n: 436, skips: 116, tests: 15696, failed: 0 }
+14 vertical gap checks passed

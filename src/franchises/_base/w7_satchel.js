@@ -266,7 +266,7 @@ const wand = defineWeapon({
     const grip = kit.cyl(0.05, 0.05, 0.18, 0xe8577a, 8); grip.position.y = 0.04; g.add(grip);
     const cube = kit.roundedBox(0.16, 0.16, 0.16, 0.03, 0xd9663a); cube.position.y = 0.64; cube.rotation.set(0.6, 0.6, 0); g.add(cube);
     const ring = kit.torus(0.14, 0.018, kit.glow(0x8ff2ff)); ring.position.y = 0.58; ring.rotation.x = Math.PI / 2; g.add(ring);
-    const st = kit.sphere(0.04, kit.glow(0xffffff)); st.position.set(0.1, 0.84, 0); g.add(st);
+    const st = kit.sphere(0.04, kit.glow(0xffffff)); st.position.set(.023,.782,.03); g.add(st);
     return g;
   },
 });

@@ -1,0 +1,6 @@
+{"direction":"down","checks":18,"signals":3,"drift":0,"ok":true}
+{"direction":"up","checks":18,"signals":3,"drift":0,"ok":true}
+{"direction":"front","checks":18,"signals":3,"drift":3.5318969970887792e-15,"ok":true}
+{"direction":"back","checks":18,"signals":3,"drift":3.5318969970887792e-15,"ok":true}
+{"direction":"left","checks":18,"signals":3,"drift":3.5318969970887792e-15,"ok":true}
+{"direction":"right","checks":18,"signals":3,"drift":3.5318969970887792e-15,"ok":true}

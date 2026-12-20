@@ -1,0 +1,10 @@
+- bindings: defaults
+- bindings: rebinding
+- bindings: storage
+[controls] saved controls are corrupt; using defaults
+[controls] ignored saved entries: dropped foot.attack.a=Bogus, unknown action foot.nope, unknown context moon
+- input: edges
+- menu nav
+- glyphs
+
+[v1_controls] PASS: 1701/1701 checks pass

@@ -1,0 +1,26 @@
+walk test w+space (W held Mac) {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space then W up {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test w+space then key only {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space then legacy {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space then unidentified {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space then keyless {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+d (no repeats) {"move":[0.7071067811865475,0.7071067811865475],"keys":["KeyW","KeyD"],"map":["KeyW","KeyD"],"pad":false}
+walk test w+d+space (no repeats) {"move":[0.7071067811865475,0.7071067811865475],"keys":["KeyW","KeyD"],"map":["KeyW","KeyD"],"pad":false}
+walk test w+d (D repeats then releases) {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w+space (W resumes repeat then lost) {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test w+d+shift (shift releases) {"move":[0.7071067811865475,0.7071067811865475],"keys":["KeyW","KeyD"],"map":["KeyW","KeyD"],"pad":false}
+walk test w focus lost no blur {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w hidden no event {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w freeze {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}
+walk test w iframe blur {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test pad residual between disconnected controllers {"move":[1,0],"keys":[],"map":[],"pad":true}
+walk test pad starts under modal {"move":[1,0],"keys":[],"map":[],"pad":true}
+walk test pad was active before blur then moves {"move":[0,-0.5121951219512194],"keys":[],"map":[],"pad":true}
+walk test pad drift with button {"move":[0.09756097560975611,0],"keys":[],"map":[],"pad":true}
+walk moment feed release {"move":[0.75,-0.3],"keys":[],"map":[],"pad":false}
+walk test feed release {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk moment feed modal {"move":[0.75,-0.3],"keys":[],"map":[],"pad":false}
+walk test feed modal {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk moment feed disabled {"move":[0.75,-0.3],"keys":[],"map":[],"pad":false}
+walk test feed disabled {"move":[0,0],"keys":[],"map":[],"pad":false}
+walk test pause movement key held then resume {"move":[0,1],"keys":["KeyW"],"map":["KeyW"],"pad":false}

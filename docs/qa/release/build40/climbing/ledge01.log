@@ -1,0 +1,14 @@
+Motion 20 Hz {"start":7.94,"runningDistance":8.5,"speed":8.5,"apex":2.67704,"landing":22.815,"steps":65}
+Motion 30 Hz {"start":7.93333,"runningDistance":8.5,"speed":8.5,"apex":2.66688,"landing":22.66667,"steps":97}
+Motion 60 Hz {"start":7.93333,"runningDistance":8.5,"speed":8.5,"apex":2.66688,"landing":22.525,"steps":193}
+Motion 120 Hz {"start":7.93333,"runningDistance":8.5,"speed":8.5,"apex":2.66688,"landing":22.525,"steps":386}
+Ledge 20 quick catch 0.12533 transition 0.49099 duration 0.4 end run 6.4 events jump,ledgeGrab,ledgeVault
+Ledge 20 normal catch 0.00938 transition 0.39132 duration 0.5 end idle 0 events jump,ledgeGrab,ledgeClimb
+Ledge 30 quick catch 0.1125 transition 0.33748 duration 0.36667 end run 4.5 events jump,ledgeGrab,ledgeVault
+Ledge 30 normal catch 0.15702 transition 0.26721 duration 0.46667 end idle 0 events jump,ledgeGrab,ledgeClimb
+Ledge 60 quick catch 0.0375 transition 0.17255 duration 0.35 end run 4.5 events jump,ledgeGrab,ledgeVault
+Ledge 60 normal catch 0.18574 transition 0.18574 duration 0.46667 end idle 0 events jump,ledgeGrab,ledgeClimb
+FAIL 60 hang and pull up abrupt catch or transfer 11.14429275458966
+Ledge 120 quick catch 0.0375 transition 0.08657 duration 0.33333 end run 4 events jump,ledgeGrab,ledgeVault
+Ledge 120 normal catch 0.08989 transition 0.08989 duration 0.45833 end idle 0 events jump,ledgeGrab,ledgeClimb
+Ledges and speed 11 passed 1 failed

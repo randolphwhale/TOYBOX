@@ -113,7 +113,7 @@ export const cutlass = W({ id: 'tide_cutlass', label: 'Cutlass', kind: 'melee', 
   buildMesh: (kit) => cutlassMesh(kit, 0.75) });
 export const twinCutlass = W({ id: 'tide_twin_cutlasses', label: 'Twin Cutlasses', kind: 'melee', tier: 2, tags: ['sword', 'dual', 'pirate'], description: 'Two blades: fast flurry that strikes all around you',
   combo: [{ time: 0.22, range: 1.8, arcDeg: 140, damage: 1, hit: 'slash' }, { time: 0.22, range: 1.8, arcDeg: 140, damage: 1, hit: 'slash' }, { time: 0.45, range: 2.2, arcDeg: 360, damage: 2, hit: 'slash', knock: 6 }],
-  buildMesh: (kit) => { const g = kit.group(); const a = cutlassMesh(kit, 0.65); a.rotation.z = 0.35; a.position.x = -0.12; const b = cutlassMesh(kit, 0.65); b.rotation.z = -0.35; b.position.x = 0.12; g.add(a, b); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const a = cutlassMesh(kit, 0.65); a.rotation.set(0,Math.PI,.35,'ZXY'); a.position.x = -0.12; const b = cutlassMesh(kit, 0.65); b.rotation.z = -0.35; b.position.x = 0.12; g.add(a, b); return g; } });
 export const rapier = W({ id: 'tide_rapier', label: 'Brass Rapier', kind: 'melee', tier: 1, tags: ['sword', 'fencing', 'pierce'], description: 'Quick thrusting blade with a long reach',
   combo: [{ time: 0.22, active: [0.04, 0.12], range: 2.3, arcDeg: 40, damage: 1, hit: 'pierce', lunge: 3 }, { time: 0.22, range: 2.3, arcDeg: 40, damage: 1, hit: 'pierce', lunge: 3 }, { time: 0.4, range: 2.8, arcDeg: 50, damage: 2, hit: 'pierce', lunge: 6 }],
   buildMesh: (kit) => { const F = T(kit); const g = kit.group(); g.add(kit.cyl(0.03, 0.03, 0.18, C.darkwood, 6)); const cup = kit.sphere(0.09, F.m('brass')); cup.scale.y = 0.6; cup.position.y = 0.12; g.add(cup); const bl = kit.cyl(0.015, 0.025, 1.0, 0xeef3f7, 5); bl.position.y = 0.2; g.add(bl); return g; } });
@@ -126,7 +126,7 @@ export const oar = W({ id: 'tide_oar', label: 'Bonk Oar', kind: 'melee', tier: 0
 
 export const corkPopper = W({ id: 'tide_cork_popper', label: 'Cork Popper', kind: 'ranged', tier: 0, tags: ['pistol', 'gun', 'shooter'], description: 'Flintlock-style pistol that pops bouncy corks',
   projectile: 'tide_cork', fireRate: 3.5, ammo: 30, sfx: 'shoot',
-  buildMesh: (kit) => { const F = T(kit); const g = kit.group(); const b = cannonBarrel(kit, 0.45, 0.06); b.position.y = 0.2; g.add(b); const grip = F.panel(0.1, 0.25, 0.12, C.darkwood, 0.03); grip.position.set(0, 0, -0.05); grip.rotation.x = -0.4; g.add(grip); return g; } });
+  buildMesh: (kit) => { const F = T(kit); const g = kit.group(); const b = cannonBarrel(kit, 0.45, 0.06); b.position.y = 0.2; g.add(b); const grip = F.panel(0.1, 0.25, 0.12, C.darkwood, 0.03); grip.position.set(0, 0, -0.058); grip.rotation.x = .31; g.add(grip); return g; } });
 export const twinPoppers = W({ id: 'tide_twin_poppers', label: 'Twin Poppers', kind: 'ranged', tier: 2, tags: ['pistol', 'dual'], description: 'Two cork pistols, rapid fire',
   projectile: 'tide_cork', fireRate: 7, auto: true, spread: 6, ammo: 60,
   buildMesh: (kit) => { const g = kit.group(); for (const sx of [-1, 1]) { const b = cannonBarrel(kit, 0.4, 0.06); b.position.set(sx * 0.12, 0.2, 0); g.add(b); } return g; } });
