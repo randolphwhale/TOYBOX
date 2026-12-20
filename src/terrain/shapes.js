@@ -356,7 +356,9 @@ function shapeGeometry(kit, s, part, sc) {
     case 'cross': case 'tee': case 'ell': {
       const rects = platformRects(s); const pos = [];
       for (const [cx, cz, rw, rd] of rects) { const g0 = roundedBoxGeo(kit, rw, h, rd, 0.08, sc); const g = g0.index ? g0.toNonIndexed() : g0; g.translate(cx, 0, cz); pos.push(...g.attributes.position.array); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return { geo: g, top: h };
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.userData.worldBevel = true; // both arms came from roundedBoxGeo
+      g.computeVertexNormals(); return { geo: g, top: h };
     }
     default: return null;
   }

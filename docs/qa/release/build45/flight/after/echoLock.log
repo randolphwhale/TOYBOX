@@ -1,4 +1,4 @@
-{"name":"the-echo-lock.level.toybox","hash":"ws1t5r","count":51}
+{"name":"the-echo-lock.level.toybox","hash":"o3owmm","count":51}
 {"name":"hold 20Hz","start":true,"second":true,"at":-1.08,"both":true,"echo":1,"open":true,"goal":true,"coins":9,"z":10.685,"seconds":5.8,"ok":true}
 {"name":"bypass 20Hz","start":true,"second":true,"at":-1.08,"both":false,"echo":0,"open":false,"goal":false,"coins":6,"z":4.8299,"seconds":8.35,"ok":true}
 {"name":"hold 30Hz","start":true,"second":true,"at":-1.0791667,"both":true,"echo":1,"open":true,"goal":true,"coins":9,"z":10.5375,"seconds":5.8,"ok":true}
