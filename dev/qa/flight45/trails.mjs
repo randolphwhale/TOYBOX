@@ -1,5 +1,6 @@
 // World-space trail head must coincide with the actual hand/body after pose.
-// Check the previous point too, to catch history rebased onto the wrong frame.
+// Check all visible launch samples at 1/60 s intervals. Weapon arcs
+// follow individual animation samples, including at high refresh rates.
 import {V,M,ups,run,part,tick,round,suite,room} from './common.mjs';
 import {checkDestination,placeGroup} from '../../../src/kits/view/laneReturn.js';
 const cases=[],Y=new V(0,1,0);
@@ -27,23 +28,35 @@ for(const direction in ups)cases.push(['sword and launch '+direction,()=>{
    }else previous=null;
   }
   w.gravity.run(p,()=>p.launch(new V(0,6,19),{lockMs:500}));
-  previous=null;
-  for(let i=0;i<18;i++){
-   tick(w);
+  const history=[];
+  // Include the full 13/60 s ribbon and a refresh rate change mid-flight.
+  let time=0;
+  for(let i=0;i<30;i++){
+   const hz=i<18 ? 120 : 60;
+   tick(w,1,hz);time+=1/hz;
    const tr=model.trail;
    if(tr.visible){
     tr.updateWorldMatrix(true,false);
     const target=p.pos.clone().addScaledVector(up,.75);
     flight=Math.max(flight,head(tr,0).distanceTo(target));
-    if(previous)flight=Math.max(flight,head(tr,1).distanceTo(previous));
-    previous=target;m++;
+    history.push({time,target});
+    for(let k=1;k<tr.geometry.attributes.position.count/2;k++){
+     const at=time-k/60;
+     let j=history.length-1;
+     while(j>0&&history[j].time>at+1e-8)--j;
+     const a=history[j],b=history[j+1];
+     const expected=a.target.clone();
+     if (b&&at>a.time)expected.lerp(b.target,(at-a.time)/(b.time-a.time));
+     flight=Math.max(flight,head(tr,k).distanceTo(expected));
+    }
+    m++;
    }
    const expected=p.pos.clone().addScaledVector(up,.025-p.pos.clone().sub(origin).dot(up));
    shadow=Math.max(shadow,sh.visible?sh.position.distanceTo(expected):99,
     Y.clone().applyQuaternion(sh.quaternion).distanceTo(up));
   }
   return {n,m,blade:round(blade),flight:round(flight),shadow:round(shadow),
-   ok:n>2&&m>=16&&Math.max(blade,flight,shadow)<1e-4};
+   ok:n>2&&m>=28&&Math.max(blade,flight,shadow)<1e-4};
  });
 }]);
 cases.push(['swing across gravity and lane blend',()=>{
