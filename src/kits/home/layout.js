@@ -191,7 +191,9 @@ export function solve(z,f,cx,cz,yaw=0,opts={}){
   return result('',records);
 }
 export function currentBounds(z){
-  return JSON.stringify([z.W,z.D,z.H,z.cut,z.fence,...(z.openings||[]).map(q=>[q.side,+q.at.toFixed(3),q.half,q.swing])]);
+  const doors=(z.openings||[]).map(q=>[q.side,+q.at.toFixed(3),q.half,q.swing]);
+  const windows=(z.windows||[]).map(q=>['pane',q.side,+q.at.toFixed(3),q.half,+q.bottom.toFixed(3),+q.top.toFixed(3)]);
+  return JSON.stringify([z.W,z.D,z.H,z.cut,z.fence,...doors,...windows]);
 }
 export function displaced(z){
   const data=z.data();
