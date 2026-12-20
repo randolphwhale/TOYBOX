@@ -62,6 +62,7 @@ import { crushPlayer } from '../systems/hazards.js';
 import { T0, FEEL_PRESETS, applyCustomFeel, derive } from './player/tuning.js';
 import { AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
+import { planOver, advanceOver } from './player/climbOver.js';
 import { ClimbMixin } from './player/climb.js';
 import { SwimMixin } from './player/swim.js';
 import { SuitMixin } from './player/suits.js';
@@ -659,7 +660,7 @@ export class PlayerController {
 
   _handleAction(input, t) {
     const st = this.state;
-    if (CLIMB_STATES.has(st)) return; // the grip controller owns Let go
+    if (CLIMB_STATES.has(st) || st === 'ledge') return; // the grip controller owns Let go
     // 1. mount a nearby vehicle
     if (this.mountCooldown <= 0 && st !== 'pound') {
       let best = null, bd = 1.8 * this.scale + 0.2;
@@ -1339,7 +1340,10 @@ export class PlayerController {
     }
     // grab
     const L = this.ledge; L.col = c; L.n.set(nx, 0, nz); L.y = top; L.towardT = 0;
-    this.pos.set(h.point.x + nx * (r + 0.02), top - t.ledgeHang * s, h.point.z + nz * (r + 0.02));
+    // Keep the contact point continuous. While hanging, settle into the
+    // grip. A quick vault can begin at the actual catch height immediately.
+    L.from.set(h.point.x + nx * (r + 0.02), top - t.ledgeHang * s, h.point.z + nz * (r + 0.02));
+    L.awayT = 0; L.vault = false; L.path = null;
     L.to.set(tx, top, tz);
     this.vel.set(0, 0, 0); this.airBase.set(0, 0, 0); this.yaw = Math.atan2(-nx, -nz);
     this.grounded = false; this.body.grounded = false; this.body.groundCollider = null; this._apiMoved = true;
@@ -1353,6 +1357,28 @@ export class PlayerController {
   _ledgeStep(dt, input, w, t) {
     const L = this.ledge, c = L.col;
     if (!c || !c.enabled || c.removed) { L.col = null; this.setState('fall'); return false; }
+    this._apiMoved = true; this.coyoteT = 1;
+    if (this.state === 'climb') {
+      const T=L.path;
+      if (!advanceOver(this,T,dt)) {
+        L.col=null; L.path=null; L.cd=t.ledgeCd; this.wallT=1;
+        this.vel.set(0,0,0); this.setState('fall'); return true;
+      }
+      if (c.angVel) this.yaw+=c.angVel*dt;
+      if (T.f>=1-1e-6) {
+        L.col=null; L.path=null;
+        this.grounded=this.body.grounded=true;
+        this.groundCollider=this.body.groundCollider=c;
+        this.coyoteT=0; this.sinceLand=0; this.chain=0;
+        const speed=L.vault ? t.vaultExit : 0;
+        this.vel.set(Math.sin(this.yaw)*speed,0,Math.cos(this.yaw)*speed);
+        this.setState(L.vault ? 'run' : 'idle'); L.vault=false;
+        this.model?.squash?.(.94);
+        this._dust(3,1);
+      }
+      return true;
+    }
+    this.vel.set(0,0,0);
     // ride a moving ledge
     if (c.vel && (c.vel.x || c.vel.y || c.vel.z)) { this.pos.addScaledVector(c.vel, dt); L.to.addScaledVector(c.vel, dt); L.from.addScaledVector(c.vel, dt); L.y += c.vel.y * dt; }
     if (c.angVel) { // rotating ledge: swing around its pivot
@@ -1360,40 +1386,29 @@ export class PlayerController {
       for (const v of [this.pos, L.to, L.from]) { const rx = v.x - px, rz = v.z - pz; v.x = px + rx * cs + rz * sn; v.z = pz - rx * sn + rz * cs; }
       const nx0 = L.n.x; L.n.x = nx0 * cs + L.n.z * sn; L.n.z = -nx0 * sn + L.n.z * cs;
     }
-    this.vel.set(0, 0, 0); this._apiMoved = true; this.coyoteT = 1;
-    if (this.state === 'climb') {
-      const k = Math.min(1, this.stateTime / (L.vault ? t.vaultTime : t.climbTime));
-      const ky = Math.min(1, k / 0.6), kx = Math.max(0, (k - 0.35) / 0.65);
-      const e = (u) => u * u * (3 - 2 * u);
-      this.pos.set(L.from.x + (L.to.x - L.from.x) * e(kx), L.from.y + (L.to.y - L.from.y) * e(ky), L.from.z + (L.to.z - L.from.z) * e(kx));
-      if (k >= 1) {
-        this.pos.copy(L.to); L.col = null;
-        this.grounded = true; this.body.grounded = true; this.body.groundCollider = c; this.groundCollider = c;
-        this.coyoteT = 0; this.sinceLand = 0; this.chain = 0;
-        if (L.vault) { const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); this.vel.set(fx * t.vaultExit, 0, fz * t.vaultExit); this.setState('run'); L.vault = false; }
-        else this.setState('idle');
-        this.model?.squash?.(0.85);
-        this._dust(3, 1);
-        return true;
-      }
-      return true;
-    }
     const nx = L.n.x, nz = L.n.z, toward = w.mag > 0.25 ? -(w.x * nx + w.z * nz) : 0;
     L.towardT = toward > 0.5 ? L.towardT + dt : 0; L.awayT = toward < -0.5 ? (L.awayT || 0) + dt : 0;
     const drop = (vx, vz) => { L.col = null; this.ledge.cd = t.ledgeCd; this.vel.set(vx, 0, vz); this.setState('fall'); this.wallT = 1; };
+    if (input.dropGrip || input.action?.pressed || input.crouch?.pressed || L.awayT>.15) {
+      const push=L.awayT>0 ? 2 : .5;
+      this.bufferT=0; drop(nx*push,nz*push); return true;
+    }
     if (this.bufferT > 0 && toward < -0.5) { // wall jump off the ledge
       this.wallN.set(nx, 0, nz); L.col = null; this.ledge.cd = t.ledgeCd; this._wallJump(t); return true;
     }
-    // V1-03 ledge vault: jump or toward held at the grab (or within vaultWindow) = fast 11 f vault that exits running
+    // Jump or toward held at the grab still gives a faster running exit.
     const vault = this.stateTime <= t.vaultWindow && (this.bufferT > 0 || input.jump?.held || toward > 0.5);
     if (vault || this.bufferT > 0 || L.towardT > 0.25) { // climb up
-      this.bufferT = 0; L.from.copy(this.pos); L.vault = vault;
+      this.bufferT=0;
+      L.path=planOver(this,{kind:'ledge',collider:c},this.pos,L.to,c,t,false,vault);
+      if (!L.path) { L.towardT=0; return true; } // headroom lost after the grab
+      L.vault=vault;
       this.setState('climb'); this._move_(vault ? 'ledgeVault' : 'ledgeClimb');
       this._audio('jump', { pitch: 1.25, volume: 0.5 });
       this.model?.squash?.(1.15);
       return true;
     }
-    if (input.crouch?.pressed || L.awayT > 0.15) { drop(nx * (L.awayT > 0 ? 2 : 0.5), nz * (L.awayT > 0 ? 2 : 0.5)); return true; }
+    this.pos.lerp(L.from, Math.min(1,dt/Math.max(dt,.09-this.stateTime+dt)));
     // shimmy along the ledge (sideways input), staying on it
     if (w.mag > 0.25) {
       const sx = -nz, sz = nx, side = w.x * sx + w.z * sz;
@@ -1402,7 +1417,7 @@ export class PlayerController {
         const fx = px - nx * (this.radius + 0.25), fz = pz - nz * (this.radius + 0.25);
         const tp = c.contains(fx, fz) ? c.worldTop(fx, fz) : -Infinity;
         let blk = null; try { blk = this.ctx.world.raycast(_lo.set(this.pos.x, this.pos.y + 0.8 * this.scale, this.pos.z), _lr.set(sx * Math.sign(side), 0, sz * Math.sign(side)), this.radius + Math.abs(step) + 0.02, MASK.SOLID); } catch (e) { blk = null; }
-        if (!blk && Math.abs(tp - L.y) < 0.12) { this.pos.x = px; this.pos.z = pz; L.to.x += sx * step; L.to.z += sz * step; }
+        if (!blk && Math.abs(tp - L.y) < 0.12) { this.pos.x = px; this.pos.z = pz; L.from.x += sx * step; L.from.z += sz * step; L.to.x += sx * step; L.to.z += sz * step; }
       }
     }
     this.yaw = Math.atan2(-nx, -nz);

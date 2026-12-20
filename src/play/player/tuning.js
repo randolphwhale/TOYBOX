@@ -46,8 +46,8 @@ export const T0 = {
   wallGrace: 10 * F,        // kick still accepted 10 f after the last wall contact (was 7 f)
   wallStick: 6 * F,         // wall slide holds 6 f after the input stops pushing into the wall (was 0)
   gripTime: 1.0,            // 'grip' walls: no sliding for 60 f, then normal
-  ledgeLo: 1.3, ledgeHi: 1.8, ledgeHang: 1.45, climbTime: 0.3, ledgeCd: 0.35, edgePull: 2.6, pipeLipSlope: 2.1,
-  vaultTime: 11 * F, vaultWindow: 6 * F, vaultExit: 4, shimmySpeed: 2.6,
+  ledgeLo: 1.3, ledgeHi: 1.8, ledgeHang: 1.45, climbTime: 27 * F, ledgeCd: 0.35, edgePull: 2.6, pipeLipSlope: 2.1,
+  vaultTime: 20 * F, vaultWindow: 6 * F, vaultExit: 4, shimmySpeed: 2.6,
   stompBounce: 11, stompBounceHeld: 16,
   // ---- climbing (src/play/player/climb.js) ----
   climbCatchMax: 14, climbCooldown: 18 * F, climbSnap: 4 * F,

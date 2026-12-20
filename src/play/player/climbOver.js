@@ -32,14 +32,16 @@ function sample(T, f, out) {
 // Call from either end with the two *actual* poses. Refuse low ceilings,
 // intervening rails, and the far side of a solid face before committing.
 export function planOver(pl, C, low, high, deck, t, down=false, jump=false) {
-  const pole = C.kind === 'pole', rise = high.y-low.y, s = pl.scale;
+  const pole = C.kind === 'pole', ledge = C.kind === 'ledge', rise = high.y-low.y, s = pl.scale;
   if (rise < .05*s || !deck || Math.hypot(high.x-low.x,high.z-low.z)>2.35*s) return null;
-  const duration = (pole ? t.poleOverTime : t.climbOverTime) * (jump ? .87 : 1) * clamp(rise/(1.55*s),.88,1.3);
+  const duration = ledge
+    ? (jump ? t.vaultTime : t.climbTime)*clamp(rise/(t.ledgeHang*s),.96,1.28)
+    : (pole ? t.poleOverTime : t.climbOverTime) * (jump ? .87 : 1) * clamp(rise/(1.55*s),.88,1.3);
   const T = {
     low:pin(C.collider, low), high:pin(deck, high), pole, down, duration, f:down ? 1 : 0,
     startSlope:clamp((down ? 0 : pl.vel.y)*duration*.625/rise,0,1),
-    arc:(jump ? .18 : pole ? .085 : .075)*s, inset:pole ? .58 : .535,
-    yaw:pl.yaw, jump, scale:s, oldDistance:low.distanceTo(high)
+    arc:(ledge ? .055 : jump ? .18 : pole ? .085 : .075)*s, inset:pole ? .58 : .535,
+    jump, scale:s, oldDistance:low.distanceTo(high)
   };
   for (let i=0; i<=16; ++i) {
     sample(T,i/16,point);
@@ -54,23 +56,26 @@ export function beginOver(pl, C, T) {
   pl.setState('climbUp');
   pl._audio(T.jump ? 'jump' : 'kick', {pitch:T.down ? .95 : 1.28,volume:T.jump ? .46 : .24});
 }
-export function stepOver(pl, C, dt, input, w, t) {
-  const T=C.top;
-  if (!T || !read(T.low) || !read(T.high) || Math.abs(T.low.pos.distanceTo(T.high.pos)-T.oldDistance) > .65*T.scale)
-    return pl._letGo(0);
-  if (T.pole && !T.down && pl.bufferT>0 && pl.moveEnabled('climbLeap')) T.jumpPending=true;
-  if (T.down && T.pole && C.collider.angVel) C.theta += C.collider.angVel*dt;
+export function advanceOver(pl,T,dt) {
+  if (!T || !read(T.low) || !read(T.high) || Math.abs(T.low.pos.distanceTo(T.high.pos)-T.oldDistance)>.65*T.scale)
+    return false;
   T.f=clamp(T.f+(T.down ? -1 : 1)*dt/T.duration,0,1);
   const target=sample(T,T.f,point);
   // Movers can remove a platform or close a passage after the initial
   // clearance check. Return physics at the last free position.
   if (target.distanceToSquared(pl.pos)>(.38*T.scale+dt*18)**2 || !pl._standRoom(target.x,target.y,target.z))
-    return pl._letGo(0);
+    return false;
   pl.vel.subVectors(target,pl.pos).multiplyScalar(1/dt);
   pl.pos.copy(target);
+  return true;
+}
+export function stepOver(pl, C, dt, input, w, t) {
+  const T=C.top;
+  if (!advanceOver(pl,T,dt)) return pl._letGo(0);
+  if (T.pole && !T.down && pl.bufferT>0 && pl.moveEnabled('climbLeap')) T.jumpPending=true;
   const c=C.collider;
   if (T.pole) {
-    if (!T.down && c.angVel) C.theta += c.angVel*dt;
+    if (c.angVel) C.theta += c.angVel*dt;
     C.normal.set(Math.sin(C.theta),0,Math.cos(C.theta));
   } else {
     c.dirToWorld(0,C.side,dir);

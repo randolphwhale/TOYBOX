@@ -76,6 +76,13 @@ export class Hints {
       else rows.push(['ride', 'mount', `${G('crouch', 'vehicle')} ${Number.isFinite(m.stamina) ? 'gallop' : 'crouch'}${DOT}${G('jump', 'vehicle')} jump${m.usesAttack ? `${DOT}${G('attack', 'vehicle')} ${glyphText(m.rec?.abilityLabel || 'ability')}` : ''}${DOT}${G('action', 'vehicle')} hop off`]);
       return rows;
     }
+    if (p.state==='ledge') {
+      const hints=[['jump','pull up'],['action','let go'],['crouch','drop']];
+      const html=hints.filter(([a])=>bound(a,'climb') && (a!=='jump' || p.moveEnabled?.('jump')!==false))
+        .map(([a,label])=>G(a,'climb')+' '+label).join(DOT);
+      if (html) rows.push(['','ledge',html]);
+      return rows;
+    }
     if (p.isClimbing) {
       const C=p.climb, k=C?.kind || '', bars=/bar|grate|ceiling|hang/.test(k);
       const perch=p.state==='polePerch', over=p.state==='climbUp';

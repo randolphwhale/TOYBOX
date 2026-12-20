@@ -522,7 +522,9 @@ export class PlayerModel {
     if(surface&&this._stepSurface===surface)dyv=0;
     this._stepSurface=surface;
     if(p.mounted)this.visOffY=0;
-    const smoothable = (!p.mounted && p.grounded && this._lastG) || p.state === 'ledge' || p.state === 'climb';
+    // Pull-ups have their own continuous path. Treating the rise as a
+    // sequence of stair steps left the model lagging behind the hands.
+    const smoothable = !p.mounted && p.grounded && this._lastG;
     if (smoothable && Math.abs(dyv) > 0.03 && Math.abs(dyv) < 0.6 && !(p.body?.platformVel && Math.abs(p.body.platformVel.y) > 0.5)) this.visOffY = clamp((this.visOffY || 0) - dyv, -0.5, 0.5);
     this._lastG = p.grounded;
     this.visOffY = (this.visOffY || 0) * Math.exp(-dt / 0.045);
@@ -633,11 +635,6 @@ export class PlayerModel {
         const sw = Math.sin(t * 3.2) * 0.12;
         T.armLX = T.armRX = -2.95; T.armLZ = -0.32; T.armRZ = 0.32; T.bodyY = -0.05; T.torsoX = -0.12; T.headX = -0.35;
         T.legLX = 0.25 + sw; T.legRX = -0.1 - sw; T.legLZ = -0.08; T.legRZ = 0.08; T.capeX = 0.15; T.mouth = 0.25; break;
-      }
-      case 'climb': { // pull up then step over the lip
-        const f = clamp(s / 0.3, 0, 1);
-        T.armLX = T.armRX = lerp(-2.9, -0.6, f); T.armLZ = -0.35; T.armRZ = 0.35; T.torsoX = lerp(-0.1, 0.7, f); T.headX = lerp(-0.3, 0.1, f);
-        T.legLX = lerp(0.2, -1.6, f); T.legRX = lerp(-0.1, -0.5, f); T.bodyY = -0.1 * f; T.mouth = 0.6; break;
       }
       case 'slopeslide': T.torsoX = -0.35; T.bodyY = -0.15; T.legLX = -0.9; T.legRX = -0.6; T.armLZ = -1.0; T.armRZ = 1.0; T.armLX = T.armRX = -0.8 + flail * 0.15; T.mouth = 0.7; break;
       case 'glide': T.flipX = 1.0; T.armLZ = -1.45; T.armRZ = 1.45; T.armLX = T.armRX = -0.3; T.legLX = 0.25; T.legRX = 0.4; T.headX = -0.9; T.capeX = 0.45 + Math.sin(t * 14) * 0.05; break;
@@ -755,17 +752,17 @@ export class PlayerModel {
         T.headX = -0.3; T.capeX = 0.6 + clamp(Math.abs(om) * 0.2, 0, 0.8); T.mouth = Math.abs(om) > 2 ? 0.8 : 0.3;
         this.direct = { flipX: -th }; break;
       }
-      case 'climbUp': {
+      case 'climb': case 'climbUp': {
         // Hands plant, the leading knee rises, then the arms release as
         // weight shifts over the rim. Reverse the pose to climb back down.
-        const top=p.climb?.top, f=top?.f ?? 0, pole=!!top?.pole;
+        const edge=st==='climb', top=edge ? p.ledge?.path : p.climb?.top, f=top?.f ?? 0, pole=!!top?.pole;
         const pull=easeIO(f/.63), plant=easeIO((f-.43)/.38), stand=easeIO((f-.7)/.3);
         const tuck=Math.sin(Math.PI*f), wide=pole ? -.4 : p.climb?.kind==='net' ? .48 : .24;
         T.armLX=lerp(lerp(pole?-2.2:-2.7,-.83,pull),-.2,plant);
         T.armRX=T.armLX-.33*tuck;
         T.armLZ=-lerp(wide,pole?1.35:.26,plant); T.armRZ=-T.armLZ;
-        T.legLX=lerp(-.9-1.05*tuck,pole?-1:0,stand);
-        T.legRX=lerp(lerp(-.72,.36,pull),pole?-1:0,plant);
+        T.legLX=lerp(lerp(edge?.18:-.9,-1,pull)-.94*tuck,pole?-1:0,stand);
+        T.legRX=lerp(lerp(edge?-.1:-.72,.36,pull),pole?-1:0,plant);
         T.legLZ=-.13*tuck; T.legRZ=.12*tuck;
         T.torsoX=.66*tuck+(pole?.3:0)*stand;
         T.headX=-.27*(1-stand); T.bodyY=-.12*tuck-(pole?.22:0)*stand;
@@ -782,7 +779,7 @@ export class PlayerModel {
     if (st === 'glide') T.wingFlap = 0.6;
     if (st === 'glide' && this.backRec?.tool === 'glider') { T.armRX = -2.9; T.armRZ = 0.1; T.flipX = 0.5; T.headX = -0.4; }
     if(p.suit)modePose(T,p,this);
-    if (!p.climb?.turn && st!=='climbUp') this._gearPose(dt, p);
+    if (!p.climb?.turn && st!=='climbUp' && st!=='climb') this._gearPose(dt, p);
   }
   _runPose(sp, dt) {
     const T = this.tgt;

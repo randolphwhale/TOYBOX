@@ -786,7 +786,7 @@ export class World {
     // Grip controls have priority over nearby actors, levers, pickups and gear.
     // Keep the press on a player-only view. Everyone else sees the consumed edge.
     let playerInput = this.input;
-    const grip = this.player?.isClimbing && this.player.climb;
+    const grip = this.player?.isClimbing ? this.player.climb : this.player?.state === 'ledge' && this.player.ledge;
     if (grip && !ctx.paused) {
       const dropGrip = consumePress(this.input, 'action');
       const turnNet = grip.kind === 'net' && consumePress(this.input, 'attack');
