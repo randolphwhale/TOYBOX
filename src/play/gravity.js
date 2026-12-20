@@ -263,7 +263,13 @@ export class Gravity{
   if(hit)hit.collider=hit.collider.original;
   return hit;
  }
- select(e,enemy=false,{keepFeet=false,spawn=false}={}){
+ // Rewinds can be requested inside a local step. Finish restoring scene
+ // vectors in the old frame before installing the checked destination.
+ arrive(e,sample){
+  if(this.inFrame)this.arrival={e,sample};
+  else this.select(e,false,{keepFeet:true,sample});
+ }
+ select(e,enemy=false,{keepFeet=false,spawn=false,sample=null}={}){
   const pos=e.pos,old=e.gravityFrame;
   const carry=!keepFeet&&old?.orbit&&!e.isProjectile&&supportMotion(e);
   // Transport the grounding frame with the material before applying the
@@ -272,7 +278,7 @@ export class Gravity{
   const probe=carry?{pos:carry.move(pos),height:e.height,body:e.body,
    gravityFrame:{field:old.field,orbit:old.orbit,q:carry.rotation.clone().multiply(old.q).normalize()},
    mounted:e.mounted&&{pos:carry.move(e.mounted.pos),body:e.mounted.body}}:e;
-  const {field:f,q,orbit}=this.sample(probe,enemy);
+  const {field:f,q,orbit}=sample||this.sample(probe,enemy);
   if(e===this.w.player&&e.state==='swim'&&(old?.q||id)!==q){
    // Unlike velocity, dash direction and the last wet exit probe are
    // retained in controller coordinates between steps.
@@ -731,6 +737,10 @@ export class Gravity{
    space.localize=null;space.api._refreshOwner=api._refreshOwner;
    if(burst)particles.burst=burst;
    ctx.world=api;ctx.spawn=spawn;w.gravityScale=scale;this.localVectors=null;this.inFrame=null;
+   if(this.arrival){
+    const {e,sample}=this.arrival;this.arrival=null;
+    this.arrive(e,sample);
+   }
   }
  }
  // Aim in the current simulation frame, even when the receiver stands

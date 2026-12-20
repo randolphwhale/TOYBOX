@@ -342,9 +342,19 @@ export function suitFxStep(m, p, dt) {
     tr.group.visible = !!buf && buf.length > 5;
     if (tr.group.visible) {
       const n = buf.length, pos = tr.line.geometry.attributes.position;
-      for (let i = 0; i < 64; i++) { const s = buf[Math.min(n - 1, Math.floor((i / 63) * (n - 1)))]; pos.setXYZ(i, s[0], s[1] + 0.9, s[2]); }
+      const dist = tr.line.geometry.attributes.lineDistance;
+      let length = 0;
+      for (let i = 0; i < 64; i++) {
+        const s = buf[Math.min(n - 1, Math.floor((i / 63) * (n - 1)))];
+        _v.set(0, .9, 0).applyQuaternion(s.q).add(s.pos);
+        pos.setXYZ(i, _v.x, _v.y, _v.z);
+        if (i) length += _v.distanceTo(_w);
+        dist.setX(i, length); _w.copy(_v);
+      }
+      dist.needsUpdate = true;
       pos.needsUpdate = true; tr.line.geometry.computeBoundingSphere();
-      const g0 = buf[0]; tr.ghost.position.set(g0[0], g0[1], g0[2]); tr.ghost.rotation.y = g0[6];
+      const g0 = buf[0]; tr.ghost.position.copy(g0.pos);
+      tr.ghost.quaternion.setFromAxisAngle(_up, g0.yaw).premultiply(g0.q);
       tr.ghostMat.opacity = p.suit.data.cd > 0 ? 0.12 : 0.35 + Math.sin(m.time * 6) * 0.08;
     }
   }
@@ -371,6 +381,7 @@ export function buildSuitFx(m, B, id) {
   if (id === 'ticktock') {
     const group = new THREE.Group(); group.name = 'ttTrail';
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(64 * 3), 3));
+    lg.setAttribute('lineDistance', new THREE.BufferAttribute(new Float32Array(64), 1));
     const line = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: 0x4ad9c8, dashSize: 0.3, gapSize: 0.2, transparent: true, opacity: 0.8 })); line.frustumCulled = false; group.add(line);
     const ghostMat = new THREE.MeshBasicMaterial({ color: 0x7ff2e2, transparent: true, opacity: 0.35, depthWrite: false });
     const ghost = new THREE.Group(); const gb = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.7, 4, 10), ghostMat); gb.position.y = 0.75; ghost.add(gb); const gh = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 8), ghostMat); gh.position.y = 1.5; ghost.add(gh); group.add(ghost);

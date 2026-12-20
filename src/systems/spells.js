@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { getSpell, allSpells } from './api.js';
 import { MASK } from '../core/constants.js';
+import { remember, returnTo } from '../play/rewind.js';
 
 export function spellPickupMesh(rec, kit, part) {
   const face=part?.props?.revealCard, secret=face==='mystery', meta=spellMeta(rec), col = secret?0x483679:SCHOOLS[meta.school]?.color ?? 0x9b6bff;
@@ -391,7 +392,11 @@ export const RIDERS = {
   bounce3: { label: 'Bouncing cookie', desc: 'bounces on twice more along your facing', post(S, ctx, p, aim) { const f = fwdOf(p), o = aimPoint(ctx, p, aim, 30); for (let i = 1; i <= 2; i++) S.effect({ dur: 0.9 + i * 0.5, end() { const q = o.clone().addScaledVector(f, i * 4); try { ctx.combat?.explode?.(q, 2.5, { kind: 'blunt', damage: 1.5, owner: p }); } catch (e) {} } }); } },
   glowShot: { label: 'Sun stains', desc: 'leaves glow pools where the bolts land', tag: { _cbSurface: 'glow' } },
   decoy: { label: 'Afterimage', desc: 'leaves a decoy that enemies chase', pre(S, ctx, p) { S._preDecoy = p.pos.clone(); return false; }, post(S, ctx) { if (S._preDecoy) { try { ctx.spawn?.('cb_decoy', { pos: S._preDecoy, props: { life: 5 } }); } catch (e) {} } } },
-  rewind: { label: 'Rewind', desc: 'returns you to where you were 3 s ago', pre(S, ctx, p) { const h = S._hist; if (!h?.length) return false; const q = h[0]; if (q.pos.distanceTo(p.pos) < 0.5) return false; pfx(ctx, 'ring', p.pos.clone().setY(p.pos.y + 1), { color: 0xe0c070, size: 1.5 }); if (typeof p.teleport === 'function') p.teleport(q.pos.clone(), q.yaw); else p.pos.copy(q.pos); if (p.vel) p.vel.set(0, 0, 0); psfx(ctx, 'warp', { pos: p.pos }); h.length = 0; return true; } },
+  rewind: { label: 'Rewind', desc: 'returns you to where you were 3 s ago', pre(S, ctx, p) {
+    if (!returnTo(p, S._hist?.[0], { minDistance: .5,
+      leaving: () => pfx(ctx, 'ring', p.pos.clone().setY(p.pos.y + 1), { color: 0xe0c070, size: 1.5 }) })) return false;
+    psfx(ctx, 'warp', { pos: p.pos }); S._hist.length = 0; return true;
+  } },
   blindCloud: { label: 'Sawdust cloud', desc: 'dazzles every foe near where you started', pre(S, ctx, p) { S._preCloud = p.pos.clone(); return false; }, post(S, ctx) { const q = S._preCloud; if (!q) return; pfx(ctx, 'smoke', q.clone().setY(q.y + 0.6), { count: 16, color: 0xe8d8a8, size: 1.2 }); for (const x of foesNear(ctx, q, 3.5)) ctx.elements?.setStatus?.(x, 'dazzled', 3); } },
   glowPool: { label: 'Silver pool', desc: 'leaves a glow pool that reveals and dazzles', post(S, ctx, p) { ctx.elements?.surface?.(p.pos, 3, 'glow', 8); } },
   toAim: { label: 'Point blink', desc: 'goes straight to the aim point if you can see it', pre(S, ctx, p, aim) { if (!aim?.point || aim.point.distanceTo(p.pos) > 14) return false; return !!spellTeleport(ctx, p, aim.point, { color: 0xc58cff }); } },
@@ -621,7 +626,7 @@ function installDeck(S, ctx, fxList) {
     if (cp && S.overcastOn) cp.pressed = saved;
     if (castPressed && !(p?.mounted && !p.mounted.allowLoadout)) S.cast(S.selected);
     // rewind history (3 s)
-    if (p?.pos && !p.dead && (histT -= dt) <= 1e-8) { histT += 0.1; if (p.grounded !== false) { S._hist.push({ pos: p.pos.clone(), yaw: p.yaw }); if (S._hist.length > 30) S._hist.shift(); } }
+    if (p?.pos && !p.dead && (histT -= dt) <= 1e-8) { histT += 0.1; if (p.grounded !== false) { S._hist.push(remember(p)); if (S._hist.length > 30) S._hist.shift(); } }
     // Ember resonance: burning foes near you drop mana motes
     if ((moteT -= dt) <= 0) { moteT = 1; if (p && S.resonance('ember')) { const n = foesNear(ctx, p.pos, 14).filter((x) => x._es?.burn > 0).length; if (n) { S.addMana(2 * n); pfx(ctx, 'sparkle', p.pos.clone().setY(p.pos.y + 1.4), { count: n, color: 0x9a6ad8 }); } }
       if (p && S.resonance('rime')) for (const x of foesNear(ctx, p.pos, 20)) if (x.frozenT > 0 && (!x._cbRime || x._cbRime<=now())) { x.frozenT *= 2; x._cbRime=now()+x.frozenT; } }
