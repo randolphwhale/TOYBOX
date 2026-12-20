@@ -1,0 +1,23 @@
+PASS down stationary {"samples":63,"pulls":4,"rebuilds":0,"travel":0,"drift":0,"lo":-0.003,"hi":0.0078}
+PASS down translating {"samples":63,"pulls":4,"rebuilds":0,"travel":0.575,"drift":0,"lo":-0.003,"hi":0.0078}
+FAIL down rotating landing {"n":189,"samples":43,"pulls":0,"rebuilds":0,"travel":0,"drift":0.07360705288641789,"lo":-0.028038113096727768,"hi":0.11247372203719148,"local":[0.25200686212664675,0,0.3570873009507381]}
+PASS down yaw {"samples":63,"pulls":4,"rebuilds":0,"travel":0.222,"drift":0,"lo":-0.003,"hi":0.0079}
+PASS up stationary {"samples":63,"pulls":4,"rebuilds":0,"travel":0,"drift":0,"lo":-0.003,"hi":0.0078}
+PASS up translating {"samples":63,"pulls":4,"rebuilds":33,"travel":0.575,"drift":0,"lo":-0.003,"hi":0.0078}
+FAIL up rotating landing {"n":189,"samples":43,"pulls":0,"rebuilds":42,"travel":0,"drift":0.07360705288641789,"lo":-0.028038113096727768,"hi":0.11247372203719148,"local":[0.25200686212664675,0,0.3570873009507381]}
+PASS left stationary {"samples":63,"pulls":4,"rebuilds":0,"travel":0,"drift":0,"lo":-0.003,"hi":0.0078}
+PASS left translating {"samples":63,"pulls":4,"rebuilds":33,"travel":0.575,"drift":0,"lo":-0.003,"hi":0.0078}
+FAIL left rotating shimmy controls {"n":135,"samples":43,"pulls":0,"rebuilds":42,"travel":0,"drift":0.6430268651288658,"lo":-0.0030341029268661224,"hi":0.6377717162954709,"local":[-0.43999999999998707,1.8499999999999956,0.58]}
+PASS right stationary {"samples":63,"pulls":4,"rebuilds":0,"travel":0,"drift":0,"lo":-0.003,"hi":0.0078}
+PASS right translating {"samples":63,"pulls":4,"rebuilds":33,"travel":0.575,"drift":0,"lo":-0.003,"hi":0.0078}
+FAIL right rotating Expected values to be strictly equal:
+
+'fall' !== 'ledge'
+ {"n":98,"samples":5,"pulls":0,"rebuilds":4,"travel":0,"drift":0.05874902823744854,"lo":-0.0030341029268661224,"hi":0.02180349439828877,"local":[0.049999999999988276,1.8499999999999908,0.58]}
+PASS front stationary {"samples":64,"pulls":4,"rebuilds":0,"travel":0,"drift":0,"lo":-0.003,"hi":0.0078}
+PASS front translating {"samples":64,"pulls":4,"rebuilds":34,"travel":0.599,"drift":0,"lo":-0.003,"hi":0.0078}
+FAIL front rotating landing {"n":189,"samples":62,"pulls":2,"rebuilds":60,"travel":0,"drift":0.07505640562274146,"lo":-0.03546678966994343,"hi":0.11760216575211808,"local":[0.2863634462541797,-5.162537064506978e-15,0.47120198562256455]}
+PASS back stationary {"samples":62,"pulls":4,"rebuilds":0,"travel":0,"drift":0,"lo":-0.003,"hi":0.0078}
+PASS back translating {"samples":62,"pulls":4,"rebuilds":32,"travel":0.55,"drift":0,"lo":-0.003,"hi":0.0078}
+FAIL back rotating landing {"n":189,"samples":40,"pulls":0,"rebuilds":39,"travel":0,"drift":0.07406694586284512,"lo":-0.02635499558486165,"hi":0.10749818795757188,"local":[0.16187391096686274,5.551115123125783e-15,0.26314756353050867]}
+Rim contact 13 passed 6 failed
