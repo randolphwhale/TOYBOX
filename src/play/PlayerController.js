@@ -170,6 +170,7 @@ export class PlayerController {
   get isDiving() { return this.state === 'dive' || this.state === 'slide' || this.state === 'roll' || (this.state === 'swim' && !!this._dash); }
   get isSwimming() { return this.state === 'swim'; }
   get isClimbing() { return CLIMB_STATES.has(this.state); }
+  get onHandhold() { return this.isClimbing || this.state==='ledge' || this.state==='climb'; }
   get isSpinning() { return this.state === 'spin' || (this.state === 'airspin' && this.stateTime < this._t.airSpinTime); }
   get stateClass() { return stateClassOf(this); }
   // maker toggles / knacks (feel.md section 10): unknown names default to on
@@ -198,7 +199,17 @@ export class PlayerController {
   _burst(kind, pos, opts) { try { this.ctx.particles?.burst?.(kind, pos || this.pos, opts || {}); } catch (e) {} }
   _emit(name, ...a) { try { this.ctx.events?.emit?.(name, ...a); } catch (e) {} }
   _shake(a, ms) { try { this.ctx.camera?.shake?.(a, ms); } catch (e) {} }
-  setState(s) { if (s === this.state) return; if (s !== 'launched' && s !== 'fall') this._launchFlight = false; this.prevState = this.state; this.state = s; this.stateTime = 0; this.model?.onState?.(s, this.prevState); }
+  setState(s) {
+    if (s === this.state) return;
+    if (s !== 'launched' && s !== 'fall') this._launchFlight = false;
+    // External launches, hits and support removal can all interrupt a
+    // pull-up. Discard both surface pins before the next gravity change.
+    if ((this.state==='ledge' || this.state==='climb') && s!=='climb' && s!=='ledge') {
+      this.ledge.col = null; this.ledge.path = null;
+    }
+    this.prevState = this.state; this.state = s; this.stateTime = 0;
+    this.model?.onState?.(s, this.prevState);
+  }
   setScale(s) {
     this.scale = s; this.radius = TUNING.radius * s; this.height = TUNING.height * s;
     this.body.radius = this.radius; this.body.height = this.lowered ? Math.min(this.height, this._t.lowHeight * s) : this.height; this.body.stepHeight = TUNING.stepHeight * Math.max(1, s * 0.9);
@@ -641,7 +652,7 @@ export class PlayerController {
         if (tl > 0.12) { w.x = tx / tl; w.z = tz / tl; w.mag *= tl; } // (head-on: keep it, the push still turns us to face the wall)
       }
     }
-    if (this.ctx.camera?.lane && !CLIMB_STATES.has(this.state) && this.state !== 'ledge' && this.state !== 'climb') this._laneHold(dt);
+    if (this.ctx.camera?.lane && !this.onHandhold) this._laneHold(dt);
     if (this.ledge.cd > 0) this.ledge.cd -= dt;
     if (this.state === 'ledge' || this.state === 'climb') { if (this._ledgeStep(dt, input, w, t)) { this.ext.set(0, 0, 0); return; } }
     // climbing (ladder / net / pole / bars / rope): the state owns the position, no collision move
@@ -1388,11 +1399,14 @@ export class PlayerController {
     const nx = L.n.x, nz = L.n.z, toward = w.mag > 0.25 ? -(w.x * nx + w.z * nz) : 0;
     L.towardT = toward > 0.5 ? L.towardT + dt : 0; L.awayT = toward < -0.5 ? (L.awayT || 0) + dt : 0;
     const drop = (vx, vz) => { L.col = null; this.ledge.cd = t.ledgeCd; this.vel.set(vx, 0, vz); this.setState('fall'); this.wallT = 1; };
-    if (input.dropGrip || input.action?.pressed || input.crouch?.pressed || L.awayT>.15) {
+    // An explicit release wins. A jump on the final frame of holding
+    // away still gets a wall kick when the maker allows it.
+    const kick = this.bufferT>0 && toward<-.5 && this.moveEnabled('wallKick');
+    if (input.dropGrip || input.action?.pressed || input.crouch?.pressed || (L.awayT>.15 && !kick)) {
       const push=L.awayT>0 ? 2 : .5;
       this.bufferT=0; drop(nx*push,nz*push); return true;
     }
-    if (this.bufferT > 0 && toward < -0.5) { // wall jump off the ledge
+    if (kick) {
       this.wallN.set(nx, 0, nz); L.col = null; this.ledge.cd = t.ledgeCd; this._wallJump(t); return true;
     }
     // Jump or toward held at the grab still gives a faster running exit.

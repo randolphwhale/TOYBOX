@@ -38,6 +38,11 @@ try{
     }
    };
    advance(30);
+   // The tower and pole exercise the short strip. In the free net test
+   // explicitly extend the opening card to sample it on a slow renderer.
+   if(level.name==='Net turn'){
+    app.hud.controlsUntil=performance.now()/1000+600;app.hud.controls.classList.remove('fade');
+   }else{app.hud.controlsUntil=0;app.hud.controls.classList.add('fade')}
   },level);
   console.log('scene',name,level.name);
  };
@@ -62,7 +67,7 @@ try{
    } else window.advance(n);
    if(shot){app.renderer.render(app.scene,app.camera);app.hud.layout.relayout()}
    return {state:p.state,at:p.pos.toArray().map(n=>+n.toFixed(3)),side:p.climb?.side,
-     hint:document.querySelector('.hx-hints')?.textContent?.replace(/\s+/g,' ').trim(),
+     hint:(app.hud.controlsUntil ? app.hud.controls : document.querySelector('.hx-hints'))?.textContent?.replace(/\s+/g,' ').trim(),
      error:!!w._pErr||w.entities.some(e=>e._errd)||p.dead,win:w.game.finished,overlap:shot?app.hud.layout.overlaps():[]};
   },{n,shot,state,minimum});
   if(shot){
@@ -72,6 +77,16 @@ try{
   }
   if(state)assert.equal(v.state,state,shot+' '+JSON.stringify(v));
   assert(!v.error);return v;
+ };
+ const pause=async(name,title,words)=>{
+  const state=await page.evaluate(()=>{
+   app.pauseGame();const m=app.pause;
+   return {title:m.keysHead.textContent,rows:m.keys.textContent,visible:m.visible};
+  });
+  console.log('pause',name,JSON.stringify(state));
+  assert(state.visible&&state.title.startsWith(title)&&words.every(word=>state.rows.includes(word)));
+  await page.screenshot({path:out+'/'+name+'-pause.png'});
+  await page.evaluate(()=>app.resume());
  };
  const arc=async(prefix,end='run')=>{
   await step(120,prefix+'-reach','climbUp');await step(10,prefix+'-pull');
@@ -100,7 +115,9 @@ try{
  await scene(flat('Net turn',-2,part('climb_net',[0,0,0],[1,1,1],{width:4,height:7})),'screen');
  await down('w');await step(125,'14-front','net',3.7);await up('w');
  await page.evaluate(()=>app.world.input.bindings.bind('action','KeyP',{context:'climb',slot:'b'}));
- const face=await step(3,'15-remap');assert(/spin through/.test(face.hint)&&/P/.test(face.hint));
+ const face=await step(3,'15-remap');assert(/spin through/i.test(face.hint)&&/P/.test(face.hint));
+ await pause('15-remap','Net',['P','Let go','Spin through','Slide down']);
+ await page.evaluate(()=>{app.hud.controlsUntil=0;app.hud.controls.classList.add('fade')});
  await down('/');await step(9,'16-spin');await up('/');
  const back=await step(18,'17-back');assert.equal(back.side,1);
  await down('ShiftLeft');const slide=await step(12,'18-slide');await up('ShiftLeft');
@@ -113,7 +130,7 @@ try{
   await down('w');await step(8);await down('Space');
   if(!fast){
    await step(16);await up('w');await up('Space');await step(45,name+'-hang','ledge');
-   await step(20);await down('Space');
+   await pause(name,'Ledge',['Shimmy','Let go','Pull up']);await step(20);await down('Space');
   }
   await step(80,name+'-reach','climb');await step(9,name+'-pull');
   await step(fast?4:8,name+'-knee');await step(20,name+'-top',fast?'run':'idle');

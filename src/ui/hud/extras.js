@@ -1,3 +1,4 @@
+import { movementGuide } from './movementGuide.js';
 // S2. Mount / craft meters, context-sensitive control hints, "New toys!" unlock card, token progress chip, slow-time tint.
 import { h } from '../../editor/dom.js';
 import { icon } from '../../editor/icons.js';
@@ -76,39 +77,22 @@ export class Hints {
       else rows.push(['ride', 'mount', `${G('crouch', 'vehicle')} ${Number.isFinite(m.stamina) ? 'gallop' : 'crouch'}${DOT}${G('jump', 'vehicle')} jump${m.usesAttack ? `${DOT}${G('attack', 'vehicle')} ${glyphText(m.rec?.abilityLabel || 'ability')}` : ''}${DOT}${G('action', 'vehicle')} hop off`]);
       return rows;
     }
-    if (p.state==='ledge') {
-      const hints=[['jump','pull up'],['action','let go'],['crouch','drop']];
-      const html=hints.filter(([a])=>bound(a,'climb') && (a!=='jump' || p.moveEnabled?.('jump')!==false))
-        .map(([a,label])=>G(a,'climb')+' '+label).join(DOT);
-      if (html) rows.push(['','ledge',html]);
-      return rows;
+    const guide = movementGuide(p);
+    if (guide) {
+      const html=guide.hints.map(([a,label])=>G(a,guide.context)+' '+label).join(DOT);
+      if (html) rows.push(['',guide.context+':'+guide.title,html]);
+      if (guide.context === 'climb') return rows;
     }
-    if (p.isClimbing) {
-      const C=p.climb, k=C?.kind || '', bars=/bar|grate|ceiling|hang/.test(k);
-      const perch=p.state==='polePerch', over=p.state==='climbUp';
-      const hints=[];
-      if (p.moveEnabled?.('climbLeap')!==false && (!over || (C?.top?.pole && !C.top.down)))
-        hints.push(['jump',bars ? 'swing off' : perch || over ? 'pole jump' : 'jump off']);
-      if (!bars && !over) hints.push(['crouch','slide down']);
-      hints.push(['action','let go']);
-      if (k==='net' && !over && p.moveEnabled?.('spin')!==false)
-        hints.push(['attack',C?.crossable ? 'spin through' : 'spin']);
-      const html=hints.filter(([a])=>bound(a,'climb')).map(([a,label])=>G(a,'climb')+' '+label).join(DOT);
-      if (html) rows.push(['','climb:'+k,html]);
-      return rows;
-    }
-    if (p.stateClass === 'swim' || p.isSwimming) {
-      const sub = p.swimSub || 'surface';
-      rows.push(['', 'swim:' + sub, sub === 'surface' ? `${G('jump', 'swim')} hop out${DOT}${G('crouch', 'swim')} dive under${DOT}${G('attack', 'swim')} splash` : `${G('jump', 'swim')} rise${DOT}${G('crouch', 'swim')} sink${DOT}${G('attack', 'swim')} swim dash`]);
-    }
-    if (this.nearMount) rows.push(['ride persist', 'near', `${G('action')} ${this.nearMount.isCraft ? 'Fly' : 'Ride'} ${this.nearMount.rec?.label || this.nearMount.def?.label || ''}`.trim()]);
-    if (lo?.carry?.item) rows.push(['', 'carry', `${G('attack')} throw (hold: far)${DOT}${G('action')} put down`]);
+    const gameContext=guide?.context || 'foot';
+    const key=a=>G(a,gameContext);
+    if (this.nearMount) rows.push(['ride persist', 'near', `${key('action')} ${this.nearMount.isCraft ? 'Fly' : 'Ride'} ${this.nearMount.rec?.label || this.nearMount.def?.label || ''}`.trim()]);
+    if (lo?.carry?.item) rows.push(['', 'carry', `${key('attack')} throw (hold: far)${DOT}${key('action')} put down`]);
     else if (eq?.active) {
       const rec = eq.activeRec || ctx.registry?.getWeapon?.(eq.active);
       const use = rec?.tool === 'lasso' ? 'lasso and reel' : rec?.kind === 'ranged' ? (rec.charge > 0 ? 'hold to charge' : 'fire') : rec?.tool === 'grapple' ? 'grapple' : rec?.tool === 'shield' ? 'block' : 'attack';
-      rows.push(['', 'gear', `${G('attack')} ${use}${DOT}${G('aim')} aim${eq.list?.length > 1 ? `${DOT}${G('swap')} swap` : ''}${bound('drop') ? `${DOT}${G('drop')} drop` : ''}`]);
+      rows.push(['', 'gear', `${key('attack')} ${use}${guide?.context==='swim' ? '' : DOT+key('aim')+' aim'}${eq.list?.length > 1 ? `${DOT}${key('swap')} swap` : ''}${bound('drop',gameContext) ? `${DOT}${key('drop')} drop` : ''}`]);
     }
-    if (S?.deck?.length) rows.push(['', 'spells', `${G('cast')} cast${DOT}${G('spell1')}–${G('spell' + Math.min(5, S.deck.length))} pick`]);
+    if (S?.deck?.length) rows.push(['', 'spells', `${key('cast')} cast${DOT}${key('spell1')}–${key('spell' + Math.min(5, S.deck.length))} pick`]);
     return rows;
   }
   update(dt, controlsVisible) {

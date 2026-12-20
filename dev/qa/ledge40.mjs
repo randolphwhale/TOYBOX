@@ -68,4 +68,31 @@ for(const hz of rates) for(const fast of [true,false]){
   assert(dist*hz<11,'abrupt catch or transfer '+dist*hz);
  });
 }
+if(!reference)for(const action of ['KeyE','ShiftLeft','shimmy','away','kick','late kick','blocked kick','lose footing','burn']) {
+ const course=level();course.parts[1].pos[2]=-2.27;
+ if(action==='blocked kick')course.ext={v:3,player:{moves:{wallKick:false}}};
+ if(action==='burn')course.parts.push(part('lava',[0,4.7,4],[.85,.25,.85]));
+ await run(action,60,course,a=>{
+  const {p,key,tick,wait,events,w}=a;
+  jumpAtLip(a,false);tick(20);assert.equal(p.state,'ledge');
+  if(action==='shimmy'){
+   const x=p.pos.x;key('KeyD');tick(22);key('KeyD',false);assert(p.pos.x<x-.35);
+   const shim=p.pos.x;key('Space');wait(()=>p.grounded);assert(Math.abs(p.pos.x-shim)<.02);return;
+  }
+  if(action==='burn'||action==='lose footing'){
+   const h=w.game.hearts;key('Space');wait(()=>p.state==='climb');
+   if(action==='burn'){wait(()=>w.game.hearts<h||p.grounded);assert.equal(w.game.hearts,h-1);assert(p.vel.y>10)}
+   else{tick(6);p.ledge.col.enabled=false;tick(3);assert.equal(p.state,'fall')}
+   assert(!p.ledge.col&&!p.ledge.path,'stale ledge');return;
+  }
+  if(action.includes('kick')){
+   key('KeyS');if(action==='late kick')tick(9);key('Space');tick();
+   if(action==='blocked kick')assert(!events.includes('wallKick')&&p.state!=='walljump','maker ban bypassed');
+   else assert(p.state==='walljump'&&p.vel.z<0&&events.includes('wallKick'),'missed jump '+p.state);
+   return;
+  }
+  if(action==='away'){key('KeyS');tick(11)}else{key(action);tick()}
+  assert(p.state==='fall'&&!p.ledge.col);tick(6);assert(!p.ledge.col&&p.vel.y<0);
+ });
+}
 console.log('Ledges and speed',passes,'passed',fails,'failed');if(fails)process.exitCode=1;

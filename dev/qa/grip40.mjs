@@ -123,4 +123,27 @@ await scenario('bars release',setup('monkey_bars'),({p,key,tap,wait,hint})=>{
 await scenario('rope release',setup('climb_rope'),({p,key,tap,wait,tick})=>{
  key('KeyW');wait(()=>p.state==='rope');tick(8);const c=p.climb.collider;tap('KeyE');assert(!p.climb&&!c.owner.rider);
 });
+// The proximity fallback on a coin or a flag can hide a missing contact.
+// Observe the public overlap callback independently, including first entry.
+for (const type of ['ladder','climb_net','climb_pole']) {
+ const kind=type==='ladder'?'ladder':type==='climb_net'?'net':'pole';
+ const extra=[part('coin',[0,3.6,-.42]),part('checkpoint',[0,3.8,-.42],{flagOutput:'summit'},undefined,0,'flag')];
+ await scenario(type+' flag and coin',setup(type,{extra}),({w,p,key,wait,tick})=>{
+  const checkpoint=w.byId.get('flag'),contact=checkpoint.onPlayerContact,seen=[];
+  checkpoint.onPlayerContact=function(pl,touch,ctx){seen.push([pl.state,touch.first]);contact.call(this,pl,touch,ctx)};
+  key('KeyW');wait(()=>p.state===kind&&p.pos.y>=3.9);key('KeyW',false);tick(24);
+  assert.equal(w.game.coins,1);assert(checkpoint.on&&w.ctx.signals.get('summit'));
+  assert(seen.length>=12&&seen.every(([who,first],idx)=>who===kind&&first===(idx===0)),'missing or repeated flag entry '+JSON.stringify(seen.slice(0,4)));
+ });
+ const lava=part('lava',[0,4.25,0],{},[.6,.25,.6],0,'pool');
+ for(const enabled of [true,false])await scenario(type+' lava '+enabled,setup(type,{extra:[lava]}),({w,p,key,wait,tick})=>{
+  const h=w.game.hearts;
+  if(!enabled)w.byId.get('pool').setCollidersEnabled(false);
+  key('KeyW');wait(()=>p.state===kind&&p.pos.y>=1.6);
+  wait(()=>w.game.hearts<h||p.pos.y>=4);key('KeyW',false);
+  assert.equal(w.game.hearts,h-Number(enabled));
+  if(enabled){assert(!p.climb&&p.vel.y>10);tick(6);assert.equal(w.game.hearts,h-1)}
+  else assert.equal(p.state,kind);
+ });
+}
 console.log('Grip controls and edge cases',passes,'passed',failures,'failed');if(failures)process.exitCode=1;

@@ -1,3 +1,4 @@
+import { movementGuide } from './hud/movementGuide.js';
 import {storyFor,openBook} from './StoryBook.js';
 import { icon } from '../editor/icons.js';
 import { h } from '../editor/dom.js';
@@ -245,9 +246,12 @@ export class PauseOverlay {
   }
   // the key list for the active family and the hero's context, straight from the action map
   renderKeys() {
-    const app = this.app(); const ctx = app?.world?.input?.context === 'vehicle' ? 'vehicle' : 'foot';
+    const app = this.app(), player = app?.world?.player;
+    const guide = movementGuide(player);
+    const ctx = guide?.context || (player?.mounted || (!player && app?.world?.input?.context==='vehicle') ? 'vehicle' : 'foot');
     const fam = getFamily(); const inEditor = !app?.trip && !app?.runner;
-    const rows = ctx === 'vehicle' ? VEHICLE_KEYS : FOOT_KEYS;
+    const rows = guide ? [...guide.rows,...FOOT_KEYS.filter(row=>['lookLeft','recentre','zoomIn','respawn','backToEditor'].includes(row[1][0]))]
+      : ctx === 'vehicle' ? VEHICLE_KEYS : FOOT_KEYS;
     const cap = (a, cx) => glyphHTML(a, { context: cx, size: 'inline', noUnboundNote: true });
     this.keys.replaceChildren(...rows.filter(([label]) => label !== 'Editor' || inEditor).map(([label, acts, join = '', cx]) => {
       const c = cx || ctx;
@@ -256,7 +260,7 @@ export class PauseOverlay {
       else html = acts.map((a) => cap(a, c)).join(join ? `<span class="or">${join}</span>` : '');
       return h('div', {}, h('span', {}, label === 'Editor' && this.handlers.exitLabel && /Attic/.test(this.handlers.exitLabel()) ? 'Attic' : label), h('span', { html }));
     }));
-    this.keysHead.innerHTML = `<span>${ctx === 'vehicle' ? 'Riding' : 'On foot'} · ${FAMILY_NAME[fam] || ''}</span><span>${glyphText('Change keys in Controls')}</span>`;
+    this.keysHead.innerHTML = `<span>${guide?.title || (ctx === 'vehicle' ? 'Riding' : 'On foot')} · ${FAMILY_NAME[fam] || ''}</span><span>${glyphText('Change keys in Controls')}</span>`;
     const lock = getBindings().scheme !== 'th';
     void lock;
     this.sub.innerHTML = `Take a breather! ${glyphHTML('confirm', { context: 'menu', size: 'inline' })} or ${glyphHTML('back', { context: 'menu', size: 'inline' })} resumes`;

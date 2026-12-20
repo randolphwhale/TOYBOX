@@ -292,10 +292,10 @@ export const ClimbMixin = {
     if (Math.abs(dot)>.08 || !C.screenSide) C.screenSide=Math.abs(dot)>.08 ? Math.sign(dot) : C.side;
     return clamp(input.move?.x || 0,-1,1)*C.screenSide;
   },
-  _planeOver(t,jump=false) {
+  _planeOver(t,jump=false,preview=false) {
     const C=this.climb,c=C.collider,s=this.scale;
     if (C.pull || (!jump && C.retry>C.t)) return false;
-    C.retry=C.t+.09;
+    if (!preview) C.retry=C.t+.09;
     // Look for a shoe-sized landing. Keep the original deeper reach as a
     // fallback for levels with a small step back from the ladder.
     const inset=solidClimb(c) ? c.hz || 0 : 0;
@@ -305,6 +305,7 @@ export const ClimbMixin = {
       if (!g || Math.abs(g.y-c.maxY)>.6 || (g.normal?.y ?? 1)<.7) continue;
       const T=planOver(this,C,this.pos,_pose.set(x,g.y,z),g.collider,t,false,jump);
       if (!T) continue;
+      if (preview) return true;
       beginOver(this,C,T);
       return true;
     }
@@ -410,6 +411,11 @@ export const ClimbMixin = {
     C.y=vy>0 ? Math.min(C.y+vy*dt,Math.max(limit,C.y)) : C.y+vy*dt;
     this._climbPose(t,dt);
     if (C.y>=limit-.001 && vy>0 && this._planeOver(t)) return true;
+    if (C.y+HANDS*s<c.maxY-.26*s || mz<-.25) C.canHop=false;
+    else if (!(C.checkHop>C.t)) {
+      C.canHop=this._planeOver(t,true,true);
+      C.checkHop=C.t+.08;
+    }
     if (vy<0) {
       const g=this._ground(this.pos.x,this.pos.z,C.y+.4,.45);
       if (g && C.y<=g.y+.02) { this.pos.y=g.y; return this._stepOff(g); }

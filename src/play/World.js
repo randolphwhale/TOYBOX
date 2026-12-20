@@ -850,13 +850,17 @@ export class World {
     // 3. player (carry, then move)
     this._pBody = null; this._pContacts.length = 0; this._pOverlaps.clear();
     const p = this.player;
+    // Grips and ledges own the pose and usually bypass moveBody, including
+    // the substep that lets go or lands on the deck.
+    const heldSurface = p?.onHandhold;
     if(first && p && ctx.sampleMove)ctx.sampleMove(p,this.input);
     if (p) { try { if(p.gravityFrame)this.gravity.run(p,()=>p.fixedUpdate(h,playerInput));else p.fixedUpdate(h, playerInput); } catch (err) { if (!this._pErr) { this._pErr = true; console.error('[player]', err); } } }
     for (const sys of this._systems) { if((this.pipes?.ride||this.borrow?.host)&&(sys===ctx.equipment||sys===ctx.spells))continue; if (typeof sys?.update === 'function') { try { if(p?.gravityFrame&&(sys===ctx.spells||sys===ctx.equipment))this.gravity.run(p,()=>sys.update(h,ctx),true);else sys.update(h, ctx); } catch (err) { if (!sys._errd) { sys._errd = true; console.error('[system]', err); } } } }
     this._tickSystems('post', h);
     if (first) { try { this.input.clearEdges(); } catch (e) {} }
-    // 4. contacts, sensors, hazards, actors (mounted players are not moved by moveBody: query overlaps directly)
-    if (p && !this._pBody && (p.mounted || p.held) && !p.dead && p.pos) {
+    // 4. Contacts, sensors, hazards and actors. No duplicate touches on a
+    // substep where the solver already collected the overlaps.
+    if (p && !this._pBody && (p.mounted || p.held || heldSurface || p.onHandhold) && !p.dead && p.pos) {
       this._ovOpts.ignore = p.mounted || null;
       const f = p.gravityFrame, col = f?.space.col || this.col;
       const at = f ? _v.copy(p.pos).applyQuaternion(f.inv) : p.pos;
@@ -872,7 +876,7 @@ export class World {
         const hazards = col.overlapCylinder(sole, b.radius, b.height, MASK.HAZARD, this._ovOpts);
         for (const c of hazards) if (!c.solid && c.flags.hazard) this._pOverlaps.add(c);
       }
-      this._pBody = this._pOverlaps.size ? { mounted: true } : null;
+      this._pBody = this._pOverlaps.size ? p.body || p : null;
     }
     if (p) this._routePlayer(p);
     // 5. kill plane

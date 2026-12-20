@@ -1,3 +1,4 @@
+import { movementGuide } from './hud/movementGuide.js';
 import { playtestStrip } from './hud/playtest.js';
 import * as THREE from 'three';
 import { icon } from '../editor/icons.js';
@@ -146,15 +147,20 @@ export class Hud {
     this.layout = new HudLayout(this.el);
   }
   // bottom-left cheat sheet: key glyphs come from the live bindings (input/glyphs.js), never hard-coded key names
-  renderControls() {
-    const G = (a, context) => { try { return glyphHTML(a, { size: 'inline', noUnboundNote: true, context }); } catch (e) { return ''; } };
-    const row = (html, label) => [h('span', { class: 'k', html }), h('span', {}, label)];
-    let look = '';
-    try { look = getBindings().mouseLook ? G('lookLeft') : ['lookLeft', 'lookRight', 'lookUp', 'lookDown'].map((a) => G(a)).join(''); } catch (e) {}
-    this.controls.replaceChildren(h('div', { class: 'hd' }, 'Controls'), h('div', { class: 'grid' }, ...[
-      row(['up', 'left', 'down', 'right'].map((a) => G(a)).join(''), 'Run'), row(G('jump'), 'Jump'), row(G('crouch'), 'Crouch'),
-      row(G('action'), 'Interact'), row(G('attack'), 'Attack'), row(look, 'Look'), row(G('recentre'), 'Face forward'), row(G('respawn', 'global'), 'Retry (hold)'),
-    ].flat()), h('div', { class: 'ft', html: glyphText('{global:pause} Pause and all keys') }));
+  renderControls(guide = movementGuide(this.ctx?.player)) {
+    const G = (a, context = guide?.context) => { try { return glyphHTML(a, { size:'inline', noUnboundNote:true, context }); } catch (e) { return ''; } };
+    const row = (html, label) => [h('span', { class:'k', html }), h('span', {}, label)];
+    const actions = guide?.rows || [
+      ['Run',['up','left','down','right']], ['Jump',['jump']], ['Crouch',['crouch']],
+      ['Interact',['action']], ['Attack',['attack']]
+    ];
+    this._controlTitle = guide?.title;
+    this._controlLabels = guide?.rows.map(r=>r[0]).join('|');
+    const look = getBindings().mouseLook ? ['lookLeft'] : ['lookLeft','lookRight','lookUp','lookDown'];
+    const grid = actions.map(([label,keys])=>row(keys.map(a=>G(a)).join(''),label));
+    grid.push(row(look.map(a=>G(a)).join(''),'Look'),row(G('recentre'),'Face forward'),row(G('respawn','global'),'Retry (hold)'));
+    this.controls.replaceChildren(h('div',{class:'hd'},guide?.title || 'Controls'),h('div',{class:'grid'},...grid.flat()),
+      h('div',{class:'ft',html:glyphText('{global:pause} Pause and all keys')}));
     // App relabels the hint by rewriting its innerHTML (Attic trip), so look the glyph slot up each time
     const tg = this.tabhint?.querySelector('.g'); if (tg) { try { tg.innerHTML = glyphHTML('backToEditor', { context: 'global', size: 'inline', noUnboundNote: true }); } catch (e) {} }
   }
@@ -365,9 +371,12 @@ export class Hud {
     // lesson sign would be covered by the full controls card.
     if (this.controlsUntil) {
       const active = Math.hypot(ctx.input?.move?.x || 0, ctx.input?.move?.z || 0) > 0.3 || pl?.mounted || ctx.input?.jump?.held;
-      if (now > this.controlsUntil || (active && now > this.controlsUntil - 5.3)) {
+      const guide=movementGuide(pl);
+      if (pl?.mounted || now > this.controlsUntil || (active && now > this.controlsUntil - 5.3)) {
         this.controlsUntil = 0;
         this.controls.classList.add('fade');
+      } else if (this._controlTitle!==guide?.title || this._controlLabels!==guide?.rows.map(r=>r[0]).join('|')) {
+        this.renderControls(guide);
       }
     }
     if (this.tabUntil && now > this.tabUntil) { this.tabUntil = 0; this.tabhint.classList.add('dim'); }
