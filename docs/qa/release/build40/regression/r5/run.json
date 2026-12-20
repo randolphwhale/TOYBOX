@@ -1,0 +1,287 @@
+{
+  "began": "2026-12-19T23:25:47.006+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 1800,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "race40",
+    "v1_rules_vocab",
+    "v2_rules.test",
+    "knack40",
+    "entry",
+    "carry",
+    "seams",
+    "routes",
+    "extent",
+    "query",
+    "held",
+    "propdeck",
+    "detach",
+    "transfer",
+    "course"
+  ],
+  "results": [
+    {
+      "name": "race40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/race40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:25:47.542+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "race40.log",
+      "returncode": 0,
+      "duration_s": 7.059,
+      "bytes": 458,
+      "sha256": "7a1d8515f314e04654255ec900f6cbd1cf799eb23676b5c03330d002420f5550"
+    },
+    {
+      "name": "v1_rules_vocab",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_rules_vocab.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:25:54.603+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_rules_vocab.log",
+      "returncode": 0,
+      "duration_s": 10.306,
+      "bytes": 3531,
+      "sha256": "d4ed3e6e5975d26347b9ede0a63f0159736c938378b7fae39e1dac9cd8e68109"
+    },
+    {
+      "name": "v2_rules.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v2_rules.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:26:04.910+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v2_rules.test.log",
+      "returncode": 0,
+      "duration_s": 11.239,
+      "bytes": 1827,
+      "sha256": "abf3e67aca9a0bf19cfa1581b5f35894dc254ccd2d17ee2e831c8ca4ab2e3b06"
+    },
+    {
+      "name": "knack40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/knack40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:26:16.150+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "knack40.log",
+      "returncode": 0,
+      "duration_s": 8.343,
+      "bytes": 897,
+      "sha256": "2aee0c5254ffc1ffd9fa616ed5d4905cc456b3a82164b88bb022af152af52fe4"
+    },
+    {
+      "name": "entry",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/entry.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:26:24.493+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "entry.log",
+      "returncode": 0,
+      "duration_s": 7.862,
+      "bytes": 266,
+      "sha256": "aaaf0292ab3e57d817e0580841ab0e8522390236ac8416e5cb3ac70de5fdfef4"
+    },
+    {
+      "name": "carry",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/carry.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:26:32.356+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "carry.log",
+      "returncode": 0,
+      "duration_s": 29.993,
+      "bytes": 4626,
+      "sha256": "2a00d941f057cf7a0b28d9bcb097dfe3a8c01a01c9796ff38f7c9cd78231ec48"
+    },
+    {
+      "name": "seams",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/seams.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:27:02.350+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "seams.log",
+      "returncode": 0,
+      "duration_s": 49.819,
+      "bytes": 8758,
+      "sha256": "bfbaf248f1f338dbc7ffd61fc8713a1f0d007cbb632f392288a1cb68070da085"
+    },
+    {
+      "name": "routes",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/routes.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:27:52.171+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "routes.log",
+      "returncode": 0,
+      "duration_s": 37.094,
+      "bytes": 1627,
+      "sha256": "d534e38ee0481cfac3605fac44bcf04472d0edc0e5f8f52b2c027af3a8fc81a7"
+    },
+    {
+      "name": "extent",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/extent.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:28:29.269+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "extent.log",
+      "returncode": 0,
+      "duration_s": 5.651,
+      "bytes": 388,
+      "sha256": "84bdd4313349330a02f7156e72151b5df95aa8c8cb5039b190970ccb3a6e62ea"
+    },
+    {
+      "name": "query",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/query.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:28:34.922+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "query.log",
+      "returncode": 0,
+      "duration_s": 10.932,
+      "bytes": 474,
+      "sha256": "20ba4f02dd8d67b72c9cac05174bc5921b47a2eeb691e7f5acd32fcd9f9c7137"
+    },
+    {
+      "name": "held",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/held.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:28:45.908+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "held.log",
+      "returncode": 0,
+      "duration_s": 10.088,
+      "bytes": 520,
+      "sha256": "835db835078e96935c79db92e2aa1d67cec3e91dde431c8f90bdd38e94d2a617"
+    },
+    {
+      "name": "propdeck",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/propdeck.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:28:55.998+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "propdeck.log",
+      "returncode": 0,
+      "duration_s": 21.412,
+      "bytes": 429,
+      "sha256": "10d2b07cbdc65b4b75d5b9f7d15fbd5f670188862cc48ad3a447e01a07dd7688"
+    },
+    {
+      "name": "detach",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/detach.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:29:17.412+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "detach.log",
+      "returncode": 0,
+      "duration_s": 22.742,
+      "bytes": 2279,
+      "sha256": "4eada15732a7a2f0d7a6d7b8ee934bd915adfe7d156e99b84eee619a43e00e91"
+    },
+    {
+      "name": "transfer",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/transfer.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:29:40.155+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "transfer.log",
+      "returncode": 0,
+      "duration_s": 12.504,
+      "bytes": 4010,
+      "sha256": "366fa03cb6620fec12b7e39b88147f5b467e6e367d1ea9015128dfaa73aef661"
+    },
+    {
+      "name": "course",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/course.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:29:52.661+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "course.log",
+      "returncode": 0,
+      "duration_s": 25.402,
+      "bytes": 462,
+      "sha256": "4e60800688470ea6af04fac91439baaeb2dddecb2ad7e0571348c7ad45ffcf92"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "59bf4d7d21b74e2218ca31819affd7abd89e7619",
+  "input_manifest_sha256": "4320abecba04a42bcaa5a5e64aa4994375614455ae540989f5ff2dad432c0775",
+  "changed_inputs": [],
+  "ended": "2026-12-19T23:30:20.048+00:00"
+}

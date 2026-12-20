@@ -1,0 +1,81 @@
+[qa-lock] climb40Browser.mjs: waiting for a heavy-test slot, queue position 6 (2 busy: 132588 climb40Browser.mjs 2026-12-20T00:44:42.403Z | 130521 pets47-matrix 2026-12-20T00:42:51.469Z)
+[qa-lock] climb40Browser.mjs: got slot1 after 728 s
+scene Walls and Ledges Walls and Ledges
+01-ladder {"state":"ladder","at":[0,2.147,6.48],"side":-1,"hint":"Space jump off · Shift slide down · Enter let go","error":false,"win":false,"overlap":[]}
+02-ladder-reach {"state":"climbUp","at":[0,3.529,6.48],"side":-1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+02-ladder-pull {"state":"climbUp","at":[0,4.624,6.48],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+02-ladder-knee {"state":"climbUp","at":[0,5.074,6.625],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+02-ladder-plant {"state":"climbUp","at":[0,5.022,7.29],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+02-ladder-top {"state":"run","at":[0,5,7.49],"hint":"","error":false,"win":false,"overlap":[]}
+03-net {"state":"net","at":[0,6.003,10.48],"side":-1,"hint":"Space jump off · Shift slide down · Enter let go · / spin","error":false,"win":false,"overlap":[]}
+04-net-reach {"state":"climbUp","at":[0,7.526,10.48],"side":-1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+04-net-pull {"state":"climbUp","at":[0,8.613,10.48],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+04-net-knee {"state":"climbUp","at":[0,9.074,10.625],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+04-net-plant {"state":"climbUp","at":[0,9.022,11.29],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+04-net-top {"state":"run","at":[0,9,11.49],"hint":"","error":false,"win":false,"overlap":[]}
+05-last {"state":"ladder","at":[0,9.427,13.48],"side":-1,"hint":"Space jump off · Shift slide down · Enter let go","error":false,"win":false,"overlap":[]}
+06-last-reach {"state":"climbUp","at":[0,11.5,13.48],"side":-1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+06-last-pull {"state":"climbUp","at":[0,12.564,13.48],"side":-1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+06-last-knee {"state":"climbUp","at":[0,13.075,13.584],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+06-last-plant {"state":"climbUp","at":[0,13.027,14.239],"side":-1,"hint":"","error":false,"win":true,"overlap":[]}
+06-last-top {"state":"idle","at":[0,13,14.49],"hint":"","error":false,"win":true,"overlap":[]}
+07-star {"state":"idle","at":[0,13,14.49],"hint":"","error":false,"win":true,"overlap":[]}
+transition tower 85 {"distance":0.1282,"modelStep":0.1282,"modelError":0,"screenY":0.1319,"screenStep":0.0203}
+scene pole Walls and Ledges
+08-pole {"state":"pole","at":[7,2.85,2.5],"side":1,"hint":"Space jump off · Shift slide down · Enter let go","error":false,"win":false,"overlap":[]}
+09-pole-reach {"state":"climbUp","at":[7,4.5,2.5],"side":1,"hint":"Space pole jump · Enter let go","error":false,"win":false,"overlap":[]}
+09-pole-pull {"state":"climbUp","at":[7,5.649,2.5],"side":1,"hint":"Space pole jump · Enter let go","error":false,"win":false,"overlap":[]}
+09-pole-knee {"state":"climbUp","at":[7,6.081,2.566],"side":1,"hint":"Space pole jump · Enter let go","error":false,"win":false,"overlap":[]}
+09-pole-plant {"state":"climbUp","at":[7,6.011,2.946],"side":1,"hint":"","error":false,"win":false,"overlap":[]}
+09-pole-top {"state":"polePerch","at":[7,6,3],"side":1,"hint":"Space pole jump · Shift slide down · Enter let go","error":false,"win":false,"overlap":[]}
+10-lower {"state":"climbUp","at":[7.042,5.952,2.502],"side":1,"hint":"Enter let go","error":false,"win":false,"overlap":[]}
+11-grip {"state":"pole","at":[7.042,4.417,2.502],"side":1,"hint":"Space jump off · Shift slide down · Enter let go","error":false,"win":false,"overlap":[]}
+12-balance {"state":"polePerch","at":[7,6,3],"side":1,"hint":"Space pole jump · Shift slide down · Enter let go","error":false,"win":false,"overlap":[]}
+13-launch {"state":"jump3","at":[7,6.139,3],"hint":"","error":false,"win":false,"overlap":[]}
+transition pole 81 {"distance":0.1516,"modelStep":0.1516,"modelError":0,"screenY":0.2861,"screenStep":0.033}
+scene screen Net turn
+14-front {"state":"net","at":[0,3.71,-0.42],"side":-1,"hint":"NetWSClimbADTraverseSpaceJump offShiftSlide downEnterLet go/Spin throughLookR-ShiftFace forwardRRetry (hold)P Pause and all keys","error":false,"win":false,"overlap":[]}
+15-remap {"state":"net","at":[0,3.71,-0.42],"side":-1,"hint":"NetWSClimbADTraverseSpaceJump offShiftSlide downMLet go/Spin throughLookR-ShiftFace forwardRRetry (hold)P Pause and all keys","error":false,"win":false,"overlap":[]}
+pause 15-remap {"title":"Net · Two hands on keysChange keys in Controls","rows":"ClimbWSTraverseADJump offSpaceSlide downShiftLet goMSpin through/LookCamera behindR-ShiftZoom;/'Retry (hold)REditorTab","visible":true}
+16-spin {"state":"net","at":[0,3.71,-0.42],"side":-1,"hint":"Space jump off · Shift slide down · M let go · / spin through","error":false,"win":false,"overlap":[]}
+17-back {"state":"net","at":[0,3.71,-0.42],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+FAIL failed to turn net
+18-slide {"state":"net","at":[0,2.548,-0.42],"side":-1,"hint":"","error":false,"win":false,"overlap":[]}
+19-release {"state":"fall","at":[0,2.543,-0.426],"hint":"","error":false,"win":false,"overlap":[]}
+transition net 0 {"distance":null,"modelStep":null,"modelError":null,"screenY":null,"screenStep":0}
+scene 20-vault 20-vault
+20-vault-reach {"state":"climb","at":[0,1.977,2.6],"hint":"","error":false,"win":false,"overlap":[]}
+20-vault-pull {"state":"climb","at":[0,3.13,2.6],"hint":"","error":false,"win":false,"overlap":[]}
+20-vault-knee {"state":"climb","at":[0,3.352,2.805],"hint":"","error":false,"win":false,"overlap":[]}
+20-vault-top {"state":"run","at":[0,3.3,3.558],"hint":"","error":false,"win":false,"overlap":[]}
+transition 20-vault 21 {"distance":0.1726,"modelStep":0.1726,"modelError":0,"screenY":0.322,"screenStep":0.0554}
+scene 21-pullup 21-pullup
+21-pullup-hang {"state":"ledge","at":[0,1.69,2.6],"hint":"Space pull up · M let go · Shift drop","error":false,"win":false,"overlap":[]}
+pause 21-pullup {"title":"Ledge · Two hands on keysChange keys in Controls","rows":"ShimmyADPull upSpaceLet goMDropShiftLookCamera behindR-ShiftZoom;/'Retry (hold)REditorTab","visible":true}
+21-pullup-reach {"state":"climb","at":[0,1.854,2.58],"hint":"","error":false,"win":false,"overlap":[]}
+21-pullup-pull {"state":"climb","at":[0,2.725,2.58],"hint":"","error":false,"win":false,"overlap":[]}
+21-pullup-knee {"state":"climb","at":[0,3.354,2.72],"hint":"","error":false,"win":false,"overlap":[]}
+21-pullup-top {"state":"idle","at":[0,3.3,3.52],"hint":"","error":false,"win":false,"overlap":[]}
+transition 21-pullup 28 {"distance":0.1342,"modelStep":0.1342,"modelError":0,"screenY":0.3244,"screenStep":0.0401}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'failed to turn net'
++ ]
+- []
+
+    at file:///workspace/Toybox/toybox/dev/qa/climb40Browser.mjs:143:9 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'failed to turn net' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

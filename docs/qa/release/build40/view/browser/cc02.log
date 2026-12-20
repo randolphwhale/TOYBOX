@@ -1,0 +1,10 @@
+chromium 151.0.7922.34 {"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","gpuLost":false,"width":1024,"height":640} foot
+office {"pos":[-10.35,0,0],"carry":"base_crate","ride":false,"coins":2,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+return {"pos":[-0.42,0,-0.9],"carry":"base_crate","ride":false,"coins":13,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+drop {"pos":[-0.42,0,0],"carry":"base_crate","ride":false,"coins":13,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+bridge {"pos":[3.09,0.1,0],"ride":false,"coins":13,"won":false,"view":"side","marker":null,"obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+checkpoint {"pos":[25.04,0,0],"ride":false,"coins":20,"won":false,"view":"side","marker":null,"obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+cargo {"pos":[37.38,0,-0.9],"ride":false,"coins":30,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+lane {"pos":[37.38,0,0],"ride":false,"coins":30,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+goal {"pos":[41.42,0,0],"ride":false,"coins":30,"won":true,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+PASS offline file picker, preview, Play now, keyboard and goal Orchard Post foot

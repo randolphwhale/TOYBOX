@@ -1,0 +1,9 @@
+climb moon 5.1 0 88,149,206,263,332,431,503,579 peak 16.67 hearts 3
+climb moon 5.4 0 88,147,202,257,316,372,454,555 peak 18.13 hearts 3
+climb moon 4.9 0.4 86,145,199,252,319,371,453,533 peak 15.85 hearts 3
+combat moon decks 3/4/4 nodes 11 max vertical gap (m) 3.006e-11 hp 0 goal true frames 1706
+climb column 5.1 0 88,150,198,260,347,409,477,541 peak 15.01 hearts 3
+climb column 5.4 0 88,148,189,249,335,409,474,533 peak 14.89 hearts 3
+climb column 4.9 0.4 87,148,196,248,313,360,439,538 peak 17.51 hearts 3
+combat column decks 3/4/4 nodes 11 max vertical gap (m) 5.372e-11 hp 0 goal true frames 1931
+PASS Power Spiral supports, three shield cycles and both rewards
