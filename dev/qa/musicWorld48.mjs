@@ -184,11 +184,15 @@ try{
   assert.deepEqual(cues,['Garden gate','Window']);
   await scene('finish');
   console.log('PASS offline import, 10 piano keys, timed gate, drum and bell transitions, 3 jumps, 20 coins and final star');
-  await page.evaluate(()=>app.restartPlay());await run(120);
-  await page.evaluate(()=>{
-    const w=app.world;
-    w.player.mount(w.byId.get('cabinet'));
-  });
+  // Let the win card release its input capture. Calling app.restartPlay()
+  // directly here would leave the old score screen in front of the cabinet.
+  await page.locator('.hud-win .hud-winbtns .go').click();
+  await check(()=>!app.world.game.finished&&!document.querySelector('.hud-win'));
+  await run(120);
+  await page.keyboard.down('d');await page.keyboard.down('w');await run(47);
+  await page.keyboard.up('d');await page.keyboard.up('w');await run(8);
+  await page.keyboard.down('e');await run(1);await page.keyboard.up('e');
+  assert.equal(await page.evaluate(()=>app.world.player.mounted?.id),'cabinet');
   const cabinet=()=>page.evaluate(()=>{
     const c=app.world.byId.get('cabinet'),m=c.machine;
     c.presentArcade();
@@ -200,7 +204,7 @@ try{
     await page.keyboard.down(k);await run(1);await page.keyboard.up(k);
     await run(ticks);return cabinet();
   };
-  await run(30);const at=await cabinet();log('Mounted',at);
+  await run(30);const at=await cabinet();log('Play again, walk and mount',at);
   assert.ok(at.playing&&at.suppressed===1&&at.taps===68);
   assert.equal((await press('s')).mode,'records');
   await shot('medals');

@@ -72,17 +72,19 @@ export function gameEnvelope(game, meta = {}) {
 async function exportEnv(env, opts = {}) {
   // the cover lives in game.cover already: do not send the same picture twice
   const e = env.kind === 'game' && env.meta.cover && env.meta.cover === env.data.cover ? { ...env, meta: { ...env.meta, cover: undefined } } : env;
-  const json = JSON.stringify(opts.dedupeMusic===false?e:bundleMusic(e,stableStringify));
+  const packed=opts.dedupeMusic===false?e:bundleMusic(e,stableStringify);
+  const json = JSON.stringify(packed);
   const code = await encodeCode(env.kind, json, { compress: opts.compress !== false, native: opts.native !== false });
-  return { code, env, json };
+  return {code,env,json,bundledMusic:packed.musicBundle===1};
 }
 export const exportLevel = (level, opts = {}) => exportEnv(levelEnvelope(level, opts), opts);
 export const exportGame = (game, opts = {}) => exportEnv(gameEnvelope(game, opts), opts);
 export async function exportFile(env, { compact = null, native = true, dedupeMusic = true } = {}) {
-  const json = JSON.stringify({ format: 'toybox-share', ...(dedupeMusic?bundleMusic(env,stableStringify):env) });
-  const useCompact = compact == null ? json.length > BIG_FILE : !!compact;
   const name = fileNameFor(env.meta?.title, env.kind);
-  if (!useCompact) return { name, text: json, mime: 'application/json', compact: false };
+  if(!compact){
+    const text = JSON.stringify({ format: 'toybox-share', ...(dedupeMusic?bundleMusic(env,stableStringify):env) });
+    if(compact===false||text.length<=BIG_FILE)return {name,text,mime:'application/json',compact:false};
+  }
   const { code } = await exportEnv(env, { native, dedupeMusic });
   return { name, text: code + '\n', mime: 'text/plain', compact: true };
 }

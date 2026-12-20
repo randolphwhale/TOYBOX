@@ -2,6 +2,7 @@
 import {isClassic} from '../audio/classicSong.js';
 import {h} from './dom.js';
 import {cabinetChart} from '../audio/tapChart.js';
+import {goals,medals,rank} from '../ui/arcade/prizes.js';
 import {pickTrack} from '../audio/director.js';
 import {TRACKS,TRACK_LIST} from '../audio/musicEngine.js';
 import {levelSongs} from '../audio/songFile.js';
@@ -111,11 +112,18 @@ export function tapperControls(ed,parts){
     ed.history.push(new Batch([update,new PatchParts(before,after)],'Choose Beat Tapper song'));
   });
   const {key,chart,error}=cabinetChart(level,value);
-  const title=chart?chart.name+' · '+chart.notes.length+' taps':error||'Mark a lane in Music Room to bring a tune to this cabinet.';
+  const title=chart?chart.name+' · '+chart.notes.length+' taps · '+chart.maximum+' points with all perfect taps.':
+    error||'Mark a lane in Music Room to bring a tune to this cabinet.';
+  const limit=chart&&rank('beat_tapper',chart.maximum);
+  const warning=chart&&parts.some(p=>p.props?.target>chart.maximum)?
+    'This song cannot reach the goal. Lower the target or add more taps.':
+    chart&&limit<goals.beat_tapper.length?
+      'Add taps to reach '+medals[limit+1]+' at '+goals.beat_tapper[limit]+' points.':'';
   return h('div',{class:'tb-sec'},h('div',{class:'tb-sec-title'},'Beat Tapper'),
     select(choices,value,choose,'Beat Tapper chart'),
     button('Open Music Room',()=>openRoom(ed,key,'beats')),
-    h('p',{class:'tb-row-note'},title+' Down on the title opens the medal shelf and tap calibration.'));
+    h('p',{class:'tb-row-note'},title+' Down on the title opens the medal shelf and tap calibration.'),
+    warning?h('p',{class:'tb-row-note',role:'status'},warning):null);
 }
 const disclosure=new WeakMap();
 export const isMusicKey=k=>k.startsWith('music')||k==='speakerGain';

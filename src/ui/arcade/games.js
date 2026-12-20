@@ -4,6 +4,7 @@
 // beat_tapper (3-lane rhythm game that plays the melody you tap), sky_stacker (drop sliding blocks, trim overhangs).
 import { kite, courier } from './bonus.js';
 import { GW, GH } from './engine.js';
+import {tapPoints} from '../../audio/tapChart.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const BG = '#140c2e';
@@ -353,8 +354,8 @@ export const beatTapper = {
       let best = null, bd = 0.2;
       for (const n of s.notes) if (!n.hit && n.lane === l) { const d = Math.abs(n.t - judged); if (d < bd) { bd = d; best = n; } }
       if (best) {
-        best.hit = 1; s.combo++; const mult = 1 + Math.min(3, Math.floor(s.combo / 8));
-        const perfect = bd < 0.07; api.score((perfect ? 100 : 50) * mult); s.judge = perfect ? 'PERFECT' : judged < best.t ? 'EARLY' : 'LATE'; s.judgeT = 0.5; s.hp = Math.min(100, s.hp + 3);
+        best.hit = 1; s.combo++;
+        const perfect = bd < 0.07; api.score(tapPoints(s.combo,perfect)); s.judge = perfect ? 'PERFECT' : judged < best.t ? 'EARLY' : 'LATE'; s.judgeT = 0.5; s.hp = Math.min(100, s.hp + 3);
         if(s.chart)api.tap(best);
         else api.note(12 + api.penta(best.deg), 'bell', 0.6, 0.3);
       } else if (judged >= s.sig*s.beat-.2) { s.combo = 0; s.hp -= 4; s.judge = 'OOPS'; s.judgeT = 0.4; api.sfx('empty', 1, 0.3); }

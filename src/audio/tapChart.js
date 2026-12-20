@@ -5,6 +5,8 @@ import {compileScore} from './score.js';
 import {PPQ,scoreSizeProblem} from './arrangement.js';
 
 export const tapNames=['Left','Jump','Right'];
+// The editor shows what a full perfect streak on this arrangement can earn.
+export const tapPoints=(combo,perfect)=>(perfect?100:50)*(1+Math.min(3,Math.floor(combo/8)));
 export function compileChart(raw){
   if(raw?.version!==2||!raw.tapLane)throw Error('Mark one lane in Music Room → Beat blocks.');
   const problem=scoreSizeProblem(raw);
@@ -36,7 +38,8 @@ export function compileChart(raw){
     last[n.lane]=n.t;
   }
   const {notes:unused,...instrument}=song.tracks[0];
-  return {name:song.name,instrument,notes,bpm:song.bpm,beat,sig:song.sig,
+  const maximum=notes.reduce((sum,_,i)=>sum+tapPoints(i+1,true),0);
+  return {name:song.name,instrument,notes,maximum,bpm:song.bpm,beat,sig:song.sig,
     end:Math.max((song.sig+song.steps.length/4)*beat,notes.at(-1).t+.4)+.45};
 }
 
