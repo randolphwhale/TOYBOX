@@ -2,6 +2,9 @@ import { Frustum, Matrix4, Vector3, Sphere } from 'three';
 
 // One dispatcher per scene. Other render hooks can be installed on either
 // side of this one, including when a play session is restarted in place.
+// A render deadline only governs speculative buffers. Simulation and
+// required geometry are both independent of its duration.
+const renderMs = () => performance.now(); // determinism-ok: renderer prefetch and GPU buffer retirement
 const dispatchers = new WeakMap();
 function dispatcher(scene) {
   let hooks = dispatchers.get(scene);
@@ -53,15 +56,15 @@ export function streamRegions(world, chunks, build, drop, stats) {
     }
     // Teleports and cuts get a complete frame. Speculative work and
     // retirement share a soft budget so a turn can't free an entire city.
-    const end = performance.now() + 1;
+    const end = renderMs() + 1;
     if (queue.length) queue.sort((a,b)=>a.priority-b.priority);
-    for (let i=0;i<Math.min(4,queue.length) && performance.now()<end;i++) {
+    for (let i=0;i<Math.min(4,queue.length) && renderMs()<end;i++) {
       build(queue[i].key); stats.prefetched++;
     }
     let freed = 0;
     for (const ch of cells) {
       if (ch.loaded && frame-ch.last>90) {
-        if (performance.now()>=end) break;
+        if (renderMs()>=end) break;
         drop(ch); stats.evictions++;
         if (++freed===4) break;
       }

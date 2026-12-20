@@ -30,18 +30,24 @@ export function trainingFor(ctx) {
     const manual = rules.evolution === 'manual' || rules.evolution === 'ask';
     return {rules,next,lessons,upcoming,paths,manual};
   }
+  // A bell gives its owner the same share as a fit participant without
+  // taking any XP from that participant. It does not grant participation
+  // practice, and a no-items challenge still honours the area's bench rate.
+  function share(rec,participants,noItems=profile().noItems) {
+    return participants.has(rec.uid) || (!noItems && rec.item==='share_bell') ? 1 : profile(rec.species).benchRate;
+  }
   function rewards(party, participants, foes, trainer, noItems=profile().noItems) {
     const denominator = Math.max(1,party.filter(r=>participants.has(r.uid) && (r.hp??1)>0).length);
     return party.flatMap(rec=>{
       const rules = profile(rec.species);
       if ((rec.hp??1)<=0 || rec.lvl>=rules.levelCap) return [];
-      const share = participants.has(rec.uid) ? 1 : rules.benchRate;
-      if (!share) return [];
+      const portion=share(rec,participants,noItems);
+      if(!portion)return [];
       const rate = trainer ? rules.trainerRate : rules.wildRate;
       const total=foes.reduce((n,foe)=>n+E.xpYield(foe,{rate,weights:!noItems && rec.item==='training_weights'}),0);
-      return total ? [{rec,amount:Math.max(1,Math.round(total * share / denominator))}] : [];
+      return total ? [{rec,amount:Math.max(1,Math.round(total * portion / denominator))}] : [];
     });
   }
   const call=species=>E.petCall(game.petGrowth,area.rules,species);
-  return {profile,level,progress,details,rewards,learnsets,call};
+  return {profile,level,progress,details,rewards,share,learnsets,call};
 }

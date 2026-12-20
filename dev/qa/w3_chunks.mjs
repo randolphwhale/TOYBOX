@@ -20,10 +20,20 @@ const { graph, entries } = srcGraph(ROOT);
 const plan = planChunks(graph, entries, KIT_RE);
 const offenders = []; let edges = 0;
 const rel = (f) => path.relative(ROOT, f);
-// app modules the build really contains: statically reachable from main.js through app modules (test-only helpers are not)
-const inApp = new Set(); { const st = [...entries]; while (st.length) { const f = st.pop(); if (inApp.has(f) || plan.get(f) !== 'app' || !graph.has(f)) continue; inApp.add(f); st.push(...graph.get(f).imports); } }
+// A helper reached only through a lazy franchise can still be assigned
+// to app.js. Rollup includes that helper's static dependencies at boot.
+// Follow both kinds of edges to find shipped modules, then inspect only
+// static edges for forbidden imports. Leave disconnected test files out.
+const shipped = new Set(), reachChunks = new Set(), pending = [...entries];
+while (pending.length) {
+  const f = pending.pop(), item = graph.get(f);
+  if (!item || shipped.has(f)) continue;
+  shipped.add(f);
+  reachChunks.add(plan.get(f));
+  pending.push(...item.imports, ...item.dyn);
+}
 for (const [f, g] of graph) {
-  const from = plan.get(f); if (from === 'app' && !inApp.has(f)) continue;
+  const from = plan.get(f); if (from === 'app' && !shipped.has(f)) continue;
   for (const t of g.imports) {
     edges++;
     const to = plan.get(t); if (!to) continue;
@@ -52,7 +62,6 @@ log(`w3_chunks: ${graph.size} files, ${edges} relative static imports; chunks ${
 // ---- 2. the built chunks
 let built = 'skipped';
 // W5a: a fixed chunk the entry cannot reach yet (front / school / games / game-<id> before their streams wire them in) may be absent
-const reachChunks = new Set(); { const seen = new Set(); const st = [...entries]; while (st.length) { const f = st.pop(); if (seen.has(f) || !graph.has(f)) continue; seen.add(f); reachChunks.add(plan.get(f)); st.push(...graph.get(f).imports, ...graph.get(f).dyn); } }
 const W5_OPTIONAL = new Set(['front', 'school', 'games', 'game-<id>']);
 const optionalChunk = (name) => W5_OPTIONAL.has(name) && ![...reachChunks].some((c) => (name.includes('<') ? c?.startsWith(name.slice(0, name.indexOf('<'))) : c === name));
 const fixed = [...cfg.slice(0, cfg.indexOf('import ')).matchAll(/assets\/([a-z0-9<>-]+)\.js/g)].map((m) => m[1]);

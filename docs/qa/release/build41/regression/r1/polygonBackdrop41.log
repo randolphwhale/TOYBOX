@@ -1,0 +1,3 @@
+Settled editor 1 initial, 0 of 30 idle, 0 of 60 with expired deadline
+PASS all six store events, lazy replacement, depth order, lens, renderer, light, room, seek, context and tab restoration
+PASS updates, replacement, release, view and resize, motion, preview, pop, flash, close, detach and gameplay

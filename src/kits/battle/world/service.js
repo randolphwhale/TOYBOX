@@ -493,7 +493,8 @@ export function createBattleWorld(ctx, world) {
       if (!cur) return;
       if (result.outcome === 'befriend') { const f0 = foes[0]; if (f0) { delete f0.fainted; await befriended(c, f0); } }
       if (!cur) return;
-      if (spec.trainer || spec.trainerLike) { store.wins++; await trainerReward(c); }
+      if (spec.trainer || spec.trainerLike) store.wins++;
+      if (spec.trainer || spec.trainerLike || c.coins>0) await victoryReward(c);
       if (cur) fireRule('battleWon', spec);
     } else if (result.outcome === 'lose') { hud.log('You have no pets left that can battle...', 'bad'); await stage.wait(1.2); if (cur) fireRule('battleLost', spec); }
     else if (result.outcome === 'flee') { hud.log('Got away safely!'); await stage.wait(0.6); }
@@ -506,7 +507,7 @@ export function createBattleWorld(ctx, world) {
     // local growth to zero. It must still be able to take a ready path.
     if (beaten.length) for (const rec of store.party) {
       const rules=training.profile(rec.species);
-      if ((rec.hp??1)<=0 || (!c.used.has(rec.uid) && !rules.benchRate) || gains.some(g=>g.rec===rec)) continue;
+      if ((rec.hp??1)<=0 || !training.share(rec,c.used,c.state.rules.noItems) || gains.some(g=>g.rec===rec)) continue;
       const {evolutions}=training.progress(rec);
       const rate=c.spec.trainer || c.spec.trainerLike ? rules.trainerRate : rules.wildRate;
       if (rate && rules.levelCap===50 && !evolutions?.[rec.species]) continue;
@@ -671,9 +672,19 @@ export function createBattleWorld(ctx, world) {
     fireRule('petBefriended', { ...c.spec, name: sp.name });
     await stage.wait(1.4);
   }
-  async function trainerReward(c) {
-    const t = c.spec.trainer; const coins = ((c.spec.repeat ? t?.rematchCoins : t?.rewardCoins) ?? 0) + c.coins;
-    if (coins > 0) { try { ctx.game?.addCoins?.(coins); } catch (e) {} hud.log(`You got ${coins} coins for winning.`, 'good'); await stage.wait(0.5); }
+  async function victoryReward(c) {
+    const t=c.spec.trainer, prize=(c.spec.repeat?t?.rematchCoins:t?.rewardCoins)??0;
+    // The first eligible holder doubles only the trainer's prize. Prize
+    // Toss already accounts for Coin Nose, and can scatter coins even
+    // outside a trainer battle. Do not amplify those coins a second time.
+    const lucky=prize>0 && !c.state.rules.noItems && c.state.sides[0].party.some(
+      p=>p.entered && p.itemStart==='lucky_coin');
+    const coins=(lucky?2:1)*prize+c.coins;
+    if (coins > 0) {
+      try { ctx.game?.addCoins?.(coins); } catch (e) {}
+      if(lucky)hud.log('Lucky Coin doubled the prize to '+(2*prize)+' coins.','good');
+      hud.log('You won '+coins+' coins.','good');await stage.wait(.5);
+    }
     if (!cur) return;
     if (t?.badge && !store.badges.includes(t.badge)) { store.badges.push(t.badge); hud.banner(`${t.badgeName || 'Badge'} earned!`, `${t.trainerName} recognises your skill`, '#e8a400', 2.6); hud.log(`You received the ${t.badgeName || 'badge'}!`, 'big'); try { ctx.audio?.play('star'); } catch (e) {} await stage.wait(1.6); }
     if (!cur) return;

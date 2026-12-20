@@ -1,0 +1,76 @@
+{"name":"plain bean","paid":true,"count":2,"pole":[0,0,3.262666],"dot":1,"height":6,"gap":0,"grip":true,"lift":true,"spring":true,"lateral":0.2594447,"ok":true}
+{"name":"plain spout","paid":true,"count":1,"dot":1,"rise":1.8416667,"drift":0,"height":0.4,"board":true,"still":true,"offset":[0,2.2416667,0.4269173],"ok":true}
+{"name":"down bean","paid":true,"count":2,"pole":[0,0,3.262666],"dot":1,"height":6,"gap":0,"grip":true,"lift":true,"spring":true,"lateral":0.2594447,"ok":true}
+{"name":"down spout","paid":true,"count":1,"dot":1,"rise":1.8416667,"drift":0,"height":0.4,"board":true,"still":true,"offset":[0,2.2416667,0.4269173],"ok":true}
+{"name":"up bean","paid":true,"count":2,"pole":[-0.0014068,0,2.1780792],"dot":-1,"height":6,"gap":26.0025972,"grip":false,"lift":false,"spring":false,"lateral":8.5,"ok":false}
+{"name":"up spout","paid":true,"count":1,"dot":-1,"rise":0,"drift":0,"height":0,"board":false,"still":false,"offset":[-0.0014068,0,-0.1876625],"ok":false}
+{"name":"right bean","paid":true,"count":2,"pole":[0.0492966,0,2.1780771],"dot":0,"height":6,"gap":18.4117026,"grip":false,"lift":false,"spring":false,"lateral":8.5,"ok":false}
+{"name":"right spout","paid":true,"count":1,"dot":0,"rise":0,"drift":1.8416667,"height":0.9,"board":true,"still":true,"offset":[-0.9,1.8640367,-0.4452993],"ok":false}
+{"name":"left bean","paid":true,"count":2,"pole":[-0.0492966,0,2.1780771],"dot":0,"height":6,"gap":18.4117026,"grip":false,"lift":false,"spring":false,"lateral":8.5,"ok":false}
+{"name":"left spout","paid":true,"count":1,"dot":0,"rise":0,"drift":1.8416667,"height":0.9,"board":true,"still":true,"offset":[0.9,1.8640367,-0.4452993],"ok":false}
+{"name":"front bean","paid":true,"count":2,"pole":[0,0,2.2230739],"dot":0,"height":6,"gap":10.214969,"grip":false,"lift":false,"spring":false,"lateral":9.9666667,"ok":false}
+{"name":"front spout","paid":true,"count":1,"dot":0,"rise":0,"drift":0,"height":0,"board":false,"still":false,"offset":[0,-0.4001,0],"ok":false}
+{"name":"back bean","paid":true,"count":2,"pole":[0,0,2.1330988],"dot":0,"height":6,"gap":4.0544105,"grip":false,"lift":false,"spring":false,"lateral":32,"ok":false}
+{"name":"back spout","paid":true,"count":1,"dot":0,"rise":0,"drift":1.8416667,"height":0.9,"board":true,"still":true,"offset":[0,2.2269877,0.9],"ok":false}
+{"name":"plain vanish","paid":true,"count":2,"life":12,"capLife":24,"hold":true,"warned":false,"stayed":false,"vy":-4.1333333,"on":1,"off":1,"pulse":0,"clear":true,"ok":false}
+{"name":"plain boost","paid":true,"count":2,"life":12,"capLife":24,"hold":true,"warned":false,"stayed":false,"vy":-4.1333333,"on":1,"off":1,"pulse":0,"clear":true,"ok":false}
+{"name":"plain wait","paid":true,"count":2,"life":12,"capLife":24,"hold":true,"warned":false,"stayed":false,"vy":-4.1333333,"on":1,"off":1,"pulse":0,"clear":true,"ok":false}
+{"name":"right vanish","paid":true,"count":2,"ok":false,"hold":false,"life":12,"capLife":24}
+{"name":"right boost","paid":true,"count":2,"ok":false,"hold":false,"life":12,"capLife":24}
+{"name":"right wait","paid":true,"count":2,"ok":false,"hold":false,"life":12,"capLife":24}
+{"name":"up vanish","paid":true,"count":2,"ok":false,"hold":false,"life":12,"capLife":24}
+{"name":"up boost","paid":true,"count":2,"ok":false,"hold":false,"life":12,"capLife":24}
+{"name":"up wait","paid":true,"count":2,"ok":false,"hold":false,"life":12,"capLife":24}
+{"cases":23,"failed":["up bean","up spout","right bean","right spout","left bean","left spout","front bean","front spout","back bean","back spout","plain vanish","plain boost","plain wait","right vanish","right boost","right wait","up vanish","up boost","up wait"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'up bean',
++   'up spout',
++   'right bean',
++   'right spout',
++   'left bean',
++   'left spout',
++   'front bean',
++   'front spout',
++   'back bean',
++   'back spout',
++   'plain vanish',
++   'plain boost',
++   'plain wait',
++   'right vanish',
++   'right boost',
++   'right wait',
++   'up vanish',
++   'up boost',
++   'up wait'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/spell-review/toybox/.control/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/spell-review/toybox/.control/dev/qa/spell46/terrain.mjs:73:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'up bean',      'up spout',
+    'right bean',   'right spout',
+    'left bean',    'left spout',
+    'front bean',   'front spout',
+    'back bean',    'back spout',
+    'plain vanish', 'plain boost',
+    'plain wait',   'right vanish',
+    'right boost',  'right wait',
+    'up vanish',    'up boost',
+    'up wait'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
