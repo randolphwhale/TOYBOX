@@ -36,7 +36,7 @@ export function onGlyphChange(fn) { subs.add(fn); return () => subs.delete(fn); 
 const NAMES = { Space: 'Space', Enter: 'Enter', NumpadEnter: 'Enter', Escape: 'Esc', Backspace: 'Bksp', Delete: 'Del', Insert: 'Ins', Home: 'Home', End: 'End',
   ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'AltGr', Tab: 'Tab', CapsLock: 'Caps',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Slash: '/', Backslash: '\\', Period: '.', Comma: ',', Semicolon: ';', Quote: "'",
-  BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', IntlBackslash: '<', Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB', Mouse3: 'M4', Mouse4: 'M5',
+  BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '` ~', IntlBackslash: '<', Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB', Mouse3: 'M4', Mouse4: 'M5',
   WheelUp: 'Wheel ↑', WheelDown: 'Wheel ↓', PageUp: 'PgUp', PageDown: 'PgDn', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .' };
 let layout = null; // Map code -> printed legend (navigator.keyboard.getLayoutMap, Chrome)
 try {
@@ -46,7 +46,13 @@ try {
 export function keyLabel(code) {
   if (!code) return '?';
   if (layout && /^(Key|Digit)|^(Slash|Period|Comma|Semicolon|Quote|Bracket|Minus|Equal|Backquote|Backslash|IntlBackslash)/.test(code)) {
-    try { const v = layout.get(code); if (v && v.trim()) return v.length === 1 ? v.toUpperCase() : v; } catch (e) {}
+    try {
+      const v = layout.get(code);
+      // A lone grave mark is almost invisible at HUD size. Show both
+      // symbols on US keycaps, preserving other regional legends.
+      if (code === 'Backquote' && (v === '`' || v === 'Dead')) return NAMES[code];
+      if (v && v.trim()) return v.length === 1 ? v.toUpperCase() : v;
+    } catch (e) {}
   }
   if (NAMES[code]) return NAMES[code];
   let m = /^Key([A-Z])$/.exec(code); if (m) return m[1];
