@@ -2,6 +2,16 @@
 
 These cases use the first world of *Pip and the Great Unboxing*. They focus on the transitions reported during development. Timing in the simulations comes from directed steps. It does not measure a desktop frame rate.
 
+## Mouse and keyboard ownership
+
+On the [40p offline browser run](repl1.log), real keyboard input reached z = 98.07 with a star. Clicking **Play again** left the new attempt at the start with both input disabled and Pause showing. That run stopped at its first failed assertion. The earlier simulation isolates the disabled-input failure. The asynchronous pointer path needed separate tests.
+
+- The app and the closing results screen now share a pending mouse capture. Losing the lock unexpectedly still pauses.
+- When capture is refused, the click-to-resume layer yields to a new results screen or another cursor menu. A late response belongs to the request that opened it.
+- An in-place restart closes an editor victory or loss screen, including its input handler. Detached HUD callbacks can no longer apply a previous respawn to a different level.
+
+The [pointer simulation](locks0.log) reproduced five failures in seven cases. The [same checks](locks1.log) and [directed two-win run](../regression/r11/replay40.log) pass in 40u. The pointer test uses a simulated browser event queue. A new offline replay with native pointer capture and the editor restart check remain separate.
+
 ## Sunny Side Sprint
 
 On the [original run](replay01.log) the course completed, the card offered Play again and the runner went back to play. Pip remained at z = −3 with input disabled. The Pause handler could still open because it has a separate path.
