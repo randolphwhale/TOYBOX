@@ -106,10 +106,11 @@ const basicCache = new Map();
 // of 2 m tall elliptical ones (and its top stays flat out to the same edge as its box collider).
 function roundedGeo(w, h, d, r, scale) {
   const s = scale == null ? null : scale3(scale);
-  if (!s || (s[0] === 1 && s[1] === 1 && s[2] === 1)) { const rr = Math.max(0.001, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001)); const g = lift(new RoundedBoxGeometry(w, h, d, 2, rr), h); g.userData.rounded = { w, h, d, r: rr }; return g; } // tag: reroundToScale can rebuild it for a stretched part
+  if (!s || (s[0] === 1 && s[1] === 1 && s[2] === 1)) { const rr = Math.max(0.001, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001)); const g = lift(new RoundedBoxGeometry(w, h, d, 2, rr), h); g.userData.rounded = { w, h, d, r: rr }; g.userData.worldBevel = !!s; return g; } // tag: reroundToScale can rebuild it for a stretched part
   const W = w * s[0], H = h * s[1], D = d * s[2];
   const g = new RoundedBoxGeometry(W, H, D, 2, Math.max(0.001 * Math.min(...s), Math.min(r, W / 2 - 0.001 * s[0], H / 2 - 0.001 * s[1], D / 2 - 0.001 * s[2])));
   g.scale(1 / s[0], 1 / s[1], 1 / s[2]);
+  g.userData.worldBevel = true;
   return lift(g, h);
 }
 
@@ -130,9 +131,12 @@ function terrainGeo(src, top, scale = [1, 1, 1], topTile = 2, sideTile = 2, topT
   const topTris = [], sideTris = [];
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
   const [sx, sy, sz] = scale;
-  // Top/side is decided by the unscaled normal (the soil look belongs to the shape). But a top face that the part scale turns
-  // steep (a 45 deg slope stretched 6x tall) would smear a planar XZ projection along the slope, so those faces project onto
-  // the vertical plane they face instead (box mapping in scaled space): the texture keeps its metre size.
+  // Classify in the space in which the shape was built. Ramps keep
+  // their authored top when stretched. A round-over is built in world
+  // metres, then inverse-scaled. Its local normal can put the middle of
+  // the cap in the side group, where a flat face samples underside soil.
+  // Texture projection always uses the final dimensions.
+  const worldBevel = src.userData.worldBevel;
   const ns = new THREE.Vector3();
   const onTop = (v) => Math.abs(top(v.x, v.z) - v.y) < 0.08; // loose: shapes pass a neighbourhood-max top (see shapes.js stepTop)
   let H = -Infinity;
@@ -142,7 +146,8 @@ function terrainGeo(src, top, scale = [1, 1, 1], topTile = 2, sideTile = 2, topT
     // a steep face that IS the top surface (cone flank, 60 deg slope) has no depth below the top, so the side texture would
     // collapse to its lip row; it keeps the top material with a vertical projection instead
     const surf = !isTop && n.y > 0.05 && typeof top === 'function' && onTop(a) && onTop(b) && onTop(c);
-    if (surf || (isTop ? isTop(n) : n.y > topThreshold)) topTris.push([t, n.x, n.y, n.z, Math.abs(ns.y) < Math.max(Math.abs(ns.x), Math.abs(ns.z)) ? (Math.abs(ns.x) > Math.abs(ns.z) ? 1 : 2) * (Math.sign(Math.abs(ns.x) > Math.abs(ns.z) ? ns.x : ns.z) || 1) : 0]);
+    const face = worldBevel ? ns : n;
+    if (surf || (isTop ? isTop(face) : face.y > topThreshold)) topTris.push([t, n.x, n.y, n.z, Math.abs(ns.y) < Math.max(Math.abs(ns.x), Math.abs(ns.z)) ? (Math.abs(ns.x) > Math.abs(ns.z) ? 1 : 2) * (Math.sign(Math.abs(ns.x) > Math.abs(ns.z) ? ns.x : ns.z) || 1) : 0]);
     else sideTris.push([t, ns.x, n.y, ns.z, ns.y]); // horizontal axis from the SCALED normal (a curved wall stretched 4x)
   }
   H = (Number.isFinite(H) ? H : 0) * sy;
