@@ -217,7 +217,8 @@ export function buildPet(kit, sp, opts = {}) {
   rig.aura?.scale.set(s,s,1);
   const height=Math.max(H*s,visibleBounds.setFromObject(root).max.y)+(rig.floats?.16:.03);
   const radius=Math.max(rad*s,visibleBounds.max.x,-visibleBounds.min.x);
-  root.userData.pet = { height, shimmer:!!opts.shimmer, radius, plan, stage, rig, types: ty, colors: { base, accent, belly, dark } };
+  const depth=Math.max(visibleBounds.max.z,-visibleBounds.min.z);
+  root.userData.pet = { height, shimmer:!!opts.shimmer, radius, depth, plan, stage, rig, types: ty, colors: { base, accent, belly, dark } };
   root.traverse((o) => { o.userData.noClone = true; });
   return root;
 }
@@ -522,6 +523,8 @@ const FEATURES = {
 export function animatePet(g, t, dt, mood = 'idle') {
   const P = g?.userData?.pet; if (!P) return;
   const r = P.rig;
+  const curled=mood==='curl';
+  if(curled)mood='sleep';
   const sp = mood === 'happy' ? 2 : mood === 'hurt' ? 3 : mood === 'sleep' ? 0.4 : 1;
   const amp = mood === 'faint' ? 0 : mood === 'sleep' ? 0.3 : 1;
   const k = t * sp;
@@ -567,6 +570,19 @@ export function animatePet(g, t, dt, mood = 'idle') {
   for (let i = 0; i < r.legs.length && r.serpent; i++) r.legs[i].position.x = Math.sin(k * 2 + i * 0.9) * 0.1 * amp;
   for (let i = 0; i < r.flick.length; i++) { const f = r.flick[i]; const s = 1 + Math.sin(t * 9 + i * 1.7) * 0.15; f.scale.set(s, 1 + Math.sin(t * 11 + i) * 0.2, s); }
   for (const s of r.spin) { if (s.userData.spinAxis === 'z') s.rotation.z += dt * 1.5; else s.rotation.y += dt * 1.2; }
+  // Fold the toes and tuck the tail, keeping the sole at pillow height.
+  // A tiny head tilt and slow breath distinguish the nap from a knockout.
+  if(curled){
+    if(!r.serpent)for(let i=0;i<r.legs.length;i++)r.legs[i].rotation.x=i<2?-.45:.45;
+    r.head.rotation.x=.17+.03*Math.sin(t*2.5);
+    r.head.rotation.z=-.15;
+    if(r.tail)r.tail.rotation.y=.9;
+    for(const w of r.wings)w.o.rotation.z=-w.sx*.4;
+    r.bob.position.y=.008*Math.sin(t*2.5)+.008;
+    r.curl=true;
+  }else if(r.curl){
+    r.head.rotation.x=0;r.curl=false;
+  }
   if (mood === 'sleep' && r.eyes) r.eyes.scale.y = 0.15; else if (r.eyes) r.eyes.scale.y = (Math.sin(t * 0.9) > 0.985 ? 0.15 : 1);
 }
 export function disposePet(g) { try { g?.parent?.remove(g); g?.traverse?.((o) => { if (o.isMesh && !o.geometry?.userData?.shared) o.geometry?.dispose?.(); if (o.userData?._emc) { o.userData._emc.dispose?.(); o.userData._emc = null; } }); } catch (e) {} }

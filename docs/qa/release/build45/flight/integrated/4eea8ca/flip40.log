@@ -1,0 +1,40 @@
+PASS ceiling clears body but clips crate 30
+PASS held timer, remount, unpause 30
+PASS up gesture through paired doors 30
+PASS ceiling clears body but clips crate 60
+PASS held timer, remount, unpause 60
+PASS up gesture through paired doors 60
+PASS ceiling clears body but clips crate 120
+PASS held timer, remount, unpause 120
+PASS up gesture through paired doors 120
+PASS carry in front also needs space
+PASS timer retry and newly opened passage
+PASS wall appears under previous nearby marker
+PASS moving support carries the fallback
+PASS removed launch support cannot be a rescue
+PASS a real gap remains a gap
+PASS original zone moves during excursion
+PASS overlapping move rules sampled on arrival
+PASS priority view zone occludes exact return
+PASS layer destination occupied
+PASS layer target blocked in transit
+PASS hold wins layer event
+PASS manual retry cancels owned transition
+PASS forced view and death discard excursions
+PASS restart disposes preview and profile
+PASS ride and rider clearance travel_trotter
+PASS ride and rider clearance travel_bounder
+PASS classic mount pauses the excursion
+PASS a flip tap survives a long render
+PASS direct landing would drift on the new gravity plane
+PASS a field activated during a crossing changes the destination
+PASS moving Layer Door tracks its real arrival
+PASS front carry follows a locked door
+PASS front carry follows a gone door
+PASS front carry follows a blocked door
+PASS front carry follows a open door
+PASS checkpoint wins against timed return
+PASS do not mount into ceiling on a ride lane
+PASS a second controller retains its hold if it interrupts a layer change
+PASS first person overrides a timed excursion and returns control
+39 passed, 0 failed

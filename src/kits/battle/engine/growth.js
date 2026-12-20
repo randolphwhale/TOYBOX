@@ -11,6 +11,7 @@ export const GROWTH = {
   benchRate:  { label:'Bench share', base:.5, min:0, max:1, step:.05, hint:'A fit pet that sat out earns this share of a participant’s award.' },
   evolution:  { label:'Evolution', base:'auto', options:[['auto','Automatic'],['ask','Ask after battle'],['manual','In Party only'],['off','No evolution here']], hint:'Automatic follows upbringing. Ask and Party let a player choose a ready form or wait.' },
   recall:     { label:'Review moves', base:false, hint:'Let players revisit lessons in Party. Replacing a move will not refill its uses.' },
+  kartRide:   { label:'Ride in karts', base:false, hint:'Give the visible walking pet a rear seat on racing and drift karts. The passenger leaves speed and steering unchanged.' },
   raising:    { label:'Raise together', base:false, hint:'Give small stat bonuses for walking, fighting, surviving hits and sharing treats. Sweet and spicy treats influence a branching pet’s natural path.' },
   training:   { label:'Choose training', base:false, hint:'Let players trade one battle stat for another in Party. A chosen style travels with the pet.' }
 };
