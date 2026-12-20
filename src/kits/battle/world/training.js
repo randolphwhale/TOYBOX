@@ -30,7 +30,7 @@ export function trainingFor(ctx) {
     const manual = rules.evolution === 'manual' || rules.evolution === 'ask';
     return {rules,next,lessons,upcoming,paths,manual};
   }
-  function rewards(party, participants, foes, trainer) {
+  function rewards(party, participants, foes, trainer, noItems=profile().noItems) {
     const denominator = Math.max(1,party.filter(r=>participants.has(r.uid) && (r.hp??1)>0).length);
     return party.flatMap(rec=>{
       const rules = profile(rec.species);
@@ -38,7 +38,7 @@ export function trainingFor(ctx) {
       const share = participants.has(rec.uid) ? 1 : rules.benchRate;
       if (!share) return [];
       const rate = trainer ? rules.trainerRate : rules.wildRate;
-      const total=foes.reduce((n,foe)=>n+E.xpYield(foe,{rate,weights:rec.item==='training_weights'}),0);
+      const total=foes.reduce((n,foe)=>n+E.xpYield(foe,{rate,weights:!noItems && rec.item==='training_weights'}),0);
       return total ? [{rec,amount:Math.max(1,Math.round(total * share / denominator))}] : [];
     });
   }
