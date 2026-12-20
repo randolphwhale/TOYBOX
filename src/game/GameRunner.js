@@ -119,9 +119,13 @@ export class GameRunner {
   starsGot(id) { const s = this.statsFor(id); return s ? s.stars.filter((p) => this.save.isGot(id, p)).length : 0; }
   recount(id) { return this.save.setStars(id, (this.save.isCleared(id) && !isHub(this.game, id) ? 1 : 0) + this.starsGot(id)); }
   // ------------------------------------------------------------------ screens
-  _close() { try { this.screen?.close(); } catch (e) {} this.screen = null; }
+  _close(nextPhase) {
+    try { this.screen?.close(); } catch (e) {}
+    this.screen = null;
+    if (nextPhase !== 'clear') this._releaseClear();
+  }
   // open a screen; its opener may finish synchronously (no DOM: node tests) and move on to another phase, which then wins
-  _show(phase, open) { this._close(); this.phase = phase; const tok = (this._tok = (this._tok || 0) + 1); const sc = open(); if (this._tok === tok) this.screen = sc; else { try { sc?.close?.(); } catch (e) {} } }
+  _show(phase, open) { this._close(phase); this.phase = phase; const tok = (this._tok = (this._tok || 0) + 1); const sc = open(); if (this._tok === tok) this.screen = sc; else { try { sc?.close?.(); } catch (e) {} } }
   _music() { const m = this.game.titleScreen?.music; if (m) { try { sfx.setMusicStyle?.(projectTrack(this.game,m)); } catch (e) {} } }
   _backdrop(levelId) {
     const id = levelId && this.levelExists(levelId) ? levelId : this.game.titleScreen?.bg || this.game.worlds[0]?.hub || levelIds(this.game)[0];
@@ -264,9 +268,14 @@ export class GameRunner {
   // App calls this after building a World for a game level (travel, restart)
   attachWorld(world) {
     const ctx = world?.ctx; if (!ctx || this.phase !== 'play' && this.phase !== 'clear' || !this.cur) return;
+    // Both the world and older hosts can notify the runner of a replay.
+    // Bind persistence, assist hearts and events once per rebuilt world.
+    this._closeClear();
+    this.phase = 'play';
+    if (this._boundWorld === world) return;
+    this._boundWorld = world;
     for (const off of this._offs) { try { off(); } catch (e) {} } this._offs = [];
     const id = this.cur.levelId; const w = worldOf(this.game, id);
-    this.phase = 'play'; this._closeClear();
     ctx.gameInfo = { runner: this, game: this.game, levelId: id, worldId: w?.id || null, isHub: isHub(this.game, id), systems: this.game.systems, entrance: this.cur?.levelId === id ? this.cur.entrance || null : null };
     if(this._areaTransfer&&this.run?.levelId===id)this.run.world=world;
     this._areaTransfer=false;
@@ -301,11 +310,20 @@ export class GameRunner {
           if (self.save.markGot(id, e.part.props.$pid, kindOf(e.part))) { self.run.fresh++; if (STAR_TYPES.includes(e.part.type)) { self.run.freshStars++; self.recount(id); } if (self.game.options.savesWhen === 'always' && self.save.active) self.save.commit(); }
         }
       },
-      dispose() { tracked.length = 0; },
+      dispose() {
+        tracked.length = 0;
+        if (self._boundWorld === world) self._boundWorld = null;
+        if (self._clearHold?.world === world) self._releaseClear();
+      },
     };
-    try { ctx.registerSystem?.(sys, { phase: 'post', name: 'gamePersist', pausable: false }); } catch (e) { console.error('[game] persist system', e); }
+    try { ctx.registerSystem?.(sys, { phase: 'post', name: 'gamePersist', pausable: false, builtin: true }); } catch (e) { console.error('[game] persist system', e); }
     const ev = ctx.events;
     if (ev?.on) {
+      const restart = () => {
+        if (!this.disposed && this.app?.world === world && this.cur?.levelId === id) this.attachWorld(world);
+      };
+      const offRestart = ev.on('worldRestart', restart);
+      this._offs.push(typeof offRestart === 'function' ? offRestart : () => ev.off?.('worldRestart', restart));
       const offWin = ev.on('win', (p) => this._onWin(world, p));
       // W5a I6: failures per level (each death counts) feed "Helping Hand: skip this level"
       const offFail = ev.on('playerDied', () => { if (this.app?.world === world && this.cur?.levelId === id) { this.save.bumpStat('deaths'); if (!isHub(this.game, id)) this.save.fail?.(id); } });
@@ -345,15 +363,31 @@ export class GameRunner {
     d.world.ctx.audio?.play?.('star',{pos:p.pos});
   }
   _commitRun() { this.run?.world?.ctx?.journey?.capture(); if (this.save?.active && this.run) { this.save.commit(); } this.run = null; }
-  _closeClear() { if (this.phase !== 'clear') return; this._close(); }
+  _closeClear() { if (this.phase === 'clear') this._close(); }
+  _releaseClear() {
+    // The result card borrows the current input, including the fanfare
+    // before it opens. A replay normally keeps this exact Input instance.
+    const hold = this._clearHold;
+    if (!hold) return;
+    this._clearHold = null;
+    clearTimeout(hold.timer);
+    if (hold.input) {
+      hold.input.resetForSpawn?.();
+      hold.input.enabled = hold.enabled;
+    }
+  }
   // ------------------------------------------------------------------ level clear
   _onWin(world, p) {
     if (this.phase !== 'play' || !this.cur || this.app?.world !== world) return;
     try { this.app.hud?.hideWin?.(); } catch (e) {}
-    try { if (world.input) world.input.enabled = false; } catch (e) {}
+    const input = world.input;
+    const hold = this._clearHold = { world, input, enabled: input?.enabled };
+    if (input) { input.resetForSpawn?.(); input.enabled = false; }
     const result = { levelId: this.cur.levelId, stars: p?.stars | 0, time: +p?.time || world.ctx?.game?.time || 0, coins: p?.coins | 0 };
     this.phase = 'clear';
-    setTimeout(() => { if (!this.disposed && this.phase === 'clear' && this.app?.world === world) this.levelCleared(result); }, 1100);
+    hold.timer = setTimeout(() => {
+      if (this._clearHold === hold && !this.disposed && this.phase === 'clear' && this.app?.world === world) this.levelCleared(result);
+    }, 1100);
   }
   levelCleared(result = {}) {
     const id = result.levelId || this.cur?.levelId; if (!id || !this.levelExists(id)) return;
