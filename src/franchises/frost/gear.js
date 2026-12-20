@@ -68,7 +68,7 @@ const shovelMesh = (kit) => { const g = kit.group(); g.add(kit.cyl(0.035, 0.035,
 // Wave 4: each weapon declares its own combat family / archetype / traits (the W3 REHOME placements, now owned here)
 const DECL = {
   frost_alphorn: 'horn:chilling', frost_avalanche_mortar: 'mortar:chilling', frost_cocoa_flask: 'gadget', frost_curling_broom: 'stick:chilling',
-  frost_ember_lantern: 'censer:chilling', frost_ice_picks: 'hooks:chilling', frost_icicle_javelins: 'trident:chilling', frost_racing_skis: 'rig',
+  frost_ember_lantern: 'censer:kindling,harvest', frost_ice_picks: 'hooks:chilling', frost_icicle_javelins: 'trident:chilling', frost_racing_skis: 'rig',
   frost_ski_poles: 'vaulter:chilling', frost_sled_shield: 'tower:chilling', frost_snow_shovel: 'slugger:chilling', frost_snowball_sling: 'popper:chilling', frost_snowshoes: 'rig',
 };
 function declared(id) {

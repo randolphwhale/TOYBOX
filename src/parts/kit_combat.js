@@ -1313,7 +1313,12 @@ class BossCore extends EnemyBase {
     if (this.pattern === 'return_to_sender' && !this.isOpen() && !refl) gated = true;
     if (this.pattern === 'machine_tender' && !this.isOpen()) gated = true;
     if (this.pattern === 'climb_giant' && !this.isOpen() && !(hit.kind === 'stomp' || hit.kind === 'pound' || (hit.pos && (ctx.worldRef?.gravity?.hitHeight?.(this,hit.pos) ?? hit.pos.y - this.pos.y) > this.body.height * 0.8))) gated = true;
-    if (this.pattern === 'element_lock' && !this.isOpen()) { const el = ctx.elements?.elementOf?.(hit); if (el === this.lockEl) this.open('lock'); else gated = true; }
+    if(this.pattern==='element_lock'&&!this.isOpen()){
+      const raw=ctx.elements?.elementOf?.(hit);
+      const el=({frost:'ice',storm:'shock',bloom:'earth'})[raw]||raw;
+      if(el===this.lockEl)this.open('lock');
+      else gated=true;
+    }
     if (this.pattern === 'shell_game' && this.adds.some((e) => !e.dead && e.alive !== false) && !this.isOpen()) { const el = ctx.elements?.elementOf?.(hit); if (el === 'light') this.open('reveal'); else gated = true; }
     if (gated) { this.sfx('clang'); this.fx('sparkle', this.center(), { count: 6, color: 0xcfd8e6 }); this.poke(-0.1); return false; }
     const INST = new Set(['stomp', 'pound', 'dive', 'head', 'star', 'shell', 'crush', 'explode']);
