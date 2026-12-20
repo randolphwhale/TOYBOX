@@ -470,16 +470,16 @@ const torchLever = M({
 });
 const SUMMON_ENEMIES = ['realm_gobbin', 'realm_bone_rattler', 'realm_hex_imp', 'realm_bog_slime', 'realm_squire_tin', 'realm_bat_swarm', 'realm_archer_reed'];
 class SummonCircleEnt extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.type = str(part, 'enemy', 'realm_gobbin', SUMMON_ENEMIES); this.max = num(part, 'count', 3); this.interval = num(part, 'interval', 4); this.total = num(part, 'total', 6); this.spawned = 0; this.live = []; this.tm = 1.5; this.ritual = 0; this.done = false; }
+  constructor(part, ctx) { super(part, ctx); this.type = str(part, 'enemy', 'realm_gobbin', SUMMON_ENEMIES); this.max = num(part, 'count', 3); this.interval = num(part, 'interval', 4); this.total = num(part, 'total', 6); this.summoned = 0; this.live = []; this.tm = 1.5; this.ritual = 0; this.done = false; }
   step(dt, ctx) {
     const { ring, runes } = this.refs; if (runes) runes.rotation.y += dt * (this.ritual > 0 ? 3 : 0.4);
     if (this.done) { if (ring && !this._off) { this._off = true; ring.material = R(ctx.kit).m(C.stoneDark); } return; }
     const p = getPlayer(ctx); if (!p) return;
     const d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z); if (d > 18) return;
     this.live = this.live.filter((e) => e && e.alive !== false && !e.dead);
-    if (this.spawned >= this.total && this.live.length === 0) { this.done = true; this.sfx('unlock'); this.burst('sparkle', this.world(0, 1, 0), { count: 30, color: C.gold }); toast(ctx, 'The summoning circle falls silent'); const ch = str(this.part, 'channel', ''); if (ch) setSig(ctx, ch, true); return; }
-    if (this.live.length < this.max && this.spawned < this.total) {
-      if (this.ritual > 0) { this.ritual -= dt; if (this.ritual <= 0) { const a = Math.random() * Math.PI * 2; const e = spawnPart(ctx, this.type, this.world(Math.sin(a) * 0.8, 0.1, Math.cos(a) * 0.8), Math.random() * 6.28); if (e) this.live.push(e); this.spawned++; this.burst('magic', this.world(0, 0.5, 0), { count: 24, color: C.purpleLight }); this.burst('ring', this.world(0, 0.2, 0), { size: 2.2, color: C.purple }); this.sfx('cast', { pitch: 0.6 }); } }
+    if (this.summoned >= this.total && this.live.length === 0) { this.done = true; this.sfx('unlock'); this.burst('sparkle', this.world(0, 1, 0), { count: 30, color: C.gold }); toast(ctx, 'The summoning circle falls silent'); const ch = str(this.part, 'channel', ''); if (ch) setSig(ctx, ch, true); return; }
+    if (this.live.length < this.max && this.summoned < this.total) {
+      if (this.ritual > 0) { this.ritual -= dt; if (this.ritual <= 0) { const a = Math.random() * Math.PI * 2; const e = spawnPart(ctx, this.type, this.world(Math.sin(a) * 0.8, 0.1, Math.cos(a) * 0.8), Math.random() * 6.28); if (e) this.live.push(e); this.summoned++; this.burst('magic', this.world(0, 0.5, 0), { count: 24, color: C.purpleLight }); this.burst('ring', this.world(0, 0.2, 0), { size: 2.2, color: C.purple }); this.sfx('cast', { pitch: 0.6 }); } }
       else if ((this.tm -= dt) <= 0) { this.tm = this.interval; this.ritual = 1.2; }
     }
   }

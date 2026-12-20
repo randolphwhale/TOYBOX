@@ -161,9 +161,9 @@ export const balloonBomber = enemy('cloud_balloon_bomber', 'Balloon Bomber', 'A 
 
 // ============================================================ 4. Storm Petrel (flock)
 class StormPetrel extends Foe {
-  constructor(part, ctx) { super(part, ctx, { radius: 0.4, height: 0.6, hp: 1, speed: 6, gravity: 0, windborne: true, loot: part.props?.member ? 'none' : 'cloud_feather_coin' }); this.wings = [this.object3D.getObjectByName('wingL'), this.object3D.getObjectByName('wingR')]; this.ang = Math.random() * 6; this.cd = 1.5 + Math.random() * 2; this.setState('circle'); this.spawned = !!this.props.member; this.R = 3 + Math.random() * 2; }
+  constructor(part, ctx) { super(part, ctx, { radius: 0.4, height: 0.6, hp: 1, speed: 6, gravity: 0, windborne: true, loot: part.props?.member ? 'none' : 'cloud_feather_coin' }); this.wings = [this.object3D.getObjectByName('wingL'), this.object3D.getObjectByName('wingR')]; this.ang = Math.random() * 6; this.cd = 1.5 + Math.random() * 2; this.setState('circle'); this.flockCalled = !!this.props.member; this.flockDelay = .15; this.R = 3 + Math.random() * 2; }
   think(dt, ctx) {
-    if (!this.spawned && this.t > 0.15) { this.spawned = true; const n = Math.min(8, Math.round(num(this.props.flock, 3))); for (let i = 0; i < n; i++) spawnPart(ctx, 'cloud_storm_petrel', _v.set(this.pos.x + Math.cos(i * 2) * 1.5, this.pos.y + (i % 2) * 0.6, this.pos.z + Math.sin(i * 2) * 1.5), this.yaw, { member: true, flock: 0 }); }
+    if (!this.flockCalled && (this.flockDelay -= dt) <= 0) { this.flockCalled = true; const n = Math.min(8, Math.round(num(this.props.flock, 3))); for (let i = 0; i < n; i++) spawnPart(ctx, 'cloud_storm_petrel', _v.set(this.pos.x + Math.cos(i * 2) * 1.5, this.pos.y + (i % 2) * 0.6, this.pos.z + Math.sin(i * 2) * 1.5), this.yaw, { member: true, flock: 0 }); }
     const p = this.plr(); const d = this.toPlayer(_v);
     if (this.state === 'circle') { this.ang += dt * 1.3; const c = p && d < 16 ? p.pos : this.home; const cy = p && d < 16 ? p.pos.y + 3.5 : this.home.y + 1; this.flyTo(dt, c.x + Math.cos(this.ang) * this.R, cy + Math.sin(this.ang * 2) * 0.5, c.z + Math.sin(this.ang) * this.R, this.speed, 3);
       if (p && d < 16 && (this.cd -= dt) <= 0) { this.setState('dive'); this.diveTo = p.pos.clone().setY(p.pos.y + 0.8); this.sfx('whistle', { pitch: 2 }); } }
