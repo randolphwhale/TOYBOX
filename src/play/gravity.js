@@ -231,6 +231,7 @@ export class Gravity{
   this.off.push(w.events.on('entitySpawned',place));
  }
  dispose(){
+  this.disposed=true;this.arrivals=null;
   for(const f of this.off)f();
   const p=this.w.player;
   if(p){p.gravityFrame=null;p._gravityField=null;p._orbitRide=null;if(this.oriented)p.model?.root?.quaternion.identity()}
@@ -313,11 +314,13 @@ export class Gravity{
   if(hit)hit.collider=hit.collider.original;
   return hit;
  }
- // Rewinds can be requested inside a local step. Finish restoring scene
- // vectors in the old frame before installing the checked destination.
- arrive(e,sample){
-  if(this.inFrame)this.arrival={e,sample};
-  else this.select(e,false,{keepFeet:true,sample});
+ // A trade can move two bodies in one local step. Restore every vector
+ // in the old frame before installing each checked destination, retaining
+ // only the final destination if the same actor moved twice.
+ arrive(e,sample,enemy=false){
+  if(this.disposed||e.alive===false||e.dead||e.inactive)return;
+  if(this.inFrame)(this.arrivals??=new Map()).set(e,{sample,enemy});
+  else this.select(e,enemy,{keepFeet:true,sample});
  }
  select(e,enemy=false,{keepFeet=false,spawn=false,sample=null}={}){
   const pos=e.pos,old=e.gravityFrame;
@@ -679,6 +682,9 @@ export class Gravity{
   };
   space.localize=body;
   body(e);body(p);body(p?.mounted);body(p?.loadout?.carry?.item);
+  // Target providers return the actual actor. A pursuing enemy reads
+  // its position directly in this frame for range, steering and hits.
+  if(ctx._decoys?.size)for(const lure of ctx._decoys)body(lure);
   const refresh=new Set();
   const follow=a=>{
    if(!a||a.alive===false)return;
@@ -831,9 +837,9 @@ export class Gravity{
    space.localize=null;space.api._refreshOwner=api._refreshOwner;
    if(burst)particles.burst=burst;
    ctx.world=api;ctx.spawn=spawn;w.gravityScale=scale;this.localVectors=null;this.inFrame=null;
-   if(this.arrival){
-    const {e,sample}=this.arrival;this.arrival=null;
-    this.arrive(e,sample);
+   if(this.arrivals){
+    const arrivals=this.arrivals;this.arrivals=null;
+    for(const [e,{sample,enemy}] of arrivals)this.arrive(e,sample,enemy);
    }
    if(this.pendingPickups){
     const items=this.pendingPickups;this.pendingPickups=null;

@@ -12,6 +12,7 @@
 //   loadDiscovered() -> {id:count}, isDiscovered(id), bookData(windowSec) (rows for the HUD tome panel), FUSION_STORE_KEY.
 import * as THREE from 'three';
 import { getSpell } from './api.js';
+import { magicSettings } from '../game/Magic.js';
 import { fusionUI } from '../ui/hud/fusion.js';
 import { spellMeta, SPELL_META } from './spells.js';
 
@@ -554,16 +555,31 @@ export function acquireFusion(ctx, o = {}) {
   let sys = ctx.__fusion;
   if (!sys || sys.disposed) { sys = createFusion(ctx); ctx.__fusion = sys; }
   sys.refs++;
-  if (Number.isFinite(+o.window) && +o.window > 0) sys.window = Math.max(0.5, Math.min(4, +o.window));
+  if (Number.isFinite(+o.window) && +o.window > 0 && sys.baseWindow > 0) {
+    const value = Math.max(.5, Math.min(4, +o.window));
+    if (o.owner) sys.tomes.set(o.owner, value);
+    sys.window = value;
+  }
   return sys;
 }
-export function releaseFusion(ctx) {
+export function releaseFusion(ctx, owner) {
   const sys = ctx?.__fusion; if (!sys || sys.disposed) return;
+  if (owner && sys.tomes.delete(owner)) {
+    sys.window = sys.baseWindow;
+    // The most recently placed active Tome wins, as in older levels.
+    for (const value of sys.tomes.values()) sys.window = value;
+  }
   sys.refs--; if (sys.refs <= 0) { sys.dispose(); ctx.__fusion = null; }
 }
 
 function createFusion(ctx) {
   const ui = fusionUI();
+  const rules = magicSettings(ctx.settings);
+  const enabled = rules.fusion !== 'off';
+  const baseWindow = enabled ? rules.fusionWindow ?? 1.5 : 0;
+  const grandWindow = enabled ? rules.grandWindow ?? 2.5 : 0;
+  const recovery = rules.grandCooldown ?? 30;
+  const late = (elapsed, limit) => elapsed - limit > 1e-8;
   const fxList = [];
   const kit = ctx.kit;
   const root = () => ctx.root || ctx.scene || null;
@@ -661,21 +677,26 @@ function createFusion(ctx) {
   const offSpell = ctx.events?.on?.('spell', (ev) => { try { onSpell(ev); } catch (e) { console.error('[fusion]', e); } }) || null;
 
   function onSpell(ev) {
-    if (!ev || typeof ev.cast !== 'string' || sys.disposed) return;
+    if (!ev || typeof ev.cast !== 'string' || sys.disposed || !enabled || ctx.fusionOff || ctx.player?.dead) return;
     const rec = getSpell(ev.cast); if (!rec) return;
     const asp = aspectsOf(rec);
-    // grand fusions: three casts in 2.5 s whose aspects cover a grand's three aspects (each from a different cast)
-    recent.push({ id: ev.cast, asp, t: now }); while (recent.length && now - recent[0].t > 2.5) recent.shift(); if (recent.length > 3) recent.shift();
-    if (recent.length === 3 && now >= grandCd && !ctx.fusionOff) {
+    // A triple uses one aspect from each successful cast. Zero disables
+    // this kind of bonus even when several casts share a simulation tick.
+    if (grandWindow > 0) {
+      recent.push({ id: ev.cast, asp, t: now });
+      while (recent.length > 3 || recent.length && late(now - recent[0].t, grandWindow)) recent.shift();
+    }
+    if (recent.length === 3 && !late(grandCd, now)) {
       for (const g of GRAND_FUSIONS) {
         const [x, y, z] = g.aspects, R = recent.map((r) => r.asp);
         const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
         if (perms.some(([i, j, k]) => R[i].has(x) && R[j].has(y) && R[k].has(z)) && !(sys.only === 'discovered' && !isDiscovered(g.id))) { pending = null; recent.length = 0; fireGrand(g); return; }
       }
     }
-    if (pending && pending.id !== ev.cast && now - pending.t <= sys.window) {
+    if (!(sys.window > 0)) return;
+    if (pending && pending.id !== ev.cast && !late(now - pending.t, sys.window)) {
       const f = findFusion(pending.asp, asp);
-      if (f && !ctx.fusionOff && !(sys.only === 'discovered' && !isDiscovered(f.id))) { const first = pending.id; pending = null; trigger(f, first, ev.cast); return; }
+      if (f && !(sys.only === 'discovered' && !isDiscovered(f.id))) { const first = pending.id; pending = null; trigger(f, first, ev.cast); return; }
     }
     pending = { id: ev.cast, asp, t: now, glyphs: [...asp].slice(0, 3).map((k) => ASPECTS[k] || ASPECTS.arcane), label: (rec.label || ev.cast) + ' + ?' };
   }
@@ -713,7 +734,7 @@ function createFusion(ctx) {
 
   function fireGrand(g) {
     const p = ctx.player; if (!p || p.dead || !p.pos) return false;
-    grandCd = now + 30; const d = loadDiscovered(); const isNew = !(d[g.id] > 0); d[g.id] = (d[g.id] || 0) + 1; saveDiscovered();
+    grandCd = now + recovery; const d = loadDiscovered(); const isNew = !(d[g.id] > 0); d[g.id] = (d[g.id] || 0) + 1; saveDiscovered();
     const c = target(); c.now = now;
     try { g.run(H, c); } catch (e) { console.error('[grand fusion ' + g.id + ']', e); }
     for (let i = 0; i < 3; i++) H.ring(p.pos, ASPECTS[g.aspects[i]]?.color ?? g.color, 0.4, 3 + i, 0.6, { y: 1 + i * 0.3 });
@@ -724,14 +745,16 @@ function createFusion(ctx) {
     return true;
   }
   const sys = {
-    name: 'fusion', refs: 0, window: 1.5, disposed: false, flashT: 0, count: 0, bookNear: 0, H,
+    name: 'fusion', refs: 0, baseWindow, window: baseWindow, grandWindow, recovery, tomes: new Map(),
+    only: rules.fusion === 'discovered-only' ? 'discovered' : null, disposed: false, flashT: 0, count: 0, bookNear: 0, H,
     trigger: (id, a = 'debug', b = 'debug') => { const f = byId(id); if (f) trigger(f, a, b); return !!f; },
     castGrand: (id) => { const g = getGrandFusion(id); return g ? fireGrand(g) : false; },
     get grandCooldown() { return Math.max(0, grandCd - now); },
     get pending() { return pending; },
     update(dt) {
       now += dt; if (sys.flashT > 0) sys.flashT = Math.max(0, sys.flashT - dt * 1.5);
-      if (pending && now - pending.t > sys.window) pending = null;
+      if (ctx.player?.dead || ctx.fusionOff) { recent.length = 0; pending = null; }
+      else if (pending && late(now - pending.t, sys.window)) pending = null;
       for (let i = fxList.length - 1; i >= 0; i--) {
         const e = fxList[i];
         if (!e.done) { e.t += dt; try { e.step?.(dt, Math.min(1, e.t / e.dur), e); } catch (err) { console.error('[fusion fx]', err); e.t = e.dur; } }
@@ -740,14 +763,14 @@ function createFusion(ctx) {
       }
     },
     frameUpdate() {
-      if (pending && !ctx.paused) ui.pending({ glyphs: pending.glyphs, label: pending.label, frac: 1 - (now - pending.t) / sys.window }); else ui.pending(null);
+      if (pending && sys.window > 0 && !ctx.paused) ui.pending({ glyphs: pending.glyphs, label: pending.label, frac: 1 - (now - pending.t) / sys.window }); else ui.pending(null);
     },
     dispose() {
       if (sys.disposed) return; sys.disposed = true;
       try { offSpell?.(); } catch (e) {}
       try { unreg?.(); } catch (e) {}
       for (const e of fxList) if (!e.done) { e.done = true; try { e.end?.(e, true); } catch (err) {} for (const o of e.objs) removeObj(o); }
-      fxList.length = 0; pending = null;
+      fxList.length = 0; pending = null; recent.length = 0; sys.tomes.clear();
       try { ui.reset(); } catch (e) {}
     },
   };

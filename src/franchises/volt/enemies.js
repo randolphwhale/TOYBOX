@@ -156,10 +156,10 @@ class HackSpider extends VoltEnemy {
   onTouch(player) {
     if (this.cd > 0) return; this.cd = 2;
     const eq = this.ctx.equipment; const id = eq?.active;
-    if (id && !this.stolen) { try { eq.remove(id); } catch (e) {} this.stolen = id; this.stolenT = 3; this.sfx('zap'); this.fx('shock', player.pos.clone().setY(player.pos.y + 1), { count: 12, color: C.acid }); toast(this.ctx, 'Hack Spider jammed your gear! (3 s)'); }
+    if (id && !this.stolen && eq.recovery?.takeBy(this, id)) { this.stolenT = 3; this.sfx('zap'); this.fx('shock', player.pos.clone().setY(player.pos.y + 1), { count: 12, color: C.acid }); toast(this.ctx, 'Hack Spider jammed your gear! (3 s)'); }
     else this.hurtPlayer(1, 0.8);
   }
-  giveBack() { if (!this.stolen) return; try { const eq = this.ctx.equipment; const before = eq.ammo?.(this.stolen); eq.give(this.stolen); const after = eq.ammo?.(this.stolen); if (Number.isFinite(before) && Number.isFinite(after) && after > before) eq.addAmmo(this.stolen, before - after); } catch (e) {} this.stolen = null; }
+  giveBack() { this.ctx.equipment?.recovery?.release(this); }
   onVoltDeath() { this.giveBack(); }
   dispose() { this.giveBack(); super.dispose(); }
   animate() { (this.rig.legs || []).forEach((l, i) => { l.rotation.z = (i % 2 ? 1 : -1) * (0.5 + Math.sin(this.t * 22 + i) * 0.25); }); }

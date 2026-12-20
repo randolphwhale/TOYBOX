@@ -2,6 +2,7 @@
 // tools (Lasso, Pickaxe, Steam Gauntlet, Prospector's Pan, Hot Poker, Dynamite Satchel), props (dynamite, TNT keg,
 // tonic, tumbleweed, barrel) and spells (Quick Draw, Dust Devil, Ricochet, Tumbleweed Stampede, Steam Burst, Gold Rush).
 import * as THREE from 'three';
+import {rodBetween} from '../../gfx/gearMesh.js';
 import { rand } from '../../parts/enemies_base.js';
 import { defineWeapon, defineProjectile, defineSpell, defineProp } from '../../systems/api.js';
 import { Entity } from '../../play/Entity.js';
@@ -62,7 +63,7 @@ function revolver(kit) {
   g.add(at(kit.roundedBox(0.1, 0.1, 0.18, 0.02, C.steel), 0, 0, 0.02));
   const cyl = cylZ(kit, 0.075, 0.12, C.brass, 6); g.add(at(cyl, 0, 0.05, 0.06));
   g.add(at(cylZ(kit, 0.03, 0.3, C.iron, 8), 0, 0.07, 0.26));
-  g.add(at(kit.box(0.02, 0.03, 0.02, C.brass), 0, 0.1, 0.39));
+  g.add(at(kit.box(0.02, 0.03, 0.02, C.brass), 0, 0.091, 0.39));
   const tg = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.01, 4, 10, Math.PI), kit.mat(C.brass)); tg.rotation.y = Math.PI / 2; tg.position.set(0, -0.04, 0.02); g.add(tg);
   return g;
 }
@@ -77,13 +78,13 @@ function rifle(kit) {
 function scattergun(kit) {
   const g = kit.group(); g.add(at(kit.roundedBox(0.09, 0.15, 0.35, 0.04, C.woodDark), 0, -0.08, -0.2));
   for (const sx of [-1, 1]) g.add(at(cylZ(kit, 0.04, 0.6, C.steel, 10), sx * 0.04, 0.02, 0.32));
-  g.add(at(cylZ(kit, 0.075, 0.08, C.brass, 12), 0, 0.02, 0.6)); g.add(at(kit.roundedBox(0.12, 0.08, 0.22, 0.02, C.rust), 0, -0.04, 0.1));
+  g.add(at(cylZ(kit, 0.075, 0.08, C.brass, 12), 0, 0.02, 0.6)); g.add(at(kit.roundedBox(0.12, 0.08, 0.268, 0.02, C.rust), 0, -0.04, 0.076));
   return g;
 }
 function slingshot(kit) {
   const g = kit.group(); g.add(at(kit.cyl(0.03, 0.035, 0.2, C.woodDark, 6), 0, -0.2, 0));
   for (const sx of [-1, 1]) { const a = kit.cyl(0.025, 0.03, 0.18, C.woodDark, 6); a.rotation.z = -sx * 0.5; a.position.set(sx * 0.02, 0, 0); g.add(a); g.add(at(ballC(kit, 0.025, C.brass), sx * 0.09, 0.16, 0)); }
-  const band = kit.box(0.18, 0.015, 0.015, C.red); band.position.set(0, 0.16, -0.06); g.add(band); g.add(at(kit.box(0.06, 0.04, 0.03, C.leather), 0, 0.14, -0.1));
+  for(const s of [-1,1])g.add(rodBetween(kit,[s*.096,.16,0],[s*.023,.16,-.1],.011,C.red)); g.add(at(kit.box(0.06, 0.04, 0.03, C.leather), 0, 0.14, -0.1));
   return g;
 }
 function lassoMesh(kit) { const g = kit.group(); const t = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 6, 18), kit.mat(0xc9a26b)); t.castShadow = true; t.position.y = 0.18; g.add(t); const t2 = t.clone(); t2.scale.setScalar(0.8); t2.position.set(0.02, 0.15, 0.02); g.add(t2); g.add(at(kit.cyl(0.025, 0.025, 0.3, 0xc9a26b, 6), 0, -0.2)); return g; }
@@ -92,9 +93,11 @@ function gauntlet(kit) { const g = kit.group(); g.add(at(kit.roundedBox(0.2, 0.2
 function panMesh(kit) { const g = kit.group(); g.add(at(kit.cyl(0.03, 0.03, 0.3, C.woodDark, 6), 0, -0.25)); const pan = kit.cyl(0.32, 0.24, 0.07, C.steel, 18); pan.rotation.x = Math.PI / 2; pan.position.set(0, 0.25, 0); g.add(pan); g.add(at(ballC(kit, 0.05, C.brass), 0.08, 0.26, 0.05)); return g; }
 function poker(kit) { const g = kit.group(); g.add(at(kit.cyl(0.025, 0.025, 0.9, C.iron, 6), 0, -0.2)); g.add(at(kit.box(0.14, 0.06, 0.04, C.leather), 0, -0.2)); const tip = kit.cone(0.05, 0.22, 0xff6a1f, 6, { emissive: 0xff4a10, emissiveIntensity: 1 }); tip.position.y = 0.68; g.add(tip); return g; }
 function satchel(kit) { const g = kit.group(); g.add(at(kit.roundedBox(0.26, 0.22, 0.14, 0.05, C.leather), 0, -0.1)); for (let i = 0; i < 3; i++) { const s = kit.cyl(0.035, 0.035, 0.26, C.red, 8); s.position.set(-0.07 + i * 0.07, 0.02, 0.02); g.add(s); } g.add(at(kit.box(0.27, 0.04, 0.15, C.brass), 0, 0.05)); return g; }
-function gatling(kit) { const g = kit.group(); g.add(at(kit.roundedBox(0.2, 0.2, 0.3, 0.05, C.brass), 0, -0.08, -0.05)); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(at(cylZ(kit, 0.025, 0.6, C.iron, 6), Math.sin(a) * 0.07, 0.02 + Math.cos(a) * 0.07, 0.35)); } g.add(at(cylZ(kit, 0.1, 0.05, C.brassDark, 12), 0, 0.02, 0.6)); const crank = kit.box(0.02, 0.14, 0.02, C.steel); crank.position.set(0.13, 0, -0.1); g.add(crank); return g; }
+function gatling(kit) { const g = kit.group(); g.add(at(kit.roundedBox(0.2, 0.2, 0.3, 0.05, C.brass), 0, -0.08, -0.05)); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(at(cylZ(kit, 0.025, 0.6, C.iron, 6), Math.sin(a) * 0.07, 0.02 + Math.cos(a) * 0.07, 0.35)); } g.add(at(cylZ(kit, 0.1, 0.05, C.brassDark, 12), 0, 0.02, 0.6)); const crank = kit.box(0.02, 0.14, 0.02, C.steel); crank.position.set(0.13, 0, -0.1);
+    g.add(crank,rodBetween(kit,[.062,.012,-.1],[.154,.012,-.1],.019,C.brass,8),
+      rodBetween(kit,[.125,.128,-.1],[.214,.128,-.1],.024,C.woodDark)); return g; }
 function rivetGun(kit) { const g = kit.group(); g.add(at(kit.roundedBox(0.1, 0.18, 0.12, 0.03, C.woodDark), 0, -0.16, -0.03)); g.add(at(kit.roundedBox(0.14, 0.14, 0.3, 0.05, C.rust), 0, -0.02, 0.06)); g.add(at(cylZ(kit, 0.04, 0.18, C.brass, 10), 0, 0.02, 0.28)); g.add(at(kit.cyl(0.05, 0.05, 0.14, C.steel, 8), 0, 0.06, -0.04)); g.add(at(bulb(kit, 0.025, 0xffb020), 0.06, 0.05, 0.1)); return g; }
-function bolaMesh(kit) { const g = kit.group(); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.3; const b = ballC(kit, 0.07, C.iron); b.position.set(Math.sin(a) * 0.12, -0.15 + Math.cos(a) * 0.06, Math.cos(a) * 0.12); g.add(b); } g.add(at(kit.cyl(0.015, 0.015, 0.3, C.leather, 4), 0, -0.1)); return g; }
+function bolaMesh(kit) { const g = kit.group(); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.3; const b = ballC(kit, 0.07, C.iron); b.position.set(Math.sin(a) * 0.12, -0.15 + Math.cos(a) * 0.06, Math.cos(a) * 0.12); g.add(b,rodBetween(kit,[0,.03,0],b.position.toArray(),.012,C.leather,5)); } g.add(at(kit.cyl(.019,.014,.164,C.leather,6),0,.012)); return g; }
 
 // ------------------------------------------------------------------ weapons
 // Wave 4: each weapon declares its own combat family / archetype / traits (the W3 REHOME placements, now owned here)
@@ -132,9 +135,19 @@ export const weapons = [
     onUse(p, ctx, aim) {
       if ((ctx.equipment?.ammo?.('gulch_dynamite_satchel') ?? 1) <= 0) { sfx(ctx, 'empty', p.pos); return; }
       try { if (ctx.equipment?.useAmmo) ctx.equipment.useAmmo('gulch_dynamite_satchel'); else ctx.equipment?.addAmmo?.('gulch_dynamite_satchel', -1); } catch (e) {}
-      const d = aimDir(p, aim); const from = chest(p); from.y += 0.3;
-      const e = spawn(ctx, 'gulch_dynamite', from, { yawRad: p.yaw, props: { lit: true, fuse: 2.6 } });
-      if (e?.body) { e.body.vel.set(d.x * 12 + (p.vel?.x ?? 0) * 0.4, 7 + d.y * 6, d.z * 12 + (p.vel?.z ?? 0) * 0.4); e.lastTouch = 'player'; }
+      const shot=ctx.firstPerson?.shot?.(p);
+      const d=shot?.dir??aimDir(p,aim),from=shot?.from??chest(p);
+      from.y+=shot?-.25:.3;
+      const e = spawn(ctx, 'gulch_dynamite', from, { yawRad: p.yaw, props: { lit:true,fuse:2.6,localGravity:!!p.gravityFrame||!!shot } });
+      if (e?.body) {
+        // Aim directly and let gravity bend the arc. A fixed upward boost
+        // made it impossible to lob a stick down through a hatch.
+        if(shot)e.body.vel.copy(d).multiplyScalar(14);
+        else e.body.vel.set(d.x*12,7+d.y*6,d.z*12);
+        e.body.vel.x+=(p.vel?.x??0)*.4;e.body.vel.z+=(p.vel?.z??0)*.4;
+        e.lastTouch = 'player';
+        e.shotScale=ctx.equipment?.activeRec?.shotScale??1;
+      }
       sfx(ctx, 'whoosh', from); sfx(ctx, 'fire', from, { volume: 0.4, pitch: 1.6 });
     } }),
 ];
@@ -157,7 +170,7 @@ function boom(e, ctx, r, dmg) {
   try { if (e.carriedBy) ctx.player?.loadout?.carry?.drop?.(); } catch (err) {}
   try { ctx.despawn?.(e); } catch (err) {}
   const byPlayer = e.lastTouch === 'player' || e.lastTouch === ctx.player;
-  ctx.combat?.explode?.(pos, r, { kind: 'explosion', damage: dmg, owner: byPlayer ? ctx.player : null, from: byPlayer ? ctx.player : e });
+  ctx.combat?.explode?.(pos, r, { kind: 'explosion', damage: dmg*(e.shotScale??1), owner: byPlayer ? ctx.player : null, from: byPlayer ? ctx.player : e });
   fx(ctx, 'debris', pos, { count: 10, color: C.red }); fx(ctx, 'smoke', pos, { count: 10, size: 1.6 });
 }
 function fuseStep(e, dt, ctx) {

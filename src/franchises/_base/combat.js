@@ -132,14 +132,17 @@ def({ id: 'base_shield', label: 'Round Shield', kind: 'tool', tool: 'shield', co
 def({ id: 'base_bow', muzzle:[0,0,.54], label: 'Bow', kind: 'ranged', projectile: 'base_arrow', charge: 0.7, fireRate: 2.6, ammo: 30, color: 0xffe066, aimAssist: 30, tags: ['bow', 'ranged', 'arrow'],
   description: 'Hold attack to draw, release to loose an arrow (hold aim to zoom)', sfx: { fire: 'bow' },
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0x8a5a2e);
-    const limb = place(mesh(torG(0.5, 0.03, 18, Math.PI * 0.75), w), 0, 0, -0.32, 0, Math.PI / 2, Math.PI * 0.625);
+    // The bow curves back from the grip at z=.04. The string endpoints
+    // belong to the two actual tips, not to a translated display model.
+    const limb = place(mesh(torG(0.5, 0.03, 18, Math.PI * 0.75), w), 0, 0, -0.46, 0, Math.PI / 2, Math.PI * 0.625);
     const lines=[0,1].map(()=>mesh(cylG(.009,.009,1,6),M(kit,0xfff3b8)));
     const load=add(new THREE.Group(),
-      place(mesh(cylG(.018,.018,.63),w),0,0,.315,Math.PI/2),
-      place(mesh(coneG(.075,.14,6),M(kit,0xc9e2ff)),0,0,.68,Math.PI/2),
+      place(mesh(cylG(.018,.018,.94),w),0,0,.47,Math.PI/2),
+      place(mesh(coneG(.062,.133,6),M(kit,0xc9e2ff)),0,0,.992,Math.PI/2),
       place(mesh(boxG(.015,.105,.115),M(kit,0xff4d4d)),0,0,.065));
-    add(g, place(new THREE.Group().add(limb),0,0,.36), ...lines, load,place(mesh(cylG(.04,.04,.16,8),M(kit,0xff4d4d)),0,0,.04));
-    g.stockDraw={load,lines};drawString(g,0);return g; } });
+    load.position.y=.101;
+    add(g,limb,...lines,load,place(mesh(cylG(.04,.04,.16,8),M(kit,0xff4d4d)),0,0,.04));
+    g.stockDraw={load,lines,half:.462,rest:-.269,pull:.25};drawString(g,0);return g; } });
 def({ id: 'base_slingshot', muzzle:[0,.17,.12], label: 'Slingshot', kind: 'ranged', projectile: 'base_pebble', charge: 0.4, fireRate: 3.5, ammo: 50, color: 0xb9c2cf, tags: ['slingshot', 'ranged', 'toy'],
   description: 'Pull to the flash for two extra bank shots off walls.', sfx: { fire: 'spring' },
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xb57a43), b = M(kit, 0xff4d4d);
@@ -157,11 +160,11 @@ def({ id: 'base_toy_blaster', label: 'Toy Blaster', kind: 'ranged', projectile: 
 def({ id: 'base_water_pistol', label: 'Water Pistol', kind: 'ranged', projectile: 'base_water_shot', auto: true, fireRate: 14, spread: 5, clip: 80, reload: 1.3, color: 0x7fd6ff, aimAssist: 25, tags: ['water', 'squirt', 'ranged', 'toy'],
   description: 'Hold attack to squirt: pushes enemies and balls around', sfx: { fire: 'splash' },
   buildMesh: (kit) => { const g = gunBody(kit, 0x2ec4b6, 0xffd23f, 0.4, 0.18);
-    add(g, place(mesh(sphG(0.13, 12), M(kit, 0x7fd6ff, { transparent: true, opacity: 0.7 })), 0, 0.26, 0.08), place(mesh(cylG(0.025, 0.03, 0.14, 8), M(kit, 0xffd23f)), 0, 0.08, 0.4, Math.PI / 2)); return g; } });
+    add(g, place(mesh(sphG(0.13, 12), M(kit, 0x7fd6ff, { transparent: true, opacity: 0.7 })), 0, 0.26, 0.08), place(mesh(cylG(0.025, 0.03, 0.18, 8), M(kit, 0xffd23f)), 0, 0.08, 0.38, Math.PI / 2)); return g; } });
 def({ id: 'base_confetti_cannon', label: 'Confetti Popper', kind: 'ranged', projectile: 'base_confetti_pellet', pellets: 8, spread: 24, fireRate: 1.6, clip: 2, reload: 1.2, ammo: 40, recoil: 5, color: 0xff7ab8, tags: ['shotgun', 'spread', 'ranged', 'party'],
   description: 'Close-range party blast; big recoil hop (shoot down mid-air!)', sfx: { fire: 'blast' },
   buildMesh: (kit) => { const g = new THREE.Group();
-    add(g, place(mesh(boxG(0.1, 0.2, 0.12), M(kit, 0x9b6bff)), 0, -0.06, -0.02, 0.35), place(mesh(cylG(0.08, 0.15, 0.5, 14), M(kit, 0xff7ab8)), 0, 0.09, 0.0, Math.PI / 2),
+    add(g, place(mesh(boxG(0.1, 0.2, 0.12), M(kit, 0x9b6bff)), 0, -0.06, -0.02, 0.35), place(mesh(cylG(0.15, 0.08, 0.6, 14), M(kit, 0xff7ab8)), 0, 0.09, 0.2, Math.PI / 2),
       place(mesh(torG(0.15, 0.025, 16), M(kit, 0xffd23f)), 0, 0.09, 0.5), place(mesh(torG(0.11, 0.02, 14), M(kit, 0x52d06a)), 0, 0.09, 0.25)); return g; } });
 def({ id: 'base_boomerang', label: 'Boomerang', kind: 'ranged', projectile: 'base_boomerang_spin', fireRate: 3, maxActive: 1, color: 0xff9a2e, aimAssist: 30, tags: ['boomerang', 'thrown', 'ranged'],
   description: 'Throw it, it hits everything on the way out and back', sfx: { fire: 'whoosh' },
@@ -173,6 +176,7 @@ def({ id: 'base_grappling_hook', label: 'Grappling Hook', kind: 'tool', tool: 'g
     const claw = new THREE.Group(); claw.position.set(0, 0.08, 0.36);
     add(claw, place(mesh(coneG(0.06, 0.14, 8), hk), 0, 0, 0.06, Math.PI / 2));
     for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; add(claw, place(mesh(boxG(0.025, 0.1, 0.025), hk), Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0.0, Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9)); }
+    add(g, place(mesh(cylG(.048,.059,.164,10),M(kit,0xb57a43)),0,.08,.288,Math.PI/2));
     add(g, claw, place(mesh(torG(0.06, 0.02, 12), M(kit, 0xb57a43)), 0, 0.08, 0.05)); return g; } });
 def({ id: 'base_jetpack', label: 'Jetpack', kind: 'tool', tool: 'jetpack', slot: 'back', fuel: 1.8, color: 0xff7a2a, tags: ['jetpack', 'fly', 'back', 'tool'],
   description: 'Back slot. Hold jump in the air to fly up (fuel refills on the ground)',
@@ -195,6 +199,40 @@ def({ id: 'base_umbrella', label: 'Umbrella Glider', kind: 'tool', tool: 'glider
 // The gallery shares normal gear slots, ammo and damage events with the
 // rest of the game. Each cartridge is an actual travelling projectile.
 const cartridges=[];
+// Sound, pitch, gain, hand travel and time back on target. The hand
+// motion never turns the lens or changes the trajectory of another shot.
+const reports={
+ flint:['cannon',1.32,.67,1.12,.19],musket:['blast',.86,.70,1.26,.24],
+ blunder:['cannon',.73,.78,1.50,.28],six:['shoot',.78,1,1.06,.18],
+ pistol:['shoot',1.23,.88,.57,.11],smg:['shoot',1.51,.61,.34,.072],
+ carbine:['shoot',.97,.86,.62,.13],pump:['blast',1.07,.70,1.34,.23],
+ scope:['blast',1.41,.59,.93,.20],prism:['laser',1.28,.84,.49,.105],
+ comet:['laser',.48,1,1.24,.23],wisp:['zap',.76,.94,.38,.18],
+ rail:['laser',.81,1,1.05,.21]
+};
+function roundMesh(k,id,era,color,r){
+ const shell=k.glow(color),core=k.glow(0xfff9d7);
+ const g=pivot(k,r),body=g.children[0];
+ if(id==='prism'){
+  const oct=mesh(geo('prismRound',()=>new THREE.OctahedronGeometry(.092)),M(k,color));
+  oct.scale.z=1.65;body.add(oct,mesh(torG(.066,.012,8),core));
+ }else if(id==='wisp'){
+  body.add(mesh(sphG(.064,8),core));
+  for(const s of [-1,1])body.add(place(mesh(coneG(.04,.23,6),shell),s*.069,0,-.062,-Math.PI/2,0,-.12*s));
+ }else if(id==='comet'){
+  body.add(mesh(sphG(.145,10),shell),mesh(torG(.153,.016,12),core));
+  body.add(place(mesh(coneG(.078,.27,7),core),0,0,-.156,-Math.PI/2));
+ }else if(id==='rail'){
+  body.add(mesh(sphG(.073,8),core),place(mesh(cylG(.047,.021,.49,7),shell),0,0,-.235,Math.PI/2));
+ }else if(era==='antique'||id==='pump'){
+  body.add(mesh(sphG(.084,8),shell));
+  if(id==='musket'||id==='flint')body.add(place(mesh(sphG(.048,7),core),0,0,-.053));
+ }else{
+  const l=id==='scope'?.36:id==='pistol'?.125:.21;
+  body.add(mesh(sphG(.061,8),core),place(mesh(coneG(.063,l,7),shell),0,0,-l*.5,-Math.PI/2));
+ }
+ return g;
+}
 const arsenal=[
  ['flint','Firefly Flintlock','antique',0xc07840,1,18,1.45,1,2,1,38,5,{knock:15,gravity:4},'One emphatic shot pushes a foe off a ledge.'],
  ['musket','Longleaf Musket','antique',0x81503a,1,15,2.2,1,.4,1,67,6,{pierce:3,zoom:.45},'Line up several targets before committing.'],
@@ -211,39 +249,97 @@ const arsenal=[
  ['rail','Aurora Rail','future',0x9bfa61,2,20,2.1,1,.18,1,72,3,{pierce:12,zoom:.48},'Drive a green beam through a whole column.']
 ];
 for(const [id,label,era,color,clip,ammo,reload,fireRate,spread,pellets,speed,damage,o,role] of arsenal){
- const projectile='gallery_round_'+id;
- cartridges.push(defineProjectile({id:projectile,label:label+' shot',speed,radius:o.splash?.18:.09,life:o.life||1.45,
+ const projectile='gallery_round_'+id,radius=o.splash?.18:.09;
+ const [fire,firePitch,fireVolume,kick,settle]=reports[id];
+ cartridges.push(defineProjectile({id:projectile,label:label+' shot',speed,radius,life:o.life||1.45,
   gravity:o.gravity,bounce:o.bounce,pierce:o.pierce,splash:o.splash,homing:o.homing,color,
-  hit:{kind:'shot',damage,knock:o.knock||2},buildMesh:k=>pivot(k,.09,place(mesh(sphG(.085,8),k.glow(color)),0,0,0,0,0,0,1))}));
+  hit:{kind:'shot',damage,knock:o.knock||2},buildMesh:k=>roundMesh(k,id,era,color,radius)}));
  def({id:'gallery_'+id,label,kind:'ranged',projectile,color,clip,ammo,reload,fireRate,spread,pellets,auto:!!o.auto,zoom:o.zoom,
-  sfx:{fire:era==='future'?'laser':'shoot'},tags:['gun','fps',era,'shooter','ranged',id],description:role+' '+clip+' per reload · '+reload+' s · '+ammo+' rounds.',
+  sfx:{fire,firePitch,fireVolume},tags:['gun','fps',era,'shooter','ranged',id],description:role+' '+clip+' per reload · '+reload+' s · '+ammo+' rounds.',
   buildMesh:k=>{
    const antique=era==='antique',future=era==='future',compact=['six','flint','pistol','smg'].includes(id);
    const L=compact?.43:id==='musket'||id==='scope'?.93:.7;
    const steel=M(k,0x293353),light=M(k,0xd1e3ef),paint=M(k,color),lit=k.glow(color),gold=M(k,0xf4bf57);
    const g=gunBody(k,antique?0xa35930:color,0x25304d,L*.75,.17);
-   const block=(x,y,z,w,h,d,m)=>g.add(place(mesh(boxG(w,h,d),m),x,y,z));
-   const barrel=(y,z,r,l,m,r2=r)=>g.add(place(mesh(cylG(r2,r,l,12),m),0,y,z,Math.PI/2));
+   // Separate moving parts from the stock. Both the hand model and the
+   // eye model read a shared clock, including if the camera changes.
+   const rig=g.galleryRig={id,kick,settle,tip:L+.034,flashColor:future?color:0xffde7d};
+   const mount=child=>{g.add(child);return child};
+   const block=(x,y,z,w,h,d,m)=>mount(place(mesh(boxG(w,h,d),m),x,y,z));
+   const barrel=(y,z,r,l,m,r2=r)=>mount(place(mesh(cylG(r2,r,l,12),m),0,y,z,Math.PI/2));
    if(!compact)block(0,.05,-.18,.135,.16,.32,antique?paint:steel);
    if(era==='modern'){
-    block(0,.14,.13,.16,.115,.43,steel);
+    rig.slide=block(0,.14,.13,.16,.115,.43,steel);
     block(0,.207,.16,.066,.022,.36,light);
-    if(id!=='pistol')block(0,-.065,.18,.094,.21,.13,steel);
+    if(id!=='pistol'&&id!=='pump')rig.mag=block(0,-.065,.18,.094,.21,.13,steel);
+    if(id==='smg'){
+     rig.mag.rotation.x=-.32;
+     for(const x of [-.063,.063])block(x,.112,-.14,.031,.05,.26,light);
+     block(0,.067,-.285,.148,.14,.046,steel);
+    }
+    if(id==='pistol')for(const x of [-.058,.058])block(x,.204,-.047,.025,.048,.044,lit);
+    if(id==='scope')for(const x of [-1,1])block(x*.082,.022,.464,.038,.054,.4,steel).rotation.y=.1*x;
     for(let j=0;j<4;j++)block(0,.142,.22+j*.045,.17,.067,.017,paint);
    }
-   if(id==='six')barrel(.13,.094,.122,.166,gold);
-   if(antique){block(.07,.19,.02,.042,.14,.06,gold);barrel(.16,.2,.092,.045,gold)}
+   if(id==='six'){
+    const drum=rig.drum=barrel(.13,.094,.122,.166,gold);
+    for(let n=0;n<6;n++){
+     const a=n*Math.PI/3;
+     drum.add(place(mesh(cylG(.022,.022,.17,6),steel),.103*Math.sin(a),0,.103*Math.cos(a)));
+    }
+    block(0,.191,-.06,.07,.051,.09,steel).rotation.x=.52;
+   }
+   if(antique){
+    const cock=rig.cock=mount(place(new THREE.Group(),.076,.145,.017));
+    cock.add(place(mesh(boxG(.038,.118,.04),gold),0,.052,0),
+     place(mesh(boxG(.044,.034,.068),steel),0,.102,.02),
+     place(mesh(boxG(.038,.027,.04),light),0,.098,.067));
+    barrel(.16,.2,.092,.045,gold);
+    if(id==='musket'){
+     barrel(.039,.53,.028,.76,gold);
+     for(const at of [.45,.81])block(0,.092,at,.14,.17,.046,paint);
+    }else if(id==='flint')barrel(.113,-.056,.099,.068,gold);
+    else for(const x of [-1,1])block(x*.09,.096,.37,.024,.05,.315,gold).rotation.y=.13*x;
+   }
    barrel(.127,L*.65,.062,L*.7,steel,id==='blunder'?.17:.062);
    barrel(.127,L,id==='blunder'?.185:.075,.05,antique?gold:light);
    barrel(.127,L+.026,id==='blunder'?.15:.05,.012,future?lit:steel);
-   if(id==='pump')barrel(.02,.45,.068,.27,paint);
+   if(id==='pump'){
+    barrel(.022,.34,.045,.61,steel);
+    const pump=rig.pump=barrel(.02,.45,.068,.27,paint);
+    for(let j=-1;j<2;j++)pump.add(place(mesh(cylG(.071,.071,.016),steel),0,.06*j,0));
+   }
    if(o.zoom&&id!=='musket'){
-    block(0,.21,.12,.078,.12,.15,steel);barrel(.30,.12,.082,.33,steel);barrel(.30,-.055,.085,.028,paint);barrel(.30,-.075,.057,.016,lit);
+    block(0,.21,.12,.078,.12,.15,steel);
+    barrel(.30,.12,.082,.33,steel);barrel(.30,-.055,.085,.028,paint);
+    barrel(.30,-.075,.068,.016,steel);barrel(.30,-.085,.051,.012,M(k,0x396c98));
+    const glint=mount(place(mesh(sphG(.011,8),k.glow(0xcfebff)),.017,.321,-.092));
+    glint.scale.x=1.72;glint.rotation.z=-.52;
+    block(0,.3,-.094,.012,.012,.012,lit);
    }else block(0,.217,L*.52,.034,.065,.034,future?lit:gold);
    if(future){
-    for(let j=0;j<(id==='rail'?6:3);j++)barrel(.127,.32+.063*j,id==='comet'?.15:.104,.03,j%2?light:lit);
+    rig.rings=[];
+    for(let j=0;j<(id==='rail'?6:3);j++)rig.rings.push(barrel(.127,.32+.063*j,id==='comet'?.15:.104,.03,j%2?light:lit));
     block(0,.142,.02,.19,.072,.18,lit);
-    if(id==='wisp')for(const side of [-1,1])block(side*.136,.12,.31,.05,.22,.27,paint);
+    if(id==='wisp'){
+     rig.fins=[];
+     // Both vanes rock around the same fixed axle.
+     block(0,.12,.31,.289,.049,.061,steel);
+     for(const side of [-1,1]){
+      const fin=block(side*.136,.12,.31,.05,.22,.27,paint);
+      fin.add(place(mesh(sphG(.045,8),lit),0,.095,.107));rig.fins.push(fin);
+     }
+    }
+    if(id==='comet'){
+     rig.core=mount(place(mesh(sphG(.136,10),lit),0,.112,.379));
+     barrel(.127,.552,.163,.054,steel);
+    }
+    if(id==='prism'){
+     rig.prism=mount(place(mesh(geo('prism',()=>new THREE.OctahedronGeometry(.083)),paint),0,.25,.106));
+     rig.prism.scale.y=1.36;
+     rig.prism.add(place(mesh(torG(.09,.008,10),k.glow(0xeaffff)),0,0,0,Math.PI/2));
+    }
+    if(id==='rail')for(const side of [-1,1])block(side*.091,.127,.488,.033,.07,.48,light);
    }
    return g;
   }});

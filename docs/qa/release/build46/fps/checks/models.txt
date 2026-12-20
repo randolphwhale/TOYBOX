@@ -1,0 +1,5 @@
+open 1392 visible, 18 scope poses
+front 517 visible, 9 scope poses
+angle 517 visible, 9 scope poses
+jamb 517 visible, 9 scope poses
+256 handheld records, 2943 poses, 0 failed

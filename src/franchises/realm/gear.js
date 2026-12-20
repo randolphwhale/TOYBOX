@@ -1,3 +1,6 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
+import {drawString} from '../../systems/weaponMotion.js';
+import {rodBetween} from '../../gfx/gearMesh.js';
 // realm gear: projectiles + swords, polearms, axes, hammers, bows, shields, wands & staves (defineWeapon/defineProjectile).
 // Weapon meshes: built upright (grip at origin, business end toward +Y), ~1 m scale.
 import * as THREE from 'three';
@@ -19,7 +22,7 @@ function sword(kit, o = {}) {
     for (let i = 0; i < segs; i++) { const s = kit.box(w * (1 - i * 0.12), len / segs + 0.02, 0.03, bm); s.position.set(Math.sin((i / segs) * 0.9) * o.curve, gy + 0.05 + (i * len) / segs, 0); s.rotation.z = -i * 0.12 * (o.curve / 0.1); g.add(s); }
   } else {
     const b = kit.box(w, len, 0.03, bm); b.position.y = gy + 0.05; g.add(b);
-    const tip = kit.cone(w * 0.72, w * 1.3, bm, 4); tip.position.y = gy + 0.05 + len; tip.rotation.y = Math.PI / 4; tip.scale.z = 0.3; g.add(tip);
+    const tip = kit.cone(w * 0.72, w * 1.3, bm, 4); tip.position.y = gy + 0.041 + len; tip.rotation.y = Math.PI / 4; tip.scale.z = 0.3; g.add(tip);
     const fuller = kit.box(w * 0.22, len * 0.75, 0.046, F.m(o.fuller ?? 0x9aa0ad)); fuller.position.y = gy + 0.1; g.add(fuller);
   }
   if (o.gem) { const gm = kit.sphere(0.045, glowMat(F, o.gem, 1)); gm.position.set(0, gy - 0.015, 0.04); g.add(gm); }
@@ -53,25 +56,51 @@ function spear(kit, o = {}) {
   const head = kit.cone(0.08, 0.36, F.m(o.head ?? C.steel), 4); head.position.y = top; g.add(head);
   const col = kit.cyl(0.05, 0.05, 0.08, F.m(C.gold), 8); col.position.y = top - 0.05; g.add(col);
   if (o.pennant) { const p = kit.box(0.02, 0.18, 0.26, F.m(o.pennant)); p.position.set(0, top - 0.25, 0.14); g.add(p); }
-  if (o.halberd) { const b = kit.roundedBox(0.28, 0.26, 0.04, 0.03, F.m(C.steel)); b.position.set(0.16, top - 0.2, 0); g.add(b); const hook = kit.cone(0.05, 0.16, F.m(C.steel), 4); hook.position.set(-0.1, top - 0.12, 0); hook.rotation.z = Math.PI / 2; g.add(hook); }
+  if (o.halberd) { const b = kit.roundedBox(0.28, 0.26, 0.04, 0.03, F.m(C.steel)); b.position.set(0.16, top - 0.2, 0); g.add(b); const hook = kit.cone(0.05, 0.16, F.m(C.steel), 4); hook.position.set(-0.1, top - 0.12, 0); hook.rotation.z = Math.PI / 2; g.add(hook,rodBetween(kit,[.05,top-.12,0],[-.112,top-.12,0],.039,F.m(C.gold),8)); }
   if (o.lance) { const cone = kit.cone(0.16, 1.0, F.m(o.lance), 12); cone.position.y = 0.2; g.add(cone); const vam = kit.cone(0.22, 0.2, F.m(C.steel), 12); vam.position.y = 0.05; vam.rotation.x = Math.PI; g.add(vam); }
   return g;
 }
 function bow(kit, o = {}) {
-  const F = R(kit); const g = kit.group();
-  const arc = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.035, 6, 16, Math.PI * 0.9), F.m(o.wood ?? C.woodDark)); arc.rotation.z = Math.PI / 2 + Math.PI * 0.05; arc.position.y = 0.45; arc.castShadow = true; g.add(arc);
-  const str = kit.box(0.012, 0.88, 0.012, F.m(C.cream)); str.position.set(0, 0.01, 0); g.add(str);
-  const grip = kit.cyl(0.045, 0.045, 0.16, F.m(C.leather), 8); grip.position.set(0.45, 0.37, 0); g.add(grip);
-  if (o.gem) { const gm = kit.sphere(0.05, glowMat(F, o.gem, 1)); gm.position.set(0.47, 0.42, 0.03); g.add(gm); }
-  g.position.x = -0.22;
-  return kit.group(g);
+  // The hand surrounds the riser at the origin and the arrow flies down
+  // +Z. Anchor both string segments to the actual recurved tips.
+  const F=R(kit),g=kit.group(),quick=!!o.gem;
+  const half=quick?.427:.584,rest=quick?-.173:-.241;
+  const wood=F.m(o.wood??C.woodDark),trim=F.m(C.gold);
+  const glow=quick?glowMat(F,o.gem,1):F.m(C.steel);
+  const lines=[];
+  const grip=kit.cyl(.043,.043,.174,F.m(C.leather),9);
+  grip.position.set(0,-.087,.023);g.add(grip);
+  for(const s of [-1,1]){
+    const tip=new THREE.Vector3(0,s*half,rest);
+    const curve=new THREE.CubicBezierCurve3(new THREE.Vector3(0,s*.081,.023),
+      new THREE.Vector3(0,s*half*.7,.065),new THREE.Vector3(0,s*half*.80,rest-.112),tip);
+    const limb=kit.mesh(new THREE.TubeGeometry(curve,12,.028,7,false),wood);
+    const band=kit.cyl(.048,.048,.035,trim,9);
+    band.position.set(0,s*.082-.0175,.023);
+    const cap=kit.mesh(new THREE.OctahedronGeometry(.043),quick?glow:trim);
+    cap.position.copy(tip);
+    const line=kit.mesh(new THREE.CylinderGeometry(.007,.007,1,6),F.m(C.cream));
+    lines.push(line);g.add(limb,band,cap,line);
+    if(quick){
+      const gem=kit.mesh(new THREE.OctahedronGeometry(.058),glow);
+      gem.position.copy(curve.getPoint(.53));gem.scale.y=1.5;g.add(gem);
+    }
+  }
+  const load=kit.group();
+  const length=quick?.727:.983;
+  const shaft=kit.cyl(.015,.015,length,F.m(C.wood),7);shaft.rotation.x=Math.PI/2;
+  const tip=kit.cone(.049,.125,glow,6);tip.rotation.x=Math.PI/2;tip.position.z=length;
+  const feather=kit.box(.014,.09,.128,F.m(quick?C.flame:C.leaf));feather.position.set(0,-.045,.091);
+  load.add(shaft,tip,feather);load.position.y=.105;g.add(load);
+  g.stockDraw={lines,load,half,rest,pull:quick?.308:.407};
+  drawString(g,0);return g;
 }
 function crossbow(kit) {
   const F = R(kit); const g = kit.group();
   const stock = kit.roundedBox(0.1, 0.1, 0.7, 0.03, F.m(C.wood)); g.add(stock);
   const limb = kit.roundedBox(0.7, 0.05, 0.08, 0.02, F.m(C.steelDark)); limb.position.set(0, 0.05, 0.28); g.add(limb);
-  const bolt = kit.box(0.03, 0.03, 0.5, F.m(C.steel)); bolt.position.set(0, 0.11, 0.1); g.add(bolt);
-  const str = kit.box(0.66, 0.015, 0.015, F.m(C.cream)); str.position.set(0, 0.08, 0.12); g.add(str);
+  const bolt = kit.box(0.03, 0.03, 0.5, F.m(C.steel)); bolt.position.set(0, .092, 0.1); g.add(bolt);
+  for(const side of [-1,1])g.add(rodBetween(kit,[side*.328,.081,.28],[0,.107,-.15],.009,F.m(C.cream)));
   return g;
 }
 function shield(kit, o = {}) {
@@ -93,7 +122,10 @@ function wand(kit, o = {}) {
   const F = R(kit); const g = kit.group();
   const s = kit.cyl(0.025, 0.035, o.len ?? 0.5, F.m(o.wood ?? C.woodDark), 8); g.add(s);
   const orb = kit.sphere(o.orb ?? 0.07, glowMat(F, o.color ?? C.purpleLight, 1)); orb.position.y = (o.len ?? 0.5); g.add(orb);
-  if (o.staff) { for (let i = 0; i < 3; i++) { const p = kit.cone(0.025, 0.16, F.m(C.gold), 5); const a = (i / 3) * Math.PI * 2; p.position.set(Math.sin(a) * 0.07, (o.len ?? 0.5) - 0.05, Math.cos(a) * 0.07); p.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); g.add(p); } }
+  if (o.staff) {
+    const collar=kit.cyl(.086,.034,.084,F.m(C.gold),10);
+    collar.position.y=(o.len??.5)-.093;g.add(collar);
+    for (let i = 0; i < 3; i++) { const p = kit.cone(0.025, 0.16, F.m(C.gold), 5); const a = (i / 3) * Math.PI * 2; p.position.set(Math.sin(a) * 0.07, (o.len ?? 0.5) - 0.05, Math.cos(a) * 0.07); p.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); g.add(p); } }
   return g;
 }
 function flail(kit) {
@@ -166,7 +198,11 @@ const spinUse = (r, dmg, kind = 'slash') => (p, ctx) => {
 const castUse = (proj, n = 1, spread = 0, sfx = 'cast') => (p, ctx, aim) => {
   const from = front(p, 0.7, 1.1); let yaw = p.yaw;
   if (aim?.entity) yaw = Math.atan2(aim.entity.pos.x - p.pos.x, aim.entity.pos.z - p.pos.z);
-  for (let i = 0; i < n; i++) { const a = yaw + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); ctx.combat?.fire(proj, { from, dir: V(Math.sin(a), 0, Math.cos(a)), owner: p }); }
+  const dir=V(Math.sin(yaw),0,Math.cos(yaw));
+  for (let i = 0; i < n; i++) {
+    const offset=n>1?(i/(n-1)-.5)*spread:0;
+    ctx.combat?.fire(proj,weaponShot(ctx,p,from,dir,offset));
+  }
   fx(ctx, 'magic', from, { count: 6 }); snd(ctx, sfx, { pos: from }); p.model?.throwAnim?.();
 };
 const lungeUse = (range, dmg, kind, push = 9) => (p, ctx) => {
@@ -322,7 +358,7 @@ export const WEAPONS = [
   W({ id: 'realm_ember_staff', label: 'Ember Staff', kind: 'ranged', tier: 1, tags: ['staff', 'fire', 'magic'], description: 'Hurls exploding fireballs', fireRate: 1.4,
     projectile: 'realm_fireball', onUse: castUse('realm_fireball'), buildMesh: (kit) => wand(kit, { staff: true, len: 1.1, orb: 0.12, color: C.ember }) }),
   W({ id: 'realm_frost_staff', label: 'Rime Staff', kind: 'ranged', tier: 1, tags: ['staff', 'ice', 'magic'], description: 'Three-way ice shards that freeze', fireRate: 1.6,
-    projectile: 'realm_ice_bolt', onUse: castUse('realm_ice_bolt', 3, 0.5), buildMesh: (kit) => wand(kit, { staff: true, len: 1.1, orb: 0.12, color: C.frost }) }),
+    projectile: 'realm_ice_bolt', spread:90/Math.PI, onUse: castUse('realm_ice_bolt', 3, 0.5), buildMesh: (kit) => wand(kit, { staff: true, len: 1.1, orb: 0.12, color: C.frost }) }),
   W({ id: 'realm_storm_staff', label: 'Tempest Staff', kind: 'ranged', tier: 2, tags: ['staff', 'lightning', 'magic'], description: 'Bouncing storm orbs', fireRate: 2,
     projectile: 'realm_storm_orb', onUse: castUse('realm_storm_orb', 1, 0, 'zap'), buildMesh: (kit) => wand(kit, { staff: true, len: 1.1, orb: 0.12, color: C.storm }) }),
   W({ id: 'realm_thorn_wand', label: 'Briar Wand', kind: 'ranged', tier: 1, tags: ['wand', 'nature'], description: 'Spits thorns that root foes in place', fireRate: 3,

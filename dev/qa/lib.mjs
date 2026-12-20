@@ -186,9 +186,9 @@ export async function makeWorld(level, o = {}) {
 // Scripted-input stub (same fields as play/Input.js). Harnesses that replay recorded input swap it in: w.input = w.ctx.input = stubInput().
 export function stubInput() {
   const btn = () => ({ pressed: false, held: false, released: false });
-  return { move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, jump: btn(), crouch: btn(), action: btn(), respawn: btn(), attack: btn(), aim: btn(), cast: btn(), swap: btn(), drop: btn(), whistle: btn(), spellSel: -1, spellCycle: 0, look: { dx: 0, dy: 0 }, zoom: 0, lookActive: false, usingGamepad: false, enabled: true,
+  return { move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, jump: btn(), crouch: btn(), action: btn(), respawn: btn(), attack: btn(), aim: btn(), reload: btn(), cast: btn(), swap: btn(), drop: btn(), whistle: btn(), spellSel: -1, spellCycle: 0, look: { dx: 0, dy: 0 }, zoom: 0, lookActive: false, usingGamepad: false, enabled: true,
     poll() {}, dispose() {}, consume(n = 'action') { const b = this[n]; if (!b?.pressed) return false; b.pressed = false; return true; },
-    clearEdges() { for (const k of ['jump', 'crouch', 'action', 'respawn', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle']) { this[k].pressed = false; this[k].released = false; } this.spellSel = -1; this.spellCycle = 0; this.moveTap.x = 0; this.moveTap.z = 0; } };
+    clearEdges() { for (const k of ['jump', 'crouch', 'action', 'respawn', 'attack', 'aim', 'reload', 'cast', 'swap', 'drop', 'whistle']) { this[k].pressed = false; this[k].released = false; } this.spellSel = -1; this.spellCycle = 0; this.moveTap.x = 0; this.moveTap.z = 0; } };
 }
 export function setInput(w, inp) { w.input = inp; w.ctx.input = inp; }
 

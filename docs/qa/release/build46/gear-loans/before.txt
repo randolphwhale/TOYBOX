@@ -1,0 +1,25 @@
+FAIL 10 active seconds at 20 Hz The expression evaluated to a falsy value: assert(!eq.has(id)) itemBoxes46.mjs:47:16
+PASS 10 active seconds at 30 Hz
+PASS 10 active seconds at 60 Hz
+PASS 10 active seconds at 120 Hz
+PASS standing pickup, cooldown and retake
+FAIL gate and boxes removed during independent gear and deck loans Expected values to be strictly deep-equal: + actual - expected + [] - [ - 'realm_dash_sword', - 'crumb_toast_shield' - ] itemBoxes46.mjs:60:9
+FAIL paused timer and box respawn wait for the world Expected values to be strictly equal: + actual - expected + 6.000000000000014 - 9.000000000000057 itemBoxes46.mjs:67:9
+FAIL box local time cannot accelerate or stall a gift The expression evaluated to a falsy value: assert(!eq.has(id)) itemBoxes46.mjs:72:2
+PASS locked earned gear and disabled spells cannot be displaced
+PASS fully pinned hand and full equipment allow mana, no paid card exchange
+FAIL permanent gear and spell claims clear both chips and their expiry messages Expected values to be strictly deep-equal: + actual - expected + [ + 'realm_dash_sword', + 'crumb_toast_shield' + ] - [] itemBoxes46.mjs:86:9
+FAIL late receipt survives the old timer Expected values to be strictly deep-equal: + actual - expected + [ + 'Galeheart Sword wore off' + ] - [] itemBoxes46.mjs:91:66
+FAIL collecting a partial physical drop never tops up its replacement Expected values to be strictly deep-equal: + actual - expected + [ + 'Toy Blaster wore off' + ] - [] itemBoxes46.mjs:104:39
+PASS repeated spell in two boxes refreshes one card without leaking another owner
+FAIL box removes the last of two independent owners only on release Expected values to be strictly deep-equal: + actual - expected + [ + 'Toast Shield wore off' + ] - [] itemBoxes46.mjs:115:39
+FAIL expired loan under a lock is removed on unlock only Expected values to be strictly deep-equal: + actual - expected + [ + 'Galeheart Sword wore off' + ] - [] itemBoxes46.mjs:119:58
+FAIL gear shared with a hero survives the timer until the other owner releases Expected values to be strictly deep-equal: + actual - expected + [ + 'Galeheart Sword wore off' + ] - [] itemBoxes46.mjs:124:67
+PASS restart discards the timer and its old owner
+FAIL dead player cannot trigger an award Expected values to be strictly equal: true !== false itemBoxes46.mjs:133:21
+FAIL kart item prompt and action kbm F Item: Turbo x3! (G to use) itemBoxes46.mjs:144:4
+FAIL kart item prompt and action keys , Item: Turbo x3! (G to use) itemBoxes46.mjs:144:4
+FAIL kart item prompt and action keysIJKL U Item: Turbo x3! (G to use) itemBoxes46.mjs:144:4
+FAIL kart item prompt and action kbm P Item: Turbo x3! (G to use) itemBoxes46.mjs:144:4
+FAIL kart item prompt and action pad RB Item: Turbo x3! (G to use) itemBoxes46.mjs:144:4
+Item boxes 8 of 24

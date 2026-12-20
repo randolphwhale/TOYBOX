@@ -1,0 +1,9 @@
+{"name":"down afterimage","outside":true,"inside":true,"miss":0,"dot":1,"atStart":0,"restored":0,"effects":true,"clean":true,"ok":true}
+{"name":"up afterimage","outside":true,"inside":true,"miss":0,"dot":1,"atStart":0,"restored":0,"effects":true,"clean":true,"ok":true}
+{"name":"right afterimage","outside":true,"inside":true,"miss":0,"dot":1,"atStart":0,"restored":0,"effects":true,"clean":true,"ok":true}
+{"name":"left afterimage","outside":true,"inside":true,"miss":0,"dot":1,"atStart":0,"restored":0,"effects":true,"clean":true,"ok":true}
+{"name":"front afterimage","outside":true,"inside":true,"miss":0,"dot":1,"atStart":0,"restored":0,"effects":true,"clean":true,"ok":true}
+{"name":"back afterimage","outside":true,"inside":true,"miss":0,"dot":1,"atStart":0,"restored":0,"effects":true,"clean":true,"ok":true}
+{"name":"moon slide","anchor":[9.5750613,12.8186661,0],"travel":1.318287,"drift":0,"dot":1,"clean":true,"ok":true}
+{"name":"moon spin","anchor":[9.5754186,12.817877,0.1157059],"travel":3.4522869,"drift":0,"dot":1,"clean":true,"ok":true}
+{"cases":8,"failed":[],"errors":0}

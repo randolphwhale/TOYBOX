@@ -12,7 +12,7 @@
 //       while aiming = the held item's muzzle
 //   autoAim(origin, yaw, {deg=35, range=25}) -> Entity|null  nearest enemy inside the cone with line of sight
 //   hitstop(s=0.04)        tiny freeze on impact (world.timeScale + player loadout), restores any time-slow afterwards
-//   reflect(proj, owner)   flip a projectile back toward where it came from, now owned by `owner`
+//   reflect(proj, owner, velocity?)   redirect and transfer a projectile, preserving the outgoing owner in reflectedFrom
 // Wave 3 companion systems ctx.elements / ctx.teams / ctx.pals / ctx.stealth are built and ticked by World (W4 registered
 //   systems, phase 'post'); they hook in through official engine hooks: ctx.hitHooks (elements + stealth around every actor's
 //   onHit), ctx.targetProvider (teams) and ctx.events 'entitySpawned'. explode() feeds elemental areas + noise; fire()/meleeArc()
@@ -208,7 +208,7 @@ export function createCombat(ctx) {
     if (r) { r.on = true; r.m.visible = true; } return r;
   };
   // ---- soft target ring
-  let softT = 0, soft = null, softRing = null, histT = 0, fusionChecked = false, fusionOwned = false, styleOwned = false;
+  let softT = 0, soft = null, softRing = null, histT = 0, styleChecked = false, fusionOwned = false, styleOwned = false;
   // one hit application for every melee shape: hooks run inside e.onHit; knock / launch / pull push the survivor
   function applyHit(e, dir, owner, o, extra) {
     const h = { kind: 'slash', damage: 1, ...(extra || {}), ...(o.hit || {}), from: owner, dir, pos: e.pos.clone() };
@@ -275,11 +275,12 @@ export function createCombat(ctx) {
       if (o.juice !== false && isPlayer(owner) && out.length) juiceFor(out, o);
       return out;
     },
-    reflect(p, owner = ctx.player) {
-      if (!p?.body?.vel) return;
+    reflect(p, owner = ctx.player, velocity = null) {
+      if (!p?.body?.vel||p._done||p.stuckT>0||p._lodged||p.reflectable===false||p.rec?.reflectable===false) return false;
       const v = p.body.vel; const sp = Math.max(8, v.length()) * 1.2;
       const src = p.owner?.pos ?? p.spawner?.pos;
-      if (src) {
+      if(velocity?.isVector3)v.copy(velocity);
+      else if (src) {
         const g=ctx.worldRef?.gravity;
         if(g){
           g.aimPoint(p.owner?.pos?p.owner:p.spawner,.6,_v).sub(p.pos);
@@ -294,8 +295,15 @@ export function createCombat(ctx) {
         v.copy(_v.normalize().multiplyScalar(sp));
       }
       else v.multiplyScalar(-1.2);
+      p.reflectedFrom=p.owner??p.spawner??null;
       p.owner = owner; p.spawner = null; p.fromPlayerShot = true; p.hitSet?.clear?.(); p.life = Math.max(p.life ?? 1, 1.5);
+      if(p.rec?.returns||p._cbReturn){
+        // A returner's old recall must not override the new outbound leg.
+        p.age=0;p.returning=false;p._cbCatch=null;
+      }
+      p.onReflected?.(owner);
       try { ctx.audio?.play('clang', { pos: p.pos, pitch: 1.3 }); ctx.particles?.burst('sparkle', p.pos.clone(), { count: 8, color: 0xffffff }); } catch (e) {}
+      return true;
     },
     fire(projId, o = {}) {
       const rec = getProjectile(projId);
@@ -438,9 +446,9 @@ export function createCombat(ctx) {
       }
     },
     _coreUpdate(dt) {
-      // foe position history (Deja Vu fusion) and always-on fusion (level setting fusion: 'on' | 'discovered-only' | 'off')
+      // Foe position history for the Deja Vu fusion.
       if ((histT -= dt) <= 0 && ctx.player?.pos) { histT = 0.25; const H = (ctx.__cbFoeHist ||= new WeakMap()); for (const f of nearFoes(ctx.player.pos, 30, (x) => x.isEnemy && !x.dead) || []) { let h = H.get(f); if (!h) H.set(f, (h = [])); h.push(f.pos.clone()); if (h.length > 12) h.shift(); } }
-      if (!fusionChecked) { fusionChecked = true; { const m = ctx.settings?.fusion; if (m === 'on' || m === 'discovered-only') { try { const sys = acquireFusion(ctx); if (sys) { sys.only = m === 'discovered-only' ? 'discovered' : null; fusionOwned = true; } } catch (err) { logOnce('fusion', err); } } else if (m === 'off') ctx.fusionOff = true; }
+      if (!styleChecked) { styleChecked = true;
         try { if (styleFromSettings(ctx)) styleOwned = true; } catch (err) { logOnce('style', err); } }
       // telegraph timelines
       for (const T of tl) {
@@ -496,6 +504,13 @@ export function createCombat(ctx) {
       const hk = ctx.hitHooks, i = hk ? hk.indexOf(defenceHook) : -1; if (i >= 0) hk.splice(i, 1);
     },
   };
+  // Spells can be cast on spawn. Each run owns exactly one subscription
+  // for the automatic modes, independently of any Tomes placed later.
+  const policy = ctx.settings?.fusion;
+  ctx.fusionOff = policy === 'off';
+  if (policy === 'on' || policy === 'discovered-only') {
+    try { fusionOwned = !!acquireFusion(ctx); } catch (err) { logOnce('fusion', err); }
+  }
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(defenceHook);
   try { combat.squad = squadDirector(ctx, combat); } catch (e) { combat.squad = null; }
   return combat;

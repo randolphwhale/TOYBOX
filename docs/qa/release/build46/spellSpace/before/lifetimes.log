@@ -1,0 +1,75 @@
+{"name":"down clear","active":true,"stale":[],"layer":false,"hook":false,"target":true,"cuts":1,"disposals":1,"count":7,"fresh":true,"ok":false}
+{"name":"down restart","active":true,"stale":[],"layer":false,"hook":false,"target":false,"cuts":1,"disposals":1,"count":1,"fresh":false,"ok":false}
+{"name":"down dispose","active":true,"stale":["cbDoor","cbMark","cbGloom","shield","levitate","timeslow"],"layer":true,"hook":true,"target":true,"cuts":0,"disposals":0,"count":0,"fresh":true,"ok":false}
+{"name":"right clear","active":true,"stale":[],"layer":false,"hook":false,"target":true,"cuts":1,"disposals":1,"count":7,"fresh":true,"ok":false}
+{"name":"right restart","active":true,"stale":[],"layer":false,"hook":false,"target":false,"cuts":1,"disposals":1,"count":1,"fresh":false,"ok":false}
+{"name":"right dispose","active":true,"stale":["cbDoor","cbMark","cbGloom","shield","levitate","timeslow"],"layer":true,"hook":true,"target":true,"cuts":0,"disposals":0,"count":0,"fresh":true,"ok":false}
+{"name":"cloak then decoy release cloak","active":true,"fallback":true,"clean":false,"ok":false}
+{"name":"cloak then decoy release decoy","active":true,"fallback":true,"clean":true,"ok":true}
+{"name":"decoy then cloak release cloak","active":true,"fallback":true,"clean":true,"ok":true}
+{"name":"decoy then cloak release decoy","active":true,"fallback":true,"clean":false,"ok":false}
+{"name":"down unchanged timed strikes","count":6,"rock":0,"miss":0,"ok":true}
+{"name":"down changed timed strikes","count":6,"rock":18.3847763,"miss":3,"ok":false}
+{"name":"right unchanged timed strikes","count":6,"rock":0,"miss":0,"ok":true}
+{"name":"right changed timed strikes","count":6,"rock":18.3847763,"miss":18.4120884,"ok":false}
+{"name":"front unchanged timed strikes","count":6,"rock":0,"miss":0,"ok":true}
+{"name":"front changed timed strikes","count":6,"rock":15.5563492,"miss":24.2549995,"ok":false}
+{"name":"down changed slow bubble","near":0,"far":0,"ok":false}
+{"name":"right changed slow bubble","near":0,"far":0,"ok":false}
+{"name":"front changed slow bubble","near":0,"far":0,"ok":false}
+{"name":"Wick clear","used":true,"explosions":1,"ok":false}
+{"name":"Wick natural","used":true,"explosions":1,"ok":true}
+{"cases":21,"failed":["down clear","down restart","down dispose","right clear","right restart","right dispose","cloak then decoy release cloak","decoy then cloak release decoy","down changed timed strikes","right changed timed strikes","front changed timed strikes","down changed slow bubble","right changed slow bubble","front changed slow bubble","Wick clear"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'down clear',
++   'down restart',
++   'down dispose',
++   'right clear',
++   'right restart',
++   'right dispose',
++   'cloak then decoy release cloak',
++   'decoy then cloak release decoy',
++   'down changed timed strikes',
++   'right changed timed strikes',
++   'front changed timed strikes',
++   'down changed slow bubble',
++   'right changed slow bubble',
++   'front changed slow bubble',
++   'Wick clear'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/spell-review/toybox/.lifeBefore/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/spell-review/toybox/.lifeBefore/dev/qa/spell46/lifetimes.mjs:130:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'down clear',
+    'down restart',
+    'down dispose',
+    'right clear',
+    'right restart',
+    'right dispose',
+    'cloak then decoy release cloak',
+    'decoy then cloak release decoy',
+    'down changed timed strikes',
+    'right changed timed strikes',
+    'front changed timed strikes',
+    'down changed slow bubble',
+    'right changed slow bubble',
+    'front changed slow bubble',
+    'Wick clear'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

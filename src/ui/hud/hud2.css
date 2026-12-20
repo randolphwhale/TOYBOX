@@ -47,9 +47,19 @@
 .hx-ammo.bump { animation: hudBump 0.2s; }
 .hx-reload { width: 100%; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); overflow: hidden; margin-top: 3px; }
 .hx-reload i { display: block; height: 100%; background: #ffd23f; transform-origin: left; }
+.hx-reload-cue { position:absolute; top:calc(50% + 34px); left:50%; transform:translateX(-50%); padding:6px 12px; border-radius:11px; background:#193459ed; box-shadow:0 2px 0 #10193770; color:white; font-size:14px; text-align:center; white-space:nowrap; pointer-events:none; }
+.hx-reload-cue b { font-variant-numeric:tabular-nums; font-weight:850; }
+.hx-reload-cue span { margin-left:7px; }
+.hx-reload-cue.jam { background:#812341f2; }
+.hx-reload-line { position:relative; height:7px; min-width:134px; background:#071e3d; border-radius:5px; margin:6px 3px 4px; }
+.hx-reload-line i, .hx-reload-line b { position:absolute; display:block; transform:translateX(-50%); border-radius:2px; }
+.hx-reload-line i { left:50%; height:100%; background:#64d9ba; border-inline:2px solid #bdfdce; box-sizing:border-box; }
+.hx-reload-line.ready i { background:#fff28d; border-color:white; box-shadow:0 0 7px #ffdb55; }
+.hx-reload-line b { height:15px; width:5px; top:-4px; background:white; box-shadow:0 0 0 1.5px #162440; }
 .hx-slots { display: flex; gap: 5px; }
 .hx-slot { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font: 900 14px var(--font); background: rgba(30, 34, 60, 0.42); border: 2px solid transparent; }
 .hx-slot.on { border-color: #fff; background: var(--c, #ff8a1f); }
+.hx-wico svg,.hx-slot svg { width:84%; height:84%; fill:white; stroke:#102345; stroke-width:1.45; stroke-linejoin:round; paint-order:stroke; filter:drop-shadow(0px 1.5px 0px #1723406b); }
 .hx-slot.back { border-style: dashed; border-color: rgba(255, 255, 255, 0.5); }
 .hx-charge { width: 120px; height: 6px; border-radius: 3px; background: rgba(30, 34, 60, 0.55); overflow: hidden; }
 .hx-charge i { display: block; height: 100%; background: linear-gradient(90deg, #ffd23f, #ff5a5a); transform-origin: left; }
@@ -66,6 +76,13 @@
 .hx-reticle.hot i, .hx-reticle.hot b { background: #ff4d6d; }
 .hx-reticle.hot i:nth-child(1) { transform: translateY(4px); } .hx-reticle.hot i:nth-child(2) { transform: translateY(-4px); }
 .hx-reticle.hot i:nth-child(3) { transform: translateX(4px); } .hx-reticle.hot i:nth-child(4) { transform: translateX(-4px); }
+.hx-reticle.sight i:nth-child(1) { transform:translateY(calc(-1 * var(--gap-y))); }
+.hx-reticle.sight i:nth-child(2) { transform:translateY(var(--gap-y)); }
+.hx-reticle.sight i:nth-child(3) { transform:translateX(calc(-1 * var(--gap-x))); }
+.hx-reticle.sight i:nth-child(4) { transform:translateX(var(--gap-x)); }
+.hx-reticle.sight.hot b { box-shadow:0 0 0 1.5px #541434,0 0 0 3px white; }
+.hx-reticle.draw::after { content:''; position:absolute; inset:-9px; border-radius:50%; background:conic-gradient(#ffda68 var(--pull),#14233799 var(--pull)); mask:radial-gradient(closest-side,transparent 86%,black 88%); }
+.hx-reticle.draw.full::after { background:white; outline:2px solid #17284f; box-shadow:0 0 8px #ffda68; }
 .hx-reticle.flight { width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 3px solid rgba(255, 255, 255, 0.85); border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(30, 34, 60, 0.5); }
 .hx-reticle.flight i:nth-child(1) { left: 27px; top: -9px; } .hx-reticle.flight i:nth-child(2) { left: 27px; bottom: -9px; }
 .hx-reticle.flight i:nth-child(3) { top: 27px; left: -9px; } .hx-reticle.flight i:nth-child(4) { top: 27px; right: -9px; }
@@ -307,6 +324,15 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 /* bottom-right */
 .hud .hud-tabhint { bottom: var(--hz-tab, 14px); right: var(--hz-edge); }
 .hud .hx-weapon { bottom: var(--hz-weapon, 56px); right: var(--hz-edge); }
+.hud .hx-weapon.hx-hand-view {
+  bottom: var(--hz-eye-weapon, 56px); right: auto; left: var(--hz-edge);
+  align-items: flex-start; max-width: min(42vw, 286px);
+}
+.hx-hand-view .hx-wmain { flex-direction: row-reverse; padding: 6px 12px 6px 6px; max-width: 100%; }
+.hx-hand-view .hx-wtxt { align-items: flex-start; min-width: 0; }
+.hx-hand-view .hx-wname { overflow-wrap: anywhere; }
+.hx-hand-view .hx-wico { flex: none; width: 44px; height: 44px; }
+.hx-hand-view .hx-slots { flex-wrap: wrap; }
 /* smooth re-stacking */
 .hud .hud-top, .hud .hx-token, .hud .hx-right, .hud .hn-quests, .hud .hud-toasts, #ui .w3cs .wave, #ui .r2-list, #ui .r2-item { transition: top 0.25s ease, bottom 0.25s ease, opacity 0.3s, transform 0.3s; }
 /* Enter inside the destination slot. Interpolating bottom on a context

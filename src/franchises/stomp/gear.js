@@ -1,7 +1,9 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
 // stomp gear: projectiles (defineProjectile) + weapons/tools (defineWeapon).
 // Monster-side: Lamp-post Club, Billboard Shield, Train Nunchuk, Wrecking-Ball Flail, Monster Claw Gloves.
 // Corps-side: Corps Blaster, Beam Bazooka, Hydrant Hose, Megaphone Cone, Rocket Fist, Shrink Ray Pistol, Jet Pack.
 import * as THREE from 'three';
+import {rodBetween} from '../../gfx/gearMesh.js';
 import { defineWeapon, defineProjectile } from '../../systems/api.js';
 import { C, S, FR, ball, cylC, coneC, hazardStripes, toyTower } from './models.js';
 import { activeMonster } from './rampage.js';
@@ -67,7 +69,9 @@ export const PROJECTILES = [beamBreath, thrownBuilding, tankShell, tankShellP, j
 // ============================================================ weapon models
 function lampPost(kit) { const g = kit.group(); g.add(kit.cyl(0.05, 0.06, 1.2, C.steelDark, 8)); const arm = kit.box(0.3, 0.05, 0.05, C.steelDark); arm.position.set(0.12, 1.15, 0); g.add(arm); const lamp = kit.cone(0.13, 0.15, C.hazard, 10); lamp.rotation.z = Math.PI; lamp.position.set(0.26, 1.18, 0); g.add(lamp); const bulb = glowBall(kit, 0.07, C.lemon); bulb.position.set(0.26, 1.02, 0); g.add(bulb); return g; }
 function billboard(kit) { const g = kit.group(); const b = kit.roundedBox(0.9, 0.6, 0.06, 0.03, C.cream); b.position.y = 0.2; g.add(b); const ad = kit.box(0.7, 0.35, 0.02, C.pink); ad.position.set(0, 0.32, 0.04); g.add(ad); const dot = ball(kit, 0.08, C.hazard); dot.position.set(-0.18, 0.47, 0.06); g.add(dot); const st = hazardStripes(kit, 0.9, 0.08, 0.07); st.position.y = 0.16; g.add(st); const h = kit.box(0.08, 0.3, 0.08, C.steelDark); h.position.set(0, 0, -0.06); g.add(h); return g; }
-function trainNunchuk(kit) { const g = kit.group(); for (const sx of [-1, 1]) { const car = kit.roundedBox(0.2, 0.22, 0.42, 0.05, sx < 0 ? C.red : C.sky); car.position.set(sx * 0.2, sx < 0 ? 0 : 0.35, 0); car.rotation.z = sx * 0.3; g.add(car); const win = kit.box(0.21, 0.07, 0.3, C.glass); win.position.set(sx * 0.2, (sx < 0 ? 0 : 0.35) + 0.12, 0); win.rotation.z = sx * 0.3; g.add(win); } const ch = kit.cyl(0.02, 0.02, 0.45, C.steel, 5); ch.position.set(0, 0.1, 0); ch.rotation.z = 0.9; g.add(ch); return g; }
+function trainNunchuk(kit) { const g = kit.group(); for (const sx of [-1, 1]) { const car = kit.roundedBox(0.2, 0.22, 0.42, 0.05, sx < 0 ? C.red : C.sky); car.position.set(sx * 0.2, sx < 0 ? 0 : 0.35, 0); car.rotation.z = sx * 0.3; g.add(car); const win = kit.box(0.21, 0.07, 0.3, C.glass); win.position.set(sx * 0.2, (sx < 0 ? 0 : 0.35) + 0.12, 0); win.rotation.z = sx * 0.3; g.add(win); } const joint=kit.sphere(.039,C.hazard);joint.position.set(0,.23,0);
+    g.add(joint,rodBetween(kit,[-.16,.148,0],[0,.269,0],.021,C.steel),
+      rodBetween(kit,[0,.269,0],[.169,.416,0],.021,C.steel)); return g; }
 function wreckingBall(kit) { const g = kit.group(); g.add(kit.cyl(0.04, 0.04, 0.5, C.hazard, 6)); for (let i = 0; i < 4; i++) { const l = kit.torus(0.05, 0.015, C.steel); l.position.y = 0.5 + i * 0.09; l.rotation.y = i * 1.57; g.add(l); } const b = ball(kit, 0.25, C.ink); b.position.y = 1.1; g.add(b); return g; }
 function claws(kit) { const g = kit.group(); const m = kit.roundedBox(0.3, 0.28, 0.32, 0.1, C.green); g.add(m); for (let i = -1; i <= 1; i++) { const c = coneC(kit, 0.04, 0.2, C.cream, 5); c.rotation.x = Math.PI / 2; c.position.set(i * 0.09, 0.16, 0.24); g.add(c); } return g; }
 function blaster(kit, c = C.corps) { const F = S(kit); const g = kit.group(); const b = F.panel(0.16, 0.2, 0.55, c, 0.05); b.position.y = 0.1; g.add(b); const br = cylC(kit, 0.05, 0.05, 0.25, C.steelDark, 8); br.rotation.x = Math.PI / 2; br.position.set(0, 0.22, 0.38); g.add(br); const gr = F.panel(0.1, 0.22, 0.12, C.ink, 0.03); gr.position.set(0, -0.1, -0.1); gr.rotation.x = -0.3; g.add(gr); const st = kit.box(0.17, 0.04, 0.2, C.hazard); st.position.set(0, 0.3, 0); g.add(st); return g; }
@@ -120,8 +124,14 @@ export const beamBazooka = W({ id: 'stomp_beam_bazooka', label: 'Beam Bazooka', 
 export const hydrantHose = W({ id: 'stomp_hydrant_hose', label: 'Hydrant Hose', kind: 'ranged', tier: 1, tags: ['water', 'hose', 'spray'], description: 'Fire-hydrant hose: a strong water stream that shoves foes back',
   projectile: 'stomp_hose_water', fireRate: 9, auto: true, spread: 4, ammo: 120, sfx: 'splash', buildMesh: (kit) => hose(kit) });
 export const megaphoneCone = W({ id: 'stomp_megaphone', label: 'Megaphone Cone', kind: 'ranged', tier: 1, tags: ['sonic', 'shout', 'knockback'], description: '"PLEASE REMAIN CALM!" A sonic ring that knocks everything back',
-  fireRate: 1.5,
-  onUse: (p, ctx, aim) => { const d = aimDir(p, aim, _a); for (let i = -1; i <= 1; i++) { const a = Math.atan2(d.x, d.z) + i * 0.25; ctx.combat?.fire('stomp_cone_wave', { from: chest(p, _b), dir: new THREE.Vector3(Math.sin(a), d.y, Math.cos(a)), owner: p }); } sfx(ctx, 'whistle', p.pos, { pitch: 0.6 }); fx(ctx, 'ring', chest(p), { size: 1.5, color: C.hazard }); },
+  fireRate: 1.5,spread:90/Math.PI,
+  onUse: (p, ctx, aim) => {
+    const d = aimDir(p, aim, _a);
+    for (let i = -1; i <= 1; i++) {
+      ctx.combat?.fire('stomp_cone_wave',weaponShot(ctx,p,chest(p,_b),d,i*.25));
+    }
+    sfx(ctx, 'whistle', p.pos, { pitch: 0.6 }); fx(ctx, 'ring', chest(p), { size: 1.5, color: C.hazard });
+  },
   buildMesh: (kit) => megaphone(kit) });
 export const rocketFistW = W({ id: 'stomp_rocket_fist', label: 'Rocket Fist', kind: 'ranged', tier: 2, tags: ['punch', 'robot', 'boomerang'], description: 'Super-robot spare part: launch your fist, it punches through foes and flies back',
   projectile: 'stomp_rocket_fist', fireRate: 1, sfx: 'thrust', buildMesh: (kit) => rocketGlove(kit) });

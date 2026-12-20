@@ -1,0 +1,21 @@
+PASS editor zone fields and save/load
+PASS free through a first-person zone
+PASS top through a first-person zone
+PASS side through a first-person zone
+PASS first through a first-person zone
+PASS overlapping lenses, free island and rule channels
+PASS setView alone loads the kit, level restores it, restart clears a forced scope
+PASS level and zone lens -3
+PASS level and zone lens 721
+PASS level and zone lens "not a lens"
+PASS level and zone lens ""
+PASS level and zone lens "83"
+PASS shared camera across a scoped area, an area without the kit and a return
+PASS hold, release, injury, respawn and restart inside a first-person level
+PASS camera-preserving and directed teleports
+PASS injury memory game into a 5s recovery area
+PASS injury memory level into a 2s recovery area
+PASS injury memory area into a 5s recovery area
+PASS injury memory game into a 0s recovery area
+PASS actual GameRunner travel to a second area and a plain level
+view changes 20 of 20

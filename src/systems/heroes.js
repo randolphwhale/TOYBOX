@@ -208,15 +208,24 @@ export function createHeroes(ctx) {
       if (p) { p.heroMove = st.heroMoves !== false && HERO_MOVES[hero.id] ? hero.id : null; p._hm = {}; }
       pulled.clear();
       // kit: take back what the previous hero brought (if still held), hand out the new one
-      if (kitOn) {
+      if (kitOn&&prev!==hero) {
         const eq = ctx.equipment, sp = ctx.spells;
-        if (swap && prev) {
-          for (const g of given.gear) { try { if (eq?.has?.(g)) eq.remove(g); } catch (e) {} }
-          for (const s of given.spells) { try { const i = sp?.deck?.findIndex((d) => d.id === s) ?? -1; if (i >= 0) sp.remove(i); } catch (e) {} }
+        if (prev) {
+          for (const release of given.gear) release();
+          for (const release of given.spells) release();
         }
-        given = heroKit(hero);
-        for (const g of given.gear) { try { if (!eq?.has?.(g)) eq?.give?.(g); } catch (e) { console.error(e); } }
-        for (const s of given.spells) { try { if (!sp?.deck?.some((d) => d.id === s)) sp?.add?.(s); } catch (e) { console.error(e); } }
+        const kit = heroKit(hero);
+        given = { gear: [], spells: [] };
+        const active = eq?.active;
+        for (const id of kit.gear) {
+          const release=eq?.loan?.(id,{share:true});
+          if(release)given.gear.push(release);
+        }
+        if (!swap && active) eq.select(eq.list.indexOf(active));
+        for (const id of kit.spells) {
+          const release = sp?.loan?.(id,{hero:true});
+          if (release) given.spells.push(release);
+        }
       }
       if (swap) {
         data.hero = hero.id; saveHeroData(data);

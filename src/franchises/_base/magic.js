@@ -11,6 +11,7 @@ import { defineSpell, defineProjectile, defineProp } from '../../systems/api.js'
 import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { Entity } from '../../play/Entity.js';
 import { materialMark, updateMark } from '../../play/materialMark.js';
+import {travelTo} from '../../play/spellSpace.js';
 import { FRANCHISES, MASK } from '../../core/constants.js';
 import { box, sensorCyl } from '../../collision/shapes.js';
 import { makeGoalPart, makePinPart } from '../../systems/sports.js';
@@ -418,8 +419,9 @@ const spells = [
         const pulse = 1 + Math.sin(ctx.time * 6) * 0.03 + (st.hits < hits0 ? 0.06 : 0); bub.scale.setScalar(pulse * (k > 0.85 && Math.sin(ctx.time * 30) > 0 ? 0.9 : 1));
         bub.visible = !p.dead;
       };
-      const eff = ctx.spells.effect({ dur: 15, tag: 'shield', step, end: () => {
+      const eff = ctx.spells.effect({ dur: 15, tag: 'shield', step, end: (_,cut) => {
         holder.parent?.remove(holder); if (p.hurt === shieldHurt) { if (own) p.hurt = prev; else delete p.hurt; } if (ctx.spells.shield === st) ctx.spells.shield = null;
+        if(cut)return;
         burst(ctx, 'bubble', chest(p), { count: 18 }); sound(ctx, 'bounce', { pos: p.pos, pitch: 1.8 });
       } });
       st.eff = eff; step(0, 0); (ctx.root || ctx.scene).add(holder); sound(ctx, 'powerup', { pos: p.pos, pitch: 1.3 });
@@ -431,19 +433,19 @@ const spells = [
       if (p.mounted) return false;
       const d = (p.aiming || ctx.aim?.active) && aim?.dir ? aim.dir.clone() : V(Math.sin(p.yaw), 0, Math.cos(p.yaw));
       d.y = Math.max(-0.3, Math.min(0.5, d.y)); d.normalize();
-      const dist = 7 + lv * 2, from = chest(p, V()); let reach = dist;
-      for (const yo of [-0.6, 0, 0.6]) { let hit = null; try { hit = ctx.world.raycast(_a.set(from.x, from.y + yo, from.z), d, dist + 0.6, MASK.SOLID); } catch (e) {} if (hit && !hit.collider?.flags?.oneWay) reach = Math.min(reach, Math.max(0, hit.dist - 0.6)); }
-      if (reach < 0.8) { say(ctx, 'Blocked!'); return false; }
-      const to = from.clone().addScaledVector(d, reach); to.y -= 1.0 * (p.scale || 1);
-      const g = ctx.world?.groundAt?.(to.x, to.z, to.y + 1.2, 1.4); if (g) to.y = Math.max(to.y, g.y + 0.02);
       const old = p.pos.clone();
-      burst(ctx, 'magic', chest(p), { count: 18, color: 0xc58cff }); burst(ctx, 'ring', chest(p), { color: 0xc58cff, size: 1.4 });
       const vx = p.vel?.x || 0, vz = p.vel?.z || 0;
-      if (typeof p.teleport === 'function') p.teleport(to, p.yaw); else p.pos.copy(to);
+      const to=travelTo(ctx,p,old.clone().addScaledVector(d,7+lv*2),{min:.8,leaving(){
+        burst(ctx,'magic',chest(p),{count:18,color:0xc58cff});
+        burst(ctx,'ring',chest(p),{color:0xc58cff,size:1.4});
+      }});
+      if(!to){say(ctx,'Blocked!');return false}
       if (p.vel) { p.vel.x = vx * 0.6; p.vel.z = vz * 0.6; }
       const trail = new THREE.Group(); const m = ctx.kit.glow(0xd9b8ff, { opacity: 0.45 }); const geo = sharedGeo('blinkGhost', () => { const g2 = new THREE.CapsuleGeometry(0.35, 0.8, 4, 8); g2.translate(0, 0.75, 0); return g2; });
       for (let i = 0; i < 4; i++) { const gh = new THREE.Mesh(geo, m); gh.position.copy(old).lerp(to, i / 4); gh.castShadow = false; trail.add(gh); }
-      tempVis(ctx, trail, 0.35, (o, k) => { o.children.forEach((c, i) => c.scale.setScalar(Math.max(0.01, 1 - k - i * 0.1))); });
+      const scale=p.scale||1;
+      for(const c of trail.children)c.scale.setScalar(scale);
+      tempVis(ctx, trail, 0.35, (o, k) => { o.children.forEach((c, i) => c.scale.setScalar(scale*Math.max(0.01, 1 - k - i * 0.1))); });
       burst(ctx, 'magic', chest(p), { count: 18, color: 0xc58cff }); sound(ctx, 'whoosh', { pos: p.pos, pitch: 1.5 });
       return true;
     } }),
@@ -462,7 +464,7 @@ const spells = [
         if (p.body) p.body.grounded = false;
         cloud.position.set(p.pos.x, p.pos.y - 0.35, p.pos.z); cloud.rotation.y += dt; cloud.scale.setScalar(k > 0.85 ? (1 - k) * 6.6 : Math.min(1, e.t * 5));
         if (((e.t * 20) | 0) % 2 === 0) burst(ctx, 'sparkle', _a.set(p.pos.x, p.pos.y - 0.2, p.pos.z).clone(), { count: 1, size: 0.3, color: 0xb8e1ff });
-      }, end: () => { cloud.parent?.remove(cloud); burst(ctx, 'poof', p.pos.clone(), { count: 6 }); } });
+      }, end: (_,cut) => { cloud.parent?.remove(cloud); if(!cut)burst(ctx, 'poof', p.pos.clone(), { count: 6 }); } });
       sound(ctx, 'whoosh', { pos: p.pos, pitch: 0.7 });
       return true;
     } }),
@@ -518,7 +520,7 @@ const spells = [
       const slow = 0.3, dur = 2.5 + lv * 1.5; w.timeScale = slow;
       ctx.spells.timeSlow = { t: 0, dur };
       ctx.spells.effect({ dur, tag: 'timeslow', step: (dt, k, e) => { if (w.timeScale === 1) w.timeScale = slow; ctx.spells.timeSlow = { t: e.t, dur }; },
-        end: () => { if (w.timeScale === slow) w.timeScale = 1; ctx.spells.timeSlow = null; sound(ctx, 'whoosh', { pos: ctx.player?.pos, pitch: 1.6 }); } });
+        end: (_,cut) => { if (w.timeScale === slow) w.timeScale = 1; ctx.spells.timeSlow = null; if(!cut)sound(ctx, 'whoosh', { pos: ctx.player?.pos, pitch: 1.6 }); } });
       burst(ctx, 'ring', chest(p), { color: 0xffd27a, size: 6 }); burst(ctx, 'magic', chest(p), { count: 24, color: 0xffd27a }); sound(ctx, 'whoosh', { pos: p.pos, pitch: 0.5 });
       return true;
     } }),

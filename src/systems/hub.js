@@ -129,12 +129,40 @@ export function snapshotCarry(ctx) {
   const out = { v: 1, gear: null, deck: null, pals: [], extra: {} };
   const eq = ctx?.equipment;
   if (eq) {
-    const ids = [...(eq.list || [])], tot = {};
-    for (const id of [...ids, eq.back].filter(Boolean)) { const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0); if (Number.isFinite(a)) tot[id] = a + (c || 0); }
-    out.gear = { list: ids, back: eq.back || null, active: eq.activeIndex | 0, ammo: tot };
+    const stock=eq.portable?.()??{list:eq.list,back:eq.back,active:eq.activeIndex};
+    const ids = [...(stock.list || [])], ammo = {}, clips = {}, tuning = {};
+    for (const id of [...ids, stock.back].filter(Boolean)) {
+      const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0);
+      if (Number.isFinite(a)) ammo[id] = a + (c || 0);
+      if (Number.isFinite(c)) clips[id] = c;
+      const tune = eq.tune?.(id);
+      if (tune) tuning[id] = tune;
+    }
+    // Keep the v1 total for older receivers. Optional per-slot details
+    // preserve an empty or partially spent magazine on newer builds.
+    out.gear = { list: ids, back: stock.back || null, active: stock.active | 0, ammo, clips, tuning };
+    const pending = new Map();
+    for (const item of eq.recovery?.pending() || []) {
+      const {id, rounds} = item;
+      // A copy picked up during a theft legitimately supplies additional
+      // rounds. Combine them once in the snapshot without changing play.
+      if (eq.has(id)) {
+        if (Number.isFinite(ammo[id]) && Number.isFinite(rounds.total)) ammo[id] += rounds.total;
+        if (!tuning[id] && item.tune) {
+          tuning[id] = item.tune;
+          // Restoring to a narrower magazine puts any excess in reserve.
+        }
+        continue;
+      }
+      const old = pending.get(id);
+      if (!old) pending.set(id, item);
+      else if (Number.isFinite(rounds.total)) old.rounds.total += rounds.total;
+    }
+    if (pending.size) out.gear.stowed = [...pending.values()];
   }
   const S = ctx?.spells;
-  if (S?.deck) out.deck = { cards: S.deck.map((d) => ({ id: d.id, level: d.level | 0 || 1 })), selected: S.selected | 0, mana: S.mana };
+  if (S?.snapshot) out.deck = S.snapshot();
+  else if (S?.deck) out.deck = { cards: S.deck.map((d) => ({ id: d.id, level: d.level | 0 || 1 })), selected: S.selected | 0, mana: S.mana };
   const P = ctx?.pals;
   if (P?.list) for (const p of P.list) { if (!p || p.alive === false || p.released || !p.rec) continue; const r = clone(p.rec); if (r) out.pals.push(r); }
   for (const [k, c] of carriers) { try { const v = c.snapshot?.(ctx); if (v !== undefined) out.extra[k] = clone(v); } catch (e) { console.error('[hub carry ' + k + ']', e); } }
@@ -142,7 +170,7 @@ export function snapshotCarry(ctx) {
 }
 export function carrySummary(snap) {
   if (!snap) return '';
-  const g = (snap.gear?.list?.length || 0) + (snap.gear?.back ? 1 : 0), d = snap.deck?.cards?.length || 0, p = snap.pals?.length || 0;
+  const g = (snap.gear?.list?.length || 0) + (snap.gear?.back ? 1 : 0) + (snap.gear?.stowed?.length || 0), d = (snap.deck?.cards?.length || 0) + (snap.deck?.stowed?.length || 0), p = snap.pals?.length || 0;
   const bits = []; if (g) bits.push(`${g} gear`); if (d) bits.push(`${d} spell${d === 1 ? '' : 's'}`); if (p) bits.push(`${p} pal${p === 1 ? '' : 's'}`);
   return bits.join(' • ');
 }
@@ -150,21 +178,44 @@ export function restoreCarry(ctx, snap) {
   if (!ctx || !snap) return 0; let n = 0;
   const eq = ctx.equipment;
   if (eq && snap.gear) {
-    for (const id of snap.gear.list || []) {
-      if (!id || eq.has?.(id)) continue;
-      if ((eq.list?.length || 0) >= 4) break; // keep the level's own starting gear; never push items onto the floor
-      try { if (eq.give(id)) n++; } catch (e) { console.error(e); }
+    const saved = snap.gear, list = Array.isArray(saved.list) ? saved.list : [];
+    const received = new Set();
+    function receive(id, back, item) {
+      if (!id || typeof id !== 'string' || received.has(id)) return;
+      const rec = eq.record?.(id);
+      if (eq.record && (!rec || (rec.slot === 'back') !== back)) return;
+      received.add(id);
+      const owned = eq.has?.(id);
+      const total = item ? item.rounds?.total : saved.ammo?.[id];
+      const clip = item ? item.rounds?.clip : saved.clips?.[id];
+      if (eq.restore) {
+        const payload = { rounds: { total, clip }, tune: item ? item.tune : saved.tuning?.[id] };
+        if (!eq.restore(id, payload)) eq.recovery?.store(id, payload);
+        else if (!owned) n++;
+      } else {
+        if (!owned && (back ? eq.back : (eq.list?.length || 0) >= (eq.slots || 4))) return;
+        // Older equipment adapters have no independent magazine setter.
+        if (!owned && eq.give(id)) n++;
+        const a = eq.ammo?.(id), c = eq.clip?.(id) || 0;
+        if (eq.has?.(id) && Number.isFinite(a) && Number.isSafeInteger(total)) {
+          const diff = Math.max(-a, total - a - c);
+          if (diff) eq.addAmmo?.(id, diff);
+        }
+      }
     }
-    if (snap.gear.back && !eq.back) { try { if (eq.give(snap.gear.back)) n++; } catch (e) { console.error(e); } }
-    for (const [id, total] of Object.entries(snap.gear.ammo || {})) {
-      if (!eq.has?.(id)) continue;
-      const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0); if (!Number.isFinite(a)) continue;
-      const diff = Math.max(-a, total - (a + c)); if (diff) { try { eq.addAmmo(id, diff); } catch (e) {} }
+    for (const id of list) receive(id, false);
+    receive(saved.back, true);
+    if (Array.isArray(saved.stowed)) {
+      for (const item of saved.stowed) {
+        if (item?.id && eq.record) receive(item.id, eq.record(item.id)?.slot === 'back', item);
+      }
     }
-    const want = snap.gear.list?.[snap.gear.active]; const i = want ? eq.list.indexOf(want) : -1; if (i >= 0) try { eq.select(i); } catch (e) {}
+    const i = eq.list.indexOf(list[saved.active]);
+    if (i >= 0) eq.select?.(i);
   }
   const S = ctx.spells;
-  if (S && snap.deck?.cards) {
+  if (S?.restore && snap.deck?.cards) n += S.restore(snap.deck);
+  else if (S && snap.deck?.cards) {
     for (const c of snap.deck.cards) {
       if (!c?.id) continue;
       const have = S.deck.find((d) => d.id === c.id);

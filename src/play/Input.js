@@ -10,7 +10,7 @@
 // Fields (kept from v2):
 //   move:{x,z}            x right, z forward, |move|<=1, raw (NOT camera relative); opposite keys: the LAST pressed wins
 //   moveTap:{x,z}         move EDGE for one frame (a tap shorter than a frame still registers)
-//   jump crouch action attack aim cast swap drop whistle: {pressed, held, released}   respawn: {pressed, held, progress 0..1}
+//   jump crouch action attack aim reload cast swap drop whistle: {pressed, held, released}   respawn: {pressed, held, progress 0..1}
 //   spellSel (-1 | 0..5, edge), spellCycle (0 | +-1, edge), look:{dx,dy} (legacy camera pixels, see foldKeys), zoom (legacy:
 //   wheel delta + held zoom keys, positive = out), usingGamepad, lookActive, enabled
 // New fields (v3):
@@ -79,12 +79,12 @@ const isText = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' 
 const BROWSER_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Enter']);
 
 // facade buttons (pressed / held / released); respawn and swap have their own hold logic
-export const BUTTONS = ['jump', 'crouch', 'action', 'respawn', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'recentre', 'tiptoe', 'trick', 'lookBack', 'zoomIn', 'zoomOut', 'decorate', 'flipView'];
+export const BUTTONS = ['jump', 'crouch', 'action', 'respawn', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'recentre', 'tiptoe', 'trick', 'lookBack', 'zoomIn', 'zoomOut', 'decorate', 'flipView', 'reload'];
 const LATCHED = new Set([...BUTTONS, 'pause']);
 const SPELL = { spell1: 0, spell2: 1, spell3: 2, spell4: 3, spell5: 4, spell6: 5 };
 const MOVE_TAP = { up: ['z', 1], down: ['z', -1], left: ['x', -1], right: ['x', 1] };
 // record / replay bit order (dev/qa/replay.mjs uses the first ten)
-export const SNAP_BITS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn', 'recentre', 'tiptoe', 'trick', 'lookBack', 'flipView'];
+export const SNAP_BITS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn', 'recentre', 'tiptoe', 'trick', 'lookBack', 'flipView', 'reload'];
 
 // R2 polish: an interaction that USES a button press must consume it, so the same press does not also reach the hero
 // (E next to a lever used to flip it AND dive). consumePress(inp, 'action') returns true once per press and clears it.
@@ -119,6 +119,7 @@ export class Input {
     for (const b of BUTTONS) this[b] = btn();
     this.respawn.progress = 0;
     this.spellSel = -1; this.spellCycle = 0; this._selLatch = -1; this._cycleLatch = 0; this._padYT = 0;
+    this.spellHeld = 0; this.spellEpoch = 0;
     this.look = { dx: 0, dy: 0 };
     this.lookMouse = { dx: 0, dy: 0 };
     this.lookKeys = { x: 0, y: 0, heldX: 0, heldY: 0, yawRate: 0, pitchRate: 0 };
@@ -383,6 +384,7 @@ export class Input {
     else this._releaseAll();
   }
   _releaseAll() {
+    this.spellHeld = 0; this.spellEpoch++;
     // Clear BOTH sides of poll(): a respawn or modal can occur between fixed
     // substeps of the same render frame, before another poll can run.
     this._physical.clear(); this._keys.clear(); this._pend = null; this._fed = null;
@@ -530,7 +532,15 @@ export class Input {
     }
     const b = this.bindings, o = b.opts;
     const held = {}; for (const n of BUTTONS) held[n] = false;
-    for (const c of this._keys.keys()) { const l = this._acts(c); if (l) for (const a of l) if (a in held) held[a] = true; }
+    this.spellHeld = 0;
+    if (!this.enabled) this.spellEpoch++;
+    for (const c of this._keys.keys()) {
+      const l = this._acts(c);
+      if (l) for (const a of l) {
+        if (a in held) held[a] = true;
+        else if (this.enabled && a in SPELL) this.spellHeld |= 1 << SPELL[a];
+      }
+    }
     // move (last pressed wins on each axis)
     let mx = this._axis('left', 'right'), mz = this._axis('down', 'up');
     // orbit keys with an acceleration ramp
@@ -592,12 +602,21 @@ export class Input {
       if (start && !this._padPrev._start && (this.enabled || uiAnyOpen())) this._padPause();
       this._padPrev._start = start;
       padHeld.whistle = bt(11);
-      if (bt(12)) zoom -= 900 * dt; if (bt(13)) zoom += 900 * dt;
+      if (bt(12)) zoom -= 900 * dt;
+      // A first-person lens has no follow distance. Its unused zoom-out
+      // button reloads a held magazine, leaving both Interact keys intact.
+      const kit=this.player?.ctx;
+      const reload=kit?.firstPerson?.active&&!kit.borrow?.host&&kit.equipment?.activeRec?.clip>0;
+      if(bt(13)&&!this._padPrev._down)this._padReload=reload;
+      this._padPrev._down=bt(13);
+      if (bt(13)&&!this._padReload) zoom += 900 * dt;
+      padHeld.reload=!!this._padReload&&bt(13)&&!!reload;
+      if(!reload)this._padReload=false;
       const dl = bt(14), dr = bt(15);
       if (dl && !this._padPrev._dl) this._cycleLatch = -1;
       if (dr && !this._padPrev._dr) this._cycleLatch = 1;
       this._padPrev._dl = dl; this._padPrev._dr = dr;
-      const PB = ['jump', 'attack', 'action', 'crouch', 'aim', 'cast', 'respawn', 'whistle'];
+      const PB = ['jump', 'attack', 'action', 'crouch', 'aim', 'cast', 'respawn', 'whistle', 'reload'];
       if (this._padSync) { this._padSync = false; for (const n of PB) this._padPrev[n] = !!padHeld[n]; }
       for (const n of PB) {
         if (padHeld[n] && !this._padPrev[n]) {
@@ -682,9 +701,11 @@ export class Input {
   // A held trigger, swap or spell must not become a fresh hero action
   // when the controls return from a host. Keep movement and camera live.
   releaseActions(keys) {
+    this.spellHeld = 0; this.spellEpoch++;
     this._untilUp ||= new Set();
     for (const key of keys) {
       const b = this[key];
+      if(!b)continue;
       if (b.held) this._untilUp.add(key);
       b.held = b.pressed = b.released = false;
     }
@@ -777,7 +798,8 @@ export class Input {
 
   // ---------------------------------------------------------------- record / replay
   snapshot() {
-    let bits = 0; SNAP_BITS.forEach((k, i) => { if (this[k]?.held) bits |= 1 << i; });
+    // Bits 16 to 21 extend the existing row without shifting any button.
+    let bits = (this.spellHeld & 63) << 16; SNAP_BITS.forEach((k, i) => { if (this[k]?.held) bits |= 1 << i; });
     if (this.action.pressed && this.action.capture) bits |= 1 << SNAP_BITS.indexOf('crouch');
     let edges = 0; SNAP_BITS.forEach((k, i) => { if (this[k]?.pressed) edges |= 1 << i; });
     const r = (v) => Math.round(v * 1000) / 1000;
@@ -788,6 +810,7 @@ export class Input {
     const [mx = 0, mz = 0, bits = 0, ldx = 0, ldy = 0, edges = 0, sel = -1, cyc = 0, zs = 0, zm = 0, tx = 0, tz = 0] = f || [];
     this.move.x = mx; this.move.z = mz; this.look.dx = ldx; this.look.dy = ldy; this.lookMouse.dx = ldx; this.lookMouse.dy = ldy; this.lookActive = !!(ldx || ldy);
     SNAP_BITS.forEach((k, i) => { const s = this[k]; const h = !!(bits & (1 << i)); if ((edges & (1 << i)) || (h && !s.held)) s.pressed = true; if (!h && s.held) s.released = true; s.held = h; });
+    this.spellHeld = (bits >>> 16) & 63;
     this.spellSel = sel; this.spellCycle = cyc; this.zoomStep = zs; this.zoom = zm; this.moveTap.x = tx; this.moveTap.z = tz;
   }
 

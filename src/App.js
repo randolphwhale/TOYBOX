@@ -470,7 +470,8 @@ export class App {
     if(frozen && this._pauseFrame===this.world && this._pauseUntil>performance.now())return;
     this._pauseFrame=frozen?this.world:null;
     if(frozen)this._pauseUntil=performance.now()+1500;
-    this.particles.update(frozen?0:dt);
+    const eyes=this.mode==='play'&&!this.front&&!this.pause?.photo?.active&&this.world?.ctx?.firstPerson?.active;
+    this.particles.update(frozen?0:dt,eyes?this.camera:null);
     this.env.setRoom(room(this.mode==='play'?this.world?.level:this.front?.level||this.store.getLevel()));
     this.env.update(frozen?0:dt, this.mode === 'play' && this.world?.ctx?.player ? this.world.ctx.player.pos : (this.front?.level && this.front.center) || this.editor?.focus || new THREE.Vector3());
     if(this.env.interior){this.scene.background?.set?.(this.env.interior);this.scene.fog?.color?.set?.(this.env.interior)}

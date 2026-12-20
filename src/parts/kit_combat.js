@@ -4,6 +4,7 @@ import {orbitRebound,arcVelocity,arenaPoint,floorMark,clearBossShots,lobVelocity
 import {arenaMark,updateMark} from '../play/materialMark.js';
 import {weaponTouches,floorRing} from '../play/contactShape.js';
 import {remember,returnTo} from '../play/rewind.js';
+import {cardTerrain,spellLifetime,orientTerrain,followTerrain,shapeAxis,shapePoint,canRaise,expireTerrain,tradePlaces} from '../play/spellSpace.js';
 // Wave 3 stream W3-12 (Combat depth). Owner: w3_combat. docs/design/mech_combat.md B0-B7, B9-B10 (B8 suits and C clockwork
 // enemies belong to other streams). Runtime systems: src/systems/{combat,weapons,loadout,spells,fusion,mods,style,elements,
 // director,projectileKit}.js. This file holds every maker-facing part of the stream (always loaded, wired in
@@ -59,7 +60,6 @@ const ringGeo = (() => { let g = null; return () => (g ||= (() => { const r = ne
 // cb_temp_shape: temporary terrain
 // =====================================================================================================================
 const SHAPES = ['disc', 'pillar', 'pole', 'peg', 'rope', 'flower', 'boulder', 'tree', 'device'];
-const GROWN = new Set(['flower', 'tree', 'disc', 'rope']);
 function shapeMesh(part, kit) {
   const p = part.props || {}, sh = SHAPES.includes(p.shape) ? p.shape : 'disc';
   const w = Math.max(0.2, +p.w || 1), h = Math.max(0.08, +p.h || 0.3), d = Math.max(0.2, +p.d || w), c = hex(p.color, 0xc9a46a);
@@ -74,7 +74,8 @@ function shapeMesh(part, kit) {
   else if (sh === 'tree') { g.add(kit.cyl(w * 0.14, w * 0.2, h * 0.55, 0x8a5a32, 10)); const top = kit.sphere(w * 0.55, c); top.position.y = h * 0.45; top.scale.set(1, 0.85, 1); g.add(top); }
   else if (sh === 'device') { g.add(kit.cyl(w * 0.35, w * 0.4, h, 0x3a3f4a, 14)); const l = kit.sphere(w * 0.12, c, { emissive: kit.col(c) }); l.position.y = h; g.add(l); }
   const ring = new THREE.Mesh(ringGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }));
-  ring.name = 'life'; ring.position.y = 0.04; ring.scale.setScalar(Math.max(w, d) * 0.6 + 0.2); ring.renderOrder = 5; g.add(ring);
+  ring.name = 'life'; ring.position.y = h+.045; ring.scale.setScalar(sh==='pole'?w*.12+.22:Math.max(w,d)*.58+.1);
+  ring.renderOrder = 5; g.add(ring);
   return g;
 }
 class TempShape extends Mech {
@@ -82,28 +83,55 @@ class TempShape extends Mech {
     super(part, ctx);
     const p = part.props || {};
     this.shape = SHAPES.includes(p.shape) ? p.shape : 'disc';
-    const grow = GROWN.has(this.shape) ? (ctx.spells?.growMul?.() ?? 1) : 1;
-    this.life0 = Math.max(0.5, +p.life || 8) * grow; this.life = this.life0;
+    const {life,warning}=spellLifetime(this.shape,p.life,p.arena?1:ctx.spells?.growMul?.());
+    this.life0=this.life=life;this.warning=warning;
     this.ring = this.object3D.getObjectByName('life'); this.ringR = this.ring ? this.ring.scale.x : 1;
     this.once = !!p.once; this.rise = +p.rise || 0; this.isTempShape = true; this.heavy = !!p.heavy;
     if (Number.isFinite(+p.yaw) && p.yaw !== '') this.yaw = +p.yaw;
-    this.object3D.scale.setScalar(0.05); this.popT = 0;
+    this.risen=0;
+    if(!p.arena)orientTerrain(this);
     if (this.shape === 'boulder' || this.shape === 'pillar') this.material = 'stone';
-    fx(ctx, 'sparkle', this.pos.clone().setY(this.pos.y + 0.4), { count: 6, color: hex(p.color, 0xffffff) });
+    fx(ctx, 'sparkle', shapePoint(this,.4), { count: 6, color: hex(p.color, 0xffffff) });
   }
   step(dt, ctx) {
-    if(this.arenaMark)placeArenaShape(this);
-    this.popT = Math.min(1, this.popT + dt * 6); const k = this.popT < 1 ? 1 + Math.sin(this.popT * Math.PI) * 0.15 : 1; this.object3D.scale.setScalar(Math.max(0.05, this.popT * k));
-    this.life -= dt;
-    if (this.ring) { const f = Math.max(0.02, this.life / this.life0); this.ring.scale.setScalar(this.ringR * f); this.ring.material.opacity = this.life < 1.5 ? 0.3 + Math.sin(this.t * 20) * 0.3 : 0.6; }
-    if (this.rise && this.standing()) this.setPose(this.pos.clone().setY(this.pos.y + this.rise * dt));
-    if (this.life <= 0) { fx(ctx, 'poof', this.pos.clone().setY(this.pos.y + 0.3), { count: 8 }); this.destroy(); }
+    if(this.arenaMark)placeArenaShape(this);else followTerrain(this);
+    if(this.stalk){
+      // The cap and the climb sensor share one clock and one expiry signal.
+      if(!this.stalk.alive){this.destroy();return}
+      this.life=this.stalk.life;
+    }else this.life=Math.max(0,this.life-dt);
+    if(this.rise){
+      if(canRaise(this,this.rise*dt))this.risen+=this.rise*dt;
+      this.pos.copy(this._spellMark?.pos||this.home).addScaledVector(shapeAxis(this),this.risen);
+    }
+    if(this.life<=0&&!this.stalk){
+      if(this.part.props.arena||this.shape==='device'||this._spent)this.destroy();
+      else expireTerrain(this);
+      if(!this.alive){fx(ctx,'poof',shapePoint(this,.3),{count:8});return}
+    }
+    if(this.ring){
+      // Keep a last-second cue outside the solid. A tiny disappearing ring
+      // under a platform can't be seen from a rider's camera.
+      const r=this.ring,f=this.life/this.life0,warn=this.life<=this.warning;
+      const pulse=warn?.5+.5*Math.sin(this.t*11):0;
+      r.scale.setScalar(this.ringR*(warn?1+.09*pulse:.86+.14*f));
+      r.material.opacity=warn?.64+.33*pulse:.57;
+      r.material.color.setHex(this.life<=0?0x2dfbea:warn?0xff8338:0xffffff);
+      if(this.shape==='pole'){
+        const p=ctx.player,h=Math.max(.08,+this.part.props.h||.3);
+        const grip=warn&&(p?.climb?.collider?.original||p?.climb?.collider)?.owner===this;
+        r.position.y=grip?Math.min(h,p.pos.clone().sub(this.pos).dot(shapeAxis(this))+p.height*.75):.12+(h-.12)*f;
+      }
+    }
   }
   onContact(p, c, ctx) {
     if (this.shape !== 'flower' || !c || (c.kind !== 'ground' && c.kind !== 'stomp' && c.kind !== 'overlap')) return;
-    if ((p.vel?.y ?? 0) > 2 || (this._bT || 0) > this.t) return;
-    this._bT = this.t + 0.3; p.vel.y = 16; try { p.bounce?.(16); } catch (e) {} sfx(ctx, 'bounce', this.pos, { pitch: 1.3 }); fx(ctx, 'confetti', this.pos.clone().setY(this.pos.y + 0.5), { count: 8 });
-    if (this.once) this.life = Math.min(this.life, 0.05);
+    const up=V(0,1,0);if(p.gravityFrame)up.applyQuaternion(p.gravityFrame.q);
+    if (p.mounted || p.vel?.dot(up)>2 || (this._bT || 0)>this.t) return;
+    this._bT=this.t+.3;
+    p.bounce?.(16);
+    sfx(ctx,'bounce',this.pos,{pitch:1.3});fx(ctx,'confetti',shapePoint(this,.5),{count:8});
+    if(this.once){this._spent=true;this.life=Math.min(this.life,.05)}
   }
   onHit(hit) { if (this.shape === 'device' && hit) { this.life = 0.01; } }
 }
@@ -128,19 +156,45 @@ const tempShapeDef = {
 // =====================================================================================================================
 // cb_decoy: enemies chase it (wraps ctx.targetProvider while alive)
 // =====================================================================================================================
+// Cloaks and decoys can end in any order. A finished layer must delegate
+// even under a newer lure and must not be restored when that lure ends.
+function targetLayer(ctx,choose){
+  const resolve=e=>{
+    const result=choose?.(e);
+    return result===undefined?resolve.previousTarget?.(e):result;
+  };
+  resolve.previousTarget=ctx.targetProvider;
+  ctx.targetProvider=resolve;
+  return ()=>{
+    choose=null;
+    resolve.spentLayer=true;
+    if(ctx.targetProvider!==resolve)return;
+    let prev=resolve.previousTarget;
+    while(prev?.spentLayer)prev=prev.previousTarget;
+    ctx.targetProvider=ctx.worldRef?._disposed?null:prev;
+  };
+}
 const DECOY_TINT = { hero: 0xff8ad8, ice: 0xbfeaff, shade: 0x4a2a6a, light: 0xfff2a8 };
 class Decoy extends Mech {
   constructor(part, ctx) {
     super(part, ctx); this.life = Math.max(0.5, num(part, 'life', 5)); this.isDecoy = true; this.radius = 0.4; this.height = 1.6; this.vel = V(); this.hp = 3;
-    this._prev = ctx.targetProvider || null; const me = this;
-    this._prov = (e) => { if (me.alive !== false && !me.gone && e?.isEnemy && !e.isPal && e.pos.distanceTo(me.pos) < 14) return me; return me._prev ? me._prev(e) : undefined; };
-    ctx.targetProvider = this._prov; this.dead = false;
+    this.dead=false;
+    orientTerrain(this);
+    (ctx._decoys??=new Set()).add(this);
+    this._unmask=targetLayer(ctx,e=>{
+      if(this.alive!==false&&e?.isEnemy&&!e.isPal&&e.pos.distanceTo(this.pos)<14)return this;
+    });
   }
-  hurt() { this.hp--; if (this.hp <= 0) this.life = 0; fx(this.ctx, 'sparkle', this.pos.clone().setY(this.pos.y + 1), { count: 4 }); return true; }
+  hurt() { this.hp--; if (this.hp <= 0) this.life = 0; fx(this.ctx,'sparkle',shapePoint(this,1),{count:4}); return true; }
   bounce() {}
-  step(dt, ctx) { this.life -= dt; this.object3D.rotation.y += dt * 0.5; const k = this.life < 1 ? (Math.sin(this.t * 30) > 0 ? 1 : 0.3) : 1; this.object3D.visible = k > 0.5 || this.life > 1; if (this.life <= 0) { fx(ctx, 'poof', this.pos.clone().setY(this.pos.y + 0.8), { count: 10 }); this.destroy(); } }
+  step(dt,ctx){
+    followTerrain(this);
+    this.life-=dt;this.yaw+=dt*.5;
+    this.object3D.visible=this.life>=1||Math.sin(this.t*30)>0;
+    if(this.life<=0){fx(ctx,'poof',shapePoint(this,.8),{count:10});this.destroy()}
+  }
   onHit(hit) { this.hurt(); }
-  dispose() { this.gone = true; if (this.ctx.targetProvider === this._prov) this.ctx.targetProvider = this._prev; }
+  dispose(){this.ctx._decoys.delete(this);this._unmask()}
 }
 const decoyDef = {
   id: 'cb_decoy', category: 'magic', label: 'Decoy', hidden: true, tier: 2, size: [0.8, 1.6, 0.8], scaleMode: 'none', tags: ['decoy', 'spell'],
@@ -373,7 +427,7 @@ function deckPanel(ctx) {
         const row = el('div', { class: 'row sec' }, el('span', { class: 'lbl', text: `${rec.label} Lv${c.level}  -  ${SCHOOLS[m.school]?.label} ${CARD_TYPES[m.type]?.label}` }));
         if (c.level >= 3 && !dup) for (const v of ['A', 'B']) row.append(el('button', { class: S.twistOf(c.id) === v ? 'on' : '', title: v === 'A' ? 'Thrifty: costs 25% less' : 'Echo: leaves the school aftershock', on: { click: () => { S.setTwist(c.id, S.twistOf(c.id) === v ? null : v); render(); } } }, `Twist ${v}`));
         if (S.mode === 'deck' && !dup) row.append(el('button', { class: S.opening === c.id ? 'on' : '', on: { click: () => { S.setOpening(S.opening === c.id ? null : c.id); render(); } } }, 'Opening card'));
-        if (S.mode === 'deck') row.append(el('button', { on: { click: () => { S.library.splice(i, 1); S.newRun(); render(); } } }, 'Remove'));
+        if (S.mode === 'deck') row.append(el('button', { on: { click: () => { S.removeCard(i); render(); } } }, 'Remove'));
         out.push(row);
       });
       if (S.mode === 'deck') out.push(el('div', { class: 'row sec' }, el('button', { on: { click: () => { S.newRun(); toast(ctx, 'Deck shuffled, new hand drawn'); render(); } } }, 'Shuffle and draw')));
@@ -680,7 +734,14 @@ class RoleFoe extends EnemyBase {
       }
       case 'summoner': { this.summoned = this.summoned.filter((e) => e.alive !== false && !e.dead); if (this.summoned.length >= 4) break; this.tele({ windup: 1.6, counter: 'stomp', onCommit: () => { for (let i = 0; i < 2; i++) { const a = this.rng() * TAU; const e = ctx.spawn?.('cb_foe', { pos: [this.pos.x + Math.cos(a) * 1.6, this.pos.y + 0.2, this.pos.z + Math.sin(a) * 1.6], props: { role: 'swarm' } }); if (e) this.summoned.push(e); } this.fx('magic', this.center(), { count: 16, color: 0x9a5ad8 }); } }); break; }
       case 'tank': this.tele({ windup: 1.0, counter: 'parry', recover: 0.9, onCommit: () => { this.fx('ring', this.pos.clone().setY(this.pos.y + 0.2), { color: 0xffa04a, size: 3.2 }); this.shake(0.3, 200); if (floorRing(this,this.plr(),3.2,.42)) this.hurtP(1, 1.8); } }); break;
-      case 'trickster': this.tele({ windup: 0.45, counter: 'dodge', onCommit: () => { this.shoot('cb_foe_bolt', 16, this.aimYaw(this.yaw)); const eq = ctx.equipment; if (this.toPlayer(_b) < 2 && eq?.active && !eq.isLocked?.(eq.active) && this.rng() < 0.25) { toast(ctx, 'The trickster grabbed your weapon! Hit it to get it back'); this.stolen = eq.active; try { eq.dropActive?.(); } catch (e) {} } } }); break;
+      case 'trickster': this.tele({ windup: 0.45, counter: 'dodge', onCommit: () => {
+        this.shoot('cb_foe_bolt', 16, this.aimYaw(this.yaw));
+        const eq = ctx.equipment;
+        if (!this.stolen && this.toPlayer(_b) < 2 && eq?.active && !eq.isLocked(eq.active)
+            && this.rng() < 0.25 && eq.recovery?.takeBy(this)) {
+          toast(ctx, 'The trickster grabbed your weapon! Hit it to get it back');
+        }
+      } }); break;
       case 'hazard': this.tele({ windup: 0.8, counter: 'dodge', onCommit: () => { this.fx('ring', this.pos.clone().setY(this.pos.y + 0.3), { color: EL_COLOR[this.el] ?? 0xff8a2a, size: 2.4 }); if (floorRing(this,this.plr(),2.4,.55)) this.hurtP(1); } }); break;
     }
   }
@@ -691,9 +752,15 @@ class RoleFoe extends EnemyBase {
     if (this.leap) { this.leap.t += dt; if (this.leap.t > 0.2 && this.body.grounded) { this.leap = null; this.fx('ring', this.pos.clone().setY(this.pos.y + 0.2), { color: 0x3ac88a, size: 2.4 }); this.shake(0.25, 160); if (floorRing(this,this.plr(),2.4,.42)) this.hurtP(1); } }
     if (this.laserOn && (this._lz = (this._lz || 0) - dt) <= 0) { this._lz = 0.05; const p = this.plr(); if (p) { const a = this.center(), b = p.pos.clone().setY(p.pos.y + 1); for (let i = 1; i <= 8; i++) this.fx('sparkle', a.clone().lerp(b, i / 8), { count: 1, color: 0xff3030, size: 0.35, speed: 0.1 }); } }
   }
-  onDamaged(hit, dmg, ctx) { super.onDamaged(hit, dmg, ctx); if (this.role === 'summoner' && this.T?.phase === 'windup') { this.T.cancel?.(); this.fx('star', this.center(), { count: 6 }); } }
-  onDeath() { this.releaseToken(); if (this.stolen) { try { this.ctx.equipment?.give?.(this.stolen); toast(this.ctx, 'Weapon back!'); } catch (e) {} } }
-  dispose() { this.releaseToken(); super.dispose?.(); }
+  returnWeapon() {
+    if (!this.stolen) return;
+    const result = this.ctx.equipment?.recovery?.release(this);
+    if (result === 'hand') toast(this.ctx, 'Weapon back!');
+    if (result === 'drop') toast(this.ctx, 'Weapon dropped beside you');
+  }
+  onDamaged(hit, dmg, ctx) { super.onDamaged(hit, dmg, ctx); if (dmg > 0) this.returnWeapon(); if (this.role === 'summoner' && this.T?.phase === 'windup') { this.T.cancel?.(); this.fx('star', this.center(), { count: 6 }); } }
+  onDeath() { this.releaseToken(); this.returnWeapon(); }
+  dispose() { this.releaseToken(); this.returnWeapon(); super.dispose?.(); }
   animate(dt) { const r = this.rig;
     if(this._echo){
       // A violet shimmer builds before a duplicate blinks. The real
@@ -1382,6 +1449,7 @@ class BossCore extends EnemyBase {
 }
 function placeArenaShape(e){
   const m=e.arenaMark;
+  e.towerBasis=null;
   updateMark(m);
   e.pos.copy(m.pos);
   if(!e._colTilt||e.markTurn!==m.turn){
@@ -1389,7 +1457,7 @@ function placeArenaShape(e){
   }
 }
 function arenaShape(owner,m,props){
-  const e=tempShapeAt(owner.ctx,arenaPoint(owner,m),props);
+  const e=tempShapeAt(owner.ctx,arenaPoint(owner,m),{...props,arena:true});
   if(e&&(owner.gravityFrame||m.field)){e.arenaMark=m;placeArenaShape(e)}
   return e;
 }
@@ -1547,23 +1615,23 @@ spell('ember', 'move', ['fire'], { id: 'cb_cinder_trail', label: 'Cinder Trail',
     S?.effect({ dur: 3 + lv, tag: 'cbCinder', data: { k: 0 }, step(dt, k, e) { if ((e.data.k -= dt) > 0 || !p.grounded) return; e.data.k = 0.22; const b = p.pos.clone().addScaledVector(fwdP(p), -1.6); surf(ctx, b, 0.9, 'flame', 2.5, { from: p }); } });
     sfx(ctx, 'fire', p.pos); fx(ctx, 'fire', p.pos.clone().setY(p.pos.y + 0.4), { count: 10 }); return true; } });
 spell('ember', 'shape', ['fire', 'earth'], { id: 'cb_kiln_hand', label: 'Kiln Hand', color: 0xd8703a, glyph: '#', mana: 18, cooldown: 2, description: 'Bakes the ground at the crosshair: mud becomes a clay step, otherwise a hot clay pillar rises (lasts 10 s, +4 s a level).',
-  cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 16); const m = ctx.elements?.surfaceAt?.(pt, 'mud'); if (m) { ctx.elements.react(m, 'fire'); } shape(ctx, pt, { shape: 'pillar', w: 1.6, d: 1.6, h: m ? 0.8 : 1.4, color: '#c8703a', life: 6 + lv * 4 }); fx(ctx, 'ember', pt.clone().setY(pt.y + 0.5), { count: 12 }); sfx(ctx, 'fire', pt, { pitch: 0.7 }); return true; } });
+  cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 16); const m = ctx.elements?.surfaceAt?.(pt, 'mud'); if (m) { ctx.elements.react(m, 'fire'); } shape(ctx, pt, { shape: 'pillar', w: 1.6, d: 1.6, h: m ? 0.8 : 1.4, color: '#c8703a', life: cardTerrain('cb_kiln_hand',lv).life }); fx(ctx, 'ember', pt.clone().setY(pt.y + 0.5), { count: 12 }); sfx(ctx, 'fire', pt, { pitch: 0.7 }); return true; } });
 spell('ember', 'move', ['fire', 'wind'], { id: 'cb_flare_lift', label: 'Flare Lift', color: 0xffa04a, glyph: '^', mana: 14, cooldown: 3, description: 'A burst of hot air throws you upward and leaves a hot updraft for 4 s. Higher with each level.',
   cast(p, ctx, aim, lv) { p.vel.y = Math.max(p.vel.y, 13 + lv * 2); p.grounded = false; try { p.setState?.('jump'); } catch (e) {} surf(ctx, p.pos.clone(), 1.6, 'updraft', 4, { hot: true }); fx(ctx, 'fire', p.pos.clone().setY(p.pos.y + 0.2), { count: 14 }); sfx(ctx, 'whoosh', p.pos, { pitch: 0.8 }); return true; } });
 spell('ember', 'charm', ['fire'], { id: 'cb_wick', label: 'Wick', color: 0xff5a1a, glyph: '!', mana: 20, cooldown: 3, description: 'Lights a fuse on a foe: 2 s later it bursts into flame, burning everything near it (bigger with level).',
   cast(p, ctx, aim, lv) { const t = targetOf(ctx, p, aim, 18); if (!t) { toast(ctx, 'No target in reach'); return false; } const S = ctx.spells; fx(ctx, 'ember', centerE(t), { count: 8 }); sfx(ctx, 'burn', t.pos);
-    S?.effect({ dur: 2, step(dt, k) { if (Math.random() < 0.4 && t.alive !== false) fx(ctx, 'ember', centerE(t).setY(t.pos.y + (t.height || 1) + 0.2), { count: 1 }); }, end(e, cut) { if (t.dead || t.alive === false) return; const c = centerE(t); fx(ctx, 'fire', c, { count: 22, size: 1.2 }); sfx(ctx, 'explode', c); const r = 2 + lv * 0.5; for (const f of foesNear(ctx, c, r)) { hitE(ctx, p, f, { kind: 'explode', damage: 1 + (f === t ? 1 : 0), element: 'fire' }); stE(ctx, f, 'burning', 3); } areaEl(ctx, c, r, 'fire', { from: p }); } }); return true; } });
+    S?.effect({ dur: 2, step(dt, k) { if (Math.random() < 0.4 && t.alive !== false) fx(ctx, 'ember', centerE(t).setY(t.pos.y + (t.height || 1) + 0.2), { count: 1 }); }, end(e, cut) { if (cut || t.dead || t.alive === false) return; const c = centerE(t); fx(ctx, 'fire', c, { count: 22, size: 1.2 }); sfx(ctx, 'explode', c); const r = 2 + lv * 0.5; for (const f of foesNear(ctx, c, r)) { hitE(ctx, p, f, { kind: 'explode', damage: 1 + (f === t ? 1 : 0), element: 'fire' }); stE(ctx, f, 'burning', 3); } areaEl(ctx, c, r, 'fire', { from: p }); } }); return true; } });
 spell('ember', 'zone', ['fire', 'light'], { id: 'cb_sunspot', label: 'Sunspot', color: 0xffd24a, glyph: 'o', mana: 22, cooldown: 4, description: 'A pool of sunfire at the crosshair: burns foes, lights the dark, melts ice (6 s, wider with level).',
   cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 18); surf(ctx, pt, 1.8 + lv * 0.4, 'flame', 6, { from: p }); surf(ctx, pt, 2.4 + lv * 0.4, 'glow', 6); areaEl(ctx, pt, 2.4, 'fire', { from: p }); fx(ctx, 'fire', pt.clone().setY(pt.y + 0.3), { count: 18 }); sfx(ctx, 'fire', pt); return true; } });
 spell('ember', 'trick', ['fire'], { id: 'cb_backdraft', label: 'Backdraft', color: 0xff3a1a, glyph: '<', mana: 12, cooldown: 5, description: 'Snuffs every burning foe near you at once: each takes the rest of its burn as damage and refunds 5 mana.',
   cast(p, ctx, aim, lv) { const E = ctx.elements; let n = 0; for (const f of foesNear(ctx, p.pos, 10 + lv * 2)) { if (!E?.hasStatus?.(f, 'burning')) continue; const left = f._es?.burn || 1; E.clearStatus(f, 'burning'); hitE(ctx, p, f, { kind: 'explode', damage: Math.min(4, 1 + Math.ceil(left * 0.5)), element: 'fire' }); fx(ctx, 'fire', centerE(f), { count: 16 }); n++; } if (!n) { toast(ctx, 'Nothing is burning'); return false; } ctx.spells?.addMana?.(5 * n); sfx(ctx, 'explode', p.pos, { pitch: 1.3 }); return true; } });
 // ---------------------------------------------------------------- Rime
 spell('rime', 'shape', ['ice'], { id: 'cb_rime_floe', label: 'Rime Floe', color: 0xcff4ff, glyph: '_', mana: 14, cooldown: 1.2, description: 'An ice floe at the crosshair: a platform on ground or water (10 s, bigger with level). Slippery!',
-  cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 16); const w = 2 + lv * 0.4; shape(ctx, pt, { shape: 'disc', w, d: w, h: 0.35, color: '#cff4ff', life: 8 + lv * 2 }); surf(ctx, pt.clone().setY(pt.y + 0.35), w * 0.5, 'ice', 8 + lv * 2); fx(ctx, 'ice', pt.clone().setY(pt.y + 0.4), { count: 10 }); sfx(ctx, 'freeze', pt); return true; } });
+  cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 16); const w = 2 + lv * 0.4; const floe=shape(ctx, pt, { shape: 'disc', w, d: w, h: 0.35, color: '#cff4ff', life: cardTerrain('cb_rime_floe',lv).life }); if(floe)surf(ctx,shapePoint(floe,.35),w*.5,'ice',floe.life0); fx(ctx, 'ice', pt.clone().setY(pt.y + 0.4), { count: 10 }); sfx(ctx, 'freeze', pt); return true; } });
 spell('rime', 'shape', ['ice', 'earth'], { id: 'cb_icicle_rungs', label: 'Icicle Rungs', color: 0x9fe8ff, glyph: '=', mana: 18, cooldown: 2, description: 'Shoots a ladder of icicle pegs up the wall at the crosshair (3 rungs +1 a level, 10 s). On open ground: a stair of ice steps.',
   cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 14); const n = 2 + lv; const nrm = aim?.normal; const wall = nrm && Math.abs(nrm.y) < 0.5;
-    if (wall) { const out = V(nrm.x, 0, nrm.z).normalize(); const yaw = Math.atan2(-out.x, -out.z); for (let i = 0; i < n; i++) shape(ctx, pt.clone().addScaledVector(out, 0.35).setY(pt.y - 0.4 + i * 1.3), { shape: 'peg', w: 0.9, d: 0.7, h: 0.25, color: '#bfeaff', life: 10, yaw }); }
-    else { const f = _a.subVectors(pt, p.pos).setY(0); const d = f.lengthSq() > 0.01 ? f.normalize().clone() : fwdP(p); for (let i = 0; i < n; i++) shape(ctx, pt.clone().addScaledVector(d, i * 1.2), { shape: 'pillar', w: 1.2, d: 1.2, h: 0.6 + i * 0.6, color: '#bfeaff', life: 10 }); }
+    if (wall) { const out = V(nrm.x, 0, nrm.z).normalize(); const yaw = Math.atan2(-out.x, -out.z); for (let i = 0; i < n; i++) shape(ctx, pt.clone().addScaledVector(out, 0.35).setY(pt.y - 0.4 + i * 1.3), { shape: 'peg', w: 0.9, d: 0.7, h: 0.25, color: '#bfeaff', life: cardTerrain('cb_icicle_rungs',lv).life, yaw }); }
+    else { const f = _a.subVectors(pt, p.pos).setY(0); const d = f.lengthSq() > 0.01 ? f.normalize().clone() : fwdP(p); for (let i = 0; i < n; i++) shape(ctx, pt.clone().addScaledVector(d, i * 1.2), { shape: 'pillar', w: 1.2, d: 1.2, h: 0.6 + i * 0.6, color: '#bfeaff', life: cardTerrain('cb_icicle_rungs',lv).life }); }
     sfx(ctx, 'freeze', pt, { pitch: 1.4 }); return true; } });
 spell('rime', 'zone', ['ice'], { id: 'cb_glaze', label: 'Glaze', color: 0xdff8ff, glyph: 'z', mana: 16, cooldown: 2.5, description: 'Glazes the ground at the crosshair into an ice sheet (8 s): fast slides for you, foes skid and slip; wet foes freeze.',
   cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 18); surf(ctx, pt, 2.4 + lv * 0.5, 'ice', 8); for (const f of foesNear(ctx, pt, 2.4 + lv * 0.5)) stE(ctx, f, 'chilled', 3); fx(ctx, 'ice', pt.clone().setY(pt.y + 0.2), { count: 14 }); sfx(ctx, 'freeze', pt, { pitch: 0.9 }); return true; } });
@@ -1609,22 +1677,29 @@ spell('tide', 'charm', ['water', 'gravity'], { id: 'cb_bubble_lift', label: 'Bub
 spell('tide', 'zone', ['water'], { id: 'cb_tidepool', label: 'Tidepool', color: 0x4fc3ff, glyph: 'u', mana: 14, cooldown: 2, description: 'A deep puddle at the crosshair (10 s): soaks whatever stands in it. Add ice for a rink, shock for a trap, fire for steam.',
   cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 18); surf(ctx, pt, 2.2 + lv * 0.5, 'puddle', 10); for (const f of foesNear(ctx, pt, 2.4 + lv * 0.5)) stE(ctx, f, 'wet', 8); fx(ctx, 'splash', pt.clone().setY(pt.y + 0.2), { count: 16 }); sfx(ctx, 'splash', pt); return true; } });
 spell('tide', 'shape', ['water', 'gravity'], { id: 'cb_spout', label: 'Spout', color: 0x6fd0ff, glyph: '!', mana: 16, cooldown: 2.5, description: 'A water spout at the crosshair: stand on its cap and it carries you up (8 s). Foes on it are thrown off and soaked.',
-  cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 14); shape(ctx, pt, { shape: 'disc', w: 1.8, d: 1.8, h: 0.4, color: '#6fd0ff', life: 6 + lv * 2, rise: 2 + lv * 0.6 }); for (const f of foesNear(ctx, pt, 1.6)) { stE(ctx, f, 'wet', 6); stE(ctx, f, 'lofted', 1.5); } fx(ctx, 'splash', pt.clone().setY(pt.y + 0.5), { count: 16 }); sfx(ctx, 'splash', pt, { pitch: 0.7 }); return true; } });
+  cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 14); shape(ctx, pt, { shape: 'disc', w: 1.8, d: 1.8, h: 0.4, color: '#6fd0ff', life: cardTerrain('cb_spout',lv).life, rise: 2 + lv * 0.6 }); for (const f of foesNear(ctx, pt, 1.6)) { stE(ctx, f, 'wet', 6); stE(ctx, f, 'lofted', 1.5); } fx(ctx, 'splash', pt.clone().setY(pt.y + 0.5), { count: 16 }); sfx(ctx, 'splash', pt, { pitch: 0.7 }); return true; } });
 spell('tide', 'ward', ['water', 'light'], { id: 'cb_brine_mirror', label: 'Brine Mirror', color: 0xa8e8ff, glyph: '|', mana: 20, cooldown: 7, description: 'A sheet of water in front of you for 4 s: enemy shots that hit it bounce back at their owner.',
   cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2), new THREE.MeshBasicMaterial({ color: 0xa8e8ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
     vis(ctx, S, m, 3 + lv, (o) => { const f = fwdP(p); o.position.set(p.pos.x + f.x * 1.1, p.pos.y + 1.1, p.pos.z + f.z * 1.1); o.rotation.y = p.yaw;
       for (const pr of ctx.projectiles || []) { if (!pr || pr.alive === false || pr.owner === p || pr.fromPlayer || pr._cbRefl) continue; if (pr.pos.distanceTo(o.position) < 1.4 && pr.body?.vel) { pr.body.vel.multiplyScalar(-1.2); pr.owner = p; pr.fromPlayer = true; pr._cbRefl = true; fx(ctx, 'splash', pr.pos.clone(), { count: 6 }); sfx(ctx, 'parry', pr.pos); } } }, 'cbMirror'); sfx(ctx, 'splash', p.pos, { pitch: 1.5 }); return true; } });
 // ---------------------------------------------------------------- Grove
 spell('grove', 'shape', ['nature', 'earth'], { id: 'cb_beanstalk', label: 'Beanstalk', color: 0x5fbf3a, glyph: '|', mana: 18, cooldown: 2, description: 'A climbable beanstalk sprouts at the crosshair (6 m, +2 a level; 12 s, twice as long with Grove resonance).',
-  cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 14); shape(ctx, pt, { shape: 'pole', w: 2.4, h: 4 + lv * 2, color: '#5fbf3a', life: 12 }); shape(ctx, pt.clone().setY(pt.y + 4 + lv * 2), { shape: 'flower', w: 1.6, h: 0.5, color: '#9fe86b', life: 12 }); fx(ctx, 'leaf', pt.clone().setY(pt.y + 1), { count: 14 }); sfx(ctx, 'water_plant', pt); return true; } });
+  cast(p,ctx,aim,lv){
+    const pt=spot(ctx,p,aim,14),h=4+lv*2,{life}=cardTerrain('cb_beanstalk',lv);
+    const stalk=shape(ctx,pt,{shape:'pole',w:2.4,h,color:'#5fbf3a',life});
+    if(!stalk)return false;
+    const cap=shape(ctx,shapePoint(stalk,h),{shape:'flower',w:1.6,h:.5,color:'#9fe86b',life});
+    if(cap){cap.stalk=stalk;orientTerrain(cap,stalk)}
+    fx(ctx,'leaf',shapePoint(stalk,1),{count:14});sfx(ctx,'water_plant',pt);return true;
+  } });
 spell('grove', 'shape', ['nature', 'water'], { id: 'cb_lilypad_hop', label: 'Lilypad Hop', color: 0x7dbb4a, glyph: 'o', mana: 14, cooldown: 1.5, description: 'Three lilypads from the crosshair back toward you: stepping stones over water or gaps (8 s).',
   cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 14); const back = _a.subVectors(p.pos, pt).setY(0); const L = back.length(); back.normalize(); const n = 3 + (lv >= 3 ? 1 : 0); const yaw = Math.atan2(back.x, back.z);
-    for (let i = 0; i < n; i++) { const at2 = pt.clone().addScaledVector(back, (L / (n + 0.5)) * i); at2.y = pt.y + (p.pos.y - pt.y) * (i / n); shape(ctx, at2, { shape: 'disc', w: 1.6, d: 1.6, h: 0.2, color: '#6abf3a', life: 8, yaw }); } fx(ctx, 'leaf', pt.clone().setY(pt.y + 0.4), { count: 10 }); sfx(ctx, 'water_plant', pt, { pitch: 1.3 }); return true; } });
+    for (let i = 0; i < n; i++) { const at2 = pt.clone().addScaledVector(back, (L / (n + 0.5)) * i); at2.y = pt.y + (p.pos.y - pt.y) * (i / n); shape(ctx, at2, { shape: 'disc', w: 1.6, d: 1.6, h: 0.2, color: '#6abf3a', life: cardTerrain('cb_lilypad_hop',lv).life, yaw }); } fx(ctx, 'leaf', pt.clone().setY(pt.y + 0.4), { count: 10 }); sfx(ctx, 'water_plant', pt, { pitch: 1.3 }); return true; } });
 spell('grove', 'shape', ['nature', 'earth'], { id: 'cb_bramble_fence', label: 'Bramble Fence', color: 0x3f7a2a, glyph: '#', mana: 18, cooldown: 3, description: 'A thorny hedge across your path at the crosshair (10 s): blocks foes, hurts what walks through the bramble at its feet.',
   cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 14); const d = _a.subVectors(pt, p.pos).setY(0); const yaw = d.lengthSq() > 0.01 ? Math.atan2(d.x, d.z) : p.yaw; const side = V(Math.cos(yaw), 0, -Math.sin(yaw)); const w = 3 + lv;
-    shape(ctx, pt, { shape: 'disc', w, d: 0.5, h: 1.1, color: '#3f7a2a', life: 10, yaw: yaw }); for (const s of [-1, 0, 1]) surf(ctx, pt.clone().addScaledVector(side, s * w * 0.35), 0.9, 'bramble', 10); fx(ctx, 'leaf', pt.clone().setY(pt.y + 0.8), { count: 14 }); sfx(ctx, 'water_plant', pt, { pitch: 0.8 }); return true; } });
+    const fence=shape(ctx, pt, { shape: 'disc', w, d: 0.5, h: 1.1, color: '#3f7a2a', life: cardTerrain('cb_bramble_fence',lv).life, yaw: yaw }); for (const s of [-1, 0, 1]) surf(ctx, pt.clone().addScaledVector(side, s * w * 0.35), 0.9, 'bramble', fence?.life0||10); fx(ctx, 'leaf', pt.clone().setY(pt.y + 0.8), { count: 14 }); sfx(ctx, 'water_plant', pt, { pitch: 0.8 }); return true; } });
 spell('grove', 'shape', ['nature', 'gravity'], { id: 'cb_springcap', label: 'Springcap', color: 0xff6a6a, glyph: '^', mana: 12, cooldown: 1.5, description: 'A bouncy mushroom cap at the crosshair: land on it for a big bounce (12 s). Foes that step on it get launched.',
-  cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 14); shape(ctx, pt, { shape: 'flower', w: 1.6 + lv * 0.2, h: 0.7, color: '#ff6a6a', life: 12 }); for (const f of foesNear(ctx, pt, 1.2)) stE(ctx, f, 'lofted', 2); fx(ctx, 'leaf', pt.clone().setY(pt.y + 0.4), { count: 8 }); sfx(ctx, 'water_plant', pt, { pitch: 1.6 }); return true; } });
+  cast(p, ctx, aim, lv) { const pt = spot(ctx, p, aim, 14); shape(ctx, pt, { shape: 'flower', w: 1.6 + lv * 0.2, h: 0.7, color: '#ff6a6a', life: cardTerrain('cb_springcap',lv).life }); for (const f of foesNear(ctx, pt, 1.2)) stE(ctx, f, 'lofted', 2); fx(ctx, 'leaf', pt.clone().setY(pt.y + 0.4), { count: 8 }); sfx(ctx, 'water_plant', pt, { pitch: 1.6 }); return true; } });
 spell('grove', 'move', ['earth', 'blink'], { id: 'cb_burrow', label: 'Burrow', color: 0x8a6a3a, glyph: 'v', mana: 16, cooldown: 3, description: 'Dive into the ground and pop up at the crosshair (10 m, +2 a level): mud where you went in, foes at the exit are rooted.',
   cast(p, ctx, aim, lv) { if (!p.grounded) { toast(ctx, 'Burrow needs ground under you'); return false; } const from = p.pos.clone(); const to = spot(ctx, p, aim, 10 + lv * 2, 6); const end = spellTeleport(ctx, p, to, { color: 0x8a6a3a }); if (!end) return false;
     surf(ctx, from, 1.3, 'mud', 6); fx(ctx, 'debris', end.clone().setY(end.y + 0.3), { count: 14, color: 0x8a6a3a }); for (const f of foesNear(ctx, end, 3)) stE(ctx, f, 'rooted', 2 + lv * 0.5); sfx(ctx, 'dig', end); return true; } });
@@ -1649,8 +1724,24 @@ spell('dawn', 'zone', ['light', 'heal'], { id: 'cb_daybreak', label: 'Daybreak',
     S?.effect({ dur: 8, data: { h: 0 }, step(dt, k, e) { if (e.data.h || p.pos.distanceTo(pt) > r) return; e.data.h = 1; try { ctx.game?.heal?.(1); } catch (err) {} fx(ctx, 'star', p.pos.clone().setY(p.pos.y + 1), { count: 8, color: 0xfff6c8 }); } }); fx(ctx, 'ring', pt.clone().setY(pt.y + 0.3), { size: r, color: 0xfff6c8 }); sfx(ctx, 'bell', pt); return true; } });
 // ---------------------------------------------------------------- Dusk
 spell('dusk', 'move', ['shadow', 'blink'], { id: 'cb_shade_door', label: 'Shade Door', color: 0x6a3aa8, glyph: 'D', mana: 16, cooldown: 1, description: 'Step through a shadow door to the crosshair (12 m); cast again within 6 s to step back through it for free.',
-  cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const back = S?._cbDoor; if (back && back.t > (ctx.time || 0)) { S._cbDoor = null; spellTeleport(ctx, p, back.pos, { color: 0x6a3aa8 }); S.addMana?.(16); return true; }
-    const from = p.pos.clone(); let to = spot(ctx, p, aim, 12 + lv * 2, 8); const end = spellTeleport(ctx, p, to, { color: 0x6a3aa8 }); if (!end) return false; surf(ctx, from, 1.1, 'shade', 6); if (S) S._cbDoor = { pos: from, t: (ctx.time || 0) + 6 }; sfx(ctx, 'warp', end, { pitch: 0.8 }); return true; } });
+  cast(p, ctx, aim, lv, x) {
+    const S = SPS(ctx, x), back = S?._cbDoor;
+    if (back && back.t > (ctx.time || 0)) {
+      const glow = () => fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + (p.scale || 1)), { count: 14, color: 0x6a3aa8 });
+      if (!returnTo(p, back, { leaving: glow })) return false;
+      back.effect.t = back.effect.dur; S._cbDoor = null;
+      glow(); sfx(ctx, 'warp', p.pos, { pitch: 1.4 }); return true;
+    }
+    const from = p.pos.clone(), mark = { ...remember(p), t: (ctx.time || 0) + 6 };
+    const end = spellTeleport(ctx, p, spot(ctx, p, aim, 12 + lv * 2, 8), { color: 0x6a3aa8 });
+    if (!end) return false;
+    surf(ctx, from, 1.1, 'shade', 6);
+    if (S) {
+      S._cbDoor = mark;
+      mark.effect = S.effect({ dur: 6, tag: 'cbDoor', end() { if (S._cbDoor === mark) S._cbDoor = null; } });
+    }
+    sfx(ctx, 'warp', end, { pitch: 0.8 }); return true;
+  } });
 spell('dusk', 'charm', ['shadow', 'gravity'], { id: 'cb_puppet_string', label: 'Puppet String', color: 0xb08ae0, glyph: '%', mana: 22, cooldown: 4, description: 'Tugs a foe into the nearest other foe: both crash together, take a hit and are stunned.',
   cast(p, ctx, aim, lv) { const t = targetOf(ctx, p, aim, 18); if (!t) { toast(ctx, 'No target in reach'); return false; } let o = null, bd = 100; for (const f of foesNear(ctx, t.pos, 10, t)) { const dd = f.pos.distanceToSquared(t.pos); if (dd < bd) { bd = dd; o = f; } }
     if (!o) { if (t.body?.vel) { t.body.vel.y += 8; } stE(ctx, t, 'stunned', 1); fx(ctx, 'magic', centerE(t), { count: 8, color: 0xb08ae0 }); return true; }
@@ -1663,13 +1754,21 @@ spell('dusk', 'trick', ['shadow', 'time'], { id: 'cb_pocket', label: 'Pocket', c
   cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const k = S?._cbPocket; if (k && k.t > (ctx.time || 0)) { S._cbPocket = null; const d = dirOf(ctx, p, aim); const sp = Math.max(10, k.v.length()) * (1.15 + lv * 0.1); p.vel.copy(d.multiplyScalar(sp)); p.grounded = false; S.addMana?.(12); fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 12, color: 0x8a5ac8 }); sfx(ctx, 'whoosh', p.pos, { pitch: 1.2 }); return true; }
     if (S) S._cbPocket = { v: p.vel.clone(), t: (ctx.time || 0) + 8 }; p.vel.set(0, 0, 0); S?.effect({ dur: 0.35, step() { if (p.vel.y < 0) p.vel.y = 0; } }); fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 8, color: 0x8a5ac8 }); sfx(ctx, 'pop', p.pos); return true; } });
 spell('dusk', 'ward', ['shadow'], { id: 'cb_gloomcloak', label: 'Gloomcloak', color: 0x3a2a5a, glyph: 'c', mana: 20, cooldown: 12, description: 'Wrap yourself in gloom for 5 s (+1 a level): foes lose track of you and sentries look right past. Attacking ends it.',
-  cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const prev = ctx.targetProvider || null; const prov = (e) => (e?.isEnemy && !e.isPal ? null : prev ? prev(e) : undefined); ctx.targetProvider = prov; const off = ctx.events?.on?.('weaponSwing', () => { if (eff) eff.t = eff.dur; });
-    const eff = S?.effect({ dur: 4 + lv, tag: 'cbGloom', step() { if (Math.random() < 0.3) fx(ctx, 'smoke', p.pos.clone().setY(p.pos.y + 0.6), { count: 1, color: 0x3a2a5a }); try { p.model?.setOpacity?.(0.4); } catch (e) {} }, end() { if (ctx.targetProvider === prov) ctx.targetProvider = prev; try { off?.(); } catch (e) {} try { p.model?.setOpacity?.(1); } catch (e) {} } });
-    if (!eff) { ctx.targetProvider = prev; return false; } fx(ctx, 'smoke', p.pos.clone().setY(p.pos.y + 1), { count: 14, color: 0x3a2a5a }); sfx(ctx, 'whoosh', p.pos, { pitch: 0.5 }); return true; } });
+  cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); if(!S)return false;
+    // Replacing the tagged effect first lets it restore the real target provider.
+    let release,off;
+    const eff = S.effect({ dur: 4 + lv, tag: 'cbGloom', step() { if (Math.random() < 0.3) fx(ctx, 'smoke', p.pos.clone().setY(p.pos.y + 0.6), { count: 1, color: 0x3a2a5a }); try { p.model?.setOpacity?.(0.4); } catch (e) {} }, end() { release(); try { off?.(); } catch (e) {} try { p.model?.setOpacity?.(1); } catch (e) {} } });
+    release=targetLayer(ctx,e=>e?.isEnemy&&!e.isPal?null:undefined);
+    off=ctx.events?.on?.('weaponSwing',()=>{eff.t=eff.dur});
+    fx(ctx, 'smoke', p.pos.clone().setY(p.pos.y + 1), { count: 14, color: 0x3a2a5a }); sfx(ctx, 'whoosh', p.pos, { pitch: 0.5 }); return true; } });
 spell('dusk', 'trick', ['shadow', 'blink'], { id: 'cb_trade', label: 'Trade', color: 0x9a6ad8, glyph: 'x', mana: 18, cooldown: 2, description: 'Swap places with the foe or prop at the crosshair. Foes are dizzy (stunned 1 s) after the swap.',
   cast(p, ctx, aim, lv) { let t = aim?.entity && aim.entity !== p && aim.entity.pos && !aim.entity.isProjectile && (aim.entity.isActor || aim.entity.isProp) ? aim.entity : targetOf(ctx, p, aim, 20); if (!t || t.isBoss || t.heavy) { toast(ctx, 'Nothing to swap with'); return false; }
-    const a2 = p.pos.clone(), b2 = t.pos.clone(); fx(ctx, 'magic', a2.clone().setY(a2.y + 1), { count: 10, color: 0x9a6ad8 }); fx(ctx, 'magic', b2.clone().setY(b2.y + 1), { count: 10, color: 0x9a6ad8 }); if (typeof p.teleport === 'function') p.teleport(b2, p.yaw); else p.pos.copy(b2);
-    if (typeof t.teleport === 'function') t.teleport(a2); else { t.pos.copy(a2); if (t.body?.vel) t.body.vel.set(0, 0, 0); try { t.setPose?.(a2); } catch (e) {} } if (isFoeE(t)) stE(ctx, t, 'stunned', 1 + lv * 0.3); sfx(ctx, 'warp', b2); return true; } });
+    const swap = tradePlaces(ctx, p, t, 20);
+    if (!swap) return false;
+    fx(ctx, 'magic', swap.a.clone().setY(swap.a.y + (p.scale || 1)), { count: 10, color: 0x9a6ad8 });
+    fx(ctx, 'magic', swap.b.clone().addScaledVector(swap.axis,p.scale || 1), { count: 10, color: 0x9a6ad8 });
+    if (isFoeE(t)) stE(ctx, t, 'stunned', 1 + lv * 0.3);
+    sfx(ctx, 'warp', swap.b); return true; } });
 // ---------------------------------------------------------------- Clockwork
 spell('clockwork', 'trick', ['time'], { id: 'cb_rewind_mark', label: 'Rewind Mark', color: 0xe0c070, glyph: '@', mana: 10, cooldown: 0.5, description: 'Drops a clock mark where you stand. Cast again within 10 s (free) to snap back to it, facing the same way.',
   cast(p, ctx, aim, lv, x) {
@@ -1677,7 +1776,7 @@ spell('clockwork', 'trick', ['time'], { id: 'cb_rewind_mark', label: 'Rewind Mar
     if (m && m.t > (ctx.time || 0)) {
       if (!returnTo(p, m, { leaving: () => fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 12, color: 0xe0c070 }) })) return false;
       m.effect.t = m.effect.dur; m.obj.parent?.remove(m.obj); S._cbMark = null;
-      S.addMana?.(10); sfx(ctx, 'warp', p.pos, { pitch: 1.4 }); return true;
+      sfx(ctx, 'warp', p.pos, { pitch: 1.4 }); return true;
     }
     if (!S) return false;
     const obj = new THREE.Mesh(ringGeo(), new THREE.MeshBasicMaterial({ color: 0xe0c070, transparent: true, opacity: 0.8, depthWrite: false }));

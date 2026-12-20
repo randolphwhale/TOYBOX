@@ -11,8 +11,9 @@
 // class RivalRacer (Actor): drives a kart or any defineMount def (vehicle prop) along the path: lookahead steering, lane
 //   offsets, corner braking, rubber-banding, boost pads / item boxes, spin-out when hit, stuck/fall recovery.
 // Item boxes: grantRandomItem(ctx) gives a random gear or spell for 10 s (timed grants auto-expire); when the player is
-//   riding something gear can't be used, so it grants a kart item instead (Turbo x3, Zap Bolt x3, Star Dash; G / cast).
+//   on a vehicle in a race, the Trick button spends the kart item (Turbo x3, Zap Bolt x3 or Star Dash).
 import * as THREE from 'three';
+import { glyph } from '../input/glyphs.js';
 import { Actor } from '../play/Actor.js';
 import { angleApproach, approach, clamp, wrapAngle } from '../core/math.js';
 import { allWeapons, allSpells, getMount, getProjectile } from './api.js';
@@ -66,48 +67,89 @@ export class RacePath {
 // ------------------------------------------------------------------ timed item grants (item boxes)
 const GRANT_SECS = 10;
 export function tickGrants(ctx, dt) {
-  const g = ctx._timedGrants; if (!g || !g.length || ctx._grantTick === ctx.time) return; ctx._grantTick = ctx.time;
+  const g = ctx._timedGrants; if (!g || !g.length || ctx.paused || ctx._grantTick === ctx.time) return; ctx._grantTick = ctx.time;
   for (let i = g.length - 1; i >= 0; i--) {
-    const r = g[i]; r.t -= dt; if (r.t > 0) continue;
+    const r = g[i];
+    // A real pickup, deck replacement or new owner can supersede a
+    // temporary copy. Don't show its chip or announce a false expiry.
+    if (!r.live()) { g.splice(i, 1); continue; }
+    r.t -= dt; if (r.t > 1e-8) continue;
     g.splice(i, 1);
     try {
-      if (r.kind === 'gear' && !r.had && ctx.equipment?.has?.(r.id)) ctx.equipment.remove(r.id);
-      if (r.kind === 'spell' && !r.had) { const k = (ctx.spells?.deck || []).findIndex((d) => d.id === r.id); if (k >= 0) ctx.spells.remove(k); }
+      if (r.release() === false || r.live()) continue;
       toast(ctx, `${r.label} wore off`); burst(ctx, 'poof', ctx.player?.pos?.clone?.(), { count: 6 });
     } catch (e) { console.error(e); }
   }
 }
+// The grants belong to the world. Removing one box must never cancel
+// the other boxes' timers, including a final grant in an emptied room.
+function grantList(ctx) {
+  if (ctx._timedGrants) return ctx._timedGrants;
+  const list=ctx._timedGrants=[];
+  ctx.registerSystem?.({
+    update(dt) {tickGrants(ctx,dt)},
+    dispose() {ctx._timedGrants=null;ctx._grantTick=null;list.length=0}
+  },{name:'items',phase:'post',pausable:true,builtin:true});
+  return list;
+}
 export function activeGrants(ctx) { return ctx._timedGrants || []; }
+// Vehicle input forwards Trick to Cast. The foot Cast binding may be
+// entirely different, especially with a mouse or a custom layout.
+export function kartItemKey(ctx) {
+  return glyph('trick',{context:'vehicle',family:ctx.input?.family,bindings:ctx.input?.bindings});
+}
 const KART_ITEMS = [
   { id: 'turbo', label: 'Turbo', glyph: '»', color: '#ff8a1f', uses: 3 },
   { id: 'zap', label: 'Zap Bolt', glyph: 'ϟ', color: '#4dd0ff', uses: 3 },
   { id: 'star', label: 'Star Dash', glyph: '★', color: '#ffd23f', uses: 1 },
 ];
 export function grantRandomItem(ctx, by = null) {
-  const p = ctx.player; if (!p) return null;
+  const p = ctx.player; if (!p || p.dead || ctx.paused) return null;
   const mounted = p.mounted && !p.mounted.allowLoadout;
   if (mounted && ctx.racing) { // gear & spells are locked while riding: kart item instead
     const it = KART_ITEMS[(Math.random() * KART_ITEMS.length) | 0];
     ctx._kartItem = { ...it, n: it.uses };
-    toast(ctx, `Item: ${it.label}${it.uses > 1 ? ' x' + it.uses : ''}! (G to use)`); sound(ctx, 'powerup');
+    toast(ctx, `Item: ${it.label}${it.uses > 1 ? ' x' + it.uses : ''}! (${kartItemKey(ctx)} to use)`); sound(ctx, 'powerup');
     return ctx._kartItem;
   }
-  const useGear = Math.random() < 0.5;
-  let rec = null, kind = 'gear';
-  if (useGear) { const ws = allWeapons().filter((w) => w && w.slot !== 'back' && (w.kind === 'ranged' || w.kind === 'melee') && !w.hidden); rec = ws[(Math.random() * ws.length) | 0] || null; }
-  if (!rec) { const ss = allSpells().filter((s) => s && !s.hidden); rec = ss[(Math.random() * ss.length) | 0] || null; kind = 'spell'; }
-  if (!rec) return null;
-  const id = kind === 'spell' ? (rec.spellId || rec.id) : rec.id;
-  const label = rec.label || id;
-  let had = false;
-  try {
-    if (kind === 'gear') { had = !!ctx.equipment?.has?.(id); ctx.equipment?.give?.(id); }
-    else { had = (ctx.spells?.deck || []).some((d) => d.id === id); ctx.spells?.add?.(id); const k = (ctx.spells?.deck || []).findIndex((d) => d.id === id); if (k >= 0) { ctx.spells.select?.(k); if (ctx.spells.mana != null && ctx.spells.mana < 60) ctx.spells.mana = Math.min(ctx.spells.maxMana ?? 100, 60); } }
-  } catch (e) { console.error(e); return null; }
-  const list = (ctx._timedGrants ||= []);
-  const old = list.find((r) => r.id === id); if (old) old.t = GRANT_SECS; else list.push({ kind, id, label, had, t: GRANT_SECS, max: GRANT_SECS });
-  toast(ctx, `${kind === 'gear' ? 'Gear' : 'Spell'}: ${label} (10 s)`); sound(ctx, 'powerup');
-  return { kind, id, label };
+  const eq=ctx.equipment, S=ctx.spells;
+  const select={select:true};
+  const usable=w=>w && w.slot!=='back' && (w.kind==='ranged'||w.kind==='melee') && !w.hidden &&
+    eq?.canLoan?.(w.id);
+  const choices=kind=>kind==='gear' ? allWeapons().filter(usable)
+    : allSpells().filter(s=>s && !s.hidden && S?.canLoan?.(s.spellId||s.id,select));
+  const gearFirst=Math.random()<.5;
+  let kind=gearFirst?'gear':'spell', options=choices(kind);
+  if (!options.length) {kind=gearFirst?'spell':'gear';options=choices(kind)}
+  if (!options.length) {
+    // Nothing legal to borrow. Keep earned and pinned cards intact.
+    if (S && S.mana<S.maxMana && S.deck.length) {
+      S.addMana(S.maxMana);toast(ctx,'Mana restored');sound(ctx,'powerup');
+      return {kind:'mana',id:'mana',label:'Mana'};
+    }
+    return null;
+  }
+  const rec=options[(Math.random()*options.length)|0];
+  const id=kind==='spell'?(rec.spellId||rec.id):rec.id, label=rec.label||id;
+  let release,live;
+  if (kind==='spell') {
+    release=S.loan(id,select);
+    const card=(S.mode==='deck'?S.library:S.deck).find(c=>c.id===id&&c.loan);
+    live=()=>!!card?.loan&&(S.mode==='deck'?S.library:S.deck).includes(card);
+    if (release && S.mana<60) S.addMana(60-S.mana);
+  } else {
+    release=eq.loan(id);
+    const token=eq.receipt(id);
+    live=()=>eq.receipt(id)===token&&eq.isLoan(id);
+  }
+  if (!release) return null;
+  const list=grantList(ctx);
+  const old=list.find(r=>r.id===id&&r.kind===kind);
+  if (old) {
+    old.release();Object.assign(old,{release,live,t:GRANT_SECS});
+  } else list.push({kind,id,label,release,live,t:GRANT_SECS,max:GRANT_SECS});
+  toast(ctx,`${kind==='gear'?'Gear':'Spell'}: ${label} (10 s)`);sound(ctx,'powerup');
+  return {kind,id,label};
 }
 
 // boost the player's ride (Mount instances) or give the on-foot player a push
@@ -212,7 +254,7 @@ export class RaceState {
   start() { if (this.state !== 'grid') return; this.state = 'countdown'; this.cd = 3.999; this._lastCd = 4; this.hold = null; sound(this.ctx, 'whistle', { pitch: 1.3 }); }
   update(dt) {
     const ctx = this.ctx; if (!this.built) this.build();
-    tickGrants(ctx, dt); stepPlayerBoost(ctx, dt);
+    stepPlayerBoost(ctx, dt);
     const p = ctx.player, pr = this.player;
     // player path projection + gates
     if (p?.pos && !p.dead) {
@@ -288,7 +330,7 @@ export class RaceState {
     R.active = this.state === 'racing' && !pr.finished; R.finished = pr.finished; R.t = this.state === 'grid' || this.state === 'countdown' ? 0 : (pr.finished ? pr.time : this.t);
     R.k = Math.min(R.rings.length, pr.finished ? R.rings.length : pr.next); R.limit = 0;
   }
-  // player kart items (G / cast while riding)
+  // player kart items (Trick / cast while riding)
   useKartItem() {
     const ctx = this.ctx, it = ctx._kartItem, p = ctx.player; if (!it || !p || this.state === 'countdown') return;
     if (it.id === 'turbo') { boostPlayer(ctx, 1.1, 1.65); sound(ctx, 'whoosh', { pitch: 1.3 }); }

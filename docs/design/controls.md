@@ -30,7 +30,7 @@ The user's words: *"This game is for laptops"* and *"One should be able to play 
 
 1. **Two equal schemes, no second-class citizen.** Every action, in every context, has a comfortable key in both schemes. QA runs the same five levels on each (PLAN3 §6).
 2. **Both schemes are live at the same time.** Their default keys do not overlap, so nothing has to be "switched"; the scheme setting only decides pointer lock, glyphs and a few camera defaults (§3.3).
-3. **Left hand never leaves WASD.** Every left-hand action sits on a key adjacent to WASD: `Q E R F Z X C`, `Space`, `Left Shift`, digits 1–6.
+3. **Left hand never leaves WASD.** Play actions use `Q E R F Z X C`, `Space`, `Left Shift`, digits 1–6 and the key just left of `1` on a US keyboard. Less frequent Extras can also use `T G V B`.
 4. **One meaning per button per context.** `action` = use the thing in front of you, else dash-move; `attack` = weapon, else spin. No button does two things from one press.
 5. **No `Ctrl`, `Alt`, `Meta`, `Tab`, `Esc` or function keys as gameplay bindings.** They belong to the browser or the shell.
 6. **Prompts are generated, never typed.** All on-screen key names come from `glyph(action)`.
@@ -100,6 +100,7 @@ Contexts: `foot`, `vehicle`, `swim`, `climb`, `menu`, `editor`, plus `global` (a
 | `action` | interact with what the prompt shows; otherwise dive (air / running), roll (with crouch) | `E` | — | `Enter` | `O` |
 | `attack` | weapon; unarmed = spin | — | `LMB` | `/` | `H` |
 | `aim` | raise aim (ranged, grapple, shield, carried prop) | — | `RMB` | `.` | `;` |
+| `reload` | refill a magazine, tap again at the centre mark to finish a blaster reload early | Backquote (grave / tilde on US keyboards) | — | Backslash | Backslash |
 | `cast` | cast selected spell | `F` | `MMB` (extra) | `,` | `U` |
 | `swap` | next gear; **hold 0.5 s = drop** | `Q` | — | — | — |
 | `tiptoe` | hold to walk slowly (3.2 m/s), never steps off ledges | `X` | — | — | — |
@@ -380,7 +381,7 @@ Only differences from defaults are stored (`null` = scheme default), so new defa
 | | open with `E`, keep holding 2 s: 0 confirms; close with `Space`: hero does not jump | 0 leaks |
 | `dev/qa/bindings.test.mjs` | no two actions share a key within a context (defaults of both schemes and both TH presets merged) | 0 conflicts |
 | | every action in every context has ≥ 1 binding in KM and ≥ 1 in TH that needs no mouse | 100 % |
-| | no default uses a never-bindable key; left-hand defaults ⊆ {`W A S D Q E R F Z X C`, `Space`, `ShiftLeft`, digits} | pass |
+| | left-hand defaults use `W A S D Q E R F Z X C`, `Space`, `ShiftLeft`, digits 1–6, Backquote for Reload and `T G V B` for Extras | pass |
 | | storage round-trip; corrupted/unknown JSON falls back to defaults; `localStorage` throwing is survived | pass |
 | | swap / replace / clear / reset flows keep required actions bound | pass |
 | `dev/qa/input.edges.mjs` | a 5 ms tap is seen exactly once at 30 / 60 / 144 fps with 1–8 substeps; `A`+`D` sequences follow last-pressed; blur releases all | pass |

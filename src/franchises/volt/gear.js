@@ -1,3 +1,4 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
 // volt gear: weapons, tools and their projectiles (defineWeapon / defineProjectile). Flow pips boost volt melee damage.
 import * as THREE from 'three';
 import { defineWeapon, defineProjectile } from '../../systems/api.js';
@@ -37,8 +38,32 @@ function aimDir(p, aim) {
 }
 
 // ---------------------------------------------------------------- projectiles
+let throwingStarGeo;
+function throwingStar(kit){
+  // A single edged plate keeps overlapping blade faces from flickering
+  // at eye distance. The bright hub stands proud on both sides.
+  if(!throwingStarGeo){
+    const shape=new THREE.Shape();
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4;
+      shape[j?'lineTo':'moveTo'](.205*Math.cos(a),.205*Math.sin(a));
+      shape.lineTo(.104*Math.cos(a+.23),.104*Math.sin(a+.23));
+      shape.lineTo(.111*Math.cos(a+.49),.111*Math.sin(a+.49));
+    }
+    shape.closePath();
+    throwingStarGeo=new THREE.ExtrudeGeometry(shape,{depth:.018,bevelSize:.006,bevelThickness:.006,bevelSegments:1});
+    throwingStarGeo.translate(0,0,-.009).rotateX(Math.PI/2);
+    throwingStarGeo.userData.shared=true;
+  }
+  const plate=kit.mesh(throwingStarGeo,VF(kit).m('metal'));
+  const light=kit.cyl(.073,.073,.046,glowM(kit,'cyan'),8);
+  const stud=kit.cyl(.043,.043,.061,VF(kit).m('dark'),8);
+  light.position.y=-.023;stud.position.y=-.0305;
+  const g=kit.group(plate,light,stud);g.name='spin';
+  return kit.group(g);
+}
 export const shurikenStar = defineProjectile({ id: 'volt_shuriken_star', franchise: FR, label: 'Shuriken', speed: 30, radius: 0.18, life: 1.4, pierce: 1, hit: { kind: 'slash', damage: 1 }, trail: 'trail', color: C.cyan,
-  buildMesh(kit) { const g = kit.group(); for (let i = 0; i < 4; i++) { const b = kit.box(0.42, 0.03, 0.1, VF(kit).m('metal')); b.rotation.y = (i * Math.PI) / 4; g.add(b); } g.add(kit.cyl(0.07, 0.07, 0.05, glowM(kit, 'cyan'), 8)); const s = kit.group(g); s.name = 'spin'; return kit.group(s); } });
+  buildMesh:throwingStar });
 export const plasmaBolt = defineProjectile({ id: 'volt_plasma_bolt', franchise: FR, label: 'Plasma Bolt', speed: 36, radius: 0.12, life: 0.9, hit: { kind: 'shock', damage: 0.5 }, trail: 'trail', color: C.magenta,
   buildMesh(kit) { const m = kit.capsule(0.08, 0.3, glowM(kit, 'magenta', 1.5)); m.rotation.x = Math.PI / 2; m.castShadow = false; return kit.group(m); } });
 export const railSlug = defineProjectile({ id: 'volt_rail_slug', franchise: FR, label: 'Rail Slug', speed: 90, radius: 0.16, life: 0.8, pierce: 6, hit: { kind: 'pierce', damage: 3, knock: 10 }, trail: 'trail', color: C.acid,
@@ -65,9 +90,9 @@ export const sonicRing = defineProjectile({ id: 'volt_sonic_ring', franchise: FR
 
 // ---------------------------------------------------------------- weapon models
 const katanaMesh = (kit) => { const F = VF(kit); const g = kit.group(); const blade = kit.box(0.05, 1.0, 0.12, glowM(kit, 'cyan', 1.1)); blade.position.y = 0.25; g.add(blade); const guard = kit.box(0.24, 0.05, 0.2, F.m('acid')); guard.position.y = 0.2; g.add(guard); const h = kit.cyl(0.04, 0.04, 0.32, F.m('dark'), 8); h.position.y = -0.12; g.add(h); return g; };
-const tonfaMesh = (kit) => { const F = VF(kit); const g = kit.group(); for (const x of [-0.18, 0.18]) { const b = kit.cyl(0.05, 0.05, 0.7, F.m('dark'), 8); b.rotation.x = Math.PI / 2; b.position.set(x, 0, -0.1); g.add(b); const t = kit.cyl(0.055, 0.055, 0.25, glowM(kit, 'acid'), 8); t.rotation.x = Math.PI / 2; t.position.set(x, 0, 0.2); g.add(t); const hd = kit.cyl(0.035, 0.035, 0.2, 'metal', 6); hd.position.set(x, -0.2, -0.2); g.add(hd); } return g; };
-const starMesh = (kit) => { const g = kit.group(); for (let i = 0; i < 4; i++) { const b = kit.box(0.4, 0.03, 0.1, VF(kit).m('metal')); b.rotation.y = (i * Math.PI) / 4; g.add(b); } const c = kit.cyl(0.07, 0.07, 0.05, glowM(kit, 'cyan'), 8); g.add(c); const w = kit.group(g); w.rotation.x = Math.PI / 2; return w; };
-const gunMesh = (kit, len, body = 'dark', glow = 'magenta', extra) => { const F = VF(kit); const g = kit.group(); const b = F.panel(0.18, 0.22, len, body, 0.05); b.position.y = -0.11; g.add(b); const br = kit.cyl(0.05, 0.05, len * 0.5, 'metal', 8); br.rotation.x = Math.PI / 2; br.position.set(0, 0.02, len * 0.55); g.add(br); const s = kit.box(0.2, 0.05, len * 0.6, glowM(kit, glow)); s.position.set(0, 0.11, 0); g.add(s); const gr = kit.box(0.1, 0.22, 0.12, F.m('asphalt')); gr.position.set(0, -0.3, -len * 0.2); gr.rotation.x = 0.3; g.add(gr); if (extra) extra(g, F); return g; };
+const tonfaMesh = (kit) => { const F = VF(kit); const g = kit.group(); for (const x of [-0.18, 0.18]) { const b = kit.cyl(0.05, 0.05, 0.835, F.m('dark'), 8); b.rotation.x = Math.PI / 2; b.position.set(x, 0, -0.235); g.add(b); const t = kit.cyl(0.055, 0.055, 0.25, glowM(kit, 'acid'), 8); t.rotation.x = Math.PI / 2; t.position.set(x, 0, 0.2); g.add(t); const hd = kit.cyl(0.035, 0.035, 0.2, 'metal', 6); hd.position.set(x, -0.2, -0.2); g.add(hd); } return g; };
+const starMesh = (kit) => { const w=throwingStar(kit);w.rotation.x=Math.PI/2;return w; };
+const gunMesh = (kit, len, body = 'dark', glow = 'magenta', extra) => { const F = VF(kit); const g = kit.group(); const b = F.panel(0.18, 0.22, len, body, 0.05); b.position.y = -0.11; g.add(b); const br = kit.cyl(0.05, 0.05, len * 0.62, 'metal', 8); br.rotation.x = Math.PI / 2; br.position.set(0, 0.02, len * 0.43); g.add(br); const s = kit.box(0.2, 0.05, len * 0.6, glowM(kit, glow)); s.position.set(0, 0.088, 0); g.add(s); const gr = kit.box(0.1, 0.22, 0.12, F.m('asphalt')); gr.position.set(0, -0.3, -len * 0.2); gr.rotation.x = 0.3; g.add(gr); if (extra) extra(g, F); return g; };
 
 const _up = new THREE.Vector3();
 // ---------------------------------------------------------------- weapons
@@ -87,10 +112,12 @@ export const railLance = defineWeapon({ ...WD('volt_rail_lance'), id: 'volt_rail
   description: 'Hyper-fast slug that pierces a whole line of enemies (kicks you back)', color: C.acid, sfx: 'blast',
   buildMesh: (kit) => gunMesh(kit, 1.1, 'asphalt', 'acid', (g) => { for (const x of [-0.08, 0.08]) { const r = kit.box(0.03, 0.06, 0.9, glowM(kit, 'cyan')); r.position.set(x, 0.05, 0.75); g.add(r); } }),
   onUse(p, ctx, aim) {
-    const { from, dir } = aimDir(p, aim); from.addScaledVector(dir, 0.6);
     if ((ctx.equipment?.ammo?.('volt_rail_lance') ?? 1) <= 0) { sfx(ctx, 'empty'); return; }
     ctx.equipment?.addAmmo?.('volt_rail_lance', -1);
-    ctx.combat?.fire('volt_rail_slug', { from, dir, owner: p });
+    const native=aimDir(p,aim);
+    const shot=weaponShot(ctx,p,native.from.addScaledVector(native.dir,.6),native.dir);
+    const { from, dir } = shot;
+    ctx.combat?.fire('volt_rail_slug',shot);
     if (p.vel) { p.vel.x -= dir.x * 6; p.vel.z -= dir.z * 6; }
     sfx(ctx, 'blast', { pos: from }); fx(ctx, 'muzzle', from, { count: 8, size: 0.8, color: C.acid }); try { ctx.camera?.shake?.(0.2, 150); } catch (e) {}
   } });
@@ -101,7 +128,7 @@ export const waterCannon = defineWeapon({ ...WD('volt_water_cannon'), id: 'volt_
 // grapple: pull toward the aim point (or a wall/roof in front) within 22 m
 export const grapple = defineWeapon({ ...WD('volt_grapple_gun'), id: 'volt_grapple_gun', franchise: FR, label: 'Grapple Gun', kind: 'tool', fireRate: 1.5, tier: 1, tags: ['grapple', 'tool', 'traversal'],
   description: 'Fires a cable at the wall or roof ahead and yanks you there', color: C.magenta,
-  buildMesh: (kit) => gunMesh(kit, 0.55, 'asphalt', 'magenta', (g) => { const hook = kit.cone(0.1, 0.2, glowM(kit, 'acid'), 4); hook.rotation.x = Math.PI / 2; hook.position.set(0, 0.02, 0.6); g.add(hook); }),
+  buildMesh: (kit) => gunMesh(kit, 0.55, 'asphalt', 'magenta', (g) => { const hook = kit.cone(0.1, 0.2, glowM(kit, 'acid'), 4); hook.rotation.x = Math.PI / 2; hook.position.set(0, 0.02, 0.556); g.add(hook); }),
   onUse(p, ctx, aim) {
     const o = V(p.pos.x, p.pos.y + 1.2, p.pos.z); const f = fwdOf(p);
     let hit = null;
@@ -151,7 +178,8 @@ export const smoke = defineWeapon({ ...WD('volt_smoke_pellets'), id: 'volt_smoke
 // kunai rope: throw a kunai at a point; a temporary grind cable stretches from you to it
 export const kunaiRope = defineWeapon({ ...WD('volt_kunai_rope'), id: 'volt_kunai_rope', franchise: FR, label: 'Kunai Rope', kind: 'tool', fireRate: 0.8, ammo: 8, tier: 2, tags: ['zipline', 'grind', 'ninja'],
   description: 'Pin a cable to the wall or roof ahead: a temporary grind line for 12 s', color: C.acid,
-  buildMesh: (kit) => { const g = kit.group(); const b = kit.cone(0.07, 0.4, VF(kit).m('metal'), 4); b.position.y = 0.1; g.add(b); const r = neonRing(kit, 0.1, 0.02, 'acid'); g.add(r); const h = kit.cyl(0.03, 0.03, 0.2, VF(kit).m('dark'), 6); h.position.y = -0.1; g.add(h); return g; },
+  buildMesh: (kit) => { const g = kit.group(); const b = kit.cone(0.07, 0.4, VF(kit).m('metal'), 4); b.position.y = 0.1; g.add(b); const r = neonRing(kit, 0.1, 0.02, 'acid');r.position.y=.081;
+    const guard=kit.cyl(.092,.095,.026,VF(kit).m('dark'),10);guard.position.y=.069;g.add(r,guard); const h = kit.cyl(0.03, 0.03, 0.2, VF(kit).m('dark'), 6); h.position.y = -0.1; g.add(h); return g; },
   onUse(p, ctx, aim) {
     if ((ctx.equipment?.ammo?.('volt_kunai_rope') ?? 1) <= 0) { sfx(ctx, 'empty'); return; }
     const o = V(p.pos.x, p.pos.y + 1.2, p.pos.z); const f = fwdOf(p); let hit = null;
@@ -166,19 +194,24 @@ export const kunaiRope = defineWeapon({ ...WD('volt_kunai_rope'), id: 'volt_kuna
 // paint blaster: globs mark enemies and paint solid acid platforms where they splat
 export const paintBlaster = defineWeapon({ ...WD('volt_paint_blaster'), id: 'volt_paint_blaster', franchise: FR, label: 'Paint Blaster', kind: 'ranged', projectile: 'volt_paint_glob', fireRate: 2.5, ammo: 20, tier: 2, tags: ['paint', 'platform', 'tool'],
   description: 'Lob glowing paint: splats harden into temporary platforms; painted enemies glow', color: C.acid, sfx: 'pop',
-  buildMesh: (kit) => gunMesh(kit, 0.5, 'magenta', 'acid', (g) => { const can = kit.cyl(0.12, 0.12, 0.3, glowM(kit, 'acid', 0.6), 10); can.position.set(0, 0.15, -0.1); g.add(can); }),
+  buildMesh: (kit) => gunMesh(kit, 0.5, 'magenta', 'acid', (g) => { const can = kit.cyl(0.12, 0.12, 0.3, glowM(kit, 'acid', 0.6), 10); can.position.set(0,.119,-.1); g.add(can); }),
   onUse(p, ctx, aim) {
     if ((ctx.equipment?.ammo?.('volt_paint_blaster') ?? 1) <= 0) { sfx(ctx, 'empty'); return; }
     ctx.equipment?.addAmmo?.('volt_paint_blaster', -1);
     const f = fwdOf(p); const from = V(p.pos.x + f.x * 0.6, p.pos.y + 1.1, p.pos.z + f.z * 0.6);
     const dir = aim?.entity ? V(aim.entity.pos.x - from.x, 0.5, aim.entity.pos.z - from.z).normalize() : V(f.x, 0.35, f.z).normalize();
-    ctx.combat?.fire('volt_paint_glob', { from, dir, owner: p }); sfx(ctx, 'pop', { pos: from });
+    const shot=weaponShot(ctx,p,from,dir);
+    ctx.combat?.fire('volt_paint_glob',shot);sfx(ctx,'pop',{pos:shot.from});
   } });
 
 // boom box: sonic knockback ring around you
 export const boomBox = defineWeapon({ ...WD('volt_boom_box'), id: 'volt_boom_box', franchise: FR, label: 'Boom Box', kind: 'tool', fireRate: 0.8, tier: 2, tags: ['sonic', 'knockback', 'music'],
   description: 'Drop the bass: a sonic ring knocks every enemy around you away', color: C.violet,
-  buildMesh: (kit) => { const F = VF(kit); const g = kit.group(); g.add(F.panel(0.7, 0.4, 0.25, 'dark', 0.08)); for (const x of [-0.2, 0.2]) { const s = kit.cyl(0.12, 0.12, 0.04, glowM(kit, 'violet'), 14); s.rotation.x = Math.PI / 2; s.position.set(x, 0.2, 0.13); g.add(s); } const h = kit.box(0.5, 0.05, 0.05, 'metal'); h.position.y = 0.45; g.add(h); return g; },
+  buildMesh: (kit) => { const F = VF(kit); const g = kit.group(); g.add(F.panel(0.7, 0.4, 0.25, 'dark', 0.08)); for (const x of [-0.2, 0.2]) { const s = kit.cyl(0.12, 0.12, 0.04, glowM(kit, 'violet'), 14); s.rotation.x = Math.PI / 2; s.position.set(x, 0.2, 0.111); g.add(s); } const h = kit.box(0.5, 0.05, 0.05, 'metal'); h.position.y = 0.45; g.add(h);
+    for(const x of [-.206,.206]){
+      const brace=kit.box(.058,.096,.06,'metal');brace.position.set(x,.38,0);g.add(brace);
+    }
+    return g; },
   onUse(p, ctx) {
     const c = V(p.pos.x, p.pos.y + 0.6, p.pos.z); fx(ctx, 'ring', c, { size: 5, color: C.violet }); fx(ctx, 'shock', c, { count: 14, color: C.violet }); sfx(ctx, 'blast', { pos: c, pitch: 0.7 });
     for (const e of ctx.world?.entitiesInRadius?.(p.pos, 5, (e) => e.isActor && !e.dead && e !== p && !e.isProjectile) || []) { const d = V(e.pos.x - p.pos.x, 0, e.pos.z - p.pos.z).normalize(); try { e.onHit?.({ kind: 'blunt', damage: 0.5 * flowMul(ctx), knock: 14, from: p, dir: d }, ctx); } catch (er) {} }

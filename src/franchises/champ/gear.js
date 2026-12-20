@@ -1,3 +1,5 @@
+import {weaponShot} from '../../systems/rangedTuning.js';
+import {drawString} from '../../systems/weaponMotion.js';
 // champ sports gear (defineWeapon) + projectiles (defineProjectile) + a hidden helper entity for charge / scoop / dash.
 // Melee sports gear uses onUse so it can also LAUNCH balls (props) along the facing/aim direction, not just poke them.
 import * as THREE from 'three';
@@ -66,7 +68,8 @@ class ChampTicker extends Entity {
     hypeTick(ctx, dt);
     // This helper outlives the attack press. End a charge or scoop while
     // another body owns the buttons so its release never fires hero gear.
-    if (!p || p.dead || ctx.borrow?.host || p.isHeldBy?.('glass')) return this.end();
+    if (!p || p.dead || ctx.borrow?.host || p.isHeldBy?.('glass') ||
+        (this.weapon && this.weapon!==ctx.equipment?.active)) return this.end();
     if (this.kind === 'dash') {
       if (this.t > 0.45) return this.end();
       const yaw = p.yaw; p.addExternalVelocity?.(_v.set(Math.sin(yaw) * 9 * (1 - this.t / 0.5), 0, Math.cos(yaw) * 9 * (1 - this.t / 0.5)));
@@ -77,9 +80,14 @@ class ChampTicker extends Entity {
     // charge kinds: golf, bow, javelin
     const held = inp.attack ? !!inp.attack.held : false;
     const pw = Math.min(1, this.t / 1.0);
-    if ((this.sparkT -= dt) <= 0) { this.sparkT = 0.1; safe(() => ctx.particles.burst('sparkle', new THREE.Vector3(p.pos.x, p.pos.y + 0.2 + pw, p.pos.z), { count: 2, color: pw >= 1 ? 0xffc61a : 0xffffff })); }
+    if (!ctx.firstPerson?.active&&(this.sparkT -= dt) <= 0) { this.sparkT = 0.1; safe(() => ctx.particles.burst('sparkle', new THREE.Vector3(p.pos.x, p.pos.y + 0.2 + pw, p.pos.z), { count: 2, color: pw >= 1 ? 0xffc61a : 0xffffff })); }
     if (held && this.t < 1.6) return;
-    this.release(pw, ctx, p); this.end();
+    // This entity ticks after the player frame closes. Launch the arrow or
+    // javelin in the owner's frame, including the projectile centre offset.
+    const gravity=ctx.worldRef?.gravity;
+    if(this.kind!=='golf'&&p.gravityFrame&&gravity)gravity.run(p,()=>this.release(pw,ctx,p));
+    else this.release(pw, ctx, p);
+    this.end();
   }
   release(pw, ctx, p) {
     const yaw = aimYaw(p, ctx), fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -91,9 +99,9 @@ class ChampTicker extends Entity {
     }
     const from = new THREE.Vector3(p.pos.x + fx * 0.6, p.pos.y + 1.2, p.pos.z + fz * 0.6);
     const dir = _d.set(fx, 0.08 + 0.12 * pw, fz).normalize();
-    const ar = ctx.combat?.aimRay?.(); if (ar?.entity) { dir.set(ar.entity.pos.x - from.x, ar.entity.pos.y + 0.6 - from.y, ar.entity.pos.z - from.z).normalize(); dir.y += 0.04; }
+    const ar = !ctx.firstPerson?.active&&ctx.combat?.aimRay?.(); if (ar?.entity) { dir.set(ar.entity.pos.x - from.x, ar.entity.pos.y + 0.6 - from.y, ar.entity.pos.z - from.z).normalize(); dir.y += 0.04; }
     const id = this.kind === 'bow' ? 'champ_arrow' : 'champ_javelin';
-    safe(() => ctx.combat.fire(id, { from, dir, owner: p, speedMul: 0.5 + pw }));
+    safe(() => ctx.combat.fire(id, { ...weaponShot(ctx,p,from,dir), speedMul: 0.5 + pw }));
     safe(() => ctx.audio.play(this.kind === 'bow' ? 'bow' : 'swing', { pos: from }));
     safe(() => p.model?.throwAnim?.());
   }
@@ -135,8 +143,12 @@ export const tickerDef = {
   buildMesh: (part, kit) => kit.group(), create: (part, ctx) => new ChampTicker(part, ctx),
 };
 const startTicker = (p, ctx, kind) => {
-  if (kind !== 'dash' && p._champTicker && p._champTicker.alive && !p._champTicker._ended) return p._champTicker;
-  const e = safe(() => ctx.spawn('champ_fx_ticker', { pos: [p.pos.x, p.pos.y, p.pos.z], props: { kind } }));
+  const weapon=kind==='bow'||kind==='javelin'?ctx.equipment?.active:null;
+  if (kind !== 'dash' && p._champTicker && p._champTicker.alive && !p._champTicker._ended) {
+    if(!p._champTicker.weapon||p._champTicker.weapon===weapon)return p._champTicker;
+    p._champTicker.end();
+  }
+  const e = safe(() => ctx.spawn('champ_fx_ticker', { pos: [p.pos.x, p.pos.y, p.pos.z], props: { kind,weapon } }));
   if (e && kind !== 'dash') p._champTicker = e; return e;
 };
 
@@ -207,7 +219,35 @@ export const lacrosse = W({ id: 'champ_lacrosse_stick', label: 'Lacrosse Scoop',
 export const bow = W({ id: 'champ_archery_bow', label: 'Archery Bow', kind: 'ranged', tier: 1, fireRate: 3, color: C.gold, charge: true, projectile: 'champ_arrow', tags: ['archery', 'arrow'],
   description: 'Hold attack to draw, release to loose an arrow. Hit Archery Targets for points.',
   onUse: (p, ctx) => { startTicker(p, ctx, 'bow'); },
-  buildMesh: (kit) => { const g = kit.group(); for (const s of [-1, 1]) { const l = kit.cyl(0.03, 0.04, 0.55, C.wood, 8); l.rotation.z = s * 0.35; l.position.set(-0.05, s > 0 ? 0 : -0.5, 0); g.add(l); } const grip = kit.cyl(0.045, 0.045, 0.18, C.track, 8); grip.position.y = -0.09; g.add(grip); const str = kit.box(0.01, 1.05, 0.01, C.chalk); str.position.set(-0.24, -0.52, 0); g.add(str); return g; } });
+  muzzle:[0,.104,.35],
+  buildMesh:kit=>{
+    const g=kit.group(),load=kit.group(),lines=[];
+    const piece=(parent,geometry,color,y,z,rx=0,rz=0)=>{
+      const m=new THREE.Mesh(geometry,kit.mat(color));parent.add(m);
+      m.position.set(0,y,z);m.rotation.set(rx,0,rz);return m;
+    };
+    // Recurved limbs, sight and two end cams distinguish the tournament
+    // bow from the simple wooden arc. Grip centre is the hand socket.
+    piece(g,new THREE.CylinderGeometry(.045,.045,.23,10),C.track,0,0);
+    for(const s of [-1,1]){
+      const path=new THREE.CatmullRomCurve3([[.08,0],[.20,.036],[.36,.015],[.50,-.076],[.565,-.073]]
+        .map(([y,z])=>new THREE.Vector3(0,y*s,z)));
+      piece(g,new THREE.TubeGeometry(path,12,.029,8),C.wood,0,0);
+      piece(g,new THREE.CylinderGeometry(.039,.039,.042,8),C.gold,.167*s,.032);
+      piece(g,new THREE.CylinderGeometry(.061,.061,.05,12),C.navy,.565*s,-.073,0,Math.PI/2);
+      piece(g,new THREE.CylinderGeometry(.029,.029,.066,10),C.gold,.565*s,-.073,0,Math.PI/2);
+      lines.push(piece(g,new THREE.CylinderGeometry(.009,.009,1,6),C.chalk,0,0));
+    }
+    piece(g,new THREE.BoxGeometry(.021,.029,.133),C.navy,.152,.102);
+    piece(g,new THREE.TorusGeometry(.052,.011,6,14),C.track,.204,.158);
+    piece(load,new THREE.CylinderGeometry(.014,.014,.77,8),C.silver,0,.385,Math.PI/2);
+    piece(load,new THREE.ConeGeometry(.046,.122,8),C.navy,0,.82,Math.PI/2);
+    piece(load,new THREE.BoxGeometry(.012,.096,.11),C.track,0,.081);
+    piece(load,new THREE.BoxGeometry(.096,.012,.11),C.track,0,.081);
+    g.add(load);load.position.y=.104;
+    g.stockDraw={load,lines,half:.565,rest:-.129,pull:.40};drawString(g,0);
+    return g;
+  } });
 export const javelin = W({ id: 'champ_javelin_thrower', label: 'Javelin', kind: 'ranged', tier: 1, fireRate: 1.5, color: C.track, charge: true, projectile: 'champ_javelin', tags: ['athletics', 'spear', 'throw'],
   description: 'Hold to wind up, release to hurl a piercing javelin.',
   onUse: (p, ctx) => { startTicker(p, ctx, 'javelin'); },
@@ -217,10 +257,10 @@ export const discus = W({ id: 'champ_discus', label: 'Discus', kind: 'ranged', t
   buildMesh: (kit) => { const g = kit.group(); const d = kit.cyl(0.24, 0.24, 0.07, C.silver, 18); d.rotation.x = Math.PI / 2; d.position.set(0, 0.24, -0.035); g.add(d); const c = kit.cyl(0.09, 0.09, 0.09, C.gold, 12); c.rotation.x = Math.PI / 2; c.position.set(0, 0.24, -0.045); g.add(c); return g; } });
 export const paintball = W({ id: 'champ_paintball_marker', label: 'Paintball Marker', kind: 'ranged', tier: 2, fireRate: 7, auto: true, spread: 4, color: C.pink, projectile: 'champ_paint_pellet', ammo: 80, tags: ['paint', 'blaster'],
   description: 'Rapid splatty paint pellets in four flavours.',
-  buildMesh: (kit) => { const g = kit.group(); const b = kit.roundedBox(0.14, 0.18, 0.5, 0.05, C.navy); b.position.set(0, 0.1, 0.1); g.add(b); const br = kit.cyl(0.03, 0.03, 0.4, C.black, 8); br.rotation.x = Math.PI / 2; br.position.set(0, 0.24, 0.5); g.add(br); const hop = kit.sphere(0.11, C.pink, { transparent: true, opacity: 0.8 }); hop.position.set(0, 0.26, 0); g.add(hop); const gr = kit.box(0.08, 0.2, 0.1, C.black); gr.position.set(0, -0.1, -0.05); g.add(gr); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const b = kit.roundedBox(0.14, 0.18, 0.5, 0.05, C.navy); b.position.set(0, 0.1, 0.1); g.add(b); const br = kit.cyl(0.03, 0.03, .605, C.black, 8); br.rotation.x = Math.PI / 2; br.position.set(0, 0.24, .295); g.add(br); const hop = kit.sphere(0.11, C.pink, { transparent: true, opacity: 0.8 }); hop.position.set(0, 0.26, 0); g.add(hop); const gr = kit.box(0.08, 0.2, 0.1, C.black); gr.position.set(0, -0.1, -0.05); g.add(gr); return g; } });
 export const launcher = W({ id: 'champ_ball_launcher', label: 'Tennis Ball Launcher', kind: 'ranged', tier: 1, fireRate: 3.5, color: C.lime, projectile: 'champ_tennis_shot', ammo: 40, tags: ['tennis', 'cannon'],
   description: 'Lobs bouncy tennis balls that ricochet around corners.',
-  buildMesh: (kit) => { const g = kit.group(); const t = kit.cyl(0.12, 0.1, 0.6, C.lime, 14); t.rotation.x = Math.PI / 2; t.position.set(0, 0.12, 0.2); g.add(t); const h = kit.box(0.08, 0.22, 0.1, C.black); h.position.set(0, -0.12, -0.05); g.add(h); const r = kit.cyl(0.13, 0.13, 0.05, C.chalk, 14); r.rotation.x = Math.PI / 2; r.position.set(0, 0.12, 0.48); g.add(r); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const t = kit.cyl(0.12, 0.1, .89, C.lime, 14); t.rotation.x = Math.PI / 2; t.position.set(0, 0.12, -.09); g.add(t); const h = kit.box(0.08, 0.22, 0.1, C.black); h.position.set(0, -0.12, -0.05); g.add(h); const r = kit.cyl(0.13, 0.13, 0.05, C.chalk, 14); r.rotation.x = Math.PI / 2; r.position.set(0, 0.12, 0.48); g.add(r); return g; } });
 export const pogo = W({ id: 'champ_pogo_stick', label: 'Pogo Stick', kind: 'tool', tier: 0, fireRate: 2.2, color: C.track, tags: ['bounce', 'jump'],
   description: 'Attack on the ground for a mighty boing (and some Hype).',
   onUse: (p, ctx) => {
@@ -262,7 +302,7 @@ export const rope = W({ id: 'champ_jump_rope', label: 'Jump Rope', kind: 'tool',
   buildMesh: (kit) => { const g = kit.group(); for (const x of [-0.25, 0.25]) { const h = kit.cyl(0.04, 0.04, 0.22, C.track, 8); h.position.x = x; g.add(h); } const r = kit.torus(0.26, 0.015, C.yellow); r.geometry.translate(0, -(0.26 + 0.015), 0); r.rotation.x = Math.PI / 2; r.position.y = 0.0; g.add(r); return g; } });
 export const slingshotBall = W({ id: 'champ_puck_slinger', label: 'Puck Slinger', kind: 'ranged', tier: 2, fireRate: 2.5, color: C.black, projectile: 'champ_puck_shot', ammo: 30, tags: ['hockey', 'puck'],
   description: 'Fires ricocheting hard pucks.',
-  buildMesh: (kit) => { const g = kit.group(); const b = kit.roundedBox(0.18, 0.18, 0.55, 0.06, C.foam); b.position.z = 0.1; g.add(b); const m = kit.cyl(0.12, 0.12, 0.08, C.black, 14); m.rotation.x = Math.PI / 2; m.position.set(0, 0.09, 0.4); g.add(m); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const b = kit.roundedBox(0.18, 0.18, 0.55, 0.06, C.foam); b.position.z = 0.1; g.add(b); const m = kit.cyl(0.12, 0.12, 0.08, C.black, 14); m.rotation.x = Math.PI / 2; m.position.set(0, 0.09, .345); g.add(m); return g; } });
 
 export const PROJECTILES = [P_TENNIS, P_ARROW, P_JAV, P_DISCUS, P_PAINT, P_DODGE, P_PING, P_WHISTLE, P_SHOTLOB, P_HURDLE, P_SUPER, P_PUCK, P_SNOW];
 export const GEAR = [bat, racket, hockey, golfClub, gloves, cricketBat, lacrosse, bow, javelin, discus, paintball, launcher, pogo, skateboard, skates, foamFingerW, broom, rope, slingshotBall];
