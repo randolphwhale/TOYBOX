@@ -144,7 +144,7 @@ for (const sp of E.SPECIES_LIST) {
   const original=E.learnset(sp.id);
   assert.ok(original.some(m=>m.lv===1));
   const profile=defaults.profile(sp.id);
-  assert.deepEqual(profile,{noItems:false,inverse:false,levelCap:50,curve:1,wildRate:1,trainerRate:1.5,benchRate:.5,evolution:'auto',recall:false,raising:false,training:false});
+  assert.deepEqual(profile,{noItems:false,inverse:false,levelCap:50,curve:1,wildRate:1,trainerRate:1.5,benchRate:.5,evolution:'auto',recall:false,kartRide:false,raising:false,training:false});
   for(let level=1;level<50;level++){
     const xp=Math.round(.9*level*level+8*level+12);
     assert.equal(defaults.details(rec).next,xp);
