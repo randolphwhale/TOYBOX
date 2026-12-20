@@ -408,6 +408,16 @@ export function attachOverworld(ctx, B) {
       if(!pet && companion){ disposePet(companion);companion=null;lead=''; }
       return;
     }
+    const pal=B.activePalFor(pet);
+    if(pal){
+      // Keep the Pal's combat, commands and locomotion. The same walker
+      // can point out a find without growing an extra body to do it.
+      if(companion?.visible)hideWalker();
+      departure=null;
+      if(pal.ko>0 || pal.evo)search.forget();
+      else search.update(p,pal.object3D,pet,dt);
+      return;
+    }
     const key=pet.species+(pet.shimmer?':shine':'');
     if (lead!==key) {
       search.forget();disposePet(companion);lead=key;trail.reset();
