@@ -60,6 +60,9 @@ export function furnitureMotion(H,ctx,ent,f,parts){
           }
           break;
         }
+        case 'animFoam':
+          a.scale.y=calm?1:1-.516*Math.sin(progress*PI*3)*Math.exp(-progress*3.5);
+          break;
         case 'animJump':case 'animPad':
           a.position.y=origin.y-(a.name==='animPad'?.069:.145)*Math.sin(progress*PI*3)*Math.exp(-progress*3.5);
           break;

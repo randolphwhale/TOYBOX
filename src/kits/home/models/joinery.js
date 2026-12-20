@@ -23,25 +23,25 @@ const trim={
   stripe:['circus','bulb','circus','tent','cane'],
   cloud:['cloud','cloud','cloud','cloud','wing'],
 };
-const family=C=>trim[C.S.motif]||trim.none;
+export const family=C=>trim[C.S.motif]||trim.none;
 const sides=[-1,1];
-function ell(C,c,x,y,z,w,h,d,group,steps=12){
+export function ell(C,c,x,y,z,w,h,d,group,steps=12){
   const g=new C.k.THREE.SphereGeometry(.5,steps,Math.max(5,steps/2|0));
   g.scale(w,h,d);
   return C.add(C.k.mesh(g,c),x,y,z,0,0,0,group);
 }
-function disc(C,c,x,y,z,r,d=.018,n=16,group){
+export function disc(C,c,x,y,z,r,d=.018,n=16,group){
   const m=C.cyl(r,r,d,c,x,y,z,n,group);
   m.rotation.x=PI/2;
   return m;
 }
-function inlay(C,c,x,y,z,w,h,d,angle=0,parent){
+export function inlay(C,c,x,y,z,w,h,d,angle=0,parent){
   // Centre-mounted on the X/Y plane so slats meet at their ends.
   const m=C.sharp(w,h,d,c,x,y,z,0,parent);
   m.geometry.translate(0,-h/2,0);m.rotation.z=angle;
   return m;
 }
-function crest(C,w,h,z,foot,thick,colour){
+export function crest(C,w,h,z,foot,thick,colour){
   const {S}=C,type=family(C)[0],y=h-foot,r=foot*.9;
   const beam=(x,width,height,mat=colour)=>C.box(width,height,thick,mat,x,y,z);
   const disclet=(x,width,height,mat=colour)=>ell(C,mat,x,y,z,width,height*2,thick);

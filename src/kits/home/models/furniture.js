@@ -9,6 +9,7 @@ import * as walls from './walls.js';
 import * as shop from './workshop.js';
 import * as moving from './mechanisms.js';
 import * as woodwork from './joinery.js';
+import {sofa} from './seating.js';
 import { collection } from './collections.js';
 import * as THREE from 'three';
 import {mergeByMaterial} from '../../../parts/homeMerge.js';
@@ -87,7 +88,13 @@ function ctxFor(k, S, dims) {
       const m = k.group(); C.add(m, x, y, z, ry, 0, 0, parent);
       const A = (o, a = 0, b = 0, c = 0, rz = 0) => { o.position.set(a, b, c); o.rotation.z = rz; m.add(o); return o; };
       switch (S.motif) {
-        case 'daisy': for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const p = k.blob(s * 0.28, 0xffffff, undefined, 1, 1, 0.35); p.geometry.translate(0, -s * 0.28, 0); A(p, Math.cos(a) * s * 0.42, Math.sin(a) * s * 0.42, 0); } { const c = k.blob(s * 0.26, 0xffd23f, undefined, 1, 1, 0.5); c.geometry.translate(0, -s * 0.26, 0); A(c, 0, 0, s * 0.05); } break;
+        case 'daisy':
+          for(let i=0;i<6;i++){
+            const a=i*Math.PI/3;
+            C.sph(s*.28,0xffffff,Math.cos(a)*s*.42,Math.sin(a)*s*.42,0,m).scale.z=.35;
+          }
+          C.sph(s*.26,0xffd23f,0,0,s*.05,m).scale.z=.5;
+          break;
         case 'porthole': { const t = k.torus(s * 0.5, s * 0.1, S.metal); t.geometry.translate(0, -s * 0.6, 0); A(t); const gl = k.cyl(s * 0.45, s * 0.45, 0.01, k.glow(S.glow), 16); gl.rotation.x = Math.PI / 2; A(gl, 0, 0, -0.004); gl.rotation.x = Math.PI / 2; break; }
         case 'shield': { const sh = k.roundedBox(s * 0.8, s, s * 0.12, s * 0.12, S.acc); sh.geometry.translate(0, -s / 2, 0); A(sh); const b = k.box(s * 0.12, s * 0.8, s * 0.16, S.fab2); b.geometry.translate(0, -s * 0.4, 0); A(b); const b2 = k.box(s * 0.6, s * 0.12, s * 0.16, S.fab2); b2.geometry.translate(0, -s * 0.06, 0); A(b2, 0, 0.05 * s, 0); break; }
         case 'rope': { const t = k.torus(s * 0.45, s * 0.09, 0xe8d6a8); t.geometry.translate(0, -s * 0.54, 0); A(t); const t2 = k.torus(s * 0.25, s * 0.08, 0xd8c08a); t2.geometry.translate(0, -s * 0.33, 0); A(t2, 0, 0, 0.01); break; }
@@ -128,13 +135,7 @@ function ctxFor(k, S, dims) {
 // ------------------------------------------------------------------ slot builders (shared by every set)
 const SLOT = {
   bed:woodwork.bed,
-  sofa(C) { const { W, H, D, S } = C; const arm = 0.18;
-    C.box(W, 0.3, D, S.fab, 0, 0.1, 0); C.legs(W, D, 0.12, 0.08);
-    if(S.motif==='gear')for(const a of [-1,1])C.cushion(.195,.18,D*.861,S.wood2,a*(W/2-.1),.609,0);
-    for (const sx of [-1, 1]) C.cushion(arm, 0.62, D, S.fab, sx * (W / 2 - arm / 2), 0.1, 0);
-    C.cushion(W - arm * 2, H - 0.12, 0.22, S.fab, 0, 0.1, -D / 2 + 0.11);
-    const n = W > 1.4 ? 2 : 1; for (let i = 0; i < n; i++) C.cushion((W - arm * 2) / n - 0.03, 0.14, D - 0.3, S.fab2, -((W - arm * 2) / 2) + ((W - arm * 2) / n) * (i + 0.5), 0.4, 0.06);
-    C.cushion(0.36, 0.3, 0.12, S.acc, -W / 2 + arm + 0.25, 0.5, -D / 2 + 0.3); C.motif(0, H * 0.7, -D / 2 + 0.23, 0.12); },
+  sofa,
   chair:woodwork.chair,
   table:woodwork.table,
   side:woodwork.side,
@@ -156,7 +157,7 @@ SLOT.tlamp.top = 0;
 
 // ------------------------------------------------------------------ signature builders (2 per set)
 const SIG = {
-  springsofa(C) { SLOT.sofa(C); const { W, D, S } = C; for (let i = 0; i < 4; i++) { const t = C.add(C.k.torus(0.05, 0.012, S.metal), -W / 2 + 0.35 + i * (W - 0.7) / 3, 0.0, D / 2 - 0.02, 0, 0, 0); t.scale.y = 0.7; } C.sph(0.05, 0xff4fa0, W / 2 - 0.3, 0.6, D / 2 - 0.1); },
+  springsofa:sofa,
   beehive(C) { const { W, H, S } = C; C.legs(W * 0.8, W * 0.8, 0.35, 0.06); for (let i = 0; i < 3; i++) C.box(W * (0.9 - i * 0.06), (H - 0.5) / 3 - 0.02, W * (0.9 - i * 0.06), i % 2 ? 0xf2d26a : 0xe8b840, 0, 0.35 + i * ((H - 0.5) / 3), 0); C.add(C.k.cone(W * 0.6, 0.22, S.wood2, 4), 0, H - 0.22, 0, Math.PI / 4); C.sharp(0.16, 0.04, 0.04, 0x2a1a0a, 0, 0.42, W * 0.45); const b = C.named('animBees'); for (let i = 0; i < 3; i++) { const bee = C.k.blob(0.035, 0xffd23f, undefined, 1.3, 1, 1); bee.position.set(Math.cos(i * 2.1) * .298, 0.6 + i * 0.15, Math.sin(i * 2.1) * .298); b.add(bee); } },
   gravpad:shop.gravpad,
   hologlobe(C) { const { W, H, S } = C; C.cyl(W * 0.35, W * 0.45, 0.2, S.metal, 0, 0, 0, 18); C.cyl(0.05, 0.05, H * 0.35, S.metal, 0, 0.2, 0, 8); const gl = C.named('animGlobe'); gl.position.y = H * 0.68; const s = C.k.sphere(W * 0.3, C.k.mat(0x5aa8ff, { transparent: true, opacity: 0.55, emissive: 0x2a6aaa })); s.position.y = -W * 0.3; gl.add(s); for (let i = 0; i < 3; i++) { const r = C.k.torus(W * 0.36, 0.008, C.glow(0x9ae8ff)); r.geometry.translate(0, -(W * 0.36 + 0.008), 0); r.rotation.set(Math.PI / 2 + i * 0.6, i, 0); gl.add(r); } },
@@ -195,7 +196,7 @@ const BASE = {
   bunk(C) { const { W, H, D, S } = C; for (const sx of [-1, 1]) for (const sz of [-1, 1]) C.box(0.07, H, 0.07, S.wood2, sx * (W / 2 - 0.035), 0, sz * (D / 2 - 0.035)); for (const y of [0.25, H * 0.55]) { C.box(W, 0.1, D, S.wood, 0, y, 0); C.cushion(W - 0.1, 0.14, D - 0.1, 0xf8f6f0, 0, y + 0.1, 0); C.cushion(W - 0.08, 0.08, D * 0.6, y < 0.5 ? S.fab : S.acc, 0, y + 0.22, D * 0.18); C.cushion(W * 0.6, 0.1, 0.28, 0xffffff, 0, y + 0.22, -D / 2 + 0.25); } for (let i = 0; i < 4; i++) C.sharp(0.36, 0.04, 0.04, S.wood2, W / 2 - 0.25, 0.4 + i * (H * 0.55 - 0.3) / 3, D / 2 + 0.02); C.box(W, 0.18, 0.05, S.wood, 0, H - 0.18, D / 2 - 0.03); },
   cot:shop.cot,
   sofa: SLOT.sofa, bed: SLOT.bed, table: SLOT.table, desk: SLOT.desk, shelf: SLOT.shelf, wardrobe: SLOT.wardrobe, chest: SLOT.chest, stove: SLOT.stove, lamp: SLOT.lamp, clock: SLOT.clock,
-  armchair(C) { const { W, H, D, S } = C; C.box(W, 0.3, D, S.fab, 0, 0.1, 0); C.legs(W, D, 0.12, 0.08); for (const sx of [-1, 1]) C.cushion(0.18, 0.62, D, S.fab, sx * (W / 2 - 0.09), 0.1, 0); C.cushion(W - 0.36, H - 0.12, 0.2, S.fab, 0, 0.1, -D / 2 + 0.1); C.cushion(W - 0.4, 0.14, D - 0.3, S.fab2, 0, 0.4, 0.06); C.cushion(0.3, 0.26, 0.1, S.acc, 0, 0.5, -D / 2 + 0.26); },
+  armchair:sofa,
   beanbag(C) { const { W, H, S } = C; C.blob(W / 2, S.fab, 1, (H / W) * 1.1, 1, 0, 0, 0); C.blob(W * 0.3, S.fab, 1, 0.7, 0.8, 0, H * 0.55, -W * 0.18); C.sharp(0.02, 0.02, 0.02, S.acc, 0, H * 0.9, 0); },
   stool(C) { const { W, H, S } = C; C.cyl(W / 2, W / 2, 0.06, S.wood, 0, H - 0.06, 0, 18); C.cyl(W / 2 - 0.04, W / 2 - 0.04, 0.04, S.fab, 0, H, 0, 18); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; const l = C.add(C.k.cyl(0.02, 0.028, H - 0.04, S.wood2, 8), Math.cos(a) * W * 0.3, 0, Math.sin(a) * W * 0.3); l.rotation.set(-Math.sin(a) * 0.1, 0, Math.cos(a) * 0.1); } const r = C.add(C.k.torus(W * 0.28, 0.012, S.wood2), 0, H * 0.35, 0, 0, Math.PI / 2, 0); r.geometry.translate(0, -(W * 0.28 + 0.012), 0); },
   bench(C) { const { W, H, D, S } = C; C.box(W, 0.06, D, S.wood, 0, H - 0.06, 0); for (const sx of [-1, 1]) C.box(0.06, H - 0.06, D - 0.06, S.wood2, sx * (W / 2 - 0.12), 0, 0); C.sharp(W - 0.3, 0.05, 0.04, S.wood2, 0, H * 0.3, 0); },
