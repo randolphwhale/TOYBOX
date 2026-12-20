@@ -1,0 +1,287 @@
+{
+  "began": "2026-12-20T01:08:19.133+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 4800.0,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "polygon41",
+    "polygonBrush41",
+    "polygonBackdrop41",
+    "polygonRoute41",
+    "workshops28",
+    "extra29",
+    "appearance21",
+    "section41",
+    "pillars41",
+    "v1_terrain.test",
+    "terrain26",
+    "v2_terrain.test",
+    "signal40",
+    "view40Travel",
+    "trail40"
+  ],
+  "results": [
+    {
+      "name": "polygon41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/polygon41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:08:19.626+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "polygon41.log",
+      "returncode": 0,
+      "duration_s": 36.229,
+      "bytes": 3035,
+      "sha256": "a027ee31a3a2a1481c4981f1684c07f20dcdb4d37dddea8fb9b8a918b150320a"
+    },
+    {
+      "name": "polygonBrush41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/polygonBrush41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:08:55.859+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "polygonBrush41.log",
+      "returncode": 0,
+      "duration_s": 11.607,
+      "bytes": 863,
+      "sha256": "9a3bd0dd3bd2c45dd03f7ce580c5b1e659030b302df0b6fdb2411cc13f8b1842"
+    },
+    {
+      "name": "polygonBackdrop41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/polygonBackdrop41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:09:07.468+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "polygonBackdrop41.log",
+      "returncode": 0,
+      "duration_s": 5.777,
+      "bytes": 300,
+      "sha256": "621af0f14057ee3afad98a9e70775a84533899de49f6f66c0314437b7dc8fb76"
+    },
+    {
+      "name": "polygonRoute41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/polygonRoute41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:09:13.247+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "polygonRoute41.log",
+      "returncode": 0,
+      "duration_s": 15.212,
+      "bytes": 863,
+      "sha256": "5ab0b0b6f2b7cff7339fb1afb99eee0b5b3bb7208ba43ce454133abd6006ce81"
+    },
+    {
+      "name": "workshops28",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/workshops28.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:09:28.461+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "workshops28.log",
+      "returncode": 0,
+      "duration_s": 10.497,
+      "bytes": 76,
+      "sha256": "babd402e64e56265403d3a88177d379068fb535e4c9637d2f25e33e69ec3058d"
+    },
+    {
+      "name": "extra29",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/extra29.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:09:38.960+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "extra29.log",
+      "returncode": 0,
+      "duration_s": 6.891,
+      "bytes": 282,
+      "sha256": "83fa07dd93d31ff90cdcd5250db3a51c7b60515a72e84881de417428040d1570"
+    },
+    {
+      "name": "appearance21",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/appearance21.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:09:45.853+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "appearance21.log",
+      "returncode": 0,
+      "duration_s": 3.513,
+      "bytes": 89,
+      "sha256": "ed08a3c67e80d031e7fef7349713b2317464f55ff676c9b8e8606585b6a6f3c1"
+    },
+    {
+      "name": "section41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/section41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:09:49.368+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "section41.log",
+      "returncode": 0,
+      "duration_s": 104.752,
+      "bytes": 1855,
+      "sha256": "66f49fbcd3e9e0e2b03c26ecf1534280770ef1deb49e94137e0bae98679fba1a"
+    },
+    {
+      "name": "pillars41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/pillars41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:11:34.122+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "pillars41.log",
+      "returncode": 0,
+      "duration_s": 6.738,
+      "bytes": 494,
+      "sha256": "97bdda6d46beb889ab5cd0244a3409b3a08b0425ceeeffcb8e1d7d97a661fa42"
+    },
+    {
+      "name": "v1_terrain.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_terrain.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:11:40.862+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_terrain.test.log",
+      "returncode": 0,
+      "duration_s": 68.741,
+      "bytes": 385,
+      "sha256": "0ce2b1c13d6db814752c677613108c59b99951f45df665d8af808de2efbb4a36"
+    },
+    {
+      "name": "terrain26",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/terrain26.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:12:49.612+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "terrain26.log",
+      "returncode": 0,
+      "duration_s": 7.283,
+      "bytes": 3002,
+      "sha256": "44401f9dabac3b227b9bc6ef582a4e9b6e8f950025590b30da7c9d501c1d85f6"
+    },
+    {
+      "name": "v2_terrain.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v2_terrain.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:12:56.897+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v2_terrain.test.log",
+      "returncode": 0,
+      "duration_s": 0.323,
+      "bytes": 970,
+      "sha256": "80ae9ce65b38d70f390a7d3f94c7d7752d0f801ab203e91642c0ac37751445a4"
+    },
+    {
+      "name": "signal40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/signal40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:12:57.221+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "signal40.log",
+      "returncode": 0,
+      "duration_s": 6.045,
+      "bytes": 1374,
+      "sha256": "2028ad34d05ebb1a5ebecaa71fb5a8eb9b7991f3ac47dba536fe09ed22dc4c8d"
+    },
+    {
+      "name": "view40Travel",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/view40Travel.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:13:03.267+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "view40Travel.log",
+      "returncode": 0,
+      "duration_s": 20.048,
+      "bytes": 1295,
+      "sha256": "cf4ca485703b104e62ad26ea642888a61a1c704b5604ad7cc5510067f0910b6a"
+    },
+    {
+      "name": "trail40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/trail40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T01:13:23.317+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "trail40.log",
+      "returncode": 0,
+      "duration_s": 6.761,
+      "bytes": 1546,
+      "sha256": "68d1bc2155014265c0bacb2d142293858ad78c7f116fbf147c51930226a5dcca"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "dc207b6a15b4fdc8fb4a53d1cd695d119c26c692",
+  "input_manifest_sha256": "449e335731676764294f7489b396a4a112eab151e9781a2cfe5c9b0537471fd2",
+  "changed_inputs": [],
+  "ended": "2026-12-20T01:13:30.803+00:00"
+}

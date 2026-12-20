@@ -1,0 +1,7 @@
+Draw, clone, picks across 64/1/64 4096 1188 49152 [ 2.016, 2.008, 2.008, 2.102, 3.992 ]
+Draw, clone, picks forward 1/2/10 640 1104 7680 [ 2.2, 2.66, 3.22, 4.42, 8 ]
+Draw, clone, picks zigzag 4/2/8 768 1104 9216 [ 5.917, 6, 6, 5, 2.167 ]
+Draw, clone, picks staggered 2/1/64 8192 820 57344 [ 2.008, 2.004, 2.004, 2.051, 3.996 ]
+Draw, clone, picks across 0.5/3/0.52 512 5340 17012 [ 2.375, 2.188, 2.188, 4.438, 7.813 ]
+Run 768 supports [ 0, 1.42, 18.66 ] grounded 142 of 144
+Dense fields 6 passed

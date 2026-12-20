@@ -1,0 +1,130 @@
+PEAK grass_block 1 6080
+PEAK ground_slab 1 6080
+PEAK block 0.25 4800
+PEAK sand_block 1 6080
+PEAK snow_block 1 6080
+FAIL ice_block 32 166272 {"BoxGeometry:300":1,"BoxGeometry:12":841}
+FAIL ice_block 64 650688 {"BoxGeometry:300":1,"BoxGeometry:12":3364}
+PEAK ice_block 64 650688
+PEAK ramp 1 256
+PEAK ramp_steep 1 256
+PEAK quarter_pipe 0.25 1088
+PEAK arc_bridge 0.25 3136
+PEAK cylinder 1 3584
+PEAK disc_platform 0.25 4096
+PEAK oneway_platform 0.25 9792
+PEAK stairs 1 1088
+PEAK pillar 0.25 10368
+FAIL tower 1 70336 {"BufferGeometry:112":1,"BoxGeometry:300":13,"TorusGeometry:384":1}
+FAIL tower 2 124480 {"BufferGeometry:112":1,"BoxGeometry:300":23,"TorusGeometry:768":1}
+FAIL tower 8 80704 {"BufferGeometry:112":1,"BoxGeometry:12":80,"TorusGeometry:3072":1,"BoxGeometry:300":3}
+FAIL tower 12 88576 {"BufferGeometry:112":1,"BoxGeometry:12":121,"TorusGeometry:3072":1,"BoxGeometry:300":3}
+FAIL tower 16 96064 {"BufferGeometry:112":1,"BoxGeometry:12":160,"TorusGeometry:3072":1,"BoxGeometry:300":3}
+FAIL tower 32 96064 {"BufferGeometry:112":1,"BoxGeometry:12":160,"TorusGeometry:3072":1,"BoxGeometry:300":3}
+FAIL tower 64 96064 {"BufferGeometry:112":1,"BoxGeometry:12":160,"TorusGeometry:3072":1,"BoxGeometry:300":3}
+PEAK tower 2 124480
+FAIL fence 4 73664 {"BoxGeometry:300":15,"ConeGeometry:8":13}
+FAIL fence 8 142656 {"BoxGeometry:300":29,"ConeGeometry:8":27}
+FAIL fence 12 206720 {"BoxGeometry:300":42,"ConeGeometry:8":40}
+FAIL fence 64 77760 {"BoxGeometry:12":213,"ConeGeometry:8":213,"BoxGeometry:300":2}
+PEAK fence 12 206720
+PEAK curve_path 0.25 4224
+PEAK spiral_ramp 0.25 36608
+PEAK half_pipe 0.25 2688
+FAIL bumpy_road 64 65664 {"BufferGeometry:4104":1}
+PEAK bumpy_road 64 65664
+PEAK sandstone_block 0.25 4800
+PEAK sand_ramp 1 256
+PEAK snow_ramp 1 256
+PEAK ice_slope 0.25 320
+PEAK ice_floor 0.25 4800
+FAIL castle_wall 2 67200 {"BufferGeometry:300":1,"BoxGeometry:300":13}
+FAIL castle_wall 4 120000 {"BufferGeometry:300":1,"BoxGeometry:300":24}
+FAIL castle_wall 8 225600 {"BufferGeometry:300":1,"BoxGeometry:300":46}
+FAIL castle_wall 12 133056 {"BufferGeometry:300":1,"BoxGeometry:12":43,"BoxGeometry:300":25}
+FAIL castle_wall 64 72576 {"BufferGeometry:300":1,"BoxGeometry:12":328,"BoxGeometry:300":1}
+PEAK castle_wall 8 225600
+FAIL battlement 8 67200 {"BufferGeometry:300":1,"BoxGeometry:300":13}
+FAIL battlement 12 96000 {"BufferGeometry:300":1,"BoxGeometry:300":19}
+FAIL battlement 16 124800 {"BufferGeometry:300":1,"BoxGeometry:300":25}
+PEAK battlement 16 124800
+FAIL arch_gate 2 74432 {"BufferGeometry:152":1,"BoxGeometry:300":15}
+FAIL arch_gate 4 108032 {"BufferGeometry:152":1,"BoxGeometry:300":22}
+FAIL arch_gate 8 175232 {"BufferGeometry:152":1,"BoxGeometry:300":36}
+FAIL arch_gate 64 74432 {"BufferGeometry:152":1,"BoxGeometry:300":7,"BoxGeometry:12":200}
+PEAK arch_gate 8 175232
+PEAK tower_roof 0.25 9792
+FAIL candy_block 0.25 83200 {"BufferGeometry:300":1,"CapsuleGeometry:700":7}
+FAIL candy_block 1 84480 {"BufferGeometry:380":1,"CapsuleGeometry:700":7}
+FAIL candy_block 2 84480 {"BufferGeometry:380":1,"CapsuleGeometry:700":7}
+FAIL candy_block 4 84480 {"BufferGeometry:380":1,"CapsuleGeometry:700":7}
+FAIL candy_block 8 84480 {"BufferGeometry:380":1,"CapsuleGeometry:700":7}
+FAIL candy_block 12 84480 {"BufferGeometry:380":1,"CapsuleGeometry:700":7}
+FAIL candy_block 16 84480 {"BufferGeometry:380":1,"CapsuleGeometry:700":7}
+FAIL candy_block 32 84480 {"BufferGeometry:380":1,"CapsuleGeometry:700":7}
+FAIL candy_block 64 84480 {"BufferGeometry:380":1,"CapsuleGeometry:700":7}
+PEAK candy_block 1 84480
+PEAK striped_pillar 0.25 10176
+PEAK floating_island 0.25 19168
+PEAK shape_block 1 6080
+PEAK shape_slab 0.25 4800
+PEAK shape_beam 1 6080
+PEAK shape_column 0.25 6080
+PEAK shape_disc 12 11904
+PEAK shape_hex 1 768
+PEAK shape_slope15 8 1024
+PEAK shape_slope30 8 1024
+PEAK shape_slope45 8 1088
+PEAK shape_slope60 8 1088
+PEAK shape_quarter_pipe 8 12576
+PEAK shape_bullnose 8 16672
+PEAK shape_s_slope 8 13856
+PEAK shape_half_pipe 8 26656
+FAIL shape_corner_round 8 79936 {"BufferGeometry:4996":1}
+FAIL shape_corner_round 12 79936 {"BufferGeometry:4996":1}
+FAIL shape_corner_round 16 79936 {"BufferGeometry:4996":1}
+FAIL shape_corner_round 32 79936 {"BufferGeometry:4996":1}
+FAIL shape_corner_round 64 79936 {"BufferGeometry:4996":1}
+PEAK shape_corner_round 8 79936
+PEAK shape_step_pyramid 0.25 768
+PEAK shape_log 8 27456
+PEAK shape_ring_floor 4 16704
+PEAK shape_arch 8 37440
+PEAK shape_arch_bridge 8 21440
+PEAK shape_pipe 16 45888
+PEAK shape_window_wall 1 896
+PEAK shape_wall 0.25 6080
+PEAK shape_wall_l 0.25 704
+FAIL shape_curved_wall 32 64128 {"BufferGeometry:4008":1}
+FAIL shape_curved_wall 64 64128 {"BufferGeometry:4008":1}
+PEAK shape_curved_wall 32 64128
+PEAK shape_ring_wall 4 28672
+PEAK shape_ledge 8 1728
+PEAK shape_stairs 1 1600
+PEAK shape_stairs_wide 1 1856
+FAIL shape_spiral_stair 2 65408 {"BufferGeometry:4036":1,"BufferGeometry:52":1}
+FAIL shape_spiral_stair 4 129728 {"BufferGeometry:8056":1,"BufferGeometry:52":1}
+FAIL shape_spiral_stair 8 256832 {"BufferGeometry:16000":1,"BufferGeometry:52":1}
+FAIL shape_spiral_stair 12 256832 {"BufferGeometry:16000":1,"BufferGeometry:52":1}
+FAIL shape_spiral_stair 16 256832 {"BufferGeometry:16000":1,"BufferGeometry:52":1}
+FAIL shape_spiral_stair 32 256832 {"BufferGeometry:16000":1,"BufferGeometry:52":1}
+FAIL shape_spiral_stair 64 256832 {"BufferGeometry:16000":1,"BufferGeometry:52":1}
+PEAK shape_spiral_stair 8 256832
+FAIL shape_spiral_ramp 4 73856 {"BufferGeometry:4536":1,"BufferGeometry:80":1}
+FAIL shape_spiral_ramp 8 146304 {"BufferGeometry:9064":1,"BufferGeometry:80":1}
+FAIL shape_spiral_ramp 12 218752 {"BufferGeometry:13592":1,"BufferGeometry:80":1}
+FAIL shape_spiral_ramp 16 290944 {"BufferGeometry:18104":1,"BufferGeometry:80":1}
+FAIL shape_spiral_ramp 32 342656 {"BufferGeometry:21336":1,"BufferGeometry:80":1}
+FAIL shape_spiral_ramp 64 342656 {"BufferGeometry:21336":1,"BufferGeometry:80":1}
+PEAK shape_spiral_ramp 32 342656
+FAIL shape_stepping_stones 8 71680 {"BufferGeometry:80":8,"BufferGeometry:160":24}
+FAIL shape_stepping_stones 12 107520 {"BufferGeometry:80":12,"BufferGeometry:160":36}
+FAIL shape_stepping_stones 16 143360 {"BufferGeometry:80":16,"BufferGeometry:160":48}
+FAIL shape_stepping_stones 32 286720 {"BufferGeometry:80":32,"BufferGeometry:160":96}
+FAIL shape_stepping_stones 64 573440 {"BufferGeometry:80":64,"BufferGeometry:160":192}
+PEAK shape_stepping_stones 64 573440
+PEAK shape_cross 1 12160
+PEAK shape_tee 1 12160
+PEAK shape_ell 1 12160
+PEAK shape_island 0.25 3008
+Section sweep {"defs":69,"runs":621,"worst":650688,"failures":60}

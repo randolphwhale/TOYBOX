@@ -1,0 +1,3 @@
+determinism.lint: 145 files, 598 legacy hits (baseline 646)
+  3 file(s) improved: run with --update to lower the baseline
+PASS
