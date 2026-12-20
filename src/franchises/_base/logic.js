@@ -11,7 +11,7 @@ import { consumePress, hintOnce } from '../../play/Input.js';
 import * as THREE from 'three';
 import { Entity } from '../../play/Entity.js';
 import { partYaw } from '../../core/math.js';
-import { Mech, num, bool, str, chan, glow, chanColor, V3 } from '../../parts/mech_util.js';
+import { Mech, num, bool, str, chan, glow, chanColor, V3, toLocal } from '../../parts/mech_util.js';
 import { box, cyl } from '../../collision/shapes.js';
 import { director, bossIntro, EASE_NAMES } from '../../systems/director.js';
 import { mutators, MUTATORS } from '../../systems/mutators.js';
@@ -431,6 +431,16 @@ class Plate extends Logic {
     if ((this.poll -= dt) <= 0) {
       this.poll = 0.05; let on = false;
       if (this.who === 'player' || this.who === 'anything') { const l = this.playerLocal(); const p = this.player; on = !!l && !!p && Math.abs(l.x) <= 1.05 && Math.abs(l.z) <= 1.05 && l.y > -0.3 && l.y < 0.6 && (p.grounded || p.mounted); }
+      // Tick-Tock and Twinling are registered as suit colliders, outside
+      // the actor list. Only the general pressure plate accepts an echo.
+      if (!on && this.kind === 'pressure' && this.who === 'anything') {
+        const props = this.player?._suitProps;
+        if (props) for (const e of props) {
+          if (!e.alive || !e.presses || e.synced === false || !this.matchItem(e)) continue;
+          const l = toLocal(this, e.pos, this._plLocal);
+          if (Math.abs(l.x) <= 1.05 && Math.abs(l.z) <= 1.05 && l.y > -.05 && l.y < .25) { on = true; break; }
+        }
+      }
       if (!on && this.who !== 'player') {
         for (const e of this.ctx.world.entitiesInRadius(this.pos, 1.3 * Math.max(sx, sz), 'actor')) {
           if (e === this || e === this.ctx.player || e.alive === false || e.isProjectile) continue;
