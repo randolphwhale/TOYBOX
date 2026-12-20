@@ -521,7 +521,10 @@ export class CollisionWorld {
     // At a new face the feet can spend one step of clearance over the entire ray.
     // Re-granting that step at every sample lets smooth, tall slopes reach into the
     // torso. Keep the support surface free for sliding, and allow landings from above.
-    const flank = this._pg && c !== this._pg && !flat;
+    // A tilting support can become a wall under its own rider. It gets
+    // the same single step plus walkable rise as any new face. Otherwise
+    // a long, steepening ramp can rotate through the rider's whole body.
+    const flank = this._pg && !flat && (c !== this._pg || (c._tb && c.moving));
     const K = Math.max(6, Math.ceil(maxT / 0.07));
     let hPrev = feet, tPrev = 0;
     for (let k = 1; k <= K; k++) {
