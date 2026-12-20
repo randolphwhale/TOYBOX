@@ -144,6 +144,24 @@ function bins(C){
 function basket(C,cat){
   const {S}=C,B=C.box,T=C.cyl;
   const oval=(a,b,y,h,color)=>{const v=T(a,b,h,color,0,y,0,20);v.scale.z=.746;};
+  if(!cat){
+    // Soft rectangular puppy cot with a rolled lip, catch toy and brass tag.
+    B(1.18,.18,.913,S.wood2,0,0,0);
+    const cushion=C.named('animPillow');
+    C.cushion(.991,.198,.728,S.fab,0,.127,.018,cushion);
+    for(const i of [-1,1]){
+      B(.163,.308,.936,S.wood,i*.526,.113,0);
+      B(.163,.096,.911,S.acc,i*.524,.336,-.013);
+      B(.163,.059,.152,S.fab2,i*.526,.403,.197);
+      for(const j of [-1,1])C.sph(.06,ivory,.181*i,.408+j*.049,-.338);
+    }
+    B(.929,.297,.146,S.wood,0,.137,-.376);
+    B(.386,.123,.118,ivory,0,.351,-.338);
+    B(.195,.179,.069,S.acc,0,.079,.435);
+    B(.081,.058,.032,gold,0,.149,.457);
+    C.sph(.103,S.acc,.309,.348,.174,cushion);
+    return;
+  }
   oval(.575,.49,0,.138,S.wood2);
   oval(.604,.57,.138,.122,S.wood);
   oval(.604,.61,.258,.063,brass);
@@ -153,15 +171,10 @@ function basket(C,cat){
     B(.103,.185,.495,S.acc,.515*x,.244,-.043);
     B(.12,.092,.174,S.fab2,.399*x,.33,-.193).rotation.y=x*.55;
   }
-  if(cat){
-    B(.418,.154,.113,S.acc,0,.292,-.356);
-    for(const i of [-1,1])T(.006,.094,.144,S.acc,i*.147,.384,-.356,4);
-    B(.052,.039,.055,gold,0,.379,-.307);
-    for(const i of [-1,1])B(.043,.017,.031,chestnut,i*.102,.4,-.305);
-  }else{
-    B(.38,.123,.118,ivory,0,.351,-.338);
-    for(const i of [-1,1])for(const j of [-1,1])C.sph(.06,ivory,.181*i,.408+j*.049,-.338);
-  }
+  B(.418,.154,.113,S.acc,0,.292,-.356);
+  for(const i of [-1,1])T(.006,.094,.144,S.acc,i*.147,.384,-.356,4);
+  B(.052,.039,.055,gold,0,.379,-.307);
+  for(const i of [-1,1])B(.043,.017,.031,chestnut,i*.102,.4,-.305);
 }
 export function hero(C,f){
   switch(f.id){

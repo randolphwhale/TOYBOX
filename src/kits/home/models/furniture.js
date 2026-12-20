@@ -475,7 +475,11 @@ export function buildFurniture(k, f, variant = 0, o = {}) {
   }
   const fn = f.builder==='collection'?()=>collection(C,f):(f.signature ? SIG[f.builder] : null) || NOUN_LOOK[lookFor(f)] || (f.set === 'base' ? BASE[f.builder] : SLOT[f.builder]) || BASE[f.builder] || SLOT.side;
   try { fn(C); } catch (e) { console.error('[home] furniture ' + f.id, e); }
-  if (o.merge !== false) mergeByMaterial(C.g);
+  if (o.merge !== false) {
+    // Merge static detail inside each moving object in its own local frame.
+    for(const child of C.g.children)if(/^anim(Mobile|Tile|Jump)$/.test(child.name))mergeByMaterial(child);
+    mergeByMaterial(C.g);
+  }
   C.g.userData.furn = f.id;
   return C.g;
 }
