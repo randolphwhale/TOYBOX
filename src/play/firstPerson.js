@@ -154,6 +154,14 @@ export class FirstPerson{
    const bounds=new T.Box3().setFromObject(model);
    if(bounds.isEmpty())return;
    holdItem(grip,model,rec,p.model?.M,bounds);
+   if(model.galleryRig){
+    // Ordinary muzzle particles spawn at the shot origin. In this view
+    // that is the eye, so use a small flash on the actual moving barrel.
+    const rig=model.galleryRig;
+    const flash=grip.userData.flash=new T.Mesh(new T.OctahedronGeometry(.088),w.ctx.kit.glow(rig.flashColor));
+    flash.position.set(0,.127,rig.tip+.047);flash.scale.z=1.5;
+    grip.add(flash);
+   }
    grip.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false}});
    bounds.setFromObject(grip);
    if(model.stockDraw){
@@ -172,7 +180,19 @@ export class FirstPerson{
   }
   const g=this.gun=this.models.get(rec.id);if(!g)return;g.visible=true;
   const reload=rec.reload?Math.sin(Math.PI*Math.min(1,(p.loadout.reloadT||0)/rec.reload)):0;
-  const kick=Math.max(0,1-(w.ctx.time-(this.shotAt??-1))/.14);
+  const rig=g.children[0].galleryRig;
+  const age=rig
+   ?(p.loadout.cycled===rec.id?w.ctx.time-p.loadout.cycledAt:99)
+   :w.ctx.time-(this.shotAt??-1);
+  const kick=Math.max(0,1-age/(rig?.settle??.14))*(rig?.kick??1);
+  if(g.userData.flash){
+   const flash=g.userData.flash;
+   flash.visible=age<.063;
+   if(flash.visible){
+    const size=.4+.6*(1-age/.063);
+    flash.scale.set(size,size,size*1.5);
+   }
+  }
   const bob=.008*Math.sin(w.ctx.time*11)*Math.min(1,p.vel.length()/5);
   const k=Math.tan(c.fov*Math.PI/360);
   const rotation=this.rotation||=new T.Euler();
