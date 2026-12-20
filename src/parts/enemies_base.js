@@ -254,7 +254,18 @@ export class EnemyBase extends Actor {
     if (amt > 0 || this._glowOn) {
       this._glowOn = amt > 0;
       const col = fl > 0 ? this.flashColor : this.glowColor;
-      for (const r of this._mats) if (r.e && r.m.emissive) r.m.emissive.copy(r.e).lerp(_c.copy(col), Math.min(1, amt) * 0.85);
+      for (const r of this._mats) if (r.e && r.m.emissive) {
+        // A full-strength white telegraph flattened the entire boss into
+        // one silhouette. Keep eyes, joints and dark armour readable. A
+        // bright lens can already have its own emissive multiplier.
+        let tint = .85;
+        if (this.isBoss && fl > 0 && r.m.color) {
+          const c = r.m.color;
+          const brightness = Math.sqrt(.213*c.r + .715*c.g + .072*c.b);
+          tint = (.09 + .36*brightness) / Math.max(1, r.m.emissiveIntensity || 1);
+        }
+        r.m.emissive.copy(r.e).lerp(_c.copy(col), Math.min(1, amt) * tint);
+      }
     }
     if (this.rig.alert) {
       if (this.alertT > 0) { this.alertT -= dt; const a = this.rig.alert; const p = Math.min(1, (0.7 - this.alertT) * 8 + 0.2); a.scale.setScalar(Math.max(0.01, p * (1 + Math.sin(this.t * 30) * 0.05))); }

@@ -1398,7 +1398,12 @@ function bossMesh(part, kit) {
   const size = Math.max(1, Math.min(4, +(part.props?.size ?? 2.2))); const c = hex(part.props?.color, 0x8a4ad8);
   const r = makeRig(kit, 1.15 * size); const I = r.inner; const s = size;
   const body = sc(at(ball(kit, 0.55 * s, c), 0, 0.6 * s, 0), 1, 0.95, 1); I.add(body);
-  I.add(sc(at(ball(kit, 0.36 * s, 0xfff2e0), 0, 0.5 * s, 0.28 * s), 1, 0.9, 0.5));
+  I.add(sc(at(ball(kit,.36*s,0xfff2e0),0,.412*s,.411*s),.77,.666,.48));
+  const mouth=sc(at(ball(kit,.106*s,0x371936),0,.529*s,.557*s),1,.435,.25);
+  I.add(mouth);
+  for(const side of [-1,1]){
+    I.add(at(coneC(kit,.021*s,.057*s,0xffffff,6),side*.065*s,.539*s,.579*s,Math.PI));
+  }
   const pairs=[];
   for(const side of [-1,1]){
     const foot=sc(at(ball(kit,.2*s,0x2a1a3a),side*.3*s,.12*s,.1*s),1,.6,1.3);
@@ -1421,6 +1426,7 @@ function bossMesh(part, kit) {
       arm.rotation.z=side*(.347+.858*wind+.112*open);
       arm.rotation.x=charge?-1.376:-.262+.468*walk-.764*wind-.916*strike;
     }
+    mouth.scale.y=.435+.36*wind+.166*open+.244*strike;
     crown.rotation.z=.281*open;
     clasp.material.emissiveIntensity=.32+wind;
   };
