@@ -1,0 +1,88 @@
+PASS gallery trigger gallery_flint
+PASS gallery trigger gallery_musket
+PASS gallery trigger gallery_blunder
+PASS gallery trigger gallery_six
+PASS gallery trigger gallery_pistol
+PASS gallery trigger gallery_smg
+PASS gallery trigger gallery_carbine
+PASS gallery trigger gallery_pump
+PASS gallery trigger gallery_scope
+PASS gallery trigger gallery_prism
+PASS gallery trigger gallery_comet
+PASS gallery trigger gallery_wisp
+PASS gallery trigger gallery_rail
+PASS pierce musket
+PASS pierce scope
+PASS pierce rail
+PASS bank six
+PASS bank prism
+PASS Flintlock push
+PASS Comet splash and self protection
+PASS Wisp turns into a target outside the direct lane
+PASS range limit blunder
+PASS range limit pump
+PASS manual and idle reload base_toy_blaster
+PASS manual and idle reload base_water_pistol
+PASS manual and idle reload base_confetti_cannon
+PASS manual and idle reload gallery_flint
+PASS manual and idle reload gallery_musket
+PASS manual and idle reload gallery_blunder
+PASS manual and idle reload gallery_six
+PASS manual and idle reload gallery_pistol
+PASS manual and idle reload gallery_smg
+PASS manual and idle reload gallery_carbine
+PASS manual and idle reload gallery_pump
+PASS manual and idle reload gallery_scope
+PASS manual and idle reload gallery_prism
+PASS manual and idle reload gallery_comet
+PASS manual and idle reload gallery_wisp
+PASS manual and idle reload gallery_rail
+PASS manual and idle reload gulch_six_popper
+PASS manual and idle reload gulch_lever_rifle
+PASS manual and idle reload gulch_scattergun
+PASS manual and idle reload cloud_rivet_carbine
+PASS paid overcharge drains only the remaining four rounds
+PASS perfect reload raises the full paid volley
+PASS rollback on swap clears perfect and reload state
+PASS jump fire follows the reticle
+PASS downward air shot, aim false rounds 3
+PASS downward air shot, aim true rounds 3
+PASS downward air shot, aim false rounds 0
+PASS fan realm_frost_staff at 0
+PASS fan realm_frost_staff at 3
+PASS fan tide_blunderbuss at 0
+PASS fan tide_blunderbuss at 3
+PASS fan stomp_megaphone at 0
+PASS fan stomp_megaphone at 3
+PASS fan gallery_pump at 0
+PASS fan gallery_pump at 3
+PASS damage scale gallery_pistol first true
+PASS damage scale champ_javelin_thrower first true
+PASS damage scale realm_ember_staff first true
+PASS damage scale tide_trident first true
+PASS damage scale volt_rail_lance first true
+PASS damage scale gallery_pistol first false
+PASS damage scale champ_javelin_thrower first false
+PASS damage scale realm_ember_staff first false
+PASS damage scale tide_trident first false
+PASS damage scale volt_rail_lance first false
+PASS wall stop gallery_pistol
+PASS wall stop gallery_scope
+PASS wall stop gallery_rail
+PASS wall stop gallery_flint
+PASS wall stop gallery_prism
+PASS cache cap and reset gallery_carbine
+PASS cache cap and reset tide_blunderbuss
+PASS cache cap and reset volt_rail_lance
+PASS cache cap and reset gallery_pump
+PASS lookout watch_nest power 3
+PASS lookout watch_nest power 5
+PASS lookout watch_nest power 1
+PASS lookout watch_rack power 3
+PASS lookout watch_rack power 5
+PASS lookout watch_rack power 1
+PASS lookout watch_beacon power 3
+PASS lookout watch_beacon power 5
+PASS lookout watch_beacon power 1
+PASS lookout chained target, timeout and sleep
+combat 87 passed of 87

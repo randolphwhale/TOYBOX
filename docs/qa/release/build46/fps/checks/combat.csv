@@ -1,0 +1,14 @@
+id,clip,total,rate,reload,speed,damage,pellets,dummyHits,firstDirectDamage
+gallery_flint,1,18,1,1.45,38,5,1,1,5
+gallery_musket,1,15,1,2.2,67,6,1,1,6
+gallery_blunder,1,20,1,1.8,24,1,9,9,1
+gallery_six,6,48,3,1.5,49,2,1,1,2
+gallery_pistol,12,96,6,0.8,50,1,1,1,1
+gallery_smg,28,196,13,1.35,43,1,1,1,1
+gallery_carbine,20,140,7,1.6,60,1.5,1,1,1.5
+gallery_pump,5,40,1.35,2.1,38,1,6,6,1
+gallery_scope,4,28,1.1,2.4,75,4,1,1,4
+gallery_prism,14,112,5,1.6,42,1,1,1,1
+gallery_comet,3,21,1.2,2,23,2,1,2,2
+gallery_wisp,6,36,2.5,1.8,16,2,1,1,2
+gallery_rail,2,20,1,2.1,72,3,1,1,3

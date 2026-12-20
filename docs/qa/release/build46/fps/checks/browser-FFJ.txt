@@ -1,0 +1,11 @@
+firefox 153.0 {"renderer":"llvmpipe, or similar","lost":false}
+PASS mouse tuned carbine, remapped reload and shot timing pointer lock, Y, 10/60, 0.8 s, perfect and jam, drag 0.0000 rad
+PASS controls change the physical Reload key from Pause and return to play ` ~ to 7, stale key ignored and pointer locked again
+PASS keys scope, two-hand keyboard, wound and manual recovery 704 × 432, arrow, Period, Slash and Backslash
+PASS cover close cover and scoped lens front clearance 0.50 m
+PASS gallery historical, modern, future and legacy poses 13 gallery and 17 earlier grips
+PASS editor author, save, reload and play a tuned stand 10/10, scope
+PASS zones author a zone lens and cross both boundaries 58° first, free, first with matching HUD
+PASS palms every handheld in a rendered first-person game 256 rendered
+PASS route import and complete the three-era course 27 coins, six timed shots, nine channels and goal
+9 of 9 groups passed, 0 errors, 0 external requests
