@@ -33,6 +33,8 @@ export function terrainRuns(d, fields) {
   d.buildMesh=function(part,...args){
     const plan=layout(part);
     if(!plan)return build.call(this,part,...args);
+    const whole=d.buildSections?.(part,plan.positions,...args);
+    if(whole)return whole;
     const group=new Group();
     for(const [x,y,z] of plan.positions){
       const wrapper=new Group();

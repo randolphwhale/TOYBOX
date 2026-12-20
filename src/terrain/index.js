@@ -211,7 +211,7 @@ export function reroundToScale(obj, scale) {
     for (let i = 0; i < 3; i++) { v.set(e[i * 4], e[i * 4 + 1], e[i * 4 + 2]); w.set(v.x * sx, v.y * sy, v.z * sz); L[i] = v.length() > 1e-9 ? w.length() / v.length() : 1; }
     const k = Math.min(...L); if (Math.max(...L) / k < 1.02) return;
     const W = R.w * L[0], H = R.h * L[1], D = R.d * L[2]; const r = Math.max(0.001 * k, Math.min(R.r * k, W / 2 - 0.001 * k, H / 2 - 0.001 * k, D / 2 - 0.001 * k));
-    const g = new RoundedBoxGeometry(W, H, D, 2, r); g.scale(1 / L[0], 1 / L[1], 1 / L[2]); g.translate(0, R.h / 2, 0);
+    const g = new RoundedBoxGeometry(W, H, D, R.segments || 2, r); g.scale(1 / L[0], 1 / L[1], 1 / L[2]); g.translate(0, R.h / 2, 0);
     const iso = o.geometry.userData?.isoTile; // p1_texture: a pattern box re-projected per face (meshkit isoUV) stays so when rebuilt
     g.userData = { ...o.geometry.userData, rounded: { ...R, done: L } }; delete g.userData.worldUV;
     if (iso) boxUV(g, 1, iso.tile, { mode: iso.mode });
