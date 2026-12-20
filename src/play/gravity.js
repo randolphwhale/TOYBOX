@@ -56,7 +56,11 @@ function project(c,inv){
  const b=c._tb?c._tbase:c;
  let d=c.desc;
  // Exact axis-aligned boxes keep sharp inside corners and inexpensive sweeps.
- if(!o?._colTilt&&c.shape==='box'&&Math.abs(Math.sin(c.yaw*2))<1e-6&&Object.values(qByDir).some(a=>Math.abs(a.dot(inv))>.99999999)){
+ if((c.flags?.climb||c.desc?.climb) && Math.hypot(rot.x,rot.z)<1e-7){
+  // Preserve the facing, standoff and grip instead of replacing a yawed
+  // ladder by its axis-aligned bounds with X and Z interchanged.
+  owner.yaw=2*Math.atan2(rot.y,rot.w);owner._colTilt=null;
+ }else if(!o?._colTilt&&c.shape==='box'&&Math.abs(Math.sin(c.yaw*2))<1e-6&&Object.values(qByDir).some(a=>Math.abs(a.dot(inv))>.99999999)){
   const v=new V(c.maxX-c.minX,c.maxY-c.minY,c.maxZ-c.minZ).applyQuaternion(inv);
   const center=new V(c.cx,c.y0+c.h/2,c.cz).applyQuaternion(inv);
   owner.pos.copy(center);owner.pos.y-=Math.abs(v.y)/2;owner.scale=null;owner._colTilt=null;
@@ -532,7 +536,11 @@ export class Gravity{
   if(e===p){
    const b=p.body;
    remap(b,'wallCollider');remap(b,'ceilingCollider');remap(b?.climb,'collider');
-   remap(p.ledge,'col');remap(p.climb,'collider');remap(p.climb?.top,'col');
+   remap(p.ledge,'col');remap(p.climb,'collider');remap(p._releasedGrip,'collider');
+   // The feet and the landing may be attached to different movers.
+   // Remap both pins before inspecting either one's removal flag.
+   const path=p.climb?.top||p.ledge?.path;
+   if(path){remap(path.low,'c');remap(path.high,'c')}
    if(b?.overlaps)for(let i=0;i<b.overlaps.length;i++)remap(b.overlaps,i);
   }
   const vectors=new Set();

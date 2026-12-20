@@ -358,6 +358,12 @@ export function samplePose(spec, t, base = {}, opts = {}) {
 const SHIFT_VEC = ['home', 'base', 'anchor', 'origin', 'center', 'centre'];
 const SHIFT_YAW = ['homeYaw', 'yaw0', 'baseYaw'];
 function hasSolid(e) { return (e.colliders || []).some((c) => c && c.solid && c.enabled !== false) || (e.colliderDescs || []).some((d) => d && d.flags?.solid !== false && !d.flags?.sensor && !d.flags?.water); }
+// A grab volume is the physical face of an otherwise non-solid piece.
+// Looking for it separately keeps the existing swing orientation defaults.
+function hasGrip(e) {
+  return e.colliders?.some(c => c?.flags?.climb || c?.desc?.climb) ||
+    e.colliderDescs?.some(d => d?.flags?.climb || d?.climb);
+}
 function unstatic(e, ctx) {
   const w = ctx?.worldRef;
   if (e._batched && w?._batch) { try { w._batch.unbatch(e); } catch (err) { /* ignore */ } }
@@ -417,7 +423,7 @@ export function attachMover(entity, spec, ctx) {
   }
   const sp = normalizeMotion(merged);
   const isActor = !!entity.isActor && entity !== ctx.player;
-  const solid = hasSolid(entity);
+  const solid = hasSolid(entity), tiltContacts = solid || hasGrip(entity);
   if (rawSpec?.orient === undefined && sp.kind === 'swing') sp.orient = solid ? 'keep' : 'follow';
   if (rawSpec?.orient === undefined && isActor && LEG_KINDS.has(sp.kind) && sp.kind !== 'pivot') sp.orient = 'follow';
   const base = { pos: [entity.pos.x, entity.pos.y, entity.pos.z], yaw: num(entity.yaw, 0) };
@@ -487,7 +493,7 @@ export function attachMover(entity, spec, ctx) {
     for (const f of list) {
       unstatic(f, ctx);
       const rel = [f.pos.x - base.pos[0], f.pos.y - base.pos[1], f.pos.z - base.pos[2]];
-      m.followers.push({ e: f, rel, yaw0: num(f.yaw, 0), last: [f.pos.x, f.pos.y, f.pos.z], lastYaw: num(f.yaw, 0), tilt: tilts ? tiltNode(f) : null, actor: !!f.isActor, solid: hasSolid(f) });
+      m.followers.push({ e: f, rel, yaw0: num(f.yaw, 0), last: [f.pos.x, f.pos.y, f.pos.z], lastYaw: num(f.yaw, 0), tilt: tilts ? tiltNode(f) : null, actor: !!f.isActor, tiltContacts: hasSolid(f) || hasGrip(f) });
     }
   }
   // ---- touch detection (startOn touch)
@@ -592,7 +598,7 @@ export function attachMover(entity, spec, ctx) {
     const tx = pose.pos[0], ty = pose.pos[1], tz = pose.pos[2];
     if (h > 0) { m.vel.x = (tx - lastTarget[0]) / h; m.vel.y = (ty - lastTarget[1]) / h; m.vel.z = (tz - lastTarget[2]) / h; }
     const actorMode = isActor ? rail : null;
-    if (solid) colTilt(entity, tq); // p2_moving: the colliders tilt with the visual (Collider._placeTilted)
+    if (tiltContacts) colTilt(entity, tq); // p2_moving: the colliders tilt with the visual (Collider._placeTilted)
     applyTo(entity, tx, ty, tz, yaw, lastTarget, lastYaw, h, actorMode, tiltG, tq);
     if (entity.motionVel && entity.motionVel.isVector3) entity.motionVel.set(m.vel.x, m.vel.y, m.vel.z); else if (entity.object3D) entity.motionVel = new THREE.Vector3(m.vel.x, m.vel.y, m.vel.z);
     // rigid followers
@@ -607,7 +613,7 @@ export function attachMover(entity, spec, ctx) {
         const fx = tx + _v1[0], fy = ty + _v1[1], fz = tz + _v1[2], fyaw = f.yaw0 + yawD;
         let fq = null;
         if (tq && !isIdent(tq)) { const a = qY(base.yaw - f.yaw0, [0, 0, 0, 1]), ai = qY(f.yaw0 - base.yaw, [0, 0, 0, 1]); fq = quatMul(a, quatMul(tq, ai, [0, 0, 0, 1]), [0, 0, 0, 1]); }
-        if (f.solid) colTilt(fe, fq);
+        if (f.tiltContacts) colTilt(fe, fq);
         applyTo(fe, fx, fy, fz, fyaw, f.last, f.lastYaw, h, f.actor ? 'fly' : null, f.tilt, fq);
         f.last[0] = fx; f.last[1] = fy; f.last[2] = fz; f.lastYaw = fyaw;
       }
