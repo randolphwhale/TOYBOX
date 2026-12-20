@@ -1,0 +1,16 @@
+cloud_cw_barometer_bobber sphere 9 201 4.11 cloud_cw_barometer_bobber
+cloud_cw_barometer_bobber cylinder 9 201 4.11 cloud_cw_barometer_bobber
+fern_cw_dragonfly sphere 11 199 6.61 fern_cw_dragonfly
+fern_cw_dragonfly cylinder 12 198 6.56 fern_cw_dragonfly
+fern_cw_snapjaw sphere 10 100 2.03 gravity_planet
+fern_cw_snapjaw cylinder 10 100 2.03 cylinder
+gulch_cw_freight_beetle sphere 13 197 6.39 gulch_cw_freight_beetle
+gulch_cw_freight_beetle cylinder 13 197 6.39 gulch_cw_freight_beetle
+meadow_cw_bumblebarge sphere 10 200 6.69 meadow_cw_bumblebarge
+meadow_cw_bumblebarge cylinder 10 200 6.69 meadow_cw_bumblebarge
+tide_reef_ray sphere 11 199 6.49 tide_reef_ray
+tide_reef_ray cylinder 11 199 6.49 tide_reef_ray
+volt_cw_pixel_flock sphere 12 55 0.00 gravity_planet
+volt_cw_pixel_flock cylinder 12 55 0.00 cylinder
+cw_dozer sphere 10 200 4.05 cw_dozer
+cw_dozer cylinder 10 200 4.05 cw_dozer

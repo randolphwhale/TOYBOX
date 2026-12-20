@@ -1,0 +1,25 @@
+6d32ac04f4a8f302dc3342ff30d73194de1ec255bc342e8f5017bd91ae95d1d2  Toybox-Builder.html
+[qa-lock] browser.mjs: waiting for a heavy-test slot, queue position 7 (2 busy: 151987 boss45-browser 2026-12-20T01:05:50.355Z | 130521 pets47-matrix 2026-12-20T00:42:51.469Z)
+[qa-lock] browser.mjs: got slot1 after 647 s
+swim ready
+Chooser {"events":[{"tag":"BUTTON","type":"pointerdown","trusted":true,"active":true},{"tag":"BUTTON","type":"click","trusted":true,"active":true},{"tag":"INPUT","type":"click","trusted":false,"active":true}],"inputs":1}
+File accepted by browser chooser
+{"name":"Corkscrew Reef","parts":67,"state":"swim"}
+{"frame":1,"steps":1,"wet":1,"seen":["pool0"],"air":0,"dropped":0,"offset":0,"coins":0,"goal":false,"position":[0,-0.75,-9.996],"field":"down","submerged":true,"tint":0.9895,"yaw":0}
+{"frame":80,"steps":79,"wet":79,"seen":["pool0"],"air":0,"dropped":0,"offset":0,"coins":2,"goal":false,"position":[0,-0.75,-3.484],"field":"down","submerged":true,"tint":1,"yaw":0}
+{"frame":130,"steps":50,"wet":50,"seen":["pool0","pool1"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":4,"goal":false,"position":[0.8,0.05,1.599],"field":"field1","submerged":true,"tint":0.9888,"yaw":0}
+{"frame":177,"steps":47,"wet":47,"seen":["pool1"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":6,"goal":false,"position":[0.8,0.05,7.866],"field":"field1","submerged":true,"tint":1,"yaw":0}
+{"frame":226,"steps":49,"wet":49,"seen":["pool1","pool2"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":8,"goal":false,"position":[0,0.85,14.691],"field":"field2","submerged":true,"tint":1,"yaw":0}
+{"frame":265,"steps":39,"wet":39,"seen":["pool2"],"air":0,"dropped":0,"offset":0,"coins":10,"goal":false,"position":[0,0.85,20.541],"field":"field2","submerged":true,"tint":1,"yaw":0}
+{"frame":314,"steps":49,"wet":49,"seen":["pool2","pool3"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":12,"goal":false,"position":[-0.8,0.05,28.103],"field":"field3","submerged":true,"tint":1,"yaw":0}
+{"frame":332,"steps":18,"wet":18,"seen":["pool3"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":13,"goal":false,"position":[-0.8,0.05,30.953],"field":"field3","submerged":true,"tint":1,"yaw":0}
+{"frame":360,"steps":12,"wet":12,"seen":["pool3"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":13,"goal":true,"position":[-0.8,0.05,32.853],"field":"field3","submerged":true,"tint":1,"yaw":0}
+{"swim":true,"total":344,"wet":344,"air":0,"dropped":0,"offset":3.510833468576701e-16,"pools":["pool0","pool1","pool2","pool3"]}
+echo ready
+Dispatched file drop to import box
+{"begin":{"name":"The Echo Lock","suit":"ticktock","z":-8,"echo":0,"plateA":true,"plateB":false,"open":false,"goal":false,"coins":0},"second":{"name":"The Echo Lock","suit":"ticktock","z":-1.079166666666648,"echo":0,"plateA":false,"plateB":true,"open":false,"goal":false,"coins":3},"latch":{"name":"The Echo Lock","suit":"ticktock","z":-1.079166666666648,"echo":1,"plateA":true,"plateB":true,"open":true,"goal":false,"coins":3},"finish":{"name":"The Echo Lock","suit":"ticktock","z":10.537500000000025,"echo":1,"plateA":false,"plateB":false,"open":true,"goal":true,"coins":9}}
+paint ready
+{"paintReady":{"grounded":true,"field":"field","granted":true,"gear":"champ_paintball_marker","scheme":"auto","enabled":true,"mode":"play"}}
+{"target":"CANVAS","press":{"mouseTarget":"CANVAS","attack":true,"shots":1}}
+{"shots":1,"paint":true,"normal":[0,2.220446049250313e-16,-0.9999999999999998],"at":[11.965052681791555,5.214137450016719,3.5],"gap":0.029999999999999805,"present":true}
+{"errors":[],"warnings":[],"network":[]}

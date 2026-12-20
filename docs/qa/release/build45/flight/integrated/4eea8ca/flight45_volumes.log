@@ -1,0 +1,14 @@
+{"name":"water quarter-turn","wet":true,"dry":true,"current":0,"motion":0.0440259,"empty":true,"full":true,"ok":true}
+{"name":"water_round quarter-turn","wet":true,"dry":true,"current":0,"motion":0.0440259,"empty":true,"full":true,"ok":true}
+{"name":"water_poly quarter-turn","wet":true,"dry":true,"current":0,"motion":0.0440259,"empty":true,"full":true,"ok":true}
+{"name":"water_blob inside exit","wet":true,"normal":0,"gap":0,"current":0,"motion":0.0483434,"ok":true}
+{"name":"pill inside exit","wet":true,"normal":0.0000104,"gap":0,"current":0,"motion":0.0535171,"ok":true}
+{"name":"water_tube inside exit","wet":true,"normal":0,"gap":0,"current":0,"motion":0.0477815,"ok":true}
+{"name":"current direction","gap":0,"air":false,"ring":0,"ok":true}
+{"name":"bubble_stream direction","gap":0,"air":true,"ring":0,"ok":true}
+{"name":"whirl direction","gap":0,"air":false,"ring":0,"ok":true}
+{"name":"waterfall direction","gap":0,"air":false,"ring":0,"ok":true}
+{"name":"drifting with a spinning pool","swim":240,"wet":240,"lateral":9e-7,"misaligned":0,"ok":true}
+{"name":"sideways vent and direct mover","column":2.9941406,"current":0,"air":true,"ok":true}
+{"name":"solid control","water":false,"ok":true}
+{"cases":13,"failed":[],"errors":0}

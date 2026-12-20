@@ -1,0 +1,22 @@
+{"name":"down 60Hz ×0.2","first":6.6326389,"peak":8.9995808,"late":8.9980062,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"down 60Hz ×0.7","first":6.6326389,"peak":8.9995808,"late":8.9980062,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"down 60Hz ×1","first":6.6326389,"peak":8.9995808,"late":8.9980062,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"down 60Hz ×1.1","first":6.6326389,"peak":8.9995808,"late":8.9980062,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"down 60Hz ×1.5","first":6.6326389,"peak":8.9995808,"late":8.9980062,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"late drop down at 0","lift":6.94875,"speed":8.25,"ok":true}
+{"name":"late drop down at 1.5","lift":0,"speed":0,"ok":true}
+{"name":"right 30Hz ×0.2","first":6.6326389,"peak":8.9995808,"late":8.9981369,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"right 30Hz ×0.7","first":6.6326389,"peak":8.9995808,"late":8.9981369,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"right 30Hz ×1","first":6.6326389,"peak":8.9995808,"late":8.9981369,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"right 30Hz ×1.1","first":6.6326389,"peak":8.9995808,"late":8.9981369,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"right 30Hz ×1.5","first":6.6326389,"peak":8.9995808,"late":8.9981369,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"late drop right at 0","lift":6.94875,"speed":8.25,"ok":true}
+{"name":"late drop right at 1.5","lift":0,"speed":0,"ok":true}
+{"name":"front 120Hz ×0.2","first":6.6326389,"peak":8.9995808,"late":8.9979374,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"front 120Hz ×0.7","first":6.7233333,"peak":8.999594,"late":8.9980023,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"front 120Hz ×1","first":6.6326389,"peak":8.9995808,"late":8.9979374,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"front 120Hz ×1.1","first":6.7233333,"peak":8.999594,"late":8.9980023,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"front 120Hz ×1.5","first":6.6326389,"peak":8.9995808,"late":8.9979374,"lateral":0,"overlap":1,"gone":true,"ok":true}
+{"name":"late drop front at 0","lift":6.94875,"speed":8.25,"ok":true}
+{"name":"late drop front at 1.5","lift":0,"speed":0,"ok":true}
+{"cases":21,"failed":[],"errors":0}

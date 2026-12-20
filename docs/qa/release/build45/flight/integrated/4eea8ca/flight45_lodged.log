@@ -1,0 +1,13 @@
+{"name":"arrow down","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"sticky down","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"grow down","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"arrow right","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"sticky right","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"grow right","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"arrow up","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"sticky up","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"grow up","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"arrow back","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"sticky back","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"name":"grow back","count":95,"contact":0,"offset":0,"angle":0,"clearance":0,"query":0,"ok":true}
+{"cases":12,"failed":[],"errors":0}

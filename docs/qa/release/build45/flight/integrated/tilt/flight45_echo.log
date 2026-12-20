@@ -1,0 +1,16 @@
+Overlay a6043a2 + e4c2955..moving pose and twin candidate node dev/qa/flight45/echo.mjs
+{"name":"right down path","source":0.0000068,"dest":0,"count":1,"flight":1.8833333,"vacant":true,"pressed":false,"item":false,"released":true,"gone":true,"ok":true}
+{"name":"right down ride","source":0.0000068,"gap":0,"standing":true,"count":1,"ok":true}
+{"name":"down right path","source":0,"dest":0.0000068,"count":1,"flight":1.8833333,"vacant":true,"pressed":false,"item":false,"released":true,"gone":true,"ok":true}
+{"name":"down right ride","source":0,"gap":0,"standing":true,"count":1,"ok":true}
+{"name":"up front path","source":0,"dest":0.0000068,"count":1,"flight":1.8833333,"vacant":true,"pressed":false,"item":false,"released":true,"gone":true,"ok":true}
+{"name":"up front ride","source":0,"gap":0,"standing":true,"count":1,"ok":true}
+{"name":"front up path","source":0.0000068,"dest":0,"count":1,"flight":1.8833333,"vacant":true,"pressed":false,"item":false,"released":true,"gone":true,"ok":true}
+{"name":"front up ride","source":0.0000068,"gap":0,"standing":true,"count":1,"ok":true}
+{"name":"echo plate anything","source":0,"dest":0.0000068,"count":1,"flight":1.8833333,"vacant":true,"pressed":true,"item":false,"released":true,"gone":true,"ok":true}
+{"name":"echo plate player","source":0,"dest":0.0000068,"count":1,"flight":1.8833333,"vacant":true,"pressed":false,"item":false,"released":true,"gone":true,"ok":true}
+{"name":"echo plate enemies","source":0,"dest":0.0000068,"count":1,"flight":1.8833333,"vacant":true,"pressed":false,"item":false,"released":true,"gone":true,"ok":true}
+{"name":"echo plate items","source":0,"dest":0.0000068,"count":1,"flight":1.8833333,"vacant":true,"pressed":false,"item":false,"released":true,"gone":true,"ok":true}
+{"name":"twin plate anything","gap":0,"pressed":true,"released":true,"ok":true}
+{"name":"twin plate player","gap":0,"pressed":false,"released":true,"ok":true}
+{"cases":14,"failed":[],"errors":0}

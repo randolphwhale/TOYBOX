@@ -764,7 +764,23 @@ export class World {
   _update(dt) {
     if (!(dt > 0)) dt = 0;
     dt = Math.min(dt, MAX_DT);
-    try { this.input.poll(dt); } catch (e) { console.error(e); }
+    try {
+      this.input.poll(dt);
+      this._pollFailed = false;
+    } catch (e) {
+      // A failed device read cannot authorize repeating the previous
+      // movement or action for another frame. Permit a fresh press as
+      // soon as polling recovers. Report once for each run of failures.
+      if (!this._pollFailed) console.error('[input] poll failed', e);
+      this._pollFailed = true;
+      const inp = this.input;
+      if (inp.resetForSpawn) inp.resetForSpawn('input error');
+      else {
+        inp.clearEdges?.();
+        if (inp.move) inp.move.x = inp.move.z = 0;
+        if (inp.moveTap) inp.moveTap.x = inp.moveTap.z = 0;
+      }
+    }
     // Physics consumes edges on its first substep. Keep the camera's edges
     // for the single render update, even on frames with zero or many steps.
     const controls = this.input;

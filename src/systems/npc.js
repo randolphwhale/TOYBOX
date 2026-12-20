@@ -487,15 +487,19 @@ function createHub(ctx) {
       const inp = ctx.input; const p = ctx.player;
       if (H.panel) {
         const owner = H.panel.owner;
-        if ((owner && owner.alive === false) || !p || p.dead || (owner?.pos && p.pos.distanceTo(owner.pos) > 9)) { H.closePanel(); return; }
+        // A large readable sign can legitimately open beyond the usual 9 m.
+        const reach = owner?.isSign ? Math.max(9, (owner.talkRange || 0) + .5) : 9;
+        if (owner?.alive === false || (owner?.isSign && owner.inactive) || !p || p.dead ||
+            (owner?.pos && p.pos.distanceTo(owner.pos) > reach)) { H.closePanel(); return; }
         const k = substepKeys(inp);
         lockInput(inp);
-        // frame the conversation: hero turns to the speaker, camera swings to a three-quarter view
+        // Signs use their own view of the writing. The conversation angle
+        // still belongs to speaking characters and stalls.
         if (owner?.pos && p?.pos) {
           const to=intoBody(ctx,p,_v.subVectors(owner.pos,p.pos));
           const fy = Math.atan2(to.x,to.z);
-          p.yaw += clampA(wrapA(fy - p.yaw), 8 * dt);
-          const cam = ctx.camera; if (cam && Number.isFinite(cam.yaw)) cam.yaw += clampA(wrapA(fy + (H.panel.kind === 'shop' ? 0.2 : 0.6) - cam.yaw), 3 * dt);
+          if (!owner.isSign || to.x * to.x + to.z * to.z > .0001) p.yaw += clampA(wrapA(fy - p.yaw), 8 * dt);
+          const cam = ctx.camera; if (!owner.isSign && cam && Number.isFinite(cam.yaw)) cam.yaw += clampA(wrapA(fy + (H.panel.kind === 'shop' ? 0.2 : 0.6) - cam.yaw), 3 * dt);
         }
         try { H.panel.step?.(dt, k); } catch (e) { console.error('[npc panel]', e); H.closePanel(); }
         return;

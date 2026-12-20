@@ -1,0 +1,49 @@
+{"name":"ticktock down down plain","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock right down cross","ghost":0,"angle":0,"line":4e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock down right cross","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock up front cross","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock front right cross","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0702778,"fit":true,"active":true,"ok":true}
+{"name":"ticktock right down turn","ghost":0,"angle":0,"line":4e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0704095,"fit":true,"active":true,"ok":true}
+{"name":"ticktock down right turn","ghost":0,"angle":0,"line":1e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0704095,"fit":true,"active":true,"ok":true}
+{"name":"ticktock right front blocked","ghost":0,"angle":0,"line":4e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":false,"ok":true}
+{"name":"ticktock right front checkpoint","ghost":0,"angle":0,"line":4e-7,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":false,"ok":true}
+{"name":"dune_hourglass down down plain","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass right down cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass down right cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass up front cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass front right cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass right down turn","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass down right turn","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass right front blocked","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":false}
+{"name":"cb_rewind_mark down down plain","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark right down cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark down right cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark up front cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark front right cross","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark right down turn","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark down right turn","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark right front blocked","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":false,"ok":true}
+{"cases":25,"failed":["dune_hourglass right front blocked"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'dune_hourglass right front blocked'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/rewind.mjs:93:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'dune_hourglass right front blocked' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
