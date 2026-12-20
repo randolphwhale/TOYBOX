@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { surface } from '../collision/shapes.js';
 import { sweepGeo, pathChain, cylChain, quarterDiscBoxes } from '../gfx/curvekit.js';
+import { sectionBudget } from '../terrain/sectionDetail.js';
 import { numProp, segmentsFor } from '../terrain/index.js';
 import { P, scaleOf } from '../gfx/partkit.js';
 
@@ -199,7 +200,7 @@ const curves = [
     props: { bumps: numProp('Bumps', 2, [1, 12], [1, 64], 1, 'Number of humps along the road'), style: styleProp('grass') },
     buildMesh: (part, kit) => {
       const k = Math.round(P(part).bumps ?? 2); const top = (z) => 0.6 + 0.45 * (1 - Math.cos(Math.PI * 2 * k * (z / 8 + 0.5)));
-      return sweptMesh(kit, (t, s) => { const z = (t - 0.5) * 8; return [s, top(z), z, 0]; }, Math.max(16, Math.min(2048, Math.round(16 * k * Math.sqrt(scaleOf(part)[2])))), 2, P(part).style ?? 'grass', { scale: scaleOf(part) });
+      return sweptMesh(kit, (t, s) => { const z = (t - 0.5) * 8; return [s, top(z), z, 0]; }, Math.max(16, 8*k, Math.min(2048, Math.floor((sectionBudget(part)-4)/12), Math.round(16 * k * Math.sqrt(scaleOf(part)[2])))), 1, P(part).style ?? 'grass', { scale: scaleOf(part) });
     },
     colliders: (part) => { const k = Math.round(P(part).bumps ?? 2); return [surface(2, 1.5, 8, (u, v) => (0.6 + 0.45 * (1 - Math.cos(Math.PI * 2 * k * ((v + 1) / 2)))) / 1.5)]; },
   },
