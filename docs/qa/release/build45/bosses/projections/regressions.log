@@ -1,0 +1,76 @@
+### grips
+Oriented grips 45 passed 0 failed
+### rimHands40
+Rim contact 19 passed 0 failed
+### query
+{"direction":"down","checks":18,"signals":3,"drift":0,"ok":true}
+{"direction":"up","checks":18,"signals":3,"drift":0,"ok":true}
+{"direction":"front","checks":18,"signals":3,"drift":3.5318969970887792e-15,"ok":true}
+{"direction":"back","checks":18,"signals":3,"drift":3.5318969970887792e-15,"ok":true}
+{"direction":"left","checks":18,"signals":3,"drift":3.5318969970887792e-15,"ok":true}
+{"direction":"right","checks":18,"signals":3,"drift":3.5318969970887792e-15,"ok":true}
+
+### held
+{"localGravity":false,"returnHome":false,"blasts":[1.3506446028928519e-15],"released":true,"offset":1.404333387430686e-15,"air":0,"ok":true}
+{"localGravity":false,"returnHome":true,"blasts":[0],"released":true,"offset":1.4043333874306833e-15,"air":0,"ok":true}
+{"localGravity":true,"returnHome":false,"blasts":[1.3506446028928519e-15],"released":true,"offset":1.404333387430686e-15,"air":0,"ok":true}
+{"localGravity":true,"returnHome":true,"blasts":[0],"released":true,"offset":1.4043333874306833e-15,"air":0,"ok":true}
+
+### carry
+{"key":"shell","motion":"slide","hz":60,"ok":true,"air":0,"lost":0,"travel":14,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"shell","motion":"yaw","hz":60,"ok":true,"air":0,"lost":0,"travel":11.327,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"shell","motion":"roll","hz":60,"ok":true,"air":0,"lost":0,"travel":51.141,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"shell","motion":"bank","hz":60,"ok":true,"air":0,"lost":0,"travel":50.363,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"shell","motion":"diagonal","hz":60,"ok":true,"air":0,"lost":0,"travel":31.113,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"rounded","motion":"roll","hz":60,"ok":true,"air":0,"lost":0,"travel":51.141,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"rounded","motion":"diagonal","hz":60,"ok":true,"air":0,"lost":0,"travel":31.113,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"ribbon","motion":"roll","hz":60,"ok":true,"air":0,"lost":0,"travel":25.132,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"ring","motion":"yaw","hz":60,"ok":true,"air":0,"lost":0,"travel":73.512,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"ring","motion":"bank","hz":60,"ok":true,"air":0,"lost":0,"travel":68.839,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"globe","motion":"roll","hz":60,"ok":true,"air":0,"lost":0,"travel":62.831,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"rock","motion":"bank","hz":60,"ok":true,"air":0,"lost":0,"travel":26.841,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"half","motion":"diagonal","hz":60,"ok":true,"air":0,"lost":0,"travel":9.075,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"left","motion":"roll","hz":60,"ok":true,"air":0,"lost":0,"travel":22.619,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0.000108,"tiltDeg":0.003425,"rootMesh":0.000012,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"right","motion":"diagonal","hz":60,"ok":true,"air":0,"lost":0,"travel":8.801,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0.000177,"tiltDeg":0.00676,"rootMesh":0.00002,"headingDeg":0.000001},"frames":361,"mesh":61,"misses":0,"firstLost":null}
+{"key":"shell","motion":"bank","hz":20,"ok":true,"air":0,"lost":0,"travel":50.358,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0},"frames":121,"mesh":61,"misses":0,"firstLost":null}
+{"key":"rounded","motion":"diagonal","hz":30,"ok":true,"air":0,"lost":0,"travel":31.112,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":181,"mesh":61,"misses":0,"firstLost":null}
+{"key":"ring","motion":"bank","hz":120,"ok":true,"air":0,"lost":0,"travel":68.84,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0},"frames":721,"mesh":61,"misses":0,"firstLost":null}
+{"key":"globe","motion":"roll","hz":30,"ok":true,"air":0,"lost":0,"travel":62.829,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0,"tiltDeg":0,"rootMesh":0,"headingDeg":0.000001},"frames":181,"mesh":61,"misses":0,"firstLost":null}
+{"key":"right","motion":"bank","hz":20,"ok":true,"air":0,"lost":0,"travel":20.742,"peak":{"rootUp":0,"rootSide":0,"anchorDrift":0.000156,"tiltDeg":0.005959,"rootMesh":0.000018,"headingDeg":0},"frames":121,"mesh":61,"misses":0,"firstLost":null}
+
+### ride40
+124 cases, 0 failures
+### walls
+{"type":"gloom_headless_coachman","shape":"flat","wall":false,"at":515,"frame":574,"travel":13,"states":["idle","throw","windup","charge"],"end":"charge","wallTouch":false,"issues":[]}
+{"type":"gloom_headless_coachman","shape":"flat","wall":true,"at":515,"frame":553,"travel":8.2,"states":["idle","throw","windup","charge"],"end":"dazed","wallTouch":true,"first":{"frame":553,"travel":8.2,"source":"wall"},"issues":[]}
+{"type":"gloom_headless_coachman","shape":"moon","wall":false,"at":515,"frame":574,"travel":13,"states":["idle","throw","windup","charge"],"end":"charge","wallTouch":false,"issues":[]}
+{"type":"gloom_headless_coachman","shape":"moon","wall":true,"at":515,"frame":553,"travel":8.252,"states":["idle","throw","windup","charge"],"end":"dazed","wallTouch":true,"first":{"frame":553,"travel":8.252,"source":"wall"},"issues":[]}
+{"type":"gloom_headless_coachman","shape":"column","wall":false,"at":515,"frame":574,"travel":13,"states":["idle","throw","windup","charge"],"end":"charge","wallTouch":false,"issues":[]}
+{"type":"gloom_headless_coachman","shape":"column","wall":true,"at":515,"frame":553,"travel":8.252,"states":["idle","throw","windup","charge"],"end":"dazed","wallTouch":true,"first":{"frame":553,"travel":8.252,"source":"wall"},"issues":[]}
+{"type":"boss_core","shape":"flat","wall":false,"at":169,"frame":214,"travel":9.75,"states":["intro"],"end":"intro","wallTouch":false,"issues":[]}
+{"type":"boss_core","shape":"flat","wall":true,"at":169,"frame":183,"travel":3.02,"states":["intro"],"end":"intro","wallTouch":true,"first":{"frame":183,"travel":3.02,"source":"wall"},"issues":[]}
+{"type":"boss_core","shape":"moon","wall":false,"at":169,"frame":218,"travel":9.75,"states":["intro"],"end":"intro","wallTouch":false,"issues":[]}
+{"type":"boss_core","shape":"moon","wall":true,"at":169,"frame":187,"travel":3.04,"states":["intro"],"end":"intro","wallTouch":true,"first":{"frame":187,"travel":3.04,"source":"wall"},"issues":[]}
+{"type":"boss_core","shape":"column","wall":false,"at":169,"frame":218,"travel":9.75,"states":["intro"],"end":"intro","wallTouch":false,"issues":[]}
+{"type":"boss_core","shape":"column","wall":true,"at":169,"frame":187,"travel":3.04,"states":["intro"],"end":"intro","wallTouch":true,"first":{"frame":187,"travel":3.04,"source":"wall"},"issues":[]}
+{"type":"enemy_walker","shape":"flat","wall":false,"at":0,"frame":166,"travel":8.35,"states":["patrol"],"end":"patrol","wallTouch":false,"issues":[]}
+{"type":"enemy_walker","shape":"flat","wall":true,"at":0,"frame":45,"travel":2.25,"states":["patrol"],"end":"patrol","wallTouch":true,"first":{"frame":45,"travel":2.25,"source":"wall"},"issues":[]}
+{"type":"enemy_walker","shape":"moon","wall":false,"at":0,"frame":166,"travel":8.35,"states":["patrol"],"end":"patrol","wallTouch":false,"issues":[]}
+{"type":"enemy_walker","shape":"moon","wall":true,"at":0,"frame":42,"travel":2.13,"states":["patrol"],"end":"patrol","wallTouch":true,"first":{"frame":42,"travel":2.13,"source":"wall"},"issues":[]}
+{"type":"enemy_walker","shape":"column","wall":false,"at":0,"frame":166,"travel":8.35,"states":["patrol"],"end":"patrol","wallTouch":false,"issues":[]}
+{"type":"enemy_walker","shape":"column","wall":true,"at":0,"frame":42,"travel":2.131,"states":["patrol"],"end":"patrol","wallTouch":true,"first":{"frame":42,"travel":2.131,"source":"wall"},"issues":[]}
+{"type":"fern_grumblejaw","shape":"flat","wall":false,"at":278,"frame":337,"travel":13,"states":["sleep","roar","stalk","aim","charge"],"end":"charge","wallTouch":false,"issues":[]}
+{"type":"fern_grumblejaw","shape":"flat","wall":true,"at":278,"frame":306,"travel":6.112,"states":["sleep","roar","stalk","aim","charge"],"end":"charge","wallTouch":true,"first":{"frame":306,"travel":6.112,"source":"wall"},"issues":[]}
+{"type":"fern_grumblejaw","shape":"moon","wall":false,"at":278,"frame":338,"travel":13.217,"states":["sleep","roar","stalk","aim","charge"],"end":"charge","wallTouch":false,"issues":[]}
+{"type":"fern_grumblejaw","shape":"moon","wall":true,"at":278,"frame":305,"travel":5.88,"states":["sleep","roar","stalk","aim","charge"],"end":"charge","wallTouch":true,"first":{"frame":305,"travel":5.88,"source":"wall"},"issues":[]}
+{"type":"fern_grumblejaw","shape":"column","wall":false,"at":278,"frame":337,"travel":13,"states":["sleep","roar","stalk","aim","charge"],"end":"charge","wallTouch":false,"issues":[]}
+{"type":"fern_grumblejaw","shape":"column","wall":true,"at":278,"frame":305,"travel":5.844,"states":["sleep","roar","stalk","aim","charge"],"end":"charge","wallTouch":true,"first":{"frame":305,"travel":5.844,"source":"wall"},"issues":[]}
+{"type":"realm_ser_cinder","shape":"flat","wall":false,"at":176,"frame":231,"travel":13.065,"states":["idle","guard","prep","charge"],"end":"recover","wallTouch":false,"issues":[]}
+{"type":"realm_ser_cinder","shape":"flat","wall":true,"at":176,"frame":208,"travel":7.569,"states":["idle","guard","prep","charge"],"end":"stagger","wallTouch":true,"first":{"frame":208,"travel":7.569,"source":"wall"},"issues":[]}
+{"type":"realm_ser_cinder","shape":"moon","wall":false,"at":176,"frame":231,"travel":13.067,"states":["idle","guard","prep","charge"],"end":"charge","wallTouch":false,"issues":[]}
+{"type":"realm_ser_cinder","shape":"moon","wall":true,"at":176,"frame":213,"travel":8.496,"states":["idle","guard","prep","charge"],"end":"stagger","wallTouch":true,"first":{"frame":213,"travel":8.496,"source":"wall"},"issues":[]}
+{"type":"realm_ser_cinder","shape":"column","wall":false,"at":176,"frame":231,"travel":13.067,"states":["idle","guard","prep","charge"],"end":"charge","wallTouch":false,"issues":[]}
+{"type":"realm_ser_cinder","shape":"column","wall":true,"at":176,"frame":213,"travel":8.496,"states":["idle","guard","prep","charge"],"end":"stagger","wallTouch":true,"first":{"frame":213,"travel":8.496,"source":"wall"},"issues":[]}
+{"type":"enemy_walker","shape":"flat","bridge":true,"ground":"bridge","edge":true,"end":5,"travel":4.2,"issues":[]}
+{"type":"enemy_walker","shape":"moon","bridge":true,"ground":"bridge","edge":true,"end":5,"travel":4.336,"issues":[]}
+{"type":"enemy_walker","shape":"column","bridge":true,"ground":"bridge","edge":true,"end":5,"travel":4.336,"issues":[]}

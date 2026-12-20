@@ -48,8 +48,8 @@ function contains(e,p){
  const c=Math.cos(e.yaw),a=Math.sin(e.yaw);
  return y>=-.01&&y<=10*s.y+.01&&Math.abs(c*x-a*z)<=6*s.x+.01&&Math.abs(a*x+c*z)<=6*s.z+.01;
 }
-function project(c,inv){
- const o=c.owner,rot=new Q().setFromAxisAngle(up,o?.yaw||0);
+function project(c,inv,o=c.owner){
+ const rot=new Q().setFromAxisAngle(up,o?.yaw||0);
  if(o?._colTilt)rot.multiply(new Q().fromArray(o._colTilt));
  rot.premultiply(inv);
  const owner={pos:(o?.pos?.clone()||new V()).applyQuaternion(inv),scale:o?.scale,yaw:0,_colTilt:rot.toArray()};
@@ -67,21 +67,50 @@ function project(c,inv){
  }
  return {d,owner};
 }
+const queries=['moveBody','groundAt','raycast','overlapCylinder','sweepSphere','sweepBody','canStand','overlapSphere','volumesAt','volumesNamed','waterAt'];
 class Space{
  constructor(w){
-  this.w=w;this.col=new CollisionWorld();this.entries=new Map();
+  this.w=w;this._col=new CollisionWorld();this.entries=new Map();
   this.col.onMoveBody=b=>w._onMoveBody(b);
-  const api=this.api=Object.create(w.ctx.world);api.collision=this.col;
-  for(const k of ['moveBody','groundAt','raycast','overlapCylinder','sweepSphere','sweepBody','canStand','overlapSphere','volumesAt','volumesNamed','waterAt'])
-    if(this.col[k])api[k]=this.col[k].bind(this.col);
+  const api=this.api=Object.create(w.ctx.world);
+  // A shot spawned inside a fixture may inherit a deferred collision
+  // getter. Define its own grid without reading or assigning the parent.
+  Object.defineProperty(api,'collision',{enumerable:true,configurable:true,writable:true,value:this.col});
+  for(const k of queries)if(this.col[k])api[k]=this.col[k].bind(this.col);
   api.entitiesInRadius=(p,r,filter)=>{
     const list=w.entitiesInRadius(p,r,filter);
     if(this.localize)for(const a of list)if(a.isActor)this.localize(a);
     return list;
   };
  }
- prepare(center,q,orbit,r=32){
-  const inv=this.inv=q.clone().invert(),world=this.w;
+ // An anchored object can animate, follow its mast or dispense a pickup
+ // without querying a single solid. Build its private grid only on a read
+ // through a world method, world.collision or the frame's direct col API.
+ get col(){
+  if(this.pending)this.activate();
+  return this._col;
+ }
+ activate(){
+  const p=this.pending;
+  this.prepare(p.center,p.q,p.orbit,32,p.poses);
+ }
+ defer(center,q,orbit){
+  // Keep the direct bound methods on player, projectile and mover grids.
+  if(!this.lazy){
+   this.lazy=true;
+   Object.defineProperty(this.api,'collision',{enumerable:true,get:()=>this.col});
+   for(const k of queries)if(this._col[k])this.api[k]=(...args)=>this.col[k](...args);
+  }
+  // If a former mover stops using collision, release old proxy owners.
+  if(this.pending&&this.entries.size&&++this.skipped>=120){
+   this._col.clear();this.entries.clear();this.near.length=0;
+   this.patch=this.carry=null;
+  }
+  this.pending={center:center.clone(),q,orbit};
+ }
+ prepare(center,q,orbit,r=32,poses){
+  this.pending=null;this.skipped=0;
+  const inv=this.inv=q.clone().invert(),world=this.w,col=this._col;
   const changed=!this.q||this.q.angleTo(q)>1e-7;this.q=q;
   const near=world.col.query(center.x-r,center.z-r,center.x+r,center.z+r,this.near??=[]);
   const mark=this.mark=(this.mark||0)+1;
@@ -95,16 +124,17 @@ class Space{
    if(member&&c!==orbit.ground&&boundsNear(c,center,1.2))continue;
    const patch=shell?c===orbit.ground:orbit?.field?._surface&&c.owner===orbit.field;
    if(patch&&proxy)continue;
+   const pose=poses?.get(c.owner)||c.owner;
    let a=this.entries.get(c);
-   if(patch||a?.patch||!a||changed||a.desc!==c.desc||a.width!==c.maxX-c.minX||a.depth!==c.maxZ-c.minZ||a.x!==c.cx||a.z!==c.cz||a.y!==c.y0||a.h!==c.h||a.angle!==c.yaw||c.owner?._colTilt){
-    if(a){a.local.owner=null;this.col.remove(a.local)}
+   if(patch||a?.patch||!a||changed||a.desc!==c.desc||a.width!==c.maxX-c.minX||a.depth!==c.maxZ-c.minZ||a.x!==c.cx||a.z!==c.cz||a.y!==c.y0||a.h!==c.h||a.angle!==c.yaw||pose?._colTilt){
+    if(a){a.local.owner=null;col.remove(a.local)}
     let projection;
     if(patch){
      proxy=true;
      const pos=orbit.center.clone().applyQuaternion(inv);pos.y-=orbit.r;
      projection={d:sphere(orbit.r,[0,0,0],c.flags),owner:{pos,yaw:0}};
-    }else projection=project(c,inv);
-    const local=this.col.add(projection.d,projection.owner);
+    }else projection=project(c,inv,pose);
+    const local=col.add(projection.d,projection.owner);
     local.owner=c.owner;local.flags=c.flags;local.original=c;
     // A moving support's previous pose is expressed in world coordinates.
     // Transform the actual contact displacement, including its pivot and tilt.
@@ -134,12 +164,12 @@ class Space{
    }
    const normalY=1-2*(q.x*q.x+q.z*q.z);
    a.local.angVel=c.angVel*normalY;
-   a.local._prev=c._prev||c.angVel?[0,0,0,(c.owner?.yaw||0)-((c.owner?.yaw||0)-(c._prev?.[3]??c.owner?.yaw??0))*normalY]:null;
+   a.local._prev=c._prev||c.angVel?[0,0,0,(pose?.yaw||0)-((pose?.yaw||0)-(c._prev?.[3]??pose?.yaw??0))*normalY]:null;
    // Its heading is already in the transported frame. Do not yaw twice.
    if(this.carry&&sameSurface(this.carry.owner,c.owner))
-    a.local._prev=[0,0,0,c.owner.yaw||0];
+    a.local._prev=[0,0,0,pose.yaw||0];
   }
-  for(const [c,a]of this.entries)if(a.mark!==mark){a.local.owner=null;this.col.remove(a.local);this.entries.delete(c)}
+  for(const [c,a]of this.entries)if(a.mark!==mark){a.local.owner=null;col.remove(a.local);this.entries.delete(c)}
  }
 }
 export class Gravity{
@@ -533,12 +563,18 @@ export class Gravity{
   const f=e?.gravityFrame,w=this.w,p=w.player;
   if(!f||this.inFrame)return fn();
   const {q,inv,space}=f,ctx=w.ctx,api=ctx.world,scale=w.gravityScale,spawn=ctx.spawn;
-  if(space.tick!==ctx.tick){space.prepare(e.pos,q,f.orbit);space.tick=ctx.tick}
+  if(space.tick!==ctx.tick){
+   if(!others&&e!==p&&!e.isProjectile&&!e.behavior&&(!e.body||e.noPhysics||e.surfaceFixture))
+    space.defer(e.pos,q,f.orbit);
+   else space.prepare(e.pos,q,f.orbit);
+   space.tick=ctx.tick;
+  }
   // A projection can be rebuilt every tick. Preserve the identity of the
   // supporting world collider across builds so carry and ledge checks survive.
   const remap=(o,key='groundCollider')=>{
    const old=o?.[key];
    if(!old)return;
+   if(space.pending)space.activate(); // Contacts need the current projection before remapping.
    const source=old.original||old;
    let current=space.entries.get(source)?.local;
    // A ribbon can have dozens of backing colliders. Grid order and seam
@@ -558,7 +594,16 @@ export class Gravity{
   }
   const vectors=new Set();
   const turn=v=>{if(v?.isVector3&&!vectors.has(v)){vectors.add(v);v.applyQuaternion(inv)}};
-  const body=a=>{if(!a)return;turn(a.pos);turn(a.vel);turn(a.body?.vel);turn(a.body?.pos);
+  const body=a=>{
+   if(!a)return;
+   // Collision descriptors reference the live owner. Retain the entry
+   // pose of any solid that will be rotated into the temporary frame.
+   // A late first query must never project that owner's position twice.
+   if(space.pending&&a.colliders?.length&&a.pos&&!vectors.has(a.pos)){
+    const poses=space.pending.poses??=new Map();
+    if(!poses.has(a))poses.set(a,{pos:a.pos.clone(),yaw:a.yaw,_colTilt:a._colTilt?.slice(),scale:a.scale?.clone?.()||a.scale});
+   }
+   turn(a.pos);turn(a.vel);turn(a.body?.vel);turn(a.body?.pos);
    // Damage callbacks can drop loot at home while processing a projectile
    // or a rider's impact in a different local frame.
    if(a.isEnemy||a.isProp)turn(a.home);
