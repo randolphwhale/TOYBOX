@@ -1,0 +1,10 @@
+{"name":"swimming across gravity 30","wet":75,"turn":true,"max":0,"ok":true}
+{"name":"swimming across gravity 60","wet":150,"turn":true,"max":0,"ok":true}
+{"name":"swimming across gravity 120","wet":300,"turn":true,"max":0,"ok":true}
+{"name":"traverse down","walk":4.8875,"credited":4.8875,"ok":true}
+{"name":"traverse front","walk":4.8875,"credited":4.8875,"ok":true}
+{"name":"traverse right","walk":4.8875,"credited":4.8875,"ok":true}
+{"name":"supported and restrained states","errors":[],"active":0.25,"dead":0,"ok":true}
+{"name":"pivot at rest","moved":0,"ok":true}
+{"name":"real fall earns once","max":21,"n":1,"landed":true,"ok":true}
+{"cases":9,"failed":[],"errors":0}
