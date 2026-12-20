@@ -2,7 +2,7 @@
 // editable terrain. Fading never changes the player's collision mask.
 import * as THREE from 'three';
 import { mergeStatic } from '../../gfx/actorBatch.js';
-import { isHouse, HOME_FACES, ROOM_DOOR, buildingPlan, homeStyle } from '../../parts/homePlan.js';
+import { isHouse, HOME_FACES, ROOM_DOOR, buildingPlan, homeStyle, roomDims } from '../../parts/homePlan.js';
 
 const position=new THREE.Vector3();
 const props=e=>e.part.props||{};
@@ -16,7 +16,7 @@ function doorTick(e,ctx){
   let open=0;
   return dt=>{
     const p=ctx.player;
-    const z=isHouse(e.part.type)?2.9:0;
+    const z=isHouse(e.part.type)?roomDims(e.part).D/2-.1:0;
     const dx=(p?.pos.x||0)-e.pos.x, dz=(p?.pos.z||0)-e.pos.z, dy=(p?.pos.y||0)-e.pos.y;
     const c=Math.cos(e.yaw),s=Math.sin(e.yaw);
     const x=(dx*c-dz*s)/e.scale.x,d=(dx*s+dz*c)/e.scale.z-z;
@@ -34,14 +34,21 @@ export function structureMesh(part,ctx){
   if(!H||ctx.settings?.noBatch||part.props?.$look)return;
   const cache=H._shells||=new Map();
   const p=part.props||{};
-  const key=JSON.stringify([part.type,p.style,p.exterior,p.trim,p.doorLeaf,p.span,p.shutters,
+  const key=JSON.stringify([part.type,p.style,p.exterior,p.trim,p.doorLeaf,p.span,p.shutters,p.w,p.h,p.d,p.glazing,
     p.wall,p.floor,...HOME_FACES.map(s=>p['wall_'+s]),p.inside,p.$modular,p.$homeSide,p.treadCount,p.reverseSteps,p.railCount,part.scale]);
   const template=cache.get(key);
   if(template)return template.clone();
   if(cache.size>=128)return;
   const root=ctx.registry?.getDef?.(part.type)?.buildMesh?.(part,ctx.kit);
   if(!root)return;
-  root.traverse(o=>{if(o.geometry)o.geometry.userData.shared=true;});
+  // Only a shape created for this world's prototypes belongs to us.
+  // A model can include externally cached meshes or reuse a geometry.
+  const shapes=H._shellShapes||=new Set();
+  root.traverse(o=>{
+    if(!o.geometry||o.geometry.userData.shared||o.userData?.sharedGeo)return;
+    shapes.add(o.geometry);
+    o.geometry.userData.shared=true;
+  });
   cache.set(key,root.clone());
   return root;
 }
@@ -172,7 +179,7 @@ function openings(z,members){
   if(!isHouse(z.ent.part.type)){
     if(z.door!=='none')entries.push({side:z.door,at:0,half:ROOM_DOOR/2,y:.2});
   }else if(!p.$modular){
-    for(const m of buildingPlan(homeStyle(z.ent.part))){
+    for(const m of buildingPlan(homeStyle(z.ent.part),roomDims(z.ent.part))){
       if(m.id==='door'&&p.doorLeaf==='facade')continue;
       add(m.id,m.side,m.x,m.y,m.z,1,1,p.doorLeaf==='swing');
     }
@@ -297,6 +304,6 @@ export function attachStructures(H,D){
     };
   }
   return {add,refresh,dispose(){batches?.dispose();for(const v of views.values())reset(v);views.clear();
-    for(const o of H._shells?.values()||[])o.traverse(m=>m.geometry?.dispose());
-    H._shells?.clear();}};
+    for(const geometry of H._shellShapes||[])geometry.dispose();
+    H._shellShapes?.clear();H._shells?.clear();}};
 }
