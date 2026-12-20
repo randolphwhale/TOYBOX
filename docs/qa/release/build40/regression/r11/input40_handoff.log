@@ -1,0 +1,34 @@
+ok background document that never reported focus {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok focus method unavailable {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok uninterrupted long hold without repeat {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok hold forward across jump with no later repeats {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok diagonal and jump without later repeats {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok partial up by character after jump {"keys":[],"move":{"x":0,"z":0}}
+ok partial up with Unidentified and changed case {"keys":[],"move":{"x":0,"z":0}}
+ok partial up by legacy keyCode {"keys":[],"move":{"x":0,"z":0}}
+ok partial up by legacy which on a different layout {"keys":[],"move":{"x":0,"z":0}}
+ok partial up by original character on a different layout {"keys":["KeyZ"],"move":{"x":0,"z":0}}
+ok position distinguishes two keys with the same character {"keys":["Enter"],"move":{"x":0,"z":0}}
+ok unknown location with two candidates stays ambiguous {"keys":["Enter","NumpadEnter"],"move":{"x":0,"z":0}}
+ok conflicting legacy and character do not guess {"keys":["KeyW","KeyD"],"move":{"x":0.7071067811865475,"z":0.7071067811865475}}
+ok release at a different position does not guess {"keys":["Enter"],"move":{"x":0,"z":0}}
+ok unknown IME release has no matching identity {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok canonical physical code always wins {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok partial release reaches menu and live input subscribers {"keys":[],"move":{"x":0,"z":0}}
+ok blur clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok freeze clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok pagehide clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok focus without blur clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok focus lost without blur clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok hidden without event clears keyboard, pending tap and mouse {"keys":["KeyW"],"move":{"x":0,"z":1}}
+ok retry drops pending replay frame {"keys":[],"move":{"x":0,"z":0}}
+ok blur drops pending replay frame {"keys":[],"move":{"x":0,"z":0}}
+ok disabled drops pending replay frame {"keys":[],"move":{"x":0,"z":0}}
+ok modal drops pending replay frame {"keys":[],"move":{"x":0,"z":0}}
+ok single replay frame ends at the next poll {"keys":[],"move":{"x":0,"z":0}}
+ok Kickabout Canal ordinary keyup last second 0.000 m {"keys":[],"move":{"x":0,"z":0}}
+ok Kickabout Canal partial character keyup last second 0.000 m {"keys":[],"move":{"x":0,"z":0}}
+ok Kickabout Canal focus lost without blur last second 0.000 m {"keys":[],"move":{"x":0,"z":0}}
+ok Kickabout Canal hold across jump last second 6.672 m {"keys":["KeyW"],"move":{"x":0,"z":1}}
+
+[input40_handoff] PASS: 32/32 handoff scenarios

@@ -1,0 +1,8 @@
+PASS Replay click and automatic recapture share one native request
+PASS refused capture yields completely to the next menu then restores
+PASS a live panel switching from play to cursor also takes ownership
+PASS late denial cannot put a resume screen over a finished level
+PASS a late native grant while reading is released intentionally
+PASS a genuine unexpected unlock still pauses once
+PASS two-hand play has no forced recapture after changing in a panel
+Lock lifecycle 7 passed, 0 failed

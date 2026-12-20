@@ -1,0 +1,18 @@
+Draw, clone, picks across 64/1/64 4096 1824 49152 [ 2.016, 2.008, 2.008, 2.102, 3.992 ]
+Draw, clone, picks forward 1/2/10 640 1680 7680 [ 2.2, 2.66, 3.22, 4.42, 8 ]
+Draw, clone, picks zigzag 4/2/8 768 1680 9216 [ 5.917, 6, 6, 5, 2.167 ]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: overview dropped cells
+    at file:///workspace/Toybox/roll41/toybox/dev/qa/pillars41.mjs:45:2 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

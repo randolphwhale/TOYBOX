@@ -1,0 +1,12 @@
+[qa-lock] sectionBrowser41.mjs: waiting for a heavy-test slot, queue position 8 (2 busy: 158918 polygonFrames41 + music48-light 2026-12-20T01:14:23.542Z | 162495 pet_shelf.mjs 2026-12-20T01:16:59.231Z)
+[qa-lock] sectionBrowser41.mjs: got slot0 after 1522 s
+HeadlessChrome/151.0.7922.34 loaded in editor {"picks":[["startpoint",null,0.2500000054253614],["startpoint",null,0.250003124980469],["shape_stepping_stones",362,3.833855867991193e-14],["shape_stepping_stones",362,4.440892098500626e-15]],"n":768,"selected":["shape_stepping_stones"]}
+play { n: 768, glints: 16, texture: 16 }
+run {"cells":29,"detail":[24,3],"columns":25896,"all":223456,"draws":124,"pos":[0,4.125,17.133],"state":"run","gpu":0,"error":false}
+lip {"cells":21,"detail":[24,3],"columns":19104,"all":214930,"draws":78,"pos":[0,4.125,17.133],"state":"run","gpu":0,"error":false}
+under {"cells":27,"detail":[3,24],"columns":19608,"all":207000,"draws":24,"pos":[0,4.125,17.133],"state":"run","gpu":0,"error":false}
+overview {"cells":64,"detail":[8,12],"columns":25728,"all":307964,"draws":125,"pos":[0,4.125,17.133],"state":"run","gpu":0,"error":false}
+ice {"cells":8,"detail":[3],"columns":672,"all":163780,"draws":98,"pos":[0,4.125,17.133],"state":"run","gpu":0,"error":false}
+walls {"cells":0,"detail":[],"columns":0,"all":164138,"draws":75,"pos":[0,4.125,17.133],"state":"run","gpu":0,"error":false}
+cake {"cells":2,"detail":[3],"columns":168,"all":113188,"draws":66,"pos":[0,4.125,17.133],"state":"run","gpu":0,"error":false}
+PASS editor picks, ice material, live support, top and underside views

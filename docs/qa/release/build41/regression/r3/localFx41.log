@@ -1,0 +1,7 @@
+lava restart, extra trap, different seed true true true
+fire_bar restart, extra trap, different seed true true true
+saw restart, extra trap, different seed true true true
+flame_jet restart, extra trap, different seed true true true
+wind_zone restart, extra trap, different seed true true true
+electric_floor restart, extra trap, different seed true true true
+PASS six independent visual streams, 240 ticks each

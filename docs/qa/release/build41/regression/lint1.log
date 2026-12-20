@@ -1,0 +1,5 @@
+determinism.lint: 147 files, 616 legacy hits (baseline 646)
+  2 file(s) improved: run with --update to lower the baseline
+  NEW src/parts/obstacles.js: 13 -> 15 (lines 90,298,344,450,451,455,457,628,633,638,681,682,684,685,690): use ctx.rng / ctx.time, or mark "// determinism-ok: why"
+  NEW src/play/regionStream.js: 0 -> 3 (lines 56,58,64): use ctx.rng / ctx.time, or mark "// determinism-ok: why"
+FAIL
