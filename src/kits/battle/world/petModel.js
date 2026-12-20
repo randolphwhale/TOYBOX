@@ -166,9 +166,12 @@ export function buildPet(kit, sp, opts = {}) {
   // face
   const eyeS = (headR > 0 ? headR : 0.36 * fat) * (0.29 + R() * 0.065), eyeSp = eyeS * (1.19 + R() * 0.13);
   const style = R(); const ey = new THREE.Group(); ey.position.set(0, headR > 0 ? headR * 0.12 : 0.02, faceZ);
+  // The small, low eyes on the sleepy starter forms still need a
+  // visible white rim around the pupil at pedestal and portrait scale.
+  const eyeHeight=style<.25 ? (clovers.has(sp.id)||sailors.has(sp.id) ? .89 : .55) : 1.1;
   const eyeCol = ty.includes('gloam') || ty.includes('astral') ? GLOW(mix(t1.light, 0xffffff, 0.4)) : M(0xffffff);
   for (const sx of [-1, 1]) {
-    const w = mk(sph(eyeS, 0.85, style < 0.25 ? 0.55 : 1.1, 0.5), eyeCol, sx * eyeSp, 0, 0); ey.add(w);
+    const w = mk(sph(eyeS, 0.85, eyeHeight, 0.5), eyeCol, sx * eyeSp, 0, 0); ey.add(w);
     if (magicians.has(sp.id) || !(ty.includes('gloam') && style > 0.5)) { const p = mk(sph(eyeS * 0.52, 1, style > 0.8 ? 1.5 : 1.1, 0.6), M(0x16142a), sx * eyeSp, -eyeS * 0.05, eyeS * 0.34); ey.add(p); const s = mk(sph(eyeS * 0.15), GLOW(0xffffff), sx * eyeSp + eyeS * 0.14, eyeS * 0.2, eyeS * 0.5); s.castShadow = false; ey.add(s); }
     if (style > 0.8) { const b = mk(box(eyeS * 1.5, eyeS * 0.25, eyeS * 0.2), M(dark), sx * eyeSp, eyeS * 0.85, eyeS * 0.1); b.rotation.z = -sx * 0.35; ey.add(b); }
   }
@@ -356,6 +359,12 @@ function starterDetails(c,id,fat) {
       oval(pot,cream,-.18*r,.46*r,.13*r,.16*r,.15*r,.18*r);
     }
     if(id==='scorchimp'){
+      // Buckle the grimoire to a diagonal satchel strap. Both sides of
+      // the costume then read, even before the player sees its back.
+      const strap=piece(body,tor(.34*fat,.047*fat),0x6a3347,0,body.children[0].position.y,0);
+      strap.scale.set(1.19,.965,1);
+      strap.rotation.set(Math.PI/2,0,.91,'ZXY');
+      piece(strap,oct(.076*fat),sun,.115*fat,.329*fat,0);
       piece(cape,box(.36,.39,.085),0x663737,0,-1.56*r,-1.42*r,.2);
       piece(cape,box(.3,.33,.085),cream,0,-1.45*r,-1.44*r,.2);
       const book=piece(cape,box(.36,.39,.04),0x914636,0,-1.55*r,-1.51*r,.2);
@@ -367,7 +376,17 @@ function starterDetails(c,id,fat) {
     }
   }else{
     const reef=id==='pearlcrab'||id==='reefcrab';
-    const enamel=reef?0x4cb795:0xf26a44,tip=reef?0xd6fff4:0xffbf7a;
+    const enamel=reef?0x4cb795:id==='snapclaw'?0xd63f38:0xf26a44,tip=reef?0xd6fff4:0xffbf7a;
+    if(id==='snapclaw'){
+      // A tied sparring band and one wrapped, heavier claw.
+      const band=piece(head,tor(r*.808,r*.104),0xa92e3f,0,r*.61,0);
+      band.rotation.x=Math.PI/2;
+      for(const side of [-1,1]){
+        const end=oval(head,enamel,-.91*r,.61*r+side*.26*r,-.3*r,.43*r,.13*r,.085*r,-side*.46);
+        end.rotation.y=-.48;
+      }
+      piece(head,oct(.19*r),sun,0,r*.61,r*.845);
+    }
     if(rig.tail){body.remove(rig.tail);rig.tail=null}
     rig.pincers=[];
     for(const s of [-1,1]){
@@ -378,6 +397,11 @@ function starterDetails(c,id,fat) {
       oval(claw,enamel,s*.18,0,.06,.15,.145,.13);
       const left=piece(claw,cone(.093,.228,8),enamel,s*.275,.035,.06,s*.19);
       const right=piece(claw,cone(.085,.2,8),tip,s*.089,.041,.073,-s*.21);
+      if(id==='snapclaw'&&s===1){
+        const cuff=piece(claw,tor(.081,.025),0x263961,s*.05,-.025,0);
+        cuff.rotation.y=Math.PI/2;
+        for(const dx of [-1,1])oval(claw,cream,.158+dx*.036,-.022,.179,.015,.057,.012,-.29);
+      }
       rig.pincers.push({s,claw,left,right});
     }
     // A knotted sailor collar becomes either a kelp garden or a
