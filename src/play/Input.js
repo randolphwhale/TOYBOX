@@ -134,7 +134,7 @@ export class Input {
     this._physical = new Set(); // only keys from the shared tracker, never injected controls or mouse buttons
     this._latch = {}; for (const b of LATCHED) this._latch[b] = { down: false, up: false, t: 0 };
     this._mouse = { dx: 0, dy: 0, rmb: false, travel: 0, travelT: 0 };
-    this._wheel = 0; this._wheelAcc = 0; this._lastPoll = 0; this._lookT = 0; this._skipMove = false;
+    this._wheel = 0; this._wheelAcc = 0; this._lastPoll = 0; this._lookT = 0; this._captureFrames = 0;
     this._kyaw = 0; this._kpitch = 0; this._kheldX = 0; this._kheldY = 0; this._kdirX = 0; this._kdirY = 0;
     this._retryT = 0; this._retryFired = false; this._swapT = -1; this._swapDropped = false;
     this._aimOn = false; this._aimIdle = 0; this._recT = 0; this._famT = 0; this._toasted = false; this._cursorT = 0;
@@ -155,7 +155,13 @@ export class Input {
       if (!e.gamepad || e.gamepad.index === this._stickDevice?.index) this._forgetSticks();
     });
     if (typeof document !== 'undefined') {
-      on(document, 'pointerlockchange', () => { this._skipMove = this.pointerLocked; });
+      on(document, 'pointerlockchange', () => {
+        // Throw away deltas queued for the previous owner. A browser can
+        // report zero motion, then one or more screen-sized recenter jumps.
+        this._mouse.dx = this._mouse.dy = this._mouse.travel = 0;
+        this._sample = null;
+        this._captureFrames = this.pointerLocked ? 2 : 0;
+      });
     }
     on(win, 'mousemove', (e) => this._onMouseMove(e));
     on(win, 'mouseup', (e) => this._onMouseUp(e));
@@ -304,6 +310,7 @@ export class Input {
     if (this._mouse.rmb && !(b & 2)) this._mouse.rmb = false;
   }
   _onMouseMove(e) {
+    if(!this.testPointerLock && (!this.enabled || uiWantsPointer()))return;
     const move=pointerMotion(e);
     if(!move)return;
     if(move.pair){
@@ -311,10 +318,11 @@ export class Input {
       return;
     }
     this._flushMotion();
-    if(this.pointerLocked&&this._skipMove&&!this.testPointerLock){
-      this._skipMove=false;
-      if(!move.candidate&&Math.abs(e.movementX)+Math.abs(e.movementY)>80)return;
-    }
+    // While capture settles a second large warp can follow a zero move.
+    // Keep a candidate absolute sample until its inverse arrives or poll
+    // confirms it as an ordinary turn. A warp has no usable button state.
+    if (!move.candidate && this.pointerLocked && this._captureFrames>0 && !this.testPointerLock &&
+        (Math.abs(e.movementX)>=MOVE_CLAMP || Math.abs(e.movementY)>=MOVE_CLAMP)) return;
     this._syncButtons(e);
     // Only defer a possible absolute sample after an observed warp. If it
     // has no inverse by the next poll, preserve the entire relative move.
@@ -676,6 +684,7 @@ export class Input {
     this.look.dx = mdx + lx; this.look.dy = mdy + ly;
     this.lookActive = manual;
     this._mouse.dx = 0; this._mouse.dy = 0;
+    if (this._captureFrames>0) this._captureFrames--;
     this.zoom = this.enabled ? zoom : 0; this._wheel = 0;
 
     // two hands: hide an idle cursor (the mouse is not used); keys + mouse: pointer lock hides it anyway
