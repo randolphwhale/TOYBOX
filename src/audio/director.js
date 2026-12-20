@@ -1,4 +1,5 @@
 import {createZoneDirector,fadeDuration,boundary} from './zoneDirector.js';
+import {openHomeCabinet} from '../ui/arcade/homeBridge.js';
 import {callScore,rememberCall} from './petCall.js';
 import {sequenceIndex} from './arrangement.js';
 // W3-11 music director: connects a play World to the music engine and the Beat Clock.
@@ -152,6 +153,10 @@ export function attachWorld(ctx) {
     },
     auto() { return music.set('auto'); },
     release(){return music.set('release')},
+    openHomeCabinet(world,options){
+      if(world!==ctx||A.disposed||active!==A)return null;
+      return openHomeCabinet(ctx,options);
+    },
     speaker(id,{gain=1,pan=0,fade=.2}={}){
       if(A.disposed||active!==A)return null;
       const stop=E.startSpeaker(id);

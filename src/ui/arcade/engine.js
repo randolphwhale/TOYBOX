@@ -7,8 +7,10 @@
 //   mode pad.demo is true and games steer themselves.
 // - padFrom(input, mem) converts play/Input.js fields (move, jump, crouch) into a pad (edges from the stick).
 // Nothing touches the DOM at import time; machines created without a document run headless (no canvas).
+import {latency,rememberLatency,boardKey,currentEvent,canView,beginCalibration,updateCalibration,drawCalibration,drawRecords} from './sessions.js';
 import { goals, medals, rank, wallet } from './prizes.js';
 import { sfx } from '../../audio/Sfx.js';
+import {tapInstrument} from '../../audio/musicEngine.js';
 
 export const GW = 160, GH = 144;
 
@@ -82,11 +84,19 @@ export class ArcadeMachine {
     }
     this.mode = 'title'; this.t = 0; this.modeT = 0; this.score = 0; this.best = 0; this.targetHit = false; this.target = opts.target || 0;
     this.s = null; this.seed = (seedN++ * 7919) % 100000; this.demoS = null; this.dirty = true;
-    this.practice = false;
+    this.practice=!!opts.practiceOnly;
+    this.latency=this.games.some(game=>game.id==='beat_tapper')?latency():0;
+    this.entry=null;this.complete=false;
     this.practiceRate = Math.min(.95, Math.max(.4, (+opts.practicePercent || 75) / 100));
     this.api = this._api();
     this._newDemo();
   }
+  set audible(value){
+    if(!value){this.voice?.dispose();this.voice=null}
+    if(value&&!this._audible&&this.games.some(g=>g.id==='beat_tapper'))this.latency=latency();
+    this._audible=!!value;
+  }
+  get audible(){return !!this._audible}
   get game() { return this.games[this.gi] || this.games[0]; }
   _api() {
     const m = this;
@@ -99,7 +109,22 @@ export class ArcadeMachine {
       sfx: (name, pitch = 1, vol = 0.6) => { if (!m._demo && m.audible) { try { sfx.play(name, { pitch, volume: vol }); } catch (e) {} } },
       note: (semi, voice = 'chip', vol = 0.6, dur = 0.18) => { if (!m._demo && m.audible) { try { sfx.note(semi, voice, { volume: vol, dur }); } catch (e) {} } },
       get demo() { return !!m._demo; },
-      get offset() { return m._demo ? 0 : Math.min(.15, Math.max(-.15, (+m.opts.tapOffset || 0) / 1000)); },
+      tap(note){
+        if(m._demo||!m.audible||!m.opts.chart)return;
+        try{
+          m.voice||=tapInstrument();
+          m.voice?.strike(m.opts.chart,note,m.practice?m.practiceRate:1);
+        }catch{} // score and judgement still work with no device
+      },
+      get chart(){return m.opts.chart||null},
+      get offset(){
+        const delay=Math.min(.25,Math.max(-.25,((+m.opts.tapOffset||0)+m.latency)/1000));
+        return m._demo?0:delay*(m.practice?m.practiceRate:1);
+      },
+      complete(){
+        if(m._demo)m._newDemo();
+        else if(m.mode==='play'){m.complete=true;m._over()}
+      },
       resetTune() { r = 72619; },
       get t() { return m.t; },
     };
@@ -113,18 +138,22 @@ export class ArcadeMachine {
     return save?.active ? (save.data.arcadeBest ||= {}) : hs();
   }
   board() {
-    const base = this.game.id;
-    const name = String(this.opts.board || '').trim().slice(0, 40);
-    return base + (this.practice ? '|rehearse:' + this.practiceRate : '') + (name ? '|board:' + name : '');
+    // A tournament can roll into tomorrow while a game is still running.
+    // The title and the next run select a new board. The active run keeps
+    // the board on which the player actually started.
+    return (this.mode==='play'||this.mode==='over')&&this.entry?this.entry:
+      boardKey(this,this.practice,this.practice?'':currentEvent(this.opts));
   }
   _over() {
     this.mode = 'over'; this.modeT = 0;
     const id = this.board(), H = this._scores();
     if (this.score > (H[id] || 0)) { H[id] = this.score; if (this.opts.save?.active) this.opts.save.commit(); else saveHs(); this.newBest = true; } else this.newBest = false;
-    if (this.audible) { try { sfx.play(this.newBest ? 'win' : 'die', { volume: 0.5 }); } catch (e) {} }
+    if (this.audible) { try { sfx.play(this.newBest||this.complete ? 'win' : 'die', { volume: 0.5 }); } catch (e) {} }
     try { if (!this.practice) this.opts.onOver?.(this.score); } catch (e) {}
   }
   start() {
+    this.entry=boardKey(this,this.practice,this.practice?'':currentEvent(this.opts));
+    this.complete=false;
     this.mode = 'play'; this.targetHit = false; this.modeT = 0; this.score = 0;
     try { this.s = this.game.init(this.api); } catch (e) { console.error('[arcade init]', e); this.s = {}; }
     if (this.audible) { try { sfx.play('arcade', { volume: 0.6 }); } catch (e) {} }
@@ -134,8 +163,24 @@ export class ArcadeMachine {
   update(dt, pad) {
     this.t += dt; this.modeT += dt; this.dirty = true;
     const G = this.game;
+    if(this.mode==='calibration'){
+      if(pad)updateCalibration(this,pad);
+      return;
+    }
+    if(this.mode==='records'){
+      if(!pad||this.modeT<.16)return;
+      if(pad.up||pad.down){this.mode='title';this.modeT=0}
+      else if(G.id==='beat_tapper'){
+        if(pad.a)beginCalibration(this);
+        else if(pad.b){this.latency=0;this.durable=rememberLatency(0)}
+      }
+      return;
+    }
+    if(pad&&pad.down&&this.mode==='title'&&this.modeT>.2&&!this.opts.desk&&canView(this)){
+      this.mode='records';this.modeT=0;return;
+    }
     if (pad && !this.opts.desk && this.mode !== 'play' && this.modeT > .2 && (pad.up || (pad.down && this.mode === 'over'))) {
-      if (pad.up) this.practice = !this.practice;
+      if (pad.up&&!this.opts.practiceOnly) this.practice = !this.practice;
       this.mode = 'title'; this.modeT = 0;
       if (this.audible) sfx.play('blip', {pitch:this.practice ? .8 : 1.3});
       return;
@@ -161,15 +206,25 @@ export class ArcadeMachine {
     const G = this.game, A = this.api;
     g.save();
     try {
-      if (this.mode === 'play') { G.draw(this.s, g, A); if (!this.opts.desk) text(g, String(this.score).padStart(5, '0'), 2, 2, '#fff'); if (this.practice) text(g, 'PRACTICE', 80, 2, '#8affd7', 1, 'center'); else if (this.target > 0) text(g, (this.targetHit ? 'GOAL OK ' : 'GOAL ') + this.target, GW / 2, 2, this.targetHit ? '#7dff6a' : '#ffd23f', 1, 'center'); }
+      if(this.mode==='calibration')drawCalibration(this,g);
+      else if(this.mode==='records')drawRecords(this,g);
+      else if (this.mode === 'play') { G.draw(this.s, g, A); if (!this.opts.desk) text(g, String(this.score).padStart(5, '0'), 2, 2, '#fff'); if (this.practice) text(g, 'PRACTICE', 80, 2, '#8affd7', 1, 'center'); else if (this.target > 0) text(g, (this.targetHit ? 'GOAL OK ' : 'GOAL ') + this.target, GW / 2, 2, this.targetHit ? '#7dff6a' : '#ffd23f', 1, 'center'); }
       else {
         this._demo = true; G.draw(this.demoS, g, A); this._demo = false;
         rect(g, 0, 0, GW, GH, 'rgba(10,6,30,0.55)');
         if (this.mode === 'title') {
           const bob = Math.sin(this.t * 3) * 2;
           textO(g, G.title, GW / 2, 34 + bob, G.color || '#ffd23f', 2, 'center');
-          text(g, G.blurb || '', GW / 2, 56, '#d8e4ff', 1, 'center');
-          if (!this.opts.desk) text(g, this.practice ? 'PRACTICE ' + Math.round(this.practiceRate * 100) + '%    UP FOR RANKED' : 'UP FOR PRACTICE', 80, 69, '#94ffe8', 1, 'center');
+          const track=G.id==='beat_tapper'&&this.opts.chart;
+          const subtitle=track?track.name.slice(0,29)+' '+track.bpm+' BPM':
+            G.id==='beat_tapper'&&this.opts.chartError?'CHECK SONG. USING HOUSE TUNE':G.blurb||'';
+          text(g,subtitle,GW/2,55,'#d8e4ff',1,'center');
+          if(canView(this)){
+            const label=G.id==='beat_tapper'?'DOWN FOR RECORDS AND TAP SYNC':'DOWN FOR MEDAL SHELF';
+            text(g,label,80,77,'#ffdda7',1,'center');
+            if(!this.practice&&currentEvent(this.opts))text(g,'TOURNAMENT',80,20,'#8cfce5',1,'center');
+          }
+          if (!this.opts.desk) text(g, this.practice ? 'PRACTICE ' + Math.round(this.practiceRate * 100) + '%'+(this.opts.practiceOnly?'':'    UP FOR RANKED') : 'UP FOR PRACTICE', 80, 66, '#94ffe8', 1, 'center');
           if (Math.floor(this.t * 2.5) % 2 === 0) text(g, 'PRESS JUMP', GW / 2, 84, '#fff', 1, 'center');
           text(g, 'HI ' + this.hiscore(), GW / 2, 100, '#ffd23f', 1, 'center');
           if (this.practice) text(g, 'NO TICKETS OR GOALS', 80, 112, '#94ffe8', 1, 'center');
@@ -180,7 +235,7 @@ export class ArcadeMachine {
           } else if (this.target > 0) text(g, 'GOAL ' + this.target, GW / 2, 110, '#7dff6a', 1, 'center');
           if (this.games.length > 1) text(g, '< ' + (this.gi + 1) + '/' + this.games.length + ' >', GW / 2, 135, '#ff7ab8', 1, 'center');
         } else {
-          textO(g, 'GAME OVER', GW / 2, 36, '#ff5a6a', 2, 'center');
+          textO(g,this.complete?'SONG CLEAR':'GAME OVER',GW/2,36,this.complete?'#91ffdf':'#ff5a6a', 2, 'center');
           text(g, 'SCORE ' + this.score, GW / 2, 62, '#fff', 1, 'center');
           text(g, this.newBest ? 'NEW BEST!' : 'HI ' + this.hiscore(), GW / 2, 74, '#ffd23f', 1, 'center');
           if (this.practice) text(g, 'PRACTICE ONLY', 80, 88, '#94ffe8', 1, 'center');

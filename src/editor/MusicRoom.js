@@ -1,3 +1,5 @@
+import {compileChart,tapNames} from '../audio/tapChart.js';
+import {openHomeCabinet} from '../ui/arcade/home.js';
 import {capturedCall} from '../audio/petCall.js';
 import {musicMap} from './MusicMap.js';
 import {h} from './dom.js';
@@ -86,6 +88,7 @@ export function openMusicRoom(ed,key,initialTab=''){
     try{sessionStorage.removeItem(draftKey)}catch{}
   }
 
+  let rehearsal=null;
   let run=null,sound=null,mapStop=null,pulse=null,roll=null,undo=[],redo=[],copied=[];
   const previousFocus=document.activeElement;
   const root=h('div',{id:'music-room',role:'dialog','aria-modal':'true','aria-label':'Music Room'});
@@ -218,6 +221,7 @@ export function openMusicRoom(ed,key,initialTab=''){
   }
   function close(){
     if(closed)return;
+    rehearsal?.();rehearsal=null;
     closed=true;clearDraft();stop();releaseWorld();
     modal.close();root.remove();
     window.removeEventListener('blur',blur);
@@ -562,7 +566,7 @@ export function openMusicRoom(ed,key,initialTab=''){
           btn('Snap eighths',()=>edit('quantize',240)),btn('Snap sixteenths',()=>edit('quantize',120)),
           btn('Snap triplets',()=>edit('quantize',160))),
         bar(btn('Clear pattern lane',()=>change(()=>l.notes=l.notes.filter(n=>n.pattern!==p),p)),
-          btn('Remove lane',()=>change(()=>{song.tracks.splice(track,1);track=Math.max(0,track-1)}),'',song.tracks.length<2)));
+          btn('Remove lane',()=>change(()=>{if(song.tapLane===l.id)delete song.tapLane;song.tracks.splice(track,1);track=Math.max(0,track-1)}),'',song.tracks.length<2)));
       tip('Edits apply to selected notes or, with no selection, this lane in '+letter(p)+'. Chords and triplets start at the last selected note or cursor. Earlier and Later move by 15 ticks. A beat has 480 ticks. Remove lane affects every pattern.');
     }
     if(tab==='events'){
@@ -621,6 +625,29 @@ export function openMusicRoom(ed,key,initialTab=''){
     }
 
     if(tab==='beats'){
+      sub.append(h('h3',{},'Beat Tapper'),
+        tag('Rhythm lane',select([['','Off'],...song.tracks.map((lane,i)=>[lane.id,
+          (i+1)+' · '+(lane.title||label(lane.voice))])],song.tapLane||'',value=>change(()=>{
+            if(value)song.tapLane=value;else delete song.tapLane;
+          }),'Beat Tapper lane')));
+      if(song.tapLane){
+        try{
+          const chart=compileChart(song);
+          sub.append(bar(h('span',{},chart.notes.length+' taps · '+chart.bpm+' BPM · '+Math.ceil(chart.end)+' s'),
+            btn('Rehearse at 75%',()=>{
+              stop();
+              rehearsal=openHomeCabinet({level:{ext:{songs:{preview:song}}}},
+                {song:'song:preview',practiceOnly:true,practicePercent:75,onClose:()=>{
+                  rehearsal=null;
+                  body.querySelector('[aria-label="Beat Tapper lane"]')?.focus({preventScroll:true});
+                }});
+              if(!rehearsal)notice('Cannot open the cabinet here.');
+            })));
+          tip('First taps · '+chart.notes.slice(0,12).map(n=>tapNames[n.lane]).join(' · '));
+        }catch(e){sub.append(h('p',{class:'watch'},e.message))}
+      }
+      tip('Kick, Snare and Hat map to Left, Jump and Right. Melodic lanes cycle through the three buttons starting from C. A muted lane can still drive a cabinet. Save the song, then select it on a Beat Tapper.');
+      sub.append(h('h3',{},'Course guide'));
       const part=beatPart();
       const choices=beatParts.map((x,i)=>[x.id,(i+1)+' · '+(x.props?.name||ed.registry?.getDef?.(x.type)?.label||x.type.slice(8))]);
       if(!part&&!choices.length)tip('Add Carnival Beat Blocks, Challenge beat blocks, timed spikes or a timed flame to the level.');

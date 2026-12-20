@@ -39,14 +39,17 @@ function footHints() {
 }
 export const arcadeHintText = () => glyphText('{vehicle:up}{vehicle:left}{vehicle:down}{vehicle:right}: joystick, {vehicle:jump}: button, {vehicle:action}: leave', { html: false });
 
-export function openArcade(machine, { title = 'ARCADE', color = '#ff9a2e', target = 0, onBack = null } = {}) {
+export function openArcade(machine, { title = 'ARCADE', color = '#ff9a2e', target = 0, onBack = null, standalone=false } = {}) {
   build(); if (!S.el || !machine?.canvas) return false;
   S.machine = machine;
+  S.el.style.zIndex=standalone?'100002':'';
   S.slot.innerHTML = ''; S.slot.appendChild(machine.canvas);
   S.title.textContent = title; S.el.style.setProperty('--c', color);
   S.goal.textContent = target > 0 ? `GOAL ${target}` : ''; footHints();
   S.el.style.display = 'flex'; requestAnimationFrame(() => S.el?.classList.add('on'));
-  S.modal = openModal('arcade', { pointer: false, block: false, back: () => { if (onBack) onBack(); else closeArcade(machine); }, close: () => closeArcade(machine) });
+  const leave=()=>{if(onBack)onBack();else closeArcade(machine)};
+  S.modal = openModal('arcade', {pointer:standalone,block:standalone,pause:standalone,
+    back:leave,close:standalone?leave:()=>closeArcade(machine)});
   return true;
 }
 export function setArcadeTitle(title, color) { if (!S.el) return; S.title.textContent = title; if (color) S.el.style.setProperty('--c', color); }
