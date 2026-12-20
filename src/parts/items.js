@@ -68,10 +68,11 @@ class HeartEntity extends Collectible {
 
 class GoalStarEntity extends Collectible {
   constructor(part, ctx) { super(part, ctx, { spinRate: 1.6, bobAmp: 0.15, radius: 0.9, centerY: 1.0 }); this.ringT = 0; }
+  _lightPoint() { return toWorld(this, 0, this.centerY + (this.spinNode.position.y - this.baseY), 0); }
   update(dt, ctx) {
     super.update(dt, ctx);
     if(this.hideLocked){this.halo??=this.object3D.getObjectByName('goalHalo');if(this.halo)this.halo.visible=this.spinNode.visible;}
-    if (!this.collected && this.spinNode.visible) { this.ringT += dt; if (this.ringT > 0.5) { this.ringT = 0; burst(ctx, 'sparkle', toWorld(this, 0, 1, 0), { count: 2, speed: 0.6 }); } }
+    if (!this.collected && this.spinNode.visible) { this.ringT += dt; if (this.ringT > 0.5) { this.ringT = 0; burst(ctx, 'sparkle', this._lightPoint(), { count: 2, speed: 0.6, frame: this._pickupPose?.rotation }); } }
   }
   // R2: while level goals are unfinished the star stays put (GameState.win() refuses and toasts "Finish the goals first",
   // itself on a 2 s cooldown); we only re-ask every 0.6 s while the hero stands in it, with a soft 'nope' blip.
@@ -82,13 +83,13 @@ class GoalStarEntity extends Collectible {
       const now = ctx.time ?? 0;
       if (this._gateT != null && now < this._gateT) return;
       let ok = true; try { ok = g.win() !== false || !!g.finished; } catch (e) { console.error(e); }
-      if (!ok) { this._gateT = now + 0.6; if (!(this._blipT > now)) { this._blipT = now + 2; sound(ctx, 'empty', { pos: toWorld(this, 0, 1, 0), volume: 0.5 }); } return; }
+      if (!ok) { this._gateT = now + 0.6; if (!(this._blipT > now)) { this._blipT = now + 2; sound(ctx, 'empty', { pos: this._lightPoint(), volume: 0.5 }); } return; }
     }
     super.collect(ctx);
   }
   onCollect(ctx) {
-    const p = toWorld(this, 0, 1, 0);
-    sound(ctx, 'star', { pos: p }); burst(ctx, 'star', p, { count: 10 }); burst(ctx, 'confetti', p, { count: 40 }); burst(ctx, 'ring', p, { color: 0xffd23f, size: 2 });
+    const p = this._lightPoint(), frame = this._pickupPose?.rotation;
+    sound(ctx, 'star', { pos: p }); burst(ctx, 'star', p, { count: 10, frame }); burst(ctx, 'confetti', p, { count: 40, frame }); burst(ctx, 'ring', p, { color: 0xffd23f, size: 2, frame });
   }
   afterCollect(dt) { this.ct += dt; const n = this.spinNode; n.rotation.y += dt * 14; n.position.y += dt * 2; if (this.ct > 0.6) n.scale.multiplyScalar(Math.max(0, 1 - dt * 8)); if (this.ct > 1.0) this.gone(); }
 }

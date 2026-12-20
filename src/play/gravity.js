@@ -173,7 +173,7 @@ export class Gravity{
   const place=e=>{
    // Spawn assigns a launch velocity after construction. A flying or
    // popping reward still follows its own simulated trajectory.
-   if(!e.isCollectible||e.vel||e.pop||!(e.part?.type==='heart'||e.def?.weaponId||e.def?.spellId))return;
+   if(!e.isCollectible||e.vel||e.pop||!(e.part?.type==='heart'||e.part?.type==='goal_star'||e.def?.weaponId||e.def?.spellId))return;
    e._gravityPickup=true;
    this.placePickup(e);
    if(e._pickupPose){w._place(e);w.ctx.world._refreshOwner(e)}
@@ -853,7 +853,11 @@ export class Gravity{
    this.select(e,true,{keepFeet:placed});
   }else if(e._gravityPickup&&!e.vel&&!e.pop){
    this.placePickup(e);return e.update(dt,ctx);
-  }else if(e.isCollectible&&(e.vel||e.pop||e.gravityFrame)||['goal_star','watch_relay','watch_supplies'].includes(e.part?.type)){
+  }else if(e.part?.type==='watch_relay'||e.part?.type==='watch_supplies'){
+   // These two range fixtures are bolted to their authored feet. Keeping
+   // their former centre would bury the whole relay on an inverted floor.
+   this.select(e,false,{keepFeet:true});
+  }else if(e.isCollectible&&(e.vel||e.pop||e.gravityFrame)||e.part?.type==='goal_star'){
    if(e._pickupPose){e._pickupPose=null;e._colTilt=null}
    e._gravityPickup=false;
    this.select(e);
