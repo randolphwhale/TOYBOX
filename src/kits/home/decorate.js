@@ -13,6 +13,7 @@
 //   left-click place / pick up, right-click pick up / put away, wheel turns.
 import * as THREE from 'three';
 import { FURNITURE, furn } from '../../parts/kit_home.js';
+import {roomRide,ridePrompt} from './rides.js';
 import {landing} from './landing.js';
 import {planLayout} from './arrangements.js';
 import {furnitureMotion} from './furnitureMotion.js';
@@ -318,6 +319,7 @@ export function attachDecor(H) {
           if(on!==c.on){c.on=on;for(const g of glows)g.visible=on}
         }
         motion?.(c,dt);
+        if(D.seat?.c===c)D.followRide(c);
         if(f.verb==='music'){
           music.tick(c,dt);
           if(c.piano){
@@ -351,7 +353,7 @@ export function attachDecor(H) {
   };
   function lab(c) {
     const f=c.f,V=f.verb;
-    const special=station.prompt(c);
+    const special=ridePrompt(c,D.seat?.c===c)||station.prompt(c);
     if(special)return special;
     if(f.id==='clover_beehive'){
       const range=num(c.ent,'pollinationRadius',4,0,20);
@@ -374,6 +376,11 @@ export function attachDecor(H) {
   const VERB = { sit: 'Sit on', store: 'Open', display: 'Look at', cook: 'Cook at', clock: 'Check', desk: 'Use', wardrobe: 'Dress up at', bounce: 'Bounce on', aquarium: 'Look at', terrarium: 'Look at', hint: 'Ask the', weather: 'Sleep in', ride: 'Ride', toy: 'Play with', arcade: 'Play', hoop: 'Shoot at', snow: 'Shake', forecast: 'Look at', grow: 'Shine', butler: 'Talk to', bath: 'Wash in', mail: 'Check', save: 'Write in' };
   function verb(c, ent) {
     const f = c.f; const p = player(); const key=itemKey(c);
+    if(D.seat?.c===c){D.stand();return;}
+    if(f.verb==='ride'||f.id==='base_slide'){
+      const ride=roomRide(c,H);
+      if(ride){D.sit(c,ride);return;}
+    }
     switch (f.verb) {
       case 'petcare': {
         const B=ctx.kits?.battle,pet=B?.walker?.(true)||B?.store?.party?.[0];
