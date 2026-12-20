@@ -1,0 +1,50 @@
+Overlay a6043a2 + e4c2955..6e11a59 node dev/qa/surface25.mjs
+block 0 [ 0, 4, 0.01 ] run
+block 50 [ 0, 2.65, 5.98 ] run
+block 100 [ 0, -3.93, 4.88 ] run
+block 150 [ 0, -4, -2.2 ] run
+block 200 [ 0, -0.03, -6 ] run
+block 250 [ 0, 4, -2.26 ] run
+block 300 [ 0, 3.94, 4.82 ] run
+block 350 [ 0, -2.6, 5.99 ] run
+block 400 [ 0, -4, -0.37 ] run
+block 450 [ 0, -1.86, -6 ] run
+block 500 [ 0, 4, -4.09 ] run
+trace block 0 0.08857061443873347 -3.999230157544681 3.9999782984639376 12.566370614358204
+linked 0 [ 0, 4, -0.99 ] run
+linked 50 [ 0, 3.53, 5.53 ] run
+linked 100 [ 0, -3.36, 5.68 ] run
+linked 150 [ 0, -4, -1.2 ] run
+linked 200 [ 0, -1.03, -6 ] run
+linked 250 [ 0, 4, -3.26 ] run
+linked 300 [ 0, 4, 3.83 ] run
+linked 350 [ 0, -1.6, 6 ] run
+linked 400 [ 0, -4, 0.63 ] run
+linked 450 [ 0, -2.86, -5.93 ] run
+linked 500 [ 0, 3.85, -5.07 ] run
+trace linked 0 0.08857061443872344 -3.9989753745905467 3.9999782984639376 12.566370614358398
+ring 0 [ 0, 2, 9.01 ] run
+ring 50 [ 0, -1.96, 8.63 ] run
+ring 100 [ 0, 1.66, 10.11 ] run
+ring 150 [ 0, -1.1, 7.33 ] run
+ring 200 [ 0, 0.36, 10.97 ] run
+ring 250 [ 0, 0.44, 7.05 ] run
+ring 300 [ 0, -1.16, 10.63 ] run
+ring 350 [ 0, 1.71, 7.96 ] run
+ring 400 [ 0, -1.98, 9.29 ] run
+ring 450 [ 0, 1.94, 9.5 ] run
+ring 500 [ 0, -1.59, 7.78 ] run
+trace ring 0 0.07084814988195079 -1.9999945991983785 1.999981527314863 36.52187132759721
+eight 0 [ 0, 2, 0.01 ] run
+eight 50 [ 1.91, -0.88, 5.17 ] run
+eight 100 [ 8.37, -0.48, 6.7 ] run
+eight 150 [ 13.99, 1.06, 4.11 ] run
+eight 200 [ 15.06, 5.74, -0.01 ] run
+eight 250 [ 11.1, 5.62, -5.58 ] run
+eight 300 [ 9.38, 7, -10.97 ] run
+eight 350 [ 8.26, 6.84, -6.35 ] run
+eight 400 [ 3.42, 8.42, -7.08 ] run
+eight 450 [ 4.18, 7.13, -2.31 ] run
+eight 500 [ -0.6, 8.86, -2.17 ] run
+trace eight 0 0.13237705714196524 -1.753383830629467 9.998592618992808 28.071634366911507
+Six faces, twelve actual shock ring matrices, six pooled resets and curved attack checks passed

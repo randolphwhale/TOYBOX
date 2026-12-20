@@ -1,0 +1,30 @@
+{"name":"walker x 2.5 20","frames":28,"land":6,"away":22,"wall":1,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"hero x 2.5 20","frames":28,"land":15,"away":13,"wall":1,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker z 2.5 20","frames":34,"land":5,"away":29,"wall":12,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"hero z 2.5 20","frames":34,"land":18,"away":16,"wall":0,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker x 1 20","frames":28,"land":3,"away":25,"wall":9,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"hero x 1 20","frames":28,"land":13,"away":15,"wall":1,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker x 2.5 30","frames":41,"land":13,"away":28,"wall":7,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"hero x 2.5 30","frames":41,"land":22,"away":19,"wall":1,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker z 2.5 30","frames":52,"land":7,"away":45,"wall":15,"minY":1,"max":0.0621057,"when":0.5666667,"ok":true}
+{"name":"hero z 2.5 30","frames":52,"land":27,"away":25,"wall":0,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker x 1 30","frames":41,"land":4,"away":37,"wall":13,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"hero x 1 30","frames":41,"land":20,"away":21,"wall":0,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker x 2.5 60","frames":82,"land":17,"away":65,"wall":15,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"hero x 2.5 60","frames":82,"land":45,"away":37,"wall":2,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker z 2.5 60","frames":103,"land":17,"away":86,"wall":29,"minY":1,"max":0.0621054,"when":0.6,"ok":true}
+{"name":"hero z 2.5 60","frames":103,"land":54,"away":49,"wall":1,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker x 1 60","frames":82,"land":10,"away":72,"wall":25,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"hero x 1 60","frames":82,"land":41,"away":41,"wall":0,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker x 2.5 120","frames":164,"land":35,"away":128,"wall":29,"minY":1,"max":0.0088459,"when":0.825,"ok":true}
+{"name":"hero x 2.5 120","frames":164,"land":89,"away":74,"wall":5,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker z 2.5 120","frames":205,"land":41,"away":163,"wall":45,"minY":1,"max":0.0322165,"when":0.5666667,"ok":true}
+{"name":"hero z 2.5 120","frames":205,"land":108,"away":96,"wall":2,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"walker x 1 120","frames":164,"land":19,"away":144,"wall":51,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"hero x 1 120","frames":164,"land":81,"away":82,"wall":1,"minY":1,"max":0,"when":-1,"ok":true}
+{"name":"pillar static","land":178,"steep":0,"lost":0,"wall":0,"travel":0.02,"ok":true}
+{"name":"block static","land":178,"steep":0,"lost":0,"wall":0,"travel":0.02,"ok":true}
+{"name":"block turning","land":178,"steep":0,"lost":0,"wall":0,"travel":0.02,"ok":true}
+{"name":"ramp static","land":178,"steep":0,"lost":0,"wall":0,"travel":0.02,"ok":true}
+{"name":"ramp_steep static","land":73,"steep":70,"lost":0,"wall":0,"travel":9.835855,"ok":true}
+{"cases":29,"failed":[],"errors":0}

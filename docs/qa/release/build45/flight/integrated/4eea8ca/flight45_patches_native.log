@@ -1,0 +1,7 @@
+{"name":"paintball down","shots":1,"offset":0,"mesh":0.03,"angle":0,"present":true,"ok":true}
+{"name":"paintball up","shots":1,"offset":0,"mesh":0.03,"angle":0,"present":true,"ok":true}
+{"name":"paintball right","shots":1,"offset":0,"mesh":0.03,"angle":0,"present":true,"ok":true}
+{"name":"paintball left","shots":1,"offset":0,"mesh":0.03,"angle":0,"present":true,"ok":true}
+{"name":"paintball front","shots":1,"offset":0,"mesh":0.03,"angle":0,"present":true,"ok":true}
+{"name":"paintball back","shots":1,"offset":0,"mesh":0.03,"angle":0,"present":true,"ok":true}
+{"cases":6,"failed":[],"errors":0}

@@ -1,0 +1,23 @@
+Overlay a6043a2 + e4c2955..6e11a59 node dev/qa/p2_movement.mjs
+climbing (single 60 m wall)
+  PASS wall kick + air spin: no infinite climb by default  (top 7 m after 18 kicks, 9 spins, 0 rollouts)
+  PASS wall kick + air spin: option wallRefresh restores the climb  (top 60.9 m after 18 kicks, 18 spins)
+  PASS wall kick + air spin / dive + rollout: no infinite climb by default  (top 10.37 m after 21 kicks, 7 spins, 7 rollouts)
+  PASS wall kick + air spin / dive + rollout: option wallRefresh restores the climb  (top 60.9 m after 18 kicks, 18 spins)
+  PASS the air spin is still once per jump and landing refills it  (2 air spins (one per jump))
+  PASS a bounce (spring / stomp) still refills the air spin mid-air  (2 air spins)
+  PASS wall kick -> dive away still works (dive is not a lift)  (kicked true, dove true)
+triple jump chain
+  PASS window after landing: 0.14 s (was 0.2 s); speed > 4.5 m/s (was 3)  (8 f [111111110000000], before 12 f [111111111111000]; slow walk chained before: true)
+  PASS a press just before landing (input buffer) still chains  (jump2,jump2,jump2)
+  PASS speed: walking slowly (< 4.5 m/s) does not chain, a jog does  (mag 0.45 -> jump, mag 0.65 -> jump2 (run 8.5 m/s))
+  PASS full chain jump, jump2, jump3 still works  (jump,jump2,jump3,jump,jump2,jump3)
+  PASS turn around in the air and jump on landing: chain restarts by default  (got jump)
+  PASS turn around with option tripleTurn: the chain goes on  (got jump2)
+  PASS a 90 deg turn keeps the chain (only reversals past 120 deg break it)  (got jump2)
+format / editor
+  PASS old level (no option keys) loads with both options off  (wallRefresh false, tripleTurn false)
+  PASS options survive validate / minify / unminify  ({"wallRefresh":true,"tripleTurn":true})
+  PASS Level Settings > Hero moves offers both options; HUD tip describes the chain  (LevelSettings + Hud text)
+
+[p2_movement] PASS: 17 passed, 0 failed
