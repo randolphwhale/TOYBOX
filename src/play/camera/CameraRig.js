@@ -286,7 +286,13 @@ export class CameraRig {
       if (am === 'limited' && this.lookOff.idle > 1.5) { this.lookOff.yaw = smoothDamp(this.lookOff.yaw, 0, this._lo, 0.3, dt); this.lookOff.pitch = smoothDamp(this.lookOff.pitch, 0, this._lp, 0.3, dt); }
     }
     // recentre / zoom
-    if (btnPressed(input?.recentre)) this.recentre();
+    // While reading or talking, the panel owns the free look direction.
+    // NPC facing runs in physics substeps. Any second automatic turn here
+    // would nudge the picture by a different amount each render frame.
+    // Keep the boss scan, collision and any authored shots active.
+    const talking = !!this.ctx._npcHub?.panel;
+    if (talking) this.recentreTw = null;
+    else if (btnPressed(input?.recentre)) this.recentre();
     const zs = +input?.zoomStep || (btnPressed(input?.zoomIn) ? -1 : 0) || (btnPressed(input?.zoomOut) ? 1 : 0);
     if (zs) this.setPreset(clamp(this.zoomIdx + Math.sign(zs), 0, 2));
     if (input?.zoom) {
@@ -310,7 +316,10 @@ export class CameraRig {
     // volumes, boss framing and vehicles retain their normal controls.
     const detour = this.ctx.viewProfile?.detourPitch?.();
     const steady = detour!=null && !owned && !M.chase && !this.bossT;
-    if (steady && !this.recentreTw) {
+    if (talking) {
+      this.whiskerPitch = smoothDamp(this.whiskerPitch, 0, this._wp, 0.4, dt);
+      this.crampYaw = this._crampT = 0;
+    } else if (steady && !this.recentreTw) {
       target = V.yawRate;
       this.whiskerPitch = smoothDamp(this.whiskerPitch, 0, this._wp, 0.4, dt);
       if (!this._steady) this._liftDetour = this.manualPitchT > MANUAL_HOLD;
@@ -349,7 +358,7 @@ export class CameraRig {
     }
     if (this.recentreTw) this._liftDetour=false;
     this._steady = steady;
-    if (L.active || owned) { this.autoRate = 0; this._ar.v = 0; }
+    if (L.active || owned || talking) { this.autoRate = 0; this._ar.v = 0; }
     else {
       const r = smoothDamp(this.autoRate, target, this._ar, M.chase ? 0.12 : 0.2, dt);
       this.autoRate = M.chase ? r : approachRate(this.autoRate, r, 6, dt);
@@ -374,7 +383,7 @@ export class CameraRig {
     }
     // chase / climb modes pull pitch to the mode's rest pitch when the player is not steering it
     if (M.chase && M.pitch != null && !V.pitchOwn && manualGate(this.manualPitchT) > 0) this.pitch = smoothDamp(this.pitch, M.pitch, this._pc, 0.25, dt);
-    else if (!V.pitchOwn && !M.chase && !steady && !this._blob(p)) this.align.restPitch(this, p, M.pitch, dt);
+    else if (!V.pitchOwn && !M.chase && !steady && !talking && !this._blob(p)) this.align.restPitch(this, p, M.pitch, dt);
     this.pitch = clamp(this.pitch, this._pitchMin(p), Math.max(this.level.pitchMax, V.pitchOwn ? 80 * DEG : (this.pitch - dt * 1.4)));
     this._applyLimits(dt, V);
     this.yawRateMeasured = dt > 0 ? wrap(this.yaw - yawPrev) / dt : 0;

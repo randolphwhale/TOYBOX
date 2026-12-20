@@ -37,6 +37,9 @@ try{
    if(app.mode==='play')app.exitPlay();
    const {spec,level}=campaign.mission(id,shape);
    if(!spec.drive)throw Error('Missing controller for '+id);
+   // A substitute mission can inherit a previous test's sky if it has
+   // no authored backdrop. Start each one from the normal day default.
+   level.settings.sky??='day';
    await app.editor.registry.ensureFor(level);
    window.restoreRandom=campaign.seedRandom(45);
    app.enterPlay({level});
@@ -48,6 +51,7 @@ try{
     const a=window.pilot;
     while(a.frames<n&&!a.complete){
      a.step();
+     app.env.update(1/60,a.p.pos);
      app.particles.update(1/60);
      app.hud.update(1/60);
     }

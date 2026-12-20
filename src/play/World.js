@@ -1317,6 +1317,9 @@ export class World {
     }
     this.ctx.kits.rpg?.beginQuests?.();
     try { this.camera.snapBehind?.(); } catch (e) {}
+    // Challenge, match and race kits can restart in place without going
+    // through App.restartPlay. The runner needs the rebuilt systems too.
+    this.events.emit('worldRestart', this);
   }
   dispose() {
     if (this._disposed) return;
