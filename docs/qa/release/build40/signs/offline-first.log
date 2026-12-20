@@ -1,0 +1,18 @@
+HeadlessChrome/151.0.7922.34
+before Mascot approach {"yaw":0,"near":true,"style":"free","held":100.24999999999993,"clip":9,"player":[1.4878705187466936,1,-12.512129481253297],"boss":true}
+before Mascot {"angle":1.754240644208263,"optical":false,"turn":0,"text":"Dot: Face the glowing ball. Press [/] as it reaches you, then hit the dizzy Mascot!","stepPx1914":45.354119972313185,"camera":[-6.716771067652573,5.621459340743208,-10.989921139522858],"errors":false,"start":0,"end":0.2611758494191947}
+before Front approach {"yaw":-3.141592653589793,"near":true,"style":"free","held":99.91666666666661,"clip":9,"player":[0,1,1.65],"boss":false}
+before Front {"angle":-2.5415926535897926,"optical":false,"turn":0,"text":"The hilltop bell rings when the last light falls.","stepPx1914":0,"camera":[4.7117464644108065,5.571459340743209,8.537140710688844],"errors":false,"start":-3.141592653589793,"end":-2.5415926535897926}
+before Side approach {"yaw":-1.5707963267948966,"near":true,"style":"free","held":103.54698412698389,"clip":9,"player":[1.65,1,0],"boss":false}
+before Side {"angle":-0.9707963267948965,"optical":false,"turn":0,"text":"The hilltop bell rings when the last light falls.","stepPx1914":0,"camera":[8.537140710688847,5.571459340743209,-4.711746464410804],"errors":false,"start":-1.5707963267948966,"end":-0.9707963267948965}
+before Reverse approach {"yaw":0,"near":true,"style":"free","held":107.17730158730116,"clip":9,"player":[0,1,1.65],"boss":false}
+before Reverse {"angle":-2.541592653589793,"optical":false,"turn":0,"text":"The hilltop bell rings when the last light falls.","stepPx1914":0,"camera":[4.711746464410804,5.571459340743209,8.537140710688847],"errors":false,"start":0,"end":-2.541592653589793}
+after Mascot approach {"yaw":0,"near":true,"style":"free","held":100.24999999999993,"clip":9,"player":[1.4878705187466936,1,-12.512129481253297],"boss":true}
+after Mascot {"angle":0,"optical":false,"turn":0,"text":"Dot: Face the glowing ball. Press [/] as it reaches you, then hit the dizzy Mascot!","stepPx1914":0.00011684919400067884,"camera":[1.4878705274867268,5.621459340743208,-20.85678416361435],"errors":false,"start":0,"end":0}
+after Front approach {"yaw":-3.141592653589793,"near":true,"style":"free","held":99.91666666666661,"clip":9,"player":[0,1,1.65],"boss":false}
+after Front {"angle":-3.141592653589793,"optical":true,"turn":0,"text":"The hilltop bell rings when the last light falls.","stepPx1914":0,"camera":[1.0219254657446893e-15,5.394369832915661,9.074254691101087],"errors":false,"start":-3.141592653589793,"end":-3.141592653589793}
+after Side approach {"yaw":-1.5707963267948966,"near":true,"style":"free","held":103.54698412698389,"clip":9,"player":[1.65,1,0],"boss":false}
+after Side {"angle":-1.5707963267948966,"optical":true,"turn":32,"text":"The hilltop bell rings when the last light falls.","stepPx1914":0,"camera":[7.7366685238710655,5.362663264603174,-4.49159327418845],"errors":false,"start":-1.5707963267948966,"end":-1.5707963267948966}
+after Reverse approach {"yaw":0,"near":true,"style":"free","held":107.17730158730116,"clip":9,"player":[0,1,1.65],"boss":false}
+after Reverse {"angle":0,"optical":true,"turn":0,"text":"The hilltop bell rings when the last light falls.","stepPx1914":0,"camera":[0,4.861055214813254,-7.754254691101088],"errors":false,"start":0,"end":0}
+PASS offline reading, lettering, movement frame and return

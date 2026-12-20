@@ -1,0 +1,53 @@
+front real lowest edge to hat at 600 px -37.03
+front start→read -180 -145.6 face 0.954 0.83 NDC 0.084 0.122 width 0.126 pip false peak°/s 171.887 release 34.4
+rear real lowest edge to hat at 600 px -37.03
+rear start→read 0 34.4 face 0.954 0.83 NDC 0.084 0.122 width 0.126 pip false peak°/s 171.887 release 34.4
+east start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+west start→read 90 124.4 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+reverse start→read 0 -145.6 face 0.904 0.83 NDC 0.084 0.122 width 0.126 pip false peak°/s 171.887 release -145.6
+parallel start→read 0 -55.6 face 0.919 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release -55.6
+36° real lowest edge to hat at 600 px -37.731
+36° start→read -148 -105.6 face 0.952 0.796 NDC 0.083 0.122 width 0.121 pip false peak°/s 171.887 release 42.4
+bank left start→read 118 173.4 face 0.43 0.913 NDC 0.092 0.121 width 0.14 pip false peak°/s 171.887 release 55.4
+bank right start→read -118 -104.6 face 0.43 0.254 NDC 0.078 0.126 width 0.037 pip false peak°/s 171.887 release 13.4
+mini start→read -180 -145.6 face 0.935 0.814 NDC 0.084 0.02 width 0.068 pip false peak°/s 171.887 release 34.4
+large start→read -180 -145.6 face 0.999 0.866 NDC 0.082 0.593 width 0.405 pip false peak°/s 171.887 release 34.4
+stretched start→read -180 -145.6 face 0.962 0.839 NDC 0.088 0.172 width 0.387 pip false peak°/s 171.887 release 34.4
+tall tall open
+narrow real lowest edge to hat at 600 px -37.03
+narrow start→read -180 -145.6 face 0.954 0.83 NDC 0.186 0.122 width 0.281 pip false peak°/s 171.887 release 34.4
+30Hz start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+144Hz start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+manual start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+first start→read -90 -90 face -0.07 -0.07 NDC 0.051 0.129 width 0.058 pip false peak°/s 0 release 0
+first front start→read 180 180 face 0.997 0.997 NDC -0 0.136 width 0.706 pip false peak°/s 0 release 0
+first reverse start→read -0 -0 face 0.997 0.997 NDC -0 -0.058 width 0.703 pip false peak°/s 0 release 0
+course start→read 143 -145.6 face 0.826 0.845 NDC 0.09 0.209 width 0.171 pip false peak°/s 171.887 release 71.4
+course back start→read 0 34.4 face -0.967 -0.846 NDC 0.092 0.21 width 0.171 pip false peak°/s 171.887 release 34.4
+neon start→read 167 -145.6 face 0.917 0.813 NDC 0.082 0.018 width 0.315 pip false peak°/s 171.887 release 47.4
+gate start→read -180 -145.6 face 0.999 0.863 NDC 0.077 0.783 width 0.573 pip false peak°/s 171.887 release 34.4
+hologram real lowest edge to hat at 600 px -36.967
+hologram start→read -180 -145.6 face 0.959 0.838 NDC 0.09 0.151 width 0.254 pip false peak°/s 171.887 release 34.4
+projector start→read 0 -145.6 face null null NDC null null width null pip undefined peak°/s 171.887 release -145.6
+fixed start→read 0 0 face 0.918 0.918 NDC 0 0.123 width 0.29 pip false peak°/s 0 release 0
+limited start→read 0 -145.6 face 0.904 0.83 NDC 0.084 0.122 width 0.126 pip false peak°/s 171.887 release -145.6
+silhouette off start→read 0 -145.6 face 0.904 0.83 NDC 0.084 0.122 width 0.126 pip false peak°/s 171.887 release -145.6
+opaque start→read 0 -145.6 face 0.904 0.83 NDC 0.084 0.122 width 0.126 pip false peak°/s 171.887 release -145.6
+blocked start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+shut start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+handoff start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+zoom start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+field front start→read -90 -57.4 face 0.378 0.366 NDC -0.025 0.016 width 0.073 pip true peak°/s 171.888 release 32.6
+cutscene start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+eyes start→read 90 124.4 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+hidden start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+despawn start→read 90 124.4 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+local down start→read -90 -55.6 face -0.011 0.451 NDC 0.099 0.123 width 0.071 pip false peak°/s 171.887 release 34.4
+local up start→read -90 -55.6 face -0.011 0.456 NDC 0.1 0.178 width 0.071 pip false peak°/s 171.887 release 34.4
+local left start→read -90 -55.6 face -0.011 0.457 NDC 0.098 0.176 width 0.072 pip false peak°/s 171.887 release 34.4
+local right start→read -90 -55.6 face -0.011 0.452 NDC 0.102 0.158 width 0.071 pip false peak°/s 171.887 release 34.4
+local front start→read -90 -57.4 face -0.006 0.43 NDC 0.1 0.178 width 0.067 pip false peak°/s 171.887 release 32.6
+local back start→read -90 -53.9 face -0.006 0.481 NDC 0.1 0.177 width 0.075 pip false peak°/s 171.887 release 36.1
+vendor_stall shop offset 0.2
+npc_meadow_mole dialogue offset 0.6
+fail 1 tall tall open

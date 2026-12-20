@@ -1,0 +1,2 @@
+{"rates":[60],"at":[1.4879,1,-12.5121],"boss":true,"from":0,"ticks":332,"reading":103.9483,"optical":false,"pixelRange":0.3186,"pixelStep":0.0166,"yawSpanDeg":0.0007,"autoDegSec":103.1324,"eyeXRange":0.0112,"fovSpan":0,"released":20.0331,"bossAfter":true}
+{"rates":[120,30,60,45,72,90,48,144],"at":[1.4879,1,-12.5121],"boss":true,"from":0,"ticks":331,"reading":104.2348,"optical":false,"pixelRange":31.5405,"pixelStep":31.3349,"yawSpanDeg":2.3403,"autoDegSec":103.1324,"eyeXRange":0.0872,"fovSpan":0,"released":20.0762,"bossAfter":true}
