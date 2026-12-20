@@ -1,0 +1,19 @@
+{"name":"offset","issues":[],"count":{"sphere":1},"center":[3,7,6],"radii":[1,2,3],"error":0}
+{"name":"nonuniform","issues":[],"count":{"sphere":1},"center":[2.5,9,12],"radii":[0.5,4,9],"error":0}
+{"name":"permuted","issues":[],"count":{"sphere":1},"center":[11,9,4],"radii":[9,4,1],"error":0}
+{"name":"turned","issues":[],"count":{"sphere":1},"center":[1.55,5.52,4.59],"radii":[1,1,1],"error":0}
+{"name":"oblique","issues":[],"count":{"surface":1}}
+{"name":"malformed","issues":[],"count":{"box":1}}
+{"name":"hidden","issues":[],"count":{}}
+{"name":"passable","issues":[],"count":{}}
+{"name":"animated","issues":[],"count":{}}
+{"name":"deck standard","issues":[],"count":{"sphere":3,"box":26,"surface":5},"samples":144,"miss":0,"inside":0,"max":0,"outside":false}
+{"name":"deck stretched","issues":[],"count":{"sphere":3,"box":26,"surface":5},"samples":144,"miss":0,"inside":0,"max":0,"outside":false}
+{"name":"deck rotated","issues":[],"count":{"sphere":3,"box":26,"surface":5},"samples":144,"miss":0,"inside":0,"max":0,"outside":false}
+{"name":"unaltered carni_queue_rails","issues":[],"count":{"surface":10,"sphere":3}}
+{"name":"unaltered champ_press_box","issues":[],"count":{"cyl":7,"box":16,"sphere":3}}
+{"name":"unaltered champ_snack_stand","issues":[],"count":{"box":3,"cyl":2,"surface":9}}
+{"name":"unaltered dune_urn_cluster","issues":[],"count":{"sphere":4,"surface":6,"cyl":3}}
+{"name":"live player","issues":[],"yaw":-0.065,"ship":[0,0.003,0],"touch":11,"y":5.24}
+{"name":"live rival","issues":[],"yaw":-0.065,"ship":[0,0.003,0],"touch":13,"y":5.24}
+{"name":"live shot","issues":[],"yaw":-0.065,"ship":[0,0.003,0],"impact":[0.66,5.036,-2.2],"owner":"terrain"}

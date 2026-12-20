@@ -1,0 +1,19 @@
+{"name":"offset","issues":["Expected values to be strictly equal:\n\n'box' !== 'sphere'\n"],"count":{"box":1}}
+{"name":"nonuniform","issues":["Expected values to be strictly equal:\n\n'box' !== 'sphere'\n"],"count":{"box":1}}
+{"name":"permuted","issues":["Expected values to be strictly equal:\n\n'box' !== 'sphere'\n"],"count":{"box":1}}
+{"name":"turned","issues":["Expected values to be strictly equal:\n+ actual - expected\n\n+ 'surface'\n- 'sphere'\n"],"count":{"surface":1}}
+{"name":"oblique","issues":[],"count":{"surface":1}}
+{"name":"malformed","issues":[],"count":{"box":1}}
+{"name":"hidden","issues":[],"count":{}}
+{"name":"passable","issues":[],"count":{}}
+{"name":"animated","issues":[],"count":{}}
+{"name":"deck standard","issues":["The expression evaluated to a falsy value:\n\n  assert(max<.002&&!outer)\n"],"count":{"sphere":2,"box":26,"surface":13},"samples":144,"miss":0,"inside":0,"max":0.018,"outside":false}
+{"name":"deck stretched","issues":["The expression evaluated to a falsy value:\n\n  assert(max<.002&&!outer)\n"],"count":{"sphere":2,"box":26,"surface":13},"samples":144,"miss":0,"inside":0,"max":0.015,"outside":false}
+{"name":"deck rotated","issues":["The expression evaluated to a falsy value:\n\n  assert(max<.002&&!outer)\n"],"count":{"sphere":2,"box":26,"surface":13},"samples":144,"miss":0,"inside":0,"max":0.015,"outside":false}
+{"name":"unaltered carni_queue_rails","issues":[],"count":{"surface":10,"sphere":3}}
+{"name":"unaltered champ_press_box","issues":[],"count":{"cyl":7,"box":16,"sphere":3}}
+{"name":"unaltered champ_snack_stand","issues":[],"count":{"box":3,"cyl":2,"surface":9}}
+{"name":"unaltered dune_urn_cluster","issues":[],"count":{"sphere":4,"surface":6,"cyl":3}}
+{"name":"live player","issues":[],"yaw":-0.065,"ship":[0,0.003,0],"touch":11,"y":5.24}
+{"name":"live rival","issues":[],"yaw":-0.065,"ship":[0,0.003,0],"touch":13,"y":5.24}
+{"name":"live shot","issues":[],"yaw":-0.065,"ship":[0,0.003,0],"impact":[0.66,5.027,-2.2],"owner":"terrain"}
