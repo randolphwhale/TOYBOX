@@ -133,7 +133,7 @@ export class Input {
     this._physical = new Set(); // only keys from the shared tracker, never injected controls or mouse buttons
     this._latch = {}; for (const b of LATCHED) this._latch[b] = { down: false, up: false, t: 0 };
     this._mouse = { dx: 0, dy: 0, rmb: false, travel: 0, travelT: 0 };
-    this._wheel = 0; this._wheelAcc = 0; this._lastPoll = 0; this._lookT = 0; this._skipMove = false;
+    this._wheel = 0; this._wheelAcc = 0; this._lastPoll = 0; this._lookT = 0; this._captureFrames = 0;
     this._kyaw = 0; this._kpitch = 0; this._kheldX = 0; this._kheldY = 0; this._kdirX = 0; this._kdirY = 0;
     this._retryT = 0; this._retryFired = false; this._swapT = -1; this._swapDropped = false;
     this._aimOn = false; this._aimIdle = 0; this._recT = 0; this._famT = 0; this._toasted = false; this._cursorT = 0;
@@ -154,7 +154,12 @@ export class Input {
       if (!e.gamepad || e.gamepad.index === this._stickDevice?.index) this._forgetSticks();
     });
     if (typeof document !== 'undefined') {
-      on(document, 'pointerlockchange', () => { this._skipMove = this.pointerLocked; });
+      on(document, 'pointerlockchange', () => {
+        // Throw away deltas queued for the previous owner. A browser can
+        // report zero motion, then one or more screen-sized recenter jumps.
+        this._mouse.dx = this._mouse.dy = this._mouse.travel = 0;
+        this._captureFrames = this.pointerLocked ? 2 : 0;
+      });
     }
     on(win, 'mousemove', (e) => this._onMouseMove(e));
     on(win, 'mouseup', (e) => this._onMouseUp(e));
@@ -304,7 +309,14 @@ export class Input {
   }
   _onMouseMove(e) {
     const locked = this.pointerLocked;
-    if (locked && this._skipMove && !this.testPointerLock) { this._skipMove = false; return; } // first locked event: often a huge bogus delta
+    if (!this.testPointerLock) {
+      if (!this.enabled || uiWantsPointer()) return;
+      // Only reject the outlier during capture. Normal deltas, including
+      // the very first one, must reach the lens. A later fast turn still
+      // gets the normal clamp. A warp carries no trustworthy button state.
+      if (locked && this._captureFrames > 0 &&
+          (Math.abs(e.movementX) >= MOVE_CLAMP || Math.abs(e.movementY) >= MOVE_CLAMP)) return;
+    }
     // Pointer lock can inject a synthetic zero-button recenter event.
     // Reconcile missing mouseups only on real movement. Mouseup and blur
     // still release immediately, including when the pointer has not moved.
@@ -641,6 +653,7 @@ export class Input {
     this.look.dx = mdx + lx; this.look.dy = mdy + ly;
     this.lookActive = manual;
     this._mouse.dx = 0; this._mouse.dy = 0;
+    if (this._captureFrames>0) this._captureFrames--;
     this.zoom = this.enabled ? zoom : 0; this._wheel = 0;
 
     // two hands: hide an idle cursor (the mouse is not used); keys + mouse: pointer lock hides it anyway

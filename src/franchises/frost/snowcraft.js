@@ -10,6 +10,7 @@
 //   Gondola Cabin       walkable cabin with a roof deck: give it a $motion path (or a path track) and it rides the line
 //   Sauna Hut (S)       checkpoint + full warmth + 6 s of steam (frost immunity); doubles as the exploration save room
 //   Wind Scour          lateral gust across a ridge on a period; snow streamers telegraph it; Ski Fences inside its box block it
+import {iceSurface} from '../../gfx/ice.js';
 import * as THREE from 'three';
 import { box, cyl, sensor, sensorCyl } from '../../collision/shapes.js';
 import { Mech, num, bool, str, spawnPart, chanColor, liveSet, despawn } from '../../parts/mech_util.js';
@@ -143,7 +144,7 @@ class GradedIce extends Mech {
 export const gradedIce = mech('frost_graded_ice', 'Graded Ice', 'SIGNATURE: an ice sheet with a grade. White: full grip. Blue: slippery. Black: nearly invisible and frictionless, you keep every bit of speed. Thin: cracks and breaks 0.6 s after you stand on it (re-freezes).', [3, 0.15, 3],
   { sig: true, scaleMode: 'xz', tags: ['ice', 'floor', 'slippery', 'grip', 'trap', 'platform'], props: { grade: SEL('Grade', GRADES, 'blue', 'White grip, blue slippery, black frictionless, thin breaks'), time: N('Thin: breaks after (s)', 0.6, 0.1, 5, 0.1) } },
   (part, kit) => { const gr = str(part, 'grade', 'blue', GRADES); const col = { white: 0xf2f8ff, blue: 0xa9dcf5, black: 0x2a3f55, thin: 0xd8f4ff }[gr]; const op = { white: 1, blue: 0.9, black: 0.35, thin: 0.55 }[gr];
-    const g = kit.group(); const s = kit.tiledBox(3, 0.15, 3, op < 1 ? kit.mat(col, { transparent: true, opacity: op, emissive: 0x1a4a6a, emissiveIntensity: 0.2 }) : kit.soilInfo('snow').top, { scale: part?.scale || [1, 1, 1] }); s.name = 'sheet'; g.add(s);
+    const g = kit.group(); const s = kit.tiledBox(3, 0.15, 3, op < 1 ? kit.mat(col, iceSurface(op, { emissive: 0x1a4a6a, emissiveIntensity: 0.2 })) : kit.soilInfo('snow').top, { scale: part?.scale || [1, 1, 1] }); s.name = 'sheet'; g.add(s);
     if (gr === 'thin') for (let i = 0; i < 5; i++) { const c = kit.box(0.04, 0.01, 0.8 + (i % 3) * 0.3, kit.mat(0xffffff, { transparent: true, opacity: 0.6 })); c.position.set(-1 + i * 0.5, 0.155, (i % 2 ? 0.3 : -0.4)); c.rotation.y = i * 0.9; c.castShadow = false; g.add(c); }
     return g; },
   (part) => [box(3, 0.15, 3, [0, 0, 0], str(part, 'grade', 'blue', GRADES) === 'white' ? {} : { ice: true })], GradedIce);
