@@ -43,6 +43,7 @@ commitRules(ed,{rules:[rule],songs:link.songs});
 assert.equal(level.ext.rules[0].then[0].value,'song:tune1');
 assert.deepEqual(level.ext.songs.tune1,score);
 const single=await exportLevel(level);
+assert.equal(single.bundledMusic,false);
 assert.deepEqual(canonLevel((await readShare(single.code)).level),canonLevel(level));
 assert.ok(!single.json.includes('shelf/'));
 history.undo();assert.ok(!level.ext.songs.tune1);assert.equal(level.ext.rules.length,0);
@@ -56,6 +57,8 @@ console.log('PASS stable room paths, level-local ID remap, song reuse, undo/redo
 const signature=canonGame(game);
 const packed=await exportGame(game),expanded=await exportGame(game,{dedupeMusic:false});
 assert.equal(packed.env.musicBundle,undefined);
+assert.equal(packed.bundledMusic,true);
+assert.equal(expanded.bundledMusic,false);
 assert.equal(canonGame(packed.env.data),signature);
 const parsed=JSON.parse(packed.json);
 assert.equal(parsed.musicBundle,1);
