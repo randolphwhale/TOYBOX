@@ -9,7 +9,10 @@ import assert from 'node:assert/strict';
 const width=+opt('width',1024),height=+opt('height',576),out=opt('out','../pass40/climbing');
 mkdirSync(out,{recursive:true});heavySlot();
 const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const traces={};
+const traces={},failures=[];
+const check=(condition,reason)=>{
+ if(!condition){failures.push(reason);console.error('FAIL',reason)}
+};
 try{
  const page=await b.newPage(),errors=[];
  const log=e=>{errors.push(e.slice(0,310));console.log('ERROR',errors.at(-1))};
@@ -75,7 +78,7 @@ try{
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
    await page.screenshot({path:out+'/'+shot+'.png'});
   }
-  if(state)assert.equal(v.state,state,shot+' '+JSON.stringify(v));
+  if(state)check(v.state===state,shot+' expected '+state+' '+JSON.stringify(v));
   assert(!v.error);return v;
  };
  const pause=async(name,title,words)=>{
@@ -84,7 +87,7 @@ try{
    return {title:m.keysHead.textContent,rows:m.keys.textContent,visible:m.visible};
   });
   console.log('pause',name,JSON.stringify(state));
-  assert(state.visible&&state.title.startsWith(title)&&words.every(word=>state.rows.includes(word)));
+  check(state.visible&&state.title.startsWith(title)&&words.every(word=>state.rows.includes(word)),'pause controls '+name);
   await page.screenshot({path:out+'/'+name+'-pause.png'});
   await page.evaluate(()=>app.resume());
  };
@@ -101,7 +104,8 @@ try{
  const net=await step(90,'03-net','net',6);
  assert(/spin/.test(net.hint)&&!/spin through/.test(net.hint));
  await arc('04-net');
- await step(60,'05-last','ladder',9.4);await arc('06-last');
+ await step(60,'05-last','ladder',9.4);// The star locks input on the final landing.
+ await arc('06-last','idle');
  const goal=await step(9,'07-star');await up('w');assert(goal.win);
  await trace('tower');
  lesson.parts.find(p=>p.type==='start').pos=[7,1,0];await scene(lesson,'pole');await down('w');
@@ -115,13 +119,14 @@ try{
  await scene(flat('Net turn',-2,part('climb_net',[0,0,0],[1,1,1],{width:4,height:7})),'screen');
  await down('w');await step(125,'14-front','net',3.7);await up('w');
  assert(await page.evaluate(()=>app.world.input.bindings.assign('action','KeyM',{context:'climb',slot:'b'}).ok));
- const face=await step(3,'15-remap');assert(/spin through/i.test(face.hint)&&/M/.test(face.hint));
+ const face=await step(3,'15-remap');check(/spin through/i.test(face.hint)&&/M/.test(face.hint),'rebound hint '+face.hint);
  await pause('15-remap','Net',['M','Let go','Spin through','Slide down']);
  await page.evaluate(()=>{app.hud.controlsUntil=0;app.hud.controls.classList.add('fade')});
- await down('/');await step(9,'16-spin');await up('/');
- const back=await step(18,'17-back');assert.equal(back.side,1);
+ // The browser automation alias '/' generates NumpadDivide. Use the bound physical key.
+ await down('Slash');await step(9,'16-spin');await up('Slash');
+ const back=await step(18,'17-back');check(back.side===1,'failed to turn net');
  await down('ShiftLeft');const slide=await step(12,'18-slide');await up('ShiftLeft');
- assert(slide.state==='net'&&slide.at[1]<face.at[1]-.6);
+ check(slide.state==='net'&&slide.at[1]<face.at[1]-.6,'failed to slide');
  await down('m');await step(3,'19-release','fall');await up('m');
  await trace('net');
  for(const fast of [true,false]) {
@@ -136,6 +141,6 @@ try{
   await step(fast?4:8,name+'-knee');await step(20,name+'-top',fast?'run':'idle');
   if(fast)await up('w');await up('Space');await trace(name);
  }
- assert.deepEqual(errors,[]);
+ assert.deepEqual([...failures,...errors],[]);
  console.log('PASS offline browser keyboard tower, pole, net turn, remapped drop and both ledge speeds');
 }finally{writeFileSync(out+'/traces.json',JSON.stringify(traces));await b.close()}
