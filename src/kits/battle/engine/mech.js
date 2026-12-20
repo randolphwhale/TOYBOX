@@ -21,6 +21,15 @@ const aura = (s, id) => [0, 1].some((n) => { const p = active(s, n); return aliv
 export function abil(s, p) { if (!p || p.stay.suppressed) return null; return p.stay.abilityOverride || p.ability; }
 // ability as seen by an attacker (Blunt ignores the target's ability)
 export const tAbil = (s, target, user) => (user && abil(s, user) === 'blunt' ? null : abil(s, target));
+export const locksMove = id => id==='bold_bandana'||id==='thinking_cap'||id==='racing_stripe';
+// Permanent removal releases the move lock. A temporary seal or field
+// merely suspends its effect, just like the item's accompanying stat boost.
+export function takeItem(p){
+  const id=p.item;
+  p.item=null;
+  p.stay.choiceLock=null;
+  return id;
+}
 export function itemOf(s, p) {
   if (!p || !p.item || s.rules.noItems || p.stay.itemLock > 0) return null;
   if (aura(s, 'butterfingers_field')) return null;
@@ -86,7 +95,7 @@ export function heal(s, p, amount, src) {
 }
 export function consumeItem(s, p, text) {
   const id = p.item; if (!id) return;
-  p.itemUsed = id; p.item = null; p.revealed.item = true;
+  p.itemUsed = takeItem(p); p.revealed.item = true;
   emit({ t: 'item', side: p.side, uid: p.uid, id, text, consumed: true });
 }
 function snackCheck(s, p) {

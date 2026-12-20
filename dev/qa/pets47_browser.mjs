@@ -650,6 +650,45 @@ async function voyage(){
   await finishClub();await c.close();
 }
 
+async function gear(){
+  const c=await start(800,600,'th');await importGame(sample());await loadSlot(1);
+  const risk=await p.evaluate(()=>{
+    B.store.starter=true;
+    const a=B.givePet('bloomroll',8,{item:'chunky_vest',moves:['clover_luck','petal_flick','pulled_punch','nectar_sip']});
+    a.hp=1;
+    for(const m of a.moves.slice(1))m.pp=0;
+    B.store.tools.golden=1;B.save();advanceFrames(15,false);
+    window.trial=B.start({wild:{species:'heximp',level:2}});
+    return Math.floor(B.engine.maxHp(a)/4);
+  });
+  assert.equal(await settleBattle(),'main');
+  await p.keyboard.press('1');await visible('.btl-menu .rescue');
+  for(const [width,height] of [[640,480],[800,600],[1280,720],[1920,1080]]){
+    await p.setViewport({width,height});await settle();await p.evaluate(()=>advanceFrames(3));
+    const report=await p.$eval('.btl-grid',g=>{
+      const r=g.getBoundingClientRect(),cards=[...g.querySelectorAll('button')];
+      const all=cards.every(b=>{
+        const a=b.getBoundingClientRect();
+        return a.top>=r.top-1 && a.bottom<=r.bottom+1 && a.right<=r.right+1 && a.left>=r.left-1;
+      });
+      const measure=cards.map(b=>b.textContent.replaceAll('  ',' '));
+      return {all,count:cards.length,measure,focus:document.activeElement===cards[0]};
+    });
+    console.log('Last resort at',width,report);
+    assert.equal(report.count,5);assert.ok(report.all&&report.focus);
+    assert.ok(report.measure[0].includes('Recoil on hit · '+risk+' HP · May faint'));
+    assert.match(report.measure[1],/Chunky Vest/);
+    assert.ok(report.measure.slice(2).every(t=>t.includes('Out of uses')));
+    if(width===800)await screenshot('last-resort');
+  }
+  await p.keyboard.press('2');await menuFrame();await visible('.btl-menu .rescue');
+  assert.equal(await p.evaluate(()=>B.current.state.turn),0);
+  await p.keyboard.press('Escape');await visible('.btl-menu .fight');
+  await p.keyboard.press('4');await prefix('Golden Treat','.btl-menu');
+  await p.waitForFunction(()=>!B.active,{timeout:30000});
+  assert.equal(await p.evaluate(()=>B.store.party[0].item),'chunky_vest');
+  await c.close();console.log('PASS visible all-blocked causes, predicted recoil, no blocked digit and safe exit via Golden Treat');
+}
 async function replace(){
   const c=await start(800,600,'th');await importGame(sample());await loadSlot(0);
   await p.evaluate(()=>{
@@ -1048,7 +1087,7 @@ const shelf=async()=>{
 };
 const failures=[];
 try {
-  const tests={author,voyage,stress,controls,travel,shelf,profiles,held,replace},target=process.argv[2];
+  const tests={author,voyage,stress,controls,travel,shelf,profiles,held,replace,gear},target=process.argv[2];
   assert.ok(!target||Object.hasOwn(tests,target),'Unknown exercise '+target);
   for(const [name,run] of Object.entries(tests)){
     if(target && target!==name && !(target==='controls'&&name==='travel'))continue;

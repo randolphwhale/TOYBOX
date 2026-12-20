@@ -6,11 +6,13 @@ import { TYPE_IDS, HAZARDS } from '../data/types.js';
 import {
   emit, active, alive, foeActive, frac, abil, tAbil, itemOf, hasType, isAirborne, effOf, statValue, speed, damage, heal, consumeItem,
   changeStats, applyStatus, cureStatus, addTag, removeTag, setField, clearField, faintCheck, benchOptions, switchIn, calcDamage, critChance, hitChance,
-  rnd, rint, roll,
+  rnd, rint, roll, locksMove, takeItem,
 } from './mech.js';
 
 // engine-internal fallback when nothing else is usable
 export const DESPERATE = { id: 'desperate_tackle', name: 'Desperate Tackle', type: null, cat: 'S', power: 50, acc: null, pp: 1, pri: 0, fx: [{ p: 'hit' }, { p: 'recoil', pct: 25, always: true }], contact: true, flags: {}, hitsVanish: [], target: 'foe', damaging: true };
+const fixedRecoil=(pet,f)=>Math.max(1,Math.floor(pet.maxHp*f.pct/100));
+export const desperateRecoil=pet=>fixedRecoil(pet,DESPERATE.fx.find(f=>f.p==='recoil'));
 const SKY_TYPE = { heatwave: 'ember', downpour: 'brine', whiteout: 'frost', duststorm: 'sand' };
 const has = (mv, p) => mv.fx.some((f) => f.p === p);
 const fxOf = (mv, p) => mv.fx.find((f) => f.p === p);
@@ -67,7 +69,8 @@ export function runMove(s, side, entry) {
   emit({ t: 'move', side, uid: user.uid, move: move.id, name: move.name, type: move.type, cat: move.cat });
   if (move.id !== 'guard' && !has(move, 'guard')) st.guardChain = 0;
   const it = itemOf(s, user);
-  if (!st.choiceLock && move !== DESPERATE && (it === 'bold_bandana' || it === 'thinking_cap' || it === 'racing_stripe')) st.choiceLock = move.id;
+  if (move!==DESPERATE && locksMove(it) &&
+      (!st.choiceLock || !user.moves.some(m=>m.id===st.choiceLock && m.pp>0))) st.choiceLock=move.id;
   if (abil(s, user) === 'pigment' && !st.pigment && move.type && !(user.types.length === 1 && user.types[0] === move.type)) {
     st.pigment = true; user.types = [move.type]; emit({ t: 'typeChange', side, uid: user.uid, types: user.types });
   }
@@ -350,7 +353,7 @@ function contactEffects(s, user, t, mc) {
     if (ta === 'pop' && t.hp <= 0) { say('popped!'); damage(s, user, user.maxHp / 4, 'ability'); }
   }
   if (!gloves && itemOf(s, t) === 'prickly_pad') { t.revealed.item = true; emit({ t: 'item', side: t.side, uid: t.uid, id: 'prickly_pad', text: "'s Prickly Pad hurt the attacker" }); damage(s, user, user.maxHp / 6, 'item'); }
-  if (abil(s, user) === 'magpie' && !user.item && t.item && alive(user)) { user.item = t.item; t.item = null; emit({ t: 'item', side: user.side, uid: user.uid, id: user.item, text: 'snatched the item!', stolen: true, from: t.uid }); }
+  if (abil(s, user) === 'magpie' && !user.item && t.item && alive(user)) { user.item = takeItem(t); emit({ t: 'item', side: user.side, uid: user.uid, id: user.item, text: 'snatched the item!', stolen: true, from: t.uid }); }
   if (user.tags.sugared && alive(user)) changeStats(s, user, { zip: -1 }, null);
 }
 
@@ -411,7 +414,7 @@ const POST = {
   drain(s, mc, f) { if (mc.dealt > 0) heal(s, mc.user, mc.dealt * (mc.drainOverride || f.pct) / 100, 'drain'); },
   recoil(s, mc, f) {
     if (f.onMiss) return;
-    if (mc.dealt > 0 && (f.always || abil(s, mc.user) !== 'padded')) damage(s, mc.user, f.always ? mc.user.maxHp * f.pct / 100 : mc.dealt * f.pct / 100, 'recoil');
+    if (mc.dealt > 0 && (f.always || abil(s, mc.user) !== 'padded')) damage(s, mc.user, f.always ? fixedRecoil(mc.user, f) : mc.dealt * f.pct / 100, 'recoil');
   },
   statSelf(s, mc, f) {
     if (!mc.connected || !alive(mc.user)) return;
@@ -557,15 +560,15 @@ const POST = {
     const { user } = mc; const t = tgt(mc);
     const say = (p, text, extra) => emit({ t: 'item', side: p.side, uid: p.uid, id: p.item, text, ...extra });
     switch (f.op) {
-      case 'destroy': if (t && t.item && isSnack(t.item)) { emit({ t: 'item', side: t.side, uid: t.uid, id: t.item, text: ' was burned away!', consumed: true }); t.item = null; } break;
+      case 'destroy': if (t && t.item && isSnack(t.item)) { emit({ t: 'item', side: t.side, uid: t.uid, id: t.item, text: ' was burned away!', consumed: true }); takeItem(t); } break;
       case 'lock': if (t && t.item) { t.stay.itemLock = f.turns || 5; say(t, "'s item is sealed in sand!"); } else failMove(s, mc, 'item'); break;
-      case 'fling': if (mc.flung) { const id = mc.flung; user.item = null; user.itemUsed = id; emit({ t: 'item', side: user.side, uid: user.uid, id, text: ' was flung!', consumed: true });
+      case 'fling': if (mc.flung) { const id = mc.flung; takeItem(user); user.itemUsed = id; emit({ t: 'item', side: user.side, uid: user.uid, id, text: ' was flung!', consumed: true });
         if (t && mc.dealt > 0) { if (id === 'hot_coal') applyStatus(s, t, 'singed', { user }); if (id === 'zap_cell') applyStatus(s, t, 'jolted', { user }); if (id === 'prickly_pad') applyStatus(s, t, 'blighted', { user }); } } break;
       case 'restore': if (!user.item && user.itemUsed) { user.item = user.itemUsed; user.itemUsed = null; say(user, ' got its item back!'); } else failMove(s, mc, 'item'); break;
-      case 'knock': if (t && t.item && mc.dealt > 0) { emit({ t: 'item', side: t.side, uid: t.uid, id: t.item, text: ' was knocked away!', consumed: true }); t.item = null; } break;
-      case 'steal': if (t && t.item && !user.item && mc.dealt > 0) { user.item = t.item; t.item = null; emit({ t: 'item', side: user.side, uid: user.uid, id: user.item, text: ' stole an item!', stolen: true, from: t.uid }); } break;
-      case 'swap': if (t && (t.item || user.item)) { const a = user.item; user.item = t.item; t.item = a; user.stay.choiceLock = null; t.stay.choiceLock = null; emit({ t: 'msg', text: `${user.name} and ${t.name} swapped items!` }); } else failMove(s, mc, 'item'); break;
-      case 'eat': if (t && t.item && isSnack(t.item) && mc.dealt > 0) { emit({ t: 'item', side: t.side, uid: t.uid, id: t.item, text: ' was gulped down!', consumed: true }); t.item = null; heal(s, user, user.maxHp / 4, 'item'); } break;
+      case 'knock': if (t && t.item && mc.dealt > 0) { emit({ t: 'item', side: t.side, uid: t.uid, id: t.item, text: ' was knocked away!', consumed: true }); takeItem(t); } break;
+      case 'steal': if (t && t.item && !user.item && mc.dealt > 0) { user.item = takeItem(t); emit({ t: 'item', side: user.side, uid: user.uid, id: user.item, text: ' stole an item!', stolen: true, from: t.uid }); } break;
+      case 'swap': if (t && (t.item || user.item)) { const a = takeItem(user); user.item = takeItem(t); t.item = a; emit({ t: 'msg', text: `${user.name} and ${t.name} swapped items!` }); } else failMove(s, mc, 'item'); break;
+      case 'eat': if (t && t.item && isSnack(t.item) && mc.dealt > 0) { emit({ t: 'item', side: t.side, uid: t.uid, id: t.item, text: ' was gulped down!', consumed: true }); takeItem(t); heal(s, user, user.maxHp / 4, 'item'); } break;
     }
   },
   abilityOp(s, mc, f) {
