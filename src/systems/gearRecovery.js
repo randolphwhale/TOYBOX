@@ -31,8 +31,13 @@ export function gearRecovery(ctx, eq) {
     stored.set(id, { id, rounds: { total, clip }, tune: shotSettings(payload.tune) });
   }
   return {
+    has(id){
+      if(stored.has(id))return true;
+      for(const item of taken.values())if(item.id===id)return true;
+      return false;
+    },
     takeBy(owner, id = eq.active, field = 'stolen') {
-      if (!owner || taken.has(owner) || !id || !eq.has(id) || eq.isLocked(id)) return false;
+      if (!owner || taken.has(owner) || !id || !eq.has(id) || eq.isLocked(id)||eq.isLoan(id)) return false;
       taken.set(owner, { id, field, rounds: eq.rounds(id), tune: eq.tune(id), receipt: eq.receipt(id) });
       owner[field] = id;
       eq.remove(id);

@@ -129,8 +129,9 @@ export function snapshotCarry(ctx) {
   const out = { v: 1, gear: null, deck: null, pals: [], extra: {} };
   const eq = ctx?.equipment;
   if (eq) {
-    const ids = [...(eq.list || [])], ammo = {}, clips = {}, tuning = {};
-    for (const id of [...ids, eq.back].filter(Boolean)) {
+    const stock=eq.portable?.()??{list:eq.list,back:eq.back,active:eq.activeIndex};
+    const ids = [...(stock.list || [])], ammo = {}, clips = {}, tuning = {};
+    for (const id of [...ids, stock.back].filter(Boolean)) {
       const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0);
       if (Number.isFinite(a)) ammo[id] = a + (c || 0);
       if (Number.isFinite(c)) clips[id] = c;
@@ -139,7 +140,7 @@ export function snapshotCarry(ctx) {
     }
     // Keep the v1 total for older receivers. Optional per-slot details
     // preserve an empty or partially spent magazine on newer builds.
-    out.gear = { list: ids, back: eq.back || null, active: eq.activeIndex | 0, ammo, clips, tuning };
+    out.gear = { list: ids, back: stock.back || null, active: stock.active | 0, ammo, clips, tuning };
     const pending = new Map();
     for (const item of eq.recovery?.pending() || []) {
       const {id, rounds} = item;
