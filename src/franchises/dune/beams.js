@@ -39,7 +39,13 @@ export class BeamDraw {
     }
     return s;
   }
-  begin() { this.n = 0; }
+  begin() {
+    this.n = 0;
+    // Every segment in this pool is expressed in the same raycast frame.
+    // Detached meshes need that frame even when it rotates between ticks.
+    const frame=this.ctx.worldRef?.gravity?.inFrame;
+    if(frame)this.root.quaternion.copy(frame.q);else this.root.quaternion.identity();
+  }
   add(a, b, color = 'gold', power = 1, t = 0) {
     if (this.n >= MAX_SEGS) return; const s = this._seg(this.n++);
     _v.subVectors(b, a); const len = _v.length(); if (len < 1e-3) { s.glow.visible = s.core.visible = s.sp.visible = false; return; }
@@ -58,6 +64,22 @@ export class BeamDraw {
 const segDist = (a, b, p, outT) => { _u.subVectors(b, a); const L2 = _u.lengthSq() || 1; let t = ((p.x - a.x) * _u.x + (p.y - a.y) * _u.y + (p.z - a.z) * _u.z) / L2; t = Math.max(0, Math.min(1, t)); outT.t = t; return Math.hypot(a.x + _u.x * t - p.x, a.y + _u.y * t - p.y, a.z + _u.z * t - p.z); };
 const _tt = { t: 0 };
 const burnCd = new WeakMap();
+const beamTarget=e=>e.isEnemy&&e.alive!==false&&!e.inactive&&!e.dead&&!e.dying&&!e.isProjectile;
+function beamCenter(ctx,e,out,height){
+  const gravity=ctx.worldRef?.gravity;
+  if(gravity?.aimPoint&&(gravity.inFrame||e.gravityFrame))return gravity.aimPoint(e,height??(e.body?.height??0)*.5,out);
+  if(height===undefined&&e.center)return e.center(out);
+  return out.copy(e.pos).addScaledVector(UP,height??0);
+}
+function playerAxes(ctx,p,yaw){
+  const heading=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),normal=UP.clone();
+  const frame=ctx.worldRef?.gravity?.inFrame;
+  for(const a of [heading,normal]){
+    if(p.gravityFrame)a.applyQuaternion(p.gravityFrame.q);
+    if(frame)a.applyQuaternion(frame.inv);
+  }
+  return {heading,normal};
+}
 // Trace one emitter's beam tree. out: BeamDraw. src: emitter entity. Returns number of segments.
 export function traceBeams(ctx, src, origin, dir, color, power, draw, opts = {}) {
   const queue = [{ o: origin.clone(), d: dir.clone().normalize(), color, power, ignore: src }]; let n = 0; const t = ctx.time || 0;
@@ -69,28 +91,30 @@ export function traceBeams(ctx, src, origin, dir, color, power, draw, opts = {})
     // player in the way?
     const p = ctx.player; let byPlayer = false;
     if (p && !p.dead && b.ignore !== p) {
-      const chest = _w.set(p.pos.x, p.pos.y + 0.9, p.pos.z); const d = segDist(b.o, end, chest, _tt);
+      const chest = beamCenter(ctx,p,_w,.9); const d = segDist(b.o, end, chest, _tt);
       if (d < 0.6 && _tt.t * dist > 0.3) { dist = _tt.t * dist; end = b.o.clone().addScaledVector(b.d, dist); byPlayer = true; }
     }
     // enemy in the way? (closest along the segment)
     let foe = null;
-    if (!byPlayer && opts.foes !== false) {
+    if (opts.foes !== false) {
       const mid = _w.copy(b.o).add(end).multiplyScalar(0.5);
-      for (const e of ctx.world?.entitiesInRadius?.(mid, dist / 2 + 1.5, (e) => e.isEnemy && !e.dead && !e.dying && !e.isProjectile && e !== b.ignore) || []) {
-        const c = e.center ? e.center(_u.clone()) : e.pos; const rr = (e.body?.radius ?? 0.5) + 0.15; const d = segDist(b.o, end, c, _tt);
-        if (d < rr && _tt.t * dist < dist - 0.01 && _tt.t * dist > 0.2) { dist = _tt.t * dist; end = b.o.clone().addScaledVector(b.d, dist); foe = e; }
+      for (const e of ctx.world?.entitiesInRadius?.(mid, dist / 2 + 1.5, (e) => e!==b.ignore&&beamTarget(e)) || []) {
+        const c = beamCenter(ctx,e,new THREE.Vector3()); const rr = (e.body?.radius ?? 0.5) + 0.15; const d = segDist(b.o, end, c, _tt);
+        if (d < rr && _tt.t * dist < dist - 0.01 && _tt.t * dist > 0.2) { dist = _tt.t * dist; end = b.o.clone().addScaledVector(b.d, dist); foe = e; byPlayer=false; }
       }
     }
     draw?.add(b.o, end, b.color, b.power, t);
     if (byPlayer) {
       const lo = p.loadout; const shield = lo?.blocking && ctx.equipment?.active === 'dune_mirror_shield';
       if (shield || p._duneMirror > 0) {
-        const yaw = lo?.faceLock ?? p.yaw; const nd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+        const {heading:nd,normal}=playerAxes(ctx,p,lo?.faceLock??p.yaw);
         // soft auto-aim: bend the reflection toward the nearest foe within 30 deg of where you face (flying bosses!)
         let best = null, bd = 30;
-        for (const e of ctx.world?.entitiesInRadius?.(end, 30, (e) => e.isEnemy && !e.dead && !e.dying && !e.isProjectile) || []) {
-          const c = e.center ? e.center(new THREE.Vector3()) : e.pos.clone(); const dx = c.x - end.x, dz = c.z - end.z, dh = Math.hypot(dx, dz);
-          if (dh < 0.5 || dh > bd) continue; if ((dx * nd.x + dz * nd.z) / dh < 0.86) continue; bd = dh; best = c;
+        for (const e of ctx.world?.entitiesInRadius?.(end, 30, beamTarget) || []) {
+          const c=beamCenter(ctx,e,new THREE.Vector3());
+          const rel=c.clone().sub(end).projectOnPlane(normal),dh=rel.length();
+          if(dh<.5||dh>bd||rel.dot(nd)/dh<.86)continue;
+          bd=dh;best=c;
         }
         if (best) nd.set(best.x - end.x, best.y - end.y, best.z - end.z).normalize();
         queue.push({ o: end.clone().addScaledVector(nd, 0.6), d: nd, color: b.color, power: b.power, ignore: p });

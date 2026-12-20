@@ -1,0 +1,8 @@
+{"id":"frost_cornice_king","shape":"moon","name":"crown and avalanche","hits":[],"issues":[],"releases":{"MeshStandardMaterial":3,"TorusGeometry":2,"ConeGeometry":2,"SphereGeometry":1,"MeshBasicMaterial":2}}
+{"id":"frost_aurora_stag","shape":"moon","name":"trail and shaft","hits":[],"issues":[],"releases":{"MeshBasicMaterial":2,"CylinderGeometry":1,"BufferGeometry":1}}
+{"id":"frost_grandmother_glacier","shape":"moon","name":"gust","hits":[],"issues":[],"releases":{"MeshBasicMaterial":1,"BufferGeometry":1}}
+{"id":"dune_sundial_sentinel","shape":"moon","name":"dial, glare, shadow and arms","hits":[],"issues":[],"releases":{"MeshBasicMaterial":4,"BufferGeometry":4,"MeshStandardMaterial":1,"CircleGeometry":1}}
+{"id":"frost_cornice_king","shape":"column","name":"crown and avalanche","hits":[],"issues":[],"releases":{"MeshStandardMaterial":3,"TorusGeometry":2,"ConeGeometry":2,"SphereGeometry":1,"MeshBasicMaterial":2}}
+{"id":"frost_aurora_stag","shape":"column","name":"trail and shaft","hits":[],"issues":[],"releases":{"MeshBasicMaterial":2,"CylinderGeometry":1,"BufferGeometry":1}}
+{"id":"frost_grandmother_glacier","shape":"column","name":"gust","hits":[],"issues":[],"releases":{"MeshBasicMaterial":1,"BufferGeometry":1}}
+{"id":"dune_sundial_sentinel","shape":"column","name":"dial, glare, shadow and arms","hits":[],"issues":[],"releases":{"MeshBasicMaterial":4,"BufferGeometry":4,"MeshStandardMaterial":1,"CircleGeometry":1}}
