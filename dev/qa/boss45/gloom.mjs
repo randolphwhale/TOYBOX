@@ -108,7 +108,7 @@ export const gloom={
      const {volleys}=a.stats;
      if(!volleys.length||a.frames-volleys.at(-1).at(-1)>60)volleys.push([]);
      volleys.at(-1).push(a.frames);
-     a.stats.beats.push(num(a.e.stateT));a.stats.shots++;
+     a.stats.beats.push(num(a.e.hexClock));a.stats.shots++;
     }
    };
    const hit=a.e.onDamaged;

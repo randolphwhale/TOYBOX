@@ -767,7 +767,7 @@ class Vesper extends Gloomy {
     const R = Math.max(4, +this.props.arena || 8);
     for (let i = 0; i < 5; i++) { const a = (i / 5) * T; this.spots.push(new THREE.Vector3(this.home.x + Math.sin(a) * R, this.home.y + 1.2, this.home.z + Math.cos(a) * R)); }
     this.spots.push(this.home.clone().setY(this.home.y + 1.2)); this.cur = 5; this.weak = { magic: 1.5 }; this.alpha = 1;
-    this.bossPhases = [0.5]; this.mirrorFrames = []; this.nextMirror = null; this.court = []; this.lastShot = 0;
+    this.bossPhases = [0.5]; this.mirrorFrames = []; this.nextMirror = null; this.court = []; this.lastShot = 0; this.hexClock = 0;
   }
   act(dt, ctx) {
     const d = this.toPlayer(_v1); const p = this.plr();
@@ -809,14 +809,17 @@ class Vesper extends Gloomy {
         this.vel.multiplyScalar(0.9); this.turnToPlayer(6, dt);
         // The fan opens before each note. An even cadence leaves room to
         // dodge the first heart before the second leaves her hand.
-        if (p && this.lastShot<4 && this.stateT+1e-6 >= (this.lastShot+1)*.35) {
+        // Stun pauses this clock. Resuming a delayed cast must never
+        // squeeze three overdue shots into three consecutive updates.
+        this.hexClock+=dt;
+        if (p && this.lastShot<4 && this.hexClock+1e-6 >= (this.lastShot+1)*.35) {
           this.lastShot++;
           const from=this.center();from.y+=.5*this.sc;
           const aim=ctx.worldRef?.gravity?.aimPoint?.(p,.8,_v2)??_v2.copy(p.pos).setY(p.pos.y+.8);
           ctx.combat?.fire?.('gloom_vesper_bolt',{from,dir:aim.sub(from).normalize(),owner:this});
           this.sfx('zap',{pitch:.8+this.lastShot*.07});
         }
-        if (this.stateT > 2) { this.setState('idle'); this.cd = 1.4; this.lastShot = 0; }
+        if (this.hexClock>2) { this.setState('idle'); this.cd = 1.4; this.lastShot=this.hexClock=0; }
         break;
       case 'bats':
         this.vel.multiplyScalar(0.9); this.turnToPlayer(4, dt);
@@ -868,6 +871,7 @@ class Vesper extends Gloomy {
   onTouch(player, ctx) { if (this.canBeHit()) super.onTouch(player, ctx); }
   onStomp(player, ctx) { if (this.canBeHit()) super.onStomp(player, ctx); }
   onActiveChange(on) {
+    if(!on)this.dismiss();
     for (const mirror of this.mirrorFrames) mirror.visible = on;
     if (this.sigil) this.sigil.visible = on && (this.state === 'vanish' || this.state === 'appear');
   }
@@ -880,10 +884,10 @@ class Vesper extends Gloomy {
     clearBossShots(this);
   }
   dispose(){this.dismiss();super.dispose()}
-  onDeath() { this.dismiss(); this.onActiveChange(false); this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 60 }); this.ctx.game?.toast?.('Countess Vesper bows out... "What a delightful dance!"'); try { this.ctx.spawn?.('goal_star', { pos: [this.home.x, this.home.y + 0.2, this.home.z] }); } catch (e) {} }
+  onDeath() { this.onActiveChange(false); this.drop('gloom_token_capsule'); this.fx('confetti', this.center(), { count: 60 }); this.ctx.game?.toast?.('Countess Vesper bows out... "What a delightful dance!"'); try { this.ctx.spawn?.('goal_star', { pos: [this.home.x, this.home.y + 0.2, this.home.z] }); } catch (e) {} }
   animate() {
     const r=this.rig,bolts=this.state==='bolts'&&this.lastShot<4;
-    const draw=bolts?THREE.MathUtils.clamp((this.stateT-this.lastShot*.35)/.35,0,1):0;
+    const draw=bolts?THREE.MathUtils.clamp((this.hexClock-this.lastShot*.35)/.35,0,1):0;
     const summon=this.state==='bats'?Math.min(1,this.stateT*2):0;
     this.setOpacity(this.alpha);
     r.cape.rotation.x=.2+Math.sin(this.t*3)*.1+.17*summon;

@@ -1,9 +1,10 @@
+import {frost} from "./frost.mjs";
 import {trials,trialLevel} from '../../../src/parts/orbitTrials.js';
 import {tide} from './tide.mjs';
 import {star} from './star.mjs';
 import {gloom} from './gloom.mjs';
 import {core} from './core.mjs';
-export const specs={...tide,...star,...gloom,...core};
+export const specs={...tide,...star,...gloom,...core,...frost};
 export function mission(id,shape='moon',opts={}){
  const spec={id,shape,...specs[id],...opts};
  const trial=trials.some(([type])=>id===type)?id:'dune_pharaoh_solstice';
