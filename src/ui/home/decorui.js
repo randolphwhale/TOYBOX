@@ -205,8 +205,9 @@ export function createDecorUi(D,H){
     const url=makeThumbnail(def,null);if(url)img.src=url;
   },65);
   function heading(){
-    const z=D.zone,comfort=D.comfort?.(z);
-    return `<div class="hd"><b>${esc(z.key)}</b><span>${z.data().items.length} / ${D.maxItems()} pieces</span>
+    const z=D.zone,plan=D.order?.kind==='layout'?D.order.records:null;
+    const comfort=!plan&&D.comfort?.(z);
+    return `<div class="hd"><b>${esc(z.key)}</b><span>${plan?'Preview · '+plan.length:z.data().items.length} / ${D.maxItems()} pieces</span>
       ${comfort?`<span title="${esc(comfort.hint)}">Comfort ${comfort.score} / ${comfort.max}</span>`:''}
       <span class="coin">✦ ${Math.round(H.sparks||0)}</span>
       ${drawer?`<span class="right msg" aria-live="polite">${esc(D.msg||'')}</span>`:''}</div>`;

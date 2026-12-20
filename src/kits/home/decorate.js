@@ -6,13 +6,15 @@
 //   layout and can be moved); after that the saved layout wins. Placed pieces are real entities (ctx.spawn('home_f_<id>')).
 // Decorate mode (interact inside a zone, or the plot sign): a top-down camera over the zone, the world keeps running, the hero waits.
 //   Hand = the piece you are placing (from Storage, or picked up from the room). Grid snap 0.5 m and 90 degree turns; hold
-//   tiptoe for free placement (5 cm, 15 degrees). Layers: rug (under everything), floor, surface (stacks on tables / desks /
+//   tiptoe for fine placement (10 cm steps, 15 degrees). Layers: rug (under everything), floor, surface (stacks on tables / desks /
 //   counters, anything with a top), wall (room walls or the plot fence), ceiling (rooms). Finishes (w:*) repaint walls / floors.
 //   Undo / redo (40 steps, whole-zone snapshots incl. storage). Keyboard: menu directions move the cursor, confirm places /
 //   picks up, tab keys turn, page keys pick from Storage, alt1 undo, alt2 picks up / puts away, back leaves. Mouse: point,
 //   left-click place / pick up, right-click pick up / put away, wheel turns.
 import * as THREE from 'three';
 import { FURNITURE, furn } from '../../parts/kit_home.js';
+import {landing} from './landing.js';
+import {planLayout} from './arrangements.js';
 import {furnitureMotion} from './furnitureMotion.js';
 import { buildFurniture } from './models/furniture.js';
 import { finishMat, metreUV } from './finishes.js';
@@ -107,8 +109,8 @@ export function attachDecor(H) {
     const plot=z?.kind==='plot'?z.c:H.first('plot');
     return !!plot&&str(plot.ent,'furniture','owned')==='free';
   };
-  D.maxItems=()=>{
-    const local=D.zone&&num(D.zone.ent,'maxItems',0,0,200);
+  D.maxItems=(z=D.zone)=>{
+    const local=z&&num(z.ent,'maxItems',0,0,200);
     return Math.floor(local||num(H.first('plot')?.ent,'maxItems',80,5,200));
   };
 
@@ -176,8 +178,16 @@ export function attachDecor(H) {
     const adopted = P(z.ent).adopt === false ? [] : adopt(z, first);
     if (first) {
       d.items = adopted;
-      const lay = LAYOUTS[str(z.ent,'layout',z.ent.part.type==='home_house_bakery'?'bakery':'none')];
-      if (lay && !adopted.length) for (const [fid, x, zz, yawD, onTop] of lay) { const f = furn(fid); if (!f || Math.abs(x) > z.W / 2 - 0.3 || Math.abs(zz) > z.D / 2 - 0.3) continue; let y = z.floorY; if (onTop) { const under = d.items.find((r) => furn(r[0])?.top > 0 && Math.abs(r[1] - x) < 0.5 && Math.abs(r[3] - zz) < 0.5); if (under) y = under[2] + furn(under[0]).top; } d.items.push([fid, x, y, zz, yawD, f.layer, 0]); }
+      const name=str(z.ent,'layout',z.ent.part.type==='home_house_bakery'?'bakery':'none');
+      if(Object.hasOwn(LAYOUTS,name)&&!adopted.length){
+        const plan=planLayout(z,name,LAYOUTS[name],{zones:D.zones(),limit:D.maxItems(z)});
+        if(plan.records)d.items=plan.records;
+        if(plan.storage?.length){
+          d.storage=plan.storage;
+          for(const r of d.storage)prepareRecord(home,r);
+          d.firstStored=d.storage.length;
+        }
+      }
     }
     if(Array.isArray(d.held)&&D.zone?.storageKey!==z.storageKey){d.items.push(...d.held);delete d.held;}
     if(!d.bounds)d.bounds=currentBounds(z);
@@ -556,11 +566,27 @@ export function attachDecor(H) {
   function showOrder(order){
     if(preview){
       for(const [obj,visible] of preview.hidden)obj.visible=visible;
-      removeModel(preview.group);preview=null;
+      removeModel(preview.group);preview.lines?.dispose();preview=null;
     }
-    if(!order||order.kind!=='layout')return;
+    if(!order)return;
     setGhost();disposeHover();
     const z=D.zone,group=kit.group(),hidden=[];
+    if(order.kind==='resize'){
+      const lines=new THREE.LineBasicMaterial({color:0xd54128,transparent:true,opacity:.95,depthTest:false,depthWrite:false});
+      const cube=new THREE.BoxGeometry(1,1,1);
+      const edges=new THREE.EdgesGeometry(cube);cube.dispose();edges.userData.homePreview=true;
+      for(const rec of order.records){
+        const f=furn(rec[0]);if(!f)continue;
+        const {w,h,d}=measure(f,rec[8]);
+        const box=new THREE.LineSegments(edges,lines);
+        box.scale.set(w,h,d);box.rotation.y=z.yaw+rec[4]*DEG;
+        z.toWorld(rec[1],rec[2]+h/2,rec[3],box.position);box.renderOrder=8;
+        group.add(box);
+      }
+      if(!group.children.length)edges.dispose();
+      preview={group:scene(group),hidden,lines};return;
+    }
+    if(order.kind!=='layout')return;
     for(const {ent} of z.live){
       const o=ent.object3D;if(o){hidden.push([o,o.visible]);o.visible=false;}
     }
@@ -604,6 +630,11 @@ export function attachDecor(H) {
     setCam();
     try { D.ui = createDecorUi(D, H); } catch (e) { console.error('[home decor ui]', e); D.ui = null; }
     if(D.unplaced().length)D.reviewResize();
+    else if(z.data().firstStored){
+      const n=z.data().firstStored;delete z.data().firstStored;
+      D.say(n+(n===1?' starting piece is':' starting pieces are')+' in Storage to leave enough space here.');
+      D.msgT=6;
+    }
     H.sfx('ui', { pitch: 1.2 }); H.emit('homeDecorate', { zone: z.key, open: true });
     return true;
   };
@@ -623,22 +654,12 @@ export function attachDecor(H) {
   };
 
   function restoreLanding(z){
+    if(H.disposed)return;
+    const spot=landing(ctx,z);
     const p=player();
-    if(!p||!z?.contains(p.pos)||H.disposed||p.gravityFrame||p.mounted||p._holds?.size!==1)return;
-    const clear=v=>ctx.world?.canStand(v,p.radius,p.height,{stepClear:.035});
-    if(clear(p.pos))return;
-    // A newly placed wardrobe can cover the hero's old position. Return
-    // to the closest free patch on the same floor.
-    const at=z.toLocal(p.pos);
-    for(let r=.35;r<=Math.hypot(z.W,z.D);r+=.35){
-      const n=Math.max(12,Math.ceil(2*Math.PI*r/.35));
-      for(let i=0;i<n;i++){
-        const a=i*2*Math.PI/n;
-        const spot=z.toWorld(at.x+r*Math.cos(a),z.floorY+.015,at.z+r*Math.sin(a));
-        if(!z.contains(spot,-p.radius)||!clear(spot))continue;
-        if(z.kind==='plot'&&!ctx.world?.groundAt?.(spot.x,spot.z,spot.y+.1,.52))continue;
-        p.pos.copy(spot);p.vel.set(0,0,0);return;
-      }
+    if(spot?.isVector3&&p&&spot!==p.pos){
+      p.pos.copy(spot);p.vel.set(0,0,0);p.grounded=false;
+      if(p.body){p.body.grounded=false;p.body.groundCollider=null;}
     }
   }
 

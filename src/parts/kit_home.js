@@ -251,10 +251,10 @@ const PLOT = {
   size: [12, 0.9, 10], scaleMode: 'none', max: 4, editorHint: 'Size it with the Width / Depth props; put furniture inside to make the starting layout',
   sizeFor: (part) => [pn(part, 'w', 12, 4, 32), 0.9, pn(part, 'd', 10, 4, 32)],
   props: {
-    name: T('Name', 'My Plot', 'Shown on the sign and in decorate mode; two plots with the same name share one layout'),
+    name: T('Name', 'My Plot', 'Shown on the sign and in Decorate. A duplicate name gets a numbered layout.'),
     w: N('Width (m)', 12, 4, 32, 0.5, 'Inside size, left to right'), d: N('Depth (m)', 10, 4, 32, 0.5, 'Inside size, front to back'),
     fence: BO('Picket fence', true, 'A fence on three sides (the front stays open); wall items can hang on it'),
-    layout: S('Starting layout', opts('none=Empty;starter=Starter (bed, table, chest, campfire);cosy=Cosy cottage (Clover set)'), 'starter', 'Placed the first time the game runs (only when you did not put furniture inside yourself)'),
+    layout: S('Starting layout', opts('none=Empty;starter=Starter (bed, table, chest, campfire);cosy=Cosy cottage (Clover set)'), 'starter', 'Applied on first entry to an empty plot. Extra pieces that do not fit go into Storage.'),
     furniture: S('Furniture', opts('owned=Bought pieces only (game);free=Every piece, free (sandbox)'), 'owned', 'Game: players place what they bought or were given. Sandbox: the whole catalogue is free to place'),
     storage: S('Start storage', opts('starter=Starter pieces;empty=Empty'), 'starter', 'A few starter pieces in storage on the first visit'),
     sparks: N('Starting sparks', 500, 0, 99999, 50, 'Given once per save, to spend at the shops'),

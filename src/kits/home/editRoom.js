@@ -1,3 +1,5 @@
+import { landing } from './landing.js';
+import { planLayout } from './arrangements.js';
 import { furn } from '../../parts/kit_home.js';
 import { FINISHES, finishInfo } from './finishes.js';
 import { prepareRecord, recordHand } from './storage.js';
@@ -10,6 +12,9 @@ const packedKeys=['items','storage','bounds','wall','floor','faces'];
 function snapshot(z,home){
   const data=z.data(),copy={},bag={};
   for(const k of packedKeys)if(data[k]!==undefined)copy[k]=data[k];
+  // Some edits (for example reverting a finish) are legal with a group in
+  // hand. An undo snapshot must never silently discard those records.
+  if(data.held?.length)copy.items=copy.items.concat(data.held);
   for(const [k,v] of Object.entries(home.bag))if(stored(k))bag[k]=v;
   return JSON.stringify({data:copy,bag,keeps:home.keeps});
 }
@@ -41,6 +46,7 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
     const add=(id,n=1)=>counts.set(id,(counts.get(id)||0)+n);
     for(const row of bag.stock())add(row.f.id,row.n);
     for(const r of D.zone?.data().items||[])add(r[0]);
+    for(const r of D.zone?.data().held||[])add(r[0]);
     return counts;
   };
   D.stripList=()=>{
@@ -77,6 +83,25 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
   function push(){
     D.undo.push(snapshot(D.zone,home));if(D.undo.length>HISTORY)D.undo.shift();
     D.redo.length=0;
+  }
+  function buy(items,completeLift=false){
+    const counts={};
+    for(const f of items){
+      const key='f:'+f.id;
+      counts[key]=(counts[key]||0)+1;
+    }
+    // Purchases survive *all* earlier edits in this session. Otherwise a
+    // second undo would silently erase a paid piece from the inventory.
+    if(items.length){
+      for(const [key,n] of Object.entries(counts))H.bag.add(key,n);
+      D.undo=D.undo.map(state=>{
+        const entry=JSON.parse(state);
+        for(const [key,n] of Object.entries(counts))entry.bag[key]=(entry.bag[key]||0)+n;
+        return JSON.stringify(entry);
+      });
+    }
+    if(completeLift)D.redo.length=0;
+    else push();
   }
   function sync(z){
     for(const mirror of D.zones()){
@@ -154,14 +179,13 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
   D.unplaced=()=>D.zone?displaced(D.zone):[];
   D.reviewResize=()=>{
     if(D.order||!D.zone)return;
-    putAwayHand(true);
     const lost=D.unplaced();
     if(!lost.length)return;
     const labels=lost.slice(0,4).map(r=>furn(r[0])?.label||r[0]).join(', ');
-    D.order={kind:'resize',title:'The room changed size',records:lost,total:0,
-      note:labels+(lost.length>4?' and '+(lost.length-4)+' more':'')+'. Their old places are saved until you confirm.',
-      action:'Store '+lost.length+' pieces'};
-    render();
+    D.msg='';D.order={kind:'resize',title:'Check the red outlines',records:lost,total:0,
+      note:labels+(lost.length>4?' and '+(lost.length-4)+' more':'')+'. The previous positions stay saved until you confirm.',
+      action:'Store '+lost.length+(lost.length===1?' piece':' pieces')};
+    showOrder(D.order);render();
   };
   D.canEdit=()=>{
     if(!D.zone||D.order)return false;
@@ -172,6 +196,7 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
     const id=r[0];H.stat('placed');H.emit('homePlace',{id});
     H.rule('placedFurniture',{id,count:D.placedCount()});
   }
+  const noReturn='Leave room for your character before placing this.';
   function place(bought=false){
     const z=D.zone,h=D.hand;
     if(!z||!h||!D.canEdit())return false;
@@ -181,15 +206,16 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
     if(!s.ok){say(s.why);H.sfx('ui',{pitch:.6});return false;}
     const d=z.data();
     if(h.src!=='world'&&d.items.length>=D.maxItems()){say('This home holds '+D.maxItems()+' pieces');return false;}
+    if(!landing(H.ctx,z,s.records)){say(noReturn);return false;}
     if(h.src==='buy'){
-      const price=D.price(h.f);
+      const price=D.price(h.f);D.msg='';
       D.order={kind:'piece',title:h.f.label,note:'Buy one for '+price+' sparks. Undo will keep it in storage.',
         action:'Buy and place',total:price};
       render();return false;
     }
     if(h.src!=='world'){
       if(!bag.has(z,h.row)){say('None left in storage');return false;}
-      push();
+      if(!bought)push();
       bag.use(z,h.row);
     }else delete d.held;
     for(const r of s.records){
@@ -223,7 +249,7 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
     for(const r of records)remove(r);
     // If a save is flushed mid-drag, begin() restores these exact records.
     d.held=records;
-    D.hand={...recordHand(rec),records,src:'world'};
+    D.hand={...recordHand(rec),records,src:'world',liftStep:D.undo.at(-1)};
     D.yaw=rec[4]||0;D.cursor.x=rec[1];D.cursor.z=rec[3];
     if(rec[5]==='wall')D.wallHeight=rec[2]-z.floorY+measure(D.hand.f,rec[8]).h/2;
     resetHover();setGhost();sync(z);H.sfx('pickup');render();return true;
@@ -294,28 +320,24 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
   // Quote without spending, claiming inventory or changing a live entity.
   function quote(name){
     const z=D.zone,d=z.data(),rows=bag.stock(z);
-    const stock=d.items.map(rec=>({f:furn(rec[0]),rec,n:1,source:'world'})).concat(rows);
-    const records=[],picks=[],missing=[];
+    const stock=d.items.concat(d.held||[]).map(rec=>({f:furn(rec[0]),rec,n:1,source:'world'})).concat(rows);
+    const missing=[];
     const allowed=new Set(D.catalogue().map(f=>f.id));
     let total=0;
-    for(const [id,x,dz,yaw] of layouts[name]||[]){
-      const f=furn(id);if(!f)return {why:'Missing furniture • '+id};
+    const source=f=>{
       const row=stock.find(r=>r.f===f&&r.n>0);
       if(!row&&!allowed.has(f.id))return {why:f.label+' is outside this catalogue'};
       if(row)row.n--;
-      const hand=row?.rec?recordHand(row.rec):{};
-      const s=solve(z,f,x,dz,yaw,{hand,items:records,zones:z.kind==='plot'?D.zones():[]});
-      if(!s.ok)return {why:f.label+' • '+s.why};
-      if(Math.abs(x-s.x)>.25||Math.abs(dz-s.z)>.25)return {why:f.label+' needs a larger space'};
-      const r=s.records[0];
-      if(!row){
-        if(!free()){missing.push(f);total+=D.price(f);}
-        else r[8]={free:true};
-      }
-      records.push(r);picks.push(row);
-    }
+      else if(!free()){missing.push(f);total+=D.price(f);}
+      return row;
+    };
+    if(!Object.hasOwn(layouts,name))return {why:'No arrangement selected'};
+    const plan=planLayout(z,name,layouts[name],{zones:z.kind==='plot'?D.zones():[],limit:D.maxItems(z),source});
+    if(plan.why)return plan;
+    const {records,picks}=plan;
     if(!records.length)return {why:'No arrangement selected'};
-    if(records.length>D.maxItems())return {why:'This arrangement exceeds the piece limit'};
+    if(!landing(H.ctx,z,records,true))return {why:noReturn};
+    if(free())records.forEach((r,i)=>{if(!picks[i])r[8]={free:true};});
     const buy=missing.length?missing.length+' missing • '+total+' sparks':'All pieces available';
     return {kind:'layout',name,title:name[0].toUpperCase()+name.slice(1)+' • '+records.length+' pieces',
       note:buy+'. Unused pieces return to storage.'+(total?' Undo keeps purchases.':''),action:total?'Buy missing and arrange':'Use arrangement',
@@ -324,10 +346,9 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
   D.previewLayout=name=>{
     if(D.order?.kind==='layout')D.cancelOrder();
     if(!D.canEdit())return false;
-    putAwayHand(true);
     const q=quote(name);
     if(q.why){say(q.why);return false;}
-    D.order=q;showOrder(q);render();return true;
+    D.msg='';D.order=q;showOrder(q);render();return true;
   };
   D.acceptOrder=()=>{
     const z=D.zone,o=D.order;if(!z||!o)return false;
@@ -345,23 +366,27 @@ export function attachEditing(H,D,{bag,layouts,rebuild,spawnRec,dropLive,applyFi
       const msg=q.why||'The price changed. Review the new total.';
       D.cancelOrder();say(msg);return false;
     }
+    if(o.kind==='piece'){
+      const s=D.solve(z,D.hand.f,D.cursor.x,D.cursor.z,D.yaw);
+      if(!s.ok||!landing(H.ctx,z,s.records)){D.cancelOrder();say(s.why||noReturn);return false;}
+    }
     if(!H.canAfford(q.total)){say('Need '+(q.total-H.sparks)+' more sparks');return false;}
     if(q.total&&!H.spend(q.total)){say('The purchase did not go through');return false;}
     D.cancelOrder();
     if(o.kind==='piece'){
-      H.bag.add(D.hand.id);
+      buy([D.hand.f]);
       D.hand.src='bag';D.hand.row={...D.hand.row,source:'bag'};
       const ok=place(true);if(!ok)H.commit();return ok;
     }
-    // First buy only the shortfall, then snapshot. Undo affects the room,
-    // keeping each purchase as a normal bag item without rewinding money.
-    for(const f of q.missing)H.bag.add('f:'+f.id);
-    push();
+    // Arrange a lifted object and its contents in one undo step. A
+    // cancelled preview leaves both the cursor and the save unchanged.
+    const lifted=D.hand?.src==='world'&&D.hand.liftStep===D.undo.at(-1);
+    buy(q.missing,lifted);
     const used=new Set(q.picks.filter(row=>row?.source==='world').map(row=>row.rec));
     for(const row of q.picks)if(row&&row.source!=='world')bag.use(z,row);
     for(const f of q.missing)H.bag.take('f:'+f.id);
-    for(const r of d.items)if(!used.has(r))bag.store(z,r);
-    d.items=q.records;d.bounds=currentBounds(z);
+    for(const r of d.items.concat(d.held||[]))if(!used.has(r))bag.store(z,r);
+    delete d.held;d.items=q.records;d.bounds=currentBounds(z);
     D.hand=null;resetHover();setGhost();rebuild(z);
     q.records.forEach((r,i)=>{if(q.picks[i]?.source!=='world')reward(r);});
     H.village?.checkRequests?.();changed(z);H.sfx('star');return true;
