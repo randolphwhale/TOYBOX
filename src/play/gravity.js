@@ -682,6 +682,9 @@ export class Gravity{
   };
   space.localize=body;
   body(e);body(p);body(p?.mounted);body(p?.loadout?.carry?.item);
+  // Target providers return the actual actor. A pursuing enemy reads
+  // its position directly in this frame for range, steering and hits.
+  if(ctx._decoys?.size)for(const lure of ctx._decoys)body(lure);
   const refresh=new Set();
   const follow=a=>{
    if(!a||a.alive===false)return;

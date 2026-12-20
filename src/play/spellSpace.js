@@ -166,7 +166,9 @@ export function shapeAxis(e){
  return q?Y.clone().applyQuaternion(q):Y.clone();
 }
 export function shapePoint(e,height){
- return localPoint(e.ctx,e.pos.clone().addScaledVector(shapeAxis(e),height));
+ const g=e.ctx.worldRef?.gravity;
+ const pos=g?.localVectors?.has(e.pos)?scenePoint(e.ctx,e.pos):e.pos.clone();
+ return localPoint(e.ctx,pos.addScaledVector(shapeAxis(e),height));
 }
 function heldBy(e,p){
  if(!p||p.dead||p.dying||p.inactive||p.alive===false)return false;
