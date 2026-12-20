@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { Actor } from '../play/Actor.js';
 import { MASK } from '../core/constants.js';
 import { getAim } from './aim.js';
+import {bodyPoint,fromBody} from '../play/actorFrame.js';
 // W3-12 per-shot instance flags (set by the Loadout's family verbs / traits; never on the shared record):
 //   hitOverride extras pass the whole hit vocabulary through makeHit (launch, pull, stagger, guardBreak, pierceArmor, weakMul,
 //   precise, mark, status, traits, source, fabled ...); _cbSplit n (split into n shards on impact), _cbReturn (comes back like a
@@ -29,6 +30,21 @@ import { getAim } from './aim.js';
 const HIT_EXTRA = ['launch', 'pull', 'stagger', 'guardBreak', 'pierceArmor', 'weakMul', 'precise', 'mark', 'status', 'traits', 'source', 'fabled', 'finisher', 'heavy', 'key', 'crit', 'edge', 'flank', 'backstab', 'imbue'];
 
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3();
+const _toBody=new THREE.Vector3(),_up=new THREE.Vector3();
+// The contact search allows a little aim error. That margin must not
+// reach through a wall before the round has struck it. Check the short
+// line to the nearest point on the receiver's axis, including when their
+// feet and the projectile obey different gravity fields. Deliberate
+// tunnelling remains a projectile travel rule above the contact test.
+function covered(ctx,center,actor){
+  const h=actor.body?.height??actor.height??1;
+  bodyPoint(ctx,actor,0,_toBody).sub(center);
+  fromBody(ctx,actor,_up.set(0,1,0));
+  const end=Math.min(.02,h*.5);
+  _toBody.addScaledVector(_up,Math.max(end,Math.min(h-end,-_toBody.dot(_up))));
+  const d=_toBody.length();
+  return d>.01&&!!ctx.world.raycast?.(center,_toBody,d-.005,MASK.SOLID,{ignore:actor,skipOneWay:true});
+}
 
 export function projectileMesh(rec, kit, part) {
   if (typeof rec.buildMesh === 'function') { try { const m = rec.buildMesh(kit, part); if (m) return m; } catch (e) { console.error('[projectile buildMesh ' + rec.id + ']', e); } }
@@ -116,6 +132,7 @@ export class ProjectileEntity extends Actor {
       if (this.hitSet.has(e)) continue;
       if (this.fromPlayer && (e._borrowed || e.ctrl?._borrowed)) continue;
       if (!this.fromPlayer && e.isEnemy && !r.friendlyFire) continue; // enemy shots don't hit enemies
+      if(covered(ctx,c,e))continue;
       this.hitSet.add(e);
       const wasDead = !!e.dead;
       try { e.onHit?.(this.makeHit(e), ctx); } catch (err) { console.error(err); }
@@ -141,7 +158,7 @@ export class ProjectileEntity extends Actor {
         const hit=gravity&&(p.gravityFrame||gravity.inFrame)
           ?gravity.shotTouches(c,r.radius,target)
           :Math.hypot(c.x - p.pos.x, c.y - y, c.z - p.pos.z) < r.radius + (target.radius ?? 0.4);
-        if (hit) {
+        if (hit&&!covered(ctx,c,target)) {
           let blocked = false; try { blocked = !!p.loadout?.tryBlock?.(this); } catch (err) {}
           if (blocked) return;
           if (!p.invincible&&r.hit.damage!==0) { try { p.hurt?.(Math.max(1, Math.round(r.hit.damage)), { from: this.pos.clone(), knockback: true, reason: r.hit.kind }); } catch (err) { console.error(err); } }
