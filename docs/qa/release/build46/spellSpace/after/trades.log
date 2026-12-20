@@ -1,0 +1,47 @@
+{"name":"cb_trade down native","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"cb_trade down prop","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"cb_trade down hero blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"cb_trade down foe blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"cb_trade down heavy","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"cb_trade up native","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"cb_trade up prop","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"cb_trade up hero blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"cb_trade up foe blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"cb_trade up heavy","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"cb_trade right native","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"cb_trade right prop","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"cb_trade right hero blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"cb_trade right foe blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"cb_trade right heavy","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"cb_trade ground to wall foe active","used":true,"gap":0,"drift":0,"lift":0,"error":0,"stale":false,"up":[[-1,0,0],[0,1,0]],"ok":true}
+{"name":"cb_trade ground to wall foe direct","used":true,"gap":0,"drift":0,"lift":0,"error":0,"stale":false,"up":[[-1,0,0],[0,1,0]],"ok":true}
+{"name":"cb_trade ground to wall prop active","used":true,"gap":0,"drift":0,"lift":0,"error":0,"stale":false,"up":[[-1,0,0],[0,1,0]],"ok":true}
+{"name":"cb_trade ground to wall prop direct","used":true,"gap":0,"drift":0,"lift":0,"error":0,"stale":false,"up":[[-1,0,0],[0,1,0]],"ok":true}
+{"name":"cb_trade wall to ground foe active","used":true,"gap":0,"drift":0,"lift":0,"error":0,"stale":false,"up":[[0,1,0],[-1,0,0]],"ok":true}
+{"name":"cb_trade wall to ground foe direct","used":true,"gap":0,"drift":0,"lift":0,"error":0,"stale":false,"up":[[0,1,0],[-1,0,0]],"ok":true}
+{"name":"cb_trade wall to ground prop active","used":true,"gap":0,"drift":0,"lift":0,"error":0,"stale":false,"up":[[0,1,0],[-1,0,0]],"ok":true}
+{"name":"cb_trade wall to ground prop direct","used":true,"gap":0,"drift":0,"lift":0,"error":0,"stale":false,"up":[[0,1,0],[-1,0,0]],"ok":true}
+{"name":"gloom_swap_places down native","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"gloom_swap_places down prop","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"gloom_swap_places down hero blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"gloom_swap_places down foe blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"gloom_swap_places down heavy","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"gloom_swap_places up native","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"gloom_swap_places up prop","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"gloom_swap_places up hero blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"gloom_swap_places up foe blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"gloom_swap_places up heavy","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"gloom_swap_places right native","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"gloom_swap_places right prop","used":true,"count":1,"pGap":0,"tGap":0,"eventGap":0,"sleepOK":true,"ok":true}
+{"name":"gloom_swap_places right hero blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"gloom_swap_places right foe blocked","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"gloom_swap_places right heavy","used":false,"count":0,"pGap":0,"tGap":0,"eventGap":"null","sleepOK":true,"ok":true}
+{"name":"gloom_swap_places ground to wall foe active","used":true,"gap":0,"drift":0.0424557,"lift":0.1083333,"error":0,"stale":false,"up":[[-1,0,0],[0,1,0]],"ok":true}
+{"name":"gloom_swap_places ground to wall foe direct","used":true,"gap":0,"drift":0.0424557,"lift":0.1083333,"error":0,"stale":false,"up":[[-1,0,0],[0,1,0]],"ok":true}
+{"name":"gloom_swap_places ground to wall prop active","used":true,"gap":0,"drift":0,"lift":0.1125,"error":0,"stale":false,"up":[[-1,0,0],[0,1,0]],"ok":true}
+{"name":"gloom_swap_places ground to wall prop direct","used":true,"gap":0,"drift":0,"lift":0.1125,"error":0,"stale":false,"up":[[-1,0,0],[0,1,0]],"ok":true}
+{"name":"gloom_swap_places wall to ground foe active","used":true,"gap":0,"drift":0.0424573,"lift":0.1083333,"error":0,"stale":false,"up":[[0,1,0],[-1,0,0]],"ok":true}
+{"name":"gloom_swap_places wall to ground foe direct","used":true,"gap":0,"drift":0.0424573,"lift":0.1083333,"error":0,"stale":false,"up":[[0,1,0],[-1,0,0]],"ok":true}
+{"name":"gloom_swap_places wall to ground prop active","used":true,"gap":0,"drift":0,"lift":0.1125,"error":0,"stale":false,"up":[[0,1,0],[-1,0,0]],"ok":true}
+{"name":"gloom_swap_places wall to ground prop direct","used":true,"gap":0,"drift":0,"lift":0.1125,"error":0,"stale":false,"up":[[0,1,0],[-1,0,0]],"ok":true}
+{"cases":46,"failed":[],"errors":0}

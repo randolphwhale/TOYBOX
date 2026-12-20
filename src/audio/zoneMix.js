@@ -12,6 +12,17 @@ export function edgeOf(zone,p){
  const w=2*scale.x,h=2*scale.z;
  return round?(1-Math.hypot(u/w,v/h))*Math.min(w,h):Math.min(w-u,h-v);
 }
+// Half-extents of the interior full-level contour. An ellipse's edge
+// distance is normalized by the smaller radius (see edgeOf). Subtracting
+// a fixed distance on both axes would miss that contour on stretched zones.
+export function listeningBand(round,halfX,halfZ,props){
+ const short=Math.min(halfX,halfZ);
+ const inset=props.musicSpatial?short*.5:+props.musicFeather;
+ if(!(inset>0&&inset<short))return null;
+ if(!round)return [halfX-inset,halfZ-inset];
+ const factor=1-inset/short;
+ return [halfX*factor,halfZ*factor];
+}
 export function speakerAt(zone,p,matrix){
  const o=zone.part.props;
  const dx=zone.pos.x-p.x,dz=zone.pos.z-p.z;

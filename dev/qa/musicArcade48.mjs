@@ -1,6 +1,7 @@
 // Decathlon ranks first by visible mesh count before frustum culling among
 // the 25 Arcade Shelf scenes (musicArcadeRank48.mjs). Compare identical
-// settings, camera, physics ticks and boot state in two new browser pages.
+// settings, camera, physics ticks and boot state in fresh browser pages.
+// Use --prerender for a third pass using locally cached dry chords.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -52,10 +53,11 @@ function dense(bpm,sig){
 async function sample(variant,clock){
  const page=await browser.newPage(),errors=[];
  const level=structuredClone(original);
- if(variant==='authored'){
+ if(variant!=='stock'){
    const song=dense(clock.bpm,clock.sig);
    level.ext??={};level.ext.songs={...level.ext.songs,test:song};
    Object.assign(level.settings,{musicTrack:'song:test',bpm:clock.bpm,timeSig:clock.sig});
+   if(variant==='prerender')level.ext.music={room:{version:1,prerender:true}};
  }
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
  page.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,250));console.error(errors.at(-1))}});
@@ -121,6 +123,8 @@ async function sample(variant,clock){
   },n);
   const warm=await frames(8);
   console.log(variant,'warm',JSON.stringify({cpu:summary(warm.cpu),frame:summary(warm.wall),stats:warm.engine}));
+  if(variant==='prerender')await page.waitForFunction(
+    ()=>__tbAudio.engine.engineStats().prerender?.hits>0,{polling:150,timeout:45000});
   const runs=[];
   for(let pass=0;pass<3;pass++){
     const run=await frames(12);
@@ -130,6 +134,7 @@ async function sample(variant,clock){
     runs.push(run);
   }
   const batch=field=>runs.flatMap(row=>row[field]);
+  if(variant==='prerender')console.log('Rendered layer state',JSON.stringify(runs.at(-1).engine.prerender));
   const missed={};
   for(const key in runs[0].delta)missed[key]=runs.reduce((total,row)=>total+row.delta[key],0);
   const report={variant,frames:batch('cpu').length,frameMs:summary(batch('wall')),submitMs:summary(batch('cpu')),
@@ -169,5 +174,6 @@ try{
  console.log('640 × 400 viewport, 0.75 scale, DPR 1, shadows off, 60 Hz simulation, SwiftShader. 8 warmup then 3 × 12 measured frames per variant.');
  const baseline=await sample('stock');
  await sample('authored',baseline);
- console.log('PASS game and audio remained active, both restart series and teardown completed');
+ if(process.argv.includes('--prerender'))await sample('prerender',baseline);
+ console.log('PASS game and audio remained active, restart series and teardown completed');
 }finally{await browser.close()}

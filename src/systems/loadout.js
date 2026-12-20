@@ -18,6 +18,7 @@ import {sightLine} from '../play/firstPerson.js';
 // F3: aim also raises for spell casting (a spell in the deck); every aimed shot goes through systems/aim.js: muzzle ->
 // crosshair target with an exact ballistic solution for arcing projectiles (combat.fire({aimed:true}) skips re-correction).
 import {gearRecovery} from './gearRecovery.js';
+import {gearLoans} from './gearLoans.js';
 import {rangedRecord, shotSettings} from './rangedTuning.js';
 import {WeaponMotion,drawString,cycleGallery,weaponCharge} from './weaponMotion.js';
 import * as THREE from 'three';
@@ -120,25 +121,34 @@ export function createEquipment(ctx) {
       return '';
     },
     give(id, opts = {}) {
-      const denied = eq.refusal(id, opts.keep);
+      const vacant=opts.keep&&loans.replaceable(id);
+      const denied = eq.refusal(id, opts.keep&&!vacant);
       if (denied) { if (!opts.quiet) toast(ctx, denied); return false; }
       const saved = eq.recovery.retrieve(id);
       const old = eq.rounds(id), rec = setTune(id, opts.tune ?? saved?.tune);
       const hand = rec.slot !== 'back';
       if (old) {
-        const added = opts.rounds ? opts.rounds.total : rec.ammo;
-        const bonus = Number.isSafeInteger(added) && added > 0 ? added : 0;
-        load(id, rec, Math.min(Number.MAX_SAFE_INTEGER, (old.total ?? 0) + bonus), old.clip);
+        const claimed=eq.isLoan(id);
+        if(claimed){
+          // Replace an item-box or hero supply with the real payload.
+          // No free clip and no transfer of the borrowed reserve.
+          receipts.set(id,opts.receipt||{});
+          load(id,rec,opts.rounds?.total,opts.rounds?.clip);
+        }else{
+          const added = opts.rounds ? opts.rounds.total : rec.ammo;
+          const bonus = Number.isSafeInteger(added) && added > 0 ? added : 0;
+          load(id, rec, Math.min(Number.MAX_SAFE_INTEGER, (old.total ?? 0) + bonus), old.clip);
+        }
         if (hand) eq.activeIndex = eq.list.indexOf(id);
         eq.version++;
         if (rec.clip || Number.isFinite(rec.ammo)) announceAmmo(id);
-        if (hand) emit('equip', info(id));
+        if (hand||claimed) emit('equip', info(id,claimed?{gained:true}:undefined));
         return true;
       }
-      const replaced = hand ? (eq.list.length >= eq.slots && eq.active) : eq.back;
+      const replaced = vacant||(hand ? (eq.list.length >= eq.slots && eq.active) : eq.back);
       if (replaced) {
         eq._dropAsPickup(replaced);
-        if (hand) eq.list.splice(eq.activeIndex, 1);
+        if (hand) eq.list.splice(eq.list.indexOf(replaced),1);
         forget(replaced);
       }
       receipts.set(id, opts.receipt || {});
@@ -157,7 +167,9 @@ export function createEquipment(ctx) {
     // of the saved total, and no compounding of level multipliers.
     restore(id, opts = {}) {
       if (!eq.has(id)) return eq.give(id, { ...opts, keep: true, quiet: true, restore: true });
-      const old = eq.rounds(id), rec = setTune(id, opts.tune);
+      const claimed=eq.isLoan(id);
+      const old = claimed?{}:eq.rounds(id), rec = setTune(id, opts.tune);
+      if(claimed)receipts.set(id,opts.receipt||{});
       const exact = Number.isSafeInteger(opts.rounds?.total);
       load(id, rec, exact ? opts.rounds.total : old.total, opts.rounds?.clip ?? (exact ? undefined : old.clip));
       eq.version++;
@@ -170,8 +182,10 @@ export function createEquipment(ctx) {
       if (eq.back === id) eq.back = null;
       const i = eq.list.indexOf(id);
       if (i >= 0) {
+        const previous=i===eq.activeIndex?loans.previous(id):null;
         eq.list.splice(i, 1);
-        if (i < eq.activeIndex) eq.activeIndex--;
+        if(previous)eq.activeIndex=eq.list.indexOf(previous);
+        else if (i < eq.activeIndex) eq.activeIndex--;
         else if (eq.activeIndex >= eq.list.length) eq.activeIndex = Math.max(0, eq.list.length - 1);
       }
       forget(id);
@@ -211,6 +225,7 @@ export function createEquipment(ctx) {
       return eq.imbueEl && (ctx.time || 0) < eq.imbueUntil ? eq.imbueEl : null; },
     dropActive() { const id = eq.active; if (!id || eq.locked.has(id)) return null; eq._dropAsPickup(id); eq.remove(id); return id; },
     _dropAsPickup(id, payload) {
+      if(!payload&&eq.isLoan(id))return;
       const p = ctx.player; if (!p?.pos || !id) return;
       const f = (p.radius ?? 0.4) + 1.1;
       const pos = fromBody(ctx, p, new THREE.Vector3(Math.sin(p.yaw)*f, .1, Math.cos(p.yaw)*f)).add(p.pos);
@@ -242,7 +257,11 @@ export function createEquipment(ctx) {
     },
     setTraits(id, list) { const l = (Array.isArray(list) ? list : String(list || '').split(/[ ,]+/)).map((x) => x.trim().toLowerCase().replace(/[^a-z]/g, '')).filter((x) => TRAITS[x]).slice(0, 2); if (l.length) eq.traitOv.set(id, l); else eq.traitOv.delete(id); eq.version++; return l; },
     fabledOf(id) { return FABLED[fnv(id) % FABLED.length]; },
-    lock(id, on = true) { if (on) eq.locked.add(id); else eq.locked.delete(id); eq.version++; },
+    lock(id, on = true) {
+      if(on)eq.locked.add(id);
+      else{eq.locked.delete(id);loans.expire(id);}
+      eq.version++;
+    },
     isLocked(id) { return eq.locked.has(id); },
     _save() { try { const sv = ctx.save; if (!sv?.setVar) return; sv.setVar('combat.gear', { tiers: Object.fromEntries(eq.tiers), ranks: Object.fromEntries(eq.ranks) }); } catch (e) {} },
     _load() { try { const g = ctx.save?.getVar?.('combat.gear'); if (!g || typeof g !== 'object') return; for (const [k, v] of Object.entries(g.tiers || {})) eq.tiers.set(k, v); for (const [k, v] of Object.entries(g.ranks || {})) if (Array.isArray(v)) eq.ranks.set(k, v); } catch (e) {} },
@@ -250,6 +269,8 @@ export function createEquipment(ctx) {
     update() { eq.recovery.update(); },
   };
   eq.recovery = gearRecovery(ctx, eq);
+  const loans=gearLoans(ctx,eq);
+  eq.loan=loans.loan;eq.canLoan=loans.canLoan;eq.isLoan=loans.isLoan;eq.portable=loans.portable;
   eq._load();
   // level settings (B1.5): loadoutSlots 1-4 hand slots, families allow-list, startLoadout gains {tier, mods}
   try {

@@ -1,3 +1,11 @@
+const pip=encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<g stroke="#1b3157" stroke-width="2" stroke-linejoin="round">
+<path fill="#ffc56b" d="M5 15a11 11 0 1 0 22 0Z"/>
+<path fill="#13b8aa" d="M4 16q1-12 12-12t12 12Z"/>
+<rect x="3" y="12" width="26" height="6" rx="3" fill="#60e2cd"/>
+<circle fill="#ffe171" cx="17" cy="4" r="3"/>
+<path fill="none" stroke-linecap="round" d="M12 21v2m8-2v2"/>
+</g></svg>`);
 export const styles = `
 #music-room {position:fixed; inset:0; z-index:100000; background:linear-gradient(180deg,#1427402b,#1e194280); display:grid; place-items:end center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr); padding:12px; font:700 13px var(--font,sans-serif); color:#202c4c; pointer-events:auto}
 #music-room * {box-sizing:border-box}
@@ -83,7 +91,7 @@ export const styles = `
 #music-room .roll .ruler.solid{background:#87e8c5;color:#163951}
 #music-room .roll .ruler.ghost{outline:1px dashed #778fbb;outline-offset:-1px}
 #music-room .roll .ruler.live{background:#ffd662;color:#142343}
-#music-room .roll .ruler.live::before{content:'';position:absolute;bottom:1px;left:50%;width:16px;height:16px;transform:translateX(-50%);border:2px solid #1d3554;border-radius:50%;background:radial-gradient(ellipse 1.4px 2px at 32% 63%,#142343 90%,transparent 100%),radial-gradient(ellipse 1.4px 2px at 68% 63%,#142343 90%,transparent 100%),linear-gradient(#14b5a8 28%,#ddfff4 28% 40%,#ffd353 41%);box-shadow:0 2px 0 #19344d50}
+#music-room .roll .ruler.live::before{content:'';position:absolute;bottom:0;left:50%;width:23px;height:23px;transform:translateX(-50%);background:url("data:image/svg+xml,${pip}") center/contain no-repeat}
 #music-room .roll .ruler.live{color:transparent}
 #music-room .roll button.accidental:not(.dot):not(.tail){background:#cad2e4}
 #music-room .roll button.dot::before{content:'';position:absolute;bottom:3px;left:8%;height:2px;width:min(84%,var(--velocity));background:#ffffffa3;border-radius:6px}
@@ -101,6 +109,9 @@ export const styles = `
 #music-room .fader input[type=range]{width:90px;padding:0;margin:0;accent-color:#4b60bb;cursor:ew-resize}
 #music-room .meter.lane-meter{background:#243963;min-width:66px}
 #music-room .summary{min-height:22px;font-size:12px;color:#35496e}
+#music-room .summary .layer-status{font-weight:800;color:#11634c}
+#music-room .summary .layer-status.busy{color:#9f2e40}
+#music-room .summary .layer-status:empty{display:none}
 #music-room .summary .read-position{color:#9c3b5d}
 #music-room .summary .summary-notes{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #music-room .summary .summary-notes button{padding:3px 8px}
@@ -119,6 +130,8 @@ export const styles = `
 #music-room .clock-choice .impact{color:#873955;line-height:1.4}
 #music-room .guide-steps{display:flex;gap:2px;margin:8px 0;overflow:auto}
 #music-room .guide-steps span{display:block;flex:1;background:white;color:#627292;border-radius:4px;text-align:center;line-height:24px}
+#music-room .guide-steps .bell{color:#663f1d;background:#ffe592}
+#music-room .roll .ruler.bell{box-shadow:inset 0 -4px #ffa916}
 #music-room .guide-steps .on{background:#87e8c5;color:#12425a}
 #music-room .watch{padding:6px 10px;border-radius:8px;background:#fff3ce;color:#644414}
 #music-room .answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
@@ -133,7 +146,14 @@ export const styles = `
 #music-room .count-in{font-size:11px}
 #music-room .help{font-size:11px;line-height:1.55}
 #music-room .music-map output{display:block;background:#f8fbff;color:#324769;padding:9px;border-radius:8px;line-height:1.45}
-#music-room .music-map canvas:focus-visible{outline-color:#fff}
+#music-room .music-map .map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,24%);gap:10px;align-items:start}
+#music-room .music-map .map-report{min-width:0;margin-top:10px;overflow-wrap:anywhere}
+#music-room .music-map .map-source{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#music-room .music-map canvas:focus-visible{outline-color:#2141a2;outline-offset:2px}
+@media(max-width:970px){
+  #music-room .music-map .map-layout{grid-template-columns:minmax(0,1fr);gap:0}
+  #music-room .music-map .map-report{margin-top:0}
+}
 @media(prefers-reduced-motion:no-preference){
   @keyframes toy-note{0%{transform:translateY(0)}36%{transform:translateY(-2px)}100%{transform:translateY(0)}}
   #music-room .motion .roll button.dot.live{animation:toy-note .17s ease-out}

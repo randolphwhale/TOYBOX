@@ -18,14 +18,9 @@ Both conversations count in either order. Talking to the same person again leave
 
 A story ending records a choice. A gate changes access. A level goal clears the level. The maker decides how they connect.
 
-## Four possible directions
+## What would a change let you do?
 
-Read the [pros and cons with both examples](Pros-and-cons.md). An editor is the screen used to build a mission. Tracking is how the game remembers what happened during play.
-
-| While you play ↓ / While you build → | Separate screens with shortcuts | One mission editor |
-| --- | --- | --- |
-| **Each system keeps its own records** | **A** · Separate screens, separate tracking | **C** · One screen, separate tracking |
-| **One system keeps all the records** | **B** · Separate screens, shared tracking | **D** · One screen, shared tracking |
+Read the [pros and cons](Pros-and-cons.md). Suppose Pip lights the east beacon before meeting Nell. Should Nell's request start at **1 of 2** or **0 of 2**? That is a real choice about how the game works. How the code keeps count and where the maker edits the quest are separate matters.
 
 The decision is open. This checkpoint keeps the existing screens, save fields and rules for level goals, gates and character quests.
 

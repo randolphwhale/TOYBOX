@@ -232,6 +232,49 @@ try{
     homeExit();return [closedCount,__tbAudio.engine.engineState.suppress,document.querySelector('.tbx-arcade').style.display];
   }),[1,0,'none']);
   console.log('PASS mounted cabinet, records, calibration screen, perfect tap from keyboard, Home opener and idempotent close');
+  // A fixed camera and three precisely chosen simulation instants make the
+  // authored warning readable alongside the actual meshes and collider bits.
+  // This separate set is never part of the preceding unmodified player route.
+  const part=(id,type,pos,props={},scale=[1,1,1])=>({id,type,pos,props,scale,rot:0,yaw:0});
+  const fixture={version:1,name:'Beat display',settings:{bpm:112,timeSig:3,musicTrack:'song:garden',sky:'day'},
+    ext:{songs:course.ext.songs,music:{room:{version:1,prerender:true}}},
+    parts:[part('g','ground_slab',[0,0,0],{},[1.65,1,1.7]),part('s','start',[0,1,-3]),
+      ...['red','blue','yellow','green'].map((lane,i)=>part(lane,'ch_beat_'+lane,[(i-1.5)*2.32,1,3],{width:2,depth:2})),
+      part('spike','ch_beat_spikes',[-1.9,1,0],{width:3,depth:2,pattern:'x...'}),
+      part('jet','ch_beat_flame',[2,1,0],{height:2,pattern:'x...'})]};
+  await page.evaluate(async level=>{
+    app.exitPlay();await app.editor.registry.ensureFor(level);app.enterPlay({level});
+  },fixture);
+  await play();await run(90);
+  for(const [name,beat] of [['safe',2.25],['warning',3.74],['hot',4.35]]){
+    const frame=await page.evaluate(b=>{
+      const w=app.world,ctx=w.ctx;
+      ctx.time=ctx.beat.timeOf(b)-.01;
+      w.update(.01);app.hud.update(.01);
+      app.camera.position.set(1.5,7,-8);app.camera.lookAt(0,1.2,1.4);
+      app.camera.updateMatrixWorld(true);
+      app.renderer.render(app.scene,app.camera);
+      return {
+        b:ctx.beat.beats,sig:ctx.beat.sig,
+        plates:['red','blue','yellow','green'].map(id=>{
+          const e=w.byId.get(id);
+          return [e.colliders[0].enabled,e.refs.solids[0].visible,e.refs.ghosts[0].visible];
+        }),
+        hazards:['spike','jet'].map(id=>{
+          const {hot,warn}=w.byId.get(id).phase;return [hot,warn];
+        })
+      };
+    },beat);
+    log(name,frame);
+    assert.ok(Math.abs(frame.b-beat)<1e-4);
+    assert.equal(frame.sig,3);
+    for(const [solid,shown,ghost] of frame.plates)assert.ok(solid===shown&&ghost!==shown);
+    for(const h of frame.hazards)assert.deepEqual(h,[name==='hot',name==='warning']);
+    await shot('plates-'+name);
+  }
+  await check(()=>__tbAudio.engine.engineStats().prerender?.hits>0);
+  log('Cached',await signal());
+  console.log('PASS fixed 3/4 view, collision, warning, hot colours and prerendered music');
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
 }catch(error){
   await page.screenshot({path:path.join(out,'failed.png')}).catch(()=>{});

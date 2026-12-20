@@ -8,7 +8,8 @@ import {TRACKS,TRACK_LIST} from '../audio/musicEngine.js';
 import {levelSongs} from '../audio/songFile.js';
 import {musicZone} from '../audio/zoneDirector.js';
 import {availableSongs,chooseLocal,shelfOptions} from './SongShelf.js';
-import {Batch,PatchParts,SetSettings} from './History.js';
+import {Batch,PatchParts,SetExt,SetSettings} from './History.js';
+import {changeResponse,layerResponse} from '../audio/layerResponse.js';
 
 export const builtins=TRACK_LIST.map(t=>[t.id,t.label]);
 const button=(title,click,cls='')=>h('button',{type:'button',class:'tb-act '+cls,onclick:click},title);
@@ -53,9 +54,41 @@ export function clockImpact(level,registry){
   return {bpm,sig,affected,conductors,fit:!!(affected||s.bpm||s.timeSig)};
 }
 
+const responseOpen=new WeakMap();
+function responseControls(ed,level,row){
+  const mix=layerResponse(level.ext?.music);
+  if(!mix.editable)return h('p',{class:'tb-row-note'},'This level has a different mix format. Its settings are preserved.');
+  const read=()=>ed.store.getLevel().ext?.music;
+  const set=(key,value)=>{
+    const before=read(),old=layerResponse(before);
+    if(!old.editable||old[key]===value)return;
+    ed.history.push(new SetExt('music',before,changeResponse(before,key,value),'Layer response'));
+  };
+  const pick=(key,title,values)=>row(title,select(values,String(mix[key]),
+    value=>set(key,key==='prerender'?value==='true':value),title));
+  const number=(key,title,min)=>row(title,h('input',{
+    type:'number',class:'tb-input','aria-label':title,min,max:100,step:1,value:mix[key],
+    onchange:e=>{
+      const field=e.currentTarget;
+      const n=field.valueAsNumber;
+      field.value=Number.isFinite(n)?Math.max(min,Math.min(100,Math.round(n))):layerResponse(read())[key];
+      set(key,+field.value);
+    }
+  }));
+  return h('details',{open:responseOpen.get(ed),ontoggle:e=>{
+    if(e.currentTarget.isConnected)responseOpen.set(ed,e.currentTarget.open);
+  }},h('summary',{},'Layer response'),
+    h('p',{class:'tb-row-note'},'These settings change only what you hear. Choose a role for each instrument in Music Room.'),
+    pick('speed','Speed fade',[['walk','Walk · 1.5–8'],['run','Run · 7.5–21.5'],['kart','Kart · 12–42']]),
+    pick('health','Low health',[['last','Last heart'],['third','One third'],['half','Half health'],['off','Off']]),
+    number('combo','Full combo at',1),number('dialogue','Dialogue mix %',0),
+    pick('prerender','Always layers',[['false','Live synth'],['true','Prerender locally']]),
+    h('p',{class:'tb-row-note'},'Prerendering saves synth work on dense level themes. Repeated tones and chords load in memory while the music plays. Drums and changing layers stay live.'));
+}
+
 export function musicSection(ed,level,dom,row,sec){
   const saved=levelSongs(level),st=level.settings||{};
-  const current=st.musicTrack||'',clock=clockImpact(level,ed.registry);
+  const current=String(st.musicTrack??st.track??level.ext?.music?.track??''),clock=clockImpact(level,ed.registry);
   const shelf=availableSongs(level),library=shelfOptions(shelf);
   const chooser=[['','Automatic'],...saved,...library,...builtins];
   if(current&&!chooser.some(([id])=>id===current))chooser.splice(1,0,[current,'Unavailable · '+current]);
@@ -80,6 +113,7 @@ export function musicSection(ed,level,dom,row,sec){
   if(clock.fit)entry.append(h('p',{},'Choosing music here keeps '+clock.bpm+' BPM in '+clock.sig+'/4. Adopt a song’s tempo in the Music Room.'));
   return sec('Music Room',
     row('Theme',select(chooser,current,choose,'Level theme')),entry,
+    responseControls(ed,level,row),
     h('details',{},h('summary',{},'Event music'),
       theme('petTheme','Pet battles','Battle theme'),
       theme('petNightTheme','At night','Same battle theme'),
@@ -156,14 +190,14 @@ export function zoneControls(ed,parts,entries,makeRow){
     }},h('summary',{style:{cursor:'pointer',padding:'8px 0',fontWeight:800}},title),keys.map(field));
     section.append(panel);
   }
-  const bar=()=>ed.editSelected(()=>({props:{musicSync:'bar',musicFadeUnit:'beats',
-    musicFade:clockImpact(level,ed.registry).sig,musicExit:clockImpact(level,ed.registry).sig}}),'Fade over a bar');
+  const oneBar=()=>({musicSync:'bar',musicFadeUnit:'bars',musicFade:1,musicExit:1});
+  const bar=()=>ed.editSelected(()=>({props:oneBar()}),'Fade over a bar');
   const selectSong=id=>chooseLocal(ed,id,shelf,({track,update})=>{
-    const sig=clockImpact(level,ed.registry).sig;
     const changes=parts.map(p=>{
       const o=p.props||{};
-      const fresh=track&&!musicZone(o)&&o.musicSync===undefined&&o.musicFade===undefined&&o.musicExit===undefined;
-      const defaults=fresh?{musicSync:'bar',musicFadeUnit:'beats',musicFade:sig,musicExit:sig}:{};
+      const fresh=track&&!musicZone(o)&&o.musicSync===undefined&&o.musicFadeUnit===undefined&&
+        o.musicFade===undefined&&o.musicExit===undefined;
+      const defaults=fresh?oneBar():{};
       return {id:p.id,patch:{props:{...o,...defaults,musicCue:track}}};
     });
     const before=parts.map(p=>({id:p.id,patch:{props:p.props||{}}}));

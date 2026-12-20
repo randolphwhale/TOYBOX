@@ -9,6 +9,7 @@
 // they show up in the F9 rule log like hand-made cards. Every name prop is also a group name (def.nameIsGroup) usable in rules.
 // Conventions: bottom-centre origin, +Z front, props {type, default, label, tip}.
 import {musicZone} from '../audio/zoneDirector.js';
+import {listeningBand} from '../audio/zoneMix.js';
 import { fitLine } from '../gfx/signText.js';
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
@@ -87,9 +88,9 @@ function zoneMesh(part, kit) {
     // The room mesh is scaled outside this builder. Convert metres back into
     // local units so stretching a gate never stretches its listening bands.
     const [sx,,sz]=part.scale||[1,1,1];
-    const band=(offset,color,name)=>{
-      const w=ZW/2+offset/sx,d=ZD/2+offset/sz;
-      if(w<=0||d<=0||!offset)return;
+    const band=([x,z],color,name)=>{
+      const w=x/sx,d=z/sz;
+      if(!(w>0&&d>0))return;
       const pts=round?Array.from({length:48},(_,i)=>{
         const angle=i*Math.PI/24;
         return new THREE.Vector3(w*Math.cos(angle),.045,d*Math.sin(angle));
@@ -99,8 +100,11 @@ function zoneMesh(part, kit) {
       line.computeLineDistances();
       line.name=name;g.add(line);
     };
-    band(-num(part,'musicFeather',0),0x73ffe4,'Full music layer');
-    if(!part.props.musicSpatial)band(num(part,'musicMargin',.35),0xffc260,'Music exit');
+    const x=ZW*sx/2,z=ZD*sz/2,spatial=part.props.musicSpatial;
+    const inner=listeningBand(round,x,z,part.props);
+    if(inner)band(inner,spatial?0xff95c3:0x73ffe4,spatial?'Half speaker gain':'Full music layer');
+    const margin=num(part,'musicMargin',.35);
+    if(!spatial&&margin>0)band([x+margin,z+margin],0xffc260,'Music exit');
   }
   void kit;
   return g;
@@ -501,10 +505,11 @@ export default [
       musicCue: P('Track ID', 'text', '', 'Use a song ID, a built-in theme or silence. Blank keeps the music already playing.'),
       musicSpatial: P('Local speaker', 'bool', false, 'Play a Music Room tune from this zone’s centre over the level soundtrack. The zone sets its range. Built-in tunes use a toy arrangement.'),
       speakerGain: P('Speaker volume', 'number', 0.7, 'Maximum local level at the centre, fading to zero at the edges', {min:0,max:1,step:0.05}),
-      musicFadeUnit: P('Fade units','select','seconds','Use real seconds or count beats at the level tempo.',{options:opts(['seconds','Seconds'],['beats','Beats'])}),
+      musicFadeUnit: P('Fade units','select','seconds','Use seconds or count beats or whole bars in the current meter.',{
+        placementDefault:'bars',options:opts(['seconds','Seconds'],['beats','Beats'],['bars','Bars'])}),
       musicFade: P('Enter fade', 'number', 1, 'Time to reach the new theme, up to twelve seconds.', {min:0,max:12,step:0.1}),
-      musicExit: P('Exit fade', 'number', 1.5, 'Time to restore the underlying arrangement, up to twelve seconds.', {min:0,max:12,step:0.1}),
-      musicSync: P('Enter on','select','now','Choose the next musical boundary.',{options:opts(['now','Immediately'],['beat','Next beat'],['bar','Next bar'],['marker','Named cue'])}),
+      musicExit: P('Exit fade', 'number', 1.5, 'Time to restore the underlying arrangement, up to twelve seconds.', {min:0,max:12,step:0.1,placementDefault:1}),
+      musicSync: P('Enter on','select','now','Choose the next musical boundary.',{placementDefault:'bar',options:opts(['now','Immediately'],['beat','Next beat'],['bar','Next bar'],['marker','Named cue'])}),
       musicMarker: P('Entry cue','text','','Use the next matching cue of the level theme, or the next bar if missing.'),
       musicExitSync: P('Leave on','select','same','Set an independent boundary for leaving the zone.',{options:opts(['same','Same as entry'],['now','Immediately'],['beat','Next beat'],['bar','Next bar'],['marker','Named cue'])}),
       musicExitMarker: P('Exit cue','text','','Use a different cue of the level theme when leaving.'),

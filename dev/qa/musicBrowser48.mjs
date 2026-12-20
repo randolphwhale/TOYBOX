@@ -86,7 +86,7 @@ const init=async()=>{
     const store={level,getLevel:()=>level,get:id=>level.parts.find(p=>p.id===id),
       setExt:o=>Object.assign(level.ext,o),setSettings:o=>Object.assign(level.settings,o),
       patchParts:items=>{for(const {id,patch} of items)Object.assign(store.get(id),patch)}};
-    const ed={store,history:new History(store)};
+    const ed={store,history:new History(store),selection:new Set(['quiet'])};
     document.body.replaceChildren();
     Object.assign(window,{E,S,mixer,ed,level,openRoom:key=>openMusicRoom(ed,key)});
     window.openRoom();
@@ -99,11 +99,68 @@ try{
   await controls('Stamps');await shot('stamps');
   assert.match(await page.$eval('.clock-choice .fit',e=>e.textContent),/Keeps.*Beat Conductor, Beat Spikes/);
   await click('Zone map');await click('Listen here');
+  assert.equal(await page.$eval('[aria-label="Map region"]',el=>el.value),'1');
   const at=await page.$eval('.map-clock',el=>el.textContent);
   assert.ok(at.includes('134 BPM'),at);
   await page.waitForFunction(a=>document.querySelector('.map-clock').textContent!==a,{polling:100},at);
+  const bands=await page.evaluate(()=>{
+    const map=document.querySelector('.music-map'),canvas=map.querySelector('canvas');
+    const height=map.querySelector('input[type=number]');
+    const change=value=>{height.value=value;height.dispatchEvent(new Event('input'));return canvas.toDataURL()};
+    const low=change(.1),high=change(5),back=change(.1);
+    return low!==high&&back===low;
+  });
+  assert.ok(bands,'Altitude changed the sound but left the map stale');
+  await click('Zoom in');await click('Zoom in');await page.focus('.music-map canvas');
+  await page.keyboard.down('Shift');await page.keyboard.press('ArrowRight');await page.keyboard.up('Shift');
+  assert.match(await page.$eval('.music-map output',el=>el.textContent),/^X 0.1/);
+  const follow=await page.$eval('.music-map canvas',canvas=>{
+    for(let j=0;j<55;j++)canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}));
+    const g=canvas.getContext('2d'),pixels=g.getImageData(0,0,canvas.width,canvas.height).data;
+    let gold=0;
+    for(let j=0;j<pixels.length;j+=4){
+      if(pixels[j]===255&&pixels[j+1]===205&&pixels[j+2]===73)gold++;
+    }
+    return gold;
+  });
+  assert.ok(follow>20,'The listener walked off the map');
+  await page.keyboard.press('Home');
+  assert.match(await page.$eval('.music-map output',el=>el.textContent),/^X 0.0 · Y 0.1 · Z 0.0/);
+  await page.evaluate(()=>ed.selection.clear());
+  console.log('PASS map opens the selected zone, redraws altitude, zooms, moves 10 cm, follows arrows and recentres');
   await click('■ Stop');await click('Zone map');
   console.log('PASS first gesture starts a moving map clock with the conductor BPM');
+  await click('Cancel');
+  const settings=await page.evaluate(async()=>{
+    const {musicSection}=await import('/editor/MusicEntry.js');
+    const {h}=await import('/editor/dom.js');
+    const before={track:'song:garden',bpm:109,custom:{choir:[1,2]}};
+    level.ext.music=before;delete level.settings.musicTrack;
+    const line=(label,...body)=>h('div',{},label,...body);
+    document.body.replaceChildren(musicSection(ed,level,h,line,line));
+    return document.querySelector('[aria-label="Level theme"]').value;
+  });
+  assert.equal(settings,'song:garden');
+  await page.click('details summary');
+  await page.select('[aria-label="Low health"]','last');
+  await page.select('[aria-label="Always layers"]','true');
+  await page.$eval('[aria-label="Dialogue mix %"]',el=>{el.value='23';el.dispatchEvent(new Event('change'))});
+  const configured=await page.evaluate(()=>{
+    const after=structuredClone(level.ext.music);ed.history.undo();
+    const undone=structuredClone(level.ext.music);ed.history.redo();
+    return {after,undone,redo:level.ext.music};
+  });
+  assert.deepEqual(configured.after,{track:'song:garden',bpm:109,custom:{choir:[1,2]},
+    room:{version:1,health:'last',prerender:true,dialogue:23}});
+  assert.deepEqual(configured.redo,configured.after);
+  assert.equal(configured.undone.room.dialogue,undefined);
+  await page.evaluate(()=>openRoom());
+  await click('▶ Play');
+  await page.waitForFunction(()=>document.querySelector('.layer-status')?.textContent.includes('sounds prerendered'),{polling:90});
+  await click('Cancel');
+  assert.deepEqual(await page.evaluate(()=>level.ext.music),configured.after);
+  await init();
+  console.log('PASS inherited theme, local rendering choice, legacy data, mix undo and redo, active render status');
   await range('C4 bar 1 beat 1','G4 bar 1 beat 2.5');
   const count=await dots();assert.ok(count>=3);
   await click('Undo');assert.equal(await dots(),0);
@@ -251,6 +308,11 @@ try{
   await page.$eval('.music-map input[type=time]',el=>{el.value='22:30';el.dispatchEvent(new Event('change'))});
   await page.click('.music-map input[type=checkbox]');
   await shot('zone');
+  await page.setViewport({width:390,height:840});
+  await controls('Zone map narrow');
+  await page.$eval('.map-layout',map=>map.scrollIntoView({block:'center'}));
+  await shot('zone-narrow');
+  await page.setViewport({width:1280,height:910});
   await page.focus('.music-map canvas');
   for(let i=0;i<10;i++)await page.keyboard.press('ArrowRight');
   const read=await map();

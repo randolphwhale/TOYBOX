@@ -5,6 +5,8 @@ import {musicMap} from './MusicMap.js';
 import {h} from './dom.js';
 import {openModal} from '../input/uiStack.js';
 import {Batch,PatchParts,SetExt,SetSettings} from './History.js';
+import {layerResponse} from '../audio/layerResponse.js';
+import {warningSteps} from '../audio/beatPattern.js';
 import {watchStudio} from '../core/studioBackdrop.js';
 import {classicScore,isClassic} from '../audio/classicSong.js';
 import {builtins,clockImpact} from './MusicEntry.js';
@@ -44,7 +46,9 @@ export function openMusicRoom(ed,key,initialTab=''){
   if(document.getElementById('music-room'))return;
   const level=ed.store.getLevel(),old=level.ext?.songs||{},st=level.settings||{};
   const tempo=clockImpact(level,ed.registry);
-  let id=key||String(st.musicTrack||'').replace(/^song:/,'');
+  const {prerender}=layerResponse(level.ext?.music);
+  const assigned=String(st.musicTrack??st.track??level.ext?.music?.track??'');
+  let id=key||assigned.replace(/^song:/,'');
   const legacy=isClassic(old[id])?old[id]:null,sourceId=id;
   if(!isSong(old[id]))id=emptyTune(old);
   let warning='';
@@ -116,6 +120,7 @@ export function openMusicRoom(ed,key,initialTab=''){
   const cursorText=h('span',{class:'read-position','aria-live':'polite'});
   const status=h('span',{class:'summary-notes',role:'status'});
   const selectionText=h('span',{class:'link-count'});
+  const load=h('span',{class:'layer-status'});
   const levelBar=h('i');
   const meterView=h('span',{class:'meter',role:'meter','aria-label':'Peak level',
     'aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':0},levelBar);
@@ -138,6 +143,7 @@ export function openMusicRoom(ed,key,initialTab=''){
     roll?.pulse(-1);
     root.querySelector('.clip.live')?.classList.remove('live');
     root.querySelector('.record')?.classList.remove('on');
+    load.textContent=meterView.title='';
     showMeter(meterView,levelBar,0);
     showMeter(laneMeter,laneBar,0);
   }
@@ -153,7 +159,8 @@ export function openMusicRoom(ed,key,initialTab=''){
     stop();notice('');
     try{
       const stats=compileScore(song);
-      if(stats.peak>24)notice('Dense score · '+stats.peak+' note starts on the busiest step. Use Share to render a WAV locally.');
+      if(stats.peak>24)notice('Dense score · '+stats.peak+' note starts on the busiest step. '+
+        (prerender?'Prerendering steady tones.':'Try Prerender locally in Level Settings → Layer response.'));
       if(mixer.muted||!mixer.music)notice('Music is muted in Sound settings.');
       run=previewScore(song,(index,pos)=>{
         pulse={...pos,index};
@@ -165,11 +172,22 @@ export function openMusicRoom(ed,key,initialTab=''){
         if(sample){
           showMeter(meterView,levelBar,sample.peak);
           showMeter(laneMeter,laneBar,sample.lanePeak);
-          meterView.title=sample.voices+' active and scheduled sources';
+          const cache=sample.prerender;
+          const detail=cache?.state==='ready'?cache.groups+' sounds prerendered':
+            cache?.state==='warming'?'Rendering…':cache?.state==='live'?'Live layers only':
+            cache?.state==='unavailable'?'Live synth · local rendering unavailable':'';
+          meterView.title=sample.voices+' active and scheduled sources'+
+            (cache?.bytes?' · '+(cache.bytes/1048576).toFixed(1)+' MB rendered':'');
+          const late=sample.missed>0?sample.missed+(sample.missed===1?' missed note':' missed notes'):'';
+          const label=[detail,late].filter(Boolean).join(' · ');
+          if(label!==load.textContent){
+            load.textContent=label;load.classList.toggle('busy',!!late);
+            load.title=late?'The synth fell behind. Try fewer simultaneous notes or prerendering.':meterView.title;
+          }
         }
       },null,simulate?testInputs:null,countIn,false,{
         clip:scope==='clip'?clip:scope==='loop'?'loop':null,once:scope==='once',
-        meters:true,onEnd:()=>{if(run){run=null;playButton.classList.remove('running');recording=false}}
+        meters:true,prerender,onEnd:()=>{if(run){run=null;playButton.classList.remove('running');recording=false}}
       });
       if(!run.stats){notice('Audio is unavailable. You can keep composing and export the song.');run=null;return}
       run.meter?.(track);
@@ -247,7 +265,7 @@ export function openMusicRoom(ed,key,initialTab=''){
     try{score=publishScore(inspectScore(song,MUSIC_VOICES).score)}catch(e){notice(e.message);return}
     const before=level.ext?.songs,after={...old,[id]:score};
     const patch=use?{music:true,musicTrack:'song:'+id}:{};
-    if(use||st.musicTrack==='song:'+id){
+    if(use||assigned==='song:'+id){
       if(adopt)Object.assign(patch,{bpm:song.bpm,timeSig:song.sig,swing:song.swing});
       else Object.assign(patch,{bpm:tempo.bpm,timeSig:tempo.sig});
     }
@@ -671,9 +689,12 @@ export function openMusicRoom(ed,key,initialTab=''){
           btn('Add warning bells',()=>addBeats(true),'',!part)));
         if(part){
           const blocks=Array.from({length:size()},(_,i)=>i);
-          sub.append(h('div',{class:'guide-steps'},blocks.map(step=>h('span',{class:atBeat(step)?'on':'',
-            title:'Step '+(step+1)+(atBeat(step)?' · active':' · quiet')},step%4===0?1+Math.floor(step/4):'·'))));
-          tip('Green shows active steps on the first pass of this clip. A bell plays half a beat before each new active interval. Copy again from other clips to extend a phrase. For uneven repeats or pickups, verify the alignment in Play.');
+          sub.append(h('div',{class:'guide-steps'},blocks.map(step=>h('span',{class:bellAt(step)?'bell':atBeat(step)?'on':'',
+            title:'Step '+(step+1)+(bellAt(step)?' · warning':atBeat(step)?' · active':' · quiet')},
+            bellAt(step)?'♪':step%4===0?1+Math.floor(step/4):'·'))));
+          const lead=warningSteps(part.props);
+          tip('Green marks active steps. Amber marks a bell '+['','¼','½','¾','1'][lead]+' beat before each new interval. This guide follows the first pass of the clip. Check uneven repeats and pickups in Play.');
+          if(part.props?.chime)tip('This hazard also plays its own chime. Turn Warning chime off on the part to use bells alone.');
           tip('Copied notes are sound only. To trigger gameplay, add a specific marker and choose a signal.');
         }
       }
@@ -724,10 +745,15 @@ export function openMusicRoom(ed,key,initialTab=''){
   const beatPart=()=>beatParts.find(p=>p.id===beatSource);
   const beatIndex=step=>step+song.clips.slice(0,clip).reduce((n,c)=>n+c.length*c.repeat,0)-song.clips[clip].start;
   const atBeat=step=>beatPart()?beatGuide(beatPart(),Math.floor(beatIndex(step)/4),band):false;
+  function bellAt(step){
+    const edge=step+warningSteps(beatPart()?.props);
+    return beatIndex(edge)%4===0&&atBeat(edge)&&!atBeat(edge-1);
+  }
   function addBeats(bell){
     const c=song.clips[clip],voice=bell?'bell':'drum',pitch=bell?12:0;
     change(()=>{
-      let target=song.tracks.find(l=>l.voice===voice);
+      const solo=song.tracks.some(l=>l.solo);
+      let target=song.tracks.find(l=>l.voice===voice&&l.role==='always'&&!l.mute&&l.volume>0&&(!solo||l.solo));
       if(!target){
         if(song.tracks.length>=12)throw Error('Free a lane to add '+voice+'.');
         target=lane(voice);target.id=makeId('lane',song.tracks);song.tracks.push(target);
@@ -735,8 +761,7 @@ export function openMusicRoom(ed,key,initialTab=''){
       track=song.tracks.indexOf(target);oct=bell?1:0;
       const added=[];
       for(let step=c.start;step<c.start+c.length;step++){
-        const edge=step+(bell?2:0);
-        if(beatIndex(edge)%4!==0||!atBeat(edge)||bell&&atBeat(edge-1))continue;
+        if(bell?!bellAt(step):beatIndex(step)%4!==0||!atBeat(step))continue;
         if(target.notes.some(n=>n.pattern===pattern()&&n.step===step&&n.pitch===pitch))continue;
         const n=place(track,pitch,step,1);
         if(!n)throw Error('No room for another beat.');
@@ -744,6 +769,7 @@ export function openMusicRoom(ed,key,initialTab=''){
       }
       if(!added.length)throw Error('No new beats to add in this clip.');
       ui.selection=new Set(added);ui.selected=added[0];
+      if(solo&&!target.solo)notice('Notes added. Clear Solo to hear the new lane.');
     },null,true);
   }
 
@@ -877,7 +903,7 @@ export function openMusicRoom(ed,key,initialTab=''){
       play(lead);
       if(run){recording=true;tap.classList.add('on')}
     },'record'+(recording?' on':''));
-    const info=bar(status,selectionText,cursorText,h('span',{class:'filler'}),
+    const info=bar(status,selectionText,cursorText,load,h('span',{class:'filler'}),
       drums?null:btn('Octave ↓',()=>{oct--;draw()},'',oct<=-3),
       drums?null:btn('Octave ↑',()=>{oct++;draw()},'',oct>=3),
       check('Count in',lead,v=>lead=v),tap);
@@ -887,8 +913,12 @@ export function openMusicRoom(ed,key,initialTab=''){
       body.querySelector('.studio')?.scrollIntoView({block:'nearest'});
       body.querySelector('[aria-label="Marker name"]')?.focus();
     };
-    roll=makeRoll({song,track,pattern:pattern(),detail,oct,ui,paint,beat:beatPart()?atBeat:null},{
-      cursor:cell=>{point=cell.step;cursorText.textContent=cell.name+' · step '+(point+1)},
+    roll=makeRoll({song,track,pattern:pattern(),detail,oct,ui,paint,beat:beatPart()?atBeat:null,bellAt},{
+      cursor:cell=>{
+        point=cell.step;
+        const bar=Math.floor(point/(song.sig*4))+1,beat=1+(point/4)%song.sig;
+        cursorText.textContent=cell.name+' · '+(detail?'Step '+(point+1):'Bar '+bar+' · '+beat);
+      },
       selection:updateSelection,summary,place,record,audition,remember:()=>remember(pattern()),
       edited:()=>{refreshNotes();draw(true)},inspect:()=>draw(true),command,cue:openCue
     });

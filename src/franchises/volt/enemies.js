@@ -575,10 +575,10 @@ export const powerNode = E({ id: 'volt_power_node', label: 'Power Node', hidden:
 class Mainframe extends VoltEnemy {
   constructor(part, ctx) {
     super(part, ctx, { radius: 2.2, height: 6, hp: 12, gravity: 0, stompable: true, contactDamage: 0 }); this.noPhysics = true; this.heavy = true; this.isBoss = true; this.alwaysActive = true;
-    this.maxHp = 12; this.hp = 12; this.phase = 0; this.nodes = new Set(); this.shielded = true; this.cd = 3; this.sweepT = 0; this.spawned = false; this.minions = 0; this.started = false; this.hitT = 0;
+    this.maxHp = 12; this.hp = 12; this.phase = 0; this.nodes = new Set(); this.shielded = true; this.cd = 3; this.sweepT = 0; this.minions = 0; this.started = false; this.hitT = 0;
   }
   setup() {
-    this.spawned = true;
+    if(this.ledges)return;
     this.ledges = [];
     const width = Math.max(1.5, Math.min(3.6, +this.part.props?.catwalkWidth || 1.5));
     // Keep the length radial. Its inner end carries the node, leaving
@@ -617,7 +617,7 @@ class Mainframe extends VoltEnemy {
   nodeDown(n) { this.nodes.delete(n); if (this.nodes.size === 0) { this.shielded = false; if (this.rig.shield) this.rig.shield.visible = false; toast(this.ctx, 'Shield DOWN! Strike the core!'); this.sfx('unlock'); this.coreT = 10; } else toast(this.ctx, `Power node down (${this.nodes.size} left)`); }
   brain(dt, ctx) {
     const d = this.toTarget(_v); this.hitT -= dt;
-    if (!this.started) { if (d < 22) { this.started = true; if (!this.spawned) this.setup(); toast(ctx, 'OVERLORD MAINFRAME: "UNAUTHORISED USER DETECTED."'); this.sfx('alarm'); } else return; }
+    if (!this.started) { if (d < 22) { this.started = true; this.setup(); toast(ctx, 'OVERLORD MAINFRAME: "UNAUTHORISED USER DETECTED."'); this.sfx('alarm'); } else return; }
     this.turnToTarget(0.8, dt);
     if (!this.shielded) { this.coreT -= dt; if (this.coreT <= 0) { toast(ctx, 'MAINFRAME: "REBOOTING DEFENCES."'); this.spawnNodes(); } }
     // attacks: laser sweep ring at the player's height + drone spawns
@@ -645,6 +645,16 @@ class Mainframe extends VoltEnemy {
     const ph = this.hp <= this.maxHp / 3 ? 2 : this.hp <= (this.maxHp * 2) / 3 ? 1 : 0;
     if (ph !== this.phase) { this.phase = ph; toast(this.ctx, ph === 2 ? 'MAINFRAME: "CRITICAL. ALL POWER TO DEFENCES."' : 'MAINFRAME: "REROUTING POWER."'); this.spawnNodes(); }
     return true;
+  }
+  dispose() {
+    // A defeated tower keeps its stairs for the prize. Direct removal
+    // of a live encounter also retires its sockets and temporary decks.
+    if(!this.dead&&!this.dying){
+      for(const node of this.nodes){node.boss=null;this.ctx.despawn?.(node)}
+      this.nodes.clear();
+      for(const step of this.ledges||[])if(step.deck)this.ctx.despawn?.(step.deck);
+    }
+    super.dispose();
   }
   onVoltDeath() {
     for (const n of this.nodes) try { n.die('poof'); } catch (e) {} this.nodes.clear();

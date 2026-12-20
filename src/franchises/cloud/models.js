@@ -69,9 +69,16 @@ export function railing(kit, len = 4, h = 0.8, mat = 'woodDark') {
   const top = kit.box(len + 0.1, 0.08, 0.12, F.m('copper')); top.position.y = h; g.add(top); return g;
 }
 // striped gas balloon (centre at y = r), stripes of 'a' / 'b'
-export function balloon(kit, r = 1, a = 'cadet', b = 'canvas', stretch = 1.15) {
+export function balloon(kit, r = 1, a = 'cadet', b = 'canvas', stretch = 1.15, solid = false) {
   const F = CK(kit); const g = kit.group(); const n = 8;
-  for (let i = 0; i < n; i++) { const geo = new THREE.SphereGeometry(r, 6, 14, (i / n) * Math.PI * 2, (Math.PI * 2) / n); geo.scale(1, stretch, 1); geo.translate(0, r * stretch, 0); g.add(kit.mesh(geo, F.m(i % 2 ? a : b))); }
+  // Keep the cap and copper rigging as distinct solid parts. Only the
+  // eight sectors of the same balloon share an analytic shell.
+  const panels=solid?kit.group():g;
+  if(solid){
+    panels.userData.solidEllipsoid={center:[0,r*stretch,0],radii:[r,r*stretch,r]};
+    g.add(panels);
+  }
+  for (let i = 0; i < n; i++) { const geo = new THREE.SphereGeometry(r, 6, 14, (i / n) * Math.PI * 2, (Math.PI * 2) / n); geo.scale(1, stretch, 1); geo.translate(0, r * stretch, 0); panels.add(kit.mesh(geo, F.m(i % 2 ? a : b))); }
   const cap = kit.cyl(r * 0.18, r * 0.25, 0.1, F.m('copper'), 10); cap.position.y = r * stretch * 2 - 0.06; g.add(cap);
   const ring = torusC(kit, r * 0.3, 0.04, F.m('copper'), undefined, 14); ring.rotation.x = Math.PI / 2; ring.position.y = r * 0.12; g.add(ring);
   return g;

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { box, cyl, sensor, sensorCyl, waterVolume, oneWay } from '../../collision/shapes.js';
 import { Mech, num, bool, str, hurtPlayer, spawnPart, chanColor, despawn, toLocal, toWorld } from '../../parts/mech_util.js';
 import { EnemyBase, fwd, yawOf } from '../../parts/enemies_base.js';
-import { T, C, ball, glowM, iceM, campfireMesh, cocoaMug, snowPile, snowmanBody, scarf, beanie, lanternBall, icicle, crystalCluster, iceCrystal, signBoard, bunting, rockLump } from './models.js';
+import { T, C, ball, glowM, iceM, thinPane, campfireMesh, cocoaMug, snowPile, snowmanBody, scarf, beanie, lanternBall, icicle, crystalCluster, iceCrystal, signBoard, bunting, rockLump } from './models.js';
 import { warm, chill } from './foe.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -368,7 +368,10 @@ export const skiLift = mech('frost_ski_lift', 'Ski-Lift', 'A looping chair lift:
 class ThinIce extends Mech {
   constructor(part, ctx) { super(part, ctx); this.load = 0; this.broken = 0; this.cracks = this.object3D.getObjectByName('cracks'); this.sheet = this.object3D.getObjectByName('sheet'); }
   step(dt) {
-    if (this.broken > 0) { this.broken -= dt; if (this.broken <= 0) { this.setColEnabled(0, true); this.object3D.visible = true; this.load = 0; this.burst('ice', this.world(0, 0.2, 0), { count: 8 }); } return; }
+    if (this.broken > 0) { this.broken -= dt; if (this.broken <= 0) { this.setColEnabled(0, true); this.object3D.visible = true; this.load = 0;
+      if (this.cracks) this.cracks.visible=false;
+      if (this.sheet) this.sheet.position.x=0;
+      this.burst('ice', this.world(0, 0.2, 0), { count: 8 }); } return; }
     if (this.standing({ x: 0, z: 0, hx: 1.5, hz: 1.5, top: 0.2 })) { this.load += dt; if (Math.random() < dt * 8) this.sfx('break', { pitch: 2 + Math.random(), volume: 0.3 }); } else this.load = Math.max(0, this.load - dt * 0.5);
     const k = this.load / num(this.part, 'time', 1.2);
     if (this.cracks) { this.cracks.visible = k > 0.15; this.cracks.scale.setScalar(0.4 + Math.min(1, k) * 0.6); }
@@ -378,7 +381,7 @@ class ThinIce extends Mech {
 }
 export const thinIce = mech('frost_thin_ice', 'Thin Ice', 'A pane of thin pond ice: it creaks and cracks under you, then shatters. Re-freezes after a while.', [3, 0.2, 3],
   { tags: ['ice', 'platform', 'breakable', 'trap', 'slippery'], scaleMode: 'xyz', props: { time: N('Breaks after (s)', 1.2, 0.2, 5, 0.1), refreeze: N('Re-freeze (s)', 5, 1, 30) } },
-  (part, kit) => { const g = kit.group(); const s = kit.box(3, 0.2, 3, iceM(kit, 0xbfe9ff, 0.6)); s.name = 'sheet'; g.add(s); const cr = kit.group(); cr.name = 'cracks'; cr.visible = false; cr.position.y = 0.21; g.add(cr); for (let i = 0; i < 6; i++) { const l = kit.box(1.4, 0.01, 0.05, C.snow); l.rotation.y = i * 1.05; l.position.set(Math.cos(i * 1.05) * 0.6, 0, -Math.sin(i * 1.05) * 0.6); cr.add(l); } return g; },
+  (part, kit) => thinPane(kit),
   () => [box(3, 0.2, 3, [0, 0, 0], { ice: true })], ThinIce);
 
 // ============================================================ 11. Icicle Trap (drops when you pass under)

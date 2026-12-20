@@ -9,7 +9,7 @@ export const SCALES=[
   ['pentatonic','C pentatonic',[0,2,4,7,9]]
 ];
 
-export function makeRoll({song,track,pattern,detail,oct,ui,paint,beat},actions){
+export function makeRoll({song,track,pattern,detail,oct,ui,paint,beat,bellAt},actions){
   const lane=song.tracks[track],drums=lane.voice==='drum';
   const pitches=drums?[]:(detail?Array.from({length:13},(_,i)=>12-i):[9,7,4,2,0]).map(n=>n+oct*12);
   const span=detail?1:2,size=song.sig*8,cols=size/span;
@@ -155,7 +155,14 @@ export function makeRoll({song,track,pattern,detail,oct,ui,paint,beat},actions){
     const title=(mark?'Edit '+mark.name:'Add cue')+' at step '+(step+1);
     const key=h('button',{class:'ruler'+(mark?' cue':''),type:'button',title,'aria-label':title,
       tabindex:-1,onclick:()=>actions.cue(mark?.step??step)});
-    if(beat)key.classList.add(beat(step)?'solid':'ghost');
+    if(beat){
+      key.classList.add(beat(step)?'solid':'ghost');
+      if(bellAt?.(step)||span===2&&bellAt?.(step+1)){
+        key.classList.add('bell');
+        key.title+=' · warning bell';
+        key.setAttribute('aria-label',key.title);
+      }
+    }
     columns.push({step,key,text,entries:[]});el.append(key);
   }
   rows.forEach(([i,pitch,name],y)=>{

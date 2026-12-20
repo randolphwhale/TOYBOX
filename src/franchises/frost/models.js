@@ -1,5 +1,6 @@
 // frost "Frostfiddle Peaks": palette + shared model helpers (ice blue, pine, wool red, aurora green). Pure builders, no work
 // at import time. Every helper returns an Object3D with its origin at the bottom-centre, front +Z (unless stated).
+import {iceSurface} from '../../gfx/ice.js';
 import * as THREE from 'three';
 import { fkit } from '../_shared/fkit.js';
 
@@ -13,7 +14,7 @@ const PAL = { base: C.ice, dark: C.night, light: C.snow, accent: C.wool, glow: C
 // fkit with the frost palette (fkit has no frost entry: its pal object is shared by the closures, so we patch it in place)
 export const T = (kit) => { const F = fkit(kit, 'frost'); Object.assign(F.pal, PAL); return F; };
 export const glowM = (kit, c, k = 0.9) => kit.mat(c, { emissive: c, emissiveIntensity: k });
-export const iceM = (kit, c = C.ice, op = 0.82) => kit.mat(c, { transparent: true, opacity: op, emissive: 0x1a4a6a, emissiveIntensity: 0.25 });
+export const iceM = (kit, c = C.ice, op = 0.82) => kit.mat(c, iceSurface(op, { emissive: 0x1a4a6a, emissiveIntensity: 0.25 }));
 
 // ---------- cached shared geometry helpers ----------
 const GEO = {};
@@ -143,3 +144,71 @@ export function campfireMesh(kit, s = 1) {
 // big wooden chalet sign board
 export function signBoard(kit, w = 1.2, h = 0.5, c = C.wool) { const g = kit.group(); const b = kit.roundedBox(w, h, 0.08, 0.04, C.wood); g.add(b); const s = kit.box(w * 0.86, h * 0.5, 0.09, c); s.position.y = h * 0.25; g.add(s); return g; }
 export const unlit = (o) => { o.traverse?.((m) => { if (m.isMesh) m.castShadow = false; }); return o; };
+
+// A continuous cut edge gives a safe landing a readable silhouette at
+// sunset. The branching fault appears only under load. Each is a single
+// shared draw, independent of the translucency of the sheet below it.
+function iceMarks(broken) {
+  const xyz=[],colors=[];
+  function triangle(a,b,c,color) {
+    const t=new THREE.Color(color);
+    xyz.push(a[0],0,a[1], b[0],0,b[1], c[0],0,c[1]);
+    for (let i=0;i<3;i++) colors.push(t.r,t.g,t.b);
+  }
+  function ribbon(a,b,start,end,color) {
+    const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    const edge=(p,k)=>[p[0]-dz*k/length,p[1]+dx*k/length];
+    const v=edge(a,start),w=edge(a,-start),x=edge(b,end),y=edge(b,-end);
+    triangle(v,x,w,color);if(end) triangle(x,y,w,color);
+  }
+  if (broken) {
+    const paths=[
+      [[0,0],[.33,-.22],[.75,-.15],[1.4,-.55]],
+      [[0,0],[.18,.42],[.13,.72],[.52,1.41]],
+      [[0,0],[-.34,.27],[-.81,.21],[-1.32,.67]],
+      [[0,0],[-.51,-.32],[-.58,-.75],[-1.04,-1.38]],
+      [[0,0],[.04,-.43],[.47,-.9],[.49,-1.35]],
+      [[.18,.42],[.72,.53],[1.27,1.06]],
+      [[-.51,-.32],[-.92,-.27],[-1.24,-.52]],
+      [[-.81,.21],[-.81,.68],[-.97,.81]]
+    ];
+    // A shadow lip on one side, reflected light on the other.
+    for(const path of paths) for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],w=.055*(1-(i-1)/path.length);
+      const end=i===path.length-1?0:w*.87;
+      ribbon(a,b,w,end,0x317191);
+      ribbon(a,b,w*.45,end*.45,0xeaffff);
+    }
+  } else {
+    const ring=(a,b)=>[[-b,-a],[-a,-b],[-a,b],[-b,a],[b,a],[a,b],[a,-b],[b,-a]];
+    const points=ring(1.466,1.318),edge=ring(1.39,1.27);
+    for(let i=0;i<8;i++){
+      const j=(i+1)%8,col=i%2?0xeeffff:0xabecfc;
+      triangle(points[i],points[j],edge[i],col);triangle(edge[i],points[j],edge[j],col);
+    }
+    ribbon([-.31,-1.21],[-1.17,-.5],.045,.009,0xf3feff);
+    ribbon([-.76,-1.17],[-1.19,-.82],.026,0,0xeeffff);
+    ribbon([1.16,.34],[.26,1.12],.036,.012,0xf7ffff);
+    const at=[.97,.87];
+    for (const [x,z] of [[.135,0],[-.135,0],[0,.17],[0,-.17]])
+      ribbon(at,[at[0]+x,at[1]+z],.041,0,0xffffff);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();return geo;
+}
+export function thinPane(kit) {
+  const sheet=kit.group();sheet.name='sheet';
+  sheet.add(kit.roundedBox(3,.2,3,.05,iceM(kit,0x91ddff,.68)));
+  for(const broken of [false,true]){
+    const name=broken?'cracks':'frostEdge';
+    const marks=kit.mesh(sharedGeo(name,()=>iceMarks(broken)),0xffffff,{
+      vertexColors:true,side:THREE.DoubleSide,rim:false,layer:broken?2:1,
+    });
+    marks.castShadow=false; marks.name=name;
+    marks.visible=!broken; marks.position.y=.203+(broken ? .004 : 0);
+    sheet.add(marks);
+  }
+  return kit.group(sheet);
+}

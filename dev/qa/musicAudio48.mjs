@@ -191,6 +191,84 @@ try{
     [true,false],[false,true],[true,true],[false,true],[true,true],[false,true]
   ]);
   assert.equal(proof.patch,true);
+  const layers=await page.evaluate(async()=>{
+    const {freshScore}=await import('/audio/score.js');
+    const {attachWorld}=await import('/audio/director.js');
+    const {Events}=await import('/core/Events.js');
+    const {tone,N}=await import('/audio/core.js');
+    const song=freshScore('Velvet chords');
+    song.bpm=120;
+    song.tracks.length=1;
+    const l=song.tracks[0];
+    Object.assign(l,{voice:'custom',shape:'sine',attack:.005,release:.17});
+    for(let step=0;step<32;step++)for(const pitch of [0,4,7]){
+      l.notes.push({pattern:0,step,pitch,length:2,velocity:.56,delay:step%2?.5:0});
+    }
+    const level={settings:{musicTrack:'song:velvet',bpm:120},
+      ext:{music:{room:{version:1,dialogue:23,prerender:true}},songs:{velvet:song}},parts:[]};
+    const ctx={level,time:0,events:new Events(),paused:true,player:{pos:{x:0,y:0,z:0}}};
+    const system=attachWorld(ctx);
+    const delay=t=>new Promise(resolve=>setTimeout(resolve,t));
+    let preview;
+    try{
+      ctx.music.play();
+      const deck=E.mainDeck(),cache=deck.cache;
+      await cache.ready;
+      await delay(700);
+      const stats=structuredClone(E.engineStats());
+      const duck=E.engineState.duck;
+      const offline=new OfflineAudioContext(2,S.ctx.sampleRate,S.ctx.sampleRate);
+      const left=offline.createGain(),right=offline.createGain(),out=offline.createChannelMerger(2);
+      left.connect(out,0,0);right.connect(out,0,1);out.connect(offline.destination);
+      const notes=deck.tr.score.steps[1];
+      for(const n of notes){
+        const at=Math.round((.125+n.delay*.125)*S.ctx.sampleRate)/S.ctx.sampleRate;
+        if(!cache.play(n,left,at))throw Error('Missing rendered tone');
+        tone(right,at,{type:l.shape,f:N(n.pitch),dur:.25,vol:.115*n.velocity,attack:l.attack,hold:.05,release:l.release});
+      }
+      const buffer=await offline.startRendering();
+      const printed=buffer.getChannelData(0),reference=buffer.getChannelData(1);
+      let power=0,difference=0;
+      for(let i=0;i<reference.length;i++){
+        power+=reference[i]**2;difference+=(reference[i]-printed[i])**2;
+      }
+      ctx.music.setBpm(176);
+      const retired=structuredClone(cache.stats),bpm=deck.cache.bpm;
+      await deck.cache.ready;
+      ctx.music.stop(0);
+      const after=structuredClone(deck.cache.stats);
+      preview=E.previewScore(song,null,null,null,false,false,{prerender:true,meters:true});
+      for(let i=0;i<120&&!preview.stats().prerender.hits;i++)await delay(100);
+      const heard=structuredClone(preview.stats());
+      l.notes=[{step:1,pitch:0,length:32,velocity:.7}];
+      preview.editNotes(song);
+      const edited=structuredClone(preview.stats());
+      preview();
+      const cleaned=structuredClone(preview.stats());
+      song.bpm=60;l.release=2;
+      song.clips=[{id:'tail',start:0,length:2,repeat:1,transpose:0}];
+      const wav=await E.renderWave(song,{tail:true}),pcm=new Int16Array(wav.buffer,44);
+      let late=0;
+      for(let i=4*44100*2;i<pcm.length;i++)late=Math.max(late,Math.abs(pcm[i]));
+      return {stats,duck,retired,bpm,after,heard,edited,cleaned,
+        frames:pcm.length/2,late,referenceRms:Math.sqrt(power/reference.length),errorRatio:Math.sqrt(difference/power)};
+    }finally{preview?.();system.dispose();E.stop(0)}
+  });
+  console.log('Layer render',JSON.stringify(layers));
+  assert.equal(layers.stats.prerender.state,'ready');
+  assert.equal(layers.stats.prerender.groups,1);
+  assert.ok(layers.stats.prerender.hits>0);
+  assert.equal(layers.duck,.23);
+  assert.ok(layers.referenceRms>.001&&layers.errorRatio<.01);
+  assert.equal(layers.bpm,176);
+  for(const state of [layers.retired,layers.after,layers.cleaned.prerender]){
+    assert.equal(state.state,'off');assert.equal(state.bytes,0);
+  }
+  assert.ok(layers.heard.prerender.hits>0);
+  assert.equal(layers.edited.prerender.hits,0);
+  assert.equal(layers.cleaned.voices,0);
+  assert.ok(layers.frames>10*44100&&layers.late>250);
+  console.log('PASS real prerendered chords against direct synth, dialogue gain, BPM changes, preview edits and extended WAV release');
   assert.deepEqual(errors,[]);
   console.log('PASS eight bars of Clockwork Garden, six solo stems across two mixes and exact missing-patch fallback',JSON.stringify(proof));
 }catch(e){console.error('Page errors',errors);throw e}

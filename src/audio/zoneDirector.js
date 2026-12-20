@@ -15,9 +15,11 @@ export function compareZone(a,b){
   return String(a.part.id)<String(b.part.id)?-1:String(a.part.id)===String(b.part.id)?0:1;
 }
 
-export function fadeDuration(o={},enter=true,bpm=120){
+export function fadeDuration(o={},enter=true,bpm=120,sig=4){
   const value=enter?o.musicFade??1:o.musicExit??1.5;
-  return clamp(+value*(o.musicFadeUnit==='beats'?60/bpm:1),12);
+  const unit=o.musicFadeUnit;
+  const scale=unit==='bars'?(sig===3?3:4)*60/bpm:unit==='beats'?60/bpm:1;
+  return clamp(+value*scale,12);
 }
 // Shared by the gameplay director and editor listener. Null preserves the
 // shared beat. Absolute starts are in sixteenth notes on the target score.
@@ -116,7 +118,7 @@ export function createZoneDirector(){
           continue;
         }
         if(state.on)active.push(z);
-        const seconds=fadeDuration(o,state.on,clock.bpm);
+        const seconds=fadeDuration(o,state.on,clock.bpm,clock.sig);
         const delta=!seconds||immediate||(releaseOutside&&!inside)?1:clamp(dt/seconds);
         state.level=state.on?Math.min(1,state.level+delta):Math.max(0,state.level-delta);
         if(state.level<=0&&!state.on&&!inside){states.delete(z);continue}

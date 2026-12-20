@@ -958,14 +958,17 @@ export class PlayerModel {
         c.toLocal(x,z,_rimLocal);
         c.closestLocal(_rimLocal[0],_rimLocal[1],_rimEdge);
         const sampled=c.topLocal(_rimEdge[0],_rimEdge[1]);
-        // Tilted footprints can have empty columns near the conservative
-        // bounds. Use the catch height there, never their sentinel value.
-        const top=Math.abs(sampled-high.y)<.35*s ? sampled : high.y;
-        c.dirToWorld(_rimEdge[0],_rimEdge[1],_rimLocal);
-        const ex=c.cx+_rimLocal[0],ez=c.cz+_rimLocal[1];
-        const d=Math.hypot(x-ex,z-ez);
-        const dx=d>1e-5?(x-ex)/d:-fx,dz=d>1e-5?(z-ez)/d:-fz;
-        _rimAim.set(ex+dx*.073*s,top+.065*s,ez+dz*.073*s).applyMatrix4(_rimInv);
+        // Outside a tilted footprint its bounding box can contain empty
+        // columns. Follow the moving lip itself there. The requested
+        // point already includes the mitten's offset from the wall.
+        _rimAim.set(x,high.y+.065*s,z);
+        if(Math.abs(sampled-high.y)<.35*s){
+          c.dirToWorld(_rimEdge[0],_rimEdge[1],_rimLocal);
+          const ex=c.cx+_rimLocal[0],ez=c.cz+_rimLocal[1];
+          const d=Math.hypot(x-ex,z-ez);
+          if(d>1e-5)_rimAim.set(ex+(x-ex)*.073*s/d,sampled+.065*s,ez+(z-ez)*.073*s/d);
+        }
+        _rimAim.applyMatrix4(_rimInv);
         rise=.035*weight;push=.045*weight;
         _rimAim.x-=sh.position.x;_rimAim.y-=.42+rise;_rimAim.z-=push;
         const length=_rimAim.length();

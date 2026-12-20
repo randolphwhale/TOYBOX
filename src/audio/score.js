@@ -148,11 +148,17 @@ export function scoreMidi(raw) {
   const programs={marimba:12,bell:14,vibes:11,celesta:8,epiano:4,lute:24,harp:46,sub:38,tuba:58,organ:19,brass:61,flute:73,strings:48,choir:52};
   const drums=[36,38,42,45,39,46,37,49];
   const channel=(l,i)=>l.voice==='drum'?9:i<9?i:i+1;
+  const pan=x=>Math.round(64+x*(x<0?64:63));
+  // General MIDI shares percussion channel 10. Preserve its position when
+  // the active drum lanes agree and use the centre when they differ.
+  const solo=s.tracks.some(l=>l.solo);
+  const drumsAt=new Set(s.tracks.filter(l=>l.voice==='drum'&&!l.mute&&(!solo||l.solo)&&l.notes.length).map(l=>l.pan));
+  if(drumsAt.size)event(0,[185,10,drumsAt.size===1?pan(drumsAt.values().next().value):64]);
   s.tracks.forEach((l,i)=>{
     const c=channel(l,i);
     if(c===9)return;
     event(0,[192+c,programs[l.voice]??80]);
-    event(0,[176+c,10,Math.round((l.pan+1)*63.5)]);
+    event(0,[176+c,10,pan(l.pan)]);
   });
   for (let step=0;step<s.steps.length;step++) {
     const marker=s.positions[step].marker;

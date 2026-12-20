@@ -4,7 +4,7 @@ import {orbitRebound,arcVelocity,arenaPoint,floorMark,clearBossShots,lobVelocity
 import {arenaMark,updateMark} from '../play/materialMark.js';
 import {weaponTouches,floorRing} from '../play/contactShape.js';
 import {remember,returnTo} from '../play/rewind.js';
-import {cardTerrain,spellLifetime,orientTerrain,followTerrain,shapeAxis,shapePoint,canRaise,expireTerrain} from '../play/spellSpace.js';
+import {cardTerrain,spellLifetime,orientTerrain,followTerrain,shapeAxis,shapePoint,canRaise,expireTerrain,tradePlaces} from '../play/spellSpace.js';
 // Wave 3 stream W3-12 (Combat depth). Owner: w3_combat. docs/design/mech_combat.md B0-B7, B9-B10 (B8 suits and C clockwork
 // enemies belong to other streams). Runtime systems: src/systems/{combat,weapons,loadout,spells,fusion,mods,style,elements,
 // director,projectileKit}.js. This file holds every maker-facing part of the stream (always loaded, wired in
@@ -1733,8 +1733,12 @@ spell('dusk', 'ward', ['shadow'], { id: 'cb_gloomcloak', label: 'Gloomcloak', co
     if (!eff) { ctx.targetProvider = prev; return false; } fx(ctx, 'smoke', p.pos.clone().setY(p.pos.y + 1), { count: 14, color: 0x3a2a5a }); sfx(ctx, 'whoosh', p.pos, { pitch: 0.5 }); return true; } });
 spell('dusk', 'trick', ['shadow', 'blink'], { id: 'cb_trade', label: 'Trade', color: 0x9a6ad8, glyph: 'x', mana: 18, cooldown: 2, description: 'Swap places with the foe or prop at the crosshair. Foes are dizzy (stunned 1 s) after the swap.',
   cast(p, ctx, aim, lv) { let t = aim?.entity && aim.entity !== p && aim.entity.pos && !aim.entity.isProjectile && (aim.entity.isActor || aim.entity.isProp) ? aim.entity : targetOf(ctx, p, aim, 20); if (!t || t.isBoss || t.heavy) { toast(ctx, 'Nothing to swap with'); return false; }
-    const a2 = p.pos.clone(), b2 = t.pos.clone(); fx(ctx, 'magic', a2.clone().setY(a2.y + 1), { count: 10, color: 0x9a6ad8 }); fx(ctx, 'magic', b2.clone().setY(b2.y + 1), { count: 10, color: 0x9a6ad8 }); if (typeof p.teleport === 'function') p.teleport(b2, p.yaw); else p.pos.copy(b2);
-    if (typeof t.teleport === 'function') t.teleport(a2); else { t.pos.copy(a2); if (t.body?.vel) t.body.vel.set(0, 0, 0); try { t.setPose?.(a2); } catch (e) {} } if (isFoeE(t)) stE(ctx, t, 'stunned', 1 + lv * 0.3); sfx(ctx, 'warp', b2); return true; } });
+    const swap = tradePlaces(ctx, p, t, 20);
+    if (!swap) return false;
+    fx(ctx, 'magic', swap.a.clone().setY(swap.a.y + (p.scale || 1)), { count: 10, color: 0x9a6ad8 });
+    fx(ctx, 'magic', swap.b.clone().addScaledVector(swap.axis,p.scale || 1), { count: 10, color: 0x9a6ad8 });
+    if (isFoeE(t)) stE(ctx, t, 'stunned', 1 + lv * 0.3);
+    sfx(ctx, 'warp', swap.b); return true; } });
 // ---------------------------------------------------------------- Clockwork
 spell('clockwork', 'trick', ['time'], { id: 'cb_rewind_mark', label: 'Rewind Mark', color: 0xe0c070, glyph: '@', mana: 10, cooldown: 0.5, description: 'Drops a clock mark where you stand. Cast again within 10 s (free) to snap back to it, facing the same way.',
   cast(p, ctx, aim, lv, x) {
