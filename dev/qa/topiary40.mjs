@@ -2,6 +2,7 @@
 // projecting lintel. Retain ordinary hang, vault, shimmy and release paths.
 import assert from 'node:assert/strict';
 import {engine,makeWorld} from './lib.mjs';
+import {handGap} from './gravity40/handGap.mjs';
 import {world} from '../../src/games/unboxing/w1/index.js';
 const {registry,THREE}=await engine();
 const {Hints}=await import('../../src/ui/hud/extras.js');
@@ -125,6 +126,9 @@ for(const hz of [20,30,60,120]){
  await run('jump from settled grip '+hz,{hz},({p,b,d,approach,until,top,events,local,hints,trace})=>{
   approach(false);
   const g=geometry(p,b.colliders[2]);
+  const hands=handGap(p);
+  console.log('hand gaps',hz,hands.map(round));
+  assert(hands.every(g=>Math.abs(g)<.035),'mitten misses lip');
   console.log('hang',hz,JSON.stringify({at:xyz(local(p.pos)),actual:g,clear:trace.at(-1).clear}));
   assert(p.ledge.col===d.colliders[4]);
   assert(g.vertices>100&&g.gap>=-.01,'boot in foliage');
@@ -133,6 +137,17 @@ for(const hz of [20,30,60,120]){
   until(()=>events.includes('ledgeClimb'),'j');top();
  });
 }
+for(const side of ['a','d'])await run('rim reach '+side,{full:true},({p,tick,approach})=>{
+ approach(false);
+ let lo=Infinity,hi=-Infinity;
+ for(let j=0;j<10;j++){
+  tick(1,side);
+  const gaps=handGap(p);
+  lo=Math.min(lo,...gaps);hi=Math.max(hi,...gaps);
+ }
+ console.log('shimmy gaps',side,round(lo),round(hi));
+ assert(Math.max(-lo,hi)<.035,'missed rim while shimmying');
+});
 for(const mode of ['e','c','away','kick','warp','lost lip','shimmy','forward','tap']){
  await run(mode,{},({p,d,approach,start,at,tick,until,top,events,clear,local})=>{
   if(mode==='tap'){
@@ -160,6 +175,7 @@ await run('W1 diagonal from behind the ball',{full:true},({w,p,start,tick,local,
  const v=local(p.pos),yaw=w.ctx.camera.inputYaw;
  console.log('oblique',JSON.stringify({world:xyz(p.pos),local:xyz(v),view:round(yaw/R)}));
  assert(p.state==='ledge'&&Math.abs(v.x+2.32)<.025&&v.y>2.39);
+ assert(handGap(p).every(g=>Math.abs(g)<.035),'outside mitten lost contact near corner');
  assert(Math.cos(yaw)<-.85&&Math.sin(yaw)<0);
  tick(1,'j');top();
 });

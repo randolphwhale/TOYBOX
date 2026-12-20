@@ -5,6 +5,8 @@ import { rand } from '../../parts/enemies_base.js'; // seeded per-enemy stream (
 import { Foe, enemy, LOOT, fwd, yawOf, num } from './foe.js';
 import { surfaceHeight, surfaceSite, surfaceLine, hitsLine, strikeGuide, impactRing } from '../../parts/bossPath.js';
 import { spawnPart } from '../../parts/mech_util.js';
+import { markedLob,trackLobs } from '../../parts/bossLobs.js';
+import { getProjectile } from '../../systems/api.js';
 import { T, C, sailorBody, tricorn, cutlassMesh, cannonBarrel, tentacleSeg, ball } from './models.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -187,6 +189,9 @@ class KrakenTentacle extends Foe {
     }
     if (s === 'slam') {
       this.glow = 0;
+      // A paused arm hides its lane. Restore the committed warning
+      // through the descent, including when the arena moved meanwhile.
+      if(!this._hit&&st<=.18)this.guide?.draw(this.reach(.06),this.yaw,.68*this.sc,.78);
       if (st > 0.18 && !this._hit) {
         this._hit = true; this.sfx('stomp', { pitch: 0.7 }); this.shake(0.35, 220);
         this.guide?.hide();
@@ -288,6 +293,8 @@ class MaelstromKraken extends Foe {
   constructor(part, ctx) {
     super(part, ctx, { radius: 2.2, height: 5, hp: 12, gravity: 0, stompable: true, contactDamage: 1, heavy: true, loot: null }); this.noPhysics = true; this.isBoss = true;
     this.hp = this.maxHp = num(this.props.hp, 12); this.tents = []; this.setState('intro'); this.lift = 0; this.inkCd = 3; this.phase = 1;
+    this.bossSubtitle='Chop the arms and strike the open eye. A deck cannon breaks its guard.';
+    this.bossPhases=[.33,.66];
     const o = this.object3D; this.lid = o.getObjectByName('lid'); this.eye = o.getObjectByName('eye'); this.head = o.getObjectByName('head'); this.whirl = o.getObjectByName('whirl'); this.pupil = o.getObjectByName('pupil');
   }
   get phaseN() { return this.hp > this.maxHp * 0.66 ? 1 : this.hp > this.maxHp * 0.33 ? 2 : 3; }
@@ -303,29 +310,64 @@ class MaelstromKraken extends Foe {
     this.sfx('splash', { pitch: 0.6 }); this.shake(0.3, 300);
   }
   tentacleLost(t) { this.tents = this.tents.filter((x) => x !== t && !x.dead); }
+  onActiveChange(on){
+    if(!on){
+      trackLobs(this,true);
+      this.sleepingArms=this.tents.filter(t=>!t.dead&&t.alive&&!t.inactive);
+    }
+    for(const t of this.sleepingArms||[])if(!t.dead&&t.alive)t.setActive(on,{fx:false});
+    if(on)this.sleepingArms=null;
+  }
+  clearArms(defeated){
+    trackLobs(this,true);
+    for(const t of this.tents){
+      t.kraken=null;
+      if(!t.alive||t.dead)continue;
+      if(defeated&&!t.inactive)t.die('poof');
+      else this.ctx.despawn?.(t);
+    }
+    this.tents=[];this.sleepingArms=null;
+  }
+  dispose(){
+    if(!this.ctx.worldRef?._disposed)this.clearArms(false);
+    super.dispose();
+  }
   think(dt, ctx) {
+    trackLobs(this);
     const s = this.state, st = this.stateT, d = this.toPlayer(_v);
     this.turnToPlayer(s === 'exposed' ? 0.6 : 1.2, dt);
     if (s === 'intro') { this.lift = -0.6; if (d < 24) { toast(ctx, 'THE MAELSTROM KRAKEN rises! Chop its tentacles, then strike the eye'); this.sfx('roar', { pitch: 0.5 }); this.phase = this.phaseN; this.spawnTentacles(); this.setState('guard'); } return; }
     if (s === 'guard') {
       this.lift += (0 - this.lift) * Math.min(1, dt * 2);
       this.tents = this.tents.filter((t) => !t.dead && t.alive !== false);
-      if ((this.inkCd -= dt) <= 0 && d < 22) { this.inkCd = this.phase >= 2 ? 2.2 : 3.5; this.spit(ctx); }
+      if ((this.inkCd -= dt) <= 0 && d < 22) { this.inkCd = this.phase >= 2 ? 2.2 : 3.5; this.spit(); }
       if (!this.tents.length && st > 1) { this.setState('exposed'); toast(ctx, 'The Kraken\'s eye is open: hit it! (stomp its head)'); this.sfx('roar', { pitch: 0.7 }); }
       return;
     }
     if (s === 'exposed') { this.lift += (-1.1 - this.lift) * Math.min(1, dt * 3); if (st > 6) { this.phase = this.phaseN; this.setState('guard'); this.spawnTentacles(); this.inkCd = 1.5; } return; }
     this.setState('guard');
   }
-  spit(ctx) {
-    const p = this.plr(); if (!p) return;
-    const from = _w.set(this.pos.x, this.pos.y + 2.6, this.pos.z).addScaledVector(fwd(this.yaw), 1.8);
-    const n = this.phase >= 3 ? 3 : 1;
-    for (let i = 0; i < n; i++) {
-      const tx = p.pos.x + (i - (n - 1) / 2) * 2.2, tz = p.pos.z; const dx = tx - from.x, dz = tz - from.z, dist = Math.hypot(dx, dz) || 1;
-      const kind = this.phase >= 2 && i === 0 ? 'tide_cannonball' : 'tide_ink'; const v = kind === 'tide_ink' ? 13 : 17, g = kind === 'tide_ink' ? 9 : 14;
-      const tt = Math.max(0.6, dist / (v * 0.75)); const dir = new THREE.Vector3(dx / tt, (p.pos.y - from.y) / tt + 0.5 * g * tt, dz / tt); const sp = dir.length(); dir.divideScalar(sp);
-      ctx.combat?.fire?.(kind, { from: from.clone(), dir, owner: this, speedMul: sp / v });
+  spit() {
+    const p=this.plr();if(!p)return;
+    const from=this.pos.clone().addScaledVector(fwd(this.yaw),1.8*this.sc);
+    from.y+=2.6*this.sc;
+    // Fire the cannon down the centre, with an ink blob on each flank
+    // in the last round. Spread perpendicular to this shot, even when
+    // the target is running along the cylinder instead of around it.
+    const dx=p.pos.x-from.x,dz=p.pos.z-from.z;
+    const side=new THREE.Vector3(dz,0,-dx);
+    if(side.lengthSq()<1e-6)fwd(this.yaw+Math.PI/2,side);
+    side.normalize();
+    for(const lane of this.phase>=3?[0,-1,1]:[0]){
+      const ball=this.phase>=2&&lane===0;
+      const id=ball?'tide_cannonball':'tide_ink';
+      const target=p.pos.clone().addScaledVector(side,lane*2.2);
+      const speed=getProjectile(id)?.speed;
+      if(!speed)continue;
+      const time=Math.min(2.05,Math.max(.6,from.distanceTo(target)/(speed*.75)));
+      markedLob(this,id,from,target,{
+        time,radius:ball?undefined:.52,color:ball?0xff6026:0xae44fa
+      });
     }
     this.sfx('splash', { pitch: 0.5 }); this.poke(0.4);
   }
@@ -344,7 +386,7 @@ class MaelstromKraken extends Foe {
   onStomp(player, ctx) { this.bouncePlayer(15); if (this.state !== 'exposed') { this.sfx('bounce'); return; } this.onHit({ kind: 'stomp', damage: 2, from: player, dir: new THREE.Vector3(0, -1, 0) }, ctx); }
   onTouch() { if (this.state !== 'exposed') this.hurtPlayer(1, 2); }
   onDeath(style, hit) {
-    for (const t of this.tents) { try { if (!t.dead) t.die('poof'); } catch (e) {} } this.tents = [];
+    this.clearArms(true);
     try {
       toast(this.ctx, 'The Maelstrom Kraken sinks into the deep! Brinebeard Bay is saved!'); this.ctx.particles?.burst?.('confetti', this.center(), { count: 70 });
       spawnPart(this.ctx, 'tide_token', _w.set(this.home.x, this.home.y + 0.5, this.home.z + 3), 0, { pop: true });

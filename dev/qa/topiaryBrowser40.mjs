@@ -91,7 +91,7 @@ try{
  await down('Space');const pull=await step(3,'pull');await up('Space');
  assert.equal(pull.state,'climb');assert(!pull.portal&&!/let go/i.test(pull.hint));
  const top=await step(37,'on top');assert(top.lip);assert(top.events.includes('ledgeClimb'));
- assert(!/let go/i.test(top.hint));await shot('climbed');
+ assert(!/let go/i.test(top.hint));assert(!top.portal,'standing on arch');await shot('climbed');
  await page.evaluate(()=>window.case40.start());await approach();
  await down('e');const drop=await step(1,'release');await up('e');
  assert.equal(drop.state,'fall');assert(!/let go/i.test(drop.hint));

@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { Mech, num, str, bool } from './mech_util.js';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { box, sensorCyl } from '../collision/shapes.js';
-import { activeRunner, describeTarget, travelVia, ensureHub, targetOptions } from '../systems/hub.js';
+import { fitHubLabel, activeRunner, describeTarget, travelVia, ensureHub, targetOptions } from '../systems/hub.js';
 
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement && !document.__qaStub;
 const css = (c) => '#' + ((c ?? 0) >>> 0).toString(16).padStart(6, '0').slice(-6);
@@ -46,7 +46,7 @@ function plaqueSprite(info) {
     plaqueMats.set(key, m);
   }
   const s = new THREE.Sprite(m); s.scale.set(4.2, 1.44, 1); s.name = 'plaque'; s.renderOrder = 3; s.raycast = () => {}; s.userData.noClone = true;
-  return s;
+  return fitHubLabel(s);
 }
 
 // ------------------------------------------------------------------ entry_point
@@ -134,7 +134,7 @@ class ProgressDoor extends Mech {
     if (this.r.swirl) this.r.swirl.visible = !this.info.locked && this.info.ok !== false;
     if (this.r.swirl2) this.r.swirl2.visible = !this.info.locked && this.info.ok !== false;
     if (this.info.locked) this.setColEnabled(3, true); else this.setColEnabled(3, false);
-    this.plY = this.r.plaque?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 4.5;
+    this.plY = this.r.plaque?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 4.5; this.promptHeight = DH - .5;
     this.hub = ensureHub(ctx); this.hub?.add(this);
   }
   promptInfo() {
@@ -148,7 +148,7 @@ class ProgressDoor extends Mech {
     if (r.plaque) r.plaque.position.y = this.plY + Math.sin(this.t * 1.6 + this.pos.x) * 0.08;
     if (this.warnT > 0) this.warnT -= dt;
     const l = this.playerLocal(); if (!l || this.used) return;
-    const inside = Math.abs(l.x) < DW / 2 - 0.25 && l.z < DD / 2 + 0.25 && l.z > -DD / 2 && l.y > -0.6 && l.y < DH - 0.5;
+    const inside = Math.abs(l.x) < DW / 2 - 0.25 && l.z < DD / 2 + 0.25 && l.z > -DD / 2 && l.y > -0.6 && l.y < this.promptHeight;
     if (!inside) { if (this.t > 0.4) this.armed = true; return; }
     if (!this.armed || this.player?.dead) return;
     if (this.info.locked || this.info.ok === false) {
