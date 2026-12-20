@@ -1,3 +1,4 @@
+import {musicPlayers} from '../audio/musicPlayers.js';
 import {classicScore,isClassic} from '../audio/classicSong.js';
 import {calendarInfo,civilDay} from '../systems/calendar.js';
 // Lightweight plan view. Rasterize part footprints once per selected region,
@@ -28,7 +29,8 @@ export function musicMap(ed,level,key,draft,claim,tempo={}){
  const listener={x:0,y:0,z:0};
  let scale,cx,cz,active=false,previous=null;
  const X=x=>W/2+(x-cx)*scale,Z=z=>H/2+(z-cz)*scale;
- const cache=new Map(),players=new Map(),memory=new Map(),issues=new Set();
+ const cache=new Map(),memory=new Map(),issues=new Set();
+ const themes=musicPlayers(1),speakers=musicPlayers(4);
  // Keep this map independent of a running world, its saves and its wall clock.
  const calendar=level.settings.calendar||{};
  const filter=h('input',{type:'checkbox',onchange:()=>render(true)});
@@ -62,8 +64,7 @@ export function musicMap(ed,level,key,draft,claim,tempo={}){
  const stop=()=>{
    clearInterval(timer);
    zonesAt.clear();active=false;previous=null;kept='';
-   for(const v of players.values())v.end();
-   players.clear();memory.clear();lastId='';lastZone=null;entryBeat=offset=0;
+   themes.clear();speakers.clear();memory.clear();lastId='';lastZone=null;entryBeat=offset=0;
    device=null;status.textContent='Stopped';
  };
  function render(listen){
@@ -109,13 +110,18 @@ export function musicMap(ed,level,key,draft,claim,tempo={}){
    function play(tag,score,level,pan,fade,exit){
      if(!active||!score)return;
      next.add(tag);
-     let v=players.get(tag);
-     if(!v){
+     const theme=typeof tag==='string';
+     let fresh=false;
+     const v=(theme?themes:speakers).take(tag,score,()=>{
+       fresh=true;
        const inputs={...layers};
-       const end=previewScore(score,null,null,inputs,false,'map',{bpm:typeof tag==='string'?bpm:score.bpm});
-       if(typeof tag==='string'&&positionOf(beat.beats)>0)end.seek?.(sequenceIndex(score,positionOf(beat.beats)));
-       players.set(tag,v={end,mix:inputs,exit});
-     }else if(typeof tag==='string'&&startAt!=null)v.end.seek?.(sequenceIndex(score,startAt));
+       const end=previewScore(score,null,null,inputs,false,'map',{bpm:theme?bpm:score.bpm});
+       return {end,mix:inputs,exit};
+     });
+     if(theme){
+       const step=fresh?positionOf(beat.beats):startAt;
+       if(step!=null&&(!fresh||step>0))v.end.seek?.(sequenceIndex(score,step));
+     }
      Object.assign(v.mix,layers);v.mix.intensity=extra;v.exit=exit;
      if(v.level!==level||v.pan!==pan)v.end.place?.(level,pan,v.level==null?fade:.1,typeof tag==='string');
      if(v.filter!==mix.filter){v.filter=mix.filter;v.end.filter?.(mix.filter)}
@@ -128,7 +134,8 @@ export function musicMap(ed,level,key,draft,claim,tempo={}){
      const o=zone.part.props;
      play(zone,song(o.musicCue),gain,pan,fadeDuration(o,true,bpm),fadeDuration(o,false,bpm));
    }
-   for(const [k,v] of players)if(!next.has(k)){v.end(typeof k==='string'?fade:v.exit,typeof k==='string');players.delete(k)}
+   themes.keep(next,()=>fade,true);
+   speakers.keep(next,(_,v)=>v.exit);
    previous=props;
    const events=mix.waiting.map(w=>zoneName(w.zone)+(w.stay?' · waiting inside':' · '+(w.enter?'in':'out')+' at beat '+(+w.at.toFixed(2))));
    const quiet=mix.active.filter(z=>z!==winner&&z.part.props.musicCue);

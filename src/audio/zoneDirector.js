@@ -85,13 +85,6 @@ export function createZoneDirector(){
         const cue=String(o.musicCue||'').trim();
         const valid=inside&&cue&&cue!=='silence'?resolve(cue):cue;
         if(inside&&cue&&!valid)missing.push(cue);
-        if(o.musicSpatial){
-          if(inside&&valid&&cue!=='silence'){
-            const speaker=speakerAt(z,pos,matrix);
-            if(speaker.gain>.0001)voices.push(speaker);
-          }
-          continue;
-        }
         if(!inside&&!state)continue;
         if(!state){
           state={present:false,on:false,at:null,level:0};
@@ -112,6 +105,16 @@ export function createZoneDirector(){
             (inside?entered:left).push(z);
           }else waiting.push({zone:z,enter:inside,at:state.at,stay:!ready});
         }else state.at=null;
+        if(o.musicSpatial){
+          // A speaker can wait for the same marker, stay time or beat as
+          // an area theme, but never takes ownership of that theme.
+          if(state.on&&inside&&valid&&cue!=='silence'){
+            const speaker=speakerAt(z,pos,matrix);
+            if(speaker.gain>.0001)voices.push(speaker);
+          }
+          if(!state.on&&!inside)states.delete(z);
+          continue;
+        }
         if(state.on)active.push(z);
         const seconds=fadeDuration(o,state.on,clock.bpm);
         const delta=!seconds||immediate||(releaseOutside&&!inside)?1:clamp(dt/seconds);

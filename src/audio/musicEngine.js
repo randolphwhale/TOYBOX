@@ -346,14 +346,14 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   return stop;
 }
 
-export function startSpeaker(id){
+export function startSpeaker(id,inputs=null){
   const tr=TRACKS[resolveTrack(id)];
   if(!tr||!running()||!st.wantPlay)return null;
   if(tr.classic){
-    try{return previewScore(classicScore(tr.classic,tr.label),null,null,null,false,'world')}
+    try{return previewScore(classicScore(tr.classic,tr.label),null,null,inputs,false,'world')}
     catch{return null}
   }
-  return previewScore(tr.score||remix(tr),null,null,null,false,'world');
+  return previewScore(tr.score||remix(tr),null,null,inputs,false,'world');
 }
 
 // A tapped chart is direct input feedback. Use the song instrument
@@ -401,7 +401,8 @@ function playSongStep(d, t) {
     if (trk.voice === 'drum') { const k = SONG_DRUMS[((n % 8) + 8) % 8]; if (stemOn(d, 'drumsLo')) D[k](d.stems.drumsLo, tt, trk.vol); continue; }
     if (!stemOn(d, 'lead')) continue;
     const semi=classicPitch(tr,trk,n);
-    voice(classicVoice(trk.voice))(d.stems.lead, tt, N(semi), len * sg.per * sd, 0.18 * trk.vol);
+    const instrument=trk.voice==='lead'?V.pad:voice(classicVoice(trk.voice));
+    instrument(d.stems.lead,tt,N(semi),len*sg.per*sd,.18*trk.vol);
   }
 }
 export const TRACK_LIST = TRACK_DATA.map((d) => ({ id: d.id, label: d.label, group: d.group, franchise: d.franchise || null, bpm: d.bpm }));
@@ -474,7 +475,7 @@ const _vc=Object.fromEntries(MUSIC_VOICES.map(id=>{
   const play=V[id],scale=TRIM[id];
   return [id,scale?(o,t,hz,d,v)=>play(o,t,hz,d,v*scale):play];
 }));
-const voice=id=>Object.hasOwn(_vc,id)?_vc[id]:_vc.pad;
+const voice=id=>Object.hasOwn(_vc,id)?_vc[id]:V.pad;
 
 // ===================================================================================== drums
 const D = {

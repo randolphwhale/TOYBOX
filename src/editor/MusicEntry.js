@@ -40,14 +40,15 @@ export function clockImpact(level,registry){
       (p.type==='fun_melody_lock'&&o.rhythm)||
       (o.sync??definition?.props?.sync?.default)==='beat';
     if(!timed&&o.$motion?.sync!=='beat'&&o.$ai?.sync!=='beat')continue;
-    const label=definition?.label||p.type.replaceAll('_',' ');
+    const label=definition?.label||p.type.replace(/^(ch|fun|carni)_/,'').replaceAll('_',' ')
+      .replace(/\b\w/g,c=>c.toUpperCase());
     counts.set(label,(counts.get(label)||0)+1);
   }
   const rules=level.ext?.rules;
   const mapped=Array.isArray(rules)?rules:Array.isArray(rules?.list)?rules.list:[];
   const n=mapped.filter(r=>['onBeat','beat','bar','musicCue'].includes(r.when?.on)).length;
-  if(n)counts.set('music rule',n);
-  const affected=[...counts].map(([key,n])=>n+' × '+key).join(', ');
+  if(n)counts.set('Music rule',n);
+  const affected=[...counts].map(([key,n])=>n===1?key:n+' × '+key).join(', ');
   return {bpm,sig,affected,conductors,fit:!!(affected||s.bpm||s.timeSig)};
 }
 
