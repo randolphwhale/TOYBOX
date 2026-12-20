@@ -4,7 +4,7 @@ import { MOVES } from '../data/moves.js';
 import { BAG_ITEMS } from '../data/items.js';
 import { HAZARDS } from '../data/types.js';
 import { createRng, hashSeed } from './rng.js';
-import { createBattle, legalActions, step } from './core.js';
+import { createBattle, legalActions, moveOptions, step } from './core.js';
 import { setSink, active, alive, abil, itemOf, hasType, effOf, grounded, speed, stageMul, calcDamage, canStatus, hitChance, benchOptions, critChance } from './mech.js';
 import { MOD, DESPERATE } from './fx.js';
 
@@ -279,10 +279,8 @@ function pressure(s, p, foe) {
   let best = 0, first = 0;
   if (p.stay.recharge || p.status?.id === 'dozing') return { best, first };
   const delta = (speed(s,p) - speed(s,foe)) * (s.field.ground?.id === 'zerog' ? -1 : 1);
-  const forced = p.stay.charging?.move || p.stay.lockIn?.move;
-  for (const m of p.moves) {
-    if (forced ? forced !== m.id : m.pp <= 0 || p.stay.seals[m.id] || (p.stay.choiceLock && p.stay.choiceLock !== m.id)) continue;
-    const mv = MOVES[m.id];
+  for (const i of moveOptions(s,p)) {
+    const mv = MOVES[p.moves[i]?.id];
     if (!mv?.damaging || mv.fx.some(f => f.firstTurn && p.stay.turns > 0)) continue;
     const e = estimate(s, p, foe, mv);
     const impact = (Math.min(1, e.dmg / foe.hp) * 26 + (e.ko ? 37 : 0)) * (e.acc ?? 1);

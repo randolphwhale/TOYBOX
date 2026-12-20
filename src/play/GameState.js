@@ -300,12 +300,23 @@ export function installSimServices(world) {
 
   // ---- replay
   const R = { rec: null, play: null };
+  let lastSpellEpoch;
   const snap = (inp) => {
     let held = 0; REPLAY_BUTTONS.forEach((k, i) => { if (inp?.[k]?.held) held |= 1 << i; });
-    return [r3(inp?.move?.x || 0), r3(inp?.move?.z || 0), held, r3(inp?.look?.dx || 0), r3(inp?.look?.dy || 0)];
+    const row=[r3(inp?.move?.x || 0), r3(inp?.move?.z || 0), held, r3(inp?.look?.dx || 0), r3(inp?.look?.dy || 0)];
+    // Existing five-field rows stay valid. Retain quick taps as well as
+    // held keys, including a cancelled release caused by changing contexts.
+    const cancel=lastSpellEpoch!=null && lastSpellEpoch!==inp?.spellEpoch;
+    lastSpellEpoch=inp?.spellEpoch;
+    if(inp?.spellHeld || inp?.spellSel>=0 || inp?.spellCycle || inp?.cast?.pressed || cancel)
+      row.push(inp.spellHeld||0,inp.spellSel??-1,inp.spellCycle||0,+!!inp.cast?.pressed,+cancel);
+    return row;
   };
   const feed = (inp, row, prev) => {
-    const [mx, mz, held, ldx, ldy] = row;
+    const [mx, mz, held, ldx, ldy, buttons=0, slot=-1, cycle=0, cast, cancel] = row;
+    inp.spellHeld=buttons; inp.spellSel=slot; inp.spellCycle=cycle;
+    if(cancel)inp.spellEpoch=(inp.spellEpoch||0)+1;
+    if(inp.cast)inp.cast.pressed=!!cast;
     inp.move.x = mx; inp.move.z = mz; if (inp.look) { inp.look.dx = ldx; inp.look.dy = ldy; } inp.lookActive = !!(ldx || ldy);
     REPLAY_BUTTONS.forEach((k, i) => { const b = inp[k]; if (!b) return; const bit = 1 << i, h = !!(held & bit), was = !!(prev & bit); b.held = h; if (h && !was) b.pressed = true; if (!h && was && 'released' in b) b.released = true; });
     return held;
@@ -371,7 +382,7 @@ export function installSimServices(world) {
     rekey(key) { if (depth > 0) enter(MIX(base ^ (typeof key === 'number' ? key : strHash(key ?? 'rekey'))), 0); },
     reset() { spawnN = 0; frames = 0; seedC = null; },
     stateHash: () => stateHash(world),
-    record(o = {}) { if (o.restart) restartClean(); R.play = null; R.rec = { v: 1, level: world.level?.name ?? '', seed: seed0(), every: o.hashEvery || 30, dt: [], frames: [], hashes: [] }; return true; },
+    record(o = {}) { lastSpellEpoch=undefined; if (o.restart) restartClean(); R.play = null; R.rec = { v: 1, level: world.level?.name ?? '', seed: seed0(), every: o.hashEvery || 30, dt: [], frames: [], hashes: [] }; return true; },
     stopRecording() { const r = R.rec; R.rec = null; if (r) { delete r.every; if (r.dt.length && r.dt.every((d) => d === r.dt[0])) r.dt = r.dt[0]; } return r; },
     get recording() { return !!R.rec; },
     play(rec, o = {}) {

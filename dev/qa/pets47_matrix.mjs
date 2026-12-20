@@ -25,7 +25,8 @@ const pad=(type,pos,scale=[1,1,1])=>({id:type,type,scale,rot:0,yaw:0,pos,props:{
 const bare={version:1,name:'First walk',settings:{sky:'day',killY:-20},parts:[
   pad('start',[0,.03,0]),pad('block',[0,-1,0],[16,1,16]),pad('bt_starter',[0,0,-3])
 ]};
-const sizes=[[800,600],[1280,720],[1920,1080]];
+const allSizes=[[800,600],[1280,720],[1920,1080]];
+let sizes=allSizes;
 const errors=[],requests=[],findings=[];
 const check=(ok,msg)=>{if(!ok){findings.push(msg);console.error('CHECK',msg)}};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -44,7 +45,7 @@ const main=async()=>{
   await until(()=>window.B?.hud.pending?.spec?.kind==='main' && document.querySelector('.btl-menu .fight'));
   await stab();
 };
-async function profileAt(zoom) {
+async function profileAt(zoom,[width,height]=[1280,720]) {
   // Each run owns a fresh browser profile. Attempt the actual browser's
   // default page zoom, then measure it before claiming that coverage.
   const dir=mkdtempSync(join(tmpdir(),'toybox-matrix-'));
@@ -74,7 +75,7 @@ async function profileAt(zoom) {
         partition:{default_zoom_level:{x:Math.log(zoom)/Math.log(1.2)}}}));
     }
   }
-  const options={headless:false,offline:true,viewport:{width:1280,height:720},deviceScaleFactor:1,...config};
+  const options={headless:false,offline:true,viewport:{width,height},deviceScaleFactor:1,...config};
   console.log('Launching',family,zoom,options.headless?'bundled browser':'private desktop');
   let ctx=await browser.launchPersistentContext(dir,options);
   ctx.setDefaultNavigationTimeout(90000);ctx.setDefaultTimeout(90000);
@@ -88,8 +89,8 @@ async function profileAt(zoom) {
     const frame=await p.screenshot({type:'png'});
     return {...dimensions,pixels:[frame.readUInt32BE(16),frame.readUInt32BE(20)]};
   };
-  const zoomed=info=>info.pixels[0]===1280 && info.pixels[1]===720 &&
-    Math.abs(info.css[0]*zoom-1280)<=2 && Math.abs(info.css[1]*zoom-720)<=2;
+  const zoomed=info=>info.pixels[0]===width && info.pixels[1]===height &&
+    Math.abs(info.css[0]*zoom-width)<=2 && Math.abs(info.css[1]*zoom-height)<=2;
   let props=await read();
   console.log('Initial browser scale',family,zoom,props);
   if(zoom!==1 && !zoomed(props)){
@@ -114,7 +115,13 @@ async function profileAt(zoom) {
   return {ctx,dir,faithful};
 }
 async function resize(w,h,zoom){
-  await p.setViewportSize({width:Math.round(w/scale),height:Math.round(h/scale)});
+  // Native Firefox default zoom changes innerWidth, but Playwright's
+  // live viewport request waits for the unscaled CSS width indefinitely.
+  // Those profiles start at the exact target size. Keep the real resize
+  // exercise in plain Firefox and in both Chromium profiles.
+  if(ff && zoom!==1 && scale===1){
+    assert.deepEqual(p.viewportSize(),{width:w,height:h});
+  }else await p.setViewportSize({width:Math.round(w/scale),height:Math.round(h/scale)});
   await stab();await p.evaluate(()=>{
     const prompt=document.querySelector('.tb-smallscreen button');
     if(prompt?.offsetWidth)throw Error('Editor hint covers play controls');
@@ -231,6 +238,8 @@ async function layout(kind,width,withPets=false) {
     const focus=document.activeElement;
     const focused=!!focus && menu.contains(focus) && !focus.disabled &&
       (!grid.contains(focus)||hit(rect(focus),rect(grid)));
+    const readable=focused && (!grid.contains(focus) || rect(focus).height>rect(grid).height ||
+      rect(focus).top>=rect(grid).top-1 && rect(focus).bottom<=rect(grid).bottom+1);
     const clickable=b=>{
       const r=rect(b),target=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
       return b.contains(target);
@@ -252,7 +261,7 @@ async function layout(kind,width,withPets=false) {
           y<rect(menu.parentNode).top && !plates.some(p=>hit(box,rect(p)))});
       }
     }
-    return {label:menu.getAttribute('aria-label'),clip,collision,focused,allOnScreen,
+    return {label:menu.getAttribute('aria-label'),clip,collision,focused,readable,allOnScreen,
       pointer:getComputedStyle(menu).pointerEvents!=='none' && !app.pause.visible &&
         (!focused||clickable(focus)) && (!withPets || buttons.filter(b=>!b.disabled).every(clickable)),
       grid:[grid.clientHeight,grid.scrollHeight],keys,focus:focus?.innerText?.slice(0,28),metrics,
@@ -263,7 +272,7 @@ async function layout(kind,width,withPets=false) {
   console.log(kind,width,JSON.stringify(report));
   const t=tag+' '+kind+' '+width;
   check(!report.clip.length&&!report.collision,t+' decision targets fit and stay apart');
-  check(report.focused,t+' reachable visible focus');
+  check(report.focused && report.readable,t+' reachable visible focus');
   check(report.pointer,t+' answerable by mouse');
   check(report.keys.length===new Set(report.keys).size,t+' no duplicate quick keys');
   check(!report.hudOverlap,t+' no overlapping HUD');
@@ -399,11 +408,13 @@ async function battles(zoom) {
   assert.deepEqual(hatch,{active:true,party:'tumblet',paired:true,walkerVisible:false,both:false});
 }
 heavySlot('pets47-'+family);
-for(const zoom of [1,1.25]) {
+const profiles=[{zoom:1},...(ff?allSizes.map(size=>({zoom:1.25,size})):[{zoom:1.25}])];
+for(const {zoom,size} of profiles) {
   let ctx,dir;
-  tag=family+'-'+Math.round(zoom*100);
+  sizes=size?[size]:allSizes;
+  tag=family+'-'+Math.round(zoom*100)+(size?'-'+size[0]:'');
   try {
-    const profile=await profileAt(zoom);ctx=profile.ctx;dir=profile.dir;
+    const profile=await profileAt(zoom,size);ctx=profile.ctx;dir=profile.dir;
     console.log('Profile',tag,profile.faithful?'native':'effective viewport');
     const level=zoom===1?bare:lab;
     await boot(level);

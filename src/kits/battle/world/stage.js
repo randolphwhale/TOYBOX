@@ -366,9 +366,11 @@ export function createStage(ctx) {
   };
   // a treat / net thrown from the hero at the wild pet; hearts burst on it
   S.throwAt = async (color = 0xff7ab8, hearts = 0, done = false) => {
+    if(!S.open)return;
     const p = ctx.player; const from = p?.pos ? p.pos.clone().setY(p.pos.y + 1.3) : S.slot(0, new THREE.Vector3());
     const to = S.petTop(1, new THREE.Vector3());
     sfx('whoosh', { pitch: 1.5 }); await projectile(from, to, color, 0.55, 0.16, 1.6);
+    if(!S.open)return;
     burst('sparkle', to, { count: 8 + Math.round(hearts * 6), color: 0xff7ab8 }); sfx('heal', { pitch: 1 + hearts * 0.2, volume: 0.6 });
     const pet = S.pets[1];
     if (pet && !done) await S.tween(0.5, (k) => { pet.squash = 1 + Math.sin(k * Math.PI * 4) * 0.1 * (1 - k); });

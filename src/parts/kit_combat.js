@@ -1698,8 +1698,24 @@ spell('dawn', 'zone', ['light', 'heal'], { id: 'cb_daybreak', label: 'Daybreak',
     S?.effect({ dur: 8, data: { h: 0 }, step(dt, k, e) { if (e.data.h || p.pos.distanceTo(pt) > r) return; e.data.h = 1; try { ctx.game?.heal?.(1); } catch (err) {} fx(ctx, 'star', p.pos.clone().setY(p.pos.y + 1), { count: 8, color: 0xfff6c8 }); } }); fx(ctx, 'ring', pt.clone().setY(pt.y + 0.3), { size: r, color: 0xfff6c8 }); sfx(ctx, 'bell', pt); return true; } });
 // ---------------------------------------------------------------- Dusk
 spell('dusk', 'move', ['shadow', 'blink'], { id: 'cb_shade_door', label: 'Shade Door', color: 0x6a3aa8, glyph: 'D', mana: 16, cooldown: 1, description: 'Step through a shadow door to the crosshair (12 m); cast again within 6 s to step back through it for free.',
-  cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const back = S?._cbDoor; if (back && back.t > (ctx.time || 0)) { S._cbDoor = null; spellTeleport(ctx, p, back.pos, { color: 0x6a3aa8 }); S.addMana?.(16); return true; }
-    const from = p.pos.clone(); let to = spot(ctx, p, aim, 12 + lv * 2, 8); const end = spellTeleport(ctx, p, to, { color: 0x6a3aa8 }); if (!end) return false; surf(ctx, from, 1.1, 'shade', 6); if (S) S._cbDoor = { pos: from, t: (ctx.time || 0) + 6 }; sfx(ctx, 'warp', end, { pitch: 0.8 }); return true; } });
+  cast(p, ctx, aim, lv, x) {
+    const S = SPS(ctx, x), back = S?._cbDoor;
+    if (back && back.t > (ctx.time || 0)) {
+      const glow = () => fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + (p.scale || 1)), { count: 14, color: 0x6a3aa8 });
+      if (!returnTo(p, back, { leaving: glow })) return false;
+      back.effect.t = back.effect.dur; S._cbDoor = null;
+      glow(); sfx(ctx, 'warp', p.pos, { pitch: 1.4 }); return true;
+    }
+    const from = p.pos.clone(), mark = { ...remember(p), t: (ctx.time || 0) + 6 };
+    const end = spellTeleport(ctx, p, spot(ctx, p, aim, 12 + lv * 2, 8), { color: 0x6a3aa8 });
+    if (!end) return false;
+    surf(ctx, from, 1.1, 'shade', 6);
+    if (S) {
+      S._cbDoor = mark;
+      mark.effect = S.effect({ dur: 6, tag: 'cbDoor', end() { if (S._cbDoor === mark) S._cbDoor = null; } });
+    }
+    sfx(ctx, 'warp', end, { pitch: 0.8 }); return true;
+  } });
 spell('dusk', 'charm', ['shadow', 'gravity'], { id: 'cb_puppet_string', label: 'Puppet String', color: 0xb08ae0, glyph: '%', mana: 22, cooldown: 4, description: 'Tugs a foe into the nearest other foe: both crash together, take a hit and are stunned.',
   cast(p, ctx, aim, lv) { const t = targetOf(ctx, p, aim, 18); if (!t) { toast(ctx, 'No target in reach'); return false; } let o = null, bd = 100; for (const f of foesNear(ctx, t.pos, 10, t)) { const dd = f.pos.distanceToSquared(t.pos); if (dd < bd) { bd = dd; o = f; } }
     if (!o) { if (t.body?.vel) { t.body.vel.y += 8; } stE(ctx, t, 'stunned', 1); fx(ctx, 'magic', centerE(t), { count: 8, color: 0xb08ae0 }); return true; }
@@ -1726,7 +1742,7 @@ spell('clockwork', 'trick', ['time'], { id: 'cb_rewind_mark', label: 'Rewind Mar
     if (m && m.t > (ctx.time || 0)) {
       if (!returnTo(p, m, { leaving: () => fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 12, color: 0xe0c070 }) })) return false;
       m.effect.t = m.effect.dur; m.obj.parent?.remove(m.obj); S._cbMark = null;
-      S.addMana?.(10); sfx(ctx, 'warp', p.pos, { pitch: 1.4 }); return true;
+      sfx(ctx, 'warp', p.pos, { pitch: 1.4 }); return true;
     }
     if (!S) return false;
     const obj = new THREE.Mesh(ringGeo(), new THREE.MeshBasicMaterial({ color: 0xe0c070, transparent: true, opacity: 0.8, depthWrite: false }));

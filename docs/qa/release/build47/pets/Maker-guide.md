@@ -67,6 +67,12 @@ The summary shows the recorded amounts and percent bonuses. Each stat is capped 
 
 ### Held items and rewards
 
+Pick a species in **Pet moves…** and open **Growth for** that species. **Held item** equips new pets of this species, including starters, gifts, trainer opponents and wild encounters. Each of the 70 choices shows its effect. In **Pet growth and moves…** for one area, use **No item** to start those pets empty or **Inherit** to follow the game setting again.
+
+Existing pets keep their equipment when they travel, evolve or load a file. Temporary swaps, theft and one-use effects last through the current battle. The original equipment returns afterwards, even when you befriend a wild pet. Look for the item under the starter’s moves, in its Party profile or in **Preview saved party** in the editor.
+
+* **Chunky Vest** boosts Will and blocks Support moves. Check the preview before putting it on a species that relies on healing or status moves.
+* **Racing Stripe**, **Bold Bandana** and **Thinking Cap** each trade a stat boost for committing to one move. Switch to reset that choice or choose again when the move runs out of PP. **Tomb Seal** and **Butterfingers Field** temporarily suspend both effects. Losing or throwing the item frees the pet. The Moves panel names the item, seal or condition blocking an action.
 * A **Share Bell** gives a fit reserve one full participant’s share of XP without reducing the shares of active pets. It works even with Bench share at zero. A bell does not earn combat practice for a reserve.
 * A **Lucky Coin** doubles a trainer’s coin prize if the holder took part. This includes the rematch prize. Sending out a second holder cannot double the prize again.
 * **Prize Toss** scatters coins once per user. You collect the scattered coins after winning a trainer battle, winning a wild encounter or befriending a wild pet. The **Coin Nose** ability doubles what its user scatters. Lucky Coin only applies to the trainer’s prize.

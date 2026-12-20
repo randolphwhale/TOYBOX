@@ -119,6 +119,7 @@ export class Input {
     for (const b of BUTTONS) this[b] = btn();
     this.respawn.progress = 0;
     this.spellSel = -1; this.spellCycle = 0; this._selLatch = -1; this._cycleLatch = 0; this._padYT = 0;
+    this.spellHeld = 0; this.spellEpoch = 0;
     this.look = { dx: 0, dy: 0 };
     this.lookMouse = { dx: 0, dy: 0 };
     this.lookKeys = { x: 0, y: 0, heldX: 0, heldY: 0, yawRate: 0, pitchRate: 0 };
@@ -375,6 +376,7 @@ export class Input {
     else this._releaseAll();
   }
   _releaseAll() {
+    this.spellHeld = 0; this.spellEpoch++;
     // Clear BOTH sides of poll(): a respawn or modal can occur between fixed
     // substeps of the same render frame, before another poll can run.
     this._physical.clear(); this._keys.clear(); this._pend = null; this._fed = null;
@@ -522,7 +524,15 @@ export class Input {
     }
     const b = this.bindings, o = b.opts;
     const held = {}; for (const n of BUTTONS) held[n] = false;
-    for (const c of this._keys.keys()) { const l = this._acts(c); if (l) for (const a of l) if (a in held) held[a] = true; }
+    this.spellHeld = 0;
+    if (!this.enabled) this.spellEpoch++;
+    for (const c of this._keys.keys()) {
+      const l = this._acts(c);
+      if (l) for (const a of l) {
+        if (a in held) held[a] = true;
+        else if (this.enabled && a in SPELL) this.spellHeld |= 1 << SPELL[a];
+      }
+    }
     // move (last pressed wins on each axis)
     let mx = this._axis('left', 'right'), mz = this._axis('down', 'up');
     // orbit keys with an acceleration ramp
@@ -682,6 +692,7 @@ export class Input {
   // A held trigger, swap or spell must not become a fresh hero action
   // when the controls return from a host. Keep movement and camera live.
   releaseActions(keys) {
+    this.spellHeld = 0; this.spellEpoch++;
     this._untilUp ||= new Set();
     for (const key of keys) {
       const b = this[key];
@@ -778,7 +789,8 @@ export class Input {
 
   // ---------------------------------------------------------------- record / replay
   snapshot() {
-    let bits = 0; SNAP_BITS.forEach((k, i) => { if (this[k]?.held) bits |= 1 << i; });
+    // Bits 16 to 21 extend the existing row without shifting any button.
+    let bits = (this.spellHeld & 63) << 16; SNAP_BITS.forEach((k, i) => { if (this[k]?.held) bits |= 1 << i; });
     if (this.action.pressed && this.action.capture) bits |= 1 << SNAP_BITS.indexOf('crouch');
     let edges = 0; SNAP_BITS.forEach((k, i) => { if (this[k]?.pressed) edges |= 1 << i; });
     const r = (v) => Math.round(v * 1000) / 1000;
@@ -789,6 +801,7 @@ export class Input {
     const [mx = 0, mz = 0, bits = 0, ldx = 0, ldy = 0, edges = 0, sel = -1, cyc = 0, zs = 0, zm = 0, tx = 0, tz = 0] = f || [];
     this.move.x = mx; this.move.z = mz; this.look.dx = ldx; this.look.dy = ldy; this.lookMouse.dx = ldx; this.lookMouse.dy = ldy; this.lookActive = !!(ldx || ldy);
     SNAP_BITS.forEach((k, i) => { const s = this[k]; const h = !!(bits & (1 << i)); if ((edges & (1 << i)) || (h && !s.held)) s.pressed = true; if (!h && s.held) s.released = true; s.held = h; });
+    this.spellHeld = (bits >>> 16) & 63;
     this.spellSel = sel; this.spellCycle = cyc; this.zoomStep = zs; this.zoom = zm; this.moveTap.x = tx; this.moveTap.z = tz;
   }
 

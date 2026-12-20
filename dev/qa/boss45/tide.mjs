@@ -74,6 +74,7 @@ export const tide={
   attach(a){
    a.tents=new Set();
    a.stats.waves=[0,0,0];
+   a.stats.markedVolleys=[0,0,0];
    a.stats.ink=[0,0,0];a.stats.cannon=[0,0,0];
    a.stats.slam=[0,0,0];a.stats.headHits=[0,0,0];
    a.stats.rootError=0; a.stats.surfaceError=0; a.stats.tipGap=0; a.stats.warningFrames=[0,0,0];
@@ -97,13 +98,20 @@ export const tide={
    const tent=e.tents.filter(live).sort((u,v)=>p.pos.distanceToSquared(u.pos)-p.pos.distanceToSquared(v.pos))[0];
    const target=exposed?e:tent||e;
    a.aim(target,exposed?.45:.48);
-   a.strafe(target,a.spec.period||148,a.spec.speed||.52,4.3,7.5);
+   a.strafe(target,a.spec.period||148,a.spec.speed||.74,4.3,7.5);
+   if(a.w.game.hearts<3||a.spec.shape==='column'&&Math.abs(p.pos.y)>8.2){
+    const box=a.w.entities.filter(x=>x.part.type==='watch_supplies'&&x.ready)
+     .sort((u,v)=>u.pos.distanceToSquared(p.pos)-v.pos.distanceToSquared(p.pos))[0];
+    if(box)a.walk(box.pos);
+    else if(a.spec.shape==='column'&&Math.abs(p.pos.y)>8.2)a.walk(e.home);
+   }
    const aim=exposed?e.hp>[7,3,0][phase-1]:!!tent&&tent.state!=='rise'&&a.stats.slam[phase-1]>0&&a.stats.ink[phase-1]+a.stats.cannon[phase-1]>0;
    a.fire(aim);
    a.hop(88);
   },
   observe(a){
    const {e,stats,frames,p}=a;const phase=e.phase-1;
+   if(e.bombs?.some(b=>b.shot&&b.ring.mesh.visible))stats.markedVolleys[phase]++;
    if(a.priorHp!==e.hp){
     if(e.state==='exposed')stats.headHits[phase]++;
     else a.fail(false,'damage through closed mantle');
@@ -138,6 +146,7 @@ export const tide={
    a.fail(s.warningFrames.every(n=>n>30),'missing committed tells');
    a.fail(s.tipGap<.1,'arm tip displaced');
    a.fail(s.ink[0]>0&&s.cannon[1]>0&&s.cannon[2]>0&&s.ink[2]>=2,'missing volley');
+   a.fail(s.markedVolleys.every(n=>n>4),'missing ink or cannon marks');
    a.fail(s.slam.every(n=>n>0),'missing slams');
    a.fail(s.headHits.every(n=>n>0),'missing exposed hits');
    a.fail(s.rootError<.15,'arm root displaced');

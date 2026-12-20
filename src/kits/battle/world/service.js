@@ -62,7 +62,11 @@ export function createBattleWorld(ctx, world) {
   B.starterMoves = (id, level) => E.suggestMoves(id, training.level(id,level), petSeed(id, battleN + 1), training.learnsets);
   B.makePet = (species, level, o = {}) => {
     const sp = B.speciesFor(species); if (!sp) return null;
-    try { return E.makePet({ ...o, call:o.call??training.call(sp.id), learnsets:training.learnsets, species: sp.id, level: training.level(sp.id,level) }, petSeed(sp.id, ++battleN)); } catch (e) { console.error('[battle] makePet', e); return null; }
+    const item=o.item===undefined?training.heldItem(sp.id):o.item;
+    try {
+      return E.makePet({ ...o,item,call:o.call??training.call(sp.id),learnsets:training.learnsets,
+        species:sp.id,level:training.level(sp.id,level) },petSeed(sp.id,++battleN));
+    }catch(e){console.error('[battle] makePet',e);return null}
   };
   B.save = () => { if (!alive) return; dirty = false; saveStore(ctx, store); };
   B.walker = (includeHidden=false) => walkingPet(store,includeHidden);
@@ -189,10 +193,14 @@ export function createBattleWorld(ctx, world) {
     if (B.auto) { let a = null; try { a = B.autoPick?.(state, legal); } catch (e) {} return a || E.chooseAction(state, 0, 2); }
     let act = null; try { act = E.activePet(state, 0); } catch (e) {}
     const legalMoves = new Set(legal.filter((a) => a.type === 'move').map((a) => a.index));
-    const moves = (act?.moves || []).map((m, i) => ({ ...moveInfo(state, m, i), disabled: !legalMoves.has(i) }));
+    const moves=(act?.moves||[]).map((m,i)=>{
+      const disabled=!legalMoves.has(i);
+      return {...moveInfo(state,m,i),disabled,reason:disabled?E.moveRestriction(state,act,i):null};
+    });
     const space = nextSpace(store);
     const spec = {
       kind: 'main', wild: !!cur.wild, petName: act ? petView(act, 0).name : '', moves, struggle:legalMoves.has(-1), party: partyInfo(state, legal), bag: bagInfo(legal),
+      recoil:legalMoves.has(-1)?E.desperateRecoil(act):null,
       canFlee: legal.some((a) => a.type === 'flee'), canBefriend: !!cur.wild && cur.befriend !== 'off' && legal.some((a) => a.type === 'befriend'), hearts: cur.hearts || 0,
       tools: cur.wild ? toolInfo(state) : [], wariness:state.wild?.wariness || 0,
       destination:space?.where==='party'?'your party':space?.where==='box'?store.boxNames[space.box]:'', full:!space,
@@ -375,7 +383,7 @@ export function createBattleWorld(ctx, world) {
     const sp = B.speciesFor(w.species); if (!sp) { console.warn('[battle] unknown species', w.species); return null; }
     out.wild = { ...w, species: sp.id }; out.name = sp.name;
     const lvl = training.level(sp.id,w.level);
-    const pet = B.makePet(sp.id, lvl, { shimmer: !!w.shimmer }); if (pet) out.foeParty = [pet];
+    const pet = B.makePet(sp.id, lvl, { shimmer: !!w.shimmer, item:w.item }); if (pet) out.foeParty = [pet];
     return out;
   }
   function arenaFor(spec) {
@@ -468,7 +476,14 @@ export function createBattleWorld(ctx, world) {
     const st = c.state, spec = c.spec;
     // HP / PP / status carry over
     let out = []; try { out = E.exportParty(st, 0) || []; } catch (e) { out = []; }
-    for (const r of out) { const mine = store.party.find((x) => x.uid === r.uid); if (mine) { mine.hp = r.hp; mine.status = r.status; mine.moves = r.moves; mine.item = r.itemStart ?? r.item ?? mine.item; } }
+    for(const r of out){
+      const mine=store.party.find(x=>x.uid===r.uid);if(!mine)continue;
+      mine.hp=r.hp;mine.status=r.status;mine.moves=r.moves;
+      // Equipment returns to its original owner between battles. Null is
+      // an actual empty slot. An item stolen in the arena must not be
+      // duplicated if its owner also joins the party.
+      if(Object.hasOwn(r,'itemStart'))mine.item=r.itemStart;
+    }
     if (result.outcome === 'win' || result.outcome === 'befriend') {
       const foes = (() => { let ex = []; try { ex = E.exportParty(st, 1) || []; } catch (e) {} return (spec.foeParty || []).map((rec, i) => ({ ...rec, hp: ex[i]?.hp ?? rec.hp, status: ex[i]?.status ?? null, fainted: !!ex[i]?.fainted })); })();
       if (result.outcome === 'win') {

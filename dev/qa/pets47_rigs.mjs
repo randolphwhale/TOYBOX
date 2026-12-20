@@ -35,6 +35,8 @@ function check(mount,model,style) {
   }
   occupiedHull(base);
   const d=box.clone().translate(center.clone().negate());
+  const cushion=new Box3().setFromObject(tray.getObjectByName('carrier-cushion'),true);
+  assert.ok(Math.abs(box.min.y-cushion.max.y)<.004,pet.name+' seat contact '+(box.min.y-cushion.max.y));
   const span=Math.max(-d.min.x,d.max.x,-d.min.z,d.max.z);
   mx=Math.max(mx,span);
   low=Math.min(low,d.min.y);high=Math.max(high,d.max.y);

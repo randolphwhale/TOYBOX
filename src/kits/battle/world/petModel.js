@@ -176,6 +176,18 @@ export function buildPet(kit, sp, opts = {}) {
     if (style > 0.8) { const b = mk(box(eyeS * 1.5, eyeS * 0.25, eyeS * 0.2), M(dark), sx * eyeSp, eyeS * 0.85, eyeS * 0.1); b.rotation.z = -sx * 0.35; ey.add(b); }
   }
   head.add(ey); rig.eyes = ey;
+  // A closed eyelid follows the curve of the cheek. Flattening the whole
+  // open-eye assembly left the pupil and brow floating in front of it.
+  const lids=new THREE.Group(),lid=G('eyelid',()=>new THREE.TorusGeometry(1.42,.15,6,15,1.16));
+  const light=((base>>16)&255)*.3+((base>>8)&255)*.59+(base&255)*.11;
+  for(const side of [-1,1]){
+    const arc=mk(lid,M(light<72?0xffebce:0x2c1939),side*eyeSp,ey.position.y+1.19*eyeS,faceZ-.07*eyeS);
+    arc.scale.setScalar(eyeS);arc.rotation.order='YXZ';
+    arc.rotation.y=side*(headR ? .40 : .32);arc.rotation.z=Math.PI*1.5-.58;
+    lids.add(arc);
+  }
+  head.add(lids);lids.visible=false;rig.lids=lids;
+  rig.neck=headPos.clone();rig.chin=headR;
   const mouthR = ty.includes('primal') ? .58 : .25;
   if (rig.beak) { const b = mk(cone(eyeS * 0.7, eyeS * 1.6, 8), M(0xffb030), 0, -eyeS * 0.9, faceZ + eyeS * 0.1); b.rotation.x = Math.PI / 2; head.add(b); }
   else if (mouthR < 0.45) { const smile=G('smile',()=>new THREE.TorusGeometry(.5,.095,6,12,Math.PI*.79)); const m=mk(smile,M(0x38243b),0,-eyeS*.87,faceZ+eyeS*.25);m.rotation.z=Math.PI*1.105;m.scale.set(eyeS,eyeS*.65,eyeS); head.add(m); }
@@ -520,10 +532,29 @@ const FEATURES = {
 };
 
 // ------------------------------------------------------------------ idle animation
+// Find the support point of a folded pose once, in the pet's own frame.
+// Soles, tails, shells and belly shapes differ. Measuring in world Y
+// would invert the support on a loop or a banked vehicle.
+const relative=new THREE.Matrix4(),inverseRoot=new THREE.Matrix4();
+function seatedHeight(g,r){
+  g.updateWorldMatrix(true,true);
+  inverseRoot.copy(g.matrixWorld).invert();
+  let floor=Infinity;
+  r.bob.traverseVisible(o=>{
+    const points=o.geometry?.attributes?.position;
+    if(!points)return;
+    const e=relative.multiplyMatrices(inverseRoot,o.matrixWorld).elements;
+    for(let i=0;i<points.count;i++){
+      floor=Math.min(floor,points.getX(i)*e[1]+points.getY(i)*e[5]+points.getZ(i)*e[9]+e[13]);
+    }
+  });
+  return Number.isFinite(floor)?-floor:0;
+}
+
 export function animatePet(g, t, dt, mood = 'idle') {
   const P = g?.userData?.pet; if (!P) return;
   const r = P.rig;
-  const curled=mood==='curl';
+  const curled=mood==='curl',riding=mood==='ride';
   if(curled)mood='sleep';
   const sp = mood === 'happy' ? 2 : mood === 'hurt' ? 3 : mood === 'sleep' ? 0.4 : 1;
   const amp = mood === 'faint' ? 0 : mood === 'sleep' ? 0.3 : 1;
@@ -570,20 +601,32 @@ export function animatePet(g, t, dt, mood = 'idle') {
   for (let i = 0; i < r.legs.length && r.serpent; i++) r.legs[i].position.x = Math.sin(k * 2 + i * 0.9) * 0.1 * amp;
   for (let i = 0; i < r.flick.length; i++) { const f = r.flick[i]; const s = 1 + Math.sin(t * 9 + i * 1.7) * 0.15; f.scale.set(s, 1 + Math.sin(t * 11 + i) * 0.2, s); }
   for (const s of r.spin) { if (s.userData.spinAxis === 'z') s.rotation.z += dt * 1.5; else s.rotation.y += dt * 1.2; }
-  // Fold the toes and tuck the tail, keeping the sole at pillow height.
-  // A tiny head tilt and slow breath distinguish the nap from a knockout.
-  if(curled){
-    if(!r.serpent)for(let i=0;i<r.legs.length;i++)r.legs[i].rotation.x=i<2?-.45:.45;
-    r.head.rotation.x=.17+.03*Math.sin(t*2.5);
-    r.head.rotation.z=-.15;
-    if(r.tail)r.tail.rotation.y=.9;
-    for(const w of r.wings)w.o.rotation.z=-w.sx*.4;
-    r.bob.position.y=.008*Math.sin(t*2.5)+.008;
-    r.curl=true;
-  }else if(r.curl){
-    r.head.rotation.x=0;r.curl=false;
+  const closed=mood==='sleep'||Math.sin(t*.9)>.9989;
+  r.eyes.visible=!closed;r.lids.visible=closed;
+  if(curled||riding){
+    // Fold a pair of long hind legs forwards, bring four paws in under
+    // the body or tuck short talons back. Blobs keep both soles flat.
+    const angle=P.plan==='biped'?-1.18:P.plan==='bird'?1.1:P.plan==='quad'?1.02:P.plan==='shell' ? .38 : 0;
+    if(!r.serpent)for(let i=0;i<r.legs.length;i++)r.legs[i].rotation.x=i<2?angle:-angle;
+    r.bob.rotation.z=0;
+    r.bob.position.y=0;
+    r.head.position.copy(r.neck);
+    if(curled){
+      r.head.rotation.x=(r.chin ? .29 : .105)+.03*Math.sin(t*2.5);
+      r.head.rotation.z=-.15;
+      r.head.position.y-=.17*r.chin;
+      r.head.position.z+=.21*r.chin;
+    }else r.head.rotation.x=-.055+.035*Math.sin(t*4.2);
+    for(const a of r.arms)a.rotation.x=curled?-.93:-.49;
+    if(r.tail)r.tail.rotation.y=curled ? .9 : .69+.16*Math.sin(t*4);
+    for(const w of r.wings)w.o.rotation.z=-w.sx*.35;
+    const key=curled?'bedHeight':'seatHeight';
+    r.bob.position.y=r[key]??=seatedHeight(g,r);
+    r.sitting=true;
+  }else if(r.sitting){
+    r.head.position.copy(r.neck);
+    r.head.rotation.x=0;r.sitting=false;
   }
-  if (mood === 'sleep' && r.eyes) r.eyes.scale.y = 0.15; else if (r.eyes) r.eyes.scale.y = (Math.sin(t * 0.9) > 0.985 ? 0.15 : 1);
 }
 export function disposePet(g) { try { g?.parent?.remove(g); g?.traverse?.((o) => { if (o.isMesh && !o.geometry?.userData?.shared) o.geometry?.dispose?.(); if (o.userData?._emc) { o.userData._emc.dispose?.(); o.userData._emc = null; } }); } catch (e) {} }
 

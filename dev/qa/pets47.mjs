@@ -840,7 +840,7 @@ await group('Cat Nest pose follows the pinned walker, respects visibility, retur
   const body=scenePet(w),before=structuredClone(friend);
   assert.ok(!b.restAtBed(lead,ent,anchor));
   assert.ok(b.restAtBed(friend,ent,anchor));tick(w,50);
-  assert.equal(body.userData.resting,friend.uid);assert.equal(body.userData.pet.rig.eyes.scale.y,.15);
+  assert.equal(body.userData.resting,friend.uid);assert.ok(body.userData.pet.rig.lids.visible&&!body.userData.pet.rig.eyes.visible);
   tick(w,330);assert.equal(body.userData.resting,undefined);
   assert.equal(body.scale.x,1);assert.equal(body.userData.walkUid,friend.uid);assert.deepEqual(friend,before);
   b.showWalker(false);tick(w,3);

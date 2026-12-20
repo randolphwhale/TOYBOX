@@ -1,0 +1,190 @@
+{
+  "hash": "0715e9957b8ec8ee4d4409d3503270c0aae64fafaf6838ae5e6b132cbd86cef0",
+  "errors": [],
+  "network": [],
+  "rows": [
+    {
+      "name": "hang",
+      "state": "ledge",
+      "at": [
+        -2.32,
+        2.441,
+        0.011
+      ],
+      "events": [
+        "jump",
+        "ledgeGrab"
+      ],
+      "hint": "Space pull up · Enter let go · Shift drop",
+      "portal": "",
+      "clear": true,
+      "lip": false,
+      "camera": [
+        -19.57,
+        8.37,
+        2.56
+      ],
+      "time": 8697.099999997765
+    },
+    {
+      "name": "waited",
+      "state": "ledge",
+      "at": [
+        -2.32,
+        2.441,
+        0.011
+      ],
+      "events": [
+        "jump",
+        "ledgeGrab"
+      ],
+      "hint": "Space pull up · Enter let go · Shift drop",
+      "portal": "",
+      "clear": true,
+      "lip": false,
+      "camera": [
+        -19.57,
+        8.37,
+        2.56
+      ],
+      "time": 26415
+    },
+    {
+      "name": "pull",
+      "state": "climb",
+      "at": [
+        -2.32,
+        2.518,
+        0.011
+      ],
+      "events": [
+        "jump",
+        "ledgeGrab",
+        "ledgeClimb"
+      ],
+      "hint": "",
+      "portal": "",
+      "clear": true,
+      "lip": false,
+      "camera": [
+        -19.57,
+        8.37,
+        2.56
+      ],
+      "time": 27620.099999997765
+    },
+    {
+      "name": "on top",
+      "state": "idle",
+      "at": [
+        -1.38,
+        3.65,
+        0.011
+      ],
+      "events": [
+        "jump",
+        "ledgeGrab",
+        "ledgeClimb"
+      ],
+      "hint": "",
+      "portal": "★Sunny Side Sprint★ 0 / 3Walk in!",
+      "clear": true,
+      "lip": true,
+      "camera": [
+        -19.12,
+        8.37,
+        1.59
+      ],
+      "time": 27675.89999999851
+    },
+    {
+      "name": "hang",
+      "state": "ledge",
+      "at": [
+        -2.32,
+        2.441,
+        0.011
+      ],
+      "events": [
+        "jump",
+        "ledgeGrab"
+      ],
+      "hint": "Space pull up · Enter let go · Shift drop",
+      "portal": "",
+      "clear": true,
+      "lip": false,
+      "camera": [
+        -19.57,
+        8.37,
+        2.56
+      ],
+      "time": 28886.199999999255
+    },
+    {
+      "name": "release",
+      "state": "fall",
+      "at": [
+        -2.324,
+        2.436,
+        0.011
+      ],
+      "events": [
+        "jump",
+        "ledgeGrab"
+      ],
+      "hint": "",
+      "portal": "★Sunny Side Sprint★ 0 / 3Walk in!",
+      "clear": false,
+      "lip": false,
+      "camera": [
+        -19.57,
+        8.37,
+        2.56
+      ],
+      "time": 28908
+    },
+    {
+      "name": "diagonal catch",
+      "state": "ledge",
+      "at": [
+        -2.32,
+        2.419,
+        0.421
+      ],
+      "events": [
+        "jump",
+        "ledgeGrab"
+      ],
+      "hint": "Space pull up · Enter let go · Shift drop",
+      "portal": "",
+      "clear": true,
+      "lip": false,
+      "camera": [
+        -14.36,
+        7.66,
+        3.4
+      ],
+      "time": 29037.39999999851
+    },
+    {
+      "name": "ordinary entrance",
+      "state": "idle",
+      "at": [
+        0,
+        0,
+        3.7
+      ],
+      "events": [],
+      "hint": "",
+      "portal": "★Sunny Side Sprint★ 0 / 3Walk in!",
+      "clear": true,
+      "lip": false,
+      "camera": [
+        -4.08,
+        5.58,
+        -1.91
+      ],
+      "time": 30292.29999999702
+    }
+  ]
+}
