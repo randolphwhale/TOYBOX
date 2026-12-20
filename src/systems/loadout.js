@@ -927,8 +927,8 @@ export class Loadout {
     this._famConsume(rec);
     if (this.famInfo(rec)?.combat) ctx.combat?.emit?.('weaponShot', { weapon: rec.id, proj: projId, charge: fo.charge || 0, family: this.famInfo(rec).family });
     // juice
-    play(ctx, rec.sfx.fire, { pos: from, pitch: 0.95 + Math.random() * 0.1 });
-    fx(ctx, 'muzzle', from, { count: 4, size: 0.45, color: rec.color, speed: 2 });
+    play(ctx, rec.sfx.fire, { pos: from, pitch: (rec.sfx.firePitch??1)*(.95+Math.random()*.1),volume:rec.sfx.fireVolume??1 });
+    if(!fp)fx(ctx, 'muzzle', from, { count: 4, size: 0.45, color: rec.color, speed: 2 });
     try { ctx.camera?.shake?.(Math.min(0.25, 0.04 + rec.recoil * 0.02), 70); } catch (e) {}
     if (rec.recoil > 0) {
       p.vel.x -= dir.x * rec.recoil; p.vel.z -= dir.z * rec.recoil;
@@ -1688,7 +1688,12 @@ export const FamilyVerbs = {
     if (o.yawOff&&!eye) { const y = Math.atan2(dir.x, dir.z) + o.yawOff, l = Math.hypot(dir.x, dir.z); dir.set(Math.sin(y) * l, dir.y, Math.cos(y) * l); }
     dir.normalize();
     const e = ctx.combat?.fire?.(projId, { from, dir, owner: p, aimed: true, speedMul: (rec.speedMul ?? 1) * (o.power ?? 1), damageMul: tierOf(this.eq?.tierOf?.(rec.id)).dmg*(rec.shotScale??1), hit: this._famHitExtra(rec) });
-    if (e) { this._decorateShot(rec, e, o); play(ctx, rec.sfx.fire, { pos: from, pitch: 1.05 }); fx(ctx, 'muzzle', from, { count: 3, size: 0.4, color: rec.color }); this.ctx.combat?.emit?.('weaponShot', { weapon: rec.id, proj: projId, charge: 0, family: this.famInfo(rec)?.family }); }
+    if (e) {
+      this._decorateShot(rec,e,o);
+      play(ctx,rec.sfx.fire,{pos:from,pitch:1.05*(rec.sfx.firePitch??1),volume:rec.sfx.fireVolume??1});
+      if(!eye)fx(ctx,'muzzle',from,{count:3,size:.4,color:rec.color});
+      this.ctx.combat?.emit?.('weaponShot',{weapon:rec.id,proj:projId,charge:0,family:this.famInfo(rec)?.family});
+    }
     if(e&&!o.free){
       this._famConsume(rec);
       if(rec.maxActive>0||this.famInfo(rec)?.family==='returners')this._shotEnts.push(e);
