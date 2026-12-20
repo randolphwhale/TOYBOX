@@ -21,6 +21,21 @@ export const gloom={
   attach(a){
    Object.assign(a.stats,{walls:0,dazed:0,recovered:0,dizzyAfter:0,chargeSpan:0});
    const query=a.e.wallHit;
+   Object.assign(a.stats,{warning:0,pumpkins:[]});
+   a.spawned=shot=>{
+    if(shot.part.type!=='gloom_pumpkin_head')return;
+    const prior=shot.impact;
+    shot.impact=function(victim,point,...args){
+     const target=a.e.headMarks.find(t=>t.shot===this);
+     if(target?.mark&&point){
+      const hit=world(this,point.clone());
+      a.trace('impact',position(hit),position(target.mark.pos),num(this.age));
+      a.stats.pumpkins.push([a.frames,victim?'hero':args[2]?.original?.owner?.id==='wall'?'wall':'ground',
+       num(hit.distanceTo(target.mark.pos))]);
+     }
+     return prior.call(this,victim,point,...args);
+    };
+   };
    a.e.wallHit=function(...args){
     const normal=query.apply(this,args),hit=this.body.wallCollider;
     if(normal&&this.state==='charge'&&(hit?.original?.owner?.id||hit?.owner?.id)==='wall')a.stats.walls++;
@@ -43,6 +58,7 @@ export const gloom={
   observe(a){
    const {e,stats,frames}=a;
    if(e.state==='windup'&&e.guide?.mesh.visible)a.mark('guide');
+   if(e.state==='throw'&&!e.thrown&&e.headMarks.filter(t=>t.ring.mesh.visible).length===3)stats.warning++;
    if(e.state==='charge'){
     if(a.lastS!=='charge'){
      a.history.set('charge',frames);
@@ -61,6 +77,8 @@ export const gloom={
    a.fail(a.saw('guide')&&!a.e.guide?.mesh.visible,'charge cue');
    a.fail(!s.dizzyAfter,'stale stagger cue');
    a.fail(a.children.gloom_pumpkin_head>=3,'pumpkin fan');
+   a.fail(s.warning>=28&&s.pumpkins.length>=3&&s.pumpkins.every(x=>x[1]==='ground'&&x[2]<.15),'unmarked lob');
+   a.fail(a.e.headMarks.every(t=>!t.mark&&!t.shot&&!t.ring.mesh.visible),'stale pumpkin cue');
   }
  },
  gloom_countess_vesper:{
@@ -68,6 +86,7 @@ export const gloom={
   spawns:['gloom_vesper_bolt','gloom_bat','gloom_token_capsule'],
   attach(a){
    Object.assign(a.stats,{sites:[],groups:[],curtsies:0,minBow:50,batFloor:50,batStep:0,teleport:0,invisibleHits:0,shots:0,drift:0,bowHeights:[],tracking:0});
+   a.stats.volleys=[];a.stats.beats=[];
    a.bats=new Set();const targets=new WeakMap();
    a.spawned=x=>{
     if(x.part.type==='gloom_bat'){
@@ -85,7 +104,12 @@ export const gloom={
      if(count.at(-1)?.[0]!==a.frames)count.push([a.frames,a.e.hp,0]);
      count.at(-1)[2]++;
     }
-    if(x.part.type==='gloom_vesper_bolt')a.stats.shots++;
+    if(x.part.type==='gloom_vesper_bolt'){
+     const {volleys}=a.stats;
+     if(!volleys.length||a.frames-volleys.at(-1).at(-1)>60)volleys.push([]);
+     volleys.at(-1).push(a.frames);
+     a.stats.beats.push(num(a.e.stateT));a.stats.shots++;
+    }
    };
    const hit=a.e.onDamaged;
    a.e.onDamaged=function(...args){
@@ -139,6 +163,11 @@ export const gloom={
    a.fail(s.batFloor>-.25&&s.batStep<.55,'bat entered terrain or warped');
    a.fail(s.tracking>0&&s.drift<.025,'swoop target drift');
    a.fail(!s.invisibleHits,'invisible damage');
+   // Global hit-stop pauses the actor clock. Check that clock for the
+   // musical intervals and also record the real frame of each shot.
+   a.fail(s.volleys.some(v=>v.length===4)&&s.beats.every((t,i)=>Math.abs(t-(i%4+1)*.35)<.02),'uneven heart cadence');
+   s.left=[...a.bats].filter(live).length;
+   a.fail(!s.left&&!a.e.court.length,'leftover court');
   }
  }
 };
