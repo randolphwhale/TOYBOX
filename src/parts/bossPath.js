@@ -7,6 +7,31 @@ import {shaftContact} from './clockworkContacts.js';
 import {arenaMark,updateMark} from '../play/materialMark.js';
 
 const up=new Vector3(0,1,0);
+
+// Pillars and tall heads can use most of a shallow field. Keep an
+// automatic rebound inside it, leaving Player.bounce's held boost intact.
+export function orbitRebound(p,speed){
+  const frame=p?.gravityFrame,orbit=frame?.orbit;
+  if(!orbit)return speed;
+  // Speeds above 13 use a multiplicative spring boost instead of the
+  // standard held stomp. Preserve that choice before limiting an auto-hop.
+  if(speed>13&&(p._lastInput?.jump?.held||p.bufferT>0))return speed;
+  const props=orbit.field.part.props||{},wrapped=!!orbit.field._surface;
+  const reach=wrapped ? props.wrapReach??8 : props.reach??10;
+  const margin=Math.max(0,reach-orbit.d-.65);
+  const pull=wrapped ? props.wrapPull??1 : props.strength??1;
+  const taper=wrapped ? .55 : props.falloff??.55;
+  // Use the weaker pull at the edge and the lateral speed in the player's
+  // tangent plane, including callbacks made by a different upright frame.
+  const gravity=(p._t?.gravityUp??38)*pull*(1-taper)/(frame.strength||1);
+  const axis=up.clone().applyQuaternion(frame.q);
+  const active=p.ctx?.worldRef?.gravity?.inFrame;
+  if(active)axis.applyQuaternion(active.inv);
+  const lateral=Math.max(0,p.vel.lengthSq()-p.vel.dot(axis)**2)/Math.max(1,orbit.r);
+  const decel=Math.max(gravity*.55,gravity-lateral);
+  return Math.min(speed,Math.max(4,Math.sqrt(2*margin*decel)));
+}
+
 // Capture once in the support's coordinates. Boss and player may both
 // change gravity frames between the warning, impact and landing.
 export function arenaPoint(owner,m,h=0){
@@ -37,6 +62,22 @@ export function surfaceSite(owner,at,height=0) {
   if (!f?.orbit) return at.clone().addScaledVector(up,height);
   const hit=markOnPlanet(f,at);
   return hit.pos.addScaledVector(hit.axis,height).applyQuaternion(f.inv);
+}
+// Circular ground attacks use distance along the floor. A wrapped
+// collider's probe radius belongs to the contact patch, not the whole
+// planet. Derive the arc from the two feet and their normals instead.
+// Exact on spheres and cylindrical sides (with an axial component),
+// approximate across a change of curvature.
+export function floorDistance(owner,at){
+  const f=owner.gravityFrame;
+  if(!f?.orbit)return Math.hypot(at.x-owner.pos.x,at.z-owner.pos.z);
+  const a=markOnPlanet(f,owner.pos),b=markOnPlanet(f,at),delta=b.pos.sub(a.pos);
+  const angle=a.axis.angleTo(b.axis);
+  if(angle<1e-4)return delta.length();
+  const across=a.axis.cross(b.axis);
+  const axial=across.lengthSq()>1e-9?delta.dot(across.normalize()):0;
+  const chord=Math.sqrt(Math.max(0,delta.lengthSq()-axial*axial));
+  return Math.hypot(axial,chord*angle/(2*Math.sin(angle*.5)));
 }
 export function surfaceHeight(owner,at=owner.pos) {
   if (!owner.gravityFrame?.orbit) return 0;

@@ -1,0 +1,6 @@
+{"test":"bounce-released","shape":"flat","pace":"normal","hz":60,"radius":null,"nearLimit":13,"velocity":13,"hits":[],"issues":[]}
+{"test":"bounce-held","shape":"flat","pace":"normal","hz":60,"radius":null,"nearLimit":13,"velocity":16,"hits":[],"issues":[]}
+{"test":"bounce-released","shape":"moon","pace":"normal","hz":60,"radius":16,"nearLimit":12.197,"velocity":12.197,"hits":[],"issues":[]}
+{"test":"bounce-held","shape":"moon","pace":"normal","hz":60,"radius":16,"nearLimit":12.197,"velocity":16,"hits":[],"issues":[]}
+{"test":"bounce-released","shape":"column","pace":"normal","hz":60,"radius":16,"nearLimit":8.965,"velocity":8.965,"hits":[],"issues":[]}
+{"test":"bounce-held","shape":"column","pace":"normal","hz":60,"radius":16,"nearLimit":8.965,"velocity":16,"hits":[],"issues":[]}
