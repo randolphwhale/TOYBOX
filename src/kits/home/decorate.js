@@ -299,12 +299,23 @@ export function attachDecor(H) {
           const on=lightState();
           if(on!==c.on){c.on=on;for(const g of glows)g.visible=on}
         }
+        if(c.pulse>0){
+          c.pulse=Math.max(0,c.pulse-dt);
+          const t=1-c.pulse/.38;
+          for(const a of anims)if(a.name==='animJump')a.position.y=-.145*Math.sin(t*Math.PI*3)*Math.exp(-t*3.5);
+        }
         if(c.spin>0){
           c.spin=Math.max(0,c.spin-dt);
           for(const a of anims)if(a.name==='animPillow')a.position.y=Math.abs(Math.sin(c.spin*8))*c.spin*.065;
           else a.rotation.y+=dt*3;
         }
-        else if (f.verb === 'clock') { for (const a of anims) a.rotation.z = -((H.hour % 12) / 12) * Math.PI * 2; }
+        else if(f.verb==='clock'){
+          for(const a of anims){
+            const cycle=a.name==='animMinute'?1:12;
+            a.rotation.z=-(H.hour%cycle)/cycle*Math.PI*2;
+          }
+        }
+        else if(f.form==='toy'&&c.music){for(const a of anims)if(a.name==='animTile')a.rotation.y+=dt*1.15;}
         else if (/disco|carousel|railway|mobile|globe/.test(f.id)) { for (const a of anims) a.rotation.y += dt * 0.6; }
         if(f.verb==='music'){
           music.tick(c,dt);
@@ -383,7 +394,7 @@ export function attachDecor(H) {
       case 'forecast': H.toast(H.forecastLine()); c.spin = 1.5; return;
       case 'cook': cook(f); return;
       case 'wardrobe': import('../../ui/hud/workshop.js').then((m) => { if (H.panelOpen) return; H.panelOpen = 'workshop'; m.openWorkshop({ inPlay: true, onClose: () => { H.panelOpen = null; } }); }).catch(() => H.toast('The wardrobe is stuck')); return;
-      case 'bounce': if (p) { if (p.bounce) p.bounce(f.id.includes('grav') ? 24 : 18); else if (p.vel) p.vel.y = 18; H.sfx('spring'); H.fx('star', _v.copy(ent.pos).setY(ent.pos.y + f.size[1]), { count: 6 }); } return;
+      case 'bounce': if (p) { if(f.form==='spring')c.pulse=.38; if (p.bounce) p.bounce(f.id.includes('grav') ? 24 : 18); else if (p.vel) p.vel.y = 18; H.sfx('spring'); H.fx('star', _v.copy(ent.pos).setY(ent.pos.y + f.size[1]), { count: 6 }); } return;
       case 'daily': {
         if (!daily(key)) { H.toast('Nothing yet. Come back tomorrow'); return; }
         if(f.form==='stand'&&(f.model==='pie'||f.model==='loaf')){
