@@ -21,18 +21,24 @@ function barnabyMesh(part,kit,shirt=C.stripe) {
     stripe.position.y=1.22+i*.35;g.add(stripe);
   }
   g.add(at(kit.box(1.5, 0.16, 0.9, C.darkwood), 0, 0.85)); g.add(at(kit.box(0.24, 0.2, 0.05, C.gold), 0, 0.83, 0.46));
-  g.add(at(kit.sphere(0.48, C.skin), 0, 2.35)); g.add(at(kit.blob(0.42, C.beard, undefined, 1.2, 0.9, 0.8), 0, 1.95, 0.16));
-  const e = F.eyes('angry'); e.position.set(0, 2.5, 0.42); e.scale.setScalar(0.65); g.add(e);
-  g.add(at(tricorn(kit, 1.15, C.ink), 0, 2.72));
+  g.add(at(kit.sphere(.48,C.skin),0,2.35));
+  g.add(at(kit.blob(.405,C.beard,undefined,1.22,.785,.85),0,2.161,.249));
+  const eyes=F.eyes('angry');eyes.position.set(0,2.856,.45);eyes.scale.setScalar(.996);g.add(eyes);
+  g.add(at(kit.blob(.119,C.skin,undefined,1.36,1,1.2),0,2.611,.5));
+  for(const side of [-1,1]){
+    g.add(at(kit.blob(.123,C.beard,undefined,1.5,.77,1),side*.166,2.512,.563,0,0,side*.125));
+  }
+  g.add(at(tricorn(kit,2.175,C.ink),0,3.084));
   const arms=[];
   for(const side of [-1,1]){
     const arm=at(kit.group(),side*.9,2.2,0);g.add(arm);
     arm.add(at(kit.sphere(.32,C.skin),0,-.32));
     arm.add(at(kit.cyl(.2,.26,.78,C.skin,8),0,-.78));
     arm.add(at(kit.sphere(.245,C.skin),0,-1));
+    arm.add(at(kit.cyl(.249,.247,.136,C.gold,9),0,-.74));
     const chain=at(kit.group(),0,-.78,.04);arm.add(chain);
-    for(let i=0;i<5;i++)chain.add(at(kit.torus(.08,.025,C.iron),0,-.16-i*.145,0,0,i%2?Math.PI/2:0));
-    const iron=anchor(kit,.45);iron.position.y=-1.386;chain.add(iron);
+    for(let i=0;i<5;i++)chain.add(at(kit.torus(.08,.025,0x8496b1),0,-.16-i*.145,0,0,i%2?Math.PI/2:0));
+    const iron=anchor(kit,.45,0x8299b3);iron.position.y=-1.386;chain.add(iron);
     arm.rotation.z=side*.55;chain.rotation.z=-arm.rotation.z;
     arms.push({arm,chain,side});
   }
@@ -88,10 +94,10 @@ function dreadMesh(part,kit,timber=0x2e3a3a){
   stand.add(at(kit.cyl(.68,.63,.13,C.gold,12),0,.82));
   const lamp=at(kit.group(),0,.96,0);lamp.name='weak';stand.add(lamp);
   const light=kit.sphere(.62,ghost,{emissive:ghost,emissiveIntensity:1.1});lamp.add(light);
-  const eyes=F.eyes('angry');eyes.position.set(0,.58,.56);eyes.scale.setScalar(.72);lamp.add(eyes);
-  lamp.add(at(tricorn(kit,1,0x1a2222),0,.91));
+  const eyes=F.eyes('angry');eyes.position.set(0,.67,.592);eyes.scale.setScalar(1.24);lamp.add(eyes);
+  lamp.add(at(tricorn(kit,2.612,0x2d3c43),0,1.072));
   const ring=kit.torus(.74,.044,C.gold);ring.geometry.translate(0,-.784,0);
-  ring.rotation.x=Math.PI/2;ring.position.y=.55;lamp.add(ring);
+  ring.rotation.x=Math.PI/2;ring.position.y=.179;lamp.add(ring);
   g.userData.poseBoss=({t,open,wind,strike,id})=>{
     lamp.position.y=.96+.12*Math.sin(t*3)+.18*open;
     ring.rotation.z=t*1.7;
