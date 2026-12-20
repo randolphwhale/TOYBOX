@@ -10,7 +10,7 @@ import {availableSongs} from './SongShelf.js';
 import {inspectScore} from '../audio/scoreImport.js';
 import {renderWave,TRACKS,MUSIC_VOICES,previewScore,suppressScore} from '../audio/musicEngine.js';
 import {mixer} from '../audio/core.js';
-import {STEP_TICKS,stepTick,noteTicks,checkDuration,arrangementSize,makeId,MAX_NOTES,MAX_ONSETS} from '../audio/arrangement.js';
+import {STEP_TICKS,stepTick,noteTicks,checkDuration,arrangementSize,makeId,MAX_NOTES,MAX_ONSETS,scoreSizeProblem} from '../audio/arrangement.js';
 import {styles} from './music/MusicStyle.js';
 import {makeRoll,SCALES} from './music/MusicRoll.js';
 import {instrumentIcon} from './music/Icons.js';
@@ -42,10 +42,17 @@ export function openMusicRoom(ed,key,initialTab=''){
   const tempo=clockImpact(level,ed.registry);
   let id=key||String(st.musicTrack||'').replace(/^song:/,'');
   if(!isSong(old[id]))id=emptyTune(old);
+  let warning=isSong(old[id])?scoreSizeProblem(old[id]):'';
+  if(warning){
+    warning+=' The original stays in the project. This is a new draft.';
+    id=emptyTune(old);
+  }
   let song=cleanScore(old[id]||freshScore());
+  const missing=song.tracks.find(l=>!['custom','drum'].includes(l.voice)&&!MUSIC_VOICES.includes(l.voice));
+  if(missing)warning='Patch '+missing.voice+' is unavailable. Toy marimba will play this lane.';
   let track=0,clip=0,oct=0,detail=false,tab=initialTab,simulate=false,adopt=!tempo.fit;
   let velocity=1,delay=0,point=0,sourceBar=0,cut='song',tail=true,lead=false,scope='song';
-  let beatSource='',pending=null,fileMessage='',printing=false,recording=false;
+  let beatSource='',band='A',pending=null,fileMessage='',printing=false,recording=false;
   const testInputs={areas:Object.create(null)};
   const current=()=>song.tracks[track],pattern=()=>song.order[clip],size=()=>song.sig*8;
   const ui={selection:new Set(),selected:null,cursor:{step:0},tool:'paint',scale:'all',motion:true};
@@ -99,6 +106,15 @@ export function openMusicRoom(ed,key,initialTab=''){
     'aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':0},levelBar);
   const releaseWorld=suppressScore();
 
+  const laneBar=h('i');
+  const laneMeter=h('span',{class:'meter lane-meter',role:'meter','aria-label':'Selected lane level',
+    'aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':0},laneBar);
+  function showMeter(view,bar,peak){
+    const level=Math.min(100,Math.round(peak*125));
+    bar.style.width=level+'%';
+    bar.classList.toggle('hot',peak>.95);
+    view.setAttribute('aria-valuenow',level);
+  }
   function stop(){
     mapStop?.();run?.();sound?.();
     mapStop=run=sound=null;pulse=null;recording=false;
@@ -107,12 +123,14 @@ export function openMusicRoom(ed,key,initialTab=''){
     roll?.pulse(-1);
     root.querySelector('.clip.live')?.classList.remove('live');
     root.querySelector('.record')?.classList.remove('on');
-    levelBar.style.width='0%';meterView.setAttribute('aria-valuenow','0');
+    showMeter(meterView,levelBar,0);
+    showMeter(laneMeter,laneBar,0);
   }
   function listen(source,options={}){
     stop();
     try{
-      sound=previewScore(source,null,null,null,false,false,options);
+      sound=previewScore(source,null,null,null,false,false,{...options,onEnd:()=>{sound=null}});
+      if(!sound.stats){sound=null;notice('Audio is unavailable. Keep composing or export a file.');return}
       if(mixer.muted||!mixer.music)notice('Music is muted in Sound settings.');
     }catch(e){notice(e.message)}
   }
@@ -130,10 +148,8 @@ export function openMusicRoom(ed,key,initialTab=''){
         roll?.pulse(pattern()===pos.pattern?pos.step:-1);
         const sample=run?.stats?.();
         if(sample){
-          const strength=Math.min(100,Math.round(sample.peak*125));
-          levelBar.style.width=strength+'%';
-          levelBar.classList.toggle('hot',sample.peak>.95);
-          meterView.setAttribute('aria-valuenow',strength);
+          showMeter(meterView,levelBar,sample.peak);
+          showMeter(laneMeter,laneBar,sample.lanePeak);
           meterView.title=sample.voices+' active and scheduled sources';
         }
       },null,simulate?testInputs:null,countIn,false,{
@@ -141,13 +157,15 @@ export function openMusicRoom(ed,key,initialTab=''){
         meters:true,onEnd:()=>{if(run){run=null;playButton.classList.remove('running');recording=false}}
       });
       if(!run.stats){notice('Audio is unavailable. You can keep composing and export the song.');run=null;return}
+      run.meter?.(track);
       if(countIn)count.textContent='Counting in…';
       playButton.classList.add('running');
     }catch(e){notice(e.message)}
   }
   function audition(i,pitch){
     sound?.();
-    sound=previewScore(song,null,{i,pitch,velocity,length:3});
+    sound=previewScore(song,null,{i,pitch,velocity,length:3},null,false,false,{onEnd:()=>{sound=null}});
+    if(!sound.stats)sound=null;
   }
 
   // An ordinary stroke stores the affected pattern only, in original array
@@ -332,6 +350,8 @@ export function openMusicRoom(ed,key,initialTab=''){
   function takeScore(data,copy=false){
     stop();
     change(()=>{
+      const problem=scoreSizeProblem(data);
+      if(problem)throw Error(problem);
       if(copy)id=emptyTune(old);
       song=cleanScore(data);
       clip=track=point=0;detail=true;scope='song';
@@ -603,9 +623,10 @@ export function openMusicRoom(ed,key,initialTab=''){
     if(tab==='beats'){
       const part=beatPart();
       const choices=beatParts.map((x,i)=>[x.id,(i+1)+' · '+(x.props?.name||ed.registry?.getDef?.(x.type)?.label||x.type.slice(8))]);
-      if(!part&&!choices.length)tip('Add a red, blue, yellow or green beat block, timed spikes or a timed flame to the level.');
+      if(!part&&!choices.length)tip('Add Carnival Beat Blocks, Challenge beat blocks, timed spikes or a timed flame to the level.');
       if(choices.length){
         sub.append(bar(tag('Beat guide',select([['','Off'],...choices],beatSource,v=>{beatSource=v;draw()},'Beat guide')),
+          part?.type==='carni_beat_blocks'?tag('Set',select([['A','Crimson A'],['B','Teal B']],band,v=>{band=v;draw()},'Carnival beat set')):null,
           btn('Copy rhythm to drums',()=>addBeats(false),'',!part),
           btn('Add warning bells',()=>addBeats(true),'',!part)));
         if(part){
@@ -648,10 +669,10 @@ export function openMusicRoom(ed,key,initialTab=''){
     return tab?[row,sub]:[row];
   }
 
-  const beatParts=(level.parts||[]).filter(p=>/^ch_beat_(red|blue|green|yellow|spikes|flame)$/.test(p.type));
+  const beatParts=(level.parts||[]).filter(p=>p.type==='carni_beat_blocks'||/^ch_beat_(red|blue|green|yellow|spikes|flame)$/.test(p.type));
   const beatPart=()=>beatParts.find(p=>p.id===beatSource);
   const beatIndex=step=>step+song.clips.slice(0,clip).reduce((n,c)=>n+c.length*c.repeat,0)-song.clips[clip].start;
-  const atBeat=step=>beatPart()?beatGuide(beatPart(),Math.floor(beatIndex(step)/4)):false;
+  const atBeat=step=>beatPart()?beatGuide(beatPart(),Math.floor(beatIndex(step)/4),band):false;
   function addBeats(bell){
     const c=song.clips[clip],voice=bell?'bell':'drum',pitch=bell?12:0;
     change(()=>{
@@ -757,13 +778,40 @@ export function openMusicRoom(ed,key,initialTab=''){
       btn('Mixer',()=>{expanded=!expanded;draw()},expanded?'on':''));
     lanes.classList.add('lanes');
     const voices=Array.from(new Set([...MUSIC_VOICES,'drum','custom',l.voice]));
-    const tools=bar(tag('Voice',select(voices.map(v=>[v,label(v)]),l.voice,v=>{change(()=>l.voice=v);audition(track,0)},'Instrument')),
+    run?.meter?.(track);
+    // Fader changes are live, including during a sustain. Keep the current
+    // playhead and create one undo step for the whole drag.
+    function fader(title,key,min,max){
+      let started=false;
+      const value=whole(l[key]*100);
+      const number=h('input',{type:'number',value,min,max,step:1,'aria-label':title,style:{width:'65px'}});
+      const slider=h('input',{type:'range',value,min,max,step:1,'aria-label':title+' slider'});
+      const adjust=v=>{
+        if(!started){remember();started=true}
+        const amount=clamp(v,min,max,value);
+        l[key]=amount/100;
+        number.value=slider.value=String(amount);
+        run?.adjust?.(track,{[key]:l[key]});
+        queueDraft();
+      };
+      slider.oninput=()=>adjust(+slider.value);
+      slider.onchange=()=>{started=false};
+      number.onchange=()=>{adjust(+number.value);started=false};
+      return h('span',{class:'fader'},tag(title,number),slider);
+    }
+    const tools=bar(tag('Voice',select(voices.map(v=>[v,label(v)]),l.voice,v=>{
+      change(()=>{
+        l.voice=v;
+        if(v==='drum')for(const n of l.notes)n.pitch=((n.pitch%8)+8)%8;
+      });
+      audition(track,0);
+    },'Instrument')),
       line('Lane name',l.title,v=>change(()=>l.title=v),36),
       btn('Mute',()=>change(()=>l.mute=!l.mute),l.mute?'on':''),
       btn('Solo',()=>change(()=>l.solo=!l.solo),l.solo?'on':''),
-      num('Level %',whole(l.volume*100),0,150,1,v=>change(()=>l.volume=v/100)),
+      fader('Level %','volume',0,150),laneMeter,
       drums?null:num('Octave',l.octave,-2,2,1,v=>change(()=>l.octave=whole(v))));
-    const mix=bar(num('Pan',whole(l.pan*100),-100,100,1,v=>change(()=>l.pan=v/100)),
+    const mix=bar(fader('Pan','pan',-100,100),
       num('Filter Hz',l.filter,200,18000,100,v=>change(()=>l.filter=v)),
       num('Echo %',whole(l.echo*100),0,100,1,v=>change(()=>l.echo=v/100)),
       num('Room %',whole(l.room*100),0,100,1,v=>change(()=>l.room=v/100)),
@@ -805,10 +853,11 @@ export function openMusicRoom(ed,key,initialTab=''){
         adopt?'song':'level',v=>{adopt=v==='song';draw()},'Tempo when used')),
       tempo.affected?h('span',{class:'impact'},'Adopting the song clock retimes '+tempo.affected+
         (tempo.conductors.length?'. It also updates conductor BPM.':'')):null);
-    const help=h('p',{class:'hint help'},'Stamp or erase with a click. Drag to sustain. Shift and drag to select notes. Use arrows to move, Space to listen, Enter to stamp, M for a cue and P to play or stop. Tap record uses the keys on the left.');
+    const help=h('p',{class:'hint help'},'Click to stamp or erase. Offset notes are selected first. Delete erases them. Drag to sustain. Shift and drag to select notes. Use arrows to move, Space to listen, Enter to stamp, M for a cue and P to play or stop. Tap record uses the keys on the left.');
     const advanced=expanded||detail;
     body.replaceChildren(...(resume?[resume]:[]),...(advanced?[settings,order]:[]),lanes,
-      ...(advanced?[tools,mix]:[]),wrap,info,...(advanced||tab==='tools'||tab==='events'?[noteControls()]:[]),
+      ...(advanced?[tools,mix]:copies>1?[bar(h('span',{class:'watch'},copies+' clips share pattern '+letter(pattern())),
+        btn('Unlink',()=>changeClip('unlink')))]:[]),wrap,info,...(advanced||tab==='tools'||tab==='events'?[noteControls()]:[]),
       ...panel(),clockChoice,help);
     body.scrollTop=scroll;wrap.scrollLeft=left;
     const readout=body.querySelector('.readout');
@@ -853,6 +902,7 @@ export function openMusicRoom(ed,key,initialTab=''){
   window.addEventListener('pointercancel',release,true);
   try{
     draw();playButton.focus();
+    if(warning)notice(warning);
     if(tab)body.querySelector('.studio')?.scrollIntoView({block:'nearest'});
   }catch(e){close();throw e}
 }

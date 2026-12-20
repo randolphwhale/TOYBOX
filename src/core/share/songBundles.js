@@ -1,12 +1,29 @@
 // A level always travels with its own full scores. In a project export, two
 // identical, linked copies across levels or rooms need one body on the wire.
 // The in-memory GameProject and raw localStorage format never contain aliases.
+import {scoreSizeProblem} from '../../audio/arrangement.js';
 import {ShareError} from './codec.js';
 import {LIMITS} from './sanitize.js';
 
 const isRecord=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const isScore=s=>s?.version===2&&Array.isArray(s.tracks);
 const location=(id,room,key)=>JSON.stringify([id,room,key]);
+
+export function musicWarnings(level,where=''){
+  const warnings=[];
+  const inspect=(ext,area)=>{
+    if(!isRecord(ext?.songs))return;
+    for(const [id,score] of Object.entries(ext.songs)){
+      if(score?.version!==2)continue;
+      const problem=scoreSizeProblem(score);
+      if(problem)warnings.push(where+area+'Song '+id.slice(0,50)+' kept but unavailable. '+problem);
+    }
+  };
+  inspect(level?.ext,'');
+  const rooms=level?.ext?.atlas?.rooms;
+  if(Array.isArray(rooms))rooms.forEach((room,i)=>inspect(room?.level?.ext,'Room '+(i+1)+' · '));
+  return warnings;
+}
 
 export function bundleMusic(env,canonical){
   if(env.kind!=='game'||!isRecord(env.data?.levels))return env;

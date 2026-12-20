@@ -209,7 +209,13 @@ export function acceptGuide(song,guide){
   return true;
 }
 
-export function beatGuide(part,beat){
+export function beatGuide(part,beat,band='A'){
+  if(part.type==='carni_beat_blocks'){
+    const offset=Math.round(clamp(part.props?.offset,-16,16,0));
+    const every=Math.round(clamp(part.props?.every,1,8,2));
+    const active=mod(Math.floor((beat+offset)/every),2)===0?'A':'B';
+    return active===band;
+  }
   const hazard=part.type==='ch_beat_spikes'||part.type==='ch_beat_flame';
   const max=hazard?16:8;
   const n=Math.floor(beat+Math.round(clamp(part.props?.offset,-max,max,0)));

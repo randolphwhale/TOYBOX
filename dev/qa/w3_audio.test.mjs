@@ -67,6 +67,36 @@ for (const old of ['meadow', 'chip', 'lounge', 'spooky', 'disco']) ok(A.MUSIC_ST
   const fc = M.beatClock({ time: 4, level: { settings: { bpm: 90 } } }); ok(fc.bpm === 90 && near(fc.beats, 6), 'fallback beatClock');
 }
 
+// Scheduling requests in simulation beats must survive a tempo change, allow
+// a later command to cancel them and leave gameplay timing independent.
+{
+  for(const sig of [3,4])for(const bpm of [60,112,200]){
+    const ctx={time:0,level:{parts:[],settings:{bpm,timeSig:sig,musicTrack:'meadow'}}};
+    const sys=A.sfx.attachWorld(ctx);
+    try{
+      const sample=beat=>{
+        ctx.time=ctx.beat.timeOf(beat);
+        sys.update();sys.frameUpdate(1/60);
+      };
+      sample(.15);
+      ctx.music.set('town',{sync:'bar'});
+      ok(ctx.music.source().beat===sig,'queue at bar in '+sig+'/4');
+      sample(sig-.25);ok(ctx.music.track==='meadow','changed early');
+      const here=ctx.beat.beats;
+      ctx.music.setBpm(bpm===200?60:200);
+      ok(near(here,ctx.beat.beats),'tempo jump before pending request');
+      sample(sig);ok(ctx.music.track==='town','missed pending bar');
+      sample(sig+.25);
+      ctx.music.set('race',{sync:'beat'});
+      ctx.music.release();
+      sample(sig+1);ok(ctx.music.track==='meadow','cancelled request returned');
+      ctx.music.set('star',{beats:2});
+      sample(sig+2.98);ok(ctx.music.track==='star','temporary rule ended early');
+      sample(sig+3);ok(ctx.music.track==='meadow','temporary rule retained');
+      ok(near(ctx.beat.beats,sig+3),'track changed the beat clock');
+    }finally{sys.dispose()}
+  }
+}
 // ---------------------------------------------------------------- 4. track choice
 {
   const all = await showcases('').catch(() => []);
@@ -113,7 +143,7 @@ try {
     act(X, { do: 'music', value: 'Frostfiddle Peaks' }); ok(A.sfx.musicStyle === 'frost', 'rules music by franchise label -> ' + A.sfx.musicStyle);
     act(X, { do: 'music', value: 'tune' }); ok(A.sfx.musicStyle === 'song:tune', 'rules music maker song -> ' + A.sfx.musicStyle);
     act(X, { do: 'music', value: 'auto' }); ok(A.sfx.musicStyle === ctx.music.level, 'rules music auto -> ' + A.sfx.musicStyle);
-    act(X, { do: 'music', value: 'calm', intensity: 0.7 }); ok(ctx.music.layers.intensity === 0 || true, 'intensity'); w.update(1 / 60); ok(Math.abs(ctx.music.layers.intensity - 0.7) < 1e-6, 'rules intensity -> ' + ctx.music.layers.intensity);
+    act(X, { do: 'music', value: 'calm', intensity: 0.7 }); w.update(1 / 60); ok(Math.abs(ctx.music.layers.intensity - 0.7) < 1e-6, 'rules intensity -> ' + ctx.music.layers.intensity);
   } else res.notes.push('logic/actions.js ACTIONS.music not found: rules check skipped');
   // boss bar -> boss track, then back
   ctx.music.set('meadow'); ctx.events.emit('bossbar', { visible: true, name: 'Big One' });
