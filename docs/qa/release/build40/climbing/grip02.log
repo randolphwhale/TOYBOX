@@ -1,0 +1,52 @@
+FAIL remap at first visible ladder frame The expression evaluated to a falsy value:
+
+  assert(!p.climb)
+ 
+PASS close upgrade bench
+PASS armed net th
+PASS armed net km
+PASS rebound slide spin jump and drop
+PASS maker disabled
+PASS thin wall
+PASS thick deck
+PASS holds
+PASS ladder side leap KeyA
+PASS ladder side leap KeyD
+PASS ladder jump at edge
+PASS ladder lower from deck
+PASS ladder low headroom
+PASS ladder loses deck
+PASS climb_net side leap KeyA
+PASS climb_net side leap KeyD
+PASS climb_net jump at edge
+PASS climb_net lower from deck
+PASS climb_net low headroom
+PASS climb_net loses deck
+PASS ladder yaw 0
+PASS ladder yaw 37
+PASS ladder yaw 90
+PASS ladder yaw 180
+PASS ladder yaw 270
+PASS ladder lift
+PASS ladder shift
+PASS ladder pivot
+PASS climb_net yaw 0
+PASS climb_net yaw 37
+PASS climb_net yaw 90
+PASS climb_net yaw 180
+PASS climb_net yaw 270
+PASS climb_net lift
+PASS climb_net shift
+PASS climb_net pivot
+PASS climb_pole yaw 0
+PASS climb_pole yaw 37
+PASS climb_pole yaw 90
+PASS climb_pole yaw 180
+PASS climb_pole yaw 270
+PASS climb_pole lift
+PASS climb_pole shift
+PASS climb_pole pivot
+PASS launch while balancing
+PASS bars release
+PASS rope release
+Grip controls and edge cases 47 passed 1 failed

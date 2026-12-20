@@ -1,0 +1,305 @@
+{
+  "began": "2026-12-20T02:00:54.111+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 8200.0,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "mascot40",
+    "signMascot40",
+    "signFrames40",
+    "topiary40",
+    "npcWalk40",
+    "npcRigs40",
+    "v2_story.test",
+    "f1_camera.test",
+    "mechanisms40",
+    "view40Travel",
+    "cameraStats40",
+    "v1_feel.test",
+    "v1_game.test",
+    "replay40",
+    "canal40",
+    "w3_battle_engine.test"
+  ],
+  "results": [
+    {
+      "name": "mascot40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/mascot40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:00:54.659+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "mascot40.log",
+      "returncode": 0,
+      "duration_s": 12.398,
+      "bytes": 2607,
+      "sha256": "05782a2c574fb2860a9324766f44c25a4b632a3726e58dc70e8a63bb19d79368"
+    },
+    {
+      "name": "signMascot40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/signMascot40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:01:07.058+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "signMascot40.log",
+      "returncode": 0,
+      "duration_s": 11.257,
+      "bytes": 485,
+      "sha256": "f91ab06ebb9cdfc544d4eb0e4e150dd30385a2ad17086f8820db4ebf7388262f"
+    },
+    {
+      "name": "signFrames40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/signFrames40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:01:18.316+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "signFrames40.log",
+      "returncode": 0,
+      "duration_s": 19.745,
+      "bytes": 4437,
+      "sha256": "8e15aa0f7b1f0abb1c6e6a6683dcf7eb9a01ba3fff03ce2d1a7eadfd6ff4c696"
+    },
+    {
+      "name": "topiary40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/topiary40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:01:38.062+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "topiary40.log",
+      "returncode": 0,
+      "duration_s": 11.997,
+      "bytes": 5908,
+      "sha256": "6a2c37c6b39871e05e3baca4321c37241b5a61557513a07f4102d2257f8d6d70"
+    },
+    {
+      "name": "npcWalk40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/npcWalk40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:01:50.060+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "npcWalk40.log",
+      "returncode": 0,
+      "duration_s": 25.843,
+      "bytes": 2951,
+      "sha256": "b58e2c28871f65f9b8a737085125e8411592c3f473cb974d25ad27fb30b60b92"
+    },
+    {
+      "name": "npcRigs40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/npcRigs40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:02:15.904+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "npcRigs40.log",
+      "returncode": 0,
+      "duration_s": 8.743,
+      "bytes": 481,
+      "sha256": "460bac446410ce86a52d109c606e0952975a2eb03fd14c467bf4818a4f364a0a"
+    },
+    {
+      "name": "v2_story.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v2_story.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:02:24.647+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v2_story.test.log",
+      "returncode": 0,
+      "duration_s": 11.02,
+      "bytes": 109,
+      "sha256": "57ac5b73ead219fcef655ddc2f460c94ed64ae615adb29997b64109090fac773"
+    },
+    {
+      "name": "f1_camera.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/f1_camera.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:02:35.668+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "f1_camera.test.log",
+      "returncode": 0,
+      "duration_s": 12.425,
+      "bytes": 5172,
+      "sha256": "2d32591bc1e9930e060cc189c6e93ecc2b0c789d0a9cfd514e89a17f309d4021"
+    },
+    {
+      "name": "mechanisms40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/mechanisms40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:02:48.094+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "mechanisms40.log",
+      "returncode": 0,
+      "duration_s": 12.519,
+      "bytes": 530,
+      "sha256": "06025f79c75c26f09eb46a30824acaaeb1c08789fb01b4e34dd20b8fc2c42e67"
+    },
+    {
+      "name": "view40Travel",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/view40Travel.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:03:00.615+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "view40Travel.log",
+      "returncode": 0,
+      "duration_s": 37.652,
+      "bytes": 1295,
+      "sha256": "842e4c7cc0b9de9e59ef4c3c2d79fd5c6bbf20fa17d27aa0fc4e2be5bf1ec106"
+    },
+    {
+      "name": "cameraStats40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/cameraStats40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:03:38.269+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "cameraStats40.log",
+      "returncode": 0,
+      "duration_s": 5.089,
+      "bytes": 120,
+      "sha256": "ec112c707eb7355b7a877f3b5bd41084e7a20ec1fde7831419aac427167a5523"
+    },
+    {
+      "name": "v1_feel.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_feel.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:03:43.360+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_feel.test.log",
+      "returncode": 0,
+      "duration_s": 46.899,
+      "bytes": 1601,
+      "sha256": "e216f42e672fffe02021453906b289b86cc49459205d804a4bb37cdb177d9fb4"
+    },
+    {
+      "name": "v1_game.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_game.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:04:30.260+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_game.test.log",
+      "returncode": 0,
+      "duration_s": 15.751,
+      "bytes": 2286,
+      "sha256": "f3c47fc905e50e95f558c2bd866acc32c5d9de917bd2c34a7d7107c9f3b5388e"
+    },
+    {
+      "name": "replay40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/replay40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:04:46.014+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "replay40.log",
+      "returncode": 0,
+      "duration_s": 17.448,
+      "bytes": 1068,
+      "sha256": "be6c1c48c358b9e26079d797c98688d40c23e5de2570773f1feeb8fef6a60a71"
+    },
+    {
+      "name": "canal40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/canal40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:05:03.466+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "canal40.log",
+      "returncode": 0,
+      "duration_s": 32.834,
+      "bytes": 1149,
+      "sha256": "f80d925803a954afc41190effb8aa1e06aba0d1a504829e10c65e33cfaf61824"
+    },
+    {
+      "name": "w3_battle_engine.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/w3_battle_engine.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:05:36.315+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "w3_battle_engine.test.log",
+      "returncode": 0,
+      "duration_s": 49.432,
+      "bytes": 305,
+      "sha256": "b6e7f2c368cbf08d83787ccb5e3f7d6fb5d3c145a827e0f9d0ac1c7237157546"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "59d9301983185579535b7c381afe7409da47cf98",
+  "input_manifest_sha256": "ffa829baf0ab0971412f0865288a8ee3c80c0aa417ecb57e101aa47206885cc6",
+  "changed_inputs": [],
+  "ended": "2026-12-20T02:06:27.662+00:00"
+}

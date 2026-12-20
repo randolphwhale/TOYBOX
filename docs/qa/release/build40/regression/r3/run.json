@@ -1,0 +1,164 @@
+{
+  "began": "2026-12-19T23:18:09.039+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 1800,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "arena33",
+    "clock35",
+    "giants36",
+    "replay36",
+    "duel37",
+    "roster38-moon",
+    "roster38-column",
+    "tower40"
+  ],
+  "results": [
+    {
+      "name": "arena33",
+      "group": "encounters",
+      "argv": [
+        "node",
+        "dev/qa/arena33.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:18:09.259+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "arena33.log",
+      "returncode": 0,
+      "duration_s": 31.455,
+      "bytes": 14174,
+      "sha256": "46634dd57581014387ccb52e7d49b5c8ddbcc29a2cdb1fbe282ee33d42a45668"
+    },
+    {
+      "name": "clock35",
+      "group": "encounters",
+      "argv": [
+        "node",
+        "dev/qa/clock35.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:18:40.718+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "clock35.log",
+      "returncode": 0,
+      "duration_s": 25.479,
+      "bytes": 11478,
+      "sha256": "694389d82700facdd0e7cb241b5601ca2ec922e6a9075293131ab00a0484d853"
+    },
+    {
+      "name": "giants36",
+      "group": "encounters",
+      "argv": [
+        "node",
+        "dev/qa/giants36.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:19:06.227+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "giants36.log",
+      "returncode": 0,
+      "duration_s": 45.041,
+      "bytes": 21769,
+      "sha256": "cb1426974c036a39dd41c26f6eecaba163a418b937de0f0b4642570df7862d3a"
+    },
+    {
+      "name": "replay36",
+      "group": "encounters",
+      "argv": [
+        "node",
+        "dev/qa/replay36.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:19:51.272+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "replay36.log",
+      "returncode": 0,
+      "duration_s": 248.68,
+      "bytes": 13500,
+      "sha256": "88a2803858969b2594d4c192a15ad47439dafefefe8edf78327c6af98a558eef"
+    },
+    {
+      "name": "duel37",
+      "group": "encounters",
+      "argv": [
+        "node",
+        "dev/qa/duel37.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:23:59.993+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "duel37.log",
+      "returncode": 0,
+      "duration_s": 238.117,
+      "bytes": 8626,
+      "sha256": "cc1ca33a6f2de30960894952f2e9fe573b1112c926d14e46e6b666c8f9a438dd"
+    },
+    {
+      "name": "roster38-moon",
+      "group": "roster",
+      "argv": [
+        "node",
+        "dev/qa/roster38.mjs"
+      ],
+      "overrides": {
+        "SHAPE": "moon"
+      },
+      "started": "2026-12-19T23:27:58.149+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "roster38-moon.log",
+      "returncode": 0,
+      "duration_s": 203.009,
+      "bytes": 5128,
+      "sha256": "e6c2c80056bd0b77d0bc43fa37dd215aec6ccca71524727167cda582cdc0559d"
+    },
+    {
+      "name": "roster38-column",
+      "group": "roster",
+      "argv": [
+        "node",
+        "dev/qa/roster38.mjs"
+      ],
+      "overrides": {
+        "SHAPE": "column"
+      },
+      "started": "2026-12-19T23:31:21.205+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "roster38-column.log",
+      "returncode": 0,
+      "duration_s": 180.598,
+      "bytes": 5210,
+      "sha256": "4334e1ba27c98ab26bc3b63d0eef2f36a0918ceadf5ccedcd99be306aca4ea6b"
+    },
+    {
+      "name": "tower40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/tower40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-19T23:34:21.809+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "tower40.log",
+      "returncode": 0,
+      "duration_s": 84.141,
+      "bytes": 667,
+      "sha256": "569bf0f794cd13f4d9c21e4190cb00630bda201a008a00a647a744a1f232bd9f"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "input_manifest_sha256": "bf00714c88d624b8f48cbe3eec33978ea8c3803fcfa83f09a6d9ea7acf432a19",
+  "changed_inputs": [],
+  "ended": "2026-12-19T23:35:46.697+00:00"
+}

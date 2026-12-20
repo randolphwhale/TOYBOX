@@ -1,0 +1,5 @@
+Kickabout Canal p1 [ 3.75, 1, 2.75 ] cap 50 trim 140 body on cap 0 misplaced 0
+Kickabout Canal p13 [ 3, 1, 4.75 ] cap 50 trim 136 body on cap 0 misplaced 0
+Kickabout Canal p42 [ 3.25, 1, 2.75 ] cap 50 trim 140 body on cap 0 misplaced 0
+styles 48 19 parts {"course":{"count":3,"errors":0,"caps":150,"trim":416,"bottom":6,"bodyOnCap":0,"misplaced":0},"materials":{"count":528,"errors":0,"caps":26400,"trim":19188,"bottom":1056,"bodyOnCap":0,"misplaced":0},"parts":{"count":209,"errors":0,"caps":12100,"trim":27978,"bottom":484,"bodyOnCap":0,"misplaced":0}}
+PASS all upward caps, patterned sides, trim and undersides

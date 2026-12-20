@@ -1,0 +1,23 @@
+Kickabout Canal p1 [ 3.75, 1, 2.75 ] cap 18 trim 140 body on cap 32 misplaced 32
+Kickabout Canal p13 [ 3, 1, 4.75 ] cap 18 trim 136 body on cap 32 misplaced 32
+Kickabout Canal p42 [ 3.25, 1, 2.75 ] cap 18 trim 140 body on cap 32 misplaced 32
+styles 48 19 parts {"course":{"count":3,"errors":3,"caps":54,"trim":416,"bottom":6,"bodyOnCap":96,"misplaced":96},"materials":{"count":528,"errors":432,"caps":14304,"trim":17108,"bottom":1056,"bodyOnCap":3276,"misplaced":19776},"parts":{"count":209,"errors":171,"caps":6556,"trim":24938,"bottom":484,"bodyOnCap":4788,"misplaced":9064}}
+first errors [{"label":"Kickabout Canal p1","scale":[3.75,1,2.75],"bad":32,"misplaced":32},{"label":"Kickabout Canal p13","scale":[3,1,4.75],"bad":32,"misplaced":32},{"label":"Kickabout Canal p42","scale":[3.25,1,2.75],"bad":32,"misplaced":32},{"label":"grass","scale":[3.75,1,2.75],"bad":32,"misplaced":32}]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+606 !== 0
+
+    at file:///workspace/Toybox/toybox/dev/qa/bevel40.mjs:64:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 606,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

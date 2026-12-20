@@ -1,0 +1,12 @@
+PASS bend stomp in five orientations x three callback frames
+PASS below rim side in five orientations x three callback frames
+PASS low sole side in five orientations x three callback frames
+PASS walking downhill side in five orientations x three callback frames
+PASS away from the roof side in five orientations x three callback frames
+PASS walking across the crown side in five orientations x three callback frames
+PASS crossed ceiling side in five orientations x three callback frames
+PASS square landing stomp in five orientations x three callback frames
+PASS rider cannot stomp side in five orientations x three callback frames
+PASS disabled assistance side in five orientations x three callback frames
+PASS custom window side in five orientations x three callback frames
+165 classification checks passed

@@ -1,0 +1,25 @@
+[qa-lock] view40Browser.mjs: waiting for a heavy-test slot, queue position 8 (2 busy: 81736 ferry26.mjs 2026-12-19T23:39:45.304Z | 85183 browser.mjs 2026-12-19T23:44:09.131Z)
+[qa-lock] view40Browser.mjs: got slot0 after 491 s
+start {"t":1.33,"overlap":[],"pinCovered":false,"at":[-17,0,0],"yaw":-3.11,"view":"side","guide":"V Flip into 3D","clipped":false,"marker":null,"ride":false,"crate":false,"plate":false,"on":false,"deck":0,"coins":0,"finish":false,"fault":false}
+rebind foot y Y Flip into 3D Y Flip into 3D
+parcel {"t":1.48,"overlap":[],"pinCovered":false,"at":[-17,0,0],"yaw":-3.11,"view":"side","guide":"Y Flip into 3D","clipped":false,"marker":null,"ride":false,"crate":true,"plate":false,"on":false,"deck":0,"coins":0,"finish":false,"fault":false}
+office {"t":2.77,"overlap":[],"pinCovered":false,"at":[-10.35,0,0],"yaw":-3.11,"view":"side","guide":"Y Flip into 3D","clipped":false,"marker":null,"ride":false,"crate":true,"plate":false,"on":false,"deck":0,"coins":2,"finish":false,"fault":false}
+explore {"t":3.87,"overlap":[],"pinCovered":false,"at":[-10.35,0,0],"yaw":-3.11,"view":"excursion","guide":"Y Return to your 2D lane","clipped":false,"marker":"direct","ride":false,"crate":true,"plate":false,"on":false,"deck":0,"coins":2,"finish":false,"fault":false}
+rebind foot v V Return to your 2D lane V Return to your 2D lane
+corner {"t":4.85,"overlap":[],"pinCovered":false,"at":[-10.5,0,-4.61],"yaw":-3.11,"view":"excursion","guide":"V Return to your 2D lane","clipped":false,"marker":"direct","ride":false,"crate":true,"plate":false,"on":false,"deck":0,"coins":5,"finish":false,"fault":false}
+behind {"t":5.55,"overlap":[],"pinCovered":false,"at":[-6,0,-4.75],"yaw":-3.11,"view":"excursion","guide":"V Return to your 2D lane Nearby","clipped":false,"marker":"nearby","ride":false,"crate":true,"plate":false,"on":false,"deck":0,"coins":8,"finish":false,"fault":false}
+return {"t":6.85,"overlap":[],"pinCovered":false,"at":[0.96,0,-4.97],"yaw":-3.11,"view":"excursion","guide":"V Return to your 2D lane","clipped":false,"marker":"direct","ride":false,"crate":true,"plate":false,"on":false,"deck":0,"coins":11,"finish":false,"fault":false}
+drop {"t":7.87,"overlap":[],"pinCovered":false,"at":[0.96,0,0],"yaw":-3.11,"view":"side","guide":"V Flip into 3D","clipped":false,"marker":null,"ride":false,"crate":true,"plate":false,"on":false,"deck":0,"coins":11,"finish":false,"fault":false}
+building {"t":9.13,"overlap":[],"pinCovered":false,"at":[3.05,0.1,0],"yaw":-3.1,"view":"side","guide":"V Flip into 3D","clipped":false,"marker":null,"ride":false,"crate":false,"plate":true,"on":true,"deck":0.446,"coins":11,"finish":false,"fault":false}
+bridge {"t":10.43,"overlap":[],"pinCovered":false,"at":[3.05,0.1,0],"yaw":-3.1,"view":"side","clipped":false,"marker":null,"ride":false,"crate":false,"plate":true,"on":true,"deck":1,"coins":11,"finish":false,"fault":false}
+crossing {"t":11.52,"overlap":[],"pinCovered":false,"at":[11.96,0,0],"yaw":-3.1,"view":"side","clipped":false,"marker":null,"ride":false,"crate":false,"plate":true,"on":true,"deck":1,"coins":13,"finish":false,"fault":false}
+checkpoint {"t":13.15,"overlap":[],"pinCovered":false,"at":[24.97,0,0],"yaw":-3.13,"view":"side","clipped":false,"marker":null,"ride":false,"crate":false,"plate":true,"on":true,"deck":1,"coins":18,"finish":false,"fault":false}
+trotter {"t":14.18,"overlap":[],"pinCovered":false,"at":[28.68,1.45,0],"yaw":-3.1,"view":"side","guide":"V Flip into 3D","clipped":false,"marker":null,"ride":true,"crate":false,"plate":true,"on":true,"deck":1,"coins":18,"finish":false,"fault":false}
+rebind vehicle u U Flip into 3D U Flip into 3D
+depth {"t":15.03,"overlap":[],"pinCovered":false,"at":[28.68,1.45,0],"yaw":-3.1,"view":"excursion","guide":"U Return to your 2D lane","clipped":false,"marker":"direct","ride":true,"crate":false,"plate":true,"on":true,"deck":1,"coins":18,"finish":false,"fault":false}
+rebind vehicle v V Return to your 2D lane V Return to your 2D lane
+mill {"t":16.37,"overlap":[],"pinCovered":false,"at":[32.37,1.45,-4.36],"yaw":-3.1,"view":"excursion","guide":"V Return to your 2D lane Nearby","clipped":false,"marker":"nearby","ride":true,"crate":false,"plate":true,"on":true,"deck":1,"coins":21,"finish":false,"fault":false}
+cargo {"t":17.17,"overlap":[],"pinCovered":false,"at":[39.29,1.45,-4.66],"yaw":-3.1,"view":"excursion","guide":"V Return to your 2D lane","clipped":false,"marker":"direct","ride":true,"crate":false,"plate":true,"on":true,"deck":1,"coins":22,"finish":false,"fault":false}
+ride {"t":17.93,"overlap":[],"pinCovered":false,"at":[39.73,1.45,0],"yaw":-3.11,"view":"side","guide":"V Flip into 3D","clipped":false,"marker":null,"ride":true,"crate":false,"plate":true,"on":true,"deck":1,"coins":22,"finish":false,"fault":false}
+goal {"t":19,"overlap":[],"pinCovered":false,"at":[41.42,1.45,0],"yaw":-3.1,"view":"side","guide":"V Flip into 3D","clipped":false,"marker":null,"ride":true,"crate":false,"plate":true,"on":true,"deck":1,"coins":22,"finish":true,"fault":false}
+PASS offline keyboard delivery, mount and goal 960 540

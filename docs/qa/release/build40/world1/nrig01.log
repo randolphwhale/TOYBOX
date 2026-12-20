@@ -1,0 +1,9 @@
+rigs {"grounded":112,"ghost":2,"modes":{"bob":24,"sway":33,"hop":14,"tap":31,"float":6,"wave":6},"total":9968,"maxGap":0.0007205540817267486,"minLift":0.08497672154136768,"maxTurn":0.2607531211462905}
+file:///workspace/Toybox/toybox/dev/qa/npcRigs40.mjs:65
+ const count=new Map(cast.map(e=>[e,0]));let limit=0,maxSlide=0,largest=0,previous=hub.camera.position.clone();
+                                                                                                       ^
+
+TypeError: Cannot read properties of undefined (reading 'clone')
+    at file:///workspace/Toybox/toybox/dev/qa/npcRigs40.mjs:65:104
+
+Node.js v24.22.3
