@@ -197,6 +197,49 @@ for(const shape of ['flat','moon','column']){
   local(()=>e.nextPhase());step(5);row.after=guard();
   assert.deepEqual([row.before,row.raised,row.after],[0,3,0]);
  },{props:{pattern:'conductor',modules:'shield_orbit'}});
+ for(const [name,module,hit] of [
+  ['pull','suction_bite',{pull:6}],['launch','wind_push',{launch:6}],['ordinary','suction_bite',{}]
+ ]){
+  await run('tug-'+name,shape,({e,p,w,row,step,local})=>{
+   local(()=>e.module(module));step(72);
+   const before=e.hp,active=()=>Boolean(e.suck||e.wind);
+   assert(active()&&!e.isOpen(),'no active force');
+   local(()=>e.onHit({kind:'slash',damage:1,from:p,...hit},w.ctx));
+   row.active=active();row.open=e.isOpen();row.loss=before-e.hp;
+   assert.deepEqual([row.active,row.open,row.loss],name==='ordinary'?[true,false,1]:[false,true,2]);
+  },{props:{pattern:'tug_of_war'}});
+ }
+ for(const [element,kind] of Object.entries({
+  fire:'flame',ice:'ice',water:'puddle',shock:'charged',earth:'mud',shadow:'shade',light:'glow',wind:'updraft'
+ })){
+  await run('flood-'+element,shape,({e,w,p,row,step,local})=>{
+   local(()=>e.module('surface_flood'));step(72);
+   const E=w.ctx.elements,owned=()=>E.surfaces().filter(s=>s.from===e);
+   row.created=owned().length;
+   assert(row.created>0&&owned().every(s=>s.kind===kind),'wrong floor');
+   const first=owned()[0];
+   const cast=E.surface(first.pos.clone(),first.r,kind,12,{from:p,mark:first.mark});
+   const placed=E.surface(first.pos.clone(),first.r,kind,20,{source:p,permanent:true,mark:first.mark});
+   assert(cast!==first&&placed!==first,'merged across owners');
+   e.ownSurface(cast);e.ownSurface(placed);
+   e.die('poof');
+   row.remain=owned().length;
+   assert(row.remain===0&&E.surfaces().includes(cast)&&E.surfaces().includes(placed),'ownership leak');
+  },{props:{pattern:'element_lock',lockElement:element}});
+ }
+ for(const action of ['sleep','death','remove']){
+  await run('shots-'+action,shape,({e,w,p,row,step,local})=>{
+   const [shot,rebound]=local(()=>[e.shoot('cb_foe_bolt',6,1),e.shoot('cb_foe_bolt',6,-1)]);
+   assert(shot.alive&&rebound.alive,'missing bolts');
+   // Change ownership, as a successful reflection does.
+   rebound.owner=p;
+   if(action==='sleep')e.setActive(false,{fx:false});
+   if(action==='death')e.die('poof');
+   if(action==='remove')w.despawn(e);
+   row.shot=shot.alive;row.rebound=rebound.alive;
+   assert.deepEqual([row.shot,row.rebound],[false,true]);
+  });
+ }
  await run('guard',shape,({e,w,row,step,local})=>{
   const guard=()=>w.ctx.combat.defenceOf(e)?.guard||0;
   row.before=guard();local(()=>e.open('missed'));row.exposed=guard();

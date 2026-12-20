@@ -4,8 +4,34 @@ import {Vector3,BufferGeometry,Float32BufferAttribute,Mesh,MeshBasicMaterial,Col
 import {beamPath,markOnPlanet} from '../play/orbits.js';
 import {startPulse,drawPulse,pulseMesh} from '../play/pulseMesh.js';
 import {shaftContact} from './clockworkContacts.js';
+import {arenaMark,updateMark} from '../play/materialMark.js';
 
 const up=new Vector3(0,1,0);
+// Capture once in the support's coordinates. Boss and player may both
+// change gravity frames between the warning, impact and landing.
+export function arenaPoint(owner,m,h=0){
+  updateMark(m);
+  const point=new Vector3(0,h,0).applyQuaternion(m.rotation).add(m.pos);
+  return owner.gravityFrame?point.applyQuaternion(owner.gravityFrame.inv):point;
+}
+export function floorMark(owner,point){
+  if(!owner.gravityFrame?.orbit){
+    const floor=owner.ctx.world?.groundAt?.(point.x,point.z,point.y+1,12);
+    if(floor)point.y=floor.y;
+  }
+  return arenaMark(owner,point);
+}
+
+// Only cancel shots still controlled by this boss. A reflected shot belongs
+// to the player now. Snapshot because despawn may prune the world immediately.
+export function clearBossShots(owner){
+  const {ctx}=owner;
+  if(ctx.worldRef?._disposed||ctx.world?._disposed)return;
+  for(const shot of [...(ctx.worldRef?.entities||[])]){
+    if(shot.isProjectile&&shot.alive!==false&&shot.owner===owner&&!shot.fromPlayer)ctx.despawn?.(shot);
+  }
+}
+
 export function surfaceSite(owner,at,height=0) {
   const f=owner.gravityFrame;
   if (!f?.orbit) return at.clone().addScaledVector(up,height);
@@ -178,6 +204,38 @@ export function arcVelocity(owner,record,from,to,time){
     sample.lerpVectors(from,to,u);
     const normal=markOnPlanet(f,sample).axis.applyQuaternion(f.inv);
     v.addScaledVector(normal,pull*time*(1-u)/6);
+  }
+  return v;
+}
+
+// Gravity preserves the projectile centre across frame changes. Its collision
+// ray starts there and the marked point is the expected ground contact.
+export function lobVelocity(owner,rec,from,mark,time){
+  const target=arenaPoint(owner,mark),v=arcVelocity(owner,rec,from,target,time);
+  const {ctx,gravityFrame:f}=owner,g=ctx.worldRef?.gravity;
+  if(!f?.orbit||!g?.sample)return v;
+  // A high lob leaves the strongest part of a field. Resolve the remaining
+  // miss against its sampled falloff. Use only for marked shots, once at
+  // release. The guide stays fixed, even when the player moves afterwards.
+  const scale=(ctx.gravityScale??1)/(g.inFrame===f?f.strength:1);
+  const point=from.clone(),end=mark.pos,speed=v.clone(),normal=up.clone();
+  const probe={pos:point,isProjectile:true,gravityFrame:f,rec};
+  const h=time/8;
+  for(let pass=0;pass<4;pass++){
+    point.copy(from).applyQuaternion(f.q);speed.copy(v).applyQuaternion(f.q);
+    probe.gravityFrame=f;
+    for(let j=0;j<8;j++){
+      point.addScaledVector(speed,h*.5);
+      const sample=probe.gravityFrame=g.sample(probe);
+      const force=sample.orbit?g.shotGravity(probe)*sample.orbit.strength:
+        (rec.gravity||0)*(sample.field?.part?.props?.strength||1);
+      normal.copy(up).applyQuaternion(sample.q);
+      speed.addScaledVector(normal,-h*force*scale);
+      point.addScaledVector(speed,h*.5);
+    }
+    point.sub(end);
+    if(point.lengthSq()<.0004)break;
+    v.addScaledVector(point.applyQuaternion(f.inv),-1/time);
   }
   return v;
 }

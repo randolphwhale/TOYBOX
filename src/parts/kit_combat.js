@@ -1,6 +1,6 @@
 import {markOnPlanet} from '../play/orbits.js';
 import {startPulse,drawPulse,pulseMesh} from '../play/pulseMesh.js';
-import {arcVelocity,surfaceSite,surfaceLine,hitsLine,strikeGuide,impactRing,sweepTube,drawSweep} from './bossPath.js';
+import {arcVelocity,arenaPoint,floorMark,clearBossShots,lobVelocity,surfaceSite,surfaceLine,hitsLine,strikeGuide,impactRing,sweepTube,drawSweep} from './bossPath.js';
 import {arenaMark,updateMark} from '../play/materialMark.js';
 import {weaponTouches,floorRing} from '../play/contactShape.js';
 // Wave 3 stream W3-12 (Combat depth). Owner: w3_combat. docs/design/mech_combat.md B0-B7, B9-B10 (B8 suits and C clockwork
@@ -798,10 +798,7 @@ class BossCore extends EnemyBase {
     const horizontal=to.clone().sub(from).setY(0),reach=horizontal.length();
     from.addScaledVector(horizontal,Math.min(.85,(this.body.radius+.4)/(reach||1)));
     const time=Math.max(.65,Math.min(1.45,Math.sqrt(from.distanceTo(to)/10)));
-    // Projectiles advance their feet. The ray starts one radius along
-    // the local normal, which is different at the two ends of an arc.
-    const feet=from.clone().add(V(0,-rec.radius,0));
-    const v=arcVelocity(this,rec,feet,arenaPoint(this,mark,-rec.radius),time);
+    const v=lobVelocity(this,rec,from,mark,time);
     const e=this.fireShot(id,from,v,v.length());
     if(e)this.warnAt(mark,rec.splash,time+.3,e);
     return e;
@@ -1079,12 +1076,7 @@ class BossCore extends EnemyBase {
     }
   }
   targetMark(x,z){
-    const point=this.ctx.player.pos.clone().add(V(x,0,z));
-    if(!this.gravityFrame?.orbit){
-      const floor=this.ctx.world?.groundAt?.(point.x,point.z,point.y+1,12);
-      if(floor)point.y=floor.y;
-    }
-    return arenaMark(this,point);
+    return floorMark(this,this.ctx.player.pos.clone().add(V(x,0,z)));
   }
   unearth(){
     if(!this.burrow)return;
@@ -1153,6 +1145,7 @@ class BossCore extends EnemyBase {
   }
   clearAttacks(){
     this.T?.cancel?.();
+    if(this.hp<=0||this.dead||this.alive===false)clearBossShots(this);
     this.mods.length=0;
     this.hideGuide();
     this.unearth();
@@ -1189,6 +1182,7 @@ class BossCore extends EnemyBase {
     for(const {mesh} of this.waves)mesh.visible=false;
     for(const {mesh} of this.beams)mesh.visible=false;
     for(const {ring} of this.impacts)ring.hide();
+    clearBossShots(this);
   }
   afterPhysics(dt,ctx) {
     const p=ctx.player;
@@ -1208,7 +1202,7 @@ class BossCore extends EnemyBase {
     }
     for(let i=this.impacts.length-1;i>=0;i--){
       const w=this.impacts[i];
-      if((w.t-=dt)<=0||w.shot?.alive===false){this.endImpact(i);continue}
+      if((w.t-=dt)<=0||w.shot?.alive===false||w.shot?.fromPlayer){this.endImpact(i);continue}
       w.ring.draw(arenaPoint(this,w.mark),w.radius,.64+.28*Math.cos(w.t*16));
     }
     const grounded=p?.mounted?.body?.grounded??p?.grounded;
@@ -1350,19 +1344,14 @@ class BossCore extends EnemyBase {
   }
   // surfaces the fight made (phase floods, surface_flood) are cleared when the boss dies or is removed (W4K: rising_tide puddles outlived it)
   ownSurface(s){
-    if(!s)return;
-    const list=this.ctx.elements?.surfaces?.();
-    this._surfs??=new Set();
-    if(list)for(const item of this._surfs)if(!list.includes(item))this._surfs.delete(item);
-    this._surfs.add(s);
+    // Hooks may hand over an unclaimed patch. Never adopt one placed by
+    // the maker or cast by a different actor, even at the same point.
+    if(s&&!s.source&&!s.permanent&&!s.from)s.from=this;
   }
   clearOwnSurfaces(){
     const E=this.ctx.elements;
-    if(!E||!this._surfs)return;
-    // Remove surviving reaction products too. Leave independent player
-    // and level patches intact when the encounter goes away.
-    for(const s of [...(E.surfaces?.()||[])])if(s.from===this||this._surfs.has(s))E._removeSurface?.(s);
-    this._surfs.clear();
+    // Ownership is inherited by reactions, drained patches and spread.
+    for(const s of [...(E?.surfaces?.()||[])])if(s.from===this)E._removeSurface?.(s);
   }
   // Machine Tender generators: the `support` prop (a part id, HOOKS3 w4_realm) or the built-in Role Foe in its support role
   supportPoint(angle){
@@ -1386,13 +1375,6 @@ class BossCore extends EnemyBase {
     toast(ctx, `${this.bossName} defeated!`);
   }
   animate(dt) { poseBoss(this,dt); const r = this.rig; if (r.crown) r.crown.rotation.y += dt; this.eyeAnim(r.eyes); if (r.body) r.body.scale.y = 1 + Math.sin(this.t * 3) * 0.03 * (this.openT > 0 ? 3 : 1); }
-}
-// Capture once in the support's coordinates. Boss and player may both
-// change gravity frames between the warning, impact and landing.
-function arenaPoint(owner,m,h=0){
-  updateMark(m);
-  const point=V(0,h,0).applyQuaternion(m.rotation).add(m.pos);
-  return owner.gravityFrame?point.applyQuaternion(owner.gravityFrame.inv):point;
 }
 function placeArenaShape(e){
   const m=e.arenaMark;
