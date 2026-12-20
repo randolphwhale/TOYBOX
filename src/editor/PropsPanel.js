@@ -1,4 +1,5 @@
 import {forms,roster,hostGroups} from '../play/borrowForms.js';
+import {homePanel} from './HomeBuilder.js';
 import {pipeBuilder} from './PipeBuilder.js';
 import {polygonStudio} from './PolygonStudio.js';
 import {drawingBrush} from './PolygonLibrary.js';
@@ -931,6 +932,9 @@ export function renderProps(ui, ed) {
       }
     }
     if(parts.length===1&&parts[0].type.startsWith('glass_')&&d0?.label.startsWith('Glass Pipe'))kids.push(pipeBuilder(ed,parts[0]));
+    if(parts.some(p=>p.type.startsWith('home_'))){
+      const home=homePanel(ed,parts);if(home)kids.push(home);
+    }
     // transform
     const piv = ed.selectionPivot(parts);
     const posVals = parts.length === 1 ? parts[0].pos : [piv.x, piv.y, piv.z];

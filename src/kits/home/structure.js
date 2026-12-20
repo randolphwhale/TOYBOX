@@ -1,0 +1,267 @@
+// Each room owns its cutaway, even when the roof and individual walls are
+// editable terrain. Fading never changes the player's collision mask.
+import * as THREE from 'three';
+import { isHouse, HOME_FACES, ROOM_DOOR, buildingPlan, homeStyle } from '../../parts/homePlan.js';
+
+const position=new THREE.Vector3();
+const props=e=>e.part.props||{};
+const enabled=e=>e && e.alive!==false && !e.inactive;
+const saturate=x=>Math.max(0,Math.min(1,x));
+const smooth=x=>x*x*(3-2*x);
+
+function doorTick(e,ctx){
+  const a=e.object3D?.getObjectByName('door:-1'), b=e.object3D?.getObjectByName('door:1');
+  if(!a||!b)return null;
+  let open=0;
+  return dt=>{
+    const p=ctx.player;
+    const z=isHouse(e.part.type)?2.9:0;
+    const dx=(p?.pos.x||0)-e.pos.x, dz=(p?.pos.z||0)-e.pos.z, dy=(p?.pos.y||0)-e.pos.y;
+    const c=Math.cos(e.yaw),s=Math.sin(e.yaw);
+    const x=(dx*c-dz*s)/e.scale.x,d=(dx*s+dz*c)/e.scale.z-z;
+    const near=p&&!p.dead&&enabled(e)&&dy>-.65&&dy<2.55*e.scale.y&&Math.abs(x)<1.38&&Math.abs(d)<2.05;
+    open=saturate(open+dt*(near?6:-3.4));
+    a.rotation.y=smooth(open)*1.55;b.rotation.y=-a.rotation.y;
+  };
+}
+
+// Per-world immutable geometry. A name, group, room save id or adoption
+// setting does not change a single triangle. Each clone keeps distinct
+// Object3Ds so a panel, finish material or door can change independently.
+export function structureMesh(part,ctx){
+  const H=ctx.kits?.home;
+  if(!H||ctx.settings?.noBatch||part.props?.$look)return;
+  const cache=H._shells||=new Map();
+  const p=part.props||{};
+  const key=JSON.stringify([part.type,p.style,p.exterior,p.trim,p.doorLeaf,p.span,p.shutters,
+    p.wall,p.floor,...HOME_FACES.map(s=>p['wall_'+s]),p.inside,p.$modular,p.$homeSide,p.treadCount,p.reverseSteps,p.railCount,part.scale]);
+  const template=cache.get(key);
+  if(template)return template.clone();
+  if(cache.size>=128)return;
+  const root=ctx.registry?.getDef?.(part.type)?.buildMesh?.(part,ctx.kit);
+  if(!root)return;
+  root.traverse(o=>{if(o.geometry)o.geometry.userData.shared=true;});
+  cache.set(key,root.clone());
+  return root;
+}
+
+// Batch immutable structural materials on repeated buildings in the same
+// street cell. Keep every mutable finish, lamp and swinging door separate.
+// Moving and hidden-at-start pieces stay entirely in the normal renderer.
+function streetBatches(H,views){
+  const ctx=H.ctx;
+  const batches=[], buckets=new Map(), blank=new THREE.Matrix4().makeScale(0,0,0);
+  const stats={meshes:0,draws:0,active:0};
+  if(!ctx.settings?.noBatch&&views.size>=2&&ctx.root){
+    for(const v of views.values())for(const e of v.members){
+      if(!enabled(e)||e._batched||e._motion||props(e).$hidden||props(e).$motion||props(e).$look||
+          !e.object3D?.visible||!e.object3D.parent||!e.isHome)continue;
+      const cx=Math.floor(e.pos.x/40),cz=Math.floor(e.pos.z/40);
+      e.object3D.updateWorldMatrix(true,true);
+      const rootInv=new THREE.Matrix4().copy(ctx.root.matrixWorld).invert();
+      const walk=obj=>{
+        if(!obj.visible||obj.name.startsWith('door:')||obj.userData.noBatch)return;
+        if(obj.isMesh&&obj.geometry?.userData?.shared&&!obj.userData.fin&&!Array.isArray(obj.material)
+          &&!obj.material?.transparent&&!obj.material?.userData?.noBatch&&obj.layers.mask===1){
+          const key=[cx,cz,obj.geometry.id,obj.material.id,+obj.castShadow,+obj.receiveShadow].join('/');
+          if(!buckets.has(key))buckets.set(key,[]);
+          buckets.get(key).push({obj,v,e,mat:new THREE.Matrix4().multiplyMatrices(rootInv,obj.matrixWorld)});
+        }
+        for(const c of obj.children)walk(c);
+      };
+      walk(e.object3D);
+    }
+  }
+  for(const rows of buckets.values()){
+    if(rows.length<2)continue;
+    const {obj}=rows[0],mesh=new THREE.InstancedMesh(obj.geometry,obj.material,rows.length);
+    mesh.name='home:street';
+    mesh.castShadow=obj.castShadow;mesh.receiveShadow=obj.receiveShadow;
+    mesh.userData.noBatch=true;
+    rows.forEach(({obj,mat,e,v},i)=>{
+      mesh.setMatrixAt(i,mat);
+      obj.visible=false;
+      if(!v.instances.has(e))v.instances.set(e,{list:[],live:true,pose:[e.pos.clone(),e.yaw,e.scale.clone()]});
+      v.instances.get(e).list.push({mesh,i,obj,mat});
+    });
+    mesh.computeBoundingSphere();ctx.root.add(mesh);batches.push(mesh);
+    stats.draws++;stats.meshes+=rows.length;stats.active+=rows.length;
+  }
+  function sync(v,cut){
+    for(const [e,a] of v.instances){
+      // A live signal, movement action or edit restores the original mesh
+      // before that frame. Leave the batch's original bounds conservative.
+      const on=!cut&&enabled(e)&&e.object3D?.visible&&e.pos.equals(a.pose[0])&&e.yaw===a.pose[1]&&e.scale.equals(a.pose[2]);
+      if(a.live===!!on)continue;
+      a.live=!!on;stats.active+=a.list.length*(on?1:-1);
+      for(const {mesh,i,obj,mat} of a.list){
+        mesh.setMatrixAt(i,on?mat:blank);mesh.instanceMatrix.needsUpdate=true;obj.visible=!on;
+      }
+    }
+  }
+  return {sync,stats,dispose(){
+    for(const v of views.values()){sync(v,true);v.instances.clear();}
+    for(const mesh of batches){ctx.root.remove(mesh);mesh.dispose();}
+  }};
+}
+
+function fadeFace(face,value){
+  // Retain the actual surface material through a transition, including
+  // a wallpaper change made halfway through opening the roof.
+  if(value===face.value)return;
+  face.value=value;
+  for(const group of face.groups)group.visible=value<1;
+  if(value<=0||value>=1){
+    for(const [m,{base,copy}] of face.mats){if(m.material===copy)m.material=base;copy.dispose();}
+    face.mats.clear();
+    return;
+  }
+  for(const group of face.groups)group.traverse(o=>{
+    if(!o.isMesh||!o.material||Array.isArray(o.material))return;
+    let r=face.mats.get(o);
+    if(!r||o.material!==r.copy){
+      r?.copy.dispose();
+      r={base:o.material,copy:o.material.clone()};face.mats.set(o,r);
+      r.copy.transparent=true;r.copy.depthWrite=false;o.material=r.copy;
+    }
+    r.copy.opacity=(1-smooth(value))*r.base.opacity;
+  });
+}
+
+function openings(z,members){
+  const entries=[],windows=[];
+  function add(type,side,x,y,d,w=1,h=1,swing=false){
+    const at=side==='left'||side==='right'?d:x;
+    if(type==='door')entries.push({side,at,half:.9*w,swing,y});
+    else if(type==='window')windows.push({side,at,half:.7*w,bottom:y+.87*h,top:y+2.23*h});
+  }
+  const p=props(z.ent);
+  if(!isHouse(z.ent.part.type)){
+    if(z.door!=='none')entries.push({side:z.door,at:0,half:ROOM_DOOR/2,y:.2});
+  }else if(!p.$modular){
+    for(const m of buildingPlan(homeStyle(z.ent.part))){
+      if(m.id==='door'&&p.doorLeaf==='facade')continue;
+      add(m.id,m.side,m.x,m.y,m.z,1,1,p.doorLeaf==='swing');
+    }
+  }else for(const e of members){
+    if(!enabled(e)||props(e).doorLeaf==='facade')continue;
+    const type=e.part.type.slice('home_build_'.length);
+    if(type!=='door'&&type!=='window')continue;
+    const {x,z:d}=z.toLocal(e.pos);
+    const dx=Math.abs(x)-z.W/2,dz=Math.abs(d)-z.D/2;
+    const side=dx>dz?x<0?'left':'right':d<0?'back':'front';
+    if(Math.abs(Math.max(dx,dz))>.5)continue;
+    add(type,side,x,e.pos.y-z.ent.pos.y,d,e.scale.x,e.scale.y,props(e).doorLeaf==='swing');
+  }
+  z.openings=entries;z.windows=windows;
+}
+
+export function attachStructures(H,D){
+  const ctx=H.ctx,views=new Map();
+  let batches,dirty=false;
+  H.structureMesh=structureMesh;
+  H.factories.structure=e=>{
+    dirty=true;
+    return {tick:doorTick(e,ctx),dispose(){dirty=true;}};
+  };
+  D.roomAt=pos=>{
+    if(!pos)return null;
+    let best=null;
+    for(const z of views.keys()){
+      if(!enabled(z.ent)||!z.contains(pos,.19)||pos.y<z.ent.pos.y-.3||pos.y>=z.ent.pos.y+z.H+z.floorY)continue;
+      if(!best||z.area()<best.area())best=z;
+    }
+    return best;
+  };
+  D.coverAt=pos=>{
+    if(!pos)return 0;
+    let value=0;
+    for(const [z,v] of views){
+      if(!enabled(z.ent)||!z.contains(pos,1.15)||pos.y<z.ent.pos.y-.3||pos.y>=z.ent.pos.y+z.H+z.floorY)continue;
+      if(props(z.ent).$modular&&!v.members.some(e=>e.part.type==='home_build_roof'&&enabled(e)))continue;
+      const {x,z:d}=z.toLocal(pos);
+      let cover=Math.abs(x)<=z.W/2+.2&&Math.abs(d)<=z.D/2+.2?1:0;
+      for(const op of z.openings||[]){
+        const along=op.side==='left'||op.side==='right';
+        if(Math.abs((along?d:x)-op.at)>op.half+.18)continue;
+        const inside=(along?z.W:z.D)/2+.1-(op.side==='left'||op.side==='back'?-1:1)*(along?x:d);
+        if(inside<1.1&&inside> -1.1)cover=smooth(saturate(.5+inside/2.2));
+      }
+      value=Math.max(value,cover);
+    }
+    return value;
+  };
+  function cameraThrough(v,on){
+    if(on){
+      for(const e of v.members)for(const c of e.colliders||[]){
+        if((e===v.members[0]&&c.maxY<=e.pos.y+.22)||v.ignore.has(c))continue;
+        v.ignore.set(c,c.flags.camIgnore);c.flags.camIgnore=true;
+      }
+    }else{
+      for(const [c,old] of v.ignore)if(old===undefined)delete c.flags.camIgnore;else c.flags.camIgnore=old;
+      v.ignore.clear();
+    }
+  }
+  function reset(v){
+    batches?.sync(v,true);cameraThrough(v,false);
+    for(const face of v.faces.values())fadeFace(face,0);
+    v.faces.clear();v.instances.clear();v.cut=false;
+  }
+  function refresh(){
+    if(!dirty)return;
+    dirty=false;batches?.dispose();
+    const children=new Map();
+    for(const c of H.list('structure')){
+      const id=props(c.ent).$homeAnchor;
+      if(!id)continue;
+      if(!children.has(id))children.set(id,[]);
+      children.get(id).push(c.ent);
+    }
+    for(const [z,v] of views){
+      reset(v);
+      v.members=z.structures=[z.ent,...(children.get(props(z.ent).$homeId)||[])];
+      for(const e of v.members){
+        e.object3D?.traverse(o=>{
+          if(!o.name?.startsWith('house:'))return;
+          const side=o.name.slice(6);
+          if(!HOME_FACES.includes(side)&&side!=='roof')return;
+          if(!v.faces.has(side))v.faces.set(side,{groups:[],mats:new Map(),value:0});
+          v.faces.get(side).groups.push(o);
+        });
+      }
+      openings(z,v.members);
+    }
+    batches=streetBatches(H,views);
+    D.streetStats=batches.stats;
+  }
+  function add(z){
+    const v={members:[],faces:new Map(),ignore:new Map(),instances:new Map(),cut:false,door:doorTick(z.ent,ctx)};
+    views.set(z,v);dirty=true;
+    return {
+      tick(dt){
+        refresh();v.door?.(dt);
+        const p=ctx.player;
+        const cut=enabled(z.ent)&&((D.active&&D.zone===z)||(props(z.ent).cutRoof!==false&&p&&!p.dead&&
+          p.pos.y<z.ent.pos.y+z.H+z.floorY-.01&&p.pos.y>=z.ent.pos.y-.15&&z.contains(p.pos,v.cut?.42:.28)));
+        if(v.cut!==cut){v.cut=cut;cameraThrough(v,cut);}
+        let fading=false;
+        if(!cut)for(const f of v.faces.values())if(f.value>0){fading=true;break;}
+        batches?.sync(v,cut||fading);
+        if(!cut&&!fading)return;
+        const cam=ctx.camera?.camera?.position;
+        const origin=D.active&&D.zone===z?z.ent.pos:p?.pos||z.ent.pos;
+        const l=cam?z.toLocal(position.copy(cam).sub(origin).add(z.ent.pos)):{x:0,z:1};
+        const norm=Math.hypot(l.x,l.z)||1;
+        for(const [side,f] of v.faces){
+          const roof=side==='roof';
+          const axis=side==='left'?-l.x:side==='right'?l.x:side==='back'?-l.z:l.z;
+          const hide=cut&&(roof||axis/norm>(f.value>0?.16:.24));
+          const delta=dt/(roof?.075:.16);
+          fadeFace(f,saturate(f.value+(hide?delta:-delta)));
+        }
+      },
+      dispose(){reset(v);views.delete(z);dirty=true;},
+    };
+  }
+  return {add,refresh,dispose(){batches?.dispose();for(const v of views.values())reset(v);views.clear();H._shells?.clear();}};
+}

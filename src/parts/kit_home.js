@@ -24,6 +24,7 @@
 // Saves: ctx.save.data.home (inside a game) or a per-level memory fallback (editor test play).
 import { COLLECTIONS, collectionFurniture } from './home_collections.js';
 export { COLLECTIONS };
+import { roomFaces, roomColliders } from './homePlan.js';
 import { architectureDefs } from './home_architecture.js';
 import * as THREE from 'three';
 import { defineWeapon } from '../systems/api.js';
@@ -218,7 +219,11 @@ const pn = (part, k, d, lo, hi) => { const v = Number(P(part)[k]); return Number
 // ------------------------------------------------------------------ the entity: a thin shell, the kit controller does the work
 class HomeThing extends Entity {
   constructor(part, ctx, kind) {
-    super(part, ctx); this.isHome = true; this.homeKind = kind; this.c = null;
+    const shell=kind==='structure'||(kind==='room'&&part.type?.startsWith('home_house_'));
+    const object3D=shell?ctx?.kits?.home?.structureMesh?.(part,ctx):undefined;
+    super(part, ctx,{object3D});
+    if(shell)this.noBatch=true;
+    this.isHome = true; this.homeKind = kind; this.c = null;
     try { this.c = ctx?.kits?.home?.attach?.(kind, this) || null; } catch (e) { console.error('[home attach ' + kind + ']', e); }
   }
   get interact() { return this.c?.interact || null; }
@@ -259,33 +264,26 @@ const PLOT = {
 const ROOM = {
   id: 'home_room', category: 'items', kit: KIT, label: 'Room', tags: TAGS('room', 'house', 'interior', 'wallpaper', 'floor'),
   description: 'An indoor room with a cut-away front wall and a door gap. Decorate inside it in play; wallpaper and flooring change its walls and floor.',
-  size: [8, 3, 6], scaleMode: 'none', editorHint: 'Size with Width / Depth / Height; furniture you put inside is its starting layout',
-  sizeFor: (part) => [pn(part, 'w', 8, 4, 24), pn(part, 'h', 3, 2.4, 8), pn(part, 'd', 6, 4, 24)],
+  size: [8, 3.2, 6], scaleMode: 'none', editorHint: 'Size with Width / Depth / Height; furniture you put inside is its starting layout',
+  sizeFor: (part) => [pn(part, 'w', 8, 4, 24), .2+pn(part, 'h', 3, 2.4, 8), pn(part, 'd', 6, 4, 24)],
   props: {
-    name: T('Name', 'Room', 'Shown in decorate mode; rooms with the same name share one layout'),
+    name: T('Name', 'Room', 'Shown in decorate mode. Rooms from old saves retain name-based layouts.'),
+    independent: BO('Independent layout', true, 'New rooms and copies keep separate furnishings. Turn off to share by name.'),
+    shareName: {...T('Layout name', '', 'Use the same label on each room to share a layout. Blank uses the room name.'),showIf:p=>p.props?.independent===false},
     w: N('Width (m)', 8, 4, 24, 0.5, 'Outside width'), d: N('Depth (m)', 6, 4, 24, 0.5, 'Outside depth'), h: N('Height (m)', 3, 2.4, 8, 0.1, 'Wall height'),
     door: S('Door', opts('front=Front;back=Back;left=Left;right=Right;none=No door'), 'front', 'Where the doorway is'),
     cutaway: BO('Cut-away front', true, 'A low front wall so the camera sees in'),
     wall: S('Wallpaper', HOME_WALL_OPTS, 'wall_cream', 'Starting wallpaper (players can change it with finishes)'),
+    ...roomFaces(HOME_WALL_OPTS),
     floor: S('Flooring', HOME_FLOOR_OPTS, 'floor_oak', 'Starting floor'),
     decorate: BO('Decorate inside', true, 'Players can decorate this room'),
     adopt: BO('Adopt furniture inside', true, 'Furniture inside becomes the movable starting layout'),
   },
   buildMesh: meshFor((part) => [pn(part, 'w', 8, 4, 24), 0.2, pn(part, 'd', 6, 4, 24)]),
-  colliders: (part) => roomCols(part),
+  colliders: (part) => roomColliders(part,box),
   create: make('room'),
 };
-function roomCols(part) {
-  const W = pn(part, 'w', 8, 4, 24), D = pn(part, 'd', 6, 4, 24), H = pn(part, 'h', 3, 2.4, 8); const door = typeof P(part).door === 'string' ? P(part).door : 'front'; const cut = P(part).cutaway !== false;
-  const T0 = 0.2, doorW = 1.4; const out = [box(W, 0.2, D, [0, 0, 0])];
-  for (const side of ['back', 'left', 'right', 'front']) {
-    const isX = side === 'back' || side === 'front'; const len = isX ? W : D; const hgt = side === 'front' && cut ? 0.9 : H;
-    const pos = { back: [0, -D / 2 + T0 / 2], front: [0, D / 2 - T0 / 2], left: [-W / 2 + T0 / 2, 0], right: [W / 2 - T0 / 2, 0] }[side];
-    const seg = (a, b) => { const l = b - a; if (l <= 0.01) return; const c = (a + b) / 2; out.push(isX ? box(l, hgt, T0, [c, 0, pos[1]]) : box(T0, hgt, l, [pos[0], 0, c])); };
-    if (door === side) { seg(-len / 2, -doorW / 2); seg(doorW / 2, len / 2); } else seg(-len / 2, len / 2);
-  }
-  return out;
-}
+
 const POND = {
   id: 'home_fishing_spot', category: 'water', kit: KIT, label: 'Fishing Pond', tags: TAGS('fishing', 'fish', 'pond', 'water'),
   description: 'A pond (or a marker on your own water) where fish shadows swim. Equip the Fishing Rod: hold attack to cast, wait for the bite, press, then reel. Which fish come depends on the water, the time and the weather.',
