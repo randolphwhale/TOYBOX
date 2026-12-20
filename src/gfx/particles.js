@@ -1,4 +1,4 @@
-// Stream D owns. Pooled particles. new Particles(scene): burst(kind, pos, opts), update(dt), clear(), dispose()
+// Stream D owns. Pooled particles. new Particles(scene): burst(kind, pos, opts), update(dt, firstPersonCamera?), clear(), dispose()
 // kinds: dust, sparkle, splash, poof, fire, debris, star, confetti, smoke, ring
 // opts: {count, color, speed, size, dir:[x,y,z] (bias direction), spread}
 // Rendering: one InstancedMesh per shape (puff/glowPuff/cube/flake/star/ring/soft); particles shrink out instead of fading.
@@ -59,6 +59,7 @@ export class Particles {
     const mesh = new THREE.InstancedMesh(geo, material, CAP);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = shadows; mesh.count = 0; mesh.visible = false;
     mesh.setColorAt(0, new THREE.Color(1, 1, 1));
+    mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     this.group.add(mesh);
     return { mesh, list: [] };
   }
@@ -138,10 +139,12 @@ export class Particles {
       }
     }
   }
-  update(dt) {
+  update(dt, eye) {
     if (!(dt > 0)) dt = 0;
     this._frameN = 0;
     const soft = this.pools.soft;
+    const lens = eye && Math.tan(eye.fov * Math.PI / 360);
+    if (lens) _p.set(0, 0, -1).applyQuaternion(eye.quaternion);
     for (const P of Object.values(this.pools)) {
       if (!P.list.length && P.mesh.count === 0) { P.mesh.visible = false; continue; }
       const list = P.list; let w = 0;
@@ -161,12 +164,27 @@ export class Particles {
         const pop = Math.min(1, p.life / 0.06);
         s *= pop * (t < hold ? 1 : Math.max(0, 1 - (t - hold) / (1 - hold)));
         if (p.twinkle) s *= 0.75 + 0.25 * Math.sin(p.life * 30);
+        // Pickup sparks and puffs can cross the eye and fill the whole
+        // lens. Bound their apparent size close to a first-person camera.
+        // The simulation stays intact. Flat impact and hazard rings keep
+        // their world radius, as do effects beyond the immediate reach.
+        if (lens && !p.flat) {
+          const depth = _s.subVectors(p.pos, eye.position).dot(_p);
+          if (depth < 3) {
+            const limit = P === soft ? .6 : P === this.pools.puff || P === this.pools.glowPuff ? .09 : .16;
+            const cap = Math.min(s, Math.max(0, depth) * lens * limit);
+            s = THREE.MathUtils.lerp(cap, s, THREE.MathUtils.smoothstep(depth, 1.25, 3))
+              * THREE.MathUtils.smoothstep(depth, .05, .48);
+          }
+        }
         if (p.flat) { if(p.frame)_q.copy(p.frame);else _q.identity(); _s.set(s, 1, s); }
         else if (P === soft) { _q.identity(); _s.set(s, s, s); }
         else { _q.setFromEuler(_e.set(p.rot.x, p.rot.y, p.rot.z)); _s.set(s, s, s); if (P === this.pools.puff || P === this.pools.glowPuff) _s.multiplyScalar(2); }
         _m.compose(p.pos, _q, _s); mesh.setMatrixAt(i, _m); mesh.setColorAt(i, p.color);
       }
-      mesh.count = w; mesh.visible = w > 0; mesh.instanceMatrix.needsUpdate = true; // R3-C: idle pools skip the render list (and shadow pass) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      // A slot may have changed colour even when the count stays the same.
+      mesh.count = w; mesh.visible = w > 0;
+      if (w) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     }
   }
   clear() { for (const P of Object.values(this.pools)) { for (const p of P.list) this._free.push(p); P.list.length = 0; P.mesh.count = 0; } }
