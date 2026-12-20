@@ -179,15 +179,22 @@ class Decoy extends Mech {
   constructor(part, ctx) {
     super(part, ctx); this.life = Math.max(0.5, num(part, 'life', 5)); this.isDecoy = true; this.radius = 0.4; this.height = 1.6; this.vel = V(); this.hp = 3;
     this.dead=false;
+    orientTerrain(this);
+    (ctx._decoys??=new Set()).add(this);
     this._unmask=targetLayer(ctx,e=>{
       if(this.alive!==false&&e?.isEnemy&&!e.isPal&&e.pos.distanceTo(this.pos)<14)return this;
     });
   }
-  hurt() { this.hp--; if (this.hp <= 0) this.life = 0; fx(this.ctx, 'sparkle', this.pos.clone().setY(this.pos.y + 1), { count: 4 }); return true; }
+  hurt() { this.hp--; if (this.hp <= 0) this.life = 0; fx(this.ctx,'sparkle',shapePoint(this,1),{count:4}); return true; }
   bounce() {}
-  step(dt, ctx) { this.life -= dt; this.object3D.rotation.y += dt * 0.5; const k = this.life < 1 ? (Math.sin(this.t * 30) > 0 ? 1 : 0.3) : 1; this.object3D.visible = k > 0.5 || this.life > 1; if (this.life <= 0) { fx(ctx, 'poof', this.pos.clone().setY(this.pos.y + 0.8), { count: 10 }); this.destroy(); } }
+  step(dt,ctx){
+    followTerrain(this);
+    this.life-=dt;this.yaw+=dt*.5;
+    this.object3D.visible=this.life>=1||Math.sin(this.t*30)>0;
+    if(this.life<=0){fx(ctx,'poof',shapePoint(this,.8),{count:10});this.destroy()}
+  }
   onHit(hit) { this.hurt(); }
-  dispose(){this._unmask()}
+  dispose(){this.ctx._decoys.delete(this);this._unmask()}
 }
 const decoyDef = {
   id: 'cb_decoy', category: 'magic', label: 'Decoy', hidden: true, tier: 2, size: [0.8, 1.6, 0.8], scaleMode: 'none', tags: ['decoy', 'spell'],
