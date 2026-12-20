@@ -346,7 +346,8 @@ export class Hud {
     this.hostCard.update(ctx,this._glyphDirty);
     this.injury.style.display=g.wound>0&&!pl?.dead?'block':'none';
     if(g.wound>0){
-      this.injury.style.boxShadow='inset 0 0 12vh 2vh rgba(249,34,57,'+(.79*Math.max(0,Math.min(100,ctx.level?.ext?.view?.tint??100))/100)+')';
+      const strength=ctx.kits?.view?.cfg?.tint??100;
+      this.injury.style.boxShadow='inset 0 0 12vh 2vh rgba(249,34,57,'+(.79*strength/100)+')';
       this.injury.style.opacity=String(.45+.55*Math.min(1,g.wound/2));
       this.warning.textContent='Take cover · '+Math.ceil(g.wound)+'s';
     }

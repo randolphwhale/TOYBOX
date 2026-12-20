@@ -190,13 +190,20 @@ export function createView(ctx, world) {
   // ------------------------------------------------------------------------------------------------ transitions
   const R = { kind: 'free', key: '' };
   let layerAnim = null, scroll = null, pausedByUs = false, runK = 0, runDir = 0, runFull = false, lockYaw = null, lockT = 0;
+  // First person shares the free movement controller. A rule cares
+  // about crossing the view boundary even when movement stays free.
+  const viewName=r=>r.key==='first'?'first':r.kind;
   function enter(N, p, first) {
     cam.rejoin=null;p._laneOffset=null;hud.clearTips();
-    const prev = R; const prevKind = prev.kind; Object.assign(R, N);
+    const prevKind=R.kind,fromView=viewName(R),toView=viewName(N);
+    Object.assign(R,N);
     V.kind = N.kind; V.key = N.key; V.lane = N.lane; V.zone = N.zone;
     const roomChanged = (N.room || null) !== (V.room || null); const oldRoom = V.room; V.room = N.room || null;
     if (roomChanged) onRoomChange(oldRoom, V.room, p, first);
-    if (!first) { V.stats.switches++; if (prevKind !== N.kind) fire('viewChanged', { group: N.kind, value: N.kind }); }
+    if(!first){
+      V.stats.switches++;
+      if(fromView!==toView)fire('viewChanged',{group:toView,value:toView});
+    }
     if (N.kind === 'free') { hud.layer(0,0); popHint(first ? 0 : N.blend ?? 0.8); cam.from = null; return; }
     if (N.kind !== 'side') V.layer = 0;
     if (first && N.kind === 'side' && N.lane) { p.yaw = Math.atan2(N.lane.ax, N.lane.az); if ('facing' in p) p.facing = p.yaw; }

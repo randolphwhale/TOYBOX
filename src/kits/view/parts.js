@@ -38,6 +38,8 @@ export class ViewZone extends VolumeBase {
   constructor(part, ctx, V) {
     super(part, ctx, V, ZONE); this.isViewZone = true;
     this.view = str(part, 'view', 'side', ['side', 'top', 'free','first']); this.blend = clamp(num(part, 'blend', 0.8), 0, 3);
+    if(this.view==='first'&&part.props?.customLens===true)
+      this.fov=clamp(num(part,'fov',76),55,100);
     this.priority = num(part, 'priority', 1); this.dir = num(part, 'direction', 90) * DEG; this.dist = num(part, 'dist', 0);
     V.zones.push(this);
   }

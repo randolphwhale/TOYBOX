@@ -43,6 +43,10 @@ export function prepareJourney(ctx,source){
    for(const [name,keys] of Object.entries(fields))for(const k of keys){
     const v=store(name)?.[k];if(Number.isFinite(v))g[k]=v;
    }
+   // Recovery is authored per area. Only a live injury follows the chosen
+   // health memory, and a shorter destination timer always bounds it.
+   const wound=store('health')?.wound;
+   if(g.recovery>0&&g.hearts>0&&Number.isFinite(wound)&&wound>0)g.wound=Math.min(wound,g.recovery);
    g._coinMilestone=Math.floor(g.coins/100);
    const snap={};for(const k of ['gear','deck','pals'])if(store(k)?.value)snap[k]=clone(store(k).value);
    if(Object.keys(snap).length)restoreCarry(ctx,snap);
@@ -86,6 +90,11 @@ export function prepareJourney(ctx,source){
    const g=ctx.game;
    for(const [name,keys] of Object.entries(fields)){
      const dst=store(name);if(dst)for(const k of keys)if(Number.isFinite(g[k])&&(k!=='hearts'||g[k]>0))dst[k]=g[k];
+   }
+   const health=store('health');
+   if(health){
+    if(g.recovery>0&&g.hearts>0&&Number.isFinite(g.wound)&&g.wound>0)health.wound=g.wound;
+    else delete health.wound;
    }
    if(['gear','deck','pals'].some(k=>store(k))){
     const snap=snapshotCarry(ctx);
