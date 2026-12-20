@@ -5,6 +5,7 @@ import {registerHooks} from 'node:module';
 import {engine,makeWorld} from './lib.mjs';
 import {beatGuide} from '../../src/editor/music/NoteTools.js';
 import {warningSteps} from '../../src/audio/beatPattern.js';
+import {fadeDuration} from '../../src/audio/zoneDirector.js';
 import {toWorld} from '../../src/parts/mech_util.js';
 
 const css=registerHooks({load(url,ctx,next){
@@ -89,6 +90,19 @@ try{
   editor.pickType('ch_beat_spikes',{props:by('long').part.props,fromEyedropper:true});
   assert.equal(editor.placePart().props.wideGrate,true);
   console.log('PASS fresh 16 m palette option, old 12 m limit, eyedropper, mesh, floor and damage');
+  editor.pickType('trigger_zone');
+  const fresh=editor.placePart().props;
+  assert.equal(fresh.musicSync,'bar');
+  assert.equal(fresh.musicFadeUnit,'bars');
+  editor.pickType('trigger_zone',{props:{musicCue:'town'},fromEyedropper:true});
+  const previous=editor.placePart().props;
+  assert.equal(previous.musicSync,'now');
+  assert.equal(previous.musicFadeUnit,'seconds');
+  for(const sig of [3,4])for(const bpm of [60,112,200])for(const enter of [true,false]){
+    close(fadeDuration(fresh,enter,bpm,sig),sig*60/bpm);
+    close(fadeDuration(previous,enter,bpm,sig),enter?1:1.5);
+  }
+  console.log('PASS fresh trigger follows one bar both ways at 60, 112 and 200 BPM and both meters, old zone keeps seconds');
   console.log('PASS coloured landing planes and mesh edges, missing legacy dimensions, 0.5–16 m and asymmetric boards');
   for(const sig of [3,4]){
     clock.setSig(sig);

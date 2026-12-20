@@ -127,12 +127,12 @@ export function musicMap(ed,level,key,draft,claim,tempo={}){
      if(v.filter!==mix.filter){v.filter=mix.filter;v.end.filter?.(mix.filter)}
      v.level=level;v.pan=pan;
    }
-   const fade=winner?fadeDuration(props,true,bpm):fadeDuration(previous||{},false,bpm);
+   const fade=winner?fadeDuration(props,true,bpm,sig):fadeDuration(previous||{},false,bpm,sig);
    play('theme:'+id,theme,1,0,fade,fade);
    const audible=id==='silence'?[]:mix.speakers;
    for(const {zone,gain,pan} of audible){
      const o=zone.part.props;
-     play(zone,song(o.musicCue),gain,pan,fadeDuration(o,true,bpm),fadeDuration(o,false,bpm));
+     play(zone,song(o.musicCue),gain,pan,fadeDuration(o,true,bpm,sig),fadeDuration(o,false,bpm,sig));
    }
    themes.keep(next,()=>fade,true);
    speakers.keep(next,(_,v)=>v.exit);
