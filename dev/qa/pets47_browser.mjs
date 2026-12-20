@@ -650,6 +650,46 @@ async function voyage(){
   await finishClub();await c.close();
 }
 
+async function replace(){
+  const c=await start(800,600,'th');await importGame(sample());await loadSlot(0);
+  await p.evaluate(()=>{
+    B.store.starter=true;
+    const a=B.givePet('deckcrab',1,{nickname:'Sparrow over Bright Bay',moves:['pulled_punch']});
+    a.hp=1;a.status='singed';
+    const b=B.givePet('heximp',8,{nickname:'Firefly near the Lighthouse'});b.status='jolted';
+    for(const id of ['tumblet','cometpup','flitwing','deckcrab'])B.givePet(id,8);
+    B.save();advanceFrames(20,false);
+    window.trial=B.start({wild:{species:'tumblet',level:5}});
+  });
+  assert.equal(await settleBattle(),'main');
+  await p.keyboard.press('1');await visible('.btl-mv');await p.keyboard.press('1');
+  await p.waitForFunction(()=>B.hud.pending?.spec.kind==='replace',{timeout:30000});
+  await settle();await p.keyboard.press('Tab');
+  const verify=async(label,n)=>{
+    const report=await p.evaluate(()=>{
+      const b=document.activeElement,g=document.querySelector('.btl-grid');
+      const a=b.getBoundingClientRect(),r=g.getBoundingClientRect();
+      const el=document.elementFromPoint((a.left+a.right)/2,(a.top+a.bottom)/2);
+      return {key:b.dataset.n,clickable:b.contains(el),fit:a.height>r.height||a.top>=r.top-1&&a.bottom<=r.bottom+1,
+        top:Math.round(a.top-r.top),bottom:Math.round(r.bottom-a.bottom),scroll:g.scrollTop};
+    });
+    console.log(label,report);assert.equal(report.key,String(n));assert.ok(report.fit && report.clickable);
+  };
+  for(const [width,height] of [[1280,720],[1920,1080],[640,480],[800,600]]){
+    await p.setViewport({width,height});await settle();await p.evaluate(()=>advanceFrames(3));
+    await verify('Row 2 at '+width,3);
+    if(width===1280)await screenshot('resized-replacement');
+  }
+  for(let n=4;n<=6;n++){
+    await p.keyboard.press('Tab');await menuFrame();await verify('Tab to '+n,n);
+  }
+  await button('History','.btl-menu');await visible('.history-page');
+  await p.keyboard.press('Escape');await visible('.btl-grid');await settle();
+  await verify('History returns to final replacement',6);
+  await p.click('.btl-b[data-n="6"]');await visible('.btl-menu .fight');
+  assert.equal(await p.evaluate(()=>B.current.state.sides[0].active),5);
+  await c.close();console.log('PASS forced replacement stays focused and clickable after responsive layout and History');
+}
 async function stress(){
   const c=await start(800,600);await importGame(sample());await loadSlot(1);
   await p.evaluate(()=>{
@@ -1005,7 +1045,7 @@ const shelf=async()=>{
 };
 const failures=[];
 try {
-  const tests={author,voyage,stress,controls,travel,shelf,profiles,held},target=process.argv[2];
+  const tests={author,voyage,stress,controls,travel,shelf,profiles,held,replace},target=process.argv[2];
   assert.ok(!target||Object.hasOwn(tests,target),'Unknown exercise '+target);
   for(const [name,run] of Object.entries(tests)){
     if(target && target!==name && !(target==='controls'&&name==='travel'))continue;

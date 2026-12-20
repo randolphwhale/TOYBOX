@@ -181,6 +181,17 @@ export function createBattleHud() {
   if (H.ok && !cssDone) { cssDone = true; const s = document.createElement('style'); s.id = 'btl-css'; s.textContent = CSS; document.head.append(s); }
   let foe, me, field, log, menu, wipeEl, onKey = null, layoutObserver;
   H.panelFraction=0;
+  // A taller viewport can also produce taller rows. After a reflow or
+  // returning from History, keep the chosen card inside the decision
+  // area. Scrolling this list alone leaves the rest of the page still.
+  function revealChoice(){
+    const button=document.activeElement, grid=button?.parentElement;
+    if(!grid?.classList.contains('btl-grid') || !menu.contains(grid) || !grid.clientHeight)return;
+    const clip=grid.getBoundingClientRect(), card=button.getBoundingClientRect();
+    const pad=Math.min(5,(clip.height-card.height)/2);
+    if(card.top<clip.top+pad)grid.scrollTop+=card.top-clip.top-pad;
+    else if(card.bottom>clip.bottom-pad)grid.scrollTop+=card.bottom-clip.bottom+pad;
+  }
   function build() {
     if (!H.ok || H.root) return;
     H.root = el('div', 'btl off');
@@ -195,7 +206,10 @@ export function createBattleHud() {
     if (typeof ResizeObserver==='function') {
       layoutObserver=new ResizeObserver(()=>{
         const h=H.root?.clientHeight;
-        if(h)H.panelFraction=Math.min(.65,Math.max(0,1-bottom.offsetTop/h));
+        if(h){
+          H.panelFraction=Math.min(.65,Math.max(0,1-bottom.offsetTop/h));
+          revealChoice();
+        }
       });
       layoutObserver.observe(H.root);layoutObserver.observe(bottom);
     }
@@ -343,6 +357,7 @@ export function createBattleHud() {
     const showInfo = (elx) => { const k = btns.indexOf(elx); const it = items[k]; if (it?.info != null) { const inf = menu.querySelector('.btl-info'); if (inf) inf.innerHTML = it.info; } };
     const s0 = btns[Math.min(start, btns.length - 1)];
     startNav(back || null, s0 && !s0.disabled ? s0 : btns.find((b) => !b.disabled), showInfo);
+    revealChoice();
   }
   const answer = (a) => { const p = H.pending; if (!p) return; H.pending = null; stopNav(); if (H.ok && menu) { menu.style.visibility = 'hidden'; } p.res(a); };
 
