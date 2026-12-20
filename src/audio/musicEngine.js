@@ -12,7 +12,8 @@ import { encodeWave,projectSongs } from './songFile.js';
 import { compileScore,remix,clamp,lane } from './score.js';
 import { sequenceIndex,playbackSpan,requirePlayable } from './arrangement.js';
 import { voiceBank,rideGain,laneMix } from './voiceBank.js';
-import { S, ensure, running, tone, noise, N, onUnlock } from './core.js';
+import { stableLayers,stampSpan } from './stableLayers.js';
+import { S, ensure, running, tone, noise, N, onUnlock, flushMusicEcho } from './core.js';
 import {classicTrack,classicPitch,classicScore,classicVoice} from './classicSong.js';
 import { TRACK_DATA, TRACK_ALIASES, SCALES } from './tracks.js';
 
@@ -119,23 +120,38 @@ const SONG_DRUMS = ['kick', 'snare', 'hat', 'tom', 'clap', 'ohat', 'rim', 'crash
 // Shared by the composer and the world. One filter and pan per instrument.
 function channels(score,out,tempo=score.bpm,bank=null,inputs=null) {
   const c=out.context;
-  // One shared return per effect per deck. Zero sends cost no additional nodes.
-  let echo,room;
-  if(score.tracks.some(l=>l.echo)){
-    echo=c.createDelay(1);echo.delayTime.value=45/tempo;
-    const fb=c.createGain(),filter=c.createBiquadFilter();
-    fb.gain.value=.32;filter.frequency.value=3500;
-    echo.connect(filter);filter.connect(fb);fb.connect(echo);filter.connect(out);
+  // One shared return per effect per deck. Rebuild the wet path on
+  // seek and suspension so a delayed note cannot follow the playhead.
+  const echoSends=[],roomSends=[],returns=[];
+  let impulse,echo;
+  function disconnect(){
+    for(const list of [echoSends,roomSends,returns])for(const node of list)node.disconnect();
+    returns.length=0;
+    echo=null;
   }
-  if(score.tracks.some(l=>l.room)){
-    room=c.createConvolver();
-    const impulse=c.createBuffer(2,Math.floor(c.sampleRate*1.35),c.sampleRate);
-    let seed=391;
-    for(let k=0;k<2;k++){
-      const data=impulse.getChannelData(k);
-      for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=(seed/2147483648-1)*(1-i/data.length)**3}
+  function reset(){
+    disconnect();
+    if(echoSends.length){
+      echo=c.createDelay(1);echo.delayTime.value=45/tempo;
+      const fb=c.createGain(),filter=c.createBiquadFilter();
+      fb.gain.value=.32;filter.frequency.value=3500;
+      echo.connect(filter);filter.connect(fb);fb.connect(echo);filter.connect(out);
+      returns.push(echo,filter,fb);
+      for(const send of echoSends)send.connect(echo);
     }
-    room.buffer=impulse;room.connect(out);
+    if(roomSends.length){
+      if(!impulse){
+        impulse=c.createBuffer(2,Math.floor(c.sampleRate*1.35),c.sampleRate);
+        let seed=391;
+        for(let k=0;k<2;k++){
+          const data=impulse.getChannelData(k);
+          for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=(seed/2147483648-1)*(1-i/data.length)**3}
+        }
+      }
+      const room=c.createConvolver();
+      room.buffer=impulse;room.connect(out);returns.push(room);
+      for(const send of roomSends)send.connect(room);
+    }
   }
   const panners=[],levels=[];
   const buses=score.tracks.map(l=>{
@@ -145,14 +161,20 @@ function channels(score,out,tempo=score.bpm,bank=null,inputs=null) {
     if(c.createStereoPanner){dry=c.createStereoPanner();dry.pan.value=l.pan;f.connect(dry)}
     panners.push(dry.pan);
     dry.connect(out);
-    for(const [dest,level] of [[echo,l.echo*.65],[room,l.room*.75]]){
-      if(level){const send=c.createGain();send.gain.value=level;dry.connect(send);send.connect(dest)}
+    for(const [dest,level] of [[echoSends,l.echo*.65],[roomSends,l.room*.75]]){
+      if(level){const send=c.createGain();send.gain.value=level;dry.connect(send);dest.push(send)}
     }
     levels.push(l.volume);
     const mix=c.createGain();mix.gain.value=l.volume*laneMix(l,inputs);
     mix.connect(f);
     return bank?bank.bind(mix):mix;
   });
+  reset();
+  buses.reset=reset;
+  buses.tempo=bpm=>{
+    if(tempo!==bpm&&echo)echo.delayTime.setTargetAtTime(45/bpm,c.currentTime,.06);
+    tempo=bpm;
+  };
   const last=buses.map(bus=>bus.gain.value);
   buses.mix=(inputs,fade=.05)=>{
     buses.forEach((bus,i)=>{
@@ -170,7 +192,7 @@ function channels(score,out,tempo=score.bpm,bank=null,inputs=null) {
   };
   buses.dispose=()=>{
     for(const bus of buses)bus.disconnect();
-    echo?.disconnect();room?.disconnect();
+    disconnect();impulse=null;
   };
   return buses;
 }
@@ -191,12 +213,16 @@ function renderStamp(l,n,out,t,sd,volume=1) {
   }
   else voice(MUSIC_VOICES.includes(l.voice)?l.voice:'marimba')(out,t,N(n.pitch+12*l.octave),Math.min(8,n.length*sd),0.16*v);
 }
-function renderScore(score,buses,index,t,sd,minimum=-Infinity) {
+function renderScore(score,buses,index,t,sd,minimum=-Infinity,cache=null) {
+  let missed=0;
   for (const n of score.steps[index]) {
     const l=score.tracks[n.i];
     const shift=(index%4===2?score.swing*2:0)+n.delay;
-    if(t+shift*sd>=minimum)renderStamp(l,n,buses[n.i],t+shift*sd,sd);
+    const at=t+shift*sd;
+    if(at<minimum){missed++;continue}
+    if(!cache?.play(n,buses[n.i],at))renderStamp(l,n,buses[n.i],at,sd);
   }
+  return missed;
 }
 // Print the editor mix using identical instrument voices. Render in offline time,
 // never attach a game clock and never start a live deck or trigger a rule.
@@ -209,7 +235,12 @@ export async function renderWave(raw,{clip=null,inputs=null,tail=true}={}){
   const AC=globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
   if(!AC)throw Error('This browser does not support offline audio.');
   const rate=44100,duration=sd*span;
-  const end=duration+(tail?3:0);
+  let end=duration+(tail?3:0);
+  if(tail)for(let j=from;j<to;j++)for(const n of s.steps[j]){
+    const lane=s.tracks[n.i],shift=n.delay+(j%4===2?s.swing*2:0);
+    const release=(j-from+shift)*sd+stampSpan(lane,n,sd);
+    end=Math.max(end,release+(lane.room||lane.echo?3:.15));
+  }
   const context=new AC(2,Math.round(end*rate),rate);
   const out=context.createGain();out.connect(context.destination);
   if(tail){out.gain.setValueAtTime(1,end-.12);out.gain.linearRampToValueAtTime(0,end)}
@@ -233,6 +264,8 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   const isolated=one?{bpm:raw.bpm,tracks:[{...raw.tracks[one.i],notes:[],gainMap:[]}]}:raw;
   let score=requirePlayable(compileScore(isolated));
   const tempo=clamp(options.bpm,60,200,score.bpm), sd=15/tempo, bank=voiceBank();
+  const prepare=()=>options.prerender&&!one?stableLayers(score,tempo,c.sampleRate,renderStamp):null;
+  let cache=prepare(),missed=0;
   const out=bank.bind(c.createGain());
   const field=spatial&&c.createStereoPanner?c.createStereoPanner():null;
   const destination=spatial==='world'?S.musicSum:S.musicVol;
@@ -244,6 +277,7 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   let [from,to]=playbackSpan(score,options.clip);
   if(options.length)to=Math.min(to,from+Math.round(options.length));
   let start=c.currentTime+.025, origin=from, step=0, timer, last=-1, stopped=false, suspended=false,editedAt=-Infinity;
+  let observe=null;
   const linear=options.clip!=null || options.once;
   const indexOf=t=>linear?from+((origin-from+t)%(to-from)):sequenceIndex(score,origin+t);
   const position=()=>Math.floor((c.currentTime-start)/sd);
@@ -269,7 +303,7 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   };
   stop.adjust=(i,patch)=>{if(!stopped)buses.adjust(i,patch,inputs)};
   stop.stats=()=>({voices:bank.size,peak:peak(measure),lanePeak:peak(laneMeter),
-    stopped,step:indexOf(Math.floor(elapsed())),elapsed:elapsed()});
+    stopped,step:indexOf(Math.floor(elapsed())),elapsed:elapsed(),missed,prerender:cache?.stats});
   stop.filter=hz=>{if(low&&!stopped)low.frequency.setTargetAtTime(clamp(hz,200,18000,18000),c.currentTime,.06)};
   stop.place=(volume,pan,seconds=.08,power=false)=>{
     if(stopped)return;
@@ -280,6 +314,11 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   function stop(fade=0,power=false){
     if(stopped)return;
     stopped=true;
+    cache?.dispose();
+    if(observe){
+      c.removeEventListener?.('statechange',observe);
+      if(typeof document!=='undefined')document.removeEventListener('visibilitychange',observe);
+    }
     clearInterval(timer);
     const sec=clamp(fade,0,12,0);
     rideGain(out.gain,c.currentTime,c.currentTime,0,sec,power);
@@ -299,7 +338,7 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
       if(stopped)return;
       const now=c.currentTime;
       if(c.state==='suspended'||c.state==='interrupted'||(typeof document!=='undefined'&&document.hidden)){
-        if(!suspended)bank.cancel(now);
+        if(!suspended){bank.cancel(now);buses.reset()}
         suspended=true;return;
       }
       if(suspended){
@@ -312,10 +351,17 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
         return;
       }
       buses.mix(inputs);
-      if(step<cursor-1)step=cursor;
+      if(step<cursor-1){
+        // Count missed starts. Resting for a bar, a seek or resuming after a
+        // tab switch are not signs of audio overload.
+        // One complete timeline is enough to report even a very long stall.
+        step=Math.max(step,cursor-score.steps.length);
+        while(step<cursor){missed+=score.steps[indexOf(step)].length;step++}
+      }
       while(start+step*sd<now+.2 && (!options.once||origin+step<to)){
         const at=start+step*sd;
-        renderScore(score,buses,indexOf(step),at,sd,Math.max(editedAt,now-.02));
+        const late=renderScore(score,buses,indexOf(step),at,sd,Math.max(editedAt,now-.02),cache);
+        if(editedAt<now-.02)missed+=late;
         step++;
       }
       if(cursor>=0&&cursor!==last){
@@ -326,7 +372,7 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
     };
     stop.seek=index=>{
       if(stopped)return;
-      bank.cancel(c.currentTime,.008);
+      bank.cancel(c.currentTime);buses.reset();
       origin=Math.max(from,Math.min(to-1,Math.floor(index)));
       start=c.currentTime+.025;last=-1;step=0;
       tick();
@@ -336,12 +382,16 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
       const edited=requirePlayable(compileScore(raw));
       bank.cancel(c.currentTime,0,true);
       score=edited;
+      cache?.dispose();cache=prepare();
       [from,to]=playbackSpan(score,options.clip);
       editedAt=c.currentTime;
       step=Math.max(0,Math.floor((c.currentTime-start)/sd));
       tick();
     };
-    tick(); timer=setInterval(tick,25);
+    observe=tick;
+    c.addEventListener?.('statechange',observe);
+    if(typeof document!=='undefined')document.addEventListener('visibilitychange',observe);
+    tick(); if(!stopped)timer=setInterval(tick,25);
   }
   return stop;
 }
@@ -556,7 +606,7 @@ function chordTone(ch, k) { // k-th tone climbing through octaves
 const LAYERS = ['lead', 'pad', 'bass', 'arp', 'drumsLo', 'drumsHi', 'danger', 'water'];
 const st = {
   track: 'meadow', playing: false, wantPlay: false, decks: [], timer: null, clock: null, clockBpm: 0,
-  suspended:false, suppress:0, skipped:0, peakVoices:0,
+  suspended:false, suppress:0, skipped:0, peakVoices:0, prerender:false,
   inputs: { danger: 0, speed: 0, water: 0, intensity: 0 }, auto: { danger: 0, speed: 0, water: 0, intensity: 0 }, manual: { danger: 0, speed: 0, water: 0, intensity: 0 }, duck: 1, filter: 18000, lastPoll: 0, played: 0, dropped: 0, errors: 0, listeners: new Set(),
 };
 export const engineState = st;
@@ -588,6 +638,7 @@ function makeDeck(id, at, fade = .6, power = false) {
   const deck={id,tr,gain,stems,bank,step:0,next:at,bpm:tempoFor(tr),rate:1,offset:0,
     stopAt:Infinity,target:mix,alive:true};
   if(tr.score)deck.buses=channels(tr.score,gain,deck.bpm,bank,st.inputs);
+  prepareDeck(deck);
   rideGain(gain.gain,c.currentTime,at,1,fade,power);
   return deck;
 }
@@ -599,6 +650,7 @@ function retire(d, at, fade, power=false){
 function release(d){
   if(!d.alive)return;
   d.alive=false;
+  d.cache?.dispose();
   d.bank.cancel(S.ctx.currentTime);
   d.gain.disconnect();d.buses?.dispose();
   const index=st.decks.indexOf(d);
@@ -608,7 +660,7 @@ export function engineStats(){
   return {
     decks:st.decks.length, voices:st.decks.reduce((n,d)=>n+d.bank.size,0),peakVoices:st.peakVoices,
     played:st.played,dropped:st.dropped,skipped:st.skipped,errors:st.errors,
-    suspended:st.suspended,track:st.track
+    suspended:st.suspended,track:st.track,prerender:mainDeck()?.cache?.stats
   };
 }
 export function suppressScore(){
@@ -630,7 +682,7 @@ export function mainDeck() { for (let i = st.decks.length - 1; i >= 0; i--) if (
 function stemOn(d, L) { return (d.target[L] ?? 0) > 0.01 || d.stems[L].gain.value > 0.01; }
 function playStep(d, t) {
   if(d.tr.score){
-    renderScore(d.tr.score,d.buses,sequenceIndex(d.tr.score,d.step+d.offset),t,stepDur(d));
+    renderScore(d.tr.score,d.buses,sequenceIndex(d.tr.score,d.step+d.offset),t,stepDur(d),-Infinity,d.cache);
     return;
   }
   if (d.tr.song) { playSongStep(d, t); playAdaptive(d, t); return; }
@@ -716,9 +768,10 @@ function tick(){
   if(c.state==='suspended'||c.state==='interrupted'||(typeof document!=='undefined'&&document.hidden)){
     if(!st.suspended){
       st.suspended=true;
+      flushMusicEcho();
       for(const d of [...st.decks]){
         if(d.stopAt!==Infinity)release(d);
-        else d.bank.cancel(now);
+        else{d.bank.cancel(now);d.buses?.reset()}
       }
     }
     if(!st.playing)stopTimer();
@@ -797,6 +850,7 @@ export function play(){
 export function stop(fade=.8){
   st.wantPlay=false;st.playing=false;
   const sec=clamp(fade,0,12,.8);
+  if(!sec&&st.decks.length)flushMusicEcho();
   for(const d of [...st.decks]){
     if(!sec||st.suspended||!running())release(d);
     else retire(d,S.ctx.currentTime,sec);
@@ -861,8 +915,21 @@ export function setDuck(v, filter) { st.duck = Math.max(0, Math.min(1, v)); if (
 
 // ===================================================================================== Beat Clock lock
 // clock: { bpm, beatsAt(): number } (game-time beats). Decks follow it: start aligned, then a gentle tempo nudge (max 3 %).
-export function attachClock(clock) { st.clock = clock; st.clockBpm = clock ? clock.bpm : 0; for (const d of st.decks) d.bpm = tempoFor(d.tr); }
-export function clockBpmChanged() { st.clockBpm = st.clock ? st.clock.bpm : 0; for (const d of st.decks) d.bpm = tempoFor(d.tr); }
+function prepareDeck(deck){
+  if(!deck.tr.score)return;
+  if(st.prerender&&deck.cache?.bpm===deck.bpm)return;
+  deck.cache?.dispose();
+  deck.cache=st.prerender?stableLayers(deck.tr.score,deck.bpm,S.ctx.sampleRate,renderStamp):null;
+}
+export function attachClock(clock,prerender=false){
+  st.clock=clock;
+  st.prerender=!!clock&&prerender===true;
+  clockBpmChanged();
+}
+export function clockBpmChanged(){
+  st.clockBpm=st.clock?st.clock.bpm:0;
+  for(const d of st.decks){d.bpm=tempoFor(d.tr);d.buses?.tempo(d.bpm);prepareDeck(d)}
+}
 function deckClockRatio(d) { return d.bpm / (st.clockBpm || d.bpm); } // deck beats per clock beat
 function alignToClock(d, at) {
   if (!st.clock || !S.ctx) return;
