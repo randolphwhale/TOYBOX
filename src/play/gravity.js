@@ -376,9 +376,10 @@ export class Gravity{
    if(e.body){e.body.grounded=false;e.body.groundCollider=null}
    if(e===this.w.player){
     e._apiMoved=true;e.ledge.col=null;e.climb=null;
-    // Let this step's water query decide whether we left the fluid.
-    // A gravity seam alone must not restart a stroke or slow a dash.
-    if(!e.dead&&!e.mounted&&e.state!=='swim')e.setState('fall');
+    // The stroke, wire and pendulum each own their exit checks. A seam
+    // by itself shouldn't drop a rider or trigger a second attachment.
+    const attached=e.state==='spark'&&e.suit?.data?.wire||e.state==='swing'&&e.suit?.data?.anchor;
+    if(!e.dead&&!e.mounted&&e.state!=='swim'&&!attached)e.setState('fall');
    }
   }
   if(!f||!planet&&q.angleTo(id)<1e-8&&(+props(f).strength||1)===1){e.gravityFrame=null;return}
@@ -789,7 +790,17 @@ export class Gravity{
     const {e,sample}=this.arrival;this.arrival=null;
     this.arrive(e,sample);
    }
+   if(this.pendingPickups){
+    const items=this.pendingPickups;this.pendingPickups=null;
+    for(const item of items)if(item.alive!==false&&!item.inactive&&!item.collected)item.collect(ctx);
+   }
   }
+ }
+ // A tongue or vine can reach an item whose transform and reward code
+ // still live in the scene. Finish the action before this substep ends.
+ collectPickup(item){
+  if(this.inFrame&&!this.localVectors.has(item.pos))(this.pendingPickups??=new Set()).add(item);
+  else item.collect(this.w.ctx);
  }
  // Aim in the current simulation frame, even when the receiver stands
  // on another face or is still in world coordinates.

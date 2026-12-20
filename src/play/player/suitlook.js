@@ -148,7 +148,7 @@ const LOOKS = {
     scarf: false,
     hat(B, g, L) { B.hemi(0.39, L.hat, g, 0, 0.02, 0, 1, 0.75, 1); for (const sx of [-1, 1]) { B.box(0.06, 0.3, 0.1, 0xc8d0da, g, sx * 0.12, 0.3, 0); } const z = fin(B, 0xffe14d, g, 0.14, 0.3, 0, 0.28, 0.32, 0, true); z.rotation.z = 0.3; },
     back(B, g, L) { const c = coil(B, 0x2a2a3a, g, 0, -0.4, -0.04, 0.08, 6, 0.06, 0.02); c.rotation.x = 1.4; B.box(0.16, 0.12, 0.1, 0xffe14d, g, 0, 0, 0); },
-    extras(B, m) { const ball = B.mesh(new THREE.IcosahedronGeometry(0.45, 1), B.glow(0x9ff3ff), m.root, 0, 0.8, 0); ball.visible = false; ball.castShadow = false; return { update(dt, p) { const on = p.state === 'spark'; ball.visible = on; m.bodyG.visible = !on && m.bodyG.visible !== false ? true : !on; if (on) { ball.rotation.x += dt * 20; ball.rotation.y += dt * 13; ball.scale.setScalar(0.85 + Math.sin(m.time * 50) * 0.15); } } }; },
+    extras(B, m) { const ball = B.mesh(new THREE.IcosahedronGeometry(0.45, 1), B.glow(0x9ff3ff), m.root, 0, 0.8, 0); ball.visible = false; ball.castShadow = false; return { update(dt, p) { const on = p.state === 'spark'; ball.visible = on; m.bodyG.visible = !on && m.bodyG.visible !== false ? true : !on; if (on) { ball.position.y = (p.height * .45 - (m.visOffY || 0)) / (m.root.scale.y || 1); ball.rotation.x += dt * 20; ball.rotation.y += dt * 13; ball.scale.setScalar(0.85 + Math.sin(m.time * 50) * 0.15); } } }; },
   },
   lodestone: {
     colors: { shirt: 0xd8423c, shorts: 0x3c6ad8, hat: 0xd8423c, hatDark: 0x8a1a1a, pom: 0xc8d0da, scarf: 0x3c6ad8, mitten: 0xc8d0da, boot: 0x3c3c48, badge: 0xc8d0da },
@@ -305,15 +305,22 @@ export function suitFxStep(m, p, dt) {
   const swingA = p.state === 'swing' ? p.suit?.data?.anchor : null;
   if (swingA) m._lashTo(swingA, 0x4caf50, 0.05);
   if (L && L.t > 0) {
-    L.t -= dt;
+    // A live swing refreshes the vine every frame. Never keep a free
+    // animation timer that can draw to a removed hook after release.
+    L.t = swingA ? 0 : L.t - dt;
     const par = m.root.parent; if (par && L.mesh.parent !== par) par.add(L.mesh);
     const tongue = p.suit?.id === 'gecko' && L.mesh.material.color.getHex() === 0xff6f91;
     const u = clamp(1 - L.t / L.dur, 0, 1);
-    const reach = tongue ? (u < 0.35 ? 1 - (1 - u / 0.35) ** 2 : u < 0.47 ? 1 : 1 - ((u - 0.47) / 0.53) ** 1.35)
+    const reach = swingA ? 1 : tongue ? (u < 0.35 ? 1 - (1 - u / 0.35) ** 2 : u < 0.47 ? 1 : 1 - ((u - 0.47) / 0.53) ** 1.35)
       : Math.min(1, (L.dur - L.t) / Math.max(0.01, Math.min(0.08, L.dur)) + 0.01);
     if (tongue) m.mouth.scale.y = 0.4 + reach;
     m.root.updateMatrixWorld(true);
     (tongue ? m.mouth : m.mittens[1]).getWorldPosition(_v);
+    // Gravity poses the avatar root after this animation step. Only
+    // the hand follows that turn and any visible lane interpolation.
+    const frame = p.ctx?.worldRef?.gravity?.inFrame;
+    if (frame) _v.applyQuaternion(frame.q);
+    if (p._laneOffset) _v.add(p._laneOffset);
     _w.subVectors(L.tip, _v); const len = _w.length();
     L.mesh.visible = len > 0.05; L.mesh.position.copy(_v).addScaledVector(_w, 0.5 * reach);
     const width = tongue ? 1.5 - reach * 0.4 : 1;
@@ -327,8 +334,8 @@ export function suitFxStep(m, p, dt) {
     }
     if (L.pad) { L.pad.visible = tongue; L.pad.scale.y = 1 / L.mesh.scale.y; }
     L.mesh.quaternion.setFromUnitVectors(_up, _w.normalize());
-    if (L.t <= 0) L.mesh.visible = false;
-  }
+    if (L.t <= 0 && !swingA) L.mesh.visible = false;
+  } else if (L) L.mesh.visible = false;
   // burrow mound
   if (m._mound) {
     const on = p.state === 'burrow'; m._mound.visible = on; m.bodyG.visible = !on && !(p.state === 'spark') && !(p.state === 'curl' && p.suit?.id === 'pillbug');
