@@ -61,6 +61,73 @@ function busBed(kit){
   panel(1.381,.085,.122,C.steel,0,.192,1.127,.034);
   return mergeByMaterial(g);
 }
+function manhole(kit){
+  const g=kit.group(),lid=kit.group();lid.name='animManhole';g.add(lid);
+  g.add(kit.cyl(.696,.699,.018,C.hazard,32));
+  for(let j=0;j<12;j++){
+    const a=j*Math.PI/6;
+    g.add(at(kit.box(.123,.003,.074,C.ink),.646*Math.sin(a),.017,.646*Math.cos(a),0,a));
+  }
+  lid.add(at(kit.cyl(.594,.605,.021,C.ink,24),0,.009,0));
+  lid.add(at(kit.cyl(.532,.545,.008,C.steelDark,24),0,.028,0));
+  for(let i=-2;i<=2;i++){
+    lid.add(at(kit.box(.931-.074*i*i,.005,.053,C.ink),0,.034,i*.158));
+  }
+  for(const a of [-1,1])lid.add(at(kit.box(.038,.005,.741,C.steel),a*.175,.0343,0));
+  mergeByMaterial(lid);return mergeByMaterial(g);
+}
+
+function modelCity(kit){
+  const g=kit.group();
+  g.add(at(kit.roundedBox(1.6,.082,1.1,.031,C.trunk),0,.72,0));
+  for(const x of [-.72,.72])for(const z of [-.47,.47]){
+    g.add(at(kit.box(.082,.724,.082,C.trunk),x,0,z));
+    g.add(at(kit.box(.112,.074,.112,C.steelDark),x,0,z));
+  }
+  g.add(at(kit.box(1.488,.022,.996,C.grass),0,.802,0));
+  for(const side of [-1,1]){
+    g.add(at(kit.box(1.479,.005,.092,C.asphalt),0,.823,side*.163));
+    g.add(at(kit.box(.13,.004,.989,C.asphalt),side*.248,.823,0));
+    for(let i=-5;i<=5;i++)g.add(at(kit.box(.069,.003,.009,C.cream),.133*i,.828,side*.163));
+  }
+  const cols=[C.pink,C.mint,C.sky,C.lemon,C.lilac];
+  for(let i=0;i<9;i++){
+    const tower=kit.group();tower.name='animTown';
+    const x=(i%3-1)*.476,z=((i/3|0)-1)*.314;
+    tower.position.set(x,.825,z);
+    const h=.092+(i*7%5)*.032;
+    tower.add(kit.box(.228,h,.177,cols[i%5]));
+    tower.add(at(kit.box(.194,.023,.142,C.steelDark),0,h,0));
+    if(i%2)tower.add(at(kit.box(.103,.019,.056,C.cream),.026,h+.023,0));
+    for(let j=0;j<2;j++)tower.add(at(kit.box(.15,.019,.179,C.cream),0,h-.051*j-.028,0));
+    mergeByMaterial(tower);g.add(tower);
+  }
+  return mergeByMaterial(g);
+}
+
+function kaiju(kit){
+  const g=kit.group();
+  const shape=(x,y,z,w,h,d,c)=>{
+    const a=ball(kit,.5,c,undefined,10);
+    a.scale.set(w,h,d);g.add(at(a,x,y,z));return a;
+  };
+  shape(0,.185,0,.54,.37,.532,C.green);
+  shape(0,.288,.066,.416,.14,.431,C.belly);
+  shape(0,.445,-.172,.482,.482,.211,C.green);
+  shape(0,.594,-.122,.384,.305,.265,C.green);
+  shape(0,.56,-.006,.239,.091,.139,C.belly);
+  for(const side of [-1,1]){
+    shape(side*.225,.283,.03,.14,.236,.202,C.greenDark).rotation.x=-.545;
+    shape(side*.159,.066,.178,.166,.123,.166,C.greenDark);
+    shape(side*.076,.636,-.009,.086,.094,.036,C.cream);
+    shape(side*.076,.639,.009,.04,.054,.028,C.ink);
+    shape(side*.037,.571,.056,.018,.013,.011,C.ink);
+    g.add(at(coneC(kit,.043,.103,C.purple,6),side*.139,.691,-.144,0,0,-side*.393));
+    for(let j=-1;j<=1;j++)shape(side*.159+.047*j,.067,.247,.029,.026,.045,C.cream);
+  }
+  g.add(at(coneC(kit,.064,.116,C.purple,6),0,.734,-.182,-.157));
+  return mergeByMaterial(g);
+}
 export const FURNITURE = [
   F({ id: 'stomp_bus_bed', label: 'Bus Bed', size: [1.6, 1.3, 2.4], layer: 'floor', verb: 'sleep', price: 2200, desc: 'Sleep on the quilted top deck of this double-decker city bus.',
     build:busBed }),
@@ -86,15 +153,12 @@ export const FURNITURE = [
         train.add(at(kit.box(.219,.038,.136,C.glass),x,1.054,0));
       }
       return g; } }),
-  F({ id: 'stomp_manhole_rug', label: 'Manhole Trapdoor Rug', size: [1.4, 0.04, 1.4], layer: 'rug', verb: 'bounce', price: 1200, desc: 'A round rug printed like a manhole cover. Step on it: the "lid" pops you up like a springboard',
-    build: (kit) => { const g = kit.group(); g.add(cylC(kit, 0.7, 0.7, 0.03, C.steelDark, 26)); for (let i = 0; i < 4; i++) g.add(at(kit.box(1.1, 0.01, 0.06, C.ink), 0, 0.02, -0.33 + i * 0.22)); g.add(at(cylC(kit, 0.72, 0.72, 0.02, C.hazard, 26), 0, -0.005, 0)); return g; } }),
-  F({ id: 'stomp_city_model_table', label: 'City Model Table', size: [1.6, 1.1, 1.1], layer: 'floor', verb: 'toy', price: 2600, desc: 'An architect\'s table with a whole tiny Big Stomp Boulevard on it. Stomp the little towers: they pop back up',
-    build: (kit) => { const g = kit.group(); g.add(at(kit.box(1.6, 0.08, 1.1, C.trunk), 0, 0.72, 0)); for (const x of [-0.72, 0.72]) for (const z of [-0.47, 0.47]) g.add(at(kit.box(0.08, 0.72, 0.08, C.trunk), x, 0, z));
-      g.add(at(kit.box(1.4, 0.02, 0.9, C.grass), 0, 0.8, 0)); const cols = [C.pink, C.mint, C.sky, C.lemon, C.lilac];
-      for (let i = 0; i < 9; i++) { const h = 0.08 + ((i * 7) % 5) * 0.05; g.add(at(kit.box(0.16, h, 0.16, cols[i % 5]), -0.5 + (i % 3) * 0.5 + (i > 5 ? 0.1 : 0), 0.82, -0.3 + Math.floor(i / 3) * 0.3)); } g.add(at(kit.box(1.4, 0.005, 0.08, C.asphalt), 0, 0.825, 0)); return g; } }),
+  F({ id: 'stomp_manhole_rug', label: 'Manhole Trapdoor Rug', size: [1.4, 0.04, 1.4], layer: 'rug', verb: 'bounce', price: 1200, desc: 'A striped springboard. Use the lid to launch, or set it to pop on step or landing.',
+    build:manhole }),
+  F({ id: 'stomp_city_model_table', label: 'City Model Table', size: [1.6, 1.1, 1.1], layer: 'floor', verb: 'toy', price: 2600, desc: 'An architect\'s table with a whole tiny Big Stomp Boulevard on it. Land on the towers to send a ripple down the streets.',
+    build:modelCity }),
   F({ id: 'stomp_kaiju_plush', label: 'Kaiju Plush', size: [0.6, 0.8, 0.6], layer: 'floor', verb: 'sit', price: 700, desc: 'A squishy green kaiju beanbag with felt spikes. Flop into it',
-    build: (kit) => { const g = kit.group(); g.add(at(kit.blob(0.32, C.green, undefined, 1, 0.9, 1), 0, 0, 0)); g.add(at(kit.blob(0.2, C.belly, undefined, 1, 1, 0.5), 0, 0.06, 0.2)); g.add(at(ball(kit, 0.17, C.green), 0, 0.62, 0.12));
-      for (let i = 0; i < 4; i++) g.add(at(coneC(kit, 0.06, 0.15, C.purple, 5), 0, 0.52 - i * 0.1, -0.2 - i * 0.04, -0.6)); const e = kit.eyes ? kit.eyes(0.04, 0.06) : null; if (e) { e.position.set(0, 0.66, 0.27); g.add(e); } return g; } }),
+    build:kaiju }),
 ].filter(Boolean);
 
 // ------------------------------------------------------------------ one more fish and bug for the home kit

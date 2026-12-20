@@ -264,16 +264,18 @@ export function swings(C){
   }
   for(const mid of vine?[0]:[-.54,.54]){
     const w=vine?.831:.61;
-    C.box(w,.091,.344,S.wood,mid,.504,0);
-    C.sharp(w-.079,.018,.293,S.fab2,mid,.593,0);
+    const seat=C.named(mid<0?'animSwingL':vine?'animSwing':'animSwingR');
+    seat.position.set(mid,y,0);
+    C.box(w,.091,.344,S.wood,0,.504-y,0,0,seat);
+    C.sharp(w-.079,.018,.293,S.fab2,0,.593-y,0,0,seat);
     for(const a of pair){
-      const x=mid+a*(w/2-.043);
-      C.cyl(.018,.018,y-.532,vine?0x618330:0x876247,x,.54,0,6);
-      C.sph(.044,S.metal,x,.55,0);
+      const x=a*(w/2-.043);
+      C.cyl(.018,.018,y-.532,vine?0x618330:0x876247,x,.54-y,0,6,seat);
+      C.sph(.044,S.metal,x,.55-y,0,seat);
       if(vine){
         for(let i=0;i<7;i++){
           const b=i%2?1:-1;
-          shell(C,.172,.082,.068,i%3?0x90be55:0x469750,x+b*.067,.836+i*.265,0).rotation.z=.489*b;
+          shell(C,.172,.082,.068,i%3?0x90be55:0x469750,x+b*.067,.836+i*.265-y,0,seat).rotation.z=.489*b;
         }
       }
     }

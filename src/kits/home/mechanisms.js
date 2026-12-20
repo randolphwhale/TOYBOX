@@ -1,5 +1,6 @@
 // A stored room can appear in several places. They share the same record.
 // Check all of their openings before changing any collider or the save.
+import {springPad,modelTown} from './springs.js';
 import {prepareRecord} from './storage.js';
 import {towers} from './models/mechanisms.js';
 
@@ -157,6 +158,8 @@ function city(H,c,ent){
 
 export function mechanism(H,D,c,ent){
   const id=c.f.id;
+  if(c.f.verb==='bounce')return c.spring=springPad(H,c,ent);
+  if(id==='stomp_city_model_table')return c.city=modelTown(H,c,ent);
   if(id==='tinytown_playmat')return c.city=city(H,c,ent);
   if(id==='studio_foldbed'||id==='ember_secretcase')return c.hinge=hinges(H,D,c,ent,id==='studio_foldbed');
   return null;

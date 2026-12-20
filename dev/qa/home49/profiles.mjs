@@ -126,7 +126,7 @@ for(const set of sets){
         const t=j/24;
         clock.hour=j+t;
         player.pos.x=5*Math.sin(2*Math.PI*t);
-        animate?.({t:t*6,spin:f.verb==='petcare'?1.4*t:4-t,pulse:.38*(1-t),openT:t,music:true,fold:j/23,fall:Array(5).fill(j/23),bookPull:j===0?1:0},Math.PI/36);
+        animate?.({t:t*6,spin:f.verb==='petcare'?1.4*t:4-t,pulse:.38*(1-t),openT:t,music:true,fold:j/23,fall:Array(5).fill(j/23),bookPull:j===0?1:0,launchAt:0,left:j%2===0,wave:{x:.47,z:0,at:0}},Math.PI/36);
         for(const a of moving)if(a.name.startsWith('animKey:'))a.rotation.x=.105*Math.abs(Math.sin(2*Math.PI*t));
         world.setFromObject(g,true);
         if(world.min.x< -w/2-epsilon||world.max.x>w/2+epsilon||

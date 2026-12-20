@@ -19,7 +19,7 @@ export function attachComfort(H,D,{itemKey,daily}){
     for(const {ent:e} of z?.live||[]){
       if(!e.alive||e.inactive)continue;
       const f=e.c?.f;if(!f)continue;
-      if(['sit','sleep','nap'].includes(f.verb))traits.add('Seating');
+      if(['sit','sleep','nap'].includes(f.verb)||f.id==='clover_springsofa')traits.add('Seating');
       if(f.top>0&&f.size[1]<1.2&&f.verb!=='sit')traits.add('Table');
       if(f.verb==='light'&&e.c.on)traits.add('Warm light');
       if(f.verb==='music')traits.add('Music');
@@ -38,9 +38,9 @@ export function attachComfort(H,D,{itemKey,daily}){
     const lateral=Math.max(0,w*.5-p.radius-.12);
     // Sit on the nearer cushion rather than sliding to the midpoint.
     const at=clamp((p.pos.x-e.pos.x)*co-(p.pos.z-e.pos.z)*si,-lateral,lateral);
-    const height=({chair:.52,sofa:.53,armchair:.53,stool:size[1],bench:size[1],gardenbench:.48,
+    const height=({chair:.52,sofa:.53,springsofa:.53,armchair:.53,stool:size[1],bench:size[1],gardenbench:.48,
       picnic:.04,beanbag:size[1]*.72})[f.builder]??(f.form==='bench'?.5:f.form==='round'?.59:size[1]*.5);
-    const top=Math.min(height*(e.scale?.y||1),h);
+    const top=Math.min((f.id==='stomp_kaiju_plush'?.359:height)*(e.scale?.y||1),h);
     const point=e.pos.clone();
     point.x+=co*at+si*.035;point.z+=co*.035-si*at;point.y+=top+.01;
     return point;

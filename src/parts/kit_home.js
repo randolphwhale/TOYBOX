@@ -26,6 +26,7 @@ import { COLLECTIONS, collectionFurniture } from './home_collections.js';
 export { COLLECTIONS };
 import { roomFaces, roomColliders } from './homePlan.js';
 import { architectureDefs } from './home_architecture.js';
+import {padHeight,padRadius} from './homePlay.js';
 import { customFurniture } from './homeFinish.js';
 import * as THREE from 'three';
 import { defineWeapon } from '../systems/api.js';
@@ -429,6 +430,14 @@ function furnCols(f,part) {
   if(mode==='full box')return [box(...f.size)];
   if(mode==='top only')return [box(f.size[0],.08,f.size[2],[0,(f.top||f.size[1])-.08,0],{oneWay:true})];
   const [w, h, d] = f.size;
+  if(f.id==='stomp_city_model_table')return [box(1.56,.824,1.065)];
+  if(f.verb==='bounce'&&part?.props?.springMode==='on landing'){
+    const h=padHeight(f),y=h-.055;
+    if(f.id==='canopy_vineswing')return [box(.832,.055,.351,[0,y,0],{oneWay:true})];
+    if(f.id==='base_swing_set')return [-1,1].map(side=>box(.61,.055,.351,[side*.54,y,0],{oneWay:true}));
+    if(f.id==='clover_springsofa')return [box(1.91,.055,.83,[0,y,0],{oneWay:true})];
+    if(h>.06)return [cyl(padRadius(f),.055,[0,y,0],{oneWay:true})];
+  }
   if(f.id==='stomp_bus_bed')return [box(1.466,1.205,2.274),box(1.25,.065,.453,[0,1.205,-.785])];
   if(f.id==='gloom_coffin_bed'){
     return [box(.969,.439,1.038,[0,0,-.589]),box(.721,.44,1.226,[0,0,.495]),
@@ -465,6 +474,14 @@ const furnitureFields=f=>({
     variant:f.builder==='collection'?
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright;3=Fair'),0,'Makers can place a Fair piece directly. Award the finish in Rules to unlock it on other pieces.'):
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright'),0,'Three colourways per piece'),
+    ...(f.verb==='bounce'?{
+      springMode:S('Trigger',['on use','on step','on landing'],'on use','Use always works. Step fires once per visit. Landing springs on each new touchdown.'),
+      springPower:N('Launch speed',f.id==='bunk9_gravpad'?24:18,3,32,.5,'Upward launch speed in metres per second. Holding jump adds lift.'),
+      springOutput:{type:'channel',label:'On launch',tip:'Pulse whenever the player launches from this piece.',default:''}
+    }:{}),
+    ...(f.id==='stomp_city_model_table'?{
+      targetSignal:{type:'channel',label:'On stomp',tip:'Pulse on a landing or manual stomp.',default:''}
+    }:{}),
     ...(f.id==='studio_foldbed'||f.id==='ember_secretcase'?{
       homeOpen:BO(f.id==='studio_foldbed'?'Start folded away':'Start open',false,'Automatic collision frees the opening when the hinges have parked. Full box stays solid.'),
       homeOutput:{type:'channel',label:'Folded state',tip:'Switch on when fully folded away and off when closed. Reserve this output for the moving piece.',default:''},
