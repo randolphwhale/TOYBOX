@@ -77,7 +77,8 @@ function spidersLegs(kit,g,color){
       limb.position.copy(a);leg.add(limb);
     }
     segment(new THREE.Vector3(),knee,.09,.105);segment(knee,foot,.095,.022);
-    leg.add(at(kit.sphere(.125,color),knee.x,knee.y-.125,knee.z));
+    leg.add(at(kit.sphere(.125,kit.mat(GL.gold,{emissive:GL.gold,emissiveIntensity:.236})),
+      knee.x,knee.y-.125,knee.z));
     g.add(leg);legs.push({leg,side,i});
   }
   return ({step,speed,wind,t,open,strike})=>{
@@ -103,20 +104,26 @@ function spiderling(kit,role){
 }
 function cobwebbMesh(part,kit,silk=GL.deep){
   const F=gk(kit),g=kit.group();
-  g.add(at(kit.blob(1.2,F.m(silk),undefined,1,.8,1.3),0,1.4));
+  const velvet=F.m(silk,{emissive:GL.plum,emissiveIntensity:.16});
+  g.add(at(kit.blob(1.2,velvet,undefined,1,.8,1.3),0,1.4));
   g.add(at(kit.blob(.7,F.m(GL.plum),undefined,1,.9,1),0,2.2,1.1));
-  const gait=spidersLegs(kit,g,F.m(silk));
-  const eyes=F.eyes('glow');eyes.scale.setScalar(1.1);eyes.position.set(0,2.5,1.7);g.add(eyes);
+  const gait=spidersLegs(kit,g,velvet);
+  const eyes=F.eyes('glow');eyes.scale.setScalar(1.374);eyes.position.set(0,2.843,1.781);g.add(eyes);
   for(const sx of [-1,1])g.add(at(kit.sphere(.12,emis(F,GL.red,1)),sx*.45,2.75,1.55));
   const hat=at(kit.group(),.12,3.28,.95);g.add(hat);
   hat.add(kit.cone(.35,.7,F.m(GL.violet),10));hat.add(kit.cyl(.5,.5,.06,F.m(GL.violet),14));
   hat.add(at(kit.cyl(.32,.34,.095,F.m(GL.gold),12),0,.08));
-  const lace=at(kit.torus(.64,.062,kit.mat(0xeee8ff)),0,2.32,.42);
+  for(const side of [-1,1]){
+    const fang=at(kit.cone(.083,.223,emis(F,GL.bone,.375),6),side*.143,2.596,1.672,Math.PI);
+    g.add(fang);
+  }
+  const lace=at(kit.torus(.694,.062,kit.mat(0xeee8ff)),0,2.297,1.03);
+  lace.geometry.translate(0,-.756,0);
   lace.rotation.x=Math.PI/2;g.add(lace);
   g.userData.poseBoss=p=>{
     gait(p);
     hat.rotation.z=-.28-.14*p.strike+.09*Math.cos(p.step)*p.speed;
-    eyes.scale.y=1.1-.45*p.wind+.22*p.strike;
+    eyes.scale.y=1.374-.45*p.wind+.22*p.strike;
   };
   return g;
 }

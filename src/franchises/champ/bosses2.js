@@ -19,12 +19,21 @@ function mascotMesh(part,kit,jersey=C.purple) {
   const num = kit.roundedBox(0.5, 0.5, 0.06, 0.05, C.chalk); g.add(at(num, 0, 1.52, 1.035)); g.add(at(kit.box(0.1, 0.36, 0.07, C.navy), 0, 1.59, 1.09)); // "1"
   const head = kit.group(); head.position.y = 2.6; g.add(head);
   head.add(at(kit.sphere(0.95, C.purple), 0, 0)); head.add(at(kit.blob(0.55, C.chalk, undefined, 1.2, 0.8, 0.7), 0, 0.15, 0.6));
-  const e = f.eyes('angry'); e.scale.setScalar(1.1); e.position.set(0, 0.55, 0.78); head.add(e);
-  for (const sx of [-1, 1]) { head.add(at(kit.cone(0.3, 0.8, C.purple, 8), sx * 0.6, 0.65, 0, 0, 0, -sx * 0.5)); head.add(at(kit.cone(0.15, 0.4, C.pink, 8), sx * 0.62, 0.75, 0.08, 0, 0, -sx * 0.5)); } // ears
-  head.add(at(kit.cyl(0.98, 0.98, 0.18, C.gold, 20), 0, 0.42)); // sweatband
-  head.add(at(kit.blob(0.2, C.chalk, undefined, 1.4, 0.6, 1), 0, 0.21, 0.95)); // grin
-  // racket arm (right) + ball hand (left)
-  g.add(at(kit.cyl(0.18, 0.2, 1.0, C.purple, 8), 1.15, 1.0, 0, 0, 0, -0.5));
+  const e=f.eyes('angry');e.scale.setScalar(1.38);e.position.set(0,1.052,.906);head.add(e);
+  for(const side of [-1,1]){
+    head.add(at(kit.cone(.297,.68,C.purple,8),side*.556,1.476,0,0,0,-side*.47));
+    head.add(at(kit.cone(.174,.455,C.pink,6),side*.56,1.514,.126,0,0,-side*.47));
+  }
+  head.add(at(kit.cyl(.84,.915,.181,C.gold,20),0,1.315));
+  head.add(at(kit.blob(.155,C.navy,undefined,1.22,.87,.84),0,.666,.99));
+  head.add(at(kit.blob(.207,C.navy,undefined,1.37,.596,.38),0,.33,.955));
+  head.add(at(kit.blob(.157,C.chalk,undefined,1.37,.44,.38),0,.437,.994));
+  for(const side of [-1,1]){
+    g.add(at(kit.cyl(.225,.193,.858,jersey,10),side*1.265,1.276,.075,0,0,side*.556));
+    g.add(at(kit.sphere(.213,C.purple),side*1.265,1.063,.075));
+    g.add(at(kit.cyl(.184,.204,.606,C.purple,10),side*1.265,1.276,.075,.203,0,-side*.54));
+    g.add(at(kit.sphere(.213,C.chalk),side*1.566,1.59,.206));
+  }
   const r = kit.group(); at(r, 1.57, 1.78, 0.2, 0, 0, -0.35); g.add(r);
   r.add(at(kit.cyl(0.07, 0.07, 0.8, C.black, 8), 0, 0)); r.add(at(kit.torus(0.48, 0.06, C.track), 0, 0.8));
   for(let i=-3;i<=3;i++){
@@ -32,8 +41,7 @@ function mascotMesh(part,kit,jersey=C.purple) {
     r.add(at(kit.box(.018,span*2,.018,C.net),d,1.34-span,0));
     r.add(at(kit.box(span*2,.018,.018,C.net),0,1.33+d,.008));
   }
-  g.add(at(kit.cyl(0.18, 0.2, 1.0, C.purple, 8), -1.15, 1.0, 0, 0, 0, 0.5));
-  const b = ballMesh(kit, 'tennis', 0.3); b.position.set(-1.55, 1.65, 0.2); g.add(b);
+  const b = ballMesh(kit, 'tennis', 0.3); b.position.set(-1.55, 1.91, 0.2); g.add(b);
   g.userData.poseBoss=({t,step,speed,wind,strike,open,id})=>{
     const toss=id==='homing_orb'?wind:0;
     const forehand=id==='bullet_fan'||id==='homing_orb';
@@ -42,7 +50,7 @@ function mascotMesh(part,kit,jersey=C.purple) {
     head.rotation.x=.17*wind+.28*open;
     r.rotation.x=-.95*wind+1.05*serve+.08*Math.sin(step)*speed;
     r.rotation.z=-.35+.5*wind+1.25*serve-.85*open;
-    b.position.set(-1.55*(1-toss),1.65+.51*toss+1.25*Math.sin(toss*Math.PI),.2+1.44*toss);
+    b.position.set(-1.55*(1-toss),1.91+.51*toss+1.25*Math.sin(toss*Math.PI),.2+1.44*toss);
     b.visible=serve<.04;
     g.scale.y=1+.014*Math.sin(t*5)-.08*wind+.065*strike-.08*open;
   };
@@ -51,14 +59,23 @@ function mascotMesh(part,kit,jersey=C.purple) {
 
 function riposteMesh(part,kit,jersey=C.chalk) {
   const g = kit.group();
-  const body = jock(kit, 4.6, jersey, C.red, { shorts: C.chalk, shoe: C.black, eyes: 'angry' }); g.add(body);
-  // fencing mask over the head: a mesh grille + bib
-  const mask = kit.group(); mask.position.set(0, 4.6 * 0.74, 0); g.add(mask);
-  mask.add(at(kit.sphere(0.66, C.black), 0, 0.05, 0.08)); mask.add(at(kit.box(0.9, 0.5, 0.1, C.chalk), 0, -0.55, 0.3));
-  for (let i = -2; i <= 2; i++) mask.add(at(kit.box(0.03, 0.9, 0.03, C.silver), i * 0.18, -0.25, 0.68));
-  for (let j = 0; j < 4; j++) mask.add(at(kit.box(0.8, 0.03, 0.03, C.silver), 0, -0.6 + j * 0.25, 0.7));
+  const body = jock(kit, 4.6, jersey, C.red, {shorts:C.chalk,shoe:C.black,skin:C.chalk}); g.add(body);
+  // A moving mesh guard covers the entire head. The grille, illuminated
+  // eye slits and bib share the same point of rotation at the jaw.
+  body.getObjectByName('head').visible=false;
+  const mask=at(kit.group(),0,4.6*.74+.583,.008);body.add(mask);
+  mask.add(at(kit.blob(.678,C.navy,undefined,1,1,.849),0,-.655));
+  mask.add(at(kit.roundedBox(1.14,.976,.203,.091,C.black),0,-.465,.5));
+  mask.add(at(kit.cyl(.53,.637,.429,C.silver,12),0,-.895));
+  for(const side of [-1,1]){
+    const slit=kit.box(.299,.108,.031,0x49d8ff,{emissive:0x36d9ff,emissiveIntensity:1.3});
+    mask.add(at(slit,side*.237,.013,.616,0,0,side*.245));
+  }
+  for(let i=-3;i<=3;i++)mask.add(at(kit.box(.023,.953,.026,C.silver),i*.156,-.46,.642));
+  for(let j=0;j<6;j++)mask.add(at(kit.box(1.071,.024,.029,C.silver),0,-.421+j*.172,.645));
   // en garde: sabre forward on the right, left hand high behind
   const hand=body.getObjectByName('armR'),free=body.getObjectByName('armL');
+  for(const arm of [hand,free])arm.add(at(kit.sphere(.298,jersey),0,-.298));
   hand.rotation.set(-1.05,0,0);free.rotation.set(1.05,0,-.8);
   const blade=kit.group();
   blade.position.y=-4.6*.3;blade.rotation.x=1.31-hand.rotation.x;
@@ -68,7 +85,7 @@ function riposteMesh(part,kit,jersey=C.chalk) {
   // piste lights on the belt: red/green scoring lamps
   const lamps=[C.red,C.lime].map((color,i)=>{
     const lamp=at(kit.sphere(.15,color,{emissive:color,emissiveIntensity:1}),i?.37:-.37,1.95,.59);
-    g.add(lamp);return lamp;
+    body.add(lamp);return lamp;
   });
   // The short strip stays close to the feet on convex surfaces.
   g.add(at(kit.box(2.6,.06,3.8,C.silver),0,0,0));
