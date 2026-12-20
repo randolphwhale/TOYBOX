@@ -1,0 +1,14 @@
+{"id":"frost_aurora_stag","shape":"moon","name":"contrast and recovery","hits":[],"issues":[],"boss":[58,0.1257,0.45],"enemy":[27,0.85,0.85]}
+{"id":"frost_aurora_stag","shape":"column","name":"contrast and recovery","hits":[],"issues":[],"boss":[58,0.1257,0.45],"enemy":[27,0.85,0.85]}
+{"id":"frost_cornice_king","shape":"moon","name":"contrast and recovery","hits":[],"issues":[],"boss":[31,0.1257,0.45],"enemy":[27,0.85,0.85]}
+{"id":"frost_cornice_king","shape":"column","name":"contrast and recovery","hits":[],"issues":[],"boss":[31,0.1257,0.45],"enemy":[27,0.85,0.85]}
+{"id":"boss_core","shape":"moon","name":"contrast and recovery","hits":[],"issues":[],"boss":[30,0.1257,0.45],"enemy":[27,0.85,0.85]}
+{"id":"boss_core","shape":"column","name":"contrast and recovery","hits":[],"issues":[],"boss":[30,0.1257,0.45],"enemy":[27,0.85,0.85]}
+{"id":"gloom_madame_cobwebb","shape":"moon","name":"contrast and recovery","hits":[],"issues":[],"boss":[40,0.1257,0.45],"enemy":[27,0.85,0.85]}
+{"id":"gloom_madame_cobwebb","shape":"column","name":"contrast and recovery","hits":[],"issues":[],"boss":[40,0.1257,0.45],"enemy":[27,0.85,0.85]}
+{"id":"tide_drowned_dreadnought","shape":"moon","name":"contrast and recovery","hits":[],"issues":[],"boss":[122,0.1176,0.45],"enemy":[27,0.85,0.85]}
+{"id":"tide_drowned_dreadnought","shape":"column","name":"contrast and recovery","hits":[],"issues":[],"boss":[122,0.1176,0.45],"enemy":[27,0.85,0.85]}
+{"id":"frost_aurora_stag","shape":"moon","name":"stag stride and vulnerability","hits":[],"issues":[],"range":[-0.447,0.447]}
+{"id":"frost_cornice_king","shape":"moon","name":"exposed gem and eyes","hits":[],"issues":[],"gem":[0,2.468,0.578]}
+{"id":"frost_aurora_stag","shape":"column","name":"stag stride and vulnerability","hits":[],"issues":[],"range":[-0.447,0.447]}
+{"id":"frost_cornice_king","shape":"column","name":"exposed gem and eyes","hits":[],"issues":[],"gem":[0,2.468,0.578]}
