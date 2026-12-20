@@ -196,6 +196,48 @@ function openings(z,members){
   z.openings=entries;z.windows=windows;
 }
 
+// A camera on the far side of the street can sit just above a house with
+// its whole sight line crossing the roof. The normal character silhouette
+// then leaves very little of the street visible. Clip the eye-to-lens ray
+// against this room in its own frame and lift only the intersected faces.
+const faceMask={left:1,right:2,back:4,front:8,roof:16};
+const eye={},lens={};
+function exterior(z,v,p,cam,ctx){
+  if(!cam||!v.faces.size||ctx.camera?.rig?.limits?.seeThrough==='never'||
+     ctx.level?.ext?.camera?.seeThrough==='never')return 0;
+  const base=z.ent.pos,dist=.5*Math.hypot(z.W,z.D)+.95;
+  if(Math.min(cam.x,p.pos.x)>base.x+dist||Math.max(cam.x,p.pos.x)<base.x-dist||
+     Math.min(cam.z,p.pos.z)>base.z+dist||Math.max(cam.z,p.pos.z)<base.z-dist)return 0;
+  const y=p.pos.y+p.height*.59-base.y,cy=cam.y-base.y;
+  const a=z.toLocal(p.pos,eye),b=z.toLocal(cam,lens),dx=b.x-a.x,dz=b.z-a.z;
+  if(Math.abs(dx)+Math.abs(dz)<.06)return 0;
+  const pad=v.peek ? .54 : .39,rx=z.W*.5+pad,rz=z.D*.5+pad;
+  let lo=0,hi=1;
+  if(Math.abs(dx)<1e-6){if(Math.abs(a.x)>rx)return 0;}
+  else{
+    const start=(-rx-a.x)/dx,end=(rx-a.x)/dx;
+    lo=Math.max(lo,Math.min(start,end));hi=Math.min(hi,Math.max(start,end));
+  }
+  if(Math.abs(dz)<1e-6){if(Math.abs(a.z)>rz)return 0;}
+  else{
+    const start=(-rz-a.z)/dz,end=(rz-a.z)/dz;
+    lo=Math.max(lo,Math.min(start,end));hi=Math.min(hi,Math.max(start,end));
+  }
+  if(lo>=hi)return 0;
+  const near=y+(cy-y)*lo,far=y+(cy-y)*hi;
+  if(Math.max(near,far)<z.floorY||Math.min(near,far)>z.floorY+z.H+1.66)return 0;
+  if(v.members.some(e=>e.isCamBlocker||e.camSolid||e.def?.camSolid||props(e).$camSolid))return 0;
+  // A corner can cover the player on both sides. Keep the switch stable
+  // for glancing angles and reveal both ends if looking through the room.
+  const x1=a.x+dx*lo,x2=a.x+dx*hi,d1=a.z+dz*lo,d2=a.z+dz*hi;
+  let mask=faceMask.roof;
+  if(Math.min(x1,x2)<-rx+.56)mask|=faceMask.left;
+  if(Math.max(x1,x2)> rx-.56)mask|=faceMask.right;
+  if(Math.min(d1,d2)<-rz+.56)mask|=faceMask.back;
+  if(Math.max(d1,d2)> rz-.56)mask|=faceMask.front;
+  return mask;
+}
+
 export function attachStructures(H,D){
   const ctx=H.ctx,views=new Map();
   let batches,dirty=false;
@@ -245,7 +287,7 @@ export function attachStructures(H,D){
   function reset(v){
     batches?.sync(v,true);cameraThrough(v,false);
     for(const face of v.faces.values())fadeFace(face,0);
-    v.faces.clear();v.instances.clear();v.cut=false;
+    v.faces.clear();v.instances.clear();v.cut=false;v.peek=0;
   }
   function refresh(){
     if(!dirty)return;
@@ -275,27 +317,30 @@ export function attachStructures(H,D){
     D.streetStats=batches.stats;
   }
   function add(z){
-    const v={members:[],faces:new Map(),ignore:new Map(),instances:new Map(),cut:false,door:doorTick(z.ent,ctx)};
+    const v={members:[],faces:new Map(),ignore:new Map(),instances:new Map(),cut:false,peek:0,door:doorTick(z.ent,ctx)};
     views.set(z,v);dirty=true;
     return {
       tick(dt){
         refresh();v.door?.(dt);
-        const p=ctx.player;
-        const cut=enabled(z.ent)&&((D.active&&D.zone===z)||(props(z.ent).cutRoof!==false&&p&&!p.dead&&
+        const p=ctx.player,cam=ctx.camera?.camera?.position;
+        const allowed=enabled(z.ent)&&props(z.ent).cutRoof!==false&&p&&!p.dead;
+        const cut=enabled(z.ent)&&((D.active&&D.zone===z)||(allowed&&
           p.pos.y<z.ent.pos.y+z.H+z.floorY-.01&&p.pos.y>=z.ent.pos.y-.15&&z.contains(p.pos,v.cut?.42:.28)));
-        if(v.cut!==cut){v.cut=cut;cameraThrough(v,cut);}
+        const peek=allowed&&!cut&&!D.active?exterior(z,v,p,cam,ctx):0;
+        const revealing=!!(cut||peek);
+        if(revealing!==!!(v.cut||v.peek))cameraThrough(v,revealing);
+        v.cut=cut;v.peek=peek;
         let fading=false;
-        if(!cut)for(const f of v.faces.values())if(f.value>0){fading=true;break;}
-        batches?.sync(v,cut||fading);
-        if(!cut&&!fading)return;
-        const cam=ctx.camera?.camera?.position;
+        if(!revealing)for(const f of v.faces.values())if(f.value>0){fading=true;break;}
+        batches?.sync(v,revealing||fading);
+        if(!revealing&&!fading)return;
         const origin=D.active&&D.zone===z?z.ent.pos:p?.pos||z.ent.pos;
         const l=cam?z.toLocal(position.copy(cam).sub(origin).add(z.ent.pos)):{x:0,z:1};
         const norm=Math.hypot(l.x,l.z)||1;
         for(const [side,f] of v.faces){
           const roof=side==='roof';
           const axis=side==='left'?-l.x:side==='right'?l.x:side==='back'?-l.z:l.z;
-          const hide=cut&&(roof||axis/norm>(f.value>0?.16:.24));
+          const hide=peek?(peek&faceMask[side])!==0:cut&&(roof||axis/norm>(f.value>0?.16:.24));
           const delta=dt/(roof?.075:.16);
           fadeFace(f,saturate(f.value+(hide?delta:-delta)));
         }

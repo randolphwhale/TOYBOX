@@ -85,7 +85,7 @@ console.log('PASS group furniture, split, one undo, redo, copy, compact export a
   assert(roof.colliders.every(c=>c.enabled&&c.flags.camIgnore));
   assert(!w.ctx.world.canStand(a.toWorld(0,2.9,0),p.radius,p.height));
   assert(D.open(a)&&p.isHeldBy('homeDecor'));D.close();assert(!p.isHeldBy('homeDecor'));
-  spot(a.toWorld(0,.01,6).toArray());tick(16);
+  spot(a.toWorld(0,.01,6).toArray(),a.yaw+Math.PI);tick(25);
   assert(roof.object3D.getObjectByName('house:roof').visible);
   assert(roof.colliders.every(c=>!c.flags.camIgnore));
   H.commit();done();
@@ -143,6 +143,7 @@ for(const [i,style] of Object.keys(HOME_STYLES).entries()){
   run(partYaw(h),40);stop();
   assert(!D.roomAt(p.pos)&&z.toLocal(p.pos).z>3.5&&p.grounded);
   const roof=z.structures.find(e=>e.object3D.getObjectByName('house:roof')).object3D.getObjectByName('house:roof');
+  spot(p.pos.toArray(),partYaw(h)+Math.PI);tick(36);
   assert(roof.visible);
   done();
 }
