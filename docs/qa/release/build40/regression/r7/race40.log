@@ -1,0 +1,7 @@
+broadcast idle undefined undefined notifications Cup 1/Cup 1 mounted false
+circuit idle undefined countdown notifications  mounted false
+kart countdown Orchard undefined notifications  mounted true
+both countdown Orchard grid notifications  mounted true
+choose track countdown Pier undefined notifications  mounted true
+unknown keeps first countdown Orchard undefined notifications  mounted true
+PASS race starts, named grids and legacy notification routing

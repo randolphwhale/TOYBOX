@@ -1,0 +1,4 @@
+{"name":"tumbling-ferry.level.toybox","hash":"ojr0eg","parts":19,"count":15}
+{"source":"file","hz":60,"delay":0.5,"air":0,"under":77,"far":153,"returning":27,"goal":true,"coins":15,"time":4.267,"ok":true}
+{"source":"code","hz":30,"delay":2.4,"air":0,"under":39,"far":76,"returning":14,"goal":true,"coins":15,"time":6.167,"ok":true}
+{"source":"code","hz":120,"delay":4.5,"air":0,"under":150,"far":306,"returning":50,"goal":true,"coins":15,"time":8.242,"ok":true}

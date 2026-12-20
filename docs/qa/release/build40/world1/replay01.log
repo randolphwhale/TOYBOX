@@ -1,0 +1,53 @@
+11 run 0 1 -2.99 0 0 1 true play 0
+60 run 0 1 3.52 0 0 8.5 true play 0
+120 run 0 1 17.62 0 0 8.5 true play 0
+128 jump 0 1.23 18.75 0 13.7 8.5 true play 0
+168 land 0 1 24.42 0 0 8.5 true play 0
+173 run 0 1 25.12 0 0 8.5 true play 0
+175 jump2 0 1.27 25.41 0 16.2 8.5 true play 0
+180 jump2 0 2.48 26.12 0 13 8.5 true play 0
+222 land 0 1 32.07 0 0 8.5 true play 0
+223 jump3 0 1.32 32.21 0 19.2 8.5 true play 0
+240 jump3 0 5.19 34.62 0 8.4 8.5 true play 0
+278 land 0 1 40.02 0 0 8.5 true play 0
+279 jump 0 1.23 40.16 0 13.7 8.5 true play 0
+300 jump 0 3.65 43.14 0 0.8 8.5 true play 0
+319 land 0 1 45.83 0 0 8.5 true play 0
+320 jump2 0 1.27 45.97 0 16.2 8.5 true play 0
+360 jump2 0 2.83 51.64 0 -14.7 8.5 true play 0
+367 land 0 1 52.63 0 0 8.5 true play 0
+368 jump3 0 1.32 52.77 0 19.2 8.5 true play 0
+420 jump3 0 1.96 60.14 0 -22.3 8.5 true play 0
+423 land 0 1 60.56 0 0 8.5 true play 0
+428 run 0 1 61.27 0 0 8.5 true play 0
+435 jump 0 1.23 62.26 0 13.7 8.5 true play 0
+475 land 0 1 67.93 0 0 8.5 true play 0
+480 run 0 1 68.64 0 0 8.5 true play 0
+540 run 0 1 79.94 0 0 8.5 true play 0
+542 jump 0 1.23 80.22 0 13.7 8.5 true play 0
+582 land 0 1 85.89 0 0 8.5 true play 0
+584 jump2 0 1.27 86.17 0 16.2 8.5 true play 0
+600 jump2 0 4.19 88.44 0 6.1 8.5 true play 0
+631 land 0 1 92.83 0 0 8.5 true play 1
+636 run 0 1 93.54 0 0 8.5 true play 1
+660 run 0 1 96.94 0 0 8.5 true play 1
+clear clear [ 'hub', 'replay', 'map', 'title' ] false
+replay idle [ 0, 1, -3 ] { x: 0, z: 0 } false play false
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(p.pos.z-start.z>3.4&&i.enabled&&i.move.z===1)
+
+    at file:///workspace/Toybox/toybox/dev/qa/replay40.mjs:32:2 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

@@ -1,0 +1,121 @@
+20 Hz 8 near held minima 0.9866666666666667 0.9714285714285714 0.9888888888888889 0.99375 impacts 80 smoke 80 dust 153
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0.9866666666666667,
++   0.9714285714285714,
++   0.9888888888888889,
++   0.99375
+-   1,
+-   1,
+-   1,
+-   1
+  ]
+
+    at file:///workspace/Toybox/toybox/dev/qa/mechanisms40.mjs:34:12
+20 Hz 32 far/rotated held minima 0.9866666666666667 0.9714285714285714 0.9888888888888889 0.99375 impacts 80 smoke 80 dust 153
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0.9866666666666667,
++   0.9714285714285714,
++   0.9888888888888889,
++   0.99375
+-   1,
+-   1,
+-   1,
+-   1
+  ]
+
+    at file:///workspace/Toybox/toybox/dev/qa/mechanisms40.mjs:34:12
+30 Hz 8 near held minima 0.9888888888888889 0.9761904761904762 1 1 impacts 97 smoke 97 dust 183
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0.9888888888888889,
++   0.9761904761904762,
+    1,
+    1,
+-   1,
+-   1
+  ]
+
+    at file:///workspace/Toybox/toybox/dev/qa/mechanisms40.mjs:34:12
+30 Hz 32 far/rotated held minima 0.9888888888888889 0.9761904761904762 1 1 impacts 97 smoke 97 dust 183
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0.9888888888888889,
++   0.9761904761904762,
+    1,
+    1,
+-   1,
+-   1
+  ]
+
+    at file:///workspace/Toybox/toybox/dev/qa/mechanisms40.mjs:34:12
+60 Hz 8 near held minima 0.9888888888888889 0.9761904761904762 1 1 impacts 97 smoke 97 dust 183
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0.9888888888888889,
++   0.9761904761904762,
+    1,
+    1,
+-   1,
+-   1
+  ]
+
+    at file:///workspace/Toybox/toybox/dev/qa/mechanisms40.mjs:34:12
+60 Hz 32 far/rotated held minima 0.9888888888888889 0.9761904761904762 1 1 impacts 97 smoke 97 dust 183
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0.9888888888888889,
++   0.9761904761904762,
+    1,
+    1,
+-   1,
+-   1
+  ]
+
+    at file:///workspace/Toybox/toybox/dev/qa/mechanisms40.mjs:34:12
+120 Hz 8 near held minima 0.9888888888888889 0.9761904761904762 0.9907407407407407 0.9947916666666666 impacts 97 smoke 97 dust 183
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0.9888888888888889,
++   0.9761904761904762,
++   0.9907407407407407,
++   0.9947916666666666
+-   1,
+-   1,
+-   1,
+-   1
+  ]
+
+    at file:///workspace/Toybox/toybox/dev/qa/mechanisms40.mjs:34:12
+120 Hz 32 far/rotated held minima 0.9888888888888889 0.9761904761904762 0.9907407407407407 0.9947916666666666 impacts 97 smoke 97 dust 183
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   0.9888888888888889,
++   0.9761904761904762,
++   0.9907407407407407,
++   0.9947916666666666
+-   1,
+-   1,
+-   1,
+-   1
+  ]
+
+    at file:///workspace/Toybox/toybox/dev/qa/mechanisms40.mjs:34:12
+Bench cycles 0 passed, 8 failed

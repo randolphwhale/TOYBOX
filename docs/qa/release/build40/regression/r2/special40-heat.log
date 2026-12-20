@@ -1,0 +1,119 @@
+PASS crumb_hob sphere cold foot
+PASS crumb_hob cylinder cold foot
+PASS crumb_hob sphere hot foot
+PASS crumb_hob cylinder hot foot
+PASS crumb_hob sphere kart kart_racer
+PASS crumb_hob cylinder kart kart_racer
+PASS crumb_hob sphere legacy kart
+PASS crumb_hob cylinder legacy kart
+PASS crumb_hob sphere chassis kart_racer
+PASS crumb_hob cylinder chassis kart_racer
+PASS crumb_hob sphere miss kart_racer
+PASS crumb_hob cylinder miss kart_racer
+PASS crumb_hob sphere jump kart_racer
+PASS crumb_hob cylinder jump kart_racer
+PASS crumb_hob sphere boat boat
+PASS crumb_hob cylinder boat boat
+PASS crumb_hob sphere cooling foot
+PASS crumb_hob cylinder cooling foot
+PASS crumb_hob sphere disable foot
+PASS crumb_hob cylinder disable foot
+PASS crumb_hob sphere upright foot
+PASS crumb_hob cylinder upright foot
+PASS crumb_hob sphere reenter foot
+PASS crumb_hob cylinder reenter foot
+PASS crumb_kettle_geyser sphere live-hob-and-meter foot heat=1.17 speed=19.854 launchFrame=41
+PASS crumb_kettle_geyser cylinder live-hob-and-meter foot heat=1.17 speed=19.933 launchFrame=41
+PASS crumb_jelly_guard sphere hot-and-cold-guard foot
+PASS crumb_jelly_guard cylinder hot-and-cold-guard foot
+PASS crumb_thermometer sphere local-puff foot
+PASS crumb_thermometer cylinder local-puff foot
+PASS crumb_kettle_puffer sphere idle foot
+PASS crumb_kettle_puffer cylinder idle foot
+PASS crumb_kettle_puffer sphere whistle foot
+PASS crumb_kettle_puffer cylinder whistle foot
+PASS crumb_kettle_puffer sphere lift foot rise=3.463
+PASS crumb_kettle_puffer cylinder lift foot rise=3.464
+PASS crumb_kettle_puffer sphere scald foot
+PASS crumb_kettle_puffer cylinder scald foot
+PASS crumb_kettle_puffer sphere edge foot
+PASS crumb_kettle_puffer cylinder edge foot
+PASS crumb_kettle_puffer sphere high foot
+PASS crumb_kettle_puffer cylinder high foot
+PASS crumb_kettle_puffer sphere chassis kart_racer
+PASS crumb_kettle_puffer cylinder chassis kart_racer
+PASS cw_huffkin sphere fire foot
+PASS cw_huffkin cylinder fire foot
+PASS cw_huffkin sphere frost foot
+PASS cw_huffkin cylinder frost foot
+PASS cw_huffkin sphere wind foot travel=0.578
+PASS cw_huffkin cylinder wind foot travel=0.578
+PASS cw_huffkin sphere water foot travel=0.578
+PASS cw_huffkin cylinder water foot travel=0.578
+PASS cw_huffkin sphere behind foot
+PASS cw_huffkin cylinder behind foot
+PASS cw_huffkin sphere high foot
+PASS cw_huffkin cylinder high foot
+PASS cw_huffkin sphere side foot
+PASS cw_huffkin cylinder side foot
+PASS cw_huffkin sphere off foot
+PASS cw_huffkin cylinder off foot
+PASS cw_huffkin sphere turn foot
+PASS cw_huffkin cylinder turn foot
+PASS cw_huffkin sphere sweep foot
+PASS cw_huffkin cylinder sweep foot
+PASS cw_huffkin sphere kart kart_racer
+PASS cw_huffkin cylinder kart kart_racer
+PASS gulch_cw_signal_arm sphere green foot
+PASS gulch_cw_signal_arm cylinder green foot
+PASS gulch_cw_signal_arm sphere standing foot
+PASS gulch_cw_signal_arm cylinder standing foot
+PASS gulch_cw_signal_arm sphere duck foot
+PASS gulch_cw_signal_arm cylinder duck foot
+PASS gulch_cw_signal_arm sphere side foot
+PASS gulch_cw_signal_arm cylinder side foot
+PASS gulch_cw_signal_arm sphere behind foot
+PASS gulch_cw_signal_arm cylinder behind foot
+PASS gulch_cw_signal_arm sphere over foot
+PASS gulch_cw_signal_arm cylinder over foot
+PASS gulch_cw_signal_arm sphere tip foot
+PASS gulch_cw_signal_arm cylinder tip foot
+PASS gulch_cw_signal_arm sphere kart kart_racer
+PASS gulch_cw_signal_arm cylinder kart kart_racer
+PASS gulch_cw_signal_arm sphere swing-high foot
+PASS gulch_cw_signal_arm cylinder swing-high foot
+PASS gulch_cw_steam_kettle sphere charge foot
+PASS gulch_cw_steam_kettle cylinder charge foot
+PASS gulch_cw_steam_kettle sphere crossing foot
+PASS gulch_cw_steam_kettle cylinder crossing foot
+PASS gulch_cw_steam_kettle sphere jump foot
+PASS gulch_cw_steam_kettle cylinder jump foot
+PASS gulch_cw_steam_kettle sphere behind foot
+PASS gulch_cw_steam_kettle cylinder behind foot
+PASS gulch_cw_steam_kettle sphere kart kart_racer
+PASS gulch_cw_steam_kettle cylinder kart kart_racer
+PASS gulch_cw_steam_kettle sphere guide foot
+PASS gulch_cw_steam_kettle cylinder guide foot
+PASS gulch_cw_steam_kettle sphere hide foot
+PASS gulch_cw_steam_kettle cylinder hide foot
+PASS gulch_cw_steam_kettle sphere second-wave foot
+PASS gulch_cw_steam_kettle cylinder second-wave foot
+PASS cloud_cw_broadside_battery sphere flight foot
+PASS cloud_cw_broadside_battery cylinder flight foot
+PASS cloud_cw_broadside_battery sphere high foot
+PASS cloud_cw_broadside_battery cylinder high foot
+PASS cloud_cw_broadside_battery sphere miss foot
+PASS cloud_cw_broadside_battery cylinder miss foot
+PASS cloud_cw_broadside_battery sphere impact foot hit=0.85
+PASS cloud_cw_broadside_battery cylinder impact foot hit=0.842
+PASS cloud_cw_broadside_battery sphere chassis kart_racer hit=0.908
+PASS cloud_cw_broadside_battery cylinder chassis kart_racer hit=0.908
+PASS cloud_cw_broadside_battery sphere fuse foot
+PASS cloud_cw_broadside_battery cylinder fuse foot
+PASS cloud_cw_broadside_battery sphere sync foot
+PASS cloud_cw_broadside_battery cylinder sync foot
+PASS cloud_cw_broadside_battery sphere disable foot
+PASS cloud_cw_broadside_battery cylinder disable foot
+PASS cloud_cw_broadside_battery sphere landing foot
+PASS cloud_cw_broadside_battery cylinder landing foot
+118 cases, 0 failures

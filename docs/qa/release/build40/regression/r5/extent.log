@@ -1,0 +1,4 @@
+{"shape":"cylinder","obstacle":false,"ok":true,"fore":20,"aft":20,"planar":2.5,"pace":[-8,8]}
+{"shape":"cylinder","obstacle":true,"ok":true,"fore":3,"aft":20,"planar":2.5,"pace":[-8,3.25]}
+{"shape":"gravity_planet","obstacle":false,"ok":true,"fore":20,"aft":20,"planar":15,"pace":[-8,8]}
+{"shape":"gravity_planet","obstacle":true,"ok":true,"fore":3,"aft":20,"planar":15,"pace":[-8,3.25]}

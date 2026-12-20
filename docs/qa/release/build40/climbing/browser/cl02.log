@@ -1,0 +1,3 @@
+[qa-lock] climb40Browser.mjs: waiting for a heavy-test slot, queue position 10 (2 busy: 108593 fps46-viewsC 2026-12-20T00:15:32.450Z | 93897 p2_moving 2026-12-19T23:56:09.793Z)
+
+Withdrawn before launch, KeyP also addresses Pause. Replaced by a normal assign on M in cl03.

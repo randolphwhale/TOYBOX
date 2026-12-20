@@ -1,0 +1,21 @@
+PASS default Interact
+PASS rebound Interact
+PASS jump
+PASS hold attack
+PASS hold cast
+PASS hold aim
+PASS cancel released
+PASS cancel dead
+PASS cancel blur
+PASS cancel disabled
+PASS cancel respawn
+PASS cancel moved
+PASS cancel tick
+PASS cancel view
+PASS cancel ride
+PASS cancel turn
+PASS cancel actor
+PASS cancel carrying
+PASS cancel npc
+PASS cancel new binding
+20 passed, 0 failed

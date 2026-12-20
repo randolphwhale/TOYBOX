@@ -1,0 +1,32 @@
+[qa-lock] View chromium ride: waiting for a heavy-test slot, queue position 11 (2 busy: 78870 Build 40 packaged regressions 2026-12-19T23:36:32.131Z | 71131 B40 standalone Chromium 2026-12-19T23:27:53.560Z)
+[qa-lock] View chromium ride: got slot0 after 519 s
+chromium 151.0.7922.34 {"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","gpuLost":false,"width":900,"height":540} ride
+Import button ready
+start {"pos":[-17,0,0],"ride":false,"coins":0,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+parcel {"pos":[-17,0,0],"carry":"base_crate","ride":false,"coins":0,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+office {"pos":[-10.35,0,0],"carry":"base_crate","ride":false,"coins":2,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+explore {"pos":[-10.35,0,0],"carry":"base_crate","ride":false,"coins":2,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+corner {"pos":[-10.5,0,-4.61],"carry":"base_crate","ride":false,"coins":5,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+behind {"pos":[-6,0,-4.75],"carry":"base_crate","ride":false,"coins":8,"won":false,"view":"excursion","marker":"nearby","guide":"V Return to your 2D lane Nearby","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+return {"pos":[0.96,0,-4.97],"carry":"base_crate","ride":false,"coins":11,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+drop {"pos":[0.96,0,0],"carry":"base_crate","ride":false,"coins":11,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":false,"error":false}
+building {"pos":[3.05,0.1,0],"ride":false,"coins":11,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+bridge {"pos":[3.05,0.1,0],"ride":false,"coins":11,"won":false,"view":"side","marker":null,"obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+crossing {"pos":[11.96,0,0],"ride":false,"coins":13,"won":false,"view":"side","marker":null,"obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+checkpoint {"pos":[24.97,0,0],"ride":false,"coins":18,"won":false,"view":"side","marker":null,"obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+mount HUD 900 540 [{"gap":63.3,"out":false,"pairs":[]},{"gap":60.9,"out":false,"pairs":[]}]
+mount HUD 800 480 [{"gap":58.6,"out":false,"pairs":[]},{"gap":58,"out":false,"pairs":[]}]
+mount HUD 960 540 [{"gap":59,"out":false,"pairs":[]},{"gap":59,"out":false,"pairs":[]}]
+mount HUD 1024 640 [{"gap":59,"out":false,"pairs":[]},{"gap":59,"out":false,"pairs":[]}]
+mount HUD 1152 648 [{"gap":10,"out":false,"pairs":[]},{"gap":10,"out":false,"pairs":[]}]
+mount HUD 1280 720 [{"gap":36.2,"out":false,"pairs":[]},{"gap":36.2,"out":false,"pairs":[]}]
+mount HUD 1366 768 [{"gap":73.2,"out":false,"pairs":[]},{"gap":73.2,"out":false,"pairs":[]}]
+mount HUD 1920 1080 [{"gap":350.2,"out":false,"pairs":[]},{"gap":350.2,"out":false,"pairs":[]}]
+mount HUD 900 540 [{"gap":58,"out":false,"pairs":[]},{"gap":58,"out":false,"pairs":[]}]
+trotter {"pos":[28.68,1.45,0],"ride":true,"coins":18,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+depth {"pos":[28.68,1.45,0],"ride":true,"coins":18,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+mill {"pos":[32.37,1.45,-4.36],"ride":true,"coins":21,"won":false,"view":"excursion","marker":"nearby","guide":"V Return to your 2D lane Nearby","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+cargo {"pos":[39.29,1.45,-4.66],"ride":true,"coins":22,"won":false,"view":"excursion","marker":"direct","guide":"V Return to your 2D lane","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+ride {"pos":[39.73,1.45,0],"ride":true,"coins":22,"won":false,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+goal {"pos":[41.42,1.45,0],"ride":true,"coins":22,"won":true,"view":"side","marker":null,"guide":"V Flip into 3D","obstruction":false,"overlap":[],"damage":3,"signal":true,"error":false}
+PASS offline file picker, preview, Play now, keyboard and goal Orchard Post ride

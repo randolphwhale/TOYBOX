@@ -1,0 +1,341 @@
+{
+  "began": "2026-12-20T00:44:50.435+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 4800.0,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "signal40",
+    "grip40",
+    "climb40",
+    "ledge40",
+    "trail40",
+    "grips",
+    "v1_camera.test",
+    "v1_controls.test",
+    "v2_hud.test",
+    "v1_water.test",
+    "ribbon39",
+    "mesh39",
+    "spin31",
+    "flip37",
+    "lens34",
+    "controls32",
+    "view40Travel",
+    "cameraStats40"
+  ],
+  "results": [
+    {
+      "name": "signal40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/signal40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:44:50.830+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "signal40.log",
+      "returncode": 0,
+      "duration_s": 9.212,
+      "bytes": 1374,
+      "sha256": "dd4067631a109d7aa5c2a79aa5d7fe442abe93673bd4c2da575a6d69a0eacb99"
+    },
+    {
+      "name": "grip40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/grip40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:45:00.043+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "grip40.log",
+      "returncode": 0,
+      "duration_s": 14.013,
+      "bytes": 1446,
+      "sha256": "11941b37add92a2b9dc96f3d82f85cb7ee7e16fa3285a4b2794dc6d27a514cab"
+    },
+    {
+      "name": "climb40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/climb40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:45:14.057+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "climb40.log",
+      "returncode": 0,
+      "duration_s": 8.49,
+      "bytes": 1043,
+      "sha256": "4aa87fe5cb5f33c1a3e76b1aa29d5ce33508b91e6464abcf993900faeb607382"
+    },
+    {
+      "name": "ledge40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/ledge40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:45:22.549+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "ledge40.log",
+      "returncode": 0,
+      "duration_s": 7.72,
+      "bytes": 1336,
+      "sha256": "a6e361c5f779f28844e99a516b8c3222a05100f5c82644766d1934c3299e61e8"
+    },
+    {
+      "name": "trail40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/trail40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:45:30.270+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "trail40.log",
+      "returncode": 0,
+      "duration_s": 10.738,
+      "bytes": 1546,
+      "sha256": "68d1bc2155014265c0bacb2d142293858ad78c7f116fbf147c51930226a5dcca"
+    },
+    {
+      "name": "grips",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/gravity40/grips.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:45:41.016+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "grips.log",
+      "returncode": 0,
+      "duration_s": 12.645,
+      "bytes": 2117,
+      "sha256": "e25f8aa9a50089d1c58c21e6a0decc7299ba44134aeae4c086d54684e454022c"
+    },
+    {
+      "name": "v1_camera.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_camera.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:45:53.662+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_camera.test.log",
+      "returncode": 0,
+      "duration_s": 34.045,
+      "bytes": 4082,
+      "sha256": "b2b447684706307929cd4a0459545d9826d71c59fda7e213051d5e4e1083e8a6"
+    },
+    {
+      "name": "v1_controls.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_controls.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:46:27.708+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_controls.test.log",
+      "returncode": 0,
+      "duration_s": 0.543,
+      "bytes": 305,
+      "sha256": "509a376e854a7c928f86272627e505d63756e55c3d5fbeaf42233c8b85db473a"
+    },
+    {
+      "name": "v2_hud.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v2_hud.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:46:28.252+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v2_hud.test.log",
+      "returncode": 0,
+      "duration_s": 0.359,
+      "bytes": 2054,
+      "sha256": "33eda8d86d2c16de31360a4fb1c5cba3e7418381b5e56683fa8cac921c495faa"
+    },
+    {
+      "name": "v1_water.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_water.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:46:28.613+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_water.test.log",
+      "returncode": 0,
+      "duration_s": 8.234,
+      "bytes": 4368,
+      "sha256": "021b15e19886167d3a348a4583ad83f7b72ab4943664ec210d1aa48cb72c0119"
+    },
+    {
+      "name": "ribbon39",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/ribbon39.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:46:36.848+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "ribbon39.log",
+      "returncode": 0,
+      "duration_s": 22.703,
+      "bytes": 745,
+      "sha256": "bc7323eb52b141a07e2f601d48735f63410b6eaa01b270a451d2c7de4323ec15"
+    },
+    {
+      "name": "mesh39",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/mesh39.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:46:59.553+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "mesh39.log",
+      "returncode": 0,
+      "duration_s": 13.501,
+      "bytes": 118,
+      "sha256": "c3929b42c4d6f5946725f9b47f8739557a2d55f37ab29bc45a518d4238c3053f"
+    },
+    {
+      "name": "spin31",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/spin31.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:47:13.056+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "spin31.log",
+      "returncode": 0,
+      "duration_s": 18.603,
+      "bytes": 567,
+      "sha256": "2eb3e2c9dbd204e10159c3ca9fe1fead552967249a53babfee03db0e3cfa1663"
+    },
+    {
+      "name": "flip37",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/flip37.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:47:31.661+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "flip37.log",
+      "returncode": 0,
+      "duration_s": 6.991,
+      "bytes": 365,
+      "sha256": "94312824e53337b85e124575ff88cd6aa142d12a5814ec1ae570f980f97d37d8"
+    },
+    {
+      "name": "lens34",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/lens34.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:47:38.653+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "lens34.log",
+      "returncode": 0,
+      "duration_s": 6.398,
+      "bytes": 812,
+      "sha256": "5bc23b99e7e358675ecdd53f3a2326af72170d7d3e04c17c507bdb37a95d3c84"
+    },
+    {
+      "name": "controls32",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/controls32.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:47:45.053+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "controls32.log",
+      "returncode": 0,
+      "duration_s": 6.898,
+      "bytes": 646,
+      "sha256": "8b16a48395500e089de97d4f2bd8f1317811b3243b03c175ab8115344c38beb2"
+    },
+    {
+      "name": "view40Travel",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/view40Travel.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:47:51.952+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "view40Travel.log",
+      "returncode": 0,
+      "duration_s": 44.415,
+      "bytes": 1295,
+      "sha256": "cf4ca485703b104e62ad26ea642888a61a1c704b5604ad7cc5510067f0910b6a"
+    },
+    {
+      "name": "cameraStats40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/cameraStats40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T00:48:36.396+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "cameraStats40.log",
+      "returncode": 0,
+      "duration_s": 8.45,
+      "bytes": 120,
+      "sha256": "ec112c707eb7355b7a877f3b5bd41084e7a20ec1fde7831419aac427167a5523"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "664ab12c96f53c6187c67cbc08382282e7131f67",
+  "input_manifest_sha256": "a35b23246d8469dc33bd011f2ace906c3f6e71e6a0e8bfb124f1ea4e6694cab1",
+  "changed_inputs": [],
+  "ended": "2026-12-20T00:48:46.328+00:00"
+}

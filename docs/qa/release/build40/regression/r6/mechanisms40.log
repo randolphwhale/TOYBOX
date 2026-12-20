@@ -1,0 +1,9 @@
+20 Hz 8 near held minima 1 1 1 1 impacts 1 smoke 1 dust 1
+20 Hz 32 far/rotated held minima 1 1 1 1 impacts 1 smoke 1 dust 1
+30 Hz 8 near held minima 1 1 1 1 impacts 1 smoke 1 dust 1
+30 Hz 32 far/rotated held minima 1 1 1 1 impacts 1 smoke 1 dust 1
+60 Hz 8 near held minima 1 1 1 1 impacts 1 smoke 1 dust 1
+60 Hz 32 far/rotated held minima 1 1 1 1 impacts 1 smoke 1 dust 1
+120 Hz 8 near held minima 1 1 1 1 impacts 1 smoke 1 dust 1
+120 Hz 32 far/rotated held minima 1 1 1 1 impacts 1 smoke 1 dust 1
+Bench cycles 8 passed, 0 failed
