@@ -19,6 +19,8 @@ import { roomDims, ROOM_T } from './meshes.js';
 import { FISH, BUGS, itemInfo, timeMatches, weatherMatches, HABITAT_LABEL } from './data/nature.js';
 import { fishMesh, bugMesh } from './models/critters.js';
 import { createDecorUi } from '../../ui/home/decorui.js';
+import { attachStructures } from './structure.js';
+import { attachRoomData, decorBusy } from './roomState.js';
 import { consumePress } from '../../play/Input.js';
 
 const P = (ent) => ent?.part?.props || {};
@@ -50,6 +52,7 @@ export function attachDecor(H) {
   const player = () => { const p = ctx.player; return p && !p.dead ? p : null; };
 
   // ================================================================== zones
+  const views=attachStructures(H,D);
   const zones = new Map(); // key -> zone
   const uniqueKey = (name) => { let k = name, i = 2; while (zones.has(k)) k = name + ' #' + i++; return k; };
   function makeZone(kind, ent, c) {
@@ -60,22 +63,17 @@ export function attachDecor(H) {
       W: isRoom ? dims.W - 2 * ROOM_T : num(ent, 'w', 12, 4, 32), D: isRoom ? dims.D - 2 * ROOM_T : num(ent, 'd', 10, 4, 32),
       H: isRoom ? dims.H : 0, floorY: isRoom ? 0.2 : 0.02, fence: !isRoom && P(ent).fence !== false, cut: isRoom ? dims.cut : true, door: isRoom ? dims.door : 'front',
       get yaw() { return ent.yaw || 0; },
-      data() { return home.plots[z.key] || (home.plots[z.key] = { items: [], wall: null, floor: null }); },
       toLocal(v, out = { x: 0, z: 0 }) { const dx = v.x - ent.pos.x, dz = v.z - ent.pos.z, c0 = Math.cos(-z.yaw), s0 = Math.sin(-z.yaw); out.x = dx * c0 + dz * s0; out.z = -dx * s0 + dz * c0; return out; },
       toWorld(x, y, zz, out = new THREE.Vector3()) { const c0 = Math.cos(z.yaw), s0 = Math.sin(z.yaw); return out.set(ent.pos.x + x * c0 + zz * s0, ent.pos.y + y, ent.pos.z - x * s0 + zz * c0); },
       contains(v, pad = 0) { const l = z.toLocal(v); return Math.abs(l.x) <= z.W / 2 + pad && Math.abs(l.z) <= z.D / 2 + pad && v.y > ent.pos.y - 1.5 && v.y < ent.pos.y + Math.max(4, z.H + 1); },
       area() { return z.W * z.D; },
     };
-    if(ent.part.type.startsWith('home_house_') && P(ent).independent!==false){
-      const storageKey = '@house/'+(ctx.gameInfo?.levelId||ctx.level?.name||'')+'/'+ent.part.id;
-      z.data=()=>home.plots[storageKey] ||= {items:[],wall:null,floor:null};
-      z.storageKey=storageKey;
-    }
+    attachRoomData(ctx,home,z,str(ent,'name',isRoom?'Room':'My Plot'));
     zones.set(z.key, z);
     return z;
   }
   D.zones = () => [...zones.values()];
-  D.zoneAt = (pos) => { let best = null; for (const z of zones.values()) if (z.contains(pos) && (!best || z.area() < best.area())) best = z; return best; };
+  D.zoneAt = (pos) => { let best = null; for (const z of zones.values()) if (!z.ent.inactive && z.ent.alive!==false && z.contains(pos) && (z.kind!=='room'||pos.y<z.ent.pos.y+z.floorY+z.H) && (!best || (z.kind==='room'&&best.kind!=='room') || (z.kind===best.kind&&z.area()<best.area()))) best = z; return best; };
   D.placedCount = () => { let n = 0; for (const z of zones.values()) n += z.data().items.length; return n; };
   D.isPlaced = (fid) => { for (const z of zones.values()) if (z.data().items.some((r) => r[0] === fid)) return true; return false; };
   D.catalogue = () => { const plot = H.first('plot'); const sets = plot ? str(plot.ent, 'sets', 'all') : 'all'; if (sets === 'all') return FURNITURE; const ok = new Set(sets.split(',').map((s) => s.trim()).concat('base')); return FURNITURE.filter((f) => ok.has(f.set)); };
@@ -93,6 +91,12 @@ export function attachDecor(H) {
   function clearLive(z) { for (const l of z.live) { try { ctx.despawn?.(l.ent); } catch (e) {} } z.live.length = 0; }
   function rebuild(z) { clearLive(z); for (const rec of z.data().items) spawnRec(z, rec); applyFinish(z); }
   D.rebuild = rebuild;
+  function zoneTick(z){
+    if(!z.started&&H.started)begin(z);
+    if(!z.started)return;
+    if(z.ent.inactive&&!z.asleep){clearLive(z);z.asleep=true;if(z.ground)z.ground.visible=false;}
+    if(!z.ent.inactive&&z.asleep){rebuild(z);z.asleep=false;}
+  }
   // adopt editor-placed furniture inside the zone (first run) or hide it (the saved layout wins)
   function adopt(z, first) {
     const out = [];
@@ -107,7 +111,9 @@ export function attachDecor(H) {
   }
   const round2 = (v) => Math.round(v * 100) / 100;
   function begin(z) {
-    const first = !home.plots[z.storageKey || z.key];
+    if(z.started||z.ent.alive===false||z.ent.inactive)return;
+    z.started=true;views.refresh();
+    const first = !Object.hasOwn(home.plots,z.storageKey);
     const d = z.data();
     const adopted = P(z.ent).adopt === false ? [] : adopt(z, first);
     if (first) {
@@ -123,7 +129,16 @@ export function attachDecor(H) {
     const d = z.data();
     if (z.kind === 'room') {
       const wall = d.wall || str(z.ent, 'wall', 'wall_cream'), floor = d.floor || str(z.ent, 'floor', 'floor_oak');
-      z.ent.object3D?.traverse?.((m) => { if (m.isMesh && m.userData.fin) { const face=P(z.ent)['wall_'+m.userData.side]; const want = finishMat(m.userData.fin === 'wall' ? (!d.wall && face && face!=='inherit' ? face : wall) : floor); if (m.material !== want) m.material = want; } });
+      for(const e of z.structures||[z.ent])e.object3D?.traverse(m=>{
+        if(!m.isMesh||!m.userData.fin)return;
+        const side=m.userData.side;
+        const face=P(z.ent)['wall_'+side];
+        const module=P(e).inside;
+        const fallback=module&&module!=='none'?module:face&&face!=='inherit'?face:wall;
+        const paper=d.faces?.[side]||d.wall||fallback;
+        const want=finishMat(m.userData.fin==='wall'?paper:floor);
+        if(m.material!==want)m.material=want;
+      });
     } else {
       if (z.ground) { unscene(z.ground); z.ground.geometry.dispose(); z.ground = null; }
       if (!d.floor) return;
@@ -164,26 +179,29 @@ export function attachDecor(H) {
       },
       dispose() { clearLive(z); if (z.ground) unscene(z.ground); zones.delete(z.key); },
     };
-    z.c = c;
+    z.c=c;
+    // Every plot owns furniture. Only the lead plot sets the clock, tools
+    // and starting wallet.
+    c.tick=()=>zoneTick(z);
+    H.onStart.push(()=>{if(H.first('plot')!==c)begin(z);});
     return c;
   };
   H.factories.room = (ent) => {
-    const z = makeZone('room', ent, null);
-    const roof=ent.object3D?.getObjectByName('house:roof');
-    const front=ent.object3D?.getObjectByName('house:front');
-    const c = {
-      zone: z,
-      tick: !roof ? null : () => {
-        const pl=player();
-        const cut=(D.active && D.zone===z) || (P(ent).cutRoof!==false && pl && z.contains(pl.pos,.3) && pl.pos.y < ent.pos.y+3.2);
-        roof.visible=!cut;
-        if(front)front.visible=!cut;
+    const z=makeZone('room',ent,null);
+    const view=views.add(z);
+    const c={
+      zone:z,
+      tick(dt){
+        zoneTick(z);
+        view.tick(dt);
       },
-      interact: { range: 99, priority: 1.7, ambient: true, pos: () => player()?.pos || ent.pos, when: () => { const p = player(); return !!p && P(ent).decorate !== false && D.zoneAt(p.pos) === z; }, label: () => 'Decorate ' + z.key, act: () => D.open(z) },
-      dispose() { clearLive(z); zones.delete(z.key); },
+      interact:{range:99,priority:1.7,ambient:true,pos:()=>player()?.pos||ent.pos,
+        when:()=>{const p=player();return !!p&&P(ent).decorate!==false&&D.zoneAt(p.pos)===z;},
+        label:()=>'Decorate '+z.key,act:()=>D.open(z)},
+      dispose(){view.dispose();clearLive(z);zones.delete(z.key);},
     };
-    z.c = c;
-    H.onStart.push(() => begin(z));
+    z.c=c;
+    H.onStart.push(()=>begin(z));
     return c;
   };
 
@@ -518,12 +536,14 @@ export function attachDecor(H) {
 
   // ---- open / close
   D.open = (z) => {
-    if (D.active || !z || H.panelOpen) return false;
+    if (D.active || !z || H.panelOpen || decorBusy(ctx) || z.ent.inactive || z.ent.alive===false) return false;
     H.act?.cancel?.();
     D.active = true; D.zone = z; D.undo.length = 0; D.redo.length = 0; D.hand = null; D.view = 0; D.tab = 'storage'; D.msg = '';
     const p = player();
-    // the camera rig always keeps the hero in frame, so the hero steps inside the zone (by its door) before the overhead view
-    if (p && !z.contains(p.pos)) { try { const w = z.toWorld(0, z.floorY + 0.1, z.D / 2 - 1); p.teleport?.([w.x, w.y, w.z], z.yaw + Math.PI); } catch (e) {} }
+    // The fixed camera frames the room without moving the hero. Keep
+    // other systems from capturing the player while their input is here.
+    p?.hold?.('homeDecor',{hide:true});
+    H.near=null;D.pointer.has=false;
     if (p) { const l = z.toLocal(p.pos); D.cursor.x = clamp(snap(l.x, 0.5), -z.W / 2, z.W / 2); D.cursor.z = clamp(snap(l.z, 0.5), -z.D / 2, z.D / 2); }
     grid = scene(makeGrid(z));
     setCam();
@@ -534,6 +554,7 @@ export function attachDecor(H) {
   };
   D.close = () => {
     if (!D.active) return; putAwayHand(true);
+    ctx.player?.release?.('homeDecor');
     D.active = false; ghostKey = ''; if (ghost) { unscene(ghost); ghost = null; }
     if (grid) { unscene(grid); grid.geometry.dispose(); grid = null; } if (hoverBox) { unscene(hoverBox); hoverBox = null; }
     try { if (camHint) ctx.camera?.clearHint?.(camHint, 0.5); } catch (e) {} camHint = null;
@@ -567,7 +588,7 @@ export function attachDecor(H) {
   // ---- per-frame: keys (MenuNav through the UI), pointer, ghost
   D.frame = (dt) => {
     if (!D.active) return;
-    const z = D.zone; if (!z || z.ent.alive === false) { D.close(); return; }
+    const z = D.zone; if (!z || z.ent.alive === false || z.ent.inactive || !player() || ctx.player.mounted || (ctx.player._holds?.size||0)>1) { D.close(); return; }
     if (D.msgT > 0) { D.msgT -= dt; if (D.msgT <= 0) { D.msg = ''; D.ui?.render(); } }
     const k = D.ui?.keys?.(dt) || {};
     D.fine = !!k.fine;
@@ -608,6 +629,6 @@ export function attachDecor(H) {
     if (D.active || ctx.paused || !consumePress(ctx.input, 'decorate')) return;
     const p = player(); const z = p && D.zoneAt(p.pos); if (z && P(z.ent).decorate !== false) D.open(z);
   };
-  D.dispose = () => { D.close(); for (const z of zones.values()) { if (z.ground) unscene(z.ground); } zones.clear(); };
+  D.dispose = () => { D.close(); views.dispose(); for (const z of zones.values()) { if (z.ground) unscene(z.ground); } zones.clear(); };
   return D;
 }

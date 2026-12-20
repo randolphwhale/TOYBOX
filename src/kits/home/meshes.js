@@ -1,6 +1,8 @@
 // W3-07 Home kit: meshes for the non-furniture parts (plot, room, pond, bug hosts, dig field, garden bed, shop stall, museum desk
 // and exhibits, villager, spot, noticeboard, mailbox). partMesh(type, part, kit) -> Object3D (origin bottom-centre, front +Z).
 // Rooms and garden beds are sized by props (metres), not by scale, so trims and finishes keep world-metre density at any size.
+import { ROOM_T,ROOM_DOOR,FRAME_HEIGHT,roomDims,HOME_TRIMS,HOME_STYLES,homeStyle,isHouse } from '../../parts/homePlan.js';
+export { ROOM_T,roomDims,roomColliders } from '../../parts/homePlan.js';
 import { visitBuilding } from '../../parts/home_architecture.js';
 import { fillFit } from '../../gfx/signText.js';
 import * as THREE from 'three';
@@ -55,48 +57,39 @@ function plotMesh(part, k) {
   return g;
 }
 // ------------------------------------------------------------------ room
-export const ROOM_T = 0.2; // wall thickness
-export function roomDims(part) {
-  if(part.type?.startsWith('home_house_'))return { W:8,D:6,H:3,door:'front',cut:false };
-  return { W: num(part, 'w', 8, 4, 24), D: num(part, 'd', 6, 4, 24), H: num(part, 'h', 3, 2.4, 8), door: str(part, 'door', 'front'), cut: P(part).cutaway !== false }; }
 export function roomMesh(part, k, fin = {}) {
-  const g = k.group(); const { W, D, H, door, cut } = roomDims(part); const T = ROOM_T;
+  const g = k.group(); let panel=g; const { W, D, H, door, cut } = roomDims(part); const T = ROOM_T;
   const wallM = finishMat(fin.wall || str(part, 'wall', 'wall_cream')), floorM = finishMat(fin.floor || str(part, 'floor', 'floor_oak'));
-  const slab = (w, h, d, m, x, y, z, metres) => { const geo = new THREE.BoxGeometry(w, h, d); geo.translate(x, y + h / 2, z); metreUV(geo, metres || m.userData?.metres || 1); const mesh = new THREE.Mesh(geo, m); mesh.userData.fin = m === floorM ? 'floor' : 'wall'; mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; };
+  const slab = (w, h, d, m, x, y, z, metres) => { const geo = new THREE.BoxGeometry(w, h, d); geo.translate(x, y + h / 2, z); metreUV(geo, metres || m.userData?.metres || 1); const mesh = new THREE.Mesh(geo, m); mesh.userData.fin = m === floorM ? 'floor' : 'wall'; mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.side = panel.userData.side; panel.add(mesh); return mesh; };
   slab(W, 0.2, D, floorM, 0, 0, 0); // floor top at 0.2
-  const doorW = 1.4, doorH = 2.2;
+  const doorW=ROOM_DOOR,doorH=FRAME_HEIGHT;
   const wall = (side) => {
+    panel=k.group();panel.name='house:'+side;panel.userData.side=side;g.add(panel);
+    const face=P(part).inside || P(part)['wall_'+side];
+    const paper=!fin.wall && face&&face!=='inherit'?finishMat(face):wallM;
     const isX = side === 'back' || side === 'front'; const len = isX ? W : D; const hgt = side === 'front' && cut ? 0.7 : H;
     const pos = { back: [0, -D / 2 + T / 2], front: [0, D / 2 - T / 2], left: [-W / 2 + T / 2, 0], right: [W / 2 - T / 2, 0] }[side];
     const hasDoor = door === side;
-    const piece = (a, b, y0, y1) => { const l = b - a; if (l <= 0.01 || y1 - y0 <= 0.01) return; const c = (a + b) / 2; if (isX) slab(l, y1 - y0, T, wallM, c, 0.2 + y0, pos[1]); else slab(T, y1 - y0, l, wallM, pos[0], 0.2 + y0, c); };
+    const piece = (a, b, y0, y1) => { const l = b - a; if (l <= 0.01 || y1 - y0 <= 0.01) return; const c = (a + b) / 2; if (isX) slab(l, y1 - y0, T, paper, c, 0.2 + y0, pos[1]); else slab(T, y1 - y0, l, paper, pos[0], 0.2 + y0, c); };
     if (!hasDoor) piece(-len / 2, len / 2, 0, hgt);
     else { piece(-len / 2, -doorW / 2, 0, hgt); piece(doorW / 2, len / 2, 0, hgt); if (hgt > doorH + 0.05) piece(-doorW / 2, doorW / 2, doorH, hgt); }
     // skirting and cornice trims (inside faces), constant world size
     const trimC = 0xf2ead8; const inner = { back: [0, -D / 2 + T + 0.015], front: [0, D / 2 - T - 0.015], left: [-W / 2 + T + 0.015, 0], right: [W / 2 - T - 0.015, 0] }[side];
-    const tr = (y, h) => { const segs = hasDoor ? [[-len / 2 + T, -doorW / 2], [doorW / 2, len / 2 - T]] : [[-len / 2 + T, len / 2 - T]]; for (const [a, b] of segs) { const m = k.box(isX ? b - a : 0.03, h, isX ? 0.03 : b - a, trimC); m.position.set(isX ? (a + b) / 2 : inner[0], 0.2 + y, isX ? inner[1] : (a + b) / 2); g.add(m); } };
+    const tr = (y, h) => { const segs = hasDoor ? [[-len / 2 + T, -doorW / 2], [doorW / 2, len / 2 - T]] : [[-len / 2 + T, len / 2 - T]]; for (const [a, b] of segs) { const m = k.box(isX ? b - a : 0.03, h, isX ? 0.03 : b - a, trimC); m.position.set(isX ? (a + b) / 2 : inner[0], 0.2 + y, isX ? inner[1] : (a + b) / 2); panel.add(m); } };
     tr(0, 0.12); if (hgt === H) tr(H - 0.1, 0.1); else tr(hgt - 0.06, 0.06);
   };
   for (const s of ['back', 'left', 'right', 'front']) wall(s);
   // door frame
   if (door !== 'none') {
+    panel=g.getObjectByName('house:'+door);
     const isX = door === 'back' || door === 'front'; const p = { back: [0, -D / 2 + T / 2], front: [0, D / 2 - T / 2], left: [-W / 2 + T / 2, 0], right: [W / 2 - T / 2, 0] }[door];
-    for (const s of [-1, 1]) { const f = k.box(isX ? 0.12 : T + 0.06, Math.min(doorH, door === 'front' && cut ? 0.7 : doorH), isX ? T + 0.06 : 0.12, WOOD_D); f.position.set(isX ? s * (doorW / 2 + 0.06) : p[0], 0.2, isX ? p[1] : s * (doorW / 2 + 0.06)); g.add(f); }
+    for (const s of [-1, 1]) { const f = k.box(isX ? 0.12 : T + 0.06, Math.min(doorH, door === 'front' && cut ? 0.7 : doorH), isX ? T + 0.06 : 0.12, WOOD_D); f.position.set(isX ? s * (doorW / 2 + 0.06) : p[0], 0.2, isX ? p[1] : s * (doorW / 2 + 0.06)); panel.add(f); }
     const mat = k.box(isX ? doorW : 0.6, 0.03, isX ? 0.6 : doorW, 0x9a4a3a); mat.position.set(isX ? 0 : p[0] + (door === 'left' ? 0.5 : -0.5), 0.2, isX ? p[1] + (door === 'front' ? -0.5 : 0.5) : 0); mat.castShadow = false; g.add(mat);
   }
   g.userData.roomInner = { W: W - 2 * T, D: D - 2 * T, H, floorY: 0.2 };
   return g;
 }
-export function roomColliders(part, box) {
-  const { W, D, H, door, cut } = roomDims(part); const T = ROOM_T; const out = [box(W, 0.2, D, [0, 0, 0])]; const doorW = 1.4;
-  for (const side of ['back', 'left', 'right', 'front']) {
-    const isX = side === 'back' || side === 'front'; const len = isX ? W : D; const hgt = side === 'front' && cut ? 0.7 : H;
-    const pos = { back: [0, -D / 2 + T / 2], front: [0, D / 2 - T / 2], left: [-W / 2 + T / 2, 0], right: [W / 2 - T / 2, 0] }[side];
-    const seg = (a, b) => { const l = b - a; if (l <= 0.01) return; const c = (a + b) / 2; out.push(isX ? box(l, hgt, T, [c, 0.2, pos[1]]) : box(T, hgt, l, [pos[0], 0.2, c])); };
-    if (door === side) { seg(-len / 2, -doorW / 2); seg(doorW / 2, len / 2); } else seg(-len / 2, len / 2);
-  }
-  return out;
-}
+
 // ------------------------------------------------------------------ fishing spot
 function pondMesh(part, k) {
   const g = k.group(); const R = num(part, 'radius', 3, 1.5, 12); const pond = P(part).pond !== false; const hab = str(part, 'water', 'pond');
@@ -225,17 +218,18 @@ function mailboxMesh(part, k) { const g = buildFurniture(k, furn('base_mailbox')
 function buildingMesh(part,k){
   const root=k.group(), faces=new Map();
   visitBuilding(part,(w,h,d,x,y,z,color,side,solid,finish)=>{
+    side=side||P(part).$homeSide||'';
     let group=faces.get(side);
     if(!group){ group=k.group(); group.name='house:'+side; faces.set(side,group); root.add(group); }
     if(finish){
-      const face=P(part)['wall_'+side];
+      const face=P(part).inside || P(part)['wall_'+side];
       const mat=finishMat(finish==='floor'?P(part).floor||'floor_oak':face&&face!=='inherit'?face:P(part).wall||'wall_cream');
       const geo=new THREE.BoxGeometry(w,h,d); geo.translate(x,y+h/2,z); metreUV(geo,mat.userData?.metres||1);
       const m=new THREE.Mesh(geo,mat); m.userData.fin=finish; m.userData.side=side; m.receiveShadow=true;
       group.add(m);
     } else {
       const m=k.box(w,h,d,color); m.position.set(x,y,z);
-      if(part.type==='home_build_sill' && !solid){
+      if(part.type==='home_build_sill' && !solid && !P(part).$homeAnchor){
         m.userData.passable='flower petals and leaves';root.add(m);
       } else group.add(m);
     }
@@ -245,6 +239,28 @@ function buildingMesh(part,k){
     for(const m of finishes)g.remove(m);
     mergeByMaterial(g);
     for(const m of finishes)g.add(m);
+  }
+  const house=isHouse(part.type);
+  if(P(part).doorLeaf==='swing' && ((house&&!P(part).$modular)||part.type==='home_build_door')){
+    const parent=faces.get('front')||root;
+    const colors=HOME_STYLES[homeStyle(part)];
+    const trim=HOME_TRIMS[P(part).trim]||colors[2];
+    for(const s of [-1,1]){
+      const pivot=k.group();pivot.name='door:'+s;
+      pivot.position.set(s*.89,house?.2:0,house?2.9:0);
+      function plank(w,h,d,color,x,y,z){
+        const m=k.box(w,h,d,color);m.position.set(-s*x,y,z);pivot.add(m);
+      }
+      plank(.87,2.43,.085,colors[4],.44,.025,0);
+      for(const dir of [-1,1]){
+        plank(.68,1.07,.025,trim,.44,1.24,.05*dir);
+        plank(.58,.97,.025,0xbbeaf3,.44,1.29,.065*dir);
+        plank(.045,.97,.025,trim,.44,1.29,.085*dir);
+        for(const y of [.12,.89,1.76])plank(.68,.05,.025,trim,.44,y,.085*dir);
+        plank(.095,.095,.04,0xffdb68,.75,1.04,.07*dir);
+      }
+      mergeByMaterial(pivot);parent.add(pivot);
+    }
   }
   return root;
 }

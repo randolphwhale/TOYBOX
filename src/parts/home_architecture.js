@@ -2,48 +2,59 @@
 // Structural courses go through the same visitor for collision and drawing.
 import { box } from '../collision/shapes.js';
 
-const styles = {
-  bakery: ['Timber Bakery', 0xffeac4,0x704330,0xb74641,0x327675],
-  patio: ['Courtyard Villa', 0xffe6b6,0xc28042,0xd96138,0x248ab5],
-  coast: ['Harbour Cottage', 0x97d7e0,0xfff3db,0x325477,0xf35854],
-  brick: ['Brick Townhouse', 0xbb614d,0xffdba6,0x454058,0x3b6459],
-  glass: ['Palm Conservatory', 0xb0e9e1,0x336763,0x459686,0xefbc5b],
-  cap: ['Toadstool Lodge', 0xffe1bd,0x7d4841,0xc53b48,0xf8c857],
-};
+import { HOME_STYLES as styles, HOME_TRIMS, buildingPlan, homeStyle, isHouse as house, roomFaces } from './homePlan.js';
+
+const exterior = { plaster:0xffecd0, ochre:0xf5c77a, 'clay brick':0xbd6757, 'sea blue':0x8acbdc, mint:0xb4dcc2, rose:0xefb0aa, lilac:0xbeb5df, ash:0x79859d };
+const wallPieces = new Set(['door','wall','window']);
+const span = p => Math.max(2.25, Math.min(24, +p.span || 3));
 const modules = {
+  corner:['Corner Post',.32,3,.32], sign:['Hanging Loaf Sign',1.48,.82,.2],
   wall:['Plaster Wall',3,3,.2], window:['Shutter Window Wall',3,3,.2], door:['Open Door Wall',3,3,.2],
   chimney:['Chimney Stack',.8,2.3,.8], porch:['Porch Deck',4,.2,2], roof:['Ridged Roof',8.6,1.62,6.6],
   steps:['Porch Steps',2,1,2], fence:['Balustrade',3,1,.18], beam:['Porch Column',.46,3,.46],
   awning:['Striped Awning',3,.32,1], base:['House Foundation',8,.2,6], shutter:['Timber Shutter',.45,1.3,.12],
   sill:['Flower Box',1.4,.58,.32], eave:['Roof Trim',3,.26,.24], skylight:['Glass Roof Tile',2,.18,2],
 };
-const house = type => type.startsWith('home_house_');
+
 const select = (label,options,value) => ({type:'select',label,options,default:value,tip:'Choose '+label.toLowerCase()+' for this building'});
 const styleOption = style => select('Architecture',Object.entries(styles).map(([value,[label]])=>({value,label})),style);
 export function architectureDefs({meshFor,make,ROOM,wallOpts}){
-  const independent = {type:'bool',label:'Independent layout',default:true,tip:'Use this building’s own storage layout even when another building has the same name.'};
+  const trim=select('Outside trim',['automatic',...Object.keys(HOME_TRIMS)],'automatic');
+  const outer=select('Outside walls',['automatic',...Object.keys(exterior)],'automatic');
+  const leaf=select('Door panels',['open','swing','facade'],'open');
+  leaf.tip='Swing folds the doors away as you approach. Facade closes the gap for scenery or a separate Level Door.';
+  const skin={trim,exterior:outer};
+  const panels={
+    span:{type:'number',label:'Wall length (m)',min:2.25,max:24,step:.25,default:3,tip:'Grow the wall without stretching its doorway or window.'},
+    inside:select('Inside paper',[{value:'none',label:'Bare plaster'},...wallOpts],'none'),
+  };
   return [
     ...Object.entries(modules).map(([id,[label,...size]])=>({
       id:'home_build_'+id, category:'land', label, size, kit:'home',scaleMode:'xyz', tags:['village','building','architecture','terrain',id],
       description:'A standalone village building piece. Match the architecture to neighbouring houses.',
-      props:{style:styleOption('bakery'),...(id==='steps'?{
+      ...(wallPieces.has(id)?{sizeFor:part=>[span(part.props||{}),3,.2]}:{}),
+      props:{style:styleOption('bakery'),...skin,...(wallPieces.has(id)?panels:{}),
+        ...(id==='window'?{shutters:{type:'bool',default:true,label:'Fixed shutters',tip:'Turn off to hang your own separate shutters.'}}:{}),
+        ...(id==='door'?{doorLeaf:leaf}:{}),
+        ...(id==='steps'?{
         treadCount:{type:'number',label:'Steps',default:0,min:0,max:512,step:1,tip:'Zero adds steps as the staircase grows. A fixed count can require jumping.'},
         reverseSteps:{type:'bool',label:'Reverse climb',default:false,tip:'Swap the high and low ends of the stairs without turning the whole piece.'}
       }:id==='fence'?{
         railCount:{type:'number',label:'Uprights',default:0,min:0,max:512,step:1,tip:'Zero keeps roughly the original spacing when stretched.'}
       }:{})}, buildMesh:meshFor(()=>size),colliders:architectureCols,
+      create:(part,ctx)=>part.props?.$homeAnchor || (id==='door' && part.props?.doorLeaf==='swing') ? make('structure')(part,ctx) : undefined,
     })),
     ...Object.entries(styles).map(([id,[label]])=>{
-      const {floor,wall,decorate,adopt}=ROOM.props;
-      const faces = Object.fromEntries(['back','left','right','front'].map(side=>['wall_'+side,select(side[0].toUpperCase()+side.slice(1)+' paper',[{value:'inherit',label:'Match wallpaper'},...wallOpts],'inherit')]));
+      const {floor,wall,decorate,adopt,independent,shareName}=ROOM.props;
+      const faces = roomFaces(wallOpts);
       return { ...ROOM, id:'home_house_'+id, category:'land', label, tags:['house','building','architecture','terrain','village','walk-in','home',id],
-        size:[8.6,4.82,6.6], sizeFor:()=>[8.6,4.82,6.6],
-        description:'Walk in through the front opening. The roof and near wall lift out of view inside. Decorate, save and revisit.',
+        size:[8.6,4.82,6.6], sizeFor:p=>p.props?.$modular?[8,.2,6]:[8.6,4.82,6.6],
+        description:'Walk in and decorate. Split into editable building pieces, change the trim or paint each room face.',
         editorHint:'Place flush with the ground. The doorway faces the front (+Z).',
-        props:{ name:{type:'text',label:'Name',default:label,tip:'Shown in decoration mode'},style:styleOption(id),floor,wall,...faces,
+        props:{ name:{type:'text',label:'Name',default:label,tip:'Shown in decoration mode'},style:styleOption(id),...skin,doorLeaf:leaf,floor,wall,...faces,
           layout:select('Starting furniture',['empty','bakery','lounge','workshop'],id==='bakery'?'bakery':'empty'),
-          furniture:select('Decorating',['free','owned'],'free'),independent,decorate,adopt,
-          cutRoof:{type:'bool',label:'Lift roof when inside',default:true,tip:'Remove the roof and front wall from view while inside'}},
+          furniture:select('Decorating',['free','owned'],'free'),independent,shareName,decorate,adopt,
+          cutRoof:{type:'bool',label:'Lift roof when inside',default:true,tip:'Fade the roof and the walls between the camera and the player.'}},
         buildMesh:meshFor(()=>[8,3,6]),colliders:architectureCols,create:make('room') };
     }),
   ];
@@ -54,9 +65,11 @@ function architectureCols(part){
   return result;
 }
 export function visitBuilding(part,put){
-  const type=part.type, p=part.props||{}, preset=type.slice('home_house_'.length);
-  const style=Object.hasOwn(styles,p.style)?p.style:Object.hasOwn(styles,preset)?preset:'bakery';
-  const [,wall,trim,roof,accent]=styles[style], pane=0xa5e3ef, cream=0xfff3d1;
+  const type=part.type, p=part.props||{};
+  const style=homeStyle(part), colors=styles[style];
+  const wall=Object.hasOwn(exterior,p.exterior)?exterior[p.exterior]:colors[1];
+  const trim=Object.hasOwn(HOME_TRIMS,p.trim)?HOME_TRIMS[p.trim]:colors[2];
+  const [, , ,roof,accent]=colors, pane=0xa5e3ef, cream=0xfff3d1;
   function module(id,ox=0,oy=0,oz=0,side='',wide=3){
     const cross=side==='left'||side==='right', dir=side==='left'||side==='back'?-1:1;
     const add=(w,h,d,c,x=0,y=0,z=0,solid=true,finish='')=>{
@@ -68,7 +81,7 @@ export function visitBuilding(part,put){
       const bottom=id==='window'?.87:0, top=id==='window'?2.23:2.5;
       function panel(w,h,x,y){
         add(w,h,.2,wall,x,y);
-        if(side) add(w-.005,h,.008,null,x,y,-.103,false,'wall');
+        if(side || (p.inside&&p.inside!=='none')) add(w-.005,h,.008,null,x,y,-.103,false,'wall');
         if(style==='brick'||style==='coast'||style==='patio'){
           for(let yy=.25;yy<h-.05;yy+=style==='patio'?.55:.25)detail(w,.023,.016,style==='brick'?0xe6ad89:trim,x,y+yy,.106);
         }
@@ -83,7 +96,15 @@ export function visitBuilding(part,put){
           detail(.075,top-bottom,.09,trim,0,bottom,.09);
           detail(aperture,.07,.09,trim,0,1.56,.09);
           detail(1.66,.09,.24,trim,0,.8,.16);
-          for(const s of [-1,1])module('shutter',ox+(cross?.17*dir:s*1.02),oy+.89,oz+(cross?s*1.02:.17*dir),side);
+          if(!side && p.shutters!==false)for(const s of [-1,1])module('shutter',ox+(cross?.17*dir:s*1.02),oy+.89,oz+(cross?s*1.02:.17*dir),side);
+        }
+        if(id==='door' && p.doorLeaf==='facade'){
+          add(aperture,top,.12,accent);
+          for(const s of [-1,1]){
+            detail(.58,1,.05,trim,s*.43,1.26,.071);
+            detail(.48,.89,.05,pane,s*.43,1.31,.088);
+            detail(.08,.08,.09,cream,s*.15,.98,.12);
+          }
         }
         const frame=id==='door' ? add : detail;
         for(const s of [-1,1]) frame(.12,top-bottom,.09,trim,s*(aperture/2+.06),bottom,.14);
@@ -91,7 +112,20 @@ export function visitBuilding(part,put){
       }
       for(const s of [-1,1])(id==='door'?add:detail)(.12,3,.08,trim,s*(wide/2-.065),0,.136);
       (id==='door'?add:detail)(wide,.16,.095,trim,0,2.82,.14);
-      if(style==='bakery'||style==='glass') for(let i=1;i<wide-1;i++)detail(.09,.48,.08,trim,-wide/2+i,2.34,.135);
+      if(style==='bakery'||style==='glass'){
+        const studs=Math.max(1,Math.ceil(wide-2));
+        for(let i=0;i<studs;i++)detail(.09,.48,.08,trim,i-(studs-1)/2,2.34,.135);
+      }
+    } else if(id==='corner'){
+      add(.23,3,.23,trim);
+      for(const y of [0,.34,2.55,2.83])add(.32,.17,.32,accent,0,y);
+    } else if(id==='sign'){
+      add(1.48,.56,.15,trim,0,0);
+      detail(1.37,.45,.015,accent,0,.055,.081);
+      for(const s of [-1,1])add(.055,.26,.055,trim,s*.51,.56);
+      detail(.83,.17,.025,0xe39a40,0,.15,.10);
+      detail(.69,.11,.025,0xffda73,0,.32,.10);
+      for(const x of [-.19,0,.19])detail(.07,.1,.025,cream,x,.31,.12);
     } else if(id==='roof'){
       for(let i=0;i<9;i++){
         const width=8.6-i*(style==='brick'?.12:.83), depth=6.6-i*(style==='cap'||style==='patio'?.6:style==='glass'?.33:.035);
@@ -135,16 +169,8 @@ export function visitBuilding(part,put){
       add(2,.14,2,pane); for(let i=-1;i<=1;i++)detail(.07,.04,2,trim,i*.95,.14,0);
     }
   }
-  if(!house(type)){module(type.slice('home_build_'.length));return;}
+  if(!house(type)){module(type.slice('home_build_'.length),0,0,0,'',span(p));return;}
   module('base',0,0,0,'base');
-  for(const s of [-1,1]){
-    module('window',s*2.75,.2,2.9,'front',2.5);
-    module('window',s*3.9,.2,0,s===1?'right':'left',5.6);
-    module('sill',s*2.75,.63,3.16,'front');
-  }
-  module('wall',0,.2,-2.9,'back',8);
-  module('door',0,.2,2.9,'front');
-  if(style==='bakery'||style==='patio')module('awning',0,2.75,3.46,'front');
-  module('roof',0,3.2,0,'roof');
-  if(style==='bakery'||style==='brick')module('chimney',-2.15,2.8,-1.65,'roof');
+  if(p.$modular)return;
+  for(const m of buildingPlan(style))module(m.id,m.x,m.y,m.z,m.side,m.wide);
 }
