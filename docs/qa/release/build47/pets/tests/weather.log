@@ -1,0 +1,8 @@
+After leaving fog while still in snow [ 'snow', 1, 90, 3, false ]
+PASS leaving an older zone preserves the active one without restarting weather effects
+PASS overlapping blizzards restore the ambient direction, velocity and cold setting
+PASS removing a lower layer removes its inherited wind and temperature
+PASS a new ambient forecast waits under a zone and a temporary spell
+PASS all 24 exit orders of four active temporary sources
+PASS switch machines, local tunnel and calendar each release their own weather
+PASS invalid imported weather falls back to clear and cleanup releases the sky

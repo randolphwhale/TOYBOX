@@ -1,0 +1,7 @@
+PASS Build 39 matching point, rounded legacy import and scoped reference after moving the same spring
+PASS different games, levels and areas, disabled and missing owners, malformed records and manual rest points
+PASS 360 yaw angles through legacy matching and live facing
+PASS solid rail, overhead ceiling, damage sensor and floor, tall hero and carried parcels in both sockets
+PASS fully blocked spring, current checkpoint, hazard at checkpoint, missing floor, live and disabled one-way support
+PASS six cardinal orientations on transformed collision probes, dismount and cleared impulses
+PASS six actual trainer losses recover pets and subtract coins once with a local spring or a safe fallback

@@ -1,0 +1,7 @@
+PASS rainy dusk, duplicate ranges combined by species and unchanged source
+PASS ordered actions, legacy highest priority and ties, intentional close versus accidental empty list
+PASS legacy type fallback, bounded input, malformed entries and all 180 species names
+PASS 3,600 stable reads, unrelated channels, case-sensitive switches, flags, half-open hour edges and unscheduled weights
+PASS story calendar, year rollover, first Monday, overnight and season override/release
+PASS all six weather filters and starting skies plus a full day at one-minute intervals
+PASS Signal Orchard reopened from its standalone 66-piece file
