@@ -52,6 +52,7 @@
 // - W4K: _wish() ends with applyViewProfile(this, w, move, cam) (./player/viewProfile.js): the view kit's per-World profile may
 //   edit the wish (side-scroller / top-down / fixed rooms); no profile = unchanged. Not called while there is no stick input.
 import * as THREE from 'three';
+import {pausesRide} from './ridePause.js';
 import { TUNING, MASK } from '../core/constants.js';
 import { clamp, approach, angleApproach, wrapAngle, DEG } from '../core/math.js';
 import { createRng } from '../core/rng.js';
@@ -511,6 +512,7 @@ export class PlayerController {
     if (this.climb) this._leaveClimb();
     this._dash = null; this.swimSub = null;
     this.mounted = e; this.mountT = 0; this._apiMoved = true; this.held = false; this.airBase.set(0, 0, 0); this.ledge.col = null;
+    this._exitHold=0;this._dialogueExit=false;
     this.vel.set(0, 0, 0);
     this.setState('mounted');
     try { e.onMount?.(this); } catch (err) { console.error(err); }
@@ -1135,13 +1137,21 @@ export class PlayerController {
   }
   _mountedStep(dt, input, moved = false) {
     const e = this.mounted;
-    this.mountT = (this.mountT || 0) + dt;
     if (!e || e.alive === false) { this.dismount(true); return; }
+    if(this.ctx.paused&&pausesRide(e)){
+      this._exitHold=0;
+      this._dialogueExit=!!input.action?.held;
+      return;
+    }
+    // A confirm held across the last line must be released before it
+    // can begin a race exit. Leave the dialogue edge for its own reader.
+    if(!input.action?.held)this._dialogueExit=false;
+    this.mountT = (this.mountT || 0) + dt;
     const rp = e.riderPose || (e.hang || e.part?.type === 'zipline' ? 'hang' : 'sit');
     if (rp !== this._rp) { this._rp = rp; this.model?.setRiderPose?.(rp); }
     // leaving a ride (controls.md 4.3): Interact; jump only lets go of hanging rides (zipline). During a race / match Interact
     // must be held 0.4 s so a stray tap never ejects the hero.
-    if (this.mountT > 0.25) {
+    if (this.mountT > 0.25 && !this._dialogueExit) {
       const R = this.ctx.racing, M = this.ctx.match, K = this.ctx.kits;
       const busy = (R && R.gate?.alive !== false) || (M && M.ctrl?.alive !== false) || !!K?.kart?.race?.busy || !!K?.battle?.active; // Wave 3 kits: kart race, pet battle
       if (busy && !(rp === 'hang')) {

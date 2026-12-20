@@ -1,4 +1,5 @@
 import {setupPassage,updatePassages} from '../gfx/passage.js';
+import {pausesRide,carryStoppedRide} from './ridePause.js';
 import {Possession} from './Possession.js';
 import {resumeRoute,blendRoute} from './borrowRecovery.js';
 import {FirstPerson} from './firstPerson.js';
@@ -60,7 +61,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 //   * ctx.targetProvider: null | (enemy) => target-like {pos, dead, ...} | null. Actor.getTarget() (and so EnemyBase.plr(),
 //     Actor.dirToPlayer / distToPlayer / facePlayer) asks it for enemies; ctx.teams installs it.
 //   * ctx.paused (get/set): true while a dialogue / shop panel is open (ctx.events 'dialogue' {open}) or when set by code.
-//     Paused entities (isEnemy / isProjectile / isPal / pausable:true; opt out with pausable:false) skip update() and actor
+//     Paused entities (enemies, shots, pals, vehicles, mounts, racers and pausable:true, opt out with pausable:false) skip update() and actor
 //     contacts; the player, NPCs, mechanisms and the dialogue camera keep running.
 //   * W5: ctx.bossBar.show(name, hp, max, {color,id,entity}) / update(hp, max?) / hide(); emits ctx.events 'bossbar'
 //     {visible, name, hp, max, frac, color, id, auto, hit}; auto-tracks the nearest boss actor (play/bossBar.js).
@@ -137,7 +138,7 @@ const key = (ix, iz) => (ix + 32768) * 65536 + (iz + 32768);
 const isProj = (e) => !!e.isProjectile || (typeof e.part?.type === 'string' && e.part.type.startsWith('proj_'));
 const _v = new THREE.Vector3();
 const PHASES = ['pre', 'world', 'post'];
-const pausableEnt = (e) => e.pausable !== false && (e.pausable === true || !!e.isEnemy || !!e.isProjectile || !!e.isPal);
+const pausableEnt = (e) => e.pausable !== false && (e.pausable === true || e.isEnemy || e.isProjectile || e.isPal || pausesRide(e));
 const toArr3 = (p, d = [0, 0, 0]) => (p == null ? [...d] : p.isVector3 ? [p.x, p.y, p.z] : Array.isArray(p) ? [+p[0] || 0, +p[1] || 0, +p[2] || 0] : typeof p === 'object' ? [+p.x || 0, +p.y || 0, +p.z || 0] : [...d]);
 
 export class World {
@@ -872,7 +873,10 @@ export class World {
         continue;
       }
       if (e._static || e.alive === false || e.inactive || typeof e.update !== 'function') continue;
-      if (paused && pausableEnt(e)) continue; // dialogue / shop open: enemies, pals and shots hold still
+      if (paused && pausableEnt(e)) {
+        if(pausesRide(e))carryStoppedRide(e,this.player,h);
+        continue;
+      }
       let dt = e.timeScale != null && Number.isFinite(e.timeScale) ? eh * Math.max(0, e.timeScale) : eh;
       const clock=e.makerClock;
       if(clock){
@@ -1100,6 +1104,7 @@ export class World {
     for (let i = 0; i < C.length; i++) {
       const e = C[i];
       if (e.alive === false || e.dead || e.dying || e.noSeparate || e.inactive || !e.body || e._act === 2) continue;
+      if (this.ctx.paused && pausesRide(e)) continue;
       a.push(e);
     }
     const n = a.length; if (n < 2) return;

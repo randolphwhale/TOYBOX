@@ -46,7 +46,7 @@ class StartGate extends Entity {
     this.race = new RaceState(this, ctx); this.hud = null; this._lampSig = '';
   }
   update(dt, ctx) {
-    if (ctx.racing !== this.race) return;
+    if (ctx.racing !== this.race || ctx.paused) return;
     this.t += dt; const R = this.race; R.update(dt);
     if (ctx._starDash > 0) ctx._starDash -= dt;
     if (ctx.input?.cast?.pressed && ctx._kartItem && ctx.player?.mounted) R.useKartItem();
@@ -148,6 +148,7 @@ class BoostPad extends Entity {
   constructor(part, ctx) { super(part, ctx); this.alwaysActive = true; this.chev = []; for (let i = 0; i < 3; i++) { const c = this.object3D.getObjectByName('chev' + i); if (c) this.chev.push(c); } this.t = 0; this.on = false; this.reg = null; }
   contains(p) { const s = this.scale.x || 1, c = Math.cos(-this.yaw), sn = Math.sin(-this.yaw), dx = p.x - this.pos.x, dz = p.z - this.pos.z; const lx = dx * c + dz * sn, lz = -dx * sn + dz * c, ly = p.y - this.pos.y; return Math.abs(lx) < 1.6 * s && Math.abs(lz) < 2.1 * s && ly > -0.6 && ly < 2; }
   update(dt, ctx) {
+    if (ctx.paused) return;
     this.t += dt; for (let i = 0; i < this.chev.length; i++) this.chev[i].position.z = -1.4 + (((this.t * 3 + i) % 3) / 3) * 2.8;
     const R = ctx.racing; if (R && this.reg !== R) { this.reg = R; if (!R.pads.includes(this)) R.pads.push(this); }
     const p = ctx.player; const on = !!(p?.pos && !p.dead && this.contains(p.pos));
