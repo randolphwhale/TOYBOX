@@ -204,7 +204,9 @@ export const SNAP_CAMERA = defineWeapon({
   buildMesh: (kit) => {
     const g = new THREE.Group();
     g.add(kit.roundedBox(0.34, 0.22, 0.18, 0.04, 0x24262e));
-    const lens = kit.cyl(0.08, 0.08, 0.1, kit.mat(0x9feaff, { emissive: 0x39e6ff, emissiveIntensity: 0.3 }), 14); lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.11, 0.12); g.add(lens);
+    const lens = kit.cyl(0.08, 0.08, 0.1, kit.mat(0x9feaff, { emissive: 0x39e6ff, emissiveIntensity: 0.3 }), 14); lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.11, 0.102); g.add(lens);
+    const barrel=kit.cyl(.092,.097,.09,0x48536b,16);
+    barrel.rotation.x=Math.PI/2;barrel.position.set(0,.11,.071);g.add(barrel);
     const fl = kit.box(0.08, 0.05, 0.04, kit.mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.4 })); fl.position.set(0.1, 0.22, 0.04); g.add(fl);
     return g;
   },
