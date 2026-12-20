@@ -154,7 +154,12 @@ for(const shape of ['flat','moon','column']){
   row.cloneCount=e.adds.length;row.scale=num(e.adds[0].object3D.scale.x);
   assert.deepEqual(row.counts,[3,4,5]);
   assert.equal(row.cloneCount,6);
-  assert.equal(row.scale,num(e.size*.8));
+  assert.equal(row.scale,.9);
+  row.copyHeight=num(e.adds[0].body.height);
+  assert.equal(row.copyHeight,num(e.body.height*.9));
+  assert(e.adds.every(x=>x._echo&&x.glowColor.getHex()===0x9449ff),'duplicate tell');
+  assert(!e.noBlobShadow&&e.adds.every(x=>x.noBlobShadow),'duplicate contact shadows');
+  for(const x of e.adds)x.object3D.traverse(m=>assert(!m.isMesh||!m.castShadow,'duplicate map shadows'));
  });
  await run('devices',shape,({e,w,row,step,local})=>{
   row.first=e.gens.length;
@@ -168,6 +173,22 @@ for(const shape of ['flat','moon','column']){
   step(65);row.after=e.isOpen();
   assert.deepEqual([row.first,row.second,row.early,row.after],[3,4,false,true]);
  },{props:{pattern:'machine_tender'}});
+ await run('repair',shape,({e,w,p,row,step,local})=>{
+  const support=e.gens[0];
+  // Isolate one healer and a known phase. Start just under the cap.
+  for(const g of e.gens.slice(1))g.die('poof');
+  e.hp=21;local(()=>e.nextPhase());
+  const cast=()=>{
+   const invoke=()=>support.attack(p,8,w.ctx);
+   if(w.gravity)w.gravity.run(support,invoke,true);else invoke();
+   assert(support.T?.phase==='windup','repair tell');
+   step(52);
+   support.T.cancel();
+   return e.hp;
+  };
+  row.repairs=[cast(),cast()];
+  assert.deepEqual(row.repairs,[22,22]);
+ },{props:{hp:34,phases:3,pattern:'machine_tender'}});
  await run('shield',shape,({e,w,row,step,local})=>{
   const guard=()=>w.ctx.combat.defenceOf(e)?.guard||0;
   row.before=guard();

@@ -11,9 +11,25 @@ export function mission(id,shape='moon',opts={}){
  const actor=level.parts.find(a=>a.type===trial);
  if(id!==trial){actor.type=id;actor.props={}}
  if(spec.props)Object.assign(actor.props,spec.props);
+ if(spec.wall)level.parts.push({id:'wall',type:'block',pos:[16,-5,-3.5],scale:[11,10,.8],props:{},yaw:0,rot:0});
+ if(spec.pace)level.settings.combatPace=spec.pace;
  const gear=level.parts.find(a=>a.type.startsWith('gear_'));
  if(spec.gear)gear.type='gear_'+spec.gear;
  if(spec.recovery)Object.assign(level.ext.view,{injury:true,recovery:spec.recovery});
  spec.prepare?.(level,actor,shape);
  return {spec,level};
 }
+// Designer profiles use normal equipment and leave boss health unchanged.
+// Defaults above remain the primary coverage for all 23 Builder presets.
+const builder=(pattern,options={})=>({id:'boss_core',props:{pattern,modules:''},...options});
+export const variations={
+ wrecker:builder('arena_wrecker',{circle:true}),
+ tide:builder('rising_tide',{circle:true}),
+ lock:builder('element_lock',{gear:'frost_ember_lantern',circle:true,repeat:19}),
+ device:builder('machine_tender'),
+ rope:builder('tug_of_war'),
+ prism:{id:'realm_vault_mimic',gear:'gloom_moon_sickle',reveal:true,repeat:44,circle:true},
+ sharp:{id:'boss_core',pace:'sharp',props:{pattern:'conductor',modules:'arena_tilt, bullet_spiral, enrage'},circle:true},
+ rootsnap:{id:'meadow_boss_rootsnap',wall:true},
+ juggernaut:{id:'gulch_overland_juggernaut',wall:true},
+};

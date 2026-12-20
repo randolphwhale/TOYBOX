@@ -8,25 +8,96 @@
 import { bossCoreDef } from '../../parts/kit_combat.js';
 import { sensorCyl } from '../../collision/shapes.js';
 import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
-import { VF, C, glowM, ghostM, neonBar, neonRing, textTex, texPlane } from './models.js';
+import { VF, C, glowM, ghostM, botHead, neonBar, neonRing, textTex, texPlane } from './models.js';
 import { addFlow } from './flow.js';
 import * as THREE from 'three';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
-function djMesh(part, kit) {
-  const F = VF(kit); const g = kit.group();
-  g.add(at(F.panel(3.2, 1.1, 1.4, 'asphalt', 0.1), 0, 0, 1.0)); g.add(at(kit.box(3.25, 0.06, 1.45, glowM(kit, 'magenta')), 0, 1.1, 1.0));
-  for (const x of [-0.8, 0.8]) { g.add(at(kit.cyl(0.42, 0.42, 0.06, C.dark, 20), x, 1.12, 1.0)); g.add(at(kit.cyl(0.08, 0.08, 0.08, glowM(kit, 'cyan'), 10), x, 1.16, 1.0)); }
-  g.add(at(F.panel(1.1, 1.5, 0.8, 'asphalt', 0.25), 0, 0.6, 0)); g.add(at(kit.box(0.9, 0.08, 0.82, glowM(kit, 'acid', 0.8)), 0, 1.5, 0));
-  g.add(at(kit.sphere(0.5, C.dark), 0, 2.05, 0)); const visor = kit.roundedBox(0.8, 0.2, 0.1, 0.06, glowM(kit, 'cyan', 1.3)); visor.position.set(0, 2.5, 0.42); g.add(visor);
-  for (const sx of [-1, 1]) { g.add(at(kit.cyl(0.2, 0.2, 0.18, C.magenta, 14), sx * 0.5, 2.38, 0)); g.add(at(kit.box(0.08, 0.5, 0.08, C.dark), sx * 0.46, 2.55, 0)); }
-  g.add(at(kit.box(1.1, 0.08, 0.1, C.dark), 0, 3.0, 0)); for (const sx of [-1, 1]) { g.add(at(F.panel(0.9, 2.4, 0.9, 'asphalt', 0.1), sx * 2.3, 0, -0.2)); for (const y of [0.6, 1.6]) { const c = kit.cyl(0.32, 0.22, 0.1, C.mid, 16); c.rotation.x = Math.PI / 2; c.position.set(sx * 2.3, y, 0.28); g.add(c); g.add(at(kit.torus(0.34, 0.03, glowM(kit, 'violet')), sx * 2.3, y - 0.37, 0.3)); } }
+function djMesh(part,kit,color){
+  const F=VF(kit),g=kit.group(),decks=[],bands=[],cones=[];
+  const accent=color??C.violet;
+  const head=at(kit.group(),0,2.34,-.199);
+  g.add(head);
+  g.add(at(F.panel(3.2,1.1,1.313,'asphalt',.1),0,0,.652));
+  g.add(at(kit.box(3.25,.06,1.362,glowM(kit,'magenta')),0,1.1,.652));
+  g.add(at(kit.roundedBox(1.1,1.414,.83,.264,accent),0,.552,-.219));
+  g.add(at(kit.box(.98,.084,.841,glowM(kit,'acid',.8)),0,1.478,-.219));
+  head.add(at(kit.sphere(.517,C.dark),0,-.504));
+  head.add(at(kit.roundedBox(.824,.218,.121,.067,glowM(kit,'cyan',1.3)),0,-.032,.425));
+  head.add(at(kit.box(1.071,.081,.125,C.dark),0,.498,0));
+  for(const side of [-1,1]){
+    const x=side*.8,deck=at(kit.group(),x,1.161,.637);
+    deck.add(kit.cyl(.482,.469,.031,accent,18));
+    deck.add(at(kit.cyl(.424,.427,.052,C.dark,22),0,.026,0));
+    deck.add(at(kit.cyl(.089,.09,.046,glowM(kit,'cyan'),10),0,.077,0));
+    deck.add(at(kit.box(.195,.013,.036,glowM(kit,'magenta')),.291,.078,0));
+    const hand=at(kit.group(),side*.463,1.746,-.042);
+    hand.add(neonBar(kit,V(0,0,0),V(side*.227,-.041,.297),accent,.19));
+    hand.add(neonBar(kit,V(side*.227,-.041,.297),V(side*.311,-.342,.515),'white',.155));
+    hand.add(at(kit.sphere(.169,C.dark),side*.313,-.506,.526));
+    g.add(deck,hand);decks.push({deck,hand,side});
+    const ear=at(kit.cyl(.201,.201,.144,C.magenta,14),side*.408,.046,0);
+    ear.rotation.z=-side*Math.PI/2;
+    head.add(ear,at(kit.box(.08,.504,.099,C.mid),side*.47,.052,0));
+    const speaker=at(kit.group(),side*1.931,0,-.24);
+    speaker.add(F.panel(.907,2.355,.89,'asphalt',.133));
+    speaker.rotation.y=-side*.192;
+    speaker.add(at(kit.box(.656,.073,.068,glowM(kit,accent)),0,2.131,.442));
+    for(const y of [.582,1.52]){
+      const cone=at(kit.cyl(.317,.221,.102,C.mid,18),0,y,.429);
+      cone.rotation.x=Math.PI/2;
+      speaker.add(cone);cones.push(cone);
+      speaker.add(at(kit.torus(.344,.038,glowM(kit,accent)),0,y-.382,.534));
+    }
+    g.add(speaker);
+  }
+  for(let i=-5;i<=5;i++){
+    const bar=at(kit.box(.128,.706,.044,glowM(kit,i%3?'cyan':'magenta')),i*.24,.174,1.321);
+    bar.scale.y=.575+.41*Math.cos(i*2.1);
+    g.add(bar);bands.push(bar);
+  }
+  g.userData.poseBoss=({clock,tick,wind,strike,open})=>{
+    head.position.y=2.357-.131*tick-.126*open;
+    head.rotation.z=.172*Math.sin(clock*2*Math.PI)+.12*open;
+    for(const {deck,hand,side} of decks){
+      const beat=Math.sin(clock*2*Math.PI)*side;
+      deck.rotation.y=clock*6*side+beat*wind;
+      hand.rotation.x=-wind*.775+.157*beat+.21*strike;
+    }
+    for(const cone of cones)cone.position.z=.42+.135*tick;
+    bands.forEach((bar,i)=>bar.scale.y=.138+(.45+.211*wind)*(.5+.5*Math.cos(i*1.5+clock*7))+.284*tick);
+  };
   return g;
 }
-function expressMesh(part, kit) {
-  const F = VF(kit); const g = kit.group();
-  g.add(at(F.panel(3, 2.6, 7, 'asphalt', 0.4), 0, 0.5, -0.5)); const nose = kit.wedge(3, 2.2, 2.6, C.dark); nose.position.set(0, 0.5, 4.3); g.add(nose);
+function security(kit,role){
+  const model=kit.group();
+  if(role==='support'){
+    model.add(kit.cyl(.348,.398,.153,C.mid,10));
+    model.add(at(kit.cyl(.179,.199,.739,glowM(kit,'cyan',.8),10),0,.104,0));
+    model.add(at(kit.cyl(.389,.333,.147,C.mid,10),0,.823,0));
+    const pulse=at(neonRing(kit,.323,.045,'magenta'),0,.5,0);
+    model.add(pulse);
+    for(const x of [-.285,.285])model.add(at(kit.box(.113,.74,.184,C.asphalt),x,.119,0));
+    model.userData.poseBoss=({t,wind})=>{
+      pulse.position.y=.488+.196*Math.sin(t*5.4);pulse.scale.setScalar(1+.194*wind);
+    };
+  }else if(role==='fodder'){
+    const bot=at(botHead(kit,.629,.438,.597,'red'),0,.221,0);
+    for(const x of [-.363,.363])bot.add(at(neonRing(kit,.189,.038,'violet'),x,.213,0));
+    model.add(bot);
+    model.userData.poseBoss=({t,wind,strike})=>{
+      bot.position.y=.225+.103*Math.sin(t*5);bot.rotation.x=.33*strike-.238*wind;
+    };
+  }else return;
+  return model;
+}
+function expressMesh(part,kit,color){
+  const F=VF(kit),root=kit.group(),g=kit.group(),locks=[],pulses=[];
+  // Put the alert face and lamps at the leading edge of the solid cab.
+  // The train keeps its long tail behind the pilot during a charge.
+  g.scale.z=.557;g.position.z=-1.725;root.add(g);
+  g.add(at(kit.roundedBox(3,2.6,7,.4,color??C.asphalt),0,.5,-.5)); const nose = kit.wedge(3, 2.2, 2.6, C.dark); nose.position.set(0, 0.5, 4.3); g.add(nose);
   // The wedge's high end is +Z. Keep the cab and lamps ahead of its face.
   g.add(at(kit.box(2.76,.98,.08,glowM(kit,0x12638c,.45)),0,1.56,5.63));
   for(const sign of [-1,1]){
@@ -39,16 +110,33 @@ function expressMesh(part, kit) {
   for(let j=-3;j<=3;j++)g.add(at(kit.box(.18,.13,.84,glowM(kit,'violet',.7)),j*.44,.14,5.24));
    for (const sx of [-1, 1]) { g.add(neonBar(kit, V(sx * 1.52, 1.2, -4), V(sx * 1.52, 1.2, 4.5), 'magenta', 0.08)); g.add(neonBar(kit, V(sx * 1.52, 2.6, -4), V(sx * 1.52, 2.6, 3), 'cyan', 0.06)); }
   g.add(at(kit.box(3.4, 0.45, 8.5, C.mid), 0, 0, 0)); for (const z of [-3, 0, 3]) g.add(at(kit.box(3.5, 0.12, 0.6, glowM(kit, 'violet', 1.2)), 0, 0.1, z));
-  g.add(at(kit.sphere(0.32, glowM(kit, 'white', 1.6)), 0, 1.0, 5.78)); for (const sx of [-1, 1]) g.add(at(kit.sphere(0.18, glowM(kit, 'red', 1.4)), sx * 1.05, 1.12, 5.82));
+  const lamp=at(kit.sphere(.32,glowM(kit,'white',1.6)),0,1,5.78);g.add(lamp); for (const sx of [-1, 1]) g.add(at(kit.sphere(0.18, glowM(kit, 'red', 1.4)), sx * 1.05, 1.12, 5.82));
   const e = F.eyes('angry'); e.position.set(0, 2.04, 5.73); e.scale.setScalar(1.3); g.add(e);
   const t = textTex('MIDNIGHT', 'magenta'); if (t) { const s = texPlane(kit, 3, 0.7, t); s.position.set(1.53, 1.85, 0); s.rotation.y = Math.PI / 2; g.add(s); }
-  return g;
+  for(let i=0;i<5;i++){
+    const led=at(kit.box(.284,.136,.082,glowM(kit,'magenta')),(i-2)*.412,2.706,3.024);
+    g.add(led);locks.push(led);
+  }
+  for(const side of [-1,1]){
+    const strip=at(kit.box(.106,.133,1.347,glowM(kit,'acid')),side*1.528,1.154,0);
+    g.add(strip);pulses.push(strip);
+  }
+  root.userData.poseBoss=({t,wind,charge,open,strike},e)=>{
+    let links=0;
+    for(const x of e.gens||[])if(x.alive!==false&&!x.dead&&!x.dying)links++;
+    locks.forEach((led,i)=>led.visible=i<links);
+    for(const strip of pulses)strip.position.z=3-(t*(charge?11:3))%6;
+    g.position.y=.054+.039*Math.sin(t*7)-.046*open+.131*strike;
+    lamp.material.emissiveIntensity=.439+1.187*wind+(charge?1.064:0);
+    lamp.scale.setScalar(1+.29*wind+.177*strike);
+  };
+  return root;
 }
 export const djDef = bossCoreDef({ id: 'volt_dj_overdrive', label: 'DJ Overdrive', franchise: 'volt', tags: ['volt', 'neon', 'miniboss', 'music', 'rhythm', 'beat'], pattern: 'conductor', modules: 'laser_grid, floor_wave, sweep_beam',
-  phases: 2, hp: 16, size: 1.8, color: 0x8a4dff, name: 'DJ Overdrive', subtitle: 'Every drop is an attack: dance to his beat', arena: 13, sizeBox: [5.4, 3.2, 2.4], buildMesh: djMesh,
+  phases: 2, hp: 16, size: 1.8, color: 0x8a4dff, name: 'DJ Overdrive', subtitle: 'Every drop is an attack: dance to his beat', arena: 13, sizeBox: [5.4, 3.2, 2.4], buildMesh: djMesh, meshScale:.803, bodyHeight:2.263,
   description: 'Mini-boss: the rooftop DJ who turned his set into a weapon. Every attack lands on the beat (laser grids on the drop, floor waves to jump, a sweeping beam): learn the rhythm and hit him after each loop. Drops a Goal Star.' });
 export const expressDef = bossCoreDef({ id: 'volt_midnight_express', label: 'The Midnight Express', franchise: 'volt', tags: ['volt', 'neon', 'train', 'maglev', 'giant'], pattern: 'machine_tender', modules: 'charge_lane, laser_grid, slam_ring, summon_adds',
-  phases: 3, hp: 34, size: 3, color: 0x2a2a36, name: 'The Midnight Express', subtitle: 'Break the couplings, then derail the engine', arena: 18, sizeBox: [3.6, 3.4, 10], buildMesh: expressMesh,
+  phases: 3, hp: 34, size: 3, color: 0x2a2a36, name: 'The Midnight Express', subtitle: 'Break the couplings, then derail the engine', arena: 18, sizeBox: [3.6, 3.4, 10], buildMesh: expressMesh, meshScale:1, bodyHeight:3.14, buildMinion:security,
   description: 'Boss: the maglev engine that runs the city loop all night and will not stop. It is armoured while its coupling generators hum: smash them first, then hit the engine. It charges down its lane, sprays bolts and calls security drones. Three phases. Drops a Goal Star.' });
 export const BOSSES2 = [djDef, expressDef];
 

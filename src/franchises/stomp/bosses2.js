@@ -4,69 +4,199 @@
 //   Mega Mungo          boss, Climb the Giant: a wind-up toy gorilla the size of a tower block; its key is on top
 // Meshes are built at body size 1 and scaled by the part's Size prop (BossCore's body is 0.55 x 1.15 x size).
 import { bossCoreDef } from '../../parts/kit_combat.js';
+import { coneHopper } from './enemies.js';
 import { C, S, ball, cylC, coneC, torusC, at, truckMesh, windows } from './models.js';
 
 const sz = (part) => Math.max(1, Math.min(4, +(part?.props?.size ?? 2)));
 
-function gridlockMesh(part, kit) {
-  const s = sz(part); const F = S(kit); const r = F.rigBase(1.15 * s); const I = kit.group(); I.scale.setScalar(s); r.inner.add(I);
-  // legs: two stacks of parked cars
-  const cars = [C.red, C.lemon, C.sky, C.mint];
-  for (const sx of [-1, 1]) for (let i = 0; i < 2; i++) { const car = kit.roundedBox(0.34, 0.2, 0.5, 0.06, cars[(i + (sx > 0 ? 2 : 0)) % 4]); car.position.set(sx * 0.22, 0.1 + i * 0.21, 0); car.rotation.y = i * 0.3 * sx; I.add(car);
-    const roof = kit.roundedBox(0.26, 0.1, 0.26, 0.04, C.glass); roof.position.set(sx * 0.22, 0.25 + i * 0.21, -0.03); roof.rotation.y = i * 0.3 * sx; I.add(roof); }
-  // torso: a city bus on end
-  const bus = kit.roundedBox(0.62, 0.62, 0.42, 0.08, C.hazard); bus.position.y = 0.78; I.add(bus);
-  const strip = kit.box(0.63, 0.05, 0.43, C.ink); strip.position.y = 0.66; I.add(strip);
-  I.add(at(windows(kit, 0.56, 0.3, 0.215, 2, 3, C.glass, 0.82, 0.4), 0, 0, 0));
-  // arms: a delivery truck and a taxi
-  const armL = kit.group(); armL.position.set(-0.45, 0.92, 0); armL.name = 'armL'; const tr = truckMesh(kit, 0.32, C.orange); tr.rotation.set(Math.PI / 2, 0, 0); tr.position.y = -0.2; armL.add(tr); I.add(armL);
-  const armR = kit.group(); armR.position.set(0.45, 0.92, 0); armR.name = 'armR'; const tx = kit.roundedBox(0.2, 0.45, 0.22, 0.05, C.lemon); tx.position.y = -0.2; armR.add(tx); const chk = kit.box(0.21, 0.05, 0.23, C.ink); chk.position.y = -0.1; armR.add(chk); I.add(armR);
-  // head: a traffic light
-  const head = kit.roundedBox(0.2, 0.42, 0.18, 0.05, C.ink); head.position.y = 1.32; I.add(head);
-  [0xff3b3b, 0xffc61a, 0x45e06a].forEach((c, i) => { const l = ball(kit, 0.055, c, { emissive: c, emissiveIntensity: i === 0 ? 1.2 : 0.3 }); l.position.set(0, 1.46 - i * 0.13, 0.095); I.add(l); });
-  const visor = kit.box(0.24, 0.03, 0.12, C.ink); visor.position.set(0, 1.52, 0.12); I.add(visor);
-  const cone = coneC(kit, 0.07, 0.18, C.orange, 10); cone.position.set(0.05, 1.6, 0); cone.rotation.z = -0.3; I.add(cone);
+function gridlockMesh(part,kit,color){
+  const s=sz(part),r=S(kit).rigBase(1.15*s),I=kit.group();
+  I.scale.setScalar(s);r.inner.add(I);
+  const cars=[C.red,C.lemon,C.sky,C.mint],legs=[],arms=[];
+  for(const side of [-1,1]){
+    const leg=at(kit.group(),.219*side,0);
+    for(let i=0;i<2;i++){
+      const car=at(kit.group(),0,i*.193,0,0,i*.3*side);
+      car.add(at(kit.roundedBox(.344,.148,.5,.048,cars[i+(side>0?2:0)]),0,.041));
+      car.add(at(kit.roundedBox(.266,.085,.28,.024,C.glass),0,.142,-.021));
+      for(const z of [-.148,.148])car.add(at(cylC(kit,.064,.064,.365,C.ink,9),0,.064,z,0,0,Math.PI/2));
+      for(const x of [-.113,.113])car.add(at(kit.box(.064,.036,.024,C.cream),x,.099,.251));
+      leg.add(car);
+    }
+    I.add(leg);legs.push({leg,side});
+    const arm=at(kit.group(),.388*side,.757,0);
+    arm.name=side<0?'armL':'armR';
+    arm.add(ball(kit,.101,C.ink));
+    if(side<0){
+      const truck=truckMesh(kit,.29,C.orange);
+      truck.rotation.x=Math.PI/2;truck.position.set(-.054,-.142,-.159);
+      arm.add(truck);
+    }else{
+      arm.add(at(kit.roundedBox(.212,.39,.226,.045,C.lemon),.04,-.323));
+      arm.add(at(kit.box(.222,.059,.23,C.ink),.04,-.203));
+      arm.add(at(kit.box(.127,.106,.03,C.glass),.04,-.092,.115));
+    }
+    I.add(arm);arms.push({arm,side});
+  }
+  I.add(at(kit.roundedBox(.62,.46,.419,.074,color??C.hazard),0,.399));
+  I.add(at(kit.box(.627,.062,.428,C.ink),0,.496));
+  // Bus windows and a bumper face forward, clear of the two buildings on its shoulders.
+  I.add(at(windows(kit,.699,1.136,.209,2,3,C.glass,.585,.29),0,0,0));
+  for(const x of [-.18,.18])I.add(at(kit.box(.12,.06,.042,C.cream),x,.469,.207));
+  I.add(at(kit.roundedBox(.25,.391,.202,.041,C.ink),0,.826));
+  const lights=[0xff3b3b,0xffc61a,0x45e06a].map((c,i)=>{
+    const bulb=at(ball(kit,.052,c,{emissive:c,emissiveIntensity:i?.1:1}),0,1.134-i*.114,.099);
+    I.add(bulb);return bulb;
+  });
+  I.add(at(kit.box(.251,.024,.126,C.ink),0,1.184,.117));
+  I.add(at(coneC(kit,.072,.148,C.orange,9),.037,1.266,0,0,0,-.283));
+  r.root.userData.poseBoss=({speed,step,wind,strike,charge,open},e)=>{
+    for(const {leg,side} of legs){
+      leg.position.y=.081*speed*Math.max(0,side*Math.sin(step));
+      leg.position.z=.105*speed*side*Math.cos(step);
+    }
+    for(const {arm,side} of arms){
+      arm.rotation.x=charge?-1.31:side*.48*speed*Math.sin(step)-.33*wind-.73*strike;
+      arm.rotation.z=side*(.116+.63*wind-.188*open);
+    }
+    const protectedBody=e.gens?.some(x=>x.alive!==false&&!x.dead&&!x.dying);
+    const active=!protectedBody||open>.5?2:wind>0?1:0;
+    for(let i=0;i<3;i++){
+      const lit=i===active;
+      lights[i].scale.setScalar(lit?1.1:.76);
+      lights[i].material.emissiveIntensity=lit?1.1:.04;
+    }
+  };
+  return r.root;
+}
+function hopper(kit,role){
+  if(role==='support'){
+    const model=kit.group();
+    model.add(kit.roundedBox(.651,.121,.554,.052,C.ink));
+    model.add(at(kit.roundedBox(.495,.804,.391,.078,C.hazard),0,.11));
+    const lamp=at(ball(kit,.143,C.red,{emissive:C.red,emissiveIntensity:.946}),0,.642,.19);
+    model.add(lamp);
+    model.add(at(kit.box(.382,.127,.032,C.ink),0,.274,.202));
+    model.userData.poseBoss=({clock,wind})=>{
+      lamp.material.emissiveIntensity=.576+.428*Math.cos(clock*8)+wind;
+    };
+    return model;
+  }
+  if(role!=='fodder')return;
+  const model=coneHopper.buildMesh({},kit),base=model.userData.rig.inner;
+  const height=base.position.y;
+  model.userData.poseBoss=({speed,step,wind,strike})=>{
+    base.position.y=height+.14*speed*Math.abs(Math.sin(step));
+    base.rotation.x=.26*strike-.23*wind;
+  };
+  return model;
+}
+
+function minimMesh(part,kit,color){
+  const s=sz(part),r=S(kit).rigBase(1.15*s),I=kit.group();
+  I.scale.setScalar(s);r.inner.add(I);
+  const beam=color??C.beamP;
+  I.add(at(cylC(kit,.5,.4,.105,C.steel,22),0,.15));
+  I.add(at(torusC(kit,.5,.039,beam),0,.2,0,Math.PI/2));
+  const dish=kit.group();I.add(dish);
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    dish.add(at(ball(kit,.042,C.beam,{emissive:C.beam}),Math.cos(a)*.435,.103,Math.sin(a)*.435));
+  }
+  for(const x of [-.113,.113])I.add(at(kit.blob(.114,C.ink,undefined,.633,.68,1),x,.175,.03));
+  I.add(at(kit.blob(.207,C.white,undefined,1,1.158,1),0,.273));
+  I.add(at(kit.box(.066,.208,.037,beam),0,.451,.182));
+  const head=at(kit.group(),0,.806);
+  head.add(ball(kit,.196,C.peach));
+  head.add(at(kit.blob(.153,C.white,undefined,1.4,.69,1.2),0,.086,-.053));
+  head.add(at(kit.box(.156,.018,.014,C.ink),0,.031,.183));
+  for(const side of [-1,1]){
+    head.add(at(torusC(kit,.064,.014,C.ink,undefined,12),side*.079,.031,.182));
+    const lens=at(ball(kit,.057,C.glass,{emissive:C.glass,emissiveIntensity:.4}),side*.079,.031,.185);
+    lens.scale.z=.4;head.add(lens);
+    head.add(at(ball(kit,.019,C.ink),side*.067,.032,.208));
+    head.add(at(coneC(kit,.065,.155,C.white,7),side*.179,.116,-.026,0,0,-side*.732));
+    I.add(at(ball(kit,.095,C.white),side*.187,.532,.036));
+  }
+  head.add(at(ball(kit,.04,C.peach),0,-.032,.203));
+  I.add(head);
+  const ray=at(kit.group(),.24,.534,.127);
+  ray.name='ray';
+  ray.add(at(cylC(kit,.054,.051,.316,C.purple,10),0,0,0,Math.PI/2));
+  ray.add(at(coneC(kit,.085,.122,beam,10),0,0,.2,Math.PI/2));
+  const light=at(ball(kit,.039,beam,{emissive:beam,emissiveIntensity:1.2}),0,0,.28);
+  ray.add(light);I.add(ray);
+  r.root.userData.poseBoss=({t,wind,strike,open,copy})=>{
+    I.position.y=s*(.045*Math.sin(t*3.9)-.022*open);
+    dish.rotation.y=t*(copy?-2.5:2.5);
+    ray.rotation.x=.154+.514*open-.243*wind-.521*strike;
+    light.scale.setScalar(1+1.31*wind);
+    head.rotation.z=.091*Math.sin(t*2)+.34*open;
+  };
   return r.root;
 }
 
-function minimMesh(part, kit) {
-  const s = sz(part); const F = S(kit); const r = F.rigBase(1.15 * s); const I = kit.group(); I.scale.setScalar(s); r.inner.add(I);
-  // tiny scientist riding a hovering petri-dish saucer
-  const dish = cylC(kit, 0.5, 0.4, 0.1, C.steel, 22); dish.position.y = 0.15; I.add(dish);
-  const rim = torusC(kit, 0.5, 0.04, C.beamP, undefined, 24); rim.rotation.x = Math.PI / 2; rim.position.y = 0.2; I.add(rim);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const l = ball(kit, 0.04, C.beam, { emissive: C.beam }); l.position.set(Math.cos(a) * 0.44, 0.1, Math.sin(a) * 0.44); I.add(l); }
-  const coat = kit.blob(0.2, C.white, undefined, 1, 1.4, 1); coat.position.y = 0.5; I.add(coat);
-  const head = ball(kit, 0.17, C.peach); head.position.y = 0.85; I.add(head);
-  const hair = kit.blob(0.15, 0xf4f6fb, undefined, 1.4, 0.7, 1.2); hair.position.set(0, 0.95, -0.05); I.add(hair);
-  for (const sx of [-1, 1]) { const g = torusC(kit, 0.055, 0.014, C.ink, undefined, 12); g.position.set(sx * 0.07, 0.87, 0.15); I.add(g); const lens = ball(kit, 0.045, C.glass, { emissive: C.glass, emissiveIntensity: 0.4 }); lens.scale.z = 0.4; lens.position.set(sx * 0.07, 0.87, 0.15); I.add(lens); }
-  // the shrink ray
-  const ray = kit.group(); ray.name = 'ray'; ray.position.set(0.24, 0.55, 0.1); const body = cylC(kit, 0.05, 0.05, 0.3, C.purple, 10); body.rotation.x = Math.PI / 2; ray.add(body); const tip = coneC(kit, 0.08, 0.12, C.beamP, 10); tip.rotation.x = Math.PI / 2; tip.position.z = 0.2; ray.add(tip); const gl = ball(kit, 0.04, C.beamP, { emissive: C.beamP, emissiveIntensity: 1.2 }); gl.position.z = 0.28; ray.add(gl); I.add(ray);
+function mungoMesh(part,kit,color){
+  const s=sz(part),r=S(kit).rigBase(1.15*s),I=kit.group();
+  I.scale.setScalar(s);r.inner.add(I);
+  const fur=color??0x7a5a8a,face=0xf2c9a0,dark=0x4a3358;
+  const legs=[],arms=[];
+  for(const side of [-1,1]){
+    const leg=at(kit.group(),.172*side,0);
+    leg.add(at(kit.blob(.14,fur,undefined,1,1.4,1),0,.051));
+    leg.add(at(kit.roundedBox(.219,.095,.272,.034,dark),0,0,.055));
+    legs.push({leg,side});I.add(leg);
+    const arm=at(kit.group(),.362*side,.671);
+    arm.name=side<0?'armL':'armR';
+    arm.add(ball(kit,.13,fur));
+    arm.add(at(cylC(kit,.095,.128,.519,fur,10),0,-.259));
+    arm.add(at(ball(kit,.132,dark),0,-.517));
+    arm.add(at(cylC(kit,.128,.132,.049,C.red,12),0,-.376));
+    arm.rotation.z=side*.198;I.add(arm);arms.push({arm,side});
+  }
+  I.add(at(kit.blob(.354,fur,undefined,1.1,1.03,.9),0,.197));
+  I.add(at(kit.blob(.214,face,undefined,1.17,.94,.51),0,.327,.224));
+  const head=at(kit.group(),0,.904,.065);
+  I.add(head);
+  head.add(ball(kit,.214,fur));
+  for(const side of [-1,1]){
+    head.add(at(ball(kit,.071,face),side*.211,.034));
+    head.add(at(kit.box(.128,.034,.066,dark),side*.084,.105,.169,0,0,side*.235));
+    head.add(at(ball(kit,.015,dark),side*.033,-.031,.29));
+  }
+  head.add(at(kit.blob(.131,face,undefined,1.22,.65,.805),0,-.151,.188));
+  head.add(at(kit.eyes(.051,.075),0,.053,.199));
+  const key=at(kit.group(),0,.65,-.352);
+  key.name='key';
+  key.add(at(cylC(kit,.036,.036,.205,C.gold,8),0,0,0,Math.PI/2));
+  for(const side of [-1,1])key.add(at(torusC(kit,.071,.028,C.gold,{emissive:C.gold,emissiveIntensity:.3}),side*.093,0,-.104));
+  I.add(key);
+  const crown=at(kit.group(),0,.191);
+  for(let i=0;i<5;i++){
+    const a=i*2*Math.PI/5;
+    crown.add(at(coneC(kit,.046,.11,C.gold,6),Math.cos(a)*.113,.052,Math.sin(a)*.113));
+  }
+  crown.add(cylC(kit,.131,.127,.064,C.gold,12));
+  crown.add(at(ball(kit,.036,C.red),0,.014,.132));head.add(crown);
+  r.root.userData.poseBoss=({t,step,speed,wind,id,strike,open})=>{
+    const slam=id==='slam_ring';
+    for(const {leg,side} of legs)leg.position.y=.091*speed*Math.max(0,side*Math.sin(step));
+    for(const {arm,side} of arms){
+      // Bring both fists to the chest before a slam, then drop them.
+      arm.rotation.order='ZXY';
+      arm.rotation.z=side*(.2+.183*open+(slam?-1:1.25)*wind);
+      arm.rotation.x=-.036-.45*speed*side*Math.sin(step)-(slam?1.29:.63)*wind-.28*strike;
+    }
+    head.rotation.x=.391*open-.185*wind+.143*strike;
+    key.rotation.z=t*1.3+wind*3.14;
+    crown.position.y=.191+.084*strike;
+  };
   return r.root;
 }
-
-function mungoMesh(part, kit) {
-  const s = sz(part); const F = S(kit); const r = F.rigBase(1.15 * s); const I = kit.group(); I.scale.setScalar(s); r.inner.add(I);
-  const fur = 0x7a5a8a, face = 0xf2c9a0, dark = 0x4a3358;
-  for (const sx of [-1, 1]) { const leg = kit.blob(0.14, fur, undefined, 1, 1.4, 1); leg.position.set(sx * 0.17, 0.16, 0); I.add(leg); const foot = kit.roundedBox(0.18, 0.06, 0.24, 0.03, dark); foot.position.set(sx * 0.17, 0.03, 0.04); I.add(foot); }
-  const torso = kit.blob(0.36, fur, undefined, 1.1, 1.05, 0.9); torso.position.y = 0.6; I.add(torso);
-  const chest = kit.blob(0.22, face, undefined, 1.2, 1, 0.5); chest.position.set(0, 0.6, 0.22); I.add(chest);
-  for (const sx of [-1, 1]) { const arm = kit.group(); arm.name = sx < 0 ? 'armL' : 'armR'; arm.position.set(sx * 0.38, 0.8, 0); const up = cylC(kit, 0.09, 0.08, 0.6, fur, 10); up.position.y = -0.3; arm.add(up); const fist = ball(kit, 0.12, dark); fist.position.y = -0.62; arm.add(fist); arm.rotation.z = sx * 0.2; I.add(arm); }
-  const head = kit.blob(0.2, fur, undefined, 1, 0.95, 1); head.position.y = 1.08; I.add(head);
-  const muzzle = kit.blob(0.13, face, undefined, 1.2, 0.8, 0.8); muzzle.position.set(0, 1.03, 0.15); I.add(muzzle);
-  const eyes = kit.eyes(0.045, 0.08); eyes.position.set(0, 1.13, 0.17); I.add(eyes);
-  const brow = kit.box(0.26, 0.04, 0.06, dark); brow.position.set(0, 1.18, 0.17); I.add(brow);
-  // the wind-up key on its back (the weak point on top is the head; the key glows on its back as the tell)
-  const key = kit.group(); key.name = 'key'; key.position.set(0, 0.75, -0.36); const shaft = cylC(kit, 0.025, 0.025, 0.16, C.gold, 8); shaft.rotation.x = Math.PI / 2; key.add(shaft);
-  for (const sx of [-1, 1]) { const lobe = ball(kit, 0.09, C.gold, { emissive: C.gold, emissiveIntensity: 0.3 }); lobe.scale.set(1, 1, 0.3); lobe.position.set(sx * 0.1, 0, -0.1); key.add(lobe); } I.add(key);
-  // a toy crown it stole from the Mayor's float
-  const crown = kit.group(); crown.position.y = 1.28; for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; crown.add(at(coneC(kit, 0.03, 0.09, C.gold, 5), Math.cos(a) * 0.09, 0.04, Math.sin(a) * 0.09)); } crown.add(cylC(kit, 0.1, 0.1, 0.04, C.gold, 12)); I.add(crown);
-  return r.root;
-}
-
 const T = (...t) => ['stomp', 'big stomp boulevard', ...t];
 export const BOSSES2 = [
   bossCoreDef({ id: 'stomp_boss_gridlock', label: 'Gridlock (mini-boss)', name: 'Gridlock', subtitle: 'Switch off its signal boxes, then stomp the light on its head', franchise: 'stomp',
-    pattern: 'machine_tender', modules: 'charge_lane,summon_adds,laser_grid', phases: 1, hp: 16, size: 2.4, color: C.hazard, arena: 16, tags: T('traffic', 'titan', 'mini-boss', 'miniboss', 'giant'), buildMesh: gridlockMesh,
+    pattern: 'machine_tender', modules: 'charge_lane,summon_adds,laser_grid', phases: 1, hp: 16, size: 2.4, color: C.hazard, arena: 16, tags: T('traffic', 'titan', 'mini-boss', 'miniboss', 'giant'), buildMesh: gridlockMesh, buildMinion:hopper,
     description: 'Mini-boss. A rush-hour jam that stood up: cars for legs, a bus for a body, a traffic light for a head. It honks down charge lanes, calls in Cone Hoppers and paints laser crossings. While its signal-box generators blink it cannot be hurt: smash them first.' }),
   bossCoreDef({ id: 'stomp_boss_minim', label: 'Professor Minim (mini-boss)', name: 'Professor Minim', subtitle: 'Which one is real? The real one casts a shadow', franchise: 'stomp',
     pattern: 'shell_game', modules: 'clone_split,homing_orb,burrow_erupt', phases: 1, hp: 12, size: 1.3, color: C.beamP, arena: 12, tags: T('scientist', 'tiny', 'shrink', 'mini-boss', 'miniboss'), buildMesh: minimMesh,
