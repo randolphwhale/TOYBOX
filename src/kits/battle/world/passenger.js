@@ -58,7 +58,8 @@ function basket(kit,m,kart){
   const stem=add(kit.cyl(.047,.055,strut.length(),navy,8),...seat.anchor.toArray());
   stem.quaternion.setFromUnitVectors(up,strut.normalize());
   add(kit.roundedBox(.635,.075,.57,.034,navy),0,-.035,0);
-  add(kit.roundedBox(.595,.071,.54,.034,cream),0,.021,0);
+  const cushion=add(kit.roundedBox(.595,.071,.54,.034,cream),0,.021,0);
+  cushion.name='carrier-cushion';
   add(kit.roundedBox(.624,.19,.078,.035,paint),0,.018,.25);
   for(const s of [-1,1]){
     add(kit.roundedBox(.065,.15,.57,.032,paint),.278*s,.017,0);
@@ -69,7 +70,7 @@ function basket(kit,m,kart){
   kart.vis.add(holder);
   holder.add(m);m.visible=true;
   m.scale.setScalar(Math.min(1,.23/P.radius,.215/P.depth,.57/P.height));
-  m.position.set(0,.092,0);
+  m.position.set(0,cushion.position.y+.071,0);
   return holder;
 }
 
@@ -98,15 +99,13 @@ export function kartPassenger(ctx){
     const speed=Math.min(1,Math.abs(kart.speed||kart.spd||0)/20);
     const steer=kart.kb?.steerVis || kart.steer || 0;
     t+=dt;
-    const P=m.userData.pet;
     m.userData.passenger=true;
-    m.rotation.set(0,Math.PI-.12+.11*Math.sin(1.8*t),-.1*steer*speed);
-    m.position.y=.092+.012*speed*Math.sin(13*t);
-    animatePet(m,t,dt,kart.boosting?'happy':'idle');
-    const r=P.rig;
-    if(!r.serpent)for(let i=0;i<r.legs.length;i++)r.legs[i].rotation.x=i<2?-.67:.52;
-    for(const a of r.arms)a.rotation.x=-.48-.16*speed;
-    if(r.tail)r.tail.rotation.y=.69+.16*Math.sin(t*4);
+    m.rotation.set(0,Math.PI-.12+.11*Math.sin(1.8*t),0);
+    animatePet(m,t,dt,'ride');
+    const r=m.userData.pet.rig;
+    r.head.rotation.z+=-.16*steer*speed;
+    r.head.rotation.x+=.04*speed*Math.sin(13*t);
+    for(const a of r.arms)a.rotation.x-=kart.boosting?1.6:.16*speed;
   }
   return {ride,release,get active(){return !!vehicle}};
 }
