@@ -9,9 +9,9 @@ import {arenaPath,pathHit,stroke} from '../../play/arena.js';
 import * as THREE from 'three';
 import {dizzyStars} from '../../parts/enemies_models.js';
 import { Foe, enemy, LOOT, HP } from './enemies.js';
-import {arenaPoint,clearBossShots,floorMark,impactRing,lobVelocity,strikeGuide,surfaceLine,surfaceSite} from '../../parts/bossPath.js';
+import {strikeGuide,surfaceLine,surfaceSite} from '../../parts/bossPath.js';
 import {materialMark,updateMark} from '../../play/materialMark.js';
-import {getProjectile} from '../../systems/api.js';
+import {markedLob,trackLobs as trackBombs} from '../../parts/bossLobs.js';
 import { fwd, num } from '../../parts/enemies_base.js';
 import { spawnPart } from '../../parts/mech_util.js';
 import { K, C, ball, cylC, coneC, torusC, carouselHorse, stripeCyl, stripeCone, bulbRow, bulb, windKey, windPips, circusDrum, clownHead } from './models.js';
@@ -20,31 +20,8 @@ import { Winder, toast } from './windup.js';
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
 const named = (o, n) => { o.name = n; return o; };
 
-// Marks are pooled per caster. A reflected shot belongs to its new
-// owner and is no longer a live threat in the original landing circle.
 function throwConfetti(e,from,point){
-  const id='carni_confetti_bomb',rec=getProjectile(id);
-  const mark=floorMark(e,point.clone());
-  const time=THREE.MathUtils.clamp(Math.sqrt(from.distanceTo(arenaPoint(e,mark))/10),.76,1.44);
-  const v=lobVelocity(e,rec,from,mark,time);
-  const shot=e.shoot(id,from,v.clone().normalize(),v.length()/rec.speed);
-  if(!shot)return;
-  const bombs=e.bombs??=[];
-  let target=bombs.find(b=>!b.shot);
-  if(!target){
-    target={ring:impactRing(e,0xff6140)};bombs.push(target);
-  }
-  Object.assign(target,{mark,shot,radius:rec.splash});
-  target.ring.draw(arenaPoint(e,mark),rec.splash);
-}
-function trackBombs(e,clear=false){
-  if(clear)clearBossShots(e);
-  for(const x of e.bombs||[]){
-    if(!x.shot)continue;
-    if(clear||x.shot.alive===false||x.shot.dead||x.shot.owner!==e||x.shot.fromPlayer){
-      x.shot=x.mark=null;x.ring.hide();
-    }else x.ring.draw(arenaPoint(e,x.mark),x.radius,.725+.258*Math.sin(e.t*12));
-  }
+  return markedLob(e,'carni_confetti_bomb',from,point);
 }
 function pauseCast(e,guests,on){
   if(!on)e.pausedCast=guests.filter(x=>x.alive!==false&&!x.dead&&!x.inactive);
