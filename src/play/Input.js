@@ -47,16 +47,26 @@ const PX_PER_RAD = 400; // legacy camera: 0.0025 rad per look pixel
 const PAD_LOOK_RATE = 1100; // px/s equivalent at full right-stick deflection
 const DEAD = 0.18;
 const STALE_MS = 250;
-const WAIT_FOR_FRAME = new Set(['action', 'jump', 'attack', 'aim', 'cast']);
+const WAIT_FOR_FRAME = new Set(['action', 'jump', 'attack', 'aim', 'cast', 'decorate']);
 
 // Scene compilation can occupy the entire interval between a keydown and
 // the next poll. Wall time alone can't tell that apart from returning
 // from another screen. Keep the original edge only for the same simulation
-// step, target and owner, and only while the bound input remains down.
-function inputFrame(p) {
+// step, target and owner. A released Action may also survive briefly
+// when a specific interaction prompt is still in front of the player.
+function inputFrame(p, name) {
   const c = p?.ctx;
   if (!c || c.player !== p || !Number.isFinite(c.tick) || p.dead || !p.pos) return null;
-  return { p, tick: c.tick, level: c.level, run: c.combat,
+  let prompt;
+  if (name === 'action' || name === 'decorate') {
+    const home=c.kits?.home, item=home?.near;
+    const room=name==='decorate' ? home?.decor?.zoneAt?.(p.pos) : null;
+    if (name === 'decorate' && !room) return null;
+    const target=room?.ent || c._npcHub?.near || item?.ent;
+    prompt={home,item,room,target,record:item?.record,seat:home?.decor?.seat,
+      x:target?.pos?.x,y:target?.pos?.y,z:target?.pos?.z};
+  }
+  return { p, tick: c.tick, level: c.level, run: c.combat, prompt,
     x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, state: p.state,
     view: c.kits?.view?.key, ride: p.mounted, host: c.borrow?.host,
     carry: p.loadout?.carry?.item, near: c._npcHub?.near, held: p.held };
@@ -64,6 +74,17 @@ function inputFrame(p) {
 function sameFrame(f, p) {
   if (!f || !p || p.dead || f.p !== p) return false;
   const c = p.ctx;
+  if (f.prompt) {
+    const {home,item,room,target,record,seat,x,y,z}=f.prompt;
+    if (!c || c.paused || c._npcHub?.panel || c.kits?.home!==home ||
+        home?.disposed || home?.panelOpen || home?.decor?.active ||
+        home?.near!==item || item?.record!==record || home?.decor?.seat!==seat ||
+        (p._holds?.size && !(seat && p._holds.size===1 && p.isHeldBy?.('homeSeat')))) return false;
+    if (room && room!==home?.decor?.zoneAt?.(p.pos)) return false;
+    if (target && (target!==(room?.ent || c._npcHub?.near || item?.ent) ||
+        target.alive===false || target.inactive ||
+        target.pos?.x!==x || target.pos?.y!==y || target.pos?.z!==z)) return false;
+  }
   return c?.player === p && f.tick === c.tick && f.run === c.combat && f.level === c.level &&
     f.x === p.pos.x && f.y === p.pos.y && f.z === p.pos.z && f.yaw === p.yaw && f.state === p.state &&
     f.view === c.kits?.view?.key && f.ride === p.mounted && f.host === c.borrow?.host &&
@@ -223,8 +244,14 @@ export class Input {
       l.capture = !!b && !b.host && name === 'action' && this._actionHeld('crouch');
       l.turn = b && (b.host || l.capture) ? { owner: b, host: b.host } : null;
     }
-    if (down && name === 'action') l.interact = this.player?.ctx?._npcHub?.near ?? null;
-    if (WAIT_FOR_FRAME.has(name)) l.frame = down && this.enabled ? inputFrame(this.player) : null;
+    if (down && name === 'action') {
+      const ctx = this.player?.ctx;
+      // A host without a simulation clock supplies the prompted NPC directly.
+      l.interact = Number.isFinite(ctx?.tick) ? null : ctx?._npcHub?.near ?? null;
+    }
+    if (WAIT_FOR_FRAME.has(name) && (down || name !== 'action')) {
+      l.frame = down && this.enabled ? inputFrame(this.player, name) : null;
+    }
     if (down) { l.down = true; l.t = now(); } else l.up = true;
   }
   _codeDown(code, edges = true) {
@@ -461,12 +488,14 @@ export class Input {
       // same ride. Focus loss, menus and respawn clear it in _releaseAll.
       if (b === 'flipView' && l.down && this.enabled && !this.player?.dead &&
           l.viewKey === this.player?.ctx?.kits?.view?.key && l.ride === this.player?.mounted) continue;
-      if (l.down && l.frame && this.enabled && sameFrame(l.frame, this.player) && this._actionHeld(b)) continue;
+      if (l.down && l.frame && this.enabled && sameFrame(l.frame, this.player)) {
+        if (this._actionHeld(b)) continue;
+        if (b === 'action' && t-l.t <= 1200 && l.frame.prompt?.target && !this.player.mounted) continue;
+      }
       // A held Jump is still intentional on a slow frame. Releasing it,
       // losing focus or changing context cancels the exception.
       if (b==='jump' && l.down && this.enabled && !this.player?.dead &&
           t-l.t<=1200 && this._actionHeld(b)) continue;
-      // Keep a short tap across a slow render only for the original interaction.
       if (b === 'action' && l.down && t-l.t <= 1200 && l.interact && l.interact === this.player?.ctx?._npcHub?.near &&
           l.interact.alive !== false && !l.interact.inactive && !this.player.mounted && !this.player.dead) continue;
       if (l.down && !(l.t > old)) l.down = false;
