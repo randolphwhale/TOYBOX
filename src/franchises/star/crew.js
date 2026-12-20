@@ -2,7 +2,9 @@
 // as level.ext.dialogues trees, their quick lines below use the {Choice>channel>reply} syntax so they also work on their own),
 // and two Boss Builder bosses (src/parts/kit_combat.js boss_core: pattern + attack modules + phases) in Starhopper colours.
 import { defineNPC } from '../../systems/npc.js';
-import combatDefs from '../../parts/kit_combat.js';
+import { bossCoreDef } from '../../parts/kit_combat.js';
+import { ball, cylC, torusC } from '../../parts/enemies_models.js';
+import { CYAN, ORANGE, NAVY, HULL, at, glowMat } from './models.js';
 
 const SK = [0xffd9b3, 0xe8b48a, 0xc68a5e, 0x8d5a3a];
 const NPC = (id, label, look, o) => defineNPC({ id: 'npc_star_' + id, franchise: 'star', label, look: { fr: 'star', ...look }, tags: ['star', 'space', 'crew', ...(o.tags || [])], ...o });
@@ -28,17 +30,111 @@ export const CREW = [
 ];
 
 // ------------------------------------------------------------------ Boss Builder bosses
-const core = (Array.isArray(combatDefs) ? combatDefs : []).find((d) => d?.id === 'boss_core');
-function bossFrom(id, label, description, preset, o = {}) {
-  if (!core) return null;
-  const merge = (part) => ({ ...part, props: { ...preset, ...(part?.props || {}) } });
-  return {
-    ...core, id: 'star_' + id, label, description, franchise: 'star', tier: 3, boss: true, size: o.size || core.size,
-    tags: ['star', 'space', 'boss', ...(o.mini ? ['miniboss'] : []), ...(o.tags || [])],
-    props: Object.fromEntries(Object.entries(core.props).map(([k, v]) => [k, preset[k] !== undefined ? { ...v, default: preset[k] } : v])),
-    buildMesh: (part, kit) => core.buildMesh(merge(part), kit),
-    create: (part, ctx) => core.create(merge(part), ctx),
+// A station's armoured eye. The three satellites appear while shield_orbit
+// is actually blocking, sharing that attack's radius, phase and clock.
+function haloMesh(part,kit,color){
+  const s=Math.max(1,Math.min(4,Number(part.props.size)||2.4));
+  const root=kit.group(),model=kit.group(),accent=color??CYAN;
+  model.scale.setScalar(s);root.add(model);
+  const body=at(kit.group(),0,.542);
+  model.add(body);
+  body.add(ball(kit,.396,HULL));
+  body.add(at(cylC(kit,.289,.306,.152,NAVY,18),0,0,.327,Math.PI/2));
+  body.add(at(torusC(kit,.246,.022,glowMat(kit,accent)),0,0,.408));
+  const iris=at(ball(kit,.161,glowMat(kit,accent)),0,0,.377);
+  const pupil=at(ball(kit,.105,NAVY),0,0,.443);
+  body.add(iris,pupil,at(ball(kit,.037,HULL),-.046,.041,.534));
+  for(const side of [-1,1]){
+    body.add(at(kit.box(.241,.035,.046,NAVY),side*.131,.146,.437,0,0,side*.274));
+    body.add(at(kit.roundedBox(.181,.286,.211,.041,ORANGE),side*.378,-.152));
+    body.add(at(kit.box(.065,.153,.094,glowMat(kit,accent)),side*.414,-.092,.096));
+  }
+  const halo=at(kit.group(),0,.503,0);
+  halo.add(torusC(kit,.333,.031,glowMat(kit,accent)));
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    halo.add(at(kit.box(.059,i%3?.054:.089,.069,i%3?NAVY:ORANGE),
+      Math.sin(a)*.397,Math.cos(a)*.397,0,0,0,-a));
+  }
+  halo.rotation.x=Math.PI/2;body.add(halo);
+  const ring=at(kit.group(),0,.69,0);
+  for(let i=0;i<3;i++){
+    const a=i*2*Math.PI/3;
+    const orb=at(kit.group(),Math.cos(a)*(.55+.9/s),0,Math.sin(a)*(.55+.9/s));
+    orb.add(ball(kit,.089,HULL),torusC(kit,.119,.018,glowMat(kit,accent)));
+    orb.rotation.y=-a;ring.add(orb);
+  }
+  ring.visible=false;model.add(ring);
+  root.userData.poseBoss=({t,tick,wind,strike,guard,open},e)=>{
+    ring.visible=guard;
+    ring.rotation.y=-3*t-(e.yaw||0);
+    body.position.y=.549+.046*Math.sin(t*3.2)-.091*open;
+    halo.rotation.z=t*1.61+wind;
+    halo.rotation.x=Math.PI/2-.273*open;
+    halo.position.y=.485+tick*.054+.094*wind;
+    iris.scale.setScalar(1+.412*wind);
+    iris.material.emissiveIntensity=.839+tick+wind;
+    pupil.scale.setScalar(1-.563*wind+.264*strike);
   };
+  return root;
+}
+
+// Crater lips are tangent to the rock. A glowing vent sits on the crown
+// where the player can land, with a matching miniature for the summons.
+function satellite(kit,scale,color,small){
+  const V=kit.THREE.Vector3;
+  const root=kit.group(),model=kit.group();
+  model.scale.setScalar(scale);root.add(model);
+  const rock=at(kit.group(),0,.514);
+  const lava=glowMat(kit,ORANGE,1.26),slate=0x555370;
+  const sphere=ball(kit,.519,color,undefined,small?12:22);
+  rock.add(sphere);model.add(rock);
+  const craters=[
+    [-.61,.49,.63,.099],[.85,-.215,.48,.083],[-.931,-.196,.33,.066],
+    [.574,.621,.55,.049],[.778,.615,-.28,.115],[-.23,.418,-.88,.157],
+    [-.88,-.34,-.4,.118],[.416,-.49,-.76,.079],[-.44,-.79,.421,.051],
+  ];
+  for(const [x,y,z,r] of small?craters.slice(0,2):craters){
+    const n=new V(x,y,z).normalize(),rim=kit.group();
+    rim.position.copy(n).multiplyScalar(.506-r*r*.53);
+    rim.quaternion.setFromUnitVectors(new V(0,1,0),n);
+    rim.add(at(torusC(kit,r,.016,color,undefined,small?8:12),0,.016,0,Math.PI/2));
+    rim.add(at(cylC(kit,r*.92,r*.73,.022,slate,12),0,.01));
+    rock.add(rim);
+  }
+  for(const side of [-1,1]){
+    const socket=at(ball(kit,.121,slate,undefined,12),side*.164,.033,.453);
+    socket.scale.set(1,1.23,.491);
+    rock.add(socket);
+    const eye=at(ball(kit,.077,lava,undefined,10),side*.164,.033,.487);
+    eye.scale.set(.731,1,.487);rock.add(eye);
+    rock.add(at(kit.box(.239,.048,.065,NAVY),side*.177,.143,.453,0,0,side*.311));
+  }
+  const mouth=at(kit.blob(.187,slate,undefined,1,.29,.246),0,-.222,.462);
+  rock.add(mouth);
+  const lip=at(kit.group(),0,.479);
+  lip.add(cylC(kit,.184,.247,.133,slate,12));
+  lip.add(at(torusC(kit,.175,.027,lava,undefined,14),0,.062,0,Math.PI/2));
+  const core=at(ball(kit,.149,lava,undefined,12),0,.056,0);
+  core.scale.y=.526;lip.add(core);
+  if(!small)rock.add(lip);
+  root.userData.poseBoss=({t,wind,strike,open,speed,step,phase})=>{
+    rock.position.y=.523+.041*speed*Math.abs(Math.sin(step))+.073*wind;
+    rock.rotation.z=.074*speed*Math.sin(step)+.118*open;
+    mouth.scale.y=1+wind*1.146+strike*.651;
+    core.scale.y=.392+.547*wind+.097*phase+.066*Math.cos(t*5);
+    lip.position.y=.483+.04*strike;
+  };
+  return root;
+}
+const moonMesh=(part,kit,color)=>satellite(kit,Math.max(1,Math.min(4,Number(part.props.size)||3.6)),color??0x9a96a8,false);
+const moonlet=(kit,role)=>role==='fodder'?satellite(kit,.913,0x9a96a8,true):null;
+function bossFrom(id,label,description,preset,o={}){
+  const d=bossCoreDef({...preset,id:'star_'+id,label,description,franchise:'star',tier:3,sizeBox:o.size,
+    buildMesh:o.mini?haloMesh:moonMesh,buildMinion:o.mini?undefined:moonlet});
+  // Keep the Starhopper defaults on live part records, as in older levels.
+  return {...d,tags:['star','space','boss',...(o.mini?['miniboss']:[]),...(o.tags||[])],
+    create:(part,ctx)=>d.create({...part,props:{...preset,...part.props}},ctx)};
 }
 export const BOSSES = [
   bossFrom('warden_halo', 'Warden Halo (mini-boss)', 'Mini-boss of the ring stations: a sentinel that sweeps a hard-light beam and spins shield orbs to the station beat. Jump the sweep, learn the rhythm, punish the opening after each loop',

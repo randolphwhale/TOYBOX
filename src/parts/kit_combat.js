@@ -550,10 +550,49 @@ function foeMesh(part, kit) {
   }
   return r.root;
 }
+// Keep the animation with the artist's actual joints. BossCore and a
+// trickster copy both consume the same clocks. Named state alone would
+// miss interrupted warnings and the end of a committed charge.
+function poseBoss(e,dt){
+  const pose=e.object3D.userData.poseBoss;
+  if(!pose)return;
+  const p=e._pose||={step:0,speed:0,open:0,strike:0};
+  const T=e.T;
+  const speed=e.body.grounded?Math.hypot(e.body.vel.x,e.body.vel.z):0;
+  p.speed+=(Math.min(1,speed/2.4)-p.speed)*Math.min(1,dt*15);
+  p.step+=speed*dt*2.4/(e.size||1.6);
+  p.open+=((e.openT>0?1:0)-p.open)*Math.min(1,dt*12);
+  p.strike=Math.max(0,p.strike-3*dt);
+  p.wind=T?.phase==='windup'?Math.min(1,T.t/T.wind):0;
+  if(T?.phase==='commit'&&T!==e._lastStrike){e._lastStrike=T;p.strike=1}
+  p.t=e.t;p.id=T?.s?.id;p.charge=!!e.charge;p.guard=!!e.orbitT;
+  p.clock=e.ctx.time||0;p.tick=Math.pow(1-(p.clock*2)%1,4);
+  p.copy=!!e._echo;p.phase=e.phase||1;
+  pose(p,e);
+}
+function echoBody(part,ctx,role){
+  if(!part.spawned)return;
+  const src=part.props?._bossModel;
+  if(!src)return;
+  const def=ctx.registry.getDef(src.type);
+  if(!def?.boss)return;
+  if(role!=='trickster'){
+    const object3D=def.buildMinion?.(ctx.kit,role,src.color);
+    return object3D?{object3D}:undefined;
+  }
+  const object3D=def.buildMesh({...part,type:src.type,props:{size:src.size,color:src.color}},ctx.kit);
+  return {object3D,radius:src.radius,height:src.height};
+}
 class RoleFoe extends EnemyBase {
   constructor(part, ctx) {
     const role = ROLE_IDS.includes(part.props?.role) ? part.props.role : 'fodder', L = ROLE_LOOK[role];
-    super(part, ctx, { radius: 0.48 * L.s, height: 1.05 * L.s });
+    const appearance=echoBody(part,ctx,role);
+    super(part, ctx, { radius: 0.48 * L.s, height: 1.05 * L.s, ...appearance });
+    this._echo=!!appearance&&role==='trickster';
+    if(this._echo){
+      this.noBlobShadow=true;
+      this.object3D.traverse(m=>{if(m.isMesh)m.castShadow=false});
+    }
     this.role = role; this.cbRole = role; this.L = L;
     this.hp = this.maxHp = Math.max(1, num(part, 'hp', 0) || L.hp); this.speed = num(part, 'speed', role === 'swarm' ? 4.5 : role === 'tank' ? 1.6 : 2.6) ;
     this.sight = num(part, 'sight', role === 'sniper' ? 18 : 12); this.el = str(part, 'element', '') || null; if (this.el) this.material = { fire: 'fire', ice: 'ice', water: 'water', shock: 'metal', wind: 'flesh', earth: 'stone', light: 'glass', shadow: 'shade' }[this.el] || null;
@@ -590,7 +629,19 @@ class RoleFoe extends EnemyBase {
     else if (d > want + 1) { this.turnToPlayer(role === 'guard' ? 2.1 : 6, dt); if (this.ledgeAhead(0.3)) this.stopH(dt, 40); else this.walk(this.speed); }
     else if (d < want - 2 && (role === 'lobber' || role === 'sniper' || role === 'summoner')) { this.yaw = yawOf(-_a.x, -_a.z); this.walk(this.speed); }
     else { this.turnToPlayer(role === 'guard' ? 2.1 : 6, dt); this.stopH(dt, 20); }
-    if (role === 'trickster' && (this.blinkT -= dt) <= 0) { this.blinkT = 2.5 + this.rng() * 1.5; const a = this.rng() * TAU; const to = p.pos.clone().add(V(Math.cos(a) * 4, 0, Math.sin(a) * 4)); this.fx('magic', this.center(), { count: 10, color: 0xff5ab0 }); const g = ctx.world?.groundAt?.(to.x, to.z, to.y + 2, 4); if (g) { to.y = g.y; this.setPose(to); this.fx('magic', this.center(), { count: 10, color: 0xff5ab0 }); } }
+    if(role==='trickster'&&(this.blinkT-=dt)<=0){
+      this.blinkT=2.5+this.rng()*1.5;
+      const a=this.rng()*TAU;
+      const to=p.pos.clone().add(V(Math.cos(a)*4,0,Math.sin(a)*4));
+      this.fx('magic',this.center(),{count:10,color:0xff5ab0});
+      const projected=this._echo&&this.gravityFrame?.orbit;
+      const g=!projected&&ctx.world?.groundAt?.(to.x,to.z,to.y+2,4);
+      if(g||projected){
+        if(g)to.y=g.y;
+        this.setPose(projected?surfaceSite(this,to):to);
+        this.fx('magic',this.center(),{count:10,color:0xff5ab0});
+      }
+    }
     if (this.cd > 0 || d > (role === 'sniper' ? 18 : role === 'lobber' || role === 'summoner' || role === 'support' ? 12 : role === 'leaper' ? 9 : role === 'lancer' ? 10 : 2.6)) { if (this.hasToken && this.cd > 0.5) this.releaseToken(); if (d < 8 && role !== 'support' && !this.hasToken) this.squad?.circle?.(this, dt, { radius: 3.5, speed: this.speed * 0.7 }); return; }
     // token (support / summoner / swarm / hazard act without one)
     if (!['support', 'summoner', 'swarm', 'hazard'].includes(role)) { if (!this.hasToken) { this.hasToken = !!this.squad?.request?.(this, { range: 16 }); if (!this.hasToken) { this.squad?.circle?.(this, dt, { radius: 3.5, speed: this.speed * 0.7 }); return; } } }
@@ -606,7 +657,23 @@ class RoleFoe extends EnemyBase {
       case 'lobber': { const tp = p.pos.clone(); this.showMarker(tp, 1.6, 1.1); this.tele({ windup: 0.7, counter: 'dodge', onCommit: () => { const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z, L = Math.hypot(dx, dz); const g = 20, sp = Math.sqrt(Math.max(1, L * g / Math.sin(2 * 0.8))); this.shoot('cb_foe_lob', Math.min(18, sp), this.aimYaw(Math.atan2(dx, dz)), 0.8); } }); break; }
       case 'sniper': { this.laserOn = true; this.tele({ windup: 1.2, counter: 'dodge', onCommit: () => { this.laserOn = false; const c = this.center(), t = p.pos.clone().setY(p.pos.y + 1); const dir = t.sub(c).normalize(); this.shoot('cb_foe_bolt', 26, this.aimYaw(Math.atan2(dir.x, dir.z)), Math.asin(Math.max(-0.9, Math.min(0.9, dir.y)))); }, onDone: () => { this.laserOn = false; } }); break; }
       case 'leaper': { const tp = p.pos.clone(); this.showMarker(tp, 1.4, 1.2); this.tele({ windup: 0.6, counter: 'dodge', onCommit: () => { const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z; this.body.vel.set(dx / 0.9, 13, dz / 0.9); this.body.grounded = false; this.leap = { t: 0 }; } }); break; }
-      case 'support': { const ally = this.nearbyActors(9).filter((e) => e.isEnemy && e !== this)[0]; if (!ally) break; this.tele({ windup: 0.8, counter: 'stomp', onCommit: () => { ally.hp = Math.min((ally.maxHp ?? ally.hp + 1), ally.hp + 1); const dd = ctx.combat?.defenceOf?.(ally); if (dd) dd.armor = Math.min(3, (dd.armor || 0) + 1); this.fx('sparkle', ally.center ? ally.center() : ally.pos.clone(), { count: 12, color: 0x7ae0ff }); for (let i = 0; i <= 6; i++) this.fx('sparkle', this.center().lerp(ally.pos.clone().setY(ally.pos.y + 1), i / 6), { count: 1, color: 0x7ae0ff }); } }); break; }
+      case 'support': {
+        const ally=this.nearbyActors(9).find(e=>e.isEnemy&&e!==this);
+        if(!ally)break;
+        this.tele({windup:.8,counter:'stomp',onCommit:()=>{
+          if(ally.dead||ally.dying||ally.alive===false||ally._removed)return;
+          // A repair may fill the current bar segment. It cannot restore
+          // earlier phases after their events and channels have fired.
+          const cap=ally.supportHpCap??ally.maxHp;
+          if(Number.isFinite(ally.hp))ally.hp=Math.max(ally.hp,Math.min(cap??Infinity,ally.hp+1));
+          const dd=ctx.combat?.defenceOf?.(ally);
+          if(dd)dd.armor=Math.min(3,(dd.armor||0)+1);
+          const target=ctx.worldRef?.gravity?.aimPoint?.(ally,(ally.body?.height??2)/2,V())??ally.center?.()??ally.pos.clone();
+          this.fx('sparkle',target,{count:12,color:0x7ae0ff});
+          for(let i=0;i<=6;i++)this.fx('sparkle',this.center().lerp(target,i/6),{count:1,color:0x7ae0ff});
+        }});
+        break;
+      }
       case 'summoner': { this.summoned = this.summoned.filter((e) => e.alive !== false && !e.dead); if (this.summoned.length >= 4) break; this.tele({ windup: 1.6, counter: 'stomp', onCommit: () => { for (let i = 0; i < 2; i++) { const a = this.rng() * TAU; const e = ctx.spawn?.('cb_foe', { pos: [this.pos.x + Math.cos(a) * 1.6, this.pos.y + 0.2, this.pos.z + Math.sin(a) * 1.6], props: { role: 'swarm' } }); if (e) this.summoned.push(e); } this.fx('magic', this.center(), { count: 16, color: 0x9a5ad8 }); } }); break; }
       case 'tank': this.tele({ windup: 1.0, counter: 'parry', recover: 0.9, onCommit: () => { this.fx('ring', this.pos.clone().setY(this.pos.y + 0.2), { color: 0xffa04a, size: 3.2 }); this.shake(0.3, 200); if (floorRing(this,this.plr(),3.2,.42)) this.hurtP(1, 1.8); } }); break;
       case 'trickster': this.tele({ windup: 0.45, counter: 'dodge', onCommit: () => { this.shoot('cb_foe_bolt', 16, this.aimYaw(this.yaw)); const eq = ctx.equipment; if (this.toPlayer(_b) < 2 && eq?.active && !eq.isLocked?.(eq.active) && this.rng() < 0.25) { toast(ctx, 'The trickster grabbed your weapon! Hit it to get it back'); this.stolen = eq.active; try { eq.dropActive?.(); } catch (e) {} } } }); break;
@@ -624,6 +691,13 @@ class RoleFoe extends EnemyBase {
   onDeath() { this.releaseToken(); if (this.stolen) { try { this.ctx.equipment?.give?.(this.stolen); toast(this.ctx, 'Weapon back!'); } catch (e) {} } }
   dispose() { this.releaseToken(); super.dispose?.(); }
   animate(dt) { const r = this.rig;
+    if(this._echo){
+      // A violet shimmer builds before a duplicate blinks. The real
+      // body never gives this signal or fires the trickster's single bolt.
+      this.glowColor.setHex(0x9449ff);
+      this.glow=.13+Math.max(0,1-this.blinkT/.5)*.6;
+    }
+    poseBoss(this,dt);
     if(r.wings){const angle=.54+Math.sin(this.t*(this.T?.phase==='windup'?49:32))*.43;
       r.wings[0].rotation.z=-angle;r.wings[1].rotation.z=angle;}
     if (r.body) r.body.scale.y = (this.role === 'tank' ? 1.05 : 0.95) + Math.sin(this.t * 4) * 0.02; this.eyeAnim(r.eyes); }
@@ -666,11 +740,14 @@ export const BOSS_MODULES = {
 };
 const MODULE_IDS = Object.keys(BOSS_MODULES), PATTERN_IDS = Object.keys(BOSS_PATTERNS);
 class BossCore extends EnemyBase {
-  constructor(part0, ctx) {
+  constructor(part0,ctx,profile=null) {
     // props the level leaves out come from the part's own def (a franchise boss made by bossCoreDef carries its defaults there)
     const D = ctx?.registry?.getDef?.(part0?.type); const part = ownPart(D?.props, part0);
     const size = Math.max(1, Math.min(4, num(part, 'size', 2.2)));
-    super(part0, ctx, { radius: 0.55 * size, height: 1.15 * size }); this._P = part;
+    const ratio=profile?size/profile.size:1;
+    super(part0,ctx,{radius:profile?.radius?ratio*profile.radius:.55*size,
+      height:profile?.height?ratio*profile.height:1.15*size});
+    this._P=part;
     this.isBoss = true; this.heavy = true; this.size = size; this.stompable = true; this.contactDamage = 1;
     this.pattern = PATTERN_IDS.includes(str(part, 'pattern', 'duelist')) ? str(part, 'pattern', 'duelist') : 'duelist';
     const mods = String(part.props?.modules || '').split(/[ ,]+/).filter((m) => BOSS_MODULES[m]);
@@ -684,9 +761,11 @@ class BossCore extends EnemyBase {
     this.lanes = []; this.fronts = []; this.rays = []; this.boundaries = [];
     this.waves = []; this.beams = []; this.impacts = [];
     if (this.pattern === 'duelist') ctx.combat?.setDefence?.(this, { guard: 3, poise: 10 });
+    if(this.pattern==='tug_of_war')ctx.combat?.setDefence?.(this,{poise:8});
     // element_lock: the gate in onHit turns away every hit that is not the lock element (no armour plates: those would cancel the
     // lock-element hit in the combat defence hook before the gate sees it)
   }
+  get supportHpCap(){return Math.floor(this.maxHp*(this.phases-this.phase+1)/this.phases)}
   get pace() { return this.ctx.combat?.pace?.() ?? 1; }
   step3() { return Math.min(3, this.phase); }
   hurtP(n = 1, kb = 1.4) { const p = this.ctx.player; if (!p) return false; try { return !!p.hurt?.(n, { from: this.pos.clone(), source: this, knockback: 8 * kb }); } catch (e) { return false; } }
@@ -743,8 +822,12 @@ class BossCore extends EnemyBase {
       const a=start+(i+(this.rng()-.5)*.35)*TAU/count;
       const point=this.pos.clone().add(V(Math.cos(a)*reach,0,Math.sin(a)*reach));
       const opts={pos:surfaceSite(this,point,.3).toArray(),props:{role}};
+      if(role==='trickster'||this.def.buildMinion){
+        opts.props._bossModel={type:this.part.type,size:this.size,color:this._P.props.color,
+          radius:this.body.radius/this.sc,height:this.body.height/this.sc};
+      }
       if(role==='trickster'){
-        const s=this.size*.8;
+        const s=.9*this.sc;
         opts.scale=[s,s,s];opts.props.hp=1;
       }
       const e=this.ctx.spawn?.('cb_foe',opts);
@@ -820,6 +903,7 @@ class BossCore extends EnemyBase {
       windup=(next-time)/pace;
     }
     const onCommit=T=>{
+      if(this.pattern==='conductor')this.sfx('beat_tick',{pitch:1.18,volume:.55});
       this.hideGuide();
       o.onCommit?.();
       // An interrupted windup cannot open the boss. Wait through the hit,
@@ -864,7 +948,13 @@ class BossCore extends EnemyBase {
       case 'charge_lane': {
         const yaw=pyaw(),t=.6+k*.15;
         this.cue={angles:[yaw],facing:yaw,reach:t*13/this.pace,width:R+.3};
-        tell({onCommit:()=>{this.charge={yaw,t,hit:false}}});
+        tell({onCommit:()=>{
+          // A chase boss braces its front during the actual rush. A flank,
+          // stomp or guard break still works on an arena without walls.
+          const braced=this.pattern==='chase'&&!(this.orbitT>0);
+          if(braced)this.startShield(t);
+          this.charge={yaw,t,hit:false,braced};
+        }});
         break;
       }
       case 'bullet_fan':
@@ -949,14 +1039,7 @@ class BossCore extends EnemyBase {
         }});
         break;
       case 'shield_orbit':
-        tell({onCommit:()=>{
-          const base=ctx.combat?.defenceOf?.(this);
-          const d=base||ctx.combat?.setDefence?.(this,{guard:3});
-          if(d){
-            if(!(this.orbitT>0))this.shieldBefore=base?.guard||0;
-            d.guard=3;this.orbitT=5;
-          }
-        }});
+        tell({onCommit:()=>this.startShield(5)});
         break;
       case 'arena_tilt':
         tell({onCommit:()=>{
@@ -969,11 +1052,13 @@ class BossCore extends EnemyBase {
         break;
       case 'surface_flood':
         tell({onCommit:()=>{
-          const kind={fire:'flame',ice:'ice',water:'puddle',shock:'charged',earth:'mud',shadow:'shade'}[this.lockEl]||'oil';
+          const kind=this.pattern==='rising_tide'?'puddle':({
+            fire:'flame',ice:'ice',water:'puddle',shock:'charged',earth:'mud',shadow:'shade',light:'glow',wind:'updraft'
+          })[this.lockEl]||'oil';
           for(let i=0;i<3+k;i++){
             const a=this.rng()*TAU,r=R+2+this.rng()*6;
             const site=surfaceSite(this,this.pos.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)));
-            this.ownSurface(ctx.elements?.surface?.(site,1.4+this.rng(),kind,8));
+            this.ownSurface(ctx.elements?.surface?.(site,1.4+this.rng(),kind,8,{from:this}));
           }
         }});
         break;
@@ -1077,6 +1162,13 @@ class BossCore extends EnemyBase {
     this.charge=this.suck=this.wind=this.tilt=null;
     if(this.enrageT>0){this.glow=0;this.enrageT=0}
   }
+  startShield(seconds){
+    const combat=this.ctx.combat,base=combat?.defenceOf?.(this);
+    const d=base||combat?.setDefence?.(this,{guard:3});
+    if(!d)return;
+    if(!(this.orbitT>0))this.shieldBefore=base?.guard||0;
+    d.guard=3;this.orbitT=seconds;
+  }
   endShield(){
     const d=this.ctx.combat?.defenceOf?.(this);
     if(d)d.guard=this.shieldBefore;
@@ -1098,6 +1190,11 @@ class BossCore extends EnemyBase {
   afterPhysics(dt,ctx) {
     const p=ctx.player;
     this.guide();
+    if(this.pattern==='conductor'&&this.T?.phase==='windup'){
+      const beat=Math.floor((ctx.time||0)/this.beat);
+      if(this._tick!==beat&&this.T.t>.02)this.sfx('timer_tick',{pitch:beat%2?.92:1,volume:.28});
+      this._tick=beat;
+    }
     if(this.enrageT>0&&(this.enrageT-=dt)<=0)this.glow=0;
     for(let i=this.mods.length-1;i>=0;i--){
       const m=this.mods[i];
@@ -1138,6 +1235,7 @@ class BossCore extends EnemyBase {
       const wall=this.wallHit(dt);
       if(wall||c.t<=0){
         this.charge=null;this.walk(0);
+        if(c.braced&&this.orbitT>0)this.endShield();
         if(wall){
           this.shake(.4,300);this.fx('star',this.center(),{count:10});
           if(this.pattern==='chase'||this.pattern==='duelist')this.open('missed');
@@ -1181,7 +1279,9 @@ class BossCore extends EnemyBase {
         for(let i=0;i<2+this.phase;i++){
           const a=i*TAU/(2+this.phase);
           const sup=this.supportDef();
-          const e=ctx.spawn?.(sup,{pos:this.supportPoint(a),props:sup==='cb_foe'?{role:'support',hp:2,speed:.5}:{}});
+          const props=sup==='cb_foe'?{role:'support',hp:2,speed:.5}:{};
+          if(props.role&&this.def.buildMinion)props._bossModel={type:this.part.type,color:this._P.props.color};
+          const e=ctx.spawn?.(sup,{pos:this.supportPoint(a),props});
           if(e){e.bossSupport=this;this.gens.push(e)}
         }
       }else if(this._gensMade&&this.gens.length&&this.gens.every(e=>e.dead||e.alive===false)){
@@ -1201,6 +1301,11 @@ class BossCore extends EnemyBase {
     const pr = hit.projectile, refl = pr && pr._bossOrb === this && (pr.fromPlayer || pr.owner === ctx.player);
     if (refl && this.pattern === 'return_to_sender') { this.open('reflect'); }
     if (this.invulnT > 0) return false;
+    // A heavy body cannot be dragged across the arena. Catch it during
+    // its own pull or gust instead, interrupting the force and exposing it.
+    if(this.pattern==='tug_of_war'&&(this.suck||this.wind)&&(hit.launch>0||hit.pull>0)){
+      this.suck=this.wind=null;this.open('counter');
+    }
     let gated = false;
     if (this.pattern === 'return_to_sender' && !this.isOpen() && !refl) gated = true;
     if (this.pattern === 'machine_tender' && !this.isOpen()) gated = true;
@@ -1226,11 +1331,31 @@ class BossCore extends EnemyBase {
     toast(ctx, `${this.bossName}: phase ${this.phase}!`);
     try { ctx.events?.emit('bossPhase', { entity: this, phase: this.phase, pattern: this.pattern }); ctx.rules?.fire?.('onBossPhase', { n: this.phase, entity: this }); } catch (e) {}
     if (this.channel) { try { ctx.signals?.set?.(this.channel + ':' + this.phase, true); } catch (e) {} }
-    if (this.pattern === 'arena_wrecker' || this.pattern === 'rising_tide') { const kind = this.pattern === 'rising_tide' ? 'puddle' : 'flame'; for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; this.ownSurface(ctx.elements?.surface?.(surfaceSite(this,this.pos.clone().add(V(Math.cos(a)*10,0,Math.sin(a)*10))),2.5,kind,30)); } }
+    if(this.pattern==='arena_wrecker'||this.pattern==='rising_tide'){
+      const kind=this.pattern==='rising_tide'?'puddle':'flame';
+      for(let i=0;i<6;i++){
+        const a=i*TAU/6;
+        const pos=surfaceSite(this,this.pos.clone().add(V(Math.cos(a)*10,0,Math.sin(a)*10)));
+        this.ownSurface(ctx.elements?.surface?.(pos,2.5,kind,30,{from:this}));
+      }
+    }
   }
   // surfaces the fight made (phase floods, surface_flood) are cleared when the boss dies or is removed (W4K: rising_tide puddles outlived it)
-  ownSurface(s) { if (s) (this._surfs ||= new Set()).add(s); return s; }
-  clearOwnSurfaces() { const E = this.ctx.elements; if (!this._surfs || !E) return; for (const s of this._surfs) { try { if (E.surfaces?.().includes(s)) E._removeSurface?.(s); } catch (e) {} } this._surfs.clear(); }
+  ownSurface(s){
+    if(!s)return;
+    const list=this.ctx.elements?.surfaces?.();
+    this._surfs??=new Set();
+    if(list)for(const item of this._surfs)if(!list.includes(item))this._surfs.delete(item);
+    this._surfs.add(s);
+  }
+  clearOwnSurfaces(){
+    const E=this.ctx.elements;
+    if(!E||!this._surfs)return;
+    // Remove surviving reaction products too. Leave independent player
+    // and level patches intact when the encounter goes away.
+    for(const s of [...(E.surfaces?.()||[])])if(s.from===this||this._surfs.has(s))E._removeSurface?.(s);
+    this._surfs.clear();
+  }
   // Machine Tender generators: the `support` prop (a part id, HOOKS3 w4_realm) or the built-in Role Foe in its support role
   supportPoint(angle){
     const point=this.pos.clone().add(V(Math.cos(angle)*9,.3,Math.sin(angle)*9));
@@ -1252,7 +1377,7 @@ class BossCore extends EnemyBase {
       ctx.spawn?.('goal_star',{pos:point.toArray()}); }
     toast(ctx, `${this.bossName} defeated!`);
   }
-  animate(dt) { const r = this.rig; if (r.crown) r.crown.rotation.y += dt; this.eyeAnim(r.eyes); if (r.body) r.body.scale.y = 1 + Math.sin(this.t * 3) * 0.03 * (this.openT > 0 ? 3 : 1); }
+  animate(dt) { poseBoss(this,dt); const r = this.rig; if (r.crown) r.crown.rotation.y += dt; this.eyeAnim(r.eyes); if (r.body) r.body.scale.y = 1 + Math.sin(this.t * 3) * 0.03 * (this.openT > 0 ? 3 : 1); }
 }
 // Capture once in the support's coordinates. Boss and player may both
 // change gravity frames between the warning, impact and landing.
@@ -1280,10 +1405,31 @@ function bossMesh(part, kit) {
   const r = makeRig(kit, 1.15 * size); const I = r.inner; const s = size;
   const body = sc(at(ball(kit, 0.55 * s, c), 0, 0.6 * s, 0), 1, 0.95, 1); I.add(body);
   I.add(sc(at(ball(kit, 0.36 * s, 0xfff2e0), 0, 0.5 * s, 0.28 * s), 1, 0.9, 0.5));
-  for (const sx of [-1, 1]) I.add(sc(at(ball(kit, 0.2 * s, 0x2a1a3a), sx * 0.3 * s, 0.08 * s, 0.1 * s), 1, 0.6, 1.3));
+  const pairs=[];
+  for(const side of [-1,1]){
+    const foot=sc(at(ball(kit,.2*s,0x2a1a3a),side*.3*s,.12*s,.1*s),1,.6,1.3);
+    const arm=at(kit.group(),side*.434*s,.604*s);
+    arm.add(at(cylC(kit,.094*s,.11*s,.234*s,c,9),0,-.107*s));
+    arm.add(at(cylC(kit,.128*s,.127*s,.053*s,0xffd23f,10),0,-.155*s));
+    arm.add(at(ball(kit,.146*s,0x382546),0,-.267*s));
+    arm.rotation.z=side*.347;I.add(foot,arm);pairs.push({foot,arm,side});
+  }
   for (const sx of [-1, 1]) I.add(at(coneC(kit, 0.12 * s, 0.4 * s, 0xfff2e0, 8), sx * 0.32 * s, 1.08 * s, 0, 0, 0, -sx * 0.4));
   const eyes = at(bigEyes(kit, 0.16 * s, 0.18 * s), 0, 0.78 * s, 0.45 * s); I.add(eyes);
   const crown = kit.group(); crown.position.y = 1.12 * s; for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; crown.add(at(coneC(kit, 0.07 * s, 0.22 * s, 0xffd23f, 6), Math.cos(a) * 0.2 * s, 0.1 * s, Math.sin(a) * 0.2 * s)); } crown.add(at(cylC(kit, 0.24 * s, 0.24 * s, 0.08 * s, 0xffd23f, 16), 0, 0, 0)); I.add(crown);
+  const clasp=at(ball(kit,.064*s,0xff4063,{emissive:0xff4063,emissiveIntensity:.32}),0,1.12*s,.229*s);
+  I.add(clasp);
+  r.root.userData.poseBoss=({step,speed,wind,charge,open,strike})=>{
+    for(const {arm,foot,side} of pairs){
+      const walk=side*speed*Math.sin(step);
+      foot.position.y=s*(.12+.101*Math.max(0,walk));
+      foot.position.z=s*(.1+.134*walk);
+      arm.rotation.z=side*(.347+.858*wind+.112*open);
+      arm.rotation.x=charge?-1.376:-.262+.468*walk-.764*wind-.916*strike;
+    }
+    crown.rotation.z=.281*open;
+    clasp.material.emissiveIntensity=.32+wind;
+  };
   Object.assign(r, { body, eyes, crown }); r.alert = alertMark(kit, 1.45 * s); r.root.add(r.alert);
   return r.root;
 }
@@ -1311,10 +1457,29 @@ export function bossCoreDef(spec = {}) {
   const KEYS = ['pattern', 'modules', 'phases', 'hp', 'size', 'color', 'name', 'arena', 'weak', 'lockElement', 'dropStar', 'channel', 'support'];
   const props = {}; for (const [k, sp] of Object.entries(bossDef.props)) props[k] = KEYS.includes(k) && spec[k] != null ? { ...sp, default: typeof spec[k] === 'number' && sp.type === 'color' ? '#' + spec[k].toString(16).padStart(6, '0') : spec[k] } : sp;
   if (spec.label && spec.name == null) props.name = { ...props.name, default: spec.label };
-  const mesh = spec.buildMesh || bossDef.buildMesh;
+  // Dynamic models read size themselves. Fixed art keeps the entire
+  // authored silhouette together inside the part transform. Appearance
+  // still acts on the resulting model independently of the palette choice.
+  const mesh=spec.buildMesh||bossDef.buildMesh;
+  const size=props.size.default;
+  const baseColor=hex(props.color.default,0x8a4ad8);
+  const profile={size,height:spec.bodyHeight,radius:spec.bodyRadius};
+  function buildMesh(part,kit){
+    const p=ownPart(props,part);
+    const color=hex(p.props.color,baseColor);
+    const model=mesh(p,kit,color===baseColor?undefined:color);
+    if(!spec.meshScale)return model;
+    const s=Math.max(1,Math.min(4,num(p,'size',size)));
+    const scale=kit.group(model);
+    scale.scale.setScalar(spec.meshScale*s/size);
+    const root=kit.group(scale);
+    root.userData.poseBoss=model.userData.poseBoss;
+    return root;
+  }
   return { ...bossDef, id: spec.id, label: spec.label || spec.id, franchise: spec.franchise, description: spec.description || bossDef.description,
     tags: [...bossDef.tags, ...(spec.tags || [])], tier: spec.tier ?? bossDef.tier, size: spec.sizeBox || bossDef.size, bossSubtitle: spec.subtitle || undefined, bossName: spec.name || spec.label,
-    props, buildMesh: (part, kit) => mesh(ownPart(props, part), kit), create: (part, ctx) => new BossCore(part, ctx), questBase: undefined };
+    props,buildMesh,buildMinion:spec.buildMinion,
+    create:(part,ctx)=>new BossCore(part,ctx,profile),questBase:undefined };
 }
 
 // =====================================================================================================================

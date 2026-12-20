@@ -1,5 +1,5 @@
 import {engine,makeWorld,seedRandom,stubInput,setInput} from '../lib.mjs';
-import {mission,specs} from './levels.mjs';
+import {mission,specs,variations} from './levels.mjs';
 import {Pilot} from './drive.mjs';
 import assert from 'node:assert/strict';
 const {registry}=await engine();await registry.ensureAll();
@@ -8,10 +8,13 @@ const opt=k=>args.find(x=>x.startsWith('--'+k+'='))?.split('=')[1];
 const trace=args.includes('--trace');
 const capture=console.error;
 let count=0,fail=0;
-for(const id in specs){
+const cases=opt('case')==='all'?Object.keys(variations):(opt('case')?.split(',')||[null]);
+for(const name of cases)for(const id in specs){
+ const v=variations[name];
+ if(name&&(!v||v.id!==id))continue;
  if(filter.length&&!filter.some(f=>id.includes(f)))continue;
  for(const shape of opt('surface')?[opt('surface')]:['moon','column']){
-  const settings={trace};
+  const settings={trace,...v,variant:name||'pattern'};
   if(opt('gear'))settings.gear=opt('gear');
   if(opt('limit'))settings.limit=+opt('limit');
   if(opt('recovery'))settings.recovery=+opt('recovery');

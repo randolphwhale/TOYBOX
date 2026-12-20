@@ -379,14 +379,25 @@ export const maelstromKraken = enemy('tide_maelstrom_kraken', 'Maelstrom Kraken 
     const eye = ball(kit, 0.42, 0xffc94a, { emissive: 0xffa000, emissiveIntensity: 0.2 }); eye.name = 'eye'; eye.position.z = 0.25; eye.scale.z = 0.4; eyeG.add(eye);
     const pupil = kit.box(0.12, 0.55, 0.05, 0x1a1020); pupil.name = 'pupil'; pupil.position.set(0, -0.27, 0.43); eyeG.add(pupil);
     const lid = kit.group(); lid.name = 'lid'; lid.position.y = 0.72; eyeG.add(lid);
-    const lidM = ball(kit, 0.76, 0x9a6ae0); lidM.geometry.translate(0, -0.76, 0); lidM.scale.set(1, 1, 0.55); lid.add(lidM);
-    const lash = kit.box(1.1, 0.08, 0.06, 0x3e2468); lash.position.set(0, -0.72, 0.42); lid.add(lash);
-    const brow = kit.box(1.4, 0.2, 0.3, 0x3e2468); brow.position.set(0, 0.0, 0.32); brow.rotation.z = 0.12; lid.add(brow);
+    const lidM = ball(kit, 0.76, 0x9a6ae0); lidM.geometry.translate(0, -0.76, 0); lidM.scale.set(1, 1, 0.665); lid.add(lidM);
+    const lash = kit.box(1.1, 0.08, 0.06, 0x3e2468); lash.position.set(0, -0.72, 0.512); lid.add(lash);
+    const brow = kit.box(1.4, 0.2, 0.3, 0x3e2468); brow.position.set(0, -0.15, 0.25); brow.rotation.z = 0.12; lid.add(brow);
     // stubby front arms + beak
     for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const arm = kit.blob(0.45, 0x7a4ac6, undefined, 1, 0.6, 1.6); arm.position.set(Math.sin(a) * 1.7, 0.05, Math.cos(a) * 1.7); arm.rotation.y = a; head.add(arm); }
     const beak = kit.cone(0.3, 0.5, 0x3a2a24, 6); beak.rotation.x = Math.PI / 2; beak.position.set(0, 1.0, 1.85); head.add(beak);
-    const crown = kit.group(); crown.position.y = 5.7; head.add(crown);
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const sp = kit.cone(0.12, 0.45, F.m('brass'), 5); sp.position.set(Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4); crown.add(sp); }
+    const crown=kit.group();crown.position.y=5.36;head.add(crown);
+    crown.add(kit.cyl(.51,.49,.24,F.m('brass'),16));
+    const lip=kit.torus(.49,.044,F.m('brass'));
+    lip.geometry.translate(0,-.534,0);lip.rotation.x=Math.PI/2;crown.add(lip);
+    for(let i=0;i<5;i++){
+      const angle=i/5*Math.PI*2,x=Math.sin(angle),z=Math.cos(angle);
+      const tine=kit.cone(.148,.46,F.m('brass'),6);
+      tine.position.set(x*.42,.18,z*.42);crown.add(tine);
+      const pearl=ball(kit,.066,C.foam);
+      pearl.position.set(x*.42,.632,z*.42);crown.add(pearl);
+      const gem=ball(kit,.072,0x67e4e4,{emissive:0x36bccc,emissiveIntensity:.4});
+      gem.position.set(x*.496,.117,z*.496);crown.add(gem);
+    }
     return r.root;
   }, MaelstromKraken);
 

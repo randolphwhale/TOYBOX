@@ -15,27 +15,116 @@ import { GL, gk, emis, candle, batWings } from './models.js';
 import { carryCandle, setLightsNear, lightState } from './light.js';
 
 const at = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); return o; };
-function grandfatherMesh(part, kit) {
-  const F = gk(kit); const g = kit.group(); g.add(F.panel(2.2, 5.2, 1.3, GL.woodDark, 0.1)); g.add(at(kit.cone(1.4, 0.9, F.m(GL.wood), 4), 0, 5.2)); g.children.at(-1).rotation.y = Math.PI / 4;
-  const face = kit.cyl(0.85, 0.85, 0.1, F.m(GL.bone), 28); face.rotation.x = Math.PI / 2; face.position.set(0, 4.1, 0.66); g.add(face);
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; const t = kit.box(0.07, 0.16, 0.03, F.m(GL.deep)); t.position.set(Math.sin(a) * 0.68, 4.02 + Math.cos(a) * 0.68, 0.73); t.rotation.z = -a; g.add(t); }
-  const e = F.eyes('angry'); e.scale.setScalar(0.9); e.position.set(0, 4.25, 0.74); g.add(e); g.add(at(kit.box(0.08, 0.6, 0.04, F.m(GL.deep)), 0, 3.85, 0.76));
-  const pend = kit.cyl(0.35, 0.35, 0.08, F.m(GL.gold), 18); pend.rotation.x = Math.PI / 2; pend.position.set(0, 1.0, 0.66); g.add(pend); g.add(at(kit.box(0.06, 1.8, 0.04, F.m(GL.gold)), 0, 1.3, 0.64));
-  for (const sx of [-1, 1]) { const arm = kit.box(0.3, 1.8, 0.3, F.m(GL.wood)); arm.position.set(sx * 1.35, 2.4, 0); arm.rotation.z = sx * 0.4; g.add(arm); g.add(at(kit.sphere(0.25, F.m(GL.gold)), sx * 1.75, 2.2, 0)); }
-  for (const sx of [-1, 1]) g.add(at(kit.box(0.5, 0.4, 0.9, F.m(GL.woodDark)), sx * 0.6, -0.05, 0.1)); return g;
+function grandfatherMesh(part,kit,wood=GL.woodDark){
+  const F=gk(kit),g=kit.group();
+  g.add(F.panel(2.2,5.2,1.3,wood,.1));
+  const roof=at(kit.cone(1.4,.9,F.m(GL.wood),4),0,5.2);roof.rotation.y=Math.PI/4;g.add(roof);
+  const face=at(kit.cyl(.85,.85,.1,F.m(GL.bone),28),0,4.1,.66);
+  face.rotation.x=Math.PI/2;g.add(face);
+  g.add(at(kit.torus(.89,.055,F.m(GL.gold)),0,3.155,.76));
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    const t=kit.box(.07,.14,.035,F.m(GL.deep));
+    t.position.set(Math.sin(a)*.63,4.1+Math.cos(a)*.63,.77);t.rotation.z=-a;g.add(t);
+  }
+  const eyes=F.eyes('angry');eyes.scale.setScalar(.9);eyes.position.set(0,4.26,.83);g.add(eyes);
+  const hand=at(kit.group(),0,4.1,.816);g.add(hand);
+  hand.add(kit.box(.068,.63,.038,F.m(GL.deep)));
+  hand.add(at(kit.cone(.09,.17,F.m(GL.deep),4),0,.55));
+  g.add(at(kit.sphere(.09,F.m(GL.gold)),0,4.01,.85));
+  // The case opens from its hinge. The bob and its rod share the high pivot.
+  g.add(at(kit.box(1.78,2.76,.07,F.m(GL.deep)),0,.27,.67));
+  const pend=at(kit.group(),0,2.99,.775);g.add(pend);
+  pend.add(at(kit.box(.075,2.1,.035,F.m(GL.gold)),0,-2.1));
+  const brass=at(kit.cyl(.34,.34,.085,F.m(GL.gold),18),0,-2.04,0);
+  brass.rotation.x=Math.PI/2;pend.add(brass);
+  const jewel=at(kit.sphere(.13,emis(F,GL.flame,1)),0,-2.17,.08);pend.add(jewel);
+  const door=at(kit.group(),-.94,.24,1.01);g.add(door);
+  for(const x of [.07,1.81])door.add(at(kit.box(.14,2.86,.10,F.m(GL.wood)),x,0));
+  for(const y of [0,2.72])door.add(at(kit.box(1.88,.14,.10,F.m(GL.wood)),.94,y));
+  door.add(at(kit.box(1.6,2.58,.014,kit.mat(0x8bc5ea,{transparent:true,opacity:.18,depthWrite:false})),.94,.14));
+  door.add(at(kit.sphere(.08,F.m(GL.gold)),1.75,1.24,.07));
+  const arms=[];
+  for(const side of [-1,1]){
+    const arm=at(kit.group(),side*1.1,4,0);g.add(arm);
+    arm.add(at(kit.box(.3,1.8,.3,F.m(GL.wood)),0,-1.8));
+    arm.add(at(kit.sphere(.25,F.m(GL.gold)),0,-2.05));arms.push({arm,side});
+    g.add(at(kit.box(.5,.4,.9,F.m(wood)),side*.6,0,.1));
+  }
+  g.userData.poseBoss=({clock,tick,wind,strike,open,step,speed,phase})=>{
+    pend.rotation.z=Math.cos(clock*2*Math.PI)*(.22+.035*phase)*(1-open*.78);
+    hand.rotation.z=-Math.floor(clock*2)*Math.PI/6+.07*tick;
+    door.rotation.y=-1.88*open;
+    jewel.scale.setScalar(1+.35*tick+.42*open);
+    for(const {arm,side} of arms){
+      arm.rotation.x=-wind*1.08+strike*.31+.18*speed*side*Math.sin(step);
+      arm.rotation.z=side*(.34+.47*wind-.22*open);
+    }
+  };
+  return g;
 }
-function cobwebbMesh(part, kit) {
-  const F = gk(kit); const g = kit.group(); g.add(at(kit.blob(1.2, F.m(GL.deep), undefined, 1, 0.8, 1.3), 0, 1.4)); g.add(at(kit.blob(0.7, F.m(GL.plum), undefined, 1, 0.9, 1), 0, 2.2, 1.1));
-  for (const sx of [-1, 1]) for (let j = 0; j < 4; j++) { const l = kit.box(1.8, 0.14, 0.14, F.m(GL.deep)); l.position.set(sx * 1.4, 1.5, -0.8 + j * 0.55); l.rotation.z = sx * -0.5; l.rotation.y = (j - 1.5) * 0.25 * sx; g.add(l); }
-  const e = F.eyes('glow'); e.scale.setScalar(1.1); e.position.set(0, 2.5, 1.7); g.add(e); for (const sx of [-1, 1]) g.add(at(kit.sphere(0.12, emis(F, GL.red, 1)), sx * 0.45, 2.75, 1.55));
-  const hat = kit.cone(0.35, 0.7, F.m(GL.violet), 10); hat.position.set(0.2, 2.75, 0.9); hat.rotation.z = -0.3; g.add(hat); g.add(at(kit.cyl(0.5, 0.5, 0.06, F.m(GL.violet), 14), 0.15, 2.8, 0.95));
-  const lace = kit.torus(0.6, 0.06, kit.mat(0xeee8ff)); lace.rotation.x = Math.PI / 2; lace.position.set(0, 1.85, 1.25); g.add(lace); return g;
+function spidersLegs(kit,g,color){
+  const legs=[];
+  for(const side of [-1,1])for(let i=0;i<4;i++){
+    const spread=(i-1.5)*.67;
+    const leg=at(kit.group(),side*.58,2.02,spread*.77);
+    const knee=new THREE.Vector3(side*1.03,.38,spread*.41);
+    const foot=new THREE.Vector3(side*1.56,-2.02,spread*.92);
+    function segment(a,b,r,s){
+      const vector=b.clone().sub(a);
+      const limb=kit.cyl(s,r,vector.length(),color,6);
+      limb.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vector.normalize());
+      limb.position.copy(a);leg.add(limb);
+    }
+    segment(new THREE.Vector3(),knee,.09,.105);segment(knee,foot,.095,.022);
+    leg.add(at(kit.sphere(.125,color),knee.x,knee.y-.125,knee.z));
+    g.add(leg);legs.push({leg,side,i});
+  }
+  return ({step,speed,wind,t,open,strike})=>{
+    for(const {leg,side,i} of legs){
+      const wave=step+i*Math.PI+(side>0?0:Math.PI);
+      const front=i===3?1:0;
+      leg.rotation.x=.19*speed*Math.cos(wave)+.05*Math.sin(t*2+i)+front*.42*wind;
+      leg.rotation.z=side*(.11*speed*Math.max(0,Math.sin(wave))+.58*front*wind-.06*open);
+    }
+    g.scale.y=1-.08*wind+.04*strike-.08*open;
+  };
+}
+function spiderling(kit,role){
+  if(role!=='swarm')return;
+  const F=gk(kit),root=kit.group(),g=kit.group();root.add(g);
+  g.scale.x=g.scale.z=.185;g.position.y=0;
+  g.add(at(kit.blob(1.12,F.m(GL.deep),undefined,1,.95,1.28),0,1.14));
+  for(const side of [-1,1])g.add(at(kit.sphere(.22,emis(F,GL.red,1)),side*.4,2,1.12));
+  const move=spidersLegs(kit,g,F.m(GL.plum));
+  root.userData.poseBoss=p=>{move(p);g.scale.y*=.185};
+  g.scale.y=.185;
+  return root;
+}
+function cobwebbMesh(part,kit,silk=GL.deep){
+  const F=gk(kit),g=kit.group();
+  g.add(at(kit.blob(1.2,F.m(silk),undefined,1,.8,1.3),0,1.4));
+  g.add(at(kit.blob(.7,F.m(GL.plum),undefined,1,.9,1),0,2.2,1.1));
+  const gait=spidersLegs(kit,g,F.m(silk));
+  const eyes=F.eyes('glow');eyes.scale.setScalar(1.1);eyes.position.set(0,2.5,1.7);g.add(eyes);
+  for(const sx of [-1,1])g.add(at(kit.sphere(.12,emis(F,GL.red,1)),sx*.45,2.75,1.55));
+  const hat=at(kit.group(),.12,3.28,.95);g.add(hat);
+  hat.add(kit.cone(.35,.7,F.m(GL.violet),10));hat.add(kit.cyl(.5,.5,.06,F.m(GL.violet),14));
+  hat.add(at(kit.cyl(.32,.34,.095,F.m(GL.gold),12),0,.08));
+  const lace=at(kit.torus(.64,.062,kit.mat(0xeee8ff)),0,2.32,.42);
+  lace.rotation.x=Math.PI/2;g.add(lace);
+  g.userData.poseBoss=p=>{
+    gait(p);
+    hat.rotation.z=-.28-.14*p.strike+.09*Math.cos(p.step)*p.speed;
+    eyes.scale.y=1.1-.45*p.wind+.22*p.strike;
+  };
+  return g;
 }
 export const grandfatherDef = bossCoreDef({ id: 'gloom_the_grandfather', label: 'The Grandfather', franchise: 'gloom', tags: ['gloom', 'spooky', 'boss', 'clock', 'rhythm', 'final boss'], pattern: 'conductor', modules: 'sweep_beam, floor_wave, slam_ring',
-  phases: 3, hp: 24, size: 2, color: 0x3a2a26, name: 'The Grandfather', subtitle: 'Every tick an attack: jump the sweeping hands', arena: 12, sizeBox: [3.6, 6, 1.6], buildMesh: grandfatherMesh,
+  phases: 3, hp: 24, size: 2, color: 0x3a2a26, name: 'The Grandfather', subtitle: 'Every tick an attack: jump the sweeping hands', arena: 12, sizeBox: [3.6, 6, 1.6], buildMesh: grandfatherMesh, meshScale:.76, bodyHeight:3.83,
   description: 'Boss (the Thirteenth Hour finale): the mansion\'s grandfather clock, awake and furious. Every attack lands on its tick: the hour hand sweeps the floor (jump it), chimes roll out in rings, and it stamps the floor. After each loop of the dial its case swings open: hit the pendulum. Drops a Goal Star.' });
 export const cobwebbDef = bossCoreDef({ id: 'gloom_madame_cobwebb', label: 'Madame Cobwebb', franchise: 'gloom', tags: ['gloom', 'spooky', 'miniboss', 'spider', 'chandelier'], pattern: 'swarm_mother', modules: 'summon_adds, ceiling_drop, bullet_fan',
-  phases: 2, hp: 16, size: 2, color: 0x241638, name: 'Madame Cobwebb', subtitle: 'The chandelier matron: her spiderlings are your ammo', arena: 12, sizeBox: [4, 3.4, 4], buildMesh: cobwebbMesh,
+  phases: 2, hp: 16, size: 2, color: 0x241638, name: 'Madame Cobwebb', subtitle: 'The chandelier matron: her spiderlings are your ammo', arena: 12, sizeBox: [4, 3.4, 4], buildMesh: cobwebbMesh, meshScale:.81, bodyHeight:2.77,buildMinion:spiderling,
   description: 'Mini-boss: the chandelier spider matron in her lace collar and hat. She drops from the ceiling, lobs fans of silk and lowers spiderlings on threads: stomp the spiderlings and throw them back at her. Drops a Goal Star.' });
 export const BOSSES2 = [grandfatherDef, cobwebbDef];
 

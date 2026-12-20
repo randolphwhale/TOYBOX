@@ -20,6 +20,19 @@ function attach(a){
  stats.openings=[];stats.warnings=0;stats.commits=0;
  stats.timing=0;
  stats.cleanup=true;
+ if(a.spec.wall){
+  stats.walls=stats.braced=stats.exposed=stats.blocked=0;
+  const query=e.wallHit;
+  e.wallHit=function(...args){
+   const normal=query.apply(this,args),hit=this.body.wallCollider;
+   if(normal&&this.charge&&(hit?.original?.owner?.id||hit?.owner?.id)==='wall'){
+    stats.walls++;
+    a.trace('collision',position(this.pos));
+   }
+   return normal;
+  };
+  e.ctx.events.on('guarded',x=>{if(x.entity===e){stats.blocked++;a.trace('blocked')}});
+ }
  if(e.fireShot){
   const fire=e.fireShot;
   e.fireShot=function(id,from,dir,expected){
@@ -63,6 +76,25 @@ function attach(a){
    return result;
   };
  }
+ if(e.pattern==='element_lock'||a.spec.reveal){
+  const onHit=e.onHit;
+  e.onHit=function(hit,...args){
+   const r=round(a);
+   const el=this.ctx.elements?.elementOf(hit)||'none';
+   r.elements??={};r.elements[el]=(r.elements[el]||0)+1;
+   if(r.elements[el]===1)a.trace('element',el,'hit',hit.kind,hit.projectile?.rec.hit.element,hit.projectile?.hitOverride?.element);
+   return onHit.call(this,hit,...args);
+  };
+ }
+ const place=e.ownSurface;
+ e.ownSurface=function(patch){
+  if(patch){
+   const r=round(a);r.floors??={};
+   r.floors[patch.kind]=(r.floors[patch.kind]||0)+1;
+   if(patch.axis)r.aligned=(r.aligned||0)+1;
+  }
+  return place.call(this,patch);
+ };
  const tell=e.telegraph;
  e.telegraph=function(id,options){
   const phase=this.phase,when=a.frames,fn=options.onCommit;
@@ -144,12 +176,26 @@ function outside(a,x){
 function drive(a){
  const {e,p,i,spec,frames}=a;
  if(e.pattern==='return_to_sender')return reflect(a);
+ if(spec.wall&&!a.stats.walls){
+  a.aim(e,.5);
+  if(!e.charge)a.walk(a.firstPos.clone().setZ(-1.27),.74);
+  else {
+   a.fire(true);
+   if(a.stats.braced>3){i.move.x=.98;a.jump(a.stats.braced<11,20)}
+  }
+  return;
+ }
+ if(spec.wall&&e.isOpen()){
+  a.aim(e,.53);a.fire(true);
+  a.strafe(e,161,.45,4,8);
+  return;
+ }
  const ready=done(a),giant=e.pattern==='climb_giant',machine=e.pattern==='machine_tender';
  const shell=e.pattern==='shell_game',shield=machine&&e.gens.some(live);
  const add=nearest(a,e.adds),guard=nearest(a,e.gens);
  const swarm=e.pattern==='swarm_mother';
  const flank=!ready&&!shell&&nearest(a,e.adds.filter(x=>outside(a,x)));
- const target=shield&&ready?guard:add&&shell?add:flank||e;
+ const target=shield&&ready?guard:add&&shell&&!spec.reveal?add:flank||e;
  const h=target===e&&giant?.96:.53;
  a.aim(target,h);
  const dist=target.pos.distanceTo(p.pos);
@@ -169,13 +215,18 @@ function drive(a){
  a.jump(hop,threat?23:15);
  const attack=target!==e&&dist<11&&(!flank||a.last===flank)||ready&&!shield&&!(e.invulnT>0)&&e.object3D.visible;
  const semi=a.w.ctx.equipment.active==='gallery_six';
- a.fire(attack,semi?11:0);
+ a.fire(attack,spec.repeat||(semi?11:0));
  a.last=target;
 }
 function observe(a){
  const {e,stats,frames,p}=a,r=round(a);
  const gen=e.gens.filter(live).length;
- if(gen)r.generators=Math.max(r.generators||0,gen);
+ if(gen){
+  r.generators=Math.max(r.generators||0,gen);
+  r.high=Math.max(r.high||0,e.hp);
+  const ceiling=Math.floor(e.maxHp*(e.phases-e.phase+1)/e.phases);
+  a.fail(e.hp<=ceiling,'generator restored earlier phase');
+ }
  if(e.invulnT>0&&e.phase>1)r.stage=(r.stage||0)+1;
  if(e.cue&&e.T?.phase==='windup'){
   if(e.cue.angles?.every((yaw,i)=>e.lanes[i]?.mesh.visible)||e.limit?.mesh.visible)
@@ -186,11 +237,15 @@ function observe(a){
   a.fail(b.mesh.geometry.boundingSphere.radius>2,'short beam');
  }
  for(const w of e.waves||[])if(w.mesh?.visible)r.pulseFrames=(r.pulseFrames||0)+1;
+ if(e.enrageT>0)r.rage=(r.rage||0)+1;
+ if(e.orbitT>0)r.orbit=(r.orbit||0)+1;
  if(e.burrow){
   a.fail(e.noContact&&!e.object3D.visible,'burrow contact');
   r.under=(r.under||0)+1;
  }
+ if(a.spec.wall&&e.isOpen()&&a.damage.at(-1)?.[0]===frames)stats.exposed++;
  if(e.charge){
+  if(a.spec.wall&&e.ctx.combat.defenceOf(e)?.guard===3)stats.braced++;
   if(a.motion!==e.charge){a.motion=e.charge;a.origin=e.pos.clone()}
   r.travel=Math.max(r.travel||0,num(a.origin.distanceTo(e.pos)));
  }
@@ -208,6 +263,12 @@ function observe(a){
 }
 function verify(a){
  const {e,stats}=a;
+ if(a.spec.wall){
+  a.fail(stats.walls>0&&stats.braced>0&&stats.openings.some(x=>x[2]==='missed'),'no braced crash');
+  a.fail(stats.exposed>0,'no damage in wall opening');
+  a.fail(stats.blocked>0,'missed guard test');
+  return;
+ }
  for(const [i,r] of stats.rounds.entries()){
   const phase=i+1;
   for(const id of unique(e.modules))a.fail(!!r.attacks[id],'phase '+phase+' missed '+id);
@@ -219,6 +280,15 @@ function verify(a){
   if(e.pattern==='shell_game')a.fail(r.trickster>=2&&r.hidden>=45,'shell trick '+phase);
   if(r.attacks.bullet_fan)a.fail(r.foe_bolt>=3+2*phase,'fan '+phase);
   if(r.attacks.homing_orb)a.fail(r.boss_orb>0,'orb '+phase);
+  if(r.attacks.bullet_spiral)a.fail(r.foe_bolt>=10+phase*4,'spiral '+phase);
+  if(r.attacks.enrage)a.fail(r.rage>10,'rage '+phase);
+  if(r.attacks.shield_orbit)a.fail(r.orbit>10,'shield '+phase);
+  if(r.attacks.surface_flood){
+   const kind=e.pattern==='rising_tide'?'puddle':'flame';
+   const n=3+phase+(phase>1&&['rising_tide','arena_wrecker'].includes(e.pattern)?6:0);
+   a.fail(r.floors?.[kind]>=n,'flood '+phase);
+   a.fail(r.aligned>=n,'floor aligned '+phase);
+  }
   if(r.attacks.lob_barrage)a.fail(r.foe_lob>=2+phase,'barrage '+phase);
   if(r.attacks.laser_grid)a.fail(r.beams>=2,'grid '+phase);
   if(r.attacks.sweep_beam)a.fail(r.beams>0,'beam '+phase);
@@ -230,6 +300,9 @@ function verify(a){
   if(r.attacks.suction_bite||r.attacks.wind_push||r.attacks.arena_tilt)a.fail(r.pushes>=20,'wind '+phase);
   if(r.attacks.summon_adds)a.fail((r.swarm||r.fodder)>0,'adds '+phase);
  }
+ if(e.pattern==='element_lock')a.fail(stats.openings.some(([,p,k])=>k==='lock'),'no element lock');
+ if(a.spec.reveal)a.fail(stats.openings.some(([,p,k])=>k==='reveal'),'no light reveal');
+ a.fail(!e._surfs?.size&&!a.w.ctx.elements.surfaces().some(s=>s.from===e),'stale floor');
  a.fail(stats.cleanup,'stale action or visible tell');
  if(e.pattern==='conductor')a.fail(stats.timing<.03,'off beat');
  if(e.pattern==='return_to_sender')a.fail(a.saw('reflected')&&stats.openings.some(([,p,k])=>k==='reflect'),'no return');
@@ -238,6 +311,8 @@ function verify(a){
 const special={
  champ_unbeaten_mascot:{gear:'champ_baseball_bat'},
  stomp_boss_mega_mungo:{period:120},
+ gulch_overland_juggernaut:{period:105},
+ tide_drowned_dreadnought:{period:114,circle:true},
 };
 export const core=Object.fromEntries(ids.map(id=>[id,{
  gear:'gallery_carbine',limit:9000,attach,drive,observe,verify,...special[id]
