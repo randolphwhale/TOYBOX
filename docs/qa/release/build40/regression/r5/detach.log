@@ -1,0 +1,14 @@
+{"kind":"paired","move":"slide","carry":true,"ok":true,"walk":0.74971,"drift":0,"lift":14.48527,"expected":14.48527,"side":0,"air":76,"peak":2.39365,"locked":0,"landed":true,"recapture":223}
+{"kind":"paired","move":"slide","carry":false,"ok":true,"walk":0,"drift":0.21788}
+{"kind":"paired","move":"yaw","carry":true,"ok":true,"walk":0.64705,"drift":0,"lift":14,"expected":14,"side":0.00286,"air":79,"peak":2.51757,"locked":0,"landed":true,"recapture":220}
+{"kind":"paired","move":"yaw","carry":false,"ok":true,"walk":0,"drift":0.64705}
+{"kind":"paired","move":"roll","carry":true,"ok":true,"walk":4.1411,"drift":0,"lift":13.99073,"expected":14.00914,"side":0.06109,"air":80,"peak":2.52799,"locked":0,"landed":true,"recapture":219}
+{"kind":"paired","move":"bank","carry":true,"ok":true,"walk":4.19135,"drift":0,"lift":14.64522,"expected":14.66363,"side":0.06394,"air":77,"peak":2.39259,"locked":0,"landed":true,"recapture":222}
+{"kind":"paired","move":"tilt","carry":true,"ok":true,"walk":2.56863,"drift":0,"lift":14.13167,"expected":14.1399,"side":0.04562,"air":79,"peak":2.48814,"locked":0,"landed":true,"recapture":220}
+{"kind":"rounded","move":"slide","carry":true,"ok":true,"walk":0.74971,"drift":0.00002,"lift":14.48527,"expected":14.48527,"side":0,"air":79,"peak":2.4443,"locked":0,"landed":true,"recapture":220}
+{"kind":"rounded","move":"slide","carry":false,"ok":true,"walk":0,"drift":0.21788}
+{"kind":"rounded","move":"yaw","carry":true,"ok":true,"walk":0.64705,"drift":0.00002,"lift":14,"expected":14,"side":0.00285,"air":81,"peak":2.55051,"locked":0,"landed":true,"recapture":218}
+{"kind":"rounded","move":"yaw","carry":false,"ok":true,"walk":0,"drift":0.64706}
+{"kind":"rounded","move":"roll","carry":true,"ok":true,"walk":4.1411,"drift":0.00002,"lift":13.99072,"expected":14.00914,"side":0.06109,"air":83,"peak":2.63502,"locked":0,"landed":true,"recapture":216}
+{"kind":"rounded","move":"bank","carry":true,"ok":true,"walk":4.19135,"drift":0.00002,"lift":14.64522,"expected":14.66363,"side":0.06394,"air":79,"peak":2.4328,"locked":0,"landed":true,"recapture":220}
+{"kind":"rounded","move":"tilt","carry":true,"ok":true,"walk":2.56863,"drift":0.00002,"lift":14.13166,"expected":14.1399,"side":0.04562,"air":82,"peak":2.56585,"locked":0,"landed":true,"recapture":217}

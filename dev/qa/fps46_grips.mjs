@@ -54,6 +54,10 @@ function touch(grip,label){
     const [right,left]=g.userData.wrists;
     assert(right.position.x<0&&left.position.x>0,rec.id);
    }
+   if(['realm_greatsword','realm_claymore'].includes(rec.id)){
+    const [right,left]=g.userData.wrists;
+    assert(right.position.y-left.position.y>.2,rec.id+' guard and pommel');
+   }
    touch(g,rec.id);
   }
   console.log('PASS',defs.length,'handheld records,',dual.length,'paired,',contacts,'idle palms');

@@ -1,0 +1,60 @@
+key orbit (S14): ramp 0.9 -> 2.6 rad/s over 0.35 s, 60 ms tap = 6°, same at 30 / 60 / 144 Hz
+  PASS 30 Hz: 1 s hold turns 2.20 rad ± 3 %  (2.203 rad)
+  PASS 30 Hz: camera reads lookKeys itself and turns Input's key fold off
+  PASS 30 Hz: 60 ms tap nudges 6° ± 0.5°  (6.00°)
+  PASS 60 Hz: 1 s hold turns 2.20 rad ± 3 %  (2.203 rad)
+  PASS 60 Hz: camera reads lookKeys itself and turns Input's key fold off
+  PASS 60 Hz: 60 ms tap nudges 6° ± 0.5°  (6.00°)
+  PASS 144 Hz: 1 s hold turns 2.20 rad ± 3 %  (2.203 rad)
+  PASS 144 Hz: camera reads lookKeys itself and turns Input's key fold off
+  PASS 144 Hz: 60 ms tap nudges 6° ± 0.5°  (6.00°)
+v3 Input contract: lookMouse arrives with sensitivity + invert applied; the camera must not apply them again
+  PASS v3: 40 px -> -0.1 rad exactly (no extra sens / invert)  (-0.1000)
+  PASS legacy input (look only): camera applies its own sensitivity  (-0.2000)
+  PASS right stick (lookPad) orbits  (-1.375)
+options store (CONTRACTS3 controls/settings)
+  PASS controls opts -> sens / keySens / invertY  ({"sens":1.7,"keySens":1.3,"invertY":true,"align":"normal"})
+  PASS Two Hands on Keys scheme defaults follow to High unless the player chose  (high)
+[controls] saved controls are corrupt; using defaults
+  PASS corrupt storage never throws
+focus bob (S1): 12 full (single) jumps while running on flat ground
+  PASS focus Y range over 12 full jumps ≤ 0.02 m  (0.0000 m, jump apex 2.64 m)
+landing ease (S2): step down 3 m
+  PASS hero stepped off and landed 3 m lower  (drop 3.04)
+  PASS focus within 5 % of the new line ≤ 0.45 s after landing  (0.20 s)
+  PASS landing ease overshoot ≤ 2 % (line + fall lead, without the cosmetic hard-landing dip)  (0.23 %)
+  PASS hard landing (> 14 m/s after a real drop): 0.12 m dip, gone within 0.5 s  (-0.115)
+manual look wins (S7): no auto yaw for 2.5 s after a look burst, then follow resumes
+  PASS zero auto yaw while manualT < 2.5 s (running sideways)  (0 frames)
+  PASS after the hold, auto-align turns toward the travel direction  (0.738)
+cam_volume (S11)
+  PASS cam_volume spawns as an invisible entity in play  (turn,zoomBig,reveal,gate,side)
+  PASS hero inside both overlapping volumes
+  PASS higher priority wins the overlap
+  PASS equal priority: the smaller volume wins  (zoomBig)
+  PASS still inside 0.3 m past the edge (hysteresis)
+  PASS left 0.8 m past the edge: hint cleared
+  PASS hintYaw turns the view toward the volume arrow  (90° -> 1°)
+  PASS once: works the first visit only
+  PASS channel: active only while the channel is on  (false/true/false)
+  PASS side2d cut turned the camera  (172°)
+  PASS control frame hold: movement keeps the old yaw while the key stays held  (1.0°)
+  PASS released: movement uses the new camera yaw
+blend continuity (S11): authored shots blend in and out without whipping the yaw
+  PASS the shots actually turned the camera (hintYaw, then lookAt a target)  (151° total)
+  PASS max yaw rate through every enter / leave blend ≤ 3 rad/s  (2.46 rad/s)
+determinism + fps independence
+  PASS same input twice -> identical camera pose  (-15.260,5.786,-6.166)
+  PASS S6 weave at 30 / 60 / 144 Hz: camera pose (hero-relative) within 0.15 m and 1.5°  (0.075 m, 0.26°, hero paths differ 0.12 m)
+  PASS smoothDamp lands at the same place at 30 and 144 Hz  (0.9995 / 0.9995)
+ray budget (camera.md 10: ≤ 12 rays / frame on average)
+  PASS average camera rays per frame ≤ 12 on the first 6 showcases  (townShowcase 11.3, raceShowcase 11.7, matchShowcase 11.6, bossRush 4.2, partyShowcase 10.5, volleyShowcase 11.6)
+  PASS camera update cost per frame (node, all-in)  (0.530 ms, 1.268 ms, 1.059 ms, 0.402 ms, 1.078 ms, 1.136 ms)
+occluder dither (src/gfx/occluderFade.js, F1 shader-level redesign; details in dev/qa/f1_camera.test.mjs)
+  PASS a tree entity can fade
+  PASS gate fully open within 0.2 s; materials are never cloned or swapped  (k 1.00)
+  PASS shared material patched once, own program cache key
+  PASS holds for 0.2 s without occlusion before easing out
+  PASS eases out over 0.35 s  (0)
+
+v1_camera: 46 passed, 0 failed

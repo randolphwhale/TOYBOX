@@ -1,0 +1,32 @@
+first start neutral at [ 0, 1, -3 ] hearts 3 banked 0 clears 0
+run 1 first half second run 3.6833333333333327 m { x: 0, z: 1 } enabled true
+course 1 {
+  jumps: [
+    128, 175, 223,
+    279, 320, 368,
+    435, 542, 584
+  ],
+  steps: 658,
+  finish: 98.0681944444469,
+  stars: 1,
+  coins: 0
+}
+replay 1 neutral at [ 0, 1, -3 ] hearts 3 banked 2 clears 1
+run 2 first half second run 3.6833333333333327 m { x: 0, z: 1 } enabled true
+course 2 {
+  jumps: [
+    128, 175, 223,
+    279, 320, 368,
+    435, 542, 584
+  ],
+  steps: 658,
+  finish: 98.0681944444469,
+  stars: 0,
+  coins: 0
+}
+replay 2 neutral at [ 0, 1, -3 ] hearts 3 banked 2 clears 2
+fresh strafe and jump jump [ -2.8078952638540677, 2.0479166666666666, -3.0371224210590393 ]
+mid-fanfare restart 0 neutral at [ 0, 1, -3 ] hearts 5 banked 2 clears 2
+mid-fanfare restart 1 neutral at [ 0, 1, -3 ] hearts 5 banked 2 clears 2
+mid-fanfare restart 2 neutral at [ 0, 1, -3 ] hearts 5 banked 2 clears 2
+PASS replay40 two full runs, two replays, direct retry, delayed callback cancellation, assist, death, save and disposal

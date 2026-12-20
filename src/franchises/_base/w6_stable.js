@@ -101,8 +101,8 @@ const whistle = defineWeapon({
     const g = kit.group();
     const body = kit.cyl(0.07, 0.07, 0.3, 0xffd23f, 12); body.rotation.x = Math.PI / 2; body.position.set(0, 0.07, -0.15); g.add(body);
     const bell = kit.sphere(0.1, 0xffd23f); bell.position.set(0, -0.03, -0.12); g.add(bell);
-    const hole = kit.box(0.08, 0.03, 0.06, 0x3a2a1a); hole.position.set(0, 0.14, 0.02); g.add(hole);
-    const ring = kit.torus(0.05, 0.015, 0xff5f8f); ring.position.set(0, 0.05, -0.32); ring.rotation.y = Math.PI / 2; g.add(ring);
+    const hole = kit.box(0.08, 0.03, 0.06, 0x3a2a1a); hole.position.set(0, 0.123, 0.02); g.add(hole);
+    const ring = kit.torus(0.05, 0.015, 0xff5f8f); ring.position.set(0, .005, -.253); ring.rotation.y = Math.PI / 2; g.add(ring);
     return g;
   },
 });

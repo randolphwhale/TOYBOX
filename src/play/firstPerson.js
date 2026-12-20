@@ -31,6 +31,12 @@ const pairs={
  frost_ice_picks:[.111,.065,0],frost_ski_poles:[.091,.08,0],
  champ_jump_rope:[.25,.111,0]
 };
+// Place the palm on an asymmetric tool’s handle before resolving contact.
+const grips={
+ base_boomerang:[-.152,.024,.178],fern_boomerang:[-.106,.084,-.012],
+ home_can:[0,.018,-.082]
+};
+const twoHanded=new Set(['realm_greatsword','realm_claymore']);
 function seatPalm(hand,model){
  // Older models include translated stocks, open rings and curved grips.
  // A bounding box can put the hand in empty space between them. At cache
@@ -55,13 +61,15 @@ function seatPalm(hand,model){
 }
 function holdItem(grip,model,rec,materials,bounds){
  if(!materials?.mitten||!materials.shirt)return;
- const bow=model.stockDraw,pair=pairs[rec.id];
+ const bow=model.stockDraw,pair=pairs[rec.id],heavy=twoHanded.has(rec.id);
  const hand=mitten(materials,bow?-1:1);
  const wrists=grip.userData.wrists=[hand];
  const upright=bounds.max.y-bounds.min.y>.64;
  const barrel=rec.kind==='ranged'&&!upright&&!bow;
  const lift=barrel||bow?.sling?-.069:Math.max(-.035,Math.min(.065,bounds.min.y+.06));
  if(pair)hand.position.set(-pair[0],pair[1],pair[2]);
+ else if(heavy)hand.position.set(-.032,.244,.012);
+ else if(grips[rec.id])hand.position.fromArray(grips[rec.id]);
  else hand.position.set(-.027,lift,bow?.sling?.048:barrel?-.031:0);
  seatPalm(hand,model);
  grip.add(hand);
@@ -71,10 +79,11 @@ function holdItem(grip,model,rec,materials,bounds){
   wrists.push(draw);
   draw.position.set(.046,-.058,-.032);draw.scale.setScalar(.83);
   bow.load.add(draw);
- }else if(pair||model.galleryRig&&bounds.max.z>.65){
+ }else if(pair||heavy||model.galleryRig&&bounds.max.z>.65){
   const support=grip.userData.support=mitten(materials,-1);
   wrists.push(support);
   if(pair){support.position.fromArray(pair);seatPalm(support,model)}
+  else if(heavy)support.position.set(.041,.031,.02);
   else{support.position.set(.041,-.022,.38);support.rotation.z=-.28}
   grip.add(support);
  }

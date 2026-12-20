@@ -1,6 +1,48 @@
-# Toybox Builder • 19 December 2026
+# Toybox Builder • 20 December 2026
 
 Open Toybox-Builder.html in a desktop browser. Export your levels from the older build before moving files. Browsers can keep local saves separate for different paths.
+
+## Build 40 • Signal Hill, Orchard Post and Tumbling Ferry
+
+**Signal Hill** is a short course you can [import and edit](qa/release/build40/climbing/signal-hill.level.toybox). Hold forward up the pole. Pause on the cap or jump to launch toward the pier. Climb the ladder, spin through the open net near the yellow stripes, then jump off. Take a running leap from the red stripe at the last wall. There are 22 coins to find.
+
+### Climbing and jumping
+
+- Jump off, slide down and let go work on ladders, poles and nets. Release the slide button to brake. After letting go, you can keep holding forward without catching the same grip immediately. Follow the prompts for your current controls. Pause while hanging to see the full list.
+- Move sideways on a net. Spin through when the other side is clear. Against a wall you can still spin in place. At the top of a pole, press down to lower yourself back onto it.
+- Pip reaches over the lip and shifts weight onto the landing. Running straight into a ledge gives you a quicker vault. From a hang you can shuffle along the edge and then pull yourself up.
+- The white jump trail follows Pip around curved worlds. The running speed, jump physics and gravity range in saved levels are unchanged.
+
+### In Pip and the Great Unboxing
+
+- You can choose **Play again** after a win and run straight from the start. The result card gives control back to Pip and keeps your best result.
+- At Sunny Side Sprint’s door in Clover Common, Pip can draw up his feet over the topiary and finish a vault. If the path above is blocked, you can shimmy or let go.
+- When you read, the camera finds the lettering on your side of the sign. It keeps your approach angle during a boss encounter, including at Dot’s sign in The Unbeaten Mascot.
+- Townsfolk ease into their stride and slow down before standing still. Look for Grubb in Clover Common.
+- The narrow strip of earth that crossed some grassy edges is gone. The patterned sides and the soil underneath stay visible.
+- Movement can now stop after an incomplete keyboard release, a missed focus change or a failed input read. The [canal tests](qa/release/build40/world1/README.md) explain the remaining case when a browser sends no signal at all.
+
+### Other courses
+
+**Orchard Post** is a new side-scrolling starter under **Add level**. At the first sign, use Interact to pick up the crate. Use Flip to go behind the post office, then return to the lane and set the crate on the yellow plate. Wait for the bridge to unfold. Past the flag you can ride the Trotter or go after all 30 coins on foot. Try another excursion at the windmill. The buildings, signs, artwork and wiring are editable.
+
+**The Hidden Bend** is a shorter lesson with 13 coins. **Tumbling Ferry** asks you to stay on two turning decks as the world tips upside down. Hold forward to cross both seams and follow the 15 coins. Open the [course files](qa/release/build40/README.md) using Import. Choose Play now to try one, or edit a copy.
+
+### New controls for makers
+
+- In the View settings, **Flip 2D / 3D** can keep a **Steady 3D heading**. Adjust **Look down** to see over scenery. **Flip on tamed mounts** lets the whole group change views. Both options start off in older levels. The normal keyboard binding is V. The on-foot and riding bindings can differ.
+- A ring and pointer show the proposed return. A diamond means a nearby alternative or the takeoff point. A cross means there is no room yet. The marker stays visible through scenery. A clear spot in midair still requires a landing. Crates, the mount and the rider all need to fit. Moving doors recheck the destination before letting go.
+- On an Item Detector Plate, turn on **Require a load resting on the plate** for deliveries. Carrying a crate above it no longer counts in this mode. Older plates keep the original detection mode.
+- Rules can teach, remove and respond to all 20 hero moves. A **double jump** chains a second leap from the ground as you land. An **air jump** needs a source of extra jumps such as Wings. Existing spin rules still recognise air spins. You can also respond specifically to an air spin.
+- A Start Race rule can select a kart grid by a unique track name. An empty or unmatched name keeps the selected grid. Legacy circuit gates work when there is no kart controller.
+
+### Movement and combat
+
+Turning platforms carry you around their pivot. Linked terrain pieces, enemy patrols, carried explosives, rideable mechanisms, pressure traps and sight lines now account for local gravity. A latched bridge, piston, portcullis or drawbridge no longer repeats its arrival effects while standing still.
+
+In a new **Orbit Trials** game, **Power Spiral** has room for a full jump above the top catwalk. Destroy the glowing power nodes at the inner ends of the steps, then attack the exposed tower. The next set stays attached to the steps, even when the last hit comes from another side of the planet. Use **Catwalk width** on Overlord MAINFRAME to adjust the space for landing. Existing towers retain their original width.
+
+This is a development checkpoint. [Test notes and open work](qa/release/build40/README.md) cover the tested combinations and outstanding checks.
 
 ## Build 39 • Ribbon Moon visual alignment
 

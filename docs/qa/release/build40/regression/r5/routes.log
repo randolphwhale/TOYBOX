@@ -1,0 +1,13 @@
+{"key":"side","mode":"clock","move":"slide","ok":true,"lost":0,"drift":0,"root":0,"travel":5.74033,"facing":0,"turn":0,"count":60,"tangent":0,"along":0.02984}
+{"key":"side","mode":"clock","move":"tilt","ok":true,"lost":0,"drift":0,"root":0,"travel":5.74033,"facing":0,"turn":0,"count":60,"tangent":0,"along":0.02984}
+{"key":"planet","mode":"clock","move":"yaw","ok":true,"lost":0,"drift":0,"root":0,"travel":5.14801,"facing":0,"turn":0,"count":60,"tangent":0,"along":0.05968}
+{"key":"shell","mode":"clock","move":"roll","ok":true,"lost":0,"drift":0,"root":0,"travel":6.00004,"facing":0,"turn":0,"count":60,"tangent":0,"along":0}
+{"key":"shell","mode":"circle","move":"roll","ok":true,"lost":0,"drift":0,"root":0,"travel":19.49503,"facing":0}
+{"key":"shell","mode":"sentry","move":"tilt","ok":true,"lost":0,"drift":0,"root":0,"travel":0,"facing":0}
+{"key":"shell","mode":"path","move":"yaw","ok":true,"lost":0,"drift":0,"root":0,"travel":11.40301,"facing":0}
+{"key":"rounded","mode":"circle","move":"tilt","ok":true,"lost":0,"drift":0,"root":0,"travel":19.49503,"facing":0}
+{"key":"rounded","mode":"pace","move":"roll","ok":true,"lost":0,"drift":0,"root":0,"travel":9.4,"facing":0}
+{"key":"planet","mode":"path","move":"tilt","ok":true,"lost":0,"drift":0,"root":0,"travel":11.3592,"facing":0}
+{"key":"planet","mode":"circle","move":"roll","ok":true,"lost":0,"drift":0,"root":0,"travel":19.37762,"facing":0}
+{"key":"ribbon","mode":"pace","move":"roll","ok":true,"lost":0,"drift":0,"root":0,"travel":9.4,"facing":0}
+{"key":"ribbon","mode":"circle","move":"tilt","ok":true,"lost":0,"drift":0,"root":0,"travel":19.26832,"facing":0}

@@ -1,0 +1,41 @@
+roster
+  PASS >= 10 visible clockwork enemies  (12)
+  PASS >= 9 structural roles  (patrol, area denial, stepping stone, timing gate, needs a trick, swarm, ceiling crusher, chaser, projectile lobber, ride platform, gap guard, floor hazard)
+  PASS every size class (tiny normal large giant)  (normal,tiny,large,giant)
+  PASS no two share pattern + role
+parity
+  PASS >= 24 enemies  (30)
+  PASS >= 4 bosses / minibosses  (carni_carousel_cavalry,carni_ringmaster_overwind,carni_maestro_metronome,carni_madame_auguri)
+  PASS >= 20 mechanisms  (22)
+  PASS >= 12 items  (20)
+  PASS >= 6 rides (mounts + vehicles)  (4+6)
+  PASS a kart and a class-unique rail ride
+  PASS >= 8 kart track pieces  (9)
+  PASS >= 60 universal shapes  (68)
+  PASS >= 40 signature land / decor  (46)
+  PASS 6 townsfolk
+  PASS 2 power-suit pickups
+  PASS quest-kit gates and pickups
+play
+  PASS 4 showcases (original first)  (Cogwork Carnival | Three-Ring Rhythm | The Midway at Dusk | Cogwork Carnival: Calliope Loop)
+  PASS Cogwork Carnival: builds, 15 s, no errors
+  PASS Three-Ring Rhythm: builds, 15 s, no errors
+  PASS clockwork course deterministic across restart
+  PASS The Midway at Dusk: builds, 15 s, no errors
+  PASS Cogwork Carnival: Calliope Loop: builds, 15 s, no errors
+bosses
+  PASS Maestro stunned by on-beat gongs and defeated  (25 s)
+  PASS Maestro drops the Goal Star
+  PASS Madame Auguri opens and is defeated
+  PASS boss fights: no console errors
+mechs
+  PASS Beat Blocks swap solid sets on the beat  (10 01)
+  PASS meshed cogs turn opposite ways at the radius ratio  (0.60,-0.60,1.00)
+  PASS Calliope: replaying the tune opens its channel
+  PASS mechs: no console errors
+suits
+  PASS Mainspring zoom smashes the Poster Wall
+  PASS Acrobat: an on-beat jump is higher  (3.67 -> 4.81)
+  PASS suits: no console errors
+
+[w4_carni] PASS
