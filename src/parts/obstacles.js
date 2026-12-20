@@ -1,4 +1,5 @@
 // Stream E: obstacles (spikes, rolling logs, hammers, fire bars, lava, saws, crusher, flame jets, lasers, ...).
+import { createRng } from '../core/rng.js';
 import { crushPlayer, crushEnemiesIn } from '../systems/hazards.js';
 import * as THREE from 'three';
 import { box, cyl, sensor } from '../collision/shapes.js';
@@ -11,6 +12,17 @@ import {
 import { line, dashed, arc, arrowHead, ghost, unscaled, track, channelLinks } from './mech_gizmo.js';
 import moreHazards from './mech_hazards.js';
 
+// Creation (e.g. the first sixteen wind streaks) also runs outside a world
+// step. A separate per-piece stream keeps visual noise independent of damage,
+// pickups and the order in which other parts are constructed or culled.
+function fxRoll(e) {
+  if (!e._fxRoll) {
+    const p=e.part;
+    const key='fx:' + p.type + ':' + (p.props?.$pid || p.pos?.join?.(',') || p.id);
+    e._fxRoll=e.ctx?.rng?.fork?.(key) || createRng(key);
+  }
+  return e._fxRoll();
+}
 const OFF = 0x4a4f5c;
 const timeOf = (e) => (Number.isFinite(e.ctx?.time) ? e.ctx.time : e.t);
 // timed cycle helper: returns {on, warn, k}
@@ -87,7 +99,7 @@ class LavaEnt extends Mech {
         for (let i = 0; i < a.count; i++) { const x = this.base[i * 3], z = this.base[i * 3 + 2]; a.array[i * 3 + 1] = this.base[i * 3 + 1] + Math.sin(x * 1.7 + T * 2.1) * 0.05 + Math.cos(z * 2.3 - T * 1.6) * 0.05; }
         a.needsUpdate = true; s.geometry.computeVertexNormals(); }
     }
-    (this.refs.blobs || []).forEach((b, i) => { const ph = (this.t * 0.6 + i * 0.37) % 1; b.position.y = 0.55 + ph * 0.45; b.scale.setScalar(ph < 0.85 ? 0.4 + ph : (1 - ph) * 8); if (ph > 0.97 && Math.random() < 0.2) this.burst('fire', this.world(b.position.x, 0.95, b.position.z), { count: 2 }); });
+    (this.refs.blobs || []).forEach((b, i) => { const ph = (this.t * 0.6 + i * 0.37) % 1; b.position.y = 0.55 + ph * 0.45; b.scale.setScalar(ph < 0.85 ? 0.4 + ph : (1 - ph) * 8); if (ph > 0.97 && fxRoll(this) < 0.2) this.burst('fire', this.world(b.position.x, 0.95, b.position.z), { count: 2 }); });
     (this.refs.rocks || []).forEach((r, i) => { r.position.y = 0.8 + Math.sin(this.t * 1.3 + i * 2) * 0.05; r.rotation.y += dt * 0.1 * (i - 1); });
   }
   dispose() { /* geometry belongs to object3D; World disposes meshes */ }
@@ -295,7 +307,7 @@ class FireBarEnt extends Mech {
       b.scale.setScalar(0.85 + Math.sin(this.t * 20 + i * 1.3) * 0.15);
       if (near) { const d = b.position.z; toWorld(this, V3(Math.sin(this.ang) * d, 0.5, Math.cos(this.ang) * d), this._w); if (distToPlayer(this.ctx, this._w) < 0.22) { if (hurtPlayer(this.ctx, this._w.clone())) this.burst('fire', this._w.clone(), { count: 8 }); } }
     });
-    if (balls.length && Math.random() < dt * 6) { const b = balls[Math.floor(Math.random() * balls.length)]; const d = b.position.z; this.burst('fire', toWorld(this, V3(Math.sin(this.ang) * d, 0.5, Math.cos(this.ang) * d)), { count: 1, size: 0.5 }); }
+    if (balls.length && fxRoll(this) < dt * 6) { const b = balls[Math.floor(fxRoll(this) * balls.length)]; const d = b.position.z; this.burst('fire', toWorld(this, V3(Math.sin(this.ang) * d, 0.5, Math.cos(this.ang) * d)), { count: 1, size: 0.5 }); }
   }
 }
 const fireBar = {
@@ -341,7 +353,7 @@ class SawEnt extends Mech {
     if (mover) mover.position.set(this.end.x * e, 0.3 + this.end.y * e, this.end.z * e);
     if (sp) sp.rotation.x -= dt * 18;
     if (mover) { toWorld(this, mover.position, this._w); if (distToPlayer(this.ctx, this._w) < 0.75) { if (hurtPlayer(this.ctx, this._w.clone(), { knockback: 10 })) { this.sfx('break', { pitch: 1.8, volume: 0.5 }); this.burst('sparkle', this._w.clone(), { count: 8, color: 0xffd23f }); } } }
-    if (Math.random() < dt * 8 && mover) this.burst('sparkle', toWorld(this, V3(mover.position.x, mover.position.y - 0.25, mover.position.z)), { count: 1, color: 0xffe066, speed: 3 });
+    if (fxRoll(this) < dt * 8 && mover) this.burst('sparkle', toWorld(this, V3(mover.position.x, mover.position.y - 0.25, mover.position.z)), { count: 1, color: 0xffe066, speed: 3 });
   }
 }
 const saw = {
@@ -447,14 +459,14 @@ class FlameJet extends Mech {
     const c = cycle(this, this.onT, this.offT, this.phase, 0.6); const { flame, outer, inner, lamp: lp } = this.refs;
     if (c.on !== this.was) { this.was = c.on; if (c.on && this.player && this.player.pos.distanceTo(this.pos) < 16) this.sfx('fire', { pitch: 0.8 }); }
     if (flame) {
-      const grow = c.on ? Math.min(1, c.k * this.onT / 0.12) * (c.k > 0.9 ? (1 - c.k) * 10 : 1) : c.warn ? 0.12 + Math.random() * 0.06 : 0;
-      flame.visible = grow > 0.01; const s = this.h / 3.4; flame.scale.set(0.9 + Math.random() * 0.2, Math.max(0.01, grow * s * (0.92 + Math.random() * 0.16)), 0.9 + Math.random() * 0.2);
+      const grow = c.on ? Math.min(1, c.k * this.onT / 0.12) * (c.k > 0.9 ? (1 - c.k) * 10 : 1) : c.warn ? 0.12 + fxRoll(this) * 0.06 : 0;
+      flame.visible = grow > 0.01; const s = this.h / 3.4; flame.scale.set(0.9 + fxRoll(this) * 0.2, Math.max(0.01, grow * s * (0.92 + fxRoll(this) * 0.16)), 0.9 + fxRoll(this) * 0.2);
       if (inner) inner.rotation.y += dt * 9; if (outer) outer.rotation.y -= dt * 6;
     }
     if (lp) lp.visible = c.warn ? Math.floor(this.t * 14) % 2 === 0 : c.on;
-    if (c.warn && Math.random() < dt * 10) this.burst('smoke', this.world(0, 0.7, 0), { count: 1, size: 0.5 });
+    if (c.warn && fxRoll(this) < dt * 10) this.burst('smoke', this.world(0, 0.7, 0), { count: 1, size: 0.5 });
     if (c.on) {
-      if (Math.random() < dt * 14) this.burst('fire', this.world(0, 0.6 + Math.random() * this.h, 0), { count: 1 });
+      if (fxRoll(this) < dt * 14) this.burst('fire', this.world(0, 0.6 + fxRoll(this) * this.h, 0), { count: 1 });
       const l = this.playerLocal(); if (l && Math.hypot(l.x, l.z) < 0.55 + 0.4 && l.y < 0.55 + this.h && l.y > -1.2) hurtPlayer(this.ctx, this.world(0, l.y - 0.5, 0), { knockback: 9 });
     }
   }
@@ -625,17 +637,17 @@ class WindZone extends Mech {
     super(part, ctx); this.strength = num(part, 'strength', 7); this.mode = str(part, 'mode', 'gusts'); this.onT = num(part, 'onTime', 2); this.offT = num(part, 'offTime', 2); this.phase = num(part, 'phase', 0); this.pow = 0;
     if (this.refs.zone) this.refs.zone.visible = false; if (this.refs.arrows) this.refs.arrows.visible = false;
     const m = ctx.kit.mat(0xffffff, { transparent: true, opacity: 0.6 }); this.geo = new THREE.BoxGeometry(0.04, 0.04, 1.1); this.streaks = [];
-    for (let i = 0; i < 16; i++) { const s = new THREE.Mesh(this.geo, m); s.position.set((Math.random() - 0.5) * 3.6, 0.3 + Math.random() * 2.4, (Math.random() - 0.5) * 4); s.userData.passable = "wind streak"; s.userData.v = 0.8 + Math.random() * 0.5; this.object3D.add(s); this.streaks.push(s); }
+    for (let i = 0; i < 16; i++) { const s = new THREE.Mesh(this.geo, m); s.position.set((fxRoll(this) - 0.5) * 3.6, 0.3 + fxRoll(this) * 2.4, (fxRoll(this) - 0.5) * 4); s.userData.passable = "wind streak"; s.userData.v = 0.8 + fxRoll(this) * 0.5; this.object3D.add(s); this.streaks.push(s); }
   }
   step(dt) {
     const on = this.mode === 'constant' ? true : cycle(this, this.onT, this.offT, this.phase, 0.4).on; this.pow = damp(this.pow, on ? 1 : 0, 0.25, dt);
     const sz = this.scale?.z || 1;
-    for (const s of this.streaks) { s.position.z += (this.strength * s.userData.v * (0.15 + this.pow) * dt) / sz; if (s.position.z > 2) { s.position.z = -2; s.position.x = (Math.random() - 0.5) * 3.6; } s.scale.z = 0.3 + this.pow * 1.2; s.visible = this.pow > 0.05 || Math.random() < 0.3; }
+    for (const s of this.streaks) { s.position.z += (this.strength * s.userData.v * (0.15 + this.pow) * dt) / sz; if (s.position.z > 2) { s.position.z = -2; s.position.x = (fxRoll(this) - 0.5) * 3.6; } s.scale.z = 0.3 + this.pow * 1.2; s.visible = this.pow > 0.05 || fxRoll(this) < 0.3; }
     const p = this.player; const l = this.playerLocal();
     if (p && l && this.pow > 0.05 && Math.abs(l.x) < 2 && Math.abs(l.z) < 2 && l.y > -1 && l.y < 3) {
       const v = dirWorld(this.yaw, 0, 0, this.strength * this.pow);
       try { if (p.addExternalVelocity) p.addExternalVelocity(v); else p.pos.addScaledVector(v, dt); } catch (e) { /* */ }
-      if (Math.random() < dt * 2) this.sfx('whoosh', { volume: 0.25 });
+      if (fxRoll(this) < dt * 2) this.sfx('whoosh', { volume: 0.25 });
     }
   }
   dispose() { this.geo?.dispose(); }
@@ -678,16 +690,16 @@ class ElecFloor extends Mech {
       if (visible && (!bolts.visible || tick !== this.sparkTick || c.on !== this.sparkLive)) {
         this.sparkTick = tick; this.sparkLive = c.on;
         bolts.children.forEach((b,i) => {
-          const x = (i % 3 - 1) * .56 + (Math.random() - .5) * .46;
-          const z = (i < 3 ? -.4 : .4) + (Math.random() - .5) * .64;
+          const x = (i % 3 - 1) * .56 + (fxRoll(this) - .5) * .46;
+          const z = (i < 3 ? -.4 : .4) + (fxRoll(this) - .5) * .64;
           b.position.set(x * this.refs.sx, .39, z * this.refs.sz);
-          b.rotation.set((Math.random() - .5) * .94, Math.random() * 3, (Math.random() - .5) * .94);
-          b.scale.y = c.on ? .6 + Math.random() : .4;
+          b.rotation.set((fxRoll(this) - .5) * .94, fxRoll(this) * 3, (fxRoll(this) - .5) * .94);
+          b.scale.y = c.on ? .6 + fxRoll(this) : .4;
         });
       }
       bolts.visible = visible;
     }
-    if (c.warn && Math.random() < dt * 8) this.burst('sparkle', this.world((Math.random() - 0.5) * 1.6, 0.35, (Math.random() - 0.5) * 1.6), { count: 1, color: 0x66e0ff });
+    if (c.warn && fxRoll(this) < dt * 8) this.burst('sparkle', this.world((fxRoll(this) - 0.5) * 1.6, 0.35, (fxRoll(this) - 0.5) * 1.6), { count: 1, color: 0x66e0ff });
     if (c.on) { const l = this.playerLocal(); if (l && Math.abs(l.x) < 1.05 && Math.abs(l.z) < 1.05 && l.y < 0.6 && l.y > -0.5) { if (hurtPlayer(this.ctx, this.world(l.x * 0.5, -0.5, l.z * 0.5), { knockback: 6 })) { this.burst('sparkle', this.world(l.x, 0.6, l.z), { count: 14, color: 0x66e0ff }); this.sfx('hurt', { pitch: 1.6 }); } } }
   }
 }

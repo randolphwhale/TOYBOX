@@ -1,0 +1,23 @@
+[qa-lock] sectionBrowser41.mjs: waiting for a heavy-test slot, queue position 7 (2 busy: 147535 browser.mjs 2026-12-20T01:01:44.099Z | 130521 pets47-matrix 2026-12-20T00:42:51.469Z)
+[qa-lock] sectionBrowser41.mjs: got slot0 after 872 s
+HeadlessChrome/151.0.7922.34 loaded in editor {"picks":[["startpoint",null,0.2500000054253614],["startpoint",null,0.250003124980469]],"centre":[0,3,-1.0000000000000018],"n":768,"selected":["shape_stepping_stones"]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'startpoint'
+- 'shape_stepping_stones'
+
+    at file:///workspace/Toybox/roll41/toybox/dev/qa/sectionBrowser41.mjs:52:46 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'startpoint',
+  expected: 'shape_stepping_stones',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
