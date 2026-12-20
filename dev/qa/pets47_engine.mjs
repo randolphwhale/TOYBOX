@@ -5,6 +5,7 @@ import {trainingFor} from '../../src/kits/battle/world/training.js';
 import {heroRules} from '../../src/kits/rpg/data/advancement.js';
 import {addRec,blankStore,movePet,nextSpace,sanitizeStore,allRecs,walkingPet} from '../../src/kits/battle/world/store.js';
 import {makeTrail} from '../../src/kits/battle/world/walker.js';
+import {bedRest} from '../../src/kits/battle/world/rest.js';
 import {Vector3,Quaternion,Group,Box3,PerspectiveCamera} from 'three';
 import {createStage} from '../../src/kits/battle/world/stage.js';
 import {buildPet,animatePet,disposePet} from '../../src/kits/battle/world/petModel.js';
@@ -60,6 +61,24 @@ assert.equal(E.MOVE_LIST.length,320);
     assert.ok(rig.pace>.9);
     for(let i=0;i<40;i++)animatePet(m,i/30,1/30,'idle');
     assert.ok(rig.pace<.001);
+    const companion={uid:sp.id},player={pos:new Vector3(0,0,1)};
+    const bed=new Group(),pillow=new Group();pillow.name='animPillow';
+    bed.rotation.y=Math.PI*.36;bed.scale.set(1.3,.95,.85);bed.add(pillow);scene.add(bed);
+    const art=bedRest({player},{walker:()=>companion,activePalFor:()=>null});
+    const anchor={x:0,y:.325,z:.018},entity={object3D:bed};
+    assert.ok(art.begin(companion,entity,anchor));
+    for(let i=0;i<36;i++){
+      pillow.position.y=.09*Math.sin(i/21);bed.position.x=i*.02;
+      assert.ok(art.step(player,m,companion,1/60));
+    }
+    assert.ok(m.position.distanceTo(bed.localToWorld(new Vector3(0,.325+pillow.position.y,.018)))<1e-6);
+    assert.equal(m.userData.resting,sp.id);
+    assert.ok(m.scale.x<=1 && m.scale.x>0 && m.scale.x===m.scale.y && m.scale.y===m.scale.z);
+    assert.equal(rig.eyes.scale.y,.15);assert.ok(rig.head.rotation.x>0);
+    player.pos.x=2;assert.ok(!art.step(player,m,companion,1/60));
+    assert.equal(m.userData.resting,undefined);
+    assert.equal(m.scale.x,1);assert.equal(rig.head.rotation.x,0);
+    scene.remove(bed);
     for(const [o,g] of index)assert.equal(o.geometry,g);
     disposePet(m);assert.equal(scene.children.length,0);
     // Project the actual crest height on both marks. A viewport check
@@ -81,6 +100,7 @@ assert.equal(E.MOVE_LIST.length,320);
   }
   assert.deepEqual([foliage,neck,claws],[5,5,5]);
   pass(checks+' projected foot and crest points on six unobstructed decision screens');
+  pass('180 naps on a scaled, rotated, moving mattress, anchor tracking and wake on player departure');
   pass('180 walking models · 15 starter family forms · stationary and moving feet · unchanged shared geometry · minimum Y '+lowest.toFixed(4));
 }
 {
