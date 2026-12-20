@@ -17,15 +17,17 @@ function mitten(m,side=1){
  palm.scale.set(1,.94,1.03);
  const thumb=new T.Mesh(new T.SphereGeometry(.048,10,7),m.mitten);
  thumb.position.set(.067*side,.049,-.059);thumb.scale.z=1.36;
- const cuff=new T.Mesh(new T.CylinderGeometry(.083,.085,.22,10),m.shirt);
+ const cuff=hand.userData.cuff=new T.Mesh(new T.CylinderGeometry(.101,.072,.22,10),m.shirt);
+ hand.userData.side=side;
  cuff.position.set(-.055*side,-.123,-.083);cuff.rotation.set(.58,0,-side*.36);
  hand.add(palm,thumb,cuff);
  return hand;
 }
 function holdItem(grip,model,rec,materials,bounds){
  if(!materials?.mitten||!materials.shirt)return;
- const hand=mitten(materials);
  const bow=model.stockDraw;
+ const hand=mitten(materials,bow?-1:1);
+ const wrists=grip.userData.wrists=[hand];
  const upright=bounds.max.y-bounds.min.y>.64;
  const barrel=rec.kind==='ranged'&&!upright&&!bow;
  const lift=barrel||bow?.sling?-.069:Math.max(-.035,Math.min(.065,bounds.min.y+.06));
@@ -33,11 +35,13 @@ function holdItem(grip,model,rec,materials,bounds){
  grip.add(hand);
  if(bow){
   // The draw hand follows the moving nock or pebble pocket.
-  const draw=grip.userData.draw=mitten(materials,-1);
+  const draw=grip.userData.draw=mitten(materials);
+  wrists.push(draw);
   draw.position.set(.046,-.058,-.032);draw.scale.setScalar(.83);
   bow.load.add(draw);
  }else if(model.galleryRig&&bounds.max.z>.65){
   const support=grip.userData.support=mitten(materials,-1);
+  wrists.push(support);
   support.position.set(.041,-.022,.38);support.rotation.z=-.28;
   grip.add(support);
  }
@@ -221,7 +225,34 @@ export class FirstPerson{
   }
   g.position.applyQuaternion(c.quaternion).add(c.position);
   g.quaternion.premultiply(c.quaternion);
-  this.fitCover(g,c,p);
+  this.fitCover(g,c,p,this.sleeves(g,c,k));
+ }
+ sleeves(g,c,k){
+  // A fixed length cuff ends in mid-air on long barrels and drawn bows.
+  // Span the moving grip to an elbow just outside the lens. Solve in hand
+  // coordinates so recoil, string travel and pump movement pull the arm.
+  const hands=g.userData.wrists;if(!hands)return 0;
+  const v=this.elbow||=new T.Vector3();
+  const inv=this.eyeRotation||=new T.Quaternion();
+  const local=this.handMatrix||=new T.Matrix4();
+  inv.copy(c.quaternion).invert();
+  let radius=0;
+  for(const hand of hands){
+   if(!hand.visible)continue;
+   const {cuff,side}=hand.userData;
+   hand.updateWorldMatrix(true,false);
+   v.setFromMatrixPosition(hand.matrixWorld).sub(c.position).applyQuaternion(inv);
+   const reach=Math.max(.24,Math.min(.37,-v.z*.68));
+   const edge=v.x/(k*Math.max(.13,-v.z));
+   const elbow=side>0?Math.max(.54,Math.min(1.25,edge+.4)):Math.min(.04,edge-.49);
+   v.set(k*reach*elbow,-1.41*k*reach,-reach);
+   radius=Math.max(radius,v.length()+.105*g.scale.x);
+   v.applyQuaternion(c.quaternion).add(c.position).applyMatrix4(local.copy(hand.matrixWorld).invert());
+   cuff.position.copy(v).multiplyScalar(.5);
+   cuff.scale.y=v.length()/.22;
+   cuff.quaternion.setFromUnitVectors(y,v.normalize());
+  }
+  return radius;
  }
  clearSight(g,k,right){
   // Reserve a small angular gap at the reticle. Tall blades and bows sit
@@ -238,12 +269,12 @@ export class FirstPerson{
    else g.position.y-=dy;
   }
  }
- fitCover(g,c,p){
+ fitCover(g,c,p,armRadius){
   // A post can thread between all eight corner rays. Fit the entire
   // animated model in the free sphere around the eye instead. Moving it
   // closer and shrinking in proportion preserves its size in the lens.
   const dir=this.probeDir||=new T.Vector3();
-  let radiusSq=0;
+  let radiusSq=armRadius*armRadius;
   for(const local of g.userData.coverProbes){
    dir.copy(local).multiply(g.scale).applyQuaternion(g.quaternion).add(g.position).sub(c.position);
    radiusSq=Math.max(radiusSq,dir.lengthSq());
