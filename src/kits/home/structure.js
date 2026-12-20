@@ -1,6 +1,7 @@
 // Each room owns its cutaway, even when the roof and individual walls are
 // editable terrain. Fading never changes the player's collision mask.
 import * as THREE from 'three';
+import { mergeStatic } from '../../gfx/actorBatch.js';
 import { isHouse, HOME_FACES, ROOM_DOOR, buildingPlan, homeStyle } from '../../parts/homePlan.js';
 
 const position=new THREE.Vector3();
@@ -45,12 +46,14 @@ export function structureMesh(part,ctx){
   return root;
 }
 
-// Batch immutable structural materials on repeated buildings in the same
-// street cell. Keep every mutable finish, lamp and swinging door separate.
-// Moving and hidden-at-start pieces stay entirely in the normal renderer.
+// Merge a closed shell in the building's own coordinates once, then
+// instance that result across repeated buildings. A camera fade, edit,
+// moving part or signal restores the individual face meshes for that one
+// building. The door leaves and every piece of furniture stay separate.
 function streetBatches(H,views){
   const ctx=H.ctx;
-  const batches=[], buckets=new Map(), blank=new THREE.Matrix4().makeScale(0,0,0);
+  const batches=[],buckets=new Map(),generated=[];
+  const blank=new THREE.Matrix4().makeScale(0,0,0);
   const stats={meshes:0,draws:0,active:0};
   if(!ctx.settings?.noBatch&&views.size>=2&&ctx.root){
     for(const v of views.values())for(const e of v.members){
@@ -58,50 +61,80 @@ function streetBatches(H,views){
           !e.object3D?.visible||!e.object3D.parent||!e.isHome)continue;
       const cx=Math.floor(e.pos.x/40),cz=Math.floor(e.pos.z/40);
       e.object3D.updateWorldMatrix(true,true);
-      const rootInv=new THREE.Matrix4().copy(ctx.root.matrixWorld).invert();
+      const mat=new THREE.Matrix4().copy(ctx.root.matrixWorld).invert().multiply(e.object3D.matrixWorld);
+      const sources=[],key=[cx,cz];
       const walk=obj=>{
         if(!obj.visible||obj.name.startsWith('door:')||obj.userData.noBatch)return;
-        if(obj.isMesh&&obj.geometry?.userData?.shared&&!obj.userData.fin&&!Array.isArray(obj.material)
+        if(obj.isMesh&&obj.geometry?.userData?.shared&&!Array.isArray(obj.material)
           &&!obj.material?.transparent&&!obj.material?.userData?.noBatch&&obj.layers.mask===1){
-          const key=[cx,cz,obj.geometry.id,obj.material.id,+obj.castShadow,+obj.receiveShadow].join('/');
-          if(!buckets.has(key))buckets.set(key,[]);
-          buckets.get(key).push({obj,v,e,mat:new THREE.Matrix4().multiplyMatrices(rootInv,obj.matrixWorld)});
+          key.push(obj.geometry.id,obj.material.id,+obj.castShadow,+obj.receiveShadow);
+          sources.push({obj,material:obj.material});
         }
         for(const c of obj.children)walk(c);
       };
       walk(e.object3D);
+      if(!sources.length)continue;
+      const tag=key.join('/');
+      if(!buckets.has(tag))buckets.set(tag,[]);
+      buckets.get(tag).push({sources,v,e,mat});
     }
   }
-  for(const rows of buckets.values()){
+  const compressed=new Map();
+  for(const [key,rows] of buckets){
     if(rows.length<2)continue;
-    const {obj}=rows[0],mesh=new THREE.InstancedMesh(obj.geometry,obj.material,rows.length);
-    mesh.name='home:street';
-    mesh.castShadow=obj.castShadow;mesh.receiveShadow=obj.receiveShadow;
-    mesh.userData.noBatch=true;
-    rows.forEach(({obj,mat,e,v},i)=>{
-      mesh.setMatrixAt(i,mat);
-      obj.visible=false;
-      if(!v.instances.has(e))v.instances.set(e,{list:[],live:true,pose:[e.pos.clone(),e.yaw,e.scale.clone()]});
-      v.instances.get(e).list.push({mesh,i,obj,mat});
+    // Reuse the exact palette merger already used by the actor renderer.
+    const shape=key.split('/').slice(2).join('/');
+    let parts=compressed.get(shape);
+    if(!parts){
+      const {e,sources}=rows[0],group=new THREE.Group();
+      const local=new THREE.Matrix4().copy(e.object3D.matrixWorld).invert();
+      for(const {obj} of sources){
+        const mesh=new THREE.Mesh(obj.geometry,obj.material);
+        mesh.castShadow=obj.castShadow;mesh.receiveShadow=obj.receiveShadow;
+        mesh.matrixAutoUpdate=false;
+        mesh.matrix.multiplyMatrices(local,obj.matrixWorld);
+        group.add(mesh);
+      }
+      generated.push(...mergeStatic(group));
+      parts=group.children.filter(m=>m.layers.mask===1);
+      compressed.set(shape,parts);
+    }
+    const list=parts.map(obj=>{
+      const mesh=new THREE.InstancedMesh(obj.geometry,obj.material,rows.length);
+      mesh.name='home:street';
+      mesh.castShadow=obj.castShadow;mesh.receiveShadow=obj.receiveShadow;
+      mesh.userData.noBatch=true;
+      return mesh;
     });
-    mesh.computeBoundingSphere();ctx.root.add(mesh);batches.push(mesh);
-    stats.draws++;stats.meshes+=rows.length;stats.active+=rows.length;
+    rows.forEach(({sources,mat,e,v},i)=>{
+      const transforms=list.map((mesh,j)=>{
+        const matrix=mat.clone().multiply(parts[j].matrix);
+        mesh.setMatrixAt(i,matrix);return {mesh,i,matrix};
+      });
+      for(const {obj} of sources)obj.visible=false;
+      v.instances.set(e,{sources,transforms,live:true,pose:[e.pos.clone(),e.yaw,e.scale.clone()]});
+      stats.meshes+=sources.length;stats.active+=sources.length;
+    });
+    for(const mesh of list){
+      mesh.computeBoundingSphere();ctx.root.add(mesh);batches.push(mesh);stats.draws++;
+    }
   }
   function sync(v,cut){
     for(const [e,a] of v.instances){
-      // A live signal, movement action or edit restores the original mesh
-      // before that frame. Leave the batch's original bounds conservative.
-      const on=!cut&&enabled(e)&&e.object3D?.visible&&e.pos.equals(a.pose[0])&&e.yaw===a.pose[1]&&e.scale.equals(a.pose[2]);
+      const on=!cut&&enabled(e)&&e.object3D?.visible&&e.pos.equals(a.pose[0])&&e.yaw===a.pose[1]&&e.scale.equals(a.pose[2])
+        &&a.sources.every(s=>s.obj.material===s.material);
       if(a.live===!!on)continue;
-      a.live=!!on;stats.active+=a.list.length*(on?1:-1);
-      for(const {mesh,i,obj,mat} of a.list){
-        mesh.setMatrixAt(i,on?mat:blank);mesh.instanceMatrix.needsUpdate=true;obj.visible=!on;
+      a.live=!!on;stats.active+=a.sources.length*(on?1:-1);
+      for(const {mesh,i,matrix} of a.transforms){
+        mesh.setMatrixAt(i,on?matrix:blank);mesh.instanceMatrix.needsUpdate=true;
       }
+      for(const {obj} of a.sources)obj.visible=!on;
     }
   }
   return {sync,stats,dispose(){
     for(const v of views.values()){sync(v,true);v.instances.clear();}
     for(const mesh of batches){ctx.root.remove(mesh);mesh.dispose();}
+    for(const m of generated)m.geometry.dispose();
   }};
 }
 
@@ -263,5 +296,7 @@ export function attachStructures(H,D){
       dispose(){reset(v);views.delete(z);dirty=true;},
     };
   }
-  return {add,refresh,dispose(){batches?.dispose();for(const v of views.values())reset(v);views.clear();H._shells?.clear();}};
+  return {add,refresh,dispose(){batches?.dispose();for(const v of views.values())reset(v);views.clear();
+    for(const o of H._shells?.values()||[])o.traverse(m=>m.geometry?.dispose());
+    H._shells?.clear();}};
 }
