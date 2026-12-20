@@ -1,4 +1,5 @@
 import {sectionBudget,trimBox} from '../terrain/sectionDetail.js';
+import {iceSurface} from '../gfx/ice.js';
 import {lookout} from './lookout.js';
 import {defineProjectile} from '../systems/api.js';
 import {pipeDefs} from './glassPipes.js';
@@ -160,7 +161,7 @@ const land = [
     buildMesh: (part, kit) => {
       const g = kit.group();
       const sc = scaleOf(part), k = Math.min(...sc) || 1;
-      g.add(kit.tiled(kit.geo.rounded(2, 1, 2, 0.14, sc), kit.texMat('ice', 0xbfeaff, { transparent: true, opacity: 0.9, depthWrite: true }), { scale: sc, tile: 1 }));
+      g.add(kit.tiled(kit.geo.rounded(2, 1, 2, 0.14, sc), kit.texMat('ice', 0xbfeaff, iceSurface(0.9)), { scale: sc, tile: 1 }));
       // A transparent repeat layer on the flat top. The inset follows
       // the world radius and the UVs counter both scale axes independently.
       const inset=Math.min(.14,.6*k);
