@@ -15,6 +15,8 @@ function boundsNear(c,p,r){
  return c.minX<p.x+r&&c.maxX>p.x-r&&c.minY<p.y+r&&c.maxY>p.y-r&&c.minZ<p.z+r&&c.maxZ>p.z-r;
 }
 const up=new V(0,1,0),id=new Q(),qByDir={};
+const looseItems=new Set(['coin','big_coin','key']);
+const loosePickup=e=>!!e.suitId||looseItems.has(e.part?.type);
 for(const [key,v]of Object.entries(vectors))qByDir[key]=new Q().setFromUnitVectors(up,new V(...v).negate());
 const props=e=>e._surface?.shell?shellControls(e):e.part.props||{},group=e=>String(props(e).group||'A').trim(),active=e=>e.alive!==false&&!e.inactive;
 function sameSurface(a,b){
@@ -162,7 +164,7 @@ export class Gravity{
      e.seq=String(p.sequence||'down, up').toLowerCase().split(/[,;\s]+/).filter(k=>Object.hasOwn(vectors,k)).slice(0,32);
      if(!e.seq.length)e.seq=['down','up'];
      if(p.advance)this.off.push(w.signals.on(p.advance,on=>{if(on&&active(e))this.advance(e)}));
-     if(p.reset)this.off.push(w.signals.on(p.reset,on=>{if(on&&active(e)){this.groups.delete(group(e));e.i=null}}));
+     if(p.reset)this.off.push(w.signals.on(p.reset,on=>{if(on&&active(e)){this.groups.delete(group(e));e.i=null;this.pickupVersion++}}));
     }
    }
   }
@@ -170,10 +172,20 @@ export class Gravity{
   for(const f of this.fields)if(f._surface?.shell){
    f._surface.shell.enabled=a=>!props(a).enable||w.signals.get(props(a).enable);
   }
+  // A shelf of coins can share a static field for the whole course. Track
+  // changes once per field, including switches tripped inside this tick.
+  this.pickupVersion=0;
+  this.pickupFields=this.fields.map(f=>{
+   const p=props(f),dirty=()=>this.pickupVersion++;
+   if(p.enable)this.off.push(w.signals.on(p.enable,dirty));
+   if(p.signal)this.off.push(w.signals.on(p.signal,dirty));
+   return {f,pos:f.pos.clone(),scale:f.scale.clone(),yaw:f.yaw};
+  });
   const place=e=>{
    // Spawn assigns a launch velocity after construction. A flying or
    // popping reward still follows its own simulated trajectory.
-   if(!e.isCollectible||e.vel||e.pop||!(e.part?.type==='heart'||e.def?.weaponId||e.def?.spellId))return;
+   if(!e.isCollectible||e.vel||e.pop)return;
+   if(!(loosePickup(e)||e.part?.type==='heart'||e.part?.type==='goal_star'||e.def?.weaponId||e.def?.spellId))return;
    e._gravityPickup=true;
    this.placePickup(e);
    if(e._pickupPose){w._place(e);w.ctx.world._refreshOwner(e)}
@@ -199,6 +211,7 @@ export class Gravity{
  advance(e){
   if(e.busy)return;
   e.i=this.next(e);this.groups.set(group(e),e.seq[e.i]);
+  this.pickupVersion++;
   e.busy=true;
   try{if(props(e).output)this.w.signals.pulse(props(e).output);e.sfx?.('switch')}finally{e.busy=false}
  }
@@ -357,6 +370,19 @@ export class Gravity{
  }
  tick(){
   const w=this.w,p=w.player;if(!p)return;
+  for(const state of this.pickupFields){
+   const f=state.f;
+   // Animated terrain may change its own geometry without moving its pivot.
+   const dynamic=f.update&&!f._static||f.motionVel||f._motionTilt;
+   const dir=f.part.type==='gravity_field'?this.direction(f):null;
+   const disabled=f.colliders?.some(c=>c.removed||!c.enabled);
+   if(dynamic||disabled||disabled!==state.disabled||active(f)!==state.active||dir!==state.dir||
+     state.yaw!==f.yaw||!state.pos.equals(f.pos)||!state.scale.equals(f.scale)){
+    state.pos.copy(f.pos);state.scale.copy(f.scale);state.yaw=f.yaw;
+    state.active=active(f);state.dir=dir;state.disabled=disabled;
+    this.pickupVersion++;
+   }
+  }
   for(const e of this.dials)if(active(e)){
    const field=this.fields.find(f=>f.part.type==='gravity_field'&&group(f)===group(e)),a=props(e);
    let dir=field?this.direction(field):this.groups.get(group(e))||'down';
@@ -808,21 +834,29 @@ export class Gravity{
  // Anchored pickups never integrate a body. Keep their sensor, bob and
  // effects in the same frame without building a collision world for each.
  placePickup(e){
-  const {field,q}=this.sample(e),old=e._pickupPose;
-  if(!field){
+  const sample=e._pickupSample??={pos:new V()};
+  if(sample.version!==this.pickupVersion||!sample.pos.equals(e.pos)){
+   const {field,q}=this.sample(e);
+   sample.pos.copy(e.pos);sample.version=this.pickupVersion;sample.field=field;sample.q=q;
+  }
+  const {field,q}=sample,old=e._pickupPose;
+  // An explicit hinge, spin or tilted rigid assembly owns the item axis.
+  // Preserve it even when the current field points in another direction.
+  const authored=!!e._motionTilt&&loosePickup(e);
+  if(!field&&!authored){
    if(old){e._pickupPose=null;e._colTilt=null}
    return;
   }
   const motion=e._motionTilt?.quaternion||id;
-  if(old&&old.yaw===e.yaw&&Math.abs(old.gravity.dot(q))>1-1e-14&&
+  if(old&&old.authored===authored&&old.yaw===e.yaw&&Math.abs(old.gravity.dot(q))>1-1e-14&&
      Math.abs(old.motion.dot(motion))>1-1e-14)return;
   const yaw=new Q().setFromAxisAngle(up,e.yaw||0),material=yaw.clone().multiply(motion);
-  const axis=up.clone().applyQuaternion(q);
+  const axis=up.clone().applyQuaternion(authored?material:q);
   // A rigid group may already have turned its child into this frame.
   // Only rotate what remains, preserving any spin around the normal.
   const root=new Q().setFromUnitVectors(up.clone().applyQuaternion(material),axis);
   const rotation=material.premultiply(root).normalize();
-  e._pickupPose={root,rotation,up:axis,gravity:q,motion:motion.clone(),yaw:e.yaw};
+  e._pickupPose={root,rotation,up:axis,gravity:q,motion:motion.clone(),yaw:e.yaw,authored};
   const tilt=yaw.invert().multiply(rotation);
   e._colTilt=Math.abs(tilt.w)>1-1e-14?null:tilt.toArray();
  }
