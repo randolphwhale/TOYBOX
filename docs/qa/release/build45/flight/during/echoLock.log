@@ -1,0 +1,50 @@
+{"name":"the-echo-lock.level.toybox","hash":"ypd3re","count":51}
+{"name":"hold 20Hz","start":true,"second":true,"at":-1.08,"both":false,"echo":0,"open":false,"goal":false,"coins":3,"z":-1.08,"seconds":8.35,"ok":false}
+{"name":"bypass 20Hz","start":true,"second":false,"at":-8,"both":false,"echo":0,"open":false,"goal":false,"coins":6,"z":4.8299,"seconds":9.55,"ok":false}
+{"name":"hold 30Hz","start":true,"second":true,"at":-1.0791667,"both":false,"echo":0,"open":false,"goal":false,"coins":3,"z":-1.0791667,"seconds":8.3666667,"ok":false}
+{"name":"bypass 30Hz","start":true,"second":false,"at":-8,"both":false,"echo":0,"open":false,"goal":false,"coins":6,"z":4.8299,"seconds":9.5666667,"ok":false}
+{"name":"hold 60Hz","start":true,"second":true,"at":-1.0791667,"both":false,"echo":0,"open":false,"goal":false,"coins":3,"z":-1.0791667,"seconds":8.3333333,"ok":false}
+{"name":"bypass 60Hz","start":true,"second":false,"at":-8,"both":false,"echo":0,"open":false,"goal":false,"coins":6,"z":4.8299,"seconds":9.5333333,"ok":false}
+{"name":"hold 120Hz","start":true,"second":true,"at":-1.15,"both":false,"echo":0,"open":false,"goal":false,"coins":3,"z":-1.15,"seconds":8.3083333,"ok":false}
+{"name":"bypass 120Hz","start":true,"second":false,"at":-8,"both":false,"echo":0,"open":false,"goal":false,"coins":6,"z":4.8299,"seconds":9.5166667,"ok":false}
+{"cases":8,"failed":["hold 20Hz","bypass 20Hz","hold 30Hz","bypass 30Hz","hold 60Hz","bypass 60Hz","hold 120Hz","bypass 120Hz"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'hold 20Hz',
++   'bypass 20Hz',
++   'hold 30Hz',
++   'bypass 30Hz',
++   'hold 60Hz',
++   'bypass 60Hz',
++   'hold 120Hz',
++   'bypass 120Hz'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/echoLock.mjs:72:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'hold 20Hz',
+    'bypass 20Hz',
+    'hold 30Hz',
+    'bypass 30Hz',
+    'hold 60Hz',
+    'bypass 60Hz',
+    'hold 120Hz',
+    'bypass 120Hz'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
