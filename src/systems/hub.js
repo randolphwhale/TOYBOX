@@ -256,6 +256,9 @@ export function ensureHub(ctx) {
     update() {},
     frameUpdate() {
       const p = ctx.player; if (!p?.pos || H.disposed) return;
+      // The portal prompt radius can extend to the outer lip. Leave room
+      // for the ledge controls until the player leaves the grip.
+      if (p.state === 'ledge' || p.state === 'climb') { ui.prompt(null); return; }
       let best = null, bd = 1e9;
       for (const g of gates) { if (g.dead || !g.pos) continue; const d = g.pos.distanceToSquared(p.pos); if (d < bd) { bd = d; best = g; } }
       if (best && bd < (best.promptR || 5.5) ** 2) ui.prompt(best.promptInfo?.()); else ui.prompt(null);
