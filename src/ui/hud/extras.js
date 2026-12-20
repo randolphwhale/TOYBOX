@@ -80,7 +80,9 @@ export class Hints {
     const guide = movementGuide(p);
     if (guide) {
       const html=guide.hints.map(([a,label])=>G(a,guide.context)+' '+label).join(DOT);
-      if (html) rows.push(['',guide.context+':'+guide.title,html]);
+      // Let go and Pull up stay visible for the entire hang, however long
+      // the player takes to line up a jump or shimmy past an obstruction.
+      if (html) rows.push([p.state === 'ledge' ? 'persist' : '',guide.context+':'+guide.title,html]);
       if (guide.context === 'climb') return rows;
     }
     const gameContext=guide?.context || 'foot';
