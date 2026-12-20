@@ -1,0 +1,29 @@
+PASS cw_conga_bug via cw_conga wait 0 travel 3.10 m
+PASS cw_rollstone via cw_rollstone_chute wait 0 travel 3.36 m
+PASS cw_moth via cw_carousel wait 0 travel 4.60 m
+PASS proj_shell via runtime spawn wait 0 travel 2.67 m
+PASS cw_zoomer via cw_zoom_hatch wait 0 travel 5.37 m
+PASS star_orbitkin via star_orbitkin_shell wait 0 travel 4.60 m
+PASS realm_sheep via runtime spawn wait 0 travel 3.33 m
+PASS gulch_boiler_twin_b via gulch_boiler_twins wait 0 travel 2.54 m
+PASS fern_cw_stampeder via fern_cw_stampede wait 115 travel 4.42 m
+PASS fern_cw_trilo via fern_cw_trilo_march wait 0 travel 2.76 m
+PASS champ_relay_runner via champ_relay_four wait 0 travel 4.42 m
+PASS champ_rally_player via champ_shuttle_rally wait 0 travel 4.45 m
+PASS champ_pin_soldier via champ_pin_pack wait 0 travel 3.84 m
+PASS champ_grappler via champ_tag_team wait 0 travel 4.45 m
+PASS dune_convoy_ball via dune_scarab_convoy wait 0 travel 2.84 m
+PASS carni_cw_dove via carni_cw_dove_flight wait 0 travel 4.60 m
+PASS cloud_cw_drifter via cloud_cw_lane_drifter wait 0 travel 4.60 m
+PASS cloud_cw_kite via cloud_cw_kite_train wait 0 travel 5.12 m
+PASS cloud_cw_relay_rat via cloud_cw_rat_relay wait 0 travel 4.94 m
+PASS cloud_cw_hailstone via cloud_cw_hail_skippers wait 0 travel 3.87 m
+PASS formation off enemy_walker
+PASS formation flit enemy_walker
+PASS fern_compy_nest off fern_compy
+PASS fern_compy_nest flit fern_compy
+PASS dogfight_squadron off dogfight_raider
+PASS dogfight_squadron flit dogfight_raider
+PASS md_spawner off enemy_walker
+PASS md_spawner flit enemy_walker
+spawned hosts 20 group cases 8 errors 0

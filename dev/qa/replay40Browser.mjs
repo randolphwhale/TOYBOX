@@ -22,13 +22,22 @@ try{
   await page.evaluate(async game=>{
     app.renderer.setAnimationLoop(null);await app.loadPlay();
     app.playGame(game,{skipTitle:true,from:'w1-c4',unlockAll:true});
+    window.motionEvents=[];
+    for(const evt of ['mousemove','mousedown','mouseup','pointerlockchange']){
+      document.addEventListener(evt,e=>{
+        const input=app.world?.input;
+        motionEvents.push([evt,e.movementX,e.movementY,e.buttons,input?.pointerLocked,input?.enabled,
+          input?._captureFrames,Math.floor(performance.now()),input?._mouse?.dx,input?._mouse?.dy]);
+        if(motionEvents.length>36)motionEvents.shift();
+      },true);
+    }
     window.tickRun=n=>{
       const w=app.world,i=w.input,p=w.player,dt=1/60;
       for(let j=0;j<n&&!w.game.finished&&!app.pause.visible;j++){
         w.update(dt);app.hud.update(dt);app.runner.tick(dt);app.particles?.update?.(dt);app.env?.update?.(dt,p.pos);
       }
       return {level:app.runner.cur?.levelId,phase:app.runner.phase,at:p.pos.toArray().map(q=>+q.toFixed(4)),state:p.state,won:w.game.finished,
-        on:i.enabled,move:[i.move.x,i.move.z],lock:i.pointerLocked,paused:app.pause.visible,keys:[...i._keys.keys()],stars:w.game.stars,
+        lens:[w.camera.rig.yaw,w.camera.rig.pitch],on:i.enabled,move:[i.move.x,i.move.z],lock:i.pointerLocked,paused:app.pause.visible,keys:[...i._keys.keys()],stars:w.game.stars,
         card:!!document.querySelector('.tbg.clear .menu.in'),error:!!w._pErr||w.entities.some(e=>e._errd)};
     };
     window.paintRun=()=>app.renderer.render(app.scene,app.camera);
@@ -39,6 +48,7 @@ try{
   const step=async(n,label)=>{
     const r=await page.evaluate(n=>tickRun(n),n);
     if(label)console.log(name,label,JSON.stringify(r));
+    if(label==='movement'||label==='strafe')console.log('pointer events',JSON.stringify(await page.evaluate(()=>motionEvents.splice(0))));
     if(r.paused||label==='replay'||label==='keyboard replay')console.log(name,'stack',JSON.stringify(await page.evaluate(()=>__tbUi.uiState())));
     assert(!r.error&&!r.paused&&r.state!=='dead');return r;
   };
@@ -77,7 +87,7 @@ try{
   await step(10,'replay');await down('w');const run=await step(30,'movement');await up('w');await shot('movement');
   if(name==='before')assert(!run.on&&run.at[2]===-3);
   else {
-   assert(run.on&&run.move[1]===1&&run.at[2]>.4);
+   assert(run.on&&run.move[1]===1&&run.at[2]>.4&&Math.abs(run.at[0])<.02,JSON.stringify(run));
    await down('Space');assert((await step(4,'fresh jump')).state.startsWith('jump'));await up('Space');
    // Exercise the keyboard path on a second course. Force this second
    // result to isolate navigation from course completion.

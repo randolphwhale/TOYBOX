@@ -1,5 +1,6 @@
 import {groundLane} from './clockworkContacts.js';
 import {strikeBox} from '../play/contactShape.js';
+import {inheritBorrow} from '../play/borrowForms.js';
 // Stream C. Second wave of original enemies (behaviours). Models live in enemies_models2.js, projectiles in projectiles.js.
 // Poffer (inflating pufferfish), Stackle (totem that loses a block per stomp), Nimbo (cloud rider dropping spike seeds),
 // Rangler (boomerang sentry), Gulpcoin (coin mimic), Magnetle (magnet beetle that pulls you), Clanksworth (clockwork
@@ -839,7 +840,7 @@ export class ClockworkRig extends Entity {
   spawnMember(type, pos, yaw, extraIn = {}) {
     const { scale, ...extra } = extraIn; const props = { ...extra }; if (this.groups.length) props.$group = this.groups.length === 1 ? this.groups[0] : [...this.groups];
     for (const k of ['warn', 'bounce', 'respawn', 'respawnTime', 'combat', 'sync', 'beats']) if (this.props[k] !== undefined && props[k] === undefined) props[k] = this.props[k];
-    const e = spawn(this.ctx, type, { pos: [pos.x, pos.y, pos.z], yawRad: yaw, props, scale });
+    const e = spawn(this.ctx, type, { pos: [pos.x, pos.y, pos.z], yawRad: yaw, props:inheritBorrow(this.part,props), scale });
     if (e) { e.ctrl = this; this.members.push(e); }
     return e;
   }

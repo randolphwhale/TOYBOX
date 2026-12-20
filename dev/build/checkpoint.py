@@ -114,7 +114,7 @@ browsers or profiles. Browsers may keep different saves for each local path.
         if args.intro:
             notes += "\n" + args.intro.read_text(encoding="utf-8").strip() + "\n"
         notes += f"""
-The toybox folder contains the matching project, editing tools and history.
+The full and source downloads include the matching toybox project, editing tools and history.
 See toybox/docs/Toybox-Update.md for the changes and
 toybox/docs/qa/release/build{args.build}/ for evidence and limitations.
 Source revision {commit}
@@ -125,6 +125,9 @@ Source revision {commit}
                     "node": subprocess.check_output(["node", "--version"], text=True).strip(),
                     "files": {name: checksum for name, (_, checksum, _) in play.items()},
                     "chunks": {p.name: digest(p) for p in sorted((dist / "assets").glob("*.js"))}}
+        # A smaller play package is useful on systems with attachment limits.
+        # Leave the complete and source archives intact.
+        archive(root / (prefix + "-play.zip"), play)
         archive(root / (prefix + "-source.zip"), src)
         archive(root / (prefix + ".zip"), {**play, **src})
         for entry in root.glob("*.zip"):

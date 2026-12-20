@@ -1,4 +1,4 @@
-# Codex continuation brief — Build 41
+# Codex continuation brief — Build 42
 
 ## The goal
 
@@ -7,6 +7,10 @@ Deliver a complete, polished, original desktop-browser 3D game-maker and platfor
 The full `Toybox-Roadmap.md` in this folder is the requirements and historical backlog. `Toybox-Update.md` contains build-by-build user-facing descriptions. Older counts and historical plans are valuable context, but the current source and recent evidence supersede earlier statuses. Some earlier requests have partial implementations. Check the actual behavior before classifying them.
 
 ## Latest tested baseline
+
+Build 42 • [Borrowed Wings and Melt and Set](qa/release/build42/README.md). The [roadmap](Toybox-Roadmap.md) records pending work and the [player guide](Toybox-Update.md) covers the latest changes.
+
+### Build 41
 
 Build 41 • [Mothlight Lane and Polygon Studio](qa/release/build41/README.md). The [roadmap](Toybox-Roadmap.md) records pending work and the [player guide](Toybox-Update.md) covers the latest changes.
 

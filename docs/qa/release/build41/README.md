@@ -23,6 +23,8 @@ The manifests include input hashes, arguments and times. [r1](regression/r1/run.
 
 [Build log](vite5.log) · [Module check](chunks5.log). The offline HTML has 52 modules and no static cycles. Size 19,274,398 bytes, SHA-256 `cbe9ab7f1980dfa7aeeb71da51638377ab0ededbc79c2a99e14bcb6638080e1b`.
 
+The [clean install](reinstallBuild41.log) of the 41 source archive reproduced the packaged offline HTML byte for byte.
+
 ## Repeat locally
 
 From the source folder, run `node dev/qa/polygonRoute41.mjs`, `node dev/qa/section41.mjs` and `node dev/qa/localFx41.mjs`. The browser checks need Puppeteer and Chromium. Put the offline HTML one directory above the source and use `node dev/qa/sectionBrowser41.mjs --file ../Toybox-Builder.html --out ../land`.

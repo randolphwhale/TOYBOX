@@ -36,6 +36,7 @@ import { softShadowTexture } from '../gfx/particles.js';
 import { attachSilhouette } from '../gfx/silhouette.js';
 
 const TAU = Math.PI * 2;
+const _rimInv=new THREE.Matrix4(),_rimAim=new THREE.Vector3(),_rimLocal=[0,0],_rimEdge=[0,0];
 const C = {
   skin: 0xffcf9e, cheek: 0xff9a8a, hat: 0x1fbfae, hatDark: 0x11907f, hatStripe: 0xffffff, pom: 0xffd23f,
   shirt: 0xff8a3d, shorts: 0x34449a, scarf: 0xe8434b, mitten: 0xffe066, boot: 0x8a4b2a, sole: 0x4a2a17,
@@ -385,10 +386,10 @@ export class PlayerModel {
     this._mesh(new THREE.BoxGeometry(0.15, 0.38, 0.05), M.scarf, this.scarfTail, 0, -0.17, 0);
     this._mesh(new THREE.BoxGeometry(0.16, 0.05, 0.06), M.badge, this.scarfTail, 0, -0.33, 0);
     // arms (shoulder pivots)
-    this.arms = []; this.mittens = [];
+    this.arms = []; this.mittens = []; this.sleeves = [];
     for (const sx of [-1, 1]) {
       const sh = new THREE.Group(); sh.position.set(sx * 0.33, 0.42, 0); torso.add(sh);
-      this._mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.24, 10), M.shirt, sh, 0, -0.1, 0);
+      this.sleeves.push(this._mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.24, 10), M.shirt, sh, 0, -0.1, 0));
       const mit = new THREE.Group(); mit.position.set(0, -0.3, 0); sh.add(mit);
       this._sph(0.115, M.mitten, mit, 0, 0, 0, 1, 1.05, 0.95, 14);
       this._sph(0.05, M.mitten, mit, -sx * 0.06, 0.03, 0.08, 1, 1, 1, 10);
@@ -637,7 +638,9 @@ export class PlayerModel {
       case 'wallslide': T.spinY = Math.PI; T.armLX = -2.6; T.armRX = -2.2; T.armLZ = -0.3; T.armRZ = 0.4; T.legLX = -0.9; T.legRX = -0.2; T.torsoX = -0.1; T.headX = -0.3; T.capeX = -0.3; break;
       case 'ledge': { // hanging by the hands, legs dangling, a little sway
         const sw = Math.sin(t * 3.2) * 0.12;
-        T.armLX = T.armRX = -2.95; T.armLZ = -0.32; T.armRZ = 0.32; T.bodyY = -0.05; T.torsoX = -0.12; T.headX = -0.35;
+        T.armLX = T.armRX = -2.35; T.armLZ = -0.12; T.armRZ = 0.12;
+        T.bodyY = clamp(((p.ledge?.y ?? p.pos.y) - p.pos.y) / (p.scale || 1) - 1.24, 0, .17);
+        T.torsoX = -.025; T.headX = -.25;
         T.legLX = 0.25 + sw; T.legRX = -0.1 - sw; T.legLZ = -0.08; T.legRZ = 0.08; T.capeX = 0.15; T.mouth = 0.25; break;
       }
       case 'slopeslide': T.torsoX = -0.35; T.bodyY = -0.15; T.legLX = -0.9; T.legRX = -0.6; T.armLZ = -1.0; T.armRZ = 1.0; T.armLX = T.armRX = -0.8 + flail * 0.15; T.mouth = 0.7; break;
@@ -905,7 +908,70 @@ export class PlayerModel {
     // breathing
     const br = p.state === 'idle' ? 1 + 0.025 * Math.sin(this.time * 2.6) : 1;
     this.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
+    if (p.state === 'ledge' || p.state === 'climb' || this._rim) this._plantHands(dt, p);
     this.mouth.scale.y = 0.35 + clamp(Cc.mouth, 0, 1) * 0.9;
+  }
+  _plantHands(dt, p) {
+    // The rendered shoulder moves with the squash, lean and grip height.
+    // Keep the mittens round, reaching with the sleeves. Both the lip and
+    // the model are in controller space here, including on wall fields.
+    const L=p.ledge, over=p.state==='climb' && L?.path;
+    const active=L?.col && (p.state==='ledge' || over);
+    const weight=active ? (over ? 1-easeIO((over.f-.21)/.22) : ease((p.stateTime+dt)/.105)) : 0;
+    const high=over ? over.high.pos : L?.to;
+    const c=L?.col, s=p.scale||1, fx=Math.sin(p.yaw), fz=Math.cos(p.yaw);
+    if(weight){
+      this.torso.updateWorldMatrix(true,false);
+      _rimInv.copy(this.torso.matrixWorld).invert();
+    }
+    this._rim=false;
+    for(let j=0;j<2;j++){
+      const sh=this.arms[j], mit=this.mittens[j], sleeve=this.sleeves[j];
+      let reach=.3, rise=0, push=0;
+      if(weight){
+        const side=(j?1:-1)*.33*s, back=p.radius+.12+.073*s;
+        const x=high.x-fx*back+fz*side,z=high.z-fz*back-fx*side;
+        // Near a corner each hand seeks the actual end of the lip. The
+        // centre line alone would leave the outside hand in open air.
+        c.toLocal(x,z,_rimLocal);
+        c.closestLocal(_rimLocal[0],_rimLocal[1],_rimEdge);
+        const sampled=c.topLocal(_rimEdge[0],_rimEdge[1]);
+        // Outside a tilted footprint its bounding box can contain empty
+        // columns. Follow the moving lip itself there. The requested
+        // point already includes the mitten's offset from the wall.
+        _rimAim.set(x,high.y+.065*s,z);
+        if(Math.abs(sampled-high.y)<.35*s){
+          c.dirToWorld(_rimEdge[0],_rimEdge[1],_rimLocal);
+          const ex=c.cx+_rimLocal[0],ez=c.cz+_rimLocal[1];
+          const d=Math.hypot(x-ex,z-ez);
+          if(d>1e-5)_rimAim.set(ex+(x-ex)*.073*s/d,sampled+.065*s,ez+(z-ez)*.073*s/d);
+        }
+        _rimAim.applyMatrix4(_rimInv);
+        rise=.035*weight;push=.045*weight;
+        _rimAim.x-=sh.position.x;_rimAim.y-=.42+rise;_rimAim.z-=push;
+        const length=_rimAim.length();
+        if(length>1e-5){
+          const ax=Math.atan2(-_rimAim.z,-_rimAim.y),az=Math.asin(clamp(_rimAim.x/length,-1,1));
+          sh.rotation.x+=wrapAngle(ax-sh.rotation.x)*weight;
+          sh.rotation.z+=wrapAngle(az-sh.rotation.z)*weight;
+          this.cur[j?'armRX':'armLX']=sh.rotation.x;
+          this.cur[j?'armRZ':'armLZ']=sh.rotation.z;
+          reach=lerp(.3,clamp(length,.25,.57),weight);
+        }
+      }else if(!active){
+        // Let the sleeve recover over the first few frames of a drop.
+        const fade=Math.max(0,1-dt/.04);
+        if(Math.abs(mit.position.y+.3)>.002){
+          reach=lerp(.3,-mit.position.y,fade);
+          rise=(sh.position.y-.42)*fade;push=sh.position.z*fade;
+        }
+      }
+      sh.position.y=.42+rise;sh.position.z=push;
+      mit.position.y=-reach;
+      sleeve.scale.y=(reach-.08)/.22;
+      sleeve.position.y=.02-.12*sleeve.scale.y;
+      this._rim ||= !!weight || reach!==.3;
+    }
   }
   _secondary(dt, p, sp) {
     const t = this.time;

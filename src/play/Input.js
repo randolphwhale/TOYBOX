@@ -40,7 +40,7 @@ import { getBindings, PLAY_CONTEXTS } from '../input/Bindings.js';
 import { setGlyphBindings, setFamily, getFamily } from '../input/glyphs.js';
 import { createRetryRing } from '../input/retryRing.js';
 import { isSwallowed, releaseKey, onSwallow, menuOpen } from '../input/keyGuard.js';
-import { isDown, subscribe as subscribeKeys, releaseAll as releaseAllKeys, inputFocused } from '../input/keyState.js';
+import { isDown, subscribe as subscribeKeys, releaseAll as releaseAllKeys, pointerMotion, inputFocused } from '../input/keyState.js';
 import { anyOpen as uiAnyOpen, blocksInput as uiBlocksInput, wantsPointer as uiWantsPointer, back as uiBack } from '../input/uiStack.js';
 
 const PX_PER_RAD = 400; // legacy camera: 0.0025 rad per look pixel
@@ -133,7 +133,7 @@ export class Input {
     this._physical = new Set(); // only keys from the shared tracker, never injected controls or mouse buttons
     this._latch = {}; for (const b of LATCHED) this._latch[b] = { down: false, up: false, t: 0 };
     this._mouse = { dx: 0, dy: 0, rmb: false, travel: 0, travelT: 0 };
-    this._wheel = 0; this._wheelAcc = 0; this._lastPoll = 0; this._lookT = 0; this._skipMove = false;
+    this._wheel = 0; this._wheelAcc = 0; this._lastPoll = 0; this._lookT = 0; this._captureFrames = 0;
     this._kyaw = 0; this._kpitch = 0; this._kheldX = 0; this._kheldY = 0; this._kdirX = 0; this._kdirY = 0;
     this._retryT = 0; this._retryFired = false; this._swapT = -1; this._swapDropped = false;
     this._aimOn = false; this._aimIdle = 0; this._recT = 0; this._famT = 0; this._toasted = false; this._cursorT = 0;
@@ -154,7 +154,13 @@ export class Input {
       if (!e.gamepad || e.gamepad.index === this._stickDevice?.index) this._forgetSticks();
     });
     if (typeof document !== 'undefined') {
-      on(document, 'pointerlockchange', () => { this._skipMove = this.pointerLocked; });
+      on(document, 'pointerlockchange', () => {
+        // Throw away deltas queued for the previous owner. A browser can
+        // report zero motion, then one or more screen-sized recenter jumps.
+        this._mouse.dx = this._mouse.dy = this._mouse.travel = 0;
+        this._sample = null;
+        this._captureFrames = this.pointerLocked ? 2 : 0;
+      });
     }
     on(win, 'mousemove', (e) => this._onMouseMove(e));
     on(win, 'mouseup', (e) => this._onMouseUp(e));
@@ -206,6 +212,7 @@ export class Input {
     let p = this.player;
     if (!p) { const app = appRef(); if (app?.world && app.world.input === this) p = app.world.player; }
     if (!p) return 'foot';
+    if (p.isHeldBy?.('borrow')) return 'foot';
     if (p.mounted) return 'vehicle';
     const s = String(p.state || '');
     if (s === 'swim' || s.startsWith('swim') || s === 'dive_swim') return 'swim';
@@ -219,6 +226,13 @@ export class Input {
     if (down && name === 'flipView') {
       l.viewKey = this.player?.ctx?.kits?.view?.key;
       l.ride = this.player?.mounted;
+    }
+    if (down && (name === 'action' || name === 'aim' || name === 'attack')) {
+      const b = this.player?.ctx?.borrow;
+      // Both parts of a short keyboard chord can finish before the next
+      // render frame. Remember their order, independently of held state.
+      l.capture = !!b && !b.host && name === 'action' && this._actionHeld('crouch');
+      l.turn = b && (b.host || l.capture) ? { owner: b, host: b.host } : null;
     }
     if (down && name === 'action') l.interact = this.player?.ctx?._npcHub?.near ?? null;
     if (WAIT_FOR_FRAME.has(name)) l.frame = down && this.enabled ? inputFrame(this.player) : null;
@@ -295,13 +309,30 @@ export class Input {
     if (this._mouse.rmb && !(b & 2)) this._mouse.rmb = false;
   }
   _onMouseMove(e) {
-    const locked = this.pointerLocked;
-    if (locked && this._skipMove && !this.testPointerLock) { this._skipMove = false; return; } // first locked event: often a huge bogus delta
-    // Pointer lock can inject a synthetic zero-button recenter event.
-    // Reconcile missing mouseups only on real movement. Mouseup and blur
-    // still release immediately, including when the pointer has not moved.
-    if(e.movementX||e.movementY)this._syncButtons(e);
-    if (this.bindings.scheme !== 'th' && (locked || this._mouse.rmb)) {
+    if(!this.testPointerLock && (!this.enabled || uiWantsPointer()))return;
+    const move=pointerMotion(e);
+    if(!move)return;
+    if(move.pair){
+      if(this._sample===move.pair){this._sample=null;this._lookDelta(move)}
+      return;
+    }
+    this._flushMotion();
+    // While capture settles a second large warp can follow a zero move.
+    // Keep a candidate absolute sample until its inverse arrives or poll
+    // confirms it as an ordinary turn. A warp has no usable button state.
+    if (!move.candidate && this.pointerLocked && this._captureFrames>0 && !this.testPointerLock &&
+        (Math.abs(e.movementX)>=MOVE_CLAMP || Math.abs(e.movementY)>=MOVE_CLAMP)) return;
+    this._syncButtons(e);
+    // Only defer a possible absolute sample after an observed warp. If it
+    // has no inverse by the next poll, preserve the entire relative move.
+    if(move.candidate)this._sample=e;
+    else this._lookDelta(e);
+  }
+  _flushMotion(){
+    if(this._sample){this._lookDelta(this._sample);this._sample=null}
+  }
+  _lookDelta(e){
+    if (this.bindings.scheme !== 'th' && (this.pointerLocked || this._mouse.rmb)) {
       const c = (v) => (v > MOVE_CLAMP ? MOVE_CLAMP : v < -MOVE_CLAMP ? -MOVE_CLAMP : v || 0);
       const dx = c(e.movementX), dy = c(e.movementY);
       this._mouse.dx += dx; this._mouse.dy += dy; this._lookT = now();
@@ -355,7 +386,10 @@ export class Input {
     // Clear BOTH sides of poll(): a respawn or modal can occur between fixed
     // substeps of the same render frame, before another poll can run.
     this._physical.clear(); this._keys.clear(); this._pend = null; this._fed = null;
-    for (const l of Object.values(this._latch)) l.down = l.up = false;
+    for (const l of Object.values(this._latch)) {
+      l.down = l.up = l.capture = false;
+      l.turn = null;
+    }
     for (const b of WAIT_FOR_FRAME) this._latch[b].frame = null;
     this._latch.action.interact = null;
     this._latch.flipView.ride = null;
@@ -363,7 +397,7 @@ export class Input {
     this.clearEdges();
     this.move.x = this.move.z = this._tapLatch.x = this._tapLatch.z = 0;
     this._selLatch = -1; this._cycleLatch = this._zoomLatch = 0;
-    this._mouse.rmb = false; this._mouse.dx = this._mouse.dy = 0;
+    this._mouse.rmb = false; this._mouse.dx = this._mouse.dy = 0;this._sample=null;
     this.look.dx = this.look.dy = this.lookMouse.dx = this.lookMouse.dy = 0;
     for (const k in this.lookKeys) this.lookKeys[k] = 0;
     this.lookPad.x = this.lookPad.y = 0; this.lookActive = false;
@@ -371,7 +405,7 @@ export class Input {
     this._swapT = -1; this._retryT = this.respawn.progress = 0; this._aimOn = false;
     this._kyaw = this._kpitch = this._recT = this._kdirX = this._kdirY = 0;
     this._forgetSticks();
-    this._padSync = true; this._padYT = 0;
+    this._padSync = true; this._padYT = 0; this._padYDrop = false;
   }
   _requestPause() {
     if (!this.enabled) return;
@@ -434,6 +468,11 @@ export class Input {
     // modal and life transitions already cancel it in _releaseAll().
     for (const b of LATCHED) {
       if (b === 'recentre') continue;
+      // Compiling a new host's model can stall the first WebGL frame.
+      // Keep a command only while that exact turn still owns the controls.
+      const turn = this._latch[b].turn;
+      if (turn && this.enabled && !this.player?.dead && !this.player?.mounted &&
+          turn.owner === this.player?.ctx?.borrow && turn.host === turn.owner.host) continue;
       // Retry still requires a physically held button and 0.6 s of polled
       // game time. A render hitch must not discard the start of that hold.
       if (b === 'respawn' && gap <= 1000 && !this.instantRetry && this.bindings.opts.holdRetry) continue;
@@ -479,6 +518,7 @@ export class Input {
     this._poll(dt);
   }
   _poll(dt) {
+    this._flushMotion();
     if (!(dt >= 0)) dt = 0;
     const t0 = now(); this._dropStale(t0); this._lastPoll = t0;
     const ctx = this._deriveContext();
@@ -544,8 +584,9 @@ export class Input {
       }
       padHeld.jump = bt(0); padHeld.attack = bt(7); padHeld.action = bt(1) || bt(2);
       padHeld.crouch = bt(4) || bt(10); padHeld.aim = bt(6); padHeld.cast = bt(5);
-      if (bt(3)) { this._padYT += dt; if (this._padYT >= SWAP_HOLD && !this._padYDrop) { this._padYDrop = true; this._press('drop', true); this._press('drop', false); } }
+      if (bt(3) && !this._padIgnoreY) { this._padYT += dt; if (this._padYT >= SWAP_HOLD && !this._padYDrop) { this._padYDrop = true; this._press('drop', true); this._press('drop', false); } }
       else { if (this._padYT > 0 && !this._padYDrop) { this._press('swap', true); this._press('swap', false); } this._padYT = 0; this._padYDrop = false; }
+      if (!bt(3)) this._padIgnoreY = false;
       padHeld.respawn = bt(8);
       const start = bt(9);
       if (start && !this._padPrev._start && (this.enabled || uiAnyOpen())) this._padPause();
@@ -569,6 +610,7 @@ export class Input {
       if (this.usingGamepad) this._noteFamily('pad');
     } else {
       if (this._stickDevice) this._forgetSticks();
+      this._padYT = 0; this._padYDrop = this._padIgnoreY = false;
       for (const n of Object.keys(this._padPrev)) { if (n[0] !== '_' && this._padPrev[n] && !held[n]) this._press(n, false); this._padPrev[n] = false; }
     }
 
@@ -595,7 +637,10 @@ export class Input {
       if (special[n]) continue;
       const s = this[n], l = this._latch[n];
       const h = this.enabled && (held[n] || !!padHeld[n]);
-      if (this.enabled && l.down) s.pressed = true;
+      if (this.enabled && l.down) {
+        s.pressed = true;
+        if (n === 'action') s.capture = !!l.capture;
+      }
       if (l.up || (s.held && !h)) s.released = true;
       s.held = h; l.down = false; l.up = false;
     }
@@ -606,6 +651,7 @@ export class Input {
     if (this.context === 'vehicle') { const c = this.cast, k = this.trick; if (k.pressed) c.pressed = true; if (k.released) c.released = true; c.held = c.held || k.held; }
     this._pollSwap(dt, held);
     this._pollAim(dt, held, padHeld);
+    this._latch.action.turn = this._latch.attack.turn = this._latch.aim.turn = null;
     this._pollRetry(dt, held, padHeld);
 
     // look: mouse + (folded) keys / stick / recentre tween
@@ -619,11 +665,34 @@ export class Input {
     this.look.dx = mdx + lx; this.look.dy = mdy + ly;
     this.lookActive = manual;
     this._mouse.dx = 0; this._mouse.dy = 0;
+    if (this._captureFrames>0) this._captureFrames--;
     this.zoom = this.enabled ? zoom : 0; this._wheel = 0;
 
     // two hands: hide an idle cursor (the mouse is not used); keys + mouse: pointer lock hides it anyway
     if (this.family === 'th' && o.cursorHide && !this.pointerLocked) { this._cursorT += dt; if (this._cursorT > 2) this._showCursor(false); }
     this._updateRing(dt);
+    if (this._untilUp?.size) {
+      for (const key of this._untilUp) {
+        const b = this[key];
+        if (!b.held || b.pressed) this._untilUp.delete(key);
+        if (!b.pressed) b.held = b.released = false;
+      }
+    }
+  }
+  // A held trigger, swap or spell must not become a fresh hero action
+  // when the controls return from a host. Keep movement and camera live.
+  releaseActions(keys) {
+    this._untilUp ||= new Set();
+    for (const key of keys) {
+      const b = this[key];
+      if (b.held) this._untilUp.add(key);
+      b.held = b.pressed = b.released = false;
+    }
+    this._swapT = -1; this._swapDropped = false;
+    if (this._padYT > 0) this._padIgnoreY = true;
+    this._padYT = 0; this._padYDrop = false;
+    this._aimOn = this._aimShot = false;
+    this.spellSel = -1; this.spellCycle = 0;
   }
   _pollSwap(dt, held) {
     // tap = swap (fires on release, under 0.5 s), hold 0.5 s = drop; a pad Y tap already latched swap directly
@@ -641,7 +710,8 @@ export class Input {
   _pollAim(dt, held, padHeld) {
     const s = this.aim, l = this._latch.aim; const h = this.enabled && (held.aim || !!padHeld.aim);
     const mode = this.bindings.opts.aimMode || (this.family === 'th' ? 'toggle' : 'hold');
-    if (mode === 'toggle' && !padHeld.aim) {
+    // A host's signature is a press, even when weapon sights toggle on/off.
+    if (mode === 'toggle' && !padHeld.aim && !this.player?.isHeldBy?.('borrow')) {
       const was = this._aimOn;
       if (l.down && this.enabled) this._aimOn = !this._aimOn;
       if (this._aimOn) {
@@ -700,6 +770,7 @@ export class Input {
 
   clearEdges() {
     for (const n of BUTTONS) { const s = this[n]; s.pressed = false; s.released = false; }
+    this.action.capture = false;
     this.spellSel = -1; this.spellCycle = 0; this.zoomStep = 0;
     this.moveTap.x = 0; this.moveTap.z = 0;
   }
@@ -707,6 +778,7 @@ export class Input {
   // ---------------------------------------------------------------- record / replay
   snapshot() {
     let bits = 0; SNAP_BITS.forEach((k, i) => { if (this[k]?.held) bits |= 1 << i; });
+    if (this.action.pressed && this.action.capture) bits |= 1 << SNAP_BITS.indexOf('crouch');
     let edges = 0; SNAP_BITS.forEach((k, i) => { if (this[k]?.pressed) edges |= 1 << i; });
     const r = (v) => Math.round(v * 1000) / 1000;
     return [r(this.move.x), r(this.move.z), bits, r(this.look.dx), r(this.look.dy), edges, this.spellSel, this.spellCycle, this.zoomStep, r(this.zoom), this.moveTap.x, this.moveTap.z];

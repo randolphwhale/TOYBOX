@@ -1,0 +1,18 @@
+Melt and Set surfaceY 0.5 opacity 0.95 draw 2
+crumb_ice_cube 0.78/Z/d8f6ff 0.4/-/ffffff 0.6/-/ffffff 0.6/-/ffffff
+frost_thin_ice 0.68/Z/91ddff 1/Z/ffffff
+frost_frozen_waterfall 0.8/Z/5fb4e0 0.8/Z/9fdcf5 0.8/Z/5fb4e0 0.8/Z/9fdcf5
+Water behind solid ice 282 exposed to overpaint 0
+load 0.5666666666666671 cracks true state idle foot 1
+break 4.858333333333326 state fall
+under ice swim -0.5873738647882095
+refreeze and land 1
+frost_graded_ice 0.9/Z/a9dcf5
+frost_ice_barrier 0.75/Z/9fdcf5 0.85/Z/5fb4e0 0.85/Z/5fb4e0 0.85/Z/5fb4e0
+frost_rime_wall 1/Z/a9dcf5 1/Z/f4f9ff 0.9/Z/9fdcf5 0.9/Z/9fdcf5
+suit_ice_block 0.75/Z/bfeeff 0.5/-/8fd8ff 1/Z/ffffff 1/Z/ffffff
+pz_ice_tile 0.85/Z/cdefff
+pz_ice_block 0.72/Z/bfeaff
+ice_block 0.9/Z/bfeaff
+crumb_ice_chunk 0.78/Z/d8f6ff 0.4/-/ffffff 0.6/-/ffffff 0.6/-/ffffff
+PASS campaign, dry variants and a live break, swim and refreeze

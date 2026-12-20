@@ -1,0 +1,9 @@
+frost parity: shapes=68  landDecor=45  enemies=27  clockwork=12  bosses=5  mechanisms=27  items=19  rides=9  kartPieces=8  npcs=6  explore=12  suits=2  showcases=5
+built 261 meshes
+showcase Frostfiddle Peaks: 96 entities, 0 errors
+showcase Frostfiddle Peaks: Icicle Alley Slalom: 44 entities, 0 errors
+showcase Frostfiddle Peaks: Fiddler's Valley: 72 entities, 0 errors
+showcase Frostfiddle Peaks: Yodelhorn Descent: 66 entities, 0 errors
+showcase Frostfiddle Village: Festival of First Light: 69 entities, 0 errors
+
+[w4_frost] PASS: 0 failures; shapes=68 landDecor=45 enemies=27 clockwork=12 bosses=5 mechanisms=27 items=19 rides=9 kartPieces=8 npcs=6 explore=12 suits=2 showcases=5

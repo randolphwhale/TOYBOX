@@ -1,0 +1,10 @@
+PASS short chord before a slow WebGL frame
+PASS cancel on blur or disabled input
+PASS unrelated stale interaction and reversed chord stay inert
+PASS capture survives a frame recording
+PASS a held trigger and swap cannot leak to equipment
+PASS two hands remap, camera and repeated signature
+PASS mid-turn binding change replaces old action
+PASS standard pad and Y ownership 3
+PASS standard pad and Y ownership 42
+input checks 9 passed of 9

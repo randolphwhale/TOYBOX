@@ -91,6 +91,43 @@ async function sims() {
   i = fresh(); i.testPointerLock = true; i._onMouseDown({ button: 2, buttons: 2, preventDefault() {} }); p(i); const aimed = i.aim.held;
   i._onMouseMove({ movementX: 1, movementY: 0, buttons: 0 }); p(i);
   rec('sim', 'mouseOutside', aimed && !i.aim.held, `aimBefore=${aimed} aim=${i.aim.held}`); i.dispose();
+  // Chromium 151 cursor warps recorded on a plain locked canvas and the
+  // playable HTML. Real movement, an ordinary lost mouseup, focus loss
+  // and a fresh lock at a different position must remain independent.
+  i=fresh();
+  const canvas={ownerDocument:doc};
+  Object.defineProperty(i,'pointerLocked',{get:()=>doc.pointerLockElement===canvas});
+  const lock=on=>{doc.pointerLockElement=on?canvas:null;doc.dispatch('pointerlockchange');i._skipMove=on};
+  const motion=(x,y,b=0,shift=false,cx=460,cy=250)=>win.dispatch('mousemove',{
+    target:canvas,buttons:b,clientX:cx,clientY:cy,movementX:x,movementY:y,shiftKey:shift
+  });
+  const checkMove=(name,x,y,aim,shift)=>{
+    i.poll(1/60);const got=[i.lookMouse.dx,i.lookMouse.dy,i.aim.held,i.crouch.held];
+    rec('sim',name,got.every((v,k)=>v===[x,y,aim,shift][k]),'got '+got.join(','));
+    i.clearEdges();
+  };
+  lock(true);key('ShiftLeft',true,{shiftKey:true});
+  i._onMouseDown({button:2,buttons:2});motion(-460,-250);motion(0,0);motion(-460,-250);
+  checkMove('lockedClick',0,0,true,true);
+  motion(465,252,2,true);motion(-465,-252);
+  checkMove('cursorReturn',5,2,true,true);
+  i._onMouseDown({button:0,buttons:3});motion(-465,-252);motion(472,254,3,true);motion(-472,-254);
+  checkMove('cursorTwoButtons',7,2,true,true);rec('sim','cursorRetainsAttack',i.attack.held);
+  win.dispatch('mouseup',{button:0,buttons:2});motion(-472,-254);
+  checkMove('cursorOneRelease',0,0,true,true);rec('sim','cursorDropsAttack',!i.attack.held);
+  motion(-16,19,2,true);checkMove('ordinaryDrag',-16,19,true,true);
+  motion(6,-4);checkMove('missingMouseAndModifierUp',6,-4,false,false);
+  motion(-460,-250);motion(206,124);
+  checkMove('unpairedFastDrag',206,124,false,false);
+  i._onMouseDown({button:2,buttons:2});motion(417,299,2);
+  win.dispatch('blur');checkMove('blurDuringMove',0,0,false,false);
+  i._onMouseDown({button:2,buttons:2});motion(-460,-250);lock(false);
+  checkMove('unlockDuringAim',0,0,false,false);
+  lock(true);motion(-141,-116,0,false,141,116);motion(144,115,0,false,141,116);motion(-144,-115,0,false,141,116);
+  checkMove('relockNewAnchor',3,-1,false,false);
+  lock(false);lock(true);motion(9,11,0,false,141,116);
+  checkMove('firstRelativeMove',9,11,false,false);
+  lock(false);i.dispose();
   // release-all paths
   const relCase = async (name, fire) => { const j = fresh(); key('KeyD', true); p(j); await fire(j); p(j); rec('sim', name, j.move.x === 0, `move.x=${j.move.x}`); j.dispose(); };
   await relCase('blur', () => win.dispatch('blur'));
@@ -222,6 +259,8 @@ async function browser() {
     // 7. lost Shift keyup
     await K('ShiftLeft', 'keydown', { shiftKey: true }); await advance(7); const shBefore = await ev(() => app.world.input.crouch.held);
     await ev(() => document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, shiftKey: false }))); await advance(7);
+    rec('browser', 'stationaryShift', await ev(() => app.world.input.crouch.held), 'Stationary compositor event cleared Shift');
+    await ev(() => document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, shiftKey: false, movementX: 2 }))); await advance(7);
     { const sh = await ev(() => app.world.input.crouch.held); rec('browser', 'lostShift', shBefore && !sh, `crouch before=${shBefore} after=${sh}`); }
     await ev(() => window.__tbKeys?.releaseAll?.('qa'));
     // 8. RMB released outside the window

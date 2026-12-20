@@ -1,0 +1,48 @@
+[qa-lock] ice42Browser.mjs: waiting for a heavy-test slot, queue position 13 (2 busy: 217947 pets47-profile-ui 2026-12-20T02:15:59.359Z | 222787 replay40Browser.mjs 2026-12-20T02:21:08.040Z)
+[qa-lock] ice42Browser.mjs: got slot1 after 1183 s
+before cbe9ab7f1980dfa7aeeb71da51638377ab0ededbc79c2a99e14bcb6638080e1b
+before {
+  counts: [ 5, 5, 1 ],
+  pool: [ 0, -1, 41 ],
+  state: 'idle',
+  ground: 'frost_thin_ice',
+  errors: false
+}
+before crossing 161 [405,228,209,149,95] [337,175,225,178,142] [268,153,117,131,137]
+before grazing 122 [369,256,215,184,159] [299,234,161,109,114] [229,218,105,121,131]
+before falls 107 [510,284,217,185,151] [444,276,216,185,153] [439,257,178,165,155]
+before sheet 50 [192,232,209,149,94] null null
+before below 61 [21,234,195,161,124] [42,259,198,165,130] null
+before crossing-dry 93 [405,228,201,159,161] [337,175,213,181,177] [268,153,117,131,137]
+before falls-dry 102 [510,284,216,175,159] [444,276,164,163,154] [439,257,178,165,155]
+after 0c1fc5c03d62da9927b78c6b5e33a021ee12bc44d44162b4d0c3986deaa17aca
+after {
+  counts: [ 5, 5, 1 ],
+  pool: [ 0, -1, 41 ],
+  state: 'idle',
+  ground: 'frost_thin_ice',
+  errors: false
+}
+after crossing 130 [405,228,180,160,162] [337,175,214,184,179] [268,153,121,132,137]
+after grazing 117 [369,256,196,174,160] [299,234,161,109,114] [229,218,110,122,129]
+after falls 112 [510,284,192,175,161] [444,276,164,163,154] [439,257,178,165,155]
+after sheet 55 [192,232,174,157,148] null null
+after below 64 [21,234,194,160,124] [42,259,197,165,130] null
+after crossing-dry 98 [405,228,180,160,162] [337,175,213,181,177] [268,153,121,132,137]
+after falls-dry 107 [510,284,195,177,166] [444,276,164,163,154] [439,257,178,165,155]
+sheet water behind front faces, max channel change [ 50, 66, 60, 55, 50 ] → [ 14, 0, 11, 14, 14 ]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: sheet still obscured
+    at file:///workspace/Toybox/ice42/toybox/dev/qa/ice42Browser.mjs:92:24 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

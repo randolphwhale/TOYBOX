@@ -1,0 +1,2 @@
+{"rates":[60],"at":[1.4879,1,-12.5121],"boss":true,"from":0,"ticks":332,"reading":0,"optical":false,"pixelRange":0.2708,"pixelStep":0.0148,"yawSpanDeg":0,"autoDegSec":0,"eyeXRange":0.0112,"fovSpan":0,"released":0,"bossAfter":true}
+{"rates":[120,30,60,45,72,90,48,144],"at":[1.4879,1,-12.5121],"boss":true,"from":0,"ticks":331,"reading":0,"optical":false,"pixelRange":0.2613,"pixelStep":0.0219,"yawSpanDeg":0,"autoDegSec":0,"eyeXRange":0.0108,"fovSpan":0,"released":0,"bossAfter":true}

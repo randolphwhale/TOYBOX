@@ -1,0 +1,11 @@
+[qa-lock] topiaryBrowser40.mjs: waiting for a heavy-test slot, queue position 11 (2 busy: 217947 pets47-profile-ui 2026-12-20T02:15:59.359Z | 218657 browser.mjs 2026-12-20T02:16:47.943Z)
+[qa-lock] topiaryBrowser40.mjs: got slot0 after 1807 s
+hang {"state":"ledge","at":[-2.32,2.441,0.011],"events":["jump","ledgeGrab"],"hint":"","portal":"","clear":true,"lip":false,"camera":[-19.57,8.37,2.56],"time":8165.400000002235}
+waited {"state":"ledge","at":[-2.32,2.441,0.011],"events":["jump","ledgeGrab"],"hint":"Space pull up · Enter let go · Shift drop","portal":"","clear":true,"lip":false,"camera":[-19.57,8.37,2.56],"time":21344.300000000745}
+pull {"state":"climb","at":[-2.32,2.518,0.011],"events":["jump","ledgeGrab","ledgeClimb"],"hint":"","portal":"","clear":true,"lip":false,"camera":[-19.57,8.37,2.56],"time":23830.400000002235}
+on top {"state":"idle","at":[-1.38,3.65,0.011],"events":["jump","ledgeGrab","ledgeClimb"],"hint":"","portal":"","clear":true,"lip":true,"camera":[-19.12,8.37,1.59],"time":23948.60000000149}
+hang {"state":"ledge","at":[-2.32,2.441,0.011],"events":["jump","ledgeGrab"],"hint":"Space pull up · Enter let go · Shift drop","portal":"","clear":true,"lip":false,"camera":[-19.57,8.37,2.56],"time":25829.70000000298}
+release {"state":"fall","at":[-2.324,2.436,0.011],"events":["jump","ledgeGrab"],"hint":"","portal":"★Sunny Side Sprint★ 0 / 3Walk in!","clear":false,"lip":false,"camera":[-19.57,8.37,2.56],"time":25858.70000000298}
+diagonal catch {"state":"ledge","at":[-2.32,2.419,0.421],"events":["jump","ledgeGrab"],"hint":"Space pull up · Enter let go · Shift drop","portal":"","clear":true,"lip":false,"camera":[-14.36,7.66,3.4],"time":26211.20000000298}
+ordinary entrance {"state":"idle","at":[0,0,3.7],"events":[],"hint":"","portal":"★Sunny Side Sprint★ 0 / 3Walk in!","clear":true,"lip":false,"camera":[-4.08,5.58,-1.91],"time":28219.10000000149}
+PASS offline W1, pull-up, release, portal travel 9bd269487c94ba8e9bf540115ef46209c314e86aa1ef561bd6cf1f35b40e9bd8

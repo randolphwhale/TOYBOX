@@ -1,0 +1,69 @@
+1. pillar between the lens and the hero (was: lens jumped in front of it)
+  PASS lens never inside the pillar  (camIn 0, minChest 8.06 m, maxStep 0.00 m, hidden 0/150, gate 1.00, minClip 9.00)
+  PASS no pull-in: the lens keeps its distance while the pillar passes  (minClip 9.00 of 9.00)
+  PASS the occluder dither gate opened while the pillar hid the hero  (1.00)
+  PASS hero never hidden by an undithered pillar (<= 3 ramp frames)  (0)
+2. giant thin wall right behind the hero (camera beyond it: look through, never crowd the hero)
+  PASS lens never inside the wall  (camIn 0, minChest 9.08 m, maxStep 0.00 m, hidden 1/120, gate 1.00, minClip 9.00)
+  PASS lens never closer than 2.2 m to the hero  (9.08)
+  PASS the wall is dithered around the hero (gate open, hero covered)  (k 1.00, hidden 1)
+  PASS walking along the wall: no lens jumps  (camIn 0, minChest 8.45 m, maxStep 0.00 m, hidden 1/240, gate 1.00, minClip 9.00)
+3. thick cliff behind the hero (lens spot inside rock: comes out of it, smoothly, prefers to turn / rise)
+  PASS lens never inside the cliff  (camIn 0, minChest 9.08 m, maxStep 0.00 m, hidden 0/200, gate 0.00, minClip 9.00)
+  PASS after settling the lens has room (turned / raised instead of staying cramped)  (9.08 m, yaw 110°, pitch 22°)
+  PASS walking back toward a cliff: the lens eases in (<= 0.6 m per frame)  (camIn 0, minChest 8.89 m, maxStep 0.00 m, hidden 0/120, gate 0.00, minClip 9.00)
+4. under a bridge (the deck is dithered; the lens stays up and far)
+  PASS lens never inside the deck  (camIn 0, minChest 8.42 m, maxStep 0.00 m, hidden 0/150, gate 1.00, minClip 9.00)
+  PASS no zoom under the bridge (lens >= 4 m from the hero)  (8.42)
+  PASS the deck is dithered whenever it hides the hero  (0)
+5. tree + fence + lamp posts between (decor never pulls the lens in)
+  PASS lens never inside decor  (camIn 0, minChest 8.57 m, maxStep 0.00 m, hidden 0/160, gate 1.00, minClip 9.00)
+  PASS no pull-in past decor  (minClip 9.00)
+  PASS decor dithered whenever it hides the hero  (0)
+6. tight corridor (2 m wide, roofed): run along it, then orbit the camera into the walls
+  PASS running along the corridor: never in a wall, no jumps  (camIn 0, minChest 8.03 m, maxStep 0.00 m, hidden 0/90, gate 1.00, minClip 9.00)
+  PASS orbiting into the corridor walls: lens never inside them  (camIn 0, minChest 7.85 m, maxStep 0.00 m, hidden 0/150, gate 1.00, minClip 9.00)
+  PASS and never crowds the hero  (7.85)
+  PASS walls / roof between are dithered  (0)
+7. interior room (12 x 5 x 12, door): pull in front of a wall only with >= 3 m of room
+  PASS lens never inside walls or roof, no jumps  (camIn 0, minChest 8.65 m, maxStep 0.00 m, hidden 0/150, gate 0.00, minClip 8.57)
+  PASS room detected (ceiling + walls around)
+  PASS lens stays inside the room (in front of the wall, under the roof)  (3.50,4.41,-5.45)
+  PASS and keeps real room to the hero  (8.65)
+  PASS wall closer than 3 m: lens outside, wall dithered, hero not crowded  (camIn 0, minChest 9.08 m, maxStep 0.00 m, hidden 1/120, gate 1.00, minClip 9.00)
+  PASS hero covered by the dither / visible  (1)
+8. low tunnel (ceiling 2.6 m): no lens in the ceiling, no pops
+  PASS entering and running through the tunnel: lens never inside rock  (camIn 0, minChest 8.17 m, maxStep 0.00 m, hidden 0/200, gate 1.00, minClip 9.00)
+  PASS no lens jumps at the tunnel mouth  (0.00)
+9. shader patch (one program per material kind; instanced + batched world positions)
+  PASS patch writes world position (instancing + batching aware) and discards in the fragment stage
+  PASS all programs share one set of uniforms (one update per frame)
+  PASS idempotent
+  PASS kit toon materials carry the patch from creation (no recompile, still kit-shaded)
+  PASS static-batch variants of kit materials dither too
+  PASS plain materials patched by the sweep still merge in static / actor batches
+  PASS a clone (Material.copy drops onBeforeCompile) is detected and re-patched
+  PASS shader / points / sprite materials are left alone
+10. dither cone (CPU mirror of the shader) and gate timing
+  PASS gate closed: nothing dithers
+  PASS gate opens in <= 0.1 s  (0.083 s)
+  PASS on the sight line, between lens and hero: stippled to ~28 % coverage  (0.28)
+  PASS behind the hero: untouched
+  PASS outside the cone: untouched
+  PASS the floor the hero stands on: untouched
+  PASS smooth falloff toward the cone rim  (0.45)
+  PASS the hero's own body (within 0.4 m of the chest) never dithers
+  PASS eases out after a 0.2 s hold over 0.35 s  (0.55 s)
+11. silhouette ghosts (always on for the controlled hero)
+  PASS one ghost per solid mesh (transparent effects skipped)  (2)
+  PASS ghost shares the geometry, draws only where the hero is behind something, writes no depth
+  PASS drawn after the world and before the hero (no self-silhouette)
+  PASS hero fading near the lens keeps its ghosts
+  PASS meshes added later (held items, costumes) get ghosts  (3)
+  PASS removed meshes drop theirs
+  PASS idempotent per root
+  PASS dispose removes every ghost
+12. real hero: the rig enables the silhouette and sweeps scene materials
+  PASS controlled hero has its silhouette on  (53)
+
+f1_camera: 55 passed, 0 failed

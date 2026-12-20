@@ -62,7 +62,7 @@ import { crushPlayer } from '../systems/hazards.js';
 import { T0, FEEL_PRESETS, applyCustomFeel, derive } from './player/tuning.js';
 import { AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
-import { planOver, advanceOver } from './player/climbOver.js';
+import { planOver, advanceOver, followRim } from './player/climbOver.js';
 import { ClimbMixin } from './player/climb.js';
 import { SwimMixin } from './player/swim.js';
 import { SuitMixin } from './player/suits.js';
@@ -391,6 +391,10 @@ export class PlayerController {
     let v = vy ?? this._t.stompBounce;
     // stomp-class bounces (<= 13, e.g. enemies passing 11 or 12) all give the same 16 when jump is held; springs scale
     if (held) v = v <= 13 ? Math.max(v, this._t.stompBounceHeld) : v * 1.15;
+    if(this.ctx.borrow?.host){
+      const impulse=this.vel.clone().set(opts.vel?.x??0,v,opts.vel?.z??0);
+      this.ctx.borrow.launch(impulse,.18,!opts.vel);return;
+    }
     this.vel.y = v; this.bufferT = 0;
     this._bounceT = 0; this._bounceUp = !held && v <= 13; // a jump press shortly after a stomp still upgrades it
     if (opts.vel) { this.vel.x = opts.vel.x ?? this.vel.x; this.vel.z = opts.vel.z ?? this.vel.z; this.airBase.set(0, 0, 0); }
@@ -408,6 +412,10 @@ export class PlayerController {
   launch(v, opts = {}) {
     if (this.dead) return;
     if (this._skipLaunch) { this._skipLaunch = false; return; } // a suit shrugged off the lava that would launch us (Ember)
+    if(this.ctx.borrow?.host){
+      const impulse=this.vel.clone();toVec(v,impulse);
+      this.ctx.borrow.launch(impulse,(opts.lockMs??350)/1000);return;
+    }
     if (this.mounted) this.dismount(true);
     toVec(v, this.vel); this.airBase.set(0, 0, 0);
     this._apiMoved = true; this.held = false; this.hiddenExt = false;
@@ -458,6 +466,9 @@ export class PlayerController {
     this._apiMoved = true; this.held = false; this.hiddenExt = false; this.coyoteT = 1; this.bufferT = 0;
     this.grounded = false; this.body.grounded = false; this.body.groundCollider = null; this.setState('fall');
     this.model?.snap?.(this);
+    // A ride or possession must give the destination ownership of the next step,
+    // including camera-preserving teleports within the same area.
+    this._emit('playerTeleported', { pos: this.pos.clone(), yaw: this.yaw, keepCamera });
     if(keepCamera)return;
     try { this.ctx.camera?.snapBehind?.(); } catch (e) {}
   }
@@ -585,7 +596,7 @@ export class PlayerController {
     const t = this._computeTuning();
     this.invincible = !!t.invincible;
     if (t.scale !== this.scale) this.setScale(t.scale);
-    if (this.iframes > 0) this.iframes -= dt;
+    if (this.iframes > 0) this.iframes = this.iframes <= dt + 1e-9 ? 0 : this.iframes - dt;
     if (this._sinceSpawn && !this._sinceSpawn.safe && (this.grounded || this.mounted || this.climb || this.state === 'swim')) this._sinceSpawn.safe = true;
     if (this.mountCooldown > 0) this.mountCooldown -= dt;
     if (this.controlLock > 0) this.controlLock -= dt;
@@ -1391,7 +1402,6 @@ export class PlayerController {
         L.col=null; L.path=null; L.cd=t.ledgeCd; this.wallT=1;
         this.vel.set(0,0,0); this.setState('fall'); return true;
       }
-      if (c.angVel) this.yaw+=c.angVel*dt;
       if (T.f>=1-1e-6) {
         L.col=null; L.path=null;
         this.grounded=this.body.grounded=true;
@@ -1406,12 +1416,8 @@ export class PlayerController {
       return true;
     }
     this.vel.set(0,0,0);
-    // ride a moving ledge
-    if (c.vel && (c.vel.x || c.vel.y || c.vel.z)) { this.pos.addScaledVector(c.vel, dt); L.to.addScaledVector(c.vel, dt); L.from.addScaledVector(c.vel, dt); L.y += c.vel.y * dt; }
-    if (c.angVel) { // rotating ledge: swing around its pivot
-      const a = c.angVel * dt, cs = Math.cos(a), sn = Math.sin(a), px = c.pivot.x, pz = c.pivot.z;
-      for (const v of [this.pos, L.to, L.from]) { const rx = v.x - px, rz = v.z - pz; v.x = px + rx * cs + rz * sn; v.z = pz - rx * sn + rz * cs; }
-      const nx0 = L.n.x; L.n.x = nx0 * cs + L.n.z * sn; L.n.z = -nx0 * sn + L.n.z * cs;
+    if(!followRim(this,dt)){
+      L.col=null;L.pending=null;L.cd=t.ledgeCd;this.wallT=1;this.setState('fall');return true;
     }
     const nx = L.n.x, nz = L.n.z, toward = w.mag > 0.25 ? -(w.x * nx + w.z * nz) : 0;
     L.towardT = toward > 0.5 ? L.towardT + dt : 0; L.awayT = toward < -0.5 ? (L.awayT || 0) + dt : 0;

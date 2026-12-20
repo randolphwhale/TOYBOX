@@ -1,0 +1,233 @@
+{
+  "began": "2026-12-20T03:16:23.568+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 4800.0,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "signFrames40",
+    "signMascot40",
+    "topiary40",
+    "portal42",
+    "replay40",
+    "uiLock40",
+    "mascot40",
+    "v2_hud.test",
+    "ice42",
+    "wings42",
+    "host42_input",
+    "capture42"
+  ],
+  "results": [
+    {
+      "name": "signFrames40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/signFrames40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:16:23.883+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "signFrames40.log",
+      "returncode": 0,
+      "duration_s": 6.424,
+      "bytes": 5086,
+      "sha256": "131be668df6543330e630fe8b19db8b6847ece60b9f65d7195bbc8dcbdd08883"
+    },
+    {
+      "name": "signMascot40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/signMascot40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:16:30.309+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "signMascot40.log",
+      "returncode": 0,
+      "duration_s": 3.146,
+      "bytes": 485,
+      "sha256": "f91ab06ebb9cdfc544d4eb0e4e150dd30385a2ad17086f8820db4ebf7388262f"
+    },
+    {
+      "name": "topiary40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/topiary40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:16:33.470+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "topiary40.log",
+      "returncode": 0,
+      "duration_s": 6.757,
+      "bytes": 6606,
+      "sha256": "233476fe3272bddfe263c17106e91dc715804115f400cdf452514fb19e56bbc9"
+    },
+    {
+      "name": "portal42",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/portal42.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:16:40.228+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "portal42.log",
+      "returncode": 0,
+      "duration_s": 2.789,
+      "bytes": 148,
+      "sha256": "7825666ddc2f81c736bf2ae19b61ce15d116cd4e5b20e255a8c6b5bff851ca5a"
+    },
+    {
+      "name": "replay40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/replay40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:16:43.018+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "replay40.log",
+      "returncode": 0,
+      "duration_s": 9.45,
+      "bytes": 1068,
+      "sha256": "be6c1c48c358b9e26079d797c98688d40c23e5de2570773f1feeb8fef6a60a71"
+    },
+    {
+      "name": "uiLock40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/uiLock40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:16:52.470+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "uiLock40.log",
+      "returncode": 0,
+      "duration_s": 0.065,
+      "bytes": 491,
+      "sha256": "397844f19cc7ebd430d2a4b1eb05fb99b11f76e1bc150d1aceecb67097abc071"
+    },
+    {
+      "name": "mascot40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/mascot40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:16:52.536+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "mascot40.log",
+      "returncode": 0,
+      "duration_s": 4.985,
+      "bytes": 2607,
+      "sha256": "05782a2c574fb2860a9324766f44c25a4b632a3726e58dc70e8a63bb19d79368"
+    },
+    {
+      "name": "v2_hud.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v2_hud.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:16:57.521+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v2_hud.test.log",
+      "returncode": 0,
+      "duration_s": 0.115,
+      "bytes": 2054,
+      "sha256": "773556697965a693f0cc29a9676b2c23f8001594c708161c3dc888a7425401c1"
+    },
+    {
+      "name": "ice42",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/ice42.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:16:57.636+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "ice42.log",
+      "returncode": 0,
+      "duration_s": 3.079,
+      "bytes": 864,
+      "sha256": "835d2d84b6fc028f5ad7e378bdc5e5e8a577f2c593725b738a10a787801c3773"
+    },
+    {
+      "name": "wings42",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/wings42.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:17:00.717+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "wings42.log",
+      "returncode": 0,
+      "duration_s": 6.236,
+      "bytes": 721,
+      "sha256": "1a2870f47cad8ae415d06709a3505784b6a9649307d6766fde06a94be392e5e8"
+    },
+    {
+      "name": "host42_input",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/host42_input.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:17:06.954+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "host42_input.log",
+      "returncode": 0,
+      "duration_s": 3.054,
+      "bytes": 439,
+      "sha256": "c7e922eeba0849b4ce98cedee92367e655420e4d554df988a85dc993368ac115"
+    },
+    {
+      "name": "capture42",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/capture42.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T03:17:10.010+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "capture42.log",
+      "returncode": 0,
+      "duration_s": 0.115,
+      "bytes": 518,
+      "sha256": "469d99c915efbbefb9d4a1637c3f64e96020e73a3382b192fdfd404646d4513e"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "ead00720c77aa10d51253e9d2faf8df99fd0b40e",
+  "input_manifest_sha256": "3cf55bb7f885a55b7e792eec517614f08e4fd343a6ec6509b887ea4b5c254d55",
+  "changed_inputs": [],
+  "ended": "2026-12-20T03:17:10.254+00:00"
+}

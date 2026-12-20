@@ -22,6 +22,7 @@
 //             (chest: opens when the room is solved, a gold star within par)
 // Showcases (puzzleShowcase): "The Twelve Doors" (12 sample rooms ramping in difficulty) and "Lightworks Yard" (free 3D, top-down
 // and side-view rooms). PZ_SAMPLES exports the 12 room maps (the editor panel inserts them).
+import {iceSurface} from '../gfx/ice.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, cyl } from '../collision/shapes.js';
@@ -59,7 +60,7 @@ export class VB {
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
     if (g.index) g = g.toNonIndexed();
     if (o.glow != null) { const k = c + '|' + o.glow; (this.glow.get(k) || this.glow.set(k, { c, i: o.glow, g: [] }).get(k)).g.push(g); return this; }
-    if (o.glass != null) { const k = c + '|' + o.glass; (this.glass.get(k) || this.glass.set(k, { c, a: o.glass, g: [] }).get(k)).g.push(g); return this; }
+    if (o.glass != null) { const k = c + '|' + o.glass + '|' + !!o.ice; (this.glass.get(k) || this.glass.set(k, { c, a: o.glass, ice: o.ice, g: [] }).get(k)).g.push(g); return this; }
     _c.set(c); const n = g.attributes.position.count, a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { a[i * 3] = _c.r; a[i * 3 + 1] = _c.g; a[i * 3 + 2] = _c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); this.base.push(g); return this;
@@ -74,7 +75,7 @@ export class VB {
     const root = target || new THREE.Group();
     if (this.base.length) { const g = this.base.length === 1 ? this.base[0] : mergeGeometries(this.base, false); if (g) { const m = kit.mesh(g, 0xffffff, { vertexColors: true }); root.add(m); } }
     for (const e of this.glow.values()) { const g = e.g.length === 1 ? e.g[0] : mergeGeometries(e.g, false); if (g) root.add(kit.mesh(g, e.c, { emissive: e.c, emissiveIntensity: e.i })); }
-    for (const e of this.glass.values()) { const g = e.g.length === 1 ? e.g[0] : mergeGeometries(e.g, false); if (g) root.add(kit.mesh(g, e.c, { transparent: true, opacity: e.a, emissive: e.c, emissiveIntensity: 0.15 })); }
+    for (const e of this.glass.values()) { const g = e.g.length === 1 ? e.g[0] : mergeGeometries(e.g, false); if (g) root.add(kit.mesh(g, e.c, { ...(e.ice ? iceSurface(e.a) : { transparent:true, opacity:e.a }), emissive: e.c, emissiveIntensity: 0.15 })); }
     this.base = []; this.glow.clear(); this.glass.clear();
     return root;
   }
@@ -265,7 +266,7 @@ function heavyMesh(part, kit) { // iron-bound granite, rivets, "2" weight plates
 }
 function iceMesh(part, kit) { // frosted ice: glassy shell, snowy cap, a bright core
   const vb = new VB();
-  vb.box(BW, H0, BW, 0, H0 / 2, 0, 0xbfeaff, { glass: 0.72 });
+  vb.box(BW, H0, BW, 0, H0 / 2, 0, 0xbfeaff, { glass: 0.72, ice:true });
   vb.box(BW * 0.62, H0 * 0.6, BW * 0.62, 0, H0 / 2, 0, 0xe8fbff, { glow: 0.25 });
   vb.box(BW + 0.04, 0.16, BW + 0.04, 0, H0 - 0.02, 0, 0xffffff);
   for (const [x, z] of [[-0.5, 0.4], [0.35, -0.3], [0.1, 0.55]]) vb.ball(0.18, x, H0 + 0.06, z, 0xffffff, { seg: 10, sy: 0.6 });
@@ -317,7 +318,7 @@ function pitMesh(part, kit) {
 const TILE_H = 0.08;
 function tilePlate(vb, c, o = {}) { vb.box(C0 - 0.16, TILE_H, C0 - 0.16, 0, TILE_H / 2, 0, c, o); }
 function iceTileMesh(part, kit) {
-  const vb = new VB(); tilePlate(vb, 0xcdefff, { glass: 0.85 });
+  const vb = new VB(); tilePlate(vb, 0xcdefff, { glass: 0.85, ice:true });
   for (const [x, z, r] of [[-0.4, -0.3, 0.5], [0.35, 0.25, -0.6], [0.1, -0.55, 0.3]]) vb.box(0.7, 0.012, 0.06, x, TILE_H + 0.006, z, 0xffffff, { ry: r });
   vb.box(C0 - 0.1, 0.03, 0.05, 0, 0.015, (C0 - 0.1) / 2, 0x9fd4f0); vb.box(C0 - 0.1, 0.03, 0.05, 0, 0.015, -(C0 - 0.1) / 2, 0x9fd4f0);
   return vb.build(kit);

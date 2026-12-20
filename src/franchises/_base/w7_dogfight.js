@@ -8,6 +8,7 @@
 //   dogfight_space_rock    tumbling asteroid (size) for slalom courses
 // Export dogfightShowcase: a space level with a launch deck, wingmen, two raider squadrons, an asteroid slalom and a dock.
 import * as THREE from 'three';
+import {inheritBorrow} from '../../play/borrowForms.js';
 import { Mech, num, str, toLocal, toWorld } from '../../parts/mech_util.js';
 import { box, cyl, ellipsoid } from '../../collision/shapes.js';
 import { teamColor } from '../../systems/teams.js';
@@ -83,7 +84,7 @@ class Squadron extends Mech {
     for (let i = 0; i < this.count; i++) {
       const rank = Math.ceil(i / 2), side = i % 2 ? -1 : 1;
       const w = toWorld(this, _v.set(side * rank * 4.5, (i % 3) * 0.8, -rank * 5));
-      const e = ctx.spawn?.(type, { pos: [w.x, w.y, w.z], yawRad: this.yaw, props: { team, skill, look, slot: i + (this.side === 'friendly' ? this._slotBase() : 0) } });
+      const e = ctx.spawn?.(type, { pos: [w.x, w.y, w.z], yawRad: this.yaw, props: inheritBorrow(this.part,{ team, skill, look, slot: i + (this.side === 'friendly' ? this._slotBase() : 0) }) });
       if (e) { e.squad = this; this.members.push(e); try { ctx.particles?.burst('sparkle', e.pos.clone(), { count: 8 }); } catch (er) {} }
     }
     try {

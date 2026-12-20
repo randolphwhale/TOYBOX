@@ -1,0 +1,9 @@
+24.466154405124122 true
+scope pass
+{ pieces: 11, open: 0, bad: 0, entrances: 3, exits: 3, loops: 0 }
+ride pass
+flight [ 0.1548380878299266, 9.174270120100683, 24.40693824421832 ]
+arrival [ 0.1548380878299266, 9.547881231211793, 24.40693824421832 ] true
+fly pass
+lock pass
+wall pass

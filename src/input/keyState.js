@@ -83,7 +83,7 @@ export function inputFocused() {
 
 export function releaseAll(reason = '') {
   note('releaseAll ' + reason + (down.size ? ' [' + [...down.keys()].join(' ') + ']' : ''));
-  stopRepeat(); down.clear();
+  stopRepeat(); down.clear();clearPointerMotion();
   emit({ type: 'releaseAll', reason });
 }
 
@@ -151,7 +151,47 @@ function onKeyUp(e) {
   if (code) up(code, false, e);
   reconcile(e, code);
 }
-function onMouse(e) { reconcile(e, null); }
+// Some locked cursors jump back to (0,0) after each event. Chromium can
+// report the jump as a second move without any buttons or modifiers. Even
+// a stationary right click then releases aim and turns the camera. Share
+// the classification between window capture and the game canvas listener.
+let warpTarget,anchorX,anchorY,previous,seen,motion;
+function clearPointerMotion(){
+  warpTarget=previous=seen=motion=null;
+}
+export function pointerMotion(e){
+  const {target,movementX:x,movementY:y}=e;
+  if(!x&&!y)return null;
+  if(!target||target.ownerDocument?.pointerLockElement!==target)return e;
+  if(e===seen)return motion;
+  seen=e;
+  const prior=previous;previous=null;
+  // Never infer a warp from a small relative movement or from speed alone.
+  const large=Math.abs(x)+Math.abs(y)>80;
+  const returning=!e.buttons&&large&&x<=0&&y<=0;
+  if(returning&&target===warpTarget&&prior&&x===-prior.movementX&&y===-prior.movementY){
+    // An absolute sample immediately followed by its exact inverse carries
+    // only the change from the last confirmed anchor.
+    motion={pair:prior,movementX:-x-anchorX,movementY:-y-anchorY};
+    anchorX=-x;anchorY=-y;return motion;
+  }
+  if(returning&&(x===-e.clientX&&y===-e.clientY||
+     target===warpTarget&&x===-anchorX&&y===-anchorY)){
+    warpTarget=target;anchorX=-x;anchorY=-y;return motion=null;
+  }
+  if(target===warpTarget&&large&&x>=0&&y>=0){
+    previous=e;return motion={candidate:e};
+  }
+  // Ordinary deltas resume immediately, including a real missing mouseup.
+  warpTarget=null;return motion=e;
+}
+function onMouse(e) {
+  if(e.type==='mousemove'){
+    const change=pointerMotion(e);
+    if(!change||change.pair)return;
+  }
+  reconcile(e, null);
+}
 
 export function installKeyState(win = typeof window !== 'undefined' ? window : null, doc = typeof document !== 'undefined' ? document : null) {
   if (!win?.addEventListener || installed === win) return false;

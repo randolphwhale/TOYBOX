@@ -1,0 +1,73 @@
+Melt and Set surfaceY 0.5 opacity 0.95 draw 2
+crumb_ice_cube 0.78/-/d8f6ff 0.4/-/ffffff 0.6/-/ffffff 0.6/-/ffffff
+frost_thin_ice 0.6/-/bfe9ff
+frost_frozen_waterfall 0.8/-/5fb4e0 0.8/-/9fdcf5 0.8/-/5fb4e0 0.8/-/9fdcf5
+Water behind solid ice 282 exposed to overpaint 282
+load 0.5666666666666671 cracks true state idle foot 1
+break 4.858333333333326 state fall
+refreeze and land 1
+frost_graded_ice 0.9/-/a9dcf5
+frost_ice_barrier 0.75/-/9fdcf5 0.85/-/5fb4e0 0.85/-/5fb4e0 0.85/-/5fb4e0
+frost_rime_wall 1/Z/a9dcf5 1/Z/f4f9ff 0.9/-/9fdcf5 0.9/-/9fdcf5
+suit_ice_block 0.75/-/bfeeff 0.5/-/8fd8ff 1/Z/ffffff 1/Z/ffffff
+pz_ice_tile 0.85/-/cdefff
+pz_ice_block 0.72/-/bfeaff
+ice_block 0.9/Z/bfeaff
+crumb_ice_chunk 0.78/-/d8f6ff 0.4/-/ffffff 0.6/-/ffffff 0.6/-/ffffff
+Problems [
+  'crumb_ice_cube depth',
+  'frost_thin_ice depth',
+  'frost_frozen_waterfall depth',
+  'overpaint 282',
+  'frost_graded_ice depth',
+  'frost_ice_barrier depth',
+  'frost_rime_wall depth',
+  'suit_ice_block depth',
+  'pz_ice_tile depth',
+  'pz_ice_block depth',
+  'crumb_ice_chunk depth'
+]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'crumb_ice_cube depth',
++   'frost_thin_ice depth',
++   'frost_frozen_waterfall depth',
++   'overpaint 282',
++   'frost_graded_ice depth',
++   'frost_ice_barrier depth',
++   'frost_rime_wall depth',
++   'suit_ice_block depth',
++   'pz_ice_tile depth',
++   'pz_ice_block depth',
++   'crumb_ice_chunk depth'
++ ]
+- []
+
+    at file:///workspace/Toybox/ice42/toybox/dev/qa/ice42.mjs:88:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'crumb_ice_cube depth',
+    'frost_thin_ice depth',
+    'frost_frozen_waterfall depth',
+    'overpaint 282',
+    'frost_graded_ice depth',
+    'frost_ice_barrier depth',
+    'frost_rime_wall depth',
+    'suit_ice_block depth',
+    'pz_ice_tile depth',
+    'pz_ice_block depth',
+    'crumb_ice_chunk depth'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

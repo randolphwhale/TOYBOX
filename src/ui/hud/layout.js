@@ -44,9 +44,9 @@ export const REGION_INFO = {
 const ZONES = {
   tl: { edge: 'top', start: 16, gap: 10, items: [['top', '.hud .hud-top'], ['token', '.hud .hx-token:not(.hide)'], ['stcard', '#ui .w6st .card'], ['sthold', '#ui .w6st .held'], ['dfcnt', '#ui .w7df .cnt'], ['r2item', '.r2-item', (e) => e.childElementCount > 0], ['r2list', '.r2-list', (e) => e.childElementCount > 0]] },
   tc: { edge: 'top', start: 12, gap: 8, items: [['timer', '.hud .hud-timer:not(.tb-hidden)'], ['rtimers', '.hud .hz-rtimers', (e) => e.childElementCount > 0], ['r2top', '.r2-top'], ['m2top', '.m2-top'], ['sc', '#ui .w6sc', (e) => !!e.querySelector('.card.on')], ['boss', '.hud .hx-boss'], ['wave', '.w3cs .wave.on'], ['strace', '#ui .w6st .race'], ['dfsl', '#ui .w7df .sl'], ['pptop', '#ui .w6pp.on .top'], ['hype', HYPE], ['hrbn', '#ui .w7hr .bn.on'], ['knack', '.hud .hz-knack'], ['toasts', '.hud .hud-toasts', () => true, true]] },
-  tr: { edge: 'top', start: 16, gap: 10, items: [['pu', '.hud .hud-pu', (e) => e.childElementCount > 0], ['trip', '#ui .w7hub .trip'], ['right', '.hud .hx-right', (e) => [...e.children].some((c) => !c.classList.contains('tb-hidden'))], ['style', '#ui .w6sty.on'], ['quests', '.hud .hn-quests:not(.tb-hidden)'], ['stkt', '.stkt', () => true, true]] },
+  tr: { edge: 'top', start: 16, gap: 10, items: [['eye-host', '.hud .hx-host.hb-eye:not([hidden])'], ['pu', '.hud .hud-pu', (e) => e.childElementCount > 0], ['trip', '#ui .w7hub .trip'], ['right', '.hud .hx-right', (e) => [...e.children].some((c) => !c.classList.contains('tb-hidden'))], ['style', '#ui .w6sty.on'], ['quests', '.hud .hn-quests:not(.tb-hidden)'], ['stkt', '.stkt', () => true, true]] },
   bc: { edge: 'bottom', start: 16, gap: 10, items: [['spells', '.hud .hx-spells:not(.empty)'], ['vb', '#ui .vb:not(.off) .vb-top'], ['athsb', '#ui .ath .ath-sb'], ['athcard', '#ui .ath .ath-card'], ['meters', '.hud .hx-meters', (e) => e.childElementCount > 0], ['air', '.hud .hz-air.on.dock'], ['tide', TIDE], ['r2hint', '.r2-hint'], ['scpow', '#ui .w6scpow'], ['hubpr', '#ui .w7hub .pr.on'], ['dfhint', '#ui .w7df .hint'], ['dfdk', '#ui .w7df .dk'], ['hrpr', '#ui .w7hr .pr.on'], ['pppr', '#ui .w6pp .pr'], ['homeTool','.hm-tool'], ['homeAction','.hm-prompt'], ['dlg', '.hud .hn-dlg:not(.tb-hidden)'], ['homeMessages','.hm-toasts',e=>e.childElementCount>0]] },
-  bl: { edge: 'bottom', start: 16, gap: 10, items: [['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.star-o2']] },
+  bl: { edge: 'bottom', start: 16, gap: 10, items: [['host', '.hud .hx-host:not(.hb-eye):not([hidden])'], ['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.star-o2']] },
   br: { edge: 'bottom', start: 16, gap: 10, items: [['tab', '.hud .hud-tabhint:not(.tb-hidden)'], ['weapon', '.hud .hx-weapon:not(.empty)'], ['gach', '#ui .w7ga .ch'], ['gahl', '#ui .w7ga .hl'], ['mods', '#ui .w6mods .strip', (e) => e.childElementCount > 0], ['stwh', '#ui .w6st .wh']] },
 };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -143,6 +143,13 @@ export class HudLayout {
         // the centre column may only be as wide as the space between the corner stacks (boss bar, toasts shrink to it)
         let l = 0, r = vw; for (const s of side) { if (s.top > 200) continue; if (s.cx < vw / 2) l = Math.max(l, s.right); else r = Math.min(r, s.left); }
         this.setVar('--hz-tc-w', Math.max(300, Math.floor(Math.min(r - vw / 2, vw / 2 - l) * 2 - 24)) + 'px');
+        // Toasts float above play. The minimum width of a centred boss
+        // meter cannot also reserve their space on an asymmetric HUD.
+        const gap=r-l-32, width=Math.min(520,vw*.46,Math.max(120,gap));
+        const x=gap>=120?Math.min(r-16-width/2,Math.max(l+16+width/2,vw/2)):vw/2;
+        this.setVar('--hz-toast-x',Math.round(x)+'px');
+        this.setVar('--hz-toast-w',Math.floor(width)+'px');
+        this.setVar('--hz-toast-min',Math.ceil(gap>=120?0:Math.max(0,...side.map(s=>s.bottom+8)))+'px');
       }
       for (const [slot, sel, test, always] of Z.items) {
         // Don't reset a raised strip to the baseline to measure it on
