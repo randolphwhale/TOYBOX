@@ -1,0 +1,4 @@
+none ok
+box ok
+cylinder ok
+PASS 180 species 320 moves, game code round trip

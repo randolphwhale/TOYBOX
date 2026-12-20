@@ -1,0 +1,197 @@
+{
+  "began": "2026-12-20T02:20:30.332+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 4800.0,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "uiLock40",
+    "input40_handoff",
+    "input40_pad",
+    "replay40",
+    "mascot40",
+    "topiary40",
+    "v2_hud.test",
+    "npcWalk40",
+    "canal40",
+    "ledge40"
+  ],
+  "results": [
+    {
+      "name": "uiLock40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/uiLock40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:20:30.899+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "uiLock40.log",
+      "returncode": 0,
+      "duration_s": 0.232,
+      "bytes": 491,
+      "sha256": "397844f19cc7ebd430d2a4b1eb05fb99b11f76e1bc150d1aceecb67097abc071"
+    },
+    {
+      "name": "input40_handoff",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/input40_handoff.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:20:31.132+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "input40_handoff.log",
+      "returncode": 0,
+      "duration_s": 8.579,
+      "bytes": 2842,
+      "sha256": "9a140e4df44c22b3d35ec7373c3194a8a8dedcf149f7a744bff0f6471deb3c3f"
+    },
+    {
+      "name": "input40_pad",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/input40_pad.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:20:39.712+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "input40_pad.log",
+      "returncode": 0,
+      "duration_s": 8.079,
+      "bytes": 2274,
+      "sha256": "68012c01a92aa5e530d52ba7c8edd8ea75934e52ba486f47b1e016edf94fd87c"
+    },
+    {
+      "name": "replay40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/replay40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:20:47.794+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "replay40.log",
+      "returncode": 0,
+      "duration_s": 23.269,
+      "bytes": 1068,
+      "sha256": "be6c1c48c358b9e26079d797c98688d40c23e5de2570773f1feeb8fef6a60a71"
+    },
+    {
+      "name": "mascot40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/mascot40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:21:11.067+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "mascot40.log",
+      "returncode": 0,
+      "duration_s": 19.789,
+      "bytes": 2607,
+      "sha256": "05782a2c574fb2860a9324766f44c25a4b632a3726e58dc70e8a63bb19d79368"
+    },
+    {
+      "name": "topiary40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/topiary40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:21:30.858+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "topiary40.log",
+      "returncode": 0,
+      "duration_s": 23.295,
+      "bytes": 6160,
+      "sha256": "f54dd7729b05f2540464a0309c53e021f9dc9d6a5e9a79a26be4f7982558a199"
+    },
+    {
+      "name": "v2_hud.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v2_hud.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:21:54.154+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v2_hud.test.log",
+      "returncode": 0,
+      "duration_s": 0.501,
+      "bytes": 2054,
+      "sha256": "33eda8d86d2c16de31360a4fb1c5cba3e7418381b5e56683fa8cac921c495faa"
+    },
+    {
+      "name": "npcWalk40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/npcWalk40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:21:54.656+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "npcWalk40.log",
+      "returncode": 0,
+      "duration_s": 16.558,
+      "bytes": 2951,
+      "sha256": "b58e2c28871f65f9b8a737085125e8411592c3f473cb974d25ad27fb30b60b92"
+    },
+    {
+      "name": "canal40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/canal40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:22:11.215+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "canal40.log",
+      "returncode": 0,
+      "duration_s": 20.995,
+      "bytes": 1149,
+      "sha256": "f80d925803a954afc41190effb8aa1e06aba0d1a504829e10c65e33cfaf61824"
+    },
+    {
+      "name": "ledge40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/ledge40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:22:32.216+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "ledge40.log",
+      "returncode": 0,
+      "duration_s": 9.537,
+      "bytes": 1336,
+      "sha256": "a6e361c5f779f28844e99a516b8c3222a05100f5c82644766d1934c3299e61e8"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "4e7fc52e0e8d19a65fe43fad8469d27b69364129",
+  "input_manifest_sha256": "2df0395e5537ea9f8a990cb23409e84239be306c2747dec02d63e8dada068293",
+  "changed_inputs": [],
+  "ended": "2026-12-20T02:22:42.364+00:00"
+}

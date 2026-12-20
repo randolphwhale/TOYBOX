@@ -1,0 +1,23 @@
+FAIL Replay click and automatic recapture share one native request Expected values to be strictly equal:
+
+2 !== 1
+
+FAIL refused capture yields completely to the next menu then restores Expected values to be strictly equal:
+
+1 !== 0
+
+FAIL a live panel switching from play to cursor also takes ownership The expression evaluated to a falsy value:
+
+  assert(!ui.hintOpen())
+
+FAIL late denial cannot put a resume screen over a finished level The expression evaluated to a falsy value:
+
+  assert(!ui.hintOpen())
+
+FAIL a late native grant while reading is released intentionally Expected values to be strictly equal:
+
+1 !== 2
+
+PASS a genuine unexpected unlock still pauses once
+PASS two-hand play has no forced recapture after changing in a panel
+Lock lifecycle 2 passed, 5 failed

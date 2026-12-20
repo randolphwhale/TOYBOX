@@ -1,0 +1,48 @@
+catch 20 [{"state":"ledge","pos":[-2.3023,2.3442,0],"ground":false,"clear":false},{"state":"climb","pos":[-1.3922,3.6511,0],"ground":false,"clear":true}]
+PASS running vault 20 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.27,3.65,0],"ground":true,"clear":true}}
+hang 20 {"at":[-2.32,2.4406,0],"actual":{"vertices":1388,"gap":0.1021},"clear":true}
+PASS jump from settled grip 20 {"events":["jump","ledgeGrab","ledgeClimb"],"final":{"state":"idle","pos":[-1.38,3.65,0],"ground":true,"clear":true}}
+catch 30 [{"state":"ledge","pos":[-2.3038,2.3647,0],"ground":false,"clear":false},{"state":"climb","pos":[-1.3814,3.6501,0],"ground":false,"clear":true}]
+PASS running vault 30 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.3008,3.65,0],"ground":true,"clear":true}}
+hang 30 {"at":[-2.32,2.4406,0],"actual":{"vertices":1388,"gap":0.1014},"clear":true}
+PASS jump from settled grip 30 {"events":["jump","ledgeGrab","ledgeClimb"],"final":{"state":"idle","pos":[-1.38,3.65,0],"ground":true,"clear":true}}
+catch 60 [{"state":"ledge","pos":[-2.3001,2.3474,0.0118],"ground":false,"clear":false},{"state":"climb","pos":[-1.3814,3.6501,0.0118],"ground":false,"clear":true}]
+PASS running vault 60 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.3501,3.65,0.0118],"ground":true,"clear":true}}
+hang 60 {"at":[-2.32,2.4406,0],"actual":{"vertices":1388,"gap":0.1001},"clear":true}
+PASS jump from settled grip 60 {"events":["jump","ledgeGrab","ledgeClimb"],"final":{"state":"idle","pos":[-1.38,3.65,0],"ground":true,"clear":true}}
+catch 120 [{"state":"ledge","pos":[-2.3001,2.3474,0],"ground":false,"clear":false},{"state":"climb","pos":[-1.3814,3.6501,0],"ground":false,"clear":true}]
+PASS running vault 120 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.38,3.65,0],"ground":true,"clear":true}}
+hang 120 {"at":[-2.32,2.4406,0],"actual":{"vertices":1388,"gap":0.0998},"clear":true}
+PASS jump from settled grip 120 {"events":["jump","ledgeGrab","ledgeClimb"],"final":{"state":"idle","pos":[-1.38,3.65,0],"ground":true,"clear":true}}
+PASS e {"events":["jump","ledgeGrab"],"final":{"state":"land","pos":[-2.3714,0,-2.6286],"ground":true,"clear":true}}
+PASS c {"events":["jump","ledgeGrab"],"final":{"state":"land","pos":[-2.3714,0,-2.6286],"ground":true,"clear":true}}
+PASS away {"events":["jump","ledgeGrab"],"final":{"state":"land","pos":[-5.9855,0,-0.0003],"ground":true,"clear":true}}
+PASS kick {"events":["jump","ledgeGrab","wallKick"],"final":{"state":"walljump","pos":[-2.3992,2.5588,0],"ground":false,"clear":true}}
+PASS warp {"events":["jump","ledgeGrab"],"final":{"state":"land","pos":[-5,0,0],"ground":true,"clear":true}}
+PASS lost lip {"events":["jump","ledgeGrab"],"final":{"state":"land","pos":[-2.3674,0,-2.6561],"ground":true,"clear":true}}
+PASS shimmy {"events":["jump","ledgeGrab","ledgeClimb"],"final":{"state":"idle","pos":[-1.38,3.65,-0.39],"ground":true,"clear":true}}
+PASS forward {"events":["jump","ledgeGrab","ledgeClimb"],"final":{"state":"idle","pos":[-1.38,3.65,0],"ground":true,"clear":true}}
+PASS tap {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.3501,3.65,0],"ground":true,"clear":true}}
+PASS rotated 0 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.3501,3.65,0],"ground":true,"clear":true}}
+PASS rotated 90 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.3501,3.65,0],"ground":true,"clear":true}}
+PASS rotated 133 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.3501,3.65,0],"ground":true,"clear":true}}
+PASS rotated 272 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.3501,3.65,0],"ground":true,"clear":true}}
+oblique {"world":[-15.6049,3.4187,-4.7222],"local":[-2.32,2.4187,0.4144],"view":-172.0255}
+PASS W1 diagonal from behind the ball {"events":["jump","ledgeGrab","ledgeClimb"],"final":{"state":"idle","pos":[-1.38,3.65,0.4144],"ground":true,"clear":true}}
+PASS spiral x0.75 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-0.252,3.65,0],"ground":true,"clear":true}}
+PASS spiral x1 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-0.252,3.65,0],"ground":true,"clear":true}}
+PASS spiral x1.16 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-0.7478,3.65,0.0003],"ground":true,"clear":true}}
+PASS bunny x0.75 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-0.252,3.65,0],"ground":true,"clear":true}}
+PASS bunny x1 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-0.252,3.65,0],"ground":true,"clear":true}}
+PASS bunny x1.16 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-0.9604,3.65,0.1429],"ground":true,"clear":true}}
+PASS ball x0.75 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-0.252,3.65,0],"ground":true,"clear":true}}
+PASS ball x1 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"run","pos":[-1.027,3.65,0],"ground":true,"clear":true}}
+PASS ball x1.16 {"events":["jump"],"final":{"state":"land","pos":[-2.3866,0,-3.0648],"ground":true,"clear":true}}
+PASS player x0.8 {"events":["jump","ledgeGrab","ledgeVault"],"final":{"state":"idle","pos":[1.84,3.65,0],"ground":true,"clear":true}}
+PASS player x1.15 {"events":["jump"],"final":{"state":"land","pos":[-2.3957,0,2.7252],"ground":true,"clear":true}}
+PASS obstructed pull-up, shimmy clear {"events":["jump","ledgeGrab","ledgeClimb"],"final":{"state":"idle","pos":[-1.38,3.65,0.4333],"ground":true,"clear":true}}
+PASS closing obstacle {"events":["jump","ledgeGrab"],"final":{"state":"fall","pos":[-2.3236,2.4363,0.3801],"ground":false,"clear":true}}
+PASS custom release binding {"events":["jump","ledgeGrab"],"final":{"state":"fall","pos":[-2.3236,2.1957,0],"ground":false,"clear":true}}
+PASS walk through {"events":[],"final":{"state":"run","pos":[0,0.18,0.1951],"ground":true,"clear":true}}
+PASS bars {"events":[],"final":{"state":"run","pos":[0,0.18,0.9501],"ground":true,"clear":true}}
+Door and topiary 38 passed 0 failed
