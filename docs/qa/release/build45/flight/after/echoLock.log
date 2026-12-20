@@ -1,0 +1,11 @@
+{"name":"the-echo-lock.level.toybox","hash":"ws1t5r","count":51}
+{"name":"hold 20Hz","start":true,"second":true,"at":-1.08,"both":true,"echo":1,"open":true,"goal":true,"coins":9,"z":10.685,"seconds":5.8,"ok":true}
+{"name":"bypass 20Hz","start":true,"second":true,"at":-1.08,"both":false,"echo":0,"open":false,"goal":false,"coins":6,"z":4.8299,"seconds":8.35,"ok":true}
+{"name":"hold 30Hz","start":true,"second":true,"at":-1.0791667,"both":true,"echo":1,"open":true,"goal":true,"coins":9,"z":10.5375,"seconds":5.8,"ok":true}
+{"name":"bypass 30Hz","start":true,"second":true,"at":-1.0791667,"both":false,"echo":0,"open":false,"goal":false,"coins":6,"z":4.8299,"seconds":8.3666667,"ok":true}
+{"name":"hold 60Hz","start":true,"second":true,"at":-1.0791667,"both":true,"echo":1,"open":true,"goal":true,"coins":9,"z":10.5375,"seconds":5.7666667,"ok":true}
+{"name":"bypass 60Hz","start":true,"second":true,"at":-1.0791667,"both":false,"echo":0,"open":false,"goal":false,"coins":6,"z":4.8299,"seconds":8.3333333,"ok":true}
+{"name":"hold 120Hz","start":true,"second":true,"at":-1.15,"both":true,"echo":1,"open":true,"goal":true,"coins":9,"z":10.5375,"seconds":5.75,"ok":true}
+{"name":"bypass 120Hz","start":true,"second":true,"at":-1.15,"both":false,"echo":0,"open":false,"goal":false,"coins":6,"z":4.8299,"seconds":8.3083333,"ok":true}
+{"name":"goal stays locked on the far side","locked":true,"activated":true,"ok":true}
+{"cases":9,"failed":[],"errors":0}
