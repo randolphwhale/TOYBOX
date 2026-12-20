@@ -339,7 +339,7 @@ export function attachDecor(H) {
         range:Math.max(1.6,Math.max(f.size[0]*(ent.scale?.x||1),f.size[2]*(ent.scale?.z||1))*.6+1.1),
         label:()=>lab(c),act:()=>station.use(c,ent)
       }:null,
-      dispose() { moving?.dispose?.();c.endCabinet?.();lighting.lamps.delete(c);if(D.seat?.c===c)D.stand(); if(c.music)music.stop(c); if (c.tank) c.tank.dispose(); },
+      dispose() { moving?.dispose?.();c.endCabinet?.();c.endWardrobe?.();lighting.lamps.delete(c);if(D.seat?.c===c)D.stand(); if(c.music)music.stop(c); if (c.tank) c.tank.dispose(); },
     };
     const moving=mechanism(H,D,c,ent);
     if(!P(ent).placed&&!ent.part.spawned&&ent.part.id){
@@ -433,7 +433,24 @@ export function attachDecor(H) {
         if(H.forecast&&H.panels?.forecast)H.panels.forecast();else H.toast(H.forecastLine());
         c.spin=1.5;return;
       case 'cook': cook(f); return;
-      case 'wardrobe': import('../../ui/hud/workshop.js').then((m) => { if (H.panelOpen) return; H.panelOpen = 'workshop'; m.openWorkshop({ inPlay: true, onClose: () => { H.panelOpen = null; } }); }).catch(() => H.toast('The wardrobe is stuck')); return;
+      case 'wardrobe':{
+        if(H.panelOpen||ctx.paused||c.endWardrobe)return;
+        H.panelOpen='workshop';
+        let session;
+        const stop=()=>{session?.cancel();release();};
+        function release(){
+          if(c.endWardrobe!==stop)return;
+          c.endWardrobe=null;
+          if(H.panelOpen==='workshop')H.panelOpen=null;
+        }
+        c.endWardrobe=stop;
+        session=ctx.heroes?.openWorkshop?.({onClose:release});
+        if(!session){
+          release();
+          H.toast('The Costume Workshop is unavailable here');
+        }
+        return;
+      }
       case 'bounce': c.spring?.use();return;
       case 'daily': {
         if (!daily(key)) { H.toast('Nothing yet. Come back tomorrow'); return; }

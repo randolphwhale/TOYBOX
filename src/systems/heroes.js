@@ -242,19 +242,46 @@ export function createHeroes(ctx) {
       const inp = ctx.input?.action;
       if (fn && owner === lastBest && inp?.pressed && !ctx.player?.mounted) { consumePress(ctx.input); lastBest = null; try { fn(); } catch (e) { console.error('[heroes] use', e); } }
     },
-    openWorkshop(opts = {}) {
-      const was = ctx.paused;
-      try { ctx.paused = true; } catch (e) {}
-      openWorkshopUI({
-        hero: S.hero, inPlay: true,
-        onChange: (outfit) => { data.outfit = outfit; S.applyLook(); },
-        onClose: (outfit) => {
-          data.outfit = outfit; saveHeroData(data); S.applyLook();
-          try { ctx.paused = was; } catch (e) {}
-          sfx(ctx, 'equip', { pos: ctx.player?.pos }); const p = ctx.player; if (p?.pos) fx(ctx, 'sparkle', _v.copy(p.pos).setY(p.pos.y + 1), { count: 20 });
-          opts.onClose?.();
-        },
-      });
+    openWorkshop(opts={}) {
+      // Own one workshop until Done, Back or disposal. A failed launch must
+      // release both the booth's busy flag and any Home interaction.
+      if(S.disposed||S.workshop||ctx.paused){opts.onClose?.();return null;}
+      const original=data.outfit;
+      let ui=null,ended=false,cancelled=false;
+      function wear(outfit){
+        data.outfit=outfit;
+        // The current hero is unchanged. Avoid rebuilding both look layers
+        // and the active suit twice for every colour or accessory preview.
+        if(model&&model===ctx.player?.model)model.setOutfit(resolveOutfit(outfit));
+        else S.applyLook();
+      }
+      function finish(outfit){
+        if(ended)return;
+        ended=true;S.workshop=null;ctx.paused=false;
+        try{
+          if(cancelled||S.disposed||!outfit){
+            if(!S.disposed&&data.outfit!==original)wear(original);
+            return;
+          }
+          const final=cleanOutfit(outfit);
+          wear(final);saveHeroData(data);
+          sfx(ctx,'equip',{pos:ctx.player?.pos});
+          const p=ctx.player;
+          if(p?.pos)fx(ctx,'sparkle',_v.copy(p.pos).setY(p.pos.y+1),{count:20});
+        }finally{opts.onClose?.();}
+      }
+      const session={cancel(){
+        if(ended)return;
+        cancelled=true;
+        try{ui?.close();}finally{finish();}
+      }};
+      S.workshop=session;ctx.paused=true;
+      try{
+        ui=openWorkshopUI({hero:S.hero,inPlay:true,
+          onChange:outfit=>{if(!ended&&!S.disposed)wear(outfit);},onClose:finish});
+      }catch(error){console.error('[heroes] workshop',error);}
+      if(!ui){session.cancel();return null;}
+      return session;
     },
     update(dt) {
       const p = ctx.player; if (!p || S.disposed) return;
@@ -291,6 +318,7 @@ export function createHeroes(ctx) {
     },
     dispose() {
       if (S.disposed) return; S.disposed = true;
+      S.workshop?.cancel();
       try { if (tuneFn) ctx.player?.tuningMods?.delete(tuneFn); } catch (e) {}
       tuneFn = null;
       try { if (ctx.player) { ctx.player.heroMove = null; ctx.player._hm = {}; } } catch (e) {}

@@ -336,28 +336,251 @@ export function shelf(C){
   if(round)trim.scale.y=.73;
   trim.rotation.z=PI;C.g.add(trim);
 }
-export function wardrobe(C){
-  const {W,H,D,S}=C,type=family(C)[0],z=D/2;
-  const bottom=['bubble','city','cloud','castle','bun'].includes(type)?.026:.115;
-  C.box(W-.046,H-bottom-.044,D-.1,S.wood,0,bottom,-.03);
-  if(bottom>.05)C.legs(W,D,bottom+.022,.076);
-  else C.sharp(W-.103,bottom+.007,D-.136,S.wood2,0,0,-.031);
-  C.box(W,.062,D,S.wood2,0,H-.062);
-  const doors=['pennant','bubble','step','city','slope'].includes(type)?3:2;
-  const w=(W-.122)/doors,panelH=H-bottom-.22;
-  for(let i=0;i<doors;i++){
-    const x=(i-(doors-1)/2)*w;
-    C.sharp(w-.012,panelH,.025,S.wood2,x,bottom+.043,z-.079);
-    C.sharp(w-.056,panelH-.1,.024,S.fab2,x,bottom+.092,z-.061);
-    if(doors===3){
-      for(let j=0;j<3;j++)C.sharp(w*.6,.019,.014,S.wood2,x,H*.712+j*.056,z-.04);
-    }else{
-      for(const side of sides)C.sharp(.018,panelH-.131,.018,S.wood,x+side*w*.307,bottom+.108,z-.04);
-      C.sharp(w-.063,.035,.014,S.wood,x,H*.332,z-.04);
-      C.motif(x,H*.63,z-.044,w*.409);
+// The wardrobe slot is a one-metre-wide armoire. Keep the same outer
+// envelope and clear its roof at 2 m even on the tall, open-frame styles.
+function pull(C,x,y,z){
+  const {S}=C;
+  for(const sign of sides)C.rod(.019,.068,S.metal,x,y+sign*.056,z-.031,'z',9);
+  C.cyl(.016,.016,.149,S.metal,x,y-.074,z,10);
+}
+
+function tunic(C,x,rail,w,c){
+  const {S}=C;
+  const neck=rail-.202;
+  C.cyl(.01,.01,.173,S.metal,x,neck+.042,0,8);
+  for(const s of sides){
+    beam(C,S.wood2,x,neck+.067,x+s*w*.429,neck-.024,0,.023,.038);
+    beam(C,c,x+s*w*.202,neck+.011,x+s*w*.421,neck-.265,0,w*.186,.141);
+  }
+  C.cushion(w*.58,.716,.177,c,x,neck-.697,0);
+  C.sharp(.024,.697,.016,S.fab2,x,neck-.687,.086);
+  for(const s of sides)beam(C,S.fab2,x+s*w*.175,neck+.004,x,neck-.124,.087,.037,.015);
+  C.sharp(w*.593,.064,.194,S.wood2,x,neck-.558,0);
+}
+
+function coatStand(C,type){
+  const {S,W,D,H}=C;
+  const pine=type==='frond'||type==='bow';
+  const rail=type==='frond'?1.623:1.704;
+  const x=W/2-.067,z=D/2-.086;
+  const timber=pine?S.wood2:S.wood;
+  const plinth=type==='fold'?.059:.086;
+  C.sharp(W-.023,.055,D-.027,timber,0,plinth);
+  for(const sign of sides){
+    for(const end of sides){
+      if(pine)C.cyl(.035,.057,H-.045,timber,sign*x,0,end*z,9);
+      else C.sharp(.064,H-.038,.064,timber,sign*x,0,end*z);
     }
-    const hand=x+(doors===3?.066:(i?-.137:.137));
-    disc(C,S.metal,hand,H*.45,z-.047,.025,.044,12);
+    C.rod(.038,D-.114,S.wood2,sign*x,rail,0,'z',9);
+    C.sharp(.073,.071,D-.087,timber,sign*x,.375);
+  }
+  C.rod(.019,x*2,S.metal,0,rail,0);
+  C.sharp(W-.026,.045,D-.066,S.wood,0,.374);
+  C.sharp(W-.069,.109,.043,timber,0,1.835,z);
+  if(type==='frond'){
+    for(const side of sides){
+      tunic(C,.187*side,rail,.33,side===-1?S.fab:S.acc);
+      beam(C,timber,x*side,1.402,.172*side,1.827,-z,.059,.064);
+      for(const i of [0,1,2]){
+        const leaf=ell(C,i===1?S.fab:S.acc,side*(.067+.139*i),1.827,z+.031,.201,.113,.034,null,10);
+        leaf.rotation.z=side*.407;
+      }
+    }
+    C.sharp(.533,.162,D-.192,S.fab2,0,.124);
+    C.sharp(.154,.044,.018,S.wood2,0,.192,.206);
+  }else if(type==='circus'){
+    tunic(C,0,rail,.439,S.fab);
+    for(const s of sides){
+      const edge=s*.392;
+      for(let i=0;i<3;i++){
+        const pivot=edge-i*s*.033,rim=edge-i*s*.168;
+        beam(C,i===1?S.fab2:S.fab,pivot,.988,rim,1.873,.184,.18,.095);
+        beam(C,i===1?S.fab2:S.fab,pivot,.988,edge-i*s*.096,.444,.184,.134,.093);
+      }
+      C.cushion(.214,.094,.133,S.metal,s*.361,.974,.193);
+    }
+    for(let j=-3;j<=3;j++)ell(C,j%2?S.fab:S.fab2,j*.13,1.856,z+.015,.138,.147,.103);
+    drawers(C,0,W-.219,.096,.386,1);
+  }else if(type==='pennant'){
+    C.sharp(W-.106,1.482,.037,S.wood2,0,.43,-z);
+    for(let i=-1;i<=1;i++){
+      const x=i*.286;
+      C.sharp(.279,1.446,.038,i===0?S.fab:S.acc,x,.422,z);
+      for(let j=0;j<4;j++)C.sharp(.172,.023,.019,S.wood2,x,1.43+j*.067,z+.024);
+      C.sharp(.123,.063,.019,S.fab2,x,1.716,z+.024);
+      pull(C,x+.082,1.11,z+.067);
+      if(i===0)continue;
+      C.sharp(.046,1.479,D-.156,S.wood2,x/2,.42);
+      // Boots occupy a separate open cubby below each outside locker.
+      for(const s of sides){
+        const u=x+s*.06;
+        C.cushion(.102,.092,.23,S.wood2,u,.139,.059);
+        C.cyl(.051,.051,.131,S.fab,u,.169,.012,9);
+      }
+    }
+  }else{
+    const screen=type==='fold',panel=screen?-.173:.21;
+    tunic(C,screen?.272:-.206,rail,screen?.216:.363,S.fab);
+    const width=screen?.541:.408;
+    C.sharp(width,1.421,.036,S.fab2,panel,.416,z);
+    if(screen){
+      for(const u of [-1,0,1])C.sharp(.023,1.442,.031,S.wood2,panel+.248*u,.411,z+.027);
+      for(let j=0;j<6;j++)C.sharp(width,.024,.033,S.wood2,panel,.453+j*.256,z+.021);
+      drawers(C,0,W-.21,.089,.384,1);
+    }else{
+      for(const s of sides)beam(C,S.wood2,panel+s*.149,.471,panel-s*.149,.956,z+.031,.04,.027);
+      C.motif(panel,1.434,z+.027,.188);
+      for(const x of [-.227,.227])C.sharp(.299,.134,.366,S.wood2,x,.121);
+      for(const a of sides)C.sharp(.044,1.427,.046,S.wood2,panel+a*.179,.413,z+.026);
+    }
+    pull(C,screen?.039:.082,1.164,z+.066);
+  }
+}
+
+function panels(C,type,width,low,high,count=2){
+  const {S}=C,z=.221;
+  const span=width/count,h=high-low;
+  const vents=['slope','step','city'].includes(type);
+  for(let i=0;i<count;i++){
+    const x=(i-(count-1)/2)*span;
+    const material=type==='city'&&i===1?S.fab:S.fab2;
+    C.sharp(span-.009,h,.071,S.wood2,x,low,z-.029);
+    C.sharp(span-.058,h-.073,.021,material,x,low+.036,z+.013);
+    if(vents){
+      for(let j=0;j<3;j++)C.sharp(span*.669,.018,.016,S.wood2,x,high-.344+j*.069,z+.026);
+      if(type==='slope')C.sharp(span*.075,h-.38,.013,C.glow(S.acc),x-span*.236,low+.098,z+.023);
+    }else if(type==='castle'){
+      for(const s of sides)beam(C,S.wood,x+s*span*.298,low+.061,x-s*span*.298,low+h*.391,z+.036,.031,.023);
+      C.motif(x,low+h*.689,z+.032,span*.532);
+    }else if(type==='bun'){
+      C.motif(x,low+h*.674,z+.02,.282);
+    }else if(type==='fan'){
+      for(let n=-1;n<=1;n++)beam(C,S.metal,x,low+.065,x+n*span*.286,high-.144,z+.026,.037,.022);
+    }else{
+      for(const side of sides)C.sharp(.021,h-.126,.019,S.wood,x+side*span*.305,low+.065,z+.026);
+      C.sharp(span-.079,.036,.017,S.wood,x,low+h*.244,z+.026);
+      if(type!=='rail')C.motif(x,low+h*.684,z+.031,Math.min(.207,span*.494));
+    }
+    const hand=x+span*(count===3?.237:i?-.338:.338),y=low+h*.459;
+    if(vents||type==='pine'||type==='fan')pull(C,hand,y,z+.056);
+    else disc(C,S.metal,hand,y,z+.018,.026,.053,12);
+  }
+}
+
+export function wardrobe(C){
+  const {W,H,D,S}=C,type=family(C)[0],x=W*.408;
+  C.box(W,.065,D,S.wood2,0,H-.065);
+  if(['bow','fold','circus','pennant','frond'].includes(type)){
+    coatStand(C,type);return;
+  }
+  function body(width,low,top=1.952){
+    C.box(width,top-low,D-.122,S.wood,0,low,-.049);
+  }
+  switch(type){
+    case 'bubble':
+      for(const side of sides){
+        C.rod(.061,D-.059,S.metal,side*.314,.061,0,'z',10);
+        C.cyl(.029,.051,1.886,S.wood2,side*.317,.075,0,10);
+        for(const y of [.24,1.576])C.cushion(.929,.142,.338,S.metal,0,y,0);
+      }
+      C.cushion(.809,1.664,D-.128,S.wood,0,.102,-.043);
+      C.cushion(.711,1.54,.083,S.wood2,0,.166,.194);
+      C.cushion(.608,1.381,.053,S.fab2,0,.25,.224);
+      C.motif(0,1.214,.257,.371);
+      pull(C,.241,.798,.282);
+      C.sharp(.371,.051,.023,S.metal,0,.419,.25);
+      break;
+    case 'castle':case 'spire':
+      body(.811,.065,type==='spire'?1.519:1.872);
+      for(const side of sides){
+        C.sharp(.191,.185,D-.061,S.wood2,side*.397,0);
+        C.sharp(.128,1.824,D-.108,S.wood,side*.416,.118);
+        C.sharp(.19,.163,D-.057,S.wood2,side*.399,1.793);
+        C.sharp(.127,.074,.035,S.metal,side*.416,.283,.239);
+      }
+      if(type==='castle'){
+        panels(C,type,.729,.124,1.575);
+        for(let j=-2;j<=2;j++)C.sharp(.086,.191,D-.063,S.wood2,j*.137,1.561);
+        C.sharp(.759,.064,D-.052,S.wood2,0,1.552);
+      }else{
+        panels(C,type,.714,.107,1.431);
+        for(const side of sides){
+          beam(C,S.wood2,side*.361,1.457,0,1.868,0,.096,.429);
+          beam(C,S.acc,side*.337,1.476,0,1.852,.228,.021,.027);
+        }
+      }
+      break;
+    case 'bloom':case 'bun':case 'cloud':{
+      const foot=type==='bun'?.179:type==='cloud'?.229:.116;
+      if(type==='bloom')C.legs(W,D,foot+.023,.108);
+      else for(const s of sides){
+        const w=type==='bun'?.25:.469;
+        ell(C,S.wood2,s*.231,foot*.51,0,w,foot*1.025,D-.037);
+      }
+      const top=type==='bun'?1.793:type==='bloom'?1.712:1.575;
+      body(.883,foot,top);
+      const base=type==='bloom'?.481:foot+.04;
+      if(type==='bloom')drawers(C,0,.892,foot,base,2);
+      panels(C,type,.81,base,top-.045);
+      for(const s of sides)C.cyl(.034,.037,1.954-top,S.wood2,s*.387,top,0,10);
+      if(type==='cloud'){
+        for(const j of [-1,0,1])ell(C,j===0?S.fab:S.fab2,j*.268,1.704,0,.396,j===0?.393:.244,.447);
+      }else if(type==='bloom')C.motif(0,1.803,.155,.177);
+      else for(let j=-2;j<=2;j++)ell(C,j%2?S.fab:S.acc,j*.169,1.847,.157,.177,.174,.138);
+      break;
+    }
+    case 'step':case 'fan':case 'pine':{
+      const plinth=type==='fan'?.281:type==='pine'?.168:.421;
+      const width=type==='fan'?.764:.841;
+      body(width,plinth);
+      if(type==='step'){
+        drawers(C,0,.867,.069,plinth,2);
+        for(const s of sides){
+          C.cyl(.041,.041,1.946,S.metal,s*.447,0,.046,12);
+          for(const y of [.367,1.577])C.rod(.046,D-.165,S.metal,s*.447,y,0,'z',10);
+        }
+        C.motif(0,.241,.25,.178);
+      }else if(type==='pine'){
+        for(const s of sides){
+          C.rod(.073,D-.036,S.wood2,s*.327,.073,0,'z',12);
+          C.cyl(.047,.067,1.732,S.wood2,s*.428,.145,.194,8);
+        }
+        C.sharp(.918,.067,D-.082,S.wood2,0,.119);
+        for(const s of sides)beam(C,S.wood2,0,1.859,s*.379,1.52,.243,.048,.052);
+      }else{
+        C.box(.949,.073,D-.024,S.wood2,0,0);
+        C.box(.808,.095,D-.064,S.metal,0,.072);
+        C.box(.699,.145,D-.134,S.wood2,0,.153);
+        C.sharp(.875,.102,D-.044,S.metal,0,1.821);
+      }
+      panels(C,type,width-.045,plinth+.052,type==='pine'?1.502:1.787);
+      break;
+    }
+    case 'slope':
+      body(.691,.235);
+      panels(C,type,.636,.313,1.833);
+      for(const side of sides){
+        beam(C,S.metal,side*.437,.052,side*.302,1.897,.071,.063,.248);
+        C.rod(.042,D-.013,S.wood2,side*.436,.042,0,'z');
+      }
+      C.sharp(.856,.045,.446,S.acc,0,.214);
+      break;
+    case 'city':
+      C.sharp(.928,.138,D-.119,S.wood2);
+      for(const i of [-1,0,1]){
+        const height=[1.418,1.908,1.625][i+1];
+        const u=i*.307;
+        C.sharp(.298,height-.103,D-.129,S.wood,u,.094,-.049);
+        C.sharp(.302,.042,D-.108,S.wood2,u,height-.028,-.032);
+        if(i)C.sharp(.052,1.94-height,D-.188,S.wood2,u*1.338,height,0);
+      }
+      panels(C,type,.905,.161,1.335,3);
+      for(const y of [1.435,1.574,1.713])C.sharp(.219,.07,.077,S.acc,0,y,.172);
+      break;
+    default:
+      C.legs(W,D,.132,.076);
+      body(.954,.115);
+      panels(C,type,.878,.158,1.823);
   }
 }
 

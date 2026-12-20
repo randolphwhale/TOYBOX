@@ -125,7 +125,7 @@ let open = null;
 export const workshopOpen = () => !!open;
 
 export function openWorkshop(opts = {}) {
-  const d = doc(); if (!d) return null;
+  const d=doc(); if(!d||d.__qaStub)return null;
   if (open) { try { open.close(); } catch (e) {} }
   style(d);
   const data = loadHeroData();
@@ -168,12 +168,13 @@ export function openWorkshop(opts = {}) {
   } catch (e) { console.warn('[workshop] preview unavailable', e); renderer = null; }
   const fakeP = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null };
   const applyPreview = () => { if (!model) return; try { model.setHeroLook(hero?.look || null); model.setOutfit(resolveOutfit(outfit)); } catch (e) { console.error(e); } };
-  const hop = () => { hopT = 0.5; try { model?.squash(1.3); } catch (e) {} };
+  const calm=()=>d.documentElement?.dataset?.tbReduceMotion!=null;
+  const hop = () => { if(calm())return;hopT = 0.5; try { model?.squash(1.3); } catch (e) {} };
   const frame = (now) => {
-    if (!open || !renderer) return;
+    if(open!==instance||!renderer)return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, lastNow ? (now - lastNow) / 1000 : 1 / 60); lastNow = now;
-    if (!drag) yaw += spinV * dt;
+    if(!drag&&!calm())yaw+=spinV*dt;
     fakeP.yaw = yaw; fakeP.stateTime += dt;
     if (hopT > 0) { hopT -= dt; const k = 1 - hopT / 0.5; fakeP.pos.y = Math.sin(k * Math.PI) * 0.35; fakeP.vel.y = Math.cos(k * Math.PI) * 4; fakeP.state = 'jump'; fakeP.grounded = false; }
     else { fakeP.pos.y = 0; fakeP.vel.y = 0; if (fakeP.state !== 'idle') { fakeP.state = 'idle'; fakeP.grounded = true; model?.squash(0.85); } }
@@ -305,26 +306,33 @@ export function openWorkshop(opts = {}) {
   globalThis.addEventListener?.('keydown', onKey, true); globalThis.addEventListener?.('keyup', onKeyUp, true);
   // F2: a modal of src/input/uiStack.js (through domNav below): pointer free + cursor, world waits in play, Esc closes it (never the
   // pause menu), the pointer comes back by itself when it closes
-  function close() {
-    if (!open) return; open = null;
+  const instance={close};
+  function close(abort=false) {
+    if(open!==instance)return;
+    open=null;
     cancelAnimationFrame(raf); try { fnav?.stop(); } catch (e) {} fnav = null;
     globalThis.removeEventListener?.('keydown', onKey, true); globalThis.removeEventListener?.('keyup', onKeyUp, true);
     const fin = cleanOutfit(outfit);
-    if (!inPlay) saveHeroData({ ...data, hero: data.hero, outfit: fin });
+    if(!inPlay&&!abort)saveHeroData({ ...data, hero: data.hero, outfit: fin });
     try { model?.dispose(); } catch (e) {}
     try { table?.traverse((o) => { if (o.isMesh && o.parent === table && o.geometry?.parameters?.radius === 0.05) { o.geometry.dispose(); o.material.dispose(); } }); table?.userData.dispose?.(); } catch (e) {}
     try { renderer?.dispose(); renderer?.forceContextLoss?.(); } catch (e) {}
     back.remove();
-    try { opts.onClose?.(fin); } catch (e) { console.error(e); }
+    try { opts.onClose?.(abort?null:fin); } catch (e) { console.error(e); }
   }
   x.onclick = () => close(); done.onclick = () => close();
   back.addEventListener('pointerdown', (e) => { if (e.target === back) close(); });
   back.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
-  open = { close };
-  applyPreview(); renderTabs(); renderTab(); renderHead();
-  fnav = domNav(back, { id: 'workshop', pause: inPlay, selector: '.pn button, .pn label.tg, .pn input[type=color]', onBack: () => close(), onTab: tabStep, start: () => tabs.querySelector('button.on') });
-  const hintEl = E(d, 'span', 'kh'); hintEl.innerHTML = hintHTML([[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'pick'], [['tabPrev', 'tabNext'], 'tab'], ['back', 'done']]); lf.append(hintEl);
-  if (renderer) raf = requestAnimationFrame(frame);
-  return open;
+  open=instance;
+  try{
+    applyPreview(); renderTabs(); renderTab(); renderHead();
+    fnav = domNav(back, { id: 'workshop', pause: inPlay, selector: '.pn button, .pn label.tg, .pn input[type=color]', onBack: () => close(), onTab: tabStep, start: () => tabs.querySelector('button.on') });
+    const hintEl = E(d, 'span', 'kh'); hintEl.innerHTML = hintHTML([[['up', 'down', 'left', 'right'], 'move'], ['confirm', 'pick'], [['tabPrev', 'tabNext'], 'tab'], ['back', 'done']]); lf.append(hintEl);
+    if (renderer) raf = requestAnimationFrame(frame);
+  }catch(error){
+    close(true);
+    throw error;
+  }
+  return instance;
 }
 registerPanelOpener('workshop', openWorkshop); // V1-12: dev/qa/menu.nav.mjs opens it in the browser
