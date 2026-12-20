@@ -14,6 +14,9 @@
 import * as THREE from 'three';
 import { box, cyl, surface } from '../collision/shapes.js';
 import { sweepGeo, cylChain, quarterDiscBoxes, sweepProfileGeo } from '../gfx/curvekit.js';
+import { PillarField } from './PillarField.js';
+import { TRI_BUDGET } from '../core/constants.js';
+import { sectionBudget } from './sectionDetail.js';
 import { partScale, numProp, segmentsFor } from './index.js';
 import { sweptSection } from '../collision/sweptSection.js';
 import { samplePath, ribbonFrames, profileLoops } from './ribbon.js';
@@ -289,6 +292,14 @@ function shapeSettings(s){
 const stairCount = (sc, h, stepH = 0.25) => Math.max(2, Math.min(512, Math.round((h * sc[1]) / stepH)));
 
 // mesh for a shape: returns {geo, top(x,z) local, radial} or an Object3D (custom)
+function pillarField(part,s,offsets,kit,style){
+  const sc=partScale(part),profile=pillarSpecs(part,s,sc);
+  // A textured 20-sided pillar can need 160 triangles, including the
+  // split between the soil lip and the body of the wall.
+  if(profile.length*offsets.length*160<=TRI_BUDGET.max)return null;
+  const parts=offsets.flatMap(([dx,base,dz])=>profile.map(({x,y,z,r})=>({x:dx+x,base,y,z:dz+z,r})));
+  return new PillarField(parts,sc,kit.soilInfo(style));
+}
 function shapeGeometry(kit, s, part, sc) {
   const [w, h, d] = s.size; const res = Math.min(3, Math.max(1, Math.sqrt(Math.max(sc[0], sc[2]))));
   if (s.rounded != null) return { geo: roundedBoxGeo(kit, w, h, d, s.rounded, sc), top: h };
@@ -309,14 +320,33 @@ function shapeGeometry(kit, s, part, sc) {
     case 'quarterRound': return { geo: prismXZ(quarterPts(w, d), h), top: h };
     case 'cove': return { geo: prismXZ(covePts(w, d), h), top: h };
     case 'rampCorner': { // quarter cone rising away from the +X+Z corner... a curved slope that wraps an outside corner
-      const f = F('rect', (u, v) => { const r = Math.hypot(t01(u), t01(v)); return clamp(1 - r, 0, 1); }, { us: 16, vs: 16 }); return { geo: fieldGeo(f, w, h, d, res), top: (x, z) => clamp(1 - Math.hypot(t01((2 * x) / w), t01((2 * z) / d)), 0, 1) * h }; }
+      // A cone is linear from its apex to each point on the rim. A
+      // fan keeps that profile, avoids a staircase along the curved lip
+      // and preserves the flat remainder of the rectangular footprint.
+      const n=2*Math.max(16,Math.min(128,Math.ceil(16*res)));
+      const pos=[],x=-w/2,z=-d/2,peak=[x,h,z],base=[x,0,z],far=[-x,0,-z];
+      let a=[-x,0,z];
+      for(let i=1;i<=n;i++){
+        const angle=i/n*Math.PI/2,b=[x+w*Math.cos(angle),0,z+d*Math.sin(angle)];
+        pushTri(pos,peak,a,b,[0,1,0]);
+        pushTri(pos,far,a,b,[0,1,0]);
+        a=b;
+      }
+      pushTri(pos,base,[-x,0,z],peak,[0,0,-1]);
+      pushTri(pos,base,[x,0,-z],peak,[-1,0,0]);
+      pushTri(pos,base,[-x,0,z],far,[0,-1,0]);
+      pushTri(pos,base,far,[x,0,-z],[0,-1,0]);
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();
+      return {geo,top:(x,z)=>clamp(1-Math.hypot(t01(2*x/w),t01(2*z/d)),0,1)*h};
+    }
     case 'stepPyramid': { const n=pyramidTiers(part,h,sc);const pos = []; for (let k = 0; k < n; k++) { const fw = w * (1 - k * (.88/n)), fd = d * (1 - k * (.88/n)); const g = new THREE.BoxGeometry(fw, h / n, fd).toNonIndexed(); g.translate(0, (h / n) * (k + 0.5), 0); pos.push(...g.attributes.position.array); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return { geo: g, top: (x, z) => { let t = 0; for (let k = 0; k < n; k++) if (Math.abs(x) <= (w * (1 - k * (.88/n))) / 2 + 1e-3 && Math.abs(z) <= (d * (1 - k * (.88/n))) / 2 + 1e-3) t = (h / n) * (k + 1); return t; } }; }
     case 'torus': { const g = new THREE.TorusGeometry(1, 0.22, 12, 48); g.rotateX(Math.PI / 2); g.scale(w / 2.44, h / 0.44, d / 2.44); g.translate(0, h / 2, 0); return { geo: g, top: h, radial: true }; }
     case 'ringFloor': { const n = Math.round(48 * Math.min(2, res)); return { geo: prismXZ(circlePts(w / 2, n), h, [circlePts(0.55 * (w / 2), n).reverse()]), top: h, radial: true }; }
     case 'ringWall': { const n = Math.round(56 * Math.min(2, res)); return { geo: prismXZ(circlePts(w / 2, n), h, [circlePts(w / 2 - 0.6, n).reverse()]), top: h, radial: true }; }
     case 'windowWall': { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, h); sh.lineTo(-w / 2, h); sh.closePath(); const hole = new THREE.Path(); hole.moveTo(-0.7, 1); hole.lineTo(-0.7, 2.2); hole.lineTo(0.7, 2.2); hole.lineTo(0.7, 1); hole.closePath(); sh.holes.push(hole); return { geo: extrudeXY(sh, d), top: h }; }
     case 'wallL': { const t = 0.5; return { geo: prismXZ([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, -d / 2 + t], [-w / 2 + t, -d / 2 + t], [-w / 2 + t, d / 2], [-w / 2, d / 2]], h), top: h }; }
-    case 'curvedWall': { const R = w - 0.25, t = 0.5; const n = segmentsFor((Math.PI / 2) * R * sc[0], 0.4, 12, 4000, 12); const geo = sweepGeo((tt, ss) => { const a = (Math.PI / 2) * tt, rho = R + (ss * t) / 2; return [-w / 2 + rho * Math.cos(a), h, -d / 2 + rho * Math.sin(a), 0]; }, n, 1, { scale: sc }); return { geo, top: h }; }
+    case 'curvedWall': { const R = w - 0.25, t = 0.5; const n = segmentsFor((Math.PI / 2) * R * sc[0], 0.4, 12, Math.min(4000,sectionBudget(part)-12), 12); const geo = sweepGeo((tt, ss) => { const a = (Math.PI / 2) * tt, rho = R + (ss * t) / 2; return [-w / 2 + rho * Math.cos(a), h, -d / 2 + rho * Math.sin(a), 0]; }, n, 1, { scale: sc }); return { geo, top: h }; }
     case 'cliff': case 'cliffCorner': {
       const g = s.special === 'cliff' ? new THREE.BoxGeometry(w, h, d, Math.max(3, Math.min(64, Math.round(w * sc[0]))), Math.max(3, Math.min(64, Math.round(h * sc[1] / 1.2))), 2) : new THREE.CylinderGeometry(w / 2, w / 2, h, 14, Math.max(3, Math.min(96, Math.round(h * sc[1] / 1.2))), false, 0, Math.PI * 2); // crags ~1 m apart, capped (S3: 400k tris at max before)
       g.translate(0, h / 2, 0); const ni = g.toNonIndexed(); const p = ni.attributes.position; const key = (x, y, z) => `${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`; const off = new Map();
@@ -344,7 +374,11 @@ export function shapeMesh(kit, s, part, style = 'grass') {
   const terr = (geo, top, extra = {}) => kit.terrain(geo, { top, scale: sc, topMat: m.top, sideMat: m.side, topTile: m.topTile, sideTile: m.sideTile, vTile: m.vTile, ...extra });
   if (s.special === 'spiral') {
     const sp = spiralSpec(P(part), s.steps, sc);
-    const n = segmentsFor(sp.total * (sp.R + sp.w / 2) * sc[0], s.steps ? 0.12 : 0.4, 12, 16000, 16);
+    // Reserve the core, wall and end faces before choosing the
+    // tessellation of a run. Preserve at least four samples per step.
+    const detail=sectionBudget(part),slices=s.steps ? 1 : 2;
+    const n=segmentsFor(sp.total*(sp.R+sp.w/2)*sc[0],s.steps?.12:.4,12,
+      Math.min(16000,Math.floor((detail-208)*12/(8+4*slices))),16);
     // V2-11: the walkway's inner edge sinks into the core pillar (by twice the pillar's facet sagitta), so the two curved
     // surfaces never coincide (they used to cross each other and shimmer, worst when scaled up and seen from afar)
     const coreSeg = Math.max(12, Math.min(48, Math.round(sp.core * 8)));
@@ -365,6 +399,8 @@ export function shapeMesh(kit, s, part, style = 'grass') {
     return kit.group(mesh);
   }
   if (s.special === 'steppers') {
+    const field=pillarField(part,s,[[0,0,0]],kit,style);
+    if(field)return field;
     const g=kit.group();
     for(const {x,y,z,r} of pillarSpecs(part,s,sc)){
       const geo=new THREE.CylinderGeometry(1,1.05,y,20).translate(0,y/2,0);geo.scale(r/sc[0],1,r/sc[2]);
@@ -484,6 +520,7 @@ export function makeShapeDefs({ prefix = 'shape_', style = 'grass', styles = ALL
       buildMesh: (part, kit) => shapeMesh(kit, s, part, P(part).style ?? style),
       colliders: (part) => shapeColliders(s, part),
     };
+    if(s.special==='steppers')def.buildSections=(p,offsets,k)=>pillarField(p,s,offsets,k,P(p).style??style);
     if(s.special==='steppers')def.sizeFor=part=>[s.size[0]+2*clamp(+P(part).stagger||0,0,12)/(part.scale?.[0]||1),s.size[1],s.size[2]];
     if (s.special === 'spiral') def.sizeFor = (part) => shapeSize(s, part);
     if (franchise) def.franchise = franchise;
