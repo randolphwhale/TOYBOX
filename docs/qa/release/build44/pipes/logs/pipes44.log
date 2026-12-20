@@ -1,0 +1,130 @@
+PASS editor extension placements 6080
+PASS ring tolerance, hidden duplicate, ambiguous join, extreme coordinates and closed loop
+PASS 56 bridge fits before and after minified save, limits and original span semantics
+PASS retry -4.408,0,-5.259
+PASS restart -4.443,0,-5.261
+PASS kill -4.514,0,-5.288
+PASS pause-reset -4.514,0,-5.288
+PASS teleport -0.408,0,-5.259
+PASS second-holder -0.281,0,-5.23
+PASS hide -4.194,0,-0.759
+PASS remove -4.194,0,-0.759
+PASS dispose
+PASS cutscene -4.443,0,-5.261
+PASS embedded section first hide
+PASS embedded section first remove
+PASS embedded section first teleport
+PASS embedded section first other
+PASS embedded section side hide
+PASS embedded section side remove
+PASS embedded section side teleport
+PASS embedded section side other
+PASS embedded section top hide
+PASS embedded section top remove
+PASS embedded section top teleport
+PASS embedded section top other
+PASS restart subscriptions
+PASS shared immutable straights release geometry only at disposal
+PASS live spawn in an empty world
+PASS hide, restore and despawn competing sockets
+PASS disabled destination releases at the last active ring
+PASS sealed outlet 0,0,-2.948
+PASS sealed outlet and inlet 0,0,-5
+PASS two entrance-only docks manual break
+PASS two entrance-only docks failsafe
+PASS maker clock {"playRate":0.25} 3.00 s
+PASS maker clock {"playRate":2} 1.25 s
+PASS maker clock {"startDelay":0.75} 1.75 s
+PASS maker clock {"startDelay":0.5,"wakeRange":1} 2.00 s
+PASS typed speed 90 and 2× clock at 20 0.1000 s
+PASS typed speed 90 and 2× clock at 60 0.0667 s
+PASS typed speed 90 and 2× clock at 120 0.0667 s
+PASS Grow power keeps its centre and scale
+PASS stopped clock permits a manual release
+PASS stationary dock re-arms only after stepping away
+PASS cinematic pause follows a moving tube without courier damage
+PASS rigid x at 20 max centreline/ring/courier error 1.40e-15
+PASS rigid x at 30 max centreline/ring/courier error 1.81e-15
+PASS rigid x at 60 max centreline/ring/courier error 1.81e-15
+PASS rigid x at 120 max centreline/ring/courier error 1.81e-15
+PASS rigid y at 20 max centreline/ring/courier error 2.66e-14
+PASS rigid y at 30 max centreline/ring/courier error 3.09e-14
+PASS rigid y at 60 max centreline/ring/courier error 3.09e-14
+PASS rigid y at 120 max centreline/ring/courier error 3.09e-14
+PASS rigid z at 20 max centreline/ring/courier error 9.23e-16
+PASS rigid z at 30 max centreline/ring/courier error 9.42e-16
+PASS rigid z at 60 max centreline/ring/courier error 9.42e-16
+PASS rigid z at 120 max centreline/ring/courier error 9.42e-16
+PASS stretched imported straight
+PASS nonuniform pitch follows the live tilt matrix max error 2.68e-15
+PASS courier asleep
+PASS courier deactivate
+PASS courier remove
+PASS head-on courier at 2× clock and 90 m/s, starting frame 2
+PASS head-on courier at 2× clock and 90 m/s, starting frame 3
+PASS head-on courier at 2× clock and 90 m/s, starting frame 11
+PASS unlinked crossing has no courier contact
+PASS gravity transfer to left max offset 2.36e-15
+PASS crossroads left 1,0 forward
+PASS crossroads left -1,0 default
+PASS crossroads left 0,1 right
+PASS crossroads left 0,-1 left
+PASS gravity transfer to right max offset 2.38e-15
+PASS crossroads right 1,0 forward
+PASS crossroads right -1,0 default
+PASS crossroads right 0,1 left
+PASS crossroads right 0,-1 right
+PASS gravity transfer to up max offset 0.00e+0
+PASS crossroads up 1,0 right
+PASS crossroads up -1,0 left
+PASS crossroads up 0,1 forward
+PASS crossroads up 0,-1 default
+PASS gravity transfer to down max offset 0.00e+0
+PASS crossroads down 1,0 left
+PASS crossroads down -1,0 right
+PASS crossroads down 0,1 forward
+PASS crossroads down 0,-1 default
+PASS gravity transfer to front max offset 1.42e-14
+PASS crossroads front 1,0 left
+PASS crossroads front -1,0 right
+PASS crossroads front 0,1 default
+PASS crossroads front 0,-1 forward
+PASS gravity transfer to back max offset 1.42e-14
+PASS crossroads back 1,0 left
+PASS crossroads back -1,0 right
+PASS crossroads back 0,1 forward
+PASS crossroads back 0,-1 default
+PASS seat, glance, shelter and unrelated hold poses
+PASS shaft pose heading up
+PASS shaft pose heading down
+PASS reduced-motion and parcel pose constraints
+PASS live input rebind during steer
+PASS live input rebind during return
+PASS approach across a faster Jet
+PASS approach across a slower Jet
+PASS fork tap -14.587,0.414,0
+PASS fork expired 14.612,8.414,0
+PASS fork moveTap -14.587,0.414,0
+PASS fork disabled -14.653,0.425,0
+PASS fork toggle -14.653,0.425,0
+PASS fork active-change 14.612,8.414,0
+PASS camera side largest in-ride NDC coordinate 0.116
+PASS camera first largest in-ride NDC coordinate 0.074
+PASS camera free largest in-ride NDC coordinate 0.064
+PASS camera top largest in-ride NDC coordinate 0.245
+PASS camera timer largest in-ride NDC coordinate 0.118
+PASS camera layer largest in-ride NDC coordinate 0.116
+PASS shutter wait 0,0.414,10.587
+PASS shutter bounce 0,0.414,-2.587
+PASS shutter disable 0,0.425,10.653
+PASS shutter retry 0,0.066,-5
+PASS shutter cannot shut through an admitted rider wait
+PASS shutter cannot shut through an admitted rider bounce
+PASS treasure and passage pulse on a return trip
+PASS Bell Harbour prize waits for a bank signal
+PASS Bell Harbour wait 8.45 s · 10 coins · 2 hearts
+PASS Bell Harbour shelter 11.62 s · 10 coins · 3 hearts
+PASS Bell Harbour fast 5.07 s · 15 coins · 2 hearts
+PASS Bell Harbour slow 24.53 s · 10 coins · 1 heart
+PASS Bell Harbour loop 11.90 s · 20 coins · 2 hearts
+PASS 125 world scenarios and 6080 extension placements

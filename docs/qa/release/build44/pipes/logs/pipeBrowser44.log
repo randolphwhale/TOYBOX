@@ -1,0 +1,202 @@
+Offline browser HeadlessChrome/151.0.7922.34
+Showcase menu ✿︎
+Glassworks • Bell Harbour
+73 parts • Day sky
+Open
+Original pieces 73
+Reload kept all 73 parts, props and poses
+Downloaded plain file 4633 bytes
+UI export, file chooser and import. Share code 1962 characters, slots [ 'Glassworks • Bell Harbour' ]
+Start {
+  frames: 1,
+  time: 0.02,
+  at: [ 0, 0.117, -14 ],
+  holds: [],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 0,
+  won: false
+}
+Walk to dock {
+  frames: 28,
+  time: 0.48,
+  at: [ 0.059, 0.401, -9.933 ],
+  n: 'mouth',
+  pocket: 0,
+  holds: [ 'glass' ],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 0,
+  won: false
+}
+Early guidance {
+  frames: 35,
+  time: 1.07,
+  at: [ 0.118, 0.404, -5.267 ],
+  n: 'coin',
+  pocket: 0,
+  holds: [ 'glass' ],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 0,
+  won: false,
+  guide: 'Choose a route\nHold \nSpace\n to shelter\n→\nD\n+5 coins\nAUTO\n←\nA\nJet'
+}
+Fork labels and prompt { width: 1200, height: 800, panels: 3, outside: false, overlap: false }
+Shelter {
+  frames: 39,
+  time: 1.9,
+  at: [ 0.002, 2.2, 0 ],
+  n: 'fork',
+  pocket: 1,
+  holds: [ 'glass' ],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 3,
+  won: false,
+  guide: 'Sheltered in the bell\n' +
+    'Release to travel · E Return to dock\n' +
+    '→\n' +
+    'D\n' +
+    '+5 coins\n' +
+    'AUTO\n' +
+    '←\n' +
+    'A\n' +
+    'Jet'
+}
+Fork labels and prompt { width: 1200, height: 800, panels: 3, outside: false, overlap: false }
+Gate {
+  frames: 194,
+  time: 6.05,
+  at: [ -8.128, 1.104, 3.28 ],
+  n: 'gate',
+  pocket: 0,
+  holds: [ 'glass' ],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 8,
+  won: false,
+  guide: 'Shutter opens in 1.8 s'
+}
+Merge {
+  frames: 180,
+  time: 9.05,
+  at: [ -1.779, 0.282, 8 ],
+  n: 'fork',
+  pocket: 0,
+  holds: [ 'glass' ],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 8,
+  won: false,
+  guide: 'Choose a route\n↑\nW\nDock\nAUTO\n←\nA\nStraight'
+}
+Released {
+  frames: 120,
+  time: 11.28,
+  at: [ 0.085, 0.424, 14.587 ],
+  holds: [],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 8,
+  won: false
+}
+Star {
+  frames: 20,
+  time: 11.62,
+  at: [ 0.085, 0, 17.328 ],
+  holds: [],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 10,
+  won: true
+}
+Typed speed 24 24
+Fast route key A early overlay Route selected
+Hold
+Space
+ to shelter
+→
+D
++5 coins
+←
+A
+Jet
+PICKED
+Fork labels and prompt { width: 760, height: 480, panels: 3, outside: false, overlap: false }
+Inspector speed 24 {
+  frames: 15,
+  time: 5.07,
+  at: [ -0.094, 0, 17.355 ],
+  holds: [],
+  dead: false,
+  deaths: 0,
+  hearts: 2,
+  coins: 15,
+  won: true
+}
+Typed speed 2 2
+Inspector speed 2 {
+  frames: 30,
+  time: 24.53,
+  at: [ 0.003, 0, 17.302 ],
+  holds: [],
+  dead: false,
+  deaths: 0,
+  hearts: 1,
+  coins: 10,
+  won: true
+}
+Bridge suggestion 57.375 m · Joins next ring
+Bridge placed, undo and redo {
+  q: {
+    id: 'p5',
+    type: 'glass_tube',
+    pos: [ 29.977911, 0, 39.782031 ],
+    rot: 0,
+    yaw: 37,
+    scale: [ 1, 1, 1 ],
+    props: {
+      playRate: 1,
+      startDelay: 0,
+      wakeRange: 0,
+      trim: 'sky',
+      length: 19.125,
+      output: '',
+      '$group': 'Bridge'
+    }
+  },
+  before: 2,
+  after: 5
+}
+Bridge exit after reload [ 1, 1, 2, 2, 2 ] {
+  frames: 490,
+  time: 8.18,
+  at: [ 38.533, 0.425, 51.135 ],
+  holds: [],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 0,
+  won: false
+}
+The High Road via the original identifier {
+  frames: 278,
+  time: 5,
+  at: [ 14.703, 8.425, 0 ],
+  holds: [],
+  dead: false,
+  deaths: 0,
+  hearts: 3,
+  coins: 4,
+  won: false
+}
+PASS old showcase, offline showcase, autosave, export, imported slot, three keyboard rides, speed slider limits, star, builder and bridge

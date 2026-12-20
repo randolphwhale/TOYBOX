@@ -26,6 +26,7 @@
 //   lash(point, color, dur) draws a vine / tongue / tether from the right hand; flashSuit() blinks the suit pieces on a
 //   counted hit; boots (array of the two boot groups) for attachments.
 import * as THREE from 'three';
+import { pipePose } from './pipes/pose.js';
 import { modePose } from './player/suitMotion.js';
 import { suitLayer, poseSuit, suitFxStep, buildSharedFx, buildSuitFx } from './player/suitlook.js';
 import { SUIT_STATES } from './player/states.js';
@@ -672,7 +673,11 @@ export class PlayerModel {
         T.capeX = 1.0;
         break;
       }
-      case 'held': T.armLX = T.armRX = -2.95; T.armLZ = -0.25; T.armRZ = 0.25; T.legLX = 0.25 + Math.sin(t * 7) * 0.15; T.legRX = -0.1 - Math.sin(t * 7) * 0.15; T.torsoX = -0.05; T.headX = -0.25; T.mouth = 0.5; T.capeX = 0.9; break;
+      case 'held': {
+        const ride = p.isHeldBy?.('glass') && this.ctx.worldRef?.pipes?.ride;
+        if (ride) { pipePose(T, ride, t, this.carryMode); break; }
+        T.armLX = T.armRX = -2.95; T.armLZ = -0.25; T.armRZ = 0.25; T.legLX = 0.25 + Math.sin(t * 7) * 0.15; T.legRX = -0.1 - Math.sin(t * 7) * 0.15; T.torsoX = -0.05; T.headX = -0.25; T.mouth = 0.5; T.capeX = 0.9; break;
+      }
       case 'mounted': {
         const rp = this.riderPose;
         if (rp === 'ride') { T.bodyY = -0.18; T.legLX = T.legRX = -1.15; T.legLZ = -0.55; T.legRZ = 0.55; T.armLX = T.armRX = -1.15; T.armLZ = -0.1; T.armRZ = 0.1; T.torsoX = 0.3 + Math.sin(t * 9) * 0.04 * clamp(sp / 6, 0, 1); T.capeX = 0.4 + clamp(sp * 0.08, 0, 1); break; }
