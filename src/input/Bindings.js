@@ -47,7 +47,7 @@ const FOOT_DEFS = [
   ['action', 'Interact', 'Talk, open, ride, pick up: whatever the prompt shows. Otherwise a dive (running) or roll (crouched)', 'Core'],
   ['attack', 'Attack', 'Swing or fire the gear you hold. Empty-handed: a spin attack', 'Combat'],
   ['aim', 'Aim', 'Raise your aim for bows, blasters, grapples and throws', 'Combat'],
-  ['reload', 'Reload', 'Refill a magazine. For blasters, tap again at the centre mark to finish early', 'Combat'],
+  ['reload', 'Reload', 'Refill a magazine. For blasters, tap again at the centre mark. The default key is left of 1 on US keyboards.', 'Combat'],
   ['cast', 'Cast spell', 'Cast the selected spell card', 'Combat'],
   ['swap', 'Swap gear', 'Switch to your next gear. Hold to drop what you hold', 'Combat'],
   ['drop', 'Drop gear', 'Drop the gear in your hands (also: hold Swap gear)', 'Combat'],
@@ -261,6 +261,27 @@ export function createBindings(o = {}) {
   }
   const ctxActions = (ctx) => (ctx === 'menu' ? ACTIONS.menu : PLAY_CONTEXTS.includes(ctx) ? [...ACTIONS[ctx], ...ACTIONS.global] : ACTIONS[ctx] || []);
   const ctxOf = (ctx, a) => (PLAY_CONTEXTS.includes(ctx) && !hasAction(ctx, a) && hasAction('global', a) ? 'global' : ctx);
+  // Older control saves may already use either new shortcut. Never make
+  // that saved action fire a second command. Keep each other slot live,
+  // including an unaffected Two Hands preset and independent contexts.
+  function protectEarlierShortcuts(){
+    for(const ctx of PLAY_CONTEXTS){
+      if(!hasAction(ctx,'reload'))continue;
+      const row=rawEntry(ctx,'reload'),defaults=DEFAULTS.foot.reload;
+      for(const a of ctxActions(ctx)){
+        if(a==='reload')continue;
+        const other=rawEntry(ctxOf(ctx,a),a);
+        if(!other)continue;
+        for(const k of ['a','b','bi']){
+          const c=row[k];
+          if(!c||c!==defaults[k])continue;
+          if(other.a===c||(k!=='bi'&&other.b===c)||(k!=='b'&&other.bi===c))
+            ((binds[ctx]||={}).reload||={})[k]=null;
+        }
+      }
+    }
+  }
+  if(Object.keys(binds).length)protectEarlierShortcuts();
   function actionsFor(code, ctx = 'foot') {
     const out = [];
     for (const a of ctxActions(ctx)) if (codesFor(a, ctxOf(ctx, a)).includes(code)) out.push(a);
@@ -391,8 +412,8 @@ export function createBindings(o = {}) {
       if (REQUIRED[a] && countAfter(ctx, a) === 0) { binds = before; return { ok: false, reason: describe(a, ctx).label + ' needs a key' }; }
       emit(); return { ok: true };
     },
-    resetAction(a, ctx = 'foot') { if (binds[ctx]) { delete binds[ctx][a]; if (!Object.keys(binds[ctx]).length) delete binds[ctx]; } emit(); },
-    resetContext(ctx) { if (ctx === 'swimclimb') { delete binds.swim; delete binds.climb; } else delete binds[ctx]; if (ctx === 'foot') delete binds.global; emit(); },
+    resetAction(a, ctx = 'foot') { if (binds[ctx]) { delete binds[ctx][a]; if (!Object.keys(binds[ctx]).length) delete binds[ctx]; } if(a==='reload')protectEarlierShortcuts();emit(); },
+    resetContext(ctx) { if (ctx === 'swimclimb') { delete binds.swim; delete binds.climb; } else delete binds[ctx]; if (ctx === 'foot') delete binds.global; protectEarlierShortcuts();emit(); },
     reset(p) {
       binds = {}; Object.assign(opts, DEFAULT_OPTS);
       if (p && PROFILE_OF[p]) [scheme, thPreset] = PROFILE_OF[p]; else if (SCHEMES.includes(p)) scheme = p;
