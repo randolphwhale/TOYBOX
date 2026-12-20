@@ -482,7 +482,7 @@ export class PlayerModel {
     this.root.position.copy(p.pos); this.root.rotation.y = p.yaw; this.prevYaw = p.yaw; this.visOffY = 0; this._stepHistory = false;
     this.prevVel.copy(p.vel); this.leanX = this.leanZ = 0; this.sq = 1; this.sqV = 0;
     for (const k of JOINTS) this.cur[k] = 0;
-    this.trailInit = false; this.trailA = 0;
+    this._resetTrails();
   }
 
   // ---------- per-frame ----------
@@ -566,7 +566,11 @@ export class PlayerModel {
     if (this._suitFx?.update) { try { this._suitFx.update(dt, p, this); } catch (e) { if (!this._sfxErr) { this._sfxErr = true; console.error('[suit fx]', e); } } }
     try { suitFxStep(this, p, dt); } catch (e) { if (!this._sfxErr2) { this._sfxErr2 = true; console.error('[suit fx]', e); } }
     this._shadow(p);
-    this._trailStep(dt, p, sp);
+    // Horizontal speed belongs to the active gravity frame. Positions
+    // must wait until the draw pose is in the same space as the scene.
+    this._trailSpeed = sp;
+    this._trailDt = dt;
+    if (this.ctx.worldRef?.player?.model !== this) this.finishTrails(p);
   }
 
   _pose(dt, p, sp) {
@@ -807,18 +811,50 @@ export class PlayerModel {
     try { this.ctx.particles?.burst?.('dust', _fp, { count: sp > 7 ? 2 : 1, speed: 0.6 + sp * 0.06, size: 0.22 + sp * 0.012 }); } catch (e) {}
     try { this.ctx.audio?.play?.('land', { pos: _fp, volume: 0.05 + Math.min(0.05, sp * 0.005), pitch: 1.7 + this._rng() * 0.35 }); } catch (e) {}
   }
-  // speed ribbon behind the hero on long jumps, dives, cannon launches and fast flips
-  _trailStep(dt, p, sp) {
+  _resetTrails() {
+    this._trailDt = 0;
+    this.trailInit = false;
+    this.trailA = this.trailHistN = 0;
+    this.swingTrailT = 9;
+    if (this.trail) this.trail.visible = false;
+    if (this.swingTrail) this.swingTrail.visible = false;
+    if (this._samples) this._samples.count = 0;
+  }
+  finishTrails(p, firstPerson = false) {
+    const dt = this._trailDt;
+    if (!dt) return;
+    this._trailDt = 0;
+    if (p.dead || p.hiddenExt || firstPerson || p.mounted?.hidePlayer) {
+      this._resetTrails();
+      return;
+    }
+    // Use the body Pip actually draws at, including curved gravity, step
+    // smoothing and a lane-return blend. Never turn the old tail with him.
+    const head = this._trailHead ??= new THREE.Vector3();
+    head.set(0,.75*(p.scale || 1),0).applyQuaternion(this.root.quaternion).add(this.root.position);
+    const prev = this._trailPrev ??= new THREE.Vector3();
+    const limit = .85*(p.scale || 1) + dt*Math.max(25,(p.vel?.length?.() || 0)*1.6);
+    if (this.trailInit && head.distanceToSquared(prev) > limit*limit) this._resetTrails();
+    this._trailStep(dt,p,this._trailSpeed,head);
+    this._swingTrailStep(dt);
+    this.trailInit = true;
+    prev.copy(head);
+  }
+  // Speed ribbon on long jumps, dives, cannon launches and fast flips.
+  _trailStep(dt, p, sp, head) {
     const tr = this.trail; if (!tr) return;
     const on = (TRAIL_STATES.has(p.state) && sp > 6) || (!p.grounded && sp > 13 && !p.mounted);
     this.trailA += ((on ? 1 : 0) - this.trailA) * (1 - Math.exp(-dt / (on ? 0.05 : 0.18)));
     const n = TRAIL_N, hist = this.trailHist;
-    const h = (p.scale || 1) * 0.75;
-    // shift history every frame (cheap, N small); head = current chest position
-    for (let i = n - 1; i > 0; i--) hist[i].copy(hist[i - 1]);
-    hist[0].set(p.pos.x, p.pos.y + h, p.pos.z);
-    if (!this.trailInit || p.dead) { for (let i = 1; i < n; i++) hist[i].copy(hist[0]); this.trailInit = true; }
-    if (this.trailA < 0.02) { tr.visible = false; return; }
+    if (this.trailA < 0.02) {
+      tr.visible = false;
+      if (this._samples) this._samples.count = 0;
+      return;
+    }
+    // Keep the original 13/60 s tail at other frame rates too. A history
+    // of 14 render frames alone used to stretch threefold at 20 Hz.
+    const samples = this._samples ??= new RibbonSamples();
+    samples.push(head,this.time,hist);
     tr.visible = true;
     const pos = tr.geometry.attributes.position.array, col = tr.geometry.attributes.color.array;
     const cam = this.ctx.camera?.camera?.position;
@@ -926,7 +962,6 @@ export class PlayerModel {
         if (this.held) this.held.visible = !open;
       }
     }
-    this._swingTrailStep(dt);
   }
   _effects(dt, p) {
     // i-frame blink
@@ -997,6 +1032,35 @@ export class PlayerModel {
 }
 const _UP = new THREE.Vector3(0, 1, 0), _n = new THREE.Vector3();
 const _fp = new THREE.Vector3(), _td = new THREE.Vector3(), _tv = new THREE.Vector3(), _tw = new THREE.Vector3();
+// Reuse the recent path without allocating during a swing or jump. The
+// oldest of 64 entries still covers the whole ribbon at 240 Hz.
+class RibbonSamples {
+  constructor() {
+    this.pts = Array.from({length:64}, () => new THREE.Vector3());
+    this.time = new Float64Array(this.pts.length);
+    this.count = this.head = 0;
+  }
+  push(point, time, out) {
+    const n=this.pts.length;
+    this.head=(this.head+1)%n;
+    this.pts[this.head].copy(point);
+    this.time[this.head]=time;
+    this.count=Math.min(n,this.count+1);
+    let age=0, hi=this.head;
+    for (let j=0;j<out.length;++j) {
+      const t=time-j/60;
+      let lo=(hi+n-1)%n;
+      while (age+1<this.count && this.time[lo]>t) {
+        hi=lo; lo=(hi+n-1)%n; age++;
+      }
+      if (age+1>=this.count) out[j].copy(this.pts[hi]);
+      else {
+        const f=(this.time[hi]-t)/Math.max(1e-9,this.time[hi]-this.time[lo]);
+        out[j].lerpVectors(this.pts[hi],this.pts[lo],clamp(f,0,1));
+      }
+    }
+  }
+}
 const TRAIL_N = 14;
 const SW_N = 10;
 const _white = new THREE.Color(0xffffff);

@@ -73,7 +73,6 @@ import { seatOffset } from './player/sockets.js';
 import { applyViewProfile } from './player/viewProfile.js';
 
 export { T0, derive };
-const TRAIL_STATES = new Set(['longjump', 'dive', 'launched', 'jump3', 'slide', 'roll']);
 const NULL_BTN = { pressed: false, held: false, released: false };
 const NULL_INPUT = { move: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, respawn: NULL_BTN, look: { dx: 0, dy: 0 }, zoom: 0 };
 const flagsOf = (c) => c?.flags ?? c?.desc?.flags ?? {};

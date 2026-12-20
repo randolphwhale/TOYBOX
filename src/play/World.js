@@ -772,6 +772,9 @@ export class World {
     this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
     if(!eyes)this.gravity?.camera(dt);
     this.ctx.kits?.view?.afterCamera?.();
+    // These meshes are siblings of the player, so sample them only after
+    // the final scene-space pose, view correction and camera are known.
+    if (dt>0) p?.model?.finishTrails?.(p,!!eyes);
     try { if (p?.pos) this.deps.sfx?.setListener?.(p.pos); } catch (e) {}
     this._deathFlow(dt);
   }
