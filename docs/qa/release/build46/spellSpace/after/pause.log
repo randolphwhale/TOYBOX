@@ -1,0 +1,45 @@
+{"name":"down native","seen":[12,5.5,3.2918655],"observed":165,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":6.437585,"speed":0,"moved":0.5267115,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"down change","seen":[12,5.5,6],"observed":36,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":1.404564,"speed":0,"moved":0.0390157,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"up native","seen":[12.2037976,4.5,2.2357221],"observed":165,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":6.437585,"speed":0,"moved":0.5267115,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"up change","seen":[12,4.5,6],"observed":36,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":1.404564,"speed":0,"moved":0.0390157,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"right native","seen":[11.5,4.9494321,2.1922535],"observed":165,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":6.437585,"speed":0,"moved":0.5267115,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"right change","seen":[11.5,5,6],"observed":36,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":1.404564,"speed":0,"moved":0.0390157,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"left native","seen":[12.5,4.9494321,2.1922535],"observed":165,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":6.437585,"speed":0,"moved":0.5267115,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"left change","seen":[12.5,5,6],"observed":36,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":1.404564,"speed":0,"moved":0.0390157,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"front native","seen":[12,11.05,-0.5],"observed":165,"max":0,"arcMax":0,"mesh":0.05,"clock":0,"outside":6.437585,"speed":0,"moved":0.5267115,"clean":true,"disposals":1,"disposed":1,"ok":false}
+{"name":"front change","seen":[12,11,-0.5],"observed":36,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":1.404564,"speed":0,"moved":0.0390157,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"back native","seen":[12,1.8726068,0.5],"observed":165,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":6.437585,"speed":0,"moved":0.5267115,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"back change","seen":[12,-1,0.5],"observed":36,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":1.404564,"speed":0,"moved":0.0390157,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"right natural 30","seen":[11.5,5,6],"observed":84,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":6.554632,"speed":0,"moved":0.6827742,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"right stack 30","seen":[11.5,5,6],"observed":95,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":7.4129766,"speed":0,"moved":0.6047428,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"right natural 60","seen":[11.5,5,6],"observed":165,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":6.437585,"speed":0,"moved":0.5267115,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"right stack 60","seen":[11.5,5,6],"observed":187,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":7.2959296,"speed":0,"moved":0.4876958,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"right natural 120","seen":[11.5,5,6],"observed":330,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":6.437585,"speed":0,"moved":0.5267115,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"right stack 120","seen":[11.5,5,6],"observed":374,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":7.2959296,"speed":0,"moved":0.4876958,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"front clear","seen":[12,11,-0.5],"observed":36,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":1.404564,"speed":0,"moved":0.0390157,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"front restart","seen":[12,11,-0.5],"observed":36,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":1.404564,"speed":0,"moved":0,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"name":"front dispose","seen":[12,11,-0.5],"observed":36,"max":0,"arcMax":0,"mesh":0,"clock":0,"outside":1.404564,"speed":0,"moved":0.1414214,"clean":true,"disposals":1,"disposed":1,"ok":true}
+{"cases":21,"failed":["front native"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'front native'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/spell-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/spell-review/toybox/dev/qa/spell46/pause.mjs:79:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'front native' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

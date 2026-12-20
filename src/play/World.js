@@ -873,6 +873,7 @@ export class World {
       }
       if (e._static || e.alive === false || e.inactive || typeof e.update !== 'function') continue;
       if (paused && pausableEnt(e)) continue; // dialogue / shop open: enemies, pals and shots hold still
+      if(e._spellPause>0&&isProj(e))continue; // Pause Frame holds flight and fuse together.
       let dt = e.timeScale != null && Number.isFinite(e.timeScale) ? eh * Math.max(0, e.timeScale) : eh;
       const clock=e.makerClock;
       if(clock){

@@ -11,7 +11,7 @@ import { defineSpell, defineProjectile, defineProp } from '../../systems/api.js'
 import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { Entity } from '../../play/Entity.js';
 import { materialMark, updateMark } from '../../play/materialMark.js';
-import {travelTo} from '../../play/spellSpace.js';
+import {travelTo,orientEffect} from '../../play/spellSpace.js';
 import { FRANCHISES, MASK } from '../../core/constants.js';
 import { box, sensorCyl } from '../../collision/shapes.js';
 import { makeGoalPart, makePinPart } from '../../systems/sports.js';
@@ -50,18 +50,10 @@ function castDir(p, ctx, aim, out = V()) {
 }
 const faceDir = (p, d) => { if (Math.abs(d.x) + Math.abs(d.z) > 1e-3) p.yaw = Math.atan2(d.x, d.z); };
 
-// Spells simulate in the caster's frame, while their meshes live in the
-// scene. Keep a trail in its launch frame. Only worn effects follow turns.
-function orientEffect(ctx, group, follow) {
-  const frame = ctx.worldRef?.gravity?.inFrame;
-  if (frame) group.quaternion.copy(frame.q); else group.quaternion.identity();
-  if (follow && ctx.player?._laneOffset) group.position.copy(ctx.player._laneOffset);
-  else group.position.set(0, 0, 0);
-}
 function tempVis(ctx, obj, dur, step, follow = false) {
   const root = ctx.root || ctx.scene; if (!root) return null;
   const holder = new THREE.Group(); holder.add(obj);
-  orientEffect(ctx, holder, follow);
+  orientEffect(ctx,holder,follow?ctx.player:null);
   step?.(obj, 0, 0);
   root.add(holder);
   const end = () => {
@@ -69,7 +61,7 @@ function tempVis(ctx, obj, dur, step, follow = false) {
     obj.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); });
   };
   return ctx.spells?.effect?.({ dur, step: (dt, k, e) => {
-    if (follow) orientEffect(ctx, holder, true);
+    if (follow) orientEffect(ctx,holder,ctx.player);
     step?.(obj, k, dt, e);
   }, end }) || (setTimeout(end, dur * 1000), null);
 }
@@ -414,7 +406,7 @@ const spells = [
       p.hurt = shieldHurt; ctx.spells.shield = st;
       const holder = new THREE.Group(); holder.add(bub);
       const step = (dt, k) => {
-        orientEffect(ctx, holder, true);
+        orientEffect(ctx,holder,p);
         bub.position.set(p.pos.x, p.pos.y + 0.95 * (p.scale || 1), p.pos.z); rim.rotation.z += dt * 2; bub.rotation.y += dt;
         const pulse = 1 + Math.sin(ctx.time * 6) * 0.03 + (st.hits < hits0 ? 0.06 : 0); bub.scale.setScalar(pulse * (k > 0.85 && Math.sin(ctx.time * 30) > 0 ? 0.9 : 1));
         bub.visible = !p.dead;

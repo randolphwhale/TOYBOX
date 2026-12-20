@@ -4,7 +4,7 @@ import {orbitRebound,arcVelocity,arenaPoint,floorMark,clearBossShots,lobVelocity
 import {arenaMark,updateMark} from '../play/materialMark.js';
 import {weaponTouches,floorRing} from '../play/contactShape.js';
 import {remember,returnTo} from '../play/rewind.js';
-import {cardTerrain,spellLifetime,orientTerrain,followTerrain,shapeAxis,shapePoint,canRaise,expireTerrain,tradePlaces} from '../play/spellSpace.js';
+import {cardTerrain,spellLifetime,orientTerrain,followTerrain,shapeAxis,shapePoint,canRaise,expireTerrain,tradePlaces,orientEffect,scenePoint,localPoint,shotPoint} from '../play/spellSpace.js';
 // Wave 3 stream W3-12 (Combat depth). Owner: w3_combat. docs/design/mech_combat.md B0-B7, B9-B10 (B8 suits and C clockwork
 // enemies belong to other streams). Runtime systems: src/systems/{combat,weapons,loadout,spells,fusion,mods,style,elements,
 // director,projectileKit}.js. This file holds every maker-facing part of the stream (always loaded, wired in
@@ -1592,10 +1592,25 @@ const SPS = (ctx, x) => x?.spells || ctx.spells;
 const shape = (ctx, pos, props) => tempShapeAt(ctx, pos, props);
 const shoot = (ctx, p, id, d, o = {}) => { const from = chestOf(p).addScaledVector(d, 0.7); const e = ctx.combat?.fire?.(id, { from, dir: d.clone(), owner: p, ...o }); if (e) Object.assign(e, o.flags || {}); return e; };
 const sceneOf = (ctx) => ctx.root || ctx.scene;
-// a little world-space visual that follows fn(obj, k, dt) for dur seconds, removed at the end
-function vis(ctx, S, obj, dur, fn, tag) {
-  const root = sceneOf(ctx); if (!root || !S) return null; root.add(obj);
-  return S.effect({ dur, tag, step(dt, k, e) { try { fn?.(obj, k, dt, e); } catch (err) {} }, end() { obj.parent?.remove(obj); obj.traverse?.((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); } });
+// Each mesh passed here owns its own geometry and material. A worn
+// effect stays hidden until the first tick has supplied its position.
+function vis(ctx,S,obj,dur,fn,tag,{fixed=false,wearer=ctx.player,end}={}){
+  const root=sceneOf(ctx);
+  if(!root||!S)return null;
+  const holder=new THREE.Group();
+  holder.add(obj);
+  holder.visible=fixed;
+  orientEffect(ctx,holder,fixed?null:wearer);
+  root.add(holder);
+  return S.effect({dur,tag,step(dt,k,e){
+    if(!fixed)orientEffect(ctx,holder,wearer);
+    fn(obj,k,dt,e);
+    holder.visible=true;
+  },end(e,cut){
+    end?.(e,cut);
+    holder.removeFromParent();
+    obj.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+  }});
 }
 const glowBall = (r, c) => new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85 }));
 const hail = defineProjectile({ id: 'cb_hailstone', label: 'Hailstone', speed: 17, gravity: 14, radius: 0.32, life: 3, splash: 1.6, hit: { kind: 'blunt', damage: 2, element: 'ice', knock: 7 }, trail: 'ice', color: 0xcff4ff,
@@ -1792,10 +1807,30 @@ spell('clockwork', 'charm', ['gravity', 'time'], { id: 'cb_heavy_light', label: 
   cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const pt = spot(ctx, p, aim, 16); for (const f of foesNear(ctx, pt, 3 + lv * 0.5)) stE(ctx, f, 'lofted', 2.5); fx(ctx, 'ring', pt.clone().setY(pt.y + 0.4), { size: 3, color: 0xe0c070 });
     S?.effect({ dur: 4, tag: 'cbHeavy', data: { air: !p.grounded }, step(dt, k, e) { if (!p.grounded) { e.data.air = true; p.vel.y -= 30 * dt; return; } if (e.data.air) { e.data.air = false; fx(ctx, 'ring', p.pos.clone().setY(p.pos.y + 0.2), { size: 3, color: 0xc8a050 }); fx(ctx, 'dust', p.pos.clone(), { count: 12 }); for (const f of foesNear(ctx, p.pos, 3.2)) { hitE(ctx, p, f, { kind: 'blunt', damage: 1 + (lv >= 2 ? 1 : 0) }); stE(ctx, f, 'stunned', 1); } try { ctx.camera?.shake?.(0.3, 200); } catch (err) {} sfx(ctx, 'stomp', p.pos); } } }); sfx(ctx, 'timer_tick', p.pos, { pitch: 0.6 }); return true; } });
 spell('clockwork', 'zone', ['time'], { id: 'cb_pause_frame', label: 'Pause Frame', color: 0xe0c070, glyph: '=', mana: 26, cooldown: 8, description: 'Stops time in a bubble at the crosshair for 3 s (+1 a level): foes and shots inside freeze in place, then carry on.',
-  cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const pt = spot(ctx, p, aim, 18); const r = 3.5 + lv * 0.5; const m = glowBall(r, 0xe0c070); m.material.opacity = 0.12; m.material.depthWrite = false; m.position.set(pt.x, pt.y + 0.5, pt.z); const held = new Map();
-    vis(ctx, S, m, 2 + lv, () => { for (const f of foesNear(ctx, pt, r)) { if ('stopT' in f) f.stopT = Math.max(f.stopT || 0, 0.12); if (f.body?.vel) f.body.vel.set(0, Math.max(0, f.body.vel.y) * 0, 0); }
-      for (const pr of ctx.projectiles || []) { if (!pr || pr.alive === false || !pr.body?.vel) continue; if (pr.pos.distanceTo(pt) < r) { if (!held.has(pr)) held.set(pr, pr.body.vel.clone()); pr.body.vel.set(0, 0, 0); if (pr.life != null) pr.life += 1 / 60; } } }, null);
-    S?.effect({ dur: 2 + lv, end() { for (const [pr, v] of held) if (pr.alive !== false && pr.body?.vel) pr.body.vel.copy(v); } }); sfx(ctx, 'timer_tick', pt, { pitch: 0.5 }); return true; } });
+  cast(p,ctx,aim,lv,x){
+    const S=SPS(ctx,x),pt=spot(ctx,p,aim,18),r=3.5+lv*.5;
+    const m=glowBall(r,0xe0c070),held=new Set(),centre=V();
+    m.material.opacity=.12;m.material.depthWrite=false;
+    m.position.copy(pt);m.position.y+=.5;
+    const site=scenePoint(ctx,m.position);
+    function hold(){
+      const at=localPoint(ctx,site);
+      for(const f of foesNear(ctx,at,r))if('stopT' in f)f.stopT=Math.max(f.stopT||0,.12);
+      for(const pr of ctx.projectiles||[]){
+        if(!pr?.body?.vel||pr.alive===false||pr._done||pr.stuckT>0||pr._lodged||held.has(pr))continue;
+        if(shotPoint(ctx,pr,centre).distanceTo(at)>r+(pr.body.radius||0))continue;
+        // Leave velocity in its normal frame. This also preserves changes
+        // from a legitimate deflection while two overlapping zones hold it.
+        held.add(pr);pr._spellPause=(pr._spellPause||0)+1;
+      }
+    }
+    function release(){
+      for(const pr of held)pr._spellPause--;
+      held.clear();
+    }
+    if(!vis(ctx,S,m,2+lv,hold,null,{fixed:true,end:release}))return false;
+    hold();sfx(ctx,'timer_tick',pt,{pitch:.5});return true;
+  } });
 spell('clockwork', 'trick', ['time'], { id: 'cb_encore', label: 'Encore', color: 0xf0d080, glyph: 'E', mana: 8, cooldown: 3, description: 'Casts your last spell again for free (not Encore itself).',
   cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const last = S?.lastCast; if (!last || !last.id || last.id === 'cb_encore') { toast(ctx, 'Nothing to encore'); return false; } const rec = getSpell(last.id); if (!rec) return false; const lvl = S.deck?.find?.((d) => d.id === last.id)?.level || 1; let ok = false; try { ok = !!rec.cast(p, ctx, aim, lvl, { ...(x || {}), encore: true }); } catch (e) { console.error(e); } if (ok) { fx(ctx, 'star', p.pos.clone().setY(p.pos.y + 1.6), { count: 8, color: 0xf0d080 }); sfx(ctx, 'gem_ring', p.pos, { pitch: 1.2 }); } return ok; } });
 spell('clockwork', 'summon', ['time', 'gravity'], { id: 'cb_orbit', label: 'Orbit', color: 0xd0a040, glyph: 'o', mana: 22, cooldown: 10, description: 'Three brass gears orbit you for 8 s (+2 a level), knocking every foe they touch.',

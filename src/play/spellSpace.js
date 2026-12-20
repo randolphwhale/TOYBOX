@@ -28,6 +28,18 @@ export function localPoint(ctx,v){
  const f=ctx.worldRef?.gravity?.inFrame;
  return f?v.clone().applyQuaternion(f.inv):v.clone();
 }
+// Only worn effects track turns and the player's visual easing from a
+// lane. A cloud or a projectile trail keeps the basis of the cast.
+export function orientEffect(ctx,group,wearer=null){
+ const frame=ctx.worldRef?.gravity?.inFrame;
+ if(frame)group.quaternion.copy(frame.q);else group.quaternion.identity();
+ if(wearer?._laneOffset)group.position.copy(wearer._laneOffset);
+ else group.position.set(0,0,0);
+}
+export function shotPoint(ctx,shot,out=new V()){
+ const height=shot.body?.height??shot.height??2*(shot.radius??0);
+ return bodyPoint(ctx,shot,height*.5,out);
+}
 
 // A spell's path and destination are different questions. A doorway
 // can skip the path check. It can never leave a body inside a solid.

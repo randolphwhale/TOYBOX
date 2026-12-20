@@ -1,0 +1,77 @@
+{"name":"down native","seen":[12,5.5,3.2918655],"observed":165,"max":0,"arcMax":0.3208333,"mesh":0,"clock":2.75,"outside":6.437585,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"down change","seen":[12,5.5,6],"observed":36,"max":0,"arcMax":0.4539237,"mesh":0,"clock":0.6,"outside":1.404564,"speed":0,"moved":0.0390157,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"up native","seen":[-12.2037976,-4.5,2.2357221],"observed":165,"max":0,"arcMax":0.3208333,"mesh":26.0140481,"clock":2.75,"outside":6.437585,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"up change","seen":[-12,-4.5,6],"observed":36,"max":0,"arcMax":0.41125,"mesh":25.6320112,"clock":0.6,"outside":1.404564,"speed":1.6,"moved":0.0390157,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"right native","seen":[4.9494321,-11.5,2.1922535],"observed":165,"max":0,"arcMax":0.3208333,"mesh":17.7057549,"clock":2.75,"outside":6.437585,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"right change","seen":[5,-11.5,6],"observed":36,"max":0,"arcMax":0.4539237,"mesh":17.7341479,"clock":0.6,"outside":1.404564,"speed":1.1313708,"moved":0.0390157,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"left native","seen":[-4.9494321,12.5,2.1922535],"observed":165,"max":0,"arcMax":0.3208333,"mesh":19.0129891,"clock":2.75,"outside":6.437585,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"left change","seen":[-5,12.5,6],"observed":36,"max":0,"arcMax":0.4539237,"mesh":19.0394328,"clock":0.6,"outside":1.404564,"speed":1.1313708,"moved":0.0390157,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"front native","seen":[12,0.5,11.05],"observed":165,"max":0,"arcMax":0.3208333,"mesh":15.6093722,"clock":2.75,"outside":6.437585,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"front change","seen":[12,0.5,11],"observed":36,"max":0,"arcMax":0.4539237,"mesh":15.5724115,"clock":0.6,"outside":1.404564,"speed":3.1112698,"moved":0.0390157,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"back native","seen":[12,0.5,-1.8726068],"observed":165,"max":0,"arcMax":0.3208333,"mesh":2.7410422,"clock":2.75,"outside":6.437585,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"back change","seen":[12,0.5,1],"observed":36,"max":0,"arcMax":0.0501802,"mesh":1.5811388,"clock":0.6,"outside":1.404564,"speed":3.1112698,"moved":0.0390157,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"right natural 30","seen":[5,-11.5,6],"observed":84,"max":0,"arcMax":0.3266667,"mesh":17.7341479,"clock":2.8,"outside":6.5546319,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"right stack 30","seen":[5,-11.5,6],"observed":95,"max":0,"arcMax":0.3694444,"mesh":17.7341479,"clock":8.3833333,"outside":7.4129766,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"right natural 60","seen":[5,-11.5,6],"observed":165,"max":0,"arcMax":0.3208333,"mesh":17.7341479,"clock":2.75,"outside":6.437585,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"right stack 60","seen":[5,-11.5,6],"observed":187,"max":0,"arcMax":0.3636111,"mesh":17.7341479,"clock":8.3666667,"outside":7.2959296,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"right natural 120","seen":[5,-11.5,6],"observed":330,"max":0,"arcMax":0.3208333,"mesh":17.7341479,"clock":2.75,"outside":6.437585,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"right stack 120","seen":[5,-11.5,6],"observed":374,"max":0,"arcMax":0.3636111,"mesh":17.7341479,"clock":8.3666667,"outside":7.2959296,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"front clear","seen":[12,0.5,11],"observed":36,"max":0,"arcMax":0.07,"mesh":15.5724115,"clock":0.6,"outside":1.404564,"speed":3.1112698,"moved":0.0390157,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"front restart","seen":[12,0.5,11],"observed":36,"max":0,"arcMax":0.07,"mesh":15.5724115,"clock":0.6,"outside":1.404564,"speed":2.34094,"moved":0,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"name":"front dispose","seen":[12,0.5,11],"observed":36,"max":0,"arcMax":0.07,"mesh":15.5724115,"clock":0.6,"outside":1.404564,"speed":2.34094,"moved":0.1414214,"clean":false,"disposals":0,"disposed":1,"ok":false}
+{"cases":21,"failed":["down native","down change","up native","up change","right native","right change","left native","left change","front native","front change","back native","back change","right natural 30","right stack 30","right natural 60","right stack 60","right natural 120","right stack 120","front clear","front restart","front dispose"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'down native',
++   'down change',
++   'up native',
++   'up change',
++   'right native',
++   'right change',
++   'left native',
++   'left change',
++   'front native',
++   'front change',
++   'back native',
++   'back change',
++   'right natural 30',
++   'right stack 30',
++   'right natural 60',
++   'right stack 60',
++   'right natural 120',
++   'right stack 120',
++   'front clear',
++   'front restart',
++   'front dispose'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/spell-review/toybox/.basepause/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/spell-review/toybox/.basepause/dev/qa/spell46/pause.mjs:79:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'down native',       'down change',
+    'up native',         'up change',
+    'right native',      'right change',
+    'left native',       'left change',
+    'front native',      'front change',
+    'back native',       'back change',
+    'right natural 30',  'right stack 30',
+    'right natural 60',  'right stack 60',
+    'right natural 120', 'right stack 120',
+    'front clear',       'front restart',
+    'front dispose'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
