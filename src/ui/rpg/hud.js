@@ -62,7 +62,7 @@ export function createRpgHud(ctx, rpg) {
   const numPool = [], badgePool = new Map();
   // journal key (keydown on window; never while a modal / text field has the keys)
   const onKey = (e) => {
-    if (e.repeat || bookOpen || anyOpen()) return;
+    if (e.repeat || bookOpen || anyOpen() || ctx.battle?.active || ctx.kits?.battle?.panel) return;
     const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     if (!journalCodes().includes(e.code)) return;
     if (!ctx.player || ctx.player.dead) return;
@@ -170,6 +170,7 @@ export function createRpgHud(ctx, rpg) {
     },
     openBook(tab) {
       if (bookOpen) return bookOpen;
+      if (ctx.battle?.active || ctx.kits?.battle?.panel) return null;
       bookOpen = openBook(ctx, rpg, { tab, onClose: () => { bookOpen = null; } });
       return bookOpen;
     },

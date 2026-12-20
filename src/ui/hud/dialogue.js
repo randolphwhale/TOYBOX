@@ -4,7 +4,7 @@
 // (box recolours, portrait swaps), choices (number keys, arrows, hover, click) and a key-hint footer.
 // Reads ctx._npcHub (systems/npc.js) every frame; the hub owns timing, blips and input — this widget only draws (and turns clicks
 // into hub picks).
-// Export portraitURL(def, part, {hero}) -> data URL ('' without WebGL): cached head-and-shoulders render, also used by the editor.
+// Export portraitURL(def, part, {hero,whole}) -> data URL ('' without WebGL): cached head-and-shoulders render, also used by the editor.
 import * as THREE from 'three';
 import { h } from '../../editor/dom.js';
 import { hintHTML, actionKbd } from './menunav.js';
@@ -36,7 +36,7 @@ function portraitRenderer() {
 }
 export function portraitURL(def, part, o = {}) {
   if (!def || typeof document === 'undefined') return '';
-  const k = def.id + '|' + JSON.stringify(part?.props?.look || part?.props?.color || '') + (o.hero ? '|h' : '');
+  const k = def.id + '|' + JSON.stringify(part?.props?.look || part?.props?.color || '') + (o.hero ? '|h' : '') + (o.whole ? '|whole' : '');
   if (pcache.has(k)) return pcache.get(k);
   let url = '';
   try {
@@ -49,8 +49,9 @@ export function portraitURL(def, part, o = {}) {
     if (box.isEmpty()) box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1.5, 0.5));
     const H = box.max.y - box.min.y, W = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
     const headH = obj.userData?.npcHeight ? Math.min(H, obj.userData.npcHeight) : H;
-    const top = box.min.y + headH, span = Math.max(0.5, Math.min(headH * 0.52, Math.max(W, headH * 0.4)));
-    const cy = top - span * 0.5, cx = (box.min.x + box.max.x) / 2;
+    const top = box.min.y + headH;
+    const span = o.whole ? Math.max(.5,H,W) : Math.max(0.5, Math.min(headH * 0.52, Math.max(W, headH * 0.4)));
+    const cy = o.whole ? (box.max.y+box.min.y)/2 : top - span * 0.5, cx = (box.min.x + box.max.x) / 2;
     const dist = (span * 0.62) / Math.tan(THREE.MathUtils.degToRad(pcam.fov / 2));
     pcam.position.set(cx + dist * 0.28, cy + span * 0.08, (box.min.z + box.max.z) / 2 + dist); pcam.lookAt(cx, cy, (box.min.z + box.max.z) / 2);
     pcam.near = dist / 40; pcam.far = dist * 4; pcam.updateProjectionMatrix();

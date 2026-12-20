@@ -190,6 +190,7 @@ export function validateGame(json) {
   g.credits = { sections: (Array.isArray(cr.sections) ? cr.sections : []).filter(isObj).map((s) => ({ title: str(s.title), names: arr(s.names).map((n) => str(n)).filter(Boolean) })), after: has(cleanId(cr.after)) ? cleanId(cr.after) : null };
   const op = isObj(g.options) ? g.options : {};
   g.options = { ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), lives: Math.max(0, Math.min(99, Math.round(+op.lives || 0))), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
+  if (isObj(op.petGrowth)) g.options.petGrowth = structuredClone(op.petGrowth);
   if (isObj(op.kitDefaults)) {
     const configs = Object.entries(op.kitDefaults).filter(([id, v]) => KITS.includes(id) && isObj(v));
     if (configs.length) g.options.kitDefaults = structuredClone(Object.fromEntries(configs));

@@ -111,7 +111,7 @@ export function legalActions(s, side) {
   const out = mo.length ? mo.map((index) => ({ type: 'move', index })) : [{ type: 'move', index: -1 }];
   if (!trapped(s, p)) for (const to of benchOptions(s, side)) out.push({ type: 'switch', to });
   if (!sd.wild) {
-    for (const id in sd.bag) {
+    if (!s.rules.noItems) for (const id in sd.bag) {
       if (!(sd.bag[id] > 0)) continue;
       const b = BAG_ITEMS[id];
       if (b) {
@@ -122,7 +122,8 @@ export function legalActions(s, side) {
           if (b.kind === 'revive' && q.fainted) out.push({ type: 'bag', id, target: i });
           if (b.kind === 'pp' && alive(q) && q.moves.some((m) => m.pp < m.max)) out.push({ type: 'bag', id, target: i });
         });
-      } else if (s.format === 'wild' && (BEFRIEND_TOOLS[id] || id.startsWith('treat_'))) out.push({ type: 'befriend', tool: id });
+      } else if (s.format === 'wild' && (BEFRIEND_TOOLS[id] || id.startsWith('treat_')) && befriendPreview(s,side,id).gain>0)
+        out.push({ type: 'befriend', tool: id });
     }
     if (s.format === 'wild') { if (!trapped(s, p)) out.push({ type: 'flee' }); }
   }
@@ -253,15 +254,25 @@ function useBag(s, side, a) {
   else if (b.kind === 'pp' && q) { for (const m of q.moves) m.pp = Math.min(m.max, m.pp + b.amount); emit({ t: 'msg', text: `${q.name}'s moves were refreshed.` }); }
   else if (b.kind === 'flee') { s.result = { winner: null, reason: 'flee' }; emit({ t: 'flee', side, ok: true, smoke: true }); }
 }
-function befriend(s, side, a) {
-  const sd = s.sides[side]; const w = active(s, 1 - side); if (!w || !s.wild) return;
-  const tool = a.tool; const def = BEFRIEND_TOOLS[tool.startsWith('treat_') ? 'treat_fr' : tool];
-  if (!def) return;
-  if (!def.reusable) sd.bag[tool] = Math.max(0, (sd.bag[tool] || 0) - 1);
+// This is pure. The preview and the turn use the same target, tool, status
+// and zone. Wariness affects a possible escape, never the heart prediction.
+export function befriendPreview(s,side,tool) {
+  const w = active(s,1-side);
+  if (!w || !s.wild || s.rules.noItems || s.rules.storageFull || !(s.sides[side].bag[tool]>0))
+    return {gain:0};
+  const def = BEFRIEND_TOOLS[tool.startsWith('treat_') ? 'treat_fr' : tool];
+  if (!def) return {gain:0};
   const sp = SPECIES[w.species];
   const fav = tool.startsWith('treat_') && sp.favouriteFood === 'pal_' + tool;
   const gain = befriendGain({ tool, species: w.species, hp: w.hp, maxHp: w.maxHp, status: !!w.status, favourite: fav, netBonus: w.status?.id === 'dozing' || !!w.vol.snared || !!w.tags.tangled, seenLine: s.rules.seenLine || 0, zone: s.rules.befriend || 'normal', questOk: s.rules.questOk });
-  s.wild.hearts = Math.min(3, s.wild.hearts + gain);
+  return {gain,favourite:fav,reusable:!!def.reusable,hearts:Math.min(3,s.wild.hearts+gain)};
+}
+function befriend(s, side, a) {
+  const sd=s.sides[side], w=active(s,1-side), tool=a.tool;
+  const {gain,favourite:fav,reusable,hearts}=befriendPreview(s,side,tool);
+  if (!(gain>0)) return;
+  if (!reusable) sd.bag[tool]--;
+  s.wild.hearts=hearts;
   const done = s.wild.hearts >= 3;
   emit({ t: 'befriend', tool, gain, hearts: s.wild.hearts, done, favourite: fav });
   if (done) { s.result = { winner: side, reason: 'befriend', uid: w.uid, species: w.species }; return; }

@@ -68,12 +68,12 @@ export const CONSUMABLES = [
   I('scarecrow_charm', 'tool', 'Scarecrow Charm', 'Defence +6 and Grit +4 for 3 minutes.', 14, { buff: { id: 'scarecrow', t: 180, mods: { def: 6 }, stats: { grit: 4 } } }, 'charm'),
   I('rewind_sand', 'tool', 'Rewind Sand', 'Return to where you stood 5 s ago, with the HP you had.', 20, { warp: 'rewind' }, 'sand'),
   // ---- pal and companion (6)
-  I('pal_treat', 'pal', 'Pal Treat', 'Heals your companions by 30 and gives them 20 XP.', 6, { companion: 'heal', n: 30, xp: 20 }, 'treat'),
-  I('treat_basket', 'pal', 'Treat Basket', 'Heals your companions fully.', 14, { companion: 'heal', n: 999 }, 'basket'),
+  I('pal_treat', 'pal', 'Pal Treat', 'Companions gain 20 XP and recover 30% of their remaining skill cooldown.', 6, { companion: 'heal', n: 30, xp: 20, refresh:.3 }, 'treat'),
+  I('treat_basket', 'pal', 'Treat Basket', 'Companions recover half their remaining skill cooldown and gain 1 bond point.', 14, { companion: 'heal', n: 999, refresh:.5, bond:1 }, 'basket'),
   I('growth_gummy', 'pal', 'Growth Gummy', 'Gives your companions 120 XP.', 20, { companion: 'xp', n: 120 }, 'treat'),
-  I('bond_biscuit', 'pal', 'Bond Biscuit', 'Raises your companions\' bond by one rank.', 24, { companion: 'bond' }, 'treat'),
-  I('pep_whistle', 'pal', 'Pep Whistle', 'Every companion uses its skill right now.', 10, { companion: 'skill' }, 'whistle'),
-  I('cosy_blanket', 'pal', 'Cosy Blanket', 'Heals you and your companions by 40.', 16, { heal: 40, companion: 'heal', n: 40 }, 'blanket'),
+  I('bond_biscuit', 'pal', 'Bond Biscuit', 'Each companion gains 3 bond points.', 24, { companion: 'bond' }, 'treat'),
+  I('pep_whistle', 'pal', 'Pep Whistle', 'Readies every companion skill for the next opening in battle.', 10, { companion: 'skill' }, 'whistle'),
+  I('cosy_blanket', 'pal', 'Cosy Blanket', 'Recover 40 HP. Companions recover 40% of their remaining skill cooldown.', 16, { heal: 40, companion: 'heal', n: 40, refresh:.4 }, 'blanket'),
 ];
 export const CONSUMABLE = Object.fromEntries(CONSUMABLES.map((c) => [c.id, c]));
 export const ITEM_GROUPS = [['meal', 'Meals'], ['tonic', 'Tonics'], ['brew', 'Brews'], ['throw', 'Throwables'], ['tool', 'Tools'], ['pal', 'Companion']];

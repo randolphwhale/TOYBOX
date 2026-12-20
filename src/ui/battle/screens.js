@@ -3,9 +3,10 @@
 // Each returns a Promise that resolves when the screen closes (the starter picker resolves with the chosen species or null).
 // Headless (no DOM): every screen resolves at once (the starter picker with the first option).
 import { domNav, hintHTML, menuGlyph } from '../hud/menunav.js';
-import { typeLook, hex, statusLook, STAT_NAMES } from '../../kits/battle/world/look.js';
+import { typeLook, hex, statusLook, statChange, STAT_NAMES } from '../../kits/battle/world/look.js';
 import { typeChip, statusChip, hpClass } from './battleHud.js';
-import { PARTY_MAX, BOXES, BOX_SIZE } from '../../kits/battle/world/store.js';
+import { portraitURL } from '../hud/dialogue.js';
+import { PARTY_MAX, BOXES, BOX_SIZE, movePet } from '../../kits/battle/world/store.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hasDom = () => typeof document !== 'undefined' && !!document.getElementById?.('ui') && !document.__qaStub;
@@ -44,11 +45,67 @@ const CSS = `
 .bts-starters .cta { min-height: 18px; margin-top: auto; }
 .bts-starters .orb { height: 170px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 64px; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.2); }
 .bts-starters p { margin: 0; font: 700 13px/1.4 var(--font); color: #5b6488; }
+.bts-b{overflow-wrap:anywhere;min-width:0}
+.bts-b:focus{outline:2px solid #103a86;outline-offset:2px}
+.bts .bts-top .sub,.bts-foot{color:#495981}
+.bts .bts-b:disabled{opacity:1;color:#616a81;background:#e5e9f1}
+.bts .bts-body{overflow:hidden;padding:4px;min-width:0}
+.bts-col.party {width:min(260px,32vw);overflow:auto;padding:4px}
+.bts-col.party .bts-b{flex:none}
+.bts-col.main{padding:4px;overflow:auto}
+.bts .bts-detail{min-height:106px;overflow-wrap:anywhere}
+.bts .bts-grid{min-height:94px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.bts .bts-grid .bts-b{height:auto;min-height:72px}
+.bts-starters{min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));overflow:auto;padding:4px}
+.bts-starters .bts-b{min-width:0}
+.bts-starters .orb{height:clamp(64px,18vh,144px);position:relative;isolation:isolate}
+.bts-starters .orb:before{content:'';position:absolute;inset:0;border-radius:inherit;z-index:-1;background:radial-gradient(ellipse at 50% 49%,#fff9,transparent 68%)}
+.bts-pet{display:block;object-fit:contain;filter:drop-shadow(0 4px 2px #17244930);height:100%;max-width:100%;margin:auto;pointer-events:none}
+.bts-detail .bts-pet{float:right;width:92px;height:92px;border-radius:22px;margin:0 0 8px 10px;background:#f2f6fc}
+.bts-starters .bts-b:focus-visible,.bts .bts-b:focus-visible{outline:3px solid #164da7;outline-offset:-2px}
+.bts-starters .st span{overflow:visible}
+.bts-starters .bts-b:hover .bts-pet,.bts-starters .bts-b.sel .bts-pet{transform:translateY(-2px);filter:drop-shadow(0 6px 3px #17244940)}
+.bts .bts-b.release{background:#fde7e7;color:#8b1838}
+.bts .bts-b.release:disabled{opacity:.66}
+.bts .bts-actions{align-items:center}
+.bts .bts-top .sub{color:#465675}
+.bts .bts-detail .bts-stats{clear:both}
+.bts .bts-grid .dot{width:19px;height:19px}
+.bts .bts-grid .empty{font-size:12px;color:#596582}
+.bts-starters .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bts-starters .st{grid-template-columns:43px minmax(0,1fr) 22px;gap:3px}.bts-starters .st span{white-space:nowrap}
+.bts-lesson{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1;font-size:14px}
+.bts-lesson h3,.bts-lesson p{margin:0}
+.bts-lesson .rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;align-content:start;min-height:0;overflow:auto;padding:5px}
+.bts-lesson .bts-b{align-items:start;flex-direction:column;gap:3px}
+.bts-lesson small{font-size:13px;line-height:1.4;color:#465378}
+.bts-lesson .back{background:#254aa5;color:white;align-self:flex-start;margin-top:auto}
+.bts .walk{display:block;color:#166445;font-weight:900;font-size:12px}
+@media(max-width:900px),(max-height:680px) {
+  .bts .bts-card{height:94vh;padding:10px;gap:6px}
+  .bts-starters{gap:9px}
+  .bts-starters .bts-b{padding:9px;gap:6px;font-size:17px}
+  .bts-starters .orb{height:58px;font-size:36px}
+  .bts-starters .stats{gap:4px 8px}
+  .bts-starters .st{font-size:11px}
+  .bts .bts-top{align-items:baseline}
+  .bts .bts-top h2{font-size:18px}
+  .bts .bts-top .sub{font-size:12px;max-width:60%}
+  .bts .bts-detail h3{font-size:17px;flex-wrap:wrap}
+  .bts .bts-actions{gap:6px}
+  .bts .bts-actions .bts-b,.bts .bts-tabs .bts-b{padding:6px;font-size:12px}
+  .bts .bts-col .bts-b{padding:6px;gap:5px}
+  .bts .bts-b .dot{width:20px;height:20px}
+  .bts .bts-body{gap:6px}
+  .bts .bts-col.party .bts-b{font-size:13px}
+}
+@media(max-width:760px){.bts-starters .stats{grid-template-columns:minmax(0,1fr)}.bts .bts-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.bts .bts-col.party{width:31vw}}
 `;
 let cssDone = false;
 function shell(title, sub) {
   if (!cssDone) { cssDone = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
   const back = document.createElement('div'); back.className = 'bts';
+  back.setAttribute('role','dialog');back.setAttribute('aria-label',title);back.setAttribute('aria-modal','true');
   back.innerHTML = `<div class="bts-card"><div class="bts-top"><h2>${esc(title)}</h2><span class="sub">${esc(sub || '')}</span></div><div class="bts-body"></div><div class="bts-foot"></div></div>`;
   document.getElementById('ui').append(back);
   return { back, body: back.querySelector('.bts-body'), foot: back.querySelector('.bts-foot'), sub: back.querySelector('.sub') };
@@ -60,13 +117,24 @@ function runNav(root, o) {
     if (e.type === 'keydown' && /^Digit[1-6]$/.test(e.code) && !e.repeat && o.digit) { if (o.digit(+e.code.slice(5))) { e.preventDefault(); e.stopImmediatePropagation(); return; } }
     if (nav.onKey(e, e.type === 'keydown')) { e.preventDefault(); e.stopImmediatePropagation(); }
   };
-  nav = domNav(root, { id: o.id, selector: 'button.bts-b:not([disabled])', onBack: o.onBack, onTab: o.onTab, start: o.start, immediate: o.id === 'battle-starter', pause: true });
+  const foot=root.querySelector('.bts-foot'), keys=foot?.innerHTML;
+  nav = domNav(root, {id:o.id,selector:'button.bts-b:not([disabled])',onBack:o.onBack,onTab:o.onTab,start:o.start,
+    immediate:true,pad:true,focusButtons:true,pause:true,
+    onPadChange:pad=>{if(foot)foot.innerHTML=pad?'D-pad to move · A to choose · B to go back'+(o.onTab?' · LB / RB to change box':''):keys}
+  });
   addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true);
   return { get nav() { return nav; }, stop() { removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); try { nav?.stop(); } catch (e) {} nav = null; } };
 }
 const btn = (cls, html, on, o = {}) => { const b = document.createElement('button'); b.className = 'bts-b ' + cls; b.innerHTML = html; if (o.disabled) b.disabled = true; if (o.title) b.title = o.title; b.addEventListener('click', (e) => { e.preventDefault(); if (!b.disabled) on?.(); }); return b; };
 
 // ------------------------------------------------------------------ shared pet bits
+function silhouette(B,sp,shimmer=false,fallback=''){
+  if(!B.buildPet || !sp?.id)return fallback;
+  // Use the same cached portrait renderer as dialogue. A failed context
+  // falls back to the type glyph, and no play mesh is ever reparented.
+  const url=portraitURL({id:'pet:'+sp.id+(shimmer?':shimmer':''),buildMesh:()=>B.buildPet(sp,{shimmer})},null,{whole:true});
+  return url?'<img class="bts-pet" src="'+url+'" alt="" draggable="false">':fallback;
+}
 function info(B, rec) {
   const E = B.engine; const sp = B.speciesFor(rec.species) || { name: rec.species, types: ['paper'] };
   let max = rec.hp; try { max = E.maxHp(rec); } catch (e) {}
@@ -82,15 +150,23 @@ function detailHtml(B, rec) {
   if (!rec) return '<p>Pick a pet to see its summary.</p>';
   const E = B.engine; const I = info(B, rec);
   let st = null; try { st = E.calcStats(rec); } catch (e) { st = null; }
-  let need = 0; try { need = E.xpNeed(I.lvl); } catch (e) {}
+  const data=B.training?.details(rec);
+  const need=data?data.next:E.xpNeed(I.lvl);
+  const lesson=data?.upcoming;
+  const growth=(data?.paths||[]).map(p=>esc(B.speciesFor(p.to)?.name || p.to)+(p.ready?' · ready':' · level '+p.lv)).join(' / ');
   const ab = (() => { try { return E.getAbility?.(rec.ability); } catch (e) { return null; } })();
+  const held = E.getItem?.(rec.item);
   const top = st ? Math.max(20, ...Object.values(st).map((v) => +v || 0)) * 1.15 : 1;
   const stats = st ? Object.entries(st).map(([k, v]) => `<span>${esc(STAT_NAMES[k] || k)}</span><i><b style="width:${Math.min(100, Math.round((v / top) * 100))}%"></b></i><span>${v}</span>`).join('') : '';
   const moves = (rec.moves || []).map((m) => { const mv = E.getMove?.(m.id || m) || { name: m.id, type: 'paper' }; return `<div style="--tc:${hex(typeLook(mv.type).c)}"><b>${esc(mv.name)}</b>${esc(typeLook(mv.type).label)} \u00b7 ${mv.power ? 'Pow ' + mv.power : 'Support'} \u00b7 PP ${m.pp ?? mv.pp}/${mv.pp}</div>`; }).join('');
   const up = rec.upbringing ? Object.entries(rec.upbringing).filter(([, v]) => v > 0).map(([k, v]) => `${esc(k)} ${Math.round(v)}`).join(' \u00b7 ') : '';
-  return `<h3><span>${esc(I.name)}${rec.shimmer ? ' \u2728' : ''}</span><small>Lv ${I.lvl} \u00b7 ${esc(I.sp.name)}</small></h3>
+  return `${silhouette(B,I.sp,rec.shimmer)}<h3><span>${esc(I.name)}${rec.shimmer ? ' \u2728' : ''}</span><small>Lv ${I.lvl} \u00b7 ${esc(I.sp.name)}</small></h3>
     <div class="chips">${I.types.map(typeChip).join('')}${statusChip(rec.status)}</div>
-    <div>XP ${Math.floor(rec.xp || 0)} / ${need || '?'} to next level${ab ? ` \u00b7 Ability <b>${esc(ab.name)}</b>: ${esc(ab.desc || '')}` : ''}</div>
+    <div>${need?(rec.xp>=need?'Stored XP · next award checks level':'XP '+Math.floor(rec.xp||0)+' / '+need+' to next level'):'At the level cap here'}${ab ? ` \u00b7 Ability <b>${esc(ab.name)}</b>: ${esc(ab.desc || '')}` : ''}</div>
+    ${held?'<div>Holding <b>'+esc(held.name)+'</b> · '+esc(held.desc)+'</div>':''}
+    ${rec.training?'<div>Training · '+esc(E.STYLES[rec.training]?.name||'All-round')+'</div>':''}
+    ${growth?'<div>Evolution · '+growth+'</div>':''}
+    ${lesson?'<div>Next lesson · '+esc(E.MOVES[lesson.id]?.name)+' · level '+lesson.lv+'</div>':''}
     <div class="bts-stats">${stats}</div><div class="bts-moves">${moves}</div>
     ${I.sp.entry ? `<p><i>${esc(I.sp.entry)}</i></p>` : ''}${up ? `<p>Upbringing: ${up}</p>` : ''}`;
 }
@@ -102,7 +178,8 @@ export function openPartyScreen(B) {
     const S = B.store; let sel = 0;
     const ui = shell('Your party', `${S.party.length} / ${PARTY_MAX} pets \u00b7 badges ${S.badges.length} \u00b7 almanac ${Object.keys(S.almanac.owned).length} befriended, ${Object.keys(S.almanac.seen).length} seen`);
     let nav = null;
-    const close = () => { nav?.stop(); ui.back.remove(); B.save(); resolve(); };
+    const close = () => { nav?.stop(); ui.back.remove(); B.panel=null; B.save(); resolve(); };
+    B.panel=close;
     const render = (focusSel = true) => {
       ui.body.innerHTML = '';
       const left = document.createElement('div'); left.className = 'bts-col party';
@@ -110,7 +187,13 @@ export function openPartyScreen(B) {
       const det = document.createElement('div'); det.className = 'bts-detail'; det.style.flex = '1';
       const acts = document.createElement('div'); acts.className = 'bts-actions';
       let first = null;
-      S.party.forEach((r, i) => { const b = btn(i === sel ? 'sel' : '', petBtnHtml(B, r), () => { sel = i; render(); }); b.dataset.i = i; b.addEventListener('mouseenter', () => { det.innerHTML = detailHtml(B, r); }); left.append(b); if (i === sel) first = b; });
+      S.party.forEach((r,i)=>{
+        const b=btn(i===sel?'sel':'',petBtnHtml(B,r),()=>{sel=i;render()});
+        b.dataset.i=i;b.setAttribute('aria-current',String(i===sel));
+        if(B.walker?.()===r)b.querySelector('.c')?.insertAdjacentHTML('beforeend','<span class="walk">Walking with you</span>');
+        else if(S.walkUid && S.walkUid===r.uid)b.querySelector('.c')?.insertAdjacentHTML('beforeend','<span class="walk">Pinned · resting</span>');
+        left.append(b);if(i===sel)first=b;
+      });
       if (!S.party.length) left.innerHTML = '<p>No pets yet.</p>';
       det.innerHTML = detailHtml(B, S.party[sel]);
       const r = S.party[sel];
@@ -118,6 +201,16 @@ export function openPartyScreen(B) {
         acts.append(btn('', '\u25b2 Move up', () => { if (sel > 0) { [S.party[sel - 1], S.party[sel]] = [S.party[sel], S.party[sel - 1]]; sel--; render(); } }, { disabled: sel === 0 }));
         acts.append(btn('', '\u25bc Move down', () => { if (sel < S.party.length - 1) { [S.party[sel + 1], S.party[sel]] = [S.party[sel], S.party[sel + 1]]; sel++; render(); } }, { disabled: sel >= S.party.length - 1 }));
         acts.append(btn('', 'Lead the party', () => { const [x] = S.party.splice(sel, 1); S.party.unshift(x); sel = 0; render(); }, { disabled: sel === 0 }));
+        if(B.walkWith && r.uid)acts.append(btn('',S.walkUid===r.uid?'Follow the lead':'Walk with me',()=>{
+          B.walkWith(S.walkUid===r.uid?null:r);render();
+        },{disabled:r.hp===0 && S.walkUid!==r.uid,title:'Walking together leaves the order for battle unchanged'}));
+        if(B.showWalker)acts.append(btn('',S.hideWalker?'Show follower':'Hide follower',()=>{B.showWalker(!!S.hideWalker);render()}));
+        const options=B.training?.details(r);
+        if(options && (options.rules.training || options.rules.recall || options.manual)) {
+          acts.append(btn('','Training &amp; evolution',()=>{
+            nav?.stop();nav=openTraining(B,ui,r,()=>render());
+          }));
+        }
       }
       acts.append(btn('', 'Close', close));
       right.append(det, acts); ui.body.append(left, right);
@@ -128,67 +221,177 @@ export function openPartyScreen(B) {
   });
 }
 
+// A player can consider the exact trade before committing. Looking at a move,
+// stat comparison or potential form never mutates a record or builds a pet.
+function openTraining(B,ui,rec,finish) {
+  const E=B.engine;
+  const pet=()=>rec.nickname || B.speciesFor(rec.species)?.name || 'Your pet';
+  let nav=null;
+  const back=()=>{nav?.stop();nav=null;finish()};
+  const name=id=>E.MOVES[id]?.name || id;
+  const change=patch=>statChange(E.calcStats(rec),E.calcStats({...rec,...patch}));
+  function display(title,hint,rows,returnTo=back) {
+    nav?.stop();
+    const wrap=document.createElement('section');wrap.className='bts-lesson';
+    wrap.innerHTML='<h3>'+esc(pet())+' · '+esc(title)+'</h3><p>'+esc(hint)+'</p><div class="rows"></div>';
+    const group=wrap.querySelector('.rows');
+    for (const row of rows) {
+      const [text,help,action,disabled]=row;
+      group.append(btn('',esc(text)+'<small>'+esc(help)+'</small>',action,{disabled}));
+    }
+    wrap.append(btn('back','Back',returnTo));
+    ui.body.replaceChildren(wrap);
+    ui.foot.innerHTML=hintHTML([['confirm','Choose'],['back','Back']]);
+    nav=runNav(ui.back,{id:'pet-growth',onBack:returnTo,start:wrap.querySelector('button:not([disabled])')});
+  }
+  const menu=(note='')=>{
+    const {rules,paths,manual,lessons}=B.training.details(rec);
+    const rows=[];
+    if (rules.training) rows.push(['Training style',E.STYLES[rec.training]?.name || 'All-round',styles]);
+    if (rules.recall) rows.push(['Review moves',lessons.length?lessons.length+' available':'No earlier lessons to revisit',review,!lessons.length]);
+    if (manual && paths.length) rows.push(['Evolution',paths.map(p=>B.speciesFor(p.to).name+' · Lv '+p.lv).join(' / '),forms,!paths.some(p=>p.ready)]);
+    display('Training & evolution',note || (rows.length?'These choices travel with this pet.':'No new lessons or forms here.'),rows);
+  };
+  const styles=()=>{
+    const rows=Object.entries(E.STYLES).map(([id,s])=>[
+      s.name+((rec.training||'balanced')===id?' · Current':''),s.help+' '+change({training:id}),
+      ()=>{if(B.chooseStyle(rec,id))menu(s.name+' selected. The party order stays the same.')},
+      (rec.training||'balanced')===id
+    ]);
+    display('Training style','Check how your stats will change. You can switch back whenever training is available.',rows,()=>menu());
+  };
+  const review=()=>{
+    const list=B.training.details(rec).lessons;
+    const rows=list.map(({id,lv})=>{
+      const mv=E.MOVES[id];
+      return [mv.name+' · Lv '+lv,typeLook(mv.type).label+' · '+(mv.power?'Power '+mv.power:'Support')+' · PP '+(rec.moveUses?.[id]??mv.pp)+'/'+mv.pp+' · '+(E.describeMove(id)||''),()=>swap(id)];
+    });
+    display('Review moves','Pick a lesson to see which move it would replace. Swapping does not refill PP.',rows,()=>menu());
+  };
+  const swap=id=>{
+    const learn=index=>{
+      if(B.recall(rec,id,index))menu(pet()+' learned '+name(id)+'.');
+    };
+    const rows=[];
+    if (rec.moves.length<4) rows.push(['Use empty slot','Keep all current moves.',()=>learn(rec.moves.length)]);
+    else for(const [i,row] of rec.moves.entries()) {
+      const old=row.id || row, mv=E.MOVES[old];
+      const gone=!E.learnset(rec.species,B.training.learnsets).some(m=>m.id===old && m.lv<=rec.lvl);
+      rows.push(['Replace '+name(old),gone?'Cannot relearn this move here.':(mv?E.describeMove(old):'Unknown move'),
+        ()=>display('Replace '+name(old)+'?',gone?'This pet cannot review the old move here.':'Remaining PP will be remembered.',[
+          ['Keep '+name(old),'Return to the current move list',()=>swap(id)],
+          ['Learn '+name(id),'Replace '+name(old),()=>learn(i)]
+        ],()=>swap(id))]);
+    }
+    display('Learn '+name(id),'Decide which slot to use.',rows,review);
+  };
+  const forms=()=>{
+    const rows=B.training.details(rec).paths.map(({to,ready,lv})=>{
+      const sp=B.speciesFor(to);
+      const view=sp.types.map(x=>typeLook(x).label).join(' / ')+' · '+sp.archetype+' · '+change({species:to});
+      return [sp.name+' · Lv '+lv,view,()=>display('Evolve into '+sp.name+'?',view,[
+        ['Wait for now','You can return to this choice later.',forms],
+        ['Evolve','Permanent. Keep current moves and learn the new form’s future lessons.',()=>{
+          if(B.chooseForm(rec,to))menu('Now a '+sp.name+'.');
+        }]
+      ],forms),!ready];
+    });
+    display('Available forms','Evolution keeps the moves you know. Check how the stats will change.',rows,()=>menu());
+  };
+  menu();
+  return {stop(){nav?.stop()}};
+}
+
 // ------------------------------------------------------------------ storage boxes
 export function openStorageScreen(B) {
   return new Promise((resolve) => {
     if (!hasDom()) return resolve();
-    const S = B.store; let box = 0, pick = null; // pick = {from:'party'|'box', i}
-    const ui = shell('Pet storage', 'Nothing is ever lost: move pets between your party and 8 boxes');
-    let nav = null, confirmRel = false;
-    const close = () => { nav?.stop(); ui.back.remove(); B.save(); resolve(); };
-    const recOf = (p) => (p ? (p.from === 'party' ? S.party[p.i] : S.boxes[box][p.i]) : null);
-    const msg = (t) => { const d = ui.body.querySelector('.bts-detail'); if (d) d.innerHTML = t; };
-    const act = (to) => {
-      // second click: move / swap between the two spots
-      const a = pick, b = to;
-      if (!a) { pick = to; confirmRel = false; render(to); return; }
-      if (a.from === b.from && a.i === b.i) { pick = null; render(to); return; }
-      const listA = a.from === 'party' ? S.party : S.boxes[box], listB = b.from === 'party' ? S.party : S.boxes[box];
-      const ra = listA[a.i], rb = listB[b.i];
-      if (!ra) { pick = to; render(to); return; }
-      if (a.from === 'party' && b.from === 'box' && !rb && S.party.length <= 1) { msg('Keep at least one pet in your party.'); return; }
-      if (rb) { listA[a.i] = rb; listB[b.i] = ra; }
-      else { listA.splice(a.i, 1); if (b.from === 'party') { if (S.party.length >= PARTY_MAX) { listA.splice(a.i, 0, ra); msg('Your party is full (6).'); return; } S.party.push(ra); } else { if (S.boxes[box].length >= BOX_SIZE) { listA.splice(a.i, 0, ra); msg('This box is full.'); return; } S.boxes[box].push(ra); } }
-      pick = null; B.save(); render(to);
+    const S=B.store;
+    const ui=shell('Pet storage','');
+    let box=0, pick=null, nav=null, confirm=false;
+    const close=()=>{nav?.stop();ui.back.remove();B.panel=null;B.save();resolve()};
+    B.panel=close;
+    const row=which=>which.from==='party'?S.party:S.boxes[which.box];
+    const record=which=>which&&row(which)?.[which.i];
+    const same=(a,b)=>a && b && a.from===b.from && a.i===b.i && a.box===b.box;
+    const name=rec=>rec.nickname || B.speciesFor(rec.species)?.name || rec.species;
+    const cancel=()=>{
+      if(confirm){confirm=false;render(pick);return}
+      if(pick){const prev=pick;pick=null;render(prev);return}
+      close();
     };
-    const render = (focus) => {
-      ui.body.innerHTML = '';
-      const left = document.createElement('div'); left.className = 'bts-col party';
-      const right = document.createElement('div'); right.className = 'bts-col main';
-      const tabs = document.createElement('div'); tabs.className = 'bts-tabs';
-      const grid = document.createElement('div'); grid.className = 'bts-grid';
-      const det = document.createElement('div'); det.className = 'bts-detail'; det.style.minHeight = '150px';
-      const acts = document.createElement('div'); acts.className = 'bts-actions';
-      let start = null;
-      const head = document.createElement('div'); head.style.cssText = 'font:900 13px var(--font);color:#8f97b8;text-transform:uppercase;letter-spacing:.8px'; head.textContent = `Party ${S.party.length}/${PARTY_MAX}`; left.append(head);
-      for (let i = 0; i < PARTY_MAX; i++) {
-        const r = S.party[i]; const me = { from: 'party', i };
-        const b = btn((pick?.from === 'party' && pick.i === i ? 'sel ' : '') + (r ? '' : 'empty'), r ? petBtnHtml(B, r) : '<small>Empty slot</small>', () => act(me), { disabled: !r && !pick });
-        b.addEventListener('mouseenter', () => { if (r) det.innerHTML = detailHtml(B, r); });
-        left.append(b); if (focus?.from === 'party' && focus.i === i) start = b;
+    function changeBox(index){
+      box=index;confirm=false;render({from:'tab',i:index});
+    }
+    function act(to){
+      confirm=false;
+      if(!pick){pick=to;render(to);return}
+      if(same(pick,to)){pick=null;render(to);return}
+      const moved=movePet(S,pick,to);
+      if(moved.error){ui.sub.textContent=moved.error;return}
+      pick=null;B.save();render({...to,i:moved.index});
+      if(moved.unpinned)ui.sub.textContent='Your walking pet is in storage. The first fit party member takes over.';
+    }
+    function render(focus){
+      nav?.stop();nav=null;
+      ui.body.replaceChildren();
+      const left=document.createElement('div');left.className='bts-col party';
+      const right=document.createElement('div');right.className='bts-col main';
+      const tabs=document.createElement('div');tabs.className='bts-tabs';
+      const grid=document.createElement('div');grid.className='bts-grid';
+      const det=document.createElement('div');det.className='bts-detail';det.style.minHeight='140px';
+      const acts=document.createElement('div');acts.className='bts-actions';
+      const held=record(pick);
+      ui.sub.setAttribute('aria-live','polite');
+      ui.sub.textContent=held?'Moving '+name(held)+' from '+(pick.from==='party'?'Party':S.boxNames[pick.box])+' · Pick a destination':'Pick a pet, then a destination. You can change boxes during a move.';
+      let start=null;
+      const preview=rec=>{
+        if(!rec)return;
+        det.innerHTML=detailHtml(B,rec);
+        det.scrollTop=0;
+      };
+      function slot(where,parent){
+        const rec=record(where),small=where.from==='box';
+        const selected=same(pick,where);
+        const label=(small?S.boxNames[box]:'Party')+' · '+(where.i+1)+' · '+(rec?name(rec)+' level '+rec.lvl:'Empty');
+        const entry=btn((selected?'sel ':'')+(rec?'':'empty'),rec?petBtnHtml(B,rec,small):'<small>'+(small?'＋':'Empty slot')+'</small>',()=>act(where),{disabled:!rec&&!pick});
+        entry.setAttribute('aria-label',label);
+        entry.setAttribute('aria-pressed',String(!!selected));
+        entry.dataset.slot=where.i;entry.dataset.group=where.from;
+        const look=()=>preview(rec||held);
+        entry.addEventListener('mouseenter',look);entry.addEventListener('focus',look);
+        parent.append(entry);
+        if(same(focus,where) && !entry.disabled)start=entry;
       }
-      for (let k = 0; k < BOXES; k++) { const t = btn(k === box ? 'on' : '', `${esc(S.boxNames[k])} <small>${S.boxes[k].length}</small>`, () => { box = k; if (pick?.from === 'box') pick = null; render(); }); tabs.append(t); }
-      for (let i = 0; i < BOX_SIZE; i++) {
-        const r = S.boxes[box][i]; const me = { from: 'box', i };
-        const b = btn((pick?.from === 'box' && pick.i === i ? 'sel ' : '') + (r ? '' : 'empty'), r ? petBtnHtml(B, r, true) : '', () => act(me), { disabled: !r && !pick });
-        b.addEventListener('mouseenter', () => { if (r) det.innerHTML = detailHtml(B, r); });
-        grid.append(b); if (focus?.from === 'box' && focus.i === i) start = b;
+      const head=document.createElement('strong');head.textContent='Party '+S.party.length+' / '+PARTY_MAX;left.append(head);
+      for(let i=0;i<PARTY_MAX;i++)slot({from:'party',i},left);
+      for(let k=0;k<BOXES;k++){
+        const t=btn(k===box?'on':'',esc(S.boxNames[k])+' <small>'+S.boxes[k].length+'</small>',()=>changeBox(k));
+        t.setAttribute('aria-pressed',String(k===box));
+        tabs.append(t);
+        if(focus?.from==='tab'&&focus.i===k)start=t;
       }
-      const pr = recOf(pick);
-      det.innerHTML = pr ? detailHtml(B, pr) + '<p><b>Now pick where it goes</b> (another pet swaps places, an empty slot moves it).</p>' : 'Pick a pet, then pick where it should go. Party pets heal at healing stations; boxed pets rest.';
-      if (pr) {
-        acts.append(btn('', confirmRel ? `Really release ${esc(pr.nickname || B.speciesFor(pr.species)?.name || 'it')}? It goes back to the wild` : 'Release...', () => {
-          if (!confirmRel) { confirmRel = true; render(pick); return; }
-          if (pick.from === 'party' && S.party.length <= 1) { msg('Keep at least one pet in your party.'); return; }
-          (pick.from === 'party' ? S.party : S.boxes[box]).splice(pick.i, 1); pick = null; confirmRel = false; B.save(); render();
+      for(let i=0;i<BOX_SIZE;i++)slot({from:'box',i,box},grid);
+      preview(held||S.party[0]);
+      if(held && confirm){
+        ui.sub.textContent='Release '+name(held)+'? This removes this pet permanently.';
+        start=btn('','Keep '+esc(name(held)),cancel);
+        acts.append(start,btn('release','Release '+esc(name(held)),()=>{
+          // A stale confirmation may never release a different record.
+          if(record(pick)!==held || pick.from==='party' && S.party.length<=1)return;
+          row(pick).splice(pick.i,1);pick=null;confirm=false;B.save();render();
         }));
-        acts.append(btn('', 'Cancel move', () => { pick = null; confirmRel = false; render(); }));
+      }else{
+        if(held){
+          const last=pick.from==='party'&&S.party.length<=1;
+          acts.append(btn('','Cancel move',cancel),btn('release',last?'Keep one pet in Party':'Release…',()=>{confirm=true;render(pick)},{disabled:last}));
+        }
+        acts.append(btn('','Close',close));
       }
-      acts.append(btn('', 'Close', close));
-      right.append(tabs, grid, det, acts); ui.body.append(left, right);
-      ui.foot.innerHTML = hintHTML([['confirm', 'Pick / place'], ['tabPrev', 'Box'], ['tabNext', ''], ['back', pick ? 'Cancel' : 'Close']]);
-      nav?.stop(); nav = runNav(ui.back, { id: 'battle-storage', onBack: () => { if (pick) { pick = null; confirmRel = false; render(); } else close(); }, onTab: (d) => { box = (box + d + BOXES) % BOXES; if (pick?.from === 'box') pick = null; render(); }, start: start || undefined });
-    };
+      right.append(tabs,grid,det,acts);ui.body.append(left,right);
+      ui.foot.innerHTML=hintHTML([['confirm',confirm?'Choose':'Pick / place'],['tabPrev','Box'],['tabNext',''],['back',pick?'Cancel':'Close']]);
+      nav=runNav(ui.back,{id:'battle-storage',onBack:cancel,onTab:d=>changeBox((box+d+BOXES)%BOXES),start:start||undefined});
+    }
     render();
   });
 }
@@ -198,10 +401,16 @@ export function openStarterPicker(B, sps, level = 5, o = {}) {
   return new Promise((resolve) => {
     if (!hasDom()) return resolve(sps[0] || null);
     const E = B.engine;
-    const ui = shell(o.title || 'Choose your first pet', `Choose the same pet twice to confirm. It joins you at level ${level}.`);
+    const ui = shell(o.title || 'Choose your first pet', 'Choose a pet twice to confirm. Take a look at its starting moves.');
     let nav = null, chosen = null; const cards = [];
-    const done = (v) => { nav?.stop(); ui.back.remove(); resolve(v); };
+    const done = (v) => { nav?.stop(); ui.back.remove(); B.panel=null; resolve(v); };
+    B.panel=()=>done(null);
     const STATS = ['hp', 'mgt', 'grd', 'flr', 'wil', 'zip'];
+    const starters=sps.map(sp=>{
+      const lvl=B.training?.level(sp.id,level)??level;
+      return {lvl,stats:E.calcStats({species:sp.id,lvl})};
+    });
+    const maxima=Object.fromEntries(STATS.map(k=>[k,Math.max(1,...starters.map(s=>s.stats[k]))]));
     const pick = (i) => {
       const sp = sps[i]; if (!sp) return false;
       if (chosen === sp) { done(sp); return true; }
@@ -212,11 +421,12 @@ export function openStarterPicker(B, sps, level = 5, o = {}) {
     const wrap = document.createElement('div'); wrap.className = 'bts-starters';
     sps.forEach((sp, i) => {
       const ty = (sp.types || []).map((t) => String(t).toLowerCase()); const L = typeLook(ty[0]);
-      const base = sp.base || {};
-      const bars = STATS.map((k) => `<div class="st"><span>${esc(E.STAT_NAMES?.[k] || k)}</span><i><b style="width:${Math.min(100, Math.round(((base[k] || 0) / 120) * 100))}%;background:${hex(L.c)}"></b></i><em>${base[k] ?? '?'}</em></div>`).join('');
+      const {lvl:actual,stats:base}=starters[i];
+      const bars = STATS.map((k) => `<div class="st"><span>${esc(STAT_NAMES[k] || k)}</span><i><b style="width:${Math.min(100, Math.round(((base[k] || 0) / maxima[k]) * 100))}%;background:${hex(L.c)}"></b></i><em>${base[k] ?? '?'}</em></div>`).join('');
       let moves = []; try { moves = (o.offers?.get(sp.id) || B.starterMoves?.(sp.id, level) || []).map((id) => E.MOVES?.[id]).filter(Boolean); } catch (e) {}
       const mv = moves.map((m) => `<span class="mv" style="border-color:${hex(typeLook(m.type).c)}">${esc(typeLook(m.type).glyph)} ${esc(m.name)}</span>`).join('');
-      const b = btn('', `<span class="orb" style="background:linear-gradient(160deg, ${hex(L.c)}, ${hex(L.dark)})">${esc(L.glyph)}</span><span>${esc(sp.name)}</span><span class="chips">${ty.map(typeChip).join(' ')}</span><p>${esc(sp.entry || L.label + ' type')}</p><div class="stats">${bars}</div><div class="mvs">${mv}</div><p class="cta"></p>`, () => pick(i));
+      const b = btn('', `<span class="orb" style="background:linear-gradient(160deg, ${hex(L.c)}, ${hex(L.dark)})">${silhouette(B,sp,false,esc(L.glyph))}</span><span>${esc(sp.name)}</span><span class="chips">${ty.map(typeChip).join(' ')}</span><p><b>${esc(sp.archetype)}.</b> ${esc(sp.entry || L.label + ' type')}</p><div class="stats">${bars}</div><div class="mvs">${mv}</div><p class="cta"></p>`, () => pick(i));
+      b.querySelector('.orb+span').append(' · Lv '+actual);
       wrap.append(b); cards.push({ b, cta: b.querySelector('.cta') });
     });
     ui.body.append(wrap);

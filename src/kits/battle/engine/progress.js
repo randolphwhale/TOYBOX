@@ -6,10 +6,11 @@ import { learnset, calcStats } from './pets.js';
 import { hashSeed } from './rng.js';
 
 export const LEVEL_CAP = 50;
-export const xpNeed = (L) => Math.round(0.9 * L * L + 8 * L + 12);
+export const xpNeed = (L, curve = 1) => Math.max(1,Math.round(Math.round(0.9 * L * L + 8 * L + 12) * curve));
 export function xpYield(foe, o = {}) {
   const sp = SPECIES[foe.species]; if (!sp) return 0;
-  return Math.max(1, Math.round((sp.yield * (foe.lvl || 1)) / 5 * (o.trainer ? 1.5 : 1) * (o.weights ? 1.5 : 1)));
+  const rate = o.rate ?? (o.trainer ? 1.5 : 1);
+  return rate > 0 ? Math.max(1, Math.round((sp.yield * (foe.lvl || 1)) / 5 * rate * (o.weights ? 1.5 : 1))) : 0;
 }
 // mutates rec; returns what happened so the UI can show level-ups, learn prompts and the evolution cutscene
 export function gainXp(rec, amount, o = {}) {
@@ -18,15 +19,17 @@ export function gainXp(rec, amount, o = {}) {
   if (rec.lvl >= cap) return res;
   const before = calcStats(rec);
   rec.xp = (rec.xp || 0) + Math.max(0, Math.round(amount));
-  while (rec.lvl < cap && rec.xp >= xpNeed(rec.lvl)) {
-    rec.xp -= xpNeed(rec.lvl); rec.lvl++; res.levels.push(rec.lvl);
-    for (const e of learnset(rec.species,o.learnsets)) if (e.lv === rec.lvl && !rec.moves.some((m) => m.id === e.id)) {
+  while (rec.lvl < cap && rec.xp >= xpNeed(rec.lvl,o.curve)) {
+    rec.xp -= xpNeed(rec.lvl,o.curve); rec.lvl++; res.levels.push(rec.lvl);
+    for (const e of learnset(rec.species,o.learnsets)) if (e.lv === rec.lvl && !rec.moves.some((m) => (m.id || m) === e.id)) {
       res.learned.push({ lv: e.lv, id: e.id });
-      if (rec.moves.length < 4) rec.moves.push({ id: e.id, pp: MOVES[e.id].pp });
+      if (rec.moves.length < 4) exchangeMove(rec, e.id, rec.moves.length);
     }
   }
-  if (rec.lvl >= cap) rec.xp = 0;
-  if (res.levels.length && rec.hp != null) { const after = calcStats(rec); rec.hp = Math.min(after.hp, rec.hp + (after.hp - before.hp)); }
+  // A temporary area's cap can be lower than the next door's. Preserve
+  // the remainder for that visit. Level 50 is the catalogue ceiling.
+  if (rec.lvl >= LEVEL_CAP) rec.xp = 0;
+  if (res.levels.length && rec.hp > 0) { const after = calcStats(rec); rec.hp = Math.min(after.hp, rec.hp + (after.hp - before.hp)); }
   res.evolveTo = evolveTarget(rec,o.evolutions);
   return res;
 }
@@ -36,13 +39,19 @@ export function leaning(rec) {
   if (fiery === gentle) return hashSeed(rec.uid || rec.species) % 2 ? 'fiery' : 'gentle';
   return fiery > gentle ? 'fiery' : 'gentle';
 }
-export function evolveTarget(rec,overrides) {
-  const sp = SPECIES[rec.species]; if (!sp || !sp.evolves.length || rec.noEvolve) return null;
+export function evolutionPaths(rec,overrides) {
+  const sp = SPECIES[rec.species]; if (!sp || !sp.evolves.length || rec.noEvolve) return [];
   const custom=overrides?.[sp.id];
-  const opts = sp.evolves.filter((e) => {
+  return sp.evolves.flatMap((e) => {
     const lv=custom?.[e.to];
-    return lv!==false&&rec.lvl>=(Number.isInteger(lv)&&lv>=1&&lv<=50?lv:e.lv);
-  }); if (!opts.length) return null;
+    if (lv === false) return [];
+    const need=Number.isInteger(lv)&&lv>=1&&lv<=LEVEL_CAP ? lv : e.lv;
+    return [{...e, lv:need, ready:rec.lvl>=need}];
+  });
+}
+export function evolveTarget(rec,overrides) {
+  const opts=evolutionPaths(rec,overrides).filter(e=>e.ready);
+  if (!opts.length) return null;
   if (opts.length === 1 || !opts[0].branch) return opts[0].to;
   const br = rec.branch || leaning(rec);
   return (opts.find((e) => e.branch === br) || opts[0]).to;
@@ -54,8 +63,24 @@ export function evolve(rec, to) {
   if (t.line[0] === 'F') rec.branch = 'fiery'; else if (t.line[0] === 'G') rec.branch = 'gentle';
   if (!t.abilities.includes(rec.ability)) { const sp0 = SPECIES[t.from]; const i = sp0 ? Math.max(0, sp0.abilities.indexOf(rec.ability)) : 0; rec.ability = t.abilities[i] || t.abilities[0]; }
   const after = calcStats(rec);
-  if (rec.hp != null) rec.hp = Math.min(after.hp, rec.hp + (after.hp - before.hp));
+  if (rec.hp > 0) rec.hp = Math.max(1,Math.min(after.hp, rec.hp + (after.hp - before.hp)));
   return rec;
+}
+
+// Losing PP and then swapping a move out and back in must not refill it.
+// The party healer clears this ledger together with restoring equipped moves.
+export function exchangeMove(rec,id,slot) {
+  if (!Object.hasOwn(MOVES,id) || rec.moves.some(m=>(m.id||m)===id)) return false;
+  if (!Number.isInteger(slot) || slot<0 || slot>=4 || slot>rec.moves.length) return false;
+  const old=rec.moves[slot];
+  if (old && Object.hasOwn(MOVES,old.id) && Number.isFinite(old.pp) && old.pp<MOVES[old.id].pp) {
+    (rec.moveUses ||= {})[old.id]=Math.max(0,old.pp);
+  }
+  const max=MOVES[id].pp;
+  const pp=Number.isFinite(rec.moveUses?.[id]) ? Math.min(max,Math.max(0,rec.moveUses[id])) : max;
+  if (rec.moveUses) delete rec.moveUses[id];
+  rec.moves[slot]={id,pp};
+  return true;
 }
 // hearts added by one Befriend action (section 11); 3.0 hearts befriends the pet
 export function befriendGain(o = {}) {

@@ -26,9 +26,9 @@ export function createStage(ctx) {
   const kit = ctx.kit;
   const S = {
     open: false, speed: 1, center: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), right: new THREE.Vector3(1, 0, 0), groundY: 0,
-    root: null, pets: [null, null], petT: 0, tweens: [], waits: [], hidden: [], frozen: [], camMode: 'wide', camSide: 0, camT: 0,
+    root: null, previews: [], pets: [null, null], petT: 0, tweens: [], waits: [], hidden: [], frozen: [], camMode: 'wide', camSide: 0, camT: 0,
     cam: { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 45, cut: true }, tgt: { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 45 },
-    shake: 0, floating: false, padMat: null, padBase: 0, padTint: null, padTintK: 0, foeActor: null, heroBase: null, foeBase: null, time: 0,
+    shake: 0, floating: false, padMat: null, padBase: 0, padTint: null, padTintK: 0, foeActor: null, poses: [], cameraBase: null, cutsceneBase: false, time: 0,
   };
   const scene = () => ctx.scene || ctx.root || null;
   const threeCam = () => ctx.camera?.camera || ctx.worldRef?.deps?.camera || null;
@@ -36,12 +36,38 @@ export function createStage(ctx) {
   const sfx = (n, o) => { try { ctx.audio?.play(n, { volume: 0.8, ...(o || {}) }); } catch (e) {} };
 
   // ------------------------------------------------------------------ tweens / waits (render-frame clock)
-  S.tween = (dur, fn) => new Promise((res) => { const d = Math.max(0.001, dur); if (S.speed >= 8) { try { fn(1); } catch (e) {} return res(); } S.tweens.push({ t: 0, d, fn, res }); });
-  S.wait = (s) => new Promise((res) => { if (!(s > 0) || S.speed >= 8) return res(); S.waits.push({ left: s, res }); });
+  S.tween = (dur, fn) => new Promise((res) => { if (!S.open) return res(); const d = Math.max(0.001, dur); if (S.speed >= 8) { try { fn(1); } catch (e) {} return res(); } S.tweens.push({ t: 0, d, fn, res }); });
+  S.wait = (s) => new Promise((res) => { if (!S.open || !(s > 0) || S.speed >= 8) return res(); S.waits.push({ left: s, res }); });
   S.slot = (side, out = new THREE.Vector3()) => out.copy(S.center).addScaledVector(S.dir, side === 0 ? -SLOT_DIST : SLOT_DIST);
   S.petTop = (side, out = new THREE.Vector3()) => { const p = S.pets[side]; S.slot(side, out); out.y += (p?.h || 1) * 0.6; return out; };
 
   // ------------------------------------------------------------------ open / close
+  // A ground ray alone cannot see a sign, starter stand or a decorative
+  // railing. A floating pad above nearby scenery keeps both opponents in
+  // view without moving a collider or taking apart a batch of static art.
+  const performer=e=>e.isActor || e.isEnemy || e.isPal || e.isNPC || e.isTrainer || e.npc ||
+    /^bt_(trainer|leader)$/.test(e.part?.type || '');
+  function stageFloor(arena) {
+    let top=S.groundY;
+    for(const e of ctx.entities||[]){
+      if(!e?.pos || !e.object3D || e===arena || e.alive===false || e.inactive || performer(e))continue;
+      const type=e.part?.type;
+      if(!type || type==='start' || type==='bt_zone' || type==='bt_arena' || e.def?.category==='logic')continue;
+      const size=e.def?.size;
+      if(!Array.isArray(size))continue;
+      const h=size[1]*(e.scale?.y||1);
+      if(!(h>0) || !Number.isFinite(h) || e.pos.y>S.groundY+7 || e.pos.y+h<=S.groundY+.16)continue;
+      const dx=e.pos.x-S.center.x,dz=e.pos.z-S.center.z;
+      // Use the oriented footprint, so a long fence beside the arena
+      // cannot raise it merely because the fence is long.
+      const sin=Math.sin(e.yaw||0),cos=Math.cos(e.yaw||0);
+      const x=Math.max(0,Math.abs(dx*cos-dz*sin)-.5*size[0]*(e.scale?.x||1));
+      const z=Math.max(0,Math.abs(dx*sin+dz*cos)-.5*size[2]*(e.scale?.z||1));
+      if(!(x*x+z*z<6.2*6.2))continue;
+      top=Math.max(top,e.pos.y+h+.24);
+    }
+    if(top>S.groundY){S.groundY=top;S.floating=true}
+  }
   S.openArena = (o = {}) => {
     S.close(true);
     S.open = true; S.speed = o.speed || 1; S.time = 0;
@@ -58,27 +84,50 @@ export function createStage(ctx) {
     const water = (() => { try { return !!ctx.world?.collision?.waterAt?.(S.center, 0.3); } catch (e) { return false; } })();
     if (ok && hs.length && Math.max(...hs) - Math.min(...hs) < 0.9 && !water) { hs.sort((a, b) => a - b); S.groundY = hs[4]; S.floating = false; }
     else { S.groundY = S.center.y + (water ? 1.2 : 0.6); S.floating = true; }
+    stageFloor(o.arena);
     S.center.y = S.groundY;
     buildPad(o.surface || 'grass', o.arena);
-    // hero and trainer stand behind their pets
-    const p = ctx.player;
-    if (p?.pos) {
-      S.heroBase = { pos: p.pos.clone(), yaw: p.yaw };
-      _v.copy(S.center).addScaledVector(S.dir, -SLOT_DIST - 3.4).addScaledVector(S.right, -2.2); _v.y = S.groundY + 0.05;
-      try { const yaw = Math.atan2(S.dir.x, S.dir.z); if (typeof p.teleport === 'function') { p.teleport(_v.clone(), yaw); try { ctx.camera?.snapBehind?.(); } catch (e) {} } else { p.pos.copy(_v); p.body?.vel?.set?.(0, 0, 0); p.yaw = yaw; } p.model?.snap?.(p); } catch (e) {}
+    // Pose the visible performers only. The player's physical position may
+    // belong to a moving support, a wall or a distant level checkpoint.
+    // No entry or exit teleport can safely reconstruct that contact.
+    ctx.firstPerson?.leave?.();
+    const p=ctx.player;
+    S.foeActor=o.foeActor || null;
+    function pose(actor,along,side,yaw) {
+      const obj=actor?.object3D || actor?.model?.root;
+      if (!obj?.position || !obj.quaternion || obj.position===actor.pos) return;
+      const root=obj.position.clone(), quat=obj.quaternion.clone();
+      const shadow=actor.model?.shadow;
+      const shown=shadow?.visible;
+      const at=S.center.clone().addScaledVector(S.dir,along).addScaledVector(S.right,side);
+      at.y=S.groundY+.05;
+      S.poses.push({obj,at,root,quat,shadow,shown});
+      if (shadow) shadow.visible=false;
+      obj.position.copy(at);
+      obj.rotation.set(0,yaw,0);
     }
-    S.foeActor = o.foeActor || null;
-    if (S.foeActor?.pos) {
-      const f = S.foeActor; S.foeBase = { pos: f.pos.clone(), yaw: f.yaw };
-      _v.copy(S.center).addScaledVector(S.dir, SLOT_DIST + 2.3).addScaledVector(S.right, -1.3); _v.y = S.groundY + 0.05;
-      try { f.pos.copy(_v); f.yaw = Math.atan2(-S.dir.x, -S.dir.z); if (f.object3D) { f.object3D.position.copy(_v); f.object3D.rotation.y = f.yaw; } f.timeScale = 0; } catch (e) {}
+    pose(p,-SLOT_DIST-1.9,0,Math.atan2(S.dir.x,S.dir.z));
+    pose(S.foeActor,SLOT_DIST+2.3,-1.3,Math.atan2(-S.dir.x,-S.dir.z));
+    S.cutsceneBase=ctx.cutscene;
+    const camera=threeCam();
+    if (camera?.position && camera.quaternion) {
+      S.cameraBase={camera,pos:camera.position.clone(),q:camera.quaternion.clone(),up:camera.up.clone(),
+        fov:camera.fov,view:camera.view ? {...camera.view} : null};
+      camera.up.copy(UP);
     }
     // freeze + hide nearby actors (enemies / roamers / NPCs that would stand in the shot)
+    // Roamers, displays and starter previews are scene drawings. They
+    // don't have their own actor record, but would look like extra foes.
+    for (const m of scene()?.children || []) {
+      if(m.visible && m.userData?.pet && m.position.distanceToSquared(S.center)<196){
+        S.previews.push(m);m.visible=false;
+      }
+    }
     for (const e of ctx.entities || ctx.world?.entities || []) {
       if (!e || e === p || e === S.foeActor || e.alive === false || !e.object3D) continue;
-      if (!(e.isActor || e.isEnemy || e.isPal || e.isNPC || e.isTrainer || e.npc || /^bt_(trainer|leader)$/.test(e.part?.type || ''))) continue;
+      if (!performer(e)) continue;
       if (e.isPal || (e.pos && e.pos.distanceToSquared(S.center) < 11 * 11)) { if (e.object3D.visible) { S.hidden.push(e); e.object3D.visible = false; } }
-      if (e.timeScale !== 0) { S.frozen.push([e, e.timeScale]); e.timeScale = 0; }
+      if (!ctx.worldRef?._battleFrame && e.timeScale !== 0) { S.frozen.push([e, e.timeScale]); e.timeScale = 0; }
     }
     ctx.cutscene = true; S.camT = 0;
     const cam = threeCam(); if (cam) { S.cam.pos.copy(cam.position); cam.getWorldDirection(_v); S.cam.look.copy(cam.position).addScaledVector(_v, 8); S.cam.fov = cam.fov || 50; }
@@ -125,16 +174,29 @@ export function createStage(ctx) {
     for (let i = 0; i < 2; i++) S.removePet(i, 'gone');
     if (S.root) { S.root.parent?.remove(S.root); S.root.traverse((o) => { if (o.isMesh) { o.geometry?.dispose?.(); } }); S.root = null; }
     try { S.padMat?.dispose?.(); } catch (e) {} S.padMat = null;
+    for (const m of S.previews) if(m.parent)m.visible=true;
+    S.previews.length=0;
     for (const e of S.hidden) { try { if (e.object3D && e.alive !== false && !e.inactive) e.object3D.visible = true; } catch (er) {} } S.hidden.length = 0;
     for (const [e, ts] of S.frozen) { if (ts === undefined) delete e.timeScale; else e.timeScale = ts; } S.frozen.length = 0;
-    const f = S.foeActor; if (f && S.foeBase && f.alive !== false) { try { f.timeScale = 1; } catch (e) {} } S.foeActor = null; S.foeBase = null;
-    const p = ctx.player; if (p) p.cutsceneSafe = false;
-    if (S.open) ctx.cutscene = false;
+    for(const {obj,root,quat,shadow,shown} of S.poses){
+      obj.position.copy(root); obj.quaternion.copy(quat);
+      if(shadow)shadow.visible=shown;
+    }
+    S.poses.length=0; S.foeActor=null;
+    if(S.cameraBase){
+      const {camera,pos,q,up,fov,view}=S.cameraBase;
+      if (S.cameraBase.shift != null) camera.view=view;
+      camera.position.copy(pos);camera.quaternion.copy(q);camera.up.copy(up);
+      camera.fov=fov;camera.updateProjectionMatrix?.();camera.updateMatrixWorld?.();
+      S.cameraBase=null;
+    }
+    if (S.open && !ctx.director?.active) ctx.cutscene=S.cutsceneBase;
     S.open = false; void silent;
   };
 
   // ------------------------------------------------------------------ pets
   S.setPet = (side, species, rec, o = {}) => {
+    if (!S.open) return Promise.resolve();
     S.removePet(side, 'gone');
     let m = null; try { m = buildPet(kit, species, { shimmer: !!rec?.shimmer }); } catch (e) { console.error('[battle] pet model', e); }
     if (!m) { m = new THREE.Group(); m.userData.pet = { height: 1, radius: 0.5, rig: { bob: m, legs: [], arms: [], wings: [], flick: [], spin: [] } }; }
@@ -337,8 +399,15 @@ export function createStage(ctx) {
       case 'field': { t.pos.copy(c).addScaledVector(D, -7).addScaledVector(Rt, 5).setY(S.groundY + 8.5); t.look.copy(c).setY(S.groundY); t.fov = 52; break; }
       case 'outro': { t.pos.copy(c).addScaledVector(D, -9).addScaledVector(Rt, 2).setY(S.groundY + 3.2); t.look.copy(c).setY(S.groundY + 1); t.fov = 50; break; }
       case 'wide': default: {
-        // over the hero pet's right shoulder, both pets and plates clear, slow drift
-        S.slot(0, _v); t.pos.copy(_v).addScaledVector(D, -5.8).addScaledVector(Rt, 3.4 + drift).setY(S.groundY + 3.4); t.look.copy(c).addScaledVector(D, 0.4).setY(S.groundY + 0.2); t.fov = 46; break;
+        // The near pet sits beneath the foe's card, the far pet above
+        // ours. Leave a clear lane for a tackle to travel between them.
+        const narrow=Math.max(0,Math.min(1,((S.cameraBase?.shift||0)*2-.42)/.14));
+        // Measure the crown, crest or wings as well as the body. Pull
+        // back for large forms only, so a tiny starter still fills the shot.
+        const height=Math.max(S.pets[0]?.h||0,S.pets[1]?.h||0);
+        const tall=Math.min(1.35,Math.max(0,(height-1.75)/1.82));
+        t.pos.copy(c).addScaledVector(D,-6.6-3.9*narrow-4.8*tall).addScaledVector(Rt,-6.4+drift).setY(S.groundY+3.5+1.2*narrow+1.7*tall);
+        t.look.copy(c).setY(S.groundY+.72+.05*narrow+.61*tall); t.fov=46;break;
       }
     }
     void dt;
@@ -353,11 +422,29 @@ export function createStage(ctx) {
   }
 
   // ------------------------------------------------------------------ per frame
-  S.frame = (dt) => {
+  function frameAboveDecisions(cam,panelFraction) {
+    const b=S.cameraBase;
+    if (!b || !cam.setViewOffset || !(panelFraction>0)) return;
+    const shift=panelFraction/2;
+    if (b.shift===shift && b.aspect===cam.aspect)return;
+    // Shift the projection centre, preserving lens angle and the player's
+    // existing subview. Resizing keeps the new aspect when we leave.
+    const v=b.view;
+    if(v?.enabled){
+      cam.setViewOffset(v.fullWidth,v.fullHeight,v.offsetX,v.offsetY+v.height*shift,v.width,v.height);
+    }else cam.setViewOffset(cam.aspect,1,0,shift,cam.aspect,1);
+    b.shift=shift;b.aspect=cam.aspect;
+  }
+  S.frame = (dt,panelFraction=0) => {
     if (!S.open) return;
     const sdt = Math.min(0.2, dt) * S.speed; S.time += sdt; S.camT += sdt; S.petT += sdt;
     for (let i = S.tweens.length - 1; i >= 0; i--) { const t = S.tweens[i]; t.t += sdt; const k = Math.min(1, t.t / t.d); try { t.fn(k); } catch (e) { console.error('[battle tween]', e); } if (k >= 1) { S.tweens.splice(i, 1); t.res(); } }
     for (let i = S.waits.length - 1; i >= 0; i--) { const w = S.waits[i]; w.left -= sdt; if (w.left <= 0) { S.waits.splice(i, 1); w.res(); } }
+    for(const {obj,at} of S.poses) {
+      const phase=S.time*2.5+at.x;
+      obj.position.y=at.y+.016*Math.sin(phase);
+      obj.rotation.z=.012*Math.sin(phase*.8);
+    }
     for (const pet of S.pets) {
       if (!pet) continue;
       S.slot(pet.side, _v); pet.m.position.copy(_v).add(pet.off);
@@ -372,6 +459,7 @@ export function createStage(ctx) {
     if (S.padMat) { const target = S.padTint != null ? mix(S.padBase, S.padTint, S.padTintK) : S.padBase; S.padMat.color.lerp(_cTmp.setHex(target), 1 - Math.exp(-3 * sdt)); }
     // camera
     const cam = threeCam(); if (!cam) return;
+    frameAboveDecisions(cam,panelFraction);
     shotPose(sdt); unblock(S.tgt.pos, S.tgt.look);
     if (S.cam.cut) { S.cam.pos.copy(S.tgt.pos); S.cam.look.copy(S.tgt.look); S.cam.fov = S.tgt.fov; S.cam.cut = false; }
     else { const r = S.camMode === 'attacker' ? 7 : S.camMode === 'intro' ? 3 : 4.5; S.cam.pos.x = smooth(S.cam.pos.x, S.tgt.pos.x, r, sdt); S.cam.pos.y = smooth(S.cam.pos.y, S.tgt.pos.y, r, sdt); S.cam.pos.z = smooth(S.cam.pos.z, S.tgt.pos.z, r, sdt); S.cam.look.lerp(S.tgt.look, 1 - Math.exp(-r * 1.3 * sdt)); S.cam.fov = smooth(S.cam.fov, S.tgt.fov, r, sdt); }

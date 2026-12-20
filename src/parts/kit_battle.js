@@ -143,7 +143,7 @@ function starterMesh(part, kit) {
   const cols = [str(part, 'col1', 'bloom'), str(part, 'col2', 'ember'), str(part, 'col3', 'brine')];
   PED_X.forEach((x, i) => {
     const p = kit.cyl(0.55, 0.65, 0.75, 0xfaf6ee, 20); p.position.set(x, 0.25, 0); g.add(p);
-    const ring = kit.torus(0.56, 0.05, kit.glow(TYPE_COL[cols[i]] || 0xffffff)); ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.98, 0); g.add(ring);
+    const ring = kit.torus(0.56, 0.05, kit.glow(TYPE_COL[cols[i]] || 0xffffff)); ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.98, 0); ring.name = 'starter-ring' + i; g.add(ring);
     const orb = kit.sphere(0.22, kit.glow(TYPE_COL[cols[i]] || 0xffffff, { opacity: 0.55 })); orb.position.set(x, 1.05, 0); orb.name = 'orb' + i; orb.castShadow = false; g.add(orb);
   });
   const board = kit.roundedBox(2.4, 0.5, 0.08, 0.06, 0x2a3252); board.position.set(0, 0.3, 1.2); board.rotation.x = -0.5; g.add(board);
@@ -198,7 +198,7 @@ class Healer extends Mech {
     const k = B(ctx);
     if (!this._tried && k) {
       this._tried = true;
-      this.off = k.interactable(this, { range: 2.8, onUse: () => this.use() });
+      this.off = k.interactable(this, { range: 2.8, prompt:'Rest pets', onUse: () => this.use() });
     }
     if (this.heart) { this.heart.rotation.y += dt * 1.2; this.heart.position.y = 1.95 + Math.sin(this.t * 2) * 0.06; }
     if (this.water) this.water.scale.setScalar(1 + Math.sin(this.t * 3) * 0.01);
@@ -218,11 +218,23 @@ class Healer extends Mech {
 }
 class Storage extends Mech {
   constructor(part, ctx) { super(part, ctx); this.off = null; this._tried = false; this.lamp = this.object3D.getObjectByName('lamp'); }
-  step(dt, ctx) { const k = B(ctx); if (!this._tried && k) { this._tried = true; this.off = k.interactable(this, { range: 2.4, onUse: () => { this.sfx('switch', { pitch: 1.3 }); k.openStorage(); } }); } if (this.lamp) this.lamp.visible = Math.sin(this.t * 3) > -0.6; }
+  step(dt, ctx) { const k = B(ctx); if (!this._tried && k) { this._tried = true; this.off = k.interactable(this, { range: 2.4, prompt:'Pet storage', onUse: () => { this.sfx('switch', { pitch: 1.3 }); k.openStorage(); } }); } if (this.lamp) this.lamp.visible = Math.sin(this.t * 3) > -0.6; }
   dispose() { try { this.off?.(); } catch (e) {} super.dispose?.(); }
 }
 class Starter extends Mech {
   constructor(part, ctx) { super(part, ctx); this.off = null; this._tried = false; this.pets = null; this.orbs = [0, 1, 2].map((i) => this.object3D.getObjectByName('orb' + i)); }
+  dim() {
+    // The whole display closes on a confirmed pick, including other
+    // pedestals in this area and a display loaded by a returning player.
+    if (this.closed) return;
+    this.closed = true;
+    this.pets?.dispose(); this.pets = null;
+    for (const [i, orb] of this.orbs.entries()) {
+      if (orb) orb.visible = false;
+      const ring = this.object3D.getObjectByName('starter-ring' + i);
+      if (ring) ring.visible = false;
+    }
+  }
   ids() { return [str(this.part, 'pet1', 'Tumblet'), str(this.part, 'pet2', 'Heximp'), str(this.part, 'pet3', 'Deckcrab')]; }
   step(dt, ctx) {
     const k = B(ctx);
@@ -233,11 +245,12 @@ class Starter extends Mech {
       this.off = k.interactable(this, { range: 3.6, prompt: 'Choose a pet', onUse: () => this.use(), can: () => !k.store.starter && !this.picking });
       if (!k.store.starter) {
         try {
-          this.pets = k.pedestalPets(this, ids, (i) => this.world(PED_X[i], 0.63, 0));
+          this.pets = k.pedestalPets(this, ids, (i) => this.world(PED_X[i], 1.03, 0));
           if (this.pets) for (const o of this.orbs) if (o) o.visible = false;
         } catch (err) { console.warn('Starter previews unavailable', err); }
       }
     }
+    if (k?.store.starter) this.dim();
     if (k && !k.auto && !k.store.starter && this.player && bool(this.part, 'autoOffer', false)) {
       const l = this.playerLocal();
       const distance = Math.min(...PED_X.map(x => Math.hypot(l.x - x, l.z)));
@@ -259,8 +272,9 @@ class Starter extends Mech {
     if (!rec) return;
     try { this.ctx.rules?.fire?.('petBefriended', { group: 'starter', groups: ['starter', k.speciesFor(rec.species)?.name], entity: this }); } catch (e) {}
     const i = ids.findIndex((id) => k.speciesFor(id)?.id === rec.species);
-    this.pets?.happy(i); this.burst('confetti', this.world(PED_X[Math.max(0, i)], 1.6, 0), { count: 40 }); this.sfx('oneup');
-    setTimeout(() => { try { this.pets?.remove(i); } catch (e) {} }, 900);
+    if (i >= 0) k.departPedestal?.(rec, this.world(PED_X[i], 1.03, 0));
+    this.dim();
+    this.burst('confetti', this.world(PED_X[Math.max(0, i)], 1.6, 0), { count: 40 }); this.sfx('oneup');
   }
   dispose() { try { this.off?.(); this.pets?.dispose(); B(this.ctx)?.reg?.starter?.delete(this); } catch (e) {} super.dispose?.(); }
 }
@@ -271,8 +285,13 @@ class StaticPet extends Mech {
     const k = B(ctx);
     if (!this._tried && k) {
       this._tried = true;
-      if (!k.isDefeated(this.pid)) { this.pet = k.staticPet(this, str(this.part, 'species', 'Old Thornback'), 1); if (this.pet && this.statue) this.statue.visible = false; }
-      this.off = k.interactable(this, { range: 3.6, onUse: () => this.use(), can: () => !!this.pet });
+      const id=str(this.part,'species','Old Thornback');
+      const name=k.speciesFor(id)?.name || id;
+      if (!k.isDefeated(this.pid)) {
+        this.pet=k.staticPet(this,id,1,bool(this.part,'shimmer',false));
+        if (this.pet && this.statue)this.statue.visible=false;
+      }
+      this.off=k.interactable(this,{range:3.6,prompt:'Meet '+name,onUse:()=>this.use(),can:()=>!!this.pet});
     }
     if (this.sigil) this.sigil.rotation.z += dt * 0.6;
     this.pet?.step(dt);
@@ -280,7 +299,7 @@ class StaticPet extends Mech {
   use() {
     const k = B(this.ctx); if (!k || !this.pet || k.active) return;
     const sp = k.speciesFor(str(this.part, 'species', 'Old Thornback'));
-    k.start({ wild: { species: sp?.id || str(this.part, 'species', ''), level: Math.round(num(this.part, 'level', 20)) }, entity: { pos: this.pos.clone(), object3D: this.pet.m, isRoamer: true }, surface: str(this.part, 'surface', 'grass'), befriend: str(this.part, 'befriend', 'normal'),
+    return k.start({ wild: { species: sp?.id || str(this.part, 'species', ''), shimmer:bool(this.part,'shimmer',false), level: Math.round(num(this.part, 'level', 20)) }, entity: { pos: this.pos.clone(), object3D: this.pet.m, isRoamer: true }, surface: str(this.part, 'surface', 'grass'), befriend: str(this.part, 'befriend', 'normal'),
       onEnd: (res) => { if (res && (res.outcome === 'win' || res.outcome === 'befriend') && str(this.part, 'respawn', 'never') === 'never') { k.store.defeated[this.pid] = true; k.save(); this.pet?.dispose(); this.pet = null; if (this.statue) this.statue.visible = true; } else if (this.pet) this.pet.m.visible = true; } });
   }
   dispose() { try { this.off?.(); this.pet?.dispose(); } catch (e) {} super.dispose?.(); }
@@ -418,6 +437,7 @@ const defs = [
     description: 'A stone ring where one wild pet waits: an apex, a legend or a gift. Interact to battle it; befriend or beat it once and it is gone for good (or set it to come back)',
     props: {
       species: speciesField('Species', 'Old Thornback'), level: N('Level', 20, 1, 50, 1),
+      shimmer:BO('Shimmer',false,'Use the rare colours in the ring, in battle and after befriending'),
       befriend: S('Befriending', ['normal', 'easy', 'off'], 'normal'), respawn: S('Comes back', ['never', 'always'], 'never', 'Never: once beaten or befriended it is gone from this save'),
       surface: S('Pad look', ['grass', 'sand', 'water', 'cave', 'snow', 'sky'], 'grass'),
     },

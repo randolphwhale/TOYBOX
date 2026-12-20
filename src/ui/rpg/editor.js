@@ -12,6 +12,7 @@ import { BUILTIN_LOOT, BUILTIN_LOOT_NAMES, listTables, previewTable } from '../.
 import { CONSUMABLES, KEY_ITEMS, itemInfo, franchiseBagItems } from '../../kits/rpg/data/items.js';
 import { LEVEL_CAP, enemyHealthScale, enemyDamageScale } from '../../kits/rpg/data/stats.js';
 import { icon } from './icons.js';
+import { advancementEditor } from './advancement.js';
 import { rpgDefaults, playBalance } from '../../game/PlaySettings.js';
 
 const CSS = `
@@ -58,6 +59,11 @@ const CSS = `
 .rpe input[type=checkbox]{min-height:0}
 @media(max-width:580px){.rpe-cols{grid-template-columns:1fr}.rpe-list{max-height:16vh}.rpe-main{max-height:42vh}}
 .rpe table{border-collapse:collapse;width:100%}.rpe td,.rpe th{padding:2px 4px;text-align:left}.rpe th{color:#9aa6c8;font-weight:600}
+.rpe .rpe-attributes{max-width:100%}
+.rpe .rpe-attributes th{position:sticky;top:0;z-index:1;background:#20283b;color:#dfebff;padding-block:5px}
+.rpe .rpe-attributes tr:nth-child(2n){background:rgba(94,118,181,.085)}
+.rpe .rpe-attributes td:first-child{color:#dbe6fd;font-weight:700}
+@media(max-width:670px){.rpe .rpe-attributes{overflow-x:auto}}
 .rpe-bar{height:8px;background:#ffd86b;border-radius:4px}
 `;
 function ensureCss() { if (typeof document === 'undefined' || document.getElementById('rpe-css')) return; const s = document.createElement('style'); s.id = 'rpe-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -336,6 +342,7 @@ export function buildEditor(el, ed, campaign = null) {
       num('startLevel', 'Start level', 1, 1, LEVEL_CAP, 1, 'New heroes start here, up to the level cap'), num('startPoints', 'Start points', 0, 0, 40, 1, 'Free stat points to spend at the start'),
       num('startSkillPoints', 'Start skill points', 0, 0, 40, 1, 'Free skill points for a new hero'),
       num('xpRate', 'XP rate', 1, 0.1, 10, 0.1, 'Multiplies every XP gain'), num('lootRate', 'Loot rate', 1, 0, 5, 0.1, 'Chance an enemy drops anything (1 = normal)'),
+      ...advancementEditor({h,state:S,expandable,edit,render,defaults,draft:rpg,balance:campaign?.balance||playBalance(ed?.store?.getLevel()?.ext?.balance,game)}),
       chk('damageNumbers', 'Damage numbers', true, 'Numbers pop off every hit'), chk('badges', 'Enemy level badges', true, 'Small level tags over nearby foes'), chk('beams', 'Rarity beams', true, 'Rare drops shine a coloured beam'),
       chk('map', 'Map screen', true, 'Show the journal map and fast travel destinations'), chk('fog', 'Fog of war', true, 'The map uncovers as you explore'), chk('minimap', 'Minimap', false, 'A small map in the corner while playing'));
   }

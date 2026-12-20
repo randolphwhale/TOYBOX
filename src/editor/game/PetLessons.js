@@ -1,17 +1,40 @@
 import {node,button,select,studio} from '../AreaStudio.js';
-import {SPECIES_LIST,MOVES,MOVE_LIST,learnset,suggestMoves} from '../../kits/battle/engine/index.js';
+import {SPECIES_LIST,MOVES,MOVE_LIST,learnset,suggestMoves,growthFor,xpNeed} from '../../kits/battle/engine/index.js';
+import {SetExt} from '../History.js';
+import {petLessons} from '../../game/PetLessons.js';
+import {growthDrawer,savedPreview} from './PetGrowth.js';
 
-export function editLessons(game,save){
+export function editLevelLessons(ed,project){
+ const level=ed.store.getLevel();
+ const before=level.ext?.battle;
+ const options={learnsets:before?.learnsets,evolutions:before?.evolutions,petGrowth:before?.rules};
+ editLessons({options},()=>{
+  const after={...before};
+  for(const key of ['learnsets','evolutions','rules']){
+   const draft=options[key==='rules'?'petGrowth':key];
+   if(draft)after[key]=draft;else delete after[key];
+  }
+  const result=Object.keys(after).length?after:undefined;
+  if(JSON.stringify(before)!==JSON.stringify(result))
+   ed.history.push(new SetExt('battle',before,result,'Pet growth and moves'));
+ },{local:true,project});
+}
+
+export function editLessons(game,save,{local=false,project=game}={}){
+ const parent=local?project?.options||{}:{};
+ const scope=local?'this area':'this game';
+ const growth=structuredClone(game.options.petGrowth||{});
  const evo=structuredClone(game.options.evolutions||{});
  const tables=structuredClone(game.options.learnsets||{});
  const species=[...SPECIES_LIST].sort((a,b)=>a.name.localeCompare(b.name));
  const all=[...MOVE_LIST].sort((a,b)=>a.name.localeCompare(b.name));
- const changed=id=>tables[id]||evo[id];
+ const changed=id=>tables[id]||evo[id]||growth.species?.[id];
+ const effective=()=>petLessons(parent,{evolutions:evo,learnsets:tables});
  // Only replace a list the maker edits. Older or imported entries on other
  // species must survive opening this editor and saving a different change.
  const edited=new Set();
  const rowsFor=id=>{
-  if(!Array.isArray(tables[id]))return structuredClone(learnset(id));
+  if(!Array.isArray(tables[id]))return structuredClone(learnset(id,parent.learnsets));
   const seen=new Set();
   return structuredClone(tables[id].filter(e=>{
    if(!e||!Object.hasOwn(MOVES,e.id)||!Number.isInteger(e.lv)||e.lv<1||e.lv>50||seen.has(e.id))return false;
@@ -19,10 +42,11 @@ export function editLessons(game,save){
   }));
  };
  let sp=species.find(a=>changed(a.id))||species[0],level=5,chosen=all[0],filter='',editing=-1,lv=1;
- const {main,nav,note}=studio('Pet moves',()=>{
+ const {main,nav,note}=studio(local?'Pet growth and moves · area':'Pet moves',()=>{
   for(const a of species)if(edited.has(a.id)&&tables[a.id]&&!tables[a.id].some(e=>e.lv===1&&MOVES[e.id]))throw Error(a.name+' needs at least one move at level 1.');
   if(Object.keys(evo).length)game.options.evolutions=evo;else delete game.options.evolutions;
   if(Object.keys(tables).length)game.options.learnsets=tables;else delete game.options.learnsets;
+  if(Object.keys(growth).length)game.options.petGrowth=growth;else delete game.options.petGrowth;
   save();
  });
  const search=node('input');search.type='search';search.placeholder='Find a species or type';search.setAttribute('aria-label','Find a species');
@@ -47,6 +71,35 @@ export function editLessons(game,save){
   const commit=()=>{edited.add(sp.id);tables[sp.id]=rows.sort((a,b)=>a.lv-b.lv);editing=-1;options();draw()};
   main.replaceChildren();
   const raw=tables[sp.id];
+  const summary=()=>{note.textContent=rows.some(e=>e.lv===1)?species.filter(s=>changed(s.id)).length+' custom species · Changes apply to '+scope+' only.':'Add a level 1 move before saving.'};
+  const top=node('div'),preview=node('p'),saved=node('article');
+  const refresh=()=>{
+   const {learnsets,evolutions}=effective();
+   const settings=growthFor(parent.petGrowth,growth,sp.id);
+   const lv=Math.min(settings.levelCap,level);
+   const moves=suggestMoves(sp.id,lv,0,learnsets);
+   preview.textContent='Level '+lv+' · '+(lv===settings.levelCap?'At cap':xpNeed(lv,settings.curve)+' XP to next level')+' · '+(moves.map(id=>MOVES[id].name).join('   ·   ')||'No moves yet');
+   if(!Array.isArray(learnsets[sp.id])&&rows.filter(e=>e.lv<=lv).length>4)preview.textContent+='   •   Example. Default pets can start with a different mix.';
+   if(moves.length&&!moves.some(id=>MOVES[id].damaging))preview.textContent+='   •   No damaging move';
+   if(project?.id){
+    const next=savedPreview(project,sp,settings,learnsets,evolutions);
+    if(saved.firstChild?.open)next.open=true;
+    saved.replaceChildren(next);
+   }
+   defaults.update();custom.update();options();summary();
+  };
+  const defaults=growthDrawer({title:local?'Growth in this area':'Growth across this game',parent:parent.petGrowth,draft:growth,refresh});
+  const custom=growthDrawer({title:'Growth for '+sp.name,parent:parent.petGrowth,draft:growth,species:sp.id,refresh});
+  top.append(node('h3',sp.name),node('small','New pet at level'),number(level,'Preview level',x=>{level=x;refresh()}),button('Restore species',()=>{
+   delete evo[sp.id];delete tables[sp.id];
+   if(growth.species){
+    delete growth.species[sp.id];
+    if(!Object.keys(growth.species).length)delete growth.species;
+   }
+   editing=-1;draw();
+  }));
+  main.append(defaults,top,preview,custom,saved);
+  refresh();
   if(raw!=null&&(!Array.isArray(raw)||raw.length!==rows.length))
    main.append(node('p','Some imported moves cannot be displayed. Editing this list replaces unsupported or duplicate rows. Other species keep their original lists.'));
   if(evo[sp.id]!=null&&(typeof evo[sp.id]!=='object'||Array.isArray(evo[sp.id])))
@@ -54,28 +107,21 @@ export function editLessons(game,save){
   for(const path of sp.evolves||[]){
    const line=node('div'),target=species.find(s=>s.id===path.to);
    const val=evo[sp.id]?.[path.to];
-   const opts=[['default','Default · Lv '+path.lv],['off','Never'],...Array.from({length:50},(_,i)=>[String(i+1),'Level '+(i+1)])];
+   const inherited=parent.evolutions?.[sp.id]?.[path.to];
+   const fallback=Number.isInteger(inherited)&&inherited>0&&inherited<=50?inherited:path.lv;
+   const opts=[['default','Default · '+(inherited===false?'Never':'Lv '+fallback)],['off','Never'],...Array.from({length:50},(_,i)=>[String(i+1),'Level '+(i+1)])];
    const routeLabel='Evolve into '+(target?.name||path.to)+(path.branch?' · '+path.branch:'');
    const chooseRoute=select(opts,val===false?'off':String(val??'default'),v=>{
     if(!evo[sp.id]||typeof evo[sp.id]!=='object'||Array.isArray(evo[sp.id]))evo[sp.id]={};
     const route=evo[sp.id];
     if(v==='default')delete route[path.to];else route[path.to]=v==='off'?false:+v;
     if(!Object.keys(route).length)delete evo[sp.id];
-    options();summary();
+    refresh();
    });
    chooseRoute.setAttribute('aria-label',routeLabel);
    line.append(node('span',routeLabel),chooseRoute);
    main.append(line);
   }
-  const top=node('div'),preview=node('p');
-  const refresh=()=>{
-   const moves=suggestMoves(sp.id,level,0,tables);
-   preview.textContent=moves.map(id=>MOVES[id].name).join('   ·   ')||'No moves yet';
-   if(!Array.isArray(raw)&&rows.filter(e=>e.lv<=level).length>4)preview.textContent+='   •   Example. Default pets can start with a different mix.';
-   if(moves.length&&!moves.some(id=>MOVES[id].damaging))preview.textContent+='   •   No damaging move';
-  };
-  top.append(node('h3',sp.name),node('small','New pet at level'),number(level,'Preview level',x=>{level=x;refresh()}),button('Restore species',()=>{delete evo[sp.id];delete tables[sp.id];editing=-1;options();draw()}));
-  refresh();main.append(top,preview);
   const copy=node('details');copy.append(node('summary','Borrow another species’ move list'));
   const source=node('select');source.setAttribute('aria-label','Source species');
   for(const other of species)if(other!==sp)source.add(new Option(other.name,other.id));
@@ -116,8 +162,6 @@ export function editLessons(game,save){
    line.append(node('small','Lv'),number(e.lv,m.name+' level',n=>{e.lv=n;commit()}),label,up,button('Edit',()=>{editing=i;lv=e.lv;chosen=m;filter='';draw();main.querySelector('input[type=search]').focus()}),button('Remove',()=>{rows.splice(i,1);commit()},'remove'));
    main.append(line);
   });
-  const summary=()=>{note.textContent=rows.some(e=>e.lv===1)?species.filter(s=>changed(s.id)).length+' custom species · Changes apply to this game only.':'Add a level 1 move before saving.'};
-  summary();
  }
  options();draw();
 }

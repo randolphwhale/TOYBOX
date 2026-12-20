@@ -29,6 +29,10 @@ export const STATUS_LOOK = {
   marked: { label: 'Marked', short: 'MRK', c: 0xc25bff },
 };
 export const statusLook = (s) => STATUS_LOOK[String(s || '').toLowerCase()] || { label: String(s || '?'), short: String(s || '?').slice(0, 3).toUpperCase(), c: 0x8a8fa8 };
+export function statChange(old,next) {
+  return Object.keys(next).filter(k=>old[k]!==next[k]).map(k=>
+    (STAT_NAMES[k]||k)+' '+old[k]+' → '+next[k]).join(' · ') || 'No stat change';
+}
 export const STAT_NAMES = { hp: 'Heart', mgt: 'Might', grd: 'Guard', flr: 'Flair', wil: 'Will', zip: 'Zip', acc: 'Accuracy', eva: 'Evasion' };
 export const CAT_LOOK = { S: { label: 'Strike', glyph: '\u2694' }, F: { label: 'Flair', glyph: '\u2738' }, U: { label: 'Support', glyph: '\u271a' } };
 // small deterministic hash -> [0,1) stream (for procedural looks; never used for gameplay)

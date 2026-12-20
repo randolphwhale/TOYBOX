@@ -474,5 +474,6 @@ function kitsSection(ui, ed, st) {
     ed.setSettings({ kits: n.length ? n : undefined }, (v ? 'Kit on: ' : 'Kit off: ') + (KIT_INFO[k]?.label || k));
   };
   return sec('Kits', h('p', { class: 'tb-row-note', style: { marginTop: 0, marginLeft: 0, maxWidth: 'none', textAlign: 'left' } }, inGame ? `Kits of the whole game “${g.title}”: they switch on game systems for every level.` : 'Switch on whole game systems for this level.'),
-    h('div', { class: 'tb-mutators tb-kits' }, Object.entries(KIT_INFO).map(([k, info]) => h('button', { class: 'tb-mut' + (on(k) ? ' on' : ''), 'aria-pressed': String(on(k)), 'data-tip': info.label, 'data-sub': info.blurb, onclick: () => toggle(k), html: icon(info.icon, 13) + ' ' + info.label }))));
+    h('div', { class: 'tb-mutators tb-kits' }, Object.entries(KIT_INFO).map(([k, info]) => h('button', { class: 'tb-mut' + (on(k) ? ' on' : ''), 'aria-pressed': String(on(k)), 'data-tip': info.label, 'data-sub': info.blurb, onclick: () => toggle(k), html: icon(info.icon, 13) + ' ' + info.label }))),
+    h('button', { class:'tb-act',onclick:async()=>{const {editLevelLessons}=await import('./game/PetLessons.js');editLevelLessons(ed,inGame?g:null)} }, 'Pet growth and moves…'));
 }
