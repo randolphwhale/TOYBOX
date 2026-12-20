@@ -2,7 +2,7 @@
 
 The [first test build](build.log) used the original Build 39 code with Polygon Studio. The [combined candidate](integrated.log) added the Build 40 changes, brush corrections and backdrop control. Both used headless Chromium with SwiftShader on shared Linux CPUs.
 
-The combined candidate passed the Node geometry and gameplay checks, the [Orchard Post editor](orchard.log) and a [new browser import](play.log) of the exact Mothlight Lane download. The complete Studio drawing and reload sequence described below was run on the isolated build. The current script adds shelf quota and slow-frame checks. Those additions and the live timing profile still need confirmation on the combined candidate.
+The combined candidate passed the Node geometry and gameplay checks, the [Orchard Post editor](orchard.log), a [new browser import](play.log) of the original Mothlight Lane download and the [full workshop repeat](browser-repeat.log). The repeat used an offline HTML with SHA-256 `3293f5cea6a75e372919c8a75d6cc3a7f19c22d84687f00be62c9f13268520ef`. It adds checks for shelf quota failure and overdue background frames. A separate live timing comparison still needs confirmation.
 
 ## Reproduce
 
@@ -51,11 +51,11 @@ A 107° placement has an off-centre pivot and unequal scale. Before correction, 
 
 ## Editor and standalone transfer
 
-The [isolated workshop run](browser.log) used the offline HTML file. The test pauses the renderer's automatic loop after boot for repeatable interaction and advances the simulation explicitly. It uses the editor API for selection, scene setup and export, Puppeteer pointer and keyboard actions inside the workshop, the design file picker and the game's import dialog for the downloaded level.
+The [isolated workshop run](browser.log) and the combined repeat used local offline HTML files. The test pauses the renderer's automatic loop after boot for repeatable interaction and advances the simulation explicitly. It uses the editor API for selection, scene setup and export, Puppeteer pointer and keyboard actions inside the workshop, the design file picker and the game's import dialog for the downloaded level.
 
 - Layout checks cover 390 × 844, 650 × 840, 760 × 540, 800 × 600, 960 × 720, 1190 × 800 and 1200 × 768. The narrow layouts scroll vertically. Tested controls had labels and no horizontal overflow. Both canvases were in the tab order. The test includes a keyboard-only drawing and Cancel. Screen readers, touch devices and physical controllers remain untested.
 - Drawing checks cover pointer creation, editing, one-centimetre nudges, a layer clone, mirroring, colour, finish, pivot, hitbox, turning and zoom, Undo and Redo, Apply, browser reload, standalone export and reimport. They also exercise a 16 m drawing displaced 6 m, extreme unequal scale, a 1,536-point draft, attempts past the layer limit and file errors that must preserve work.
-- Placement checks exercise the inspector brush, an unlinked copy, Alt+click, ghost and frame dimensions, coloured invisible solids, disabled collision, three copies across two rooms, stale shelf entries and staged shelf removal.
+- Placement checks exercise the inspector brush, an unlinked copy, Alt+click, ghost and frame dimensions, coloured invisible solids, disabled collision, three copies across two rooms, stale shelf entries and staged shelf removal. Forcing a shelf write to throw in the combined repeat left the previous shelf intact, saved the in-level design and allowed Undo.
 
 ### Orchard Post
 
@@ -72,6 +72,8 @@ The [controlled frame test](backdrop.log) exercises an idle workshop, navigation
 [Route checks](route.log) import the exported level in the Node gameplay engine. Three linked lamps have distinct glass colours and both moths move. A variant toggles one lamp and the step with a signal, leaving the other lamp colours and the hero's footing intact. With no jump, the hero falls in the gap. After one jump, the second ledge stops the hero. All 25 tested two-jump timings finish. On the earliest second jump, one coin goes uncollected.
 
 A browser transfer test timed out waiting for the import action in a second window while the screenshot showed the correct preview. The [receiving test](play.log) then started a separate browser and opened the original download through the file picker in the combined candidate. Play now opened all 38 parts. After 120 settling ticks, Puppeteer held W and jumped at ticks 58 and 116. The level ended after 151 movement ticks with 10 coins, no deaths and a star. The test observed no script errors or external requests.
+
+The combined workshop repeat produced another 17,244-byte download. The only changes were the export timestamp and four generated identifiers. Its Node route log matched the original byte for byte, including both failure cases and all 25 successful jump pairs. The file bundled here is the first download.
 
 ## Other tests and known failures
 
