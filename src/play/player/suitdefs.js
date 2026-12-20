@@ -6,6 +6,7 @@ import { defineSuit, hasTag, isWet, suitSettings, closestOnWire, wireAt, SUITS, 
 import { SUIT_STATES, CLIMB_STATES, GLIDE_FROM } from './states.js';
 import { MASK } from '../../core/constants.js';
 import { clamp, approach, angleApproach } from '../../core/math.js';
+import { remember, returnTo } from '../rewind.js';
 
 // W4-INT: ids defined before this module (franchise suits loaded early) are not built-ins.
 const _PRE_IDS = new Set(SUIT_IDS);
@@ -848,13 +849,16 @@ defineSuit({
   gauge: (p) => { const d = p.suit.data; return d.cd > 0 ? 1 - d.cd / 6 : Math.min(1, (d.buf?.length || 0) / TT_N); },
   step(p, dt, input, w, t) {
     const d = p.suit.data; if (d.cd > 0) d.cd -= dt;
+    // Never run a collision step in the departure frame after a rewind.
+    if (d.recalled) { d.recalled = false; return true; }
     if ((p.ctx.game?.checkpoint || null) !== d.cp) { d.cp = p.ctx.game?.checkpoint || null; d.buf.length = 0; }
     d.acc += dt;
-    while (d.acc >= TT_DT) { d.acc -= TT_DT; d.buf.push([p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z, p.yaw]); if (d.buf.length > TT_N) d.buf.shift(); }
+    while (d.acc >= TT_DT) { d.acc -= TT_DT; d.buf.push(remember(p, true)); if (d.buf.length > TT_N) d.buf.shift(); }
     return false;
   },
   hold(p, dt, input, t) {
     const d = p.suit.data; if (d.pressT == null) return;
+    if ((p.ctx.game?.checkpoint || null) !== d.cp) { d.pressT = null; d.echoed = false; return; }
     if (input.action?.held) { d.pressT += dt; if (d.pressT > 0.4 && !d.echoed) { d.echoed = true; dropEcho(p); } return; }
     if (!d.echoed) rewind(p, t);
     d.pressT = null; d.echoed = false;
@@ -864,12 +868,10 @@ defineSuit({
 });
 function rewind(p, t) {
   const d = p.suit.data; if (d.buf.length < 25) return;
-  const s = d.buf[0];
-  p._burst('sparkle', chest(p), { count: 16, color: 0x4ad9c8 });
-  if (p.climb) p._leaveClimb(false);
-  p.pos.set(s[0], s[1], s[2]); p.vel.set(s[3], s[4], s[5]); p.yaw = s[6]; p._apiMoved = true; p._dropContacts();
-  p.grounded = false; p.body.grounded = false; p.coyoteT = 1; p.setState('fall');
-  d.buf.length = 0; d.cd = 6;
+  if (!returnTo(p, d.buf[0], {leaving: () => p._burst('sparkle', chest(p), { count: 16, color: 0x4ad9c8 })})) {
+    p._audio('stomp', { pitch: .6, volume: .4 }); return;
+  }
+  d.buf.length = 0; d.cd = 6; d.recalled = true;
   p._audio('warp', { pitch: 0.8 }); p._audio('ui', { pitch: 0.5 }); p._burst('ring', chest(p), { count: 1, size: 1.6, color: 0x4ad9c8 }); p.model?.squash?.(1.3); p._move_('rewind');
 }
 function dropEcho(p) {
@@ -879,16 +881,23 @@ function dropEcho(p) {
   const g = new THREE.Group(), m = glowMat(p, 0x7ff2e2, 0.45);
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.8, 4, 10), m); body.position.y = 0.8; g.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 9), m); head.position.y = 1.55; g.add(head);
-  const pr = p.suitProp({ type: 'tt_echo', pos: _a.set(path[0][0], path[0][1], path[0][2]), life: path.length * TT_DT + 0.6, mesh: g, presses: true,
+  const pr = p.suitProp({ type: 'tt_echo', pos: path[0].pos, basis: path[0].q, yaw: path[0].yaw, life: path.length * TT_DT + 0.6, mesh: g, presses: true,
     colliders: [{ shape: 'box', half: [0.4, 0.4], h: 1.5, flags: { solid: true, echo: true } }],
     onTick(q, dt) {
       const i = Math.min(path.length - 1, Math.floor(q.t / TT_DT)), s = path[i];
-      const nx = s[0], ny = s[1], nz = s[2];
-      for (const c of q.colliders) if (c.vel) c.vel.set((nx - q.pos.x) / Math.max(1e-3, dt), (ny - q.pos.y) / Math.max(1e-3, dt), (nz - q.pos.z) / Math.max(1e-3, dt));
-      q.pos.set(nx, ny, nz); q.mesh.position.copy(q.pos); q.mesh.rotation.y = s[6];
-      try { p.ctx.world?._refreshOwner?.(q); } catch (e) {}
+      const delta = _a.subVectors(s.pos, q.pos);
+      // A replay can contain a warp. Never launch riders across that gap.
+      if (delta.lengthSq() > 25) delta.set(0, 0, 0);
+      for (const c of q.colliders) c.vel?.copy(delta).divideScalar(Math.max(1e-3, dt));
+      if (q.sample === s) return;
+      q.sample = s; q.pos.copy(s.pos); q.mesh.position.copy(q.pos);
+      q.yaw = s.yaw; q.setBasis(s.q);
+      p.ctx.world?._refreshOwner?.(q);
     } });
   pr.presses = true;
+  _a.copy(pr.pos);
+  const frame = p.ctx.worldRef?.gravity?.inFrame;
+  if (frame) _a.applyQuaternion(frame.inv);
   p._audio('warp', { pitch: 1.3 }); p._burst('sparkle', _a, { count: 14, color: 0x7ff2e2 }); p._move_('echo');
 }
 

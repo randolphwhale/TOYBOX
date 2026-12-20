@@ -287,8 +287,15 @@ class SuitProp {
     this.suitTags = spec.tags || []; this.part = { type: spec.type || 'suit_prop', props: {} }; this.isSuitProp = true;
     this.mesh = spec.mesh || null;
     if (this.mesh) { this.mesh.position.copy(this.pos); this.mesh.rotation.y = this.yaw; (this.ctx.root || this.ctx.scene)?.add(this.mesh); }
+    if (spec.basis) this.setBasis(spec.basis);
     this.colliders = [];
-    for (const d of spec.colliders || []) { try { const c = this.ctx.world?.addCollider?.(d, this); if (c) this.colliders.push(c); } catch (e) { console.error('[suit prop]', e); } }
+    for (const d of spec.colliders || []) { try { const c = this.ctx.world?.addCollider?.(d, this); if (c && !this.colliders.includes(c)) this.colliders.push(c); } catch (e) { console.error('[suit prop]', e); } }
+  }
+  setBasis(q) {
+    // A mesh yaws about its own up. Collision owners apply yaw first.
+    const yaw = new THREE.Quaternion().setFromAxisAngle(_up, this.yaw);
+    this.mesh?.quaternion.copy(q).multiply(yaw);
+    this._colTilt = Math.abs(q.w) > 1 - 1e-12 ? null : yaw.clone().invert().multiply(q).multiply(yaw).toArray();
   }
   update(dt) {
     this.t += dt;
@@ -300,7 +307,7 @@ class SuitProp {
   remove() {
     if (!this.alive) return; this.alive = false;
     try { this.spec.onEnd?.(this); } catch (e) {}
-    for (const c of this.colliders) { try { this.ctx.world?.removeCollider?.(c); } catch (e) {} }
+    for (const c of [...this.colliders]) { try { this.ctx.world?.removeCollider?.(c); } catch (e) {} }
     this.colliders.length = 0;
     if (this.mesh) { this.mesh.parent?.remove(this.mesh); this.mesh.traverse?.((o) => { if (o.isMesh && !o.geometry?.userData?.shared) o.geometry?.dispose?.(); }); }
   }

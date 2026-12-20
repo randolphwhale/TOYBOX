@@ -1,0 +1,104 @@
+{"name":"ticktock down down plain","ghost":0,"angle":0,"line":1e-7,"gap":0.0702778,"upError":0,"velocity":0.0666667,"facing":0,"drift":0.0668056,"fit":true,"active":true,"ok":false}
+{"name":"ticktock right down cross","ghost":18.4120884,"angle":1.5707963,"line":17.2460143,"gap":18.4162096,"upError":1.5707963,"velocity":0.52095,"facing":0,"drift":0.070252,"fit":true,"active":true,"ok":false}
+{"name":"ticktock down right cross","ghost":0,"angle":0,"line":1e-7,"gap":18.3809295,"upError":1.5707963,"velocity":0.52095,"facing":0,"drift":1.1335574,"fit":true,"active":true,"ok":false}
+{"name":"ticktock up front cross","ghost":26,"angle":3.1415927,"line":25.3621765,"gap":24.6048165,"upError":1.5707963,"velocity":11.6126966,"facing":0,"drift":1.1827553,"fit":true,"active":true,"ok":false}
+{"name":"ticktock front right cross","ghost":8.7445539,"angle":1.5707963,"line":8.8366975,"gap":14.7254184,"upError":1.5707963,"velocity":11.9849095,"facing":0,"drift":1.1827553,"fit":true,"active":true,"ok":false}
+{"name":"ticktock right down turn","ghost":18.4120884,"angle":1.5707963,"line":17.2460143,"gap":17.3790071,"upError":0,"velocity":0.52095,"facing":0,"drift":0.070252,"fit":true,"active":true,"ok":false}
+{"name":"ticktock down right turn","ghost":0,"angle":0,"line":1e-7,"gap":18.8449378,"upError":0,"velocity":0.52095,"facing":0,"drift":0.070252,"fit":true,"active":true,"ok":false}
+{"name":"ticktock right front blocked","ghost":18.4120884,"angle":1.5707963,"line":17.2460143,"gap":16.0808747,"upError":0,"velocity":0,"facing":0,"drift":1.081835,"fit":true,"active":true,"ok":false}
+{"name":"ticktock right front checkpoint","ghost":18.4120884,"angle":1.5707963,"line":17.2460143,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":false,"ok":false}
+{"name":"dune_hourglass down down plain","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"dune_hourglass right down cross","ghost":0,"angle":0,"line":0,"gap":18.4120884,"upError":1.5707963,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":false}
+{"name":"dune_hourglass down right cross","ghost":0,"angle":0,"line":0,"gap":18.3847763,"upError":1.5707963,"velocity":0,"facing":0,"drift":1.1344194,"fit":true,"active":true,"ok":false}
+{"name":"dune_hourglass up front cross","ghost":0,"angle":0,"line":0,"gap":25.019992,"upError":1.5707963,"velocity":0,"facing":0,"drift":1.1344194,"fit":true,"active":true,"ok":false}
+{"name":"dune_hourglass front right cross","ghost":0,"angle":0,"line":0,"gap":14.758218,"upError":1.5707963,"velocity":0,"facing":0,"drift":1.1344194,"fit":true,"active":true,"ok":false}
+{"name":"dune_hourglass right down turn","ghost":0,"angle":0,"line":0,"gap":17.3748381,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":false}
+{"name":"dune_hourglass down right turn","ghost":0,"angle":0,"line":0,"gap":18.8488726,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":false}
+{"name":"dune_hourglass right front blocked","ghost":0,"angle":0,"line":0,"gap":16.4104388,"upError":0,"velocity":0,"facing":0,"drift":1.1344194,"fit":true,"active":true,"ok":false}
+{"name":"cb_rewind_mark down down plain","ghost":0,"angle":0,"line":0,"gap":0,"upError":0,"velocity":0,"facing":0,"drift":0,"fit":true,"active":true,"ok":true}
+{"name":"cb_rewind_mark right down cross","ghost":18.3469343,"angle":1.5707963,"line":0,"gap":18.4120884,"upError":1.5707963,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":false}
+{"name":"cb_rewind_mark down right cross","ghost":0,"angle":0,"line":0,"gap":18.3847763,"upError":1.5707963,"velocity":0,"facing":0,"drift":1.1344194,"fit":true,"active":true,"ok":false}
+{"name":"cb_rewind_mark up front cross","ghost":25.9617026,"angle":3.1415927,"line":0,"gap":25.019992,"upError":1.5707963,"velocity":0,"facing":0,"drift":1.1344194,"fit":true,"active":true,"ok":false}
+{"name":"cb_rewind_mark front right cross","ghost":7.1421285,"angle":1.5707963,"line":0,"gap":14.758218,"upError":1.5707963,"velocity":0,"facing":0,"drift":1.1344194,"fit":true,"active":true,"ok":false}
+{"name":"cb_rewind_mark right down turn","ghost":18.3469343,"angle":1.5707963,"line":0,"gap":17.3748381,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":false}
+{"name":"cb_rewind_mark down right turn","ghost":0,"angle":0,"line":0,"gap":18.8488726,"upError":0,"velocity":0,"facing":0,"drift":0.0043056,"fit":true,"active":true,"ok":false}
+{"name":"cb_rewind_mark right front blocked","ghost":18.3469343,"angle":1.5707963,"line":0,"gap":16.4104388,"upError":0,"velocity":0,"facing":0,"drift":1.1344194,"fit":true,"active":true,"ok":false}
+{"name":"walk moon and recall 30","arc":0.9828199,"gap":7.7803121,"angle":1.0156308,"drift":7.7803121,"grounded":true,"ok":false}
+{"name":"walk moon and recall 60","arc":0.9828199,"gap":7.7803121,"angle":1.0156308,"drift":7.7803121,"grounded":true,"ok":false}
+{"name":"walk moon and recall 120","arc":0.9828199,"gap":7.7803121,"angle":1.0156308,"drift":7.7803121,"grounded":true,"ok":false}
+{"cases":28,"failed":["ticktock down down plain","ticktock right down cross","ticktock down right cross","ticktock up front cross","ticktock front right cross","ticktock right down turn","ticktock down right turn","ticktock right front blocked","ticktock right front checkpoint","dune_hourglass right down cross","dune_hourglass down right cross","dune_hourglass up front cross","dune_hourglass front right cross","dune_hourglass right down turn","dune_hourglass down right turn","dune_hourglass right front blocked","cb_rewind_mark right down cross","cb_rewind_mark down right cross","cb_rewind_mark up front cross","cb_rewind_mark front right cross","cb_rewind_mark right down turn","cb_rewind_mark down right turn","cb_rewind_mark right front blocked","walk moon and recall 30","walk moon and recall 60","walk moon and recall 120"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'ticktock down down plain',
++   'ticktock right down cross',
++   'ticktock down right cross',
++   'ticktock up front cross',
++   'ticktock front right cross',
++   'ticktock right down turn',
++   'ticktock down right turn',
++   'ticktock right front blocked',
++   'ticktock right front checkpoint',
++   'dune_hourglass right down cross',
++   'dune_hourglass down right cross',
++   'dune_hourglass up front cross',
++   'dune_hourglass front right cross',
++   'dune_hourglass right down turn',
++   'dune_hourglass down right turn',
++   'dune_hourglass right front blocked',
++   'cb_rewind_mark right down cross',
++   'cb_rewind_mark down right cross',
++   'cb_rewind_mark up front cross',
++   'cb_rewind_mark front right cross',
++   'cb_rewind_mark right down turn',
++   'cb_rewind_mark down right turn',
++   'cb_rewind_mark right front blocked',
++   'walk moon and recall 30',
++   'walk moon and recall 60',
++   'walk moon and recall 120'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight-merge45-2fkqhfm9/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight-merge45-2fkqhfm9/dev/qa/flight45/rewind.mjs:111:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'ticktock down down plain',
+    'ticktock right down cross',
+    'ticktock down right cross',
+    'ticktock up front cross',
+    'ticktock front right cross',
+    'ticktock right down turn',
+    'ticktock down right turn',
+    'ticktock right front blocked',
+    'ticktock right front checkpoint',
+    'dune_hourglass right down cross',
+    'dune_hourglass down right cross',
+    'dune_hourglass up front cross',
+    'dune_hourglass front right cross',
+    'dune_hourglass right down turn',
+    'dune_hourglass down right turn',
+    'dune_hourglass right front blocked',
+    'cb_rewind_mark right down cross',
+    'cb_rewind_mark down right cross',
+    'cb_rewind_mark up front cross',
+    'cb_rewind_mark front right cross',
+    'cb_rewind_mark right down turn',
+    'cb_rewind_mark down right turn',
+    'cb_rewind_mark right front blocked',
+    'walk moon and recall 30',
+    'walk moon and recall 60',
+    'walk moon and recall 120'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

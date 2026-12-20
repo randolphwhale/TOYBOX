@@ -3,6 +3,7 @@ import {startPulse,drawPulse,pulseMesh} from '../play/pulseMesh.js';
 import {arcVelocity,arenaPoint,floorMark,clearBossShots,lobVelocity,surfaceSite,surfaceLine,hitsLine,strikeGuide,impactRing,sweepTube,drawSweep} from './bossPath.js';
 import {arenaMark,updateMark} from '../play/materialMark.js';
 import {weaponTouches,floorRing} from '../play/contactShape.js';
+import {remember,returnTo} from '../play/rewind.js';
 // Wave 3 stream W3-12 (Combat depth). Owner: w3_combat. docs/design/mech_combat.md B0-B7, B9-B10 (B8 suits and C clockwork
 // enemies belong to other streams). Runtime systems: src/systems/{combat,weapons,loadout,spells,fusion,mods,style,elements,
 // director,projectileKit}.js. This file holds every maker-facing part of the stream (always loaded, wired in
@@ -1680,8 +1681,22 @@ spell('dusk', 'trick', ['shadow', 'blink'], { id: 'cb_trade', label: 'Trade', co
     if (typeof t.teleport === 'function') t.teleport(a2); else { t.pos.copy(a2); if (t.body?.vel) t.body.vel.set(0, 0, 0); try { t.setPose?.(a2); } catch (e) {} } if (isFoeE(t)) stE(ctx, t, 'stunned', 1 + lv * 0.3); sfx(ctx, 'warp', b2); return true; } });
 // ---------------------------------------------------------------- Clockwork
 spell('clockwork', 'trick', ['time'], { id: 'cb_rewind_mark', label: 'Rewind Mark', color: 0xe0c070, glyph: '@', mana: 10, cooldown: 0.5, description: 'Drops a clock mark where you stand. Cast again within 10 s (free) to snap back to it, facing the same way.',
-  cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const m = S?._cbMark; if (m && m.t > (ctx.time || 0)) { S._cbMark = null; fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 12, color: 0xe0c070 }); if (typeof p.teleport === 'function') p.teleport(m.pos, m.yaw); else p.pos.copy(m.pos); p.vel.set(0, 0, 0); m.obj?.parent?.remove(m.obj); S.addMana?.(10); sfx(ctx, 'warp', p.pos, { pitch: 1.4 }); return true; }
-    const obj = new THREE.Mesh(ringGeo(), new THREE.MeshBasicMaterial({ color: 0xe0c070, transparent: true, opacity: 0.8, depthWrite: false })); obj.position.set(p.pos.x, p.pos.y + 0.05, p.pos.z); obj.scale.setScalar(0.9); if (S) { S._cbMark = { pos: p.pos.clone(), yaw: p.yaw, t: (ctx.time || 0) + 10, obj }; vis(ctx, S, obj, 10, (o, k) => { o.rotation.y += 0.05; o.material.opacity = 0.8 * (1 - k * 0.6); }, 'cbMark'); }
+  cast(p, ctx, aim, lv, x) {
+    const S = SPS(ctx, x), m = S?._cbMark;
+    if (m && m.t > (ctx.time || 0)) {
+      if (!returnTo(p, m, { leaving: () => fx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 12, color: 0xe0c070 }) })) return false;
+      m.effect.t = m.effect.dur; m.obj.parent?.remove(m.obj); S._cbMark = null;
+      S.addMana?.(10); sfx(ctx, 'warp', p.pos, { pitch: 1.4 }); return true;
+    }
+    if (!S) return false;
+    const obj = new THREE.Mesh(ringGeo(), new THREE.MeshBasicMaterial({ color: 0xe0c070, transparent: true, opacity: 0.8, depthWrite: false }));
+    const mark = S._cbMark = { ...remember(p), t: (ctx.time || 0) + 10, obj };
+    obj.position.set(0, .05, 0).applyQuaternion(mark.q).add(mark.pos);
+    obj.quaternion.copy(mark.q); obj.scale.setScalar(.9); sceneOf(ctx)?.add(obj);
+    mark.effect = S.effect({dur: 10, tag: 'cbMark',
+      step(dt, k) { obj.rotateY(dt * 6); obj.material.opacity = .8 * (1 - k * .6); },
+      end() { obj.parent?.remove(obj); obj.material.dispose(); if (S._cbMark === mark) S._cbMark = null; }
+    });
     sfx(ctx, 'timer_tick', p.pos); return true; } });
 spell('clockwork', 'charm', ['gravity', 'time'], { id: 'cb_heavy_light', label: 'Heavy-Light', color: 0xc8a050, glyph: 'w', mana: 18, cooldown: 5, description: 'Foes near the crosshair turn feather-light and float up; you turn heavy for 4 s: fall fast and slam a shockwave where you land.',
   cast(p, ctx, aim, lv, x) { const S = SPS(ctx, x); const pt = spot(ctx, p, aim, 16); for (const f of foesNear(ctx, pt, 3 + lv * 0.5)) stE(ctx, f, 'lofted', 2.5); fx(ctx, 'ring', pt.clone().setY(pt.y + 0.4), { size: 3, color: 0xe0c070 });
