@@ -6,6 +6,7 @@ import { EnemyBase, fwd, yawOf, num, styleFor } from '../../parts/enemies_base.j
 import { spawnPart, liveSet } from '../../parts/mech_util.js';
 import { CK, C, puff, balloon, propeller, tricorn, cadetCap, goggles, boltMesh, ropeCoil, ball, cylC, coneC, torusC } from './models.js';
 import { skyState } from './common.js';
+import {strikeCloud} from './skyFight.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
 const LETHAL = new Set(['star', 'crush', 'shell']);
@@ -53,10 +54,19 @@ export class Foe extends EnemyBase {
   strike(r = 2, arcCos = 0.2, n = 1, kb = 1.2) {
     const p = this.plr(); if (!p) return false; const d = this.toPlayer(_v);
     if (d > r || Math.abs(p.pos.y - this.pos.y) > 1.8) return false;
-    const f = fwd(this.yaw); if (d > 0.4 && (f.x * _v.x + f.z * _v.z) / d < arcCos) return false;
+    // toPlayer normalises XZ before returning the surface distance.
+    const f=fwd(this.yaw);
+    if(d>.4&&f.x*_v.x+f.z*_v.z<arcCos)return false;
     return this.hurtPlayer(n, kb);
   }
-  aimAt(from, out = _u) { const p = this.plr(); if (!p) return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); return out.set(p.pos.x - from.x, p.pos.y + 0.9 - from.y, p.pos.z - from.z).normalize(); }
+  aimAt(from,out=_u){
+    const p=this.plr();
+    if(!p)return out.set(Math.sin(this.yaw),0,Math.cos(this.yaw));
+    const field=this.ctx.worldRef?.gravity;
+    if(field)field.aimPoint(p,.9,out);
+    else out.copy(p.pos).y+=.9;
+    return out.sub(from).normalize();
+  }
   shoot(id, from, dir, mul = 1) { try { this.ctx.combat?.fire?.(id, { from, dir, owner: this, speedMul: mul }); } catch (e) {} }
   flyTo(dt, x, y, z, speed, rate = 4) { _w.set(x - this.pos.x, y - this.pos.y, z - this.pos.z); const d = _w.length(); if (d > 0.05) { _w.multiplyScalar(speed / d); const v = this.body.vel; const k = Math.min(1, dt * rate); v.x += (_w.x - v.x) * k; v.y += (_w.y - v.y) * k; v.z += (_w.z - v.z) * k; if (Math.hypot(_w.x, _w.z) > 0.1) this.turnToward(yawOf(_w.x, _w.z), 6, dt); } return d; }
 }
@@ -163,11 +173,27 @@ export const balloonBomber = enemy('cloud_balloon_bomber', 'Balloon Bomber', 'A 
 class StormPetrel extends Foe {
   constructor(part, ctx) { super(part, ctx, { radius: 0.4, height: 0.6, hp: 1, speed: 6, gravity: 0, windborne: true, loot: part.props?.member ? 'none' : 'cloud_feather_coin' }); this.wings = [this.object3D.getObjectByName('wingL'), this.object3D.getObjectByName('wingR')]; this.ang = Math.random() * 6; this.cd = 1.5 + Math.random() * 2; this.setState('circle'); this.flockCalled = !!this.props.member; this.flockDelay = .15; this.R = 3 + Math.random() * 2; }
   think(dt, ctx) {
-    if (!this.flockCalled && (this.flockDelay -= dt) <= 0) { this.flockCalled = true; const n = Math.min(8, Math.round(num(this.props.flock, 3))); for (let i = 0; i < n; i++) spawnPart(ctx, 'cloud_storm_petrel', _v.set(this.pos.x + Math.cos(i * 2) * 1.5, this.pos.y + (i % 2) * 0.6, this.pos.z + Math.sin(i * 2) * 1.5), this.yaw, { member: true, flock: 0 }); }
+    if(!this.flockCalled&&(this.flockDelay-=dt)<=0){
+      this.flockCalled=true;
+      const n=Math.min(8,Math.round(num(this.props.flock,3)));
+      for(let i=0;i<n;i++){
+        const at=_v.set(this.pos.x+Math.cos(i*2)*1.5,this.pos.y+(i%2)*.6,this.pos.z+Math.sin(i*2)*1.5);
+        const member=spawnPart(ctx,'cloud_storm_petrel',at,this.yaw,{member:true,flock:0});
+        this.skyCrew?.recruit(member);
+      }
+    }
     const p = this.plr(); const d = this.toPlayer(_v);
     if (this.state === 'circle') { this.ang += dt * 1.3; const c = p && d < 16 ? p.pos : this.home; const cy = p && d < 16 ? p.pos.y + 3.5 : this.home.y + 1; this.flyTo(dt, c.x + Math.cos(this.ang) * this.R, cy + Math.sin(this.ang * 2) * 0.5, c.z + Math.sin(this.ang) * this.R, this.speed, 3);
-      if (p && d < 16 && (this.cd -= dt) <= 0) { this.setState('dive'); this.diveTo = p.pos.clone().setY(p.pos.y + 0.8); this.sfx('whistle', { pitch: 2 }); } }
-    else if (this.state === 'dive') { const dd = this.flyTo(dt, this.diveTo.x, this.diveTo.y, this.diveTo.z, 12, 8); if (this.plr() && this.center().distanceTo(_w.set(p.pos.x, p.pos.y + 0.8, p.pos.z)) < 0.9) this.hurtPlayer(1, 0.8); if (dd < 0.6 || this.stateT > 1.4) { this.setState('circle'); this.cd = 2 + Math.random() * 2.5; } }
+      if (p && d < 16 && (this.cd -= dt) <= 0) { this.setState('dive'); const g=ctx.worldRef?.gravity;
+        this.diveTo=g?g.aimPoint(p,.8,new THREE.Vector3()):p.pos.clone().setY(p.pos.y+.8);
+        if(this.gravityFrame)this.diveTo.applyQuaternion(this.gravityFrame.q); this.sfx('whistle', { pitch: 2 }); } }
+    else if(this.state==='dive'){
+      _v.copy(this.diveTo);
+      if(this.gravityFrame)_v.applyQuaternion(this.gravityFrame.inv);
+      const dd=this.flyTo(dt,_v.x,_v.y,_v.z,12,8),g=ctx.worldRef?.gravity;
+      if(p&&this.center().distanceTo(g?g.aimPoint(p,.8,_w):_w.copy(p.pos).setY(p.pos.y+.8))<.9)this.hurtPlayer(1,.8);
+      if(dd<.6||this.stateT>1.4){this.setState('circle');this.cd=2+Math.random()*2.5}
+    }
   }
   animate() { const k = this.state === 'dive' ? 0.2 : Math.sin(this.t * 14) * 0.7; if (this.wings[0]) this.wings[0].rotation.z = k; if (this.wings[1]) this.wings[1].rotation.z = -k; }
 }
@@ -234,7 +260,7 @@ class ThunderEel extends Foe {
     const p = this.plr(); const d = this.toPlayer(_v);
     const R = num(this.props.patrol, 5); this.flyTo(dt, this.home.x + Math.sin(this.t * 0.5) * R, this.home.y + 1 + Math.sin(this.t * 1.1) * 0.8, this.home.z + Math.sin(this.t * 0.25) * R, this.speed, 2);
     if (this.state === 'drift') { if (p && d < num(this.props.range, 16) && (this.cd -= dt) <= 0) { this.setState('charge'); this.sfx('zap', { pitch: 0.6 }); this.showAlert(); } }
-    else if (this.state === 'charge') { if (Math.random() < dt * 20) this.fx('shock', this.center(), { count: 1, color: 0xfff36a }); if (this.stateT > 0.9) { const at = p ? p.pos.clone() : this.pos.clone(); spawnFx(ctx, at, { kind: 'strike', delay: 0.85, r: 1.6, dmg: 1 }); this.setState('drift'); this.cd = num(this.props.interval, 3.5); } }
+    else if (this.state === 'charge') { if (Math.random() < dt * 20) this.fx('shock', this.center(), { count: 1, color: 0xfff36a }); if (this.stateT > 0.9) { const at = p ? p.pos.clone() : this.pos.clone(); strikeCloud(this,at,1.6,.85); this.setState('drift'); this.cd = num(this.props.interval, 3.5); } }
   }
   onTouch() { if (this.hurtPlayer(1, 1)) this.fx('shock', this.center(), { count: 8, color: 0xfff36a }); }
   animate() { this.segs.forEach((s, i) => { s.position.y = Math.sin(this.t * 3 - i * 0.8) * 0.25 + 0.5; s.position.x = Math.sin(this.t * 2 - i * 0.6) * 0.15 * i; }); if (this.glowO) this.glowO.visible = this.state === 'charge' && Math.sin(this.t * 40) > -0.3; }

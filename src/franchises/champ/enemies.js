@@ -10,7 +10,7 @@ import { hype } from './hype.js';
 import {dressCoach,dressChampion,poseCoach,poseChampion} from './contest.js';
 import {drawPulse,pulseMesh,startPulse} from '../../play/pulseMesh.js';
 import {getProjectile} from '../../systems/api.js';
-import {arcVelocity,arenaPoint,floorDistance,floorMark,impactRing,strikeGuide,surfaceLine} from '../../parts/bossPath.js';
+import {arcDirection,arenaPoint,floorDistance,floorMark,impactRing,strikeGuide,surfaceLine} from '../../parts/bossPath.js';
 import {markedLob,trackLobs} from '../../parts/bossLobs.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
@@ -129,12 +129,8 @@ export const linebacker = def('champ_linebacker_lug', 'Linebacker Lug', 'Padded 
 // on the target's local upright axis. The force rotates along the arc.
 function contestThrow(owner,id,from,target){
   const rec=getProjectile(id);if(!rec?.speed)return null;
-  let time=Math.max(.05,target.distanceTo(from)/rec.speed),v;
-  for(let i=0;i<3;i++){
-    v=arcVelocity(owner,rec,from,target,time);
-    time*=v.length()/rec.speed;
-  }
-  return owner.fire(id,v.normalize(),from);
+  const v=arcDirection(owner,rec,from,target);
+  return v?owner.fire(id,v,from):null;
 }
 
 // ================================================================== 3. Dodge Baller (throws dodgeballs, keeps distance)

@@ -289,28 +289,62 @@ export const grandmotherGlacier = enemy('frost_grandmother_glacier', 'Grandmothe
   { tags: ['boss', 'giant', 'ice', 'glacier'], tier: 3, boss: true, max: 1, props: { jointHeat: { type: 'number', label: 'Heat per joint', default: 3, min: 1, max: 10, step: 1 } } },
   (part, kit) => { const F = T(kit); const r = F.rigBase(6); const m = iceM(kit, C.ice, 0.92), m2 = iceM(kit, C.iceDeep, 0.95), snow = C.snow;
     const jm = glowM(kit, 0xffb34a, 0.9);
-    const joint = (name, x, y, z) => { const j = kit.group(); j.name = name; j.position.set(x, y, z); const c = iceCrystal(kit, 0.55, 0xffc46a, true); c.position.y = -0.45; j.add(c); const halo = kit.torus(0.42, 0.06, jm); halo.position.y = -0.5; halo.rotation.x = Math.PI / 2; halo.castShadow = false; j.add(halo); return j; };
+    const joint=(name,x,y,z)=>{
+      const j=kit.group();j.name=name;j.position.set(x,y,z);
+      const c=iceCrystal(kit,.55,0xffc46a,true);c.position.y=-.44;j.add(c);
+      // The kit stands a torus on its lower edge. Keep the halo centred
+      // on the actual heat target throughout its spin and growth.
+      const halo=kit.torus(.42,.06,jm),tilt=Math.PI*.37;
+      halo.rotation.x=tilt;
+      halo.position.set(0,-.48*Math.cos(tilt),-.48*Math.sin(tilt));
+      halo.castShadow=false;j.add(halo);return j;
+    };
+    function trim(parent,w,y,z,h){
+      const cuff=kit.roundedBox(w,h,w,.1,C.wool);
+      cuff.position.set(0,y,z);parent.add(cuff);
+      const edging=kit.roundedBox(w+.025,h*.22,w+.025,.03,C.cream);
+      edging.position.set(0,y+h*.2,z);parent.add(edging);
+    }
     // legs
     for (const [n, sx, jn] of [['gLegL', -1, 'jointLK'], ['gLegR', 1, 'jointRK']]) { const leg = kit.group(); leg.name = n; leg.position.set(sx * 0.8, 2.2, 0); r.inner.add(leg);
       const thigh = kit.roundedBox(0.9, 1.2, 0.9, 0.25, m); thigh.position.y = -1.1; leg.add(thigh); const shin = kit.roundedBox(0.8, 1.1, 0.8, 0.25, m2); shin.position.y = -2.2; leg.add(shin); const foot = kit.roundedBox(1.0, 0.35, 1.3, 0.12, m2); foot.position.set(0, -2.2, 0.15); leg.add(foot);
+      trim(leg,.86,-1.94,0,.25);
       leg.add(joint(jn, 0, -1.05, 0.5)); }
     // body: layered glacier dress + snowy shawl
     const skirt = kit.cyl(1.2, 1.8, 1.6, m2, 9); skirt.position.y = 1.6; r.inner.add(skirt);
     const torso = kit.roundedBox(2.2, 1.8, 1.4, 0.45, m); torso.position.y = 3.0; r.inner.add(torso);
     const shawl = kit.cyl(1.35, 1.25, 0.5, C.wool, 12); shawl.position.y = 4.45; shawl.scale.z = 0.75; r.inner.add(shawl);
-    for (let i = 0; i < 8; i++) { const fr = kit.box(0.12, 0.3, 0.08, C.cream); const a = (i / 8) * Math.PI * 2; fr.position.set(Math.sin(a) * 1.3, 4.2, Math.cos(a) * 0.95); fr.rotation.y = a; r.inner.add(fr); }
+    for (let i = 0; i < 8; i++) { const fr = kit.box(0.12, 0.3, 0.08, C.cream); const a = (i / 8) * Math.PI * 2; fr.position.set(Math.sin(a)*1.22,4.20,Math.cos(a)*.91); fr.rotation.y = a; r.inner.add(fr); }
     const cl = crystalCluster(kit, 0.9, C.iceDeep); cl.position.set(0, 4.6, -0.4); r.inner.add(cl);
     // head with a knitted bun + spectacles
     const head = kit.roundedBox(1.3, 1.1, 1.1, 0.45, m); head.position.y = 4.8; r.inner.add(head);
     const hair = kit.blob(0.6, snow, undefined, 1.1, 0.7, 1); hair.position.set(0, 5.6, -0.15); r.inner.add(hair); const bun = ball(kit, 0.32, snow); bun.position.set(0, 6.25, -0.3); r.inner.add(bun);
     const pin = kit.cyl(0.03, 0.03, 0.9, C.wool, 5); pin.rotation.z = Math.PI / 2 - 0.3; pin.position.set(0.43, 6.1, -0.3); r.inner.add(pin);
-    r.inner.add(eyesAt(F, 'glow', 0, 5.35, 0.58, 1.6));
-    for (const sx of [-1, 1]) { const lens = kit.torus(0.2, 0.035, C.gold); lens.rotation.x = 0; lens.position.set(sx * 0.3, 5.15, 0.6); r.inner.add(lens); }
-    const mouth = kit.box(0.4, 0.06, 0.05, C.night); mouth.position.set(0, 5.0, 0.58); r.inner.add(mouth);
+    const glasses=kit.group();glasses.name='spectacles';glasses.position.y=5.38;r.inner.add(glasses);
+    function oval(parent,x,y,z,w,h,d,color){
+      const o=ball(kit,1,color);o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o);return o;
+    }
+    const bridge=kit.box(.21,.05,.06,C.gold);bridge.position.set(0,-.026,.63);glasses.add(bridge);
+    for(const sx of [-1,1]){
+      const x=sx*.27;
+      const lens=kit.torus(.205,.035,C.gold);lens.position.set(x,-.24,.62);glasses.add(lens);
+      oval(glasses,x,0,.532,.184,.19,.095,snow);
+      oval(glasses,x-sx*.022,-.008,.610,.126,.143,.048,0x26889b);
+      oval(glasses,x-sx*.022,-.008,.64,.087,.116,.04,C.night);
+      oval(glasses,x-sx*.022-.031,.046,.677,.036,.037,.013,snow);
+      const arm=kit.box(.06,.06,.48,C.gold);arm.position.set(sx*.54,-.04,.405);arm.rotation.y=-sx*.21;glasses.add(arm);
+      oval(glasses,x,.265,.502,.174,.051,.055,C.night).rotation.z=sx*.18;
+      oval(glasses,sx*.4,-.208,.439,.109,.049,.045,0xe8879d);
+    }
+    oval(glasses,0,-.16,.535,.096,.078,.095,C.iceDark);
+    oval(glasses,0,-.32,.515,.134,.043,.032,C.night);
     r.inner.add((() => { const g = kit.group(); for (let i = 0; i < 7; i++) { const ic = icicle(kit, 0.3 + (i % 3) * 0.15, 0.08); ic.position.set(-0.6 + i * 0.2, 4.3 - (0.3 + (i % 3) * 0.15), 0.56); g.add(ic); } return g; })());
     // arms
     for (const [n, sx, jn] of [['gArmL', -1, 'jointLS'], ['gArmR', 1, 'jointRS']]) { const arm = kit.group(); arm.name = n; arm.position.set(sx * 1.45, 3.9, 0); r.inner.add(arm);
       const up = kit.roundedBox(0.75, 1.4, 0.75, 0.25, m); up.position.y = -1.4; arm.add(up); const fist = kit.roundedBox(1.0, 0.9, 1.0, 0.3, m2); fist.position.y = -2.5; arm.add(fist);
+      oval(arm,-sx*.16,-.105,0,.535,.41,.38,m);
+      trim(arm,.87,-1.75,0,.48);
+      oval(arm,-sx*.401,-1.996,.31,.21,.26,.23,m2);
       arm.add(joint(jn, sx * 0.1, 0.1, 0.35)); }
     const breath = kit.group(); breath.name = 'breath'; breath.visible = false; breath.position.set(0, 4.9, 0.6); r.inner.add(breath);
     // A short downward plume meets the wide carpet of wind on the floor.

@@ -8,9 +8,11 @@
 //                             CROSSWIND (touch the beacons while a shifting gale shoves you), Trial 3 DUEL ON THE TILTING DECK.
 //   cloud_exam_marker         hidden ring / beacon the Headmaster places for his trials.
 import * as THREE from 'three';
-import { fwd, num } from '../../parts/enemies_base.js';
+import { num } from '../../parts/enemies_base.js';
 import { spawnPart, despawn, Mech } from '../../parts/mech_util.js';
-import { Foe, enemy, LOOT, HP, toast, lobDir, spawnFx } from './enemies.js';
+import { Foe, enemy, LOOT, HP, toast, spawnFx } from './enemies.js';
+import {SkyFight,crosswind,flight,frontal} from './skyFight.js';
+import {surfaceHeight} from '../../parts/bossPath.js';
 import { humanoid, sabre } from './bosses.js';
 import { CK, balloon, puff, tricorn, ball, cylC, coneC, torusC } from './models.js';
 import { mech, skyState } from './common.js';
@@ -28,13 +30,16 @@ class Petrel extends Foe {
     super(part, ctx, { radius: 0.5, height: 1.9, hp: 8, speed: 3.2, heavy: true, stompable: true, contactDamage: 1, loot: 'cloud_token' });
     this.isBoss = true; this.bossName = 'Captain Petrel'; this.gravity = 40; this.hp = this.maxHp = Math.round(num(this.props.hp, 8));
     this.armR = this.object3D.getObjectByName('armR'); this.shield = this.object3D.getObjectByName('sailShield');
-    this.sloops = []; this.envs = []; this.phase = 'convoy'; this.cd = 2; this.marks = []; this.called = false; this._boot = 0; this.slash = 0;
+    this.sloops = []; this.envs = []; this.phase = 'convoy'; this.cd = 2; this.called = false; this._boot = 0; this.slash = 0;
     this.setState('wait');
+    this.noBossBar=true;this.fight=new SkyFight(this);
+    this.armL=this.object3D.getObjectByName('armL');
+    this.bossSubtitle='Sidestep the thrust. Hit her while the sail is down.';
   }
+  get lowered(){return this.state==='lunge'&&this._l&&this.stateT>.51}
   // sail-shield: everything in the convoy phase; frontal blows (not stomps or pounds) in the duel
   immune(hit) {
-    if (this.phase === 'convoy') return true; const k = hit?.kind; if (k === 'stomp' || k === 'pound' || k === 'dive') return false;
-    const d = hit?.dir; if (!d) return false; const f = fwd(this.yaw); return (f.x * d.x + f.z * d.z) < -0.25;
+    return this.phase==='convoy'||!this.lowered&&frontal(this,hit,.25);
   }
   onStomp(player, ctx) { if (this.phase === 'convoy') { this.bouncePlayer(13); this.sfx('clang'); toast(ctx, '"Cut my sisters\' envelopes first, cadet!"'); return; } this.onHit({ kind: 'stomp', damage: 1, from: player }, ctx); this.bouncePlayer(13); }
   boot(ctx) {
@@ -45,43 +50,62 @@ class Petrel extends Foe {
       this.sloops.push(s); this.envs.push(s ? spawnPart(ctx, 'cloud_petrel_envelope', _w.set(s.pos.x, s.pos.y + 4.6, s.pos.z), 0, { hp: num(this.props.envelopeHp, 2) }) : null);
     }
   }
-  mark(ctx, at) { this.marks.push({ at: at.clone(), t: 0.9 }); this.fx('ring', at.clone().setY(at.y + 0.1), { size: 6, speed: 0.05, life: 0.95, color: 0xd8342c }); this.sfx('whistle', { pitch: 1.4 }); }
+  mark(ctx,at){return this.fight.warn(at)}
   think(dt, ctx) {
     if (this.state === 'wait') { this.stopH(dt); if ((this._boot += dt) > 0.15) { this.boot(ctx); this.setState('intro'); } return; }
     // envelopes ride their sloops' masts
     for (let i = 0; i < 3; i++) { const s = this.sloops[i], e = this.envs[i]; if (!alive(e) || !s || s.alive === false) continue; e.pos.set(s.pos.x, s.pos.y + 4.6, s.pos.z); e.body?.vel.set(0, 0, 0); }
-    // pending anchor shots land on their marks
-    for (let i = this.marks.length - 1; i >= 0; i--) { const m = this.marks[i]; m.t -= dt; if (m.t <= 0) { const o = this.center().clone().setY(this.pos.y + 2.2); this.shoot('cloud_cannonball', o, lobDir(o, m.at, 16, 20, _u).clone()); this.sfx('cannon', { pitch: 1.3 }); this.marks.splice(i, 1); } }
+    this.fight.step(dt);
     const p = this.plr(); const d = this.toPlayer(_v); this.cd -= dt;
-    if (this.state === 'intro') { this.stopH(dt); if (p && d < 22) { toast(ctx, 'CAPTAIN PETREL: "My Sister Sloops fly in perfect formation. Pop all three envelopes if you can!"'); this.sfx('whistle', { pitch: 0.8 }); this.setState('convoy'); } return; }
+    if (this.state === 'intro') { this.stopH(dt); if (p && d < 22 && this.stateT>.5) { toast(ctx, 'CAPTAIN PETREL: "My Sister Sloops fly in perfect formation. Pop all three envelopes if you can!"'); this.sfx('whistle', { pitch: 0.8 }); this.setState('convoy'); } return; }
     if (this.phase === 'convoy') {
-      const left = this.envs.filter(alive).length; bar(ctx, 'Sister Sloop envelopes', left, 3, { color: 0xf2c14e, id: 'cloud_petrel', subtitle: 'Mini-boss: board the sloops and pop each envelope' });
-      this.stopH(dt); if (p) this.turnToPlayer(3, dt); if (this.shield) this.shield.position.z = 0.75;
+      const left=this.envs.filter(alive).length;
+      if(p&&d<32)this.fight.report('Sister Sloop envelopes',left,3,0xf2c14e,'Burst the teal balloons above the masts. Dodge the red circles.');
+      else this.fight.release();
+      this.stopH(dt);if(p)this.turnToPlayer(3,dt);
       if (p && this.cd <= 0 && d < 30) { this.cd = 2.6; this.slash = 0.3; this.mark(ctx, p.pos); if (Math.random() < 0.5) this.mark(ctx, _w.set(p.pos.x + (Math.random() - 0.5) * 5, p.pos.y, p.pos.z + (Math.random() - 0.5) * 5)); }
-      if (left === 0 && this.envs.length === 3) { this.phase = 'duel'; this.setState('taunt'); barHide(ctx); toast(ctx, 'All three envelopes popped! The Sister Sloops limp home. "Fine - steel it is!" (her sail-shield still turns frontal blows)'); this.sfx('roar', { pitch: 1.3 }); this.cd = 1.5; }
+      if (left === 0 && this.envs.length === 3) { this.phase = 'duel'; this.setState('taunt'); this.fight.release();this.noBossBar=false; toast(ctx, 'All three popped! “Fine, steel it is!” Flank Petrel, stomp or fire after her thrust.'); this.sfx('roar', { pitch: 1.3 }); this.cd = 1.5; }
       return;
     }
     const fast = this.hp <= this.maxHp / 2 ? 1.3 : 1;
-    if (!this.called && this.hp <= this.maxHp / 2) { this.called = true; toast(ctx, '"Snipers! Cover your captain!"'); for (const sx of [-1, 1]) spawnPart(ctx, 'cloud_kite_sniper', _w.set(this.pos.x + sx * 5, this.pos.y, this.pos.z + 3), this.yaw, { loot: 'cloud_feather_coin' }); }
-    if (this.shield) this.shield.position.z = this.state === 'lunge' ? 0.2 : 0.75;
+    if (!this.called && this.hp <= this.maxHp / 2) { this.called = true; toast(ctx, '"Snipers! Cover your captain!"'); for (const sx of [-1, 1]) this.fight.summon('cloud_kite_sniper', _w.set(this.pos.x + sx * 5, this.pos.y, this.pos.z + 3), this.yaw, { loot: 'cloud_feather_coin' }); }
     if (this.state === 'taunt') { this.stopH(dt); this.turnToPlayer(6, dt); if (this.stateT > 1.2) this.setState('duel'); }
     else if (this.state === 'duel') {
       if (d > 2.4) this.chase(dt, this.speed * fast, 1, 6); else { this.stopH(dt); this.turnToPlayer(8, dt); }
-      if (this.cd <= 0) { if (d < 3) this.setState('lunge'); else if (p) { this.setState('volley'); } }
+      if (this.cd <= 0) { if (d < 3) {this.setState('lunge');this.showAlert()} else if (p) { this.setState('volley'); } }
     } else if (this.state === 'lunge') {
-      this.turnToPlayer(4, dt); if (this.stateT > 0.45 && !this._l) { this._l = true; this.slash = 0.3; this.walk(9); this.sfx('swing'); this.strike(2.6, 0.1, 1, 2); } else if (this.stateT > 0.45) this.stopH(dt, 20);
-      if (this.stateT > 1.1) { this._l = false; this.setState('duel'); this.cd = 1.3 / fast; }
+      if(this.stateT<.33)this.turnToPlayer(4,dt);
+      if (this.stateT > 0.45 && !this._l) { this._l = true; this.slash = 0.3; this.walk(9); this.sfx('swing'); this.strike(2.6, 0.1, 1, 2); } else if (this.stateT > 0.45) this.stopH(dt, 20);
+      if (this.stateT > 1.28) { this._l = false; this.setState('duel'); this.cd = 1.3 / fast; }
     } else if (this.state === 'volley') {
       this.stopH(dt); this.turnToPlayer(6, dt);
       if (this.stateT > 0.3 && !this._v && p) { this._v = true; const n = fast > 1 ? 4 : 3; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + Math.random(); this.mark(ctx, i === 0 ? p.pos : _w.set(p.pos.x + Math.cos(a) * 3, p.pos.y, p.pos.z + Math.sin(a) * 3)); } }
       if (this.stateT > 1.4) { this._v = false; this.setState('duel'); this.cd = 2.2 / fast; }
     }
   }
-  onDeath(style, hit) { super.onDeath(style, hit); barHide(this.ctx); toast(this.ctx, 'Captain Petrel strikes her colours: "A fair fight, cadet. The convoy lanes are yours."'); }
-  animate(dt) { if (this.slash > 0) this.slash -= dt; if (this.armR) this.armR.rotation.x = this.slash > 0 ? -2.4 + (0.3 - this.slash) * 9 : -0.5 + Math.sin(this.t * 2) * 0.08; }
-  dispose() { try { for (const e of this.envs) if (alive(e)) despawn(this.ctx, e); for (const s of this.sloops) despawn(this.ctx, s); } catch (e) {} super.dispose?.(); }
+  onActiveChange(on){this.fight?.active(on,[...this.sloops,...this.envs])}
+  onDeath(style,hit){
+    this.fight.retire();super.onDeath(style,hit);
+    toast(this.ctx,'Captain Petrel strikes her colours. “A fair fight, cadet. The convoy lanes are yours.”');
+  }
+  animate(dt){
+    if(this.slash>0)this.slash-=dt;
+    const poised=this.state==='lunge'&&!this._l;
+    if(this.armR)this.armR.rotation.x=poised?-2.15:this.slash>0?-2.4+(.3-this.slash)*9:-.5+Math.sin(this.t*2)*.08;
+    if(this.shield&&this.armL){
+      const down=this.lowered;
+      this.armL.rotation.set(down?-.27:-.95,0,down?-.75:0);
+      this.shield.position.set(0,-.6,0).applyEuler(this.armL.rotation).add(this.armL.position);
+      this.shield.rotation.set(down?-.65:0,down?-1.13:-.16,down?.36:0);
+    }
+  }
+  dispose(){
+    this.fight.retire();
+    for(const x of [...this.envs,...this.sloops])if(alive(x))despawn(this.ctx,x);
+    super.dispose();
+  }
 }
-export const petrel = enemy('cloud_captain_petrel', 'Captain Petrel and the Sister Sloops', 'MINI-BOSS convoy fight. Three Convoy Sloops circle her deck, each lifted by an envelope: board them, pop all three envelopes while she calls anchor shots onto red marks, then duel her. Her sail-shield turns frontal blows, so strike from behind or above. Calls Kite Snipers at half health.', [1.4, 2.2, 1.4],
+export const petrel = enemy('cloud_captain_petrel', 'Captain Petrel and the Sister Sloops', 'MINI-BOSS convoy fight. Three Convoy Sloops circle her deck, each lifted by an envelope: board them, pop all three envelopes while she calls anchor shots onto red marks, then duel her. Her sail-shield turns frontal blows. Strike from behind or above, or counter as she recovers from a lunge. Calls Kite Snipers at half health.', [1.4, 2.2, 1.4],
   { tags: ['boss', 'miniboss', 'pirate', 'convoy', 'airship', 'duel'], tier: 2, boss: true, max: 2,
     props: { hp: HP(8), radius: NUMP('Convoy radius (m)', 11, 5, 40, 1, 'How far out the three Sister Sloops circle'), height: NUMP('Convoy height (m)', 0, -6, 12, 0.5, 'Sloop deck height above her feet'), sloopSpeed: NUMP('Sloop speed (m/s)', 3.5, 1, 10, 0.25, 'How fast the convoy circles'), envelopeHp: NUMP('Envelope HP', 2, 1, 10, 1, 'Hits each sloop envelope takes'), loot: LOOT('cloud_token') } },
   (part, kit) => {
@@ -90,10 +114,19 @@ export const petrel = enemy('cloud_captain_petrel', 'Captain Petrel and the Sist
     for (let i = 0; i < 3; i++) { const pl = kit.box(0.05, 0.45, 0.12, F.m(i === 1 ? 'light' : 'stormDark')); pl.position.set(-0.2 - i * 0.07, 0.45, -0.08); pl.rotation.z = 0.5 + i * 0.15; hd.add(pl); }
     const braid = cylC(kit, 0.06, 0.04, 0.6, F.m('dark'), 6); braid.position.set(0, -0.2, -0.28); braid.rotation.x = 0.3; hd.add(braid);
     const arm = b.getObjectByName('armR'); const s = sabre(kit, F, 0.9); s.position.y = -0.62; s.rotation.x = Math.PI / 2; arm.add(s);
-    const sh = kit.group(); sh.name = 'sailShield'; sh.position.set(-0.55, 0.9, 0.75); b.add(sh);
-    const mast = cylC(kit, 0.04, 0.04, 1.5, F.m('wood'), 6); mast.position.y = 0.1; sh.add(mast);
-    const cloth = kit.box(1.0, 1.2, 0.05, F.m('canvas')); cloth.position.set(0.25, 0.15, 0.04); sh.add(cloth);
-    const st = kit.box(1.0, 0.18, 0.06, F.m('teal')); st.position.set(0.25, 0.3, 0.05); sh.add(st);
+    const sh=kit.group();sh.name='sailShield';sh.position.set(-.48,.87,.49);b.add(sh);
+    b.getObjectByName('armL').rotation.x=-.95;
+    const mast=cylC(kit,.037,.049,1.24,F.m('wood'),8);sh.add(mast);
+    const cap=ball(kit,.076,F.m('gold'));cap.position.y=.611;sh.add(cap);
+    const cloth=kit.box(.91,.93,.056,F.m('canvas'));cloth.position.set(.29,-.395,.088);sh.add(cloth);
+    for(const y of [-.388,.453]){
+      const hem=kit.box(.92,.088,.06,F.m('teal'));hem.position.set(.29,y,.095);sh.add(hem);
+    }
+    const seal=kit.box(.295,.295,.042,F.m('navy'));seal.rotation.z=Math.PI/4;seal.position.set(.395,-.137,.121);sh.add(seal);
+    const centre=ball(kit,.085,F.m('gold'));centre.position.set(.29,.071,.145);sh.add(centre);
+    for(const y of [-.30,.44]){
+      const tie=cylC(kit,.061,.061,.084,F.m('gold'),8);tie.position.set(0,y,.025);sh.add(tie);
+    }
     return r.root;
   }, Petrel);
 

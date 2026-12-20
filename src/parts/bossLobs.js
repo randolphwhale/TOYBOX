@@ -4,10 +4,11 @@ import {arenaPoint,clearBossShots,floorMark,impactRing,lobVelocity} from './boss
 // Mark the actual splash area before the projectile leaves the hand.
 // The duration fixes the arc. The registered speed supplies the scale
 // for combat.fire so the pose and collision simulation agree.
-export function markedLob(owner,id,from,point,{time,radius,color=0xff6140}={}){
+export function markedLob(owner,id,from,point,{time,radius,color=0xff6140,mark}={}){
   const rec=getProjectile(id);
   if(!rec?.speed)return null;
-  const mark=floorMark(owner,point.clone()),site=arenaPoint(owner,mark);
+  mark??=floorMark(owner,point.clone());
+  const site=arenaPoint(owner,mark);
   time??=Math.min(1.44,Math.max(.76,Math.sqrt(from.distanceTo(site)/10)));
   radius??=rec.splash||rec.radius;
   const v=lobVelocity(owner,rec,from,mark,time);
@@ -21,7 +22,7 @@ export function markedLob(owner,id,from,point,{time,radius,color=0xff6140}={}){
     entry={ring:impactRing(owner,color),color};entries.push(entry);
   }
   Object.assign(entry,{mark,shot,radius});
-  entry.ring.draw(site,radius);
+  entry.ring.draw(site,radius,.8,mark.deck?mark.rotation:null);
   return shot;
 }
 
@@ -33,6 +34,6 @@ export function trackLobs(owner,clear=false,team){
     if(!x.shot)continue;
     if(clear||x.shot.alive===false||x.shot.dead||x.shot.owner!==owner||x.shot.fromPlayer){
       x.shot=x.mark=null;x.ring.hide();
-    }else x.ring.draw(arenaPoint(owner,x.mark),x.radius,.725+.258*Math.sin(owner.t*12));
+    }else x.ring.draw(arenaPoint(owner,x.mark),x.radius,.725+.258*Math.sin(owner.t*12),x.mark.deck?x.mark.rotation:null);
   }
 }

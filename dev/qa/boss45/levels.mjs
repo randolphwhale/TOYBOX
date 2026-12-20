@@ -1,3 +1,4 @@
+import {cloud} from './cloud.mjs';
 import {champ} from './champ.mjs';
 import {carni} from './carni.mjs';
 import {dune} from './dune.mjs';
@@ -7,7 +8,7 @@ import {tide} from './tide.mjs';
 import {star} from './star.mjs';
 import {gloom} from './gloom.mjs';
 import {core} from './core.mjs';
-export const specs={...tide,...star,...gloom,...core,...frost,...dune,...carni,...champ};
+export const specs={...tide,...star,...gloom,...core,...frost,...dune,...carni,...champ,...cloud};
 export function mission(id,shape='moon',opts={}){
  const spec={id,shape,...specs[id],...opts};
  const trial=trials.some(([type])=>id===type)?id:'dune_pharaoh_solstice';

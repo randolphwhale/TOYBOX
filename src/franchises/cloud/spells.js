@@ -8,6 +8,7 @@ import { Mech, num } from '../../parts/mech_util.js';
 import { box } from '../../collision/shapes.js';
 import { CK, C, puff, boltMesh, propeller, ball, cylC, coneC, torusC } from './models.js';
 import { skyState } from './common.js';
+import {updateMark} from '../../play/materialMark.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const fx = (ctx, k, pos, o) => { try { ctx.particles?.burst(k, pos, o); } catch (e) {} };
@@ -29,10 +30,25 @@ class CloudFx extends Entity {
     const fade = Math.min(1, this.T * 5) * (k > 0.85 ? Math.max(0.01, (1 - k) / 0.15) : 1);
     if (this.kind === 'strike') {
       const delay = this.pr.delay ?? 0.8;
-      if (this.T < delay) { if (this.ring) { this.ring.scale.setScalar(0.4 + (this.T / delay) * 0.6); this.ring.rotation.y += dt * 4; this.ring.visible = Math.sin(this.T * 30) > -0.5; } }
-      else if (!this._struck) { this._struck = true; if (this.ring) this.ring.visible = false; if (this.bolt) this.bolt.visible = true; sfx(ctx, 'zap', this.pos, { pitch: 0.5 }); sfx(ctx, 'explode', this.pos, { pitch: 1.6, volume: 0.6 }); fx(ctx, 'shock', this.pos.clone().setY(this.pos.y + 0.5), { count: 20, color: 0xfff36a }); fx(ctx, 'ring', this.pos.clone(), { size: this.r * 1.6, color: 0xfff36a }); try { ctx.camera?.shake?.(0.25, 160); } catch (e) {}
+      if(this.strikeMark)this.pos.copy(updateMark(this.strikeMark).pos);
+      if(this.T<delay&&this.strikeMark){
+        // The outer ring is the danger radius throughout the warning.
+        // The inner ring closes towards it without blinking out.
+        const inner=this.ring?.children[1];
+        if(inner)inner.scale.setScalar(.32+1.5*this.T/delay);
+      }else if (this.T < delay) { if (this.ring) { this.ring.scale.setScalar(0.4 + (this.T / delay) * 0.6); this.ring.rotation.y += dt * 4; this.ring.visible = Math.sin(this.T * 30) > -0.5; } }
+      else if (!this._struck) { this._struck = true; if (this.ring) this.ring.visible = false; if (this.bolt) this.bolt.visible = true; sfx(ctx, 'zap', this.pos, { pitch: 0.5 }); sfx(ctx, 'explode', this.pos, { pitch: 1.6, volume: 0.6 }); const frame=this.strikeMark?.rotation;
+        const rise=new THREE.Vector3(0,.5,0);
+        if(frame)rise.applyQuaternion(frame);
+        fx(ctx,'shock',rise.add(this.pos),{count:20,color:0xfff36a,frame});
+        fx(ctx,'ring',this.pos.clone(),{size:this.r*1.6,color:0xfff36a,frame}); try { ctx.camera?.shake?.(0.25, 160); } catch (e) {}
         const friendly = !!this.pr.friendly;
-        if (!friendly && p && !p.dead && Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < this.r && Math.abs(p.pos.y - this.pos.y) < 2.5) { try { p.hurt?.(this.pr.dmg ?? 1, { from: this.pos.clone(), knockback: 9 }); } catch (e) {} }
+        if(!friendly&&p&&!p.dead){
+          const d=_v.subVectors(p.pos,this.pos);
+          if(frame)d.applyQuaternion(frame.clone().invert());
+          if(Math.hypot(d.x,d.z)<this.r&&Math.abs(d.y)<2.5)
+            p.hurt?.(this.pr.dmg??1,{from:this.pos.clone(),knockback:9});
+        }
         for (const e of foes(ctx, this.pos, this.r + (friendly ? 0.6 : 0))) if (friendly || !e.isBoss) hitFoe(ctx, e, { kind: 'shock', element: 'shock', damage: friendly ? 1 + this.level : 1, knock: 5, from: friendly ? p : null, dir: _v.set(e.pos.x - this.pos.x, 0, e.pos.z - this.pos.z).normalize().clone(), pos: e.pos.clone() });
         for (const e of ctx.world?.entitiesInRadius?.(this.pos, this.r + 1, (x) => x.part?.type === 'cloud_spark_coil') || []) e.zap?.();
       } else if (this.bolt) { this.bolt.scale.x = this.bolt.scale.z = Math.max(0.05, 1 - (this.T - delay) / 0.45); }

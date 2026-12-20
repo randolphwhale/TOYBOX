@@ -183,14 +183,19 @@ export function impactRing(owner,color=0xff5226) {
   }),true));
   mesh.name='impactRing';mesh.renderOrder=3;
   const site=new Vector3();
-  let lastRadius,field;
-  function draw(at,radius,opacity=0.8) {
+  let lastRadius,field,flat;
+  function draw(at,radius,opacity=0.8,plane=null) {
     const f=owner.gravityFrame,world=at.clone();
     if (f) world.applyQuaternion(f.q);
     mesh.material.opacity=opacity;
-    if (mesh.visible && field===f?.field && lastRadius===radius && world.distanceToSquared(site)<0.015) return;
-    field=f?.field;lastRadius=radius;site.copy(world);
-    drawPulse(owner,startPulse(owner,0,at),mesh,null,radius);
+    const samePlane=plane ? flat&&Math.abs(flat.dot(plane))>.999999 : !flat;
+    if (mesh.visible && samePlane && field===f?.field && lastRadius===radius && world.distanceToSquared(site)<0.015) return;
+    field=f?.field;lastRadius=radius;site.copy(world);flat=plane?.clone();
+    // A deck above a planet has its own tangent and height. A wave
+    // projected down to the terrain could be hidden below the hull.
+    const wave=plane ? {at:world.applyQuaternion(plane.clone().invert()),basis:plane}
+      : startPulse(owner,0,at);
+    drawPulse(owner,wave,mesh,null,radius);
   }
   return {mesh,draw,site,hide(){mesh.visible=false}};
 }
@@ -251,6 +256,19 @@ export function arcVelocity(owner,record,from,to,time){
     v.addScaledVector(normal,pull*time*(1-u)/6);
   }
   return v;
+}
+
+// Converge on a direction at the registered flight speed. Rotate the
+// force along the path rather than flattening attacks into local XZ.
+export function arcDirection(owner,rec,from,target,mul=1){
+  const speed=rec.speed*mul;
+  let time=Math.max(.05,target.distanceTo(from)/speed),v;
+  for(let i=0;i<3;i++){
+    v=arcVelocity(owner,rec,from,target,time);
+    time*=v.length()/speed;
+    if(!time||!Number.isFinite(time))return null;
+  }
+  return v.normalize();
 }
 
 // Gravity preserves the projectile centre across frame changes. Its collision
