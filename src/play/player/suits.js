@@ -298,6 +298,8 @@ class SuitProp {
   }
   setBasis(q) {
     // A mesh yaws about its own up. Collision owners apply yaw first.
+    if (this.basis?.equals(q) && this.basisYaw === this.yaw) return;
+    (this.basis ||= new THREE.Quaternion()).copy(q); this.basisYaw = this.yaw;
     this.up.copy(_up).applyQuaternion(q);
     const yaw = new THREE.Quaternion().setFromAxisAngle(_up, this.yaw);
     this.mesh?.quaternion.copy(q).multiply(yaw);

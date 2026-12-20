@@ -1,0 +1,79 @@
+{"name":"native down","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0,"swap":0,"facing":0,"ok":true}
+{"name":"redraw down","live":true,"synced":true,"position":0,"mesh":0,"angle":0,"tilt":0,"plane":0,"sensor":0,"swap":0,"facing":0,"ok":true}
+{"name":"blocked down","synced":false,"moved":0,"ok":true}
+{"name":"plate down","synced":true,"position":0,"pressed":true,"released":true,"ok":true}
+{"name":"placed line down","error":0,"dropped":0,"ok":true}
+{"name":"native right","live":true,"synced":true,"position":18.4120884,"mesh":18.4120884,"angle":1.5707963,"tilt":1.5707963,"plane":0,"sensor":99,"swap":18.4120884,"facing":0,"ok":false}
+{"name":"redraw right","live":true,"synced":true,"position":18.4120884,"mesh":18.4120884,"angle":0,"tilt":0,"plane":0,"sensor":99,"swap":18.4120884,"facing":0,"ok":false}
+{"name":"blocked right","synced":false,"moved":0,"ok":true}
+{"name":"plate right","synced":true,"position":18.4120884,"pressed":false,"released":true,"ok":false}
+{"name":"placed line right","error":18.4120884,"dropped":0,"ok":false}
+{"name":"native up","live":true,"synced":true,"position":26,"mesh":26,"angle":3.1415927,"tilt":3.1415927,"plane":0,"sensor":99,"swap":26,"facing":0,"ok":false}
+{"name":"redraw up","live":true,"synced":true,"position":26,"mesh":26,"angle":0,"tilt":0,"plane":0,"sensor":99,"swap":26,"facing":0,"ok":false}
+{"name":"blocked up","synced":false,"moved":0,"ok":true}
+{"name":"plate up","synced":true,"position":26,"pressed":false,"released":true,"ok":false}
+{"name":"placed line up","error":26,"dropped":0,"ok":false}
+{"name":"native front","live":true,"synced":true,"position":7.9623238,"mesh":7.9623238,"angle":1.5707963,"tilt":1.5707963,"plane":1.2,"sensor":99,"swap":10.26,"facing":0,"ok":false}
+{"name":"redraw front","live":true,"synced":true,"position":10.535891,"mesh":10.535891,"angle":0,"tilt":0,"plane":0,"sensor":99,"swap":7.1417785,"facing":0,"ok":false}
+{"name":"blocked front","synced":true,"moved":7.86,"ok":false}
+{"name":"plate front","synced":true,"position":7.9623238,"pressed":false,"released":true,"ok":false}
+{"name":"placed line front","error":10.276513,"dropped":0,"ok":false}
+{"name":"horizontal mirror right","frozen":false,"fresh":true,"tilt":0,"scene":13.5267957,"ok":false}
+{"name":"horizontal mirror down","frozen":false,"fresh":true,"tilt":0,"scene":14.2289037,"ok":false}
+{"name":"horizontal mirror up","frozen":false,"fresh":true,"tilt":0,"scene":12.7909487,"ok":false}
+{"cases":23,"failed":["native right","redraw right","plate right","placed line right","native up","redraw up","plate up","placed line up","native front","redraw front","blocked front","plate front","placed line front","horizontal mirror right","horizontal mirror down","horizontal mirror up"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'native right',
++   'redraw right',
++   'plate right',
++   'placed line right',
++   'native up',
++   'redraw up',
++   'plate up',
++   'placed line up',
++   'native front',
++   'redraw front',
++   'blocked front',
++   'plate front',
++   'placed line front',
++   'horizontal mirror right',
++   'horizontal mirror down',
++   'horizontal mirror up'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/.flight-merge45-wbo4cthk/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/.flight-merge45-wbo4cthk/dev/qa/flight45/twin.mjs:79:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'native right',
+    'redraw right',
+    'plate right',
+    'placed line right',
+    'native up',
+    'redraw up',
+    'plate up',
+    'placed line up',
+    'native front',
+    'redraw front',
+    'blocked front',
+    'plate front',
+    'placed line front',
+    'horizontal mirror right',
+    'horizontal mirror down',
+    'horizontal mirror up'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

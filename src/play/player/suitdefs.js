@@ -6,6 +6,7 @@ import { defineSuit, hasTag, isWet, suitSettings, closestOnWire, wireAt, SUITS, 
 import { SUIT_STATES, CLIMB_STATES, GLIDE_FROM } from './states.js';
 import { MASK } from '../../core/constants.js';
 import { clamp, approach, angleApproach } from '../../core/math.js';
+import { materialRotation } from '../movingPose.js';
 import { remember, returnTo } from '../rewind.js';
 
 // W4-INT: ids defined before this module (franchise suits loaded early) are not built-ins.
@@ -922,52 +923,83 @@ defineSuit({
   action(p) { p.suit.data.pressT = 0; p.suit.data.dropped = false; return true; },
   step(p, dt) {
     const d = p.suit.data, tw = d.twin; if (!tw?.alive) { twinMake(p); return false; }
-    const M = d.mirror, k = (p.pos.x - M.x) * M.nx + (p.pos.z - M.z) * M.nz;
+    const M = localMirror(p);
+    if (!M) { tw.synced = false; return false; }
+    const k = (p.pos.x - M.x) * M.nx + (p.pos.z - M.z) * M.nz;
     const tx = p.pos.x - 2 * k * M.nx, tz = p.pos.z - 2 * k * M.nz, ty = p.pos.y;
-    if (free(p, tx, ty, tz, 0.35, 1.5)) { tw.pos.set(tx, ty, tz); tw.synced = true; } else tw.synced = false;
+    tw.synced = free(p, tx, ty, tz, .35, 1.5);
+    if (!tw.synced) return false;
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), fk = fx * M.nx + fz * M.nz;
     tw.yaw = Math.atan2(fx - 2 * fk * M.nx, fz - 2 * fk * M.nz);
-    for (const c of tw.colliders) { if (c.vel) c.vel.set(0, 0, 0); }
-    try { p.ctx.world?._refreshOwner?.(tw); } catch (e) {}
+    const basis = p.ctx.worldRef?.gravity?.inFrame?.q || TWIN_ID;
+    tw.pos.set(tx, ty, tz).applyQuaternion(basis);
+    tw.mesh.position.copy(tw.pos); tw.setBasis(basis);
+    p.ctx.world?._refreshOwner?.(tw);
     // the twin's spins / pounds hit
-    if (p.isSpinning || p.state === 'poundLand') { tw.hits = tw.hits || new Set(); p.suitHitAround(1.4, p.isSpinning ? 'spin' : 'pound', { at: _a.set(tw.pos.x, tw.pos.y + 0.5, tw.pos.z), skip: tw.hits }); } else tw.hits = null;
+    if (p.isSpinning || p.state === 'poundLand') { tw.hits = tw.hits || new Set(); p.suitHitAround(1.4, p.isSpinning ? 'spin' : 'pound', { at: _a.set(tx, ty + 0.5, tz), skip: tw.hits }); } else tw.hits = null;
     // the twin is hit: hazards or foes touching it
     let hit = false;
-    try { const L = p.ctx.world?.overlapCylinder?.(_a.set(tw.pos.x, tw.pos.y + 0.1, tw.pos.z), 0.4, 1.4, MASK.ALL, { out: [] }) || []; for (const c of L) if (c.flags?.hazard && c.owner !== tw) { hit = true; break; } } catch (e) {}
-    if (!hit) { let foes = []; try { foes = p.ctx.world?.entitiesInRadius?.(tw.pos, 0.9, (e) => e && e.isActor && e.alive !== false && !e.dead && !(e.frozenT > 0)) || []; } catch (e) {} if (foes.length && !p.isSpinning) hit = true; }
-    if (hit && p.iframes <= 0) { p._burst('poof', _a.set(tw.pos.x, tw.pos.y + 0.8, tw.pos.z), { count: 12 }); p.takeSuit('hit'); p.iframes = p._t.iframes; }
+    try { const L = p.ctx.world?.overlapCylinder?.(_a.set(tx, ty + 0.1, tz), 0.4, 1.4, MASK.ALL, { out: [] }) || []; for (const c of L) if (c.flags?.hazard && c.owner !== tw) { hit = true; break; } } catch (e) {}
+    if (!hit) { let foes = []; try { foes = p.ctx.world?.entitiesInRadius?.(_a.set(tx, ty, tz), 0.9, (e) => e && e.isActor && e.alive !== false && !e.dead && !(e.frozenT > 0)) || []; } catch (e) {} if (foes.length && !p.isSpinning) hit = true; }
+    if (hit && p.iframes <= 0) { p._burst('poof', _a.set(tx, ty + 0.8, tz), { count: 12 }); p.takeSuit('hit'); p.iframes = p._t.iframes; }
     return false;
   },
 });
+const TWIN_ID = new THREE.Quaternion();
+function localMirror(p) {
+  const M = p.suit.data.mirror, frame = p.ctx.worldRef?.gravity?.inFrame;
+  if (M.owner) {
+    if (M.owner.inactive || M.owner.alive === false) return null;
+    const line = M.owner.mirrorLine();
+    M.point.set(line.x, M.owner.pos.y, line.z);
+    if (M.owner._motionTilt || M.owner._colTilt)
+      M.normal.set(0, 0, 1).applyQuaternion(materialRotation(M.owner, M.rotation));
+    else M.normal.set(line.nx, 0, line.nz);
+  }
+  const point = _a.copy(M.point), normal = _b.copy(M.normal);
+  if (frame) { point.applyQuaternion(frame.inv); normal.applyQuaternion(frame.inv); }
+  const length = Math.hypot(normal.x, normal.z);
+  // If a turn has made the mirror horizontal, a reflection at the
+  // player's own height has no solution. Wait for a new line or turn.
+  if (length < 1e-5) return null;
+  M.x = point.x; M.z = point.z; M.nx = normal.x / length; M.nz = normal.z / length;
+  return M;
+}
 function nearestMirror(p) {
   let list = []; try { list = p.ctx.world?.entitiesInRadius?.(p.pos, 60, (e) => e && e.mirrorLine && e.alive !== false && !e.inactive) || []; } catch (e) {}
-  let best = null, bd = Infinity; for (const e of list) { const dd = e.pos.distanceToSquared(p.pos); if (dd < bd) { bd = dd; best = e; } }
-  return best ? best.mirrorLine() : null;
+  if (!list.length) return null;
+  const {pos} = remember(p);
+  let owner = null, bd = Infinity;
+  for (const e of list) { const dd = e.pos.distanceToSquared(pos); if (dd < bd) { bd = dd; owner = e; } }
+  return owner && { owner, point: new THREE.Vector3(), normal: new THREE.Vector3(), rotation: new THREE.Quaternion() };
 }
 function makeMirror(p) {
-  const f = p.forward, M = { x: p.pos.x + f.x * 1.2, z: p.pos.z + f.z * 1.2, nx: f.x, nz: f.z };
+  const {pos, q, yaw} = remember(p);
+  const normal = p.forward.clone().applyQuaternion(q), point = pos.addScaledVector(normal, 1.2);
   for (const q of p.suitPropsOf('twin_line')) q.remove();
   const g = new THREE.Group(), m = glowMat(p, 0xd8c8ff, 0.35);
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), m); plane.position.y = 1.5; g.add(plane);
   const bar = new THREE.Mesh(new THREE.BoxGeometry(6, 0.06, 0.06), glowMat(p, 0xffffff, 0.9)); bar.position.y = 0.03; g.add(bar);
-  p.suitProp({ type: 'twin_line', pos: _a.set(M.x, p.pos.y, M.z), yaw: Math.atan2(f.x, f.z), life: 1e9, mesh: g });
-  return M;
+  p.suitProp({ type: 'twin_line', pos: point, yaw, basis: q, life: 1e9, mesh: g });
+  return {point, normal};
 }
 function twinMake(p) {
   const d = p.suit.data; for (const q of p.suitPropsOf('twin')) q.remove();
   const g = new THREE.Group(); let model = null;
   try { const PM = p.model?.constructor; if (PM) { model = new PM(p.ctx.kit, {}); model.setHeroLook?.(p.model?.look?.hero || null); model.setSuit?.('twinling'); model.setOpacity?.(0.75); g.add(model.root); } } catch (e) { model = null; }
   const tw = p.suitProp({ type: 'twin', pos: p.pos, life: 1e9, mesh: g, presses: true, colliders: [{ shape: 'box', half: [0.35, 0.35], h: 1.5, flags: { solid: false, sensor: true, twin: true } }],
-    onTick(q, dt) { q.mesh.position.copy(q.pos); if (model) { const fp = q._fp || (q._fp = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null, climbPhase: 0 }); fp.pos.copy(q.pos); fp.vel.copy(p.vel); fp.yaw = q.yaw; fp.state = p.state; fp.stateTime = p.stateTime; fp.grounded = p.grounded; fp.poundPhase = p.poundPhase; model.update(dt, fp); model.root.position.set(0, 0, 0); g.rotation.y = 0; model.root.rotation.y = q.yaw; model.setOpacity?.(q.synced === false ? 0.35 : 0.75); } },
+    onTick(q, dt) { q.mesh.position.copy(q.pos); if (model) { const fp = q._fp || (q._fp = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null, climbPhase: 0 }); fp.pos.copy(q.pos); fp.vel.copy(p.vel); if (p.gravityFrame) fp.vel.applyQuaternion(p.gravityFrame.inv); fp.yaw = q.yaw; fp.state = p.state; fp.stateTime = p.stateTime; fp.grounded = p.grounded; fp.poundPhase = p.poundPhase; model.update(dt, fp); model.root.position.set(0, 0, 0); model.root.rotation.y = 0; model.setOpacity?.(q.synced === false ? 0.35 : 0.75); } },
     onEnd() { try { model?.dispose?.(); } catch (e) {} } });
   tw.presses = true; d.twin = tw; return tw;
 }
 function twinSwap(p) {
   const tw = p.suit.data.twin; if (!tw?.alive) return;
-  if (!tw.synced || !free(p, tw.pos.x, tw.pos.y, tw.pos.z, p.radius * 0.9, p.height - 0.1)) { p._audio('stomp', { pitch: 0.6, volume: 0.4 }); return; }
-  const M = p.suit.data.mirror, vk = p.vel.x * M.nx + p.vel.z * M.nz;
+  const M = localMirror(p), frame = p.ctx.worldRef?.gravity?.inFrame;
+  const target = _b.copy(tw.pos); if (frame) target.applyQuaternion(frame.inv);
+  if (!M || !tw.synced || !free(p, target.x, target.y, target.z, p.radius * 0.9, p.height - 0.1)) { p._audio('stomp', { pitch: 0.6, volume: 0.4 }); return; }
+  const vk = p.vel.x * M.nx + p.vel.z * M.nz;
   p._burst('sparkle', chest(p), { count: 10, color: 0xd8c8ff });
-  p.pos.copy(tw.pos); p.vel.x -= 2 * vk * M.nx; p.vel.z -= 2 * vk * M.nz; p.yaw = tw.yaw; p._apiMoved = true; p._dropContacts();
+  p.pos.copy(target); p.vel.x -= 2 * vk * M.nx; p.vel.z -= 2 * vk * M.nz; p.yaw = tw.yaw; p._apiMoved = true; p._dropContacts();
   p._burst('sparkle', chest(p), { count: 10, color: 0xff7ad9 }); p._audio('warp', { pitch: 1.2 }); p.model?.squash?.(1.2); p._move_('twinSwap');
 }
 
