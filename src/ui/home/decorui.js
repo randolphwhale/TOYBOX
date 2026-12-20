@@ -22,7 +22,7 @@ function itemText(row){
   const f=row?.f;
   if(!f)return esc(row?.name);
   const verb=f.verb||'decor';
-  return [SET_NAME[f.set]||f.set,layerName[f.layer]||f.layer,dimension(f,row.rec?.[8]),verbName[verb]||title(verb),
+  return [SET_NAME[f.set]||f.set,layerName[f.layer]||f.layer,dimension(f,row.rec?.[8]),f.use||verbName[verb]||title(verb),
     row.owned+' owned',row.price+' sparks'].map(esc).join(' · ');
 }
 export function ensureHomeCss(d=document){
@@ -72,7 +72,7 @@ export function createDecorUi(D,H){
     ['set','Collection',values(catalogue,'set'),v=>SET_NAME[v]||title(v)],
     ['season','Season',['spring','summer','autumn','winter','everyday']],
     ['layer','Surface',['floor','surface','wall','ceiling','rug'],v=>layerName[v]],
-    ['verb','Action',values(catalogue,'verb'),v=>verbName[v]||title(v)],
+    ['verb','Action',[...new Set([...values(catalogue,'verb'),...catalogue.map(f=>f.also).filter(Boolean)])].sort(),v=>verbName[v]||title(v)],
     ['footprint','Longest edge',['small','medium','large'],v=>({small:'Up to 65 cm',medium:'65 cm – 1.5 m',large:'Over 1.5 m'}[v])],
     ['height','Height',['fits','low','middle','tall'],v=>({fits:'Fits the room',low:'Up to 65 cm',middle:'65 cm – 1.4 m',tall:'Over 1.4 m'}[v])],
     ['price','Sparks',[250,500,750,1000,1500,2000,2500,3000],v=>'Up to '+v],
@@ -329,7 +329,13 @@ export function createDecorUi(D,H){
     const r=canvas.getBoundingClientRect();
     D.pointer.x=2*(e.clientX-r.left)/r.width-1;D.pointer.y=1-2*(e.clientY-r.top)/r.height;D.pointer.has=true;
   }
-  function move(e){if(over(e))point(e);}
+  function move(e){
+    // Chromium sends a synthetic move when a captured pointer unlocks.
+    // Keep the keyboard cursor at the player until the mouse actually moves.
+    if(!over(e)||d.pointerLockElement)return;
+    if(!D.pointer.has&&!e.movementX&&!e.movementY)return;
+    point(e);
+  }
   function down(e){
     if(!over(e)||![0,2].includes(e.button))return;
     point(e);e.preventDefault();e.stopPropagation();D.click(e.button);

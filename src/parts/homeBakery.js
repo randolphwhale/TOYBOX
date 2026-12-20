@@ -61,11 +61,11 @@ export function bakeryShowcase(){
   f('clover_plant',-3.33,2.42);
   // A second outdoor table and flower beds make the shopfront a place
   // to pause, while keeping the centre path clear.
-  add('signpost',-2.74,1,5.45,{title:'Morning Crumb',text:'There’s a pie every morning. Try the piano by the window, or move the furniture and make the room your own.'});
+  add('signpost',-3.72,1,5.85,{title:'Morning Crumb',text:'Fresh pies. Live piano.'});
   add('home_f_base_picnic',4.62,1,6.32,{},-23);
   add('home_f_base_garden_bench',-5.78,1,4.8,{},31);
   for(const side of [-1,1]){
-    add('home_f_base_lamp_post',side*2.12,1,7.15);
+    add('home_f_base_lamp_post',side*1.94,1,7.15);
     for(const z of [-5.1,-1.8,2.51,8.5])add('tree',side*(z>4?9:7.45),1,z,{},0,z<0?1.38:.87);
     for(const z of [3.37,5.32,7.37])add('flowers',side*(z<4?4.42:6.94),1,z);
     for(let i=0;i<3;i++)add('bush',side*(4.79+i*1.45),1,9.35);

@@ -19,6 +19,7 @@ import { roomDims, ROOM_T } from './meshes.js';
 import { FISH, BUGS, itemInfo, timeMatches, weatherMatches, HABITAT_LABEL } from './data/nature.js';
 import { fishMesh, bugMesh } from './models/critters.js';
 import { createDecorUi } from '../../ui/home/decorui.js';
+import { stations } from './stations.js';
 import { attachFair } from './fair.js';
 import { roomLight } from './lighting.js';
 import { attachMusic } from './roomMusic.js';
@@ -268,10 +269,11 @@ export function attachDecor(H) {
   function itemKey(c){
     const meta=c.record?.[8];
     if(meta?.free)return 'catalogue|'+c.zone.storageKey+'|'+c.f.id;
-    return meta?.uid?'placed|'+meta.uid:spotKey(c);
+    return meta?.uid?'placed|'+meta.uid:(c.directKey||spotKey(c));
   }
   const daily = (key) => { if (home.daily[key] === H.day) return false; home.daily[key] = H.day; return true; };
   const comfort=attachComfort(H,D,{itemKey,daily});
+  const station=stations(H,{daily,itemKey,primary:verb});
   const rareNow = () => { const now = [...FISH, ...BUGS].filter((x) => timeMatches(x.when, H.phase) && weatherMatches(x.wx, H.weatherKind) && (x.rarity === 'rare' || x.rarity === 'legend') && !home.rec[x.id]); return now[Math.floor(Math.random() * now.length)] || null; };
   const music=attachMusic(H,D);
   const lighting=roomLight(H,D);
@@ -330,16 +332,29 @@ export function attachDecor(H) {
         if (c.music && Math.floor(c.t * 1.5) !== Math.floor((c.t - dt) * 1.5)) H.fx('sparkle', _v.set(ent.pos.x, ent.pos.y + f.size[1] + 0.2, ent.pos.z), { count: 2, color: 0xffd23f });
         if (c.tank) c.tank.tick(dt);
       },
-      interact: f.verb && !autoLight ? { range: Math.max(1.6, Math.max(f.size[0], f.size[2]) * (ent.scale?.x||1) * 0.6 + 1.1), label: () => lab(c), act: () => verb(c, ent) } : null,
-      dispose() { lighting.lamps.delete(c);if(D.seat?.c===c)D.stand(); if(c.music)music.stop(c); if (c.tank) c.tank.dispose(); },
+      interact:f.verb&&!autoLight?{
+        range:Math.max(1.6,Math.max(f.size[0]*(ent.scale?.x||1),f.size[2]*(ent.scale?.z||1))*.6+1.1),
+        label:()=>lab(c),act:()=>station.use(c,ent)
+      }:null,
+      dispose() { c.endCabinet?.();lighting.lamps.delete(c);if(D.seat?.c===c)D.stand(); if(c.music)music.stop(c); if (c.tank) c.tank.dispose(); },
     };
+    if(!P(ent).placed&&!ent.part.spawned&&ent.part.id){
+      // Position keys follow a mover and collide across levels. Keep any
+      // outstanding Build 39 receipt on the first load of an authored piece.
+      c.directKey='direct|'+JSON.stringify([ctx.gameInfo?.levelId||ctx.level?.name||'',ent.part.id,f.id]);
+      const old=spotKey({ent,f});
+      for(const suffix of ['','sit','prize'])if(home.daily[old+suffix]===H.day)home.daily[c.directKey+suffix]=H.day;
+    }
     if(f.verb==='music')music.init(c,ent);
     if (f.verb === 'light') { lighting.lamps.add(c);c.on = autoLight?lightState():P(ent).lit !== false; for (const g of glows) g.visible = c.on; }
     if (f.verb === 'aquarium' || f.verb === 'terrarium') c.tank = tankFill(c, ent, f.verb === 'aquarium' ? 'fish' : 'bug');
     return c;
   };
   function lab(c) {
-    const f = c.f; const V = f.verb;
+    const f=c.f,V=f.verb;
+    const special=station.prompt(c);
+    if(special)return special;
+    if(ctx.clock?.calendar?.source==='computer'&&['weather','nap'].includes(V))return 'Rest and recover';
     switch (V) {
       case 'sit': if(D.seat?.c===c)return 'Stand up';return 'Sit on '+f.label;
       case 'petcare': return 'Rest your pet';
@@ -369,7 +384,7 @@ export function attachDecor(H) {
       }
       case 'sleep': H.sleep(); return;
       case 'nap': H.sleep({ hours: 3 }); return;
-      case 'weather': H.panels?.choose?.('Tomorrow\'s weather', [['clear', 'Sunny'], ['rain', 'Rain'], ['snow', 'Snow'], ['fog', 'Fog'], ['storm', 'Storm']], (k) => { home.wxNext = k; H.sleep(); }); return;
+      case 'weather': if(ctx.clock?.calendar?.source==='computer'){H.sleep();return;} H.panels?.choose?.('Tomorrow\'s weather', [['clear', 'Sunny'], ['rain', 'Rain'], ['snow', 'Snow'], ['fog', 'Fog'], ['storm', 'Storm']], (k) => { home.wxNext = k; H.sleep(); }); return;
       case 'sit': D.sit(c);return;
       case 'light': {
         if(c.interact===null)return;
@@ -391,7 +406,9 @@ export function attachDecor(H) {
       case 'store': H.panels?.storage?.(); return;
       case 'desk': case 'display': H.panels?.log?.(); return;
       case 'clock': H.toast(`${ctx.clock?.calendar ? ctx.clock.calendar.date + ' · ' + ctx.clock.calendar.season : 'Day '+H.day}, ${hhmm(H.hour)}. ${H.forecastLine()}`); return;
-      case 'forecast': H.toast(H.forecastLine()); c.spin = 1.5; return;
+      case 'forecast':
+        if(H.forecast&&H.panels?.forecast)H.panels.forecast();else H.toast(H.forecastLine());
+        c.spin=1.5;return;
       case 'cook': cook(f); return;
       case 'wardrobe': import('../../ui/hud/workshop.js').then((m) => { if (H.panelOpen) return; H.panelOpen = 'workshop'; m.openWorkshop({ inPlay: true, onClose: () => { H.panelOpen = null; } }); }).catch(() => H.toast('The wardrobe is stuck')); return;
       case 'bounce': if (p) { if(f.form==='spring')c.pulse=.38; if (p.bounce) p.bounce(f.id.includes('grav') ? 24 : 18); else if (p.vel) p.vel.y = 18; H.sfx('spring'); H.fx('star', _v.copy(ent.pos).setY(ent.pos.y + f.size[1]), { count: 6 }); } return;
@@ -411,7 +428,15 @@ export function attachDecor(H) {
       case 'arcade': case 'hoop': H.hud?.timingGame?.({ title: f.verb === 'hoop' ? 'Mini Hoop' : 'Spark Stack', rounds: 5, onDone: (score) => { const k = f.verb; const best = home.highs[k] || 0; if (score > best) { home.highs[k] = score; H.toast(`New high score: ${score}!`); H.commit(); } else H.toast(`Score ${score} (best ${best})`); if (score >= 4 && daily(key + 'prize')) H.addSparks(score * 20, 'arcade'); } }); return;
       case 'fish': H.toast(ctx.equipment?.has?.('home_rod') ? 'Hold your rod and cast into the basin' : 'You need a fishing rod'); return;
       case 'snow': { const w = ctx.weather; if (!w?.set) { H.toast('Shake shake!'); return; } const on = w.kind !== 'snow'; c.prevWx = on ? w.kind : c.prevWx; try { w.set(on ? 'snow' : c.prevWx || 'clear', { intensity: 0.8 }); } catch (e) {} return; }
-      case 'grow': if (!daily(key)) { H.toast('The mirror needs to recharge. Tomorrow!'); return; } for (const g of H.list('garden')) g.grow?.(false, true); H.fx('sparkle', _v.copy(ent.pos).setY(ent.pos.y + 1.6), { count: 20 }); H.toast('Sunbeams! Your crops grew a day'); H.commit(); return;
+      case 'grow': {
+        const beds=H.list('garden').filter(g=>!g.ent.inactive&&g.ent.alive!==false&&
+          g.tiles().some(t=>t[0]&&g.stage(t)>=0&&g.stage(t)<3));
+        if(!beds.length){H.toast('Plant a seed in a garden bed to catch the sun');return;}
+        if(!daily(key)){H.toast('Out of sunshine. Try again tomorrow.');return;}
+        for(const g of beds)g.grow(false,true);
+        H.fx('sparkle',_v.copy(ent.pos).setY(ent.pos.y+1.6),{count:20});
+        H.toast('Sunbeams! Your crops grew a day');H.commit();return;
+      }
       case 'butler': H.toast('Robot Butler: I water every crop at dawn. Beep.'); return;
       case 'bath': if (H.heal(99)) H.toast('Squeaky clean! Hearts full'); else H.toast('Squeaky clean!'); H.fx('splash', _v.copy(ent.pos).setY(ent.pos.y + 0.8), { count: 14 }); return;
       case 'mail': H.panels?.mail?.(); return;
@@ -469,7 +494,7 @@ export function attachDecor(H) {
   let ghost = null, ghostKey = '', grid = null, hoverBox = null, camHint = null;
   const ghostMats = new Map();
   const gmat = (m, ok) => { const k = m.uuid + (ok ? 1 : 0); let g = ghostMats.get(k); if (!g) { g = m.clone(); g.transparent = true; g.opacity = ok ? 0.72 : 0.5; g.depthWrite = false; if (!ok && g.color) g.color.lerp(new THREE.Color(0xff3030), 0.65); if (g.emissive) g.emissive.set(ok ? 0x000000 : 0x5a0000); g.userData = { ...g.userData, noBatch: true }; ghostMats.set(k, g); } return g; };
-  let preview=null,cursor=null;
+  let preview=null,cursor=null,guide=null;
   function makeCursor(){
     const group=new THREE.Group();
     for(const [inner,outer,color] of [[.115,.255,0x264039],[.15,.215,0xffcd48]]){
@@ -484,6 +509,19 @@ export function attachDecor(H) {
     cursor.visible=!!z&&!D.order&&!D.hand?.f;
     if(cursor.visible)z.toWorld(D.cursor.x,z.floorY+.06,D.cursor.z,cursor.position);
   }
+  function drawGuide(z,h,s,valid){
+    // Always legible, even over the taller piece blocking placement.
+    if(!guide){
+      const g=new THREE.BoxGeometry();
+      const m=new THREE.LineBasicMaterial({color:0xff5c51,depthWrite:false,depthTest:false,transparent:true,opacity:.94});
+      guide=scene(new THREE.LineSegments(new THREE.EdgesGeometry(g),m));
+      g.dispose();guide.renderOrder=9;guide.userData.noBatch=true;guide.raycast=()=>{};
+    }
+    const size=measure(h.f,h.meta);
+    guide.visible=true;guide.material.color.set(valid?0x45d9ac:0xff5c51);
+    z.toWorld(s.x,s.y+size.h/2+.018,s.z,guide.position);
+    guide.scale.set(size.w+.022,size.h+.022,size.d+.022);guide.rotation.y=z.yaw+s.yaw*DEG;
+  }
   function removeModel(group){
     if(!group)return;
     unscene(group);
@@ -495,9 +533,8 @@ export function attachDecor(H) {
     object.traverse(m=>{
       m.userData.noBatch=true;m.raycast=()=>{};
       if(m.isMesh&&m.geometry&&!m.geometry.userData?.shared){
-        // The merged root geometries belong only to this preview. Glow
-        // meshes may be shared primitives from the kit.
-        if(m.parent===object&&!/^(glow|anim)/.test(m.name))m.geometry.userData.homePreview=true;
+        // The preview owns its merged meshes, including moving subgroups.
+        m.geometry.userData.homePreview=true;
       }
     });
     return object;
@@ -506,7 +543,7 @@ export function attachDecor(H) {
     const h=D.order?null:D.hand;
     const key=h?.f?[h.f.id,h.variant|0,h.meta?.uid||'',(h.records||[]).map(r=>r[8]?.uid).join('.')].join('|'):'';
     if(key===ghostKey)return;
-    ghostKey=key;removeModel(ghost);ghost=null;
+    ghostKey=key;removeModel(ghost);ghost=null;if(guide)guide.visible=false;
     if(!h?.f)return;
     ghost=kit.group();
     ghost.add(displayModel(h.f,h.variant|0,h.meta));
@@ -575,6 +612,7 @@ export function attachDecor(H) {
     ctx.player?.release?.('homeDecor');
     D.active=false;ghostKey='';removeModel(ghost);ghost=null;
     for(const mat of ghostMats.values())mat.dispose();ghostMats.clear();
+    if(guide){unscene(guide);guide.geometry.dispose();guide.material.dispose();guide=null;}
     if(cursor){unscene(cursor);for(const m of cursor.children){m.geometry.dispose();m.material.dispose();}cursor=null;}
     if(grid){unscene(grid);grid.geometry.dispose();grid.material.dispose();grid=null;}disposeHover();
     try { if (camHint) ctx.camera?.clearHint?.(camHint, 0.5); } catch (e) {} camHint = null;
@@ -683,7 +721,8 @@ export function attachDecor(H) {
         z.toWorld(r?r[1]:s.x,(r?r[2]:s.y)+.01+rise,r?r[3]:s.z,object.position);
         object.rotation.y=z.yaw+(r?r[4]:s.yaw)*DEG;
       });
-      paintGhost(s.ok);
+      const valid=s.ok&&!D.finishLocked(h);
+      paintGhost(valid);drawGuide(z,h,s,valid);
       const reason=D.finishLocked(h)?D.lockReason(h):s.why||s.slot||'';
       if(reason!==D.why){D.why=reason;D.ui?.render();}
     } else if (D.why) { D.why = ''; D.ui?.render(); }

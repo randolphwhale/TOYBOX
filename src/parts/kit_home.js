@@ -445,15 +445,27 @@ function furnCols(f,part) {
   if (f.verb === 'sit' || f.verb === 'sleep' || f.verb === 'nap' || f.verb === 'weather') return [box(w * 0.9, Math.min(h, Math.max(0.35, h * 0.45)), d * 0.9)];
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
+const beat=prop=>({...prop,showIf:p=>p.props?.cabinet==='Beat Tapper'});
 const FURN_DEFS = FURNITURE.map((f) => ({
   id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id,
-  tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
+  tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr,...[f.also,f.previous].filter(Boolean)),
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {
     solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
     variant:f.builder==='collection'?
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright;3=Fair'),0,'Makers can place a Fair piece directly. Award the finish in Rules to unlock it on other pieces.'):
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright'),0,'Three colourways per piece'),
+    ...(f.verb==='arcade'?{
+      cabinet:S('Game',['Spark Stack','Beat Tapper'],'Spark Stack','Play the timing game or a three-lane rhythm challenge.'),
+      song:beat(T('Song or ID','','Mark a Beat Tapper lane in Music Room. Use @level for the selected level song or leave blank for the house chart.')),
+      board:beat(T('Score board','','Use a common board name to share high scores with another cabinet.')),
+      practicePercent:beat(N('Practice speed (%)',75,40,95,5,'Rehearsals run more slowly and do not submit scores.')),
+      tapOffset:beat(N('Timing offset (ms)',0,-250,250,5,'Adjust this cabinet’s timing in addition to the player’s calibration.')),
+      medals:beat(BO('Award medals',true,'Record medals with the score.')),
+      tournament:beat(T('Tournament date','','Optional calendar date YYYY-MM-DD for a one-day board.')),
+      target:beat(N('Target score',0,0,999999,1,'Reach the target to pulse a channel. Zero disables the target.')),
+      targetSignal:beat({type:'channel',label:'Target channel',tip:'Pulse once per round when the player reaches the target score.',default:''}),
+    }:{}),
     ...(f.verb==='music'?{
       song:T('Song','','Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.'),
       speaker:S('Playback',['level','local'],'level','Level replaces the background tune. Local keeps the level music running and fades with distance and walls.'),

@@ -223,6 +223,8 @@ export const GOODS = [
   { id: 'good_wish', name: 'Wishing Coin', value: 80, fact: 'Tossed in a well; came back shinier.' },
   { id: 'good_clay', name: 'Clay', value: 8, fact: 'Dug from soft ground.' },
   { id: 'good_worm', name: 'Wriggly Worm', value: 3, fact: 'Fish love these. Used as bait automatically.' },
+  { id: 'good_cider', name: 'Apple Cider', value: 100, fact: 'Press two apples. Sip it to restore up to two hearts.' },
+  { id: 'good_ice', name: 'Fruit Ice', value: 66, fact: 'Made at a shaved ice cart. Restores one heart.' },
   { id: 'good_cloth', name: 'Soft Cloth', value: 25, fact: 'Spun from cotton puffs.' },
 ];
 for (const j of GOODS) BY_ID.set(j.id, { ...j, kind: 'good' });

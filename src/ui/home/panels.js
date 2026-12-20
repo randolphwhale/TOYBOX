@@ -59,7 +59,7 @@ export function attachHomePanels(H) {
   const P = { last: null, open: null };
   H.panels = P;
   const stub = (name) => (...a) => { P.last = name; P.lastArgs = a; return null; };
-  if (!hasDom()) { for (const n of ['shop', 'museum', 'villagerTalk', 'seedPicker', 'storage', 'log', 'board', 'mail', 'choose']) P[n] = stub(n); P.closeAll = () => {}; return P; }
+  if (!hasDom()) { for (const n of ['shop', 'museum', 'villagerTalk', 'seedPicker', 'storage', 'log', 'board', 'mail', 'choose', 'forecast']) P[n] = stub(n); P.closeAll = () => {}; return P; }
   const d = document; ensureHomeCss(d);
   if (!d.getElementById('hm-pcss')) { const s = d.createElement('style'); s.id = 'hm-pcss'; s.textContent = CSS; d.head?.appendChild(s); }
   const V = () => H.village;
@@ -245,11 +245,15 @@ export function attachHomePanels(H) {
     click: (a, v, api) => { if (a === 'plant') { api.close(); cb?.(v); } },
   });
   const KIND_TABS = [['fish', 'Fish'], ['bug', 'Bugs'], ['find', 'Finds'], ['crop', 'Crops & seeds'], ['good', 'Goods'], ['furniture', 'Furniture'], ['finish', 'Finishes']];
+  const foods={good_meal:2,good_cider:2,good_honey:1,good_toast:1,good_cake:1,good_ice:1};
   P.storage = () => open('storage', {
     title: 'Storage', tabs: KIND_TABS,
     body: (api, tab) => { const items = H.bag.list((idd) => { const k = kindOf(idd); return tab === 'crop' ? k === 'crop' || k === 'seed' : tab === 'good' ? k === 'good' || k === 'junk' : k === tab; });
-      return items.length ? items.map((x) => `<div class="hm-row">${icon(x.id, H.infoOf(x.id))}<span class="nm">${esc(H.nameOf(x.id))}<small>${esc(H.infoOf(x.id)?.fact || H.infoOf(x.id)?.f?.desc || '')}</small></span><span class="pr">x${x.n}</span>${['good_cake', 'good_meal', 'good_toast', 'good_honey'].includes(x.id) ? `<button class="b" data-a="eat" data-v="${x.id}">Eat</button>` : ''}</div>`).join('') : '<p>Nothing here yet.</p>'; },
-    click: (a, v) => { if (a === 'eat') { if (H.heal(v === 'good_meal' ? 2 : 1)) { H.bag.take(v, 1); H.toast('Yum! Hearts restored'); } else H.toast('Your hearts are already full'); } },
+      return items.length ? items.map((x) => `<div class="hm-row">${icon(x.id, H.infoOf(x.id))}<span class="nm">${esc(H.nameOf(x.id))}<small>${esc(H.infoOf(x.id)?.fact || H.infoOf(x.id)?.f?.desc || '')}</small></span><span class="pr">x${x.n}</span>${Object.hasOwn(foods,x.id) ? `<button class="b" data-a="eat" data-v="${x.id}">${x.id==='good_cider'?'Drink':'Eat'}</button>` : ''}</div>`).join('') : '<p>Nothing here yet.</p>'; },
+    click: (a, v) => { if(a==='eat'&&Object.hasOwn(foods,v)&&H.bag.count(v)>0){
+      if(H.heal(foods[v])){H.bag.take(v,1);H.commit();H.toast('Yum! Hearts restored');}
+      else H.toast('Your hearts are already full');
+    } },
   });
   P.log = () => open('log', {
     title: 'Collection log',
@@ -285,6 +289,25 @@ export function attachHomePanels(H) {
     body: () => { const m = H.home.mail.slice().reverse(); return m.length ? m.map((x, i) => { const idx = H.home.mail.length - 1 - i; return `<div class="hm-row"><span class="nm"><b>${esc(x.from)}</b>${x.read ? '' : ' (new)'}<small>${esc(x.text)}${x.item ? ` · Enclosed: ${esc(H.nameOf(x.item))}` : ''}</small></span>${x.item && !x.taken ? `<button class="b" data-a="take" data-v="${idx}">Take</button>` : ''}</div>`; }).join('') : '<p>No letters yet. Make friends and they will write!</p>'; },
     onClose: () => { for (const x of H.home.mail) x.read = true; H.commit(); },
     click: (a, v) => { if (a === 'take') { const x = H.home.mail[+v]; if (x && x.item && !x.taken) { x.taken = true; H.bag.add(x.item, 1); H.toast(`${H.nameOf(x.item)} put in storage`); H.commit(); } } },
+  });
+  P.forecast=()=>open('forecast',{
+    title:'Seven-day outlook',
+    body:()=>{
+      const cards=Array.from({length:7},(_,i)=>H.forecast(i)).filter(Boolean);
+      if(!cards.length)return '<p>'+esc(H.forecastLine())+'</p>';
+      const hr=cards[0].reset??ctx.clock?.calendar?.reset??6;
+      const minutes=Math.round(hr*60)%1440;
+      const reset=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+      return '<p>Each forecast starts at '+esc(reset)+' when gardens and shops refresh.</p>'+
+        cards.map((day,i)=>{
+          const label=i===0?'Current':i===1?'Next':'';
+          const date=day.date||'Day '+day.day,season=day.season||'';
+          const events=Array.isArray(day.events)?day.events.map(e=>e?.name||e?.label||e?.id||e).join(', '):'';
+          return '<div class="hm-row"><span class="nm"><b>'+esc(date)+'</b> '+esc(label)+
+            '<small>'+esc([season,events].filter(Boolean).join(' · '))+'</small></span><b>'+esc(day.weather||'—')+'</b></div>';
+        }).join('')+'<button class="b" data-a="done">Done</button>';
+    },
+    click:(a,v,api)=>{if(a==='done')api.close();}
   });
   P.choose = (title, opts, cb) => open('choose', {
     title,

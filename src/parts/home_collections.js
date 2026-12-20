@@ -46,6 +46,22 @@ const ranges={
   spring:['trellis','lamp','tiny'], summer:['cart','bench','toy'],autumn:['stand','sign','lamp'],winter:['clock','toy','swing'],
   everyday:['cupboard','table','round'], luxury:['record','bath','clock','lamp'],odd:['spring','swing','fountain','toy'],village:['stand','cart','shelf','mailbox'],
 };
+// Alternate names are searchable, so an older plan can still be found
+// by its original label. Keep the original verb available on each station.
+const stations={
+  spring_drop:['Rain Chain Basin','Fill watering can','Recharge a wider watering sweep or grow crops','water'],
+  spring_sprout:['Seed Library','Choose seeds','Pick one seed packet or grow crops each day','seeds'],
+  summer_ice:['Shaved Ice Cart','Shave fruit','Use harvested fruit to make an ice or take daily toast','cook'],
+  summer_parasol_bench:['Beach Hammock','Rest in hammock','Sit or take a three-hour nap','nap'],
+  autumn_apple:['Cider Press','Press apples','Press two apples into cider or cook a meal','craft'],
+  autumn_leaf_sign:['Maple Curtains','Read forecast','Read the forecast on the leaf print','forecast'],
+  winter_bell:['Midnight Countdown','Check countdown','Check the time left to midnight and the forecast','forecast'],
+  everyday_laundry:['Laundry Line','Spin cloth','Make two cloth from a cotton puff or open storage','craft'],
+  odd_moon_fountain:['Moon Bath','Check moon','Read the moon phase and restore hearts','phase'],
+  village_honey_cart:['Honey Cart','Collect honey','Choose a honey jar or toast each day'],
+  village_crate_cart:['Produce Cart','Collect a crop','Choose a carrot or toast each day'],
+  village_flour_cart:['Miller’s Cart','Collect wheat','Choose wheat or toast each day'],
+};
 export function collectionFurniture(verbs){
   const result=[];
   for(const [set,[collection,accent,style]] of Object.entries(COLLECTIONS)){
@@ -59,10 +75,11 @@ export function collectionFurniture(verbs){
         const [name,w,h,d,layer,action,top=0]=forms[form];
         const id=set+'_'+model+(i?'_'+form:'');
         const verb = set==='village' && i===0 ? ({pie:'daily',loaf:'daily',rack:'store',flour:'store',mail:'mail'}[model]||action):action;
-        const label=({village_flour:'Flour Bin',village_rack:'Dish Drying Rack',village_loaf:'Bread Display',village_mail:'Post Office Desk',luxury_piano:'Grand Piano',everyday_dog_pet:'Puppy Basket',everyday_cat_pet:'Cat Nest'})[id]||noun+' '+name;
+        const previous=({village_flour:'Flour Bin',village_rack:'Dish Drying Rack',village_loaf:'Bread Display',village_mail:'Post Office Desk',luxury_piano:'Grand Piano',everyday_dog_pet:'Puppy Basket',everyday_cat_pet:'Cat Nest'})[id]||noun+' '+name;
+        const [label=previous,use,description,also]=stations[id]||[];
         const price=Math.round((set==='luxury'?1.9:1)*(layer==='surface'?210:350+w*h*230)/10)*10;
-        const what=verb==='petcare'?'Rest your lead battle pet':verbs[verb]||'Place small objects on top';
-        result.push({id,set,fr:'meadow',style,label,builder:'collection',model,form,slot:form,size:[w,h,d],layer,verb,top,price,group:set,accent,
+        const what=description||(verb==='petcare'?'Rest your lead battle pet':verbs[verb]||'Place small objects on top');
+        result.push({id,set,fr:'meadow',style,label,builder:'collection',model,form,slot:form,size:[w,h,d],layer,verb,top,price,group:set,accent,...(use?{use,also,previous}:{}),
           desc:collection+' • '+what+' • '+layer+' • '+price+' sparks at the furniture shop'});
       });
     }

@@ -58,7 +58,7 @@ export function createHomeHud(H) {
   (d.getElementById('ui') || d.body).appendChild(root);
   const $ = (s) => root.querySelector(s);
   const stat = $('.hm-stat'), prompt = $('.hm-prompt'), tool = $('.hm-tool'), toasts = $('.hm-toasts'), banner = $('.hm-banner'), card = $('.hm-card'), fish = $('.hm-fish'), fade = $('.hm-fade'), bubs = $('.hm-bubs'), tg = $('.hm-tg');
-  let dirty = true, statT = 0, cardT = 0, bannerT = 0, cueT = 0, lastPrompt = '', lastTool = '', F = null;
+  let dirty = true, statT = 0, cardT = 0, bannerT = 0, cueT = 0, lastStat = '', lastPrompt = '', lastTool = '', F = null;
   const bubbleEls = new Map();
   const _p = new THREE.Vector3();
   const hud = {
@@ -80,15 +80,24 @@ export function createHomeHud(H) {
     timingGame: (o) => startTiming(o),
     frame(dt) {
       // status pill (4x a second)
-      statT -= dt; if (dirty || statT <= 0) { statT = 0.25; dirty = false; const h = H.hour; const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 6) * 10; const wx = WX[H.weatherKind] || WX.clear;
-        stat.innerHTML = `<span><b>Day ${H.day}</b></span><span>${PH[H.phase]} ${hh}:${String(mm).padStart(2, '0')}</span><span>${wx[0]} ${wx[1]}</span><span>✦ <b>${Math.round(H.sparks || 0)}</b></span>`; }
+      statT-=dt;
+      if(dirty||statT<=0){
+        statT=.25;dirty=false;
+        const minutes=Math.floor(H.hour*60+1e-7)%1440;
+        const hh=String(Math.floor(minutes/60)).padStart(2,'0'),mm=String(minutes%60).padStart(2,'0');
+        const wx=WX[H.weatherKind]||WX.clear;
+        const phase=H.phase==='day'?'':(PH[H.phase]||'')+' ';
+        const status='<span><b>Day '+esc(H.day)+'</b></span><span>'+phase+hh+':'+mm+
+          '</span><span>'+wx[0]+' '+wx[1]+'</span><span>✦ <b>'+Math.round(H.sparks||0)+'</b></span>';
+        if(status!==lastStat){stat.innerHTML=status;lastStat=status;}
+      }
       // prompt
       const busy = H.busy?.() && !H.act?.locked?.();
       const near = !busy && !F && !H.panelOpen && !H.decor?.active ? H.near : null;
       let ptxt = ''; if (near?.interact) { try { ptxt = near.interact.label(); } catch (e) { ptxt = ''; } }
       if (ptxt !== lastPrompt) { lastPrompt = ptxt; if (ptxt) { prompt.innerHTML = `${actionKbd('action')} ${esc(ptxt)}`; prompt.style.display = 'block'; } else prompt.style.display = 'none'; }
       // tool hint
-      let ttxt = ''; const t = H.act?.tool?.(); if (t && !busy && !H.panelOpen && !H.decor?.active && !F) { const [a, l] = TOOL_HINT[t] || []; if (a) ttxt = `${actionKbd(a)} ${l}`; }
+      let ttxt = ''; const t = H.act?.tool?.(); if (t && !busy && !H.panelOpen && !H.decor?.active && !F) { const [a, l] = TOOL_HINT[t] || []; if(a)ttxt=actionKbd(a)+' '+(t==='can'&&H.home.rainCan?'rainwater ready · water a 3 × 3 patch':l); }
       if (ttxt !== lastTool) { lastTool = ttxt; tool.innerHTML = ttxt; tool.style.display = ttxt ? 'block' : 'none'; }
       // fishing meters
       if (F && !H.decor?.active) {
