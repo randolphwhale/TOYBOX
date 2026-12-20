@@ -94,6 +94,10 @@ The combined workshop repeat produced another 17,244-byte download. The only cha
 
 ## Other tests and known failures
 
+[Studio 31](studio31.log) passed against the same `dc207b6` offline HTML as the live rendering study. `node dev/qa/studio31.mjs` selected the box collider, switched back to Layers, added a star and confirmed one undo and redo restored all six layers and the box. It then opened Tune game and Pet moves, edited a species and checked the game had exactly one modified learnset. This test pauses the outer render loop and calls the inspector directly. It confirms game settings could be opened and applied. It does not independently check the balance value.
+
+The older Studio 31 script selected a dropdown by position. An initial update timed out waiting for the inspector, and a later one selected the main editor's Layers button behind the modal. The passing version renders the inspector first and scopes its controls to the open workshop.
+
 [Compatibility checks](compatibility.log) pass the Build 28 workshop, Build 29 extras, Build 21 appearance, Custom Decor text and originality tests. The repository-wide determinism lint fails on the unchanged Build 39 files `src/parts/obstacles.js` and `src/play/regionStream.js`. The test baseline was left intact.
 
 ## Limits of local browser storage
