@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import {engine,opt} from './lib.mjs';
 import {readShare} from '../../src/core/share/index.js';
 
-const dir=resolve(opt('out','../pipe-browser'));
+// Default to the archived browser downloads. A fresh browser export
+// can be checked by pointing --out at its own download directory.
+const dir=resolve(opt('out','docs/qa/release/build44/pipes'));
 const {registry}=await engine();
 const expected=await registry.showcaseLevel('meadow:glassBell');
 await registry.ensureFor(expected);
