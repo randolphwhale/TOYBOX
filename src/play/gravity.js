@@ -910,6 +910,7 @@ export class Gravity{
    e._gravityPickup=false;
    this.select(e);
   }
+  else if(e._encounterReturned){e._encounterReturned=false;this.select(e,true,{keepFeet:true})}
   else if(e!==p?.mounted&&(e.isEnemy||e.isAlly&&e.isActor||e.isProjectile||e._gravityProjectile||e.mountable))this.select(e,!(e.isProjectile||e._gravityProjectile));
   if(!e.gravityFrame){if(e._stations)this.sampleStations(e,null);if(e._clockTilt){e._colTilt=null;e._clockTilt=false}return e.update(dt,ctx)}
   this.run(e,()=>{
