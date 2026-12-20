@@ -8,24 +8,35 @@ try{
  const p=await b.newPage(),errors=[];
  p.on('pageerror',e=>errors.push(e.message));await p.setOfflineMode(true);
  await p.setViewport({width:1200,height:800});
- await p.goto(pathToFileURL('../Toybox-Builder.html').href+'?notitle');
- await p.waitForFunction(()=>!!window.app?.editor,{timeout:80000});await p.keyboard.press('Escape');
+ await p.goto(pathToFileURL(process.env.OFFLINE||'../Toybox-Builder.html').href+'?notitle');
+ await p.waitForFunction(()=>!!window.app?.editor,{timeout:80000});
+ // Authoring and history regression. Leave real frame timing to
+ // polygonFrames41 --live so a GPU queue cannot starve the inspector.
+ await p.evaluate(()=>app.renderer.setAnimationLoop(null));await p.keyboard.press('Escape');
  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
- const click=async t=>{await p.waitForFunction(txt=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===txt&&b.offsetWidth),{timeout:9000},t);await p.evaluate(txt=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===txt&&b.offsetWidth).click(),t)};
+ const click=async (label,root='body')=>{
+  const found=await p.waitForFunction((s,txt)=>[...document.querySelectorAll(s+' button')]
+   .find(b=>b.textContent.trim()===txt&&b.offsetWidth&&!b.disabled),{timeout:25000,polling:100},root,label);
+  try{await found.evaluate(b=>b.click())}finally{await found.dispose()}
+ };
+ const inStudio=t=>click(t,'.tbPolygon[open]');
  await p.evaluate(()=>{
   const e=app.editor;
   const [a]=e.addParts([{type:'polygon_decor',pos:[0,4,0],rot:0,yaw:0,scale:[1,1,1],props:{}}],'Studio');
-  e.setTool('select');e.setSelection([a.id]);window.partId=a.id;
+  e.setTool('select');e.setSelection([a.id]);e.ui.renderPanel();window.partId=a.id;
  });
  await click('Polygon Studio…');
  await p.waitForSelector('.tbAreas canvas');
- await p.evaluate(()=>{let s=[...document.querySelectorAll('.tbAreas select')].at(-1);s.value='box';s.dispatchEvent(new Event('change'))});
+ await inStudio('Collision');
+ await p.select('.tbAreas select[aria-label="Collision"]','box');
+ await inStudio('Layers');
  await p.screenshot({path:'../pass31/model.png'});
- await click('Star');await click('Apply changes');
+ await inStudio('Star');await inStudio('Apply changes');
  const count=()=>p.evaluate(()=>app.editor.store.get(partId).props.$art?.layers.length);
  assert.equal(await count(),6);
  await p.evaluate(()=>app.editor.history.undo());assert.equal(await count(),undefined);
  await p.evaluate(()=>app.editor.history.redo());assert.equal(await count(),6);
+ assert.equal(await p.evaluate(()=>app.editor.store.get(partId).props.$art.hit.kind),'box');
  console.log('model pass');
  await p.evaluate(()=>{const b=window.__tbGameBoard;b.newGame('blank');b.openGameBoard(app.editor,{sheet:'settings'})});
  await click('Tune game…');await p.evaluate(()=>{const d=document.querySelector('.tbAreas');d.querySelector('details').open=true;const n=d.querySelector('input');n.value='1.5';n.dispatchEvent(new Event('input'))});await p.screenshot({path:'../pass31/balance.png'});await click('Apply changes');
