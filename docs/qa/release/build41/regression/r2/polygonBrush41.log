@@ -1,0 +1,14 @@
+Surface pivot [ 0, 1.2, 0 ] base offset [ 0.2704505929874327, -1.2000000000000002, -3.2197603135563906 ]
+Path pivot heights [
+  1.2, 1.2, 1.2,
+  1.2, 1.2, 1.2,
+  1.2, 1.2, 1.2
+]
+PASS curved path, rotating offset, independent ownership, Undo and path without ground follow
+PASS narrow remote supports, yaw-aware automatic spacing 1.305
+PASS pivot below feet and ordinary block path spacing, ground and facing
+PASS scatter over a raised pad under the rotated feet, with no floor below pivot
+PASS scatter at source facing, 30 sampled turns and jitter range 0.6888 1.3488
+PASS mixed brush with retained design, distinct ordinary parts and Undo [ 'polygon_decor', 'flowers' ] 11 9
+PASS linked brush tracks source changes, explicit removal and unlinked eyedropper
+PASS saved stamp matches the measured base, size and colour. Resize retains footing and Undo restores it

@@ -1,0 +1,11 @@
+Mothlight Lane 38 parts, 10 coins
+PASS hidden → visible → hidden with signal, solid step, no change to linked lamps
+Three linked lamps, runtime glass colours [ 'ffad55', 'ff7498', '46bfa8' ]
+Both moths moved from their authored positions
+No jump { win: false, coins: 3, deaths: 1, ticks: 161 } one jump { win: false, coins: 8, deaths: 0, ticks: 230 }
+First jump 53 second jumps [ 111, 114, 117, 120, 123 ] coins [ 9, 10, 10, 10, 10 ]
+First jump 56 second jumps [ 111, 114, 117, 120, 123 ] coins [ 9, 10, 10, 10, 10 ]
+First jump 59 second jumps [ 111, 114, 117, 120, 123 ] coins [ 9, 10, 10, 10, 10 ]
+First jump 62 second jumps [ 111, 114, 117, 120, 123 ] coins [ 9, 10, 10, 10, 10 ]
+First jump 65 second jumps [ 111, 114, 117, 120, 123 ] coins [ 9, 10, 10, 10, 10 ]
+PASS downloaded level, moving and recoloured copies, first gap, last ledge and 25 jump pairs

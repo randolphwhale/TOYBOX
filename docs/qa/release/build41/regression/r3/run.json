@@ -1,0 +1,251 @@
+{
+  "began": "2026-12-20T02:23:21.034+00:00",
+  "node": "v24.22.3",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "timeout_s": 4800.0,
+  "browser_path": "/workspace/scratch/browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "planned": [
+    "localFx41",
+    "determinism.lint",
+    "stream19",
+    "hazards22",
+    "uiLock40",
+    "replay40",
+    "polygonRoute41",
+    "polygonBackdrop41",
+    "pillars41",
+    "canal40",
+    "v1_terrain.test",
+    "v2_terrain.test",
+    "mascot40"
+  ],
+  "results": [
+    {
+      "name": "localFx41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/localFx41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:23:21.221+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "localFx41.log",
+      "returncode": 0,
+      "duration_s": 3.321,
+      "bytes": 411,
+      "sha256": "0e73de15501ba8285837dea88f3ce0f7690b8a33870fb1a17b91c81d3b4812f5"
+    },
+    {
+      "name": "determinism.lint",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/determinism.lint.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:23:24.543+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "determinism.lint.log",
+      "returncode": 0,
+      "duration_s": 0.249,
+      "bytes": 127,
+      "sha256": "22462f4d9ae524ddbea1c06e0c54732516f79a729a8d317ec69f08df276538f3"
+    },
+    {
+      "name": "stream19",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/stream19.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:23:24.793+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "stream19.log",
+      "returncode": 0,
+      "duration_s": 7.366,
+      "bytes": 274,
+      "sha256": "716ac2f76853e06228b7d1049650b8e721664bac9384caa041547b69fcc47784"
+    },
+    {
+      "name": "hazards22",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/hazards22.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:23:32.160+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "hazards22.log",
+      "returncode": 0,
+      "duration_s": 7.598,
+      "bytes": 62,
+      "sha256": "1401dd98f5a783bdf5fd0ed5c714c80ce124d69f28321f3344471174027a7222"
+    },
+    {
+      "name": "uiLock40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/uiLock40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:23:39.759+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "uiLock40.log",
+      "returncode": 0,
+      "duration_s": 0.152,
+      "bytes": 491,
+      "sha256": "397844f19cc7ebd430d2a4b1eb05fb99b11f76e1bc150d1aceecb67097abc071"
+    },
+    {
+      "name": "replay40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/replay40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:23:39.912+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "replay40.log",
+      "returncode": 0,
+      "duration_s": 13.632,
+      "bytes": 1068,
+      "sha256": "be6c1c48c358b9e26079d797c98688d40c23e5de2570773f1feeb8fef6a60a71"
+    },
+    {
+      "name": "polygonRoute41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/polygonRoute41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:23:53.545+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "polygonRoute41.log",
+      "returncode": 0,
+      "duration_s": 20.854,
+      "bytes": 863,
+      "sha256": "5ab0b0b6f2b7cff7339fb1afb99eee0b5b3bb7208ba43ce454133abd6006ce81"
+    },
+    {
+      "name": "polygonBackdrop41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/polygonBackdrop41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:24:14.401+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "polygonBackdrop41.log",
+      "returncode": 0,
+      "duration_s": 2.652,
+      "bytes": 300,
+      "sha256": "621af0f14057ee3afad98a9e70775a84533899de49f6f66c0314437b7dc8fb76"
+    },
+    {
+      "name": "pillars41",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/pillars41.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:24:17.055+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "pillars41.log",
+      "returncode": 0,
+      "duration_s": 3.91,
+      "bytes": 494,
+      "sha256": "97bdda6d46beb889ab5cd0244a3409b3a08b0425ceeeffcb8e1d7d97a661fa42"
+    },
+    {
+      "name": "canal40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/canal40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:24:20.968+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "canal40.log",
+      "returncode": 0,
+      "duration_s": 15.629,
+      "bytes": 1149,
+      "sha256": "f80d925803a954afc41190effb8aa1e06aba0d1a504829e10c65e33cfaf61824"
+    },
+    {
+      "name": "v1_terrain.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v1_terrain.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:24:36.600+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v1_terrain.test.log",
+      "returncode": 0,
+      "duration_s": 65.718,
+      "bytes": 385,
+      "sha256": "ecdb5ccb0b328a20f0b0953ef0591be31b0a7653ee4a5a7baa7639f6dbef8f81"
+    },
+    {
+      "name": "v2_terrain.test",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/v2_terrain.test.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:25:42.321+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "v2_terrain.test.log",
+      "returncode": 0,
+      "duration_s": 0.271,
+      "bytes": 970,
+      "sha256": "80ae9ce65b38d70f390a7d3f94c7d7752d0f801ab203e91642c0ac37751445a4"
+    },
+    {
+      "name": "mascot40",
+      "group": "extra",
+      "argv": [
+        "node",
+        "dev/qa/mascot40.mjs"
+      ],
+      "overrides": {},
+      "started": "2026-12-20T02:25:42.593+00:00",
+      "status": "exit-zero",
+      "review": "pending",
+      "log": "mascot40.log",
+      "returncode": 0,
+      "duration_s": 6.253,
+      "bytes": 2607,
+      "sha256": "05782a2c574fb2860a9324766f44c25a4b632a3726e58dc70e8a63bb19d79368"
+    }
+  ],
+  "claim": "Execution record only. Read assertions and logs before crediting coverage.",
+  "checkout": "7e5fd0560f5fc8dae545006303ee3ce9abaa1a8e",
+  "input_manifest_sha256": "e4e333fdfed0a0b6002d12db8fda69b8565c132f810924fdda2611c14283757e",
+  "changed_inputs": [],
+  "ended": "2026-12-20T02:25:49.461+00:00"
+}
