@@ -8,7 +8,9 @@ const {registry,THREE:T}=await engine();await registry.ensureAll();
 const only=opt('only','');
 const parts=['gloom_headless_coachman','gloom_countess_vesper','gulch_boiler_twins','gulch_boiler_twin_b'];
 let tested=0,failed=0;
-for(const type of parts)for(const mode of ['entry','ordinary','danger','drop','up','held','legacy','disabled','move']){
+for(const type of parts)for(const mode of ['entry','ordinary','danger','drop','up','held','legacy','disabled','move','volley','court','hidden']){
+ if(mode==='volley'&&!type.startsWith('gloom'))continue;
+ if((mode==='court'||mode==='hidden')&&type!==parts[1])continue;
  const label=type+' '+mode;
  if(only&&!label.includes(only))continue;
  const up=mode==='up'||mode==='held';
@@ -37,17 +39,36 @@ for(const type of parts)for(const mode of ['entry','ordinary','danger','drop','u
    e.setState(countess?'vanish':'windup');tick(9);
    assert(countess?e.sigil?.visible:!!e.guide,'tell started');
   }
+  const owned=()=>w.entities.filter(a=>a.isProjectile&&a.alive!==false&&a.owner===e);
+  if(mode==='volley'){
+   e.setState(countess?'bolts':'throw');tick(countess?22:35);
+   assert(owned().length===(countess?1:3),'native volley launched');
+  }
+  let court=[];
+  if(mode==='court'){
+   e.setState('bats');tick(34);court=[...e.court];
+   assert.equal(court.length,3);
+   p.teleport(e.pos.clone(),0,true);
+  }
+  if(mode==='hidden'){
+   e.setState('vanish');tick(19);assert(e.alpha<.25);
+  }
   const at=e.pos.clone(),base=w.byId.get('block'),initial=base.pos.clone(),hp=e.hp;
   i.crouch.held=i.action.pressed=true;tick();i.crouch.held=false;
   if(process.env.TRACE_ENCOUNTER)console.log(label,
    h.host?.part.type,h.candidate?.part.type,e._act,e.alive,e.dead,e.inactive,p.dead,p.held,e.object3D?.visible,
    p.gravityFrame?.q.toArray(),e.gravityFrame?.q.toArray(),e.state,!!e._static,p.state,h.lock);
-  if(mode==='disabled'){
+  if(mode==='disabled'||mode==='hidden'){
    assert(h.host!==e,'override bypass');
   }else{
    assert(h.host===e,'capture');
    if(gloom){
     assert(e.isBoss&&e.state==='idle'&&!e.sigil?.visible&&(!countess||e.alpha===1),'safe interruption');
+    assert.equal(owned().length,0,'unreleased volley');
+    if(countess){
+     assert.equal(e.hexClock,0,'fresh cadence');
+     assert(!e.rig.spell.visible&&!e.court.length&&!court.some(t=>t.alive),'stale fan or court');
+    }else assert(!e.headMarks.some(t=>t.shot||t.mark),'pending landing');
     if(mode==='legacy')assert.equal(h.key,'walker');
     else assert.equal(h.skill,countess?'hex':'pumpkin');
    }
