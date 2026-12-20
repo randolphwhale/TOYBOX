@@ -2,6 +2,12 @@
 
 These cases use the first world of *Pip and the Great Unboxing*. They focus on the transitions reported during development. Timing in the simulations comes from directed steps. It does not measure a desktop frame rate.
 
+## Additional offline checks
+
+Two 40o and 40p runs in [the NPC capture](np02.log) had identical positions, headings and speed across 178 ticks. Compare the [original](browser/before-grubb.json) and [revised](browser/after-grubb.json) traces. Each run yielded 89 pictures. The angular peak while walking fell from 0.75861 to 0.08876 radians.
+
+[The offline canal replay](bank01.log) compares 40p and 40s. [The old rim](browser/before-rim.png) and [the new one](browser/after-rim.png) show the change to the bevel. The grass on Sunny Side Sprint changed too ([before](browser/before-sprint.png), [after](browser/after-sprint.png)). At the [canal bank](browser/after-bank.png), both versions stood at the same position at ticks 451 and 573, then moved with a fresh A press. This particular route did not reproduce an intermittent missed key release.
+
 ## Mouse and keyboard ownership
 
 On the [40p offline browser run](repl1.log), real keyboard input reached z = 98.07 with a star. Clicking **Play again** left the new attempt at the start with both input disabled and Pause showing. That run stopped at its first failed assertion. The earlier simulation isolates the disabled-input failure. The asynchronous pointer path needed separate tests.
