@@ -40,7 +40,7 @@ import { getBindings, PLAY_CONTEXTS } from '../input/Bindings.js';
 import { setGlyphBindings, setFamily, getFamily } from '../input/glyphs.js';
 import { createRetryRing } from '../input/retryRing.js';
 import { isSwallowed, releaseKey, onSwallow, menuOpen } from '../input/keyGuard.js';
-import { subscribe as subscribeKeys, releaseAll as releaseAllKeys } from '../input/keyState.js';
+import { subscribe as subscribeKeys, releaseAll as releaseAllKeys, inputFocused } from '../input/keyState.js';
 import { anyOpen as uiAnyOpen, blocksInput as uiBlocksInput, wantsPointer as uiWantsPointer, back as uiBack } from '../input/uiStack.js';
 
 const PX_PER_RAD = 400; // legacy camera: 0.0025 rad per look pixel
@@ -347,7 +347,7 @@ export class Input {
   _releaseAll() {
     // Clear BOTH sides of poll(): a respawn or modal can occur between fixed
     // substeps of the same render frame, before another poll can run.
-    this._keys.clear(); this._pend = null;
+    this._keys.clear(); this._pend = null; this._fed = null;
     for (const l of Object.values(this._latch)) l.down = l.up = false;
     for (const b of WAIT_FOR_FRAME) this._latch[b].frame = null;
     this._latch.action.interact = null;
@@ -457,6 +457,7 @@ export class Input {
 
   // ---------------------------------------------------------------- poll
   poll(dt = 1 / 60) {
+    if (!inputFocused()) { this._releaseAll(); return; }
     // a modal menu (input/MenuNav.js) is open: the hero gets neutral input this frame
     if (menuOpen() || uiBlocksInput()) { const en = this.enabled; this.enabled = false; try { this._poll(dt); } finally { this.enabled = en; } if (uiWantsPointer()) { this._cursorT = 0; this._showCursor(true); } return; }
     this._poll(dt);
@@ -466,7 +467,11 @@ export class Input {
     const t0 = now(); this._dropStale(t0); this._lastPoll = t0;
     const ctx = this._deriveContext();
     if (ctx !== this.context) { this.context = ctx; }
-    if (this._fed) { this._applyFed(this._fed); this._fed = null; return; }
+    if (this._fed) {
+      const frame = this._fed;
+      this._fed = null;
+      if (this.enabled) { this._applyFed(frame); return; }
+    }
     const b = this.bindings, o = b.opts;
     const held = {}; for (const n of BUTTONS) held[n] = false;
     for (const c of this._keys.keys()) { const l = this._acts(c); if (l) for (const a of l) if (a in held) held[a] = true; }
