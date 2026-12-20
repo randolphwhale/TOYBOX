@@ -146,7 +146,14 @@ export const styles = `
 #music-room .count-in{font-size:11px}
 #music-room .help{font-size:11px;line-height:1.55}
 #music-room .music-map output{display:block;background:#f8fbff;color:#324769;padding:9px;border-radius:8px;line-height:1.45}
-#music-room .music-map canvas:focus-visible{outline-color:#fff}
+#music-room .music-map .map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,24%);gap:10px;align-items:start}
+#music-room .music-map .map-report{min-width:0;margin-top:10px;overflow-wrap:anywhere}
+#music-room .music-map .map-source{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#music-room .music-map canvas:focus-visible{outline-color:#2141a2;outline-offset:2px}
+@media(max-width:970px){
+  #music-room .music-map .map-layout{grid-template-columns:minmax(0,1fr);gap:0}
+  #music-room .music-map .map-report{margin-top:0}
+}
 @media(prefers-reduced-motion:no-preference){
   @keyframes toy-note{0%{transform:translateY(0)}36%{transform:translateY(-2px)}100%{transform:translateY(0)}}
   #music-room .motion .roll button.dot.live{animation:toy-note .17s ease-out}
