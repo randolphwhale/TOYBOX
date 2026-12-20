@@ -1,0 +1,16 @@
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 4 x1","hits":[44],"issues":[],"range":4.226,"closest":0.887}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 8 x1","hits":[59],"issues":[],"range":7.917,"closest":1.103}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 12 x1","hits":[73],"issues":[],"range":11.222,"closest":1.128}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 15 x1","hits":[],"issues":["Expected values to be strictly equal:\n\n0 !== 1\n"],"range":13.855,"closest":7.555}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 12 x0.45","hits":[76],"issues":[],"range":11.222,"closest":0.888}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 12 x1.8","hits":[],"issues":["Expected values to be strictly equal:\n\n0 !== 1\n"],"range":11.222,"closest":6.699}
+{"id":"champ_coach_klaxon","shape":"moon","name":"pitch retire","hits":[],"issues":["Expected values to be strictly equal:\n\ntrue !== false\n"],"owner":"pitcher","alive":true}
+{"id":"champ_coach_klaxon","shape":"moon","name":"pitch return","hits":[],"issues":[],"owner":"player","alive":true}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 4 x1","hits":[44],"issues":[],"range":4.228,"closest":0.882}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 8 x1","hits":[59],"issues":[],"range":7.917,"closest":1.101}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 12 x1","hits":[73],"issues":[],"range":11.228,"closest":1.13}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 15 x1","hits":[],"issues":["Expected values to be strictly equal:\n\n0 !== 1\n"],"range":14.459,"closest":8.707}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 12 x0.45","hits":[76],"issues":[],"range":11.228,"closest":0.908}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 12 x1.8","hits":[],"issues":["Expected values to be strictly equal:\n\n0 !== 1\n"],"range":11.228,"closest":6.445}
+{"id":"champ_coach_klaxon","shape":"column","name":"pitch retire","hits":[],"issues":["Expected values to be strictly equal:\n\ntrue !== false\n"],"owner":"pitcher","alive":true}
+{"id":"champ_coach_klaxon","shape":"column","name":"pitch return","hits":[],"issues":[],"owner":"player","alive":true}

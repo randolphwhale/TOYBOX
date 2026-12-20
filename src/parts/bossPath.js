@@ -49,13 +49,15 @@ export function floorMark(owner,point){
 
 // Only cancel shots still controlled by this boss. A reflected shot belongs
 // to the player now. Snapshot because despawn may prune the world immediately.
-export function clearBossShots(owner){
+// A team may have retired throwers whose projectiles are still flying.
+// A WeakSet identifies those throwers without retaining removed actors.
+export function clearBossShots(owner,team){
   const {ctx}=owner;
   if(ctx.worldRef?._disposed||ctx.world?._disposed)return;
   // The boss can be disabled by a reaction in the same substep
   // that fired a shot, before World publishes its spawn queue.
   for(const shot of [...(ctx.worldRef?.entities||[]),...(ctx.worldRef?._spawnQ||[])]){
-    if(shot.isProjectile&&shot.alive!==false&&shot.owner===owner&&!shot.fromPlayer)ctx.despawn?.(shot);
+    if(shot.isProjectile&&shot.alive!==false&&(shot.owner===owner||team?.has(shot.owner))&&!shot.fromPlayer)ctx.despawn?.(shot);
   }
 }
 

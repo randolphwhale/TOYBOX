@@ -1,0 +1,56 @@
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 4 x1","hits":[44],"issues":[],"range":4.226,"closest":0.866}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 8 x1","hits":[60],"issues":[],"range":7.917,"closest":0.821}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 12 x1","hits":[74],"issues":[],"range":11.222,"closest":0.851}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 15 x1","hits":[85],"issues":[],"range":13.855,"closest":0.861}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 12 x0.45","hits":[74],"issues":[],"range":11.222,"closest":0.879}
+{"id":"champ_dodge_baller","shape":"moon","name":"pitch 12 x1.8","hits":[76],"issues":[],"range":11.222,"closest":0.763}
+{"id":"champ_coach_klaxon","shape":"moon","name":"pitch retire","hits":[],"issues":[],"owner":"pitcher","alive":false}
+{"id":"champ_coach_klaxon","shape":"moon","name":"pitch return","hits":[],"issues":[],"owner":"player","alive":true}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 4 0","hits":[92],"issues":[],"warning":true,"range":3.99,"closest":[0.63],"count":1}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 4 1","hits":[92],"issues":[],"warning":true,"range":3.99,"closest":[0.719,0.63,0.719],"count":3}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 8 0","hits":[101],"issues":[],"warning":true,"range":7.917,"closest":[0.595],"count":1}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 8 1","hits":[101],"issues":[],"warning":true,"range":7.917,"closest":[1.257,0.595,1.257],"count":3}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 12 0","hits":[109],"issues":[],"warning":true,"range":11.721,"closest":[0.93],"count":1}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 12 1","hits":[109],"issues":[],"warning":true,"range":11.721,"closest":[1.768,0.93,1.768],"count":3}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin return","hits":[],"issues":[],"gear":"champ_tennis_racket","firstDamage":68,"vulnerable":false,"warning":true,"shots":1,"step":0,"swing":64,"reflected":true,"damage":2}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin late sidestep","hits":[],"issues":[],"gear":"champ_tennis_racket","warning":true,"shots":1,"step":4.978,"reflected":false,"damage":0}
+{"id":"champ_grand_champion","shape":"moon","name":"discus return","hits":[],"issues":[],"gear":"champ_tennis_racket","firstDamage":77,"vulnerable":false,"warning":true,"shots":5,"step":0,"swing":72,"reflected":true,"damage":1}
+{"id":"champ_grand_champion","shape":"moon","name":"discus late sidestep","hits":[],"issues":[],"gear":"champ_tennis_racket","warning":true,"shots":5,"step":4.978,"reflected":false,"damage":0}
+{"id":"champ_coach_klaxon","shape":"moon","name":"blast stationary","hits":[78],"issues":[],"visible":true,"ended":true}
+{"id":"champ_coach_klaxon","shape":"moon","name":"blast high","hits":[],"issues":[],"visible":true,"ended":true}
+{"id":"champ_coach_klaxon","shape":"moon","name":"blast disable","hits":[98],"issues":[],"visible":true,"ended":true}
+{"id":"champ_coach_klaxon","shape":"moon","name":"owned drill","hits":[],"issues":[],"called":3,"active":0,"returned":3,"left":0,"kept":true}
+{"id":"champ_coach_klaxon","shape":"moon","name":"separate teams","hits":[],"issues":[],"retired":2,"unrelated":2}
+{"id":"champ_coach_klaxon","shape":"moon","name":"large team","hits":[],"issues":[],"peak":8}
+{"id":"champ_coach_klaxon","shape":"moon","name":"ordinary counter","hits":[],"issues":[],"hit":2}
+{"id":"champ_coach_klaxon","shape":"moon","name":"live shot and interruption","hits":[],"issues":[],"rings":2,"shots":2,"left":0}
+{"id":"champ_grand_champion","shape":"moon","name":"ordinary counter","hits":[],"issues":[],"hit":2}
+{"id":"champ_grand_champion","shape":"moon","name":"live shot and interruption","hits":[],"issues":[],"rings":2,"shots":2,"left":0}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 4 x1","hits":[44],"issues":[],"range":4.228,"closest":0.858}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 8 x1","hits":[60],"issues":[],"range":7.917,"closest":0.82}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 12 x1","hits":[74],"issues":[],"range":11.228,"closest":0.858}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 15 x1","hits":[87],"issues":[],"range":14.459,"closest":0.993}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 12 x0.45","hits":[74],"issues":[],"range":11.228,"closest":0.883}
+{"id":"champ_dodge_baller","shape":"column","name":"pitch 12 x1.8","hits":[76],"issues":[],"range":11.228,"closest":0.797}
+{"id":"champ_coach_klaxon","shape":"column","name":"pitch retire","hits":[],"issues":[],"owner":"pitcher","alive":false}
+{"id":"champ_coach_klaxon","shape":"column","name":"pitch return","hits":[],"issues":[],"owner":"player","alive":true}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 4 0","hits":[92],"issues":[],"warning":true,"range":3.99,"closest":[0.63],"count":1}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 4 1","hits":[92],"issues":[],"warning":true,"range":3.99,"closest":[0.722,0.63,0.723],"count":3}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 8 0","hits":[101],"issues":[],"warning":true,"range":7.917,"closest":[0.596],"count":1}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 8 1","hits":[101],"issues":[],"warning":true,"range":7.917,"closest":[1.265,0.596,1.267],"count":3}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 12 0","hits":[109],"issues":[],"warning":true,"range":11.721,"closest":[0.935],"count":1}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 12 1","hits":[109],"issues":[],"warning":true,"range":11.721,"closest":[1.781,0.935,1.782],"count":3}
+{"id":"champ_grand_champion","shape":"column","name":"javelin return","hits":[],"issues":[],"gear":"champ_tennis_racket","firstDamage":68,"vulnerable":false,"warning":true,"shots":1,"step":0,"swing":64,"reflected":true,"damage":2}
+{"id":"champ_grand_champion","shape":"column","name":"javelin late sidestep","hits":[],"issues":[],"gear":"champ_tennis_racket","warning":true,"shots":1,"step":4.964,"reflected":false,"damage":0}
+{"id":"champ_grand_champion","shape":"column","name":"discus return","hits":[],"issues":[],"gear":"champ_tennis_racket","firstDamage":77,"vulnerable":false,"warning":true,"shots":5,"step":0,"swing":72,"reflected":true,"damage":1}
+{"id":"champ_grand_champion","shape":"column","name":"discus late sidestep","hits":[],"issues":[],"gear":"champ_tennis_racket","warning":true,"shots":5,"step":4.964,"reflected":false,"damage":0}
+{"id":"champ_coach_klaxon","shape":"column","name":"blast stationary","hits":[78],"issues":[],"visible":true,"ended":true}
+{"id":"champ_coach_klaxon","shape":"column","name":"blast high","hits":[],"issues":[],"visible":true,"ended":true}
+{"id":"champ_coach_klaxon","shape":"column","name":"blast disable","hits":[98],"issues":[],"visible":true,"ended":true}
+{"id":"champ_coach_klaxon","shape":"column","name":"owned drill","hits":[],"issues":[],"called":3,"active":0,"returned":3,"left":0,"kept":true}
+{"id":"champ_coach_klaxon","shape":"column","name":"separate teams","hits":[],"issues":[],"retired":2,"unrelated":2}
+{"id":"champ_coach_klaxon","shape":"column","name":"large team","hits":[],"issues":[],"peak":8}
+{"id":"champ_coach_klaxon","shape":"column","name":"ordinary counter","hits":[],"issues":[],"hit":2}
+{"id":"champ_coach_klaxon","shape":"column","name":"live shot and interruption","hits":[],"issues":[],"rings":2,"shots":2,"left":0}
+{"id":"champ_grand_champion","shape":"column","name":"ordinary counter","hits":[],"issues":[],"hit":2}
+{"id":"champ_grand_champion","shape":"column","name":"live shot and interruption","hits":[],"issues":[],"rings":2,"shots":2,"left":0}

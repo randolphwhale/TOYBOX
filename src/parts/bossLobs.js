@@ -27,8 +27,8 @@ export function markedLob(owner,id,from,point,{time,radius,color=0xff6140}={}){
 
 // A reflected shot belongs to its new owner and no longer threatens
 // the original landing circle. Reuse the inactive markers next turn.
-export function trackLobs(owner,clear=false){
-  if(clear)clearBossShots(owner);
+export function trackLobs(owner,clear=false,team){
+  if(clear)clearBossShots(owner,team);
   for(const x of owner.bombs||[]){
     if(!x.shot)continue;
     if(clear||x.shot.alive===false||x.shot.dead||x.shot.owner!==owner||x.shot.fromPlayer){

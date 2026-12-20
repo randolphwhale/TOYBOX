@@ -1,0 +1,2 @@
+built: 52 built chunks (/tmp/b45-work/dist45g), app.js imports three.js, 0 cycle(s)
+[w3_chunks] PASS: no static import from app into a lazy chunk (1033 files); 52 built chunks (/tmp/b45-work/dist45g), app.js imports three.js, 0 cycle(s)

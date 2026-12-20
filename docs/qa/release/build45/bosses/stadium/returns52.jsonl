@@ -1,0 +1,8 @@
+{"id":"champ_grand_champion","shape":"moon","name":"javelin return","hits":[],"issues":[],"gear":"champ_tennis_racket","firstDamage":68,"vulnerable":false,"warning":true,"shots":1,"step":0,"swing":64,"reflected":true,"damage":2}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin late sidestep","hits":[],"issues":[],"gear":"champ_tennis_racket","warning":true,"shots":1,"step":4.973,"reflected":false,"damage":0}
+{"id":"champ_grand_champion","shape":"moon","name":"discus return","hits":[],"issues":[],"gear":"champ_tennis_racket","firstDamage":77,"vulnerable":false,"warning":true,"shots":5,"step":0,"swing":72,"reflected":true,"damage":1}
+{"id":"champ_grand_champion","shape":"moon","name":"discus late sidestep","hits":[],"issues":[],"gear":"champ_tennis_racket","warning":true,"shots":5,"step":4.973,"reflected":false,"damage":0}
+{"id":"champ_grand_champion","shape":"column","name":"javelin return","hits":[],"issues":[],"gear":"champ_tennis_racket","firstDamage":68,"vulnerable":false,"warning":true,"shots":1,"step":0,"swing":64,"reflected":true,"damage":2}
+{"id":"champ_grand_champion","shape":"column","name":"javelin late sidestep","hits":[],"issues":[],"gear":"champ_tennis_racket","warning":true,"shots":1,"step":4.959,"reflected":false,"damage":0}
+{"id":"champ_grand_champion","shape":"column","name":"discus return","hits":[],"issues":[],"gear":"champ_tennis_racket","firstDamage":77,"vulnerable":false,"warning":true,"shots":5,"step":0,"swing":72,"reflected":true,"damage":1}
+{"id":"champ_grand_champion","shape":"column","name":"discus late sidestep","hits":[],"issues":[],"gear":"champ_tennis_racket","warning":true,"shots":5,"step":4.959,"reflected":false,"damage":0}

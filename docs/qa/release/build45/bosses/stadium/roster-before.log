@@ -1,0 +1,10 @@
+win moon champ_coach_klaxon 6 0 1310 alive gallery_prism 16.2 wait/blast/walk/drill
+pickup moon champ_coach_klaxon true champ_trophy [ 11.084231343841916, -6.482366287239778, 11.136846024417665 ] [ 11.080316251576184, -5.687411321585154, 10.04390084698977 ]
+win moon champ_grand_champion 8 0 864 alive gallery_prism 16.4 intro/sprint/pose/shotput
+pickup moon champ_grand_champion true goal_star [ -1.9563328023981417, -15.303468944600048, 7.131578118836933 ] [ -1.2519890502653372, -14.039902879130512, 7.570577954331033 ]
+wins 2 errors 0
+win column champ_coach_klaxon 6 0 1383 alive gallery_prism 22.6 wait/blast/walk/drill
+pickup column champ_coach_klaxon true champ_trophy [ 11.086441765935472, -16.982188060961498, 10.46463719214187 ] [ 10.608733000680568, -16.004001781378676, 11.13952498024035 ]
+win column champ_grand_champion 8 0 876 alive gallery_prism 22.6 intro/sprint/pose/shotput
+pickup column champ_grand_champion true goal_star [ 7.405812830282102, -16.04726431642425, 14.193338708063362 ] [ 7.261533458687124, -14.094129866575216, 14.256391299155844 ]
+wins 2 errors 0

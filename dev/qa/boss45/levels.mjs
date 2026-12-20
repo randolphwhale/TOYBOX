@@ -1,3 +1,4 @@
+import {champ} from './champ.mjs';
 import {carni} from './carni.mjs';
 import {dune} from './dune.mjs';
 import {frost} from "./frost.mjs";
@@ -6,7 +7,7 @@ import {tide} from './tide.mjs';
 import {star} from './star.mjs';
 import {gloom} from './gloom.mjs';
 import {core} from './core.mjs';
-export const specs={...tide,...star,...gloom,...core,...frost,...dune,...carni};
+export const specs={...tide,...star,...gloom,...core,...frost,...dune,...carni,...champ};
 export function mission(id,shape='moon',opts={}){
  const spec={id,shape,...specs[id],...opts};
  const trial=trials.some(([type])=>id===type)?id:'dune_pharaoh_solstice';
@@ -26,6 +27,9 @@ export function mission(id,shape='moon',opts={}){
 // Defaults above remain the primary coverage for all 23 Builder presets.
 const builder=(pattern,options={})=>({id:'boss_core',props:{pattern,modules:''},...options});
 export const variations={
+ rally:{id:'champ_grand_champion',gear:'champ_tennis_racket',counter:true},
+ clinic:{id:'champ_coach_klaxon',props:{hp:9,drillCap:1}},
+ stadium:{id:'champ_grand_champion',props:{hp:10,poseTime:3.2}},
  brass:{id:'carni_carousel_cavalry',props:{hp:11,charge:4},hand:true,spawns:['carni_cavalry_horse']},
  oracle:{id:'carni_madame_auguri',props:{hp:10},extended:true},
  metronome:{id:'carni_maestro_metronome',props:{gongs:4,arena:8}},

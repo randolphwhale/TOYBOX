@@ -5,8 +5,13 @@
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf } from '../../parts/enemies_base.js';
 import { alertMark, dizzyStars } from '../../parts/enemies_models.js';
-import { C, F, ballMesh, trophyCup, foamFinger } from './models.js';
+import { C, F, ballMesh, foamFinger } from './models.js';
 import { hype } from './hype.js';
+import {dressCoach,dressChampion,poseCoach,poseChampion} from './contest.js';
+import {drawPulse,pulseMesh,startPulse} from '../../play/pulseMesh.js';
+import {getProjectile} from '../../systems/api.js';
+import {arcVelocity,arenaPoint,floorDistance,floorMark,impactRing,strikeGuide,surfaceLine} from '../../parts/bossPath.js';
+import {markedLob,trackLobs} from '../../parts/bossLobs.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -120,6 +125,18 @@ export const linebacker = def('champ_linebacker_lug', 'Linebacker Lug', 'Padded 
   buildMesh: (part, kit) => rig(kit, 1.9, () => athlete(kit, { h: 1.75, w: 0.85, jersey: C.navy, num: C.gold, shorts: C.chalk, helmet: C.navy, pads: true, eyes: 'angry' })),
   create: (p, c) => new Linebacker(p, c) });
 
+// Keep the actual projectile speed while refining the time to a point
+// on the target's local upright axis. The force rotates along the arc.
+function contestThrow(owner,id,from,target){
+  const rec=getProjectile(id);if(!rec?.speed)return null;
+  let time=Math.max(.05,target.distanceTo(from)/rec.speed),v;
+  for(let i=0;i<3;i++){
+    v=arcVelocity(owner,rec,from,target,time);
+    time*=v.length()/rec.speed;
+  }
+  return owner.fire(id,v.normalize(),from);
+}
+
 // ================================================================== 3. Dodge Baller (throws dodgeballs, keeps distance)
 class DodgeBaller extends Rival {
   constructor(p, c) { super(p, c, { radius: 0.4, height: 1.4, hp: 2 }); }
@@ -131,7 +148,17 @@ class DodgeBaller extends Rival {
     if (d < 5 && !this.ledgeAhead(0.5)) { this.walk(-2.5); } else if (d > 10) this.walk(2.5); else this.stopH(dt);
     if (this.refs) this.refs.arms[1].userData.hold = this.cd < 0.5;
     if (this.refs && this.cd < 0.5) this.refs.arms[1].rotation.x = -2.6;
-    if ((this.cd -= dt) <= 0) { this.cd = rnd(1.4, 2.2); const p = this.plr(); if (p) { const from = this.center().setY(this.pos.y + 1.4); this.fire('champ_dodge_shot', lob(from, p.pos, 14, 9, v3).normalize(), from); this.sfx('swing'); } }
+    if((this.cd-=dt)<=0){
+      this.cd=rnd(1.4,2.2);
+      const p=this.plr();
+      if(p){
+        const from=this.center().setY(this.pos.y+1.4*this.sc);
+        const h=Math.min(.8,(p.body?.height??1.6)*.5);
+        const target=this.ctx.worldRef?.gravity?.aimPoint(p,h,new THREE.Vector3())??p.pos.clone().setY(p.pos.y+h);
+        contestThrow(this,'champ_dodge_shot',from,target);
+        this.sfx('swing');
+      }
+    }
   }
 }
 export const dodgeBaller = def('champ_dodge_baller', 'Dodge Baller', 'Lobs squishy dodgeballs from range and backs away if you get close.', {
@@ -338,89 +365,276 @@ export const striker = def('champ_rival_striker', 'Rival Striker', 'AI footballe
   buildMesh: (part, kit) => { const mine = part?.props?.team === 'player'; return rig(kit, 1.5, () => athlete(kit, { h: 1.4, w: 0.52, jersey: mine ? C.foam : C.track, num: C.chalk, shorts: mine ? C.chalk : C.black, hair: mine ? C.yellow : C.brown, band: mine ? C.gold : undefined, eyes: mine ? 'round' : 'angry' })); },
   create: (p, c) => new Striker(p, c) });
 
+// Native contest rules. Existing placements without options retain
+// their starting health, three-athlete limit and victory timing.
+const eventHP=hp=>({type:'number',label:'Boss HP',default:hp,min:1,max:60,step:1});
+function rating(value,base,min,max){
+  const n=typeof value==='string'&&value.trim()?Number(value):value;
+  return Number.isFinite(n)?THREE.MathUtils.clamp(n,min,max):base;
+}
+const contestHP=(part,base)=>Math.round(rating(part.props?.hp,base,1,60));
+const inGame=x=>x&&x.alive!==false&&!x.dead&&!x.dying;
+
 // ================================================================== MINI-BOSS: Coach Klaxon
 class Klaxon extends Rival {
-  constructor(p, c) { super(p, c, { radius: 0.7, height: 2.1, hp: 6, stompable: false }); this.isBoss = true; this.maxHp = 6; this.seq = 0; this.setState('wait'); this.vuln = 0; }
+  constructor(p,c){
+    super(p,c,{radius:.7,height:2.1,hp:contestHP(p,6),stompable:false});
+    this.isBoss=true;this.seq=0;this.setState('wait');this.vuln=0;
+    this.drillCap=Math.round(rating(this.props.drillCap,3,1,8));
+    this.drillTeam=[];this.pitchers=new WeakSet();this.bossPhases=[.5];
+    this.bossSubtitle='Jump the siren and dodge the team. Strike when Coach is winded.';
+  }
+  clearDrill(defeated=false){
+    if(this.siren)this.siren.visible=false;
+    trackLobs(this,true,this.pitchers);
+    for(const ally of this.drillTeam){
+      if(ally.alive===false)continue;
+      if(defeated&&!ally.inactive&&!ally.dead)ally.die('poof');
+      else this.ctx.despawn?.(ally);
+    }
+    this.drillTeam.length=0;
+  }
+  onActiveChange(on){
+    if(!on){
+      if(this.siren)this.siren.visible=false;
+      trackLobs(this,true,this.pitchers);
+      this.pausedTeam=this.drillTeam.filter(x=>inGame(x)&&!x.inactive);
+    }
+    for(const x of this.pausedTeam||[])if(inGame(x)){
+      x.setActive(on,{fx:false});
+    }
+    if(on)this.pausedTeam=null;
+  }
+  dispose(){
+    if(!this.ctx.worldRef?._disposed)this.clearDrill();
+    super.dispose();
+  }
+  teamDrill(){
+    const ctx=this.ctx;
+    this.drillTeam=this.drillTeam.filter(inGame);
+    const count=Math.min(this._angry?3:2,this.drillCap-this.drillTeam.length);
+    for(let i=0;i<count;i++){
+      const offset=i===2?Math.PI:(i?1:-1)*Math.PI/2;
+      const site=surfaceLine(this,this.yaw+offset,3,.5).at(-1);
+      const ally=ctx.spawn('champ_dodge_baller',{pos:site.toArray(),yawRad:this.yaw});
+      if(ally){ally._klaxonPal=true;this.drillTeam.push(ally);this.pitchers.add(ally)}
+    }
+  }
   bossEvt() { safe(() => this.ctx.events.emit('boss', { entity: this, label: 'Coach Klaxon', hp: Math.max(0, this.hp), maxHp: this.maxHp })); }
   think(dt, ctx) {
     const d = this.toPlayer(v1);
+    trackLobs(this);
+    if(this.state!=='blast'&&this.siren)this.siren.visible=false;
     if (this.vuln > 0) { this.vuln -= dt; this.stopH(dt); this.stompable = true; if (this.vuln <= 0) { this.stompable = false; if (this.rig.dizzy) this.rig.dizzy.visible = false; } return; }
     switch (this.state) {
       case 'wait': this.stopH(dt); if (d < 15) { this.setState('blast'); safe(() => ctx.game.toast('Coach Klaxon: "DROP AND GIVE ME TWENTY!"')); this.bossEvt(); } break;
       case 'walk': this.turnToPlayer(3, dt); if (d > 5 && !this.ledgeAhead(0.6)) this.walk(2.6); else this.stopH(dt); if (this.stateT > 2) this.setState(['blast', 'drill', 'medicine', 'blast'][this.seq++ % 4]); break;
       case 'blast': // klaxon shockwave: ground ring you must jump over
         this.stopH(dt); this.turnToPlayer(4, dt);
-        if (this.stateT > 0.6 && !this._b) { this._b = true; this.sfx('cannon', { pitch: 0.5 }); this.shake(0.3, 300); this.fx('ring', this.pos.clone().setY(this.pos.y + 0.2), { size: 9, color: C.track }); this.ringT = 0; }
-        if (this._b) { this.ringT += dt; const r = this.ringT * 9; const p = this.plr(); if (p && !this._hitRing) { const pd = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z); if (Math.abs(pd - r) < 0.7 && p.pos.y - this.pos.y < 0.6) { this._hitRing = true; this.hurtPlayer(1, 1.5); } } }
-        if (this.stateT > 1.8) { this._b = false; this._hitRing = false; this.setState('walk'); }
+        if(this.stateT>.6&&!this._b){
+          this._b=true;this.ringT=0;this.pulse=startPulse(this,0);
+          this.siren??=this.addFx(pulseMesh(new THREE.MeshBasicMaterial({
+            color:0xff5b31,toneMapped:false,transparent:true,depthWrite:false
+          }),true));
+          this.sfx('cannon',{pitch:.5});this.shake(.3,300);
+        }
+        if(this._b){
+          this.ringT+=dt;
+          this.siren.material.opacity=.95-.27*this.ringT;
+          if(drawPulse(this,this.pulse,this.siren,this.plr(),this.ringT*9))this.hurtPlayer(1,1.5);
+        }
+        if(this.stateT>1.8){
+          this._b=false;this.pulse=null;this.siren.visible=false;this.setState('walk');
+        }
         break;
-      case 'drill': // whistles in 2 cones-dodging Dodge Ballers (max 3), then gets winded
+      case 'drill':
         this.stopH(dt);
-        if (!this._d) { this._d = true; this.sfx('whistle'); const n = (ctx.entities || []).filter((e) => e._klaxonPal && !e.dead).length; for (let i = 0; i < Math.min(2, 3 - n); i++) safe(() => { const s = i ? 1 : -1; const e = ctx.spawn('champ_dodge_baller', { pos: [this.pos.x + Math.cos(this.yaw) * s * 3, this.pos.y + 0.5, this.pos.z - Math.sin(this.yaw) * s * 3], yawRad: this.yaw }); if (e) e._klaxonPal = true; }); }
-        if (this.stateT > 1.2) { this._d = false; this.winded(); }
+        if(!this._d){this._d=true;this.sfx('whistle');this.teamDrill()}
+        if(this.stateT>1.2){this._d=false;this.winded()}
         break;
-      case 'medicine': // lobs 3 medicine balls, then gets winded
-        this.stopH(dt); this.turnToPlayer(5, dt);
-        { const n = Math.floor(this.stateT / 0.5); if (n > (this._m ?? -1) && n < 3) { this._m = n; const p = this.plr(); if (p) { const from = this.center().setY(this.pos.y + 2.2); v2.set(p.pos.x + rnd(-1.5, 1.5), p.pos.y, p.pos.z + rnd(-1.5, 1.5)); this.fire('champ_shot_lob', lob(from, v2, 9, 20, v3).normalize(), from); this.sfx('swing', { pitch: 0.6 }); } } }
-        if (this.stateT > 1.8) { this._m = -1; this.winded(); }
+      case 'medicine': {
+        this.stopH(dt);this.turnToPlayer(5,dt);
+        const n=Math.floor(this.stateT/.5),shots=this._angry?4:3,p=this.plr();
+        if(n>(this._m??-1)&&n<shots&&p){
+          this._m=n;
+          const from=this.center().setY(this.pos.y+2.2);
+          const target=p.pos.clone();
+          target.x+=(this.rng()-.5)*3;target.z+=(this.rng()-.5)*3;
+          markedLob(this,'champ_shot_lob',from,target);
+          this.sfx('swing',{pitch:.6});
+        }
+        if(this.stateT>shots*.5+.3){this._m=-1;this.winded()}
         break;
+      }
       default: this.setState('walk');
     }
   }
   winded() { this.vuln = 3; this.setState('walk'); if (this.rig.dizzy) this.rig.dizzy.visible = true; safe(() => this.ctx.game.toast('Coach is out of breath: get him!')); this.sfx('hurt', { pitch: 0.6 }); }
-  onHit(hit, ctx) {
+  onHit(hit,ctx=this.ctx){
     if (this.dying || this.dead || this.invuln > 0) return false;
     if (this.vuln <= 0 && !['explosion', 'star'].includes(hit?.kind)) { this.poke(-0.2); this.sfx('clang', { pitch: 0.7 }); return false; }
     this.hp -= Math.max(1, Math.min(2, hit?.damage ?? 1)); this.hurtFlash(0.6); this.invuln = 0.6; this.poke(-0.4); this.bossEvt(); hype(ctx, 6, 'Coach Down');
     if (this.hp <= 0) { this.die('launch', hit); return true; }
-    if (this.hp <= 3 && !this._angry) { this._angry = true; this.glowColor.setHex(0xff3a1a); this.glow = 0.3; safe(() => ctx.game.toast('Coach Klaxon: "OVERTIME!"')); }
+    if(this.hp<=this.maxHp*.5&&!this._angry) { this._angry = true; this.glowColor.setHex(0xff3a1a); this.glow = 0.3; safe(() => ctx.game.toast('Coach Klaxon: "OVERTIME!"')); }
     return true;
   }
   onStomp(player, ctx) { if (this.vuln > 0) { this.bouncePlayer(14); this.onHit({ kind: 'stomp', damage: 2, from: player }, ctx); this.vuln = Math.min(this.vuln, 0.6); } else { this.bouncePlayer(12); } }
   onTouch() { this.hurtPlayer(1, 1.4); }
-  onDeath() { const p = this.pos; safe(() => { this.ctx.spawn('champ_trophy', { pos: [p.x, p.y + 1, p.z], props: { pop: true } }); this.ctx.particles.burst('confetti', p.clone().setY(p.y + 2), { count: 50 }); this.ctx.game.toast('Coach Klaxon benched!'); }); for (const e of this.ctx.entities || []) if (e._klaxonPal && !e.dead) safe(() => e.die('poof')); this.bossEvt(); }
+  animate(dt){
+    super.animate(dt);
+    poseCoach(this.refs,this.state,this.stateT,this.t,this.vuln>0);
+  }
+  onDeath() { this.clearDrill(true);const p = this.pos; safe(() => { this.ctx.spawn('champ_trophy', { pos: [p.x, p.y + 1, p.z], props: { pop: true } }); this.ctx.particles.burst('confetti', p.clone().setY(p.y + 2), { count: 50 }); this.ctx.game.toast('Coach Klaxon benched!'); }); this.bossEvt(); }
 }
-export const coachKlaxon = def('champ_coach_klaxon', 'Coach Klaxon', 'MINI-BOSS (6 HP): megaphone coach. Jump his klaxon shockwave rings, dodge medicine balls; after each drill he is winded: stomp or hit him then!', {
+export const coachKlaxon = def('champ_coach_klaxon', 'Coach Klaxon', 'MINI-BOSS. Megaphone coach. Jump his klaxon shockwave rings, dodge medicine balls; after each drill he is winded: stomp or hit him then!', {
   size: [1.5, 2.3, 1.2], tier: 2, tags: ['boss', 'miniboss', 'coach'],
-  buildMesh: (part, kit) => rig(kit, 2.3, () => { const a = athlete(kit, { h: 2.1, w: 0.85, jersey: C.navy, num: C.gold, shorts: C.navy, sock: C.navy, cap: C.track, eyes: 'angry', headR: 0.38 }); const belly = kit.blob(0.45, C.navy, undefined, 1, 0.9, 0.8); belly.position.set(0, 0.9, 0.15); a.g.add(belly); const must = kit.roundedBox(0.36, 0.08, 0.08, 0.03, C.brown); must.position.set(0, 0.35, 0.36); a.refs.head.add(must); const meg = kit.group(); const cone = kit.cone(0.28, 0.6, C.chalk, 12); cone.rotation.x = -Math.PI / 2; meg.add(cone); const band = kit.cyl(0.29, 0.29, 0.06, C.track, 12); band.rotation.x = Math.PI / 2; band.position.z = 0.48; meg.add(band); meg.position.set(0.4, 1.7, 0.4); meg.rotation.y = -0.3; a.g.add(meg); const clip = kit.roundedBox(0.3, 0.4, 0.04, 0.02, C.wood); clip.position.set(-0.6, 0.9, 0.2); a.g.add(clip); const w = kit.cyl(0.04, 0.04, 0.5, C.chalk, 6); w.rotation.z = 0.7; w.position.set(0, 1.55, 0.3); a.g.add(w); return a; }),
+  props:{hp:eventHP(6),drillCap:{type:'number',label:'Team limit',default:3,min:1,max:8,step:1,
+    tip:'Maximum Dodge Ballers on this coach’s team. Two enter each drill and three in overtime.'}},
+  buildMesh:(part,kit)=>rig(kit,2.3,()=>dressCoach(athlete(kit,{
+    h:2.1,w:.85,jersey:C.navy,num:C.gold,shorts:C.navy,sock:C.navy,cap:C.track,eyes:'angry',headR:.38
+  }),kit)),
   create: (p, c) => new Klaxon(p, c) });
 
 // ================================================================== BOSS: The Grand Champion (multi-event gauntlet)
 const EVENTS = ['sprint', 'shotput', 'javelin', 'discus'];
 class GrandChampion extends Rival {
-  constructor(p, c) { super(p, c, { radius: 0.9, height: 2.6, hp: 8, stompable: false, stepHeight: 0.5 }); this.isBoss = true; this.maxHp = 8; this.ev = 0; this.pose = 0; this.setState('intro'); this.target = new THREE.Vector3(); }
-  get phase2() { return this.hp <= 4; }
+  constructor(p,c){
+    super(p,c,{radius:.9,height:2.6,hp:contestHP(p,8),stompable:false,stepHeight:.5});
+    this.isBoss=true;this.ev=0;this.pose=0;this.setState('intro');
+    this.poseTime=rating(this.props.poseTime,2.4,.4,60);
+    this.bossSubtitle='Strike the victory pose or return a javelin or discus.';
+    this.bossPhases=[.5];this.issued=new WeakSet();
+    this.javelinGuides=[];this.discusGuides=[];
+  }
+  get phase2(){return this.hp<=this.maxHp*.5}
+  hideLanes(){
+    this.sprintCue?.hide();this.javelinCue?.hide();
+    for(const g of this.javelinGuides)g.hide();
+    for(const g of this.discusGuides)g.hide();
+  }
+  stopAttacks(){this.hideLanes();trackLobs(this,true)}
+  onActiveChange(on){if(!on)this.stopAttacks()}
+  dispose(){this.stopAttacks();super.dispose()}
+  // A player's own javelin, or another Champion's, is not a return.
+  // Only this actor's actual throw can earn the counter.
+  send(id,from,target){
+    const shot=contestThrow(this,id,from,target);
+    if(shot)this.issued.add(shot);
+    return shot;
+  }
+  spearEvent(dt,p){
+    const t=this.stateT;this.stopH(dt);
+    // Give a runner time to leave the predicted lane. Do not snap
+    // the throw to a new heading after the countdown ends.
+    if(t<.64)this.turnToPlayer(5,dt);
+    if(this._j||!p)return;
+    if(t<.64||!this.javelinTarget)this.javelinTarget=floorMark(this,p.pos.clone());
+    const aim=arenaPoint(this,this.javelinTarget,.87);
+    const from=this.center().setY(this.pos.y+2.4);
+    const yaw=Math.atan2(aim.x-this.pos.x,aim.z-this.pos.z);
+    const angles=this.phase2?[-.15,0,.15]:[0];
+    if(t<.9){
+      this.javelinCue??=impactRing(this,0xf18b36);
+      this.javelinCue.draw(arenaPoint(this,this.javelinTarget),.59,t<.64?.61:.95);
+      for(const [i,a]of angles.entries()){
+        const guide=this.javelinGuides[i]??=strikeGuide(this,0xd45222,0xffdd55);
+        const reach=Math.min(26,Math.max(4,floorDistance(this,aim)+2));
+        guide.draw(surfaceLine(this,yaw+a,reach,.076),yaw+a,.202,t<.64?.38:.82);
+      }
+      return;
+    }
+    this._j=true;this.hideLanes();
+    for(const a of angles){
+      const target=aim.clone().sub(from).applyAxisAngle(THREE.Object3D.DEFAULT_UP,a).add(from);
+      this.send('champ_javelin',from,target);
+    }
+    this.sfx('whoosh',{pitch:.7});
+  }
+  discusEvent(dt,p){
+    this.stopH(dt);
+    if(this._dd)return;
+    const t=this.stateT,n=this.phase2?7:5;
+    if(t<.58){this.turnToPlayer(5,dt);this.discusRange=null}
+    this.rig.spin.rotation.y+=dt*t*25;
+    if(t<.58)return;
+    this.discusRange??=p?THREE.MathUtils.clamp(floorDistance(this,p.pos),3,18):8;
+    for(let i=0;i<n;i++){
+      const a=this.yaw+i/n*Math.PI*2;
+      if(t<1){
+        const guide=this.discusGuides[i]??=strikeGuide(this,0xba51cc,0xffd665);
+        guide.draw(surfaceLine(this,a,this.discusRange+2,.082),a,.225,t*.7);
+      }else{
+        const from=this.center().setY(this.pos.y+1.6);
+        this.send('champ_discus_shot',from,surfaceLine(this,a,this.discusRange,1.03).at(-1));
+      }
+    }
+    if(t>=1){
+      this._dd=true;this.rig.spin.rotation.y=0;
+      this.hideLanes();this.sfx('swing',{pitch:.8});
+    }
+  }
   bossEvt() { safe(() => this.ctx.events.emit('boss', { entity: this, label: 'The Grand Champion', hp: Math.max(0, this.hp), maxHp: this.maxHp })); }
   think(dt, ctx) {
     const d = this.toPlayer(v1), p = this.plr();
+    trackLobs(this);
     if (this.pose > 0) { this.pose -= dt; this.stopH(dt); this.stompable = true; if (this.pose <= 0) { this.stompable = false; this.setState(EVENTS[this.ev++ % EVENTS.length]); this.announce(); } return; }
     switch (this.state) {
       case 'intro': this.stopH(dt); if (d < 18) { safe(() => ctx.game.toast('THE GRAND CHAMPION enters the arena!')); this.sfx('cheer'); this.bossEvt(); this.setState('sprint'); this.ev = 1; this.announce(); } break;
-      case 'sprint': { // dashes past the player dropping hurdles behind
-        if (this.stateT < 0.6) { this.stopH(dt); this.turnToPlayer(6, dt); this.rig.spin.rotation.x = 0.35; break; }
-        this.rig.spin.rotation.x = 0.15; this.walk(this.phase2 ? 15 : 12);
-        if ((this.cd -= dt) <= 0) { this.cd = 0.45; this.fire('champ_hurdle_roll', fwd(this.yaw + Math.PI, v3).clone().setY(0.1), this.pos.clone().setY(this.pos.y + 0.5).addScaledVector(fwd(this.yaw, v2), -1)); }
-        if (this.stateT > 1.8 || (this.stateT > 0.8 && this._wall) || this.ledgeAhead(1)) { this.rig.spin.rotation.x = 0; this.victory(); }
-        break; }
-      case 'shotput': this.stopH(dt); this.turnToPlayer(5, dt);
-        { const n = Math.floor(this.stateT / 0.55), shots = this.phase2 ? 4 : 3; if (n > (this._s ?? -1) && n < shots && p) { this._s = n; const from = this.center().setY(this.pos.y + 2.6); v2.set(p.pos.x + (p.vel?.x ?? 0) * 0.5, p.pos.y, p.pos.z + (p.vel?.z ?? 0) * 0.5); this.fire('champ_shot_lob', lob(from, v2, 10, 20, v3).normalize(), from); this.sfx('swing', { pitch: 0.5 }); } if (this.stateT > shots * 0.55 + 0.5) { this._s = -1; this.victory(); } }
+      case 'sprint': {
+        const pace=this.phase2?15:12;
+        if(this.stateT<.6){
+          this.stopH(dt);if(this.stateT<.46)this.turnToPlayer(6,dt);
+          this.rig.spin.rotation.x=.35;this.cd=.116;
+          this.sprintCue??=strikeGuide(this);
+          this.sprintCue.draw(surfaceLine(this,this.yaw,pace*1.2,.064),this.yaw,.879,.28+this.stateT);
+          break;
+        }
+        this.sprintCue?.hide();this.rig.spin.rotation.x=.15;this.walk(pace);
+        if((this.cd-=dt)<=0){
+          this.cd=.45;
+          this.fire('champ_hurdle_roll',fwd(this.yaw+Math.PI,v3).clone().setY(.1),
+            this.pos.clone().setY(this.pos.y+.5).addScaledVector(fwd(this.yaw,v2),-1));
+        }
+        if(this.stateT>1.8||(this.stateT>.8&&this._wall)||this.ledgeAhead(1)){
+          this.rig.spin.rotation.x=0;this.victory();
+        }
         break;
-      case 'javelin': this.stopH(dt); this.turnToPlayer(this.stateT < 0.8 ? 5 : 0.5, dt);
-        if (this.stateT > 0.9 && !this._j && p) { this._j = true; const from = this.center().setY(this.pos.y + 2.4); for (const a of this.phase2 ? [-0.15, 0, 0.15] : [0]) { v3.copy(aimAt(from, p.pos, 0.12 + d * 0.006, v2)); v3.applyAxisAngle(THREE.Object3D.DEFAULT_UP, a); this.fire('champ_javelin', v3.clone(), from); } this.sfx('whoosh', { pitch: 0.7 }); }
-        if (this.stateT > 1.6) { this._j = false; this.victory(); }
+      }
+      case 'shotput': {
+        this.stopH(dt);this.turnToPlayer(5,dt);
+        const n=Math.floor(this.stateT/.55),shots=this.phase2?4:3;
+        if(n>(this._s??-1)&&n<shots&&p){
+          this._s=n;
+          const from=this.center().setY(this.pos.y+2.6),target=p.pos.clone();
+          target.x+=(p.vel?.x||0)*.5;target.z+=(p.vel?.z||0)*.5;
+          markedLob(this,'champ_shot_lob',from,target);
+          this.sfx('swing',{pitch:.5});
+        }
+        if(this.stateT>shots*.55+.5){this._s=-1;this.victory()}
         break;
-      case 'discus': this.stopH(dt); this.rig.spin.rotation.y += dt * (this.stateT < 1 ? this.stateT * 25 : 0);
-        if (this.stateT > 1 && !this._dd) { this._dd = true; this.rig.spin.rotation.y = 0; const from = this.center().setY(this.pos.y + 1.6); const n = this.phase2 ? 7 : 5; for (let i = 0; i < n; i++) { const a = this.yaw + (i / n) * Math.PI * 2; this.fire('champ_discus_shot', v3.set(Math.sin(a), 0.02, Math.cos(a)).clone(), from); } this.sfx('swing', { pitch: 0.8 }); }
-        if (this.stateT > 1.6) { this._dd = false; this.victory(); }
+      }
+      case 'javelin':
+        this.spearEvent(dt,p);
+        if(this.stateT>1.6){this._j=false;this.javelinTarget=null;this.victory()}
+        break;
+      case 'discus':
+        this.discusEvent(dt,p);
+        if(this.stateT>1.6){this._dd=false;this.victory()}
         break;
       default: this.setState('sprint');
     }
   }
   announce() { const names = { sprint: 'Event: SPRINT!', shotput: 'Event: SHOT PUT!', javelin: 'Event: JAVELIN!', discus: 'Event: DISCUS!' }; safe(() => this.ctx.game.toast(names[this.state] || '')); this.sfx('whistle', { volume: 0.6 }); }
-  victory() { this.setState('pose'); this.pose = this.phase2 ? 1.8 : 2.4; this.sfx('cheer', { volume: 0.4 }); this.showAlert(0.5); }
-  onHit(hit, ctx) {
+  victory() { this.setState('pose'); this.hideLanes();this.pose=this.poseTime*(this.phase2?.75:1); this.sfx('cheer', { volume: 0.4 }); this.showAlert(0.5); }
+  onHit(hit,ctx=this.ctx){
     if (this.dying || this.dead || this.invuln > 0) return false;
-    if (this.pose <= 0 && !['explosion', 'star'].includes(hit?.kind)) { this.poke(-0.15); this.sfx('clang', { pitch: 0.6 }); return false; }
+    const shot=hit?.projectile;
+    const returned=shot&&this.issued.has(shot)&&shot.fromPlayer&&shot.owner===ctx.player&&hit.from===ctx.player;
+    if (this.pose<=0&&!returned&&!['explosion','star'].includes(hit?.kind)) { this.poke(-0.15); this.sfx('clang', { pitch: 0.6 }); return false; }
+    if(returned){
+      this.issued.delete(shot);this.sfx('clang');this.showAlert(.56);
+      safe(()=>ctx.game.toast('Return winner!'));
+    }
     this.hp -= Math.max(1, Math.min(2, hit?.damage ?? 1)); this.hurtFlash(0.6); this.invuln = 0.5; this.poke(-0.4); this.bossEvt(); hype(ctx, 8, 'Upset');
     if (this.hp <= 0) { this.die('launch', hit); return true; }
     if (this.phase2 && !this._p2) { this._p2 = true; this.glowColor.setHex(0xffc61a); this.glow = 0.4; safe(() => ctx.game.toast('The Grand Champion goes for GOLD!')); }
@@ -428,16 +642,20 @@ class GrandChampion extends Rival {
   }
   onStomp(player, ctx) { if (this.pose > 0) { this.bouncePlayer(15); this.onHit({ kind: 'stomp', damage: 2, from: player }, ctx); this.pose = Math.min(this.pose, 0.5); } else this.bouncePlayer(12); }
   onTouch() { this.hurtPlayer(1, this.state === 'sprint' ? 2.5 : 1.3); }
-  onDeath() { const p = this.pos; safe(() => { this.ctx.spawn('goal_star', { pos: [p.x, p.y + 1, p.z], props: { pop: true } }); this.ctx.spawn('champ_trophy', { pos: [p.x + 2, p.y + 1, p.z] }); this.ctx.particles.burst('confetti', p.clone().setY(p.y + 3), { count: 80 }); this.ctx.game.toast('YOU are the Grand Champion!'); }); hype(this.ctx, 40, 'NEW CHAMPION'); this.bossEvt(); }
+  onDeath() { this.stopAttacks();const p = this.pos; safe(() => { this.ctx.spawn('goal_star', { pos: [p.x, p.y + 1, p.z], props: { pop: true } }); this.ctx.spawn('champ_trophy', { pos: [p.x + 2, p.y + 1, p.z] }); this.ctx.particles.burst('confetti', p.clone().setY(p.y + 3), { count: 80 }); this.ctx.game.toast('YOU are the Grand Champion!'); }); hype(this.ctx, 40, 'NEW CHAMPION'); this.bossEvt(); }
   animate(dt) {
     animAthlete(this.refs, this.t, this.moving(), this.state === 'sprint' ? 16 : 8);
-    if (this.refs && this.pose > 0) { this.refs.arms[0].rotation.x = -2.8; this.refs.arms[1].rotation.x = -2.8; this.refs.arms[0].userData.hold = this.refs.arms[1].userData.hold = true; } else if (this.refs) this.refs.arms[0].userData.hold = this.refs.arms[1].userData.hold = false;
+    poseChampion(this.refs,this.state,this.stateT,this.t);
     if (this.refs?.eyes) this.eyeAnim(this.refs.eyes);
   }
 }
-export const grandChampion = def('champ_grand_champion', 'The Grand Champion', 'BOSS (8 HP): a multi-event gauntlet. Sprint (jump the hurdles), Shot Put, Javelin, Discus... after each event it strikes a victory pose: that is your moment to stomp or strike!', {
+export const grandChampion = def('champ_grand_champion', 'The Grand Champion', 'BOSS. A multi-event gauntlet. Sprint (jump the hurdles), Shot Put, Javelin, Discus... after each event it strikes a victory pose: stomp or strike then. Bat its javelin or discus back at any time!', {
   size: [2, 2.8, 1.4], tier: 3, tags: ['boss', 'champion', 'decathlon'],
-  buildMesh: (part, kit) => rig(kit, 2.8, () => { const a = athlete(kit, { h: 2.6, w: 0.95, jersey: C.gold, num: C.track, shorts: C.track, sock: C.gold, shoe: C.track, band: C.track, eyes: 'angry', hair: C.black, headR: 0.42 }); const cape = kit.box(1.1, 1.3, 0.05, C.track); cape.position.set(0, 0.95, -0.38); cape.rotation.x = 0.12; a.g.add(cape); const laurel = kit.torus(0.42, 0.06, 0x6ab04a); laurel.rotation.x = Math.PI / 2; laurel.geometry.translate(0, -0.48, 0); laurel.position.y = 0.6; a.refs.head.add(laurel); const med = kit.cyl(0.16, 0.16, 0.05, C.gold, 14, { emissive: 0x664400 }); med.rotation.x = Math.PI / 2; med.position.set(0, 1.45, 0.36); a.g.add(med); const cup = trophyCup(kit, 0.45); cup.position.set(-0.75, 1.0, 0.25); a.g.add(cup); return a; }),
+  props:{hp:eventHP(8),poseTime:{type:'number',label:'Victory pose (s)',default:2.4,min:.8,max:8,hard:[.4,60],step:.1,
+    tip:'Time to strike after an event. A quarter shorter at half health. Type 0.4 to 60 seconds.'}},
+  buildMesh:(part,kit)=>rig(kit,2.8,()=>dressChampion(athlete(kit,{
+    h:2.6,w:.95,jersey:C.gold,num:C.track,shorts:C.track,sock:C.gold,shoe:C.track,band:C.track,eyes:'angry',hair:C.black,headR:.42
+  }),kit)),
   create: (p, c) => new GrandChampion(p, c) });
 
 export const ENEMIES = [goalieGlove, linebacker, dodgeBaller, puckPup, referee, tennisTurret, sumo, hurdleHopper, shuttleBirdie, mascotMob, cheerPyramid, zamboni, paddle, striker, coachKlaxon, grandChampion];

@@ -1,0 +1,28 @@
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 4 0","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":3.99,"closest":[2.459],"count":1}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 4 1","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":3.99,"closest":[2.532,2.459,2.532],"count":3}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 8 0","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":7.917,"closest":[4.512],"count":1}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 8 1","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":7.917,"closest":[4.66,4.512,4.66],"count":3}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 12 0","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":11.721,"closest":[7.499],"count":1}
+{"id":"champ_grand_champion","shape":"moon","name":"javelin 12 1","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":11.721,"closest":[7.678,7.499,7.678],"count":3}
+{"id":"champ_coach_klaxon","shape":"moon","name":"blast stationary","hits":[75],"issues":["warning unavailable"],"visible":false,"ended":true}
+{"id":"champ_coach_klaxon","shape":"moon","name":"blast high","hits":[90],"issues":["Expected values to be strictly equal:\n\n1 !== 0\n"],"visible":false,"ended":true}
+{"id":"champ_coach_klaxon","shape":"moon","name":"blast disable","hits":[95],"issues":["warning unavailable"],"visible":false,"ended":true}
+{"id":"champ_coach_klaxon","shape":"moon","name":"owned drill","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(!row.active&&row.returned===3&&!row.left&&row.kept)\n"],"called":3,"active":3,"returned":3,"left":3,"kept":true}
+{"id":"champ_coach_klaxon","shape":"moon","name":"ordinary counter","hits":[],"issues":[],"hit":2}
+{"id":"champ_coach_klaxon","shape":"moon","name":"live shot and interruption","hits":[],"issues":["missing landing tell"],"rings":0,"shots":2,"maxMiss":0,"left":2}
+{"id":"champ_grand_champion","shape":"moon","name":"ordinary counter","hits":[],"issues":[],"hit":2}
+{"id":"champ_grand_champion","shape":"moon","name":"live shot and interruption","hits":[],"issues":["missing landing tell"],"rings":0,"shots":2,"maxMiss":0,"left":2}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 4 0","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":3.99,"closest":[2.462],"count":1}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 4 1","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":3.99,"closest":[2.535,2.462,2.536],"count":3}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 8 0","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":7.917,"closest":[4.534],"count":1}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 8 1","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":7.917,"closest":[4.684,4.534,4.685],"count":3}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 12 0","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":11.721,"closest":[7.574],"count":1}
+{"id":"champ_grand_champion","shape":"column","name":"javelin 12 1","hits":[],"issues":["shoots over a stationary runner"],"warning":false,"range":11.721,"closest":[7.755,7.574,7.756],"count":3}
+{"id":"champ_coach_klaxon","shape":"column","name":"blast stationary","hits":[75],"issues":["warning unavailable"],"visible":false,"ended":true}
+{"id":"champ_coach_klaxon","shape":"column","name":"blast high","hits":[],"issues":["warning unavailable"],"visible":false,"ended":true}
+{"id":"champ_coach_klaxon","shape":"column","name":"blast disable","hits":[95],"issues":["warning unavailable"],"visible":false,"ended":true}
+{"id":"champ_coach_klaxon","shape":"column","name":"owned drill","hits":[],"issues":["The expression evaluated to a falsy value:\n\n  assert(!row.active&&row.returned===3&&!row.left&&row.kept)\n"],"called":3,"active":3,"returned":3,"left":3,"kept":true}
+{"id":"champ_coach_klaxon","shape":"column","name":"ordinary counter","hits":[],"issues":[],"hit":2}
+{"id":"champ_coach_klaxon","shape":"column","name":"live shot and interruption","hits":[],"issues":["missing landing tell"],"rings":0,"shots":2,"maxMiss":0,"left":2}
+{"id":"champ_grand_champion","shape":"column","name":"ordinary counter","hits":[],"issues":[],"hit":2}
+{"id":"champ_grand_champion","shape":"column","name":"live shot and interruption","hits":[],"issues":["missing landing tell"],"rings":0,"shots":2,"maxMiss":0,"left":2}
