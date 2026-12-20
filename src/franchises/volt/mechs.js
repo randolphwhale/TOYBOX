@@ -2,7 +2,7 @@
 // meshes; the rest are new Mechs. Volt Mechs tick the Flow meter (flow.js) and expose `hackable` where it makes sense.
 import * as THREE from 'three';
 import { box, cyl, sensor } from '../../collision/shapes.js';
-import { Mech, V3, num, bool, str, chan, toWorld, getPlayer, hurtPlayer, capsuleHitsPlayer, spawnPart, toast, shake } from '../../parts/mech_util.js';
+import { Mech, V3, vec3, num, bool, str, chan, toWorld, getPlayer, hurtPlayer, capsuleHitsPlayer, spawnPart, toast, shake } from '../../parts/mech_util.js';
 import contraptions from '../../parts/contraptions.js';
 import mechMore from '../../parts/mech_more.js';
 import { VF, C, glowM, ghostM, neonBar, neonEdges, neonOf, neonRing, textTex, texPlane, hazardTex, botHead } from './models.js';
@@ -33,7 +33,7 @@ function reskin(id, o, patch) {
 // ================================================================= grind cable (meadow grind rail + Flow)
 const UPV = new THREE.Vector3(0, 1, 0);
 function cableMesh(part, kit) {
-  const F = VF(kit); const g = kit.group(); const e = part.props?.offset || [0, 0, 10]; const A = V(0, 1, 0), B = V(+e[0] || 0, (+e[1] || 0) + 1, +e[2] || 10);
+  const F = VF(kit); const g = kit.group(); const A = V(0, 1, 0), B = V(...vec3(part, 'offset', [0, 0, 10])).add(A);
   g.add(neonBar(kit, A, B, neonOf(part.props?.neon, 'cyan'), 0.12));
   const core = neonBar(kit, A, B, 'magenta', 0.05); g.add(core);
   for (const P of [A, B]) { const post = F.panel(0.4, 1.1, 0.4, 'asphalt', 0.06); post.position.set(P.x, P.y - 1, P.z); g.add(post); const cap = kit.sphere(0.16, glowM(kit, 'acid')); cap.position.set(P.x, P.y - 0.05, P.z); g.add(cap); }
@@ -451,7 +451,7 @@ export const booth = M({ id: 'volt_save_booth', fitSolids: 'replace', label: 'Up
   }, colliders: () => [box(1.8, 0.2, 1.8), box(1.9, 0.3, 1.9, [0, 2.7, 0])], create: (p, c) => new Booth(p, c) });
 
 // ================================================================= kunai rope cable (temporary, spawned by the Kunai Rope gear; hidden)
-export const kunaiCable = reskin('grind_rail', { id: 'volt_kunai_cable', label: 'Kunai Cable', hidden: true, buildMesh(part, kit) { const e = part.props?.offset || [0, 0, 10]; return kit.group(neonBar(kit, V(0, 1, 0), V(+e[0] || 0, (+e[1] || 0) + 1, +e[2] || 10), 'acid', 0.07)); }, colliders: () => [] },
+export const kunaiCable = reskin('grind_rail', { id: 'volt_kunai_cable', label: 'Kunai Cable', hidden: true, buildMesh(part, kit) { const a = V(0, 1, 0); return kit.group(neonBar(kit, a, V(...vec3(part, 'offset', [0, 0, 10])).add(a), 'acid', 0.07)); }, colliders: () => [] },
   (e, ctx) => { const om = e.onMount?.bind(e); e.onMount = (p) => { om?.(p); addFlow(ctx, 10, 'grind'); }; const st = e.step.bind(e); e.life = 12; e.step = (dt, c) => { st(dt, c); if ((e.life -= dt) <= 0 && !e.riding) { try { ctx.despawn?.(e); } catch (err) {} } }; });
 
 // ================================================================= paint pad (spawned by Paint Blaster; hidden, fades after 8 s)
