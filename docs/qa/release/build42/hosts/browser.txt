@@ -1,0 +1,8 @@
+PASS Sniper Nest scope, charge and release pointer lock, visible reticle, one piercing shot, retained clip 20
+PASS Knight shield, combo, injury, rebind and ownership zero-tint text warning, Y exit, no extra rounds
+PASS Two hands on keys, narrow layout, flight and signature 704 × 432, Enter, right arrow, Space, period
+PASS third-person halo and capture prompt Enter  Borrow Diggle
+PASS Popgun Park reload and timed recovery Reloading · 1.4 s
+PASS first-person grip gallery wheels, paws, claws, spines, discs, barrel, orb
+PASS editor and saved level replay walker uses flight, pace 1.45, Aim removed
+offline browser 7 passed of 7 page or console errors 0

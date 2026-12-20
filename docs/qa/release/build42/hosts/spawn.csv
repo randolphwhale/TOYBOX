@@ -1,0 +1,648 @@
+id,label,hidden,type,reason,setup,form,movement,attack,signature,stages,activeView,joints,walk,primary,effect,exit,initialStep,nativeFrames,survived,result
+gravity_bot,Rivet Warden,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+watch_nest,Sniper Nest,false,host,,spawn,turret,root,scope,GAK,GAK,sight,0,0,true,borrow_lance,exit,0,154,true,pass
+watch_rack,Fan Battery,false,host,,spawn,turret,root,rack,SXS,SXS,sight,0,0,true,watch_pea watch_pea watch_pea,exit,0,154,true,pass
+watch_beacon,Spotter Drone,false,host,,spawn,drone,fly,beacon,UHY,UHY,fins,2,3,true,wave,exit,0.008,154,true,pass
+enemy_walker,Wobbler,false,host,,spawn,walker,waddle,bump,PK,PK,paws,4,2.25,true,rush,exit,0.033,162,true,pass
+enemy_charger,Ramrod,false,host,,spawn,ram,walk,ram,GJQ,GJQ,paws,6,2.5,true,rush,exit,0,154,true,pass
+enemy_flyer,Flit,false,host,,spawn,flit,fly,swoop,UWK,UWK,fins,4,3,true,rush,exit,0.083,162,true,pass
+enemy_shell,Shellby,false,host,,spawn,shell,shell,roll,PGD,PGD,wheels,8,2,true,rush,exit,0.024,162,true,pass
+enemy_spiky,Prickle,false,host,,spawn,spike,walk,spines,GN,GN,spines,4,2.5,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.022,162,true,pass
+enemy_turret,Spitter,false,host,,spawn,turret,root,seeds,LS,LS,barrel,4,0,true,borrow_seed borrow_seed borrow_seed,exit,0,154,true,pass
+enemy_bouncer,Boing,false,host,,spawn,spring,spring,quake,VQJ,VQJ,paws,3,2.5,true,landing,exit,0,162,true,pass
+enemy_chaser,Shade,false,host,,spawn,ghost,hover,blink,ZMK,ZMK,fins,4,2.125,true,rush,exit,0.008,154,true,pass
+enemy_bomb,Fizz,false,host,,spawn,bomb,waddle,burst,KFF,KFF,spines,3,2.25,true,wave,burst,,27,false,pass
+enemy_fish,Snapper,false,host,,spawn,fish,swim,breach,DC,DC,fins,5,0.9,true,rush,exit,0,154,true,pass
+enemy_boss,Big Grumble,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+enemy_mole,Diggle,false,host,,spawn,burrow,creep,dig,ZJ,ZJ,claws,6,1.7,true,rush,exit,0,162,true,pass
+enemy_top,Whirlz,false,host,,spawn,spin,roll,spin,PCW,PCW,paws,2,1.741,true,rush,exit,0.002,162,true,pass
+enemy_snowball,Rollo,false,host,,spawn,snow,roll,snow,ISB,ISB,wheels,1,1.741,true,rush,exit,0,154,true,pass
+enemy_jelly,Glimmer,false,host,,spawn,jelly,hover,phase,ME,ME,orb,7,2.125,true,wave,exit,0.06,162,true,pass
+enemy_puffer,Poffer,false,host,,spawn,puff,hover,puff,GNWG,GNWG,spines,6,2.125,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.009,162,true,pass
+enemy_totem,Stackle,false,host,,spawn,totem,hop,scatter,JLS,JLS,orb,7,2.5,true,borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc,exit,0,154,true,pass
+enemy_cloud,Nimbo,false,host,,spawn,cloud,fly,seedsDown,ULI,ULI,orb,1,3,true,borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc,exit,0.007,162,true,pass
+enemy_boomerang,Rangler,false,host,,spawn,ranger,walk,return,BKB,BKB,discs,7,2.5,true,borrow_disc,exit,0,154,true,pass
+enemy_mimic,Gulpcoin,false,host,,spawn,mimic,hop,ambush,GMC,GMC,paws,4,2.5,true,rush,exit,0,154,true,pass
+enemy_magnet,Magnetle,false,host,,spawn,magnet,walk,magnet,MPW,MPW,orb,8,2.5,true,wave,exit,0.02,162,true,pass
+enemy_knight,Sir Clank,false,host,,spawn,knight,guard,lance,PC,PC,knight,9,2,true,rush,exit,0.019,162,true,pass
+enemy_crab,Sidesnap,false,host,,spawn,crab,sidle,snip,CC,CC,claws,8,2.9,true,wave,exit,0.004,162,true,pass
+enemy_golem,Frostmaul,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+cw_trundle,Trundle,false,host,,spawn,walker,tread,train,GDC,GDC,wheels,10,1.547,true,rush,exit,0.036,162,true,pass
+cw_hemcrawler,Hemcrawler,false,host,,spawn,walker,climb,silk,YB,YB,paws,6,2,true,wave,exit,0.032,162,true,pass
+cw_boxstep,Boxstep,false,host,,spawn,spring,hop,train,VGC,VGC,paws,4,2.5,true,rush,exit,0.037,162,true,pass
+cw_conga,Conga Line,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cw_sidler,Sidler,false,host,,spawn,walker,sidle,snip,KX,KX,claws,10,2.9,true,wave,exit,0.02,162,true,pass
+cw_ramrail,Ramrail,false,host,,spawn,ram,tread,rail,ADX,ADX,wheels,7,1.547,true,rush,exit,0.036,162,true,pass
+cw_whirligig,Whirligig,false,host,,spawn,spin,roll,spin,UXW,UXW,paws,1,1.741,true,rush,exit,0.028,162,true,pass
+cw_rollstone_chute,Rollstone Chute,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cw_dozer,Dozer,false,host,,spawn,ram,tread,plough,GWQ,GWQ,wheels,3,1.547,true,rush,exit,0.029,162,true,pass
+cw_pogopod,Pogopod,false,host,,spawn,spring,spring,quake,VV,VV,paws,2,2.5,true,landing,exit,0.025,162,true,pass
+cw_leapfrog,Leapfrog,false,host,,spawn,hopper,hop,pounce,VTD,VTD,paws,3,2.5,true,rush,exit,0.027,162,true,pass
+cw_stackaroo,Stackaroo,false,host,,spawn,spring,spring,uppercut,VJV,VJV,paws,4,2.5,true,wave,exit,0.03,162,true,pass
+cw_popper,Popper,false,host,,spawn,bomb,spring,burst,KSN,KSN,spines,2,2.5,true,wave,burst,,27,false,pass
+cw_slamjack,Slamjack,false,host,,spawn,golem,rope,drop,QJ,QJ,paws,5,0,true,landing,exit,0.031,162,true,pass
+cw_bounder,Bounder,false,host,,spawn,spring,spring,quake,VDK,VDK,paws,1,2.5,true,landing,exit,0.026,162,true,pass
+cw_carousel,Carousel Moths,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cw_conga_bug,Conga Bug,true,host,,spawn,walker,waddle,bump,DPJ,DPJ,paws,9,2.25,true,rush,exit,0,154,true,pass
+cw_rollstone,Rollstone,true,host,,spawn,snow,roll,barrel,GQD,GQD,wheels,1,1.741,true,rush,exit,0,154,true,pass
+cw_moth,Lantern Moth,true,host,,spawn,flit,fly,ember,UKF,UKF,orb,4,3,true,borrow_ember,exit,0,154,true,pass
+proj_fireball,Fireball,true,excluded,projectile,,,,,,,,,,,,,,,,excluded
+proj_seed,Seed,true,excluded,projectile,,,,,,,,,,,,,,,,excluded
+proj_cannonball,Cannonball,true,excluded,projectile,,,,,,,,,,,,,,,,excluded
+proj_spikeseed,Spike Seed,true,excluded,projectile,,,,,,,,,,,,,,,,excluded
+proj_boomerang,Boomerang,true,excluded,projectile,,,,,,,,,,,,,,,,excluded
+proj_iceball,Ice Boulder,true,excluded,projectile,,,,,,,,,,,,,,,,excluded
+proj_shell,Loose Shell,true,host,,spawn,shell,shell,roll,PDB,PDB,wheels,8,2,true,rush,exit,0,162,true,pass
+pal_critter,Pal,true,excluded,ally,,,,,,,,,,,,,,,,excluded
+sneak_lantern_guard,Lantern Guard,false,host,,spawn,knight,walk,flash,GFC,GFC,knight,1,2.5,true,wave,exit,0.028,154,true,pass
+tinker_dummy,Tinker Target Dummy,false,host,,spawn,walker,root,brace,PG,PG,paws,1,0,true,wave,exit,0,162,true,pass
+dogfight_raider,Raider Fighter,false,host,,spawn,drone,jet,twins,DSA,DSA,barrel,0,3.06,true,borrow_seed borrow_seed,exit,0.226,162,true,pass
+dogfight_squadron,Squadron Spawner,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+territory,Territory,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+formation,Parade,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cw_bobwing,Bobwing,false,host,,spawn,flit,fly,swoop,VKS,VKS,fins,4,3,true,rush,exit,0.035,162,true,pass
+cw_penduloon,Penduloon,false,host,,spawn,flit,hover,sting,KJD,KJD,fins,1,2.125,true,wave,exit,0.035,162,true,pass
+cw_zoom_hatch,Zoom Hatch,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cw_zoomer,Zoomer,true,host,,hatch,drone,jet,twins,SDU,SDU,barrel,2,3.492,true,borrow_seed borrow_seed,exit,0.033,162,true,pass
+cw_flitter,Flitter,false,host,,spawn,flit,fly,dart,ZKS,ZKS,fins,5,3,true,rush,exit,0.013,162,true,pass
+cw_plumbob,Plumbob,false,host,,spawn,flit,rope,drop,VQ,VQ,paws,1,0,true,landing,exit,0.032,162,true,pass
+cw_wallcreep,Wallcreep,false,host,,spawn,walker,climb,cling,ZY,ZY,paws,7,2,true,wave,exit,0.035,162,true,pass
+cw_stalacto,Stalacto,false,host,,spawn,golem,rope,drop,GNQN,GNQN,paws,3,0,true,landing,exit,0.218,162,true,pass
+cw_railbug,Railbug,false,host,,spawn,walker,tread,train,DAX,DAX,wheels,5,1.547,true,rush,exit,0.036,162,true,pass
+cw_peekaboo,Peekaboo,false,host,,spawn,mimic,fixed,lunge,ZCK,ZCK,paws,9,0,true,rush,exit,0.028,162,true,pass
+cw_onoff_imp,On-Off Imp,false,host,,spawn,walker,walk,blink,ZG,ZG,paws,1,2.5,true,rush,exit,0.037,162,true,pass
+cw_flipshell,Flipshell,false,host,,spawn,shell,shell,roll,JPD,JPD,wheels,3,2,true,rush,exit,0.036,162,true,pass
+cw_swellfish,Swellfish,false,host,,spawn,fish,hover,puff,GWN,GWN,spines,1,2.125,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.023,162,true,pass
+cw_huffkin,Huffkin,false,host,,spawn,caster,root,jet,WS,WS,barrel,1,0,true,wave,exit,0.05,162,true,pass
+cw_metrognome,Metrognome,false,host,,spawn,jelly,walk,pulse,EWE,EWE,orb,2,2.5,true,wave,exit,0.018,154,true,pass
+cw_lighthouse,Lighthouse Eye,false,host,,spawn,turret,root,flash,AH,AH,paws,1,0,true,wave,exit,0.05,162,true,pass
+cw_spitpod,Spitpod,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cw_spit_seed,Spit Seed,true,excluded,Ammunition,,,,,,,,,,,,,,,,excluded
+cw_arcfin,Arcfin,false,host,,spawn,fish,swim,breach,XB,XB,fins,1,0.9,true,rush,exit,0.017,162,true,pass
+cw_bellyjelly,Bellyjelly,false,host,,spawn,jelly,hover,shock,PJE,PJE,orb,6,2.125,true,wave,exit,0.026,162,true,pass
+cw_snapclam,Snapclam,false,host,,spawn,crab,root,bite,GCC,GCC,claws,1,0,true,wave,exit,0.05,162,true,pass
+cw_lungeel,Lungeel,false,host,,spawn,fish,swim,lunge,DE,DE,fins,11,0.9,true,rush,exit,0.036,162,true,pass
+cw_mirrormite,Mirrormite,false,host,,spawn,ranger,sidle,mirror,PBP,PBP,paws,6,2.9,true,wave,exit,0.027,162,true,pass
+cw_hopsync,Hopsync,false,host,,spawn,hopper,hop,pounce,VDV,VDV,paws,1,2.5,true,rush,exit,0.037,162,true,pass
+cw_bashful_blot,Bashful Blot,false,host,,spawn,ghost,hover,blink,KZY,KZY,fins,3,2.125,true,rush,exit,0.037,162,true,pass
+cw_afterimp,Afterimp,false,host,,spawn,ghost,run,blink,ZDZ,ZDZ,paws,1,3.2,true,rush,exit,0.034,162,true,pass
+cb_foe,Role Foe,false,host,,spawn,walker,walk,punch,CJ,CJ,paws,1,2.5,true,wave,exit,0,162,true,pass
+boss_core,Boss Builder,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+md_spawner,Wave Spawner,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+meadow_cw_hedgeroll,Hedgeroll,false,host,,spawn,snow,roll,thornRoll,NDN,NDN,wheels,2,1.741,true,rush,exit,0.037,162,true,pass
+meadow_cw_dandypuff,Dandypuff,false,host,,spawn,hopper,hover,pollen,VUW,VUW,orb,2,2.125,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.026,162,true,pass
+meadow_cw_snoozecap,Snoozecap,false,host,,spawn,spike,root,puff,YGN,YGN,barrel,1,0,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0,162,true,pass
+meadow_cw_gust_goose,Gust Goose,false,host,,spawn,flit,fly,gust,WWW,WWW,fins,3,3,true,wave,exit,0.03,162,true,pass
+meadow_cw_bumblebarge,Bumblebarge,false,host,,spawn,flit,hover,pollen,GNW,GNW,orb,3,2.125,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.036,162,true,pass
+meadow_cw_leafcutters,Leafcutter Column,false,host,,spawn,knight,walk,slash,XC,XC,knight,1,2.5,true,wave,exit,0.031,162,true,pass
+meadow_cw_gnat_cloud,Gnat Cloud,false,host,,spawn,drone,fly,swarm,NHH,NHH,orb,1,3,true,borrow_star borrow_star borrow_star,exit,0.028,154,true,pass
+meadow_cw_nutlob,Nutlob,false,host,,spawn,caster,walk,stones,LB,LB,orb,2,2.5,true,borrow_arc borrow_arc,exit,0.025,162,true,pass
+meadow_acorn_shot,Lobbed Acorn,true,excluded,projectile,,,,,,,,,,,,,,,,excluded
+meadow_cw_mudnose,Mudnose,false,host,,spawn,burrow,creep,dig,YJC,YJC,claws,1,1.7,true,rush,exit,0,162,true,pass
+meadow_cw_shellguard,Shellguard Snail,false,host,,spawn,shell,shell,brace,GPG,GPG,paws,2,2,true,wave,exit,0.016,162,true,pass
+meadow_cw_skimdragon,Skimdragon,false,host,,spawn,flit,fly,dart,DSK,DSK,fins,4,3,true,rush,exit,0.037,162,true,pass
+meadow_honey_glob,Honey Glob,false,host,,spawn,caster,creep,sticky,YLS,YLS,paws,1,1.7,true,wave,exit,0,154,true,pass
+meadow_scarecrow_sentry,Scarecrow Sentry,false,host,,spawn,turret,root,swarm,YSA,YSA,barrel,1,0,true,borrow_star borrow_star borrow_star,exit,0,154,true,pass
+meadow_seedspitter,Seedspitter Vine,false,host,,spawn,caster,root,seeds,SSA,SSA,barrel,1,0,true,borrow_seed borrow_seed borrow_seed,exit,0,154,true,pass
+meadow_boss_bumblemum,Queen Bumblemum (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+meadow_boss_rootsnap,Old Rootsnap (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+meadow_boss_wobbleton,King Wobbleton (boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+meadow_boss_strawgantua,Strawgantua (boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+star_orbitkin_shell,Orbitkin Shell,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+star_orbitkin,Orbitkin,true,host,,spawn,flit,fly,orbit,MUW,MUW,orb,1,3,true,borrow_star borrow_star borrow_star borrow_star borrow_star,exit,0,154,true,pass
+star_pulse_pylon,Pulse Pylon,false,host,,spawn,turret,root,pulse,EE,EE,paws,2,0,true,wave,exit,0.05,154,true,pass
+star_shuttlebug,Shuttlebug,false,host,,spawn,drone,hover,train,HXD,HXD,fins,3,2.125,true,rush,exit,0.015,162,true,pass
+star_laser_skimmer,Laser Skimmer,false,host,,spawn,drone,hover,beam,ADXA,ADXA,orb,1,2.125,true,borrow_lance,exit,0.033,162,true,pass
+star_gyro_sentinel,Gyro Sentinel,false,host,,spawn,spin,root,spin,GXP,GXP,paws,1,0,true,rush,exit,0.05,162,true,pass
+star_comet_train,Comet Train,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+star_comet_chunk,Comet Chunk,true,excluded,Linked support,,,,,,,,,,,,,,,,excluded
+star_comet_head,Comet Head,true,excluded,Linked support,,,,,,,,,,,,,,,,excluded
+star_airlock_lurker,Airlock Lurker,false,host,,spawn,mimic,fixed,lunge,MWC,MWC,paws,2,0,true,rush,exit,0.031,162,true,pass
+star_mag_hopper,Mag Hopper,false,host,,spawn,hopper,hop,magnet,VMJ,VMJ,paws,1,2.5,true,wave,exit,0.025,162,true,pass
+star_drift_jelly,Drift Jelly,false,host,,spawn,jelly,hover,shock,UEH,UEH,orb,7,2.125,true,wave,exit,0.033,162,true,pass
+star_sweepbot,Sweepbot,false,host,,spawn,spin,tread,wash,MCW,MCW,wheels,2,1.547,true,wave,exit,0.037,162,true,pass
+star_pulsar_press,Pulsar Press,false,host,,spawn,golem,rope,drop,EQE,EQE,paws,2,0,true,landing,exit,0.028,162,true,pass
+star_satellite_lobber,Satellite Lobber,false,host,,spawn,caster,fixed,fireRain,LXH,LXH,barrel,2,0,true,borrow_ember borrow_ember borrow_ember,exit,0,154,true,pass
+star_sparklet_swarm,Sparklet Swarm,false,host,,spawn,jelly,hover,shock,NEN,NEN,orb,1,2.125,true,wave,exit,0.023,162,true,pass
+star_echo_trooper,Echo Trooper,false,host,,spawn,caster,run,zap,BAB,BAB,orb,1,3.2,true,borrow_seed,exit,0.029,162,true,pass
+star_warden_halo,Warden Halo (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+star_hollow_moon,The Hollow Moon (boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+star_blip,Blip,false,host,,spawn,walker,fly,zap,ZA,ZA,orb,1,3,true,borrow_seed,exit,0.017,162,true,pass
+star_trundle_bot,Trundle-bot,false,host,,spawn,walker,tread,plough,DGE,DGE,wheels,1,1.547,true,rush,exit,0.024,162,true,pass
+star_zap_trooper,Zap Trooper,false,host,,spawn,caster,walk,triple,EAE,EAE,orb,1,2.5,true,borrow_seed borrow_seed borrow_seed,exit,0,154,true,pass
+star_orbiter,Orbiter,false,host,,spawn,spin,fly,bombs,XHH,XHH,orb,1,3,true,borrow_arc borrow_arc borrow_arc,exit,0.513,162,true,pass
+star_gravi_jelly,Gravi-Jelly,false,host,,spawn,jelly,hover,vortex,MUE,MUE,orb,6,2.125,true,wave,exit,0.008,154,true,pass
+star_mag_mine,Mag-Mine,false,host,,spawn,magnet,hover,magnet,MGE,MGE,orb,1,2.125,true,wave,exit,0.005,162,true,pass
+star_laser_sentry,Laser Sentry,false,host,,spawn,turret,root,beam,AAA,AAA,barrel,1,0,true,borrow_lance,exit,0,154,true,pass
+star_hull_crawler,Hull Crawler,false,host,,spawn,walker,climb,cling,GY,GY,paws,6,2,true,wave,exit,0.037,162,true,pass
+star_phase_wisp,Phase Wisp,false,host,,spawn,ghost,hover,blink,ZP,ZP,fins,1,2.125,true,rush,exit,0.007,162,true,pass
+star_rock_mite,Rock Mite,false,host,,spawn,walker,creep,shards,GJ,GJ,discs,2,1.7,true,borrow_disc borrow_disc borrow_disc borrow_disc borrow_disc,exit,0.04,162,true,pass
+star_comet_pup,Comet Pup,false,host,,spawn,ram,run,ricochet,HDF,HDF,wheels,1,3.2,true,rush,exit,0,154,true,pass
+star_static_nebulon,Static Nebulon,false,host,,spawn,jelly,hover,thunder,ENE,ENE,orb,1,2.125,true,wave,exit,0.011,154,true,pass
+star_mirror_drone,Mirror Drone,false,host,,spawn,drone,fly,mirror,PBA,PBA,fins,1,3,true,wave,exit,0.011,154,true,pass
+star_swarmling,Swarmling,false,host,,spawn,drone,fly,swarm,HSH,HSH,orb,2,3,true,borrow_star borrow_star borrow_star,exit,0.002,162,true,pass
+star_swarm_hive,Swarm Hive,false,host,,spawn,turret,root,swarm,HHH,HHH,barrel,1,0,true,borrow_star borrow_star borrow_star,exit,0,162,true,pass
+star_shield_projector,Shield Projector,false,host,,spawn,turret,root,shield,GPGW,GPGW,paws,1,0,true,wave,exit,0,154,true,pass
+star_plasma_slug,Plasma Slug,false,host,,spawn,caster,creep,sparkSkid,FAK,FAK,paws,1,1.7,true,rush,exit,0.016,154,true,pass
+star_chrono_cadet,Chrono Cadet,false,host,,spawn,walker,walk,stasis,YZA,YZA,paws,1,2.5,true,wave,exit,0,154,true,pass
+star_meteor_mole,Meteor Mole,false,host,,spawn,burrow,creep,meteorDig,ZFQ,ZFQ,claws,1,1.7,true,rush,exit,0,154,true,pass
+star_void_angler,Void Angler,false,host,,spawn,fish,hover,lure,MTH,MTH,fins,1,2.125,true,wave,exit,0.008,154,true,pass
+star_dock_loader,Dock Loader,false,host,,spawn,ram,tread,load,MJD,MJD,barrel,1,1.547,true,borrow_arc,exit,0,154,true,pass
+star_vanguard_walker,Vanguard Walker (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+star_twin_tugs,Twin Tugs Pollux & Pax (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+star_tug_pax,Pax (tug),true,excluded,boss,,,,,,,,,,,,,,,,excluded
+star_admiral_quasar,Admiral Quasar (boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+realm_ser_cinder,Ser Cinder (Mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+realm_wyrm_emberjaw,Wyrm Emberjaw (Boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+realm_squire_tin,Squire Tin,false,host,,spawn,knight,guard,lance,PGC,PGC,knight,1,2,true,rush,exit,0.023,162,true,pass
+realm_gobbin,Gobbin,false,host,,spawn,walker,run,stones,KLS,KLS,orb,1,3.2,true,borrow_arc borrow_arc,exit,0,154,true,pass
+realm_bone_rattler,Bone Rattler,false,host,,spawn,ranger,walk,disc,BJB,BJB,discs,1,2.5,true,borrow_disc borrow_disc,exit,0,154,true,pass
+realm_hex_imp,Hex Imp,false,host,,spawn,caster,fly,hex,YHF,YHF,orb,4,3,true,borrow_star,exit,0.094,154,true,pass
+realm_bog_slime,Bog Slime,false,host,,spawn,hopper,hop,sticky,VYQ,VYQ,paws,1,2.5,true,wave,exit,0,162,true,pass
+realm_bog_slimelet,Bog Slimelet,false,host,,spawn,hopper,hop,sticky,VYK,VYK,paws,1,2.5,true,wave,exit,0,162,true,pass
+realm_archer_reed,Archer Reed,false,host,,spawn,caster,walk,arrow,AAS,AAS,orb,2,2.5,true,borrow_arc,exit,0,154,true,pass
+realm_mimic_chest,Mimic Chest,false,host,,spawn,mimic,hop,ambush,GJC,GJC,paws,2,2.5,true,rush,exit,0,162,true,pass
+realm_stone_gargoyle,Stone Gargoyle,false,host,,spawn,flit,fly,drop,GQJ,GQJ,fins,3,3,true,landing,exit,0,154,true,pass
+realm_bat_swarm,Bat Swarm,false,host,,spawn,flit,fly,swarm,ZNH,ZNH,orb,1,3,true,borrow_star borrow_star borrow_star,exit,0.107,162,true,pass
+realm_troll_bridgekeeper,Troll Bridgekeeper,false,host,,spawn,golem,heavy,hammer,GCW,GCW,paws,2,1.16,true,wave,exit,0.025,154,true,pass
+realm_banner_bearer,Banner Bearer,false,host,,spawn,knight,walk,shield,GWJ,GWJ,knight,1,2.5,true,wave,exit,0,154,true,pass
+realm_bard_goblin,Bard Goblin,false,host,,spawn,jelly,walk,notes,WJW,WJW,orb,1,2.5,true,borrow_star borrow_star borrow_star,exit,0,154,true,pass
+realm_cursed_armour,Cursed Armour,false,host,,spawn,knight,guard,hammer,ZGC,ZGC,knight,1,2,true,wave,exit,0,154,true,pass
+realm_hedge_witch,Hedge Witch,false,host,,spawn,caster,walk,hex,HYI,HYI,orb,1,2.5,true,borrow_star,exit,0,154,true,pass
+realm_lantern_knight,Lantern Knight,false,host,,spawn,knight,guard,lance,PFC,PFC,knight,1,2,true,rush,exit,0,154,true,pass
+realm_tax_collector,Tax Collector,false,host,,spawn,ram,run,snatch,TCK,TCK,claws,1,3.2,true,wave,exit,0,154,true,pass
+realm_familiar,Ember Owl Familiar,true,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+realm_sheep,Polymorphed Sheep,true,host,,spawn,hopper,hop,pounce,VKJ,VKJ,paws,1,2.5,true,rush,exit,0.02,162,true,pass
+realm_cw_drawbridge_troll,Drawbridge Troll,false,host,,spawn,golem,heavy,hammer,JWG,JWG,paws,3,1.16,true,wave,exit,0.027,162,true,pass
+realm_cw_hex_swapper,Hex Swapper,false,host,,spawn,caster,fixed,snare,TZH,TZH,paws,1,0,true,wave,exit,0.026,162,true,pass
+realm_cw_drill_sergeant,Drill Sergeant,false,host,,spawn,knight,heavy,wail,DCJ,DCJ,knight,1,1.16,true,wave,exit,0.033,162,true,pass
+realm_cw_rune_sentinel,Rune Sentinel,false,host,,spawn,caster,walk,rune,GHA,GHA,orb,1,2.5,true,borrow_ember,exit,0.005,162,true,pass
+realm_cw_pawn,Pawn,false,host,,spawn,walker,hop,pounce,GC,GC,paws,1,2.5,true,rush,exit,0.005,162,true,pass
+realm_cw_fuse_sprite,Fuse Sprite,false,host,,spawn,bomb,run,burst,FDK,FDK,spines,1,3.2,true,wave,burst,,27,false,pass
+realm_cw_messenger,Messenger Page,false,host,,spawn,walker,run,sprint,DH,DH,paws,1,3.2,true,rush,exit,0.036,162,true,pass
+realm_cw_grimoire,Grimoire,false,host,,spawn,caster,hover,rune,XSH,XSH,orb,1,2.125,true,borrow_ember,exit,0.03,154,true,pass
+realm_cw_ladder_crew,Ladder Crew,false,host,,spawn,walker,climb,uppercut,GJJ,GJJ,paws,1,2,true,wave,exit,0.028,162,true,pass
+realm_cw_wyvern_courier,Wyvern Courier,false,host,,spawn,flit,fly,fireRain,VFL,VFL,orb,3,3,true,borrow_ember borrow_ember borrow_ember,exit,0.033,162,true,pass
+realm_mirror_knight,Mirror Knight,false,host,,spawn,knight,guard,mirror,PXC,PXC,knight,1,2,true,wave,exit,0.1,162,true,pass
+realm_dozing_ogre,Dozing Ogre,false,host,,spawn,golem,heavy,belly,GQW,GQW,paws,2,1.16,true,wave,exit,0,162,true,pass
+realm_gatewarden_brannoc,Gatewarden Brannoc,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+realm_vault_mimic,The Vault Mimic,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+realm_hollow_king,The Hollow King,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+tide_deckhand_crab,Deckhand Crab,false,host,,spawn,crab,sidle,snip,KCC,KCC,claws,1,2.9,true,wave,exit,0.037,162,true,pass
+tide_cutlass_swab,Cutlass Swab,false,host,,spawn,knight,walk,slash,CCK,CCK,knight,2,2.5,true,wave,exit,0.033,162,true,pass
+tide_powder_monkey,Powder Monkey,false,host,,spawn,bomb,run,burst,LFK,LFK,spines,2,3.2,true,wave,burst,,27,false,pass
+tide_gull_bandit,Gull Bandit,false,host,,spawn,flit,fly,snatch,KTL,KTL,claws,1,3,true,wave,exit,0.1,162,true,pass
+tide_urchin,Urchin,false,host,,spawn,spike,swim,puff,MNN,MNN,spines,1,0.9,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0,154,true,pass
+tide_jelly_lantern,Jelly Lantern,false,host,,spawn,jelly,hover,shock,FEN,FEN,orb,1,2.125,true,wave,exit,0.033,154,true,pass
+tide_eel_dart,Eel Dart,false,host,,spawn,fish,swim,lunge,EDC,EDC,fins,1,0.9,true,rush,exit,0.006,154,true,pass
+tide_barnacle_turret,Barnacle Turret,false,host,,spawn,turret,root,mortar,YSB,YSB,barrel,1,0,true,borrow_arc,exit,0,154,true,pass
+tide_ghost_sailor,Ghost Sailor,false,host,,spawn,ghost,hover,hook,ZTC,ZTC,claws,1,2.125,true,wave,exit,0.026,162,true,pass
+tide_hammerhead,Hammerhead,false,host,,spawn,golem,swim,ram,DCQ,DCQ,fins,1,0.9,true,rush,exit,0.1,162,true,pass
+tide_squid_inker,Squid Inker,false,host,,spawn,fish,swim,ink,YSK,YSK,orb,1,0.9,true,borrow_arc borrow_arc borrow_arc,exit,0.05,154,true,pass
+tide_pufferbomb,Pufferbomb,false,host,,spawn,bomb,swim,burst,NWK,NWK,spines,1,0.9,true,wave,burst,,27,false,pass
+tide_cannon_hermit,Cannon Hermit,false,host,,spawn,turret,root,cannon,GL,GL,barrel,1,0,true,borrow_lance,exit,0,162,true,pass
+tide_siren_shell,Siren Shell,false,host,,spawn,shell,root,siren,MYW,MYW,paws,1,0,true,wave,exit,0,154,true,pass
+tide_anchor_chucker,Anchor Chucker,false,host,,spawn,caster,heavy,load,LTJ,LTJ,orb,2,1.16,true,borrow_arc,exit,0.016,162,true,pass
+tide_parrot_spy,Parrot Spy,false,host,,spawn,flit,fly,alarm,HAK,HAK,fins,1,3,true,wave,exit,0.043,162,true,pass
+tide_bilge_rat,Bilge Rat,false,host,,spawn,walker,hop,bite,KYC,KYC,paws,1,2.5,true,wave,exit,0.033,162,true,pass
+tide_coral_golem,Coral Golem,false,host,,spawn,golem,heavy,wash,QNG,QNG,paws,1,1.16,true,wave,exit,0.015,154,true,pass
+tide_kelp_strangler,Kelp Strangler,false,host,,spawn,fish,root,hook,TYY,TYY,claws,1,0,true,wave,exit,0,162,true,pass
+tide_treasure_ghoul,Treasure Ghoul,false,host,,spawn,ghost,hover,snatch,MTK,MTK,claws,1,2.125,true,wave,exit,0.008,154,true,pass
+tide_barrel_roller,Barrel Roller,false,host,,spawn,snow,roll,barrel,GBD,GBD,wheels,1,1.741,true,rush,exit,0.083,162,true,pass
+tide_brine_bess,Brine Bess (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+tide_kraken_tentacle,Kraken Tentacle,false,host,,spawn,crab,root,slam,TJCW,TJCW,claws,1,0,true,wave,exit,0,154,true,pass
+tide_maelstrom_kraken,Maelstrom Kraken (boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+tide_shoal_wheel,Shoal Wheel,false,host,,spawn,fish,swim,orbit,XNX,XNX,orb,1,0.9,true,borrow_star borrow_star borrow_star borrow_star borrow_star,exit,0.012,162,true,pass
+tide_urchin_roller,Urchin Roller,false,host,,spawn,snow,roll,thornRoll,NDC,NDC,wheels,1,1.741,true,rush,exit,0.037,162,true,pass
+tide_clam_row,Clam Row,false,host,,spawn,crab,root,bite,CGC,CGC,claws,1,0,true,wave,exit,0.05,162,true,pass
+tide_bobber_mine,Bobber Mine,false,host,,spawn,flit,rope,spines,GNQ,GNQ,barrel,1,0,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.026,162,true,pass
+tide_moray_gate,Moray Gate,false,host,,spawn,fish,root,lunge,GTC,GTC,paws,1,0,true,rush,exit,0.028,162,true,pass
+tide_rigging_monkey,Rigging Monkey,false,host,,spawn,hopper,rope,stones,TVK,TVK,barrel,2,0,true,borrow_arc borrow_arc,exit,0.035,162,true,pass
+tide_puffer_buoy,Puffer Buoy,false,host,,spawn,spike,swim,puff,WNW,WNW,spines,1,0.9,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.013,162,true,pass
+tide_reef_ray,Reef Ray,false,host,,spawn,fish,hover,wash,UIP,UIP,fins,2,2.125,true,wave,exit,0.035,162,true,pass
+tide_anchor_drop,Anchor Drop,false,host,,spawn,caster,rope,drop,LQJ,LQJ,paws,1,0,true,landing,exit,0.05,162,true,pass
+tide_cannon_crew,Cannon Crew,false,host,,spawn,turret,root,cannon,LLL,LLL,barrel,2,0,true,borrow_lance,exit,0.05,154,true,pass
+tide_wake_shark,Wake Shark,false,host,,spawn,fish,swim,lunge,DWK,DWK,fins,1,0.9,true,rush,exit,0.034,162,true,pass
+tide_bellows_jelly,Bellows Jelly,false,host,,spawn,jelly,swim,gust,WEW,WEW,orb,1,0.9,true,wave,exit,0.006,162,true,pass
+tide_bosun_barnaby,"Bosun Barnaby ""Two-Anchors""",false,excluded,boss,,,,,,,,,,,,,,,,excluded
+tide_drowned_dreadnought,The Drowned Dreadnought,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+gulch_tumble_rustler,Tumble Rustler,false,host,,spawn,spin,hop,spin,KNC,KNC,paws,2,2.5,true,rush,exit,0,154,true,pass
+gulch_clank_deputy,Clank Deputy,false,host,,spawn,knight,guard,lance,PAC,PAC,knight,4,2,true,rush,exit,0.027,162,true,pass
+gulch_dynamite_dan,Dynamite Dan,false,host,,spawn,bomb,run,burst,LLK,LLK,spines,2,3.2,true,wave,burst,,27,false,pass
+gulch_vulture_vane,Vulture Vane,false,host,,spawn,drone,jet,dive,WTK,WTK,fins,3,3.06,true,rush,exit,0.411,162,true,pass
+gulch_rattle_coil,Rattle Coil,false,host,,spawn,crab,spring,pounce,YDCS,YDCS,claws,2,2.5,true,rush,exit,0,154,true,pass
+gulch_cactus_jack,Cactus Jack,false,host,,spawn,spike,walk,spines,ASK,ASK,spines,1,2.5,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0,154,true,pass
+gulch_steam_hog,Steam Hog,false,host,,spawn,ram,tread,hotRam,WFD,WFD,wheels,5,1.547,true,rush,exit,0.011,154,true,pass
+gulch_sharpshooter,Sharpshooter,false,host,,spawn,caster,walk,scope,KAA,KAA,sight,1,2.5,true,borrow_lance,exit,0,154,true,pass
+gulch_lasso_lad,Lasso Lad,false,host,,spawn,magnet,walk,hook,TJC,TJC,claws,1,2.5,true,wave,exit,0,154,true,pass
+gulch_minecart_bandit,Minecart Bandit,false,host,,spawn,ram,skate,twins,DBB,DBB,orb,5,2.034,true,borrow_seed borrow_seed,exit,0,154,true,pass
+gulch_telegraph_spider,Telegraph Spider,false,host,,spawn,caster,creep,swarm,YEA,YEA,orb,10,1.7,true,borrow_star borrow_star borrow_star,exit,0,154,true,pass
+gulch_gold_golem,Gold Golem,false,host,,spawn,golem,heavy,slam,GNB,GNB,paws,2,1.16,true,wave,exit,0,154,true,pass
+gulch_snake_oil_seller,Snake-Oil Seller,false,host,,spawn,caster,walk,brew,YFL,YFL,orb,2,2.5,true,borrow_arc borrow_arc,exit,0,154,true,pass
+gulch_mine_bat,Mine Bat,false,host,,spawn,bomb,fly,burst,HKF,HKF,spines,3,3,true,wave,burst,,27,false,pass
+gulch_prospector_pete,Prospector Pete,false,host,,spawn,burrow,walk,oreDig,LJB,LJB,claws,1,2.5,true,borrow_disc borrow_disc borrow_disc,exit,0,154,true,pass
+gulch_coyote_clockwork,Coyote Clockwork,false,host,,spawn,walker,run,pounce,YDC,YDC,paws,8,3.2,true,rush,exit,0.014,154,true,pass
+gulch_boiler_twins,The Boiler Twins (mini-boss),false,host,,spawn,walker,tread,steam,FW,FW,wheels,5,1.547,true,wave,exit,0.037,162,true,pass
+gulch_boiler_twin_b,Boiler Twin (younger),true,host,,spawn,golem,tread,steam,GEW,GEW,wheels,5,1.547,true,wave,exit,0.037,162,true,pass
+gulch_iron_baron,Iron Baron & Loco-Fort (boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+gulch_cw_rail_rattler,Rail Rattler,false,host,,spawn,ranger,tread,disc,ABD,ABD,barrel,1,1.547,true,borrow_disc borrow_disc,exit,0.022,162,true,pass
+gulch_cw_signal_arm,Signal Arm,false,host,,spawn,turret,root,hammer,AXA,AXA,paws,2,0,true,wave,exit,0.05,162,true,pass
+gulch_cw_stamp_mill,Stamp Mill,false,host,,spawn,golem,root,slam,QQ,QQ,paws,1,0,true,wave,exit,0.05,162,true,pass
+gulch_cw_gyro_buzzard,Gyro Buzzard,false,host,,spawn,flit,fly,spin,XBX,XBX,fins,1,3,true,rush,exit,0.015,162,true,pass
+gulch_cw_mortar_mule,Mortar Mule,false,host,,spawn,turret,root,mortar,LSL,LSL,barrel,1,0,true,borrow_arc,exit,0.05,154,true,pass
+gulch_cw_spark_swarm,Spark Swarm,false,host,,spawn,jelly,hover,shock,HEH,HEH,orb,1,2.125,true,wave,exit,0.029,162,true,pass
+gulch_cw_vault_tortoise,Vault Tortoise,false,host,,spawn,shell,shell,brace,GGB,GGB,paws,1,2,true,wave,exit,0.031,162,true,pass
+gulch_cw_bounty_hound,Bounty Hound,false,host,,spawn,ram,run,hound,THD,THD,paws,1,3.2,true,rush,exit,0,154,true,pass
+gulch_cw_paddle_patroller,Paddle Patroller,false,host,,spawn,ranger,tread,wash,PBW,PBW,wheels,1,1.547,true,wave,exit,0.037,162,true,pass
+gulch_cw_freight_beetle,Freight Beetle,false,host,,spawn,flit,hover,load,VML,VML,orb,1,2.125,true,borrow_arc,exit,0.036,162,true,pass
+gulch_cw_spring_jackrabbit,Spring Jackrabbit,false,host,,spawn,hopper,spring,pounce,VDD,VDD,paws,1,2.5,true,rush,exit,0.034,162,true,pass
+gulch_cw_steam_kettle,Steam Kettle,false,host,,spawn,caster,root,steam,UFS,UFS,paws,1,0,true,wave,exit,0.05,162,true,pass
+gulch_inspector_gage,Ticket Inspector Gage,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+gulch_overland_juggernaut,The Overland Juggernaut,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+gloom_shylight,Shylight,false,host,,spawn,ghost,hover,blink,KFH,KFH,fins,8,2.125,true,rush,exit,0,162,true,pass
+gloom_pumpkin_hopper,Pumpkin Hopper,false,host,,spawn,hopper,hop,pumpkin,VLN,VLN,orb,1,2.5,true,borrow_arc,exit,0,154,true,pass
+gloom_web_dangler,Web Dangler,false,host,,spawn,crab,rope,hook,TYW,TYW,claws,8,0,true,wave,exit,0,154,true,pass
+gloom_candle_imp,Candle Imp,false,host,,spawn,caster,run,hotSkid,FKF,FKF,paws,1,3.2,true,rush,exit,0.017,154,true,pass
+gloom_coffin_lurker,Coffin Lurker,false,host,,spawn,mimic,root,ambush,ZMJ,ZMJ,paws,3,0,true,rush,exit,0,154,true,pass
+gloom_jack_in_the_hex,Jack-in-the-Hex,false,host,,spawn,spring,spring,launch,VZY,VZY,paws,3,2.5,true,wave,exit,0,154,true,pass
+gloom_scare_crow,Scare Crow,false,host,,spawn,walker,hop,gust,UW,UW,paws,2,2.5,true,wave,exit,0,154,true,pass
+gloom_bat,Gloom Bat,false,host,,spawn,flit,fly,swoop,HY,HY,fins,2,3,true,rush,exit,0.003,162,true,pass
+gloom_cauldron_blob,Cauldron Blob,false,host,,spawn,caster,root,brew,LYF,LYF,barrel,1,0,true,borrow_arc borrow_arc,exit,0,154,true,pass
+gloom_poltergeist,Poltergeist,false,host,,spawn,ghost,hover,disc,MLL,MLL,discs,2,2.125,true,borrow_disc borrow_disc,exit,0.001,162,true,pass
+gloom_wailing_portrait,Wailing Portrait,false,host,,spawn,turret,fixed,wail,WHE,WHE,paws,2,0,true,wave,exit,0,162,true,pass
+gloom_mirror_twin,Mirror Twin,false,host,,spawn,ranger,hop,mirror,ZXB,ZXB,paws,1,2.5,true,wave,exit,0,154,true,pass
+gloom_mummy_wrap,Mummy Wrap,false,host,,spawn,mimic,walk,snare,YTC,YTC,paws,3,2.5,true,wave,exit,0.013,162,true,pass
+gloom_tome_biter,Tome Biter,false,host,,spawn,crab,fly,bite,ZCC,ZCC,claws,1,3,true,wave,exit,0.001,162,true,pass
+gloom_chandelier_spider,Chandelier Spider,false,host,,spawn,caster,rope,drop,TYL,TYL,paws,8,0,true,landing,exit,0,154,true,pass
+gloom_lamp_moth,Lamp Moth,false,host,,spawn,flit,fly,lure,FMW,FMW,fins,3,3,true,wave,exit,0.001,162,true,pass
+gloom_bog_hand,Bog Hand,false,host,,spawn,mimic,root,hook,TQ,TQ,claws,1,0,true,wave,exit,0,162,true,pass
+gloom_witchling,Witchling on Besom,false,host,,spawn,caster,fly,hex,HFI,HFI,orb,1,3,true,borrow_star,exit,0.002,162,true,pass
+gloom_headless_coachman,Headless Coachman (mini-boss),false,host,,spawn,ram,run,pumpkin,ZDW,ZDW,orb,7,3.2,true,borrow_arc,exit,0,154,true,pass
+gloom_countess_vesper,Countess Vesper (boss),false,host,,spawn,ghost,hover,hex,THK,THK,orb,1,2.125,true,borrow_star,exit,0,154,true,pass
+gloom_cw_candle_procession,Candle Procession,false,host,,spawn,walker,walk,flame,FFW,FFW,paws,1,2.5,true,wave,exit,0.025,162,true,pass
+gloom_cw_falling_chandelier,Falling Chandelier,false,host,,spawn,golem,rope,drop,NLQ,NLQ,paws,1,0,true,landing,exit,0.05,162,true,pass
+gloom_cw_rocking_chair,Rocking Chair,false,host,,spawn,hopper,root,launch,KVJ,KVJ,paws,1,0,true,wave,exit,0.05,162,true,pass
+gloom_cw_cobweb_shuttle,Cobweb Shuttle,false,host,,spawn,magnet,rope,silk,TYK,TYK,orb,1,0,true,wave,exit,0,162,true,pass
+gloom_cw_grave_grabbers,Grave Grabbers,false,host,,spawn,crab,root,uppercut,MMJ,MMJ,claws,1,0,true,wave,exit,0.05,162,true,pass
+gloom_cw_waltzing_pair,Waltzing Pair,false,host,,spawn,spin,hover,spin,MCC,MCC,fins,1,2.125,true,rush,exit,0.032,162,true,pass
+gloom_cw_portrait_hopper,Portrait Hopper,false,host,,spawn,hopper,hop,blink,ZVC,ZVC,paws,1,2.5,true,rush,exit,0.037,162,true,pass
+gloom_cw_gallery_gazer,Gallery Gazer,false,host,,spawn,turret,root,flash,HAA,HAA,paws,1,0,true,wave,exit,0.05,162,true,pass
+gloom_cw_night_owl,Night Owl,false,host,,spawn,flit,fly,hunt,ZHA,ZHA,fins,1,3,true,rush,exit,0.037,162,true,pass
+gloom_cw_lantern_warden,Lantern Warden,false,host,,spawn,knight,walk,flash,GFW,GFW,knight,1,2.5,true,wave,exit,0.032,162,true,pass
+gloom_statue_knight,Statue Knight,false,host,,spawn,knight,guard,blink,GGJ,GGJ,knight,1,2,true,rush,exit,0.035,162,true,pass
+gloom_snuffer,Snuffer,false,host,,spawn,ghost,run,stasis,YZW,YZW,paws,1,3.2,true,wave,exit,0.036,162,true,pass
+gloom_dimling,Dimling,false,host,,spawn,ghost,hover,blink,ZYK,ZYK,fins,1,2.125,true,rush,exit,0.037,162,true,pass
+gloom_glare_bat,Glare Bat,false,host,,spawn,flit,fly,flash,ASW,ASW,fins,2,3,true,wave,exit,0.03,162,true,pass
+gloom_moon_moths,Moon Moths,false,host,,spawn,flit,fly,orbit,HNH,HNH,orb,1,3,true,borrow_star borrow_star borrow_star borrow_star borrow_star,exit,0.028,162,true,pass
+gloom_the_grandfather,The Grandfather,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+gloom_madame_cobwebb,Madame Cobwebb,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+fern_nipper,Nipper,false,host,,spawn,crab,run,pounce,YC,YC,claws,8,3.2,true,rush,exit,0.033,162,true,pass
+fern_bonkhead,Bonk-head,false,host,,spawn,walker,run,ram,JC,JC,paws,8,3.2,true,rush,exit,0,154,true,pass
+fern_spitter_frill,Spitter Frill,false,host,,spawn,caster,walk,spit,SNK,SNK,orb,9,2.5,true,borrow_arc borrow_arc,exit,0,154,true,pass
+fern_ptero_snatcher,Ptero Snatcher,false,host,,spawn,flit,fly,snatch,TMJ,TMJ,claws,10,3,true,wave,exit,0.067,162,true,pass
+fern_tar_blob,Tar Blob,false,host,,spawn,caster,creep,sticky,LYY,LYY,paws,1,1.7,true,wave,exit,0,154,true,pass
+fern_carnivine,Carnivine,false,host,,spawn,crab,root,bite,TMC,TMC,claws,3,0,true,wave,exit,0,154,true,pass
+fern_trilo_roller,Trilo-roller,false,host,,spawn,snow,shell,roll,GDP,GDP,wheels,1,2,true,rush,exit,0.02,162,true,pass
+fern_tribal_mask,Tribal Mask,false,host,,spawn,walker,hover,darts,PQ,PQ,orb,1,2.125,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.06,154,true,pass
+fern_boulder_beetle,Boulder Beetle,false,host,,spawn,flit,tread,boulder,VGL,VGL,wheels,8,1.547,true,rush,exit,0.017,162,true,pass
+fern_sabre_cub,Sabre Cub,false,host,,spawn,knight,hop,pounce,CDC,CDC,knight,8,2.5,true,rush,exit,0,154,true,pass
+fern_ankylo_basher,Ankylo Basher,false,host,,spawn,ram,heavy,tail,KQJ,KQJ,paws,8,1.16,true,wave,exit,0,154,true,pass
+fern_quicksand_maw,Quicksand Maw,false,host,,spawn,crab,root,siren,MYC,MYC,claws,3,0,true,wave,exit,0,154,true,pass
+fern_egg_thief,Egg Thief,false,host,,spawn,hopper,run,snatch,KVL,KVL,claws,8,3.2,true,wave,exit,0,162,true,pass
+fern_compy,Compy,false,host,,spawn,ram,run,pack,KDD,KDD,paws,8,3.2,true,rush,exit,0,154,true,pass
+fern_lava_newt,Lava Newt,false,host,,spawn,caster,run,hotSkid,FLS,FLS,paws,8,3.2,true,rush,exit,0.05,154,true,pass
+fern_dimetro_sail,Dimetro Sail,false,host,,spawn,spin,walk,flame,UGW,UGW,paws,9,2.5,true,wave,exit,0.013,154,true,pass
+fern_moss_sloth,Moss Sloth,false,host,,spawn,walker,rope,drop,MG,MG,paws,8,0,true,landing,exit,0,154,true,pass
+fern_terror_bird,Terror Bird,false,host,,spawn,walker,run,peck,DDC,DDC,paws,6,3.2,true,rush,exit,0,154,true,pass
+fern_stegoshield,Stegoshield,false,host,,spawn,shell,heavy,tail,PNJ,PNJ,paws,8,1.16,true,wave,exit,0,154,true,pass
+fern_grumblejaw,Grumblejaw the Thunder Monarch,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+fern_ember_patch,Ember Patch,true,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+fern_compy_nest,Compy Swarm Nest,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+fern_cw_herd_grazer,Herd Grazer,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+fern_cw_stampede,Stampede Lane,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+fern_cw_vine_shuttler,Vine Shuttler,false,host,,spawn,walker,rope,snare,TY,TY,paws,1,0,true,wave,exit,0.033,162,true,pass
+fern_cw_dragonfly,Dragonfly Ferry,false,host,,spawn,flit,fly,dart,ZDD,ZDD,fins,4,3,true,rush,exit,0.033,162,true,pass
+fern_cw_snapjaw,Snapjaw Log,false,host,,spawn,crab,swim,bite,CDK,CDK,claws,1,0.9,true,wave,exit,0.029,162,true,pass
+fern_cw_pollen_puffer,Pollen Puffer,false,host,,spawn,spike,root,pollen,YNS,YNS,barrel,1,0,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.05,162,true,pass
+fern_cw_dung_beetle,Ball Roller Beetle,false,host,,spawn,flit,tread,boulder,MLB,MLB,wheels,1,1.547,true,rush,exit,0.01,162,true,pass
+fern_cw_plummet_sloth,Plummet Sloth,false,host,,spawn,golem,rope,drop,YQJ,YQJ,paws,2,0,true,landing,exit,0.05,162,true,pass
+fern_cw_trilo_march,Trilo March,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+fern_cw_geyser_frog,Geyser Frog,false,host,,spawn,hopper,hop,launch,VUU,VUU,paws,1,2.5,true,wave,exit,0.036,162,true,pass
+fern_cw_pterodrift,Pterodrift,false,host,,spawn,flit,fly,fireRain,UKW,UKW,orb,8,3,true,borrow_ember borrow_ember borrow_ember,exit,0.037,162,true,pass
+fern_cw_lava_skipper,Lava Skipper,false,host,,spawn,hopper,spring,fireLeap,VFD,VFD,paws,1,2.5,true,rush,exit,0.037,162,true,pass
+fern_cw_frill_sentry,Frill Sentry,false,host,,spawn,turret,root,flash,NGS,NGS,paws,9,0,true,wave,exit,0.05,162,true,pass
+fern_cw_grazer_calf,Grazer Calf,true,excluded,Linked support,,,,,,,,,,,,,,,,excluded
+fern_cw_stampeder,Stampeder,true,host,,spawn,ram,run,stampede,DDW,DDW,paws,9,3.2,true,rush,exit,0,154,true,pass
+fern_cw_dung_ball,Mud Ball,true,excluded,Ammunition,,,,,,,,,,,,,,,,excluded
+fern_cw_trilo,Trilo Bug,true,host,,spawn,shell,shell,roll,GDQ,GDQ,wheels,1,2,true,rush,exit,0,154,true,pass
+fern_queen_carnivine,Queen Carnivine,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+fern_mount_thunder,Mount Thunder,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+volt_patrol_drone,Patrol Drone,false,host,,spawn,drone,hover,zap,ASH,ASH,orb,1,2.125,true,borrow_seed,exit,0.13,162,true,pass
+volt_riot_bot,Riot Bot,false,host,,spawn,knight,guard,plough,GPE,GPE,knight,2,2,true,rush,exit,0.024,162,true,pass
+volt_neon_ninja,Neon Ninja,false,host,,spawn,ghost,run,stars,ZXCZ,ZXCZ,discs,1,3.2,true,borrow_disc borrow_disc borrow_disc,exit,0,154,true,pass
+volt_hack_spider,Hack Spider,false,host,,spawn,caster,creep,stasis,YHE,YHE,paws,6,1.7,true,wave,exit,0,154,true,pass
+volt_turbo_skater,Turbo Skater,false,host,,spawn,ram,skate,sparkSkid,EDK,EDK,wheels,2,2.034,true,rush,exit,0.023,154,true,pass
+volt_billboard_bot,Billboard Bot,false,host,,spawn,ram,walk,twins,PGW,PGW,orb,1,2.5,true,borrow_seed borrow_seed,exit,0,154,true,pass
+volt_taser_cable,Taser Cable,false,host,,spawn,caster,rope,shock,TE,TE,paws,1,0,true,wave,exit,0,162,true,pass
+volt_sniper_drone,Sniper Drone,false,host,,spawn,drone,fly,scope,AGA,AGA,sight,1,3,true,borrow_lance,exit,0.247,162,true,pass
+volt_compactor_mimic,Compactor Mimic,false,host,,spawn,mimic,root,ambush,MCQ,MCQ,paws,1,0,true,rush,exit,0,154,true,pass
+volt_firewall,Firewall,false,host,,spawn,turret,sidle,sparkSkid,FFF,FFF,paws,1,2.9,true,rush,exit,0.037,162,true,pass
+volt_courier_bot,Courier Bot,false,host,,spawn,walker,run,sprint,DHX,DHX,paws,1,3.2,true,rush,exit,0,154,true,pass
+volt_spam_popup,Spam Popup,false,host,,spawn,caster,hover,flash,SHS,SHS,fins,1,2.125,true,wave,exit,0.087,162,true,pass
+volt_glitch,Glitch Sprite,false,host,,spawn,ghost,hover,sparkSkid,ZEX,ZEX,fins,1,2.125,true,rush,exit,0,162,true,pass
+volt_volt_hound,Volt Hound,false,host,,spawn,ram,run,shockBite,HDE,HDE,paws,5,3.2,true,rush,exit,0,154,true,pass
+volt_hack_turret,Sentry Turret,false,host,,spawn,turret,root,zap,YEE,YEE,barrel,1,0,true,borrow_seed,exit,0,154,true,pass
+volt_synth_siren,Synth Siren,false,host,,spawn,jelly,walk,pulse,MYE,MYE,orb,1,2.5,true,wave,exit,0,154,true,pass
+volt_data_leech,Data Leech,false,host,,spawn,magnet,hover,magnet,THE,THE,orb,1,2.125,true,wave,exit,0.088,162,true,pass
+volt_mecha_bouncer,Mecha-Bouncer,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+volt_power_node,Power Node,true,excluded,boss,,,,,,,,,,,,,,,,excluded
+volt_overlord_mainframe,Overlord MAINFRAME,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+volt_cw_mirror_mime,Mirror Mime,false,host,,spawn,ranger,sidle,mirror,PZB,PZB,paws,1,2.9,true,wave,exit,0.035,162,true,pass
+volt_cw_bass_drop,Bass Drop,false,host,,spawn,jelly,rope,drop,JQE,JQE,orb,1,0,true,landing,exit,0.05,162,true,pass
+volt_cw_laser_jumprope,Laser Jumprope,false,host,,spawn,hopper,fixed,beam,VEX,VEX,barrel,1,0,true,borrow_lance,exit,0,162,true,pass
+volt_cw_beat_bouncer,Beat Bouncer,false,host,,spawn,spring,spring,pulse,VEQ,VEQ,paws,1,2.5,true,wave,exit,0.025,162,true,pass
+volt_cw_glitch_swapper,Glitch Swapper,false,host,,spawn,ghost,hover,snare,TMZ,TMZ,fins,1,2.125,true,wave,exit,0.019,162,true,pass
+volt_cw_speed_camera,Speed Camera,false,host,,spawn,turret,fixed,stasis,YAA,YAA,paws,1,0,true,wave,exit,0,162,true,pass
+volt_cw_sign_spinner,Sign Spinner,false,host,,spawn,spin,fixed,spin,BXP,BXP,paws,1,0,true,rush,exit,0,162,true,pass
+volt_cw_neon_centipede,Neon Centipede,false,host,,spawn,spin,creep,shock,EXD,EXD,paws,6,1.7,true,wave,exit,0.029,162,true,pass
+volt_cw_courier_swarm,Courier Swarm,false,host,,spawn,flit,jet,parcel,DHH,DHH,barrel,1,3.06,true,borrow_star,exit,0.033,162,true,pass
+volt_cw_ping_pong,Ping & Pong,false,host,,spawn,ranger,sidle,serve,BPB,BPB,discs,1,2.9,true,borrow_disc borrow_disc borrow_disc,exit,0.027,162,true,pass
+volt_cw_pixel_flock,Pixel Flock,false,host,,spawn,flit,hover,swarm,XXX,XXX,orb,1,2.125,true,borrow_star borrow_star borrow_star,exit,0.023,162,true,pass
+volt_dj_overdrive,DJ Overdrive,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+volt_midnight_express,The Midnight Express,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+champ_goalie_glove,Goalie Glove,false,host,,spawn,ranger,hover,slap,PPW,PPW,fins,1,2.125,true,wave,exit,0.126,162,true,pass
+champ_linebacker_lug,Linebacker Lug,false,host,,spawn,ram,run,tackle,GDCJ,GDCJ,paws,6,3.2,true,rush,exit,0.023,154,true,pass
+champ_dodge_baller,Dodge Baller,false,host,,spawn,ranger,run,serve,KBB,KBB,discs,6,3.2,true,borrow_disc borrow_disc borrow_disc,exit,0,154,true,pass
+champ_puck_pup,Puck Pup,false,host,,spawn,ram,skate,ricochet,BDB,BDB,wheels,1,2.034,true,rush,exit,0.033,162,true,pass
+champ_referee_whistle,Referee Whistle,false,host,,spawn,jelly,walk,notes,YPW,YPW,orb,6,2.5,true,borrow_star borrow_star borrow_star,exit,0.03,162,true,pass
+champ_tennis_turret,Tennis Turret,false,host,,spawn,turret,root,serve,BBB,BBB,barrel,1,0,true,borrow_disc borrow_disc borrow_disc,exit,0,154,true,pass
+champ_sumo_bumper,Sumo Bumper,false,host,,spawn,ram,waddle,belly,MW,MW,paws,5,2.25,true,wave,exit,0.02,154,true,pass
+champ_hurdle_hopper,Hurdle Hopper,false,host,,spawn,hopper,spring,tackle,VDP,VDP,paws,6,2.5,true,rush,exit,0.027,162,true,pass
+champ_shuttle_birdie,Shuttle Birdie,false,host,,spawn,flit,fly,swoop,PBK,PBK,fins,1,3,true,rush,exit,0.122,162,true,pass
+champ_mascot_mob,Mascot Mob,false,host,,spawn,walker,hop,clap,WQW,WQW,paws,1,2.5,true,wave,exit,0,154,true,pass
+champ_cheer_pyramid,Cheer Pyramid,false,host,,spawn,golem,heavy,pins,JJW,JJW,orb,1,1.16,true,borrow_arc borrow_arc borrow_arc,exit,0,154,true,pass
+champ_zamboni_brute,Zamboni Brute,false,host,,spawn,golem,tread,snowplough,IDQ,IDQ,wheels,1,1.547,true,rush,exit,0.063,162,true,pass
+champ_pingpong_paddle,Ping-Pong Paddle,false,host,,spawn,ranger,hover,serve,PBB,PBB,discs,1,2.125,true,borrow_disc borrow_disc borrow_disc,exit,0.034,154,true,pass
+champ_rival_striker,Rival Striker,false,host,,spawn,ram,run,kick,ADB,ADB,paws,6,3.2,true,rush,exit,0.033,162,true,pass
+champ_coach_klaxon,Coach Klaxon,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+champ_grand_champion,The Grand Champion,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+champ_relay_four,Relay Four,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+champ_relay_runner,Relay Runner,true,host,,spawn,ram,run,sprint,VDT,VDT,paws,4,3.2,true,rush,exit,0,162,true,pass
+champ_rally_serve_bot,Rally Serve-Bot,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+champ_serve_ball,Serve Ball,true,excluded,Ammunition,,,,,,,,,,,,,,,,excluded
+champ_crowd_wave,Crowd Wave,false,host,,spawn,jelly,root,launch,WUW,WUW,orb,32,0,true,wave,exit,0.05,162,true,pass
+champ_hammer_spinner,Hammer Spinner,false,host,,spawn,spin,root,spin,JQQ,JQQ,paws,6,0,true,rush,exit,0.05,162,true,pass
+champ_shuttle_rally,Shuttle Rally,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+champ_rally_player,Rally Player,true,host,,spawn,ranger,sidle,serve,PBS,PBS,discs,4,2.9,true,borrow_disc borrow_disc borrow_disc,exit,0,154,true,pass
+champ_rally_shuttle,Rally Shuttle,true,excluded,Ammunition,,,,,,,,,,,,,,,,excluded
+champ_barbell_titan,Barbell Titan,false,host,,spawn,golem,heavy,load,JMJ,JMJ,orb,4,1.16,true,borrow_arc,exit,0.018,162,true,pass
+champ_pin_pack,Pin Pack,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+champ_pin_soldier,Pin,true,host,,spawn,walker,hop,bump,KQW,KQW,paws,1,2.5,true,rush,exit,0,154,true,pass
+champ_mascot_balloon,Mascot Balloon,false,host,,spawn,hopper,hover,launch,UVU,UVU,fins,1,2.125,true,wave,exit,0.036,162,true,pass
+champ_scrum_pack,Scrum Pack,false,host,,spawn,ram,heavy,scrum,GWD,GWD,paws,20,1.16,true,rush,exit,0.033,162,true,pass
+champ_photo_sprinter,Photo-Finish Sprinter,false,host,,spawn,ram,run,sprint,ZDK,ZDK,paws,4,3.2,true,rush,exit,0.035,162,true,pass
+champ_free_kick_wall,Free-Kick Wall,false,host,,spawn,ranger,hop,brace,GPB,GPB,paws,16,2.5,true,wave,exit,0,162,true,pass
+champ_heckler,Heckler,false,host,,spawn,caster,root,wail,SWK,SWK,paws,4,0,true,wave,exit,0,162,true,pass
+champ_tag_team,Tag-Team Grapplers,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+champ_grappler,Grappler,true,host,,spawn,crab,sidle,grapple,TJQ,TJQ,claws,4,2.9,true,wave,exit,0,154,true,pass
+champ_unbeaten_mascot,The Unbeaten Mascot,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+champ_maestro_riposte,Maestro Riposte,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+crumb_whisk_whirler,Whisk Whirler,false,host,,spawn,spin,run,drill,MJU,MJU,paws,1,3.2,true,rush,exit,0.031,162,true,pass
+crumb_angry_toaster,Angry Toaster,false,host,,spawn,drone,hop,toast,FLF,FLF,orb,1,2.5,true,borrow_arc borrow_arc,exit,0,154,true,pass
+crumb_pepper_grinder,Pepper Grinder,false,host,,spawn,caster,root,sneeze,FNS,FNS,paws,1,0,true,wave,exit,0,154,true,pass
+crumb_jelly_wobbler,Jelly Wobbler,false,host,,spawn,hopper,spring,quake,VYJ,VYJ,paws,1,2.5,true,landing,exit,0,154,true,pass
+crumb_fork_lancer,Fork Lancer,false,host,,spawn,knight,run,joust,CJC,CJC,knight,1,3.2,true,rush,exit,0.031,162,true,pass
+crumb_gingerbread_guard,Gingerbread Guard,false,host,,spawn,knight,guard,lance,GBC,GBC,knight,1,2,true,rush,exit,0.017,162,true,pass
+crumb_sugar_mite,Sugar Mite,false,host,,spawn,walker,hop,sugar,SK,SK,orb,1,2.5,true,borrow_arc borrow_arc borrow_arc,exit,0,154,true,pass
+crumb_pea_pod,Pea Pod Popper,false,host,,spawn,caster,root,peas,SSS,SSS,barrel,1,0,true,borrow_disc borrow_disc borrow_disc,exit,0,154,true,pass
+crumb_meatball_roller,Meatball Roller,false,host,,spawn,snow,roll,hotRoll,LDF,LDF,wheels,1,1.741,true,rush,exit,0,154,true,pass
+crumb_teabag_drifter,Teabag Drifter,false,host,,spawn,flit,fly,fireRain,VYL,VYL,orb,1,3,true,borrow_ember borrow_ember borrow_ember,exit,0.048,162,true,pass
+crumb_chili_imp,Chili Imp,false,host,,spawn,caster,run,hotSkid,DFK,DFK,paws,1,3.2,true,rush,exit,0.04,162,true,pass
+crumb_ice_lolly_bat,Ice Lolly Bat,false,host,,spawn,flit,fly,icicles,IIK,IIK,orb,2,3,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.11,162,true,pass
+crumb_mousetrap_snapper,Mousetrap Snapper,false,host,,spawn,crab,root,bite,YJCC,YJCC,claws,1,0,true,wave,exit,0,154,true,pass
+crumb_egg_trooper,Egg Trooper,false,host,,spawn,caster,walk,headbutt,GLS,GLS,paws,1,2.5,true,rush,exit,0.014,154,true,pass
+crumb_fridge_yeti,Fridge Yeti,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+crumb_chef_mitt,Chef's Oven Mitt,true,excluded,Boss component,,,,,,,,,,,,,,,,excluded
+crumb_head_chef,The Head Chef's Gloves,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+crumb_rolling_pin_patrol,Rolling Pin Patrol,false,host,,spawn,snow,tread,flatten,CWQ,CWQ,wheels,1,1.547,true,rush,exit,0.036,162,true,pass
+crumb_toast_popper,Toast Popper,false,host,,spawn,spring,spring,toast,VFS,VFS,orb,1,2.5,true,borrow_arc borrow_arc,exit,0.025,162,true,pass
+crumb_pea_stream,Pea Stream,false,host,,spawn,turret,root,peas,SAS,SAS,barrel,1,0,true,borrow_disc borrow_disc borrow_disc,exit,0.05,154,true,pass
+crumb_meatball_orbit,Meatball Orbit,false,host,,spawn,spin,root,spin,LLN,LLN,paws,1,0,true,rush,exit,0.05,162,true,pass
+crumb_whisk_top,Whisk Top,false,host,,spawn,spin,run,drill,JXS,JXS,paws,2,3.2,true,rush,exit,0.027,162,true,pass
+crumb_egg_timer,Egg Timer,false,host,,spawn,bomb,waddle,burst,GFK,GFK,spines,5,2.25,true,wave,burst,,27,false,pass
+crumb_kettle_puffer,Kettle Puffer,false,host,,spawn,spike,root,steam,FWN,FWN,spines,1,0,true,wave,exit,0.05,162,true,pass
+crumb_dumpling_hopper,Dumpling Hopper,false,host,,spawn,hopper,spring,quake,VGQ,VGQ,paws,1,2.5,true,landing,exit,0.022,162,true,pass
+crumb_cleaver_chopper,Cleaver Chopper,false,host,,spawn,hopper,rope,drop,VCQ,VCQ,paws,1,0,true,landing,exit,0.05,162,true,pass
+crumb_sugar_caravan,Sugar Caravan,false,host,,spawn,walker,walk,sugar,SLB,SLB,orb,1,2.5,true,borrow_arc borrow_arc borrow_arc,exit,0.025,162,true,pass
+crumb_jelly_guard,Jelly Guard,false,host,,spawn,knight,guard,belly,GYC,GYC,knight,1,2,true,wave,exit,0.031,162,true,pass
+crumb_pepper_mortar,Pepper Mortar,false,host,,spawn,turret,root,pepper,LFL,LFL,barrel,3,0,true,borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc,exit,0.05,154,true,pass
+crumb_echo_eclair,Echo Eclair,false,host,,spawn,jelly,run,shock,EBE,EBE,orb,1,3.2,true,wave,exit,0.029,162,true,pass
+crumb_souffle_sultan,Souffle Sultan,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+crumb_blender_baron,The Blender Baron,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+frost_snowball_imp,Snowball Imp,false,host,,spawn,shell,hop,snowball,ILK,ILK,orb,2,2.5,true,borrow_arc,exit,0.04,162,true,pass
+frost_icicle_bat,Icicle Bat,false,host,,spawn,flit,fly,icicles,VIN,VIN,orb,1,3,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0,162,true,pass
+frost_ski_bandit,Ski Bandit,false,host,,spawn,ram,skate,ski,ISK,ISK,wheels,1,2.034,true,rush,exit,0.046,162,true,pass
+frost_frost_ram,Frost Ram,false,host,,spawn,ram,walk,coldRam,GIJ,GIJ,paws,1,2.5,true,rush,exit,0.027,162,true,pass
+frost_avalanche_roller,Avalanche Roller,false,host,,spawn,snow,roll,snow,IQQ,IQQ,wheels,1,1.741,true,rush,exit,0,154,true,pass
+frost_aurora_wisp,Aurora Wisp,false,host,,spawn,ghost,hover,iceSeek,ZIH,ZIH,orb,1,2.125,true,borrow_star borrow_star,exit,0.05,162,true,pass
+frost_yodel_yeti,Yodel Yeti,false,host,,spawn,jelly,heavy,wail,WIW,WIW,orb,3,1.16,true,wave,exit,0.03,162,true,pass
+frost_penguin_courier,Penguin Courier,false,host,,spawn,walker,skate,slide,ID,ID,wheels,1,2.034,true,rush,exit,0.021,154,true,pass
+frost_snowman_sentry,Snowman Sentry,false,host,,spawn,turret,root,snowball,ILI,ILI,barrel,1,0,true,borrow_arc,exit,0,154,true,pass
+frost_frostbite_fox,Frostbite Fox,false,host,,spawn,ram,run,iceBite,IKD,IKD,paws,1,3.2,true,rush,exit,0,154,true,pass
+frost_icicle_hog,Icicle Hedgehog,false,host,,spawn,ram,walk,icicles,IND,IND,orb,1,2.5,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.024,162,true,pass
+frost_blizzard_sprite,Blizzard Sprite,false,host,,spawn,flit,hover,blizzard,UIN,UIN,fins,1,2.125,true,wave,exit,0.033,162,true,pass
+frost_ice_statue_knight,Ice Statue Knight,false,host,,spawn,knight,guard,iceBlade,GIC,GIC,knight,1,2,true,wave,exit,0,154,true,pass
+frost_crag_marmot,Crag Marmot,false,host,,spawn,hopper,hop,stones,VGLB,VGLB,orb,1,2.5,true,borrow_arc borrow_arc,exit,0,154,true,pass
+frost_chief_yodelmop,Chief Yodelmop,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+frost_grandmother_glacier,Grandmother Glacier,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+frost_snow_golem,Snow Golem (ally),false,excluded,ally,,,,,,,,,,,,,,,,excluded
+frost_icicle_row,Icicle Row,false,host,,spawn,spike,fixed,iceRain,IIS,IIS,barrel,1,0,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0,162,true,pass
+frost_slalom_skier,Slalom Skier,false,host,,spawn,ram,skate,ski,KID,KID,wheels,1,2.034,true,rush,exit,0.036,162,true,pass
+frost_curling_penguin,Curling Penguin,false,host,,spawn,shell,skate,slide,IBD,IBD,wheels,1,2.034,true,rush,exit,0.033,162,true,pass
+frost_snow_roller,Snow Roller,false,host,,spawn,snow,roll,snow,IID,IID,wheels,1,1.741,true,rush,exit,0.032,162,true,pass
+frost_geyser_marmot,Geyser Marmot,false,host,,spawn,hopper,hop,stones,UVQ,UVQ,orb,1,2.5,true,borrow_arc borrow_arc,exit,0.026,162,true,pass
+frost_aurora_ribbon,Aurora Ribbon,false,host,,spawn,jelly,fly,iceSeek,XIX,XIX,orb,1,3,true,borrow_star borrow_star,exit,0.033,162,true,pass
+frost_frost_breather,Frost Breather,false,host,,spawn,caster,root,blizzard,IIW,IIW,paws,1,0,true,wave,exit,0.05,162,true,pass
+frost_lantern_bat,Lantern Bat,false,host,,spawn,flit,fly,ember,FHK,FHK,orb,2,3,true,borrow_ember,exit,0.025,162,true,pass
+frost_plough_yak,Plough Yak,false,host,,spawn,ram,heavy,snowplough,IWW,IWW,paws,1,1.16,true,rush,exit,0.031,162,true,pass
+frost_flurry_devil,Flurry Devil,false,host,,spawn,spin,rope,blizzard,UIX,UIX,paws,1,0,true,wave,exit,0.027,154,true,pass
+frost_tracker_yetling,Tracker Yetling,false,host,,spawn,walker,walk,snowball,HI,HI,orb,3,2.5,true,borrow_arc,exit,0.025,162,true,pass
+frost_catapult_elk,Catapult Elk,false,host,,spawn,caster,heavy,snowball,LIL,LIL,orb,1,1.16,true,borrow_arc,exit,0.018,162,true,pass
+frost_cornice_king,Cornice King,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+frost_aurora_stag,Aurora Stag,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+fold_scissor_snip,Scissor Snip,false,host,,spawn,caster,run,snip,XCK,XCK,claws,1,3.2,true,wave,exit,0.037,162,true,pass
+fold_stapler_chomper,Stapler Chomper,false,host,,spawn,crab,hop,darts,CYJ,CYJ,claws,1,2.5,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.033,154,true,pass
+fold_paper_samurai,Paper Samurai,false,host,,spawn,knight,guard,counter,KXC,KXC,knight,2,2,true,wave,exit,0.033,162,true,pass
+fold_ink_blot,Ink Blot,false,host,,spawn,caster,hop,ink,SYY,SYY,orb,1,2.5,true,borrow_arc borrow_arc borrow_arc,exit,0.033,162,true,pass
+fold_glue_slug,Glue Slug,false,host,,spawn,magnet,creep,spit,YYM,YYM,orb,1,1.7,true,borrow_arc borrow_arc,exit,0.012,154,true,pass
+fold_hole_punch,Hole-Punch Hopper,false,host,,spawn,spike,hop,quake,CXC,CXC,spines,1,2.5,true,landing,exit,0,154,true,pass
+fold_origami_crane,Origami Crane,false,host,,spawn,flit,fly,swoop,UPX,UPX,fins,2,3,true,rush,exit,0.1,162,true,pass
+fold_plane_diver,Paper Plane Diver,false,host,,spawn,flit,jet,dive,VDA,VDA,fins,1,3.06,true,rush,exit,0.15,162,true,pass
+fold_pencil_lancer,Pencil Lancer,false,host,,spawn,knight,run,joust,ADC,ADC,knight,1,3.2,true,rush,exit,0.027,162,true,pass
+fold_eraser_brute,Eraser Brute,false,host,,spawn,golem,heavy,belly,WPW,WPW,paws,1,1.16,true,wave,exit,0.027,162,true,pass
+fold_crumple_ball,Crumple Ball,false,host,,spawn,shell,shell,paperRoll,XGK,XGK,wheels,1,2,true,rush,exit,0.056,162,true,pass
+fold_tack_turret,Thumbtack Turret,false,host,,spawn,turret,root,darts,NSN,NSN,barrel,1,0,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0,154,true,pass
+fold_tape_mummy,Tape Mummy,false,host,,spawn,mimic,walk,snare,YXC,YXC,paws,1,2.5,true,wave,exit,0.025,162,true,pass
+fold_shuriken_star,Shuriken Star,false,host,,spawn,ranger,hover,ricochet,XBXK,XBXK,fins,1,2.125,true,rush,exit,0.037,162,true,pass
+fold_fortune_snapper,Fortune Snapper,false,host,,spawn,crab,root,bite,HCK,HCK,claws,1,0,true,wave,exit,0,154,true,pass
+fold_lantern_yokai,Lantern Yokai,false,host,,spawn,ghost,hover,fireRain,FZF,FZF,orb,1,2.125,true,borrow_ember borrow_ember borrow_ember,exit,0.042,162,true,pass
+fold_cw_accordion,Accordion Crawler,false,host,,spawn,jelly,creep,belly,MWM,MWM,orb,2,1.7,true,wave,exit,0.02,162,true,pass
+fold_cw_flipbook,Flip-Book Runner,false,host,,spawn,walker,walk,blink,ZXC,ZXC,paws,2,2.5,true,rush,exit,0.037,162,true,pass
+fold_cw_chain,Paper Chain Dancers,false,host,,spawn,magnet,sidle,snare,TTJ,TTJ,orb,6,2.9,true,wave,exit,0.027,162,true,pass
+fold_cw_pinwheel,Pinwheel Sentry,false,host,,spawn,fish,root,spin,WXX,WXX,paws,1,0,true,rush,exit,0.05,162,true,pass
+fold_cw_orbit,Shuriken Orbit,false,host,,spawn,spin,fixed,stars,BXB,BXB,barrel,1,0,true,borrow_disc borrow_disc borrow_disc,exit,0,162,true,pass
+fold_cw_stamp,Stamp Marcher,false,host,,spawn,golem,heavy,quake,QY,QY,paws,1,1.16,true,landing,exit,0.027,162,true,pass
+fold_cw_notes,Sticky-Note Flapper,false,host,,spawn,caster,fixed,sticky,HBH,HBH,paws,1,0,true,wave,exit,0,162,true,pass
+fold_cw_plane,Paper Plane Shuttle,false,host,,spawn,flit,jet,dive,DAS,DAS,fins,1,3.06,true,rush,exit,0.036,162,true,pass
+fold_cw_punch,Hole-Punch Line,false,host,,spawn,spike,fixed,drop,JQC,JQC,spines,1,0,true,landing,exit,0.05,162,true,pass
+fold_cw_mortar,Inkwell Mortar,false,host,,spawn,turret,root,ink,LXL,LXL,barrel,1,0,true,borrow_arc borrow_arc borrow_arc,exit,0,154,true,pass
+fold_cw_shredder,Shredder Wall,false,host,,spawn,spin,tread,drill,XCX,XCX,wheels,1,1.547,true,rush,exit,0.071,162,true,pass
+fold_paper_tiger,Paper Tiger,false,host,,spawn,ram,run,claw,XDC,XDC,claws,1,3.2,true,wave,exit,0.021,162,true,pass
+fold_crease_golem,Crease Golem,false,host,,spawn,golem,heavy,slam,XQX,XQX,paws,2,1.16,true,wave,exit,0.012,154,true,pass
+fold_blotter,Blotter,false,host,,spawn,caster,walk,siren,YXS,YXS,paws,1,2.5,true,wave,exit,0.027,162,true,pass
+fold_shredder_shogun,Shredder Shogun (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+fold_great_unraveller,The Great Unraveller (boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+fold_bookworm,The Bookworm (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+fold_empress_kirigami,Empress Kirigami (boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+dune_scarab_roller,Scarab Roller,false,host,,spawn,snow,tread,ram,GXD,GXD,wheels,8,1.547,true,rush,exit,0.031,162,true,pass
+dune_bandage_dancer,Bandage Dancer,false,host,,spawn,spin,walk,spin,TYC,TYC,paws,2,2.5,true,rush,exit,0.017,162,true,pass
+dune_sand_shark,Sand Shark,false,host,,spawn,fish,run,dig,ZDC,ZDC,claws,1,3.2,true,rush,exit,0.039,162,true,pass
+dune_jackal_sentry,Jackal Sentry,false,host,,spawn,turret,root,darts,HSA,HSA,barrel,1,0,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0,162,true,pass
+dune_scorpion_catapult,Scorpion Catapult,false,host,,spawn,caster,creep,sand,LSY,LSY,orb,1,1.7,true,borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc,exit,0.027,162,true,pass
+dune_mirage_twin,Mirage Twin,false,host,,spawn,ghost,hover,blink,ZXH,ZXH,fins,1,2.125,true,rush,exit,0.002,162,true,pass
+dune_canopic_hopper,Canopic Hopper,false,host,,spawn,hopper,hop,ambush,VGN,VGN,paws,1,2.5,true,rush,exit,0,154,true,pass
+dune_sun_wisp,Sun Wisp,false,host,,spawn,ghost,fly,flame,AFZ,AFZ,fins,1,3,true,wave,exit,0.002,162,true,pass
+dune_obsidian_golem,Obsidian Golem,false,host,,spawn,golem,heavy,shards,GFQ,GFQ,discs,2,1.16,true,borrow_disc borrow_disc borrow_disc borrow_disc borrow_disc,exit,0.017,162,true,pass
+dune_vulture_glider,Vulture Glider,false,host,,spawn,drone,jet,dive,KHA,KHA,fins,2,3.06,true,rush,exit,0.004,162,true,pass
+dune_sand_spout_worm,Sand Spout Worm,false,host,,spawn,burrow,root,spout,USJ,USJ,barrel,1,0,true,borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc,exit,0,155,true,pass
+dune_lapis_bat,Lapis Bat,false,host,,spawn,flit,fly,swoop,ZIB,ZIB,fins,2,3,true,rush,exit,0.002,162,true,pass
+dune_basket_cobra,Basket Cobra,false,host,,spawn,crab,root,spit,SYC,SYC,barrel,1,0,true,borrow_arc borrow_arc,exit,0,162,true,pass
+dune_glyph_slab,Glyph Slab,false,host,,spawn,golem,rope,drop,YGQ,YGQ,paws,1,0,true,landing,exit,0.198,162,true,pass
+dune_sphinx_of_riddles,Sphinx of Riddles,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+dune_pharaoh_solstice,Pharaoh Solstice,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+dune_scarab_convoy,Scarab Convoy,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+dune_convoy_ball,Convoy Beetle,true,host,,spawn,snow,tread,ram,QDW,QDW,wheels,9,1.547,true,rush,exit,0,154,true,pass
+dune_pendulum_censer,Pendulum Censer,false,host,,spawn,golem,rope,sneeze,FCW,FCW,paws,2,0,true,wave,exit,0,162,true,pass
+dune_glyph_crusher,Glyph Slab Crusher,false,host,,spawn,golem,heavy,rail,YQQ,YQQ,paws,1,1.16,true,rush,exit,0.036,162,true,pass
+dune_sun_sentry,Sun Disc Sentry,false,host,,spawn,turret,root,flash,FAF,FAF,paws,1,0,true,wave,exit,0.05,162,true,pass
+dune_sand_fin,Sand Fin,false,host,,spawn,fish,run,dig,SYD,SYD,claws,3,3.2,true,rush,exit,0.037,162,true,pass
+dune_canopic_jumper,Canopic Jumper,false,host,,spawn,hopper,hop,ambush,VLS,VLS,paws,3,2.5,true,rush,exit,0.036,162,true,pass
+dune_mummy_wrap,Mummy Wrap Line,false,host,,spawn,mimic,root,hook,TMY,TMY,claws,3,0,true,wave,exit,0,154,true,pass
+dune_hourglass_guardian,Hourglass Guardian,false,host,,spawn,knight,guard,stasis,YPC,YPC,knight,2,2,true,wave,exit,0.022,162,true,pass
+dune_mirror_beetle,Mirror Beetle,false,host,,spawn,flit,creep,mirror,PPB,PPB,paws,9,1.7,true,wave,exit,0.024,160,true,pass
+dune_dust_devil,Dust Devil,false,host,,spawn,spin,hover,vortex,UMS,UMS,fins,1,2.125,true,wave,exit,0.026,162,true,pass
+dune_shadow_hand,Obelisk Shadow Hand,false,host,,spawn,ghost,root,snare,TYJ,TYJ,paws,1,0,true,wave,exit,0.05,162,true,pass
+dune_wrap_span,Wrap Tightrope,true,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+dune_shade_djinn,Shade Djinn,false,host,,spawn,ghost,fly,vortex,UMW,UMW,fins,1,3,true,wave,exit,0.012,162,true,pass
+dune_sand_sculptor,Sand Sculptor,false,host,,spawn,walker,walk,sand,YQ,YQ,orb,1,2.5,true,borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc,exit,0,162,true,pass
+dune_sundial_sentinel,The Sundial Sentinel,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+dune_dune_leviathan,Wormcaller Azet,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+stomp_corps_tank,Corps Tank,false,host,,spawn,ram,tread,mortar,GLL,GLL,barrel,2,1.547,true,borrow_arc,exit,0.027,162,true,pass
+stomp_jet_wing,Jet Wing,false,host,,spawn,flit,jet,seek,AAD,AAD,barrel,1,3.06,true,borrow_star,exit,0.15,162,true,pass
+stomp_beam_truck,Beam Truck,false,host,,spawn,caster,tread,beam,GAA,GAA,barrel,1,1.547,true,borrow_lance,exit,0.05,162,true,pass
+stomp_corps_trooper,Corps Trooper,false,host,,spawn,caster,run,triple,ADS,ADS,orb,1,3.2,true,borrow_seed borrow_seed borrow_seed,exit,0.031,162,true,pass
+stomp_heli_spotter,Heli Spotter,false,host,,spawn,drone,hover,bombs,HAH,HAH,orb,1,2.125,true,borrow_arc borrow_arc borrow_arc,exit,0.075,162,true,pass
+stomp_missile_battery,Missile Battery,false,host,,spawn,turret,root,missile,HLH,HLH,barrel,1,0,true,borrow_star borrow_star,exit,0,162,true,pass
+stomp_shrink_truck,Shrink-Ray Truck,false,host,,spawn,jelly,tread,stasis,YEK,YEK,orb,1,1.547,true,wave,exit,0.05,162,true,pass
+stomp_windup_mecha,Wind-Up Mecha,false,host,,spawn,golem,heavy,slam,GED,GED,paws,1,1.16,true,wave,exit,0.03,162,true,pass
+stomp_cone_hopper,Cone Hopper,false,host,,spawn,hopper,hop,pounce,VCJ,VCJ,paws,1,2.5,true,rush,exit,0,154,true,pass
+stomp_bomb_blimp,Bomb Blimp,false,host,,spawn,bomb,hover,burst,WLK,WLK,spines,1,2.125,true,wave,burst,,27,false,pass
+stomp_drill_tank,Drill Tank,false,host,,spawn,ram,tread,dig,DCC,DCC,claws,2,1.547,true,rush,exit,0,162,true,pass
+stomp_lumawing,Lumawing,false,host,,spawn,flit,fly,pollen,VHF,VHF,orb,1,3,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0.05,162,true,pass
+stomp_krabbadon,Krabbadon,false,host,,spawn,crab,sidle,snip,GQC,GQC,claws,1,2.9,true,wave,exit,0,154,true,pass
+stomp_gulpgantua,Gulpgantua,false,host,,spawn,crab,hop,quake,MMC,MMC,claws,1,2.5,true,landing,exit,0,154,true,pass
+stomp_gulpling,Gulpling,false,host,,spawn,crab,hop,bite,TKC,TKC,claws,1,2.5,true,wave,exit,0,154,true,pass
+stomp_crank_walker,Colonel Crankshaft (Crank Walker),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+stomp_titan_bot_five,Titan-Bot Five,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+stomp_rush_convoy,Rush-Hour Convoy,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+stomp_convoy_vehicle,Convoy Vehicle,true,excluded,Linked support,,,,,,,,,,,,,,,,excluded
+stomp_crossing_warden,Crossing Warden,false,host,,spawn,knight,sidle,brace,GWG,GWG,knight,1,2.9,true,wave,exit,0.1,162,true,pass
+stomp_searchlight_chopper,Searchlight Chopper,false,host,,spawn,hopper,fly,alarm,VHA,VHA,fins,2,3,true,wave,exit,0.035,162,true,pass
+stomp_wrecking_pendulum,Wrecking Pendulum,false,host,,spawn,golem,rope,hammer,KCJ,KCJ,paws,1,0,true,wave,exit,0.019,162,true,pass
+stomp_liftbot_stack,Lift-Bot Stack,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+stomp_liftbot_cradle,Lift-Bot Cradle,true,excluded,Linked support,,,,,,,,,,,,,,,,excluded
+stomp_manhole_mole,Manhole Mole,false,host,,spawn,burrow,creep,dig,PJB,PJB,claws,1,1.7,true,rush,exit,0.017,162,true,pass
+stomp_steam_roller,Steam Roller,false,host,,spawn,snow,tread,flatten,FWD,FWD,wheels,1,1.547,true,rush,exit,0.025,162,true,pass
+stomp_missile_metronome,Missile Metronome,false,host,,spawn,caster,tread,missile,AHA,AHA,barrel,1,1.547,true,borrow_star borrow_star,exit,0.022,162,true,pass
+stomp_pigeon_loop,Pigeon Loop,false,host,,spawn,flit,fly,swoop,DKB,DKB,fins,1,3,true,rush,exit,0.036,162,true,pass
+stomp_semaphore_gantry,Semaphore Gantry,false,host,,spawn,flit,fixed,hammer,GXA,GXA,paws,8,0,true,wave,exit,0,162,true,pass
+stomp_rumble_rex,Rumble Rex,false,host,,spawn,golem,heavy,pulse,QQW,QQW,paws,3,1.16,true,wave,exit,0.033,162,true,pass
+stomp_pocket_rex,Pocket Rex,false,host,,spawn,golem,waddle,bump,WJD,WJD,paws,3,2.25,true,rush,exit,0.063,162,true,pass
+stomp_shrink_sniper,Shrink Sniper,false,host,,spawn,caster,run,scope,AYK,AYK,sight,1,3.2,true,borrow_lance,exit,0,154,true,pass
+stomp_rebuild_crew,Rebuild Crew,false,host,,spawn,walker,walk,hammer,GQG,GQG,paws,1,2.5,true,wave,exit,0.04,162,true,pass
+stomp_bubblegum_blob,Bubblegum Blob,false,host,,spawn,caster,spring,launch,YBY,YBY,paws,1,2.5,true,wave,exit,0.012,154,true,pass
+stomp_gum_bit,Bubblegum Bit,false,host,,spawn,walker,hop,sticky,YK,YK,paws,1,2.5,true,wave,exit,0,154,true,pass
+stomp_grow_gnat,Grow Gnat,false,host,,spawn,flit,hover,sting,VMQ,VMQ,fins,1,2.125,true,wave,exit,0.05,162,true,pass
+stomp_boss_gridlock,Gridlock (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+stomp_boss_minim,Professor Minim (mini-boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+stomp_boss_mega_mungo,Mega Mungo (boss),false,excluded,boss,,,,,,,,,,,,,,,,excluded
+carni_juggle_jack,Juggle Jack,false,host,,spawn,caster,walk,pins,BLB,BLB,orb,1,2.5,true,borrow_arc borrow_arc borrow_arc,exit,0,154,true,pass
+carni_stilt_strider,Stilt Strider,false,host,,spawn,hopper,hop,kick,VJVD,VJVD,paws,1,2.5,true,rush,exit,0.017,162,true,pass
+carni_cannon_clown,Cannon Clown,false,host,,spawn,turret,root,cannonball,BSL,BSL,wheels,2,0,true,rush,exit,0.042,162,true,pass
+carni_pie_flinger,Pie Flinger,false,host,,spawn,caster,run,spit,SLK,SLK,orb,1,3.2,true,borrow_arc borrow_arc,exit,0.02,162,true,pass
+carni_mirror_mime,Mirror Mime,false,host,,spawn,ranger,sidle,mirror,PXS,PXS,paws,1,2.9,true,wave,exit,0,154,true,pass
+carni_tightrope_tabby,Tightrope Tabby,false,host,,spawn,hopper,hop,pounce,PVK,PVK,paws,2,2.5,true,rush,exit,0.737,162,true,pass
+carni_popcorn_popper,Popcorn Popper,false,host,,spawn,bomb,spring,burst,LSK,LSK,spines,1,2.5,true,wave,burst,,27,false,pass
+carni_popcorn_kettle,Popcorn Kettle,false,host,,spawn,caster,tread,popcorn,LNS,LNS,barrel,1,1.547,true,borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc borrow_arc,exit,0,162,true,pass
+carni_strongbot,Strongbot,false,host,,spawn,golem,heavy,hammer,GJD,GJD,paws,1,1.16,true,wave,exit,0.014,154,true,pass
+carni_balloon_hound,Balloon Hound,false,host,,spawn,ram,hover,belly,WKK,WKK,fins,1,2.125,true,wave,exit,0.001,162,true,pass
+carni_tin_drummer,Tin Drummer,false,host,,spawn,jelly,walk,pulse,QEQ,QEQ,orb,1,2.5,true,wave,exit,0.033,154,true,pass
+carni_hoop_lion,Hoop Lion,false,host,,spawn,ram,hop,fireLeap,DFX,DFX,paws,2,2.5,true,rush,exit,0.021,162,true,pass
+carni_gallery_duck,Gallery Duck,false,host,,spawn,hopper,sidle,dart,KVS,KVS,paws,1,2.9,true,rush,exit,0.759,162,true,pass
+carni_wobble_cyclist,Wobble Cyclist,false,host,,spawn,shell,skate,ram,DBK,DBK,wheels,1,2.034,true,rush,exit,0.002,162,true,pass
+carni_cavalry_horse,Cavalry Horse,true,excluded,Boss component,,,,,,,,,,,,,,,,excluded
+carni_carousel_cavalry,The Carousel Cavalry,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+carni_ringmaster_overwind,Ringmaster Overwind,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+carni_cw_marcher,Tick-Tock Marcher,false,host,,spawn,caster,walk,triple,DAB,DAB,orb,5,2.5,true,borrow_seed borrow_seed borrow_seed,exit,0.031,162,true,pass
+carni_cw_cymbal_monkey,Cymbal Monkey,false,host,,spawn,hopper,spring,clap,VPW,VPW,paws,3,2.5,true,wave,exit,0.025,162,true,pass
+carni_cw_juggler_arc,Juggler's Arc,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+carni_cw_pin,Juggling Pin,true,excluded,Ammunition,,,,,,,,,,,,,,,,excluded
+carni_cw_jack_sprung,Jack Sprung,false,host,,spawn,spring,spring,launch,VXV,VXV,paws,3,2.5,true,wave,exit,0.025,162,true,pass
+carni_cw_hoop_roller,Hoop Roller,false,host,,spawn,snow,roll,hotRoll,DPD,DPD,wheels,1,1.741,true,rush,exit,0.034,162,true,pass
+carni_cw_dove_flight,Dove Flight,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+carni_cw_dove,Clockwork Dove,true,host,,spawn,flit,fly,swoop,UZW,UZW,fins,3,3,true,rush,exit,0,154,true,pass
+carni_cw_strongbot_press,Strongbot Press,false,host,,spawn,golem,root,slam,JQG,JQG,paws,1,0,true,wave,exit,0.028,162,true,pass
+carni_cw_steamroller,Calliope Steamroller,false,host,,spawn,snow,tread,flatten,DGQ,DGQ,wheels,1,1.547,true,rush,exit,0.036,162,true,pass
+carni_cw_mortar,Confetti Mortar,false,host,,spawn,turret,root,pins,LBL,LBL,barrel,1,0,true,borrow_arc borrow_arc borrow_arc,exit,0,154,true,pass
+carni_cw_carousel_chargers,Carousel Chargers,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+carni_cw_charger,Carousel Horse (charger),true,excluded,Linked support,,,,,,,,,,,,,,,,excluded
+carni_cw_wire_walker,Wire Walker,false,host,,spawn,walker,skate,pins,PKD,PKD,orb,2,2.034,true,borrow_arc borrow_arc borrow_arc,exit,0.013,162,true,pass
+carni_cw_tin_top,Tin Top,false,host,,spawn,spin,roll,spin,PGX,PGX,paws,1,1.741,true,rush,exit,0.015,154,true,pass
+carni_maestro_metronome,Maestro Metronome,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+carni_madame_auguri,Madame Auguri,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+cloud_gale_corsair,Gale Corsair,false,host,,spawn,caster,rope,cannon,WAS,WAS,barrel,5,0,true,borrow_lance,exit,0.024,162,true,pass
+cloud_kite_sniper,Kite Sniper,false,host,,spawn,caster,rope,scope,AHK,AHK,sight,4,0,true,borrow_lance,exit,0.001,162,true,pass
+cloud_balloon_bomber,Balloon Bomber,false,host,,spawn,bomb,hover,burst,WLF,WLF,spines,1,2.125,true,wave,burst,,27,false,pass
+cloud_storm_petrel,Storm Petrel,false,host,,spawn,drone,jet,dive,UEA,UEA,fins,2,3.06,true,rush,exit,0.004,162,true,pass
+cloud_ballast_brute,Ballast Brute,false,host,,spawn,golem,hop,quake,MQG,MQG,paws,4,2.5,true,landing,exit,0.017,162,true,pass
+cloud_propeller_imp,Propeller Imp,false,host,,spawn,spin,fly,drill,UUD,UUD,fins,1,3,true,rush,exit,0.003,162,true,pass
+cloud_thunder_eel,Thunder Eel-cloud,false,host,,spawn,fish,fly,shockBite,HEE,HEE,fins,5,3,true,rush,exit,0.001,162,true,pass
+cloud_puffling,Puffling,false,host,,spawn,caster,spring,launch,UKS,UKS,paws,1,2.5,true,wave,exit,0,154,true,pass
+cloud_deck_swabber,Deck Swabber,false,host,,spawn,knight,skate,slide,CWW,CWW,knight,4,2.034,true,rush,exit,0.027,162,true,pass
+cloud_cannon_gremlin,Cannon Gremlin,false,host,,spawn,turret,root,mortar,LAL,LAL,barrel,1,0,true,borrow_arc,exit,0,154,true,pass
+cloud_gust_sprite,Gust Sprite,false,host,,spawn,flit,fly,gust,UUW,UUW,fins,1,3,true,wave,exit,0.001,162,true,pass
+cloud_hail_hopper,Hail Hopper,false,host,,spawn,hopper,hop,hail,VINI,VINI,orb,1,2.5,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0,154,true,pass
+cloud_rigging_rat,Rigging Rat,false,host,,spawn,walker,run,pounce,TK,TK,paws,1,3.2,true,rush,exit,0.042,162,true,pass
+cloud_quartermaster_squall,Quartermaster Squall,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+cloud_admiral_cumulo,Admiral Cumulo & the Anvilhead,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+cloud_anvil_engine,Anvilhead Engine,true,excluded,Boss component,,,,,,,,,,,,,,,,excluded
+cloud_cw_lane_drifter,Lane Drifter Shoal,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cloud_cw_barometer_bobber,Barometer Bobber,false,host,,spawn,flit,rope,gust,UEQ,UEQ,paws,3,0,true,wave,exit,0.029,162,true,pass
+cloud_cw_thunderhead_pacer,Thunderhead Pacer,false,host,,spawn,jelly,hover,thunder,LHE,LHE,orb,3,2.125,true,wave,exit,0.035,162,true,pass
+cloud_cw_anvil_squall,Anvil Squall,false,host,,spawn,drone,rope,drop,LLQ,LLQ,paws,4,0,true,landing,exit,0.026,162,true,pass
+cloud_cw_propeller_patrol,Propeller Patrol,false,host,,spawn,spin,fly,drill,WXM,WXM,fins,3,3,true,rush,exit,0.013,162,true,pass
+cloud_cw_kite_train,Kite Train,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cloud_cw_rat_relay,Rigging Rat Relay,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cloud_cw_broadside_battery,Broadside Battery,false,host,,spawn,turret,root,broadside,XSX,XSX,barrel,6,0,true,borrow_arc borrow_arc borrow_arc borrow_arc,exit,0.05,162,true,pass
+cloud_cw_weathercock,Weathercock Spinner,false,host,,spawn,flit,fixed,gust,WBW,WBW,paws,4,0,true,wave,exit,0,154,true,pass
+cloud_cw_hail_skippers,Hailstone Skippers,false,excluded,controller or support,,,,,,,,,,,,,,,,excluded
+cloud_cw_semaphore,Semaphore Cadet,false,host,,spawn,flit,fixed,gust,XHA,XHA,paws,4,0,true,wave,exit,0,162,true,pass
+cloud_cw_swabber_loop,Swabber Loop,false,host,,spawn,walker,walk,wash,CWC,CWC,paws,2,2.5,true,wave,exit,0.033,162,true,pass
+cloud_cw_echo_gull,Echo Gull,false,host,,spawn,flit,fly,disc,BHB,BHB,discs,4,3,true,borrow_disc borrow_disc,exit,0.027,154,true,pass
+cloud_cw_drifter,Lane Drifter,true,host,,spawn,flit,fly,gust,MUH,MUH,fins,3,3,true,wave,exit,0,162,true,pass
+cloud_cw_kite,Train Kite,true,host,,spawn,drone,jet,twins,UTK,UTK,barrel,3,3.06,true,borrow_seed borrow_seed,exit,0,154,true,pass
+cloud_cw_relay_rat,Relay Rat,true,host,,spawn,ram,run,sprint,DTJ,DTJ,paws,2,3.2,true,rush,exit,0,154,true,pass
+cloud_cw_hailstone,Hailstone Skipper,true,host,,spawn,hopper,hop,hail,VIQ,VIQ,orb,2,2.5,true,borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed borrow_seed,exit,0,154,true,pass
+cloud_captain_petrel,Captain Petrel and the Sister Sloops,false,excluded,boss,,,,,,,,,,,,,,,,excluded
+cloud_petrel_envelope,Sister Sloop Envelope,true,excluded,Boss component,,,,,,,,,,,,,,,,excluded
+cloud_headmaster_nimbostratus,Headmaster Nimbostratus,false,excluded,boss,,,,,,,,,,,,,,,,excluded
