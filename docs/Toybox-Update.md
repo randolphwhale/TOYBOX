@@ -2,6 +2,14 @@
 
 Open Toybox-Builder.html in a desktop browser. Export your levels from the older build before moving files. Browsers can keep local saves separate for different paths.
 
+## Build 41 • Mothlight Lane and Polygon Studio
+
+Import [Mothlight Lane](qa/release/build41/polygon/mothlight-lane.level.toybox) and run through the arch. Jump beneath the moth, then jump beyond the lamps. Open the level in the editor and inspect the blue step, the arch and the lamps. The step is solid. The arch is safe to walk through. One drawing supplies three lamps with different glass colours.
+
+Select **Custom Decor → Polygon Studio** to draw your own prop. Move a corner, click an edge to add another, or drag an entire layer. Give it depth, a finish and a pivot. Preview the shape from the side and at its actual size before deciding which parts Pip can stand on. The [drawing guide](qa/release/build41/polygon/README.md) explains pivots, collisions, shortcuts, the design shelf and linked copies. Export a file to take a design to another computer.
+
+Very long runs of stepping stones keep individual landing surfaces. The terrain renderer spends more detail near the camera. You can inspect [the close rim](qa/release/build41/sections/lip.png) and [the full field](qa/release/build41/sections/overview.png). Wind streaks and other trap effects now start consistently when you retry.
+
 ## Build 40 • Signal Hill, Orchard Post and Tumbling Ferry
 
 **Signal Hill** is a short course you can [import and edit](qa/release/build40/climbing/signal-hill.level.toybox). Hold forward up the pole. Pause on the cap or jump to launch toward the pier. Climb the ladder, spin through the open net near the yellow stripes, then jump off. Take a running leap from the red stripe at the last wall. There are 22 coins to find.

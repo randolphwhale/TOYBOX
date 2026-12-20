@@ -1,5 +1,14 @@
 # Toybox Builder • Overhaul roadmap
 
+## Build 41 • 20 December 2026 • Mothlight Lane and Polygon Studio
+
+Stage 1 and the gravity pass continue. The [Build 41 record](qa/release/build41/README.md) links the drawing guide, terrain stress cases, browser routes and results.
+
+- Updated Polygon Studio, the design shelf, collision preview, layered art, placement brushes, pivots and portable designs. Verified the shared drawing and two-jump route in Mothlight Lane.
+- Resolved the repeated terrain cost failures carried from Builds 39 and 40. Preserved per-pillar support, textured sides and actual-size picks. The 130-definition terrain pass and the separate 69-type section sweep now meet the limit. Large-scene frame pacing, stacked moving collisions and a broader graphics review remain open.
+- Isolated decorative randomness on six trap types, including gust streaks created outside the simulation tick. Restored the determinism lint without increasing its baseline. Older hits remain.
+- Continue possession and control transfer, narrative authoring, travel, gravity interactions, equipment and spells, creatures, music, homes and calendar systems. The later catalogue, overhaul, balance and release stages remain open.
+
 ## Build 40 • 20 December 2026 • Climbing, gravity, view changes and game rules
 
 Updated the [replay controls](qa/release/build40/world1/README.md#mouse-and-keyboard-ownership) in 40u. Keep the real pointer-capture reruns separate from the seven deterministic menu cases.
