@@ -1,0 +1,6 @@
+PASS 256 handheld records, 7 paired, 274 idle palms
+PASS free realm_longbow nock, release and one round
+PASS free realm_flame_bow nock, release and one round
+PASS first realm_longbow nock, release and one round
+PASS first realm_flame_bow nock, release and one round
+PASS 286 hand contacts including moving bows

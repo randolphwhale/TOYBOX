@@ -1,0 +1,10 @@
+code + file three-bell-run.level.toybox 296 parts, 4173 characters
+PASS 60 keys file 1140 steps, 27 coins, all bells and caches
+PASS 60 kbm code 1140 steps, 27 coins, all bells and caches
+PASS 30 keys code 580 steps, 27 coins, all bells and caches
+PASS 30 kbm file 580 steps, 27 coins, all bells and caches
+PASS 20 keys code 386 steps, 27 coins, all bells and caches
+PASS 20 kbm file 386 steps, 27 coins, all bells and caches
+PASS 120 keys file 2280 steps, 27 coins, all bells and caches
+PASS 120 kbm code 2280 steps, 27 coins, all bells and caches
+8 of 8 routes

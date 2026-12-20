@@ -1,0 +1,12 @@
+PASS keys aim, movement and reload glyph
+PASS keysIJKL aim, movement and reload glyph
+PASS mouse tap, hold cadence, manual reload, perfect and jam
+PASS blaster tap of Aim reloads while held sights remain usable
+PASS reload recording leaves pre-46 bits stable
+PASS scope release and reload do not survive focus loss
+PASS same-frame mouse edges in first person
+PASS pad RT and LT, Down in first person
+PASS same-frame mouse edges in third person
+PASS pad RT and LT, Down in third person
+PASS new input profile after rebinding leaves the physical trigger released
+device tests 11 of 11
