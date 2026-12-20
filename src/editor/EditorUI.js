@@ -563,7 +563,9 @@ export class EditorUI {
       h('span', { html: icon('help', 20) }),
       h('div', {}, h('b', {}, 'Toybox likes a bigger window'), h('span', {}, 'It is made for laptop and desktop screens with a keyboard and mouse. Widen this window (at least 900 px) for the best fit.')),
       h('button', { class: 'tb-act', onclick: () => { el.remove(); try { sessionStorage.setItem('toybox.smallscreen.ok', '1'); } catch (e) {} } }, 'Got it'));
-    document.body.append(el);
+    // Hide with the editor. A player shrinking the window or changing
+    // zoom mid-game must still be able to read HUD and battle controls.
+    this.root.append(el);
   }
   closePopovers() {
     if (closeMenus()) return true;

@@ -1,7 +1,13 @@
 // Same controlled walk in the actual Clover Common level in Node and offline Chromium.
 // Pick a reachable wander target instead of waiting for a particular Math.random roll.
 // The real NPC brain, turning, acceleration, slowing, physics and rig all run.
-export function followGrubb(w,hz,age,paint=()=>{}){
+export function followGrubb(w,hz,age){
+  const steps=grubbWalk(w,hz,age);
+  let r;
+  do {r=steps.next()} while(!r.done)
+  return r.value;
+}
+export function* grubbWalk(w,hz,age){
   const n=w.entities.find(e=>e.part.type==='npc_meadow_mole'),r=n.refs;
   const dt=1/hz, step=()=>w.update(dt), round=x=>+x.toFixed(6);
   for(const e of w.entities)if(e.isNPC)e.pauseT=100;
@@ -27,7 +33,7 @@ export function followGrubb(w,hz,age,paint=()=>{}){
     prev={...pose,yaw:n.yaw,pos:p.clone()};
     track.push([...p.toArray(),n.yaw,speed].map(round));
     rows.push([i,...Object.values(pose).map(round)]);
-    paint(i,n);
+    yield {i,n};
     if(w._pErr||w.entities.some(e=>e._errd)||!Number.isFinite(speed+pose.left+pose.right+pose.arm+pose.lift+n.yaw))throw Error('non-finite or failed actor '+i);
   }
   const metrics={hz,age,end,peakAngles:[peaks.left,peaks.right,peaks.arm].map(round),lift:round(peaks.lift),swings:cross.length,travel:segments.map(round),maxStep:round(maxStep),maxYaw:round(maxYaw),at:track.at(-1)};
