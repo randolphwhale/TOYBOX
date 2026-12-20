@@ -70,7 +70,14 @@ export function importMidi(buffer,name='MIDI tune'){
      const ch=status&15,op=status>>4,a=byte(),v=op===12||op===13?0:byte();
      if(a>127||v>127)throw Error('Invalid MIDI data byte');
      if(op===12){patches[ch]=a;continue}
-     if(op===11&&a===10){pan[ch]=a/63.5-1;continue}
+     if(op===11&&a===10){
+       // Controller 10 is pan. The following byte carries the position.
+       const next=(v-64)/(v<64?64:63);
+       if(sources.has([track,ch,patches[ch]].join('_'))&&Math.abs(next-pan[ch])>1e-6)
+         warn('Moving pan uses the position at the first note of each instrument.');
+       pan[ch]=next;
+       continue;
+     }
      if(op!==8&&op!==9){warn('Pitch bends, expression and controllers other than initial pan are ignored.');continue}
      const key=ch*128+a;
      if(op===8||v===0){
@@ -107,9 +114,15 @@ export function importMidi(buffer,name='MIDI tune'){
    score.markers.push({pattern:Math.floor(step/span),step:step%span,name});lastStep=Math.max(lastStep,step);
  }
  // Keep repeated sections linked only when all notes, microtiming and cues match.
- const clips=Math.max(Math.floor(lastStep/span)+1,Math.ceil(Math.min(ending,span*32)/span)),patterns=new Map();
+ // Keep the true passage length, including deliberate silence. Only the
+ // last partial sixteenth needs rounding. Padding to a two-bar pattern would
+ // insert an audible rest on every repetition of a pickup or ending.
+ const duration=Math.min(span*32,Math.max(lastStep+1,Math.ceil(ending-1e-8)));
+ const clips=Math.ceil(duration/span),patterns=new Map();
  if(ending>span*32)warn('Trailing silence or tails beyond 64 bars are trimmed.');
+ else if(Math.abs(ending-duration)>1e-6)warn('The ending rounds up to the next sixteenth.');
  score.order=[];
+ score.clips=Array.from({length:clips},(_,i)=>({length:Math.min(span,duration-i*span)}));
  for(const l of score.tracks)for(const n of l.notes)delete n.start;
  for(let j=0;j<clips;j++){
    const signature=JSON.stringify([score.markers,...score.tracks.map(l=>l.notes)].map(ns=>ns.filter(n=>n.pattern===j).map(({pattern,...n})=>n)));
