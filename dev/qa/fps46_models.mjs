@@ -36,16 +36,23 @@ for(const fixture of tests){
    for(const [aim,fov,aspect] of open?poses:poses.slice(0,2)){
     c.aspect=aspect;c.fov=aim?fov*(rec.zoom||.72):fov;c.updateProjectionMatrix();c.updateMatrixWorld();
     lo.aiming=aim;
-    const states=open?['ready']:['ready',rec.clip?'cycle':rec.charge?'draw':'kick'];
+    const states=['ready'];
+    if(!open||rec.id.startsWith('gallery_')){
+     if(rec.clip)states.push('cycle');
+     if(rec.charge||rec.id.startsWith('champ_archery')||rec.id==='champ_javelin_thrower')states.push('draw');
+     states.push('kick');
+    }
     for(const pose of states){
      lo.reloadT=pose==='cycle'?rec.reload*.5:0;
      lo.charge=pose==='draw'?1:0;
      f.shotAt=pose==='kick'?w.ctx.time:-1;
+     lo.cycled=pose==='kick'?rec.id:null;lo.cycledAt=f.shotAt;
      f.draw(c,p,aim);
      assert(f.models.size<=8);
      const g=f.gun;
      if(f.scoped){assert(!g?.visible);scoped++;continue}
      assert(g.visible);g.updateMatrixWorld();
+     if(rec.id.startsWith('gallery_'))assert.equal(g.userData.flash?.visible,pose==='kick');
      let count=0,near=0,visible=0,blocked=0,x1=1,y1=1,x2=-1,y2=-1;
      g.traverseVisible(m=>{
       const list=m.geometry?.attributes?.position;if(!list)return;

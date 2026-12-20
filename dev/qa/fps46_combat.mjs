@@ -54,9 +54,11 @@ async function test(label,id,fn,{props={},extra=[],balance={},first=true,hearts=
  finally{w.dispose()}
 }
 for(const g of gallery){
- await test('gallery trigger '+g.id,g.id,({id,rec,ammo,clip,shoot,tick,shots,enemy})=>{
+ await test('gallery trigger '+g.id,g.id,({id,rec,ammo,clip,shoot,tick,shots,enemy,f})=>{
   const t=enemy(0,5,0,2.1,.55),a=ammo(),k=clip();
-  shoot();tick(30);
+  shoot();assert(f.gun.userData.flash.visible);
+  near(shots[0].e.vis.position.y,shots[0].e.rec.radius);
+  tick(30);assert(!f.gun.userData.flash.visible);
   assert.equal(shots.length,rec.pellets);assert.equal(ammo(),a-1);assert.equal(clip(),k-1);
   const pr=getProjectile(rec.projectile),contact=t.tape.find(x=>x.kind==='shot');
   assert(contact,'missed the dummy');
