@@ -83,7 +83,8 @@ export const styles = `
 #music-room .roll .ruler.solid{background:#87e8c5;color:#163951}
 #music-room .roll .ruler.ghost{outline:1px dashed #778fbb;outline-offset:-1px}
 #music-room .roll .ruler.live{background:#ffd662;color:#142343}
-#music-room .roll .ruler.live::before{content:'';position:absolute;bottom:0;left:50%;height:3px;width:70%;transform:translateX(-50%);background:#1b335c;border-radius:5px}
+#music-room .roll .ruler.live::before{content:'';position:absolute;bottom:1px;left:50%;width:16px;height:16px;transform:translateX(-50%);border:2px solid #1d3554;border-radius:50%;background:radial-gradient(ellipse 1.4px 2px at 32% 63%,#142343 90%,transparent 100%),radial-gradient(ellipse 1.4px 2px at 68% 63%,#142343 90%,transparent 100%),linear-gradient(#14b5a8 28%,#ddfff4 28% 40%,#ffd353 41%);box-shadow:0 2px 0 #19344d50}
+#music-room .roll .ruler.live{color:transparent}
 #music-room .roll button.accidental:not(.dot):not(.tail){background:#cad2e4}
 #music-room .roll button.dot::before{content:'';position:absolute;bottom:3px;left:8%;height:2px;width:min(84%,var(--velocity));background:#ffffffa3;border-radius:6px}
 #music-room .roll button.tie::after{content:'›';position:absolute;right:2px;top:0;color:white}
@@ -94,6 +95,9 @@ export const styles = `
 #music-room .roll button.key{position:sticky;top:auto;left:0;z-index:3}
 #music-room .roll button.key:focus-visible{outline-color:#ffe18c}
 #music-room .mix{margin:7px 0;padding-top:7px}
+#music-room .fader{display:flex;align-items:center;gap:3px;max-width:100%}
+#music-room .fader input[type=range]{width:90px;padding:0;margin:0;accent-color:#4b60bb;cursor:ew-resize}
+#music-room .meter.lane-meter{background:#243963;min-width:66px}
 #music-room .summary{min-height:22px;font-size:12px;color:#35496e}
 #music-room .summary .read-position{color:#9c3b5d}
 #music-room .summary .summary-notes{display:flex;align-items:center;gap:6px;flex-wrap:wrap}

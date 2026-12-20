@@ -31,8 +31,13 @@ export function clockImpact(level,registry){
   const counts=new Map();
   for(const p of level.parts||[]){
     const o=p.props||{};
-    if(!p.type.startsWith('ch_beat_')&&o.sync!=='beat'&&o.$motion?.sync!=='beat'&&o.$ai?.sync!=='beat')continue;
-    const label=registry?.getDef?.(p.type)?.label||p.type.replaceAll('_',' ');
+    const definition=registry?.getDef?.(p.type);
+    const timed=p.type.startsWith('ch_beat_')||
+      /^carni_(beat_blocks|calliope_organ|tempo_lever|teeter_board|whack_a_cog|maestro|clock_wall|marquee)$/.test(p.type)||
+      (p.type==='fun_melody_lock'&&o.rhythm)||
+      (o.sync??definition?.props?.sync?.default)==='beat';
+    if(!timed&&o.$motion?.sync!=='beat'&&o.$ai?.sync!=='beat')continue;
+    const label=definition?.label||p.type.replaceAll('_',' ');
     counts.set(label,(counts.get(label)||0)+1);
   }
   const rules=level.ext?.rules;

@@ -33,7 +33,7 @@ export function makeRoll({song,track,pattern,detail,oct,ui,paint,beat},actions){
   const visibleNotes=(cell)=>song.tracks[cell.i].notes.filter(n=>n.pattern===pattern&&n.pitch===cell.pitch&&
     n.step>=cell.step&&n.step<cell.step+span);
   const pick=(cell,add=false)=>{
-    if(!add)ui.selection.clear();
+    if(!add||(ui.selected&&!song.tracks[cell.i].notes.includes(ui.selected)))ui.selection.clear();
     for(const n of visibleNotes(cell)){
       if(add&&ui.selection.has(n))ui.selection.delete(n);
       else ui.selection.add(n);
@@ -68,13 +68,17 @@ export function makeRoll({song,track,pattern,detail,oct,ui,paint,beat},actions){
   function stroke(cell,e){
     if(e.button!==0&&e.button!==2)return;
     e.preventDefault();focusCell(cell);anchor=cell;
-    if(e.shiftKey||e.ctrlKey||e.metaKey||ui.tool==='select'){
+    const occupied=visibleNotes(cell);
+    const complex=occupied.length>1||occupied.some(n=>n.step!==cell.step||n.delay||n.slide||n.length>size-n.step);
+    // Stamps can fold triplets and late notes into a single button. Preserve
+    // their timing on a first click. Delete or the eraser is explicit.
+    if(e.shiftKey||e.ctrlKey||e.metaKey||ui.tool==='select'||(e.button===0&&ui.tool!=='erase'&&complex)){
       pick(cell,e.ctrlKey||e.metaKey);
       drag={box:!e.ctrlKey&&!e.metaKey,last:cell};
     }else{
       actions.remember();
-      if(e.button===2||ui.tool==='erase'||visibleNotes(cell).length){
-        drag={erase:true,last:cell};erase(cell);
+      if(e.button===2||ui.tool==='erase'||occupied.length){
+        drag={erase:true,explicit:e.button===2||ui.tool==='erase',last:cell};erase(cell);
       }else drag={note:add(cell),i:cell.i,last:cell};
     }
     if(e.pointerId!=null)try{el.setPointerCapture(e.pointerId)}catch{}
@@ -83,7 +87,10 @@ export function makeRoll({song,track,pattern,detail,oct,ui,paint,beat},actions){
   function extend(cell){
     if(!drag||drag.last===cell)return;
     if(drag.box){range(anchor,cell);drag.last=cell;return}
-    if(drag.erase)erase(cell);
+    if(drag.erase){
+      const notes=visibleNotes(cell);
+      if(drag.explicit||(notes.length===1&&notes[0].step===cell.step&&!notes[0].delay&&!notes[0].slide&&notes[0].length<=size-cell.step))erase(cell);
+    }
     else if(drag.note){
       if(drag.i===cell.i&&drag.note.pitch===cell.pitch){
         const start=drag.note.step+drag.note.delay;

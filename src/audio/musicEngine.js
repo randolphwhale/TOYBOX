@@ -114,27 +114,36 @@ function channels(score,out,tempo=score.bpm,bank=null,inputs=null) {
     }
     room.buffer=impulse;room.connect(out);
   }
+  const panners=[],levels=[];
   const buses=score.tracks.map(l=>{
     const f=c.createBiquadFilter();
     f.type='lowpass';f.frequency.value=l.filter;
     let dry=f;
     if(c.createStereoPanner){dry=c.createStereoPanner();dry.pan.value=l.pan;f.connect(dry)}
+    panners.push(dry.pan);
     dry.connect(out);
     for(const [dest,level] of [[echo,l.echo*.65],[room,l.room*.75]]){
       if(level){const send=c.createGain();send.gain.value=level;dry.connect(send);send.connect(dest)}
     }
-    const mix=c.createGain();mix.gain.value=laneMix(l,inputs);
+    levels.push(l.volume);
+    const mix=c.createGain();mix.gain.value=l.volume*laneMix(l,inputs);
     mix.connect(f);
     return bank?bank.bind(mix):mix;
   });
   const last=buses.map(bus=>bus.gain.value);
   buses.mix=(inputs,fade=.05)=>{
     buses.forEach((bus,i)=>{
-      const level=laneMix(score.tracks[i],inputs);
+      const level=levels[i]*laneMix(score.tracks[i],inputs);
       if(Math.abs(level-last[i])<.0001)return;
       last[i]=level;
       rideGain(bus.gain,c.currentTime,c.currentTime,level,fade);
     });
+  };
+  buses.adjust=(i,patch,inputs)=>{
+    if(!buses[i])return;
+    if(patch.volume!=null)levels[i]=clamp(patch.volume,0,1.5,levels[i]);
+    buses.mix(inputs,.02);
+    if(patch.pan!=null)panners[i]?.setTargetAtTime(clamp(patch.pan,-1,1,0),c.currentTime,.01);
   };
   buses.dispose=()=>{
     for(const bus of buses)bus.disconnect();
@@ -143,7 +152,7 @@ function channels(score,out,tempo=score.bpm,bank=null,inputs=null) {
   return buses;
 }
 function renderStamp(l,n,out,t,sd,volume=1) {
-  const v=l.volume*n.velocity*volume;
+  const v=n.velocity*volume;
   if (v<0.001) return;
   if (l.voice==='drum') {
     const pad=(n.pitch%8+8)%8;
@@ -219,14 +228,25 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
   const measure=options.meters?c.createAnalyser?.():null;
   if(measure){measure.fftSize=256;out.connect(measure)}
   const samples=measure?new Float32Array(measure.fftSize):null;
-  stop.stats=()=>{
-    let peak=0;
-    if(measure){
-      measure.getFloatTimeDomainData(samples);
-      for(const val of samples)peak=Math.max(peak,Math.abs(val));
-    }
-    return {voices:bank.size,peak,stopped,step:indexOf(Math.floor(elapsed())),elapsed:elapsed()};
+  const laneMeter=measure?c.createAnalyser():null;
+  let instrument=null;
+  if(laneMeter)laneMeter.fftSize=measure.fftSize;
+  stop.meter=i=>{
+    if(!laneMeter||stopped||!buses[i]||instrument===buses[i])return;
+    instrument?.disconnect(laneMeter);
+    instrument=buses[i];
+    instrument.connect(laneMeter);
   };
+  const peak=node=>{
+    if(!node)return 0;
+    node.getFloatTimeDomainData(samples);
+    let value=0;
+    for(const sample of samples)value=Math.max(value,Math.abs(sample));
+    return value;
+  };
+  stop.adjust=(i,patch)=>{if(!stopped)buses.adjust(i,patch,inputs)};
+  stop.stats=()=>({voices:bank.size,peak:peak(measure),lanePeak:peak(laneMeter),
+    stopped,step:indexOf(Math.floor(elapsed())),elapsed:elapsed()});
   stop.filter=hz=>{if(low&&!stopped)low.frequency.setTargetAtTime(clamp(hz,200,18000,18000),c.currentTime,.06)};
   stop.place=(volume,pan,seconds=.08,power=false)=>{
     if(stopped)return;
@@ -255,7 +275,7 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
     const tick=()=>{
       if(stopped)return;
       const now=c.currentTime;
-      if(c.state==='suspended'||c.state==='interrupted'){
+      if(c.state==='suspended'||c.state==='interrupted'||(typeof document!=='undefined'&&document.hidden)){
         if(!suspended)bank.cancel(now);
         suspended=true;return;
       }

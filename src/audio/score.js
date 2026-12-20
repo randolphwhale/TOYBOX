@@ -1,4 +1,4 @@
-import { PPQ, STEP_TICKS, stepTick, noteTicks, stableIds, cleanArrangement, buildTimeline } from './arrangement.js';
+import { PPQ, STEP_TICKS, stepTick, noteTicks, stableIds, cleanArrangement, buildTimeline, scoreSizeProblem } from './arrangement.js';
 // Music Room scores store pitch in semitones from C4, time in sixteenths.
 // A pattern is two bars. Repeated letters in the order share all their notes.
 export const LENGTH = 32;
@@ -90,9 +90,11 @@ export function gainAt(points,step) {
   return last.value;
 }
 export function compileScore(raw) {
+  const problem=scoreSizeProblem(raw);
+  if(problem)throw Error(problem);
   const s=cleanScore(raw), solo=s.tracks.some(l=>l.solo);
   s.clipSteps=s.sig*8;
-  const patterns = new Map(s.order.map(k=>[k,Array.from({length:s.clipSteps},()=>[])]));
+  const patterns = new Map([...new Set(s.order)].map(k=>[k,Array.from({length:s.clipSteps},()=>[])]));
   s.tracks.forEach((l,i)=>{
     if (l.mute || (solo&&!l.solo)) return;
     const maps=new Map();

@@ -30,7 +30,7 @@ import { validateGame, KITS } from '../../game/GameProject.js';
 import { encodeCode, decodeCode, ShareError, CODE_VERSION, MAX_UNPACKED, crc32, splitParts, joinParts, findCode } from './codec.js';
 import { sanitize, cleanString, reportText } from './sanitize.js';
 import { gunzip, InflateError } from './deflate.js';
-import { bundleMusic, expandMusic } from './songBundles.js';
+import { bundleMusic, expandMusic, musicWarnings } from './songBundles.js';
 
 export { ShareError, CODE_VERSION, splitParts, joinParts, findCode, crc32 };
 export const MAX_LEVELS = 2000;          // levels in one game
@@ -133,6 +133,7 @@ function prepLevel(data, where = '') {
   let malformed = 0;
   for (const e of v.errors) { const m = /^Unknown part type "(.*)" skipped$/.exec(e); if (m) unknown[m[1]] = (unknown[m[1]] || 0) + 1; else if (/malformed part/.test(e)) malformed++; else warnings.push(where + e); }
   if (malformed) warnings.push(`${where}${malformed} damaged part${malformed === 1 ? '' : 's'} skipped`);
+  warnings.push(...musicWarnings(v.level,where));
   return { level: v.level, unknown, warnings };
 }
 export async function readShare(input, { native = true, maxOut = MAX_UNPACKED } = {}) {

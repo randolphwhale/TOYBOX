@@ -9,6 +9,31 @@ export const MAX_ONSETS = 128;
 export const stepTick = n => Math.round((n.step + (n.delay || 0)) * STEP_TICKS);
 export const noteTicks = n => Math.round(n.length * STEP_TICKS);
 
+// Project imports preserve the source data even if a future or damaged
+// score exceeds these limits. Reject that score before trimming, allocating
+// expanded clips, or replacing an editable draft.
+export function scoreSizeProblem(song){
+  if(!song||typeof song!=='object')return 'Missing song.';
+  const over=(a,limit)=>Array.isArray(a)&&a.length>limit;
+  if(over(song.order,MAX_CLIPS)||over(song.clips,MAX_CLIPS))return 'Up to 32 clips fit in an arrangement.';
+  if(over(song.markers,832))return 'Up to 832 cues fit in a song.';
+  if(over(song.tracks,MAX_LANES))return 'Up to 12 lanes fit in a song.';
+  if(Array.isArray(song.tracks)){
+    for(const [i,l] of song.tracks.entries()){
+      if(over(l?.notes,MAX_NOTES))return 'Lane '+(i+1)+' exceeds 4,096 notes.';
+      if(over(l?.gainMap,832))return 'Lane '+(i+1)+' exceeds 832 automation points.';
+    }
+  }
+  if(Array.isArray(song.clips)){
+    let steps=0;
+    for(const c of song.clips){
+      if(+c?.repeat>MAX_CLIPS)return 'A clip can repeat up to 32 times.';
+      steps+=(+c?.length||8*(song.sig===3?3:4))*(+c?.repeat||1);
+    }
+    if(steps>MAX_CLIPS*8*(song.sig===3?3:4))return 'The arrangement exceeds 64 bars.';
+  }
+  return '';
+}
 const int = (v, a, b, fallback) => Number.isFinite(v) ? Math.round(Math.min(b, Math.max(a, v))) : fallback;
 const safeKey = value => typeof value === 'string' && /^[\w.-]{1,48}$/.test(value);
 export function makeId(prefix, items) {
@@ -67,6 +92,8 @@ export function buildTimeline(song, patterns) {
     if (song.loop?.from === c.id) loopFrom = steps.length;
     const source = patterns.get(pattern);
     const rows = source.slice(c.start, c.start + c.length);
+    // Check before allocating a fresh note array for every transposition.
+    if(rows.some(row=>row.length>MAX_ONSETS))requirePlayable({peak:MAX_ONSETS+1});
     if (c.transpose) {
       for (let j = 0; j < rows.length; j++) {
         rows[j] = rows[j].map(n => song.tracks[n.i].voice === 'drum' ? n :
