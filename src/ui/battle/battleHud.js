@@ -106,6 +106,12 @@ const CSS = `
 .btl .btl-plate .nm i{flex-shrink:0}
 .btl .btl-plate .nm b{min-width:0}
 .btl-menu .btl-info{height:3.95em;overflow:auto;overflow-wrap:anywhere;color:#394869}
+.btl-menu .btl-grid.lessons {gap:5px}
+.btl-grid.lessons button.btl-mv{padding-block:3px;gap:1px;font-size:15px;min-height:37px}
+.btl-grid.lessons button.keep{grid-column:1/-1;min-height:24px;padding-block:3px;font-size:13px;color:#18356a;background:#d6e7ff}
+.btl-grid .btl-mon{width:100%}
+.btl-grid .btl-mon .col > div{gap:4px}
+.btl-grid .btl-mon .col > div small{flex-shrink:0}
 .btl-grid{overscroll-behavior:contain;scroll-padding:5px}
 .btl-menu button:focus{outline:2px solid #1240a3;outline-offset:1px}
 .btl-b:disabled{opacity:1;background:#e4e7ed;color:#58627c;box-shadow:none}
@@ -345,6 +351,9 @@ export function createBattleHud() {
   //  pick:    { kind:'pick', title, info, items:[{label, sub, value, disabled, info}], back }
   H.ask = (spec) => new Promise((res) => {
     if (H.pending) H.pending.res({ type: 'cancel' });
+    // Replacement, lessons and evolution can interrupt a busy turn too.
+    // Every decision needs the same pointer and keyboard access.
+    H.busy(false);
     H.pending = { res, spec };
     if (!H.ok) return; // headless: the service answers through H.pending (tests) or auto-picks
     if (spec.kind === 'main') mainPage(spec);
@@ -422,12 +431,29 @@ export function createBattleHud() {
     });
     page({title:'Befriend · '+spec.hearts.toFixed(1)+' / 3 · '+spec.destination, info:items[0]?.info||'Choose a tool.', grid:'list',items,back:()=>mainPage(spec,3)});
   }
-  function learnPage(spec) {
-    const mv = spec.move; const L = typeLook(mv.type);
-    const card = (m, n) => ({ cls: 'btl-mv', n, style: `--tc:${hex(typeLook(m.type).c)}`, html: `<span>${esc(m.name)}</span><span class="row"><b>${esc(typeLook(m.type).label)}</b> ${m.power ? 'Pow ' + m.power : '\u2014'} \u00b7 PP ${m.maxPp ?? m.pp}</span>`, info: `<b>${esc(m.name)}</b>: ${esc(m.desc || '')}`, on: () => answer({ forget: n - 1 }) });
-    const items = spec.moves.map((m, i) => card(m, i + 1));
-    items.push({ label: `Don't learn ${mv.name}`, sub: 'Keep the four it knows', n: 5, on: () => answer({ forget: -1 }) });
-    page({ title: `${spec.pet} wants to learn ${mv.name}`, info: `<span style="color:${hex(L.dark)}"><b>${esc(mv.name)}</b> (${esc(L.label)}${mv.power ? ', Pow ' + mv.power : ''}): ${esc(mv.desc || '')}</span><br>Pick a move to forget.`, grid: 'g2', items, back: () => answer({ forget: -1 }), hints: [['confirm', 'Forget this one'], ['back', 'Keep all']] });
+  function learnPage(spec,start=0) {
+    const mv=spec.move;
+    const brief=m=>[typeLook(m.type).label,m.power?'Pow '+m.power:'Support',
+      'PP '+(m.maxPp!=null?m.pp+'/'+m.maxPp:m.pp),
+      ...(m.acc? [m.acc+'% accurate']:[])].map(esc).join(' · ');
+    const incoming='<b>'+esc(mv.name)+'</b> · '+brief(mv)+'<br>'+esc(mv.desc || 'Choose a move to replace.');
+    const compare=(m,i)=>{
+      const old='<b>'+esc(m.name)+'</b> · '+brief(m)+'<br>'+esc(m.desc||'');
+      const back=()=>learnPage(spec,i);
+      page({title:'Replace '+m.name+' with '+mv.name+'?',info:incoming,grid:'g2',items:[
+        {label:'Keep '+m.name,sub:'Return to the four moves',info:old,on:back},
+        {label:'Learn '+mv.name,sub:'Replace '+m.name,info:incoming,on:()=>answer({forget:i})}
+      ],back});
+    };
+    const items=spec.moves.map((m,i)=>({
+      cls:'btl-mv',n:i+1,style:'--tc:'+hex(typeLook(m.type).c),
+      html:'<span>'+esc(m.name)+'</span><span class="row">'+brief(m)+'</span>',
+      title:m.desc||'',on:()=>compare(m,i)
+    }));
+    const keep=()=>answer({forget:-1});
+    items.push({label:'Keep these four moves',cls:'keep',n:5,on:keep});
+    page({title:spec.pet+' wants to learn '+mv.name,info:incoming,grid:'g2 lessons',items,start,
+      back:keep,hints:[['confirm','Compare'],['back','Keep all']]});
   }
   return H;
 }

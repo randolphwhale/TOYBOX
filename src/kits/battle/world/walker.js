@@ -130,5 +130,23 @@ export function makeTrail(ctx) {
     started=m.visible=true;
     return moving;
   }
-  return {reset,follow};
+  // Measure the player's own strides in the previous support's frame,
+  // independently of the companion model, camera or visibility. Carry on
+  // a ferry, falling and teleporting must never count as walked metres.
+  const step=point();
+  let lastPet=null, stride=0,ready=false;
+  function walked(rec,p,move,dt) {
+    if(lastPet!==rec){lastPet=rec;stride=0;ready=false}
+    if(!rec || !p?.grounded || !move || Math.hypot(move.x,move.z)<.08){
+      ready=false;return 0;
+    }
+    if(ready && locate(step)){
+      const distance=pos.distanceTo(p.pos);
+      if(distance<Math.min(1.2,.1+26*dt))stride+=distance;
+    }
+    record(step,p.pos,p.gravityFrame?.q||identity,p.body?.groundCollider||p.groundCollider);
+    ready=true;
+    const metres=Math.floor(stride);stride-=metres;return metres;
+  }
+  return {reset,follow,walked};
 }
