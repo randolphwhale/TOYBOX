@@ -180,7 +180,7 @@ export class Gravity{
   const place=e=>{
    // Spawn assigns a launch velocity after construction. A flying or
    // popping reward still follows its own simulated trajectory.
-   if(!e.isCollectible||e.vel||e.pop||!(e.part?.type==='heart'||e.def?.weaponId))return;
+   if(!e.isCollectible||e.vel||e.pop||!(e.part?.type==='heart'||e.def?.weaponId||e.def?.spellId))return;
    e._gravityPickup=true;
    this.placePickup(e);
    if(e._pickupPose){w._place(e);w.ctx.world._refreshOwner(e)}
