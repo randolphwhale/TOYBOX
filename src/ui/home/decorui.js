@@ -89,7 +89,7 @@ export function createDecorUi(D,H){
     ['view','Turn camera','Quarter turn',()=>{D.turnView();closeDrawer();}],
     ['link','Link floor pieces',D.marked.size+' linked',()=>{D.mark();closeDrawer();},!D.hand],
     ['group','Lift with contents',D.groupMove?'Together':'Separately',()=>{D.groupMove=!D.groupMove;}],
-    ['colour','Change finish','Next colour',()=>{D.recolour();closeDrawer();},!!D.hand?.f],
+    ['colour','Change finish',D.colourName(D.hand)||'Next colour',()=>{D.recolour();closeDrawer();},!!D.hand?.f],
     ['slot','Shelf position',typeof D.slot==='number'?'Slot '+(D.slot+1):title(D.slot),dir=>{D.slot=wrap(['auto',0,1,2,'free'],D.slot,dir);}],
     ['wall','Paper this face',title(D.finishSide),dir=>{D.finishSide=wrap(['all','back','right','front','left'],D.finishSide,dir);},D.zone.kind==='room'],
     ['clearW','Restore wall finish',title(D.finishSide),()=>D.clearFinish('wall'),D.zone.kind==='room'],
@@ -152,7 +152,7 @@ export function createDecorUi(D,H){
       return handled;
     }
     if(!drawer){
-      if((k.browse&&!k.any)||(k.confirm&&!roomOk())){
+      if((k.browse&&!k.any)||(k.confirm&&!roomOk())||(!browseKeys.length&&(k.pagePrev||k.pageNext))){
         tab(D.tab);return handled;
       }
       if(k.back&&D.hand){
@@ -214,16 +214,16 @@ export function createDecorUi(D,H){
   function toolsBar(){
     const h=D.hand,f=h?.f||(!h&&D.hover&&furn(D.hover[0])),wall=h?.f?.layer==='wall';
     const detail=h?.fin?('Apply to '+(h.fin.kind==='wall'?D.finishSide+' walls':'the floor')):h?.f?
-      (wall?'Centre at '+ +D.wallHeight.toFixed(2)+' m':D.yaw+'°')+' · '+(h.records?.length>1?h.records.length+' linked':layerName[h.f.layer]||h.f.layer)
+      (wall?'Centre at '+ +D.wallHeight.toFixed(2)+' m':D.yaw+'°')+' · '+D.colourName(h)+' · '+(h.records?.length>1?h.records.length+' linked':layerName[h.f.layer]||h.f.layer)
       :f?layerName[f.layer]||f.layer:D.marked.size?D.marked.size+' linked':'Choose a piece or point to the floor';
-    const verb=h?(h.fin?'Apply':h.src==='buy'?'Try for ✦ '+D.price(h.f):'Place'):D.hover?'Lift':'Choose';
+    const verb=D.finishLocked(h)?'Locked':h?(h.fin?'Apply':h.src==='buy'?'Try for ✦ '+D.price(h.f):'Place'):D.hover?'Lift':'Choose';
     const mode=h?.src==='world'?'Move':h?'In hand':D.hover?'Here':'Room';
     const hint=h?.src==='world'?'Cancel move':h?'Put down':'Done';
     return `<div class="sub"><strong>${mode} · ${esc(h?.fin?.name||f?.label||'Ready')}</strong><span>${esc(detail)}</span>
         <span class="right msg" aria-live="polite">${esc(D.msg||D.why||'')}</span></div>
       <div class="ft">
         ${button('browse',(browseKeys.length?actionKbd('decorate')+' ':'')+'Browse','main')}
-        ${button('lift',menuKbd('confirm')+' '+verb,'warm')}
+        ${button('lift',menuKbd('confirm')+' '+verb,'warm',!D.finishLocked(h))}
         ${button('left',menuKbd('tabPrev')+(wall?' Lower':' ↶'),' ',!!h?.f)}
         ${button('turn',menuKbd('tabNext')+(wall?' Raise':' ↷'),' ',!!h?.f)}
         ${button(h&&h.src!=='world'?'empty':'store',menuKbd('alt2')+' '+(h&&h.src!=='world'?'Clear':'Store'),'',!!roomOk())}

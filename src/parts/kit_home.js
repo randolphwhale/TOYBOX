@@ -30,6 +30,16 @@ import * as THREE from 'three';
 import { defineWeapon } from '../systems/api.js';
 import { box, sensorCyl, cyl } from '../collision/shapes.js';
 import { registerTrigger } from '../logic/vocab.js';
+import { registerAction } from '../logic/actions.js';
+registerAction('awardHomeFinish',(X,a)=>{
+  const D=X.ctx.kits?.home?.decor;
+  const set=String(a.value??'village');
+  if(!D)X.log?.('Add a Home piece to enable furniture rewards','warn');
+  else if(set!=='all'&&!Object.hasOwn(COLLECTIONS,set))X.log?.('Unknown furniture collection','warn');
+  else D.awardFinish(set);
+},{fam:'Home',label:'award the fair finish for VALUE',slots:[
+  {key:'value',type:'select',default:'village',options:[...Object.entries(COLLECTIONS).map(([k,[v]])=>[k,v]),['all','All collections']]}
+]});
 for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested:'harvest a crop', placedFurniture:'place furniture', donated:'donate to the museum', newDay:'a new day begins', slept:'sleep until morning' })) {
   registerTrigger(key, {fam:'Home', label, slots:[]}, {repeat:true});
 }
@@ -277,6 +287,8 @@ const ROOM = {
     ...roomFaces(HOME_WALL_OPTS),
     floor: S('Flooring', HOME_FLOOR_OPTS, 'floor_oak', 'Starting floor'),
     furniture: S('Furniture',opts('plot=Follow the plot;owned=Owned pieces;free=Every piece, free'),'plot','Follow the first plot when present, use storage and shopping, or decorate for free.'),
+    sets:T('Catalogue sets','plot','Follow the plot, use all, or list sets such as village, luxury. Base pieces are always included.'),
+    maxItems:N('Max pieces',0,0,200,1,'Zero follows the plot limit, or 80 without a plot. Existing furniture stays in place.'),
     decorate: BO('Decorate inside', true, 'Players can decorate this room'),
     adopt: BO('Adopt furniture inside', true, 'Furniture inside becomes the movable starting layout'),
   },
@@ -439,7 +451,9 @@ const FURN_DEFS = FURNITURE.map((f) => ({
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {
     solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
-    variant: S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'),
+    variant:f.builder==='collection'?
+      S('Colours',opts('0=Classic;1=Alt colour;2=Bright;3=Fair'),0,'Makers can place a Fair piece directly. Award the finish in Rules to unlock it on other pieces.'):
+      S('Colours',opts('0=Classic;1=Alt colour;2=Bright'),0,'Three colourways per piece'),
     ...(f.verb==='music'?{
       song:T('Song','','Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.'),
       speaker:S('Playback',['level','local'],'level','Level replaces the background tune. Local keeps the level music running and fades with distance and walls.'),

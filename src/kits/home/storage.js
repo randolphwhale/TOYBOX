@@ -23,11 +23,11 @@ export function recordFromEntity(home,f,e,z){
   if(Object.keys(details).length)meta.props=details;
   if(e.scale.x!==1||e.scale.y!==1||e.scale.z!==1)meta.scale=e.scale.toArray();
   const r=makeRecord(f,l.x,e.pos.y-z.ent.pos.y,l.z,((e.yaw||0)-z.yaw)*180/Math.PI,
-    {meta,variant:Math.max(0,Math.min(2,p.variant|0)),song:typeof p.song==='string'?p.song:''});
+    {meta,variant:Math.max(0,Math.min(f.builder==='collection'?3:2,p.variant|0)),song:typeof p.song==='string'?p.song:''});
   prepareRecord(home,r);
   return r;
 }
-export const recordHand=r=>({f:furn(r[0]),id:'f:'+r[0],variant:r[6]|0,song:r[7]||'',meta:r[8]});
+export const recordHand=r=>({f:furn(r[0]),id:'f:'+r[0],variant:r[6]|0,original:r[6]|0,song:r[7]||'',meta:r[8]});
 const privateShelf=z=>z.privateStorage||z.ent.part.props?.furniture==='free';
 export function makeStorage(H,D){
   const home=H.home;

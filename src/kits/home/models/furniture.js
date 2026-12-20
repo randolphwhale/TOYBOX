@@ -466,7 +466,13 @@ export const NOUN_LOOK = {
 export function buildFurniture(k, f, variant = 0, o = {}) {
   const S = styleFor(f.style || f.set, variant);
   const C = ctxFor(k, S, f.size);
-  if(f.builder==='collection')S.acc=variant?S.fab:f.accent;
+  if(f.builder==='collection'){
+    S.acc=variant?S.fab:f.accent;
+    if(variant===3){
+      S.wood=0x366865;S.wood2=0x233644;S.fab=0xffbc49;S.fab2=0xfff3be;S.acc=0xdd4673;
+      S.metal=0xf3cc76;S.glow=0xffd084;
+    }
+  }
   const fn = f.builder==='collection'?()=>collection(C,f):(f.signature ? SIG[f.builder] : null) || NOUN_LOOK[lookFor(f)] || (f.set === 'base' ? BASE[f.builder] : SLOT[f.builder]) || BASE[f.builder] || SLOT.side;
   try { fn(C); } catch (e) { console.error('[home] furniture ' + f.id, e); }
   if (o.merge !== false) mergeByMaterial(C.g);
