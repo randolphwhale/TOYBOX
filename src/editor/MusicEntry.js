@@ -190,14 +190,14 @@ export function zoneControls(ed,parts,entries,makeRow){
     }},h('summary',{style:{cursor:'pointer',padding:'8px 0',fontWeight:800}},title),keys.map(field));
     section.append(panel);
   }
-  const bar=()=>ed.editSelected(()=>({props:{musicSync:'bar',musicFadeUnit:'beats',
-    musicFade:clockImpact(level,ed.registry).sig,musicExit:clockImpact(level,ed.registry).sig}}),'Fade over a bar');
+  const oneBar=()=>({musicSync:'bar',musicFadeUnit:'bars',musicFade:1,musicExit:1});
+  const bar=()=>ed.editSelected(()=>({props:oneBar()}),'Fade over a bar');
   const selectSong=id=>chooseLocal(ed,id,shelf,({track,update})=>{
-    const sig=clockImpact(level,ed.registry).sig;
     const changes=parts.map(p=>{
       const o=p.props||{};
-      const fresh=track&&!musicZone(o)&&o.musicSync===undefined&&o.musicFade===undefined&&o.musicExit===undefined;
-      const defaults=fresh?{musicSync:'bar',musicFadeUnit:'beats',musicFade:sig,musicExit:sig}:{};
+      const fresh=track&&!musicZone(o)&&o.musicSync===undefined&&o.musicFadeUnit===undefined&&
+        o.musicFade===undefined&&o.musicExit===undefined;
+      const defaults=fresh?oneBar():{};
       return {id:p.id,patch:{props:{...o,...defaults,musicCue:track}}};
     });
     const before=parts.map(p=>({id:p.id,patch:{props:p.props||{}}}));

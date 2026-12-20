@@ -209,11 +209,11 @@ export function attachWorld(ctx) {
       });
       if(!voice)continue;
       if(voice.level==null||Math.abs(voice.level-gain)>.001||Math.abs(voice.pan-pan)>.005){
-        voice.end.place(gain,pan,voice.level==null?fadeDuration(props,true,clock.bpm):.1);
+        voice.end.place(gain,pan,voice.level==null?fadeDuration(props,true,clock.bpm,clock.sig):.1);
         voice.level=gain;voice.pan=pan;
       }
     }
-    speakers.keep(current,z=>fadeDuration(z.part.props,false,clock.bpm));
+    speakers.keep(current,z=>fadeDuration(z.part.props,false,clock.bpm,clock.sig));
   }
   music.addZone=z=>{zones.add(z);return ()=>{zones.delete(z);volumes.remove(z)}};
   let overrideToken=null,sceneRequest=null;
@@ -262,7 +262,7 @@ export function attachWorld(ctx) {
     const switched=wanted!==requested||owner!==nextOwner||(nextOwner==='zone'&&winner!==inside);
     if(switched){
       const leaving=inside!==winner&&prev&&!next;
-      const duration=fade==null?(leaving?fadeDuration(prev,false,clock.bpm):fadeDuration(next,true,clock.bpm)):
+      const duration=fade==null?(leaving?fadeDuration(prev,false,clock.bpm,clock.sig):fadeDuration(next,true,clock.bpm,clock.sig)):
         Math.max(0,Math.min(12,+fade||0));
       transitionFade=duration;
       memory.set(requested,Math.max(0,Math.floor((clock.beats-entryBeat)*4+offset)));
