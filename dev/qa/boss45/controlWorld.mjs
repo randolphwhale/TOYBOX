@@ -22,6 +22,7 @@ export async function run(id,shape,name,fn,opts={}){
   const spawned={};
   w.ctx.events.on('playerHurt',()=>row.hits.push(frame));
   w.ctx.events.on('entitySpawned',x=>{(spawned[x.part.type]??=[]).push(frame)});
+  opts.before?.(w);
   step(opts.warmup??29);
   assert(e.gravityFrame?.orbit&&p.gravityFrame?.orbit&&p.grounded,'invalid fixture');
   const foreign=id=>local(()=>w.ctx.spawn(id,{pos:e.pos.clone().add(e.pos.clone().set(0,1,4)).toArray()}));
