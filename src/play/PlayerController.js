@@ -62,7 +62,7 @@ import { crushPlayer } from '../systems/hazards.js';
 import { T0, FEEL_PRESETS, applyCustomFeel, derive } from './player/tuning.js';
 import { AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
-import { planOver, advanceOver } from './player/climbOver.js';
+import { planOver, advanceOver, followRim } from './player/climbOver.js';
 import { ClimbMixin } from './player/climb.js';
 import { SwimMixin } from './player/swim.js';
 import { SuitMixin } from './player/suits.js';
@@ -1402,7 +1402,6 @@ export class PlayerController {
         L.col=null; L.path=null; L.cd=t.ledgeCd; this.wallT=1;
         this.vel.set(0,0,0); this.setState('fall'); return true;
       }
-      if (c.angVel) this.yaw+=c.angVel*dt;
       if (T.f>=1-1e-6) {
         L.col=null; L.path=null;
         this.grounded=this.body.grounded=true;
@@ -1417,12 +1416,8 @@ export class PlayerController {
       return true;
     }
     this.vel.set(0,0,0);
-    // ride a moving ledge
-    if (c.vel && (c.vel.x || c.vel.y || c.vel.z)) { this.pos.addScaledVector(c.vel, dt); L.to.addScaledVector(c.vel, dt); L.from.addScaledVector(c.vel, dt); L.y += c.vel.y * dt; }
-    if (c.angVel) { // rotating ledge: swing around its pivot
-      const a = c.angVel * dt, cs = Math.cos(a), sn = Math.sin(a), px = c.pivot.x, pz = c.pivot.z;
-      for (const v of [this.pos, L.to, L.from]) { const rx = v.x - px, rz = v.z - pz; v.x = px + rx * cs + rz * sn; v.z = pz - rx * sn + rz * cs; }
-      const nx0 = L.n.x; L.n.x = nx0 * cs + L.n.z * sn; L.n.z = -nx0 * sn + L.n.z * cs;
+    if(!followRim(this,dt)){
+      L.col=null;L.pending=null;L.cd=t.ledgeCd;this.setState('fall');return true;
     }
     const nx = L.n.x, nz = L.n.z, toward = w.mag > 0.25 ? -(w.x * nx + w.z * nz) : 0;
     L.towardT = toward > 0.5 ? L.towardT + dt : 0; L.awayT = toward < -0.5 ? (L.awayT || 0) + dt : 0;
