@@ -32,6 +32,7 @@ import { clamp, wrap, lerp, smoothDamp, smoothDampAngle, approachRate, easeOutCu
 import { resolveCameraSettings, saveCameraSettings, ZOOM_PRESETS, levelCamera } from './options.js';
 import { Follow, classify, climbKindOf } from './follow.js';
 import { AutoAlign, manualGate, MANUAL_HOLD } from './autoAlign.js';
+import { updateSignView } from './signView.js';
 import { CameraCollision, MIN_CLIP, LIFT_MAX, CAST_R } from './collision.js';
 import { ModeBlend, resolveMode } from './modes.js';
 import { Volumes } from './volumes.js';
@@ -145,6 +146,10 @@ export class CameraRig {
     if (a >= cur) { this.shakeAmp = a; this.shakeT = this.shakeDur = d; }
   }
   snapBehind() {
+    this.readView = null;
+    // First-person hand-back and teleports must not open an old panel again.
+    const panel = this.ctx._npcHub?.panel;
+    this._readPanel = panel?.owner?.isSign ? panel : null;
     const p = this.ctx.player; if (!p || !this.camera) return;
     const first = !this.initialized;
     const fy = Number.isFinite(p.mounted?.yaw) ? p.mounted.yaw : p.yaw;
@@ -236,6 +241,8 @@ export class CameraRig {
   resetStats() {
     this.stats.rays = this.stats.ms = 0;
     this.stats.active = false;
+    // First-person and cutscene frames skip the normal composition pass.
+    if (this.readView && (this.ctx.cutscene || this.ctx.firstPerson?.active)) this.readView = null;
   }
   update(dt, input) {
     this.resetStats();
@@ -302,6 +309,9 @@ export class CameraRig {
     // 3. follow: focus point
     if (this.follow.update(dt, p, this, M) === 'snap') { this.snapBehind(); this._stat(t0); return; }
 
+    updateSignView(this, dt, p, V, L, zs || input?.zoom);
+    const holdHeading = talking || !!this.readView;
+
     // 4. yaw automation: one rate channel (camera.md principle 2)
     const yawPrev = this.yaw;
     let target = 0;
@@ -312,7 +322,7 @@ export class CameraRig {
     // volumes, boss framing and vehicles retain their normal controls.
     const detour = this.ctx.viewProfile?.detourPitch?.();
     const steady = detour!=null && !owned && !M.chase && !this.bossT;
-    if (talking) {
+    if (holdHeading) {
       this.whiskerPitch = smoothDamp(this.whiskerPitch, 0, this._wp, 0.4, dt);
       this.crampYaw = this._crampT = 0;
     } else if (steady && !this.recentreTw) {
@@ -348,7 +358,7 @@ export class CameraRig {
     }
     if (this.recentreTw) this._liftDetour=false;
     this._steady = steady;
-    if (L.active || owned || talking) { this.autoRate = 0; this._ar.v = 0; }
+    if (L.active || owned || holdHeading) { this.autoRate = 0; this._ar.v = 0; }
     else {
       const r = smoothDamp(this.autoRate, target, this._ar, M.chase ? 0.12 : 0.2, dt);
       this.autoRate = M.chase ? r : approachRate(this.autoRate, r, 6, dt);
@@ -373,7 +383,7 @@ export class CameraRig {
     }
     // chase / climb modes pull pitch to the mode's rest pitch when the player is not steering it
     if (M.chase && M.pitch != null && !V.pitchOwn && manualGate(this.manualPitchT) > 0) this.pitch = smoothDamp(this.pitch, M.pitch, this._pc, 0.25, dt);
-    else if (!V.pitchOwn && !M.chase && !steady && !talking && !this._blob(p)) this.align.restPitch(this, p, M.pitch, dt);
+    else if (!V.pitchOwn && !M.chase && !steady && !holdHeading && !this._blob(p)) this.align.restPitch(this, p, M.pitch, dt);
     this.pitch = clamp(this.pitch, this._pitchMin(p), Math.max(this.level.pitchMax, V.pitchOwn ? 80 * DEG : (this.pitch - dt * 1.4)));
     this._applyLimits(dt, V);
     this.yawRateMeasured = dt > 0 ? wrap(this.yaw - yawPrev) / dt : 0;
@@ -451,7 +461,7 @@ export class CameraRig {
     let pmaxO = Math.max(pmax, OCC_PITCH_MAX);
     const LB = this._lb2; // F5 maker limits (eased bounds, see _applyLimits): the squeeze / assists stay inside them too
     if (LB && LB.pMax != null) pmaxO = Math.min(pmaxO, Math.max(LB.pMax, pmin));
-    const pitch0 = clamp(this.pitch + assist * (1 - nonFollow) + this.bossPitch, pmin, pmax);
+    let pitch0 = clamp(this.pitch + assist * (1 - nonFollow) + this.bossPitch, pmin, pmax);
     // distance: mode / zoom, pitch gearing, authored zoom
     let dist = M.dist * lerp(gearAt(pitch0, GEAR_D), 1, nonFollow);
     // Leave the return lane in shot at steep angles. Keep dolly controls
@@ -475,10 +485,13 @@ export class CameraRig {
     // kart look-back
     const lb = M.kartK > 0.5 && (this._lb = !!(this.ctx.input?.lookBack?.held || this.ctx.input?.lookBack === true));
     this.lookBackK = clamp(this.lookBackK + (lb ? dt / 0.12 : -dt / 0.12), 0, 1);
-    const yawV = this.yaw + Math.PI * easeOutCubic(this.lookBackK);
+    const read = this.readView;
+    if (read) pitch0 = clamp(pitch0 + read.tilt * read.k, pmin, pmax);
+    const yawV = this.yaw + Math.PI * easeOutCubic(this.lookBackK) + (read ? read.turn * read.k : 0);
     // focus + shoulder offset (kept out of walls; swaps side when the right is blocked for 0.3 s)
     const f = this.follow.focus;
     _fc.copy(f);
+    if (read) _fc.addScaledVector(read.shift, read.k);
     if (this.align.peekFwd > 0 && dt > 0) { _fc.x += Math.sin(this.yaw) * this.align.peekFwd * 0.6; _fc.z += Math.cos(this.yaw) * this.align.peekFwd * 0.6; }
     const side = M.side * this.sideSign;
     if (Math.abs(side) > 0.001) {
@@ -756,7 +769,8 @@ export class CameraRig {
     }
     // apply
     cam.position.copy(_pos); if (roll > 1e-3) cam.up.copy(this._rollUp); else cam.up.set(0, 1, 0);
-    if (Math.abs(cam.fov - this.fovEff) > 0.01) { cam.fov = this.fovEff; cam.updateProjectionMatrix?.(); }
+    const lens = read ? lerp(this.fovEff, Math.min(this.fovEff, read.fov), read.k) : this.fovEff;
+    if (Math.abs(cam.fov - lens) > 0.01) { cam.fov = lens; cam.updateProjectionMatrix?.(); }
     cam.lookAt(_look);
     // framing guard: the hero's chest stays inside the safe rect (NDC |x| <= 0.6, y in [-0.6, 0.7]); a fixed hint with
     // guard: false (home decorate view, fixed dungeon rooms) frames its zone instead, so the guard stands down to the screen
@@ -1155,4 +1169,3 @@ export function attachCameraHints(camera, ctx) {
   camera.topHint = () => vol.pickTop();
   return camera;
 }
-
