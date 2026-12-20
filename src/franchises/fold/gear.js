@@ -108,7 +108,10 @@ export const paperFan = W({ id: 'fold_paper_fan', label: 'Paper Fan', kind: 'mel
 
 export const tapeLauncher = W({ id: 'fold_tape_launcher', label: 'Tape Launcher', kind: 'ranged', tier: 1, tags: ['tape', 'snare', 'launcher'], color: 0xe8dcb0,
   description: 'Shoots spinning rolls of tape that TAPE UP foes for a few seconds', projectile: 'fold_tape_shot', fireRate: 1.6, ammo: 20,
-  buildMesh: (kit) => { const g = kit.group(); const b = kit.cyl(0.12, 0.14, 0.6, C.blue, 10); b.rotation.x = Math.PI / 2; b.position.set(0, 0.2, 0.2); g.add(b); const roll = kit.torus(0.16, 0.06, 0xe8dcb0); roll.position.set(0, 0.28, -0.1); g.add(roll); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const b = kit.cyl(0.12, 0.14, 0.6, C.blue, 10); b.rotation.x = Math.PI / 2; b.position.set(0, 0.2, 0.2); g.add(b); const roll = kit.torus(0.16, 0.06, 0xe8dcb0); roll.rotation.y=Math.PI/2;roll.position.set(0,.122,-.043);
+    const grip=sheet(kit,.123,.24,.17,C.ink),track=sheet(kit,.164,.109,.5,C.steel);
+    grip.position.set(0,-.08,.012);track.position.set(0,.095,.104);
+    g.add(roll,grip,track); return g; } });
 
 export const stampHammer = W({ id: 'fold_stamp_hammer', label: 'Stamp Hammer', kind: 'melee', tier: 2, tags: ['hammer', 'heavy', 'stamp', 'slam'], color: C.red,
   description: 'A giant rubber stamp on a handle. Heavy blows; KEEP HOLDING attack to unleash a STAMP slam that shakes the ground and flattens foes',
@@ -138,19 +141,23 @@ export const shurikenToss = W({ id: 'fold_shuriken_toss', label: 'Shuriken Toss'
 
 export const rubberBand = W({ id: 'fold_rubber_band', label: 'Rubber-Band Sling', kind: 'ranged', tier: 1, tags: ['slingshot', 'charge', 'band'], color: C.orange,
   description: 'Stretch-and-snap rubber bands: tap to ping, HOLD to charge a piercing mega-band', projectile: 'fold_band_shot', fireRate: 3, charge: { time: 0.8, projectile: 'fold_band_big', damageMul: 2 },
-  buildMesh: (kit) => { const g = kit.group(); g.add(kit.cyl(0.04, 0.04, 0.4, C.wood, 6)); for (const sx of [-1, 1]) { const f = kit.cyl(0.035, 0.035, 0.35, C.wood, 6); f.position.set(sx * 0.1, 0.38, 0); f.rotation.z = -sx * 0.35; g.add(f); } const band = kit.box(0.3, 0.03, 0.03, C.orange); band.position.y = 0.66; g.add(band); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); g.add(kit.cyl(0.04, 0.04, 0.4, C.wood, 6)); for (const sx of [-1, 1]) { const f = kit.cyl(0.035, 0.035, 0.35, C.wood, 6); f.position.set(sx * 0.021, 0.38, 0); f.rotation.z = -sx * 0.35; g.add(f); } const band = kit.box(0.3, 0.03, 0.03, C.orange); band.position.y = 0.66; g.add(band); return g; } });
 
 export const glueGun = W({ id: 'fold_glue_gun', label: 'Glue Gun', kind: 'ranged', tier: 2, tags: ['glue', 'snare', 'sticky'], color: C.glue,
   description: 'Hot-glue blobs that stick foes fast in place', projectile: 'fold_glue_shot', fireRate: 2.2, ammo: 24,
-  buildMesh: (kit) => { const g = kit.group(); const b = sheet(kit, 0.18, 0.22, 0.5, C.blue); b.position.set(0, 0.15, 0.1); g.add(b); const n = kit.cone(0.05, 0.2, C.steel, 6); n.rotation.x = Math.PI / 2; n.position.set(0, 0.26, 0.45); g.add(n); const st = kit.cyl(0.05, 0.05, 0.4, C.glue, 6); st.rotation.x = Math.PI / 2; st.position.set(0, 0.26, -0.3); g.add(st); g.add(sheet(kit, 0.12, 0.3, 0.14, C.blue)); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const b = sheet(kit, 0.18, 0.22, 0.5, C.blue); b.position.set(0, 0.15, 0.1); g.add(b); const n = kit.cone(0.05, 0.2, C.steel, 6); n.rotation.x = Math.PI / 2; n.position.set(0, 0.26, 0.33); g.add(n); const st = kit.cyl(0.05, 0.05, 0.4, C.glue, 6); st.rotation.x = Math.PI / 2; st.position.set(0, 0.26, -0.3); g.add(st); g.add(sheet(kit, 0.12, 0.3, 0.14, C.blue)); return g; } });
 
 export const crayonBlaster = W({ id: 'fold_crayon_blaster', label: 'Crayon Blaster', kind: 'ranged', tier: 2, tags: ['blaster', 'auto', 'rapid', 'crayon'], color: C.purple,
   description: 'Rapid-fire wax crayon pellets in every colour (hold to spray)', projectile: 'fold_crayon', fireRate: 8, auto: true, spread: 4,
-  buildMesh: (kit) => { const g = kit.group(); const cols = [C.red, C.blue, C.green, C.yellow]; for (let i = 0; i < 4; i++) { const c = kit.cyl(0.05, 0.05, 0.6, cols[i], 6); c.rotation.x = Math.PI / 2; c.position.set((i % 2 - 0.5) * 0.12, 0.15 + (i > 1 ? 0.12 : 0), 0.25); g.add(c); } g.add(sheet(kit, 0.12, 0.25, 0.14, C.ink)); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); const cols = [C.red, C.blue, C.green, C.yellow]; for (let i = 0; i < 4; i++) { const c = kit.cyl(0.05, 0.05, 0.6, cols[i], 6); c.rotation.x = Math.PI / 2; c.position.set((i % 2 - 0.5) * 0.12, 0.15 + (i > 1 ? 0.12 : 0), 0.25); g.add(c); } const receiver=sheet(kit,.276,.25,.263,C.ink);
+    receiver.position.set(0,.085,.136);g.add(receiver);
+    const band=sheet(kit,.285,.26,.041,C.steel);
+    band.position.set(0,.08,.203);g.add(band);
+    const grip=sheet(kit,.12,.245,.14,C.ink);grip.position.y=-.08;g.add(grip); return g; } });
 
 export const mister = W({ id: 'fold_mister', label: 'Misting Bottle', kind: 'ranged', tier: 0, tags: ['water', 'spray', 'douse', 'extinguish'], color: 0x9fd8ff,
   description: 'A plant-mister: sprays water that douses fires and makes paper foes SOGGY and slow (and Lantern Yokai fizzle out)', projectile: 'fold_mist', fireRate: 4, auto: true,
-  buildMesh: (kit) => { const g = kit.group(); g.add(kit.cyl(0.14, 0.16, 0.45, kit.mat(0x9fd8ff, { transparent: true, opacity: 0.7 }), 10)); const h = kit.box(0.12, 0.14, 0.3, C.green); h.position.set(0, 0.45, 0.05); g.add(h); const n = kit.cyl(0.03, 0.03, 0.12, C.green, 6); n.rotation.x = Math.PI / 2; n.position.set(0, 0.52, 0.22); g.add(n); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); g.add(kit.cyl(0.14, 0.16, 0.45, kit.mat(0x9fd8ff, { transparent: true, opacity: 0.7 }), 10)); const h = kit.box(0.12, 0.14, 0.3, C.green); h.position.set(0, 0.45, 0.05); g.add(h); const n = kit.cyl(0.03, 0.03, 0.12, C.green, 6); n.rotation.x = Math.PI / 2; n.position.set(0, 0.52, 0.18); g.add(n); return g; } });
 
 export const candleWand = W({ id: 'fold_candle_wand', label: 'Candle Wand', kind: 'ranged', tier: 2, tags: ['fire', 'wand', 'magic', 'burn'], color: C.flame,
   description: 'A birthday candle that flings fireballs. Paper foes burn... and so does everything else here. Careful!', projectile: 'fold_candle_bolt', fireRate: 1.6,
@@ -162,6 +169,6 @@ export const paperGlider = W({ id: 'fold_paper_glider', label: 'Origami Glider W
 
 export const wagasaShield = W({ id: 'fold_wagasa_shield', label: 'Wagasa Shield', kind: 'tool', tier: 1, tags: ['shield', 'umbrella', 'block', 'parry'], color: C.red, block: { arcDeg: 140, parry: 0.25 },
   description: 'An oiled-paper umbrella: hold to block (a quick block parries projectiles back)',
-  buildMesh: (kit) => { const g = kit.group(); g.add(kit.cyl(0.025, 0.025, 1.0, C.wood, 5)); const canopy = kit.cone(0.6, 0.35, M(kit, 'dots'), 12); canopy.position.y = 0.85; g.add(canopy); const tip = kit.sphere(0.04, C.ink); tip.position.y = 1.2; g.add(tip); return g; } });
+  buildMesh: (kit) => { const g = kit.group(); g.add(kit.cyl(0.025, 0.025, 1.0, C.wood, 5)); const canopy = kit.cone(0.6, 0.35, M(kit, 'dots'), 12); canopy.position.y = 0.85; g.add(canopy); const tip = kit.sphere(0.04, C.ink); tip.position.y = 1.173; g.add(tip); return g; } });
 
 export const WEAPONS = [brushSword, paperFan, tapeLauncher, stampHammer, scissorBlades, pencilSpear, shurikenToss, rubberBand, glueGun, crayonBlaster, mister, candleWand, paperGlider, wagasaShield];

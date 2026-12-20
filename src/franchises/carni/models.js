@@ -53,7 +53,7 @@ export function windKey(kit, s = 1, c = 'brass') {
   const F = K(kit); const g = kit.group(); g.name = 'key';
   const sh = cylC(kit, 0.06 * s, 0.06 * s, 0.5 * s, F.m(c), 8); sh.rotation.x = Math.PI / 2; sh.position.z = 0.25 * s; g.add(sh);
   const hub = ball(kit, 0.1 * s, F.m(c), undefined, 10); hub.position.z = 0.52 * s; g.add(hub);
-  for (const sx of [-1, 1]) { const loop = torusC(kit, 0.17 * s, 0.05 * s, F.m(c), undefined, 14); loop.rotation.y = Math.PI / 2; loop.position.set(sx * 0.22 * s, 0, 0.55 * s); loop.scale.set(1, 1, 0.8); g.add(loop); }
+  for (const sx of [-1, 1]) { const loop = torusC(kit, 0.17 * s, 0.05 * s, F.m(c), undefined, 14); loop.rotation.x = Math.PI / 2; loop.position.set(sx * 0.22 * s, 0, 0.55 * s); loop.scale.set(1, 1, 0.8); g.add(loop); }
   return g;
 }
 // three wind pips (bulbs) in a row along X; returns group with userData.pips (meshes) for the Winder to light
