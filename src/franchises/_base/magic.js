@@ -19,7 +19,7 @@ import { makeGoalPart, makePinPart } from '../../systems/sports.js';
 const G = {};
 const sharedGeo = (name, make) => { let g = G[name]; if (!g) { g = make(); g.userData.shared = true; G[name] = g; } return g; };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion();
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), IDENTITY = new THREE.Quaternion();
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const actorPoint = (e, h, out) => e.ctx?.worldRef?.gravity?.aimPoint(e, h, out) || out.copy(e.pos).addScaledVector(UP, h);
 const chest = (p, out = V()) => actorPoint(p, p.scale || 1, out);
@@ -235,26 +235,37 @@ class HelperSprite extends Entity {
   update(dt, ctx) {
     this.t += dt; this.life -= dt; if (this.cd > 0) this.cd -= dt;
     const p = ctx.player; if (!p?.pos || this.life <= 0) return this.vanish();
+    // Summons update in scene coordinates. Stay upright over the caster,
+    // including while the player transitions to a different support.
+    const frame = p.gravityFrame;
+    this.towerBasis = frame?.q || IDENTITY;
     if (this.wing) this.wing.rotation.z = Math.sin(this.t * 30) * 0.5;
     if (this.target && !isFoe(this.target)) this.target = null;
     if (!this.target && this.cd <= 0) { let bd = 12 * 12; for (const e of foesNear(ctx, p.pos, 12)) { const d = e.pos.distanceToSquared(this.pos); if (d < bd) { bd = d; this.target = e; } } }
     const ang = this.t * 2.2 + (this.part.props?.slot || 0) * Math.PI;
     if (this.target && this.cd <= 0) { centerOf(this.target, _a); }
-    else _a.set(p.pos.x + Math.cos(ang) * 1.4, p.pos.y + 1.9 + Math.sin(this.t * 3) * 0.2, p.pos.z + Math.sin(ang) * 1.4);
+    else _a.set(Math.cos(ang) * 1.4, 1.9 + Math.sin(this.t * 3) * 0.2, Math.sin(ang) * 1.4).applyQuaternion(this.towerBasis).add(p.pos);
     _b.copy(_a).sub(this.pos); const d = _b.length();
     const speed = this.target && this.cd <= 0 ? 16 : Math.min(14, 3 + d * 4);
     if (d > 1e-3) this.pos.addScaledVector(_b, Math.min(1, (speed * dt) / d));
-    if (Math.abs(_b.x) + Math.abs(_b.z) > 0.05) this.yaw = Math.atan2(_b.x, _b.z);
+    const bearing = _c.copy(_b).applyQuaternion(frame?.inv || IDENTITY);
+    if (Math.abs(bearing.x) + Math.abs(bearing.z) > 0.05) this.yaw = Math.atan2(bearing.x, bearing.z);
     if (this.target && this.cd <= 0 && d < 0.8) {
       const e = this.target; this.cd = 0.9; this.target = null;
-      try { e.onHit?.({ kind: 'magic', damage: 1, from: p, dir: _b.clone().setY(0).normalize(), pos: e.pos.clone() }, ctx); } catch (err) {}
+      try { e.onHit?.({ kind: 'magic', damage: 1, from: p, dir: bearing.clone().setY(0).normalize().applyQuaternion(this.towerBasis), pos: e.pos.clone() }, ctx); } catch (err) {}
       burst(ctx, 'star', this.pos.clone(), { count: 6 }); burst(ctx, 'magic', this.pos.clone(), { count: 8, color: 0xffe36b }); sound(ctx, 'zap', { pos: this.pos, pitch: 1.6 });
-      this.pos.y += 1.2;
+      this.pos.add(_a.set(0, 1.2, 0).applyQuaternion(this.towerBasis));
     }
     if (((this.t * 10) | 0) % 3 === 0) burst(ctx, 'sparkle', this.pos.clone(), { count: 1, size: 0.3, speed: 0.2, color: 0xffe36b });
-    if (Math.abs(this.pos.x - p.pos.x) + Math.abs(this.pos.z - p.pos.z) > 40) this.pos.set(p.pos.x, p.pos.y + 2, p.pos.z);
+    if (this.pos.distanceToSquared(p.pos) > 40 * 40) this.pos.set(0, 2, 0).applyQuaternion(this.towerBasis).add(p.pos);
   }
-  vanish() { if (this._v) return; this._v = true; burst(this.ctx, 'poof', this.pos.clone(), { count: 8 }); try { if (this.ctx.spells) this.ctx.spells.summons = Math.max(0, (this.ctx.spells.summons | 0) - 1); } catch (e) {} this.destroy(); }
+  vanish() { if (!this.alive) return; burst(this.ctx, 'poof', this.pos.clone(), { count: 8 }); this.destroy(); }
+  dispose() {
+    if (this._v) return;
+    this._v = true;
+    const s = this.ctx.spells;
+    if (s) s.summons = Math.max(0, (s.summons | 0) - 1);
+  }
 }
 
 const hiddenDefs = [
@@ -517,8 +528,9 @@ const spells = [
       const n = lv >= 3 ? 2 : 1; let ok = false;
       for (let i = 0; i < n; i++) {
         if ((ctx.spells.summons | 0) >= 6) break;
-        const e = ctx.spawn?.('magic_helper_sprite', { pos: [p.pos.x + (i ? -1 : 1), p.pos.y + 2, p.pos.z], props: { life: 14 + lv * 4, slot: i } });
-        if (e) { ok = true; burst(ctx, 'sparkle', e.pos.clone(), { count: 14, color: 0xffe36b }); burst(ctx, 'ring', e.pos.clone(), { color: 0xffe36b, size: 1 }); }
+        const pos = V(p.pos.x + (i ? -1 : 1), p.pos.y + 2, p.pos.z);
+        const e = ctx.spawn?.('magic_helper_sprite', { pos, props: { life: 14 + lv * 4, slot: i } });
+        if (e) { e.towerBasis = p.gravityFrame?.q || IDENTITY; ok = true; burst(ctx, 'sparkle', pos, { count: 14, color: 0xffe36b }); burst(ctx, 'ring', pos, { color: 0xffe36b, size: 1 }); }
       }
       if (!ok) say(ctx, 'Too many helpers already!'); else sound(ctx, 'powerup', { pos: p.pos, pitch: 1.6 });
       return ok;
@@ -529,10 +541,15 @@ const spells = [
       const d = castDir(p, ctx, aim); let c;
       if ((p.aiming || ctx.aim?.active) && aim?.point) c = aim.point.clone(); else { const tgt = foesNear(ctx, p.pos, 14)[0]; c = tgt ? tgt.pos.clone() : p.pos.clone().addScaledVector(V(d.x, 0, d.z).normalize(), 6); }
       const r = 3.5 + lv * 0.8, dur = 2.5; let acc = 0;
+      // Keep the shower where the cast landed, even as the caster moves.
+      const gravity = ctx.worldRef?.gravity, launch = gravity?.inFrame?.q || IDENTITY;
       ctx.spells.effect({ dur, step: (dt) => {
         acc += dt * (8 + lv * 3);
         while (acc >= 1) { acc -= 1; const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r; const from = V(c.x + Math.cos(a) * rr + 1.5, c.y + 13, c.z + Math.sin(a) * rr);
-          const e = ctx.combat?.fire?.('magic_star_drop', { from, dir: V(-0.12, -1, 0), owner: p }); if (e) e.fromPlayerShot = true; }
+          const inv = gravity?.inFrame?.inv || IDENTITY;
+          from.applyQuaternion(launch).applyQuaternion(inv);
+          const dir = V(-0.12, -1, 0).applyQuaternion(launch).applyQuaternion(inv);
+          const e = ctx.combat?.fire?.('magic_star_drop', { from, dir, owner: p, aimed: true }); if (e) e.fromPlayerShot = true; }
       } });
       burst(ctx, 'ring', c.clone().setY(c.y + 0.1), { color: 0xffe14a, size: r }); sound(ctx, 'star', { pos: c }); sound(ctx, 'whistle', { pos: c, volume: 0.4 });
       return true;
@@ -557,10 +574,19 @@ const spells = [
       const dur = 4 + lv * 2, range = 12 + lv * 2;
       ctx.spells.effect({ dur, tag: 'magnet', step: (dt, k, e) => {
         e.data.t = (e.data.t || 0) + dt;
+        const g = ctx.worldRef?.gravity, frame = g?.inFrame;
         for (const c of ctx.world?.entitiesInRadius?.(p.pos, range, (x) => typeof x.collect === 'function' && !x.collected && x.part?.type !== 'goal_star' && !x._gone) || []) {
-          _b.set(p.pos.x - c.pos.x, p.pos.y + 0.6 - c.pos.y, p.pos.z - c.pos.z); const dd = _b.length(); if (dd < 0.05) continue;
+          // Respect locked and display-only stands. A collectible can stay
+          // in scene coordinates while the caster and actors run locally.
+          if (c.canCollect && !c.canCollect(ctx)) continue;
+          const scene = frame && !g.localVectors.has(c.pos);
+          actorPoint(p, .6, _b);
+          if (scene) _b.applyQuaternion(frame.q);
+          _b.sub(c.pos); const dd = _b.length(); if (dd < 0.05) continue;
           c.pos.addScaledVector(_b, Math.min(1, (14 * dt) / dd)); try { c.setPose?.(c.pos, c.yaw); } catch (err) {}
-          if (dd < 1.0) { try { c.collect(ctx); } catch (err) {} }
+          // Scene collectibles handle their own touch on the next substep,
+          // including visual feedback, in their own frame.
+          if (dd < 1.0 && !(scene && c.isCollectible)) { try { c.collect(ctx); } catch (err) {} }
         }
         if (e.data.t > 0.15) { e.data.t = 0; burst(ctx, 'magic', chest(p), { count: 2, color: 0xff6b6b, speed: 2 }); }
       } });

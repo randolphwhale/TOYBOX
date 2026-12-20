@@ -1,0 +1,60 @@
+{"name":"down star_rain","count":7,"height":16.1053196,"radius":28.9153631,"angle":1.5566003,"ok":false}
+{"name":"down summon_sprite","gap":0,"angle":1.5707963,"height":0.5313791,"radius":2.1379355,"counted":true,"released":false,"ok":false}
+{"name":"down treasure_magnet","toward":1,"coins":1,"shifted":5.3666667,"deck":1,"ok":false}
+{"name":"right star_rain","count":7,"height":8.5306823,"radius":11.93951,"angle":1.6893705,"ok":false}
+{"name":"right summon_sprite","gap":16.5289141,"angle":1.5707963,"height":0.5423934,"radius":2.135455,"counted":true,"released":false,"ok":false}
+{"name":"right treasure_magnet","toward":0.2841444,"coins":0,"shifted":7.4666667,"deck":1,"ok":false}
+{"name":"up star_rain","count":7,"height":16.9796605,"radius":32.5496159,"angle":1.5849924,"ok":false}
+{"name":"up summon_sprite","gap":22.8035085,"angle":1.5707963,"height":0.5358311,"radius":2.1369436,"counted":true,"released":false,"ok":false}
+{"name":"up treasure_magnet","toward":0.2117053,"coins":0,"shifted":7.4666667,"deck":1,"ok":false}
+{"name":"front star_rain","count":7,"height":27.0296605,"radius":37.8567865,"angle":1.6893705,"ok":false}
+{"name":"front summon_sprite","gap":7.6814712,"angle":1.5707963,"height":1.2941301,"radius":1.782867,"counted":true,"released":false,"ok":false}
+{"name":"front treasure_magnet","toward":0.83758,"coins":0,"shifted":7.4666667,"deck":1,"ok":false}
+{"cases":12,"failed":["down star_rain","down summon_sprite","down treasure_magnet","right star_rain","right summon_sprite","right treasure_magnet","up star_rain","up summon_sprite","up treasure_magnet","front star_rain","front summon_sprite","front treasure_magnet"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'down star_rain',
++   'down summon_sprite',
++   'down treasure_magnet',
++   'right star_rain',
++   'right summon_sprite',
++   'right treasure_magnet',
++   'up star_rain',
++   'up summon_sprite',
++   'up treasure_magnet',
++   'front star_rain',
++   'front summon_sprite',
++   'front treasure_magnet'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/delayed.mjs:71:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'down star_rain',
+    'down summon_sprite',
+    'down treasure_magnet',
+    'right star_rain',
+    'right summon_sprite',
+    'right treasure_magnet',
+    'up star_rain',
+    'up summon_sprite',
+    'up treasure_magnet',
+    'front star_rain',
+    'front summon_sprite',
+    'front treasure_magnet'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
