@@ -1,0 +1,27 @@
+3d6911aeabc20365eaecacb4b131293c2d37ada64220572a0c1ec94ff4d23cb0  /workspace/Toybox/reef45/Toybox-Builder.html
+2c0f0af93815ee9a99942b67b691d64630eee55b9b77f8f46f7179a9e158d541  docs/qa/release/build45/flight/corkscrew-reef.level.toybox
+178ce403cb5f9433d0e9c039ace1147727cd29f803f451bce1edbf8c947c5a41  docs/qa/release/build45/flight/the-echo-lock.level.toybox
+[qa-lock] browser.mjs: waiting for a heavy-test slot, queue position 16 (2 busy: 184917 pets47-evidence 2026-12-20T01:40:16.498Z | 189173 replay40Browser.mjs 2026-12-20T01:45:10.952Z)
+[qa-lock] browser.mjs: got slot1 after 2062 s
+swim ready
+file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/common/QueryHandler.js:211
+                const waitForSelectorError = new (error instanceof TimeoutError ? TimeoutError : Error)(`Waiting for selector \`${selector}\` failed`);
+                                             ^
+
+TimeoutError: Waiting for selector `.tbs-import [data-act="open-file"]` failed
+    at CSSQueryHandler.waitFor (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/common/QueryHandler.js:211:46)
+    at async CdpFrame.waitForSelector (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:546:21)
+    ... 3 lines matching cause stack trace ...
+    at async file:///workspace/Toybox/shots-review/toybox/.flight-4eea8ca/dev/qa/flight45/browser.mjs:237:5 {
+  cause: TimeoutError: Waiting failed: 240000ms exceeded
+      at new WaitTask (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/common/WaitTask.js:50:34)
+      at IsolatedWorld.waitForFunction (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/api/Realm.js:49:26)
+      at CSSQueryHandler.waitFor (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/common/QueryHandler.js:176:95)
+      at async CdpFrame.waitForSelector (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:546:21)
+      at async CdpPage.waitForSelector (file:///workspace/Toybox/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:1462:16)
+      at async importAndPlay (file:///workspace/Toybox/shots-review/toybox/.flight-4eea8ca/dev/qa/flight45/browser.mjs:39:3)
+      at async verify (file:///workspace/Toybox/shots-review/toybox/.flight-4eea8ca/dev/qa/flight45/browser.mjs:94:22)
+      at async file:///workspace/Toybox/shots-review/toybox/.flight-4eea8ca/dev/qa/flight45/browser.mjs:237:5
+}
+
+Node.js v24.22.3

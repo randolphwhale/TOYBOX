@@ -1,0 +1,4 @@
+3d6911aeabc20365eaecacb4b131293c2d37ada64220572a0c1ec94ff4d23cb0  /workspace/Toybox/reef45/Toybox-Builder.html
+2c0f0af93815ee9a99942b67b691d64630eee55b9b77f8f46f7179a9e158d541  docs/qa/release/build45/flight/corkscrew-reef.level.toybox
+178ce403cb5f9433d0e9c039ace1147727cd29f803f451bce1edbf8c947c5a41  docs/qa/release/build45/flight/the-echo-lock.level.toybox
+[qa-lock] browser.mjs: waiting for a heavy-test slot, queue position 12 (2 busy: 217947 pets47-profile-ui 2026-12-20T02:15:59.359Z | 222787 replay40Browser.mjs 2026-12-20T02:21:08.040Z)

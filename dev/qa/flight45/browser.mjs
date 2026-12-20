@@ -12,8 +12,8 @@ const out=resolve(process.argv[3]||root,'captures');
 await mkdir(out,{recursive:true});
 const P=await puppeteer();
 const browser=await P.launch({headless:'shell',args:['--no-sandbox','--use-angle=swiftshader',
- '--enable-unsafe-swiftshader','--renderer-process-limit=1'],protocolTimeout:240000});
-try{
+ '--enable-unsafe-swiftshader','--renderer-process-limit=1'],protocolTimeout:720000});
+async function verify(){
  const page=await browser.newPage(),errors=[],network=[],warnings=[];
  page.on('pageerror',e=>{errors.push(e.message.slice(0,300));console.log('page error',errors.at(-1))});
  page.on('console',m=>{
@@ -22,26 +22,51 @@ try{
  });
  page.on('request',r=>{if(/^https?:/i.test(r.url()))network.push(r.url().slice(0,140))});
  const snap=name=>page.screenshot({path:resolve(out,name+'.jpg'),type:'jpeg',quality:89});
- page.setDefaultTimeout(240000);
+ page.setDefaultTimeout(720000);
+ await page.bringToFront();
  await page.setOfflineMode(true);
  await page.setViewport({width:960,height:600});
  async function start(stage){
   await page.goto(url+'&'+stage);
-  await page.waitForFunction(()=>!!window.app?.editor?.ui);
+  await page.waitForFunction(()=>!!window.app?.editor?.ui,{polling:160});
   await page.keyboard.press('Escape');
   await page.evaluate(async()=>{app.renderer.setAnimationLoop(null);await app.loadPlay()});
   console.log(stage+' ready');
  }
+ async function center(selector){
+  // There is no regular animation loop during a stepped replay. Use
+  // timed hit tests rather than waiting for consecutive rendered frames.
+  const result=await page.evaluate(async selector=>{
+   const start=performance.now();
+   let last={};
+   for(let j=0;j<240;j++){
+    const el=document.querySelector(selector);
+    if(el){
+     el.scrollIntoView({block:'nearest',behavior:'instant'});
+     const r=el.getBoundingClientRect();
+     const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+     last={x,y,w:r.width,h:r.height,hit:hit?.tagName,id:hit?.id};
+     if(r.width&&r.height&&el.contains(hit)&&!el.disabled)
+      return {...last,ok:true,elapsed:performance.now()-start};
+    }
+    await new Promise(done=>setTimeout(done,150));
+   }
+   return {...last,mode:app.mode,dialogs:document.querySelectorAll('[role=dialog]').length,
+    front:document.querySelector('[role=dialog]')?.textContent.slice(0,110),elapsed:performance.now()-start};
+  },selector);
+  console.log('Button',selector,JSON.stringify(result));
+  if(!result.ok){await snap('unavailable');throw Error('Unavailable '+selector)}
+  return result;
+ }
  async function importAndPlay(name,picker=false){
   const started=Date.now();
-  await page.evaluate(()=>{app.editor.ui.openShare('import')});
   const choose='.tbs-import [data-act="open-file"]', paste='.tbs-import .tbs-paste';
-  await page.waitForSelector(choose,{visible:true});
-  await page.waitForFunction(selector=>{
-   const el=document.querySelector(selector);if(!el)return false;
-   const r=el.getBoundingClientRect();
-   return r.width>0&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
-  },{},choose);
+  const state=await page.evaluate(selector=>{
+   const d=app.editor.ui.openShare('import');
+   return {mode:app.mode,open:d?.open,button:!!document.querySelector(selector),visible:document.visibilityState};
+  },choose);
+  console.log('Dialog',JSON.stringify(state));
+  await center(choose);
   console.log(JSON.stringify({name,readyToClickMs:Date.now()-started}));
   const path=resolve(root,name);
   let opened=false,native=false;
@@ -57,8 +82,11 @@ try{
      },true);
     }
    },choose);
-   const pickerReady=page.waitForFileChooser({timeout:30000}).catch(err=>{console.log('Picker',err.message);return null});
-   await page.locator(choose).setTimeout(30000).click().catch(err=>console.log('Click',err.message));
+   // Read the hit-tested centre immediately before the trusted click.
+   // A software renderer can spend over 30 s in locator stability checks.
+   const {x,y}=await center(choose);
+   const pickerReady=page.waitForFileChooser({timeout:240000}).catch(err=>{console.log('Picker',err.message);return null});
+   await page.mouse.click(x,y);
    const file=await pickerReady;
    console.log('Chooser',JSON.stringify(await page.evaluate(()=>({events:window.clickAudit,inputs:document.querySelectorAll('input[type=file]').length}))));
    if(file){await file.accept([path]);opened=native=true;console.log('File accepted by browser chooser')}
@@ -78,9 +106,9 @@ try{
    console.log('Dispatched file drop to import box');
   }
   const play='.tbs-import [data-act="play"]';
-  await page.waitForSelector(play,{visible:true});
-  await page.locator(play).click();
-  await page.waitForFunction(()=>!!window.app?.world?.player);
+  const go=await center(play);
+  await page.mouse.click(go.x,go.y);
+  await page.waitForFunction(()=>!!window.app?.world?.player,{polling:160});
   return native;
  }
  await start('swim');
@@ -93,6 +121,8 @@ try{
  });
  console.log(JSON.stringify(loaded));assert.equal(loaded.name,'Corkscrew Reef');
  assert.equal(loaded.state,'swim');
+ const interactions=process.argv.includes('--interactions-only');
+ if(!interactions){
  await page.keyboard.down('w');
  let old=0,total=0,wet=0,air=0,dropped=0,offset=0,seen=new Set(),last;
  for(const frame of [1,80,130,177,226,265,314,332,360]){
@@ -144,6 +174,8 @@ try{
  await snap('lock-goal');
  console.log(JSON.stringify({begin,second,latch,finish}));
  const puzzle=begin.plateA&&!begin.plateB&&!second.plateA&&second.plateB&&latch.echo===1&&latch.open&&finish.coins===9&&finish.goal;
+ assert.ok(swim);assert.ok(puzzle);
+ }
  // Load a fresh translated wall room. The target face is normal to -Z.
  await start('paint');
  const paintReady=await page.evaluate(async()=>{
@@ -163,7 +195,10 @@ try{
   window.countShots=0;
   w.events.on('entitySpawned',e=>{if(e.isProjectile)window.countShots++});
   app.renderer.domElement.focus();
-  window.mouseTarget=null;
+  window.mouseTarget=null;window.pointerEvents=[];
+  for(const type of ['mousedown','mouseup','mousemove','blur','pointerlockchange'])window.addEventListener(type,e=>{
+   window.pointerEvents.push({type,trusted:e.isTrusted,buttons:e.buttons,dx:e.movementX,dy:e.movementY});
+  },true);
   window.addEventListener('mousedown',e=>window.mouseTarget=e.target.tagName,{capture:true});
   return {grounded:w.player.grounded,field:w.player.gravityFrame?.field?.id,
    granted,gear:w.ctx.equipment.active,scheme:w.input.bindings.scheme,enabled:w.input.enabled,paused:w.paused,mode:app.mode};
@@ -177,8 +212,13 @@ try{
  await page.mouse.down({button:'left'});
  const press=await page.evaluate(()=>{
   const w=app.world;
-  for(let i=0;i<3;i++)w.update(1/60);
-  return {mouseTarget:window.mouseTarget,attack:w.input.attack.held,shots:window.countShots};
+  const trace=[];
+  for(let i=0;i<3;i++){
+   w.update(1/60);
+   trace.push({input:w.input._keys.has('Mouse0'),attack:w.input.attack.held,
+    context:w.input.context,enabled:w.input.enabled,shots:window.countShots});
+  }
+  return {mouseTarget:window.mouseTarget,attack:w.input.attack.held,shots:window.countShots,trace,events:window.pointerEvents};
  });
  await page.mouse.up({button:'left'});
  console.log(JSON.stringify({target,press}));
@@ -207,11 +247,12 @@ try{
  console.log(JSON.stringify(paint));await snap('paint');
  console.log(JSON.stringify({errors,warnings,network}));
  assert.deepEqual(errors,[]);assert.deepEqual(warnings,[]);assert.deepEqual(network,[]);
- assert.ok(swim);assert.ok(puzzle);assert.ok(paintReady.grounded&&paintReady.field==='field');
+ assert.ok(paintReady.grounded&&paintReady.field==='field');
  assert.ok(paint.shots===1&&paint.paint&&paint.present&&paint.normal[2]<-.999&&
   Math.abs(paint.at[2]-3.5)<.001&&paint.gap<.08);
  // The fallbacks above collect diagnostics without masking a broken
  // browser gesture or a native mouse press that missed the play canvas.
  assert.ok(nativeChooser,'browser chooser required');
  assert.ok(press.mouseTarget==='CANVAS'&&press.attack&&press.shots===1,'native left-click required');
-}finally{await browser.close()}
+}
+try{await verify()}finally{await browser.close()}

@@ -1,0 +1,46 @@
+3d6911aeabc20365eaecacb4b131293c2d37ada64220572a0c1ec94ff4d23cb0  /workspace/Toybox/reef45/Toybox-Builder.html
+2c0f0af93815ee9a99942b67b691d64630eee55b9b77f8f46f7179a9e158d541  docs/qa/release/build45/flight/corkscrew-reef.level.toybox
+178ce403cb5f9433d0e9c039ace1147727cd29f803f451bce1edbf8c947c5a41  docs/qa/release/build45/flight/the-echo-lock.level.toybox
+[qa-lock] browser.mjs: waiting for a heavy-test slot, queue position 11 (2 busy: 164360 pets47-release 2026-12-20T01:18:50.734Z | 164375 fps46-ChromiumH 2026-12-20T01:18:51.484Z)
+[qa-lock] browser.mjs: got slot1 after 1795 s
+swim ready
+{"name":"corkscrew-reef.level.toybox","readyToClickMs":27388}
+Click Timed out after waiting 30000ms
+Picker Waiting for `FileChooser` failed: 30000ms exceeded
+Chooser {"events":[],"inputs":0}
+Dispatched file drop to import box
+{"name":"Corkscrew Reef","parts":67,"state":"swim"}
+{"frame":1,"steps":1,"wet":1,"seen":["pool0"],"air":0,"dropped":0,"offset":0,"coins":0,"goal":false,"position":[0,-0.75,-9.996],"field":"down","submerged":true,"tint":0.9895,"yaw":0}
+{"frame":80,"steps":79,"wet":79,"seen":["pool0"],"air":0,"dropped":0,"offset":0,"coins":2,"goal":false,"position":[0,-0.75,-3.484],"field":"down","submerged":true,"tint":1,"yaw":0}
+{"frame":130,"steps":50,"wet":50,"seen":["pool0","pool1"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":4,"goal":false,"position":[0.8,0.05,1.599],"field":"field1","submerged":true,"tint":0.9888,"yaw":0}
+{"frame":177,"steps":47,"wet":47,"seen":["pool1"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":6,"goal":false,"position":[0.8,0.05,7.866],"field":"field1","submerged":true,"tint":1,"yaw":0}
+{"frame":226,"steps":49,"wet":49,"seen":["pool1","pool2"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":8,"goal":false,"position":[0,0.85,14.699],"field":"field2","submerged":true,"tint":1,"yaw":0}
+{"frame":265,"steps":39,"wet":39,"seen":["pool2"],"air":0,"dropped":0,"offset":0,"coins":10,"goal":false,"position":[0,0.85,20.549],"field":"field2","submerged":true,"tint":1,"yaw":0}
+{"frame":314,"steps":49,"wet":49,"seen":["pool2","pool3"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":12,"goal":false,"position":[-0.8,0.05,28.112],"field":"field3","submerged":true,"tint":1,"yaw":0}
+{"frame":332,"steps":18,"wet":18,"seen":["pool3"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":13,"goal":false,"position":[-0.8,0.05,30.962],"field":"field3","submerged":true,"tint":1,"yaw":0}
+{"frame":360,"steps":8,"wet":8,"seen":["pool3"],"air":0,"dropped":0,"offset":3.510833468576701e-16,"coins":13,"goal":true,"position":[-0.8,0.05,32.228],"field":"field3","submerged":true,"tint":1,"yaw":0}
+{"swim":true,"total":340,"wet":340,"air":0,"dropped":0,"offset":3.510833468576701e-16,"pools":["pool0","pool1","pool2","pool3"]}
+echo ready
+{"name":"the-echo-lock.level.toybox","readyToClickMs":7025}
+Dispatched file drop to import box
+{"begin":{"name":"The Echo Lock","suit":"ticktock","z":-8,"echo":0,"plateA":true,"plateB":false,"open":false,"goal":false,"coins":0},"second":{"name":"The Echo Lock","suit":"ticktock","z":-1.079166666666648,"echo":0,"plateA":false,"plateB":true,"open":false,"goal":false,"coins":3},"latch":{"name":"The Echo Lock","suit":"ticktock","z":-1.079166666666648,"echo":1,"plateA":true,"plateB":true,"open":true,"goal":false,"coins":3},"finish":{"name":"The Echo Lock","suit":"ticktock","z":10.537500000000025,"echo":1,"plateA":false,"plateB":false,"open":true,"goal":true,"coins":9}}
+paint ready
+{"paintReady":{"grounded":true,"field":"field","granted":true,"gear":"champ_paintball_marker","scheme":"auto","enabled":true,"mode":"play"}}
+{"target":"CANVAS","press":{"mouseTarget":"CANVAS","attack":false,"shots":1}}
+{"shots":1,"paint":true,"normal":[0,2.220446049250313e-16,-0.9999999999999998],"at":[11.965052681791555,5.214137450016719,3.5],"gap":0.029999999999999805,"present":true}
+{"errors":[],"warnings":[],"network":[]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: browser chooser required
+    at file:///workspace/Toybox/shots-review/toybox/.flight-4eea8ca/dev/qa/flight45/browser.mjs:215:9 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
