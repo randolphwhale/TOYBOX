@@ -345,6 +345,7 @@ export function horse(C){
   shell(C,.119,.303,.096,S.wood2,0,-.03,-.377,seat).rotation.x=.53;
   C.rod(.014,.383,S.metal,0,.241,.328,'x',7,seat);
   C.box(.268,.069,.337,S.fab2,0,.13,-.068,0,seat);
+  C.named('animSaddle',seat).position.set(0,.203,-.068);
 }
 export function telescope(C){
   const {S}=C;
@@ -653,5 +654,45 @@ export function musicbox(C){
     C.sph(.024,S.fab2,x,.078,.019*side,platform);
     C.sph(.013,S.acc,x,.075,.041*side,platform);
     C.sph(.008,S.wood2,x+.021*side,.083,.027*side,platform);
+  }
+}
+
+// A back column through the saddle would also run through its rider. Mount
+// the spindle in the mane, leaving the whole centre of the horse usable.
+export function merry(C){
+  const {S,H}=C,gold=0xf1ba51,cream=0xfff4d4,deep=0x8e3841;
+  band(C,.492,.089,S.wood2,0);
+  band(C,.462,.023,gold,.087);
+  const horse=C.named('animRide');horse.position.y=.385;
+  C.cyl(.038,.038,1.91,gold,0,-.328,.414,10,horse);
+  for(const y of [.37,.41,1.282,1.324])C.cyl(.048,.048,.022,deep,0,y,.414,12,horse);
+  for(const side of pair){
+    for(const z of [-.186,.182]){
+      const end=z*1.44,x=side*.08;
+      link(C,x,-.032,z,x,-.142,end,.034,cream,horse);
+      link(C,x,-.142,end,x,-.217,end+.022,.026,cream,horse);
+      C.cyl(.027,.038,.037,deep,x,-.233,end+.022,8,horse);
+    }
+  }
+  shell(C,.287,.236,.609,cream,0,.019,0,horse);
+  shell(C,.134,.228,.101,S.acc,0,.014,-.299,horse).rotation.x=.616;
+  link(C,0,.02,.17,0,.254,.299,.084,cream,horse);
+  shell(C,.163,.173,.206,cream,0,.25,.321,horse);
+  shell(C,.126,.098,.131,deep,0,.219,.391,horse);
+  shell(C,.082,.257,.101,S.acc,0,.192,.176,horse).rotation.x=.58;
+  for(const a of pair){
+    C.sph(.014,deep,a*.077,.27,.333,horse);
+    C.add(C.k.cone(.032,.079,cream,5),a*.038,.309,.294,0,0,0,horse);
+    C.sharp(.019,.126,.166,S.acc,a*.14,.051,-.021,0,horse);
+    C.sph(.019,gold,a*.147,.083,-.021,horse);
+  }
+  C.rod(.015,.34,gold,0,.179,.253,'x',8,horse);
+  C.box(.271,.067,.284,S.fab,0,.116,-.036,0,horse);
+  C.named('animSaddle',horse).position.set(0,.187,-.036);
+  band(C,.477,.084,S.fab2,H-.271);
+  C.add(C.k.cone(.49,.188,S.acc,14),0,H-.188);
+  for(let j=0;j<14;j++){
+    const a=j*Math.PI/7;
+    C.sph(.031,j%2?S.fab:gold,.451*Math.cos(a),H-.258,.451*Math.sin(a));
   }
 }

@@ -96,7 +96,7 @@ const part=(id,x,z,props={},yaw=0,s=1,y=1)=>pt(id,'home_f_'+id,[x,y,z],props,yaw
   }
   const rocking=actor('base_rocking_horse'),r=get(rocking,'Rock');
   rocking.interact.act();rocking.tick(.25);assert(Math.abs(r.rotation.x)>.115);
-  rocking.tick(4);close(r.rotation.x,0);
+  rocking.interact.act();rocking.tick(.1);close(r.rotation.x,0);
   const train=actor('stomp_monorail_shelf'),rail=get(train,'Rail'),x=rail.position.x;
   train.tick(.85);assert(Math.abs(rail.position.x-x)>.24);
   const dance=actor('neon_discofloor'),floor=get(dance,'Disco'),m=floor.children[0].material;

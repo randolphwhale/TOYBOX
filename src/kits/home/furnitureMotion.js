@@ -43,7 +43,7 @@ export function furnitureMotion(H,ctx,ent,f,parts){
         case 'animBook':
           a.position.z=origin.z+Math.min(1,c.spin*2)*.079;break;
         case 'animRock':
-          a.rotation.x=calm?0:.119*Math.sin(c.spin*2*PI)*Math.min(1,c.spin);
+          a.rotation.x=calm?0:.119*Math.sin((c.rideStart==null?c.spin:c.t-c.rideStart)*2*PI)*Math.min(1,c.spin);
           // The rocker has a circular bearing near the floor. Raise the
           // pivot slightly to keep the runners in contact as it pitches.
           a.position.y=origin.y+.121*a.rotation.x*a.rotation.x;
@@ -89,7 +89,11 @@ export function furnitureMotion(H,ctx,ent,f,parts){
         case 'animRail':
           if(!calm)a.position.x=origin.x+Math.sin(c.t*1.439)*.376;
           break;
-        case 'animRide':case 'animBees':case 'animGlobe':case 'animMobile':case 'animTrain':
+        case 'animRide':
+          if(!calm)a.rotation.y+=dt*(c.spin>0?1.96:.43);
+          a.position.y=origin.y+(calm||c.spin<=0?0:.027*Math.sin(c.t*4.909)*Math.min(1,c.spin*2));
+          break;
+        case 'animBees':case 'animGlobe':case 'animMobile':case 'animTrain':
           if(!calm)a.rotation.y+=speed*dt;break;
       }
     }

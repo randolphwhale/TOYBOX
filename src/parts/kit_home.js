@@ -452,6 +452,10 @@ const furnitureFields=f=>({
     variant:f.builder==='collection'?
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright;3=Fair'),0,'Makers can place a Fair piece directly. Award the finish in Rules to unlock it on other pieces.'):
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright'),0,'Three colourways per piece'),
+    ...(f.verb==='ride'||f.id==='base_slide'?{
+      ...(f.verb==='ride'?{rideTime:N('Ride time (s)',6.4,2,24,.2,'Move, jump or use the ride again to hop off early.')}:{ }),
+      rideDone:{type:'channel',label:'Finish ride',tip:'Pulse this channel after a full ride. Leaving early cancels the pulse.',default:''}
+    }:{}),
     ...(f.id==='clover_beehive'?{
       pollinationRadius:N('Pollination reach (m)',4,0,20,.5,'Adds one crop to the first harvest in range from each bed per day. Extra hives extend coverage. Zero turns off the bonus.')
     }:{}),
