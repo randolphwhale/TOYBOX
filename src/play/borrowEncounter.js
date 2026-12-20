@@ -30,7 +30,7 @@ export function beginEncounterTurn(h,e){
    if(e.sigil)e.sigil.visible=false;
    if(e.rig?.spell)e.rig.spell.visible=false;
    if(e.rig?.spin)e.rig.spin.rotation.x=0;
-   e.nextMirror=null;e.lastShot=0;e.batted=false;
+   e.nextMirror=null;e.lastShot=0;e.hexClock=0;e.batted=false;
    e.alpha=1;e.setOpacity?.(1);
   }
   e.setState('idle');e.cd=Math.max(1.35,e.cd||0);
