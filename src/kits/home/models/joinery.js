@@ -251,6 +251,23 @@ export function shelf(C){
       if(type==='city')for(const a of sides)C.sharp(.046,H-.078,.065,S.acc,a*(W/2-.023),.029,z);
       break;
     case 'rail':C.sharp(W-.142,.077,D-.079,S.wood2);break;
+    case 'bubble':
+      // Polished runners and a recessed plinth match the cabin lockers.
+      for(const x of [-.33,.33])C.rod(.049,D-.023,S.metal,x*W,.049,0,'z',10);
+      C.sharp(.63*W,.058,.15,S.wood2,0,.034);break;
+    case 'cloud':
+      for(const a of sides)ell(C,S.wood2,a*.29*W,.069,0,W*.409,.138,D-.018);
+      break;
+    case 'bun':
+      for(const a of sides){
+        C.cyl(.076,.097,.084,S.wood2,a*.392*W,0,0,12);
+        C.cyl(.081,.081,.035,S.acc,a*.392*W,.035,0,12);
+      }
+      break;
+    case 'fan':
+      C.sharp(W-.015,.029,D-.01,S.wood2);C.sharp(W-.104,.072,D-.089,S.metal,0,.026);
+      for(const a of sides)C.sharp(.079,.166,D-.018,S.wood2,a*(W/2-.049),.021);
+      break;
     default:C.legs(W-.022,D,.1,.057);
   }
   for(let t=0;t<=tiers;t++){
