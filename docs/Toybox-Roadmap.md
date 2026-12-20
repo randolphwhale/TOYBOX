@@ -2,6 +2,8 @@
 
 ## Build 40 • 20 December 2026 • Climbing, gravity, view changes and game rules
 
+Updated the [replay controls](qa/release/build40/world1/README.md#mouse-and-keyboard-ownership) in 40u. Keep the real pointer-capture reruns separate from the seven deterministic menu cases.
+
 Stages 1 and 2 continue. The [checkpoint record](qa/release/build40/README.md) distinguishes simulator, transfer, browser and visual evidence. The Build 39 archive remains the reference for earlier levels and defaults.
 
 - Reworked grip controls, entry, pull-ups, pole caps, reversals, ledge catches and vaults. [Signal Hill and the climbing record](qa/release/build40/climbing/README.md) cover four update rates, remapped buttons, both sides of a net and changes in gravity. The white jump ribbon and weapon trails now use the final posed attachment in world space. A Harbour Moon triple jump reproduced the gap with identical jumps and coin pickups before and after. Continue checking animated extremities, mobile supports and camera clearance.

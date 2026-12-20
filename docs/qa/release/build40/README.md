@@ -97,8 +97,11 @@ The grouped executions used isolated checkouts. Each `run.json` contains the exa
 | [r8](regression/r8/run.json) · 664ab12 | 18 clean exits after the open net camera correction. Includes the new combination course, bindings, ledges, gravity, cameras, swimming and model tests. The complete earlier encounter matrix was not repeated after these changes. |
 | [r9](regression/r9/run.json) · 5dee6d8 | All 23 exited cleanly after changes to the keyboard, replay, low hang and camera ownership. Includes 46 camera checks, terrain bevels and two actual Sunny Side Sprint runs. |
 | [r10](regression/r10/run.json) · 59d9301 | All 16 exited cleanly after sign framing. Includes two Mascot traces, NPCs and shops, repeated clears, releases in the canal, moving supports and battle regression. |
+| [r11](regression/r11/run.json) · 4e7fc52 | All ten ran cleanly after the cursor and standalone restart changes. Includes the seven modal cases, campaign retry, frame cadence and NPC regression. |
 
-The [Vite build](vite15.log) and [module check](chunks15.log) produced 52 offline modules with no static cycles. The chunk report identifies the imports that remain eager. Standalone HTML size 19,211,535 bytes. SHA-256 `0715e9957b8ec8ee4d4409d3503270c0aae64fafaf6838ae5e6b132cbd86cef0`. See the checkpoint manifest for archive and sample hashes.
+Build 40u adds [result screen ownership checks](world1/README.md#mouse-and-keyboard-ownership). The [build](vite17.log) and [chunk report](chunks17.log) produced 52 modules with no static cycles. The standalone is 19,212,278 bytes, SHA-256 `55459ea33cffe617096ef6f4847d497463d0db45e1f2ad37beb206099acf8f03`.
+
+The previous 40s [clean reinstall](reinstallBuild40s.log) produced an identical HTML file from the archived source. The [Vite build](vite15.log) and [module check](chunks15.log) produced 52 offline modules with no static cycles. The chunk report identifies the imports that remain eager. Standalone HTML size 19,211,535 bytes. SHA-256 `0715e9957b8ec8ee4d4409d3503270c0aae64fafaf6838ae5e6b132cbd86cef0`. See the checkpoint manifest for archive and sample hashes.
 
 ## Follow-up
 
