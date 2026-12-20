@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { defineSpell, defineProjectile, defineProp } from '../../systems/api.js';
 import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { Entity } from '../../play/Entity.js';
+import { materialMark, updateMark } from '../../play/materialMark.js';
 import { FRANCHISES, MASK } from '../../core/constants.js';
 import { box, sensorCyl } from '../../collision/shapes.js';
 import { makeGoalPart, makePinPart } from '../../systems/sports.js';
@@ -103,6 +104,7 @@ function release(e) {
   const s = e?._suspended; if (!s) return;
   if (s.own) e.update = s.prev; else delete e.update;
   e._suspended = null; e.frozen = false; if (!e.dead) e.contactDamage = s.cd;
+  s.end?.();
 }
 
 // ------------------------------------------------------------------ hidden helper entities
@@ -134,7 +136,11 @@ class MagicBolt extends Entity {
       if (e) freezeFoe(ctx, e, 3.5 + lv * 1.5);
       else if (lv >= 2) { // ice patch platform where it hits
         const g = ctx.world?.groundAt?.(point.x, point.z, point.y + 0.5, 3);
-        if (g) ctx.spawn?.('magic_ice_block', { pos: [point.x, g.y - 0.6, point.z], props: { w: 1.6, h: 0.75, d: 1.6, life: 4 } });
+        if (g) {
+          const ice = ctx.spawn?.('magic_ice_block', { pos: [point.x, g.y - 0.6, point.z], props: { w: 1.6, h: 0.75, d: 1.6, life: 4 } });
+          const owner = (g.collider?.original || g.collider)?.owner;
+          if (ice) ice.bind(ctx.worldRef?.gravity?.inFrame?.q, owner?.pos && !owner.isActor ? owner : null);
+        }
       }
     } else if (this.kind === 'bubble') {
       burst(ctx, 'bubble', point, { count: 16 }); sound(ctx, 'bounce', { pos: point, pitch: 1.6 });
@@ -148,31 +154,75 @@ function freezeFoe(ctx, e, dur) {
   if (e.isBoss) dur = Math.min(dur, 1.8);
   if (!suspend(e, dur)) return false;
   const r = (e.body?.radius ?? 0.5) * 1.25 + 0.15, h = (e.body?.height ?? 1) + 0.25;
-  const blk = ctx.spawn?.('magic_ice_block', { pos: [e.pos.x, e.pos.y - 0.05, e.pos.z], props: { w: r * 2, h, d: r * 2, life: dur } });
-  if (blk) blk.victim = e;
+  const blk = ctx.spawn?.('magic_ice_block', { pos: actorPoint(e, -0.05, V()), props: { w: r * 2, h, d: r * 2, life: dur } });
+  if (blk) {
+    blk.victim = e; blk.trap = e._suspended;
+    blk.bind(e.gravityFrame?.q);
+  }
   return true;
 }
 function bubbleFoe(ctx, e, dur, lv) {
+  if (e._suspended) return;
   const vis = ctx.kit.mesh(sharedGeo('bubble', () => new THREE.SphereGeometry(1, 18, 12)), 0xbfefff, { transparent: true, opacity: 0.4, emissive: 0x2a6f8f });
-  const r = (e.body?.radius ?? 0.5) + 0.35, base = e.pos.y; vis.scale.setScalar(Math.max(r, (e.body?.height ?? 1) * 0.6));
+  const r = (e.body?.radius ?? 0.5) + 0.35; vis.scale.setScalar(Math.max(r, (e.body?.height ?? 1) * 0.6));
+  function pose() {
+    centerOf(e, vis.position);
+    const frame = ctx.worldRef?.gravity?.inFrame;
+    if (frame) vis.position.applyQuaternion(frame.q);
+  }
+  pose();
   const root = ctx.root; root?.add(vis);
+  let lift = 0;
   suspend(e, dur, (en, dt, s) => {
-    const k = 1 - s.t / dur; en.pos.y = base + Math.min(2.6, k * 4); vis.position.set(en.pos.x, en.pos.y + (en.body?.height ?? 1) * 0.5, en.pos.z); vis.rotation.y += dt;
-    if (s.t <= dt * 1.5) { vis.parent?.remove(vis); burst(ctx, 'bubble', vis.position.clone(), { count: 20 }); sound(ctx, 'bounce', { pos: en.pos, pitch: 2 }); ctx.combat?.hitstop?.(0.04); try { en.onHit?.({ kind: 'magic', damage: lv, from: ctx.player, dir: V(0, -1, 0), pos: en.pos.clone() }, ctx); } catch (err) {} }
+    // A turn changes the victim's entire coordinate system. Add this
+    // step's rise in the new up instead of retaining the old floor height.
+    const next = Math.min(2.6, (1 - s.t / dur) * 4);
+    en.pos.y += next - lift; lift = next;
+    pose(); vis.rotation.y += dt;
+    if (s.t <= 0 && !en.dead) {
+      burst(ctx, 'bubble', centerOf(en), { count: 20 }); sound(ctx, 'bounce', { pos: en.pos, pitch: 2 });
+      ctx.combat?.hitstop?.(0.04);
+      en.onHit?.({ kind: 'magic', damage: lv, from: ctx.player, dir: V(0, -1, 0), pos: en.pos.clone() }, ctx);
+    }
   });
-  vis.position.set(e.pos.x, e.pos.y + (e.body?.height ?? 1) * 0.5, e.pos.z);
+  const off = ctx.events?.on?.('entityRemoved', actor => { if (actor === e) release(e); });
+  e._suspended.end = () => { off?.(); vis.parent?.remove(vis); };
 }
 
 class IceBlock extends Entity {
   constructor(part, ctx) { super(part, ctx); this.life = +part.props?.life || 4; this.t = 0; this.victim = null; this.vis = this.object3D.getObjectByName('ice'); if (this.vis) this.vis.scale.setScalar(0.2); }
+  bind(rotation, support) {
+    if (!rotation && !support) return;
+    const m = this.arenaMark = materialMark(this.pos, rotation || new THREE.Quaternion(), support);
+    this._colTilt = m.rotation.toArray();
+    this.ctx.world?._refreshOwner?.(this);
+  }
   update(dt, ctx) {
     this.t += dt;
+    if (this.victim) {
+      const v = this.victim, rotation = v.gravityFrame?.q;
+      actorPoint(v, -0.05, this.pos);
+      if (rotation) {
+        if (!this.arenaMark) this.bind(rotation);
+        else if (this.arenaMark.rotation.angleTo(rotation) > 1e-7) {
+          this.arenaMark.rotation.copy(rotation); this._colTilt = rotation.toArray();
+        }
+      } else if (this.arenaMark) {
+        this._colTilt = this.arenaMark = null; this.object3D.quaternion.identity();
+      }
+    } else if (this.arenaMark) {
+      const m = updateMark(this.arenaMark);
+      this.pos.copy(m.pos);
+      if (this.markTurn !== m.turn) { this.markTurn = m.turn; this._colTilt = m.rotation.toArray(); }
+    }
     if (this.vis) { const k = Math.min(1, this.t / 0.15); this.vis.scale.setScalar(0.2 + 0.8 * k); const end = this.life - this.t; if (end < 0.8) this.vis.position.x = Math.sin(this.t * 60) * 0.03; }
     if (this.t >= this.life || (this.victim && this.victim.alive === false)) {
-      const c = this.pos.clone(); c.y += 0.6; burst(ctx, 'ice', c, { count: 18 }); burst(ctx, 'debris', c, { count: 6, color: 0xcff6ff }); sound(ctx, 'break', { pos: c, pitch: 1.4 });
-      if (this.victim) release(this.victim); this.destroy();
+      const c = V(0, 0.6, 0); if (this.arenaMark) c.applyQuaternion(this.arenaMark.rotation); c.add(this.pos);
+      burst(ctx, 'ice', c, { count: 18 }); burst(ctx, 'debris', c, { count: 6, color: 0xcff6ff }); sound(ctx, 'break', { pos: c, pitch: 1.4 });
+      this.dispose(); this.destroy();
     }
   }
+  dispose() { if (this.victim && this.victim._suspended === this.trap) release(this.victim); }
   onHit(hit) { if (hit?.kind === 'fire' || hit?.kind === 'explosion') { this.t = this.life; } }
 }
 
