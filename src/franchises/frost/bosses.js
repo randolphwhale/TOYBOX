@@ -1,4 +1,6 @@
 import {startPulse,drawPulse,pulseMesh} from '../../play/pulseMesh.js';
+import {arenaPoint, floorMark, impactRing, surfaceHeight, surfaceSite} from '../../parts/bossPath.js';
+import {Snowstorm,gustSector} from './bossWeather.js';
 // frost bosses: MB Chief Yodelmop (yeti chieftain: alphorn echo rings, belly-flop pound, imp summons) and
 // B Grandmother Glacier (ice giant: immune to everything but heat on her four glowing joints. Redirect sunlight onto them
 // with Sun Mirrors, or scorch them with fire; each melted joint staggers her).
@@ -42,11 +44,13 @@ class ChiefYodelmop extends Foe {
   constructor(part, ctx) {
     super(part, ctx, { radius: 1.0, height: 2.8, hp: 12, speed: 2.2, heavy: true, weak: { fire: 1.5 }, freezable: false, stepHeight: 0.6, loot: 'frost_aurora_shard' }); this.isBoss = true;
     this.hp = this.maxHp = num(this.props.hp, 12); this.setState('intro'); this.n = 0; this.cd = 0; this.ringsP = ringPool(this);
+    this.sky=new Snowstorm(this);this.bossPhases=[.5];
+    this.bossSubtitle='Jump the echoes and strike while he catches his breath';
     const o = this.object3D; this.armL = o.getObjectByName('armL'); this.armR = o.getObjectByName('armR'); this.horn = o.getObjectByName('horn'); this.dz = o.getObjectByName('dz');
   }
   get phase2() { return this.hp <= this.maxHp / 2; }
   think(dt, ctx) {
-    this.ringsP.step(dt);
+    this.ringsP.step(dt);this.sky.step(dt);
     const d = this.toPlayer(_v), s = this.state, st = this.stateT;
     if (this.dz) this.dz.visible = s === 'winded';
     if (s === 'intro') { this.stopH(dt); if (d < 18) { toast(ctx, 'Chief Yodelmop! Jump his echo rings, hit him while he catches his breath'); this.sfx('roar', { pitch: 0.8 }); this.setState('stalk'); } return; }
@@ -69,14 +73,17 @@ class ChiefYodelmop extends Foe {
         this._j = false; this.body.vel.x = this.body.vel.z = 0; this.sfx('stomp', { pitch: 0.6 }); this.shake(0.5, 300); this.fx('snowpuff', this.pos.clone(), { count: 20 });
         this.ringsP.emit(this.pos.x, this.pos.y, this.pos.z, 10, 9);
         const p = this.plr(); if (p && Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 3 && Math.abs(p.pos.y - this.pos.y) < 1.2) this.hurtPlayer(1, 2.2);
-        if (this.phase2) for (let i = 0; i < 4; i++) { const a = Math.random() * 6.28, r = 2 + Math.random() * 6; try { this.ctx.combat.fire('frost_icicle_fall', { from: _w.set(this.pos.x + Math.cos(a) * r, this.pos.y + 9, this.pos.z + Math.sin(a) * r).clone(), dir: _u.set(0, -1, 0).clone(), owner: this }); } catch (e) {} }
+        if(this.phase2)for(let i=0;i<4;i++){
+          const a=i*Math.PI/2+this.rng()*.7,r=2+this.rng()*6;
+          this.sky.icicle(_w.set(this.pos.x+Math.cos(a)*r,this.pos.y,this.pos.z+Math.sin(a)*r),.56+i*.08);
+        }
         this.setState('winded');
       } else if (st > 3) { this._j = false; this.setState('winded'); }
       return;
     }
     if (s === 'summon') {
       this.stopH(dt);
-      if (st > 0.7 && !this._sum) { this._sum = true; this.sfx('whistle', { pitch: 0.8 }); for (const sx of [-1, 1]) { const f = fwd(this.yaw + sx * 0.9); spawnPart(ctx, this.phase2 ? 'frost_avalanche_roller' : 'frost_snowball_imp', _w.set(this.pos.x + f.x * 2.5, this.pos.y + 0.5, this.pos.z + f.z * 2.5), this.yaw, { loot: 'none' }); } }
+      if (st > 0.7 && !this._sum) { this._sum = true; this.sfx('whistle', { pitch: 0.8 }); for (const sx of [-1, 1]) { const f = fwd(this.yaw + sx * 0.9); this.sky.summon(this.phase2 ? 'frost_avalanche_roller' : 'frost_snowball_imp', _w.set(this.pos.x + f.x * 2.5, this.pos.y, this.pos.z + f.z * 2.5), this.yaw, { loot: 'none' }); } }
       if (st > 1.5) { this._sum = false; this.setState('stalk'); }
       return;
     }
@@ -88,14 +95,15 @@ class ChiefYodelmop extends Foe {
     const k = hit?.kind; if (k === 'stomp' || k === 'pound') hit = { ...hit, kind: 'blunt', damage: k === 'pound' ? 3 : 2 };
     return this.applyDamage(hit, ctx);
   }
-  onActiveChange(on) { if (!on) this.ringsP.hide(); }
-  onDeath(style, hit) { this.ringsP.hide(); super.onDeath(style, hit); toast(this.ctx, 'Chief Yodelmop yodels his surrender!'); } // mini-boss: drops its Loot prop only (no goal star, the level goes on)
-  animate() {
+  onActiveChange(on) { if (!on) {this.ringsP.hide();this.sky.hide()} }
+  dispose(){this.sky.clear();super.dispose()}
+  onDeath(style, hit) { this.ringsP.hide();this.sky.clear(); super.onDeath(style, hit); toast(this.ctx, 'Chief Yodelmop yodels his surrender!'); } // mini-boss: drops its Loot prop only (no goal star, the level goes on)
+  animate(dt) {
     const s = this.state; const h = s === 'horn';
     if (this.armL) this.armL.rotation.x = h ? -1.5 : s === 'flop' ? -2.8 : Math.sin(this.t * 3) * 0.3;
     if (this.armR) this.armR.rotation.x = h ? -1.5 : s === 'flop' ? -2.8 : -Math.sin(this.t * 3) * 0.3;
     if (this.horn) this.horn.visible = h;
-    if (this.dz?.visible) this.dz.rotation.y += 0.12;
+    if (this.dz?.visible) this.dz.rotation.y += 7.2*dt;
   }
 }
 export const chiefYodelmop = enemy('frost_chief_yodelmop', 'Chief Yodelmop', 'MINI-BOSS: the yeti chieftain. Alphorn echo rings, belly-flop pounds and imp summons; hits only bite while he is winded', [2.2, 3, 2],
@@ -120,7 +128,9 @@ class GrandmotherGlacier extends Foe {
     this.joints = JOINTS.map(([n, label]) => ({ name: n, label, node: o.getObjectByName(n), heat: 0, melted: false, wp: new THREE.Vector3() }));
     this.hp = this.maxHp = this.perJoint * 4; this.setState('intro'); this.n = 0; this.ringsP = ringPool(this);
     this.armL = o.getObjectByName('gArmL'); this.armR = o.getObjectByName('gArmR'); this.legL = o.getObjectByName('gLegL'); this.legR = o.getObjectByName('gLegR'); this.breath = o.getObjectByName('breath');
-    this.marks = [];
+    this.sky=new Snowstorm(this);this.marks=this.sky.marks;
+    this.bossPhases=[.75,.5,.25];
+    this.bossSubtitle='Melt all four joints with fire or reflected sunlight';
   }
   get phase2() { return this.hp <= this.maxHp / 2; }
   jointWorld(j) { if (j.node) { j.node.getWorldPosition(j.wp); if (!Number.isFinite(j.wp.x) || j.wp.lengthSq() === 0) j.wp.copy(this.pos).setY(this.pos.y + 3); } else j.wp.copy(this.pos).setY(this.pos.y + 3); return j.wp; }
@@ -139,8 +149,12 @@ class GrandmotherGlacier extends Foe {
     if (best.node) { const k = Math.min(1, best.heat / this.perJoint); best.node.scale.setScalar(1 + k * 0.3); }
     if (best.heat >= this.perJoint - 0.01) {
       best.melted = true; if (best.node) best.node.visible = false;
-      this.fx('ice', at, { count: 24 }); this.fx('splash', best.wp.clone(), { count: 12 }); this.sfx('break', { pitch: 0.6 }); this.shake(0.5, 400);
+      this.fx('ice', at, { count: 24 }); this.fx('splash',at,{count:12}); this.sfx('break', { pitch: 0.6 }); this.shake(0.5, 400);
       toast(this.ctx, `Her ${best.label} melts! ${this.joints.filter((j) => !j.melted).length} joints left`);
+      // A broken joint can interrupt any move, including its recovery.
+      // Reset the one-shot latches here so the next cycle can fire.
+      this._sl=this._rn=this._sm=this._ro=false;
+      this.cancelPose();
       if (this.hp <= 0) this.die('poof', null); else this.setState('stagger');
     }
     return true;
@@ -157,8 +171,7 @@ class GrandmotherGlacier extends Foe {
   }
   think(dt, ctx) {
     this.ringsP.step(dt);
-    // telegraphed icicle marks
-    for (const m of this.marks) { if (!m.alive) continue; m.t -= dt; m.mesh.material.opacity = 0.3 + 0.5 * Math.abs(Math.sin(m.t * 12)); if (m.t <= 0) { m.alive = false; m.mesh.visible = false; try { ctx.combat.fire('frost_icicle_fall', { from: _w.set(m.x, m.y + 10, m.z).clone(), dir: _u.set(0, -1, 0).clone(), owner: this }); } catch (e) {} } }
+    this.sky.step(dt);
     const d = this.toPlayer(_v), s = this.state, st = this.stateT;
     if (s === 'intro') { this.stopH(dt); if (d < 24) { toast(ctx, 'Grandmother Glacier awakens! Only heat hurts her: bounce sunlight off the mirrors onto her glowing joints'); this.sfx('roar', { pitch: 0.45 }); this.shake(0.6, 600); this.setState('walk'); } return; }
     if (s === 'walk') {
@@ -167,32 +180,75 @@ class GrandmotherGlacier extends Foe {
       return;
     }
     if (s === 'slam') {
-      this.stopH(dt); this.turnToPlayer(2, dt);
-      if (st > 1.1 && !this._sl) { this._sl = true; const f = fwd(this.yaw); const x = this.pos.x + f.x * 3.2, z = this.pos.z + f.z * 3.2; this.ringsP.emit(x, this.pos.y, z, 9, this.phase2 ? 14 : 11); this.sfx('stomp', { pitch: 0.4 }); this.shake(0.7, 400); this.fx('snowpuff', _w.set(x, this.pos.y, z).clone(), { count: 24 });
-        const p = this.plr(); if (p && Math.hypot(p.pos.x - x, p.pos.z - z) < 2.6 && Math.abs(p.pos.y - this.pos.y) < 1.5) this.hurtPlayer(2, 2.4, _w.set(x, this.pos.y, z)); }
+      this.stopH(dt);
+      if(!this._sl){
+        if(st<.72||!this.slamAt){
+          this.turnToPlayer(2,dt);
+          this.slamAt=floorMark(this,this.pos.clone().addScaledVector(fwd(this.yaw),3.2));
+        }
+        const point=arenaPoint(this,this.slamAt);
+        this.slamCue??=impactRing(this,0xf67b1f);
+        this.slamCue.draw(point,2.6,st<.72?.5:.93);
+        if(st>1.1){
+          this._sl=true;this.slamCue.hide();
+          this.ringsP.emit(point.x,point.y,point.z,9,this.phase2?14:11);
+          this.sfx('stomp',{pitch:.4});this.shake(.7,400);
+          this.fx('snowpuff',point,{count:24});
+          const p=this.plr(),feet=p?.mounted?.pos||p?.pos;
+          if(feet){
+            const offset=feet.clone().sub(point);
+            if(this.gravityFrame)offset.applyQuaternion(this.gravityFrame.q);
+            offset.applyQuaternion(this.slamAt.rotation.clone().invert());
+            if(Math.hypot(offset.x,offset.z)<2.6&&Math.abs(offset.y)<1.5)this.hurtPlayer(2,2.4,point);
+          }
+          this.slamAt=null;
+        }
+      }
       if (st > 2.1) { this._sl = false; this.setState('walk'); }
       return;
     }
     if (s === 'rain') {
       this.stopH(dt);
-      if (st > 0.5 && !this._rn) { this._rn = true; this.sfx('roar', { pitch: 0.6 }); const p = this.plr(); const n = this.phase2 ? 9 : 6; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = i === 0 ? 0 : 1.5 + Math.random() * 5; const bx = p ? p.pos.x : this.pos.x, bz = p ? p.pos.z : this.pos.z; this.mark(bx + Math.cos(a) * r, p ? p.pos.y : this.pos.y, bz + Math.sin(a) * r, 0.9 + i * 0.12); } }
+      if (st > 0.5 && !this._rn) { this._rn = true; this.sfx('roar', { pitch: 0.6 }); const p = this.plr(); const n = this.phase2 ? 9 : 6; for (let i = 0; i < n; i++) { const a = this.rng() * Math.PI*2, r = i === 0 ? 0 : 1.5 + this.rng() * 5; const bx = p ? p.pos.x : this.pos.x, bz = p ? p.pos.z : this.pos.z; this.mark(bx + Math.cos(a) * r, p ? p.pos.y : this.pos.y, bz + Math.sin(a) * r, 0.9 + i * 0.12); } }
       if (st > 2.6) { this._rn = false; this.setState('walk'); }
       return;
     }
     if (s === 'breath') {
-      this.stopH(dt); this.turnToPlayer(1.2, dt); const on = st > 0.8 && st < 3;
-      if (this.breath) { this.breath.visible = on; if (on) this.breath.scale.set(1, 1, 0.6 + Math.sin(this.t * 20) * 0.1 + Math.min(1, (st - 0.8) * 3)); }
-      if (on) {
-        const p = this.plr(); const f = fwd(this.yaw);
-        if (p) { _w.set(p.pos.x - this.pos.x, 0, p.pos.z - this.pos.z); const dd = _w.length(); const c = dd > 0.01 ? (_w.x * f.x + _w.z * f.z) / dd : 0; if (dd < 12 && c > 0.8) { p.addExternalVelocity?.(_u.set(f.x * 8, 0, f.z * 8)); chill(ctx, dt * 0.2); if (!this._bh || this.t - this._bh > 1) { this._bh = this.t; this.hurtPlayer(1, 0.6); } } }
-        if (Math.random() < dt * 25) this.fx('snowpuff', _w.copy(this.pos).addScaledVector(f, 3 + Math.random() * 6).setY(this.pos.y + 1 + Math.random() * 3).clone(), { count: 2 });
+      this.stopH(dt);this.turnToPlayer(1.2,dt);
+      const on=st>.8&&st<3,angle=Math.acos(.8);
+      this.gust??=gustSector(this,angle,12);
+      if(st<3)this.gust.draw(on);else this.gust.hide();
+      if(this.breath){
+        this.breath.visible=on;
+        if(on)this.breath.scale.z=.55+Math.sin(this.t*20)*.05+Math.min(.45,(st-.8)*1.7);
       }
-      if (st > 3.4) { if (this.breath) this.breath.visible = false; this.setState('walk'); }
+      if(on){
+        const p=this.plr(),f=fwd(this.yaw);
+        if(p){
+          const delta=p.pos.clone().sub(this.pos),height=this.gravityFrame?.orbit?surfaceHeight(this,p.pos):delta.y;
+          const distance=delta.length(),direction=delta.setY(0).normalize().dot(f);
+          if(distance<12&&direction>.8&&height>-.8&&height<5){
+            // Push along the player's own landing surface. A horizontal
+            // vector in the caster's frame can launch someone off a moon.
+            const normal=new THREE.Vector3(0,1,0);
+            if(p.gravityFrame)normal.applyQuaternion(p.gravityFrame.q);
+            if(this.gravityFrame)normal.applyQuaternion(this.gravityFrame.inv);
+            p.addExternalVelocity?.(_u.copy(f).projectOnPlane(normal).normalize().multiplyScalar(8));
+            chill(ctx,dt*.2);
+            if(!this._bh||this.t-this._bh>1){this._bh=this.t;this.hurtPlayer(1,.6)}
+          }
+        }
+        if(Math.random()<dt*25){
+          const pos=this.pos.clone().addScaledVector(f,3+Math.random()*6);
+          this.fx('snowpuff',surfaceSite(this,pos,.4+Math.random()*2.5),{count:2});
+        }
+      }
+      if(st>3.4){this.cancelPose();this.setState('walk')}
       return;
     }
     if (s === 'summon') {
       this.stopH(dt);
-      if (st > 0.8 && !this._sm) { this._sm = true; this.sfx('break', { pitch: 0.7 }); for (const sx of [-1, 1]) { const f = fwd(this.yaw + sx * 0.7); spawnPart(ctx, 'frost_snowball_imp', _w.set(this.pos.x + f.x * 4, this.pos.y + 0.5, this.pos.z + f.z * 4), this.yaw, { loot: sx > 0 ? 'frost_cocoa_mug' : 'none' }); } }
+      if (st > 0.8 && !this._sm) { this._sm = true; this.sfx('break', { pitch: 0.7 }); for (const sx of [-1, 1]) { const f = fwd(this.yaw + sx * 0.7); this.sky.summon('frost_snowball_imp', _w.set(this.pos.x + f.x * 4, this.pos.y, this.pos.z + f.z * 4), this.yaw, { loot: sx > 0 ? 'frost_cocoa_mug' : 'none' }); } }
       if (st > 1.8) { this._sm = false; this.setState('walk'); }
       return;
     }
@@ -204,14 +260,16 @@ class GrandmotherGlacier extends Foe {
     }
     if (s === 'stagger') { this.stopH(dt); this.poke(Math.sin(st * 30) * 0.02); if (st > 3) this.setState('walk'); }
   }
-  mark(x, y, z, t) {
-    let m = this.marks.find((q) => !q.alive);
-    if (!m) { const g = new THREE.RingGeometry(0.5, 0.9, 24); g.rotateX(-Math.PI / 2); const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: C.ice, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); m = { mesh: this.addFx(mesh) }; this.marks.push(m); }
-    let gy = y; try { const g = this.ctx.world.groundAt(x, z, y + 4, 12); if (g) gy = g.y; } catch (e) {}
-    Object.assign(m, { alive: true, t, x, y: gy, z }); m.mesh.position.set(x, gy + 0.08, z); m.mesh.visible = true;
+  mark(x,y,z,t){return this.sky.icicle(_w.set(x,y,z),t)}
+  cancelPose(){
+    if(this.breath)this.breath.visible=false;
+    this.gust?.hide();this.slamCue?.hide();this.slamAt=null;
   }
-  onActiveChange(on) { if (!on) this.ringsP.hide(); }
-  onDeath() { this.ringsP.hide(); toast(this.ctx, 'Grandmother Glacier melts into a gentle spring... the festival is saved!'); spawnPart(this.ctx, 'goal_star', _w.set(this.pos.x, this.pos.y + 1, this.pos.z), 0, { pop: true }); this.fx('confetti', this.center(), { count: 40 }); }
+  onActiveChange(on){
+    if(!on){this.ringsP.hide();this.sky.hide();this.gust?.hide();this.slamCue?.hide()}
+  }
+  dispose(){this.sky.clear();super.dispose()}
+  onDeath(){this.ringsP.hide();this.sky.clear();this.cancelPose();toast(this.ctx, 'Grandmother Glacier melts into a gentle spring... the festival is saved!'); spawnPart(this.ctx, 'goal_star', _w.set(this.pos.x, this.pos.y + 1, this.pos.z), 0, { pop: true }); this.fx('confetti', this.center(), { count: 40 }); }
   animate(dt) {
     const s = this.state, st = this.stateT;
     const walk = s === 'walk' && Math.hypot(this.body.vel.x, this.body.vel.z) > 0.2;
@@ -255,7 +313,10 @@ export const grandmotherGlacier = enemy('frost_grandmother_glacier', 'Grandmothe
       const up = kit.roundedBox(0.75, 1.4, 0.75, 0.25, m); up.position.y = -1.4; arm.add(up); const fist = kit.roundedBox(1.0, 0.9, 1.0, 0.3, m2); fist.position.y = -2.5; arm.add(fist);
       arm.add(joint(jn, sx * 0.1, 0.1, 0.35)); }
     const breath = kit.group(); breath.name = 'breath'; breath.visible = false; breath.position.set(0, 4.9, 0.6); r.inner.add(breath);
-    const cone = kit.cone(1.6, 8, kit.mat(C.snow, { transparent: true, opacity: 0.45 }), 12); cone.rotation.x = -Math.PI / 2; cone.position.z = 8; cone.castShadow = false; breath.add(cone);
+    // A short downward plume meets the wide carpet of wind on the floor.
+    const cone=kit.cone(1.81,5.78,kit.mat(C.snow,{transparent:true,opacity:.29,depthWrite:false}),16);
+    cone.rotation.x=-.841;cone.position.set(0,-3.857,4.306);
+    cone.castShadow=false;breath.add(cone);
     return r.root; }, GrandmotherGlacier);
 
 export const BOSSES = [chiefYodelmop, grandmotherGlacier];

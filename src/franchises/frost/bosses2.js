@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { Foe, enemy, LOOT, fwd, yawOf, num } from './foe.js';
 import { spawnPart } from '../../parts/mech_util.js';
 import { T, C, ball, glowM, iceM, snowPile, iceCrystal, crystalCluster } from './models.js';
+import {arenaPoint,drawSweep,floorMark,hitsLine,strikeGuide,surfaceHeight,surfaceLine,sweepTube} from '../../parts/bossPath.js';
+import {Snowstorm,moveWave,prepareWave} from './bossWeather.js';
 import { heatAt } from './snowcraft.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -23,25 +25,26 @@ class CorniceKing extends Foe {
   constructor(part, ctx) {
     super(part, ctx, { radius: 1.3, height: 2.6, hp: 9, speed: 1.6, heavy: true, weak: { fire: 2 }, freezable: false, stompable: true, loot: 'frost_aurora_shard' }); this.isBoss = true;
     this.hp = this.maxHp = num(this.props.hp, 9); this.setState('intro'); this.n = 0; this.waves = []; this.crown = this.object3D.getObjectByName('crown'); this.gem = this.object3D.getObjectByName('gem');
+    this.bossPhases=[.5];this.bossSubtitle='Follow the green gap, then hit his crown when he slumps';
   }
   get phase2() { return this.hp <= this.maxHp / 2; }
-  wave(gapSide, low) {
-    let w = this.waves.find((x) => !x.alive);
-    if (!w) { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: C.snow, roughness: 0.9 }); for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), m); b.scale.set(1.3, 1, 1); b.position.x = -6.5 + i * 2.6; g.add(b); } w = { g: this.addFx(g) }; this.waves.push(w); }
-    const f = fwd(this.yaw); Object.assign(w, { alive: true, hit: false, d: 1.5, gap: gapSide, low, ox: this.pos.x, oz: this.pos.z, y: this.pos.y, fx: f.x, fz: f.z, yaw: this.yaw });
-    w.g.visible = true; w.g.rotation.y = this.yaw; w.g.children.forEach((b, i) => { b.visible = i !== gapSide && i !== gapSide + 1; b.scale.y = low ? 0.55 : 1.4; });
+  wave(gap,low,delay=.5){return prepareWave(this,gap,low,delay)}
+  stepWaves(dt){for(const w of this.waves)if(w.alive)moveWave(this,w,dt)}
+  hide(){
+    for(const w of this.waves)w.g.visible=false;
+    if(this._cm)this._cm.visible=false;
+    this.aim?.hide();
   }
-  stepWaves(dt) {
-    const p = this.plr();
-    for (const w of this.waves) {
-      if (!w.alive) continue; w.d += dt * (this.phase2 ? 9 : 7); const cx = w.ox + w.fx * w.d, cz = w.oz + w.fz * w.d; w.g.position.set(cx, w.y + 0.3, cz);
-      if (p && !w.hit) { // player in wave frame
-        const dx = p.pos.x - cx, dz = p.pos.z - cz, c = Math.cos(w.yaw), s = Math.sin(w.yaw); const lx = dx * c - dz * s, lz = dx * s + dz * c;
-        const inGap = lx > -6.5 + w.gap * 2.6 - 1.2 && lx < -6.5 + (w.gap + 1) * 2.6 + 1.2;
-        if (Math.abs(lz) < 1.1 && Math.abs(lx) < 7.8 && !inGap && p.pos.y - w.y < (w.low ? 0.9 : 2.2)) { w.hit = true; this.hurtPlayer(1, 2.4, _u.set(cx - w.fx * 2, w.y, cz - w.fz * 2)); }
-      }
-      if (w.d > 26) { w.alive = false; w.g.visible = false; }
+  onActiveChange(on){if(!on)this.hide()}
+  setState(next){
+    if(this.state==='crown'&&next!=='crown'){
+      this._cr=null;
+      this.aim?.hide();
+      if(this.crown)this.crown.visible=true;
+      if(this._cm)this._cm.visible=false;
     }
+    if(next==='avalanche')this._k=-1;
+    super.setState(next);
   }
   think(dt, ctx) {
     this.stepWaves(dt);
@@ -51,23 +54,60 @@ class CorniceKing extends Foe {
     if (s === 'intro') { this.stopH(dt); if (d < 20) { toast(ctx, 'The Cornice King! Find the gap in his avalanches, stomp his crown gem when he slumps'); this.sfx('roar', { pitch: 0.6 }); this.shake(0.4, 400); this.setState('stalk'); } return; }
     if (s === 'stalk') { this.chase(dt, this.speed, 1, 3); if (d < 2.4) this.strike(2.6, 0.1, 1, 2); if (st > (this.phase2 ? 1.6 : 2.4)) this.setState(this.n++ % 2 ? 'crown' : 'avalanche'); return; }
     if (s === 'avalanche') {
-      this.stopH(dt); this.turnToPlayer(4, dt); const count = this.phase2 ? 4 : 3, k = Math.floor((st - 0.7) / 0.9);
-      if (st > 0.7 && k !== this._k && k < count) { this._k = k; this.wave((k * 2 + this.n) % 5, k % 2 === 1); this.sfx('pound', { pitch: 0.6 }); this.shake(0.3, 200); this.fx('snowpuff', this.pos.clone(), { count: 14 }); }
+      this.stopH(dt);this.turnToPlayer(4,dt);
+      const count=this.phase2?4:3,k=Math.floor((st-.2)/.9);
+      if(st>.2&&k!==this._k&&k<count){
+        this._k=k;this.wave((k*2+this.n)%5,k%2===1);
+        this.sfx('pound',{pitch:.6});this.shake(.3,200);this.fx('snowpuff',this.pos.clone(),{count:14});
+      }
       if (st > 0.7 + count * 0.9 + 0.4) { this._k = -1; this.setState('slump'); }
       return;
     }
     if (s === 'crown') {
-      this.stopH(dt); if (st < 0.5) { this.turnToPlayer(6, dt); return; }
-      if (!this._cr) { this._cr = { t: 0, x: this.pos.x, z: this.pos.z, yaw: this.yaw }; this.sfx('whoosh', { pitch: 0.8 }); if (this.crown) this.crown.visible = false; this._cm ||= this.addFx(this.crownFx()); this._cm.visible = true; }
-      const c = this._cr; c.t += dt; const out = Math.sin(Math.min(1, c.t / 2.2) * Math.PI) * 10; const f = fwd(c.yaw + Math.sin(c.t * 2) * 0.4);
-      _w.set(c.x + f.x * out, this.pos.y + 1.4, c.z + f.z * out); this._cm.position.copy(_w); this._cm.rotation.y += dt * 14;
-      const p = this.plr(); if (p && !c.hit && p.pos.distanceTo(_w) < 1.4) { c.hit = true; this.hurtPlayer(1, 1.6, _w); }
+      this.stopH(dt);
+      if(st<.57){
+        if(st<.36)this.turnToPlayer(6,dt);
+        this.aim??=strikeGuide(this,0x1972da,C.gold);
+        this.aim.draw(surfaceLine(this,this.yaw,10,.11),this.yaw,.61,.62);
+        return;
+      }
+      if(!this._cr){
+        this.aim?.hide();
+        this._cr={t:0,yaw:this.yaw};
+        this.sfx('whoosh',{pitch:.8});
+        if(this.crown)this.crown.visible=false;
+        this._cm??=this.addFx(this.crownFx());
+      }
+      const c=this._cr;c.t+=dt;
+      const out=Math.sin(Math.min(1,c.t/2.2)*Math.PI)*10;
+      const yaw=c.yaw+Math.sin(c.t*2)*.4;
+      const site=floorMark(this,surfaceLine(this,yaw,out).at(-1));
+      const point=arenaPoint(this,site,1.4);
+      this._cm.visible=true;
+      this._cm.position.copy(point);
+      if(this.gravityFrame)this._cm.position.applyQuaternion(this.gravityFrame.q);
+      this._cm.quaternion.copy(site.rotation);this._cm.rotateY(c.t*14);
+      if(!c.hit&&hitsLine(this,[point,point],.72)){
+        c.hit=true;this.hurtPlayer(1,1.6,point);
+      }
       if (c.t >= 2.2) { this._cr = null; this._cm.visible = false; if (this.crown) this.crown.visible = true; this.setState(this.phase2 ? 'avalanche' : 'stalk'); }
       return;
     }
     if (s === 'slump') { this.stopH(dt); if (st > (this.phase2 ? 2.2 : 3)) this.setState('stalk'); }
   }
-  crownFx() { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x3a7ab0, emissiveIntensity: 0.5, transparent: true, opacity: 0.9 }); for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.6, 5), m); const a = i / 6 * Math.PI * 2; c.position.set(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5); g.add(c); } const r = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.08, 6, 16), m); r.rotation.x = Math.PI / 2; g.add(r); return g; }
+  crownFx(){
+    const g=new THREE.Group();
+    const gold=new THREE.MeshStandardMaterial({color:C.gold,emissive:C.gold,emissiveIntensity:.38});
+    const blue=new THREE.MeshStandardMaterial({color:0xbfe6ff,emissive:0x3a7ab0,emissiveIntensity:.57});
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.51,.089,6,24),gold);
+    ring.rotation.x=Math.PI/2;g.add(ring);
+    const spike=new THREE.ConeGeometry(.14,.56,6);
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3,c=new THREE.Mesh(spike,blue);
+      c.position.set(Math.sin(a)*.49,.254,Math.cos(a)*.49);g.add(c);
+    }
+    return g;
+  }
   onStomp(p, ctx) { if (this.state === 'slump') { this.bouncePlayer(14); this.applyDamage({ kind: 'blunt', damage: 3 }, ctx); if (this.hp > 0) this.setState('stalk'); return; } this.bouncePlayer(10); this.sfx('pop', { pitch: 0.6 }); }
   onHit(hit, ctx) {
     if (this.state === 'intro') this.setState('stalk');
@@ -75,9 +115,8 @@ class CorniceKing extends Foe {
     hit = soften(hit); if (this.state !== 'slump') hit = { ...hit, damage: (hit.damage ?? 1) * 0.34 };
     return this.applyDamage(hit, ctx);
   }
-  onDeath(style, hit) { super.onDeath(style, hit); toast(this.ctx, 'The Cornice King crumbles into a harmless drift!'); this.fx('snowpuff', this.pos.clone(), { count: 40 }); }
+  onDeath(style, hit) { this.hide();super.onDeath(style, hit); toast(this.ctx, 'The Cornice King crumbles into a harmless drift!'); this.fx('snowpuff', this.pos.clone(), { count: 40 }); }
   animate() { const s = this.state; const r = this.rig?.inner; if (r) { r.scale.y = s === 'slump' ? 0.72 + Math.sin(this.t * 3) * 0.03 : s === 'avalanche' ? 1 + Math.sin(this.stateT * 7) * 0.06 : 1; } }
-  dispose() { super.dispose?.(); }
 }
 export const corniceKing = enemy('frost_cornice_king', 'Cornice King', 'MINI-BOSS: a crowned snowdrift. Avalanche waves with one gap (some low enough to jump), a boomerang icicle crown; stomp his glowing crown gem while he slumps. Heat makes him slump', [3, 3, 3],
   { tags: ['boss', 'miniboss', 'snow', 'avalanche'], tier: 2, boss: true, max: 2, props: { hp: HP(9), loot: LOOT('frost_aurora_shard') } },
@@ -98,33 +137,72 @@ class AuroraStag extends Foe {
   constructor(part, ctx) {
     super(part, ctx, { radius: 1.1, height: 3.2, hp: 14, speed: 3, heavy: true, freezable: false, stompable: false, loot: null }); this.isBoss = true;
     this.hp = this.maxHp = num(this.props.hp, 14); this.setState('intro'); this.n = 0; this.trail = []; this.antlers = this.object3D.getObjectByName('antlers');
+    this.sky=new Snowstorm(this);this.bossPhases=[.5];
+    this.bossSubtitle='Sidestep the charge and hit while the antlers are dark';
   }
   get phase2() { return this.hp <= this.maxHp / 2; }
   trailAt(x, y, z) {
     let t = this.trail.find((q) => !q.alive);
     if (!t) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.12, 12), new THREE.MeshBasicMaterial({ color: 0x8ff0d8, transparent: true, opacity: 0.7, depthWrite: false })); t = { m: this.addFx(m) }; this.trail.push(t); }
-    Object.assign(t, { alive: true, life: this.phase2 ? 3.5 : 2.5, x, y, z }); t.m.visible = true; t.m.position.set(x, y + 0.08, z);
+    Object.assign(t,{alive:true,life:this.phase2?3.5:2.5,mark:floorMark(this,_w.set(x,y,z)),x,y,z});
+    t.m.visible=false;
   }
   stepTrail(dt) {
-    const p = this.plr();
-    for (const t of this.trail) { if (!t.alive) continue; t.life -= dt; t.m.material.opacity = Math.min(0.7, t.life); t.m.material.color.setHSL(0.45 + Math.sin(this.t * 2 + t.x) * 0.1, 0.8, 0.6);
-      if (p && p.grounded !== false && Math.hypot(p.pos.x - t.x, p.pos.z - t.z) < 0.8 && Math.abs(p.pos.y - t.y) < 0.6) this.hurtPlayer(1, 1.4, _u.set(t.x, t.y, t.z));
-      if (t.life <= 0) { t.alive = false; t.m.visible = false; } }
+    const p=this.plr();
+    for(const t of this.trail){
+      if(!t.alive)continue;
+      t.life-=dt;
+      if(t.life<=0){t.alive=false;t.m.visible=false;continue}
+      const point=arenaPoint(this,t.mark,.081);
+      t.m.visible=true;t.m.position.copy(point);
+      if(this.gravityFrame)t.m.position.applyQuaternion(this.gravityFrame.q);
+      t.m.quaternion.copy(t.mark.rotation);
+      t.m.material.opacity=Math.min(.71,t.life);
+      t.m.material.color.setHSL(.45+Math.sin(this.t*2+t.x)*.1,.8,.6);
+      if(p&&(p.mounted?.body?.grounded??p.grounded)&&point.distanceToSquared(p.mounted?.pos||p.pos)<.82*.82){
+        this.hurtPlayer(1,1.4,point);
+      }
+    }
   }
-  beam(dt, st) { // phase 2: a low sweeping beam from the antlers (jump it)
-    if (!this._beam) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 14), new THREE.MeshBasicMaterial({ color: 0xc8a8ff, transparent: true, opacity: 0.8, depthWrite: false })); m.geometry.translate(0, 0, 7); this._beam = this.addFx(m); }
-    const b = this._beam; b.visible = true; const a = this.yaw + (st - 0.8) * 2.2; b.position.set(this.pos.x, this.pos.y + 0.5, this.pos.z); b.rotation.y = a;
-    const p = this.plr(); if (!p || st < 0.8) return; const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, dist = Math.hypot(dx, dz);
-    let da = Math.atan2(dx, dz) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
-    if (dist < 14 && Math.abs(da * dist) < 0.6 && p.pos.y - this.pos.y < 1) this.hurtPlayer(1, 1.8);
+  beam(dt,st) {
+    if(!this._beam){
+      const mat=new THREE.MeshBasicMaterial({color:0xc8a8ff,transparent:true,opacity:.87,depthWrite:false,toneMapped:false});
+      this._beam=sweepTube(mat);this.object3D.add(this._beam);
+    }
+    const yaw=this.yaw+Math.max(0,st-.8)*2.2;
+    const path=surfaceLine(this,yaw,14,.55);
+    const live=st>=.8;
+    this._beam.material.opacity=live ? .9:.31+.14*Math.cos(14*st);
+    drawSweep(this,this._beam,path,live ? .205:.086,yaw);
+    if(live&&hitsLine(this,path,.215))this.hurtPlayer(1,1.8);
   }
+  hide(){
+    this.sky.hide();
+    for(const t of this.trail)t.m.visible=false;
+    if(this._beam)this._beam.visible=false;
+    this.guide?.hide();
+  }
+  onActiveChange(on){if(!on)this.hide()}
+  dispose(){this.sky.clear();super.dispose()}
   think(dt, ctx) {
-    this.stepTrail(dt); const d = this.toPlayer(_v), s = this.state, st = this.stateT;
+    this.stepTrail(dt);this.sky.step(dt); const d = this.toPlayer(_v), s = this.state, st = this.stateT;
     if (this.antlers) this.antlers.traverse((o) => { if (o.material?.emissive) o.material.emissiveIntensity = s === 'dazed' ? 0.05 : 0.8 + Math.sin(this.t * 6) * 0.3; });
     if (this._beam && s !== 'beam') this._beam.visible = false;
     if (s === 'intro') { this.stopH(dt); if (d < 24) { toast(ctx, 'The Aurora Stag! Dodge its charges; strike while its antlers are dark'); this.sfx('horn', { pitch: 0.7 }); this.setState('circle'); } return; }
     if (s === 'circle') { this.chase(dt, this.speed, -1, 2); this.turnToPlayer(2, dt); if (st > (this.phase2 ? 1.2 : 1.8)) { const k = this.n++ % (this.phase2 ? 3 : 2); this.setState(k === 0 ? 'aim' : k === 1 ? (this.phase2 ? 'beam' : 'aim') : 'stars'); } return; }
-    if (s === 'aim') { this.stopH(dt); this.turnToPlayer(7, dt); this.poke(-0.2); if (st > 0.7) { this.sfx('whoosh', { pitch: 0.6 }); this._ch = 0; this.setState('charge'); } return; }
+    if(s==='aim'){
+      this.stopH(dt);
+      if(st<.45)this.turnToPlayer(7,dt);
+      this.guide??=strikeGuide(this,0x337ccc,0x66ffc7);
+      const reach=(this.phase2?15:12)*1.6;
+      this.guide.draw(surfaceLine(this,this.yaw,reach,surfaceHeight(this)+.086),this.yaw,1.08,st<.45?.42:.85);
+      this.poke(-.2);
+      if(st>.7){
+        this._wall=false;this.guide.hide();this.sfx('whoosh',{pitch:.6});
+        this._ch=0;this.setState('charge');
+      }
+      return;
+    }
     if (s === 'charge') {
       this.walk(this.phase2 ? 15 : 12); this._ch += dt; if ((this._tr = (this._tr || 0) - dt) <= 0) { this._tr = 0.09; this.trailAt(this.pos.x, this.pos.y, this.pos.z); }
       if (d < 2) this.strike(2.2, -1, 1, 2.6);
@@ -134,12 +212,16 @@ class AuroraStag extends Foe {
     if (s === 'beam') { this.stopH(dt); this.beam(dt, st); if (st > 3.2) { this._beam.visible = false; this.setState('dazed'); } return; }
     if (s === 'stars') {
       this.stopH(dt); const p = this.plr();
-      if (p && st > 0.4 && Math.floor(st / 0.45) !== this._sk && st < 2.6) { this._sk = Math.floor(st / 0.45); try { this.ctx.combat.fire('frost_icicle_fall', { from: _w.set(p.pos.x + Math.sin(st * 9) * 1.5, p.pos.y + 10, p.pos.z + Math.cos(st * 7) * 1.5).clone(), dir: new THREE.Vector3(0, -1, 0), owner: this }); } catch (e) {} this.fx('ring', _w.set(p.pos.x, p.pos.y + 0.1, p.pos.z).clone(), { size: 1.2, color: 0xc8a8ff }); }
+      const k=Math.floor((st-.1)/.43);
+      if(p&&k>=0&&k<6&&k!==this._sk){
+        this._sk=k;
+        this.sky.icicle(_w.set(p.pos.x+Math.sin(st*9)*1.5,p.pos.y,p.pos.z+Math.cos(st*7)*1.5),.61);
+      }
       if (st > 3) this.setState('circle'); return;
     }
     if (s === 'dazed') { this.stopH(dt); if (st > (this.phase2 ? 1.8 : 2.4)) this.setState('circle'); }
   }
-  afterPhysics(dt) { if (this.wallHit(dt)) this._wall = true; }
+  afterPhysics(dt) { if (this.state==='charge'&&this.wallHit(dt)) this._wall=true; }
   onHit(hit, ctx) {
     if (this.state === 'intro') this.setState('circle');
     if (this.state !== 'dazed') { this.sfx('chime', { pitch: 1.6, volume: 0.5 }); this.fx('sparkle', this.center?.() || this.pos.clone(), { count: 6 }); return true; } // deflected
@@ -147,7 +229,7 @@ class AuroraStag extends Foe {
     if (this.hp > 0 && this.hp <= this.maxHp / 2 && !this._p2) { this._p2 = true; toast(ctx, 'The Aurora Stag blazes brighter!'); this.setState('circle'); }
     return r;
   }
-  onDeath() { toast(this.ctx, 'The Aurora Stag bows and fades into the night sky. First Light returns!'); spawnPart(this.ctx, 'goal_star', _w.set(this.pos.x, this.pos.y + 1, this.pos.z), 0, { pop: true }); this.fx('confetti', this.center?.() || this.pos.clone(), { count: 40 }); }
+  onDeath() { this.hide();toast(this.ctx, 'The Aurora Stag bows and fades into the night sky. First Light returns!'); spawnPart(this.ctx, 'goal_star', _w.set(this.pos.x, this.pos.y + 1, this.pos.z), 0, { pop: true }); this.fx('confetti', this.center?.() || this.pos.clone(), { count: 40 }); }
   animate() { const s = this.state; const r = this.rig?.inner; if (r) r.rotation.x = s === 'aim' ? -0.15 : s === 'dazed' ? Math.sin(this.t * 8) * 0.05 : s === 'charge' ? 0.12 : 0; }
 }
 export const auroraStag = enemy('frost_aurora_stag', 'Aurora Stag', 'BOSS: a stag woven of northern light. Charges leave a burning aurora trail; while its antlers are dark (after a charge or a wall ram) it can be hurt. Phase 2: a sweeping antler beam to jump and falling stars', [2.4, 4.2, 3.4],
