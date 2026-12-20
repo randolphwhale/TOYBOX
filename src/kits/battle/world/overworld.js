@@ -16,6 +16,7 @@ import { npcHub, lockInput } from '../../../systems/npc.js';
 import { animatePet, disposePet } from './petModel.js';
 import { makeTrail } from './walker.js';
 import { createSearch } from './search.js';
+import { bedRest } from './rest.js';
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
 const num = (v, d) => (v === '' || v == null || !Number.isFinite(+v) ? d : +v);
@@ -387,13 +388,14 @@ export function attachOverworld(ctx, B) {
     let t = 0;
     return { m, step(dt, mood = 'idle') { t += dt; m.position.copy(e.pos); m.rotation.y = e.yaw; animatePet(m, t, dt, mood); }, hide(v) { m.visible = !v; }, dispose() { disposePet(m); } };
   };
-  const trail=makeTrail(ctx), search=createSearch(ctx,B);
+  const trail=makeTrail(ctx), search=createSearch(ctx,B), rest=bedRest(ctx,B);
+  B.restAtBed=rest.begin;
   let companion=null, lead='', clock=0, departure=null;
   B.departPedestal=(pet,from)=>{
     if(pet === B.walker())departure={uid:pet.uid,from:from.clone(),to:new THREE.Vector3(),age:0};
   };
   function hideWalker() {
-    departure=null;
+    rest.cancel();departure=null;
     search.forget();
     if (companion?.visible) { companion.visible=false; trail.reset(); }
   }
@@ -427,6 +429,11 @@ export function attachOverworld(ctx, B) {
     if(!companion)return;
     companion.userData.walkUid=pet.uid;
     companion.userData.walkName=pet.nickname || B.speciesFor(pet.species)?.name;
+    if(rest.active){
+      search.forget();trail.reset();departure=null;
+      if(rest.step(p,companion,pet,dt))return;
+      if(companion.visible)B.departPedestal(pet,companion.position);
+    }
     // The hop is presentation only. Trailing still samples real support
     // positions, including moving decks and a changed gravity frame.
     if(departure?.uid!==pet.uid)departure=null;
@@ -458,6 +465,6 @@ export function attachOverworld(ctx, B) {
     if(typeof off==='function')extras.add(off);
   }
   const prevDispose = B.dispose;
-  B.dispose = () => { search.dispose();disposePet(companion); for (const C of [...zones]) C.dispose(); for (const C of [...trainers]) C.dispose(); for (const off of extras) off(); extras.clear(); icons.dispose(); prevDispose(); };
+  B.dispose = () => { rest.cancel();search.dispose();disposePet(companion); for (const C of [...zones]) C.dispose(); for (const C of [...trainers]) C.dispose(); for (const off of extras) off(); extras.clear(); icons.dispose(); prevDispose(); };
   return B;
 }

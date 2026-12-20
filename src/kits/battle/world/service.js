@@ -65,7 +65,7 @@ export function createBattleWorld(ctx, world) {
     try { return E.makePet({ ...o, call:o.call??training.call(sp.id), learnsets:training.learnsets, species: sp.id, level: training.level(sp.id,level) }, petSeed(sp.id, ++battleN)); } catch (e) { console.error('[battle] makePet', e); return null; }
   };
   B.save = () => { if (!alive) return; dirty = false; saveStore(ctx, store); };
-  B.walker = () => walkingPet(store);
+  B.walker = (includeHidden=false) => walkingPet(store,includeHidden);
   // A linked Pal has its own AI and mesh. Match by individual identity so
   // two pets of the same species can still walk together.
   B.activePalFor = rec => rec?.palUid ? ctx.pals?.list?.find(p =>
