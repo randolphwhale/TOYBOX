@@ -4,6 +4,7 @@
 // The home kit already has the stomp fish (Gutter Guppy, Hydrant Trout, Sewer Gar, Harbour Titan) and bugs (Pavement Ant, Taxi Wasp,
 // Skyscraper Spider, Kaiju Moth); one extra of each is added here.
 import { defineLegendCard, defineFurniture, defineFish, defineBug } from '../../systems/kitdata.js';
+import {mergeByMaterial} from '../../parts/homeMerge.js';
 import { C, ball, cylC, coneC, at, windows } from './models.js';
 
 export const LEGENDS = [
@@ -17,10 +18,52 @@ export const LEGENDS = [
 
 // ------------------------------------------------------------------ "Toy City" signature furniture (joins the Tiny Town set)
 const F = (o) => defineFurniture('stomp', { set: 'tinytown', accent: 0xe84a4a, ...o, tags: ['stomp', 'toy city', ...(o.tags || [])] });
+// Mattress on the upper deck. Double doors and a brass ladder stay on
+// opposite sides, with a divided windscreen and a striped radiator up front.
+function busBed(kit){
+  const g=kit.group();
+  function panel(w,h,d,color,x,y,z,r=0){
+    g.add(at(r?kit.roundedBox(w,h,d,r,color):kit.box(w,h,d,color),x,y,z));
+  }
+  panel(1.431,.874,2.265,C.red,0,.201,0,.096);
+  panel(1.389,.071,2.292,C.cream,0,.203,0,.026);
+  panel(1.462,.071,2.266,C.ink,0,.434,0,.025);
+  panel(1.451,.047,2.282,C.lemon,0,.917,0,.021);
+  panel(1.429,.115,2.193,C.cream,0,1.046,0,.051);
+  panel(1.367,.062,1.538,C.mint,0,1.143,.311,.024);
+  panel(1.247,.116,.451,C.white,0,1.142,-.785,.054);
+  for(const z of [-.264,.663,.753])panel(1.329,.011,.046,C.cream,0,1.198,z);
+  for(const side of [-1,1]){
+    for(const z of [-.721,.721]){
+      g.add(at(cylC(kit,.216,.216,.13,C.ink,14),.716*side,.216,z,0,0,Math.PI/2));
+      g.add(at(cylC(kit,.107,.107,.133,C.cream,10),.724*side,.216,z,0,0,Math.PI/2));
+      g.add(at(cylC(kit,.053,.053,.138,C.red,10),.728*side,.216,z,0,0,Math.PI/2));
+    }
+    panel(.018,.367,2.053,C.ink,.715*side,.498,0);
+    for(let j=0;j<5;j++)panel(.022,.303,.352,C.glass,.719*side,.531,(j-2)*.397);
+    panel(.596,.366,.043,C.ink,.31*side,.492,1.119);
+    panel(.531,.299,.026,C.glass,.307*side,.526,1.139);
+    panel(.112,.031,.019,C.white,.464*side,.747,1.148);
+    g.add(at(cylC(kit,.093,.093,.052,C.ink,14),.512*side,.374,1.125,Math.PI/2));
+    g.add(at(cylC(kit,.064,.064,.057,C.lemon,12),.512*side,.374,1.147,Math.PI/2));
+    panel(.127,.018,.022,C.hazard,.512*side,.319,-1.126);
+    panel(.056,.625,.064,C.hazard,-.753,.418,.191*side);
+    panel(.041,.688,.261,C.ink,.716,.234,.169*side);
+    panel(.047,.581,.218,C.glass,.717,.273,.17*side);
+  }
+  for(let j=0;j<3;j++){
+    panel(.064,.042,.377,C.lemon,-.757,.481+.217*j,0);
+    panel(.472,.028,.048,C.ink,0,.304+.044*j,1.134);
+  }
+  panel(.684,.161,.063,C.ink,0,.887,1.131,.025);
+  panel(.397,.044,.062,C.hazard,.061,.948,1.14);
+  panel(.079,.084,.056,C.hazard,-.241,.924,1.147);
+  panel(1.381,.085,.122,C.steel,0,.192,1.127,.034);
+  return mergeByMaterial(g);
+}
 export const FURNITURE = [
-  F({ id: 'stomp_bus_bed', label: 'Bus Bed', size: [1.6, 1.3, 2.4], layer: 'floor', verb: 'sleep', price: 2200, desc: 'A double-decker city bus with a mattress upstairs: sleep on the top deck',
-    build: (kit) => { const g = kit.group(); g.add(kit.roundedBox(1.6, 1.2, 2.4, 0.15, C.red)); g.add(at(kit.box(1.62, 0.3, 2.3, C.glass), 0, 0.55, 0)); g.add(at(kit.box(1.5, 0.15, 2.2, C.cream), 0, 1.2, 0)); g.add(at(kit.roundedBox(1.2, 0.18, 0.5, 0.08, C.white), 0, 1.33, -0.8));
-      for (const z of [-0.8, 0.8]) for (const sx of [-1, 1]) g.add(at(cylC(kit, 0.22, 0.22, 0.12, C.ink, 12), sx * 0.8, 0.22, z, 0, 0, Math.PI / 2)); return g; } }),
+  F({ id: 'stomp_bus_bed', label: 'Bus Bed', size: [1.6, 1.3, 2.4], layer: 'floor', verb: 'sleep', price: 2200, desc: 'Sleep on the quilted top deck of this double-decker city bus.',
+    build:busBed }),
   F({ id: 'stomp_traffic_light_lamp', label: 'Traffic-Light Lamp', size: [0.5, 1.8, 0.5], layer: 'floor', verb: 'light', price: 900, desc: 'A floor lamp that cycles red, amber and green. Switch it on for a cosy glow',
     build: (kit) => { const g = kit.group(); g.add(cylC(kit, 0.25, 0.25, 0.08, C.ink, 14)); g.add(at(kit.box(0.08, 1.1, 0.08, C.ink), 0, 0, 0)); g.add(at(kit.roundedBox(0.35, 0.7, 0.3, 0.06, C.hazard), 0, 1.1, 0));
       const lit=kit.group(),signals=kit.group();lit.name='glowLamp';signals.name='animLights';

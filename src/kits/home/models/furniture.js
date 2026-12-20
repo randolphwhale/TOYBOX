@@ -11,7 +11,8 @@ import * as moving from './mechanisms.js';
 import * as woodwork from './joinery.js';
 import { collection } from './collections.js';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {mergeByMaterial} from '../../../parts/homeMerge.js';
+export {mergeByMaterial};
 
 // ------------------------------------------------------------------ set styles
 // wood, wood2 (dark trim), fab, fab2, metal, acc, glow, leg, r (corner radius), motif, alt (variant swaps [fab, wood])
@@ -269,36 +270,6 @@ const BASE = {
 for (const k of Object.keys(SLOT)) if (!BASE[k]) BASE[k] = SLOT[k];
 
 // ------------------------------------------------------------------ public
-const _m = new THREE.Matrix4();
-// Merge every plain mesh under g into one mesh per material (keeps 'anim*' / 'glow*' subtrees and see-through meshes apart).
-export function mergeByMaterial(g) {
-  g.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
-  const buckets = new Map(); const kill = [];
-  const keep = (o) => { for (let p = o; p && p !== g; p = p.parent) if (/^(anim|glow)/.test(p.name)) return true; return false; };
-  g.traverse((o) => {
-    if (!o.isMesh || keep(o) || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
-    const m = o.material; const key = m.uuid + (o.castShadow ? 's' : 'n');
-    let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n)) geo.deleteAttribute(n);
-    if (!geo.attributes.normal) geo.computeVertexNormals();
-    if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
-    geo.applyMatrix4(_m.multiplyMatrices(inv, o.matrixWorld));
-    if (!buckets.has(key)) buckets.set(key, { m, cast: o.castShadow, list: [] });
-    buckets.get(key).list.push(geo); kill.push(o);
-  });
-  for (const o of kill) { o.parent?.remove(o); }
-  for (const { m, cast, list } of buckets.values()) {
-    let merged = null; try { merged = mergeGeometries(list, false); } catch (e) { merged = null; }
-    for (const x of list) if (x !== merged) x.dispose?.();
-    if (!merged) continue;
-    const mesh = new THREE.Mesh(merged, m); mesh.castShadow = cast; mesh.receiveShadow = true; g.add(mesh);
-  }
-  // drop now-empty groups
-  const empty = []; g.traverse((o) => { if (o !== g && !o.isMesh && !o.children.length && !/^(anim|glow)/.test(o.name)) empty.push(o); });
-  for (const o of empty) o.parent?.remove(o);
-  return g;
-}
 export function hasBuilder(name) { return name==='collection' || !!(SIG[name] || BASE[name] || SLOT[name]); }
 // p2 coherence: a set's renamed slot piece looks like its name (a Brass Gramophone has a horn, a Canopy Log Drum is a drum,
 // a Driftwood Kelp Jar is a jar of kelp, a Canopy Stone Hearth is a hearth). lookFor(f) matches the label; NOUN_LOOK builders

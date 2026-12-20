@@ -4,6 +4,8 @@
 // furniture pieces that join the home kit's 20-piece 'manor' set (kit_home.js). The home kit already has the gloom fish and bugs.
 import { defineNPC } from '../../systems/npc.js';
 import { defineLootTable, defineLegendCard, defineFurniture } from '../../systems/kitdata.js';
+import * as THREE from 'three';
+import {mergeByMaterial} from '../../parts/homeMerge.js';
 import { GL } from './models.js';
 
 const NP = (o) => defineNPC({ franchise: 'gloom', ...o, tags: ['gloom', 'spooky', 'townsfolk', ...(o.tags || [])] });
@@ -110,10 +112,47 @@ export const LEGENDS = [
 const at = (o, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
 const glow = (kit, r, c) => { const m = kit.sphere(r, kit.mat(c, { emissive: c, emissiveIntensity: 0.9 })); m.castShadow = false; return m; };
 const FU = (o) => defineFurniture('gloom', { set: 'manor', accent: GL.plum, ...o, tags: ['gloom', 'spooky', 'manor', ...(o.tags || [])] });
+// A six-sided taper gives the coffin a shoulder and a narrow foot.
+// The raised upper lid hinges under the pillow along the headboard.
+function coffinBed(kit){
+  const g=kit.group(),ruby=0x9a2548,lining=0xcb425c;
+  function plank(points,h,color,y,bevel=0){
+    const outline=new THREE.Shape(points.map(([x,z])=>new THREE.Vector2(x,-z)));
+    const geo=new THREE.ExtrudeGeometry(outline,{depth:h,bevelEnabled:bevel>0,
+      bevelThickness:bevel,bevelSize:bevel,bevelSegments:1});
+    geo.rotateX(-Math.PI/2);
+    const mesh=kit.mesh(geo,kit.mat(color));g.add(mesh);mesh.position.y=y;return mesh;
+  }
+  const hex=[[-.339,-1.114],[.339,-1.114],[.53,-.604],[.29,1.105],[-.29,1.105],[-.53,-.604]];
+  const inset=s=>hex.map(([x,z])=>[x*s,z*s]);
+  plank(inset(.967),.094,GL.woodDark,0);
+  plank(hex,.029,GL.gold,.093);
+  plank(inset(.98),.186,GL.wood,.123,.009);
+  plank(hex,.04,GL.woodDark,.316,.012);
+  plank(inset(.907),.019,GL.gold,.363);
+  plank(inset(.838),.034,ruby,.367,.009);
+  plank([[-.391,-.356],[.391,-.356],[.236,.918],[-.236,.918]],.034,lining,.404,.012);
+  g.add(at(kit.roundedBox(.697,.135,.419,.06,GL.ghost),0,.404,-.62));
+  g.add(at(kit.roundedBox(.781,.049,.106,.023,ruby),0,.427,-.304));
+  for(const side of [-1,1]){
+    for(const z of [-.145,.611]){
+      const x=side*(.544-(z+.604)*.14);
+      const handle=kit.group();g.add(at(handle,x,.173,z,0,-.14*side));
+      for(const j of [-1,1])handle.add(at(kit.box(.099,.066,.059,GL.gold),0,0,j*.138));
+      handle.add(at(kit.box(.031,.037,.314,GL.gold),side*.051,.012,0));
+    }
+    for(const z of [.032,.39,.758])g.add(at(kit.cyl(.029,.031,.022,ruby,8),.158*side,.437,z));
+  }
+  const lid=kit.group();g.add(at(lid,0,.317,-1.077,-1.223));
+  lid.add(at(kit.roundedBox(.758,.049,.477,.023,GL.woodDark),0,0,.238));
+  lid.add(at(kit.box(.659,.02,.386,GL.plum),0,-.018,.238));
+  lid.add(at(kit.cyl(.092,.092,.021,GL.gold,8),0,-.037,.263));
+  lid.add(at(kit.cyl(.077,.077,.019,GL.plum,8),.039,-.05,.265));
+  return mergeByMaterial(g);
+}
 export const FURNITURE = [
   FU({ id: 'gloom_coffin_bed', label: 'Coffin Bed', size: [1.1, 0.8, 2.3], layer: 'floor', verb: 'sleep', price: 1800, desc: 'A velvet-lined coffin with a plump pillow, lid propped open. Surprisingly cosy',
-    build: (kit) => { const g = kit.group(); g.add(kit.roundedBox(1.1, 0.6, 2.3, 0.08, GL.woodDark)); g.add(at(kit.box(0.9, 0.06, 2.1, 0x8a2a3a), 0, 0.56, 0)); g.add(at(kit.roundedBox(0.7, 0.16, 0.4, 0.07, GL.ghost), 0, 0.6, -0.8));
-      const lid = kit.roundedBox(1.1, 0.08, 2.3, 0.04, GL.wood); at(lid, -0.6, 0.6, 0, 0, 0, 1.25); g.add(lid); g.add(at(kit.box(0.08, 0.02, 0.5, GL.gold), -0.55, 1.1, 0, 0, 0, 1.25)); return g; } }),
+    build:coffinBed }),
   FU({ id: 'gloom_jack_lamp', label: 'Jack-o\'-Lantern Lamp', size: [0.6, 1.2, 0.6], layer: 'floor', verb: 'light', price: 700, desc: 'A carved pumpkin on a crooked iron stand, grinning with candlelight',
     build: (kit) => { const g = kit.group(); g.add(kit.cyl(0.25, 0.28, 0.06, GL.iron, 12)); g.add(at(kit.cyl(0.04, 0.04, 0.8, GL.iron, 6), 0, 0, 0, 0, 0, 0.06)); g.add(at(kit.blob(0.26, GL.pumpkin, undefined, 1.2, 0.85, 1.2), 0.04, 0.8, 0));
       g.add(at(kit.cyl(.036,.045,.117,GL.moss,6),.04,1.193,0));

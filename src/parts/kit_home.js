@@ -429,6 +429,11 @@ function furnCols(f,part) {
   if(mode==='full box')return [box(...f.size)];
   if(mode==='top only')return [box(f.size[0],.08,f.size[2],[0,(f.top||f.size[1])-.08,0],{oneWay:true})];
   const [w, h, d] = f.size;
+  if(f.id==='stomp_bus_bed')return [box(1.466,1.205,2.274),box(1.25,.065,.453,[0,1.205,-.785])];
+  if(f.id==='gloom_coffin_bed'){
+    return [box(.969,.439,1.038,[0,0,-.589]),box(.721,.44,1.226,[0,0,.495]),
+      box(.746,.339,.15,[0,.439,-1.047])];
+  }
   if(f.id==='ember_secretcase'){
     return [...[-1,1].map(side=>box(.166,2.113,.459,[side*.517,0,0])),
       box(1.2,.087,.476,[0,2.113,0]),box(.87,2.113,.385,[0,0,-.019],{homeLeaf:true})];
