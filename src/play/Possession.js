@@ -3,6 +3,7 @@ import {forms,roster} from './borrowForms.js';
 import {available as live,releasePoint,startReturn,dismountVelocity} from './borrowRecovery.js';
 import {Vector3 as V,Mesh,MeshBasicMaterial,TorusGeometry} from 'three';
 import {prepareControl,restoreControl,stepControl,primaryName} from './borrowControl.js';
+import {encounterForm,beginEncounterTurn,endEncounterTurn} from './borrowEncounter.js';
 
 export {forms} from './borrowForms.js';
 export const lookoutAbilities={watch_nest:'Hold to sight • Release to pierce',watch_rack:'Fan barrage',watch_beacon:'Alarm pulse'};
@@ -18,8 +19,9 @@ for(const [reason,ids] of [
 ])for(const id of ids.split(' '))protectedParts.set(id,reason);
 
 export function formFor(e){
- if(!e?.isEnemy||!e.body?.vel||e.isBoss||e.isPal||e.isProjectile||e.mountable||e.friendly||e._deckFrame||e.isProp)return;
+ if(!e?.isEnemy||!e.body?.vel||e.isPal||e.isProjectile||e.mountable||e.friendly||e._deckFrame||e.isProp)return;
  const t=e.part?.type||'',o=e.part?.props?.$form;
+ if(e.isBoss&&!encounterForm(t))return;
  if(o==='off'||protectedParts.has(t)||/boss|giant_core|_miniboss/.test(t))return;
  if(Object.hasOwn(forms,o))return o;
  return roster.get(t)||(e.flying?'flit':'walker');
@@ -32,6 +34,7 @@ function nearest(w,p){
  let best=Infinity,target;
  for(const e of w._combatCandidates){
   if(!live(e)||!formFor(e)||e._act===2||e.carriedBy||e.carriedByFist||e._static||e._borrowReturn||e.object3D?.visible===false)continue;
+  if(e.part.type==='gloom_countess_vesper'&&e.alpha<.25)continue;
   const up=new V(0,1,0);
   if(e.gravityFrame)up.applyQuaternion(e.gravityFrame.q);
   const height=e.body.height||1;
@@ -95,6 +98,7 @@ export class Possession{
  enter(target){
   const {player:p,ctx:c}=this.w,type=target.part.type;
   this.host=target;this.key=formFor(target);
+  beginEncounterTurn(this,target);
   if(target.onBorrow){
    const g=this.w.gravity;
    if(g){g.select(target);g.run(target,()=>target.onBorrow(c))}
@@ -156,6 +160,7 @@ export class Possession{
   this.ring=null;
   p.release('borrow');
   if(reason==='dispose')return true;
+  endEncounterTurn(this,e,reason);
   if(live(e)&&reason!=='burst'){
    startReturn(this,e);
    e.body.vel.set(0,0,0);
