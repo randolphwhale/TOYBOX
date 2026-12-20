@@ -22,7 +22,7 @@ import { SHAPES, LAND2 } from './land2.js';
 import { BOSSES2, ITEMS2 } from './bosses2.js';
 import { SUIT_DEFS } from './suits.js';
 import { QUEST_PARTS } from './explore.js';
-import { TOWNSFOLK, LOOT } from './town.js';
+import { TOWNSFOLK, LOOT, FURNITURE } from './town.js';
 import { RIDES2, KART_PIECES, rushHourRing } from './kart.js';
 import { lineOfTheNight, voltageCentral, basslineBoulevard } from './showcases2.js';
 import { defineLootTable } from '../../systems/kitdata.js';
@@ -49,7 +49,7 @@ const flat = (a) => (Array.isArray(a) ? a : Object.values(a || {})).filter(Boole
 // <fr>_token / <fr>_token_capsule are provided for every franchise by _base/magic.js (registered first); skip ours
 const SHARED = new Set(['volt_token', 'volt_token_capsule']);
 const ALL = [...new Set([sample, ...flat(props_default), ...flat(enemies_default), ...flat(gear_default), ...flat(items_default), ...flat(land_default), ...flat(mechs_default), ...flat(spells_default), ...flat(vehicles_default),
-  ...flat(CLOCKWORK), ...flat(RAILS), ...flat(SHAPES), ...flat(LAND2), ...flat(BOSSES2), ...flat(ITEMS2), ...flat(SUIT_DEFS), ...flat(QUEST_PARTS), ...flat(TOWNSFOLK), ...flat(RIDES2), ...flat(KART_PIECES)])].filter((d) => d && !SHARED.has(d.id));
+  ...flat(CLOCKWORK), ...flat(RAILS), ...flat(SHAPES), ...flat(LAND2), ...flat(BOSSES2), ...flat(ITEMS2), ...flat(SUIT_DEFS), ...flat(QUEST_PARTS), ...flat(TOWNSFOLK), ...flat(FURNITURE), ...flat(RIDES2), ...flat(KART_PIECES)])].filter((d) => d && !SHARED.has(d.id));
 softGlassShadows(ALL);
 let _sc = null;
 // cached: Voltage City rooftop run first (unchanged), then the Wave 4 showcases: tight course, exploration + RPG town, side-scroller

@@ -5,6 +5,14 @@ import { prepareRecord } from './storage.js';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const tune=[0,4,7,12,11,7,4,2,0,7,9,12,14,12,9,7];
+// Original sixteen-step phrases earned with Volt's shared mixtapes
+// counter. No change to the lane score or the maker's saved song.
+const tapes=[
+  null,
+  [7,7,10,14,12,7,null,5,3,5,7,10,null,12,10,5],
+  [0,12,3,7,0,10,3,7,-2,10,2,5,-5,7,2,5],
+  [-5,null,7,12,null,15,14,10,-3,null,9,12,7,5,3,null],
+];
 const props=e=>e?.part.props||{};
 function song(ctx,e){
   const wanted=String(props(e).song||'').trim().replace(/^song:/i,'').toLowerCase();
@@ -47,11 +55,11 @@ export function attachMusic(H,D){
       if(levelBox)stop(levelBox);
       levelBox=c;
     }
-    c.music=true;c.epoch=c.t;c.score=song(ctx,c.ent);c.songKey=null;c.retry=c.nextMix=0;c.quiet=0;
+    c.music=true;c.epoch=c.t;c.score=c.tape?{}:song(ctx,c.ent);c.songKey=null;c.retry=c.nextMix=0;c.quiet=0;
     if(c.score.id&&!local&&ctx.music?.set?.(c.score.id,{fade:.45})!=null)c.songKey=c.score.id;
     if(local)place(c);
     if(quiet)return;
-    const message=c.songKey?'Playing '+c.score.name:
+    const message=c.tape?'Playing Mixtape '+c.tape:c.songKey?'Playing '+c.score.name:
       (c.score.missing?'Song unavailable. ':c.score.id?'Song playback unavailable. ':'')+'Playing the music-box tune';
     H.toast(message);
   }
@@ -76,7 +84,7 @@ export function attachMusic(H,D){
     }
   }
   function toggle(c){
-    if(c.music){stop(c);H.toast(c.local?'Speaker off':'Back to the level music');}
+    if(c.music){stop(c);c.tape=0;H.toast(c.local?'Speaker off':'Back to the level music');}
     else start(c);
     if(c.record&&c.local){
       const m=prepareRecord(H.home,c.record);
@@ -123,9 +131,11 @@ export function attachMusic(H,D){
     if(!c.music)return;
     if(c.local&&c.t>=c.nextMix)place(c);
     if(c.songKey||c.local&&c.gain<.002)return;
-    const n=Math.floor(c.t*3);
-    if(n===Math.floor((c.t-dt)*3))return;
-    note(c,tune[n%tune.length],.42,c.local?c.gain*.57:.45);
+    const phrase=tapes[c.tape]||tune;
+    const n=Math.floor((c.t-c.epoch)*3);
+    if(n===Math.floor((c.t-c.epoch-dt)*3))return;
+    const pitch=phrase[n%phrase.length];
+    if(pitch!=null)note(c,pitch,.42,c.local?c.gain*.57:.45);
   }
   function keyState(c){
     const keys=c._keys||=new Set();keys.clear();

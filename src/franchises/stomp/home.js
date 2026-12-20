@@ -23,10 +23,26 @@ export const FURNITURE = [
       for (const z of [-0.8, 0.8]) for (const sx of [-1, 1]) g.add(at(cylC(kit, 0.22, 0.22, 0.12, C.ink, 12), sx * 0.8, 0.22, z, 0, 0, Math.PI / 2)); return g; } }),
   F({ id: 'stomp_traffic_light_lamp', label: 'Traffic-Light Lamp', size: [0.5, 1.8, 0.5], layer: 'floor', verb: 'light', price: 900, desc: 'A floor lamp that cycles red, amber and green. Switch it on for a cosy glow',
     build: (kit) => { const g = kit.group(); g.add(cylC(kit, 0.25, 0.25, 0.08, C.ink, 14)); g.add(at(kit.box(0.08, 1.1, 0.08, C.ink), 0, 0, 0)); g.add(at(kit.roundedBox(0.35, 0.7, 0.3, 0.06, C.hazard), 0, 1.1, 0));
-      [0xff3b3b, 0xffc61a, 0x45e06a].forEach((c, i) => g.add(at(ball(kit, 0.08, c, { emissive: c, emissiveIntensity: 0.9 }), 0, 1.68 - i * 0.2, 0.15))); return g; } }),
-  F({ id: 'stomp_monorail_shelf', label: 'Monorail Shelf Train', size: [1.8, 1.4, 0.4], layer: 'floor', verb: 'display', price: 1600, top: 1.28, desc: 'A long shelf with a toy monorail running laps along its top rail',
-    build: (kit) => { const g = kit.group(); for (const y of [0, 0.6, 1.2]) g.add(at(kit.box(1.8, 0.08, 0.4, C.steel), 0, y, 0)); for (const sx of [-1, 1]) g.add(at(kit.box(0.06, 1.28, 0.42, C.steelDark), sx * 0.93, 0, 0));
-      g.add(at(kit.box(1.7, 0.04, 0.06, C.ink), 0, 1.29, 0)); for (let i = 0; i < 3; i++) g.add(at(kit.roundedBox(0.3, 0.14, 0.12, 0.04, i ? C.sky : C.red), -0.3 + i * 0.32, 1.34, 0)); return g; } }),
+      const lit=kit.group(),signals=kit.group();lit.name='glowLamp';signals.name='animLights';
+      lit.add(signals);g.add(lit);
+      [0xff3b3b,0xffc61a,0x45e06a].forEach((c,i)=>{
+        const y=1.68-i*.21;
+        g.add(at(ball(kit,.087,C.ink),0,y,.145));
+        const bulb=at(ball(kit,.074,c,{emissive:c,emissiveIntensity:.9}),0,y,.169);
+        bulb.visible=i===0;signals.add(bulb);
+      });
+      return g; } }),
+  F({ id: 'stomp_monorail_shelf', label: 'Monorail Shelf Train', size: [1.8, 1.4, 0.4], layer: 'floor', verb: 'display', price: 1600, top: 1.28, desc: 'A toy monorail shuttles under the top shelf. Use the clear surface for small keepsakes',
+    build: (kit) => { const g = kit.group(); for (const y of [0, 0.6, 1.2]) g.add(at(kit.box(1.8, 0.08, 0.4, C.steel), 0, y, 0)); for (const sx of [-1, 1]) g.add(at(kit.box(0.06, 1.28, 0.4, C.steelDark), sx * 0.87, 0, 0));
+      g.add(at(kit.box(1.7,.04,.06,C.ink),0,1.16,0));
+      const train=kit.group();train.name='animRail';g.add(train);
+      for(let i=-1;i<=1;i++){
+        const x=i*.286;
+        train.add(at(kit.box(.046,.031,.046,C.ink),x,1.13,0));
+        train.add(at(kit.roundedBox(.271,.147,.128,.034,i?C.red:C.sky),x,.987,0));
+        train.add(at(kit.box(.219,.038,.136,C.glass),x,1.054,0));
+      }
+      return g; } }),
   F({ id: 'stomp_manhole_rug', label: 'Manhole Trapdoor Rug', size: [1.4, 0.04, 1.4], layer: 'rug', verb: 'bounce', price: 1200, desc: 'A round rug printed like a manhole cover. Step on it: the "lid" pops you up like a springboard',
     build: (kit) => { const g = kit.group(); g.add(cylC(kit, 0.7, 0.7, 0.03, C.steelDark, 26)); for (let i = 0; i < 4; i++) g.add(at(kit.box(1.1, 0.01, 0.06, C.ink), 0, 0.02, -0.33 + i * 0.22)); g.add(at(cylC(kit, 0.72, 0.72, 0.02, C.hazard, 26), 0, -0.005, 0)); return g; } }),
   F({ id: 'stomp_city_model_table', label: 'City Model Table', size: [1.6, 1.1, 1.1], layer: 'floor', verb: 'toy', price: 2600, desc: 'An architect\'s table with a whole tiny Big Stomp Boulevard on it. Stomp the little towers: they pop back up',
