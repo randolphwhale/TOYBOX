@@ -45,16 +45,30 @@ function blocked(rig, entity, a, b) {
   return hit && !rig.collision.ignoredCollider(hit.collider);
 }
 
-// Is the hero's head between the viewer and the writing? If it is, try
-// the nearer shoulder before committing to an end-on shot.
-function overlaps(p, center, eye) {
-  const d = path.subVectors(eye, center);
-  const x = center.x - p.pos.x, z = center.z - p.pos.z;
-  const t = -(x * d.x + z * d.z) / (d.x * d.x + d.z * d.z);
-  if (!(t > 0 && t < 1)) return false;
-  const h = center.y - p.pos.y + t * d.y;
-  return h > 0 && h < (p.height || 1.6) + .12 &&
-    Math.hypot(x + t * d.x, z + t * d.z) < (p.body?.radius || .4) + .1;
+// The hat sits above the 1.6 m collision body. Sample the writing, including
+// its bottom line, against Pip's approximate silhouette. The open-panel plan
+// visits a few alternatives once, so this stays out of the ordinary frame.
+const hull = [[.4,.38],[.88,.46],[1.43,.49],[1.92,.205]];
+function coverage(p, face, eye) {
+  const { p: center, n, w, h } = face;
+  const scale = p.scale || 1, x = p.pos.x - eye.x, z = p.pos.z - eye.z;
+  let count = 0;
+  for (let i = -4; i <= 4; i++) {
+    const dx = center.x + n.z * w * i * .1 - eye.x;
+    const dz = center.z - n.x * w * i * .1 - eye.z;
+    for (let j = -2; j <= 2; j++) {
+      const dy = center.y + h * j * .22 - eye.y;
+      const length2 = dx * dx + dy * dy + dz * dz;
+      for (const [rise, radius] of hull) {
+        const y = p.pos.y + rise * scale - eye.y;
+        const t = (x * dx + y * dy + z * dz) / length2;
+        if (t <= 0 || t >= 1) continue;
+        const a = dx * t - x, b = dy * t - y, c = dz * t - z;
+        if (a * a + b * b + c * c < (radius * scale) ** 2) { count++; break; }
+      }
+    }
+  }
+  return count;
 }
 
 // Project the centre and upper edge on a unit focal plane. A very tall
@@ -108,13 +122,25 @@ function plan(rig, p, entity) {
       shift.y = 0;
       shift.multiplyScalar(.6).clampLength(0, 1.45).y = y;
       const z = depth - shift.x * Math.sin(yaw) - shift.z * Math.cos(yaw);
-      const { tilt, topFov } = fitHeight(rig, center.y - base.y - y, z, h);
-      const eye = rig._dirFor(yaw, pitch + tilt, new Vector3()).multiplyScalar(reach).add(base).add(shift);
-      const dist = eye.distanceTo(center), dot = n.dot(path.subVectors(eye, center).normalize());
-      if (!(dot > .25 && dist > 1)) continue;
-      const score = dot - Math.abs(a) * .12 - (overlaps(p, center, eye) ? .7 : 0);
-      const fit = 2 * Math.atan(Math.max(w / rig.camera.aspect, h) / (dist * 1.25)) / DEG;
-      candidates.push({ eye, center, score, turn: a, tilt, shift, fov: Math.max(fit, topFov, rig.camera.fov * .79, 44) });
+      const fitHeightResult = fitHeight(rig, center.y - base.y - y, z, h);
+      // A modest rise can see over a hat without yawing off a straight
+      // approach. At close range a near shoulder may instead be clearer.
+      const lift = Math.max(0, Math.min(18 * DEG, 44 * DEG - pitch, rig.level.pitchMax - pitch));
+      for (let i = 0; i <= 6; i++) {
+        const tilt = i ? lift * i / 6 : fitHeightResult.tilt;
+        const eye = rig._dirFor(yaw, pitch + tilt, new Vector3()).multiplyScalar(reach).add(base).add(shift);
+        const dist = eye.distanceTo(center), dot = n.dot(path.subVectors(eye, center).normalize());
+        if (!(dot > .25 && dist > 1)) break;
+        const hidden = coverage(p, face, eye);
+        // A tiny overlap near one edge shouldn't turn a wide board almost
+        // edge-on. Favour broad projected letters and the approach bearing.
+        const score = dot - Math.max(0, .82 - dot) * 2 - Math.abs(a) * .15
+          - Math.abs(tilt) * .05 - (hidden ? .35 + hidden / 17 : 0);
+        const fit = 2 * Math.atan(Math.max(w / rig.camera.aspect, h) / (dist * 1.25)) / DEG;
+        candidates.push({ eye, center, score, turn: a, tilt, shift,
+          fov: Math.max(fit, fitHeightResult.topFov, rig.camera.fov * .79, 44) });
+        if (!hidden || !lift || fitHeightResult.tilt < 0) break;
+      }
     }
   }
   candidates.sort((a, b) => b.score - a.score);

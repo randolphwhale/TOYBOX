@@ -10,6 +10,7 @@ import { h } from '../../editor/dom.js';
 import { hintHTML, actionKbd } from './menunav.js';
 import { kit as meshKit } from '../../gfx/meshkit.js';
 import { shared } from '../../gfx/materials.js';
+import { onGlyphChange } from '../../input/glyphs.js';
 
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
 const EMOTE = { alarm: '!', heart: '♥', note: '♪', wave: 'Hi!', question: '?', angry: '#!', sad: '…' };
@@ -20,6 +21,10 @@ const _p = new THREE.Vector3();
 // ------------------------------------------------------------------ portraits
 const PSIZE = 144;
 const pcache = new Map();
+// Each sign has its own title, illustration, shape and action glyphs. A
+// weak key lets these portraits go when their readers leave the world.
+let signCache = new WeakMap();
+onGlyphChange(() => { signCache = new WeakMap(); });
 let pr = null, prFailed = false, pscene = null, pcam = null;
 function portraitRenderer() {
   if (pr || prFailed) return pr;
@@ -36,21 +41,23 @@ function portraitRenderer() {
 }
 export function portraitURL(def, part, o = {}) {
   if (!def || typeof document === 'undefined') return '';
-  const k = def.id + '|' + JSON.stringify(part?.props?.look || part?.props?.color || '') + (o.hero ? '|h' : '');
-  if (pcache.has(k)) return pcache.get(k);
+  const cache = o.reader ? signCache : pcache;
+  const k = o.reader || (def.id + '|' + JSON.stringify(part?.props?.look || part?.props?.color || '') + (o.hero ? '|h' : ''));
+  if (cache.has(k)) return cache.get(k);
   let url = '';
   try {
-    const R = portraitRenderer(); if (!R || def.stub || typeof def.buildMesh !== 'function') { pcache.set(k, ''); return ''; }
+    const R = portraitRenderer(); if (!R || def.stub || typeof def.buildMesh !== 'function') { cache.set(k, ''); return ''; }
     const obj = def.buildMesh(part || { type: def.id, pos: [0, 0, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }, meshKit);
-    if (!obj) { pcache.set(k, ''); return ''; }
+    if (!obj) { cache.set(k, ''); return ''; }
     obj.updateMatrixWorld(true);
     const box = new THREE.Box3(), b = new THREE.Box3();
     obj.traverseVisible((m) => { if (!m.isMesh || !m.geometry) return; const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (mt?.transparent && (mt.opacity ?? 1) < 0.35) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.union(b); });
     if (box.isEmpty()) box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1.5, 0.5));
     const H = box.max.y - box.min.y, W = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
     const headH = obj.userData?.npcHeight ? Math.min(H, obj.userData.npcHeight) : H;
-    const top = box.min.y + headH, span = Math.max(0.5, Math.min(headH * 0.52, Math.max(W, headH * 0.4)));
-    const cy = top - span * 0.5, cx = (box.min.x + box.max.x) / 2;
+    const top = box.min.y + headH, headSpan = Math.max(0.5, Math.min(headH * 0.52, Math.max(W, headH * 0.4)));
+    const span = o.reader ? Math.max(headSpan, W * .97) : headSpan;
+    const cy = top - headSpan * 0.5, cx = (box.min.x + box.max.x) / 2;
     const dist = (span * 0.62) / Math.tan(THREE.MathUtils.degToRad(pcam.fov / 2));
     pcam.position.set(cx + dist * 0.28, cy + span * 0.08, (box.min.z + box.max.z) / 2 + dist); pcam.lookAt(cx, cy, (box.min.z + box.max.z) / 2);
     pcam.near = dist / 40; pcam.far = dist * 4; pcam.updateProjectionMatrix();
@@ -59,7 +66,7 @@ export function portraitURL(def, part, o = {}) {
     try { R.render(pscene, pcam); url = R.domElement.toDataURL('image/png'); } finally { pscene.remove(obj); if (g0) shared.grade.value.copy(g0); }
     obj.traverse((m) => { if (m.geometry && !m.geometry.userData?.shared) m.geometry.dispose?.(); });
   } catch (e) { console.warn('[portrait]', def?.id, e); url = ''; }
-  pcache.set(k, url);
+  cache.set(k, url);
   return url;
 }
 
@@ -184,7 +191,7 @@ export class DialogueHud {
         const swap = L.spk != null; L.spk = spKey;
         this.box.style.setProperty('--nc', hex(sp.color ?? d.color));
         this.name.textContent = sp.name || d.name; this.name.classList.toggle('hero', !!sp.hero);
-        let url = ''; if (sp.def) url = portraitURL(sp.def, sp.part);
+        let url = ''; if (sp.def) url = portraitURL(sp.def, sp.part, { reader: sp.entity?.isSign ? sp.entity : null });
         if (url) { this.img.src = url; this.img.style.display = ''; this.pGlyph.textContent = ''; }
         else { this.img.style.display = 'none'; this.pGlyph.textContent = sp.hero ? '★' : glyphOf(sp.name || d.name); }
         if (swap) { this.portrait.classList.remove('swap'); void this.portrait.offsetWidth; this.portrait.classList.add('swap'); }
