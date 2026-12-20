@@ -98,6 +98,24 @@ const CSS = `
 .hn-dlg.sd .hn-choice{justify-content:flex-start;text-align:left;line-height:1.2;padding:9px 14px 9px 8px}
 .hn-dlg.sd .hn-choice .ar{margin-left:auto;opacity:0;transition:opacity .12s}
 .hn-dlg.sd .hn-choice.sel .ar{opacity:1}
+/* Keep the speaker's colour in the border and portrait. Bright nameplates
+   and choices still need readable white text, including on pale backdrops. */
+.hud .hn-dlg.sd{background:#fff}
+.hud .hn-dlg.sd .hn-name,.hud .hn-dlg.sd .hn-choice.sel{background:color-mix(in srgb,var(--nc) 46%,#0a1530);color:#fff}
+.hud .hn-dlg.sd .hn-name{overflow-wrap:anywhere;max-width:100%}
+.hud .hn-dlg.sd .hn-text{overflow-wrap:anywhere;max-height:24vh;overflow:auto}
+.hud .hn-dlg.sd .hn-choices:not(:empty){grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));max-height:29vh;padding:4px 3px;overflow:auto;overscroll-behavior:contain}
+/* The box already rises into view. A second pop on each reply enlarges its hit
+   area over its neighbour and clips quick-pick numbers against the scrollport. */
+.hud .hn-dlg.sd .hn-choice{overflow-wrap:anywhere;min-width:0;min-height:42px;animation:none}
+.hud .hn-dlg.sd .hn-choice.sel{transform:translateY(-1px);box-shadow:0 3px var(--nc)}
+.hud .hn-dlg.sd .hn-choice:focus-visible{outline:2px solid #1547c1;outline-offset:1px}
+.hud .hn-dlg.sd .hn-hint{background:#142039e8;padding:3px 10px;border-radius:10px;max-width:94vw}
+.hud .hn-dlg.sd .sd-live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.hud:has(.hn-dlg.sd:not(.tb-hidden)) .hud-controls{visibility:hidden}
+@media(max-width:1050px){.hud:has(.hn-dlg.sd:not(.tb-hidden)) .hud-tabhint{visibility:hidden}}
+@media(max-width:600px){.hud .hn-dlg.sd .sd-pf{display:none}.hud .hn-dlg.sd{padding:12px}.hud .hn-dlg.sd .hn-text{font-size:16px}.hud .hn-dlg.sd .hn-hint{font-size:11px;gap:2px;padding:3px 5px}}
+@media(prefers-reduced-motion:reduce){.hud .hn-dlg.sd,.hud .hn-dlg.sd *{animation:none!important;transition:none!important}}
 .hn-dlg.sd .sd-step{position:absolute;left:22px;top:-12px;display:flex;gap:4px}
 .hn-dlg.sd .sd-step i{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--nc);opacity:.55}
 .hn-dlg.sd .sd-step i.on{opacity:1;background:var(--nc)}
@@ -116,17 +134,34 @@ export class DialogueHud {
     ensureCss();
     this.root = root;
     this.layer = h('div', { class: 'hn-bubbles' });
-    this.box = h('div', { class: 'hn-dlg sd tb-hidden' });
+    this.box = h('div', { class: 'hn-dlg sd tb-hidden', role:'dialog' });
+    this.live = h('span', { class:'sd-live', role:'status', 'aria-atomic':'true' });
     this.disc = h('div', { class: 'disc' }); this.img = h('img', { alt: '', draggable: 'false' }); this.pGlyph = h('b'); this.emo = h('div', { class: 'emo' });
     this.img.style.display = 'none';
     this.disc.append(this.img, this.pGlyph);
-    this.portrait = h('div', { class: 'sd-pf' }, this.disc, this.emo);
+    this.portrait = h('div', { class: 'sd-pf', 'aria-hidden':'true' }, this.disc, this.emo);
     this.name = h('div', { class: 'hn-name' });
     this.text = h('div', { class: 'hn-text' });
-    this.choices = h('div', { class: 'hn-choices' });
+    this.choices = h('div', { class: 'hn-choices', role:'group', 'aria-label':'Replies' });
     this.next = h('div', { class: 'hn-next', html: '▼' });
     this.hint = h('div', { class: 'hn-hint' });
-    this.box.append(this.portrait, h('div', { class: 'hn-body' }, this.name, this.text, this.choices), this.next, this.hint);
+    this.box.append(this.portrait, h('div', { class: 'hn-body' }, this.name, this.text, this.choices), this.next, this.hint, this.live);
+    // The play surface reserves Tab. Keep it in the open list and make the
+    // focused button match the reply that Enter will actually choose. Raw
+    // menu navigation still sees Enter, so avoid a second native button click.
+    this.choices.addEventListener('keydown', e => {
+      const hub = this.ctx?._npcHub, d = hub?.dlg, n = d?.choices?.length;
+      if (!n || hub.nav?.covered || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.code === 'Tab') {
+        e.preventDefault(); e.stopPropagation();
+        if (e.repeat) return;
+        d.hover = null;
+        d.sel = (d.sel + (e.shiftKey ? -1 : 1) + n) % n;
+        this.choices.children[d.sel]?.focus({preventScroll:true});
+      } else if (/^(Enter|NumpadEnter|Space|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(e.code)) {
+        e.preventDefault();
+      }
+    });
     this.box.addEventListener('click', (e) => { const d = this.ctx?._npcHub?.dlg; if (!d) return; const b = e.target.closest?.('[data-i]'); if (b) d.click = +b.dataset.i; else if (!d.choices.length) d.click = -1; });
     // hovering a choice focuses it when the pointer is free (needs a few px of real travel: a resting cursor never steals focus)
     let hx = null, hy = null;
@@ -185,6 +220,10 @@ export class DialogueHud {
     const line = d.line || { text: d.text || '', segs: null, emote: '' };
     if (L.lineId !== d.lineId) { // new line: speaker, emote
       L.lineId = d.lineId;
+      this.box.setAttribute('aria-label', d.name || 'Dialogue');
+      this.live.textContent = [d.name,line.text].filter(Boolean).join('. ');
+      L.ch = null;
+      this.text.scrollTop = 0; L.overflow = null;
       const sp = d.speaker || { name: d.name, color: d.color };
       const spKey = (sp.name || '') + '|' + (sp.def?.id || '') + '|' + (sp.hero ? 'h' : '');
       if (spKey !== L.spk) {
@@ -206,16 +245,39 @@ export class DialogueHud {
     if (L.i !== d.i || L.shown !== shown) {
       L.i = d.i; L.shown = shown;
       this.text.innerHTML = renderSegs(line, shown);
+      if (L.overflow == null) L.overflow = this.text.scrollHeight > this.text.clientHeight;
+      if (L.overflow) {
+        const next = this.text.querySelector('.gh');
+        if (next) this.text.scrollTop = Math.max(0, next.getBoundingClientRect().top - this.text.getBoundingClientRect().bottom + this.text.scrollTop + 30);
+        else this.text.scrollTop = this.text.scrollHeight;
+      }
       this.portrait.classList.toggle('talk', d.typing);
     }
-    const ch = d.choices; const sig = ch.map((c) => c.label).join('|') + '#' + d.sel;
-    if (L.ch !== sig) {
-      L.ch = sig;
-      this.choices.replaceChildren(...ch.map((c, i) => h('button', { class: 'hn-choice' + (i === d.sel ? ' sel' : ''), 'data-i': i }, h('kbd', {}, String(i + 1)), h('span', {}, c.label), h('span', { class: 'ar' }, '◀'))));
+    const ch = d.choices;
+    if (L.ch !== ch.length || L.pad !== !!d.usingPad) {
+      L.pad = !!d.usingPad;
+      L.ch = ch.length; L.sel = -1;
+      this.choices.replaceChildren(...ch.map((c, i) => h('button', { class:'hn-choice', 'data-i':i, 'aria-label':c.label },
+        h('kbd', {}, String(i + 1)), h('span', {}, c.label), h('span', { class:'ar', 'aria-hidden':'true' }, '◀︎'))));
       this.next.style.display = ch.length ? 'none' : '';
-      this.hint.innerHTML = ch.length ? hintHTML([[['up', 'down'], 'choose'], ['confirm', 'pick'], ['#1-' + Math.min(ch.length, 9), 'quick pick']]) : hintHTML([['confirm', d.typing ? 'finish' : 'next'], ['back', 'end']]);
+      const keys = d.usingPad ? [['#D-pad','choose'], ['#A','pick']] : [[['up','down'],'choose'], ['confirm','pick']];
+      if (d.usingPad) keys.push(['#B',d.opts?.canDefer?'later':'end']);
+      else if (d.opts?.canDefer) keys.push(['back','later']);
+      else keys.push(['#1-' + Math.min(ch.length,9), 'quick pick']);
+      this.hint.innerHTML = hintHTML(ch.length ? keys : [[d.usingPad?'#A':'confirm',d.typing ? 'finish':'next'],[d.usingPad?'#B':'back',d.opts?.canDefer?'later':'end']]);
     }
-    if (L.typing !== d.typing && !ch.length) { L.typing = d.typing; this.hint.innerHTML = hintHTML([['confirm', d.typing ? 'finish' : 'next'], ['back', 'end']]); }
+    if (ch.length && L.sel !== d.sel) {
+      L.sel = d.sel;
+      for (const [i,button] of [...this.choices.children].entries()) {
+        button.classList.toggle('sel',i===d.sel);
+        button.setAttribute('aria-current',String(i===d.sel));
+      }
+      const selected = this.choices.children[d.sel];
+      if (selected && !hub.nav?.covered) selected.focus({preventScroll:true});
+      if (selected && this.choices.scrollHeight > this.choices.clientHeight) selected.scrollIntoView({block:'nearest'});
+      this.live.textContent = [d.name,line.text,ch[d.sel]?.label,(d.sel+1)+' of '+ch.length].filter(Boolean).join('. ');
+    }
+    if (L.typing !== d.typing && !ch.length) { L.typing = d.typing; this.hint.innerHTML = hintHTML([[d.usingPad?'#A':'confirm',d.typing ? 'finish':'next'],[d.usingPad?'#B':'back',d.opts?.canDefer?'later':'end']]); }
     this.next.classList.toggle('wait', d.typing);
   }
 }

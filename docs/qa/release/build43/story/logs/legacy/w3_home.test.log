@@ -1,0 +1,148 @@
+FAIL counts: 680 checked, 121 bad (39 ms)
+   - home_build_wall.wrapEase has no tip
+   - home_build_wall.wrapReach has no tip
+   - home_build_wall.wrapPull has no tip
+   - home_build_wall.wrapEnemies has no tip
+   - home_build_wall.wrapShots has no tip
+   - home_build_wall.wrapPriority has no tip
+   - home_build_wall.wrapEnable has no tip
+   - home_build_wall.wrapEntered has no tip
+   - home_build_window.wrapEase has no tip
+   - home_build_window.wrapReach has no tip
+   - home_build_window.wrapPull has no tip
+   - home_build_window.wrapEnemies has no tip
+   - home_build_window.wrapShots has no tip
+   - home_build_window.wrapPriority has no tip
+   - home_build_window.wrapEnable has no tip
+   - home_build_window.wrapEntered has no tip
+   - home_build_door.wrapEase has no tip
+   - home_build_door.wrapReach has no tip
+   - home_build_door.wrapPull has no tip
+   - home_build_door.wrapEnemies has no tip
+   - home_build_door.wrapShots has no tip
+   - home_build_door.wrapPriority has no tip
+   - home_build_door.wrapEnable has no tip
+   - home_build_door.wrapEntered has no tip
+   - home_build_chimney.wrapEase has no tip
+   - home_build_chimney.wrapReach has no tip
+   - home_build_chimney.wrapPull has no tip
+   - home_build_chimney.wrapEnemies has no tip
+   - home_build_chimney.wrapShots has no tip
+   - home_build_chimney.wrapPriority has no tip
+   - home_build_chimney.wrapEnable has no tip
+   - home_build_chimney.wrapEntered has no tip
+   - home_build_porch.wrapEase has no tip
+   - home_build_porch.wrapReach has no tip
+   - home_build_porch.wrapPull has no tip
+   - home_build_porch.wrapEnemies has no tip
+   - home_build_porch.wrapShots has no tip
+   - home_build_porch.wrapPriority has no tip
+   - home_build_porch.wrapEnable has no tip
+   - home_build_porch.wrapEntered has no tip
+   - home_build_roof.wrapEase has no tip
+   - home_build_roof.wrapReach has no tip
+   - home_build_roof.wrapPull has no tip
+   - home_build_roof.wrapEnemies has no tip
+   - home_build_roof.wrapShots has no tip
+   - home_build_roof.wrapPriority has no tip
+   - home_build_roof.wrapEnable has no tip
+   - home_build_roof.wrapEntered has no tip
+   - home_build_steps.wrapEase has no tip
+   - home_build_steps.wrapReach has no tip
+   - home_build_steps.wrapPull has no tip
+   - home_build_steps.wrapEnemies has no tip
+   - home_build_steps.wrapShots has no tip
+   - home_build_steps.wrapPriority has no tip
+   - home_build_steps.wrapEnable has no tip
+   - home_build_steps.wrapEntered has no tip
+   - home_build_steps.reverseSteps has no tip
+   - home_build_fence.wrapEase has no tip
+   - home_build_fence.wrapReach has no tip
+   - home_build_fence.wrapPull has no tip
+   - home_build_fence.wrapEnemies has no tip
+   - home_build_fence.wrapShots has no tip
+   - home_build_fence.wrapPriority has no tip
+   - home_build_fence.wrapEnable has no tip
+   - home_build_fence.wrapEntered has no tip
+   - home_build_beam.wrapEase has no tip
+   - home_build_beam.wrapReach has no tip
+   - home_build_beam.wrapPull has no tip
+   - home_build_beam.wrapEnemies has no tip
+   - home_build_beam.wrapShots has no tip
+   - home_build_beam.wrapPriority has no tip
+   - home_build_beam.wrapEnable has no tip
+   - home_build_beam.wrapEntered has no tip
+   - home_build_awning.wrapEase has no tip
+   - home_build_awning.wrapReach has no tip
+   - home_build_awning.wrapPull has no tip
+   - home_build_awning.wrapEnemies has no tip
+   - home_build_awning.wrapShots has no tip
+   - home_build_awning.wrapPriority has no tip
+   - home_build_awning.wrapEnable has no tip
+   - home_build_awning.wrapEntered has no tip
+   - home_build_base.wrapEase has no tip
+   - home_build_base.wrapReach has no tip
+   - home_build_base.wrapPull has no tip
+   - home_build_base.wrapEnemies has no tip
+   - home_build_base.wrapShots has no tip
+   - home_build_base.wrapPriority has no tip
+   - home_build_base.wrapEnable has no tip
+   - home_build_base.wrapEntered has no tip
+   - home_build_shutter.wrapEase has no tip
+   - home_build_shutter.wrapReach has no tip
+   - home_build_shutter.wrapPull has no tip
+   - home_build_shutter.wrapEnemies has no tip
+   - home_build_shutter.wrapShots has no tip
+   - home_build_shutter.wrapPriority has no tip
+   - home_build_shutter.wrapEnable has no tip
+   - home_build_shutter.wrapEntered has no tip
+   - home_build_sill.wrapEase has no tip
+   - home_build_sill.wrapReach has no tip
+   - home_build_sill.wrapPull has no tip
+   - home_build_sill.wrapEnemies has no tip
+   - home_build_sill.wrapShots has no tip
+   - home_build_sill.wrapPriority has no tip
+   - home_build_sill.wrapEnable has no tip
+   - home_build_sill.wrapEntered has no tip
+   - home_build_eave.wrapEase has no tip
+   - home_build_eave.wrapReach has no tip
+   - home_build_eave.wrapPull has no tip
+   - home_build_eave.wrapEnemies has no tip
+   - home_build_eave.wrapShots has no tip
+   - home_build_eave.wrapPriority has no tip
+   - home_build_eave.wrapEnable has no tip
+   - home_build_eave.wrapEntered has no tip
+   - home_build_skylight.wrapEase has no tip
+   - home_build_skylight.wrapReach has no tip
+   - home_build_skylight.wrapPull has no tip
+   - home_build_skylight.wrapEnemies has no tip
+   - home_build_skylight.wrapShots has no tip
+   - home_build_skylight.wrapPriority has no tip
+   - home_build_skylight.wrapEnable has no tip
+   - home_build_skylight.wrapEntered has no tip
+PASS models: 2008 checked, 0 bad (34509 ms)
+PASS showcase: 68 checked, 0 bad (3385 ms)
+PASS decorate: 13 checked, 0 bad (278 ms)
+PASS fishing: 2 checked, 0 bad (1605 ms)
+PASS bugs_dig_garden: 3 checked, 0 bad (707 ms)
+PASS village: 12 checked, 0 bad (420 ms)
+PASS days_and_save: 6 checked, 0 bad (282 ms)
+
+[w3_home] FAIL: 7/8 sections pass
+top offenders:
+  - counts: home_build_wall.wrapEase has no tip
+  - counts: home_build_wall.wrapReach has no tip
+  - counts: home_build_wall.wrapPull has no tip
+  - counts: home_build_wall.wrapEnemies has no tip
+  - counts: home_build_wall.wrapShots has no tip
+  - counts: home_build_wall.wrapPriority has no tip
+  - counts: home_build_wall.wrapEnable has no tip
+  - counts: home_build_wall.wrapEntered has no tip
+  - counts: home_build_window.wrapEase has no tip
+  - counts: home_build_window.wrapReach has no tip
+  - counts: home_build_window.wrapPull has no tip
+  - counts: home_build_window.wrapEnemies has no tip
+  - counts: home_build_window.wrapShots has no tip
+  - counts: home_build_window.wrapPriority has no tip
+  - counts: home_build_window.wrapEnable has no tip
+{"counts":{"checked":680,"bad":121,"ms":39},"models":{"checked":2008,"bad":0,"ms":34509},"showcase":{"checked":68,"bad":0,"ms":3385},"decorate":{"checked":13,"bad":0,"ms":278},"fishing":{"checked":2,"bad":0,"ms":1605},"bugs_dig_garden":{"checked":3,"bad":0,"ms":707},"village":{"checked":12,"bad":0,"ms":420},"days_and_save":{"checked":6,"bad":0,"ms":282}}

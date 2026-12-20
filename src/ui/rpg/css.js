@@ -65,7 +65,7 @@ export const CSS = `
 .rpg-book header .tabs{display:flex;gap:5px;flex:1;flex-wrap:wrap}
 .rpg-book header .tabs button{border:0;border-radius:12px;background:#3d4462;color:#dfe4f5;font:inherit;font-weight:900;font-size:13.5px;padding:7px 12px 6px;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 3px 0 #161a28}
 .rpg-book header .tabs button.on{background:#ffd23f;color:#3a2a00;box-shadow:0 3px 0 #a87a10}
-.rpg-book header .tabs button .n{background:#ff4d6a;color:#fff;border-radius:8px;font-size:10.5px;padding:0 5px}
+.rpg-book header .tabs button .n{background:#b43442;color:#fff;border-radius:8px;font-size:10.5px;padding:0 5px}
 .rpg-book header .x{border:0;background:#3d4462;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .rpg-book .pane{flex:1;overflow:auto;padding:14px 16px;display:flex;gap:14px;min-height:0}
 .rpg-book .col{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -74,8 +74,8 @@ export const CSS = `
 .rpg-book .card{background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 3px 0 #e6dcc4}
 .rpg-book footer{display:flex;align-items:center;gap:10px;padding:7px 14px;background:#f2ead6;font-size:12px;font-weight:800;color:#6a5a3a}
 .rpg-book footer .tb-hintbar{display:flex;gap:10px;flex-wrap:wrap}
-.rpg-book button.b{border:0;border-radius:11px;background:#4d8dff;color:#fff;font:inherit;font-weight:900;font-size:13px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 #2a5ab0;display:inline-flex;align-items:center;gap:5px}
-.rpg-book button.b.g{background:#3ab45a;box-shadow:0 3px 0 #1f7a3a}.rpg-book button.b.r{background:#e8505a;box-shadow:0 3px 0 #a02a34}.rpg-book button.b.s{background:#e6dcc4;color:#4a3a1a;box-shadow:0 3px 0 #c4b48e}
+.rpg-book button.b{border:0;border-radius:11px;background:#295bc4;color:#fff;font:inherit;font-weight:900;font-size:13px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 #2a5ab0;display:inline-flex;align-items:center;gap:5px}
+.rpg-book button.b.g{background:#197443;box-shadow:0 3px 0 #1f7a3a}.rpg-book button.b.r{background:#b43442;box-shadow:0 3px 0 #a02a34}.rpg-book button.b.s{background:#e6dcc4;color:#4a3a1a;box-shadow:0 3px 0 #c4b48e}
 .rpg-book button.b:disabled{opacity:.45;cursor:default}
 .rpg-book .who{display:flex;align-items:center;gap:12px}
 .rpg-book .who .lvbig{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe27a,#f0a020 70%);border:4px solid #7a4a00;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#3a2200;font-weight:900;line-height:1}
@@ -112,13 +112,13 @@ export const CSS = `
 .rpg-book .node{border:0;border-radius:14px;background:#fff;padding:7px 9px;text-align:left;font:inherit;cursor:pointer;box-shadow:0 3px 0 #e0d4b8;color:inherit;position:relative;min-height:64px}
 .rpg-book .node b{display:flex;align-items:center;gap:5px;font-size:13px}.rpg-book .node p{margin:2px 0 0;font-size:11.5px;line-height:1.25;color:#5a5a6a}
 .rpg-book .node .cost{position:absolute;right:7px;top:6px;font-size:10.5px;font-weight:900;background:#2a2f45;color:#fff;border-radius:8px;padding:0 6px}
-.rpg-book .node.have{background:#d8f8de;box-shadow:0 3px 0 #8ad89a}.rpg-book .node.have .cost{background:#3ab45a}
+.rpg-book .node.have{background:#d8f8de;box-shadow:0 3px 0 #8ad89a}.rpg-book .node.have .cost{background:#197443}
 .rpg-book .node.can{outline:3px dashed #ffb020}
 .rpg-book .node.locked{opacity:.62}
 .rpg-book .node.cap{background:linear-gradient(160deg,#fff,#fff3c4)}
 .rpg-book .qstep{display:flex;gap:7px;align-items:flex-start;font-size:13.5px;padding:4px 0}
-.rpg-book .qstep.done{color:#7a8a7a;text-decoration:line-through}.rpg-book .qstep.cur{font-weight:900}
-.rpg-book .qstep b{color:#2a6ad8}
+.rpg-book .qstep.answered{color:#13633f;font-weight:800}.rpg-book .qstep.done{color:#48624e;text-decoration:line-through}.rpg-book .qstep.cur{font-weight:900}
+.rpg-book .qstep b{color:#1e55bc}.rpg-book .detail,.rpg-book .item{overflow-wrap:anywhere}.rpg-book .qstep span{min-width:0}
 .rpg-book .mapwrap{position:relative;flex:1;border-radius:16px;overflow:hidden;background:#1c2236;min-height:300px;cursor:grab}
 .rpg-book .mapwrap canvas{position:absolute;inset:0;width:100%;height:100%}
 .rpg-book .legend{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800}
