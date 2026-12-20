@@ -1,0 +1,66 @@
+{"name":"gear_gallery_prism plain 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism plain 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism plain controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"gear_gallery_prism right 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism right 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism right controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"gear_gallery_prism up 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism up 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism up controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"gear_gallery_prism back 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism back 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"gear_gallery_prism back controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"spell_fireball plain 0.25","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball plain 3","angle":0,"sensor":true,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0,"ok":true}
+{"name":"spell_fireball plain controls","hidden":true,"narrow":true,"collected":true,"kept":true,"ok":true}
+{"name":"spell_fireball right 0.25","angle":1.5707963,"sensor":false,"miss":true,"first":true,"held":true,"left":false,"last":false,"reward":true,"gap":0.212132,"ok":false}
+{"name":"spell_fireball right 3","angle":1.5707963,"sensor":false,"miss":false,"first":true,"held":true,"left":false,"last":false,"reward":true,"gap":2.5455844,"ok":false}
+{"name":"spell_fireball right controls","hidden":true,"narrow":false,"collected":true,"kept":true,"ok":false}
+{"name":"spell_fireball up 0.25","angle":3.1415927,"sensor":false,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0.3,"ok":false}
+{"name":"spell_fireball up 3","angle":3.1415927,"sensor":false,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":3.6,"ok":false}
+{"name":"spell_fireball up controls","hidden":true,"narrow":true,"collected":false,"kept":true,"ok":false}
+{"name":"spell_fireball back 0.25","angle":1.5707963,"sensor":false,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":0.212132,"ok":false}
+{"name":"spell_fireball back 3","angle":1.5707963,"sensor":false,"miss":true,"first":true,"held":true,"left":true,"last":true,"reward":true,"gap":2.5455844,"ok":false}
+{"name":"spell_fireball back controls","hidden":true,"narrow":true,"collected":false,"kept":true,"ok":false}
+{"cases":24,"failed":["spell_fireball right 0.25","spell_fireball right 3","spell_fireball right controls","spell_fireball up 0.25","spell_fireball up 3","spell_fireball up controls","spell_fireball back 0.25","spell_fireball back 3","spell_fireball back controls"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'spell_fireball right 0.25',
++   'spell_fireball right 3',
++   'spell_fireball right controls',
++   'spell_fireball up 0.25',
++   'spell_fireball up 3',
++   'spell_fireball up controls',
++   'spell_fireball back 0.25',
++   'spell_fireball back 3',
++   'spell_fireball back controls'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/shots-review/toybox/dev/qa/flight45/stands.mjs:66:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'spell_fireball right 0.25',
+    'spell_fireball right 3',
+    'spell_fireball right controls',
+    'spell_fireball up 0.25',
+    'spell_fireball up 3',
+    'spell_fireball up controls',
+    'spell_fireball back 0.25',
+    'spell_fireball back 3',
+    'spell_fireball back controls'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
