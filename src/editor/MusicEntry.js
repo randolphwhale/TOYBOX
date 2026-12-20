@@ -71,12 +71,17 @@ export function musicSection(ed,level,dom,row,sec){
   return sec('Music Room',
     row('Theme',select(chooser,current,choose,'Level theme')),entry,
     h('details',{},h('summary',{},'Event music'),
-      theme('petTheme','Pet battles','Battle theme'),theme('bossTheme','Bosses','Boss theme'),
+      theme('petTheme','Pet battles','Battle theme'),
+      theme('petNightTheme','At night','Same battle theme'),
+      theme('petRainTheme','In rain','Same battle theme'),
+      row('Pet calls',select([['','Off'],['on','Starter, finds and trainers']],st.petCalls?'on':'',
+        v=>ed.setSettings({petCalls:v==='on'},'Pet calls'),'Pet calls')),
+      theme('bossTheme','Bosses','Boss theme'),
       theme('victoryTheme','Victory','Keep current mix'),
       row('Last lap',select([['now','Immediately'],['bar','Next bar']],st.lapSync||'now',
         id=>ed.setSettings({lapSync:id},'Last lap mix'),'Last lap music')),
       saved.length||library.length?h('p',{},'Play the first bar as a jingle'):null,
-      saved.length||library.length?[['petMotif','Pet joins'],['cardMotif','Card victory'],['finishMotif','Kart finish'],['dawnMotif','Dawn']].map(([key,title])=>
+      saved.length||library.length?[['petMotif','Pet joins'],['rareMotif','Rare encounter'],['cardMotif','Card victory'],['finishMotif','Kart finish'],['dawnMotif','Dawn']].map(([key,title])=>
         row(title,select([['','No jingle'],...saved.filter(([id])=>level.ext.songs[id.slice(5)]?.version===2),...library],
           st[key]||'',v=>use(v,key,title+' jingle'),title))):null),
     saved.map(([key,name])=>level.ext.songs[key.slice(5)]?.version===2?

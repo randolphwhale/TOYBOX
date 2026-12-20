@@ -1,4 +1,5 @@
 import {createZoneDirector,fadeDuration,boundary} from './zoneDirector.js';
+import {callScore,rememberCall} from './petCall.js';
 import {sequenceIndex} from './arrangement.js';
 // W3-11 music director: connects a play World to the music engine and the Beat Clock.
 // attachWorld(ctx) -> system {update, frameUpdate, dispose} (World registers it; see docs/HOOKS3.md "W3-11 Audio"). It:
@@ -51,7 +52,28 @@ export function pickTrack(level, { registry = null, kits = null } = {}) {
 // ---------------------------------------------------------------- live state
 let active = null; // the attached world's state
 const loose = { speed: 0, danger: 0, lastPos: null, lastT: 0 }; // fallback (no world attached)
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const clamp01 = v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+
+// A player in another racer's wake. Use the native value where available.
+// Reading positions never changes the race or its timer.
+export function slipstream(ctx){
+  const measured=ctx.player?.mounted?.draft;
+  if(measured!=null)return clamp01(+measured);
+  const race=ctx.race,player=race?.playerRec,kart=player?.handle;
+  if(!kart?.pos||!(kart.speed>5)||player.finished)return 0;
+  const fx=Math.sin(kart.yaw),fz=Math.cos(kart.yaw);
+  let best=0;
+  for(const rec of race.racers||[]){
+    const other=rec?.handle;
+    if(!other?.pos||other===kart||rec.finished||!(other.speed>4)||
+      Math.cos(other.yaw-kart.yaw)<.8||Math.abs(other.pos.y-kart.pos.y)>2)continue;
+    const dx=other.pos.x-kart.pos.x,dz=other.pos.z-kart.pos.z;
+    const ahead=dx*fx+dz*fz, side=Math.abs(dx*fz-dz*fx);
+    if(ahead>1&&ahead<13&&side<2.4)
+      best=Math.max(best,clamp01((13-ahead)/8)*clamp01((2.4-side)/1.3));
+  }
+  return best;
+}
 const nowS = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000);
 
 function poll() {
@@ -101,9 +123,32 @@ export function attachWorld(ctx) {
       if(command==='release')A.ruleIntensity=0;
       if(command==='on')E.play();
       const at=release||o.now?clock.beats:boundary(o.sync,o.marker,clock,tr.score);
-      rule={id,at,scripted:!!o.scripted,fade:o.fade,beats:Math.max(0,+o.beats||0)};
+      rule={id,at,token:o.token,scripted:!!o.scripted,fade:o.fade,beats:Math.max(0,+o.beats||0)};
       resolveZones(0,o);
       return id||requested;
+    },
+    // A jukebox can give up its own request, even if the next jukebox
+    // deliberately plays the same song. It cannot cancel a later command.
+    claim(name,opts={}){
+      const token={};
+      if(!music.set(name,{...opts,token}))return null;
+      return ()=>{
+        if(rule?.token===token)rule=null;
+        if(overrideToken!==token)return;
+        override='';overrideToken=null;overrideUntil=Infinity;scripted=false;
+        resolveZones(0);
+      };
+    },
+    scene(name,opts={}){
+      if(A.disposed||active!==A)return null;
+      const id=name==='silence'?name:E.resolveTrack(name);
+      if(!id)return null;
+      const request={id};
+      sceneRequest=request;resolveZones(0,opts);
+      return ()=>{
+        if(sceneRequest!==request)return;
+        sceneRequest=null;resolveZones(0,opts);
+      };
     },
     auto() { return music.set('auto'); },
     release(){return music.set('release')},
@@ -135,13 +180,14 @@ export function attachWorld(ctx) {
   // Resolve only active music volumes. Queue by world beat, never a timer:
   // leaving before the boundary cancels a pending change, including on restart.
   const zones=new Set(),speakers=new Map(),owned=new Set(),volumes=createZoneDirector();
-  let heard=[],stopMotif=null;
+  let heard=[],stopMotif=null,stopPet=null;
   A.stopSpeakers=()=>{
     for(const item of speakers.values())item.stop();
     speakers.clear();
     for(const close of owned)close();
     owned.clear();
     stopMotif?.();stopMotif=null;
+    stopPet?.();stopPet=null;
   };
   function spatialMix(){
     const voices=E.engineState.wantPlay&&E.isRunning()?heard:[];
@@ -164,6 +210,7 @@ export function attachWorld(ctx) {
     }
   }
   music.addZone=z=>{zones.add(z);return ()=>{zones.delete(z);volumes.remove(z)}};
+  let overrideToken=null,sceneRequest=null;
   let inside=null,requested=A.level,override='',rule=null,overrideUntil=Infinity,scripted=false;
   let owner='level',lastSample,remembered='',offset=0,entryBeat=0,transitionFade=0;
   const memory=new Map();
@@ -181,10 +228,10 @@ export function attachWorld(ctx) {
     lastSample=state;
     let fade=opts.fade;
     if(clock.beats+1e-7>=overrideUntil){
-      override='';overrideUntil=Infinity;scripted=false;
+      override='';overrideUntil=Infinity;overrideToken=null;scripted=false;
     }
     if(rule&&clock.beats+1e-7>=rule.at){
-      override=rule.id;scripted=rule.scripted;fade=rule.fade;
+      override=rule.id;overrideToken=rule.token;scripted=rule.scripted;fade=rule.fade;
       overrideUntil=rule.beats?rule.at+rule.beats:Infinity;
       rule=null;
     }
@@ -194,11 +241,16 @@ export function attachWorld(ctx) {
         remembered=E.resolveTrack(prev.musicCue)||'';
       }else remembered='';
     }
-    const combat=ctx.battle?.active?E.resolveTrack(st.petTheme)||'battle':
+    const battling=ctx.battle?.active;
+    const rain=battling&&['rain','storm'].includes(ctx.weather?.kind);
+    const night=battling&&(ctx.clock?.phase==='night'||ctx.clock?.night>.5);
+    const combat=battling?(rain&&E.resolveTrack(st.petRainTheme))||
+      (night&&E.resolveTrack(st.petNightTheme))||E.resolveTrack(st.petTheme)||'battle':
       A.boss&&st.bossMusic!==false?E.resolveTrack(st.bossTheme)||'boss':'';
     const victory=A.won?E.resolveTrack(st.victoryTheme):'';
-    const cover=victory||(scripted&&override)||combat||override;
-    const nextOwner=victory?'victory':scripted&&override?'script':combat?'battle':override?'rule':winner?'zone':remembered?'continued':'level';
+    const script=sceneRequest?.id||(scripted&&override);
+    const cover=victory||script||combat||override;
+    const nextOwner=victory?'victory':script?'script':combat?'battle':override?'rule':winner?'zone':remembered?'continued':'level';
     const target=String(next?.musicCue||'').trim();
     const wanted=cover||(target==='silence'?target:E.resolveTrack(target))||remembered||A.level;
     const switched=wanted!==requested||owner!==nextOwner||(nextOwner==='zone'&&winner!==inside);
@@ -243,7 +295,7 @@ export function attachWorld(ctx) {
       speakers:heard.map(s=>s.zone.part.id),zone:inside?.part.id,requested,
       beat:rule?.at??next?.at,override,owner,cue:A.lastCue,
       pending:rule?.id??next?.zone?.part.id,
-      layers:{...A.areas},volume:A.volume,filter:A.areaFilter,
+      layers:{...A.areas},mix:{...mix,areas:{...A.areas}},volume:A.volume,filter:A.areaFilter,
       active:lastSample?.active.map(z=>z.part.id)||[],
       lower:lastSample?.active.filter(z=>z!==inside&&z.part.props.musicCue).map(z=>z.part.id)||[],
       missing:lastSample?.missing||[]
@@ -256,7 +308,29 @@ export function attachWorld(ctx) {
     stopMotif?.();
     stopMotif=E.playMotif(track);
   }
-  on('petBefriended',()=>motif(st.petMotif));
+  const battle=()=>ctx.kits?.battle||ctx.battle;
+  function playCall(rec,gain){
+    if(!st.petCalls||A.disposed||active!==A||!E.engineState.wantPlay||!E.isRunning())return;
+    const score=callScore(rec,battle(),clock.bpm,clock.sig);
+    if(!score)return;
+    stopPet?.();
+    stopPet=E.previewScore(score,null,null,null,false,false,{once:true,gain,length:12,tail:.3});
+  }
+  on('petBefriended',({rec,how}={})=>{
+    if(how==='starter'){
+      rememberCall(rec,battle(),clock.bpm,clock.sig);
+      if(!st.petMotif)playCall(rec,.64);
+    }
+    motif(st.petMotif);
+  });
+  on('petFoundItem',({rec}={})=>playCall(rec||battle()?.walker?.(),.32));
+  on('battleStart',({spec}={})=>{
+    if(spec?.wild?.shimmer)motif(st.rareMotif);
+    else if(spec?.trainer||spec?.trainerLike)
+      playCall(battle()?.walker?.()||battle()?.store?.party?.[0],.48);
+    resolveZones(0);
+  });
+  on('battleEnd',()=>{stopPet?.(.1);stopPet=null;resolveZones(0)});
   on('cards',e=>{if(e?.kind==='duelWon')motif(st.cardMotif);});
   on('kartRace',e=>{if(e?.type==='finish'&&e.who==='player')motif(st.finishMotif);});
   on('time',()=>{if(ctx.clock?.phase==='dawn')motif(st.dawnMotif);});
@@ -278,8 +352,8 @@ export function attachWorld(ctx) {
     for (const key of ['spring','summer','autumn','winter'])mix[key]=season===key?1:0;
     mix.areas=A.areas;
     mix.finalLap=lastLap&&clock.beats+1e-7>=lapAt?1:0;
-    mix.combo=clamp01((ctx.game?.combo||0)/8);
-    mix.draft=clamp01(+ctx.player?.mounted?.draft||0);
+    mix.combo=clamp01((ctx.kits?.mode?.combo?.n??ctx.game?.combo??0)/8);
+    mix.draft=slipstream(ctx);
     mix.leading=leading?1:0;
     mix.pet=ctx.kits?.battle?.store?.party?.length?1:0;
     mix.health=ctx.game?.hearts>0&&ctx.game.hearts<=Math.max(1,ctx.game.maxHearts/3)?1:0;
@@ -349,7 +423,9 @@ export function attachWorld(ctx) {
       resolveZones(dt);
       if(active===A)sceneMix();
       A.inputs.intensity = Math.max(A.ruleIntensity,A.zoneIntensity);
-      E.lock();
+      // Turn-based battles advance on audio time while the world is frozen.
+      // Seeking the music back to the same beat every few seconds stutters.
+      if(!ctx.paused&&!ctx.battle?.active)E.lock();
     },
     dispose() {
       A.disposed = true;A.stopSpeakers();
