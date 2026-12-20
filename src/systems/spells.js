@@ -14,7 +14,7 @@ import {printCard} from './spellSeals.js';
 import * as THREE from 'three';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { getSpell, allSpells } from './api.js';
-import {travelTo} from '../play/spellSpace.js';
+import {travelTo,scenePoint,localPoint} from '../play/spellSpace.js';
 import { remember, returnTo } from '../play/rewind.js';
 
 export function spellPickupMesh(rec, kit, part) {
@@ -327,17 +327,23 @@ export function spellTeleport(ctx, p, to, o = {}) {
 export function tempShape(ctx, pos, props) { try { return ctx.spawn?.('cb_temp_shape', { pos: pos.clone ? pos.clone() : V3(pos.x, pos.y, pos.z), props }); } catch (e) { console.error(e); return null; } }
 const aimPoint = (ctx, p, aim, max = 18) => { const pt = aim?.point && aim.point.distanceTo(p.pos) < max ? aim.point.clone() : p.pos.clone().addScaledVector(fwdOf(p), Math.min(8, max)); return pt; };
 const recentShots = (ctx, p, t0) => (ctx.projectiles || []).filter((pr) => pr && pr.alive !== false && (pr.owner === p || pr.fromPlayer) && (pr._born ??= ctx.time) >= t0 - 1e-6);
+// A delayed strike belongs to the place the player chose. The player
+// may have another up axis (or a different world) when its timer ends.
+function strikeLater(S,ctx,dur,point,fire){
+  const site=scenePoint(ctx,point);
+  S.effect({dur,end(_,cut){if(!cut)fire(localPoint(ctx,site))}});
+}
 // ---- de-dup rules for the clusters (B3.5)
 export const RIDERS = {
   reflect: { label: 'Mirror bubble', desc: 'reflects enemy shots back for 10 s', post(S, ctx, p) { S.effect({ dur: 10, tag: 'cbReflect', step() { for (const pr of ctx.projectiles || []) { if (!pr || pr.alive === false || pr.owner === p || pr.fromPlayer || pr._cbRefl) continue; if (pr.pos.distanceTo(p.pos) < 1.8 && pr.body?.vel) { pr.body.vel.multiplyScalar(-1.2); pr.owner = p; pr.fromPlayer = true; pr._cbRefl = true; pfx(ctx, 'ring', pr.pos.clone(), { color: 0x7fd8ff, size: 0.6 }); psfx(ctx, 'parry', { pos: pr.pos }); } } } }); } },
-  boulder: { label: 'Standable boulder', desc: 'the rock stays as a platform for 12 s', post(S, ctx, p, aim) { const pt = aimPoint(ctx, p, aim, 30); S.effect({ dur: 1.1, end() { tempShape(ctx, pt, { shape: 'boulder', w: 2.2, h: 1.6, color: 0x8a6a4a, life: 12, solid: true }); } }); } },
-  slowBubble: { label: 'Slow bubble', desc: 'slows only the foes inside a bubble at the aim point', pre(S, ctx, p, aim, d) { const pt = aimPoint(ctx, p, aim, 20); const r = 4 + d.level; pfx(ctx, 'ring', pt.clone().setY(pt.y + 0.5), { color: 0xe0c070, size: r }); S.effect({ dur: 4 + d.level, tag: 'cbSlowBubble', step(dt, k, e) { for (const x of foesNear(ctx, pt, r)) { if ('stopT' in x) x.stopT = Math.max(x.stopT || 0, 0.12); } if ((e.data.f = (e.data.f || 0) - dt) <= 0) { e.data.f = 0.3; pfx(ctx, 'sparkle', pt.clone().add(V3((Math.random() - 0.5) * r * 2, 0.5 + Math.random() * 2, (Math.random() - 0.5) * r * 2)), { count: 1, color: 0xe0c070 }); } } }); return true; } },
+  boulder: { label: 'Standable boulder', desc: 'the rock stays as a platform for 12 s', post(S, ctx, p, aim) { const pt = aimPoint(ctx, p, aim, 30); strikeLater(S,ctx,1.1,pt,site=>tempShape(ctx,site,{shape:'boulder',w:2.2,h:1.6,color:0x8a6a4a,life:12,solid:true})); } },
+  slowBubble: { label: 'Slow bubble', desc: 'slows only the foes inside a bubble at the aim point', pre(S, ctx, p, aim, d) { const pt = aimPoint(ctx, p, aim, 20); const site=scenePoint(ctx,pt), r = 4 + d.level; pfx(ctx, 'ring', pt.clone().setY(pt.y + 0.5), { color: 0xe0c070, size: r }); S.effect({ dur: 4 + d.level, tag: 'cbSlowBubble', step(dt, k, e) { const pt=localPoint(ctx,site); for (const x of foesNear(ctx, pt, r)) { if ('stopT' in x) x.stopT = Math.max(x.stopT || 0, 0.12); } if ((e.data.f = (e.data.f || 0) - dt) <= 0) { e.data.f = 0.3; pfx(ctx, 'sparkle', pt.clone().add(V3((Math.random() - 0.5) * r * 2, 0.5 + Math.random() * 2, (Math.random() - 0.5) * r * 2)), { count: 1, color: 0xe0c070 }); } } }); return true; } },
   metalTug: { label: 'Metal tug', desc: 'also drags metal foes and props toward you', post(S, ctx, p) { for (const x of ctx.world?.entitiesInRadius?.(p.pos, 10, (e) => e !== p && (e.material === 'metal' || e._mat === 'metal') && e.body?.vel) || []) { const d = V3(p.pos.x - x.pos.x, 0, p.pos.z - x.pos.z).normalize(); x.body.vel.x += d.x * 9; x.body.vel.z += d.z * 9; } } },
   splitOnWall: { label: 'Splits on walls', desc: 'fireballs burst into 3 on impact', tag: { _cbSplit: 3 } },
   iceWalk: { label: 'Frozen path', desc: 'leaves an ice sheet where it lands', tag: { _cbSurface: 'ice' } },
   chargePuddle: { label: 'Charged ground', desc: 'leaves a charged puddle under its first target', post(S, ctx, p, aim) { const t = ctx.combat?.softTarget?.() || aim?.entity; const pt = t?.pos || aimPoint(ctx, p, aim, 16); ctx.elements?.surface?.(pt, 2, 'charged', 4); } },
   manaRegen: { label: 'Hearth glow', desc: 'also restores 3 mana a second for 6 s', post(S) { S.effect({ dur: 6, tag: 'cbManaRegen', step(dt) { S.addMana(3 * dt); } }); } },
-  walkLine: { label: 'Walking rain', desc: 'meteors keep falling in a line ahead', post(S, ctx, p) { const f = fwdOf(p), o = p.pos.clone(); for (let i = 1; i <= 4; i++) S.effect({ dur: 0.35 * i, end() { const q = o.clone().addScaledVector(f, 4 + i * 3); try { ctx.combat?.explode?.(q, 2.2, { kind: 'fire', element: 'fire', damage: 1.5, owner: p }); } catch (e) {} } }); } },
+  walkLine: { label: 'Walking rain', desc: 'meteors keep falling in a line ahead', post(S, ctx, p) { const f = fwdOf(p), o = p.pos.clone(); for (let i = 1; i <= 4; i++) strikeLater(S,ctx,.35*i,o.clone().addScaledVector(f,4+i*3),q=>ctx.combat?.explode?.(q,2.2,{kind:'fire',element:'fire',damage:1.5,owner:p})); } },
   flameRing: { label: 'Ring of embers', desc: 'leaves 4 burning patches around you', post(S, ctx, p) { for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; ctx.elements?.surface?.(V3(p.pos.x + Math.cos(a) * 3.6, p.pos.y, p.pos.z + Math.sin(a) * 3.6), 1.2, 'flame', 5); } } },
   iceRing: { label: 'Frozen floor', desc: 'freezes the floor around you into an ice sheet', post(S, ctx, p) { ctx.elements?.surface?.(p.pos, 4, 'ice', 8); } },
   chargeAround: { label: 'Thunder in the water', desc: 'charges every puddle within 8 m', post(S, ctx, p) { for (const sf of [...(ctx.elements?.surfaces?.() || [])]) if (sf.pos.distanceTo(p.pos) < 8 + sf.r) ctx.elements.react(sf, 'shock'); } },
@@ -348,8 +354,8 @@ export const RIDERS = {
   shadePool: { label: 'Shade pool', desc: 'leaves a shade pool below you (sentries lose you)', post(S, ctx, p) { const g = ctx.world?.groundAt?.(p.pos.x, p.pos.z, p.pos.y + 0.5, 8); ctx.elements?.surface?.(V3(p.pos.x, g ? g.y : p.pos.y, p.pos.z), 2, 'shade', 6); } },
   fissure: { label: 'Fissure', desc: 'cracks a line of mud ahead that roots foes', post(S, ctx, p) { const f = fwdOf(p); for (let i = 1; i <= 4; i++) ctx.elements?.surface?.(p.pos.clone().addScaledVector(f, i * 2.2), 1.2, 'mud', 6); } },
   puddleRain: { label: 'Puddles', desc: 'the downpour leaves puddles around you', post(S, ctx, p) { for (let i = 0; i < 3; i++) { const a = Math.random() * Math.PI * 2; ctx.elements?.surface?.(V3(p.pos.x + Math.cos(a) * 3, p.pos.y, p.pos.z + Math.sin(a) * 3), 1.6, 'puddle', 10); } } },
-  stunLong: { label: 'Long circuit', desc: 'every stunned foe nearby stays stunned 1 s longer', post(S, ctx, p) { S.effect({ dur: 0.2, end() { for (const x of foesNear(ctx, p.pos, 12)) if (x.stopT > 0) x.stopT += 1; } }); } },
-  bounce3: { label: 'Bouncing cookie', desc: 'bounces on twice more along your facing', post(S, ctx, p, aim) { const f = fwdOf(p), o = aimPoint(ctx, p, aim, 30); for (let i = 1; i <= 2; i++) S.effect({ dur: 0.9 + i * 0.5, end() { const q = o.clone().addScaledVector(f, i * 4); try { ctx.combat?.explode?.(q, 2.5, { kind: 'blunt', damage: 1.5, owner: p }); } catch (e) {} } }); } },
+  stunLong: { label: 'Long circuit', desc: 'every stunned foe nearby stays stunned 1 s longer', post(S, ctx, p) { S.effect({ dur: 0.2, end(_,cut) { if(cut)return; for (const x of foesNear(ctx, p.pos, 12)) if (x.stopT > 0) x.stopT += 1; } }); } },
+  bounce3: { label: 'Bouncing cookie', desc: 'bounces on twice more along your facing', post(S, ctx, p, aim) { const f = fwdOf(p), o = aimPoint(ctx, p, aim, 30); for (let i = 1; i <= 2; i++) strikeLater(S,ctx,.9+i*.5,o.clone().addScaledVector(f,i*4),q=>ctx.combat?.explode?.(q,2.5,{kind:'blunt',damage:1.5,owner:p})); } },
   glowShot: { label: 'Sun stains', desc: 'leaves glow pools where the bolts land', tag: { _cbSurface: 'glow' } },
   decoy: { label: 'Afterimage', desc: 'leaves a decoy that enemies chase', pre(S, ctx, p) { S._preDecoy = p.pos.clone(); return false; }, post(S, ctx) { if (S._preDecoy) { try { ctx.spawn?.('cb_decoy', { pos: S._preDecoy, props: { life: 5 } }); } catch (e) {} } } },
   rewind: { label: 'Rewind', desc: 'returns you to where you were 3 s ago', pre(S, ctx, p) {
@@ -572,7 +578,12 @@ function installDeck(S,ctx) {
   const offs = [];
   try { offs.push(ctx.events?.on?.('parry', () => { if (S.resonance('dawn')) S.addMana(15); })); offs.push(ctx.events?.on?.('perfectDodge', () => { if (S.resonance('dawn')) S.addMana(15); })); } catch (e) {}
   S._offs = offs.filter((f) => typeof f === 'function');
-  S.dispose = () => { for (const f of S._offs) { try { f(); } catch (e) {} } S._offs = []; };
+  S.dispose = () => {
+    S.clearEffects();
+    if(live?.S===S)live=null;
+    for(const f of S._offs){try{f()}catch(e){}}
+    S._offs=[];
+  };
   // Dusk crit: the first hit after a blink
   try { ctx.combat?.addDamageMod?.((h, e) => { const p = ctx.player; if (p?._cbCritNext > now() && (h.from === p || h.owner === p)) { p._cbCritNext = 0; h.damage = (h.damage ?? 1) * 2; h.crit = true; try { ctx.events?.emit('modDamage', { pos: e.pos.clone().setY(e.pos.y + 1.6), amount: 'CRIT!', text: 'CRIT!', color: 0x9a6ad8 }); } catch (err) {} } return h; }); } catch (e) {}
   S.start();
