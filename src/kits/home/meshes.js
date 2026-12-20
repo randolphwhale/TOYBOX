@@ -217,18 +217,31 @@ function mailboxMesh(part, k) { const g = buildFurniture(k, furn('base_mailbox')
 // ------------------------------------------------------------------ dispatch
 function buildingMesh(part,k){
   const root=k.group(), faces=new Map();
-  visitBuilding(part,(w,h,d,x,y,z,color,side,solid,finish)=>{
+  const glazing=P(part).glazing,conservatory=homeStyle(part)==='glass';
+  visitBuilding(part,(w,h,d,x,y,z,color,side,solid,finish,profile)=>{
     side=side||P(part).$homeSide||'';
     let group=faces.get(side);
     if(!group){ group=k.group(); group.name='house:'+side; faces.set(side,group); root.add(group); }
     if(finish){
       const face=P(part).inside || P(part)['wall_'+side];
-      const mat=finishMat(finish==='floor'?P(part).floor||'floor_oak':face&&face!=='inherit'?face:P(part).wall||'wall_cream');
+      const mat=profile==='plaster'?k.mat(color):finishMat(finish==='floor'?P(part).floor||'floor_oak':face&&face!=='inherit'?face:P(part).wall||'wall_cream');
       const geo=new THREE.BoxGeometry(w,h,d); geo.translate(x,y+h/2,z); metreUV(geo,mat.userData?.metres||1);
       const m=new THREE.Mesh(geo,mat); m.userData.fin=finish; m.userData.side=side; m.receiveShadow=true;
+      if(profile==='plaster')m.userData.plaster=color;
       group.add(m);
     } else {
-      const m=k.box(w,h,d,color); m.position.set(x,y,z);
+      let m;
+      if(profile==='oval'){
+        const g=new THREE.SphereGeometry(.5,10,6);
+        g.scale(w,h,d);g.translate(0,h/2,0);m=k.mesh(g,color);
+      }else if(profile==='arch'){
+        m=w>d?k.archX(w,h,d,.105,color):k.arch(w,h,d,.105,color);
+      }else if(profile==='pane'||profile==='skylight'){
+        const transparent=glazing==='clear'||glazing==='frosted'||(glazing!=='solid'&&(conservatory||profile==='skylight'));
+        const opts=transparent?{transparent:true,opacity:glazing==='frosted'?.68:.27,depthWrite:false}:undefined;
+        m=k.box(w,h,d,color,opts);
+      }else m=k.box(w,h,d,color);
+      m.position.set(x,y,z);
       if(part.type==='home_build_sill' && !solid && !P(part).$homeAnchor){
         m.userData.passable='flower petals and leaves';root.add(m);
       } else group.add(m);
@@ -247,7 +260,7 @@ function buildingMesh(part,k){
     const trim=HOME_TRIMS[P(part).trim]||colors[2];
     for(const s of [-1,1]){
       const pivot=k.group();pivot.name='door:'+s;
-      pivot.position.set(s*.89,house?.2:0,house?2.9:0);
+      pivot.position.set(s*.89,house?.2:0,house?roomDims(part).D/2-.1:0);
       function plank(w,h,d,color,x,y,z){
         const m=k.box(w,h,d,color);m.position.set(-s*x,y,z);pivot.add(m);
       }

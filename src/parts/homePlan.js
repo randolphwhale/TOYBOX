@@ -31,23 +31,23 @@ export function roomFaces(wallOptions){
   }]));
 }
 
-export function buildingPlan(style){
-  const a=[];
-  function add(id,x,y,z,side,wide=3){ a.push({id,x,y,z,side,wide}); }
+export function buildingPlan(style,{W=8,H=3,D=6}={}){
+  const a=[],front=D/2-.1,side=W/2-.1,bay=(W+3)/4;
+  function add(id,x,y,z,side,wide=3){a.push({id,x,y,z,side,wide});}
   for(const s of [-1,1]){
-    add('window',s*2.75,.2,2.9,'front',2.5);
-    add('window',s*3.9,.2,0,s===1?'right':'left',5.6);
-    add('sill',s*2.75,.63,3.16,'front');
+    add('window',s*bay,.2,front,'front',(W-3)/2);
+    add('window',s*side,.2,0,s===1?'right':'left',D-.4);
+    add('sill',s*bay,.63,front+.26,'front');
     for(const n of [-1,1]){
-      add('shutter',s*2.75+n*1.02,1.09,3.07,'front');
-      add('shutter',s*4.07,1.09,n*1.02,s===1?'right':'left');
+      add('shutter',s*bay+n*1.02,1.09,front+.17,'front');
+      add('shutter',s*(side+.17),1.09,n*1.02,s===1?'right':'left');
     }
   }
-  add('wall',0,.2,-2.9,'back',8);
-  add('door',0,.2,2.9,'front');
-  if(style==='bakery'||style==='patio')add('awning',0,2.75,3.46,'front');
-  add('roof',0,3.2,0,'roof');
-  if(style==='bakery'||style==='brick')add('chimney',-2.15,2.8,-1.65,'roof');
+  add('wall',0,.2,-front,'back',W);
+  add('door',0,.2,front,'front');
+  if(style==='bakery'||style==='patio')add('awning',0,2.75,front+.56,'front');
+  add('roof',0,H+.2,0,'roof');
+  if(style==='bakery'||style==='brick')add('chimney',-2.15*W/8,H-.2,-1.65*D/6,'roof');
   return a;
 }
 
@@ -59,11 +59,14 @@ export function homeOffset(part,x,y,z){
 }
 export function buildHouseParts(part,id,group){
   const p=part.props||{},style=homeStyle(part);
-  const pieces=buildingPlan(style).map(({id:kind,x,y,z,side,wide})=>{
+  const dim=roomDims(part);
+  const pieces=buildingPlan(style,dim).map(({id:kind,x,y,z,side,wide})=>{
     const props={style,$homeAnchor:id,$homeSide:side,$group:group};
     for(const k of ['trim','exterior','paletteWash','$layer','$hidden','$look']) if(p[k]!=null)props[k]=p[k];
+    if(kind==='roof'){props.w=dim.W;props.d=dim.D;}
+    if((kind==='window'||kind==='roof')&&p.glazing)props.glazing=p.glazing;
     if(['wall','door','window'].includes(kind)){
-      props.span=wide;
+      props.span=wide;props.h=dim.H;
       const face=p['wall_'+side];
       props.inside=face&&face!=='inherit'?face:p.wall||'wall_cream';
       if(kind==='window')props.shutters=false;
@@ -77,6 +80,28 @@ export function buildHouseParts(part,id,group){
   // while unfolding the original. Copies must never re-import its save.
   if(!p.$homeId&&part.id&&p.independent!==false)props.$homeLegacy=part.id;
   return [{...part,props},...pieces];
+}
+
+// Attachments are relative to a raised floor, like every other module.
+// The deck and the top tread finish at exactly the indoor floor height.
+export const STILT_RISE=1.4;
+export function stiltParts(raised,id,group){
+  const pieces=[],p=raised.props||{},style=homeStyle(raised),{W,D}=roomDims(raised);
+  function add(kind,x,y,z,scale,turn=0){
+    const props={style,$homeAnchor:id,$homeSide:'base',$group:group};
+    for(const k of ['trim','exterior','paletteWash','$layer','$hidden','$look'])if(p[k]!=null)props[k]=p[k];
+    pieces.push({type:'home_build_'+kind,pos:homeOffset(raised,x,y,z),rot:((raised.rot||0)+turn)%4,
+      yaw:raised.yaw||0,scale,props});
+  }
+  const front=D/2;
+  for(const s of [-1,1]){
+    for(const t of [-1,0,1])add('beam',s*(W/2-.34),-STILT_RISE,t*(front-.34),[1,STILT_RISE/3,1]);
+    add('beam',s*1.66,-STILT_RISE,front+1.71,[1,STILT_RISE/3,1]);
+    add('fence',s*1.9,.2,front+1.02,[.63,.91,1],1);
+  }
+  add('porch',0,0,front+1,[1,1,1]);
+  add('steps',0,-STILT_RISE,front+3.6,[1.16,STILT_RISE+.2,1.6]);
+  return pieces;
 }
 
 // $pid also tracks destroyed/collected parts. A room instead owns a private
@@ -124,8 +149,9 @@ export function identifyHomes(parts,existing){
 export const ROOM_T=.2, ROOM_DOOR=1.4, FRAME_HEIGHT=2.2;
 const dimension=(v,d,max,min=4)=>Number.isFinite(+v)?Math.min(max,Math.max(min,+v)):d;
 export function roomDims(part){
-  if(isHouse(part.type))return {W:8,D:6,H:3,door:'front',cut:false};
   const p=part.props||{};
+  if(isHouse(part.type)||part.type==='home_build_roof')return {
+    W:dimension(p.w,8,24,8),D:dimension(p.d,6,24,4),H:dimension(p.h,3,8,2.8),door:'front',cut:false};
   return {W:dimension(p.w,8,24),D:dimension(p.d,6,24),H:dimension(p.h,3,8,2.4),
     door:HOME_FACES.includes(p.door)||p.door==='none'?p.door:'front',cut:p.cutaway!==false};
 }

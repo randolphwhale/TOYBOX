@@ -26,7 +26,7 @@ export function bakeryShowcase(){
   add('ground_slab',0,0,1,{},0,[3,1,3]);
   add('start',0,1.11,8.6,{},180);
   for(const z of [6,8,10,12])add('block',0,.08,z,{color:'#d6b893',pattern:'stone'},0,[1.35,1,1]);
-  const foundation=part('home_house_bakery',0,1,0,{name,layout:'empty',doorLeaf:'swing',
+  const foundation=part('home_house_bakery',0,1,0,{name,layout:'empty',doorLeaf:'swing',glazing:'clear',
     wall:'wall_cream',wall_back:'wall_gingham',floor:'floor_oak',furniture:'free',independent:true});
   parts.push(...buildHouseParts(foundation,anchor,group));
   const shell=(type,x,y,z,side='front',yaw=0,scale=1)=>add('home_build_'+type,x,y,z,{$group:group,$homeAnchor:anchor,$homeSide:side,style:'bakery'},yaw,scale);

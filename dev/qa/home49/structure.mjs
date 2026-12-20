@@ -26,8 +26,9 @@ function geometry(parts){
 }
 for(const style of Object.keys(HOME_STYLES)){
   stats.styles++;
+  for(const dims of [{},{w:11,d:7.5,h:4.6},{w:24,d:24,h:8},{w:8,d:4,h:2.8}])
   for(const angle of [0,37,90,-77.25])for(const state of ['open','swing','facade']){
-    const h=pt('a','home_house_'+style,[9.125,.375,3],{style,wall_left:'wall_stripe',floor:'floor_checker',doorLeaf:state},angle,1,1);
+    const h=pt('a','home_house_'+style,[9.125,.375,3],{style,...dims,wall_left:'wall_stripe',floor:'floor_checker',doorLeaf:state},angle,1,1);
     const modules=buildHouseParts(h,'a','House');
     const one=geometry([h]),many=geometry(modules);
     assert.equal(one.length,many.length);
@@ -35,7 +36,7 @@ for(const style of Object.keys(HOME_STYLES)){
       // Camera and collision both consume the same boxes. Allow only world-coordinate rounding.
       const [v,style1,solid1]=one[i],[u,style2,solid2]=many[i];
       assert.equal(style1,style2);assert.equal(solid1,solid2);
-      assert(v.every((x,j)=>Math.abs(x-u[j])<=1),JSON.stringify({style,angle,state,i,v,u}));
+      assert(v.every((x,j)=>Math.abs(x-u[j])<=1),JSON.stringify({style,dims,angle,state,i,v,u}));
     }
     stats.variants++;stats.blocks+=one.length;
   }

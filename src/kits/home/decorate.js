@@ -128,6 +128,9 @@ export function attachDecor(H) {
           if(home.daily[legacy]===H.day)home.daily[itemKey(e.c)+suffix]=H.day;
         }
       }
+      // An arrangement can be accepted or undone between two draws. Raycast
+      // the new furniture at its room position even before the next render.
+      e.object3D?.updateWorldMatrix(true,true);
       z.live.push({rec,ent:e});
     }
     return e;
@@ -193,7 +196,8 @@ export function attachDecor(H) {
         const module=P(e).inside;
         const fallback=module&&module!=='none'?module:face&&face!=='inherit'?face:wall;
         const paper=d.faces?.[side]||d.wall||fallback;
-        const want=finishMat(m.userData.fin==='wall'?paper:floor);
+        const bare=m.userData.plaster!=null&&!d.faces?.[side]&&!d.wall;
+        const want=bare?kit.mat(m.userData.plaster):finishMat(m.userData.fin==='wall'?paper:floor);
         if(m.material!==want)m.material=want;
       });
     } else {
@@ -645,7 +649,7 @@ export function attachDecor(H) {
   D.pointer = { has: false, x: 0, y: 0 };
   function pointerLocal(z, h) {
     const cam = ctx.camera?.camera; if (!cam || !D.pointer.has) return null;
-    ndc.set(D.pointer.x, D.pointer.y); ray.setFromCamera(ndc, cam);
+    cam.updateWorldMatrix(true,false);ndc.set(D.pointer.x,D.pointer.y);ray.setFromCamera(ndc,cam);
     // hovered piece (any layer)
     const objs = z.live.map((l) => l.ent.object3D).filter(Boolean);
     const hits = ray.intersectObjects(objs, true); let hov = null;

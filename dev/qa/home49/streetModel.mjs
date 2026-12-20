@@ -81,3 +81,26 @@ for(const modular of [false,true]){
   done();assert(!w.root.getObjectByName('home:street'));
   console.log('PASS',modular?'editable':'compact',a.triangles.size,'unique oriented triangles, structural calls',a.calls,'→',initial.calls,'• independent doors, lights, paper edit and restoration');
 }
+{
+  const {H,w,done}=await sim(course('Template disposal',[pt('r','home_room',[0,1,0])]));
+  const counters=[0,0,0];
+  const geos=counters.map((_,i)=>{
+    const g=new THREE.BoxGeometry();g.addEventListener('dispose',()=>counters[i]++);return g;
+  });
+  geos[1].userData.shared=true;
+  const group=new THREE.Group();
+  for(const i of [0,0,1,2]){
+    const m=new THREE.Mesh(geos[i]);
+    if(i===2)m.userData.sharedGeo=true;
+    group.add(m);
+  }
+  const ctx={...w.ctx,registry:{getDef:()=>({buildMesh:()=>group})}};
+  const piece=pt('fake','home_build_window',[0,0,0],{span:11});
+  assert.equal(H.structureMesh(piece,ctx),group);
+  assert.notEqual(H.structureMesh(piece,ctx),group);
+  assert(geos[0].userData.shared&&!geos[2].userData.shared);
+  done();
+  assert.deepEqual(counters,[1,0,0]);
+  assert.equal(H._shellShapes.size,0);assert.equal(H._shells.size,0);
+  console.log('PASS repeated private template released once, external geometry untouched',counters);
+}
