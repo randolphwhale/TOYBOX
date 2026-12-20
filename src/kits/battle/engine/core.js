@@ -45,6 +45,10 @@ export function createBattle(cfg = {}) {
     let party = (sd.party || []).slice(0, 6);
     if (s.rules.levelCap) party = party.map((r) => (r.lvl > s.rules.levelCap ? { ...r, lvl: s.rules.levelCap, hp: null } : r));
     s.sides[n].party = party.map((r, i) => toBattlePet(r, n, i, s.sides[n]));
+    // Item moves, theft and Scout can read the actual held slot even
+    // when its passive effect is suppressed. Check items at the arena
+    // door for a no-items battle and return them untouched on export.
+    if (s.rules.noItems) for (const p of s.sides[n].party) p.item = null;
     s.sides[n].fainted = s.sides[n].party.filter((p) => p.fainted).length;
   });
   if (s.format === 'wild') s.wild = { hearts: 0, wariness: 0, side: 1 };
@@ -395,7 +399,7 @@ export const activePet = (s, side) => active(s, side);
 export function exportParty(s, side) {
   return s.sides[side].party.map((p) => ({
     uid: p.uid, species: p.species, hp: p.fainted ? 0 : p.hp, status: p.status ? p.status.id : null,
-    moves: p.moves.map((m) => ({ id: m.id, pp: m.pp })), item: p.item, itemStart: p.itemStart, entered: p.entered, fainted: p.fainted,
+    moves: p.moves.map((m) => ({ id: m.id, pp: m.pp })), item: s.rules.noItems ? p.itemStart : p.item, itemStart: p.itemStart, entered: p.entered, fainted: p.fainted,
   }));
 }
 export function effectivenessHint(s, side, moveIndex) {

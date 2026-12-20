@@ -293,6 +293,30 @@ for(const event of ['respawn','death','despawn','teleport','competing hold','cut
   if(event==='battle')c.battle=null;
  });
 }
+{
+ const lesson=level({type:'enemy_charger'});
+ lesson.settings.kits=['battle'];
+ await test('battle releases the host before staging, only on accepted entry',{level:lesson},
+ async({w,c,b,capture,i,tick,e,p})=>{
+  const B=c.kits.battle;assert(B);
+  await B.pickStarter(['tumblet'],16);assert(B.usable());
+  capture();tick(30);i.attack.pressed=true;tick(2);assert.ok(b.wind>0);
+  const events=[];
+  c.events.on('releasedHost',()=>events.push('released'));
+  c.events.on('battleStart',()=>events.push(b.host?'still held':'free'));
+  assert.equal(await B.start({}),null);
+  assert.ok(b.host&&e._borrowed&&p.isHeldBy('borrow'));
+  const running=B.start({wild:{species:'Digby',level:2}});
+  const freeAtEntry=!b.host&&!p.isHeldBy('borrow')&&!e._borrowed;
+  const t=c.time,at=p.pos.clone(),held=B.active;
+  if(held)tick(4);
+  const result=await running;assert(result&&!result.error);
+  assert(freeAtEntry&&held,'released before staging');
+  assert.deepEqual(events,['released','free']);
+  assert(!B.active&&!b.host&&!e._borrowed&&p.pos.distanceTo(at)<.001);same(c.time,t);
+  tick(12);assert(!p.dead&&c.time>t&&!p.isHeldBy('borrow'));
+ });
+}
 await test('inventory, ammo, reload and aim resume after release',
  {extras:[part('gear_gallery_carbine',[0,20,0]),part('gear_gallery_rail',[0,20,1])]},
  ({eq,c,p,i,tick,capture,exit,attack,b})=>{

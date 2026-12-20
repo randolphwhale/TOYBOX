@@ -58,7 +58,10 @@ export function memoryPolicy(l,game){
 }
 // Prime lazy chunks *before* entering play, even in rooms with no pedestal or RPG part.
 export function bringSystems(l,save){
- if(!save||(!l.ext?.atlas&&!save._journey))return;
+ if(!save?.data)return;
+ // A normal game's party is stored on its file. Neither end of a
+ // journey needs a room atlas to show that party on a bare course.
+ const routed=l.ext?.atlas||save._journey;
  const policy=memoryPolicy(l,save._journey?.policy),level=save._journey?.level||'test';
  function record(name){
    const mode=policy[name];
@@ -69,7 +72,7 @@ export function bringSystems(l,save){
  if(record('pets')?.party?.some(p=>p?.species)){
    l.ext||={};l.ext.battle={...l.ext.battle,travellingParty:true};
  }
- if(record('rpg')?.rpg?.lvl){
+ if(routed&&record('rpg')?.rpg?.lvl){
    l.ext||={};l.ext.rpg={...l.ext.rpg,travellingHero:true};
  }
 }

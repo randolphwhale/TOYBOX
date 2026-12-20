@@ -119,7 +119,9 @@ export function buildPet(kit, sp, opts = {}) {
     case 'blob': {
       const br = 0.45 * fat;
       body.add(mk(sph(br, 1, 0.92, 1), M(base), 0, br * 0.92, 0));
-      body.add(mk(sph(br * 0.78, 0.9, 0.75, 0.55), M(belly), 0, br * 0.78, br * 0.5));
+      // Put the marking on the lower abdomen. Two nearly coincident
+      // surfaces under the smile used to flicker like a second mouth.
+      body.add(mk(sph(br*.65,.9,.58,.65),M(belly),0,br*.48,br*.68));
       for (const sx of [-1, 1]) { const f = new THREE.Group(); f.position.set(sx * br * 0.5, 0.06 * fat, br * 0.35); f.add(mk(sph(0.1 * fat, 1.2, 0.6, 1.4), M(dark))); body.add(f); rig.legs.push(f); }
       for (const sx of [-1, 1]) { const a = new THREE.Group(); a.position.set(sx * br * 0.98, br * 0.95, 0.05); a.add(mk(sph(0.09 * fat, 0.8, 1.2, 0.8), M(base))); body.add(a); rig.arms.push(a); }
       headPos.set(0, br * 1.05, br * 0.82); headR = 0; faceZ = 0; H = br * 1.9; rad = br * 1.05; break;
@@ -211,7 +213,8 @@ export function buildPet(kit, sp, opts = {}) {
   bob.scale.setScalar(s);
   rig.aura?.scale.set(s,s,1);
   const height=Math.max(H*s,visibleBounds.setFromObject(root).max.y)+(rig.floats?.16:.03);
-  root.userData.pet = { height, shimmer:!!opts.shimmer, radius: rad * s, plan, stage, rig, types: ty, colors: { base, accent, belly, dark } };
+  const radius=Math.max(rad*s,visibleBounds.max.x,-visibleBounds.min.x);
+  root.userData.pet = { height, shimmer:!!opts.shimmer, radius, plan, stage, rig, types: ty, colors: { base, accent, belly, dark } };
   root.traverse((o) => { o.userData.noClone = true; });
   return root;
 }
@@ -248,6 +251,32 @@ function starterDetails(c,id,fat) {
     // Folded leaves wrap round the back so the pet is recognisable from
     // above, even when running away from the camera.
     const R=rad/1.05;
+    if(rig.tail){
+      rig.tail.clear();
+      oval(rig.tail,stem,0,.08*R,-.25*R,.14*R,.13*R,.29*R);
+      oval(rig.tail,leaf,0,.21*R,-.47*R,.19*R,.22*R,.17*R);
+    }
+    if(id==='emberoll'||id==='budroll'){
+      for(const s of [-1,1]){
+        const frond=oval(rig.crest,fire?0xd94527:0x58ad3b,s*.64,.88,-.11,.19,.61,.16,-s*.98);
+        frond.rotation.x=-.24;
+      }
+    }
+    if(id==='blazeroll'){
+      const track=piece(body,tor(R*.94,.029),0x82382f,0,R*.43,0);
+      track.rotation.x=Math.PI*.51;
+      for(let j=0;j<8;j++){
+        const a=j*Math.PI/4;
+        piece(track,oct(R*.102),j%2?sun:leaf,R*.94*Math.cos(a),R*.94*Math.sin(a),0);
+      }
+    }
+    if(id==='bloomroll'){
+      for(let j=0;j<7;j++){
+        const a=j*2*Math.PI/7;
+        const bloom=oval(rig.crest,j%2?0xffc04b:0xffdf81,Math.cos(a)*.82,.86,Math.sin(a)*.82,.32,.27,.36);
+        bloom.rotation.y=-a;
+      }
+    }
     const wrap=rig.leaves=new THREE.Group();
     wrap.position.set(0,R*1.02,-.9*R);body.add(wrap);
     for(const s of [-1,1]){
@@ -260,6 +289,7 @@ function starterDetails(c,id,fat) {
     const warm=id==='charmimp'||id==='hearthimp';
     const ink=warm?0x973464:0x4d2b70,hem=warm?0xff98ad:0x9562cf;
     // The mantle trails behind the shoulders as the pet changes speed.
+    if(rig.tail){body.remove(rig.tail);rig.tail=null}
     const cape=rig.mantle=new THREE.Group();
     cape.position.set(0,-r*.85,-.06);head.add(cape);
     const collar=piece(cape,tor(r*.91,r*.19),ink,0,-.01,0);
@@ -278,14 +308,62 @@ function starterDetails(c,id,fat) {
       hand.add(wand);
       piece(wand,cyl(.021,.024,r*1.56,7),ink,0,0,0,-.28);
       const light=GLOW(warm?0xffdf99:0xffbe4a);
-      piece(wand,warm?oct(r*.33):star(r*.42),light,r*.44,r*1.58,0);
-      oval(wand,cream,r*.42,r*1.61,r*.09,r*.12,r*.12,r*.07);
+      if(id==='infernimp'){
+        // A gold nib and a broad, two-tone quill of fire.
+        piece(wand,oct(r*.23),sun,r*.26,r*1.05,0);
+        oval(wand,0xce3f2a,r*.62,r*1.94,0,r*.41,r*.89,r*.22,-.48);
+        oval(wand,light,r*.62,r*1.91,r*.13,r*.21,r*.67,r*.14,-.48);
+        for(const s of [-1,1]){
+          piece(cape,cone(.38*r,1.4*r),0xd73a27,s*r*.89,-.15*r,-.57*r,-s*1.04);
+          piece(cape,cone(.26*r,.93*r),sun,s*r*.89,-.15*r,-.37*r,-s*1.04);
+        }
+      }else{
+        piece(wand,warm?oct(r*.33):star(r*.42),light,r*.44,r*1.58,0);
+        oval(wand,cream,r*.42,r*1.61,r*.09,r*.12,r*.12,r*.07);
+      }
+      if(id==='heximp'){
+        const puff=rig.smoke=piece(wand,tor(r*.34,r*.045),GLOW(0xf6dda6,{opacity:.82}),r*.56,r*2.17,0);
+        puff.rotation.x=1.15;
+      }
       wand.rotation.x=.64;
+    }
+    if(warm){
+      // Carry cocoa with the free hand. The cauldron turns into a mug
+      // with a striped scarf and a pair of soft earmuffs.
+      const mug=id==='hearthimp';
+      const side=rig.arms[0];
+      const pot=new THREE.Group();side.add(pot);
+      pot.position.copy(side.children[1].position);
+      pot.position.x-=r*.38;pot.position.z+=r*.42;pot.rotation.z=.35;
+      const rim=mug?.45:.59;
+      if(mug){
+        piece(pot,cyl(r*.46,r*.41,r*.83,14),0x276b75,0,-.45*r,0);
+        piece(pot,tor(r*.28,r*.083),0x276b75,.45*r,0,0);
+        for(const s of [-1,1]){
+          oval(head,cream,s*.95*r,.13*r,0,.36*r,.49*r,.45*r);
+          oval(head,0x23999b,s*1.12*r,.14*r,0,.25*r,.35*r,.34*r);
+          const wrap=oval(cape,0x24818a,s*.46*r,-.91*r,-r,.7*r,.23*r,.38*r,s*.29);
+          wrap.rotation.x=.15;
+        }
+        const trim=piece(cape,tor(r*.98,r*.21),0x21717d,0,.17*r,0);trim.rotation.x=Math.PI*.48;
+      }else{
+        oval(pot,0x3c324f,0,-.03*r,0,.69*r,.56*r,.63*r);
+        for(const s of [-1,1])piece(pot,tor(.19*r,.065*r),sun,s*.62*r,.15*r,0);
+      }
+      const lip=piece(pot,tor(r*rim,r*.065),cream,0,.36*r,0);
+      lip.rotation.x=Math.PI/2;
+      oval(pot,0x954329,0,.36*r,0,r*rim,.067*r,r*rim);
+      oval(pot,cream,-.18*r,.46*r,.13*r,.16*r,.15*r,.18*r);
     }
     if(id==='scorchimp'){
       piece(cape,box(.36,.39,.085),0x663737,0,-1.56*r,-1.42*r,.2);
       piece(cape,box(.3,.33,.085),cream,0,-1.45*r,-1.44*r,.2);
-      piece(cape,box(.36,.39,.04),0x914636,0,-1.55*r,-1.51*r,.2);
+      const book=piece(cape,box(.36,.39,.04),0x914636,0,-1.55*r,-1.51*r,.2);
+      piece(book,star(.087),sun,0,.195,-.027);
+      for(const s of [-1,1]){
+        piece(book,box(.071,.07,.05),0x442743,s*.146,-.005,-.012);
+        piece(book,box(.071,.07,.05),0x442743,s*.146,.324,-.012);
+      }
     }
   }else{
     const reef=id==='pearlcrab'||id==='reefcrab';
@@ -304,9 +382,16 @@ function starterDetails(c,id,fat) {
     }
     // A knotted sailor collar becomes either a kelp garden or a
     // captain's hat, matching the field-guide entries.
-    const band=piece(body,tor(rad*.8,.036),reef?0x327361:0x1f3768,0,.21+.34*rad,-.07);
-    band.rotation.x=Math.PI/2;
-    oval(body,cream,0,.22+.33*rad,-rad*.955,.09,.065,.07);
+    const band=piece(body,tor(rad*.887,.032),reef?0x327361:0x1f3768,0,.18+.33*rad,-.04);
+    band.rotation.x=Math.PI/2;band.scale.y=1.04;
+    oval(body,cream,0,.18+.33*rad,-rad*.955-.04,.09,.065,.07);
+    if(id==='reefcrab'){
+      const fish=rig.fish=new THREE.Group();body.add(fish);
+      fish.position.set(0,.24+.67*rad,-rad*.81);
+      oval(fish,0xff963e,0,0,0,.149,.079,.062);
+      piece(fish,cone(.072,.119,5),0xff8156,-.207,0,0,-Math.PI/2);
+      oval(fish,0x282447,.058,.011,-.06,.019,.022,.016);
+    }
     for(const s of [-1,1]){
       if(reef){
         const k=oval(body,0x429966,s*rad*.45,.21+rad*.9,-.18,.087,.28,.07,-s*.28);
@@ -427,6 +512,15 @@ export function animatePet(g, t, dt, mood = 'idle') {
   if(r.leaves)r.leaves.rotation.z=.1*Math.sin(k*3)*amp+.2*skip;
   if(r.mantle)r.mantle.rotation.x=.044*Math.sin(k*2.7)*amp+.32*pace;
   if(r.wand)r.wand.rotation.x=.64+.14*Math.sin(k*4)*amp;
+  if(r.smoke){
+    const pulse=(t*.62)%1;
+    r.smoke.scale.setScalar(.7+pulse*.7);
+    r.smoke.position.y=(2.09+.63*pulse)*r.crest.scale.y;
+  }
+  if(r.fish){
+    r.fish.position.x=.081*Math.sin(t*2.3);
+    r.fish.rotation.z=.19*Math.cos(t*2.3);
+  }
   if(r.pincers){
     for(const {s,claw,left,right} of r.pincers){
       const pinch=.11*Math.sin(k*3.8+s)*amp;

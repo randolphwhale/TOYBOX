@@ -12,7 +12,7 @@ import {ROLES,WAVES,gainAt,scoreMidi,cleanScore,freshScore,DRUMS,pitchName,lane,
 import {importMidi} from '../audio/songFile.js';
 import {availableSongs} from './SongShelf.js';
 import {inspectScore} from '../audio/scoreImport.js';
-import {renderWave,TRACKS,MUSIC_VOICES,previewScore,suppressScore} from '../audio/musicEngine.js';
+import {prepareProjectSong,renderWave,TRACKS,MUSIC_VOICES,previewScore,suppressScore} from '../audio/musicEngine.js';
 import {mixer} from '../audio/core.js';
 import {STEP_TICKS,stepTick,noteTicks,checkDuration,arrangementSize,makeId,MAX_NOTES,MAX_ONSETS,scoreSizeProblem} from '../audio/arrangement.js';
 import {styles} from './music/MusicStyle.js';
@@ -47,7 +47,10 @@ export function openMusicRoom(ed,key,initialTab=''){
   let id=key||String(st.musicTrack||'').replace(/^song:/,'');
   const legacy=isClassic(old[id])?old[id]:null,sourceId=id;
   if(!isSong(old[id]))id=emptyTune(old);
-  let warning=isSong(old[id])?scoreSizeProblem(old[id]):'';
+  let warning='';
+  if(isSong(old[id])){
+    try{prepareProjectSong(id,old[id])}catch(e){warning=e.message}
+  }
   if(warning){
     warning+=' The original stays in the project. This is a new draft.';
     id=emptyTune(old);

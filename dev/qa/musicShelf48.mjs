@@ -8,6 +8,7 @@ import {switchRoom} from '../../src/game/Areas.js';
 import {availableSongs,linkedSong} from '../../src/editor/SongShelf.js';
 import {gardenScore} from '../../src/editor/music/GardenScore.js';
 import {projectSongs} from '../../src/audio/songFile.js';
+import {registerSongs,resolveTrack,TRACKS} from '../../src/audio/musicEngine.js';
 import {publishScore} from '../../src/audio/score.js';
 import {exportGame,exportFile,exportLevel,readShare,canonGame,canonLevel} from '../../src/core/share/index.js';
 
@@ -84,3 +85,38 @@ await broken(s=>s.extra=10);
 await assert.rejects(()=>readShare(packed.json,{maxOut:packed.json.length+10}),e=>e.code==='tooBig');
 assert.equal(canonGame(game),signature);
 console.log('PASS 6 project transfers, 4 broken references and expansion limit. Project JSON',expanded.json.length,'→',packed.json.length,'characters');
+
+const damaged=stage('Mixed collection',score),songs=damaged.ext.songs;
+const many={...score.tracks[0],notes:Array(129).fill(score.tracks[0].notes[0])};
+songs.crowd={...score,tracks:[many]};
+songs.tooMany={...score,tracks:Array(13).fill(score.tracks[0])};
+songs.long={...score,tracks:[{...many,notes:Array(4097).fill(many.notes[0])}]};
+songs.empty={version:2,tracks:[]};
+songs.classic={tracks:[{voice:'bell',steps:[0,1e100]}]};
+songs.odd={...score,tracks:[{...score.tracks[0],voice:'old-ocarina'}]};
+songs.older={tracks:[{voice:'old-pipe',steps:[0,4]}]};
+songs.stillGood={...score,name:'The next song'};
+const room=stage('Attic',songs.empty);
+damaged.ext.atlas={current:'main',entry:'main',rooms:[{id:'main',label:'Front'},{id:'attic',label:'Attic',level:room}]};
+const active=registerSongs({current:score}),previous=TRACKS[active[0]];
+const transfer=await exportLevel(damaged);
+const recovered=await readShare(transfer.json);
+assert.deepEqual(recovered.level.ext.songs,songs);
+assert.equal(TRACKS[active[0]],previous,'inspecting a transfer changed the playing soundtrack');
+assert.equal(resolveTrack('theme'),null);
+const warnings=recovered.warnings.join('\n');
+for(const text of [/crowd.*128/,/tooMany.*12 lanes/,/long.*4,096/,/classic.*lane 1, step 2/,/empty.*one instrument/,
+  /odd.*marimba.*lane 1/,/older.*Pad.*lane 1/,/Room 2.*theme.*unavailable/])assert.match(warnings,text);
+assert.equal(recovered.warnings.length,8);
+const reported=[],realWarn=console.warn;
+let playable;
+try{
+  console.warn=(...args)=>reported.push(args.join(' '));
+  playable=registerSongs(recovered.level.ext.songs);
+}finally{console.warn=realWarn}
+assert.equal(reported.length,5);
+assert.deepEqual(playable,['song:theme','song:odd','song:older','song:stillGood']);
+assert.ok(!TRACKS['song:long']);
+assert.equal(TRACKS['song:stillGood'].label,'The next song');
+assert.deepEqual(songs,recovered.level.ext.songs);
+console.log('PASS damaged collection, 13 lanes, 4,097 notes, 129 simultaneous starts, two fallback voices, isolated room and unopened active track');

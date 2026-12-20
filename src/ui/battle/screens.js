@@ -70,6 +70,11 @@ const CSS = `
 .bts .bts-actions{align-items:center}
 .bts .bts-top .sub{color:#465675}
 .bts .bts-detail .bts-stats{clear:both}
+.bts .raising{border-top:1px solid #d8e2f1;margin-top:10px;padding-top:6px;color:#334567}
+.bts .raising .bts-stats{grid-template-columns:minmax(125px,1.5fr) minmax(30px,1fr) 58px}
+.bts .raising .bts-stats b{background:#317d72}
+.bts .raising small{font-size:12px}
+.bts .walk svg{height:15px;width:15px;vertical-align:middle;margin-right:4px;fill:currentColor}
 .bts .bts-grid .dot{width:19px;height:19px}
 .bts .bts-grid .empty{font-size:12px;color:#596582}
 .bts-starters .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -146,6 +151,28 @@ function petBtnHtml(B, rec, small = false) {
   if (small) return `<span class="dot${rec.shimmer ? ' sh' : ''}" style="background:${c}"></span><span>${esc(I.name)}</span><small>Lv ${I.lvl}</small>`;
   return `<span class="dot${rec.shimmer ? ' sh' : ''}" style="background:${c}"></span><span class="c"><div><span>${esc(I.name)}</span><small>Lv ${I.lvl}</small></div><div class="bts-hp ${hpClass(f)}"><u style="width:${(f * 100).toFixed(0)}%"></u></div><small>${I.hp <= 0 ? 'Fainted' : `${Math.ceil(I.hp)}/${I.max} HP`}${rec.status ? ' \u00b7 ' + esc(statusLook(rec.status).label) : ''}</small></span>`;
 }
+function naturalPath(B,rec,paths) {
+  if(!paths?.some(p=>p.branch) || paths.length<2)return '';
+  const E=B.engine,{fiery,gentle}=E.branchTotals(rec);
+  const branch=rec.branch || E.leaning(rec), choice=paths.find(p=>p.branch===branch);
+  const name=choice?B.speciesFor(choice.to)?.name:'';
+  const tip=fiery===gentle?'Tied · ':'';
+  return 'Fiery '+Number(fiery.toFixed(2))+' · Gentle '+Number(gentle.toFixed(2))+(name?' · '+tip+'Favours '+name:'');
+}
+function raisingInfo(B,rec,data) {
+  const up=rec.upbringing||{};
+  if(!data?.rules.raising && !Object.values(up).some(n=>n>0))return '';
+  const rows=[['hp','treats','treats'],['mgt','fight','wins'],['grd','guard','hits survived'],
+    ['flr','spicy','spicy'],['wil','sweet','sweet'],['zip','roam','metres']];
+  const stats=B.engine.upbringingBonus(up);
+  const bars=rows.map(([stat,key,label])=>{
+    const amount=stats[stat], width=amount*100/12;
+    return '<span>'+esc(STAT_NAMES[stat])+' · '+Math.floor(+up[key]||0)+' '+label+'</span>'+
+      '<i><b style="width:'+width+'%"></b></i><span>+'+Number(amount.toFixed(2))+'%</span>';
+  }).join('');
+  return '<section class="raising"><b>Upbringing</b><div class="bts-stats">'+bars+'</div>'+
+    '<small>Before training and rounding. Up to 12% each and 24% in total.</small></section>';
+}
 function detailHtml(B, rec) {
   if (!rec) return '<p>Pick a pet to see its summary.</p>';
   const E = B.engine; const I = info(B, rec);
@@ -159,16 +186,17 @@ function detailHtml(B, rec) {
   const top = st ? Math.max(20, ...Object.values(st).map((v) => +v || 0)) * 1.15 : 1;
   const stats = st ? Object.entries(st).map(([k, v]) => `<span>${esc(STAT_NAMES[k] || k)}</span><i><b style="width:${Math.min(100, Math.round((v / top) * 100))}%"></b></i><span>${v}</span>`).join('') : '';
   const moves = (rec.moves || []).map((m) => { const mv = E.getMove?.(m.id || m) || { name: m.id, type: 'paper' }; return `<div style="--tc:${hex(typeLook(mv.type).c)}"><b>${esc(mv.name)}</b>${esc(typeLook(mv.type).label)} \u00b7 ${mv.power ? 'Pow ' + mv.power : 'Support'} \u00b7 PP ${m.pp ?? mv.pp}/${mv.pp}</div>`; }).join('');
-  const up = rec.upbringing ? Object.entries(rec.upbringing).filter(([, v]) => v > 0).map(([k, v]) => `${esc(k)} ${Math.round(v)}`).join(' \u00b7 ') : '';
+  const path=naturalPath(B,rec,data?.paths);
   return `${silhouette(B,I.sp,rec.shimmer)}<h3><span>${esc(I.name)}${rec.shimmer ? ' \u2728' : ''}</span><small>Lv ${I.lvl} \u00b7 ${esc(I.sp.name)}</small></h3>
     <div class="chips">${I.types.map(typeChip).join('')}${statusChip(rec.status)}</div>
     <div>${need?(rec.xp>=need?'Stored XP · next award checks level':'XP '+Math.floor(rec.xp||0)+' / '+need+' to next level'):'At the level cap here'}${ab ? ` \u00b7 Ability <b>${esc(ab.name)}</b>: ${esc(ab.desc || '')}` : ''}</div>
     ${held?'<div>Holding <b>'+esc(held.name)+'</b> · '+esc(held.desc)+'</div>':''}
     ${rec.training?'<div>Training · '+esc(E.STYLES[rec.training]?.name||'All-round')+'</div>':''}
     ${growth?'<div>Evolution · '+growth+'</div>':''}
+    ${path?'<div>'+esc(path)+'</div>':''}
     ${lesson?'<div>Next lesson · '+esc(E.MOVES[lesson.id]?.name)+' · level '+lesson.lv+'</div>':''}
     <div class="bts-stats">${stats}</div><div class="bts-moves">${moves}</div>
-    ${I.sp.entry ? `<p><i>${esc(I.sp.entry)}</i></p>` : ''}${up ? `<p>Upbringing: ${up}</p>` : ''}`;
+    ${I.sp.entry ? `<p><i>${esc(I.sp.entry)}</i></p>` : ''}${raisingInfo(B,rec,data)}`;
 }
 
 // ------------------------------------------------------------------ party
@@ -190,7 +218,7 @@ export function openPartyScreen(B) {
       S.party.forEach((r,i)=>{
         const b=btn(i===sel?'sel':'',petBtnHtml(B,r),()=>{sel=i;render()});
         b.dataset.i=i;b.setAttribute('aria-current',String(i===sel));
-        if(B.walker?.()===r)b.querySelector('.c')?.insertAdjacentHTML('beforeend','<span class="walk">Walking with you</span>');
+        if(B.walker?.()===r)b.querySelector('.c')?.insertAdjacentHTML('beforeend','<span class="walk"><svg aria-hidden="true" viewBox="0 0 20 20"><ellipse cx="4" cy="7" rx="2" ry="3"/><ellipse cx="9" cy="4" rx="2" ry="3"/><ellipse cx="15" cy="6" rx="2" ry="3"/><path d="M4 16c-1-3 4-7 6-7s7 3 7 6c0 5-5 2-7 2s-6 3-6-1"/></svg>Walking with you</span>');
         else if(S.walkUid && S.walkUid===r.uid)b.querySelector('.c')?.insertAdjacentHTML('beforeend','<span class="walk">Pinned · resting</span>');
         left.append(b);if(i===sel)first=b;
       });
@@ -206,7 +234,7 @@ export function openPartyScreen(B) {
         },{disabled:r.hp===0 && S.walkUid!==r.uid,title:'Walking together leaves the order for battle unchanged'}));
         if(B.showWalker)acts.append(btn('',S.hideWalker?'Show follower':'Hide follower',()=>{B.showWalker(!!S.hideWalker);render()}));
         const options=B.training?.details(r);
-        if(options && (options.rules.training || options.rules.recall || options.manual)) {
+        if(options && (options.rules.training || options.rules.recall || options.rules.raising || options.manual)) {
           acts.append(btn('','Training &amp; evolution',()=>{
             nav?.stop();nav=openTraining(B,ui,r,()=>render());
           }));
@@ -249,8 +277,32 @@ function openTraining(B,ui,rec,finish) {
     const rows=[];
     if (rules.training) rows.push(['Training style',E.STYLES[rec.training]?.name || 'All-round',styles]);
     if (rules.recall) rows.push(['Review moves',lessons.length?lessons.length+' available':'No earlier lessons to revisit',review,!lessons.length]);
+    if (rules.raising) rows.push(['Share a treat',naturalPath(B,rec,paths)||'Raise Heart, Flair or Will',snacks]);
     if (manual && paths.length) rows.push(['Evolution',paths.map(p=>B.speciesFor(p.to).name+' · Lv '+p.lv).join(' / '),forms,!paths.some(p=>p.ready)]);
     display('Training & evolution',note || (rows.length?'These choices travel with this pet.':'No new lessons or forms here.'),rows);
+  };
+  const snacks=()=>{
+    const {paths}=B.training.details(rec);
+    const rows=['treat','spicy_treat','sweet_treat'].map(id=>{
+      const stock=B.store.tools[id]||0, tool=E.BEFRIEND_TOOLS[id];
+      const title=tool.name+' × '+stock;
+      const next=B.snackPreview(rec,id);
+      if(!next)return [title,stock?'Already at the limit':'None left',null,true];
+      const key=tool.upbringing,extra=key==='spicy'?'Flair':key==='sweet'?'Will':'';
+      const now=E.upbringingBonus(rec.upbringing),after=E.upbringingBonus(next.upbringing);
+      const progress=Object.keys(after).filter(k=>Math.abs(now[k]-after[k])>.001)
+        .map(k=>STAT_NAMES[k]+' +'+Number(after[k].toFixed(2))+'%').join(' · ');
+      const path=naturalPath(B,next,paths);
+      const note=[progress||extra,change(next),path].filter(Boolean).join(' · ');
+      return [title,note,()=>display('Share a '+tool.name+'?',note,[
+        ['Keep it','Save it for a wild pet',snacks],
+        ['Share it','Spend one treat · '+(stock-1)+' left',()=>{
+          if(B.shareTreat(rec,id))menu(tool.name+' shared. '+note);
+          else snacks();
+        }]
+      ],snacks)];
+    });
+    display('Share a treat','Treats also befriend wild pets. Check the new bonuses before spending one. The total stays within 24%.',rows,()=>menu());
   };
   const styles=()=>{
     const rows=Object.entries(E.STYLES).map(([id,s])=>[

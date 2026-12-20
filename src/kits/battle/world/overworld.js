@@ -401,7 +401,9 @@ export function attachOverworld(ctx, B) {
   B.update=dt=>{
     prevUpdate(dt);
     const p=player(), pet=B.walker();
-    if (!pet || !p || p.mounted || p.hiddenExt || B.active || ctx.cutscene || !scene()) {
+    const active=p && !p.mounted && !p.hiddenExt && !B.active && !ctx.cutscene;
+    B.onFoot(active && !ctx.paused && !B.panel?p:null,trail,dt);
+    if (!pet || !active || !scene()) {
       hideWalker();
       if(!pet && companion){ disposePet(companion);companion=null;lead=''; }
       return;

@@ -86,6 +86,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 import { ensureGarage } from '../systems/garage.js';
 import * as THREE from 'three';
 import { CollisionWorld } from '../collision/CollisionWorld.js';
+import { releaseMeshes } from './releaseMeshes.js';
 import { Entity } from './Entity.js';
 import { GameState, installSimServices } from './GameState.js';
 import { createBlobShadows } from '../gfx/particles.js';
@@ -296,7 +297,8 @@ export class World {
   }
   _disposeBatch() {
     if (this._templates) {
-      for (const obj of this._templates.values()) obj.traverse(m=>m.geometry?.dispose());
+      for (const g of this._templateShapes || []) g.dispose();
+      this._templateShapes?.clear();
       this._templates.clear();
     }
     if (this._actorBatch) { try { this._actorBatch.dispose(); } catch (e) {} this._actorBatch = null; }
@@ -582,13 +584,20 @@ export class World {
     if (this._inSubstep) this._despawnQ.push(e); else { this._remove(e); this._prune([e]); }
   }
   _remove(e) {
+    // Tearing down an owner can also despawn its children from the same
+    // restart snapshot. Give each entity one teardown and share the set
+    // between its disposal hook and the fallback geometry traversal.
+    if (e._worldRemoved) return;
+    e._worldRemoved = true;
+    e._releaseSeen = new Set();
     e.alive = false;
     if (e._batched && this._batch) { try { this._batch.unbatch(e); } catch (err) {} }
     try { e.dispose?.(); } catch (err) { console.error('[dispose ' + e.part?.type + ']', err); }
     try { e._disposeFlash?.(); } catch (err) {}
     for (const c of [...(e.colliders || [])]) this.col.remove(c);
     const o = e.object3D;
-    if (o) { o.parent?.remove(o); o.traverse?.((m) => { if ((m.isMesh || m.isLine || m.isPoints) && !m.geometry?.userData?.shared && !m.userData?.sharedGeo) m.geometry?.dispose?.(); }); }
+    if (o) { o.parent?.remove(o); releaseMeshes(o, e._releaseSeen); }
+    e._releaseSeen = null;
     e._releasePassage?.();
     if (e.id && this.byId.get(e.id) === e) this.byId.delete(e.id);
     if (e._registered) this.events.emit('entityRemoved', e);
@@ -756,6 +765,8 @@ export class World {
   // but leave the level, rider, timers, hazards and recovery exactly where
   // they were. Ordinary dialogues still use the normal pausable systems.
   _battleFrame(dt) {
+    // External battle adapters can acquire the frame without a start event.
+    if(this.borrow?.host)this.borrow.interrupt();
     try { this.input.clearEdges(); } catch (e) {}
     try { this.ctx.musicDirector?.frameUpdate?.(dt); } catch (e) { console.error('[battle music]',e); }
     this.ctx.battle?.frameUpdate?.(dt);
@@ -1342,7 +1353,7 @@ export class World {
     if (this._ownInput && this._ownInput !== this.input) { try { this._ownInput.dispose?.(); } catch (e) {} }
     this._ownInput = null;
     this.col.clear();
-    this.root.traverse((m) => { if ((m.isMesh || m.isLine || m.isPoints) && !m.geometry?.userData?.shared && !m.userData?.sharedGeo) m.geometry?.dispose?.(); });
+    releaseMeshes(this.root);
     this.root.parent?.remove(this.root);
     this.root.clear();
     this.events.clear();
