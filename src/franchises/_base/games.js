@@ -183,14 +183,19 @@ class ItemBox extends Entity {
     this.mats = BOX_COLS.map((c) => ctx.kit.mat(c, { emissive: c, emissiveIntensity: 0.35, transparent: true, opacity: 0.88 })); this.ci = 0; this.cT = 0;
   }
   take(by) {
-    if (!this.ready) return false; this.ready = false; this.cd = num(this.part, 'respawn', 3);
+    if (!this.ready) return false;
+    if (by===this.ctx.player) {
+      if (this.retry>0) return false;
+      if (!grantRandomItem(this.ctx,by)) {this.retry=.35;return false}
+    }
+    this.ready = false; this.cd = num(this.part, 'respawn', 3);
     if (this.spin) this.spin.visible = false;
     const c = V(this.pos.x, this.pos.y + 1, this.pos.z); burst(this.ctx, 'confetti', c, { count: 24 }); burst(this.ctx, 'sparkle', c, { count: 12 }); sound(this.ctx, 'pickup', { pos: c, pitch: 1.2 });
-    if (by === this.ctx.player) grantRandomItem(this.ctx, by);
+
     return true;
   }
   update(dt, ctx) {
-    this.t += dt; tickGrants(ctx, dt); const R = ctx.racing; if (R && this.reg !== R) { this.reg = R; if (!R.boxes.includes(this)) R.boxes.push(this); }
+    this.t += dt; if (this.retry>0) this.retry-=dt; tickGrants(ctx, dt); const R = ctx.racing; if (R && this.reg !== R) { this.reg = R; if (!R.boxes.includes(this)) R.boxes.push(this); }
     if (!this.ready) { this.cd -= dt; if (this.cd <= 0) { this.ready = true; if (this.spin) { this.spin.visible = true; this.spin.scale.setScalar(0.1); } } return; }
     if (this.spin) { this.spin.rotation.y += dt * 1.6; this.spin.rotation.x = Math.sin(this.t * 1.3) * 0.3; this.spin.position.y = 1 + Math.sin(this.t * 2.4) * 0.15; const s = Math.min(1, this.spin.scale.x + dt * 4); this.spin.scale.setScalar(s); }
     if ((this.cT -= dt) <= 0 && this.cube) { this.cT = 0.35; this.ci = (this.ci + 1) % this.mats.length; this.cube.material = this.mats[this.ci]; }
@@ -198,7 +203,7 @@ class ItemBox extends Entity {
     const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, dy = p.pos.y - this.pos.y;
     if (dx * dx + dz * dz < 1.7 * 1.7 && dy > -1 && dy < 2.2) this.take(p);
   }
-  dispose() { this.ctx._timedGrants = null; }
+
 }
 const itemBox = {
   id: 'circuit_item_box', category: 'sports', label: 'Item Box', tags: ['race', 'item', 'random', 'mystery', 'kart', 'powerup', 'circuit'],

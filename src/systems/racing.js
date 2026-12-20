@@ -71,11 +71,21 @@ export function tickGrants(ctx, dt) {
     const r = g[i]; r.t -= dt; if (r.t > 0) continue;
     g.splice(i, 1);
     try {
-      if (r.kind === 'gear' && !r.had && ctx.equipment?.has?.(r.id)) ctx.equipment.remove(r.id);
-      if (r.kind === 'spell' && !r.had) { const k = (ctx.spells?.deck || []).findIndex((d) => d.id === r.id); if (k >= 0) ctx.spells.remove(k); }
+      r.release();
       toast(ctx, `${r.label} wore off`); burst(ctx, 'poof', ctx.player?.pos?.clone?.(), { count: 6 });
     } catch (e) { console.error(e); }
   }
+}
+// The grants belong to the world. Removing one box must never cancel
+// the other boxes' timers, including a final grant in an emptied room.
+function grantList(ctx) {
+  if (ctx._timedGrants) return ctx._timedGrants;
+  const list=ctx._timedGrants=[];
+  ctx.registerSystem?.({
+    update(dt) {tickGrants(ctx,dt)},
+    dispose() {ctx._timedGrants=null;ctx._grantTick=null;list.length=0}
+  },{name:'items',phase:'post',pausable:true,builtin:true});
+  return list;
 }
 export function activeGrants(ctx) { return ctx._timedGrants || []; }
 const KART_ITEMS = [
@@ -92,22 +102,41 @@ export function grantRandomItem(ctx, by = null) {
     toast(ctx, `Item: ${it.label}${it.uses > 1 ? ' x' + it.uses : ''}! (G to use)`); sound(ctx, 'powerup');
     return ctx._kartItem;
   }
-  const useGear = Math.random() < 0.5;
-  let rec = null, kind = 'gear';
-  if (useGear) { const ws = allWeapons().filter((w) => w && w.slot !== 'back' && (w.kind === 'ranged' || w.kind === 'melee') && !w.hidden); rec = ws[(Math.random() * ws.length) | 0] || null; }
-  if (!rec) { const ss = allSpells().filter((s) => s && !s.hidden); rec = ss[(Math.random() * ss.length) | 0] || null; kind = 'spell'; }
-  if (!rec) return null;
-  const id = kind === 'spell' ? (rec.spellId || rec.id) : rec.id;
-  const label = rec.label || id;
-  let had = false;
-  try {
-    if (kind === 'gear') { had = !!ctx.equipment?.has?.(id); ctx.equipment?.give?.(id); }
-    else { had = (ctx.spells?.deck || []).some((d) => d.id === id); ctx.spells?.add?.(id); const k = (ctx.spells?.deck || []).findIndex((d) => d.id === id); if (k >= 0) { ctx.spells.select?.(k); if (ctx.spells.mana != null && ctx.spells.mana < 60) ctx.spells.mana = Math.min(ctx.spells.maxMana ?? 100, 60); } }
-  } catch (e) { console.error(e); return null; }
-  const list = (ctx._timedGrants ||= []);
-  const old = list.find((r) => r.id === id); if (old) old.t = GRANT_SECS; else list.push({ kind, id, label, had, t: GRANT_SECS, max: GRANT_SECS });
-  toast(ctx, `${kind === 'gear' ? 'Gear' : 'Spell'}: ${label} (10 s)`); sound(ctx, 'powerup');
-  return { kind, id, label };
+  const eq=ctx.equipment, S=ctx.spells;
+  const list=grantList(ctx), select={select:true};
+  const usable=w=>w && w.slot!=='back' && (w.kind==='ranged'||w.kind==='melee') && !w.hidden &&
+    (eq?.canLoan ? eq.canLoan(w.id) : eq && !eq.has(w.id) && !eq.refusal?.(w.id,true));
+  const choices=kind=>kind==='gear' ? allWeapons().filter(usable)
+    : allSpells().filter(s=>s && !s.hidden && S?.canLoan?.(s.spellId||s.id,select));
+  const gearFirst=Math.random()<.5;
+  let kind=gearFirst?'gear':'spell', options=choices(kind);
+  if (!options.length) {kind=gearFirst?'spell':'gear';options=choices(kind)}
+  if (!options.length) {
+    // Nothing legal to borrow. Keep earned and pinned cards intact.
+    if (S && S.mana<S.maxMana && S.deck.length) {
+      S.addMana(S.maxMana);toast(ctx,'Mana restored');sound(ctx,'powerup');
+      return {kind:'mana',id:'mana',label:'Mana'};
+    }
+    return null;
+  }
+  const rec=options[(Math.random()*options.length)|0];
+  const id=kind==='spell'?(rec.spellId||rec.id):rec.id, label=rec.label||id;
+  let release;
+  if (kind==='spell') {
+    release=S.loan(id,select);
+    if (release && S.mana<60) S.addMana(60-S.mana);
+  } else if (eq.loan) release=eq.loan(id);
+  else if (eq.give(id,{keep:true,quiet:true})) {
+    const receipt=eq.receipt?.(id);
+    release=()=>{if (receipt===eq.receipt?.(id)&&!eq.isLocked?.(id)) eq.remove(id)};
+  }
+  if (!release) return null;
+  const old=list.find(r=>r.id===id&&r.kind===kind);
+  if (old) {
+    old.release();old.release=release;old.t=GRANT_SECS;
+  } else list.push({kind,id,label,release,t:GRANT_SECS,max:GRANT_SECS});
+  toast(ctx,`${kind==='gear'?'Gear':'Spell'}: ${label} (10 s)`);sound(ctx,'powerup');
+  return {kind,id,label};
 }
 
 // boost the player's ride (Mount instances) or give the on-foot player a push

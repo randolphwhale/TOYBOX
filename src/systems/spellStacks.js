@@ -28,18 +28,35 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
   function updateOpening() {
     if (!S.library.some(c=>c.id===S.opening)) S.opening=null;
   }
-  S.setDeck = ids => {
-    if (!Array.isArray(ids)) return false;
+  const capacity = () => S.mode==='deck' ? S.deckSize : 5;
+  S.previewDeck = ids => {
     const out=[];
+    if (!Array.isArray(ids)) return out;
+    const copies=S.mode==='deck'?2:1;
     for (const raw of ids) {
       const id=idOf(raw);
-      if (!allowed(id) || out.filter(c=>c.id===id).length>=2) continue;
-      const prev=S.library.find(c=>c.id===id&&!c.loan);
-      const c=make(id,prev?.level);
-      twist(c);out.push(c);
-      if (out.length>=S.deckSize) break;
+      if (!allowed(id) || out.filter(k=>k===id).length>=copies) continue;
+      out.push(id);
+      if (out.length>=capacity()) break;
     }
-    S.library=out; S.newRun(); return true;
+    return out;
+  };
+  S.setDeck = ids => {
+    if (!Array.isArray(ids)) return false;
+    const legal=S.previewDeck(ids);
+    if (ids.length && !legal.length) return false;
+    const cards=legal.map(id=>{
+      const prev=own(S).find(c=>c.id===id&&!c.loan);
+      const c=make(id,prev?.level);
+      twist(c); return c;
+    });
+    S.cancelCast?.();
+    if (S.mode==='deck') {S.library=cards;S.newRun()}
+    else {
+      S.deck.splice(0,S.deck.length,...cards.map(c=>live(c,now())));
+      S.selected=0;S._link=null;signal({hand:true});
+    }
+    return true;
   };
   S.setOpening = id => {
     S.opening=id||null; updateOpening(); signal({opening:S.opening});
@@ -53,7 +70,8 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
   S.newRun = () => {
     S._link=null; S.shuffleT=0;
     if (S.mode!=='deck') return;
-    updateOpening();
+    S.cancelCast?.();updateOpening();
+    for (const c of S.library) delete c.returning;
     S.drawPile=shuffle(S.library.slice()); S.discard=[]; S.deck.length=0;
     const k=S.drawPile.findIndex(c=>c.id===S.opening);
     if (k>0) S.drawPile.unshift(...S.drawPile.splice(k,1));
@@ -78,27 +96,35 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
     }
     const c=S.drawPile.shift();S.deck[i]=live(c,now());signal({drew:c.id,hand:true});
   };
+  // Gain a real card while borrowing it. Its identity stays stable even if
+  // the pickup happens during a cast, while shuffled or in a full hand.
+  function insert(c,select=false) {
+    const list=own(S);twist(c);list.push(c);
+    if (S.mode!=='deck') {live(c,now()); S.selected=list.length-1}
+    else if (S.deck.length<S.handSize) {
+      S.deck.push(live(c,now()));
+      if (select) S.selected=S.deck.length-1;
+    } else if (select) {
+      const i=exchangeSlot();
+      S.drawPile.unshift(S.deck[i]);
+      S.deck[i]=live(c,now());S.selected=i;
+    } else S.drawPile.push(c);
+    signal({added:c.id,...(c.loan?{borrowed:true}:{})});
+  }
   S.add = raw => {
     const id=idOf(raw);
     if (!allowed(id)) { if (getSpell(id)) say('That card is unavailable here'); return false; }
     const inDeck=S.mode==='deck', list=own(S), copies=list.filter(c=>c.id===id);
-    if (copies.length<(inDeck?2:1) && list.length<(inDeck?S.deckSize:5)) {
-      const c=make(id,copies[0]?.level);twist(c);
-      if (inDeck) {
-        list.push(c);
-        if (S.deck.length<S.handSize) S.deck.push(live(c,now()));
-        else S.drawPile.push(c);
-      } else {
-        list.push(live(c,now())); S.selected=list.length-1;
-      }
-      signal({added:id});return true;
+    if (copies[0]?.loan) {
+      delete copies[0].loan;
+      signal({added:id,claimed:true});
+      return true;
+    }
+    if (copies.length<(inDeck?2:1) && list.length<capacity()) {
+      insert(make(id,copies[0]?.level));return true;
     }
     if (!copies.length) return false;
     const first=copies[0];
-    if (first.loan && copies.length===1) {
-      // A real copy picked up with a full bar/deck must survive the loan.
-      first.ownedLevel=Math.min(3,(first.ownedLevel||levelOf(id)-1)+1);
-    }
     if (first.level>=3) {
       S.addMana(S.rules[id]?.mana??getSpell(id).mana);signal({maxed:id});return true;
     }
@@ -129,16 +155,31 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
   };
   S.remove = i => !!S.deck[i] && !S.deck[i].drawing && removeCard(S.deck[i]);
   S.removeCard = i => !!own(S)[i] && removeCard(own(S)[i]);
-  S.loan = id => {
-    const list=own(S);
-    if (list.some(c=>c.id===id) || !allowed(id) || !S.add(id)) return;
-    const c=list.find(d=>d.id===id);c.loan=true;
+  const exchangeSlot=()=>S.deck.findIndex(c=>!c.drawing&&!c.pinned&&!c.returning&&!c.loan&&!(c.cd>0));
+  S.canLoan=(id,{select=false}={})=>{
+    if (!allowed(id)) return false;
+    const item=own(S).find(c=>c.id===id);
+    if (item) return !!item.loan && (!select || S.deck.includes(item));
+    return own(S).length<capacity() && (!select || S.mode!=='deck' || S.deck.length<S.handSize || exchangeSlot()>=0);
+  };
+  S.loan = (id,opts={}) => {
+    if (!S.canLoan(id,opts)) return;
+    let c=own(S).find(card=>card.id===id);
+    if (c) {
+      c.loan++;
+      if(opts.select) S.select(S.deck.indexOf(c));
+    } else {
+      c=make(id);
+      // Mark as temporary before the first listener can save this card.
+      c.loan=1;
+      insert(c,opts.select);
+    }
+    let returned=false;
     return () => {
+      if (returned) return;
+      returned=true;
       if (!c.loan || !own(S).includes(c)) return;
-      delete c.loan;
-      if (!c.ownedLevel) {removeCard(c);return}
-      c.level=c.ownedLevel;delete c.ownedLevel;
-      signal({returned:id});
+      if (--c.loan===0) removeCard(c);
     };
   };
   S.snapshot = () => saveCards(S);
@@ -162,12 +203,12 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
 function saveCards(S) {
   const cards=[], hand=[], isDeck=S.mode==='deck';
   const pack=c=>{
-    const v={id:c.id,level:c.loan?c.ownedLevel:c.level};
+    const v={id:c.id,level:c.level};
     if (S.twists[c.id] && v.level>=3) v.twist=S.twists[c.id];
     return v;
   };
   for (const c of own(S)) {
-    if (c.loan && !c.ownedLevel) continue;
+    if (c.loan) continue;
     const v=pack(c), slot=S.deck.indexOf(c);
     if (slot>=0) {
       if (c.cd>0) v.cd=c.cd;
@@ -214,7 +255,7 @@ function restoreCards(S,saved,allowed,now,signal,twist) {
       if (list.length>=capacity) {stowed.push(v);continue}
       c={id,level};list.push(c);n++;
     }
-    delete c.loan;delete c.ownedLevel;
+    delete c.loan;
     const best=Math.max(level,...list.filter(x=>x.id===id).map(x=>x.level));
     for (const copy of list) if (copy.id===id) copy.level=best;
     if (v.twist && best>=3) S.twists[id]=v.twist;
