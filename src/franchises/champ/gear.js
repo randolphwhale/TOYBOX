@@ -1,3 +1,4 @@
+import {batContact} from '../../systems/batting.js';
 import {weaponShot} from '../../systems/rangedTuning.js';
 import {drawString} from '../../systems/weaponMotion.js';
 // champ sports gear (defineWeapon) + projectiles (defineProjectile) + a hidden helper entity for charge / scoop / dash.
@@ -38,22 +39,10 @@ export function sportSwing(p, ctx, o) {
   safe(() => (p.model?.swingAnim ? p.model.swingAnim(0) : p.model?.throwAnim?.()));
   return hits;
 }
-// reflect enemy projectiles in front of the player (tennis racket, ping-pong)
-export function reflectShots(p, ctx, range = 2.4, mul = 1.3) {
-  const yaw = aimYaw(p, ctx); const fx = Math.sin(yaw), fz = Math.cos(yaw); let n = 0;
-  const list = safe(() => ctx.world.entitiesInRadius(p.pos, range + 1, (e) => e.isProjectile && !e.fromPlayer)) || [];
-  for (const e of list) {
-    const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz);
-    if (d > range || (d > 0.3 && (dx * fx + dz * fz) / d < 0)) continue;
-    const sp = Math.max(10, e.body.vel.length() * mul);
-    let tx = fx, ty = 0.05, tz = fz;
-    const src = e.owner?.pos?.isVector3 ? e.owner : null; // send it back to whoever threw it
-    if (src && !src.dead) { tx = src.pos.x - e.pos.x; ty = src.pos.y + 0.8 - e.pos.y; tz = src.pos.z - e.pos.z; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; }
-    e.body.vel.set(tx * sp, ty * sp, tz * sp); e.owner = p; e.fromPlayerShot = true; e.hitSet?.clear?.(); e.life = Math.max(e.life ?? 0, 2); n++;
-    safe(() => ctx.particles.burst('sparkle', e.pos.clone(), { count: 8, color: 0xd7f04a }));
-  }
-  if (n) { safe(() => ctx.audio.play('clang', { pos: p.pos, pitch: 1.4 })); hype(ctx, 6 * n, 'Return Winner'); }
-  return n;
+// A close volley may arrive before the racket is fully extended. The
+// normal swing then covers arrivals through the authored contact interval.
+export function reflectShots(p,ctx,range=2.4,mul=1.3) {
+  return batContact(p,ctx,racket,{range,gain:mul,arcDeg:180});
 }
 
 // ------------------------------------------------------------------ helper entity: charge / scoop / dash (hidden part)
@@ -189,7 +178,9 @@ export const bat = W({ id: 'champ_baseball_bat', label: 'Baseball Bat', kind: 'm
   onUse: (p, ctx) => sportSwing(p, ctx, { range: 1.9, arc: 120, kind: 'blunt', damage: 1, knock: 6, launch: 22, lift: 0.45, color: C.wood }),
   buildMesh: (kit) => { const g = kit.group(); g.add(kit.cyl(0.04, 0.035, 0.35, C.black, 8)); const b = kit.cyl(0.085, 0.045, 0.75, C.wood, 12); b.position.y = 0.33; g.add(b); const cap = kit.sphere(0.085, C.wood); cap.position.y = 1.0; g.add(cap); const knob = kit.cyl(0.06, 0.06, 0.04, C.black, 10); knob.position.y = -0.02; g.add(knob); return g; } });
 export const racket = W({ id: 'champ_tennis_racket', label: 'Tennis Racket', kind: 'melee', tier: 0, fireRate: 3, color: C.lime, reflect: true, tags: ['tennis', 'reflect'],
-  description: 'Swing to return enemy shots to sender (and smash balls).',
+  description: 'Volley a close shot back at once. Hold Aim to pick a different target.',
+  returnReach:2.6,returnArc:180,returnGain:1.4,
+  onBatted:(p,ctx,n)=>hype(ctx,6*n,'Return Winner'),
   combo: [{ time: 0.32, active: [0.05, 0.2], range: 1.8, arcDeg: 130, damage: 1, hit: 'blunt' }],
   onUse: (p, ctx) => { reflectShots(p, ctx, 2.6, 1.4); return sportSwing(p, ctx, { range: 1.8, arc: 130, kind: 'blunt', damage: 1, launch: 18, lift: 0.3, color: C.lime }); },
   buildMesh: (kit) => { const g = kit.group(); g.add(kit.cyl(0.035, 0.035, 0.4, C.navy, 8)); const th = kit.cyl(0.03, 0.03, 0.18, C.chalk, 6); th.position.y = 0.4; g.add(th); const ring = kit.torus(0.22, 0.03, C.track); ring.rotation.x = 0; ring.position.y = 0.5; g.add(ring); const s = kit.box(0.36, 0.38, 0.01, C.net, { transparent: true, opacity: 0.55 }); s.position.y = 0.58; g.add(s); return g; } });

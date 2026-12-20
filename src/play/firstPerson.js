@@ -259,11 +259,11 @@ export class FirstPerson{
   const rotation=this.rotation||=new T.Euler();
   g.scale.setScalar(g.userData.scale*Math.min(1,k/.68));
   if(rec.kind!=='ranged'){
-   const l=p.loadout,sw=l.swing,block=l.blocking;
+   const l=p.loadout,sw=l.swing||l._itemSwing,block=l.blocking;
    const t=sw?T.MathUtils.clamp(sw.t/Math.max(.05,sw.st.time*sw.k),0,1):0;
    const attack=Math.sin(Math.PI*t),chop=sw?.st.anim==='chop',thrust=sw?.st.anim==='thrust';
    const arc=chop||thrust?0:attack*(sw?.st.anim==='slashL'?-1:1);
-   const lift=l.holding?Math.min(.12,l.holdT*.3):0;
+   const lift=l._useHold?Math.min(.12,l._useHoldT*.3):l.holding?Math.min(.12,l.holdT*.3):0;
    if(block)g.scale.multiplyScalar(.81);
    g.position.set(k*(block ? .08:.31-.2*arc),k*(-.32+(block ? .17:0)+lift+.1*attack)+bob,thrust?-.46-.26*attack:-.48);
    g.quaternion.setFromEuler(rotation.set((block?0:.38)+(chop?1.12:thrust ? .85:.3)*attack-lift,Math.PI+.17-.36*arc,.22-arc*1.38,'YXZ'));

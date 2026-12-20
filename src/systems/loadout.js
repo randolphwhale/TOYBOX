@@ -18,6 +18,7 @@ import {sightLine} from '../play/firstPerson.js';
 // F3: aim also raises for spell casting (a spell in the deck); every aimed shot goes through systems/aim.js: muzzle ->
 // crosshair target with an exact ballistic solution for arcing projectiles (combat.fire({aimed:true}) skips re-correction).
 import {gearRecovery} from './gearRecovery.js';
+import {batContact} from './batting.js';
 import {rangedRecord, shotSettings} from './rangedTuning.js';
 import {WeaponMotion,drawString,cycleGallery,weaponCharge} from './weaponMotion.js';
 import * as THREE from 'three';
@@ -343,6 +344,7 @@ export class Loadout {
   }
 
   _interruptWindup(){
+    this._itemSwing=null;
     this.player.model?.drawPose?.(false); this.player.model?.blockPose?.(false);
     this.holding=this._useHold=this.buffered=this._chargeFx=this._specialHeld=false;
     this.charge=this._useHoldT=this.holdT=0;
@@ -453,7 +455,11 @@ export class Loadout {
     rec = this.activeRec;
     if (this.lasso && rec?.tool !== 'lasso') this._endLasso();
     // aim
-    const aimable = this.carry.item || (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
+    // Keep a tap of Aim as the soft bunt. Holding it through the windup
+    // lets a batter pick a different target with the existing crosshair.
+    const batting=rec?.kind==='melee'&&this._cueFam==='bats';
+    const direct=batting&&(this.aiming||this._fam?.aimDownT>=.18||input.attack?.pressed||input.attack?.held);
+    const aimable = this.carry.item || direct || (rec && (rec.kind === 'ranged' || rec.tool === 'lasso' || rec.tool === 'grapple' || rec.tool === 'shield')) || this._spellAim();
     const wantAim = !!input.aim?.held && !!aimable && !p.mounted && p.state !== 'swim';
     this._setAim(wantAim);
     if (this.aiming) { this.faceLock = this._aimFacing(); if (ctx.aim) ctx.aim.yaw = this.faceLock; }
@@ -472,6 +478,7 @@ export class Loadout {
 
     // carrying: attack = throw (hold to charge)
     if (this.carry.item) {
+      this._itemSwing=null;
       this.carry.kickCheck?.();
       if (input.attack?.pressed) { this.holding = true; this.holdT = 0; }
       if (this.holding) {
@@ -502,13 +509,13 @@ export class Loadout {
     if(manual)this._reloadPress(rec);
     if (this._famDispatch(dt, input, rec, special&&!manual)) return;
 
-    // Sports bats use their own onUse animation, outside the combo
-    // controller. Test only its forward contact frames, once per shot.
-    const bat=this._returnSwing;
-    if(bat){
-      const elapsed=ctx.time-bat.start;
-      if(rec!==bat.rec||elapsed>bat.end||p.dead)this._returnSwing=null;
-      else if(elapsed>=bat.begin)this._returnPitch(rec,bat.range);
+    // Custom tools animate outside the combo controller. Use the same
+    // clock for the visible swing and its forward contact interval.
+    const item=this._itemSwing;
+    if(item){
+      item.t+=dt;
+      if(rec.id!==item.rec.id||item.t>=item.st.time)this._itemSwing=null;
+      else if(item.bat&&item.t>=item.st.active[0]&&item.t<=item.st.active[1]+1e-6)this._returnPitch(rec,item.st);
     }
     // active swing
     if (this.swing) this._swingStep(dt, input);
@@ -531,15 +538,12 @@ export class Loadout {
       if (want && this.cd <= 0 && !this.blocking) {
         this.cd = 1 / Math.max(rec.kind==='ranged'?.05:.5, rec.fireRate);
         this._famUse(rec);
-        if(rec.id==='champ_baseball_bat'||rec.id==='champ_cricket_bat'){
-          const step=rec.combo?.[0];
-          this._returnSwing={rec,start:ctx.time,begin:step?.active?.[0]??.08,end:step?.active?.[1]??.2,range:step?.range??1.9};
-        }
         const meleeish = rec.kind === 'melee' || rec.tool === 'shield' || rec.tool === 'pickaxe';
         if (meleeish) this._meleeAssist(rec.combo[0]?.range ?? 1.6);
         try { rec.onUse(p, ctx, this._aimInfo(rec)); } catch (e) { console.error(e); }
         if (meleeish) {
           const st = rec.combo[this._useI % Math.max(1, rec.combo.length)] || null; this._useI = (this._useI + 1) | 0;
+          if(st)this._itemSwing={rec,t:0,k:1,st:{...st,time:Math.min(.45,st.time)},bat:batting};
           p.model?.swingAnim?.({ anim: rec.tool === 'shield' ? 'bash' : st?.anim ?? 'slashR', dur: Math.min(0.45, st?.time ?? 0.3), active: st?.active ?? [0.04, 0.16], color: this.trailColor(rec), step: this._useI, kind: rec.kind });
           play(ctx, rec.sfx.swing, { pos: p.pos, pitch: 0.95 + Math.random() * 0.1 });
         } else p.model?.throwAnim?.();
@@ -643,10 +647,12 @@ export class Loadout {
   _swingStep(dt, input) {
     const s = this.swing, st = s.st, p = this.player, ctx = this.ctx, rec = s.rec;
     s.t += dt / (s.k || 1);
+    const bat=this._cueFam==='bats'&&rec.kind==='melee';
+    if(bat&&s.t>=st.active[0]&&s.t<=st.active[1]+1e-6)this._returnPitch(rec,st);
     if (s.hit && s.t >= st.active[0] && s.t <= st.active[1] + dt) {
       // W3-12: family swings go through combat.sweep with the step's shape and the folded family hit
       const arc = st.anim === 'spin' ? 360 : st.arcDeg;
-      const hits = this._sweep(rec, s.shape === 'arc' && st.anim === 'spin' ? 'ring' : s.shape, { range: st.range, arcDeg: arc, height: st.height, exclude: s.hits, hit: s.hit, heavy:s.heavy, finisher:s.finisher, reflect: !!rec.reflect, width: s.shape === 'cleave' ? 1.3 : undefined });
+      const hits = this._sweep(rec, s.shape === 'arc' && st.anim === 'spin' ? 'ring' : s.shape, { range: st.range, arcDeg: arc, height: st.height, exclude: s.hits, hit: s.hit, heavy:s.heavy, finisher:s.finisher, reflect: !bat&&!!rec.reflect, width: s.shape === 'cleave' ? 1.3 : undefined });
       if (hits.length) s.hitAny = true;
     } else if (s.t >= st.active[0] && s.t <= st.active[1] + dt) {
       const yaw = p.yaw;
@@ -655,7 +661,7 @@ export class Loadout {
       const before = s.hits.size;
       const kindStatic = rec.tool === 'pickaxe' ? 'crush' : st.hit === 'blunt' ? 'blunt' : st.hit;
       const hit = ctx.combat?.meleeArc?.(origin, yaw, { range: st.range + 0.2 * (p.scale - 1), arcDeg: arc, height: st.height, owner: p, exclude: s.hits,
-        hit: { kind: st.hit, damage: st.damage, knock: st.knock, element: this.element(rec) }, knock: st.knock, reflect: !!rec.reflect, statics: true, staticKind: kindStatic, juice: false }) || [];
+        hit: { kind: st.hit, damage: st.damage, knock: st.knock, element: this.element(rec) }, knock: st.knock, reflect: !bat&&!!rec.reflect, statics: true, staticKind: kindStatic, juice: false }) || [];
       if (s.hits.size > before && hit.length) this._onMeleeHit(s, hit);
     }
     if (this.buffered && s.t > st.time * 0.45 && !s.heavy) { this.swing = null; this._startSwing(rec, false); return; }
@@ -1588,36 +1594,11 @@ export const FamilyVerbs = {
     // default heavy: a stronger version of the first step
     this._sweep(rec, 'arc', { range: (rec.combo[0]?.range ?? 1.8) * 1.15, base: { kind: rec.combo[0]?.hit ?? 'slash', damage: 2, knock: 10 }, charge: true });
   },
-  _returnPitch(rec,range){
-    const ctx=this.ctx,p=this.player,center=p.pos.clone().setY(p.pos.y+1);
-    const x=Math.sin(p.yaw),z=Math.cos(p.yaw);
-    for(const shot of ctx.world.entitiesInRadius(center,range,e=>e.isProjectile&&!e.fromPlayer&&!e.fromPlayerShot&&!e._done&&e.alive!==false)){
-      const v=shot.body?.vel;
-      if(!v||shot.owner===p||shot.spawner===p)continue;
-      const d=shot.pos.clone().sub(center);
-      if(d.dot(v)>=0||x*d.x+z*d.z<.5*Math.hypot(d.x,d.z))continue;
-      ctx.combat.reflect(shot,p);
-      ctx.combat.emit?.('batted',{weapon:rec.id,n:1});
-      fx(ctx,'star',shot.pos.clone(),{count:6});
-    }
+  _returnPitch(rec,step){
+    return batContact(this.player,this.ctx,rec,{range:rec.returnReach??step.range,arcDeg:rec.returnArc??step.arcDeg});
   },
-  _batReflect(rec, r, down = false, mul = 1) {
-    // bats turn shots / balls / bombs into the player's projectiles, aimed where the camera looks (Racket: exactly at the crosshair)
-    const p = this.player, ctx = this.ctx; let n = 0;
-    for (const e of ctx.world?.entitiesInRadius?.(_a.set(p.pos.x + Math.sin(p.yaw), p.pos.y + 1, p.pos.z + Math.cos(p.yaw)), r, (x) => x.isProjectile && x.alive !== false && !x._done) || []) {
-      const v = e.body?.vel; if (!v) continue;
-      const sp = Math.max(14, v.length()) * 1.3 * mul;
-      let dir; const tr = getAim(ctx)?.trace?.();
-      if (down) dir = new THREE.Vector3(Math.sin(p.yaw) * 0.4, -1, Math.cos(p.yaw) * 0.4).normalize();
-      else if (tr?.point && (this.famInfo(rec)?.archetype === 'racket' || this.aiming)) dir = tr.point.clone().sub(e.pos).normalize();
-      else dir = new THREE.Vector3(Math.sin(p.yaw), 0.15, Math.cos(p.yaw)).normalize();
-      v.copy(dir).multiplyScalar(sp); e.owner = p; e.spawner = null; e.fromPlayerShot = true; e.hitSet?.clear?.(); e.life = Math.max(e.life ?? 1, 2);
-      if (this._fx(rec).batPierce) e.pierceLeft = 99;
-      e.hitOverride = { ...(e.hitOverride || {}), ...this._famHitExtra(rec), damage: (e.rec?.hit?.damage ?? 1) * 1.5 * mul };
-      n++; fx(ctx, 'star', e.pos.clone(), { count: 6 }); play(ctx, 'kick', { pos: e.pos, pitch: 1.4 });
-    }
-    if (n) this.ctx.combat?.emit?.('batted', { weapon: rec.id, n });
-    return n;
+  _batReflect(rec, range, down = false, power = 1) {
+    return batContact(this.player,this.ctx,rec,{range,mode:down?'spike':'drive',power});
   },
   // ---------------------------------------------------------------- grab / tether / thrown
   _nearProp(r) { const p = this.player; let best = null, bd = r; for (const e of this.ctx.world?.entitiesInRadius?.(p.pos, r, (x) => x.isProp && !x.heavy) || []) { const d = e.pos.distanceTo(p.pos); if (d < bd) { bd = d; best = e; } } return best; },
