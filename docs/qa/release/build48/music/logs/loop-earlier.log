@@ -1,0 +1,39 @@
+Offline HeadlessChrome/151.0.7922.34
+Offline editor ready
+Music Room opened from Level Settings
+Stamped two bars
+Live editor output {"decks":0,"voices":0,"peakVoices":0,"played":0,"dropped":0,"skipped":0,"errors":0,"suspended":false,"track":"meadow","peak":0.04959554117651031,"readings":34,"state":"running"}
+PASS Cancel restores sound state, 9 notes share one published history command
+Offline editor ready
+World ["First loop",2,"song:tune1"]
+Playback after reload {"decks":1,"voices":1,"peakVoices":6,"played":15,"dropped":5,"skipped":0,"errors":0,"suspended":false,"track":"song:tune1","peak":0.021983006632405648,"readings":26,"state":"running"}
+PASS empty level playback after offline reload
+Opening the lesson file
+World ["Clockwork Garden",108,"song:garden"]
+Gates {"z":0,"y":0,"coins":0,"deaths":0,"grounded":true,"finished":false,"gate":false,"layer":0,"drums":0,"bpm":112,"pending":"","theme":"song:garden"}
+Garden audio {"decks":1,"voices":18,"peakVoices":27,"played":42,"dropped":10,"skipped":0,"errors":0,"suspended":false,"track":"song:garden","peak":0.02367275808196443,"readings":35,"state":"running"}
+Keyboard {"z":8.22,"y":0.26,"coins":3,"deaths":0,"grounded":true,"finished":false,"gate":true,"layer":0,"drums":1,"bpm":112,"pending":"","theme":"song:garden"}
+Drum bridge {"z":17.99,"y":0,"coins":5,"deaths":0,"grounded":true,"finished":false,"gate":true,"layer":0,"drums":1,"bpm":112,"pending":"glass","theme":"song:garden"}
+Glasshouse {"z":31.31,"y":0,"coins":11,"deaths":0,"grounded":true,"finished":false,"gate":true,"layer":1,"drums":1,"bpm":112,"pending":"","theme":"song:garden"}
+Back to the garden {"z":45.05,"y":0,"coins":16,"deaths":0,"grounded":true,"finished":false,"gate":true,"layer":0.22222222222222274,"drums":0,"bpm":112,"pending":"","theme":"song:garden"}
+Goal {"z":52.97,"y":1.4,"coins":20,"deaths":0,"grounded":true,"finished":true,"gate":true,"layer":0,"drums":0,"bpm":112,"pending":"","theme":"song:garden"}
+PASS offline import, 10 piano keys, timed gate, drum and bell transitions, 3 jumps, 20 coins and final star
+Mounted {"mode":"title","taps":68,"playing":true,"suppressed":1,"score":0,"latency":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'title' !== 'records'
+
+    at file:///workspace/Toybox/music-review/toybox/dev/qa/musicWorld48.mjs:205:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'title',
+  expected: 'records',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

@@ -1,0 +1,26 @@
+Arcade Shelf · 25 scenes · authored parts, world entities, visible mesh nodes, total visible vertices before frustum culling
+{"id":"stadium","title":"Decathlon","parts":71,"entities":80,"meshes":1203,"vertices":284329}
+{"id":"suits","title":"Suit Up","parts":127,"entities":127,"meshes":1004,"vertices":254519}
+{"id":"volley","title":"Volley","parts":43,"entities":43,"meshes":729,"vertices":210918}
+{"id":"bowl","title":"Ten Frames","parts":62,"entities":84,"meshes":587,"vertices":162952}
+{"id":"golf","title":"Nine Greens","parts":62,"entities":84,"meshes":559,"vertices":162952}
+{"id":"soccer","title":"Three a Side","parts":29,"entities":29,"meshes":444,"vertices":123365}
+{"id":"shelf","title":"Neon Concourse","parts":79,"entities":79,"meshes":434,"vertices":287122}
+{"id":"combo","title":"Combo Carnival","parts":71,"entities":71,"meshes":432,"vertices":164089}
+{"id":"cards","title":"Card Club","parts":33,"entities":33,"meshes":428,"vertices":156622}
+{"id":"keep","title":"Hollowbell","parts":81,"entities":81,"meshes":399,"vertices":88254}
+{"id":"doors","title":"Twelve Doors","parts":142,"entities":142,"meshes":398,"vertices":261444}
+{"id":"pong","title":"Table Tennis","parts":25,"entities":26,"meshes":379,"vertices":82226}
+{"id":"lantern","title":"Lanterntail","parts":103,"entities":103,"meshes":330,"vertices":94302}
+{"id":"pals","title":"Clover Route","parts":42,"entities":42,"meshes":309,"vertices":185223}
+{"id":"flight","title":"Starport","parts":58,"entities":58,"meshes":307,"vertices":117824}
+{"id":"party","title":"Party Cup","parts":63,"entities":63,"meshes":295,"vertices":302172}
+{"id":"bash","title":"Bumper Bash","parts":31,"entities":31,"meshes":227,"vertices":40714}
+{"id":"siege","title":"Siege","parts":30,"entities":30,"meshes":177,"vertices":39414}
+{"id":"light","title":"Lightworks","parts":32,"entities":32,"meshes":159,"vertices":67323}
+{"id":"boss","title":"Boss Rush","parts":35,"entities":35,"meshes":151,"vertices":94611}
+{"id":"laser","title":"Laser Lab","parts":14,"entities":14,"meshes":124,"vertices":24968}
+{"id":"market","title":"Berry Market","parts":25,"entities":25,"meshes":48,"vertices":72291}
+{"id":"rush","title":"Goal Rush","parts":28,"entities":28,"meshes":41,"vertices":79180}
+{"id":"final","title":"Encore","parts":22,"entities":22,"meshes":39,"vertices":25826}
+{"id":"saw","title":"Saw Sprint","parts":25,"entities":25,"meshes":32,"vertices":30301}

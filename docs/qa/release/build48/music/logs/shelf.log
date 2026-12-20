@@ -1,0 +1,3 @@
+PASS stable room paths, level-local ID remap, song reuse, undo/redo, independent level and rule use
+PASS 6 project transfers, 4 broken references and expansion limit. Project JSON 97939 → 50165 characters
+PASS damaged collection, 13 lanes, 4,097 notes, 129 simultaneous starts, two fallback voices, isolated room and unopened active track

@@ -1,0 +1,25 @@
+Offline HeadlessChrome/151.0.7922.34
+Offline editor ready
+Opening the lesson file
+World ["Clockwork Garden",108,"song:garden"]
+Gates {"z":0,"y":0,"coins":0,"deaths":0,"grounded":true,"finished":false,"gate":false,"layer":0,"drums":0,"bpm":112,"pending":"","theme":"song:garden"}
+Garden audio {"decks":1,"voices":19,"peakVoices":27,"played":17,"dropped":0,"skipped":6,"errors":0,"suspended":false,"track":"song:garden","peak":0.0392926192756949,"readings":36,"state":"running"}
+Keyboard {"z":7.29,"y":0,"coins":1,"deaths":0,"grounded":true,"finished":false,"gate":false,"layer":0,"drums":1,"bpm":112,"pending":"","theme":"song:garden"}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(gate.drums>.92&&gate.gate)
+
+    at file:///workspace/Toybox/music-review/toybox/dev/qa/musicWorld48.mjs:169:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

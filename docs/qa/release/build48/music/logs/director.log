@@ -1,0 +1,25 @@
+node dev/qa/music48.mjs
+PASS Clockwork Garden 215 authored notes, 29 editable built-in arrangements
+PASS 480 PPQ and MIDI chord, triplet, late snare, sustained notes, cue IDs, link, unlink, split, move, remove, meter
+PASS note transforms, explicit quantization, edited answers, ghost accompaniment, beat block offsets
+PASS 24 invalid or oversized scores rejected, missing patch warning, pre-piano-roll song and tempo advisory
+PASS muted simulation, intro once, coda excluded, 6 cue pulses, 3 second-occurrence rules, no same-tick re-entry
+PASS 6 real trigger volumes, priority, queued exit, 24 edge crossings, seasonal veto, release, script, battle, silence, boss, death, victory and restart
+PASS directional transit, minimum stay, exit hysteresis and low-pass fade
+PASS 16 equal-power envelope points, correlated layers, future-only and full bank cancellation
+PASS positional cues wait, cancel, enter on the level bar and release without changing the theme
+PASS 400 fade reversals reuse the same player, track replacement, one outgoing theme and four fading speakers maximum
+node dev/qa/musicEvents48.mjs
+PASS real Melody Lock, legacy untimed notes, timing edges, visual cursor, colliders, reset, silent-event hint and disposal
+PASS two jukebox owners, same-song replacement, pending rule and temporal scene music over battle on skip, end and reset
+PASS pet capture and fallback, rain before night, slipstream, health, combo and last-lap cancellation on finish
+node dev/qa/musicLayers48.mjs
+PASS original theme, BPM, unrelated keys, five undo and redo pairs, compact and JSON transfer and foreign versions
+PASS same beat, points and hearts with independent mix thresholds {"baseline":{"score":{"game":{"combo":3,"hearts":3,"maxHearts":6},"theme":"cosy","bpm":84,"beats":8.96},"health":0,"combo":0.375,"speed":0,"render":false},"local":{"score":{"game":{"combo":3,"hearts":3,"maxHearts":6},"theme":"cosy","bpm":84,"beats":8.96},"health":1,"combo":1,"speed":0.8461466043028334,"render":true}}
+PASS synchronized chords, late starts, transpositions, linked clips, adaptive, drum and breath exclusions, bounded high-rate memory 9492528
+PASS deferred and unavailable render, direct fallback, chord collapse, live late timing, cancellation and cleanup
+node dev/qa/music_new.mjs
+PASS Music Room • polyphony, linked clips, mixer, all remixes, sharing, zone cancellation, night priority, battle and release
+PASS Music Room • MIDI, automation, muted markers, signals, calendar, weather, final lap and finish
+node dev/qa/music_map.mjs
+PASS speaker distance, pitch-independent stereo pan, priority, zone altitude, clock, theme independence and cleanup

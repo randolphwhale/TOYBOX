@@ -1,0 +1,5 @@
+PASS shared score readable 25609 UTF-8 bytes fete-du-jardin.game.toybox · 25 KB
+PASS shared score compact 4459 UTF-8 bytes fete-du-jardin.game.toybox · 4 KB
+PASS full copies compact 4940 UTF-8 bytes fete-du-jardin.game.toybox · 5 KB
+PASS full copies readable 49488 UTF-8 bytes fete-du-jardin.game.toybox · 48 KB
+PASS sharing options hidden when no aliases are written, no errors or network requests

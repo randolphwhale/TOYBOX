@@ -1,0 +1,13 @@
+Earlier CC10 left-limit failure
+AssertionError [ERR_ASSERTION]: CC10 value 0 -0.8425197005271912 vs -1
+node dev/qa/musicMidi48.mjs
+PASS five CC10 positions, initial pan only, warning on movement, one-step clip
+PASS twelve separately panned channels including percussion on MIDI channel 10
+PASS 3/4 and 4/4 shortened endings, linked patterns, held tail, sub-step end warning
+node dev/qa/music_portable.mjs
+PASS MIDI 0/1, running status, drum palette, linked clips, author credit, malformed files, project title, scene cues, stereo PCM
+PASS 3/4 two-clip MIDI roundtrip and marker at 4.5 s
+Earlier stretched ellipse failure
+AssertionError [ERR_ASSERTION]: round feather 0.11249998211860657 vs 0.45
+node dev/qa/musicGeometry48.mjs
+PASS 468 rotated and stretched mesh samples, layer feather, exit and half-volume speaker

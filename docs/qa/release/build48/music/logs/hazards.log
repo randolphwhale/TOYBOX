@@ -1,0 +1,11 @@
+PASS fresh 16 m palette option, old 12 m limit, eyedropper, mesh, floor and damage
+PASS fresh trigger follows one bar both ways at 60, 112 and 200 BPM and both meters, old zone keeps seconds
+PASS coloured landing planes and mesh edges, missing legacy dimensions, 0.5–16 m and asymmetric boards
+PASS exact switch, harmless, harmful and recovery edges, offsets, 3/4 and 4/4, 60, 97, 112, 120, 159 and 200 BPM, mid-warning tempo changes {"board":4320,"hazard":11232,"contact":432,"tempo":12}
+PASS real hero overlap spikes 60 BPM 3/4 [ 1.3, 1.4, 0.65 ] 2 hearts
+PASS real hero overlap spikes 112 BPM 4/4 [ 1.3, 1.4, 0.65 ] 2 hearts
+PASS real hero overlap spikes 200 BPM 3/4 [ 1.3, 1.4, 0.65 ] 2 hearts
+PASS real hero overlap flame 60 BPM 3/4 [ 0.7, 1.25, 1.5 ] 2 hearts
+PASS real hero overlap flame 112 BPM 4/4 [ 0.7, 1.25, 1.5 ] 2 hearts
+PASS real hero overlap flame 200 BPM 3/4 [ 0.7, 1.25, 1.5 ] 2 hearts
+PASS independent first and last damage frames at .5, 1 and 1.75 actor speed after 60 → 200, 200 → 97 and 97 → 112 BPM 30 fresh heroes

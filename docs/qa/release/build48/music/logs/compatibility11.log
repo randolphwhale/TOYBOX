@@ -1,0 +1,18 @@
+music48              0  PASS 400 fade reversals reuse the same player, track replacement, one outgoing theme and four fading speakers maximum
+musicTheme48         0  PASS unsupported collection kept intact on copy
+musicMidi48          0  PASS 3/4 and 4/4 shortened endings, linked patterns, held tail, sub-step end warning
+musicHazards48       0  PASS independent first and last damage frames at .5, 1 and 1.75 actor speed after 60 → 200, 200 → 97 and 97 → 112 BPM 30 fresh heroes
+musicGeometry48      0  PASS 468 rotated and stretched mesh samples, layer feather, exit and half-volume speaker
+musicEvents48        0  PASS pet capture and fallback, rain before night, slipstream, health, combo and last-lap cancellation on finish
+musicShelf48         0  PASS damaged collection, 13 lanes, 4,097 notes, 129 simultaneous starts, two fallback voices, isolated room and unopened active track
+musicTapper48        0  PASS mounted cabinet drive, 68 perfect hits, H signal, dismount and level shutdown release music
+musicCourse48        0  PASS 800 shared 100 Hz simulation ticks identical for two beat blocks, Carnival drum collisions, spike extension and clock across six runs
+musicLayers48        0  PASS deferred and unavailable render, direct fallback, chord collapse, live late timing, cancellation and cleanup
+w3_challenge.test    0  [w3_challenge] PASS: 100 ch_ parts, 24 new clockwork (40 total), 126 parts played, 6 showcase courses; 0 problems
+w3_audio.test        0  [w3_audio] PASS: 207 SFX (166 new), 29 tracks (16 franchise, 9 moods), showcase themes 90/90; 0 problems
+music_new            0  PASS Music Room • MIDI, automation, muted markers, signals, calendar, weather, final lap and finish
+music_map            0  PASS speaker distance, pitch-independent stereo pan, priority, zone altitude, clock, theme independence and cleanup
+music_portable       0  PASS 3/4 two-clip MIDI roundtrip and marker at 4.5 s
+v2_rules.test        0  36 passed, 0 failed
+v2_story.test        0  [v2_story] PASS: 59 passed, 0 failed
+fx_share             0  [fx_share] PASS: all round trips equal, 400 fuzz inputs safe

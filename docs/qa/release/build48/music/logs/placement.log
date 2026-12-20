@@ -1,0 +1,4 @@
+polygonBrush41       0  PASS saved stamp matches the measured base, size and colour. Resize retains footing and Undo restores it
+musicCourse48        0  PASS 800 shared 100 Hz simulation ticks identical for two beat blocks, Carnival drum collisions, spike extension and clock across six runs
+w3_challenge.test    0  [w3_challenge] PASS: 100 ch_ parts, 24 new clockwork (40 total), 126 parts played, 6 showcase courses; 0 problems
+w3_audio.test        0  [w3_audio] PASS: 207 SFX (166 new), 29 tracks (16 franchise, 9 moods), showcase themes 90/90; 0 problems

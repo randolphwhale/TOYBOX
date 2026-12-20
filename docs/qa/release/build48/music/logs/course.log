@@ -1,0 +1,8 @@
+PASS two separate portable files, 221 notes. Clock impact Melody Lock, Beat Block (Red), Beat Block (Blue), Beat Blocks, Beat Spikes
+{"mode":"muted","frames":828,"ticks":828,"coins":20,"finished":true,"hearts":3,"deaths":0,"gate":true,"warning":80,"onsets":4,"cues":["Garden gate","Window"]}
+{"mode":"unavailable","frames":828,"ticks":828,"coins":20,"finished":true,"hearts":3,"deaths":0,"gate":true,"warning":80,"onsets":4,"cues":["Garden gate","Window"]}
+{"mode":"busy","frames":222,"ticks":834,"coins":20,"finished":true,"hearts":3,"deaths":0,"gate":true,"warning":84,"onsets":4,"cues":["Garden gate","Window"]}
+{"mode":"interrupted","frames":828,"ticks":828,"coins":20,"finished":true,"hearts":3,"deaths":0,"gate":true,"warning":80,"onsets":4,"cues":["Garden gate","Window"]}
+{"mode":"changed notes","frames":828,"ticks":828,"coins":20,"finished":true,"hearts":3,"deaths":0,"gate":true,"warning":80,"onsets":4,"cues":["Garden gate","Window"]}
+{"mode":"no service","frames":828,"ticks":828,"coins":20,"finished":true,"hearts":3,"deaths":0,"gate":true,"warning":80,"onsets":4,"cues":[]}
+PASS 800 shared 100 Hz simulation ticks identical for two beat blocks, Carnival drum collisions, spike extension and clock across six runs
