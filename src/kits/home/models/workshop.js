@@ -440,14 +440,6 @@ export function planter(C){
     }
   }
 }
-export function folding(C,bed){
-  const {W,D,H,S}=C;
-  bed(C);
-  for(const a of pair){
-    C.box(.074,H-.01,.189,S.wood2,a*(W/2-.04),0,-D/2+.13);
-    for(let i=0;i<4;i++)C.sharp(.077,.032,.209,S.fab2,a*(W/2-.036),.644+i*.221,-D/2+.13);
-  }
-}
 export function gravpad(C){
   const {S,W,H}=C,r=W/2;
   C.cyl(r-.025,r,.109,S.metal,0,0,0,24);

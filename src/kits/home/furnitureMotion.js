@@ -1,6 +1,7 @@
 // Compact channels for the named, independently moving parts of Home objects.
 // The fixed silhouette (notably a floor, clock case or tabletop) never spins
 // when the verb needs to move just one child or change an indicator.
+import {poseLeaf,towers} from './models/mechanisms.js';
 import {clockDigits} from './models/joinery.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const PI=Math.PI;
@@ -41,7 +42,15 @@ export function furnitureMotion(H,ctx,ent,f,parts){
         case 'animTile':
           if(c.music&&!calm)a.rotation.y+=dt*1.15;break;
         case 'animBook':
-          a.position.z=origin.z+Math.min(1,c.spin*2)*.079;break;
+          a.position.z=origin.z+(c.bookPull||0)*.079;break;
+        case 'animLeafL':case 'animLeafR':case 'animInnerL':case 'animInnerR':
+        case 'animFoldHead':case 'animFoldEnd':case 'animFoldFoot':
+          poseLeaf(a,c.fold||0);break;
+        case 'animTower0':case 'animTower1':case 'animTower2':case 'animTower3':case 'animTower4':{
+          const i=+a.name.slice(-1);
+          a.rotation.x=Math.sign(towers[i][1])*PI*.5*(c.fall?.[i]||0);
+          break;
+        }
         case 'animRock':
           a.rotation.x=calm?0:.119*Math.sin((c.rideStart==null?c.spin:c.t-c.rideStart)*2*PI)*Math.min(1,c.spin);
           // The rocker has a circular bearing near the floor. Raise the

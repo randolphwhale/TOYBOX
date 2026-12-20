@@ -429,6 +429,14 @@ function furnCols(f,part) {
   if(mode==='full box')return [box(...f.size)];
   if(mode==='top only')return [box(f.size[0],.08,f.size[2],[0,(f.top||f.size[1])-.08,0],{oneWay:true})];
   const [w, h, d] = f.size;
+  if(f.id==='ember_secretcase'){
+    return [...[-1,1].map(side=>box(.166,2.113,.459,[side*.517,0,0])),
+      box(1.2,.087,.476,[0,2.113,0]),box(.87,2.113,.385,[0,0,-.019],{homeLeaf:true})];
+  }
+  if(f.id==='studio_foldbed'){
+    return [box(1.5,1.6,.445,[0,0,-.777]),
+      box(1.365,.491,1.549,[0,0,.212],{homeLeaf:true})];
+  }
   if (f.layer === 'rug' || f.layer === 'wall' || f.layer === 'ceiling') return [];
   if (f.verb === 'bounce' || f.layer === 'surface' && h < 0.4) return [];
   if (f.builder==='sofa'||f.builder==='armchair'){
@@ -452,6 +460,13 @@ const furnitureFields=f=>({
     variant:f.builder==='collection'?
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright;3=Fair'),0,'Makers can place a Fair piece directly. Award the finish in Rules to unlock it on other pieces.'):
       S('Colours',opts('0=Classic;1=Alt colour;2=Bright'),0,'Three colourways per piece'),
+    ...(f.id==='studio_foldbed'||f.id==='ember_secretcase'?{
+      homeOpen:BO(f.id==='studio_foldbed'?'Start folded away':'Start open',false,'Automatic collision frees the opening when the hinges have parked. Full box stays solid.'),
+      homeOutput:{type:'channel',label:'Folded state',tip:'Switch on when fully folded away and off when closed. Reserve this output for the moving piece.',default:''},
+    }:{}),
+    ...(f.id==='tinytown_playmat'?{
+      targetSignal:{type:'channel',label:'City down',tip:'Pulse after toppling all five towers. Use the mat again to rebuild.',default:''},
+    }:{}),
     ...(f.verb==='ride'||f.id==='base_slide'?{
       ...(f.verb==='ride'?{rideTime:N('Ride time (s)',6.4,2,24,.2,'Move, jump or use the ride again to hop off early.')}:{ }),
       rideDone:{type:'channel',label:'Finish ride',tip:'Pulse this channel after a full ride. Leaving early cancels the pulse.',default:''}
