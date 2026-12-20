@@ -13,6 +13,7 @@
 //   purchase race match teamWin token unlock note lightning weather time objective shard heal fernIdol fernRoar champScore hype
 //   stompRampage tideMapComplete veil flow; per-substep tick (phase 'post'): play time, distance, altitude, air time.
 //   On attach it scores the level's franchise mix (visit feats) and the Field Guide sightings (Collection.seenIds, read only).
+import { Vector3 } from 'three';
 import { FRANCHISES, FRANCHISE_IDS } from '../core/constants.js';
 import { collection } from '../core/Collection.js';
 
@@ -208,20 +209,34 @@ export function installStickers(ctx) {
     dispose() { for (const o of offs) { try { o(); } catch (e) {} } offs.length = 0; T.offSeen?.(); S.flush(); TRACKERS.delete(ctx); },
   };
   TRACKERS.set(ctx, T);
-  // tick: time, distance, altitude, air time (cheap scalar math only)
+  // Measure travel in the local ground plane. A room turning at rest
+  // pivots the feet around the body midpoint without taking a step.
+  const up=new Vector3(),lastUp=new Vector3(),delta=new Vector3();
   let tickAcc = 0;
   T.sys = {
     name: 'stickers',
     update(dt) {
-      const p = ctx.player; if (!p?.pos || p.dead) { T.sess.last = null; return; }
+      const p = ctx.player; if (!p?.pos || p.dead) { T.sess.last = null; T.sess.air=0; return; }
       D.stats.playSec = (D.stats.playSec || 0) + dt;
-      const s = T.sess, x = p.pos.x, y = p.pos.y, z = p.pos.z;
-      if (s.last) { const dx = x - s.last[0], dz = z - s.last[2], d = Math.sqrt(dx * dx + dz * dz); if (d < 3) D.stats.dist = (D.stats.dist || 0) + d; s.last[0] = x; s.last[1] = y; s.last[2] = z; }
-      else s.last = [x, y, z];
+      const s=T.sess,y=p.pos.y;
+      up.set(0,1,0);
+      if(p.gravityFrame)up.applyQuaternion(p.gravityFrame.q);
+      if(!s.last)s.last=new Vector3();
+      else if(lastUp.dot(up)>.98){
+        delta.subVectors(p.pos,s.last);
+        if(delta.lengthSq()<9){
+          const d=delta.addScaledVector(up,-delta.dot(up)).length();
+          D.stats.dist=(D.stats.dist||0)+d;
+        }
+      }
+      s.last.copy(p.pos);lastUp.copy(up);
       if (y > (D.stats.maxAlt || 0)) D.stats.maxAlt = y;
-      const air = !p.grounded && !p.held && !p.mounted && !p.swimming && !p.climbing && !p.inWater;
+      // The controller distinguishes water, grips, walls, rides and
+      // holds. Swing and Spark still have air controls while tethered.
+      const air=!p.grounded&&p.stateClass==='air'&&p.state!=='swing'&&p.state!=='spark'&&
+        !ctx.worldRef?.pipes?.ride&&!ctx.borrow?.host;
       s.air = air ? s.air + dt : 0;
-      const a10 = Math.floor(s.air * 10); if (a10 > (D.stats.maxAir10 || 0)) D.stats.maxAir10 = a10;
+      const a10 = Math.floor(s.air * 10+1e-8); if (a10 > (D.stats.maxAir10 || 0)) D.stats.maxAir10 = a10;
       if ((tickAcc += dt) >= 1) { tickAcc = 0; S.dirty(); T.check('tick', null); }
     },
     // World.restart drops systems: the watcher re-registers us. World.dispose (worldRef._disposed): drop the Field Guide
