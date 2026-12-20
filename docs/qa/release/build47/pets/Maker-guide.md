@@ -65,6 +65,13 @@ With **Raise together**, your walking partner earns Zip from grounded strides, e
 
 The summary shows the recorded amounts and percent bonuses. Each stat is capped at +12%. All six share a +24% ceiling, so gaining in one can dilute the others. Bonuses apply before rounding. A single snack may change the percentages without moving an integer stat yet. Sharing food cannot restore HP.
 
+### Held items and rewards
+
+* A **Share Bell** gives a fit reserve one full participant’s share of XP without reducing the shares of active pets. It works even with Bench share at zero. A bell does not earn combat practice for a reserve.
+* A **Lucky Coin** doubles a trainer’s coin prize if the holder took part. This includes the rematch prize. Sending out a second holder cannot double the prize again.
+* **Prize Toss** scatters coins once per user. You collect the scattered coins after winning a trainer battle, winning a wild encounter or befriending a wild pet. The **Coin Nose** ability doubles what its user scatters. Lucky Coin only applies to the trainer’s prize.
+* **No battle items** suspends Share Bell, Lucky Coin and Training Weights. Remaining move effects, abilities and the ordinary bench rate still apply.
+
 ### Travel, visibility and storage
 
 * **Walk with me** pins one fit pet independently of the battle order. **Follow the lead** returns to the first fit party member. A fainted pin rests until healed. **Hide follower** hides the model. A walker cannot press switches, block doors or start a fight. In Home it can signal a nearby star crack. The player still has to dig.
