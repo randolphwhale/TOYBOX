@@ -1,5 +1,6 @@
 // A playing copy gets the same project settings in the editor and in a campaign.
 // Resolve them before registry.ensureFor so a kit can work in an otherwise empty room.
+import { inheritMagic } from './Magic.js';
 import { balance } from './Balance.js';
 
 // The game switch controls installation in otherwise empty rooms. Defaults
@@ -30,6 +31,7 @@ export function playSettings(level, game, levelId, preview = false) {
   for (const key of ['dialogues', 'cutscenes']) {
     if (Object.keys(story[key] || {}).length) ext[key] = { ...structuredClone(story[key]), ...ext[key] };
   }
+  if (options.magic) Object.assign(level.settings, inheritMagic(options.magic, level.settings));
   if (options.obstruction) ext.gameObstruction = options.obstruction;
   if (options.balance) ext.balance = playBalance(ext.balance,game);
   if (options.learnsets || options.evolutions) {
