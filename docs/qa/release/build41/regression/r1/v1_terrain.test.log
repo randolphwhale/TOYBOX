@@ -1,0 +1,9 @@
+terrain-owned scalable defs: 130 (land files 83)
+UV density: 107 textured defs (23 untextured), 0 offenders
+collider vs mesh top: 64 placements, 1600 samples, 0 mismatches
+spiral_ramp 40 turns r64: 29216 tris, 53 ms
+limits sweep: 130 defs, worst 60000 tris (shape_stepping_stones {"sectionCount":16} @[64,1,64]), 0 failures
+
+48 passed, 0 failed
+
+[v1_terrain] PASS: 48 passed, 0 failed

@@ -1,0 +1,24 @@
+{"name":"plain bean","paid":true,"count":2,"pole":[0,0,3.262666],"dot":1,"height":6,"gap":0,"grip":true,"lift":true,"spring":true,"lateral":0.2594447,"ok":true}
+{"name":"plain spout","paid":true,"count":1,"dot":1,"rise":1.8416667,"drift":0,"height":0.4,"board":true,"still":true,"offset":[0,2.2416667,0.4269173],"ok":true}
+{"name":"down bean","paid":true,"count":2,"pole":[0,0,3.262666],"dot":1,"height":6,"gap":0,"grip":true,"lift":true,"spring":true,"lateral":0.2594447,"ok":true}
+{"name":"down spout","paid":true,"count":1,"dot":1,"rise":1.8416667,"drift":0,"height":0.4,"board":true,"still":true,"offset":[0,2.2416667,0.4269173],"ok":true}
+{"name":"up bean","paid":true,"count":2,"pole":[-0.0014068,0,2.1780792],"dot":1,"height":6,"gap":0,"grip":true,"lift":true,"spring":true,"lateral":0.2594447,"ok":true}
+{"name":"up spout","paid":true,"count":1,"dot":1,"rise":1.8416667,"drift":0,"height":0.4,"board":true,"still":true,"offset":[-0.0014068,-2.2416667,-0.2664125],"ok":true}
+{"name":"right bean","paid":true,"count":2,"pole":[0.0492966,0,2.1780771],"dot":1,"height":6,"gap":0,"grip":true,"lift":true,"spring":true,"lateral":0.2594447,"ok":true}
+{"name":"right spout","paid":true,"count":1,"dot":1,"rise":1.8416667,"drift":0,"height":0.4,"board":true,"still":true,"offset":[-2.2416667,0.0007034,-0.2664105],"ok":true}
+{"name":"left bean","paid":true,"count":2,"pole":[-0.0492966,0,2.1780771],"dot":1,"height":6,"gap":0,"grip":true,"lift":true,"spring":true,"lateral":0.2594447,"ok":true}
+{"name":"left spout","paid":true,"count":1,"dot":1,"rise":1.8416667,"drift":0,"height":0.4,"board":true,"still":true,"offset":[2.2416667,0.0007034,-0.2664105],"ok":true}
+{"name":"front bean","paid":true,"count":2,"pole":[0,0,2.2230739],"dot":1,"height":6,"gap":0,"grip":true,"lift":true,"spring":true,"lateral":0.2594447,"ok":true}
+{"name":"front spout","paid":true,"count":1,"dot":1,"rise":1.8416667,"drift":0,"height":0.4,"board":true,"still":true,"offset":[0,-0.3671016,-2.2416667],"ok":true}
+{"name":"back bean","paid":true,"count":2,"pole":[0,0,2.1330988],"dot":1,"height":6,"gap":0,"grip":true,"lift":true,"spring":true,"lateral":0.2594447,"ok":true}
+{"name":"back spout","paid":true,"count":1,"dot":1,"rise":1.8416667,"drift":0,"height":0.4,"board":true,"still":true,"offset":[0,0.2714322,2.2416667],"ok":true}
+{"name":"plain vanish","paid":true,"count":2,"life":24,"capLife":24,"hold":true,"warned":true,"stayed":false,"vy":-4.1333333,"on":1,"off":1,"pulse":1,"clear":true,"ok":true}
+{"name":"plain boost","paid":true,"count":2,"life":24,"capLife":24,"hold":true,"warned":true,"stayed":false,"vy":7.4666667,"on":1,"off":1,"pulse":1,"clear":true,"ok":true}
+{"name":"plain wait","paid":true,"count":2,"life":24,"capLife":24,"hold":true,"warned":true,"stayed":true,"vy":0,"on":1,"off":1,"pulse":1,"clear":true,"ok":true}
+{"name":"right vanish","paid":true,"count":2,"life":24,"capLife":24,"hold":true,"warned":true,"stayed":false,"vy":-4.1333333,"on":1,"off":1,"pulse":1,"clear":true,"ok":true}
+{"name":"right boost","paid":true,"count":2,"life":24,"capLife":24,"hold":true,"warned":true,"stayed":false,"vy":7.4666667,"on":1,"off":1,"pulse":1,"clear":true,"ok":true}
+{"name":"right wait","paid":true,"count":2,"life":24,"capLife":24,"hold":true,"warned":true,"stayed":true,"vy":0,"on":1,"off":1,"pulse":1,"clear":true,"ok":true}
+{"name":"up vanish","paid":true,"count":2,"life":24,"capLife":24,"hold":true,"warned":true,"stayed":false,"vy":-4.1333333,"on":1,"off":1,"pulse":1,"clear":true,"ok":true}
+{"name":"up boost","paid":true,"count":2,"life":24,"capLife":24,"hold":true,"warned":true,"stayed":false,"vy":7.4666667,"on":1,"off":1,"pulse":1,"clear":true,"ok":true}
+{"name":"up wait","paid":true,"count":2,"life":24,"capLife":24,"hold":true,"warned":true,"stayed":true,"vy":0,"on":1,"off":1,"pulse":1,"clear":true,"ok":true}
+{"cases":23,"failed":[],"errors":0}

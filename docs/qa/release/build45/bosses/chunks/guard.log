@@ -1,0 +1,67 @@
+5e567a7, old source check
+[w3_chunks] PASS: no static import from app into a lazy chunk (1032 files); skipped
+
+5e567a7, new source check
+  src/parts/bossLobs.js (app) statically imports src/parts/bossPath.js (meadow)
+[w3_chunks] FAIL: 1 chunk-boundary problem(s)
+top offenders:
+  - src/parts/bossLobs.js (app) statically imports src/parts/bossPath.js (meadow)
+
+b6ad3e8 with Champ controls, new source check
+[w3_chunks] PASS: no static import from app into a lazy chunk (1033 files); skipped
+
+Champ bundle F without b6ad3e8, built graph negative control
+built: 52 built chunks (/tmp/b45-work/dist45f), app.js imports three.js, meadow.js, 1 cycle(s)
+  app.js -> three.js meadow.js
+  editor.js -> app.js meadow.js three.js meta.js kit-battle.js games.js
+  extras.js -> three.js app.js meadow.js
+  fr-carni.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-champ.js -> three.js app.js meadow.js extras.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-cloud.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-crumb.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-dune.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-fern.js -> app.js three.js meadow.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-fold.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-frost.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-gloom.js -> app.js three.js meadow.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-gulch.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-realm.js -> app.js meadow.js three.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-star.js -> app.js meadow.js three.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-stomp.js -> three.js meadow.js app.js kit-kart.js kit-quest.js kit-challenge.js
+  fr-tide.js -> three.js meadow.js app.js kit-quest.js kit-kart.js kit-challenge.js
+  fr-volt.js -> app.js three.js meadow.js kit-quest.js kit-kart.js kit-challenge.js
+  front.js -> app.js three.js meadow.js
+  game-arcade.js -> meadow.js games.js three.js app.js
+  game-buttonwood.js -> games.js app.js three.js meadow.js
+  game-gauntlet.js -> games.js app.js three.js meadow.js
+  game-grandprix.js -> games.js app.js three.js meadow.js
+  game-palbound.js -> games.js app.js three.js meadow.js
+  game-school.js -> games.js app.js three.js meadow.js
+  game-unboxing-w1.js -> games.js app.js three.js meadow.js
+  game-unboxing-w2.js -> games.js app.js three.js meadow.js
+  game-unboxing-w3.js -> games.js app.js three.js meadow.js
+  game-unboxing-w4.js -> games.js app.js three.js meadow.js
+  game-unboxing-w5.js -> games.js app.js three.js meadow.js
+  game-unboxing-w6.js -> games.js app.js three.js meadow.js
+  game-unboxing-w7.js -> games.js app.js three.js meadow.js
+  game-unboxing-w8.js -> games.js app.js three.js meadow.js
+  game-unboxing.js -> app.js games.js three.js meadow.js
+  game-underclock.js -> games.js app.js three.js meadow.js
+  kit-battle.js -> three.js app.js meadow.js
+  kit-cards.js -> app.js meadow.js three.js
+  kit-challenge.js -> three.js meadow.js app.js
+  kit-home.js -> three.js meadow.js app.js
+  kit-kart.js -> app.js three.js meadow.js
+  kit-mode.js -> three.js app.js meadow.js
+  kit-puzzle.js -> three.js app.js meadow.js
+  kit-quest.js -> app.js three.js meadow.js kit-challenge.js
+  kit-rpg.js -> app.js three.js meadow.js
+  kit-view.js -> meadow.js three.js app.js
+  play.js -> meadow.js three.js app.js
+  school.js -> app.js three.js meadow.js
+  built app.js statically imports meadow.js (only three.js allowed)
+  static import cycle between built chunks: app.js -> meadow.js -> app.js
+[w3_chunks] FAIL: 2 chunk-boundary problem(s)
+top offenders:
+  - built app.js statically imports meadow.js (only three.js allowed)
+  - static import cycle between built chunks: app.js -> meadow.js -> app.js
