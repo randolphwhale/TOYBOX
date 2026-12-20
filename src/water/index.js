@@ -33,6 +33,7 @@ import * as THREE from 'three';
 import { WATER_MODES, WATER_SHAPES } from '../core/constants.js';
 import { createWaterFx } from './fx.js';
 import { createUnderwater } from './underwater.js';
+import { poolJoins } from './joins.js';
 import { liquidOf } from './render.js';
 
 const fin = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFinite(+v) ? +v : d);
@@ -201,6 +202,7 @@ export function createWater(ctx) {
   const col = ctx?.world?.collision || null;
   const deps = ctx?.worldRef?.deps || {};
   const fx = createWaterFx(ctx);
+  const joins = poolJoins();
   let uw = null; // created lazily on the first render frame (needs the real camera + scene)
   const S = { k: 0, surf: null, tint: new THREE.Color(), deep: new THREE.Color(), glow: 0 };
   const track = new Map(); // body -> {in, t}
@@ -342,6 +344,7 @@ export function createWater(ctx) {
       _p.setFromMatrixPosition(cam.matrixWorld);
       // camera in water? straddling a flat surface (within 0.6 m) shows the waterline cut
       const s=cameraWater(ctx,_p,tmp,.6);
+      joins(W.bodies,s?.body,ctx.player?.body?.water?.body);
       let want=0,surf=null,murk=true,toPool=null,camY=_p.y;
       if (s) {
         if (s.mode === 'blob') { want = s.inside ? 1 : 0; surf = null; murk = !(s.body && (s.body.water?.kind === 'blob' || s.body.water?.kind === 'tube')); }
@@ -369,6 +372,7 @@ export function createWater(ctx) {
       if (col && col.onWater === hook) col.onWater = null;
       for (const off of W._offs || []) { try { off?.(); } catch (e) { /* */ } }
       fx.dispose(); uw?.dispose(); uw = null;
+      joins(W.bodies,null,null);
       W.bodies.length = 0; W.zones.length = 0; track.clear();
     },
   };
