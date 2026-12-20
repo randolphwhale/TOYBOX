@@ -12,6 +12,16 @@ function shuffle(a) {
 const duration = value => Number.isFinite(value) ? Math.min(3600,Math.max(0,value)) : 0;
 const rank = value => Math.max(1,Math.min(3,value|0));
 const own = S => S.mode === 'deck' ? S.library : S.deck;
+// A hero's one gifted bar card and a found copy count as two while
+// using the kit. Only the found ranks travel. A timed item-box loan
+// never ranks up another loan, and in Deck mode copies are physical.
+const earned=c=>c?.earned??c?.level;
+function setRank(c,level) {
+  if(c.heroGift){
+    c.earned=level;
+    c.level=Math.min(3,level+1);
+  } else c.level=level;
+}
 const idOf = x => typeof x === 'string' ? x.replace(/^spell_/,'') : '';
 function live(card, t, cd=0, pinned=false) {
   card.flash=t; card.cd=cd; card.pinned=pinned;
@@ -47,7 +57,7 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
     if (ids.length && !legal.length) return false;
     const cards=legal.map(id=>{
       const prev=own(S).find(c=>c.id===id&&!c.loan);
-      const c=make(id,prev?.level);
+      const c=make(id,earned(prev));
       twist(c); return c;
     });
     S.cancelCast?.();
@@ -116,8 +126,9 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
     if (!allowed(id)) { if (getSpell(id)) say('That card is unavailable here'); return false; }
     const inDeck=S.mode==='deck', list=own(S), copies=list.filter(c=>c.id===id);
     if (copies[0]?.loan) {
-      delete copies[0].loan;
-      signal({added:id,claimed:true});
+      const c=copies[0];delete c.loan;
+      setRank(c,c.level);twist(c);c.flash=now();
+      signal({added:id,claimed:true,level:c.level});
       return true;
     }
     if (copies.length<(inDeck?2:1) && list.length<capacity()) {
@@ -125,12 +136,12 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
     }
     if (!copies.length) return false;
     const first=copies[0];
-    if (first.level>=3) {
+    if (earned(first)>=3) {
       S.addMana(S.rules[id]?.mana??getSpell(id).mana);signal({maxed:id});return true;
     }
-    const level=first.level+1;
-    for (const c of copies) {c.level=level;c.flash=now();twist(c)}
-    signal({levelUp:id,level});return true;
+    const level=earned(first)+1;
+    for (const c of copies) {setRank(c,level);c.flash=now();twist(c)}
+    signal({levelUp:id,level:first.level});return true;
   };
   const removeCard = c => {
     const list=own(S), at=list.indexOf(c);if (at<0) return false;
@@ -165,21 +176,31 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
   S.loan = (id,opts={}) => {
     if (!S.canLoan(id,opts)) return;
     let c=own(S).find(card=>card.id===id);
+    const gift=opts.hero && S.mode==='bar';
     if (c) {
+      if (gift) c.heroGift=(c.heroGift||0)+1;
       c.loan++;
       if(opts.select) S.select(S.deck.indexOf(c));
     } else {
       c=make(id);
       // Mark as temporary before the first listener can save this card.
-      c.loan=1;
+      c.loan=1;if(gift)c.heroGift=1;
       insert(c,opts.select);
     }
     let returned=false;
     return () => {
       if (returned) return;
       returned=true;
-      if (!c.loan || !own(S).includes(c)) return;
-      if (--c.loan===0) removeCard(c);
+      if (!own(S).includes(c)) return;
+      if (gift && --c.heroGift===0) {
+        delete c.heroGift;
+        if (c.earned!=null) {
+          c.level=c.earned; delete c.earned;
+          if (c.level<3) delete S.twists[id];
+          signal({returned:id,level:c.level});
+        }
+      }
+      if (c.loan && --c.loan===0) removeCard(c);
     };
   };
   S.snapshot = () => saveCards(S);
@@ -203,7 +224,7 @@ export function installStacks(S, ctx, {now, emit, say, sound, allowed, settings}
 function saveCards(S) {
   const cards=[], hand=[], isDeck=S.mode==='deck';
   const pack=c=>{
-    const v={id:c.id,level:c.level};
+    const v={id:c.id,level:earned(c)};
     if (S.twists[c.id] && v.level>=3) v.twist=S.twists[c.id];
     return v;
   };
@@ -256,8 +277,8 @@ function restoreCards(S,saved,allowed,now,signal,twist) {
       c={id,level};list.push(c);n++;
     }
     delete c.loan;
-    const best=Math.max(level,...list.filter(x=>x.id===id).map(x=>x.level));
-    for (const copy of list) if (copy.id===id) copy.level=best;
+    const best=Math.max(level,...list.filter(x=>x.id===id).map(earned));
+    for (const copy of list) if (copy.id===id) setRank(copy,best);
     if (v.twist && best>=3) S.twists[id]=v.twist;
     twist(c);mapping.set(i,c);current.delete(c);
     live(c,now(),duration(item.cd),isDeck&&item.pinned===true);

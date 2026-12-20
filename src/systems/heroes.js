@@ -223,7 +223,7 @@ export function createHeroes(ctx) {
         }
         if (!swap && active) eq.select(eq.list.indexOf(active));
         for (const id of kit.spells) {
-          const release = sp?.loan?.(id);
+          const release = sp?.loan?.(id,{hero:true});
           if (release) given.spells.push(release);
         }
       }
