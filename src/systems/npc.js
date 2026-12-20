@@ -579,8 +579,10 @@ export function townsfolk(kit, look = {}) {
   const root = new THREE.Group(); const bod = new THREE.Group(); root.add(bod);
   const refs = { bod };
   const hip = shape === 'ghost' ? 0.2 : 0.42;
-  // legs
+  // The shared shoes sit just forward of the ankle. Custom rigs keep their
+  // own pivots and can still use the same stride and gesture timing.
   if (shape !== 'ghost') {
+    refs.shoeHip = hip;
     for (const sx of [-1, 1]) {
       const leg = new THREE.Group(); leg.position.set(sx * 0.13, hip, 0);
       leg.add(mesh(capG(0.085, shape === 'stout' ? 0.14 : 0.2), legsC));
@@ -733,6 +735,7 @@ export class NPC extends Actor {
     this.wanderR = clamp(+(P.wander ?? rec.wander ?? 3) || 0, 0, 30);
     this.talkRange = 2.3 * s; this.bubbleY = ((this.object3D.userData.npcHeight || this.body.height) + 0.25);
     this.home = this.pos.clone(); this.state = 'idle'; this.stateT = 0; this.pauseT = 1 + Math.random() * 3; this.target = new THREE.Vector3().copy(this.pos);
+    this._stride = 0; this._gaitSpeed = 0;
     this.t = Math.random() * 10; this.fleeT = 0; this.fleeDir = new THREE.Vector3(); this.speed = 0;
     this.bubble = null; this.bubbleT = 0; this.emoteKind = null; this.emoteT = 0; this._barkCd = 2 + Math.random() * 4; this._wasNear = false;
     this.talking = false; this.escorting = false; this.arrived = false; this.delivered = 0; this.hopT = 0; this._spoken = false;
@@ -922,20 +925,42 @@ export class NPC extends Actor {
     if (this.marker) { this.marker.rotation.y += dt * 2.5; this.marker.position.y = this.bubbleY / (this.scale.y || 1) + 0.12 + Math.sin(this.t * 3) * 0.08; }
   }
   _animate(dt, pd) {
-    const R = this.refs, t = this.t, sp = Math.hypot(this.body.vel.x, this.body.vel.z), walk = clamp(sp / 2, 0, 1.6);
-    const ph = t * (6 + sp * 2.2), sw = Math.sin(ph) * 0.7 * Math.min(1, walk);
+    const R = this.refs, t = this.t;
+    // Integrate only THIS step. Multiplying the NPC's age by the current
+    // cadence made the legs skip whole strides on even a slight speed change.
+    // Also ease abrupt stops (talk, a blocked path or a director key) without
+    // adding inertia to the actor or its collisions.
+    const sp = Math.min(7.5, Math.hypot(this.body.vel.x, this.body.vel.z));
+    const pace = this._gaitSpeed += (sp - this._gaitSpeed) * -Math.expm1(-22 * dt);
+    if (pace > 0.005) this._stride = (this._stride + dt * (6 + pace * 2.2)) % (2 * Math.PI);
+    else this._stride = this._gaitSpeed = 0;
+    const u = Math.min(1, pace), moving = u * u * (3 - 2 * u), rest = 1 - moving;
+    const swing = Math.sin(this._stride), pass = Math.cos(this._stride);
+    const sw = swing * 0.7 * Math.min(1, pace / 2);
     if (R.legL) { R.legL.rotation.x = sw; R.legR.rotation.x = -sw; }
     let aL = -sw * 0.8, aR = sw * 0.8, zL = -0.18, zR = 0.18;
     const idle = this.rec.idle || 'bob';
     if (R.bod) {
       let y = 0, rz = 0;
-      if (walk > 0.1) y = Math.abs(Math.sin(ph)) * 0.05;
-      else if (idle === 'bob') y = Math.sin(t * 2.4) * 0.025;
+      if (idle === 'bob') y = Math.sin(t * 2.4) * 0.025;
       else if (idle === 'sway') rz = Math.sin(t * 1.6) * 0.07;
       else if (idle === 'float') { y = Math.sin(t * 2) * 0.06; rz = Math.sin(t * 1.3) * 0.05; }
       else if (idle === 'hop') { const k = (t * 0.9) % 3; y = k < 0.4 ? Math.sin((k / 0.4) * Math.PI) * 0.18 : 0; }
-      else if (idle === 'tap' && R.legR) { R.legR.rotation.x = -Math.max(0, Math.sin(t * 7)) * 0.3; }
-      if (idle === 'wave' && walk < 0.1 && pd < 6 && !this.talking) { zR = 2.4 + Math.sin(t * 9) * 0.35; aR = 0; }
+      else if (idle === 'tap' && R.legR) R.legR.rotation.x -= rest * Math.max(0, Math.sin(t * 7)) * 0.3;
+      if (idle === 'wave' && pd < 6 && !this.talking) { zR += rest * (2.4 + Math.sin(t * 9) * 0.35 - zR); aR *= moving; }
+      // Rise as the feet pass, settle into the reach. Keep the supporting
+      // sole level with the ground, lifting only the returning shoe. Use the
+      // vertical radius of the turned ellipsoid from townsfolk() above.
+      const rise = 0.022 - 0.046 * swing * swing;
+      if (R.shoeHip != null) {
+        const hip = R.shoeHip, c = Math.cos(sw), s = Math.sin(sw);
+        const plant = (hip - 0.04) * c + Math.hypot(0.06 * c, 0.14 * s) - rise;
+        const lift = 0.085 * pass * pass;
+        R.legL.position.y = rest * hip + moving * (plant + 0.04 * s + (pass < 0 ? lift : 0));
+        R.legR.position.y = rest * hip + moving * (plant - 0.04 * s + (pass > 0 ? lift : 0));
+      }
+      y = rest * y + moving * rise;
+      rz *= rest;
       if (this.emoteKind === 'heart' || this.emoteKind === 'note') { zL = -2.6 + Math.sin(t * 10) * 0.2; zR = 2.6 - Math.sin(t * 10) * 0.2; aL = aR = 0; }
       if (this.emoteKind === 'alarm' || this.fleeT > 0) { zL = -2.9; zR = 2.9; aL = aR = Math.sin(t * 20) * 0.3; }
       R.bod.position.y = y; R.bod.rotation.z = rz;

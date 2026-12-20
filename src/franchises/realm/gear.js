@@ -1,4 +1,5 @@
 import {weaponShot} from '../../systems/rangedTuning.js';
+import {drawString} from '../../systems/weaponMotion.js';
 // realm gear: projectiles + swords, polearms, axes, hammers, bows, shields, wands & staves (defineWeapon/defineProjectile).
 // Weapon meshes: built upright (grip at origin, business end toward +Y), ~1 m scale.
 import * as THREE from 'three';
@@ -59,13 +60,39 @@ function spear(kit, o = {}) {
   return g;
 }
 function bow(kit, o = {}) {
-  const F = R(kit); const g = kit.group();
-  const arc = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.035, 6, 16, Math.PI * 0.9), F.m(o.wood ?? C.woodDark)); arc.rotation.z = Math.PI / 2 + Math.PI * 0.05; arc.position.y = 0.45; arc.castShadow = true; g.add(arc);
-  const str = kit.box(0.012, 0.88, 0.012, F.m(C.cream)); str.position.set(0, 0.01, 0); g.add(str);
-  const grip = kit.cyl(0.045, 0.045, 0.16, F.m(C.leather), 8); grip.position.set(0.45, 0.37, 0); g.add(grip);
-  if (o.gem) { const gm = kit.sphere(0.05, glowMat(F, o.gem, 1)); gm.position.set(0.47, 0.42, 0.03); g.add(gm); }
-  g.position.x = -0.22;
-  return kit.group(g);
+  // The hand surrounds the riser at the origin and the arrow flies down
+  // +Z. Anchor both string segments to the actual recurved tips.
+  const F=R(kit),g=kit.group(),quick=!!o.gem;
+  const half=quick?.427:.584,rest=quick?-.173:-.241;
+  const wood=F.m(o.wood??C.woodDark),trim=F.m(C.gold);
+  const glow=quick?glowMat(F,o.gem,1):F.m(C.steel);
+  const lines=[];
+  const grip=kit.cyl(.043,.043,.174,F.m(C.leather),9);
+  grip.position.set(0,-.087,.023);g.add(grip);
+  for(const s of [-1,1]){
+    const tip=new THREE.Vector3(0,s*half,rest);
+    const curve=new THREE.CubicBezierCurve3(new THREE.Vector3(0,s*.081,.023),
+      new THREE.Vector3(0,s*half*.7,.065),new THREE.Vector3(0,s*half*.80,rest-.112),tip);
+    const limb=kit.mesh(new THREE.TubeGeometry(curve,12,.028,7,false),wood);
+    const band=kit.cyl(.048,.048,.035,trim,9);
+    band.position.set(0,s*.082-.0175,.023);
+    const cap=kit.mesh(new THREE.OctahedronGeometry(.043),quick?glow:trim);
+    cap.position.copy(tip);
+    const line=kit.mesh(new THREE.CylinderGeometry(.007,.007,1,6),F.m(C.cream));
+    lines.push(line);g.add(limb,band,cap,line);
+    if(quick){
+      const gem=kit.mesh(new THREE.OctahedronGeometry(.058),glow);
+      gem.position.copy(curve.getPoint(.53));gem.scale.y=1.5;g.add(gem);
+    }
+  }
+  const load=kit.group();
+  const length=quick?.727:.983;
+  const shaft=kit.cyl(.015,.015,length,F.m(C.wood),7);shaft.rotation.x=Math.PI/2;
+  const tip=kit.cone(.049,.125,glow,6);tip.rotation.x=Math.PI/2;tip.position.z=length;
+  const feather=kit.box(.014,.09,.128,F.m(quick?C.flame:C.leaf));feather.position.set(0,-.045,.091);
+  load.add(shaft,tip,feather);load.position.y=.105;g.add(load);
+  g.stockDraw={lines,load,half,rest,pull:quick?.308:.407};
+  drawString(g,0);return g;
 }
 function crossbow(kit) {
   const F = R(kit); const g = kit.group();

@@ -23,15 +23,47 @@ function mitten(m,side=1){
  hand.add(palm,thumb,cuff);
  return hand;
 }
+// A few rigs contain a pair of handles. These are their mirrored grasp
+// points in model coordinates (right-hand x is negative in the view).
+const pairs={
+ realm_twin_daggers:[.13,.055,0],tide_twin_cutlasses:[.14,.06,0],
+ tide_twin_poppers:[.128,.15,.071],volt_stun_tonfas:[.18,-.109,-.2],
+ frost_ice_picks:[.111,.065,0],frost_ski_poles:[.091,.08,0],
+ champ_jump_rope:[.25,.111,0]
+};
+function seatPalm(hand,model){
+ // Older models include translated stocks, open rings and curved grips.
+ // A bounding box can put the hand in empty space between them. At cache
+ // creation only, pull a distant palm just into the nearest solid face.
+ // setFromObject has already updated the model in the unposed grip.
+ const reach=.052,at=hand.position;
+ const t=new T.Triangle(),v=new T.Vector3(),best=new T.Vector3();
+ let d2=Infinity;
+ model.traverseVisible(m=>{
+  const g=m.geometry,p=g?.attributes?.position;
+  if(!m.isMesh||!p||d2<=reach*reach)return;
+  const ix=g.index,n=ix?ix.count:p.count;
+  const point=(out,j)=>out.fromBufferAttribute(p,ix?ix.getX(j):j).applyMatrix4(m.matrixWorld);
+  for(let j=0;j+2<n;j+=3){
+   point(t.a,j);point(t.b,j+1);point(t.c,j+2);
+   t.closestPointToPoint(at,v);
+   const dist=v.distanceToSquared(at);
+   if(dist<d2){d2=dist;best.copy(v);if(d2<=reach*reach)return}
+  }
+ });
+ if(Number.isFinite(d2)&&d2>reach*reach)at.lerp(best,1-reach/Math.sqrt(d2));
+}
 function holdItem(grip,model,rec,materials,bounds){
  if(!materials?.mitten||!materials.shirt)return;
- const bow=model.stockDraw;
+ const bow=model.stockDraw,pair=pairs[rec.id];
  const hand=mitten(materials,bow?-1:1);
  const wrists=grip.userData.wrists=[hand];
  const upright=bounds.max.y-bounds.min.y>.64;
  const barrel=rec.kind==='ranged'&&!upright&&!bow;
  const lift=barrel||bow?.sling?-.069:Math.max(-.035,Math.min(.065,bounds.min.y+.06));
- hand.position.set(-.027,lift,bow?.sling?.048:barrel?-.031:0);
+ if(pair)hand.position.set(-pair[0],pair[1],pair[2]);
+ else hand.position.set(-.027,lift,bow?.sling?.048:barrel?-.031:0);
+ seatPalm(hand,model);
  grip.add(hand);
  if(bow){
   // The draw hand follows the moving nock or pebble pocket.
@@ -39,10 +71,11 @@ function holdItem(grip,model,rec,materials,bounds){
   wrists.push(draw);
   draw.position.set(.046,-.058,-.032);draw.scale.setScalar(.83);
   bow.load.add(draw);
- }else if(model.galleryRig&&bounds.max.z>.65){
+ }else if(pair||model.galleryRig&&bounds.max.z>.65){
   const support=grip.userData.support=mitten(materials,-1);
   wrists.push(support);
-  support.position.set(.041,-.022,.38);support.rotation.z=-.28;
+  if(pair){support.position.fromArray(pair);seatPalm(support,model)}
+  else{support.position.set(.041,-.022,.38);support.rotation.z=-.28}
   grip.add(support);
  }
 }

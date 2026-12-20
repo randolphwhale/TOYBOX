@@ -8,6 +8,7 @@
 // (pal treat lures, stealth, team hostility) else the player; null when there is no live target.
 import * as THREE from 'three';
 import {sceneHeight} from '../play/actorFrame.js';
+import { releaseMeshes, releaseOnce } from '../play/releaseMeshes.js';
 import { surfaceContact } from '../play/surfaceMoon.js';
 import { Actor, damageMult, KNOCK, knockLift, knockStun } from '../play/Actor.js';
 import { box as boxCol } from '../collision/shapes.js';
@@ -146,7 +147,7 @@ export class EnemyBase extends Actor {
   poke(v) { this.sqV += v; } // kick the squash spring (negative = squash)
   showAlert(t = 0.7) { if (this.rig.alert) { this.alertT = t; this.rig.alert.visible = true; } }
   addFx(obj) { (this.ctx.root || this.ctx.scene)?.add(obj); this.extras.push(obj); return obj; }
-  removeFx(obj) { obj.parent?.remove(obj); const i = this.extras.indexOf(obj); if (i >= 0) this.extras.splice(i, 1); disposeTree(obj); }
+  removeFx(obj) { obj.parent?.remove(obj); const i = this.extras.indexOf(obj); if (i >= 0) this.extras.splice(i, 1); disposeTree(obj, this._releaseSeen); }
   setOpacity(a) { for (const r of this._mats) { r.m.transparent = r.tr || a < 1; r.m.opacity = r.op * a; r.m.depthWrite = a >= 1 ? true : r.m.depthWrite; } }
   // radial blast: hits other actors and the player
   // re-entrancy guard (W5): two mines / bomb enemies in each other's radius used to blow each other up recursively
@@ -371,6 +372,7 @@ export class EnemyBase extends Actor {
       const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
       this._iceShell = new THREE.Mesh(g, m || new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0.45 }));
       this._iceShell.userData.noClone = true;
+      if (!m) this._iceShell.userData.ownMat = true;
     }
     const sc = this.scale, sh = this._iceShell; sh.scale.set((r * 2.15) / (sc.x || 1), (h * 1.08) / (sc.y || 1), (r * 2.15) / (sc.z || 1)); sh.visible = true;
     if (!sh.parent) this.object3D.add(sh);
@@ -435,9 +437,12 @@ export class EnemyBase extends Actor {
     this.behavior?.dispose?.(); this.behavior = null;
     if (this._iceCol) { try { this.ctx.world.removeCollider(this._iceCol); } catch (e) {} this._iceCol = null; }
     for (const o of [...this.extras]) this.removeFx(o);
-    for (const r of this._mats) r.m.dispose?.();
-    if (this._iceShell) { this._iceShell.geometry.dispose(); this._iceShell.parent?.remove(this._iceShell); }
-    this.object3D.traverse((o) => { if (o.isMesh && !o.geometry?.userData?.shared) o.geometry?.dispose?.(); });
+    const seen = this._releaseSeen ?? new Set();
+    if (this._iceShell) { disposeTree(this._iceShell, seen); this._iceShell.parent?.remove(this._iceShell); }
+    // Initial materials are per-actor copies. An attack can also attach
+    // explicitly owned materials after the actor has been constructed.
+    for (const r of this._mats) releaseOnce(r.m, seen);
+    disposeTree(this.object3D, seen);
   }
 }
 
@@ -450,5 +455,5 @@ export function styleFor(kind) {
   }
 }
 const INSTANT = new Set(['stomp', 'pound', 'dive', 'head', 'star', 'shell', 'crush', 'explosion']);
-export function disposeTree(o) { o.traverse?.((m) => { if (m.isMesh) { if (!m.geometry?.userData?.shared) m.geometry?.dispose?.(); if (m.userData.ownMat) m.material?.dispose?.(); } }); }
+export function disposeTree(root, seen) { releaseMeshes(root, seen, true); }
 export { wrapAngle, angleApproach };
