@@ -7,7 +7,7 @@ const SDECL = { gloom_blink: 'dusk|move|blink,shadow|behindTarget', gloom_spirit
   gloom_veil_step: 'dusk|trick|shadow,blink', gloom_ghost_flash: 'dawn|zone|light' };
 const sDeclared = (id) => { const r = SDECL[id]; if (!r) return {}; const [school, type, asp, rider] = r.split('|'); return { school, type, aspects: asp.split(','), ...(rider ? { rider } : {}) }; };
 const defineSpell = (o) => defineSpell0({ ...sDeclared(o.id), ...o });
-import { MASK } from '../../core/constants.js';
+import {travelTo} from '../../play/spellSpace.js';
 import { GL, gk, emis, pumpkin, ghost, wisp } from './models.js';
 import { fearEnemy, stunEnemy } from './enemies_base.js';
 import { toggleVeil } from './veil.js';
@@ -31,11 +31,11 @@ export const blink = defineSpell({ id: 'gloom_blink', franchise: FR, label: 'Sha
   buildMesh: icon((kit, F) => { const g = kit.group(); for (let i = 0; i < 3; i++) { const s = kit.sphere(0.08 - i * 0.015, emis(F, GL.lilac, 1)); s.position.set(-0.15 + i * 0.15, 0.2, 0); g.add(s); } return g; }),
   cast(p, ctx, aim, level) {
     const f = fdir(p, aim).clone(); const dist = 4 + level * 2; _o.set(p.pos.x, p.pos.y + 0.8, p.pos.z);
-    let d = dist; try { const h = ctx.world?.raycast?.(_o, f, dist, MASK.SOLID); if (h) d = Math.max(0, h.dist - 0.6); } catch (e) {}
-    if (d < 0.5) return false;
+    const keep=p.vel?.clone();
+    const to=travelTo(ctx,p,p.pos.clone().addScaledVector(f,dist).setY(p.pos.y+.15),{min:.5});
+    if(!to)return false;
     fx(ctx, 'poof', _o.clone(), { count: 14, color: GL.plum });
-    const to = new THREE.Vector3(p.pos.x + f.x * d, p.pos.y + 0.15, p.pos.z + f.z * d);
-    const keep = p.vel ? p.vel.clone() : null; p.teleport?.(to, p.yaw); if (keep && p.vel) { p.vel.x = keep.x; p.vel.z = keep.z; }
+    if(keep){p.vel.x=keep.x;p.vel.z=keep.z}
     fx(ctx, 'magic', to.clone().setY(to.y + 0.8), { count: 16, color: GL.lilac }); sfx(ctx, 'whoosh', { pos: to, pitch: 1.6 }); return true;
   } });
 export const spiritAlly = defineSpell({ id: 'gloom_spirit_ally', franchise: FR, label: 'Spirit Ally', color: 0xc8ffd8, glyph: '❁', mana: 45, cooldown: 6, tier: 0, tags: ['summon', 'ghost', 'pet'],

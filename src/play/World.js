@@ -936,7 +936,7 @@ export class World {
     const heldSurface = p?.onHandhold;
     if(first && p && ctx.sampleMove)ctx.sampleMove(p,this.input);
     if (p) { try { if(p.gravityFrame)this.gravity.run(p,()=>p.fixedUpdate(h,playerInput));else p.fixedUpdate(h, playerInput); } catch (err) { if (!this._pErr) { this._pErr = true; console.error('[player]', err); } } }
-    for (const sys of this._systems) { if((this.pipes?.ride||this.borrow?.host)&&(sys===ctx.equipment||sys===ctx.spells))continue; if (typeof sys?.update === 'function') { try { if(p?.gravityFrame&&(sys===ctx.spells||sys===ctx.equipment))this.gravity.run(p,()=>sys.update(h,ctx),true);else sys.update(h, ctx); } catch (err) { if (!sys._errd) { sys._errd = true; console.error('[system]', err); } } } }
+    for (const sys of this._systems) { if((this.pipes?.ride||this.borrow?.host)&&(sys===ctx.equipment||sys===ctx.spells)){if(sys===ctx.spells)sys.cancelCast?.();continue;} if (typeof sys?.update === 'function') { try { if(p?.gravityFrame&&(sys===ctx.spells||sys===ctx.equipment))this.gravity.run(p,()=>sys.update(h,ctx),true);else sys.update(h, ctx); } catch (err) { if (!sys._errd) { sys._errd = true; console.error('[system]', err); } } } }
     this._tickSystems('post', h);
     if (first) { try { this.input.clearEdges(); } catch (e) {} }
     // 4. Contacts, sensors, hazards and actors. No duplicate touches on a

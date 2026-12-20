@@ -1,13 +1,13 @@
 // Battle state machine: createBattle, legalActions, step (state in, choices in, events out). Pure and deterministic.
 import { MOVES } from '../data/moves.js';
 import { SPECIES } from '../data/species.js';
-import { BAG_ITEMS, BEFRIEND_TOOLS } from '../data/items.js';
+import { BAG_ITEMS, BEFRIEND_TOOLS, ITEMS } from '../data/items.js';
 import { MAJOR } from '../data/types.js';
 import { calcStats } from './pets.js';
 import { befriendGain } from './progress.js';
 import { hashSeed, rnd, rint, roll } from './rng.js';
 import {
-  setSink, emit, active, alive, abil, itemOf, hasType, grounded, speed, damage, heal, changeStats, applyStatus, cureStatus, removeTag,
+  setSink, emit, active, alive, abil, itemOf, locksMove, hasType, grounded, speed, damage, heal, changeStats, applyStatus, cureStatus, removeTag,
   clearField, faintCheck, aliveCount, benchOptions, switchIn, freshStay, effOf, statValue, consumeItem, addTag, entryAbility,
 } from './mech.js';
 import { runMove, DESPERATE } from './fx.js';
@@ -84,22 +84,27 @@ function trapped(s, p) {
   return false;
 }
 export function moveOptions(s, p) {
-  const st = p.stay;
-  if (st.charging) return [st.charging.mi];
-  if (st.lockIn) return [st.lockIn.mi];
-  const it = itemOf(s, p);
-  const out = [];
-  p.moves.forEach((m, i) => {
-    const mv = MOVES[m.id]; if (!mv || m.pp <= 0) return;
-    if (st.seals[m.id] > 0) return;
-    if (st.choiceLock && st.choiceLock !== m.id && p.moves.some((x) => x.id === st.choiceLock && x.pp > 0)) return;
-    if (st.encore && st.encore.move !== m.id && p.moves.some((x) => x.id === st.encore.move && x.pp > 0)) return;
-    if (p.vol.rattled && !mv.damaging) return;
-    if (it === 'chunky_vest' && !mv.damaging) return;
-    if (p.status?.id === 'chilled' && mv.pri > 0) return;
-    out.push(i);
-  });
+  const it=itemOf(s,p),out=[];
+  for(let i=0;i<p.moves.length;i++)if(!moveRestriction(s,p,i,it))out.push(i);
   return out;
+}
+// This is also the explanation shown on a disabled move card. Forced
+// continuations run automatically, even on the last PP of a charge.
+export function moveRestriction(s,p,i,it=itemOf(s,p)){
+  const st=p.stay,m=p.moves[i],mv=MOVES[m?.id];
+  if(!mv)return 'Move unavailable';
+  if(st.recharge)return 'Recovering';
+  if(st.charging)return st.charging.mi===i ? null : 'Charging';
+  if(st.lockIn)return st.lockIn.mi===i ? null : 'Locked in';
+  if(m.pp<=0)return 'Out of uses';
+  if(st.seals[m.id]>0)return 'Sealed';
+  if(locksMove(it) && st.choiceLock && st.choiceLock!==m.id &&
+      p.moves.some(x=>x.id===st.choiceLock && x.pp>0))return ITEMS[it].name;
+  if(st.encore && st.encore.move!==m.id && p.moves.some(x=>x.id===st.encore.move && x.pp>0))return 'Encore';
+  if(p.vol.rattled && !mv.damaging)return 'Rattled';
+  if(it==='chunky_vest' && !mv.damaging)return ITEMS[it].name;
+  if(p.status?.id==='chilled' && mv.pri>0)return 'Chilled';
+  return null;
 }
 export function legalActions(s, side) {
   if (!s || s.phase === 'over') return [];
@@ -390,7 +395,6 @@ function endTurn(s) {
   afterReplace(s);
 }
 function afterReplace(s) { s.phase = 'choose'; s.need = []; s.queue = []; }
-import { ITEMS } from '../data/items.js';
 const itemGroup = (id) => ITEMS[id]?.group;
 
 export const needs = (s) => s.need || [];

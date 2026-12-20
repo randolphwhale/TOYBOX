@@ -1,0 +1,17 @@
+Browser HeadlessChrome/151.0.7922.34 offline, 960×720. Samples in ms, 6 warm-up and 24 measured per action. Editor loop running
+Sunwheel 5 layers 59 vertices
+Studio sample {"draws":1,"held":5,"settled":true,"contextLost":false}
+idle p50 / p95 / worst {"handler":[0,0,0],"frame":[19.4,2986,3308.8],"modelDraws":0,"backdropDraws":1,"afterWarm":0}
+pan p50 / p95 / worst {"handler":[0.1,0.2,0.2],"frame":[16.7,25.6,27.8],"modelDraws":0,"backdropDraws":0,"afterWarm":0}
+orbit p50 / p95 / worst {"handler":[0.1,1.5,2.9],"frame":[16.9,126.3,133.5],"modelDraws":1,"backdropDraws":0,"afterWarm":0}
+point p50 / p95 / worst {"handler":[0.3,0.6,0.6],"frame":[80.9,157.4,2295.7],"modelDraws":1,"backdropDraws":0,"afterWarm":0}
+First frame after closing {"resumed":true,"held":false,"open":false}
+PASS post-warm backdrop, model repaints, visibility refresh, immediate editor resume and close event cleanup
+Maximum stack 24 layers 1536 vertices
+Studio sample {"draws":0,"held":6,"settled":true,"contextLost":false}
+idle p50 / p95 / worst {"handler":[0,0,0],"frame":[19.5,119.6,130.5],"modelDraws":0,"backdropDraws":0,"afterWarm":0}
+pan p50 / p95 / worst {"handler":[0.1,0.2,0.3],"frame":[20.4,866.8,1159.6],"modelDraws":0,"backdropDraws":0,"afterWarm":0}
+orbit p50 / p95 / worst {"handler":[0,0.1,0.1],"frame":[16.7,43.8,76.6],"modelDraws":1,"backdropDraws":0,"afterWarm":0}
+point p50 / p95 / worst {"handler":[1.2,2.6,4.5],"frame":[160.2,1612,2905.8],"modelDraws":1,"backdropDraws":0,"afterWarm":0}
+First frame after closing {"resumed":true,"held":false,"open":false}
+PASS post-warm backdrop, model repaints, visibility refresh, immediate editor resume and close event cleanup

@@ -112,6 +112,11 @@ const CSS = `
 .btl-grid.comparison button.btl-mv strong{font-size:15px}.btl-grid.comparison button.btl-mv small{color:#374364;font-size:13px;line-height:1.33}
 .btl-grid.comparison button.btl-mv .row{color:#334467;font-size:12px}
 .btl-grid.lessons button.keep{grid-column:1/-1;min-height:24px;padding-block:3px;font-size:13px;color:#18356a;background:#d6e7ff}
+.btl-grid.fallback{gap:5px}
+.btl-grid.fallback .btl-b{gap:1px;padding-block:4px}
+.btl-grid.fallback button.btl-mv{font-size:14px}
+.btl-grid.fallback button.rescue{grid-column:1/-1;font-size:15px;color:#69350e;background:#ffedc9}
+.btl-grid.fallback .rescue small{color:#713713;font-size:12px}
 .btl-grid .btl-mon{width:100%}
 .btl-grid .btl-mon .col > div{gap:4px}
 .btl-grid .btl-mon .col > div small{flex-shrink:0}
@@ -181,6 +186,17 @@ export function createBattleHud() {
   if (H.ok && !cssDone) { cssDone = true; const s = document.createElement('style'); s.id = 'btl-css'; s.textContent = CSS; document.head.append(s); }
   let foe, me, field, log, menu, wipeEl, onKey = null, layoutObserver;
   H.panelFraction=0;
+  // A taller viewport can also produce taller rows. After a reflow or
+  // returning from History, keep the chosen card inside the decision
+  // area. Scrolling this list alone leaves the rest of the page still.
+  function revealChoice(){
+    const button=document.activeElement, grid=button?.parentElement;
+    if(!grid?.classList.contains('btl-grid') || !menu.contains(grid) || !grid.clientHeight)return;
+    const clip=grid.getBoundingClientRect(), card=button.getBoundingClientRect();
+    const pad=Math.min(5,(clip.height-card.height)/2);
+    if(card.top<clip.top+pad)grid.scrollTop+=card.top-clip.top-pad;
+    else if(card.bottom>clip.bottom-pad)grid.scrollTop+=card.bottom-clip.bottom+pad;
+  }
   function build() {
     if (!H.ok || H.root) return;
     H.root = el('div', 'btl off');
@@ -195,7 +211,10 @@ export function createBattleHud() {
     if (typeof ResizeObserver==='function') {
       layoutObserver=new ResizeObserver(()=>{
         const h=H.root?.clientHeight;
-        if(h)H.panelFraction=Math.min(.65,Math.max(0,1-bottom.offsetTop/h));
+        if(h){
+          H.panelFraction=Math.min(.65,Math.max(0,1-bottom.offsetTop/h));
+          revealChoice();
+        }
       });
       layoutObserver.observe(H.root);layoutObserver.observe(bottom);
     }
@@ -343,6 +362,7 @@ export function createBattleHud() {
     const showInfo = (elx) => { const k = btns.indexOf(elx); const it = items[k]; if (it?.info != null) { const inf = menu.querySelector('.btl-info'); if (inf) inf.innerHTML = it.info; } };
     const s0 = btns[Math.min(start, btns.length - 1)];
     startNav(back || null, s0 && !s0.disabled ? s0 : btns.find((b) => !b.disabled), showInfo);
+    revealChoice();
   }
   const answer = (a) => { const p = H.pending; if (!p) return; H.pending = null; stopNav(); if (H.ok && menu) { menu.style.visibility = 'hidden'; } p.res(a); };
 
@@ -381,20 +401,28 @@ export function createBattleHud() {
     page({ title: `What will ${spec.petName || 'your pet'} do?`, grid: 'g2', items, start, hints: [['confirm', 'Choose'], [spec.canBefriend ? '#1-5' : '#1-4', 'Quick pick']] });
   }
   function movesPage(spec) {
+    const fallback=spec.struggle || !spec.moves.length;
     const items = spec.moves.map((m, i) => {
       const L = typeLook(m.type), C = CAT_LOOK[m.cat] || CAT_LOOK.U;
+      const why=m.reason||(m.pp?'Blocked this turn':'Out of uses');
+      if(fallback)return {
+        cls:'btl-mv',style:'--tc:'+hex(L.c),disabled:true,
+        label:m.name,sub:why+' · PP '+m.pp+'/'+m.maxPp,title:m.desc||''
+      };
       return {
         cls: 'btl-mv', n: i + 1, style: `--tc:${hex(L.c)}`, disabled: m.disabled, title: m.desc || '',
-        html: `<span>${esc(m.name)}</span><span class="row"><b>${esc(L.label)}</b> ${C.glyph} ${esc(C.label)} \u00b7 ${m.power ? 'Pow ' + m.power : '\u2014'} \u00b7 PP ${m.pp}/${m.maxPp} ${m.disabled?(m.pp?'Blocked this turn':'Out of uses'):effWord(m.eff)}</span>`,
+        html: `<span>${esc(m.name)}</span><span class="row"><b>${esc(L.label)}</b> ${C.glyph} ${esc(C.label)} \u00b7 ${m.power ? 'Pow ' + m.power : '\u2014'} \u00b7 PP ${m.pp}/${m.maxPp} ${m.disabled?esc(why):effWord(m.eff)}</span>`,
         info: `<b>${esc(m.name)}</b>: ${esc(m.desc || '')}${m.acc ? ` <i>(${m.acc}% accurate)</i>` : ''}`,
         on: () => answer({ type: 'move', index: m.index }),
       };
     });
-    if (spec.struggle || !items.length) {
-      for (const row of items) row.n=0;
-      items.unshift({ label:'Desperate Tackle',sub:'No available moves left',info:'A last resort. This also hurts your pet.',n:1,on:()=>answer({type:'move',index:-1}) });
+    if(fallback){
+      const p=spec.party?.find(a=>a.active),risk=spec.recoil;
+      const cost=risk?'Recoil on hit · '+risk+' HP'+(p && p.hp<=risk?' · May faint':''):'Recoil on hit';
+      items.unshift({cls:'rescue',label:'Desperate Tackle',sub:cost,n:1,on:()=>answer({type:'move',index:-1})});
     }
-    page({ title: 'Moves', grid: 'g2', info: items[0]?.info || '', items, back: () => mainPage(spec, 0), hints: [['confirm', 'Use'], ['#1-4', 'Quick pick'], ['back', 'Back']] });
+    page({title:fallback?'No moves available':'Moves',grid:fallback?'g2 fallback':'g2',info:items[0]?.info||'',
+      items,back:()=>mainPage(spec,0),hints:[['confirm','Use'],[fallback?'#1':'#1-4','Quick pick'],['back','Back']]});
   }
   function monHtml(p) {
     const f = p.maxHp ? Math.max(0, p.hp / p.maxHp) : 0; const L = typeLook(p.types?.[0]);

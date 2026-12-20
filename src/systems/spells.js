@@ -9,12 +9,13 @@
 //   summons (count of live helper summons), rec(i). Starting deck: settings.startSpells | settings.startLoadout.spells.
 //   Casting is blocked while riding something that doesn't set allowLoadout. Deck lives on ctx.spells, so it survives respawns.
 import {magicSettings} from '../game/Magic.js';
+import {spellInput} from './spellInput.js';
 import {installStacks} from './spellStacks.js';
 import {printCard} from './spellSeals.js';
 import * as THREE from 'three';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { getSpell, allSpells } from './api.js';
-import { MASK } from '../core/constants.js';
+import {travelTo} from '../play/spellSpace.js';
 import { remember, returnTo } from '../play/rewind.js';
 
 export function spellPickupMesh(rec, kit, part) {
@@ -111,11 +112,6 @@ export function createSpells(ctx) {
         if (!e.done && e.t >= e.dur) { e.done = true; try { e.end?.(e, false); } catch (err) { console.error(err); } }
         if (e.done) fx.splice(i, 1);
       }
-      const inp = ctx.input, p = ctx.player; if (!inp || !p || p.dead) return;
-      const mounted = p.mounted && !p.mounted.allowLoadout;
-      if (inp.spellSel >= 0 && inp.spellSel < S.deck.length) { S.select(inp.spellSel); if (!mounted) S.cast(inp.spellSel); }
-      if (inp.spellCycle && S.deck.length) S.select((S.selected + inp.spellCycle + S.deck.length) % S.deck.length);
-      if (inp.cast?.pressed && S.deck.length && !mounted) S.cast(S.selected);
     },
   };
   installDeck(S, ctx);
@@ -318,15 +314,10 @@ const say = (ctx, t) => { try { if (ctx.game?.toast) ctx.game.toast(t); else ctx
 const foesNear = (ctx, pos, r) => ctx.world?.entitiesInRadius?.(pos, r, (x) => x.isActor && x !== ctx.player && !x.dead && !x.dying && !x.isPal && !x.friendly && !x.isProjectile) || [];
 // teleport the hero to `to` (feet), stopping before walls; returns the landing point or null
 export function spellTeleport(ctx, p, to, o = {}) {
-  if (!p || !to) return null;
-  const from = V3(p.pos.x, p.pos.y + 1, p.pos.z), d = V3(to.x - p.pos.x, to.y + 1 - from.y, to.z - p.pos.z); let dist = d.length(); if (dist < 0.3) return null; d.normalize();
-  if (!o.through) { let hit = null; try { hit = ctx.world?.raycast?.(from, d, dist + 0.5, MASK.SOLID); } catch (e) {} if (hit && !hit.collider?.flags?.oneWay) dist = Math.max(0, hit.dist - 0.6); }
-  if (dist < 0.6) return null;
-  const t = from.clone().addScaledVector(d, dist); t.y -= 1;
-  const g = ctx.world?.groundAt?.(t.x, t.z, t.y + 1.2, 1.4); if (g) t.y = Math.max(t.y, g.y + 0.02);
-  pfx(ctx, 'magic', p.pos.clone().setY(p.pos.y + 1), { count: 14, color: o.color ?? 0x9a6ad8 });
-  if (typeof p.teleport === 'function') p.teleport(t, o.yaw ?? p.yaw); else p.pos.copy(t);
-  pfx(ctx, 'magic', t.clone().setY(t.y + 1), { count: 14, color: o.color ?? 0x9a6ad8 }); psfx(ctx, 'whoosh', { pos: t, pitch: 1.4 });
+  const glow=()=>pfx(ctx,'magic',p.pos.clone().setY(p.pos.y+(p.scale||1)),{count:14,color:o.color??0x9a6ad8});
+  const t=travelTo(ctx,p,to,{...o,leaving:glow});
+  if(!t)return null;
+  glow();psfx(ctx,'whoosh',{pos:t,pitch:1.4});
   return t;
 }
 export function tempShape(ctx, pos, props) { try { return ctx.spawn?.('cb_temp_shape', { pos: pos.clone ? pos.clone() : V3(pos.x, pos.y, pos.z), props }); } catch (e) { console.error(e); return null; } }
@@ -447,9 +438,14 @@ function installDeck(S,ctx) {
   S.setTwist = (id, v) => { if (v !== 'A' && v !== 'B' && v !== null) return false; S.twists[id] = v; emit('spell', { deck: S.deck, selected: S.selected, twist: id, value: v }); return true; };
   S.twistOf = (id) => S.twists[id] || null;
   // ---- cost (resonance, attune, free casts, keep)
+  S.returnTime = (i=S.selected) => {
+    const id=S.deck[i]?.id;
+    const to=id==='cb_shade_door'?S._cbDoor:id==='cb_rewind_mark'?S._cbMark:null;
+    return Math.max(0,(to?.t||0)-now());
+  };
   S.costOf = (i = S.selected, o = {}) => {
     const d = S.deck[i]; const rec = d && getSpell(d.id); if (!rec) return 0;
-    if (S.freeNext > 0 || S.attune) return 0;
+    if (S.freeNext > 0 || S.attune || S.returnTime(i)>0) return 0;
     const m = spellMeta(rec); let c = S.rawCost(d.id);
     if (m?.school === 'tempest' && S.resonance('tempest') && (S.castCount + 1) % 5 === 0) return 0;
     const p = ctx.player; if (m?.school === 'tide' && S.resonance('tide') && (p?._es?.wet > 0 || p?.state === 'swim')) c *= 0.5;
@@ -469,9 +465,10 @@ function installDeck(S,ctx) {
     const why = S.why(i);
     if (why) { if (S.deck[i] && why !== 'dead') { S.lastFail = { i, t: now(), why }; try { ctx.audio?.play('empty'); } catch (e) {} emit('spell', { deck: S.deck, selected: S.selected, fail: why, index: i }); if (why === 'mana') emit('manaEmpty', { mana: S.mana }); } return false; }
     const d = S.deck[i], rec = getSpell(d.id), p = ctx.player, m = spellMeta(rec);
-    const over = S.overcastOn && !!o.overcast && S.mana >= S.costOf(i, { overcast: true });
+    const returning=S.returnTime(i)>0;
+    const over = !returning && S.overcastOn && !!o.overcast && S.mana >= S.costOf(i, { overcast: true });
     const cost = S.costOf(i, { overcast: over });
-    const usedAttune = S.attune, usedFree = S.freeNext > 0 && !usedAttune;
+    const usedAttune = !returning && S.attune, usedFree = !returning && S.freeNext > 0 && !usedAttune;
     const aim = ctx.combat?.aimRay?.() ?? null;
     const rider = m?.rider ? RIDERS[m.rider] : null;
     const lvl = Math.min(3 + (over ? 1 : 0), d.level + (over ? 1 : 0));
@@ -496,7 +493,12 @@ function installDeck(S,ctx) {
       emit('spell', { deck: S.deck, selected: i, cast: d.id, overcast: over, mode: S.mode });
       emit('spellCast', { id: d.id, school: m?.school, type: m?.type, overcast: over, pos: p.pos.clone(), level: lvl });
       emit('mana', { mana: S.mana, maxMana: S.maxMana });
-      if (S.mode === 'deck') S._discardSlot(i);
+      // The same card must remain available for the promised free return.
+      // Unkept copies rejoin the draw cycle on use or expiry.
+      if (S.mode==='deck' && S.deck[i]===d) {
+        if (!returning && S.returnTime(i)>0) d.returning=true;
+        else {delete d.returning; S._discardSlot(i)}
+      }
     } else {
       d.cd = Math.max(d.cd, 0.25); S.lastFail = { i, t: now(), why: 'fizzle' };
       try { ctx.audio?.play('empty'); ctx.particles?.burst('magic', p.pos.clone().setY(p.pos.y + 1.2), { count: 4, color: 0x9aa0b8 }); } catch (e) {}
@@ -534,39 +536,34 @@ function installDeck(S,ctx) {
     say:text=>say(ctx,text),sound:()=>psfx(ctx,'dice',{})});
   S.reset = () => {
     base.reset(); S._link=null; S._hist.length=0;
-    castHeld=0; castArmed=false; lastPr=false; histT=moteT=0; S.charge=0;
+    S.cancelCast(); histT=moteT=0;
     S.castCount=0; S.twists={}; S.opening=S.lastFail=S.lastCast=null; S.stowed=[];
     S.library.length=S.drawPile.length=S.discard.length=0;
     S.shuffleT=S.freeNext=0; S.attune=S.imbued=null;
   };
   // ---- update: overcast charge, draws, shuffles, resonance perks, rewind history
-  let castHeld = 0, castArmed = false, histT = 0, moteT = 0, lastPr = false;
+  let histT=0,moteT=0;
+  const controls=spellInput(S,ctx,(p,t)=>pfx(ctx,'sparkle',
+    p.pos.clone().setY(p.pos.y+.2+t*1.6),{count:1,color:S.rec()?.color??0xffffcc}));
   S.update = (dt) => {
     if (ctx.spells !== S) return;
-    const inp = ctx.input, p = ctx.player;
+    const p = ctx.player;
     // Clockwork resonance: cooldowns tick 25% faster in the air
     if (p && !p.grounded && S.resonance('clockwork')) for (const d of S.deck) if (d.cd > 0 && !d.drawing) d.cd = Math.max(0, d.cd - dt * 0.25);
     if (S.mode === 'deck') {
       if (S.shuffleT > 0) S.shuffleT = Math.max(0, S.shuffleT - dt);
       for (let i = 0; i < S.deck.length; i++) { const d = S.deck[i]; if (d.drawing) { d.cd -= dt; if (d.cd <= 1e-8 && S.shuffleT <= 1e-8) S._draw(i); } }
     }
-    // overcast: the press arms, release casts; 1.0 s held = Overcast. Number keys cast straight away (base path).
-    let castPressed = false;
     if(p?.dead){S._hist.length=0;S._link=null;}
     if(S.imbued && now()>=S.imbued.until) S.imbued=null;
-    if (inp?.cast && S.overcastOn && S.deck.length && p && !p.dead && !(p.mounted&&!p.mounted.allowLoadout)) {
-      const pr = !!inp.cast.pressed; if (pr && !lastPr) { castArmed = true; castHeld = 0; } lastPr = pr;
-      if (castArmed) {
-        if (inp.cast.held || inp.cast.down) { castHeld += dt; if (castHeld >= 1.0-1e-8) { castArmed = false; S.cast(S.selected, { overcast: true }); } else if (castHeld > 0.3 && Math.floor(castHeld*15)!==Math.floor((castHeld-dt)*15)) pfx(ctx, 'sparkle', p.pos.clone().setY(p.pos.y + 0.2 + castHeld * 1.6), { count: 1, color: SCHOOLS[spellMeta(S.deck[S.selected]?.id)?.school]?.color ?? 0xffffff }); }
-        else { castArmed = false; castPressed = true; }
-      }
-    } else {castArmed=false;castHeld=0;lastPr=false;}
-    S.charge=castArmed?castHeld:0;
-    const cp = inp?.cast; let saved = null;
-    if (cp && S.overcastOn) { saved = cp.pressed; cp.pressed = false; }
     base.update(dt);
-    if (cp && S.overcastOn) cp.pressed = saved;
-    if (castPressed && !(p?.mounted && !p.mounted.allowLoadout)) S.cast(S.selected);
+    for (const [i,d] of S.deck.entries()) {
+      if (d.returning && !S.returnTime(i)) {
+        delete d.returning;
+        if (S.mode==='deck'&&!d.pinned) S._discardSlot(i);
+      }
+    }
+    controls(dt);
     // rewind history (3 s)
     if (p?.pos && !p.dead && (histT -= dt) <= 1e-8) { histT += 0.1; if (p.grounded !== false) { S._hist.push(remember(p)); if (S._hist.length > 30) S._hist.shift(); } }
     // Ember resonance: burning foes near you drop mana motes

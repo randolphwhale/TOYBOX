@@ -85,3 +85,75 @@ console.log('PASS no bonus for an unused Lucky Coin, one for a switched-in holde
   party[2].lvl=50;assert.deepEqual(xp(false),[30]);
   console.log('PASS Share Bell keeps the participant split, respects cap and reverts to the configured bench fraction during no items');
 }
+
+{
+  const parent={petGrowth:{species:{tumblet:{heldItem:'training_weights'},heximp:{heldItem:'lucky_coin'}}}};
+  const field={species:{heximp:{heldItem:false},cometpup:{heldItem:'share_bell'}}};
+  const stable=structuredClone({parent,field});
+  const {b,trainer,ctx,saves}=fixture(field,parent);
+  assert.equal(b.training.heldItem('heximp'),null);
+  assert.equal(b.makePet('heximp',12).item,null);
+  assert.equal(b.makePet('tumblet',12,{item:null}).item,null);
+  assert.equal(b.makePet('tumblet',12,{item:'hot_coal'}).item,'hot_coal');
+  assert.equal(b.makePet('tumblet',12).item,'training_weights');
+  assert.equal(trainer.buildParty()[0].item,'share_bell');
+  const lead=await b.pickStarter(['tumblet'],20);
+  assert.equal(lead.item,'training_weights');
+  assert.equal(saves.at(-1).party[0].item,'training_weights');
+  b.store.tools.golden=1;
+  b.autoPick=(st,list)=>list.find(a=>a.type==='befriend'&&a.tool==='golden');
+  assert.equal((await b.start({wild:{species:'cometpup',level:3}})).outcome,'befriend');
+  assert.equal(b.store.party[1].item,'share_bell');
+  assert.deepEqual({parent,field},stable);
+  b.dispose();
+  parent.petGrowth.species.tumblet.heldItem='leftover_crumbs';
+  const reopened=createBattleWorld(ctx);
+  assert.equal(reopened.store.party[0].item,'training_weights');
+  assert.equal(reopened.store.party[1].item,'share_bell');
+  assert.equal(reopened.makePet('tumblet',20).item,'leftover_crumbs');
+  reopened.dispose();
+  const fresh=fixture();
+  assert.equal(fresh.b.makePet('tumblet',20).item,null);fresh.b.dispose();
+  console.log('PASS project and area equipment, script overrides, starter, trainer and capture, reopen after a setting change, no leakage');
+}
+{
+  const defaults={species:{tumblet:{heldItem:'lucky_coin'}}};
+  for(const bad of [false,null,0,'','none',{},[],['badge_sand'],'constructor','__proto__']){
+    const local={species:{tumblet:{heldItem:bad}}};
+    assert.equal(E.petItem(defaults,local,'tumblet'),bad===false?null:'lucky_coin');
+  }
+  for(const item of Object.keys(E.ITEMS)){
+    const settings={species:{deckcrab:{heldItem:item}}};
+    const {b}=fixture(settings);
+    const rec=b.makePet('deckcrab',5);
+    assert.equal(rec.item,item);
+    for(const noItems of [false,true]){
+      const state=E.createBattle({seed:'safe',sides:[{party:[rec]},{party:[b.makePet('cometpup',5)]}],rules:{noItems}});
+      const fighter=E.activePet(state,0);
+      assert.equal(fighter.itemStart,item);
+      if(noItems)assert.equal(fighter.item,null);
+      assert.ok(E.legalActions(state,0).length>0);
+      assert.equal(rec.item,item);
+    }
+    b.dispose();
+  }
+  console.log('PASS',Object.keys(E.ITEMS).length,'assigned items enter the arena with or without items allowed, malformed overrides inherit');
+}
+{
+  const {b,saves}=fixture({species:{cometpup:{heldItem:'share_bell'}}});
+  const empty=b.givePet('tumblet',30,{moves:['light_fingers']});
+  b.store.tools.golden=1;
+  let borrowed=null,first=true;
+  b.autoPick=(state,legal)=>{
+    if(first){first=false;return move(state,legal)}
+    borrowed=E.activePet(state,0).item;
+    return legal.find(a=>a.type==='befriend'&&a.tool==='golden');
+  };
+  const outcome=await b.start({wild:{species:'cometpup',level:34}});
+  assert.equal(outcome.outcome,'befriend');
+  assert.equal(borrowed,'share_bell');
+  assert.equal(empty.item,null);
+  assert.deepEqual(saves.at(-1).party.map(r=>r.item),[null,'share_bell']);
+  b.dispose();
+  console.log('PASS Light Fingers borrows an item in battle, then befriending returns exactly one to the original holder');
+}

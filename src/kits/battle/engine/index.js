@@ -72,7 +72,8 @@
 export * from '../data/index.js';
 export { makePet, calcStats, maxHp, addPractice, practiceFromTreat, upbringingBonus, learnset, movesAt, canLearn, suggestMoves, healRec, randomTeam } from './pets.js';
 export { LEVEL_CAP, leaning, branchTotals, xpNeed, xpYield, gainXp, evolutionPaths, evolveTarget, evolve, exchangeMove, befriendGain } from './progress.js';
-export { GROWTH, STYLES, growthFor, petCall, validCall } from './growth.js';
-export { createBattle, legalActions, step, needs, isOver, activePet, exportParty, predictOrder, effectivenessHint, befriendPreview } from './core.js';
+export { GROWTH, STYLES, growthFor, petCall, petItem, validCall } from './growth.js';
+export { desperateRecoil } from './fx.js';
+export { createBattle, legalActions, moveRestriction, step, needs, isOver, activePet, exportParty, predictOrder, effectivenessHint, befriendPreview } from './core.js';
 export { AI_TIERS, chooseAction, runBattle } from './ai.js';
 export { describeMove, describeAbility, describeItem, formatEvent } from './text.js';

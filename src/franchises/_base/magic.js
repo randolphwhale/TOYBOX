@@ -11,6 +11,7 @@ import { defineSpell, defineProjectile, defineProp } from '../../systems/api.js'
 import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { Entity } from '../../play/Entity.js';
 import { materialMark, updateMark } from '../../play/materialMark.js';
+import {travelTo} from '../../play/spellSpace.js';
 import { FRANCHISES, MASK } from '../../core/constants.js';
 import { box, sensorCyl } from '../../collision/shapes.js';
 import { makeGoalPart, makePinPart } from '../../systems/sports.js';
@@ -431,19 +432,19 @@ const spells = [
       if (p.mounted) return false;
       const d = (p.aiming || ctx.aim?.active) && aim?.dir ? aim.dir.clone() : V(Math.sin(p.yaw), 0, Math.cos(p.yaw));
       d.y = Math.max(-0.3, Math.min(0.5, d.y)); d.normalize();
-      const dist = 7 + lv * 2, from = chest(p, V()); let reach = dist;
-      for (const yo of [-0.6, 0, 0.6]) { let hit = null; try { hit = ctx.world.raycast(_a.set(from.x, from.y + yo, from.z), d, dist + 0.6, MASK.SOLID); } catch (e) {} if (hit && !hit.collider?.flags?.oneWay) reach = Math.min(reach, Math.max(0, hit.dist - 0.6)); }
-      if (reach < 0.8) { say(ctx, 'Blocked!'); return false; }
-      const to = from.clone().addScaledVector(d, reach); to.y -= 1.0 * (p.scale || 1);
-      const g = ctx.world?.groundAt?.(to.x, to.z, to.y + 1.2, 1.4); if (g) to.y = Math.max(to.y, g.y + 0.02);
       const old = p.pos.clone();
-      burst(ctx, 'magic', chest(p), { count: 18, color: 0xc58cff }); burst(ctx, 'ring', chest(p), { color: 0xc58cff, size: 1.4 });
       const vx = p.vel?.x || 0, vz = p.vel?.z || 0;
-      if (typeof p.teleport === 'function') p.teleport(to, p.yaw); else p.pos.copy(to);
+      const to=travelTo(ctx,p,old.clone().addScaledVector(d,7+lv*2),{min:.8,leaving(){
+        burst(ctx,'magic',chest(p),{count:18,color:0xc58cff});
+        burst(ctx,'ring',chest(p),{color:0xc58cff,size:1.4});
+      }});
+      if(!to){say(ctx,'Blocked!');return false}
       if (p.vel) { p.vel.x = vx * 0.6; p.vel.z = vz * 0.6; }
       const trail = new THREE.Group(); const m = ctx.kit.glow(0xd9b8ff, { opacity: 0.45 }); const geo = sharedGeo('blinkGhost', () => { const g2 = new THREE.CapsuleGeometry(0.35, 0.8, 4, 8); g2.translate(0, 0.75, 0); return g2; });
       for (let i = 0; i < 4; i++) { const gh = new THREE.Mesh(geo, m); gh.position.copy(old).lerp(to, i / 4); gh.castShadow = false; trail.add(gh); }
-      tempVis(ctx, trail, 0.35, (o, k) => { o.children.forEach((c, i) => c.scale.setScalar(Math.max(0.01, 1 - k - i * 0.1))); });
+      const scale=p.scale||1;
+      for(const c of trail.children)c.scale.setScalar(scale);
+      tempVis(ctx, trail, 0.35, (o, k) => { o.children.forEach((c, i) => c.scale.setScalar(scale*Math.max(0.01, 1 - k - i * 0.1))); });
       burst(ctx, 'magic', chest(p), { count: 18, color: 0xc58cff }); sound(ctx, 'whoosh', { pos: p.pos, pitch: 1.5 });
       return true;
     } }),

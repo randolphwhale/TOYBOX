@@ -252,7 +252,7 @@ function detailHtml(B, rec) {
     <div class="chips">${I.types.map(typeChip).join('')}${statusChip(rec.status)}</div>
     ${B.activePalFor?.(rec)?'<div><b>Active Pal</b> · This pet already travels with you. Hide follower keeps your Pal active. Visit the Pal Den to let it rest.</div>':''}
     <div>${need?(rec.xp>=need?'Stored XP · next award checks level':'XP '+Math.floor(rec.xp||0)+' / '+need+' to next level'):'At the level cap here'}${ab ? ` \u00b7 Ability <b>${esc(ab.name)}</b>: ${esc(ab.desc || '')}` : ''}</div>
-    ${held?'<div>Holding <b>'+esc(held.name)+'</b> · '+esc(held.desc)+'</div>':''}
+    ${held?'<div>Holding <b>'+esc(held.name)+'</b>'+(data?.rules?.noItems?' · Inactive here':'')+' · '+esc(held.desc)+'</div>':''}
     ${rec.training?'<div>Training · '+esc(E.STYLES[rec.training]?.name||'All-round')+'</div>':''}
     ${growth?'<div>Evolution · '+growth+'</div>':''}
     ${path?'<div>'+esc(path)+'</div>':''}
@@ -532,7 +532,8 @@ export function openStarterPicker(B, sps, level = 5, o = {}) {
     const STATS = ['hp', 'mgt', 'grd', 'flr', 'wil', 'zip'];
     const starters=sps.map(sp=>{
       const lvl=B.training?.level(sp.id,level)??level;
-      return {lvl,stats:E.calcStats({species:sp.id,lvl})};
+      const held=E.getItem(B.training?.heldItem?.(sp.id));
+      return {lvl,held,stats:E.calcStats({species:sp.id,lvl})};
     });
     const maxima=Object.fromEntries(STATS.map(k=>[k,Math.max(1,...starters.map(s=>s.stats[k]))]));
     const pick = (i) => {
@@ -551,6 +552,14 @@ export function openStarterPicker(B, sps, level = 5, o = {}) {
       const mv = moves.map((m) => `<span class="mv" style="border-color:${hex(typeLook(m.type).c)}">${esc(typeLook(m.type).glyph)} ${esc(m.name)}</span>`).join('');
       const b = btn('', `<span class="orb" style="background:linear-gradient(160deg, ${hex(L.c)}, ${hex(L.dark)})">${silhouette(B,sp,false,esc(L.glyph))}</span><span>${esc(sp.name)}</span><span class="chips">${ty.map(typeChip).join(' ')}</span><p><b>${esc(sp.archetype)}.</b> ${esc(sp.entry || L.label + ' type')}</p><div class="stats">${bars}</div><div class="mvs">${mv}</div><p class="cta"></p>`, () => pick(i));
       b.querySelector('.orb+span').append(' · Lv '+actual);
+      const item=starters[i].held;
+      if(item){
+        // Keep the description in its card so selecting another starter
+        // cannot move the other targets under a player's pointer.
+        const gift=document.createElement('p');
+        gift.textContent='Holds '+item.name+' · '+(B.training.profile().noItems?'Inactive here. ':'')+item.desc;
+        b.querySelector('.mvs').after(gift);
+      }
       wrap.append(b); cards.push({ b, cta: b.querySelector('.cta') });
     });
     ui.body.append(wrap);
