@@ -8,6 +8,8 @@
 //   effect({dur, step(dt,k,e), end(e,cancelled), tag}) timed spell effects (real time; cleared on restart), hasEffect(tag),
 //   summons (count of live helper summons), rec(i). Starting deck: settings.startSpells | settings.startLoadout.spells.
 //   Casting is blocked while riding something that doesn't set allowLoadout. Deck lives on ctx.spells, so it survives respawns.
+import {magicSettings} from '../game/Magic.js';
+import {installStacks} from './spellStacks.js';
 import {printCard} from './spellSeals.js';
 import * as THREE from 'three';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
@@ -39,12 +41,11 @@ export class SpellPickup extends Collectible {
     const S=ctx.spells;
     if(!S)return;
     const deck=S.mode==='deck'?S.library:S.deck;
-    const school=spellMeta(this.rec).school;
-    if((S.schools&&!S.schools.includes(school)) ||
+    if(!S.allowed(this.rec.id) ||
        (deck.length>=(S.mode==='deck'?S.deckSize:5)&&!deck.some(d=>d.id===this.rec.id))){
       if((this.noticeUntil??-1)<=ctx.time){
         this.noticeUntil=ctx.time+3;
-        say(ctx,S.schools&&!S.schools.includes(school)?'School unavailable here':'Spell slots full');
+        say(ctx,!S.allowed(this.rec.id)?'Card unavailable here':'Spell slots full');
       }
       if(this.pop?.auto)this.pop.auto=false;
       return;
@@ -72,7 +73,7 @@ export class SpellPickup extends Collectible {
       const other=deck.find(d=>spellMeta(d.id)?.school===opposite);
       const seconds=ctx.level?.ext?.balance?.window??3;
       if(other&&seconds>0)msg=`${getSpell(other.id)?.label} → ${this.rec.label} · ${label} (${seconds}s)`;
-    }else if(ok&&had&&ctx.spells.mode==='deck'&&had.level===prev)msg=`Added ${this.rec.label}`;
+    }else if(ok&&had&&prev<3&&ctx.spells.mode==='deck'&&had.level===prev)msg=`Added ${this.rec.label}`;
     say(ctx,msg);
   }
 }
@@ -87,39 +88,9 @@ export function createSpells(ctx) {
     deck: [], selected: 0, mana: 100, maxMana: 100, regen: 6, lastCast: null, lastFail: null, summons: 0,
     get current() { return S.deck[S.selected] || null; },
     rec: (i = S.selected) => (S.deck[i] ? getSpell(S.deck[i].id) : null),
-    add(id) {
-      const rec = getSpell(id); if (!rec) { console.warn('[spells] unknown spell', id); return false; }
-      const have = S.deck.find((d) => d.id === id);
-      if (have) {
-        if (have.level >= 3) { S.addMana(rec.mana); emit('spell', { deck: S.deck, selected: S.selected, maxed: id }); return true; }
-        have.level++; have.flash = ctx.time; emit('spell', { deck: S.deck, selected: S.selected, levelUp: id, level: have.level }); return true;
-      }
-      if (S.deck.length >= 5) return false;
-      S.deck.push({ id, level: 1, cd: 0, flash: ctx.time }); S.selected = S.deck.length - 1;
-      emit('spell', { deck: S.deck, selected: S.selected, added: id }); return true;
-    },
-    remove(i) { if (i >= 0 && i < S.deck.length) { S.deck.splice(i, 1); S.selected = Math.min(S.selected, Math.max(0, S.deck.length - 1)); emit('spell', { deck: S.deck, selected: S.selected }); } },
     select(i) { if (i >= 0 && i < S.deck.length && i !== S.selected) { S.selected = i; emit('spell', { deck: S.deck, selected: i }); } },
     addMana(n) { S.mana = Math.max(0, Math.min(S.maxMana, S.mana + (+n || 0))); emit('mana', { mana: S.mana, maxMana: S.maxMana }); return S.mana; },
-    why(i = S.selected) { const d = S.deck[i]; const rec = d && getSpell(d.id); const p = ctx.player; if (!rec) return 'empty'; if (!p || p.dead) return 'dead'; if (d.cd > 0) return 'cooldown'; if (S.mana < rec.mana) return 'mana'; return null; },
     canCast(i = S.selected) { return S.why(i) === null; },
-    cast(i = S.selected) {
-      const why = S.why(i);
-      if (why) { if (S.deck[i] && why !== 'dead') { S.lastFail = { i, t: ctx.time, why }; try { ctx.audio?.play('empty'); } catch (e) {} emit('spell', { deck: S.deck, selected: S.selected, fail: why, index: i }); } return false; }
-      const d = S.deck[i], rec = getSpell(d.id), p = ctx.player;
-      let ok = false; try { ok = !!rec.cast(p, ctx, ctx.combat?.aimRay?.() ?? null, d.level); } catch (e) { console.error('[spell ' + d.id + ']', e); }
-      if (ok) {
-        S.mana -= rec.mana; d.cd = rec.cooldown; S.lastCast = { i, id: d.id, t: ctx.time };
-        try { ctx.audio?.play('cast', { pos: p.pos }); ctx.particles?.burst('magic', _p.set(p.pos.x, p.pos.y + 1, p.pos.z).clone(), { count: 10, color: rec.color }); p.model?.castAnim?.(); } catch (e) {}
-        emit('spell', { deck: S.deck, selected: i, cast: d.id }); emit('mana', { mana: S.mana, maxMana: S.maxMana });
-      } else {
-        // the spell declined (no target in range, full health, nothing to affect...): fizzle feedback, short retry delay
-        d.cd = Math.max(d.cd, 0.25); S.lastFail = { i, t: ctx.time, why: 'fizzle' };
-        try { ctx.audio?.play('empty'); ctx.particles?.burst('magic', _p.set(p.pos.x, p.pos.y + 1.2, p.pos.z).clone(), { count: 4, color: 0x9aa0b8 }); } catch (e) {}
-        emit('spell', { deck: S.deck, selected: S.selected, fail: 'fizzle', index: i });
-      }
-      return ok;
-    },
     // timed effect helper for spells: dur seconds of real (unscaled) time; step(dt, k 0..1, e) each substep; end() once.
     // returns the effect record (set e.t = e.dur to end early). tag: one active effect per tag (new one replaces the old).
     effect(o = {}) {
@@ -147,13 +118,7 @@ export function createSpells(ctx) {
       if (inp.cast?.pressed && S.deck.length && !mounted) S.cast(S.selected);
     },
   };
-  // optional starting deck from level settings (S4 level settings): settings.startSpells or settings.startLoadout.spells
-  try {
-    const st = ctx.settings || {}; const start = Array.isArray(st.startSpells) ? st.startSpells : Array.isArray(st.startLoadout?.spells) ? st.startLoadout.spells : [];
-    for (const id of start) if (typeof id === 'string') S.add(id.replace(/^spell_/, ''));
-    S.selected = 0;
-  } catch (e) {}
-  try { installDeck(S, ctx, fx); } catch (e) { console.error('[spells] W3 deck', e); }
+  installDeck(S, ctx);
   live = { ctx, S };
   return S;
 }
@@ -445,10 +410,10 @@ function joinSpells(S,ctx,school,cost){
   for(let i=0;i<2;i++)pfx(ctx,'ring',at.clone().setY(at.y+.2+i*.35),{color:i?color:SCHOOLS[opposite].color,size:i?2:3});
   say(ctx,label);ctx.events?.emit('spellPair',{from:opposite,to:school,label,pos:at});
 }
-const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-function installDeck(S, ctx, fxList) {
-  const st = ctx.settings || {};
+function installDeck(S,ctx) {
+  const st=magicSettings(ctx.settings);
+  if(!st.startSpells && Array.isArray(ctx.settings?.startLoadout?.spells)) st.startLoadout=ctx.settings.startLoadout;
   const emit = (n, p) => { try { ctx.events?.emit(n, p); } catch (e) {} };
   const now = () => ctx.time || 0;
   S.mode = st.spellMode === 'deck' ? 'deck' : 'bar';
@@ -461,8 +426,15 @@ function installDeck(S, ctx, fxList) {
   S.library = []; S.drawPile = []; S.discard = []; S.opening = null; S.shuffleT = 0; S.twists = {}; S.castCount = 0;
   S.attune = null; S.freeNext = 0; S.imbued = null; S._hist = [];
   S.meta = spellMeta; S.SCHOOLS = SCHOOLS; S.CARD_TYPES = CARD_TYPES;
-  const base = { add: S.add, cast: S.cast, why: S.why, update: S.update, reset: S.reset };
-  const allowed = (id) => { if (!S.schools) return true; const m = spellMeta(id); return !m || S.schools.includes(m.school); };
+  const base={update:S.update, reset:S.reset};
+  S.rules=st.spellRules||{};
+  S.allowed=id=>!!getSpell(id) && !st.spellsOff && !S.rules[id]?.blocked
+    && (!S.schools || S.schools.includes(spellMeta(id)?.school));
+  S.rawCost=id=>S.rules[id]?.mana??getSpell(id)?.mana??0;
+  S.cooldownOf=(i=S.selected)=>{
+    const id=S.deck[i]?.id;
+    return (S.rules[id]?.cooldown??getSpell(id)?.cooldown??0)*(ctx.level?.ext?.balance?.cool??1);
+  };
   // ---- resonance
   S.resonance = (school) => {
     const src = S.mode === 'deck' ? S.library : S.deck; let n = 0;
@@ -478,7 +450,7 @@ function installDeck(S, ctx, fxList) {
   S.costOf = (i = S.selected, o = {}) => {
     const d = S.deck[i]; const rec = d && getSpell(d.id); if (!rec) return 0;
     if (S.freeNext > 0 || S.attune) return 0;
-    const m = spellMeta(rec); let c = rec.mana;
+    const m = spellMeta(rec); let c = S.rawCost(d.id);
     if (m?.school === 'tempest' && S.resonance('tempest') && (S.castCount + 1) % 5 === 0) return 0;
     const p = ctx.player; if (m?.school === 'tide' && S.resonance('tide') && (p?._es?.wet > 0 || p?.state === 'swim')) c *= 0.5;
     if (d.pinned) c *= 1.5;
@@ -497,7 +469,7 @@ function installDeck(S, ctx, fxList) {
     const why = S.why(i);
     if (why) { if (S.deck[i] && why !== 'dead') { S.lastFail = { i, t: now(), why }; try { ctx.audio?.play('empty'); } catch (e) {} emit('spell', { deck: S.deck, selected: S.selected, fail: why, index: i }); if (why === 'mana') emit('manaEmpty', { mana: S.mana }); } return false; }
     const d = S.deck[i], rec = getSpell(d.id), p = ctx.player, m = spellMeta(rec);
-    const over = !!o.overcast && S.mana >= S.costOf(i, { overcast: true });
+    const over = S.overcastOn && !!o.overcast && S.mana >= S.costOf(i, { overcast: true });
     const cost = S.costOf(i, { overcast: over });
     const usedAttune = S.attune, usedFree = S.freeNext > 0 && !usedAttune;
     const aim = ctx.combat?.aimRay?.() ?? null;
@@ -514,7 +486,7 @@ function installDeck(S, ctx, fxList) {
       if (rider?.tag) for (const pr of recentShots(ctx, p, t0)) Object.assign(pr, rider.tag);
       if (S.twists[d.id] === 'B' && !rec.twists) { try { AFTER[m?.school]?.(ctx, aimPoint(ctx, p, aim, 14)); } catch (e) {} } // generic twist B: Echo (school aftershock)
       if (over) { try { AFTER[m?.school]?.(ctx, aimPoint(ctx, p, aim, 14)); } catch (e) {} pfx(ctx, 'ring', p.pos.clone().setY(p.pos.y + 1), { color: SCHOOLS[m?.school]?.color ?? 0xffffff, size: 2.4 }); psfx(ctx, 'magic', { pos: p.pos, pitch: 0.7 }); }
-      S.mana -= cost; d.cd = rec.cooldown*(ctx.level?.ext?.balance?.cool??1); S.lastCast = { i, id: d.id, t: now(), overcast: over }; S.castCount++;
+      S.mana -= cost; d.cd = S.cooldownOf(i); S.lastCast = { i, id: d.id, t: now(), overcast: over }; S.castCount++;
       joinSpells(S,ctx,m.school,cost);
       if (usedAttune) { usedAttune.n = (usedAttune.n || 1) - 1; if (usedAttune.n <= 0) S.attune = null; } else if (usedFree) S.freeNext--;
       if (m?.type === 'move' && m.school === 'dusk' && S.resonance('dusk')) p._cbCritNext = now() + 3;
@@ -558,76 +530,15 @@ function installDeck(S, ctx, fxList) {
     if (I.hits <= 0) { S.imbued = null; say(ctx, 'Imbue spent'); }
     return true;
   };
-  // ---- deck mode
-  S.setDeck = (ids) => {
-    if (!Array.isArray(ids)) return false;
-    const out = []; const count = {};
-    for (const raw of ids) { const id = String(raw).replace(/^spell_/, ''); if (!getSpell(id) || !allowed(id)) continue; count[id] = (count[id] || 0) + 1; if (count[id] > 2) continue; if (out.length >= S.deckSize) break; out.push({ id, level: 1 }); }
-    S.library = out; S.newRun(); return true;
+  installStacks(S,ctx,{now,emit,allowed:S.allowed,settings:st,
+    say:text=>say(ctx,text),sound:()=>psfx(ctx,'dice',{})});
+  S.reset = () => {
+    base.reset(); S._link=null; S._hist.length=0;
+    castHeld=0; castArmed=false; lastPr=false; histT=moteT=0; S.charge=0;
+    S.castCount=0; S.twists={}; S.opening=S.lastFail=S.lastCast=null; S.stowed=[];
+    S.library.length=S.drawPile.length=S.discard.length=0;
+    S.shuffleT=S.freeNext=0; S.attune=S.imbued=null;
   };
-  S.setOpening = (id) => { S.opening = id && S.library.some((c) => c.id === id) ? id : null; emit('spell', { deck: S.deck, selected: S.selected, opening: S.opening }); };
-  S.keep = (i = S.selected) => { const d = S.deck[i]; if (!d || S.mode !== 'deck') return false; d.pinned = !d.pinned; say(ctx, d.pinned ? `${getSpell(d.id)?.label}: kept (+50% cost)` : 'Unpinned'); emit('spell', { deck: S.deck, selected: S.selected, keep: i }); return true; };
-  S.newRun = () => {
-    S._link=null; S.shuffleT=0;
-    if (S.mode !== 'deck') return;
-    S.drawPile = shuffle(S.library.map((c) => ({ ...c }))); S.discard = []; S.deck.length = 0;
-    if (S.opening) { const k = S.drawPile.findIndex((c) => c.id === S.opening); if (k > 0) S.drawPile.unshift(...S.drawPile.splice(k, 1)); }
-    for (let i = 0; i < S.handSize; i++) { const c = S.drawPile.shift(); if (!c) break; S.deck.push({ id: c.id, level: c.level, cd: 0, flash: now() }); }
-    S.selected = 0; emit('spell', { deck: S.deck, selected: 0, mode: 'deck', hand: true });
-  };
-  S._discardSlot = (i) => {
-    const d = S.deck[i]; if (!d || d.pinned) return;
-    S.discard.push({ id: d.id, level: d.level });
-    S.deck[i] = { id: d.id, level: d.level, cd: 0.6, drawing: true, flash: now() };
-  };
-  S._draw = (i) => {
-    if (!S.drawPile.length) {
-      if (!S.discard.length) { S.deck.splice(i, 1); S.selected = Math.min(S.selected, Math.max(0, S.deck.length - 1)); return; }
-      S.shuffleT = 1.5; S.drawPile = shuffle(S.discard.splice(0)); emit('deckShuffle', { n: S.drawPile.length }); say(ctx, 'Shuffling the deck...'); psfx(ctx, 'dice', {});
-    }
-    const c = S.drawPile.shift(); S.deck[i] = { id: c.id, level: c.level, cd: 0, flash: now() }; emit('spell', { deck: S.deck, selected: S.selected, drew: c.id, hand: true });
-  };
-  S.add = (id) => {
-    if (!allowed(id)) { say(ctx, 'That school is not allowed here'); return false; }
-    if (S.mode !== 'deck') return base.add(id);
-    const rec = getSpell(id); if (!rec) return false;
-    const copies = S.library.filter((c) => c.id === id);
-    if (copies.length < 2 && S.library.length < S.deckSize) { S.library.push({ id, level: copies[0]?.level ?? 1 }); if (S.deck.length < S.handSize) S.deck.push({ id, level: copies[0]?.level ?? 1, cd: 0, flash: now() }); else S.drawPile.push({ id, level: copies[0]?.level ?? 1 }); emit('spell', { deck: S.deck, selected: S.selected, added: id, mode: 'deck' }); return true; }
-    if (copies.length) { const lv = Math.min(3, copies[0].level + 1); for (const c of [...S.library, ...S.drawPile, ...S.discard, ...S.deck]) if (c.id === id) c.level = lv; emit('spell', { deck: S.deck, selected: S.selected, levelUp: id, level: lv }); return true; }
-    return false;
-  };
-  // Keep track of temporary gifts independently of like-named cards.
-  // An acquired upgrade stays on the bar when a loan ends. A circulating
-  // loan is represented once in the library and once in a live pile.
-  S.loan = id => {
-    const library = S.mode === 'deck' ? S.library : S.deck;
-    if (library.some(d => d.id === id) || !allowed(id) || !S.add(id)) return;
-    const granted = library.find(d => d.id === id);
-    if (!granted) return;
-    let returned = false;
-    return () => {
-      if (returned) return;
-      returned = true;
-      const at = library.indexOf(granted);
-      if (at < 0) return;
-      if (S.mode !== 'deck') {
-        if (granted.level === 1) return S.remove(at);
-        granted.level--;
-      } else {
-        library.splice(at, 1);
-        const pile = [S.drawPile, S.discard, S.deck].find(a => a.some(d => d.id === id && !d.drawing));
-        if (pile) {
-          const i = pile.findIndex(d => d.id === id && !d.drawing);
-          if (pile !== S.deck) pile.splice(i, 1);
-          else if (S.drawPile.length || S.discard.length) S._draw(i);
-          else S.remove(i);
-        }
-        if (S.opening === id && !library.some(d => d.id === id)) S.opening = null;
-      }
-      emit('spell', { deck: S.deck, selected: S.selected, mode: S.mode, removed: id });
-    };
-  };
-  S.reset = () => { base.reset(); S._link=null; S._hist.length=0; castHeld=0; castArmed=false;lastPr=false;S.charge=0; S.castCount=0;S.twists={}; S.library.length = 0; S.drawPile.length = 0; S.discard.length = 0; S.shuffleT = 0; S.attune = null; S.freeNext = 0; S.imbued = null; };
   // ---- update: overcast charge, draws, shuffles, resonance perks, rewind history
   let castHeld = 0, castArmed = false, histT = 0, moteT = 0, lastPr = false;
   S.update = (dt) => {
@@ -669,9 +580,5 @@ function installDeck(S, ctx, fxList) {
   S.dispose = () => { for (const f of S._offs) { try { f(); } catch (e) {} } S._offs = []; };
   // Dusk crit: the first hit after a blink
   try { ctx.combat?.addDamageMod?.((h, e) => { const p = ctx.player; if (p?._cbCritNext > now() && (h.from === p || h.owner === p)) { p._cbCritNext = 0; h.damage = (h.damage ?? 1) * 2; h.crit = true; try { ctx.events?.emit('modDamage', { pos: e.pos.clone().setY(e.pos.y + 1.6), amount: 'CRIT!', text: 'CRIT!', color: 0x9a6ad8 }); } catch (err) {} } return h; }); } catch (e) {}
-  // starting deck (deck mode): settings.startDeck, else the bar starting spells
-  if (S.mode === 'deck') {
-    const start = Array.isArray(st.startDeck) ? st.startDeck : S.deck.map((d) => d.id);
-    S.deck.length = 0; S.setDeck(start);
-  }
+  S.start();
 }

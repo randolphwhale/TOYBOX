@@ -1,0 +1,45 @@
+{"name":"swimming across gravity 30","wet":75,"turn":true,"max":24,"ok":false}
+{"name":"swimming across gravity 60","wet":150,"turn":true,"max":24,"ok":false}
+{"name":"swimming across gravity 120","wet":300,"turn":true,"max":24,"ok":false}
+{"name":"traverse down","walk":4.8875,"credited":4.8875,"ok":true}
+{"name":"traverse front","walk":4.8875,"credited":0,"ok":false}
+{"name":"traverse right","walk":4.8875,"credited":4.8875,"ok":true}
+{"name":"supported and restrained states","errors":["held","mounted","wallslide","wallrun","wallcrawl","poster","ceilwalk","ledge","climb","bars","rope","ladder","net","pole","polePerch","climbUp","swim","spark","swing"],"active":1.2000000000000002,"dead":1.2000000000000002,"ok":false}
+{"name":"pivot at rest","moved":0.8043056,"ok":false}
+{"name":"real fall earns once","max":21,"n":1,"landed":true,"ok":true}
+{"cases":9,"failed":["swimming across gravity 30","swimming across gravity 60","swimming across gravity 120","traverse front","supported and restrained states","pivot at rest"],"errors":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'swimming across gravity 30',
++   'swimming across gravity 60',
++   'swimming across gravity 120',
++   'traverse front',
++   'supported and restrained states',
++   'pivot at rest'
++ ]
+- []
+
+    at suite (file:///workspace/Toybox/spell-review/toybox/.control/dev/qa/flight45/common.mjs:30:37)
+    at async file:///workspace/Toybox/spell-review/toybox/.control/dev/qa/spell46/stickers.mjs:63:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'swimming across gravity 30',
+    'swimming across gravity 60',
+    'swimming across gravity 120',
+    'traverse front',
+    'supported and restrained states',
+    'pivot at rest'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

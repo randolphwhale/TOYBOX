@@ -2,7 +2,7 @@
 // the starter picker. DOM modals under #ui through the shared domNav (keyboard only or keyboard + mouse; tabs = Q / R; Esc closes).
 // Each returns a Promise that resolves when the screen closes (the starter picker resolves with the chosen species or null).
 // Headless (no DOM): every screen resolves at once (the starter picker with the first option).
-import { domNav, hintHTML, menuGlyph } from '../hud/menunav.js';
+import { domNav, hintHTML, menuGlyph, menuCodes } from '../hud/menunav.js';
 import { typeLook, hex, statusLook, statChange, STAT_NAMES } from '../../kits/battle/world/look.js';
 import { typeChip, statusChip, hpClass } from './battleHud.js';
 import { portraitURL } from '../hud/dialogue.js';
@@ -55,7 +55,24 @@ const CSS = `
 .bts-col.main{padding:4px;overflow:auto}
 .bts .bts-detail{min-height:106px;overflow-wrap:anywhere}
 .bts .bts-grid{min-height:94px;grid-template-columns:repeat(6,minmax(0,1fr))}
-.bts .bts-grid .bts-b{height:auto;min-height:72px}
+.bts .bts-grid .bts-b{height:auto;min-height:48px;gap:2px}
+.bts .bts-grid{padding:4px;scroll-padding:4px;align-content:start}
+.bts .bts-col.storage{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(94px,3fr) minmax(108px,2fr) auto}
+.bts .bts-col.party{scroll-padding:4px}
+.bts .bts-b .dot{display:inline-flex;align-items:center;justify-content:center;color:#152745;font-size:17px;box-shadow:inset 0 -3px 0 var(--tc)}
+.bts .bts-grid .dot{font-size:13px}
+.bts .bts-grid .box-level{display:flex;align-items:center;gap:6px}
+.bts .bts-b .c>div>small{white-space:nowrap}
+.bts .bts-b.on small{color:white}
+.bts .bts-foot{align-items:center;gap:6px;flex-wrap:wrap}
+.bts .bts-foot.paged{min-height:31px}
+.bts .bts-reader{display:flex;align-items:center;gap:7px;color:#334567;font-size:12px}
+.bts .bts-reader[hidden]{display:none}
+.bts .bts-reader .bts-b{padding:6px 8px;font-size:13px;line-height:1.1}
+.bts .bts-reader .bts-b b{font-weight:800}
+.bts .bts-reader .bts-b[aria-disabled="true"]{color:#637392;background:#e3e9f3}
+.bts .bts-top .sub,.bts-detail h3 span,.bts .bts-lesson h3{overflow-wrap:anywhere}
+.bts .bts-detail h3{gap:6px;flex-wrap:wrap}
 .bts-starters{min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));overflow:auto;padding:4px}
 .bts-starters .bts-b{min-width:0}
 .bts-starters .orb{height:clamp(64px,18vh,144px);position:relative;isolation:isolate}
@@ -115,20 +132,63 @@ function shell(title, sub) {
   document.getElementById('ui').append(back);
   return { back, body: back.querySelector('.bts-body'), foot: back.querySelector('.bts-foot'), sub: back.querySelector('.sub') };
 }
+// The shared menu consumes page bindings. Route them to the summary's
+// own scrollport, and expose equivalent buttons for pointers and pads.
+// Keep the keyboard focus on the chosen pet while reading it.
+function detailPages(root,foot) {
+  const det=root.querySelector('.bts-detail');
+  if(!det || !foot || root.getAttribute('role')==='alertdialog')return null;
+  det.setAttribute('role','region');det.setAttribute('aria-label','Pet details');
+  const group=document.createElement('div');group.className='bts-reader';
+  group.setAttribute('role','group');group.setAttribute('aria-label','Scroll pet details');
+  const step=dir=>{
+    det.scrollTop+=dir*Math.max(40,det.clientHeight-30);update();
+  };
+  const button=(direction,text,code,where)=>{
+    const label='Scroll pet details '+where;
+    const b=btn('',text+' <b>'+esc(menuGlyph(code))+'</b>',()=>step(direction),{title:label+' · '+menuGlyph(code)});
+    b.setAttribute('aria-label',label);
+    return b;
+  };
+  const prev=button(-1,'↑','pagePrev','up'),next=button(1,'↓','pageNext','down');
+  group.append('Details',prev,next);foot.append(group);foot.classList.add('paged');
+  function update(){
+    const max=det.scrollHeight-det.clientHeight;
+    group.hidden=max<2;
+    prev.setAttribute('aria-disabled',String(det.scrollTop<=1));
+    next.setAttribute('aria-disabled',String(det.scrollTop>=max-1));
+  }
+  const resize=new ResizeObserver(update),content=new MutationObserver(update);
+  resize.observe(det);content.observe(det,{childList:true});
+  det.addEventListener('scroll',update);update();
+  return {
+    press(code){
+      const direction=menuCodes('pageNext').includes(code)?1:menuCodes('pagePrev').includes(code)?-1:0;
+      if(direction)step(direction);
+      return !!direction;
+    },
+    stop(){resize.disconnect();content.disconnect();det.removeEventListener('scroll',update);foot.classList.remove('paged');group.remove()}
+  };
+}
 function runNav(root, o) {
   let nav = null;
+  const foot=root.querySelector('.bts-foot'), hints=foot?.querySelector('.tb-hintbar'), keys=hints?.innerHTML;
+  const pages=detailPages(root,foot);
   const onKey = (e) => {
     if (!nav) return;
+    if(e.type==='keydown' && !e.repeat && pages?.press(e.code)){e.preventDefault();e.stopImmediatePropagation();return}
     if (e.type === 'keydown' && /^Digit[1-6]$/.test(e.code) && !e.repeat && o.digit) { if (o.digit(+e.code.slice(5))) { e.preventDefault(); e.stopImmediatePropagation(); return; } }
     if (nav.onKey(e, e.type === 'keydown')) { e.preventDefault(); e.stopImmediatePropagation(); }
   };
-  const foot=root.querySelector('.bts-foot'), keys=foot?.innerHTML;
   nav = domNav(root, {id:o.id,selector:'button.bts-b:not([disabled])',onBack:o.onBack,onTab:o.onTab,start:o.start,
     immediate:true,pad:true,focusButtons:true,pause:true,
-    onPadChange:pad=>{if(foot)foot.innerHTML=pad?'D-pad to move · A to choose · B to go back'+(o.onTab?' · LB / RB to change box':''):keys}
+    onPadChange:pad=>{if(hints)hints.innerHTML=pad?'D-pad to move · A to choose · B to go back'+(o.onTab?' · LB / RB to change box':''):keys}
   });
+  // A rebuild resets nested scrollports. Restore visibility as well as
+  // focus when moving the sixth party member or the last slot in a box.
+  if(o.start?.tagName==='BUTTON')nav.focus(o.start);
   addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true);
-  return { get nav() { return nav; }, stop() { removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); try { nav?.stop(); } catch (e) {} nav = null; } };
+  return { get nav() { return nav; }, stop() { pages?.stop(); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); try { nav?.stop(); } catch (e) {} nav = null; } };
 }
 const btn = (cls, html, on, o = {}) => { const b = document.createElement('button'); b.className = 'bts-b ' + cls; b.innerHTML = html; if (o.disabled) b.disabled = true; if (o.title) b.title = o.title; b.addEventListener('click', (e) => { e.preventDefault(); if (!b.disabled) on?.(); }); return b; };
 
@@ -147,9 +207,10 @@ function info(B, rec) {
 }
 function petBtnHtml(B, rec, small = false) {
   const I = info(B, rec); const f = Math.max(0, I.hp / I.max);
-  const c = hex(typeLook(I.types[0]).c);
-  if (small) return `<span class="dot${rec.shimmer ? ' sh' : ''}" style="background:${c}"></span><span>${esc(I.name)}</span><small>Lv ${I.lvl}</small>`;
-  return `<span class="dot${rec.shimmer ? ' sh' : ''}" style="background:${c}"></span><span class="c"><div><span>${esc(I.name)}</span><small>Lv ${I.lvl}</small></div><div class="bts-hp ${hpClass(f)}"><u style="width:${(f * 100).toFixed(0)}%"></u></div><small>${I.hp <= 0 ? 'Fainted' : `${Math.ceil(I.hp)}/${I.max} HP`}${rec.status ? ' \u00b7 ' + esc(statusLook(rec.status).label) : ''}</small></span>`;
+  const t=typeLook(I.types[0]);
+  const dot=`<span aria-hidden="true" class="dot${rec.shimmer?' sh':''}" title="${esc(t.label)}" style="background:${hex(t.light)};--tc:${hex(t.c)}">${esc(t.glyph)}</span>`;
+  if(small)return `<span class="box-level">${dot}<small>Lv ${I.lvl}</small></span><span>${esc(I.name)}</span>`;
+  return `${dot}<span class="c"><div><span>${esc(I.name)}</span><small>Lv ${I.lvl}</small></div><div class="bts-hp ${hpClass(f)}"><u style="width:${(f * 100).toFixed(0)}%"></u></div><small>${I.hp <= 0 ? 'Fainted' : `${Math.ceil(I.hp)}/${I.max} HP`}${rec.status ? ' \u00b7 ' + esc(statusLook(rec.status).label) : ''}</small></span>`;
 }
 function naturalPath(B,rec,paths) {
   if(!paths?.some(p=>p.branch) || paths.length<2)return '';
@@ -187,7 +248,7 @@ function detailHtml(B, rec) {
   const stats = st ? Object.entries(st).map(([k, v]) => `<span>${esc(STAT_NAMES[k] || k)}</span><i><b style="width:${Math.min(100, Math.round((v / top) * 100))}%"></b></i><span>${v}</span>`).join('') : '';
   const moves = (rec.moves || []).map((m) => { const mv = E.getMove?.(m.id || m) || { name: m.id, type: 'paper' }; return `<div style="--tc:${hex(typeLook(mv.type).c)}"><b>${esc(mv.name)}</b>${esc(typeLook(mv.type).label)} \u00b7 ${mv.power ? 'Pow ' + mv.power : 'Support'} \u00b7 PP ${m.pp ?? mv.pp}/${mv.pp}</div>`; }).join('');
   const path=naturalPath(B,rec,data?.paths);
-  return `${silhouette(B,I.sp,rec.shimmer)}<h3><span>${esc(I.name)}${rec.shimmer ? ' \u2728' : ''}</span><small>Lv ${I.lvl} \u00b7 ${esc(I.sp.name)}</small></h3>
+  return `${silhouette(B,I.sp,rec.shimmer)}<h3><span>${esc(I.name)}${rec.shimmer ? ' \u2728' : ''}</span><small>Lv ${I.lvl}${I.sp.name!==I.name?' · '+esc(I.sp.name):''}</small></h3>
     <div class="chips">${I.types.map(typeChip).join('')}${statusChip(rec.status)}</div>
     ${B.activePalFor?.(rec)?'<div><b>Active Pal</b> · This pet already travels with you. Hide follower keeps your Pal active. Visit the Pal Den to let it rest.</div>':''}
     <div>${need?(rec.xp>=need?'Stored XP · next award checks level':'XP '+Math.floor(rec.xp||0)+' / '+need+' to next level'):'At the level cap here'}${ab ? ` \u00b7 Ability <b>${esc(ab.name)}</b>: ${esc(ab.desc || '')}` : ''}</div>
@@ -370,14 +431,19 @@ export function openStorageScreen(B) {
     const name=rec=>rec.nickname || B.speciesFor(rec.species)?.name || rec.species;
     const cancel=()=>{
       if(confirm){confirm=false;render(pick);return}
-      if(pick){const prev=pick;pick=null;render(prev);return}
+      if(pick){
+        const prev=pick;
+        if(prev.from==='box')box=prev.box;
+        pick=null;render(prev);return;
+      }
       close();
     };
     function changeBox(index){
-      box=index;confirm=false;render({from:'tab',i:index});
+      if(confirm)return;
+      box=index;render({from:'tab',i:index});
     }
     function act(to){
-      confirm=false;
+      if(confirm)return;
       if(!pick){pick=to;render(to);return}
       if(same(pick,to)){pick=null;render(to);return}
       const moved=movePet(S,pick,to);
@@ -389,17 +455,21 @@ export function openStorageScreen(B) {
       nav?.stop();nav=null;
       ui.body.replaceChildren();
       const left=document.createElement('div');left.className='bts-col party';
-      const right=document.createElement('div');right.className='bts-col main';
+      const right=document.createElement('div');right.className='bts-col main storage';
       const tabs=document.createElement('div');tabs.className='bts-tabs';
       const grid=document.createElement('div');grid.className='bts-grid';
-      const det=document.createElement('div');det.className='bts-detail';det.style.minHeight='140px';
+      const det=document.createElement('div');det.className='bts-detail';
       const acts=document.createElement('div');acts.className='bts-actions';
       const held=record(pick);
       ui.sub.setAttribute('aria-live','polite');
+      ui.back.setAttribute('role',confirm?'alertdialog':'dialog');
+      ui.back.setAttribute('aria-label',confirm&&held?'Release '+name(held)+'?':'Pet storage');
       ui.sub.textContent=held?'Moving '+name(held)+' from '+(pick.from==='party'?'Party':S.boxNames[pick.box])+' · Pick a destination':'Pick a pet, then a destination. You can change boxes during a move.';
       let start=null;
+      let showing=null;
       const preview=rec=>{
-        if(!rec)return;
+        if(!rec || rec===showing || confirm && rec!==held)return;
+        showing=rec;
         det.innerHTML=detailHtml(B,rec);
         det.scrollTop=0;
       };
@@ -407,7 +477,7 @@ export function openStorageScreen(B) {
         const rec=record(where),small=where.from==='box';
         const selected=same(pick,where);
         const label=(small?S.boxNames[box]:'Party')+' · '+(where.i+1)+' · '+(rec?name(rec)+' level '+rec.lvl:'Empty');
-        const entry=btn((selected?'sel ':'')+(rec?'':'empty'),rec?petBtnHtml(B,rec,small):'<small>'+(small?'＋':'Empty slot')+'</small>',()=>act(where),{disabled:!rec&&!pick});
+        const entry=btn((selected?'sel ':'')+(rec?'':'empty'),rec?petBtnHtml(B,rec,small):'<small>'+(small?'＋':'Empty slot')+'</small>',()=>act(where),{disabled:confirm||(!rec&&!pick)});
         entry.setAttribute('aria-label',label);
         entry.setAttribute('aria-pressed',String(!!selected));
         entry.dataset.slot=where.i;entry.dataset.group=where.from;
@@ -420,7 +490,7 @@ export function openStorageScreen(B) {
       for(let i=0;i<PARTY_MAX;i++)slot({from:'party',i},left);
       for(let k=0;k<BOXES;k++){
         const t=btn(k===box?'on':'',esc(S.boxNames[k])+' <small>'+S.boxes[k].length+'</small>',()=>changeBox(k));
-        t.setAttribute('aria-pressed',String(k===box));
+        t.setAttribute('aria-pressed',String(k===box));t.disabled=confirm;
         tabs.append(t);
         if(focus?.from==='tab'&&focus.i===k)start=t;
       }
@@ -442,8 +512,9 @@ export function openStorageScreen(B) {
         acts.append(btn('','Close',close));
       }
       right.append(tabs,grid,det,acts);ui.body.append(left,right);
-      ui.foot.innerHTML=hintHTML([['confirm',confirm?'Choose':'Pick / place'],['tabPrev','Box'],['tabNext',''],['back',pick?'Cancel':'Close']]);
-      nav=runNav(ui.back,{id:'battle-storage',onBack:cancel,onTab:d=>changeBox((box+d+BOXES)%BOXES),start:start||undefined});
+      ui.foot.innerHTML=hintHTML([['confirm',confirm?'Choose':'Pick / place'],!confirm&&[['tabPrev','tabNext'],'Box'],['back',pick?'Cancel':'Close']]);
+      nav=runNav(ui.back,{id:'battle-storage',onBack:cancel,onTab:confirm?null:d=>changeBox((box+d+BOXES)%BOXES),
+        start:start||left.querySelector('button:not([disabled])')||acts.querySelector('button:not([disabled])')});
     }
     render();
   });
