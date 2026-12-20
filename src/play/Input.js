@@ -40,7 +40,7 @@ import { getBindings, PLAY_CONTEXTS } from '../input/Bindings.js';
 import { setGlyphBindings, setFamily, getFamily } from '../input/glyphs.js';
 import { createRetryRing } from '../input/retryRing.js';
 import { isSwallowed, releaseKey, onSwallow, menuOpen } from '../input/keyGuard.js';
-import { isDown, subscribe as subscribeKeys, releaseAll as releaseAllKeys, inputFocused } from '../input/keyState.js';
+import { isDown, subscribe as subscribeKeys, releaseAll as releaseAllKeys, pointerMotion, inputFocused } from '../input/keyState.js';
 import { anyOpen as uiAnyOpen, blocksInput as uiBlocksInput, wantsPointer as uiWantsPointer, back as uiBack } from '../input/uiStack.js';
 
 const PX_PER_RAD = 400; // legacy camera: 0.0025 rad per look pixel
@@ -158,6 +158,7 @@ export class Input {
         // Throw away deltas queued for the previous owner. A browser can
         // report zero motion, then one or more screen-sized recenter jumps.
         this._mouse.dx = this._mouse.dy = this._mouse.travel = 0;
+        this._sample = null;
         this._captureFrames = this.pointerLocked ? 2 : 0;
       });
     }
@@ -308,20 +309,30 @@ export class Input {
     if (this._mouse.rmb && !(b & 2)) this._mouse.rmb = false;
   }
   _onMouseMove(e) {
-    const locked = this.pointerLocked;
-    if (!this.testPointerLock) {
-      if (!this.enabled || uiWantsPointer()) return;
-      // Only reject the outlier during capture. Normal deltas, including
-      // the very first one, must reach the lens. A later fast turn still
-      // gets the normal clamp. A warp carries no trustworthy button state.
-      if (locked && this._captureFrames > 0 &&
-          (Math.abs(e.movementX) >= MOVE_CLAMP || Math.abs(e.movementY) >= MOVE_CLAMP)) return;
+    if(!this.testPointerLock && (!this.enabled || uiWantsPointer()))return;
+    const move=pointerMotion(e);
+    if(!move)return;
+    if(move.pair){
+      if(this._sample===move.pair){this._sample=null;this._lookDelta(move)}
+      return;
     }
-    // Pointer lock can inject a synthetic zero-button recenter event.
-    // Reconcile missing mouseups only on real movement. Mouseup and blur
-    // still release immediately, including when the pointer has not moved.
-    if(e.movementX||e.movementY)this._syncButtons(e);
-    if (this.bindings.scheme !== 'th' && (locked || this._mouse.rmb)) {
+    this._flushMotion();
+    // While capture settles a second large warp can follow a zero move.
+    // Keep a candidate absolute sample until its inverse arrives or poll
+    // confirms it as an ordinary turn. A warp has no usable button state.
+    if (!move.candidate && this.pointerLocked && this._captureFrames>0 && !this.testPointerLock &&
+        (Math.abs(e.movementX)>=MOVE_CLAMP || Math.abs(e.movementY)>=MOVE_CLAMP)) return;
+    this._syncButtons(e);
+    // Only defer a possible absolute sample after an observed warp. If it
+    // has no inverse by the next poll, preserve the entire relative move.
+    if(move.candidate)this._sample=e;
+    else this._lookDelta(e);
+  }
+  _flushMotion(){
+    if(this._sample){this._lookDelta(this._sample);this._sample=null}
+  }
+  _lookDelta(e){
+    if (this.bindings.scheme !== 'th' && (this.pointerLocked || this._mouse.rmb)) {
       const c = (v) => (v > MOVE_CLAMP ? MOVE_CLAMP : v < -MOVE_CLAMP ? -MOVE_CLAMP : v || 0);
       const dx = c(e.movementX), dy = c(e.movementY);
       this._mouse.dx += dx; this._mouse.dy += dy; this._lookT = now();
@@ -386,7 +397,7 @@ export class Input {
     this.clearEdges();
     this.move.x = this.move.z = this._tapLatch.x = this._tapLatch.z = 0;
     this._selLatch = -1; this._cycleLatch = this._zoomLatch = 0;
-    this._mouse.rmb = false; this._mouse.dx = this._mouse.dy = 0;
+    this._mouse.rmb = false; this._mouse.dx = this._mouse.dy = 0;this._sample=null;
     this.look.dx = this.look.dy = this.lookMouse.dx = this.lookMouse.dy = 0;
     for (const k in this.lookKeys) this.lookKeys[k] = 0;
     this.lookPad.x = this.lookPad.y = 0; this.lookActive = false;
@@ -507,6 +518,7 @@ export class Input {
     this._poll(dt);
   }
   _poll(dt) {
+    this._flushMotion();
     if (!(dt >= 0)) dt = 0;
     const t0 = now(); this._dropStale(t0); this._lastPoll = t0;
     const ctx = this._deriveContext();
