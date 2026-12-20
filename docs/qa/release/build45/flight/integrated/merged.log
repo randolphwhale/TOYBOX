@@ -1,0 +1,37 @@
+Integrated source overlay 9953d29 + f3b46a5 d06b8c4 5d43264
+node dev/qa/flight45/shots.mjs -> 0
+{"cases":31,"failed":[],"errors":0}
+node dev/qa/flight45/returners.mjs -> 0
+{"cases":13,"failed":[],"errors":0}
+node dev/qa/flight45/trails.mjs -> 0
+{"cases":9,"failed":[],"errors":0}
+node dev/qa/flight45/groups.mjs -> 0
+{"cases":14,"failed":[],"errors":0}
+node dev/qa/flight45/marks.mjs -> 0
+{"cases":4,"failed":[],"errors":0}
+node dev/qa/flight45/patches.mjs -> 0
+{"cases":36,"failed":[],"errors":0}
+node dev/qa/flight45/patches.mjs --native -> 0
+{"cases":6,"failed":[],"errors":0}
+node dev/qa/flight45/owners.mjs -> 0
+{"cases":6,"failed":[],"errors":0}
+node dev/qa/flight45/movingEffects.mjs -> 0
+{"cases":20,"failed":[],"errors":0}
+node dev/qa/flight45/lodged.mjs -> 0
+{"cases":12,"failed":[],"errors":0}
+node dev/qa/flight45/water.mjs -> 0
+{"cases":46,"failed":[],"errors":0}
+node dev/qa/flight45/volumes.mjs -> 0
+{"cases":13,"failed":[],"errors":0}
+node dev/qa/flight45/waterRoute.mjs -> 0
+{"cases":16,"failed":[],"errors":0}
+node dev/qa/flight45/waterLens.mjs -> 0
+{"cases":5,"failed":[],"errors":0}
+node dev/qa/flight45/waterView.mjs -> 0
+{"cases":24,"failed":[],"errors":0}
+node dev/qa/flight45/pickups.mjs -> 0
+{"cases":26,"failed":[],"errors":0}
+node dev/qa/flight45/pillar.mjs -> 0
+{"cases":29,"failed":[],"errors":0}
+node dev/qa/flight45/course.mjs -> 0
+{"cases":8,"failed":[],"errors":0}

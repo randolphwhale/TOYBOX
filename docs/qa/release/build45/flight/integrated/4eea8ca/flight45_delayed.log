@@ -1,0 +1,13 @@
+{"name":"down star_rain","count":7,"height":0,"radius":4.2160073,"angle":0,"ok":true}
+{"name":"down summon_sprite","gap":0,"angle":0,"height":1.7011438,"radius":1.3998103,"counted":true,"released":true,"ok":true}
+{"name":"down treasure_magnet","toward":1,"coins":1,"shifted":0,"deck":1,"ok":true}
+{"name":"right star_rain","count":7,"height":0,"radius":4.2160073,"angle":0,"ok":true}
+{"name":"right summon_sprite","gap":0,"angle":0,"height":1.7013628,"radius":1.3999943,"counted":true,"released":true,"ok":true}
+{"name":"right treasure_magnet","toward":1,"coins":1,"shifted":0,"deck":1,"ok":true}
+{"name":"up star_rain","count":7,"height":0,"radius":4.2160073,"angle":0,"ok":true}
+{"name":"up summon_sprite","gap":0,"angle":0,"height":1.7012739,"radius":1.3999406,"counted":true,"released":true,"ok":true}
+{"name":"up treasure_magnet","toward":1,"coins":1,"shifted":0,"deck":1,"ok":true}
+{"name":"front star_rain","count":7,"height":0,"radius":4.2160073,"angle":0,"ok":true}
+{"name":"front summon_sprite","gap":0,"angle":0,"height":1.7011571,"radius":1.3998275,"counted":true,"released":true,"ok":true}
+{"name":"front treasure_magnet","toward":1,"coins":1,"shifted":0,"deck":1,"ok":true}
+{"cases":12,"failed":[],"errors":0}

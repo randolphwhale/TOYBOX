@@ -1,0 +1,47 @@
+{"name":"water current down","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water current up","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water current right","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water current left","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water current front","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.7048611,"ok":true}
+{"name":"water current back","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.7614583,"ok":true}
+{"name":"water bubble_stream down","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.7614583,"ok":true}
+{"name":"water bubble_stream up","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.7048611,"ok":true}
+{"name":"water bubble_stream right","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.4761905,"ok":true}
+{"name":"water bubble_stream left","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.4761905,"ok":true}
+{"name":"water bubble_stream front","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.4761905,"ok":true}
+{"name":"water bubble_stream back","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.4761905,"ok":true}
+{"name":"water_round current down","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water_round current up","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water_round current right","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water_round current left","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.8333333,"ok":true}
+{"name":"water_round current front","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.7048611,"ok":true}
+{"name":"water_round current back","error":0,"bodyError":0,"air":false,"swim":"under","progress":0.7614583,"ok":true}
+{"name":"water_round bubble_stream down","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.7614583,"ok":true}
+{"name":"water_round bubble_stream up","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.7048611,"ok":true}
+{"name":"water_round bubble_stream right","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.4761905,"ok":true}
+{"name":"water_round bubble_stream left","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.4761905,"ok":true}
+{"name":"water_round bubble_stream front","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.4761905,"ok":true}
+{"name":"water_round bubble_stream back","error":0,"bodyError":0,"air":true,"swim":"under","progress":0.4761905,"ok":true}
+{"name":"water_blob current down","error":0,"bodyError":0,"air":false,"swim":"blob","progress":0.8333333,"ok":true}
+{"name":"water_blob current up","error":0,"bodyError":0,"air":false,"swim":"blob","progress":0.8333333,"ok":true}
+{"name":"water_blob current right","error":0,"bodyError":0,"air":false,"swim":"blob","progress":0.8333333,"ok":true}
+{"name":"water_blob current left","error":0,"bodyError":0,"air":false,"swim":"blob","progress":0.8333333,"ok":true}
+{"name":"water_blob current front","error":0,"bodyError":0,"air":false,"swim":"blob","progress":0.5902778,"ok":true}
+{"name":"water_blob current back","error":0,"bodyError":0,"air":false,"swim":"blob","progress":0.7194444,"ok":true}
+{"name":"water_blob bubble_stream down","error":0,"bodyError":0,"air":true,"swim":"blob","progress":0.7194444,"ok":true}
+{"name":"water_blob bubble_stream up","error":0,"bodyError":0,"air":true,"swim":"blob","progress":0.5902778,"ok":true}
+{"name":"water_blob bubble_stream right","error":0,"bodyError":0,"air":true,"swim":"blob","progress":0.8333333,"ok":true}
+{"name":"water_blob bubble_stream left","error":0,"bodyError":0,"air":true,"swim":"blob","progress":0.8333333,"ok":true}
+{"name":"water_blob bubble_stream front","error":0,"bodyError":0,"air":true,"swim":"blob","progress":0.8333333,"ok":true}
+{"name":"water_blob bubble_stream back","error":0,"bodyError":0,"air":true,"swim":"blob","progress":0.8333333,"ok":true}
+{"name":"fizz down","error":0,"liquid":"fizz","ok":true}
+{"name":"fizz up","error":0,"liquid":"fizz","ok":true}
+{"name":"fizz right","error":0,"liquid":"fizz","ok":true}
+{"name":"fizz left","error":0,"liquid":"fizz","ok":true}
+{"name":"fizz front","error":0,"liquid":"fizz","ok":true}
+{"name":"fizz back","error":0,"liquid":"fizz","ok":true}
+{"name":"waterline right","depth":-0.1,"ok":true}
+{"name":"waterline left","depth":-0.1,"ok":true}
+{"name":"waterline front","depth":-0.1,"ok":true}
+{"name":"waterline back","depth":-0.1,"ok":true}
+{"cases":46,"failed":[],"errors":0}

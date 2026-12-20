@@ -1,0 +1,5 @@
+[qa-lock] p2_moving: waiting for a heavy-test slot, queue position 11 (2 busy: 78870 Build 40 packaged regressions 2026-12-19T23:36:32.131Z | 80174 host42-H 2026-12-19T23:38:07.638Z)
+[qa-lock] p2_moving: got slot1 after 431 s
+
+[p2_moving] PASS: moving solids push / carry / crush without clipping; hurt volumes follow the visible danger
+QA_RESULT {"name":"p2_moving","status":"PASS","summary":"moving solids push / carry / crush without clipping; hurt volumes follow the visible danger","metrics":{"motionRuns":3546,"motionClips":0,"motionFloor":0,"motionCrushes":364,"pinClean":"540/540","animMoving":115,"animFrames":138000,"hurters":83,"hurtProbes":4440744},"offenders":[],"notes":[]}

@@ -1,0 +1,24 @@
+Presets and kinds
+  PASS every preset gives a valid spec on a platform, a coin, an enemy, a hazard and water  (5 types x 15 presets)
+  PASS enemies walking a path face where they go; a swinging block stays level  (walker follow, block keep)
+  PASS convertKind keeps timing / starts / phase and the line keeps its ends  ({"kind":"line","pts":[[0,0,0],[4,0,6]],"speed":5,"pause":0.5,"phase":0.25,"delay":1,"startOn":"touch"})
+  PASS legacyPatch writes $motion and clears old platform props (plain parts keep theirs)  ($motion,offset,speed,pause,easing,mode,startOnStep)
+Preview matches the game
+  PASS preview pose == game pose for line / orbit / bob / swing / spin / path on mixed parts  (worst 0.000 m )
+  PASS share a path: track + 3 riders, editor start poses = game positions after 0 s and 3 s  (phases 0,0.25,0.5,0.75, worst 0.000 / 0.000 )
+  PASS distribute 5 along a line: one shared track, evenly spaced phases, all move  (riders 5, x 0.0,2.0,4.0,6.0,8.0, worst 0.000)
+  PASS distribute 4 round an orbit: copies keep the same centre (WYSIWYG)  (coins 4, worst 0.000 )
+  PASS stagger fans phases left to right; evenly = i/n  (0,0.25,0.5,0.75)
+  PASS group mover: leader carries the others rigidly in the game  (a 3.00,2.00,0.00 b 3.00,3.50,0.00 c 4.00,2.50,0.00 rel err 0.000)
+  PASS startOn touch / once preview loops with a rest instead of freezing  (T 1.50 y 2.00 6.00 2.00)
+PathMover on src/motion (old levels)
+  PASS moving_platform pingpong: same route, waits at home first, reaches the far end  (0.5 s 0.00,0.00,0.00, 2.5 s 0.00,0.00,5.96)
+  PASS moving_platform loop: circles through home and the offset point  (max z 6.00, min dist to home 0.000)
+  PASS moving_platform rotated (rot 1) keeps the offset in its own frame  (at 1 s 6.00,0.00,0.00 expected 6.00,0.00,0.00)
+  PASS signal_platform moves while its channel is on and comes home when off  (idle 0.00,0.00,0.00 on 0.00,0.00,6.00 off 0.00,0.00,0.00)
+  PASS elevator: stand on it -> rides up, step off -> comes back down after a rest  (rest 0.00 top 6.00 after 1.87 s idle 6.00 back -0.00)
+  PASS moving_platform startOnStep waits until touched  (before 0.00,0.00,0.00 after 5.96,0.00,0.00)
+  PASS platform given a $motion by the tool moves only by it (no double motion)  (horizontal drift 0.0000, max y 1.00)
+  PASS legacy mover visuals: gears roll while moving  (gear turned -6.60 rad)
+
+[v2_motion] PASS: 19 passed, 0 failed, 0 skipped

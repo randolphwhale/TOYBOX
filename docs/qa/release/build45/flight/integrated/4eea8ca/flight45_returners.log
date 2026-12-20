@@ -1,0 +1,14 @@
+{"name":"down 20Hz","calls":1,"at":2.34,"gap":0.8730063,"peak":22.333524,"bend":10.2975078,"mesh":0,"moved":0,"ok":true}
+{"name":"down 60Hz","calls":1,"at":1.9166667,"gap":0.8628233,"peak":18.0575107,"bend":3.5415966,"mesh":0,"moved":5.2038819,"ok":true}
+{"name":"down 120Hz","calls":1,"at":2.3416667,"gap":0.778674,"peak":22.3073818,"bend":10.2564208,"mesh":0,"moved":0,"ok":true}
+{"name":"right 20Hz","calls":1,"at":2.34,"gap":0.8730063,"peak":22.333524,"bend":10.2975078,"mesh":0,"moved":0,"ok":true}
+{"name":"right 60Hz","calls":1,"at":1.9166667,"gap":0.8628233,"peak":18.0575107,"bend":3.5415966,"mesh":0,"moved":5.2038819,"ok":true}
+{"name":"right 120Hz","calls":1,"at":2.3416667,"gap":0.778674,"peak":22.3073818,"bend":10.2564208,"mesh":0,"moved":0,"ok":true}
+{"name":"front 20Hz","calls":1,"at":2.34,"gap":0.8730063,"peak":22.333524,"bend":10.2975078,"mesh":0,"moved":0,"ok":true}
+{"name":"front 60Hz","calls":1,"at":1.9166667,"gap":0.8628233,"peak":18.0575107,"bend":3.5415966,"mesh":0,"moved":5.2038819,"ok":true}
+{"name":"front 120Hz","calls":1,"at":2.3416667,"gap":0.778674,"peak":22.3073818,"bend":10.2564208,"mesh":0,"moved":0,"ok":true}
+{"name":"native","calls":1,"at":2.2166667,"gap":0.8112248,"peak":20.7928798,"bend":9.4672283,"mesh":0,"moved":0,"ok":true}
+{"name":"waypoint","calls":1,"at":2.15,"gap":0.8484838,"peak":9.9556933,"bend":7.7423216,"mesh":0,"moved":0,"marked":0.0738354,"ok":true}
+{"name":"fast","calls":1,"at":0.01,"gap":0,"peak":0,"bend":0,"mesh":0,"moved":0,"ok":true}
+{"name":"rolling deck","calls":1,"at":1.625,"gap":0.7423101,"peak":15.7845629,"bend":8.5938466,"mesh":0,"moved":10.8146398,"ok":true}
+{"cases":13,"failed":[],"errors":0}

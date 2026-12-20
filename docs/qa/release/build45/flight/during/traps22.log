@@ -1,0 +1,23 @@
+{"name":"plain ice 120","first":0,"next":0,"frozen":true,"thawed":true,"ok":true}
+{"name":"plain platform 120","first":0,"next":0,"frozen":true,"thawed":true,"ok":true}
+{"name":"plain bubble 120","first":0,"movement":0.0111111,"worst":0,"lift":2.2777778,"hits":1,"frames":330,"ok":true}
+{"name":"plain bubble remove 120","first":0,"detached":true,"ok":true}
+{"name":"down ice 120","first":0,"next":0.0000068,"frozen":true,"thawed":true,"ok":true}
+{"name":"down platform 120","first":0,"next":0,"frozen":true,"thawed":true,"ok":true}
+{"name":"down bubble 120","first":0,"movement":0.0111111,"worst":0,"lift":2.2777778,"hits":1,"frames":330,"ok":true}
+{"name":"down bubble remove 120","first":0,"detached":true,"ok":true}
+{"name":"right ice 120","first":0.0000068,"next":0.0000068,"frozen":true,"thawed":true,"ok":true}
+{"name":"right platform 120","first":8e-7,"next":8e-7,"frozen":true,"thawed":true,"ok":true}
+{"name":"right bubble 30","first":0,"movement":0.0111111,"worst":0,"lift":2.2777778,"hits":1,"frames":82,"ok":true}
+{"name":"right bubble 60","first":0,"movement":0.0111111,"worst":0,"lift":2.2777778,"hits":1,"frames":165,"ok":true}
+{"name":"right bubble 120","first":0,"movement":0.0111111,"worst":0,"lift":2.2777778,"hits":1,"frames":330,"ok":true}
+{"name":"right bubble remove 120","first":0,"detached":true,"ok":true}
+{"name":"up ice 120","first":0,"next":0.0000068,"frozen":true,"thawed":true,"ok":true}
+{"name":"up platform 120","first":0,"next":0,"frozen":true,"thawed":true,"ok":true}
+{"name":"up bubble 120","first":0,"movement":0.0111111,"worst":0,"lift":2.2777778,"hits":1,"frames":330,"ok":true}
+{"name":"up bubble remove 120","first":0,"detached":true,"ok":true}
+{"name":"front ice 120","first":0.0000068,"next":0.0000068,"frozen":true,"thawed":true,"ok":true}
+{"name":"front platform 120","first":8e-7,"next":8e-7,"frozen":true,"thawed":true,"ok":true}
+{"name":"front bubble 120","first":0,"movement":0.0111111,"worst":0,"lift":2.2777778,"hits":1,"frames":333,"ok":true}
+{"name":"front bubble remove 120","first":0,"detached":true,"ok":true}
+{"cases":22,"failed":[],"errors":0}
