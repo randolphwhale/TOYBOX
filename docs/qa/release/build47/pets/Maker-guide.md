@@ -35,6 +35,7 @@ A more specific value at the current scope wins. Unset fields inherit one at a t
 | Choose training | Off | Lets the player switch styles between battles. The chosen style travels with the pet. |
 | Review moves | Off | Makes earlier lessons for the current species available in Party. |
 | Raise together | Off | Adds walking and combat practice and lets the player share treats in Party. |
+| Ride in karts | Off | Adds a rear carrier for the visible walking pet on supported karts. |
 | No battle items | Off | Suspends the bag, befriending and held items for both teams. |
 | Inverse types | Off | Reverses strengths and weaknesses. Type immunities become weaknesses. |
 
@@ -67,9 +68,16 @@ The summary shows the recorded amounts and percent bonuses. Each stat is capped 
 ### Travel, visibility and storage
 
 * **Walk with me** pins one fit pet independently of the battle order. **Follow the lead** returns to the first fit party member. A fainted pin rests until healed. **Hide follower** hides the model. A walker cannot press switches, block doors or start a fight. In Home it can signal a nearby star crack. The player still has to dig.
+* Turn on **Ride in karts** to take a visible partner along on a Racing Kart, a regular Kart or one of the six drift karts. A pet riding in the basket does not earn walking distance or change handling. Dismount to resume walking. Other mounts hide the follower.
+* When a Cat Nest or Puppy Basket invites your pet to rest, a visible walking partner can hop onto the cushion. It wakes after a few seconds or when you leave. A hidden partner can be healed without reappearing.
+* A tameable creature can join both the **Pal Den** and your **Pet party**. One active Pal keeps its own abilities and model. **Hide follower** leaves that Pal active. Send it to the Den to see its battle form walk beside you instead. The two training records stay separate. New battle partners use the local species level cap.
 * A party holds six pets. **Pet Storage** has eight boxes of 24. A full party sends a new friend to the first box with space. The offer names the box before you spend anything. When every box is full, Befriend is disabled.
 * In storage, pick a pet, change boxes with Q or R and choose a destination. Occupied slots swap. Empty slots append to the compact list. Moving a pin into a box lets the lead take over. Release has a separate confirmation. Leave at least one pet in the party.
 * Areas with their own memory can have separate teams. In a project with area maps, the default scope for pets on a map is the level. Set **Pets and battles** to game-wide memory to carry one party between separate mapped levels. A separate level or area record loads its own party, trainer progress and storage.
+
+### Finding a species in the builder
+
+Open the pet name on a placed **World Pet**. The catalogue opens on the current species. Type a name, role, or number such as **#23** for Heximp. You can also pick an element in **Pet type**. Names and types are selectable while the illustrations load. Press Down from the search field to reach the cards. Use arrows and Page Up or Page Down to browse. Enter chooses a card. Escape leaves the old species in place.
 
 ## Hero attributes and companions
 
