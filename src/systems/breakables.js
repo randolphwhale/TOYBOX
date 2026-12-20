@@ -9,6 +9,7 @@
 // Projectiles reach breakables through projectileKit's static-hit hook (onProjectileHit: the shot's ray hits the block's
 // collider). Melee arcs, explosions, pounds and head bonks reach onHit directly.
 import * as THREE from 'three';
+import {sceneHeight} from '../play/actorFrame.js';
 import { Entity } from '../play/Entity.js';
 import { box } from '../collision/shapes.js';
 import { liveSet, hurtPlayer, spawnPart, num, bool, str } from '../parts/mech_util.js';
@@ -271,7 +272,7 @@ export class Breakable extends Entity {
       return;
     }
     _a.copy(this.pos); _a.y += dy; this.setPose(_a);
-    if (this.pos.y < (ctx.worldRef?.killY ?? -60) - 5) { this.broken = true; this.setCollidersEnabled(false); this.object3D.visible = false; this.falling = false; }
+    if (sceneHeight(ctx,this.pos) < (ctx.worldRef?.killY ?? -60) - 5) { this.broken = true; this.setCollidersEnabled(false); this.object3D.visible = false; this.falling = false; }
   }
   update(dt, ctx) {
     if (this.broken) {

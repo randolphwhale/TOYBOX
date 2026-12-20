@@ -7,6 +7,7 @@
 // plr() (and toPlayer / turnToPlayer / playerDY ...) target this.getTarget() (Actor): ctx.targetProvider for enemies
 // (pal treat lures, stealth, team hostility) else the player; null when there is no live target.
 import * as THREE from 'three';
+import {sceneHeight} from '../play/actorFrame.js';
 import { surfaceContact } from '../play/surfaceMoon.js';
 import { Actor, damageMult, KNOCK, knockLift, knockStun } from '../play/Actor.js';
 import { box as boxCol } from '../collision/shapes.js';
@@ -214,7 +215,7 @@ export class EnemyBase extends Actor {
     if (!this.dying) this.animate(dt, ctx);
     this.updateVisualFx(dt);
     const killY = ctx.level?.settings?.killY ?? -30;
-    if (!this.dying && this.pos.y < killY) { this.dying = null; this.finishDeath(); }
+    if (!this.dying && sceneHeight(ctx,this.pos) < killY) { this.dying = null; this.finishDeath(); }
   }
   // W3 Clockwork Sky: part.props.activeAt / def.activeAt / this.activeAt = 'night' | 'day' => the enemy dozes (stands still,
   // little Zzz puffs) outside its time of day (ctx.clock.night; no clock => the sky decides). Checked every 0.5 s.

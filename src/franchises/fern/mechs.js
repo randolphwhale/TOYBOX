@@ -2,6 +2,7 @@
 // collapsing tiles, counterweight log elevators, nests & incubators, stampedes, pitfalls, catapult palms, cuttable rope
 // bridges, amber prisons, fossil digs, compy nests, roar stones + hidden helpers (bone platform, tar puddle).
 import * as THREE from 'three';
+import {sceneHeight} from '../../play/actorFrame.js';
 import {inheritBorrow} from '../../play/borrowForms.js';
 import { Mech, num, bool, str, chan, hurtPlayer, spawnPart, sfx, burst, toast, getPlayer, V3, toWorld, toLocal, chanColor } from '../../parts/mech_util.js';
 import { Actor } from '../../play/Actor.js';
@@ -27,7 +28,7 @@ class RollingBoulder extends Actor {
     this.body.stepHeight = 0.5;
   }
   think(dt, ctx) {
-    this.life -= dt; if (this.life <= 0 || this.pos.y < (ctx.level?.settings?.killY ?? -30)) { this.smash(); return; }
+    this.life -= dt; if (this.life <= 0 || sceneHeight(ctx,this.pos) < (ctx.level?.settings?.killY ?? -30)) { this.smash(); return; }
     const b = this.body; b.vel.x = this.dir.x * this.speed; b.vel.z = this.dir.z * this.speed;
     if (b.grounded && b.groundNormal) { const n = b.groundNormal; this.speed = Math.min(16, this.speed + (n.x * this.dir.x + n.z * this.dir.z) * 25 * dt); }
     const wn = b.wallNormal; if (wn && (Math.abs(wn.x) + Math.abs(wn.z)) > 0.5 && this.t0 > 0.3) { this.smash(); return; }
@@ -279,7 +280,7 @@ class Runner extends Mech {
     this.setPose(_a, this.yaw);
     animDino(this.fr, this.t, 1, { rate: 16, amp: 0.8 });
     if (Math.random() < dt * 6) burst(ctx, 'dust', this.pos.clone(), { count: 2 });
-    if (this.gone > this.dist || this.pos.y < (ctx.level?.settings?.killY ?? -30)) { burst(ctx, 'poof', this.pos.clone().setY(this.pos.y + 1), { count: 8 }); this.destroy(); return; }
+    if (this.gone > this.dist || sceneHeight(ctx,this.pos) < (ctx.level?.settings?.killY ?? -30)) { burst(ctx, 'poof', this.pos.clone().setY(this.pos.y + 1), { count: 8 }); this.destroy(); return; }
     const p = getPlayer(ctx);
     if (!this.friendly && p && !p.mounted) { const l = this.playerLocal(); if (l && Math.abs(l.x) < 1 && Math.abs(l.z) < 1.4 && l.y > -0.5 && l.y < 2) { const sx = l.x >= 0 ? 1 : -1; _b.set(Math.cos(this.yaw) * sx * 9 + this.dir.x * 6, 9, -Math.sin(this.yaw) * sx * 9 + this.dir.z * 6); try { if (p.hurt?.(1, { from: this.pos.clone(), knockback: 10 }) === false) p.launch?.(_b); } catch (e) {} } }
     for (const e of ctx.world?.entitiesInRadius?.(this.pos, 1.5, (e) => e.isActor && !e.dead && !e.dying && !this.hitSet.has(e) && !e.isProp && !e.isProjectile && !e.isMount && (this.friendly ? e.isEnemy : !e.isEnemy || true)) || []) { if (!this.friendly && !e.isEnemy) continue; this.hitSet.add(e); try { e.onHit?.({ kind: 'blunt', damage: this.friendly ? 2 : 0, knock: 10, from: this.friendly ? ctx.player : this, dir: this.dir.clone() }, ctx); } catch (err) {} }

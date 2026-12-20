@@ -3,6 +3,7 @@ import {touches} from '../play/contactShape.js';
 // Mountable contract: mountable:true, seatOffset, drive(input, dt, ctx), onMount(player), onDismount(player).
 // Physics runs in update(); drive() only records the input (falls back to ctx.input while ridden).
 import * as THREE from 'three';
+import {sceneHeight} from '../play/actorFrame.js';
 import { clamp, damp, approach, wrapAngle } from '../core/math.js';
 import { Mech, V3, num, bool, toWorld, toLocal, dirWorld, getPlayer, sfx, burst, shake, glow, lamp, stripes, setMat } from './mech_util.js';
 import { pedalGain, wheelInput } from './kart_axes.js';
@@ -34,7 +35,7 @@ class Vehicle extends Mech {
   }
   respawnCheck() {
     const ky = this.ctx.world?.killY ?? -30;
-    if (this.pos.y < Math.min(this.home.y - 40, ky - 2) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) this.resetHome();
+    if (sceneHeight(this.ctx,this.pos) < Math.min(sceneHeight(this.ctx,this.home) - 40, ky - 2) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) this.resetHome();
     // land vehicles can't swim: deep water dunks them (rider hops off) and they pop back home
     if (this.sinks) { let w = null; try { w = this.ctx.world?.waterAt?.(V3(this.pos.x, this.pos.y + 0.3, this.pos.z), 0); } catch (e) { /* */ }
       if (w && w.surfaceY - this.pos.y > 0.75) { this.sinkT = (this.sinkT || 0) + 1 / 100; if (this.sinkT > 0.15) { this.burst('splash', V3(this.pos.x, w.surfaceY, this.pos.z), { count: 16 }); this.sfx('splash'); const p = this.player; if (p && p.mounted === this) { try { p.dismount?.(); } catch (e) { /* */ } } this.resetHome(); } } else this.sinkT = 0; }
