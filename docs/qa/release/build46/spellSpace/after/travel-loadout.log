@@ -1,0 +1,13 @@
+PASS bar filters starts before upgrades
+PASS legacy bar keeps ordered levels and picks the first legal card
+PASS deck fallback preserves copies and cards beyond slot five
+PASS empty explicit deck stays empty after the HUD attaches
+PASS project validation, preview, room override and sparse card tuning
+PASS cost and cooldown are instance-local including zero and held cards
+PASS the last duplicate refunds mana when maxed in Deck mode
+PASS same deck on both sides of a door keeps the actual hand and both piles
+PASS restricted room and small bar stow overflow, no duplication or rank inflation on return
+PASS legacy cards migrate selection by identity, local cards stay first, mana clamps
+PASS temporary cards stay out of a carry even while circulating, real copies survive
+PASS new deck drops stale openings, drawing cannot be kept and reset clears results
+Spell starts and travel 12 passed, 0 failed
