@@ -1,8 +1,47 @@
 import * as T from 'three';
+import {MASK} from '../core/constants.js';
 import {HostView} from './hostView.js';
 import {bodyPoint,fromBody} from './actorFrame.js';
+import {drawString,weaponCharge,cycleGallery} from '../systems/weaponMotion.js';
 const y=new T.Vector3(0,1,0),x=new T.Vector3(1,0,0),identity=new T.Quaternion();
 const up=p=>p.gravityFrame?.q||identity;
+const releaseModel=g=>{
+ g?.removeFromParent();
+ g?.traverse(m=>{if(m.isMesh&&m.geometry&&!m.geometry.userData?.shared)m.geometry.dispose()});
+};
+// Match PlayerModel, including live outfit and power-up colours. Never
+// reparent the real hand or its equipment and never dispose its materials.
+function mitten(m,side=1){
+ const hand=new T.Group();
+ const palm=new T.Mesh(new T.SphereGeometry(.103,12,9),m.mitten);
+ palm.scale.set(1,.94,1.03);
+ const thumb=new T.Mesh(new T.SphereGeometry(.048,10,7),m.mitten);
+ thumb.position.set(.067*side,.049,-.059);thumb.scale.z=1.36;
+ const cuff=new T.Mesh(new T.CylinderGeometry(.083,.085,.22,10),m.shirt);
+ cuff.position.set(-.055*side,-.123,-.083);cuff.rotation.set(.58,0,-side*.36);
+ hand.add(palm,thumb,cuff);
+ return hand;
+}
+function holdItem(grip,model,rec,materials,bounds){
+ if(!materials?.mitten||!materials.shirt)return;
+ const hand=mitten(materials);
+ const bow=model.stockDraw;
+ const upright=bounds.max.y-bounds.min.y>.64;
+ const barrel=rec.kind==='ranged'&&!upright&&!bow;
+ const lift=barrel||bow?.sling?-.069:Math.max(-.035,Math.min(.065,bounds.min.y+.06));
+ hand.position.set(-.027,lift,bow?.sling?.048:barrel?-.031:0);
+ grip.add(hand);
+ if(bow){
+  // The draw hand follows the moving nock or pebble pocket.
+  const draw=grip.userData.draw=mitten(materials,-1);
+  draw.position.set(.046,-.058,-.032);draw.scale.setScalar(.83);
+  bow.load.add(draw);
+ }else if(model.galleryRig&&bounds.max.z>.65){
+  const support=grip.userData.support=mitten(materials,-1);
+  support.position.set(.041,-.022,.38);support.rotation.z=-.28;
+  grip.add(support);
+ }
+}
 export function eye(p){
  const height=p.body?.height||p.height||1.6;
  return Math.max(.08,height*.84);
@@ -91,66 +130,119 @@ export class FirstPerson{
  draw(c,p,aim){
   const w=this.w,rec=p.loadout?.activeRec;
   if(this.gun)this.gun.visible=false;
+  this.cover=null;
   this.scoped=aim&&rec?.kind==='ranged'&&rec.zoom<=.5;
+  const ray=(this.ray||=new T.Vector3()).set(0,0,-1).applyQuaternion(c.quaternion);
+  const hit=rec?.buildMesh&&w.ctx.world.raycast(c.position,ray,1.6,undefined,{ignore:p});
+  if(hit&&!hit.collider?.flags?.oneWay)this.cover=hit.dist;
   if(this.scoped)return;
   if(!rec?.buildMesh)return;
   if(!this.models.has(rec.id)){
+   // Dozens of different stands can occupy a single room. Retain the
+   // player's quick swaps without keeping every discarded model alive.
+   if(this.models.size>=8){
+    const id=this.models.keys().next().value;
+    releaseModel(this.models.get(id));this.models.delete(id);
+   }
    let model;
    this.models.set(rec.id,null);
    try{model=rec.buildMesh(w.ctx.kit)}catch(err){console.warn('First person model',rec.id,err);return}
    if(!model?.isObject3D)return;
-   model.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false}});
+   // Keep the model's own transform and include the fully drawn arrow
+   // and elastic in the bounds used for posing and cover.
+   const grip=new T.Group();grip.add(model);
    const bounds=new T.Box3().setFromObject(model);
-   model.userData.gripExtent=Math.max(.15,Math.hypot(...['x','y','z'].map(k=>Math.max(Math.abs(bounds.min[k]),Math.abs(bounds.max[k])))));
-   const probes=model.userData.coverProbes=[];
+   if(bounds.isEmpty())return;
+   holdItem(grip,model,rec,p.model?.M,bounds);
+   grip.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false}});
+   bounds.setFromObject(grip);
+   if(model.stockDraw){
+    drawString(model,1);bounds.union(new T.Box3().setFromObject(grip));drawString(model,0);
+   }
+   const size=bounds.getSize(new T.Vector3());
+   const extent=Math.max(.15,Math.hypot(...['x','y','z'].map(k=>Math.max(Math.abs(bounds.min[k]),Math.abs(bounds.max[k])))));
+   const back=Math.max(.001,-bounds.min.z);
+   const upright=grip.userData.upright=size.y>.64&&size.y>size.z*1.55;
+   grip.userData.scale=rec.kind==='ranged'
+    ? Math.min(.54,.73/extent,(upright?(bounds.min.y>-.1?.45:.54):.36)/size.y,.34/size.x,.205/back)
+    : Math.min(.48/extent,.43/size.x,.58/size.y,.21/back);
+   const probes=grip.userData.coverProbes=[];
    for(const a of [bounds.min.x,bounds.max.x])for(const b of [bounds.min.y,bounds.max.y])for(const d of [bounds.min.z,bounds.max.z])probes.push(new T.Vector3(a,b,d));
-   w.ctx.root.add(model);this.models.set(rec.id,model);
+   w.ctx.root.add(grip);this.models.set(rec.id,grip);
   }
   const g=this.gun=this.models.get(rec.id);if(!g)return;g.visible=true;
-  const reload=Math.sin(Math.PI*Math.min(1,(p.loadout.reloadT||0)/Math.max(.1,rec.reload)));
+  const reload=rec.reload?Math.sin(Math.PI*Math.min(1,(p.loadout.reloadT||0)/rec.reload)):0;
   const kick=Math.max(0,1-(w.ctx.time-(this.shotAt??-1))/.14);
   const bob=.008*Math.sin(w.ctx.time*11)*Math.min(1,p.vel.length()/5);
   const k=Math.tan(c.fov*Math.PI/360);
-  // Shrink the entire camera-relative pose against cover. Scaling position
-  // and model together preserves their apparent size through the lens.
-  const ray=new T.Vector3(0,0,-1).applyQuaternion(c.quaternion);
-  const hit=w.ctx.world.raycast(c.position,ray,1.6,undefined,{ignore:p});
-  const factor=hit?T.MathUtils.clamp(hit.dist/1.55,.26,1):1;
+  const rotation=this.rotation||=new T.Euler();
+  g.scale.setScalar(g.userData.scale*Math.min(1,k/.68));
   if(rec.kind!=='ranged'){
    const l=p.loadout,sw=l.swing,block=l.blocking;
    const t=sw?T.MathUtils.clamp(sw.t/Math.max(.05,sw.st.time*sw.k),0,1):0;
    const attack=Math.sin(Math.PI*t),chop=sw?.st.anim==='chop',thrust=sw?.st.anim==='thrust';
    const arc=chop||thrust?0:attack*(sw?.st.anim==='slashL'?-1:1);
    const lift=l.holding?Math.min(.12,l.holdT*.3):0;
-   const draw=Math.min(1,k/.68);
-   g.scale.setScalar(factor*draw*(block ? .39:.48)/g.userData.gripExtent);
-   g.position.set(k*(block ? .08:.31-.2*arc),k*(-.32+(block ? .17:0)+lift+.1*attack)+bob,thrust?-.46-.26*attack:-.48)
-    .multiplyScalar(factor).applyQuaternion(c.quaternion).add(c.position);
-   g.quaternion.copy(c.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(
-    (block?0:.38)+(chop?1.12:thrust ? .85:.3)*attack-lift,Math.PI+.17-.36*arc,.22-arc*1.38,'YXZ')));
-   this.fitCover(g,c,p);return;
+   if(block)g.scale.multiplyScalar(.81);
+   g.position.set(k*(block ? .08:.31-.2*arc),k*(-.32+(block ? .17:0)+lift+.1*attack)+bob,thrust?-.46-.26*attack:-.48);
+   g.quaternion.setFromEuler(rotation.set((block?0:.38)+(chop?1.12:thrust ? .85:.3)*attack-lift,Math.PI+.17-.36*arc,.22-arc*1.38,'YXZ'));
+   if(!sw&&!block)this.clearSight(g,k,true);
+  }else{
+   const charge=weaponCharge(p,rec),upright=g.userData.upright;
+   drawString(g.children[0],charge);
+   cycleGallery(g.children[0],p.loadout);
+   if(g.userData.draw)g.userData.draw.visible=charge>.01;
+   const pump=g.children[0].galleryRig?.pump;
+   if(pump&&g.userData.support)g.userData.support.position.z=pump.position.z-.05;
+   const tilt=rec.id==='champ_javelin_thrower'?.84:upright?.36:-.11;
+   g.position.set((aim?.156:.32)*k,k*(-.29+.044*charge)+bob-.14*reload,-.46+kick*.045+charge*.03);
+   g.quaternion.setFromEuler(rotation.set(tilt-kick*.13+.5*reload+charge*.09,Math.PI+(aim?.04:.16),-.46*reload+.09*charge,'YXZ'));
+   this.clearSight(g,k,upright||!!g.children[0].stockDraw);
   }
-  g.scale.setScalar(factor*Math.min(.52,.97/g.userData.gripExtent)*Math.min(1,k/.68));
-  g.position.set((aim ? .115 : .32)*k,-.29*k+bob-.14*reload,-.46+kick*.045).multiplyScalar(factor).applyQuaternion(c.quaternion).add(c.position);
-  g.quaternion.copy(c.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.11-kick*.13+.5*reload,Math.PI+(aim ? .04 : .16),-.46*reload,'YXZ')));
+  g.position.applyQuaternion(c.quaternion).add(c.position);
+  g.quaternion.premultiply(c.quaternion);
   this.fitCover(g,c,p);
  }
+ clearSight(g,k,right){
+  // Reserve a small angular gap at the reticle. Tall blades and bows sit
+  // to the side, barrels below. Solve in lens coordinates so rolling
+  // around a planet, changing FOV or stepping into cover preserves it.
+  const v=this.probeDir||=new T.Vector3();
+  let dx=0,dy=0;
+  for(const local of g.userData.coverProbes){
+   v.copy(local).multiply(g.scale).applyQuaternion(g.quaternion).add(g.position);
+   dx=Math.max(dx,-v.z*.067*k-v.x);dy=Math.max(dy,v.y-v.z*.067*k);
+  }
+  if(dx&&dy){
+   if(right)g.position.x+=dx;
+   else g.position.y-=dy;
+  }
+ }
  fitCover(g,c,p){
-  // A centred ray misses door jambs, sloping cover and the leading edge
-  // of a swung blade. Probe the transformed grip bounds as well. Scaling
-  // and translating toward the eye together preserves retinal size.
+  // A post can thread between all eight corner rays. Fit the entire
+  // animated model in the free sphere around the eye instead. Moving it
+  // closer and shrinking in proportion preserves its size in the lens.
   const dir=this.probeDir||=new T.Vector3();
-  let scale=1;
+  let radiusSq=0;
   for(const local of g.userData.coverProbes){
    dir.copy(local).multiply(g.scale).applyQuaternion(g.quaternion).add(g.position).sub(c.position);
-   const d=dir.length();
-   if(d<.04)continue;
-   const hit=this.w.ctx.world.raycast(c.position,dir.multiplyScalar(1/d),d+.03,undefined,{ignore:p});
-   if(hit)scale=Math.min(scale,Math.max(.12,(hit.dist-.025)/d));
+   radiusSq=Math.max(radiusSq,dir.lengthSq());
+  }
+  const opts=this.coverOpts||={out:[]};opts.ignore=p;
+  const radius=Math.sqrt(radiusSq)*1.05;
+  const obstacles=this.w.ctx.world.overlapSphere(c.position,radius+.016,MASK.SOLID,opts);
+  let scale=1;
+  for(const h of obstacles){
+   if(h.flags.oneWay)continue;
+   const d=h.sdf(c.position.x,c.position.y,c.position.z);
+   scale=Math.min(scale,Math.max(.035,(d-.016)/radius));
   }
   if(scale<1){
    g.position.lerp(c.position,1-scale);
    g.scale.multiplyScalar(scale);
+   // Tiny heroes and a wall right against the eye need less front clip.
+   const near=Math.max(.004,scale*.098);
+   if(near<c.near){c.near=near;c.updateProjectionMatrix()}
   }
  }
  leave(){
@@ -164,5 +256,5 @@ export class FirstPerson{
    c.near=this.near;c.fov=this.oldFov;c.updateProjectionMatrix();w.camera.snapBehind?.();
   }
  }
- dispose(){this.leave();for(const g of this.models.values())g?.removeFromParent();this.models.clear()}
+ dispose(){this.leave();for(const g of this.models.values())releaseModel(g);this.models.clear()}
 }

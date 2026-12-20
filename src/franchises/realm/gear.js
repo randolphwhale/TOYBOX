@@ -327,7 +327,7 @@ export const WEAPONS = [
   W({ id: 'realm_ember_staff', label: 'Ember Staff', kind: 'ranged', tier: 1, tags: ['staff', 'fire', 'magic'], description: 'Hurls exploding fireballs', fireRate: 1.4,
     projectile: 'realm_fireball', onUse: castUse('realm_fireball'), buildMesh: (kit) => wand(kit, { staff: true, len: 1.1, orb: 0.12, color: C.ember }) }),
   W({ id: 'realm_frost_staff', label: 'Rime Staff', kind: 'ranged', tier: 1, tags: ['staff', 'ice', 'magic'], description: 'Three-way ice shards that freeze', fireRate: 1.6,
-    projectile: 'realm_ice_bolt', onUse: castUse('realm_ice_bolt', 3, 0.5), buildMesh: (kit) => wand(kit, { staff: true, len: 1.1, orb: 0.12, color: C.frost }) }),
+    projectile: 'realm_ice_bolt', spread:90/Math.PI, onUse: castUse('realm_ice_bolt', 3, 0.5), buildMesh: (kit) => wand(kit, { staff: true, len: 1.1, orb: 0.12, color: C.frost }) }),
   W({ id: 'realm_storm_staff', label: 'Tempest Staff', kind: 'ranged', tier: 2, tags: ['staff', 'lightning', 'magic'], description: 'Bouncing storm orbs', fireRate: 2,
     projectile: 'realm_storm_orb', onUse: castUse('realm_storm_orb', 1, 0, 'zap'), buildMesh: (kit) => wand(kit, { staff: true, len: 1.1, orb: 0.12, color: C.storm }) }),
   W({ id: 'realm_thorn_wand', label: 'Briar Wand', kind: 'ranged', tier: 1, tags: ['wand', 'nature'], description: 'Spits thorns that root foes in place', fireRate: 3,

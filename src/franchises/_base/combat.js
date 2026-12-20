@@ -132,14 +132,17 @@ def({ id: 'base_shield', label: 'Round Shield', kind: 'tool', tool: 'shield', co
 def({ id: 'base_bow', muzzle:[0,0,.54], label: 'Bow', kind: 'ranged', projectile: 'base_arrow', charge: 0.7, fireRate: 2.6, ammo: 30, color: 0xffe066, aimAssist: 30, tags: ['bow', 'ranged', 'arrow'],
   description: 'Hold attack to draw, release to loose an arrow (hold aim to zoom)', sfx: { fire: 'bow' },
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0x8a5a2e);
-    const limb = place(mesh(torG(0.5, 0.03, 18, Math.PI * 0.75), w), 0, 0, -0.32, 0, Math.PI / 2, Math.PI * 0.625);
+    // The bow curves back from the grip at z=.04. The string endpoints
+    // belong to the two actual tips, not to a translated display model.
+    const limb = place(mesh(torG(0.5, 0.03, 18, Math.PI * 0.75), w), 0, 0, -0.46, 0, Math.PI / 2, Math.PI * 0.625);
     const lines=[0,1].map(()=>mesh(cylG(.009,.009,1,6),M(kit,0xfff3b8)));
     const load=add(new THREE.Group(),
-      place(mesh(cylG(.018,.018,.63),w),0,0,.315,Math.PI/2),
-      place(mesh(coneG(.075,.14,6),M(kit,0xc9e2ff)),0,0,.68,Math.PI/2),
+      place(mesh(cylG(.018,.018,.94),w),0,0,.47,Math.PI/2),
+      place(mesh(coneG(.062,.133,6),M(kit,0xc9e2ff)),0,0,.992,Math.PI/2),
       place(mesh(boxG(.015,.105,.115),M(kit,0xff4d4d)),0,0,.065));
-    add(g, place(new THREE.Group().add(limb),0,0,.36), ...lines, load,place(mesh(cylG(.04,.04,.16,8),M(kit,0xff4d4d)),0,0,.04));
-    g.stockDraw={load,lines};drawString(g,0);return g; } });
+    load.position.y=.101;
+    add(g,limb,...lines,load,place(mesh(cylG(.04,.04,.16,8),M(kit,0xff4d4d)),0,0,.04));
+    g.stockDraw={load,lines,half:.462,rest:-.269,pull:.25};drawString(g,0);return g; } });
 def({ id: 'base_slingshot', muzzle:[0,.17,.12], label: 'Slingshot', kind: 'ranged', projectile: 'base_pebble', charge: 0.4, fireRate: 3.5, ammo: 50, color: 0xb9c2cf, tags: ['slingshot', 'ranged', 'toy'],
   description: 'Pull to the flash for two extra bank shots off walls.', sfx: { fire: 'spring' },
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xb57a43), b = M(kit, 0xff4d4d);
@@ -222,28 +225,83 @@ for(const [id,label,era,color,clip,ammo,reload,fireRate,spread,pellets,speed,dam
    const L=compact?.43:id==='musket'||id==='scope'?.93:.7;
    const steel=M(k,0x293353),light=M(k,0xd1e3ef),paint=M(k,color),lit=k.glow(color),gold=M(k,0xf4bf57);
    const g=gunBody(k,antique?0xa35930:color,0x25304d,L*.75,.17);
-   const block=(x,y,z,w,h,d,m)=>g.add(place(mesh(boxG(w,h,d),m),x,y,z));
-   const barrel=(y,z,r,l,m,r2=r)=>g.add(place(mesh(cylG(r2,r,l,12),m),0,y,z,Math.PI/2));
+   // Separate moving parts from the stock. Both the hand model and the
+   // eye model read a shared clock, including if the camera changes.
+   const rig=g.galleryRig={id};
+   const mount=child=>{g.add(child);return child};
+   const block=(x,y,z,w,h,d,m)=>mount(place(mesh(boxG(w,h,d),m),x,y,z));
+   const barrel=(y,z,r,l,m,r2=r)=>mount(place(mesh(cylG(r2,r,l,12),m),0,y,z,Math.PI/2));
    if(!compact)block(0,.05,-.18,.135,.16,.32,antique?paint:steel);
    if(era==='modern'){
-    block(0,.14,.13,.16,.115,.43,steel);
+    rig.slide=block(0,.14,.13,.16,.115,.43,steel);
     block(0,.207,.16,.066,.022,.36,light);
-    if(id!=='pistol')block(0,-.065,.18,.094,.21,.13,steel);
+    if(id!=='pistol'&&id!=='pump')rig.mag=block(0,-.065,.18,.094,.21,.13,steel);
+    if(id==='smg'){
+     rig.mag.rotation.x=-.32;
+     for(const x of [-.063,.063])block(x,.112,-.14,.031,.05,.26,light);
+     block(0,.067,-.285,.148,.14,.046,steel);
+    }
+    if(id==='pistol')for(const x of [-.058,.058])block(x,.204,-.047,.025,.048,.044,lit);
+    if(id==='scope')for(const x of [-1,1])block(x*.082,.022,.464,.038,.054,.4,steel).rotation.y=.1*x;
     for(let j=0;j<4;j++)block(0,.142,.22+j*.045,.17,.067,.017,paint);
    }
-   if(id==='six')barrel(.13,.094,.122,.166,gold);
-   if(antique){block(.07,.19,.02,.042,.14,.06,gold);barrel(.16,.2,.092,.045,gold)}
+   if(id==='six'){
+    const drum=rig.drum=barrel(.13,.094,.122,.166,gold);
+    for(let n=0;n<6;n++){
+     const a=n*Math.PI/3;
+     drum.add(place(mesh(cylG(.022,.022,.17,6),steel),.103*Math.sin(a),0,.103*Math.cos(a)));
+    }
+    block(0,.191,-.06,.07,.051,.09,steel).rotation.x=.52;
+   }
+   if(antique){
+    const cock=rig.cock=mount(place(new THREE.Group(),.076,.145,.017));
+    cock.add(place(mesh(boxG(.038,.118,.04),gold),0,.052,0),
+     place(mesh(boxG(.044,.034,.068),steel),0,.102,.02),
+     place(mesh(boxG(.038,.027,.04),light),0,.098,.067));
+    barrel(.16,.2,.092,.045,gold);
+    if(id==='musket'){
+     barrel(.039,.53,.028,.76,gold);
+     for(const at of [.45,.81])block(0,.092,at,.14,.17,.046,paint);
+    }else if(id==='flint')barrel(.113,-.056,.099,.068,gold);
+    else for(const x of [-1,1])block(x*.09,.096,.37,.024,.05,.315,gold).rotation.y=.13*x;
+   }
    barrel(.127,L*.65,.062,L*.7,steel,id==='blunder'?.17:.062);
    barrel(.127,L,id==='blunder'?.185:.075,.05,antique?gold:light);
    barrel(.127,L+.026,id==='blunder'?.15:.05,.012,future?lit:steel);
-   if(id==='pump')barrel(.02,.45,.068,.27,paint);
+   if(id==='pump'){
+    barrel(.022,.34,.045,.61,steel);
+    const pump=rig.pump=barrel(.02,.45,.068,.27,paint);
+    for(let j=-1;j<2;j++)pump.add(place(mesh(cylG(.071,.071,.016),steel),0,.06*j,0));
+   }
    if(o.zoom&&id!=='musket'){
-    block(0,.21,.12,.078,.12,.15,steel);barrel(.30,.12,.082,.33,steel);barrel(.30,-.055,.085,.028,paint);barrel(.30,-.075,.057,.016,lit);
+    block(0,.21,.12,.078,.12,.15,steel);
+    barrel(.30,.12,.082,.33,steel);barrel(.30,-.055,.085,.028,paint);
+    barrel(.30,-.075,.068,.016,steel);barrel(.30,-.085,.051,.012,M(k,0x396c98));
+    const glint=mount(place(mesh(sphG(.011,8),k.glow(0xcfebff)),.017,.321,-.092));
+    glint.scale.x=1.72;glint.rotation.z=-.52;
+    block(0,.3,-.094,.012,.012,.012,lit);
    }else block(0,.217,L*.52,.034,.065,.034,future?lit:gold);
    if(future){
-    for(let j=0;j<(id==='rail'?6:3);j++)barrel(.127,.32+.063*j,id==='comet'?.15:.104,.03,j%2?light:lit);
+    rig.rings=[];
+    for(let j=0;j<(id==='rail'?6:3);j++)rig.rings.push(barrel(.127,.32+.063*j,id==='comet'?.15:.104,.03,j%2?light:lit));
     block(0,.142,.02,.19,.072,.18,lit);
-    if(id==='wisp')for(const side of [-1,1])block(side*.136,.12,.31,.05,.22,.27,paint);
+    if(id==='wisp'){
+     rig.fins=[];
+     for(const side of [-1,1]){
+      const fin=block(side*.136,.12,.31,.05,.22,.27,paint);
+      fin.add(place(mesh(sphG(.045,8),lit),0,.095,.107));rig.fins.push(fin);
+     }
+    }
+    if(id==='comet'){
+     rig.core=mount(place(mesh(sphG(.136,10),lit),0,.112,.379));
+     barrel(.127,.552,.163,.054,steel);
+    }
+    if(id==='prism'){
+     rig.prism=mount(place(mesh(geo('prism',()=>new THREE.OctahedronGeometry(.083)),paint),0,.25,.106));
+     rig.prism.scale.y=1.36;
+     rig.prism.add(place(mesh(torG(.09,.008,10),k.glow(0xeaffff)),0,0,0,Math.PI/2));
+    }
+    if(id==='rail')for(const side of [-1,1])block(side*.091,.127,.488,.033,.07,.48,light);
    }
    return g;
   }});

@@ -96,7 +96,13 @@ class Lookout extends Actor{
    const count=this.rack?3:1;
    for(let j=0;j<count;j++){
     const dir=z.clone().applyAxisAngle(new V(0,1,0),(j-1)*(this.rack ? .24:0));
-    c.combat.fire(this.rack?'watch_pea':'watch_tracer',{from,dir,owner:this,speedMul:t.velocity??1,damageMul:t.damage??1});
+    const shot=c.combat.fire(this.rack?'watch_pea':'watch_tracer',{from,dir,owner:this,speedMul:t.velocity??1});
+    // Player hits and reflected rounds both read this projectile's hit record.
+    // Keep the registered template untouched for neighbouring batteries.
+    if(shot?.rec&&Number.isFinite(t.damage)&&t.damage!==1){
+     const hit={...shot.rec.hit,damage:Math.max(1,Math.min(5,Math.round(t.damage)))};
+     shot.rec={...shot.rec,hit};
+    }
    }
   }
   this.last=this.timer;this.lock=0;this.dir=null;this.cool=t.rest??1.8;
