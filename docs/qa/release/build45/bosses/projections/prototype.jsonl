@@ -1,0 +1,3 @@
+{"test":"retire","issues":["retained stale candidates\n\n23 !== 0\n"],"caller":23,"retained":23}
+{"test":"nested moon","issues":["Cannot set property collision of #<Object> which has only a getter"]}
+{"test":"nested column","issues":["Cannot set property collision of #<Object> which has only a getter"]}
