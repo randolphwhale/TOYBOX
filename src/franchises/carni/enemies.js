@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, num, styleFor } from '../../parts/enemies_base.js';
 import { spawnPart } from '../../parts/mech_util.js';
 import { defineProjectile } from '../../systems/api.js';
+import { batContact } from '../../systems/batting.js';
 import { K, C, FR, ball, cylC, coneC, torusC, clownHead, jugglePin, pie, dumbbell, stripeCone, stripeCyl, bulbRow, windKey, windPips, bulb } from './models.js';
 import { Winder, toast, tellOnce } from './windup.js';
 
@@ -119,15 +120,35 @@ class JuggleJack extends Foe {
   constructor(part, ctx) { super(part, ctx, { radius: 0.45, height: 1.6, hp: 3, speed: 2 }); this.pins = this.object3D.getObjectByName('pins'); this.cd = 2; this.thrown = []; this.n = 0; this.setState('juggle'); }
   think(dt, ctx) {
     const d = this.toPlayer(_v); this.cd -= dt;
-    // the hero can BAT pins back: attack while a pin is close
-    const p = this.plr(); if (p && ctx.input?.attack?.pressed) for (const pin of this.thrown) { if (pin && pin.alive !== false && !pin._batted && pin.pos.distanceTo(p.pos) < 2.4) { pin._batted = true; try { ctx.combat?.reflect?.(pin, p); } catch (e) {} pin.damageMul = 2; this.sfx('clang', { pitch: 1.6 }); this.fx('star', pin.pos.clone(), { count: 6 }); tellOnce(ctx, 'bat', 'Batted it back! Juggle Jack hates that.'); } }
+    // Juggle Jack's pins have a forgiving close parry even without gear.
+    // Keep that exception limited to this juggler's incoming pins.
+    const p=this.plr();
+    if(p&&ctx.input?.attack?.pressed&&this.thrown.length){
+      const club=p.loadout?._cueFam==='bats'?p.loadout.activeRec:null;
+      batContact(p,ctx,club?.kind==='melee'?club:null,{range:2.4,arcDeg:360,
+        only:pin=>pin.owner===this&&this.thrown.includes(pin)&&!pin._batted});
+    }
     this.thrown = this.thrown.filter((x) => x && x.alive !== false);
     if (this.state === 'juggle') {
       if (d < 5) this.chase(dt, this.speed, -1, 4); else if (d > 12 && d < 22) this.chase(dt, this.speed, 1, 4); else { this.stopH(dt); this.turnToPlayer(4, dt); }
       if (d < 16 && this.cd <= 0) { this.setState('throw'); this.n = 0; }
     } else if (this.state === 'throw') {
       this.stopH(dt); this.turnToPlayer(6, dt);
-      if (this.stateT > 0.35 * (this.n + 1) && this.n < 3 && p) { this.n++; const from = _w.set(this.pos.x, this.pos.y + 1.9, this.pos.z).clone(); const tgt = _u.copy(p.pos); tgt.x += (this.n - 2) * 0.9; const e = this.shoot('carni_juggle_pin', from, lobDir(from, tgt, 13, 16, new THREE.Vector3())); if (e) this.thrown.push(e); this.sfx('swing', { pitch: 1.4 }); }
+      if(this.stateT>.35*(this.n+1)&&this.n<3&&p){
+        this.n++;
+        const from=_w.set(this.pos.x,this.pos.y+1.9,this.pos.z).clone();
+        const target=_u.copy(p.pos);target.x+=(this.n-2)*.9;
+        const pin=this.shoot('carni_juggle_pin',from,lobDir(from,target,13,16,new THREE.Vector3()));
+        if(pin){
+          this.thrown.push(pin);
+          pin.onReflected=()=>{
+            if(pin._batted)return;
+            pin._batted=true;pin.damageMul=(pin.damageMul??1)*2;
+            tellOnce(ctx,'bat','Batted it back! Juggle Jack hates that.');
+          };
+        }
+        this.sfx('swing',{pitch:1.4});
+      }
       if (this.stateT > 1.6) { this.setState('juggle'); this.cd = num(this.props.interval, 3); }
     }
   }

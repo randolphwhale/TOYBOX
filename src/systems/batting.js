@@ -48,11 +48,12 @@ export function batContact(p,ctx,rec,options={}){
   const origin=bodyPoint(ctx,p,Math.min(1,p.body?.height*.62||1),new Vector3());
   const shots=ctx.world.entitiesInRadius(origin,range+1,canReturn);
   if(!shots.length)return 0;
-  const x=Math.sin(p.yaw),z=Math.cos(p.yaw),cos=Math.cos(Math.min(180,arcDeg)*Math.PI/360);
+  const x=Math.sin(p.yaw),z=Math.cos(p.yaw),cos=Math.cos(Math.min(360,arcDeg)*Math.PI/360);
   const d=new Vector3(),center=new Vector3();
   const aimed=lo?.aiming||drive&&lo?.famInfo?.(rec)?.archetype==='racket';
   let n=0;
   for(const shot of shots){
+    if(options.only&&!options.only(shot))continue;
     if(friendly(shot.owner,p)||friendly(shot.spawner,p))continue;
     bodyPoint(ctx,shot,shot.rec?.radius??(shot.body.height??0)*.5,center);
     const length=d.subVectors(center,origin).length(),vel=shot.body.vel;
@@ -67,12 +68,12 @@ export function batContact(p,ctx,rec,options={}){
       const damage=shot.hitOverride?.damage??shot.rec?.hit?.damage??1;
       shot.hitOverride={...shot.hitOverride,...lo._famHitExtra(rec),damage:damage*1.5*power};
     }
-    if(lo?._fx?.(rec)?.batPierce)shot.pierceLeft=99;
-    ctx.particles?.burst('star',center.clone(),{count:6,color:rec.color});
+    if(rec&&lo?._fx?.(rec)?.batPierce)shot.pierceLeft=99;
+    ctx.particles?.burst('star',center.clone(),{count:6,color:rec?.color??0xffd23f});
   }
   if(n){
-    ctx.combat.emit?.('batted',{weapon:rec.id,n,mode});
-    rec.onBatted?.(p,ctx,n);
+    ctx.combat.emit?.('batted',{weapon:rec?.id??null,n,mode});
+    rec?.onBatted?.(p,ctx,n);
   }
   return n;
 }
