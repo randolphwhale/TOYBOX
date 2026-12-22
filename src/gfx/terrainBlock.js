@@ -7,7 +7,7 @@ import { terrainMaterial } from './terrainMaterial.js';
 const canvas = (w, h, fn) => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
 const tex = (cv) => { if (!cv) return null; const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 // Fixed world-size details: none of these scale with the block.
-const K = { overhang: 0.16, capT: 0.42, capR: 0.36, capBevel: 0.17, bodyR: 0.22, bodyBevel: 0.13, texM: 4 /* metres per texture tile */ };
+const K = { overhang: 0.16, capT: 0.42, capR: 0.36, capBevel: 0.17, bodyR: 0.22, bodyBevel: 0.13, texM: 4 /* metres per texture tile */, v1Scale: 2.5 /* soft bands: the painted bands and streaks at 2.5x their first size (one tile = 10 m across, 40 m down) */ };
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // soft, broad blotches: low-frequency only, no speckle
 function softField(g, S, seed, n, rMin, rMax, cols, alpha) {
@@ -75,6 +75,10 @@ const V2_LAYERS = [ // from the top of the earth down: [thickness m, inset m, co
   // close tones, steps deep and round enough that the shade under each reads as a soft band, not a hairline, with the pixel look on.
   [1.1, 0.0, '#c88c46'], [0.75, 0.11, '#d39b52'], [1.4, 0.03, '#bd8240'], [0.9, 0.13, '#cc934b'], [1.25, 0.05, '#c48843'],
 ];
+// the order of the layers down a side: no fixed cycle (a tall block used to show the same five layers over and over), never the
+// same layer twice in a row, and the same order on every block, so neighbouring blocks still line up from the lip down
+const LAYER_SEQ = (() => { const R = rng(57), out = []; let prev = -1; for (let i = 0; i < 64; i++) { let k; do { k = (R() * V2_LAYERS.length) | 0; } while (k === prev); out.push((prev = k)); } out[0] = 0; if (out[1] === 0) out[1] = 1; return out; })();
+const layerAt = (i) => (i < LAYER_SEQ.length ? LAYER_SEQ[i] : (i * 7 + ((i * i) >> 3)) % V2_LAYERS.length);
 const sideMats = {};
 const EARTH = { rotate: false, warm: [1.04, 1.0, 0.94], cool: [0.84, 0.8, 0.78], freq: [1 / 7, 1 / 1.6, 1 / 7] };
 function sideMat(key, make, color) { if (sideMats[key + color]) return sideMats[key + color]; const m = terrainMaterial({ map: tex(make()), color: color || 0xffffff, ...EARTH }); m.emissive.set(0x3c2410); return (sideMats[key + color] = m); } // a little self-light: earth sides facing away from the sun stay warm, not muddy
@@ -152,13 +156,13 @@ function buildBlock(w, h, d, style = 'grass', opts = {}) {
     if (ny < -0.9) return 0.95 * st.sideBottom; const t = h > 0 ? y / lipY : 1, k = st.sideBottom + (st.sideTop - st.sideBottom) * Math.min(1, Math.max(0, t)), under = Math.min(1, Math.max(0, (lipY - y) / 0.5)); return k * (0.62 + 0.38 * under); });
   const sides = [];
   if (bodyH > 0.02 && mode === 'v1') {
-    const body = roundedSlab(w, d, bodyH + 0.06, -0.06, K.bodyR, K.bodyBevel, 'wrap', K.texM, K.texM * 4); shadeBody(body);
+    const body = roundedSlab(w, d, bodyH + 0.06, -0.06, K.bodyR, K.bodyBevel, 'wrap', K.texM * K.v1Scale, K.texM * 4 * K.v1Scale); shadeBody(body);
     const m = new THREE.Mesh(body, [sideMat('v1', () => sideTex('v1', sideV1)), sideMat('v1', () => sideTex('v1', sideV1))]); sides.push(m); grp.add(m);
   } else if (bodyH > 0.02) {
     // stacked layers at fixed world thickness measured down from the lip, each stepping in or out a little
     let top = bodyH, i = 0;
     while (top > -0.06) {
-      const [th, inset, col] = V2_LAYERS[i++ % V2_LAYERS.length], bot = Math.max(-0.06, top - th), lh = top - bot + (i === 1 ? 0 : 0.002);
+      const [th, inset, col] = V2_LAYERS[layerAt(i++)], bot = Math.max(-0.06, top - th), lh = top - bot + (i === 1 ? 0 : 0.002);
       const ins = Math.min(inset, w / 2 - 0.1, d / 2 - 0.1);
       const geo = roundedSlab(w - 2 * ins, d - 2 * ins, lh, bot, Math.max(0.05, K.bodyR - ins), Math.min(0.13, lh / 2 - 0.002), 'wrap', K.texM); shadeBody(geo);
       const m = new THREE.Mesh(geo, [sideMat('v2', () => sideTex('v2', sideV2), col), sideMat('v2', () => sideTex('v2', sideV2), col)]); sides.push(m); grp.add(m);
