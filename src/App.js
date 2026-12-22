@@ -156,11 +156,33 @@ export class App {
     return structuredClone(sampleLevel);
   }
   resize() { this._studioFrame=null; this._pauseFrame=null; const w = this.container.clientWidth, h = this.container.clientHeight;
-    const r = this.renderer, lines = this.mode === 'play' ? (PIXEL_LINES[this._pixel] || 0) : 0, full = Math.min(devicePixelRatio || 1, 2) * (this._renderScale || 1);
-    const ratio = lines && h > lines ? lines / h : full;
-    if (r.getPixelRatio() !== ratio) r.setPixelRatio(ratio);
-    r.domElement.style.imageRendering = ratio < full && lines ? 'pixelated' : '';
+    const r = this.renderer, full = Math.min(devicePixelRatio || 1, 2) * (this._renderScale || 1);
+    if (r.getPixelRatio() !== full) r.setPixelRatio(full);
+    r.domElement.style.imageRendering = '';
     r.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
+  // Successor pixel look: draw the scene into a small render target (no antialiasing), with each picture pixel a whole number of
+  // screen pixels, then enlarge it with hard edges. Tone mapping and colour conversion happen on the enlarge, like the Pip style test.
+  _pixelSize() {
+    const lines = this.mode === 'play' ? (PIXEL_LINES[this._pixel] || 0) : 0; if (!lines) return 0;
+    const hp = this.renderer.domElement.height; return hp > lines ? Math.max(2, Math.round(hp / lines)) : 0;
+  }
+  _renderPixel(size) {
+    const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
+    if (!this._pxRT) {
+      this._pxRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+      this._pxScene = new THREE.Scene(); this._pxCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      this._pxQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this._pxRT.texture, depthTest: false, depthWrite: false }));
+      this._pxQuad.frustumCulled = false; this._pxScene.add(this._pxQuad);
+    }
+    const rt = this._pxRT; if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
+    // the target may be a few screen pixels bigger than the canvas: crop it on the enlarge so pixels stay square and whole
+    const u = cw / (W2 * size), v = ch / (H2 * size), m = this._pxQuad.material.map;
+    m.repeat.set(u, v); m.offset.set((1 - u) / 2, (1 - v) / 2);
+    const aspect = this.camera.aspect; this.camera.aspect = W2 / H2; this.camera.updateProjectionMatrix();
+    r.setRenderTarget(rt); r.render(this.scene, this.camera); r.setRenderTarget(null);
+    this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
+    r.render(this._pxScene, this._pxCam);
+  }
   // a game front-end screen (title, files, map, level clear, credits) owns the keys and the mouse
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
   enterPlay(opts) {
@@ -500,6 +522,7 @@ export class App {
       try{this._sling.frame(dt);return}
       catch(err){console.error('[sling]',err);this._sling?.finish()}
     }
-    this.renderer.render(this.scene, this.camera);
+    const px = this._pixelSize();
+    if (px) this._renderPixel(px); else this.renderer.render(this.scene, this.camera);
   }
 }
