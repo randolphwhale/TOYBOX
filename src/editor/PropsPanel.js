@@ -1,4 +1,5 @@
 import {forms,roster,hostGroups} from '../play/borrowForms.js';
+import { curateOptions, sliceList } from '../successor/curation.js';
 import {pipeBuilder} from './PipeBuilder.js';
 import {polygonStudio} from './PolygonStudio.js';
 import {drawingBrush} from './PolygonLibrary.js';
@@ -399,8 +400,9 @@ export function control(spec, vals, io, opts = {}) {
     return [t, h('span', { style: { font: '800 12px var(--font)', color: 'var(--ink3)' } }, mixed ? 'mixed' : v ? 'On' : 'Off')];
   }
   if (type === 'select') {
-    const opts2 = (spec.options || []).map((o) => (typeof o === 'object' ? o : { value: o, label: labelFor?.(o) || String(o).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))
-      .map((o) => (o && o.value === '' && !String(o.label ?? '').trim() ? { ...o, label: 'None' } : o)); // '' options used to show as a blank row
+    let opts2 = (spec.options || []).map((o) => (typeof o === 'object' ? o : { value: o, label: labelFor?.(o) || String(o).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))
+      .map((o) => (o && o.value === '' && !String(o.label ?? '').trim() ? { ...o, label: 'None' } : o)); // '' options used to show as a blank ro
+    opts2 = curateOptions(opts2); // legacy library off: no legacy pieces, worlds or showcases on offer (the value already set stays)
     if (!mixed && v !== undefined && v !== null && !opts2.some((o) => o.value === v)) opts2.unshift({ value: v, label: labelFor?.(v) || String(v).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) });
     if(spec.searchable&&opts2.length>20){
       const list=h('select',{class:'tb-select',style:{width:'100%',minWidth:'0'},onchange:e=>{const opt=opts2[Number(e.target.value)];if(opt)io.commit(opt.value)}});
@@ -1023,7 +1025,7 @@ export function renderProps(ui, ed) {
 }
 
 function startPowerupPicker(ed, cur) {
-  const list = Object.values(POWERUPS || {});
+  const list = Object.values(POWERUPS || {}).filter((p) => p.id === cur || sliceList('powerup', [p]).length);
   const opts = [{ id: '', label: 'Nothing' }, ...list.map((p) => ({ id: p.id, label: p.label || p.id }))];
   return h('select', { class: 'tb-select', 'data-tip': 'Starting powerup', 'data-sub': 'The hero begins (and respawns) with it', onchange: (e) => { const o = opts[e.target.selectedIndex]; ed.setSettings({ startPowerup: o.id || '' }, 'Starting powerup'); } },
     opts.map((o) => h('option', { selected: o.id === cur }, o.label)));

@@ -14,6 +14,7 @@
 // the editor underneath while the full front end is up. Hints are glyph keycaps for the live bindings (two hands: IJKL / arrows).
 // The front end hides itself when anything else takes the screen (a game, a level, the editor): see watch().
 // Static imports: app-chunk modules only (the chunk must paint without meadow / editor / play); those load through import().
+import { legacyHidden } from '../successor/curation.js';
 import { ensureFrontCss } from './css.js';
 import { h, ic, fillIcons, loadIcons, hex, plural } from './dom.js';
 import { readFront, writeFront, schoolProgress, lsGet } from './store.js';
@@ -251,7 +252,7 @@ const SCREENS = {
       play,
       tile('make', '#34c768', 'place', 'Make', save ? `Continue “${save.name}”, start a level or a game` : 'Build a level or a whole game', () => F.go('make')),
       tile('school', '#4d8dff', 'sparkles', 'Maker School', sc.done ? `${sc.done} of ${sc.total} lessons done` : 'Learn to play, then learn to build', () => F.go('school'), ring(sc.done, sc.total)),
-      tile('sets', '#d9503f', 'toybox', 'Toy Sets', `${FRANCHISES.length} sets, the Attic and every showcase`, () => F.go('sets')),
+      legacyHidden() ? null : tile('sets', '#d9503f', 'toybox', 'Toy Sets', `${FRANCHISES.length} sets, the Attic and every showcase`, () => F.go('sets')),
       tile('settings', '#9b6bff', 'settings', 'Settings', 'Controls, camera, sound, display, data', () => F.go('settings')),
       tile('credits', '#2ec4b6', 'trophy', 'Credits', 'Who made Toybox, and how', () => F.go('credits')));
     const guide = h('button', { class: 'tbf-link', 'data-link': 'guide', onclick: () => F.toEditor((ed, ui) => ui.openWorlds?.('guide')) }, ic('map', 17), h('span', { class: 'gtx' }, 'Field Guide'));

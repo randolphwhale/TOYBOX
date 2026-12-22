@@ -1,3 +1,4 @@
+import { legacyHidden } from '../successor/curation.js';
 import { musicMap } from './MusicMap.js';
 import { h } from './dom.js';
 import { pickTrack } from '../audio/director.js';
@@ -81,7 +82,7 @@ export function musicSection(ed,level,dom,row,sec) {
     ed.setSettings(patch,'Change soundtrack');
   };
   return sec('Music Room',
-    row('Theme',select([['','Automatic'],...saved,...builtins],cur,choose,'Level theme')),
+    row('Theme',select([['','Automatic'],...saved,...builtins.filter(([id])=>id===cur||!legacyHidden()||!TRACK_LIST.find(t=>t.id===id)?.franchise)],cur,choose,'Level theme')),
     saved.length?row('Pet battles',select([['','Battle theme'],...saved,...builtins],st.petTheme||'',v=>ed.setSettings({petTheme:v},'Pet battle theme'),'Pet battle theme')):null,
     saved.length?row('Bosses',select([['','Boss theme'],...saved,...builtins],st.bossTheme||'',v=>ed.setSettings({bossTheme:v},'Boss theme'),'Boss theme')):null,
     saved.length?h('details',{},h('summary',{},'Event music • first bar'),
