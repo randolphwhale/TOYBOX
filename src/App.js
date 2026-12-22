@@ -42,7 +42,7 @@ function waitPill(text, p) {
 // ('level'|'on'|'first'|'off'), data-tb-speedrun, data-tb-hud-scale, and the CSS var --tb-hud-scale.
 export const SETTINGS_KEY = 'toybox.settings.v1';
 export const DEFAULT_SETTINGS = {
-  display: { quality: 'high', shadows: 'high', scale: 1, hud: 1, makerPins:false, bodyGuide:false, frameMeter:false, reduceMotion: false },
+  display: { quality: 'high', shadows: 'high', scale: 1, pixel: 'fine', legacyLibrary: false, hud: 1, makerPins:false, bodyGuide:false, frameMeter:false, reduceMotion: false },
   game: { moveTips: 'level', speedrun: false, assist: { extraHearts: false, slowClock: false, skipAfter: 0 } },
 };
 let settingsMem = null;
@@ -59,6 +59,9 @@ export function writeSettings(patch) {
 }
 const QUALITY = { high: { shadows: 'high', scale: 1 }, medium: { shadows: 'low', scale: 0.85 }, low: { shadows: 'off', scale: 0.7 } };
 export const qualityPreset = (q) => QUALITY[q] || null;
+// Successor "Pixel look" (ROADMAP 0.3): play is drawn at a fixed number of picture lines and enlarged with hard-edged pixels.
+// A pure display setting: 'off' restores the full-resolution picture. Editor views always draw at full resolution.
+export const PIXEL_LINES = { off: 0, fine: 360, medium: 225, chunky: 160 };
 const REDUCE_CSS = 'html[data-tb-reduce-motion] *, html[data-tb-reduce-motion] *::before, html[data-tb-reduce-motion] *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }\n'
   + 'html[data-tb-hud-scale] #ui .hud { inset: auto; left: 0; top: 0; width: calc(100vw / var(--tb-hud-scale, 1)); height: calc(100vh / var(--tb-hud-scale, 1)); zoom: var(--tb-hud-scale, 1); }';
 
@@ -152,7 +155,12 @@ export class App {
     } catch (e) {}
     return structuredClone(sampleLevel);
   }
-  resize() { this._studioFrame=null; this._pauseFrame=null; const w = this.container.clientWidth, h = this.container.clientHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
+  resize() { this._studioFrame=null; this._pauseFrame=null; const w = this.container.clientWidth, h = this.container.clientHeight;
+    const r = this.renderer, lines = this.mode === 'play' ? (PIXEL_LINES[this._pixel] || 0) : 0, full = Math.min(devicePixelRatio || 1, 2) * (this._renderScale || 1);
+    const ratio = lines && h > lines ? lines / h : full;
+    if (r.getPixelRatio() !== ratio) r.setPixelRatio(ratio);
+    r.domElement.style.imageRendering = ratio < full && lines ? 'pixelated' : '';
+    r.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
   // a game front-end screen (title, files, map, level clear, credits) owns the keys and the mouse
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
   enterPlay(opts) {
@@ -168,7 +176,7 @@ export class App {
     }
     sfx.unlock();
     if (!opts?.travel) { this.trip = null; this.arrival = null; this._returnFront = opts?.toFront || null; if (this.runner) { try { this.runner.dispose(); } catch (e) {} this.runner = null; } } // a normal Play from the editor ends any Attic trip / game; W5a-FRONT: opts.toFront = the front-end screen to come back to
-    this.editor?.deactivate(); this.mode = 'play';
+    this.editor?.deactivate(); this.mode = 'play'; this.resize();
     this._startWorld(opts);
     this.lock();
   }
@@ -285,7 +293,7 @@ export class App {
     try { document.exitPointerLock?.(); } catch (e) {}
     try { PLAY.hubUI().hide(); } catch (e) {}
     if (this.mode === 'play') { this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this._clearFront(); this.particles.clear(); closeAllModals('play'); }
-    else { sfx.unlock?.(); this.editor?.deactivate(); this.mode = 'play'; this.trip = null; this.arrival = null; }
+    else { sfx.unlock?.(); this.editor?.deactivate(); this.mode = 'play'; this.resize(); this.trip = null; this.arrival = null; }
     // the backdrop World lives in front.world, never in this.world: play-time pollers (stickers, HUD, hub prompts) must not see it
     this.front = { t: 0, center: new THREE.Vector3(), r: 16, h: 7, level: null, world: null };
     if (!level) { try { this.env.setSky('day'); } catch (e) {} return; }
@@ -350,7 +358,7 @@ export class App {
     this.trip = null; this.arrival = null; try { PLAY.hubUI().hide(); this.hud.setExitLabel?.(null); } catch (e) {}
     try { this.env?.fitLevel?.(null); } catch (e) {}
     this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this.particles.clear();
-    this.mode = 'edit'; closeAllModals('play'); // nothing from play outlives it (stale panels would block the next world's input)
+    this.mode = 'edit'; this.resize(); closeAllModals('play'); // nothing from play outlives it (stale panels would block the next world's input)
     try { document.exitPointerLock?.(); } catch (e) {}
     if (this.editor) this.editor.activate(); else this.loadEditor();
     const capture = this.ghostCapture;
@@ -384,7 +392,7 @@ export class App {
     this.frontEnd?.hide();
     if (to !== 'edit') return;
     if (this.mode === 'play') { this.exitPlay(); return; }
-    this.mode = 'edit'; this._clearFront();
+    this.mode = 'edit'; this.resize(); this._clearFront();
     if (this.editor) this.editor.activate(); else this.loadEditor();
     try { this.env.setSky(this.store.getLevel().settings.sky); } catch (e) {}
   }
@@ -418,7 +426,9 @@ export class App {
     showMakerPins(this.world,this.makerPinsAllowed() && d.makerPins);
     this.showStats=!!d.frameMeter;this.bodyGuide=!!d.bodyGuide;
     const pre = qualityPreset(d.quality);
-    this.setQuality({ shadows: pre ? pre.shadows : d.shadows, scale: pre ? pre.scale : d.scale });
+    this._pixel = d.pixel in PIXEL_LINES ? d.pixel : 'fine';
+    if (registry.setShowLegacy?.(!!d.legacyLibrary)) { const ui = this.editor?.ui; try { ui?.renderChips?.(); ui?.renderGrid?.(); } catch (e) {} }
+    this.setQuality({ shadows: pre ? pre.shadows : d.shadows, scale: pre ? pre.scale : d.scale }); this.resize();
     try {
       const de = document.documentElement, ds = de.dataset;
       if (!document.getElementById('tb-settings-css')) { const st = document.createElement('style'); st.id = 'tb-settings-css'; st.textContent = REDUCE_CSS; document.head.append(st); }
