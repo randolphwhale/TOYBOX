@@ -3,6 +3,7 @@ import {guides} from './gfx/playDiagnostics.js';
 import {room} from './game/Areas.js';
 import {showMakerPins} from './gfx/makerPins.js';
 import * as THREE from 'three';
+import { PIP_STYLE } from './play/player/pipkit.js';
 import {holdStudioBackdrop} from './core/studioBackdrop.js';
 import { LevelStore, unminifyLevel } from './core/LevelStore.js';
 import { registry } from './registry.js';
@@ -62,6 +63,11 @@ export const qualityPreset = (q) => QUALITY[q] || null;
 // Successor "Pixel look" (ROADMAP 0.3): play is drawn at a fixed number of picture lines and enlarged with hard-edged pixels.
 // A pure display setting: 'off' restores the full-resolution picture. Editor views always draw at full resolution.
 export const PIXEL_LINES = { off: 0, fine: 360, medium: 225, chunky: 160 };
+// Successor "Look" (Handheld / Console): the maker's choice per level (settings.look), with a player-side preview override
+// (Settings > Display > Look preview, or F7 in play). Same pieces either way; only the picture treatment differs:
+// Handheld = pixel look + flat colour (no tone curve) + 3DS-cut Pip; Console = full resolution + antialiasing + a neutral
+// tone curve that keeps colours rich (Khronos PBR Neutral, not the legacy ACES curve that washed the grass out) + smoother Pip.
+export const LOOKS = { handheld: { label: 'Handheld' }, console: { label: 'Console' } };
 const REDUCE_CSS = 'html[data-tb-reduce-motion] *, html[data-tb-reduce-motion] *::before, html[data-tb-reduce-motion] *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }\n'
   + 'html[data-tb-hud-scale] #ui .hud { inset: auto; left: 0; top: 0; width: calc(100vw / var(--tb-hud-scale, 1)); height: calc(100vh / var(--tb-hud-scale, 1)); zoom: var(--tb-hud-scale, 1); }';
 
@@ -101,6 +107,9 @@ export class App {
     this.store.on('settings', (s) => this.env.setSky(s.sky));
     this.store.on('reset', (l) => this.env.setSky(l.settings.sky));
     addEventListener('resize', () => this.resize()); this.resize();
+    // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Pip's cut follows on the next play)
+    addEventListener('keydown', (e) => { if (e.code !== 'F7' || e.repeat || this.mode !== 'play' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; e.preventDefault();
+      this._lookPref = this._look() === 'console' ? 'handheld' : 'console'; this.resize(); this.world?.ctx?.events?.emit?.('toast', { text: 'Look: ' + LOOKS[this._lookPref].label + ' (F7)' }); });
     // Tab leaves play (not from under a panel: only the pause menu or nothing may be open). p2_tabpick: a tap is ONE clean switch.
     // The Editor's own window keydown listener runs after this one on the SAME event and saw a fresh Tab in an active editor: it
     // started play again at once (tap = silent restart at the start, hold = the repeat came back to the editor). The event is marked
@@ -162,7 +171,13 @@ export class App {
     r.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
   // Successor pixel look: draw the scene into a small render target (no antialiasing), with each picture pixel a whole number of
   // screen pixels, then enlarge it with hard edges. Tone mapping and colour conversion happen on the enlarge, like the Pip style test.
+  _look() { const p = this._lookPref; if (p === 'handheld' || p === 'console') return p; const l = this.store?.getLevel?.()?.settings?.look; return l === 'console' ? 'console' : 'handheld'; }
+  _applyLook() {
+    const r = this.renderer, con = this._look() === 'console', tm = con ? THREE.NeutralToneMapping : THREE.NoToneMapping;
+    if (r.toneMapping !== tm) { r.toneMapping = tm; r.toneMappingExposure = 1; }
+  }
   _pixelSize() {
+    if (this._look() === 'console') return 0;
     const lines = this.mode === 'play' ? (PIXEL_LINES[this._pixel] || 0) : 0; if (!lines) return 0;
     const hp = this.renderer.domElement.height; return hp > lines ? Math.max(2, Math.round(hp / lines)) : 0;
   }
@@ -187,6 +202,7 @@ export class App {
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
   enterPlay(opts) {
     if (this.mode === 'play') return;
+    PIP_STYLE.DETAIL = this._look() === 'console' ? 2 : 1; // Pip's model cut follows the look (built when the world is)
     // HOOKS3 (0C lazy chunks): never build a World with stub defs
     const lvl0 = opts?.level || this.store.getLevel();
     if (!registry.isReady(lvl0) || !this.hud) {
@@ -449,6 +465,7 @@ export class App {
     this.showStats=!!d.frameMeter;this.bodyGuide=!!d.bodyGuide;
     const pre = qualityPreset(d.quality);
     this._pixel = d.pixel in PIXEL_LINES ? d.pixel : 'fine';
+    this._lookPref = d.look === 'handheld' || d.look === 'console' ? d.look : 'game';
     if (registry.setShowLegacy?.(!!d.legacyLibrary)) { const ui = this.editor?.ui; try { ui?.renderChips?.(); ui?.renderGrid?.(); } catch (e) {} }
     this.setQuality({ shadows: pre ? pre.shadows : d.shadows, scale: pre ? pre.scale : d.scale }); this.resize();
     try {
@@ -522,7 +539,7 @@ export class App {
       try{this._sling.frame(dt);return}
       catch(err){console.error('[sling]',err);this._sling?.finish()}
     }
-    const px = this._pixelSize();
+    this._applyLook(); const px = this._pixelSize();
     if (px) this._renderPixel(px); else this.renderer.render(this.scene, this.camera);
   }
 }

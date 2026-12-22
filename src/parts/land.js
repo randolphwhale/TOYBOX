@@ -130,9 +130,9 @@ const land = [
   },
   {
     id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Terrain Block', description: 'Resizable ground block: soft corners and an overhanging grass lip that stay the same size however big you make it', size: H(8, 1, 8), scaleMode: 'xyz',
-    props: { sides: { type: 'select', label: 'Sides', options: [{ value: 'v1', label: 'Soft bands' }, { value: 'v2', label: 'Stepped layers' }], default: 'v1', tip: 'Look of the earth sides (trial: pick one)' } },
+    props: { sides: { type: 'select', label: 'Sides', options: [{ value: 'v2', label: 'Stepped layers' }, { value: 'v1', label: 'Soft bands' }], default: 'v2', tip: 'Look of the earth sides (trial: pick one)' } },
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
-    buildMesh: (part, kit) => { const s = scaleOf(part); return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v1', scale: s }); },
+    buildMesh: (part, kit) => { const s = scaleOf(part); return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s }); },
     colliders: () => [box(8, 1, 8)],
   },
   {

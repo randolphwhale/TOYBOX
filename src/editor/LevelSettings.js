@@ -102,7 +102,9 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   const g = typeof st.gravity === 'number' ? st.gravity : 1;
   const gNote = h('p', { class: 'tb-row-note' }, gravityNote(g));
   const grav = slider({ min: 0.2, max: 1.5, step: 0.05, value: g, fmt: (v) => '×' + (+v).toFixed(2).replace(/0$/, ''), onLive: (v) => { gNote.textContent = gravityNote(v); }, onCommit: (v) => set({ gravity: Math.abs(v - 1) < 1e-3 ? 1 : +v.toFixed(2) }, 'Gravity') });
-  out.push(sec('Level', row('Name', nm), h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky),
+  const lookSel = h('select', { class: 'tb-select', 'data-tip': 'Handheld: crisp pixels and flat colour, like a handheld console. Console: full resolution, smooth edges, a gentle tone curve.', onchange: (e) => set({ look: e.target.value === 'console' ? 'console' : undefined }, 'Look') },
+    h('option', { value: 'handheld', selected: st.look !== 'console' }, 'Handheld'), h('option', { value: 'console', selected: st.look === 'console' }, 'Console'));
+  out.push(sec('Level', row('Name', nm), row('Look', lookSel), h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky),
     row(h('span', { class: 'tb-lbl-ico', html: icon('gravity', 14) + 'Gravity' }), grav), gNote,
     row('Fall limit', ui.controlNum({ min: -100, max: -5, step: 1 }, st.killY ?? -30, (v) => set({ killY: v }, 'Fall limit'))),
     h('p', { class: 'tb-row-note' }, `Falling below ${st.killY ?? -30} m counts as a fall: the hero respawns`),
