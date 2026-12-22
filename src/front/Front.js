@@ -245,9 +245,9 @@ const SCREENS = {
     return { el, wake:demos.wake, start: () => press, hints: [], backdrop: 'title', dispose() { demos.dispose(); F.root.querySelector('.tbf-version')?.remove(); } };
   },
   menu(F) {
-    const sc = schoolInfo(); const save = autosaveInfo(); const n = listBuiltinGames().length;
+    const sc = schoolInfo(); const save = autosaveInfo(); const n = legacyHidden() ? 0 : listBuiltinGames().length;
     const tile = (cls, color, icon, title, sub, onclick, extra) => h('button', { class: 'tbf-tile ' + cls, style: { '--b': color }, onclick, 'data-tile': cls }, h('span', { class: 'ico' }, ic(icon, 34)), h('span', { class: 'tx' }, h('b', {}, title), h('small', {}, sub)), extra || null);
-    const play = tile('play', '#ff8a1f', 'play', 'Play', `${n} games on the shelf, and yours`, () => F.go('games'));
+    const play = tile('play', '#ff8a1f', 'play', 'Play', n ? `${n} games on the shelf, and yours` : 'Your own games and levels', () => F.go('games'));
     const tiles = h('div', { class: 'tbf-tiles' },
       play,
       tile('make', '#34c768', 'place', 'Make', save ? `Continue “${save.name}”, start a level or a game` : 'Build a level or a whole game', () => F.go('make')),
