@@ -7,7 +7,7 @@ import { terrainMaterial } from './terrainMaterial.js';
 const canvas = (w, h, fn) => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
 const tex = (cv) => { if (!cv) return null; const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 // Fixed world-size details: none of these scale with the block.
-const K = { overhang: 0.16, capT: 0.42, capR: 0.36, capBevel: 0.17, bodyR: 0.22, bodyBevel: 0.13, texM: 4 /* metres per texture tile */, v1Scale: 2.5 /* soft bands: the painted bands and streaks at 2.5x their first size (one tile = 10 m across, 40 m down) */ };
+const K = { overhang: 0.16, capT: 0.42, capR: 0.36, capBevel: 0.17, bodyR: 0.22, bodyBevel: 0.13, texM: 4 /* metres per texture tile */, v1Scale: 1 /* soft bands: tile size multiplier (1 = the approved design-page size: one tile 4 m across, 16 m down) */ };
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // soft, broad blotches: low-frequency only, no speckle
 function softField(g, S, seed, n, rMin, rMax, cols, alpha) {
@@ -171,7 +171,9 @@ function buildBlock(w, h, d, style = 'grass', opts = {}) {
   }
   // the earth sides don't take the sun's shadow map (the lip's shadow there was ragged); the shade under the lip is painted in instead
   const sc = opts.scale || [1, 1, 1];
-  grp.traverse((m) => { if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = !sides.includes(m);
+  // UVs here are already in world metres: mark them so the generic scale pass (terrain/index.js tileToScale) leaves them alone.
+  // Without this it multiplied them by the part scale, so a taller or wider block got tighter bands and a smaller grass pattern.
+  grp.traverse((m) => { if (!m.isMesh) return; m.geometry.userData.worldUV = true; m.castShadow = true; m.receiveShadow = !sides.includes(m);
     if (sc[0] !== 1 || sc[1] !== 1 || sc[2] !== 1) { const p = m.geometry.attributes.position, n = m.geometry.attributes.normal;
       for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) / sc[0], p.getY(i) / sc[1], p.getZ(i) / sc[2]); const nx = n.getX(i) * sc[0], ny = n.getY(i) * sc[1], nz = n.getZ(i) * sc[2], l = Math.hypot(nx, ny, nz) || 1; n.setXYZ(i, nx / l, ny / l, nz / l); }
       m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); } });
