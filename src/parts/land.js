@@ -129,7 +129,7 @@ const land = [
   },
   {
     id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Big Ground', description: 'Large 8x8 grassy slab for quick ground', size: H(8, 1, 8), scaleMode: 'xyz', props: {},
-    buildMesh: (part, kit) => soilBlock(kit, part, 8, 1, 8, 'grass'),
+    buildMesh: (part, kit) => soilBlock(kit, part, 8, 1, 8, 'tb_meadow'), // successor: adopted by the core pack
     colliders: () => [box(8, 1, 8)],
   },
   {
