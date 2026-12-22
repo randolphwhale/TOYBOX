@@ -27,11 +27,11 @@ export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, w
     sh.fragmentShader = NOISE + sh.fragmentShader.replace('#include <map_fragment>', `
 #ifdef USE_MAP
       vec2 tbUvB = ${rotate ? 'mat2(0.8, -0.6, 0.6, 0.8) * vMapUv * 1.37 + vec2(0.31, 0.57)' : 'vec2(vMapUv.x * 1.37 + 0.31, vMapUv.y)'};
-      float tbMix = smoothstep(0.3, 0.7, tbN(vTbW * vec3(0.21, 0.13, 0.21) + 7.0));
+      float tbMix = smoothstep(0.46, 0.54, tbN(vTbW * vec3(0.21, 0.13, 0.21) + 7.0));
       diffuseColor *= mix(texture2D(map, vMapUv), texture2D(map, tbUvB), tbMix);
 #endif
       { vec3 q = vTbW * tbFreq; float n = 0.62 * tbN(q) + 0.38 * tbN(q * 2.31 + 3.7);
-        diffuseColor.rgb *= mix(vec3(1.0), mix(tbB, tbA, smoothstep(0.2, 0.8, n)), tbAmp); }`);
+        diffuseColor.rgb *= mix(vec3(1.0), mix(tbB, tbA, smoothstep(0.3, 0.7, n)), tbAmp); }`);
   };
   m.customProgramCacheKey = () => 'tbTerrain' + (rotate ? 'R' : 'S');
   return m;

@@ -84,7 +84,8 @@ const _tex = {};
 function styleMats(name) {
   if (_tex[name]) return _tex[name];
   const st = STYLES[name];
-  const top = terrainMaterial({ map: tex(st.top()), rotate: true, warm: [1.07, 1.05, 0.8], cool: [0.9, 0.97, 1.08], freq: [1 / 22, 1, 1 / 22] }); // broad variation: large and faint (fine strands stay in the tile)
+  // broad variation: the approved warm/cool drift at its approved strength, ~2.5x larger, from world noise (never repeats, never scales with the block)
+  const top = terrainMaterial({ map: tex(st.top()), rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5] });
   return (_tex[name] = { top, st });
 }
 // A rounded slab built as one profile swept around a rounded-rectangle outline.
