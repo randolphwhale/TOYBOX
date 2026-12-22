@@ -97,7 +97,7 @@ function faceTextures(size = 256) {
     }
     if (mode === 2) { oval(0, -0.54, 0.16, 0.14, '#15152a'); g.save(); g.beginPath(); g.ellipse(0, -0.54, 0.16, 0.14, 0, 0, TAU); g.clip(); oval(0, -0.66, 0.12, 0.08, '#ff7a72'); g.restore(); }
     else oval(0, -0.485, 0.155, 0.052, '#15152a');
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; return t; // like the style test: no mipmap averaging, so pupils stay crisp at low resolution
   };
   return [make(0), make(1), make(2)];
 }
