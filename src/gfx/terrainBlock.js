@@ -77,8 +77,8 @@ const V2_LAYERS = [ // from the top of the earth down: [thickness m, inset m, co
 ];
 const sideMats = {};
 const EARTH = { rotate: false, warm: [1.04, 1.0, 0.94], cool: [0.84, 0.8, 0.78], freq: [1 / 7, 1 / 1.6, 1 / 7] };
-function sideMat(key, make, color) { if (sideMats[key + color]) return sideMats[key + color]; const m = terrainMaterial({ map: tex(make()), color: color || 0xffffff, ...EARTH }); m.emissive.set(0x26180a); return (sideMats[key + color] = m); } // a little self-light: earth sides facing away from the sun stay warm, not muddy
-let _under = null; const underMat = () => { if (_under) return _under; _under = terrainMaterial({ color: 0xc08a4c, ...EARTH, freq: [1 / 5, 1 / 5, 1 / 5] }); _under.emissive.set(0x3a2410); return _under; }; // underside: plain warm earth, lit a little so floating blocks don't go black from below
+function sideMat(key, make, color) { if (sideMats[key + color]) return sideMats[key + color]; const m = terrainMaterial({ map: tex(make()), color: color || 0xffffff, ...EARTH }); m.emissive.set(0x3c2410); return (sideMats[key + color] = m); } // a little self-light: earth sides facing away from the sun stay warm, not muddy
+let _under = null; const underMat = () => { if (_under) return _under; _under = terrainMaterial({ map: tex(sideTex('v1', sideV1)), color: 0xf09a5c, rotate: true, warm: [1.06, 1.0, 0.9], cool: [0.86, 0.8, 0.76], freq: [1 / 4, 1 / 4, 1 / 4] }); _under.emissive.set(0x6a3816); return _under; }; // underside: plain warm earth, lit a little so floating blocks don't go black from below
 const _sideTex = {}; const sideTex = (k, f) => _sideTex[k] || (_sideTex[k] = f());
 const _tex = {};
 function styleMats(name) {
@@ -135,7 +135,7 @@ function roundedSlab(w, d, h, y0, R, b, uvMode, m, mV = m) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   return g;
 }
-function shade(g, fn) { const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = fn(p.getY(i), n.getY(i)); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+function shade(g, fn) { const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = fn(p.getY(i), n.getY(i), p.getX(i), p.getZ(i)); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
 // Build the visible model for a block whose collision box is w×h×d with its top at y = h (bottom at 0).
 function buildBlock(w, h, d, style = 'grass', opts = {}) {
   if (!STYLES[style]) style = 'grass';
@@ -148,7 +148,8 @@ function buildBlock(w, h, d, style = 'grass', opts = {}) {
   grp.add(new THREE.Mesh(cap, [top, top]));
   // body: inside the box footprint, soft vertical edges, gradient darker toward the bottom
   const bodyH = h - capT + 0.02, lipY = h - capT, mode = opts.sides || 'v2';
-  const shadeBody = (geo) => shade(geo, (y) => { const t = h > 0 ? y / lipY : 1, k = st.sideBottom + (st.sideTop - st.sideBottom) * Math.min(1, Math.max(0, t)), under = Math.min(1, Math.max(0, (lipY - y) / 0.5)); return k * (0.62 + 0.38 * under); });
+  const shadeBody = (geo) => shade(geo, (y, ny, x, z) => {
+    if (ny < -0.9) { const edge = Math.max(0, Math.min(w / 2 - Math.abs(x), d / 2 - Math.abs(z))); return 0.84 + 0.16 * Math.max(0, 1 - edge / 1.2); } const t = h > 0 ? y / lipY : 1, k = st.sideBottom + (st.sideTop - st.sideBottom) * Math.min(1, Math.max(0, t)), under = Math.min(1, Math.max(0, (lipY - y) / 0.5)); return k * (0.62 + 0.38 * under); });
   const sides = [];
   if (bodyH > 0.02 && mode === 'v1') {
     const body = roundedSlab(w, d, bodyH + 0.06, -0.06, K.bodyR, K.bodyBevel, 'wrap', K.texM, K.texM * 4); shadeBody(body);
