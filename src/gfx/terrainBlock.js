@@ -7,7 +7,7 @@ import { terrainMaterial } from './terrainMaterial.js';
 const canvas = (w, h, fn) => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
 const tex = (cv) => { if (!cv) return null; const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 // Fixed world-size details: none of these scale with the block.
-const K = { overhang: 0.16, capT: 0.42, capR: 0.36, capBevel: 0.17, bodyR: 0.22, bodyBevel: 0.05, texM: 4 /* metres per texture tile */ };
+const K = { overhang: 0.16, capT: 0.42, capR: 0.36, capBevel: 0.17, bodyR: 0.22, bodyBevel: 0.13, texM: 4 /* metres per texture tile */ };
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // soft, broad blotches: low-frequency only, no speckle
 function softField(g, S, seed, n, rMin, rMax, cols, alpha) {
@@ -78,7 +78,6 @@ const V2_LAYERS = [ // from the top of the earth down: [thickness m, inset m, co
 const sideMats = {};
 const EARTH = { rotate: false, warm: [1.04, 1.0, 0.94], cool: [0.84, 0.8, 0.78], freq: [1 / 7, 1 / 1.6, 1 / 7] };
 function sideMat(key, make, color) { if (sideMats[key + color]) return sideMats[key + color]; const m = terrainMaterial({ map: tex(make()), color: color || 0xffffff, ...EARTH }); m.emissive.set(0x3c2410); return (sideMats[key + color] = m); } // a little self-light: earth sides facing away from the sun stay warm, not muddy
-let _under = null; const underMat = () => { if (_under) return _under; _under = terrainMaterial({ map: tex(sideTex('v1', sideV1)), color: 0xf09a5c, rotate: true, warm: [1.06, 1.0, 0.9], cool: [0.86, 0.8, 0.76], freq: [1 / 4, 1 / 4, 1 / 4] }); _under.emissive.set(0x6a3816); return _under; }; // underside: plain warm earth, lit a little so floating blocks don't go black from below
 const _sideTex = {}; const sideTex = (k, f) => _sideTex[k] || (_sideTex[k] = f());
 const _tex = {};
 function styleMats(name) {
@@ -127,8 +126,8 @@ function roundedSlab(w, d, h, y0, R, b, uvMode, m, mV = m) {
   // smears the side mapping across it. The bottom fan is its own material group (an underside look for the earth).
   const sideCount = idx.length;
   const fan = (ring, y, ny) => {
-    const ctr = put(0, y, 0, 0, ny, 0, 0, 0), first = pos.length / 3;
-    for (let i = 0; i < P; i++) { const j = (ringStart[ring] + i) * 3; put(pos[j], y, pos[j + 2], 0, ny, 0, pos[j] / m, pos[j + 2] / m); }
+    const ctr = put(0, y, 0, 0, ny, 0, ny > 0 ? 0 : 0.37, ny > 0 ? 0 : 0.37), first = pos.length / 3;
+    for (let i = 0; i < P; i++) { const j = (ringStart[ring] + i) * 3; put(pos[j], y, pos[j + 2], 0, ny, 0, ny > 0 ? pos[j] / m : 0.37, ny > 0 ? pos[j + 2] / m : 0.37); }
     for (let i = 0; i < P; i++) { const a = first + i, b2 = first + (i + 1) % P; if (ny > 0) idx.push(ctr, b2, a); else idx.push(ctr, a, b2); }
   };
   fan(rings.length - 1, y0 + h, 1); const topEnd = idx.length; fan(0, y0, -1);
@@ -150,11 +149,11 @@ function buildBlock(w, h, d, style = 'grass', opts = {}) {
   // body: inside the box footprint, soft vertical edges, gradient darker toward the bottom
   const bodyH = h - capT + 0.02, lipY = h - capT, mode = opts.sides || 'v2';
   const shadeBody = (geo) => shade(geo, (y, ny, x, z) => {
-    if (ny < -0.9) { const edge = Math.max(0, Math.min(w / 2 - Math.abs(x), d / 2 - Math.abs(z))); return 0.84 + 0.16 * Math.max(0, 1 - edge / 1.2); } const t = h > 0 ? y / lipY : 1, k = st.sideBottom + (st.sideTop - st.sideBottom) * Math.min(1, Math.max(0, t)), under = Math.min(1, Math.max(0, (lipY - y) / 0.5)); return k * (0.62 + 0.38 * under); });
+    if (ny < -0.9) return 0.95 * st.sideBottom; const t = h > 0 ? y / lipY : 1, k = st.sideBottom + (st.sideTop - st.sideBottom) * Math.min(1, Math.max(0, t)), under = Math.min(1, Math.max(0, (lipY - y) / 0.5)); return k * (0.62 + 0.38 * under); });
   const sides = [];
   if (bodyH > 0.02 && mode === 'v1') {
     const body = roundedSlab(w, d, bodyH + 0.06, -0.06, K.bodyR, K.bodyBevel, 'wrap', K.texM, K.texM * 4); shadeBody(body);
-    const m = new THREE.Mesh(body, [sideMat('v1', () => sideTex('v1', sideV1)), underMat()]); sides.push(m); grp.add(m);
+    const m = new THREE.Mesh(body, [sideMat('v1', () => sideTex('v1', sideV1)), sideMat('v1', () => sideTex('v1', sideV1))]); sides.push(m); grp.add(m);
   } else if (bodyH > 0.02) {
     // stacked layers at fixed world thickness measured down from the lip, each stepping in or out a little
     let top = bodyH, i = 0;
@@ -162,7 +161,7 @@ function buildBlock(w, h, d, style = 'grass', opts = {}) {
       const [th, inset, col] = V2_LAYERS[i++ % V2_LAYERS.length], bot = Math.max(-0.06, top - th), lh = top - bot + (i === 1 ? 0 : 0.002);
       const ins = Math.min(inset, w / 2 - 0.1, d / 2 - 0.1);
       const geo = roundedSlab(w - 2 * ins, d - 2 * ins, lh, bot, Math.max(0.05, K.bodyR - ins), Math.min(0.13, lh / 2 - 0.002), 'wrap', K.texM); shadeBody(geo);
-      const m = new THREE.Mesh(geo, [sideMat('v2', () => sideTex('v2', sideV2), col), underMat()]); sides.push(m); grp.add(m);
+      const m = new THREE.Mesh(geo, [sideMat('v2', () => sideTex('v2', sideV2), col), sideMat('v2', () => sideTex('v2', sideV2), col)]); sides.push(m); grp.add(m);
       top = bot;
     }
   }
