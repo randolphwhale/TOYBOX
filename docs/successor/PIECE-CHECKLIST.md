@@ -101,6 +101,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits.
 - [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Pip.
 - [ ] A hand or foot that holds something stays on its hold until it moves to the next one, on moving supports too. *(ours)*
+- [ ] A move reads from behind, where the game camera is. Pip's body and big head hide whatever happens on the middle line. *(ours)*
 - [ ] Film a new animation of Pip's from at least three angles with `dev/pip` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)*
 
 ## 10. Dying and coming back
