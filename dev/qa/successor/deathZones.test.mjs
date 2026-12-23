@@ -1,8 +1,8 @@
 // Death Zones (src/play/deathZones.js): the level boundary, in data and in the running game.
-//   node dev/qa/death_zones.mjs
+//   node dev/qa/successor/deathZones.test.mjs
 import assert from 'node:assert/strict';
-import { engine, makeWorld, stubInput, setInput, silence, log } from './lib.mjs';
-import { FACES, readZones, zonesPatch, levelBounds, resolveZones, zoneSummary, LOST } from '../../src/play/deathZones.js';
+import { engine, makeWorld, stubInput, setInput, silence, log } from '../lib.mjs';
+import { FACES, readZones, zonesPatch, levelBounds, resolveZones, zoneSummary, LOST } from '../../../src/play/deathZones.js';
 
 const E = await engine(), def = (t) => E.registry.getDef(t);
 let n = 0, bad = 0;
@@ -70,7 +70,7 @@ await test('every face kills just past it and not just inside it', async () => {
 });
 await test('dying past a face respawns at the start', async () => {
   const w = await play([ground(), start()], face({ right: { on: true, at: 40 } }));
-  put(w, 41, 5, 0); tick(w, 1); assert.ok(w.player.dead); assert.ok(w.player.vel.y <= 0, 'keeps the speed for the falling pose'); tick(w, 60);
+  put(w, 41, 5, 0); tick(w, 1); assert.ok(w.player.dead); tick(w, 60);
   tick(w, 160); assert.equal(w.player.dead, false); assert.ok(Math.abs(w.player.pos.x) < 1);
 });
 await test('a face that follows the pieces sits past a moving platform', async () => {

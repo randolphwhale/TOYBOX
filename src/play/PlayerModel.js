@@ -692,7 +692,7 @@ export class PlayerModel {
         const d = p.deadT || 0;
         T.armLX = T.armRX = -2.8; T.armLZ = -0.6; T.armRZ = 0.6; T.legLX = -0.4; T.legRX = 0.4; T.mouth = 1; T.headX = -0.3;
         if (p.deathReason === 'fall') { // the figure falls on, out of sight; the hero's own position waits for the respawn
-          const g = p._t?.gravityDown || 40, end = p._t?.terminal || 30, v = clamp(-(p.vel?.y || 0), -end, end), t1 = (end - v) / g;
+          const g = p._t?.gravityDown || 40, end = p._t?.terminal || 30, v = clamp(p.fallSpeed || 0, -end, end), t1 = (end - v) / g;
           T.bodyY = -(d < t1 ? v * d + g * d * d / 2 : v * t1 + g * t1 * t1 / 2 + end * (d - t1));
           tuck(); this.direct = { flipX: d * 6, bodyY: T.bodyY };
         }

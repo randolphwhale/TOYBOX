@@ -1,9 +1,9 @@
 // Death Zones mode in the real editor: opened from Level settings, walls dragged with the mouse, set from the keyboard and the
-// panel, undo, Esc, warnings, then played from the editor. The rules themselves: dev/qa/death_zones.mjs.
-//   npx vite build --outDir /tmp/qa/dist && node dev/qa/death_zones_browser.mjs [--dist DIR] [--shots DIR]
+// panel, undo, Esc, warnings, then played from the editor. The rules themselves: dev/qa/successor/deathZones.test.mjs.
+//   npx vite build --outDir /tmp/qa/dist && node dev/qa/successor/deathZonesBrowser.test.mjs [--dist DIR] [--shots DIR]
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { openApp, DIST, opt, sleep, finish, log } from './lib.mjs';
+import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
 
 const shots = opt('shots', null); if (shots) mkdirSync(shots, { recursive: true });
 const { pg, errors, close } = await openApp(opt('dist', DIST), { width: 1440, height: 860 });
