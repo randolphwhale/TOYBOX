@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/math.js';
 import { reach } from './piprig.js';
 import { PipSwoosh } from './pipswoosh.js';
+import { PipCarry } from './pipcarry.js';
 
 export const PIP_JOINTS = ['headZ', 'armLY', 'armRY', 'elbL', 'elbR', 'legLY', 'legRY', 'kneeL', 'kneeR', 'footLX', 'footRX', 'footLY', 'footRY', 'handLX', 'handRX', 'handLZ', 'handRZ', 'bodyX', 'bodyZ', 'pivD', 'hatS', 'fistL', 'fistR', 'strL', 'strR'];
 const TAU = Math.PI * 2, PIV = 0.8;
@@ -41,7 +42,7 @@ export class PipAnim {
     this.shoulder = m.arms.map((a) => a.position.clone()); this.hip = m.legs.map((a) => a.position.clone());
     this.grips = new Map(); this.punch = null; this.st = 'idle'; this.prev = 'idle'; this.landT = 9; this.landK = 0; this.air = false; this.vy = 0;
     this.idleT = 0; this.fid = 0; this.turn = 0; this.shim = 0; this.lat = 0; this.last = new V3(); this.sprintK = 0; this.latV = 0; this.fwdV = 0;
-    m.sockets && this.placeSockets(); this.swoosh = new PipSwoosh(m.root);
+    m.sockets && this.placeSockets(); this.swoosh = new PipSwoosh(m.root); this.load = new PipCarry(m);
   }
   placeSockets() { for (const s of [this.m.sockets.handR, this.m.sockets.handL]) s.position.set(0, -HAND + 0.01, 0.01); }
 
@@ -62,7 +63,7 @@ export class PipAnim {
   stand(w = 0.165, z0 = 0, z1 = 0, o = {}) { this.foot(0, w, z0, o); this.foot(1, w, z1, o); }
   // hand contact: the middle of the mitten goes to (x, y, z). dir = where the fingers point, palm = where the palm faces
   hand(j, x, y, z, { space = 'body', tag = space, dir = null, palm = null, pole = null, k = 1, fast = false } = {}) {
-    const c = this.hands[j], g = SG[j]; c.on = true; c.space = space; c.set = tag; c.k = k; c.fast = fast;
+    const c = this.hands[j], g = SG[j]; c.on = true; c.space = space; c.set = tag; c.k = k; c.fast = fast; c.bow = 0;
     if (space === 'world') c.pos.set(x, y, z); else c.pos.set(g * x, y, z);
     if (pole) c.pole.copy(pole); else c.pole.set(g * 0.8, -0.7, -0.5);
     c.aim = !!dir; if (dir) { c.dir.copy(dir); c.palm.copy(palm || _s.set(0, -1, 0)); }
@@ -381,7 +382,7 @@ export class PipAnim {
         this.leg(0, -1.45, 1.3 + 0.28 * f, 0.08, 0.05); this.leg(1, -1.45, 1.3 - 0.28 * f, 0.08, 0.05); for (const j of [0, 1]) this.hand(j, 0.14, 0.62, 0.34, { tag: 'lap', dir: _a.set(-SG[j] * 0.5, -0.25, 0.8), palm: _b.set(0, -1, 0) }); break;
       }
       case 'sleep': { // on his back, eyes shut, one mitten on his tummy, slow breaths
-        const b = Math.sin(t * 1.5); this.m._sleep = true; T.flipX = -Math.PI / 2; T.pivD = -0.45; T.headX = 0.12 + 0.015 * b; T.headZ = 0.1; T.bodyZ = 0.01 * b; this.leg(0, 0.02, 0.1, 0.12, 0.25, 0.3); this.leg(1, -0.12, 0.35, 0.12, 0.25, 0.4); this.arm(1, 0.0, 0.42, 0.25);
+        const b = Math.sin(t * 1.5); this.m._sleep = !p.mounted?.awake; T.flipX = -Math.PI / 2; T.pivD = -0.45; T.headX = 0.12 + 0.015 * b; T.headZ = 0.1; T.bodyZ = 0.01 * b; this.leg(0, 0.02, 0.1, 0.12, 0.25, 0.3); this.leg(1, -0.12, 0.35, 0.12, 0.25, 0.4); this.arm(1, 0.0, 0.42, 0.25);
         this.hand(0, 0.06, 0.66, 0.31 + 0.02 * b, { tag: 'tummy', dir: _a.set(1, 0, 0.1), palm: _b.set(0, 0, -1) }); T.mouth = b > 0.4 ? 0.35 : 0.1; T.capeX = 0; break;
       }
       default: T.bodyY = -0.2; this.legs(-1.4, 0.8, 0.14, -0.05); this.arms(-0.95, 0.2, 0.6, 0.3); T.torsoX = 0.12 + bob; T.headX = -0.06; T.torsoZ = clamp(this.m.yawRate * -0.06, -0.2, 0.2); T.capeX = wind;
@@ -501,7 +502,11 @@ export class PipAnim {
   layers(dt, p, sp, T, st) {
     const m = this.m;
     if (m._spinOnceT > 0) { m._spinOnceT -= dt; this.arms(-0.15, 1.5, 0.1); m.direct = { ...(m.direct || {}), spinY: TAU * easeOut(1 - m._spinOnceT / 0.35) }; }
-    if (m.throwT > 0) { const f = 1 - m.throwT / 0.25, k = bump(f * 0.6 + 0.4); this.hands[1].on = false; this.arm(1, m.throwDown ? -0.3 - 0.5 * k : lerp(-2.6, -0.9, smooth(f * 1.6)), 0.35, 0.2); T.torsoY += lerp(0.5, -0.45, smooth(f * 1.6)); T.headY -= T.torsoY * 0.5; }
+    if (m.throwT > 0 && m.throwTwo) { // both arms shove it away, chest and one boot going after it
+      const f = 1 - m.throwT / 0.38, k = easeOut(f / 0.3), out = k * (1 - smooth((f - 0.5) / 0.5)); T.torsoX = lerp(-0.25, 0.42, k) * (1 - smooth((f - 0.45) / 0.55)); T.headX = -0.15 * out; T.torsoY *= 0.2; T.bodyZ += 0.07 * out; T.mouth = 0.7;
+      for (const j of [0, 1]) this.hand(j, lerp(0.42, 0.24, k), lerp(0.85, 1.02, k), lerp(0.45, 0.74, k), { tag: 'carry', fast: true, k: 1 - smooth((f - 0.45) / 0.55), dir: _a.set(-SG[j] * 0.15, 0.7, 0.7), palm: _b.set(0, -0.3, 1) });
+      if (p.grounded && this.sp < 1) { this.foot(0, 0.17, 0.2 * out); this.foot(1, 0.17, -0.12 * out, { pitch: 0.35 * out }); }
+    } else if (m.throwT > 0) { const f = 1 - m.throwT / 0.25, k = bump(f * 0.6 + 0.4); this.hands[1].on = false; this.arm(1, m.throwDown ? -0.3 - 0.5 * k : lerp(-2.6, -0.9, smooth(f * 1.6)), 0.35, 0.2); T.torsoY += lerp(0.5, -0.45, smooth(f * 1.6)); T.headY -= T.torsoY * 0.5; }
     if (st === 'glide' && m.backRec?.tool === 'glider') { this.arm(1, -2.7, 0.5, 0.15); this.arm(0, -2.3, 0.6, 0.4); T.flipX = 0.45; T.headX = -0.35; }
     if (p.suit) { const keep = {}; for (const n of ['L', 'R']) for (const q of ['arm', 'leg']) keep[q + n] = T[q + n + 'X'] + T[q + n + 'Z'] * 7; m.suitMode(T, p); for (const [j, n] of N.entries()) { if (keep['arm' + n] !== T['arm' + n + 'X'] + T['arm' + n + 'Z'] * 7) this.hands[j].on = false; if (keep['leg' + n] !== T['leg' + n + 'X'] + T['leg' + n + 'Z'] * 7) this.feet[j].on = false; } }
     const busy = p.climb?.turn || st === 'climbUp' || st === 'climb' || st === 'ledge';
@@ -511,8 +516,7 @@ export class PipAnim {
   gear(dt, p, T, st) {
     const m = this.m, held = m.held && m.heldRec;
     let gripX = m.gripRest ?? Math.PI * 0.75; const free = (j) => { this.hands[j].on = false; };
-    if (m.carryMode === 'overhead') { free(0); free(1); const b = Math.sin(m.phase * 2) * 0.02 * sat(this.sp / 4); for (const j of [0, 1]) this.hand(j, 0.6, 1.66 + b, 0.04, { tag: 'carry', dir: _a.set(-SG[j] * 0.35, 1, 0), palm: _b.set(0, 1, 0.2), pole: _pole.set(SG[j], 0, 0.1) }); T.headX = Math.min(T.headX, 0); T.torsoX *= 0.5; }
-    else if (m.carryMode === 'hand') { for (const j of [0, 1]) this.hand(j, 0.27, 0.78, 0.46, { tag: 'carry', dir: _a.set(-SG[j] * 0.3, -0.1, 1), palm: _b.set(-SG[j], 0.3, 0) }); T.torsoX -= 0.08; T.torsoY *= 0.3; }
+    if (m.carryMode) { for (const j of [0, 1]) { this.hand(j, 0.4, 0.75, 0.5, { tag: 'carry', fast: true, dir: _a.set(0, 0, 1) }); this.hands[j].pole.set(SG[j], -0.55, -0.35); } this.load.pose(dt, p, T, this.feet, st); }
     if (m.kickT > 0) { const f = 1 - m.kickT / 0.25, k = bump(f); this.feet[1].on = false; this.leg(1, lerp(0.7, -1.35, smooth(f * 2)) * (f < 0.5 ? 1 : k), 0.9 * (1 - smooth(f * 2.2)) + 0.1, 0.02, -0.2); this.foot(0, 0.12, 0); T.torsoX -= 0.22 * k; T.torsoY -= 0.3 * k; this.arm(0, -0.8 * k, 0.8, 0.5); this.arm(1, 0.5 * k, 0.8, 0.5); }
     if (m.castT > 0) { const f = 1 - m.castT / 0.4, k = smooth(f * 5) * (1 - smooth((f - 0.6) / 0.4)); for (const j of [0, 1]) this.hand(j, 0.16, 0.98, 0.62, { tag: 'cast', k, dir: _a.set(0, 0.75, 0.6), palm: _b.set(0, 0, 1) }); T.torsoX += 0.14 * k; T.headX -= 0.1 * k; T.mouth = Math.max(T.mouth, 0.5 * k); }
     if (!held || m.carryMode) { if (held) m.grip.rotation.x = gripX; return; }
@@ -594,7 +598,7 @@ export class PipAnim {
     const br = p.state === 'idle' ? 1 + 0.02 * Math.sin(m.time * 2.6) : m._sleep ? 1 + 0.035 * Math.sin(m.time * 1.5) : 1; m.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
     m.hat.scale.set(1 - C.hatS * 0.12, 1 + C.hatS, 1 - C.hatS * 0.12);
     m.mouth.scale.y = 0.35 + clamp(C.mouth, 0, 1) * 0.9;
-    const legs = m.limbs.leg, arms = m.limbs.arm; m.bodyG.updateMatrix(); m.torso.updateMatrix();
+    const legs = m.limbs.leg, arms = m.limbs.arm; m.bodyG.updateMatrix(); m.torso.updateMatrix(); if (m.carryMode) this.load.solve(this.hands);
     for (const j of [0, 1]) {
       // ---- leg
       const n = N[j], hip = m.legs[j], L = legs[j], f = this.feet[j]; _q.setFromEuler(_e.set(C['leg' + n + 'X'], C['leg' + n + 'Y'], C['leg' + n + 'Z'], 'XZY')); let bend = C['knee' + n], st = 1, wf = 0;
@@ -616,7 +620,7 @@ export class PipAnim {
         // a far reach also lifts the shoulder toward it
         _w.copy(_v).sub(this.shoulder[j]); const far = _w.length() - L.length * 1.15; if (far > 0) sh.position.addScaledVector(_w.normalize(), Math.min(0.17, far * 0.5) * w);
         _v.sub(sh.position); if (!h.aim) { reach(L, _v, pole, RES); _v.setLength(Math.max(0.05, _v.length() - HAND * 0.9)); }
-        reach(L, _v, pole, RES); _q.slerp(RES.q, w); bend = lerp(bend, RES.bend, w); st = lerp(st0, RES.stretch, w);
+        reach(L, _v, pole, RES, h.on ? h.bow : 0); _q.slerp(RES.q, w); bend = lerp(bend, RES.bend, w); st = lerp(st0, RES.stretch, w);
         if (h.aim) { _ma.makeBasis(_w.copy(palm).multiplyScalar(-SG[j]), _s.copy(dir).negate(), _v.crossVectors(_w, _s)); _qa.setFromRotationMatrix(_ma); }
       }
       sh.quaternion.copy(_q); L.set(bend, st); _q2.setFromEuler(_e.set(L.tilt + C['hand' + n + 'X'], 0, C['hand' + n + 'Z'], 'XYZ')); if (w && h.aim) _q2.slerp(_qc.copy(_q).invert().multiply(_qa), w); m.mittens[j].quaternion.copy(_q2);

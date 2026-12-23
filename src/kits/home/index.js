@@ -136,7 +136,8 @@ export function install(ctx, world) {
   H.near = null;
   H.nearBlocks = () => false; // tools read attack, interact reads action: a prompt nearby never blocks a tool
   const pickInteract = () => {
-    const p = ctx.player; if (!p || p.dead || H.busy()) return null;
+    const p = ctx.player; if (!p || p.dead || p.mounted || H.busy()) return null;
+
     let best = null, bs = Infinity; const fx = Math.sin(p.yaw || 0), fz = Math.cos(p.yaw || 0);
     for (const c of H.ctl.values()) {
       const it = c.interact; if (!it || c.ent?.alive === false || c.ent?.inactive) continue;
@@ -147,6 +148,9 @@ export function install(ctx, world) {
       const d = Math.sqrt(d2) || 1e-3; const facing = (dx * fx + dz * fz) / d; const s = d - facing * 0.6 + (it.priority || 0);
       if (s < bs) { bs = s; best = c; }
     }
+    // a person, a sign or a plain piece in front of Pip has the prompt, unless a home piece is nearer (fixtures.js gives way then)
+    const other = ctx._npcHub?.near;
+    if (other && (!best || best.interact.ambient || !other.isFixture || other.pos.distanceTo(p.pos) <= best.ent.pos.distanceTo(p.pos))) return null;
     return best;
   };
   H.busy = () => !!(H.panelOpen || H.decor?.active || H.act?.locked());

@@ -50,6 +50,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out.
 - [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**.
 - [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)*
+- [ ] Anything bouncy goes through `src/play/bouncy.js`, which gives the higher ground-pound bounce. *(ours)*
 - [ ] Things you bounce on react: the parts of a car move, a creature squashes.
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size.
 
@@ -95,6 +96,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. *(planned: being built)*
 - [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. *(planned: being built)*
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Pip can press E to sit, and whether a bed can be slept in is a setting.
+- [ ] If Pip could sit, lie or read on it, it says so with `seat`, `bed` or `books`, not special code. Look at him using it from the side. *(ours)*
+- [ ] If Pip can carry it, check it small and large: both mittens touch it, it stays out of his face and never goes into a wall. Long round things lie across his chest. *(ours)*
+- [ ] A piece that reacts to being hit by Pip reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)*
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench.
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes).
 - [ ] If it depends on days, time or weather, it uses `ctx.sky` and the shared schedule words, never its own counter (`docs/successor/SKY.md`). *(ours)*

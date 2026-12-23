@@ -74,10 +74,11 @@ const r2 = (v) => Math.round(v * 1000) / 1000;
 const REPEAT_LABELS = new Set(['Nudge', 'Raise', 'Lower', 'Turn']); // commitEdit folds a held key's repeats into one undo step
 
 import { captureGhost } from './ghostRecording.js';
+import { registerBooksSection } from './books/section.js'; // settings section for pieces with readable books
 export class Editor {
   recordGhost(ctx) { return captureGhost(ctx); }
   constructor(deps) {
-    this.deps = deps;
+    this.deps = deps; registerBooksSection();
     const { scene, camera, canvas, store, registry, kit } = deps;
     this.store = store; this.registry = registry; this.kit = kit; this.canvas = canvas; this.camera = camera;
     try { registry.attachMeta?.(STUB_META); } catch (e) { console.warn('[Editor] stub meta', e); }

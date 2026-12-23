@@ -35,9 +35,9 @@ test('game time only where the level has none', () => {
 const withArea = (o) => { const l = level(o), id = newRoom(l, 'Cave'); switchRoom(l, id, true); return l; };
 test('a new area is the same as its level, goals excepted', () => {
   let l = withArea({ settings: { gravity: 0.6, weather: { kind: 'rain' }, objectives: [{ type: 'collect' }] }, ext: { view: { mode: 'side' } } });
-  assert.deepEqual(l.settings, { inherit: 'level' });
+  assert.deepEqual(l.settings, { inherit: 'level', furniture: 2 });
   l = LevelStore.validate(unminifyLevel(JSON.parse(JSON.stringify(minifyLevel(l))))).level; // survives saving
-  assert.deepEqual(l.settings, { inherit: 'level' });
+  assert.deepEqual(l.settings, { inherit: 'level', furniture: 2 });
   const p = settle(structuredClone(l));
   assert.equal(p.settings.sky, 'sunset'); assert.equal(p.settings.gravity, 0.6); assert.equal(p.settings.weather.kind, 'rain');
   assert.equal(p.settings.objectives, undefined); assert.equal(p.settings.killY, undefined); assert.equal(p.settings.inherit, undefined); assert.equal(p.ext.view?.mode, 'side');
@@ -71,6 +71,11 @@ test('a piece brings its row, and off makes it scenery', () => {
   const l = level({ parts: [part('mv_ability_shrine')] }); assert.ok(systemsIn(l).has('quest')); assert.deepEqual(kitsFor(l, true), ['quest']);
   l.settings.systems = { quest: { on: false } }; assert.ok(systemsIn(l).has('quest')); assert.equal(sceneryType('mv_ability_shrine', l.settings), true); assert.equal(sceneryType('coin', l.settings), false);
   assert.equal(installKits({}, {}, l).quest, undefined);
+});
+test('plain furniture is no part of the home system, on or off', () => {
+  const l = level({ settings: { furniture: 2 } }); l.parts.push(part('home_f_chair')); assert.equal(systemsIn(l).has('home'), false);
+  l.settings.systems = { home: { on: false } }; assert.equal(sceneryType('home_f_chair', l.settings, {}), false); assert.equal(sceneryType('home_f_chair', l.settings, { homeUse: true }), true); assert.equal(sceneryType('home_plot', l.settings, {}), true);
+  delete l.settings.systems; l.parts.at(-1).props = { homeUse: true }; assert.ok(systemsIn(l).has('home'));
 });
 test('on runs a system no piece asks for', () => assert.ok(kitsFor(level({ settings: { systems: { rpg: { on: true } } } }), true).includes('rpg')));
 test('an enemy level is RPG unless the maker said no; then it only has more health', () => {

@@ -5,7 +5,7 @@
 // PLAN2 (S1): sockets {handR, handL, overhead, back, head} (Groups; this.sockets), setHeld(obj, rec, info) (item in handR,
 //   grip conventions in systems/weapons.js), setBackItem(obj, rec) (back items: origin on the hero's back, item extends to -Z),
 //   swingAnim({anim:'slashR'|'slashL'|'chop'|'thrust'|'spin'|'bash', dur, active, color, heavy}) (+ swing trail ribbon),
-//   aimPose(on), drawPose(on), blockPose(on), recoilAnim(kind), reloadAnim(s), castAnim(), kickAnim(), setCarry(null|'overhead'|'hand'),
+//   aimPose(on), drawPose(on), blockPose(on), recoilAnim(kind), reloadAnim(s), castAnim(), kickAnim(), setCarry(null|'front'|'hand', item), drawCarried(item),
 //   setRiderPose('ride'|'sit'|'stand'|'hang'|'pilot'|'prone'|null), setCostume({colors:{body,accent,skin}, hat(kit), back(kit)}|null),
 //   heldTipWorld(out) -> bool (muzzle / blade tip in world space).
 // W7-09: look layers merged hero < level costume < workshop outfit: setHeroLook(layer), setCostume(c) (defineCostume record),
@@ -147,7 +147,8 @@ export class PlayerModel {
   punchAnim(o) { this.pip?.startPunch(o); }
   castAnim() { this.castT = 0.4; }
   kickAnim() { this.kickT = 0.25; }
-  setCarry(mode) { this.carryMode = mode || null; }
+  setCarry(mode, item = null) { this.carryMode = (item || !this.pip) && mode || null; if (this.pip) { if (this.carryMode) this.pip.load.start(item); else this.pip.load.stop(); } }
+  drawCarried(item) { return this.pip ? this.pip.load.draw(item) : false; }
   setRiderPose(pose) { this.riderPose = pose || null; }
   setCostume(c) { this._layers.costume = c || null; this._applyLook(); }
   // ---------- W7-09 hero looks: layers hero < level costume < workshop outfit, merged by _applyLook ----------
@@ -303,7 +304,7 @@ export class PlayerModel {
     let gripX = this.gripRest ?? Math.PI * 0.75;
     const D = this.direct || (this.direct = null);
     // carrying a prop
-    if (this.carryMode === 'overhead') { T.armLX = T.armRX = -2.85; T.armLZ = -0.32; T.armRZ = 0.32; T.headX = Math.min(T.headX, 0); }
+    if (this.carryMode === 'front') { T.armLX = T.armRX = -1.2; T.armLZ = -0.45; T.armRZ = 0.45; T.headX = Math.min(T.headX, 0); }
     else if (this.carryMode === 'hand') { T.armLX = T.armRX = -1.25; T.armLZ = -0.25; T.armRZ = 0.25; }
     if (this.kickT > 0) { const f = Math.sin((1 - this.kickT / 0.25) * Math.PI); T.legRX = -1.2 * f; }
     if (this.castT > 0) { const f = Math.sin((1 - this.castT / 0.4) * Math.PI); T.armLX = T.armRX = -2.2 * f - 0.4; T.armLZ = -0.5 * f; T.armRZ = 0.5 * f; T.headX = -0.2 * f; }
@@ -461,7 +462,7 @@ export class PlayerModel {
   // ---------- external triggers ----------
   squash(sy = 1) { this.sq = sy; this.sqV = 0; }
   stroke() { this.strokeT = 0.45; }
-  throwAnim(down = false) { this.throwDown = down; this.throwT = 0.25; }
+  throwAnim(down = false, two = false) { this.throwDown = down; this.throwTwo = two && !!this.pip; this.throwT = this.throwTwo ? 0.38 : 0.25; }
   onState(s, prev) { if (s === 'jump' || s === 'jump2' || s === 'jump3') this.mouthOpen = 0.4; }
   setPowerups(ids) {
     this.powerups = new Set(ids || []);

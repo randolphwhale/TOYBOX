@@ -1,5 +1,6 @@
 // Which systems a level uses and why, and which pieces are only scenery because their system is off (the list itself: systemsList.js).
 import { KIT_NAMES, kitsFor, kitOfType } from '../kits/load.js';
+import { needsHome } from '../systems/furniture.js';
 import { isOff, isOn } from './systemsRecord.js';
 import { SYSTEMS, SYSTEM } from './systemsList.js';
 
@@ -7,8 +8,9 @@ import { SYSTEMS, SYSTEM } from './systemsList.js';
 const byPiece = SYSTEMS.filter((s) => s.piece);
 export function systemOfType(type) { const k = kitOfType(type); if (k) return k; return byPiece.find((s) => s.piece.test(type || ''))?.id || null; }
 // World: is this piece only scenery here, because its system is off?
-export function sceneryType(type, settings) {
+export function sceneryType(type, settings, props) {
   const s = settings?.systems; if (!s) return false;
+  if (type.startsWith('home_') && !needsHome(type, props, { settings })) return false; // plain furniture is no part of the home system
   const id = systemOfType(type); return !!id && isOff(settings, id) && !SYSTEM[id]?.quiet;
 }
 
@@ -16,7 +18,7 @@ export function sceneryType(type, settings) {
 // -> Map id -> { types: [piece types], why: 'text' | '' }. `settings.systems` must be the merged rows (forPlay.settingsOf).
 export function systemsIn(level, game = null) {
   const out = new Map(); const add = (id, type, why) => { let r = out.get(id); if (!r) out.set(id, (r = { types: [], why: '' })); if (type && !r.types.includes(type)) r.types.push(type); if (why && !r.why) r.why = why; };
-  for (const p of level.parts || []) { const id = systemOfType(p?.type); if (id) add(id, p.type); }
+  for (const p of level.parts || []) { const id = systemOfType(p?.type); if (id && (id !== 'home' || needsHome(p.type, p.props, level))) add(id, p.type); }
   // kits: the loader decides (settings, rules, dialogues, shops, enemies with a level)
   const running = new Set(kitsFor(level, true, true));
   for (const k of KIT_NAMES) {
