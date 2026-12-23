@@ -448,13 +448,9 @@ function furnCols(f,part) {
   if (f.verb === 'sit' || f.verb === 'sleep' || f.verb === 'nap' || f.verb === 'weather') return [box(w * 0.9, Math.min(h, Math.max(0.35, h * 0.45)), d * 0.9)];
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
-// What home shops, gifts and the decorating list may offer. The lectern joins once w approves its look.
-const waiting = (f) => f.builder === 'lectern';
-export const OFFERED = FURNITURE.filter((f) => !waiting(f));
 const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f); return {
   ...own.traits,
   id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id, ...(f.layer === 'wall' ? { goesOn: ['wall'] } : {}),
-  ...(waiting(f) ? { hidden: true } : {}), // off the palette
   tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {

@@ -12,7 +12,7 @@
 //   picks up, tab keys turn, page keys pick from Storage, alt1 undo, alt2 picks up / puts away, back leaves. Mouse: point,
 //   left-click place / pick up, right-click pick up / put away, wheel turns.
 import * as THREE from 'three';
-import { OFFERED, furn } from '../../parts/kit_home.js';
+import { FURNITURE, furn } from '../../parts/kit_home.js';
 import { buildFurniture } from './models/furniture.js';
 import { finishMat, finishInfo, metreUV } from './finishes.js';
 import { roomDims, ROOM_T } from './meshes.js';
@@ -81,7 +81,7 @@ export function attachDecor(H) {
   D.zoneAt = (pos) => { let best = null; for (const z of zones.values()) if (z.contains(pos) && (!best || z.area() < best.area())) best = z; return best; };
   D.placedCount = () => { let n = 0; for (const z of zones.values()) n += z.data().items.length; return n; };
   D.isPlaced = (fid) => { for (const z of zones.values()) if (z.data().items.some((r) => r[0] === fid)) return true; return false; };
-  D.catalogue = () => { const plot = H.first('plot'); const sets = plot ? str(plot.ent, 'sets', 'all') : 'all'; if (sets === 'all') return OFFERED; const ok = new Set(sets.split(',').map((s) => s.trim()).concat('base')); return OFFERED.filter((f) => ok.has(f.set)); };
+  D.catalogue = () => { const plot = H.first('plot'); const sets = plot ? str(plot.ent, 'sets', 'all') : 'all'; if (sets === 'all') return FURNITURE; const ok = new Set(sets.split(',').map((s) => s.trim()).concat('base')); return FURNITURE.filter((f) => ok.has(f.set)); };
   D.freeMode = () => { if(D.zone?.ent.part.type.startsWith('home_house_')) return str(D.zone.ent,'furniture','free')==='free'; const plot = H.first('plot'); return !!plot && str(plot.ent, 'furniture', 'owned') === 'free'; };
   D.maxItems = () => { const plot = H.first('plot'); return plot ? num(plot.ent, 'maxItems', 80, 5, 200) : 80; };
 

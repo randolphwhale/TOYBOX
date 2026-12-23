@@ -24,7 +24,7 @@ export const dragMethods = {
     this.scene3d.partsGroup.updateMatrixWorld();
     for (const h of d.ray.intersectObjects(this.scene3d.cullForRay(ray, d.objs), true)) {
       let o = h.object; while (o && o.userData.partId === undefined) o = o.parent;
-      const id = o?.userData.partId; if (!o || o.visible === false || seen.has(id) || !this.store.get(id)) continue;
+      const id = o?.userData.partId; if (!o || (o.visible === false && !o.userData.inJoin) || seen.has(id) || !this.store.get(id)) continue;
       seen.add(id); hits.push({ id, hit: h });
     }
     return hits;

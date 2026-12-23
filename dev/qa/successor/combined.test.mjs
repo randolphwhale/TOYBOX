@@ -8,8 +8,8 @@ const { PlayerModel } = await import('../../../src/play/PlayerModel.js');
 let pass = 0, fail = 0;
 const ok = (n, c, d = '') => { c ? pass++ : fail++; process.stdout.write(`  ${c ? 'PASS' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}\n`); };
 const P = (id, type, pos, scale = [1, 1, 1], props = {}) => ({ id, type, pos, rot: 0, yaw: 0, scale, props });
-async function play(parts, settings = {}) {
-  const w = await makeWorld({ version: 1, name: 'combined', settings: { killY: -20, ...settings }, parts }), inp = stubInput(); setInput(w, inp);
+async function play(parts, settings = {}, ext = {}) {
+  const w = await makeWorld({ version: 1, name: 'combined', settings: { killY: -20, ...settings }, ext, parts }), inp = stubInput(); setInput(w, inp);
   const t = { w, inp, get p() { return w.player; }, step(n = 1) { for (let i = 0; i < n; i++) { w.update(1 / 60); inp.clearEdges?.(); } },
     press(b) { inp[b].pressed = inp[b].held = true; t.step(2); inp[b].held = false; inp[b].released = true; t.step(1); }, to(x, z = 0) { t.p.teleport({ x, y: 0.05, z }); t.step(20); } };
   t.step(5); return t;
@@ -49,5 +49,19 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
   for (const id of SUIT_IDS) { m.setSuit(id); m.root.updateMatrixWorld(true); if (!m.hatObj) continue; const hat = size(m.hatObj), hair = size(m.hairNoBeanie); if (hat.max.y < hair.max.y - 0.005 || !m.hairNoBeanie.visible || m.hat.visible) low.push(id); }
   ok('every suit hat reaches over the top of Pip\'s head', !low.length, low.join() || SUIT_IDS.length + ' suits');
   m.setSuit(null); ok('the beanie and its hair come back', m.hat.visible && m.hairUnderHat.visible && !m.hairNoBeanie.visible); m.dispose();
+}
+{ // on a planet, a frame in which no time passes leaves the picture alone
+  const t = await play([P('g', 'ground_slab', [0, -1, 0], [1, 1, 1]), P('s', 'start', [0, 0, 0]), P('pl', 'gravity_planet', [0, -16, 12])]);
+  t.inp.move.z = 1; t.step(150); t.inp.move.z = 0; t.step(30); const c = t.w.camera.camera, a = c.position.clone(); t.w.update(0);
+  ok('a frame of no length keeps the Planetoid camera', !!t.p.gravityFrame && a.distanceTo(c.position) < 1e-6, `on it ${!!t.p.gravityFrame}, moved ${a.distanceTo(c.position).toFixed(3)} m`); t.w.dispose?.();
+}
+{ // first person: a planet catching Pip turns the view over a moment, at the player's Gravity turns speed; walking on is exact
+  for (const [speed, most] of [['normal', 6], ['instant', 180]]) {
+    const t = await play([P('g', 'ground_slab', [0, -1, 0], [1, 1, 3]), P('s', 'start', [0, 0, 4]), P('pl', 'gravity_planet', [0, -6, 26])], {}, { view: { preset: 'first' } });
+    const rig = t.w.camera.rig, set = rig.refreshSettings.bind(rig), c = rig.camera; rig.refreshSettings = () => { set(); rig.settings.gravityTurn = speed; return rig.settings; }; rig.refreshSettings();
+    t.step(20); let q = c.quaternion.clone(), top = 0; for (let i = 0; i < 300; i++) { t.inp.move.z = 1; t.step(); top = Math.max(top, c.quaternion.angleTo(q) * 57.3); q.copy(c.quaternion); }
+    const lean = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion).angleTo(new THREE.Vector3(0, 1, 0).applyQuaternion(t.p.gravityFrame?.q || q)) * 57.3;
+    ok(`first person, ${speed}: caught by a Planetoid`, t.w.ctx.kits?.view?.key === 'first' && !!t.p.gravityFrame && top < most && lean < 3, `fastest ${top.toFixed(1)} degrees a frame, ${lean.toFixed(1)} from upright at the end`); t.w.dispose?.();
+  }
 }
 process.stdout.write(`combined: ${pass} passed, ${fail} failed\n`); process.exit(fail ? 1 : 0);

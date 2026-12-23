@@ -422,5 +422,5 @@ export function styleFor(kind) {
   }
 }
 const INSTANT = new Set(['stomp', 'pound', 'dive', 'head', 'star', 'shell', 'crush', 'explosion']);
-export function disposeTree(o) { o.traverse?.((m) => { if (m.isMesh) { if (!m.geometry?.userData?.shared) m.geometry?.dispose?.(); if (m.userData.ownMat) m.material?.dispose?.(); } }); }
+export function disposeTree(o) { o.traverse?.((m) => { if (m.isMesh || m.isLine || m.isPoints) { if (!m.geometry?.userData?.shared) m.geometry?.dispose?.(); if (m.userData.ownMat) m.material?.dispose?.(); } }); }
 export { wrapAngle, angleApproach };

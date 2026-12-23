@@ -10,7 +10,7 @@
 // Headless (no AudioContext): everything still keeps state (current track, bpm) and never throws.
 import { encodeWave,projectSongs } from './songFile.js';
 import { compileScore,remix } from './score.js';
-import { S, ensure, running, tone, noise, N, onUnlock } from './core.js';
+import { S, ensure, running, tone, noise, N, onUnlock, onRenew, ease } from './core.js';
 import { TRACK_DATA, TRACK_ALIASES, SCALES } from './tracks.js';
 
 // ===================================================================================== parse tracks
@@ -85,17 +85,17 @@ export function registerSongs(songs,replace=true) {
 const SONG_DRUMS = ['kick', 'snare', 'hat', 'tom', 'clap', 'ohat', 'rim', 'crash'];
 // Shared by the composer and the world. One filter and pan per instrument.
 function channels(score,out,tempo=score.bpm) {
-  const c=out.context;
+  const c=out.context, made=[], keep=n=>(made.push(n),n);
   // One shared return per effect per deck. Zero sends cost no additional nodes.
   let echo,room;
   if(score.tracks.some(l=>l.echo)){
-    echo=c.createDelay(1);echo.delayTime.value=45/tempo;
-    const fb=c.createGain(),filter=c.createBiquadFilter();
+    echo=keep(c.createDelay(1));echo.delayTime.value=45/tempo;
+    const fb=keep(c.createGain()),filter=keep(c.createBiquadFilter());
     fb.gain.value=.32;filter.frequency.value=3500;
     echo.connect(filter);filter.connect(fb);fb.connect(echo);filter.connect(out);
   }
   if(score.tracks.some(l=>l.room)){
-    room=c.createConvolver();
+    room=keep(c.createConvolver());
     const impulse=c.createBuffer(2,Math.floor(c.sampleRate*1.35),c.sampleRate);
     let seed=391;
     for(let k=0;k<2;k++){
@@ -104,15 +104,15 @@ function channels(score,out,tempo=score.bpm) {
     }
     room.buffer=impulse;room.connect(out);
   }
-  return score.tracks.map(l=>{
-    const f=c.createBiquadFilter();
+  const buses=score.tracks.map(l=>{
+    const f=keep(c.createBiquadFilter());
     f.type='lowpass';f.frequency.value=l.filter;
     let dry=f;
-    if(c.createStereoPanner){dry=c.createStereoPanner();dry.pan.value=l.pan;f.connect(dry)}
+    if(c.createStereoPanner){dry=keep(c.createStereoPanner());dry.pan.value=l.pan;f.connect(dry)}
     dry.connect(out);
     const sends=[[echo,l.echo*.65],[room,l.room*.75]].map(([dest,level])=>{
       if(!level)return null;
-      const send=c.createGain();send.gain.value=level;dry.connect(send);send.connect(dest);return send;
+      const send=keep(c.createGain());send.gain.value=level;dry.connect(send);send.connect(dest);return send;
     });
     // Follow a moving dial on the same nodes. False means a new effect send is needed.
     f.follow=l=>{
@@ -125,6 +125,9 @@ function channels(score,out,tempo=score.bpm) {
     };
     return f;
   });
+  // An echo feeds itself, so it has to be taken apart by hand.
+  buses.release=()=>{for(const n of made)n.disconnect()};
+  return buses;
 }
 function renderStamp(l,n,out,t,sd,volume=1) {
   const v=l.volume*n.velocity*volume;
@@ -175,30 +178,44 @@ export async function renderWave(raw,{clip=null,inputs=null,tail=true}={}){
   return encodeWave(audio);
 }
 // Preview uses its own bus. Never takes over the world's deck or Beat Clock.
+// spatial: 'world' = a speaker in the level (follows the game's music), 'map' = the editor's zone map.
+const previews=new Set();
 export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=false) {
-  const c=ensure(); if (!c) return ()=>{};
-  let score=compileScore(raw);
-  const out=c.createGain();
-  let sd=15/score.bpm;
-  const field=spatial&&c.createStereoPanner?c.createStereoPanner():null;
-  const destination=spatial==='world'?S.musicSum:S.musicVol;
-  if(spatial)out.gain.value=0;
-  if(field){out.connect(field);field.connect(destination)}else out.connect(destination);
-  let desk=c.createGain();desk.connect(out);
-  let buses=channels(score,desk);
+  let c=ensure(); if (!c) return ()=>{};
+  let score=compileScore(raw), sd=15/score.bpm;
+  let out,field,desk,buses,placed=null;
+  const patch=()=>{desk=c.createGain();desk.connect(out);buses=channels(score,desk)};
+  const wire=()=>{
+    out=c.createGain();
+    field=spatial&&c.createStereoPanner?c.createStereoPanner():null;
+    const destination=spatial==='world'?S.musicSum:S.previewVol;
+    if(spatial)out.gain.value=0;
+    if(field){out.connect(field);field.connect(destination)}else out.connect(destination);
+    patch();
+  };
+  wire();
   let next=c.currentTime+0.025, start=next, step=0, timer, last=-1, stopped=false;
   stop.place=(volume,pan,seconds=.08)=>{
     if(stopped)return;
+    placed=[volume,pan];
     const at=c.currentTime;
     out.gain.setTargetAtTime(volume,at,Math.max(.008,seconds/4));
     field?.pan.setTargetAtTime(pan,at,.035);
   };
+  // The sound device was replaced: carry on from the same step on the new one.
+  const move=fresh=>{
+    if(one){stop();return}
+    c=fresh;wire();next=c.currentTime+.1;start=next-step*sd;
+    if(placed)stop.place(...placed);
+  };
+  previews.add(move);
   function stop(fade=0){
     if(stopped)return;
-    stopped=true; clearInterval(timer);
+    stopped=true; clearInterval(timer);previews.delete(move);
     const sec=Number.isFinite(fade)?Math.max(0,Math.min(fade,12)):0;
     out.gain.setTargetAtTime(0,c.currentTime,Math.max(.008,sec/5));
-    setTimeout(()=>{out.disconnect();field?.disconnect()},55+1000*sec);
+    const end=[out,field,desk],used=buses;
+    setTimeout(()=>{for(const n of end)n?.disconnect();used.release()},55+1000*sec);
   }
   if(lead&&!one){
     for(let i=0;i<score.sig;i++)tone(out,next+i*4*sd,{type:'sine',f:i?820:1230,dur:.055,vol:.19});
@@ -223,9 +240,9 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
       const bpm=score.bpm;
       score=compileScore(raw);
       if(score.bpm===bpm&&score.tracks.length===buses.length&&score.tracks.every((l,i)=>buses[i].follow(l)))return;
-      const old=desk;
-      desk=c.createGain();desk.connect(out);buses=channels(score,desk);
-      setTimeout(()=>old.disconnect(),9000);
+      const old=desk,used=buses;
+      patch();
+      setTimeout(()=>{old.disconnect();used.release()},9000);
       sd=15/score.bpm;start=next-step*sd;
     };
     tick(); timer=setInterval(tick,25);
@@ -256,12 +273,13 @@ export function playMotif(id) {
   }
   const end=start+score.sig*4*sd;
   out.gain.setTargetAtTime(0,end,.1);
-  const timer=setTimeout(()=>out.disconnect(),1000*(score.sig*4*sd+.6));
+  const finish=()=>{out.disconnect();buses.release()};
+  const timer=setTimeout(finish,1000*(score.sig*4*sd+.6));
   return ()=>{
     clearTimeout(timer);
     out.gain.cancelScheduledValues(c.currentTime);
     out.gain.setTargetAtTime(0,c.currentTime,.02);
-    setTimeout(()=>out.disconnect(),120);
+    setTimeout(finish,120);
   };
 }
 function playSongStep(d, t) {
@@ -463,6 +481,7 @@ function killDeck(d, fade = 1.2) {
   try { d.gain.gain.cancelScheduledValues(t); d.gain.gain.setValueAtTime(Math.max(0.0001, d.gain.gain.value), t); d.gain.gain.linearRampToValueAtTime(0.0001, t + fade); } catch (e) {}
   d.stopAt = t + fade + 0.1;
 }
+function dropDeck(d) { d.alive = false; try { d.gain.disconnect(); for (const L of LAYERS) d.stems[L].disconnect(); d.buses?.release(); } catch (e) {} }
 const stepDur = (d) => 60 / (d.bpm * d.rate) / 4;
 export function deckBeat(d, t) { return (d.step + (t - d.next) / stepDur(d)) / 4; }
 // the deck that defines "the beat" (newest live one)
@@ -553,13 +572,13 @@ function tick() {
   pollDirector();
   const now = c.currentTime;
   // apply duck / filter
-  try { S.musicDuck.gain.setTargetAtTime(st.duck, now, 0.12); S.musicFilter.frequency.setTargetAtTime(st.filter, now, 0.15); } catch (e) {}
+  try { ease(S.musicDuck.gain, st.duck, now, 0.12); ease(S.musicFilter.frequency, st.filter, now, 0.15); } catch (e) {}
   for (let i = st.decks.length - 1; i >= 0; i--) {
     const d = st.decks[i];
-    if (now > d.stopAt) { try { d.gain.disconnect(); } catch (e) {} d.alive = false; st.decks.splice(i, 1); continue; }
+    if (now > d.stopAt) { dropDeck(d); st.decks.splice(i, 1); continue; }
     // adaptive stem targets (smoothed)
     const mix = mixFor(d.tr); d.target = mix;
-    for (const L of LAYERS) { try { d.stems[L].gain.setTargetAtTime(mix[L], now, L === 'danger' || L === 'drumsHi' ? 0.5 : 0.8); } catch (e) {} }
+    for (const L of LAYERS) { try { ease(d.stems[L].gain, Math.round(mix[L] * 200) / 200, now, L === 'danger' || L === 'drumsHi' ? 0.5 : 0.8); } catch (e) {} }
     if (d.next < now - 0.4) { const sd = stepDur(d); const skip = Math.ceil((now - d.next) / sd); d.step += skip; d.next += skip * sd; } // hidden tab: never burst
     let guard = 0;
     while (d.next < now + 0.2 && guard++ < 64) {
@@ -594,7 +613,7 @@ export function play() {
 export function stop(fade = 0.8) {
   st.wantPlay = false; st.playing = false;
   for (const d of st.decks) killDeck(d, fade);
-  if (S.ctx) setTimeout(() => { if (!st.playing) { stopTimer(); for (const d of st.decks) { try { d.gain.disconnect(); } catch (e) {} } st.decks.length = 0; } }, (fade + 0.3) * 1000);
+  if (S.ctx) setTimeout(() => { if (!st.playing) { stopTimer(); for (const d of st.decks) dropDeck(d); st.decks.length = 0; } }, (fade + 0.3) * 1000);
 }
 // switch track: quantized to the next bar of the current deck; old deck cross-fades out
 export function setTrack(id, { fade = 1.6, now: immediate = false } = {}) {
@@ -637,23 +656,38 @@ function alignToClock(d, at) {
   d.step = whole; d.next = at + (whole - target) * stepDur(d);
 }
 // called every render frame by the director with the clock's current beat. Phase is compared modulo one bar (what beat
-// blocks and patterns hear); small errors nudge the tempo (max 3 %), big ones (game running slow, pause, tab switch) shift
-// the deck by whole 16ths at most once every 4 s, so a struggling frame rate never makes the music stutter.
+// blocks and patterns hear). The game clock can run slower than real time (under 20 frames a second it does so all the time), so
+// its speed is measured first:
+//   near real time (0.85 - 1.1): the deck plays at the clock's speed plus a small nudge (max 3 %), so it stays on the beat;
+//   anything else: the deck keeps its own steady tempo. Following would mean skipping about in the tune every few seconds.
+// A big error (pause, tab switch, slow spell) is put right by ONE shift of whole 16ths, once the clock has been steady again.
+const FOLLOW = [0.85, 1.1];
 export function lock() {
   const c = S.ctx; if (!c || !st.clock) return;
-  const cb = st.clock.beatsAt(), now = c.currentTime;
+  const cb = st.clock.beatsAt(), now = c.currentTime, k = clockRun;
+  if (k.clock !== st.clock || k.c !== c || now - k.last > 0.5 || cb < k.beat) Object.assign(k, { clock: st.clock, c, from: now, beat0: cb, speed: 1, steady: 0, fresh: true });
+  k.last = now; k.beat = cb;
+  if (now - k.from >= 0.5) {
+    const seen = (cb - k.beat0) * 60 / st.clockBpm / (now - k.from);
+    k.speed = k.fresh ? seen : k.speed + (seen - k.speed) * 0.4; k.fresh = false; k.from = now; k.beat0 = cb;
+    if (Math.abs(k.speed - 1) < 0.02) k.speed = 1;
+    k.steady = seen > FOLLOW[0] && seen < FOLLOW[1] ? k.steady + 1 : 0;
+  }
+  const follow = k.speed >= FOLLOW[0] && k.speed <= FOLLOW[1];
   for (const d of st.decks) {
     if (d.stopAt !== Infinity || d.next > now + 0.25) continue;
+    if (!follow) { d.rate = 1; continue; }
     const ratio = deckClockRatio(d), bar = Math.max(1, (st.clock.sig || d.tr.sig) * ratio);
     let err = cb * ratio - deckBeat(d, now);
     err = ((err % bar) + bar * 1.5) % bar - bar / 2;
-    if (Math.abs(err) <= 0.6) { d.rate = 1 + Math.max(-0.03, Math.min(0.03, err * 0.12)); continue; }
-    d.rate = 1;
-    if (now - (d.realignT || -9) < 4) continue;
+    if (Math.abs(err) <= 0.6) { d.rate = k.speed * (1 + Math.max(-0.03, Math.min(0.03, err * 0.12))); continue; }
+    d.rate = k.speed;
+    if (k.steady < 3 || now - (d.realignT ?? -9) < 4) continue;
     d.realignT = now;
     d.step = Math.max(0, d.step + Math.round(err * 4)); // jump by whole 16ths (the next step lands on the clock's grid)
   }
 }
+const clockRun = { clock: null, c: null, last: -9, beat: 0, from: 0, beat0: 0, speed: 1, steady: 0, fresh: true };
 
 // ===================================================================================== stings (track-aware, quantized to the beat)
 export function sting(kind = 'victory', { quantize = true } = {}) {
@@ -691,6 +725,17 @@ export function sting(kind = 'victory', { quantize = true } = {}) {
 
 // start pending music once a gesture unlocks audio
 onUnlock(() => { if (st.wantPlay && !st.playing) play(); });
+// The sound device was replaced (core.js renew): the tune carries on from the same step on a fresh deck.
+onRenew((c) => {
+  const old = mainDeck() || st.decks.at(-1), at = c.currentTime + 0.12;
+  st.decks.length = 0;
+  if (st.playing) {
+    const d = makeDeck(st.track, at, 0.3);
+    if (old && old.tr === d.tr) d.step = old.step; else alignToClock(d, at); // lock() finds the beat again without leaving the place in the tune
+    st.decks.push(d);
+  }
+  for (const move of [...previews]) move(c);
+});
 export function isRunning() { return running(); }
 
 // QA: every track's phrases, chords, voices and patterns resolve -> [problem strings] (empty = all good)

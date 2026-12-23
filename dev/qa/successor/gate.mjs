@@ -56,7 +56,7 @@ const results = {}; const queue = [...checks]; let bad = 0;
 await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length)) }, async () => {
   while (queue.length) {
     const c = queue.shift(), name = c.replace(/ .*/, ''), log = path.join(OUT, name.replace(/\W+/g, '_') + '.log');
-    const r = await run(process.execPath, c.split(' '), log), f = failures(r), fresh = f.filter((x) => !(known[name] || []).includes(x));
+    const r = await run(process.execPath, c.match(/--only=.*|\S+/g), log), f = failures(r), fresh = f.filter((x) => !(known[name] || []).includes(x));
     results[name] = f; if (fresh.length) bad++;
     console.log(`${!f.length ? 'ok   ' : fresh.length ? 'NEW  ' : 'known'} ${String(r.secs).padStart(3)}s ${name}`);
     for (const x of fresh) console.log('        ' + x);
