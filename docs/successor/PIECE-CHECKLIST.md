@@ -47,7 +47,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 - [ ] The maker gets **a few** colours to change. Every subtle variation is worked out from those, as a difference from the chosen colour.
 - [ ] With the default palette the piece looks exactly as it did before the palette existed.
-- [ ] Colours are circles on the easel, for every piece. A designed palette is named slots in `def.palette`.
+- [ ] Colours are circles on the flat painter's palette in Appearance, for every piece. A designed palette is named slots in `def.palette`. Name them: only named colours show their name beside the circle.
 - [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each (`def.appearanceOptions`), not a dropdown.
 
 ## 4. Solidity and bounce
