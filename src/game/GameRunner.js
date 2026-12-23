@@ -232,6 +232,7 @@ export class GameRunner {
       level.ext.cutscenes={...st.cutscenes,...level.ext.cutscenes};
     }
     if(this.game.options.obstruction){level.ext??={};level.ext.gameObstruction=this.game.options.obstruction}
+    if(this.game.options.player){level.ext??={};level.ext.gamePlayer=clone(this.game.options.player)}
     if(this.game.options.balance){level.ext??={};level.ext.balance=balance(this.game.options.balance)}
     if(this.game.options.evolutions){level.ext??={};level.ext.battle??={};level.ext.battle.evolutions=clone(this.game.options.evolutions)}
     if(this.game.options.learnsets){

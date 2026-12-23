@@ -5,6 +5,7 @@ import {FirstPerson} from './firstPerson.js';
 import {pipeNetwork} from '../parts/glassPipes.js';
 import {gravityPart} from './orbits.js';
 import {Gravity} from './gravity.js';
+import {DeathZones} from './deathZones.js';
 import {registerGuides} from '../gfx/makerPins.js';
 import {dress} from "../gfx/appearance.js";
 import {kartOf,touches} from './contactShape.js';
@@ -24,7 +25,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 // - actors (isActor, alive, !dead, !dying): cylinder overlap with the player. player.invincible => actor.onHit({kind:'star'});
 //   else onPlayerContact kind 'stomp' when player.vel.y < 0 and feet >= actor.top - 0.35*height, otherwise 'side'
 //   (side contacts are suppressed for 0.2 s after a stomp on that actor).
-// - killY: player.kill('fall'); actors below killY are despawned.
+// - death zones (deathZones.js): player.kill('fall') past a face or after too long a fall; actors well past a face are despawned.
 // - actor separation: living actors overlapping horizontally are pushed apart (half the penetration each, <= 6 m/s) after
 //   entity updates; opt out with entity.noSeparate, resist with entity.heavy / entity.noPush. proj_* types are skipped.
 // - PLAN2 (Phase S0): ctx.equipment / ctx.combat / ctx.spells / ctx.objectives / ctx.collection / ctx.aim are built here
@@ -438,7 +439,9 @@ export class World {
     if (ctx.bossBar) this.registerSystem(ctx.bossBar._system, { phase: 'post', name: 'bossBar', builtin: true });
     try { ensureGarage(ctx); } catch (e) { console.warn('[World] garage', e); } // saved vehicle setups apply in every level
   }
-  get killY() { const k = +this.level.settings?.killY; return Number.isFinite(k) ? k : -30; }
+  // Death Zones (deathZones.js): the height below which things have fallen out of the level
+  get deathZones() { return this._zones ??= new DeathZones(this); }
+  get killY() { return this.deathZones.floor; }
 
   _computeSpawn() {
     const start = this.level.parts.find((p) => p && p.type === 'start');
@@ -912,10 +915,10 @@ export class World {
       this._pBody = this._pOverlaps.size||this._pContacts.length ? body : null;
     }
     if (p) this._routePlayer(p);
-    // 5. kill plane
-    const ky = this.killY;
-    if (p && !p.dead && p.pos && p.pos.y < ky) { try { p.kill?.('fall'); } catch (e) { console.error(e); } }
-    for (const e of list) if (e.isActor && e.alive !== false && e.pos && e.pos.y < ky - 5) { if (!this._returnMount(e, p)) this.despawn(e); }
+    // 5. death zones
+    const zones = this.deathZones, ky = zones.floor;
+    if (p?.pos) { try { zones.step(p, h); } catch (e) { console.error(e); } }
+    for (const e of list) if (e.isActor && e.alive !== false && e.pos && (e.pos.y < ky - 5 || zones.walls.length && !e.isBoss && !e.def?.boss && p?.mounted !== e && zones.wallPast(e.pos, 5))) { if (!this._returnMount(e, p)) this.despawn(e); }
     this._inSubstep = false;
     // 6. deferred spawns / despawns
     this._flush();
@@ -1285,7 +1288,7 @@ export class World {
     for (const e of this.entities.concat(this._spawnQ)) this._remove(e);
     this.entities = []; this.byId.clear(); this._spawnQ = []; this._despawnQ = [];
     this._disposeSystems(); // before game.reset (mutators restore hearts / gravity first)
-    this.col.clear();
+    this.col.clear(); this.player?.resetMoveset?.(true); // moves taught by the last run's rules go; the rebuilt systems teach theirs again
     this.game.reset(); this.signals.reset(); this.ctx.journey?.seed(); this.finished = false; this._pauseFlag = false; this._dlgOpen = false;
     this.timeScale = 1; this._hitstop = 0; this._hsStart = -9; this._projList.length = 0; this._buildSystems(); // fresh equipment / spells / objectives
     this.ctx.time = 0; this.ctx.tick = 0; this.ctx.rng = createRng(this._seed()); this._acc = 0; this._phN = 0; this._subN = 0; this._actT = 0; this._spawnN = 0; this._prevOverlaps.clear(); this._wasDead = false; this._deathT = 0; this._timeDeath = false;

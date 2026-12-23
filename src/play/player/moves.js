@@ -27,7 +27,7 @@ export const MovesMixin = {
       if (st === 'spin' || this._spinCd > 0) { if (st === 'spin' && this.stateTime > t.spinTime * 0.7) this._spinQueued = true; return false; }
       this._startSpin(t); return true;
     }
-    if (!this.grounded && this.moveEnabled('airSpin') && AIRSPIN_FROM.has(st) && !this.airSpinUsed && !this._launchFlight) { this._startAirSpin(t, this._wish(input)); return true; }
+    if (!this.grounded && this.moveEnabled('airSpin') && !this._launchFlight && !(st === 'pound' && this.poundPhase !== 0) && this.canFollow('airSpin', AIRSPIN_FROM.has(st) && !this.airSpinUsed)) { this._startAirSpin(t, this._wish(input)); return true; }
     return false;
   },
   _startSpin(t) {
@@ -39,7 +39,7 @@ export const MovesMixin = {
   },
   _startAirSpin(t, w) {
     this.setState('airspin'); this._spinHits.clear();
-    this.airSpinUsed = true; this._airSpun = true; this.diveUsed = true; this.jumpCutDone = true; // _airSpun: cleared only by ground / bounce / launch / climb / water
+    this.airSpinUsed = true; this._airSpun = true; this.diveUsed = true; this.jumpCutDone = true; this.poundPhase = 0; // _airSpun: cleared only by ground / bounce / launch / climb / water
     this.vel.y = Math.max(this.vel.y, t.airSpinVy);
     if (w.mag > 0.3) { // heading snaps to the held direction, speed kept (gap correction)
       const sp = Math.hypot(this.vel.x - this.airBase.x, this.vel.z - this.airBase.z);
@@ -167,7 +167,7 @@ export const MovesMixin = {
     const sp = fromPound ? t.poundDiveFwd : Math.max(t.diveFwd, Math.min(this.hSpeed + 2, t.diveMaxFwd));
     this.vel.x = fx * sp; this.vel.z = fz * sp;
     this.vel.y = fromPound ? t.poundDiveVy : this.grounded ? t.diveVy : Math.max(this.vel.y * 0.3, 0) + t.diveVy * 0.85;
-    this.grounded = false; this.diveUsed = true; this.airSpinUsed = true; this.coyoteT = 1; this.poundPhase = 0;
+    this.grounded = false; this.diveUsed = this._dove = true; this.airSpinUsed = true; this.coyoteT = 1; this.poundPhase = 0;
     this._diveHits.clear();
     this.setState('dive');
     this._audio('whoosh', { pitch: fromPound ? 0.9 : 1 });

@@ -35,6 +35,7 @@ import { createRng } from '../core/rng.js';
 import { softShadowTexture } from '../gfx/particles.js';
 import { attachSilhouette } from '../gfx/silhouette.js';
 import { buildSuccessorPip, updateSuccessorFace } from './player/pipkit.js';
+import { PipAnim, PIP_JOINTS } from './player/pipanim.js'; // the successor's poses, soft limbs and hand / foot contacts
 // TOYBOX successor: the Wind Waker + 3DS Pip (player/pipkit.js). false rebuilds the classic Build 42 model.
 export const SUCCESSOR_PIP = { on: true };
 
@@ -48,7 +49,7 @@ const C = {
 };
 const ease = (x) => { x = clamp(x, 0, 1); return 1 - (1 - x) * (1 - x) * (1 - x); };
 const easeIO = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
-const JOINTS = ['torsoY', 'torsoX', 'torsoZ', 'headX', 'headY', 'armLX', 'armLZ', 'armRX', 'armRZ', 'legLX', 'legRX', 'legLZ', 'legRZ', 'bodyY', 'flipX', 'flipZ', 'spinY', 'mouth', 'capeX', 'wingFlap'];
+const JOINTS = ['torsoY', 'torsoX', 'torsoZ', 'headX', 'headY', 'armLX', 'armLZ', 'armRX', 'armRZ', 'legLX', 'legRX', 'legLZ', 'legRZ', 'bodyY', 'flipX', 'flipZ', 'spinY', 'mouth', 'capeX', 'wingFlap', ...PIP_JOINTS];
 const ANGLE_KEYS = new Set(['flipX', 'flipZ', 'spinY']);
 
 export class PlayerModel {
@@ -86,6 +87,7 @@ export class PlayerModel {
     this.prevYaw = 0; this.yawRate = 0;
     this.setPowerups([]);
     this._buildSockets();
+    this.pip = this.limbs ? new PipAnim(this) : null;
     this._buildSwingTrail();
     this.swingA = null; this.aimOn = false; this.drawOn = false; this.blockOn = false; this.recoilT = 0; this.reloadT = 0; this.reloadDur = 1;
     this._initLook();
@@ -141,6 +143,8 @@ export class PlayerModel {
   blockPose(on) { this.blockOn = !!on; }
   recoilAnim(kind) { this.recoilT = 0.16; if (kind === 'throw') this.throwAnim(); }
   reloadAnim(s = 1) { this.reloadT = s; this.reloadDur = s; }
+  // unarmed combo: { n: 1 left | 2 right | 3 left hook, dur, active: [from, to], heavy }; the fist is fully out during `active`
+  punchAnim(o) { this.pip?.startPunch(o); }
   castAnim() { this.castT = 0.4; }
   kickAnim() { this.kickT = 0.25; }
   setCarry(mode) { this.carryMode = mode || null; }
@@ -566,8 +570,8 @@ export class PlayerModel {
     this.leanZ += (leanZ - this.leanZ) * (1 - Math.exp(-dt / 0.07));
     this.leanG.rotation.set(this.leanX, 0, this.leanZ);
 
-    this._pose(dt, p, sp);
-    this._apply(dt, p, sp);
+    if (this.pip) this.pip.frame(dt, p, sp);
+    else { this._pose(dt, p, sp); this._apply(dt, p, sp); }
     this._secondary(dt, p, sp);
     this._effects(dt, p);
     if (this._suitFx?.update) { try { this._suitFx.update(dt, p, this); } catch (e) { if (!this._sfxErr) { this._sfxErr = true; console.error('[suit fx]', e); } } }
@@ -691,7 +695,11 @@ export class PlayerModel {
       case 'dead': {
         const d = p.deadT || 0;
         T.armLX = T.armRX = -2.8; T.armLZ = -0.6; T.armRZ = 0.6; T.legLX = -0.4; T.legRX = 0.4; T.mouth = 1; T.headX = -0.3;
-        if (p.deathReason === 'fall') { tuck(); this.direct = { flipX: d * 6 }; }
+        if (p.deathReason === 'fall') { // the figure falls on, out of sight; the hero's own position waits for the respawn
+          const g = p._t?.gravityDown || 40, end = p._t?.terminal || 30, v = clamp(p.fallSpeed || 0, -end, end), t1 = (end - v) / g;
+          T.bodyY = -(d < t1 ? v * d + g * d * d / 2 : v * t1 + g * t1 * t1 / 2 + end * (d - t1));
+          tuck(); this.direct = { flipX: d * 6, bodyY: T.bodyY };
+        }
         else {
           const hop = d < 0.45 ? 0 : (() => { const u = d - 0.45; return 9 * u - 16 * u * u; })();
           T.bodyY = Math.max(-3, hop);
@@ -794,7 +802,11 @@ export class PlayerModel {
     if(p.suit)modePose(T,p,this);
     if (!p.climb?.turn && st!=='climbUp' && st!=='climb') this._gearPose(dt, p);
   }
+  // suits pose a few states of their own on either model (player/suitlook.js, suitMotion.js)
+  suitPose(st, T, p, dt, h) { return (SUIT_STATES.has(st) || st === 'wallrun') && poseSuit(st, T, p, this, dt, h); }
+  suitMode(T, p) { modePose(T, p, this); }
   _runPose(sp, dt) {
+    if (this.pip) return this.pip.run(sp, dt);
     const T = this.tgt;
     const k = clamp(sp / 8.5, 0, 1.4);
     const prev = this.phase;
@@ -1012,6 +1024,7 @@ export class PlayerModel {
     let ey = 1;
     if (this.blinkDur > 0) { this.blinkDur -= dt; ey = 0.12; }
     if (p.state === 'dead' || p.state === 'hurt' || p.state === 'bonk') ey = 0.25 + 0.2 * Math.sin(t * 25);
+    if (this._sleep) ey = 0.12;
     if (p.state === 'poundLand' || p.state === 'pound' && p.poundPhase === 1) ey = 0.6;
     this.eyes.scale.y = ey;
     if (this._faces) updateSuccessorFace(this);
@@ -1092,6 +1105,7 @@ export class PlayerModel {
     for (const h of MODEL_HOOKS) { try { h.dispose?.(this, this.ctx); } catch (e) {} }
     this._clearLookObjs(); this._resetSuitBits(); this._lash?.mesh.parent?.remove(this._lash.mesh); this._lash?.mesh.material.dispose();
     this.silhouette?.dispose(); this.silhouette = null;
+    this.pip?.dispose();
     this.root.parent?.remove(this.root);
     this.shadow.parent?.remove(this.shadow);
     this.trail?.parent?.remove(this.trail);

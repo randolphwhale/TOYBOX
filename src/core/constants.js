@@ -100,7 +100,7 @@ export const RULE_ACTIONS = ['appear', 'vanish', 'toggle', 'motionStart', 'motio
   'setGameFlag', 'startBattle', 'startRace',
   // P2 vocabulary (logic/vocab.js EXTRA_ACTIONS)
   'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule',
-  'drain', 'heal', 'toast', 'knack'];
+  'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves'];
 export const RULE_OPS = ['==', '!=', '<', '<=', '>', '>='];
 export const RULE_LIMITS = { actionsPerFrame: 64, cascadeDepth: 8 };
 // 3.3 enemy behaviours ($ai)
