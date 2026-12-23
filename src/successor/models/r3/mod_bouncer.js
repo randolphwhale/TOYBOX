@@ -88,7 +88,7 @@ const BALLC = '#7df56a';
 
 // ---------- the mod
 // full: the pickup. small: on a weapon, lighter. The ball's poles face front and back, so its outline there is a true circle
-const KIND = { full: { cuts: 4, wire: 5, seg: 24, rows: 8 }, small: { cuts: 3, wire: 5, seg: 16, rows: 6 } }, GEO = {};
+const KIND = { full: { cuts: 4, wire: 4, seg: 16, rows: 6 }, small: { cuts: 2, wire: 4, seg: 12, rows: 5 } }, GEO = {};
 export function bouncer(kind = 'full', opts = {}) {
   const k = KIND[kind], G = GEO[kind] ??= { spring: springGeo(k.cuts, k.wire), ball: new THREE.SphereGeometry(BALL, k.seg, k.rows).rotateX(Math.PI / 2) }, M = new K.Model('mod_bouncer');
   M.root.add(modHousing(opts)); M.spring = M.add(G.spring, wire(), null, { p: [0, -IN, 0], name: 'spring', receive: false });

@@ -39,7 +39,7 @@ class Soup {
 }
 
 // ---------- measures. Angle 0 = +Z (the front); a flat side faces the front, a corner under each scroll
-const SIDE = 1.02, CUT = 0.18, TOP = 0.13, PLATE = 0.586, PTOP = 0.2, DIP = 0.052, SEG = 30;
+const SIDE = 1.02, CUT = 0.18, TOP = 0.13, PLATE = 0.586, PTOP = 0.2, DIP = 0.052, SEG = 22;
 const BA = [0, 1, 2, 3, 4].map((i) => (i + 0.5) * TAU / 5);
 const polar = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
 

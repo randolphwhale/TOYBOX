@@ -123,7 +123,7 @@ function bigStone(c) {
   P.forEach((a, i) => { const j = (i + 1) % 6, b = P[j]; S.face([a, b, W[j], W[i]], [[0, 0]], pick([1.22, 1, 1.12, 0.94, 1.18, 1.04][i])); S.face([[0, D, 0], b, a], [[0, 0]], pick([0.78, 0.6, 0.72, 0.55, 0.75, 0.64][i])); });
   return S.done(5);
 }
-function roundStone(c, r) { const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position, n = g.attributes.normal, v = V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); v.y += 0.45; v.normalize(); n.setXYZ(i, v.x, v.y, v.z); } const q = C3(c); return K.tint(g, () => q.toArray()); }
+function roundStone(c, r) { const g = new THREE.SphereGeometry(r, 8, 4), p = g.attributes.position, n = g.attributes.normal, v = V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); v.y += 0.45; v.normalize(); n.setXYZ(i, v.x, v.y, v.z); } const q = C3(c); return K.tint(g, () => q.toArray()); }
 function rigid(g, bone, matrix) { const m = g.attributes.position.count, si = new Uint16Array(m * 4), sw = new Float32Array(m * 4); for (let k = 0; k < m; k++) { si[k * 4] = bone; sw[k * 4] = 1; } g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); return g.applyMatrix4(matrix); }
 
 // ---------- the lectern: an eight-sided pedestal that opens out to carry a slanted slab with a plain lip. The book is wider than the slab
