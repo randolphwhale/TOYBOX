@@ -102,5 +102,6 @@ export function createGroups(ctx) {
     subs.push(ctx.events.on('entitySpawned', (e) => G.add(e)));
     subs.push(ctx.events.on('entityRemoved', (e) => G.remove(e)));
   }
+  ctx.rewind?.add({ name: 'groups', roots: [map, explicit, goneBy, tallies] }); // checkpoint rewind (play/rewind.js)
   return G;
 }

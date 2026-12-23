@@ -37,6 +37,7 @@ import { clamp, damp, approach, wrapAngle } from '../../../core/math.js';
 import { SURFACES, SURF, FLAG, kartStats, KART_CLASSES, setKartCore } from '../../../parts/kit_kart_track.js';
 import { pedalGain, wheelInput } from '../../../parts/kart_axes.js';
 import { trackFor } from '../track/index.js';
+import { rewindTable } from '../../../play/rewindOrder.js';
 
 export const TUNE = {
   G: 34, baseTop: 20, hopV: 4.6, minDrift: 8, tiers: [0, 0.9, 2.0, 3.4],
@@ -874,7 +875,7 @@ function resetRider(p) { const root = p?.model?.root; if (root) { root.rotation.
 
 // ================================================================== per-World kart system: rider roll, kart bumps, slipstream
 const SYSTEMS = new WeakMap();
-const KARTS = new WeakMap();
+const KARTS = rewindTable(new WeakMap());
 export function kartsOf(ctx) { let s = KARTS.get(ctx); if (!s) { s = new Set(); KARTS.set(ctx, s); } return s; }
 function ensureSystem(ctx) {
   if (!ctx || SYSTEMS.has(ctx)) return; SYSTEMS.set(ctx, true);

@@ -132,6 +132,11 @@ await test('a shop can sell something on one day only', async () => {
   const ids = () => resolveStock(c, 'heart:4, key:9@day 2', 'meadow').map((x) => x.give);
   assert.equal(ids().length, 1); c.sky.sleep(); assert.equal(ids().length, 2); c.sky.sleep(); assert.equal(ids().length, 1);
 });
+await test('dying puts the day and the weather back to the checkpoint', async () => {
+  const w = await makeWorld(level({ ...down({ result: 'lose' }, { mode: 'run', minutes: 0.2, total: 3 }), weather: { kind: 'clear', plan: { every: 'day', chances: { clear: 1 }, days: [{ when: '2 days left', kind: 'storm' }] } } }));
+  run(w, 12.3); assert.equal(w.ctx.sky.left, 2); assert.equal(w.ctx.weather.kind, 'storm');
+  w.ctx.player.kill('test'); run(w, 1.6); assert.equal(w.ctx.sky.left, 3); assert.equal(w.ctx.weather.kind, 'clear'); run(w, 12.5); assert.equal(w.ctx.sky.left, 2); w.dispose();
+});
 await test('older levels keep the same day when the editor takes them over', () => {
   const pair = (settings) => { const a = adoptTime({ settings, parts: [] }); return [fake(settings), fake({ time: a.time })]; };
   for (const s of [{ clock: { start: 21, speed: 2 } }, { clock: { start: 6, dayLength: 90 } }, { clock: { start: 14, speed: 0 } }, { calendar: { source: 'simulated', date: '2026-06-05', start: 9, minutes: 3 } }, { calendar: { source: 'story', date: '2026-12-01', season: 'summer' } }]) {

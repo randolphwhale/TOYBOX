@@ -8,6 +8,7 @@ import { addFlow, flowMul, hackStep } from './flow.js';
 
 // Wave 4: each weapon declares its own combat family / archetype / traits (the W3 REHOME placements, now owned here)
 import { ARCHETYPES } from '../../systems/weapons.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 const WDECL = {
   volt_boom_box: 'drum:jolting', volt_grapple_gun: 'anchor:jolting', volt_hack_glove: 'gadget', volt_hover_cape: 'rig', volt_katana: 'quickblade:jolting',
   volt_kunai_rope: 'anchor:skater', volt_paint_blaster: 'painter:jolting', volt_plasma_smg: 'repeater:jolting', volt_rail_lance: 'coilgun:jolting',
@@ -115,7 +116,7 @@ export const grapple = defineWeapon({ ...WD('volt_grapple_gun'), id: 'volt_grapp
   } });
 
 // hover cape: hold attack in the air to hover/glide on rotor-thrust (fuel recharges on the ground)
-const CAPE = new WeakMap();
+const CAPE = rewindTable(new WeakMap());
 export const hoverCape = defineWeapon({ ...WD('volt_hover_cape'), id: 'volt_hover_cape', franchise: FR, label: 'Hover Cape', kind: 'tool', fireRate: 20, auto: true, tier: 1, tags: ['glide', 'hover', 'cape', 'vigilante'],
   description: 'Caped-vigilante hover: hold attack in mid-air to float and glide (fuel recharges on landing)', color: C.magenta,
   buildMesh: (kit) => { const F = VF(kit); const g = kit.group(); const cape = kit.box(0.7, 0.9, 0.05, F.m('magenta')); cape.position.y = -0.45; g.add(cape); const trim = kit.box(0.72, 0.06, 0.06, glowM(kit, 'cyan')); g.add(trim); const em = kit.box(0.2, 0.2, 0.06, glowM(kit, 'acid')); em.position.set(0, -0.4, 0.03); em.rotation.z = 0.785; g.add(em); return g; },

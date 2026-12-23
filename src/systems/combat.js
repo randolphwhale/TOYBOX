@@ -498,6 +498,7 @@ export function createCombat(ctx) {
   };
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(defenceHook);
   try { combat.squad = squadDirector(ctx, combat); } catch (e) { combat.squad = null; }
+  ctx.rewind?.add({ name: 'combat', roots: [damageMods], get: () => [stopT, stopPrev, stopVal, softT, soft, histT, fusionChecked, fusionOwned, styleOwned], set: (v) => { [stopT, stopPrev, stopVal, softT, soft, histT, fusionChecked, fusionOwned, styleOwned] = v; } }); // checkpoint rewind (play/rewind.js)
   return combat;
 }
 

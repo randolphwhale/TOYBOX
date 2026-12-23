@@ -272,7 +272,7 @@ export function createRules(ctx) {
     try { C.events?.emit?.('ruleLoop', { rules: crs.map((c) => c.r.id), ring }); } catch (e) {}
   }
   function exec(cr, p, trigger) {
-    const each = cr.r.eachOnce && p.entity ? (cr.st.each ||= new WeakSet()) : null;
+    const each = cr.r.eachOnce && p.entity ? (cr.st.each ||= new Set()) : null;
     const past=each&&p.entity.part?.id;
     if (each?.has(p.entity)||past&&cr.remembered?.includes(past)) return;
     if (time - (cr.winT ?? -9) >= 1) { cr.winT = time; cr.winN = 0; }
@@ -843,6 +843,15 @@ export function createRules(ctx) {
     },
   };
   X.R = R;
+  // checkpoint rewind (play/rewind.js): rules, timers, counters, flags and tokens go back; counters marked "keep" and lost lives do not
+  C.rewind?.add({
+    name: 'rules', roots: [vals, vspec, flagMap, keep.flags, tokens, timers, anims, stand, talk, stats],
+    get: () => [rng, ready, time, frame, seq, started, overflow, showUntil, capTok, lastControl, queue, deferred, compiled, byTrig, byId, hitGroups, orderGroups],
+    set: (v) => { [rng, ready, time, frame, seq, started, overflow, showUntil, capTok, lastControl, queue, deferred, compiled, byTrig, byId, hitGroups, orderGroups] = v; },
+    keep: () => Object.keys(vals).filter((k) => vspec[k]?.keep || vspec[k]?.tries).map((k) => [k, vals[k]]),
+    put: (list) => { for (const [k, v] of list) vals[k] = v; },
+    after: () => { try { overlay?.refresh?.(); } catch (e) {} },
+  });
   try { overlay = createOverlay(R, C); } catch (e) { console.error('[rules] overlay', e); overlay = null; }
   return R;
 }

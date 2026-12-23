@@ -6,6 +6,7 @@ import { Mech, num, bool, str, toLocal, sfx, burst, toast, chanColor } from '../
 import { box, cyl, ramp, surface, sensor, sensorCyl, waterVolume } from '../../collision/shapes.js';
 import { C, F, netGrid, pole, chalkLine, trophyCup } from './models.js';
 import { hypeTick, hypeScore, isGolden } from './hype.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 const _l = new THREE.Vector3(), _w = new THREE.Vector3();
 const safe = (f) => { try { return f(); } catch (e) { return undefined; } };
@@ -188,7 +189,7 @@ export const endZone = goalDef({
 });
 
 // ------------------------------------------------------------------ bases + home plate (touch bases 1-2-3 in order, then home)
-const runState = new WeakMap(); // ctx -> {next}
+const runState = rewindTable(new WeakMap()); // ctx -> {next}
 const runOf = (ctx) => { let r = runState.get(ctx); if (!r) { r = { next: 1 }; runState.set(ctx, r); } return r; };
 class Base extends Mech {
   constructor(part, ctx) { super(part, ctx); this.order = Math.max(1, Math.min(3, num(part, 'order', 1) | 0)); this.lit = 0; }
