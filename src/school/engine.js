@@ -26,7 +26,7 @@ export class LessonRunner {
   constructor(ed, lesson, o = {}) {
     this.ed = ed; this.lesson = lesson; this.o = o; this.i = Math.max(0, Math.min(o.step | 0, lesson.steps.length - 1));
     this.L = {}; this.s = null; this.paused = false; this.demoing = false; this.finished = false; this.ended = false;
-    this.t0 = now(); this.spent = +o.spent || 0; this.listeners = [];
+    this.spent = +o.spent || 0; this.at = now(); this.stuck = 0; this.listeners = []; // spent / stuck: seconds at work, see tickClock
   }
   get step() { return this.lesson.steps[this.i] || null; }
   start() {
@@ -38,13 +38,13 @@ export class LessonRunner {
     try { if (ed.ui) for (const id of [...(ed.ui.openPanels || [])]) ed.ui.closePanel(id); } catch (e) {}
     ed.loadScratch ? ed.loadScratch(this.o.scratch || lessonLevel(this.lesson)) : ed.store.load(this.o.scratch || lessonLevel(this.lesson));
     this.off = ed.onAction?.((type, data) => this.onEvent(type, data)) || null;
-    this.timer = setInterval(() => this.check(), 200);
+    this.timer = setInterval(() => { this.tickClock(); this.check(); }, 200);
     this.enterStep(this.i);
     return this;
   }
   ctx() { return this.s; }
   enterStep(i) {
-    this.i = i; const ed = this.ed; const self = this;
+    this.i = i; this.stuck = 0; const ed = this.ed; const self = this;
     this.s = {
       i, ed, app: globalThis.app || null, L: this.L, lesson: this.lesson, t0: now(), events: [],
       base: new Set(ed.store.parts.map((p) => p.id)),
@@ -68,12 +68,18 @@ export class LessonRunner {
     try { if (this.isDone()) { this.advance(); return true; } } finally { this._checking = false; }
     return false;
   }
-  stalled() { return !this.finished && this.s && (now() - this.s.t0) / 1000 >= STALL_S; }
+  // The lesson waits while it is hidden, the tab is away or the computer sleeps, so none of that counts. A gap is worth one second at most.
+  tickClock() {
+    const t = now(), dt = Math.max(0, Math.min(1, (t - this.at) / 1000)); this.at = t;
+    if (this.paused || this.finished || (typeof document !== 'undefined' && document.hidden)) return;
+    this.spent += dt; this.stuck += dt;
+  }
+  stalled() { return !this.finished && this.s && this.stuck >= STALL_S; }
   advance() {
     if (this.i + 1 >= this.lesson.steps.length) return this.finish();
     this.enterStep(this.i + 1);
   }
-  elapsed() { return this.spent + (now() - this.t0) / 1000; }
+  elapsed() { this.tickClock(); return this.spent; }
   save() {
     if (this.o.persist === false) return;
     const ed = this.ed;
@@ -92,7 +98,7 @@ export class LessonRunner {
     this.o.onFinish?.(this, { secs, newTrack, diploma });
   }
   // ---- maker controls
-  pause(on) { this.paused = !!on; if (!on) { if (this.s) this.s.t0 = now(); this.check(); } }
+  pause(on) { this.tickClock(); this.paused = !!on; if (!on) { this.stuck = 0; if (this.s) this.s.t0 = now(); this.check(); } }
   async runDemo(show) {
     const st = this.step; if (!st?.demo || this.demoing) return false;
     const ed = this.ed; const h = ed.history; const mark = h?.undoStack?.length ?? 0;
@@ -116,7 +122,7 @@ export class LessonRunner {
         ed.setSelection(before.sel.filter((id) => ed.store.get(id)));
       } catch (e) {}
       this.o.ghost?.hide();
-      if (this.s) { this.s.events = []; this.s.t0 = now(); }
+      this.stuck = 0; if (this.s) { this.s.events = []; this.s.t0 = now(); }
       this.demoing = false;
     } else { this.demoing = false; this.check(); }
     return ok;
@@ -133,7 +139,7 @@ export class LessonRunner {
     try { if (globalThis.app?.mode === 'play') globalThis.app.leavePlay?.(); } catch (e) {}
     try { if (ed.preview?.on) ed.setPreview(false); if (ed.tool !== 'select') ed.setTool('select'); } catch (e) {}
     ed.loadScratch ? ed.loadScratch(lessonLevel(this.lesson)) : ed.store.load(lessonLevel(this.lesson));
-    this.t0 = now(); this.spent = 0; this.enterStep(0);
+    this.at = now(); this.spent = 0; this.enterStep(0);
   }
   end({ keepCurrent = false } = {}) {
     if (this.ended) return; this.ended = true;

@@ -567,5 +567,6 @@ export function createBattleWorld(ctx, world) {
   // the level's starter rule: mode 'give' hands the pet over on load
   if (!store.party.length && ext.starter?.mode === 'give' && ext.starter.species?.length) B.givePet(ext.starter.species[0], ext.starter.level || 5, { how: 'starter', toast: false });
   void allRecs; void roomFor; void PARTY_MAX;
+  ctx.rewind?.add({ name: 'battle', roots: [reg], get: () => [store, battleN, starterAsked, dirty], set: (v) => { [store, battleN, starterAsked, dirty] = v; } }); // checkpoint rewind (play/rewind.js)
   return B;
 }

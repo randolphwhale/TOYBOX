@@ -27,6 +27,7 @@
 // |   swarm; Basket Cobra: ambush lunge / normal / close-range denial; Glyph Slab: proximity drop / large / ceiling crusher.
 // * = clockwork (11). Sizes cover tiny / normal / large / giant; roles: rideable platform, timing gate, crusher, area denial,
 //   floor hazard, stepping stone, gap guard, escort, puzzle shield, launcher, chaser, support, projectile, swarm, aerial.
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { beamPath } from '../../play/orbits.js';
 import { kartOf, strikeBox } from '../../play/contactShape.js';
@@ -588,7 +589,7 @@ class SandWall extends Mech {
     this.life -= dt; const want = this.life > 0 ? 1 : 0; this.k += (want - this.k) * Math.min(1, dt * (want ? 6 : 3));
     this.object3D.scale.y = Math.max(0.02, this.k); this.setColEnabled(0, this.k > 0.5);
     if (this.life <= -0.8) { try { ctx.despawn?.(this); } catch (e) {} }
-    const p = this.player; if (p && ctx.input?.attack?.pressed && p.pos.distanceTo(this.pos) < 2.2) this.crumble();
+    const p = this.player; if (p && strikeBtn(ctx.input)?.pressed && p.pos.distanceTo(this.pos) < 2.2) this.crumble();
   }
   onHit() { this.crumble(); return true; }
   beamHit() { this.hpW -= 0.05; if (this.hpW <= 0) this.crumble(); return null; } // a beam slowly bakes it to dust

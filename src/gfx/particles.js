@@ -6,6 +6,7 @@
 //   sparkle, magic, shock; new kinds: glow, raindrop, snowpuff, lightning, wind (opts.dir = wind direction), steam.
 import * as THREE from 'three';
 import { gradientMap } from './materials.js';
+import { HERO_ORDER } from './silhouette.js';
 
 const CAP = 384;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -59,6 +60,7 @@ export class Particles {
     const mesh = new THREE.InstancedMesh(geo, material, CAP);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = shadows; mesh.count = 0; mesh.visible = false;
     mesh.setColorAt(0, new THREE.Color(1, 1, 1));
+    if (!material.transparent) mesh.renderOrder = HERO_ORDER + 1; // after Pip: a spark or a puff in front of him must not count as something hiding him (gfx/silhouette.js)
     this.group.add(mesh);
     return { mesh, list: [] };
   }

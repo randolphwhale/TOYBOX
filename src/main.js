@@ -31,6 +31,20 @@ function startLevel() {
   return sampleLevel;
 }
 
+// A tab left open while the site moves on: only the last few builds stay on it (dev/build/publish.mjs), so a file this page has not
+// needed yet can be gone. Say so and offer the new version, instead of a button that does nothing. Vite sends the event.
+addEventListener('vite:preloadError', async () => {
+  if (!window.app || document.querySelector('.tb-stale')) return; // still starting: boot() deals with that
+  const el = document.createElement('div'); el.className = 'tb-stale'; el.setAttribute('role', 'alert'); document.body.appendChild(el); el.hidden = true;
+  const mine = document.querySelector('script[type=module]')?.getAttribute('src');
+  let page = ''; try { const r = await fetch(location.pathname + location.search, { cache: 'reload' }); if (r.ok) page = await r.text(); } catch (e) { /* offline */ }
+  const newer = page && mine && !page.includes(mine), text = document.createElement('span');
+  text.textContent = newer ? 'There is a newer version of Toybox. Reload to keep going. Your level is saved.' : 'Part of Toybox could not load. Check your connection, then reload.';
+  const button = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; return b; };
+  el.append(text, button('Reload', () => { try { window.app?.editor?.autosave?.flush(); } catch (e) {} location.reload(); }), button('Later', () => el.remove()));
+  el.hidden = false;
+});
+
 function installLazyHooks(app) {
   // Play / travel wait for the level's chunks natively (App.enterPlay / App.travel); Editor re-meshes stub parts and redraws the
   // palette on registry.onLoaded; Palette.setFrFilter / requestThumb load chunks; thumbnails never cache stubs (docs/HOOKS3.md 0C).
@@ -52,13 +66,17 @@ async function boot() {
     window.__toyboxBoot = { ...(window.__toyboxBoot || {}), titleAt: Math.round(performance.now()) };
     return front;
   }).catch((e) => { console.error('[boot] front end', e); return null; }) : null;
-  const editorMod = import('./editor/Editor.js');
   // P3 (CONTRACTS3 20): the play engine (assets/play.js) and the meadow parts (assets/meadow.js, through registry.ensureFor below)
   // are lazy chunks too; their fetches start now, in parallel with the editor's
   const playMod = loadPlayChunk(); playMod.catch((e) => console.warn('[boot] play chunk', e));
-  import('./franchises/manifest.meta.gen.js').catch(() => {}); // the editor's stub meta (assets/meta.js): fetch it alongside, not after
-  const shows = ensureShows(); // showcase levels (assets/shows.js): Worlds list, hub portals
-  try { await registry.ensureFor(startLevel()); } catch (e) { console.warn('[boot] chunk preload', e); }
+  // The editor, its stub meta (assets/meta.js) and the showcase levels (assets/shows.js: Worlds list, hub portals) are over a third of
+  // the download and the title needs none of them. With a title they wait until it is up and the parts behind it are in; without
+  // one (straight into the editor) everything is fetched side by side.
+  const parts = registry.ensureFor(startLevel()).catch((e) => console.warn('[boot] chunk preload', e));
+  const late = () => { import('./franchises/manifest.meta.gen.js').catch(() => {}); return Promise.all([import('./editor/Editor.js'), ensureShows()]); };
+  const lateP = frontP ? Promise.all([frontP, parts, playMod.catch(() => null)]).then(late) : late();
+  lateP.catch(() => {}); // reported where it is awaited, below
+  await parts;
   let app;
   try {
     app = new App(document.getElementById('app'), document.getElementById('ui'));
@@ -68,11 +86,11 @@ async function boot() {
     window.__toyboxBoot = { ...(window.__toyboxBoot || {}), modulesReadyAt: Math.round(t0), shellAt: Math.round(performance.now()), chunks: registry.loadedFranchises() };
     // the editor is built once the play chunk has run too (module-level registrations of play code - rule vocabulary, panels -
     // are in place, as when everything sat in app.js); a failed play chunk loads again on the first Play
-    await Promise.all([app.loadEditor(Promise.all([editorMod, app.loadPlay().catch(() => null)]).then(([m]) => m)), shows]);
+    await app.loadEditor(Promise.all([lateP, app.loadPlay().catch(() => null)]).then(([[m]]) => m));
     window.app = app;
     installLazyHooks(app);
     Object.assign(window.__toyboxBoot, { ms: Math.round(performance.now() - t0), readyAt: Math.round(performance.now()), chunks: registry.loadedFranchises() });
-  } catch (e) { console.error(e); if (bootEl()) { bootEl().classList.remove('shell'); bootEl().textContent = 'Failed to start: ' + e.message; } return; }
+  } catch (e) { console.error(e); if (bootEl()) { bootEl().classList.remove('shell'); bootEl().textContent = 'Failed to start: ' + e.message; } window.toyboxFresh?.(); return; }
   bootEl()?.remove?.();
 }
 boot();

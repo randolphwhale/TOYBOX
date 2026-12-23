@@ -427,5 +427,6 @@ export function createMaking(ctx, S) {
       ghosts.clear(); ghost = null; okMat.dispose(); badMat.dispose();
     },
   };
+  ctx.rewind?.add({ name: 'making', roots: [placed, sel], get: () => [mode, flashT, toastT, pulse], set: (v) => { [mode, flashT, toastT, pulse] = v; } }); // checkpoint rewind (play/rewind.js)
   return M;
 }

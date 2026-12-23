@@ -20,7 +20,7 @@ export function playtestStrip(ctx, parent) {
     moves.textContent=history.map(([s,t],i)=>i?'+'+Math.round(1000*(t-history[i-1][1]))+' ms  '+s:s).join('  ›  ');
   });
   function sample(p,i) {
-    for (const k of ['jump','attack','action','crouch']) if(i[k]?.pressed) {
+    for (const k of ['jump','spin','attack','action','crouch','run']) if(i[k]?.pressed) {
       input.textContent=k.toUpperCase()+'  ·  '+ctx.time.toFixed(2)+' s';
       if(k==='jump' && ctx.time-spin<.6 && ctx.time-spin>p._t.spinActive1) say('Late jump. Press Jump in the green band.');
     }

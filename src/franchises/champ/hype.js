@@ -111,6 +111,7 @@ function createHype(ctx) {
     ctx.events?.on?.('enemyDied', (ev) => { H.add(ev?.style === 'launch' ? 10 : 6, ev?.style === 'launch' ? 'Sent Flying' : ev?.style === 'squash' ? 'Pancaked' : 'Takedown'); });
     ctx.events?.on?.('score', () => { if (ctx.time > H.suppressScore) H.add(12, 'Score'); });
   } catch (e) {}
+  ctx.rewind?.add({ name: 'hype', roots: [H] });
   return H;
 }
 

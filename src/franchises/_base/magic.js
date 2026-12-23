@@ -11,7 +11,7 @@ import { defineSpell, defineProjectile, defineProp } from '../../systems/api.js'
 import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { Entity } from '../../play/Entity.js';
 import { FRANCHISES, MASK } from '../../core/constants.js';
-import { box, sensorCyl } from '../../collision/shapes.js';
+import { box, rim, sensorCyl } from '../../collision/shapes.js';
 import { makeGoalPart, makePinPart } from '../../systems/sports.js';
 
 // ------------------------------------------------------------------ shared helpers (no work at import time)
@@ -640,9 +640,10 @@ const soccerGoal = makeGoalPart({ id: 'sport_soccer_goal', label: 'Kickball Goal
   },
   colliders: () => [box(0.24, 2.3, 0.24, [-2.1, 0, 0.5]), box(0.24, 2.3, 0.24, [2.1, 0, 0.5]), box(4.4, 0.2, 0.24, [0, 2.1, 0.5]), box(4.2, 2.2, 0.1, [0, 0, -0.85], { }), box(0.1, 1.6, 1.3, [-2.1, 0, -0.2]), box(0.1, 1.6, 1.3, [2.1, 0, -0.2])],
   editorGizmo: undefined });
-const hoop = makeGoalPart({ id: 'sport_hoop', label: 'Hoop', tag: 'hoop', shape: 'ring', size: [1.6, 3.6, 1.6], points: 2, color: 0xff8a1f, tags: ['basketball', 'hoop', 'ring'],
+const hoop = makeGoalPart({ id: 'sport_hoop', label: 'Hoop', tag: 'hoop', shape: 'ring', size: [1.6, 3.6, 1.9], points: 2, color: 0xff8a1f, tags: ['basketball', 'hoop', 'ring'],
   description: 'Drop or throw a ball through the hoop from above (2 points).',
-  sensor: { ring: { r: 0.45, y: 3.05, z: 0.55, depth: 0.7 }, descending: true },
+  sensor: { ring: { r: 0.55, y: 3.05, z: 0.83, depth: 0.7 }, descending: true },
+  solidRim: { r: 0.65, y: 3.09, z: 0.83, board: 3.7 },
   cheer: (n) => `SWISH! +${n}`,
   buildMesh: (kit) => {
     const g = kit.group();
@@ -650,12 +651,12 @@ const hoop = makeGoalPart({ id: 'sport_hoop', label: 'Hoop', tag: 'hoop', shape:
     const pole = kit.cyl(0.09, 0.11, 3.2, 0xd0d6e6, 12); pole.position.set(0, 0.3, -0.25); g.add(pole);
     const board = kit.roundedBox(1.4, 0.95, 0.08, 0.04, 0xffffff); board.position.set(0, 2.75, 0.05); g.add(board);
     const sq = kit.box(0.5, 0.36, 0.09, 0xff5a5a); sq.position.set(0, 2.9, 0.07); g.add(sq); const sq2 = kit.box(0.4, 0.26, 0.1, 0xffffff); sq2.position.set(0, 2.95, 0.07); g.add(sq2);
-    const rim = new THREE.Mesh(sharedGeo('hoopRim', () => { const t = new THREE.TorusGeometry(0.42, 0.035, 8, 28); t.rotateX(Math.PI / 2); return t; }), kit.mat(0xff6a1a)); rim.position.set(0, 3.05, 0.55); rim.castShadow = true; g.add(rim);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; const s = kit.box(0.02, 0.4, 0.02, 0xffffff); s.position.set(Math.cos(a) * 0.36, 2.65, 0.55 + Math.sin(a) * 0.36); s.rotation.z = Math.cos(a) * 0.15; s.rotation.x = -Math.sin(a) * 0.15; g.add(s); }
+    const hoopRim = new THREE.Mesh(sharedGeo('hoopRim', () => { const t = new THREE.TorusGeometry(0.65, 0.04, 8, 28); t.rotateX(Math.PI / 2); return t; }), kit.mat(0xff6a1a)); hoopRim.position.set(0, 3.05, 0.83); hoopRim.castShadow = true; g.add(hoopRim);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; const s = kit.box(0.02, 0.4, 0.02, 0xffffff); s.position.set(Math.cos(a) * 0.55, 2.62, 0.83 + Math.sin(a) * 0.55); s.rotation.z = Math.cos(a) * 0.15; s.rotation.x = -Math.sin(a) * 0.15; g.add(s); }
     const flash = kit.group(); flash.name = 'flash'; flash.visible = false; const fl = kit.box(1.44, 0.08, 0.14, 0xffd23f, { emissive: 0xffb000 }); fl.position.set(0, 3.25, 0.06); flash.add(fl); g.add(flash);
     return g;
   },
-  colliders: () => [box(0.9, 0.3, 0.9), box(0.24, 3.2, 0.24, [0, 0.3, -0.25]), box(1.4, 0.95, 0.12, [0, 2.3, 0.05])] });
+  colliders: () => [box(0.9, 0.3, 0.9), box(0.24, 3.2, 0.24, [0, 0.3, -0.25]), box(1.4, 0.95, 0.12, [0, 2.75, 0.05]), ...rim(0.65, 0.08, 0.08, [0, 3.01, 0.83])] });
 const target = makeGoalPart({ id: 'sport_target', label: 'Bullseye Target', tag: 'target', shape: 'target', size: [1.8, 2.4, 0.5], tags: ['target', 'archery', 'shooting'],
   description: 'Hit it with shots, spells, swings or thrown balls. Bullseye = +2 bonus.',
   faceY: 1.4, faceR: 0.85, radius: 0.9, height: 2.3,

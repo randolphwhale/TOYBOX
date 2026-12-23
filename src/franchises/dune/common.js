@@ -1,4 +1,5 @@
 // dune shared helpers for mechanisms / enemies: part-def factories, signal access, "struck by the player", E-interactables.
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { npcHub } from '../../systems/npc.js';
 
@@ -24,7 +25,7 @@ const _c = new THREE.Vector3();
 export function struckBy(ent, ctx, r = 1.6, cy = 0.6) {
   const c = ent.world ? ent.world(0, cy, 0) : _c.copy(ent.pos);
   if ((ctx.world?.entitiesInRadius?.(c, r, (e) => e.isProjectile && (e.fromPlayer || e.owner === ctx.player) && e.alive !== false) || []).length) return true;
-  const p = ctx.player; if (p && !p.dead && ctx.input?.attack?.pressed && p.pos.distanceTo(c) < r + 1.2) return true;
+  const p = ctx.player; if (p && !p.dead && strikeBtn(ctx.input)?.pressed && p.pos.distanceTo(c) < r + 1.2) return true;
   return false;
 }
 // make a Mech an E-press interactable (rotate a mirror, pull a lever...). Call each step; call unlinkInteract in dispose.

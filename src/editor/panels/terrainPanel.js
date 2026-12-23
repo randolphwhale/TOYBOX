@@ -84,6 +84,7 @@ const makeWaterReg = () => ({ ...waterTool,
   activate(ed) { waterTool.activate(ed); openPanelFor(ed); },
   deactivate(ed) { waterTool.deactivate(ed); maybeClosePanel(ed); },
   onPointerUp(e, ed) { waterTool.onPointerUp(e, ed); P.dirty = true; },
+  panel({ ui, ed, kids }) { kids.push(...waterTool.panel(ed, () => ui.schedulePanel(true))); }, // the Part tab hands a tool one object, the Terrain tab two arguments
 });
 // (no onPick: a palette click while Terrain / Water is on makes the editor deactivate us and switch to Place)
 

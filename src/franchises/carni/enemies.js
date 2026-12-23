@@ -1,6 +1,7 @@
 // carni enemies: Juggle Jack, Stilt Strider, Cannon Clown, Pie Flinger, Mirror Mime, Tightrope Tabby, Popcorn Popper (+ the
 // Popcorn Kettle that pops them out), Strongbot, Balloon Hound, Tin Drummer (wind-up: wind it while it is run down and it
 // marches FOR you), Hoop Lion, Gallery Duck, Wobble Cyclist. Enemy projectiles live here too.
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, num, styleFor } from '../../parts/enemies_base.js';
 import { spawnPart } from '../../parts/mech_util.js';
@@ -120,7 +121,7 @@ class JuggleJack extends Foe {
   think(dt, ctx) {
     const d = this.toPlayer(_v); this.cd -= dt;
     // the hero can BAT pins back: attack while a pin is close
-    const p = this.plr(); if (p && ctx.input?.attack?.pressed) for (const pin of this.thrown) { if (pin && pin.alive !== false && !pin._batted && pin.pos.distanceTo(p.pos) < 2.4) { pin._batted = true; try { ctx.combat?.reflect?.(pin, p); } catch (e) {} pin.damageMul = 2; this.sfx('clang', { pitch: 1.6 }); this.fx('star', pin.pos.clone(), { count: 6 }); tellOnce(ctx, 'bat', 'Batted it back! Juggle Jack hates that.'); } }
+    const p = this.plr(); if (p && strikeBtn(ctx.input)?.pressed) for (const pin of this.thrown) { if (pin && pin.alive !== false && !pin._batted && pin.pos.distanceTo(p.pos) < 2.4) { pin._batted = true; try { ctx.combat?.reflect?.(pin, p); } catch (e) {} pin.damageMul = 2; this.sfx('clang', { pitch: 1.6 }); this.fx('star', pin.pos.clone(), { count: 6 }); tellOnce(ctx, 'bat', 'Batted it back! Juggle Jack hates that.'); } }
     this.thrown = this.thrown.filter((x) => x && x.alive !== false);
     if (this.state === 'juggle') {
       if (d < 5) this.chase(dt, this.speed, -1, 4); else if (d > 12 && d < 22) this.chase(dt, this.speed, 1, 4); else { this.stopH(dt); this.turnToPlayer(4, dt); }
@@ -226,7 +227,7 @@ class MirrorMime extends Foe {
   constructor(part, ctx) { super(part, ctx, { radius: 0.4, height: 1.6, hp: 2, speed: 8 }); this.buf = []; this.armL = this.object3D.getObjectByName('mArmL'); this.armR = this.object3D.getObjectByName('mArmR'); this.punch = 0; this.lag = num(this.props.delay, 1); }
   think(dt, ctx) {
     const p = this.plr(); const now = this.t;
-    if (p) { this.buf.push({ t: now, x: p.pos.x, z: p.pos.z, vy: p.vel?.y ?? 0, atk: !!ctx.input?.attack?.pressed }); while (this.buf.length > 2 && this.buf[1].t < now - this.lag - 0.05) this.buf.shift(); }
+    if (p) { this.buf.push({ t: now, x: p.pos.x, z: p.pos.z, vy: p.vel?.y ?? 0, atk: !!strikeBtn(ctx.input)?.pressed }); while (this.buf.length > 2 && this.buf[1].t < now - this.lag - 0.05) this.buf.shift(); }
     const b0 = this.buf[0], b1 = this.buf[1];
     const near = p && this.toPlayer(_v) < num(this.props.range, 16);
     if (!near || !b0 || !b1 || b0.t > now - this.lag) { this.stopH(dt); this.turnToPlayer(3, dt); return; }

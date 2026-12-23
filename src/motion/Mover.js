@@ -638,6 +638,7 @@ export function attachMover(entity, spec, ctx) {
       return false;
     });
   }
+  ctx.rewind?.add({ name: 'mover', roots: [m, saved], get: () => [E, lastTarget, lastYaw], set: (v) => { [E, lastTarget, lastYaw] = v; } }); // checkpoint rewind (play/rewind.js)
   return m;
 }
 
@@ -725,5 +726,6 @@ export function createMotion(ctx) {
     },
     dispose() { for (const m of movers) { try { m.dispose(); } catch (e) { /* ignore */ } if (m.entity.mover === m) m.entity.mover = null; } movers.length = 0; byEnt.clear(); trackCache.clear(); },
   };
+  ctx.rewind?.add({ name: 'motion', roots: [movers, byEnt], get: () => [layoutDirty, pruneT], set: (v) => { [layoutDirty, pruneT] = v; } }); // checkpoint rewind (play/rewind.js)
   return api;
 }

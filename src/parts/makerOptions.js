@@ -2,6 +2,7 @@ import scalable22 from './scalable22.json' with {type:'json'};
 const scalableMechanisms=new Set(scalable22);
 import {terrainRuns} from './terrainRuns.js';
 import {installSizes} from './sizes.js';
+import {planetOptions,plainGravity} from './planetOptions.js';
 import directClockActors from './clockActors.json' with {type:'json'};
 const clockActors=new Set(directClockActors);
 import buildings from './scaleArchitecture.json' with {type:'json'};
@@ -60,7 +61,7 @@ export function makerOptions(d){
   more.footing=select('Surface',['original','ice','spring','moving belt'],'Change how Pip and free-driving karts move on the surface.');
   more.launchSpeed={...number('Bounce speed',18,4,32,.5,'Upward launch speed when landing on a spring surface.'),showIf:p=>p.props?.footing==='spring'};
   more.beltSpeed={...number('Belt speed',6,-24,24,.5,'Moves along the local forward axis. Use a negative speed for reverse.'),showIf:p=>p.props?.footing==='moving belt'};
-  more.passage=select('Passage',['original','one way',{value:'scenery',label:'false (walk through)'}],'One way supports landings from above. False looks solid but lets the player walk through, and never reveals itself. For false terrain that reveals the path, use Terrain collision under Appearance.');
+  more.passage=select('Passage',['original','one way',{value:'scenery',label:'False (walk through)'}],'One way supports landings from above. False looks solid but lets the player walk through, and never reveals itself. For false terrain that reveals the path, use Terrain collision under Appearance.');
   more.kartGrip=select('Kart surface',['automatic','tarmac','grass','sand','mud','ice','tar','rubber'],'Free driving only. Authored racetracks use their own surfaces.');
  }
  if((enemy||mechanics)&&!d.id.startsWith('gravity_')){
@@ -84,9 +85,10 @@ export function makerOptions(d){
   more.armourDamage={...number('Armour damage',1,1,5,1,'Damage dealt when Pip touches the armoured body.'),showIf:p=>p.props?.contactRule==='armoured'};
  }
  if(ground)terrainRuns(d,more);
- if(ground&&!openTerrain.has(d.id)){
+ if(ground)planetOptions(d,more);
+ if(ground&&!openTerrain.has(d.id)&&!plainGravity.has(d.id)){
   const enabled=p=>!!p.props?.wrapGravity;
-  more.wrapGravity={type:'bool',label:'Gravity follows terrain',default:false,tip:'Use the solid collision surface as a planet. Best on thick, stationary pieces. Thin sheets and one-way platforms need solid backing.',showIf:p=>!p.props?.surfaceMoon&&!p.props?.radial};
+  more.wrapGravity={type:'bool',label:'Gravity follows terrain',default:false,tip:'Use the solid collision surface as a planet. Best on thick, stationary pieces. Thin sheets and one-way platforms need solid backing.',showIf:p=>!p.props?.surfaceMoon&&!p.props?.radial&&(!d.planetKind||!!p.props?.wrapGravity)};
   const fields={
    wrapGroup:{type:'text',label:'Gravity island',default:'',tip:'Use the same name to join touching or overlapping pieces. Match pull and activation settings.'},
    wrapEase:number('Edge smoothing (m)',1.05,.15,1.5,.05,'Distance over which gravity turns near a corner. Use less on narrow ledges.'),

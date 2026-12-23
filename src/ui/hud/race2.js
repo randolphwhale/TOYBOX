@@ -1,8 +1,9 @@
 // W3-11 Grand Circuit HUD (W3-games stream). Mounted under #ui by the circuit start gate (removed on dispose).
 // Top centre: position / lap / race time / best lap. Left: live standings. Centre: countdown + lap flashes.
-// Bottom left: kart item (G) or timed item-box grants. Grid prompt. Results board with Race again / Continue.
+// Bottom left: kart item (with its key) or timed item-box grants. Grid prompt. Results board with Race again / Continue.
 import { ordinal, fmtRace, activeGrants } from '../../systems/racing.js';
 import { domNav, hintHTML } from './menunav.js';
+import { glyphHTML } from '../../input/glyphs.js';
 
 const CSS = `
 .r2 { position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: var(--font, system-ui); }
@@ -130,7 +131,7 @@ export class RaceHud {
     const ik = (ki ? ki.id + ki.n : '') + '|' + gr.map((g) => g.label + Math.ceil(g.t)).join(',');
     if (L.item !== ik) {
       L.item = ik; this.item.replaceChildren();
-      if (ki) { const s = el('div', 'r2-slot', ki.glyph); s.style.background = ki.color; if (ki.n > 1) s.append(el('span', 'n', 'x' + ki.n)); s.append(el('span', 'k', 'G')); this.item.append(s); }
+      if (ki) { const s = el('div', 'r2-slot', ki.glyph); s.style.background = ki.color; if (ki.n > 1) s.append(el('span', 'n', 'x' + ki.n)); { const k = el('span', 'k'); k.innerHTML = glyphHTML('cast', { context: 'vehicle', size: 'inline', noUnboundNote: true }); s.append(k); } this.item.append(s); }
       for (const g of gr) { const c = el('div', 'r2-chip', g.label); c.append(el('b', null, Math.ceil(g.t) + 's')); this.item.append(c); }
     }
     // results

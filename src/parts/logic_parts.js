@@ -495,7 +495,7 @@ export default [
     buildMesh: zoneMesh, create: (part, ctx) => new ZoneEntity(part, ctx),
   },
   {
-    id: 'counter_display', category: 'logic', label: 'Group Progress Sign', size: [1.9, 2.6, 0.3], scaleMode: 'uniform', nameIsGroup: false,
+    id: 'counter_display', goesOn: ['floor', 'wall'], category: 'logic', label: 'Group Progress Sign', size: [1.9, 2.6, 0.3], scaleMode: 'uniform', nameIsGroup: false,
     description: 'Sign that counts a group live, like "3 / 6" coins or "2 foes left", and cheers when the group is done. Put it next to a coin trail or an arena.',
     tags: [...LOGIC_TAGS, 'counter', 'progress', 'sign', 'display', 'score', 'hud'],
     props: {
@@ -511,7 +511,7 @@ export default [
     create: (part, ctx) => new ProgressEntity(part, ctx),
   },
   {
-    id: 'var_display', category: 'logic', label: 'Counter Board', size: [1.9, 2.6, 0.3], scaleMode: 'uniform', nameIsGroup: false,
+    id: 'var_display', goesOn: ['floor', 'wall'], category: 'logic', label: 'Counter Board', size: [1.9, 2.6, 0.3], scaleMode: 'uniform', nameIsGroup: false,
     description: 'Scoreboard for a rule counter (a named number such as Switches or Boss hits). Rules add to it; it pops on every change and lights up at its goal.',
     tags: [...LOGIC_TAGS, 'counter', 'variable', 'number', 'scoreboard', 'display', 'hud'],
     props: {
