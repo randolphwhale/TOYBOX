@@ -31,6 +31,20 @@ function startLevel() {
   return sampleLevel;
 }
 
+// A tab left open while the site moves on: only the last few builds stay on it (dev/build/publish.mjs), so a file this page has not
+// needed yet can be gone. Say so and offer the new version, instead of a button that does nothing. Vite sends the event.
+addEventListener('vite:preloadError', async () => {
+  if (!window.app || document.querySelector('.tb-stale')) return; // still starting: boot() deals with that
+  const el = document.createElement('div'); el.className = 'tb-stale'; el.setAttribute('role', 'alert'); document.body.appendChild(el); el.hidden = true;
+  const mine = document.querySelector('script[type=module]')?.getAttribute('src');
+  let page = ''; try { const r = await fetch(location.pathname + location.search, { cache: 'reload' }); if (r.ok) page = await r.text(); } catch (e) { /* offline */ }
+  const newer = page && mine && !page.includes(mine), text = document.createElement('span');
+  text.textContent = newer ? 'There is a newer version of Toybox. Reload to keep going. Your level is saved.' : 'Part of Toybox could not load. Check your connection, then reload.';
+  const button = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; return b; };
+  el.append(text, button('Reload', () => { try { window.app?.editor?.autosave?.flush(); } catch (e) {} location.reload(); }), button('Later', () => el.remove()));
+  el.hidden = false;
+});
+
 function installLazyHooks(app) {
   // Play / travel wait for the level's chunks natively (App.enterPlay / App.travel); Editor re-meshes stub parts and redraws the
   // palette on registry.onLoaded; Palette.setFrFilter / requestThumb load chunks; thumbnails never cache stubs (docs/HOOKS3.md 0C).
