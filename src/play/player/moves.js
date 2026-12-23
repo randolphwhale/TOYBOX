@@ -316,6 +316,7 @@ export const MovesMixin = {
     }
   },
   _groundVel() {
+    if (this.groundCollider?.carriesAir) return null; // a planet takes him along in the air too, so a jump adds nothing (gravity.js)
     const pv = this.body.platformVel;
     return pv && pv.lengthSq?.() > 0 ? pv : this.groundCollider?.vel || null;
   },

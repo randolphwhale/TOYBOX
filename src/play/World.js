@@ -858,7 +858,7 @@ export class World {
     const stop = this._hitstop > 0; if (stop) this._hitstop -= h;
     if ((this._actT -= h) <= 0) { this._actT = 0.2; this._classify(); }
     this._tickSystems('pre', h);
-    this.gravity?.tick();
+    this.gravity?.tick(h);
     const sub = ++this._subN, paused = ctx.paused;
     // Hitstop freezes motion, but the input edges are still cleared below.
     // Give possession a chance to consume a tap during those frames.
