@@ -12,7 +12,7 @@ import { PatchParts } from '../History.js';
 import { MOVE_NAMES } from '../../play/player/states.js';
 import { balance } from '../../game/Balance.js';
 import { room, currentRoom } from '../../game/Areas.js';
-import { currentGame, editingLevel, commitGame } from '../game/GameBoard.js';
+import { currentGame, editingLevel, editGame } from '../game/GameBoard.js';
 import { createStage } from './stage.js';
 import { MOVE_GROUPS, MOVE_ORDER, MOVE_HOWTO, moveLabel, moveTip, moveGroup, lockedBy, FOLLOW_FROM, FOLLOW_NEXT, followPossible, followStandard, chainKey,
   JUMPS, JUMP_LIMITS, movesetTuning, simJump, mergeMoveset, mainAreaMoveset, inArea, airJumpsOf } from '../../play/player/moveset.js';
@@ -55,7 +55,7 @@ function setZoneMoveset(ed, id, next, label) {
 }
 function setGameMoveset(next, label) {
   const g = currentGame(); if (!g) return false; const t = tidyMoveset(next); if (same(g.options?.player, t)) return false;
-  g.options ||= {}; if (t) g.options.player = structuredClone(t); else delete g.options.player; commitGame(label); return true;
+  editGame(label, (x) => { x.options ||= {}; if (t) x.options.player = structuredClone(t); else delete x.options.player; }); return true;
 }
 const inGame = () => (currentGame() && editingLevel() ? currentGame() : null);
 export const gameMoveset = () => inGame()?.options?.player || null;
@@ -155,7 +155,7 @@ export function openMovesMenu(ed, opts = {}) {
   const KEYS = [['go', null], ['jump', 'jump'], ['crouch', 'crouch'], ['action', 'action'], ['attack', 'attack']];
   for (const [k, a] of KEYS) keyRow.append(h('span', { class: 'mv-key', dataset: { k }, html: a ? glyphHTML(a, { size: 'inline', noUnboundNote: true }) : icon('move', 15) }));
   createStage(canvas, app).then((st) => {
-    if (!open) { st.dispose(); return; } stage = st; wait.remove();
+    if (!open) { st.dispose(); return; } stage = st; wait.remove(); if (win) st.frame(win);
     st.onFrame = ({ keys }) => { for (const el of keyRow.children) { const k = el.dataset.k, on = k === 'go' ? Math.abs(keys.move.z) > 0.2 : keys[k]?.held || (k === 'attack' && keys.spin?.held); if (el.classList.contains('on') !== !!on) el.classList.toggle('on', !!on); } };
     play(); takeShots(app, (k, url) => root.querySelectorAll(`[data-shot="${k}"]`).forEach((el) => el.replaceWith(shotEl(k, url))), () => open);
   }).catch((e) => { console.error('[moves menu]', e); wait.textContent = 'The preview could not start. Everything else still works.'; });
@@ -240,12 +240,13 @@ export function openMovesMenu(ed, opts = {}) {
     for (const [k, v] of Object.entries(want)) { const r = sizeRecord(eff, k, w, v), b = sizeNow({ ...below, jumps: below.jumps }, k, { gravity: 1, bal: null }, false); for (const [d, f] of [['h', 'apex'], ['d', 'reach']]) if (r[d] != null && Math.abs(r[d] - b[f]) < 0.03) delete r[d]; if (Object.keys(r).length) jumps[k] = r; else delete jumps[k]; }
     write({ ...own, jumps }, label); };
   function fit(size, ready, W, H) {
-    const on = Object.keys(JUMPS).filter((k) => ready(k) || k === U.jump), right = Math.max(9, ...on.map((k) => size[k].reach)) + 2, top = Math.max(3, ...on.map((k) => size[k].apex)) + 2.3, foot = 1.1, side = 1.7;
+    const on = Object.keys(JUMPS).filter((k) => ready(k) || k === U.jump), right = Math.max(9, ...on.map((k) => size[k].reach)) + 3, top = Math.max(3, ...on.map((k) => size[k].apex)) + 2.3, foot = 1.1, side = 1.7;
     let mpp = Math.max((right + side) / W, (top + foot) / H); return { left: -side, right: W * mpp - side, bottom: -foot, top: H * mpp - foot, mpp };
   }
   function drawArcs(size, ready, w) {
     const W = stageEl.clientWidth, H = stageEl.clientHeight; if (!W || !H || !svgBox.isConnected || U.tab !== 'ruler') return;
-    const next = fit(size, ready, W, H); if (!win || !U.live || next.mpp > win.mpp) win = next; stage?.frame(win);
+    if (!win || !stageEl.classList.contains('drag')) win = fit(size, ready, W, H); // held still during a drag, so the pointer always means the same metres
+    stage?.frame(win);
     const X = (x) => ((x - win.left) / win.mpp).toFixed(1), Y = (y) => ((win.top - y) / win.mpp).toFixed(1), d = (pts) => 'M' + pts.map(([x, y]) => X(x) + ' ' + Y(y)).join('L');
     const every = win.mpp > 0.05 ? 5 : win.mpp > 0.022 ? 2 : 1; let grid = '';
     for (let x = 0; x < win.right; x++) grid += `<line x1="${X(x)}" x2="${X(x)}" y1="${x % every ? Y(0) : 0}" y2="${+Y(0) + (x % every ? 4 : 7)}" class="${x % every ? 'mv-tick' : 'mv-grid'}"/>${x % every ? '' : `<text x="${X(x)}" y="${+Y(0) + 21}" class="mv-onground">${x}${x ? '' : ' m'}</text>`}`;
@@ -271,7 +272,7 @@ export function openMovesMenu(ed, opts = {}) {
       const [x, y] = at(ev), v = {}; if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; moved = true;
       if (grip !== 'd' && (grip || from[1] > start.apex * 0.12)) v.h = Math.max(JUMP_LIMITS.h[0], start.apex * Math.max(0.05, y / from[1])); // the grabbed point stays under the pointer
       if (grip !== 'h' && !flat && (grip || from[0] > start.reach * 0.12)) v.d = Math.max(JUMP_LIMITS.d[0], start.reach * Math.max(0.05, x / from[0]));
-      if (v.h) v.h = Math.round(Math.min(JUMP_LIMITS.h[1], v.h) * 10) / 10; if (v.d) v.d = Math.round(Math.min(JUMP_LIMITS.d[1], v.d) * 10) / 10;
+      if (v.h) v.h = Math.round(v.h * 10) / 10; if (v.d) v.d = Math.round(v.d * 10) / 10; // sizeRecord() keeps the record inside the limits
       if (U.all || ev.shiftKey) { want = {}; const fh = (v.h || start.apex) / start.apex, fd = (v.d || start.reach) / start.reach; for (const j of Object.keys(JUMPS)) { if (!ready(j)) continue; const s = j === k ? start : sizeNow(eff, j, w, false), q = {}; if (Math.abs(fh - 1) > 0.004) q.h = s.apex * fh; if (Math.abs(fd - 1) > 0.004 && !JUMPS[j].flat) q.d = s.reach * fd; if (Object.keys(q).length) want[j] = q; } }
       else want = { [k]: v };
       raf ||= requestAnimationFrame(() => { raf = 0; if (!want) return; U.live = Object.fromEntries(Object.entries(want).map(([j, q]) => [j, sizeRecord(eff, j, w, q)])); const m = { ...eff, jumps: { ...eff.jumps, ...U.live } }, size = Object.fromEntries(Object.keys(JUMPS).map((j) => [j, sizeNow(m, j, w)]));
@@ -308,7 +309,7 @@ export function openMovesMenu(ed, opts = {}) {
   const root = h('div', { class: 'mv-root' }), foot = h('div', { class: 'mv-foot' });
   function draw() {
     if (!open) return; const keep = {}; root.querySelectorAll('[data-keep]').forEach((el) => { keep[el.dataset.keep] = el.scrollTop; });
-    const a = document.activeElement, mark = root.contains(a) ? ['data-move', 'data-pair', 'data-jump'].map((n) => { const p = a.closest(`[${n}]`); return p && { sel: `[${n}="${p.getAttribute(n)}"]`, i: p === a ? -1 : [...p.querySelectorAll('button,input')].indexOf(a) }; }).find(Boolean) : null;
+    const focus = holdFocus();
     if (sc.kind === 'zone' && U.tab === 'extras') U.tab = 'moves'; const n = movesetCounts(own), total = n.moves + n.follow + n.ruler + n.extras; paint = null; svgBox.innerHTML = '';
     const tabs = TABS.filter(([id]) => id !== 'extras' || sc.kind !== 'zone'), zones = scopes.filter((s) => s.kind === 'zone'), chip = (s) => { const k = movesetCounts(layers(ed, s).own), c = k.moves + k.follow + k.ruler + k.extras; return h('button', { class: 'mv-scope' + (s.id === U.scope ? ' on' : ''), 'aria-pressed': String(s.id === U.scope), dataset: { scope: s.id }, onclick: () => { U.scope = s.id; win = null; read(); draw(); } }, h('span', { html: icon(s.ico, 16) }), s.name, c ? h('em', { 'data-tip': `${c} change${c === 1 ? '' : 's'} here` }, c) : null); };
     root.replaceChildren(
@@ -318,14 +319,19 @@ export function openMovesMenu(ed, opts = {}) {
       h('div', { class: 'mv-tabs', role: 'tablist' }, tabs.map(([id, l, ico]) => h('button', { role: 'tab', class: U.tab === id ? 'on' : '', 'aria-selected': String(U.tab === id), dataset: { tab: id }, onclick: () => go(id) }, h('span', { html: icon(ico, 17) }), l, n[id] ? h('em', {}, n[id]) : null))),
       h('div', { class: 'mv-tab', role: 'tabpanel' }, { moves: movesTab, follow: followTab, ruler: rulerTab, extras: extrasTab }[U.tab]()));
     root.querySelectorAll('[data-keep]').forEach((el) => { if (keep[el.dataset.keep]) el.scrollTop = keep[el.dataset.keep]; });
-    if (mark) { const p = root.querySelector(mark.sel); (mark.i < 0 ? p : p?.querySelectorAll('button,input')[mark.i])?.focus({ preventScroll: true }); }
     stageEl.classList.toggle('ruler', U.tab === 'ruler');
     foot.replaceChildren(...[act('Undo', 'undo', undo, { off: !U.done.length, tip: U.done.length ? 'Undo: ' + U.done.at(-1).label : null }), act('Redo', 'redo', redo, { off: !U.undone.length }),
       h('span', { class: 'mv-gap' }), ...(U.tab === 'moves' ? [act('Basics only', null, () => write({ ...own, moves: Object.fromEntries(MOVE_NAMES.filter((k) => !BASICS.includes(k)).map((k) => [k, false])) }, 'Basic moves only'), { tip: 'Run, jump, climb and grab ledges', sub: 'Good for a first level. Rules can teach the rest later' }), act('All on', null, () => { const off = MOVE_NAMES.filter((k) => below.moves?.[k] === false); write({ ...own, moves: Object.fromEntries(off.map((k) => [k, true])) }, 'Every move on'); }, { off: !MOVE_NAMES.some((k) => eff.moves?.[k] === false) })]
         : U.tab === 'follow' ? [act('Allow everything', null, () => write({ ...own, chains: Object.fromEntries(FOLLOW_FROM.flatMap(([f]) => FOLLOW_NEXT.filter(([x]) => followPossible(f, x)).map(([x]) => chainKey(f, x))).filter((k) => !chainOn(k, below)).map((k) => [k, true])) }, 'Allow every follow-up'), { tip: 'Any move after any other', sub: 'Pip can cross almost anything with this' })] : []),
       act('Reset this page', 'restart', () => write({ ...own, ...Object.fromEntries(FIELDS[U.tab].map((k) => [k, undefined])) }, `Reset ${TABS.find((t) => t[0] === U.tab)[1].toLowerCase()}`), { off: !n[U.tab], sub: `Back to: ${sc.base.toLowerCase()}`, tip: 'Reset this page' }),
       total > n[U.tab] ? act('Reset everything here', null, () => write({ ...own, ...Object.fromEntries(Object.values(FIELDS).flat().map((k) => [k, undefined])) }, 'Reset Pip’s moves')) : null, h('button', { class: 'tb-act primary', onclick: () => ed.ui.modal.close() }, 'Done')].filter(Boolean));
-    play();
+    focus(); play();
+  }
+  // redrawing keeps the keyboard where it was: the control with the same name, the nearest one when there are several
+  function holdFocus() {
+    const a = document.activeElement, box = [root, foot].find((x) => x.contains(a)); if (!box) return () => {};
+    const all = () => [...box.querySelectorAll('button, input')], name = (el) => el.tagName + (el.dataset.scope || el.dataset.tab || el.dataset.pair || el.getAttribute('aria-label') || el.closest('label')?.firstChild?.textContent || el.textContent), key = name(a), at = all().indexOf(a);
+    return () => { const now = all(), near = (list) => list.filter((el) => !el.disabled && el.offsetParent !== null).sort((p, q) => Math.abs(now.indexOf(p) - at) - Math.abs(now.indexOf(q) - at))[0]; (near(now.filter((el) => name(el) === key)) || near(now))?.focus({ preventScroll: true }); };
   }
   const onKey = (e) => { if (!(e.ctrlKey || e.metaKey) || (e.code !== 'KeyZ' && e.code !== 'KeyY')) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'KeyY' || e.shiftKey) redo(); else undo(); };
   const watch = new ResizeObserver(() => paint?.()); watch.observe(stageEl);

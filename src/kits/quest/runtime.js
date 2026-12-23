@@ -346,6 +346,7 @@ export function createQuest(ctx, world) {
   }
   // ------------------------------------------------------------------------------------------------ bosses
   const bossNames = (e) => [e?.bossName, e?.part?.props?.name, e?.displayName, ...(Array.isArray(e?.part?.$group) ? e.part.$group : [e?.part?.$group]), e?.part?.type].filter(Boolean);
+  on('movesetReset', () => applyHero(false));
   on('bossDefeated', (p) => { const e = p?.entity; for (const n of bossNames(e)) Q.bossDown(n); Q.bossDown('boss'); });
   let groupsHooked = false;
   // ------------------------------------------------------------------------------------------------ system

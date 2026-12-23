@@ -73,15 +73,27 @@ for (const [f] of M.FOLLOW_FROM) {
     return ok(!bad.length, bad.map((x) => x.join('>')).join(', '));
   });
 }
-await T('air spin and dive that allow each other still come down', () => {
+await T('dive and ground pound that allow each other still come down', () => {
+  const s = mkWorld(flat(400), [0, 0.05, 0], 0, { ext: { player: { chains: { 'dive>groundPound': true } } }, silent: true }); s.settle(10); let top = 0;
+  s.run(600, (f, p, i) => { for (const k of ['jump', 'action', 'crouch']) if (i[k].held) i.release(k); top = Math.max(top, p.pos.y); if (f % 6 === 0) i.press(p.grounded ? 'jump' : p.state === 'pound' ? 'action' : p.state === 'dive' ? 'crouch' : 'crouch'); });
+  return ok(top < 8, `highest ${top.toFixed(1)} m`);
+});
+await T('a spring throws the same height whatever the triple jump is', () => {
+  const rise = (jumps) => { const s = mkWorld(flat(400), [0, 0.05, 0], 0, { ext: { player: { jumps } }, silent: true }); s.settle(10); const p = s.w.player; p.setState('jump3'); p.pos.y = 5; p.grounded = false; p.vel.y = -2; p._hang = 0.2; p.bounce(24); let top = 0; s.run(120, () => { top = Math.max(top, p.pos.y); }); return top; };
+  const a = rise({}), b = rise({ triple: { d: 30 } }); return ok(Math.abs(a - b) < 0.05, `${a.toFixed(2)} / ${b.toFixed(2)} m`);
+});
+await T('a respawn forgets the move before it', () => { const s = mkWorld(flat(), [0, 0.05, 0], 0, { silent: true }); s.settle(5); const p = s.w.player; p._airFrom = 'longJump'; p.respawn(); return ok(p._airFrom === 'jump', p._airFrom); });
+await T('letting go of a ladder or ledge starts afresh', () => ok(['ladder', 'ledge', 'climb', 'swim'].every((k) => M.followFrom(k, 'longJump', false) === 'jump')));
+await T('a slowed Pip does not twirl faster than he runs', () => { const slow = M.simJump(M.movesetTuning({}, 1, { run: 0.6 }), 'twirl').reach, std = M.simJump(M.movesetTuning({}), 'twirl').reach; return ok(slow < std * 0.9, `${slow.toFixed(2)} of ${std.toFixed(2)} m`); });
+await T('moves that all allow each other still come down', () => {
   const chains = {}; for (const [a, n] of pairs) if (a !== n) chains[M.chainKey(a, n)] = true;
   const s = mkWorld(flat(400), [0, 0.05, 0], 0, { ext: { player: { chains } }, silent: true }); s.settle(10);
   let air = 0, longest = 0, spins = 0, dives = 0, last = '';
   s.run(900, (f, p, i) => {
-    for (const k of ['jump', 'attack', 'action']) if (i[k].held) i.release(k);
+    for (const k of ['jump', 'attack', 'action', 'crouch']) if (i[k].held) i.release(k);
     if (p.state !== last) { if (p.state === 'airspin') spins++; if (p.state === 'dive') dives++; last = p.state; }
     air = p.pos.y < 0.1 ? 0 : air + 1; // (a buffered jump leaves again inside the landing frame) longest = Math.max(longest, air);
-    i.press(p.grounded ? 'jump' : ['attack', 'action', 'jump'][f % 3]);
+    i.press(p.grounded ? 'jump' : ['attack', 'action', 'jump', 'crouch'][f % 4]);
   });
   return ok(longest < 170 && spins > 2 && dives > 2, `longest air time ${longest} frames, ${spins} spins, ${dives} dives`);
 });

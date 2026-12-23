@@ -71,6 +71,9 @@ async function edits() {
   await p.keyboard.press('Tab');
   e=await ext();
   ok(Math.abs(e.jumps.triple?.h-8)<.05,'typed '+JSON.stringify(e.jumps.triple));
+  // the keyboard stays where it was when the window redraws
+  await p.focus('[data-tab=moves]'); await p.keyboard.press('Enter'); ok(await p.evaluate(() => document.activeElement.dataset.tab === 'moves'), 'focus stays on the tab');
+  await p.focus('.mv-tri button:last-child'); await p.keyboard.press('Enter'); ok(await p.evaluate(() => document.activeElement.textContent === 'Off'), 'focus stays on the choice'); await p.keyboard.press('Control+z');
   await p.click('[data-tab=extras]');
   await p.click('.mv-extras >> text=Custom');
   await p.waitForTimeout(100);

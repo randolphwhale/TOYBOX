@@ -14,7 +14,7 @@
 // chains: '<from>><next>': true = always allowed, false = never. Absent = the standard rule (FOLLOW_STANDARD describes it for the menu;
 // the controller's own state sets remain the source, and dev/qa/moveset.mjs checks that the two agree).
 import { T0, FEEL_PRESETS, applyCustomFeel, scaleGravity } from './tuning.js';
-import { MOVE_NAMES, REQUIREMENTS } from './states.js';
+import { MOVE_NAMES, REQUIREMENTS, CLIMB_STATES } from './states.js';
 import { room, rooms, currentRoom } from '../../game/Areas.js';
 
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -79,7 +79,8 @@ export const FOLLOW_NEXT = [
 // States that are missing here (fall, glide, wall slide) keep the row of the move before them, so "after an air spin" holds until landing.
 const FROM_STATE = { jump: 'jump', jump2: 'jump', jump3: 'tripleJump', longjump: 'longJump', backflip: 'flips', sideflip: 'flips', twirl: 'twirl', airjump: 'airJump',
   walljump: 'wallKick', poundjump: 'poundJump', bounce: 'bounce', airspin: 'airSpin', dive: 'dive', rollout: 'rollout', pound: 'groundPound', launched: null, hurt: null, bonk: null, held: null };
-export function followFrom(state, prev, grounded) { if (state in FROM_STATE) return FROM_STATE[state]; return state === 'fall' || state === 'glide' || state === 'wallslide' ? prev : grounded ? 'jump' : prev; }
+const GRIPS = new Set([...CLIMB_STATES, 'ledge', 'climb', 'swim']); // letting go of these starts afresh
+export function followFrom(state, prev, grounded) { if (GRIPS.has(state)) return 'jump'; if (state in FROM_STATE) return FROM_STATE[state]; return state === 'fall' || state === 'glide' || state === 'wallslide' ? prev : grounded ? 'jump' : prev; }
 const N = (...no) => new Set(no);
 const BLOCKED = { longJump: N('airSpin', 'dive', 'airJump'), twirl: N('airSpin', 'dive', 'wallKick'), airSpin: N('airSpin', 'dive'), rollout: N('dive'),
   dive: N('airSpin', 'dive', 'groundPound', 'airJump', 'wallKick', 'ledgeGrab'), groundPound: N('airSpin') };
@@ -121,7 +122,7 @@ export function simJump(t, key, { path = false, kv = 1, kp = 1, kg = null, run =
   const g0 = kg ?? ((J.hang && t.hang?.[J.hang]) || 1), push = J.push ? t[J.push[0]] * kp : 0;
   const cap = key === 'twirl' ? push : Infinity;
   let v = key === 'twirl' ? Math.min(run, push) : J.flat ? 0 : J.push ? push : run;
-  const top = key === 'twirl' ? Math.max(run, push) : run;
+  const top = key === 'twirl' && push > T0.twirlSpeedCap ? Math.max(run, push) : run;
   const control = { longJump: t.longJumpControl, backflip: t.backflipControl, sideflip: t.sideflipControl, twirl: t.twirlControl }[key] ?? 1;
   const soft = ['jump', 'double', 'triple', 'airJump', 'backflip', 'sideflip', 'wallKick', 'poundJump'].includes(key), lock = key === 'sideflip' ? t.sideflipLock : key === 'wallKick' ? t.wallJumpLock : 0;
   x = v * STEP; y = apex = vy * STEP; // the substep of the take-off moves before gravity acts

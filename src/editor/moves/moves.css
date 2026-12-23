@@ -161,9 +161,9 @@
 .mv-open { width: 100%; }
 
 @media (max-width: 900px) {
-  .mv-two, .mv-wide { grid-template-columns: 1fr; overflow-y: auto; align-content: start; }
+  .mv-two, .mv-wide { grid-template-columns: 1fr; grid-auto-rows: max-content; overflow-y: auto; align-content: start; }
   .mv-side { order: -1; overflow: visible; padding: 0; } .mv-side .mv-stage { height: 200px; } .mv-scroll { overflow: visible; }
-  .mv-ruler { grid-template-columns: 1fr; overflow-y: auto; align-content: start; } .mv-stage.ruler { flex: none; height: 300px; } .mv-custom { grid-template-columns: 1fr; } .mv-custom { padding-left: 12px; }
+  .mv-ruler { grid-template-columns: 1fr; grid-auto-rows: max-content; overflow-y: auto; align-content: start; } .mv-stage.ruler { flex: none; height: 300px; } .mv-custom { grid-template-columns: 1fr; } .mv-custom { padding-left: 12px; }
   .mv-extras { overflow-y: auto; } .mv-xrow { flex-wrap: wrap; }
   .mv-tabs button { padding: 0 9px; font-size: 13px; }
   .mv-wide .mv-table thead th:first-child { width: 100px; }
