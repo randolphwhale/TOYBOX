@@ -23,7 +23,7 @@ export function beatClock(ctx) {
     const st = ctx.level?.settings || ctx.settings || {};
     c = createBeatClock(ctx, { bpm: +st.bpm || +ctx.music?.bpm || 120, sig: st.timeSig, swing: st.swing }); _fallback.set(ctx, c);
     // drive it from a tiny system when the world supports one
-    try { ctx.registerSystem?.({ name: 'beatFallback', update: () => c.update() }, { phase: 'world' }); } catch (e) {}
+    try { ctx.registerSystem?.({ name: 'beatFallback', update: () => c.update() }, { phase: 'world', builtin: true }); } catch (e) {}
   }
   return c;
 }

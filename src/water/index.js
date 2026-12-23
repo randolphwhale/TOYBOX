@@ -320,6 +320,7 @@ export function createWater(ctx) {
     offs.push(ctx.events?.on?.('entityRemoved', (e) => { if (e?.isWater) W.remove(e); }));
   } catch (e) { /* */ }
   W._offs = offs;
+  ctx.rewind?.add({ name: 'water', roots: [S, track] }); // checkpoint rewind (play/rewind.js)
   return W;
 }
 // nearest surface point to p for a sample (pool: straight up/down to the surface; blob: along the boundary normal)

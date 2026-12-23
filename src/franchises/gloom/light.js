@@ -38,7 +38,7 @@ function ruledList(ctx) {
   let r = RULED.get(ctx);
   if (!r) {
     r = { list: new Set(), off: null, scanned: false };
-    RULED.set(ctx, r);
+    RULED.set(ctx, r); ctx.rewind?.add({ name: 'light rules', roots: [r] });
     try { const f = (e) => { if (LIGHT_RULES.includes(e?.part?.props?.lightRule) && e.part.props.lightRule) r.list.add(e); }; const o = ctx.events?.on?.('entitySpawned', f); r.off = typeof o === 'function' ? o : null; } catch (e) {}
   }
   if (!r.scanned) { r.scanned = true; for (const e of ctx.entities || []) if (e?.part?.props?.lightRule) r.list.add(e); }

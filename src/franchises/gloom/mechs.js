@@ -7,6 +7,7 @@ import { box, cyl, sensorCyl } from '../../collision/shapes.js';
 import { GL, gk, emis, ghostMat, pumpkin, candle, wisp, cobweb, moon } from './models.js';
 import { stunEnemy } from './enemies_base.js';
 import { veilTagOf, veilInit, veilOn, toggleVeil, setVeil, veilGrade, onVeil, lightSet, litAt } from './veil.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 const _a = new THREE.Vector3();
 const chanProp = (d = 'A') => ({ type: 'select', label: 'Channel', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
@@ -283,7 +284,7 @@ const wispRail = M({
 });
 
 // ================================================================== mirror portal pair
-const MIRRORS = new WeakMap();
+const MIRRORS = rewindTable(new WeakMap());
 const mirrorsOf = (ctx) => { let s = MIRRORS.get(ctx); if (!s) { s = new Set(); MIRRORS.set(ctx, s); } return s; };
 class MirrorEnt extends Mech {
   constructor(part, ctx) { super(part, ctx); this.pair = str(part, 'pair', 'A'); this.cd = 0; mirrorsOf(ctx).add(this); }
