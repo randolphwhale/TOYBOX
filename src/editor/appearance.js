@@ -51,7 +51,7 @@ export const appearance = {
         const vals=c.values(opt.key), dflt=def0.props?.[opt.key]?.default ?? opt.options[0][0], cur=vals.map(x=>x??dflt), mixed=cur.some(x=>x!==cur[0]);
         const tog=el('div',{class:'tb-wordtoggle',role:'group','aria-label':opt.label});
         for(const [value,word] of opt.options)tog.append(el('button',{class:!mixed&&cur[0]===value?'on':'','aria-pressed':String(!mixed&&cur[0]===value),onclick:()=>c.set(opt.key,value,opt.label+': '+word)},word));
-        host.append(el('div',{class:'tb-row',style:'justify-content:space-between'},el('label',opt.tip?{'data-tip':opt.label,'data-sub':opt.tip}:{},opt.label),tog));
+        host.append(el('div',{class:'tb-row',style:'justify-content:space-between;flex-wrap:wrap'},el('label',opt.tip?{'data-tip':opt.label,'data-sub':opt.tip}:{},opt.label),tog));
       }
     }
     // ---- colours on the easel
