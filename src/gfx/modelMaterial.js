@@ -26,14 +26,14 @@ const SHAKE = `#include <begin_vertex>
   #endif`;
 
 function patch(m, leaf) {
-  const rim = m.userData.rim ?? 0;
+  const rim = m.userData.rim ?? 0, flat = !!m.isMeshBasicMaterial; // 'glow' paint has no normals or light: it keeps its own colour, with no rim and no grading
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uGrade: shared.grade, uNight: shared.night, uWet: shared.wet, uRimC: RIM });
     if (leaf) {
       Object.assign(sh.uniforms, { tbTime: shared.time, tbRustle: rustles, tbRustleK: strengths });
       sh.vertexShader = `uniform float tbTime; uniform vec4 tbRustle[${RUSTLES}]; uniform vec4 tbRustleK;\n` + sh.vertexShader.replace('#include <begin_vertex>', SHAKE);
     }
-    sh.fragmentShader = 'uniform vec4 uGrade; uniform float uNight; uniform float uWet; uniform vec3 uRimC;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+    if (!flat) sh.fragmentShader = 'uniform vec4 uGrade; uniform float uNight; uniform float uWet; uniform vec3 uRimC;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
       outgoingLight *= 1.0 - 0.16 * uWet;
       { vec3 rn = normalize(vNormal); float up = (vec4(rn, 0.0) * viewMatrix).y * 0.5 + 0.5, rf = pow(1.0 - clamp(dot(rn, normalize(vViewPosition)), 0.0, 1.0), 2.6);
         outgoingLight += (diffuseColor.rgb * 0.75 + 0.25) * uRimC * rf * up * ${rim.toFixed(3)}; }
@@ -42,7 +42,7 @@ function patch(m, leaf) {
     patchOccShader(sh);
   };
   markOccPatched(m.onBeforeCompile);
-  m.customProgramCacheKey = () => 'tbModel' + rim + (leaf ? 'L' : '');
+  m.customProgramCacheKey = () => 'tbModel' + (flat ? 'G' : rim) + (leaf ? 'L' : '');
   m.clone = keepPatch;
   m.userData.tbAo = 0; // batches may merge it (materials.js materialKey)
   m.shadowSide = THREE.DoubleSide;

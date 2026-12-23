@@ -210,7 +210,9 @@ scan('strike', ['src/parts', 'src/franchises', 'src/kits'], /\.attack\??\.(press
 scan('audio', ['src'], /new\s+\(?(window\.)?(webkit)?AudioContext/i, 'sound goes through sfx or the music engine', /src\/(audio|music|sfx)/);
 rule('approved', () => { // a new look or a new piece is in the game only after w approved it: docs/successor/approved.json holds w's words
   if (!whole) return; const yes = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/successor/approved.json'), 'utf8')), dir = path.join(ROOT, 'src/successor/models/pieces');
-  const ids = [...(fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)) : []), ...TOYPACKS.flatMap((p) => p.defs || []).flat(9).filter((d) => d?.id && !d.hidden).map((d) => d.id)];
+  // models of the world set count once the game imports them; _foliage.js is the tree's
+  const live = ['src/gfx', 'src/parts', 'src/systems', 'src/kits', 'src/franchises', 'src/play', 'src/editor'].flatMap(js).flatMap((f) => [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/successor\/models\/world\/(\w+)\.js['"]/g)].map((m) => (m[1] === '_foliage' ? 'tree' : m[1]))).filter((id) => id[0] !== '_');
+  const ids = [...live, ...(fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)) : []), ...TOYPACKS.flatMap((p) => p.defs || []).flat(9).filter((d) => d?.id && !d.hidden).map((d) => d.id)];
   for (const id of new Set(ids)) if (!yes[id]?.words || !yes[id]?.date) wrong('approved', id, 'no approval by w in docs/successor/approved.json');
 });
 

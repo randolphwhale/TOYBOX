@@ -4,6 +4,7 @@
 //
 // plainFurniture(ent, ctx, f) -> { fixtures(), dispose() }   f: the furniture record
 import * as THREE from 'three';
+import { liftPage } from '../successor/models/world/_page.js';
 import { addFixture, addTick, reachOf } from './fixtures.js';
 
 const _v = new THREE.Vector3();
@@ -80,6 +81,8 @@ export function plainFurniture(ent, ctx, f) {
     fixtures() {
       const on = use && !ent.def?.books && !auto && (p.canUse ?? (f.verb === 'light' || f.verb === 'bounce'));
       if (on) parts.push(addFixture(ent, ctx, { range: reachOf(ent), label: use.label, act: use.act }));
+      const page = ent.object3D?.getObjectByName?.('page'); // a readable book's loose page
+      if (page) parts.push(addTick(ctx, (dt) => { if (!ent.inactive) liftPage(page, c.t += dt); }));
       if (auto || on || (anims.length && (idles || f.verb === 'clock'))) parts.push(addTick(ctx, tick));
     },
     dispose() { set.delete(ent); if (c.music) stopBox(ctx, c); for (const x of parts) x.remove(); parts.length = 0; },
