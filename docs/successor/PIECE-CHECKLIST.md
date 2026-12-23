@@ -44,7 +44,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)* [by eye]
 - [ ] w sees it in the gallery beside its old model and Pip, with every movement, size and version. *(ours)* [by eye]
 - [ ] One main idea, and every part has a job. Nothing thinner than about 8 cm. *(ours)* [by eye]
-- [ ] A **spell** is picked up as a **scroll**. This holds for every spell, legacy ones still to come included. *(planned: the shared scroll model is being designed)* [by eye]
+- [ ] A **spell** is picked up as a **scroll**, legacy ones still to come included. Build it with `spellPiece()` or `scroll()` from `_spells_scroll.js`, and draw it a print of its own in `EMBLEMS`. Its school gives the silk colour. *(planned: the scroll model waits for w's yes)* [check: scrolls, by eye]
 - [ ] Letters and numbers are plain sans serif. A 1 is a single straight bar. [by eye]
 - [ ] Pieces with a similar job differ in outline, not only in colour. *(ours)* [by eye]
 - [ ] Wood, gold, steel, stone and toy paint come from the shared files, so all pieces match. *(ours, planned: they arrive with the first approved world pieces)* [by eye]
