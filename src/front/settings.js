@@ -57,6 +57,7 @@ export function settingsScreen(F, p) {
       seg('Camera follow', 'How strongly the camera swings behind you as you run', [[null, 'Auto'], ['off', 'Off'], ['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], c.align ?? null, (v) => { writeCam({ align: v }); F.rerender(); }, 'align'),
       seg('Distance', 'How far the camera stays from the hero', [[0, 'Close'], [1, 'Normal'], [2, 'Far']], typeof c.zoom === 'number' ? c.zoom : 1, (v) => { writeCam({ zoom: v }); F.rerender(); }, 'zoom'),
       onOff('Look down when falling', 'The camera tips down during long falls so you can see where you land', c.fallLook !== false, (v) => { writeCam({ fallLook: v }); F.rerender(); }, 'fallLook'),
+      seg('Gravity turns', 'How fast the view turns when gravity changes, such as when a planet pulls you in', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']], c.gravityTurn || 'normal', (v) => { writeCam({ gravityTurn: v }); F.rerender(); }, 'gravityTurn'),
       onOff('Invert up / down', 'Flip the vertical look direction (flight-stick style)', B?.opts?.invertY, (v) => { B?.setOpt('invertY', v); F.rerender(); }, 'invertY'),
       onOff('Invert left / right', 'Flip the horizontal look direction', B?.opts?.invertX, (v) => { B?.setOpt('invertX', v); F.rerender(); }, 'invertX'),
       action('Turning speed', 'Mouse sensitivity and orbit-key speed', 'Adjust', () => openControls('camera'), '', 'sens'),
