@@ -43,7 +43,7 @@ for (const [scheme, thPreset] of VARIANTS) {
 {
   // every action in every play context: >= 1 binding live under KM, and >= 1 non-mouse binding live under TH (both presets)
   for (const ctx of PLAY_CONTEXTS) for (const a of [...ACTIONS[ctx], ...ACTIONS.global]) {
-    if (a === 'drop') continue; // by design: hold Swap gear drops; the separate action starts unbound
+    if (a === 'drop' || a === 'run') continue; // by design: hold Swap gear drops, a double tap runs; the separate actions start unbound
     const cx = ACTIONS[ctx].includes(a) ? ctx : 'global';
     const km = createBindings({ scheme: 'km' }).codesFor(a, cx);
     ok(km.length > 0 || MOUSE_LOOK_ACTIONS.includes(a), `KM has a binding for ${ctx}.${a}`);
@@ -52,7 +52,7 @@ for (const [scheme, thPreset] of VARIANTS) {
   // defaults never use a never-bindable key (fixed Esc / Tab / F9 aside); left-hand slot A sits next to WASD.
   // 'Extras' (menu openers / rarely pressed: journal G, decorate B, map T, tiptoe, whistle) may use the rest of the left
   // half of the board (T G V B): not time-critical, and they keep the keys next to WASD free for play actions.
-  const LEFT = /^(Key[WASDQERFZXC]|Tab|Space|ShiftLeft|Backquote|Digit[1-6])$/, LEFT_EXTRA = /^Key[TGVB]$/;
+  const LEFT = /^(Key[WASDQERFZXC]|Space|ShiftLeft|Backquote|Digit[1-6])$/, LEFT_EXTRA = /^Key[TGVB]$/;
   const groupOf = (ctx, a) => (BND.ACTION_DEFS[ctx] || BND.ACTION_DEFS.foot)?.[a]?.group;
   const b = createBindings();
   for (const ctx of ['global', ...PLAY_CONTEXTS]) for (const a of ACTIONS[ctx]) {
@@ -64,7 +64,7 @@ for (const [scheme, thPreset] of VARIANTS) {
   eq(b.codesFor('attack'), ['Slash', 'Mouse2'], 'attack = / + RMB');
   eq(b.codesFor('spin'), ['Comma', 'Mouse0'], 'spin = , + LMB');
   eq(b.codesFor('aim'), ['Period', 'Mouse1'], 'aim = . + MMB');
-  eq([b.codesFor('run'), b.codesFor('crouch'), b.codesFor('crouch', 'vehicle')], [['ShiftLeft'], ['Tab'], ['ShiftLeft']], 'Shift runs, Tab crouches, Shift stays the vehicle special');
+  eq([b.codesFor('run'), b.codesFor('crouch'), b.codesFor('crouch', 'vehicle')], [[], ['ShiftLeft'], ['ShiftLeft']], 'Shift crouches, running has no key (double tap), Shift stays the vehicle special');
   eq(b.codesFor('action'), ['KeyE', 'Enter'], 'interact = E + Enter (LMB is not interact)');
   ok(!b.codesFor('action').includes('Mouse0'), 'LMB is not interact');
   eq(createBindings({ scheme: 'km' }).codesFor('attack'), ['Mouse2'], 'forced KM ignores the TH cluster');
@@ -79,10 +79,12 @@ section('bindings: rebinding');
 {
   const b = createBindings();
   let r = b.check('attack', 'Backspace', { slot: 'b' }); ok(!r.ok && /editor/.test(r.reason), 'Backspace refused: it goes back to the editor');
-  { // Tab is an ordinary key now; saves from before the change (version 2) keep every key the player chose
-    const t = createBindings(); ok(t.assign('whistle', 'Tab', { slot: 'a', mode: 'swap' }).ok && t.codesFor('whistle')[0] === 'Tab' && t.codesFor('crouch')[0] === 'KeyZ', 'Tab can be given to another move');
+  { // Tab is free for the player; saves from while Shift ran (version 2) keep every key the player chose
+    const t = createBindings(); ok(t.assign('whistle', 'Tab', { slot: 'a', mode: 'swap' }).ok && t.codesFor('whistle')[0] === 'Tab' && !t.conflicts().length, 'Tab is free to give to any move');
     const own = createBindings({ v: 2, binds: { foot: { crouch: { a: 'KeyX' }, tiptoe: { a: 'KeyC' } } } }); eq([own.codesFor('crouch'), own.codesFor('tiptoe'), own.conflicts().filter((c) => c.context === 'foot').length], [['KeyX'], ['KeyC'], 0], 'a saved crouch key stays');
-    eq(createBindings({ v: 2, binds: { foot: { jump: { a: 'KeyG' }, journal: { a: 'Space' } } } }).codesFor('crouch'), ['Tab'], 'a save that never touched crouch gets Tab');
+    eq(createBindings({ v: 2, binds: { foot: { jump: { a: 'KeyG' }, journal: { a: 'Space' } } } }).codesFor('crouch'), ['ShiftLeft'], 'a save that never touched crouch gets Shift');
+    const sh = createBindings({ v: 2, binds: { foot: { whistle: { a: 'ShiftLeft' } } } }); ok(sh.codesFor('whistle')[0] === 'ShiftLeft' && sh.codesFor('crouch').length === 1 && !sh.conflicts().some((c) => c.context === 'foot'), 'a move the player put on Shift stays there and crouch takes a spare key');
+    eq([createBindings({ v: 2, opts: { doubleTapRun: false } }).opts.doubleTapRun, createBindings({ v: 2, binds: { foot: { run: { a: 'KeyC' } } }, opts: { doubleTapRun: false } }).opts.doubleTapRun, createBindings({ v: 3, opts: { doubleTapRun: false } }).opts.doubleTapRun], [true, false, false], 'an old save never ends up with no way to run');
   }
   r = b.check('attack', 'ControlLeft', { slot: 'a' }); ok(!r.ok, 'Ctrl refused');
   r = b.check('attack', 'KeyE', { slot: 'a' }); eq(r.conflicts.map((c) => c.action), ['action'], 'conflict reported');
