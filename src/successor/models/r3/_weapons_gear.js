@@ -7,11 +7,15 @@ const { THREE, clamp } = K;
 // ground), green = gloss (a tight highlight and a thin sky edge). Black = wood, cloth, rubber: no shine at all.
 let RAMP; const ramp = () => { if (RAMP) return RAMP; const w = 128, d = new Uint8Array(w); for (let i = 0; i < w; i++) d[i] = Math.round(255 * K.sstep(0.34, 0.6, i / (w - 1))); RAMP = new THREE.DataTexture(d, w, 1, THREE.RedFormat); RAMP.minFilter = RAMP.magFilter = THREE.LinearFilter; RAMP.needsUpdate = true; return RAMP; };
 let BLACK; const black = () => (BLACK ??= K.paint(2, 2, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2); }));
-export function gearMat({ map = null, shine = null, color = '#ffffff', side = THREE.FrontSide, vertexColors = false } = {}) {
-  const m = new THREE.MeshToonMaterial({ color, map, gradientMap: ramp(), side, vertexColors }), u = { gShine: { value: shine || black() } };
+// A face that just turns away from the sun catches slivers of its own shadow, drawn as stripes. Here a face passes smoothly into shade as it
+// turns away, so there are none. slant: also make a face square to the sun a little brighter than one that slants
+const CALM = (slant) => THREE.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? )(getShadow\( directionalShadowMap[^;]*?\))( : 1\.0;)/, `$1 mix(1.0, $2, smoothstep(0.0, 0.14, dot(geometryNormal, directLight.direction))) * smoothstep(-0.12, 0.14, dot(geometryNormal, directLight.direction))${slant ? ' * mix(0.56, 1.1, clamp(dot(geometryNormal, directLight.direction), 0.0, 1.0))' : ''} $3`);
+// Both sides of a face cast its shadow, so no light leaks in where one part enters another
+export function gearMat({ map = null, shine = null, color = '#ffffff', side = THREE.FrontSide, vertexColors = false, slant = false } = {}) {
+  const m = new THREE.MeshToonMaterial({ color, map, gradientMap: ramp(), side, vertexColors, shadowSide: THREE.DoubleSide }), u = { gShine: { value: shine || black() } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.fragmentShader = 'uniform sampler2D gShine;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `{
+    s.fragmentShader = 'uniform sampler2D gShine;\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', CALM(slant)).replace('#include <opaque_fragment>', `{
       vec3 gN = normalize(normal), gV = normalize(vViewPosition), gR = inverseTransformDirection(reflect(-gV, gN), viewMatrix); float gF = 1.0 - clamp(dot(gN, gV), 0.0, 1.0);
       #ifdef USE_MAP
         vec2 gS = texture2D(gShine, vMapUv).rg;
@@ -35,7 +39,7 @@ export function gearMat({ map = null, shine = null, color = '#ffffff', side = TH
     }
     #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'gear3ds'; return m;
+  m.customProgramCacheKey = () => 'gear3ds' + slant; return m;
 }
 
 // ---------- the picture. cells: { name: { at: [x, y, w, h] in pixels (y down), paint(g, w, h), shine: [metal, gloss] or fn(g, w, h) } }

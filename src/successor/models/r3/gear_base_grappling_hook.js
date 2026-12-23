@@ -40,7 +40,7 @@ function bar(R, b, capA = true) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); return crisp(g, 25);
 }
 // one claw, [out, along, half width, outer height, inner height]: a kite section with one sharp ridge outside and a sharp edge inside
-const CLAW = [[0.028, 0.098, 0.036, 0.03, 0.03], [0.075, 0.139, 0.037, 0.035, 0.032], [0.115, 0.158, 0.038, 0.039, 0.032], [0.152, 0.163, 0.038, 0.041, 0.032], [0.186, 0.156, 0.038, 0.041, 0.031], [0.215, 0.138, 0.037, 0.04, 0.029], [0.238, 0.111, 0.033, 0.035, 0.025], [0.252, 0.075, 0.027, 0.029, 0.02], [0.255, 0.025, 0.017, 0.019, 0.013], [0.238, -0.05, 0, 0, 0]];
+const CLAW = [[0.022, 0.104, 0.03, 0.024, 0.02], [0.075, 0.139, 0.037, 0.035, 0.032], [0.115, 0.158, 0.038, 0.039, 0.032], [0.152, 0.163, 0.038, 0.041, 0.032], [0.186, 0.156, 0.038, 0.041, 0.031], [0.215, 0.138, 0.037, 0.04, 0.029], [0.238, 0.111, 0.033, 0.035, 0.025], [0.252, 0.075, 0.027, 0.029, 0.02], [0.255, 0.025, 0.017, 0.019, 0.013], [0.238, -0.05, 0, 0, 0]];
 function claw() {
   const pos = [], n = CLAW.length, R = CLAW.map(([r, z, w, o, i], k) => { const a = CLAW[Math.max(0, k - 1)], b = CLAW[Math.min(n - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nr = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; return [[0, r + nr * o, z + nz * o], [w, r, z], [0, r - nr * i, z - nz * i], [-w, r, z]]; });
   const put = (k, e) => pos.push(...R[k][e]);
@@ -56,12 +56,12 @@ function build(A) { // the two meshes: launcher with its reel, and hook
   const barrel = [about(turn([[0.084, 0.13], [0.084, 0.29], [0.106, 0.29], [0.106, 0.332], [0.078, 0.332]], 18), 'body'), U(turn([[0.078, 0.332], [0, 0.262]], 18), 'bore'), about(turn([[0.094, 0.14], [0.094, 0.19], [0.083, 0.19]], 18), 'band')].map((g) => g.translate(0, CY, 0));
   const grip = onY(bar([[-0.212, 0.045, 0.062, -0.122], [-0.202, 0.053, 0.07, -0.117], [0.15, 0.049, 0.058, 0.042]], 0.015), 'grip', -0.212, 0.15);
   // the reel, round its own axle: two plain discs and the rope between them
-  const disc = (s) => { const g = reel([[0.1, 0], [FLANGE, 0], [FLANGE, 0.017], [FLANGE - 0.01, 0.027], [0, 0.027]]); if (s < 0) K.place(g, { s: [-1, 1, 1] }); return onY(g.translate(s * HALF, 0, 0), 'disc', -FLANGE, FLANGE); };
+  const disc = (s) => { const g = reel([[0.1, -0.014], [FLANGE, -0.014], [FLANGE, 0.017], [FLANGE - 0.01, 0.027], [0, 0.027]]); if (s < 0) K.place(g, { s: [-1, 1, 1] }); return onY(g.translate(s * HALF, 0, 0), 'disc', -FLANGE, FLANGE); };
   const raw = alongX(lathe([[WOUND + 0.01, -HALF], [WOUND + 0.01, HALF]], 18)), ru = raw.attributes.uv; // the cell goes three times round
   const wound = crisp(U(raw, 'rope', (x, y, z, a, b, c, i) => { const t = i - i % 3, m = (ru.getX(t) + ru.getX(t + 1) + ru.getX(t + 2)); return [ru.getX(i) * 3 - Math.floor(m), ru.getY(i)]; }), 60);
   const bone = (g, k) => { const n = g.attributes.position.count, a = new Uint16Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = k; w[i * 4] = 1; } g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); return g; }; // body and reel are one mesh on two joints: one draw call
   // the hook. Its origin is the eye, where the rope is tied. A plain shaft, the spear point and three claws in line with its ridges
-  const shaft = turn([[0, -0.066], [0.032, -0.05], [0.032, 0.13]], 8), tip = turn([[0.03, 0.1], [0.076, 0.17], [0, 0.335]], 6, 20);
+  const shaft = turn([[0, -0.066], [0.032, -0.05], [0.032, 0.13]], 8), tip = turn([[0.03, 0.05], [0.064, 0.078], [0.078, 0.17], [0, 0.335]], 6, 20);
   const hook = K.merge([tip, shaft, ...[0, 1, 2].map((i) => K.place(claw(), { r: [0, 0, i * TAU / 3] }))]);
   U(hook, 'steel', (x, y, z) => [0.5, (z + 0.066) / 0.3]);
   return { body: K.merge([bone(K.merge([block, ...barrel, grip]), 0), bone(K.merge([disc(1), disc(-1), wound]).translate(0, DY, DZ), 1)]), hook };

@@ -1,5 +1,5 @@
-// Squeaky Mallet: a big toy hammer. Two hard cream caps, one pink drum between them folded in four wide pleats, and a plain yellow
-// handle pushed into its underside. A bonk folds the pleats; the caps stay rigid.
+// Squeaky Mallet: a big toy hammer. Two hard cream caps, one pink drum between them: a plain waist in the middle with
+// broad folds on each side, and a plain yellow handle pushed into the waist. A bonk folds the pleats; the caps stay rigid.
 // Weapon space: origin = middle of the fist, +Y = up the handle, +Z = the end that strikes. Two draw calls, one picture.
 import * as K from '../kit.js';
 import * as G from './_weapons_gear.js';
@@ -8,14 +8,6 @@ const { THREE, V3, TAU, clamp, mix, sstep } = K;
 
 export const HEAD_Y = 0.76, REACH = 0.4; // head centre above the fist; head centre to either striking face
 const DESIGN = { head: '#ff5fa6', caps: '#fff0da', handle: '#ffc823' };
-
-// A face that just turns away from the sun catches slivers of its own shadow, drawn as stripes. Here a face passes smoothly into shade as it turns away, so there are none.
-// A face square to the sun is also a little brighter than one that slants, so the two sides of a pleat differ in full light too
-function calm(m) {
-  const first = m.onBeforeCompile, part = THREE.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? )(getShadow\( directionalShadowMap[^;]*?\))( : 1\.0;)/, '$1 mix(1.0, $2, smoothstep(0.0, 0.14, dot(geometryNormal, directLight.direction))) * smoothstep(-0.12, 0.14, dot(geometryNormal, directLight.direction)) * mix(0.56, 1.1, clamp(dot(geometryNormal, directLight.direction), 0.0, 1.0)) $3');
-  m.onBeforeCompile = (s, r) => { first(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', part); };
-  m.customProgramCacheKey = () => 'gear3ds-mallet'; return m;
-}
 
 // ---------- the picture: four plain colours, each with one gentle blend into the shade. Across every cell = round the part (0 underneath or behind, 1 on top or in front), so there is no seam
 const pictures = new Map();
@@ -33,7 +25,7 @@ function picture(picked = {}) {
   // A tiny second picture with the same cells holds that glow
   const dim = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString(), glow = {}, soft = { cap: [C('#dccfd8'), 0.24], face: [C('#dccfd8'), 0.24], drum: [P('#ff4a90'), 0.24] };
   for (const k in CELLS) { const [hex, a] = soft[k] || [H('#ff9414'), 0.5]; glow[k] = { at: CELLS[k].at.map((v) => v / 4), paint: (g, w, h) => G.fill(g, w, h, dim(hex, a)) }; }
-  const mat = calm(G.gearMat(A)); Object.assign(mat, { emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1, emissiveMap: G.atlas(32, glow).map });
+  const mat = G.gearMat({ ...A, slant: true }); Object.assign(mat, { emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1, emissiveMap: G.atlas(32, glow).map });
   const out = { A, mat }; pictures.set(id, out); return out;
 }
 
@@ -51,12 +43,13 @@ function turned(A, runs, seg, side = 1) {
   }));
 }
 // ---------- the head. Each side of a pleat keeps its length, so when the bellows closes the ridges are pushed outward
-const SEG = 24, SIDES = 4, VALLEY = 0.226, RIDGE = 0.286, OPEN = 0.07, SHUT = 0.0265, SLANT2 = OPEN * OPEN + (RIDGE - VALLEY) ** 2, RIM_R = 0.313, BEVEL = 0.018;
+const SEG = 24, SIDES = 3, WAIST = 0.055, VALLEY = 0.226, RIDGE = 0.286, OPEN = 0.075, SHUT = 0.03, SLANT2 = OPEN * OPEN + (RIDGE - VALLEY) ** 2, RIM_R = 0.322, BEVEL = 0.018;
 export const PRESS = (OPEN - SHUT) * SIDES; // how far a cap travels when its bellows is shut
 function half(A, k, side = 1) { // one half of the head, its pleats k shut
   const h = mix(OPEN, SHUT, k), ridge = VALLEY + Math.sqrt(SLANT2 - h * h), runs = [], at = (i) => (i & 1 ? ridge : VALLEY);
-  for (let i = 0; i < SIDES; i++) runs.push(['drum', [at(i), h * i, i & 1], [at(i + 1), h * (i + 1), 1 - (i & 1)]]);
-  const z = SIDES * h, e = z + REACH - SIDES * OPEN; // the cap's near and far ends
+  runs.push(['drum', [VALLEY, 0, 0.35], [VALLEY, WAIST, 0.35]]); // the plain waist the handle goes into: it never folds
+  for (let i = 0; i < SIDES; i++) runs.push(['drum', [at(i), WAIST + h * i, i & 1], [at(i + 1), WAIST + h * (i + 1), 1 - (i & 1)]]);
+  const z = WAIST + SIDES * h, e = z + REACH - WAIST - SIDES * OPEN; // the cap's near and far ends
   runs.push(['cap', [VALLEY - 0.01, z, 0.5], [RIM_R, z, 0.5]], ['cap', [RIM_R, z, 0.5], [RIM_R, e - BEVEL, 0.5]], ['cap', [RIM_R, e - BEVEL, 0.5], [RIM_R - BEVEL, e, 0.5]], ['face', [RIM_R - BEVEL, e], [0, e]]);
   return turned(A, runs, SEG, side);
 }
@@ -66,9 +59,8 @@ function headGeo(A) {
 }
 // one plain rod, a little thicker at the end he holds. Its top is inside the drum
 const END = -0.175;
-// it goes into a plain pink block on the drum's underside, so it never meets the folds
-const seatGeo = (A) => A.uv(G.block(0.15, 0.115, 0.12, 0.014).translate(0, HEAD_Y - 0.2595, 0), 'drum', (x, y, z, nx, ny) => [0.12, 0.95]);
-const handleGeo = (A) => K.merge([seatGeo(A), turned(A, [['handle', [0, END, 0], [0.053, END, 0]], ['handle', [0.053, END, 0], [0.064, END + 0.011, 0.05]], ['handle', [0.064, END + 0.011, 0.05], [0.053, 0, 0.4], [0.047, HEAD_Y - VALLEY + 0.03, 1]]], 10).rotateX(-Math.PI / 2)]);
+// it goes straight into the drum's plain waist, so it never meets the folds
+const handleGeo = (A) => turned(A, [['handle', [0, END, 0], [0.053, END, 0]], ['handle', [0.053, END, 0], [0.064, END + 0.011, 0.05]], ['handle', [0.064, END + 0.011, 0.05], [0.053, 0, 0.4], [0.047, HEAD_Y - VALLEY + 0.03, 1]]], 10).rotateX(-Math.PI / 2);
 
 // the bare weapon. Squeeze its head with squash()
 export function weapon(opts = {}) {

@@ -51,20 +51,20 @@ function turned(prof, seg, name, y = 0, shade = (h) => h, turn = 0) {
   for (let i = 0; i < prof.length - 1; i++) for (let a = 0; a < seg; a++) { if (prof[i][0] > 1e-6) add([i, a], [i + 1, a], [i, a + 1]); if (prof[i + 1][0] > 1e-6) add([i, a + 1], [i + 1, a], [i + 1, a + 1]); }
   return crisp(raw(pos, uv), 32);
 }
-// the vented sleeve: stands off the barrel, three broad openings cut right through each side, the navy barrel showing in them
-const SLOT = [[0.24, 0.275], [0.31, 0.345], [0.38, 0.415]], SL = { z0: 0.21, z1: 0.445, R: 0.118, A: 124, up: 58, lo: 110, deep: 0.026 };
+// the vented sleeve: stands off the barrel, three broad openings cut right through each side, a smooth navy floor in each
+const SLOT = [[0.24, 0.275], [0.31, 0.345], [0.38, 0.415]], SL = { z0: 0.2155, z1: 0.445, R: 0.118, A: 124, up: 58, lo: 110, deep: 0.026, cut: 0.016 };
 function sleeve() {
-  const { z0, z1, R, A, up, lo, deep } = SL, pos = [], uv = [], E = 0.008, P = (a, z, r = R) => { const t = a * Math.PI / 180; return [Math.sin(t) * r, AX + Math.cos(t) * r, z]; };
-  const face = (edge, dim, v) => { for (const i of [0, 2, 1, 0, 3, 2]) { const [x, y, z] = v[i]; pos.push(x, y, z); uv.push(...px('red', dim ? 0 : (y - AX + R) / (2 * R), edge)); } }, quad = (...v) => face(false, false, v), wall = (...v) => face(false, true, v), G = [-A, -lo, -(up + lo) / 2, -up, -29, 0, 29, up, (up + lo) / 2, lo, A];
+  const { z0, z1, R, A, up, lo, deep, cut: dip } = SL, pos = [], uv = [], E = 0.008, P = (a, z, r = R) => { const t = a * Math.PI / 180; return [Math.sin(t) * r, AX + Math.cos(t) * r, z]; };
+  const face = (edge, dim, v, name = 'red') => { for (const i of [0, 2, 1, 0, 3, 2]) { const [x, y, z] = v[i]; pos.push(x, y, z); uv.push(...px(name, dim ? 0 : (y - AX + R) / (2 * R), edge)); } }, quad = (...v) => face(false, false, v), wall = (...v) => face(false, true, v), G = [-A, -lo, -(up + lo) / 2, -up, -29, 0, 29, up, (up + lo) / 2, lo, A];
   for (let i = 0; i < G.length - 1; i++) {
     const a = G[i], b = G[i + 1], m = Math.abs(a + b) / 2, cut = m > up && m < lo, runs = cut ? [z0, ...SLOT.flat(), z1] : [z0, z1];
     for (let k = 0; k < runs.length; k += 2) quad(P(a, runs[k]), P(b, runs[k]), P(b, runs[k + 1]), P(a, runs[k + 1]));
-    if (cut) for (const [u, v] of SLOT) { wall(P(a, u, R - deep), P(b, u, R - deep), P(b, u), P(a, u)); wall(P(a, v), P(b, v), P(b, v, R - deep), P(a, v, R - deep)); }
+    if (cut) for (const [u, v] of SLOT) { wall(P(a, u, R - dip), P(b, u, R - dip), P(b, u), P(a, u)); wall(P(a, v), P(b, v), P(b, v, R - dip), P(a, v, R - dip)); face(false, false, [P(a, u, R - dip), P(b, u, R - dip), P(b, v, R - dip), P(a, v, R - dip)], 'navy'); }
     quad(P(a, z0, 0.05), P(b, z0, 0.05), P(b, z0), P(a, z0));
     face(true, false, [P(a, z1), P(b, z1), P(b, z1 + E, R - E), P(a, z1 + E, R - E)]); quad(P(a, z1 + E, R - E), P(b, z1 + E, R - E), P(b, z1 + E, R - deep - 0.008), P(a, z1 + E, R - deep - 0.008));
   }
   for (const s of [-1, 1]) {
-    for (const [u, v] of SLOT) for (const [a, d] of [[up, 1], [lo, -1]]) { const p = [P(s * a, u), P(s * a, v), P(s * a, v, R - deep), P(s * a, u, R - deep)]; wall(...(s * d > 0 ? p.reverse() : p)); }
+    for (const [u, v] of SLOT) for (const [a, d] of [[up, 1], [lo, -1]]) { const p = [P(s * a, u), P(s * a, v), P(s * a, v, R - dip), P(s * a, u, R - dip)]; wall(...(s * d > 0 ? p.reverse() : p)); }
     const p = [P(s * A, z0), P(s * A, z1), P(s * A, z1, R - deep), P(s * A, z0, R - deep)]; wall(...(s > 0 ? p : p.reverse()));
   }
   return crisp(raw(pos, uv), 32);
@@ -77,8 +77,8 @@ function geos() {
     board([[-0.41, 0.038], [-0.09, 0.08], [-0.09, 0.242], [-0.41, 0.24]], 0.136, 0.013, 'navy', 0.03, 0.25, [1]), // stock
     board([[-0.1, -0.16], [0.01, -0.16], [0.072, 0.1], [-0.036, 0.1]], 0.1, 0.013, 'navy', -0.3, 0.1, [2]), // grip
     board([[-0.115, 0.1], [0.215, 0.1], [0.215, 0.285], [-0.084, 0.285], [-0.115, 0.252]], 0.162, 0.012, 'navy', 0.03, 0.29, [0]), // body, in two halves: one above,
-    board([[-0.122, 0.066], [0.115, 0.066], [0.135, -0.035], [0.205, -0.035], [0.222, 0.066], [0.222, 0.128], [-0.122, 0.128]], 0.182, 0.012, 'navy', -0.04, 0.2), // and a slightly wider one below
-    board([[0.082, -0.002], [0.1, -0.012], [0.104, 0.08], [0.076, 0.08]], 0.03, 0.006, 'red', -0.02, 0.08, [2]), // trigger
+    board([[-0.122, 0.066], [0.115, 0.066], [0.135, -0.035], [0.196, -0.035], [0.213, 0.066], [0.213, 0.128], [-0.122, 0.128]], 0.182, 0.012, 'navy', -0.04, 0.2), // and a slightly wider one below
+    board([[0.076, -0.006], [0.102, -0.018], [0.11, 0.08], [0.072, 0.08]], 0.046, 0.006, 'red', -0.02, 0.08, [2]), // trigger
     turned([[0.094, 0.21], [0.094, 0.55]], 16, 'navy', AX), sleeve(),
     turned([[0.09, 0.548], [0.14, 0.548], [0.14, 0.641], [0.131, 0.65], [0.102, 0.65]], 22, 'cream', AX), // muzzle ring
     turned([[0.102, 0.65], [0.102, 0.56], [0, 0.56]], 22, 'bore', AX, (h, i) => (i ? 0 : 1)),

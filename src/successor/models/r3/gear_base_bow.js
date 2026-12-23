@@ -74,7 +74,7 @@ function bowGeo(kit) {
 export function arrowGeo(len = ARROW_LEN, kit = kitOf()) {
   const turn = (g) => g.rotateX(Math.PI / 2), r = 0.022, H = 0.06;
   const shaft = kit.uv(turn(K.lathe([[0, -0.018], [r, -0.016, 1], [r, len - 0.19]], { seg: 6, smoothing: 1 })), 'shaft');
-  const head = turn(crisp(K.lathe([[0, len - 0.2], [r * 1.1, len - 0.2, 1], [H, len - 0.15, 1], [0, len]], { seg: 4, smoothing: 1 }), 20)); // a plain leaf: broad from the side, thin from above
+  const head = turn(crisp(K.lathe([[0, len - 0.2], [r * 1.65, len - 0.2, 1], [H, len - 0.15, 1], [0, len]], { seg: 4, smoothing: 1 }), 20)); // a plain leaf: broad from the side, thin from above
   { const p = head.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > len - 0.16) p.setX(i, p.getX(i) * 0.66); head.computeVertexNormals(); } kit.uv(head, 'steel');
   const fin = kit.uv(K.extrude([[0.035, 0.014], [0.215, 0.014], [0.13, 0.07], [0.03, 0.078]], 0.012, { bevel: 0 }), 'fin', (x, y) => [y / 0.078, 0.5]); fin.rotateY(-Math.PI / 2);
   return K.merge([shaft, head, ...[0, 1, 2].map((i) => fin.clone().rotateZ((i + 0.5) * TAU / 3))]);
@@ -121,7 +121,7 @@ function grab(pip, k, target, roll = 0) {
 // clear of his body, and from the front the lower limb is seen against the ground. Every value is [string at rest, full draw].
 // hips / yaw: turn of the hips and chest, cant: lean of the bow, lean / tip: spine, over the bow and toward the target. look: turn and tilt of the head, away from the bow.
 // palm: middle of the string hand from the nock, in the bow's space: beside and behind it, so the arrow stays in view. grip: how far out of the palm's middle the bow sits
-export const AIM = { hips: [-0.95, -0.85], yaw: [-1.4, -1.62], hand: [[-0.55, -0.565], [0.7, 0.82], [0.35, 0.41]], cant: [0.42, 0.36], lean: [0.32, 0.36], tip: [0.05, 0.08], look: [[0.03, 0.03], [-0.2, -0.25], [-0.16, -0.22]], palm: [0.06, -0.035, -0.06], grip: -0.04, rollR: 1.2, rollL: -1.1 };
+export const AIM = { hips: [-1.25, -1.4], yaw: [-1.4, -1.62], hand: [[-0.55, -0.565], [0.7, 0.82], [0.35, 0.41]], cant: [0.42, 0.36], lean: [0.12, 0.14], tip: [0, 0], look: [[0.03, 0.03], [-0.2, -0.25], [-0.16, -0.22]], palm: [0.06, -0.035, -0.06], grip: -0.04, rollR: 1.2, rollL: -1.1 };
 const FACE = 1.5; // the whole scene is turned so his chest, face and bow are seen from the front
 function buildAim(o = {}) {
   const g = new THREE.Group(), pip = makePip(), bow = weapon(o); const turn = new THREE.Group(); turn.rotation.y = FACE; g.add(turn); turn.add(pip.root, bow); const shot = arrow(o); shot.name = 'shot'; turn.add(shot); Object.assign(g.userData, { turn, pip, bow, shot }); return g;
