@@ -31,7 +31,7 @@ export function planetColliders(shape,k=[1,1,1],flags={}){
  const at=i=>Math.sin((i/n-.5)*Math.PI),spot=u=>(Math.asin(Math.max(-1,Math.min(1,u)))/Math.PI+.5)*n;
  const grid=(i,j)=>{
   const key=i*(n+1)+j;let c=cache.get(key);
-  if(c===undefined)cache.set(key,c=columnOf(shape,at(i)*w/2*.99999,round?0:at(j)*d/2*.99999)||[.5,.5]);
+  if(c===undefined)cache.set(key,c=columnOf(shape,at(i)*w/2*.99999,round?0:at(j)*d/2*.99999)||(shape.foot?[0,0]:[.5,.5]));
   return c;
  };
  const height=m=>(u,v)=>{

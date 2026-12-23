@@ -312,6 +312,11 @@ function cutBox(s, c, k) { const lo = [], hi = []; lo[s.p] = c.p0; hi[s.p] = c.p
 export const TERRAIN_BLOCK = { K, STYLES };
 // a style's grass materials, for other pieces made of the same ground: { top, wrapped(), ball(), shift }
 export const terrainGrass = (palette, style = 'grass') => styleMats(STYLES[style] ? style : 'grass', paletteShift(GRASS_DESIGN, palette?.grass));
+// Bare earth in the Stepped look, for the same: { layers(height) -> [{ from, to (m below the top), inset, color, mat }] }
+export function terrainEarth(palette) {
+  const shift = paletteShift(EARTH_DESIGN.v2, palette?.earth);
+  return { layers(height) { const out = []; let y = 0; for (let i = 0; y < height - 0.01; i++) { const [th, inset, color] = V2_LAYERS[layerAt(i)]; let to = y + th; if (height - to < 0.8) to = height; out.push({ from: y, to, inset, mat: sideMat('v2', () => sideTex('v2', sideV2), color, shift) }); y = to; } return out; } };
+}
 export const SIDE_MODES = ['v1', 'v2'];
 // One block, its collision box w x h x d standing on y = 0. joined: instead, the boxes of every block that joins this one, in its own
 // frame in metres: [{ lo, hi, faces }] (terrain/joins.js)

@@ -2,7 +2,7 @@
 // surface is that inner copy grown outward by a radius. Pull and hitbox come from the same shape, so they always agree.
 //
 // A shape: { core(v, out) -> nearest point of the inner copy to v, rad(v, c) -> distance from there to the surface in v's
-// direction, r: the usual radius, reachUp: the piece's height }. Points are metres, unturned, from the bottom centre.
+// direction, r: the usual radius, reachUp: the piece's height, foot: cut off flat at the ground }. Points are metres, unturned, from the bottom centre.
 import {Vector3 as V} from 'three';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
@@ -51,13 +51,19 @@ function donut([w,h]){
  const r=h/2,R=w/2-r;
  return {...turned('donut',[w,h,w],r,()=>[R,r]),ring:R};
 }
-// Cone: a smaller cone. round: edge radius as a part of the largest ball that fits inside.
-function cone([w,h],round){
+// Cone: a smaller cone. As a planet every edge is round (half the largest ball that fits inside). As ordinary land only the tip
+// is: the side runs straight down to a sharp rim on the ground, so there is no lip to catch on.
+function cone([w,h],planet){
+ if(!planet){
+  const r=coneTip(w,h),low=h-r,a=Math.atan2(low,w/2)+Math.asin(Math.min(.99,r/Math.hypot(w/2,low))),far=(low+2*r)/Math.sin(a);
+  const x=Math.cos(a)*far;return {foot:true,...turned('cone',[w,h,w],r,outline([[-x,-2*r],[x,-2*r],[0,low]]))};
+ }
  // Rounding trims the tip and the rim. Start from a slightly larger cone, so that the result still fills its size.
- let b=w/2,t=h,r=0;const k=1-round;
+ const round=.5,k=1-round;let b=w/2,t=h,r=0;
  for(let i=0;i<60;i++){r=b*t/(b+Math.hypot(b,t))*round;b=(w/2-r)/k;t=(h-2*r)/k}
  return turned('cone',[w,h,w],r,outline([[-b*k,r],[b*k,r],[0,r+t*k]]));
 }
+const coneTip=(w,h)=>Math.min(w*.07,h*.1);
 // Log, lying along z: a smaller log. round: edge radius as a part of the log's radius.
 function log([w,h,d],round){
  const R=w/2,r=R*round,near=outline([[-R+r,-d/2+r],[R-r,-d/2+r],[R-r,d/2-r],[-R+r,d/2-r]]);
@@ -88,7 +94,7 @@ export function planetShape(kind,size,{edge=0,planet=true}={}){
  switch(kind){
   case 'block':return Math.min(...size)>=.5?block(size,planet?edge:Math.min(.1,Math.min(...size)*.1)):null;
   case 'donut':return donut(size);
-  case 'cone':return cone(size,planet?.5:.12);
+  case 'cone':return cone(size,planet);
   case 'log':return log(size,planet?.5:.1);
   case 'acorn':return acorn(size);
  }
@@ -97,7 +103,7 @@ export function planetShape(kind,size,{edge=0,planet=true}={}){
 
 // Distance from a point to the surface, negative inside
 const near=new V();
-export function shapeGap(s,v){s.core(v,near);const l=near.distanceTo(v);return l-s.rad(v,near)}
+export function shapeGap(s,v){s.core(v,near);const l=near.distanceTo(v);const g=l-s.rad(v,near);return s.foot?Math.max(g,-v.y):g}
 // The point of the surface that a planet pulls v toward, and which way is up there
 export function shapeContact(s,v){
  const c=s.core(v,new V()),up=v.clone().sub(c);
@@ -110,7 +116,8 @@ export function columnOf(s,x,z){
  const h=s.size[1],v=new V(x,0,z);
  let mid=h/2,best=Infinity;
  for(let i=1;i<24;i++){v.y=h*i/24;const g=shapeGap(s,v);if(g<best){best=g;mid=v.y}}
- if(best>0)return null;
+ if(s.foot){v.y=1e-4;if(shapeGap(s,v)>0)return null;mid=1e-4} // thin at its rim: measure up from the ground
+ else if(best>0)return null;
  const edge=(a,b)=>{for(let i=0;i<22;i++){const m=(a+b)/2;v.y=m;if(shapeGap(s,v)<=0)a=m;else b=m}return a};
- return [edge(mid,h+1e-4)/h,Math.max(0,edge(mid,-1e-4)/h)];
+ return [edge(mid,h+1e-4)/h,s.foot?0:Math.max(0,edge(mid,-1e-4)/h)];
 }
