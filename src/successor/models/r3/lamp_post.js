@@ -39,11 +39,22 @@ function eave(y, inner, outer) {
   return geo(o.p, o.n, Array.from({ length: o.p.length / 3 }, () => [0.02, 0.02]).flat(), o.c);
 }
 
-// Painted iron: one flat colour with a low sheen, so a whole roof face never flashes pale.
+// Painted iron: one flat colour with a low sheen. The sheen is capped, because Phong shine turns white at a glancing angle and a whole roof face flashed pale from the ground.
 const IM = new Map();
-function ironMat(c) { const k = new THREE.Color(c).getHex(); if (!IM.has(k)) { const a = M(k, { kind: 'gloss', reflect: 0.03, glow: 0.2, rim: 0.12 }), b = a.clone(); b.onBeforeCompile = a.onBeforeCompile; b.customProgramCacheKey = a.customProgramCacheKey; b.specular.set(0x161a26); b.shininess = 30; IM.set(k, b); } return IM.get(k); }
+function ironMat(c) { const k = new THREE.Color(c).getHex(); if (!IM.has(k)) { const a = M(k, { kind: 'gloss', reflect: 0.03, glow: 0.2, rim: 0.12 }), b = a.clone(); b.onBeforeCompile = (s, r) => { a.onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.03));'); }; b.customProgramCacheKey = () => 'lampIron'; b.specular.set(0x161a26); b.shininess = 30; IM.set(k, b); } return IM.get(k); }
 
 // ------------------------------------------------------------------ glass and light
+// A pane turned almost edge-on takes the colour of the iron, so it never shows as a broken bright line between two bars. The eave (facing down) is left alone.
+const GM = new Map();
+function sideOn(a, paint) {
+  const c = new THREE.Color(paint).multiplyScalar(0.7), k = a.uuid + c.getHex(); if (GM.has(k)) return GM.get(k); const m = a.clone(); GM.set(k, m);
+  m.onBeforeCompile = (s, r) => {
+    a.onBeforeCompile(s, r); s.uniforms.uIron = { value: c };
+    s.vertexShader = 'varying float vFace;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvFace = abs(normal.y) > 0.9 ? 1.0 : dot(normalize(normalMatrix * normal), normalize(-mvPosition.xyz));');
+    s.fragmentShader = 'varying float vFace; uniform vec3 uIron;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(uIron, outgoingLight, smoothstep(0.08, 0.24, vFace));\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'lampGlass' + a.type; return m;
+}
 const hex = (c) => new THREE.Color(c).getHexString(), hsl = (c) => new THREE.Color(c).getHSL({}), rgb = (c) => new THREE.Color(c).toArray();
 const radial = (g, w, r, stops) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, r); for (const [t, c] of stops) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, 0, w, w); };
 // A deeper or paler shade of the light: warm colours go towards orange, cool ones towards blue, white stays white.
@@ -68,14 +79,15 @@ export default {
   id: 'lamp_post', label: 'Lamp Post', family: 'Scenery', size: [0.88, 3.62, 0.88],
   build(opts = {}) {
     const lit = opts.state !== 'off', light = new THREE.Color(opts.color ?? WARM).getHex(), paint = opts.iron ?? IRON, m = new Model(), iron = ironMat(paint);
-    m.add(cast([[0, 0], [0.36, 0], [0.275, 0.3], [0.25, 0.325], [0, 0.325]], 16), iron); // foot
-    m.add(cast([[0.14, 0.31], [0.078, SEAT + 0.03]], 12), iron); // post
-    m.add(cast([[0.09, 1.19], [0.175, 1.205], [0.19, 1.22], [0.19, 1.31], [0.175, 1.325], [0.09, 1.345]], 16), iron); // ring
+    m.add(cast([[0, 0], [0.36, 0], [0.275, 0.3], [0.25, 0.325], [0, 0.325]], 40), iron); // foot
+    m.add(cast([[0.14, 0.31], [0.078, SEAT + 0.03]], 24), iron); // post
+    m.add(cast([[0.09, 1.19], [0.175, 1.205], [0.19, 1.22], [0.19, 1.31], [0.175, 1.325], [0.09, 1.345]], 32), iron); // ring
     const L = m.node('lantern', [0, SEAT, 0]), y = (v) => v - SEAT, I = { in: L };
     m.add(cast([[0, 0], [0.1 * Q, 0], [0.245 * Q, y(2.64)], [0.245 * Q, y(2.69)], [0.23 * Q, y(2.705)], [0, y(2.705)]], 4, true), iron, I); // cup
     for (let i = 0; i < 4; i++) m.add(bar(i), iron, I);
     m.add(cast([[EAVE * Q, y(3.23)], [EAVE * Q, y(3.275)], [(EAVE - 0.02) * Q, y(3.295)], [0.04 * Q, y(3.62)], [0, y(3.62)]], 4, true), iron, I); // roof cap
-    const glass = lit ? M(0xffffff, { tex: litGlass(light), kind: 'glow' }) : M(0xffffff, { tex: coldGlass(), kind: 'gloss', reflect: 0.04, glow: 0.15 }), G = { ...I, ao: false };
+    // offset -1 sets the glass back by its slope to the eye: a pane seen exactly edge-on otherwise sparkles through the bars and roof as a dotted line
+    const glass = sideOn(lit ? M(0xffffff, { tex: litGlass(light), kind: 'glow', offset: -1 }) : M(0xffffff, { tex: coldGlass(), kind: 'gloss', reflect: 0.04, glow: 0.15, offset: -1 }), paint), G = { ...I, ao: false };
     m.add(panes(), glass, G);
     if (lit) m.add(eave(y(3.23), rgb(glow(light, -0.12, 0.03)), rgb(tint(paint, 0.02))), glass, G); else m.add(eave(y(3.23), [2, 2, 2], [2, 2, 2]), iron, G);
     const g = m.done({ ao: 0.4 }), LN = g.getObjectByName('lantern'); LN.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material === glass) o.receiveShadow = false; } });
