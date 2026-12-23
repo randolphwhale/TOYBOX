@@ -168,6 +168,7 @@ export function createEquipment(ctx) {
     const st = ctx.settings || {}; eq.slots = Math.max(1, Math.min(4, +st.loadoutSlots || 4));
     eq.families = Array.isArray(st.families) && st.families.length ? new Set(st.families) : typeof st.families === 'string' && st.families ? new Set(st.families.split(/[ ,]+/)) : null;
   } catch (e) {}
+  ctx.rewind?.add({ name: 'ammo', roots: [ammo, clips] }); // checkpoint rewind (play/rewind.js)
   return eq;
 }
 
@@ -333,7 +334,7 @@ export class Loadout {
     if (this.lasso && (this.activeRec?.tool !== 'lasso' || !this._canUseGear() || this.carry.item)) this._endLasso();
     this.airT = p.grounded ? 0 : this.airT + dt;
     if (this.cd > 0) this.cd -= dt;
-    this.comboT += dt;
+    if (!p.isSpinning) this.comboT += dt; // a spin between two swings keeps the combo's place
     if (p.grounded || p.state === 'swim') { this.fuel = Math.min(this.fuelMax, this.fuel + dt * 0.9); }
     if (p.dead) { this._interruptWindup();this._setAim(false); this.holding = false; this.blocking = false; return; }
     if (!this._canUseGear()) { this._interruptWindup();this._setAim(false); this.blocking = false; this.swing = null; return; }
@@ -449,6 +450,12 @@ export class Loadout {
     this._melee(dt, atk, rec);
   }
 
+  // spin + weapon: true until the current swing's hits are out; then a waiting spin may cut the rest of it short
+  swingLanding() { const s = this.swing; return !!s && s.t < s.st.active[1]; }
+  cancelSwing() {
+    if (!this.swing) return;
+    this.swing = null; this.buffered = false; this.comboT = 0; this.player.model?.swingAnim?.(null);
+  }
   // ---------- melee
   _melee(dt, atk, rec) {
     const p = this.player;

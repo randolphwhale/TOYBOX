@@ -226,7 +226,7 @@ export function reroundToScale(obj, scale) {
 export function autoTile(def) {
   if (!def || def.__autoTile || typeof def.buildMesh !== 'function' || def.fixedUV || !/^(xyz|radial|xz)$/.test(def.scaleMode || '')) return def;
   const orig = def.buildMesh;
-  def.buildMesh = function (part, kit) { const m = orig.call(this, part, kit); try { const sc = partScale(part); return tileToScale(reroundToScale(m, sc), sc); } catch (e) { return m; } };
+  def.buildMesh = function (part, kit, ...more) { const m = orig.call(this, part, kit, ...more); try { const sc = partScale(part); return tileToScale(reroundToScale(m, sc), sc); } catch (e) { return m; } };
   def.__autoTile = true;
   return def;
 }

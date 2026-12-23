@@ -40,8 +40,9 @@ async function trial(name, parts, scope, {hz=60,side={},base=true,preset='side',
   }finally{checks++;w.dispose()}
 }
 for(const hz of [30,60,120]){
-  await trial('ceiling clears body but clips crate '+hz,[
-    part('base_crate',[-2,0,0]),part('block',[5,2,0],[1,.28,1])
+  // no room for the crate at his chest (posts either side) nor on his hat (the ceiling), though he would fit himself
+  await trial('room for the body but not the crate '+hz,[
+    part('base_crate',[-2,0,0]),part('block',[5,2,0],[1,.28,1]),part('block',[5.85,0,0],[.16,2,.5]),part('block',[4.15,0,0],[.16,2,.5])
   ],({p,i,find,explore,move,mark,flip,tick})=>{
     const prop=find('base_crate');assert(p.loadout.carry.pickUp(prop));explore();move(5,.01,5);tick(3);
     const m=mark();assert.equal(m.userData.returnStatus,'nearby');
@@ -51,8 +52,10 @@ for(const hz of [30,60,120]){
     i.move.x=-1;
     for(let j=0;j<hz;j++){
       assert.equal(prop.carriedBy,p);assert.equal(p.loadout.carry.item,prop);
-      close(prop.object3D.position.z,p.model.root.position.z,.035);
-      close(prop.pos.z,p.pos.z,.01);
+      // it stays in his arms (0.9 m ahead at most), both as drawn and for physics
+      const held=(a,b)=>assert(Math.hypot(a.x-b.x,a.z-b.z)<1.05,'left his arms');
+      if(p.model.pip.load.t>.3)held(prop.object3D.position,p.model.root.position);
+      held(prop.pos,p.pos);
       tick();
     }
     assert(!p._laneOffset);assert(!p.dead);

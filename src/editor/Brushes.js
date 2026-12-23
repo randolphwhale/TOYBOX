@@ -336,7 +336,7 @@ export function surfaceAt(ed, { exclude = null, water = false, layer = true } = 
   if (!water) objs = objs.filter((m) => ed.def(ed.store.get(m.userData.partId)?.type)?.category !== 'water');
   objs = ed.scene3d.cullForRay(ed.raycaster.ray, objs);
   for (const h of ed.raycaster.intersectObjects(objs, true)) {
-    let o = h.object; while (o && o.userData.partId === undefined) o = o.parent; if (!o || o.visible === false) continue;
+    let o = h.object; while (o && o.userData.partId === undefined) o = o.parent; if (!o || (o.visible === false && !o.userData.inJoin)) continue;
     const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     return { point: [h.point.x, h.point.y, h.point.z], normal: [n.x, n.y, n.z], id: o.userData.partId, onLayer: false };
   }

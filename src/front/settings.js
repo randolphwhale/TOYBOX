@@ -57,6 +57,7 @@ export function settingsScreen(F, p) {
       seg('Camera follow', 'How strongly the camera swings behind you as you run', [[null, 'Auto'], ['off', 'Off'], ['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], c.align ?? null, (v) => { writeCam({ align: v }); F.rerender(); }, 'align'),
       seg('Distance', 'How far the camera stays from the hero', [[0, 'Close'], [1, 'Normal'], [2, 'Far']], typeof c.zoom === 'number' ? c.zoom : 1, (v) => { writeCam({ zoom: v }); F.rerender(); }, 'zoom'),
       onOff('Look down when falling', 'The camera tips down during long falls so you can see where you land', c.fallLook !== false, (v) => { writeCam({ fallLook: v }); F.rerender(); }, 'fallLook'),
+      seg('Gravity turns', 'How fast the view turns when gravity changes, such as when a planet pulls you in', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']], c.gravityTurn || 'normal', (v) => { writeCam({ gravityTurn: v }); F.rerender(); }, 'gravityTurn'),
       onOff('Invert up / down', 'Flip the vertical look direction (flight-stick style)', B?.opts?.invertY, (v) => { B?.setOpt('invertY', v); F.rerender(); }, 'invertY'),
       onOff('Invert left / right', 'Flip the horizontal look direction', B?.opts?.invertX, (v) => { B?.setOpt('invertX', v); F.rerender(); }, 'invertX'),
       action('Turning speed', 'Mouse sensitivity and orbit-key speed', 'Adjust', () => openControls('camera'), '', 'sens'),
@@ -89,14 +90,11 @@ export function settingsScreen(F, p) {
       seg('Screen shake', 'The camera shakes on big landings, hits and explosions', [[0, 'Off'], [0.5, 'Low'], [1, 'Full']], d.reduceMotion ? 0 : shake, (v) => { writeCam({ shake: d.reduceMotion ? 0 : v, shakeUser: v }); F.rerender(); }, 'shake'),
     ];
   } else if (tab === 'game') {
-    const g = S.game; const a = g.assist || {};
+    const g = S.game;
     body = [
       seg('Move tips', 'The “New move” card when you first use a move. Level = what each level’s maker chose.', [['level', 'Level'], ['on', 'Always'], ['first', 'First time'], ['off', 'Off']], g.moveTips, (v) => set({ game: { moveTips: v } }), 'moveTips'),
       onOff('Speedrun timer', 'A count-up clock in every level', g.speedrun, (v) => set({ game: { speedrun: v } }), 'speedrun'),
-      seg('Helping Hand', 'After this many tries at one level, the pause card offers to skip it (it counts as cleared, without its stars)', [[0, 'Off'], [3, '3 tries'], [5, '5 tries'], [8, '8 tries']], +a.skipAfter || 0, (v) => set({ game: { assist: { skipAfter: v } } }), 'skipAfter'),
-      onOff('Extra hearts', 'Start every level with more health', a.extraHearts, (v) => set({ game: { assist: { extraHearts: v } } }), 'extraHearts'),
-      onOff('Slower clock', 'Level timers run at three-quarter speed', a.slowClock, (v) => set({ game: { assist: { slowClock: v } } }), 'slowClock'),
-      h('p', { class: 'tbf-note', style: { margin: '8px 4px 0' } }, 'Assist options apply to new save files of games that allow them. They never lock anything away.'),
+      h('p', { class: 'tbf-note', style: { margin: '8px 4px 0' } }, 'Some games offer a Helping Hand (more hearts, a slower clock, skipping a level). Turn it on in that game\u2019s pause menu.'),
     ];
   } else {
     const u = lsUsage(); const frac = Math.min(1, u.used / u.quota);

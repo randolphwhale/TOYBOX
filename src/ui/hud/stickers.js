@@ -10,6 +10,7 @@
 //   showStickerToast(feat) — queued "New sticker!" slap-on card.
 import { FEATS, PAGES, FR_ICON, getFeat, store } from '../../systems/stickers.js';
 import { collection } from '../../core/Collection.js';
+import { sfx } from '../../audio/Sfx.js';
 import { panelNav, manualKeys, domLoop, hintHTML, MENU_ACTIONS, menuCodes, registerPanelOpener } from './menunav.js';
 
 const INK = '#2a2238';
@@ -209,20 +210,10 @@ const CSS = `
 const doc = () => globalThis.document;
 function ensureCss() { const d = doc(); if (!d?.head || d.getElementById('stk-style')) return; const s = d.createElement('style'); s.id = 'stk-style'; s.textContent = CSS; d.head.appendChild(s); }
 const host = () => doc().getElementById('ui') || doc().body;
-let audioCtx = null; // tiny local page-flip / pop sounds (the editor has no ctx.audio)
+
 function chirp(kind, ctx) {
   try { if (ctx?.audio?.play) { ctx.audio.play(kind === 'flip' ? 'ui' : 'unlock', { pitch: kind === 'flip' ? 0.7 : 1.2, volume: 0.5 }); return; } } catch (e) {}
-  try {
-    const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
-    audioCtx ||= new AC(); const a = audioCtx, t = a.currentTime;
-    if (kind === 'flip') {
-      const len = 0.18, buf = a.createBuffer(1, Math.floor(a.sampleRate * len), a.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) { const k = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * k) * 0.35; }
-      const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1800; s.buffer = buf; g.gain.value = 0.5; s.connect(f).connect(g).connect(a.destination); s.start(t);
-    } else {
-      for (const [i, fr] of [[0, 660], [1, 990], [2, 1320]]) { const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = fr; g.gain.setValueAtTime(0, t + i * 0.07); g.gain.linearRampToValueAtTime(0.12, t + i * 0.07 + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.25); o.connect(g).connect(a.destination); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.3); }
-    }
-  } catch (e) {}
+  sfx.play(kind === 'flip' ? 'ui' : 'unlock', { pitch: kind === 'flip' ? 0.7 : 1.2, volume: 0.5, bus: 'ui' }); // the editor has no ctx.audio; its own AudioContext here ignored mute and never closed
 }
 
 // ------------------------------------------------------------------ page content

@@ -8,6 +8,7 @@
 import { HEIGHT_STEP } from '../core/constants.js';
 import { clamp, partYaw } from '../core/math.js';
 import { defSize, partBase } from './EditorScene.js';
+import { splitYaw, totalYawDeg } from './surfaces.js';
 
 const r2 = (v) => Math.round(v * 1000) / 1000;
 export const FINE_STEP = 0.1;
@@ -35,7 +36,7 @@ export const placingMethods = {
   // the piece's placement while the keys hold it (null = the pointer does)
   keyPlacement() {
     const k = this.keyPlace; if (!k || !(this.tool === 'place' || this.tool === 'paint') || !this.placeType) return null;
-    return { pos: [...k.pos], rot: this.placeRot, yaw: this.placeYaw, fx: 1, fz: 1, onPart: null, surface: false, byKeys: true };
+    return { pos: [...k.pos], ...splitYaw(this.placeRot * 90 + this.placeYaw + (k.turn || 0)), fx: 1, fz: 1, onPart: null, surface: false, byKeys: true };
   },
   // key event -> true when it moved or placed the piece
   placeKey(e) {
@@ -55,7 +56,7 @@ export const placingMethods = {
         const t = this.cam.goalTarget; this.keyPlace = { pos: [this.snapV(r2(t.x), 'x'), this.layerY, this.snapV(r2(t.z), 'z')], mouse };
         this.refreshHover(); this.followKeys(); return;
       }
-      this.keyPlace = { pos: [...from.pos], mouse };
+      this.keyPlace = { pos: [...from.pos], mouse, turn: totalYawDeg(from) - (this.placeRot * 90 + this.placeYaw) }; // a wall may have turned it
     }
     const flat = fine ? FINE_STEP : this.snap ? this.gridSize : 0.25, up = fine ? FINE_STEP : HEIGHT_STEP;
     const [dx, dz] = ix || iz ? this.cam.relAxis(ix, iz) : [0, 0]; const p = this.keyPlace.pos;
@@ -75,6 +76,29 @@ export const placingMethods = {
     const p = this.keyPlace.pos; this.camera.updateMatrixWorld();
     const v = this.cam.target.clone().set(p[0], p[1], p[2]).project(this.camera), r = this.canvas.getBoundingClientRect();
     return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, ok: v.z > -1 && v.z < 1 };
+  },
+  // ---------------- what it is on ----------------
+  // the tag beside the pointer: "on Terrain Block · 3 m", "on the side of Terrain Block · 3.5 m · overlaps Boulder"
+  placedOn(pl) {
+    const name = (q) => this.nameOf(q) || 'part', where = pl.surface ? 'on' : pl.under ? 'under' : 'on the side of';
+    return `${where} ${name(pl.onPart)} · ${+pl.pos[1].toFixed(2)} m${pl.overlap ? ` · overlaps ${name(pl.overlap)}` : ''}`;
+  },
+  // R, Q and E while a piece faces out from a wall: turn it from there. true when it did
+  turnOnWall(deg) {
+    if (!(this.tool === 'place' || this.tool === 'paint') || this.keyPlace || !this.curPlacement?.wall?.facing) return false;
+    this.wallTurn = (this.wallTurn + deg) % 360; this.refreshHover(); this.ui.schedulePanel(true); return true;
+  },
+  // the line down from a floating piece. pos: base centre, null = none; objs: the surfaces that count
+  showLandingLine(pos, objs = null, keep = 0) {
+    let to = null;
+    if (pos && !this._placePlane) to = this.restHeight(pos[0], pos[2], 0.1, 0.1, pos[1] + 0.02, null, objs);
+    this.scene3d.showLanding(to !== null && pos[1] - to > 0.15 ? { pos, to } : null, keep);
+  },
+  // the same for one selected piece moved with the gizmo or the keys (brief = goes away by itself)
+  selectionLandingLine(brief = false) {
+    clearTimeout(this._landT); const parts = this.selectedParts(), p = parts[0]; if (parts.length !== 1) return this.showLandingLine(null);
+    this.showLandingLine(partBase(this.def(p.type), p), this.surfacePickables(new Set([p.id])), brief ? 1500 : 0);
+    if (brief) this._landT = setTimeout(() => { if (this.tool === 'select' && !this.ptr && !this.tcStart) this.showLandingLine(null); }, 1500);
   },
   // the outline of each placement (base centre, size, turn)
   ghostBoxes(cells) {

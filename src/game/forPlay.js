@@ -1,0 +1,77 @@
+// The one order every setting follows: game, then level, then area, then zone, then rule or event. The later one wins.
+// This file does the first three steps, once, on the copy of the level that is about to be played, so code that runs in play reads
+// plain ctx.level.settings / ctx.level.ext and never has to ask where a value came from. Zones and rules act later, while playing.
+//
+//   giveGame(level, game)  pours what the whole game sets into the level (GameRunner for a game, App for the editor's Play)
+//   settle(level)          area on top of level on top of game; changes `level` and returns it. Once: level.ext.settled marks a play copy
+//   belowOf(level, game)   the settings a level or area sits on: what it would use if it set nothing itself (editor labels, "back to")
+//   settingsOf(level, game) what is in force right now, without touching the level (editor panels, the sky behind the editor)
+//
+// "The level" of a level with areas is its main area (the same reading as play/player/moveset.js). An area made from now on carries
+// settings.inherit = 'level': a setting it does not have is the level's. An area may also turn off something the level has; that is
+// stored as null. Areas from older levels have no `inherit` and keep standing alone.
+import { balance } from './Balance.js';
+import { room, rooms, currentRoom } from './Areas.js';
+import { mergeSystems } from './systemsRecord.js';
+
+const clone = (v) => (v === undefined ? undefined : structuredClone(v));
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+// what one game can set for all its levels, and stays a plain level setting in each of them ('' = not set)
+export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time'];
+// These belong to the place they are set in. An area never picks up a second copy of the level's goals, and the level's Death Zone is
+// drawn around the level's own ground: in a cave below it, it would be deadly.
+export const PLACE = new Set(['objectives', 'objectiveMode', 'deathZones', 'killY']);
+const OWN = new Set(['inherit', 'systems', 'furniture', ...PLACE]); // furniture: a version stamp (systems/furniture.js), not a setting
+const INHERIT_EXT = ['view', 'rpg', 'quest', 'puzzle'];
+const unset = (v) => v === undefined || v === '';
+// the three ways a level can already say what time it is (settings.time is the new one)
+const HAS_TIME = (s) => !!(s?.time || s?.clock || s?.calendar);
+
+export function giveGame(level, game) {
+  const o = game?.options; if (!o) return level;
+  const ext = (level.ext ??= {});
+  const own = {}; for (const k of GAME_SETTINGS) if (!unset(o[k])) own[k] = clone(o[k]);
+  if (isObj(o.systems) && Object.keys(o.systems).length) own.systems = clone(o.systems);
+  if (Object.keys(own).length) ext.gameSettings = own; else delete ext.gameSettings;
+  ext.gameRules = { playerChanges: o.playerChanges === true };
+  if (o.player) ext.gamePlayer = clone(o.player);
+  if (o.obstruction) ext.gameObstruction = o.obstruction;
+  if (o.balance) ext.balance = balance(o.balance);
+  if (o.evolutions) (ext.battle ??= {}).evolutions = clone(o.evolutions);
+  if (o.learnsets) (ext.battle ??= {}).learnsets = clone(o.learnsets);
+  return level;
+}
+
+// the level's main area while another area is open and asked to follow it
+export function mainArea(level) {
+  if (level?.settings?.inherit !== 'level') return null;
+  const main = rooms(level).find((r) => r.id === 'main') || rooms(level)[0];
+  return main && main.id !== currentRoom(level) ? main.level || null : null;
+}
+function under(settings, base) {
+  const out = { ...settings };
+  for (const [k, v] of Object.entries(base || {})) if (!OWN.has(k) && unset(out[k]) && v != null && !(k === 'time' && HAS_TIME(settings))) out[k] = v;
+  return out;
+}
+// '' in an area or level means the same as nothing: "whatever is below"
+export function belowOf(level, game = level?.ext?.gameSettings) {
+  const main = mainArea(level), out = main?.ext?.settled ? { ...main.settings } : under(main?.settings || {}, game);
+  out.systems = mergeSystems(game?.systems, main);
+  return out;
+}
+export function settingsOf(level, game = level?.ext?.gameSettings) {
+  const own = level?.settings || {}, below = belowOf(level, game), out = under(own, below);
+  for (const k in out) if (out[k] === null) delete out[k];
+  const systems = mergeSystems(below.systems, level);
+  if (Object.keys(systems).length) out.systems = systems; else delete out.systems;
+  delete out.inherit; return out;
+}
+export function settle(level) {
+  if (level.ext?.settled) return level; // done: a second pass would bring back what a null just turned off
+  const main = mainArea(level); level.settings = clone(settingsOf(level));
+  const empty = (v) => v == null || (isObj(v) && !Object.keys(v).length);
+  if (main?.ext) for (const k of INHERIT_EXT) if (empty(level.ext?.[k]) && !empty(main.ext[k])) (level.ext ??= {})[k] = clone(main.ext[k]);
+  (level.ext ??= {}).settled = true; return level;
+}
+// the game's own values in the shape belowOf() takes, for the editor (which has the game, not a play copy)
+export const gameSettings = (game) => (game ? giveGame({}, game).ext.gameSettings : undefined);

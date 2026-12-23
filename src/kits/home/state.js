@@ -2,6 +2,7 @@
 // test session keeps your house across plays until the page reloads). One object, compact arrays, versioned.
 //   home = { v, day, hour, sparks, bag:{id:n}, rec:{id:{n, big}}, museum:{id:day}, plots:{name:{items:[[fid,x,y,z,yaw4,layer,variant]], wall, floor}},
 //            garden:{bed:[[cropId|'', grown, watered, giant, picks] per tile]}, friends:{name:{h, talk, gift, req}}, mail:[{from, text, item, n, day}],
+//            kept:{furnitureId:[[song, part id]]} what stored pieces carry (the maker's books, a song), given back when one is placed
 //            stats:{caught, dug, harvested, sold, donated, crafted}, highs:{arcade, hoop}, daily:{key:day}, wxNext, given:{plot:true}, seen:{id:true} }
 // Bag ids: fish_* bug_* find_* crop_* seed_* good_* junk_* plus 'f:<furnitureId>' (stored furniture) and 'w:<finishId>' (finishes).
 import { itemInfo } from './data/nature.js';
@@ -9,7 +10,7 @@ import { itemInfo } from './data/nature.js';
 const MEM = new Map(); // level name -> home (editor test play)
 export const HOME_V = 1;
 export function emptyHome() {
-  return { v: HOME_V, day: 1, hour: 8, sparks: 0, bag: {}, rec: {}, museum: {}, plots: {}, garden: {}, friends: {}, mail: [], stats: {}, highs: {}, daily: {}, wxNext: null, given: {}, seen: {}, cracks: {} };
+  return { v: HOME_V, day: 1, hour: 8, sparks: 0, bag: {}, rec: {}, museum: {}, plots: {}, garden: {}, friends: {}, mail: [], stats: {}, highs: {}, daily: {}, wxNext: null, given: {}, seen: {}, cracks: {}, kept: {} };
 }
 function fill(h) {
   const e = emptyHome(); if (!h || typeof h !== 'object') return e;

@@ -15,7 +15,8 @@ export const T0 = {
   pivotWindow: 8 * F,       // side flip still accepted 8 f after the skid ends / after a reversal on ice (window >= 14 f)
   skidEntrySpeed: 5.5, skidDot: -0.5, // >= 120 deg reversal at >= 5.5 m/s
   // ---- jumps (reach contract: frozen, see feel.md 3.1 and the M1 rows) ----
-  maxSlopeDeg: 50, jumpCut: 7, buffer: 0.15, coyote: 0.12,
+  maxSlopeDeg: 50, wallDeg: 80, leanDeg: 60, // up to 50° from Pip's own up: footing. 50-80°: he slides down it, and no air move is given back. Steeper: a wall. An upright block's side that leans only because gravity does is a wall from 60°
+  jumpCut: 7, buffer: 0.15, coyote: 0.12,
   apexVy: 2.5, apexGravity: 0.7, tapMin: F,
   // P2 jump chain (double / triple): jump again within tripleWindow of landing (was chainWindow 0.2 s = 12 f; the 0.15 s input
   // buffer before landing still counts), moving faster than tripleMinSpeed (was 3 m/s; 4.5 = 53 % of run speed), not turned back
@@ -29,7 +30,17 @@ export const T0 = {
   backflipMaxSpeed: 1.5,    // crouch + jump at or below this speed (or with no move keys) = backflip
   sideflipVy: 17, sideflipSpeed: 5.0, sideflipControl: 0.8, sideflipLock: 6 * F,
   twirlVy: 15.5, twirlGravity: 0.6, twirlFallCap: 12, twirlSpeedCap: 6.5, twirlControl: 1.2,
-  // ---- spin (unarmed attack) ----
+  // ---- run (the walk is runSpeed: its name is older than the run) ----
+  sprintMul: 1.4,           // run speed = walk speed x this; every speed boost, load and maker preset scales both gaits together
+  sprintMax: 16,            // ... but boosts never push a run past this (or past the walk, if that is already faster)
+  sprintSpeed: TUNING.runSpeed * 1.4, // set at the end of _computeTuning
+  sprintAccel: 16, sprintDecel: 16,   // above walk speed: 3.4 m/s gained in 0.21 s, given back in the same time when run is let go
+  sprintTurn: 7, sprintTurnLoss: 1.2, // a run turns in an arc (1.7 m radius) and loses 1.2 m/s per radian
+  sprintSkid: 62, sprintSkidExit: 4,  // turning right round from a run: a longer slide, then a stronger push off
+  sprintPuffCd: 0.35, sprintMinStick: 0.5,
+  // ---- punches (attack with empty hands; the three steps are PUNCHES below) ----
+  punchChain: 0.35, punchBuffer: 0.22, punchMove: 0.55, punchRunMove: 0.85, punchTurn: 0.25, punchHitstop: 0.04,
+  // ---- spin ----
   spinTime: 20 * F, spinActive0: 2 * F, spinActive1: 12 * F, spinCooldown: 6 * F, spinRadius: 1.3, spinRunMul: 0.85,
   airSpinTime: 10 * F, airSpinVy: 2.5, airSpinGravity: 0.5,
   airSpinFloat: 16 * F,     // half gravity lasts 16 f (hitbox 10 f): M10 measured +1.27 m reach with 10 f, +1.70 m with 16 f (target 1.7)
@@ -71,11 +82,19 @@ export const T0 = {
   pipeMinSpeed: 5.5, slopeLaunchMin: 3,
 };
 
+// Left, right, left upper hook. Seconds from the press; reach in metres from the hero's middle (x scale); next: earliest start of the
+// following punch; step: forward speed the punch leans into on the ground. The first two are quick and light, the hook sends foes off.
+export const PUNCHES = [
+  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.35 },
+  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.5 },
+  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.0, arcDeg: 130, height: 1.9, damage: 2, knock: 5, launch: 7.5, step: 5, pitch: 1.0, heavy: true },
+];
+
 // Maker feel presets (level.ext.player.feel). Applied after powerups, before tuningMods. All gravity-dependent values scale together.
 export const FEEL_PRESETS = {
   standard: null,
   floaty: (t) => { scaleGravity(t, 0.75); t.airAccel *= 1.2; },
-  weighty: (t) => { scaleGravity(t, 1.15); t.runSpeed = 7.5; },
+  weighty: (t) => { scaleGravity(t, 1.15); t.runSpeed *= 7.5 / T0.runSpeed; },
   tiny: (t) => { t.scale = 0.6; },
 };
 export function scaleGravity(t, k) { t.gravityUp *= k; t.gravityDown *= k; t.longJumpGravity *= k; t.swimGravity *= k; }
@@ -84,10 +103,10 @@ export function applyCustomFeel(t, c) {
   if (!c || typeof c !== 'object') return;
   const n = (v, a, b) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : null);
   const g = n(c.gravity, 0.4, 1.6); if (g) scaleGravity(t, g);
-  const run = n(c.run, 5, 12); if (run) t.runSpeed = run;
+  const run = n(c.run, 5, 12); if (run) t.runSpeed *= run / T0.runSpeed; // the numbers are for Pip on his own: speed and jump gear still count on top
   const air = n(c.air, 0.3, 1.5); if (air) t.airAccel *= air;
   const h = n(c.jump, 1.5, 4);
-  if (h) { const base = derive(t).jump.apex, k = Math.sqrt(h / Math.max(0.1, base)); for (const key of ['jumpVel', 'jump2Vel', 'jump3Vel', 'jumpCut', 'backflipVy', 'sideflipVy', 'poundJumpVel', 'wallJumpVy', 'twirlVy']) t[key] *= k; }
+  if (h) { const base = derive({ ...t, jumpVel: T0.jumpVel }).jump.apex, k = Math.sqrt(h / Math.max(0.1, base)); for (const key of ['jumpVel', 'jump2Vel', 'jump3Vel', 'jumpCut', 'backflipVy', 'sideflipVy', 'poundJumpVel', 'wallJumpVy', 'twirlVy']) t[key] *= k; }
 }
 
 // Ballistic apex / air time / reach per move (flat ground, run speed, no apex hang and no air drag: a maker's ruler, within
@@ -100,7 +119,7 @@ export function derive(t = T0) {
   };
   return {
     tap: arc(t.jumpCut, t.runSpeed),
-    jump: arc(t.jumpVel), double: arc(t.jump2Vel), triple: arc(t.jump3Vel),
+    jump: arc(t.jumpVel), runJump: arc(t.jumpVel, t.sprintSpeed), double: arc(t.jump2Vel), triple: arc(t.jump3Vel),
     longJump: arc(t.longJumpVy, t.longJumpFwd, t.longJumpGravity, t.longJumpGravity),
     backflip: arc(t.backflipVy, t.backflipBack), sideflip: arc(t.sideflipVy, t.sideflipSpeed),
     twirl: arc(t.twirlVy, t.twirlSpeedCap, up, dn * t.twirlGravity),

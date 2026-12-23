@@ -3,9 +3,11 @@
 // pops confetti and (optionally) pulses a signal channel (props.channel). Works with or without systems/sports.js.
 import * as THREE from 'three';
 import { Mech, num, bool, str, toLocal, sfx, burst, toast, chanColor } from '../../parts/mech_util.js';
-import { box, cyl, ramp, surface, sensor, sensorCyl, waterVolume } from '../../collision/shapes.js';
+import { rollOffRim, shotAssist } from '../../systems/sports.js';
+import { box, cyl, rim, ramp, surface, sensor, sensorCyl, waterVolume } from '../../collision/shapes.js';
 import { C, F, netGrid, pole, chalkLine, trophyCup } from './models.js';
 import { hypeTick, hypeScore, isGolden } from './hype.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 const _l = new THREE.Vector3(), _w = new THREE.Vector3();
 const safe = (f) => { try { return f(); } catch (e) { return undefined; } };
@@ -123,28 +125,14 @@ export const hockeyNet = goalDef({
 });
 
 // ------------------------------------------------------------------ basketball hoop (rim at 3.05 m, opens toward +Z)
+const RIM = { r: 0.65, y: 3.09, z: 0.75, board: 3.95 };
 class Hoop extends Goal {
-  // shot assist: a ball the player throws roughly toward the hoop (within 10 m) gets a lob that drops through the rim.
-  // Plain carry throws are flat line drives that can never reach a 3 m rim, so without this basketball could not score.
-  step(dt, ctx) {
-    super.step(dt, ctx);
-    if ((this.assistT = (this.assistT ?? 0) - dt) > 0) return; this.assistT = 0.03;
-    const rim = this.world(0, 3.05 * this.scale.y + 0.12, 0.33);
-    const list = ctx.world?.entitiesInRadius?.(rim, 11, (e) => e.isProp && !e.carriedBy && e.thrownT > 1.2 && !((e._hoopShotAt ?? -9) > (ctx.time ?? 0) - 1.5) && (e.lastTouch === 'player' || e.lastTouch === ctx.player)) || [];
-    for (const e of list) {
-      const b = e.body; const dx = rim.x - e.pos.x, dz = rim.z - e.pos.z, d = Math.hypot(dx, dz), h = Math.hypot(b.vel.x, b.vel.z);
-      e._hoopShotAt = ctx.time ?? 0; // once per throw
-      if (d < 0.6 || d > 10 || h < 2 || (b.vel.x * dx + b.vel.z * dz) / (h * d) < 0.72 || (e.rec?.radius ?? 0.3) > 0.6) continue;
-      const g = (e.gravity ?? 30) * (e.gravityScale ?? 1), T = 0.5 + d * 0.085, dy = rim.y - (e.pos.y + (e.rec?.radius ?? 0.3));
-      b.vel.set(dx / T, (dy + 0.5 * g * T * T) / T, dz / T); b.grounded = false;
-      safe(() => ctx.particles.burst('sparkle', e.pos.clone(), { count: 6, color: C.orange }));
-    }
-  }
+  step(dt, ctx) { super.step(dt, ctx); rollOffRim(this, RIM, ctx); shotAssist(this, RIM, ctx); }
   animate(dt) { const n = this.refs.net; if (n) { const k = this.celebT > 0 ? Math.sin(this.celebT * 30) * 0.15 * this.celebT : 0; n.scale.set(1 - k, 1 + k, 1 - k); } }
 }
 export const hoop = goalDef({
   id: 'champ_basketball_hoop', category: 'sports', label: 'Basketball Hoop', description: 'Throw a ball down through the rim for 2 points (swish!). Rim faces +Z.',
-  size: [1.8, 3.9, 2.2], defaultTag: 'hoop', tags: ['basketball', 'dunk'], props: { points: 2, resetBall: false },
+  size: [1.8, 3.95, 2.4], defaultTag: 'hoop', tags: ['basketball', 'dunk'], props: { points: 2, resetBall: false },
   buildMesh: (part, kit) => {
     const g = kit.group(); const f = F(kit);
     g.add(f.panel(0.9, 0.3, 0.9, 'dark', 0.1));
@@ -152,12 +140,12 @@ export const hoop = goalDef({
     const arm = kit.box(0.14, 0.14, 0.6, C.silver); arm.position.set(0, 3.2, -0.35); g.add(arm);
     const bb = kit.roundedBox(1.8, 1.1, 0.08, 0.04, C.chalk); bb.position.set(0, 2.85, 0); g.add(bb);
     const sq = kit.box(0.6, 0.45, 0.02, C.track); sq.position.set(0, 3.0, 0.05); g.add(sq); const sq2 = kit.box(0.5, 0.35, 0.03, C.chalk); sq2.position.set(0, 3.05, 0.05); g.add(sq2);
-    const rim = kit.torus(0.25, 0.03, C.orange); rim.geometry.translate(0, -0.28, 0); rim.rotation.x = Math.PI / 2; rim.position.set(0, 3.05, 0.33); g.add(rim);
-    const net = kit.cyl(0.25, 0.16, 0.42, C.net, 12, { transparent: true, opacity: 0.55 }); net.geometry.translate(0, -0.42, 0); net.position.set(0, 3.05, 0.33); net.castShadow = false; g.add(net);
+    const hoopRim = kit.torus(0.65, 0.04, C.orange); hoopRim.geometry.translate(0, -0.69, 0); hoopRim.rotation.x = Math.PI / 2; hoopRim.position.set(0, 3.05, 0.75); g.add(hoopRim);
+    const net = kit.cyl(0.62, 0.45, 0.5, C.net, 12, { transparent: true, opacity: 0.55 }); net.geometry.translate(0, -0.5, 0); net.position.set(0, 3.05, 0.75); net.castShadow = false; g.add(net);
     g.userData.refs = { net }; return g;
   },
-  colliders: () => [box(0.9, 0.3, 0.9), cyl(0.12, 3.5, [0, 0, -0.6]), box(1.8, 1.1, 0.12, [0, 2.3, 0])],
-  create: (part, ctx) => new Hoop(part, ctx, { tag: 'hoop', label: 'SWISH!', pts: 2, resetBall: false, zone: { x: 0, z: 0.33, hx: 0.24, hz: 0.24, y0: 2.6, hy: 0.32 }, accept: (e) => e.body.vel.y < 0.5 }),
+  colliders: () => [box(0.9, 0.3, 0.9), cyl(0.12, 3.5, [0, 0, -0.6]), box(1.8, 1.1, 0.12, [0, 2.85, 0]), ...rim(0.65, 0.08, 0.08, [0, 3.01, 0.75])],
+  create: (part, ctx) => new Hoop(part, ctx, { tag: 'hoop', label: 'SWISH!', pts: 2, resetBall: false, zone: { x: 0, z: 0.75, hx: 0.5, hz: 0.5, y0: 2.6, hy: 0.32 }, accept: (e) => e.body.vel.y < 0.5 }),
 });
 
 // ------------------------------------------------------------------ end zone (walkable painted slab; carry or land a ball inside)
@@ -188,7 +176,7 @@ export const endZone = goalDef({
 });
 
 // ------------------------------------------------------------------ bases + home plate (touch bases 1-2-3 in order, then home)
-const runState = new WeakMap(); // ctx -> {next}
+const runState = rewindTable(new WeakMap()); // ctx -> {next}
 const runOf = (ctx) => { let r = runState.get(ctx); if (!r) { r = { next: 1 }; runState.set(ctx, r); } return r; };
 class Base extends Mech {
   constructor(part, ctx) { super(part, ctx); this.order = Math.max(1, Math.min(3, num(part, 'order', 1) | 0)); this.lit = 0; }

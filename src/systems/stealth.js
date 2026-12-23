@@ -14,6 +14,7 @@
 // Events: ctx.events 'stealth' {entity, state, prev}. Helpers for parts: alertsNear(pos, r), alertAll(pos, r, point).
 // Sneak attacks: player hits on viewers that are not alert do x2.5 damage ("SNEAK!") via the ctx.hitHooks entry 'stealth'.
 // Also exports makeIcons(): pooled head-icons ('?', '!', hearts 'h0'..'h3', 'heart', 'zz', '$', 't:any text').
+import { isOff, isOn } from '../game/systemsRecord.js';
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
 import { MASK } from '../core/constants.js';
@@ -134,6 +135,7 @@ const _v = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3
 const ZERO = new THREE.Vector3();
 
 export function createStealth(ctx) {
+  const stopped = isOff(ctx.settings, 'stealth'); // Systems & displays: hideouts, bells and guards stay, but nobody has to be sneaked past
   const viewers = [], shadows = new Set();
   // Actor callbacks can run in a temporary gravity frame. Suspicion and
   // last-seen positions outlive that frame and must stay in world space.
@@ -145,9 +147,9 @@ export function createStealth(ctx) {
   const icons = makeIcons();
   let checkRR = 0, wasGrounded = true, lastVy = 0, runT = 0, propT = 0, hiddenPrev = false, bushT = -1, bushE = null;
   const S = {
-    enabled: !!ctx.settings?.stealth,
+    enabled: !stopped && (!!ctx.settings?.stealth || isOn(ctx.settings, 'stealth')),
     viewers, icons,
-    enable() { if (!S.enabled) { S.enabled = true; S._rescan = true; } },
+    enable() { if (!S.enabled && !stopped) { S.enabled = true; S._rescan = true; } },
     // ---------------------------------------------------------------- registration
     consider(e) {
       if (!e || e._w3st || e.isPal || e.isProjectile || e.isProp) return;
@@ -398,5 +400,6 @@ export function createStealth(ctx) {
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(hook);
   let off = null;
   try { off = ctx.events?.on?.('entitySpawned', (e) => { if (e !== ctx.player && !e.isProjectile && e.alive !== false) S.consider(e); }); } catch (e) {}
+  ctx.rewind?.add({ name: 'stealth', roots: [viewers, shadows], get: () => [checkRR, wasGrounded, lastVy, runT, propT, hiddenPrev, bushT, bushE], set: (v) => { [checkRR, wasGrounded, lastVy, runT, propT, hiddenPrev, bushT, bushE] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }

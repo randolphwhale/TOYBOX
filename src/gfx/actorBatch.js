@@ -454,6 +454,8 @@ export function createActorBatcher(world, scene, opts = {}) {
     },
     // debug: one row per watched entity
     inspect: () => [...recs.values()].map((r) => ({ type: r.e === world.player ? 'player' : r.e.part?.type, state: r.state, plans: r.plans, merged: r.merged.length, hidden: r.hidden.length, bones: r.rig ? r.rig.anchors.length : 0, moving: r.moving.size })),
+    // checkpoint rewind: every entity shows its own meshes again and is planned afresh
+    release() { for (const rec of recs.values()) restore(rec); recs.clear(); roots.clear(); frameN = 0; },
     dispose() {
       disposeAll();
       if (scene.onBeforeRender === hook) scene.onBeforeRender = prev; // (if someone chained after us, frame() is a no-op now)

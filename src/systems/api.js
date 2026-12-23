@@ -100,7 +100,7 @@ export function defineProp(spec) {
   const radius = n(spec.radius, 0.4, 0.08, 3);
   const rec = store(R.prop, 'Prop', {
     ...spec, label: labelOf(spec), shape, radius, height: n(spec.height, shape === 'ball' ? radius * 2 : radius * 2), mass: n(spec.mass, 1, 0.2, 8), bounce: n(spec.bounce, 0.4, 0, 0.9),
-    roll: spec.roll ?? shape === 'ball', carry: pick(spec.carry, ['overhead', 'hand', 'none'], 'overhead'), kickable: spec.kickable ?? true,
+    roll: spec.roll ?? shape === 'ball', carry: spec.carry === 'overhead' ? 'front' : pick(spec.carry, ['front', 'hand', 'none'], 'front'), kickable: spec.kickable ?? true,
     throwSpeed: n(spec.throwSpeed, 14, 0, 60), hit: { kind: spec.hit?.kind || 'ball', damage: n(spec.hit?.damage, 1, 0) }, gravityScale: n(spec.gravityScale, 1, 0, 3),
   });
   const s = rec.radius * 2;

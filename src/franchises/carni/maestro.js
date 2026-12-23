@@ -1,3 +1,4 @@
+import { strikeBtn } from '../../input/strike.js';
 import {groundMark,arenaPath,pathHit,stroke} from '../../play/arena.js';
 import {beginWave,wavePose} from '../../play/orbits.js';
 // carni minibosses (Wave 4). Both are rhythm / memory fights, not damage races, so they test the two skills this world teaches:
@@ -124,7 +125,7 @@ class Maestro extends Foe {
     }
     if (p) for (let i = 0; i < 4; i++) {
       const g = this.gongs[i]; if (!g) continue; const gd = p.pos.distanceTo(g.pos);
-      const press = ctx.input?.attack?.pressed || ctx.input?.action?.pressed;
+      const press = strikeBtn(ctx.input)?.pressed || ctx.input?.action?.pressed;
       if (gd < 2.0 && press && (this._pressCd || 0) <= ctx.time) { this._pressCd = ctx.time + 0.25; this.strike(i, i === lit && win && !this._struck); }
     }
     this.pose();

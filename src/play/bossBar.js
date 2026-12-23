@@ -109,5 +109,6 @@ export function createBossBar(ctx) {
     dispose() { try { offLegacy?.(); } catch (e) {} if (st.visible) { st.visible = false; emit(); } },
   };
   api._system = sys;
+  ctx.rewind?.add({ name: 'bossBar', roots: [st, lastHp, hitAt], get: () => [manual, track, scanT, hideT, legacyT, now], set: (v) => { [manual, track, scanT, hideT, legacyT, now] = v; } }); // checkpoint rewind (play/rewind.js)
   return api;
 }
