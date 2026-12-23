@@ -395,9 +395,9 @@ export class Hud {
   // level timer. settings.timeLimit > 0: countdown (bar drains, last 10 s red with a tick a second). settings.timer: 'auto'
   // (default: a count-up only where time matters, race / survive goals, and no race panel shows its own clock), 'up' (always
   // count up), 'off' (never; the win card still shows the time).
-  // Level Settings > Systems & displays > Level clock: Show = a stopwatch, Hide = no clock, except the last 10 seconds of a time limit
+  // Level Settings > Systems & displays > Level clock: From the start = a stopwatch too. Hidden or resting clocks are the gate's work
   _timer(g, st) {
-    const row = this.ctx.displays?.mode('clock') || 'auto', hs = { timer: row === 'show' ? 'up' : row === 'hide' ? 'off' : 'auto' };
+    const D = this.ctx.displays, hs = { timer: D?.state('clock') === 'off' ? 'off' : D?.early('clock') ? 'up' : 'auto' };
     const limit = +st.timeLimit || 0, mode = (globalThis.document?.documentElement?.dataset?.tbSpeedrun != null && hs.timer !== 'off' ? 'up' : null) || hs.timer; // W5a-FRONT: Settings > Game > Speedrun timer
     let show = false, txt = '', low = false, frac = -1;
     if (limit > 0 && (mode !== 'off' || limit - (g.time || 0) <= 10)) {

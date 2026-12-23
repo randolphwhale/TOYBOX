@@ -68,7 +68,7 @@ class WindKey extends Collectible {
 export const ITEM_DEFS = [wateringCan, magicBean, miniStalk, honeyJar, goldenSeed, lanternJar, acorn,
   P('meadow_four_leaf_clover', 'Four-Leaf Clover', 'A lucky four-leaf clover: one more heart container for the rest of the level (up to 6), and it fills it.', [0.9, 1, 0.9],
     (kit, s) => { for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; s.add(at(kit.blob(0.17, 0x3cc04a, undefined, 1, 0.25, 1.2), Math.sin(a) * 0.15, -0.1, Math.cos(a) * 0.15, 0, a)); } s.add(at(kit.cyl(0.02, 0.02, 0.3, MW.stem, 4), 0, -0.4, 0)); },
-    (ctx, me, p) => { const g = ctx.game; if (g) { g.maxHearts = Math.min(6, (g.maxHearts ?? 3) + 1); g.heal?.(1); } sound(ctx, 'oneup', { pos: p }); burst(ctx, 'sparkle', p, { count: 14, color: 0x3cc04a }); }, { tags: ['clover', 'heart', 'luck', 'upgrade'], tier: 1 }),
+    (ctx, me, p) => { const g = ctx.game; if (g) { g.addHeart(); g.heal(1); } sound(ctx, 'oneup', { pos: p }); burst(ctx, 'sparkle', p, { count: 14, color: 0x3cc04a }); }, { tags: ['clover', 'heart', 'luck', 'upgrade'], tier: 1 }),
   P('meadow_milk_bottle', 'Milk Bottle', 'A cold bottle of farm milk: heals two hearts.', [0.8, 1, 0.8],
     (kit, s) => { s.add(at(kit.cyl(0.14, 0.16, 0.4, 0xffffff, 10), 0, -0.3, 0)); s.add(at(kit.cyl(0.08, 0.12, 0.12, 0xffffff, 10), 0, 0.1, 0)); s.add(at(kit.cyl(0.09, 0.09, 0.05, MW.blue, 10), 0, 0.22, 0)); },
     (ctx, me, p) => { ctx.game?.heal?.(2); sound(ctx, 'oneup', { pos: p, pitch: 1.2 }); burst(ctx, 'sparkle', p, { count: 10, color: 0xffffff }); }, { tags: ['milk', 'heal', 'health', 'food'] }),
@@ -83,7 +83,7 @@ export const ITEM_DEFS = [wateringCan, magicBean, miniStalk, honeyJar, goldenSee
     (ctx, me, p) => { report(ctx, 'medal'); sound(ctx, 'star', { pos: p }); burst(ctx, 'star', p, { count: 10 }); }, { tags: ['medal', 'challenge', 'collect', 'reward'], tier: 1 }),
   P('meadow_petal', 'Petal', 'A drifting flower petal. Collect Goal tag "petal"; every 100 in a level give you a heart (or one more heart container when full).', [0.6, 0.6, 0.6],
     (kit, s) => { s.add(at(kit.blob(0.16, MW.pink, undefined, 1, 0.2, 1.6), 0, -0.05, 0, 0.6)); },
-    (ctx, me, p) => { const n = (petals.get(ctx) || 0) + 1; petals.set(ctx, n); report(ctx, 'petal'); sound(ctx, 'coin', { pos: p, pitch: 1.5, volume: 0.5 }); if (n % 100 === 0) { const g = ctx.game; if (g) { if ((g.hearts ?? 0) >= (g.maxHearts ?? 3)) g.maxHearts = Math.min(6, (g.maxHearts ?? 3) + 1); g.heal?.(1); } sound(ctx, 'oneup', { pos: p }); } }, { tags: ['petal', 'collect', 'counter', 'flower'], y: 0.3 }),
+    (ctx, me, p) => { const n = (petals.get(ctx) || 0) + 1; petals.set(ctx, n); report(ctx, 'petal'); sound(ctx, 'coin', { pos: p, pitch: 1.5, volume: 0.5 }); if (n % 100 === 0) { const g = ctx.game; if (g) { if (g.hearts >= g.maxHearts) g.addHeart(); g.heal?.(1); } sound(ctx, 'oneup', { pos: p }); } }, { tags: ['petal', 'collect', 'counter', 'flower'], y: 0.3 }),
 ].filter(Boolean);
 
 // ================================================================== power suits

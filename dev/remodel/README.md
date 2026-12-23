@@ -3,10 +3,8 @@
 One ES module per piece in `src/successor/models/pieces/<piece id>.js`. It imports `../kit.js` (and `../pip.js` if Pip is in the
 picture) and nothing from the game, so it can be reviewed on the gallery page and later used by the game unchanged.
 
-**Read [DETAIL.md](DETAIL.md) first.** It sets how plain a piece must be, and wins over anything here.
-
 ## The look
-A Nintendo 3DS game made with care: Super Mario 3D Land, Animal Crossing: New Leaf, Super Mario Galaxy and Mario Kart DS, with very little Wind Waker. Take the craft from
+A Nintendo 3DS game made with care: Super Mario 3D Land, Animal Crossing: New Leaf, with some Wind Waker. Take the craft from
 them, never their characters: every design is original to Toybox.
 
 - **Pip and the terrain block are the yardstick.** Big readable shapes, saturated clean colours, soft two-tone light, painted faces.
@@ -20,7 +18,8 @@ them, never their characters: every design is original to Toybox.
 - **Edges and joins are finished.** Limbs meet bodies with a join, cuffs, seams or a melt. Nothing floats, nothing pokes through,
   no gaps, undersides and backs are modelled. Every hard edge has a bevel that catches light.
 - **Colour.** Three or four main colours, one accent. Painted shading with `shadeBelow` / `gradY` / `tint` so forms read without light.
-- **Triangles and parts.** Limits are in DETAIL.md. Under about 12 draw calls after `bake()`; textures 64 to 128 px.
+- **Triangles.** Small creature 1,500 to 4,000; person 3,000 to 6,000; vehicle or boss 4,000 to 9,000. Spend them on the silhouette
+  and face. Under about 12 draw calls after `bake()`; textures 64 to 256 px.
 
 ## The module
 ```js

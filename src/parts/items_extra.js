@@ -148,7 +148,7 @@ class BalloonEntity extends Collectible {
   update(dt, ctx) { super.update(dt, ctx); if (!this.collected) this.spinNode.rotation.z = Math.sin(this.t * 1.3) * 0.12; }
   onCollect(ctx) {
     const g = ctx.game; const p = toWorld(this, 0, 0.9, 0);
-    try { if (g) { if (g.hearts >= g.maxHearts && g.maxHearts < 6) g.maxHearts++; g.heal?.(1); } } catch (e) {}
+    try { if (g) { if (g.hearts >= g.maxHearts) g.addHeart(); g.heal?.(1); } } catch (e) {}
     sound(ctx, 'oneup', { pos: p }); sound(ctx, 'kick', { pitch: 1.8, volume: 0.6, pos: p }); burst(ctx, 'confetti', p, { count: 24 }); burst(ctx, 'poof', p, { count: 6, color: 0x52d06a });
     toast(ctx, '1-Up! +1 heart');
   }

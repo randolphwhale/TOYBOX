@@ -27,7 +27,7 @@ export { COLLECTIONS };
 import { architectureDefs } from './home_architecture.js';
 import * as THREE from 'three';
 import { defineWeapon } from '../systems/api.js';
-import { box, sensorCyl, cyl } from '../collision/shapes.js';
+import { box, sensorCyl, cyl, surface } from '../collision/shapes.js';
 import { registerTrigger } from '../logic/vocab.js';
 for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested:'harvest a crop', placedFurniture:'place furniture', donated:'donate to the museum', slept:'sleep until morning' })) {
   registerTrigger(key, {fam:'Home', label, slots:[]}, {repeat:true});
@@ -35,6 +35,7 @@ for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested
 import { Entity } from '../play/Entity.js';
 import { getKit, ensureKits, isKitLoaded } from '../kits/load.js';
 import { FURNITURE_EXTRA, onKitData, setFurnitureHooks } from '../systems/kitdata.js';
+import { LECTERN_PALETTE } from '../systems/lectern.js';
 import { furnitureTraits, HOME_USE_PROP, isHomeFurniture } from '../systems/furniture.js';
 import { plainFurniture } from '../systems/plainFurniture.js';
 import { forgetThumbnails } from '../gfx/thumbnails.js';
@@ -219,9 +220,11 @@ const P = (part) => part?.props || {};
 const pn = (part, k, d, lo, hi) => { const v = Number(P(part)[k]); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 
 // ------------------------------------------------------------------ the entity: a thin shell, the kit controller does the work
+// a readable book's loose page moves, so it stays out of the merged scenery
+const keepPage = (e) => { const page = e.object3D?.getObjectByName?.('page'); if (page) e.unbatchedNodes = new Set([page]); };
 class HomeThing extends Entity {
   constructor(part, ctx, kind) {
-    super(part, ctx); this.isHome = true; this.homeKind = kind; this.c = null;
+    super(part, ctx); this.isHome = true; this.homeKind = kind; this.c = null; keepPage(this);
     try { this.c = ctx?.kits?.home?.attach?.(kind, this) || null; } catch (e) { console.error('[home attach ' + kind + ']', e); }
   }
   get interact() { return this.c?.interact || null; }
@@ -230,7 +233,7 @@ class HomeThing extends Entity {
 const make = (kind) => (part, ctx) => new HomeThing(part, ctx, kind);
 // Furniture belongs to the home system only when it says so (src/systems/furniture.js); any other piece is plain furniture.
 class PlainFurniture extends Entity {
-  constructor(part, ctx) { super(part, ctx); this.plain = plainFurniture(this, ctx, furn(part.type)); }
+  constructor(part, ctx) { super(part, ctx); this.plain = plainFurniture(this, ctx, furn(part.type)); keepPage(this); }
   fixtures() { this.plain?.fixtures(); }
   dispose() { this.plain?.dispose(); this.plain = null; }
 }
@@ -443,20 +446,21 @@ function furnCols(f,part) {
     return [cyl(.092,.2),cyl(.016,h-.19,[0,.19,0]),shade];
   }
   if(f.builder==='desk')return [box(w,h,d)];
-  if(f.builder==='lectern')return [box(w*.82,.13,d*.86),box(.26,h*.68,.26,[0,.13,-.02]),box(w,.3,d*.92,[0,h-.32,0])];
+  if(f.builder==='lectern')return [cyl(.25,.14),cyl(.12,.8,[0,.14,0]),surface(.68,.42,.5,(u,v)=>1-.36*(v+1),[0,.76,-.01],{},(u,v)=>.72-.36*(v+1))]; // foot, stand, and the sloping desk with its book
   if (f.top > 0) return [box(w * 0.96, f.top, d * 0.96)];
   if (f.verb === 'sit' || f.verb === 'sleep' || f.verb === 'nap' || f.verb === 'weather') return [box(w * 0.9, Math.min(h, Math.max(0.35, h * 0.45)), d * 0.9)];
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
 const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f); return {
   ...own.traits,
+  ...(f.id === 'base_lectern' ? { palette: LECTERN_PALETTE } : {}),
   id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id, ...(f.layer === 'wall' ? { goesOn: ['wall'] } : {}),
   tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {
     ...own.props,
     solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
-    variant: S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'),
+    variant: { ...S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'), ...(f.id === 'base_lectern' ? { legacy: true } : {}) }, // its palette takes over
     ...(f.verb === 'music' ? { song:T('Song', '', 'Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.') } : {}),
     ...(f.verb === 'light' ? { lit: BO('Lit', true, 'Initial state for manual lamps'),
       lightMode:S('Switch',['manual','after sunset','daytime','nearby','channel'],'manual','Automatic lamps follow the level clock, player or signal.'),

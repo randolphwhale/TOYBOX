@@ -1,5 +1,5 @@
 // Pip on every sloped or round basic piece: dropped on it and run at it, at its own size and three times as
-// tall. He lands, slides or falls past; he never hangs in the air against it. On a slope between 50 and 80 degrees he slides.
+// tall. He lands, slides or falls past; he never hangs in the air against it (holding a climbable trunk is not hanging). On a slope between 50 and 80 degrees he slides.
 //   node dev/qa/successor/slopes.test.mjs [id ...]
 import assert from 'node:assert/strict';
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
@@ -19,7 +19,7 @@ async function hangs(type, scale) {
     for (let i = 0; i < ticks; i++) {
       I.jump.pressed = jumps && i % 50 === 40; if (I.jump.pressed) I.jump.held = true; else if (i % 50 === 48) I.jump.held = false;
       w.update(1 / 60);
-      still = !p.grounded && p.state !== 'ledge' && p.state !== 'wallslide' && p.pos.distanceTo(last) < 0.012 ? still + 1 : 0; last.copy(p.pos);
+      still = !p.grounded && p.state !== 'ledge' && p.state !== 'wallslide' && !p.climb && p.pos.distanceTo(last) < 0.012 ? still + 1 : 0; last.copy(p.pos);
       if (still > 12) { found.push(`${p.state} at ${p.pos.toArray().map((v) => v.toFixed(2))}`); return; }
       if (!jumps && p.grounded && i > 20 && p.vel.lengthSq() < 0.01 && ++rest > 8 || p.pos.y < -3) return;
     }

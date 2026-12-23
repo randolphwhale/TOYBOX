@@ -19,6 +19,8 @@
 // These colliders exist for the hero on foot only: World enables them around the hero's own step and disables them again, so races,
 // enemies, shots, cameras and the ride's own physics never meet them. They follow position, yaw, scale, chassis tilt and planets.
 // A ride never crushes: one that ends up overlapping the hero (it was driven into them, they just hopped off) is passable until clear.
+// A prop with `stand: true` in its record (the Wooden Crate) uses the same shells with one plain box and no bounce: Pip can stand on
+// it, and pushes it by walking into it. While it flies out of his hands he passes through it.
 // Part props rideSolid / rideBouncy (default on) switch either half off; entity.rideSolid = false opts a class out.
 import * as THREE from 'three';
 import { isPassableObject } from '../collision/passable.js';
@@ -153,6 +155,7 @@ export function fitRide(root, scaleY = 1) {
   if (!out.length && H > 0) out.push({ x0: X0, x1: X1, z0: Z0, z1: Z1, y0: 0, y1: Math.max(0.15, H) }); // folded flat: a thin pad
   return out;
 }
+const isStand = (e) => e?.isProp === true && e.rec?.stand === true && !!e.object3D && !(e instanceof Shell);
 const isRide = (e) => !!(e && (e.isMount || e.isVehicle || e.isCraft || e.isKart || e.isKartRacer || e.isRival) && e.object3D && e.pos && !e.isPlayer);
 
 // ------------------------------------------------------------------ default reaction
@@ -218,7 +221,7 @@ export class Rides {
     const w = this.w;
     if (this.src !== w.entities || this.n !== w.entities.length) {
       this.src = w.entities; this.n = w.entities.length; this.list.length = 0;
-      for (const e of w._liveEntities()) if (isRide(e)) this.list.push(e); // never rescans scenery
+      for (const e of w._liveEntities()) if (isRide(e) || isStand(e)) this.list.push(e); // never rescans scenery
       for (const [e, s] of this.shells) if (e.alive === false) { for (const c of s.cols) w.col.remove(c); this.shells.delete(e); this.reactions.delete(e); }
     }
     return this.list;
@@ -226,7 +229,8 @@ export class Rides {
   _shell(e) {
     let s = this.shells.get(e); if (s) return s;
     let boxes = [];
-    if (!e.colliders?.length && e.rideSolid !== false) { // a ride with its own colliders (rocket cart) is solid already
+    if (isStand(e)) { const S = e.scale, x = e.rec.radius / S.x, z = e.rec.radius / S.z; boxes = [{ x0: -x, x1: x, z0: -z, z1: z, y0: 0, y1: e.rec.height / S.y }]; }
+    else if (!e.colliders?.length && e.rideSolid !== false) { // a ride with its own colliders (rocket cart) is solid already
       const key = JSON.stringify([e.part?.type, e.part?.props || null, e.scale.y]); boxes = fits.get(key);
       if (!boxes) {
         const v = e.vis?.isObject3D && e.vis !== e.object3D && (e.kb || e.sim) ? e.vis : null, keep = v && [v.position.clone(), v.quaternion.clone(), v.scale.clone()];
@@ -271,7 +275,7 @@ export class Rides {
     const pp = p.pos, w = this.w; let made = false, best = null, bg = (p.radius ?? 0.4) + 0.5;
     const ground = p.body?.groundCollider?.owner || p.groundCollider?.owner;
     for (const e of this._rides()) {
-      if (e.alive === false || e.inactive || e.dead || e.dying || e.downT > 0 || e._act === 2 || e._borrowed || e.carriedBy || e.object3D.visible === false) continue;
+      if (e.alive === false || e.inactive || e.dead || e.dying || e.downT > 0 || e._act === 2 || e._borrowed || e.carriedBy || e.object3D.visible === false || e.thrownT > 0.5 && isStand(e)) continue;
       const dx = e.pos.x - pp.x, dy = e.pos.y - pp.y, dz = e.pos.z - pp.z, d2 = dx * dx + dy * dy + dz * dz;
       let s = this.shells.get(e);
       if (!s) { if (d2 > NEAR * NEAR || made) { if (e !== was) continue; } s = this._shell(e); made = true; }
@@ -293,7 +297,7 @@ export class Rides {
       this._enable(s, ground === s ? spin : null);
       // a fast ride shoulders the hero aside instead of carrying them on its nose
       const sp = Math.hypot(s.vel.x, s.vel.z);
-      if (sp > 6 && s.gap < r + 0.35 && ground !== s && !p.gravityFrame && !s.oneWay) {
+      if (sp > 6 && !isStand(e) && s.gap < r + 0.35 && ground !== s && !p.gravityFrame && !s.oneWay) {
         const side = (s.vel.x * -dz + s.vel.z * dx) >= 0 ? 1 : -1; // which side of the line of travel the hero is on
         if (-(dx * s.vel.x + dz * s.vel.z) > 0) p.addExternalVelocity?.(_w.set(-s.vel.z / sp * side * 6, 0, s.vel.x / sp * side * 6));
       }
@@ -367,6 +371,7 @@ export class Rides {
   contact(p, k, c) {
     const o = c.owner, s = o instanceof Shell ? o : null, e = s ? s.ride : isRide(o) ? o : null;
     if (!e) return false;
+    if (isStand(e)) { if (k.kind === 'side') e.pushedBy?.(p, k.normal); return true; }
     if (k.kind !== 'ground' || e.part?.props?.rideBouncy === false) return !!s;
     if (!s && (!e.isVehicle || e.state && e.state !== 'idle')) return false; // a moving rail cart is a platform
     if (!poundNow(p) && !(p.body.landed && p.body.landingSpeed > 3.5)) return !!s;

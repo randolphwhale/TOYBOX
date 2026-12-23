@@ -33,7 +33,7 @@
 //   New states 'ledge' (hanging: jump / hold toward = climb, crouch / hold away = drop, jump + away = wall jump, sideways
 //   = shimmy) and 'climb'. Player body opts into collision cornerCorrect (head clipping a ceiling edge slides around it)
 //   and ledgeAssist (wider landing footprint + inward pull). airBase = momentum inherited from moving ground while airborne.
-// - W4 hooks: tuningMods (Set of fn(t), applied last in _computeTuning, e.g. mutators' tiny / speedy); powerup defs may define
+// - W4 hooks: tuningMods (Set of fn(t), applied last in _computeTuning, for a zone or a piece he is on; what changes Pip himself goes through ctx.effects); powerup defs may define
 //   step(player, dt, ctx) (called once per substep, before tuning, also while dead / mounted); removePowerup(id) is public
 //   (onLose runs; safe to call from step()).
 // - W7-QA: wish is steered along a wall touched last substep (no sticky diagonal walls); body opts into collision cornerSlide
@@ -108,7 +108,7 @@ export class PlayerController {
     this.ext = new THREE.Vector3();
     this.poundPhase = 0; this.deadT = 0; this.deathReason = '';
     this.powerups = []; // [{id, t (remaining s or Infinity), order}]
-    this.tuningMods = new Set(); // W4: fn(t) applied after powerups / loadout / gravity (mutators)
+    this.tuningMods = new Set(); // W4: fn(t) applied after powerups / loadout / gravity / effects
     this._puOrder = 0;
     this.fireballs = [];
     this.waterSurface = null;
@@ -189,7 +189,9 @@ export class PlayerController {
   // maker toggles / knacks (feel.md section 10): unknown names default to on
   moveEnabled(name) { if (this.suit?.def.noMoves.includes(name)) return false; const required=REQUIREMENTS[name];
     if(Array.isArray(required)&&required.some(k=>!this.moveEnabled(k)))return false;
-    return (this._rule.moves[name] ?? this._zoneMoves?.[name] ?? this._moves.get(name)) !== false; }
+    return (this._rule.moves[name] ?? this._zoneMoves?.[name] ?? this.ctx.effects?.move(name) ?? this._moves.get(name)) !== false; }
+  // whether his own set has the move, whatever a rule, a zone, clothes or a suit say right now
+  knowsMove(name) { return this._moves.get(name) !== false; }
   // from a rule it wins over everything, zones included, until resetMoveset(); otherwise (abilities) it changes the level's own set
   setMove(name, on = true, { rule = false } = {}) { if (rule) this._rule.moves[name] = !!on; else this._moves.set(name, !!on); this._emit('playerKnack', { name, on: !!on }); return true; }
   // What may follow the move in progress (player/moveset.js FOLLOW_FROM x FOLLOW_NEXT). `dflt` = the standard rule's answer right now;
@@ -286,6 +288,7 @@ export class PlayerController {
     const sizes = this._jumpSizes(); if (sizes.length) applyJumpScales(t, sizes);
     const balance=this.ctx.level?.ext?.balance;
     if(balance){t.runSpeed*=balance.run??1;t.jumpVel*=balance.jump??1}
+    this.ctx.effects?.tune(t, this); // clothes, rules, abilities, heroes, modifiers (play/effects.js)
     if (this.tuningMods.size) for (const f of this.tuningMods) { try { f(t, this); } catch (e) { console.error('[tuningMod]', e); } }
     t.sprintSpeed = Math.max(t.runSpeed, Math.min(t.sprintMax, t.runSpeed * (this._runBoost || t.sprintMul)));
     return t;

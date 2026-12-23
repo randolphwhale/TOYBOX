@@ -11,7 +11,9 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import * as THREE from 'three';
 import { bladeSeed } from '../gfx/grassBlades.js';
 import { terrainBlockMesh, GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
-import { box, cyl, ellipsoid, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
+import { SHAPES, LEAVES, PIVOT, TOP, girth } from '../successor/models/world/_foliage.js';
+import { treeMesh, bushMesh, LEAVES_SLOT, TRUNK_SLOT } from '../gfx/foliage.js';
+import { box, cyl, ellipsoid, sphereVolume, sensorCyl, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
 import { Entity } from '../play/Entity.js';
 import { colorOf, scaleOf, P, burst, sound, toWorld } from '../gfx/partkit.js';
 import { COLORS } from '../core/constants.js';
@@ -92,7 +94,8 @@ class FloatyEntity extends Entity {
   update(dt) { this.t += dt; if (this.n) { const k=Math.max(1,this.scale.x,this.scale.y,this.scale.z),p=this.part.props||{};this.n.position.y = Math.sin(this.t * 1.7) * (p.sway??.04)/k; this.n.rotation.y = Math.sin(this.t * 0.6) * .5*(p.sway??.04)/k; } }
 }
 
-function treeMesh(kit, variant) {
+// Legacy kinds. They stay until their own styles come over: pine for winter, palm for desert.
+function oldTree(kit, variant) {
   const g = kit.group();
   if (variant === 'pine') {
     g.add(kit.cyl(0.22, 0.3, 1.2, 'woodDark', 10));
@@ -100,22 +103,21 @@ function treeMesh(kit, variant) {
     for (const [r, h, y] of levels) g.add(kit.at(kit.cone(r, h, 0x2fa354, 9), 0, y, 0));
     return g;
   }
-  if (variant === 'palm') {
-    const trunk = kit.group(); for (let i = 0; i < 6; i++) trunk.add(kit.at(kit.cyl(0.16, 0.2, 0.55, i % 2 ? 'wood' : 'woodDark', 8), Math.sin(i * 0.35) * 0.25, i * 0.52, 0));
-    g.add(trunk);
-    for (let i = 0; i < 6; i++) { const leaf = kit.box(0.5, 0.08, 1.6, 0x3fbf4f); const p = kit.group(leaf); leaf.position.z = 0.8; p.position.set(0.25, 3.05, 0); p.rotation.set(0.35, (i / 6) * Math.PI * 2, 0, 'YXZ'); g.add(p); }
-    g.add(kit.at(kit.sphere(0.22, 'woodDark'), 0.25, 2.8, 0));
-    return g;
-  }
-  g.add(kit.cyl(0.24, 0.32, 2.0, 'wood', 10));
-  g.add(kit.at(kit.cyl(0.1, 0.1, 0.6, 'wood', 6), 0.3, 1.2, 0, 0, 0, -0.8));
-  g.add(kit.at(kit.leafBall(1.1, 0x4cc85a), 0, 1.6, 0));
-  g.add(kit.at(kit.leafBall(0.65, 0x5ad66a), 0.7, 2.2, 0.35));
-  g.add(kit.at(kit.leafBall(0.6, 0x45b850), -0.65, 2.0, -0.3));
-  for (const [x, y, z] of [[0.6, 2.6, 0.75], [-0.5, 2.4, 0.85], [0.1, 3.4, 0.6]]) g.add(kit.at(kit.sphere(0.1, 'red'), x, y, z));
+  const trunk = kit.group(); for (let i = 0; i < 6; i++) trunk.add(kit.at(kit.cyl(0.16, 0.2, 0.55, i % 2 ? 'wood' : 'woodDark', 8), Math.sin(i * 0.35) * 0.25, i * 0.52, 0));
+  g.add(trunk);
+  for (let i = 0; i < 6; i++) { const leaf = kit.box(0.5, 0.08, 1.6, 0x3fbf4f); const p = kit.group(leaf); leaf.position.z = 0.8; p.position.set(0.25, 3.05, 0); p.rotation.set(0.35, (i / 6) * Math.PI * 2, 0, 'YXZ'); g.add(p); }
+  g.add(kit.at(kit.sphere(0.22, 'woodDark'), 0.25, 2.8, 0));
   return g;
 }
+const oldKind = (part) => ['pine', 'palm'].includes(P(part).variant);
+const treeHeight = (part) => Math.min(24, Math.max(4, +P(part).height || 4));
+// the leafy top Pip can stand on (half width, half height) for each look, in metres
+const CROWN = { clumps: { tiers: [0.95, 1.1], cloud: [0.98, 0.88], bell: [1.05, 1.25] }, smooth: { tiers: [0.85, 1.05], cloud: [1.0, 0.95], bell: [0.95, 1.1] } };
+const LOOKS = [{ key: 'shape', label: 'Shape', options: [['tiers', 'Tiers'], ['cloud', 'Cloud'], ['bell', 'Bell']] }, { key: 'leaves', label: 'Leaves', options: [['clumps', 'Clumps'], ['smooth', 'Smooth']], tip: 'Clumps: big hanging leaves. Smooth: soft rounded masses.' }];
+const LOOK_PROPS = { shape: { type: 'select', hidden: true, options: SHAPES, default: 'tiers' }, leaves: { type: 'select', hidden: true, options: LEAVES, default: 'clumps' } }; // edited in Appearance
 
+const NEW_BUSH = false; // the remade bush waits for w's approval: true puts it in
+const leafColour = (part) => (/^#[0-9a-f]{6}$/i.test(part.props?.$look?.palette?.leaves || '') ? part.props.$look.palette.leaves : LEAVES_SLOT.design(part));
 const land = [
   ...[['seed',18,1,0,0x83ef66],['arc',15,12,0,0xffae35],['disc',17,0,3,0x6eeafa]].map(([k,speed,gravity,bounce,color])=>defineProjectile({
     id:'borrow_'+k,label:'Borrowed '+k,speed,gravity,bounce,color,radius:.17,life:1.8,trail:'sparkle',
@@ -391,19 +393,29 @@ const land = [
     colliders: () => [box(2, 1, 0.3)],
   },
   {
-    id: 'tree', category: 'land', label: 'Tree', description: 'Leafy tree; you can stand on the canopy', size: H(2.4, 4, 2.4), scaleMode: 'uniform',
-    props: { variant: { type: 'select', label: 'Kind', options: ['round', 'pine', 'palm'], default: 'round' } },
-    buildMesh: (part, kit) => treeMesh(kit, P(part).variant ?? 'round'),
+    id: 'tree', category: 'land', label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole and stand on top. Height makes the trunk longer; Size makes the whole tree bigger',
+    size: H(2.4, 4, 2.4), sizeFor: (part) => [2.4, oldKind(part) ? 4 : treeHeight(part), 2.4], scaleMode: 'uniform',
+    props: { height: { type: 'number', label: 'Height (m)', min: 4, max: 24, step: 0.5, default: 4, hideIf: oldKind }, ...LOOK_PROPS,
+      variant: { type: 'select', label: 'Kind', options: ['round', 'pine', 'palm'], default: 'round', legacy: true } },
+    appearanceOptions: LOOKS, palette: [LEAVES_SLOT, TRUNK_SLOT], oldLook: oldKind, foliage: leafColour,
+    buildMesh: (part, kit) => oldKind(part) ? oldTree(kit, P(part).variant) : treeMesh(part, treeHeight(part)),
     colliders: (part) => {
-      const v = P(part).variant ?? 'round';
+      const v = P(part).variant;
       if (v === 'pine') return [cyl(0.3, 1.2), cyl(1.0, 2.6, [0, 1.2, 0])];
       if (v === 'palm') return [cyl(0.25, 3.0), cyl(1.0, 0.3, [0.25, 2.9, 0], { oneWay: true })];
-      return [cyl(0.3, 2.0), ellipsoid(1.08,1.08,1.08,[0,1.6,0],{oneWay:true})];
+      const h = treeHeight(part), base = h - 4 + PIVOT, leaves = LEAVES.includes(P(part).leaves) ? P(part).leaves : 'clumps', shape = SHAPES.includes(P(part).shape) ? P(part).shape : 'tiers';
+      const top = base + TOP[leaves][shape], [rx, ry] = CROWN[leaves][shape], r = girth(h), s = Math.max(0.05, scaleOf(part)[0]);
+      return [cyl(r + 0.03, base + 0.5), cyl(r * 1.45, 0.16), cyl(r * 1.15, 0.45),
+        ellipsoid(rx, ry, rx, [0, top - 2 * ry, 0], { oneWay: true, foliage: true }),
+        // the trunk is climbed like a pole, up through the leaves. The reach past its bark is the same however big the tree is
+        { shape: 'cyl', offset: [0, 0, 0], radius: r * 1.8 + 0.42 / s, h: top, girth: [[0, r * 1.8], [0.16, r * 1.5], [0.5, r * 1.12], [1.1, r]], footing: true, climb: 'pole', flags: { solid: false, sensor: true, climb: 'pole' } },
+        sphereVolume(1.15, [0, base + 0.05, 0], { sensor: true, foliage: true }, [1.15, 1.1, 1.15])];
     },
   },
   {
-    id: 'bush', category: 'land', label: 'Bush', description: 'Round shrub (decoration, walk through)', size: H(1.6, 1.1, 1.6), scaleMode: 'uniform', props: {},
-    buildMesh: (part, kit) => kit.group(kit.leafBall(0.6, 0x4cc85a), kit.at(kit.leafBall(0.45, 0x5ad66a), 0.45, 0, 0.2), kit.at(kit.leafBall(0.42, 0x45b850), -0.45, 0, -0.1), kit.at(kit.sphere(0.08, 'pink'), 0.2, 1.05, 0.45), kit.at(kit.sphere(0.08, 'yellow'), -0.4, 0.75, 0.35)),
+    id: 'bush', category: 'land', label: 'Bush', description: 'Leafy bush. Walk through it and it rustles', size: H(1.6, 1.1, 1.6), scaleMode: 'uniform', colliders: () => [sensorCyl(0.62, 0.8, [0, 0, 0], { foliage: true })],
+    ...(NEW_BUSH ? { props: { ...LOOK_PROPS }, appearanceOptions: LOOKS, palette: [LEAVES_SLOT], foliage: leafColour, buildMesh: bushMesh }
+      : { props: {}, foliage: () => '#4cc85a', buildMesh: (part, kit) => kit.group(kit.leafBall(0.6, 0x4cc85a), kit.at(kit.leafBall(0.45, 0x5ad66a), 0.45, 0, 0.2), kit.at(kit.leafBall(0.42, 0x45b850), -0.45, 0, -0.1), kit.at(kit.sphere(0.08, 'pink'), 0.2, 1.05, 0.45), kit.at(kit.sphere(0.08, 'yellow'), -0.4, 0.75, 0.35)) }),
   },
   {
     id: 'flowers', category: 'land', label: 'Flowers', description: 'Little flower patch (decoration)', size: H(1, 0.5, 1), scaleMode: 'uniform',
