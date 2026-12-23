@@ -74,4 +74,4 @@ export function shine(color = '#ffffff', { env = 'metal', map = null, vertexColo
 }
 // the one gold all pickups share
 export const GOLD = { main: '#ffcf1c', deep: '#fdae10', pale: '#ffe562', low: '#e58a2c', high: '#fff0a0' };
-export const gold = (o = {}) => shine('#ffffff', { env: 'metal', low: GOLD.low, high: GOLD.high, fill: 0.6, spec: 0.5, sharp: 34, ...o });
+export const gold = (o = {}) => shine('#ffffff', { env: 'metal', low: GOLD.low, high: GOLD.high, shade: 0.5, glint: 0.3, fill: 0.6, spec: 0.5, sharp: 34, rim: 0, ...o });

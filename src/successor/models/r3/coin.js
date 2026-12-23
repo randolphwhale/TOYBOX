@@ -13,12 +13,12 @@ export const SPIN_Y = 0.1;
 export const SHINE = { round: true, spec: 0.85, sharp: 30 };
 const ROUND = [[1, 0.15], [0.95, 0.5], [0.22, 1]];
 const LINE = [
-  [1, 0.17, 1, 0.12, 'edge'], [0.955, 0.205, 0.36, 1, 'rim0'], [0.7, 0.207, 0.27, 1, 'rim1'], [0.635, 0.125, 0.2, 1, 'face'], [0.35, 0.125, 0.1, 1, 'face'],
+  [1, 0.17, 1, 0.12, 'edge'], [0.955, 0.205, 0.12, 1, 'rim0'], [0.7, 0.207, 0.06, 1, 'rim1'], [0.635, 0.125, 0.05, 1, 'face'],
 ];
 const PX = 128; // texture: the face fills the left 128 x 128, the right strip holds the other colours
 
 // marks: raised shapes on the face, as convex outlines in coin radii, counter-clockwise. paintFace draws what lies under and around them.
-export function struckCoin({ R = 0.4, sides = 32, marks, markZ = 0.2, bevel = 0.028 }) {
+export function struckCoin({ R = 0.4, sides = 24, marks, markZ = 0.2, bevel = 0.028 }) {
   const p = [], n = [], h = [], uv = [], idx = [];
   const v = (x, y, z, nx, ny, nz, s, t) => { const l = Math.hypot(nx, ny, nz); p.push(x * R, y * R, z * R); n.push(nx / l, ny / l, nz / l); h.push(nx / l, ny / l, nz / l); uv.push(s, t); return p.length / 3 - 1; };
   const faceUV = (x, y) => [(x / 1.56 + 0.5) * 0.5, y / 1.56 + 0.5];
@@ -60,19 +60,11 @@ export function struckCoin({ R = 0.4, sides = 32, marks, markZ = 0.2, bevel = 0.
   g.setAttribute('position', new F(p, 3)); g.setAttribute('normal', new F(n, 3)); g.setAttribute('uv', new F(uv, 2)); g.setAttribute('aShine', new F(h, 3)); g.setIndex(idx); return g;
 }
 
-// The texture. Only what the shape itself would do: a pale sunken face, its bevelled wall (shaded under the top edge by the reflection, so the
-// paint is even all round), a soft shade where the face meets the wall and the bar, and plain colours for the rest.
+// The texture: four plain colours, nothing painted on. Ring and its bevel, middle, bar, and the bar's sides.
 export const coinPicture = (marks, C = GOLD) => K.paint(PX * 2, PX, (g) => {
   g.fillStyle = C.main; g.fillRect(0, 0, 256, 128);
-  g.save(); g.beginPath(); g.rect(0, 0, 128, 128); g.clip(); g.translate(64, 64); g.scale(128 / 1.56, -128 / 1.56);
-  K.oval(g, 0, 0, 0.72, 0.72, C.deep); K.oval(g, 0, 0, 0.64, 0.64, C.pale);
-  const q = g.createRadialGradient(0, 0, 0.42, 0, 0, 0.64); q.addColorStop(0, K.hex(C.deep, 0)); q.addColorStop(0.75, K.hex(C.deep, 0.1)); q.addColorStop(1, K.hex(C.deep, 0.6)); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 0.64, 0, TAU); g.fill();
-  g.lineJoin = 'round'; for (const [w, a] of [[0.1, 0.16], [0.045, 0.45]]) for (const m of marks) { K.poly(g, m.outline, K.hex(C.deep, a)); g.strokeStyle = K.hex(C.deep, a); g.lineWidth = w; g.stroke(); }
-  g.restore();
-  // right half, from the bottom of the texture up: the edge, the rim, then the bar and its sides
-  g.save(); g.translate(128, 128); g.scale(1, -1);
-  g.fillStyle = C.main; g.fillRect(0, 0, 98, 128); g.fillStyle = C.mark || C.deep; g.fillRect(98, 106, 30, 22); g.fillStyle = C.low; g.fillRect(98, 86, 30, 14);
-  g.restore();
+  g.save(); g.beginPath(); g.rect(0, 0, 128, 128); g.clip(); g.translate(64, 64); g.scale(128 / 1.56, -128 / 1.56); K.oval(g, 0, 0, 0.642, 0.642, C.pale); g.restore();
+  g.fillStyle = C.mark || C.deep; g.fillRect(226, 0, 30, 50);
 });
 
 export const bar = (x, y, w, h) => ({ outline: [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]] });
