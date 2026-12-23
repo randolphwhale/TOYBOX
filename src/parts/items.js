@@ -104,7 +104,7 @@ function multiCoinProxy(part, ctx) {
     const n = new THREE.Group(); n.position.set(x, y, z); coins.add(n);
     hs.push(bindInstance(ctx.root, 'coin:0.35', () => ctx.kit.coinMesh(0.35), n, { merge: true }));
   }
-  return { object3D: root, dispose() { for (const h of hs) h?.dispose(); hs.length = 0; } };
+  return { object3D: root, handles: hs, dispose() { for (const h of hs) h?.dispose(); hs.length = 0; } };
 }
 const COIN_LAYOUTS = {
   coin_ring(part) {

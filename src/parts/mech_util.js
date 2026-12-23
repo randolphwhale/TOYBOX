@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
 import { rotY, clamp } from '../core/math.js';
+import { rewindTable } from '../play/rewindOrder.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _v = new THREE.Vector3();
@@ -35,7 +36,7 @@ export const burst = (ctx, kind, pos, o = {}) => { try { ctx?.particles?.burst?.
 export const shake = (ctx, a, ms) => { try { ctx?.camera?.shake?.(a, ms); } catch (e) { /* ignore */ } };
 export const toast = (ctx, text) => { try { ctx?.game?.toast?.(text); } catch (e) { /* ignore */ } };
 // Hurts are throttled per ctx to roughly the player's i-frame window so hit effects (sfx, shake) fire once per hit.
-const lastHurt = new WeakMap();
+const lastHurt = rewindTable(new WeakMap());
 export function hurtPlayer(ctx, from, o = {}) {
   const p = getPlayer(ctx); if (!p || p.invincible) return false;
   const now = Number.isFinite(ctx?.time) ? ctx.time : 0; const key = ctx || lastHurt; const d = now - (lastHurt.get(key) ?? -99); // I12: sim clock, not wall clock
@@ -127,7 +128,7 @@ export const CHANNEL_COLORS = { A: 0xff4d4d, B: 0x4d8dff, C: 0x52d06a, D: 0xffd2
 export const chanColor = (ch) => CHANNEL_COLORS[ch] ?? 0xffffff;
 
 // Module-level registry of live entities, keyed per ctx and group (teleporter pairs, warp tubes, ...)
-const live = new WeakMap();
+const live = rewindTable(new WeakMap());
 export function liveSet(ctx, group) {
   let m = live.get(ctx || live); if (!m) { m = new Map(); live.set(ctx || live, m); }
   let s = m.get(group); if (!s) { s = new Set(); m.set(group, s); } return s;

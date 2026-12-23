@@ -40,6 +40,7 @@ export class GameState {
       get rival() { return sc.rival; },
     };
     this._gateToastT = -10; this._winGate = null;
+    this._scoreBox = sc; // the two team scores, reachable for the checkpoint rewind
   }
   get mana() { return this.ctx?.spells?.mana ?? 0; }
   get maxMana() { return this.ctx?.spells?.maxMana ?? 100; }
@@ -98,6 +99,7 @@ export class GameState {
     if (this.checkpoint) { (this._cpPrev ||= []).push(this.checkpoint); if (this._cpPrev.length > 6) this._cpPrev.shift(); }
     this.checkpoint = { pos: p, yaw: Number.isFinite(yaw) ? yaw : 0 };
     Object.defineProperty(this.checkpoint, 'anchor', { value: this._anchorFor(p), enumerable: false, writable: true });
+    this.ctx?.rewind?.reached(this.checkpoint);
     this._emit('checkpoint', { pos: p.clone(), yaw: this.checkpoint.yaw });
     return true;
   }
@@ -112,7 +114,7 @@ export class GameState {
   }
   // live {pos, yaw} of a checkpoint record, or null when it is no longer a safe place to stand
   _resolveCheckpoint(cp) {
-    if (!cp?.pos?.isVector3) return null;
+    if (!cp?.pos?.isVector3 || this.host?.deathZones?.wallPast(cp.pos)) return null;
     const a = cp.anchor, col = this.host?.col;
     if (a) {
       const c = a.collider, o = a.owner;

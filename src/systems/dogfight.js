@@ -27,6 +27,7 @@ import { getCraft } from './api.js';
 import { craftMesh, craftModel } from './flight.js';
 import { teamColor } from './teams.js';
 import { dogfightUI } from '../ui/hud/dogfight.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.dogfight.v1';
 export const SKILLS = {
@@ -244,8 +245,10 @@ export class Fighter extends Actor {
       this._lookT = 0.15;
       let h = null; try { h = ctx.world.raycast(myC, this.heading, this.speed * 1.3 + 5, MASK.SOLID); } catch (e) {}
       if (h) { this.breakDir.copy(h.normal || UP).multiplyScalar(1.4).add(this.heading).add(_c.set(0, 0.6, 0)).normalize(); this._setState('break', 0.7); }
-      const ky = Number.isFinite(+ctx.settings?.killY) ? +ctx.settings.killY : -60;
+      const zones = ctx.worldRef?.deathZones, ky = ctx.settings?.deathZones ? zones?.floor ?? -60 : Number.isFinite(+ctx.settings?.killY) ? +ctx.settings.killY : -60;
       if (this.pos.y < ky + 14) { this.breakDir.set(this.heading.x * 0.5, 1, this.heading.z * 0.5).normalize(); this._setState('break', 0.8); }
+      const back = zones?.inward(this.pos, 14);
+      if (back) { this.breakDir.copy(this.heading).multiplyScalar(0.5).add(back).normalize(); this._setState('break', 0.8); }
     }
     this.steer(want, dt, this.state === 'break' ? 1.35 : 1);
     this.speed = damp(this.speed, speedT, 0.45, dt);
@@ -322,7 +325,7 @@ export function ensureDogfight(ctx) {
 }
 
 export function createDogfight(ctx) {
-  const data = loadDogfight();
+  const data = rewindKeep(loadDogfight());
   const ui = dogfightUI();
   const fighters = new Set(), gates = new Set(), bays = new Set(), squads = new Set();
   const bolts = [];
@@ -600,6 +603,7 @@ export function createDogfight(ctx) {
       if (ctx.dogfight === S) ctx.dogfight = null;
     },
   };
+  ctx.rewind?.add({ name: 'dogfight', roots: [fighters, gates, bays, squads, bolts, lock, sl, dock], get: () => [boltAcc, flashT, flashText, warnT, warnBeep, sessionKills], set: (v) => { [boltAcc, flashT, flashText, warnT, warnBeep, sessionKills] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }
 // squared distance from point c to segment a-b

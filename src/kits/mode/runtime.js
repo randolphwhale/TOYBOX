@@ -156,7 +156,7 @@ export function createMode(ctx, world) {
     _start() {
       M._init = true;
       V.declare(cfg.scoreVar, 0); if (M.usesRival) V.declare(cfg.rivalVar, 0);
-      if (cfg.lives > 0) V.set('Lives', cfg.lives); if (cfg.rounds > 1) V.set('Round', 1); if (cfg.combo.on) V.declare('Combo', 0);
+      if (cfg.lives > 0) { ctx.rules?.vars?.declare?.('Lives', { value: cfg.lives, tries: true }); V.set('Lives', cfg.lives); } if (cfg.rounds > 1) V.set('Round', 1); if (cfg.combo.on) V.declare('Combo', 0);
       V.declare('Defeated', 0); V.declare('Wave', 0); if (cfg.time > 0) V.set('Time', cfg.time); else V.declare('Time', 0);
       if (cfg.currency !== cfg.scoreVar && M.producers.size) V.declare(cfg.currency, 0);
       for (const g of M.guards) g.declare?.();
@@ -277,6 +277,8 @@ export function createMode(ctx, world) {
   function stationRows() { const out = []; for (const e of M.adopted.keys()) { try { const r = e.modeStat?.(); if (Array.isArray(r) && r.length >= 2 && r[1] !== '' && r[1] != null) out.push([String(r[0]), String(r[1])]); } catch (err) {} } return out.slice(0, 4); }
   function isFoe(e) { return !!e && !e.M && !e.isSpawner && e.alive !== false && !e.dead && !e.dying && !e.inactive && (e.isEnemy || e.def?.category === 'enemies') && !e.friendly && !e.isProjectile && !e.isProp && !e.isSummon && !e.def?.clockwork && !e.def?.structural; }
   M.isFoe = isFoe;
+  // checkpoint rewind (play/rewind.js): lives that were lost stay lost
+  ctx.rewind?.add({ name: 'mode', roots: [local], keep: () => M.lives, put: (n) => { M.lives = n; if ('Lives' in local) local.Lives = n; } });
   try { ctx.registerSystem?.(M, { phase: 'pre', name: 'mode', pausable: true, builtin: true }); } catch (e) { console.error('[mode] registerSystem', e); }
   return M;
 }

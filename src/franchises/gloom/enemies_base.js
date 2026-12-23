@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { EnemyBase, styleFor, fwd, yawOf } from '../../parts/enemies_base.js';
 import { veilOn, litAt } from './veil.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 export const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const LETHAL = new Set(['star', 'crush', 'shell']);
 
 // live gloom enemies per ctx (bells / lantern flashes / fear shout find them fast)
-const LIVE = new WeakMap();
+const LIVE = rewindTable(new WeakMap());
 export function gloomLive(ctx) { let s = LIVE.get(ctx); if (!s) { s = new Set(); LIVE.set(ctx, s); } return s; }
 
 // generic status helpers usable on ANY enemy (gloom ones honour them fully, others get a knock / hop)
