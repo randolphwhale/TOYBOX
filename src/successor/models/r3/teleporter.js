@@ -26,7 +26,7 @@ const floorTex = (col, sign) => picture(`teleporter-${col}-${sign}`, 256, 256, (
   g.fillStyle = css(col); g.fillRect(0, 0, 256, 256); g.translate(128, 128); g.scale(80, 80); g.lineJoin = 'round'; g.lineWidth = 0.08; g.fillStyle = g.strokeStyle = '#fffaf0';
   g.beginPath(); (PICTURES[sign] || PICTURES.heart)(g); g.fill(); if (sign !== 'flower' && sign !== 'clover') g.stroke();
 });
-const fadeTex = (col) => picture('teleporter-light-' + col, 4, 64, (g) => { const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, css(col, 0)); q.addColorStop(1, css(blend(col, 0xffffff, 0.78), 1)); g.fillStyle = q; g.fillRect(0, 0, 4, 64); });
+const fadeTex = (col) => picture('teleporter-light-' + col, 4, 64, (g) => { const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, css(blend(col, 0xffffff, 0.9), 0)); q.addColorStop(1, css(blend(col, 0xffffff, 0.9), 1)); g.fillStyle = q; g.fillRect(0, 0, 4, 64); });
 function base() { // sides lean in a little, then one chamfer
   const at = (s, y) => Array.from({ length: 6 }, (_, i) => { const a = i * TAU / 6, [p, q] = i % 2 ? [SHORT, LONG] : [LONG, SHORT], e = (2 * q - p) / Math.sqrt(3); return [(Math.sin(a) * p + Math.cos(a) * e) * s, y, (Math.cos(a) * p - Math.sin(a) * e) * s]; });
   const rows = [at(1, 0), at(0.97, TOP - 0.075), at(0.905, TOP)], p = [];

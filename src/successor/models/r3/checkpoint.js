@@ -29,8 +29,8 @@ let CLOTH; const clothMaterial = () => { if (CLOTH) return CLOTH; const base = M
 // The cloth never stretches: whatever a wave uses up sideways, and whatever falls, is taken off its reach from the pole.
 function shapeCloth(mesh, { droop = 0, wipe = 1, t = 0, wind = 1, squash = 0 }) {
   const g = mesh.geometry, D = clamp(droop, -0.6, 1.1), hang = clamp(D), dl = LEN / STEPS;
-  const wave = (d, s) => { const u = d / LEN, root = sstep(0, 0.4, u), w1 = Math.sin(d * 5.4 - t * 5.6 + s * 0.3), w2 = Math.sin(d * 8.2 + s * 0.5 - 0.4 + Math.sin(t * 1.6) * 0.2);
-    return [root * ((1 - hang) * wind * mix(0.07, 0.12, u) * w1 + hang * (0.085 + 0.035 * squash) * w2), root * mix(w1, w2, hang)]; };
+  const wave = (d, s) => { const u = d / LEN, root = sstep(0, 0.4, u), w1 = Math.sin(d * 5.4 - t * 5.6 + s * 0.3), w2 = Math.sin(d * 4.6 + s * 0.12 - 0.3 + Math.sin(t * 1.6) * 0.2);
+    return [root * ((1 - hang) * wind * mix(0.07, 0.12, u) * w1 + hang * (0.1 + 0.03 * squash) * w2), root * mix(w1, w2, hang)]; };
   X[0] = Y[0] = 0; for (let k = 0; k < STEPS; k++) { const d = (k + 0.5) / STEPS, a = D * (0.55 + 0.47 * sstep(0, 0.3, d)) + (1 - hang) * 0.09 * Math.sin(d * 4 - t * 5.6 - 0.6) * d, dz = (wave((k + 1) * dl, 0)[0] - wave(k * dl, 0)[0]) / dl;
     X[k + 1] = X[k] + Math.sqrt(Math.max(0.1, Math.cos(a) ** 2 - dz * dz)) * dl; Y[k + 1] = Y[k] - Math.sin(a) * dl * mix(1, 0.58 - 0.2 * squash, hang); }
   const look = (A, d) => { const x = clamp(d / LEN) * STEPS, i = Math.min(STEPS - 1, x | 0); return mix(A[i], A[i + 1], x - i); };

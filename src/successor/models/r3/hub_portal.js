@@ -1,5 +1,5 @@
 import { Model, THREE, V3, TAU, mix, clamp, M, paint, css, extrude } from '../worldkit.js';
-import { crisp, lay, hue, blend } from './_gates_craft.js';
+import { crisp, lay, hue, blend, solid } from './_gates_craft.js';
 import { portal, ripple } from './_gates_portal.js';
 // A toy chest at house scale, built like the approved crate: a yellow frame of posts and rails with broad upright boards set back
 // in it, a big lid resting open on the back edge and one ball in the top. The shared portal graphic stands inside the arched doorway.
@@ -32,8 +32,9 @@ const arch = (w, spring, top, n = 16) => [[w, 0], ...Array.from({ length: n + 1 
 const flower = () => { const s = new THREE.Shape(Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, r = 0.13 + 0.095 * Math.pow(Math.abs(Math.cos(a * 2.5)), 0.7); return new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r); })); s.holes.push(new THREE.Path(Array.from({ length: 10 }, (_, i) => new THREE.Vector2(Math.cos(i / 10 * TAU) * 0.06, Math.sin(i / 10 * TAU) * 0.06)))); return new THREE.ShapeGeometry(s); };
 
 function build({ color = COLOR, accent = trimFor(color), shut = false } = {}) {
-  const m = new Model(), P = M(0xffffff, { tex: sheet(color, accent, blend(color, deepOf(color), 0.5)), glow: 0.3 }), warm = (lid) => (p, n) => blend(0xffffff, reddish(color) ? 0xffc890 : 0xffdf9c, Math.max(lid ? 0 : -n.y, -n.z, Math.abs(n.x) * 0.6)); // yellow leans to orange in the shade, never to olive
-  const plain = (g, k, o = {}) => { g = lay(crisp(g), () => SWATCH[k]); m.add(k === 'trim' ? hue(g, warm(o.in)) : g, P, o); };
+  const m = new Model(), P = solid(M(0xffffff, { tex: sheet(color, accent, blend(color, deepOf(color), 0.5)), glow: 0.3 })), warm = (lid) => (p, n) => blend(0xffffff, reddish(color) ? 0xffc890 : 0xffdf9c, Math.max(lid ? 0 : -n.y, -n.z, Math.abs(n.x) * 0.6)); // yellow leans to orange in the shade, never to olive
+  const lining = solid(M(0xffffff, { tex: sheet(color, accent, blend(color, deepOf(color), 0.5)), glow: 0.24 }));
+  const plain = (g, k, o = {}) => { g = lay(crisp(g), () => SWATCH[k]); m.add(k === 'trim' ? hue(g, warm(o.in)) : g, o.mat || P, o); };
   const under = H - RIM, foot = (p) => { const k = FOOT * (1 - clamp(p[1] / under)); return [p[0] - Math.sign(p[0]) * k * clamp((Math.abs(p[0]) - 1.18) / 0.1), p[1], p[2] + (p[2] < 0 ? k : 0)]; }; // sides and back lean in a little toward the ground, the front stays upright for the doorway
   // ---- the boards, three a side, set back behind the frame
   const ix = PX - POST + 0.02, iz = PZO - POST + 0.02, hole = arch(DW + 0.04, SPRING, TOP + 0.04), face = new THREE.ShapeGeometry(new THREE.Shape([[ix, 0], [ix, under], [-ix, under], [-ix, 0], ...hole.slice().reverse()].map((p) => new THREE.Vector2(...p))));
@@ -66,12 +67,12 @@ function build({ color = COLOR, accent = trimFor(color), shut = false } = {}) {
   m.add(lay(flower(), () => SWATCH.white), P, { shade: 1.15, s: 0.86, p: [0, (TOP + CASE + under) / 2, BZ + 0.012] });
   // ---- mat: thin, inside the casing, and also the floor of the doorway
   if (!shut) { const x = DW - 0.005, z0 = PZ - 0.1, z1 = FZ + 0.45, k = 0.015; plain(soup([...band(x, z0, z1, 0.05, [[0, 0], [0, MAT - k], [k, MAT]]), ...quad([-x + 0.05, MAT, z1 - k], [x - 0.05, MAT, z1 - k], [x - k, MAT, z1 - 0.05], [-x + k, MAT, z1 - 0.05]), ...quad([-x + k, MAT, z1 - 0.05], [x - k, MAT, z1 - 0.05], [x - k, MAT, z0], [-x + k, MAT, z0])]), 'trim'); }
-  lidOn(m, P, plain, shut);
+  lidOn(m, P, plain, shut, lining);
   if (shut) boards(m, P);
-  return m.done({ ao: 0 });
+  const g = m.done({ ao: 0 }); g.traverse((o) => { if (o.isMesh && o.material === lining) o.receiveShadow = false; }); return g; // a shallow hollow only catches broken slivers of shadow
 }
 // The lid: the same boards laid over a gentle crown, on a plain edge that laps over the frame when shut, with a plain cream hollow.
-function lidOn(m, P, plain, shut) {
+function lidOn(m, P, plain, shut, lining) {
   const lid = m.node('lid', [0, H, -FZ], m.root, [shut ? 0 : OPEN, 0, 0]), c = 0.04, N = 5, zs = (i) => mix(LB, LF, [0, 0.1, 0.34, 0.66, 0.9, 1][i]), ys = (i) => [EDGE, 0.5, CROWN][Math.min(i, N - i)];
   const t = [];
   plain(soup(band(LX, LB, LF, c, [[LIP, DROP], [c, DROP], [0, DROP + c], [0, EDGE]])), 'box', { in: lid });
@@ -81,7 +82,7 @@ function lidOn(m, P, plain, shut) {
   const top = t.length - (N - 1) * 6, first = top - N * 18; let at = -1; // each board of the crown takes one painted board; the walls take a plain stretch of one
   m.add(lay(crisp(soup(t)), (p, n) => { const v = ++at; if (v >= first && v < top) { const i = Math.floor((v - first) / 18), z = clamp((p.z - zs(i)) / (zs(i + 1) - zs(i))); return spot(0.5 + p.x / 3.6, 6 + 53 * (i % 3) + 1 + 51 * z); } return spot(0.02, 10 + 30 * clamp(1 - p.y / CROWN)); }), P, { in: lid });
   const a = LX - LIP, z0 = LB + LIP, z1 = LF - LIP, d = 0.15; if (shut) return;
-  plain(soup([...band(a, z0, z1, c, [[0, d], [0, DROP]]), ...quad([-a, d, z0], [a, d, z0], [a, d, z1], [-a, d, z1])]), 'cream', { in: lid, shade: (x, y, z, nx, ny) => (ny < -0.5 ? 1.04 : 1) });
+  plain(soup([...band(a, z0, z1, c, [[0, d], [0, DROP]]), ...quad([-a, d, z0], [a, d, z0], [a, d, z1], [-a, d, z1])]), 'cream', { in: lid, shade: (x, y, z, nx, ny) => (ny < -0.5 ? 1.04 : 0.9), mat: lining });
 }
 // No level inside yet: four honey boards fill the doorway and one plank is nailed across.
 function boards(m, P) {

@@ -1,11 +1,11 @@
 import { Model, M, THREE, V3, extrude, lathe, panel, paint, picture, css, rng, wrapDraw, turnUV, shiftUV } from '../worldkit.js';
-import { crisp } from './_gates_craft.js';
+import { crisp, solid } from './_gates_craft.js';
 import { portal, ripple, SIZE } from './_gates_portal.js';
 // A plain wooden front door that stands by itself: two posts, a lintel, a yellow board on top, a step and a painted door.
 const RED = 0xd9503f, SKY = 0x6a6be0, YELLOW = 0xf7bd2f, OPEN = -1.9;
 const STEP = 0.12, IN = 0.95, OUT = 1.36, TOP = 2.94, HEAD = 3.5, CAP = 3.65, DEEP = 0.56; // doorway edges and heights, in metres
 // the hinge line (HX, HZ) sits on the cut front corner of the post: the leaf swings clear of the post and still touches it. PANELS: x, y, w, h on the leaf
-const LEAF = { w: 1.94, h: 2.862, t: 0.17 }, HX = -0.974, HZ = 0.262, FOOT = STEP - 0.018,
+const LEAF = { w: 1.94, h: 2.862, t: 0.17 }, HX = -0.974, HZ = 0.262, FOOT = STEP - 0.03,
   PANELS = [[0.29, 0.27, 1.35, 0.98], [0.29, 1.5, 1.35, 1.0]];
 
 // ---- timber: one honey brown with a few broad, soft bands along V, as on the wooden crate. 0.9 x 1.8 m
@@ -50,7 +50,7 @@ function leafGeo() {
 }
 
 function build({ state = 'closed', color = RED, link = SKY } = {}) {
-  const m = new Model(), open = state === 'open', wood = M(0xffffff, { tex: woodTex(), glow: 0.36 }), gloss = M(0xffffff, { kind: 'gloss', reflect: 0.012, tex: leafTex(new THREE.Color(color).getHex()), glow: 0.36 });
+  const m = new Model(), open = state === 'open', wood = solid(M(0xffffff, { tex: woodTex(), glow: 0.36 })), gloss = solid(M(0xffffff, { kind: 'gloss', reflect: 0.012, tex: leafTex(new THREE.Color(color).getHex()), glow: 0.36 }));
   m.add(turnUV(beam(box(-1.5, 0, 1.5, STEP), 1.3)), wood);
   for (const s of [-1, 1]) { const o = s > 0 ? [[IN, STEP - 0.04], [OUT + 0.07, STEP - 0.04], [OUT, TOP + 0.04], [IN, TOP + 0.04]] : [[-OUT - 0.07, STEP - 0.04], [-IN, STEP - 0.04], [-IN, TOP + 0.04], [-OUT, TOP + 0.04]]; m.add(shiftUV(beam(o, DEEP), s * 0.2, s * 0.35), wood); }
   m.add(turnUV(beam(box(-1.48, TOP, 1.48, HEAD + 0.03), DEEP + 0.12)), wood);
@@ -68,7 +68,9 @@ function build({ state = 'closed', color = RED, link = SKY } = {}) {
     const both = { node: (...a) => m.node(...a), add: (g, mat, q) => { const i = +q.in.name.slice(-1); m.add(g, mat, q); m.add(g, mat, { ...q, p: [0, 0, -2 * i * 0.012 / SIZE[i]], r: [0, Math.PI, 0] }); } };
     portal(both, o, link, { at: [0, STEP + 0.002, 0] });
   }
-  const g = m.done({ ao: 0.4 }); if (open) ripple(g, 0); return g;
+  const g = m.done({ ao: 0.4 });
+  if (open) { ripple(g, 0); let far; g.traverse((o) => { if (o.isMesh && /^portal/.test(o.parent.name)) { if (!far) { far = o.material.clone(); far.polygonOffset = true; far.polygonOffsetFactor = 2; } o.material = far; } }); } // seen exactly edge-on, the thin sheets must not glint through the posts
+  return g;
 }
 
 export default {

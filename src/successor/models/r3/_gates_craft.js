@@ -32,3 +32,5 @@ export function lay(g, fn) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
 }
 export { metreUV };
+// The sunlit faces cast the shadow. By default the far side does, and then a bright sliver shows on the shaded side wherever two solid parts meet.
+export const solid = (mat) => { mat.shadowSide = THREE.FrontSide; return mat; };
