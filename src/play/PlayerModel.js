@@ -154,7 +154,7 @@ export class PlayerModel {
   // layer = {colors:{shirt,shorts,hat,hatDark,pom,scarf,mitten,boot,skin,hair,badge,stripe | body,accent,trim}, hat: style id |
   //   fn(kit) | 'none', back: style id | fn(kit) | null, face: style id | null, scarf: bool}; missing keys keep the layer below.
   _initLook() {
-    this._layers = { hero: null, costume: null, outfit: null, suit: null };
+    this._layers = { hero: null, costume: null, outfit: null, wear: null, suit: null };
     this.L = { ...C }; this._lookObjs = []; this._lookGeos = []; this._lookMatC = new Map();
     this._suitId = null; this._suitFx = null; this._suitObjs = {}; this._suitFlashT = 0; this.hatObj = null;
     try { buildSharedFx(this, this._B()); } catch (e) { console.error('[suit fx]', e); }
@@ -176,6 +176,7 @@ export class PlayerModel {
   }
   setHeroLook(look) { this._layers.hero = look || null; this._applyLook(); }
   setOutfit(o) { this._layers.outfit = o || null; this._applyLook(); }
+  setWear(w) { this._layers.wear = w ? { wear: w } : null; this._applyLook(); } // clothes from the wardrobe (player/pipwear.js), over any costume
   get look() { return this._layers; }
   _lm(hex, glow) {
     const k = hex + (glow ? 'g' : ''); let m = this._lookMatC.get(k);
@@ -211,7 +212,7 @@ export class PlayerModel {
   _applyLook() {
     if (!this._layers) return;
     const ly = this._layers;
-    const layers = [ly.hero, ly.costume, ly.outfit && ly.outfit.on !== false ? ly.outfit : null, ly.suit];
+    const layers = [ly.hero, ly.costume, ly.outfit && ly.outfit.on !== false ? ly.outfit : null, ly.wear, ly.suit];
     const L = { ...C }; let hat = 'beanie', back = null, face = null, scarf = true, hatFn = null, backFn = null, hatDarkSet = false, wear = {};
     for (const l of layers) {
       if (!l) continue;

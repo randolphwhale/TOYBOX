@@ -58,6 +58,7 @@ const FOOT_DEFS = [
   ['whistle', 'Call mount', 'Whistle for the last creature you tamed', 'Extras'],
   ['flipView', 'Flip 2D / 3D', 'Explore in depth and return to your side-scrolling lane when enabled', 'Extras'],
   ['journal', 'Journal', 'Open the journal: character, skills, bag, quests, map and party (levels with the RPG kit)', 'Extras'],
+  ['wardrobe', 'Wardrobe', 'Change what Pip is wearing (levels where he has clothes to change into)', 'Extras'],
   ['decorate', 'Decorate', 'Decorate the home plot or room you stand in (levels with the Home kit)', 'Extras'],
   ['map', 'Map', 'Open the exploration map: rooms found, gates, items, warps (levels with the Quest kit)', 'Extras'],
   ['spell1', 'Spell 1', 'Pick spell card 1: Attack now casts it. Press again to put it away', 'Spells'], ['spell2', 'Spell 2', 'Pick spell card 2', 'Spells'],
@@ -144,7 +145,7 @@ const DEFAULTS = {
   foot: {
     up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), run: D('ShiftLeft'), crouch: D('Tab'),
     action: D('KeyE', 'Enter', 'KeyO'), spin: D(null, 'Comma', 'KeyU', 'Mouse0'), attack: D(null, 'Slash', 'KeyH', 'Mouse2'), aim: D(null, 'Period', 'Semicolon', 'Mouse1'),
-    cast: D('KeyF'), swap: D('KeyQ'), drop: D(), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), // T: M is the IJKL preset's zoom-out
+    cast: D('KeyF'), swap: D('KeyQ'), drop: D(), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), wardrobe: D('KeyC'), // T: M is the IJKL preset's zoom-out
     spell1: D('Digit1'), spell2: D('Digit2'), spell3: D('Digit3'), spell4: D('Digit4'), spell5: D('Digit5'), spell6: D('Digit6'),
     spellPrev: D('BracketLeft'), spellNext: D('BracketRight'),
     lookLeft: D(null, 'ArrowLeft', 'KeyJ'), lookRight: D(null, 'ArrowRight', 'KeyL'), lookUp: D(null, 'ArrowUp', 'KeyI'), lookDown: D(null, 'ArrowDown', 'KeyK'),
@@ -327,6 +328,8 @@ export function createBindings(o = {}) {
     }
   }
   if (Object.keys(binds).length && !((+o.v || 1) >= 2)) migrateV1();
+  // An action added later never takes a key the player gave to something else: it starts without one (its menu is in the pause screen too).
+  for (const [ctx, a] of [['foot', 'wardrobe']]) if (!binds[ctx]?.[a] && check(a, DEFAULTS[ctx][a].a, { context: ctx, slot: 'a' }).conflicts.some((u) => Object.values(binds[u.context]?.[u.action] || {}).includes(u.code))) (binds[ctx] ||= {})[a] = { a: null };
 
   const putSlot = (ctx, a, s, code) => {
     const key = s === 'b' ? bkey() : s;
