@@ -99,8 +99,9 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
   const inside = (e, v) => { const u = e._surface, c = v.clone().sub(e.pos).applyQuaternion(u.inv), k = u.shape.core(c, new THREE.Vector3()); return c.distanceTo(k) < u.shape.rad(c, k); };
   for (const ride of ['on foot', 'kart', 'kart_racer']) for (const size of [[6, 5, 6], [3, 3, 3]]) {
     const t = await play([P('s', 'start', [0, size[1] + 0.1, 0]), P('pl', 'block', [0, 0, 0], size, { planet: true }), ...(ride === 'on foot' ? [] : [P('r', ride, [0, size[1] + 0.1, 1.4])])], { killY: -80 });
-    t.step(20); if (ride !== 'on foot') { t.press('action'); t.step(20); } const on = ride === 'on foot' || !!t.p.mounted, pl = t.w.byId.get('pl'), eye = t.w.camera.rig.camera; let bad = 0;
-    for (let i = 0; i < 600; i++) { t.inp.move.z = 1; t.step(); if (inside(pl, eye.position)) bad++; }
+    t.step(20); if (ride !== 'on foot') { t.press('action'); t.step(20); } const on = ride === 'on foot' || !!t.p.mounted, pl = t.w.byId.get('pl'), eye = t.w.camera.rig.camera, Y = new THREE.Vector3(0, 1, 0); let bad = 0, tilt = 0;
+    for (let i = 0; i < 600; i++) { t.inp.move.z = 1; t.step(); if (inside(pl, eye.position)) bad++; if (i > 30) tilt = Math.max(tilt, Y.clone().applyQuaternion(t.p.model.root.quaternion).angleTo(Y.clone().applyQuaternion(t.p.gravityFrame.q)) * 57.3); }
+    if (ride !== 'on foot') ok(`${ride}, round a planet ${size[0] * 2} m wide: Pip sits upright in it`, tilt < 20, `at most ${tilt.toFixed(0)} degrees off`);
     ok(`${ride}, round a planet ${size[0] * 2} m wide: the camera never goes inside it`, on && !bad, `${on ? '' : 'not riding, '}${bad} of 600 frames`); t.w.dispose?.();
   }
 }
