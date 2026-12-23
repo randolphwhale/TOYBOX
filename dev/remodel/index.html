@@ -115,7 +115,7 @@ function frameUp() {
   c.mid = b.getCenter(new THREE.Vector3()); c.rad = Math.max(0.4, b.getSize(s).length() / 2); const g = Math.max(5, c.rad * 5); S.setGround(g, g, 0, c.ground);
 }
 async function open(id, push = true) {
-  const n = ++seq; if (!order.includes(id)) id = order[0]; if (!id) return; for (const k in cards) cards[k].setAttribute('aria-current', String(k === id)); cards[id].scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (push) try { history.replaceState(null, '', '#' + slug(id)); } catch (e) { /* embedded */ }
+  const n = ++seq; if (!order.includes(id)) id = order[0]; if (!id) return; for (const k in cards) cards[k].setAttribute('aria-current', String(k === id)); cards[id].scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (push && innerWidth <= 700) $('#stage').scrollIntoView({ block: 'start' }); if (push) try { history.replaceState(null, '', '#' + slug(id)); } catch (e) { /* embedded */ }
   try { mods[id] ??= (await import(`./models/${dirs[id]}/${id}.js`)).default; } catch (e) { if (n === seq) { $('#name').textContent = id; $('#blurb').textContent = 'This model did not load: ' + e.message; } return; } if (n !== seq) return; const m = mods[id];
   Object.assign(st, { id, view: 0, variant: 0, size: 'm', anim: null, zoom: 1, az: 0.6, el: 0.2 }); $('#name').textContent = m.label; $('#blurb').textContent = m.blurb || ''; $('#note').value = store('draft:' + id) || (reviews[id]?.note ?? ''); said(); try { rebuild(); $('#wait').hidden = true; $('#wait').style.display = 'none'; } catch (e) { $('#blurb').textContent = 'This model could not be built: ' + e.message; console.error(e); } if (innerWidth > 700) $('#side').scrollTop = 0;
 }
