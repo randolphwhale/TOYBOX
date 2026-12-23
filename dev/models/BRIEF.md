@@ -1,82 +1,46 @@
-# Remodelling a world piece for TOYBOX: read all of this before you model
+# Remodelling a world piece for TOYBOX, second round: read all of this first
 
-TOYBOX is a 3D platformer and level maker that runs in a browser. The owner is replacing every old, primitive model with
-one that belongs in **a Nintendo game on the 3DS**. You are the artist for one piece or a tiny family. You have a lot of
-time and budget; the owner explicitly asked that no piece gets a lazy pass. Make something they will be delighted by.
+TOYBOX is a 3D platformer and level maker in a browser. You remake a few pieces that belong together. The owner judged the first round
+**far too detailed** ("You're overestimating how detailed a 3ds model should be") and too much like Wind Waker. They then approved the
+**Spring Pad** and the **Locked Door** as made now. **Match those two in style and plainness.** Look at them first: `/tmp/approved.jpg`
+(top row: rejected first try, too bare; bottom row: approved spring and door), and read `src/successor/models/world/spring.js`, `locked_door.js`, `_plain.js`.
 
 ## The look
-Influences: **Super Mario 3D Land** (chunky, bevelled, instantly readable toys), **Animal Crossing New Leaf** (cosy, rounded,
-hand-painted, charming proportions), **Wind Waker** (bold simple shapes, confident silhouettes, warm colour). Take the feeling,
-never copy: no question blocks, no warp-pipe shapes in green, no Nintendo faces, logos or items. Original designs only.
-- See the hero and the ground it must sit beside: `/tmp/ref_pip.jpg` (approved Pip) and `/tmp/ref_terrain.png` (approved terrain).
-- See the old model: `/tmp/legacy/<id>.jpg`; its label, size and colliders are in `/tmp/legacy/<id>.json` (the `data` field is
-  huge: print only the other keys). How it behaves and which parts move: grep its id in `src/parts`, `src/kits`, `src/franchises`.
-- If the old basic design is good, keep the idea and make it beautiful. If it is dull or unclear, redesign it. A player must
-  know what it does from its shape alone, at 360 lines, from 10 metres away.
+Super Mario Galaxy, Mario Kart DS and Animal Crossing: New Leaf: plump, clean, shiny toys with a designed silhouette. Original designs only: no
+question blocks, no green warp pipes, no Nintendo characters, logos or items. Not bare boxes and cylinders either: a taper, bow, dome or flare makes a shape designed.
+1. **One shape, one idea.** Say the piece in five words. Build that and stop. It must say what it does from the high game camera.
+2. **Two to four parts.** If the piece is still recognisable without a part, remove the part. No rivets, stitches, straps, buckles, patches, trims, cracks,
+   collars, tiny leaves, charms, or things hanging off things. One emblem or painted mark at most, and only if it tells the player something.
+3. **Two or three colours**, bright and warm, with contrast between parts. Nothing dark, grey-brown or muddy. Vary the colours between pieces.
+4. **Surfaces only from `_plain.js`**: `shine` toy paint, `plain`, `gold`, `steel`, `boardMat`, `woodMat`, `stoneMat`. No other texture, no noise, no pattern.
+   Plain brown or flat grey slabs look poor: wood uses the board or timber material, and round or bow the shape. One soft light-to-dark blend with `shade` is good.
+5. **Nothing thinner than Pip's thumb** (about 8 cm). Big calm areas.
+6. **Versions change one thing** (colour, state, size), not the build. At most about five variants, and all are shown to the owner.
+7. **Movement carries the charm**: a clean squash, bounce, swing or spin.
+Triangles: small prop up to 300, normal piece 300 to 700, a big machine or building 1,200 at the very most. Fewer is better. 12 to 16 sides round is right
+for a big round part, 6 to 8 for small ones; `lathe` and `extrude` with `steps: 1, bseg: 1`; `rbox(..., { seg: 1 })`. Up to 5 draw calls.
 
-What separates a 3DS-tier model from the old ones:
-1. **Shape design.** Exaggerated, slightly squat proportions; one big idea; big / medium / small forms. Tapers, flares, curves, gentle
-   bulges and leans. Never a stack of raw boxes, cylinders and cones.
-2. **Every edge is bevelled**, and wide enough to catch light (3 to 10 cm on a metre-size piece).
-3. **Construction detail that makes sense**: rims, feet, hinges, straps, pegs, collars, trim, caps, inset panels. Things rest on, wrap
-   around or slot into each other; nothing floats, nothing interpenetrates by accident, and nothing is z-fighting.
-4. **Controlled colour**: 2 or 3 main colours plus one accent, saturated and warm, with value contrast between parts. Use the palette
-   `C`. Colours come out a bit darker under the game's light, so pick them bright. Black is never pure: use `C.ink` or `C.navy`.
-5. **Quiet painted texture** (wood, stone, cloth, leaves...) at a fixed size in metres. Big areas are never flat plastic, never noisy.
-6. **Charm**: one small touch nobody expected (a wobble in the plank, a patch, a tiny leaf, a heart-shaped keyhole).
-Not wanted: photo-realism, fussy tiny detail (anything under about 3 cm vanishes), high polygon counts, dark or grey-brown murk, black
-tech boxes with words on them, glowing neon outlines. Prefer sculpted symbols to words.
-
-## Budget
-Small prop up to about 2,500 triangles, normal piece 1,500 to 5,000, a big showpiece 8,000. Few materials (each is a draw call per moving node):
-aim for 7 or fewer draw calls. Spend triangles on silhouettes and curves, not on hidden or flat parts. Build time under about 150 ms.
-
-## How to build it
-Write `src/successor/models/world/<id>.js`, importing only `../worldkit.js` (or a small shared family file `_<family>.js` in the same folder).
-**Read `src/successor/models/worldkit.js` fully** (it is documented) and `src/successor/models/world/_example.js`. Shape:
+## How to build
+Overwrite `src/successor/models/world/<id>.js` (the first-round version there shows how the piece works: keep its id, label, family, `opts` names, size and moving node
+names, and throw the look away). Import only `../worldkit.js` (documented: read it) and `./_plain.js`. If your pieces share something, put it in one new file
+`_p_<family>.js`. Never edit worldkit.js, `_plain.js` or anybody else's file, and do not import first-round helpers (`_doors.js`, `_levelflow.js`...).
 ```js
-export default {
-  id, label, family,                 // family = the group shown in the gallery (you are told which)
-  size: [w, h, d],                   // metres, the old def's size unless told otherwise. Pip is 2.1 m tall with his bobble and 0.8 m wide.
-  build(opts = {}) { const m = new Model(); ...; return m.done(); },   // origin at the BOTTOM CENTRE, front faces +Z
-  animate(group, t, opts) {},        // optional: pose named nodes for time t in seconds (group.getObjectByName). Loops smoothly.
-  variants: [{ label, opts }],       // optional: states (on/off, open/shut) and, for resizable pieces, other sizes
-  hitbox: [...] or (opts) => [...],  // see below
-  notes: '...',                      // two or three plain sentences for the owner: the idea, what moves, what is solid
-}
+export default { id, label, family, size: [w, h, d],
+  build(opts = {}) { const m = new Model(); ...; return m.done(); },   // metres; origin at the BOTTOM CENTRE; front faces +Z. Pip is 2.1 m tall, 0.8 m wide.
+  animate(group, t, opts) {},        // pose named nodes at time t; loops smoothly
+  variants: [{ label, opts }], hitbox: [...] or (opts) => [...], notes: '...' }   // notes: two or three plain sentences for the owner. No em dashes anywhere.
 ```
-- Keep the old footprint and any functional measurement (platform top height, doorway width, rung spacing, ring opening, lane width),
-  because levels depend on them. Trim may stick out by up to about 10 cm.
-- Moving parts must be separate `m.node(...)`s with the pivot in the right place, so the game can animate them. Animate as the real piece does.
-- **Resizable pieces** (old scaleMode `xyz`, `xz`; see the json): `build({ size: [w, h, d] })` builds at that real size. Details keep their
-  size in metres and *repeat* or slide apart (`spread`, `rbox`); texture never stretches or squeezes. Include variants for a small, a long and
-  a big one. `uniform`, `radial` and `none` pieces need no size option.
-- Textures: `mats.wood()`, `M(color, {tex, kind})`, or your own with `paint()` (repeating, metres) or `picture()` (one face, with a UV 0..1 `panel`).
-  Pictures: at most 256 px, large shapes, no small text.
-- Do not edit worldkit.js or anyone else's files. If you need another helper, write it in your own file.
-- Use no em dashes in text the owner reads (label, notes).
-
-## Hitbox
-Many old pieces could be walked straight through. The new rule: what looks solid is solid, with a simple shape that follows the model.
-List a few primitives: `{ type: 'box', size: [w,h,d], pos: [x,y,z], rot }` (pos = bottom centre), `{ type: 'cylinder', size: [radius, height], pos }`,
-`{ type: 'sphere', size: [radius], pos }` (pos = centre). Flags: `sensor: true` (touch only: pickups, zones), `oneWay: true` (jump up through),
-`bouncy: true`, `hurts: true`; plus `note`. Keep walkable openings open. Usually 1 to 6 shapes. Do not leave visible solid parts uncovered.
+- Old model: `/tmp/legacy/<id>.jpg`. Often its basic idea and colours are right and only need to be made plump, clean and designed. Behaviour: grep the id in `src/parts`, `src/kits`, `src/franchises`.
+- Keep functional measurements (platform top, doorway width, rung spacing, ring opening, lane width): levels depend on them.
+- **Resizable pieces** build at the real size: parts keep their size in metres and repeat or slide apart (`spread`), texture never stretches. Show one small and one big variant.
+- **Hitbox**: what looks solid is solid, with 1 to 4 simple shapes following the model: `{ type: 'box', size: [w,h,d], pos: [x,y,z], rot, note }` (pos = bottom centre),
+  `{ type: 'cylinder', size: [radius, height], pos }`, `{ type: 'sphere', size: [radius], pos }` (pos = centre). Flags `sensor`, `oneWay`, `bouncy`, `hurts`. Keep openings open.
+- Declare every variable; the files are strict modules.
 
 ## Work like this
-1. Look at the references and old model. Read how the piece works. Decide the one big idea.
-2. Build. Then `node dev/models/shot.mjs <id>` and **open the printed image with the Read tool**. Six views: beside Pip, back, side,
-   the real pixel look, and the hitbox. Options: `--variant=0`, `--t=1.2`, `--zoom=1.6`, `--night`, `--tag=x`, `--views='[["top",0,1.2]]'`.
-   The machine is shared with other artists: run one shot at a time, and keep scratch files in your own folder `/tmp/work-<id>/`, never loose in /tmp.
-3. Criticise it as an art director would: silhouette, proportions, colour, edges, contact with the ground, back and underside, readability in the pixel
-   view. Is it clearly better than the old one, and is it worthy of a Nintendo game? Fix the worst thing. **At least four rounds.** Do not stop at
-   "good enough"; also check every variant and two animation times.
-4. Finish with no errors from the shot tool. Do not commit, and touch nothing outside your files.
-Reply in at most 5 lines per piece: what it looks like, triangles / draws, anything weak you could not solve.
-
-## The bar, and who has been here before you
-Finished pieces to match in quality and spirit: open `/tmp/r1.jpg`, `/tmp/r8.jpg` and `/tmp/r9.jpg`, and read one or two of their files (`star_gate.js`, `link_door.js`,
-`checkpoint.js`, `cannon.js`, `spikes.js`). Shared materials you may import: `_fire.js` (flames), `_ice.js` (ice and snow), `_doors.js` (beams, boards, hinges).
-Lessons from them: Pip already owns teal, orange and yellow, so contrast with him; do not make everything red, gold and blue: give the piece its own two colours;
-large dark or shaded sides look muddy, so lighten them; keep under 5,000 triangles by using fewer segments on small round parts (8 to 12) and `lump` detail 2;
-the most important part of the piece must be visible from the high game camera (the pixel view); every variant you list will be shown to the owner.
-Your files must run as strict JavaScript modules: declare every variable (`const`, `let`), since the shot tool forgives an undeclared one and the gallery does not.
+1. Look at the approved picture, the old model and how the piece works. Pick the one idea.
+2. Build, then `node dev/models/shot.mjs <id>` (options `--variant=0 --t=1.2 --zoom=1.6 --tag=x`) and **open the printed image with Read**. One shot at a time; scratch files only in `/tmp/work-<id>/`.
+3. Judge it hard beside Pip: is it as plain as the approved door? Does it look poor or bare, like the rejected top row? Is the silhouette designed? Any hole, flicker, floating part, or muddy shade?
+   Fix the worst thing, at least three rounds per piece. Then remove one more part. Check every variant and two animation times.
+4. Finish without errors. Do not commit or push, and touch nothing outside your files. Do not start other agents.
+Reply with one line per piece: the idea, triangles / draws, and anything weak you could not solve or that the game code must know (moved origin, changed opening).
