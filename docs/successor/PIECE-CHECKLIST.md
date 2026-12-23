@@ -107,6 +107,10 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes).
 - [ ] If it depends on days, time or weather, it uses `ctx.sky` and the shared schedule words, never its own counter (`docs/successor/SKY.md`). *(ours)*
 - [ ] If it can be read, its text, look and whether it is readable are the maker's choice.
+- [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)*
+- [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)*
+- [ ] Shaders never multiply the running time by a value that can change. Add the movement up frame by frame. *(ours)*
+- [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)*
 
 ## 9. Moves, attacks and animation
 
