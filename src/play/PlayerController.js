@@ -77,7 +77,7 @@ const NULL_BTN = { pressed: false, held: false, released: false };
 const NULL_INPUT = { move: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, respawn: NULL_BTN, look: { dx: 0, dy: 0 }, zoom: 0 };
 const flagsOf = (c) => c?.flags ?? c?.desc?.flags ?? {};
 const toVec = (p, out = new THREE.Vector3()) => (p ? (Array.isArray(p) ? out.set(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0) : out.set(p.x ?? 0, p.y ?? 0, p.z ?? 0)) : out.set(0, 0, 0));
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _down = new THREE.Vector3(0, -1, 0);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _down = new THREE.Vector3(0, -1, 0), _wall = new THREE.Vector3();
 const _ll = [0, 0], _lq = [0, 0], _ld = [0, 0], _ov = { out: [] }, _lr = new THREE.Vector3(), _lo = new THREE.Vector3(), _st = { out: [] };
 
 export class PlayerController {
@@ -778,7 +778,7 @@ export class PlayerController {
       if (!this.moveEnabled('flips') || this._ceilingLow()) { if (st === 'crouch' || this._forcedLow) { this.bufferT = 0; return false; } }
       else {
         this.bufferT = 0; this.coyoteT = 1; this.grounded = false; this._armCut(); this.jumpCutDone = true;
-        this.airJumpsLeft = t.airJumps; this.diveUsed = false; this.airSpinUsed = false; this.chain = 0; this.airBase.set(0, 0, 0);
+        if (this._firm(t)) this._refill(t); this.chain = 0; this.airBase.set(0, 0, 0);
         this.vel.set(-f.x * t.backflipBack, t.backflipVy, -f.z * t.backflipBack);
         this.setState('backflip'); this._audio('jump2', { pitch: 0.9 }); this._dust(6, 1.5); this.model?.squash?.(1.25);
         this._move_('backflip', 'flips');
@@ -788,7 +788,8 @@ export class PlayerController {
       }
     }
     this.bufferT = 0; this.coyoteT = 1; this.grounded = false; this._armCut();
-    this.airJumpsLeft = t.airJumps; this.diveUsed = false; this.airSpinUsed = false;
+    if (!this._firm(t) && st !== 'poundLand') return this._slideKick(t);
+    this._refill(t);
     let kind = 'jump', vy = t.jumpVel, sound = 'jump', pitch = 1;
     if (st === 'poundLand' && this.moveEnabled('poundJump')) { kind = 'poundjump'; vy = t.poundJumpVel; sound = 'jump2'; pitch = 1.15; this.chain = 0; }
     else if (this._inPivot(w, t) && this.moveEnabled('flips')) {
@@ -819,8 +820,23 @@ export class PlayerController {
     return true;
   }
 
+  // Is this ground he can stand on? Only firm ground ends a trip through the air and gives the air moves back. A slope too
+  // steep to stand on is touched, not landed on, whichever way gravity points.
+  _firm(t = this._t) { return this.groundNormal.y >= Math.cos(t.maxSlopeDeg * DEG) - 0.012; }
+  _refill(t) { this.airJumpsLeft = t.airJumps; this.diveUsed = this.airSpinUsed = this._airSpun = this._airRolled = false; }
+
+  // Off a slope he can only slide down: a kick away from it. Without the short loss of steering he could hop up it for ever.
+  _slideKick(t) {
+    const n = this.groundNormal, l = Math.hypot(n.x, n.z) || 1, nx = n.x / l, nz = n.z / l;
+    const add = Math.max(0, t.wallJumpAway - (this.vel.x * nx + this.vel.z * nz));
+    this.bufferT = 0; this.vel.x += nx * add; this.vel.z += nz * add; this.vel.y = t.jumpVel * 0.8;
+    this.grounded = false; this.coyoteT = 1; this.jumpCutDone = true; this.yaw = Math.atan2(this.vel.x, this.vel.z);
+    this.controlLock = t.wallJumpLock; this.setState('walljump'); this._audio('jump', { pitch: 0.95 });
+    return true;
+  }
+
   _groundStep(dt, input, w, t) {
-    this._airSpun = this._airRolled = false;
+    if (this._firm(t)) this._airSpun = this._airRolled = false;
     const n = this.groundNormal;
     const steep = n.y < Math.cos(t.maxSlopeDeg * DEG) - 0.012;
     const flags = flagsOf(this.groundCollider);
@@ -874,7 +890,7 @@ export class PlayerController {
       const s2 = Math.hypot(this.vel.x, this.vel.z); if (s2 > 14) { this.vel.x *= 14 / s2; this.vel.z *= 14 / s2; }
       if (s2 > 0.5) this.yaw = angleApproach(this.yaw, Math.atan2(this.vel.x, this.vel.z), 8 * dt);
       this._dustTick(dt, 0.08, 1);
-      if (this.bufferT > 0) { this.bufferT = 0; this.vel.y = t.jumpVel * 0.8; this.vel.x += (n.x / hn) * 3; this.vel.z += (n.z / hn) * 3; this.grounded = false; this.coyoteT = 1; this._armCut(); this.setState('jump'); this._audio('jump', { pitch: 0.95 }); }
+      if (this.bufferT > 0) this._slideKick(t);
       return;
     }
     if (st === 'slopeslide') this.setState(sp > 1 ? 'run' : 'idle');
@@ -1232,6 +1248,13 @@ export class PlayerController {
     if (Math.abs(b.vel.z - iz) > 1e-5) this.vel.z = Math.abs(iz) > 1e-5 ? this.vel.z * clamp(b.vel.z / iz, 0, 1) : b.vel.z;
     this.vel.y = b.vel.y;
 
+    // A face too steep even to slide down is a wall, including one that only leans because gravity does (the side of an
+    // upright block next to a planet). Pipes keep their ride up and down.
+    if (b.grounded && !wasGrounded && b.groundNormal?.y < Math.cos(t.wallDeg * DEG) && b.groundCollider && !flagsOf(b.groundCollider).quarterPipe) {
+      const gn = b.groundNormal, gl = Math.hypot(gn.x, gn.z) || 1;
+      b.wallNormal = _wall.set(gn.x / gl, 0, gn.z / gl); b.wallCollider = b.groundCollider;
+      b.grounded = false; b.groundCollider = null; this.vel.y = Math.min(preVy, -0.01);
+    }
     // walls
     const wn = b.wallNormal;
     this.wallT += dt;
@@ -1533,7 +1556,8 @@ export class PlayerController {
     this.lastImpact = impact;
     const s = this.state;
     this.sinceLand = 0;
-    this.airJumpsLeft = t.airJumps; this.diveUsed = false; this.airSpinUsed = false; this._airSpun = this._airRolled = false; this.controlLock = Math.min(this.controlLock, 0);
+    if (this._firm(t)) this._refill(t);
+    this.controlLock = Math.min(this.controlLock, 0);
     this._lastLandKind = s === 'longjump' ? 'longjump' : s; this._hitCombo = 0; this._stompN = 0;
     const rollAir = this._rollAir; this._rollAir = false;
     if (this.suit && this._suitLand(preVy, t, s)) return;
