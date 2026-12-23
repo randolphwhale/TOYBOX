@@ -51,10 +51,10 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 3. Colours and the Appearance menu
 
-- [ ] The maker gets **a few** colours to change. Every subtle variation is worked out from those, as a difference from the chosen colour. [by eye]
-- [ ] Close shades (three nearly equal blacks, a light and a dark side of one colour) are **one** colour in the menu, and the others follow by their difference from it, as on the terrain block. This holds for every piece, those coming from legacy included. [by eye]
+- [ ] The maker gets **a few** colours to change, 6 at most. Name them in `def.palette` with their close shades (format: top of `src/gfx/paletteShades.js`); the shades follow by themselves. A piece that needs more says why in `def.manyColours`. [check: paletteShort]
+- [ ] Close shades (three nearly equal blacks, a light and a dark side of one colour) are **one** colour in the menu, and the others follow by their difference from it, as on the terrain block. This holds for every piece, those coming from legacy included. [check: paletteShort, by eye]
 - [ ] With the default palette the piece looks exactly as it did before the palette existed. [by eye]
-- [ ] Colours are circles on the flat painter's palette in Appearance, for every piece. A designed palette is named slots in `def.palette`. Name them: only named colours show their name beside the circle. [check: paintPalette, by eye]
+- [ ] Colours are circles on the flat painter's palette in Appearance, for every piece. Only named colours show their name beside the circle. [check: paintPalette, by eye]
 - [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each (`def.appearanceOptions`), not a dropdown. [check: looks]
 
 ## 4. Solidity and bounce
