@@ -10,6 +10,7 @@ import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
 import { PlayerModel, HAT_STYLES, BACK_STYLES, FACE_STYLES, LOOK_DEFAULTS } from '../../play/PlayerModel.js';
 import { kit as defaultKit } from '../../gfx/meshkit.js';
 import { allCostumes } from '../../systems/api.js';
+import { sliceList, inSlice } from '../../successor/curation.js';
 import { FRANCHISES, getFranchise } from '../../core/constants.js';
 import { HEROES, PASSIVES, getHero, loadHeroData, saveHeroData, resolveOutfit, blankOutfit, cleanOutfit, DEFAULT_HERO } from '../../systems/heroes.js';
 
@@ -132,7 +133,7 @@ export function openWorkshop(opts = {}) {
   let outfit = cleanOutfit(data.outfit);
   let hero = opts.hero || getHero(data.hero) || getHero(DEFAULT_HERO);
   const inPlay = !!opts.inPlay;
-  let costumes = []; try { costumes = allCostumes().filter((c) => c && c.id); } catch (e) {}
+  let costumes = []; try { costumes = sliceList('costume', allCostumes().filter((c) => c && c.id), data.costume); } catch (e) {} // legacy library off: no legacy-world costumes
   const frIdx = (f) => { const i = FRANCHISES.findIndex((x) => x.id === f); return i < 0 ? 99 : i; };
   costumes.sort((a, b) => frIdx(a.franchise) - frIdx(b.franchise) || String(a.label).localeCompare(String(b.label)));
 
@@ -208,7 +209,7 @@ export function openWorkshop(opts = {}) {
     if (tab === 'heroes') {
       bd.append(E(d, 'h4', null, 'Your hero (used in levels that let you choose)'));
       const g = E(d, 'div', 'heroes');
-      for (const h of HEROES) {
+      for (const h of HEROES.filter((x) => x.id === hero?.id || inSlice('hero', x.id))) { // legacy library off: Pip only (the 16 others are legacy-world heroes)
         const b = chip('', hero?.id === h.id, () => { hero = h; data.hero = h.id; saveHeroData({ ...data, outfit }); changed(true); }, gl(h.franchise));
         const t = E(d, 'span'); t.append(E(d, 'b', null, h.name), E(d, 'small', null, PASSIVES[h.passive]?.label || '')); b.append(t); b.title = h.blurb + ' — ' + (PASSIVES[h.passive]?.text || ''); g.append(b);
       }

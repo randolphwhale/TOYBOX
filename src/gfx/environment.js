@@ -32,10 +32,10 @@ import { sfx } from '../audio/Sfx.js';
 const DECOR = { clouds: 1, seaVis: 1, hills: 1, isles: 1, rain: 0, motes: 0, nebula: 0, planet: 0, city: 0, shafts: 0, caustic: 0, lightning: 0, starsLow: 0, seaY: -45,
   nebA: 0x6a3aa0, nebB: 0x2a8ac0, planetCol: 0xe08a4a, cityCol: 0x5ff0ff, moteCol: 0xffffff, rainCol: 0xb8c8dc };
 const PRESETS = {
-  day: { ...DECOR, top: 0x2f7fe0, mid: 0x6ec0ff, horizon: 0xc6ecff, fog: 0xa9dcff, fogNear: 90, fogFar: 340, grade: [1, 1, 1, 0], isle: 0x8fd18a, isleRock: 0xc79a6a, sun: 0xfff3dc, sunI: 2.6, hemiSky: 0xcfeaff, hemiGround: 0x7bbf5a, hemiI: 1.25,
+  day: { ...DECOR, top: 0x2f7fe0, mid: 0x6ec0ff, horizon: 0xc6ecff, fog: 0xa9dcff, fogNear: 90, fogFar: 340, grade: [1, 1, 1, 0], isle: 0x8fd18a, isleRock: 0xc79a6a, sun: 0xfff3dc, sunI: 2.6, hemiSky: 0xcfeaff, hemiGround: 0xb39a7a, hemiI: 1.25,
     sunDir: [0.45, 0.85, 0.35], hillA: 0x6cc0a0, hillB: 0x55b874, cloud: 0xffffff, cloudShade: 0xdde8f6, sea: 0x4fb8e6, stars: 0, sunDisc: 0xfff6c8, discSize: 16, ambient: 0x000000 },
   // dawn: pale peach horizon, lilac zenith, low warm sun, mist
-  dawn: { ...DECOR, top: 0x5a78c8, mid: 0xb8a8e0, horizon: 0xffd2b0, fog: 0xf0d0c8, fogNear: 60, fogFar: 300, grade: [1.02, 0.97, 0.98, 0.08], isle: 0x9cc09a, isleRock: 0xc0927a, sun: 0xffd0a8, sunI: 1.9, hemiSky: 0xe8d8f4, hemiGround: 0x7a8a6a, hemiI: 1.1,
+  dawn: { ...DECOR, top: 0x5a78c8, mid: 0xb8a8e0, horizon: 0xffd2b0, fog: 0xf0d0c8, fogNear: 60, fogFar: 300, grade: [1.02, 0.97, 0.98, 0.08], isle: 0x9cc09a, isleRock: 0xc0927a, sun: 0xffd0a8, sunI: 1.9, hemiSky: 0xe8d8f4, hemiGround: 0x8a7c6a, hemiI: 1.1,
     sunDir: [0.8, 0.3, 0.3], hillA: 0x8aa8b0, hillB: 0x86b08e, cloud: 0xffe4dc, cloudShade: 0xd8b8d0, sea: 0x8ab0d8, stars: 0.15, sunDisc: 0xffe0b8, discSize: 22, ambient: 0x000000 },
   sunset: { ...DECOR, top: 0x4a4fa8, mid: 0xf08aa0, horizon: 0xffc07a, fog: 0xf7b38f, fogNear: 80, fogFar: 310, grade: [1.03, 0.95, 0.93, 0.1], isle: 0xb08aa8, isleRock: 0xb87a72, sun: 0xffb27a, sunI: 2.2, hemiSky: 0xffc4b0, hemiGround: 0x7c6a8f, hemiI: 1.05,
     sunDir: [-0.75, 0.32, -0.45], hillA: 0x8a6aa0, hillB: 0xa86f8e, cloud: 0xffd8c4, cloudShade: 0xe59bb0, sea: 0xc26f86, stars: 0.25, sunDisc: 0xffd08a, discSize: 26, ambient: 0x000000 },
@@ -280,7 +280,7 @@ export function createEnvironment(scene, renderer) {
   let flash = 0, flashT = 4, flash2 = -1, flashLit = 0;
 
   // ---- lights ----
-  const hemi = new THREE.HemisphereLight(0xcfeaff, 0x7bbf5a, 1.2);
+  const hemi = new THREE.HemisphereLight(0xcfeaff, 0xb39a7a, 1.2); // successor: warm neutral bounce from below (green turned undersides olive)
   const sun = new THREE.DirectionalLight(0xffffff, 2.4);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.035; sun.shadow.radius = 3;

@@ -56,7 +56,7 @@ const col = (c) => (typeof c === 'string' ? COLORS[c] ?? 0xff00ff : c);
 // mesh's own mean texel density, so the look keeps its scale (a checkered flag still shows its checks) but every face is
 // square-textured. Tagged geo.userData.isoTile so reroundToScale can redo it; tileToScale then keeps it per metre.
 const ISO_BOX = new Set(['BoxGeometry', 'RoundedBoxGeometry', 'ExtrudeGeometry', 'ShapeGeometry', 'PlaneGeometry', 'IcosahedronGeometry', 'DodecahedronGeometry', 'SphereGeometry']);
-const ISO_SKIP = new Set(['soil', 'ripple', 'foam', 'streaks']); // clamped lip texture / flowing water: their own mapping
+const ISO_SKIP = new Set(['soil', 'tbsoil', 'ripple', 'foam', 'streaks']); // clamped lip texture / flowing water: their own mapping
 export function patternMap(m) {
   const t = m && !Array.isArray(m) && !m.userData?.decal ? m.map : null;
   return t && t.wrapS === THREE.RepeatWrapping && t.wrapT === THREE.RepeatWrapping && ((t.userData?.kind && !ISO_SKIP.has(t.userData.kind)) || t.userData?.pattern) ? t : null;
@@ -267,6 +267,12 @@ const SOILS = {
   lava: { label: 'Lava rock', top: ['cracks', 0xffffff], side: ['cracks', 0xd8d8d8], vTile: 2, sideTile: 2, topTile: 2 },
   asphalt: { label: 'Asphalt road', top: ['asphalt', 0x5d626e], side: ['stone', 0xa3a9b3], topTile: 2 },
   neon: { label: 'Neon grid', top: ['grid', 0xffffff], side: ['grid', 0xcfd6ff], vTile: 2, sideTile: 2, topTile: 2 },
+  // TOYBOX successor soils (core terrain default: tb_meadow)
+  tb_meadow: { label: 'Meadow', top: ['tbgrass', 0x8fd65e], lip: 0x7ccb4f, body: 0xbb8653, lipKind: 'tbsoil', topTile: 3 },
+  tb_sand: { label: 'Sand', top: ['tbgrass', 0xf4dc98], lip: 0xf1d68e, body: 0xdcae6c, lipKind: 'tbsoil', topTile: 3 },
+  tb_snow: { label: 'Snow', top: ['tbgrass', 0xf6faff], lip: 0xf4f8ff, body: 0x9fb2cc, lipKind: 'tbsoil', topTile: 3 },
+  tb_dirt: { label: 'Dirt path', top: ['tbgrass', 0xcf9a62], lip: 0xc28c56, body: 0xa9744a, lipKind: 'tbsoil', topTile: 3 },
+  tb_stone: { label: 'Flagstone', top: ['tbstone', 0xc9c3b6], side: ['tbstone', 0xb2ab9c], topTile: 2, sideTile: 2 },
 };
 const isLip = (s) => !s.side && s.lip != null;
 function soilInfoOf(style) {
@@ -319,7 +325,7 @@ export const kit = {
     const s = SOILS[style] || SOILS.grass;
     const top = texMat(s.top[0], s.top[1], o);
     const so = { ao: 0.38, ...o };
-    const side = s.side ? texMat(s.side[0], s.side[1], so) : texMat(`soil:0x${s.lip.toString(16)}:0x${s.body.toString(16)}`, 0xffffff, so);
+    const side = s.side ? texMat(s.side[0], s.side[1], so) : texMat(`${s.lipKind || 'soil'}:0x${s.lip.toString(16)}:0x${s.body.toString(16)}`, 0xffffff, so);
     return { top, side };
   },
   landBlock: (w, h, d, style = 'grass', { radius = 0.12, scale = [1, 1, 1] } = {}) => {

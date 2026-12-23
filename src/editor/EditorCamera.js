@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../core/math.js';
 export const MIN_DIST = 3, MAX_DIST = 220;
+// how far the view tips: almost straight down to almost straight up (at exactly 90 degrees the heading is undefined)
+export const MAX_PITCH = 1.55;
 // Stream F. Damped orbit camera: RMB orbit, MMB / Space+LMB pan, wheel zoom to cursor, WASD pan, focus animation.
 // v3 (V2-01): Alt+drag orbits and Alt+Shift+drag pans (trackpads; Editor routes them), zoom out to MAX_DIST (big levels),
 // frameBox(box) fits a Box3 in view, keys pan relative to the view at a speed that scales with distance.
@@ -45,14 +47,14 @@ export class EditorCamera {
     if (c) { c.fov = this.lens.fov ?? this._fov0 ?? c.fov; c.updateProjectionMatrix?.(); }
     return prev;
   }
-  orbitBy(dx, dy) { if (this.lens?.lockOrbit) return; this.goalYaw -= dx * 0.008; this.goalPitch = clamp(this.goalPitch + dy * 0.006, 0.08, 1.5); }
+  orbitBy(dx, dy) { if (this.lens?.lockOrbit) return; this.goalYaw -= dx * 0.008; this.goalPitch = clamp(this.goalPitch + dy * 0.006, -MAX_PITCH, MAX_PITCH); }
   panBy(dx, dy) {
     const L = this.lens?.panPlane;
     if (L) { const sp = this.goalDist * 0.0016 * (this.lens.panScale || 1); this.goalTarget.x -= L.ax * dx * sp; this.goalTarget.z -= L.az * dx * sp; this.goalTarget.y += dy * sp; return; }
     const s = this.goalDist * 0.0016;
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-    this.goalTarget.addScaledVector(right, -dx * s).addScaledVector(fwd, dy * s);
+    this.goalTarget.addScaledVector(right, -dx * s).addScaledVector(fwd, (this.pitch < 0 ? -dy : dy) * s); // seen from below, far is down the screen
   }
   zoomBy(f) { this.goalDist = clamp(this.goalDist * f, MIN_DIST, MAX_DIST); }
   resetNorth() { this.goalYaw = Math.round((this.goalYaw - Math.PI * 0.22) / (Math.PI * 2)) * Math.PI * 2 + Math.PI * 0.22; this.flyT = 0.6; }

@@ -1,4 +1,5 @@
 import {obstructionChoices} from '../gfx/passage.js';
+import { sliceList, inSlice, legacyHidden } from '../successor/curation.js';
 import {editAreas} from './AreaStudio.js';
 // S4 owns. Level settings sections for the property panel (shown when nothing is selected).
 // Settings fields written here (all optional; World/Hud/S2/S3 read them with defaults):
@@ -102,7 +103,9 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   const g = typeof st.gravity === 'number' ? st.gravity : 1;
   const gNote = h('p', { class: 'tb-row-note' }, gravityNote(g));
   const grav = slider({ min: 0.2, max: 1.5, step: 0.05, value: g, fmt: (v) => '×' + (+v).toFixed(2).replace(/0$/, ''), onLive: (v) => { gNote.textContent = gravityNote(v); }, onCommit: (v) => set({ gravity: Math.abs(v - 1) < 1e-3 ? 1 : +v.toFixed(2) }, 'Gravity') });
-  out.push(sec('Level', row('Name', nm), h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky),
+  const lookSel = h('select', { class: 'tb-select', 'data-tip': 'Handheld: crisp pixels and flat colour, like a handheld console. Console: full resolution, smooth edges, a gentle tone curve.', onchange: (e) => set({ look: e.target.value === 'console' ? 'console' : undefined }, 'Look') },
+    h('option', { value: 'handheld', selected: st.look !== 'console' }, 'Handheld'), h('option', { value: 'console', selected: st.look === 'console' }, 'Console'));
+  out.push(sec('Level', row('Name', nm), row('Look', lookSel), h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky),
     row(h('span', { class: 'tb-lbl-ico', html: icon('gravity', 14) + 'Gravity' }), grav), gNote,
     row('Fall limit', ui.controlNum({ min: -100, max: -5, step: 1 }, st.killY ?? -30, (v) => set({ killY: v }, 'Fall limit'))),
     h('p', { class: 'tb-row-note' }, `Falling below ${st.killY ?? -30} m counts as a fall: the hero respawns`),
@@ -117,15 +120,16 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   // ---- V2-08 Game (part of a game? make it one)
   out.push(gameSection(ui, ed));
   // ---- Hero (costume + starting loadout)
-  const costumes = list(API.allCostumes);
-  const weapons = list(API.allWeapons); const spells = list(API.allSpells);
   const gear = Array.isArray(st.startGear) ? st.startGear : []; const spl = Array.isArray(st.startSpells) ? st.startSpells : [];
+  // legacy library off: only the slice's weapons and spells, no legacy-world costumes or heroes (values already set stay)
+  const costumes = sliceList('costume', list(API.allCostumes), st.costume);
+  const weapons = sliceList('weapon', list(API.allWeapons)); const spells = sliceList('spell', list(API.allSpells));
   const hero = [];
   // W7-09 Hero Roster: starting hero ('' = the player's saved pick), hero kit toggle, Costume Workshop
   const curHero = getHero(st.hero) ? st.hero : '';
   const heroSel = h('select', { class: 'tb-select', onchange: (e) => set({ hero: e.target.value }, 'Starting hero') },
     h('option', { value: '', selected: !curHero }, "Player's pick (saved)"),
-    HEROES.map((x) => h('option', { value: x.id, selected: curHero === x.id }, `${x.name} \u00b7 ${PASSIVES[x.passive]?.label || 'Classic'}`)));
+    HEROES.filter((x) => x.id === curHero || inSlice('hero', x.id)).map((x) => h('option', { value: x.id, selected: curHero === x.id }, `${x.name} \u00b7 ${PASSIVES[x.passive]?.label || 'Classic'}`)));
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('star', 14) + 'Starting hero' }), heroSel));
   { const hr = getHero(curHero) || getHero(loadHeroData().hero) || getHero('pip'); const pa = PASSIVES[hr?.passive] || PASSIVES.none;
     hero.push(h('p', { class: 'tb-row-note' }, curHero ? `${hr.name}: ${pa.label} (${pa.text}).` : `Players start as their saved hero (yours: ${hr.name}, ${pa.label}). Pip has the classic feel; swap heroes in play at Hero Pedestals.`)); }
@@ -289,7 +293,7 @@ function worldSections(ui, ed, st) {
   const host = ['teams', 'war', 'on'].includes(hostRaw) ? 'teams' : ['ffa', 'all', 'chaos'].includes(hostRaw) ? 'ffa' : 'default';
   const custom = st.hostility && typeof st.hostility === 'object';
   rules.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('enemies', 14) + 'Who fights whom' }),
-    h('div', { class: 'tb-hostility' }, HOSTILITY.map(([id, label, tip, ic]) => h('button', { class: !custom && host === id ? 'on' : '', 'data-tip': label, 'data-sub': tip, onclick: () => set({ hostility: id === 'default' ? undefined : id }, 'Hostility: ' + label), html: icon(ic, 16) + `<span>${label}</span>` }))),
+    h('div', { class: 'tb-hostility' }, HOSTILITY.filter(([id]) => id !== 'teams' || host === 'teams' || !legacyHidden()).map(([id, label, tip, ic]) => h('button', { class: !custom && host === id ? 'on' : '', 'data-tip': label, 'data-sub': tip, onclick: () => set({ hostility: id === 'default' ? undefined : id }, 'Hostility: ' + label), html: icon(ic, 16) + `<span>${label}</span>` }))),
     custom ? h('p', { class: 'tb-row-note' }, 'Custom team pairs are set (from a template); pick a mode to replace them.') : null));
   out.push(sec('Rules', ...rules));
   // mutators
@@ -374,10 +378,10 @@ function heroMovesSection(ui, ed, lvl) {
     kids.push(row('Gravity', slider({ min: 0.4, max: 1.6, step: 0.05, value: c.gravity ?? 1, fmt: (v) => '×' + (+v).toFixed(2), onCommit: (v) => cs('gravity', v) })));
     kids.push(row('Air control', slider({ min: 0.3, max: 1.5, step: 0.05, value: c.air ?? 1, fmt: (v) => '×' + (+v).toFixed(2), onCommit: (v) => cs('air', v) })));
   }
-  const obstruction=h('select',{class:'tb-select',style:{width:'100%',minWidth:'0'},onchange:e=>put({obstruction:e.target.value||undefined},'Camera obstruction')});
+  const obstruction=h('select',{class:'tb-select',style:{width:'100%',minWidth:'0'},onchange:e=>put({obstruction:e.target.value||undefined},'When scenery blocks Pip')});
   for(const [id,label]of [['','Use game setting'],...obstructionChoices])obstruction.add(new Option(label,id));
   obstruction.value=ep.obstruction||'';
-  kids.push(h('label',{class:'tb-row tb-row-col'},'Camera obstruction',obstruction));
+  kids.push(h('label',{class:'tb-row tb-row-col'},'When scenery blocks Pip',obstruction));
   // moves
   const locked=m=>REQUIREMENTS[m]?.find(k=>moves[k]===false);
   const off = MOVE_NAMES.filter((m) => moves[m] === false||locked(m)).length;

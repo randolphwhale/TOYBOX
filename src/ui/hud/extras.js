@@ -1,6 +1,7 @@
 import { movementGuide } from './movementGuide.js';
 // S2. Mount / craft meters, context-sensitive control hints, "New toys!" unlock card, token progress chip, slow-time tint.
 import { h } from '../../editor/dom.js';
+import { sizedName } from '../../parts/sizes.js';
 import { icon } from '../../editor/icons.js';
 import { getFranchise } from '../../core/constants.js';
 import { TIER_NAMES } from '../../core/Collection.js';
@@ -87,7 +88,7 @@ export class Hints {
     }
     const gameContext=guide?.context || 'foot';
     const key=a=>G(a,gameContext);
-    if (this.nearMount) rows.push(['ride persist', 'near', `${key('action')} ${this.nearMount.isCraft ? 'Fly' : 'Ride'} ${this.nearMount.rec?.label || this.nearMount.def?.label || ''}`.trim()]);
+    if (this.nearMount) rows.push(['ride persist', 'near', `${key('action')} ${this.nearMount.isCraft ? 'Fly' : 'Ride'} ${sizedName(this.nearMount.def, this.nearMount.part, this.nearMount.rec?.label || this.nearMount.def?.label) || ''}`.trim()]);
     if (lo?.carry?.item) rows.push(['', 'carry', `${key('attack')} throw (hold: far)${DOT}${key('action')} put down`]);
     else if (eq?.active) {
       const rec = eq.activeRec || ctx.registry?.getWeapon?.(eq.active);

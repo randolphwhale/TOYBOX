@@ -25,6 +25,7 @@ import { PACKS } from './packs/config.js';
 import { packOf, ensurePacks, isPackLoaded, onPackLoaded, chunkPacks, loadedPacks } from './packs/index.js';
 import { autoTile } from './terrain/index.js';
 import { collection } from './core/Collection.js';
+import { TOYPACKS, toypackOf, isToypackId, noteToypackDef } from './toypacks/index.js';
 
 const defs = new Map();
 const isPart = (d) => d && typeof d === 'object' && typeof d.id === 'string' && typeof d.category === 'string';
@@ -61,6 +62,8 @@ function registerModule(mod) {
   }
 }
 for (const mod of [...FRANCHISE_MODULES]) registerModule(mod);
+// successor toypacks: new pieces (adopted legacy ids need nothing here: toypackOf() claims them by id)
+for (const p of TOYPACKS) for (const d of flat(p.defs)) { if (!isPart(d)) continue; d.toypack = p.id; if (register(d, d.franchise || 'meadow')) noteToypackDef(d, p.id); }
 
 // ---------------------------------------------------------------- lazy franchise chunks (stream 0C, PLAN3 3.10)
 // In the browser only meadow is loaded at boot; every other franchise is a stub record from manifest.gen.js (same id, label,
@@ -226,7 +229,10 @@ const frSet = (f) => {
   return s.size && !s.has('all') ? s : null;
 };
 const frKey = (fs) => (fs ? [...fs].sort().join(',') : '*');
-const visible = (d, fs) => !d.hidden && (!fs || fs.has(d.franchise));
+// successor: legacy pieces (no toypack) stay registered but are hidden from browsing unless the Legacy library is shown
+let showLegacy = false;
+const packOfDef = (d) => d.toypack || toypackOf(d.id);
+const visible = (d, fs) => { if (d.hidden) return false; const p = packOfDef(d); if (!p && !showLegacy) return false; return !fs || (p ? fs.has(p) : fs.has(d.franchise)); };
 
 // ---------------------------------------------------------------- search
 const FR_BY_ID = new Map(FRANCHISES.map((f) => [f.id, f]));
@@ -338,11 +344,18 @@ export const registry = {
   allDefs: () => all().slice(),
   // palette-visible defs grouped by category (hidden defs like projectiles are excluded); optional franchise filter
   byCategory: (opts = {}) => { const fs = frSet(opts?.franchise); return cached('bc:' + frKey(fs), () => CATEGORIES.map((c) => ({ ...c, defs: all().filter((d) => d.category === c.id && visible(d, fs)) }))); },
-  franchises: () => cached('fr', () => FRANCHISES.map((f) => {
-    let count = 0; const byCategory = {};
-    for (const d of all()) if (d.franchise === f.id && !d.hidden) { count++; byCategory[d.category] = (byCategory[d.category] || 0) + 1; }
-    return { ...f, count, byCategory };
-  })),
+  // browsing shelves: the toypacks, then (with the Legacy library shown) the 16 legacy worlds as "Legacy" shelves
+  franchises: () => cached('fr', () => {
+    const shelf = (f, test, extra) => { let count = 0; const byCategory = {}; for (const d of all()) if (!d.hidden && test(d)) { count++; byCategory[d.category] = (byCategory[d.category] || 0) + 1; } return { ...f, ...extra, count, byCategory }; };
+    const packs = TOYPACKS.map((p) => shelf(p, (d) => packOfDef(d) === p.id, { toypack: true }));
+    if (!showLegacy) return packs;
+    return [...packs, ...FRANCHISES.map((f) => shelf(f, (d) => d.franchise === f.id && !packOfDef(d), { legacy: true, label: 'Legacy: ' + f.label }))];
+  }),
+  // successor: show or hide the legacy library in every browsing view (palette, search, counts). Loading never depends on it.
+  setShowLegacy: (v) => { v = !!v; if (v === showLegacy) return false; showLegacy = v; gen++; return true; },
+  showLegacy: () => showLegacy,
+  toypackOf: (id) => { const d = defs.get(id); return d ? packOfDef(d) : toypackOf(id); },
+  isLegacy: (id) => { const d = defs.get(id); return !(d ? packOfDef(d) : toypackOf(id)); },
   query: ({ franchise, category, q, unlockedOnly } = {}) => {
     const fs = frSet(franchise); let col = null;
     if (unlockedOnly) { try { col = collection(); } catch (e) { col = null; } }
@@ -372,7 +385,7 @@ export const registry = {
   attachMeta: (meta) => attachMeta(meta),
   // G0.5 part packs (src/packs/index.js)
   packsFor: (level) => packsFor(level), ensurePacks: (names) => ensurePacks(names), isPackLoaded: (n) => isPackLoaded(n), loadedPacks: () => loadedPacks(), packOf: (id) => packOf(id),
-  isLoaded: (fr) => loadedFr.has(fr),
+  isLoaded: (fr) => isToypackId(fr) || loadedFr.has(fr),
   isLoading: (fr) => loadingFr.has(fr),
   loadedFranchises: () => [...loadedFr],
   franchiseOf: (id) => defs.get(id)?.franchise || ID2FR.get(id) || null,

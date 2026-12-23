@@ -36,7 +36,7 @@
 import * as THREE from 'three';
 import { OCC, SAFE_MAX } from './occluderFade.js';
 
-export const GHOST_ORDER = 10, HERO_ORDER = 20, GHOST_BIAS = 0.3;
+export const GHOST_ORDER = 10, HERO_ORDER = 20, GHOST_BIAS = 0.55; // successor: 0.3 let the grass lip of the block you stand on ghost your feet from low angles (a stipple 'checker' glitch)
 
 const VS = `
 #include <skinning_pars_vertex>

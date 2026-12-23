@@ -45,6 +45,7 @@ reference for each module is its file header; the sections below list what shipp
 | `$path` | object `{pts, nodes, sharp, closed, curve}` | drawn geometry of a `path_track` part (path widget writes it; motion/tracks.js reads it) — Motion |
 | `$order` | number | position of a part in an `inOrder` rule sequence — Rules |
 | `$lock` | bool | editor only: clicks pass through (not pickable / box-selected; the Layers panel still selects it); Ctrl+L / Ctrl+Shift+L — Editor core |
+| `$size` | 's' \| 'l' \| 'xl' | creatures only (`src/parts/sizes.js`): the chosen fixed size, stored next to the matching uniform `scale`. Gives the name (“Big Wobbler”) and any per-size `def.sizes` look / setup. Missing = Normal, or a custom scale from an older level (kept as is) |
 | `$layer` | string | editor only: custom layer name (Layers panel); otherwise the smart layer from `ed.layerOf(part)` — Editor core |
 
 Any other `$` key is preserved verbatim too (add new ones without a format change; list them here).

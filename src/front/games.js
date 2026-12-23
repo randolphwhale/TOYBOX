@@ -6,6 +6,7 @@
 // Built-in games are read-only: "Edit a copy" makes a maker copy (makeEditCopy: whole game, one world or the first level), saves it
 // and opens it on the Game Board. "How it was made" opens the original read-only on the Game Board when the board offers
 // viewGame(game, { readOnly }) (HOOKS3 request to W5a-INFRA); until then it offers a copy.
+import { legacyHidden } from '../successor/curation.js';
 import { dressCover } from './covers.js';
 import { h, ic, hex, plural, fillIcons } from './dom.js';
 import { lsUsage } from './store.js';
@@ -68,7 +69,7 @@ export function gameSelectScreen(F) {
           h('button', { class: 'tb-act go', 'data-act': 'play', onclick: () => F.playGame(x.id) }, ic('play', 15), pr?.slots ? 'Continue' : 'Play'),
           h('button', { class: 'tb-act', 'data-act': 'edit', title: 'Open it on the Game Board', onclick: () => F.toEditor((ed) => { const b = board(); try { if (b?.currentGame?.()?.id !== x.id) b?.openGame?.(x.id); b?.openGameBoard?.(ed, { view: 'board' }); } catch (err) { console.error(err); } }) }, ic('pencil', 15), 'Edit'))));
   };
-  const builtins = listBuiltinGames(); const mine = (() => { try { return listGames(); } catch (e) { return []; } })();
+  const builtins = legacyHidden() ? [] : listBuiltinGames(); const mine = (() => { try { return listGames(); } catch (e) { return []; } })();
   const getters = builtins.map(builtinBox);
   const newBox = h('div', { class: 'tbf-box new' }, cover({ title: 'A game of your own' }),
     h('div', { class: 'tbf-bx' }, h('div', { class: 'tg' }, 'Join levels into a game: worlds, a hub, save files, unlocks and an ending.'),
@@ -77,9 +78,9 @@ export function gameSelectScreen(F) {
     h('div', { class: 'tbf-bx' }, h('div', { class: 'tg' }, 'One showcase level per Toy Set, and the Attic that joins them.'),
       h('div', { class: 'tbf-acts' }, h('button', { class: 'tb-act', 'data-act': 'sets', onclick: () => F.go('sets') }, ic('toybox', 15), 'Open'))));
   const scroll = h('div', { class: 'tbf-scroll' },
-    h('div', { class: 'tbf-shelf-h' }, ic('toybox', 18), 'Built-in games'), h('div', { class: 'tbf-shelf', 'data-shelf': 'builtin' }, getters.map((g) => g())),
+    getters.length ? h('div', { class: 'tbf-shelf-h' }, ic('toybox', 18), 'Built-in games') : null, getters.length ? h('div', { class: 'tbf-shelf', 'data-shelf': 'builtin' }, getters.map((g) => g())) : null,
     h('div', { class: 'tbf-shelf-h' }, ic('game', 18), 'My Games', h('small', { class: 'tbf-note', style: { textTransform: 'none', letterSpacing: 0 } }, mine.length ? plural(mine.length, 'game') : '')),
-    h('div', { class: 'tbf-shelf', 'data-shelf': 'mine' }, mine.map(mineBox), newBox, showBox));
+    h('div', { class: 'tbf-shelf', 'data-shelf': 'mine' }, mine.map(mineBox), newBox, legacyHidden() ? null : showBox));
   const el = h('div', { class: 'tbf-card wide', style: { height: 'calc(100vh - 90px)' } }, h('div', { class: 'tbf-head' }, h('button', { class: 'tb-act tbf-back', onclick: () => F.back() }, ic('chevLeft', 18), 'Back'), h('h2', {}, ic('play', 26), 'Play'), h('span', { class: 'sp' }), h('small', {}, 'Choose “Edit a copy” to make your own version.')), scroll);
   let focusT = 0, loadedFor = new Set();
   return {

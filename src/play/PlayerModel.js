@@ -34,6 +34,9 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { createRng } from '../core/rng.js';
 import { softShadowTexture } from '../gfx/particles.js';
 import { attachSilhouette } from '../gfx/silhouette.js';
+import { buildSuccessorPip, updateSuccessorFace } from './player/pipkit.js';
+// TOYBOX successor: the Wind Waker + 3DS Pip (player/pipkit.js). false rebuilds the classic Build 42 model.
+export const SUCCESSOR_PIP = { on: true };
 
 const TAU = Math.PI * 2;
 const _rimInv=new THREE.Matrix4(),_rimAim=new THREE.Vector3(),_rimLocal=[0,0],_rimEdge=[0,0];
@@ -365,6 +368,7 @@ export class PlayerModel {
     };
     this.M = M;
     const body = this.bodyG;
+    if (SUCCESSOR_PIP.on) buildSuccessorPip(this, M); else {
     // legs (hip pivots)
     this.legs = []; this.boots = [];
     for (const sx of [-1, 1]) {
@@ -422,6 +426,8 @@ export class PlayerModel {
     this.pom = new THREE.Group(); this.pom.position.set(0, 0.45, 0); hat.add(this.pom);
     this._sph(0.12, M.pom, this.pom, 0, 0.06, 0, 1, 1, 1, 14);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; this._sph(0.055, M.pom, this.pom, Math.cos(a) * 0.09, 0.06 + Math.sin(i * 2.1) * 0.05, Math.sin(a) * 0.09, 1, 1, 1, 8); }
+    }
+    const torso = this.torso;
     // wings (powerup)
     this.wings = new THREE.Group(); this.wings.position.set(0, 0.42, -0.27); torso.add(this.wings);
     this.wingParts = [];
@@ -1008,6 +1014,7 @@ export class PlayerModel {
     if (p.state === 'dead' || p.state === 'hurt' || p.state === 'bonk') ey = 0.25 + 0.2 * Math.sin(t * 25);
     if (p.state === 'poundLand' || p.state === 'pound' && p.poundPhase === 1) ey = 0.6;
     this.eyes.scale.y = ey;
+    if (this._faces) updateSuccessorFace(this);
     const look = clamp(this.yawRate * 0.02, -0.03, 0.03);
     for (const pu of this.pupils) pu.position.x += ((pu.position.x > 0 ? 0.12 : -0.12) + look - pu.position.x) * 0.2;
     if (this.strokeT > 0) this.strokeT -= dt;

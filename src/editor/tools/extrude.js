@@ -7,6 +7,7 @@
 // pushPullHandles(ed, part) is exported so the Select tool's Size gizmo can reuse the same handles (hook in docs/HOOKS3.md).
 import * as THREE from 'three';
 import { clampScale } from '../../terrain/index.js';
+import { hasFixedSizes } from '../../parts/sizes.js';
 import { defSize } from '../EditorScene.js';
 import {
   partYawR, worldPx, nearestScreen, rayAxisT, screenOf, ovGroup, ovClear, ovDispose, ovArrow, ovDot, ovLine, ovLabel, ovLabelSize, ovColors,
@@ -22,7 +23,7 @@ const FACES = [
 ];
 const E = { g: null, hot: null, drag: null, targetId: null, lastClick: null };
 
-function scaleModeOf(ed, part) { const d = ed.def(part.type); return d && !d.isTemplate ? d.scaleMode ?? 'none' : 'none'; }
+function scaleModeOf(ed, part) { const d = ed.def(part.type); return d && !d.isTemplate && !hasFixedSizes(d) ? d.scaleMode ?? 'none' : 'none'; } // creatures come in fixed sizes: no face arrows
 function target(ed) {
   const s = ed.selectedParts(); if (s.length !== 1) return null;
   return scaleModeOf(ed, s[0]) !== 'none' ? s[0] : null;

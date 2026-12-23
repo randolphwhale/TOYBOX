@@ -9,6 +9,7 @@ import {tiles,corner} from '../play/surfaceMoon.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 // Stream D owns. Land parts: static terrain pieces, breakable bricks, decoration.
 import * as THREE from 'three';
+import { terrainBlockMesh, GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
 import { box, cyl, ellipsoid, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
 import { Entity } from '../play/Entity.js';
 import { colorOf, scaleOf, P, burst, sound, toWorld } from '../gfx/partkit.js';
@@ -128,8 +129,15 @@ const land = [
     colliders: () => [box(2, 1, 2)],
   },
   {
-    id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Big Ground', description: 'Large 8x8 grassy slab for quick ground', size: H(8, 1, 8), scaleMode: 'xyz', props: {},
-    buildMesh: (part, kit) => soilBlock(kit, part, 8, 1, 8, 'grass'),
+    id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Terrain Block', description: 'Resizable ground block: soft corners and an overhanging grass lip that stay the same size however big you make it', size: H(8, 1, 8), scaleMode: 'xyz',
+    // sides and grass are edited in the Appearance and Terrain sections (editor/appearance.js, editor/terrainFaces.js), not as rows
+    props: { sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] } },
+    // Appearance: one-of options shown as a two-word toggle, and palette colours (the look's subtle variation follows each)
+    appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' }],
+    palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[P(part).sides === 'v1' ? 'v1' : 'v2'] }],
+    grassFaces: true,
+    // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
+    buildMesh: (part, kit) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass }); },
     colliders: () => [box(8, 1, 8)],
   },
   {
