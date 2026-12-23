@@ -1,0 +1,5 @@
+{ "title": "Powerups and item boxes", "dir": "r3", "batches": [
+  { "label": "Powerups", "pieces": ["pu_boots", "pu_cape", "fun_shape_ball"] },
+  { "label": "Item boxes and card pack", "pieces": ["mystery_box", "kart_item_box", "card_pack"] },
+  { "label": "Barrel and bomb", "pieces": ["base_barrel", "base_bomb"] }
+] }
