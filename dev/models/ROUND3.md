@@ -6,7 +6,7 @@ of playdoh, in some cases even simplified compared to their legacy equivalents. 
 
 Read first, in this order:
 1. `/mnt/project-files/successor/remodel/CRAFT.md`. It is the brief and wins over every older note (BRIEF.md, DETAIL.md, ROUND2-NOTES.md here are older).
-2. `src/successor/models/worldkit.js` (the tools) and `src/successor/models/world/_craft.js` (this round's wood, metal, coin).
+2. `src/successor/models/worldkit.js` (the tools) and `src/successor/models/r3/_scenery_craft.js` (this round's wood, metal, coin).
 3. The pictures: `/mnt/project-files/successor/remodel-items/approved-round3.jpg` (the crate top right is the approved standard for constructed, painted wood),
    `/tmp/shots/locked_door.jpg` and `/tmp/shots/spring.jpg` (approved), `/tmp/legacy/<id>.jpg` (the legacy piece: three angles beside Pip) and `/tmp/shots/<id>-r2.jpg` (round 2, the "playdoh" one).
 4. The legacy source of your piece, for what it does in the game and which settings change its look.
@@ -21,19 +21,19 @@ Read first, in this order:
 - **Never less than legacy.** Write down every feature the legacy piece has. Each one that gives it identity is kept or bettered.
 - **Not cluttered.** The first round failed for too many ideas on each piece. Every part has a job. No rivets, stitches or trinkets for their own sake.
 - Original designs only. No Nintendo characters, logos or items. No faces on objects. No stars or arrows as filler.
-- Numbers and letters are plain sans serif. A "1" is a single straight bar: no flag, no foot (`onePts`, or the ready `coin()` in `_craft.js`). The money in this game is coins and Sparks (a yellow four-sided gem).
+- Numbers and letters are plain sans serif. A "1" is a single straight bar: no flag, no foot (`onePts`, or the ready `coin()` in `_scenery_craft.js`). The money in this game is coins and Sparks (a yellow four-sided gem).
 
 ## Tools
-- `_craft.js`: `plank(len, wide, thick, {axis, bevel, seed, col, ends, cut, bow, rows})` is a sawn board whose painted edge light and grain fit its width; `wood(colour)` its material, with `OAK`, `PINE`, `WALNUT`
-  (any colour works, painted wood too); `goldMetal()`, `iron(c)`, `enamel(c)`, `coin(m, R, {p, r, in}, {seg, both})`. All pieces of this set share them so the set looks like one game. Do not edit `_craft.js`, `worldkit.js`, `_plain.js`
+- `_scenery_craft.js`: `plank(len, wide, thick, {axis, bevel, seed, col, ends, cut, bow, rows})` is a sawn board whose painted edge light and grain fit its width; `wood(colour)` its material, with `OAK`, `PINE`, `WALNUT`
+  (any colour works, painted wood too); `goldMetal()`, `iron(c)`, `enamel(c)`, `coin(m, R, {p, r, in}, {seg, both})`. All pieces of this set share them so the set looks like one game. Do not edit `_scenery_craft.js`, `worldkit.js`, `_plain.js`
   or anyone else's file. Paint your own textures inside your module with `paint(key, w, h, metres, fn)` or `picture(key, ...)`; keys must start with your piece id. Do not import round 2's `_plain.js` / `_p_*.js` looks.
 - Colours come from a few named main colours at the top of the file; every close shade is worked out from them (`tint`), so a maker can recolour the piece later. Export `palette: [{ key, label, design: '#hex' }]` (at most 6, normally 2 to 4) on the default export.
 - `node dev/models/shot.mjs <id> [--variant=N] [--t=1.2] [--zoom=1.6] [--tag=x] [--night] [--views='[["name",azimuth,elevation,"px|hit"]]']` prints triangles, draws and size, and writes `/tmp/shots/<id>[-vN][-x].jpg`. Open it with Read.
 - `node dev/models/compare.mjs <id> [--variant=N]` writes `/tmp/shots/<id>-cmp.jpg`: legacy, round 2 and yours beside Pip, from three sides. Yours must clearly win.
 - The machine has 4 cores and nine people on it: one render at a time, no loops of renders. Scratch files only in `/tmp/work-<id>/`.
 
-## The module: overwrite `src/successor/models/world/<id>.js`
-Same shape as now: `id, label, family, size, build(opts), animate(g, t, opts), variants, hitbox, notes, palette`. Plain strict ES module; imports only `../worldkit.js` and `./_craft.js`.
+## The module: overwrite `src/successor/models/r3/<id>.js`
+Same shape as now: `id, label, family, size, build(opts), animate(g, t, opts), variants, hitbox, notes, palette`. Plain strict ES module; imports only `../worldkit.js` and `./_scenery_craft.js`.
 Metres; origin at the bottom centre; front faces +Z; feet at y = 0. Pip is 2.1 m tall, 0.8 m wide. Keep the footprint and the functional measurements of the legacy piece, the node names the present module exposes to the game, and the `opts` names.
 Pure: no Math.random or clock in build or animate. Animation loops, and moving nodes have their pivot where the thing really turns.
 Triangles: usually 500 to 1,300 for a prop, up to about 2,200 for a stall. At most 8 draw calls, fewer is better (merge by sharing materials; use `tone` for variation). Textures 128 px, at most two of your own at 256.

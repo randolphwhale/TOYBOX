@@ -1,0 +1,30 @@
+{
+ "title": "Signs, shops and scenery",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Signs and shops",
+   "pieces": [
+    "signpost",
+    "home_noticeboard",
+    "vendor_stall"
+   ]
+  },
+  {
+   "label": "Farm and trade",
+   "pieces": [
+    "md_producer",
+    "md_seller",
+    "md_upgrade_station"
+   ]
+  },
+  {
+   "label": "Scenery",
+   "pieces": [
+    "lamp_post",
+    "fence",
+    "rock"
+   ]
+  }
+ ]
+}
