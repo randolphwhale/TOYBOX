@@ -11,7 +11,7 @@ const url = `http://127.0.0.1:${server.httpServer.address().port}/?notitle`, sho
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let fail = 0, pass = 0; const ok = (c, m) => { console.log(c ? '  PASS' : '  FAIL', m); if (c) pass++; else fail++; };
 async function page() {
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 } }); p.setDefaultTimeout(20000);
+  const p = await b.newPage({ viewport: { width: 1280, height: 800 } }); p.setDefaultTimeout(60000);
   p.on('pageerror', (e) => ok(false, 'page error: ' + e.message.slice(0, 300)));
   await p.goto(url); await p.waitForFunction(() => window.app?.editor, null, { timeout: 60000 }); await p.keyboard.press('Escape'); return p;
 }
@@ -142,5 +142,5 @@ async function scopes() {
   ok(await R(()=>document.querySelector('[data-move=dive] .tb-toggle').getAttribute('aria-checked')==='false'),'unticked: follows the game (dive off)');
   await p.close();
 }
-try { await Promise.all([edits(), scopes()]); } catch (e) { ok(false, String(e).slice(0, 500)); } finally { await b.close(); await server.close(); }
+try { await edits(); await scopes(); } catch (e) { ok(false, String(e).slice(0, 500)); } finally { await b.close(); await server.close(); }
 console.log(`[moves_menu] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

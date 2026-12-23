@@ -66,7 +66,7 @@ export function movesetScopes(ed) {
   const level = ed.store.getLevel(), out = [], g = inGame(), area = inArea(level);
   if (g) out.push({ id: 'game', kind: 'game', name: 'Whole game', ico: 'game', note: `Every level of ${g.title || 'this game'} starts from these.`, base: 'Standard' });
   out.push({ id: 'level', kind: 'level', name: area ? room(level)?.label || 'This area' : 'This level', ico: area ? 'home' : 'flag', area,
-    note: area ? 'Only while Pip is in this area.' : g ? 'Only in this level. Anything you leave alone follows the whole game.' : 'Changes here apply to this level. A zone can give one spot its own moves.', base: area && level.ext?.player?.inherit === 'level' ? 'Same as main area' : g ? 'Same as game' : 'Standard' });
+    note: area ? 'Only while Pip is in this area.' : g ? 'Only in this level. Anything you leave alone follows the whole game.' : 'Changes here apply to this level. A zone can change one spot, and rules can change any of it while playing.', base: area && level.ext?.player?.inherit === 'level' ? 'Same as main area' : g ? 'Same as game' : 'Standard' });
   const count = {};
   for (const p of level.parts) if (ZONE_TYPES.includes(p.type)) { count[p.type] = (count[p.type] || 0) + 1;
     out.push({ id: 'zone:' + p.id, kind: 'zone', part: p.id, name: zoneName(ed, p, count[p.type]), ico: 'volume', note: 'Only while Pip is inside this zone. Leaving it brings his other moves back.', base: 'Same as level' }); }

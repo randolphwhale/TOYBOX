@@ -177,10 +177,11 @@ export class PlayerController {
   // maker toggles / knacks (feel.md section 10): unknown names default to on
   moveEnabled(name) { if (this.suit?.def.noMoves.includes(name)) return false; const required=REQUIREMENTS[name];
     if(Array.isArray(required)&&required.some(k=>!this.moveEnabled(k)))return false;
-    return (this._zoneMoves?.[name] ?? this._moves.get(name)) !== false; }
-  setMove(name, on = true) { this._moves.set(name, !!on); this._emit('playerKnack', { name, on: !!on }); return true; }
+    return (this._rule.moves[name] ?? this._zoneMoves?.[name] ?? this._moves.get(name)) !== false; }
+  // from a rule it wins over everything, zones included, until resetMoveset(); otherwise (abilities) it changes the level's own set
+  setMove(name, on = true, { rule = false } = {}) { if (rule) this._rule.moves[name] = !!on; else this._moves.set(name, !!on); this._emit('playerKnack', { name, on: !!on }); return true; }
   // What may follow the move in progress (player/moveset.js FOLLOW_FROM x FOLLOW_NEXT). `dflt` = the standard rule's answer right now;
-  // the maker's choice (Move Zone first, then rules / level / game) wins over it. An allowed follow-up is still once per air time, so
+  // the maker's choice (rules first, then Move Zones, level, game) wins over it. An allowed follow-up is still once per air time, so
   // two moves that allow each other cannot keep Pip up for ever; allowing a move after itself lifts that. (A dive flip always has a
   // dive behind it, so its own dive is not counted against it; the flip itself is the once.)
   canFollow(next, dflt = true) {
@@ -192,19 +193,19 @@ export class PlayerController {
     if (!v || dflt || from === next) return v;
     return !(next === 'airSpin' ? this._airSpun : next === 'dive' ? this._dove && from !== 'rollout' : next === 'groundPound' ? this._pounded : next === 'rollout' ? this._airRolled : false);
   }
-  _chainRule(from, next) { const k = chainKey(from, next); return this._zoneChains?.[k] ?? this._chains[k]; }
+  _chainRule(from, next) { const k = chainKey(from, next); return this._rule.chains[k] ?? this._zoneChains?.[k] ?? this._moveset.chains?.[k]; }
   // rule actions (logic/actions.js comboMove / jumpSize / resetMoves); the level record itself is never written
-  setChain(from, next, on = true) { if (on == null) delete this._chains[chainKey(from, next)]; else this._chains[chainKey(from, next)] = !!on; }
+  setChain(from, next, on = true) { const c = this._rule.chains, k = chainKey(from, next); if (on == null) delete c[k]; else c[k] = !!on; }
   setJump(name, size) {
     if (!JUMPS[name]) return false;
-    const j = { ...this._jumps }; if (size) j[name] = { ...j[name], ...size }; else if (this._moveset.jumps?.[name]) j[name] = this._moveset.jumps[name]; else delete j[name];
-    this._jumps = j; this._sizes = null; return true;
+    const j = this._rule.jumps; if (size) j[name] = { ...j[name], ...size }; else delete j[name];
+    this._sizes = null; return true;
   }
-  resetMoveset(quiet = false) {
-    const m = this._moveset; const was = quiet ? null : MOVE_NAMES.map((n) => this.moveEnabled(n));
-    this._moves.clear(); for (const [k, v] of Object.entries(m.moves || {})) this._moves.set(k, !!v);
-    this._chains = { ...m.chains }; this._jumps = { ...m.jumps }; this._sizes = null;
-    if (was) this._emit('movesetReset', this); // abilities put their own locks back (kits/quest)
+  // forget what rules changed; `fresh` (a new or restarted level) also puts back the level's own record, before abilities add theirs
+  resetMoveset(fresh = false) {
+    const m = this._moveset; const was = fresh ? null : MOVE_NAMES.map((n) => this.moveEnabled(n));
+    this._rule = { moves: {}, chains: {}, jumps: {} }; this._sizes = null;
+    if (fresh) { this._moves.clear(); for (const [k, v] of Object.entries(m.moves || {})) this._moves.set(k, !!v); }
     if (was) MOVE_NAMES.forEach((n, i) => { const on = this.moveEnabled(n); if (on !== was[i]) this._emit('playerKnack', { name: n, on, reset: true }); });
   }
   // Move Zones (kits/view/runtime.js moveFields): null = none. `sizes` keeps its identity while the zones around the hero stay the same.
@@ -214,8 +215,8 @@ export class PlayerController {
   }
   _jumpSizes() {
     if (this._sizes) return this._sizes;
-    const z = this._zoneSizes, all = { ...this._jumps };
-    if (z) for (const k of Object.keys(z)) all[k] = { ...all[k], ...z[k] };
+    const all = { ...this._moveset.jumps };
+    for (const over of [this._zoneSizes, this._rule.jumps]) if (over) for (const k of Object.keys(over)) all[k] = { ...all[k], ...over[k] };
     return this._sizes = jumpScales(all, this._feel, this._custom);
   }
   // the air dive as spent (once per air time); every place that hands the air moves back writes false

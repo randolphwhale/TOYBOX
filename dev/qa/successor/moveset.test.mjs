@@ -2,7 +2,7 @@
 //  1. the menu's table of standard follow-ups says what the controller does, cell by cell;
 //  2. each cell can be switched the other way, and two moves that allow each other never keep Pip in the air;
 //  3. the jump sizes asked for are the sizes jumped; a level with no record plays exactly as before;
-//  4. layers: game < main area < level < rules < Move Zone, reset, tidy-up of loaded data, game file round trip.
+//  4. layers: game < main area < level < Move Zone < rules, reset, tidy-up of loaded data, game file round trip.
 // Run: node dev/qa/successor/moveset.test.mjs [--json] [filter]
 import { finish, FILTER, silence, log } from '../lib.mjs';
 const s0 = silence();
@@ -164,16 +164,22 @@ await T('rules: follow-up, jump size, reset', async () => {
   const { runAction } = await import('../../../src/logic/actions.js').then((m) => ({ runAction: Object.values(m).find((v) => v && typeof v === 'object' && typeof v.knack === 'function') }));
   const p = world({ moves: { roll: false }, jumps: { jump: { h: 3 } } }).p; const X = { ctx: { player: p } };
   runAction.comboMove(X, { from: 'longJump', next: 'airSpin', on: true }); runAction.jumpSize(X, { value: 'jump', h: 5, d: 0 }); runAction.knack(X, { value: 'roll', on: true });
-  const a = [p._chains['longJump>airSpin'], +(p._computeTuning().jumpVel ** 2 / (2 * T0.gravityUp)).toFixed(2), p.moveEnabled('roll')];
+  const a = [p._chainRule('longJump', 'airSpin'), +(p._computeTuning().jumpVel ** 2 / (2 * T0.gravityUp)).toFixed(2), p.moveEnabled('roll')];
   runAction.jumpSize(X, { value: 'jump' }); const back = +(p._computeTuning().jumpVel ** 2 / (2 * T0.gravityUp)).toFixed(2);
-  runAction.resetMoves(X); const b = [p._chains['longJump>airSpin'], p.moveEnabled('roll')];
+  runAction.resetMoves(X); const b = [p._chainRule('longJump', 'airSpin'), p.moveEnabled('roll')];
   return ok(a[0] === true && near(a[1], 5, 0.04) && a[2] && near(back, 3, 0.04) && b[0] === undefined && !b[1], JSON.stringify([a, back, b]));
 });
 await T('Move Zone: moves, follow-ups and sizes inside, the level outside', () => {
   const z = P('vw_move_zone', [0, 0, 20], { props: { $moves: { dive: false }, $chains: { 'longJump>airSpin': true }, $jumps: { jump: { h: 6 } } } });
-  const s = world({}, {}, [z]); const read = () => [s.p.moveEnabled('dive'), s.p.canFollow.call({ ...s.p, _airFrom: 'longJump', _chainRule: s.p._chainRule, _zoneChains: s.p._zoneChains, _chains: s.p._chains }, 'airSpin', false), +(s.p._t.jumpVel ** 2 / (2 * T0.gravityUp)).toFixed(1)];
+  const s = world({}, {}, [z]); const read = () => [s.p.moveEnabled('dive'), s.p.canFollow.call({ ...s.p, _airFrom: 'longJump', _chainRule: s.p._chainRule, _zoneChains: s.p._zoneChains, _rule: s.p._rule, _moveset: s.p._moveset }, 'airSpin', false), +(s.p._t.jumpVel ** 2 / (2 * T0.gravityUp)).toFixed(1)];
   const out = read(); s.p.teleport(new THREE.Vector3(0, 0.1, 18), 0); s.settle(5); const inside = read(); s.p.teleport(new THREE.Vector3(0, 0.1, 0), 0); s.settle(5); const again = read();
   return ok(JSON.stringify(out) === '[true,false,3.3]' || (out[0] && !out[1]) && !inside[0] && inside[1] && near(inside[2], 6, 0.02) && JSON.stringify(out) === JSON.stringify(again), JSON.stringify([out, inside, again]));
+});
+await T('a rule wins over a Move Zone until the moves are given back; an ability does not', () => {
+  const z = P('vw_move_zone', [0, 0, 0], { props: { $moves: { dive: false, roll: false }, $jumps: { jump: { h: 6 } } } }), p = world({}, {}, [z]).p, high = () => +(p._computeTuning().jumpVel ** 2 / (2 * T0.gravityUp)).toFixed(1);
+  const zone = [p.moveEnabled('dive'), high()]; p.setMove('roll', true); p.setMove('dive', true, { rule: true }); p.setJump('jump', { h: 4 });
+  const rule = [p.moveEnabled('dive'), high()], ability = p.moveEnabled('roll'); p.resetMoveset(); const back = [p.moveEnabled('dive'), high()];
+  return ok(!zone[0] && rule[0] && !ability && near(rule[1], 4, 0.05) && near(zone[1], 6, 0.05) && JSON.stringify(back) === JSON.stringify(zone), JSON.stringify([zone, rule, ability, back]));
 });
 await T('areas: a new area follows the main area until told otherwise', () => {
   const l = { parts: [], settings: {}, ext: { player: { moves: { dive: false } } } }; const id = Areas.newRoom(l, 'Cellar'); Areas.switchRoom(l, id, true);

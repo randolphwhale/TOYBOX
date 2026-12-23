@@ -5,8 +5,8 @@
 //
 // Every key is optional and an absent key means "whatever the layer below says". Layers, lowest first:
 //   the game as shipped  <  whole game (game.options.player, copied to level.ext.gamePlayer when a game level is played)
-//   <  this level or area (level.ext.player)  <  rules while playing (player.setMove / setChain / setJump)
-//   <  Move Zones (the piece props $moves, $chains, $jumps: per key, the higher priority zone wins)
+//   <  this level or area (level.ext.player)  <  Move Zones (the piece props $moves, $chains, $jumps: per key, the higher priority wins)
+//   <  rules while playing (player.setMove with { rule: true }, setChain, setJump), until "back to the level's moves" or a restart
 // An area made with "+ Area" carries inherit: 'level', which slips the main area's record in between game and area.
 //
 // jumps: h = height of the top of the jump, d = distance across, both in metres at normal gravity (x1), at full run speed, from flat
