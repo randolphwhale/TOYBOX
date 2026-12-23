@@ -70,7 +70,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
   - **False**: it looks solid but can be walked through.
 - [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept.
 - [ ] If it can hold, give or spawn other pieces, it uses the shared Contains setting. *(planned beyond the pieces that have it)*
-- [ ] If a setting makes sense at more than one level, say which ones it can be set at (game, level, area, piece, or changed by a rule or event) and which wins. Do not add a second setting that overlaps an existing one.
+- [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level". *(planned: being built)*
+- [ ] A setting that can be overridden says what is in charge right now. *(ours)*
+- [ ] Do not add a second setting that overlaps an existing one.
 - [ ] Settings can be changed by rules and events where that makes sense.
 - [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group.
 - [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out.
@@ -78,6 +80,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 8. Systems it belongs to
 
 - [ ] **Placing a piece never switches on a system by surprise.** A bed placed from the palette is a bed: it does not add the day and night display or any home features.
+- [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys. *(planned: being built)*
+- [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. *(planned: being built)*
+- [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. *(planned: being built)*
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Pip can press E to sit, and whether a bed can be slept in is a setting.
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench.
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes).
@@ -104,13 +109,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 12. Proposed, waiting for w
 
-Not rules yet. They come from the settings and gravity reports of 2026-12-23. Follow them where it costs nothing, and do not present them to w as decided.
+Not rules yet. They come from the gravity report and from details of the settings report that w has not ruled on (2026-12-23). Follow them where it costs nothing, and do not present them to w as decided.
 
-- [ ] A piece never changes the whole level silently.
-- [ ] Scenery loads no system.
-- [ ] Every display can be hidden and uses the shared play-screen layout. A system that is off shows nothing and takes no keys. Nothing appears before the player can use it.
 - [ ] One idea has one display.
-- [ ] Every setting that can be overridden says what is in charge right now. One order everywhere: game, level, area, zone, then rule or event, with the later one winning.
 - [ ] A piece can be a planet only if it is land, solid on all sides, one connected part and still, with no opening or interior, and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece.
 - [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull.
 - [ ] A piece that can float has a visible, solid underside.
