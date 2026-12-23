@@ -68,7 +68,7 @@ export function systemsList(spec) {
       const inherited = spec.baseName && `Same as ${spec.baseName} (${opts.find(([v]) => v === (base[key] ?? usual))?.[1] || ''})`;
       const cur = own[key] ?? (inherited ? '' : base[key] ?? usual);
       return h('label', { title: tip }, title, h('select', { class: spec.cls || 'tb-select', disabled: !!disabled, 'aria-label': s.label + ': ' + title, 'data-row': id, 'data-key': key,
-        onchange: (e) => pick(key, e.target.value || undefined, e.target.selectedOptions[0].textContent) },
+        onchange: (e) => { const v = e.target.value; pick(key, !v || (!inherited && v === usual) ? undefined : v, e.target.selectedOptions[0].textContent); } }, // the usual choice is not worth storing
       inherited ? h('option', { value: '', selected: cur === '' }, inherited) : null,
       opts.map(([v, l, bad]) => h('option', { value: v, selected: cur === v, disabled: !!bad }, l))));
     };

@@ -101,5 +101,5 @@ test('adding an area does not cut a level off from the story', () => {
 test('Classic has no clock left over; a versus target is kept', () => {
   assert.equal(normMode({ win: 'classic', time: 120 }).time, 0); const m = normMode({ win: 'versus', time: 60, target: 20 }); assert.equal(packMode(m).target, 20); assert.equal(normMode(packMode(m)).hasTarget, true);
 });
-test('the rule reads as a sentence', () => assert.equal(describeAction({ do: 'display', display: 'coins', value: 'hide' }), 'hide the Coins display'));
+test('the rule reads as a sentence', () => assert.equal(describeAction({ do: 'display', display: 'coins', value: 'hide' }), 'set the display Coins to hidden'));
 console.log(n + ' passed');

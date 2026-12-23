@@ -185,7 +185,7 @@ export function describeAction(a = {}) {
     case 'timerShow': s = `start a ${sec(a.value, 30)} countdown` + (a.name ? ` "${a.name}"` : ''); break;
     case 'timerStop': s = `stop the countdown${a.name ? ' "' + a.name + '"' : ''}`; break;
     case 'objective': s = a.text ? `show the goal "${a.text}"` : `tick the goal ${q(a.id)}`; break;
-    case 'display': { const n = DISPLAY_NAMES[a.display] || q(a.display); s = a.value === 'back' ? `put the ${n} display back to the level's setting` : `${a.value === 'hide' ? 'hide' : 'show'} the ${n} display`; break; }
+    case 'display': s = `set the display ${DISPLAY_NAMES[a.display] || q(a.display)} to ${a.value === 'back' ? 'the level\'s setting' : a.value === 'hide' ? 'hidden' : 'shown'}`; break;
     case 'gravity': s = `set gravity to ${q(a.value)}`; break;
     case 'stopRule': s = `turn the rule ${q(a.rule)} off`; break;
     case 'runRule': s = `run the rule ${q(a.rule)} now`; break;
