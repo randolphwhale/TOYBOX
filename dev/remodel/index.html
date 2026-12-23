@@ -75,14 +75,15 @@ const st = { id: null, compare: 'both', pip: false, box: false, px: false, spin:
 let order = [], rounds = {}, reviews = {}, db = null, S, cur = null, seq = 0; const mods = {}, olds = {}, dirs = {}; // a section may keep its modules in models/<dir>/
 const slug = (id) => id.replace(/_/g, '-'), store = (k, v) => { try { if (v === undefined) return localStorage.getItem('remodel:' + k) || ''; v ? localStorage.setItem('remodel:' + k, v) : localStorage.removeItem('remodel:' + k); } catch (e) { /* private window */ } return ''; };
 const getJSON = async (u) => { try { const r = await fetch(u); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+const packs = {}, packed = {}, getOld = async (n) => { const f = packs[n]; return f ? (await (packed[f] ||= getJSON(`./old/${f}.json`)))?.[n] : getJSON(`./old/${n}.json`); }; // old models: one file each, or several to a pack (dev/remodel/pack.mjs)
 
 // ---------- shelf
 const cards = {};
 function badge(id) { const c = cards[id]; if (!c) return; c.querySelector('i')?.remove(); const r = reviews[id]; if (!r?.status) return; const newer = (rounds[id] || 1) > (r.round || 1); if (r.status === 'approved' && !newer) c.append(el('i', { textContent: 'Approved' })); else if (newer) c.append(el('i', { className: 'up', textContent: 'Updated' })); else c.append(el('i', { className: 'ch', textContent: 'Changes' })); }
 function tally() { const ok = order.filter((id) => reviews[id]?.status === 'approved' && (rounds[id] || 1) <= (reviews[id].round || 1)).length; $('#tally').textContent = `${ok} of ${order.length} approved`; }
 function shelf(list) {
-  for (const s of list) { const box = el('section', {}, el('h2', { textContent: s.title })); Object.assign(rounds, s.rounds || {}); const dir = s.dir || 'pieces';
-    for (const b of s.batches || []) { const g = el('div', { className: 'grid' }); for (const p of b.pieces) { const id = typeof p === 'string' ? p : p.id, label = s.labels?.[id] || p.label || id; order.push(id); dirs[id] = dir; const c = el('button', { type: 'button', className: 'card', onclick: () => open(id) }, el('img', { src: `./thumbs/${id}.jpg`, alt: '', loading: 'lazy', onerror() { this.remove(); } }), el('span', { textContent: label })); cards[id] = c; g.append(c); } box.append(el('h3', { textContent: b.label }), g); } $('#shelf').append(box); }
+  for (const s of list) { const box = el('section', {}, el('h2', { textContent: s.title })); Object.assign(rounds, s.rounds || {}); Object.assign(packs, s.packs || {}); const dir = s.dir || 'pieces';
+    for (const b of s.batches || []) { const g = el('div', { className: 'grid' }); for (const p of b.pieces) { const id = typeof p === 'string' ? p : p.id, label = s.labels?.[id] || p.label || id; order.push(id); dirs[id] = dir; const c = el('button', { type: 'button', className: 'card', onclick: () => open(id) }, el('img', { src: s.pics?.[id] || `./thumbs/${id}.jpg`, alt: '', loading: 'lazy', onerror() { this.remove(); } }), el('span', { textContent: label })); cards[id] = c; g.append(c); } box.append(el('h3', { textContent: b.label }), g); } $('#shelf').append(box); }
 }
 // ---------- one piece
 const chips = (title, items, on, pick) => { const s = el('div', { className: 'set', role: 'group', ariaLabel: title }); items.forEach(([v, n]) => s.append(el('button', { type: 'button', textContent: n, ariaPressed: String(on(v)), onclick: () => { pick(v); controls(); } }))); return el('div', { className: 'row' }, el('b', { textContent: title }), s); };
@@ -106,7 +107,7 @@ function facts() {
 }
 function rebuild() {
   const m = mods[st.id], V = m.views?.[st.view] || {}; const show = makeShow(m, st); cur = { show, m, V, old: null, ground: V.ground || m.ground || 'grass' }; if (!show.anims.includes(st.anim)) st.anim = show.anims[0] || null; st.t = 0;
-  const name = m.variants?.[st.variant]?.old || V.old || m.old || m.id, me = cur; const use = (o) => { if (!o || me !== cur) return; me.old = loadOld(o); me.oldTris = o.tris || 0; frameUp(); facts(); }; if (V.old !== false && m.old !== false) { if (olds[name]) use(olds[name]); else getJSON(`./old/${name}.json`).then((o) => { olds[name] = o; use(o); }); }
+  const name = m.variants?.[st.variant]?.old || V.old || m.old || m.id, me = cur; const use = (o) => { if (!o || me !== cur) return; me.old = loadOld(o); me.oldTris = o.tris || 0; frameUp(); facts(); }; if (V.old !== false && m.old !== false) { if (olds[name]) use(olds[name]); else getOld(name).then((o) => { olds[name] = o; use(o); }); }
   frameUp(); controls(); facts();
 }
 function frameUp() {
