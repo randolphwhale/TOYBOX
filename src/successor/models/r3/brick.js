@@ -74,9 +74,9 @@ function brick(s, b, id, { closed = false, at = V3(), turn = 0 } = {}) {
   const M = b.chip && { c: pt(xa + b.cb, y1 - b.chip[4], zf), e: pt(xa, y1 - b.chip[4], zf - b.cb) }, front = [B.c, B.b, T.b, T.c], left = [B.f, B.e, T.e, T.f], edge = col.map((c, i) => c * EDGE[i]);
   if (M) { front.push(M.c); left.splice(2, 0, M.e); side([B.e, B.c, M.c, M.e], D(-1, 1), edge); side([M.e, M.c, T.c, T.e], D(-1, 1).setY(1), col.map((c, i) => c * CHIP[i])); } else side([B.e, B.c, T.c, T.e], D(-1, 1), edge);
   side(front, D(0, 1), col, b.crack ? cell.crack : skin, u); side(left, D(-1, 0));
-  side([B.b, B.a, T.a, T.b], D(1, 0), closed ? col : DARK); if (closed || b.j === COL - 1) side([B.a, B.f, T.f, T.a], D(0, -1), closed ? col : DARK, skin, u);
+  side([B.b, B.a, T.a, T.b], D(1, 0), closed ? col : DARK); side([B.a, B.f, T.f, T.a], D(0, -1), closed ? col : DARK, skin, u);
   const loop = [...'fecba'], bed = (q, y, c) => s.face(loop.map((k) => q[k].v), V3(0, y, 0), cell.bed(b.t), loop.map((k) => [u(q[k]), w(q[k])]), c, id);
-  bed(T, 1, col); if (closed || b.j === 0) bed(B, -1, closed ? col : [0.8, 0.7, 0.76]);
+  bed(T, 1, col); bed(B, -1, closed ? col : b.j ? [0.5, 0.4, 0.4] : [0.8, 0.7, 0.76]);
 }
 function box(s, h, y0, y1, at, sides, top, bottom, id) { // square column: heart brick, mortar core
   const p = (x, y, z) => V3(at.x + x * h, at.y + y, at.z + z * h);
@@ -85,14 +85,14 @@ function box(s, h, y0, y1, at, sides, top, bottom, id) { // square column: heart
 }
 const HEARTUV = [[0.13, 0.13], [0.87, 0.13], [0.87, 0.87], [0.13, 0.87]];
 const HR = THIRD - J / 2, MF = 0.455, LAP = 0.5003;
-function whole(s, seed, at) { const k = ((seed % SEEDS) + SEEDS) % SEEDS; box(s, 0.5 - IN, 0, 1 - 0.035, at, cell.mortar, cell.mortar, cell.under, 0); for (const b of plan(k % LOOKS)) brick(s, b, 0, { at, turn: Math.floor(k / LOOKS) });
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // +x, -x, +z, -z
+// next: is there a brick block right beside this one, in the order of SIDES
+function whole(s, seed, at, next = []) { const k = ((seed % SEEDS) + SEEDS) % SEEDS; box(s, 0.5 - IN, 0, 1 - 0.035, at, cell.mortar, cell.mortar, cell.under, 0); for (const b of plan(k % LOOKS)) brick(s, b, 0, { at, turn: Math.floor(k / LOOKS) });
   const h = HR + J + 0.004, p = (x, z) => V3(at.x + x * h, at.y + 0.984, at.z + z * h); s.face([p(-1, 1), p(1, 1), p(1, -1), p(-1, -1)], V3(0, 1, 0), cell.heart, FULL); // the heart brick, pointed
-  // the mortar of each bed joint carries on to the edge of the block, 4.5 cm behind the brick faces and seen only from outside: beside
-  // another block the joints run through without a gap or a gleam of sky. Only at the height of a joint: an edge right behind a brick face
-  // would flicker through it. The lowest one has a back too, seen from below through the groove between two blocks.
-  for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) for (let j = 0; j < COL; j++) for (const o of j ? [1] : [1, -1]) { const f = (a, y) => V3(at.x + x * MF + z * a, at.y + y, at.z + z * MF - x * a), a = j ? j * H - 0.012 : 0.002, b = j * H + J + 0.012; s.face([f(-LAP, a), f(LAP, a), f(LAP, b), f(-LAP, b)], V3(x * o, 0, z * o), cell.mortar, [[0, a], [1, a], [1, b], [0, b]]); }
-  // the undersides of the upper courses, one strip a side: from below, joints end in brick and not in sky
-  for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) for (let j = 1; j < COL; j++) { const f = (a, r) => V3(at.x + x * r + z * a, at.y + j * H + J + 0.0085, at.z + z * r - x * a); s.face([f(-RIM, RIM), f(RIM, RIM), f(0.45, 0.45), f(-0.45, 0.45)], V3(0, -1, 0), cell.bed(0), [[0.2, 0.4], [0.8, 0.4], [0.8, 0.6], [0.2, 0.6]], [0.5, 0.4, 0.4]); }
+  // beside another block the mortar of each bed joint carries on to the edge, 4.5 cm behind the brick faces, so the joints run through without a
+  // gleam of sky. Only on those sides: at a free corner the ends would stick out. The lowest one has a back too, seen from below.
+  SIDES.forEach(([x, z], n) => { for (const e of [-1, 1]) { if (!next[n] === !next[SIDES.findIndex(([i, k]) => i === z * e && k === -x * e)] || next[n]) continue;
+    for (let j = 0; j < COL; j++) for (const o of j ? [1] : [1, -1]) { const r = o > 0 ? MF : MF - 0.004, f = (a, y) => V3(at.x + x * r + z * a * e, at.y + y, at.z + z * r - x * a * e), a = j ? j * H - 0.012 : 0.002, b = j * H + J + 0.012; s.face([f(0.44, a), f(LAP, a), f(LAP, b), f(0.44, b)], V3(x * o, 0, z * o), cell.mortar, [[0, a], [1, a], [1, b], [0, b]]); } } });
 }
 
 // ------------------------------------------------------------------ breaking
@@ -143,11 +143,11 @@ export function bumpPose(g, u) { const b = g.getObjectByName('body'), k = clamp(
 
 // ------------------------------------------------------------------ the piece
 const LOOP = 2.8, HIT = 0.8;
-const places = ({ wall = [1, 1], seed }) => { const [nx, ny] = wall, o = []; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) o.push([V3(i - (nx - 1) / 2, j, 0), nx * ny > 1 ? seedAt(i, j) + (seed || 0) : seed || 0]); return o; };
+const places = (opts) => { const { wall = [1, 1], seed } = opts, [nx, ny] = wall, o = []; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) o.push([V3(i - (nx - 1) / 2, j, 0), nx * ny > 1 ? seedAt(i, j) + (seed || 0) : seed || 0, nx * ny > 1 ? [i < nx - 1, i > 0, false, false] : opts.next || []]); return o; };
 function build(opts = {}) {
   const g = new THREE.Group(), body = new THREE.Group(), s = new Soup(); body.name = 'body'; g.add(body); body.position.y = opts.lift || 0;
   if (opts.state === 'broken') { const list = pieces(s, (opts.seed || 0) % LOOKS), m = s.mesh(mat(opts)); m.name = 'pieces'; m.frustumCulled = false; m.userData.pieces = { list, id: s.id, p0: Float32Array.from(s.p), n0: Float32Array.from(s.n) }; body.rotation.y = Math.floor((opts.seed || 0) / LOOKS) * Math.PI / 2; body.add(m); breakPose(g, 0.42, opts); return g; }
-  for (const [at, seed] of places(opts)) whole(s, seed, at); body.add(s.mesh(mat(opts))); return g;
+  for (const [at, seed, next] of places(opts)) whole(s, seed, at, next); body.add(s.mesh(mat(opts))); return g;
 }
 const SH = shadesOf(BODY);
 export default {

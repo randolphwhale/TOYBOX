@@ -1,9 +1,9 @@
 import { Model, THREE, M, paint, css, tint, rng, clamp, sstep, mix, TAU } from '../worldkit.js';
-// A plain sandstone slab that has cracked right through: a pale plate on a rough terracotta underside, with one corner piece already sagging.
+// A plain sandstone slab that has cracked right through: a pale plate on a terracotta underside, with one corner piece already sagging.
 // The slab is cut into pieces by jagged lines (cut, layout); neighbours share every point at every depth, so the whole slab is
 // closed and each piece is a closed solid by itself. Bigger slabs get more pieces of about the same size.
 const H = 0.5, PLATE = 0.29, STONE = '#f0d9ab', CORE = '#c67a62';
-const S = { seed: 9, jag: 0.12, step: 0.6, chip: 0.16, dent: 0.12, mouth: 0.05, bev: 0.035, gap: 0.05, drop: 0.06, shelf: 0.035, taper: 0.085, rough: 0.075, under: 0.02, sag: 0.04 };
+const S = { seed: 9, jag: 0.12, step: 0.6, chip: 0.16, dent: 0.12, mouth: 0.05, bev: 0.035, gap: 0.05, drop: 0.06, shelf: 0.035, taper: 0.085, rough: 0.05, foot: 0.06, sag: 0.04 };
 const hash = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
 const wave = (x, z, s) => (Math.sin(x * 5.1 + s * 1.7) + Math.sin(z * 4.7 + s * 2.9) + Math.sin((x + z) * 3.3 + s)) / 3;
 const area = (P) => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
@@ -42,9 +42,9 @@ function layout(w, d, S) {
       if (a === b) { Q.push(p); U.push(b); return; } const q = o.P[(i + (b ? 1 : n - 1)) % n], r = o.P[(i + (b ? n - 1 : 1)) % n], to = (z, m) => { const L = Math.hypot(z[0] - p[0], z[1] - p[1]), k = Math.min(m, L * 0.45) / L; return [mix(p[0], z[0], k), mix(p[1], z[1], k)]; };
       const oa = to(q, S.mouth), cr = to(r, S.mouth * 1.2); const L = Math.hypot(q[0] - p[0], q[1] - p[1]), x = (q[0] - p[0]) / L, z = (q[1] - p[1]) / L, up = Math.abs(x) > Math.abs(z) ? x > 0 : z > 0, id = key(p); let N = notch.get(id); if (!N) notch.set(id, N = { p, e: up ? [x, z] : [-x, -z], room: [9, 9] }); N.room[up ? 1 : 0] = L; oa.notch = cr.notch = N; if (b) { Q.push(cr, oa); U.push(2, true); } else { Q.push(oa, cr); U.push(2, false); } });
     o.P = Q; o.open = U.map((u, i) => (u === true && bites.has(key(Q[i])) && bites.has(key(Q[(i + 1) % Q.length])) ? 3 : u)); o.bite = Q.map((p) => bites.get(key(p))); o.c = cen(Q); o.area = area(Q); }
-  // the crack leans through the plate, jumps sideways along the joint, then thins out in the core; about one in three ends at the joint
+  // a crack runs straight down through the plate and thins out in the core; about one in three ends at the joint
   const rank = (N) => hash(N.p[0], N.p[1], 3), all2 = [...notch.values()].sort((a, b) => rank(a) - rank(b)), stops = Math.max(1, Math.round(all2.length * 0.34));
-  all2.forEach((N, i) => { const s = N.room[1] > N.room[0] ? 1 : -1, m = Math.min(1, Math.max(0, Math.min(...N.room) - 0.06) / 0.12), h = 0.8 + 0.4 * hash(N.p[0], N.p[1], 4); N.off = [0, -0.035 * s * m * h, 0.085 * s * m * h, 0.03 * s * m * h]; N.wide = i < stops ? [1, 0.4, 0, 0] : [1, 0.8, 0.62, 0.12]; });
+  all2.forEach((N, i) => { N.off = [0, 0, 0, 0]; N.wide = i < stops ? [1, 0.4, 0, 0] : [1, 0.8, 0.62, 0.12]; });
   // neighbours never share a tone; the smallest corner piece away from the broken corner has sagged outwards
   const ks = out.map((o) => new Set(o.P.map(key))); out.forEach((o, i) => { const used = out.slice(0, i).filter((_, j) => o.P.some((p) => ks[j].has(key(p)))).map((z) => z.tone); o.tone = [0, 1, 2, 3].map((t) => [used.filter((u) => u === t).length * 10 + (t + i * 3) % 4, t]).sort((a, b) => a[0] - b[0])[0][1]; });
   const far = (o) => Math.min(...[[-1, 1], [1, -1], [-1, -1]].map(([x, z]) => Math.min(...o.P.map((p) => Math.hypot(p[0] - x * w / 2, p[1] - z * d / 2))))), low = [...out].filter((o) => far(o) < 0.3 && !o.bite.some(Boolean)).sort((a, b) => a.area - b.area)[0] || out[0], cl = Math.hypot(...low.c) || 1, reach = (p) => (p[0] * low.c[0] + p[1] * low.c[1]) / cl, r0 = Math.min(...low.P.map(reach)), r1 = Math.max(...low.P.map(reach)), at = new Set(low.P.map(key));
@@ -85,37 +85,31 @@ function rig(g) { const sk = g.getObjectByName('pieces'), b = []; each(g, (n) =>
 function build(opts = {}) {
   const [w, d] = sizeOf(opts), { list, low, sag, sagAt } = layout(w, d, { ...S, seed: opts.seed || S.seed }), m = new Model(), stone = opts.palette?.stone || STONE, core = opts.palette?.core || CORE, W = Math.max(w, d), th = d + LOOSE, ppm = Math.min(96, 512 / Math.max(W, th)), R = rng(S.seed + 9), C = (h) => new THREE.Color(h);
   const tex = paint(`crumble6:${w}:${d}:${stone}:${core}:${opts.seed}`, Math.ceil(W * ppm), Math.ceil(th * ppm), 0, (g, cw, ch) => { g.scale(cw / W, ch / th); paintSlab(g, w, d, W, stone, core); }, { repeat: false }), mat = M(0xffffff, { tex, glow: 0.09 });
-  // where a point of the outline sits deeper down: the plate overhangs a rough core that narrows below. One field for all pieces, so they always fit.
-  const down = (x, z, lv, bite) => { if (bite && lv) { const k = bite[1] * (lv === 2 ? 0.4 : 1); if (k) return [mix(x, bite[0][0], k), mix(z, bite[0][1], k)]; } const T = lv === 2 ? S.taper : lv ? S.shelf : 0, near = (h) => Math.max(0, 1 - h / 0.65), fx = near(w / 2 - Math.abs(x)) * Math.min(1, w / 1.6), fz = near(d / 2 - Math.abs(z)) * Math.min(1, d / 1.6), r = (s) => 0.72 + 0.55 * hash(Math.round(x * 50), Math.round(z * 50), s), j = S.rough * [0, 0.6, 1][lv]; return [x - Math.sign(x) * fx * T * r(1) + wave(x, z, 1 + lv) * j * (1 - fx), z - Math.sign(z) * fz * T * r(2) + wave(z, x, 5 + lv) * j * (1 - fz)]; };
-  const floor = (x, z) => { const h = (s) => hash(Math.round(x * 40), Math.round(z * 40), s); return clamp(S.under * (1 - sstep(0, 0.6, Math.min(w / 2 - Math.abs(x), d / 2 - Math.abs(z)))) * (0.5 + 0.8 * h(3)) + 0.035 * h(4) + 0.045, 0.04, 0.12); };
-  const foot = (p) => (p.notch ? p.notch.p : p), lay = (p, l, bite) => { const N = p.notch; if (!N) return down(p[0], p[1], l - 1, bite); const q = down(N.p[0], N.p[1], l - 1); return [0, 1].map((i) => q[i] + N.e[i] * N.off[l] + (p[i] - N.p[i]) * N.wide[l]); };
+  // Every row is level and every face of the outside is flat: uneven heights left creases and slivers all round.
+  // Where a point of the outline sits deeper down: the plate overhangs a core that narrows below. One field for all pieces, so they always fit.
+  const down = (x, z, lv) => { const T = lv === 2 ? S.taper : lv ? S.shelf : 0, near = (h) => Math.max(0, 1 - h / 0.65), fx = near(w / 2 - Math.abs(x)) * Math.min(1, w / 1.6), fz = near(d / 2 - Math.abs(z)) * Math.min(1, d / 1.6), j = S.rough * [0, 0.6, 1][lv]; return [x - Math.sign(x) * fx * T + wave(x, z, 1 + lv) * j * (1 - fx), z - Math.sign(z) * fz * T + wave(z, x, 5 + lv) * j * (1 - fz)]; };
+  const lay = (p, l) => { const N = p.notch; if (!N) return down(p[0], p[1], l - 1); const q = down(N.p[0], N.p[1], l - 1); return [0, 1].map((i) => q[i] + N.e[i] * N.off[l] + (p[i] - N.p[i]) * N.wide[l]); };
   const white = C(0xffffff), stain = C(STAIN), dark = C(DARK), shelf = C(SHELF), lo = C(CORE_LO), sideLo = C(SIDE_LO), deep = C(0xf2cdbc), whole = m.node('whole'), loose = { pos: [], uv: [], col: [], id: [] };
   list.forEach((o, i) => {
     const { P, open, c } = o, n = P.length, home = [c[0], H / 2, c[1]], node = m.node('chunk' + i, home), sets = [{ pos: [], uv: [], col: [] }, { pos: [], uv: [], col: [] }]; let hid = 0; // 0 what the whole slab shows, 1 the walls inside its cracks
     node.userData.home = home; node.userData.rnd = [R(), R(), R(), R()];
     const v = (p, u, t, k) => { const s = sets[hid]; s.pos.push(...p); s.uv.push(u / W, 1 - t / th); s.col.push(k.r, k.g, k.b); };
-    const lipAt = (i, p) => (open[i] === true || open[(i + n - 1) % n] === true || open[i] === 3 ? S.bev * (0.7 + 0.9 * hash(p[0], p[1], 6)) : S.gap * (0.8 + 0.5 * hash(p[0], p[1], 7))), tn = C(TONES[o.tone]), tl = tn.clone().multiply(sideLo);
-    let T, face; for (let q = 1; q > 0.1; q *= 0.7) { T = inset(P, (i, p) => q * lipAt(i, p)); face = ears(T); if (!face.forced) break; } // a very sharp piece gets a slimmer lip
-    const top = T.map((p) => [p[0], H - (o === low ? sag(p) : 0), p[1]]), r1 = P.map((p) => [p[0], H - S.drop * (0.75 + 0.5 * hash(...foot(p), 8)) - sagAt(p), p[1]]), r2 = P.map((p) => { const q = lay(p, 1); return [q[0], PLATE + 0.03 * wave(...foot(p), 9) - sagAt(p) * 0.85, q[1]]; }), r3 = P.map((p, k) => { const q = lay(p, 2, o.bite[k]); return [q[0], r2[k][1] - 0.045, q[1]]; }), r4 = P.map((p, k) => { const q = lay(p, 3, o.bite[k]); return [q[0], Math.max(o.bite[k] ? 0.12 : 0, floor(...foot(p))), q[1]]; });
+    const lipAt = (i) => (open[i] === true || open[(i + n - 1) % n] === true || open[i] === 3 ? S.bev : S.gap), tn = C(TONES[o.tone]), tl = tn.clone().multiply(sideLo);
+    let T, face; for (let q = 1; q > 0.1; q *= 0.7) { T = inset(P, (i) => q * lipAt(i)); face = ears(T); if (!face.forced) break; } // a very sharp piece gets a slimmer lip
+    const top = T.map((p) => [p[0], H - (o === low ? sag(p) : 0), p[1]]), r1 = P.map((p) => [p[0], H - S.drop - sagAt(p), p[1]]), r2 = P.map((p) => { const q = lay(p, 1); return [q[0], PLATE - sagAt(p) * 0.85, q[1]]; }), r3 = P.map((p, k) => { const q = lay(p, 2); return [q[0], r2[k][1] - 0.045, q[1]]; }), r4 = P.map((p, k) => { const q = lay(p, 3); return [q[0], S.foot, q[1]]; });
     const tri = (Q, ix) => ears(Q.map((p) => [p[0], p[ix]])), flat = (p) => [p[0] + w / 2, p[2] + d / 2];
     for (const f of face) for (const k of f) v(top[k], ...flat(top[k]), tn);
-    // underside: each piece ends in its own rough lump, with the cracks running between them
-    const mid = cen(r4.map((p) => [p[0], p[2]])), r5 = r4.map((p) => [mix(p[0], mid[0], 0.07), Math.max(0, p[1] - 0.05 - 0.05 * hash(p[0], p[2], 13)), mix(p[2], mid[1], 0.07)]), under = (p) => [clamp(p[0] + w / 2, 0.02, w - 0.02), d + 0.42 + 0.06 * Math.sin(p[2] * 3)];
-    for (const f of tri(r5, 2)) { const t = 0.78 + 0.34 * hash(r5[f[0]][0], r5[f[1]][2], 14); for (const k of [f[0], f[2], f[1]]) v(r5[k], ...under(r5[k]), lo.clone().multiplyScalar(t)); }
+    // underside: each piece ends in its own flat foot, with the cracks running between them
+    const mid = cen(r4.map((p) => [p[0], p[2]])), r5 = r4.map((p) => [mix(p[0], mid[0], 0.07), 0, mix(p[2], mid[1], 0.07)]), under = (p) => [clamp(p[0] + w / 2, 0.02, w - 0.02), d + 0.42 + 0.06 * Math.sin(p[2] * 3)];
+    for (const f of tri(r5, 2)) { for (const k of [f[0], f[2], f[1]]) v(r5[k], ...under(r5[k]), lo); }
     const quad = (a, b, k, q, f, ca, cb, ea = ca, eb = cb) => { for (const [p, e, z] of [[b[k], 0, cb], [a[q], 1, ea], [b[q], 1, eb], [b[k], 0, cb], [a[k], 0, ca], [a[q], 1, ea]]) v(p, ...f(p, e), z); };
-    // the broken core is split into a few large planes: one blunt point stands out from each stretch, no further than the plate
-    const facets = (a, b, k, q, f) => { const A = P[k], B = P[q], L = Math.hypot(B[0] - A[0], B[1] - A[1]), N = [(B[1] - A[1]) / L, (A[0] - B[0]) / L], hs = (s) => hash(A[0] + B[0], A[1] + B[1], s);
-      const pt = (e, h) => { const x = [0, 1, 2].map((i) => mix(mix(b[k][i], a[k][i], h), mix(b[q][i], a[q][i], h), e)), D = (A[0] - x[0]) * N[0] + (A[1] - x[2]) * N[1] - 0.012; return { p: [x[0] + N[0] * D, x[1], x[2] + N[1] * D], e }; };
-      const a0 = { p: a[k], e: 0 }, a1 = { p: a[q], e: 1 }, b0 = { p: b[k], e: 0 }, b1 = { p: b[q], e: 1 }, uv = (z) => { const u = f(z.p, 0), u1 = f(z.p, 1); return [mix(u[0], u1[0], z.e), u[1]]; };
-      if (L < 0.44) return quad(a, b, k, q, f, white, lo); const m1 = pt((hs(1) < 0.5 ? 0.22 : 0.6) + 0.18 * hs(4), 0.3 + 0.45 * hs(2));
-      [[b0, a0, m1], [a0, a1, m1], [a1, b1, m1], [b1, b0, m1]].forEach((t, i) => { const [x, y, z] = t.map((c) => c.p), U = [0, 1, 2].map((j) => y[j] - x[j]), V = [0, 1, 2].map((j) => z[j] - x[j]), nn = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], nl = Math.hypot(...nn) || 1, up = nn[1] / nl, turn = (nn[0] * (B[0] - A[0]) + nn[2] * (B[1] - A[1])) / nl / L, c = clamp(1 + up * 0.5 + turn * 0.7 + 0.05 * (hs(5 + i) - 0.5), 0.78, 1.08), kk = new THREE.Color(c, c * mix(0.95, 1, clamp((c - 0.72) * 3)), c * mix(1.02, 0.98, clamp((c - 0.72) * 3))); for (const c3 of t) v(c3.p, ...uv(c3), kk); }); };
     for (let k = 0; k < n; k++) {
       const q = (k + 1) % n, fresh = open[k] === 3, out = open[k] === true, notch = open[k] === 2, ax = Math.abs(P[q][0] - P[k][0]) > Math.abs(P[q][1] - P[k][1]) ? 0 : 1, half = (ax ? d : w) / 2, y0 = d + 0.05, side = (p, e) => [clamp((e ? P[q] : P[k])[ax] + half, 0.01, W - 0.01), y0 + clamp(H - p[1], 0.01, 0.49)];
       quad(top, r1, k, q, flat, out || fresh ? tn : stain, out || fresh ? tn : dark);
       if (open[k] === false) { // inside a crack: only seen once the pieces part. Dark at the mouth, where it meets the notch
         hid = 1; const a = open[(k + n - 1) % n] === 2, b = open[q] === 2, A = (c) => (a ? dark : c), B = (c) => (b ? dark : c);
         quad(r1, r2, k, q, side, dark, A(white), dark, B(white)); quad(r2, r3, k, q, side, A(shelf), A(shelf), B(shelf), B(shelf)); quad(r3, r4, k, q, side, A(white), A(deep), B(white), B(deep)); hid = 0;
-      } else { quad(r1, r2, k, q, side, notch ? dark : tn, notch ? dark : tl); quad(r2, r3, k, q, side, notch ? dark : fresh ? white : shelf, notch ? dark : fresh ? white : shelf); if (out) facets(r3, r4, k, q, side); else quad(r3, r4, k, q, side, notch ? dark : white, notch ? dark : lo); }
+      } else { quad(r1, r2, k, q, side, notch ? dark : tn, notch ? dark : tl); quad(r2, r3, k, q, side, notch ? dark : fresh ? white : shelf, notch ? dark : fresh ? white : shelf); quad(r3, r4, k, q, side, notch ? dark : white, notch ? dark : lo); }
       quad(r4, r5, k, q, under, out || fresh ? lo : dark, lo);
     }
     m.add(solid(sets[0]), mat, { in: whole, ao: false }); // the whole slab keeps the very same numbers along shared edges: no pinholes
@@ -171,5 +165,5 @@ export default {
   variants: [{ label: 'Whole', opts: {} }, { label: 'About to fall', opts: { state: 'cracking' } }, { label: 'Small', opts: { size: [1, H, 1] } }, { label: 'Long', opts: { size: [6, H, 1.6] } }, { label: 'Big', opts: { size: [5, H, 4] } }],
   hitbox: (opts = {}) => { const [w, d] = sizeOf(opts); return [{ type: 'box', size: [w, H, d], note: 'solid until it breaks, gone until it is whole again' }]; },
   blurb: 'Cracked stone that shakes, breaks apart and falls after being stood on, then grows back.',
-  notes: 'A plain sandstone slab that has cracked right through, pale on top with a rough terracotta underside. The cracks, a broken corner and one sagging piece say that it will not hold. The slightly different sand colour of each piece, and the way they shake and tumble one by one, come from Build 42.',
+  notes: 'A plain sandstone slab that has cracked right through, pale on top with a terracotta underside. The cracks, a broken corner and one sagging piece say that it will not hold. The slightly different sand colour of each piece, and the way they shake and tumble one by one, come from Build 42.',
 };

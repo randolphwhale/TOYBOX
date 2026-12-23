@@ -42,10 +42,10 @@ function beltGeo({ bw, run, dir, pitch, cols, z }) {
 // Side plate: one thick sheet, flat on the ground, with rounded top corners and one crisp bevel. The paint is vertex colour and
 // changes exactly on an edge of the mesh, so it stays clean at any distance.
 function plateGeo({ d }) {
-  const K = 5, top = TOP + LIP, r = 0.3, E = d / 2, h = PLATE / 2, st = rgb(STEEL), ye = rgb(YEL), bl = rgb(RUB), t = [];
-  const y2 = Math.min(0.1, (E - r) * 0.4), y3 = Math.min(0.24, (E - r) * 0.7), half = [[E, 0, 1, 0, ye]]; // z, y, normal z, normal y, paint up to the next point
+  const K = 5, top = TOP + LIP, r = 0.3, E = d / 2, h = PLATE / 2, st = rgb(STEEL), ye = rgb(YEL), t = [];
+  const y2 = Math.min(0.1, (E - r) * 0.4), half = [[E, 0, 1, 0, ye]]; // z, y, normal z, normal y, paint up to the next point
   for (let i = 0; i <= K; i++) { const a = i / K * Math.PI / 2; half.push([E - r + Math.cos(a) * r, top - r + Math.sin(a) * r, Math.cos(a), Math.sin(a), ye]); }
-  half.push([E - r - y2, top, 0, 1, bl], [E - r - y3, top, 0, 1, st]);
+  half.push([E - r - y2, top, 0, 1, st]);
   const P = [...half, ...half.slice().reverse().map((p, i, l) => [-p[0], p[1], -p[2], p[3], (l[i + 1] || p)[4]])];
   const lo = (y) => mix(0.8, 1, y / top), V = (p, x, k, n, c) => { const y = p[1] - p[3] * k, s = lo(y); return [[x, y, p[0] - p[2] * k], n, [p[0], x], [c[0] * s, c[1] * s, c[2] * mix(s, 1, 0.2)]]; };
   for (let i = 0; i < P.length - 1; i++) {

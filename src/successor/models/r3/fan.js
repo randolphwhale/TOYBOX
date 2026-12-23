@@ -32,8 +32,8 @@ function propeller() {
   const S = [[0, 0], [0.16, 0.5], [0.5, 0.62], [1, 0.1], [0.4, -0.38]], pos = [], idx = [], n = ROWS.length - 1; // round nose, thin tail
   for (const [r, c, sw] of ROWS) { const v = Math.min(1, (r - 0.17) / 0.78), p = mix(0.92, 0.24, v ** 0.8), th = mix(0.1, 0.055, v);
     for (const [x, q] of S) { const l = (0.5 - x) * c, y = q * th + 0.035 * (1 - (2 * x - 1) ** 2), a = (l * Math.cos(p) + y * Math.sin(p)) / Math.max(r, 0.32) + sw; pos.push(Math.sin(a) * r, y * Math.cos(p) - l * Math.sin(p), Math.cos(a) * r);  } }
-  for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) { const a = i * 5 + k, b = i * 5 + (k + 1) % 5; idx.push(a, a + 5, b, b, a + 5, b + 5); }
-  for (let k = 1; k < 4; k++) idx.push(n * 5, n * 5 + k + 1, n * 5 + k);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) { const a = i * 5 + k, b = i * 5 + (k + 1) % 5; idx.push(a, b, a + 5, b, b + 5, a + 5); }
+  for (let k = 1; k < 4; k++) idx.push(n * 5, n * 5 + k, n * 5 + k + 1);
   const g = geo(pos, idx, 0.1), N = g.attributes.normal, q = V3(); // normals lean upward: all five blades take the same cool light, undersides too, and the shade shows the twist
   for (let i = 0; i < N.count; i++) { q.fromBufferAttribute(N, i); q.y = Math.abs(q.y); q.multiplyScalar(0.6).add(V3(0, 0.55, 0)).normalize(); N.setXYZ(i, q.x, q.y, q.z); } return g;
 }

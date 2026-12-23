@@ -63,7 +63,9 @@ function build(opts = {}) {
   m.add(turn([[0, -1.0], [0.2, -0.97], [0.45, -0.81], [0.63, -0.52], [0.69, -0.16], [0.68, 0.3], [0.64, 0.75], [0.625, 1.15], [0.65, 1.5]], K, 'body', 0), mat, H);
   m.add(turn([[0.63, 1.48], [0.78, 1.5], [0.78, 1.7], [0.745, 1.745], [0.54, 1.745]], R, 'trim', 0.8), mat, H);
   m.add(turn([[0.54, 1.742], [0.49, 1.35], [0.46, 0.15], [0, 0.15]], R, 'bore', 0.4), mat, { ...H, ao: false, shade: (x, y) => mix(0.12, 1, sstep(1.0, 1.72, y)) });
-  const g = m.done({ ao: 0.42 }); setLamps(g, [1, 1, 1, 1]); return g;
+  const g = m.done({ ao: 0.42 });
+  g.getObjectByName('barrel').traverse((x) => { x.receiveShadow = false; }); // its own muzzle threw a ragged edge of shadow along the smooth barrel
+  setLamps(g, [1, 1, 1, 1]); return g;
 }
 
 // ------------------------------------------------------------------ what the game drives

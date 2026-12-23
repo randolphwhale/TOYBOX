@@ -80,7 +80,7 @@ const stand = (w) => { if (w.stand) return w.stand; const f = level(w), p0 = w.a
   for (const x of [POST, -POST, 1.15, -1.15]) for (const z of [0, 0.22, -0.22]) { const c = p0.clone().addScaledVector(f.R, x).addScaledVector(f.F, z), d = Math.min(0.62, ...pts.map((p) => Math.hypot(p.x - c.x, p.z - c.z))); if (!best || d > best.d + 0.02) best = { x, z, d }; } best.r = Math.abs(best.x) / 2 + 0.32; return (w.stand = best); };
 function buildStart(w, m, tone, show) {
   const f = level(w).F, p0 = w.at(0), low = show === 'none' ? 0 : (DROP + DEEP) * w.air(p0), st = m.node('start', [p0.x, p0.y - low, p0.z], null, [0, Math.atan2(f.x, f.z), 0]), q = stand(w), put = (geo, p) => m.add(geo, paintwork(), { in: st, ao: false, p });
-  put(flat(disc(q.r, 0, PLATE, 20, 0.02), K.iron), [q.x / 2, 0, q.z / 2]);
+  put(flat(disc(q.r, -0.012, PLATE, 20, 0.02), K.iron), [q.x / 2, 0, q.z / 2]);
   if (show !== 'rail') put(arrowGeo(1.35), [0, PLATE + (show === 'glow' ? 0.14 : 0.028), 0]);
   put(flat(lathe([[0, 0.03], [0.065, 0.03], [0.065, MAST - 0.03], [0.035, MAST], [0, MAST]], { seg: 10, fillet: 0, steps: 1, cos: 0.6 }), K.arrow, 1), [q.x, 0, q.z]);
   const fl = m.node('flag', [q.x, MAST - 0.4, q.z], st); m.add(flagGeo(), M(tone, { glow: 0.25 }), { in: fl, p: [0.05, 0, 0], ao: false });

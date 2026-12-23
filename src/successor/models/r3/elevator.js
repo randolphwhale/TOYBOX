@@ -20,7 +20,7 @@ function build(opts = {}) {
   m.add(sheetPlate(2 * X, 2 * Z, DECK), steel(), { ao: false, shade: (x, y, z) => 1.06 - 0.1 * (z / Z + x / X) / 2 });
   m.add(dye(sheetPlate(2 * X, 2 * Z, BELLY, false), () => DARK), E, { ao: false, shade: 2.2 });
   // --- corner lamps, set straight on the frame
-  const dome = (r, h) => lathe([[r, 0], [r * 0.94, h * 0.45], [r * 0.62, h * 0.85], [0, h]], { seg: 10, fillet: 0, cos: -1 }), lit = m.node('lamps_on'), r = 0.13 * k, q = f * 0.56;
+  const dome = (r, h) => lathe([[r, 0], [r * 0.94, h * 0.45], [r * 0.62, h * 0.85], [0, h]], { seg: 10, fillet: 0, cos: -1 }), lit = m.node('lamps_on'), r = 0.11 * k, q = f * 0.61; // the whole foot of a lamp stands on the frame
   for (const sx of [1, -1]) for (const sz of [1, -1]) {
     const p = [sx * (hw - q), TOP - 0.01, sz * (hd - q)];
     m.add(dye(plain(dome(r, r * 1.15)), () => '#ee4a14'), E, { p, ao: false }); m.add(dye(dome(r * 1.07, r * 1.25), () => '#fff0b0', 1), glow, { p, in: lit, ...quiet });
@@ -30,7 +30,7 @@ function build(opts = {}) {
   for (const s of [1, -1]) {
     const o = { p: [wide ? -s * 1.02 * R : 0, 0, deep ? -s * 0.62 * R : 0], r: [0, s > 0 ? 0 : Math.PI, 0] };
     m.add(dye(lying(tri(b, h, base), 0.03, DECK - 0.012), () => INK), E, { ...o, ao: false });
-    m.add(dye(lying(tri(b, h, base, -0.012), 0.042, DECK - 0.012), () => '#ffd21f', 1), glow, { ...o, in: m.node(s > 0 ? 'up_on' : 'down_on'), ...quiet });
+    m.add(dye(lying(tri(b, h, base, -0.012), 0.04, DECK - 0.01), () => '#ffd21f', 1), glow, { ...o, in: m.node(s > 0 ? 'up_on' : 'down_on'), ...quiet });
   }
   // --- drive: the same plain gear near the front and the back edge, as in Build 42, each on an axle in one dark hanger behind it
   const gr = clamp(0.24 + 0.075 * Math.min(w, d), 0.33, 0.55), cy = Math.min(-0.03, 0.42 - gr), gt = 0.45 * gr, z0 = Z - 0.04 - gt / 2, a = 0.3 * gr, S = steel(), G = m.node('gear', [0, cy, 0]);

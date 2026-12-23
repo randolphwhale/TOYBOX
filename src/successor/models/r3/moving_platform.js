@@ -58,7 +58,7 @@ function build(opts = {}) {
     m.add(lathe([[0, -d], [h * 0.8, -d], [h, 0.01]], { seg: 12, fillet: 0, cos: 0.75 }), steel, { in: A, tone: YELLOW, p: [0, -T / 2, 0], shade: up });
   });
   // a lamp on each corner; opposite corners light together, so each pair is one node
-  const lr = 0.135 * k, q = i + b + lr;
+  const lr = 0.105 * k, q = i + b + 0.162 * k; // the whole foot of a lamp stands on the raised edge
   [0, 1].forEach((n) => { const L = m.node('lamps' + n, [0, TOP - 0.004, 0], body), s = n ? 1 : -1;
     for (const e of [1, -1]) m.add(lathe([[lr, 0], [lr, 0.05 * k], [lr * 0.72, 0.14 * k], [0, 0.18 * k]], { seg: 10, fillet: 0.05 * k, steps: 1, cos: 0.2 }), lit(), { in: L, p: [e * s * (X - q), 0, -e * (Z - q)], shadow: false, shade: (x, y) => 0.85 + 0.6 * sstep(0.02 * k, 0.18 * k, y) }); });
   return m.done({ ground: false, ao: 0 });
