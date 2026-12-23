@@ -1,3 +1,4 @@
+import { DisplayGate } from './hud/displayGate.js';
 import { movesetOf, MOVE_HOWTO } from '../play/player/moveset.js';
 import { movementGuide } from './hud/movementGuide.js';
 import { playtestStrip } from './hud/playtest.js';
@@ -135,6 +136,7 @@ export class Hud {
     this.hints = this.widgets.find((w) => w instanceof Hints);
     this.meters = this.widgets.find((w) => w instanceof Meters);
     this.layout = new HudLayout(this.el);
+    this.gate = new DisplayGate(); // Systems & displays: what the maker or a rule hides
   }
   // bottom-left cheat sheet: key glyphs come from the live bindings (input/glyphs.js), never hard-coded key names
   renderControls(guide = movementGuide(this.ctx?.player)) {
@@ -219,6 +221,7 @@ export class Hud {
     for (const w of this.widgets) { try { w.attach(this.ctx, on); } catch (e) { console.error('[hud widget attach]', e); } }
     if (!this.ctx.hud) { try { this.ctx.hud = this; } catch (e) {} } // systems call ctx.hud?.setMeter (volt flow)
     applyLevelStart(this.ctx);
+    this.gate.start(this.ctx);
     this.layout.start();
   }
   // ------------------------------------------------------------------ toasts
@@ -262,11 +265,11 @@ export class Hud {
     try { closeStickerBook(); } catch (e) {} try { closeArcade(); } catch (e) {} // DOM overlays that are not owned by a system
     this.clearToasts?.(); clearTimeout(this._callT); clearTimeout(this.oopsT);
     clearTimeout(this._checkT); clearTimeout(this._startT);
-    this.layout?.stop(); for (const w of this.widgets || []) { try { w.detach(); } catch (e) {} }
+    this.gate?.stop(); this.layout?.stop(); for (const w of this.widgets || []) { try { w.detach(); } catch (e) {} }
     if (this.ctx) { try { sfx.music?.(false); } catch (e) {} }
     for (const off of this.offs) { try { off(); } catch (e) {} } this.offs = [];
     this.ctx = null; this.el.classList.add('tb-hidden'); this.hideWin(); this.hideLose(); this.oops.classList.remove('show');
-    this.airShown = false; this.air.classList.remove('on'); document.documentElement.classList.remove('hz-airon', 'hz-nohearts', 'hz-nocounters', 'hz-nogoals'); this.last.hudSig = ''; this.knack.classList.remove('on');
+    this.airShown = false; this.air.classList.remove('on'); document.documentElement.classList.remove('hz-airon'); this.knack.classList.remove('on');
   }
   bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   burst(el) { el.classList.remove('burst'); void el.offsetWidth; el.classList.add('burst'); }
@@ -349,14 +352,15 @@ export class Hud {
     }
     // counters
     this._counter(this.cCoin, g.coins, true);
-    this._counter(this.cKey, g.keys, (g.keys ?? 0) > 0);
+    const early = (id) => !!ctx.displays?.early(id);
+    this._counter(this.cKey, g.keys, (g.keys ?? 0) > 0 || early('keys'));
     this._counter(this.cStar, g.stars, (g.stars ?? 0) > 0);
-    this._counter(this.cSpark, g.sparks, !!this.showSparks || (g.sparks ?? 0) !== (g.coins ?? 0));
+    this._counter(this.cSpark, g.sparks, !!this.showSparks || early('sparks') || (g.sparks ?? 0) !== (g.coins ?? 0));
     const runner = ctx.gameInfo?.runner, maxL = runner?.game?.options?.lives | 0;
     this._counter(this.cLives, runner?.run?.lives ?? maxL, maxL > 0 && !ctx.gameInfo?.isHub);
     this.last.init = true;
     this._ruleWidgets();
-    this._hudPrefs(st, ctx);
+    this.gate.update(this._dtw);
     this._timer(g, st);
     // powerups (event-driven, verified against player.hasPowerup when available)
     for (const [id, s] of [...this.puState]) {
@@ -391,21 +395,12 @@ export class Hud {
   // level timer. settings.timeLimit > 0: countdown (bar drains, last 10 s red with a tick a second). settings.timer: 'auto'
   // (default: a count-up only where time matters, race / survive goals, and no race panel shows its own clock), 'up' (always
   // count up), 'off' (never; the win card still shows the time).
-  // Level Settings > HUD & timer (V2-08): settings.hud = {timer, hearts: false, counters: false, goals: false}; absent = shown
-  // W3-08: while the RPG kit owns health (ctx.kits.rpg.ownsHearts) its status card shows the HP bar, so the heart row hides
-  _hudPrefs(st, ctx) {
-    const hs = st.hud && typeof st.hud === 'object' ? st.hud : {};
-    const noHearts = hs.hearts === false || !!ctx?.kits?.rpg?.ownsHearts;
-    const sig = (noHearts ? 'h' : '') + (hs.counters === false ? 'c' : '') + (hs.goals === false ? 'g' : '');
-    if (this.last.hudSig === sig) return; this.last.hudSig = sig;
-    const cl = document.documentElement.classList;
-    cl.toggle('hz-nohearts', noHearts); cl.toggle('hz-nocounters', hs.counters === false); cl.toggle('hz-nogoals', hs.goals === false);
-  }
+  // Level Settings > Systems & displays > Level clock: Show = a stopwatch, Hide = no clock, except the last 10 seconds of a time limit
   _timer(g, st) {
-    const hs = st.hud && typeof st.hud === 'object' ? st.hud : {};
-    const limit = +st.timeLimit || 0, mode = (globalThis.document?.documentElement?.dataset?.tbSpeedrun != null && hs.timer !== 'off' ? 'up' : null) || hs.timer || st.timer || 'auto'; // W5a-FRONT: Settings > Game > Speedrun timer
+    const row = this.ctx.displays?.mode('clock') || 'auto', hs = { timer: row === 'show' ? 'up' : row === 'hide' ? 'off' : 'auto' };
+    const limit = +st.timeLimit || 0, mode = (globalThis.document?.documentElement?.dataset?.tbSpeedrun != null && hs.timer !== 'off' ? 'up' : null) || hs.timer; // W5a-FRONT: Settings > Game > Speedrun timer
     let show = false, txt = '', low = false, frac = -1;
-    if (limit > 0 && mode !== 'off') {
+    if (limit > 0 && (mode !== 'off' || limit - (g.time || 0) <= 10)) {
       const left = Math.max(0, limit - (g.time || 0)); show = true; txt = left < 60 ? fmtTime(left) : fmtClock(left); low = left < 10; frac = left / limit;
       const sec = Math.ceil(left);
       if (low && sec !== this._tickSec && left > 0 && !g.finished) { this._tickSec = sec; try { sfx.play('blip', { pitch: sec <= 3 ? 1.5 : 1.15, volume: 0.45 }); } catch (e) {} }

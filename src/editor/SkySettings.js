@@ -10,6 +10,9 @@ import { phaseOf } from '../systems/clock.js';
 import { adoptTime, cleanPlan, cleanTime, dayLabel, rollKind, timeSource } from '../systems/sky.js';
 import { legacyHidden } from '../successor/curation.js';
 import { ensureKits, getKit } from '../kits/load.js';
+import { followsLevel, openGame } from './SystemsDisplays.js';
+import { clearHere } from './scope.js';
+import { editGame } from './game/GameBoard.js';
 
 export const SKY_LOOK = { day: ['#5ab8ff', '#c4ecff'], sunset: ['#ff8a5c', '#ffd98a'], night: ['#1f2a63', '#5a5aa8'], space: ['#05071a', '#26346e'],
   nebula: ['#3a1460', '#d8608a'], neon: ['#14072b', '#c22a86'], storm: ['#3b4658', '#8d9ab0'], undersea: ['#0f6f8f', '#3cc4d2'] };
@@ -93,7 +96,19 @@ export function skySection(ui, ed, lvl, st) {
       rows.push(line('Pip wakes at', ...range(t.wake, { min: t.turn, max: 12, step: 0.5, fmt: clockText, label: 'Pip wakes at' }, (v) => setTime({ wake: v }, 'Wake-up time'))));
       rows.push(check('Sleeping by day brings the night', t.swap, (v) => setTime({ sleepTo: v ? 'swap' : undefined }, 'Sleeping by day'), 'Off: Pip always sleeps until the next morning'));
     }
+    rows.push(...everyLevel());
     return fold('time', 'What moves time', me[1], rows, true);
+  }
+  // one time for the whole game (game.options.time): every level that sets none of its own carries on with the same hour and day
+  function everyLevel() {
+    const g = openGame(), S = ed.store.getLevel().settings, whole = g?.options?.time, mine = !!(S.time || S.clock || S.calendar); if (!g || followsLevel(ed.store.getLevel())) return [];
+    const btn = (id, label, onclick) => h('button', { type: 'button', class: 'tb-act tbsky-open', 'data-every': id, onclick }, label);
+    const clear = { time: undefined, clock: undefined, calendar: undefined }, own = (patch, label) => clearHere(ed, Object.keys(patch), label);
+    const share = () => { editGame('Time in every level', (x) => { (x.options ||= {}).time = { ...structuredClone(raw), v: 1, keep: 'game', id: raw.id || 'world' }; }); own(clear, 'Time: same as game'); };
+    const stop = () => { const was = structuredClone(whole); editGame('Time in every level', (x) => { delete x.options.time; }); if (!mine) set({ time: was }, 'Time'); };
+    if (whole && !mine) return [note('Every level of this game shares this time and carries on where the last one stopped. A change here is for this level only.'), btn('stop', 'Stop sharing it with every level', stop)];
+    if (whole) return [note('This level has its own time. The other levels share the game\u2019s.'), btn('back', 'Back to the game\u2019s time', () => own(clear, 'Time: same as game')), btn('share', 'Use this time in every level', share)];
+    return t.mode === 'still' ? [] : [btn('share', 'Use this time in every level', share)];
   }
   // ---- counting days
   function days() {

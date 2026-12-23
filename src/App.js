@@ -1,6 +1,7 @@
 import {SlingFlight} from './gfx/slingFlight.js';
 import {guides} from './gfx/playDiagnostics.js';
 import {room} from './game/Areas.js';
+import {giveGame,settle,settingsOf,gameSettings} from './game/forPlay.js';
 import {showMakerPins} from './gfx/makerPins.js';
 import * as THREE from 'three';
 import { PIP_STYLE } from './play/player/pipkit.js';
@@ -105,9 +106,9 @@ export class App {
     this.frontEnd = null;
     try { this.applySettings(readSettings(), { boot: true }); } catch (e) { console.warn('[settings]', e); }
     // setLevelSky: the sky colours and the skybox (settings.skybox; absent = the old scenery) always change together
-    this.env.setLevelSky(this.store.getLevel().settings);
-    this.store.on('settings', (s) => this.env.setLevelSky(s));
-    this.store.on('reset', (l) => this.env.setLevelSky(l.settings));
+    this.env.setLevelSky(this._editSettings());
+    this.store.on('settings', () => this.env.setLevelSky(this._editSettings()));
+    this.store.on('reset', () => this.env.setLevelSky(this._editSettings()));
     addEventListener('resize', () => this.resize()); this.resize();
     // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Pip's cut follows on the next play)
     addEventListener('keydown', (e) => { if (e.code !== 'F7' || e.repeat || this.mode !== 'play' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; e.preventDefault();
@@ -175,7 +176,19 @@ export class App {
     r.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
   // Successor pixel look: draw the scene into a small render target (no antialiasing), with each picture pixel a whole number of
   // screen pixels, then enlarge it with hard edges. Tone mapping and colour conversion happen on the enlarge, like the Pip style test.
-  _look() { const p = this._lookPref; if (p === 'handheld' || p === 'console') return p; const l = this.store?.getLevel?.()?.settings?.look; return l === 'console' ? 'console' : 'handheld'; }
+  _look() { const p = this._lookPref; if (p === 'handheld' || p === 'console') return p; const l = this.mode === 'play' || this.front ? this._playLook : this._editLook(); return l === 'console' ? 'console' : 'handheld'; }
+  // what is in force in the level or area open in the editor, with the game it belongs to underneath
+  _editSettings() {
+    const board = globalThis.window?.__tbGameBoard; let game = null; try { game = board?.editingLevel?.() ? board.currentGame() : null; } catch (e) {}
+    const level = this.store?.getLevel?.(); return level ? settingsOf(level, gameSettings(game)) : {};
+  }
+  // a play copy of the level in the editor. Testing one level of a game: the game's own values count, as they will for players
+  _testLevel(from = this.store.getLevel()) {
+    const board = window.__tbGameBoard, level = structuredClone(from);
+    let game = null; try { game = board?.editingLevel?.() ? board.currentGame() : null; } catch (e) {}
+    return settle(game ? giveGame(level, game) : level);
+  }
+  _editLook() { const t = performance.now(); if (!(t - this._elT < 200)) { this._elT = t; this._el = this._editSettings().look; } return this._el; } // asked for every frame
   _applyLook() {
     const r = this.renderer, con = this._look() === 'console', tm = con ? THREE.NeutralToneMapping : THREE.NoToneMapping;
     if (r.toneMapping !== tm) { r.toneMapping = tm; r.toneMappingExposure = 1; }
@@ -206,9 +219,8 @@ export class App {
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
   enterPlay(opts) {
     if (this.mode === 'play') return;
-    PIP_STYLE.DETAIL = this._look() === 'console' ? 2 : 1; // Pip's model cut follows the look (built when the world is)
     // HOOKS3 (0C lazy chunks): never build a World with stub defs
-    const lvl0 = opts?.level || this.store.getLevel();
+    const lvl0 = opts?.level || this._testLevel();
     if (!registry.isReady(lvl0) || !this.hud) {
       if (this._playWait) return; this._playWait = true;
       const ready = registry.isReady(lvl0) ? Promise.resolve() : registry.ensureFor(lvl0);
@@ -225,20 +237,16 @@ export class App {
   _startWorld(opts) {
     this.ghostCapture = null;
     this.canRecordGhost = !!this.editor && !opts?.level && !opts?.travel && !this._returnFront && !this.runner;
-    try { const l = opts?.level || this.store.getLevel(); if (!registry.isReady(l)) console.warn('[App] world built before its chunks loaded'); } catch (e) {} // 0C diagnostics
     // opts.level: play this level instead of the editor's (game levels never replace what you are editing)
-    if(opts?.level?.settings?.sky)this.env.setLevelSky(opts.level.settings,true);
-    const playLevel=structuredClone(opts?.level || this.store.getLevel());
     const board=window.__tbGameBoard,own=!opts?.level||(opts.areaSave&&!this.runner); // the editor's level, also in its other areas
+    const playLevel=own?this._testLevel(opts?.level):settle(structuredClone(opts.level));
+    this.env.setLevelSky(playLevel.settings,!!opts?.level);
+    try { if (!registry.isReady(playLevel)) console.warn('[App] world built before its chunks loaded'); } catch (e) {} // 0C diagnostics
+    this._playLook=playLevel.settings.look; PIP_STYLE.DETAIL = this._look() === 'console' ? 2 : 1; this.resize(); // the look of the level being played
     if(own&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
       playLevel.ext??={};playLevel.ext.threadPreview={...structuredClone(board.currentGame().options.threads),testLevel:board.editingLevel()};
     }
-    // the open game's own moveset, as GameRunner hands it to its levels
-    const gameMoves=own&&board?.editingLevel?.()&&board.currentGame()?.options?.player;
-    if(gameMoves){playLevel.ext??={};playLevel.ext.gamePlayer=structuredClone(gameMoves)}
-    const tables=own&&board?.editingLevel?.()&&board.currentGame()?.options?.learnsets;
-    if(tables){playLevel.ext??={};playLevel.ext.battle??={};playLevel.ext.battle.learnsets=structuredClone(tables)}
-    this.world = new PLAY.World(playLevel, { scene: this.scene, renderer: this.renderer, camera: this.camera, dom: this.renderer.domElement, registry, kit, sfx, particles: this.particles, hud: this.hud, env: this.env, onExit: () => this.leavePlay(), save: this.runner?.save || opts?.areaSave || undefined });
+    this.world = new PLAY.World(playLevel, { scene: this.scene, renderer: this.renderer, camera: this.camera, dom: this.renderer.domElement, registry, kit, sfx, particles: this.particles, hud: this.hud, env: this.env, onExit: () => this.leavePlay(), save: this.runner?.save || opts?.areaSave || undefined, gameInfo: this.runner && !this.runner.disposed ? this.runner.gameInfo() : undefined });
     showMakerPins(this.world,this.makerPinsAllowed() && readSettings().display.makerPins);
     this.hud.attach(this.world.ctx, { onRestart: () => this.restartPlay(), onExit: () => this.leavePlay(), onPause: () => this.pauseGame(), noWinCard: !!(this.runner && !this.runner.disposed) });
     if (opts?.spawnAt) {
@@ -293,6 +301,7 @@ export class App {
   travel(level, o = {}) {
     if (this._travelling) return false;
     const v = LevelStore.validate(structuredClone(level));
+    if (o.areaSave && !this.runner) v.level = this._testLevel(v.level); // another area of the level being tested
     if (!v.level.parts.length) { try { this.world?.ctx?.game?.toast?.('That level is empty'); } catch (e) {} return false; }
     // HOOKS3 (0C lazy chunks): hub portals / link doors / game levels into a lazy franchise wait for its chunk
     if (!registry.isReady(v.level) || !this.hud) { if (this._travelWait) return false; this._travelWait = true; waitPill('Loading\u2026', Promise.all([registry.ensureFor(v.level), this.loadPlay()])).catch((e) => console.error('[travel]', e)).finally(() => { this._travelWait = false; if (this.hud) this.travel(level, o); }); return true; }
@@ -342,7 +351,7 @@ export class App {
     // the backdrop World lives in front.world, never in this.world: play-time pollers (stickers, HUD, hub prompts) must not see it
     this.front = { t: 0, center: new THREE.Vector3(), r: 16, h: 7, level: null, world: null };
     if (!level) { try { this.env.setLevelSky({ sky: 'day' }); } catch (e) {} return; }
-    const v = LevelStore.validate(structuredClone(level)); this.front.level = v.level;
+    const v = LevelStore.validate(structuredClone(level)); giveGame(v.level, this.runner?.game); settle(v.level); this.front.level = v.level; this._playLook = v.level.settings.look;
     const build = () => {
       const f = this.front; if (!f || f.level !== v.level || f.world) return;
       try {
@@ -409,7 +418,7 @@ export class App {
     const capture = this.ghostCapture;
     this.ghostCapture = null;
     if (this.canRecordGhost && capture) capture.save(this.editor);
-    try { this.env.setLevelSky(this.store.getLevel().settings); } catch (e) {}
+    try { this.env.setLevelSky(this._editSettings()); } catch (e) {}
   }
   // ------------------------------------------------------------------ W5a-FRONT: front end, settings, quality
   // attachFront(front): main.js hands over the Front it painted before the App existed (mode 'front': the editor stays hidden)
@@ -439,7 +448,7 @@ export class App {
     if (this.mode === 'play') { this.exitPlay(); return; }
     this.mode = 'edit'; this.resize(); this._clearFront();
     if (this.editor) this.editor.activate(); else this.loadEditor();
-    try { this.env.setLevelSky(this.store.getLevel().settings); } catch (e) {}
+    try { this.env.setLevelSky(this._editSettings()); } catch (e) {}
   }
   // the front end's live diorama: a level behind the menus (needs play.js; the CSS diorama shows until it is in). null = none
   frontBackdrop(level) {

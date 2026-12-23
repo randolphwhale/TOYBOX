@@ -48,6 +48,7 @@ export function normMode(raw) {
   const med = Array.isArray(r.medals) ? r.medals.map((x) => Math.max(1, Math.round(+x || 0))) : D.medals; const medals = [0, 1, 2].map((i) => med[i] || D.medals[i]).sort((a, b) => a - b);
   const c = r.combo && typeof r.combo === 'object' ? r.combo : {}; const b = r.beat && typeof r.beat === 'object' ? r.beat : {};
   const cfg = {
+    hasTarget: r.hasTarget ?? r.target != null,
     win, target: Math.round(clampN(r.target, 1, 99999, D.target)), time: Math.round(clampN(r.time, 0, 3600, D.time)), what: ['coin', 'star', 'key'].includes(r.what) ? r.what : D.what, medals,
     sudden: bool(r.sudden, D.sudden), lives: Math.round(clampN(r.lives, 0, 99, D.lives)), rounds: [1, 3, 5, 7].includes(+r.rounds) ? +r.rounds : 1, protect: bool(r.protect, D.protect),
     spotted: ['off', 'life', 'fail'].includes(r.spotted) ? r.spotted : D.spotted,
@@ -57,6 +58,7 @@ export function normMode(raw) {
     countIn: bool(r.countIn, D.countIn), results: bool(r.results, D.results), autoHud: bool(r.autoHud, D.autoHud), title: typeof r.title === 'string' ? r.title.slice(0, 60) : '',
   };
   if (cfg.win === 'survive' || cfg.win === 'best') cfg.time = cfg.time || 120; // these kinds need a clock
+  if (cfg.win === 'classic') cfg.time = 0; // the card shows no clock for Classic: one left over from another choice must not end the level
   if (cfg.win === 'versus' && !cfg.time && !raw?.target) cfg.time = 120;
   cfg.medals[1] = Math.max(cfg.medals[1], cfg.medals[0] + 1); cfg.medals[2] = Math.max(cfg.medals[2], cfg.medals[1] + 1);
   cfg.on = cfg.win !== 'classic' || cfg.lives > 0 || cfg.time > 0 || cfg.rounds > 1 || cfg.protect || cfg.spotted !== 'off' || cfg.combo.on || cfg.beat.on;
@@ -67,6 +69,7 @@ export function packMode(cfg) {
   const n = normMode(cfg), D = MODE_DEFAULTS, o = {};
   for (const k of ['win', 'target', 'time', 'what', 'sudden', 'lives', 'rounds', 'protect', 'spotted', 'scoreVar', 'rivalVar', 'currency', 'countIn', 'results', 'autoHud', 'title']) if (n[k] !== D[k]) o[k] = n[k];
   if (n.medals.join() !== D.medals.join()) o.medals = n.medals;
+  if (n.hasTarget && n.win === 'versus' && n.time) o.target = n.target; // with a clock a target is optional, so the usual 20 is stored too
   for (const k of ['combo', 'beat']) { const d = {}; for (const [kk, v] of Object.entries(n[k])) if (v !== D[k][kk]) d[kk] = v; if (Object.keys(d).length) o[k] = d; }
   return Object.keys(o).length ? o : null;
 }

@@ -178,12 +178,15 @@ export class PauseOverlay {
     openControls({ tab, root: this.root, onClose: () => { if (this.visible) { this.renderKeys(); this.nav?.reset(); this.focusAt(c[0], c[1]); } } });
   }
   paintSound() { const off = !!sfx.muted; this.sndBtn.classList.toggle('off', off); this.sndBtn.innerHTML = icon(off ? 'mute' : 'sound', 18) + (off ? 'Muted' : 'Sound'); }
-  baseRows() { return [[this.resumeBtn], [this.restartBtn, this.exitBtn], [this.ctrlBtn, this.photoBtn, this.mutBtn, this.sndBtn], [...(storyFor(this.app())?[this.storyBtn]:[]),...(this.rpg() ? [this.journalBtn] : []), ...(this.quest() ? [this.mapBtn] : []), this.volBtn, this.setBtn, ...(this.inGame() ? [this.editBtn] : this.app()?.canRecordGhost ? [this.ghostBtn] : [])], ...this.assistRows()]; }
+  baseRows() { return [[this.resumeBtn], [this.restartBtn, this.exitBtn], [this.ctrlBtn, this.photoBtn, ...(this.mayMutate() ? [this.mutBtn] : []), this.sndBtn], [...(storyFor(this.app())?[this.storyBtn]:[]),...(this.rpg() ? [this.journalBtn] : []), ...(this.quest() ? [this.mapBtn] : []), this.volBtn, this.setBtn, ...(this.inGame() ? [this.editBtn] : this.app()?.canRecordGhost ? [this.ghostBtn] : [])], ...this.assistRows()]; }
+  // in a game the maker decides whether players may change its rules
+  mayMutate() { const r = this.runner(); return !r || r.game?.options?.playerChanges === true; }
   runner() { try { const r = this.app()?.runner; return r && !r.disposed ? r : null; } catch (e) { return null; } }
   assistRows() { const r = this.runner(); if (!r?.assistOffer?.()) return []; let skip = false; try { skip = !!r.canSkip?.(); } catch (e) {} return [[this.assistBtn, ...(skip ? [this.skipBtn] : [])]]; }
   paintAssist() {
     const r = this.runner(); let offer = null, on = false, skip = false, kinds = null;
     try { offer = r?.assistOffer?.() || null; on = !!r?.assistOn?.(); skip = !!r?.canSkip?.(); kinds = r?.kindTotals?.() || null; } catch (e) {}
+    this.mutBtn.classList.toggle('tb-hidden', !this.mayMutate());
     this.assistRow.classList.toggle('tb-hidden', !offer); this.skipBtn.classList.toggle('tb-hidden', !skip);
     this.assistBtn.classList.toggle('on', on); this.assistBtn.innerHTML = icon('hand', 18) + 'Helping Hand: ' + (on ? 'on' : 'off');
     const g = r?.game; const parts = kinds && g ? Object.entries(kinds).filter(([, n]) => n > 0).map(([k, n]) => { const c = collectibleOf(g, k); return `<span>${String(c.icon || '').length <= 2 ? c.icon : ''} ${n} ${c.label}</span>`; }) : [];
@@ -239,8 +242,7 @@ export class PauseOverlay {
     this.mutSel = null;
     const val = list.length ? list : undefined;
     const lv = a.world.level; if (lv) { lv.settings = lv.settings || {}; if (val) lv.settings.mutators = val; else delete lv.settings.mutators; a.world.ctx.settings = lv.settings; }
-    // a level played straight from the editor keeps the choice (it is that level's setting); games and trips do not touch the editor
-    if (!a.runner && !a.trip && a.store?.setSettings) { try { a.store.setSettings({ mutators: val }); } catch (e) {} }
+    // only this try: the level in the editor keeps the mutators its maker set in Level settings
     this.mutBox.classList.add('tb-hidden'); this.mutBtn.classList.remove('on'); this.card.classList.remove('muts-open'); this._navMut(null);
     if (a.restartPlay) a.restartPlay(); else { this.hide(); a.exitPlay?.(); a.enterPlay?.(); }
   }

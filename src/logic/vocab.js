@@ -3,6 +3,8 @@
 // by default, comparison words, and describeRule(rule) -> the plain sentence shown on cards and in the F9 rule log.
 // Editor code (Wave 2 Rules panel, Wire tool) should read TRIGGERS / ACTIONS from here (labels, slots, default repeat, family).
 import { RULE_TRIGGERS, RULE_ACTIONS } from '../core/constants.js';
+import { DISPLAYS } from '../game/systemsList.js';
+const DISPLAY_NAMES = Object.fromEntries(DISPLAYS.map((d) => [d.id, d.label]));
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
 export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed'];
@@ -202,6 +204,7 @@ export function describeAction(a = {}) {
     case 'timerShow': s = `start a ${sec(a.value, 30)} countdown` + (a.name ? ` "${a.name}"` : ''); break;
     case 'timerStop': s = `stop the countdown${a.name ? ' "' + a.name + '"' : ''}`; break;
     case 'objective': s = a.text ? `show the goal "${a.text}"` : `tick the goal ${q(a.id)}`; break;
+    case 'display': s = `set the display ${DISPLAY_NAMES[a.display] || q(a.display)} to ${a.value === 'back' ? 'the level\'s setting' : a.value === 'hide' ? 'hidden' : 'shown'}`; break;
     case 'gravity': s = `set gravity to ${q(a.value)}`; break;
     case 'stopRule': s = `turn the rule ${q(a.rule)} off`; break;
     case 'runRule': s = `run the rule ${q(a.rule)} now`; break;

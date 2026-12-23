@@ -344,7 +344,7 @@ export function createObjectives(ctx) {
       // V2-09 polled story steps (5x a second)
       pollT -= dt;
       if (pollT <= 0) { pollT = 0.2; for (let i = 0; i < list.length; i++) { const ob = list[i]; if (ob.active && ob.n < ob.count && POLL_TYPES.has(ob.type)) O._poll(ob, i); } }
-      if (winT >= 0) { winT -= dt; if (winT < 0) { winT = -2; try { if (O.allDone) ctx.game?.win?.({ force: true }); } catch (e) { console.error(e); } } }
+      if (winT >= 0) { winT -= dt; if (winT < 0) { winT = -2; try { if (O.allDone) ctx.game?.win?.({ force: true, by: 'goals' }); } catch (e) { console.error(e); } } }
     },
     _poll(ob, i) {
       let n = 0;
