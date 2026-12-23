@@ -5,15 +5,48 @@
  "rounds": {
   "tree": 2,
   "spring": 2,
-  "locked_door": 2
+  "locked_door": 2,
+  "start": 2,
+  "entry_point": 2,
+  "checkpoint": 2,
+  "progress_door": 2,
+  "link_door": 2,
+  "star_gate": 2,
+  "hub_portal": 2,
+  "teleporter": 2,
+  "cannon": 2,
+  "spikes": 2,
+  "saw": 2,
+  "swing_hammer": 2,
+  "thwomper": 2,
+  "flame_jet": 2,
+  "elem_brazier": 2,
+  "lava": 2,
+  "elem_oil_puddle": 2,
+  "falling_icicle": 2,
+  "moving_platform": 2,
+  "elevator": 2,
+  "signal_platform": 2,
+  "crumble_platform": 2,
+  "brick": 2,
+  "path_track": 2,
+  "fan": 2,
+  "conveyor": 2,
+  "signpost": 2,
+  "home_noticeboard": 2,
+  "lamp_post": 2,
+  "fence": 2,
+  "rock": 2,
+  "vendor_stall": 2,
+  "md_seller": 2,
+  "md_producer": 2,
+  "md_upgrade_station": 2
  },
  "batches": [
   {
-   "label": "Simpler round: samples",
+   "label": "Tree: which treatment?",
    "pieces": [
-    "tree",
-    "spring",
-    "locked_door"
+    "tree"
    ]
   },
   {
@@ -45,6 +78,8 @@
   {
    "label": "Contraptions",
    "pieces": [
+    "spring",
+    "locked_door",
     "moving_platform",
     "elevator",
     "signal_platform",
