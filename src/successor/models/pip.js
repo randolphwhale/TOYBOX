@@ -146,8 +146,8 @@ export function buildPip(q = 2, col = {}) {
   for (const s of [-1, 1]) P.add(new THREE.SphereGeometry(0.075 * k0, n(20, 7), n(14, 6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8], recv: false });
   // hair: sideburns, a tuft at the front and a soft round back
   const lk = (w, th, ...q) => P.add(lock(q.map((c) => V3(c[0] * k0, c[1] * k0, c[2] * k0)), w * k0, th * k0, { seg: n(12, 6), rings: n(12, 5), c: V3(0, 0, 0), pow: 0.6 }), M.hair, H, { recv: false });
-  for (const s of [-1, 1]) { lk(0.055, 0.026, [s * 0.32, 0.17, 0.11], [s * 0.362, 0.07, 0.115], [s * 0.35, -0.02, 0.125]); lk(0.09, 0.045, [s * 0.24, 0.1, -0.2], [s * 0.31, -0.06, -0.21], [s * 0.34, -0.16, -0.25]); }
-  lk(0.1, 0.05, [0, 0.1, -0.3], [0, -0.1, -0.345], [0.02, -0.21, -0.37]); lk(0.085, 0.035, [0.1, 0.25, 0.24], [0.02, 0.215, 0.335], [-0.11, 0.185, 0.335]);
+  for (const s of [-1, 1]) { lk(0.055, 0.026, [s * 0.32, 0.17, 0.11], [s * 0.362, 0.07, 0.115], [s * 0.35, -0.02, 0.125]).userData.hair = 'sides'; lk(0.09, 0.045, [s * 0.24, 0.1, -0.2], [s * 0.31, -0.06, -0.21], [s * 0.34, -0.16, -0.25]); }
+  lk(0.1, 0.05, [0, 0.1, -0.3], [0, -0.1, -0.345], [0.02, -0.21, -0.37]); lk(0.085, 0.035, [0.1, 0.25, 0.24], [0.02, 0.215, 0.335], [-0.11, 0.185, 0.335]).userData.hair = 'fringe'; // tagged so that a hat can hide them
   P.add(loft([[-0.2, 0.17, 0.12, -0.16], [-0.12, 0.31, 0.21, -0.13], [0.02, 0.362, 0.27, -0.1], [0.16, 0.34, 0.28, -0.07]].map((q) => q.map((x) => x * k0)), { seg: n(36, 14), rings: n(12, 5) }), M.hair, H, { recv: false });
   // the hat: tall dome tipping back to a soft point, fat rolled brim, white stripe, big bobble
   const hat = new THREE.Group(); hat.position.set(0, 0.165 * k0, -0.015); hat.rotation.x = -0.17; H.add(hat);
