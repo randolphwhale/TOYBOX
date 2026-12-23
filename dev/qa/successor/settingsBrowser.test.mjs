@@ -13,6 +13,7 @@ const shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
 const ev = (f, a) => pg.evaluate(f, a);
 await ev(() => {
   window.L = (o = {}) => ({ version: 1, name: o.name || 'T', settings: { sky: 'day', ...o.settings }, ext: o.ext || {}, parts: [['start', [0, 1.1, 0]], ['ground_slab', [0, 0, 0], {}, [6, 1, 6]], ...(o.parts || [])].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + (i + 1), type, pos, props, scale, rot: 0, yaw: 0 })) });
+  window.solid = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0 && +getComputedStyle(e).opacity > 0.05);
   window.seen = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
 });
 const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(150)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
@@ -38,7 +39,7 @@ try {
   await test('display choices are kept, and choosing the usual again leaves nothing behind', async () => {
     await load({}); await pick('select[data-row=coins][data-key=show]', 'hide'); await sleep(250); assert.equal((await settings()).systems.coins.show, 'hide');
     assert.equal(await ev(() => document.querySelector('select[data-row=coins][data-key=first]').disabled), true); await shot('list');
-    await pick('select[data-row=coins][data-key=show]', 'auto'); await sleep(250); assert.equal((await settings()).systems, undefined);
+    await pick('select[data-row=coins][data-key=show]', 'stay'); await sleep(250); assert.equal((await settings()).systems, undefined);
   });
   await test('hide, from the start, when a rule shows it; a restart forgets the rule', async () => {
     await play({ settings: { systems: { hearts: { show: 'hide' }, coins: { first: 'start' }, keys: { first: 'rule' } } }, parts: [['key', [30, 1, 0]]] });
@@ -50,8 +51,8 @@ try {
     await play({ ext: { rules: [{ id: 'r', name: 'r', when: { on: 'levelStart' }, then: [{ do: 'display', display: 'hearts', value: 'hide' }] }] } }); assert.equal(await ev(() => seen('.hud .hud-hearts')), false);
     await ev(() => { app.world.ctx.displays.set('coins', true); app.world.ctx.player.kill('test'); }); await run(3); assert.equal(await ev(() => app.world.ctx.displays.ruled.has('coins')), false); await stop();
   });
-  await test('a hidden time limit still shows its last ten seconds', async () => {
-    await play({ settings: { timeLimit: 14, systems: { clock: { show: 'hide' } } } }); assert.equal(await ev(() => seen('.hud .hud-timer')), false); await run(5); await sleep(400); assert.equal(await ev(() => seen('.hud .hud-timer')), true); await stop();
+  await test('an older level that hides its clock still shows the last ten seconds', async () => {
+    await play({ settings: { timeLimit: 14, hud: { timer: 'off' } } }); assert.equal(await ev(() => seen('.hud .hud-timer')), false); await run(5); await sleep(400); assert.equal(await ev(() => seen('.hud .hud-timer')), true); await stop();
   });
   await test('an enemy level asks before RPG; no means more health and no RPG', async () => {
     const give = async () => { await load({ parts: [['enemy_walker', [4, 0.5, -4]]] }); await ev(() => app.store.patchParts([{ id: 'p3', patch: { props: { $lvl: 6 } } }])); await until(() => /Turn on RPG for this level/.test(document.querySelector('.tb-modal')?.textContent || '')); };
@@ -59,7 +60,23 @@ try {
     await give(); await shot('ask'); await answer('No, just more health'); assert.deepEqual((await settings()).systems, { rpg: { enemies: false } });
     await play(); assert.deepEqual(await ev(() => [Object.keys(app.world.ctx.kits), app.world.entities.find((e) => e.part?.type === 'enemy_walker').hp > 1, seen('.hud .hud-hearts')]), [[], true, true]); await stop();
     await give(); await answer('Turn on RPG'); await play(); assert.deepEqual(await ev(() => [Object.keys(app.world.ctx.kits), seen('.rpg-hud'), seen('.hud .hud-hearts')]), [['rpg'], true, false]);
-    await ev(() => app.world.ctx.displays.set('rpg', false)); await sleep(400); assert.equal(await ev(() => seen('.hud .hud-hearts')), true); await stop();
+    await ev(() => app.world.ctx.displays.set('rpg', false)); await sleep(900); assert.deepEqual(await ev(() => [solid('.rpg-hud'), seen('.hud .hud-hearts')]), [false, false]); // Pip needs it: it rests, and comes back when it matters
+    await ev(() => { app.world.ctx.kits.rpg.state.xp += 3; }); await until(() => solid('.rpg-hud')); await stop();
+  });
+  await test('spells: only when it matters, needed so not hidden, and free spells may be', async () => {
+    const list = () => ev(() => { const s = document.querySelector('select[data-row=spells][data-key=show]'); return [s?.selectedOptions[0].textContent, [...(s?.options || [])].find((o) => o.value === 'hide')?.disabled]; });
+    await load({ settings: { systems: { spells: { show: 'hide' } } } }); assert.deepEqual(await list(), ['Hidden', false]);
+    await ev(() => app.store.addParts([{ type: 'spell_fireball', pos: [4, 0.5, -4] }])); await until(() => /back on screen here/.test(document.body.textContent)); await sleep(300); assert.deepEqual(await list(), ['Stays on screen', true]); await ev(() => document.querySelector('.sy-row[data-system=spells]').scrollIntoView({ block: 'center' })); await shot('needed');
+    await pick('select[data-row=spells][data-key=show]', 'matters'); await sleep(300); await play(); assert.equal(await ev(() => solid('.hud .hx-spells')), false);
+    await ev(() => app.world.ctx.spells.add('fireball')); await until(() => solid('.hud .hx-spells')); await until(() => !solid('.hud .hx-spells')); await shot('resting');
+    const before = await ev(() => app.world.ctx.spells.mana); await ev(() => app.world.ctx.spells.cast(0)); await until(() => solid('.hud .hx-spells')); assert.ok(await ev(() => app.world.ctx.spells.mana) < before); await sleep(300); await shot('matters'); await until(() => !solid('.hud .hx-spells')); await stop();
+    await pick('select[data-row=spells][data-key=free]', 'none'); await sleep(300); assert.deepEqual((await list())[1], false); await pick('select[data-row=spells][data-key=show]', 'hide'); await sleep(300); assert.deepEqual((await settings()).systems.spells, { show: 'hide', free: true });
+    await play(); await ev(() => app.world.ctx.spells.add('fireball')); await sleep(600); assert.deepEqual(await ev(() => { const S = app.world.ctx.spells, ok = S.cast(0); return [ok, S.mana, seen('.hud .hx-spells')]; }), [true, 100, false]); await stop();
+  });
+  await test('an older level that hides what Pip needs plays as it was made, and the list says so and mends it', async () => {
+    await load({ settings: { hud: { hearts: false } }, parts: [['enemy_walker', [9, 0.5, -9]]] }); assert.match(await ev(() => document.querySelector('.sy-row[data-system=hearts]').textContent), /Hidden, but .* can hurt Pip/); await ev(() => document.querySelector('.sy-row[data-system=hearts]').scrollIntoView({ block: 'center' })); await shot('older');
+    await play(); assert.equal(await ev(() => seen('.hud .hud-hearts')), false); await stop(); await ev(() => document.querySelector('[data-fix=hearts]').click()); await sleep(300); const s = await settings(); assert.deepEqual([s.systems, s.hud], [undefined, undefined]);
+    await play(); assert.equal(await ev(() => seen('.hud .hud-hearts')), true); await stop();
   });
   await test('a new area is the same as its level until it is changed, and can go back', async () => {
     await load({ settings: { gravity: 0.6, weather: { kind: 'rain' } } });

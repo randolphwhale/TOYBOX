@@ -164,7 +164,7 @@ if (section('landing line')) {
 if (section('group')) {
   await load([...LAND, P('a', 'coin', [-2, 1, 0]), P('b', 'coin', [0, 1, 0]), P('c', 'coin', [2, 1, 0]), P('t', 'tree', [3, 1, 2])]);
   const chips = () => E(() => [...document.querySelectorAll('.tb-school-chips button')].map((x) => x.textContent));
-  await E(() => app.editor.setSelection(['a', 'b', 'c'])); await pg.waitForTimeout(200); c = await chips(); ok(c[0] === 'Make a group' && !c.includes('Make it bob'), 'several coins: make a group', c); await shot('group');
+  await E(() => app.editor.setSelection(['a', 'b', 'c'])); for (let k = 0; k < 20 && !(c = await chips()).length; k++) await pg.waitForTimeout(150); ok(c[0] === 'Make a group' && !c.includes('Make it bob'), 'several coins: make a group', c); await shot('group');
   await pg.click('.tb-school-chips button'); await pg.waitForTimeout(150); s = await E(() => app.editor.store.parts.map((p) => p.props.$group)); ok(s[1] && s[1] === s[2] && s[2] === s[3] && !s[4], 'they are one group', s);
   await pg.keyboard.press('Escape'); c = await chips(); ok(!c.includes('Make a group'), 'a whole group is not offered again', c);
   await E(() => app.editor.undo()); s = await E(() => app.editor.store.parts.map((p) => p.props.$group || null)); ok(s.every((x) => !x), 'one undo step', s);

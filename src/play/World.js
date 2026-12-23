@@ -1,3 +1,4 @@
+import { attachFoliage } from './foliage.js';
 import {setupPassage,updatePassages} from '../gfx/passage.js';
 import {Possession} from './Possession.js';
 import {resumeRoute,blendRoute} from './borrowRecovery.js';
@@ -502,6 +503,7 @@ export class World {
     if (!e) {
       try { e = new Entity(part, this.ctx); } catch (err) { console.error('[static ' + part.type + ']', err); return null; }
       e._static = true;
+      if (def.foliage) attachFoliage(e, def); // leaves to brush through (play/foliage.js)
     }
     setMakerClock(e,def,part.props);
     toughen(e,this.ctx);

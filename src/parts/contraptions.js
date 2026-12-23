@@ -1,9 +1,13 @@
 import {travelVia,targetOptions} from '../systems/hub.js';
 // Stream E: contraptions (moving/rotating platforms, springs, cannons, switches, doors, fans, teleporters, ...).
 import * as THREE from 'three';
-import { box, cyl, surface } from '../collision/shapes.js';
+import { box, cyl, poly, surface } from '../collision/shapes.js';
 import { clamp, lerp, damp, DEG } from '../core/math.js';
 import { Entity } from '../play/Entity.js';
+import { bounceOn, poundNow } from '../play/bouncy.js';
+import { springMesh, springSize, SPRING_PALETTE, lockedDoorMesh, doorSize, DOOR_PALETTE } from '../gfx/remade.js';
+import { pose as springPose } from '../successor/models/world/spring.js';
+import { leaves, swing, rattle, OPEN } from '../successor/models/world/locked_door.js';
 import {
   Mech, strokeStep, V3, num, bool, str, vec3, chan, toWorld, dirWorld, getPlayer, hurtPlayer, sfx, burst, shake, toast,
   glow, setMat, gear, gearUpright, lamp, rivets, stripes, arrowMesh, chanColor, liveSet, spawnPart, despawn,
@@ -322,36 +326,37 @@ const tiltPlatform = {
 // =====================================================================================
 // Spring + trampoline
 // =====================================================================================
-function springMesh(part, kit) {
-  const g = kit.group(); g.add(kit.cyl(0.8, 0.85, 0.18, 'metalDark', 20));
-  const coil = kit.group(); coil.position.y = 0.18; g.add(coil);
-  for (let i = 0; i < 4; i++) { const t = kit.mesh(new THREE.TorusGeometry(0.45, 0.07, 8, 20), i % 2 ? 'metal' : 'white'); t.rotation.x = Math.PI / 2; t.position.y = 0.06 + i * 0.12; coil.add(t); }
-  const top = kit.group(); top.position.y = 0.6; g.add(top);
-  top.add(kit.cyl(0.78, 0.72, 0.14, 'red', 24)); const st = kit.cyl(0.35, 0.35, 0.03, 'yellow', 5); st.position.y = 0.14; top.add(st);
-  g.userData.refs = { coil, top };
-  return g;
-}
+const springCols = (part) => { // foot, coil, cushion: only the cushion throws Pip
+  const P = springSize(part), { sr, sh } = P;
+  return [cyl(P.footR / sr, P.foot / sh), cyl((P.coilR + P.wire) / sr, P.span / sh, [0, P.foot / sh, 0]), cyl(P.r / sr, P.cushion / sh, [0, (P.foot + P.span) / sh, 0])];
+};
 class SpringEnt extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.cd = 0; this.sq = 0; this.sv = 0; this.power = num(part, 'power', 24); }
+  constructor(part, ctx) {
+    super(part, ctx); this.cd = 0; this.sq = 0; this.sv = 0; this.power = num(part, 'power', 24);
+    this.size = springSize(part); this.coil = this.object3D.getObjectByName('coil'); this.top = this.object3D.getObjectByName('top');
+  }
   fire() {
     if (this.cd > 0) return; const p = this.player; if (!p) return;
-    this.cd = 0.25; this.sq = -0.6; this.sv = 0;
-    try { p.bounce?.(this.power); } catch (e) { console.error(e); }
-    this.sfx('spring', { pitch: 0.9 + (24 / this.power) * 0.2 }); this.burst('ring', this.world(0, 0.8, 0), { color: 0xffd23f, count: 10 });
+    const pound = poundNow(p); // asked first: the bounce ends the pound
+    this.cd = 0.25; this.sq = pound ? -0.65 : -0.55; this.sv = 0;
+    try { bounceOn(p, this, this.power); } catch (e) { console.error(e); }
+    this.sfx('spring', { pitch: (pound ? 0.75 : 0.9) + (24 / this.power) * 0.2 }); this.burst('ring', this.world(0, 0.8, 0), { color: 0xffd23f, count: pound ? 18 : 10 });
   }
-  onContact(p, c) { if (c?.kind === 'ground' || c?.kind === 'stomp') this.fire(); }
+  onCushion(p) { const c = p?.groundCollider, l = c?.owner === this && this.playerLocal(); return l ? c === this.handle(2) || l.y > 0.6 : null; }
+  onContact(p, c) { if ((c?.kind === 'ground' || c?.kind === 'stomp') && (c.collider ? c.collider === this.handle(2) : true)) this.fire(); }
   step(dt) {
-    this.cd -= dt; if (this.standing({ hx: 0.8, hz: 0.8, top: 0.75 })) this.fire();
+    this.cd -= dt; const p = this.ctx.borrow?.subject || this.player, on = p?.grounded ? this.onCushion(p) : null;
+    if (on ?? this.near()) this.fire();
     this.sv += (-180 * this.sq - 10 * this.sv) * dt; this.sq += this.sv * dt;
-    const s = clamp(1 + this.sq, 0.35, 1.8); const { coil, top } = this.refs;
-    if (coil) coil.scale.set(1 - this.sq * 0.15, s, 1 - this.sq * 0.15); if (top) top.position.y = 0.18 + 0.42 * s;
+    if (this.coil && this.top) springPose(this.coil, this.top, this.sq, this.size);
   }
+  near() { const p = this.ctx.borrow?.subject || this.player, l = p && p.grounded !== false && (p.vel?.y ?? 0) <= 0.5 && this.playerLocal(); return !!l && Math.hypot(l.x, l.z) <= 0.8 && Math.abs(l.y - 0.83) <= 0.2; }
 }
 const spring = {
-  id: 'spring', category: 'contraptions', label: 'Spring Pad', description: 'Bounces you high (hold jump for extra height)',
-  size: [1.6, 0.75, 1.6], scaleMode: 'radial',
+  id: 'spring', category: 'contraptions', label: 'Spring Pad', description: 'Bounces you high (hold jump for extra height, ground pound for more)',
+  size: [1.6, 0.83, 1.6], scaleMode: 'radial', palette: SPRING_PALETTE,
   props: { power: { type: 'number', label: 'Bounce', default: 24, min: 8, max: 40, step: 1 } },
-  buildMesh: springMesh, colliders: () => [cyl(0.8, 0.75)],
+  buildMesh: springMesh, colliders: springCols,
   create: (part, ctx) => new SpringEnt(part, ctx),
 };
 function trampMesh(part, kit) {
@@ -576,48 +581,30 @@ const switchDef = {
 // =====================================================================================
 // Door (signal) + locked door (key)
 // =====================================================================================
-function doorMesh(part, kit, locked) {
-  const g = kit.group(); const fc = locked ? 'gold' : 'metal';
-  for (const sx of [-1, 1]) { const p = kit.roundedBox(0.5, 3.5, 0.7, 0.08, fc); p.position.x = sx * 1.25; g.add(p); }
-  const lin = kit.roundedBox(3, 0.5, 0.7, 0.08, fc); lin.position.y = 3; g.add(lin);
+function doorMesh(part, kit) {
+  const g = kit.group();
+  for (const sx of [-1, 1]) { const p = kit.roundedBox(0.5, 3.5, 0.7, 0.08, 'metal'); p.position.x = sx * 1.25; g.add(p); }
+  const lin = kit.roundedBox(3, 0.5, 0.7, 0.08, 'metal'); lin.position.y = 3; g.add(lin);
   const anchor = kit.group(); anchor.position.y = 3; g.add(anchor);
   const panel = kit.group(); panel.position.y = -3; anchor.add(panel);
-  panel.add(kit.box(2, 3, 0.3, locked ? 'wood' : 'stone'));
-  for (let i = 1; i < 6; i++) { const sl = kit.box(2.02, 0.06, 0.34, locked ? 'woodDark' : 'stoneDark'); sl.position.y = i * 0.5; panel.add(sl); }
-  let lock = null, lampM = null;
-  if (locked) {
-    lock = kit.group(); lock.position.set(0, 1.3, 0.2); panel.add(lock);
-    lock.add(kit.roundedBox(0.7, 0.6, 0.2, 0.06, 'gold')); const sh = kit.mesh(new THREE.TorusGeometry(0.22, 0.07, 8, 16, Math.PI), 'metal'); sh.position.y = 0.6; lock.add(sh);
-    const kh = kit.cyl(0.07, 0.07, 0.05, 'black', 10); kh.rotation.x = Math.PI / 2; kh.position.set(0, 0.32, 0.11); lock.add(kh);
-    const lock2 = lock.clone(); lock2.position.z = -0.2; lock2.rotation.y = Math.PI; panel.add(lock2); lock.userData.twin = lock2;
-  } else {
-    lampM = lamp(kit, chanColor(chan(part)), 0.16); lampM.position.set(0, 3.25, 0.38); g.add(lampM);
-    const l2 = lampM.clone(); l2.position.z = -0.38; g.add(l2); lampM.userData.twin = l2;
-    const mark = kit.box(0.6, 0.6, 0.04, chanColor(chan(part))); mark.position.set(0, 1.5, 0.16); mark.rotation.z = Math.PI / 4; panel.add(mark);
-  }
-  if (!locked) track(part, lin, 'receiver');
-  g.userData.refs = { anchor, lock, lamp: lampM };
+  panel.add(kit.box(2, 3, 0.3, 'stone'));
+  for (let i = 1; i < 6; i++) { const sl = kit.box(2.02, 0.06, 0.34, 'stoneDark'); sl.position.y = i * 0.5; panel.add(sl); }
+  const lampM = lamp(kit, chanColor(chan(part)), 0.16); lampM.position.set(0, 3.25, 0.38); g.add(lampM);
+  const l2 = lampM.clone(); l2.position.z = -0.38; g.add(l2); lampM.userData.twin = l2;
+  const mark = kit.box(0.6, 0.6, 0.04, chanColor(chan(part))); mark.position.set(0, 1.5, 0.16); mark.rotation.z = Math.PI / 4; panel.add(mark);
+  track(part, lin, 'receiver');
+  g.userData.refs = { anchor, lamp: lampM };
   return g;
 }
 const doorColliders = () => [box(0.5, 3.5, 0.7, [-1.25, 0, 0]), box(0.5, 3.5, 0.7, [1.25, 0, 0]), box(3, 0.5, 0.7, [0, 3, 0]), box(2, 3, 0.4)];
 class DoorEnt extends Mech {
-  constructor(part, ctx, locked) {
-    super(part, ctx); this.locked = locked; this.channel = chan(part); this.inv = bool(part, 'inverted', false);
-    this.sig = sigGet(ctx, this.channel); this.open = this.wantOpen() ? 1 : 0; this.unlocked = false; this.msgT = 0; this.lockFall = 0; this._pl = null;
+  constructor(part, ctx) {
+    super(part, ctx); this.channel = chan(part); this.inv = bool(part, 'inverted', false);
+    this.sig = sigGet(ctx, this.channel); this.open = this.wantOpen() ? 1 : 0;
   }
-  saveTravel(){return {unlocked:this.unlocked}}
-  loadTravel(v){if(this.locked&&v.unlocked){this.unlocked=true;this.open=1;this.lockFall=2;this._first=undefined;this.step(0)}}
-  wantOpen() { return this.locked ? this.unlocked : this.sig !== this.inv; }
-  onSignal(ch, on) { if (!this.locked && ch === this.channel) { const was = this.wantOpen(); this.sig = !!on; if (was !== this.wantOpen()) { this.sfx('door'); shake(this.ctx, 0.08, 150); } } }
+  wantOpen() { return this.sig !== this.inv; }
+  onSignal(ch, on) { if (ch === this.channel) { const was = this.wantOpen(); this.sig = !!on; if (was !== this.wantOpen()) { this.sfx('door'); shake(this.ctx, 0.08, 150); } } }
   step(dt) {
-    if (this.locked && !this.unlocked) {
-      const l = this.playerLocal(); this.msgT -= dt;
-      if (l && Math.abs(l.x) < 1.6 && Math.abs(l.z) < 2.2 && l.y > -0.5 && l.y < 2.5) {
-        let ok = false; try { ok = !!this.ctx.game?.useKey?.(); } catch (e) { ok = false; }
-        if (ok) { this.unlocked = true; this.sfx('key'); this.sfx('door'); this.burst('sparkle', this.world(0, 1.5, 0.4), { count: 20, color: 0xffd23f }); this.burst('sparkle', this.world(0, 1.5, -0.4), { count: 20, color: 0xffd23f }); }
-        else if (this.msgT <= 0) { this.msgT = 3; toast(this.ctx, 'Locked! Find a key.'); this.sfx('ui', { pitch: 0.6 }); }
-      }
-    }
     const tgt = this.wantOpen() ? 1 : 0; const prev = this.open;
     this.open = tgt ? Math.min(1, this.open + dt / 0.8) : Math.max(0, this.open - dt / 0.6);
     if (this.open !== prev || this._first === undefined) {
@@ -626,26 +613,66 @@ class DoorEnt extends Mech {
       if (tgt === 0 && this.open < 0.5) this.setColEnabled(3, true); else if (this.open > 0.5) this.setColEnabled(3, false);
       if (tgt === 0 && prev > 0 && this.open < 0.25) this.crushCheck();
     }
-    if (this.locked && this.unlocked && this.refs.lock) {
-      this.lockFall += dt; const k = this.lockFall; for (const L of [this.refs.lock, this.refs.lock.userData.twin]) if (L) { L.visible = k < 1; L.position.y = 1.3 + 2.5 * k - 9 * k * k; L.rotation.z = k * 8; }
-    }
     if (this.refs.lamp) { const lit = this.wantOpen(); if (this._lit !== lit) { this._lit = lit; const m = lit ? glow(this.ctx.kit, chanColor(this.channel)) : this.ctx.kit.mat(OFF); setMat(this.refs.lamp, m); setMat(this.refs.lamp.userData.twin, m); } }
   }
   crushCheck() { const l = this.playerLocal(); if (l && Math.abs(l.x) < 1 && Math.abs(l.z) < 0.4 + 0.4 && l.y < 3) { const p = this.player; const s = l.z >= 0 ? 1 : -1; p.pos.copy(toWorld(this, V3(l.x, l.y, s * 0.85))); } }
+}
+// The way through is blocked flush with the frame, so Pip stops clear of the padlock and there is nothing to climb on.
+const lockedCols = (part) => {
+  const { W, H, F, w, d, s: [x, y, z] } = doorSize(part), post = (k) => box(F / x, H / y, d / z, [k * (w - F) / 2 / x, 0, 0]);
+  return [post(-1), post(1), box(w / x, F / y, d / z, [0, H / y, 0]), box(W / x, H / y, d / z)];
+};
+class LockedDoorEnt extends Mech {
+  constructor(part, ctx) {
+    super(part, ctx); this.unlocked = false; this.open = 0; this.side = 1; this.msgT = 0; this.shakeT = 0; this.fall = 0; this.swung = null; // side: which way it swings, away from whoever unlocked it
+    this.size = doorSize(part); const n = (k) => this.object3D.getObjectByName(k);
+    this.leaves = leaves(this.size).map((l) => ({ ...l, node: n(l.name) })); this.locks = [n('lock'), n('lock2')].filter(Boolean); this.lockY = this.locks[0]?.position.y || 0;
+  }
+  saveTravel() { return { unlocked: this.unlocked, side: this.side }; }
+  loadTravel(v) { if (!v.unlocked) return; this.unlocked = true; this.side = v.side || 1; this.open = 1; this.fall = 2; this.step(0); }
+  step(dt) {
+    this.msgT -= dt; this.shakeT += dt;
+    if (!this.unlocked) this.tryKey();
+    if (this.unlocked) { this.open = Math.min(1, this.open + dt / 0.8); this.fall += dt; }
+    this.setColEnabled(3, this.open < 0.4);
+    if (this.open === 1 && !this.swung) this.addSwung();
+    this.pose();
+  }
+  tryKey() {
+    const l = this.playerLocal(); if (!l || Math.abs(l.x) >= 1.6 || Math.abs(l.z) >= 2.2 || l.y <= -0.5 || l.y >= 2.5) return;
+    let ok = false; try { ok = !!this.ctx.game?.useKey?.(); } catch (e) { ok = false; }
+    if (ok) {
+      this.unlocked = true; this.side = l.z > 0 ? -1 : 1; this.sfx('key'); this.sfx('door');
+      for (const z of [0.4, -0.4]) this.burst('sparkle', this.world(0, 1.5, z), { count: 20, color: 0xffd23f });
+    } else if (this.msgT <= 0) { this.msgT = 3; this.shakeT = 0; toast(this.ctx, 'Locked! Find a key.'); this.sfx('ui', { pitch: 0.6 }); }
+  }
+  pose() {
+    const k = this.open, e = smooth(k) + Math.sin(Math.min(1, k) * Math.PI) * 0.06 * k; // starts slowly and swings a touch too far
+    for (const l of this.leaves) if (l.node) swing(l.node, l, this.size, e, this.side);
+    const f = this.fall; // the padlock hops off and drops
+    this.locks.forEach((L, i) => { L.visible = !this.unlocked || f < 1; L.position.y = this.lockY + 2.5 * f - 9 * f * f; L.rotation.set(0, i ? Math.PI : 0, this.unlocked ? f * 8 : rattle(Math.min(this.shakeT, this.t % 3))); }); // all three: a copied node may write a half turn another way
+  }
+  // the open doors are solid too, once nobody stands where they stop
+  addSwung() {
+    const { d, H, thick, s: [x, y, z] } = this.size, c = Math.cos(OPEN), n = Math.sin(OPEN), t = thick / 2, pl = this.playerLocal(), quads = this.leaves.map((l) => {
+      const at = (u, v) => [(l.x + l.s * (c * u - n * v)) / x, this.side * (d / 2 + n * u + c * v) / z]; return [at(0, -t), at(l.w, -t), at(l.w, t), at(0, t)]; });
+    if (pl && pl.y < 3.5 && quads.some((q) => { const X = q.map((a) => a[0] * x), Z = q.map((a) => a[1] * z), a = pl.x * x, b = pl.z * z; return a > Math.min(...X) - 0.5 && a < Math.max(...X) + 0.5 && b > Math.min(...Z) - 0.5 && b < Math.max(...Z) + 0.5; })) return;
+    this.swung = quads.map((q) => this.addCollider(poly(q, H / y)));
+  }
 }
 const door = {
   id: 'door', category: 'contraptions', label: 'Signal Door', description: 'Rolls open while its channel is ON (or OFF if inverted)',
   size: [3, 3.5, 0.7], scaleMode: 'xyz', linkGroup: 'receiver',
   props: { channel: chProp, inverted: { type: 'bool', label: 'Inverted', default: false } },
-  buildMesh: (part, kit) => doorMesh(part, kit, false), colliders: doorColliders,
-  create: (part, ctx) => new DoorEnt(part, ctx, false),
+  buildMesh: (part, kit) => doorMesh(part, kit), colliders: doorColliders,
+  create: (part, ctx) => new DoorEnt(part, ctx),
   editorGizmo: (part) => channelLinks(part, ['switch'], 1.8),
 };
 const lockedDoor = {
   id: 'locked_door', category: 'contraptions', label: 'Locked Door', description: 'Walk up with a key to unlock it',
-  size: [3, 3.5, 0.7], scaleMode: 'xyz', props: {},
-  buildMesh: (part, kit) => doorMesh(part, kit, true), colliders: doorColliders,
-  create: (part, ctx) => new DoorEnt(part, ctx, true),
+  size: [3, 3.5, 0.7], scaleMode: 'xyz', props: {}, palette: DOOR_PALETTE, paletteKeeps: ['#c4cfe8', '#4a3b52'], // the shackle and the keyhole
+  buildMesh: lockedDoorMesh, colliders: lockedCols,
+  create: (part, ctx) => new LockedDoorEnt(part, ctx),
 };
 
 // =====================================================================================

@@ -519,3 +519,6 @@ html.hz-play .tb-retry { bottom: max(96px, calc(var(--hz-bc-end, 0px) + 10px)) !
  .hb-moves { margin-top:4px; padding-top:4px }
  .hb-chain { font-size:11px }
 }
+
+/* spells that cost nothing: no mana to show */
+.hx-spells.free .hx-mana, .hx-spells.free .mc { display: none; }
