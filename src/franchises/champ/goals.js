@@ -3,7 +3,7 @@
 // pops confetti and (optionally) pulses a signal channel (props.channel). Works with or without systems/sports.js.
 import * as THREE from 'three';
 import { Mech, num, bool, str, toLocal, sfx, burst, toast, chanColor } from '../../parts/mech_util.js';
-import { rollOffRim } from '../../systems/sports.js';
+import { rollOffRim, shotAssist } from '../../systems/sports.js';
 import { box, cyl, rim, ramp, surface, sensor, sensorCyl, waterVolume } from '../../collision/shapes.js';
 import { C, F, netGrid, pole, chalkLine, trophyCup } from './models.js';
 import { hypeTick, hypeScore, isGolden } from './hype.js';
@@ -127,22 +127,7 @@ export const hockeyNet = goalDef({
 // ------------------------------------------------------------------ basketball hoop (rim at 3.05 m, opens toward +Z)
 const RIM = { r: 0.65, y: 3.09, z: 0.75, board: 3.95 };
 class Hoop extends Goal {
-  // shot assist: a ball the player throws roughly toward the hoop (within 10 m) gets a lob that drops through the rim.
-  // Plain carry throws are flat line drives that can never reach a 3 m rim, so without this basketball could not score.
-  step(dt, ctx) {
-    super.step(dt, ctx); rollOffRim(this, RIM, ctx);
-    if ((this.assistT = (this.assistT ?? 0) - dt) > 0) return; this.assistT = 0.03;
-    const rim = this.world(0, 3.2, 0.75);
-    const list = ctx.world?.entitiesInRadius?.(rim, 11, (e) => e.isProp && !e.carriedBy && e.thrownT > 1.2 && !((e._hoopShotAt ?? -9) > (ctx.time ?? 0) - 1.5) && (e.lastTouch === 'player' || e.lastTouch === ctx.player)) || [];
-    for (const e of list) {
-      const b = e.body; const dx = rim.x - e.pos.x, dz = rim.z - e.pos.z, d = Math.hypot(dx, dz), h = Math.hypot(b.vel.x, b.vel.z);
-      e._hoopShotAt = ctx.time ?? 0; // once per throw
-      if (d < 0.6 || d > 10 || h < 2 || (b.vel.x * dx + b.vel.z * dz) / (h * d) < 0.72 || (e.rec?.radius ?? 0.3) > 0.6) continue;
-      const g = (e.gravity ?? 30) * (e.gravityScale ?? 1), T = 0.5 + d * 0.085, dy = rim.y - (e.pos.y + (e.rec?.radius ?? 0.3));
-      b.vel.set(dx / T, (dy + 0.5 * g * T * T) / T, dz / T); b.grounded = false;
-      safe(() => ctx.particles.burst('sparkle', e.pos.clone(), { count: 6, color: C.orange }));
-    }
-  }
+  step(dt, ctx) { super.step(dt, ctx); rollOffRim(this, RIM, ctx); shotAssist(this, RIM, ctx); }
   animate(dt) { const n = this.refs.net; if (n) { const k = this.celebT > 0 ? Math.sin(this.celebT * 30) * 0.15 * this.celebT : 0; n.scale.set(1 - k, 1 + k, 1 - k); } }
 }
 export const hoop = goalDef({

@@ -51,7 +51,7 @@ export function planetOptions(d,more){
  if(more.planetEdge)more.planetEdge.showIf=p=>!!p.props?.planet;
  for(const [key,spec] of Object.entries(terrainOrbit))if(!own.has(key)){
   const at=d.props?.[key]?d.props:more;
-  at[key]=Object.hasOwn(usual,key)?{...spec,default:usual[key]}:spec;
+  at[key]=Object.hasOwn(usual,key)?{...spec,default:usual[key],defaultFor:p=>p.props?.planet?usual[key]:key==='reach'?10:spec.default}:spec;
  }
  const build=d.buildMesh,solid=d.colliders;
  if(d.planetKind==='block'){

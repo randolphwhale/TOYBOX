@@ -37,4 +37,13 @@ for (const [type, ball, z] of [['sport_hoop', 'sport_ball', 0.83], ['champ_baske
     if (process.argv.includes('--v')) console.log(name, tally.join(' '), 'head stop', top.toFixed(2)); w.dispose();
   }
 }
+// Thrown by hand with the real buttons, facing the hoop, from right in front of the rim to 10 m, a tap and a half charge
+for (const [type, ball, z] of [['sport_hoop', 'sport_ball', 0.83], ['champ_basketball_hoop', 'champ_basketball', 0.75]]) for (const k of [1, 1.5]) {
+  const { w, input, p, b } = await stage(type, ball, { scale: [k, k, k] }), got = []; let score = 0; for (const n of ['goalScored', 'score', 'goal']) w.ctx.events.on(n, () => score++);
+  const step = (n) => { for (let i = 0; i < n; i++) { w.update(1 / 60); input.clearEdges?.(); } }, hold = (key, n) => { input[key].pressed = input[key].held = true; step(1); input[key].pressed = false; step(n); input[key].held = false; input[key].released = true; step(1); input[key].released = false; };
+  for (const d of [2, 3, 4.5, 7, 9]) for (const charge of [2, 18]) {
+    const at = d + z * k + 0.4; p.teleport(new THREE.Vector3(0, 0.05, at), Math.PI); b.pos.set(0, 0.1, at - 0.9); b.setPose?.(b.pos, 0); b.body.vel.set(0, 0, 0); step(12); p.yaw = Math.PI; hold('action', 1); step(25); p.yaw = Math.PI;
+    const had = p.loadout.carry.item === b; score = 0; hold('attack', charge); step(200); got.push(`${d}/${charge}:${had ? Math.min(1, score) : 'no ball'}`); }
+  ok(got.every((g) => g.endsWith(':1')), `${type} x${k}: every shot by hand goes in`, got.join(' ')); if (process.argv.includes('--v')) console.log(type, k, got.join(' ')); w.dispose();
+}
 console.log(`[hoops] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

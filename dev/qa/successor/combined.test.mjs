@@ -64,4 +64,45 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
     ok(`first person, ${speed}: caught by a Planetoid`, t.w.ctx.kits?.view?.key === 'first' && !!t.p.gravityFrame && top < most && lean < 3, `fastest ${top.toFixed(1)} degrees a frame, ${lean.toFixed(1)} from upright at the end`); t.w.dispose?.();
   }
 }
+{ // teleports off a planet land where they were sent, and enemies and rides on a planet behave like Pip
+  const far = P('g', 'ground_slab', [0, -10, 60], [2, 1, 2]), up = (e) => new THREE.Vector3(0, 1, 0).applyQuaternion(e.gravityFrame?.q || new THREE.Quaternion());
+  const t = await play([far, P('s', 'start', [0, 5.1, 0]), P('pl', 'block', [0, 0, 0], [6, 5, 6], { planet: true })], { killY: -80 });
+  t.inp.move.z = 1; for (let i = 0; i < 400 && up(t.p).y > -0.95; i++) t.step(); t.inp.move.z = 0; const y = up(t.p).y;
+  t.p.teleport({ x: 0, y: -9, z: 60 }); t.step(); const off = t.p.pos.distanceTo(new THREE.Vector3(0, -9, 60)); t.step(60);
+  ok('teleporting from the underside of a planet lands on the spot', y < -0.95 && off < 0.1 && Math.abs(t.p.pos.y + 9) < 0.1, `up was ${y.toFixed(2)}, ${off.toFixed(2)} m off`); t.w.dispose?.();
+  for (const [name, props, want] of [['a new planet turns enemies without being told', { planet: true }, true], ['unless that is switched off', { planet: true, enemies: false }, false], ['an older moon only when it says so', { surfaceMoon: true }, false]]) {
+    const t = await play([P('s', 'start', [0, 5.1, -3]), P('pl', 'block', [0, 0, 0], [6, 5, 6], props), P('e', 'enemy_walker', [0, 5.05, 2])]); t.step(10);
+    ok(name, !!t.w.byId.get('e').gravityFrame === want); t.w.dispose?.();
+  }
+  for (const [name, planet] of [['a planet', P('pl', 'block', [0, 0, 0], [6, 5, 6], { planet: true })], ['a Planetoid', P('pl', 'gravity_planet', [0, -8, 0], [1, 1, 1], { enemies: true })]]) {
+    const missed = [];
+    for (const type of ['kart', 'hoverboard']) for (const side of [0, 90, 180, 270]) {
+      const t = await play([P('s', 'start', [0, 12, 0]), planet], { killY: -80 }), a = side * Math.PI / 180, mid = new THREE.Vector3(0, planet.type === 'block' ? 2.5 : 0, 0);
+      t.p.teleport(mid.clone().add(new THREE.Vector3(Math.sin(a), Math.cos(a), 0).multiplyScalar(planet.type === 'block' ? 6 : 10))); t.step(120);
+      const q = t.p.gravityFrame.q.clone(), r = t.w.ctx.spawn(type, { pos: t.p.pos.clone().addScaledVector(up(t.p), 0.2) }); t.step(2);
+      t.p.teleport(r.pos.clone().add(new THREE.Vector3(1.4, 0.1, 0).applyQuaternion(q))); t.step(20); t.press('action'); t.step(10); if (t.p.mounted !== r) missed.push(type + ' at ' + side); t.w.dispose?.();
+    }
+    ok(`karts and boards can be boarded on every side of ${name}`, !missed.length, missed.join(', '));
+  }
+}
+{ // no move climbs a slope Pip should slide down, and a pound jump still works on ground he can stand on
+  for (const [deg, h, climbs] of [[45, 2, true], [56, 3, false], [72, 6, false]]) for (const move of ['crouch', 'attack', 'action']) {
+    if (climbs && move !== 'crouch') continue;
+    const top = 3 * h, t = await play([P('g', 'ground_slab', [0, -1, 0], [8, 1, 8]), P('s', 'start', [0, 0, -20]), P('pl', 'shape_slope45', [0, 0, 0], [3, 1.5 * h, 3])]); let hi = 0;
+    t.to(0, -6); for (let i = 0; i < 900 && hi < top; i++) { // jump, then the move at the top of the hop, for 15 seconds
+      const c = i % 24, set = (b, on) => { t.inp[b].pressed = on; t.inp[b].held = on; }; t.inp.move.z = 1; t.w.camera.yaw = 0;
+      if (c === 0) set('jump', true); if (c === 8) set('jump', false); if (c === 12) set(move, true); if (c === 16) set(move, false); t.step(); hi = Math.max(hi, t.p.pos.y); }
+    ok(`${deg} degrees, jumping with ${move}: ${climbs ? 'he gets up' : 'he does not get up'}`, climbs ? hi >= top - 0.2 : hi < top * 0.8, `${hi.toFixed(1)} of ${top} m`); t.w.dispose?.();
+  }
+}
+{ // driving over a planet's edges: the view keeps up, so the camera stays outside the planet
+  const inside = (e, v) => { const u = e._surface, c = v.clone().sub(e.pos).applyQuaternion(u.inv), k = u.shape.core(c, new THREE.Vector3()); return c.distanceTo(k) < u.shape.rad(c, k); };
+  for (const ride of ['on foot', 'kart', 'kart_racer']) for (const size of [[6, 5, 6], [3, 3, 3]]) {
+    const t = await play([P('s', 'start', [0, size[1] + 0.1, 0]), P('pl', 'block', [0, 0, 0], size, { planet: true }), ...(ride === 'on foot' ? [] : [P('r', ride, [0, size[1] + 0.1, 1.4])])], { killY: -80 });
+    t.step(20); if (ride !== 'on foot') { t.press('action'); t.step(20); } const on = ride === 'on foot' || !!t.p.mounted, pl = t.w.byId.get('pl'), eye = t.w.camera.rig.camera, Y = new THREE.Vector3(0, 1, 0); let bad = 0, tilt = 0;
+    for (let i = 0; i < 600; i++) { t.inp.move.z = 1; t.step(); if (inside(pl, eye.position)) bad++; if (i > 30) tilt = Math.max(tilt, Y.clone().applyQuaternion(t.p.model.root.quaternion).angleTo(Y.clone().applyQuaternion(t.p.gravityFrame.q)) * 57.3); }
+    if (ride !== 'on foot') ok(`${ride}, round a planet ${size[0] * 2} m wide: Pip sits upright in it`, tilt < 20, `at most ${tilt.toFixed(0)} degrees off`);
+    ok(`${ride}, round a planet ${size[0] * 2} m wide: the camera never goes inside it`, on && !bad, `${on ? '' : 'not riding, '}${bad} of 600 frames`); t.w.dispose?.();
+  }
+}
 process.stdout.write(`combined: ${pass} passed, ${fail} failed\n`); process.exit(fail ? 1 : 0);

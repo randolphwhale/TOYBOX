@@ -29,6 +29,8 @@ export function planetOf(def,part){
  const p=part?.props;
  return def?.planetKind&&p?.planet&&canBePlanet(p)?planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0}):null;
 }
+// A planet turns enemies too unless the maker switches that off. Older moons only do it when it was switched on.
+export const turnsEnemies=p=>p?.enemies??!!p?.planet;
 export function surfaceMoon(e){
  return !!planetOf(e.def,e.part)||e.part?.type==='gravity_ribbon'||(e.part?.props?.surfaceMoon&&!(e.part.props.sectionCount>1)&&tiles.includes(e.part.type));
 }

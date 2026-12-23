@@ -94,7 +94,8 @@ class Kart extends Vehicle {
     this.offRide = this.ctx.registerSystem?.({
       name: 'terrainKartRider', update() {},
       frameUpdate: () => {
-        if (p.mounted === this) p.model?.root?.quaternion.copy(this.chassis);
+        const q = p.mounted === this && p.model?.root?.quaternion; if (!q) return;
+        q.copy(this.chassis); if (p.gravityFrame) q.premultiply(p.gravityFrame.q); // the chassis tilt is measured on the ground he rides on
       }
     }, { phase: 'post' });
   }

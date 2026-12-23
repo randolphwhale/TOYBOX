@@ -1,7 +1,7 @@
 import {makeShells,shellControls,shellProbe} from './terrainGravity.js';
 import {wrapAngle} from '../core/math.js';
 import {travelVia} from '../systems/hub.js';
-import {prepareSurfaces,supportRotation,support} from './surfaceMoon.js';
+import {prepareSurfaces,supportRotation,support,turnsEnemies} from './surfaceMoon.js';
 // Gameplay space stays Y-up inside a controller. At its boundary rotate
 // positions and velocities back, so the level, signals and saves stay put.
 import {Vector3 as V,Quaternion as Q,Euler} from 'three';
@@ -81,7 +81,7 @@ class Space{
     if(this.col[k])api[k]=this.col[k].bind(this.col);
   api.entitiesInRadius=(p,r,filter)=>{
     const list=w.entitiesInRadius(p,r,filter);
-    if(this.localize)for(const a of list)if(a.isActor)this.localize(a);
+    if(this.localize)for(const a of list)if(a.isActor||a.mountable)this.localize(a); // karts are not actors
     return list;
   };
  }
@@ -166,7 +166,9 @@ export class Gravity{
   // Only an author's first placement can use the surface as the spawn
   // anchor. A later field toggle or a launched actor keeps its centre.
   this.placedEnemies=new WeakSet(w.entities.filter(e=>e.isEnemy&&e.body&&!e.spawned));
-  this.off.push(w.events.on('respawn',()=>{this.spawnFeet=true}));
+  this.off.push(w.events.on('respawn',()=>{this.spawnFeet=true}),
+   // A teleport names the spot for his feet too. Turning him about his middle there would put him up to a body's height off it.
+   w.events.on('playerTeleported',()=>{this.sentFeet=true}));
   this.visual=new Q();this.lastUp=up.clone();
   this.turn=new BodyTurn();this.blend=new ViewBlend();this.turnSpeed=0;
   for(const e of w.entities){
@@ -227,12 +229,12 @@ export class Gravity{
      if(seen?.has(shell))continue;
      (seen??=new Set()).add(shell);
     }
-    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||props(a).enemies)&&(+props(a).priority||0)>=priority,101);
+    probe=shellProbe(shell,e.mounted?.pos||pos,a=>shell.enabled(a)&&(!enemy||turnsEnemies(props(a)))&&(+props(a).priority||0)>=priority,101);
     if(!probe)continue;
     field=probe.field;
    }
    const p=props(field),rank=p.priority||0;
-   if(rank<priority||!active(field)||enemy&&!p.enemies||p.enable&&!this.w.signals.get(p.enable))continue;
+   if(rank<priority||!active(field)||enemy&&!turnsEnemies(p)||p.enable&&!this.w.signals.get(p.enable))continue;
    if(field.part.type==='gravity_field'){
     if(!contains(field,center)||rank===priority)continue;
     samples.length=0;
@@ -385,7 +387,12 @@ export class Gravity{
   // change of gravity should pivot a player about the body centre.
   if(!p.dead){
    if(this.spawnFeet){this.spawnFeet=false;this.select(p,false,{keepFeet:true,spawn:true});this.turn.clear();this.arrived=true}
+   else if(this.sentFeet){
+    const was=(p.gravityFrame?.q||id).clone();this.select(p,false,{keepFeet:true,spawn:true});
+    if(was.angleTo(p.gravityFrame?.q||id)>.35){this.turn.clear();this.arrived=true} // another way up: start the view clean
+   }
    else this.select(p);
+   this.sentFeet=false;
   }
   if(p._orbitRide&&(p.dead||p.mounted||p.grounded||p.state!=='launched'||p._orbitRide.field!==p.gravityFrame?.field))p._orbitRide=null;
   if(p.mounted){
@@ -910,7 +917,13 @@ export class Gravity{
    const az=yaw+(read?read.turn*read.k:0),el=pitch+(read?read.tilt*read.k:0);
    dir=new V(-Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
   }
+  // On the ground of a planet the view may trail only a little: a kart takes an edge far faster than the turn speed, and a
+  // camera left behind looks out from inside the planet. A flip of gravity (a jump of the target) still turns gently.
+  const was=this.aim?.angleTo(target)<.5&&(p.mounted?p.mounted.body?.grounded:p.grounded)?this.visual.angleTo(this.aim):Infinity;
+  (this.aim??=new Q()).copy(target);
   this.turnSpeed=turnView(this.visual,target,this.turnSpeed,dt,turn);
+  const behind=this.visual.angleTo(target)-Math.max(trail,was);
+  if(behind>0)this.visual.rotateTowards(target,behind);
   dir.normalize().applyQuaternion(this.visual);
   const hit=w.col.raycast(focus,dir,distance);
   if(hit)distance=Math.max(.5,Math.min(distance,(hit.dist??hit.distance??hit.t??distance)-.22));
@@ -925,4 +938,5 @@ export class Gravity{
   this.shot={p:c.position.clone(),q:c.quaternion.clone()};
  }
 }
+const trail=.3; // rad
 const wtime=g=>g.w.ctx.time;
