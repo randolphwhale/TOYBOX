@@ -1,7 +1,7 @@
 // Checkpoint rewind (play/rewind.js): what a death puts back, by system, plus the options and the old levels. Headless, a few seconds.
-//   node dev/qa/rewind.mjs [--verbose]          every piece of the game, one by one: rewind.sweep.mjs
-import { engine, makeWorld, stubInput, setInput, silence, finish, flag, log } from './lib.mjs';
-import { openGame } from './lib_game.mjs';
+//   node dev/qa/successor/rewind.test.mjs [--verbose]          every piece of the game, one by one: dev/qa/rewind.sweep.mjs
+import { engine, makeWorld, stubInput, setInput, silence, finish, flag, log } from '../lib.mjs';
+import { openGame } from '../lib_game.mjs';
 const fails = []; let n = 0;
 const ok = (c, what, extra = '') => { n++; if (!c) fails.push(what + (extra !== '' ? ` (${extra})` : '')); if (flag('verbose')) log((c ? '  ok   ' : '  FAIL ') + what + (extra !== '' ? ` (${extra})` : '')); };
 const E = await engine(); const S = silence();
@@ -49,7 +49,7 @@ try { // (each block is one small level)
     ok(Math.abs(t.ctx.time - tick0) < 0.4, 'world time too'); t.w.dispose();
   }
   { // gear, ammo, spells, powerups
-    const t = await open(LV([P('checkpoint', 'cp', [4, 0, 0])])); const pu = Object.keys((await import('../../src/play/powerups.js')).POWERUPS)[0], q = t.ctx.equipment;
+    const t = await open(LV([P('checkpoint', 'cp', [4, 0, 0])])); const pu = Object.keys((await import('../../../src/play/powerups.js')).POWERUPS)[0], q = t.ctx.equipment;
     const gun = E.registry.allDefs().map((d) => d.id).find((i) => i.startsWith('gear_') && (q.give(i.slice(5)), Number.isFinite(q.ammo(i.slice(5))))).slice(5);
     for (const id of [...q.list]) if (id !== gun) q.remove(id); t.p.givePowerup?.(pu); t.at(4); const a0 = q.ammo(gun), had = q.list.length, powers = t.p.powerups.length;
     q.fire?.(); q.give(gun); q.remove(gun); q.give(gun); q.addAmmo?.(gun, 7); for (const x of [...t.p.powerups]) t.p.removePowerup?.(x.id); t.step(5); t.die();
@@ -60,7 +60,7 @@ try { // (each block is one small level)
     const play = async (s, ext) => { const t = await open(LV(parts, s, ext)); t.at(4); t.at(9); t.id('e').die('poof'); t.step(60); t.w.player.dead = true; t.w._respawnPlayer(); const r = [t.g.coins, !!t.id('e')]; t.w.dispose(); return r.join(); };
     ok(await play({}) === '0,true', 'a level that never chose gets the new default'); ok(await play({ onDeath: 'keep' }) === '1,false', '"Keep progress" keeps coins and beaten enemies'); ok(await play({ onDeath: 'checkpoint' }) === '0,true', '"Rewind the level" chosen');
     ok(await play({ hostility: 'ffa' }) === '1,false' && await play({ hostility: 'ffa', onDeath: 'checkpoint' }) === '0,true', 'a match keeps going unless it says otherwise');
-    const { deathRule } = await import('../../src/play/deathRule.js');
+    const { deathRule } = await import('../../../src/play/deathRule.js');
     ok(['survive', 'score', 'versus', 'last', 'best', 'collect'].every((win) => deathRule({ ext: { mode: { win } } }) === 'keep') && deathRule({ ext: { mode: { win: 'goal' } } }) === 'checkpoint', 'modes sort into match and journey');
   }
   { // time limit, stopwatch, lives, the Retry key
@@ -71,7 +71,7 @@ try { // (each block is one small level)
     ok(M.lives === 2 && m.ctx.rules.vars.get('Lives') === 2 && m.g.coins === 0, 'a lost life stays lost while the level goes back', M.lives); m.at(4); m.die(); m.die(); ok(M.state === 'over', 'out of lives still ends the game', M.state); m.w.dispose();
   }
   { // inside a game: one-time collectibles and tries
-    const { makeGame } = await import('../../src/game/GameProject.js');
+    const { makeGame } = await import('../../../src/game/GameProject.js');
     const level = LV([P('checkpoint', 'cp', [4, 0, 0]), P('bonus_star', 'st', [9, 0, 0], { $pid: 'one' }), P('goal_star', 'goal', [50, 0, 0])]);
     const game = makeGame({ title: 'QA', levels: { a: { ...level, settings: { ...level.settings, onDeath: 'checkpoint' } } }, options: { lives: 5, savesWhen: 'always' } }), id = 'a';
     const star = () => G.world().entities.find((e) => e.part?.type === 'bonus_star');
