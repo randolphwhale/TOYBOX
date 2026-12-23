@@ -91,7 +91,7 @@ export const MovesMixin = {
   },
 
   // ---------- punches ----------
-  // Attack with empty hands: left, right, left hook. An overlay like a weapon swing, not a state: Pip keeps running or jumping, and a
+  // Attack with empty hands: left, right, left upper hook (lifts what it hits). An overlay like a weapon swing, not a state: Pip keeps running or jumping, and a
   // punch never adds height or distance in the air. player.punch = { n: 1..3, t, dur, active: [a0, a1] } | null while one plays.
   _tryPunch(input, t) {
     if (this.controlLock > 0 || this.held) return false;
@@ -144,8 +144,8 @@ export const MovesMixin = {
   },
   _punchHits(P, t) {
     const d = P.def, s = this.scale, before = P.hits.size;
-    const list = this.ctx.combat?.meleeArc?.(this.pos, this.yaw, { range: d.range * s, arcDeg: d.arcDeg, height: 1.5 * s, owner: this, exclude: P.hits, knock: d.knock, statics: true, staticKind: 'blunt', juice: false,
-      hit: { kind: 'blunt', damage: d.damage, knock: d.knock, punch: P.n, big: s > 1.2 } }) || [];
+    const list = this.ctx.combat?.meleeArc?.(this.pos, this.yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (d.height ?? 1.5) * s, owner: this, exclude: P.hits, knock: d.knock, statics: true, staticKind: 'blunt', juice: false,
+      hit: { kind: 'blunt', damage: d.damage, knock: d.knock, launch: d.launch || 0, punch: P.n, big: s > 1.2 } }) || [];
     if (P.hits.size === before || !list.length) return;
     const foe = list.find((e) => e.isActor && !e.isProp), hit = foe || list[0];
     if (!P.landed) {

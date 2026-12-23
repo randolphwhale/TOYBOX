@@ -81,12 +81,12 @@ export const T0 = {
   pipeMinSpeed: 5.5, slopeLaunchMin: 3,
 };
 
-// Left, right, left hook. Seconds from the press; reach in metres from the hero's middle (x scale); next: earliest start of the
+// Left, right, left upper hook. Seconds from the press; reach in metres from the hero's middle (x scale); next: earliest start of the
 // following punch; step: forward speed the punch leans into on the ground. The first two are quick and light, the hook sends foes off.
 export const PUNCHES = [
-  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.15, arcDeg: 100, damage: 1, knock: 3, step: 3.2, pitch: 1.35 },
-  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.15, arcDeg: 100, damage: 1, knock: 3, step: 3.2, pitch: 1.5 },
-  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.35, arcDeg: 150, damage: 2, knock: 8, step: 5, pitch: 1.0, heavy: true },
+  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.15, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.35 },
+  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.15, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.5 },
+  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.35, arcDeg: 150, height: 2, damage: 2, knock: 5, launch: 7.5, step: 5, pitch: 1.0, heavy: true },
 ];
 
 // Maker feel presets (level.ext.player.feel). Applied after powerups, before tuningMods. All gravity-dependent values scale together.

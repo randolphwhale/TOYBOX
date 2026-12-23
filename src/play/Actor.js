@@ -208,7 +208,7 @@ export class Actor extends Entity {
     if (mult <= 0) { try { ctx?.audio?.play('clang', { pos: this.pos }); ctx?.particles?.burst('sparkle', this._center(), { count: 4 }); } catch (e) {} return false; }
     this.hp -= lethal ? Infinity : (Number.isFinite(hit?.damage) ? hit.damage : 1) * mult;
     if (this.hp <= 0) { this.die(deathStyleFor(kind), hit); return true; }
-    this.invuln = 0.6; this.hitFlash(0.45);
+    this.invuln = hit?.punch === 1 || hit?.punch === 2 ? 0.12 : 0.6; this.hitFlash(0.45);
     let dir = hit?.dir?.isVector3 ? _v.copy(hit.dir) : _v.copy(this.pos).sub(ctx?.player?.pos ?? this.pos);
     const kn = Number.isFinite(hit?.knock) ? hit.knock : KNOCK;
     dir.y = 0; if (kn > 0 && dir.lengthSq() > 1e-6) { dir.normalize(); this.body.vel.x = dir.x * kn; this.body.vel.z = dir.z * kn; this.body.vel.y = Math.max(this.body.vel.y, knockLift(kn)); this.body.grounded = false; this.knockT = knockStun(kn); }
