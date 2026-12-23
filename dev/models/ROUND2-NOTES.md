@@ -20,3 +20,7 @@ General: most old moving node names changed. Read each module's `animate` and ex
 - bt_starter pets stand at `seat0..2`, y 0.98. rpg_loot_chest: build `opening` for a chest that will open. rpg_stat_shrine: do not spin `ring`. mv_save_station: middle is solid, do not move `lamp`.
 - sticker_wall shows 6 places for 18 stickers. home_room finishes come from `_p_home.js`. home_bug_spot and home_fishing_spot lack the other kinds and water types.
 - Still open: polygon_decor "none" hitbox; pieces that had no collision in the old game and are solid now (compass, battery, checkpoint pole, star gate hoop).
+
+# Palette rule (w, 2026-12-23, prompted by Garage Bay)
+Keep every piece's palette short: a few main colours, with close shades (such as slightly different blacks) derived from them by the offset logic made for the terrain piece. This applies to all pieces.
+The thread "Redesign the piece colour palette" is making that logic reusable and will send the format. Apply it to these models before they go into the game; the looks under review stay the same.
