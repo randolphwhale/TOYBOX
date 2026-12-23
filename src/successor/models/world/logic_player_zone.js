@@ -1,4 +1,5 @@
 // Player detector: only the hero counts here. Blue, little bobble-hat heads on the floor, Pip's head as the emblem.
+import { frameLines } from './_zonebox.js';
 import { Model, circlePts, ball } from '../worldkit.js';
 import { zone, zoneAnimate, zoneVariants, zoneHitbox, cookie, relief, ZDONE, ZONE, MOTIF } from './_zones.js';
 
@@ -17,7 +18,7 @@ function head(m, node, P) {
 export default {
   id: 'logic_player_zone', label: 'Player Detector Zone', family: 'Zones and markers', size: SIZE,
   build(opts = {}) {
-    const m = new Model(); zone(m, { size: opts.size || SIZE, color: ZONE.player, motif: MOTIF.head, emblem: head, on: opts.on }); return m.done(ZDONE);
+    const m = new Model(); zone(m, { size: opts.size || SIZE, color: ZONE.player, motif: MOTIF.head, emblem: head, on: opts.on }); frameLines(m, { size: opts.size || SIZE, color: 0xb4d4ff }); return m.done(ZDONE);
   },
   animate: zoneAnimate,
   variants: zoneVariants(SIZE, [{ label: 'Pip is inside (signal on)', opts: { on: true } }]),

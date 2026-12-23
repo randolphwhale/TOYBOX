@@ -1,4 +1,5 @@
 // Cutscene trigger: step in and the film rolls. Sunny yellow, the ground ribbon is a strip of film, a clapperboard snaps at the top.
+import { frameLines } from './_zonebox.js';
 import { Model, C, TAU, rectPts, clamp } from '../worldkit.js';
 import { zone, zoneAnimate, zoneVariants, zoneHitbox, cookie, relief, ZDONE, ZONE, MOTIF } from './_zones.js';
 
@@ -23,7 +24,7 @@ function clapper(m, node, P) {
 export default {
   id: 'cutscene_trigger', label: 'Cutscene Trigger', family: 'Zones and markers', size: SIZE,
   build(opts = {}) {
-    const m = new Model(); zone(m, { size: opts.size || SIZE, color: ZONE.cutscene, accent: NAVY, motif: MOTIF.clap, emblem: clapper, edge: film }); return m.done(ZDONE);
+    const m = new Model(); zone(m, { size: opts.size || SIZE, color: ZONE.cutscene, accent: NAVY, motif: MOTIF.clap, emblem: clapper, edge: film }); frameLines(m, { size: opts.size || SIZE, color: 0xffd97a }); return m.done(ZDONE);
   },
   animate(group, t, opts) { // slowly opens, holds, claps, shivers
     zoneAnimate(group, t, opts); const c = group.getObjectByName('clap'); if (!c) return; const q = t % 3;

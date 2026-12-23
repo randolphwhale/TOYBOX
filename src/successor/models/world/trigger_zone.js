@@ -1,4 +1,5 @@
 // Trigger zone: the plain "somebody stepped in here" area. Pink, footprints on the floor, a pair of boot prints as the emblem.
+import { frameLines } from './_zonebox.js';
 import { Model } from '../worldkit.js';
 import { zone, zoneAnimate, zoneVariants, zoneHitbox, cookie, relief, ZDONE, ZONE, MOTIF } from './_zones.js';
 
@@ -18,7 +19,7 @@ function bootPrints(m, node, P) { // two prints mid stride: left one ahead
 export default {
   id: 'trigger_zone', label: 'Trigger Zone', family: 'Zones and markers', size: SIZE,
   build(opts = {}) {
-    const m = new Model(); zone(m, { size: opts.size || SIZE, color: opts.color ?? ZONE.trigger, motif: MOTIF.steps, emblem: bootPrints, shape: opts.shape, on: opts.on });
+    const m = new Model(); zone(m, { size: opts.size || SIZE, color: opts.color ?? ZONE.trigger, motif: MOTIF.steps, emblem: bootPrints, shape: opts.shape, on: opts.on }); frameLines(m, { size: opts.size || SIZE, shape: opts.shape, color: opts.color ?? 0xffb0cc });
     return m.done(ZDONE);
   },
   animate: zoneAnimate,

@@ -42,7 +42,7 @@ export const LIDS = {
 };
 export const LAMP = {
   on: () => M(0xffd21f, { kind: 'gloss', emissive: 0xffc414, glow: 0.62, rim: 0.1 }),
-  off: () => M(0x6f69a0, { kind: 'gloss', reflect: 0.05 }),
+  off: () => M(0xb3abd8, { kind: 'gloss', reflect: 0.05, emissive: 0x8d86c0, glow: 0.16 }),
 };
 export const paint = () => M(0xffffff, { kind: 'gloss', reflect: 0.035, rim: 0.12 });
 export const wood = () => mats.wood(0xffc676);
