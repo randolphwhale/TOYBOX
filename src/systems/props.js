@@ -71,7 +71,7 @@ export class PhysProp extends Actor {
     if(this.impactPending){
       this.impactPending=false;
       if(this.rec.impactSignal)ctx.signals?.pulse(this.rec.impactSignal);
-      if(this.rec.impactAction==='break'){ctx.particles?.burst('poof',this.pos.clone(),{count:12});this.destroy();return}
+      if(this.rec.impactAction==='break'){ctx.particles?.burst('poof',this.pos.clone(),{count:12});try{this.rec.onBreak?.(this,ctx)}catch(e){console.error(e)}this.destroy();return}
       if(this.rec.impactAction==='return home'){this._returnHome(ctx);return}
     }
     if (this._goneT > 0) { // exploded; waiting to respawn at home

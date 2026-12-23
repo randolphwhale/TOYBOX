@@ -5,6 +5,7 @@
 import {drawString} from '../../systems/weaponMotion.js';
 import * as THREE from 'three';
 import { defineWeapon, defineProjectile, defineProp } from '../../systems/api.js';
+import { CRATE_PALETTE, SWORD_PALETTE, breakCrate, crateMesh, swordMesh as woodenSword } from '../../gfx/itemModels.js';
 
 // ------------------------------------------------------------------ shared geometry helpers (cached, flagged shared)
 const G = new Map();
@@ -48,16 +49,15 @@ export const confetti = defineProjectile({ id: 'base_confetti_pellet', label: 'C
   buildMesh: (kit) => pivot(kit, 0.09, place(mesh(boxG(0.14, 0.03, 0.1), M(kit, [0xff7ab8, 0xffd23f, 0x52d06a, 0x4d8dff][(Math.random() * 4) | 0], { emissive: 0x222222 })), 0, 0, 0, 0.5, 0.7, 0.2)) });
 
 // ------------------------------------------------------------------ WEAPON MESHES
-function swordMesh(kit, { blade = 0xd8e3ee, edge = 0xffffff, guard = 0xffc61a, grip = 0x6b3d1f, pommel = 0xffc61a, len = 0.85, w = 0.13, wood = false } = {}) {
+function swordMesh(kit, { blade = 0xd8e3ee, edge = 0xffffff, guard = 0xffc61a, grip = 0x6b3d1f, pommel = 0xffc61a, len = 0.85, w = 0.13 } = {}) {
   const g = new THREE.Group();
   add(g,
     place(mesh(cylG(0.035, 0.04, 0.24, 8), M(kit, grip)), 0, 0.02, 0),
     place(mesh(sphG(0.055, 10), M(kit, pommel)), 0, -0.12, 0),
     place(mesh(boxG(0.32, 0.06, 0.09), M(kit, guard)), 0, 0.16, 0),
-    place(mesh(bladeG(w, len, wood ? 0.06 : 0.035, wood ? 0.14 : 0.22), M(kit, blade)), 0, 0.18, 0),
+    place(mesh(bladeG(w, len, 0.035, 0.22), M(kit, blade)), 0, 0.18, 0),
+    place(mesh(boxG(0.025, len - 0.25, 0.05), M(kit, edge, { emissive: 0x223344 })), 0, 0.18 + (len - 0.25) / 2, 0),
   );
-  if (!wood) add(g, place(mesh(boxG(0.025, len - 0.25, 0.05), M(kit, edge, { emissive: 0x223344 })), 0, 0.18 + (len - 0.25) / 2, 0));
-  else add(g, place(mesh(boxG(0.03, 0.18, 0.075), M(kit, 0xff4d4d)), 0, 0.32, 0));
   return g;
 }
 function boomerangMesh(kit) {
@@ -82,7 +82,7 @@ const def = (spec) => { const d = defineWeapon(spec); if (d) W.push(d); return d
 def({ id: 'base_wooden_sword', label: 'Wooden Sword', kind: 'melee', color: 0xffe7a0, tags: ['sword', 'melee', 'starter'],
   description: 'Tap Attack as the tip flashes to power the next cut. Time the last cut for a wooden shockwave.',
   combo: [{ time: 0.3, active: [0.06, 0.17], range: 1.7, arcDeg: 120, damage: 1, anim: 'slashR', knock: 5 }, { time: 0.3, active: [0.06, 0.17], range: 1.7, arcDeg: 120, damage: 1, anim: 'slashL', knock: 5 }, { time: 0.45, active: [0.1, 0.22], range: 1.9, arcDeg: 90, damage: 2, anim: 'chop', knock: 9, lunge: 3 }],
-  buildMesh: (kit) => swordMesh(kit, { blade: 0xd9a066, guard: 0x8a5a2e, pommel: 0x8a5a2e, grip: 0x5a3a1a, wood: true, len: 0.75, w: 0.14 }) });
+  palette: SWORD_PALETTE, buildMesh: (kit, part) => woodenSword(part) });
 def({ id: 'base_steel_sword', label: 'Steel Sword', kind: 'melee', color: 0x9fe8ff, reflect: true, tags: ['sword', 'melee'],
   description: '3-hit combo, reflects shots; hold attack to charge a spin slash', sfx: { hit: 'slash' },
   combo: [{ time: 0.28, active: [0.05, 0.16], range: 1.9, arcDeg: 125, damage: 1, anim: 'slashR', knock: 6 }, { time: 0.28, active: [0.05, 0.16], range: 1.9, arcDeg: 125, damage: 1, anim: 'slashL', knock: 6 }, { time: 0.42, active: [0.1, 0.22], range: 2.1, arcDeg: 70, damage: 2, anim: 'thrust', knock: 10, lunge: 5 }],
@@ -258,12 +258,7 @@ const ballMesh = (r, build) => (kit) => { const spin = new THREE.Group(); spin.n
 
 prop({ id: 'base_crate', label: 'Wooden Crate', category: 'items', radius: 0.45, mass: 3, bounce: 0.15, shape: 'box', carry: 'overhead', kickable: false, throwSpeed: 13, hit: { kind: 'blunt', damage: 2 }, roll: false, tags: ['crate', 'box', 'throw'],
   description: 'Pick up (action), throw (attack) at enemies',
-  buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xc98a4b), d = M(kit, 0x8a5a2e);
-    add(g, place(mesh(boxG(0.84, 0.84, 0.84), w), 0, 0.45, 0));
-    for (const [x, z, ry] of [[0, 0.43, 0], [0, -0.43, 0], [0.43, 0, Math.PI / 2], [-0.43, 0, Math.PI / 2]]) {
-      add(g, place(mesh(boxG(0.9, 0.1, 0.05), d), x, 0.08, z, 0, ry), place(mesh(boxG(0.9, 0.1, 0.05), d), x, 0.82, z, 0, ry), place(mesh(boxG(1.1, 0.09, 0.04), d), x, 0.45, z, 0, ry, Math.PI / 4.4));
-    }
-    return g; } });
+  palette: CRATE_PALETTE, onBreak: breakCrate, buildMesh: (kit, part) => crateMesh(part) });
 prop({ id: 'base_barrel', label: 'Barrel', category: 'items', radius: 0.4, height: 0.95, mass: 2.5, bounce: 0.2, shape: 'oval', roll: false, carry: 'overhead', kickable: true, throwSpeed: 12, hit: { kind: 'blunt', damage: 2 }, tags: ['barrel', 'throw'],
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xb57a43), band = M(kit, 0x5d6673);
     add(g, place(mesh(geo('barrel', () => { const pts = []; for (let i = 0; i <= 8; i++) { const v = i / 8; pts.push(new THREE.Vector2(0.33 + Math.sin(v * Math.PI) * 0.07, v * 0.92)); } return new THREE.LatheGeometry(pts, 16); }), w), 0, 0.01, 0),
