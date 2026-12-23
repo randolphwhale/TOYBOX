@@ -14,7 +14,9 @@ const turned = () => paint('sigTurned', 128, 64, 1, (g, w, h) => { g.fillStyle =
 // A channel close to the purple body moves away from it: violet-magenta when lit, dark plum when not, so its lights never vanish into the deck.
 const SRGB = THREE.SRGBColorSpace, hsl = (c) => new THREE.Color(c).getHSL({}, SRGB);
 const nearBody = (h) => 1 - sstep(0.03, 0.09, Math.abs(h - hsl(BODY).h));
-function litColor(color) { const c = new THREE.Color(color), a = hsl(color), n = nearBody(a.h); if (a.s > 0.05) c.setHSL(a.h, Math.max(a.s, 0.72), mix(a.l, 0.53, 0.7), SRGB); return c.lerp(new THREE.Color(0xd617f5), n); }
+function litColor(color) { const c = new THREE.Color(color), a = hsl(color), n = nearBody(a.h); if (a.s > 0.05) c.setHSL(a.h, Math.max(a.s, 0.72), mix(a.l, 0.53, 0.7), SRGB); else c.multiply(new THREE.Color(0xc6bce2)); return c.lerp(new THREE.Color(0xd617f5), n); } // a white channel glows pale lilac-grey round its white core
+// The travelling pulse is hotter, not whiter: its hue leans to the nearest bright one (red to orange, blue to cyan) and it is only a little lighter.
+function pulseColor(c) { const a = hsl(c), h = a.h * 360, to = h > 330 ? 420 : h < 150 ? 60 : h < 240 ? 180 : 300, by = clamp((to - h) * 0.75, -32, 32); return a.s < 0.5 ? new THREE.Color(0xffffff) : new THREE.Color().setHSL(((h + by) / 360) % 1, 1, a.l + 0.05 + 0.17 * (1 - Math.abs(by) / 32), SRGB); }
 function unlit(color) { const c = new THREE.Color(color), n = nearBody(hsl(color).h); return c.lerp(new THREE.Color(0x4a0f60), 0.3).lerp(new THREE.Color(0x6e2478), n); }
 const offGlass = (color) => { const c = unlit(color), a = hsl(c); return c.setHSL(a.h, Math.min(1, a.s * 1.25), a.l * 0.88, SRGB); };
 // The shutter is paint, not a lamp: a deep, dull version of the channel colour, well below the lit one.
@@ -24,11 +26,11 @@ function lightTex(color, state) { // state: 'off' or the lit cell 0..2
   return paint(`sigLight${color}:${state}`, 128, 128, 1, (g, w) => {
     const on = state !== 'off', c = on ? litColor(color) : offGlass(color), to = (h, k) => css(c.clone().lerp(new THREE.Color(h), k).getHex());
     // off: dark glass with a thin glint. on: solid channel colour, a paler pulse travelling along it, white only in the middle of a lens
-    const deep = to(0x2a0f4a, on ? 0.2 : 0.65), full = to(0x2a0f4a, on ? 0 : 0.15), pale = c.clone().lerp(new THREE.Color(0xffffff), 0.42), hot = on ? to(0xffffff, 0.92) : to(0xf0d8f0, 0.2);
-    const cells = (y, h) => { const q = g.createLinearGradient(0, y, 0, y + h); for (const [t, k] of on ? [[0, full], [0.7, full], [1, deep]] : [[0, full], [0.14, full], [0.18, hot], [0.26, hot], [0.3, full], [0.6, full], [1, deep]]) q.addColorStop(t, k); g.fillStyle = q; g.fillRect(0, y, w, h);
-      if (on) for (const o of [-w, 0, w]) { const x = (state + 0.5) * w / 3 + o, r = w * 0.2, L = g.createLinearGradient(x - r, 0, x + r, 0); for (const [t, a] of [[0, 0], [0.35, 0.9], [0.65, 0.9], [1, 0]]) L.addColorStop(t, css(pale, a)); g.fillStyle = L; g.fillRect(x - r, y, r * 2, h); } };
-    cells(0, 32); cells(32, 32);
-    const q = g.createLinearGradient(0, 0, w, 0); for (const [t, k] of on ? [[0, hot], [0.2, hot], [0.48, full], [0.76, full], [1, deep]] : [[0, full], [0.5, full], [1, deep]]) q.addColorStop(t, k); g.fillStyle = q; g.fillRect(0, 64, w, 64);
+    const deep = to(0x2a0f4a, on ? 0.2 : 0.65), full = to(0x2a0f4a, on ? 0 : 0.15), pale = pulseColor(c), hot = to(0xffffff, 0.92), glint = to(0xf0d8f0, 0.1);
+    const cells = (y, h, off) => { const q = g.createLinearGradient(0, y, 0, y + h); for (const [t, k] of on ? [[0, full], [0.7, full], [1, deep]] : off) q.addColorStop(t, k); g.fillStyle = q; g.fillRect(0, y, w, h);
+      if (on) for (const o of [-w, 0, w]) { const x = (state + 0.5) * w / 3 + o, r = w * 0.115, L = g.createLinearGradient(x - r, 0, x + r, 0); for (const [t, a] of [[0, 0], [0.35, 1], [0.65, 1], [1, 0]]) L.addColorStop(t, css(pale, a)); g.fillStyle = L; g.fillRect(x - r, y, r * 2, h); } };
+    cells(0, 32, [[0, full], [0.16, full], [0.19, glint], [0.22, glint], [0.25, full], [0.6, full], [1, deep]]); cells(32, 32, [[0, full], [0.6, full], [1, deep]]);
+    const q = g.createLinearGradient(0, 0, w, 0); for (const [t, k] of on ? [[0, hot], [0.2, hot], [0.48, full], [0.8, full], [1, to(0x2a0f4a, 0.55)]] : [[0, full], [0.5, full], [1, deep]]) q.addColorStop(t, k); g.fillStyle = q; g.fillRect(0, 64, w, 64);
   });
 }
 const lightMat = (color, state) => (state === 'off' ? M(0xffffff, { tex: lightTex(color, 'off'), kind: 'gloss', reflect: 0.03, rim: 0.1 }) : M(0xffffff, { tex: lightTex(color, state), kind: 'glow' }));
@@ -86,7 +88,7 @@ const radial = (g, R, v = 0.25) => { const p = g.attributes.position, u = g.attr
 export function setSignal(g, on, { k = on ? 1 : 0, lit = on, frame = 0 } = {}) {
   const mat = lightMat(g.userData.channelColor, lit ? ((frame % 3) + 3) % 3 : 'off');
   for (const n of ['lights', 'glow']) for (const m of g.getObjectByName(n).children) if (m.isMesh) m.material = mat;
-  g.getObjectByName('lights').position.y = g.userData.rise * k; const s = g.getObjectByName('shutter').children[0]; if (s) s.morphTargetInfluences[0] = clamp(k);
+  g.getObjectByName('lights').position.y = g.userData.rise * k; const s = g.getObjectByName('shutter').children[0]; if (s) s.morphTargetInfluences[0] = clamp(k / 0.7); // the blades are home before the lamps
 }
 export const turnGears = (g, angle) => { for (let i = 0, n; (n = g.getObjectByName('gears' + i)); i++) n.rotation.z = angle * (i % 2 ? -1 : 1); };
 
@@ -101,7 +103,7 @@ function build(opts = {}) {
   m.add(sweep(w, d, [[0.11, 0.272, 0.6], [0.055, 0.31, 0.8], [0.055, 0.505, 1], [0.085, 0.54, 1.22], [0.225, 0.54, 1.05], [0.25, 0.515, 0.85], [0.25, 0.42, 0.65]]), body, { tone: BEAM });
   const fl = loop(w, d, 0.2), bed = []; fl.forEach((a, i) => { const b = fl[(i + 1) % 8]; bed.push(0, 0.3, 0, a[0], 0.3, a[1], b[0], 0.3, b[1]); }); m.add(soup(bed, 0.9), metal, { ...dark, shade: 0.6, ao: false }); // the bed under the deck: closes the slots
   // deck: four plates, a light seam between each two, running from the corner sockets to the pad
-  const R = PAD * q, th = Math.atan2(Z, X), dirs = [th, Math.PI - th, Math.PI + th, TAU - th], half = 0.066 * Math.max(0.68, q);
+  const R = PAD * q, th = Math.atan2(Z, X), dirs = [th, Math.PI - th, Math.PI + th, TAU - th], thin = 0.066 * Math.max(0.68, q), half = Math.max(thin, Math.min(thin * (1 + 0.9 * sstep(1.6, 3.2, Math.max(w, d) / Math.min(w, d))), R * 0.74 * Math.min(Math.sin(th), Math.cos(th)))); // wider on long shapes, where they lie at a low angle
   dirs.forEach((a, i) => { m.add(plate(sector(w, d, a, i < 3 ? dirs[i + 1] : dirs[0] + TAU, half, R * 0.93), 0.3, 0.5, { bevel: 0.03 * Math.max(0.5, q), band: 0.1 * q * q }), body);
     const r0 = R * 0.9, r1 = Math.hypot(X, Z) - 0.2 * cs, L = r1 - r0, n = Math.max(1, Math.round(L / CELL)) / 3, c = Math.cos(a), s = Math.sin(a), pt = (r, y, o) => [c * r - s * o, y, -(s * r + c * o)], p = [], uv = [];
     for (const [o0, y0, v0, o1, y1, v1] of [[-half - 0.01, 0.455, 0.51, -half * 0.5, 0.478, 0.58], [-half * 0.5, 0.478, 0.58, half * 0.5, 0.478, 0.67], [half * 0.5, 0.478, 0.67, half + 0.01, 0.455, 0.74]]) { const A = pt(r0, y0, o0), B = pt(r1, y0, o0), E = pt(r1, y1, o1), F = pt(r0, y1, o1); p.push(...A, ...B, ...E, ...A, ...E, ...F); uv.push(0, v0, n, v0, n, v1, 0, v0, n, v1, 0, v1); }
@@ -116,9 +118,9 @@ function build(opts = {}) {
     const p = b.attributes.position; for (let j = 0; j < p.count; j++) p.setY(j, p.getY(j) + p.getZ(j) / H * 0.035); m.add(b, paintMat, { in: shutter, r: [0, (i + 0.5) / 6 * TAU, 0], ao: false }); }
   m.add(radial(lathe([[H * 0.97, 0.2], [H * 0.97, 0.33], [H * 0.86, 0.36], [0, 0.375]], { seg: 6, fillet: 0, cos: 0.8 }), (x, y, z) => y < 0.3 ? 1 : Math.hypot(x, z) / H * 0.98), off, { in: lights, p: [0, RISE - rise, 0], r: [0, Math.PI / 6, 0], ao: false });
   // corners: a turned metal socket right through the platform, a lamp that rises out of it, a small lens below
-  for (const x of [-1, 1]) for (const z of [-1, 1]) { const p = [x * X, 0, z * Z];
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { const p = [x * X, 0, z * Z], foot = 0.59 - rise; // foot: where a raised lamp leaves its socket
     m.add(lathe([[0.2, -0.05], [0.29, 0.02], [0.29, 0.5], [0.25, 0.56], [0.2, 0.56], [0.165, 0.5]], { seg: 12, fillet: 0, cos: 0.75 }), metal, { ...steel, p, s: [cs, 1, cs], shade: (a, y, c, nx, ny) => (y < 0 ? 0.62 : y < 0.1 ? 0.8 : ny > 0.35 ? 1.2 : y > 0.54 ? 1 : 0.98) * (y > 0.49 && Math.hypot(a, c) < 0.19 ? 0.45 : 1) });
-    m.add(radial(lathe([[0.18, 0.2], [0.18, 0.55], [0.155, 0.55 + 0.055 * cs], [0.09, 0.55 + 0.09 * cs], [0, 0.55 + 0.1 * cs]], { seg: 10, fillet: 0, cos: 0 }), (a, y, c) => (y < 0.5 ? 1 : Math.hypot(a, c) * 4.2)), off, { in: lights, p, s: [cs, 1, cs], ao: false });
+    m.add(radial(lathe([[0.18, foot - 0.04], [0.18, foot], [0.18, foot + 0.09], [0.18, 0.55], [0.155, 0.55 + 0.055 * cs], [0.09, 0.55 + 0.09 * cs], [0, 0.55 + 0.1 * cs]], { seg: 10, fillet: 0, cos: 0 }), (a, y, c) => (y < foot + 0.01 ? 1 : y < 0.549 ? 1 - 5.2 * (y - foot) : Math.hypot(a, c) * 2)), off, { in: lights, p, s: [cs, 1, cs], ao: false });
     m.add(radial(lathe([[0, -0.075], [0.2, -0.045]], { seg: 8, fillet: 0, cos: 0 }), (a, y, c) => Math.hypot(a, c) * 4), off, { in: glow, p, s: [cs, 1, cs], ao: false }); }
   // below: a light plate, then gears on axles held by two hangers each
   m.add(radial(lathe([[0, -0.055], [0.45 * q, -0.05], [0.5 * q, -0.015]], { seg: 6, fillet: 0, cos: 0.9 }), (x, y, z) => Math.hypot(x, z) / (0.52 * q)), off, { in: glow, r: [0, Math.PI / 6, 0], ao: false });
@@ -128,9 +130,12 @@ function build(opts = {}) {
       m.add(new THREE.BoxGeometry(0.2, 0.3, 0.1), metal, { ...dark, p: [s.x, -0.13, z * (gz - 0.22)] }); }
     m.add(lathe([[0.06, -gz], [0.06, gz]], { seg: 6, fillet: 0, cos: 0 }), metal, { ...steel, in: g, r: [Math.PI / 2, 0, 0], ao: false }); });
   const g = m.done({ ground: false, ao: 0.35 }); g.userData.channelColor = color; g.userData.rise = rise;
-  // opening the shutter: every blade draws back right under its own side of the metal hexagon (one morph target, so all six are one draw call)
-  const mesh = shutter.children[0], P = mesh.geometry.attributes.position, N = P.count / 6, o = new Float32Array(P.count * 3), ap = Math.cos(TAU / 12) * H;
-  for (let i = 0; i < P.count; i++) { const a = -(Math.floor(i / N) + 0.5) / 6 * TAU, c = Math.cos(a), s = Math.sin(a), r = P.getX(i) * c + P.getZ(i) * s, l = P.getZ(i) * c - P.getX(i) * s, r2 = ap + (0.025 + 0.05 * clamp(r / ap)) * q; o[i * 3] = r2 * c - l * s; o[i * 3 + 1] = Math.min(P.getY(i), 0.52); o[i * 3 + 2] = r2 * s + l * c; }
+  // opening the shutter: every blade draws back under its own side of the metal hexagon and widens to that side's full length, so no tips are left standing (one morph target: all six are one draw call)
+  const mesh = shutter.children[0], P = mesh.geometry.attributes.position, N = P.count / 6, o = new Float32Array(P.count * 3), ap = Math.cos(TAU / 12) * H, T = 0.07 * q;
+  const away = (x, y, ax, ay, bx, by) => Math.abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / Math.hypot(bx - ax, by - ay); // distance to a blade's long edge
+  for (let i = 0; i < P.count; i++) { const a = -(Math.floor(i / N) + 0.5) / 6 * TAU, c = Math.cos(a), s = Math.sin(a), r = P.getX(i) * c + P.getZ(i) * s, l = P.getZ(i) * c - P.getX(i) * s, r2 = ap + (0.025 + 0.05 * clamp(r / ap)) * q;
+    const e0 = away(r, -l, ap, -H / 2, T * Math.cos(TAU / 12), T / 2), e1 = away(r, -l, ap, H / 2, 0, T), l2 = -mix(-1, 1, e0 / (e0 + e1)) * r2 * Math.tan(TAU / 12);
+    o[i * 3] = r2 * c - l2 * s; o[i * 3 + 1] = Math.min(P.getY(i), 0.52) - 0.045; o[i * 3 + 2] = r2 * s + l2 * c; }
   mesh.geometry.morphAttributes.position = [new THREE.BufferAttribute(o, 3)]; mesh.updateMorphTargets();
   setSignal(g, !!opts.on); return g;
 }

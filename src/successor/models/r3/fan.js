@@ -22,7 +22,7 @@ const atlas = (on) => picture('fan3-' + on, 256, 256, (g) => {
 });
 // drum: upper half = a third of the wall, one panel with an air slot and one plain for the lamp; lower half = brushed steel.
 // Pale, so the paint colour multiplies it.
-const D = { wall: (u, v) => [u, 0.5 + v * 0.5], plain: (u, v) => [u, 0.03 + v * 0.44] };
+const D = { wall: (u, v) => [u, 0.5 + v * 0.5] };
 const drumTex = () => paint('fan3-drum', 512, 128, 1, (g, w, h) => {
   g.fillStyle = lin(g, 0, 0, 0, 64, [[0, '#8d8fb4'], [0.35, '#d5d9ea'], [1, '#f4f5fb']]); g.fillRect(0, 0, w, 64); // shadow under the rim
   g.fillStyle = '#ffffff'; rr(g, 330, 17, 108, 35, 11); g.fillStyle = '#23203c'; rr(g, 333, 16, 102, 32, 10); g.fillStyle = '#454870'; rr(g, 341, 35, 86, 9, 4); // one wide air slot
@@ -81,25 +81,25 @@ const HOOP = 0.4, steelUV = (g) => { const u = g.attributes.uv; for (let i = 0; 
 const polar = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
 
 // ---------------------------------------------------------------- air ribbons
-// Three broad ribbons climb one spiral over the rim. The shader turns each cross-section to the viewer, so a ribbon never folds edge-on,
-// and both ends melt away by opacity. They start faint, which keeps the guard and hub in clear view.
-const CUT = 20, LEN = 2.5, TURN = 0.9, FLOW = 1.5, WIDE = 0.15, OUT = 1.08;
-const ribbons = (H) => { const n = Math.max(1, Math.round((H + LEN) / 5.4)), o = []; for (let j = 0; j < n; j++) for (let k = 0; k < 3; k++) o.push([k * TAU / 3 + j * 2.4, (k / 3 + j) / n]); return o; }; // a taller column gets more ribbons
+// Soft ribbons rise almost upright out of the grille, evenly staggered in height so that four or five always show. The shader turns each
+// cross-section to the viewer, so a ribbon never folds edge-on, and both ends melt away by opacity.
+const CUT = 14, LEN = 1.5, TURN = 0.14, FLOW = 1.7, WIDE = 0.125;
+const ribbons = (H) => Math.round(5 + H * 0.5); // a taller column gets more ribbons, a little further apart
 function poseWind(mesh, t, H) {
-  const { position: P, normal: N, color: C, uv: U } = mesh.geometry.attributes, span = H + LEN - 0.9; let i = 0;
-  for (const [a0, ph] of ribbons(H)) { const head = ((t * FLOW / span + ph) % 1) * span + 0.4;
-    for (let k = 0; k <= CUT; k++) { const s = k / CUT, y = head - LEN * (1 - s), a = a0 + y * TURN, r = OUT * (1 + 0.05 * y / H), l = Math.hypot(1, r * TURN);
-      const fade = sstep(0, 0.35, s) * (1 - sstep(0.72, 1, s)) * sstep(0.25, 1.15, y) * (1 - sstep(H - 0.6, H, y)), w = WIDE * mix(0.55, 1, Math.sin(Math.PI * s));
+  const { position: P, normal: N, color: C, uv: U } = mesh.geometry.attributes, span = H + LEN, n = ribbons(H); let i = 0;
+  for (let j = 0; j < n; j++) { const head = ((t * FLOW / span + j / n) % 1) * span, r = j % 2 ? 0.84 : 0.64, l = Math.hypot(1, r * TURN); // neighbours in height stand 137 degrees apart
+    for (let k = 0; k <= CUT; k++) { const s = k / CUT, y = head - LEN * (1 - s), a = j * 2.4 + y * TURN;
+      const fade = sstep(0, 0.45, s) * (1 - sstep(0.84, 1, s)) * sstep(0.02, 0.4, y) * (1 - sstep(H - 0.5, H, y)), w = WIDE * mix(0.35, 1, Math.sin(Math.PI * s * 0.85));
       for (const e of [1, 0]) { P.setXYZ(i, Math.sin(a) * r, clamp(y, 0, H), Math.cos(a) * r); N.setXYZ(i, Math.cos(a) * r * TURN / l, 1 / l, -Math.sin(a) * r * TURN / l); U.setXY(i, w, e); C.setW(i, fade); i++; } } }
   P.needsUpdate = N.needsUpdate = U.needsUpdate = C.needsUpdate = true;
 }
-let WM; const windMat = () => { if (WM) return WM; WM = M(WHITE, { kind: 'glow', tex: windTex(), side: THREE.DoubleSide, opacity: 0.88 }).clone(); // position = middle of the ribbon, normal = its direction, uv = half width and side
+let WM; const windMat = () => { if (WM) return WM; WM = M(WHITE, { kind: 'glow', tex: windTex(), side: THREE.DoubleSide, opacity: 0.6 }).clone(); // position = middle of the ribbon, normal = its direction, uv = half width and side
   WM.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
     vec3 along = (modelViewMatrix * vec4(normal, 0.0)).xyz, across = cross(along, normalize(mvPosition.xyz));
     mvPosition.xyz += across / max(length(across), 0.25) * uv.x * (uv.y * 2.0 - 1.0) * length(modelViewMatrix[0].xyz); gl_Position = projectionMatrix * mvPosition;`); };
   WM.customProgramCacheKey = () => 'fan3-wind'; return WM; };
 function windMesh(H) {
-  const count = ribbons(H).length, n = count * (CUT + 1) * 2, idx = [], g = new THREE.BufferGeometry(); for (let r = 0; r < count; r++) for (let k = 0; k < CUT; k++) { const b = (r * (CUT + 1) + k) * 2; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
+  const count = ribbons(H), n = count * (CUT + 1) * 2, idx = [], g = new THREE.BufferGeometry(); for (let r = 0; r < count; r++) for (let k = 0; k < CUT; k++) { const b = (r * (CUT + 1) + k) * 2; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
   for (const [k, z] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(n * z).fill(k === 'color' ? 1 : 0), z)); g.setIndex(idx);
   g.boundingBox = new THREE.Box3(V3(-1.3, 0, -1.3), V3(1.3, H, 1.3)); g.boundingSphere = new THREE.Sphere(V3(0, H / 2, 0), Math.hypot(1.9, H / 2 + 0.1));
   const m = new THREE.Mesh(g, windMat()); m.name = 'windRibbons'; return m;
@@ -109,7 +109,8 @@ function windMesh(H) {
 function build(opts = {}) {
   const on = opts.state !== 'off', m = new Model(), steel = M(WHITE, { kind: 'metal', reflect: 0.27, tex: drumTex() }), teal = M(TEAL, { kind: 'gloss', reflect: 0.05, rim: 0.12, glow: 0.1, tex: rimTex() }), art = M(WHITE, { kind: 'gloss', reflect: 0.04, tex: atlas(on), glow: 0.3 });
   // drum: foot flange, waisted wall with air slots
-  m.add(turned([[0, 0, D.plain], [1.3, 0, D.plain], [1.3, 0.085, D.plain], [1.275, 0.11, D.plain], [WALL, 0.11, D.wall], [WALL, 0.44]], { n: 3, off: 0.25 }), steel, { tone: DRUM });
+  m.add(turned([[0, 0], [1.3, 0], [1.3, 0.085], [1.275, 0.11], [WALL - 0.01, 0.11]]), M(WHITE, { kind: 'matte', rim: 0.05 }), { tone: DRUM, shade: () => 0.8 }); // matte, so its edge does not glint
+  m.add(turned([[WALL, 0.105, D.wall], [WALL, 0.44]], { n: 3, off: 0.25 }), steel, { tone: DRUM });
   for (let i = 0; i < 6; i++) m.add(block(0.56, 0.33, 1.27, 1.1), art, { r: [0, (i + 0.5) * SIX, 0], p: [0, 0.105, 0] });
   // status lamps on every other wall panel, so one can be seen from any side
   for (let i = 0; i < 3; i++) { const r = [Math.PI / 2, i * SIX * 2, 0], p = [Math.sin(r[1]) * WALL, 0.27, Math.cos(r[1]) * WALL];
@@ -143,5 +144,5 @@ export default {
   hitbox: [{ type: 'cylinder', size: [1.29, 0.6], pos: [0, 0, 0], note: 'solid drum and guard: stand on top at 0.6 m' }],
   palette: [{ key: 'trim', label: 'Rim and hub', design: '#16c0ae', shades: [] }, { key: 'body', label: 'Drum', design: '#54617f', shades: [] }, { key: 'guard', label: 'Guard', design: '#7c8cb0', shades: [] }],
   paletteKeeps: ['#ffcf21', '#262238', '#ffffff'],
-  notes: 'A steel duct fan with a teal rim, five broad twisted white blades and a teal hub under a guard of six straight bars and one hoop that Pip can stand on. The dark drum, the guard and the yellow and black warning blocks of the old one are all back. When it is on, the inside is blue, three lamps glow green and three soft ribbons of air spiral up from the rim; when it is off, the inside is dark, the lamps are a dull red and the blades stand still.',
+  notes: 'A steel duct fan with a teal rim, five broad twisted white blades and a teal hub under a guard of six straight bars and one hoop that Pip can stand on. The dark drum, the guard and the yellow and black warning blocks of the old one are all back. When it is on, the inside is blue, three lamps glow green and soft ribbons of air rise almost straight up out of the grille; when it is off, the inside is dark, the lamps are a dull red and the blades stand still.',
 };

@@ -26,6 +26,7 @@ export function route(o = {}) {
 export const DROP = 0.17, DEEP = 0.12; // metres the line sinks below the route in the air, and how much deeper its girder gets there
 function measure(P0, closed, nodes, nodeS, idx, ground = 0) {
   const S0 = [0]; for (let i = 1; i < P0.length; i++) S0.push(S0[i - 1] + P0[i].distanceTo(P0[i - 1])); nodeS = nodeS || idx.map((i) => S0[i]);
+  { const Q = [], D = []; P0.forEach((p, i) => { if (i) { const l = S0[i] - S0[i - 1], k = l > 0.16 ? Math.ceil(l / 0.12) : 1; for (let j = 1; j < k; j++) { Q.push(P0[i - 1].clone().lerp(p, j / k)); D.push(S0[i - 1] + l * j / k); } } Q.push(p); D.push(S0[i]); }); P0 = Q; S0.length = 0; for (const d of D) S0.push(d); } // long straights get points too: the line sinks, and crossings are found, between corners
   const keep = P0.map((p, i) => !i || i === P0.length - 1 || S0[i] - S0[i - 1] > 1e-4), P = P0.filter((_, i) => keep[i]), S = S0.filter((_, i) => keep[i]), L = S[S.length - 1], n = P.length - 1;
   const dir = P.slice(1).map((p, i) => p.clone().sub(P[i]).normalize()), { R, U } = frames(P, S, dir, closed);
   const wrap = (s) => (closed ? ((s % L) + L) % L : clamp(s, 0, L)), find = (s) => { let a = 0, b = n - 1; while (a < b) { const m = (a + b + 1) >> 1; if (S[m] <= s) a = m; else b = m - 1; } return a; };
@@ -34,11 +35,15 @@ function measure(P0, closed, nodes, nodeS, idx, ground = 0) {
   const frame = (s, h = 0.12) => { h = Math.min(h, L / 8); const F = at(s + h).sub(at(s - h)).normalize(), q = wrap(s), k = find(q), r = R[k].clone().lerp(R[k + 1], (q - S[k]) / (S[k + 1] - S[k] || 1)); return square(F, r); };
   const over = (p) => p.y - (typeof ground === 'function' ? ground(p.x, p.z) : ground), air = (p) => 1 - Math.exp(-Math.max(0, over(p)) / (DROP + DEEP)); // never sinks more than the height there is
   const up = (s) => { const q = wrap(s), k = find(q); return square(dir[k], R[k].clone().lerp(R[k + 1], (q - S[k]) / (S[k + 1] - S[k] || 1))).U; }, base = (s) => { const p = at(s); return p.addScaledVector(up(s), -DROP * air(p)); };
-  const ride = (s, h = 0.12) => { h = Math.min(h, L / 8); const f = frame(s, h), p = at(s), a = air(p), q = square(base(s + h).sub(base(s - h)).normalize(), f.R), y = over(p); return { ...q, p: p.addScaledVector(q.U, -DROP * a), a, deep: DEEP * a, gap: y - (DROP + DEEP) * a, over: y }; };
+  // ride: on the inside of a sharp corner the sunk line doubles back; there it keeps to the direction of the route
+  const ride = (s, h = 0.12) => { h = Math.min(h, L / 8); const f = frame(s, h), p = at(s), a = air(p), b = base(s + h).sub(base(s - h)).normalize(), q = b.dot(f.F) < 0.6 ? f : square(b, f.R), y = over(p); return { ...q, p: p.addScaledVector(q.U, -DROP * a), a, deep: DEEP * a, gap: y - (DROP + DEEP) * a, over: y }; };
   const w = { P, S, L, n, closed, nodes, nodeS, dir, R, U, at, frame, wrap, find, over, air, ride };
   // sharp sideways corners
   const hubs = [], turnAt = (s) => { const k = find(wrap(s)), a = dir[find(wrap(s - 0.3))], b = dir[find(wrap(s + 0.3))], u = U[k], f = (d) => d.clone().addScaledVector(u, -d.dot(u)); return f(a).lengthSq() < 0.1 || f(b).lengthSq() < 0.1 ? 0 : f(a).angleTo(f(b)); };
-  let best = null; for (let i = closed ? 0 : 1; i < n; i++) { const a = turnAt(S[i]); if (a > 0.87 && (closed || (S[i] > 0.05 && S[i] < L - 0.05))) { if (best && S[i] - best.s < 0.7) { if (a > best.a + 1e-3) { best.a = a; best.s = S[i]; } } else hubs.push(best = { s: S[i], a }); } }
+  let g = null; const bendAt = (i) => dir[(i - 1 + n) % n].angleTo(dir[i % n]); // a hub sits on the corner point itself; where a tight bend has none, in the middle of the bend
+  for (let i = closed ? 0 : 1; i < n; i++) { const a = turnAt(S[i]); if (a <= 0.87 || !(closed || (S[i] > 0.05 && S[i] < L - 0.05))) continue; if (!g || S[i] - g.from > 0.7) hubs.push(g = { from: S[i], a: 0, k: 0 }); const k = bendAt(i); if (a > g.a + 1e-3) { g.a = a; g.lo = i; } if (a > g.a - 1e-3) g.hi = i; if (k > g.k + 1e-6) { g.k = k; g.at = i; } }
+  if (closed && hubs.length > 1 && hubs[0].from + L - hubs[hubs.length - 1].from < 0.7) { const z = hubs.pop(); if (z.k > hubs[0].k) hubs[0] = z; hubs.sort((p, q) => p.from - q.from); }
+  for (const q of hubs) q.s = S[q.k > 0.3 ? q.at : (q.lo + q.hi) >> 1]; hubs.sort((p, q) => p.s - q.s);
   w.hubs = hubs.map((h) => h.s); const c = w.hubs;
   w.runs = !c.length ? [[0, L]] : closed ? c.map((s, i) => [s, i + 1 < c.length ? c[i + 1] : c[0] + L]) : [0, ...c].map((s, i) => [s, i < c.length ? c[i] : L]);
   w.loop = closed && !c.length; return w;
@@ -46,6 +51,7 @@ function measure(P0, closed, nodes, nodeS, idx, ground = 0) {
 export function square(F, r) { r = r.clone().addScaledVector(F, -r.dot(F)); if (r.lengthSq() < 1e-6) { r.set(1, 0, 0).addScaledVector(F, -F.x); if (r.lengthSq() < 1e-3) r.set(0, 0, 1).addScaledVector(F, -F.z); } r.normalize(); return { F, R: r, U: F.clone().cross(r).normalize() }; }
 // Upright wherever the route runs level or sloped. Where it stands on end the turn is spread along the climb, never sudden.
 // In a full loop the loop stays right through the top, like a coaster.
+const CLIMB = 0.8; // how level (1 flat, 0 on end) the route must be before the line stands upright again
 function frames(P, S, dir, closed) {
   const n = P.length - 1, T = P.map((_, i) => { const a = i ? dir[i - 1] : closed ? dir[n - 1] : dir[0], b = i < n ? dir[i] : closed ? dir[0] : dir[n - 1], t = a.clone().add(b); return t.lengthSq() < 1e-4 ? b.clone() : t.normalize(); });
   const flat = (t) => V3(t.z, 0, -t.x), R = [], Q = new THREE.Quaternion(), roll = new Array(n + 1).fill(null), runs = [], pitch = [0]; let r = square(T[0], flat(T[0])).R;
@@ -59,7 +65,12 @@ function frames(P, S, dir, closed) {
     add(TAU * Math.round((roll[p.b] - roll[q.a]) / TAU)); const d = roll[q.a] - roll[p.b]; if (!x || Math.abs(d) < 2.1) return;
     const over = Math.abs(pitch[x.a] - pitch[p.b]) > 4 || S[q.a] - S[p.b] < 3; if (over && !p.over) { q.over = true; add(-Math.sign(d) * Math.PI); }
   });
-  for (let k = 1; k < runs.length; k++) { const a = runs[k - 1].b, b = runs[k].a; for (let i = a + 1; i < b; i++) { const t = (S[i] - S[a]) / (S[b] - S[a]); roll[i] = roll[a] + (roll[b] - roll[a]) * t * t * (3 - 2 * t); } }
+  // A climb is everything steeper than CLIMB around a stretch that stands on end: the whole of it carries the turn. A route that starts or
+  // ends on end has no side of its own there, so it takes the side of the rest and does not twist at all.
+  const lean = T.map((t) => flat(t).length()), known = (i) => i >= 0 && i <= n && roll[i] != null;
+  for (let i = 0; i <= n; i++) { if (lean[i] >= CLIMB) continue; let b = i, on = false; while (b <= n && lean[b] < CLIMB) { on ||= lean[b] < 0.35; b++; } let a = i - 1; i = b; if (!on) continue; // [a, b] are the last points on either side
+    const endA = a < 0, endB = b > n; if (closed) { a = Math.max(a, 0); b = Math.min(b, n); } const A = known(a) ? roll[a] : known(b) ? roll[b] : 0, B = known(b) ? roll[b] : A, s0 = S[Math.max(a, 0)], s1 = S[Math.min(b, n)];
+    if (!closed && endA && endB) { roll.fill(0); break; } for (let k = Math.max(a, 0); k <= Math.min(b, n); k++) { const t = clamp((S[k] - s0) / (s1 - s0 || 1)); roll[k] = A + (B - A) * t * t * (3 - 2 * t); } }
   const RR = R.map((q, i) => q.clone().applyAxisAngle(T[i], roll[i] || 0)); return { R: RR, U: RR.map((q, i) => T[i].clone().cross(q).normalize()) };
 }
 
@@ -67,9 +78,9 @@ function frames(P, S, dir, closed) {
 function ringsOf(w, [a, b], turn, far) {
   const { S, P, dir, R, n, L } = w, out = [], put = (p, A, B, r) => { const F = A.clone().add(B), q = w.air(p); if (F.lengthSq() < 0.05) F.copy(B); const f = square(F.normalize(), r), e = B.clone().sub(A), half = A.angleTo(B) / 2; e.addScaledVector(F, -e.dot(F)); out.push({ p, q, ...f, e: e.lengthSq() > 1e-8 ? e.normalize() : e.set(0, 0, 0), k: Math.min(2, 1 / Math.max(0.2, Math.cos(half))) }); };
   const seg = (i) => dir[((i % n) + n) % n], i0 = w.find(w.wrap(a)), endDirB = w.loop ? dir[0] : null;
-  put(w.at(a), w.loop ? dir[n - 1] : seg(i0), seg(i0), R[i0]); out[0].s = a; let acc = 0, last = a, sunk = out[0].q;
-  for (let i = i0 + 1; ; i++) { const s = S[((i % n) + n) % n] + Math.floor(i / n) * L; if (s >= b - 1e-3) break; if (s <= a + 1e-3) continue; const ang = seg(i - 1).angleTo(seg(i)); acc += ang; const next = seg(i).angleTo(seg(i + 1));
-    if (acc + next > turn || Math.abs(w.air(P[i % n]) - sunk) > 0.1 || ang > 0.3 || s - last > far || (next > 0.3 && s - last > 0.4)) { put(P[i % n], seg(i - 1), seg(i), R[i % n]); out[out.length - 1].s = s; acc = 0; last = s; sunk = out[out.length - 1].q; } }
+  put(w.at(a), w.loop ? dir[n - 1] : seg(i0), seg(i0), R[i0]); out[0].s = a; let acc = 0, twist = 0, last = a, sunk = out[0].q; const Q = new THREE.Quaternion(), turnOf = (i) => seg(i - 1).angleTo(seg(i)), rolled = (i) => Q.setFromUnitVectors(dir[(i - 1 + n) % n], dir[i % n]) && R[(i - 1 + n) % n].clone().applyQuaternion(Q).angleTo(R[i % n]);
+  for (let i = i0 + 1; ; i++) { const s = S[((i % n) + n) % n] + Math.floor(i / n) * L; if (s >= b - 1e-3) break; if (s <= a + 1e-3) continue; const ang = seg(i - 1).angleTo(seg(i)); acc += ang; const next = seg(i).angleTo(seg(i + 1)); twist += rolled(i);
+    if (acc + next > turn || twist > 0.07 || (ang > 0.01 && next < ang * 0.2 && turnOf(i - 1) > ang * 0.4) || (next > 0.03 && ang < next * 0.2 && turnOf(i + 2) > next * 0.4 && s - last > 0.1) || Math.abs(w.air(P[i % n]) - sunk) > 0.1 || ang > 0.3 || s - last > far || (next > 0.3 && s - last > 0.4)) { put(P[i % n], seg(i - 1), seg(i), R[i % n]); out[out.length - 1].s = s; acc = twist = 0; last = s; sunk = out[out.length - 1].q; } }
   const k = (((w.find(w.closed ? w.wrap(b - 1e-3) : b - 1e-3)) % n) + n) % n; put(w.loop ? P[0] : w.at(b), dir[k], endDirB || dir[k], R[k + 1]); out[out.length - 1].s = b; return out;
 }
 // sweep: profile = closed outline [[x, y], ...] (x across, y up, anticlockwise seen looking back along the route), flat faces with crisp edges.
@@ -88,10 +99,37 @@ export function sweep(w, profile, { x = 0, turn = 0.09, far = 8, tone = null, ca
 // of the start deck and of places where the route passes itself. k: arrows shrink a little on a very short stretch.
 export function rhythm(w, { pitch = 6, end = 0.56, arrow = 0.96 } = {}) {
   const arrows = [], clamps = [], free = (s, r) => { const p = w.at(s); for (let i = 0; i <= w.n; i += 2) { const d = Math.abs(w.S[i] - s), g = w.closed ? Math.min(d, w.L - d) : d; if (g > r * 2.4 && w.P[i].distanceToSquared(p) < r * r) return false; } return true; };
-  const deck = (s, r) => { if (!w.closed) return true; const q = w.wrap(s); return Math.min(q, w.L - q) > 0.56 + r; };
-  for (const [a, b] of w.runs) { const s0 = a + end + (w.loop ? 0.1 : 0), l = b - end - (w.loop ? 0.1 : 0) - s0; if (l < 0.55) continue; const n = Math.max(1, Math.round(l / pitch)), g = l / n;
+  const deck = (s, r) => { const q = w.wrap(s), d = w.closed ? Math.min(q, w.L - q) : q; return d > 2 ? w.at(q).distanceTo(w.P[0]) > 1.5 : !w.closed || d > 0.56 + r; }; // clear of the start, also where the route comes past it again
+  for (const [a, b] of w.runs) { if (byStraights(w, a, b, { pitch, end, deck, free, arrows, clamps })) continue; const s0 = a + end + (w.loop ? 0.1 : 0), l = b - end - (w.loop ? 0.1 : 0) - s0; if (l < 0.55) continue; const n = Math.max(1, Math.round(l / pitch)), g = l / n;
     for (let i = 0; i < n; i++) { const c = s0 + (i + 0.5) * g, k = Math.min(1, l / arrow); if (deck(c, 0.46) && free(c, 0.75)) arrows.push({ s: w.wrap(c), k }); if (g > 3.6) for (const e of [-1, 1]) if (deck(c + e * g / 4, 0.22) && free(c + e * g / 4, 0.62)) clamps.push(w.wrap(c + e * g / 4)); } }
   return { arrows, clamps };
+}
+// A stretch with real straights and bends in it: plates lie flat, so arrows go in the middle of the straights and only a long bend gets its own.
+function byStraights(w, a, b, { pitch, end, deck, free, arrows, clamps }) {
+  const step = 0.1, N = Math.floor((b - a) / step), bend = (s) => (!w.closed && (s < 0.5 || s > w.L - 0.5) ? 0 : w.frame(s - 0.25, 0.25).F.angleTo(w.frame(s + 0.25, 0.25).F)), parts = [];
+  for (let i = 0; i <= N; i++) { const s = a + i * step, st = bend(s) < 0.03, q = parts[parts.length - 1]; if (q && q.st === st) q.b = s; else parts.push({ st, a: q ? q.b : s, b: s }); }
+  if (parts.length < 2 || !parts.some((q) => q.st && q.b - q.a > 1.6) || !parts.some((q) => !q.st)) return false;
+  const put = []; for (const q of parts) { const from = Math.max(q.a, a + end, w.closed && a < 1 ? 0.75 : 0), to = Math.min(q.b, b - end, w.closed && b > w.L - 0.01 && a < 1 ? w.L - 0.75 : 1e9), l = to - from; if (l < (q.st ? 1 : pitch)) continue; const n = Math.max(1, Math.round(l / pitch)); for (let i = 0; i < n; i++) { const c = from + (i + 0.5) * l / n; if (deck(c, 0.46) && free(c, 0.75)) put.push({ c, w: q.st ? l : 0 }); } }
+  for (let i = 0; i + 1 < put.length;) if (put[i + 1].c - put[i].c < 3.6) put.splice(put[i].w < put[i + 1].w ? i : i + 1, 1); else i++;
+  if (w.loop && put.length > 2 && put[0].c + w.L - put[put.length - 1].c < 3.6) put.pop();
+  for (const q of put) arrows.push({ s: w.wrap(q.c), k: 1 });
+  const E = w.loop && put.length ? [...put.map((q) => q.c), put[0].c + w.L] : [a, ...put.map((q) => q.c), b]; // clamps at the quarters between two arrows, halfway to a joint
+  for (let i = 0; i + 1 < E.length; i++) { const g = E[i + 1] - E[i], joint = !w.loop && (!i || i + 2 === E.length); if (g < (joint ? 2 : 3)) continue; for (const f of joint && g < 6 ? [0.5] : g > 9 ? [0.2, 0.5, 0.8] : [0.25, 0.75]) { let s = E[i] + g * f; const r = w.closed ? Math.round(s / w.L) * w.L : 1e9, d = s - r; if (Math.abs(d) < 0.85) s = r + (d < 0 ? -0.95 : 0.95); if (deck(s, 0.22) && free(s, 0.62)) clamps.push(w.wrap(s)); } }
+  return true;
+}
+// Places where the route meets itself, as distances: both passes of every crossing.
+export function crossings(w) {
+  const cell = 0.25, grid = new Map(), key = (x, y, z) => x + ',' + y + ',' + z, c = (v) => Math.round(v / cell), hit = [], out = []; w.P.forEach((p, i) => { if (i === w.n && w.closed) return; const k = key(c(p.x), c(p.y), c(p.z)); (grid.get(k) || grid.set(k, []).get(k)).push(i); });
+  for (let i = 0; i < w.n; i++) { const p = w.P[i]; let best = 0.12; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const j of grid.get(key(c(p.x) + x, c(p.y) + y, c(p.z) + z)) || []) { const d = Math.abs(w.S[i] - w.S[j]); if ((w.closed ? Math.min(d, w.L - d) : d) > 1.5) best = Math.min(best, p.distanceTo(w.P[j])); } if (best < 0.12) hit.push([w.S[i], best]); }
+  for (const h of hit) { const q = out[out.length - 1]; if (q && h[0] - q.to < 0.4) { q.to = h[0]; if (h[1] < q.d) { q.d = h[1]; q.s = h[0]; } } else out.push({ s: h[0], d: h[1], to: h[0] }); } return out.map((q) => q.s);
+}
+// Beads: one exactly on every corner, leg, crossing and open end, the rest spaced evenly between those. Arrows take slots at least one space from all of them.
+export function beads(w, fixed, { space = 1, every = 5, deck = 0.79 } = {}) {
+  const K = [0, ...fixed, w.L].filter((s) => s >= 0 && s <= w.L).sort((a, b) => a - b).filter((s, i, a) => !i || s - a[i - 1] > 0.45), dots = [], arrows = [], p0 = w.at(0), seen = [], add = (s, must) => { const p = w.at(s); if (w.closed && s > w.L - 1e-3) return; if (p.distanceTo(p0) < (must ? 0.6 : deck) || seen.some((q) => q.distanceTo(p) < 0.44)) return; seen.push(p); dots.push(s); };
+  if (K[K.length - 1] < w.L) K[K.length - 1] = w.L; for (const s of K) add(s, true); let last = -9;
+  for (let i = 0; i + 1 < K.length; i++) { const a = K[i], l = K[i + 1] - a, n = Math.max(1, Math.round(l / space)), m = n < 3 ? (n === 2 ? 1 : 0) : Math.max(1, Math.round(n / every)), at = new Set(); for (let j = 0; j < m; j++) { const q = clamp(Math.floor((j + 0.5) * n / m), 1, n - 1), s = a + q * l / n; if (s - last < 2.6 || w.at(s).distanceTo(p0) < 1.6) continue; at.add(q); last = s; }
+    for (let q = 1; q < n; q++) { const s = a + q * l / n; if (at.has(q)) arrows.push(s); else add(s); } }
+  return { dots, arrows };
 }
 // A plate or bar with flat faces and crisp chamfers. outline [[x, y], ...] anticlockwise; from z0 to z1; c0, c1 the chamfer at either end.
 export function prism(outline, z0, z1, c0 = 0, c1 = c0) {

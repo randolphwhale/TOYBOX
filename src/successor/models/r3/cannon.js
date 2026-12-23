@@ -13,18 +13,20 @@ const pitchOf = (o = {}) => clamp(o.pitch ?? 45, 5, 85) * DEG;
 // Regions: x, y, w, h in pixels from the top left. Strips run once round a turned part, u = 0.5 being the side that faces the sky.
 const S = 512, REG = { barrel: [0, 0, 512, 176], goldB: [0, 180, 512, 52], goldR: [0, 236, 512, 40], steel: [0, 280, 512, 60], bore: [0, 344, 512, 20], cheek: [4, 368, 140, 140], edge: [150, 368, 20, 140], disc: [176, 368, 100, 100], flat: [284, 372, 60, 60], well: [352, 372, 150, 40], strap: [352, 420, 150, 40], plain: [284, 440, 60, 60] };
 const dk = (c, l, s = 0.02) => { const h = { h: 0, s: 0, l: 0 }; new THREE.Color(c).getHSL(h, THREE.SRGBColorSpace); const warm = h.h < 0.2 || h.h > 0.9; return new THREE.Color().setHSL((h.h + (warm ? -0.24 : 0.12) * l + 1) % 1, clamp(h.s + s), clamp(h.l - l), THREE.SRGBColorSpace).getHex(); }; // darker, leaning to red (warm) or violet (cool)
+const warm = (c) => { const h = new THREE.Color(c).getHSL({}, THREE.SRGBColorSpace).h; return h < 0.2 || h > 0.9; };
 const lt = (c, l) => tint(c, l, 0.02, 0);
 function grad(g, x0, y0, x1, y1, stops) { const q = g.createLinearGradient(x0, y0, x1, y1); for (const [t, c, a] of stops) q.addColorStop(t, css(c, a ?? 1)); return q; }
 function sheet(L) {
   const key = 'cannon3:' + Object.values(L).map((c) => new THREE.Color(c).getHexString()).join();
   const paintAll = (g, own) => { // own = true paints the picture of the self light instead: warm wherever the plain sky light would turn gold and cream grey
     const box = (r, f, pad = 2) => { g.fillStyle = f; g.fillRect(r[0] - pad, r[1] - pad, r[2] + pad * 2, r[3] + pad * 2); };
-    // barrel: bottom of the strip = breech, top = neck. A painted sky side, a deep underside, and seven cream lozenges round the neck.
-    { const [x, y, w, h] = REG.barrel, c = L.body; box(REG.barrel, grad(g, x, 0, x + w, 0, [[0, dk(c, 0.055)], [0.16, dk(c, 0.02)], [0.32, lt(c, 0.03)], [0.41, lt(c, 0.12)], [0.5, lt(c, 0.13)], [0.6, lt(c, 0.06)], [0.74, lt(c, 0.02)], [0.88, dk(c, 0.02)], [1, dk(c, 0.055)]]));
-      g.fillStyle = grad(g, 0, y, 0, y + h, [[0, dk(c, 0.2), 0.5], [0.05, dk(c, 0.2), 0], [0.6, dk(c, 0.2), 0], [1, dk(c, 0.2), 0.45]]); g.fillRect(x, y, w, h);
-      if (own) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, S, y + h + 2); }
-      // harlequin band: big plain lozenges, so that they still read when the neck is seen from above; peach on the underside, never grey
-      const n = 7, p = w / n, mid = y + 41, H = 25, W = p / 2 - 13; for (let i = 0; i < n; i++) { const X0 = x + (i + 0.5) * p, k = Math.abs((i + 0.5) / n - 0.5) * 2, loz = (o, f) => { g.fillStyle = f; g.beginPath(); for (const [X, Y] of [[0, -H], [W, 0], [0, H], [-W, 0]]) g.lineTo(X0 + X, mid + Y + o); g.fill(); }; loz(3, css(dk(c, 0.2), 0.5)); loz(0, css(own ? 0xffdca4 : new THREE.Color(0xfff6dc).lerp(new THREE.Color(0xf8d3a0), k * k * 0.6))); } }
+    // barrel: bottom of the strip = breech, top = neck. Plain enamel, no marks: one broad sheen along the sky side with a firm edge, a weaker one
+    // on the belly (that side faces the camera when the cannon aims high), and a deeper, cooler blue where the barrel meets each gold band.
+    { const [x, y, w, h] = REG.barrel, c = L.body, deep = dk(c, 0.2, 0.04), sheen = (a) => { const s = warm(c) ? tint(c, 0.12, 0.12, 0.006) : tint(c, 0.17, 0.12, -0.012); g.fillStyle = grad(g, x, 0, x + w, 0, [[0, s, 0.1 * a], [0.07, s, 0], [0.34, s, 0], [0.41, s, 0.3 * a], [0.435, s, 0.9 * a], [0.5, s, a], [0.555, s, 0.75 * a], [0.575, s, 0.25 * a], [0.66, s, 0], [0.85, s, 0], [0.9, s, 0.42 * a], [0.95, s, 0.42 * a], [1, s, 0.1 * a]]); g.fillRect(x - 2, y - 2, w + 4, h + 4); };
+      box(REG.barrel, grad(g, x, 0, x + w, 0, [[0, dk(c, 0.05)], [0.14, dk(c, 0.085)], [0.22, dk(c, 0.05)], [0.3, lt(c, 0.03)], [0.38, lt(c, 0.05)], [0.62, lt(c, 0.05)], [0.7, lt(c, 0.03)], [0.78, dk(c, 0.05)], [0.86, dk(c, 0.085)], [1, dk(c, 0.05)]]));
+      if (own) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, S, y + h + 2); } sheen(own ? 0.75 : 0.9);
+      // feet, in pixels down the strip: under the muzzle, both sides of the collar, both sides of the sleeve, round the breech button
+      for (const [at, to, a] of [[0, 20, 0.75], [70, 50, 0.7], [79, 94, 0.7], [105, 92, 0.6], [121, 137, 0.6], [176, 150, 0.7]]) { g.fillStyle = grad(g, 0, y + at, 0, y + to, [[0, deep, a], [0.35, deep, a * 0.45], [1, deep, 0]]); g.fillRect(x - 2, y + Math.min(at, to) - (at ? 0 : 2), w + 4, Math.abs(to - at) + (at && at < 176 ? 0 : 2)); } }
     // gold on the barrel: one soft sheen towards the sky, amber underneath
     const T = L.trim, Tl = tint(T, 0.1), edge = tint(T, 0.24), T1 = dk(T, 0.05), T2 = dk(T, 0.09), gold = (r, stops, groove) => { const [x, y, w, h] = r; box(r, grad(g, x, 0, x + w, 0, stops)); g.fillStyle = grad(g, 0, y, 0, y + h, [[0, edge, 0.85], [0.1, edge, 0.3], [0.2, edge, 0], [0.75, dk(L.trim, 0.2), 0], [1, dk(L.trim, 0.2), 0.6]]); g.fillRect(x, y - 2, w, h + 4); if (groove) { const q = 0.81; g.fillStyle = css(dk(T, 0.2), 0.6); g.fillRect(x, y + h * q, w, 2.5); g.fillStyle = css(edge, 0.5); g.fillRect(x, y + h * q + 2.5, w, 2); } };
     gold(REG.goldB, [[0, T2], [0.14, T1], [0.3, T], [0.46, Tl], [0.62, T], [0.86, T1], [1, T2]], true);
@@ -48,13 +50,15 @@ function sheet(L) {
     if (own) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, REG.goldB[1], S, S); const h = { h: 0, s: 0, l: 0 }; new THREE.Color(T).getHSL(h, THREE.SRGBColorSpace); const ember = new THREE.Color().setHSL(h.h < 0.2 ? h.h - 0.022 : h.h, h.s, h.l * 0.92, THREE.SRGBColorSpace); for (const k of ['goldB', 'goldR', 'disc', 'strap']) box(REG[k], css(ember)); box(REG.bore, '#000'); }
   };
   return [picture(key, S, S, (g) => paintAll(g, false)), picture(key + ':own', S, S, (g) => paintAll(g, true)), picture('cannon3:shine', 64, 64, (g) => { // how much each region mirrors the sky: gold and steel a lot, enamel a little, the bore not at all
-    g.fillStyle = '#484848'; g.fillRect(0, 0, 64, 64); const f = (k, v) => { const r = REG[k].map((q) => q / 8); g.fillStyle = v; g.fillRect(r[0] - 0.25, r[1] - 0.25, r[2] + 0.5, r[3] + 0.5); };
+    g.fillStyle = '#484848'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#707070'; g.fillRect(0, 0, 64, 22.2); const f = (k, v) => { const r = REG[k].map((q) => q / 8); g.fillStyle = v; g.fillRect(r[0] - 0.25, r[1] - 0.25, r[2] + 0.5, r[3] + 0.5); };
     for (const k of ['goldB', 'goldR', 'disc', 'strap', 'flat']) f(k, '#ffffff'); f('steel', '#909090'); f('bore', '#000000'); f('well', '#101010'); f('plain', '#606060'); })];
 }
 const PM = new Map();
 function paintMat(L) { // one material for every painted part, so each moving node is a single draw call
   const [tex, own, spec] = sheet(L), k = tex ? tex.uuid : ''; if (PM.has(k)) return PM.get(k);
-  const m = M(0xffffff, { kind: 'gloss', tex, reflect: 0.42, glow: 0.45, rim: 0.16 }); m.combine = THREE.MultiplyOperation; m.specular.set(0x5a5a5a); m.specularMap = spec; m.emissiveMap = own; PM.set(k, m); return m; // this material is ours alone: no other piece uses the sheet
+  const m = M(0xffffff, { kind: 'gloss', tex, reflect: 0.42, glow: 0.45, rim: 0.16 }); m.combine = THREE.MultiplyOperation; m.specular.set(0x5a5a5a); m.specularMap = spec; m.emissiveMap = own;
+  m.polygonOffset = true; m.polygonOffsetFactor = 1; // pushes edge-on faces back: without it slivers of the hidden neck show through the muzzle face as dark dots
+  PM.set(k, m); return m; // this material is ours alone: no other piece uses the sheet
 }
 const uvIn = (R, u, v) => [(R[0] + clamp(u) * R[2]) / S, 1 - (R[1] + (1 - clamp(v)) * R[3]) / S];
 
@@ -167,6 +171,6 @@ export default {
       { type: 'sphere', size: [0.68], pos: at(-0.34), note: 'breech' }, { type: 'cylinder', size: [0.72, 1.6], pos: at(-0.3), rot, note: 'barrel, follows the aim' }, { type: 'cylinder', size: [0.86, 0.45], pos: at(1.33), rot, note: 'muzzle, follows the aim' }];
   },
   palette: [{ key: 'body', label: 'Barrel', design: '#2f7de8', shades: [] }, { key: 'carriage', label: 'Cheeks', design: '#e8322f', shades: [] }, { key: 'trim', label: 'Bands', design: '#ffc02e', shades: [] }, { key: 'foot', label: 'Foot', design: '#56617c', shades: [] }],
-  paletteKeeps: ['#fff6dc', '#f8d3a0', '#35233f'],
+  paletteKeeps: ['#35233f'],
   notes: 'A festival cannon. The fat blue barrel slides in a gold sleeve, the sleeve tips on a steel axle held in two red cheeks, and the cheeks stand on a gold ring that turns on a plated steel foot. Everything from Build 42 is back: the blue barrel with its gold bands and muzzle ring, domed breech, red cheeks with gold bolts, dark open mouth, and four lamps that run round faster and faster while it charges. It looks about, draws itself in and trembles, jumps forward with the bang, slams back into the sleeve and rocks to rest.',
 };

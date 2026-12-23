@@ -10,14 +10,17 @@ const sheet = () => paint('elev-sheet', 256, 256, 1, (g, w, h) => {
   for (let i = -2; i < 4; i++) { const x = i * 128; g.fillStyle = INK; g.beginPath(); g.moveTo(x, h); g.lineTo(x + 64, h); g.lineTo(x + 192, h / 2); g.lineTo(x + 128, h / 2); g.fill(); }
   g.restore();
 });
-export const enamel = () => M(0xffffff, { kind: 'gloss', tex: sheet(), reflect: 0.05 });
+// Faces seen almost edge-on (case, guides, ribs under the deck) have so steep a depth that single antialiased pixels of them came through the
+// deck as dark specks. A slope-scaled depth offset pushes just such faces back. Every solid material here has it, so they keep their order.
+export const PUSH = -1;
+export const enamel = () => M(0xffffff, { kind: 'gloss', tex: sheet(), reflect: 0.05, offset: PUSH });
 // Tread plate: raised lozenges, alternately left and right, three to a metre each way. Light upper left, shadow lower right.
 const tread = () => paint('elev-tread', 256, 256, 4 / 3, (g, w, h) => {
   g.fillStyle = '#d3d8e4'; g.fillRect(0, 0, w, h);
   const loz = (x, y, a, c, o, l = 25, b = 9) => { g.save(); g.translate(x + o, y + o); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(-l * 0.3, -b, 0, -b); g.quadraticCurveTo(l * 0.3, -b, l, 0); g.quadraticCurveTo(l * 0.3, b, 0, b); g.quadraticCurveTo(-l * 0.3, b, -l, 0); g.fill(); g.restore(); };
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = 32 + i * 64, y = 32 + j * 64, a = (i + j) % 2 ? Math.PI / 4 : -Math.PI / 4; loz(x, y, a, '#8f98ba', 3.5); loz(x, y, a, '#ffffff', -0.5); loz(x, y, a, '#edf0f7', 1, 21, 6); }
 });
-export const plate = () => M(STEEL, { kind: 'metal', tex: tread(), reflect: 0.42 });
+export const plate = () => M(STEEL, { kind: 'metal', tex: tread(), reflect: 0.42, offset: PUSH });
 // Colour a geometry by hand: fn(x, y, z, nx, ny, nz) -> hex or THREE.Color. Lets a shadow turn orange or violet, not only darker.
 const K = new THREE.Color();
 export function dye(g0, fn, gain = 1.12) { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { K.set(fn(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i))); a.set([K.r * gain, K.g * gain, K.b * gain], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
@@ -48,3 +51,9 @@ export function capsule(profile, ex = 0, ez = 0, seg = 28) {
 }
 // Lift-indicator triangle: half width b, height h, standing on y = base, pulled in by t on all three sides.
 export function tri(b, h, base, t = 0) { const L = Math.hypot(b, h), r = b * h / (b + L), k = (r - t) / r, c = base + r; return [[-b * k, c - r * k], [b * k, c - r * k], [0, c + (h - r) * k]]; }
+// Leave out the triangles nobody can see: drop(centre, normal) -> true. Keeps the smoothed normals of the rest.
+export function strip(g0, drop) {
+  const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, keep = [], [a, b, c, n] = Array.from({ length: 4 }, () => new THREE.Vector3());
+  for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); n.copy(b).sub(a).cross(c.clone().sub(a)).normalize(); if (!drop(a.add(b).add(c).divideScalar(3), n)) keep.push(i, i + 1, i + 2); }
+  const o = new THREE.BufferGeometry(); for (const [k, q] of Object.entries(g.attributes)) { const v = new Float32Array(keep.length * q.itemSize); keep.forEach((i, j) => { for (let e = 0; e < q.itemSize; e++) v[j * q.itemSize + e] = q.array[i * q.itemSize + e]; }); o.setAttribute(k, new THREE.BufferAttribute(v, q.itemSize)); } return o;
+}
