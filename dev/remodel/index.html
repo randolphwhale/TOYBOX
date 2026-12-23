@@ -72,7 +72,7 @@ import { stats } from './models/kit.js';
 const $ = (q) => document.querySelector(q), el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
 const SECTIONS = ['creatures', 'items', 'world']; // each remodelling thread owns one file: sections/<name>.json
 const st = { id: null, compare: 'both', pip: false, box: false, px: false, spin: !matchMedia('(prefers-reduced-motion: reduce)').matches, anim: null, view: 0, variant: 0, size: 'm', az: 0.6, el: 0.2, zoom: 1, t: 0 };
-let order = [], rounds = {}, reviews = {}, db = null, S, cur = null, seq = 0; const mods = {}, olds = {}, dirs = {}; // a section may keep its modules in models/<dir>/
+let order = [], rounds = {}, reviews = {}, db = null, S, cur = null, seq = 0; const mods = {}, olds = {}, dirs = {}, legacy = {}; // a section may keep its modules in models/<dir>/
 const slug = (id) => id.replace(/_/g, '-'), store = (k, v) => { try { if (v === undefined) return localStorage.getItem('remodel:' + k) || ''; v ? localStorage.setItem('remodel:' + k, v) : localStorage.removeItem('remodel:' + k); } catch (e) { /* private window */ } return ''; };
 const getJSON = async (u) => { try { const r = await fetch(u); return r.ok ? await r.json() : null; } catch (e) { return null; } };
 const packs = {}, packed = {}, getOld = async (n) => { const f = packs[n]; return f ? (await (packed[f] ||= getJSON(`./old/${f}.json`)))?.[n] : getJSON(`./old/${n}.json`); }; // old models: one file each, or several to a pack (dev/remodel/pack.mjs)
@@ -80,10 +80,10 @@ const packs = {}, packed = {}, getOld = async (n) => { const f = packs[n]; retur
 // ---------- shelf
 const cards = {};
 function badge(id) { const c = cards[id]; if (!c) return; c.querySelector('i')?.remove(); const r = reviews[id]; if (!r?.status) return; const newer = (rounds[id] || 1) > (r.round || 1); if (r.status === 'approved' && !newer) c.append(el('i', { textContent: 'Approved' })); else if (newer) c.append(el('i', { className: 'up', textContent: 'Updated' })); else c.append(el('i', { className: 'ch', textContent: 'Changes' })); }
-function tally() { const ok = order.filter((id) => reviews[id]?.status === 'approved' && (rounds[id] || 1) <= (reviews[id].round || 1)).length; $('#tally').textContent = `${ok} of ${order.length} approved`; }
+function tally() { const ours = order.filter((id) => !legacy[id]), ok = ours.filter((id) => reviews[id]?.status === 'approved' && (rounds[id] || 1) <= (reviews[id].round || 1)).length; $('#tally').textContent = `${ok} of ${ours.length} approved`; }
 function shelf(list) {
   for (const s of list) { const box = el('section', {}, el('h2', { textContent: s.title })); Object.assign(rounds, s.rounds || {}); Object.assign(packs, s.packs || {}); const dir = s.dir || 'pieces';
-    for (const b of s.batches || []) { const g = el('div', { className: 'grid' }); for (const p of b.pieces) { const id = typeof p === 'string' ? p : p.id, label = s.labels?.[id] || p.label || id; order.push(id); dirs[id] = dir; const c = el('button', { type: 'button', className: 'card', onclick: () => open(id) }, el('img', { src: s.pics?.[id] || `./thumbs/${id}.jpg`, alt: '', loading: 'lazy', onerror() { this.remove(); } }), el('span', { textContent: label })); cards[id] = c; g.append(c); } box.append(el('h3', { textContent: b.label }), g); } $('#shelf').append(box); }
+    for (const b of s.batches || []) { const g = el('div', { className: 'grid' }); for (const p of b.pieces) { const id = typeof p === 'string' ? p : p.id, label = s.labels?.[id] || p.label || id; order.push(id); dirs[id] = dir; if (p.legacy) legacy[id] = label; const c = el('button', { type: 'button', className: 'card', onclick: () => open(id) }, el('img', { src: s.pics?.[id] || `./thumbs/${id}.jpg`, alt: '', loading: 'lazy', onerror() { this.remove(); } }), el('span', { textContent: label })); cards[id] = c; g.append(c); } box.append(el('h3', { textContent: b.label }), g); } $('#shelf').append(box); }
 }
 // ---------- one piece
 const chips = (title, items, on, pick) => { const s = el('div', { className: 'set', role: 'group', ariaLabel: title }); items.forEach(([v, n]) => s.append(el('button', { type: 'button', textContent: n, ariaPressed: String(on(v)), onclick: () => { pick(v); controls(); } }))); return el('div', { className: 'row' }, el('b', { textContent: title }), s); };
@@ -95,7 +95,7 @@ function controls() {
   if (m.sizes) out.push(chips('Size', ['s', 'm', 'l', 'xl'].filter((k) => k === 'm' || m.sizes[k]).map((k) => [k, { s: 'S', m: 'Normal', l: 'L', xl: 'XL' }[k]]), (v) => v === st.size, (v) => { st.size = v; rebuild(); }));
   if (A.length > 1) out.push(chips('Movement', A.map((a) => [a, nice(a)]), (a) => a === st.anim, (a) => { st.anim = a; st.t = 0; }));
   const T = { spin: 'Turntable', pip: 'Pip for scale', box: 'Hitbox', px: 'Handheld pixels' };
-  out.push(chips('Show', [['both', 'Before and after'], ['new', 'After only']], (v) => v === st.compare, (v) => { st.compare = v; }));
+  if (!m.legacy) out.push(chips('Show', [['both', 'Before and after'], ['new', 'After only']], (v) => v === st.compare, (v) => { st.compare = v; }));
   const tg = el('div', { className: 'set', role: 'group', ariaLabel: 'Extras' }); for (const k in T) tg.append(el('button', { type: 'button', textContent: T[k], ariaPressed: String(st[k]), onclick: () => { st[k] = !st[k]; if (k === 'pip' || k === 'box') frameUp(); controls(); } })); out.push(el('div', { className: 'row' }, tg));
   const note = m.sizes?.[st.size]?.note; if (note || (m.sizes && st.size !== 'm')) out.push(el('p', { id: 'hint', textContent: `${m.sizes[st.size].label || ''}${note ? ': ' + note : ''}` }));
   if (st.box) out.push(el('p', { id: 'hint', textContent: 'Green is solid, pink is solid and bouncy, blue only detects Pip.' }));
@@ -103,11 +103,11 @@ function controls() {
 }
 function facts() {
   const m = mods[st.id], d = [], put = (a, b) => b && d.push(el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))); const hb = cur?.show.hitbox || [];
-  put('When Pip lands on it', m.bounce); put('Hitbox', [...new Set(hb.map((h) => h.note).filter(Boolean))].join('. ')); if (cur) { const q = stats(cur.show.group); put('Model', `${q.tris.toLocaleString('en-GB')} triangles${cur.old && cur.oldTris ? `, was ${cur.oldTris.toLocaleString('en-GB')}` : ''}`); } $('#facts').replaceChildren(...d);
+  put('When Pip lands on it', m.bounce); put('Hitbox', [...new Set(hb.map((h) => h.note).filter(Boolean))].join('. ')); if (cur) { const q = stats(cur.show.group); put('Model', `${(m.legacy ? cur.oldTris || 0 : q.tris).toLocaleString('en-GB')} triangles${cur.old && cur.oldTris ? `, was ${cur.oldTris.toLocaleString('en-GB')}` : ''}`); } $('#facts').replaceChildren(...d);
 }
 function rebuild() {
   const m = mods[st.id], V = m.views?.[st.view] || {}; const show = makeShow(m, st); cur = { show, m, V, old: null, ground: V.ground || m.ground || 'grass' }; if (!show.anims.includes(st.anim)) st.anim = show.anims[0] || null; st.t = 0;
-  const name = m.variants?.[st.variant]?.old || V.old || m.old || m.id, me = cur; const use = (o) => { if (!o || me !== cur) return; me.old = loadOld(o); me.oldTris = o.tris || 0; frameUp(); facts(); }; if (V.old !== false && m.old !== false) { if (olds[name]) use(olds[name]); else getOld(name).then((o) => { olds[name] = o; use(o); }); }
+  const name = m.variants?.[st.variant]?.old || V.old || m.old || m.id, me = cur; const use = (o) => { if (!o || me !== cur) return; me.old = loadOld(o); me.oldTris = o.tris || 0; if (m.legacy) { me.show.root.clear(); me.show.root.add(me.old); me.old = null; } frameUp(); facts(); }; if (V.old !== false && m.old !== false) { if (olds[name]) use(olds[name]); else getOld(name).then((o) => { olds[name] = o; use(o); }); }
   frameUp(); controls(); facts();
 }
 function frameUp() {
@@ -117,7 +117,7 @@ function frameUp() {
 }
 async function open(id, push = true) {
   const n = ++seq; if (!order.includes(id)) id = order[0]; if (!id) return; for (const k in cards) cards[k].setAttribute('aria-current', String(k === id)); cards[id].scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (push && innerWidth <= 700) $('#stage').scrollIntoView({ block: 'start' }); if (push) try { history.replaceState(null, '', '#' + slug(id)); } catch (e) { /* embedded */ }
-  try { mods[id] ??= (await import(`./models/${dirs[id]}/${id}.js`)).default; } catch (e) { if (n === seq) { $('#name').textContent = id; $('#blurb').textContent = 'This model did not load: ' + e.message; } return; } if (n !== seq) return; const m = mods[id];
+  try { mods[id] ??= legacy[id] ? { id, label: legacy[id], legacy: true, blurb: 'An old model from Build 42, shown here only to look at. Leave a note if you want it kept or changed.', build: () => new THREE.Group() } : (await import(`./models/${dirs[id]}/${id}.js`)).default; } catch (e) { if (n === seq) { $('#name').textContent = id; $('#blurb').textContent = 'This model did not load: ' + e.message; } return; } if (n !== seq) return; const m = mods[id];
   Object.assign(st, { id, view: 0, variant: 0, size: 'm', anim: null, zoom: 1, az: 0.6, el: 0.2 }); $('#name').textContent = m.label; $('#blurb').textContent = m.blurb || ''; $('#note').value = store('draft:' + id) || (reviews[id]?.note ?? ''); said(); try { rebuild(); $('#wait').hidden = true; $('#wait').style.display = 'none'; } catch (e) { $('#blurb').textContent = 'This model could not be built: ' + e.message; console.error(e); } if (innerWidth > 700) $('#side').scrollTop = 0;
 }
 // ---------- reviews

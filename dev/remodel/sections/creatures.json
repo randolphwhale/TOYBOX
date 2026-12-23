@@ -10,6 +10,81 @@
    ]
   },
   {
+   "label": "Legacy karts (to look at)",
+   "pieces": [
+    {
+     "id": "legacy_kart_pacer",
+     "label": "Sprocket",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_bully",
+     "label": "Brick",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_drifter",
+     "label": "Tub",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_sniper",
+     "label": "Needle",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_hoarder",
+     "label": "Soapbox",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_rabbit",
+     "label": "Pipsqueak",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_closer",
+     "label": "Roller",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_shortcut",
+     "label": "Buggy",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_clown",
+     "label": "Trolley",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_leech",
+     "label": "Dart",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_showboat",
+     "label": "Cycle",
+     "legacy": true
+    },
+    {
+     "id": "legacy_kart_blocker",
+     "label": "Coach",
+     "legacy": true
+    },
+    {
+     "id": "legacy_go_kart",
+     "label": "Go-Kart",
+     "legacy": true
+    },
+    {
+     "id": "legacy_race_kart_2",
+     "label": "Race Kart 2",
+     "legacy": true
+    }
+   ]
+  },
+  {
    "label": "Enemies (first round)",
    "pieces": [
     "enemy_charger",
@@ -80,8 +155,8 @@
   "pet_deckcrab": "Deckcrab"
  },
  "rounds": {
-  "enemy_walker": 2,
-  "npc_meadow_baker": 2,
-  "kart_racer": 2
+  "enemy_walker": 3,
+  "npc_meadow_baker": 3,
+  "kart_racer": 3
  }
 }

@@ -6,7 +6,7 @@ picture) and nothing from the game, so it can be reviewed on the gallery page an
 **Read [DETAIL.md](DETAIL.md) first.** It sets how plain a piece must be, and wins over anything here.
 
 ## The look
-A Nintendo 3DS game made with care: Super Mario 3D Land, Animal Crossing: New Leaf, with some Wind Waker. Take the craft from
+A Nintendo 3DS game made with care: Super Mario 3D Land, Animal Crossing: New Leaf, Super Mario Galaxy and Mario Kart DS, with very little Wind Waker. Take the craft from
 them, never their characters: every design is original to Toybox.
 
 - **Pip and the terrain block are the yardstick.** Big readable shapes, saturated clean colours, soft two-tone light, painted faces.

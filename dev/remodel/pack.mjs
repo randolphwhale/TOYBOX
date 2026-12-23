@@ -8,7 +8,9 @@ const s = JSON.parse(fs.readFileSync(`${HERE}/sections/${name}.json`)), dir = pa
 fs.mkdirSync(OUT, { recursive: true }); for (const f of fs.readdirSync(OUT)) if (f === name + '.json' || f.startsWith(name + '-old-') || f === name + '.publish.json') fs.unlinkSync(`${OUT}/${f}`);
 const have = new Set(fs.readdirSync(HERE + '/old').map((f) => f.replace(/\.json$/, ''))), others = new Set(fs.readdirSync(HERE + '/sections').filter((f) => f.endsWith('.json') && f !== name + '.json').flatMap((f) => JSON.parse(fs.readFileSync(`${HERE}/sections/${f}`)).batches.flatMap((b) => b.pieces.map((p) => p.id || p)))), files = [], remove = [], olds = [], packs = [];
 s.pics = {}; s.packs = {};
+const legacy = new Set(s.batches.flatMap((b) => b.pieces.filter((p) => p.legacy).map((p) => p.id)));
 for (const id of ids) {
+  if (legacy.has(id)) { olds.push(id); const f = `${HERE}/thumbs/${id}.jpg`; if (fs.existsSync(f)) s.pics[id] = 'data:image/jpeg;base64,' + fs.readFileSync(f, 'base64'); continue; } // an old model on its own
   const mod = `${dir}/${id}.js`, pic = `${HERE}/thumbs/${id}.jpg`; if (!fs.existsSync(mod)) { console.log('no module:', id); continue; }
   files.push({ as: `models/${s.dir || 'pieces'}/${id}.js`, path: mod });
   if (fs.existsSync(pic)) { s.pics[id] = 'data:image/jpeg;base64,' + fs.readFileSync(pic, 'base64'); remove.push(`thumbs/${id}.jpg`); } else console.log('no thumbnail:', id);
