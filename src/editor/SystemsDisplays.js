@@ -91,7 +91,7 @@ export function systemsList(spec) {
       const none = !running;
       const need = running && !spec.wide ? spec.needs?.(id) || '' : '', made = now.show === 'never' && !!need; // made: hidden for good by a level from before the rule
       const shown = { ...SHOW, hide: spec.wide ? 'Hidden where not needed' : need ? 'Hidden (needed here)' : SHOW.hide };
-      opts.push(select('show', 'Display', [...Object.entries(shown).map(([v, l]) => [v, l, v === 'hide' && !!need]), ...(made ? [['never', 'Hidden, as it was made']] : [])], 'stay', none,
+      opts.push(select('show', 'Display', [...Object.entries(shown).map(([v, l]) => [v, l, v === 'hide' && !!need]), ...(made ? [['never', 'Hidden (as made)']] : [])], 'stay', none,
         `Only when it matters: ${s.matters}.`,
         (v) => (v === 'hide' && need ? 'stay' : v === 'never' && !made ? 'hide' : v)));
       const hidden = !need && /^(hide|never)$/.test(now.show || ''), asked = now.show === 'hide' && !!need;
