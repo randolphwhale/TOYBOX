@@ -38,8 +38,18 @@ try {
   assert.equal(await visit(page(A)), './assets-aaa/app.js'); ok('a saved page of the build before still runs, whole');
   assert.equal(await visit(oldPage), './assets-bbb/app.js'); ok('a saved page from before 2026-12-23 moves on to the new build');
   assert.equal(await visit(page(A).replaceAll('assets-aaa', 'assets-gone')), './assets-bbb/app.js'); ok('so does a saved page whose build is gone');
+  { // a tab left open: its own files still load while its build is on the site; once it is gone he is told, and his level survives the reload
+    root = A; const x = await b.newContext({ viewport: { width: 900, height: 600 } }), pg = await x.newPage(), late = () => pg.evaluate(() => { /* a toy set: nothing fetches it beforehand */ const r = app.editor.registry; return r.ensure(['volt']).catch(() => {}).then(() => r.loadedFranchises().includes('volt') ? 'loaded' : 'gone'); });
+    const open = async () => { await pg.goto(live + '?notitle'); await pg.waitForFunction(() => window.app?.editor, null, { timeout: 60000 }); };
+    await open(); root = B; assert.equal(await late(), 'loaded'); assert.equal(await pg.locator('.tb-stale').count(), 0); ok('a tab left open over an update still loads the rest of its own build');
+    root = A; await open(); root = at('later'); fs.cpSync(B, root, { recursive: true }); fs.rmSync(path.join(root, 'assets-aaa'), { recursive: true });
+    await pg.evaluate(() => app.editor.liveEdit && app.store.getLevel() && app.editor.replaceLevel({ version: 1, name: 'Mine', settings: {}, parts: [{ id: 's', type: 'start', pos: [0, 0, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }] }, 'test'));
+    assert.equal(await late(), 'gone'); await pg.getByText('newer version of Toybox').waitFor({ timeout: 5000 }); await pg.screenshot({ path: path.join(os.tmpdir(), 'toybox-stale.jpg'), type: 'jpeg', quality: 85 });
+    await pg.locator('.tb-stale button', { hasText: 'Reload' }).click(); await pg.waitForFunction(() => window.app?.editor && document.querySelector('script[type=module]').getAttribute('src').includes('bbb'), null, { timeout: 60000 });
+    assert.equal(await pg.evaluate(() => app.store.getLevel().name), 'Mine'); await x.close(); root = B; ok('when its build is gone he is told, and reloading keeps his level');
+  }
   const bad = copy('bad'); fs.appendFileSync(path.join(bad, 'assets/meadow.js'), '\nclass Broken extends 7 {}\n'); await assert.rejects(startCheck(bad, 20000), /7/); ok('a build that cannot start is refused');
   await startCheck(B); ok('a good one passes');
-  console.log(`\n${n} of 9 checks passed`);
+  console.log(`\n${n} of 11 checks passed`);
 } finally { await b.close(); srv.close(); fs.rmSync(T, { recursive: true, force: true }); }
 process.exit(0);

@@ -16,6 +16,7 @@ import { sampleLevel } from './sampleLevel.js';
 import { stampSkybox, wantsSkybox } from './skybox/spec.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { getBindings } from './input/Bindings.js';
+import { ShaderWarmup } from './gfx/shaderWarmup.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
 import { isBuiltin, makeEditCopy } from './games/index.js';
 import { saveGame } from './game/GameProject.js';
@@ -79,10 +80,12 @@ export class App {
     this.container = container; this.uiRoot = uiRoot;
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true }));
     r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.debug.checkShaderErrors = !!navigator.webdriver; // reading each shader's error log stalls the first frames: only automated runs do it
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Pip style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
     this.scene = new THREE.Scene();
+    this.warmup = new ShaderWarmup(r);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
     this.env = createEnvironment(this.scene, r);
     this.particles = new Particles(this.scene);
@@ -113,12 +116,23 @@ export class App {
     // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Pip's cut follows on the next play)
     addEventListener('keydown', (e) => { if (e.code !== 'F7' || e.repeat || this.mode !== 'play' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; e.preventDefault();
       this._lookPref = this._look() === 'console' ? 'handheld' : 'console'; this.resize(); this.world?.ctx?.events?.emit?.('toast', { text: 'Look: ' + LOOKS[this._lookPref].label + ' (F7)' }); });
-    // Tab leaves play (not from under a panel: only the pause menu or nothing may be open). p2_tabpick: a tap is ONE clean switch.
-    // The Editor's own window keydown listener runs after this one on the SAME event and saw a fresh Tab in an active editor: it
-    // started play again at once (tap = silent restart at the start, hold = the repeat came back to the editor). The event is marked
-    // as consumed (Editor.onKey skips it); auto-repeats never switch (the Tab that entered play is still held when play starts).
-    // In a built game (GameRunner) Tab does nothing: players leave a level from the pause menu (no Tab hint / key row is shown there).
-    addEventListener('keydown', (e) => { if (this.mode === 'play' && e.code === 'Tab') { e.preventDefault(); if (e.repeat || e._tbTabUsed) return; if (this.front || this.runner?.menuOpen || this._travelling || (this.runner && !this.runner.disposed)) return; const t = uiTop(); if (t && t.id !== 'pause' && t.id !== 'resume') return; e._tbTabUsed = true; this.leavePlay(); } });
+    // Backspace leaves play (Tab is crouch): only with nothing open but the "click to resume" chip or the win card, because in every panel
+    // Backspace is that panel's own Back. In the editor Backspace deletes the selection, so the press that left play never reaches the
+    // editor: not the event itself (capture phase + stop), nor its auto-repeats while the key is still held.
+    // In a built game (GameRunner) it does nothing: players leave a level from the pause menu (no hint / key row is shown there).
+    let backHeld = false;
+    const typing = (t) => !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+    addEventListener('keydown', (e) => {
+      if (e.code !== 'Backspace') return;
+      if (e.repeat) { if (backHeld) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+      backHeld = false;
+      if (this.mode !== 'play' || typing(e.target) || this.front || this.runner?.menuOpen || this._travelling || (this.runner && !this.runner.disposed)) return;
+      const t = uiTop(); if (t && t.id !== 'resume' && !(t.id === 'hud-card' && this.world?.finished)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); backHeld = true; this.leavePlay();
+    }, true);
+    addEventListener('keyup', (e) => { if (e.code === 'Backspace') backHeld = false; }, true);
+    // Tab is held to crouch: it never moves the page's focus while a level is on screen, whatever has the focus
+    addEventListener('keydown', (e) => { if (this.mode === 'play' && e.code === 'Tab') e.preventDefault(); });
     // F2: Esc, pointer-lock loss and the pointer itself are owned by src/input/uiStack.js (one modal stack for every panel, overlay
     // and screen). Esc closes the top modal; with nothing open it pauses (an unexpected lock loss too). These hooks tell it when.
     configureUi({
@@ -153,7 +167,7 @@ export class App {
       // P3: the editor's DOM (top bar, palette, panels) paints and takes input before the first 3D frame of the level, which
       // compiles every shader program at once (seconds under software GL); the canvas keeps the shell's sky until then: the first
       // frame after the build skips the scene render (the DOM paints) and the scene renders from 60 ms after that frame on
-      if (!this._firstScene) { this._firstScene = true; this._sceneHold = 1; }
+      if (!this._firstScene) { this._firstScene = true; this._sceneHold = 1; if (this.mode === 'edit') this._warm('Drawing the level\u2026'); }
       try { performance.mark('tb:editor-built'); } catch (e) {}
       return this.editor;
     });
@@ -198,15 +212,18 @@ export class App {
     const lines = this.mode === 'play' ? (PIXEL_LINES[this._pixel] || 0) : 0; if (!lines) return 0;
     const hp = this.renderer.domElement.height; return hp > lines ? Math.max(2, Math.round(hp / lines)) : 0;
   }
-  _renderPixel(size) {
-    const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
+  _pixelTarget() {
     if (!this._pxRT) {
       this._pxRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
       this._pxScene = new THREE.Scene(); this._pxCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       this._pxQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this._pxRT.texture, depthTest: false, depthWrite: false }));
       this._pxQuad.frustumCulled = false; this._pxScene.add(this._pxQuad);
     }
-    const rt = this._pxRT; if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
+    return this._pxRT;
+  }
+  _renderPixel(size) {
+    const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
+    const rt = this._pixelTarget(); if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
     // the target may be a few screen pixels bigger than the canvas: crop it on the enlarge so pixels stay square and whole
     const u = cw / (W2 * size), v = ch / (H2 * size), m = this._pxQuad.material.map;
     m.repeat.set(u, v); m.offset.set((1 - u) / 2, (1 - v) / 2);
@@ -256,9 +273,10 @@ export class App {
       this.world.ctx.camera?.snapBehind?.();
     }
     this._afterStart();
+    this._warm('Getting the level ready\u2026');
     if (this.runner && !this.runner.disposed) {
       try { this.runner.attachWorld(this.world); } catch (e) { console.error('[game] attach', e); }
-      // p2_tabpick: hud.attach ran before attachWorld set ctx.gameInfo, so its "Tab: back" hint showed in a built game, where Tab does nothing
+      // p2_tabpick: hud.attach ran before attachWorld set ctx.gameInfo, so its "Backspace: back" hint showed in a built game, where Backspace does nothing
       try { this.hud.tabhint?.classList.add('tb-hidden'); } catch (e) {}
     }
   }
@@ -266,7 +284,7 @@ export class App {
   _afterStart() {
     const ctx = this.world?.ctx; if (!ctx) return;
     if (this.arrival?.carry) { try { PLAY.restoreCarry(ctx, this.arrival.carry); } catch (e) { console.error('[hub carry]', e); } }
-    try { PLAY.hubUI().trip(this.trip ? '\u2190 Tab / pause menu: back to the Attic' : null); } catch (e) {}
+    try { PLAY.hubUI().trip(this.trip ? '\u2190 Backspace / pause menu: back to the Attic' : null); } catch (e) {}
     try { const lab = this.runner && !this.runner.disposed ? ((t) => t[0].toLowerCase() + t.slice(1))(this.runner.exitLabel()) : this.trip ? 'back to the Attic' : this._returnFront ? 'back to the menu' : null; this.hud.setExitLabel?.(lab); } catch (e) {}
     try { orderWorldDepth(this.world); } catch (e) {} // fx_overlap: no-op when the static batcher already ordered this world
     // exact level bounds for shadows / fog / far plane (V2-11): the play root only, never editor helpers
@@ -280,7 +298,7 @@ export class App {
       } catch (e) {}
     }
   }
-  // Leave play from the HUD / pause menu / Tab: back to the Attic when this level was entered from one, else to the editor.
+  // Leave play from the HUD / pause menu / Backspace: back to the Attic when this level was entered from one, else to the editor.
   leavePlay() {
     if (this.mode === 'play' && this.runner && !this.runner.disposed && !this._travelling) { if (this.front || this.runner.menuOpen) return; this.pause.hide(); this.runner.leaveLevel(); return; }
     if (this.mode === 'play' && this.trip && !this._travelling) { this.pause.hide(); this.lock(); this.returnToHub(); return; }
@@ -368,6 +386,7 @@ export class App {
         this.front.r = Math.max(9, Math.min(30, far * 0.55 + 6)); this.front.h = this.front.r * 0.42;
         this.front.t = (world.ctx?.player?.yaw || 0) + Math.PI;
         this.env.setLevelSky(v.level.settings);
+        this._warm();
       } catch (e) { console.error('[game backdrop]', e); f.world = null; }
     };
     if (registry.isReady(v.level)) build(); else registry.ensureFor(v.level).then(build, () => {});
@@ -414,7 +433,7 @@ export class App {
     this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this.particles.clear();
     this.mode = 'edit'; this.resize(); closeAllModals('play'); // nothing from play outlives it (stale panels would block the next world's input)
     try { document.exitPointerLock?.(); } catch (e) {}
-    if (this.editor) this.editor.activate(); else this.loadEditor();
+    if (this.editor) { this.editor.activate(); this._warm(); } else this.loadEditor(); // play patches some materials the editor shares, so they need new shaders
     const capture = this.ghostCapture;
     this.ghostCapture = null;
     if (this.canRecordGhost && capture) capture.save(this.editor);
@@ -456,7 +475,7 @@ export class App {
     const go = () => { if (this._frontBg !== want || !this.frontEnd?.visible || this.runner) return; if (this.mode !== 'front' && !(this.mode === 'play' && this.front)) return; this.showBackdrop(want); };
     if (this.hud) go(); else this.loadPlay().then(go, () => {});
   }
-  frontBackdropLive() { return !!this.front?.world; }
+  frontBackdropLive() { return !!this.front?.world && !this.warmup.busy; }
   // Settings (pause card, front end): open the unified Settings screen over whatever runs; onClose when it closes
   openSettings(o = {}) { return this.loadFront().then((f) => f.openOverlay('settings', o)); }
   settings() { return readSettings(); }
@@ -521,8 +540,25 @@ export class App {
     }, 60)).catch((e) => console.error('[edit copy]', e));
     return true;
   }
+  // Before a new scene is first drawn: let the browser build its shaders in the background (gfx/shaderWarmup.js). Until then the
+  // last picture stays up and the level does not start; `text` shows in the small loading pill.
+  _warm(text) {
+    const done = this.warmup.start();
+    if (text) waitPill(text, done);
+  }
+  _warming() {
+    if (!this.warmup.busy) return false;
+    if (!this.warmup.compiled) {
+      this.env.setRoom(room(this.mode === 'play' ? this.world?.level : this.front?.level || this.store.getLevel()));
+      this._applyLook();
+      const px = this._pixelSize();
+      this.warmup.compile(this.scene, this.camera, px ? this._pixelTarget() : null, this.mode === 'play');
+    }
+    return this.warmup.poll();
+  }
   frame() {
     const dt = Math.min(this.clock.getDelta(), 1 / 20);
+    if (!this._sceneHold && this._warming()) return;
     // W5: the pause menu really pauses (the world used to keep running behind it)
     if (this.mode === 'play' && this.front) this._frontFrame(dt);
     else if (this.mode === 'play' && this.world) { if (!pausesSim() && !this._travelling) { this.world.update(dt); this.ghostCapture?.sample(); this.hud.update(dt); try { this.runner?.tick(dt); } catch (e) {} } }

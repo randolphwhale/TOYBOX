@@ -82,6 +82,15 @@ const host = {
     autoStart: { type: 'bool', label: 'Start automatically', default: false },
     winLevel: { type: 'bool', label: 'Winning the cup wins the level', default: true },
   },
+  palette: [
+    { key: 'tent', label: 'Tent', design: '#ff7ab8', shades: ['#ff4d4d'] },
+    { key: 'counter', label: 'Counter', design: '#4d8dff', shades: ['#9b6bff'] },
+    { key: 'gold', label: 'Gold', design: '#ffd23f', shades: ['#ff9a3c'] },
+    { key: 'green', label: 'Third stripe', design: '#52d06a', shades: [] },
+    { key: 'base', label: 'Base', design: '#f7e9d0', shades: ['#ffffff'] },
+    { key: 'hat', label: 'Hat', design: '#1f2a55', shades: ['#333a4a', '#111122'] },
+  ],
+  paletteKeeps: ['#ffd2a6'], // the host's face
   buildMesh: (part, kit) => hostMesh(kit),
   // base, counter, podium, the four canopy poles and the cone canopy itself (you can land on the tent roof)
   colliders: () => [box(4.4, 0.3, 3.6), box(3.0, 1.22, 0.8, [0, 0.3, 1.1]), box(0.9, 1.9, 0.9, [0, 0.3, 0.1]),

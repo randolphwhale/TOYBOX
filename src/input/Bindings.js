@@ -126,7 +126,7 @@ export const EDITOR_KEYS = [
   ['Editing', 'Nudge / up or down / by 0.1 m', 'Arrow keys / Shift + up, down / Alt + arrows'], ['Editing', 'Save / save selection as stamp', 'Ctrl S / Ctrl Shift S'],
   ['Brushes', 'Finish / undo last point / cancel', 'Enter / Backspace / Esc'], ['Brushes', 'Spacing or radius', '- / ='],
   ['Camera', 'Orbit / pan', 'right-drag / middle-drag, Space + drag, W A S D'], ['Camera', 'Zoom / focus selection', 'wheel / F'],
-  ['Play', 'Play from the start / test from here', 'P / Shift P'], ['Play', 'Back to the editor', 'Tab'], ['Help', 'Cheat sheet', '? / F1'], ['Help', 'Find anything', 'Ctrl K / /'],
+  ['Play', 'Play from the start / test from here', 'P / Shift P'], ['Play', 'Back to the editor', 'Backspace'], ['Help', 'Cheat sheet', '? / F1'], ['Help', 'Find anything', 'Ctrl K / /'],
 ];
 
 const def = (rows) => Object.fromEntries(rows.map(([id, label, desc, group]) => [id, { id, label, desc, group }]));
@@ -142,7 +142,7 @@ const D = (a = null, b = null, bi, m = null) => ({ a, b, bi: bi === undefined ? 
 const DEFAULTS = {
   global: { pause: D('KeyP'), respawn: D('KeyR') },
   foot: {
-    up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), run: D('ShiftLeft'), crouch: D('KeyC'),
+    up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), run: D('ShiftLeft'), crouch: D('Tab'),
     action: D('KeyE', 'Enter', 'KeyO'), spin: D(null, 'Comma', 'KeyU', 'Mouse0'), attack: D(null, 'Slash', 'KeyH', 'Mouse2'), aim: D(null, 'Period', 'Semicolon', 'Mouse1'),
     cast: D('KeyF'), swap: D('KeyQ'), drop: D(), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), // T: M is the IJKL preset's zoom-out
     spell1: D('Digit1'), spell2: D('Digit2'), spell3: D('Digit3'), spell4: D('Digit4'), spell5: D('Digit5'), spell6: D('Digit6'),
@@ -154,20 +154,20 @@ const DEFAULTS = {
   swim: {}, climb: {},
 };
 // codes that always do their thing and cannot be rebound (the browser / shell owns them)
-export const FIXED = { global: { pause: ['Escape'], backToEditor: ['Tab'], ruleLog: ['F9'] } };
+export const FIXED = { global: { pause: ['Escape'], backToEditor: ['Backspace'], ruleLog: ['F9'] } };
 // look actions are also driven by the mouse in KM (not a code): they count as bound for the KM family
 export const MOUSE_LOOK_ACTIONS = ['lookLeft', 'lookRight', 'lookUp', 'lookDown'];
 export const REQUIRED = { up: 1, down: 1, left: 1, right: 1, jump: 1, action: 1, pause: 1 };
 export const DEFAULT_OPTS = { mouseSens: 1, keyLook: 1, invertX: false, invertY: false, aimMode: null, aimAssist: null, runToggle: false, doubleTapRun: true, holdRetry: true, cursorHide: true, menuAccel: true };
 
 // ------------------------------------------------------------------ codes
-const NEVER = /^(Escape|Tab|F\d{1,2}|Control(Left|Right)|Alt(Left|Right)|Meta(Left|Right)|OS(Left|Right)|CapsLock|ContextMenu|NumLock|ScrollLock|Pause|PrintScreen|Fn|FnLock|Power|Sleep|WakeUp|Browser\w+|Audio\w+|Media\w+|Launch\w+|Lang\d|KanaMode|Convert|NonConvert)$/;
-const VALID = /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Enter)|Arrow(Up|Down|Left|Right)|Space|Enter|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Shift(Left|Right)|Slash|Backslash|Period|Comma|Semicolon|Quote|Bracket(Left|Right)|Minus|Equal|Backquote|IntlBackslash|IntlRo|IntlYen|Mouse[0-4]|WheelUp|WheelDown)$/;
+const NEVER = /^(Escape|Backspace|F\d{1,2}|Control(Left|Right)|Alt(Left|Right)|Meta(Left|Right)|OS(Left|Right)|CapsLock|ContextMenu|NumLock|ScrollLock|Pause|PrintScreen|Fn|FnLock|Power|Sleep|WakeUp|Browser\w+|Audio\w+|Media\w+|Launch\w+|Lang\d|KanaMode|Convert|NonConvert)$/;
+const VALID = /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Enter)|Arrow(Up|Down|Left|Right)|Space|Tab|Enter|Delete|Insert|Home|End|PageUp|PageDown|Shift(Left|Right)|Slash|Backslash|Period|Comma|Semicolon|Quote|Bracket(Left|Right)|Minus|Equal|Backquote|IntlBackslash|IntlRo|IntlYen|Mouse[0-4]|WheelUp|WheelDown)$/;
 export const isMouseCode = (c) => /^(Mouse\d|Wheel(Up|Down))$/.test(c || '');
 // why a code cannot be bound ('' = it can)
 export function refusalReason(code) {
   if (!code) return '';
-  if (NEVER.test(code)) return /^(Escape|Tab|F\d)/.test(code) ? 'That key belongs to the browser' : 'Modifier keys are kept free for the browser';
+  if (NEVER.test(code)) return code === 'Backspace' ? 'Backspace goes back to the editor' : /^(Escape|F\d)/.test(code) ? 'That key belongs to the browser' : 'Modifier keys are kept free for the browser';
   if (!VALID.test(code)) return 'That key cannot be used';
   return '';
 }
