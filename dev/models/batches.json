@@ -197,13 +197,17 @@
   "md_hud_timer": 2,
   "md_hud_bar": 2,
   "md_hud_message": 2,
-  "md_hud_icon_row": 2
+  "md_hud_icon_row": 2,
+  "bush": 2,
+  "sneak_bush_hideout": 2
  },
  "batches": [
   {
-   "label": "Tree: which treatment?",
+   "label": "Trees and bushes",
    "pieces": [
-    "tree"
+    "tree",
+    "bush",
+    "sneak_bush_hideout"
    ]
   },
   {
@@ -252,7 +256,6 @@
   {
    "label": "Scenery",
    "pieces": [
-    "bush",
     "rock",
     "fence",
     "lamp_post",
@@ -454,7 +457,6 @@
     "card_table",
     "card_binder",
     "fun_arcade_hop_lane",
-    "sneak_bush_hideout",
     "sneak_alarm_bell",
     "satchel_bench"
    ]

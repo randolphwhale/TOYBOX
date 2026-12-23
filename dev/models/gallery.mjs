@@ -6,7 +6,7 @@ const { chromium } = createRequire('/')('playwright'); const DIR = path.dirname(
 const mk = (d) => fs.mkdirSync(path.join(OUT, d), { recursive: true }); ['models/world', 'models/pieces', 'old', 'thumbs', 'sections', 'gfx'].forEach(mk);
 const cp = (a, b) => fs.copyFileSync(a, path.join(OUT, b)); cp(path.join(GAL, 'dev/remodel/index.html'), 'index.html'); cp(path.join(GAL, 'dev/remodel/stage.js'), 'stage.js');
 for (const f of fs.readdirSync(path.join(GAL, 'src/successor/models'))) if (f.endsWith('.js')) cp(path.join(GAL, 'src/successor/models', f), 'models/' + f);
-cp(path.join(ROOT, 'src/successor/models/worldkit.js'), 'models/worldkit.js'); for (const f of ['terrainBlock.js', 'terrainMaterial.js']) cp(path.join(ROOT, 'src/gfx', f), 'gfx/' + f);
+cp(path.join(ROOT, 'src/successor/models/worldkit.js'), 'models/worldkit.js'); for (const f of fs.readdirSync(path.join(ROOT, 'src/gfx')).filter((f) => f.endsWith('.js'))) cp(path.join(ROOT, 'src/gfx', f), 'gfx/' + f);
 const W = path.join(ROOT, 'src/successor/models/world'), have = new Set(fs.readdirSync(W).filter((f) => f.endsWith('.js') && f !== '_example.js')); for (const f of have) cp(path.join(W, f), 'models/world/' + f);
 const conf = JSON.parse(fs.readFileSync(path.join(DIR, 'batches.json'))), batches = conf.batches.map((b) => ({ label: b.label, pieces: b.pieces.filter((p) => have.has(p + '.js') && conf.rounds[p] === 2) })).filter((b) => b.pieces.length), all = batches.flatMap((b) => b.pieces), ids = only.length ? only : all;
 for (const f of have) if (!f.startsWith('_') && !JSON.stringify(conf.batches).includes(`"${f.slice(0, -3)}"`)) console.log('NOT IN A BATCH:', f);
