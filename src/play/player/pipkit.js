@@ -3,11 +3,12 @@
 // and look layer keeps working. Shapes are lofted from rings; the face is painted on a transparent shell over the head so
 // skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Pip <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
+import { FACES, paintFace } from './pipFace.js';
 import { hairParts } from './pipHair.js';
 import * as THREE from 'three';
 import { Limb } from './piprig.js';
 
-export const PIP_STYLE = { DETAIL: 1 }; // 1 = 3DS cut; 2..3 = smoother cuts of the same design
+export const PIP_STYLE = { DETAIL: 1, FACE: 'today' }; // 1 = 3DS cut; 2..3 = smoother cuts of the same design
 const TAU = Math.PI * 2;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -75,6 +76,7 @@ function headGeo(o) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const lo = Math.max(0, -y);
     x *= 1 - (o.jaw || 0) * lo * lo;
     x += Math.sign(x) * (o.cheek || 0) * Math.exp(-(((y + 0.36) / 0.26) ** 2)) * Math.min(1, Math.abs(x) * 1.6);
+    if (o.chin && z > 0) { const k = z * Math.exp(-((x / 0.42) ** 2) - (((y + 0.78) / 0.28) ** 2)); z += o.chin * 3 * k; y -= o.chin * 1.5 * k; }
     uv.setXY(i, (z < -0.12 ? (x < 0 ? -1.14 : 1.14) : x) / (2 * M) + 0.5, y / (2 * M) + 0.5); // front projection; the back maps off the face
     p.setXYZ(i, x * o.r[0], y * o.r[1], z * o.r[2]);
   }
@@ -84,21 +86,12 @@ function headGeo(o) {
 }
 
 // ---- the original's face, painted (transparent around the features): 0 open, 1 blink, 2 open mouth
-function faceTextures(size = 256) {
+function faceTextures(face, size = 256) {
   if (typeof document === 'undefined') return null;
   const make = (mode) => {
     const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
     g.translate(size / 2, size / 2); g.scale(size / 2.4, -size / 2.4); g.lineCap = g.lineJoin = 'round';
-    const oval = (x, y, rx, ry, fill) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = fill; g.fill(); };
-    for (const s of [-1, 1]) {
-      oval(s * 0.62, -0.27, 0.165, 0.12, 'rgba(255,154,138,0.85)');
-      g.save(); g.translate(s * 0.335, 0.08);
-      if (mode === 1) { g.beginPath(); g.moveTo(-0.15, -0.02); g.quadraticCurveTo(0, -0.14, 0.15, -0.02); g.strokeStyle = '#15152a'; g.lineWidth = 0.055; g.stroke(); }
-      else { oval(0, 0, 0.205, 0.295, '#ffffff'); oval(-s * 0.012, -0.012, 0.13, 0.19, '#15152a'); oval(-s * 0.012 + 0.036, 0.065, 0.05, 0.06, '#ffffff'); }
-      g.restore();
-    }
-    if (mode === 2) { oval(0, -0.54, 0.16, 0.14, '#15152a'); g.save(); g.beginPath(); g.ellipse(0, -0.54, 0.16, 0.14, 0, 0, TAU); g.clip(); oval(0, -0.66, 0.12, 0.08, '#ff7a72'); g.restore(); }
-    else oval(0, -0.485, 0.155, 0.052, '#15152a');
+    paintFace(g, face, mode);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; return t; // like the style test: no mipmap averaging, so pupils stay crisp at low resolution
   };
   return [make(0), make(1), make(2)];
@@ -161,18 +154,18 @@ export function buildSuccessorPip(pm, M) {
   // head (neck pivot) with the painted face on a shell
   const head = (pm.head = new THREE.Group()); head.position.y = (D.neck - D.hip) * S; torso.add(head);
   const H = inner(head, 0, D.head * S, 0);
-  const hr = [0.4, 0.37, 0.37], k0 = hr[0] / 0.37, nr = 0.06;
-  const hg = headGeo({ r: hr, ws: n(18), hs: n(12), jaw: 0.02, cheek: 0.06, soft: 0.8 });
+  const hr = [0.4, 0.37, 0.37], k0 = hr[0] / 0.37;
+  const face = FACES[PIP_STYLE.FACE], hg = headGeo({ r: hr, ws: n(18), hs: n(12), jaw: 0.02, cheek: 0.06, soft: 0.8, ...face.head });
   add(hg, M.skin, H);
   pm.headFit = { y: D.head * S, k: hr[0] * S / 0.36 }; // for hats, hoods and glasses made for the classic head (PlayerModel._applyLook)
-  const faces = faceTextures();
+  const faces = faceTextures(face);
   if (faces) {
     const fm = pm._mat(0xffffff); fm.map = faces[0]; fm.transparent = true; fm.alphaTest = 0.35; fm.depthWrite = false;
     fm.polygonOffset = true; fm.polygonOffsetFactor = -1; fm.polygonOffsetUnits = -1; fm.needsUpdate = true;
     const shell = add(hg, fm, H); shell.castShadow = false; shell.scale.setScalar(1.004); shell.renderOrder = 1;
     pm._faceMat = fm; pm._faces = faces;
   }
-  add(new THREE.SphereGeometry(nr, n(8), n(6)), M.cheek, H, { p: V3(0, -0.055 * k0, hr[2] * 0.985 + nr * 0.3), s: [1.12, 0.95, 0.9] });
+  { const [nw, nh, nd, ny] = face.nose; add(new THREE.SphereGeometry(1, n(nw > 0.08 ? 10 : 8), n(nw > 0.08 ? 8 : 6)), M.cheek, H, { p: V3(0, ny, hr[2] * 0.985 + nd * 0.33), s: [nw, nh, nd] }); }
   for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.075 * k0, n(7), n(6)), M.skin, H, { p: V3(s * hr[0] * 1.02, -0.02, -0.01), s: [0.5, 1, 0.8] });
   // hair: a whole head of it (pipHair.js). PlayerModel._applyLook shows the parts that suit what he wears on his head
   pm.hair = {}; for (const { part, geo } of hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); } // he starts in his bobble hat
