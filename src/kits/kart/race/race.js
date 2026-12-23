@@ -742,7 +742,7 @@ export class KartRace {
       g.children.forEach((b, i) => { b.visible = i < r.balloons; const a = (i - (this.opts.balloons - 1) / 2) * 0.5; b.position.set(Math.sin(a) * 0.5, 0, -0.7 + Math.cos(a) * 0.1); b.rotation.z = a * 0.6 + Math.sin(t * 2 + i) * 0.08; b.rotation.x = -0.25; });
     }
   }
-  _dropBalloons(r) { const g = this.balloonMeshes.get(r); if (!g) return; g.parent?.remove(g); this.balloonMeshes.delete(r); }
+  _dropBalloons(r) { const g = this.balloonMeshes.get(r); if (!g) return; g.parent?.remove(g); this.balloonMeshes.delete(r); g.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); }
   _elimTick(dt) {
     if (this.state !== 'racing' || this.raceT < 8) return;
     this.elimT = (this.elimT ?? 25) - dt;
