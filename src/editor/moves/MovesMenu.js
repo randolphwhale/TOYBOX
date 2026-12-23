@@ -208,13 +208,13 @@ export function openMovesMenu(ed, opts = {}) {
         return h('td', {}, h('button', { class: 'mv-cell' + (on ? ' on' : '') + (set ? ' set' : '') + (U.pair === key ? ' sel' : ''), dataset: { pair: key }, 'aria-pressed': String(on), 'aria-label': pairName(key) + (on ? ': allowed' : ': blocked'), html: icon(on ? 'check' : 'close', 16), onclick: () => { U.pair = key; flipChain(key); } }));
       })))));
     // looking at a pair is free: rest on it (or tab to it) and Pip tries it
-    let t = 0; const look = (e) => { const key = e.target.closest?.('[data-pair]')?.dataset.pair; clearTimeout(t); if (key && key !== U.pair) t = setTimeout(() => { if (!table.isConnected) return; U.pair = key; table.querySelector('.mv-cell.sel')?.classList.remove('sel'); table.querySelector(`[data-pair="${key}"]`)?.classList.add('sel'); sideBox.replaceChildren(...side()); play(); }, e.type === 'focusin' ? 0 : 260); };
+    let t = 0; const look = (e) => { const key = e.target.closest?.('[data-pair]')?.dataset.pair; clearTimeout(t); if (key && key !== U.pair) t = setTimeout(() => { if (!table.isConnected) return; U.pair = key; table.querySelector('.mv-cell.sel')?.classList.remove('sel'); table.querySelector(`[data-pair="${key}"]`)?.classList.add('sel'); sideBox.replaceChildren(...side().filter(Boolean)); play(); }, e.type === 'focusin' ? 0 : 260); };
     table.addEventListener('mouseover', look); table.addEventListener('mouseleave', () => clearTimeout(t)); table.addEventListener('focusin', look);
     const side = () => { const [f, n] = U.pair.split('>'), on = chainOn(U.pair), again = f === n;
       return [stageEl, h('h3', {}, fromName(f), h('span', { class: 'mv-then', html: icon('chevRight', 18) }), nextName(n), h('small', { class: on ? 'on' : '' }, on ? 'Allowed' : 'Blocked')),
         h('p', {}, again ? `Allowed means Pip can ${VERB[n]} again and again without landing.` : n === 'rollout' ? 'Can Pip flip up out of a dive with a second jump?' : `Can Pip ${VERB[n]} ${AFTER[f] || 'after ' + aOr(fromName(f).toLowerCase())}?`),
         tri(own.chains?.[U.pair], chainOn(U.pair, below), ['Allowed', 'Blocked'], (v) => setChain(U.pair, v)),
-        h('p', { class: 'mv-quiet' }, 'Allowed also lifts the usual “once per jump” limit on that follow-up.')]; };
+        again || !['airSpin', 'dive', 'groundPound'].includes(n) ? null : h('p', { class: 'mv-quiet' }, 'A follow-up you add works once before Pip lands. Allow a move after itself to lift that.')]; };
     const sideBox = h('div', { class: 'mv-side' }, side());
     return h('div', { class: 'mv-two mv-wide' }, h('div', { class: 'mv-scroll', dataset: { keep: 'follow' } }, table), sideBox);
   }

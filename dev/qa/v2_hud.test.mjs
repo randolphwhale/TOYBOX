@@ -52,7 +52,7 @@ const ok = (c, m) => { if (c) { pass++; log('  PASS ' + m); } else { fail++; off
 
 // ---------------------------------------------------------------- knack how-to + glyph tokens
 {
-  const src = fs.readFileSync(path.join(ROOT, 'src/ui/Hud.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'src/play/player/moveset.js'), 'utf8');
   const block = src.slice(src.indexOf('export const MOVE_HOWTO'), src.indexOf('};', src.indexOf('export const MOVE_HOWTO')));
   const howto = Object.fromEntries([...block.matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]));
   const { MOVE_NAMES } = await import(path.join(ROOT, 'src/play/player/states.js'));
