@@ -89,6 +89,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A new sloped or round piece passes `dev/qa/successor/slopes.test.mjs` at normal size and stretched tall. *(ours)* [check: slopes]
 - [ ] Pip's ordinary rules hold there. Anything a move limits (one spin per jump, for example) is limited the same way on, off and between planets. [check: planets, by eye]
 - [ ] Arriving on and leaving its gravity does not snap the camera. [check: gravityRules, by eye]
+- [ ] A piece that can be a planet also works as a moving, turning and resized planet. Add it to the cases in `planets.test.mjs` and `movingPlanets.test.mjs`. *(ours)* [check: planets, movingPlanets]
+- [ ] A round piece that can be stretched names the sides that stay equal in `scaleTies`, and `scaleFit` if some proportions break it. *(ours)* [check: planets, by eye]
 - [ ] While a piece is a planet (its gravity fields have not been uncoupled), placing other pieces on it works the same as on a planetoid. *(planned)* [by eye]
 - [ ] If Pip can ride it, drive it round a planet: he boards on every side, tilts with it, and the camera stays outside. *(ours)* [by eye]
 - [ ] Anything that changes gravity is checked in first person too. The view turns at the Gravity turns speed and never flips. *(ours)* [check: gravityRules, by eye]

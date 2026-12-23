@@ -70,7 +70,7 @@ export class Carry {
     if (it.alive !== false && it.object3D) this.loose = { it, t: 0, pos: it.object3D.position.clone(), q: it.object3D.quaternion.clone() };
     // Its last free frame may be on another surface. The release socket is
     // already expressed in the carrier's frame, so keep the feet there.
-    if (it.rec?.localGravity) {
+    if (it.rec?.localGravity || it._onPlanet) {
       it._propFrameReady = false;
       it.body.grounded = false;
       it.body.groundCollider = null;
