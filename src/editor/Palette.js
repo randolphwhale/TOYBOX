@@ -290,7 +290,7 @@ export const paletteMethods = {
     if (this.kIdx < 0 || !this.vDefs.length) return;
     const n = this.vDefs.length; let i = this.kIdx;
     if (e.key === 'ArrowRight') i++; else if (e.key === 'ArrowLeft') i--; else if (e.key === 'ArrowDown') i += COLS; else if (e.key === 'ArrowUp') { if (i < COLS) { this.setKIdx(-1); this.searchInput.focus(); e.preventDefault(); e.stopPropagation(); return; } i -= COLS; }
-    else if (e.key === 'Enter' || e.key === ' ') { const d = this.vDefs[i]; if (d) { if (isLocked(d)) this.lockedClick(d); else this.ed.pickType(d.id); } e.preventDefault(); e.stopPropagation(); return; }
+    else if (e.key === 'Enter' || e.key === ' ') { const d = this.vDefs[i]; if (d) { if (isLocked(d)) this.lockedClick(d); else { this.ed.pickType(d.id); this.setKIdx(-1); this.grid.blur(); } } e.preventDefault(); e.stopPropagation(); return; } // the arrow keys move the piece now
     else if (e.key === 'Escape') { this.setKIdx(-1); this.searchInput.focus(); e.preventDefault(); e.stopPropagation(); return; }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { this.setKIdx(-1); this.searchInput.focus(); return; } // typing goes back to the box
     else return;

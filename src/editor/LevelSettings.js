@@ -382,10 +382,10 @@ function heroMovesSection(ui, ed, lvl) {
     kids.push(row('Gravity', slider({ min: 0.4, max: 1.6, step: 0.05, value: c.gravity ?? 1, fmt: (v) => '×' + (+v).toFixed(2), onCommit: (v) => cs('gravity', v) })));
     kids.push(row('Air control', slider({ min: 0.3, max: 1.5, step: 0.05, value: c.air ?? 1, fmt: (v) => '×' + (+v).toFixed(2), onCommit: (v) => cs('air', v) })));
   }
-  const obstruction=h('select',{class:'tb-select',style:{width:'100%',minWidth:'0'},onchange:e=>put({obstruction:e.target.value||undefined},'Camera obstruction')});
+  const obstruction=h('select',{class:'tb-select',style:{width:'100%',minWidth:'0'},onchange:e=>put({obstruction:e.target.value||undefined},'When scenery blocks Pip')});
   for(const [id,label]of [['','Use game setting'],...obstructionChoices])obstruction.add(new Option(label,id));
   obstruction.value=ep.obstruction||'';
-  kids.push(h('label',{class:'tb-row tb-row-col'},'Camera obstruction',obstruction));
+  kids.push(h('label',{class:'tb-row tb-row-col'},'When scenery blocks Pip',obstruction));
   // moves
   const locked=m=>REQUIREMENTS[m]?.find(k=>moves[k]===false);
   const off = MOVE_NAMES.filter((m) => moves[m] === false||locked(m)).length;

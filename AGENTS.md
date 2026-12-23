@@ -1,3 +1,16 @@
+# TOYBOX successor: read this first
+
+This branch (`successor`) is the reimagined TOYBOX. `legacy` holds the untouched Build 42.
+
+1. **Before adding, moving over or remodelling any piece, open [docs/successor/PIECE-CHECKLIST.md](docs/successor/PIECE-CHECKLIST.md) and work through it.** It holds every general rule w has given.
+2. w's decisions, the roadmap and the slice list are in the project's shared folder: `/mnt/project-files/successor/DECISIONS.md` and `/mnt/project-files/successor/plan/`.
+3. Work on your own branch cut from `successor`. The thread "Combine all the successor changes" merges into `successor`, publishes it, and is the only one that edits the checklist, DECISIONS.md and ROADMAP.md. Send it the branch and commit, what changed, what you tested and did not test, and any lines for those files.
+4. Before handing over, build, run `node dev/qa/successor/gate.mjs`, and look at the change in the running game and editor.
+
+Where the older instructions below differ from w's decisions or the checklist, w's decisions win. In particular, the successor deliberately changes looks, hitboxes and some defaults; old levels must still load and play.
+
+---
+
 # Toybox Builder project instructions
 
 Read `docs/CODEX-HANDOFF.md` and the newest entries in `docs/Toybox-Roadmap.md` before making changes. Preserve the full roadmap, existing source, authored games and test history. The historical `HANDOFF.md`, contracts, and design documents remain useful for architecture; their old completion claims and counts may be obsolete.

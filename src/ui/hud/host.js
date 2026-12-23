@@ -1,4 +1,5 @@
 import {h} from '../../editor/dom.js';
+import {sizedName} from '../../parts/sizes.js';
 import {glyphHTML,glyphInfo} from '../../input/glyphs.js';
 
 const modes={
@@ -86,7 +87,7 @@ export class HostCard{
   if(this.target!==candidate||dirty||e&&!this.invite.hidden){
    this.target=candidate;this.invite.hidden=!candidate||!!e;
    if(candidate&&!e){
-    const name=ctx.registry.getDef(candidate.part.type)?.label||'foe';
+    const name=sizedName(ctx.registry.getDef(candidate.part.type),candidate.part)||'foe';
     this.invite.replaceChildren(key('action'),' Borrow '+name);
    }
   }
