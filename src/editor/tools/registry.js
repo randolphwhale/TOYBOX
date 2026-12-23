@@ -15,6 +15,8 @@
 //     tip: 'Make parts follow paths',  color: '#16a99c',  order: 100,   // tooltip, status-chip colour, sort order in the rail
 //     group: 'shape',          // rail section: 'build' (built-ins) | 'shape' (motion, wire, terrain, water, volume) | 'measure' | any word
 //     keywords: 'move path route animate',     // extra words the command palette (Ctrl+K) matches
+//     rail: false,             // no button in the rail: a mode opened from a panel (the command palette still lists it)
+//     panel({ ui, ed, kids, acts, row, sec, control }) {},   // fills the right-hand panel while active: push into kids / acts
 //     hint: 'Click a part to give it a path' | (ed) => html,             // status-bar hint while active
 //     modes: [{ id: 'path', label: 'Path', icon: 'pathBrush', key: '1', tip }],  // sub-modes: chips beside the rail while active
 //     mode(ed) { return 'path' },  setMode(id, ed) {},                   // current sub-mode / pick one (chip click, palette)
@@ -28,7 +30,7 @@
 //   });
 //   off();  // unregister
 //
-// Keys already used by the editor (avoid): V B N L K X R Q E G F P W A S D 1 2 3 [ ] / F1 Esc Del End PgUp PgDn arrows Space Tab.
+// Keys already used by the editor (avoid): V B N L K X R Q E G F I P W A S D 1 2 3 [ ] / F1 Esc Del End PgUp PgDn arrows Space Tab.
 // Reserved by editor_ux.md 3.2 for Wave 2 tools: M (Motion) C (Wire) T (Terrain) U (Water) O (Volume) J (Jump ruler).
 // EditorUI renders a rail button for every registered tool after the built-in ones and re-renders on change (late registration is fine).
 //
@@ -54,7 +56,7 @@
 
 const BUILTIN = new Set(['select', 'place', 'paint', 'path', 'scatter', 'erase']);
 // KeyboardEvent.codes the Editor handles itself before registered tools see them (Editor.js onKey)
-export const RESERVED_CODES = new Set(['KeyV', 'KeyB', 'KeyN', 'KeyL', 'KeyK', 'KeyX', 'KeyR', 'KeyQ', 'KeyE', 'KeyG', 'KeyF', 'KeyP', 'KeyW', 'KeyA', 'KeyS', 'KeyD',
+export const RESERVED_CODES = new Set(['KeyV', 'KeyB', 'KeyN', 'KeyL', 'KeyK', 'KeyX', 'KeyR', 'KeyQ', 'KeyE', 'KeyG', 'KeyF', 'KeyI', 'KeyP', 'KeyW', 'KeyA', 'KeyS', 'KeyD',
   'Digit1', 'Digit2', 'Digit3', 'BracketLeft', 'BracketRight', 'Slash', 'F1', 'Escape', 'Delete', 'Backspace', 'End', 'PageUp', 'PageDown', 'Space', 'Tab',
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 export const PLANNED_KEYS = { KeyM: 'Motion', KeyC: 'Wire', KeyT: 'Terrain', KeyU: 'Water', KeyO: 'Volume', KeyJ: 'Jump ruler' };
@@ -106,9 +108,12 @@ export function registerCommand(def) {
   return () => { if (commands.get(def.id) === c) unregisterCommand(def.id); };
 }
 export function unregisterCommand(id) { if (commands.delete(id)) emit(cmdListeners, 'commands'); }
+// successor: commands marked legacy (the legacy-library browsers) are left out while the legacy library is hidden; the editor sets the test
+let legacyHidden = () => false;
+export function setLegacyFilter(fn) { if (typeof fn === 'function') legacyHidden = fn; }
 export function getCommand(id) { return commands.get(id) || null; }
 export function listCommands(filter) {
-  const all = [...commands.values()].sort((a, b) => (a.order - b.order) || (a._seq - b._seq));
+  const all = [...commands.values()].filter((c) => !c.legacy || !legacyHidden()).sort((a, b) => (a.order - b.order) || (a._seq - b._seq));
   return typeof filter === 'function' ? all.filter(filter) : filter ? all.filter((c) => c.group === filter) : all;
 }
 export function onCommandsChange(fn) { cmdListeners.add(fn); return () => cmdListeners.delete(fn); }
@@ -204,7 +209,7 @@ export function shortcutRows({ tools: builtins = [], extra = [] } = {}) {
   };
   for (const t of builtins) add('Tools', t.label, t.key);
   for (const t of listTools()) {
-    add('Tools', t.label, t.keyLabel || 'Tool rail');
+    if (t.rail !== false) add('Tools', t.label, t.keyLabel || 'Tool rail');
     for (const m of t.modes || []) if (m.key) add(t.label + ' tool', m.label, m.key);
     for (const r of t.help || []) if (Array.isArray(r)) add(t.label + ' tool', r[0], r[1]);
   }

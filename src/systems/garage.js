@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { garageUI } from '../ui/hud/garage.js';
 import { lockInput } from './npc.js';
 import { panelNav, step as navStep } from '../ui/hud/menunav.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.garage.v1';
 export const NITRO_COST = 34, NITRO_REGEN = 7, NITRO_TIME = 1.2;
@@ -259,7 +260,7 @@ export function ensureGarage(ctx) {
 }
 
 export function createGarage(ctx) {
-  const data = loadGarage();
+  const data = rewindKeep(loadGarage());
   const field = new Set(); const offs = []; const ui = garageUI();
   const hornQ = []; let riding = null, panel = null, flashT = 0, flashText = '', clock = 0, hue = 0;
   const nav = panelNav({ input: () => ctx.input, id: 'garage' });
@@ -695,5 +696,6 @@ export function createGarage(ctx) {
       if (ctx.garage === S) ctx.garage = null;
     },
   };
+  ctx.rewind?.add({ name: 'garage', roots: [field, hornQ], get: () => [riding, panel, flashT, flashText, clock, hue], set: (v) => { [riding, panel, flashT, flashText, clock, hue] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }

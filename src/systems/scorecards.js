@@ -16,8 +16,10 @@
 // Events: ctx.events 'scorecard' {mode:'bowling'|'golf', ...snapshot} on every change; 'golfSink' {hole, par, strokes,
 //   name}; 'bowlRoll' {pins, result, frame, total}. Objectives: report('bowling', {tag: strike|spare|game}) and
 //   report('golf', {tag: sink|birdie|ace|course}). Best scores persist in localStorage 'toybox.scorecards.v1'.
+import { strikeBtn } from '../input/strike.js';
 import * as THREE from 'three';
 import { scorecardUI } from '../ui/hud/scorecard.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 // ------------------------------------------------------------------ bowling rules
 export function scoreBowling(rolls) {
@@ -106,7 +108,7 @@ export function scorecards(ctx) {
 
 class Hub {
   constructor(ctx) {
-    this.ctx = ctx; this.users = new Set(); this.unreg = null; this.dead = false; this.ui = null; this.mode = null; this.best = ctx.save?.active ? (ctx.save.data.scorecardBest ||= {bowl:0,golf:{}}) : loadBest();
+    this.ctx = ctx; this.users = new Set(); this.unreg = null; this.dead = false; this.ui = null; this.mode = null; this.best = ctx.save?.active ? (ctx.save.data.scorecardBest ||= {bowl:0,golf:{}}) : loadBest(); rewindKeep(this.best);
     // bowling
     this.lane = null;
     // golf
@@ -287,7 +289,7 @@ class Hub {
     // charge
     const c = this.charge;
     if (c) {
-      const held = !!ctx.input?.attack?.held;
+      const held = !!strikeBtn(ctx.input)?.held;
       if (!p || p.dead || ctx.borrow?.host || p.isHeldBy?.('glass') || !c.ball || c.ball.alive === false || ctx.equipment?.active !== PUTTER) { this.charge = null; }
       else if (!held) this.release();
       else {

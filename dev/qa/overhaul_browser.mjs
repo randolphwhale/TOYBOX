@@ -14,7 +14,7 @@ try {
  await p.evaluate(()=>{app.renderer.setAnimationLoop(null);app.editor.ui.showLevelSettings()});
  const click=async t=>p.evaluate(t=>{const target=[...document.querySelectorAll('button')].find(b=>b.textContent.includes(t));if(!target)throw Error('missing '+t);target.click()},t);
  await p.waitForFunction(()=>document.body.textContent.includes('Open Music Room'));
- assert.ok(await p.evaluate(()=>document.body.textContent.includes('Preview a week')));
+ assert.ok(await p.evaluate(()=>document.body.textContent.includes('Try a week')));
  await click('Open Music Room');
  await p.waitForSelector('#music-room .roll button[aria-pressed]');
  const cell='#music-room .roll button[aria-pressed="false"]';

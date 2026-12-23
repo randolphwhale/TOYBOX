@@ -14,8 +14,8 @@ export function startTown(H, board) {
   const { home, ctx } = H;
   const cycle = Math.max(1,Math.round(+opt.festivalDays || 7));
   if (!H.first('plot')) {
-    ctx.clock?.configure?.({start:home.hour,dayLength:(+opt.dayMinutes || 20) * 60});
-    if (home.wxToday) ctx.weather?.set?.(home.wxToday);
+    if (!ctx.sky?.owns) ctx.clock?.configure?.({start:home.hour,dayLength:(+opt.dayMinutes || 20) * 60});
+    if (home.wxToday && !ctx.sky?.ownsWeather) ctx.weather?.set?.(home.wxToday);
     for (const tool of ['home_rod','home_net','home_shovel','home_can']) {
       if (!ctx.equipment?.has?.(tool)) ctx.equipment?.give?.(tool);
     }

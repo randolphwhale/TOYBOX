@@ -53,7 +53,7 @@ function ladderMesh(part, kit) {
   return g;
 }
 const ladder = {
-  id: 'ladder', category: 'contraptions', label: 'Ladder', tags: ['climb', 'vertical'], tier: 0,
+  id: 'ladder', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Ladder', tags: ['climb', 'vertical'], tier: 0,
   description: 'Climb up and down (forward / back). Jump leaps off, crouch slides down; at the top you vault onto the ledge behind it. Any length',
   size: [0.9, 4, 0.2], scaleMode: 'none',
   props: {
@@ -110,18 +110,18 @@ const netProps = (style) => ({
 });
 const netColliders = (part) => { const W = P(part, 'width', 3, 0.6, 32), H = P(part, 'height', 4, 0.6, 32); return [sBox('net', W, H, 1.0, [0, 0, 0], { standoff: 0.42 })]; };
 const climbNet = {
-  id: 'climb_net', category: 'contraptions', label: 'Climbing Net', tags: ['climb', 'vertical'], tier: 0,
+  id: 'climb_net', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Climbing Net', tags: ['climb', 'vertical'], tier: 0,
   description: 'Climb in any direction. Jump off or leap sideways, hold Crouch to slide and use Let go to drop. Attack spins through an open net.',
   size: [3, 4, 0.2], scaleMode: 'none', props: netProps('rope'), buildMesh: (part, kit) => netMesh(part, kit), colliders: netColliders,
 };
 const climbVines = {
-  id: 'climb_vines', category: 'contraptions', label: 'Climbing Vines', tags: ['climb', 'vertical', 'nature'], tier: 0,
+  id: 'climb_vines', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Climbing Vines', tags: ['climb', 'vertical', 'nature'], tier: 0,
   description: 'A curtain of vines to climb in any direction. Jump off, hold Crouch to slide or use Let go to drop. Spin through free-hanging vines.',
   size: [3, 4, 0.2], scaleMode: 'none', props: { ...netProps('vine'), frame: { type: 'bool', label: 'Frame', default: false, tip: 'Wooden posts around the vines' } },
   buildMesh: (part, kit) => netMesh(part, kit, 'vine'), colliders: netColliders,
 };
 const climbWall = {
-  id: 'climb_wall', category: 'contraptions', label: 'Climbing Wall', tags: ['climb', 'vertical'], tier: 1,
+  id: 'climb_wall', goesOn: ['floor', 'wall'], category: 'contraptions', label: 'Climbing Wall', tags: ['climb', 'vertical'], tier: 1,
   description: 'A solid wall studded with holds: climb its face in any direction, vault over the top',
   size: [3, 4, 0.3], scaleMode: 'none', props: { ...netProps('holds') },
   buildMesh: (part, kit) => netMesh(part, kit, 'holds'),
@@ -562,10 +562,10 @@ function pegWallMesh(part, kit) {
 const pegWallCols = (part) => { const W = P(part, 'width', 6, 2, 32), H = P(part, 'height', 8, 2, 32), out = [box(W, H, 0.3, [0, 0, -0.15])]; for (const q of pegPatches(part)) out.push(sBox('net', q.s, q.s, 0.7, [q.x, q.y, 0.2], { standoff: 0.22 })); return out; };
 
 const CH_CLIMB = [
-  CHC({ id: 'ch_rope_ladder', label: 'Rope Ladder', tags: ['ladder', 'rope'], size: [1.4, 5, 0.3], description: 'A swaying rope ladder with wooden rungs. Hang it from a ledge, an airship or a moving platform. Any length',
+  CHC({ id: 'ch_rope_ladder', goesOn: ['floor', 'wall'], label: 'Rope Ladder', tags: ['ladder', 'rope'], size: [1.4, 5, 0.3], description: 'A swaying rope ladder with wooden rungs. Hang it from a ledge, an airship or a moving platform. Any length',
     props: { length: CN('Length (m)', 5, 1, 64, 0.5, 'Ladder length (it hangs down from the top)', { soft: [1, 16], hard: [1, 64] }), width: CN('Width (m)', 0.9, 0.5, 3, 0.1, 'Rung width') },
     buildMesh: ropeLadderMesh, colliders: (part) => { const L = P(part, 'length', 5, 1, 64), W = P(part, 'width', 0.9, 0.5, 3); return [sBox('ladder', W + 0.1, L, 1.0, [0, 0, 0], { standoff: 0.42 })]; }, create: (part, ctx) => new RopeLadder(part, ctx) }),
-  CHC({ id: 'ch_drop_ladder', label: 'Drop Ladder', tags: ['ladder', 'switch', 'unlock'], size: [1.4, 6.4, 0.5], description: 'A ladder stowed up in its housing that slides down when its channel turns on (or a rule says open / appear): a reward for hitting a switch',
+  CHC({ id: 'ch_drop_ladder', goesOn: ['floor', 'wall'], label: 'Drop Ladder', tags: ['ladder', 'switch', 'unlock'], size: [1.4, 6.4, 0.5], description: 'A ladder stowed up in its housing that slides down when its channel turns on (or a rule says open / appear): a reward for hitting a switch',
     props: { length: CN('Length (m)', 6, 1, 64, 0.5, 'Full ladder length'), stowed: CN('Stowed (m)', 1, 0.5, 8, 0.25, 'Length showing while stowed'), channel: { type: 'text', label: 'Channel', default: 'A', tip: 'Drops while this channel is on', channel: true }, startOpen: CB('Starts down', false, 'Start extended (a rule can pull it up)') },
     buildMesh: dropLadderMesh, colliders: (part) => [sBox('ladder', 1.0, P(part, 'length', 6, 1, 64), 1.0, [0, 0, 0], { standoff: 0.42 }), box(1.4, 0.4, 0.5, [0, P(part, 'length', 6, 1, 64), -0.1])], create: (part, ctx) => new DropLadder(part, ctx), accepts: ['open', 'close', 'toggle', 'appear', 'vanish'] }),
   CHC({ id: 'ch_spiked_pole', label: 'Spiked Pole', tags: ['pole', 'spikes', 'timed', 'hazard'], size: [0.9, 6, 0.9], description: 'A climbing pole with spiked collars sliding up and down it: climb past them in the gaps, or orbit to wait',
@@ -604,16 +604,16 @@ const CH_CLIMB = [
   CHC({ id: 'ch_kick_panel', label: 'Kick Panel', tags: ['walls', 'wall kick', 'panel'], size: [0.5, 6, 3], create: undefined, description: 'A single standing wall to kick off. Place them in a zig-zag for a wall-kick staircase',
     props: { height: CN('Height (m)', 6, 1, 64, 0.5, 'Wall height'), depth: CN('Width (m)', 3, 0.5, 16, 0.25, 'Wall width'), surface: CS('Surface', ['normal', 'grip', 'slick'], 'normal', 'Normal, Grippy (holds you a second) or Slick (no wall slide or kick)') },
     buildMesh: kickPanelMesh, colliders: (part) => { const s = str(part, 'surface', 'normal', ['normal', 'grip', 'slick']); return [box(0.5, P(part, 'height', 6, 1, 64), P(part, 'depth', 3, 0.5, 16), [0, 0, 0], s === 'grip' ? { grip: true } : s === 'slick' ? { slick: true } : {})]; } }),
-  CHC({ id: 'ch_hang_ledge', label: 'Hang Ledge', tags: ['ledge', 'shimmy', 'hang'], size: [6, 4.2, 0.9], create: undefined, description: 'A narrow ledge on a wall: jump up to grab it and shimmy along (left / right), climb up where there is room',
+  CHC({ id: 'ch_hang_ledge', goesOn: ['floor', 'wall'], label: 'Hang Ledge', tags: ['ledge', 'shimmy', 'hang'], size: [6, 4.2, 0.9], create: undefined, description: 'A narrow ledge on a wall: jump up to grab it and shimmy along (left / right), climb up where there is room',
     props: { length: CN('Length (m)', 6, 1, 64, 0.5, 'Ledge length'), height: CN('Height (m)', 3, 1, 32, 0.25, 'Ledge height (2.6 to 3.2 = grab from a jump)'), wall: CB('Backing wall', true, 'Wall behind the ledge (off to stick it to your own wall)') },
     buildMesh: hangLedgeMesh, colliders: hangLedgeCols }),
-  CHC({ id: 'ch_crumble_holds', label: 'Crumbling Holds', tags: ['climb wall', 'crumble', 'timed'], size: [3, 5, 0.4], description: 'A climbing wall whose holds give way if you hang on too long: shake, crumble, reform a few seconds later',
+  CHC({ id: 'ch_crumble_holds', goesOn: ['floor', 'wall'], label: 'Crumbling Holds', tags: ['climb wall', 'crumble', 'timed'], size: [3, 5, 0.4], description: 'A climbing wall whose holds give way if you hang on too long: shake, crumble, reform a few seconds later',
     props: { width: CN('Width (m)', 3, 0.6, 32, 0.5, 'Wall width'), height: CN('Height (m)', 5, 0.6, 32, 0.5, 'Wall height'), hold: CN('Holds for (s)', 2.5, 0.5, 20, 0.25, 'Climbing time before it crumbles'), respawn: CN('Reforms after (s)', 3, 0.5, 30, 0.5, 'Time before the holds return') },
     buildMesh: crumbleMesh, colliders: (part) => { const W = P(part, 'width', 3, 0.6, 32), H = P(part, 'height', 5, 0.6, 32); return [box(W, H, 0.2, [0, 0, -0.12]), sBox('net', W, H, 0.8, [0, 0, 0.18], { standoff: 0.22 })]; }, create: (part, ctx) => new CrumbleHolds(part, ctx) }),
   CHC({ id: 'ch_sprout_stalk', label: 'Sprout Stalk', tags: ['pole', 'vine', 'grow', 'beanstalk'], size: [1.2, 10, 1.2], description: 'A vine that shoots up out of the ground when its channel turns on (or a rule says appear), becoming a climbing pole. Or let it grow at level start',
     props: { height: CN('Height (m)', 10, 2, 64, 0.5, 'Full height'), grow: CS('Grows', ['signal', 'start'], 'signal', 'Signal: when the channel turns on. Start: right away'), channel: { type: 'text', label: 'Channel', default: 'A', tip: 'Grows when this channel turns on', channel: true }, growTime: CN('Grow time (s)', 2, 0.2, 20, 0.1, 'Seconds to reach full height') },
     buildMesh: sproutMesh, colliders: (part) => { const H = P(part, 'height', 10, 2, 64); return [cyl(0.15, H, [0, 0, 0]), sCyl('pole', 0.6, H, [0, 0, 0], { standoff: 0.5 })]; }, create: (part, ctx) => new SproutStalk(part, ctx), accepts: ['appear', 'open', 'toggle'] }),
-  CHC({ id: 'ch_peg_wall', label: 'Peg Wall', tags: ['climb wall', 'pegs', 'leap'], size: [6, 8, 0.4], create: undefined, description: 'A wall with islands of pegs and bare gaps between: climb a patch, side-leap or jump to the next',
+  CHC({ id: 'ch_peg_wall', goesOn: ['floor', 'wall'], label: 'Peg Wall', tags: ['climb wall', 'pegs', 'leap'], size: [6, 8, 0.4], create: undefined, description: 'A wall with islands of pegs and bare gaps between: climb a patch, side-leap or jump to the next',
     props: { width: CN('Width (m)', 6, 2, 32, 0.5, 'Wall width'), height: CN('Height (m)', 8, 2, 32, 0.5, 'Wall height'), patch: CN('Patch size (m)', 1.6, 0.8, 4, 0.1, 'Size of each peg patch'), gapX: CN('Side gap (m)', 1.4, 0.5, 4, 0.1, 'Bare gap between patches across'), gapY: CN('Up gap (m)', 1.2, 0.5, 4, 0.1, 'Bare gap between rows') },
     buildMesh: pegWallMesh, colliders: pegWallCols }),
 ];

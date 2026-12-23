@@ -5,6 +5,7 @@
 // uses on ctx.kits.<name> (install(ctx, world) once per World build).
 // API: kitsFor(level) -> [names the level needs that are not loaded], ensureKits(level|names) -> Promise,
 //      getKit(name) -> module | null, isKitLoaded(name), KIT_NAMES, kitUsed(name, level), installKits(ctx, world, level).
+import { needsHome } from '../systems/furniture.js';
 export const KIT_NAMES = ['kart', 'battle', 'cards', 'home', 'rpg', 'challenge', 'quest', 'view', 'mode', 'puzzle'];
 // part-type prefixes per kit (a part whose type starts with one makes the level use that kit); level.ext[<name>] does too
 export const KIT_PREFIX = { kart: ['kart_', 'kt_'], battle: ['bt_'], cards: ['card_'], home: ['home_'], rpg: ['rpg_'], challenge: ['ch_'], quest: ['mv_'], view: ['vw_'], mode: ['md_'], puzzle: ['pz_'] };
@@ -53,9 +54,11 @@ export function vendorItems(type, stock) {
   if (!(type === 'vendor_stall' || type?.startsWith?.('shop_')) || typeof stock !== 'string') return [];
   return stock.split(/[,;\n]+/).map(s => s.split(/[:@]/, 1)[0].trim()).filter(Boolean);
 }
-function requiredKits(level) {
+// running = true: only the kits that must run in play. Plain furniture is drawn by the Home kit but does not start it.
+function requiredKits(level, running = false) {
   const used = new Set();
   if (!level) return used;
+  const toughOnly = level.settings?.systems?.rpg?.enemies === false; // the maker said no to RPG: a level on an enemy is only more health (systems/toughness.js)
   for (const name of KIT_NAMES) {
     const value = level.ext?.[name];
     if (value && (typeof value !== 'object' || Object.keys(value).length)) used.add(name);
@@ -63,13 +66,13 @@ function requiredKits(level) {
   function part(type, props) {
     if (typeof type !== 'string') return;
     const k = prefixKit.get(type.slice(0, type.indexOf('_') + 1));
-    if (k) used.add(k);
+    if (k) { if (!(running && k === 'home' && !needsHome(type, props, level))) used.add(k); }
     else if (/^[a-z]+_kt_|^crumb_kh_/.test(type)) used.add('kart');
     else if (/^[a-z]+_pz_/.test(type)) used.add('puzzle');
     if (props?.stock) for (const id of vendorItems(type, props.stock)) part(id);
     if (props && ((type === 'realm_reward_chest' && props.loot === 'rpg') ||
         ((type === 'vendor_stall' || type.startsWith('shop_')) && /(?:^|[,;\n])\s*rpg\s*:/.test(props.stock)) ||
-        props.$loot || props.$lvl > 0 || props.$rank === 'elite' || props.$rank === 'boss')) used.add('rpg');
+        (!toughOnly && (props.$loot || props.$lvl > 0 || props.$rank === 'elite' || props.$rank === 'boss')))) used.add('rpg');
   }
   for (const p of level.parts || []) part(p?.type, p?.props);
   const seen = new Set();
@@ -92,10 +95,14 @@ function requiredKits(level) {
   scan(level.ext?.dialogues);
   return used;
 }
+// the system a piece belongs to by its id, for the ten kits (game/systems.js adds the systems that are not kits)
+export function kitOfType(type) {
+  return typeof type === 'string' ? prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (/^[a-z]+_kt_|^crumb_kh_/.test(type) ? 'kart' : /^[a-z]+_pz_/.test(type) ? 'puzzle' : null) : null;
+}
 export function kitUsed(name, level) { return requiredKits(level).has(name); }
-export function kitsFor(level, all = false) {
-  const used = requiredKits(level);
-  return KIT_NAMES.filter(n => (all || !loaded.has(n)) && (extraUse.has(n) || used.has(n)));
+export function kitsFor(level, all = false, running = false) {
+  const used = requiredKits(level, running);
+  return KIT_NAMES.filter(n => (all || !loaded.has(n)) && (extraUse.has(n) || used.has(n) || level?.settings?.systems?.[n]?.on === true));
 }
 export function ensureKits(arg) {
   const names = Array.isArray(arg) ? arg : kitsFor(arg);
@@ -106,7 +113,8 @@ export function ensureKits(arg) {
 }
 export function installKits(ctx, world, level) {
   ctx.kits = ctx.kits || {};
-  for (const n of kitsFor(level, true)) {
+  for (const n of kitsFor(level, true, true)) {
+    if (level?.settings?.systems?.[n]?.on === false) continue; // turned off in Systems & displays: World builds its pieces as scenery
     const m = loaded.get(n); if (!m) continue;
     try { ctx.kits[n] = (m.install || m.default?.install)?.(ctx, world) || { id: n }; } catch (e) { console.error('[kits] install', n, e); }
   }

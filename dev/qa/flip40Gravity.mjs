@@ -1,6 +1,7 @@
 // Six playable chambers. The floor, ceiling and obstruction use actual block
 // colliders. The free-flight move uses known coordinates to compare the same
 // distance in all frames. Pickup, release, throw and run use gameplay inputs.
+import {carryOffset} from '../../src/play/player/sockets.js';
 import assert from 'node:assert/strict';
 import { engine, makeWorld, stubInput, setInput } from './lib.mjs';
 const {registry, THREE}=await engine();await registry.ensureAll();
@@ -29,6 +30,7 @@ for(const [name,axis] of Object.entries(vectors))for(const angle of [90,37])for(
     part('gravity_field',[0,-24,0],[6,5,6],{direction:name,enemies:true}),
     slab(5,mode==='carry'?2:mode==='ride'?2.1:0,0,.7,.68,.7)
   ];
+  if(mode==='carry')parts.push(slab(5.85,0,0,.08,2,.3),slab(4.15,0,0,.08,2,.3));
   if(mode==='carry')parts.push(part('base_crate',pos(1.45,.01,0),[1,1,1],{localGravity:true}));
   if(mode==='ride')parts.push(part('travel_trotter',pos(1.6,1.65,0)));
   const w=await makeWorld({name:name+' '+mode,version:1,parts,settings:{killY:-60},ext:{view:{preset:'side',side:{axis:angle,flip:true,rideFlip:true}}}});
@@ -74,10 +76,14 @@ for(const [name,axis] of Object.entries(vectors))for(const angle of [90,37])for(
       assert(!p.dead);
       if(ride||item){
         const object=(ride||item).object3D;
-        const expected=ride ? new V(0,1.45,-.05).applyAxisAngle(up,ride.yaw).applyQuaternion(q).negate() : normal.clone().multiplyScalar(1.72);
-        const error=object.position.clone().sub(p.model.root.position).sub(expected).length();
+        const gap=object.position.clone().sub(p.model.root.position);
+        // At his chest, on his hat, or on the way between them. It leans with
+        // his body, so it has a little more play than a saddle.
+        const near=at=>Math.min(...[0,.2,.4,.6,.8,1].map(k=>carryOffset(p,item,0,0,new V(),k).distanceTo(at)));
+        const error=ride ? gap.add(new V(0,1.45,-.05).applyAxisAngle(up,ride.yaw).applyQuaternion(q)).length() :
+          near(gap.applyQuaternion(p.model.root.quaternion.clone().invert()));
         report.deviation=Math.max(report.deviation,error);
-        if(error>.08)errors.push([j,error]);
+        if(error>(ride ? .08 : .25))errors.push([j,error]);
       }
     }
     assert.equal(view.key,'side');assert(!p._laneOffset);assert(p.grounded);

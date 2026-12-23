@@ -34,9 +34,11 @@
 //   bossIntro(ctx, entity, {title, subtitle}) -> orbiting reveal of a boss (def.intro {title, subtitle, color, dist, height, dur}).
 // Camera: while a cutscene plays ctx.cutscene = true; the camera rig stands down and the director drives the THREE camera from
 // frameUpdate (shots are kept out of walls by _unclip); afterwards the rig blends back (CameraRig) or the director's own 0.6 s blend.
+import { strikeBtn } from '../input/strike.js';
 import * as THREE from 'three';
 import { cutsceneUI } from '../ui/hud/cutscene.js';
 import { makePath } from '../motion/Path.js';
+import { sizedName } from '../parts/sizes.js';
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const EASES = {
@@ -59,7 +61,7 @@ const num = (v, d) => (v !== '' && v != null && Number.isFinite(+v) ? +v : d);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const arr3 = (p) => (Array.isArray(p) && p.length >= 3 ? [num(p[0], 0), num(p[1], 0), num(p[2], 0)] : null);
 const v3 = (p, out = new THREE.Vector3()) => (p?.isVector3 ? out.copy(p) : Array.isArray(p) ? out.set(+p[0] || 0, +p[1] || 0, +p[2] || 0) : p?.pos?.isVector3 ? out.copy(p.pos) : p && typeof p === 'object' && Number.isFinite(p.x) ? out.set(p.x, p.y, p.z) : out.set(0, 0, 0));
-const LOCK_KEYS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'respawn'];
+const LOCK_KEYS = ['jump', 'crouch', 'action', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop', 'respawn'];
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
 const dirs = new WeakMap();
 
@@ -392,8 +394,8 @@ class Director {
     const o = this.opts, inp = this.ctx.input, p = this.ctx.player;
     let tap = false;
     if (o.lockControls !== false && inp) {
-      const held = !!(inp.jump?.held || inp.action?.held || inp.attack?.held);
-      tap = !!(inp.jump?.pressed || inp.action?.pressed || inp.attack?.pressed);
+      const held = !!(inp.jump?.held || inp.action?.held || strikeBtn(inp)?.held);
+      tap = !!(inp.jump?.pressed || inp.action?.pressed || strikeBtn(inp)?.pressed);
       if (o.skippable && this.t > 0.35 && held) { this._holdSkip += dt; if (this._holdSkip >= 0.75) { this.stop(true); return; } } else this._holdSkip = Math.max(0, this._holdSkip - dt * 3);
       try { cutsceneUI().skipProgress?.(this._holdSkip / 0.75); } catch (e) {}
       if (inp.move) { inp.move.x = 0; inp.move.z = 0; }
@@ -588,7 +590,7 @@ export function bossIntro(ctx, e, o = {}) {
   const yaw = Number.isFinite(e.yaw) ? e.yaw : 0;
   const center = new THREE.Vector3(e.pos.x, e.pos.y + h * 0.55, e.pos.z);
   const dur = intro.dur ?? 2.8;
-  const name = o.title ?? intro.title ?? String(def.label || e.part?.type || 'Boss').replace(/\s*\((mini-?boss|boss)\)\s*/i, '');
+  const name = o.title ?? intro.title ?? String(sizedName(def, e.part) || 'Boss').replace(/\s*\((mini-?boss|boss)\)\s*/i, '');
   const sub = o.subtitle ?? intro.subtitle ?? ((def.tags || []).includes('miniboss') ? 'Mini-boss' : 'Boss');
   return director(ctx).play([
     { orbit: { center, radius: dist, height, from: yaw - 0.55, to: yaw + 0.35 }, look: center, dur: 0.9, hold: dur - 0.9, ease: 'out', fov: 48, shake: 0.15 },

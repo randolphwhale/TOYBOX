@@ -31,7 +31,7 @@ export function buildCard(el, c) {
     onclick: () => put({ win: k.id }, 'Win: ' + k.label) }, k.label))));
   const kind = WIN_KINDS.find((k) => k.id === cfg.win); card.append(note(kind.blurb));
   const W = cfg.win;
-  if (W === 'score' || W === 'versus' || W === 'collect') card.append(row(W === 'collect' ? 'How many' : W === 'versus' ? 'First to (points)' : 'Points to win', num(cfg.target, 1, 99999, 1, (v) => put({ target: v }, 'Win target'))));
+  if (W === 'score' || W === 'versus' || W === 'collect') card.append(row(W === 'collect' ? 'How many' : W === 'versus' ? 'First to (points)' : 'Points to win', num(cfg.target, 1, 99999, 1, (v) => put({ target: v, hasTarget: true }, 'Win target'))));
   if (W === 'collect') card.append(row('Collect', sel(cfg.what, COLLECT_WHAT.map(([v, l]) => [v, l[0].toUpperCase() + l.slice(1)]), (v) => put({ what: v }, 'Collect what'))));
   if (W !== 'classic') card.append(row(W === 'survive' ? 'Survive for (s)' : W === 'best' ? 'Clock (s)' : 'Time limit (s)', timeBox(cfg.time, (v) => put({ time: v }, 'Mode clock'), !(W === 'survive' || W === 'best'))),
     note(cfg.time > 0 ? `${Math.floor(cfg.time / 60)}:${String(cfg.time % 60).padStart(2, '0')} on the clock.${W === 'score' || W === 'collect' || W === 'goal' || W === 'last' || W === 'goals' ? ' Running out of time loses.' : ''}` : 'No clock (0).'));
@@ -59,7 +59,7 @@ export function buildCard(el, c) {
   card.append(note('Counters are rule variables: rules, HUD widgets and Upgrade Stations read them by name.'));
   card.append(row('3-2-1 count-in', tog(cfg.countIn, (v) => put({ countIn: v }, 'Count-in'))));
   card.append(row('Results screen', tog(cfg.results, (v) => put({ results: v }, 'Results screen'))));
-  card.append(row('Automatic HUD', tog(cfg.autoHud, (v) => put({ autoHud: v }, 'Automatic HUD'))), note('Shown when the level has no HUD widget parts. Place md_hud_* parts and open the HUD layout to design your own.'));
+  card.append(note('A bar with the clock and the score shows until you place screen pieces of your own. To hide it, use Systems & displays.'));
   card.append(h('button', { class: 'tb-btn', style: 'width:100%', onclick: () => c.ed?.ui?.openPanel?.('hudlayout') }, 'Open the HUD layout'));
   el.append(card);
   return card;

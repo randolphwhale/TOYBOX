@@ -59,7 +59,7 @@ function patchMesh(part, kit) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
   // smooth normals on the top grid (the flat-shaded triangle normals would show the 25 cm height steps)
   const painted = !!pd.paint;
-  const m = kit.soilInfo(P(part).style ?? 'grass', painted ? { vertexColors: true } : {});
+  const m = kit.soilInfo(P(part).style ?? 'tb_meadow', painted ? { vertexColors: true } : {});
   const mesh = kit.terrain(geo, { top: (x, z) => base + sampleHeight(hm, n, w, d, x, z), scale: sc, topMat: m.top, sideMat: m.side, topTile: m.topTile, sideTile: m.sideTile, vTile: m.vTile, topThreshold: 0.62 });
   smoothTop(mesh.geometry, pd);
   if (painted) paintColors(mesh.geometry, pd);
@@ -132,7 +132,7 @@ function polyMesh(part, kit) {
   const [T, yt] = rings[rings.length - 1]; for (const [a, b, c] of triangulatePoly(T)) triOut(pos, [T[a][0], yt, T[a][1]], [T[b][0], yt, T[b][1]], [T[c][0], yt, T[c][1]], [0, 1, 0]);
   for (const [a, b, c] of triangulatePoly(outline)) triOut(pos, [outline[a][0], 0, outline[a][1]], [outline[b][0], 0, outline[b][1]], [outline[c][0], 0, outline[c][1]], [0, -1, 0]);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-  const m = kit.soilInfo(P(part).style ?? 'grass');
+  const m = kit.soilInfo(P(part).style ?? 'tb_meadow');
   return kit.group(kit.terrain(geo, { top: h, scale: sc, topMat: m.top, sideMat: m.side, topTile: m.topTile, sideTile: m.sideTile, vTile: m.vTile }));
 }
 function polyColl(part) { const { outline, h, edge, bev } = polyOf(polyKey(part), part); return polyColliders(edge === 'lip' ? insetPoly(outline, -bev) : outline, h); }
@@ -203,11 +203,11 @@ function ribbonColl(part) {
 
 // ================================================================== defs
 const terrainParts = [
-  ...makeShapeDefs({ prefix: 'shape_' }),
+  ...makeShapeDefs({ prefix: 'shape_', style: 'tb_meadow' }),
   {
     id: 'terrain_patch', category: 'land', label: 'Sculpt Patch', description: 'Rolling ground you sculpt into hills, valleys and ramps (Sculpt tool); starts as gentle hills', size: [16, 3, 16], scaleMode: 'xyz', tags: ['terrain', 'sculpt'],
     props: {
-      style: styleProp('grass'),
+      style: styleProp('tb_meadow'),
       w: numProp('Width', 16, [4, 64], [2, 256], 1, 'Patch width along X (m)'), d: numProp('Depth', 16, [4, 64], [2, 256], 1, 'Patch depth along Z (m)'),
       n: numProp('Detail', 33, [9, 64], [2, 64], 1, 'Height samples per side (more = finer sculpting, up to 64)'),
       base: numProp('Base', 2, [0.5, 8], [0.2, 64], 0.25, 'Ground thickness under the lowest point (m); dig down this far'),
@@ -222,7 +222,7 @@ const terrainParts = [
   {
     id: 'terrain_poly', category: 'land', label: 'Land Shape', description: 'Any outline pulled up into a platform, island or cliff (Draw land tool); pick a starting outline here', size: [10, 2, 8.5], scaleMode: 'xyz', tags: ['terrain', 'poly'],
     props: {
-      style: styleProp('grass'),
+      style: styleProp('tb_meadow'),
       preset: { type: 'select', label: 'Outline', options: POLY_PRESETS, default: 'island', tip: 'Starting outline; "custom" uses the points drawn with the Draw land tool' },
       size: numProp('Size', 10, [2, 40], [1, 256], 0.5, 'Width of the starting outline (m)'),
       height: numProp('Height', 2, [0.25, 12], [0.1, 256], 0.25, 'How tall the land is (m)'),

@@ -703,6 +703,16 @@ export class CameraRig {
         this.lensLift = a; this._ll.v = 0; _pos.y = y0 + a;
       }
     }
+    // a quick look down turns the boom at once while its length still eases in: for up to 0.4 s the eased spot lay under the
+    // ground. The lens skims along the top of the floor instead (or comes in front of it when something stands there)
+    if (!V.pose && _d.y < 0 && !snap && dt > 0) {
+      const up = col.underFloor(_pos);
+      if (up > 0) {
+        if (!col.solidAt(_t.copy(_pos).setY(_pos.y + up))) { _pos.y += up; this.lensLift += up; }
+        else { this.clipDist = Math.min(this.clipDist, Math.max(MIN_CLIP, col.los(_fc, _d, want))); this._cd.v = 0; _pos.copy(_fc).addScaledVector(_d, this.clipDist); _pos.y += this.lensLift = col.underFloor(_pos); }
+        this._ll.v = 0;
+      }
+    }
     this._llPrev = this.lensLift; this._llPrevY = this.lensLift > 0.002 ? _pos.y : -Infinity;
     // (F1: no lateral dodge, sight clamp or occlusion tilt any more: whatever stands between the lens and the hero is
     // dithered and the hero's silhouette shows through, so the lens never jumps in front of it)

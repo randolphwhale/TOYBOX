@@ -83,7 +83,7 @@ function occludedBetween(ed, a, b, skip) {
   const ray = new THREE.Raycaster(a, dir, 0.3, len - 0.3); ray.camera = ed.camera; // Sprite.raycast needs it
   ed.scene3d.partsGroup.updateMatrixWorld();
   const objs = ed.scene3d.cullForRay ? ed.scene3d.cullForRay(ray.ray, ed.scene3d.getPickables(), len) : ed.scene3d.getPickables();
-  for (const hit of ray.intersectObjects(objs, true)) { let o = hit.object; while (o && o.userData.partId === undefined) o = o.parent; if (o && !skip.has(o.userData.partId) && o.visible !== false) { const p = ed.store.get(o.userData.partId); const k = p && partInfo(ed.registry, p).kind; if (k === 'platform' || k === 'door' || k === 'other') return true; } }
+  for (const hit of ray.intersectObjects(objs, true)) { let o = hit.object; while (o && o.userData.partId === undefined) o = o.parent; if (o && !skip.has(o.userData.partId) && (o.visible !== false || o.userData.inJoin)) { const p = ed.store.get(o.userData.partId); const k = p && partInfo(ed.registry, p).kind; if (k === 'platform' || k === 'door' || k === 'other') return true; } }
   return false;
 }
 

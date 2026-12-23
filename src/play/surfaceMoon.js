@@ -1,4 +1,5 @@
 import {shellProbe} from './terrainGravity.js';
+import {planetShape} from './planetShapes.js';
 import {Vector3 as V, Quaternion as Q, Curve} from 'three';
 export const tiles=['block','grass_block','sand_block','snow_block','ground_slab','ice_block'];
 const y=new V(0,1,0);
@@ -20,8 +21,18 @@ export class MoonPath extends Curve {
   return this.eight?v.set(14*this.length*Math.sin(a),6-4*Math.cos(a),9*Math.sin(2*a)):v.set(9*this.length*Math.sin(a),2,9*Math.cos(a));
  }
 }
+// A piece the maker turned into a planet. planetKind (set in parts/planetOptions.js) names its inner shape.
+export const planetSize=(def,part)=>{const k=part?.scale||[1,1,1],z=typeof def.sizeFor==='function'?def.sizeFor(part):def.size;return z.map((v,i)=>v*Math.abs(Array.isArray(k)?k[i]:k))};
+// Springs, belts, one-way and false versions of a piece are not plain solid land, so they never pull.
+export const canBePlanet=p=>!(p?.sectionCount>1)&&!['spring','moving belt'].includes(p?.footing)&&(!p?.passage||p.passage==='original')&&!p?.$look?.passage;
+export function planetOf(def,part){
+ const p=part?.props;
+ return def?.planetKind&&p?.planet&&canBePlanet(p)?planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0}):null;
+}
+// A planet turns enemies too unless the maker switches that off. Older moons only do it when it was switched on.
+export const turnsEnemies=p=>p?.enemies??!!p?.planet;
 export function surfaceMoon(e){
- return e.part?.type==='gravity_ribbon'||(e.part?.props?.surfaceMoon&&!(e.part.props.sectionCount>1)&&tiles.includes(e.part.type));
+ return !!planetOf(e.def,e.part)||e.part?.type==='gravity_ribbon'||(e.part?.props?.surfaceMoon&&!(e.part.props.sectionCount>1)&&tiles.includes(e.part.type));
 }
 export function prepareSurfaces(fields){
  const groups=new Map();
@@ -34,6 +45,9 @@ export function prepareSurfaces(fields){
    s.curve=new MoonPath(p.path==='eight',p.lengthFactor);s.r=2*f.scale.x;
    s.points=s.curve.getPoints(80).map(v=>v.multiplyScalar(f.scale.x));continue;
   }
+  s.shape=planetOf(f.def,f.part);
+  // Tighter than this, a running step turns more than a few degrees: ease the frame round the edge
+  if(s.shape){s.r=s.shape.r;s.tight=s.r<1.6;continue}
   const w=f.part.type==='ground_slab'?8:2;
   const size=[w*f.scale.x,f.scale.y,w*f.scale.z];
   s.r=corner(size,p);s.max=new V(size[0]/2,size[1],size[2]/2);
@@ -86,6 +100,7 @@ export function support(f,pos,project=false){
  const q=f.yaw===s.yaw&&f._colTilt===s.tilt?s.q:supportRotation(f);
  const v=pos.clone().sub(f.pos).applyQuaternion(q===s.q?s.inv:q.clone().invert());
  let c;
+ if(s.shape){c=s.shape.core(v,new V());return {r:s.shape.rad(v,c),center:c.applyQuaternion(q).add(f.pos),tileGap:0}}
  if(s.curve){
   let i=0,best=Infinity;
   for(let j=0;j<80;j++){const d=s.points[j].distanceToSquared(v);if(d<best){i=j;best=d}}

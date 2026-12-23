@@ -15,6 +15,8 @@
 //   entry lists their parts (KIT_SHELVES / kitOf: def.kit, def.kits, tag 'kit:<k>', else id patterns); follows store 'settings'
 // - locked tiles (core/Collection.js, read defensively): silhouette + padlock; "Unlock everything" toggle
 // Pure helpers exported for tests: parseQuery(q), expandSynonyms(words), PAL_SYN, RECENT_MAX, suggestFor(q, defs), KIT_SHELVES, kitOf(def).
+import { inForce } from './SystemsDisplays.js';
+import { isToypackId } from '../toypacks/index.js';
 import { CATEGORIES, FRANCHISES, getFranchise } from '../core/constants.js';
 import * as COL from '../core/Collection.js';
 import { makeThumbnail, peekThumbnail, loadThumbnail, thumbnailStats } from '../gfx/thumbnails.js';
@@ -163,7 +165,7 @@ export const paletteMethods = {
   initPaletteState() {
     injectCss();
     const p = readUiPrefs();
-    this.frFilter = new Set((Array.isArray(p.franchises) ? p.franchises : []).filter((id) => getFranchise(id)));
+    this.frFilter = new Set((Array.isArray(p.franchises) ? p.franchises : []).filter((id) => getFranchise(id) || isToypackId(id)));
     this.frLoading = new Set(); // before ensureFr: a saved Toy Sets filter used to throw here at boot ("reading 'add'")
     if (this.frFilter.size) this.ensureFr([...this.frFilter]); // 0C: the saved Toy Sets chips' chunks
     this.vDefs = []; this.vKey = ''; this.vRange = [-1, -1]; this.rowH = 0; this.tileCache = new Map(); this.kIdx = -1;
@@ -234,7 +236,7 @@ export const paletteMethods = {
   palCatStyle(id) { return id === 'recent' ? RECENT_STYLE : id === 'kits' ? KITS_STYLE : this.catStyle(id); },
   // kits switched on for what is being edited: the open game's systems while editing one of its levels, else level.settings.kits
   activeKits() {
-    let sys = null;
+    let sys = null, rows = null; try { rows = inForce(this.ed.store.getLevel()).systems; } catch (e) {} // turned on in Systems & displays
     try { const GB = window.__tbGameBoard; const g = GB?.currentGame?.(); if (g && GB.editingLevel?.()) sys = g.systems; } catch (e) {}
     if (!sys) { try { sys = this.ed.store?.getLevel?.()?.settings?.kits; } catch (e) {} }
     if (!this._kitSub && this.ed.store?.on) { // Level Settings writes kits through the store's 'settings' event
@@ -242,7 +244,7 @@ export const paletteMethods = {
       try { this.ed.store.on('settings', () => { const sig = this.activeKits().join(); if (sig !== this._kitSig) { this._kitSig = sig; this.renderGrid(); } }); } catch (e) {}
     }
     const on = Array.isArray(sys) ? new Set(sys) : sys && typeof sys === 'object' ? new Set(Object.keys(sys).filter((k) => sys[k])) : null; // ['kart'] or { kart: true }
-    const kits = on ? Object.keys(KIT_SHELVES).filter((k) => on.has(k)) : [];
+    const kits = Object.keys(KIT_SHELVES).filter((k) => on?.has(k) || rows?.[k]?.on === true);
     this._kitSig = kits.join(); return kits;
   },
   kitDefs(kits = this.activeKits()) {
@@ -289,7 +291,7 @@ export const paletteMethods = {
     if (this.kIdx < 0 || !this.vDefs.length) return;
     const n = this.vDefs.length; let i = this.kIdx;
     if (e.key === 'ArrowRight') i++; else if (e.key === 'ArrowLeft') i--; else if (e.key === 'ArrowDown') i += COLS; else if (e.key === 'ArrowUp') { if (i < COLS) { this.setKIdx(-1); this.searchInput.focus(); e.preventDefault(); e.stopPropagation(); return; } i -= COLS; }
-    else if (e.key === 'Enter' || e.key === ' ') { const d = this.vDefs[i]; if (d) { if (isLocked(d)) this.lockedClick(d); else this.ed.pickType(d.id); } e.preventDefault(); e.stopPropagation(); return; }
+    else if (e.key === 'Enter' || e.key === ' ') { const d = this.vDefs[i]; if (d) { if (isLocked(d)) this.lockedClick(d); else { this.ed.pickType(d.id); this.setKIdx(-1); this.grid.blur(); } } e.preventDefault(); e.stopPropagation(); return; } // the arrow keys move the piece now
     else if (e.key === 'Escape') { this.setKIdx(-1); this.searchInput.focus(); e.preventDefault(); e.stopPropagation(); return; }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { this.setKIdx(-1); this.searchInput.focus(); return; } // typing goes back to the box
     else return;

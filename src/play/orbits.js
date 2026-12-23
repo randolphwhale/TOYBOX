@@ -30,16 +30,20 @@ export function sources(e){
  return out;
 }
 export function sampleOrbit(field,pos,old,out,probe){
- const p=probe?shellControls(field):field.part.props||{},reach=p.reach??10;
+ const p=probe?shellControls(field):field.part.props||{},shape=field._surface?.shape,reach=p.reach??10;
+ // A planet's pull hardly fades, so a long jump off a small one comes round and back instead of drifting away
+ const fade=p.falloff??(shape?.2:.55);
  for(const {center,r,tileGap=0} of (probe?[probe]:field._surface?[support(field,pos)]:sources(field))){
   const normal=pos.clone().sub(center),length=normal.length(),d=Math.max(0,length-r);
-  if(d>reach||length<1e-6)continue;
+  // Leaving takes a little more distance than arriving, so that nobody flickers between two pulls at the rim of a field
+  const held=shape&&old?.field===field?Math.min(1.5,reach*.15):0;
+  if(d>reach+held||length<1e-6)continue;
   normal.divideScalar(length);
-  const force=(p.strength||1)*(1-(p.falloff??.55)*smooth(d/reach));
+  const force=(p.strength||1)*(1-fade*smooth(d/reach));
   // A narrow retention band prevents capture events chattering at a saddle.
   const weight=force*(1-smooth(d/reach))/((d+.45)**2);
   const score=weight*(old?.field===field&&!field._surface?.neighbors?.length?1.12:1);
-  out.push({field,ground:probe?.ground,center,r,normal,d,weight,score,force,tileGap});
+  out.push({field,ground:probe?.ground,tight:!!probe?.ground||!!field._surface?.tight,center,r,normal,d,weight,score,force,tileGap});
  }
 }
 export function orbitFrame(samples,old,body){
@@ -63,19 +67,19 @@ export function orbitFrame(samples,old,body){
  // Parallel transport preserves heading over the poles. Limit a reversal in
  // open space; near the landing surface collision needs the exact normal.
  const step=new Q().setFromUnitVectors(prior,n);
- if(old?.orbit&&!body.isProjectile&&(first.d>.18||first.ground)){
-  const limit=first.ground?(body.mounted?.body?.grounded ? .22 : .115):.075+.48*(1-smooth(first.d/1.1));
+ if(old?.orbit&&!body.isProjectile&&(first.d>.18||first.tight)){
+  const limit=first.tight?(body.mounted?.body?.grounded ? .22 : .115):.075+.48*(1-smooth(first.d/1.1));
   if(step.angleTo(identity)>limit)step.rotateTowards(identity,step.angleTo(identity)-limit);
  }
  const q=step.multiply(prev).normalize();
  // A body tracks the transported tangent, even when the target normal
  // rotates faster than the permitted turn rate at a sharp corner.
- if(first.ground&&first.d<.55){
+ if(first.tight&&first.d<.55){
   const feet=body.mounted?.pos||body.pos;
   const distance=first.center.distanceTo(feet);
   first.center.copy(feet).addScaledVector(Y.clone().applyQuaternion(q),-distance);
  }
- return {q,strength,angleError:first.ground?Y.clone().applyQuaternion(q).angleTo(first.normal):0,ground:first.ground,field:first.field,center:first.center,r:first.r,d:first.d};
+ return {q,strength,angleError:first.tight?Y.clone().applyQuaternion(q).angleTo(first.normal):0,ground:first.ground,field:first.field,center:first.center,r:first.r,d:first.d};
 }
 
 // A spherical shock front is a small circle. Render and test the same angular

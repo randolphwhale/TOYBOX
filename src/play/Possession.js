@@ -1,12 +1,13 @@
 import {prepareMove,resetMove,poseBorrowed} from './borrowMoves.js';
 import {forms,roster} from './borrowForms.js';
 import {available as live,releasePoint,startReturn,dismountVelocity} from './borrowRecovery.js';
+import {sizedName} from '../parts/sizes.js';
 import {Vector3 as V,Mesh,MeshBasicMaterial,TorusGeometry} from 'three';
 import {prepareControl,restoreControl,stepControl,primaryName} from './borrowControl.js';
 
 export {forms} from './borrowForms.js';
 export const lookoutAbilities={watch_nest:'Hold to sight • Release to pierce',watch_rack:'Fan barrage',watch_beacon:'Alarm pulse'};
-const exitActions=['attack','aim','cast','swap','drop','jump','crouch','whistle','action'];
+const exitActions=['run','spin','attack','aim','cast','swap','drop','jump','crouch','whistle','action'];
 
 // These pieces are spawned as actors for contacts. They do not own a turn:
 // a parent controls the whole attack, supports a rider, or owns the boss HP.
@@ -109,7 +110,7 @@ export class Possession{
   };
   prepareMove(this,target);
   prepareControl(this,target);
-  this.name=c.registry.getDef(type)?.label||'Visitor';
+  this.name=sizedName(c.registry.getDef(type),target.part)||'Visitor';
   if(target.ray&&lookoutAbilities[type]){target.ray.visible=false;target.lock=0;target.dir=null}
   target._borrowed=true;target._act=0;target._actDt=0;
   p.hold('borrow',{pos:target.pos});p.iframes=Math.max(.32,p.iframes||0);

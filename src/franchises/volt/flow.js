@@ -3,9 +3,10 @@
 //   Each 20 Flow = 1 pip (max 5). volt gear reads flowMul(ctx) for a damage bonus. A tiny DOM pip meter shows it
 //   (host HUD has no Flow widget yet; if ctx.hud?.setMeter exists it is used instead).
 // Hack: entities with `hackable = { label, onHack(ctx, by) }` can be flipped by the Hack Glove (hold attack 1.5 s).
+import { rewindTable } from '../../play/rewindOrder.js';
 const FLOW = new WeakMap();
 const KEY = {};
-function st(ctx) { const k = ctx || KEY; let s = FLOW.get(k); if (!s) { s = { v: 0, idle: 0, lastT: -1, el: null, pips: -1, chain: 0 }; FLOW.set(k, s); } return s; }
+function st(ctx) { const k = ctx || KEY; let s = FLOW.get(k); if (!s) { s = { v: 0, idle: 0, lastT: -1, el: null, pips: -1, chain: 0 }; FLOW.set(k, s); const m = s; ctx?.rewind?.add({ name: 'flow', roots: [m], after: () => { m.pips = -1; } }); } return s; }
 
 export function addFlow(ctx, n, why) {
   const s = st(ctx); const before = Math.floor(s.v / 20);
@@ -59,7 +60,7 @@ function draw(ctx, s) {
 export function clearFlow(ctx) { const s = st(ctx); s.v = 0; if (s.el) { s.el.remove(); s.el = null; } }
 
 // ---------------------------------------------------------------- hack
-const HACK = new WeakMap();
+const HACK = rewindTable(new WeakMap());
 export function hackStep(ctx, player, aim, dt = 0.1) {
   // find the best hackable within 15 m, roughly in front (aim ray entity first)
   const w = ctx?.world; if (!w?.entitiesInRadius || !player) return null;

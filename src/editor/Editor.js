@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { storable } from './scope.js';
+import { watchSystems } from './SystemsDisplays.js';
 import * as STUB_META from '../franchises/manifest.meta.gen.js'; // G0.5: tags / descriptions / prop schemas of the lazy stubs
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { GRID, HEIGHT_STEP } from '../core/constants.js';
@@ -11,6 +13,8 @@ import { EditorCamera } from './EditorCamera.js';
 import { History, AddParts, RemoveParts, PatchParts, ReplaceLevel, SetSettings, SetExt, Batch, xform } from './History.js';
 import { Autosaver, loadPrefs, savePrefs } from './Storage.js';
 import { availableTemplates } from './templates.js';
+import { stampSkybox } from '../skybox/spec.js';
+import { openSkyboxEditor } from './skybox/SkyboxEditor.js';
 import { EditorUI } from './EditorUI.js';
 import { isTyping, propSpec, h, esc } from './dom.js';
 import { icon } from './icons.js';
@@ -18,15 +22,20 @@ import { registerPanel } from './panels/registry.js';
 import { partGroups, plainProps } from '../core/LevelStore.js';
 import { STAR_TYPES } from '../game/GameProject.js';
 import { brushMethods } from './Brushes.js';
+import { surfaceMethods, splitYaw, totalYawDeg } from './surfaces.js';
+import { dragMethods } from './dragging.js';
+import { placingMethods, SLICE_MIN, SLICE_MAX, fmtM } from './placing.js';
 import { sfx } from '../audio/Sfx.js';
 import { getTool, toolForKey } from './tools/registry.js';
 import { listCommands as busListCommands, onCommandsChange as busOnCommandsChange } from './tools/registry.js'; // W5a-SCHOOL S1 (command events)
 import { clampScale } from '../terrain/index.js';
+import { hasFixedSizes, nearestSize, sizePatch, sizedName } from '../parts/sizes.js';
 import { clock as motionClock, motionEditor } from './tools/motionTool.js';
 // Wave 2 editor modules: each registers its tool / panels / commands / selection actions through the registries (docs/HOOKS3.md, Wave 2 integration)
 import './tools/wireTool.js';
 import './panels/rulesPanel.js';
 import './tools/volumeTool.js';
+import { zoneInfo } from './tools/deathZoneTool.js';
 import { sameSpot } from './tools/duplicateHint.js'; // fx_overlap: hint + one-click fix for a part placed exactly on an identical one
 import './panels/behaviorPanel.js';
 import './panels/cameraPanel.js';
@@ -49,7 +58,9 @@ import { subscribe as subscribeKeys } from '../input/keyState.js'; // FX-input
 //               previewPlayPause(), scrubPreview(t), stepPreview(dt) (, .), resetPreview() (Home), setPreviewSpeed(k)
 //   transform   Size gizmo = box handles for one or many parts (faces stretch from the opposite face, corners scale, Alt = about the centre,
 //               Ctrl = spread positions only); scaleSelectionBy(k), mirrorSelection('x'|'z'); routes ($motion / $ai pts) follow
-//               rotate / scale / mirror; edges + centres snap to neighbours while dragging (Shift = free); Alt+drag duplicates; Alt+arrows 0.1 m
+//               rotate / scale / mirror; edges + centres snap to neighbours while dragging (Shift = free); Alt+drag duplicates; Alt+arrows 0.1 m, Shift+up/down height
+//   surfaces    a new or dragged piece goes on the face under the pointer: top, side or underside (surfaces.js, dragging.js)
+//   placing     arrow keys move the piece being placed, Alt = strictly on the slice, [ ] move the slice (placing.js)
 //   clipboard   copy / paste / duplicate keep whole groups unique ("Coins 1" -> "Coins 2") with their rules; mirrored to toybox.clipboard.v1
 //               (paste between levels; Ctrl+Shift+V pastes in place there); copySettings() / pasteSettings() (Ctrl+Shift+C / V)
 //   saves       ensurePids(pred?) gives saved-forever parts (def.persistId, STAR_TYPES) unique $pids; copies never share one
@@ -61,20 +72,19 @@ const NON_SURFACE = new Set(['items', 'powerups', 'enemies']);
 export const GRID_SIZES = [0.5, 1, 2];
 const r2 = (v) => Math.round(v * 1000) / 1000;
 const REPEAT_LABELS = new Set(['Nudge', 'Raise', 'Lower', 'Turn']); // commitEdit folds a held key's repeats into one undo step
-const totalYawDeg = (p) => (p.rot || 0) * 90 + (p.yaw || 0);
-function splitYaw(deg) { deg = ((deg % 360) + 360) % 360; let rot = Math.round(deg / 90) % 4; let yaw = deg - Math.round(deg / 90) * 90; if (Math.abs(yaw) < 1e-6) yaw = 0; return { rot, yaw: r2(yaw) }; }
 
 import { captureGhost } from './ghostRecording.js';
+import { registerBooksSection } from './books/section.js'; // settings section for pieces with readable books
 export class Editor {
   recordGhost(ctx) { return captureGhost(ctx); }
   constructor(deps) {
-    this.deps = deps;
+    this.deps = deps; registerBooksSection();
     const { scene, camera, canvas, store, registry, kit } = deps;
     this.store = store; this.registry = registry; this.kit = kit; this.canvas = canvas; this.camera = camera;
     try { registry.attachMeta?.(STUB_META); } catch (e) { console.warn('[Editor] stub meta', e); }
     this.sampleLevel = deps.sampleLevel || builtinSample;
     this.active = false;
-    this.tool = 'select'; this.placeType = null; this.placeRot = 0; this.placeYaw = 0; this.placeProps = {}; this.placeScale = [1, 1, 1];
+    this.tool = 'select'; this.placeType = null; this.placeRot = 0; this.placeYaw = 0; this.wallTurn = 0; this.placeProps = {}; this.placeScale = [1, 1, 1];
     this.snap = true; this.layerY = 0; this.gizmoMode = 'translate';
     this.prefs = loadPrefs();
     this.gridSize = GRID_SIZES.includes(this.prefs.gridSize) ? this.prefs.gridSize : GRID;
@@ -128,7 +138,7 @@ export class Editor {
     store.on('added', (ps) => { this.stateDirty = true; const pop = this.active && ps.length <= 80; ps.forEach((p, i) => { this.scene3d.add(p); if (pop) this.scene3d.popIn(p.id, Math.min(i, 30) * 0.018); }); this.onStoreChange(); });
     store.on('removed', (ps) => { this.stateDirty = true; const poof = this.active && ps.length <= 80; for (const p of ps) { if (poof) this.scene3d.removeAnimated(p.id); else this.scene3d.remove(p.id); this.selection.delete(p.id); this.hiddenIds.delete(p.id); } this.onStoreChange(true); });
     store.on('changed', (ps) => { for (const p of ps) { this.scene3d.change(p); if (!this.stateDirty && (p.props?.$lock || p.props?.$layer || this.scene3d.isLocked(p.id))) this.stateDirty = true; } this.olDirty = true; this.onStoreChange(); });
-    store.on('reset', (lvl) => { this.hiddenIds.clear(); this.isolated = null; this.enteredGroup = null; this.stateDirty = true; this.scene3d.reset(lvl.parts); this.selection.clear(); this.onStoreChange(true); this.ui?.refreshLevel(); this.refreshBanner(); if (this.editingGame) this.ensurePids(null, 'Give saved ids'); });
+    store.on('reset', (lvl) => { this.endKeyPlace(); this.hiddenIds.clear(); this.isolated = null; this.enteredGroup = null; this.stateDirty = true; this.scene3d.reset(lvl.parts); this.selection.clear(); this.onStoreChange(true); this.ui?.refreshLevel(); this.refreshBanner(); if (this.editingGame) this.ensurePids(null, 'Give saved ids'); });
     store.on('settings', () => { this.scene3d.previewDirty = true; this.ui?.refreshLevel(); });
     store.on('ext', () => { this.stateDirty = true; this.olDirty = true; this.ui?.schedulePanel?.(); });
     this.scene3d.reset(store.getLevel().parts);
@@ -142,6 +152,7 @@ export class Editor {
       try { this.rulesView = attachRulesView(this, { native: true }); } catch (err) { console.warn('[Editor] rules view', err); }
     }
     try { motionEditor(this); } catch (err) { console.warn('[Editor] motion layer', err); }
+    try { watchSystems(this); } catch (err) { console.warn('[Editor] systems', err); }
     this.frameLevel(true);
     try { installActionBus(this); } catch (err) { console.warn('[Editor] action bus', err); } // W5a-SCHOOL S1: ed.events / ed.onAction, parkLevel / restoreLevel
   }
@@ -158,7 +169,7 @@ export class Editor {
     if (this.preview?.on) this.setPreview(false);
     this.closeCorePop?.(); for (const el of [this.pvBar, this.pvPill, this.grpBadge, this.banner]) if (el) el.style.visibility = 'hidden';
     this.scene3d.setGuides(null);
-    this.active = false; this.cancelGesture(); this.cancelPath?.(); this.clearBrushGfx?.(); this.scene3d.finishAnims(); this.root.visible = false; this.tc.detach(); this.tc.enabled = false; this.tcHelper.visible = false; this.scene3d.setHover(null); this.canvas.style.cursor = ''; this.ui.show(false); this.keys.clear(); this.cam.keys.clear();
+    this.active = false; this.alt = false; this.endKeyPlace(); this.cancelGesture(); this.cancelPath?.(); this.clearBrushGfx?.(); this.scene3d.finishAnims(); this.root.visible = false; this.tc.detach(); this.tc.enabled = false; this.tcHelper.visible = false; this.scene3d.setHover(null); this.canvas.style.cursor = ''; this.ui.show(false); this.keys.clear(); this.cam.keys.clear();
     this.rulesView?.hideDom?.();
     try { this.motion?.layer?.frame?.(0); } catch (err) { /* removes the motion preview bar while inactive */ }
     this.autosave.flush();
@@ -179,7 +190,7 @@ export class Editor {
     }
     this.updateGroupBadge(); this.placeOverlays();
     if (this.mouse.in && !this.ptr && this.cam.drag == null && this.lastMoveDirty) { this.lastMoveDirty = false; this.refreshHover(); }
-    this.updateCtxBar();
+    this.updateCtxBar(); this.keyTag();
     this.ui.updateOverlays?.(dt);
     const ct = this.customTool(); if (ct?.update) { try { ct.update(dt, this); } catch (err) { console.warn('[Editor] tool update failed', err); } }
     // Wave 2 frame hooks: motion routes + preview posing + path widget, then rule wires (both refresh while any tool is active)
@@ -248,6 +259,7 @@ export class Editor {
     this.cancelGesture(); if (t !== 'path') this.cancelPath?.();
     const prev = this.customTool();
     if (prev && t !== this.tool) { try { prev.deactivate?.(this); } catch (err) { console.warn('[Editor] tool deactivate failed', err); } }
+    if (t !== 'place' && t !== 'paint') this.endKeyPlace();
     const was = this.tool; this.tool = t; this.clearBrushGfx();
     if (custom && t !== was) { try { custom.activate?.(this); } catch (err) { console.warn('[Editor] tool activate failed', err); } }
     if (t !== 'select') this.scene3d.setHover(null);
@@ -256,6 +268,9 @@ export class Editor {
     if (VOLUME_TOOLS.has(t) !== !!this._volPick) { this.stateDirty = true; this.refreshEditorState(); } // volumes pickable only in the Volume / Wire tools
     this.refreshGhostType(); this.updateGizmo(); this.ui.refreshTools(); this.ui.schedulePanel(true); this.refreshHover(); this.refreshPreviewPill?.();
   }
+  // the name shown for a placed part (sized creatures: "Big Wobbler")
+  placeName() { const d = this.def(this.placeType); return d ? sizedName(d, { props: this.placeProps, scale: this.placeScale }) : ''; }
+  nameOf(p) { return p ? sizedName(this.def(p.type), p) : ''; }
   pickType(id, opts = {}) {
     const def = this.def(id); if (!def) return;
     // A scatter mix keeps one entry per catalogue type. Keep the actual
@@ -264,7 +279,7 @@ export class Editor {
       this.scatterDesign = { ...this.placePart(), source: this.drawingSource };
     }
     this.placeType = id;
-    this.drawingSource = opts.drawingSource;
+    this.drawingSource = opts.drawingSource; this.wallTurn = 0;
     this.placeProps = opts.props ? structuredClone(opts.props) : {};
     this.placeScale = opts.scale ? [...opts.scale] : [1, 1, 1];
     if (opts.rot !== undefined) { this.placeRot = opts.rot; this.placeYaw = opts.yaw || 0; }
@@ -292,7 +307,8 @@ export class Editor {
     if ((this.tool === 'place' || this.tool === 'paint' || this.tool === 'path') && this.placeType) this.scene3d.setGhostType(this.def(this.placeType), this.placePart());
     else { this.scene3d.setGhostType(null); }
   }
-  setLayer(y) { this.layerY = clamp(Math.round(y / HEIGHT_STEP) * HEIGHT_STEP, -200, 400); this.scene3d.setLayer(this.layerY); this.cam.goalTarget.y = this.layerY; this.ui.refreshLayer(); this.refreshHover(); }
+  // the slice (yellow grid) new pieces go on; free = any height, otherwise whole 0.5 m steps
+  setLayer(y, free = false) { if (!Number.isFinite(y)) return; this.layerY = clamp(free ? r2(y) : Math.round(y / HEIGHT_STEP) * HEIGHT_STEP, SLICE_MIN, SLICE_MAX); this.scene3d.setLayer(this.layerY); this.cam.goalTarget.y = this.layerY; this.ui.refreshLayer(); this.refreshHover(); }
   toggleSnap() { this.snap = !this.snap; this.savePrefs(); this.ui.refreshTools(); this.updateGizmo(); this.ui.toast(this.snap ? `Snap to grid: on (${this.gridSize} m)` : 'Snap to grid: off (free placement)', 'info', 1400); }
   setGridSize(g) { if (!GRID_SIZES.includes(g)) return; this.gridSize = g; this.snap = true; this.savePrefs(); this.ui.refreshTools(); this.updateGizmo(); this.refreshHover(); }
   setSnapAxis(ax, on) { this.snapAxes[ax] = !!on; this.savePrefs(); this.ui.refreshTools(); this.refreshHover(); }
@@ -339,6 +355,7 @@ export class Editor {
       d.x = this.snapV(d.x, 'x'); d.y = this.snapV(d.y, 'y'); d.z = this.snapV(d.z, 'z');
       if (this.snap && !this.shift) { st.snapCtx ??= this.buildSnapCtx(st.parts); [d.x, d.z] = this.snapToThings(st.snapCtx, d.x, d.z); }
       this.liveApply(st.parts, (p) => ({ pos: [r2(p.pos[0] + d.x), r2(p.pos[1] + d.y), r2(p.pos[2] + d.z)] }));
+      this.selectionLandingLine();
     } else if (mode === 'rotate') {
       const q = P.quaternion; let ang = 2 * Math.atan2(q.y, q.w);
       let dA = wrapAngle(ang - st.ang); let deg = (dA * 180) / Math.PI; if (this.snap) deg = Math.round(deg / 15) * 15; dA = (deg * Math.PI) / 180;
@@ -360,7 +377,7 @@ export class Editor {
     }
   }
   tcEnd() {
-    const mode = this.tc.mode; this.tcStart = null; this.scene3d.setGuides(null);
+    const mode = this.tc.mode; this.tcStart = null; this.scene3d.setGuides(null); this.showLandingLine(null);
     this.commitEdit(mode === 'translate' ? 'Move' : mode === 'rotate' ? 'Rotate' : 'Resize');
     this.updateGizmo();
   }
@@ -473,6 +490,7 @@ export class Editor {
     if (added.length) { this.setTool('select'); this.setSelection(added.map((p) => p.id)); }
   }
   rotateSel(dir) {
+    if (this.turnOnWall(dir * 90)) return;
     if (this.tool === 'place' || this.tool === 'paint' || this.tool === 'path' || this.tool === 'scatter') { this.placeRot = (this.placeRot + dir + 4) % 4; this.refreshGhostType(); this.refreshHover(); this.ui.schedulePanel(true); return; }
     const parts = this.selectedParts(); if (!parts.length) return;
     const piv = this.selectionPivot(parts); const multi = parts.length > 1;
@@ -484,6 +502,7 @@ export class Editor {
     }, 'Rotate');
   }
   yawSel(deg) {
+    if (this.turnOnWall(deg)) return;
     if (this.tool === 'place' || this.tool === 'paint' || this.tool === 'path' || this.tool === 'scatter') { const s = splitYaw(this.placeRot * 90 + this.placeYaw + deg); this.placeRot = s.rot; this.placeYaw = s.yaw; this.refreshHover(); this.ui.schedulePanel(true); return; }
     const parts = this.selectedParts(); const piv = parts.length > 1 ? this.selectionPivot(parts) : null; const a = (deg * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
     this.editSelected((p) => {
@@ -493,8 +512,8 @@ export class Editor {
       return out;
     }, 'Turn');
   }
-  nudge(ix, iz, fine = false) { const [dx, dz] = this.cam.relAxis(ix, iz); const st = fine ? 0.1 : this.snap ? this.gridSize : 0.25; this.editSelected((p) => ({ pos: [r2(p.pos[0] + dx * st), p.pos[1], r2(p.pos[2] + dz * st)] }), 'Nudge'); }
-  raise(dy) { this.editSelected((p) => ({ pos: [p.pos[0], r2(p.pos[1] + dy), p.pos[2]] }), dy > 0 ? 'Raise' : 'Lower'); }
+  nudge(ix, iz, fine = false) { const [dx, dz] = this.cam.relAxis(ix, iz); const st = fine ? 0.1 : this.snap ? this.gridSize : 0.25; this.editSelected((p) => ({ pos: [r2(p.pos[0] + dx * st), p.pos[1], r2(p.pos[2] + dz * st)] }), 'Nudge'); this.selectionLandingLine(true); }
+  raise(dy) { this.editSelected((p) => ({ pos: [p.pos[0], r2(p.pos[1] + dy), p.pos[2]] }), dy > 0 ? 'Raise' : 'Lower'); this.selectionLandingLine(true); }
   focusSelection() {
     const parts = this.selectedParts();
     if (!parts.length) return this.frameLevel();
@@ -611,11 +630,14 @@ export class Editor {
   }
   replaceLevel(level, label) {
     const before = this.store.toJSON();
+    if (label === 'New level' || label === 'Load sample') level = stampSkybox({ ...level, settings: { ...level.settings } }); // successor: new levels start in the grass world
     this.history.push(new ReplaceLevel(before, level, label));
     this.setLayer(0); this.frameLevel();
   }
+  openSkybox() { return openSkyboxEditor(this); } // successor: arrange the scenery around the level (settings.skybox)
   setName(name) { const n = String(name || '').trim().slice(0, 60) || 'My Level'; const cur = this.store.getLevel().name; if (n === cur) return; this.history.push(new SetSettings({ name: cur }, { name: n }, 'Rename')); }
   setSettings(patch, label = 'Settings') {
+    patch = storable(this.store.getLevel(), patch);
     const cur = this.store.getLevel().settings; const before = {}; for (const k of Object.keys(patch)) before[k] = cur[k];
     if (Object.keys(patch).every((k) => patch[k] === cur[k])) return;
     this.history.push(new SetSettings(before, patch, label));
@@ -633,7 +655,7 @@ export class Editor {
     const objs = this.scene3d.cullForRay(this.raycaster.ray, surfaceOnly ? this.surfacePickables(null) : this.scene3d.getPickables());
     const hits = this.raycaster.intersectObjects(objs, true);
     let solid = null;
-    for (const h of hits) { let o = h.object; while (o && o.userData.partId === undefined) o = o.parent; if (o && o.visible !== false && this.store.get(o.userData.partId)) { solid = { id: o.userData.partId, hit: h }; break; } }
+    for (const h of hits) { let o = h.object; while (o && o.userData.partId === undefined) o = o.parent; if (o && (o.visible !== false || o.userData.inJoin) && this.store.get(o.userData.partId)) { solid = { id: o.userData.partId, hit: h }; break; } }
     return surfaceOnly ? solid : this.volumeHit(solid) || solid;
   }
   // p2_tabpick ("I can't select a placed piece of encounter grass"): Volumes-layer parts (zones, triggers, camera / view volumes, currents)
@@ -645,7 +667,7 @@ export class Editor {
     const S = this.scene3d; const vols = S.passPickables?.(); if (!vols?.length) return null;
     for (const h of this.raycaster.intersectObjects(S.cullForRay(this.raycaster.ray, vols), true)) {
       let o = h.object; while (o && o.userData.partId === undefined) o = o.parent;
-      const id = o?.userData.partId; if (!o || o.visible === false || !this.store.get(id)) continue;
+      const id = o?.userData.partId; if (!o || (o.visible === false && !o.userData.inJoin) || !this.store.get(id)) continue;
       if (!solid) return { id, hit: h };
       if (h.distance > solid.hit.distance + 0.05) return null; // behind the part hit (a flat lane / current lying ON the ground still counts)
       const ve = S.entries.get(id), se = S.entries.get(solid.id); if (!ve || !se) return null;
@@ -667,6 +689,7 @@ export class Editor {
   // (or null) plus the cursor hit on the plane (Vector3 | null) to snapFn, which returns the final placement. null restores.
   setPlacementPlane(plane, snapFn = null) { this._placePlane = plane?.isPlane ? { plane, snap: typeof snapFn === 'function' ? snapFn : null } : null; try { this.refreshHover?.(); } catch (e) {} }
   computePlacement(free = false) {
+    const held = this.keyPlacement(); if (held) return held;
     const pp = this._placePlane; if (!pp) return this._surfacePlacement(free);
     let r = null; try { r = this._surfacePlacement(free); } catch (e) { r = null; }
     if (!pp.snap) return r;
@@ -686,25 +709,19 @@ export class Editor {
     // surface. On an empty build plane the pivot itself snaps to the layer.
     const out = (x, y, z, onPart, surface = false) => ({ pos: [r2(x), r2(y - (onPart ? oy : 0)), r2(z)], rot: this.placeRot, yaw: this.placeYaw, fx, fz, onPart, surface,
       ...(def.baseFor ? { baseOffset: [ox, oy, oz] } : {}) });
-    const hp = this.hitPart(true);
+    const hp = this.alt ? null : this.hitPart(true); // Alt: strictly on the slice
     if (hp) {
-      const h = hp.hit; const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
-      const part = this.store.get(hp.id);
-      if (n.y > 0.35) {
-        const x = cx(h.point.x, fx), z = cz(h.point.z, fz);
-        let y = this.restHeight(x + ox, z + oz, fx, fz, h.point.y + 1.0);
-        if (y === null || y < h.point.y - 0.01) y = h.point.y;
+      const face = this.faceAt(hp), part = face.part, at = face.point;
+      if (face.kind === 'side') return this.wallPlacement(face, brush, { free, turn: this.wallTurn });
+      const x = cx(at.x, fx), z = cz(at.z, fz);
+      if (face.kind === 'top') {
+        let y = this.restHeight(x + ox, z + oz, fx, fz, at.y + 1.0);
+        if (y === null || y < at.y - 0.01) y = at.y;
         if (!free && this.snapOn('y')) { const s = Math.round(y / HEIGHT_STEP) * HEIGHT_STEP; if (Math.abs(s - y) < 0.07) y = s; }
         return out(x, y, z, part, true);
       }
-      if (n.y < -0.6) {
-        let y = h.point.y - hgt; if (!free && this.snapOn('y')) y = Math.floor(y / HEIGHT_STEP + 0.05) * HEIGHT_STEP;
-        return out(cx(h.point.x, fx), y, cz(h.point.z, fz), part);
-      }
-      const ax = Math.abs(n.x) > Math.abs(n.z); const y = partBase(this.def(part.type), part)[1];
-      if (ax) { let x = h.point.x + Math.sign(n.x) * fx / 2; if (!free && this.snapOn('x')) x = Math.round(x * 2) / 2; return out(x - ox, y, cz(h.point.z, fz), part); }
-      let z = h.point.z + Math.sign(n.z) * fz / 2; if (!free && this.snapOn('z')) z = Math.round(z * 2) / 2;
-      return out(cx(h.point.x, fx), y, z - oz, part);
+      let y = at.y - hgt; if (!face.box && !free && this.snapOn('y')) y = Math.floor(y / HEIGHT_STEP + 0.05) * HEIGHT_STEP;
+      return { ...out(x, y, z, part), under: true };
     }
     const p = this.planeHit(this.layerY); if (!p) return null;
     return out(cx(p.x, fx), this.layerY, cz(p.z, fz), null);
@@ -733,7 +750,7 @@ export class Editor {
   }
   refreshHover() {
     if (!this.active) return;
-    if (!this.mouse.in || this.cam.dragging || this.ui.modal.open) { this.scene3d.showGhosts([]); if (this.scatterRing) this.scatterRing.visible = false; this.scene3d.setHover(null); this.hoverId = null; this.ui.hoverTag(null); this.ui.refreshStatus(); return; }
+    if ((!this.mouse.in && !this.keyPlacement()) || this.cam.dragging || this.ui.modal.open) { this.scene3d.showGhosts([]); if (this.scatterRing) this.scatterRing.visible = false; this.scene3d.setHover(null); this.hoverId = null; this.ui.hoverTag(null); this.ui.refreshStatus(); return; }
     const t = this.tool;
     const ct = this.customTool(t);
     if (ct?.onHover) { this.scene3d.showGhosts([]); try { ct.onHover(this); } catch (err) { console.warn('[Editor] tool hover failed', err); } this.ui.refreshStatus(); return; }
@@ -741,14 +758,19 @@ export class Editor {
     if (t === 'scatter') { this.scene3d.setHover(null); this.scatterHover(); this.ui.refreshStatus(); return; }
     if ((t === 'place' || t === 'paint') && this.placeType) {
       this.refreshGhostType();
-      const pl = this.computePlacement(this.shift || !this.snap);
+      const row = this.ptr?.kind === 'paint' ? this.ptr : null, wallRow = row?.start.wall ? row.start : null;
+      const pl = this.computePlacement(this.shift || !this.snap) || wallRow;
       this.curPlacement = pl;
       if (!pl) { this.scene3d.showGhosts([]); this.ui.hoverTag(null); return; }
-      const cells = this.ptr?.kind === 'paint' ? this.cellsBetween(this.ptr.start, pl, this.ptr.area) : [pl];
+      const cells = wallRow ? this.wallCells(wallRow, row.area) : row ? this.cellsBetween(row.start, pl, row.area) : [pl];
       this.ptrCells = cells;
       this.scene3d.showGhosts(cells, this.maxReached(this.placeType, cells.length));
+      const clash = cells.length === 1 ? pl.overlap : null;
+      this.scene3d.showGhostFrames(pl.byKeys || this.alt || clash ? this.ghostBoxes(cells.slice(0, 60)) : null, !!clash);
+      this.showLandingLine(cells.length === 1 && !pl.onPart ? this.ghostBoxes(cells)[0].pos : null);
       this.cursorWorld = pl.pos; this.scene3d.setHover(null);
-      this.ui.hoverTag(cells.length > 200 ? `${cells.length} × ${this.def(this.placeType)?.label ?? ''}: that is a lot of parts (a stretched one is lighter)` : cells.length > 1 ? `${cells.length} × ${this.def(this.placeType)?.label ?? ''}` : pl.onPart && pl.surface ? `on ${this.def(pl.onPart.type)?.label ?? 'part'} · ${pl.pos[1].toFixed(2).replace(/\.?0+$/, '')} m` : null, this.mouse.x, this.mouse.y, 'place');
+      if (pl.byKeys) { this.keyTag(); this.ui.refreshStatus(); return; }
+      this.ui.hoverTag(cells.length > 200 ? `${cells.length} × ${this.placeName()}: that is a lot of parts (a stretched one is lighter)` : cells.length > 1 ? `${cells.length} × ${this.placeName()}` : pl.onPart ? this.placedOn(pl) : this.alt ? `on the slice · ${fmtM(this.layerY)} m` : null, this.mouse.x, this.mouse.y, 'place');
     } else {
       this.scene3d.showGhosts([]);
       // Size handles: highlight + what the drag does
@@ -762,9 +784,9 @@ export class Editor {
       this.scene3d.setHover(p && !(t === 'select' && this.selection.has(p.id)) ? p : null, t === 'erase' ? 0xff4d4d : 0xffffff);
       const g = this.planeHit(this.layerY); this.cursorWorld = g ? [r2(g.x), this.layerY, r2(g.z)] : null;
       this.canvas.style.cursor = t === 'erase' ? (p ? 'pointer' : 'crosshair') : p ? 'pointer' : 'default';
-      let tag = p && !this.ptr ? (t === 'erase' ? 'Erase ' : '') + (this.def(p.type)?.label ?? p.type) : null;
+      let tag = p && !this.ptr ? (t === 'erase' ? 'Erase ' : '') + this.nameOf(p) : null;
       if (p && t === 'select' && !this.ptr) { const g = this.stuckGroupOf(p); if (g) tag += ` · group “${g}” (double-click to edit one)`; }
-      if (!p && !this.ptr && (t === 'select' || t === 'erase')) { const lk = this.lockedUnderCursor(); if (lk) { tag = `Locked: ${this.def(lk.type)?.label ?? lk.type} · Ctrl+Shift+L unlocks all`; this.canvas.style.cursor = 'not-allowed'; } }
+      if (!p && !this.ptr && (t === 'select' || t === 'erase')) { const lk = this.lockedUnderCursor(); if (lk) { tag = `Locked: ${this.nameOf(lk)} · Ctrl+Shift+L unlocks all`; this.canvas.style.cursor = 'not-allowed'; } }
       this.ui.hoverTag(tag, this.mouse.x, this.mouse.y, t === 'erase' ? 'erase' : '');
     }
     this.ui.refreshStatus();
@@ -788,10 +810,10 @@ export class Editor {
     });
     addEventListener('keydown', (e) => this.onKey(e, true));
     addEventListener('keyup', (e) => this.onKey(e, false));
-    addEventListener('blur', () => { this.keys.clear(); this.cam.keys.clear(); this.spaceDown = false; this.shift = false; });
+    addEventListener('blur', () => { this.keys.clear(); this.cam.keys.clear(); this.spaceDown = false; this.shift = false; this.alt = false; });
     // FX-input: keyups a panel ate (Library / Share stop them) or that came while the editor was inactive (released in play) and the
     // shared release-alls (blur, hidden, a modal, play start) reach the fly-camera keys too: no camera drifting on by itself
-    subscribeKeys((ev) => { if (ev.type === 'releaseAll') { this.keys.clear(); this.cam.keys.clear(); this.spaceDown = false; this.shift = false; } else if (ev.type === 'up') { this.keys.delete(ev.code); this.cam.keys.delete(ev.code); } });
+    subscribeKeys((ev) => { if (ev.type === 'releaseAll') { this.keys.clear(); this.cam.keys.clear(); this.spaceDown = false; this.shift = false; this.alt = false; } else if (ev.type === 'up') { if (ev.code === 'AltLeft' || ev.code === 'AltRight') this.alt = false; this.keys.delete(ev.code); this.cam.keys.delete(ev.code); } });
   }
   onDown(e) {
     if (!this.active || this.ui.modal.open) return;
@@ -805,13 +827,16 @@ export class Editor {
     }
     if (e.button !== 0) return;
     if (this.tc.enabled && (this.tc.dragging || this.tc.axis)) return;
-    this.shift = e.shiftKey;
+    this.shift = e.shiftKey; this.alt = e.altKey;
     this.closeCorePop?.();
+    if (this.keyPlacement()) { if (!this.pointerTakesOver(e.clientX, e.clientY)) { this.placeAtKeys(); return; } }
     // Alt: click = eyedropper; drag on a part = drag a copy (Select tool); drag on empty space = orbit (Alt+Shift = pan), for trackpads
     // a registered tool may claim Alt+drag first (Terrain > Push / pull: Alt+drag a face = extrude); `wantsAlt` is a flag or (e, ed) => bool
     if (e.altKey) { const ct0 = this.customTool(this.tool); let wa = false; try { wa = typeof ct0?.wantsAlt === 'function' ? !!ct0.wantsAlt(e, this) : !!ct0?.wantsAlt; } catch (err) { wa = false; }
       if (wa && ct0.onPointerDown) { this.ptr = { kind: 'custom', tool: ct0 }; this.capture(e); try { ct0.onPointerDown(e, this); } catch (err) { console.warn('[Editor] tool pointerdown failed', err); } return; } }
-    if (e.altKey) { const hp = this.hitPart(); this.ptr = { kind: 'alt', x: e.clientX, y: e.clientY, hp, shift: e.shiftKey }; this.capture(e); return; }
+    // while placing (Place, Paint, Line brush) Alt means "strictly on the slice": the click places; Alt+Shift+drag still orbits for trackpads
+    const placing = !!this.placeType && (this.tool === 'place' || this.tool === 'paint' || this.tool === 'path');
+    if (e.altKey && !(placing && !e.shiftKey)) { const hp = this.hitPart(); this.ptr = { kind: 'alt', placing, x: e.clientX, y: e.clientY, hp, shift: e.shiftKey }; this.capture(e); return; }
     // Size gizmo handles come before parts (editor_ux.md 19 note 5)
     if (this.tool === 'select' && this.gizmoMode === 'scale' && this.selection.size) { const hd = this.scene3d.pickHandle(this.raycaster); if (hd && this.beginScaleDrag(hd, e)) return; }
     const t = this.tool;
@@ -843,32 +868,28 @@ export class Editor {
   capture(e) { try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {} }
   onMove(e) {
     if (!this.active) return;
-    this.shift = e.shiftKey;
+    this.shift = e.shiftKey; this.alt = e.altKey;
     if (this.cam.dragging) { this.cam.moveDrag(e); return; }
     const pd = this.ui.paletteDrag;
     if (pd && !pd.moved && e.target === this.canvas && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 8) { pd.moved = true; this.pickType(pd.id); }
     if (e.target !== this.canvas && !this.ptr) { if (this.mouse.in) { this.mouse.in = false; this.refreshHover(); } return; }
     if (e.target === this.canvas) this.mouse.in = true;
     this.setMouse(e);
+    if (this.keyPlace && !this.ptr && !this.pointerTakesOver(e.clientX, e.clientY)) return;
     const p = this.ptr;
     const ct = this.customTool();
     if (ct?.onPointerMove) { try { ct.onPointerMove(e, this); } catch (err) { console.warn('[Editor] tool pointermove failed', err); } if (p?.kind === 'custom') return; }
     if (p?.kind === 'alt') {
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) <= 4) return;
       if (p.hp && !p.shift && this.tool === 'select') this.beginDupDrag(p, e);
-      else { this.ptr = null; this.cam.startDrag(p.shift ? 'pan' : 'orbit', { clientX: p.x, clientY: p.y }); this.cam.moveDrag(e); }
+      else { this.ptr = null; this.cam.startDrag(p.shift && !p.placing ? 'pan' : 'orbit', { clientX: p.x, clientY: p.y }); this.cam.moveDrag(e); }
       return;
     }
     if (p?.kind === 'scale') { this.moveScaleDrag(e); return; }
     if (p?.kind === 'move') {
       if (!p.started && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4) { p.started = true; this.beginEdit(); this.canvas.style.cursor = 'grabbing'; this.ui.hoverTag(null); }
       if (p.started) {
-        const pt = this.planeHit(p.planeY); if (!pt) return;
-        let dx = pt.x - p.grab.x, dz = pt.z - p.grab.z;
-        if (!e.shiftKey) { dx = this.snapV(dx, 'x'); dz = this.snapV(dz, 'z'); p.snapCtx ??= this.buildSnapCtx(p.base); [dx, dz] = this.snapToThings(p.snapCtx, dx, dz); }
-        else this.scene3d.setGuides(null);
-        this.liveApply(p.base, (b) => ({ pos: [r2(b.pos[0] + dx), b.pos[1], r2(b.pos[2] + dz)] }));
-        p.off = [dx, 0, dz];
+        this.dragMove(p);
       }
       return;
     }
@@ -884,7 +905,7 @@ export class Editor {
   onUp(e) {
     if (!this.active) return;
     if (this.cam.dragging && (e.button === 2 || e.button === 1 || e.button === 0)) {
-      const d = this.cam.endDrag();
+      const d = this.cam.endDrag(); if (this.keyPlace) this.keyPlace.mouse = { x: e.clientX, y: e.clientY };
       // right-click without drag in place mode: back to select (quick cancel)
       if (d && d.moved < 4 && e.button === 2 && this.tool === 'path' && this.pathPts.length >= 2) this.finishPath();
       else if (d && d.moved < 4 && e.button === 2 && this.tool === 'path' && this.pathPts.length) this.cancelPath();
@@ -899,9 +920,12 @@ export class Editor {
     const p = this.ptr; if (!p) return;
     if (p.kind === 'scale') { this.endScaleDrag(); this.refreshHover(); return; }
     this.ptr = null;
+    if (p.kind === 'alt' && p.placing) { // Alt+Shift+click while placing: off-grid, on the slice
+      this.setMouse(e); if (this.tool === 'path') this.pathClick(e); else { const pl = this.computePlacement(true); if (pl) this.commitPlacement([pl]); }
+      this.refreshHover(); return;
+    }
     if (p.kind === 'alt') { // Alt+click without a drag: eyedropper
-      const hp = p.hp; if (hp) { const q = this.store.get(hp.id); if (q) { const opts = q.type === 'polygon_decor' ? drawingBrush(q) : { props: plainProps(q), rot: q.rot, yaw: q.yaw, scale: q.scale }; this.pickType(q.type, { ...opts, fromEyedropper: true }); this.ui.toast('Picked ' + (this.def(q.type)?.label ?? q.type) + ' (eyedropper)', 'good', 1300); } }
-      return;
+      this.pickUnder(p.hp); return;
     }
     if (p.kind === 'custom') { try { p.tool.onPointerUp?.(e, this); } catch (err) { console.warn('[Editor] tool pointerup failed', err); } return; }
     if (p.kind === 'paint') { this.setMouse(e); const cells = this.ptrCells?.length ? this.ptrCells : [p.start]; this.commitPlacement(cells); }
@@ -925,6 +949,10 @@ export class Editor {
       else if (!p.additive) this.clearSelection();
     }
     this.refreshHover();
+  }
+  // eyedropper: take the piece under the pointer (Alt+click, or I in any tool) as the one to place
+  pickUnder(hp) {
+    if (hp) { const q = this.store.get(hp.id); if (q) { const opts = q.type === 'polygon_decor' ? drawingBrush(q) : { props: { ...plainProps(q), ...(q.props?.$size ? { $size: q.props.$size } : {}) }, rot: q.rot, yaw: q.yaw, scale: q.scale }; this.pickType(q.type, { ...opts, fromEyedropper: true }); this.ui.toast('Picked ' + this.nameOf(q) + ' (eyedropper)', 'good', 1300); } }
   }
   commitPlacement(cells) {
     if (!cells.length) return;
@@ -963,7 +991,7 @@ export class Editor {
     if (p?.kind === 'scale') { if (p.started) { if (discard) { this.store.patchParts(p.base.map((b) => ({ id: b.id, patch: xform(b) }))); this.editBefore = null; } else this.commitEdit('Resize'); } this.scene3d.hoverHandle(null); this.ui?.hoverTag(null); this.updateGizmo(); }
     if (p?.kind === 'move' && p.started && p.dupCmd) { if (discard) { this.editBefore = null; this.history.undo(); this.history.redoStack.pop(); this.history.onChange(); } else this.finishDupDrag(p); this.canvas.style.cursor = ''; p.started = false; }
     if (p?.kind === 'move' && p.started) {
-      if (discard) { this.liveApply(p.base, (b) => ({ pos: [...b.pos] })); this.editBefore = null; } else this.commitEdit('Move');
+      if (discard) { this.liveApply(p.base, (b) => xform(b)); this.editBefore = null; } else this.commitEdit('Move');
       this.canvas.style.cursor = '';
     }
     if (p?.kind === 'erase' && p.removed.length) this.history.push(new RemoveParts(p.removed, 'Erase', p.at), false);
@@ -975,7 +1003,13 @@ export class Editor {
     if (!this.active) return;
     const code = e.code;
     if (code === 'Tab' && e._tbTabUsed) { e.preventDefault(); return; } // p2_tabpick: this Tab just left play (App): not a new Play
-    if (code === 'ShiftLeft' || code === 'ShiftRight') { this.shift = down; if (this.mouse.in) this.refreshHover(); }
+    if (code === 'ShiftLeft' || code === 'ShiftRight') { this.shift = down; if (!this.redrag() && this.mouse.in) this.refreshHover(); }
+    if (code === 'AltLeft' || code === 'AltRight') {
+      this.alt = down && !(e.ctrlKey && code === 'AltRight'); // AltGr reports Ctrl+Alt
+      if (this.redrag()) { e.preventDefault(); return; }
+      // a bare Alt press would move the focus to the browser's menu bar
+      if (this.placeType && (this.tool === 'place' || this.tool === 'paint' || this.tool === 'path') && !isTyping(e) && !this.ui.modal.open) { e.preventDefault(); if (this.mouse.in) this.refreshHover(); }
+    }
     if (!down) {
       this.cam.keys.delete(code);
       // Space: a tap toggles the Preview clock, holding it while dragging still pans (editor_ux.md 21 decision 1, both kept)
@@ -994,12 +1028,14 @@ export class Editor {
       if (k) { e.preventDefault(); k(); }
       return;
     }
+    const ct = this.customTool();
+    if (this.placeKey(e)) { e.preventDefault(); return; }
     if (e.altKey) {
-      const ak = { KeyH: () => this.showAll(), ArrowLeft: () => this.nudge(-1, 0, true), ArrowRight: () => this.nudge(1, 0, true), ArrowUp: () => this.nudge(0, 1, true), ArrowDown: () => this.nudge(0, -1, true), PageUp: () => this.raise(0.1), PageDown: () => this.raise(-0.1) }[code];
+      const ak = { BracketLeft: () => this.stepSlice(-1, 'jump'), BracketRight: () => this.stepSlice(1, 'jump'), KeyH: () => this.showAll(), ArrowLeft: () => this.nudge(-1, 0, true), ArrowRight: () => this.nudge(1, 0, true), ArrowUp: () => this.nudge(0, 1, true), ArrowDown: () => this.nudge(0, -1, true), PageUp: () => this.raise(0.1), PageDown: () => this.raise(-0.1) }[code];
+      if (e.shiftKey && !ct && (code === 'ArrowUp' || code === 'ArrowDown')) { e.preventDefault(); this._keyRepeat = !!e.repeat; try { this.raise(code === 'ArrowUp' ? 0.1 : -0.1); } finally { this._keyRepeat = false; } return; }
       if (ak) { e.preventDefault(); this._keyRepeat = !!e.repeat; try { ak(); } finally { this._keyRepeat = false; } }
       return;
     }
-    const ct = this.customTool();
     if (ct?.onKey) { let used = false; try { used = !!ct.onKey(e, this); } catch (err) { console.warn('[Editor] tool key failed', err); } if (used) { e.preventDefault(); return; } }
     if (this.tool === 'path' && this.pathPts.length) {
       const pk = { Enter: () => this.finishPath(), NumpadEnter: () => this.finishPath(), Backspace: () => this.undoPathPoint(), Delete: () => this.undoPathPoint(), Escape: () => this.cancelPath() }[code];
@@ -1012,11 +1048,12 @@ export class Editor {
       KeyR: () => this.rotateSel(e.shiftKey ? -1 : 1), KeyQ: () => this.yawSel(-15), KeyE: () => this.yawSel(15), KeyG: () => this.toggleSnap(),
       KeyF: () => this.focusSelection(), KeyP: () => (e.shiftKey ? this.playFromHere(true) : this.play()), Tab: () => this.play(),
       KeyH: () => (e.shiftKey ? this.isolateSelection() : this.hideSelection()), Home: () => this.resetPreview(),
-      Comma: () => this.preview.on && this.stepPreview(-0.1), Period: () => this.preview.on && this.stepPreview(0.1), End: () => this.dropToGround(), BracketLeft: () => this.setLayer(this.layerY - HEIGHT_STEP), BracketRight: () => this.setLayer(this.layerY + HEIGHT_STEP),
+      Comma: () => this.preview.on && this.stepPreview(-0.1), Period: () => this.preview.on && this.stepPreview(0.1), End: () => this.dropToGround(), BracketLeft: () => this.stepSlice(-1, e.shiftKey ? 'fine' : 'step'), BracketRight: () => this.stepSlice(1, e.shiftKey ? 'fine' : 'step'),
+      KeyI: () => this.pickUnder(this.mouse.in ? this.hitPart() : null),
       Delete: () => this.deleteSelection(), Backspace: () => this.deleteSelection(), Digit1: () => this.setGizmoMode('translate'), Digit2: () => this.setGizmoMode('rotate'), Digit3: () => this.setGizmoMode('scale'),
       PageUp: () => this.raise(HEIGHT_STEP), PageDown: () => this.raise(-HEIGHT_STEP), Slash: () => (e.shiftKey || e.key === '?' ? this.ui.openHelp() : this.ui.openCmdk?.()), F1: () => this.ui.openHelp(),
       Escape: () => { if (this.corePop) { this.closeCorePop(); return; } if (this.ui.closePopovers?.()) return; if (this.ptr) this.cancelGesture(true); else if (this.tool !== 'select') this.setTool('select'); else if (this.enteredGroup) this.leaveGroup(); else this.clearSelection(); },
-      ArrowLeft: () => this.nudge(-1, 0), ArrowRight: () => this.nudge(1, 0), ArrowUp: () => this.nudge(0, 1), ArrowDown: () => this.nudge(0, -1),
+      ArrowLeft: () => this.nudge(-1, 0), ArrowRight: () => this.nudge(1, 0), ArrowUp: () => (e.shiftKey ? this.raise(HEIGHT_STEP) : this.nudge(0, 1)), ArrowDown: () => (e.shiftKey ? this.raise(-HEIGHT_STEP) : this.nudge(0, -1)),
     }[code];
     if (act) { e.preventDefault(); if (!e.repeat || code.startsWith('Arrow') || code.startsWith('Page') || code.startsWith('Bracket') || code === 'Comma' || code === 'Period') { this._keyRepeat = !!e.repeat; try { act(); } finally { this._keyRepeat = false; } } return; }
     const rt = toolForKey(code); if (rt) { e.preventDefault(); if (!e.repeat) this.setTool(rt.id); return; }
@@ -1025,7 +1062,7 @@ export class Editor {
   }
 }
 
-Object.assign(Editor.prototype, brushMethods);
+Object.assign(Editor.prototype, brushMethods, placingMethods, surfaceMethods, dragMethods);
 // first part under the cursor when it is locked (hover hint: locked parts are not pickable)
 Editor.prototype.lockedUnderCursor = function () {
   let any = false; for (const e of this.scene3d.entries.values()) if (e.locked && !e.hidden) { any = true; break; }
@@ -1483,7 +1520,7 @@ export const coreMethods = {
     const p = this.selectedParts()[0]; if (!p) { this.ui.toast('Select a part to copy its settings (Ctrl+Shift+C)', 'info'); return; }
     this.settingsClip = { type: p.type, props: structuredClone(p.props || {}) };
     const bits = [p.props?.$motion && 'motion', p.props?.$ai && 'behaviour', Object.keys(plainProps(p)).length && 'settings'].filter(Boolean);
-    this.ui.toast(`Copied ${bits.join(', ') || 'settings'} of ${this.def(p.type)?.label ?? p.type}: Ctrl+Shift+V pastes onto other parts`, 'good', 2000);
+    this.ui.toast(`Copied ${bits.join(', ') || 'settings'} of ${this.nameOf(p)}: Ctrl+Shift+V pastes onto other parts`, 'good', 2000);
   },
   pasteSettings() {
     const c = this.settingsClip; const parts = this.selectedParts(); if (!c || !parts.length) return false;
@@ -1687,7 +1724,7 @@ export const coreMethods = {
       const usesR = rules.some((r) => ruleRefs(r).has(g)); const moves = mem.some((p) => p.props?.$motion);
       rows.push(h('div', { class: 'tb-ol-row' + (vis < mem.length ? ' dim' : '') },
         h('span', { class: 'sw', style: { background: this.groupColor(g) } }),
-        eye(vis === mem.length, () => { if (vis === mem.length) { for (const p of mem) this.hiddenIds.add(p.id); } else { for (const p of mem) this.hiddenIds.delete(p.id); if (this.isolated) for (const p of mem) this.isolated.add(p.id); } this.stateDirty = true; this.refreshEditorState(); }, 'Hide / show this group'),
+        eye(vis === mem.length, () => { if (vis === mem.length) { for (const p of mem) this.hiddenIds.add(p.id); } else { for (const p of mem) this.hiddenIds.delete(p.id); if (this.isolated) for (const p of mem) this.isolated.add(p.id); } this.stateDirty = true; this.refreshEditorState(); }, 'Hide / show this group while building'),
         lock(lk, () => { this.selectGroup(g); if (lk) { const parts = this.selectedParts(); this.history.push(new PatchParts(parts.map((p) => ({ id: p.id, patch: xform(p) })), parts.map((p) => { const pr = { ...p.props }; delete pr.$lock; return { id: p.id, patch: { ...xform(p), props: pr } }; }), 'Unlock group')); this.stateDirty = true; } else this.lockSelection(); }, lk ? 'Unlock this group' : 'Lock this group'),
         h('span', { class: 'nm', 'data-tip': 'Click: select · double-click: rename', onclick: () => this.selectGroup(g, false), ondblclick: () => { this.selectGroup(g); this.openGroupRename(g); } }, g),
         h('span', { class: 'gl' }, usesR ? h('span', { 'data-tip': 'Used by rules', html: icon('wire', 13) }) : null, moves ? h('span', { 'data-tip': 'Moves', html: icon('motion', 13) }) : null, this.groupSticks(g) ? h('span', { 'data-tip': 'Sticks together', html: icon('link', 13) }) : null),
@@ -1701,7 +1738,7 @@ export const coreMethods = {
   },
   selectWhere(fn, focus = false) {
     const ids = this.store.parts.filter((p) => fn(p) && !this.scene3d.isHidden(p.id) && !this.scene3d.isLocked(p.id)).map((p) => p.id);
-    if (!ids.length) { this.ui.toast('Nothing to select there (hidden or locked parts are skipped)', 'info', 1600); return; }
+    if (!ids.length) { this.ui.toast('Nothing to select there (parts you hid while building and locked parts are skipped)', 'info', 1600); return; }
     if (this.tool !== 'select') this.setTool('select'); this.setSelection(ids); if (focus) this.focusSelection();
   },
   openNewLayer() {
@@ -1772,7 +1809,7 @@ export const coreMethods = {
     const cmd = this.history.top !== before ? this.history.top : null;
     this.setMouse({ clientX: p.x, clientY: p.y });
     const y = p.hp.hit.point.y;
-    this.ptr = { kind: 'move', x: p.x, y: p.y, started: true, planeY: y, grab: this.planeHit(y) || p.hp.hit.point.clone(), base: this.selectedParts().map((q) => structuredClone(q)), clickId: added[0].id, dupCmd: cmd };
+    this.ptr = { kind: 'move', x: p.x, y: p.y, started: true, planeY: y, grab: this.planeHit(y) || p.hp.hit.point.clone(), base: this.selectedParts().map((q) => structuredClone(q)), clickId: (this.copyOf(hid, added) || added[0]).id, dupCmd: cmd };
     this.setMouse(e); this.canvas.style.cursor = 'copy'; this.ui.hoverTag(null);
     this.onMove(e);
   },
@@ -1852,7 +1889,8 @@ export const coreMethods = {
     if (hd.type === 'face') { const ax = hd.axis; if (alt) A[ax] = ax === 'y' ? hh / 2 : 0; else if (ax === 'y') A.y = hd.sign > 0 ? 0 : hh; else A[ax] = (-hd.sign * (ax === 'x' ? w : d)) / 2; }
     else if (alt) { A.y = hh / 2; } else { A.x = (-hd.sx * w) / 2; A.y = hd.sy > 0 ? 0 : hh; A.z = (-hd.sz * d) / 2; }
     this.applyScaleFactors(g, F, factor, A, spread);
-    this.ui.hoverTag(hd.type === 'corner' ? `×${factor.toFixed(2)}${spread ? ' spread' : ''}` : `${(g.L0 * factor).toFixed(2)} m${spread ? ' spread' : ''}`, e.clientX, e.clientY, '');
+    const sized = f.single && !spread && hasFixedSizes(this.def(g.base[0].type)) ? this.store.get(g.base[0].id) : null;
+    this.ui.hoverTag(sized ? this.nameOf(sized) : hd.type === 'corner' ? `×${factor.toFixed(2)}${spread ? ' spread' : ''}` : `${(g.L0 * factor).toFixed(2)} m${spread ? ' spread' : ''}`, e.clientX, e.clientY, '');
     this.scene3d.showScaleBox(this.scaleFrame()); this.selBoxDirty = true;
   },
   // apply box factors F (frame axes) about the frame-local anchor A to the drag's base parts (live, no history)
@@ -1868,7 +1906,7 @@ export const coreMethods = {
       // the part's own factor per its local axis (frame axes -> part axes)
       const rel = partYaw(b) - fy; const swap = Math.abs(Math.sin(rel)) > Math.abs(Math.cos(rel));
       const want = { x: swap ? F.z : F.x, y: F.y, z: swap ? F.x : F.z };
-      let sc = [...(b.scale || [1, 1, 1])]; let got = { x: 1, y: 1, z: 1 };
+      let sc = [...(b.scale || [1, 1, 1])]; let got = { x: 1, y: 1, z: 1 }; const fixed = hasFixedSizes(def); let size = null;
       const allowed = sm === 'xyz' || sm === 'uniform' ? { x: 1, y: 1, z: 1 } : sm === 'none' ? {} : { x: 1, z: 1 };
       if (!spread) {
         let k = { x: 1, y: 1, z: 1 };
@@ -1876,9 +1914,12 @@ export const coreMethods = {
         else if (sm === 'radial') { const u = Math.abs(want.x - 1) > Math.abs(want.z - 1) ? want.x : want.z; k = { x: u, y: 1, z: u }; }
         else if (sm === 'xyz') k = { ...want };
         else if (sm === 'xz') k = { x: want.x, y: 1, z: want.z };
-        if (sm !== 'none') { const nsc = clampScale(def, [sc[0] * k.x, sc[1] * k.y, sc[2] * k.z].map((v) => r2(v))); got = { x: nsc[0] / (sc[0] || 1), y: nsc[1] / (sc[1] || 1), z: nsc[2] / (sc[2] || 1) }; sc = nsc; }
+        if (fixed) { // creatures step between S, Normal, L and XL (an old odd size stays until the drag really resizes)
+          if (Math.abs(k.x - 1) > STEP_EPS) { size = sizePatch(def, nearestSize(def, sc[0] * k.x)); const g1 = size.scale[0] / (sc[0] || 1); got = { x: g1, y: g1, z: g1 }; sc = size.scale; if (Math.abs(g1 - 1) <= STEP_EPS && !f.single) kept.add(b.id); }
+        } else if (sm !== 'none') { const nsc = clampScale(def, [sc[0] * k.x, sc[1] * k.y, sc[2] * k.z].map((v) => r2(v))); got = { x: nsc[0] / (sc[0] || 1), y: nsc[1] / (sc[1] || 1), z: nsc[2] / (sc[2] || 1) }; sc = nsc; }
         for (const ax of ['x', 'y', 'z']) {
           if (Math.abs(want[ax] - 1) <= STEP_EPS && Math.abs(k[ax] - 1) <= STEP_EPS) continue;
+          if (fixed) continue;
           if (allowed[ax]) { if (Math.abs(got[ax] - k[ax]) > STEP_EPS) kept.add(b.id); } else if (hd.type !== 'corner' || sm === 'none') kept.add(b.id);
         }
       }
@@ -1889,6 +1930,7 @@ export const coreMethods = {
       const patch = { pos: [r2(wx), r2(wy), r2(wz)], scale: sc };
       // routes drawn in metres stretch with the part (world-axis offsets, scaled along the frame's axes)
       if (!spread && (b.props?.$motion || b.props?.$ai)) { const pr = scaleRoutes(b.props, G, fy); if (pr) patch.props = { ...b.props, ...pr }; }
+      if (fixed) patch.props = { ...(patch.props || {}), $size: size ? size.props.$size : b.props?.$size }; // (also takes back a size stepped through earlier in this drag)
       patches.push({ id: b.id, patch });
     }
     this.store.patchParts(patches); g.kept = kept; g.factor = factor;
@@ -1901,7 +1943,7 @@ export const coreMethods = {
       this.scene3d.flash([...g.kept]);
       const types = [...new Set(g.base.filter((b) => g.kept.has(b.id)).map((b) => b.type))];
       const fixed = types.filter((t) => (this.def(t)?.scaleMode ?? 'none') === 'none').map((t) => this.def(t)?.label || t);
-      this.ui.toast(`${g.kept.size} part${g.kept.size > 1 ? 's' : ''} kept ${g.kept.size > 1 ? 'their' : 'its'} size${fixed.length ? ` (${fixed.slice(0, 2).join(', ')} cannot be resized)` : ' (at a size limit)'}`, 'info', 2600);
+      this.ui.toast(`${g.kept.size} part${g.kept.size > 1 ? 's' : ''} kept ${g.kept.size > 1 ? 'their' : 'its'} size${fixed.length ? ` (${fixed.slice(0, 2).join(', ')} cannot be resized)` : types.every((t) => hasFixedSizes(this.def(t))) ? ' (creatures only come in S, Normal, L and XL)' : ' (at a size limit)'}`, 'info', 2600);
     }
     this.updateGizmo();
   },
@@ -1938,7 +1980,7 @@ export const coreMethods = {
     return { sel, near };
   },
   // dx, dz (already grid-snapped) -> adjusted so an edge / centre lines up with a neighbour within a few cm; draws guides
-  snapToThings(ctx, dx, dz) {
+  snapToThings(ctx, dx, dz, dy = 0) {
     if (!ctx) return [dx, dz];
     const thr = Math.max(0.1, this.cam.dist * 0.011); const S = ctx.sel;
     const sx = [S.min.x + dx, (S.min.x + S.max.x) / 2 + dx, S.max.x + dx], sz = [S.min.z + dz, (S.min.z + S.max.z) / 2 + dz, S.max.z + dz];
@@ -1949,7 +1991,7 @@ export const coreMethods = {
       if (zOver) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const d = nx[j] - sx[i]; if (Math.abs(d) < thr && (!bx || Math.abs(d) < Math.abs(bx.d) - 1e-6)) bx = { d, x: nx[j], b }; }
       if (xOver) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const d = nz[j] - sz[i]; if (Math.abs(d) < thr && (!bz || Math.abs(d) < Math.abs(bz.d) - 1e-6)) bz = { d, z: nz[j], b }; }
     }
-    const segs = []; const y = S.max.y + 0.05;
+    const segs = []; const y = S.max.y + dy + 0.05;
     if (bx) { dx += bx.d; const z0 = Math.min(S.min.z + dz, bx.b.min.z) - 0.6, z1 = Math.max(S.max.z + dz, bx.b.max.z) + 0.6; segs.push([bx.x, y, z0, bx.x, y, z1]); }
     if (bz) { dz += bz.d; const x0 = Math.min(S.min.x + dx, bz.b.min.x) - 0.6, x1 = Math.max(S.max.x + dx, bz.b.max.x) + 0.6; segs.push([x0, y, bz.z, x1, y, bz.z]); }
     this.scene3d.setGuides(segs);
@@ -1958,7 +2000,7 @@ export const coreMethods = {
   // ---------------- "Test here" (editor_ux.md 17.1): a safe standing spot ----------------
   // point: preferred spot (cursor or camera focus). Searches outward for a walkable top with head room, away from hazards and water.
   findSpawn(point) {
-    const lvl = this.store.getLevel(); const killY = Number.isFinite(+lvl.settings?.killY) ? +lvl.settings.killY : -30;
+    const { planes, bounds } = zoneInfo(this), killY = planes.bottom ?? (bounds ? bounds.min[1] - 2 : -30);
     const objs = []; const hazards = [];
     for (const [id, e] of this.scene3d.entries) {
       if (e.hidden) continue; const d = this.def(e.part.type), c = d?.category;

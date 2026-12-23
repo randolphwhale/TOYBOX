@@ -1,8 +1,10 @@
 import {SlingFlight} from './gfx/slingFlight.js';
 import {guides} from './gfx/playDiagnostics.js';
 import {room} from './game/Areas.js';
+import {giveGame,settle,settingsOf,gameSettings} from './game/forPlay.js';
 import {showMakerPins} from './gfx/makerPins.js';
 import * as THREE from 'three';
+import { PIP_STYLE } from './play/player/pipkit.js';
 import {holdStudioBackdrop} from './core/studioBackdrop.js';
 import { LevelStore, unminifyLevel } from './core/LevelStore.js';
 import { registry } from './registry.js';
@@ -11,6 +13,7 @@ import { createEnvironment } from './gfx/environment.js';
 import { Particles } from './gfx/particles.js';
 import { sfx } from './audio/Sfx.js';
 import { sampleLevel } from './sampleLevel.js';
+import { stampSkybox, wantsSkybox } from './skybox/spec.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { getBindings } from './input/Bindings.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
@@ -42,7 +45,7 @@ function waitPill(text, p) {
 // ('level'|'on'|'first'|'off'), data-tb-speedrun, data-tb-hud-scale, and the CSS var --tb-hud-scale.
 export const SETTINGS_KEY = 'toybox.settings.v1';
 export const DEFAULT_SETTINGS = {
-  display: { quality: 'high', shadows: 'high', scale: 1, hud: 1, makerPins:false, bodyGuide:false, frameMeter:false, reduceMotion: false },
+  display: { quality: 'high', shadows: 'high', scale: 1, pixel: 'fine', legacyLibrary: false, hud: 1, makerPins:false, bodyGuide:false, frameMeter:false, reduceMotion: false },
   game: { moveTips: 'level', speedrun: false, assist: { extraHearts: false, slowClock: false, skipAfter: 0 } },
 };
 let settingsMem = null;
@@ -59,6 +62,14 @@ export function writeSettings(patch) {
 }
 const QUALITY = { high: { shadows: 'high', scale: 1 }, medium: { shadows: 'low', scale: 0.85 }, low: { shadows: 'off', scale: 0.7 } };
 export const qualityPreset = (q) => QUALITY[q] || null;
+// Successor "Pixel look" (ROADMAP 0.3): play is drawn at a fixed number of picture lines and enlarged with hard-edged pixels.
+// A pure display setting: 'off' restores the full-resolution picture. Editor views always draw at full resolution.
+export const PIXEL_LINES = { off: 0, fine: 360, medium: 225, chunky: 160 };
+// Successor "Look" (Handheld / Console): the maker's choice per level (settings.look), with a player-side preview override
+// (Settings > Display > Look preview, or F7 in play). Same pieces either way; only the picture treatment differs:
+// Handheld = pixel look + flat colour (no tone curve) + 3DS-cut Pip; Console = full resolution + antialiasing + a neutral
+// tone curve that keeps colours rich (Khronos PBR Neutral, not the legacy ACES curve that washed the grass out) + smoother Pip.
+export const LOOKS = { handheld: { label: 'Handheld' }, console: { label: 'Console' } };
 const REDUCE_CSS = 'html[data-tb-reduce-motion] *, html[data-tb-reduce-motion] *::before, html[data-tb-reduce-motion] *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }\n'
   + 'html[data-tb-hud-scale] #ui .hud { inset: auto; left: 0; top: 0; width: calc(100vw / var(--tb-hud-scale, 1)); height: calc(100vh / var(--tb-hud-scale, 1)); zoom: var(--tb-hud-scale, 1); }';
 
@@ -68,7 +79,7 @@ export class App {
     this.container = container; this.uiRoot = uiRoot;
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true }));
     r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Pip style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
     this.scene = new THREE.Scene();
@@ -94,10 +105,14 @@ export class App {
     // owns the screen and nothing simulates (no editor, no World); once the backdrop level is live the mode is 'play' with this.front set.
     this.frontEnd = null;
     try { this.applySettings(readSettings(), { boot: true }); } catch (e) { console.warn('[settings]', e); }
-    this.env.setSky(this.store.getLevel().settings.sky);
-    this.store.on('settings', (s) => this.env.setSky(s.sky));
-    this.store.on('reset', (l) => this.env.setSky(l.settings.sky));
+    // setLevelSky: the sky colours and the skybox (settings.skybox; absent = the old scenery) always change together
+    this.env.setLevelSky(this._editSettings());
+    this.store.on('settings', () => this.env.setLevelSky(this._editSettings()));
+    this.store.on('reset', () => this.env.setLevelSky(this._editSettings()));
     addEventListener('resize', () => this.resize()); this.resize();
+    // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Pip's cut follows on the next play)
+    addEventListener('keydown', (e) => { if (e.code !== 'F7' || e.repeat || this.mode !== 'play' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; e.preventDefault();
+      this._lookPref = this._look() === 'console' ? 'handheld' : 'console'; this.resize(); this.world?.ctx?.events?.emit?.('toast', { text: 'Look: ' + LOOKS[this._lookPref].label + ' (F7)' }); });
     // Tab leaves play (not from under a panel: only the pause menu or nothing may be open). p2_tabpick: a tap is ONE clean switch.
     // The Editor's own window keydown listener runs after this one on the SAME event and saw a fresh Tab in an active editor: it
     // started play again at once (tap = silent restart at the start, hold = the repeat came back to the editor). The event is marked
@@ -148,17 +163,64 @@ export class App {
   loadInitialLevel() {
     try {
       const s = localStorage.getItem('toybox.autosave');
-      if (s) { let o = JSON.parse(s); if (o && !Array.isArray(o.parts) && Array.isArray(o.p)) o = unminifyLevel(o); const v = LevelStore.validate(o); if (v.level.parts.length) return v.level; }
+      if (s) { let o = JSON.parse(s); if (o && !Array.isArray(o.parts) && Array.isArray(o.p)) o = unminifyLevel(o); const v = LevelStore.validate(o);
+        // Successor: a level made only of new pieces, from before skyboxes, moves into the grass world once. Any other level keeps its scenery.
+        if (v.level.parts.length) return wantsSkybox(v.level, { legacyLibrary: !!readSettings().display?.legacyLibrary, isLegacy: registry.isLegacy }) ? stampSkybox(v.level) : v.level; }
     } catch (e) {}
-    return structuredClone(sampleLevel);
+    return stampSkybox(structuredClone(sampleLevel));
   }
-  resize() { this._studioFrame=null; this._pauseFrame=null; const w = this.container.clientWidth, h = this.container.clientHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
+  resize() { this._studioFrame=null; this._pauseFrame=null; const w = this.container.clientWidth, h = this.container.clientHeight;
+    const r = this.renderer, full = Math.min(devicePixelRatio || 1, 2) * (this._renderScale || 1);
+    if (r.getPixelRatio() !== full) r.setPixelRatio(full);
+    r.domElement.style.imageRendering = '';
+    r.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
+  // Successor pixel look: draw the scene into a small render target (no antialiasing), with each picture pixel a whole number of
+  // screen pixels, then enlarge it with hard edges. Tone mapping and colour conversion happen on the enlarge, like the Pip style test.
+  _look() { const p = this._lookPref; if (p === 'handheld' || p === 'console') return p; const l = this.mode === 'play' || this.front ? this._playLook : this._editLook(); return l === 'console' ? 'console' : 'handheld'; }
+  // what is in force in the level or area open in the editor, with the game it belongs to underneath
+  _editSettings() {
+    const board = globalThis.window?.__tbGameBoard; let game = null; try { game = board?.editingLevel?.() ? board.currentGame() : null; } catch (e) {}
+    const level = this.store?.getLevel?.(); return level ? settingsOf(level, gameSettings(game)) : {};
+  }
+  // a play copy of the level in the editor. Testing one level of a game: the game's own values count, as they will for players
+  _testLevel(from = this.store.getLevel()) {
+    const board = window.__tbGameBoard, level = structuredClone(from);
+    let game = null; try { game = board?.editingLevel?.() ? board.currentGame() : null; } catch (e) {}
+    return settle(game ? giveGame(level, game) : level);
+  }
+  _editLook() { const t = performance.now(); if (!(t - this._elT < 200)) { this._elT = t; this._el = this._editSettings().look; } return this._el; } // asked for every frame
+  _applyLook() {
+    const r = this.renderer, con = this._look() === 'console', tm = con ? THREE.NeutralToneMapping : THREE.NoToneMapping;
+    if (r.toneMapping !== tm) { r.toneMapping = tm; r.toneMappingExposure = 1; }
+  }
+  _pixelSize() {
+    if (this._look() === 'console') return 0;
+    const lines = this.mode === 'play' ? (PIXEL_LINES[this._pixel] || 0) : 0; if (!lines) return 0;
+    const hp = this.renderer.domElement.height; return hp > lines ? Math.max(2, Math.round(hp / lines)) : 0;
+  }
+  _renderPixel(size) {
+    const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
+    if (!this._pxRT) {
+      this._pxRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+      this._pxScene = new THREE.Scene(); this._pxCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      this._pxQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this._pxRT.texture, depthTest: false, depthWrite: false }));
+      this._pxQuad.frustumCulled = false; this._pxScene.add(this._pxQuad);
+    }
+    const rt = this._pxRT; if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
+    // the target may be a few screen pixels bigger than the canvas: crop it on the enlarge so pixels stay square and whole
+    const u = cw / (W2 * size), v = ch / (H2 * size), m = this._pxQuad.material.map;
+    m.repeat.set(u, v); m.offset.set((1 - u) / 2, (1 - v) / 2);
+    const aspect = this.camera.aspect; this.camera.aspect = W2 / H2; this.camera.updateProjectionMatrix();
+    r.setRenderTarget(rt); r.render(this.scene, this.camera); r.setRenderTarget(null);
+    this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
+    r.render(this._pxScene, this._pxCam);
+  }
   // a game front-end screen (title, files, map, level clear, credits) owns the keys and the mouse
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
   enterPlay(opts) {
     if (this.mode === 'play') return;
     // HOOKS3 (0C lazy chunks): never build a World with stub defs
-    const lvl0 = opts?.level || this.store.getLevel();
+    const lvl0 = opts?.level || this._testLevel();
     if (!registry.isReady(lvl0) || !this.hud) {
       if (this._playWait) return; this._playWait = true;
       const ready = registry.isReady(lvl0) ? Promise.resolve() : registry.ensureFor(lvl0);
@@ -168,24 +230,23 @@ export class App {
     }
     sfx.unlock();
     if (!opts?.travel) { this.trip = null; this.arrival = null; this._returnFront = opts?.toFront || null; if (this.runner) { try { this.runner.dispose(); } catch (e) {} this.runner = null; } } // a normal Play from the editor ends any Attic trip / game; W5a-FRONT: opts.toFront = the front-end screen to come back to
-    this.editor?.deactivate(); this.mode = 'play';
+    this.editor?.deactivate(); this.mode = 'play'; this.resize();
     this._startWorld(opts);
     this.lock();
   }
   _startWorld(opts) {
     this.ghostCapture = null;
     this.canRecordGhost = !!this.editor && !opts?.level && !opts?.travel && !this._returnFront && !this.runner;
-    try { const l = opts?.level || this.store.getLevel(); if (!registry.isReady(l)) console.warn('[App] world built before its chunks loaded'); } catch (e) {} // 0C diagnostics
     // opts.level: play this level instead of the editor's (game levels never replace what you are editing)
-    if(opts?.level?.settings?.sky)this.env.setSky(opts.level.settings.sky,true);
-    const playLevel=structuredClone(opts?.level || this.store.getLevel());
-    const board=window.__tbGameBoard;
-    if(!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
+    const board=window.__tbGameBoard,own=!opts?.level||(opts.areaSave&&!this.runner); // the editor's level, also in its other areas
+    const playLevel=own?this._testLevel(opts?.level):settle(structuredClone(opts.level));
+    this.env.setLevelSky(playLevel.settings,!!opts?.level);
+    try { if (!registry.isReady(playLevel)) console.warn('[App] world built before its chunks loaded'); } catch (e) {} // 0C diagnostics
+    this._playLook=playLevel.settings.look; PIP_STYLE.DETAIL = this._look() === 'console' ? 2 : 1; this.resize(); // the look of the level being played
+    if(own&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
       playLevel.ext??={};playLevel.ext.threadPreview={...structuredClone(board.currentGame().options.threads),testLevel:board.editingLevel()};
     }
-    const tables=!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.learnsets;
-    if(tables){playLevel.ext??={};playLevel.ext.battle??={};playLevel.ext.battle.learnsets=structuredClone(tables)}
-    this.world = new PLAY.World(playLevel, { scene: this.scene, renderer: this.renderer, camera: this.camera, dom: this.renderer.domElement, registry, kit, sfx, particles: this.particles, hud: this.hud, env: this.env, onExit: () => this.leavePlay(), save: this.runner?.save || opts?.areaSave || undefined });
+    this.world = new PLAY.World(playLevel, { scene: this.scene, renderer: this.renderer, camera: this.camera, dom: this.renderer.domElement, registry, kit, sfx, particles: this.particles, hud: this.hud, env: this.env, onExit: () => this.leavePlay(), save: this.runner?.save || opts?.areaSave || undefined, gameInfo: this.runner && !this.runner.disposed ? this.runner.gameInfo() : undefined });
     showMakerPins(this.world,this.makerPinsAllowed() && readSettings().display.makerPins);
     this.hud.attach(this.world.ctx, { onRestart: () => this.restartPlay(), onExit: () => this.leavePlay(), onPause: () => this.pauseGame(), noWinCard: !!(this.runner && !this.runner.disposed) });
     if (opts?.spawnAt) {
@@ -240,6 +301,7 @@ export class App {
   travel(level, o = {}) {
     if (this._travelling) return false;
     const v = LevelStore.validate(structuredClone(level));
+    if (o.areaSave && !this.runner) v.level = this._testLevel(v.level); // another area of the level being tested
     if (!v.level.parts.length) { try { this.world?.ctx?.game?.toast?.('That level is empty'); } catch (e) {} return false; }
     // HOOKS3 (0C lazy chunks): hub portals / link doors / game levels into a lazy franchise wait for its chunk
     if (!registry.isReady(v.level) || !this.hud) { if (this._travelWait) return false; this._travelWait = true; waitPill('Loading\u2026', Promise.all([registry.ensureFor(v.level), this.loadPlay()])).catch((e) => console.error('[travel]', e)).finally(() => { this._travelWait = false; if (this.hud) this.travel(level, o); }); return true; }
@@ -254,8 +316,8 @@ export class App {
         this._clearFront();
         if (!o.game&&!o.areaSave) { if (this.editor) this.editor.replaceLevel(v.level, o.home ? 'Back to the Attic' : 'Travel to ' + (v.level.name || 'level')); else this.store.load(v.level); }
         const opts = { travel: true, spawnAt: o.spawnAt || null, spawnYaw: o.spawnYaw, level: o.game||o.areaSave ? v.level : null,areaSave:o.areaSave };
+        try { this.env.setLevelSky(v.level.settings); } catch (e) {} // before the level starts: its first rules may change the sky
         if (this.mode === 'play') { this._startWorld(opts); this.lock(); } else this.enterPlay(opts);
-        try { this.env.setSky(v.level.settings?.sky); } catch (e) {}
         const got = o.carry ? PLAY.carrySummary(o.carry) : '';
         if (got && !o.home) { try { this.world?.ctx?.game?.toast?.('Brought along: ' + got); } catch (e) {} }
       } catch (e) { console.error('[travel]', e); }
@@ -285,11 +347,11 @@ export class App {
     try { document.exitPointerLock?.(); } catch (e) {}
     try { PLAY.hubUI().hide(); } catch (e) {}
     if (this.mode === 'play') { this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this._clearFront(); this.particles.clear(); closeAllModals('play'); }
-    else { sfx.unlock?.(); this.editor?.deactivate(); this.mode = 'play'; this.trip = null; this.arrival = null; }
+    else { sfx.unlock?.(); this.editor?.deactivate(); this.mode = 'play'; this.resize(); this.trip = null; this.arrival = null; }
     // the backdrop World lives in front.world, never in this.world: play-time pollers (stickers, HUD, hub prompts) must not see it
     this.front = { t: 0, center: new THREE.Vector3(), r: 16, h: 7, level: null, world: null };
-    if (!level) { try { this.env.setSky('day'); } catch (e) {} return; }
-    const v = LevelStore.validate(structuredClone(level)); this.front.level = v.level;
+    if (!level) { try { this.env.setLevelSky({ sky: 'day' }); } catch (e) {} return; }
+    const v = LevelStore.validate(structuredClone(level)); giveGame(v.level, this.runner?.game); settle(v.level); this.front.level = v.level; this._playLook = v.level.settings.look;
     const build = () => {
       const f = this.front; if (!f || f.level !== v.level || f.world) return;
       try {
@@ -305,7 +367,7 @@ export class App {
         let far = 0; for (const p of v.level.parts) { const d = Math.hypot((p.pos[0] || 0) - this.front.center.x, (p.pos[2] || 0) - this.front.center.z); if (d < 80) far = Math.max(far, d); }
         this.front.r = Math.max(9, Math.min(30, far * 0.55 + 6)); this.front.h = this.front.r * 0.42;
         this.front.t = (world.ctx?.player?.yaw || 0) + Math.PI;
-        this.env.setSky(v.level.settings?.sky);
+        this.env.setLevelSky(v.level.settings);
       } catch (e) { console.error('[game backdrop]', e); f.world = null; }
     };
     if (registry.isReady(v.level)) build(); else registry.ensureFor(v.level).then(build, () => {});
@@ -327,7 +389,7 @@ export class App {
   }
   pauseGame() { if (this.mode !== 'play' || this.world?.finished || this.pause.visible) return; this.pause.show(); }
   restartPlay() {
-    if (!this.world || this.front) return;
+    if (!this.world || this.front || this.runner?.phase === 'out') return; // out of tries: the game is already leaving
     this.ghostCapture = null; this.world.restart(); try { PLAY.applyLevelStart(this.world.ctx); } catch (e) {}
     if (this.arrival?.carry) { try { PLAY.restoreCarry(this.world.ctx, this.arrival.carry); } catch (e) { console.error(e); } }
     if (this.runner && !this.runner.disposed) { try { this.runner.attachWorld(this.world); } catch (e) { console.error('[game] attach', e); } }
@@ -350,13 +412,13 @@ export class App {
     this.trip = null; this.arrival = null; try { PLAY.hubUI().hide(); this.hud.setExitLabel?.(null); } catch (e) {}
     try { this.env?.fitLevel?.(null); } catch (e) {}
     this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this.particles.clear();
-    this.mode = 'edit'; closeAllModals('play'); // nothing from play outlives it (stale panels would block the next world's input)
+    this.mode = 'edit'; this.resize(); closeAllModals('play'); // nothing from play outlives it (stale panels would block the next world's input)
     try { document.exitPointerLock?.(); } catch (e) {}
     if (this.editor) this.editor.activate(); else this.loadEditor();
     const capture = this.ghostCapture;
     this.ghostCapture = null;
     if (this.canRecordGhost && capture) capture.save(this.editor);
-    try { this.env.setSky(this.store.getLevel().settings.sky); } catch (e) {}
+    try { this.env.setLevelSky(this._editSettings()); } catch (e) {}
   }
   // ------------------------------------------------------------------ W5a-FRONT: front end, settings, quality
   // attachFront(front): main.js hands over the Front it painted before the App existed (mode 'front': the editor stays hidden)
@@ -384,9 +446,9 @@ export class App {
     this.frontEnd?.hide();
     if (to !== 'edit') return;
     if (this.mode === 'play') { this.exitPlay(); return; }
-    this.mode = 'edit'; this._clearFront();
+    this.mode = 'edit'; this.resize(); this._clearFront();
     if (this.editor) this.editor.activate(); else this.loadEditor();
-    try { this.env.setSky(this.store.getLevel().settings.sky); } catch (e) {}
+    try { this.env.setLevelSky(this._editSettings()); } catch (e) {}
   }
   // the front end's live diorama: a level behind the menus (needs play.js; the CSS diorama shows until it is in). null = none
   frontBackdrop(level) {
@@ -418,7 +480,10 @@ export class App {
     showMakerPins(this.world,this.makerPinsAllowed() && d.makerPins);
     this.showStats=!!d.frameMeter;this.bodyGuide=!!d.bodyGuide;
     const pre = qualityPreset(d.quality);
-    this.setQuality({ shadows: pre ? pre.shadows : d.shadows, scale: pre ? pre.scale : d.scale });
+    this._pixel = d.pixel in PIXEL_LINES ? d.pixel : 'fine';
+    this._lookPref = d.look === 'handheld' || d.look === 'console' ? d.look : 'game';
+    if (registry.setShowLegacy?.(!!d.legacyLibrary)) { const ui = this.editor?.ui; try { ui?.renderChips?.(); ui?.renderGrid?.(); } catch (e) {} }
+    this.setQuality({ shadows: pre ? pre.shadows : d.shadows, scale: pre ? pre.scale : d.scale }); this.resize();
     try {
       const de = document.documentElement, ds = de.dataset;
       if (!document.getElementById('tb-settings-css')) { const st = document.createElement('style'); st.id = 'tb-settings-css'; st.textContent = REDUCE_CSS; document.head.append(st); }
@@ -490,6 +555,7 @@ export class App {
       try{this._sling.frame(dt);return}
       catch(err){console.error('[sling]',err);this._sling?.finish()}
     }
-    this.renderer.render(this.scene, this.camera);
+    this._applyLook(); const px = this._pixelSize(); this.env.setDotScale?.(px ? 1 / px : 1);
+    if (px) this._renderPixel(px); else this.renderer.render(this.scene, this.camera);
   }
 }

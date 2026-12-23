@@ -208,7 +208,7 @@ const themes = [
       return g;
     },
     colliders: () => [{ shape: 'cyl', offset: [0, 0, 0], radius: 2.3, h: 3, top: (u, v) => 1 - Math.min(1, Math.hypot(u, v)), flags: { solid: true } }] },
-  { id: 'banner', category: 'land', label: 'Banner', description: 'Waving castle banner on a pole', size: [1, 3, 0.3], scaleMode: 'uniform',
+  { id: 'banner', goesOn: ['floor', 'wall'], category: 'land', label: 'Banner', description: 'Waving castle banner on a pole', size: [1, 3, 0.3], scaleMode: 'uniform',
     props: { color: { type: 'color', label: 'Colour', default: '#4d8dff' } },
     buildMesh: (part, kit) => {
       const c = colorOf(P(part).color, COLORS.blue); const g = kit.group(kit.cyl(0.05, 0.06, 3, 0xe8e8ee, 8));
@@ -310,7 +310,7 @@ const themes = [
     },
     colliders: () => [cyl(0.2, 3.3)],
     create: (part, ctx) => new LampEntity(part, ctx) },
-  { id: 'signpost', category: 'land', label: 'Signpost', description: 'Wooden sign with your own text', size: [1.6, 2, 0.3], scaleMode: 'uniform',
+  { id: 'signpost', goesOn: ['floor', 'wall'], category: 'land', label: 'Signpost', description: 'Wooden sign with your own text', size: [1.6, 2, 0.3], scaleMode: 'uniform',
     props: { text: { type: 'text', label: 'Text', default: 'This way!', tip: 'Any length: long text ends in … on the board and is read in full with the interact key. | starts a new line (a new page when read). {cast} / {action} show the player\'s current key' }, arrow: { type: 'bool', label: 'Arrow shape', default: false }, ...signProps() },
     buildMesh: (part, kit) => {
       const g = kit.group(kit.cyl(0.08, 0.1, 1.9, 'woodDark', 8));

@@ -19,7 +19,7 @@ export function createModeHud(ctx, M) {
   const root = document.createElement('div'); root.className = 'md-hud'; host.append(root);
   const mk = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; root.append(d); return d; };
   const cfg = M.cfg; const V = M.V;
-  const auto = !M.hasHudParts && cfg.autoHud && (cfg.on || M.scoring) ? mk('md-auto') : null;
+  const auto = !M.hasHudParts && (cfg.on || M.scoring) ? mk('md-auto') : null;
   const unreg = auto ? (HudLayout.register?.('tc', 'mdauto', '.md-hud .md-auto') || (() => {})) : () => {};
   const banner = mk('md-banner', '<b></b><span></span>'), count = mk('md-count'), pop = mk('md-pop'), toastEl = mk('md-toast');
   const beat = cfg.beat.on ? mk('md-beat', '<div class="ring"></div><div class="g"></div>') : null;

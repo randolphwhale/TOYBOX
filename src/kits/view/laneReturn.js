@@ -1,7 +1,7 @@
 // Destination queries shared by depth changes and Layer Doors. All inputs are
 // in scene space. No speculative teleport, signal, contact or live frame edit.
 import { Quaternion, Vector3 } from 'three';
-import { carryBob, carryOffset, seatOffset, riddenHeight } from '../../play/player/sockets.js';
+import { carryBob, carryOffset, handCarried, seatOffset, riddenHeight } from '../../play/player/sockets.js';
 
 const Y = new Vector3(0,1,0), ID = new Quaternion();
 const WORLD = {q: ID};
@@ -100,11 +100,13 @@ export function checkDestination(world, p, at, L, accepts, onlySupported = false
   if (ride && blocked(at, ride.body.radius, riddenHeight(ride,p))) return null;
   if (blocked(group.feet, p.radius || .4, p.height || 1.6)) return null;
   if (item) {
-    const parcel = carryOffset(p,item,group.yaw + (ride?.seatYaw || 0),0,new Vector3())
-      .applyQuaternion(frame.q).add(group.feet);
     const r = item.body?.radius ?? item.rec?.radius ?? .4;
-    const h = (item.body?.height ?? 2*r) + (item.rec?.carry === 'hand' ? 0 : carryBob);
-    if (blocked(parcel,r,h)) return null;
+    const h = (item.body?.height ?? 2*r) + carryBob;
+    const parcel = up => carryOffset(p,item,group.yaw + (ride?.seatYaw || 0),0,new Vector3(),up)
+      .applyQuaternion(frame.q).add(group.feet);
+    // Hugged in front, or lifted onto his hat when only that fits.
+    const spots = handCarried(item) ? [0] : ride ? [1] : [0,1];
+    if (spots.every(up => blocked(parcel(up),r,h))) return null;
   }
   const ground = tilted ? gravity.groundAt(frame,at,SNAP,opts)
     : world.col.groundAt(at.x,at.z,at.y,SNAP,opts);
