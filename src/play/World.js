@@ -1288,7 +1288,7 @@ export class World {
     for (const e of this.entities.concat(this._spawnQ)) this._remove(e);
     this.entities = []; this.byId.clear(); this._spawnQ = []; this._despawnQ = [];
     this._disposeSystems(); // before game.reset (mutators restore hearts / gravity first)
-    this.col.clear();
+    this.col.clear(); this.player?.resetMoveset?.(true); // moves taught by the last run's rules go; the rebuilt systems teach theirs again
     this.game.reset(); this.signals.reset(); this.ctx.journey?.seed(); this.finished = false; this._pauseFlag = false; this._dlgOpen = false;
     this.timeScale = 1; this._hitstop = 0; this._hsStart = -9; this._projList.length = 0; this._buildSystems(); // fresh equipment / spells / objectives
     this.ctx.time = 0; this.ctx.tick = 0; this.ctx.rng = createRng(this._seed()); this._acc = 0; this._phN = 0; this._subN = 0; this._actT = 0; this._spawnN = 0; this._prevOverlaps.clear(); this._wasDead = false; this._deathT = 0; this._timeDeath = false;
