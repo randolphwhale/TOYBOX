@@ -31,6 +31,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A remodel is one file, `src/successor/models/pieces/<id>.js`, built with the shared kit (`dev/remodel/README.md`): origin at the bottom centre, front facing +Z, standing at y = 0, in metres beside Pip. It keeps the node, joint and socket names game code looks up. It stays at about 12 draw calls or fewer. *(ours; the kit arrives with the remodels)*
 - [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)*
 - [ ] w sees it in the gallery beside its old model, with every movement, size and version. *(ours)*
+- [ ] A closed shape is one skin, or its parts share their edge points exactly. The pixel view shows the smallest gap as a dot. *(ours)*
+- [ ] A meadow land shape with earth sides offers the terrain block's looks: Covered, Stepped and Strata. *(w said this of the cone)*
 - [ ] **Texture never squeezes or stretches when the piece is resized.** Its pattern has a fixed size in the world. Add the piece to the texture-size check (`npm run test:terrain`) if it uses a tiled texture.
 - [ ] Large surfaces show no repeating pattern.
 - [ ] Grass on any piece is the shared terrain grass: material from `terrainGrass()`, blades from `bladesFor()`. *(ours)*
