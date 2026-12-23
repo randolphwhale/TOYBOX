@@ -1,1 +1,30 @@
-{ "title": "Spells, mods and fusion", "dir": "r3", "batches": [ { "label": "Spells as scrolls", "pieces": ["spell_fireball", "spell_shield_bubble"] }, { "label": "Mana, mods and fusion", "pieces": ["mana_crystal", "mod_bouncer", "fusion_tome", "fusion_primer"] } ] }
+{
+ "title": "Spells, mods and fusion",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Spells as scrolls",
+   "pieces": [
+    "spell_fireball",
+    "spell_shield_bubble"
+   ]
+  },
+  {
+   "label": "Mana, mods and fusion",
+   "pieces": [
+    "mana_crystal",
+    "mod_bouncer",
+    "fusion_tome",
+    "fusion_primer"
+   ]
+  }
+ ],
+ "labels": {
+  "spell_fireball": "Fireball",
+  "spell_shield_bubble": "Shield Bubble",
+  "mana_crystal": "Mana Crystal",
+  "mod_bouncer": "Bouncer",
+  "fusion_tome": "Fusion Tome",
+  "fusion_primer": "Fusion Primer Pad"
+ }
+}
