@@ -164,7 +164,7 @@ export function mat(color = '#ffffff', o = {}) {
         #endif
         vec3 kR = inverseTransformDirection(reflect(-kV, kN), viewMatrix);
         vec3 kSky = mix(vec3(0.42, 0.40, 0.36), mix(vec3(0.78, 0.90, 1.0), vec3(0.55, 0.76, 1.0), clamp(kR.y, 0.0, 1.0)), smoothstep(-0.12, 0.10, kR.y));
-        outgoingLight = mix(outgoingLight, kSky * kTint, kEnv * mix(0.25 + 0.75 * pow(kF, 2.0), 0.7 + 0.3 * kF, kMetal));
+        outgoingLight = mix(outgoingLight, kSky * kTint, kEnv * mix(0.05 + 0.95 * pow(kF, 2.2), 0.7 + 0.3 * kF, kMetal));
       }
       #include <opaque_fragment>`);
     };
@@ -174,7 +174,8 @@ export function mat(color = '#ffffff', o = {}) {
 }
 // a glowing, unlit colour (lamps, magic, engine flames)
 export const glow = (color, o = {}) => { const k = 'G' + JSON.stringify([color, { ...o, map: 0 }]); if (!o.map && matCache.has(k)) return matCache.get(k); const m = new THREE.MeshBasicMaterial({ color, map: o.map || null, transparent: (o.opacity ?? 1) < 1 || !!o.additive || !!o.transparent, opacity: o.opacity ?? 1, side: o.side ?? THREE.FrontSide, depthWrite: o.depthWrite ?? !((o.opacity ?? 1) < 1 || o.additive), blending: o.additive ? THREE.AdditiveBlending : THREE.NormalBlending }); if (!o.map) matCache.set(k, m); return m; };
-const vcMat = (m) => (m.userData.vc ??= (() => { const c = m.clone(); c.vertexColors = true; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, vc: null }; c.userData.vc = c; return c; })());
+const vcs = new WeakMap(); // kept off userData, so any material can still be cloned
+const vcMat = (m) => { let c = vcs.get(m); if (!c) { c = m.clone(); c.vertexColors = true; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData }; vcs.set(m, c); vcs.set(c, c); } return c; };
 
 // ---------- vertex colour: painted-in shading. fn(x, y, z, nx, ny, nz) returns a brightness, or [r, g, b] multipliers, or a colour string
 const _c = new THREE.Color();
