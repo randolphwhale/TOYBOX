@@ -7,7 +7,7 @@
 //     appears, vanishes, breaks or is moved on its own.
 // A part takes part when its def has `joins: true`, whose buildMesh(part, kit, blocks) then draws the joined shape. It stays on its own when:
 //   its "Touching terrain" option is off; it looks different (style, colours, sides); it is turned by anything but quarter turns against the
-//   others; it is invisible, false or run on a signal; or it moves or starts hidden by itself. A group that moves as one piece, or whose
+//   others; it is a planet, invisible, false or run on a signal; or it moves or starts hidden by itself. A group that moves as one piece, or whose
 //   blocks all start hidden, joins inside the group.
 import { partYaw } from '../core/math.js';
 import { partGroups } from '../core/LevelStore.js';
@@ -22,7 +22,7 @@ const rigidName = (p) => { const m = obj(p.props?.$motion); return m?.rigid ? (t
 // what must be equal for two blocks to join; null = never joins
 function joinKey(p, def, rigid) {
   const pr = p.props || {}, look = obj(pr.$look) || {};
-  if (!def?.joins || pr.join === 'off' || pr.sectionCount > 1 || pr.surfaceMoon || look.invisible || look.channel || look.passage || pr.passage === 'scenery') return null;
+  if (!def?.joins || pr.join === 'off' || pr.sectionCount > 1 || pr.surfaceMoon || pr.planet || look.invisible || look.channel || look.passage || pr.passage === 'scenery') return null;
   const own = rigidName(p), ride = own ? [own] : partGroups(p).filter((g) => rigid.has(g));
   if (ride.length > 1 || (obj(pr.$motion) && !own)) return null;
   let hidden = ''; if (pr.$hidden) { hidden = partGroups(p)[0]; if (!hidden) return null; }

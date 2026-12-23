@@ -50,6 +50,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out.
 - [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**.
 - [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)*
+- [ ] A hoop or ring you can fall through uses `rim()` from `src/collision/shapes.js`: the rim is solid, the middle is open. *(ours)*
 - [ ] Anything bouncy goes through `src/play/bouncy.js`, which gives the higher ground-pound bounce. *(ours)*
 - [ ] Things you bounce on react: the parts of a car move, a creature squashes.
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size.
@@ -62,7 +63,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A piece that can float has a visible, solid underside.
 - [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. *(planned: the gravity research decides the form)*
 - [ ] Its surface material wraps the whole planet with no seam.
-- [ ] Ground steeper than 60° is a wall: Pip cannot stand on it, and it never refills his air moves. *(ours)*
+- [ ] Ground up to 50° is footing, 50° to 80° is a slide, steeper is a wall. Pip never hangs in the air on any of it, and a wall never refills his air moves. *(ours)*
+- [ ] A new sloped or round piece passes `dev/qa/successor/slopes.test.mjs` at normal size and stretched tall. *(ours)*
 - [ ] Pip's ordinary rules hold there. Anything a move limits (one spin per jump, for example) is limited the same way on, off and between planets.
 - [ ] Arriving on and leaving its gravity does not snap the camera.
 - [ ] While a piece is a planet (its gravity fields have not been uncoupled), placing other pieces on it works the same as on a planetoid. *(planned)*
