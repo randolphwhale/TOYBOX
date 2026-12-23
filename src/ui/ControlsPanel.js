@@ -267,7 +267,7 @@ export class ControlsPanel {
     const seg = (items, cur, on) => { const btns = items.map(([v, label, ic]) => h('button', { class: cur === v ? 'on' : '', onclick: () => { on(v); this.rerender(); }, html: (ic ? icon(ic, 14) : '') + label })); return [h('div', { class: 'tb-seg' }, btns), btns]; };
     const opt = (title, sub, ctrl) => h('div', { class: 'tb-opt' }, h('div', { class: 'lbl' }, h('b', {}, title), h('small', {}, sub)), ctrl);
     let [s1, b1] = seg([['arrows', 'Arrow keys'], ['ijkl', 'I J K L']], b.thPreset, (v) => b.setPreset(v));
-    this.list.append(opt('Two-hands camera keys', b.thPreset === 'ijkl' ? 'Fingers rest on J K L ;  U spins, H attacks, ; aims, O interacts. Best on keyboards where arrows + Space jam.' : 'Arrows orbit, , spins, / attacks, . aims, Enter interacts, Right Shift puts the camera behind you.', s1)); this.addRow(b1);
+    this.list.append(opt('Two-hands camera keys', b.thPreset === 'ijkl' ? 'I J K L orbit, U spins, H attacks, semicolon aims, O interacts. Best on keyboards where arrows + Space jam.' : 'Arrows orbit, comma spins, slash attacks, full stop aims, Enter interacts, Right Shift puts the camera behind you.', s1)); this.addRow(b1);
     const [r1, rb1] = seg([[false, 'Hold'], [true, 'Toggle']], b.opts.runToggle, (v) => b.setOpt('runToggle', v));
     this.list.append(opt('Run', 'Hold the run key, or press it once to run until you stop', r1)); this.addRow(rb1);
     const [r2, rb2] = seg([[true, 'On'], [false, 'Off']], b.opts.doubleTapRun, (v) => b.setOpt('doubleTapRun', v));

@@ -153,7 +153,7 @@ export function openMovesMenu(ed, opts = {}) {
   const canvas = h('canvas', { class: 'mv-canvas' }), keyRow = h('div', { class: 'mv-keys' }), svgBox = h('div', { class: 'mv-arcs' });
   const wait = h('div', { class: 'mv-wait' }, 'Pip is on the way…');
   const stageEl = h('div', { class: 'mv-stage' }, canvas, svgBox, keyRow, wait); let stage = null, open = true;
-  const KEYS = [['go', null], ['jump', 'jump'], ['crouch', 'crouch'], ['action', 'action'], ['attack', 'attack']];
+  const KEYS = [['go', null], ['jump', 'jump'], ['crouch', 'crouch'], ['action', 'action'], ['spin', 'spin'], ['attack', 'attack'], ['run', 'run']];
   for (const [k, a] of KEYS) keyRow.append(h('span', { class: 'mv-key', dataset: { k }, html: a ? glyphHTML(a, { size: 'inline', noUnboundNote: true }) : icon('move', 15) }));
   createStage(canvas, app).then((st) => {
     if (!open) { st.dispose(); return; } stage = st; wait.remove(); if (win) st.frame(win);
