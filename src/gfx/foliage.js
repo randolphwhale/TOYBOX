@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildTree, buildBush, buildHideout, raise, LEAF, BARK } from '../successor/models/world/_foliage.js';
-import { paletteShift, recolour } from './terrainMaterial.js';
+import { paletteShift, shiftColour } from './paletteShades.js';
 import { gameMaterial } from './modelMaterial.js';
 // Trees and bushes in the game and the editor. A look is built once for each palette and then shared; only a taller trunk is a
 // part's own. Every leaf colour follows the one Leaves colour, and the trunk follows Trunk.
@@ -20,7 +20,7 @@ function template(key, make) {
   return t;
 }
 const dyes = (part) => {
-  const pal = part.props?.$look?.palette || {}, dye = (slot) => { const s = paletteShift(slot.design(part), pal[slot.key]); return s && ((c) => recolour(c, s)); };
+  const pal = part.props?.$look?.palette || {}, dye = (slot) => { const s = paletteShift(slot.design(part), pal[slot.key]); return s && ((c) => c.set(shiftColour('#' + c.getHexString(), s))); };
   return { key: (pal.leaves || '') + '|' + (pal.trunk || ''), colours: { leaf: dye(LEAVES_SLOT), bark: dye(TRUNK_SLOT) } };
 };
 // painted leaves keep their size in metres when the piece is made bigger

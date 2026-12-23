@@ -1,9 +1,11 @@
-import {palette} from '../gfx/appearance.js';
+import {palette,coverage} from '../gfx/appearance.js';
+import {colourFamilies,recolouring,shiftColour,paletteShift,slotDesign} from '../gfx/paletteShades.js';
 // Appearance section (props panel). Successor layout, top to bottom:
 // - the piece's own look options (def.appearanceOptions: [{key, label, options: [[value, word], ...], tip}]), as word toggles;
 // - Colours, on a flat painter's palette: thumb hole on the right, one paint blob per colour in a half circle on the left. Pieces with a designed palette (def.palette: [{key, label, design(part)}])
-//   show those few colours, and their subtle variation follows each one (stored in $look.palette); other pieces show the
-//   colours of their materials (stored in $look.colors, as before). Click a blob to change it; the small arrow puts it back;
+//   show those few colours. Other successor pieces show their main colours, worked out from the model. Either way the close
+//   shades follow (gfx/paletteShades.js, stored in $look.palette). Pieces only in the legacy library, and pieces with
+//   def.manyColours but no palette, show every colour of their materials (stored in $look.colors, as before). Click a blob to change it; the small arrow puts it back;
 // - visibility, shadow, camera and false-terrain settings as before.
 const CSS=`
 .tb-paints{position:relative;width:100%;max-width:276px;aspect-ratio:260/180;margin:6px auto 14px}
@@ -72,6 +74,33 @@ function paintPalette(colours){
   return box;
 }
 
+// $look without any earlier pick for these colours (hex without '#') or slot, so that a new pick for the whole colour wins
+function without(old,family,slot){
+  const n={...old};
+  for(const part of ['colors','palette']){if(!n[part])continue;n[part]={...n[part]};for(const k of slot?[...family,slot]:family)delete n[part][k];if(!Object.keys(n[part]).length)delete n[part];}
+  return n;
+}
+// The main colours of the selected pieces, largest first. Picking one moves its close shades too.
+function mainColours(c,v,colours){
+  const area=new Map(), all=new Set();
+  for(const p of c.parts){const m=c.ed.scene3d.entries.get(p.id)?.model;for(const k of palette(m))all.add(k);for(const [k,a] of coverage(m))area.set(k,(area.get(k)||0)+a);}
+  const one=c.parts.length===1, now=recolouring(v.palette,one?c.defs[0]:null,c.parts[0],()=>[...all]);
+  const size=k=>area.get(k)||0;
+  const shown=colourFamilies([...all]).map(f=>[...f].sort((a,b)=>size(b)-size(a))).filter(f=>size(f[0])>0).sort((a,b)=>size(b[0])-size(a[0]));
+  shown.forEach((family,i)=>{
+    const main=family[0];
+    colours.push({label:'Colour '+(i+1),colour:hex6(v.colors?.[main])||now?.get(main)||'#'+main,changed:family.some(k=>v.colors?.[k]||v.palette?.[k]),
+      onPick:x=>c.set('$look',old=>{
+        const n=without(old,family), s=paletteShift('#'+main,x), set={};
+        // several pieces may not all have the main colour, so each shade is written out for them
+        if(s)for(const k of one?[main]:family)set[k]=k===main?x:shiftColour('#'+k,s);
+        if(s)n.palette={...n.palette,...set};
+        return Object.keys(n).length?n:undefined;
+      },'Recolour'),
+      onUndo:()=>c.set('$look',old=>{const n=without(old,family);return Object.keys(n).length?n:undefined;},'Reset colour')});
+  });
+}
+
 export const appearance = {
   id:'appearance', title:'Appearance', order:8, color:'#9656bf',
   isOn:c=>c.has('$look'),
@@ -96,11 +125,14 @@ export const appearance = {
     if(sameDef&&!oldLook&&Array.isArray(def0?.palette)){
       const pal=v.palette||{};
       for(const slot of def0.palette){
-        const design=hex6(slot.design?.(c.parts[0]))||'#888888', picked=hex6(pal[slot.key]);
-        colours.push({label:slot.label,named:true,colour:picked||design,changed:!!picked,
-          onPick:x=>c.set('$look',old=>({...old,palette:{...old?.palette,[slot.key]:x}}),'Recolour '+slot.label.toLowerCase()),
-          onUndo:()=>c.set('$look',old=>{const p={...old?.palette};delete p[slot.key];const n={...old,palette:p};if(!Object.keys(p).length)delete n.palette;return Object.keys(n).length?n:undefined;},'Reset '+slot.label.toLowerCase())});
+        const design=slotDesign(slot,c.parts[0]), family=slot.shades?[design,...slot.shades.map(h=>h.slice(1).toLowerCase())]:[];
+        const own=family.some(k=>v.colors?.[k]||pal[k]), picked=hex6(v.colors?.[family[0]])||hex6(pal[slot.key])||hex6(pal[family[0]]);
+        colours.push({label:slot.label,named:true,colour:picked||'#'+design,changed:own||!!picked,
+          onPick:x=>c.set('$look',old=>{const n=without(old,family,slot.key);return {...n,palette:{...n.palette,[slot.key]:x}};},'Recolour '+slot.label.toLowerCase()),
+          onUndo:()=>c.set('$look',old=>{const n=without(old,family,slot.key);return Object.keys(n).length?n:undefined;},'Reset '+slot.label.toLowerCase())});
       }
+    } else if(c.defs.every(d=>d&&!c.ed.registry.isLegacy(d.id)&&!(d.manyColours&&!d.palette))){
+      mainColours(c,v,colours);
     } else {
       const keys=new Set(Object.keys(v.colors||{}));
       for(const p of c.parts)for(const k of palette(c.ed.scene3d.entries.get(p.id)?.model))keys.add(k);
