@@ -1,5 +1,5 @@
-// Bomb: two cast-iron halves that meet in a raised ridge, a turned shoulder, a machined steel neck with an open mouth, and a fuse of
-// real three-strand cord whose end is dipped in yellow striking wax. Lit, the wax is gone and the cord burns down to the neck.
+// Bomb: the classic one. A smooth round blue-black ball, one plain steel neck and a short thick cord with a yellow tip.
+// Lit, the tip is gone, the cord burns down to the neck and the ball flushes red in a quickening pulse.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
 import { BLAST_R, BLAST_S, addBlast, setBlast } from './_base_bomb_blast.js';
@@ -8,173 +8,104 @@ const { THREE, V3, TAU, clamp, mix, sstep } = K;
 export const BOMB_R = 0.32, FUSE_S = 3;
 const R = BOMB_R;
 
-// ---------- colours: four main ones, every shade listed beside its own
-const IRON = '#191d3a', IRON_LIT = '#2d3768', IRON_EDGE = '#6474c0', IRON_DEEP = '#101128', IRON_VIOLET = '#22143f', IRON_PIT = '#0a081a';
-const STEEL = '#a9bcd6', STEEL_LIT = '#eef6ff', STEEL_DEEP = '#5a6796', STEEL_LINE = '#454d7c', STEEL_PIT = '#231f45';
-const CORD = '#eab068', CORD_LIT = '#ffe0a4', CORD_DEEP = '#a4582c', CHAR = '#3a2030';
-const WAX = '#ffd23f', WAX_LIT = '#fff3a0', WAX_DEEP = '#fbb526';
-const GROUND = '#4fc552'; // what the iron mirrors along its lower rim. The game may set it to the colour underfoot
+// ---------- colours: one each for ball, neck, cord and tip. No textures: the colour sits on the mesh, the shade comes from the light
+const IRON = '#252c54', HOT = '#f02318', STEEL = '#a4b1c4', CORD = '#cf8a46', TIP = '#ffd23f', CHAR = '#3a2430';
+const rgb = (c) => new THREE.Color(c).toArray();
+// what a part is made of: x iron, y steel (cord and tip are neither)
+const IRON_F = [1, 0], STEEL_F = [0, 1];
 
-// ---------- one painted texture, 128 x 256. Everything wraps round in u; the rows are listed here
-const TW = 128, TH = 256, ROW = { iron: [0, 112], seam: [116, 136], boss: [140, 152], steel: [157, 184], pit: [188, 196], cord: [200, 232], wax: [236, 243], char: [247, 254] };
-const row = (k, t) => 1 - mix(ROW[k][0], ROW[k][1], t) / TH;
-function paintBomb(g) {
-  const r = K.rng(5), bar = (y, h, c) => { g.fillStyle = c; g.fillRect(0, y, TW, h); };
-  const ramp = (y0, y1, stops) => { const q = g.createLinearGradient(0, y0, 0, y1); for (const [t, c] of stops) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, y0, TW, y1 - y0); };
-  bar(0, TH, IRON);
-  // iron: row 0 is the top of the ball, 112 the bottom. Lit crown, deep violet belly
-  ramp(0, 114, [[0, IRON], [0.24, IRON_LIT], [0.5, IRON], [0.84, IRON_DEEP], [1, IRON_VIOLET]]);
-  for (let i = 0; i < 24; i++) { // broad soft marks left by the sand mould, lying round the ball
-    const y = 14 + r() * 92, x = r() * TW, l = 26 + r() * 40, w = 1 + r() * 1.4, c = r() < 0.5 ? IRON_LIT : IRON_DEEP;
-    for (const o of [-TW, 0, TW]) K.oval(g, x + o, y, l / 2, w, K.hex(c, 0.16));
-  }
-  ramp(14, 27, [[0, K.hex(IRON_VIOLET, 0.95)], [0.35, K.hex(IRON_VIOLET, 0.8)], [1, K.hex(IRON_VIOLET, 0)]]); // tucked under the shoulder
-  // the ridge where the two halves of the casting meet: shaded foot, lit flank, and the joint itself as one fine line along the top
-  ramp(113, 139, [[0, IRON_PIT], [0.13, IRON_DEEP], [0.24, IRON], [0.34, IRON_LIT], [0.38, IRON_EDGE], [0.42, IRON_LIT], [0.465, IRON_LIT], [0.48, IRON_PIT], [0.52, IRON_PIT], [0.535, IRON_LIT], [0.58, IRON_LIT], [0.62, IRON_EDGE], [0.66, IRON_LIT], [0.76, IRON], [0.87, IRON_DEEP], [1, IRON_PIT]]);
-  // shoulder: the same iron, turned bright on its edge
-  ramp(139, 154, [[0, IRON_VIOLET], [0.3, IRON], [0.5, IRON_LIT], [0.6, IRON_EDGE], [0.7, IRON_LIT], [0.86, IRON_DEEP], [1, IRON_PIT]]);
-  // steel: from the foot of the neck up to the lip
-  ramp(154, 186, [[0, STEEL_DEEP], [0.12, STEEL_DEEP], [0.3, STEEL], [0.46, STEEL_DEEP], [0.5, STEEL_LINE], [0.55, STEEL], [0.62, STEEL_LIT], [0.8, STEEL], [0.87, STEEL_LIT], [1, STEEL_LIT]]);
-  ramp(186, 198, [[0, STEEL_DEEP], [0.25, STEEL_LINE], [0.7, STEEL_PIT], [1, STEEL_PIT]]);
-  // cord: three strands side by side (the twist is in the mesh), each with fibres running across it
-  const strands = (y0, y1, deep, mid, lit) => { for (let x = 0; x < TW; x++) { const k = 0.5 - 0.5 * Math.cos(x / TW * 3 * TAU), c = new THREE.Color(deep).lerp(new THREE.Color(mid), sstep(0.03, 0.3, k)).lerp(new THREE.Color(lit), sstep(0.5, 0.95, k) * 0.9); g.fillStyle = '#' + c.getHexString(); g.fillRect(x, y0, 1, y1 - y0); } };
-  strands(198, 234, CORD_DEEP, CORD, CORD_LIT);
-  g.save(); g.beginPath(); g.rect(0, 198, TW, 36); g.clip();
-  for (let s = 0; s < 3; s++) for (let i = -1; i < 7; i++) { const x = (s + 0.5) * TW / 3, y = 200 + i * 6; K.line(g, [[x - 14, y - 3], [x + 14, y + 4]], K.hex(CORD_DEEP, 0.3), 1); }
-  ramp(198, 212, [[0, K.hex(CHAR, 0.9)], [0.25, K.hex(CORD_DEEP, 0.75)], [1, K.hex(CORD_DEEP, 0)]]); g.restore(); // in the shade of the mouth
-  ramp(234, 245, [[0, CORD_DEEP], [0.2, WAX_DEEP], [0.34, WAX_DEEP], [0.46, WAX], [0.6, WAX], [0.8, WAX_LIT], [1, WAX_LIT]]); strands(245, 256, '#140b18', CHAR, '#6a3a3c');
-}
-let TEX = null; const tex = () => TEX ??= K.paint(TW, TH, paintBomb);
-
-// ---------- the light on it. One material; `fin` says what each part is made of: x iron, y steel
-const FRAG = `{
-  vec3 bN = normalize(normal), bV = normalize(vViewPosition), bW = inverseTransformDirection(bN, viewMatrix), bR = inverseTransformDirection(reflect(-bV, bN), viewMatrix);
-  float bF = 1.0 - clamp(dot(bN, bV), 0.0, 1.0); vec3 bL = vec3(0.4, 0.8, 0.45); float bK = 1.0;
-  #if NUM_DIR_LIGHTS > 0
-    bL = directionalLights[0].direction; bK = clamp(dot(directionalLights[0].color, vec3(0.42)), 0.0, 1.0);
-  #endif
-  float bD = dot(bN, bL);
-  // iron: shade turns to violet, the sky lies on the upper rim, the ground on the lower one
-  vec3 iron = outgoingLight + vec3(0.030, 0.010, 0.075) * (1.0 - smoothstep(-0.45, 0.35, bD)) * (0.4 + 0.6 * bK);
-  // hot iron: the joint between the two castings glows first and the heat walks out from it in firm bands, crimson, red, orange, yellow
-  float far = abs(dot(vObj.xz, vec2(SEAM_X, SEAM_Z))) / (0.42 + 0.58 * sqrt(max(0.0, 1.0 - vObj.y * vObj.y))); far += far * (0.13 * sin(vObj.y * 5.2 + 0.6 + vObj.x * 2.0) + 0.07 * sin(vObj.y * 10.0 + vObj.x * 5.0));
-  float ht = uHeat * 1.22 + 1.7 * smoothstep(0.92, 1.1, uHeat) - far * 0.82 - 0.30 * smoothstep(0.86, 0.93, vObj.y), hot = smoothstep(0.0, 0.10, uHeat) * smoothstep(0.10, 0.17, ht);
-  iron += (1.0 - hot) * vec3(0.13, 0.21, 0.46) * smoothstep(0.45, 0.95, bF) * smoothstep(-0.05, 0.55, bW.y) * (0.25 + 0.75 * bK);
-  float low = smoothstep(0.34, 0.58, bF) * (1.0 - smoothstep(0.60, 0.80, bF)) * smoothstep(-0.25, -0.65, bW.y);
-  iron += mix(uGround, vec3(0.16, 0.24, 0.75), 0.55) * (0.2 + 0.8 * bK) * low * 0.34 * (1.0 - hot);
-  if (vFin.x < 0.95) iron *= mix(0.5, 1.0, smoothstep(-0.75, 0.25, bW.y));
-  vec3 fire = mix(vec3(0.30, 0.004, 0.030), vec3(0.86, 0.030, 0.014), smoothstep(0.22, 0.27, ht)); fire = mix(fire, vec3(1.0, 0.22, 0.012), smoothstep(0.36, 0.72, ht)); fire = mix(fire, vec3(1.0, 0.56, 0.050), smoothstep(0.74, 1.12, ht)); fire = mix(fire, mix(vec3(1.0, 0.95, 0.66), vec3(1.0, 0.50, 0.05), smoothstep(0.30, 0.85, bF)), smoothstep(1.20, 1.60, ht));
-  float joint = (1.0 - step(0.95, vFin.x)) * (1.0 - smoothstep(0.86, 0.93, vObj.y)); fire = mix(fire, vec3(1.0, 0.80, 0.25), joint * smoothstep(0.30, 0.60, ht) * smoothstep(0.03, 0.12, diffuseColor.b));
-  iron = mix(iron, fire * (0.62 + 0.42 * smoothstep(-0.55, 0.45, bD)) * (1.0 - 0.30 * smoothstep(0.55, 1.0, bF) * (1.0 - smoothstep(1.0, 1.5, ht))), hot);
-  // the window: a bent four-cornered light with one bar across it
-  vec3 bH = normalize(bL + bV), bT = normalize(cross(vec3(0.0, 1.0, 0.0), bH)), bB = cross(bH, bT);
-  vec2 q = vec2(dot(bN, bT), dot(bN, bB)) ; q = mat2(0.94, -0.34, 0.34, 0.94) * q; q.y += q.x * q.x * 0.9; q.x *= 1.0 - q.y * 0.9;
-  vec2 e = abs(q) - vec2(0.150, 0.125) + 0.045; float w = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 0.045;
-  float ball = step(0.95, vFin.x), win = ball * (1.0 - smoothstep(-0.012, 0.012, w)) * smoothstep(0.008, 0.02, abs(q.x + 0.045)) * step(0.0, dot(bN, bH));
-  float halo = ball * (1.0 - smoothstep(0.0, 0.30, w)) * 0.10;
-  iron += (win * vec3(0.93, 0.97, 1.0) * 0.86 + halo * vec3(0.45, 0.6, 1.0) * (1.0 - 0.6 * hot)) * bK;
-  // steel: a hard horizon, a bright sky, and one tall streak on the lit side
-  float hz = smoothstep(-0.06, 0.02, bR.y); vec3 refl = mix(vec3(0.20, 0.20, 0.42), mix(vec3(0.95, 0.98, 1.0), vec3(0.36, 0.55, 0.86), smoothstep(0.05, 0.85, bR.y)), hz);
-  vec3 steel = mix(outgoingLight, refl * (0.35 + 0.65 * bK) * (0.2 + diffuseColor.rgb) * 0.95, 0.5) * 0.86;
-  vec2 hx = normalize(inverseTransformDirection(bH, viewMatrix).xz + 1e-4), nx = normalize(bW.xz + 1e-4); steel += vec3(0.38) * smoothstep(0.90, 0.985, dot(hx, nx)) * (1.0 - smoothstep(0.75, 0.95, abs(bW.y))) * bK;
-  outgoingLight = mix(mix(outgoingLight, iron, max(vFin.x, 0.0)), steel, vFin.y); if (abs(vFin.x) + vFin.y < 0.01) outgoingLight = mix(outgoingLight, diffuseColor.rgb * (0.3 + 0.7 * bK), 0.4);
-  outgoingLight = mix(outgoingLight, diffuseColor.rgb * (0.55 + 0.45 * bK) * 1.12, max(-vFin.x, 0.0) * 0.75);
-  outgoingLight += vec3(0.55, 0.55, 0.45) * max(-vFin.x, 0.0) * bK * smoothstep(0.3, 0.4, diffuseColor.g) * smoothstep(0.930, 0.955, dot(bN, bH)); // wax shines
-}
-#include <opaque_fragment>`;
 function bombMat() {
-  const m = K.mat('#ffffff', { finish: 'gloss', map: tex(), rim: 0, spec: 0, env: 0, unique: true }), u = { uHeat: { value: 0 }, uGround: { value: new THREE.Color(GROUND) } };
+  const m = K.mat('#ffffff', { finish: 'gloss', rim: 0, spec: 0, env: 0, unique: true, vertexColors: true }), u = { uHeat: { value: 0 }, uHot: { value: new THREE.Color(HOT) } };
   m.userData.bomb = u; m.shadowSide = THREE.FrontSide;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute vec2 fin; varying vec2 vFin; varying vec3 vObj;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = fin; vObj = position / 0.32;');
-    s.fragmentShader = 'varying vec2 vFin; varying vec3 vObj; uniform float uHeat; uniform vec3 uGround;\n' + s.fragmentShader.replace('#include <opaque_fragment>', FRAG.replace('SEAM_X', Math.cos(SEAM).toFixed(4)).replace('SEAM_Z', (-Math.sin(SEAM)).toFixed(4)));
+    s.vertexShader = 'attribute vec2 fin; varying vec2 vFin;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = fin;');
+    s.fragmentShader = 'varying vec2 vFin; uniform float uHeat; uniform vec3 uHot;\n' + s.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, uHot, uHeat * vFin.x);`)
+      .replace('#include <opaque_fragment>', `{
+        vec3 bN = normalize(normal), bV = normalize(vViewPosition), bL = vec3(0.4, 0.8, 0.45); float bK = 1.0;
+        #if NUM_DIR_LIGHTS > 0
+          bL = directionalLights[0].direction; bK = clamp(dot(directionalLights[0].color, vec3(0.42)), 0.0, 1.0);
+        #endif
+        vec3 bH = normalize(bL + bV);
+        outgoingLight += diffuseColor.rgb * vFin.x * 0.16 * bK * (1.0 - smoothstep(-0.2, 0.5, dot(bN, bL)));                   // the shade stays blue, not black
+        outgoingLight += diffuseColor.rgb * uHeat * vFin.x * 0.35;                                                         // hot iron gives a little light of its own
+        outgoingLight = mix(outgoingLight, vec3(0.80, 0.86, 0.95), vFin.x * 0.85 * bK * smoothstep(0.974, 0.988, dot(bN, bH))); // one round highlight
+        vec2 hx = normalize(inverseTransformDirection(bH, viewMatrix).xz + 1e-4); vec3 nW = inverseTransformDirection(bN, viewMatrix); // steel: one upright gleam
+        outgoingLight += vec3(0.30, 0.31, 0.32) * vFin.y * bK * smoothstep(0.70, 0.98, dot(hx, normalize(nW.xz + 1e-4))) * (1.0 - smoothstep(0.75, 0.95, abs(nW.y)));
+      }
+      #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'base_bomb'; return m;
+  m.customProgramCacheKey = () => 'base_bomb_plain'; return m;
 }
 
-// ---------- the turned body: strips of [radius, height, normal r, normal y, texture v]. Neighbouring strips share an edge but not a normal, so edges stay crisp
-class Mesh3 {
-  constructor() { this.P = []; this.N = []; this.T = []; this.F = []; this.I = []; }
-  strip(L, seg, fin, a0 = 0, a1 = TAU) {
+// ---------- ball and neck: strips of [radius, height, normal r, normal y]. The neck's faces share edges but not normals, so they stay crisp
+class Turned {
+  constructor() { this.P = []; this.N = []; this.C = []; this.F = []; this.I = []; }
+  strip(L, seg, color, fin) {
     const b = this.P.length / 3, w = seg + 1;
-    for (const [r, y, nr, ny, v] of L) for (let i = 0; i <= seg; i++) { const a = a1 - a0 < TAU ? mix(a0, a1, i / seg) : (i % seg) / seg * TAU, s = Math.sin(a), c = Math.cos(a); this.P.push(r * s, y, r * c); this.N.push(nr * s, ny, nr * c); this.T.push(i / seg, v); this.F.push(...fin); }
+    for (const [r, y, nr, ny] of L) for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * TAU, s = Math.sin(a), c = Math.cos(a); this.P.push(r * s, y, r * c); this.N.push(nr * s, ny, nr * c); this.C.push(...color); this.F.push(...fin); }
     for (let j = 0; j < L.length - 1; j++) for (let i = 0; i < seg; i++) { const a = b + j * w + i, d = a + w; if (L[j][0] > 1e-5) this.I.push(a, d, a + 1); if (L[j + 1][0] > 1e-5) this.I.push(a + 1, d, d + 1); }
   }
-  // straight walls through [radius, height] points, top to bottom; k = texture rows. lean: how much of the neighbour's direction a corner takes
-  wall(pts, k, seg, fin, t0 = 0, t1 = 1, ...span) {
-    let len = 0; const d = [0]; for (let i = 1; i < pts.length; i++) d.push(len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], m = Math.hypot(b[0] - a[0], b[1] - a[1]), nr = -(b[1] - a[1]) / m, ny = (b[0] - a[0]) / m, v = (q) => row(k, mix(t0, t1, q / len)); this.strip([[...a, nr, ny, v(d[i - 1])], [...b, nr, ny, v(d[i])]], seg, fin, ...span); }
-  }
-  geo() { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(this.P, 3)); g.setAttribute('normal', new F(this.N, 3)); g.setAttribute('uv', new F(this.T, 2)); g.setAttribute('fin', new F(this.F, 2)); g.setIndex(this.I); return g; }
+  geo() { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(this.P, 3)); g.setAttribute('normal', new F(this.N, 3)); g.setAttribute('color', new F(this.C, 3)); g.setAttribute('fin', new F(this.F, 2)); g.setIndex(this.I); return g; }
 }
-const IRON_F = [1, 0], TRIM_F = [0.9, 0], STEEL_F = [0, 1], CORD_F = [0, 0];
-const arc = (a, b, n, r = R) => Array.from({ length: n + 1 }, (_, i) => { const p = mix(a, b, i / n); return [Math.sin(p) * r, Math.cos(p) * r, Math.sin(p), Math.cos(p), row('iron', p / Math.PI)]; });
-const SEG = 30, NSEG = 20;
-const NECK_TOP = 0.4, NECK_R = 0.134, SEAM = TAU / 6; // SEAM: which way the ridge faces (on a column of the ball's mesh, so its foot meets the iron evenly)
+const SEG = 28, NECK_R = 0.136, NECK_TOP = 0.392, BEVEL = 0.012, JOIN = Math.asin(NECK_R / 0.32); // the ball starts exactly where the neck stands on it
 function bodyGeo() {
-  const m = new Mesh3(); m.strip(arc(0.5, Math.PI, 12), SEG, IRON_F);
-  // shoulder: a turned step the neck is set into
-  m.wall([[0.108, 0.298], [0.142, 0.306], [0.158, 0.306], [0.168, 0.297], [0.18, 0.258]], 'boss', SEG, TRIM_F, 1, 0);
-  // neck: floor of the mouth and bore, then lip, bevel, rim, bevel, throat
-  m.wall([[0.0001, 0.345], [0.09, 0.345], [0.09, 0.39]], 'pit', NSEG, STEEL_F, 1, 0.1);
-  m.wall([[0.09, 0.39], [0.099, NECK_TOP], [0.123, NECK_TOP], [NECK_R, 0.389], [NECK_R, 0.366], [0.124, 0.355], [0.112, 0.351], [0.119, 0.296]], 'steel', NSEG, STEEL_F, 1, 0);
-  // ridge: one low hoop with sloping flanks, stood on edge. It sinks into the ball as it nears the shoulder
-  const s = new Mesh3(), o = R + 0.011, a0 = 0.5; s.wall([[R - 0.004, 0.020], [o - 0.002, 0.0095], [o, 0.007], [o, -0.007], [o - 0.002, -0.0095], [R - 0.004, -0.020]], 'seam', 24, TRIM_F, 0, 1, a0, TAU - a0);
-  for (let i = 0; i < s.P.length; i += 3) { const x = s.P[i], z = s.P[i + 2], q = Math.hypot(x, z), a = Math.acos(clamp(z / q, -1, 1)), k = sstep(0.60, 0.92, a), n = mix(R - 0.002, q, k) / q; s.P[i] *= n; s.P[i + 2] *= n; s.P[i + 1] *= mix(0.45, 1, k); }
-  const g = s.geo().rotateX(-Math.PI / 2).rotateY(SEAM + Math.PI / 2), n = m.P.length / 3, A = g.attributes; m.P.push(...A.position.array); m.N.push(...A.normal.array); m.T.push(...A.uv.array); m.F.push(...A.fin.array); for (const i of g.index.array) m.I.push(n + i);
+  const m = new Turned(), c = rgb(STEEL), q = Math.SQRT1_2, r = NECK_R - BEVEL, y = NECK_TOP - BEVEL;
+  const at = (i) => { const p = mix(JOIN, Math.PI, i / 12), k = i < 12 ? 1 : 0; return [Math.sin(p) * R * k, Math.cos(p) * R, Math.sin(p) * k, Math.cos(p)]; };
+  m.strip([0, 1, 2, 3, 4, 5, 6, 7, 8].map(at), SEG, rgb(IRON), IRON_F); const top = 8 * (SEG + 1), low = m.P.length / 3; m.strip([9, 10, 11, 12].map(at), SEG / 2, rgb(IRON), IRON_F);
+  for (let i = 0; i < SEG / 2; i++) { const a = top + i * 2, b = low + i; m.I.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2); } // half the columns underneath, where the outline never lies
+  const cap = m.P.length / 3; m.strip([[r, NECK_TOP, 0, 1]], SEG, c, STEEL_F); for (let i = 1; i < SEG - 1; i++) m.I.push(cap, cap + i, cap + i + 1);
+  m.strip([[r, NECK_TOP, q, q], [NECK_R, y, q, q]], SEG, c, STEEL_F);
+  m.strip([[NECK_R, y, 1, 0], [NECK_R, Math.cos(JOIN) * R, 1, 0]], SEG, c, STEEL_F);
   return m.geo();
 }
 
-// ---------- the fuse: three strands laid together. Twelve points round, three on each strand and one in each groove, and the whole ring turns as it climbs, so the twist is real.
-// Every ring knows its place along the cord; burning only moves the rings past the burnt end back onto it
-const LINE = new THREE.CatmullRomCurve3([V3(0.004, 0.33, 0), V3(-0.012, 0.43, 0), V3(0.022, 0.492, 0), V3(0.088, 0.512, 0), V3(0.15, 0.484, 0), V3(0.205, 0.488, 0)], false, 'centripetal');
-const LEN = LINE.getLength(), NR = 12, CR = 15, HEAD = 6, FROM = 0.37, TURNS = 1.6; // rings of cord, rings of the end, how much is left at the bang
-// the end, as [along in metres, radius, depth of the grooves, texture row 0..1, slope]: a round bead of wax with a thin lip that ran a little way down the cord, or burnt to a stub
-const DIPPED = [[-0.005, 0.0365, 0.05, 0, -1.0], [0.004, 0.0435, 0.03, 0.18, -0.7], [0.022, 0.0505, 0.01, 0.42, -0.2], [0.044, 0.0480, 0, 0.66, 0.35], [0.064, 0.0345, 0, 0.86, 1.0], [0.075, 0.0150, 0, 1, 3]];
-const BURNT = [[0, 0.035, 0.13, 0, -0.5], [0.004, 0.034, 0.18, 0.15, 0], [0.011, 0.030, 0.2, 0.35, 0.4], [0.02, 0.024, 0.25, 0.6, 0.7], [0.027, 0.016, 0.28, 0.85, 1.2], [0.032, 0.008, 0.3, 1, 2.5]];
-const cordR = (v) => mix(0.043, 0.035, v);
-const fp = V3(), ft = V3(), fs = V3(), fn = V3(), fz = V3(0, 0, 1), fq = V3();
+// ---------- the fuse: a tube and its end. Every ring knows its place along the cord; burning only moves the rings past the burnt end back onto it
+const LINE = new THREE.CatmullRomCurve3([V3(-0.01, 0.375, 0), V3(0.002, 0.450, 0), V3(0.048, 0.505, 0), V3(0.118, 0.510, 0), V3(0.178, 0.468, 0)], false, 'centripetal');
+const LEN = LINE.getLength(), NR = 8, NT = 10, CR = 8, HEAD = 5, FROM = 0.34, CORD_R = 0.036; // points round the cord and round the tip, rings of cord, rings of the end, how much is left at the bang
+// the end, as [along in metres, radius, slope]: a round yellow tip, or a burnt stub
+const DIPPED = [[-0.004, 0.024, -2.5], [0.006, 0.050, -0.75], [0.030, 0.058, 0], [0.056, 0.049, 0.75], [0.078, 0.020, 2.6]];
+const BURNT = [[0, CORD_R, 0], [0.006, 0.036, 0.1], [0.016, 0.032, 0.5], [0.026, 0.022, 1.2], [0.032, 0.008, 3]];
+const fp = V3(), ft = V3(), fn = V3(), fz = V3(0, 0, 1), fq = V3();
 function layFuse(g, cut, lit) {
-  const P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, end = lit ? BURNT : DIPPED; let i = 0;
-  const ringAt = (v, off, r, deep, tv, slope, drip = 0) => {
-    LINE.getPointAt(clamp(v, 0, 1), fp); LINE.getTangentAt(clamp(v, 0, 1), ft); fp.addScaledVector(ft, off); fs.copy(fz); fn.crossVectors(ft, fs).normalize();
-    const tw = (v + off / LEN) * TURNS * TAU;
-    for (let k = 0; k <= NR; k++) { const a = (k % NR) / NR * TAU + tw, q = r * [1 - deep * 1.6, 1, 1 + deep * 0.25, 1][k % 4], run = drip * (Math.pow(0.5 + 0.5 * Math.cos(a - 2.2), 3) + 0.35 * Math.pow(0.5 + 0.5 * Math.cos(a + 1.0), 4)); fq.copy(fs).multiplyScalar(Math.cos(a)).addScaledVector(fn, Math.sin(a)); P.setXYZ(i, fp.x + fq.x * q - ft.x * run, fp.y + fq.y * q - ft.y * run, fp.z + fq.z * q - ft.z * run); fq.addScaledVector(ft, slope).normalize(); N.setXYZ(i, fq.x, fq.y, fq.z); T.setXY(i, k / NR, tv); i++; }
+  const { position: P, normal: N, color: C } = g.attributes, end = lit ? BURNT : DIPPED; let i = 0;
+  const ringAt = (v, off, r, slope, n, c) => {
+    LINE.getPointAt(clamp(v, 0, 1), fp); LINE.getTangentAt(clamp(v, 0, 1), ft); fp.addScaledVector(ft, off); fn.crossVectors(ft, fz).normalize();
+    for (let k = 0; k < n; k++) { const a = k / n * TAU; fq.copy(fz).multiplyScalar(Math.cos(a)).addScaledVector(fn, Math.sin(a)); P.setXYZ(i, fp.x + fq.x * r, fp.y + fq.y * r, fp.z + fq.z * r); fq.addScaledVector(ft, slope).normalize(); N.setXYZ(i, fq.x, fq.y, fq.z); C.setXYZ(i, ...c); i++; }
   };
-  for (let j = 0; j < CR; j++) { const v = Math.min(j / (CR - 1), cut); ringAt(v, 0, cordR(v), 0.13, row('cord', v), 0); }
-  const kind = lit ? 'char' : 'wax'; end.forEach(([o, r, d, t, sl], j) => ringAt(cut, o, r, d, row(kind, mix(0.1, 0.9, t)), sl, lit || j > 1 ? 0 : 0.026));
-  P.needsUpdate = N.needsUpdate = T.needsUpdate = true; const last = end[HEAD - 1][0]; LINE.getPointAt(cut, fp); LINE.getTangentAt(cut, ft); return fp.addScaledVector(ft, last * 0.7);
+  const cord = rgb(CORD), tip = rgb(lit ? CHAR : TIP); for (let j = 0; j < CR; j++) ringAt(Math.min(j / (CR - 1), cut), 0, CORD_R, 0, NR, cord);
+  for (const [o, r, sl] of end) ringAt(cut, o, r, sl, NT, tip);
+  P.needsUpdate = N.needsUpdate = C.needsUpdate = true; LINE.getPointAt(cut, fp); LINE.getTangentAt(cut, ft); return fp.addScaledVector(ft, end[HEAD - 1][0] * 0.7);
 }
 function fuseGeo() {
-  const rings = CR + HEAD, n = rings * (NR + 1), g = new THREE.BufferGeometry(), I = [];
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('fin', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-  for (let j = 0; j < rings - 1; j++) for (let k = 0; k < NR; k++) { const a = j * (NR + 1) + k, b = a + NR + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
-  const e = (rings - 1) * (NR + 1); for (let k = 1; k < NR - 1; k++) I.push(e, e + k, e + k + 1); g.setIndex(I); for (let i = CR * (NR + 1); i < n; i++) g.attributes.fin.setX(i, -1); layFuse(g, 1, false); g.computeBoundingSphere(); g.boundingBox = new THREE.Box3(V3(-0.06, 0.33, -0.05), V3(0.27, 0.56, 0.05)); return g;
+  const n = CR * NR + HEAD * NT, g = new THREE.BufferGeometry(), I = [], put = (k, w) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * w), w));
+  const tube = (b, rings, m) => { for (let j = 0; j < rings - 1; j++) for (let k = 0; k < m; k++) { const a = b + j * m + k, c = b + j * m + (k + 1) % m; I.push(a, c, a + m, c, c + m, a + m); } };
+  put('position', 3); put('normal', 3); put('color', 3); put('fin', 2); tube(0, CR, NR); tube(CR * NR, HEAD, NT);
+  const e = n - NT; for (let k = 1; k < NT - 1; k++) I.push(e, e + k, e + k + 1);
+  g.setIndex(I); layFuse(g, 1, false); g.computeBoundingSphere(); g.boundingBox = new THREE.Box3(V3(-0.06, 0.36, -0.06), V3(0.26, 0.56, 0.06)); return g;
 }
 
-// ---------- the flame: one leaning, two-tongued shape with a hot heart, and five sparks thrown from it. One draw
+// ---------- the flame: one leaning drop in two flat tones
 function flameGeo() {
-  const P = [], N = [], S = [], I = [], prof = [[0, -0.034], [0.034, -0.026], [0.05, 0.0], [0.049, 0.026], [0.037, 0.056], [0.021, 0.088], [0.008, 0.116], [0, 0.13]], seg = 10;
-  prof.forEach(([r, y], j) => { for (let i = 0; i < seg; i++) { const a = i / seg * TAU, lean = 0.10 * Math.pow(clamp(y / 0.13, 0, 1), 1.6); P.push(Math.sin(a) * r - lean * 0.22 , y, Math.cos(a) * r); const p0 = prof[Math.max(0, j - 1)], p1 = prof[Math.min(prof.length - 1, j + 1)], n = V3(p1[1] - p0[1], -(p1[0] - p0[0]), 0).normalize(); N.push(Math.sin(a) * n.x, n.y, Math.cos(a) * n.x); S.push(0, 0, 0, -1); } });
+  const P = [], N = [], I = [], prof = [[0, -0.044], [0.030, -0.036], [0.051, -0.014], [0.058, 0.012], [0.052, 0.040], [0.035, 0.074], [0.015, 0.112], [0, 0.142]], seg = 12;
+  prof.forEach(([r, y], j) => { for (let i = 0; i < seg; i++) { const a = i / seg * TAU, p0 = prof[Math.max(0, j - 1)], p1 = prof[Math.min(prof.length - 1, j + 1)], n = V3(p1[1] - p0[1], -(p1[0] - p0[0]), 0).normalize(); P.push(Math.sin(a) * r, y, Math.cos(a) * r); N.push(Math.sin(a) * n.x, n.y, Math.cos(a) * n.x); } });
   for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < seg; i++) { const a = j * seg + i, b = j * seg + (i + 1) % seg, c = a + seg, d = b + seg; if (j) I.push(a, b, c); if (j < prof.length - 2) I.push(b, d, c); }
-  const r = K.rng(4); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + r(), d = V3(Math.sin(a), 0.75 + r() * 0.7, Math.cos(a)).normalize(), sd = V3(Math.cos(a), 0, -Math.sin(a)), up = d.clone().cross(sd), b = P.length / 3; for (const [q, m] of [[d, 0.030], [sd, 0.013], [up, 0.013], [sd, -0.013], [up, -0.013], [d, -0.026]]) { P.push(q.x * m, q.y * m, q.z * m); N.push(d.x, d.y, d.z); S.push(d.x, d.y, d.z, k / 5); } for (let i = 0; i < 4; i++) I.push(b, b + 1 + i, b + 1 + (i + 1) % 4, b + 5, b + 1 + (i + 1) % 4, b + 1 + i); }
-  const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('normal', new F(N, 3)); g.setAttribute('spark', new F(S, 4)); g.setIndex(I); return g;
+  const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('normal', new F(N, 3)); g.setIndex(I); return g;
 }
 function flameMat() {
-  const m = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide }), u = { uT: { value: 0 } }; m.userData.u = u;
+  const m = new THREE.MeshBasicMaterial({ color: '#ff7a14' }), u = { uT: { value: 0 }, uHeart: { value: new THREE.Color('#ffe45c') } }; m.userData.u = u;
   m.onBeforeCompile = (s) => {
-    s.uniforms.uT = u.uT;
-    s.vertexShader = 'attribute vec4 spark; uniform float uT; varying float vHot; varying vec3 vNv; varying vec3 vPv; varying float vY;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; vHot = -1.0; vY = position.y;
-      if (spark.w >= 0.0) { float a = fract(uT * 2.3 + spark.w); vHot = a; transformed = position * (1.0 - a * a) * smoothstep(0.0, 0.12, a) + spark.xyz * (0.03 + 0.17 * a) + vec3(0.0, 0.02 - 0.14 * a * a, 0.0); }
-      else { float h = clamp(position.y / 0.13, 0.0, 1.0); transformed.x += h * h * 0.035 * sin(uT * 15.0 - position.y * 22.0); transformed.z += h * h * 0.03 * cos(uT * 12.0 - position.y * 20.0); }
+    Object.assign(s.uniforms, u);
+    s.vertexShader = 'uniform float uT; varying vec3 vNv; varying vec3 vPv; varying float vY;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; vY = position.y;
+      float h = clamp(position.y / 0.14, 0.0, 1.0); transformed.x += h * h * (0.035 * sin(uT * 15.0 - position.y * 22.0) - 0.02); transformed.z += h * h * 0.03 * cos(uT * 12.0 - position.y * 20.0);
       vNv = normalize(normalMatrix * normal); vPv = (modelViewMatrix * vec4(transformed, 1.0)).xyz;`);
-    s.fragmentShader = 'varying float vHot; varying vec3 vNv; varying vec3 vPv; varying float vY;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
-      float f = abs(dot(normalize(vNv), normalize(vPv))) - smoothstep(0.0, 0.13, vY) * 0.42; vec3 cR = vec3(1.0, 0.20, 0.02), cO = vec3(1.0, 0.50, 0.03), cY = vec3(1.0, 0.80, 0.16), cW = vec3(1.0, 0.98, 0.78);
-      outgoingLight = vHot >= 0.0 ? mix(cY, cR, smoothstep(0.2, 0.9, vHot)) : mix(mix(mix(cR, cO, smoothstep(0.05, 0.34, f)), cY, smoothstep(0.50, 0.57, f)), cW, smoothstep(0.76, 0.83, f));
+    s.fragmentShader = 'uniform vec3 uHeart; varying vec3 vNv; varying vec3 vPv; varying float vY;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
+      float f = abs(dot(normalize(vNv), normalize(vPv))) - smoothstep(0.0, 0.12, vY) * 0.45; outgoingLight = mix(outgoingLight, uHeart, smoothstep(-0.7, 0.7, (f - 0.66) / max(fwidth(f), 1e-4)));
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'base_bomb_flame'; return m;
+  m.customProgramCacheKey = () => 'base_bomb_flame2'; return m;
 }
 
 // joints: seat > swell (at the floor) > spin (centre of the ball, the one the game rolls) > flame (rides the burning end)
@@ -183,7 +114,7 @@ function bombModel(M = new K.Model('bomb'), parent = null, base = [0, 0, 0]) {
   M.joint('seat', parent, base); M.joint('swell', 'seat'); M.joint('spin', 'swell', [0, R, 0]); M.joint('flame', 'spin', [0.24, 0.49, 0]);
   const m = bombMat(); M.add(GEO.body ??= bodyGeo(), m, 'spin', { name: 'bombBody', receive: false }); const fuse = M.add(fuseGeo(), m, 'spin', { name: 'bombFuse', receive: false }); fuse.frustumCulled = false;
   const fm = flameMat(), flame = M.add(GEO.flame ??= flameGeo(), fm, 'flame', { name: 'bombFlame', shadow: false, receive: false }); flame.visible = false;
-  M.root.userData.bomb = { heat: m.userData.bomb.uHeat, ground: m.userData.bomb.uGround, fuse: fuse.geometry, flame, time: fm.userData.u.uT, cut: 1, lit: false }; return M;
+  M.root.userData.bomb = { heat: m.userData.bomb.uHeat, fuse: fuse.geometry, flame, time: fm.userData.u.uT, cut: 1, lit: false }; return M;
 }
 
 // ---------- the calls the game needs
@@ -192,14 +123,14 @@ export function setFuse(g, k, t = 0) {
   const B = g.userData.bomb, J = g.userData.model.J, on = k !== null, s = on ? (1 - clamp(k, 0, 1)) * FUSE_S : 0, left = FUSE_S - s;
   const cut = on ? mix(1, FROM, s / FUSE_S) : 1; if (cut !== B.cut || on !== B.lit) { J.flame.position.copy(layFuse(B.fuse, cut, on)); B.cut = cut; B.lit = on; }
   const beat = on ? Math.pow(0.5 - 0.5 * Math.cos(TAU * (s + 0.5 * s * s)), 1.5) : 0; // one beat a second at first, four at the end
-  const last = on ? sstep(0.16, 0.02, left) : 0, u = s / FUSE_S;                       // the held breath: it draws in and goes white-hot
-  B.heat.value = Math.max(beat * mix(0.5, 0.95, u), u * u * 0.35) * (1 - last) + last * 1.1;
+  const last = on ? sstep(0.16, 0.02, left) : 0, u = s / FUSE_S;                       // the held breath: it stays red and draws in
+  B.heat.value = Math.max(beat * mix(0.75, 1, u), last);
   const w = beat * mix(0.03, 0.085, u); J.swell.scale.set(1 + w * (1 - last) - 0.1 * last, 1 + w * 0.8 * (1 - last) - 0.16 * last, 1 + w * (1 - last) - 0.1 * last);
   B.flame.visible = on; B.time.value = t; const f = mix(1, 1.35, u) * (on ? sstep(-0.02, 0.12, s) : 1); J.flame.scale.set(f * (1 + 0.06 * Math.sin(t * 23)), f * (1 + 0.13 * Math.sin(t * 17 + 2)), f * (1 + 0.06 * Math.sin(t * 23)));
 }
 // settle(group): call after turning `spin` on the floor. Lifts the ball while the neck passes underneath
 const d = V3();
-export function settle(g, floor = true) { const { spin } = g.userData.model.J; d.set(0, 1, 0).applyQuaternion(spin.quaternion); spin.position.y = R + (floor ? Math.max(0, -d.y * 0.389 + Math.sqrt(Math.max(0, 1 - d.y * d.y)) * NECK_R - R, -d.y * NECK_TOP + Math.sqrt(Math.max(0, 1 - d.y * d.y)) * 0.123 - R) : 0); }
+export function settle(g, floor = true) { const { spin } = g.userData.model.J; d.set(0, 1, 0).applyQuaternion(spin.quaternion); spin.position.y = R + (floor ? Math.max(0, -d.y * (NECK_TOP - BEVEL) + Math.sqrt(Math.max(0, 1 - d.y * d.y)) * NECK_R - R, -d.y * NECK_TOP + Math.sqrt(Math.max(0, 1 - d.y * d.y)) * (NECK_R - BEVEL) - R) : 0); }
 
 // ---------- 0 on the ground
 const build = () => bombModel().bake();
@@ -246,7 +177,7 @@ function animateCarried(g, t, { dt = 1 / 60 } = {}) {
 const BODY = { type: 'sphere', size: [R], pos: [0, R, 0], note: 'the ball: rolls, bumps, can be carried' };
 export default {
   id: 'base_bomb', label: 'Bomb', family: 'Props', old: 'base_bomb',
-  blurb: 'A cast-iron bomb with a raised casting ridge, a machined steel neck and a twisted cord fuse dipped in yellow wax.',
+  blurb: 'A round blue-black bomb with a steel neck and a short cord fuse with a yellow tip.',
   build, animate, anims: ['idle'], hitbox: [BODY],
   views: [
     { label: 'On the ground' },
@@ -256,7 +187,7 @@ export default {
   ],
   notes: 'Node "spin" (y 0.32) is the one the game rolls. setFuse(group, k, t): k = fuseT / 3 from 1 to 0, null = not lit; it does the flame, the burning cord, colour and swelling, so drop the visScale pulse and hitFlash for this prop. '
     + 'After turning "spin" on the floor call settle(group): it lifts the ball up to 9 cm while the neck passes under. The hitbox stays the plain sphere. '
-    + 'addBlast(model) once, then setBlast(group, seconds since the bang), 1.15 s long, 3.2 m; one pooled blast can serve every bomb. The blast (_base_bomb_blast.js) is two draws, about 230 triangles, needs WebGL 2 and an ordinary depth buffer (each puff is a ball worked out in the shader), and skips a puff the camera is inside of. In the Lit view the blast is drawn at 0.3 size to fit the picture. '
-    + 'Hot iron: the joint glows first and the heat walks out from it. userData.bomb.ground.value is the colour mirrored along the lower rim (meadow green by default): set it to the ground underfoot. '
+    + 'addBlast(model) once, then setBlast(group, seconds since the bang), 0.88 s long, 3.2 m; one pooled blast can serve every bomb. The blast (_base_bomb_blast.js) is two draws, about 150 triangles, needs WebGL 2 and an ordinary depth buffer (each puff is a ball worked out in the shader), and skips a puff the camera is inside of. In the Lit view the blast is drawn at 0.3 size to fit the picture. '
+    + 'There are no textures. '
     + 'Carried upright, centre (0, 0.61, 0.575) from his feet; to get his mittens under the front his arms are 1.34 times as long and his shoulders come 9 cm forward in this pose. In the last second he wears the worried face painted by worried().',
 };

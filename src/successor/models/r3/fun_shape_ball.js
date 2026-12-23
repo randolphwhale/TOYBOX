@@ -1,5 +1,5 @@
 // Ball form, two separate jobs in one file:
-//   view 0, the PICKUP: a teal ball with one gold band winding round it, in _fun_shape_ball_pickup.js.
+//   view 0, the PICKUP: a yellow-rimmed token with a big banded teal ball set through it, in _fun_shape_ball_pickup.js.
 //   views 1 and 2, Pip himself curled up into a ball, and changing into it, in _fun_shape_ball_form.js.
 // The game uses BALL_R (rolling radius) and pressStubs() (the bobble gives where the ball meets the floor).
 import { buildPickup, animatePickup } from './_fun_shape_ball_pickup.js';
@@ -9,7 +9,7 @@ export { ballModel, animateBall, buildChange, animateChange, BALL_R, pressStubs,
 const BALL_BOX = [{ type: 'sphere', size: [BALL_R], pos: [0, BALL_R, 0], note: 'the radius the game rolls with' }];
 export default {
   id: 'fun_shape_ball', label: 'Ball form', family: 'Powers',
-  blurb: "A glossy teal ball with a gold band winding round it, rolling as it floats; touch it to become a ball and roll.",
+  blurb: "A yellow-rimmed token with a big teal ball rolling in the middle; touch it to become a ball and roll.",
   build: buildPickup, animate: animatePickup, anims: ['idle'],
   hitbox: [{ type: 'cylinder', size: [0.55, 1.3], sensor: true, note: 'touch to become a ball (same as now)' }],
   views: [
@@ -17,5 +17,5 @@ export default {
     { label: 'Pip as a ball', build: () => ballModel().bake(), animate: animateBall, anims: ['idle', 'roll', 'bounce'], hitbox: BALL_BOX },
     { label: 'Changing', build: buildChange, animate: animateChange, anims: ['change'], hitbox: BALL_BOX },
   ],
-  notes: 'Pickup: joint `spin` (y 0.5) is the node Collectible spins and bobs; also turn `ballRoll` every frame (rotation.x = t * 5) so it rolls and does not only spin like a coin. ' + FORM_NOTES,
+  notes: 'Pickup: joint `spin` (y 0.5) is the node Collectible spins and bobs; also turn `ballRoll` every frame (rotation.z = 1.45 - t * 3) so the ball rolls in its seat. ' + FORM_NOTES,
 };

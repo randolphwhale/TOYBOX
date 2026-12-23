@@ -1,16 +1,17 @@
-// The Card Pack: a foil booster. A pouch of foil stretched over a stack of cards, crimped flat along the top and bottom with a saw-tooth
-// edge, a folded seam down the back, and a printed cover for each pack line (the art is in _card_pack_art.js).
-// Closed it is one skinned mesh with one 512 x 256 picture. `open` tears the top strip off and shows the three cards (a second mesh).
+// The Card Pack: a foil booster. A pouch of foil stretched over a stack of cards, sealed flat along the top and bottom with a saw-tooth
+// edge, a folded seam down the back, and on the front a title and one emblem for each pack line (the art is in _card_pack_art.js).
+// Closed it is one skinned mesh with one 256 x 256 picture. `open` tears the top strip off and shows the three cards (a second mesh).
 import * as K from '../kit.js';
-import { LINES, SHEET, sheet } from './_card_pack_art.js';
+import { LINES, SHEET, SEAL_AT, TEETH, sheet } from './_card_pack_art.js';
 const { THREE, clamp, mix, sstep } = K;
 export { LINES };
 
 // ---------- the pouch, centred on the pack. The foil is a flat sheet of half width L wrapped round the stack, so it draws in at the
 // middle and flares out to its full width at the seals
-const L = 0.37, SEAM = 0.43, SEAL = 0.09, TEETH = 15, FLAT = 0.011, DEPTH = 0.082, CROWN = 0.024, PX = 246; // pixels a metre
-const COLS = [-0.37, -0.325, -0.2935, -0.262, -0.14, 0, 0.14, 0.262, 0.2935, 0.325, 0.37];
-const ROWS = [0.43, 0.385, 0.338, 0.306, 0.12, -0.12, -0.326, -0.354, -0.39, -0.43], PLEAT = { 1: 0.009, 8: 0.008 };
+const L = 0.37, SEAM = SEAL_AT, SEAL = 0.09, FLAT = 0.011, DEPTH = 0.082, CROWN = 0.024;
+const COLS = [-0.37, -0.325, -0.2935, -0.262, -0.09, 0.09, 0.262, 0.2935, 0.325, 0.37];
+const ROWS = [0.43, 0.341, 0.306, 0, -0.326, -0.355, -0.43];
+const FOLD = { 1: 0.02, 5: 0.018 }; // one wide fold sinks in beside each seal
 const full = (y) => { const e = y > 0 ? (SEAM - y) / 0.124 : (y + SEAM) / 0.104; return e >= 1 ? 1 : e > 0.72 ? mix(0.86, 1, 1 - ((1 - e) / 0.28) ** 2) : e / 0.72 * 0.86; };
 // where the point f metres from the middle line of the flat sheet ends up. s = 1 front, -1 back
 function foilAt(f, y, s) {
@@ -19,7 +20,7 @@ function foilAt(f, y, s) {
   if (q >= L - 1e-6) { x = a; z = 0; }
   z += CROWN * k * Math.max(0, 1 - (x / a) ** 2) * (1 - (y / 0.5) ** 2); return [Math.sign(f) * x, z * s];
 }
-const uvOf = (f, y, s) => [((s > 0 ? SHEET.front + f * PX : SHEET.back - f * PX)) / SHEET.w, 0.5 + y * PX / SHEET.h];
+const uvOf = (f, y, s) => { const [x, v, k] = s > 0 ? SHEET.front : SHEET.back; return [(x + s * f * k) / SHEET.w, 1 - (v - y * k) / SHEET.h]; };
 const BONES = ['pack', 'top', 'top1', 'top2', 'mouthF', 'mouthB'];
 const tear = (f) => (COLS.indexOf(f) % 2 ? 0.007 : -0.007) * (Math.abs(f) < L ? 1 : 0); // the torn edge is a little ragged
 const mesh = (pos, uv, idx, skin) => { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(pos, 3)); g.setAttribute('uv', new F(uv, 2)); if (skin) { const I = [], W = []; for (const l of skin) for (let c = 0; c < 4; c++) { I.push(l[c]?.[0] ?? 0); W.push(l[c]?.[1] ?? 0); } g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I, 4)); g.setAttribute('skinWeight', new F(W, 4)); } g.setIndex(idx); return g; };
@@ -30,21 +31,21 @@ function pouch() {
   for (const s of [1, -1]) {
     const pos = [], uv = [], idx = [], sk = [], n = COLS.length;
     ROWS.forEach((y0, j) => COLS.forEach((f, i) => {
-      const y = y0 + (j ? 0 : tear(f)); let [x, z] = foilAt(f, y0, s); if (PLEAT[j] && Math.abs(f) < 0.2) z += s * PLEAT[j] * (i % 2 ? -1 : 1);
+      const y = y0 + (j ? 0 : tear(f)); let [x, z] = foilAt(f, y0, s); if (FOLD[j] && Math.abs(f) < 0.1) z -= s * FOLD[j];
       pos.push(x, y, z); uv.push(...uvOf(f, y, s)); sk.push(gape(f, y0, s));
     }));
-    for (let j = 0; j < ROWS.length - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1, t = (i < n / 2 - 0.5) === (j < 5) ? [a, c, b, b, c, d] : [a, c, d, a, d, b]; idx.push(...(s > 0 ? t : t.reverse())); }
+    for (let j = 0; j < ROWS.length - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1, t = (i < n / 2 - 0.5) === (j < 3) ? [a, c, b, b, c, d] : [a, c, d, a, d, b]; idx.push(...(s > 0 ? t : t.reverse())); }
     list.push(mesh(pos, uv, idx, sk));
   }
-  return K.smooth(K.merge(list));
+  return K.crease(K.merge(list), 75); // big faces outweigh small ones, so the front stays flat and only the edge turns the light
 }
 // a crimped strip: flat, a touch wavy, running out to a thin saw-tooth edge
 function seal(e) {
-  const wave = (x, k) => 0.011 * Math.sin(x * 10 + e) * k, list = [];
+  const wave = (x, k) => 0.008 * Math.sin(x * 8 + e) * k, list = [];
   for (const s of [1, -1]) {
     const pos = [], uv = [], idx = [], sk = [], add = (f, y, x, z) => { pos.push(x, y, z); uv.push(...uvOf(f, y, s)); const t = clamp((L - x) / (2 * L) * 3 - 0.5, 0, 2), i = Math.min(1, Math.floor(t)); sk.push(e < 0 ? [[0, 1]] : [[1 + i, 1 - (t - i)], [2 + i, t - i]]); };
     COLS.forEach((f) => { const [x, z] = foilAt(f, SEAM * e, s); add(f, SEAM * e + (e > 0 ? tear(f) : 0), x, z); });
-    const n = COLS.length, m = TEETH * 2 + 1; for (let i = 0; i < m; i++) { const f = mix(-L, L, i / (m - 1)); add(f, e * (SEAM + SEAL - (i % 2 ? 0 : 0.02)), f, wave(f, 1)); }
+    const n = COLS.length, m = TEETH * 2 + 1; for (let i = 0; i < m; i++) { const f = mix(-L, L, i / (m - 1)); add(f, e * (SEAM + SEAL - (i % 2 ? 0 : 0.018)), f, wave(f, 1)); }
     let a = 0, b = 0; while (a < n - 1 || b < m - 1) { const goA = b === m - 1 || (a < n - 1 && (COLS[a] + COLS[a + 1]) / 2 <= mix(-L, L, (b + 1) / (m - 1))); const t = goA ? [a, a + 1, n + b] : [a, n + b + 1, n + b]; if ((s > 0) !== (e > 0)) t.reverse(); idx.push(...t); goA ? a++ : b++; }
     list.push(mesh(pos, uv, idx, sk));
   }
@@ -62,14 +63,14 @@ function seam() {
 const CW = 0.53, CH = 0.66, CT = 0.02;
 function cardGeo(b) {
   const o = [], r = 0.05, pos = [], uv = [], idx = [], sk = [];
-  [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, y], q) => { for (let i = 0; i < 4; i++) { const a = (q + i / 3) * Math.PI / 2; o.push([x * (CW / 2 - r) + Math.cos(a) * r, y * (CH / 2 - r) + Math.sin(a) * r]); } });
-  const n = o.length; for (const [s, k] of [[1, 1], [-1, -1], [1, 1], [1, -1]]) for (const [x, y] of o) { const [X, Y, W, H] = s > 0 ? SHEET.card : SHEET.face; pos.push(x, y, k * CT / 2); uv.push((X + W / 2 + y / CH * W * 0.975) / SHEET.w, 1 - (Y + H / 2 + s * x / CW * H * 0.97) / SHEET.h); sk.push([[b, 1]]); }
-  for (let i = 1; i < n - 1; i++) idx.push(0, i, i + 1, n, n + i + 1, n + i); for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(2 * n + i, 3 * n + i, 2 * n + j, 2 * n + j, 3 * n + i, 3 * n + j); } // the last two rings are the cut edge, in the border's cream
+  [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, y], q) => { for (let i = 0; i < 3; i++) { const a = (q + i / 2) * Math.PI / 2; o.push([x * (CW / 2 - r) + Math.cos(a) * r, y * (CH / 2 - r) + Math.sin(a) * r]); } });
+  const n = o.length; for (const [s, k] of [[1, 1], [-1, -1], [1, 1], [1, -1]]) for (const [x, y] of o) { const [X, Y, W, H] = s > 0 ? SHEET.card : SHEET.face; pos.push(x, y, k * CT / 2); uv.push((X + W / 2 + s * x / CW * W * 0.97) / SHEET.w, 1 - (Y + H / 2 - y / CH * H * 0.97) / SHEET.h); sk.push([[b, 1]]); }
+  for (let i = 1; i < n - 1; i++) idx.push(0, i, i + 1, n, n + i + 1, n + i); for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(2 * n + i, 3 * n + i, 2 * n + j, 2 * n + j, 3 * n + i, 3 * n + j); } // the last two rings are the cut edge, in the border's white
   return K.crease(mesh(pos, uv, idx, sk), 50);
 }
 
-// ---------- foil. A second picture says how much each spot shines: ink a little, bare foil a lot. Two bright streaks and a dark one lie at
-// fixed angles, so they slide across the pack as it turns; the bare inside of the wrapper is silver
+// ---------- foil. A second picture says how much each spot shines: print a little, bare foil fully. One wide soft sheen lies at a fixed angle,
+// so it slides across the pack as it turns; the bare inside of the wrapper is silver
 function foil(map, shine) {
   const m = K.mat('#ffffff', { finish: 'gloss', unique: true, map, side: THREE.DoubleSide, spec: 0, env: 0, rim: 0.06, emissive: '#ffffff', glow: 0.24 }), base = m.onBeforeCompile;
   m.onBeforeCompile = (s) => {
@@ -77,14 +78,13 @@ function foil(map, shine) {
     s.fragmentShader = 'uniform sampler2D fShineMap;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       float fShine = texture2D(fShineMap, vMapUv).r; if (!gl_FrontFacing) { if (opacity < 0.99) discard; diffuseColor.rgb = vec3(0.50, 0.52, 0.60); fShine = 0.6; } // a faded pack shows only its near side`)
       .replace('#include <opaque_fragment>', `{
-        vec3 fV = normalize(vViewPosition), fR = reflect(-fV, normalize(normal)); float q = fR.y * 0.62 - fR.x * 0.78;
-        float hi = smoothstep(0.12, 0.25, q) * (1.0 - smoothstep(0.33, 0.46, q)) + 0.4 * smoothstep(0.56, 0.68, q) * (1.0 - smoothstep(0.78, 0.92, q)), lo = smoothstep(-0.12, -0.55, q);
-        vec3 deep = diffuseColor.rgb * mix(vec3(0.62, 0.42, 0.62), vec3(1.0), 0.25);
-        outgoingLight = mix(outgoingLight, deep, lo * 0.55 * fShine); outgoingLight = mix(outgoingLight, max(outgoingLight, diffuseColor.rgb * 1.7 + vec3(0.12, 0.17, 0.05) * fShine), hi * 0.7 * fShine);
+        vec3 fV = normalize(vViewPosition), fR = reflect(-fV, normalize(normal)); float q = fR.y * 0.62 - fR.x * 0.78 + (vMapUv.x + vMapUv.y - 0.85) * 0.45;
+        float hi = smoothstep(0.02, 0.24, q) * (1.0 - smoothstep(0.24, 0.46, q));
+        outgoingLight = mix(outgoingLight, max(outgoingLight, diffuseColor.rgb * 1.15 + 0.12), hi * 0.45 * fShine);
       }
       #include <opaque_fragment>`);
   };
-  m.forceSinglePass = true; m.customProgramCacheKey = () => 'kit3ds-card-pack-4';
+  m.forceSinglePass = true; m.customProgramCacheKey = () => 'kit3ds-card-pack-5';
   // Pack.markGhost clones the material, and three's own clone drops the shader. The copy always writes depth: the near side is drawn first, so it hides the seam and the far side
   m.clone = () => { const c = foil(map, shine); c.color.copy(m.color); c.opacity = m.opacity; c.transparent = m.transparent; Object.defineProperty(c, 'depthWrite', { get: () => true, set() {} }); return c; };
   return m;
@@ -137,7 +137,7 @@ const found = (g) => g.traverse((o) => { if (o.isMesh) { o.material = o.material
 
 export default {
   id: 'card_pack', label: 'Card Pack', family: 'Items', old: 'card_pack',
-  blurb: 'A foil booster pack stretched over its cards, with crimped ends and its own printed cover for each kind of pack.',
+  blurb: 'A foil booster pack stretched over its cards, with white sealed ends, a title and one emblem for each kind of pack.',
   build, animate, anims: ['idle', 'open'],
   variants: Object.entries(LINES).map(([line, l]) => ({ label: l[0], opts: { line } })),
   views: [{ label: 'In the field', build, animate, anims: ['idle'], ground: 'grass' }, { label: 'Opening', build: (o) => { const g = build(o); showOpen(g, 0); return g; }, animate: showOpen, anims: ['open'], ground: 'grass' }, { label: 'Three packs', opts: { count: 3 }, build, animate, anims: ['idle', 'open'], ground: 'grass' }, { label: 'Two packs', opts: { count: 2 }, build, animate, anims: ['idle', 'open'], ground: 'grass' }, { label: 'Already found', build: (o) => { const g = build(o); found(g); return g; }, animate, anims: ['idle'], ground: 'grass' }],

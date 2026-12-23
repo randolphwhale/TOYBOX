@@ -1,55 +1,23 @@
 // Pip himself curled up into a ball, and changing into it: views 1 and 2 of fun_shape_ball.js.
-// Everything visible lies between two spheres: the floor touches only the outer one (BALL_R), so whatever part of him is underneath, he
-// rolls smoothly. His parts are cut INTO that depth: face and jumper lie deepest, then hair, hat, and on top cuff, scarf, limbs.
-// The bobble alone stands out, and pressStubs() flattens it where it meets the floor.
+// He is exactly as plain as standing Pip: pip.js's own flat colours and two-tone shading, one colour per part, nothing painted but his face.
+// The floor touches only the sphere BALL_R. He rolls about his own X axis, so a part at the side may stand out a little without ever
+// touching the floor (its distance to that AXIS counts); clear() holds every point to it. The bobble presses flat: pressStubs().
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
 const { V3, TAU, clamp, mix, sstep } = K, RAD = Math.PI / 180;
 export const BALL_R = 0.55; // the radius the game rolls with (systems/shapeshift.js)
 const TILT = 19 * RAD; // his head is tipped back in the ball, so that at rest (roll = 0) he looks up and ahead
-// pip.js COL, the main colours; [lit, main, shade, deep]: teal goes to blue, orange and yellow to red, red to plum
-const C = { skin: '#ffcf9e', nose: '#ff9f86', cheek: '#ff9a8a', white: '#fffaf0', ink: '#15152a' };
-const S = {
-  hat: ['#2fd4c0', '#1fc4b2', '#14a5a0', '#0b7c86'], cuff: ['#22ae9d', '#12978a', '#0c7a78', '#07585f'], scarf: ['#ff5c5c', '#ee414a', '#c92a42', '#8f1a3a'],
-  shirt: ['#ff9f56', '#ff8a3d', '#ee6a2b', '#bf431f'], shorts: ['#4a60c8', '#3a4db0', '#2d3a94', '#222a72'], hair: ['#a35a2b', '#8a4820', '#6f3519', '#4c2114'],
-  mitten: ['#ffeb85', '#ffdf55', '#f9bd35', '#d98a1c'], boot: ['#ad6638', '#95522d', '#7a3e23', '#582a1a'], sole: ['#74421f', '#5a3018', '#4a2711', '#341a0d'], pom: ['#ffe36e', '#ffd23f', '#f7ae2a', '#cf7a18'],
-};
+// pip.js COL, his main colours, unchanged; white and ink are the ones he paints his stripe and face with
+const C = { skin: '#ffcf9e', nose: '#ff9f86', hat: '#1fc4b2', white: '#fffaf0', cuff: '#12978a', pom: '#ffd23f', shirt: '#ff8a3d', shorts: '#3a4db0', scarf: '#ee414a', mitten: '#ffdf55', boot: '#95522d', sole: '#5a3018', hair: '#8a4820', ink: '#15152a', cheek: '#ff9a8a' };
 
-// ---------- one 256 px picture: his face on top, a swatch of each material below. Swatches repeat by geometry, one per segment
-const FACE = { s: 0.41, w: 0.98, y0: -0.3, y1: 0.24, h: 141 }; // 1 face unit = s metres; the picture covers w by (y0..y1) metres
-const T = { hat: [0, 144, 32, 112], cuff: [32, 144, 32, 56], scarf: [32, 200, 32, 56], tail: [64, 144, 32, 112], shirt: [96, 144, 32, 56], shorts: [96, 200, 32, 56], hair: [128, 144, 32, 112], mitten: [160, 144, 32, 56], boot: [160, 200, 32, 56], sole: [192, 144, 32, 56], skin: [192, 200, 32, 56], pom: [224, 144, 32, 56], nose: [224, 200, 32, 56] };
-const PAD = 3, uvAt = (n, u, v) => { const [x, y, w, h] = T[n]; return [(x + PAD + clamp(u, 0, 1) * (w - 2 * PAD)) / 256, 1 - (y + PAD + (1 - clamp(v, 0, 1)) * (h - 2 * PAD)) / 256]; };
-const PAINT = { // g is a w by h canvas, row 0 at the top (v = 1)
-  hat(g, w, h) { // cuff at the bottom, pole at the top, his white stripe, knitted stitches in the same teal
-    K.vgrad(g, w, h, [[0, S.hat[0]], [0.5, S.hat[1]], [0.9, S.hat[1]], [0.955, S.hat[2]], [1, S.hat[3]]]);
-    const a = h * 0.615, b = h * 0.835, wh = (y0, y1) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, '#fffdf6'); q.addColorStop(0.75, C.white); q.addColorStop(1, '#f1dfc8'); g.fillStyle = q; g.fillRect(0, y0, w, y1 - y0); };
-    wh(a, b); for (let y = -8; y < h; y += 8.15) { const on = y > a - 4 && y < b - 5; K.line(g, [[1, y], [w / 2, y + 6], [w - 1, y]], K.hex(on ? '#dcc4a8' : S.hat[2], on ? 0.32 : 0.55), 1.5); }
-    g.fillStyle = K.hex(S.hat[3], 0.55); g.fillRect(0, b, w, 1.5);
-  },
-  cuff(g, w, h) { // one rib and one groove; the top edge is the fold and catches the light
-    const q = g.createLinearGradient(0, 0, w, 0); for (const [t, c] of [[0, S.cuff[2]], [0.22, S.cuff[1]], [0.5, S.cuff[0]], [0.78, S.cuff[1]], [1, S.cuff[2]]]) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, 0, w, h);
-    K.vgrad(g, w, h, [[0, K.hex('#46cdb8', 0.8)], [0.16, K.hex('#46cdb8', 0)], [0.7, K.hex(S.cuff[3], 0)], [1, K.hex(S.cuff[3], 0.85)]]);
-  },
-  scarf(g, w, h) { K.vgrad(g, w, h, [[0, S.scarf[2]], [0.2, S.scarf[0]], [0.42, S.scarf[1]], [0.72, S.scarf[2]], [1, S.scarf[3]]]); for (let y = -13; y < h + 13; y += 13) K.line(g, [[-w, y + 26], [2 * w, y - 13]], K.hex(S.scarf[3], 0.3), 2.2); /* rises one stitch per segment, so it runs on round the belt */ },
-  tail(g, w, h) { K.vgrad(g, w, h, [[0, S.scarf[2]], [0.3, S.scarf[0]], [0.7, S.scarf[1]], [1, S.scarf[3]]]); g.fillStyle = S.pom[1]; g.fillRect(0, h * 0.16, w, h * 0.17); g.fillStyle = K.hex(S.pom[3], 0.8); g.fillRect(0, h * 0.33, w, 2); K.poly(g, [[0, 0], [5, 0], [5, h], [0, h]], K.hex(S.scarf[3], 0.4)); K.poly(g, [[w, 0], [w - 5, 0], [w - 5, h], [w, h]], K.hex(S.scarf[3], 0.4)); },
-  shirt(g, w, h) { K.vgrad(g, w, h, [[0, S.shirt[3]], [0.12, S.shirt[2]], [0.4, S.shirt[1]], [0.8, S.shirt[1]], [0.9, S.shirt[0]], [1, S.shirt[2]]]); },
-  shorts(g, w, h) { K.vgrad(g, w, h, [[0, S.shorts[1]], [0.5, S.shorts[0]], [0.8, S.shorts[1]], [1, S.shorts[3]]]); },
-  hair(g, w, h) { K.vgrad(g, w, h, [[0, S.hair[3]], [0.2, S.hair[2]], [0.5, S.hair[1]], [0.85, S.hair[0]], [1, S.hair[1]]]); for (const [x, c, a] of [[6, 3, 0.35], [12, 0, 0.5], [20, 3, 0.3], [26, 0, 0.4]]) K.line(g, [[x, 0], [x + 2, h / 2, x, h]], K.hex(S.hair[c], a), 2); },
-  mitten(g, w, h) { K.vgrad(g, w, h, [[0, S.mitten[0]], [0.55, S.mitten[1]], [0.85, S.mitten[2]], [1, S.mitten[3]]]); },
-  boot(g, w, h) { K.vgrad(g, w, h, [[0, S.boot[0]], [0.5, S.boot[1]], [0.85, S.boot[2]], [1, S.boot[3]]]); },
-  sole(g, w, h) { K.vgrad(g, w, h, [[0, S.sole[0]], [0.7, S.sole[1]], [0.9, S.sole[2]], [1, S.sole[3]]]); },
-  skin(g, w, h) { g.fillStyle = C.skin; g.fillRect(0, 0, w, h); }, nose(g, w, h) { g.fillStyle = C.nose; g.fillRect(0, 0, w, h); },
-  pom(g, w, h) { K.vgrad(g, w, h, [[0, S.pom[0]], [0.45, S.pom[1]], [0.8, S.pom[2]], [1, S.pom[3]]]); },
-};
+// ---------- one 512 x 256 picture: his face on top, and a flat square of each colour below
+const NAMES = Object.keys(C), FACE = { s: 0.41, w: 0.98, y0: -0.3, y1: 0.24, h: 224 }; // 1 face unit = s metres; the picture covers w by (y0..y1) metres
+const swatch = (n) => [(NAMES.indexOf(n) + 0.5) / 16, 16 / 256];
 let ART = null;
-const art = () => ART ??= [0, 1].map((shut) => { const t = K.paint(256, 256, (g) => {
-  g.fillStyle = C.skin; g.fillRect(0, 0, 256, 256);
-  for (const n in T) { // each swatch is stretched out under its neighbours' edge, so that small mip levels do not bleed
-    const [x, y, w, h] = T[n], c = document.createElement('canvas'), iw = w - 2 * PAD, ih = h - 2 * PAD; c.width = iw; c.height = ih; PAINT[n](c.getContext('2d'), iw, ih);
-    g.imageSmoothingEnabled = false; g.drawImage(c, x, y, w, h); g.drawImage(c, x + PAD, y + PAD);
-  }
-  g.save(); g.beginPath(); g.rect(0, 0, 256, FACE.h); g.clip();
-  const sx = 256 / FACE.w * FACE.s, sy = FACE.h / (FACE.y1 - FACE.y0) * FACE.s; g.setTransform(sx, 0, 0, -sy, 128, FACE.h + FACE.y0 / FACE.s * sy); g.lineCap = 'round';
+const art = () => ART ??= [0, 1].map((shut) => { const t = K.paint(512, 256, (g) => {
+  g.fillStyle = C.skin; g.fillRect(0, 0, 512, 256); NAMES.forEach((n, i) => { g.fillStyle = C[n]; g.fillRect(i * 32, 224, 32, 32); });
+  g.save(); g.beginPath(); g.rect(0, 0, 512, FACE.h); g.clip();
+  const sx = 512 / FACE.w * FACE.s, sy = FACE.h / (FACE.y1 - FACE.y0) * FACE.s; g.setTransform(sx, 0, 0, -sy, 256, FACE.h + FACE.y0 / FACE.s * sy); g.lineCap = 'round';
   for (const s of [-1, 1]) { // pip.js's own face, number for number
     K.oval(g, s * 0.62, -0.27, 0.165, 0.12, C.cheek); g.save(); g.translate(s * 0.335, 0.08);
     if (shut) K.line(g, [[-0.15, -0.02], [0, -0.14, 0.15, -0.02]], C.ink, 0.055);
@@ -61,88 +29,84 @@ const art = () => ART ??= [0, 1].map((shut) => { const t = K.paint(256, 256, (g)
 
 // ---------- shapes that lie on a ball. Directions are latitude and longitude in degrees: longitude 0 is his front, 90 his left hand side (+X)
 const dir = (la, lo) => V3(Math.cos(la * RAD) * Math.sin(lo * RAD), Math.sin(la * RAD), Math.cos(la * RAD) * Math.cos(lo * RAD));
-// rows of points -> geometry; cells of a swatch are given per quad, so a swatch can repeat. pt(i, j) -> Vector3, uv(i, j, corner u, corner v)
-function net(cols, rows, pt, uv, deg = 50) {
-  const P = [], U = [];
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const p = pt(i + a, j + b); P.push(p.x, p.y, p.z); U.push(...uv(i, j, a, b)); }
-  // drop slivers with no area (poles, pointed ends)
-  const Q = [], W = [], A = V3(), B = V3(), D = V3();
-  for (let i = 0; i < P.length; i += 9) { A.fromArray(P, i); B.fromArray(P, i + 3).sub(A); D.fromArray(P, i + 6).sub(A); if (B.cross(D).lengthSq() > 1e-13) { Q.push(...P.slice(i, i + 9)); W.push(...U.slice(i / 3 * 2, i / 3 * 2 + 6)); } }
-  let out = 0; for (let i = 0; i < Q.length; i += 9) { A.fromArray(Q, i); B.fromArray(Q, i + 3).sub(A); D.fromArray(Q, i + 6).sub(A); out += B.cross(D).dot(A); }
-  const g = new K.THREE.BufferGeometry(); g.setAttribute('position', new K.THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new K.THREE.Float32BufferAttribute(W, 2)); if (out < 0) for (const a of [Q, W]) { const n = a === Q ? 3 : 2, b = g.attributes[n === 3 ? 'position' : 'uv'].array; for (let i = 0; i < b.length; i += 3 * n) for (let k = 0; k < n; k++) { const t = b[i + n + k]; b[i + n + k] = b[i + 2 * n + k]; b[i + 2 * n + k] = t; } }
-  return K.crease(g, deg);
+// a grid of points -> smooth geometry facing away from `mid`. col(i, j) = colour name of a cell, or uv(point) for the face
+function net(cols, rows, pt, col, { mid = V3(), uv = null, deg = 180 } = {}) {
+  const P = [], U = [], a = V3(), b = V3(), c = V3();
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const q = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)]; for (let t of [[0, 1, 2], [0, 2, 3]]) {
+    a.copy(q[t[0]]); b.copy(q[t[1]]).sub(a); c.copy(q[t[2]]).sub(a); if (b.cross(c).lengthSq() < 1e-13) continue; // no area: poles
+    if (b.dot(a.add(q[t[1]]).add(q[t[2]]).divideScalar(3).sub(mid)) < 0) t = [t[0], t[2], t[1]];
+    for (const k of t) { P.push(q[k].x, q[k].y, q[k].z); U.push(...(uv ? uv(q[k], i) : swatch(typeof col === 'string' ? col : col(i, j)))); }
+  } }
+  const g = new K.THREE.BufferGeometry(); g.setAttribute('position', new K.THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new K.THREE.Float32BufferAttribute(U, 2)); return K.crease(g, deg);
 }
-// a band round the pole. rows: [[latitude, radius, v], ...] from the bottom up; f(lon, row) may add to the radius
-function band(tile, rows, seg, { per = 1, from = 0, to = 360, f = null, deg = 50, lat = null } = {}) {
-  const lo = (i) => mix(from, to, i / seg);
-  return net(seg, rows.length - 1, (i, j) => { const [la, r] = rows[j]; return dir(lat ? lat(lo(i), j, i) : la, lo(i)).multiplyScalar(r + (f ? f(lo(i), j, i) : 0)); }, (i, j, a, b) => uvAt(tile, tile === 'shorts' ? 0.5 : ((i % per) + a) / per, rows[j + b][2]), deg);
+const plain = (g, n) => { const u = g.attributes.uv, s = swatch(n); for (let i = 0; i < u.count; i++) u.setXY(i, ...s); return g; };
+// a band round the pole through rows [latitude, radius], bottom up
+const band = (col, rows, seg, o = {}) => net(seg, rows.length - 1, (i, j) => dir(rows[j][0], (i % seg) / seg * 360).multiplyScalar(rows[j][1]), (i, j) => (Array.isArray(col) ? col[j] : col), o);
+// a rounded roll round the pole: half an oval in section, like his own cuff and scarf
+const roll = (n, la, half, r0, r1, at = [0, 0.17, 0.5, 0.83, 1]) => band(n, at.map((k) => { const a = k * Math.PI; return [la - half * Math.cos(a), r0 + (r1 - r0) * Math.sqrt(Math.max(0, Math.sin(a)))]; }), SEG);
+// a strap laid along a path on the ball: arms, legs, scarf tails, locks. w(v) half width in metres, h(v) 0..1 of the height between base and top
+const PILLOW = [[-1, 0], [-0.72, 0.7], [0, 1], [0.72, 0.7], [1, 0]], FLAT = [[-1, 0], [-0.96, 1], [0.96, 1], [1, 0]];
+function strap(col, pts, { w, h = () => 1, base = 0.49, top = 0.55, n = 5, prof = PILLOW, deg = 180 }) {
+  const c = new K.THREE.CatmullRomCurve3(pts.map(([la, lo]) => dir(la, lo)), false, 'centripetal'), F = [];
+  for (let j = 0; j <= n; j++) { const v = j / n, p = c.getPoint(v).normalize(); F.push([p, c.getTangent(v).cross(p).normalize(), w(v), h(v)]); }
+  return net(prof.length - 1, n, (i, j) => { const [p, s, wj, hj] = F[j], [x, y] = prof[i], a = x * wj / top; return p.clone().multiplyScalar(Math.cos(a)).addScaledVector(s, Math.sin(a)).multiplyScalar(mix(base, top, y * hj)); }, (i, j) => (Array.isArray(col) ? col[j] : col), { deg });
 }
-const curve = (pts) => new K.THREE.CatmullRomCurve3(pts.map(([la, lo]) => dir(la, lo)), false, 'centripetal');
-const PILLOW = [[-1, 0], [-0.9, 0.62], [-0.5, 0.95], [0, 1], [0.5, 0.95], [0.9, 0.62], [1, 0]], FLAT = [[-1, 0], [-0.93, 1], [0, 1.02], [0.93, 1], [1, 0]];
-// a strap laid along a path on the ball: arms, scarf tails, locks. w(v) half width in metres, h(v) 0..1 share of the height between `base` and `top`
-function strap(tile, pts, { w, h = () => 1, base = 0.49, top = 0.55, n = 8, prof = PILLOW, along = true, flat = null, deg = 50 }) {
-  const c = curve(pts), fr = []; for (let j = 0; j <= n; j++) { const v = j / n, p = c.getPoint(v).normalize(), t = c.getTangent(v); fr.push([p, t.cross(p).normalize(), w(v), h(v)]); }
-  return net(prof.length - 1, n, (i, j) => { const [p, s, wj, hj] = fr[j], [x, y] = prof[i], a = x * wj / top; return p.clone().multiplyScalar(Math.cos(a)).addScaledVector(s, Math.sin(a)).multiplyScalar(mix(base, top, y * hj)); }, (i, j, a, b) => flat != null ? uvAt(tile, 0.5, flat) : along ? uvAt(tile, (prof[i + a][0] + 1) / 2, (j + b) / n) : uvAt(tile, (j + b) / n, prof[i + a][1] * h((j + b) / n) * 0.88), deg);
-}
-// a rounded pad pressed on the ball: mittens, boots, soles, ears. out(angle) = distance from the middle in metres (0 = along `up`)
-function pad(tile, at, { up = 0, out, base = 0.49, top = 0.55, n = 14, steps = [[1, 0], [0.94, 0.6], [0.76, 0.93], [0.4, 1], [0, 1]], deg = 50, v = null }) {
-  const p = dir(...at), e = V3(0, 1, 0).addScaledVector(p, -p.y).normalize().applyAxisAngle(p, up * RAD), s = e.clone().cross(p);
-  return net(n, steps.length - 1, (i, j) => { const a = (i % n) / n * TAU, [q, y] = steps[j], d = out(a) * q / top; return p.clone().multiplyScalar(Math.cos(d)).addScaledVector(e, Math.sin(d) * Math.cos(a)).addScaledVector(s, -Math.sin(d) * Math.sin(a)).multiplyScalar(mix(base, top, y)); },
-    (i, j, a, b) => { const [q, y] = steps[j + b], c = Math.cos((i + a) / n * TAU) * q; return uvAt(tile, 0.5 + 0.5 * Math.sin((i + a) / n * TAU) * q, v ? v(c, y) : clamp(0.42 + 0.5 * c, 0, 1) * mix(0.35, 1, y)); }, deg);
-}
+// the place `out` metres above the ball's middle at (la, lo): local Y points to `up` (degrees from north), local Z outward
+function stand(g, [la, lo], up, r) { const z = dir(la, lo), y = V3(0, 1, 0).addScaledVector(z, -z.y).normalize().applyAxisAngle(z, up * RAD), m = new K.THREE.Matrix4().makeBasis(y.clone().cross(z), y, z); m.setPosition(z.multiplyScalar(r)); return g.applyMatrix4(m); }
+// leave out what lies wholly inside him
+const cull = (g) => { const p = g.attributes.position, x = g.index.array, k = []; const v = [V3(), V3(), V3()], n = V3(); for (let i = 0; i < x.length; i += 3) { v.forEach((q, j) => q.fromBufferAttribute(p, x[i + j])); const far = Math.max(...v.map((q) => q.length())); n.copy(v[1]).sub(v[0]).cross(v[2].clone().sub(v[0])).normalize(); if (far > (n.dot(v[0]) < -0.1 ? 0.519 : 0.508)) k.push(x[i], x[i + 1], x[i + 2]); } g.setIndex(k); return K.weld(g); };
 const both = (g) => K.merge([g, K.mirrorX(g)]);
-const oval = (w, l) => (a) => 1 / Math.hypot(Math.sin(a) / w, Math.cos(a) / l);
+const clear = (g, r = BALL_R + 0.001) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getY(i), p.getZ(i)); if (d > r) p.setXYZ(i, p.getX(i), p.getY(i) * r / d, p.getZ(i) * r / d); } return g; };
 
 // ---------- his head, in its own frame (the pole is the bobble), tipped back by TILT
-const SEG = 36;
+const SEG = 28, R = 0.514;
 function headParts() {
-  const L = [], R = 0.514;
-  // face: skin with cheeks in relief; the picture is laid on from the front
-  { const cols = 24, la = [-37, -29, -21, -13, -4, 7, 26]; const pt = (i, j) => { const lo = mix(-118, 118, i / cols), d = dir(la[j] + 14 * (1 - Math.cos(lo * RAD)) * (26 - la[j]) / 63, lo), x = Math.abs(d.x) * R / FACE.s, y = d.y * R / FACE.s; return d.multiplyScalar(R + 0.016 * Math.exp(-(((x - 0.62) / 0.24) ** 2) - (((y + 0.27) / 0.2) ** 2))); };
-    L.push(net(cols, la.length - 1, pt, (i, j, a, b) => { const p = pt(i + a, j + b), x = p.z < 0 ? Math.sign(p.x) * 0.49 : p.x; return [clamp(x / FACE.w + 0.5, 0.004, 0.996), 1 - (1 - clamp((p.y - FACE.y0) / (FACE.y1 - FACE.y0), 0.01, 0.99)) * FACE.h / 256]; })); }
-  L.push(band('skin', [[-13, 0.51, 0], [2, 0.512, 0.5], [26, 0.512, 1]], 12, { from: 112, to: 248 })); // nape
-  const n = K.ball(0.056, 0.048, 0.05, 12); n.attributes.uv.array.forEach((_, i, a) => { if (i % 2 === 0) { [a[i], a[i + 1]] = uvAt('nose', 0.5, 0.5); } }); L.push(K.place(n, { p: dir(-5, 0).multiplyScalar(0.508).toArray() }));
-  const ear = K.ball(0.05, 0.08, 0.062, 10), eu = uvAt('skin', 0.5, 0.5); ear.attributes.uv.array.forEach((_, i, a) => { a[i] = eu[i % 2]; }); L.push(both(K.place(ear, { p: [0.525, -0.015, -0.03] })));
-  // hair: a thick cap behind, cut into pointed tufts over the nape
-  const tuft = [9, 5, -6, 2, -7, 3, -8, 3, -7, 2, -6, 5, 9], lon = [97, 105, 119, 130, 147, 157, 175, 186, 204, 215, 233, 247, 263], hs = tuft.length - 1; // five broad tips, swept a little to one side
-  const hr = [0.49, 0.551, 0.545, 0.53];
-  L.push(net(hs, 3, (i, j) => { const e = i === 0 || i === hs, la = j === 3 ? 28 : j === 2 ? mix(tuft[i], 28, 0.5) : tuft[i] + (j ? 0 : 1.5); return dir(la, lon[i]).multiplyScalar(e && j ? 0.519 : hr[j] - (j && j < 3 && i % 2 && !e ? 0.012 : 0)); }, (i, j, a, b) => uvAt('hair', a, [0, 0.14, 0.6, 1][j + b]), 60));
-  const lock = (pts, w, o = {}) => strap('hair', pts, { w: (v) => w * Math.pow(1 - v * v, 0.6) + 1e-4, h: (v) => 1 - v * 0.55, base: 0.495, top: 0.541, n: 5, prof: [[-1, 0], [-0.55, 0.85], [0.1, 1], [0.7, 0.8], [1, 0]], ...o });
-  L.push(both(lock([[24, 80], [9, 84], [-7, 83]], 0.066, { top: 0.537 })), lock([[25, 19], [18.5, 6], [13, -13]], 0.06, { top: 0.533 }));
-  // hat: knitted dome with his white stripe, then the folded cuff, a thick ribbed roll standing proud of face and dome
-  const dome = [[38, 0.51, 0.02], [42, 0.532, 0.09], [46, 0.538, 0.165], [58, 0.541, 0.385], [68, 0.542, 0.6], [79, 0.544, 0.8], [90, 0.545, 1]];
-  L.push(band('hat', dome, SEG));
-  const cuff = [[21.5, 0.492, 0], [21, 0.53, 0.12], [24, 0.548, 0.3], [31, 0.551, 0.6], [37, 0.549, 0.85], [40, 0.539, 0.97], [40, 0.515, 1]];
-  L.push(band('cuff', cuff, SEG, { per: 2, f: (lo, j, i) => (j > 0 && j < 6 && i % 2 === 0 ? -0.012 : 0), deg: 70 }));
+  const L = [], rows = [-36, -21, -5, 11, 27];
+  // skin all the way round; the picture is laid on the front half
+  L.push(net(SEG, rows.length - 1, (i, j) => dir(rows[j], (i % SEG) / SEG * 360 - 180).multiplyScalar(R), null, { uv: (p, i) => i < SEG / 4 || i >= SEG * 0.75 ? swatch('skin') : [clamp(p.x / FACE.w + 0.5, 0.004, 0.996), 1 - (1 - clamp((p.y - FACE.y0) / (FACE.y1 - FACE.y0), 0.01, 0.99)) * FACE.h / 256] }));
+  L.push(K.place(plain(K.ball(0.06, 0.051, 0.05, 9), 'nose'), { p: dir(-5, 0).multiplyScalar(0.51).toArray() }));
+  L.push(both(K.place(plain(K.ball(0.045, 0.088, 0.07, 8), 'skin'), { p: [0.523, -0.015, -0.015] })));
+  // hair as on Pip: one round mass behind, cut into a few broad points, its front edge running down behind the ear; a sideburn; the fringe
+  const lon = [80, 90, 104, 119, 134, 148, 164, 180, 196, 212, 226, 241, 256, 270, 280], low = [14, 2, -14, -3, -9, 3, -3, 7, -3, 3, -9, -3, -14, 2, 14], hs = lon.length - 1;
+  L.push(net(hs, 3, (i, j) => dir([low[i], mix(low[i], 30, 0.15), mix(low[i], 30, 0.5), 30][j], lon[i]).multiplyScalar(j === 0 || i === 0 || i === hs ? 0.51 : [0, 0.538, 0.532, 0.52][j]), 'hair'));
+  const lock = (pts, w) => strap('hair', pts, { w: (v) => w * Math.sqrt(1 - v * v) + 1e-4, h: (v) => 1 - v * 0.4, base: 0.49, top: 0.533, n: 4 });
+  L.push(both(lock([[25, 66], [13, 69], [0, 71]], 0.06)), lock([[24.5, 17], [20, 5], [16.5, -13]], 0.055));
+  // hat: a smooth dome with his one white stripe, and the smooth rolled cuff standing proud of both
+  L.push(band(['hat', 'white', 'hat', 'hat', 'hat'], [[37, 0.52], [42, 0.529], [51, 0.537], [63, 0.543], [76, 0.547], [90, 0.548]], SEG));
+  L.push(roll('cuff', 30.5, 10, 0.495, 0.5505));
   return L.map((g) => K.place(g, { r: [-TILT, 0, 0] }));
 }
-// ---------- his body: scarf, jumper, limbs. The scarf is tipped a little the other way, low at the back, so his nape shows
-const scarfBelt = (y, half = 7.5, top = 0.546) => K.place(band('scarf', [[y - half - 1, 0.49, 0], [y - half, top - 0.022, 0.1], [y - half * 0.5, top, 0.4], [y + half * 0.5, top, 0.7], [y + half, top - 0.013, 0.95], [y + half, 0.485, 1]], 32, { deg: 60, f: (lo, j) => (j > 0 && j < 5 ? -0.02 * sstep(75, 45, Math.abs((lo + 180) % 360 - 180)) : 0) }), { r: [-6 * RAD, 0, 0] });
-const trunk = (hem, r = 0.522, top = -21) => [ // jumper with a raised hem, and the seat of his shorts, which he sits on
-  band('shirt', [[hem, 0.5, 0], [hem, r + 0.006, 0.08], [hem + 5, r + 0.004, 0.2], [mix(hem, top, 0.5), r, 0.6], [top, r - 0.004, 1]], 32, { lat: (lo, j) => [hem, hem, hem + 5, mix(hem, top, 0.5), top + 6 * Math.cos(lo * RAD)][j] }),
-  band('shorts', [[hem + 3, 0.508, 0], [hem - 5, 0.532, 0.25], [hem - 12, 0.545, 0.55], [hem - 20, 0.549, 0.75], [-82, 0.55, 0.9], [-90, 0.55, 1]], 28),
-  strap('shorts', [[hem - 3, 180], [-74, 180], [-90, 0], [-74, 0], [hem - 3, 0]], { w: () => 0.013, base: 0.53, top: 0.5535, n: 14, prof: [[-1, 0], [-0.7, 1], [0.7, 1], [1, 0]], flat: 0.02 })]; // the middle seam
-// a mitten in one piece, its thumb a lobe on the `side` edge with a notch before it, and a ribbed cuff at the wrist
-const mitt = (at, up, side, top) => [
-  pad('mitten', at, { up, top, n: 28, deg: 80, steps: [[1, 0], [0.93, 0.62], [0.74, 0.93], [0.4, 1], [0, 1]], out: (a) => { const d = Math.atan2(Math.sin(a - side * 68 * RAD), Math.cos(a - side * 68 * RAD)); return oval(0.094, 0.135)(a) * (1 + 0.06 * Math.cos(a)) + 0.05 * Math.exp(-((d / 0.4) ** 4)) - 0.01 * Math.exp(-(((d + side * 0.52) / 0.2) ** 2)); } }),
-  pad('mitten', move(at, up, -0.12), { up, top: top - 0.001, n: 14, out: (a) => 1 / Math.pow(Math.abs(Math.sin(a) / 0.088) ** 4 + Math.abs(Math.cos(a) / 0.04) ** 4, 0.25), deg: 45 })];
-const move = ([la, lo], up, d) => [la + Math.cos(up * RAD) * d / 0.55 / RAD, lo - Math.sin(up * RAD) * d / 0.55 / RAD / Math.cos(la * RAD)];
-const SOLE = [[1, 0], [0.93, 1], [0, 1]];
-// a boot with its sole outward: brown upper all round, then tread and heel as two crisp raised pieces. at = middle, up = where the toe points
-const boot = (at, up) => [pad('boot', at, { up, out: (a) => oval(0.14, 0.2)(a) * (1 + 0.08 * Math.cos(a)), top: 0.549, n: 26, deg: 80, v: (c, y) => (y < 0.1 ? 0 : 0.62 + 0.36 * c) }), pad('sole', move(at, up, 0.055), { up, out: oval(0.1, 0.112), base: 0.535, top: 0.555, steps: SOLE, n: 16 }), pad('sole', move(at, up, -0.106), { up, out: oval(0.07, 0.042), base: 0.535, top: 0.555, steps: SOLE, n: 14 })];
-const tails = (y = -24) => [strap('tail', [[y, 172], [y - 17, 170], [y - 34, 164]], { w: (v) => mix(0.055, 0.08, v), h: (v) => (v > 0.999 ? 0 : v < 0.01 ? 0.75 : 1), prof: FLAT, top: 0.549, n: 6, deg: 40 }), strap('tail', [[y, 190], [y - 12, 195], [y - 24, 201]], { w: (v) => mix(0.055, 0.078, v), h: (v) => (v > 0.999 ? 0 : v < 0.01 ? 0.75 : 1), prof: FLAT, top: 0.542, n: 5, deg: 40 })];
-const sleeve = (pts, o = {}) => strap('shirt', pts, { w: (v) => mix(0.075, 0.085, v), top: 0.546, ...o });
-// Toes up in front, soles out, holding his boots from outside. (Tried and dropped: hands clasped under the chin with the boots below, which
-// from in front was a head on a stripe; and hands holding the hat down, which hid the hat and cut across the face.)
-const bodyParts = () => [scarfBelt(-21), ...trunk(-52), ...[sleeve([[-35, 148], [-41, 126], [-39, 99], [-30, 73]], { w: (v) => mix(0.055, 0.092, sstep(0, 0.4, v)), h: (v) => sstep(-0.35, 0.3, v), top: 0.55, n: 8, along: false }), ...mitt([-27, 57], 66, -1, 0.555), ...boot([-28, 22], -8)].map(both), ...tails(-28)];
+// ---------- his body. Toes up in front, soles out, his hands holding the boots from outside, the yellow button between them
+const foot = (w, l) => (a) => { const x = Math.sin(a), y = Math.cos(a); return 1 / Math.hypot(x / (w * (1 + 0.1 * y)), y / l); };
+// a rounded slab standing on the ball: rows [share of the outline, height]
+const slab = (n, out, rows, seg) => net(seg, rows.length - 1, (i, j) => { const a = (i % seg) / seg * TAU, [q, z] = rows[j], r = out(a) * q; return V3(Math.sin(a) * r, Math.cos(a) * r, z - r * r * 0.62); }, n, { mid: V3(0, 0, -0.1), deg: 50 });
+function bodyParts() {
+  const L = [], one = (g) => L.push(g), two = (g) => L.push(both(g));
+  // the seat of his shorts and both legs, one shape: its edge rises to each boot
+  const edge = (i) => { const lo = Math.abs(((i % SEG) / SEG * 360 + 180) % 360 - 180); return lo < 60 ? -54 + 17 * sstep(60, 30, lo) - 7 * sstep(22, 0, lo) : -54; };
+  one(net(SEG, 4, (i, j) => dir([-90, -74, (edge(i) - 74) / 2, edge(i) - 2.5, edge(i)][j], (i % SEG) / SEG * 360).multiplyScalar([0.55, 0.55, 0.55, 0.549, 0.522][j]), 'shorts', { deg: 60 }));
+  one(net(SEG, 2, (i, j) => dir([edge(i) - 2, (edge(i) - 14) / 2, -18 + 6 * Math.cos(i / SEG * TAU)][j], (i % SEG) / SEG * 360).multiplyScalar([0.528, 0.532, 0.512][j]), 'shirt'));
+  one(K.place(roll('scarf', -21, 7.5, 0.495, 0.547), { r: [-6 * RAD, 0, 0] }));
+  one(strap(['scarf', 'scarf', 'pom', 'scarf'], [[-26, 174], [-42, 172], [-56, 168]], { w: (v) => mix(0.055, 0.08, v), prof: FLAT, base: 0.5, top: 0.55, n: 4, deg: 40 }));
+  one(strap(['scarf', 'scarf', 'pom', 'scarf'], [[-26, 187], [-38, 192], [-49, 197]], { w: (v) => mix(0.055, 0.08, v), prof: FLAT, base: 0.5, top: 0.543, n: 4, deg: 40 }));
+  one(stand(plain(K.ball(0.055, 0.055, 0.022, 10), 'pom'), [-33, 0], 0, 0.528));
+  const at = [-31, 24];
+  two(stand(slab('boot', foot(0.135, 0.195), [[0.97, -0.1], [1, -0.008], [0.7, 0.015]], 16), at, -9, 0.549));
+  two(stand(slab('sole', foot(0.104, 0.16), [[1, -0.01], [0.95, 0.024], [0, 0.024]], 16), at, -9, 0.549));
+  two(strap('shirt', [[-24, 140], [-32, 112], [-31, 84], [-25, 56]], { w: (v) => mix(0.075, 0.085, v), h: (v) => sstep(-0.5, 0.5, v), base: 0.49, top: 0.568, n: 6 }));
+  // mitten: his own, a rounded hand, a round thumb and the ring at the wrist
+  const m = [K.loft([[-0.1, 0.078, 0.06], [-0.045, 0.112, 0.08], [0.03, 0.126, 0.09], [0.1, 0.108, 0.078], [0.148, 0.062, 0.048], [0.162, 0.008, 0.008]], { seg: 12, capA: false }), K.place(K.ball(0.046, 0.074, 0.046, 8), { p: [0.108, 0.045, 0.04], r: [0, 0, -0.3] }), K.place(K.ball(0.098, 0.036, 0.078, 10), { p: [0, -0.1, 0] })];
+  two(stand(plain(K.merge(m), 'mitten'), [-28, 50], 82, 0.515));
+  return L;
+}
 
-const POM_R = 0.135, POM_C = 0.075;
-const pomGeo = () => { const g = K.smooth(new K.THREE.IcosahedronGeometry(POM_R, 2)), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, ...uvAt('pom', 0.5, p.getY(i) / POM_R / 2 + 0.5)); return g; };
+const POM_R = 0.155, POM_C = 0.09;
+const pomGeo = () => plain(K.ball(POM_R, POM_R, POM_R, 12), 'pom');
 // joints: move (gallery path) > squash (at the floor) > roll (the ball's centre) > bobble
 export function ballModel() {
   const M = new K.Model('shapeForm'); M.joint('move'); M.joint('squash', 'move'); M.joint('roll', 'squash', [0, BALL_R, 0]);
-  const m = K.mat('#ffffff', { finish: 'crisp', map: art()[0], unique: true, emissive: '#ffffff', glow: 0.1 }); m.shadowSide = K.THREE.FrontSide;
-  M.add(K.merge([...headParts(), ...bodyParts()]), m, 'roll', { name: 'ballBody', receive: false });
+  const m = K.mat('#ffffff', { finish: 'crisp', map: art()[0], unique: true }); m.shadowSide = K.THREE.FrontSide;
+  M.add(clear(cull(K.merge([...headParts(), ...bodyParts()]))), m, 'roll', { name: 'ballBody', receive: false });
   M.joint('bobble', 'roll', [0, Math.cos(TILT) * BALL_R * 0.97, -Math.sin(TILT) * BALL_R * 0.97], [-TILT, 0, 0]);
   M.add(pomGeo(), m, 'bobble', { p: [0, POM_C, 0], name: 'bobbleMesh', receive: false });
   return M;
@@ -153,7 +117,7 @@ export function pressStubs(J, roll, soft = 0) {
   if (down > 0) while (k > 0.06 && (BALL_R * 0.97 + POM_C * k) * down + Math.hypot(POM_R * k * down, POM_R * side) > BALL_R + 0.003) k -= 0.02;
   k *= 1 - soft; J.bobble.scale.set(1 + (1 - k) * 0.25, k, 1 + (1 - k) * 0.25);
 }
-export const eyes = (g, shut) => g.traverse((o) => { if (o.name === 'ballBody') o.material.map = o.material.emissiveMap = art()[shut]; });
+export const eyes = (g, shut) => g.traverse((o) => { if (o.name === 'ballBody') o.material.map = art()[shut]; });
 const blinkAt = (t) => (t % 3.7 > 2.9 && t % 3.7 < 3.02 ? 1 : 0);
 // Squash after a landing: s = seconds since it touched down, k = how hard (0..1). Returns the amount for K.squash; it rings out in about half a second
 export const landing = (s, k = 1) => (s < 0 || s > 0.7 ? 0 : 0.24 * k * Math.exp(-s * 7) * Math.cos(s * 20));
@@ -168,38 +132,55 @@ export function animateBall(g, t, { anim = 'idle' } = {}) {
   K.squash(J.squash, b * 0.014 + 0.01); J.move.position.z = sway * BALL_R; J.roll.rotation.x = sway; pressStubs(J, sway, b * 0.03); eyes(g, blinkAt(t));
 }
 
-// ---------- changing. He hops, tucks into a somersault and lands as a ball; and the same the other way. There is no cut: he folds up until head and
-// pulled-down hat have the ball's outline, and then for four frames both models are there, turning together with their faces in one place, while the ball grows out from inside his head.
+// ---------- changing. He hops, tucks into a somersault and lands as a ball. He folds with his own joints until he has the ball's outline; the
+// models are swapped in ONE frame (SWAP seconds after take-off), never both at once: just then the hat's top faces forward, the turn is at its
+// fastest and both are squashed to one size. Changing back is the same film run backwards: a back flip that ends on his feet.
 export function buildChange() {
-  const M = ballModel(), pip = makePip(); M.joint('pipTurn'); M.joint('pip', 'pipTurn'); M.J.pip.add(pip.root); M.root.userData.pip = pip; M.root.userData.pom = pip.joints.pom.position.clone(); M.root.userData.hat = pip.rig.G.hat.position.clone(); return M.root;
+  const M = ballModel(), pip = makePip(), P = pip.joints; M.joint('pipTurn'); M.joint('pip', 'pipTurn'); M.J.pip.add(pip.root);
+  const scarf = P.spine.children.find((o) => o.isMesh && !o.isSkinnedMesh && o.material.color.getHexString() === 'ee414a'), tails = pip.rig.tails.map((b) => b[0]);
+  Object.assign(M.root.userData, { pip, scarf, pom: P.pom.position.clone(), hat: pip.rig.G.hat.position.clone(), tails, tail0: tails.map((b) => b.position.clone()) }); return M.root;
 }
-const PS = 1.25, HC = (D, k, h, sink = 0) => (D.hip + (D.neck - D.hip - sink) * k + D.head * h) * PS; // height of his head's middle: body scaled by k, head by h, and sunk into his collar
-// q: 0 = Pip, 1 = ball. C = height of the middle of his head (the ball's middle), spin = the somersault
-export function morph(g, q, C, spin, t, dt) {
-  const J = g.userData.model.J, pip = g.userData.pip, P = pip.joints, a = sstep(0, 0.5, q), b = clamp((q - 0.62) / 0.26, 0, 1), k = mix(1, 0.56, sstep(0.05, 0.62, q)) - b * 0.3, sink = 0.27 * sstep(0, 0.6, q), h = mix(1, 0.94, sstep(0.3, 0.62, q)) - b * 0.12;
-  J.move.visible = b > 0; J.pipTurn.visible = b < 1; J.bobble.visible = b >= 1; J.move.position.y = C - BALL_R; J.roll.rotation.x = spin; J.roll.scale.setScalar(mix(0.78, 1, b)); eyes(g, 0);
-  if (b >= 1) return;
+const PIV = 0.9; // standing, he turns about this height
+export const HOP = 0.56, SWAP = 0.2;
+const eased = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+// f: 0 = standing Pip, 1 = folded into the ball's outline. Leaves the middle of the ball he will be at J.pip's origin
+const _h = V3();
+export function fold(g, f, t, dt) {
+  const u = g.userData, pip = u.pip, P = pip.joints, D = pip.D, J = u.model.J, to = (o, k, v) => { o[k] = mix(o[k], v, f); }, k = mix(1, 0.9, f), sink = 0.24 * f, curl = 0.42;
   pip.pose(0.5 + t * 0.4, 'stand', dt); // t stays clear of his blink
-  J.pipTurn.position.y = C; J.pipTurn.rotation.x = spin; J.pip.position.set(0, -HC(pip.D, k, h, sink), 0); P.head.position.y = pip.D.neck - pip.D.hip - 0.02 - sink;
-  P.hips.scale.setScalar(k); P.head.scale.setScalar(h / k); P.head.rotation.set(mix(P.head.rotation.x, -TILT, a), P.head.rotation.y * (1 - a), P.head.rotation.z * (1 - a)); P.spine.rotation.x *= 1 - a;
-  for (const [n, s] of [['L', -1], ['R', 1]]) { P['leg' + n].rotation.x = mix(P['leg' + n].rotation.x, -2.1, a); P['shin' + n].rotation.x = mix(P['shin' + n].rotation.x, 1.7, a); P['arm' + n].rotation.x = mix(P['arm' + n].rotation.x, -1.1, a); P['arm' + n].rotation.z = mix(P['arm' + n].rotation.z, s * 0.35, a); P['fore' + n].rotation.x = mix(P['fore' + n].rotation.x, -0.7, a); }
-  // his hat is pulled down until cuff and bobble lie exactly where the ball has them
-  const low = sstep(0.05, 0.6, q), hat = pip.rig.G.hat, r0 = g.userData.hat, r1 = g.userData.pom; hat.position.y = mix(r0.y, 0.215, low); hat.position.z = mix(r0.z, 0, low); hat.rotation.x = -0.17 * (1 - low); hat.scale.set(mix(1, 0.99, low), mix(1, 0.62, low), mix(1, 0.99, low));
-  P.pom.position.set(0, mix(r1.y, pip.D.head + 0.495, low), mix(r1.z, 0, low));
+  const wide = mix(1, 1.16, f); P.hips.scale.set(wide, k, wide); to(P.hips.rotation, 'x', -curl); to(P.spine.rotation, 'x', 0); P.head.position.y = D.neck - D.hip - 0.02 - sink; P.head.scale.set(1 / wide, 1 / k, 1 / wide);
+  to(P.head.rotation, 'x', curl - TILT); to(P.head.rotation, 'y', 0); to(P.head.rotation, 'z', 0);
+  for (const [n, s] of [['L', -1], ['R', 1]]) {
+    P['leg' + n].scale.setScalar(mix(1, 0.78, f)); P['arm' + n].scale.setScalar(1 / wide);
+    to(P['leg' + n].rotation, 'x', -2.0); to(P['leg' + n].rotation, 'z', 0); to(P['shin' + n].rotation, 'x', 0.75); to(P['foot' + n].rotation, 'x', -0.35);
+    to(P['arm' + n].rotation, 'x', -0.9); to(P['arm' + n].rotation, 'z', s * 0.3); to(P['fore' + n].rotation, 'x', -0.6);
+  }
+  const hat = pip.rig.G.hat, m = (a, b) => mix(a, b, f); const cuff = hat.children[1]; hat.position.set(0, m(u.hat.y, 0.235), m(u.hat.z, 0)); hat.rotation.x = -0.17 * (1 - f); hat.scale.set(m(1, 0.95), m(1, 0.62), m(1, 0.95)); cuff.scale.y = 1 / hat.scale.y; cuff.position.y = -0.053 * f - 0.0486 * (cuff.scale.y - 1); // only the dome flattens
+  P.pom.position.set(0, m(u.pom.y, D.head + 0.47), m(u.pom.z, 0)); P.pom.scale.setScalar(m(1, 0.92));
+  // his scarf slips out over his cheeks as the head goes down, and is the ball's red belt; it is never inside him
+  const ny = D.neck - D.hip - 0.035, y = m(ny, ny - 0.095), w = m(1, 1.72); u.scarf.scale.set(w, m(1, 1.35), w); u.scarf.position.y = y - ny * u.scarf.scale.y; u.tails.forEach((b, i) => { b.position.set(u.tail0[i].x, y, u.tail0[i].z * w); b.scale.setScalar(m(1, 0.62)); pip.rig.tails[i].forEach((q, j) => to(q.rotation, 'x', j ? 0 : 0.12)); });
+  J.pip.position.set(0, 0, 0); J.pip.updateMatrixWorld(true); pip.rig.G.H.getWorldPosition(_h); J.pip.worldToLocal(_h); J.pip.position.set(0, -mix(PIV, _h.y - 0.12, f), -_h.z * f);
 }
-const turn = (x) => { x = clamp(x, 0, 1); return TAU * (1 - Math.pow(1 - x * x * (1.6 - 0.6 * x), 1.5)); }; // quick into the turn, slow out of it
+// s seconds after take-off (0..HOP). Both models get this one turn, height and size
+const SQ = [0.92, 0.8]; // width and height of folded Pip that give the ball's outline
+export function morph(g, s, t, dt) {
+  const J = g.userData.model.J, ball = s >= SWAP, hat = 98 * RAD, a = clamp((s - 0.02) / (SWAP - 0.02), 0, 1), b = clamp((s - SWAP) / (HOP - 0.01 - SWAP), 0, 1), x = clamp(s / HOP, 0, 1);
+  const spin = ball ? TAU - (TAU - hat) * Math.pow(1 - b, 1.55) : hat * a * a, C = mix(PIV, BALL_R, eased(s / 0.34)) + 4 * x * (1 - x) * 0.62;
+  J.move.visible = ball; J.pipTurn.visible = !ball; eyes(g, 0);
+  if (ball) { const q = 0.06 * Math.exp(-(s - SWAP) * 14); J.move.position.y = C - BALL_R; J.roll.rotation.x = spin; J.roll.scale.set(1 - q * 0.5, 1 + q, 1 - q * 0.5); pressStubs(J, TILT); return; }
+  fold(g, eased(s / (SWAP - 0.03)), t, dt); const q = eased((s - 0.08) / (SWAP - 0.09)); J.pipTurn.position.y = C; J.pipTurn.rotation.x = spin; J.pipTurn.scale.set(1, 1, 1); const w = mix(1, SQ[0], q), h = mix(1, SQ[1], q); J.pip.scale.set(w, h, w); J.pip.position.multiply(J.pip.scale);
+}
 export function animateChange(g, t, { dt = 1 / 60 } = {}) {
-  const J = g.userData.model.rest(), D = g.userData.pip.D, H = HC(D, 1, 1), u = t % 4.6, A = 0.85, Bk = 2.75, L = 0.56, hop = (s) => { const x = clamp(s / L, 0, 1); return 4 * x * (1 - x); }, wind = (at, d = 0.2) => (u > at - d && u < at ? Math.sin((u - at + d) / d * Math.PI * 0.62) : 0);
-  let q = 0, C = H, spin = 0, k = 0;
-  if (u < A) k = 0.2 * wind(A);
-  else if (u < Bk) { const s = u - A; q = clamp(s / 0.27, 0, 1); C = mix(H, BALL_R, sstep(0, 0.34, s)) + hop(s) * 0.62; spin = turn((s - 0.03) / (L - 0.03)); k = landing(s - L) + 0.26 * wind(Bk); }
-  else { const s = u - Bk; q = 1 - clamp((s - 0.17) / 0.29, 0, 1); C = mix(BALL_R, H, sstep(0.14, 0.5, s)) + hop(s) * 0.62; spin = turn(s / (L - 0.03)); k = landing(s - L, 0.8); }
-  morph(g, q, C, spin, u, dt);
-  if (q >= 1) { K.squash(J.squash, k); pressStubs(J, C > BALL_R + 0.02 ? TILT : spin, clamp(k, 0, 0.4)); eyes(g, k > 0.1 ? 1 : 0); }
-  else if (k) { const y = 1 - k, w = 1 + k * 0.5; J.pipTurn.scale.set(w, y, w); J.pipTurn.position.y = C * y; }
+  const J = g.userData.model.rest(), u = t % 4.6, A = 0.85, B = 2.75, wind = (at, d = 0.2) => (u > at - d && u < at ? Math.sin((u - at + d) / d * Math.PI * 0.62) : 0);
+  if (u >= A + HOP && u < B) { // he is the ball
+    const k = landing(u - A - HOP) + 0.26 * wind(B); morph(g, HOP, u, dt); K.squash(J.squash, k); pressStubs(J, 0, clamp(k, 0, 0.4)); eyes(g, k > 0.1 ? 1 : 0); return;
+  }
+  const s = u < A ? 0 : u < B ? u - A : HOP - (u - B); morph(g, Math.max(0, s), u, dt);
+  if (s <= 0) { const k = u < A ? 0.2 * wind(A) : landing(-s, 0.8), y = 1 - k, w = 1 + k * 0.5; J.pipTurn.scale.set(w, y, w); J.pipTurn.position.y *= y; }
 }
 
 export const FORM_NOTES = 'Form (view 1): root `shapeForm`, origin on the floor, front +Z. `roll` (y 0.55) takes roll.rotation.x += h * dt / 0.55 unchanged; roll = 0, or any full turn, is his rest pose with the face up and ahead. '
   + 'After setting roll call pressStubs(joints, roll.rotation.x) every frame, so that the bobble presses flat on the floor (in the air pass 0). When he stops, ease roll.rotation.x to the nearest full turn in about 0.3 s, otherwise he may rest on his face. '
-  + 'No other part passes the 0.55 sphere where he rolls (only his ears stand out 2.5 cm, on the axis), so the collision stays that sphere. `squash` (at the floor) is for landings: K.squash(joints.squash, landing(seconds, strength 0..1)). `move` is only for the gallery. '
-  + 'Blink: swap map and emissiveMap of ballBody, as in eyes(). Changing (view 2): do not swap at once in attach() and detachMesh(). Keep Pip visible while morph() runs, under 0.3 s each way inside a hop of 0.56 s; Pip and ball turn together about one centre, so give the ball the player\'s yaw. Input stays live during it, and the collision can change on its first frame. If he is hit or changes in the air, run the same morph without the hop.';
+  + 'Where he rolls nothing passes the 0.55 sphere: hands, boots and ears stand out a little at the sides, but stay within 0.55 of his turning axis, so the collision stays that sphere. `squash` (at the floor) is for landings: K.squash(joints.squash, landing(seconds, strength 0..1)). `move` is only for the gallery. '
+  + 'Blink: swap the map of ballBody, as in eyes(). Changing (view 2): call morph(group, s, t, dt) with s = seconds since take-off, 0 to HOP (0.56); Pip folds until SWAP (0.2 s), then the ball is shown instead, in one frame and never together. To change back run s from HOP to 0: a back flip onto his feet. '
+  + 'Ease roll to a full turn first, and give both the player\'s yaw. Input stays live during it, and the collision can change on its first frame. If he is hit or changes in the air, run the same morph without its hop.';

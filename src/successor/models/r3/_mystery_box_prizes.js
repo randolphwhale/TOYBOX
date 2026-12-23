@@ -8,17 +8,19 @@ const { THREE, V3, TAU, mix, sstep } = K;
 // ---------- fit: any model, whatever its size, origin or pose, is centred and scaled by its bounding box to fill the case.
 // Returns a group with the prize's middle at its origin. Limits in metres: height, width seen from the front, and the widest it gets while turning
 // yaw: turns a prize to its best side first
-export const ROOM = { h: 0.6, w: 0.68, round: 0.8 };
+export const ROOM = { h: 0.66, w: 0.7, round: 0.86 };
 export function fit(model, yaw = 0, room = ROOM) {
   const spin = new THREE.Group(); spin.add(model); model.position.set(0, 0, 0); model.rotation.y = yaw; model.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(model, true), s = b.getSize(V3()), k = Math.min(room.h / Math.max(s.y, 1e-3), room.w / Math.max(s.x, 1e-3), room.round / Math.max(Math.hypot(s.x, s.z), 1e-3));
   model.scale.multiplyScalar(k); model.position.copy(b.getCenter(V3()).multiplyScalar(-k)); model.traverse((m) => { m.castShadow = m.receiveShadow = false; }); // the case shades its own inside
-  const holder = new THREE.Group(); holder.add(spin); holder.userData.turn = spin; face(holder); return holder; // turn: rotate this for the slow swing
+  const holder = new THREE.Group(); holder.add(spin); holder.userData.turn = spin; holder.userData.half = s.x * k / 2; face(holder); return holder; // turn: rotate this for the slow swing. half: half its width
 }
-// ---------- face: the holder's front always looks at whichever camera is drawing it (and leans half way up or down to it), so a flat coin is never seen edge-on. Works with split screens
+// ---------- face: the holder's front always looks at whichever camera is drawing it (and leans half way up or down to it), so a flat coin is never seen edge-on. Works with split screens.
+// Seen at a corner post, the prize also steps aside and stays 0.1 m to the right of the post, so the post does not hide its middle. userData.aside (0..1) fades that out once it has left the box
+const CORNER = Math.PI / 4, step = (a) => { const q = ((a % (2 * CORNER)) + 2 * CORNER) % (2 * CORNER); return Math.max(0, 0.105 + Math.SQRT1_2 * Math.sin(CORNER - q)) * sstep(0.6, 0.67, q); };
 const eye = V3();
 export function face(holder) {
-  const look = (r, s, cam) => { if (!holder.parent) return; eye.setFromMatrixPosition(cam.matrixWorld); holder.parent.worldToLocal(eye).sub(holder.position); const a = Math.atan2(eye.x, eye.z), e = -0.55 * Math.atan2(eye.y, Math.hypot(eye.x, eye.z)); if (Math.abs(a - holder.rotation.y) + Math.abs(e - holder.rotation.x) > 1e-5) { holder.rotation.set(e, a, 0, 'YXZ'); holder.updateMatrixWorld(true); } };
+  const look = (r, s, cam) => { if (!holder.parent) return; eye.setFromMatrixPosition(cam.matrixWorld); holder.parent.worldToLocal(eye).sub(holder.position); const a = Math.atan2(eye.x, eye.z), x = step(a) * (holder.userData.aside ?? 1), turn = holder.userData.turn, e = -0.55 * Math.atan2(eye.y, Math.hypot(eye.x, eye.z)); if (Math.abs(a - holder.rotation.y) + Math.abs(e - holder.rotation.x) + Math.abs(x - turn.position.x) > 1e-5) { turn.position.x = x; holder.rotation.set(e, a, 0, 'YXZ'); holder.updateMatrixWorld(true); } };
   holder.traverse((m) => { if (m.isMesh) m.onBeforeRender = look; });
 }
 
@@ -158,6 +160,6 @@ const Gem = (() => {
 })();
 
 // always in this order; neighbours differ as much as they can in shape and colour
-export const PRIZES = [['coin', Coin], ['heart', Heart], ['cape', () => cape.build(), 2.7], ['gem', Gem], ['boots', () => boots.build(), -1.15]];
+export const PRIZES = [['coin', Coin], ['heart', Heart], ['cape', () => cape.build(), -0.25], ['gem', Gem], ['boots', () => boots.build(), -1.3]];
 export const prizes = () => PRIZES.map(([name, make, yaw]) => { const o = fit(make(), yaw); o.name = 'prize_' + name; return o; });
 export const reveal = (holder, on) => { holder.visible = on; holder.traverse((m) => { if (m.isMesh) m.visible = on; }); };
