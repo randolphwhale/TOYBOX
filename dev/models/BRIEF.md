@@ -32,8 +32,8 @@ Small prop up to about 2,500 triangles, normal piece 1,500 to 5,000, a big showp
 aim for 7 or fewer draw calls. Spend triangles on silhouettes and curves, not on hidden or flat parts. Build time under about 150 ms.
 
 ## How to build it
-Write `src/successor/models/world/<id>.js`, importing only `../kit.js` (or a small shared family file `_<family>.js` in the same folder).
-**Read `src/successor/models/kit.js` fully** (it is documented) and `src/successor/models/world/_example.js`. Shape:
+Write `src/successor/models/world/<id>.js`, importing only `../worldkit.js` (or a small shared family file `_<family>.js` in the same folder).
+**Read `src/successor/models/worldkit.js` fully** (it is documented) and `src/successor/models/world/_example.js`. Shape:
 ```js
 export default {
   id, label, family,                 // family = the group shown in the gallery (you are told which)
@@ -53,7 +53,7 @@ export default {
   a big one. `uniform`, `radial` and `none` pieces need no size option.
 - Textures: `mats.wood()`, `M(color, {tex, kind})`, or your own with `paint()` (repeating, metres) or `picture()` (one face, with a UV 0..1 `panel`).
   Pictures: at most 256 px, large shapes, no small text.
-- Do not edit kit.js or anyone else's files. If you need another helper, write it in your own file.
+- Do not edit worldkit.js or anyone else's files. If you need another helper, write it in your own file.
 - Use no em dashes in text the owner reads (label, notes).
 
 ## Hitbox
@@ -66,7 +66,7 @@ List a few primitives: `{ type: 'box', size: [w,h,d], pos: [x,y,z], rot }` (pos 
 1. Look at the references and old model. Read how the piece works. Decide the one big idea.
 2. Build. Then `node dev/models/shot.mjs <id>` and **open the printed image with the Read tool**. Six views: beside Pip, back, side,
    the real pixel look, and the hitbox. Options: `--variant=0`, `--t=1.2`, `--zoom=1.6`, `--night`, `--tag=x`, `--views='[["top",0,1.2]]'`.
-   The machine is shared: run one shot at a time.
+   The machine is shared with other artists: run one shot at a time, and keep scratch files in your own folder `/tmp/work-<id>/`, never loose in /tmp.
 3. Criticise it as an art director would: silhouette, proportions, colour, edges, contact with the ground, back and underside, readability in the pixel
    view. Is it clearly better than the old one, and is it worthy of a Nintendo game? Fix the worst thing. **At least four rounds.** Do not stop at
    "good enough"; also check every variant and two animation times.

@@ -1,5 +1,5 @@
 // Example piece: a crate-like planter. Shows every convention. Not shipped.
-import { Model, mats, M, C, rbox, plank, lump, spread, tint, ring, lathe } from '../kit.js';
+import { Model, mats, M, C, rbox, plank, lump, spread, tint, ring, lathe } from '../worldkit.js';
 export default {
   id: 'example', label: 'Planter', family: 'Example', size: [1.4, 1.1, 0.8],
   build() {

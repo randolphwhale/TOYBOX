@@ -3,7 +3,7 @@ import { makePip } from './pip.js';
 import { lights, hitboxMesh, contentBox } from './stage.js';
 import { terrainBlockMesh } from '../../src/gfx/terrainBlock.js';
 import piece from 'PIECE';
-import * as kit from '../../src/successor/models/kit.js';
+import * as kit from '../../src/successor/models/worldkit.js';
 const W = 640, H = 480, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping;
 const list = [].concat(piece);
 window.pieces = list.map((p) => ({ id: p.id, variants: (p.variants || []).map((v) => v.label) }));
