@@ -346,7 +346,10 @@ export const MOVE_INFO = {
   airJump:['Air jump','Use an extra jump granted by equipment or a hero ability'],airSpin:['Air spin','Spin while airborne'],climbLeap:['Climb leap','Jump off a climbable surface'],waterJump:['Water jump','Jump from the surface of water'],poundJump:['Pound jump','Spring up after landing a ground pound'],
   jump:['Jump','Jump from the ground. Turning this off also locks jump combinations.'], doubleJump:['Double jump','Second leap in a running chain'],rollJump:['Roll jump','Leap out of a roll'],
   tripleJump: ['Triple jump', 'Run and jump again right as you land, three times: each jump higher'], longJump: ['Long jump', 'Crouch + jump while running'], flips: ['Back & side flips', 'Crouch-jump, or turn back sharply and jump'],
-  spin: ['Spin attack', 'Spin with empty hands to bonk nearby enemies'], roll: ['Roll', 'Crouch and use Interact to roll'], dive: ['Dive', 'Use Interact in mid-air or at a run to dive forward'],
+  run: ['Run', 'Hold the run key to go 40% faster than a walk. Jumps from a run go further'], doubleTapRun: ['Double-tap to run', 'Tap a direction twice from a standstill to run until you stop'],
+  punch: ['Punch', 'Attack with empty hands. With this off, that button spins instead'], punchCombo: ['Punch combo', 'Left, right, then a left hook that sends enemies flying'], airPunch: ['Air punch', 'Punch in the middle of a jump'],
+  weaponSpin: ['Spin with a weapon', 'Spin while holding gear, and mix spins into weapon combos'],
+  spin: ['Spin attack', 'Spin to bonk everything close by'], roll: ['Roll', 'Crouch and use Interact to roll'], dive: ['Dive', 'Use Interact in mid-air or at a run to dive forward'],
   groundPound: ['Ground pound', 'Crouch in the air: slam down'], wallKick: ['Wall kick', 'Jump off walls'], ledgeGrab: ['Ledge grab', 'Catch ledges and pull up'],
   climb: ['Climbing', 'Ladders, poles, nets, ropes'], swimDash: ['Swim dash', 'A burst of speed under water'], twirl: ['Twirl jump', 'A spinning hover at the top of a jump'],
 };
@@ -391,7 +394,7 @@ function heroMovesSection(ui, ed, lvl) {
       return h('button', { class: 'tb-mut' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-tip': l + (on ? ': on' : ': off'), 'data-sub': tip + (on ? ' · click to take it away' : ' · click to give it back'), onclick: () => { const n = { ...moves }; if (on) n[m] = false; else delete n[m]; put({ moves: n }, (on ? 'No ' : 'Allow ') + l.toLowerCase()); } }, l); })),
     h('div', { class: 'tb-mut-foot' }, h('small', {}, off ? `${off} move${off === 1 ? '' : 's'} taken away (a rule can give them back: "teach a move")` : 'Every move is allowed'),
       off ? h('button', { class: 'tb-act', onclick: () => put({ moves: undefined }, 'Allow every move') }, 'All on') : null,
-      h('button', { class: 'tb-act', 'data-tip': 'Basic moves only', 'data-sub': 'Run and jump; good for a first level', onclick: () => put({ moves: Object.fromEntries(MOVE_NAMES.filter((m) => !['jump','ledgeGrab', 'climb'].includes(m)).map((m) => [m, false])) }, 'Basic moves only') }, 'Basics'))));
+      h('button', { class: 'tb-act', 'data-tip': 'Basic moves only', 'data-sub': 'Run and jump; good for a first level', onclick: () => put({ moves: Object.fromEntries(MOVE_NAMES.filter((m) => !['jump','ledgeGrab', 'climb', 'run', 'doubleTapRun'].includes(m)).map((m) => [m, false])) }, 'Basic moves only') }, 'Basics'))));
   // air meter
   const air = +ep.air > 0 ? +ep.air : 0;
   kids.push(row(h('span', { class: 'tb-lbl-ico', html: icon('drop', 14) + 'Breath' }), h('div', { class: 'tb-seg', style: SEG_WRAP, 'data-tip': 'Air meter under water', 'data-sub': 'Off: swim forever. The meter refills at the surface and at bubble streams' },

@@ -16,6 +16,7 @@
 // Events: ctx.events 'scorecard' {mode:'bowling'|'golf', ...snapshot} on every change; 'golfSink' {hole, par, strokes,
 //   name}; 'bowlRoll' {pins, result, frame, total}. Objectives: report('bowling', {tag: strike|spare|game}) and
 //   report('golf', {tag: sink|birdie|ace|course}). Best scores persist in localStorage 'toybox.scorecards.v1'.
+import { strikeBtn } from '../input/strike.js';
 import * as THREE from 'three';
 import { scorecardUI } from '../ui/hud/scorecard.js';
 
@@ -287,7 +288,7 @@ class Hub {
     // charge
     const c = this.charge;
     if (c) {
-      const held = !!ctx.input?.attack?.held;
+      const held = !!strikeBtn(ctx.input)?.held;
       if (!p || p.dead || ctx.borrow?.host || p.isHeldBy?.('glass') || !c.ball || c.ball.alive === false || ctx.equipment?.active !== PUTTER) { this.charge = null; }
       else if (!held) this.release();
       else {

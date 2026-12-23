@@ -159,7 +159,7 @@ export function install(ctx, world) {
       const inp = ctx.input;
       H.near = pickInteract();
       if (H.near && inp?.action?.pressed && !(ctx._npcHub?.near) && !ctx._npcHub?.panel) {
-        inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false;
+        inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false; if (inp.spin) inp.spin.pressed = false;
         try { H.near.interact.act(); } catch (e) { console.error('[home interact]', e); }
       }
     },

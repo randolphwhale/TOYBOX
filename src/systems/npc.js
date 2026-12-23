@@ -507,7 +507,7 @@ function createHub(ctx) {
       if (best && H.cool <= 0 && inp?.action?.pressed) {
         const lo = p.loadout;
         if (!lo?.carry?.item || best.acceptsCarry?.(lo.carry.item)) {
-          inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false;
+          inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false; if (inp.spin) inp.spin.pressed = false;
           try { best.interact(); } catch (e) { console.error('[npc interact]', e); }
         }
       }
@@ -533,7 +533,7 @@ function substepKeys(inp) {
   if (inp) k.digit = Number.isInteger(inp.spellSel) ? inp.spellSel : -1;
   return k;
 }
-const LOCK = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn'];
+const LOCK = ['jump', 'crouch', 'action', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn'];
 export function lockInput(inp) {
   if (!inp) return;
   if (inp.move) { inp.move.x = 0; inp.move.z = 0; }

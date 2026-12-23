@@ -83,10 +83,13 @@ export const MOVE_HOWTO = {
   rollJump: '{jump} while rolling', climbLeap: '{climb:jump} while climbing',
   waterJump: '{swim:jump} at the surface or near a water bubble’s edge',
   poundJump: '{jump} as your ground pound lands',
-  airSpin: '{attack} in the air with empty hands, once per jump',
+  airSpin: '{spin} in the air, once per jump',
+  run: 'Hold {run} while you move', doubleTapRun: 'From a standstill, tap a direction twice and hold it: you run until you stop',
+  punch: '{attack} with empty hands', punchCombo: '{attack} three times in a row: left, right, left hook', airPunch: '{attack} in the air with empty hands',
+  weaponSpin: '{spin} with a weapon in hand. {attack} during the spin follows up with a swing',
   tripleJump: 'Run and {jump} again right as you land, three times', longJump: 'Run, hold {crouch}, then {jump}', flips: 'Hold {crouch} and {jump} to backflip',
-  spin: '{attack} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',
-  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{swim:attack} underwater to dash',
+  spin: '{spin} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',
+  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{swim:spin} underwater to dash',
   twirl: '{jump} during a ground spin, then hold {jump} to float',
 };
 const BUBBLE = '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="9" cy="9" r="2.2" fill="currentColor" opacity=".75"/></svg>';
@@ -152,8 +155,8 @@ export class Hud {
     const G = (a, context = guide?.context) => { try { return glyphHTML(a, { size:'inline', noUnboundNote:true, context }); } catch (e) { return ''; } };
     const row = (html, label) => [h('span', { class:'k', html }), h('span', {}, label)];
     const actions = guide?.rows || [
-      ['Run',['up','left','down','right']], ['Jump',['jump']], ['Crouch',['crouch']],
-      ['Interact',['action']], ['Attack',['attack']]
+      ['Move',['up','left','down','right']], ['Run',['run']], ['Jump',['jump']], ['Crouch',['crouch']],
+      ['Interact',['action']], ['Spin',['spin']], ['Attack',['attack']]
     ];
     this._controlTitle = guide?.title;
     this._controlLabels = guide?.rows.map(r=>r[0]).join('|');
