@@ -6,9 +6,10 @@ import { terrainBlockMesh } from './gfx/terrainBlock.js';
 const un64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
 
 export function loadOld(o) {
+  if (o.data) o = { s: 1, groups: o.data.map((d) => ({ color: d.c, opacity: d.o ?? 1, emissive: d.e, glow: 1, basic: d.b, side: d.ds ? 2 : 0, alpha: d.at, map: d.t, rep: d.rep || [1, 1, 0, 0], m: d.m, p: d.p, n: d.n, u: d.u, c: d.k })) }; // the world thread's exporter
   const root = new THREE.Group(); root.name = 'old'; const ramp = new THREE.DataTexture(new Uint8Array([105, 185, 255]), 3, 1, THREE.RedFormat); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
   for (const q of o.groups) {
-    const g = new THREE.BufferGeometry(), P = un64(q.p, Int16Array), p = new Float32Array(P.length); for (let i = 0; i < P.length; i++) p[i] = P[i] * o.s; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(un64(q.n, Int8Array), 3, true)); if (q.u) g.setAttribute('uv', new THREE.BufferAttribute(un64(q.u, Float32Array), 2)); if (q.c) g.setAttribute('color', new THREE.BufferAttribute(un64(q.c, Uint8Array), 3, true));
+    const g = new THREE.BufferGeometry(), P = un64(q.p, Int16Array), p = new Float32Array(P.length); for (let i = 0; i < P.length; i++) p[i] = P[i] * (q.m ? q.m / 32767 : o.s); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(un64(q.n, Int8Array), 3, true)); if (q.u) g.setAttribute('uv', new THREE.BufferAttribute(un64(q.u, Float32Array), 2)); if (q.c) g.setAttribute('color', new THREE.BufferAttribute(un64(q.c, Uint8Array), 3, true));
     const see = q.opacity < 1, m = q.basic ? new THREE.MeshBasicMaterial({ color: q.color }) : new THREE.MeshToonMaterial({ color: q.color, gradientMap: ramp }); m.side = q.side; m.vertexColors = !!q.c; m.transparent = see || !!q.alpha; m.opacity = q.opacity; if (see) m.depthWrite = false; if (q.emissive && !q.basic) { m.emissive.set(q.emissive); m.emissiveIntensity = q.glow; }
     if (q.map) { const t = new THREE.Texture(); const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = q.map; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(q.rep[0], q.rep[1]); t.offset.set(q.rep[2], q.rep[3]); m.map = t; }
     const mesh = new THREE.Mesh(g, m); mesh.castShadow = !see; mesh.receiveShadow = true; root.add(mesh);
@@ -52,7 +53,7 @@ export function createStage(canvas, { shadow = 2048 } = {}) {
   return { THREE, R, scene, cam, sun, hemi, models, pip, setGround, aimSun, look, draw };
 }
 // bounding box of what is really drawn (posed skins included)
-export function boundsOf(root) { const b = new THREE.Box3(), q = new THREE.Box3(); root.updateWorldMatrix(true, true); root.traverseVisible((o) => { if (!o.isMesh || o.material?.opacity < 0.1) return; if (o.isSkinnedMesh) { o.computeBoundingBox(); q.copy(o.boundingBox); } else { o.geometry.boundingBox || o.geometry.computeBoundingBox(); q.copy(o.geometry.boundingBox); } b.union(q.applyMatrix4(o.matrixWorld)); }); return b; }
+export function boundsOf(root) { const b = new THREE.Box3(), q = new THREE.Box3(); root.updateWorldMatrix(true, false); root.updateMatrixWorld(true); root.traverseVisible((o) => { if (!o.isMesh || o.material?.opacity < 0.1) return; if (o.isSkinnedMesh) { o.computeBoundingBox(); q.copy(o.boundingBox); } else { o.geometry.boundingBox || o.geometry.computeBoundingBox(); q.copy(o.geometry.boundingBox); } b.union(q.applyMatrix4(o.matrixWorld)); }); return b; }
 
 // ---------- one piece, ready to show. Works with every thread's piece modules:
 // export default { id, label, family, build(opts) -> Group (or a Model's root), animate?(group, t, { anim, dt }), anims?: [names],
