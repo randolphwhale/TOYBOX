@@ -22,7 +22,7 @@ function stage(parts = [], { moves, settings = {}, opts = {} } = {}) {
   const level = { version: 1, name: 'run', settings: { killY: -30, ...settings }, ext: moves ? { player: { moves } } : {}, parts: [P('start', [0, 0.1, 0]), P('block', [0, -1, 0], {}, [60, 1, 60]), ...parts] };
   const bursts = [];
   const [w, e0] = quiet(() => new World(level, { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), dom: null, registry, kit, sfx: { play() {}, setListener() {} }, particles: { burst: (k, pos, o) => bursts.push([k, o]) } }));
-  const i = new Input(null, { bindings: createBindings({ opts }) }); i.testPointerLock = true; w.input = i; w.ctx.input = i; i.player = w.player;
+  const i = new Input(null, { bindings: createBindings({ v: 3, opts, binds: { foot: { run: { a: 'KeyC' } } } }) }); i.testPointerLock = true; w.input = i; w.ctx.input = i; i.player = w.player;
   const p = w.player, S = { w, i, p, ctx: w.ctx, bursts, errs: [...e0], moves: [] };
   w.ctx.events.on('playerMove', (m) => S.moves.push(m.name));
   S.run = (frames, fn) => { for (let f = 0; f < frames; f++) { fn?.(f); w.camera.yaw = 0; const [, e] = quiet(() => w.update(DT)); S.errs.push(...e); } return S; };
@@ -37,7 +37,7 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
 {
   const S = stage(), { p } = S;
   S.key('KeyW'); S.run(60); ok(Math.abs(p.hSpeed - 8.5) < 0.05 && !p.sprinting, 'walk speed is unchanged', f2(p.hSpeed)); ok(!S.moves.includes('run'), 'walking gives no run puff');
-  S.key('ShiftLeft'); S.run(1); ok(p.sprinting && S.bursts.some(([k]) => k === 'smoke'), 'Shift starts the run with a puff');
+  S.key('KeyC'); S.run(1); ok(p.sprinting && S.bursts.some(([k]) => k === 'smoke'), 'a run key starts the run with a puff');
   let f = 0; while (p.hSpeed < 11.8 && f++ < 60) S.run(1); ok(Math.abs(p._t.sprintSpeed - 11.9) < 0.01 && f < 20, 'reaches run speed quickly', f + ' frames'); ok(p.state === 'run', 'state stays run');
   const before = S.bursts.filter(([k]) => k === 'smoke').length; S.run(60); ok(S.bursts.filter(([k]) => k === 'smoke').length === before, 'one puff per run');
   // turning keeps most of the speed
@@ -45,23 +45,31 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   S.run(20);
   S.key('KeyD', false); S.key('KeyA'); S.run(2); ok(p.state === 'skid' && p.skidHard && !p.sprinting, 'turning right round skids hard', p.state);
   let sk = 0; while (p.state === 'skid' && sk++ < 60) S.run(1); S.run(25); ok(sk >= 8 && sk < 26 && p.sprinting && p.hSpeed > 11, 'and the run picks up again', `${sk} frames, ${f2(p.hSpeed)}`);
-  S.key('ShiftLeft', false); S.run(2); ok(!p.sprinting && p.hSpeed > 10.5, 'letting go eases down', f2(p.hSpeed)); S.run(30); ok(Math.abs(p.hSpeed - 8.5) < 0.05, 'to a walk', f2(p.hSpeed));
+  S.key('KeyC', false); S.run(2); ok(!p.sprinting && p.hSpeed > 10.5, 'letting go eases down', f2(p.hSpeed)); S.run(30); ok(Math.abs(p.hSpeed - 8.5) < 0.05, 'to a walk', f2(p.hSpeed));
   S.key('KeyA', false); S.run(30); ok(p.hSpeed < 0.05, 'stops'); clean(S, 'running');
 }
 { // jumps
-  const jump = (run) => { const S = stage(); S.key('KeyW'); if (run) S.key('ShiftLeft'); S.run(50); const z0 = S.p.pos.z, x0 = S.p.pos.x; S.key('Space'); let top = 0; S.run(1); while (!S.p.grounded) { S.run(1); top = Math.max(top, S.p.pos.y); } return { d: Math.hypot(S.p.pos.z - z0, S.p.pos.x - x0), top, S }; };
+  const jump = (run) => { const S = stage(); S.key('KeyW'); if (run) S.key('KeyC'); S.run(50); const z0 = S.p.pos.z, x0 = S.p.pos.x; S.key('Space'); let top = 0; S.run(1); while (!S.p.grounded) { S.run(1); top = Math.max(top, S.p.pos.y); } return { d: Math.hypot(S.p.pos.z - z0, S.p.pos.x - x0), top, S }; };
   const a = jump(false), b = jump(true);
   ok(b.d > a.d * 1.3 && b.d < a.d * 1.5, 'a jump from a run goes further', `${f2(a.d)} m, ${f2(b.d)} m`); ok(Math.abs(a.top - b.top) < 0.02, 'but not higher', `${f2(a.top)} ${f2(b.top)}`); ok(b.S.p.sprinting, 'the run carries on after landing');
-  const S = stage([], { moves: { run: false } }); S.key('ShiftLeft'); S.key('KeyW'); S.run(60); ok(Math.abs(S.p.hSpeed - 8.5) < 0.05, 'run can be taken away', f2(S.p.hSpeed));
+  const S = stage([], { moves: { run: false } }); S.key('KeyC'); S.key('KeyW'); S.run(60); ok(Math.abs(S.p.hSpeed - 8.5) < 0.05, 'run can be taken away', f2(S.p.hSpeed));
 }
-{ // double tap
-  const S = stage(), { p, i } = S;
-  S.key('KeyW'); S.run(3); S.key('KeyW', false); S.run(4); S.key('KeyW'); S.run(30); ok(p.sprinting, 'double tap runs'); S.key('KeyD'); S.key('KeyW', false); S.run(20); ok(p.sprinting, 'and keeps running through turns');
-  S.key('KeyD', false); S.run(40); S.key('KeyW'); S.run(30); ok(!p.sprinting && !i.run.held, 'until Pip stands still');
-  S.run(20); S.key('KeyA'); S.run(3); S.key('KeyA', false); S.run(3); S.key('KeyA'); S.run(20); ok(!p.sprinting, 'tapping a direction while already moving does nothing');
-  const T = stage([], { opts: { doubleTapRun: false } }); T.key('KeyW'); T.run(3); T.key('KeyW', false); T.run(4); T.key('KeyW'); T.run(20); ok(!T.p.sprinting, 'the option turns it off');
-  const M = stage([], { moves: { doubleTapRun: false } }); M.key('KeyW'); M.run(3); M.key('KeyW', false); M.run(4); M.key('KeyW'); M.run(20); ok(!M.p.sprinting, 'so does the maker'); M.key('ShiftLeft'); M.run(10); ok(M.p.sprinting, 'without losing Shift');
-  const G = stage([], { opts: { runToggle: true } }); G.key('KeyW'); G.run(10); G.tap('ShiftLeft'); G.run(20); ok(G.p.sprinting, 'run toggle'); G.tap('ShiftLeft'); G.run(5); ok(!G.p.sprinting, 'run toggle off');
+{ // double tap: the way to run
+  const S = stage(), { p, i } = S, dbl = (s, k, a = 5, b = 6) => { s.key(k); s.run(a); s.key(k, false); s.run(b); s.key(k); };
+  dbl(S, 'KeyW'); S.run(30); ok(p.sprinting, 'double tap runs'); S.key('KeyD'); S.key('KeyW', false); S.run(20); ok(p.sprinting, 'and keeps running through turns');
+  S.key('KeyD', false); S.run(3); S.key('KeyA'); S.run(40); ok(p.sprinting, 'turning round with a gap between the keys keeps the run');
+  S.key('Space'); S.run(4); S.key('Space', false); S.run(60); ok(p.sprinting && p.grounded, 'so does a jump');
+  S.key('ShiftLeft'); S.run(6); ok(!p.sprinting && i.crouch.held, 'Shift crouches out of the run'); S.key('ShiftLeft', false); S.run(50); ok(p.sprinting, 'and the run goes on after it', p.state);
+  S.key('KeyA', false); S.run(40); S.key('KeyW'); S.run(30); ok(!p.sprinting && !i.run.held, 'until Pip stands still');
+  S.key('KeyW', false); S.run(4); dbl(S, 'KeyW'); S.run(20); ok(p.sprinting, 'tapping twice while already walking runs too'); S.key('KeyW', false); S.run(40);
+  S.key('KeyW'); S.run(40); dbl(S, 'KeyD', 4, 4); S.run(20); ok(!p.sprinting, 'steering with two taps to the side while walking forward does not'); S.key('KeyW', false); S.key('KeyD', false); S.run(40);
+  S.key('KeyW'); S.run(1); S.key('KeyD'); S.run(4); S.key('KeyW', false); S.key('KeyD', false); S.run(6); S.key('KeyD'); S.run(1); S.key('KeyW'); S.run(30); ok(p.sprinting, 'two keys tapped twice together run diagonally'); S.key('KeyW', false); S.key('KeyD', false); S.run(40);
+  S.moves.length = 0; for (let k = 0; k < 6; k++) { S.key('KeyW'); S.run(3); S.key('KeyW', false); S.run(6); } S.run(20); ok(!S.moves.includes('run'), 'a string of quick nudges never starts a run');
+  S.key('KeyW'); S.run(5); S.key('KeyW', false); S.run(20); S.key('KeyW'); S.run(30); ok(!p.sprinting, 'two slow taps only walk'); S.key('KeyW', false); S.run(40); clean(S, 'double tap');
+  const T = stage([], { opts: { doubleTapRun: false } }); dbl(T, 'KeyW'); T.run(20); ok(!T.p.sprinting, 'the option turns it off'); T.key('KeyC'); T.run(10); ok(T.p.sprinting, 'without losing a run key');
+  const M = stage([], { moves: { run: false } }); dbl(M, 'KeyW'); M.run(30); ok(!M.p.sprinting, 'the maker can take running away');
+  const C = createBindings(); ok(!C.codesFor('run').length && !C.actionsFor('Tab').length && C.codesFor('crouch').join() === 'ShiftLeft', 'by default Shift crouches, Run has no key and Tab does nothing');
+  const G = stage([], { opts: { runToggle: true } }); G.key('KeyW'); G.run(10); G.tap('KeyC'); G.run(20); ok(G.p.sprinting, 'run toggle'); G.tap('KeyC'); G.run(5); ok(!G.p.sprinting, 'run toggle off');
 }
 // ------------------------------------------------------------------------------------------------ punches
 {
@@ -112,13 +120,13 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   const S = stage(); S.ctx.spells.add('fireball'); let casts = 0; S.ctx.events.on('spell', (e) => { if (e.cast) casts++; });
   S.w.sim.play({ v: 1, dt: DT, seed: 1, hashes: [], frames: [...Array(5).fill([0, 0, 0, 0, 0]), ...Array(5).fill([0, 0, 8, 0, 0]), ...Array(30).fill([0, 0, 0, 0, 0])] }, { restart: false });
   S.run(8); ok(S.p.state === 'spin', 'an old recording still spins on attack', S.p.state); S.run(40);
-  const R = stage(); R.w.sim.record({}); R.key('KeyW'); R.key('ShiftLeft'); R.run(40); R.click(2); R.run(10); R.click(0); R.run(30); const rec = R.w.sim.stopRecording(), end = R.p.pos.clone();
+  const R = stage(); R.w.sim.record({}); R.key('KeyW'); R.key('KeyC'); R.run(40); R.click(2); R.run(10); R.click(0); R.run(30); const rec = R.w.sim.stopRecording(), end = R.p.pos.clone();
   const T = stage(); T.w.sim.play(rec, { restart: false }); T.run(rec.frames.length); ok(rec.scheme === 2 && T.p.pos.distanceTo(end) < 0.01 && T.moves.includes('run') && T.moves.includes('spin'), 'a new recording plays back running and spinning', `${f2(T.p.pos.distanceTo(end))} m, ${T.moves.join()}`);
   const b = (binds) => createBindings({ v: 1, binds });
   ok(b({ foot: { jump: { a: 'KeyC' } } }).conflicts().every((c) => c.context === 'vehicle') && b({ foot: { jump: { a: 'KeyC' } } }).slots('jump').a === 'KeyC', 'old saves: a chosen key keeps its job');
-  const q = b({ foot: { action: { a: 'ShiftLeft' }, swap: { a: 'KeyC' }, journal: { m: 'Mouse2' } } }); ok(q.conflicts().length === 0 && q.slots('run').a && q.slots('crouch').a && q.slots('action').a === 'ShiftLeft', 'old saves: displaced moves find a free key', JSON.stringify([q.slots('run'), q.slots('crouch'), q.slots('attack'), q.conflicts()]));
+  const q = b({ foot: { action: { a: 'ShiftLeft' }, swap: { a: 'KeyC' }, journal: { m: 'Mouse2' } } }); ok(q.conflicts().length === 0 && q.slots('crouch').a && q.slots('action').a === 'ShiftLeft', 'old saves: displaced moves find a free key', JSON.stringify([q.slots('run'), q.slots('crouch'), q.slots('attack'), q.conflicts()]));
   const own = b({ foot: { attack: { m: 'Mouse0' }, aim: { m: 'Mouse2' } } }); ok(own.conflicts().length === 0 && own.slots('attack').m === 'Mouse0', 'old saves: a chosen mouse button keeps its job', JSON.stringify([own.slots('spin'), own.conflicts()]));
-  for (const m of ['run', 'doubleTapRun', 'punch', 'punchCombo', 'airPunch', 'weaponSpin']) ok(MOVE_NAMES.includes(m) && (!MOVE_INFO || MOVE_INFO[m]) && (['run', 'punch'].includes(m) || REQUIREMENTS[m]), 'move toggle ' + m);
+  for (const m of ['run', 'punch', 'punchCombo', 'airPunch', 'weaponSpin']) ok(MOVE_NAMES.includes(m) && (!MOVE_INFO || MOVE_INFO[m]) && (['run', 'punch'].includes(m) || REQUIREMENTS[m]), 'move toggle ' + m);
 }
 console.log(`\n[run_punch] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

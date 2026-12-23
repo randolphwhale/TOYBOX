@@ -178,3 +178,7 @@ kbd.tb-key .tb-key-x2 { position: absolute; right: -8px; top: -7px; font: 900 9p
 `;
   document.head.append(st);
 }
+// How to run, for the key lists: a movement key marked x2 (a double tap), or the run key / pad button where there is one
+export function runHTML(opts = {}) {
+  return glyphInfo('run', opts).unbound && B().opts.doubleTapRun ? glyphHTML('up', { ...opts, form: 'double' }) : glyphHTML('run', opts);
+}

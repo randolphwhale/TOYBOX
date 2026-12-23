@@ -5,7 +5,7 @@ import { playtestStrip } from './hud/playtest.js';
 import * as THREE from 'three';
 import { icon } from '../editor/icons.js';
 import { h, esc } from '../editor/dom.js';
-import { glyphHTML, glyphText, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
+import { glyphHTML, glyphText, runHTML, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
 import { getBindings } from '../input/Bindings.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
 import { openModal } from '../input/uiStack.js';
@@ -149,7 +149,7 @@ export class Hud {
     this._controlTitle = guide?.title;
     this._controlLabels = guide?.rows.map(r=>r[0]).join('|');
     const look = getBindings().mouseLook ? ['lookLeft'] : ['lookLeft','lookRight','lookUp','lookDown'];
-    const grid = actions.map(([label,keys])=>row(keys.map(a=>G(a)).join(''),label));
+    const grid = actions.map(([label,keys])=>row(keys[0]==='run' ? runHTML({ size: 'inline', noUnboundNote: true }) : keys.map(a=>G(a)).join(''),label));
     if (!guide && this.ctx?.borrow) grid.push(row(G('crouch')+' + '+G('action'),'Borrow foe'));
     grid.push(row(look.map(a=>G(a)).join(''),'Look'),row(G('recentre'),'Face forward'),row(G('respawn','global'),'Retry (hold)'));
     this.controls.replaceChildren(h('div',{class:'hd'},guide?.title || 'Controls'),h('div',{class:'grid'},...grid.flat()),
