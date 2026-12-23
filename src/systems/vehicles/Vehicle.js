@@ -359,7 +359,8 @@ export class VehicleEntity extends Actor {
   }
   _respawnCheck() {
     const ky = this.ctx.world?.killY ?? this.ctx.killY ?? -30;
-    if (this.pos.y < Math.min(this.home.y - 40, ky - 2) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) {
+    const zones = this.ctx.worldRef?.deathZones; // a rider past a side falls first, then the ride goes home
+    if (this.pos.y < Math.min(this.home.y - 40, ky - 2) || (!this.ridden && zones?.wallPast(zones.worldPos(this.pos))) || !Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) {
       const p = this.ctx.player; if (p && p.mounted === this && this.isCraft) { /* fliers keep the rider */ }
       if (this.respawnMode === 'never') { this._wreck(); return; }
       this.resetHome();

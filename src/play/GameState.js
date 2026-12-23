@@ -114,7 +114,7 @@ export class GameState {
   }
   // live {pos, yaw} of a checkpoint record, or null when it is no longer a safe place to stand
   _resolveCheckpoint(cp) {
-    if (!cp?.pos?.isVector3) return null;
+    if (!cp?.pos?.isVector3 || this.host?.deathZones?.wallPast(cp.pos)) return null;
     const a = cp.anchor, col = this.host?.col;
     if (a) {
       const c = a.collider, o = a.owner;
