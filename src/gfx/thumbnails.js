@@ -19,7 +19,7 @@ import { shared } from './materials.js';
 
 export const THUMB_SIZE = 96;
 export const THUMB_LRU = 400;
-export const THUMB_VERSION = 3; // bump to invalidate every persisted thumbnail (lighting / framing changes)
+export const THUMB_VERSION = 5; // bump to invalidate every persisted thumbnail (lighting / framing changes)
 export const THUMB_TTL_DAYS = 5;
 const cache = new Map(); // insertion order = LRU order (oldest first)
 const coverage = new Map(); // id -> 0..1

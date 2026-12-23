@@ -106,9 +106,12 @@ export function registerCommand(def) {
   return () => { if (commands.get(def.id) === c) unregisterCommand(def.id); };
 }
 export function unregisterCommand(id) { if (commands.delete(id)) emit(cmdListeners, 'commands'); }
+// successor: commands marked legacy (the legacy-library browsers) are left out while the legacy library is hidden; the editor sets the test
+let legacyHidden = () => false;
+export function setLegacyFilter(fn) { if (typeof fn === 'function') legacyHidden = fn; }
 export function getCommand(id) { return commands.get(id) || null; }
 export function listCommands(filter) {
-  const all = [...commands.values()].sort((a, b) => (a.order - b.order) || (a._seq - b._seq));
+  const all = [...commands.values()].filter((c) => !c.legacy || !legacyHidden()).sort((a, b) => (a.order - b.order) || (a._seq - b._seq));
   return typeof filter === 'function' ? all.filter(filter) : filter ? all.filter((c) => c.group === filter) : all;
 }
 export function onCommandsChange(fn) { cmdListeners.add(fn); return () => cmdListeners.delete(fn); }

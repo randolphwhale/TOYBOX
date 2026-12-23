@@ -259,6 +259,37 @@ function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 10139
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 
 const painters = {
+  // ---- TOYBOX successor soils (Wind Waker + 3DS look): big soft shapes, few details, tinted by the material colour
+  // 3 m tile of soft grass: broad light and dark patches and a scatter of small tufts (no checker)
+  tbgrass() {
+    const S = 128; const [cv, g] = canvas(S, S); const r = rng(17);
+    g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, S, S);
+    const blob = (x, y, rx, ry, c) => { g.fillStyle = c; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, 0, 0, 6.3); g.fill(); } };
+    for (let i = 0; i < 9; i++) blob(r() * S, r() * S, 14 + r() * 18, 10 + r() * 12, r() < 0.5 ? '#ffffff' : '#e2e2e2');
+    for (let i = 0; i < 34; i++) { const x = r() * S, y = r() * S, c = r() < 0.75 ? '#cfcfcf' : '#ffffff'; g.fillStyle = c; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.moveTo(x + ox - 3, y + oy + 2); g.lineTo(x + ox - 1, y + oy - 3); g.lineTo(x + ox, y + oy + 1); g.lineTo(x + ox + 1.5, y + oy - 4); g.lineTo(x + ox + 3, y + oy + 2); g.closePath(); g.fill(); } }
+    return cv;
+  },
+  // side: 4 m tall like 'soil'. Thick scalloped grass lip with a light rim; soil body with rounded pebbles and two soft bands
+  tbsoil(ctx, c, lip = 0x79c94e, body = 0xb98250) {
+    const W = 64, H = 256; const [cv, g] = canvas(W, H); const r = rng(23);
+    g.fillStyle = hex(body); g.fillRect(0, 0, W, H);
+    for (const y of [48, 112, 176, 240]) { g.fillStyle = shade(body, 0.9); g.fillRect(0, y, W, 10); }
+    for (let i = 0; i < 16; i++) { const x = r() * W, y = 20 + r() * 108, rx = 3 + r() * 4, ry = 2 + r() * 2.5; for (const oy of [0, 128]) for (const ox of [-W, 0, W]) { g.fillStyle = shade(body, 0.78); g.beginPath(); g.ellipse(x + ox, y + oy + 1, rx, ry, 0, 0, 6.3); g.fill(); g.fillStyle = shade(body, 1.12); g.beginPath(); g.ellipse(x + ox, y + oy, rx * 0.8, ry * 0.7, 0, 0, 6.3); g.fill(); } }
+    g.fillStyle = hex(lip); g.fillRect(0, 0, W, 14);
+    for (let x = 0; x < W; x += 16) { g.beginPath(); g.ellipse(x + 8, 14, 9, 7 + r() * 6, 0, 0, 6.3); g.fill(); }
+    g.fillStyle = shade(lip, 1.14); g.fillRect(0, 0, W, 3);
+    return cv;
+  },
+  // 2 m tile of big rounded flagstones with soft dark joints
+  tbstone() {
+    const S = 128; const [cv, g] = canvas(S, S); const r = rng(29);
+    g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, S, S);
+    for (let row = 0; row < 4; row++) for (let col = -1; col < 4; col++) {
+      const x = col * 40 + (row % 2 ? 20 : 0) + 3, y = row * 32 + 3, w = 34 + r() * 4, h = 26, v = 0.92 + r() * 0.1;
+      for (const ox of [-S, 0, S]) { g.fillStyle = shade(0xffffff, v); g.beginPath(); g.roundRect(x + ox, y, w, h, 9); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.roundRect(x + ox + 3, y + 2, w - 6, 5, 3); g.fill(); }
+    }
+    return cv;
+  },
   // 2 m x 2 m: two-tone checker (1 m cells), grayscale (tinted by material colour)
   checker(ctx, c) {
     const [cv, g] = canvas(64, 64); const r = rng(7);
@@ -441,7 +472,7 @@ export function tex(kind = 'checker') {
     t = new THREE.CanvasTexture(cv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     t.userData.kind = name;
-    if (name === 'soil') { t.wrapT = THREE.ClampToEdgeWrapping; t.userData.soil = true; }
+    if (name === 'soil' || name === 'tbsoil') { t.wrapT = THREE.ClampToEdgeWrapping; t.userData.soil = true; }
   } catch (e) { t = null; } // no DOM (tests) => untextured
   texCache.set(kind, t); return t;
 }

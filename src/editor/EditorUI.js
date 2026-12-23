@@ -20,6 +20,9 @@ import { GRID_SIZES } from './Editor.js';
 import { titleMethods } from './TitleScreen.js';
 import { openBuddy } from './Buddy.js';
 import { openStickerBook } from '../ui/hud/stickers.js';
+import { setLegacyFilter } from './tools/registry.js';
+import { legacyHidden } from '../successor/curation.js';
+setLegacyFilter(legacyHidden);
 import { listSelectionActions, onSelectionActionsChange, registerTool, listTools, getTool, onToolsChange, registerCommand, listCommands, getCommand, onCommandsChange, runCommand, cmdEnabled, cmdChecked, matchScore, shortcutRows, keyConflicts } from './tools/registry.js';
 import { registerPanel, listPanels, getPanel, onPanelsChange, panelVisible, panelBadge } from './panels/registry.js';
 import { partGroups } from '../core/LevelStore.js';
@@ -896,10 +899,10 @@ const shellMethods = {
     C('play.play', 'Play', 'Play from the Start', 'play', () => ed.play(), { order: ord(), keys: 'P', menu: false, keywords: 'test run' });
     C('play.here', 'Play', 'Test from here', 'testhere', () => ed.playFromHere(), { order: ord(), keys: 'Shift P', menu: false, keywords: 'test run spawn' });
     // Browse (Toy Sets = the franchise browser; "World" now means a world of the maker's game)
-    C('browse.showcase', 'Browse', 'Showcase levels', 'flag', () => ui.openWorlds('showcase', null), { order: ord(), tip: 'Built-in levels from every Toy Set to play or remix', keywords: 'examples demo play remix' });
-    C('browse.toysets', 'Browse', 'Toy Sets', 'toybox', () => ui.openWorlds('worlds'), { order: ord(), tip: 'Every franchise and its part pack', keywords: 'franchise worlds sets packs' });
+    C('browse.showcase', 'Browse', 'Showcase levels', 'flag', () => ui.openWorlds('showcase', null), { legacy: true, order: ord(), tip: 'Built-in levels from every Toy Set to play or remix', keywords: 'examples demo play remix' });
+    C('browse.toysets', 'Browse', 'Toy Sets', 'toybox', () => ui.openWorlds('worlds'), { legacy: true, order: ord(), tip: 'Every franchise and its part pack', keywords: 'franchise worlds sets packs' });
     C('browse.guide', 'Browse', 'Field Guide', 'map', () => ui.openWorlds('guide'), { order: ord(), tip: 'Every part you have spotted while playing', keywords: 'collection encyclopedia' });
-    C('browse.buddy', 'Browse', 'Build Buddy', 'sparkles', () => openBuddy(ed), { order: ord(), tip: 'Ready-made set pieces for any Toy Set', keywords: 'recipes generate set piece helper' });
+    C('browse.buddy', 'Browse', 'Build Buddy', 'sparkles', () => openBuddy(ed), { legacy: true, order: ord(), tip: 'Ready-made set pieces for any Toy Set', keywords: 'recipes generate set piece helper' });
     C('browse.stickers', 'Browse', 'Sticker Book', 'star', () => openStickerBook(), { order: ord(), keywords: 'rewards achievements' });
     C('browse.daily', 'Browse', 'Play the Daily Box', 'dice', () => import('../systems/boxgen.js').then((m) => m.playDailyBox(ui)).catch((e) => console.error('[boxgen]', e)), { order: ord(), tip: 'A fresh generated level every day', keywords: 'random generated challenge' });
     C('browse.title', 'Browse', 'Title screen', 'home', () => ui.showTitle?.(), { order: ord(), keywords: 'home main menu attic games' });

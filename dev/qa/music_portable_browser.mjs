@@ -1,13 +1,15 @@
 import {puppeteer,serve} from './lib.mjs';
 import assert from 'node:assert/strict';
 const P=await puppeteer(),b=await P.launch({headless:'shell',args:['--no-sandbox']});
-const {srv,url}=serve(process.cwd()+'/src');
+const {srv,url}=serve(process.cwd());
 try{
 const p=await b.newPage();await p.setViewport({width:800,height:600});
 p.on('pageerror',e=>console.error(e.message));
-await p.goto(url+'audio/score.js');
+await p.goto(url+'src/audio/score.js');
+// Served without a bundler, so name three.js for the modules that reach it.
+await p.evaluate(()=>{const m=document.createElement('script');m.type='importmap';m.textContent='{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","three/examples/":"/node_modules/three/examples/"}}';document.head.append(m);});
 const report=await p.evaluate(async()=>{
-  const {freshScore,scoreMidi}=await import('/audio/score.js'),{renderWave}=await import('/audio/musicEngine.js');
+  const {freshScore,scoreMidi}=await import('/src/audio/score.js'),{renderWave}=await import('/src/audio/musicEngine.js');
   const s=freshScore();s.order=[0,1];s.bpm=120;
   s.tracks[0].notes.push({pattern:0,pitch:2,length:1,step:0});s.tracks[0].room=.5;s.tracks[0].echo=.7;
   s.tracks[3].notes.push({pattern:0,pitch:1,length:1,step:6});
@@ -17,7 +19,7 @@ const report=await p.evaluate(async()=>{
   dense.tracks[0].voice='chip';
   for(let step=0;step<32;step++)for(let pitch=0;pitch<20;pitch++)dense.tracks[0].notes.push({step,pitch,length:1,pattern:0});
   const heavy=await renderWave(dense,{tail:false});
-  const {openMusicRoom}=await import('/editor/MusicRoom.js');
+  const {openMusicRoom}=await import('/src/editor/MusicRoom.js');
   const level={settings:{musicTrack:'song:one'},parts:[{id:'a',type:'trigger_zone',pos:[0,0,0],scale:[1,1,1],props:{name:'Piano',musicSpatial:true,musicCue:'song:one'}},{id:'b',type:'trigger_zone',pos:[0,0,0],scale:[2,2,2],props:{name:'Porch',musicCue:'town'}}],name:'Example',ext:{songs:{one:s}}};
   window.__musicTest={level};
   openMusicRoom({store:{getLevel:()=>level},history:{push:cmd=>cmd.do({setExt:o=>level.ext=o,setSettings:o=>Object.assign(level.settings,o)})}},'one');
@@ -60,9 +62,9 @@ const ui=await p.evaluate(async()=>{
 console.log(ui);assert.equal(ui.track,'song:tune1');assert(ui.bottom<=600);assert.equal(ui.sig,3);assert.deepEqual(ui.overflow,[]);
 await p.mouse.click(50,40);
 const state=await p.evaluate(async()=>{
- const {S}=await import('/audio/core.js');
- const {attachWorld}=await import('/audio/director.js');
- const {zoneFromPart}=await import('/audio/zoneMix.js');
+ const {S}=await import('/src/audio/core.js');
+ const {attachWorld}=await import('/src/audio/director.js');
+ const {zoneFromPart}=await import('/src/audio/zoneMix.js');
  const {level}=window.__musicTest;
  const world={level,player:{pos:{x:.75,y:.1,z:0}},clock:{phase:'day'},time:0};
  const sys=attachWorld(world),zone=zoneFromPart(level.parts[0]);

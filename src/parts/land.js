@@ -9,6 +9,7 @@ import {tiles,corner} from '../play/surfaceMoon.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 // Stream D owns. Land parts: static terrain pieces, breakable bricks, decoration.
 import * as THREE from 'three';
+import { terrainBlockMesh } from '../gfx/terrainBlock.js';
 import { box, cyl, ellipsoid, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
 import { Entity } from '../play/Entity.js';
 import { colorOf, scaleOf, P, burst, sound, toWorld } from '../gfx/partkit.js';
@@ -128,8 +129,10 @@ const land = [
     colliders: () => [box(2, 1, 2)],
   },
   {
-    id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Big Ground', description: 'Large 8x8 grassy slab for quick ground', size: H(8, 1, 8), scaleMode: 'xyz', props: {},
-    buildMesh: (part, kit) => soilBlock(kit, part, 8, 1, 8, 'grass'),
+    id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Terrain Block', description: 'Resizable ground block: soft corners and an overhanging grass lip that stay the same size however big you make it', size: H(8, 1, 8), scaleMode: 'xyz',
+    props: { sides: { type: 'select', label: 'Sides', options: [{ value: 'v2', label: 'Stepped layers' }, { value: 'v1', label: 'Soft bands' }], default: 'v2', tip: 'Look of the earth sides (trial: pick one)' } },
+    // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
+    buildMesh: (part, kit) => { const s = scaleOf(part); return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s }); },
     colliders: () => [box(8, 1, 8)],
   },
   {
