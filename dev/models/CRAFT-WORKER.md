@@ -54,3 +54,13 @@ Also check the piece for averaged bevel normals, a cause of the clay look found 
 `crisp(geo)`, which weights normals by face area so that flat faces stay flat and only the bevel catches light. If a flat face of your piece shows a gradient that should not be there, copy `crisp` into your file and use it
 (leave stone and round forms alone). Compare before and after in a render.
 Do the points in your prompt and nothing else: the design is approved by its critics, so do not add parts or marks. At least three rounds of render, look, fix.
+
+## Fourth pass: slightly less detail
+The owner saw other teams' round 3 pieces, made to this same brief, and said: "Hm, I don't like the remakes, they have excessive detail and have this "AI art" vibe. So tell the threads to redo them with slightly less detail."
+Read the new top section of `CRAFT.md`: it wins over everything here. **This pass only takes away and simplifies.** Open `/tmp/shots/crate.jpg`, `/tmp/shots/sword.jpg` and `/tmp/shots/spring-p3.jpg` first: that is the right amount.
+- Remove the parts your prompt names. Then go through every remaining part and mark: "would anyone miss this?" If not, it goes.
+- No frame inside a frame, no rim with an inner rim, no rivets, bolts, collars, inset panels or trim, unless it is the one thing that explains the piece. A join is just a join.
+- Most surfaces: one colour with a gentle shade. Painted detail on one or two surfaces only, in broad simple shapes. No airbrushed glow, no streaky sheen, no highlight painted along every edge, no several tones of one colour side by side.
+- Keep the crisp bevels, the material difference between metal, paint, rubber and stone, the silhouette and what the piece had in Build 42. Do not go back to clay or bare boxes.
+- Fewer triangles will follow (aim for a third less) and are welcome. Keep the functions the game drives, hitbox, sizes and variants. Delete code, textures and palette slots that nothing uses any more, and update `notes` and `palette`.
+- At least three rounds: render, compare with the crate and the Spring Pad, take away. Stop when removing one more part would make the piece worse or plainer than Build 42.
