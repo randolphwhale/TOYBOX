@@ -22,7 +22,7 @@ export function newRoom(l,label,inside=true){
  const a=atlas(l),id='room_'+crypto.randomUUID().slice(0,12);
  const piece=(type,n,y,s)=>({type,id:'p'+n,pos:[0,y,0],scale:s||[1,1,1],yaw:0,rot:0,props:{}});
  const parts=[piece('start',1,1.1),piece('block',2,0,[12,1,12])];
- a.rooms.push({id,label,inside,colour:'#181b32',level:{settings:{sky:'day',music:true},ext:{},parts}});
+ a.rooms.push({id,label,inside,colour:'#181b32',level:{settings:{inherit:'level'},ext:{},parts}}); // every setting starts as the level's (forPlay.js)
  return id;
 }
 export function areaParts(l){
@@ -48,11 +48,13 @@ export const localMemories=[
  ['loot','Pickups','Keep collected items gone'],
  ['foes','Enemies','Keep defeated enemies gone']
 ];
+// These belong to the story, not to one level: adding an area must not cut a level off from them.
+const wholeGame=new Set(['rpg','pets','home','flags']);
 export function memoryPolicy(l,game){
  const policy={...(game||{}),...l.ext?.atlas?.memory};
  const a=room(l);
  if(a)for(const [k]of [...memories,...localMemories]){
-  if(!policy[k])policy[k]=localMemories.some(([n])=>n===k)?'area':'level';
+  if(!policy[k])policy[k]=localMemories.some(([n])=>n===k)?'area':wholeGame.has(k)?'game':'level';
  }
  return {...policy,...a?.memory};
 }

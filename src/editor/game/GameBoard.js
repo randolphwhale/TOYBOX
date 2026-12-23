@@ -1115,5 +1115,3 @@ function paintLauncher(el, ed) {
     !g ? h('button', { class: 'tb-act', onclick: () => { ed.ui?.closePanel?.('game'); makeLevelAGame(ed); }, html: icon('sparkle', 16) + ' Make this level a game' }) : null));
 }
 export { levelCode, runDoctorNow };
-// Level Settings ▸ Kits while a game level is open: the kit belongs to the whole game
-export function setGameKit(kit, on) { if (!S.game) return false; if (on) S.game.systems[kit] = S.game.systems[kit] || true; else delete S.game.systems[kit]; commit((on ? 'Kit on: ' : 'Kit off: ') + kit, { noRender: !S.open }); return true; }

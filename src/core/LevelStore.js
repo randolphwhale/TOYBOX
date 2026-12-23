@@ -100,7 +100,8 @@ export class LevelStore {
     if (typeof src === 'string') { try { src = JSON.parse(src); } catch (e) { return { ok: false, errors: ['Not valid JSON: ' + e.message], level: emptyLevel() }; } }
     if (!src || typeof src !== 'object' || !Array.isArray(src.parts)) return { ok: false, errors: ['Missing "parts" array'], level: emptyLevel() };
     const level = emptyLevel(typeof src.name === 'string' ? src.name : 'My Level');
-    Object.assign(level.settings, src.settings || {});
+    // an area that follows its level keeps only what it changes itself (game/forPlay.js): no defaults may fill the gaps
+    if (src.settings?.inherit === 'level') level.settings = { ...src.settings }; else Object.assign(level.settings, src.settings || {});
     if (src.meta && typeof src.meta === 'object' && !Array.isArray(src.meta)) { try { level.meta = structuredClone(src.meta); } catch (e) {} }
     if (src.ext != null) { const ext = normalizeExt(src.ext); if (ext) level.ext = ext; else errors.push('Ignored malformed "ext"'); }
     const seen = new Set();

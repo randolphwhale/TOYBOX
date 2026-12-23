@@ -181,6 +181,8 @@ export function ensureHeroes(ctx) {
 export function createHeroes(ctx) {
   const data = loadHeroData();
   const st = ctx.level?.settings || {};
+  // a game whose maker did not let players bring their own hero: a pedestal swap belongs to this file of this game
+  const madeHero = ctx.level?.ext?.gameRules?.playerChanges === false && !!ctx.save?.data;
   const ui = heroUI();
   const kitOn = st.heroKit !== false;
   const spells0 = ctx.spells, regen0 = Number.isFinite(spells0?.regen) ? spells0.regen : null;
@@ -219,7 +221,7 @@ export function createHeroes(ctx) {
         for (const s of given.spells) { try { if (!sp?.deck?.some((d) => d.id === s)) sp?.add?.(s); } catch (e) { console.error(e); } }
       }
       if (swap) {
-        data.hero = hero.id; saveHeroData(data);
+        if (madeHero) { ctx.save.data.hero = hero.id; } else { data.hero = hero.id; saveHeroData(data); }
         const pos = p?.pos ? _v.copy(p.pos).setY(p.pos.y + 1) : null;
         if (pos) { fx(ctx, 'confetti', pos, { count: 26 }); fx(ctx, 'sparkle', pos, { count: 16, color: hero.look?.colors?.shirt ?? 0xffd23f }); fx(ctx, 'ring', _c.copy(p.pos).setY(p.pos.y + 0.1), { color: hero.look?.colors?.hat ?? 0x1fbfae }); }
         sfx(ctx, 'powerup', { pos: p?.pos, pitch: 1.15 }); sfx(ctx, 'cheer', { pos: p?.pos, volume: 0.5 });
@@ -301,7 +303,9 @@ export function createHeroes(ctx) {
       if (ctx.heroes === S) ctx.heroes = null;
     },
   };
-  const start = HERO_BY_ID[st.hero] ? st.hero : data.hero || DEFAULT_HERO;
+  // a level's own hero, then (in a game) the pedestal pick, then the game's hero, then Pip
+  const swapped = madeHero && (!st.hero || st.hero === ctx.level.ext?.gameSettings?.hero) ? ctx.save.data.hero : null;
+  const start = HERO_BY_ID[swapped] ? swapped : HERO_BY_ID[st.hero] ? st.hero : (!madeHero && data.hero) || DEFAULT_HERO;
   S.set(start, { quiet: start === DEFAULT_HERO });
   return S;
 }

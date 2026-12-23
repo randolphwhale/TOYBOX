@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { storable } from './scope.js';
+import { watchSystems } from './SystemsDisplays.js';
 import * as STUB_META from '../franchises/manifest.meta.gen.js'; // G0.5: tags / descriptions / prop schemas of the lazy stubs
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { GRID, HEIGHT_STEP } from '../core/constants.js';
@@ -145,6 +147,7 @@ export class Editor {
       try { this.rulesView = attachRulesView(this, { native: true }); } catch (err) { console.warn('[Editor] rules view', err); }
     }
     try { motionEditor(this); } catch (err) { console.warn('[Editor] motion layer', err); }
+    try { watchSystems(this); } catch (err) { console.warn('[Editor] systems', err); }
     this.frameLevel(true);
     try { installActionBus(this); } catch (err) { console.warn('[Editor] action bus', err); } // W5a-SCHOOL S1: ed.events / ed.onAction, parkLevel / restoreLevel
   }
@@ -624,6 +627,7 @@ export class Editor {
   }
   setName(name) { const n = String(name || '').trim().slice(0, 60) || 'My Level'; const cur = this.store.getLevel().name; if (n === cur) return; this.history.push(new SetSettings({ name: cur }, { name: n }, 'Rename')); }
   setSettings(patch, label = 'Settings') {
+    patch = storable(this.store.getLevel(), patch);
     const cur = this.store.getLevel().settings; const before = {}; for (const k of Object.keys(patch)) before[k] = cur[k];
     if (Object.keys(patch).every((k) => patch[k] === cur[k])) return;
     this.history.push(new SetSettings(before, patch, label));

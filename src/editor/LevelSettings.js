@@ -14,13 +14,12 @@ import {editAreas} from './AreaStudio.js';
 //   mutators: [ids from systems/mutators.js MUTATORS]   stealth: true (stealth.js)   hostility: undefined | 'teams' | 'ffa' (teams.js)
 //   match: {sport: 'soccer'|'kickball'|'hockey'|'hoops', teamSize 1..6, time s, difficulty 1..5} (match.js)
 //   hero: '' | hero id from systems/heroes.js HEROES (W7-09; '' = player's saved pick), heroKit: false = no hero starting kit
-//   race: {laps: 1..9, rivals: 0..7} (NOTE: systems/racing.js currently reads laps from the start gate props, not settings.race)
 // V2-08 (Wave 2 game editor) adds:
 //   level.ext.player = { feel: 'standard'|'floaty'|'weighty'|'tiny'|'custom', custom: {run, jump, gravity, air}, moves: {<MOVE_NAMES>: false},
 //                        air: seconds (0/absent = no air meter), coaching: 'on'|'off'|'first',
 //                        wallRefresh: true (wall kicks refill air spin / rollout), tripleTurn: true (chain survives a turn-around) }   (read by PlayerController / swim.js)
-//   settings.hud = { timer: 'auto'|'up'|'off', hearts: false, counters: false, goals: false }   (absent = shown; read by the HUD shell)
-//   settings.kits = ['kart', ...]  kits for a level played on its own (inside a game the game's kits apply: GameProject.systems)
+//   settings.systems = the Systems & displays list (game/systemsRecord.js). It took over from settings.hud, settings.timer and settings.kits,
+//   which are still read.   settings.inherit = 'level': this area uses the level's settings where it has none (game/forPlay.js)
 import { CATEGORIES, SKIES, FRANCHISES, CHANNELS, getFranchise } from '../core/constants.js';
 import * as OBJ from '../systems/objectives.js';
 import * as API from '../systems/api.js';
@@ -34,9 +33,10 @@ import { openWorkshop } from '../ui/hud/workshop.js';
 // V2-08: Hero moves (level.ext.player), level goal picker, HUD & timer, kits, and the way into the Game Board
 import { T0, FEEL_PRESETS, applyCustomFeel, scaleGravity, derive } from '../play/player/tuning.js';
 import { MOVE_NAMES, REQUIREMENTS } from '../play/player/states.js';
-import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, setGameKit, levelCode } from './game/GameBoard.js';
-import { KIT_INFO } from './game/TitleDesigner.js';
+import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, levelCode } from './game/GameBoard.js';
 import './CalendarSettings.js';
+import { inForce, levelList, openGame } from './SystemsDisplays.js';
+import { areaSection, ownership, scopedSelect } from './scope.js';
 import { musicSection } from './MusicRoom.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
 
@@ -92,10 +92,14 @@ function chipList(ids, recOf, onRemove, emptyText) {
   }) : h('small', { class: 'tb-loadempty' }, emptyText));
 }
 
+// what a level with no hero of its own means: in a game players only bring their saved hero when the maker allows it
+const heroUnset = () => { const g = openGame(); return g && !g.options?.playerChanges ? 'Not set (Pip)' : 'Player\u2019s pick'; };
 export function levelSettingsSections(ui, ed, startPowerupPicker) {
-  const lvl = ed.store.getLevel(); const st = lvl.settings || {};
+  const lvl = ed.store.getLevel(); const st = inForce(lvl); // what is in force: the area's own, else the level's, else the game's
+  const own = ownership(ed, lvl);
   const set = (patch, label) => ed.setSettings(patch, label);
   const out = [];
+  const here = areaSection(ed, lvl, sec); if (here) out.push(here);
   // ---- Level
   const nm = h('input', { class: 'tb-text', type: 'text', value: lvl.name, maxlength: 60, onchange: (e) => ed.setName(e.target.value), onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } });
   const curSky = SKY_INFO[st.sky] ? st.sky : 'day';
@@ -103,15 +107,15 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   const g = typeof st.gravity === 'number' ? st.gravity : 1;
   const gNote = h('p', { class: 'tb-row-note' }, gravityNote(g));
   const grav = slider({ min: 0.2, max: 1.5, step: 0.05, value: g, fmt: (v) => '×' + (+v).toFixed(2).replace(/0$/, ''), onLive: (v) => { gNote.textContent = gravityNote(v); }, onCommit: (v) => set({ gravity: Math.abs(v - 1) < 1e-3 ? 1 : +v.toFixed(2) }, 'Gravity') });
-  const lookSel = h('select', { class: 'tb-select', 'data-tip': 'Handheld: crisp pixels and flat colour, like a handheld console. Console: full resolution, smooth edges, a gentle tone curve.', onchange: (e) => set({ look: e.target.value === 'console' ? 'console' : undefined }, 'Look') },
-    h('option', { value: 'handheld', selected: st.look !== 'console' }, 'Handheld'), h('option', { value: 'console', selected: st.look === 'console' }, 'Console'));
-  out.push(sec('Level', row('Name', nm), row('Look', lookSel), h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky),
-    row(h('span', { class: 'tb-lbl-ico', html: icon('gravity', 14) + 'Gravity' }), grav), gNote,
+  const lookSel = scopedSelect(ed, lvl, 'look', [['handheld', 'Handheld'], ['console', 'Console']], 'Look', 'handheld');
+  lookSel.dataset.tip = 'Handheld: crisp pixels and flat colour, like a handheld console. Console: full resolution, smooth edges, a gentle tone curve.';
+  out.push(sec('Level', row('Name', nm), row('Look', lookSel), own('sky', h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky)),
+    own('gravity', h('div', {}, row(h('span', { class: 'tb-lbl-ico', html: icon('gravity', 14) + 'Gravity' }), grav), gNote)),
     row('Fall limit', ui.controlNum({ min: -100, max: -5, step: 1 }, st.killY ?? -30, (v) => set({ killY: v }, 'Fall limit'))),
     h('p', { class: 'tb-row-note' }, `Falling below ${st.killY ?? -30} m counts as a fall: the hero respawns`),
-    row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
-    h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'),
-    row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off')))));
+    own('timeLimit', h('div', {}, row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
+      h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'))),
+    own('music', row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
     [['auto','Automatic'],['always','Stream'],['off','All at once']].map(([value,title])=>h('option',{value,selected:(st.streaming||'auto')===value},title)))),
@@ -127,18 +131,16 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   const hero = [];
   // W7-09 Hero Roster: starting hero ('' = the player's saved pick), hero kit toggle, Costume Workshop
   const curHero = getHero(st.hero) ? st.hero : '';
-  const heroSel = h('select', { class: 'tb-select', onchange: (e) => set({ hero: e.target.value }, 'Starting hero') },
-    h('option', { value: '', selected: !curHero }, "Player's pick (saved)"),
-    HEROES.filter((x) => x.id === curHero || inSlice('hero', x.id)).map((x) => h('option', { value: x.id, selected: curHero === x.id }, `${x.name} \u00b7 ${PASSIVES[x.passive]?.label || 'Classic'}`)));
+  const heroSel = scopedSelect(ed, lvl, 'hero', [['', heroUnset()], ...HEROES.filter((x) => x.id === curHero || inSlice('hero', x.id)).map((x) => [x.id, `${x.name} \u00b7 ${PASSIVES[x.passive]?.label || 'Classic'}`])], 'Starting hero');
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('star', 14) + 'Starting hero' }), heroSel));
   { const hr = getHero(curHero) || getHero(loadHeroData().hero) || getHero('pip'); const pa = PASSIVES[hr?.passive] || PASSIVES.none;
-    hero.push(h('p', { class: 'tb-row-note' }, curHero ? `${hr.name}: ${pa.label} (${pa.text}).` : `Players start as their saved hero (yours: ${hr.name}, ${pa.label}). Pip has the classic feel; swap heroes in play at Hero Pedestals.`)); }
-  hero.push(row('Hero kit', ui.controlBool(st.heroKit !== false, (v) => set({ heroKit: v }, v ? 'Hero kit on' : 'Hero kit off'))));
+    hero.push(h('p', { class: 'tb-row-note' }, curHero ? `${hr.name}: ${pa.label} (${pa.text}).` : openGame() && !openGame().options?.playerChanges ? 'Players start as Pip and can swap at Hero Pedestals. The game\u2019s own page can set a hero for every level, or let players bring theirs.' : `Players start as their saved hero (yours: ${hr.name}, ${pa.label}). Pip has the classic feel; swap heroes in play at Hero Pedestals.`)); }
+  hero.push(own('heroKit', row('Hero kit', ui.controlBool(st.heroKit !== false, (v) => set({ heroKit: v }, v ? 'Hero kit on' : 'Hero kit off')))));
   hero.push(h('button', { class: 'tb-act primary', style: { width: '100%', marginTop: '6px' }, 'data-tip': 'Costume Workshop', 'data-sub': 'Mix hats, outfits, colours and accessories for your hero (saved on this device)', html: icon('costume', 15) + ' Costume Workshop\u2026', onclick: () => { try { openWorkshop({ inPlay: false }); } catch (e) { console.error(e); } } }));
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('costume', 14) + 'Costume' }), costumes.length
-    ? recordSelect(costumes, 'Classic hero', (v) => set({ costume: v || '' }, 'Costume'), st.costume || '')
+    ? scopedSelect(ed, lvl, 'costume', [['', 'Classic hero'], ...[...costumes].sort(frOrder).map((c) => [c.id, c.label || c.id])], 'Costume')
     : h('small', { class: 'tb-loadempty' }, 'Classic hero (no costumes yet)')));
-  hero.push(row('Powerup', startPowerupPicker(ed, st.startPowerup || '')));
+  hero.push(own('startPowerup', row('Powerup', startPowerupPicker(ed, st.startPowerup || ''))));
   hero.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('gear', 14) + `Starting gear <small>${gear.length}/5</small>` }),
     chipList(gear, (id) => API.getWeapon?.(id), (i) => set({ startGear: gear.filter((_, j) => j !== i) }, 'Starting gear'), 'Empty hands'),
     gear.length < 5 && weapons.length ? recordSelect(weapons.filter((w) => !gear.includes(w.id)), '+ Add a weapon or tool…', (v) => { if (v) set({ startGear: [...gear, v] }, 'Starting gear'); }) : null));
@@ -149,12 +151,11 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   // ---- V2-08 Hero moves (level.ext.player) + Jump Ruler
   out.push(heroMovesSection(ui, ed, lvl));
   // ---- World (clock, weather, tide) + mutators + match/race
-  out.push(...worldSections(ui, ed, st));
+  out.push(...worldSections(ui, ed, st, own));
   // ---- Goals (objectives)
   out.push(objectivesSection(ui, ed, st));
-  // ---- V2-08 HUD & timer, kits
-  out.push(hudSection(ui, ed, st));
-  out.push(kitsSection(ui, ed, st));
+  // ---- the one list of game systems and on-screen displays (SystemsDisplays.js)
+  out.push(own('systems', sec('Systems & displays', levelList(ui, ed))));
   // ---- W4K: groups registered by kits (src/editor/levelSettingsRegistry.js)
   out.push(...registeredSections(ui, ed, lvl, st));
   // ---- In this level
@@ -243,7 +244,7 @@ function toggleRow(label, iconName, on, onToggle, tip) {
   return h('div', { class: 'tb-row tb-row-toggle' }, h('label', { class: 'tb-lbl-ico', html: icon(iconName, 14) + label, 'data-tip': tip || null }),
     h('div', { class: 'tb-ctl' }, h('button', { class: 'tb-toggle' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': label, 'data-tip': label + (on ? ': on' : ': off'), 'data-sub': on ? 'Click to turn off' : 'Click to turn on', onclick: () => onToggle(!on) })));
 }
-function worldSections(ui, ed, st) {
+function worldSections(ui, ed, st, own) {
   const set = (patch, label) => ed.setSettings(patch, label);
   const obj = (k) => (st[k] && typeof st[k] === 'object' && !Array.isArray(st[k]) ? st[k] : null);
   const patchObj = (k, patch, label) => set({ [k]: { ...(obj(k) || {}), ...patch } }, label);
@@ -251,7 +252,7 @@ function worldSections(ui, ed, st) {
   // clock
   const clock = obj('clock'); const w = obj('weather'); const tide = obj('tide');
   const world = [];
-  if (!st.calendar) world.push(toggleRow('Day & night', 'clock', !!clock, (v) => set({ clock: v ? { start: 8, speed: 1 } : undefined }, v ? 'Day & night on' : 'Day & night off'), 'The sky moves through dawn, day, dusk and night'));
+  if (!st.calendar) world.push(own('clock', toggleRow('Day & night', 'clock', !!clock, (v) => set({ clock: v ? { start: 8, speed: 1 } : undefined }, v ? 'Day & night on' : 'Day & night off'), 'The sky moves through dawn, day, dusk and night')));
   if (clock && !st.calendar) {
     const start = typeof clock.start === 'number' ? clock.start : 8;
     const ico = h('span', { class: 'tb-clock-ico', html: icon(hourIcon(start), 16) });
@@ -260,17 +261,17 @@ function worldSections(ui, ed, st) {
   }
   // weather
   const kind = w?.kind && WEATHER_KINDS.some((k) => k[0] === w.kind) ? w.kind : 'none';
-  world.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('storm', 14) + 'Weather' }),
-    h('div', { class: 'tb-weather' }, WEATHER_KINDS.map(([id, label, ic]) => h('button', { class: kind === id ? 'on' : '', 'data-tip': label, onclick: () => set({ weather: id === 'none' ? undefined : { kind: id, intensity: w?.intensity ?? 0.6 } }, 'Weather: ' + label), html: icon(ic, 16) + `<span>${label}</span>` })))));
+  world.push(own('weather', h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('storm', 14) + 'Weather' }),
+    h('div', { class: 'tb-weather' }, WEATHER_KINDS.map(([id, label, ic]) => h('button', { class: kind === id ? 'on' : '', 'data-tip': label, onclick: () => set({ weather: id === 'none' ? undefined : { kind: id, intensity: w?.intensity ?? 0.6 } }, 'Weather: ' + label), html: icon(ic, 16) + `<span>${label}</span>` }))))));
   if (kind !== 'none') world.push(row('Intensity', slider({ min: 0.1, max: 1, step: 0.05, value: w?.intensity ?? 0.6, fmt: (v) => Math.round(v * 100) + '%', onCommit: (v) => patchObj('weather', { intensity: v }, 'Weather intensity') })));
   if (kind === 'wind' || kind === 'storm' || kind === 'rain' || kind === 'snow') {
     const compass = (v) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((v % 360) + 360) % 360) / 45) % 8];
     world.push(row('Wind from', slider({ min: 0, max: 345, step: 15, value: w?.windDir ?? 60, fmt: (v) => `${v}° ${compass(v)}`, onCommit: (v) => patchObj('weather', { windDir: v }, 'Wind direction') })));
     world.push(row('Wind speed', slider({ min: 0, max: 20, step: 1, value: w?.windSpeed ?? (kind === 'wind' ? 8 : kind === 'storm' ? 10 : 3), fmt: (v) => v + ' m/s', onCommit: (v) => patchObj('weather', { windSpeed: v }, 'Wind speed') })));
   }
-  if (kind === 'snow' || kind === 'storm') world.push(toggleRow('Freezing cold', 'sparkle', !!w?.cold, (v) => patchObj('weather', { cold: v || undefined }, v ? 'Cold on' : 'Cold off'), 'Snow drains warmth: stand by campfires to warm up'));
+  if (kind === 'snow') world.push(toggleRow('Freezing cold', 'sparkle', !!w?.cold, (v) => patchObj('weather', { cold: v || undefined }, v ? 'Cold on' : 'Cold off'), 'Snow drains warmth: stand by campfires to warm up'));
   // tide
-  world.push(toggleRow('Rising tide', 'water', !!tide, (v) => set({ tide: v ? { low: -1, high: 2, period: 60 } : undefined }, v ? 'Tide on' : 'Tide off'), 'A sea level that rises and falls over the whole level'));
+  world.push(own('tide', toggleRow('Rising tide', 'water', !!tide, (v) => set({ tide: v ? { low: -1, high: 2, period: 60 } : undefined }, v ? 'Tide on' : 'Tide off'), 'A sea level that rises and falls over the whole level')));
   if (tide) {
     world.push(row('Low water', ui.controlNum({ min: -20, max: 40, step: 0.5 }, tide.low ?? -1, (v) => patchObj('tide', { low: v }, 'Low tide'))));
     world.push(row('High water', ui.controlNum({ min: -20, max: 60, step: 0.5 }, tide.high ?? 2, (v) => patchObj('tide', { high: v }, 'High tide'))));
@@ -286,25 +287,24 @@ function worldSections(ui, ed, st) {
   world.push(row(h('span', { class: 'tb-lbl-ico', html: icon('drop', 14) + 'Air meter' }), h('div', { class: 'tb-seg', 'data-tip': 'Holding your breath under water', 'data-sub': 'Auto: only with a rising tide' },
     [['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']].map(([id, l]) => h('button', { class: air === id ? 'on' : '', onclick: () => set({ air: id === 'on' ? true : id === 'off' ? false : undefined }, 'Air meter: ' + l) }, l)))));
   out.push(sec('World', ...world));
-  // rules: stealth + hostility (systems/stealth.js settings.stealth, systems/teams.js settings.hostility)
+  // rules: hostility (systems/teams.js settings.hostility). Stealth is a row of Systems & displays
   const rules = [];
-  rules.push(toggleRow('Stealth', 'moon', !!st.stealth, (v) => set({ stealth: v || undefined }, v ? 'Stealth on' : 'Stealth off'), 'Enemies need to spot you: sneak, hide in barrels and bushes, avoid sentries'));
   const hostRaw = typeof st.hostility === 'string' ? st.hostility.toLowerCase() : st.hostility === true ? 'teams' : 'default';
   const host = ['teams', 'war', 'on'].includes(hostRaw) ? 'teams' : ['ffa', 'all', 'chaos'].includes(hostRaw) ? 'ffa' : 'default';
   const custom = st.hostility && typeof st.hostility === 'object';
   rules.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('enemies', 14) + 'Who fights whom' }),
     h('div', { class: 'tb-hostility' }, HOSTILITY.filter(([id]) => id !== 'teams' || host === 'teams' || !legacyHidden()).map(([id, label, tip, ic]) => h('button', { class: !custom && host === id ? 'on' : '', 'data-tip': label, 'data-sub': tip, onclick: () => set({ hostility: id === 'default' ? undefined : id }, 'Hostility: ' + label), html: icon(ic, 16) + `<span>${label}</span>` }))),
     custom ? h('p', { class: 'tb-row-note' }, 'Custom team pairs are set (from a template); pick a mode to replace them.') : null));
-  out.push(sec('Rules', ...rules));
+  out.push(own('hostility', sec('Rules', ...rules)));
   // mutators
   const muts = Array.isArray(st.mutators) ? st.mutators : [];
   const togMut = (id) => { const n = muts.includes(id) ? muts.filter((m) => m !== id) : [...muts, id]; set({ mutators: n.length ? n : undefined }, 'Mutators'); };
-  out.push(sec('Mutators', h('div', { class: 'tb-mutators' }, MUTATORS.map(([id, label, tip]) => h('button', { class: 'tb-mut' + (muts.includes(id) ? ' on' : ''), 'data-tip': label, 'data-sub': tip, 'aria-pressed': String(muts.includes(id)), onclick: () => togMut(id) }, label))),
+  out.push(own('mutators', sec('Mutators', h('div', { class: 'tb-mutators' }, MUTATORS.map(([id, label, tip]) => h('button', { class: 'tb-mut' + (muts.includes(id) ? ' on' : ''), 'data-tip': label, 'data-sub': tip, 'aria-pressed': String(muts.includes(id)), onclick: () => togMut(id) }, label))),
     h('div', { class: 'tb-mut-foot' }, h('small', {}, muts.length ? `${muts.length} active` : 'Silly rules for the whole level'),
       h('button', { class: 'tb-act tb-mut-dice', 'data-tip': 'Roll the mutator dice', 'data-sub': 'Picks two random mutators', onclick: () => { const pool = MUTATORS.map((m) => m[0]).sort(() => Math.random() - 0.5); set({ mutators: pool.slice(0, 2) }, 'Mutator dice'); ed.sound?.('stamp'); }, html: icon('dice', 16) + 'Roll' }),
-      muts.length ? h('button', { class: 'tb-act', onclick: () => set({ mutators: undefined }, 'Clear mutators') }, 'Clear') : null)));
+      muts.length ? h('button', { class: 'tb-act', onclick: () => set({ mutators: undefined }, 'Clear mutators') }, 'Clear') : null))));
   // match & race
-  const match = obj('match'); const race = obj('race'); const games = [];
+  const match = obj('match'); const games = [];
   games.push(toggleRow('Team match', 'sports', !!match, (v) => set({ match: v ? { sport: 'soccer', teamSize: 3, time: 180, difficulty: 3 } : undefined }, v ? 'Match on' : 'Match off'), 'AI teammates and rivals play a match on your pitch'));
   if (match) {
     games.push(h('div', { class: 'tb-seg tb-match-sport' }, MATCH_SPORTS.map(([id, l]) => h('button', { class: (match.sport || 'soccer') === id ? 'on' : '', onclick: () => patchObj('match', { sport: id }, 'Match sport') }, l))));
@@ -314,13 +314,8 @@ function worldSections(ui, ed, st) {
     games.push(row('Rival skill', slider({ min: 1, max: 5, step: 1, value: match.difficulty ?? 3, fmt: (v) => DIFF[v] || String(v), onCommit: (v) => patchObj('match', { difficulty: v }, 'Rival skill') })));
     games.push(h('p', { class: 'tb-row-note' }, 'Needs a Match Controller part: these settings override its props.'));
   }
-  games.push(toggleRow('Race', 'flag', !!race, (v) => set({ race: v ? { laps: 3, rivals: 3 } : undefined }, v ? 'Race on' : 'Race off'), 'Laps through checkpoint rings against rival racers'));
-  if (race) {
-    games.push(row('Laps', slider({ min: 1, max: 9, step: 1, value: race.laps ?? 3, fmt: (v) => String(v), onCommit: (v) => patchObj('race', { laps: v }, 'Laps') })));
-    games.push(row('Rivals', slider({ min: 0, max: 7, step: 1, value: race.rivals ?? 3, fmt: (v) => String(v), onCommit: (v) => patchObj('race', { rivals: v }, 'Rivals') })));
-    games.push(h('p', { class: 'tb-row-note' }, 'Needs a Race Start Gate; place checkpoint rings in order to make the track.'));
-  }
-  out.push(sec('Match & race', ...games));
+  games.push(h('p', { class: 'tb-row-note' }, 'For a race, place a Race Start Gate: laps and rivals are set on the gate.'));
+  out.push(own('match', sec('Match & race', ...games)));
   return out;
 }
 
@@ -432,22 +427,6 @@ function jumpRuler(lvl, moves) {
     h('p', { class: 'tb-row-note' }, 'At full run speed, from flat ground. Build gaps at about 85 % of these for a comfortable course.'));
 }
 
-// ---------------------------------------------------------------- V2-08 HUD & timer
-function hudSection(ui, ed, st) {
-  const hud = st.hud && typeof st.hud === 'object' ? st.hud : {};
-  const put = (patch, label) => { const n = { ...hud, ...patch }; for (const k of Object.keys(n)) if (n[k] === undefined) delete n[k]; ed.setSettings({ hud: Object.keys(n).length ? n : undefined }, label); };
-  const timer = ['up', 'off'].includes(hud.timer) ? hud.timer : 'auto';
-  const kids = [];
-  kids.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('clock', 14) + 'Clock' }), h('div', { class: 'tb-seg', style: SEG_WRAP, 'data-tip': 'The clock in the top corner', 'data-sub': 'Auto: only for races, survive goals and time limits' },
-    [['auto', 'Auto'], ['up', 'Stopwatch'], ['off', 'Hidden']].map(([v, l]) => h('button', { style: NOWRAP, class: timer === v ? 'on' : '', onclick: () => put({ timer: v === 'auto' ? undefined : v }, 'Clock: ' + l) }, l)))));
-  kids.push(h('p', { class: 'tb-row-note' }, timer === 'up' ? 'A stopwatch runs from the start: great for challenge courses.' : timer === 'off' ? 'No clock on screen (a time limit still counts down).' : (st.timeLimit ?? 0) > 0 ? `Counts down from ${st.timeLimit} s (set in Level ▸ Time limit).` : 'Shows only when time matters.'));
-  kids.push(toggleRow('Hearts', 'heart', hud.hearts !== false, (v) => put({ hearts: v ? undefined : false }, v ? 'Show hearts' : 'Hide hearts'), 'The hero’s health'));
-  kids.push(toggleRow('Coin & star counters', 'coin', hud.counters !== false, (v) => put({ counters: v ? undefined : false }, v ? 'Show counters' : 'Hide counters'), 'Coins, keys and stars in the corner'));
-  kids.push(toggleRow('Goal checklist', 'target', hud.goals !== false, (v) => put({ goals: v ? undefined : false }, v ? 'Show goals' : 'Hide goals'), 'The list of goals for this level'));
-  return sec('HUD & timer', ...kids);
-}
-
-// ---------------------------------------------------------------- V2-08 Kits
 // W4K: Level Settings groups registered by kits / streams (levelSettingsRegistry.js); a group that throws is skipped (logged)
 function registeredSections(ui, ed, lvl, st) {
   const out = [];
@@ -466,16 +445,4 @@ function registeredSections(ui, ed, lvl, st) {
     } catch (e) { console.error('[levelSettings] group ' + g.id, e); }
   }
   return out;
-}
-function kitsSection(ui, ed, st) {
-  const g = currentGame(); const inGame = !!(g && editingLevel() && g.levels[editingLevel()]);
-  const on = (k) => (inGame ? !!g.systems?.[k] : Array.isArray(st.kits) && st.kits.includes(k));
-  const toggle = (k) => {
-    const v = !on(k);
-    if (inGame) { setGameKit(k, v); ui.refreshLevel?.(); return; }
-    const cur = Array.isArray(st.kits) ? st.kits : []; const n = v ? [...cur, k] : cur.filter((x) => x !== k);
-    ed.setSettings({ kits: n.length ? n : undefined }, (v ? 'Kit on: ' : 'Kit off: ') + (KIT_INFO[k]?.label || k));
-  };
-  return sec('Kits', h('p', { class: 'tb-row-note', style: { marginTop: 0, marginLeft: 0, maxWidth: 'none', textAlign: 'left' } }, inGame ? `Kits of the whole game “${g.title}”: they switch on game systems for every level.` : 'Switch on whole game systems for this level.'),
-    h('div', { class: 'tb-mutators tb-kits' }, Object.entries(KIT_INFO).map(([k, info]) => h('button', { class: 'tb-mut' + (on(k) ? ' on' : ''), 'aria-pressed': String(on(k)), 'data-tip': info.label, 'data-sub': info.blurb, onclick: () => toggle(k), html: icon(info.icon, 13) + ' ' + info.label }))));
 }

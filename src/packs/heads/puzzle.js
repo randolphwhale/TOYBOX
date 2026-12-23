@@ -101,7 +101,6 @@ try {
       const set = (k, v, label) => { const nx = { ...e, [k]: v }; for (const x of Object.keys(nx)) if (nx[x] === undefined) delete nx[x]; c.setExt('puzzle', Object.keys(nx).length ? nx : undefined, label); };
       const out = [];
       const chk = (label, key, def, tip) => { const i = document.createElement('input'); i.type = 'checkbox'; i.checked = e[key] ?? def; i.onchange = () => set(key, i.checked === def ? undefined : i.checked, label); const l = document.createElement('label'); l.title = tip; l.append(i, document.createTextNode(' ' + label)); out.push(c.row ? c.row(l) : l); };
-      chk('Move counter and par on screen', 'hud', true, 'Shows Moves / Par, stars and the undo / reset keys while the hero is in a puzzle room');
       chk('Undo and reset keys', 'undo', true, 'Swap key: undo the last move; hold it: reset the room. Off = only Reset Buttons reset');
       chk('Hint stones may show the next move', 'hints', true, 'A Hint Stone runs the solver and points at the next best move');
       return out;

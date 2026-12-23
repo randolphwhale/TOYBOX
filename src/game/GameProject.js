@@ -22,6 +22,8 @@ import {areaParts} from './Areas.js';
 //   story: { dialogues: {}, cutscenes: {}, intro: [{ text, who? }], outro: [{ text, who? }] }  game-wide; levels may carry their own
 //   credits: { sections: [{ title, names: [] }], after: levelId|null }  (after = the finale; default: last level of the last world)
 //   options: { lives: 0 (off), onFinish: 'credits'|'roam', savesWhen: 'clear+hub'|'clear'|'always' }
+//     + look, hero, costume, time, systems (rows of systemsRecord.js): the same settings a level has, for every level that sets none
+//     + playerChanges: true = players may change mutators and hero (absent = off)
 //   collectibles: [{ id, label, icon, color, perLevel }]   (labels for the HUD / cards; 'stars' always exists)
 //   saveSlots: 1..3 (0 = arcade, no saving) }
 //
@@ -48,6 +50,7 @@ import {areaParts} from './Areas.js';
 // + W5a I3: kindOf(part) ($kind or def.collectible), setDefLookup(getDef), gotByKind(save, levelId?) -> {kind: n}, collectibleOf(game, kind)
 //   levelStats(...) also gives starList [{pid, label, hidden}], kinds {kind: [pids]}, blurb, medals
 import { STORAGE_KEYS } from '../core/constants.js';
+import { cleanRows } from './systemsRecord.js';
 import { LevelStore, minifyLevel, unminifyLevel } from '../core/LevelStore.js';
 import { readShare, exportGame as shareExportGame, ShareError } from '../core/share/index.js';
 
@@ -133,6 +136,16 @@ function normNeeds(n, errors, where) {
   return o;
 }
 
+// options that hold for every level until a level says otherwise (game/forPlay.js giveGame)
+function wholeGame(op) {
+  const o = {};
+  if (op.look === 'console' || op.look === 'handheld') o.look = op.look;
+  for (const k of ['hero', 'costume']) if (typeof op[k] === 'string' && op[k]) o[k] = op[k].slice(0, 60);
+  if (isObj(op.time) && Object.keys(op.time).length) o.time = clone(op.time);
+  const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
+  if (op.playerChanges === true) o.playerChanges = true;
+  return o;
+}
 export function validateGame(json) {
   let src = json; const errors = [];
   if (typeof src === 'string') { try { src = JSON.parse(src); } catch (e) { return { ok: false, errors: ['Not valid JSON'], game: emptyGame() }; } }
@@ -189,7 +202,7 @@ export function validateGame(json) {
   const cr = isObj(g.credits) ? g.credits : {};
   g.credits = { sections: (Array.isArray(cr.sections) ? cr.sections : []).filter(isObj).map((s) => ({ title: str(s.title), names: arr(s.names).map((n) => str(n)).filter(Boolean) })), after: has(cleanId(cr.after)) ? cleanId(cr.after) : null };
   const op = isObj(g.options) ? g.options : {};
-  g.options = { ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), lives: Math.max(0, Math.min(99, Math.round(+op.lives || 0))), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
+  g.options = { ...wholeGame(op), ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), lives: Math.max(0, Math.min(99, Math.round(+op.lives || 0))), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
   // W5a I6: what the game OFFERS (players switch it on per save in Settings; off by default): extra hearts, a slower level clock,
   // "Helping Hand: skip this level" after `skipAfter` failures in one level (0 = never)
   if (isObj(op.assist)) { const a = op.assist; const as = { extraHearts: Math.max(0, Math.min(5, Math.round(+a.extraHearts || 0))), slowClock: !!a.slowClock, skipAfter: Math.max(0, Math.min(20, Math.round(+a.skipAfter || 0))) }; if (as.extraHearts || as.slowClock || as.skipAfter) g.options.assist = as; }

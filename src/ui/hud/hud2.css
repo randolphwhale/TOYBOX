@@ -451,9 +451,6 @@ html.hz-play .tb-retry { bottom: max(96px, calc(var(--hz-bc-end, 0px) + 10px)) !
 #ui .stkt .t:nth-last-child(n+3) { display: none; }
 
 /* Level Settings > HUD & timer (settings.hud): hidden blocks (Hud._hudPrefs toggles the classes) */
-html.hz-nohearts .hud .hud-hearts { display: none; }
-html.hz-nocounters .hud .hud-counters { display: none; }
-html.hz-nogoals .hx-obj { display: none; }
 @media (max-height: 480px) { .hud .hud-controls:not(.fade) { transform: scale(.76); transform-origin: left bottom; } }
 
 /* Keep toasts below a newly announced move as soon as it opens. */

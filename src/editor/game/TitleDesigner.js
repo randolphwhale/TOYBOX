@@ -3,6 +3,10 @@ import {balanceStudio} from './BalanceStudio.js';
 import {threadStudio} from './ThreadStudio.js';
 import {editLessons} from './PetLessons.js';
 import {editGameMemory} from '../AreaStudio.js';
+import { gameList } from '../SystemsDisplays.js';
+import { sliceList, inSlice } from '../../successor/curation.js';
+import { allCostumes } from '../../systems/api.js';
+import { HEROES } from '../../systems/heroes.js';
 import { projectTrack } from '../../audio/musicEngine.js';
 import { projectSongs } from '../../audio/songFile.js';
 // V2-08 Game editor. Title screen designer with a live preview (editor_ux.md 12.5), save slots and options (12.6), game settings,
@@ -15,22 +19,10 @@ import { projectSongs } from '../../audio/songFile.js';
 //   The preview is the real title markup (src/ui/game/common.js logoHTML / particlesHTML) in a 1280×720 stage scaled to fit.
 //   Click the logo, subtitle, prompt or backdrop in the preview to jump to its control. Typing updates the preview at once; the
 //   change is committed (undo step + save) when the field loses focus.
-import { LOGO_STYLES, TITLE_PARTICLES, KITS, WORLD_COLORS } from '../../game/GameProject.js';
+import { LOGO_STYLES, TITLE_PARTICLES, WORLD_COLORS } from '../../game/GameProject.js';
 import { ensureCss, logoHTML, particlesHTML, esc, hex } from '../../ui/game/common.js';
 import { MUSIC_STYLES, sfx } from '../../audio/Sfx.js';
 
-export const KIT_INFO = {
-  kart: { label: 'Kart racing', icon: 'vehicles', blurb: 'Race tracks, karts, item boxes, cups' },
-  battle: { label: 'Pet battles', icon: 'characters', blurb: 'Turn-based battles with Pals and trainers' },
-  rpg: { label: 'RPG', icon: 'backpack', blurb: 'Stats, levels, equipment and quests' },
-  cards: { label: 'Trading cards', icon: 'stamp', blurb: 'Card packs, a binder and card duels' },
-  home: { label: 'Home & cosy', icon: 'heart', blurb: 'Furniture, gardens, fishing, a house to decorate' },
-  challenge: { label: 'Challenge', icon: 'flag', blurb: 'Medals, instant retry, ghost runs, clear conditions' },
-  quest: { label: 'Exploration', icon: 'key', blurb: 'Abilities, ability gates, energy and a room map across the whole game' },
-  view: { label: 'View', icon: 'camera', blurb: 'Side-scroller, top-down or fixed-room views for a whole level' },
-  mode: { label: 'Game mode', icon: 'target', blurb: 'How to win and lose, score zones, spawners, HUD widgets, shops' },
-  puzzle: { label: 'Puzzles', icon: 'gear', blurb: 'Push blocks, switches, mirrors, teleporters, rooms with undo' },
-};
 const STYLE_LABEL = { chunky: 'Chunky', rounded: 'Rounded', neon: 'Neon', carved: 'Carved', paper: 'Paper-cut', stencil: 'Stencil', storybook: 'Storybook', pixel: 'Pixel' };
 const PARTICLE_LABEL = { none: 'None', leaves: 'Leaves', snow: 'Snow', stars: 'Stars', confetti: 'Confetti', bubbles: 'Bubbles' };
 const SWATCHES = [0xffc61a, 0xff5a7a, 0x4fb4ff, 0x52c76a, 0x9b6bff, 0xff9a2e, 0x2ec4b6, 0xffffff, 0xffd9a0, 0x2b1636];
@@ -82,12 +74,6 @@ const CSS = `
 .gb-sec-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;background:#f4f6fc;border-radius:12px;padding:8px;color:var(--ink,#2a3252)}
 .gb-sec-row small{color:var(--ink3,#8f97b8);font:700 11.5px var(--font,system-ui)}
 .gb-sec-row>div{flex:1;display:flex;flex-direction:column;gap:5px}
-.gb-kits{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.gb-kit{display:flex;gap:10px;align-items:center;text-align:left;padding:10px;border-radius:14px;background:#f4f6fc;box-shadow:inset 0 0 0 2px #e3e8f5;color:var(--ink,#2a3252)}
-.gb-kit.on{background:#eaf3ff;box-shadow:inset 0 0 0 2px #4d8dff}
-.gb-kit b{display:block;font:900 13.5px var(--font,system-ui)} .gb-kit small{display:block;font:700 11px var(--font,system-ui);color:var(--ink3,#8f97b8);margin-top:2px}
-.gb-kit .ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#fff;color:var(--ink2,#5b6488)}
-.gb-kit.on .ic{background:#4d8dff;color:#fff}
 `;
 
 const clampTxt = (s, n) => String(s ?? '').slice(0, n);
@@ -212,16 +198,22 @@ export function openTitleDesigner(host, ctx, o = {}) {
       kids.push(field('Story paths',h('button',{class:'gb-btn',onclick:()=>threadStudio(G,()=>{commit('Story paths');body()})},'Story paths…'),h('small',{},(G.options.threads?.scenes.length||0)+' scenes • choices, bonds and endings')));
       kids.push(field('Pet progression',h('button',{class:'gb-btn',onclick:()=>editLessons(G,()=>{commit('Pet moves');body()})},'Pet moves…'),h('small',{},Object.keys(G.options.learnsets||{}).length+' custom species in this game')));
       kids.push(field('Made by', text('author', G.author, 'Your name', 60, (G2, v) => { G2.author = v.trim(); }, 'Author')));
-      kids.push(field('Kits', h('div', { class: 'gb-kits' }, KITS.map((k) => { const on = !!G.systems[k]; const info = KIT_INFO[k] || { label: k, icon: 'gear', blurb: '' };
-        return h('button', { class: 'gb-kit' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => { if (on) delete G.systems[k]; else G.systems[k] = true; commit((on ? 'Kit off: ' : 'Kit on: ') + info.label); body(); } },
-          h('span', { class: 'ic', html: icon(info.icon, 18) }), h('span', {}, h('b', {}, info.label), h('small', {}, info.blurb))); })),
-        h('small', {}, 'Kits switch on whole game systems for every level of this game')));
+      // the same settings a level has, for every level that sets none of its own (game/forPlay.js)
+      const whole = (key, label, opts, usual, note) => field(label, h('select', { class: 'gb-select', 'data-key': key, onchange: (e) => { const v = e.target.value; if (v) G.options[key] = v; else delete G.options[key]; commit(label); body(); } },
+        opts.map(([v, l]) => h('option', { value: v, selected: (G.options[key] || usual) === v }, l))), h('small', {}, note));
+      kids.push(field('Systems & displays', gameList(G, (label) => { commit(label); body(); }, { select: 'gb-select', x: 'gb-icon' }), h('small', {}, 'For every level of this game. A level can say otherwise in its own list.')));
+      kids.push(whole('look', 'Look', [['', 'Handheld'], ['console', 'Console']], '', 'Every level uses this unless it picks its own look'));
+      kids.push(whole('hero', 'Starting hero', [['', G.options.playerChanges ? 'Player\u2019s pick' : 'Pip'], ...HEROES.filter((x) => x.id === G.options.hero || (x.id !== 'pip' && inSlice('hero', x.id))).map((x) => [x.id, x.name])], '', 'Every level starts as this hero unless it picks its own'));
+      const costumes = sliceList('costume', allCostumes() || [], G.options.costume);
+      if (costumes.length) kids.push(whole('costume', 'Costume', [['', 'Classic hero'], ...costumes.map((c) => [c.id, c.label || c.id])], '', 'Every level uses this unless it picks its own'));
+      kids.push(field('Players may change mutators and hero', seg([[false, 'No'], [true, 'Yes']], !!G.options.playerChanges, (v) => { if (v) G.options.playerChanges = true; else delete G.options.playerChanges; commit('Players may change mutators and hero'); body(); }),
+        h('small', {}, G.options.playerChanges ? 'The pause menu has Mutators, and players start as the hero they picked last' : 'Everyone plays the game as you made it. Hero Pedestals you place still work')));
       const cols = G.collectibles;
       kids.push(field('Collectibles', h('div', { class: 'gb-sec-row' }, h('div', {}, h('b', {}, '★ Stars'), h('small', {}, 'Always on: one for clearing a level, one per Bonus Star. Saved forever'))),
         ...cols.map((c, i) => {
           const nm = h('input', { class: 'gb-input', type: 'text', value: c.label, maxlength: 24 }); nm.addEventListener('change', () => { c.label = nm.value.trim() || c.id; commit('Collectible name'); }); nm.addEventListener('keydown', (e) => e.stopPropagation());
           const ic = h('input', { class: 'gb-input gb-narrow', type: 'text', value: c.icon, maxlength: 2 }); ic.addEventListener('change', () => { c.icon = ic.value || '◆'; commit('Collectible icon'); }); ic.addEventListener('keydown', (e) => e.stopPropagation());
-          return h('div', { class: 'gb-sec-row' }, h('div', {}, h('div', { class: 'gb-row' }, ic, nm), seg([[false, 'Saved forever'], [true, 'Per run']], c.perLevel, (v) => { c.perLevel = v; commit('Collectible'); body(); })),
+          return h('div', { class: 'gb-sec-row' }, h('div', {}, h('div', { class: 'gb-row' }, ic, nm)),
             h('button', { class: 'gb-icon', 'data-tip': 'Remove', html: icon('trash', 15), onclick: () => { cols.splice(i, 1); commit('Remove collectible'); body(); } }));
         }),
         h('button', { class: 'gb-btn', html: icon('plus', 14) + 'Add a collectible kind', onclick: () => { const id = 'c' + (cols.length + 1); cols.push({ id, label: ['Gems', 'Shells', 'Acorns', 'Bolts'][cols.length % 4], icon: ['◆', '❂', '♣', '⚙'][cols.length % 4], color: WORLD_COLORS[(cols.length + 2) % WORLD_COLORS.length], perLevel: false }); commit('Add collectible'); body(); } })));
@@ -233,7 +225,7 @@ export function openTitleDesigner(host, ctx, o = {}) {
         h('div', { class: 'gb-row' }, h('small', {}, 'Extra hearts'), numIn(as.extraHearts, 5, (v) => putAs({ extraHearts: v }, 'Assist: extra hearts'))),
         h('div', { class: 'gb-row' }, h('small', {}, 'Slower level clock'), seg([[false, 'Off'], [true, 'On (+50 %)']], !!as.slowClock, (v) => putAs({ slowClock: v }, 'Assist: slow clock'))),
         h('div', { class: 'gb-row' }, h('small', {}, 'Offer "skip this level" after'), numIn(as.skipAfter, 20, (v) => putAs({ skipAfter: v }, 'Assist: skip')), h('small', {}, 'tries (0 = never)')))),
-        h('small', {}, 'Players switch the Helping Hand on in Settings (off by default). A skipped level counts as cleared, without its stars')));
+        h('small', {}, 'Players switch the Helping Hand on in the pause menu (off by default). A skipped level counts as cleared, without its stars')));
     }
     right.replaceChildren(...kids);
   }

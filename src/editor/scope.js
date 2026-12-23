@@ -1,0 +1,55 @@
+// The editor's side of "game, then level, then area; the later one wins" (game/forPlay.js): which settings the open area changes itself,
+// the small line that says so under a setting, and the way back to what the level or the game says.
+import { icon } from './icons.js';
+import { h } from './dom.js';
+import { Batch, SetExt, SetSettings } from './History.js';
+import { GAME_SETTINGS } from '../game/forPlay.js';
+import { beneath, followsLevel, openGame } from './SystemsDisplays.js';
+
+const NAMES = { sky: 'Sky', gravity: 'Gravity', killY: 'Fall limit', timeLimit: 'Time limit', music: 'Music', musicStyle: 'Music track', streaming: 'Scenery loading', look: 'Look', hero: 'Starting hero', heroKit: 'Hero kit',
+  costume: 'Costume', startPowerup: 'Powerup', startGear: 'Starting gear', startSpells: 'Starting spells', clock: 'Day & night', calendar: 'Calendar', time: 'Time of day', weather: 'Weather', tide: 'Rising tide', air: 'Air meter',
+  stealth: 'Stealth', hostility: 'Who fights whom', mutators: 'Mutators', match: 'Team match', race: 'Race', systems: 'Systems & displays', skybox: 'Sky colours', objectives: 'Goals' };
+const EXT = { view: 'View', rpg: 'RPG settings', quest: 'Exploration', puzzle: 'Puzzle rooms' };
+const nameOf = (k) => NAMES[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+const setHere = (l, k) => l.settings[k] !== undefined && l.settings[k] !== '';
+
+// give settings back to the step below
+export function clearHere(ed, keys, label, ext = []) {
+  const l = ed.store.getLevel(), before = {}, after = {}; for (const k of keys) { before[k] = l.settings[k]; after[k] = undefined; }
+  ed.history.push(new Batch([...ext.map((k) => new SetExt(k, l.ext?.[k], undefined)), new SetSettings(before, after)], label));
+}
+// what Editor.setSettings must store: "nothing" over something the level (or the game) sets is a choice of its own, kept as null
+export function storable(level, patch) {
+  const below = beneath(level), out = { ...patch }, area = followsLevel(level);
+  for (const k in out) if ((out[k] === undefined || out[k] === '') && k !== 'systems' && (area || GAME_SETTINGS.includes(k)) && below[k] != null && below[k] !== '') out[k] = null;
+  return out;
+}
+export function ownership(ed, level) {
+  if (!followsLevel(level)) return (keys, node) => node;
+  return (keys, node) => {
+    const mine = [].concat(keys).filter((k) => setHere(level, k));
+    return h('div', { class: 'ls-own', 'data-own': [].concat(keys).join(' ') }, node, h('div', { style: { display: 'flex', justifyContent: 'flex-end', margin: '1px 0 5px' } }, mine.length
+      ? h('button', { class: 'tb-act', style: { height: '22px', padding: '0 8px', fontSize: '11px' }, 'data-back': mine[0], onclick: () => clearHere(ed, mine, nameOf(mine[0]) + ': same as level') }, 'Back to the level\u2019s setting')
+      : h('small', { style: { font: '700 11px var(--font)', color: 'var(--ink3)' } }, 'Same as level')));
+  };
+}
+// the first section while an area other than the main one is open
+export function areaSection(ed, level, sec) {
+  if ((level.ext?.atlas?.current || 'main') === 'main' || !level.ext?.atlas) return null;
+  const note = (t) => h('p', { class: 'tb-row-note', style: { margin: '0 0 6px', maxWidth: 'none', textAlign: 'left' } }, t);
+  if (!followsLevel(level)) return sec('This area', note('This area was made before areas could follow their level, so it has its own copy of every setting.'),
+    h('button', { class: 'tb-act', style: { width: '100%' }, onclick: () => ed.setSettings({ inherit: 'level' }, 'Follow the level') }, 'Follow the level where nothing is set'));
+  const keys = Object.keys(level.settings).filter((k) => k !== 'inherit' && setHere(level, k)), ext = Object.keys(EXT).filter((k) => level.ext?.[k] && Object.keys(level.ext[k]).length);
+  const chip = (label, back) => h('span', { class: 'tb-loadchip' }, label, h('button', { 'aria-label': label + ': back to the level\u2019s setting', 'data-tip': 'Back to the level\u2019s setting', html: icon('close', 12), onclick: back }));
+  return sec('This area', note(keys.length + ext.length ? 'Everything else is the same as the level. Changed in this area:' : 'Every setting is the same as the level until you change it here.'),
+    keys.length + ext.length ? h('div', { class: 'tb-loadchips' }, keys.map((k) => chip(nameOf(k), () => clearHere(ed, [k], nameOf(k) + ': same as level'))), ext.map((k) => chip(EXT[k], () => clearHere(ed, [], EXT[k] + ': same as level', [k])))) : null);
+}
+// a select for a setting the whole game can set too. opts: [[value, label]], where value '' means "none of these"
+export function scopedSelect(ed, level, key, opts, label, usual = '') {
+  const area = followsLevel(level), below = beneath(level)[key], base = area ? 'level' : openGame() ? 'game' : null;
+  const own = level.settings[key], text = (v) => opts.find(([o]) => o === (v || usual))?.[1] || String(v || usual), NONE = '(none)';
+  const cur = own === undefined || (own === '' && !below) ? (base ? '' : usual || NONE) : own === null || own === '' ? NONE : own;
+  return h('select', { class: 'tb-select', 'data-scoped': key, onchange: (e) => { const v = e.target.value; if (v === '') clearHere(ed, [key], label + ': same as ' + base); else ed.setSettings({ [key]: v === NONE ? undefined : v }, label); } },
+    base ? h('option', { value: '', selected: cur === '' }, `Same as ${base} (${text(below)})`) : null,
+    opts.map(([v, l]) => h('option', { value: v || NONE, selected: cur === (v || NONE) }, l)));
+}

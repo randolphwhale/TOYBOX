@@ -378,6 +378,11 @@ for (const [id, op] of Object.entries({calendarDate:'setDate', calendarSeason:'s
     else if (!cal[op](a.value)) X.log('Invalid calendar value', 'warn');
   });
 }
+// Systems & displays: a rule wins over the maker's list until 'back' or a restart
+registerAction('display', (X, a) => {
+  const on = a.value === 'back' ? null : a.value !== 'hide' && a.value !== false;
+  if (!X.ctx.displays?.set?.(a.display, on)) X.log(`no display called "${a.display}"`, 'warn');
+});
 export function runAction(X, a, info) {
   const fn = ACTIONS[a?.do];
   if (!fn) { X.log(`unknown action "${a?.do}"`, 'warn'); return true; }

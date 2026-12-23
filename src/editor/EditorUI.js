@@ -1,4 +1,5 @@
 import {Frustum,Matrix4} from 'three';
+import { inForce } from './SystemsDisplays.js';
 import {trialFor} from './tryPart.js';
 import { CATEGORIES, SKIES } from '../core/constants.js';
 import { LevelStore } from '../core/LevelStore.js';
@@ -162,7 +163,7 @@ export class EditorUI {
       this.extrasEl, this.searchBtn, this.helpBtn, this.moreBtn, this.testBtn, play);
     // overflow candidates: [element, priority (lower hides first), menu items when hidden]
     this.overflow = [
-      { el: sky, prio: 10, items: () => [{ label: 'Sky…', icon: 'sun', sub: SKY_INFO[ed.store.getLevel().settings.sky]?.label || 'Day', run: () => this.toggleSkyPop(this.moreBtn) }] },
+      { el: sky, prio: 10, items: () => [{ label: 'Sky…', icon: 'sun', sub: SKY_INFO[inForce(ed.store.getLevel()).sky]?.label || 'Day', run: () => this.toggleSkyPop(this.moreBtn) }] },
       { el: layer, prio: 20, items: () => [{ label: 'Slice up', icon: 'up', keys: ']', sub: fmtM(ed.layerY) + ' m now', run: () => ed.stepSlice(1) }, { label: 'Slice down', icon: 'down', keys: '[', run: () => ed.stepSlice(-1) }] },
       { el: this.helpBtn, prio: 30, items: () => [{ label: 'Help & shortcuts', icon: 'help', keys: '? / F1', run: () => this.openHelp() }] },
       { el: snapWrap, prio: 40, items: () => [{ label: ed.snap ? 'Snap to grid: on' : 'Snap to grid: off', icon: 'magnet', keys: 'G', checked: ed.snap, run: () => ed.toggleSnap() }, { label: 'Grid size & axes…', icon: 'grid', run: () => this.toggleSnapPop(this.moreBtn) }] },
@@ -581,7 +582,7 @@ export class EditorUI {
     if (this.snapPop) { this.snapPop.remove(); this.snapPop = null; document.removeEventListener('pointerdown', this._popAway, true); this.refreshTools(); return true; } return false; }
   toggleSkyPop(anchor) {
     if (this.closePopovers()) return;
-    const ed = this.ed; const cur = ed.store.getLevel().settings.sky || 'day';
+    const ed = this.ed; const cur = inForce(ed.store.getLevel()).sky || 'day';
     const r = (anchor && anchor.offsetParent ? anchor : this.skyBtn.offsetParent ? this.skyBtn : this.moreBtn).getBoundingClientRect();
     this.skyPop = h('div', { class: 'tb-popover tb-skypop', style: { left: Math.max(8, Math.min(innerWidth - 300, r.left - 120)) + 'px', top: r.bottom + 10 + 'px' } },
       h('div', { class: 'tb-pop-lbl' }, 'Sky'),
@@ -685,7 +686,7 @@ export class EditorUI {
   refreshLevel() {
     const lvl = this.ed.store.getLevel();
     if (document.activeElement !== this.nameInput) this.nameInput.value = lvl.name;
-    const sk = SKY_INFO[lvl.settings.sky] ? lvl.settings.sky : 'day';
+    const sky = inForce(lvl).sky, sk = SKY_INFO[sky] ? sky : 'day';
     if (this.skyBtn) { this.skyBtn.style.background = SKY_INFO[sk].bg; this.skyBtn.innerHTML = icon(SKY_INFO[sk].icon, 20); this.skyBtn.dataset.tip = 'Sky: ' + SKY_INFO[sk].label; }
     this.renderGrid(); this.schedulePanel(true); this.refreshStats?.();
   }

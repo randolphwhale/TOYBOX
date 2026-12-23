@@ -213,7 +213,7 @@ export function renderEnemySection(el, pctx) {
   ensureCss(); el.textContent = '';
   const box = h('div', { class: 'rpe', style: 'min-width:0;gap:6px' });
   const v = (k) => pctx.values(k)[0];
-  box.append(h('div',{class:'rpe-tip'},'Setting a level, special rank or loot table enables RPG combat for this level. Use 0 to follow Level Zones or RPG settings.'));
+  box.append(h('div',{class:'rpe-tip'},isRpg(pctx.ed) ? 'A level of 0 follows Level Zones or the RPG settings.' : 'There is no RPG in this level, so a level or rank only gives more health. Turn RPG on in Systems & displays.'));
   const lvl=clampEnemy(v('$lvl')),rank=v('$rank');
   function clampEnemy(n){return Math.max(0,Math.min(LEVEL_CAP,Math.round(+n||0)))}
   if(lvl)box.append(h('div',{class:'rpe-tip'},'Base HP × '+((1+.22*(lvl-1))*(rank==='elite'?2.2:rank==='boss'?1.5:1)).toFixed(2)+' before rounding. Damage × '+(1+.15*(lvl-1)).toFixed(2)+' before defence.'));
