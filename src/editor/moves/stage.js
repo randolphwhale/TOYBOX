@@ -88,7 +88,7 @@ export const SHOWS = {
   swimDash: { set: 'pool', *run(a) { a.go(1); yield* a.wait(0.9); a.hold('crouch'); yield* a.wait(0.8); a.up('crouch'); a.spin(); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.3); } },
 };
 // the moment a move looks most like itself: [controller state or a test, frames after it starts]
-const SHOT = { run: [(p) => p.sprinting, 12], doubleTapRun: [(p) => p.sprinting, 4], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 6], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
+const SHOT = { run: [(p) => p.sprinting, 12], doubleTapRun: [(p) => p.sprinting, 4], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 9], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
   airSpin: ['airspin', 5], dive: ['dive', 9], groundPound: ['pound', 12], poundJump: ['poundjump', 14], twirl: ['twirl', 20], spin: ['spin', 6], wallKick: ['walljump', 5], ledgeGrab: ['ledge', 14], climb: ['ladder', 30], climbLeap: [(p) => p.state !== 'ladder' && !p.grounded && p.pos.y > 1.5, 7],
   swimDash: ['swim', 112], waterJump: [(p) => p.state !== 'swim' && p.pos.z > 6 && p.vel.y > 2, 7] };
 const FROM_RUN = {
@@ -196,6 +196,8 @@ export async function createStage(canvas, app) {
       const s = showOf(next); if (!s) return false; const sig = JSON.stringify([next, moveset, gravity]); if (sig === st._sig) return true; st._sig = sig;
       id = next; show = s; level = { moveset: structuredClone(moveset), gravity }; build(); return true;
     },
+    // a picture is taken in one go, so a move that needs a weapon gets it beforehand
+    async gear(name, moveset = { airJumps: 1 }) { if (st.show(name, moveset)) try { await api.p.ctx.equipment?.give?.('base_steel_sword'); } catch (e) {} },
     shot(name, w, h, moveset = { airJumps: 1 }) {
       if (!st.show(name, moveset)) return null; const [state, after] = SHOT[name] || [() => true, 40];
       let n = 0; while (n++ < 400 && (rest > 0 || !(typeof state === 'function' ? state(api.p) : api.p.state === state))) tick(); for (n = 0; n < after; n++) tick();

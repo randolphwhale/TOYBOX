@@ -111,7 +111,7 @@ function takeShots(app, onShot, alive) {
     const todo = MOVE_NAMES.filter((k) => !shots.has(k)); if (!todo.length) return; let st = null;
     try {
       st = await createStage(document.createElement('canvas'), app); st.pause();
-      for (const k of todo) { await new Promise((r) => setTimeout(r, 24)); if (!alive()) break; const url = st.shot(k, 208, 148); if (url) { shots.set(k, url); shooting.forEach((f) => f(k, url)); } }
+      for (const k of todo) { await new Promise((r) => setTimeout(r, 24)); if (!alive()) break; if (k === 'weaponSpin') await st.gear(k); const url = st.shot(k, 208, 148); if (url) { shots.set(k, url); shooting.forEach((f) => f(k, url)); } }
     } finally { st?.dispose(); }
   })().catch((e) => console.error('[moves shots]', e)).finally(() => { shooting = null; });
 }
