@@ -70,6 +70,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Pip gets on. [check: solid]
 - [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out. [check: solid]
 - [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**. [check: bounce, ride_bounce]
+- [ ] A loose object with a flat top that looks solid can be stood on and does not bounce Pip (`stand: true`). *(ours)* [check: crate_stand, by eye]
 - [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)* [check: solid, by eye]
 - [ ] Bushes are walk-through, and basketball hoops have a solid rim. A race ring's hitbox follows its design: solid if it looks like an object, not if it looks like an abstract marker. w decides that with the new design. [check: solid, hoops]
 - [ ] A hoop or ring you can fall through uses `rim()` from `src/collision/shapes.js`: the rim is solid, the middle is open. *(ours)* [check: hoops, by eye]

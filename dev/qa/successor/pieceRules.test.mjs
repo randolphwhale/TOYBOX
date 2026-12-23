@@ -209,10 +209,10 @@ scan('falling', PLAY, /settings\??\.killY/, 'ask world.killY or world.deathZones
 scan('strike', ['src/parts', 'src/franchises', 'src/kits'], /\.attack\??\.(pressed|held)/, 'read strikeBtn(input) from src/input/strike.js', /kits\/kart/);
 scan('audio', ['src'], /new\s+\(?(window\.)?(webkit)?AudioContext/i, 'sound goes through sfx or the music engine', /src\/(audio|music|sfx)/);
 rule('approved', () => { // a new look or a new piece is in the game only after w approved it: docs/successor/approved.json holds w's words
-  if (!whole) return; const yes = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/successor/approved.json'), 'utf8')), dir = path.join(ROOT, 'src/successor/models/pieces');
-  // models of the world set count once the game imports them; _foliage.js is the tree's
-  const live = ['src/gfx', 'src/parts', 'src/systems', 'src/kits', 'src/franchises', 'src/play', 'src/editor'].flatMap(js).flatMap((f) => [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/successor\/models\/world\/(\w+)\.js['"]/g)].map((m) => (m[1] === '_foliage' ? 'tree' : m[1]))).filter((id) => id[0] !== '_');
-  const ids = [...live, ...(fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)) : []), ...TOYPACKS.flatMap((p) => p.defs || []).flat(9).filter((d) => d?.id && !d.hidden).map((d) => d.id)];
+  if (!whole) return; const yes = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/successor/approved.json'), 'utf8'));
+  // a model counts once the game imports it: drafts for the gallery may lie in the same folders. _foliage.js is the tree's, and other _files of the world set are shared parts
+  const live = js('src').filter((f) => !f.startsWith('src/successor/models/')).flatMap((f) => [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/successor\/models\/(world|pieces)\/(\w+)\.js['"]/g)].map((m) => (m[2] === '_foliage' ? 'tree' : m[1] === 'world' && m[2][0] === '_' ? null : m[2]))).filter(Boolean);
+  const ids = [...live, ...TOYPACKS.flatMap((p) => p.defs || []).flat(9).filter((d) => d?.id && !d.hidden).map((d) => d.id)];
   for (const id of new Set(ids)) if (!yes[id]?.words || !yes[id]?.date) wrong('approved', id, 'no approval by w in docs/successor/approved.json');
 });
 
