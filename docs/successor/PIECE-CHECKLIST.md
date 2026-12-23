@@ -37,6 +37,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Every model has **its own worker with no other piece to do**, spread over several threads. One worker with a long list rushes and skimps, and w sees it. Heavy token use is fine with w. A second worker who did not build it judges it before w sees it. [by eye]
 - [ ] If Pip can wear, hold or ride it, that state has its own model work: a powerup on the ground and the same powerup on Pip are two jobs. [by eye]
 - [ ] It looks right from every side, undersides included, and in both Handheld and Console looks. [check: works, by eye]
+- [ ] Before w sees a model, someone looks at **every version of it from all around, low and high, and through its whole movement**: no surfaces cutting through each other, no slivers, no dark gaps, holes or faces turned the wrong way. `node dev/remodel/spin.mjs <id> --every` makes the pictures and finds holes and turned faces by itself; only an eye finds the rest. *(w on the bushes: "Can't you see how every one looks glitchy?")* [check: modelSpin, by eye]
+- [ ] Large plain areas behind the level, such as the sky's ground, are one solid colour with no pattern. *(w: "I don't like the pattern.")* [by eye]
 - [ ] It looks good under the game's lighting at day, dusk and night, and still runs well. [by eye]
 - [ ] A remodel is one file, `src/successor/models/pieces/<id>.js`, built with the shared kit (`dev/remodel/README.md`): origin at the bottom centre, front facing +Z, standing at y = 0, in metres beside Pip. It keeps the node, joint and socket names game code looks up. *(ours; the kit arrives with the remodels)* [by eye]
 - [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)* [by eye]

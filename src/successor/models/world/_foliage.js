@@ -40,7 +40,7 @@ const DOME = (r, h, w = 1) => [[1, 0.03], [0.93, 0.38], [0.74, 0.7], [0.42, 0.93
 const BELL = [[2.45, 0.03], [2.3, 0.3], [1.9, 0.66], [1.3, 1.0], [0.7, 1.22], [0.25, 1.28], [0.02, 1.2]];
 
 // one trunk: five soft roots, `twist` turns it the way 1's trunk does
-const trunk = (m, bark, h = 1.75, r = 0.25, twist = 0) => m.add(warp(loft([[0, r * 2, r * 2], [0.16, r * 1.5, r * 1.5], [0.5, r * 1.1, r * 1.1], [h, r, r]], { seg: 12, rings: 6, capA: false, capB: false }), (v) => {
+const trunk = (m, bark, h = 1.75, r = 0.25, twist = 0) => m.add(warp(loft([[0, r * 2, r * 2], [0.16, r * 1.5, r * 1.5], [0.5, r * 1.1, r * 1.1], [h, r, r]], { seg: 12, rings: 6, capA: true, capB: true }), (v) => {
   const k = 1 - sstep(0, 0.45 + 0.45 * twist, v.y), c = 1 + (0.2 + 0.1 * twist) * k * Math.cos(Math.atan2(v.x, v.z) * (twist ? 4 : 5)), t = v.y * 0.7 * twist, x = v.x * c, z = v.z * c; v.x = x * Math.cos(t) - z * Math.sin(t); v.z = x * Math.sin(t) + z * Math.cos(t); }), M(bark(C(BARK)).getHex()));
 
 // crowns, in crown space (0 = PIVOT above the ground)
