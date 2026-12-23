@@ -7,162 +7,178 @@ How to read it:
 - Unmarked lines are w's rules. Do not trade them away. If one seems wrong for a piece, ask w.
 - Lines marked *(planned)* are w's rules whose shared machinery is not built yet. Do not build a one-off version for your piece. Leave the piece ready for it, and say so in the hand-over.
 - Lines marked *(ours)* are working practice added by Claude. They can change without asking w.
+- Every line ends with how it is checked. **[check: name]** means the gate tries it on every piece by itself: a rule in `dev/qa/successor/pieceRules.test.mjs`, or the test file of that name. **[by eye]** means nobody but you will notice, so look. The gate refuses a line without a marker.
+- Pieces that broke a rule before it had a check are named in `dev/qa/successor/pieceRules.known.json`. That list only gets shorter: when you remodel or move a piece, fix what it is listed for and take it off. A new piece never goes on it. If a rule is truly not for a piece, give the reason under `allowed`.
+
+When w gives a rule that holds for more than one piece, it goes in here in the same piece of work, with a check in the gate wherever a machine can tell. w never has to say it twice.
 
 The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` (both in the project's shared folder, `successor/` and `successor/plan/`). Only the "Combine all the successor changes" thread edits this file. Send it new rules.
 
 ## 1. Before you start
 
-- [ ] It has one clear reason to exist. A variation of an existing piece is an option on that piece, not a second piece.
-- [ ] It lives in a **toyset** (`src/toypacks/`; the code folder keeps its older name). Nothing in the engine refers to it by id where a role or trait would do.
-- [ ] Legacy and successor stay strictly apart. Legacy pieces, styles and options appear only with "Show legacy library" on. Old ids stay registered so old levels load.
-- [ ] If it replaces a legacy piece, list everything the old one could do, and keep all of it unless w said to drop it.
+- [ ] It has one clear reason to exist. A variation of an existing piece is an option on that piece, not a second piece. [by eye]
+- [ ] It lives in a **toyset** (`src/toypacks/`; the code folder keeps its older name). Nothing in the engine refers to it by id where a role or trait would do. [by eye]
+- [ ] Legacy and successor stay strictly apart. Legacy pieces, styles and options appear only with "Show legacy library" on. Old ids stay registered so old levels load. [check: v2_palette, by eye]
+- [ ] If it replaces a legacy piece, list everything the old one could do, and keep all of it unless w said to drop it. [by eye]
 
 ## 2. Look
 
-- [ ] It looks like a **3DS game published by Nintendo**: Mario Kart DS, Mario Galaxy, Mario 3D Land and Animal Crossing: New Leaf. Much less Wind Waker than before.
-- [ ] It is **simple**. w turned down the first batch of remodels because they were too detailed: "You're overestimating how detailed a 3ds model should be." A few clear shapes, few colours, plain surfaces. When unsure, take detail away. Wobbler's level of detail is right for ordinary pieces; karts may have slightly more. The limits are in `successor/remodel/DETAIL.md` in the shared folder. A legacy model is still not good enough to carry over.
-- [ ] It belongs beside what is already approved: the terrain block and Pip. Put all three in one picture and look.
-- [ ] It is original. The influences set the quality and the mood, never a copied character or design.
-- [ ] New and remade models are **shown to w and approved before they go into the game**.
-- [ ] Models are made separately, each with full attention, not in one long run by one worker.
-- [ ] If Pip can wear, hold or ride it, that state has its own model work: a powerup on the ground and the same powerup on Pip are two jobs.
-- [ ] It looks right from every side, undersides included, and in both Handheld and Console looks.
-- [ ] It looks good under the game's lighting at day, dusk and night, and still runs well.
-- [ ] A remodel is one file, `src/successor/models/pieces/<id>.js`, built with the shared kit (`dev/remodel/README.md`): origin at the bottom centre, front facing +Z, standing at y = 0, in metres beside Pip. It keeps the node, joint and socket names game code looks up. It stays at about 12 draw calls or fewer. *(ours; the kit arrives with the remodels)*
-- [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)*
-- [ ] w sees it in the gallery beside its old model, with every movement, size and version. *(ours)*
-- [ ] One idea and two to four parts. Nothing thinner than about 8 cm. *(ours)*
-- [ ] Pieces with a similar job differ in outline, not only in colour. *(ours)*
-- [ ] Wood, gold, steel, stone and toy paint come from the shared files, so all pieces match. *(ours, planned: they arrive with the first approved world pieces)*
-- [ ] Resizing repeats its parts at a fixed size in metres instead of stretching them. *(ours)*
-- [ ] A closed shape is one skin, or its parts share their edge points exactly. The pixel view shows the smallest gap as a dot. *(ours)*
-- [ ] A meadow land shape with earth sides offers the terrain block's looks: Covered, Stepped and Strata. *(w said this of the cone)*
-- [ ] **Texture never squeezes or stretches when the piece is resized.** Its pattern has a fixed size in the world. Add the piece to the texture-size check (`npm run test:terrain`) if it uses a tiled texture.
-- [ ] Large surfaces show no repeating pattern.
-- [ ] Grass on any piece is the shared terrain grass: material from `terrainGrass()`, blades from `bladesFor()`. *(ours)*
-- [ ] Textures meet cleanly at edges, corners and all the way round curved shapes. No seam, crease or abrupt cut.
-- [ ] A different **style** (meadow, desert, ice...) is a genuinely different material, not a recolour. Styles apply to all kinds of pieces, not only terrain, and a style does not need a gimmick mechanic. *(planned beyond meadow)*
+- [ ] It looks like a **3DS game published by Nintendo**: Mario Kart DS, Mario Galaxy, Mario 3D Land and Animal Crossing: New Leaf. Much less Wind Waker than before. [by eye]
+- [ ] **The right amount.** A few things, each designed and finished well. w turned down round 1 as "too detailed", and round 2 as "phone game stuff, almost as if made out of playdoh, in some cases even simplified compared to their legacy equivalents". Follow `successor/remodel/CRAFT.md` in the shared folder. The approved pieces show the right amount: Wobbler, wooden crate and sword, Spring Pad, Locked Door, Pipmobile, the Baker, the trees. [by eye]
+- [ ] **Never less than legacy.** List what the old model had, and keep or better every feature that gives it its identity. A legacy model is still not good enough to carry over as it is. [by eye]
+- [ ] **Built, not moulded**: you can see how it is made (frames, panels, rims, thickness). Edges fit the material: crisp on metal and cut wood, soft on cloth, faceted on stone. *(ours)* [by eye]
+- [ ] **Painted textures carry the detail**, not extra shapes, and shine differs by material: metal, glass and gloss paint shine, wood and cloth do not. *(ours)* [by eye]
+- [ ] It is cheap to draw: at most twice the triangles in `remodel/DETAIL.md` and about 12 draw calls. This is a limit for speed, not a goal and not a reason to make it plainer. *(ours)* [check: cost]
+- [ ] It belongs beside what is already approved: the terrain block and Pip. Put all three in one picture and look. [by eye]
+- [ ] It is original. The influences set the quality and the mood, never a copied character or design. [check: originality.lint, by eye]
+- [ ] New and remade models are **shown to w and approved before they go into the game**. w's words go in `docs/successor/approved.json`. [check: approved]
+- [ ] Every model has **its own worker with no other piece to do**, spread over several threads. One worker with a long list rushes and skimps, and w sees it. Heavy token use is fine with w. A second worker who did not build it judges it before w sees it. [by eye]
+- [ ] If Pip can wear, hold or ride it, that state has its own model work: a powerup on the ground and the same powerup on Pip are two jobs. [by eye]
+- [ ] It looks right from every side, undersides included, and in both Handheld and Console looks. [check: works, by eye]
+- [ ] It looks good under the game's lighting at day, dusk and night, and still runs well. [by eye]
+- [ ] A remodel is one file, `src/successor/models/pieces/<id>.js`, built with the shared kit (`dev/remodel/README.md`): origin at the bottom centre, front facing +Z, standing at y = 0, in metres beside Pip. It keeps the node, joint and socket names game code looks up. *(ours; the kit arrives with the remodels)* [by eye]
+- [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)* [by eye]
+- [ ] w sees it in the gallery beside its old model and Pip, with every movement, size and version. *(ours)* [by eye]
+- [ ] One main idea, and every part has a job. Nothing thinner than about 8 cm. *(ours)* [by eye]
+- [ ] A **spell** is picked up as a **scroll**. This holds for every spell, legacy ones still to come included. *(planned: the shared scroll model is being designed)* [by eye]
+- [ ] Letters and numbers are plain sans serif. A 1 is a single straight bar. [by eye]
+- [ ] Pieces with a similar job differ in outline, not only in colour. *(ours)* [by eye]
+- [ ] Wood, gold, steel, stone and toy paint come from the shared files, so all pieces match. *(ours, planned: they arrive with the first approved world pieces)* [by eye]
+- [ ] Resizing repeats its parts at a fixed size in metres instead of stretching them. *(ours)* [check: texture, by eye]
+- [ ] A closed shape is one skin, or its parts share their edge points exactly. The pixel view shows the smallest gap as a dot. *(ours)* [by eye]
+- [ ] A meadow land shape with earth sides offers the terrain block's looks: Covered, Stepped and Strata. *(w said this of the cone)* [by eye]
+- [ ] **Texture never squeezes or stretches when the piece is resized.** Its pattern has a fixed size in the world. Add the piece to the texture-size check (`npm run test:terrain`) if it uses a tiled texture. [check: texture, terrainScale]
+- [ ] Large surfaces show no repeating pattern. [by eye]
+- [ ] Grass on any piece is the shared terrain grass: material from `terrainGrass()`, blades from `bladesFor()`. *(ours)* [by eye]
+- [ ] Textures meet cleanly at edges, corners and all the way round curved shapes. No seam, crease or abrupt cut. [by eye]
+- [ ] Several good looks within one style can all stay, as a choice on the piece, so players can vary their levels (the six meadow trees). [by eye]
+- [ ] A legacy look that belongs to another style is kept for it, not thrown away (pine for winter, palm for desert). [by eye]
+- [ ] A different **style** (meadow, desert, ice...) is a genuinely different material, not a recolour. Styles apply to all kinds of pieces, not only terrain, and a style does not need a gimmick mechanic. *(planned beyond meadow)* [by eye]
 
 ## 3. Colours and the Appearance menu
 
-- [ ] The maker gets **a few** colours to change. Every subtle variation is worked out from those, as a difference from the chosen colour.
-- [ ] With the default palette the piece looks exactly as it did before the palette existed.
-- [ ] Colours are circles on the flat painter's palette in Appearance, for every piece. A designed palette is named slots in `def.palette`. Name them: only named colours show their name beside the circle.
-- [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each (`def.appearanceOptions`), not a dropdown.
+- [ ] The maker gets **a few** colours to change, 6 at most. Name them in `def.palette` with their close shades (format: top of `src/gfx/paletteShades.js`); the shades follow by themselves. A piece that needs more says why in `def.manyColours`. [check: paletteShort]
+- [ ] Close shades (three nearly equal blacks, a light and a dark side of one colour) are **one** colour in the menu, and the others follow by their difference from it, as on the terrain block. This holds for every piece, those coming from legacy included. [check: paletteShort, by eye]
+- [ ] With the default palette the piece looks exactly as it did before the palette existed. [by eye]
+- [ ] Colours are circles on the flat painter's palette in Appearance, for every piece. Only named colours show their name beside the circle. [check: paintPalette, by eye]
+- [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each (`def.appearanceOptions`), not a dropdown. [check: looks]
 
 ## 4. Solidity and bounce
 
-- [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Pip gets on.
-- [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out.
-- [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**.
-- [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)*
-- [ ] Bushes are walk-through, and basketball hoops have a solid rim. A race ring's hitbox follows its design: solid if it looks like an object, not if it looks like an abstract marker. w decides that with the new design.
-- [ ] A hoop or ring you can fall through uses `rim()` from `src/collision/shapes.js`: the rim is solid, the middle is open. *(ours)*
-- [ ] Anything bouncy goes through `src/play/bouncy.js`, which gives the higher ground-pound bounce. *(ours)*
-- [ ] Things you bounce on react: the parts of a car move, a creature squashes.
-- [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size.
+- [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Pip gets on. [check: solid]
+- [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out. [check: solid]
+- [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**. [check: bounce, ride_bounce]
+- [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)* [check: solid, by eye]
+- [ ] Bushes are walk-through, and basketball hoops have a solid rim. A race ring's hitbox follows its design: solid if it looks like an object, not if it looks like an abstract marker. w decides that with the new design. [check: solid, hoops]
+- [ ] A hoop or ring you can fall through uses `rim()` from `src/collision/shapes.js`: the rim is solid, the middle is open. *(ours)* [check: hoops, by eye]
+- [ ] Anything bouncy goes through `src/play/bouncy.js`, which gives the higher ground-pound bounce. *(ours)* [check: bounce]
+- [ ] Things you bounce on react: the parts of a car move, a creature squashes. [check: reacts, by eye]
+- [ ] Leaves Pip passes through rustle and drop a few simple leaves: trees, bushes and anything like them. *(planned: arrives with the new trees)* [by eye]
+- [ ] Something Pip climbs scales with its size: going round a thicker trunk takes longer, and his hands stay on it. *(planned: arrives with the new trees)* [by eye]
+- [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size. [check: planet, by eye]
 
 ## 5. Planets and gravity
 
-- [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot.
-- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior, and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece.
-- [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull.
-- [ ] A piece that can float has a visible, solid underside.
-- [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. *(planned: the gravity research decides the form)*
-- [ ] Its surface material wraps the whole planet with no seam.
-- [ ] Ground up to 50° is footing, 50° to 80° is a slide, steeper is a wall. Pip never hangs in the air on any of it, and a wall never refills his air moves. *(ours)*
-- [ ] A new sloped or round piece passes `dev/qa/successor/slopes.test.mjs` at normal size and stretched tall. *(ours)*
-- [ ] Pip's ordinary rules hold there. Anything a move limits (one spin per jump, for example) is limited the same way on, off and between planets.
-- [ ] Arriving on and leaving its gravity does not snap the camera.
-- [ ] While a piece is a planet (its gravity fields have not been uncoupled), placing other pieces on it works the same as on a planetoid. *(planned)*
-- [ ] If Pip can ride it, drive it round a planet: he boards on every side, tilts with it, and the camera stays outside. *(ours)*
-- [ ] Anything that changes gravity is checked in first person too. The view turns at the Gravity turns speed and never flips. *(ours)*
+- [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot. [check: planet, planets]
+- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior, and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull. [check: planet]
+- [ ] A piece that can float has a visible, solid underside. [check: solid, by eye]
+- [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. *(planned: the gravity research decides the form)* [check: planets]
+- [ ] Its surface material wraps the whole planet with no seam. [by eye]
+- [ ] Ground up to 50° is footing, 50° to 80° is a slide, steeper is a wall. Pip never hangs in the air on any of it, and a wall never refills his air moves. *(ours)* [check: slopes]
+- [ ] A new sloped or round piece passes `dev/qa/successor/slopes.test.mjs` at normal size and stretched tall. *(ours)* [check: slopes]
+- [ ] Pip's ordinary rules hold there. Anything a move limits (one spin per jump, for example) is limited the same way on, off and between planets. [check: planets, by eye]
+- [ ] Arriving on and leaving its gravity does not snap the camera. [check: gravityRules, by eye]
+- [ ] While a piece is a planet (its gravity fields have not been uncoupled), placing other pieces on it works the same as on a planetoid. *(planned)* [by eye]
+- [ ] If Pip can ride it, drive it round a planet: he boards on every side, tilts with it, and the camera stays outside. *(ours)* [by eye]
+- [ ] Anything that changes gravity is checked in first person too. The view turns at the Gravity turns speed and never flips. *(ours)* [check: gravityRules, by eye]
 
 ## 6. Size and names
 
-- [ ] Enemies, characters and creature rides come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler. A new creature gets this by itself; `fixedSizes: true` or `false` in its definition overrides it.
-- [ ] Check it at all four sizes: body, attacks, how it is beaten, and whether Pip can still reach what he needs to. *(ours)*
-- [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`.
-- [ ] Land, terrain, decoration and the like keep a free size slider.
+- [ ] Enemies, characters and creature rides come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler. A new creature gets this by itself; `fixedSizes: true` or `false` in its definition overrides it. [check: sizes]
+- [ ] Check it at all four sizes: body, attacks, how it is beaten, and whether Pip can still reach what he needs to. *(ours)* [check: works, by eye]
+- [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`. [by eye]
+- [ ] Where height matters by itself, as on a tree, it can be set apart from the size. *(w said this of trees)* [by eye]
+- [ ] Land, terrain, decoration and the like keep a free size slider. [check: sizes]
 
 ## 7. Settings
 
-- [ ] The three words mean one thing each, everywhere:
+- [ ] The three words mean one thing each, everywhere: [check: words]
   - **Invisible**: it is there and works, but cannot be seen.
   - **Hidden**: it does not exist until something makes it appear.
   - **False**: it looks solid but can be walked through.
-- [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept.
-- [ ] If it can hold, give or spawn other pieces, it uses the shared Contains setting. *(planned beyond the pieces that have it)*
-- [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level".
-- [ ] Play code reads the settled level (`ctx.level.settings`) and never asks the game or the main area itself. A value that can hold for the whole game goes in `GAME_SETTINGS` and `giveGame` in `src/game/forPlay.js`. *(ours)*
-- [ ] A setting that can be overridden says what is in charge right now. *(ours)*
-- [ ] Do not add a second setting that overlaps an existing one.
-- [ ] Settings can be changed by rules and events where that makes sense.
-- [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group.
-- [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out.
+- [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept. [check: camera]
+- [ ] If it can hold, give or spawn other pieces, it uses the shared Contains setting. *(planned beyond the pieces that have it)* [by eye]
+- [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level". [check: settings_order]
+- [ ] Play code reads the settled level (`ctx.level.settings`) and never asks the game or the main area itself. A value that can hold for the whole game goes in `GAME_SETTINGS` and `giveGame` in `src/game/forPlay.js`. *(ours)* [check: settings_order, by eye]
+- [ ] A setting that can be overridden says what is in charge right now. *(ours)* [check: settingsBrowser, by eye]
+- [ ] Do not add a second setting that overlaps an existing one. [by eye]
+- [ ] Settings can be changed by rules and events where that makes sense. [by eye]
+- [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group. [by eye]
+- [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out. [by eye]
 
 ## 8. Systems it belongs to
 
-- [ ] **Placing a piece never switches on a system by surprise.** A bed placed from the palette is a bed: it does not add the day and night display or any home features.
-- [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys.
-- [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health.
-- [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it.
-- [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)*
-- [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Pip can press E to sit, and whether a bed can be slept in is a setting.
-- [ ] If Pip could sit, lie or read on it, it says so with `seat`, `bed` or `books`, not special code. Look at him using it from the side. *(ours)*
-- [ ] If Pip can carry it, check it small and large: both mittens touch it, it stays out of his face and never goes into a wall. Long round things lie across his chest. *(ours)*
-- [ ] If Pip wears it on his head or face, it is fitted through `headFit` (`src/play/player/pipkit.js`). Look at it on Pip from the front, side and back. *(ours)*
-- [ ] A piece that reacts to being hit by Pip reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)*
-- [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench.
-- [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes).
-- [ ] If it depends on days, time or weather, it uses `ctx.sky` and the shared schedule words, never its own counter (`docs/successor/SKY.md`). *(ours)*
-- [ ] If it can be read, its text, look and whether it is readable are the maker's choice.
-- [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)*
-- [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)*
-- [ ] Shaders never multiply the running time by a value that can change. Add the movement up frame by frame. *(ours)*
-- [ ] Code the title screen uses does not import from the meadow, editor or play chunks; `dev/qa/w3_chunks.mjs` checks it. *(ours)*
-- [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)*
+- [ ] **Placing a piece never switches on a system by surprise.** A bed placed from the palette is a bed: it does not add the day and night display or any home features. [check: systems, furniture]
+- [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys. [check: systems, settingsBrowser]
+- [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. [check: settingsBrowser, by eye]
+- [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. [check: settingsBrowser]
+- [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)* [check: systems, works, by eye]
+- [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Pip can press E to sit, and whether a bed can be slept in is a setting. [check: furniture]
+- [ ] If Pip could sit, lie or read on it, it says so with `seat`, `bed` or `books`, not special code. Look at him using it from the side. *(ours)* [check: furniture, by eye]
+- [ ] If Pip can carry it, check it small and large: both mittens touch it, it stays out of his face and never goes into a wall. Long round things lie across his chest. *(ours)* [check: carry, by eye]
+- [ ] If Pip wears it on his head or face, it is fitted through `headFit` (`src/play/player/pipkit.js`). Look at it on Pip from the front, side and back. *(ours)* [by eye]
+- [ ] A piece that reacts to being hit by Pip reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)* [check: strike]
+- [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench. [by eye]
+- [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes). [by eye]
+- [ ] If it depends on days, time or weather, it uses `ctx.sky` and the shared schedule words, never its own counter (`docs/successor/SKY.md`). *(ours)* [check: sky, by eye]
+- [ ] If it can be read, its text, look and whether it is readable are the maker's choice. [check: furniture, by eye]
+- [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)* [check: timers, by eye]
+- [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)* [check: longrun, by eye]
+- [ ] Shaders never multiply the running time by a value that can change. Add the movement up frame by frame. *(ours)* [by eye]
+- [ ] Code the title screen uses does not import from the meadow, editor or play chunks; `dev/qa/w3_chunks.mjs` checks it. *(ours)* [check: w3_chunks]
+- [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)* [check: audio]
 
 ## 9. Moves, attacks and animation
 
-- [ ] Anything that adds or changes a move of Pip's works with the moves menu: it can be switched on or off, and adjusted, at every level the menu supports.
-- [ ] An air move asks `player.canFollow(next, standardAnswer)` and is listed in `FOLLOW_NEXT` / `FOLLOW_FROM`. A new move has a label, group and how-to in `src/play/player/moveset.js` and a show in `src/editor/moves/stage.js`. A move taught by a rule uses `setMove(name, on, { rule: true })`. *(ours)*
-- [ ] Picking something up is never a downgrade. Holding a weapon does not take away the spin.
-- [ ] What Pip carries is hugged in front of his chest, with both mittens touching it. Never overhead.
-- [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits.
-- [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Pip.
-- [ ] A hand or foot that holds something stays on its hold until it moves to the next one, on moving supports too. *(ours)*
-- [ ] A move reads from behind, where the game camera is. Pip's body and big head hide whatever happens on the middle line. *(ours)*
-- [ ] Film a new animation of Pip's from at least three angles with `dev/pip` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)*
+- [ ] Anything that adds or changes a move of Pip's works with the moves menu: it can be switched on or off, and adjusted, at every level the menu supports. [check: moves_menu, moveset]
+- [ ] An air move asks `player.canFollow(next, standardAnswer)` and is listed in `FOLLOW_NEXT` / `FOLLOW_FROM`. A new move has a label, group and how-to in `src/play/player/moveset.js` and a show in `src/editor/moves/stage.js`. A move taught by a rule uses `setMove(name, on, { rule: true })`. *(ours)* [check: moveset, by eye]
+- [ ] Picking something up is never a downgrade. Holding a weapon does not take away the spin. [check: spin31, by eye]
+- [ ] What Pip carries is hugged in front of his chest, with both mittens touching it. Never overhead. [check: carry]
+- [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits. [check: run_punch, by eye]
+- [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Pip. [check: pip_anim, by eye]
+- [ ] A hand or foot that holds something stays on its hold until it moves to the next one, on moving supports too. *(ours)* [check: pip_anim, by eye]
+- [ ] A move reads from behind, where the game camera is. Pip's body and big head hide whatever happens on the middle line. *(ours)* [by eye]
+- [ ] Film a new animation of Pip's from at least three angles with `dev/pip` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)* [by eye]
 
 ## 10. Dying and coming back
 
-- [ ] By default, dying puts **everything back to how it was when the checkpoint was reached**. If the piece can be collected, beaten, broken, opened, moved or switched, test it: change it after a checkpoint, die, and look; then change it before the checkpoint, die, and look.
-- [ ] Run `node dev/qa/rewind.sweep.mjs --only=<id>`. State kept in closures or module tables needs `ctx.rewind.add` or `rewindTable`; lasting records use `rewindKeep` (see `src/play/rewind.js`). *(ours)*
-- [ ] Anything that can fall or leave the level asks `world.killY` or `world.deathZones`, never `settings.killY`. A new move or ride that carries Pip down on purpose is not a long fall: add it to `CARRIED`, or report it as grounded or wet. *(ours)*
-- [ ] Maker-only zone pieces do not count toward the level's bounds (`countsAsPiece`). A piece that reaches beyond its size says so through `sizeFor`/`baseFor`, or an `offset` prop. *(ours)*
+- [ ] By default, dying puts **everything back to how it was when the checkpoint was reached**. If the piece can be collected, beaten, broken, opened, moved or switched, test it: change it after a checkpoint, die, and look; then change it before the checkpoint, die, and look. [check: rewind.sweep, rewind]
+- [ ] Run `node dev/qa/rewind.sweep.mjs --only=<id>`. State kept in closures or module tables needs `ctx.rewind.add` or `rewindTable`; lasting records use `rewindKeep` (see `src/play/rewind.js`). *(ours)* [check: rewind.sweep]
+- [ ] Anything that can fall or leave the level asks `world.killY` or `world.deathZones`, never `settings.killY`. A new move or ride that carries Pip down on purpose is not a long fall: add it to `CARRIED`, or report it as grounded or wet. *(ours)* [check: falling, deathZones]
+- [ ] Maker-only zone pieces do not count toward the level's bounds (`countsAsPiece`). A piece that reaches beyond its size says so through `sizeFor`/`baseFor`, or an `offset` prop. *(ours)* [check: deathZones, by eye]
 
 ## 11. In the editor
 
-- [ ] It can be placed, moved, turned, resized, copied, undone and saved without surprises, on the ground, on the side of another piece and in empty air.
-- [ ] If it belongs on a wall, its definition says `goesOn: ['wall']` or `['floor', 'wall']`, and its back is local -Z, so it turns to face out from a wall by itself. *(ours)*
-- [ ] Its palette picture shows the current model.
-- [ ] If it is terrain, touching or overlapping identical pieces **join** into one shape (with a "don't join" option). Pieces with their own motion or their own hidden or appearing setting do not join, unless the whole group shares it.
-- [ ] A terrain shape that joins sets `joins: true`, and its `buildMesh` takes the joined boxes as its third argument. Editor code that picks meshes accepts `userData.inJoin` as well as visible ones. *(ours)*
-- [ ] Panels and pop-ups keep their size while in use. Pressing, selecting or playing never changes the size or moves the controls. An option that only sometimes applies stays visible, greyed out.
-- [ ] New interface parts follow the 3DS look and do not look like a phone game.
+- [ ] It can be placed, moved, turned, resized, copied, undone and saved without surprises, on the ground, on the side of another piece and in empty air. [check: pieceEditor, placing.browser]
+- [ ] If it belongs on a wall, its definition says `goesOn: ['wall']` or `['floor', 'wall']`, and its back is local -Z, so it turns to face out from a wall by itself. *(ours)* [check: placing.browser, by eye]
+- [ ] Its palette picture shows the current model. [by eye]
+- [ ] If it is terrain, touching or overlapping identical pieces **join** into one shape (with a "don't join" option). Pieces with their own motion or their own hidden or appearing setting do not join, unless the whole group shares it. [check: terrainJoins]
+- [ ] A terrain shape that joins sets `joins: true`, and its `buildMesh` takes the joined boxes as its third argument. Editor code that picks meshes accepts `userData.inJoin` as well as visible ones. *(ours)* [check: terrainJoins, by eye]
+- [ ] Panels and pop-ups keep their size while in use. Pressing, selecting or playing never changes the size or moves the controls. An option that only sometimes applies stays visible, greyed out. [by eye]
+- [ ] New interface parts follow the 3DS look and do not look like a phone game. [by eye]
 
 ## 12. Proposed, waiting for w
 
 Not rules yet. They come from details of the settings report that w has not ruled on (2026-12-23). Follow them where it costs nothing, and do not present them to w as decided.
 
-- [ ] One idea has one display.
+- [ ] One idea has one display. [by eye]
 
 ## 13. Finishing
 
-- [ ] A problem is fixed where it starts, so it cannot come back in another piece. No patches over one case.
-- [ ] Nothing else changed. If you were asked for one thing about a look, everything else stays as it was.
-- [ ] It was looked at in the real game and editor, at normal play distance. *(ours)*
-- [ ] It was tried resized, stretched, turned, grouped and moving; with Pip on foot and riding; and with enemies, where those apply. *(ours)*
-- [ ] `node dev/qa/successor/gate.mjs` shows no new failure. *(ours)*
-- [ ] The hand-over names the branch, what changed, what was tested, what was **not** tested, and any new general rule for this list. *(ours)*
+- [ ] A problem is fixed where it starts, so it cannot come back in another piece. No patches over one case. [by eye]
+- [ ] Nothing else changed. If you were asked for one thing about a look, everything else stays as it was. [by eye]
+- [ ] It was looked at in the real game and editor, at normal play distance. *(ours)* [by eye]
+- [ ] It was tried resized, stretched, turned, grouped and moving; with Pip on foot and riding; and with enemies, where those apply. *(ours)* [check: works, pieceEditor, by eye]
+- [ ] `node dev/qa/successor/gate.mjs` shows no new failure. *(ours)* [by eye]
+- [ ] The hand-over names the branch, what changed, what was tested, what was **not** tested, and any new general rule for this list. *(ours)* [by eye]
