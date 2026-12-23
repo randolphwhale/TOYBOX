@@ -1,6 +1,7 @@
 // Pip animation lab: filmstrips of the hero in the real World (real controller, real materials and light), several views per
 // moment. dev/pip/shoot.mjs drives it headless; dev/pip/scenes.mjs lists the scenes.
 //   lab.film({ level, setup, keys:[[frames,'KeyW Space'],...], from, every, count, views, fake }) -> data URL (contact sheet)
+//   clip: true returns one picture per moment instead (for a video).
 //   `keys` plays real input at 60 Hz; `fake(p, i)` (source text) instead poses the model from a stand-in player, for states
 //   that are hard to reach. Rows are views, columns are moments.
 import * as THREE from 'three';
@@ -48,10 +49,10 @@ async function film(o) {
     }
     f++;
   };
-  const sheet = document.createElement('canvas'); sheet.width = W * count; sheet.height = (H + 14) * views.length;
+  const sheet = document.createElement('canvas'); sheet.width = W * (o.clip ? 1 : count); sheet.height = (H + 14) * views.length;
   const g = sheet.getContext('2d'); g.fillStyle = '#222'; g.fillRect(0, 0, sheet.width, sheet.height); g.font = '11px sans-serif';
   r.setSize(W, H, false); r.setPixelRatio(1);
-  const from = o.from ?? 0, log = [];
+  const from = o.from ?? 0, log = [], clip = [];
   while (f < from) frame();
   for (let c = 0; c < count; c++) {
     const q = st || p, s = q.scale || 1;
@@ -64,15 +65,16 @@ async function film(o) {
       eye.position.set(at.x + (x * Math.cos(a) + z * Math.sin(a)) * d, at.y + y * d, at.z + (-x * Math.sin(a) + z * Math.cos(a)) * d);
       eye.lookAt(at); eye.updateMatrixWorld();
       r.render(scene, eye);
-      g.drawImage(r.domElement, c * W, j * (H + 14) + 14);
-      g.fillStyle = '#fff'; g.fillText(`${v} f${f} ${q.state} ${(q.stateTime || 0).toFixed(2)}`, c * W + 4, j * (H + 14) + 11);
+      const X = o.clip ? 0 : c * W; g.drawImage(r.domElement, X, j * (H + 14) + 14);
+      if (o.clip) return; g.fillStyle = '#fff'; g.fillText(`${v} f${f} ${q.state} ${(q.stateTime || 0).toFixed(2)}`, c * W + 4, j * (H + 14) + 11);
     });
     log.push([f, q.state, +(q.stateTime || 0).toFixed(3), ...q.pos.toArray().map((n) => +n.toFixed(2))]);
+    if (o.clip) clip.push(sheet.toDataURL('image/jpeg', 0.92));
     for (let i = 0; i < every; i++) frame();
   }
   const probe = o.probe ? new Function('w', 'p', 'THREE', o.probe)(w, p, THREE) : null;
   inp.simulateBlur?.(); w.dispose?.(); env.dispose?.();
-  return { url: sheet.toDataURL('image/jpeg', 0.9), log, probe };
+  return { url: sheet.toDataURL('image/jpeg', 0.9), log, probe, clip };
 }
 window.lab = { film, P };
 document.title = 'ready';

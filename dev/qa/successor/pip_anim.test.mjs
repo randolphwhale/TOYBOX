@@ -3,7 +3,7 @@
 //   any speed; the spin swoosh reaches exactly the hit radius, stays in the hit band and is only solid while hits count;
 //   punches use the right hands (left, right, left hook) and give the arms back.
 import * as THREE from 'three';
-import { PlayerModel } from '../../src/play/PlayerModel.js';
+import { PlayerModel } from '../../../src/play/PlayerModel.js';
 let pass = 0, fail = 0;
 const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log(`  ${c ? 'PASS' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); };
 const V = THREE.Vector3, T = { spinRadius: 1.3, spinActive0: 2 / 60, spinActive1: 12 / 60, spinTime: 20 / 60, airSpinTime: 10 / 60, airSpinFloat: 16 / 60 };
