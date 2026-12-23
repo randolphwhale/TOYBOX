@@ -11,6 +11,7 @@ function wDeclared(id) { const row = WDECL[id]; if (!row) return {}; const [a, t
 const defineWeapon = (o) => defineWeapon0({ ...wDeclared(o.id), ...o });
 import { GL, gk, emis, pumpkin, candle, batWings, wisp, ghostMat } from './models.js';
 import { gloomLive, stunEnemy, fearEnemy } from './enemies_base.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 const FR = 'gloom';
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -66,7 +67,7 @@ export const lantern = defineWeapon({
   },
 });
 // spook-vac: hold attack = suck nearby spooks in and capture small ones; tap aim+attack (or when nothing is near) = blast a captured ghost out
-const vacStore = new WeakMap();
+const vacStore = rewindTable(new WeakMap());
 export const spookVac = defineWeapon({
   id: 'gloom_spook_vac', franchise: FR, label: 'Spook-Vac', kind: 'tool', auto: true, fireRate: 12, color: GL.lilac, tier: 1, tags: ['vacuum', 'ghost'],
   description: 'Hold attack to vacuum up spooks (small ones get captured). With captures stored, aim + attack (or attack with nothing near) blasts them back out.',

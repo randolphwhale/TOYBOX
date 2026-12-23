@@ -110,8 +110,8 @@ export class PhysProp extends Actor {
     else if (sp2 < 9) this._hitSet.clear();
     const ky = ctx.world?.killY ?? -30;
     const frame = ctx.worldRef?.gravity?.inFrame;
-    const worldY = frame ? _v.copy(this.pos).applyQuaternion(frame.q).y : this.pos.y;
-    if (worldY < ky + 2) this._returnHome(ctx);
+    const at = frame ? _v.copy(this.pos).applyQuaternion(frame.q) : this.pos;
+    if (at.y < ky + 2 || ctx.worldRef?.deathZones?.wallPast(at)) this._returnHome(ctx);
   }
   // W3-feel: simple prop-vs-prop contacts (spheres around each prop's middle): positional separation weighted by mass,
   // inelastic-ish impulse along the normal, stacking (a prop resting on a sleeping / grounded one doesn't push it down).

@@ -10,6 +10,7 @@ import { levelRooms, cellWorld, cellOf, inGrid, columns, topOf, blockAt, evaluat
 import { solveRoom } from './solver.js';
 import { roomMesh, roomColliders, beamCol, drawBoard, C0 } from '../../parts/kit_puzzle.js';
 import { createPuzzleHud, starsFor } from '../../ui/puzzle/hud.js';
+import { rewindKeep } from '../../play/rewindOrder.js';
 
 const TAU = Math.PI * 2;
 const MEM = new WeakMap();
@@ -37,7 +38,7 @@ export function createPuzzle(ctx, world) {
   let SAVE;
   if (inGame) { const d = ctx.save.data; SAVE = d.puzzle && typeof d.puzzle === 'object' ? d.puzzle : (d.puzzle = { best: {} }); }
   else { const key = world || ctx; SAVE = MEM.get(key); if (!SAVE) { SAVE = { best: {} }; MEM.set(key, SAVE); } }
-  SAVE.best ||= {};
+  SAVE.best ||= {}; rewindKeep(SAVE);
   const { rooms: R0, loose } = levelRooms(level, getDef);
   const fire = (trigger, payload = {}) => { try { ctx.rules?.fire?.(trigger, payload); } catch (e) {} };
   const emit = (kind, detail = {}) => { try { ctx.events?.emit?.('puzzle', { kind, ...detail }); } catch (e) {} };
@@ -512,5 +513,6 @@ export function createPuzzle(ctx, world) {
   try { ctx.registerSystem?.(sys, { phase: 'pre', name: 'puzzle', pausable: true, builtin: true }); } catch (e) { console.error('[puzzle] registerSystem', e); }
   try { if (typeof document !== 'undefined' && document.body && !document.__qaStub) K.hud = createPuzzleHud(ctx); } catch (e) { console.error('[puzzle hud]', e); }
   K._commit = (rr, mv) => commit(rr, mv);
+  ctx.rewind?.add({ name: 'puzzle', roots: [rooms, H], get: () => [grab], set: (v) => { [grab] = v; } }); // checkpoint rewind (play/rewind.js)
   return K;
 }

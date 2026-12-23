@@ -3,12 +3,12 @@
 import { icon } from './icons.js';
 import { h } from './dom.js';
 import { Batch, SetExt, SetSettings } from './History.js';
-import { GAME_SETTINGS } from '../game/forPlay.js';
+import { GAME_SETTINGS, PLACE } from '../game/forPlay.js';
 import { beneath, followsLevel, openGame } from './SystemsDisplays.js';
 
-const NAMES = { sky: 'Sky', gravity: 'Gravity', killY: 'Fall limit', timeLimit: 'Time limit', music: 'Music', musicStyle: 'Music track', streaming: 'Scenery loading', look: 'Look', hero: 'Starting hero', heroKit: 'Hero kit',
+const NAMES = { sky: 'Sky', gravity: 'Gravity', timeLimit: 'Time limit', music: 'Music', musicStyle: 'Music track', streaming: 'Scenery loading', look: 'Look', hero: 'Starting hero', heroKit: 'Hero kit',
   costume: 'Costume', startPowerup: 'Powerup', startGear: 'Starting gear', startSpells: 'Starting spells', clock: 'Day & night', calendar: 'Calendar', time: 'Time of day', weather: 'Weather', tide: 'Rising tide', air: 'Air meter',
-  stealth: 'Stealth', hostility: 'Who fights whom', mutators: 'Mutators', match: 'Team match', race: 'Race', systems: 'Systems & displays', skybox: 'Sky colours', objectives: 'Goals' };
+  stealth: 'Stealth', hostility: 'Who fights whom', mutators: 'Mutators', match: 'Team match', race: 'Race', systems: 'Systems & displays', skybox: 'Sky colours', onDeath: 'When the hero dies' };
 const EXT = { view: 'View', rpg: 'RPG settings', quest: 'Exploration', puzzle: 'Puzzle rooms' };
 const nameOf = (k) => NAMES[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 const setHere = (l, k) => l.settings[k] !== undefined && l.settings[k] !== '';
@@ -39,9 +39,9 @@ export function areaSection(ed, level, sec) {
   const note = (t) => h('p', { class: 'tb-row-note', style: { margin: '0 0 6px', maxWidth: 'none', textAlign: 'left' } }, t);
   if (!followsLevel(level)) return sec('This area', note('This area was made before areas could follow their level, so it has its own copy of every setting.'),
     h('button', { class: 'tb-act', style: { width: '100%' }, onclick: () => ed.setSettings({ inherit: 'level' }, 'Follow the level') }, 'Follow the level where nothing is set'));
-  const keys = Object.keys(level.settings).filter((k) => k !== 'inherit' && setHere(level, k)), ext = Object.keys(EXT).filter((k) => level.ext?.[k] && Object.keys(level.ext[k]).length);
+  const keys = Object.keys(level.settings).filter((k) => k !== 'inherit' && !PLACE.has(k) && setHere(level, k)), ext = Object.keys(EXT).filter((k) => level.ext?.[k] && Object.keys(level.ext[k]).length);
   const chip = (label, back) => h('span', { class: 'tb-loadchip' }, label, h('button', { 'aria-label': label + ': back to the level\u2019s setting', 'data-tip': 'Back to the level\u2019s setting', html: icon('close', 12), onclick: back }));
-  return sec('This area', note(keys.length + ext.length ? 'Everything else is the same as the level. Changed in this area:' : 'Every setting is the same as the level until you change it here.'),
+  return sec('This area', note(keys.length + ext.length ? 'Everything else is the same as the level. Changed in this area:' : 'Every setting is the same as the level until you change it here. Goals and the Death Zone belong to the area itself.'),
     keys.length + ext.length ? h('div', { class: 'tb-loadchips' }, keys.map((k) => chip(nameOf(k), () => clearHere(ed, [k], nameOf(k) + ': same as level'))), ext.map((k) => chip(EXT[k], () => clearHere(ed, [], EXT[k] + ': same as level', [k])))) : null);
 }
 // a select for a setting the whole game can set too. opts: [[value, label]], where value '' means "none of these"

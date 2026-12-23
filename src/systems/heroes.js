@@ -19,6 +19,7 @@ import { getWeapon, getSpell, allWeapons, allSpells, getCostume } from './api.js
 import { heroUI, openWorkshop as openWorkshopUI } from '../ui/hud/workshop.js';
 import { HERO_MOVES } from '../play/player/heromoves.js';
 import { glyphText } from '../input/glyphs.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.hero.v1';
 
@@ -179,7 +180,7 @@ export function ensureHeroes(ctx) {
 }
 
 export function createHeroes(ctx) {
-  const data = loadHeroData();
+  const data = rewindKeep(loadHeroData());
   const st = ctx.level?.settings || {};
   // a game whose maker did not let players bring their own hero: a pedestal swap belongs to this file of this game
   const madeHero = ctx.level?.ext?.gameRules?.playerChanges === false && !!ctx.save?.data;
@@ -307,6 +308,7 @@ export function createHeroes(ctx) {
   const swapped = madeHero && (!st.hero || st.hero === ctx.level.ext?.gameSettings?.hero) ? ctx.save.data.hero : null;
   const start = HERO_BY_ID[swapped] ? swapped : HERO_BY_ID[st.hero] ? st.hero : (!madeHero && data.hero) || DEFAULT_HERO;
   S.set(start, { quiet: start === DEFAULT_HERO });
+  ctx.rewind?.add({ name: 'heroes', roots: [pulled], get: () => [tuneFn, scanT, given, prompt, promptT, offer, lastBest], set: (v) => { [tuneFn, scanT, given, prompt, promptT, offer, lastBest] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }
 

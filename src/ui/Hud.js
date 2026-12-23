@@ -217,6 +217,7 @@ export class Hud {
     });
     on('playerAir', () => { this._airPing = wall(); });
     on('powerup', (p) => this.addPowerup(typeof p === 'string' ? p : p?.id ?? p?.powerup, p?.duration));
+    on('rewind', () => { for (const p of this.ctx?.player?.powerups || []) this.addPowerup(p.id, Number.isFinite(p.t) ? p.t : 0); }); // a death gave back the powerups held at the checkpoint
     on('win', (p) => { if (this.handlers?.noWinCard || this.ctx.gameInfo) return; this.showWin(p); }); // a GameRunner shows its own level-clear card
     on('respawn', () => {
       this.oops.classList.remove('show'); clearTimeout(this._startT);

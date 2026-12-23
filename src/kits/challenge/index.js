@@ -57,6 +57,12 @@ export function install(ctx, world) {
   on('playerHurt', (p) => { if (p && p.amount === 0 && !p.powerupLost) return; for (const c of K.courses.running()) c.onHurt(); });
   on('playerDied', () => { for (const c of K.courses.all()) if (c.state === 'running' && (c.cfg.retry || 'instant') === 'instant' && c.start) { K._deathRetry = 0.9; } });
   let armed = false, groupsHooked = false;
+  // checkpoint rewind (play/rewind.js): a run's clock, hits and recorded ghost carry on over a death, so times and medals stay honest
+  ctx.rewind?.add({
+    name: 'courses',
+    keep: () => K.courses.running().map((c) => ({ c, time: c.time, rawTime: c.rawTime, hits: c.hits, samples: c.samples.slice(), sampleT: c.sampleT })),
+    put: (list) => { for (const { c, ...v } of list) if (c.state === 'running') Object.assign(c, v); },
+  });
   const sys = {
     update(dt) {
       if (K.disposed) return;

@@ -18,8 +18,10 @@ const clone = (v) => (v === undefined ? undefined : structuredClone(v));
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // what one game can set for all its levels, and stays a plain level setting in each of them ('' = not set)
 export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time'];
-// how a level is won belongs to the place it is set in: an area never picks up a second copy of the level's goals
-const OWN = new Set(['inherit', 'objectives', 'objectiveMode', 'systems']);
+// These belong to the place they are set in. An area never picks up a second copy of the level's goals, and the level's Death Zone is
+// drawn around the level's own ground: in a cave below it, it would be deadly.
+export const PLACE = new Set(['objectives', 'objectiveMode', 'deathZones', 'killY']);
+const OWN = new Set(['inherit', 'systems', ...PLACE]);
 const INHERIT_EXT = ['view', 'rpg', 'quest', 'puzzle'];
 const unset = (v) => v === undefined || v === '';
 // the three ways a level can already say what time it is (settings.time is the new one)

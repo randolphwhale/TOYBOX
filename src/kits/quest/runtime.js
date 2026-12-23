@@ -394,6 +394,7 @@ export function createQuest(ctx, world) {
   try { ctx.registerSystem?.(sys, { phase: 'pre', name: 'quest', pausable: true, builtin: true }); } catch (e) { console.error('[quest] registerSystem', e); }
   Q.system = sys;
   try { if (typeof document !== 'undefined' && document.body && !document.__qaStub) Q.hud = createQuestHud(ctx, Q); } catch (e) { console.error('[quest hud]', e); }
+  ctx.rewind?.add({ name: 'quest', roots: [S, safe], get: () => [hold, holdLatch, dashUsed, dragT, safeT, haveSafe, camHint, camRoom, roomT, started, lash], set: (v) => { [hold, holdLatch, dashUsed, dragT, safeT, haveSafe, camHint, camRoom, roomT, started, lash] = v; } }); // checkpoint rewind (play/rewind.js)
   return Q;
 }
 

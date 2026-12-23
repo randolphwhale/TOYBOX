@@ -39,7 +39,7 @@ test('a new area is the same as its level, goals excepted', () => {
   assert.deepEqual(l.settings, { inherit: 'level' });
   const p = settle(structuredClone(l));
   assert.equal(p.settings.sky, 'sunset'); assert.equal(p.settings.gravity, 0.6); assert.equal(p.settings.weather.kind, 'rain');
-  assert.equal(p.settings.objectives, undefined); assert.equal(p.settings.inherit, undefined); assert.equal(p.ext.view?.mode, 'side');
+  assert.equal(p.settings.objectives, undefined); assert.equal(p.settings.killY, undefined); assert.equal(p.settings.inherit, undefined); assert.equal(p.ext.view?.mode, 'side');
 });
 test('an area wins over its level, over the game; null turns off what the level has', () => {
   const l = withArea({ settings: { weather: { kind: 'rain' }, look: 'handheld' } }); l.settings.sky = 'night'; l.settings.weather = null;

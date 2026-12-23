@@ -238,7 +238,7 @@ export class EditorUI {
   renderToolButtons(refresh = true) {
     const ed = this.ed;
     const groups = new Map([['build', Object.entries(TOOL_INFO).map(([id, t]) => [id, t, true])]]);
-    for (const t of listTools()) { const g = t.group || 'shape'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([t.id, t, false]); }
+    for (const t of listTools()) { if (t.rail === false) continue; const g = t.group || 'shape'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([t.id, t, false]); }
     const kids = []; this.toolBtns = {}; this.customToolBtns = {};
     for (const [g, list] of groups) {
       if (!list.length) continue;

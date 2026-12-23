@@ -31,6 +31,7 @@ import { clock as motionClock, motionEditor } from './tools/motionTool.js';
 import './tools/wireTool.js';
 import './panels/rulesPanel.js';
 import './tools/volumeTool.js';
+import { zoneInfo } from './tools/deathZoneTool.js';
 import { sameSpot } from './tools/duplicateHint.js'; // fx_overlap: hint + one-click fix for a part placed exactly on an identical one
 import './panels/behaviorPanel.js';
 import './panels/cameraPanel.js';
@@ -1997,7 +1998,7 @@ export const coreMethods = {
   // ---------------- "Test here" (editor_ux.md 17.1): a safe standing spot ----------------
   // point: preferred spot (cursor or camera focus). Searches outward for a walkable top with head room, away from hazards and water.
   findSpawn(point) {
-    const lvl = this.store.getLevel(); const killY = Number.isFinite(+lvl.settings?.killY) ? +lvl.settings.killY : -30;
+    const { planes, bounds } = zoneInfo(this), killY = planes.bottom ?? (bounds ? bounds.min[1] - 2 : -30);
     const objs = []; const hazards = [];
     for (const [id, e] of this.scene3d.entries) {
       if (e.hidden) continue; const d = this.def(e.part.type), c = d?.category;
