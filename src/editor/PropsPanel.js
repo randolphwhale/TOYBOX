@@ -989,15 +989,18 @@ export function renderProps(ui, ed) {
     // def props: shared first, then the ones only some parts have
     if (defs.every(Boolean)) {
       const { shared, partial } = propUnion(defs, parts);
+      // Some defaults depend on the piece, such as the pull settings of a new planet and an older moon
+      const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p) : spec.default);
+      const specFor = (spec, p) => (spec.defaultFor ? { ...spec, default: usual(p, spec) } : spec);
       if (shared.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...shared.map((e) => {
-        const vals = parts.map((p) => p.props?.[e.key] ?? e.spec.default);
-        return propRow(e.key, e.spec, vals, commitIO(e.key, propLabel(e.key, e.spec), null, e.spec), {}, d0);
+        const vals = parts.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, parts[0]);
+        return propRow(e.key, spec, vals, commitIO(e.key, propLabel(e.key, spec), null, spec), {}, d0);
       })));
       if (partial.length && types.length > 1) {
         const rows = partial.map((e) => {
           const ids = new Set([...e.defs].map((d) => d.id)); const sel = parts.filter((p) => ids.has(p.type));
-          const vals = sel.map((p) => p.props?.[e.key] ?? e.spec.default);
-          return propRow(e.key, e.spec, vals, commitIO(e.key, propLabel(e.key, e.spec), ids, e.spec), { some: `${sel.length} of ${parts.length}` }, [...e.defs][0]);
+          const vals = sel.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, sel[0]);
+          return propRow(e.key, spec, vals, commitIO(e.key, propLabel(e.key, spec), ids, spec), { some: `${sel.length} of ${parts.length}` }, [...e.defs][0]);
         });
         kids.push(sec('Only some parts', ...rows));
       } else if (!shared.length && types.length > 1) kids.push(h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>These parts have no settings in common. Placement, motion, groups and existence below still edit all of them together.</div>' }));

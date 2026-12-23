@@ -711,7 +711,7 @@ export class World {
       const ix=Math.floor(worldPos.x/EG_CELL),iz=Math.floor(worldPos.z/EG_CELL);
       for(let x=ix-range;x<=ix+range;x++)for(let z=iz-range;z<=iz+range;z++){
         const bucket=this._fixedGrid.get(ekey(x,z));
-        if(bucket)for(const e of bucket)this._eirTest(e,worldPos,r,fn,out);
+        if(bucket)for(const e of bucket)this._eirTest(e,this.gravity.localVectors.has(e.pos)?pos:worldPos,r,fn,out);
       }
       if(out.length>1)out.sort(byEi);
       return out;
