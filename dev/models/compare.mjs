@@ -1,0 +1,9 @@
+// Build 42 | round 2 | new, each beside Pip: node dev/models/compare.mjs <id> [--variant=0] [--t=0.6] [--zoom=1] [--big] [--tag=x] -> /tmp/shots/<id>-compare.jpg
+// Needs /tmp/legacy/<id>.json (dev/models/legacy.mjs <id>) and a checkout of the round 2 models: git worktree add --detach /tmp/r2wt 2f3a2af
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { build } from 'esbuild'; import { fileURLToPath } from 'url';
+const { chromium } = createRequire('/')('playwright'), DIR = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(DIR, '../..'), a = process.argv.slice(2), id = a.find((x) => !x.startsWith('--'));
+const opt = (k, d) => { const m = a.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return m ? m.split('=')[1] ?? true : d; }, R2 = opt('round2', '/tmp/r2wt'), W = 'src/successor/models/world', big = opt('big', false);
+const js = (await build({ entryPoints: [path.join(DIR, 'comparepage.js')], bundle: true, write: false, format: 'iife', logLevel: 'error', alias: { PIECE: path.join(ROOT, W, id + '.js'), ROUND2: path.join(R2, W, id + '.js') } })).outputFiles[0].text;
+const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pg = await br.newPage(); pg.on('pageerror', (e) => console.log('PAGE ERROR', e.stack)); await pg.setContent('<body></body>'); await pg.addScriptTag({ content: js });
+const lf = `/tmp/legacy/${id}.json`, o = { legacy: fs.existsSync(lf) ? JSON.parse(fs.readFileSync(lf)) : null, variant: +opt('variant', -1), t: opt('t', null) == null ? null : +opt('t'), zoom: +opt('zoom', 1), ...(big ? { w: 1040, h: 780 } : {}) };
+const s = await pg.evaluate((q) => window.compare(q), o), f = `/tmp/shots/${id}-compare${opt('tag', '') ? '-' + opt('tag') : ''}.jpg`; fs.mkdirSync('/tmp/shots', { recursive: true }); fs.writeFileSync(f, Buffer.from(s.split(',')[1], 'base64')); console.log(f); await br.close();
