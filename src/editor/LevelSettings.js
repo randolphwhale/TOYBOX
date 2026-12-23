@@ -445,8 +445,8 @@ function deathSection(set, lvl) {
     : 'Everything goes back to how it was when the checkpoint was first reached. Before any checkpoint: to the start of the level.';
   return sec('When the hero dies',
     h('div', { class: 'tb-seg', style: SEG_WRAP }, rows.map(([id, label, tip]) => h('button', { style: NOWRAP, class: rule === id ? 'on' : '', 'aria-pressed': String(rule === id), 'data-tip': label, 'data-sub': tip, onclick: () => set({ onDeath: id }, 'When the hero dies: ' + label) }, label))),
-    h('p', { class: 'tb-row-note' }, note),
-    !chosen && matchLike(lvl) ? h('p', { class: 'tb-row-note' }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null);
+    h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, note),
+    !chosen && matchLike(lvl) ? h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null);
 }
 
 // ---------------------------------------------------------------- V2-08 HUD & timer
