@@ -878,7 +878,7 @@ export class PlayerController {
       }
     }
     this.bufferT = 0; this.coyoteT = 1; this.grounded = false; this._armCut();
-    if (!this._firm(t) && st !== 'poundLand') return this._slideKick(t);
+    if (!this._firm(t)) return this._slideKick(t); // after a ground pound too, or pound jumps would climb any slope
     this._refill(t);
     let kind = 'jump', vy = t.jumpVel, sound = 'jump', pitch = 1;
     if (st === 'poundLand' && this.moveEnabled('poundJump')) { kind = 'poundjump'; vy = t.poundJumpVel; sound = 'jump2'; pitch = 1.15; this.chain = 0; }

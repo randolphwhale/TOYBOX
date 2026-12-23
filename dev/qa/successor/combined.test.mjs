@@ -85,4 +85,14 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
     ok(`karts and boards can be boarded on every side of ${name}`, !missed.length, missed.join(', '));
   }
 }
+{ // no move climbs a slope Pip should slide down, and a pound jump still works on ground he can stand on
+  for (const [deg, h, climbs] of [[45, 2, true], [56, 3, false], [72, 6, false]]) for (const move of ['crouch', 'attack', 'action']) {
+    if (climbs && move !== 'crouch') continue;
+    const top = 3 * h, t = await play([P('g', 'ground_slab', [0, -1, 0], [8, 1, 8]), P('s', 'start', [0, 0, -20]), P('pl', 'shape_slope45', [0, 0, 0], [3, 1.5 * h, 3])]); let hi = 0;
+    t.to(0, -6); for (let i = 0; i < 900 && hi < top; i++) { // jump, then the move at the top of the hop, for 15 seconds
+      const c = i % 24, set = (b, on) => { t.inp[b].pressed = on; t.inp[b].held = on; }; t.inp.move.z = 1; t.w.camera.yaw = 0;
+      if (c === 0) set('jump', true); if (c === 8) set('jump', false); if (c === 12) set(move, true); if (c === 16) set(move, false); t.step(); hi = Math.max(hi, t.p.pos.y); }
+    ok(`${deg} degrees, jumping with ${move}: ${climbs ? 'he gets up' : 'he does not get up'}`, climbs ? hi >= top - 0.2 : hi < top * 0.8, `${hi.toFixed(1)} of ${top} m`); t.w.dispose?.();
+  }
+}
 process.stdout.write(`combined: ${pass} passed, ${fail} failed\n`); process.exit(fail ? 1 : 0);
