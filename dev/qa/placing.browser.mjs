@@ -131,7 +131,7 @@ if (section('face out')) {
   await point([4, 1, 6]); s = await pl(); eq([s.rot, s.pos[1]], [2, 1], 'on the ground it faces the way you chose');
   await point([0.4, 4, 0]); await pg.keyboard.press('ArrowRight'); s = await pl(); eq([s.rot, rnd(s.pos)], [0, [1.5, 4, 1]], 'the arrow keys keep the way it faces'); await pg.keyboard.press('Enter'); s = await part((await E(() => app.editor.store.parts.at(-1).id))); eq(s.deg, 0, 'and it is placed like that');
   await point([-3, 4, 0]); await pg.click('.tb-props .tb-toggle >> nth=0'); await point([-3, 4, 0]); s = await pl(); eq(s.rot, 2, '"Face out from walls" off: it keeps the chosen facing'); await pg.click('.tb-props .tb-toggle >> nth=0');
-  await pick('coin'); ok(!(await E(() => /Face out/.test(document.querySelector('.tb-props').textContent))), 'only wall pieces have that switch');
+  await pick('coin'); ok(await pg.waitForFunction(() => !/Face out/.test(document.querySelector('.tb-props').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'only wall pieces have that switch'); // the panel redraws on the next frame
 }
 
 const drag = async (from, to, up = true, steps = 6) => { const a = await at(from); await pg.mouse.move(...a); await pg.mouse.down(); const b = await at(to); await pg.mouse.move(a[0] + 5, a[1]); await pg.mouse.move(...b, { steps }); if (up) await pg.mouse.up(); };
