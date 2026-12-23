@@ -21,17 +21,17 @@ function shapes() {
   const body = K.loft([[0.1, 0.24, 0.22], [0.15, 0.42, 0.39], [0.34, 0.51, 0.48], [0.6, 0.47, 0.45], [0.83, 0.33, 0.32], [0.93, 0.14, 0.14]], { seg: 16, rings: 9 });
   cache.face = K.patch(body, { cy: 0.49, w: 0.96, h: 0.69 });
   cache.body = K.gradY(body, 0.1, 0.95, '#7d35b8', '#b566f0');
-  cache.foot = K.lumpy(K.ball(0.14, 0.11, 0.19, 8), (v) => { v.y = Math.max(v.y, -0.05) + 0.05; v.x *= 1 + v.z * 0.7; });
+  cache.foot = K.loft([[0, 0.14, 0.225, 0.03], [0.045, 0.175, 0.265, 0.03], [0.12, 0.17, 0.25, 0.02], [0.2, 0.125, 0.17, -0.02], [0.25, 0.06, 0.08, -0.04]], { seg: 12, rings: 6 }); // a round shoe, planted under the body with the toe out in front
   cache.leaf = K.tube([V3(0, 0, 0), V3(0.1, 0.09, 0), V3(0.24, 0.13, 0), V3(0.36, 0.09, 0)], (v) => 0.02 + 0.11 * Math.sin(Math.PI * Math.min(1, v * 1.02)), 0.028, { seg: 6, rings: 5, up: V3(0, 1, 0) });
   cache.stem = K.loft([[0, 0.03, 0.03], [0.12, 0.024, 0.024]], { seg: 5, rings: 1, capA: false });
   return cache;
 }
 function build({ size = 'm' } = {}) {
   const S = shapes(), M = new K.Model('wobbler'), xl = size === 'xl';
-  M.joint('hips'); M.joint('body', 'hips', [0, 0.1, 0]); M.joint('sprout', 'body', [0, 0.8, 0], [0, 0, -0.08]);
+  M.joint('hips'); M.joint('body', 'hips', [0, 0.17, 0]); M.joint('sprout', 'body', [0, 0.8, 0], [0, 0, -0.08]);
   M.add(S.body, K.mat('#ffffff'), 'body', { p: [0, -0.1, 0] });
   M.face = M.add(S.face, K.stickerMat(face('open')).clone(), 'body', { p: [0, -0.1, 0], name: 'face' });
-  M.each((s, k) => { M.joint('foot' + k, null, [s * 0.2, 0, 0.1], [0, s * 0.18, 0]); M.add(S.foot, K.mat(ORANGE), 'foot' + k); });
+  M.each((s, k) => { M.joint('foot' + k, null, [s * 0.225, 0, 0.04], [0, s * 0.2, 0]); M.add(S.foot, K.mat(ORANGE), 'foot' + k); });
   M.add(S.stem, K.mat(GREEN), 'sprout'); for (const a of size === 's' ? [0.25] : xl ? [0.3, Math.PI - 0.3, Math.PI * 1.5] : [0.3, Math.PI - 0.3]) M.add(S.leaf, K.mat(GREEN), 'sprout', { p: [0, 0.1, 0], r: [0, a, 0], s: 1.05 });
   M.socket('hatTop', 'body', [0, 0.83, 0]); return M.bake();
 }
@@ -55,7 +55,7 @@ export default {
   id: 'enemy_walker', label: 'Wobbler', family: 'Enemies',
   blurb: 'Much plainer than the first round: a plum-shaped body, two feet, a sprout and a painted face. The angry look is gone: it has the round eyes and small open mouth of the original again.',
   build, animate, anims: ['idle', 'walk', 'alert', 'chase', 'stomped', 'bounced'], views: [plain, before],
-  hitbox: [{ type: 'cylinder', size: [0.45, 0.5], pos: [0, 0.12, 0], bouncy: true, note: 'body' }, { type: 'cylinder', size: [0.33, 0.28], pos: [0, 0.62, 0], bouncy: true, note: 'top: stomp here' }, { type: 'box', size: [0.6, 0.15, 0.4], pos: [0, 0, 0.1], note: 'feet' }],
+  hitbox: [{ type: 'cylinder', size: [0.45, 0.5], pos: [0, 0.19, 0], bouncy: true, note: 'body' }, { type: 'cylinder', size: [0.33, 0.28], pos: [0, 0.69, 0], bouncy: true, note: 'top: stomp here' }, { type: 'box', size: [0.8, 0.19, 0.54], pos: [0, 0, 0.06], note: 'feet' }],
   sizes: { s: { scale: 0.6, label: 'Tiny Wobbler', note: 'One leaf.' }, l: { scale: 1.6, label: 'Big Wobbler', note: 'The same model, larger and slower.' }, xl: { scale: 2.5, label: 'Huge Wobbler', note: 'Three leaves.' } },
   bounce: 'The body squashes flat, springs up and wobbles, and the sprout swings.',
   notes: 'Joints: hips, body (squash), sprout, footL, footR. Socket hatTop. "stomped" recovers at 2 s only so the gallery can loop.',

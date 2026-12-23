@@ -21,7 +21,7 @@ Compare every render of yours with them: it must look like the same artist made 
 - Origin at the bottom centre, front to +Z, about the same overall size as the old model. Joints for everything that moves; keep the present anim names that
   matter (4 to 7), always with `idle`, and `bounced` for bouncy things. Movement has wind-up, contact and follow-through; that is where the charm goes.
 - No "First round" view. Views only where they show use (worn, ridden, driven by Pip), with hands and feet really touching.
-- Triangle limit from DETAIL.md, under 12 draw calls. Nothing floating, poking through, flickering or open from any side. Feet at y = 0.
+- Triangle limit from DETAIL.md, under 12 draw calls (people and karts 18). Nothing floating, poking through, flickering or open from any side. Feet at y = 0.
 - `build`, `animate` pure: no Math.random or clock.
 
 ## Work

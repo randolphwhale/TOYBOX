@@ -2,7 +2,7 @@
  "title": "Creatures, characters and vehicles",
  "batches": [
   {
-   "label": "Simpler round: samples",
+   "label": "First three",
    "pieces": [
     "enemy_walker",
     "npc_meadow_baker",
@@ -85,7 +85,7 @@
    ]
   },
   {
-   "label": "Enemies (first round)",
+   "label": "Enemies",
    "pieces": [
     "enemy_charger",
     "enemy_flyer",
@@ -141,7 +141,7 @@
   "travel_zoomstrut": "Zoomstrut",
   "boat": "Motorboat",
   "hang_glider": "Hang Glider",
-  "kart_racer": "Racing Kart",
+  "kart_racer": "Pipmobile",
   "kart_rival": "Kart Rival",
   "travel_paper_glider": "Paper Glider",
   "npc_meadow_baker": "Baker",
@@ -155,8 +155,16 @@
   "pet_deckcrab": "Deckcrab"
  },
  "rounds": {
-  "enemy_walker": 3,
+  "enemy_walker": 4,
   "npc_meadow_baker": 3,
-  "kart_racer": 3
+  "kart_racer": 4,
+  "enemy_charger": 2,
+  "enemy_flyer": 2,
+  "enemy_turret": 2,
+  "enemy_shell": 2,
+  "cw_flipshell": 2,
+  "sneak_lantern_guard": 2,
+  "dogfight_raider": 2,
+  "boss_core": 2
  }
 }
