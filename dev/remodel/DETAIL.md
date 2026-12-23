@@ -52,6 +52,8 @@ What stays from round one: a designed silhouette with a taper and a lean, no bar
 - **Coin**: the shine is good; it should carry a "1", not a diamond. **Crate and sword**: both bad; look to Mario Galaxy and New Leaf.
 - **People**: the Baker on Pip's own body, with a shared wardrobe, is good. Every human character uses `models/people.js`.
 - **Pipmobile** is the basic kart's name (id `kart_racer`). No number on it.
+- **Colours a maker can change** (w, a rule for every piece): offer a few main colours only. Close shades, such as a slightly darker black, are worked out from a
+  main colour by an offset, as on the terrain piece. The shared format is coming from the palette work; use it before a piece goes into the game.
 
 ## Before showing it
 Look at the handheld game view beside Pip. The new piece should look **as plain as Pip or plainer**. Then remove one more thing.
