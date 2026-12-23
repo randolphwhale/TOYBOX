@@ -44,10 +44,10 @@ for (const id of PICK.filter((x) => !ONLY.length || ONLY.includes(x))) {
   let st = await state(); if (!ok(st, `${id}: did not start`)) continue;
   for (let guard = 0; guard < st.n + 4 && st && !st.fin; guard++) {
     const i = st.i; await sleep(350);
-    // in play the maker leaves with the real Tab key (play overlays sit above the editor UI)
+    // in play the maker leaves with the real Backspace key (play overlays sit above the editor UI)
     if (await ev(() => window.app.mode === 'play')) {
       const game = await ev(() => !!(window.app.runner && !window.app.runner.disposed));
-      if (!game) { await sleep(1200); await pg.keyboard.press('Tab'); keys++; await sleep(1200); }
+      if (!game) { await sleep(1200); await pg.keyboard.press('Backspace'); keys++; await sleep(1200); }
       else for (let k = 0; k < 3 && (await ev(() => window.app.mode === 'play')); k++) {
         // a game run: Esc opens the pause card, its exit button leaves (the lesson says "Press Esc and choose the exit")
         await sleep(900); await pg.keyboard.press('Escape'); keys++; await sleep(700);

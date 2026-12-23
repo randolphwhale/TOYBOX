@@ -6,7 +6,7 @@ const leave = async () => { if (inPlay()) globalThis.app?.leavePlay?.(); await w
 // shared steps
 export const playStep = (say = 'Press **Play** (top right, or [P]) and try it.', sub = 'Run with the move keys, jump with the jump key.') =>
   ({ say, sub, target: { cmd: 'play.play' }, done: () => inPlay(), demo: (ed, s, g) => enterPlay(ed, g) });
-export const backStep = (say = 'Press [Tab] to come back to the editor.') =>
+export const backStep = (say = 'Press [Backspace] to come back to the editor.') =>
   ({ say, sub: 'Everything you built is still here.', done: (ed, s) => !inPlay() && s.seen('edit'), demo: () => leave() });
 
 const BLOCK = 'block';
@@ -107,7 +107,7 @@ export default [
         demo: async (ed) => { ed.cam.goalTarget.set(30, 1, 0); ed.cam.flyT = 0.6; } },
       { say: 'Press **Test here** ([Shift+P]): you start right where you are looking.', target: { cmd: 'play.here' },
         done: (ed, s) => inPlay() && (s.seen('play', (d) => d.from === 'here') || true) && s.seen('play'), demo: async (ed, s, g) => { ed.cam.goalTarget.set(30, 1, 0); await enterPlay(ed, g, true); } },
-      backStep('Grab the star (or not), then [Tab] back.'),
+      backStep('Grab the star (or not), then [Backspace] back.'),
       { say: 'Tap [Space] to start the **Preview clock**: the platform moves in the editor, no play needed.', sub: 'The bar at the bottom scrubs time; [Home] resets it.',
         done: (ed) => !!ed.preview?.on, demo: async (ed) => ed.togglePreview() },
       { say: 'Stop the preview ([Space] again), then press **Play** to run the whole level from the Start.', done: (ed) => !ed.preview?.on && inPlay(),

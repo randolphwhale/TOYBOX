@@ -113,12 +113,23 @@ export class App {
     // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Pip's cut follows on the next play)
     addEventListener('keydown', (e) => { if (e.code !== 'F7' || e.repeat || this.mode !== 'play' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; e.preventDefault();
       this._lookPref = this._look() === 'console' ? 'handheld' : 'console'; this.resize(); this.world?.ctx?.events?.emit?.('toast', { text: 'Look: ' + LOOKS[this._lookPref].label + ' (F7)' }); });
-    // Tab leaves play (not from under a panel: only the pause menu or nothing may be open). p2_tabpick: a tap is ONE clean switch.
-    // The Editor's own window keydown listener runs after this one on the SAME event and saw a fresh Tab in an active editor: it
-    // started play again at once (tap = silent restart at the start, hold = the repeat came back to the editor). The event is marked
-    // as consumed (Editor.onKey skips it); auto-repeats never switch (the Tab that entered play is still held when play starts).
-    // In a built game (GameRunner) Tab does nothing: players leave a level from the pause menu (no Tab hint / key row is shown there).
-    addEventListener('keydown', (e) => { if (this.mode === 'play' && e.code === 'Tab') { e.preventDefault(); if (e.repeat || e._tbTabUsed) return; if (this.front || this.runner?.menuOpen || this._travelling || (this.runner && !this.runner.disposed)) return; const t = uiTop(); if (t && t.id !== 'pause' && t.id !== 'resume') return; e._tbTabUsed = true; this.leavePlay(); } });
+    // Backspace leaves play (Tab is crouch): only with nothing open but the "click to resume" chip or the win card, because in every panel
+    // Backspace is that panel's own Back. In the editor Backspace deletes the selection, so the press that left play never reaches the
+    // editor: not the event itself (capture phase + stop), nor its auto-repeats while the key is still held.
+    // In a built game (GameRunner) it does nothing: players leave a level from the pause menu (no hint / key row is shown there).
+    let backHeld = false;
+    const typing = (t) => !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+    addEventListener('keydown', (e) => {
+      if (e.code !== 'Backspace') return;
+      if (e.repeat) { if (backHeld) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+      backHeld = false;
+      if (this.mode !== 'play' || typing(e.target) || this.front || this.runner?.menuOpen || this._travelling || (this.runner && !this.runner.disposed)) return;
+      const t = uiTop(); if (t && t.id !== 'resume' && !(t.id === 'hud-card' && this.world?.finished)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); backHeld = true; this.leavePlay();
+    }, true);
+    addEventListener('keyup', (e) => { if (e.code === 'Backspace') backHeld = false; }, true);
+    // Tab is held to crouch: it never moves the page's focus while a level is on screen, whatever has the focus
+    addEventListener('keydown', (e) => { if (this.mode === 'play' && e.code === 'Tab') e.preventDefault(); });
     // F2: Esc, pointer-lock loss and the pointer itself are owned by src/input/uiStack.js (one modal stack for every panel, overlay
     // and screen). Esc closes the top modal; with nothing open it pauses (an unexpected lock loss too). These hooks tell it when.
     configureUi({
@@ -258,7 +269,7 @@ export class App {
     this._afterStart();
     if (this.runner && !this.runner.disposed) {
       try { this.runner.attachWorld(this.world); } catch (e) { console.error('[game] attach', e); }
-      // p2_tabpick: hud.attach ran before attachWorld set ctx.gameInfo, so its "Tab: back" hint showed in a built game, where Tab does nothing
+      // p2_tabpick: hud.attach ran before attachWorld set ctx.gameInfo, so its "Backspace: back" hint showed in a built game, where Backspace does nothing
       try { this.hud.tabhint?.classList.add('tb-hidden'); } catch (e) {}
     }
   }
@@ -266,7 +277,7 @@ export class App {
   _afterStart() {
     const ctx = this.world?.ctx; if (!ctx) return;
     if (this.arrival?.carry) { try { PLAY.restoreCarry(ctx, this.arrival.carry); } catch (e) { console.error('[hub carry]', e); } }
-    try { PLAY.hubUI().trip(this.trip ? '\u2190 Tab / pause menu: back to the Attic' : null); } catch (e) {}
+    try { PLAY.hubUI().trip(this.trip ? '\u2190 Backspace / pause menu: back to the Attic' : null); } catch (e) {}
     try { const lab = this.runner && !this.runner.disposed ? ((t) => t[0].toLowerCase() + t.slice(1))(this.runner.exitLabel()) : this.trip ? 'back to the Attic' : this._returnFront ? 'back to the menu' : null; this.hud.setExitLabel?.(lab); } catch (e) {}
     try { orderWorldDepth(this.world); } catch (e) {} // fx_overlap: no-op when the static batcher already ordered this world
     // exact level bounds for shadows / fog / far plane (V2-11): the play root only, never editor helpers
@@ -280,7 +291,7 @@ export class App {
       } catch (e) {}
     }
   }
-  // Leave play from the HUD / pause menu / Tab: back to the Attic when this level was entered from one, else to the editor.
+  // Leave play from the HUD / pause menu / Backspace: back to the Attic when this level was entered from one, else to the editor.
   leavePlay() {
     if (this.mode === 'play' && this.runner && !this.runner.disposed && !this._travelling) { if (this.front || this.runner.menuOpen) return; this.pause.hide(); this.runner.leaveLevel(); return; }
     if (this.mode === 'play' && this.trip && !this._travelling) { this.pause.hide(); this.lock(); this.returnToHub(); return; }

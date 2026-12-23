@@ -100,7 +100,7 @@ export function navLoop(fn, o = {}) {
     if (alive) raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
-  // keys the screen handles itself must not leak to the page (Space scrolling, Tab leaving play, Backspace)
+  // keys the screen handles itself must not leak to the page (Space scrolling, Tab moving the focus, Backspace leaving play)
   const block = (e) => { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace', 'Enter'].includes(e.code) && !/INPUT|TEXTAREA/.test(e.target?.tagName || '')) { e.preventDefault(); if (e.code === 'Tab') e.stopImmediatePropagation(); } };
   addEventListener('keydown', block, true);
   return () => { alive = false; cancelAnimationFrame(raf); removeEventListener('keydown', block, true); modal.close(); nav.dispose(); keys.dispose(); };
