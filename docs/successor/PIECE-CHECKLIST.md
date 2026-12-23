@@ -31,6 +31,12 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A remodel is one file, `src/successor/models/pieces/<id>.js`, built with the shared kit (`dev/remodel/README.md`): origin at the bottom centre, front facing +Z, standing at y = 0, in metres beside Pip. It keeps the node, joint and socket names game code looks up. It stays at about 12 draw calls or fewer. *(ours; the kit arrives with the remodels)*
 - [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)*
 - [ ] w sees it in the gallery beside its old model, with every movement, size and version. *(ours)*
+- [ ] One idea and two to four parts. Nothing thinner than about 8 cm. *(ours)*
+- [ ] Pieces with a similar job differ in outline, not only in colour. *(ours)*
+- [ ] Wood, gold, steel, stone and toy paint come from the shared files, so all pieces match. *(ours, planned: they arrive with the first approved world pieces)*
+- [ ] Resizing repeats its parts at a fixed size in metres instead of stretching them. *(ours)*
+- [ ] A closed shape is one skin, or its parts share their edge points exactly. The pixel view shows the smallest gap as a dot. *(ours)*
+- [ ] A meadow land shape with earth sides offers the terrain block's looks: Covered, Stepped and Strata. *(w said this of the cone)*
 - [ ] **Texture never squeezes or stretches when the piece is resized.** Its pattern has a fixed size in the world. Add the piece to the texture-size check (`npm run test:terrain`) if it uses a tiled texture.
 - [ ] Large surfaces show no repeating pattern.
 - [ ] Grass on any piece is the shared terrain grass: material from `terrainGrass()`, blades from `bladesFor()`. *(ours)*
@@ -41,7 +47,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 - [ ] The maker gets **a few** colours to change. Every subtle variation is worked out from those, as a difference from the chosen colour.
 - [ ] With the default palette the piece looks exactly as it did before the palette existed.
-- [ ] Colours are circles on the easel, for every piece. A designed palette is named slots in `def.palette`.
+- [ ] Colours are circles on the flat painter's palette in Appearance, for every piece. A designed palette is named slots in `def.palette`. Name them: only named colours show their name beside the circle.
 - [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each (`def.appearanceOptions`), not a dropdown.
 
 ## 4. Solidity and bounce
@@ -50,6 +56,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out.
 - [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**.
 - [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)*
+- [ ] Bushes are walk-through, and basketball hoops have a solid rim. A race ring's hitbox follows its design: solid if it looks like an object, not if it looks like an abstract marker. w decides that with the new design.
 - [ ] A hoop or ring you can fall through uses `rim()` from `src/collision/shapes.js`: the rim is solid, the middle is open. *(ours)*
 - [ ] Anything bouncy goes through `src/play/bouncy.js`, which gives the higher ground-pound bounce. *(ours)*
 - [ ] Things you bounce on react: the parts of a car move, a creature squashes.
