@@ -5,7 +5,8 @@
 // ctx.clock: { active, hours, speed, phase ('dawn'|'day'|'dusk'|'night'), night (0..1), isNight, configure(o), set(h), setSpeed(s), update(h) }
 // Signals: 'time:dawn' | 'time:day' | 'time:dusk' | 'time:night' (exactly one is on), events 'time' (phase, hours).
 // Night halos: one additive Points cloud (single draw call) over lamp-like parts, faded by the night factor.
-import { createCalendar } from './calendar.js';
+import { createCalendar, localTime } from './calendar.js';
+import { timeSource } from './sky.js';
 import * as THREE from 'three';
 
 export const PHASES = ['dawn', 'day', 'dusk', 'night'];
@@ -23,7 +24,7 @@ export function createClock(ctx, deps = {}) {
   const env = deps.env || null;
   const settings = ctx.settings || {};
   const clock = {
-    active: false, hours: 12, speed: 0, phase: SKY_PHASE[settings.sky] || 'day', night: 0, isNight: false, _sent: null, _halo: null,
+    active: false, hours: 12, speed: 0, phase: SKY_PHASE[settings.sky] || 'day', night: 0, isNight: false, _sent: null, _halo: null, _jumps: 0, realNow: deps.calendarNow || localTime,
     configure(o = {}) {
       if (this.calendar) return;
       this.active = true;
@@ -32,17 +33,19 @@ export function createClock(ctx, deps = {}) {
       else if (o.speed != null) this.speed = Math.max(0, Math.min(40, fin(o.speed, 1))) * 0.1; // game hours / s
       this._apply();
     },
-    set(h) { if (this.calendar) return this.calendar.setHour(h); if (!Number.isFinite(+h)) return; if (!this.active) this.configure({ start: h, speed: 0 }); else { this.hours = ((+h % 24) + 24) % 24; this._apply(); } },
+    set(h) { this._jumps++; if (this.calendar) return this.calendar.setHour(h); if (!Number.isFinite(+h)) return; if (!this.active) this.configure({ start: h, speed: 0 }); else { this.hours = ((+h % 24) + 24) % 24; this._apply(); } },
     setSpeed(s) { if (this.calendar) return; if (!this.active) this.configure({ speed: s }); else this.speed = Math.max(0, fin(s, 0)) * 0.1; },
     // advance by game hours (used by sun dials: "skip to night")
-    skipTo(phase) { const H = { dawn: 6, day: 12, dusk: 18, night: 22 }[phase]; if (H != null) this.set(H); },
+    skipTo(phase) { if (ctx.sky?.owns) { ctx.sky.skipTo(phase); return; } const H = { dawn: 6, day: 12, dusk: 18, night: 22 }[phase]; if (H != null) this.set(H); },
     _apply() {
       if (!this.active) return;
       this.night = nightOf(this.hours); this.isNight = this.night > 0.6;
       this.phase = phaseOf(this.hours);
-      try { env?.setClock?.(this.hours); } catch (e) {}
+      if (!this._held) try { env?.setClock?.(this.hours); } catch (e) {}
       this._emit();
     },
+    // a rule's sky stays up until a rule brings the level's own sky back
+    holdSky(on) { this._held = !!on; if (on) try { env?.setClock?.(null); } catch (e) {} },
     _emit() {
       if (this._sent === this.phase) return;
       const prev = this._sent; this._sent = this.phase;
@@ -62,8 +65,8 @@ export function createClock(ctx, deps = {}) {
     },
     dispose() { try { env?.setClock?.(null); } catch (e) {} this._halo?.dispose(); this._halo = null; },
   };
-  const c = settings.clock;
-  if (['computer', 'simulated', 'story'].includes(settings.calendar?.source)) createCalendar(ctx, clock, settings.calendar, deps.calendarNow);
+  const src = timeSource(settings), c = src.clock; // settings.time (the level's Sky settings) or the older clock / calendar
+  if (['computer', 'simulated', 'story'].includes(src.calendar?.source)) createCalendar(ctx, clock, src.calendar, deps.calendarNow);
   else if (c && typeof c === 'object' && (c.start != null || c.speed != null || c.dayLength != null)) clock.configure({ start: c.start ?? 12, speed: c.speed ?? 1, dayLength: c.dayLength });
   return clock;
 }

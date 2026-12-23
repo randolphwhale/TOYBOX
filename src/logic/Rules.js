@@ -46,7 +46,7 @@
 import * as THREE from 'three';
 import { RULE_LIMITS } from '../core/constants.js';
 import { createGroups, goneKind } from './Groups.js';
-import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, compare, opOf, describeRule, describeCondition, autoTitle } from './vocab.js';
+import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, compare, opOf, describeRule, describeCondition, autoTitle, dayMatches } from './vocab.js';
 import { zoneHas, topAt, centreOf, topOf } from './zones.js';
 import { matchesSchedule } from '../systems/calendar.js';
 import { runAction, haveItem } from './actions.js';
@@ -376,6 +376,8 @@ export function createRules(ctx) {
     if (c.power != null) return !!C.player?.hasPowerup?.(str(c.power));
     // quest kit ability (ctx.kits.quest); without the kit, the 'ability:<id>' flag / item it mirrors
     if (c.ability != null) { const id = lc(c.ability).replace(/\s+/g, '_'); const Q = C.kits?.quest; const has = Q?.has ? !!Q.has(id) : flags.get('ability:' + id) === true || haveItem(X, 'ability:' + id) > 0; return has === (c.has !== false); }
+    if (c.day != null) return !!C.clock?.days?.count && dayMatches(c.day, C.clock.days.day);
+    if (c.daysLeft != null) return C.clock?.days?.left != null && C.clock.days.left <= +c.daysLeft;
     if (c.calendar != null) return matchesSchedule(c.calendar, C.clock, C.weather?.kind, C.save);
     if (c.time != null) { const k = C.clock; const t = lc(c.time); if (!k) return t === 'day'; if (t === 'night') return !!k.isNight; if (t === 'day') return !k.isNight; return lc(k.phase) === t; }
     if (c.chance != null) return rng() * 100 < num(c.chance, 50);

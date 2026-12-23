@@ -15,7 +15,8 @@ export const T0 = {
   pivotWindow: 8 * F,       // side flip still accepted 8 f after the skid ends / after a reversal on ice (window >= 14 f)
   skidEntrySpeed: 5.5, skidDot: -0.5, // >= 120 deg reversal at >= 5.5 m/s
   // ---- jumps (reach contract: frozen, see feel.md 3.1 and the M1 rows) ----
-  maxSlopeDeg: 50, jumpCut: 7, buffer: 0.15, coyote: 0.12,
+  maxSlopeDeg: 50, wallDeg: 60, // up to 50° from Pip's own up: footing. 50-60°: he slides, nothing is given back. Steeper: a wall
+  jumpCut: 7, buffer: 0.15, coyote: 0.12,
   apexVy: 2.5, apexGravity: 0.7, tapMin: F,
   // P2 jump chain (double / triple): jump again within tripleWindow of landing (was chainWindow 0.2 s = 12 f; the 0.15 s input
   // buffer before landing still counts), moving faster than tripleMinSpeed (was 3 m/s; 4.5 = 53 % of run speed), not turned back

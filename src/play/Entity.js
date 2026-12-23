@@ -26,7 +26,7 @@ export class Entity {
         // Only author-declared, immutable shapes. A part's transforms and
         // colliders remain unique. Scale affects corner rounding and UVs.
         const cache = ctx.worldRef._templates ||= new Map();
-        const key = JSON.stringify([part.type,part.scale,part.props]);
+        const key = JSON.stringify([part.type,part.scale,part.props,this.def.meshVariant?.(part)]);
         const template = cache.get(key);
         if (template) obj = template.clone();
         else {
