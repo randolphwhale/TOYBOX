@@ -201,6 +201,7 @@ export function closeGame() {
   S.game = null; S.view = 'library'; resetHistory(); writeState(); setEditing(); syncChip(); render();
 }
 export const currentGame = () => S.game;
+export const commitGame = (label) => commit(label, { quiet: true }); // an edit to currentGame() made outside the board (Pip's moves)
 export const editingLevel = () => (S.detached ? null : S.editing);
 export const boardOpen = () => S.open;
 

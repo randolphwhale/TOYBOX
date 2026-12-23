@@ -20,7 +20,7 @@ import { room, rooms, currentRoom } from '../../game/Areas.js';
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 
 // ---------------------------------------------------------------- moves
-export const MOVE_GROUPS = [['ground', 'On the ground'], ['jumps', 'Jumps'], ['air', 'In the air'], ['fight', 'Attacks'], ['wall', 'Walls and climbing'], ['water', 'Water']];
+export const MOVE_GROUPS = [['ground', 'On the ground'], ['fight', 'Attacks'], ['jumps', 'Jumps'], ['air', 'In the air'], ['wall', 'Walls and climbing'], ['water', 'Water']];
 // name: [label, what it does, group]
 export const MOVE_INFO = {
   jump: ['Jump', 'Jump from the ground. Turning this off also locks jump combinations.', 'jumps'],
@@ -29,8 +29,8 @@ export const MOVE_INFO = {
   longJump: ['Long jump', 'Crouch + jump while running', 'jumps'],
   flips: ['Back & side flips', 'Crouch-jump, or turn back sharply and jump', 'jumps'],
   rollJump: ['Roll jump', 'Leap out of a roll', 'jumps'],
-  poundJump: ['Pound jump', 'Spring up after landing a ground pound', 'jumps'],
   twirl: ['Twirl jump', 'A spinning hover at the top of a jump', 'jumps'],
+  poundJump: ['Pound jump', 'Spring up after landing a ground pound', 'jumps'],
   roll: ['Roll', 'Crouch and use Interact to roll', 'ground'],
   airJump: ['Air jump', 'Use an extra jump in mid-air. Pip needs at least one: from equipment, a hero ability or Air jumps in Extras', 'air'],
   airSpin: ['Air spin', 'Spin while airborne', 'air'],
@@ -43,6 +43,21 @@ export const MOVE_INFO = {
   climbLeap: ['Climb leap', 'Jump off a climbable surface', 'wall'],
   swimDash: ['Swim dash', 'A burst of speed under water', 'water'],
   waterJump: ['Water jump', 'Jump from the surface of water', 'water'],
+};
+export const MOVE_ORDER = Object.keys(MOVE_INFO); // the order the menu shows them in
+// how to do each move, for the menu and the "New move" badge (glyph tokens show the player's own keys)
+export const MOVE_HOWTO = {
+  jump: '{jump} on the ground. Hold to go higher',
+  doubleJump: 'Keep running and use {jump} as you land',
+  airJump: 'With an extra jump equipped, use {jump} in mid-air',
+  rollJump: '{jump} while rolling', climbLeap: '{climb:jump} while climbing',
+  waterJump: '{swim:jump} at the surface or near a water bubble’s edge',
+  poundJump: '{jump} as your ground pound lands',
+  airSpin: '{attack} in the air with empty hands, once per jump',
+  tripleJump: 'Run and {jump} again right as you land, three times', longJump: 'Run, hold {crouch}, then {jump}', flips: 'Hold {crouch} and {jump} to backflip',
+  spin: '{attack} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',
+  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{swim:attack} underwater to dash',
+  twirl: '{jump} during a ground spin, then hold {jump} to float',
 };
 const words = (m) => { const s = String(m).replace(/([A-Z])/g, ' $1').toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
 export const moveLabel = (m) => MOVE_INFO[m]?.[0] || words(m);
@@ -85,9 +100,9 @@ export const JUMPS = {
   double: { label: 'Double jump', move: 'doubleJump', color: '#2ec4b6', vy: 'jump2Vel', hang: 'jump2' },
   triple: { label: 'Triple jump', move: 'tripleJump', color: '#9b6bff', vy: 'jump3Vel', hang: 'jump3' },
   longJump: { label: 'Long jump', move: 'longJump', color: '#ff9a2e', vy: 'longJumpVy', push: ['longJumpFwd', 'longJumpMinFwd', 'longJumpChainCap', 'rollJumpMin', 'rollJumpMax'], note: 'Also sets the roll jump' },
-  backflip: { label: 'Backflip', move: 'flips', color: '#ff5a8a', vy: 'backflipVy', push: ['backflipBack'], note: 'Across is backwards, with the keys let go' },
+  backflip: { label: 'Backflip', move: 'flips', color: '#ff5a8a', vy: 'backflipVy', push: ['backflipBack'], note: 'Backwards, keys let go' },
   sideflip: { label: 'Side flip', move: 'flips', color: '#e0559b', vy: 'sideflipVy', push: ['sideflipSpeed'] },
-  wallKick: { label: 'Wall kick', move: 'wallKick', color: '#34a853', vy: 'wallJumpVy', push: ['wallJumpAway'], note: 'Each kick, steering away from the wall' },
+  wallKick: { label: 'Wall kick', move: 'wallKick', color: '#34a853', vy: 'wallJumpVy', push: ['wallJumpAway'], note: 'Steering away from the wall' },
   twirl: { label: 'Twirl jump', move: 'twirl', color: '#b0883b', vy: 'twirlVy', push: ['twirlSpeedCap'], note: 'With jump held' },
   airJump: { label: 'Air jump', move: 'airJump', color: '#38b6ff', vy: 'airJumpVel', hang: 'airjump', note: 'From where it starts' },
   poundJump: { label: 'Pound jump', move: 'poundJump', color: '#8f6a4a', vy: 'poundJumpVel', flat: true },
@@ -159,15 +174,18 @@ export function applyJumpScales(t, scales) {
   return t;
 }
 // the tuning table the hero has in a level with moveset `m` and this level gravity (editor ruler)
-export function movesetTuning(m = {}, gravity = 1) {
+// balance: the game's Game balance record, whose run and jump multipliers act on top
+export function movesetTuning(m = {}, gravity = 1, balance = null) {
   const t = { ...T0 }; const g = +gravity;
   if (Number.isFinite(g) && g > 0 && Math.abs(g - 1) > 1e-3) scaleGravity(t, Math.min(1.5, Math.max(0.2, g)));
   applyFeel(t, m.feel || 'standard', m.custom); t.airJumps += airJumpsOf(m);
-  return applyJumpScales(t, jumpScales(m.jumps, m.feel || 'standard', m.custom));
+  applyJumpScales(t, jumpScales(m.jumps, m.feel || 'standard', m.custom));
+  if (balance) { t.runSpeed *= balance.run ?? 1; t.jumpVel *= balance.jump ?? 1; }
+  return t;
 }
 // { jump: { apex, reach, air, path }, ... } for every jump of the ruler
-export function measureJumps(m = {}, gravity = 1) {
-  const t = movesetTuning(m, gravity); return Object.fromEntries(Object.keys(JUMPS).map((k) => [k, simJump(t, k, { path: true })]));
+export function measureJumps(m = {}, gravity = 1, balance = null) {
+  const t = movesetTuning(m, gravity, balance); return Object.fromEntries(Object.keys(JUMPS).map((k) => [k, simJump(t, k, { path: true })]));
 }
 export const airJumpsOf = (m) => Math.max(0, Math.min(5, Math.round(+m?.airJumps || 0)));
 
