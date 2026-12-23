@@ -121,30 +121,41 @@ export const appearance = {
     }
     // ---- colours on the palette
     host.append(el('div',{class:'tb-apsub'},'Colours'));
-    const colours=[];
-    if(sameDef&&!oldLook&&Array.isArray(def0?.palette)){
-      const pal=v.palette||{};
-      for(const slot of def0.palette){
-        const design=slotDesign(slot,c.parts[0]), family=slot.shades?[design,...slot.shades.map(h=>h.slice(1).toLowerCase())]:[];
-        const own=family.some(k=>v.colors?.[k]||pal[k]), picked=hex6(v.colors?.[family[0]])||hex6(pal[slot.key])||hex6(pal[family[0]]);
-        colours.push({label:slot.label,named:true,colour:picked||'#'+design,changed:own||!!picked,
-          onPick:x=>c.set('$look',old=>{const n=without(old,family,slot.key);return {...n,palette:{...n.palette,[slot.key]:x}};},'Recolour '+slot.label.toLowerCase()),
-          onUndo:()=>c.set('$look',old=>{const n=without(old,family,slot.key);return Object.keys(n).length?n:undefined;},'Reset '+slot.label.toLowerCase())});
-      }
-    } else if(c.defs.every(d=>d&&!c.ed.registry.isLegacy(d.id)&&!(d.manyColours&&!d.palette))){
-      mainColours(c,v,colours);
-    } else {
-      const keys=new Set(Object.keys(v.colors||{}));
-      for(const p of c.parts)for(const k of palette(c.ed.scene3d.entries.get(p.id)?.model))keys.add(k);
-      let n=0;
-      for(const k of keys){
-        if(!/^[a-f0-9]{6}$/i.test(k))continue; n++;
-        const picked=hex6(v.colors?.[k]);
-        colours.push({label:'Colour '+n,colour:picked||'#'+k,changed:!!picked&&picked!=='#'+k.toLowerCase(),
-          onPick:x=>c.set('$look',old=>({...old,colors:{...old?.colors,[k]:x}}),'Recolour material'),
-          onUndo:()=>c.set('$look',old=>{const cs={...old?.colors};delete cs[k];const nn={...old,colors:cs};if(!Object.keys(cs).length)delete nn.colors;return Object.keys(nn).length?nn:undefined;},'Reset colour')});
-      }
+    // Several kinds selected together: each piece keeps offering its own colours. Named ones are listed by name (Grass then recolours the
+    // grass of all of them); of the rest, successor pieces offer their main colours and the others every colour of their materials.
+    const colours=[], looks=c.values('$look'), byId=new Map(c.parts.map((p,i)=>[p.id,i])), done=n=>Object.keys(n).length?n:undefined;
+    const kind=c.defs.map((d,i)=>Array.isArray(d?.palette)&&!d.oldLook?.(c.parts[i])?'named':d&&!c.ed.registry.isLegacy(d.id)&&!d.manyColours?'main':'raw');
+    const group=k=>c.parts.map((_,i)=>i).filter(i=>kind[i]===k), named=group('named'), mains=group('main');
+    // change $look on some of the selected pieces: fn(old look, index of the piece)
+    const setOn=(on,fn,label)=>c.set('$look',(old,part)=>{const i=byId.get(part.id);return on.includes(i)?fn(old,i):old;},label);
+    const slots=new Map(), listed=new Map(named.map(i=>[i,new Set()])); // listed: the material colours a named piece's blobs stand for
+    for(const i of named)for(const slot of c.defs[i].palette){
+      const id=slot.key+'|'+slot.label, design=slotDesign(slot,c.parts[i]), family=slot.shades?[design,...slot.shades.map(h=>h.slice(1).toLowerCase())]:[];
+      if(!slots.has(id))slots.set(id,{slot,design,on:new Map()});
+      slots.get(id).on.set(i,family); family.forEach(k=>listed.get(i).add(k));
     }
+    for(const {slot,design,on} of slots.values()){
+      const ids=[...on.keys()], low=slot.label.toLowerCase(), clear=(old,i)=>without(old,on.get(i),slot.key);
+      const picked=i=>{const l=looks[i], k=on.get(i)[0];return hex6(l?.colors?.[k])||hex6(l?.palette?.[slot.key])||hex6(l?.palette?.[k]);};
+      colours.push({label:slot.label,colour:picked(ids[0])||'#'+design,
+        changed:ids.some(i=>picked(i)||on.get(i).some(k=>looks[i]?.colors?.[k]||looks[i]?.palette?.[k])),
+        onPick:x=>setOn(ids,(old,i)=>{const n=clear(old,i);return {...n,palette:{...n.palette,[slot.key]:x}};},'Recolour '+low),
+        onUndo:()=>setOn(ids,(old,i)=>done(clear(old,i)),'Reset '+low)});
+    }
+    if(mains.length)mainColours({...c,parts:mains.map(i=>c.parts[i]),defs:mains.map(i=>c.defs[i]),set:(_,fn,label)=>setOn(mains,fn,label)},looks[mains[0]]||{},colours);
+    // single materials: all of the other pieces', and on a named piece only those an older level or build changed, so they can be put back
+    const raw=new Map(), offer=(k,i)=>{k=k.toLowerCase();if(/^[a-f0-9]{6}$/.test(k)&&!listed.get(i)?.has(k))raw.set(k,(raw.get(k)||new Set()).add(i));};
+    c.parts.forEach((p,i)=>{
+      if(kind[i]==='main')return;
+      for(const k of [...Object.keys(looks[i]?.colors||{}),...Object.keys(looks[i]?.palette||{})])offer(k,i);
+      if(kind[i]==='raw')for(const k of palette(c.ed.scene3d.entries.get(p.id)?.model))offer(k,i);
+    });
+    for(const [k,set] of raw){
+      const on=[...set], picked=on.map(i=>hex6(looks[i]?.colors?.[k])||hex6(looks[i]?.palette?.[k])).find(Boolean);
+      colours.push({label:'Colour '+(colours.length-slots.size+1),colour:picked||'#'+k,changed:!!picked&&picked!=='#'+k,
+        onPick:x=>setOn(on,old=>({...old,colors:{...old?.colors,[k]:x}}),'Recolour material'),onUndo:()=>setOn(on,old=>done(without(old,[k])),'Reset colour')});
+    }
+    const names=slots.size>0&&colours.length<=6; for(const p of colours)p.named=names;
     host.append(paintPalette(colours));
     // ---- visibility, shadow, camera, false terrain (unchanged)
     host.append(el('div',{class:'tb-apsub'},'In play'));
