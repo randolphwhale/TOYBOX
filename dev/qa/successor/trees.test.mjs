@@ -53,6 +53,9 @@ assert(orbit[1] < orbit[2] && orbit[2] < orbit[4]); assert(orbit[4] / orbit[1] >
 { const s = mkWorld([...flat(), P('tree', [0, 0, 0], { props: { height: 12 } })], [0, 0.05, -5], 0), { p, inp } = s; attach(s); s.run(900, () => { inp.move.z = p.state === 'polePerch' ? 0 : 1; }); assert.equal(p.state, 'polePerch'); assert(Math.abs(p.pos.y - 11.8) < 0.2, 'top of a 12 m tree: ' + p.pos.y);
   inp.press('crouch'); s.run(1); inp.release('crouch'); s.run(120); assert.equal(p.state, 'pole', 'crouch climbs back down: ' + p.state); inp.press('jump'); s.run(1); inp.release('jump'); s.run(5); assert(!p.climb, 'jump leaps off'); s.w.dispose(); ok('a 12 m tree, up and back down'); }
 
+for (const S of [1, 3]) { const s = mkWorld([...flat(), P('tree', [0.45 * S, 0, 0], { scale: [S, S, S] })], [0, 0.05, -4 - S], 0), { p, inp } = s; s.settle(10); s.run(150, () => { inp.move.z = 1; assert(!p.climb, 'running past a trunk does not grab it'); }); assert(p.pos.z > 4, 'past it: ' + p.pos.z); s.w.dispose(); }
+ok('running past a trunk slides round it');
+
 { const s = mkWorld([...flat(), P('bush', [0, 0, 0])], [0, 0.05, -3], 0), seen = count(s), { p, inp } = s; s.settle(10); let min = 9, z = -3; s.run(90, () => { inp.move.z = 1; min = Math.min(min, p.hSpeed || 9); z = p.pos.z; });
   assert(z > 2, 'walks straight through a bush'); assert(seen.leaves >= 1 && seen.leaves < 5, 'one or two puffs, not a stream: ' + seen.leaves); assert.equal(seen.leaves, seen.sound);
   const was = seen.leaves; s.run(60, () => { inp.move.z = 0; }); assert.equal(seen.leaves, was); s.w.dispose(); ok('bushes are walk-through and rustle'); }
