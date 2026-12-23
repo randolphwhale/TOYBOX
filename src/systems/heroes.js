@@ -2,7 +2,7 @@
 // procedural look (a PlayerModel look layer: colours + hat / back / face styles, see play/PlayerModel.js setHeroLook), a small
 // starting kit (gear + spell ids from its franchise, checked against the registry at runtime with a franchise fallback),
 // one passive and a bark set.
-// Passives are small multipliers applied at runtime through player.tuningMods (movement) or this system's update (magnet,
+// Passives are small multipliers applied at runtime through ctx.effects (movement) or this system's update (magnet,
 // quick cast, mana). Pip has NO passive and NO kit: the classic hero's movement is exactly unchanged.
 // Which hero: level settings.hero (an id forces it; '' / missing = the player's saved pick, default Pip). Swapping at a
 // hero_pedestal saves the pick. settings.heroKit === false skips starting kits (puzzle levels).
@@ -186,9 +186,10 @@ export function createHeroes(ctx) {
   const madeHero = ctx.level?.ext?.gameRules?.playerChanges === false && !!ctx.save?.data;
   const ui = heroUI();
   const kitOn = st.heroKit !== false;
+  const effects = ctx.effects; // this run's list: a restart makes a new one
   const spells0 = ctx.spells, regen0 = Number.isFinite(spells0?.regen) ? spells0.regen : null;
   const pulled = new Set();
-  let tuneFn = null, scanT = 0, given = { gear: [], spells: [] }, prompt = null, promptT = 0, model = null, offer = null, lastBest = null;
+  let scanT = 0, given = { gear: [], spells: [] }, prompt = null, promptT = 0, model = null, offer = null, lastBest = null;
   const S = {
     name: 'heroes', _gen: ctx.combat, disposed: false, data, hero: null,
     get heroes() { return HEROES; },
@@ -201,11 +202,10 @@ export function createHeroes(ctx) {
       const hero = HERO_BY_ID[id] || HERO_BY_ID[DEFAULT_HERO];
       const prev = S.hero; S.hero = hero;
       S.applyLook();
-      // passive: movement multipliers through tuningMods (removed for Pip)
+      // passive: movement multipliers through ctx.effects (none for Pip)
       const p = ctx.player;
-      if (tuneFn) { p?.tuningMods?.delete(tuneFn); tuneFn = null; }
       const pa = PASSIVES[hero.passive];
-      if (pa?.tune && p?.tuningMods) { tuneFn = (t) => pa.tune(t); p.tuningMods.add(tuneFn); }
+      if (pa?.tune) effects?.set('hero', [{ tune: pa.tune }]); else effects?.clear('hero');
       if (spells0 && regen0 != null) spells0.regen = regen0 * (pa?.regenMul || 1);
       // W3-10 signature move (Pip: none, the classic hero is unchanged)
       if (p) { p.heroMove = st.heroMoves !== false && HERO_MOVES[hero.id] ? hero.id : null; p._hm = {}; }
@@ -294,8 +294,7 @@ export function createHeroes(ctx) {
     },
     dispose() {
       if (S.disposed) return; S.disposed = true;
-      try { if (tuneFn) ctx.player?.tuningMods?.delete(tuneFn); } catch (e) {}
-      tuneFn = null;
+      effects?.clear('hero');
       try { if (ctx.player) { ctx.player.heroMove = null; ctx.player._hm = {}; } } catch (e) {}
       if (spells0 && regen0 != null) spells0.regen = regen0;
       pulled.clear();
@@ -308,7 +307,7 @@ export function createHeroes(ctx) {
   const swapped = madeHero && (!st.hero || st.hero === ctx.level.ext?.gameSettings?.hero) ? ctx.save.data.hero : null;
   const start = HERO_BY_ID[swapped] ? swapped : HERO_BY_ID[st.hero] ? st.hero : (!madeHero && data.hero) || DEFAULT_HERO;
   S.set(start, { quiet: start === DEFAULT_HERO });
-  ctx.rewind?.add({ name: 'heroes', roots: [pulled], get: () => [tuneFn, scanT, given, prompt, promptT, offer, lastBest], set: (v) => { [tuneFn, scanT, given, prompt, promptT, offer, lastBest] = v; } }); // checkpoint rewind (play/rewind.js)
+  ctx.rewind?.add({ name: 'heroes', roots: [pulled], get: () => [scanT, given, prompt, promptT, offer, lastBest], set: (v) => { [scanT, given, prompt, promptT, offer, lastBest] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }
 

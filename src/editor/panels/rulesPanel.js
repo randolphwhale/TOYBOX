@@ -21,6 +21,7 @@ import {
 } from '../rulesView.js';
 import { AddParts } from '../History.js';
 import { DISPLAYS } from '../../game/systemsList.js';
+import { EFFECT_KINDS } from '../../play/effects.js';
 
 // ------------------------------------------------------------------ vocabulary -> sentences with chips
 const S = (k, type, o = {}) => ({ k, type, ...o });
@@ -39,6 +40,7 @@ const GRAV = [['low', 'low'], ['moon', 'moon'], ['normal', 'normal'], ['high', '
 const SPEEDS = [[0.25, 'x0.25'], [0.5, 'x0.5'], [1, 'x1'], [1.5, 'x1.5'], [2, 'x2'], [3, 'x3']];
 const MOVES = MOVE_NAMES.map((m) => [m, m.replace(/([A-Z])/g, ' $1').toLowerCase()]);
 const lower = (l) => l.map(([k, t]) => [k, t.toLowerCase()]);
+const EFFECTS = Object.entries(EFFECT_KINDS).map(([k, e]) => [k, e.label.toLowerCase() + (e.kind === 'percent' ? ' (%)' : '')]);
 const JUMP_SIZES = Object.entries(JUMPS).map(([k, j]) => [k, j.label.toLowerCase()]);
 const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts'], ['star', 'stars'], ['spark', 'sparks']];
 const TOD = [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['6', '6:00'], ['12', '12:00'], ['18', '18:00'], ['0', 'midnight']];
@@ -111,6 +113,8 @@ export const ACTION_UI = {
   knack: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'teach the hero'], [false, 'take away']], d: true }), 'the', S('value', 'enum', { opts: MOVES, d: 'groundPound' }), 'move'], make: () => ({ value: 'groundPound', on: true }) },
   comboMove: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'let the hero'], [false, 'stop the hero']], d: true }), S('next', 'enum', { opts: lower(FOLLOW_NEXT), d: 'dive' }), 'after a', S('from', 'enum', { opts: lower(FOLLOW_FROM), d: 'airSpin' })], make: () => ({ from: 'airSpin', next: 'dive', on: true }) },
   jumpSize: { fam: 'Hero', t: ['make the', S('value', 'enum', { opts: JUMP_SIZES, d: 'jump' }), S('h', 'num', { d: 0 }), 'm high and', S('d', 'num', { d: 0 }), 'm far (0 = usual)'], make: () => ({ value: 'jump', h: 4, d: 0 }) },
+  effect: { fam: 'Hero', t: ['change the hero:', S('effect', 'enum', { opts: EFFECTS, d: 'hearts' }), 'by', S('value', 'num', { d: 1 }), 'for', S('seconds', 'sec', { d: 0 }), '(0 = until it is ended)'], make: () => ({ effect: 'hearts', value: 1, seconds: 0 }) },
+  effectOff: { fam: 'Hero', t: ['end what rules changed:', S('effect', 'enum', { opts: EFFECTS, d: 'hearts' })], make: () => ({ effect: 'hearts' }) },
   resetMoves: { fam: 'Hero', t: ["give the hero back this level's own moves"], make: () => ({}) },
   gravity: { fam: 'Hero', t: ['set gravity to', S('value', 'enum', { opts: GRAV, d: 'low' })], make: () => ({ value: 'low' }) },
   say: { fam: 'Story', t: [S('who', 'speaker'), 'says', S('text', 'text', { ph: 'Hello!' })], make: () => ({ text: 'Well done!' }) },
