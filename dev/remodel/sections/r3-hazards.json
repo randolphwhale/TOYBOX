@@ -1,0 +1,1 @@
+{ "title": "Hazards", "dir": "r3", "batches": [ { "label": "Spikes, saws and heavy things", "pieces": ["spikes", "saw", "swing_hammer", "thwomper"] }, { "label": "Fire, ice and oil", "pieces": ["flame_jet", "elem_brazier", "elem_oil_puddle", "lava", "falling_icicle"] } ] }

@@ -1,4 +1,5 @@
 // The same piece three ways at one scale: Build 42 | round 2 | this checkout, each beside Pip on the terrain block.
+// New = src/successor/models/r3/<id>.js.
 //   node dev/models/compare.mjs <id> [--t=0.6] [--variant=0] [--zoom=1] [--tag=x] [--r2=/home/user/r2]        needs dev/models/legacy.mjs <id> first
 //   node dev/models/compare.mjs <id> --strip=0,0.2,0.4 [--variant=0] [--az=-0.55] [--el=0.3]                   this checkout only, frames over time
 //   node dev/models/compare.mjs <id> --close [--at=0,1,0] [--r=0.5] [--az= --el=] [--t=]                       this checkout only, one large close view and the pixel view
@@ -10,7 +11,7 @@ const o = { t: +opt('t', 0.6), variant: +opt('variant', -1), zoom: +opt('zoom', 
 const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [], shot = async (piece, opts, legacy) => {
   const pg = await br.newPage(); pg.on('pageerror', (e) => errs.push(e.stack)); pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) errs.push(m.text().slice(0, 500)); });
   await pg.setContent('<body></body>'); await pg.addScriptTag({ content: await js(piece) }); const r = await pg.evaluate(([o, l]) => window.draw(o, l), [opts, legacy]); await pg.close(); return r; };
-const now = path.join(ROOT, W, id + '.js'), rows = [];
+const now = path.join(ROOT, 'src/successor/models/r3', id + '.js'), rows = [];
 if (!o.strip && !o.close) { const f = `/tmp/legacy/${id}.json`; if (fs.existsSync(f)) rows.push(['Build 42', await shot(now, o, JSON.parse(fs.readFileSync(f)).data)]); const old = path.join(r2, W, id + '.js'); if (fs.existsSync(old)) rows.push(['round 2', await shot(old, o)]); }
 rows.push(['new', await shot(now, o)]);
 const pg = await br.newPage(), png = await pg.evaluate(async (rows) => { const im = await Promise.all(rows.map(([, s]) => new Promise((k) => { const i = new Image(); i.onload = () => k(i); i.src = s; }))), c = document.createElement('canvas'); c.width = im[0].width; c.height = im.reduce((s, i) => s + i.height, 0); const g = c.getContext('2d'); let y = 0; im.forEach((i, k) => { g.drawImage(i, 0, y); g.font = '22px sans-serif'; g.fillStyle = '#000a'; g.fillRect(0, y, 16 + g.measureText(rows[k][0]).width, 30); g.fillStyle = '#fff'; g.fillText(rows[k][0], 8, y + 23); y += i.height; }); return c.toDataURL('image/jpeg', 0.92); }, rows);
