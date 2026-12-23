@@ -90,9 +90,9 @@ test('beds: off by default; on, Pip lies down, sleeps and wakes', () => {
   let slept = 0, asked = null; const g = s.w.ctx.game; g.hearts = 1; s.w.ctx.sky = { ...(s.w.ctx.sky || {}), sleep: (o) => { asked = o; return true; } };
   s.w.ctx.events.on('slept', (e) => { slept++; assert.equal(e.passed, true); });
   assert.equal(near(s)?.prompt, 'Sleep'); act(s); assert.equal(s.p.mounted?.riderPose, 'sleep');
-  s.run(30); s.inp.press('action'); s.run(2); s.inp.release('action'); assert.ok(s.p.mounted, 'woken by a stray press');
+  s.run(30); s.inp.press('action'); s.run(2); s.inp.release('action'); assert.ok(s.p.mounted, 'woken by a stray press'); assert.equal(s.p.model.hat.visible, false, 'hat on in bed: it goes through the headboard');
   s.run(120); assert.equal(slept, 1); assert.equal(asked.part.id, q.id); assert.equal(asked.hours, 0); assert.equal(g.hearts, g.maxHearts);
-  s.inp.move.x = 1; s.run(30); s.inp.move.x = 0; s.run(30); assert.ok(!s.p.mounted && s.p.grounded); assert.ok(!inside(s, ent(s, q))); okRun(s);
+  s.inp.move.x = 1; s.run(30); s.inp.move.x = 0; s.run(30); assert.ok(!s.p.mounted && s.p.grounded); assert.equal(s.p.model.hat.visible, true, 'hat back on'); assert.ok(!inside(s, ent(s, q))); okRun(s);
   const no = play([P('home_f_base_pine_bed', [0, 0, 0], { props: { sleepable: true, restHeals: false } })], { start: [1.3, 0.05, 0] }); no.w.ctx.game.hearts = 1; act(no); no.run(150); assert.equal(no.w.ctx.game.hearts, 1);
 });
 test('lamps, trampolines and radios as plain pieces', () => {

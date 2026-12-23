@@ -104,7 +104,7 @@ export class PipAnim {
     this.latV += (p.vel.x * c - p.vel.z * s - this.latV) * k; this.fwdV += (p.vel.x * s + p.vel.z * c - this.fwdV) * k;
     for (const key in T) T[key] = 0;
     T.elbL = T.elbR = T.kneeL = T.kneeR = NaN; T.capeX = 0.22;
-    m.direct = null; m._sleep = false; this.arc = null;
+    m.direct = null; m._sleep = false; m.setBareHead?.(!!p.mounted && p.mounted.riderPose === 'sleep'); this.arc = null;
     for (const q of [...this.hands, ...this.feet]) q.on = false;
     this.pose(dt, p, sp, T, st);
     this.finishPose(dt, p, sp, T, st);

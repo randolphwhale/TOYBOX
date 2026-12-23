@@ -209,6 +209,8 @@ export class PlayerModel {
       group: (par, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); par.add(g); if (track) track.push(g); return g; },
     };
   }
+  // his hat comes off while he lies in a bed: with it on he is longer than any bed, and it would go through the headboard
+  setBareHead(on) { if (!!this.bareHead === on) return; this.bareHead = on; this._applyLook(); }
   _applyLook() {
     if (!this._layers) return;
     const ly = this._layers;
@@ -226,6 +228,7 @@ export class PlayerModel {
       if (l.face !== undefined) face = l.face || null;
       if (l.scarf !== undefined) scarf = l.scarf !== false;
     }
+    if (this.bareHead) { hat = 'none'; hatFn = null; } // in bed
     if (!hatDarkSet && L.hat !== C.hat) L.hatDark = new THREE.Color(L.hat).multiplyScalar(0.72).getHex();
     this.L = L;
     const M = this.M, set = (m, hex) => { if (!m || hex == null) return; m.color.setHex(hex); m.userData.baseColor.setHex(hex); };
