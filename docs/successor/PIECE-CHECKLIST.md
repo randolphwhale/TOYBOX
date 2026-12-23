@@ -73,6 +73,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out. [check: solid]
 - [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**. [check: bounce, ride_bounce]
 - [ ] A loose object with a flat top that looks solid can be stood on and does not bounce Pip (`stand: true`). *(ours)* [check: crate_stand, by eye]
+- [ ] A loose box-shaped piece stays exactly as placed when stacked, and rides a moving platform with its stack. *(ours)* [check: crate_stand, by eye]
 - [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)* [check: solid, by eye]
 - [ ] Bushes are walk-through, and basketball hoops have a solid rim. A race ring's hitbox follows its design: solid if it looks like an object, not if it looks like an abstract marker. w decides that with the new design. [check: solid, hoops]
 - [ ] A hoop or ring you can fall through uses `rim()` from `src/collision/shapes.js`: the rim is solid, the middle is open. *(ours)* [check: hoops, by eye]
@@ -158,6 +159,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Pip. [check: pip_anim, by eye]
 - [ ] A hand or foot that holds something stays on its hold until it moves to the next one, on moving supports too. *(ours)* [check: pip_anim, by eye]
 - [ ] A move reads from behind, where the game camera is. Pip's body and big head hide whatever happens on the middle line. *(ours)* [by eye]
+- [ ] Look at a move in both directions, and at its start and stop: climbing down, not only up. *(w: "climbing down looks buggy")* [check: climb_down, by eye]
 - [ ] Film a new animation of Pip's from at least three angles with `dev/pip` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)* [by eye]
 
 ## 10. Dying and coming back
