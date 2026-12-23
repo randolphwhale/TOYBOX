@@ -256,7 +256,7 @@ export class DeathZones {
     const why = this.check(p, h); if (!why) return;
     const vel = _d.copy(p.vel);
     p.fallCause = why; p.kill?.('fall');
-    // the fall goes on under the death pose (PlayerController _deadStep), it does not freeze in mid-air
+    // the fall goes on under the death pose (PlayerModel 'dead'), it does not freeze in mid-air
     if (p.dead) p.vel.copy(vel); this.fresh = true;
   }
 }

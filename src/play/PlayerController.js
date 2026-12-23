@@ -1124,8 +1124,6 @@ export class PlayerController {
 
   _deadStep(dt) {
     this.deadT += dt;
-    // out of the level: keep falling, along the pull they were in and through anything, until the respawn
-    if (this.deathReason === 'fall') { this.vel.y = Math.max(this.vel.y - this._t.gravityDown * dt, -this._t.terminal); this.pos.addScaledVector(this.vel, dt); }
     if (this.deadT > 1.7) this.respawn();
   }
 

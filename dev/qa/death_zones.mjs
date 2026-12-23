@@ -70,7 +70,7 @@ await test('every face kills just past it and not just inside it', async () => {
 });
 await test('dying past a face respawns at the start', async () => {
   const w = await play([ground(), start()], face({ right: { on: true, at: 40 } }));
-  put(w, 41, 5, 0); tick(w, 1); assert.ok(w.player.dead); const y = w.player.pos.y; tick(w, 60); assert.ok(w.player.pos.y < y - 1, 'keeps falling');
+  put(w, 41, 5, 0); tick(w, 1); assert.ok(w.player.dead); assert.ok(w.player.vel.y <= 0, 'keeps the speed for the falling pose'); tick(w, 60);
   tick(w, 160); assert.equal(w.player.dead, false); assert.ok(Math.abs(w.player.pos.x) < 1);
 });
 await test('a face that follows the pieces sits past a moving platform', async () => {

@@ -15,6 +15,8 @@
 //     tip: 'Make parts follow paths',  color: '#16a99c',  order: 100,   // tooltip, status-chip colour, sort order in the rail
 //     group: 'shape',          // rail section: 'build' (built-ins) | 'shape' (motion, wire, terrain, water, volume) | 'measure' | any word
 //     keywords: 'move path route animate',     // extra words the command palette (Ctrl+K) matches
+//     rail: false,             // no button in the rail: a mode opened from a panel (the command palette still lists it)
+//     panel({ ui, ed, kids, acts, row, sec, control }) {},   // fills the right-hand panel while active: push into kids / acts
 //     hint: 'Click a part to give it a path' | (ed) => html,             // status-bar hint while active
 //     modes: [{ id: 'path', label: 'Path', icon: 'pathBrush', key: '1', tip }],  // sub-modes: chips beside the rail while active
 //     mode(ed) { return 'path' },  setMode(id, ed) {},                   // current sub-mode / pick one (chip click, palette)
@@ -207,7 +209,7 @@ export function shortcutRows({ tools: builtins = [], extra = [] } = {}) {
   };
   for (const t of builtins) add('Tools', t.label, t.key);
   for (const t of listTools()) {
-    add('Tools', t.label, t.keyLabel || 'Tool rail');
+    if (t.rail !== false) add('Tools', t.label, t.keyLabel || 'Tool rail');
     for (const m of t.modes || []) if (m.key) add(t.label + ' tool', m.label, m.key);
     for (const r of t.help || []) if (Array.isArray(r)) add(t.label + ' tool', r[0], r[1]);
   }
