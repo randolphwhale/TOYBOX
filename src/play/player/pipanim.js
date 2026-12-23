@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/math.js';
 import { reach } from './piprig.js';
+import { girthOf } from './climb.js';
 import { PipSwoosh } from './pipswoosh.js';
 import { PipCarry } from './pipcarry.js';
 
@@ -467,12 +468,15 @@ export class PipAnim {
   climbPole(dt, p, T) { // hugging it: hands one above the other, knees clamped round
     const C = p.climb, c = C?.collider, S = p.scale || 1, vy = p.vel.y; if (!c) return this.airPose(p, T);
     const y = p.pos.y - c.minY, vv = (y - (this.gc === c ? this.gy : y)) / dt; this.gc = c; this.gy = y; const n = C.normal, slide = vy < -4;
-    const d = Math.hypot(p.pos.x - c.cx, p.pos.z - c.cz) / S;
+    const R = girthOf(c, p.pos.y), d = Math.hypot(p.pos.x - c.cx, p.pos.z - c.cz) / S - (R ? R / S - 0.12 : 0); // a trunk: measured from its bark, as if that were a pole
     T.bodyZ = clamp(d - 0.47, -0.2, 0.2); T.bodyY = 0.02; T.torsoX = 0.05; T.headY = 0.55; T.headX = vy < -0.5 ? 0.15 : -0.16; T.capeX = 0.15; T.mouth = slide ? 0.8 : 0.2;
     const H = this.hold('poleh', [[0, y + 1.2 * S], [0, y + 0.9 * S]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S }), F = this.hold('polef', [[0, y + 0.1 * S], [0, y + 0.24 * S]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S });
     for (const j of [0, 1]) {
       const h = slide ? p.pos.y + (j ? 0.92 : 1.18) * S : c.minY + H[j].v, sx = SG[j] * (0.13 + (slide ? 0 : H[j].lift * 0.12)) * S;
-      this.hand(j, c.cx - n.z * sx, h, c.cz + n.x * sx, { space: 'world', tag: 'pole', fast: C.t > 0.12, dir: _a.set(-n.x + n.z * SG[j] * 0.7, 0.15, -n.z - n.x * SG[j] * 0.7), palm: _b.set(n.z * SG[j], 0, -n.x * SG[j]), pole: _pole.set(-n.z * SG[j], -0.7, n.x * SG[j]) });
+      if (R) { // arms round the trunk, palms on the bark
+        const r = girthOf(c, h), a = Math.asin(Math.min(0.92, 0.36 * S / r)) + (slide ? 0 : H[j].lift * 0.12), q = r + (0.03 + (slide ? 0 : H[j].lift * 0.08)) * S, ca = Math.cos(a), sa = Math.sin(a) * SG[j], ox = n.x * ca - n.z * sa, oz = n.z * ca + n.x * sa;
+        this.hand(j, c.cx + ox * q, h, c.cz + oz * q, { space: 'world', tag: 'pole', fast: C.t > 0.12, dir: _a.set(-n.x * 0.5, 0.75, -n.z * 0.5), palm: _b.set(-ox, 0, -oz), pole: _pole.set(-n.z * SG[j], -0.7, n.x * SG[j]) });
+      } else this.hand(j, c.cx - n.z * sx, h, c.cz + n.x * sx, { space: 'world', tag: 'pole', fast: C.t > 0.12, dir: _a.set(-n.x + n.z * SG[j] * 0.7, 0.15, -n.z - n.x * SG[j] * 0.7), palm: _b.set(n.z * SG[j], 0, -n.x * SG[j]), pole: _pole.set(-n.z * SG[j], -0.7, n.x * SG[j]) });
       const fy = slide ? 0.12 : (F[j].v - y) / S; this.foot(j, 0.13 + (slide ? 0 : F[j].lift * 0.08), d - 0.03, { y: fy, pitch: 0.25, yaw: -0.35, knee: 1.6, tag: 'pole', fast: C.t > 0.12 });
     }
     T.torsoZ = slide ? 0 : clamp((H[1].v - H[0].v + 0.3) * 0.2, -0.12, 0.12); T.bodyY += slide ? 0 : 0.03 * Math.max(F[0].lift, F[1].lift);

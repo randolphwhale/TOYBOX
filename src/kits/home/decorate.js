@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { FURNITURE, furn } from '../../parts/kit_home.js';
 import { buildFurniture } from './models/furniture.js';
+import { liftPage } from '../../successor/models/world/_page.js';
 import { finishMat, finishInfo, metreUV } from './finishes.js';
 import { roomDims, ROOM_T } from './meshes.js';
 import { FISH, BUGS, itemInfo, timeMatches, weatherMatches, HABITAT_LABEL } from './data/nature.js';
@@ -200,7 +201,7 @@ export function attachDecor(H) {
   const rareNow = () => { const now = [...FISH, ...BUGS].filter((x) => timeMatches(x.when, H.phase) && weatherMatches(x.wx, H.weatherKind) && (x.rarity === 'rare' || x.rarity === 'legend') && !home.rec[x.id]); return now[Math.floor(Math.random() * now.length)] || null; };
   H.factories.furniture = (ent) => {
     const f = furn(ent.part?.type); if (!f) return null;
-    const o3 = ent.object3D; const glows = []; const anims = [];
+    const o3 = ent.object3D; const page = o3?.getObjectByName?.('page'); const glows = []; const anims = [];
     o3?.traverse?.((m) => { if (/^glow/.test(m.name || '')) glows.push(m); if (/^anim/.test(m.name || '')) anims.push(m); });
     const autoLight=f.verb==='light' && isAutoLight(ent);
     const lit=()=>lightState(ent,ctx,H.phase==='dusk'||H.phase==='night');
@@ -209,7 +210,7 @@ export function attachDecor(H) {
       f, verb: f.verb, on: true, t: 0, spin: 0, tank: null,
       label() { return lab(c); },
       tick(dt) {
-        c.t += dt;
+        c.t += dt; if (page) liftPage(page, c.t);
         if(autoLight){
           const on=lit();
           if(on!==c.on){c.on=on;for(const g of glows)g.visible=on}
