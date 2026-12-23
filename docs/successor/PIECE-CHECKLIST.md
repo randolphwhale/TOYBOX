@@ -68,6 +68,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Pip's ordinary rules hold there. Anything a move limits (one spin per jump, for example) is limited the same way on, off and between planets.
 - [ ] Arriving on and leaving its gravity does not snap the camera.
 - [ ] While a piece is a planet (its gravity fields have not been uncoupled), placing other pieces on it works the same as on a planetoid. *(planned)*
+- [ ] If Pip can ride it, drive it round a planet: he boards on every side, tilts with it, and the camera stays outside. *(ours)*
 - [ ] Anything that changes gravity is checked in first person too. The view turns at the Gravity turns speed and never flips. *(ours)*
 
 ## 6. Size and names
