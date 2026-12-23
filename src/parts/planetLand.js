@@ -6,9 +6,11 @@ import {planetColliders} from './planetOptions.js';
 import {acornModel,logModel,donutModel,coneModel} from '../gfx/planetModels.js';
 import {GRASS_DESIGN} from '../gfx/terrainBlock.js';
 
+// Off the palette until w approves the models. Levels that use them load and play.
+const APPROVED=false;
 const piece=(id,kind,label,description,size,model,extra={})=>{
  const solid=part=>planetShape(kind,planetSize({size},part),{planet:!!part?.props?.planet&&canBePlanet(part.props)});
- const def={id,category:'land',label,description,size,scaleMode:'uniform',planetKind:kind,props:{},tags:['planet','round'],...extra};
+ const def={id,category:'land',label,description,size,scaleMode:'uniform',planetKind:kind,props:{},tags:['planet','round'],hidden:!APPROVED,...extra};
  const kept=new WeakMap();
  def.buildMesh=part=>model(solid(part),part);
  def.colliders=part=>{
