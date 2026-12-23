@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { jumpCount } from '../../parts/kit_challenge.js';
 import { fmtT } from './parts.js';
+import { rewindKeep } from '../../play/rewindOrder.js';
 
 const LS_KEY = 'toybox.challenge.v1';
 const MEM = new Map(); let LS = null;
@@ -52,7 +53,7 @@ export class Course {
     // A game file owns its runs and ghosts. Free play keeps its existing local records.
     const save = this.ctx.save;
     const rec = save?.active && save.data?.challengeRecords?.[this.key];
-    this.record = save?.active ? (rec ? { ...rec, ghost: rec.ghost ? Float32Array.from(rec.ghost) : null } : { runs: 0 }) : getRecord(this.key);
+    this.record = save?.active ? (rec ? { ...rec, ghost: rec.ghost ? Float32Array.from(rec.ghost) : null } : { runs: 0 }) : getRecord(this.key); rewindKeep(this.record);
     this.staff = staffTrace(this.ctx.level?.ext?.ghosts?.staff, this.name);
     this.ghostMode = this.record.ghostMode || null;
     if (!this.staff && this.ghostMode === 'staff') this.ghostMode = null;

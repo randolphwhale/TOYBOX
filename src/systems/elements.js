@@ -251,6 +251,7 @@ export function createElements(ctx) {
   const hook = { name: 'elements', pre: (e, hit) => { const pre = E.preHit(e, hit); if (!pre) return undefined; return pre.cancel ? { cancel: true } : { hit: pre.hit, data: pre }; }, post: (e, hit, pre) => { if (pre) E.postHit(e, hit, pre); } };
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(hook);
   installW3(E, ctx, { burst, sfx, center, st, active });
+  ctx.rewind?.add({ name: 'elements', roots: [active], get: () => [sweepT, auraT], set: (v) => { [sweepT, auraT] = v; } }); // checkpoint rewind (play/rewind.js)
   return E;
 }
 
@@ -537,6 +538,7 @@ function installW3(E, ctx, H) {
     },
     _dispose8() { for (const s of [...list]) E._removeSurface(s); for (const m of E._extraMeshes || []) m.parent?.remove(m); E._extraMeshes = []; },
   });
+  ctx.rewind?.add({ name: 'surfaces', roots: [list], get: () => [enemyT, sweepT2, pAir], set: (v) => { [enemyT, sweepT2, pAir] = v; } }); // checkpoint rewind
   // elements reaching an area also react the surfaces in it
   const area0 = E.area.bind(E);
   E.area = (pos, r, el, info = {}) => { area0(pos, r, el, info); if (pos && el) for (const s of [...list]) if (Math.abs(s.pos.y - pos.y) < 2 && Math.hypot(s.pos.x - pos.x, s.pos.z - pos.z) < r + s.r) E.react(s, el); };

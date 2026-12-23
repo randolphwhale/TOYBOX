@@ -121,6 +121,7 @@ import { createWater } from '../water/index.js';
 import { createSaveApi } from '../game/GameSave.js';
 import { attachCameraHints } from './camera/CameraRig.js';
 import { getAim } from '../systems/aim.js';
+import { createRewind } from './rewind.js';
 import { installKits } from '../kits/load.js';
 import { attachSignReader } from '../systems/signReader.js'; // fx_signs: readable signs (userData.signRead)
 
@@ -181,6 +182,7 @@ export class World {
     this._sys = { pre: [], world: [], post: [] }; this._pauseFlag = false; this._dlgOpen = false;
     this.fixedStep = !!deps.fixedStep; this._acc = 0; this._phN = 0; this._built = false;
     this.ctx = this._buildCtx();
+    this.rewind = this.ctx.rewind = createRewind(this); // dying puts the level back to the checkpoint (play/rewind.js)
     try { this.ctx.save = deps.save || createSaveApi(); } catch (e) { console.error('[World] save', e); this.ctx.save = null; }
     this.events.on('respawn', () => this.input?.resetForSpawn?.());
     this.events.on('dialogue', (d) => { this._dlgOpen = !!d?.open; });
@@ -299,6 +301,7 @@ export class World {
     for (const ph of PHASES) if (this._sys[ph].some((r) => r.sys === sys)) return () => this.unregisterSystem(sys);
     const rec = { sys, name: o.name || sys.name || 'system', pausable: !!o.pausable, builtin: !!o.builtin, errd: false };
     this._sys[phase] = this._sys[phase].concat(rec); // copy-on-write: safe to (un)register while ticking
+    this.rewind?.started(sys);
     return () => this.unregisterSystem(sys);
   }
   unregisterSystem(sys) {
@@ -381,6 +384,7 @@ export class World {
     const ctx = this.ctx, self = this;
     const safe = (name, fn, fallback) => { try { return fn(); } catch (e) { console.error('[World] ' + name, e); return fallback; } };
     this._disposeSystems(); // previous run's systems (restart)
+    this.rewind.reset(); this.rewind.add({ name: 'random', get: () => [ctx.rng, ctx.rng?.state?.()], set: ([r, a]) => { r?.setState?.(a); } });
     ctx.hitHooks = []; ctx.targetProvider = null;
     ctx.combat = safe('combat', () => createCombat(ctx), { meleeArc: () => [], fire: () => null, explode() {}, aimRay: () => null });
     ctx.equipment = safe('equipment', () => createEquipment(ctx), { list: [], back: null, active: null, give: () => false, remove() {}, has: () => false, cycle() {}, ammo: () => 0, addAmmo() {} });
@@ -796,6 +800,8 @@ export class World {
     if (dt>0) p?.model?.finishTrails?.(p,!!eyes);
     try { if (p?.pos) this.deps.sfx?.setListener?.(p.pos); } catch (e) {}
     this._deathFlow(dt);
+    if (this._retryAsked) { this._retryAsked = false; if (!this.player?.dead) this._respawnPlayer(true); }
+    this.rewind.frame(); // records a checkpoint reached this frame
   }
   _substep(h, first) {
     const ctx = this.ctx;
@@ -1252,8 +1258,13 @@ export class World {
       if (this._timeDeath) { this._timeDeath = false; this.game.time = 0; }
     }
   }
-  _respawnPlayer() {
+  // retry: the player asked for it (hold Retry) without dying
+  _respawnPlayer(retry = false) {
     const p = this.player; if (!p) return;
+    let undone = false;
+    const suit = this.player._suitKeep; // the level keeps suits over a death (level.ext.suits.keepOnCheckpoint)
+    try { undone = this.rewind.rewind(); } catch (e) { console.error('[World] rewind', e); }
+    if (undone && suit && !p.suit) p._suitKeep = suit;
     const cp = this.game.respawnPoint?.() || this.spawnPoint; // S2 sweep: live / safe checkpoint (GameState.respawnPoint)
     this.game.wound=0;
     this.game.hearts = this.game.maxHearts;

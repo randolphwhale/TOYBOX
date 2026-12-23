@@ -398,5 +398,6 @@ export function createStealth(ctx) {
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(hook);
   let off = null;
   try { off = ctx.events?.on?.('entitySpawned', (e) => { if (e !== ctx.player && !e.isProjectile && e.alive !== false) S.consider(e); }); } catch (e) {}
+  ctx.rewind?.add({ name: 'stealth', roots: [viewers, shadows], get: () => [checkRR, wasGrounded, lastVy, runT, propT, hiddenPrev, bushT, bushE], set: (v) => { [checkRR, wasGrounded, lastVy, runT, propT, hiddenPrev, bushT, bushE] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }
