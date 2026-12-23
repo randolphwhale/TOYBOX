@@ -36,8 +36,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 - [ ] The maker gets **a few** colours to change. Every subtle variation is worked out from those, as a difference from the chosen colour.
 - [ ] With the default palette the piece looks exactly as it did before the palette existed.
-- [ ] Colours are shown as circles on the easel, for every piece.
-- [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each, not a dropdown.
+- [ ] Colours are circles on the easel, for every piece. A designed palette is named slots in `def.palette`.
+- [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each (`def.appearanceOptions`), not a dropdown.
 
 ## 4. Solidity and bounce
 
@@ -57,8 +57,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 6. Size and names
 
-- [ ] Enemies and similar creatures come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler.
-- [ ] Check whether small or large needs its own behaviour or model, and note the answer.
+- [ ] Enemies, characters and creature rides come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler. A new creature gets this by itself; `fixedSizes: true` or `false` in its definition overrides it.
+- [ ] Check it at all four sizes: body, attacks, how it is beaten, and whether Pip can still reach what he needs to. *(ours)*
+- [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`.
 - [ ] Land, terrain, decoration and the like keep a free size slider.
 
 ## 7. Settings
@@ -98,10 +99,23 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It can be placed, moved, turned, resized, copied, undone and saved without surprises, on the ground, on the side of another piece and in empty air.
 - [ ] Its palette picture shows the current model.
 - [ ] If it is terrain, touching or overlapping identical pieces **join** into one shape (with a "don't join" option). Pieces with their own motion or their own hidden or appearing setting do not join, unless the whole group shares it.
-- [ ] Panels and pop-ups keep their size while in use. Nothing jumps when something is selected.
+- [ ] Panels and pop-ups keep their size while in use. Pressing, selecting or playing never changes the size or moves the controls. An option that only sometimes applies stays visible, greyed out.
 - [ ] New interface parts follow the 3DS look and do not look like a phone game.
 
-## 12. Finishing
+## 12. Proposed, waiting for w
+
+Not rules yet. They come from the settings and gravity reports of 2026-12-23. Follow them where it costs nothing, and do not present them to w as decided.
+
+- [ ] A piece never changes the whole level silently.
+- [ ] Scenery loads no system.
+- [ ] Every display can be hidden and uses the shared play-screen layout. A system that is off shows nothing and takes no keys. Nothing appears before the player can use it.
+- [ ] One idea has one display.
+- [ ] Every setting that can be overridden says what is in charge right now. One order everywhere: game, level, area, zone, then rule or event, with the later one winning.
+- [ ] A piece can be a planet only if it is land, solid on all sides, one connected part and still, with no opening or interior, and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece.
+- [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull.
+- [ ] A piece that can float has a visible, solid underside.
+
+## 13. Finishing
 
 - [ ] A problem is fixed where it starts, so it cannot come back in another piece. No patches over one case.
 - [ ] Nothing else changed. If you were asked for one thing about a look, everything else stays as it was.
