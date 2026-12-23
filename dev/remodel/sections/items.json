@@ -2,11 +2,18 @@
  "title": "Items, powers and weapons",
  "batches": [
   {
-   "label": "Batch 1: pickups and powers",
+   "label": "Simpler round: samples",
+   "pieces": [
+    "coin",
+    "base_crate",
+    "gear_base_wooden_sword"
+   ]
+  },
+  {
+   "label": "First round, too detailed: pickups and powers",
    "pieces": [
     "goal_star",
     "bonus_star",
-    "coin",
     "big_coin",
     "gem",
     "key",
@@ -19,9 +26,8 @@
    ]
   },
   {
-   "label": "Batch 2: weapons",
+   "label": "First round, too detailed: weapons",
    "pieces": [
-    "gear_base_wooden_sword",
     "gear_base_toy_mallet",
     "gear_base_slingshot",
     "gear_base_bow",
@@ -31,7 +37,7 @@
    ]
   },
   {
-   "label": "Batch 3: magic, mods and fusion",
+   "label": "First round, too detailed: magic, mods and fusion",
    "pieces": [
     "spell_fireball",
     "spell_shield_bubble",
@@ -42,9 +48,8 @@
    ]
   },
   {
-   "label": "Batch 3: things to carry, throw and roll",
+   "label": "First round, too detailed: things to carry, throw and roll",
    "pieces": [
-    "base_crate",
     "base_barrel",
     "base_bomb",
     "base_beach_ball",
@@ -54,7 +59,7 @@
    ]
   },
   {
-   "label": "Batch 4: treats, cards, paint and materials",
+   "label": "First round, too detailed: treats, cards, paint and materials",
    "pieces": [
     "stable_apple",
     "pal_treat_meadow",
@@ -104,5 +109,10 @@
   "garage_paint_lime": "Lime Paint",
   "satchel_wood": "Wood",
   "satchel_stone": "Stone"
+ },
+ "rounds": {
+  "coin": 2,
+  "base_crate": 2,
+  "gear_base_wooden_sword": 2
  }
 }

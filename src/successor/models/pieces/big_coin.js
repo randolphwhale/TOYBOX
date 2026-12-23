@@ -1,7 +1,7 @@
 // The big coin: same mint, same hat, richer build. A thick eight-lobed gold frame clamped round a disc of coloured enamel, which shows as the
 // field on both faces and as a stripe round the edge.
 import * as K from '../kit.js';
-import { GOLD, MARK, goldMat, disc, hat, both, coin, pickupSpin } from './coin.js';
+import { GOLD, MARK, goldMat, disc, hat, both, coin, pickupSpin } from './_coin1.js';
 export const BIG_R = 0.7, LOBES = 8;
 const ENAMEL = { red: ['#f0344a', '#c4142f'], teal: ['#16bfae', '#0b8a86'] };
 
