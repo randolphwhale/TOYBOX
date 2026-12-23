@@ -170,6 +170,7 @@ kbd.tb-key.tb-key-pad { border-radius: 13px; background: #3c4570; }
 kbd.tb-key.tb-key-hold::after { content: ''; position: absolute; inset: -4px; border-radius: 10px; border: 2px solid rgba(255,198,26,0.9); clip-path: inset(0 0 0 0); animation: tbKeyHold 1.2s linear infinite; }
 kbd.tb-key.tb-key-mash { animation: tbKeyMash 0.32s ease-in-out infinite alternate; }
 kbd.tb-key .tb-key-x2 { position: absolute; right: -8px; top: -7px; font: 900 9px/1 var(--font, system-ui); font-style: normal; background: #ffc61a; color: #2a3252; border-radius: 6px; padding: 2px 3px; }
+kbd.tb-key.tb-key-sm .tb-key-x2 { position: static; padding: 1px 2px; border-radius: 4px; } /* small keys: beside the letter, not over it */
 .tb-key-unbound { margin-left: 4px; font: 700 11px var(--font, system-ui); color: #8f97b8; }
 .tb-hintbar { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font: 800 12px var(--font, system-ui); color: inherit; }
 .tb-hintbar > span { display: inline-flex; align-items: center; gap: 5px; }
