@@ -173,6 +173,7 @@ export function createSpells(ctx) {
   } catch (e) {}
   try { installDeck(S, ctx, fx); } catch (e) { console.error('[spells] W3 deck', e); }
   live = { ctx, S };
+  ctx.rewind?.add({ name: 'spells', roots: [fx] }); // checkpoint rewind (play/rewind.js)
   return S;
 }
 

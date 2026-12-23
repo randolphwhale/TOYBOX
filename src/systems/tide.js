@@ -141,6 +141,7 @@ export function createTide(ctx, deps = {}) {
 
   const c = S.tide;
   if (c && typeof c === 'object' && (c.low != null || c.high != null || c.period != null)) T.configure({ ...c, low: c.low ?? -2, high: c.high ?? 2 });
+  ctx.rewind?.add({ name: 'tide', get: () => [airV, subT, hurtT], set: (v) => { [airV, subT, hurtT] = v; } }); // checkpoint rewind (play/rewind.js)
   return T;
 }
 

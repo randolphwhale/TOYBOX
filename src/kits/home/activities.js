@@ -444,5 +444,6 @@ export function attachActivities(H) {
   };
   A.cancel = () => { if (A.fish) endFishing(null); };
   A.dispose = () => { endFishing(null); };
+  H.ctx?.rewind?.add({ name: 'activities', roots: [A] }); // checkpoint rewind (play/rewind.js)
   return A;
 }

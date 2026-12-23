@@ -1007,6 +1007,8 @@ export function renderProps(ui, ed) {
     if (parts.length > 1) acts.push(h('button', { class: 'tb-act tb-act-stamp', 'data-tip': 'Save as stamp', 'data-sub': 'Reuse this group from My Toys', 'data-key': 'Ctrl Shift S', onclick: () => ui.openSaveStamp() }, h('span', { html: icon('stamp', 18) }), 'Stamp'));
     acts.push(h('button', { class: 'tb-act', 'data-tip': 'Duplicate', 'data-key': 'Ctrl D', onclick: () => ed.duplicate() }, h('span', { html: icon('duplicate', 18) }), 'Duplicate'));
     acts.push(h('button', { class: 'tb-act danger', 'data-tip': 'Delete', 'data-key': 'Del', onclick: () => ed.deleteSelection() }, h('span', { html: icon('trash', 18) }), 'Delete'));
+  } else if (ed.customTool?.()?.panel) {
+    ed.customTool().panel({ ui, ed, kids, acts, row, sec, control });
   } else if ((ed.tool === 'path' && ed.placeType) || ed.tool === 'scatter') {
     brushPanel(ui, ed, kids, acts);
   } else if ((ed.tool === 'place' || ed.tool === 'paint') && ed.placeType) {

@@ -539,5 +539,6 @@ export function createPals(ctx) {
     else if (levelHasHatchery(ctx)) { const act = H.activeRecs().slice(0, MAX_PALS); if (act.length) pending = act; }
     store.recs = pending ? pending.slice() : [];
   } catch (e) { console.error('[hatchery]', e); H = null; }
+  ctx.rewind?.add({ name: 'pals', roots: [store, list, eating, lures], get: () => [pending, respawnQ, treatT, favToastT, wildToastT], set: (v) => { [pending, respawnQ, treatT, favToastT, wildToastT] = v; } }); // checkpoint rewind (play/rewind.js)
   return P;
 }

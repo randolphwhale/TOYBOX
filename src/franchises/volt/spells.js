@@ -5,6 +5,7 @@ import { Mech, spawnPart, toWorld, V3 } from '../../parts/mech_util.js';
 import { MASK } from '../../core/constants.js';
 import { VF, C, glowM, ghostM, neonRing } from './models.js';
 import { addFlow, tickFlow } from './flow.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 // Wave 4: each spell declares its school / card type / aspects (+ rider) itself (the W3 SPELL_META placements, owned here now)
 const DECL = { volt_overclock: 'clockwork|ward|time,shock', volt_holo_decoy: 'dusk|summon|light,summon', volt_emp_burst: 'tempest|zone|shock',
@@ -18,7 +19,7 @@ const sfx = (ctx, n, o) => { try { ctx.audio?.play?.(n, o); } catch (e) {} };
 const enemiesNear = (ctx, pos, r) => ctx.world?.entitiesInRadius?.(pos, r, (e) => e.isEnemy && !e.dead && !e.dying && !e.isProjectile) || [];
 
 // shared decoy registry (volt enemies chase the decoy instead of the player)
-export const DECOYS = new Set();
+export const DECOYS = rewindTable(new Set());
 export function decoyFor(ctx) { for (const d of DECOYS) if (d.ctx === ctx && d.alive !== false && !d.gone) return d; return null; }
 
 export const overclock = defineSpell({ ...SD('volt_overclock'), id: 'volt_overclock', franchise: FR, label: 'Overclock', color: C.acid, glyph: 'O', mana: 40, cooldown: 12, tier: 1, tags: ['time', 'buff', 'flow'],

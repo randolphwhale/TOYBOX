@@ -7,6 +7,8 @@ import {editAreas} from './AreaStudio.js';
 //   costume (costume id from defineCostume, '' = classic), startPowerup (legacy), startGear: [weaponId] (max 5; ids as in
 //   defineWeapon, i.e. WITHOUT the 'gear_' part prefix), startSpells: [spellId] (max 5; WITHOUT 'spell_'),
 //   objectives: [{type, tag?, count?, time?, label?}], objectiveMode ('all'|'any'), killY, timeLimit, music.
+//   onDeath: 'checkpoint' (everything goes back to how it was at the checkpoint) | 'keep' (only the hero goes back);
+//            absent = 'checkpoint', or 'keep' in match-like modes (play/rewind.js deathRule)
 // Wave 3/4 (editor writes, runtime streams read; a missing key = feature off). Names match the systems exactly:
 //   clock: {start: 0..24 (hour), speed: 0..10 (0 = frozen)}                       (systems/clock.js)
 //   weather: {kind: 'rain'|'snow'|'wind'|'fog'|'storm', intensity 0..1, windDir deg, windSpeed m/s, cold bool} (weather.js; none = key removed)
@@ -28,6 +30,7 @@ import { icon } from './icons.js';
 import { h } from './dom.js';
 import { SKY_INFO } from './EditorUI.js';
 import { hex, glyph } from './Palette.js';
+import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
 import { HEROES, PASSIVES, getHero, loadHeroData } from '../systems/heroes.js';
 import { openWorkshop } from '../ui/hud/workshop.js';
@@ -39,6 +42,7 @@ import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEd
 import { KIT_INFO } from './game/TitleDesigner.js';
 import './CalendarSettings.js';
 import { musicSection } from './MusicRoom.js';
+import { deathZoneRow } from './tools/deathZoneTool.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
 
 const FALLBACK_OBJECTIVES = [
@@ -108,11 +112,11 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
     h('option', { value: 'handheld', selected: st.look !== 'console' }, 'Handheld'), h('option', { value: 'console', selected: st.look === 'console' }, 'Console'));
   out.push(sec('Level', row('Name', nm), row('Look', lookSel), h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky),
     row(h('span', { class: 'tb-lbl-ico', html: icon('gravity', 14) + 'Gravity' }), grav), gNote,
-    row('Fall limit', ui.controlNum({ min: -100, max: -5, step: 1 }, st.killY ?? -30, (v) => set({ killY: v }, 'Fall limit'))),
-    h('p', { class: 'tb-row-note' }, `Falling below ${st.killY ?? -30} m counts as a fall: the hero respawns`),
+    deathZoneRow(ed),
     row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
     h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'),
     row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off')))));
+  out.push(deathSection(set, lvl));
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
     [['auto','Automatic'],['always','Stream'],['off','All at once']].map(([value,title])=>h('option',{value,selected:(st.streaming||'auto')===value},title)))),
@@ -364,6 +368,19 @@ function miniRuler(m, level) {
   const W = 280, R = Math.max(8, ...keys.map((k) => size[k].reach)), A = Math.max(3, ...keys.map((k) => size[k].apex)), s = Math.min((W - 24) / R, 92 / A), H = Math.round(A * s + 30), y0 = H - 18;
   const ticks = Array.from({ length: Math.floor(R / 2) + 1 }, (_, i) => `<text x="${12 + i * 2 * s}" y="${H - 5}">${i * 2}</text>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect y="${y0}" width="${W}" height="${H - y0}" fill="#fff" opacity=".7"/><g font-size="9.5" font-weight="800" text-anchor="middle" fill="#2a3252" font-family="inherit">${ticks}</g>${keys.map((k) => `<path d="M${size[k].path.map(([x, y]) => (12 + x * s).toFixed(1) + ' ' + (y0 - y * s).toFixed(1)).join('L')}" fill="none" stroke="${JUMPS[k].color}" stroke-width="3.2" stroke-linecap="round"/>`).join('')}<circle cx="12" cy="${y0}" r="4" fill="#2a3252"/></svg>`;
+}
+
+// ---------------------------------------------------------------- what a death undoes (play/rewind.js)
+function deathSection(set, lvl) {
+  const rule = deathRule(lvl), chosen = DEATH_RULES.includes(lvl.settings?.onDeath);
+  const rows = [['checkpoint', 'Rewind the level', 'Coins, enemies, items, switches and goals go back to how they were when the checkpoint was reached'],
+    ['keep', 'Keep progress', 'Only the hero goes back: coins stay collected and enemies stay beaten']];
+  const note = rule === 'keep' ? 'Only the hero goes back to the checkpoint. What was collected or beaten stays that way.'
+    : 'Everything goes back to how it was when the checkpoint was first reached. Before any checkpoint: to the start of the level.';
+  return sec('When the hero dies',
+    h('div', { class: 'tb-seg', style: SEG_WRAP }, rows.map(([id, label, tip]) => h('button', { style: NOWRAP, class: rule === id ? 'on' : '', 'aria-pressed': String(rule === id), 'data-tip': label, 'data-sub': tip, onclick: () => set({ onDeath: id }, 'When the hero dies: ' + label) }, label))),
+    h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, note),
+    !chosen && matchLike(lvl) ? h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null);
 }
 
 // ---------------------------------------------------------------- V2-08 HUD & timer

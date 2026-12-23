@@ -19,6 +19,7 @@
 import { strikeBtn } from '../input/strike.js';
 import * as THREE from 'three';
 import { scorecardUI } from '../ui/hud/scorecard.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 // ------------------------------------------------------------------ bowling rules
 export function scoreBowling(rolls) {
@@ -107,7 +108,7 @@ export function scorecards(ctx) {
 
 class Hub {
   constructor(ctx) {
-    this.ctx = ctx; this.users = new Set(); this.unreg = null; this.dead = false; this.ui = null; this.mode = null; this.best = ctx.save?.active ? (ctx.save.data.scorecardBest ||= {bowl:0,golf:{}}) : loadBest();
+    this.ctx = ctx; this.users = new Set(); this.unreg = null; this.dead = false; this.ui = null; this.mode = null; this.best = ctx.save?.active ? (ctx.save.data.scorecardBest ||= {bowl:0,golf:{}}) : loadBest(); rewindKeep(this.best);
     // bowling
     this.lane = null;
     // golf

@@ -168,6 +168,7 @@ export function createEquipment(ctx) {
     const st = ctx.settings || {}; eq.slots = Math.max(1, Math.min(4, +st.loadoutSlots || 4));
     eq.families = Array.isArray(st.families) && st.families.length ? new Set(st.families) : typeof st.families === 'string' && st.families ? new Set(st.families.split(/[ ,]+/)) : null;
   } catch (e) {}
+  ctx.rewind?.add({ name: 'ammo', roots: [ammo, clips] }); // checkpoint rewind (play/rewind.js)
   return eq;
 }
 

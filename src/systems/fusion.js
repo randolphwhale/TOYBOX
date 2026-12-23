@@ -752,5 +752,6 @@ function createFusion(ctx) {
     },
   };
   const unreg = ctx.registerSystem?.(sys, { phase: 'post', name: 'fusion', pausable: true }) || null;
+  ctx.rewind?.add({ name: 'fusion', roots: [fxList, recent], get: () => [pending, grandCd, now], set: (v) => { [pending, grandCd, now] = v; } }); // checkpoint rewind (play/rewind.js)
   return sys;
 }

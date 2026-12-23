@@ -75,7 +75,7 @@ function pickupProxy(part, ctx, power, color) {
   const disc = new THREE.Group(); disc.position.y = 0.04; v.object3D.add(disc);
   const hs = [bindInstance(ctx.root, 'pu:halo:' + color, () => ctx.kit.sparkleRing(0.42, color), halo, { castShadow: false }),
     bindInstance(ctx.root, 'pu:disc:' + color, () => glowDisc(ctx.kit, color), disc, { castShadow: false })];
-  const d = v.dispose;
+  const d = v.dispose; v.handles = hs;
   v.dispose = () => { d(); for (const h of hs) h?.dispose(); };
   return v;
 }

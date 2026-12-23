@@ -830,5 +830,6 @@ export function createView(ctx, world) {
     marker?.dispose();
     if (ring) { try { ring.parent?.remove(ring); ring.geometry.dispose(); ring.material.dispose(); } catch (e) {} }
   };
+  ctx.rewind?.add({ name: 'view', roots: [V, cam, R, tracked, gone, localMoves, owners], get: () => [forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion], set: (v) => { [forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion] = v; } }); // checkpoint rewind (play/rewind.js)
   return V;
 }
