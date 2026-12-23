@@ -154,7 +154,7 @@ export class EditorScene {
     try {
       if (def?.repeatMesh && !part.props?.$hidden) {
         const cache = this.terrainTemplates ||= new Map();
-        const key = JSON.stringify([part.type,part.scale,part.props]);
+        const key = JSON.stringify([part.type,part.scale,part.props,def.meshVariant?.(part)]);
         m = cache.get(key)?.clone();
         if (!m) {
           m = def.buildMesh(part,this.kit);

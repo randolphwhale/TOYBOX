@@ -130,12 +130,12 @@ function seatsOf(ent) {
 }
 function bedOf(ent) {
   const b = spec(ent.def?.bed), [w, h, d] = sizeOf(ent), across = w > d * 1.3; // a hammock is slung sideways
-  const x = across ? w * 0.09 : 0, z = across ? 0 : d * 0.09;
+  const x = across ? w * 0.12 : 0, z = across ? 0 : d * 0.12;
   return ent._bed ||= { x, z, yaw: across ? Math.PI / 2 : 0, y: b.y ?? surfaceAt(ent, x, z, Math.max(0.35, h * 0.45)) };
 }
 // A resting place is a ride that never moves: the hero controller already knows how to hold the hero on one, let go of them on
 // death and respawn, and keep them on it when it moves or turns. isSeat lets the few places that care tell it from a vehicle.
-const DROP = { seat: 0.2, sleep: 0.47 }; // from the surface down to the feet of the pose, at Pip's normal size
+const DROP = { seat: 0.2, sleep: 0.27 }; // from the surface down to the feet of the pose, at Pip's normal size
 function makeRest(ent, ctx, at, pose) {
   const rest = {
     isSeat: true, mountable: true, entity: ent, part: null, riderPose: pose, seatOffset: [0, 0, 0], colliders: ent.colliders, vel: { x: 0, y: 0, z: 0 },
@@ -215,7 +215,7 @@ export function sleepOn(ent, ctx, o = {}) {
   if (!p.mount(rest)) return false;
   const inTheDark = () => {
     if (o.asleep) { o.asleep(); return; }
-    let passed = false; try { if (ctx.sky?.sleep) passed = !!ctx.sky.sleep({ part: ent.part, hours: b.hours || 0 }); else if (ctx.clock?.active && ctx.clock.calendar?.source !== 'computer') { ctx.clock.set(b.hours ? (ctx.clock.hours + b.hours) % 24 : 7); passed = true; } } catch (e) { console.error('[sleep]', e); }
+    let passed = false; try { passed = !!ctx.sky?.sleep?.({ part: ent.part, hours: b.hours || 0 }); } catch (e) { console.error('[sleep]', e); }
     if (P(ent).restHeals !== false) { try { const g = ctx.game; if (g?.heal) g.heal(b.hours ? 1 : 99); } catch (e) {} }
     emit(ctx, 'slept', { entity: ent, passed }); if (!b.hours) fire(ctx, 'slept', { entity: ent });
   };

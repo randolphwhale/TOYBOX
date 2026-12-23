@@ -169,8 +169,8 @@ test('the nearer of a home piece and a plain one has the prompt', () => {
   const s = play([P('home_f_base_chest', [0, 0, 0], { props: { homeUse: true } }), P('home_f_base_floor_lamp', [0.9, 0, 0])], { start: [0, 0.05, 0.9] }); s.run(5); assert.equal(near(s), null); assert.ok(/Chest/.test(s.w.ctx.kits.home.near?.interact.label()));
   s.p.teleport([1.1, 0.05, 0.7]); s.run(20); assert.ok(near(s)); assert.equal(s.w.ctx.kits.home.near, null);
 });
-test('sleeping moves a running clock on, and dying in bed does not black out the screen', () => {
-  const s = play([P('home_f_base_pine_bed', [0, 0, 0], { props: { sleepable: true } })], { start: [1.3, 0.05, 0], settings: { clock: { start: 20 } } }); if (!s.w.ctx.sky?.sleep) { act(s); s.run(130); assert.ok(Math.abs(s.w.ctx.clock.hours - 7) < 0.5, 'hour ' + s.w.ctx.clock.hours); }
+test('sleeping moves a running clock on', () => {
+  const s = play([P('home_f_base_pine_bed', [0, 0, 0], { props: { sleepable: true } })], { start: [1.3, 0.05, 0], settings: { clock: { start: 20 } } }); act(s); s.run(130); assert.ok(Math.abs(s.w.ctx.clock.hours - 7) < 0.5, 'hour ' + s.w.ctx.clock.hours);
 });
 console.log(`${bad ? 'FAIL' : 'PASS'} furniture: ${n - bad}/${n}`);
 process.exit(bad ? 1 : 0);

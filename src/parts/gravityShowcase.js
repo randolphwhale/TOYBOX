@@ -23,7 +23,7 @@ export function gravityTour(planet=false){
   for(let z=2;z<=5;z++)add('coin',[0,11.25,z]);
   add('goal_star',[0,10.9,6]);
  }
- return {version:1,name:planet?'Pocket Planet • Sugar Orbit':'Gravity Lab • Belly First',settings:{sky:planet?'space':'day',gravity:1,killY:-35,timeLimit:0},parts};
+ return {version:1,name:planet?'Planetoid • Sugar Orbit':'Gravity Lab • Belly First',settings:{sky:planet?'space':'day',gravity:1,killY:-35,timeLimit:0},parts};
 }
 
 export function orbitTour(boss=false){

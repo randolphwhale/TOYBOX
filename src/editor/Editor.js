@@ -11,6 +11,8 @@ import { EditorCamera } from './EditorCamera.js';
 import { History, AddParts, RemoveParts, PatchParts, ReplaceLevel, SetSettings, SetExt, Batch, xform } from './History.js';
 import { Autosaver, loadPrefs, savePrefs } from './Storage.js';
 import { availableTemplates } from './templates.js';
+import { stampSkybox } from '../skybox/spec.js';
+import { openSkyboxEditor } from './skybox/SkyboxEditor.js';
 import { EditorUI } from './EditorUI.js';
 import { isTyping, propSpec, h, esc } from './dom.js';
 import { icon } from './icons.js';
@@ -29,6 +31,7 @@ import { clock as motionClock, motionEditor } from './tools/motionTool.js';
 import './tools/wireTool.js';
 import './panels/rulesPanel.js';
 import './tools/volumeTool.js';
+import { zoneInfo } from './tools/deathZoneTool.js';
 import { sameSpot } from './tools/duplicateHint.js'; // fx_overlap: hint + one-click fix for a part placed exactly on an identical one
 import './panels/behaviorPanel.js';
 import './panels/cameraPanel.js';
@@ -620,9 +623,11 @@ export class Editor {
   }
   replaceLevel(level, label) {
     const before = this.store.toJSON();
+    if (label === 'New level' || label === 'Load sample') level = stampSkybox({ ...level, settings: { ...level.settings } }); // successor: new levels start in the grass world
     this.history.push(new ReplaceLevel(before, level, label));
     this.setLayer(0); this.frameLevel();
   }
+  openSkybox() { return openSkyboxEditor(this); } // successor: arrange the scenery around the level (settings.skybox)
   setName(name) { const n = String(name || '').trim().slice(0, 60) || 'My Level'; const cur = this.store.getLevel().name; if (n === cur) return; this.history.push(new SetSettings({ name: cur }, { name: n }, 'Rename')); }
   setSettings(patch, label = 'Settings') {
     const cur = this.store.getLevel().settings; const before = {}; for (const k of Object.keys(patch)) before[k] = cur[k];
@@ -1994,7 +1999,7 @@ export const coreMethods = {
   // ---------------- "Test here" (editor_ux.md 17.1): a safe standing spot ----------------
   // point: preferred spot (cursor or camera focus). Searches outward for a walkable top with head room, away from hazards and water.
   findSpawn(point) {
-    const lvl = this.store.getLevel(); const killY = Number.isFinite(+lvl.settings?.killY) ? +lvl.settings.killY : -30;
+    const { planes, bounds } = zoneInfo(this), killY = planes.bottom ?? (bounds ? bounds.min[1] - 2 : -30);
     const objs = []; const hazards = [];
     for (const [id, e] of this.scene3d.entries) {
       if (e.hidden) continue; const d = this.def(e.part.type), c = d?.category;

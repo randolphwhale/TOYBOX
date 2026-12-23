@@ -20,7 +20,7 @@ const T = 'home_f_base_bookcase', BURST = 1150;
 const wait = (ms) => page.waitForTimeout(ms), key = (k) => page.keyboard.press(k);
 
 const boot = () => page.waitForFunction(() => !!window.app?.editor, null, { timeout: 120000 }).then(() => page.evaluate(async (T) => {
-  app.renderer.setAnimationLoop(null); await import('/src/editor/books/section.js'); await app.editor.registry.ensureFor({ parts: [{ type: T }] });
+  app.renderer.setAnimationLoop(null); await app.editor.registry.ensureFor({ parts: [{ type: T }] });
   const ed = app.editor;
   window.Q = {
     ed, def: ed.def(T), level: (parts) => ed.store.load({ version: 1, name: 'Books', settings: { sky: 'day' }, parts: parts.map((p) => ({ type: T, pos: [0, 0, 0], ...p })) }),

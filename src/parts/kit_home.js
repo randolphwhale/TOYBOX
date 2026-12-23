@@ -29,7 +29,7 @@ import * as THREE from 'three';
 import { defineWeapon } from '../systems/api.js';
 import { box, sensorCyl, cyl } from '../collision/shapes.js';
 import { registerTrigger } from '../logic/vocab.js';
-for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested:'harvest a crop', placedFurniture:'place furniture', donated:'donate to the museum', newDay:'a new day begins', slept:'sleep until morning' })) {
+for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested:'harvest a crop', placedFurniture:'place furniture', donated:'donate to the museum', slept:'sleep until morning' })) {
   registerTrigger(key, {fam:'Home', label, slots:[]}, {repeat:true});
 }
 import { Entity } from '../play/Entity.js';

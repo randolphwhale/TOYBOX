@@ -23,24 +23,25 @@ import {editAreas} from './AreaStudio.js';
 //                        wallRefresh: true (wall kicks refill air spin / rollout), tripleTurn: true (chain survives a turn-around) }   (read by PlayerController / swim.js)
 //   settings.hud = { timer: 'auto'|'up'|'off', hearts: false, counters: false, goals: false }   (absent = shown; read by the HUD shell)
 //   settings.kits = ['kart', ...]  kits for a level played on its own (inside a game the game's kits apply: GameProject.systems)
-import { CATEGORIES, SKIES, FRANCHISES, CHANNELS, getFranchise } from '../core/constants.js';
+import { CATEGORIES, FRANCHISES, CHANNELS, getFranchise } from '../core/constants.js';
 import * as OBJ from '../systems/objectives.js';
 import * as API from '../systems/api.js';
 import { icon } from './icons.js';
 import { h } from './dom.js';
-import { SKY_INFO } from './EditorUI.js';
 import { hex, glyph } from './Palette.js';
 import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
 import { HEROES, PASSIVES, getHero, loadHeroData } from '../systems/heroes.js';
 import { openWorkshop } from '../ui/hud/workshop.js';
-// V2-08: Hero moves (level.ext.player), level goal picker, HUD & timer, kits, and the way into the Game Board
-import { T0, FEEL_PRESETS, applyCustomFeel, scaleGravity, derive } from '../play/player/tuning.js';
-import { MOVE_NAMES, REQUIREMENTS } from '../play/player/states.js';
+// V2-08: Pip's moves (level.ext.player), level goal picker, HUD & timer, kits, and the way into the Game Board
+import { MOVE_NAMES } from '../play/player/states.js';
+import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset.js';
+import { openMovesMenu, setLevelMoveset, movesetCounts, gameMoveset, gameBalance, ZONE_TYPES } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, setGameKit, levelCode } from './game/GameBoard.js';
 import { KIT_INFO } from './game/TitleDesigner.js';
-import './CalendarSettings.js';
+import { skySection } from './SkySettings.js';
 import { musicSection } from './MusicRoom.js';
+import { deathZoneRow } from './tools/deathZoneTool.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
 
 const FALLBACK_OBJECTIVES = [
@@ -101,21 +102,19 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   const out = [];
   // ---- Level
   const nm = h('input', { class: 'tb-text', type: 'text', value: lvl.name, maxlength: 60, onchange: (e) => ed.setName(e.target.value), onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } });
-  const curSky = SKY_INFO[st.sky] ? st.sky : 'day';
-  const sky = h('div', { class: 'tb-skycards tb-skycards2' }, SKIES.map((s) => h('button', { class: curSky === s ? 'on' : '', style: { background: SKY_INFO[s]?.bg }, 'data-tip': 'Sky: ' + (SKY_INFO[s]?.label ?? s), onclick: () => set({ sky: s }, 'Sky'), html: icon(SKY_INFO[s]?.icon ?? 'sun', 18) + (SKY_INFO[s]?.label ?? s) })));
   const g = typeof st.gravity === 'number' ? st.gravity : 1;
   const gNote = h('p', { class: 'tb-row-note' }, gravityNote(g));
   const grav = slider({ min: 0.2, max: 1.5, step: 0.05, value: g, fmt: (v) => '×' + (+v).toFixed(2).replace(/0$/, ''), onLive: (v) => { gNote.textContent = gravityNote(v); }, onCommit: (v) => set({ gravity: Math.abs(v - 1) < 1e-3 ? 1 : +v.toFixed(2) }, 'Gravity') });
   const lookSel = h('select', { class: 'tb-select', 'data-tip': 'Handheld: crisp pixels and flat colour, like a handheld console. Console: full resolution, smooth edges, a gentle tone curve.', onchange: (e) => set({ look: e.target.value === 'console' ? 'console' : undefined }, 'Look') },
     h('option', { value: 'handheld', selected: st.look !== 'console' }, 'Handheld'), h('option', { value: 'console', selected: st.look === 'console' }, 'Console'));
-  out.push(sec('Level', row('Name', nm), row('Look', lookSel), h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky),
+  out.push(sec('Level', row('Name', nm), row('Look', lookSel),
     row(h('span', { class: 'tb-lbl-ico', html: icon('gravity', 14) + 'Gravity' }), grav), gNote,
-    row('Fall limit', ui.controlNum({ min: -100, max: -5, step: 1 }, st.killY ?? -30, (v) => set({ killY: v }, 'Fall limit'))),
-    h('p', { class: 'tb-row-note' }, `Falling below ${st.killY ?? -30} m counts as a fall: the hero respawns`),
+    deathZoneRow(ed),
     row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
     h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'),
     row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off')))));
   out.push(deathSection(set, lvl));
+  out.push(skySection(ui, ed, lvl, st)); // look, skybox, time, days, weather, dates
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
     [['auto','Automatic'],['always','Stream'],['off','All at once']].map(([value,title])=>h('option',{value,selected:(st.streaming||'auto')===value},title)))),
@@ -150,7 +149,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
     chipList(spl, (id) => API.getSpell?.(id), (i) => set({ startSpells: spl.filter((_, j) => j !== i) }, 'Starting spells'), 'No spells'),
     spl.length < 5 && spells.length ? recordSelect(spells, '+ Add a spell card…', (v) => { if (v) set({ startSpells: [...spl, v] }, 'Starting spells'); }) : null));
   out.push(sec('Hero', ...hero));
-  // ---- V2-08 Hero moves (level.ext.player) + Jump Ruler
+  // ---- Pip's moves (level.ext.player)
   out.push(heroMovesSection(ui, ed, lvl));
   // ---- World (clock, weather, tide) + mutators + match/race
   out.push(...worldSections(ui, ed, st));
@@ -231,7 +230,6 @@ function objectivesSection(ui, ed, st) {
 }
 
 // ---------------------------------------------------------------- Wave 3 world settings
-export const WEATHER_KINDS = [['none', 'Clear', 'sun'], ['rain', 'Rain', 'water'], ['snow', 'Snow', 'sparkle'], ['wind', 'Wind', 'gravity'], ['fog', 'Fog', 'nebula'], ['storm', 'Storm', 'storm']];
 const FALLBACK_MUTATORS = [
   ['lowGrav', 'Low gravity', 'Floaty moon jumps'], ['bigHeads', 'Big heads', 'Everyone gets a giant head'], ['bouncy', 'Bouncy', 'Everything bounces more'],
   ['oneHit', 'One hit', 'Any hit is a knockout'], ['mirror', 'Mirror', 'Left is right, right is left'], ['coinsplosion', 'Coinsplosion', 'Enemies burst into coins'],
@@ -241,8 +239,6 @@ const FALLBACK_MUTATORS = [
 export const MUTATORS = (() => { try { if (Array.isArray(RT_MUTATORS) && RT_MUTATORS.length) return RT_MUTATORS.map((m) => [m.id, m.label, m.blurb || '']); } catch (e) {} return FALLBACK_MUTATORS; })();
 export const HOSTILITY = [['default', 'Player', 'Enemies only chase you (classic)', 'heart'], ['teams', 'Franchise wars', 'Each franchise is a team: rival franchises fight each other', 'flag'], ['ffa', 'Free-for-all', 'Every enemy for itself', 'enemies']];
 export const MATCH_SPORTS = [['soccer', 'Soccer'], ['kickball', 'Kickball'], ['hockey', 'Hockey'], ['hoops', 'Hoops']];
-const hourLabel = (v) => { const h = Math.floor(v) % 24, m = Math.round((v - Math.floor(v)) * 60); const ap = h < 12 ? 'am' : 'pm'; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${ap}`; };
-const hourIcon = (v) => (v < 5 || v >= 20 ? 'moon' : v < 8 || v >= 17 ? 'sunset' : 'sun');
 function toggleRow(label, iconName, on, onToggle, tip) {
   return h('div', { class: 'tb-row tb-row-toggle' }, h('label', { class: 'tb-lbl-ico', html: icon(iconName, 14) + label, 'data-tip': tip || null }),
     h('div', { class: 'tb-ctl' }, h('button', { class: 'tb-toggle' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': label, 'data-tip': label + (on ? ': on' : ': off'), 'data-sub': on ? 'Click to turn off' : 'Click to turn on', onclick: () => onToggle(!on) })));
@@ -252,27 +248,7 @@ function worldSections(ui, ed, st) {
   const obj = (k) => (st[k] && typeof st[k] === 'object' && !Array.isArray(st[k]) ? st[k] : null);
   const patchObj = (k, patch, label) => set({ [k]: { ...(obj(k) || {}), ...patch } }, label);
   const out = [];
-  // clock
-  const clock = obj('clock'); const w = obj('weather'); const tide = obj('tide');
-  const world = [];
-  if (!st.calendar) world.push(toggleRow('Day & night', 'clock', !!clock, (v) => set({ clock: v ? { start: 8, speed: 1 } : undefined }, v ? 'Day & night on' : 'Day & night off'), 'The sky moves through dawn, day, dusk and night'));
-  if (clock && !st.calendar) {
-    const start = typeof clock.start === 'number' ? clock.start : 8;
-    const ico = h('span', { class: 'tb-clock-ico', html: icon(hourIcon(start), 16) });
-    world.push(row(h('span', { class: 'tb-lbl-ico' }, ico, 'Starts at'), slider({ min: 0, max: 24, step: 0.5, value: start, fmt: hourLabel, onLive: (v) => { ico.innerHTML = icon(hourIcon(v), 16); }, onCommit: (v) => patchObj('clock', { start: v }, 'Start time') })));
-    world.push(row('Speed', slider({ min: 0, max: 10, step: 0.5, value: typeof clock.speed === 'number' ? clock.speed : 1, fmt: (v) => (v ? '×' + v : 'frozen'), onCommit: (v) => patchObj('clock', { speed: v }, 'Clock speed') })));
-  }
-  // weather
-  const kind = w?.kind && WEATHER_KINDS.some((k) => k[0] === w.kind) ? w.kind : 'none';
-  world.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('storm', 14) + 'Weather' }),
-    h('div', { class: 'tb-weather' }, WEATHER_KINDS.map(([id, label, ic]) => h('button', { class: kind === id ? 'on' : '', 'data-tip': label, onclick: () => set({ weather: id === 'none' ? undefined : { kind: id, intensity: w?.intensity ?? 0.6 } }, 'Weather: ' + label), html: icon(ic, 16) + `<span>${label}</span>` })))));
-  if (kind !== 'none') world.push(row('Intensity', slider({ min: 0.1, max: 1, step: 0.05, value: w?.intensity ?? 0.6, fmt: (v) => Math.round(v * 100) + '%', onCommit: (v) => patchObj('weather', { intensity: v }, 'Weather intensity') })));
-  if (kind === 'wind' || kind === 'storm' || kind === 'rain' || kind === 'snow') {
-    const compass = (v) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((v % 360) + 360) % 360) / 45) % 8];
-    world.push(row('Wind from', slider({ min: 0, max: 345, step: 15, value: w?.windDir ?? 60, fmt: (v) => `${v}° ${compass(v)}`, onCommit: (v) => patchObj('weather', { windDir: v }, 'Wind direction') })));
-    world.push(row('Wind speed', slider({ min: 0, max: 20, step: 1, value: w?.windSpeed ?? (kind === 'wind' ? 8 : kind === 'storm' ? 10 : 3), fmt: (v) => v + ' m/s', onCommit: (v) => patchObj('weather', { windSpeed: v }, 'Wind speed') })));
-  }
-  if (kind === 'snow' || kind === 'storm') world.push(toggleRow('Freezing cold', 'sparkle', !!w?.cold, (v) => patchObj('weather', { cold: v || undefined }, v ? 'Cold on' : 'Cold off'), 'Snow drains warmth: stand by campfires to warm up'));
+  const tide = obj('tide'), world = [];
   // tide
   world.push(toggleRow('Rising tide', 'water', !!tide, (v) => set({ tide: v ? { low: -1, high: 2, period: 60 } : undefined }, v ? 'Tide on' : 'Tide off'), 'A sea level that rises and falls over the whole level'));
   if (tide) {
@@ -345,95 +321,28 @@ function gameSection(ui, ed) {
       h('button', { class: 'tb-act', 'data-tip': g ? 'Open ' + g.title : 'Library', 'data-sub': g ? 'Back to the Game Board' : 'Your games, starters and game codes', onclick: () => openGameBoard(ed), html: icon('folder', 15) + (g ? ' Board' : ' Library') })));
 }
 
-// ---------------------------------------------------------------- V2-08 Hero moves (level.ext.player) + Jump Ruler
-export const MOVE_INFO = {
-  airJump:['Air jump','Use an extra jump granted by equipment or a hero ability'],airSpin:['Air spin','Spin while airborne'],climbLeap:['Climb leap','Jump off a climbable surface'],waterJump:['Water jump','Jump from the surface of water'],poundJump:['Pound jump','Spring up after landing a ground pound'],
-  jump:['Jump','Jump from the ground. Turning this off also locks jump combinations.'], doubleJump:['Double jump','Second leap in a running chain'],rollJump:['Roll jump','Leap out of a roll'],
-  tripleJump: ['Triple jump', 'Run and jump again right as you land, three times: each jump higher'], longJump: ['Long jump', 'Crouch + jump while running'], flips: ['Back & side flips', 'Crouch-jump, or turn back sharply and jump'],
-  spin: ['Spin attack', 'Spin with empty hands to bonk nearby enemies'], roll: ['Roll', 'Crouch and use Interact to roll'], dive: ['Dive', 'Use Interact in mid-air or at a run to dive forward'],
-  groundPound: ['Ground pound', 'Crouch in the air: slam down'], wallKick: ['Wall kick', 'Jump off walls'], ledgeGrab: ['Ledge grab', 'Catch ledges and pull up'],
-  climb: ['Climbing', 'Ladders, poles, nets, ropes'], swimDash: ['Swim dash', 'A burst of speed under water'], twirl: ['Twirl jump', 'A spinning hover at the top of a jump'],
-};
-const FEELS = [['standard', 'Standard', 'The classic hero'], ['floaty', 'Floaty', 'Lighter gravity, more air control'], ['weighty', 'Weighty', 'Heavier, a little faster'], ['tiny', 'Tiny', 'A pocket-sized hero'], ['custom', 'Custom', 'Set the numbers yourself']];
-function setExtPlayer(ed, next, label) {
-  const store = ed.store; const before = structuredClone(store.getLevel().ext?.player || null);
-  const clean = next && Object.keys(next).length ? structuredClone(next) : undefined;
-  if (JSON.stringify(before || null) === JSON.stringify(clean || null)) return;
-  ed.history.push({ label, do: (st) => { st.setExt({ player: clean }); st.setSettings({}); }, undo: (st) => { st.setExt({ player: before || undefined }); st.setSettings({}); } });
-}
-export function heroTuning(level) {
-  const ep = level?.ext?.player || {}; const t = { ...T0 };
-  const g = +level?.settings?.gravity; if (Number.isFinite(g) && g > 0 && Math.abs(g - 1) > 1e-3) scaleGravity(t, Math.min(1.5, Math.max(0.2, g)));
-  const feel = ep.feel || 'standard';
-  if (feel === 'custom') applyCustomFeel(t, ep.custom || {}); else if (FEEL_PRESETS[feel]) FEEL_PRESETS[feel](t);
-  return t;
-}
-const SEG_WRAP = { flexWrap: 'wrap', rowGap: '4px' }; const NOWRAP = { whiteSpace: 'nowrap', flex: '1 0 auto' };
+// ---------------------------------------------------------------- Pip's moves (level.ext.player)
+// Everything about Pip's moves is edited in one window (moves/MovesMenu.js); the panel shows what is set here and opens it.
 function heroMovesSection(ui, ed, lvl) {
-  const ep = lvl.ext?.player || {}; const moves = ep.moves || {}; const feel = FEELS.some((f) => f[0] === ep.feel) ? ep.feel : 'standard';
-  const put = (patch, label) => { const n = { ...ep, ...patch }; for (const k of Object.keys(n)) if (n[k] === undefined) delete n[k]; if (n.feel === 'standard') delete n.feel; if (n.moves && !Object.keys(n.moves).length) delete n.moves; setExtPlayer(ed, n, label); };
-  const kids = [];
-  kids.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('boots', 14) + 'Feel' }),
-    h('div', { class: 'tb-seg tb-feel', style: SEG_WRAP }, FEELS.map(([id, l, tip]) => h('button', { style: NOWRAP, class: feel === id ? 'on' : '', 'data-tip': l, 'data-sub': tip, onclick: () => put({ feel: id, custom: id === 'custom' ? (ep.custom || { run: 8, jump: 2.6, gravity: 1, air: 1 }) : ep.custom }, 'Hero feel: ' + l) }, l)))));
-  if (feel === 'custom') {
-    const c = ep.custom || {}; const cs = (k, v) => put({ custom: { ...c, [k]: v } }, 'Hero feel');
-    kids.push(row('Run speed', slider({ min: 5, max: 12, step: 0.5, value: c.run ?? 8, fmt: (v) => v + ' m/s', onCommit: (v) => cs('run', v) })));
-    kids.push(row('Jump height', slider({ min: 1.5, max: 4, step: 0.1, value: c.jump ?? 2.6, fmt: (v) => (+v).toFixed(1) + ' m', onCommit: (v) => cs('jump', v) })));
-    kids.push(row('Gravity', slider({ min: 0.4, max: 1.6, step: 0.05, value: c.gravity ?? 1, fmt: (v) => '×' + (+v).toFixed(2), onCommit: (v) => cs('gravity', v) })));
-    kids.push(row('Air control', slider({ min: 0.3, max: 1.5, step: 0.05, value: c.air ?? 1, fmt: (v) => '×' + (+v).toFixed(2), onCommit: (v) => cs('air', v) })));
-  }
-  const obstruction=h('select',{class:'tb-select',style:{width:'100%',minWidth:'0'},onchange:e=>put({obstruction:e.target.value||undefined},'When scenery blocks Pip')});
-  for(const [id,label]of [['','Use game setting'],...obstructionChoices])obstruction.add(new Option(label,id));
-  obstruction.value=ep.obstruction||'';
-  kids.push(h('label',{class:'tb-row tb-row-col'},'When scenery blocks Pip',obstruction));
-  // moves
-  const locked=m=>REQUIREMENTS[m]?.find(k=>moves[k]===false);
-  const off = MOVE_NAMES.filter((m) => moves[m] === false||locked(m)).length;
-  kids.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('star', 14) + `Moves <small>${MOVE_NAMES.length - off}/${MOVE_NAMES.length} on</small>` }),
-    h('div', { class: 'tb-mutators tb-moves' }, MOVE_NAMES.map((m) => { const req=locked(m),on = !req&&moves[m] !== false; const [l, tip] = MOVE_INFO[m] || [m, ''];
-      if(req)return h('button',{class:'tb-mut',disabled:true,style:{opacity:'.55'},title:'Requires '+MOVE_INFO[req][0]},l+' 🔒');
-      return h('button', { class: 'tb-mut' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-tip': l + (on ? ': on' : ': off'), 'data-sub': tip + (on ? ' · click to take it away' : ' · click to give it back'), onclick: () => { const n = { ...moves }; if (on) n[m] = false; else delete n[m]; put({ moves: n }, (on ? 'No ' : 'Allow ') + l.toLowerCase()); } }, l); })),
-    h('div', { class: 'tb-mut-foot' }, h('small', {}, off ? `${off} move${off === 1 ? '' : 's'} taken away (a rule can give them back: "teach a move")` : 'Every move is allowed'),
-      off ? h('button', { class: 'tb-act', onclick: () => put({ moves: undefined }, 'Allow every move') }, 'All on') : null,
-      h('button', { class: 'tb-act', 'data-tip': 'Basic moves only', 'data-sub': 'Run and jump; good for a first level', onclick: () => put({ moves: Object.fromEntries(MOVE_NAMES.filter((m) => !['jump','ledgeGrab', 'climb'].includes(m)).map((m) => [m, false])) }, 'Basic moves only') }, 'Basics'))));
-  // air meter
-  const air = +ep.air > 0 ? +ep.air : 0;
-  kids.push(row(h('span', { class: 'tb-lbl-ico', html: icon('drop', 14) + 'Breath' }), h('div', { class: 'tb-seg', style: SEG_WRAP, 'data-tip': 'Air meter under water', 'data-sub': 'Off: swim forever. The meter refills at the surface and at bubble streams' },
-    [[0, 'Off'], [30, '30 s'], [60, '60 s']].map(([v, l]) => h('button', { style: NOWRAP, class: air === v ? 'on' : '', onclick: () => put({ air: v || undefined }, v ? `Breath: ${l}` : 'Breath: off') }, l)))));
-  // P2 movement options (absent = off; read by PlayerController): the classic limits, and a switch to lift each
-  const OPTS = [['wallRefresh', 'Wall kicks refill air moves', 'On: a wall kick gives back the air spin and the dive rollout, so you can climb a single wall forever. Off: once per jump; land, bounce or grab something to get them back'],
-    ['tripleTurn', 'Triple jump can turn around', 'On: the jump chain carries on after turning back. Off: turning back sharply (over 120°) starts a new chain']];
-  kids.push(h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('boots', 14) + 'Move rules' }),
-    h('div', { class: 'tb-mutators tb-moveopts' }, OPTS.map(([k, l, tip]) => { const on = ep[k] === true;
-      return h('button', { class: 'tb-mut' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-opt': k, 'data-tip': l + (on ? ': on' : ': off'), 'data-sub': tip, onclick: () => put({ [k]: on ? undefined : true }, l + (on ? ': off' : ': on')) }, l); }))));
-  const coach = ep.coaching || 'on';
-  kids.push(row('Move tips', h('div', { class: 'tb-seg', style: SEG_WRAP, 'data-tip': 'Coaching prompts', 'data-sub': 'Small hints that show which key does what' },
-    [['on', 'On'], ['first', 'First time'], ['off', 'Off']].map(([v, l]) => h('button', { style: NOWRAP, class: coach === v ? 'on' : '', onclick: () => put({ coaching: v === 'on' ? undefined : v }, 'Move tips: ' + l) }, l)))));
-  // Jump Ruler: how high / far the hero gets with these settings
-  kids.push(jumpRuler(lvl, moves));
-  return sec('Hero moves', ...kids);
+  const level = ed.store.getLevel(), own = level.ext?.player || {}, m = movesetOf(level, gameMoveset()), n = movesetCounts(own);
+  const open = (tab) => openMovesMenu(ed, { scope: 'level', tab }); const isOn = (k) => m.moves?.[k] !== false;
+  const off = MOVE_NAMES.filter((k) => !isOn(k) || lockedBy(k, isOn)).length, zones = level.parts.filter((p) => ZONE_TYPES.includes(p.type) && (p.props?.$moves || p.props?.$chains || p.props?.$jumps)).length;
+  const chip = (tab, text) => h('button', { class: n[tab] ? 'set' : '', 'data-tip': n[tab] ? 'Changed here' : null, onclick: () => open(tab) }, text);
+  const obstruction = h('select', { class: 'tb-select', style: { width: '100%', minWidth: '0' }, onchange: (e) => setLevelMoveset(ed, { ...own, obstruction: e.target.value || undefined }, 'When scenery blocks Pip') });
+  for (const [id, label] of [['', 'Use game setting'], ...obstructionChoices]) obstruction.add(new Option(label, id));
+  obstruction.value = own.obstruction || '';
+  return sec('Pip’s moves',
+    h('button', { class: 'mv-panel-ruler', 'aria-label': 'Open the jump ruler', 'data-tip': 'Jump ruler', 'data-sub': 'How high and how far Pip jumps here. Open it to change the jumps', onclick: () => open('ruler') , html: miniRuler(m, level) }),
+    h('div', { class: 'mv-panel-sum' }, chip('moves', off ? `${MOVE_NAMES.length - off} of ${MOVE_NAMES.length} moves on` : 'Every move on'), chip('follow', n.follow ? `${n.follow} follow-up${n.follow === 1 ? '' : 's'} changed` : 'Standard follow-ups'), chip('ruler', n.ruler ? `${n.ruler} jump${n.ruler === 1 ? '' : 's'} resized` : 'Standard jumps'), n.extras ? chip('extras', 'Extras changed') : null,
+      zones ? h('button', { onclick: () => open('moves') }, `${zones} zone${zones === 1 ? '' : 's'} with other moves`) : null),
+    h('button', { class: 'tb-act primary mv-open', 'data-tip': 'Pip’s moves', 'data-sub': 'Turn moves on and off, choose what may follow what, resize jumps', onclick: () => open('moves'), html: icon('boots', 17) + ' Open Pip’s moves' }),
+    h('div', { class: 'tb-row tb-row-col', style: { marginTop: '12px' } }, h('label', {}, 'When scenery blocks Pip'), obstruction));
 }
-function jumpRuler(lvl, moves) {
-  let d = null; try { d = derive(heroTuning(lvl)); } catch (e) { d = null; }
-  if (!d) return null;
-  const rows = [['jump', 'Jump', null], ['double', 'Double jump', null], ['triple', 'Triple jump', 'tripleJump'], ['longJump', 'Long jump', 'longJump'], ['backflip', 'Backflip', 'flips'], ['sideflip', 'Side flip', 'flips'], ['wallKick', 'Wall kick (each)', 'wallKick'], ['twirl', 'Twirl jump', 'twirl']];
-  const live = rows.filter(([k]) => d[k]);
-  const W = 260, H = 96, maxR = Math.max(...live.map(([k]) => d[k].reach || 0), 6), maxA = Math.max(...live.map(([k]) => d[k].apex || 0), 3);
-  const sx = (W - 16) / maxR, sy = (H - 18) / maxA;
-  const COL = { jump: '#4d8dff', double: '#2ec4b6', triple: '#9b6bff', longJump: '#ff9a2e' };
-  const arcs = ['jump', 'double', 'triple', 'longJump'].filter((k) => d[k] && (k === 'jump' || k === 'double' || moves[{ triple: 'tripleJump', longJump: 'longJump' }[k]] !== false)).map((k) => {
-    const r = d[k].reach * sx, a = d[k].apex * sy; return `<path d="M8,${H - 8} Q${8 + r / 2},${H - 8 - a * 2} ${8 + r},${H - 8}" fill="none" stroke="${COL[k]}" stroke-width="2.5" stroke-linecap="round"/>`;
-  }).join('');
-  const grid = Array.from({ length: Math.floor(maxR / 2) + 1 }, (_, i) => `<line x1="${8 + i * 2 * sx}" y1="${H - 8}" x2="${8 + i * 2 * sx}" y2="${H - 4}" stroke="#c9d3ee"/><text x="${8 + i * 2 * sx}" y="${H + 4}" font-size="8" text-anchor="middle" fill="#8f97b8">${i * 2}</text>`).join('');
-  const svgHtml = `<svg viewBox="0 0 ${W} ${H + 8}" width="100%" height="${H + 8}" aria-hidden="true"><line x1="6" y1="${H - 8}" x2="${W - 4}" y2="${H - 8}" stroke="#c9d3ee" stroke-width="2"/>${grid}${arcs}<circle cx="8" cy="${H - 8}" r="4" fill="#2a3252"/></svg>`;
-  return h('div', { class: 'tb-row tb-row-col tb-ruler' }, h('label', { class: 'tb-lbl-ico', html: icon('target', 14) + 'Jump ruler' }),
-    h('div', { html: svgHtml, style: { background: '#f6f8fd', borderRadius: '10px', padding: '4px 4px 0' } }),
-    h('table', { class: 'tb-ruler-t', style: { width: '100%', font: '700 11.5px var(--font)', color: 'var(--ink2)', borderCollapse: 'collapse' } },
-      h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Move'), h('th', { style: { textAlign: 'right' } }, 'Height'), h('th', { style: { textAlign: 'right' } }, 'Across')),
-      live.map(([k, l, mv]) => { const offM = mv && moves[mv] === false; return h('tr', { style: { opacity: offM ? 0.4 : 1, textDecoration: offM ? 'line-through' : 'none' } },
-        h('td', {}, h('span', { style: { display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: COL[k] || '#c9d3ee', marginRight: '5px' } }), l),
-        h('td', { style: { textAlign: 'right' } }, d[k].apex.toFixed(1) + ' m'), h('td', { style: { textAlign: 'right' } }, k === 'wallKick' ? '—' : d[k].reach.toFixed(1) + ' m')); })),
-    h('p', { class: 'tb-row-note' }, 'At full run speed, from flat ground. Build gaps at about 85 % of these for a comfortable course.'));
+function miniRuler(m, level) {
+  const size = measureJumps(m, +level.settings?.gravity || 1, gameBalance()), isOn = (k) => m.moves?.[k] !== false, keys = ['jump', 'double', 'triple', 'longJump'].filter((k) => isOn(JUMPS[k].move) && !lockedBy(JUMPS[k].move, isOn));
+  const W = 280, R = Math.max(8, ...keys.map((k) => size[k].reach)), A = Math.max(3, ...keys.map((k) => size[k].apex)), s = Math.min((W - 24) / R, 92 / A), H = Math.round(A * s + 30), y0 = H - 18;
+  const ticks = Array.from({ length: Math.floor(R / 2) + 1 }, (_, i) => `<text x="${12 + i * 2 * s}" y="${H - 5}">${i * 2}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect y="${y0}" width="${W}" height="${H - y0}" fill="#fff" opacity=".7"/><g font-size="9.5" font-weight="800" text-anchor="middle" fill="#2a3252" font-family="inherit">${ticks}</g>${keys.map((k) => `<path d="M${size[k].path.map(([x, y]) => (12 + x * s).toFixed(1) + ' ' + (y0 - y * s).toFixed(1)).join('L')}" fill="none" stroke="${JUMPS[k].color}" stroke-width="3.2" stroke-linecap="round"/>`).join('')}<circle cx="12" cy="${y0}" r="4" fill="#2a3252"/></svg>`;
 }
 
 // ---------------------------------------------------------------- what a death undoes (play/rewind.js)
@@ -450,6 +359,7 @@ function deathSection(set, lvl) {
 }
 
 // ---------------------------------------------------------------- V2-08 HUD & timer
+const SEG_WRAP = { flexWrap: 'wrap', rowGap: '4px' }; const NOWRAP = { whiteSpace: 'nowrap', flex: '1 0 auto' };
 function hudSection(ui, ed, st) {
   const hud = st.hud && typeof st.hud === 'object' ? st.hud : {};
   const put = (patch, label) => { const n = { ...hud, ...patch }; for (const k of Object.keys(n)) if (n[k] === undefined) delete n[k]; ed.setSettings({ hud: Object.keys(n).length ? n : undefined }, label); };

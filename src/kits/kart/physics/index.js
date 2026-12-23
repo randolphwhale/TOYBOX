@@ -616,7 +616,8 @@ export class KartBody {
     if (this.mode === 'crane' || this.mode === 'cannon') return;
     const w = this.ctx.world; const ky = w?.killY ?? -30; const T = this.track;
     let why = null;
-    if (this.pos.y < ky + 6) why = 'fall';
+    const zones = this.ctx.worldRef?.deathZones;
+    if (this.pos.y < ky + 6 || zones?.wallPast(zones.worldPos(this.pos), this.airborne ? -4 : -0.5)) why = 'fall';
     else if (this.airborne && this.airT > 0.9 && this.v3.y < -6) {
       // nothing under the kart: no track surface and no ground below
       // road below or just ahead (a gap jump, a lift's upper deck)?

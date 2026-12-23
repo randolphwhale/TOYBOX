@@ -6,7 +6,7 @@ import { RULE_TRIGGERS, RULE_ACTIONS } from '../core/constants.js';
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
 export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed'];
-export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack'];
+export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves'];
 export const ALL_TRIGGERS = [...new Set([...RULE_TRIGGERS, ...EXTRA_TRIGGERS])];
 export const ALL_ACTIONS = [...new Set([...RULE_ACTIONS, ...EXTRA_ACTIONS])];
 // W4K: typed rule-panel slots of kit actions (actions.js registerAction(id, fn, ui) fills it; the Rules panel reads it)
@@ -68,6 +68,14 @@ export function registerTrigger(id, spec = {}, { repeat = false } = {}) {
 }
 // W4-INT: rhythm rules. Fired by Rules.js from the Beat Clock (ctx.events 'beat'); when.n = every N beats, when.beat = 1..4 or 'bar'
 registerTrigger('calendar', { fam: 'Time', label: 'a calendar window opens', slots: ['value'] }, { repeat: true });
+// newDay slots: n = '4', '3-5', '10+' or absent (any new day). It also covers days that a sleep or a long absence passed over.
+export function dayMatches(n, day, from = day - 1) {
+  if (n == null || n === '') return true;
+  const m = /^\s*(\d+)\s*(?:-\s*(\d+)|(\+))?\s*$/.exec(String(n)); if (!m) return false;
+  return +m[1] <= day && (m[3] ? Infinity : +(m[2] ?? m[1])) > from;
+}
+registerTrigger('newDay', { fam: 'Time', label: 'a new day begins', slots: ['n'], match: (w, p) => (!p?.start || !!w.n) && dayMatches(w.n, p?.day ?? 0, p?.from) }, { repeat: true });
+registerTrigger('daysOut', { fam: 'Time', label: 'the last day is over', slots: [] });
 registerTrigger('onBeat', { fam: 'Time', label: 'every N beats of the music', slots: ['n'] }, { repeat: true });
 export const registerTriggers = (map, repeats = []) => { const rep = new Set(repeats); for (const [id, spec] of Object.entries(map || {})) registerTrigger(id, spec, { repeat: rep.has(id) }); };
 
@@ -124,12 +132,15 @@ export function describeTrigger(w = {}) {
     case 'allAtOnce': return `When all of ${g} are ${w.how === 'lit' ? 'lit' : w.how === 'active' ? 'there' : 'stood on'} at the same time`;
     case 'powerChanged': return `When the hero ${w.lost ? 'loses' : 'gets'} ${w.power || w.value ? 'the power ' + q(w.power ?? w.value) : 'a power'}`;
     case 'calendar': return 'When the calendar matches ' + q(w.value);
+    case 'newDay': return w.n ? `When day ${w.n} begins` : 'When a new day begins';
+    case 'daysOut': return 'When the last day is over';
     case 'timeOfDay': return `When the clock reaches ${q(w.value)}`;
     case 'seen': return `When ${g} first comes into view`;
     case 'timerEnd': return `When the countdown ${w.name ? q(w.name) + ' ' : ''}ends`;
     default: return `When ${q(w.on)}`;
   }
 }
+const moveName = (k) => String(k ?? '').replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^(double|triple)$/, '$1 jump');
 const tgt = (a) => grp(a.group ?? a.target);
 export function describeAction(a = {}) {
   let s;
@@ -137,6 +148,11 @@ export function describeAction(a = {}) {
     case 'calendarDate': s = 'set the date to ' + q(a.value); break;
     case 'calendarSeason': s = 'set the season to ' + q(a.value); break;
     case 'calendarAdvance': s = 'advance the clock by ' + q(a.value) + ' hours'; break;
+    case 'timeSkip': s = 'move time on to ' + q(a.value ?? 'night'); break;
+    case 'timeRun': s = a.value === 'off' ? 'stop time' : 'let time pass'; break;
+    case 'dayNext': s = `skip ahead ${+a.value > 1 ? a.value + ' days' : 'to the next morning'}`; break;
+    case 'daySet': s = 'make it day ' + q(a.value); break;
+    case 'daysAdd': s = `change the days left by ${q(a.value)}`; break;
     case 'calendarHour': s = 'set the hour to ' + q(a.value); break;
     case 'appear': s = `make ${tgt(a)} appear`; break;
     case 'vanish': s = `make ${tgt(a)} vanish` + (+a.for > 0 ? ` for ${sec(a.for)} then return` : ''); break;
@@ -157,6 +173,9 @@ export function describeAction(a = {}) {
     case 'take': s = `take ${a.n ?? 1} x ${q(a.value ?? a.item)} from the hero`; break;
     case 'heal': s = `heal the hero by ${a.value ?? 1}`; break;
     case 'knack': s = `${a.on === false ? 'take away' : 'teach the hero'} the ${q(a.value ?? a.name)} move`; break;
+    case 'comboMove': s = `${a.on === false ? 'stop' : 'let'} the hero ${q(moveName(a.next))} after a ${q(moveName(a.from))}`; break;
+    case 'jumpSize': s = `make the ${q(moveName(a.value))}` + (+a.h > 0 ? ` ${+a.h} m high` : '') + (+a.d > 0 ? `${+a.h > 0 ? ' and' : ''} ${+a.d} m far` : '') + (+a.h > 0 || +a.d > 0 ? '' : ' its usual size'); break;
+    case 'resetMoves': s = 'give the hero back this level\'s own moves'; break;
     case 'say': s = a.dialogue ? `play the talk "${a.dialogue}"` : `${a.who || a.group ? q(a.who ?? a.group) : 'caption'} says "${q(a.text)}"`; break;
     case 'askControlMode': s = 'choose controls'; break;
     case 'toast': s = `show the message "${q(a.text)}"`; break;
@@ -202,6 +221,8 @@ export function describeCondition(c = {}) {
   else if (c.group != null) { const which = c.gone ? 'gone' : c.collected != null ? 'collected' : c.defeated != null ? 'defeated' : 'still there'; s = `${c.n ?? c.value ?? 1} or more of ${grp(c.group)} are ${which}`; }
   else if (c.power != null) s = `the hero has the power ${c.power}`;
   else if (c.ability != null) s = `the hero ${c.has === false ? 'does not have' : 'has'} the ability ${c.ability}`;
+  else if (c.day != null) s = 'it is day ' + q(c.day);
+  else if (c.daysLeft != null) s = `there are ${q(c.daysLeft)} days left or fewer`;
   else if (c.calendar != null) s = 'the calendar matches ' + q(c.calendar);
   else if (c.time != null) s = `it is ${c.time}`;
   else if (c.chance != null) s = `a ${c.chance}% chance`;

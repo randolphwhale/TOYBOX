@@ -7,7 +7,7 @@
 "gravity_relay","Orbit Relay","contraptions","shown","uniform","group sequence reach output",""
 "gravity_compass","Gravity Compass","contraptions","shown","uniform","group when output","Can builders change count, spacing and arrangement?"
 "gravity_bot","Rivet Warden","enemies","shown","uniform","hits damage range period output","Can builders change count, spacing and arrangement?"
-"gravity_planet","Pocket Planet","land","shown","uniform","paletteWash blend falloff drift shots entered spots spotSize coreOnly reach strength enemies priority enable style",""
+"gravity_planet","Planetoid","land","shown","uniform","paletteWash blend falloff drift shots entered spots spotSize coreOnly reach strength enemies priority enable style",""
 "grass_block","Grass Block","land","shown","xyz","paletteWash footing launchSpeed beltSpeed passage kartGrip sectionCount sectionLayout sectionGap sectionRise surfaceMoon moonLink rounding reach strength enemies priority enable blend falloff drift shots entered",""
 "ground_slab","Big Ground","land","shown","xyz","paletteWash footing launchSpeed beltSpeed passage kartGrip sectionCount sectionLayout sectionGap sectionRise surfaceMoon moonLink rounding reach strength enemies priority enable blend falloff drift shots entered",""
 "block","Toy Block","land","shown","xyz","paletteWash footing launchSpeed beltSpeed passage kartGrip sectionCount sectionLayout sectionGap sectionRise color pattern surfaceMoon moonLink rounding reach strength enemies priority enable blend falloff drift shots entered",""

@@ -150,7 +150,7 @@ export function attachDecor(H) {
         // the clock: dayMinutes real minutes per in-game day (0 = clock off, time stands still at startHour)
         const mins = num(ent, 'dayMinutes', 24, 0, 240), start = num(ent, 'startHour', 8, 0, 23.9); const gk = 'plot:' + z.key;
         const resume = H.persistent && home.given[gk] && Number.isFinite(home.hour) ? home.hour : start; // a saved game goes on where it stopped
-        try { if (ctx.clock?.configure) { if (mins > 0) ctx.clock.configure({ start: resume, dayLength: mins * 60 }); else ctx.clock.configure({ start: resume, speed: 0 }); } } catch (e) {}
+        try { if (ctx.clock?.configure && !ctx.sky?.owns) { if (mins > 0) ctx.clock.configure({ start: resume, dayLength: mins * 60 }); else ctx.clock.configure({ start: resume, speed: 0 }); } } catch (e) {}
         // the four tools and the starting purse (once per save)
         const tools = str(ent, 'tools', 'all');
         if (tools !== 'none') for (const t of ['home_rod', 'home_net', 'home_shovel', 'home_can']) if (tools === 'all' || tools.includes(t.slice(5))) { try { if (!ctx.equipment?.has?.(t)) ctx.equipment?.give?.(t); } catch (e) {} }
@@ -253,7 +253,7 @@ export function attachDecor(H) {
       }
       case 'sleep': lieDown(ent, () => H.sleep()); return;
       case 'nap': lieDown(ent, () => H.sleep({ hours: 3 })); return;
-      case 'weather': H.panels?.choose?.('Tomorrow\'s weather', [['clear', 'Sunny'], ['rain', 'Rain'], ['snow', 'Snow'], ['fog', 'Fog'], ['storm', 'Storm']], (k) => { home.wxNext = k; lieDown(ent, () => H.sleep()); }); return;
+      case 'weather': H.panels?.choose?.('Tomorrow\'s weather', [['clear', 'Sunny'], ['rain', 'Rain'], ['snow', 'Snow'], ['fog', 'Fog'], ['storm', 'Storm']], (k) => { H.chooseWeather(k); lieDown(ent, () => H.sleep()); }); return;
       case 'sit': sitOn(ent, ctx, { onSit: () => H.toast(daily(key + 'sit') && H.heal(1) ? 'Ahh, comfy. +1 heart' : 'Ahh, comfy') }); return;
       case 'light': if(c.interact===null)return; c.on = !c.on; o3vis(ent, c.on); if(P(ent).lightOutput)ctx.signals?.set(P(ent).lightOutput,c.on); H.sfx('ui', { pitch: c.on ? 1.4 : 0.9 }); return;
       case 'music': playBox(ctx,c,ent,H.toast); return;
