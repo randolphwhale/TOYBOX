@@ -272,6 +272,7 @@ export class PhysProp extends Actor {
   }
   onPlayerContact(player, contact, ctx = this.ctx) {
     if (!player || this.carriedBy || this._goneT > 0) return;
+    if (this.rec.stand) return; // solid for him (play/bouncy.js): he stands on it, and pushedBy() moves it
     this.wake();
     if (contact?.kind === 'stomp') { player.bounce?.(8); this.impulse(_v.set(0, -2, 0), 'player'); return; }
     // side: running into it kicks it (dive/slide = power kick); slow walking just nudges
@@ -279,6 +280,12 @@ export class PhysProp extends Actor {
     const dx = this.pos.x - player.pos.x, dz = this.pos.z - player.pos.z;
     if (this._kickCd <= 0 && (hs > 3 || player.isDiving)) this.kick({ x: dx, z: dz }, player.isDiving ? 1.6 : Math.min(1, hs / 8), 'player');
     else { const l = Math.hypot(dx, dz) || 1; this.body.vel.x += (dx / l) * 0.4; this.body.vel.z += (dz / l) * 0.4; }
+  }
+  // walking into a solid prop slides it along, up to a slow walk
+  pushedBy(player, normal) {
+    const l = Math.hypot(normal.x, normal.z); if (l < 0.5 || this.carriedBy || this._goneT > 0) return;
+    const x = -normal.x / l, z = -normal.z / l, v = this.body.vel; if (v.x * x + v.z * z > 2.2) return;
+    this.wake(); v.x += x * 0.6; v.z += z * 0.6; this.lastTouch = 'player';
   }
   onHit(hit, ctx = this.ctx) {
     if (!hit) return false;

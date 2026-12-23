@@ -7,7 +7,8 @@ import { gameMaterial } from './modelMaterial.js';
 // The approved Wooden Crate and Wooden Sword in the game and the editor. Each shape is built once; each set of colours paints one
 // small texture, and every crate or sword with those colours shares it. Every wood shade follows its one main colour.
 export const CRATE_PALETTE = [{ key: 'wood', label: 'Wood', design: Crate.WOOD[1] }];
-export const SWORD_PALETTE = [{ key: 'blade', label: 'Blade', design: Sword.COLOURS.blade }, { key: 'guard', label: 'Guard', design: Sword.COLOURS.guard }, { key: 'grip', label: 'Grip', design: Sword.COLOURS.grip }];
+// guard, pommel and leather grip are close shades, so they are one colour
+export const SWORD_PALETTE = [{ key: 'blade', label: 'Blade', design: Sword.COLOURS.blade }, { key: 'handle', label: 'Handle', design: Sword.COLOURS.guard }];
 
 const KEEP = 64, looks = new Map(), shapes = new Map();
 const shape = (id, make) => { let g = shapes.get(id); if (!g) { g = make(); g.userData = { ...g.userData, shared: true, editorTemplate: true }; shapes.set(id, g); } return g; };
@@ -32,7 +33,7 @@ export function crateMesh(part) {
   o.customDepthMaterial = cast ??= Crate.caster(); o.userData.noBatch = true; // a merged copy would lose its own shadow shape
   return new THREE.Group().add(o);
 }
-export const swordMesh = (part) => new THREE.Group().add(mesh(shape('sword', Sword.swordGeo), look('sword', SWORD_PALETTE, part, Sword.LOOK, (g, dye) => Sword.paintSword(g, dye)), 'sword'));
+export const swordMesh = (part) => new THREE.Group().add(mesh(shape('sword', Sword.swordGeo), look('sword', SWORD_PALETTE, part, Sword.LOOK, (g, dye) => Sword.paintSword(g, (at, c) => dye(at === 'blade' ? at : 'handle', c))), 'sword'));
 
 // The boards of a crate that has just broken. Only for show: nothing touches them, and they are gone after about two seconds.
 export function breakCrate(entity, ctx) {
