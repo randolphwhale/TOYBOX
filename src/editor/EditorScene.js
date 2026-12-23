@@ -462,7 +462,7 @@ export class EditorScene {
   }
 
   // ---------- touching terrain drawn as one shape (terrain/joins.js) ----------
-  // The joined model hangs in its lead's model, whose own meshes (like every member's) are only hidden: picking, frames and boxes still
+  // The joined model hangs in its lead's model, whose own meshes (like every member's) are only hidden (userData.inJoin): picking, frames and boxes still
   // see each block. A block being moved or resized leaves its shape at once and joins again when it has been still for a moment.
   unjoin(id, joins) {
     if (!joins) return; (this.joinHot ||= new Map()).set(id, performance.now()); this.joinDirty = true;
@@ -470,7 +470,7 @@ export class EditorScene {
   }
   dropJoin(s) {
     s.model.removeFromParent(); s.model.traverse((o) => o.geometry?.dispose());
-    for (const id of s.ids) { if (this.joined.get(id) === s) this.joined.delete(id); const e = this.entries.get(id); if (e) for (const o of e.model.children) o.visible = true; }
+    for (const id of s.ids) { if (this.joined.get(id) === s) this.joined.delete(id); const e = this.entries.get(id); if (e) for (const o of e.model.children) { o.visible = true; delete o.userData.inJoin; } }
   }
   syncJoins(force = false) {
     if (!this.joinDirty) return; const now = performance.now(), hot = this.joinHot || new Map();
@@ -486,7 +486,7 @@ export class EditorScene {
       dress(model, c.lead.props?.$look); model.name = 'joined'; model.userData.partId = c.lead.id;
       model.traverse((o) => { o.raycast = () => {}; o.userData.partId = c.lead.id; if (o.geometry) o.geometry.boundingBox = new THREE.Box3(); }); // an empty box: the lead still measures as itself
       const s = { sig: c.sig, ids, model };
-      for (const id of ids) { const e = this.entries.get(id); if (!e.merged) { e.merged = true; try { mergeStatic(e.model); } catch (err) { console.warn('[editor] merge failed for', e.part.type, err); } } for (const o of e.model.children) o.visible = false; this.joined.set(id, s); }
+      for (const id of ids) { const e = this.entries.get(id); if (!e.merged) { e.merged = true; try { mergeStatic(e.model); } catch (err) { console.warn('[editor] merge failed for', e.part.type, err); } } for (const o of e.model.children) { o.visible = false; o.userData.inJoin = true; } this.joined.set(id, s); }
       lead.model.add(model); touch(lead.holder);
     }
     this._joinStill = hot.size + ':' + this.joined.size;

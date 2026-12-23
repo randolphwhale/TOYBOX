@@ -147,12 +147,13 @@ function flatFace(f, p, spare, make, idx) {
       for (let t = 0; t < tris.length && !done; t++) for (let k = 0; k < 3; k++) { const [A, B, D] = [tris[t][k], tris[t][(k + 1) % 3], tris[t][(k + 2) % 3]], x = xy[A], y = xy[B], len = x.distanceTo(y); if (V[A] === V[i] || V[B] === V[i]) { done = true; break; } if (len < 1e-9) continue;
         const s = ((q.x - x.x) * (y.x - x.x) + (q.y - x.y) * (y.y - x.y)) / len, off = Math.abs((y.x - x.x) * (q.y - x.y) - (y.y - x.y) * (q.x - x.x)) / len; if (off < 1e-4 && s > 1e-6 && s < len - 1e-6) { tris[t] = [A, i, D]; tris.push([i, B, D]); done = true; break; } } }
     // outlines that touch themselves, or lean by a hair, can leave a point halfway along another triangle's edge: join up what doesn't meet
-    const shut = [], meet = new Map(), name = (m, o) => (V[m] < V[o] ? V[m] + '_' + V[o] : V[o] + '_' + V[m]), count = (m, o, k) => { if (V[m] !== V[o]) { const key = name(m, o); meet.set(key, (meet.get(key) || 0) + (V[m] < V[o] ? k : -k)); } }, extra = (m, o) => (meet.get(name(m, o)) || 0) * (V[m] < V[o] ? 1 : -1);
+    const shut = [], meet = new Map(), name = (m, o) => (V[m] < V[o] ? V[m] + '_' + V[o] : V[o] + '_' + V[m]), count = (m, o, k) => { if (V[m] !== V[o]) { const key = name(m, o); meet.set(key, (meet.get(key) || 0) + (V[m] < V[o] ? k : -k)); } };
     const turn = (t) => { const [x, y, z] = t; if ((xy[y].x - xy[x].x) * (xy[z].y - xy[x].y) < (xy[y].y - xy[x].y) * (xy[z].x - xy[x].x)) t.reverse(); };
     for (const t of tris) { turn(t); for (let k = 0; k < 3; k++) count(t[k], t[(k + 1) % 3], 1); }
     let from = 0; for (const l of [o, ...o.holes]) { l.v.forEach((_, i) => count(from + i, from + (i + 1) % l.v.length, -1)); from += l.v.length; }
     if ([...meet.values()].some((x) => x)) { // what is missing is itself a set of closed, hair-thin loops: close each with its own triangles
-      const go = new Map(); for (let m = 0; m < V.length; m++) for (let q = 0; q < V.length; q++) if (V[m] !== V[q] && V.indexOf(V[m]) === m && V.indexOf(V[q]) === q) for (let k = extra(m, q); k > 0; k--) { if (!go.has(q)) go.set(q, []); go.get(q).push(m); }
+      const go = new Map(), first = new Map(); V.forEach((v, m) => { if (!first.has(v)) first.set(v, m); });
+      for (const [key, x] of meet) { if (!x) continue; const [m, q] = key.split('_').map((v) => first.get(+v)), [a, b] = x > 0 ? [q, m] : [m, q]; for (let k = Math.abs(x); k > 0; k--) { if (!go.has(a)) go.set(a, []); go.get(a).push(b); } }
       for (const [start, list] of go) while (list.length) { const loop = [start]; let e = list.pop(); while (e !== start && go.get(e)?.length && loop.length < 1e4) { loop.push(e); e = go.get(e).pop(); } for (let i = 2; i < loop.length; i++) shut.push([loop[0], loop[i - 1], loop[i]]); } }
     const own = V.map(() => -1), g = (i) => (own[i] < 0 ? (own[i] = make(V[i])) : own[i]);
     for (const [x, y, z] of [...tris, ...shut]) if (sg > 0) idx.push(g(x), g(y), g(z)); else idx.push(g(x), g(z), g(y));

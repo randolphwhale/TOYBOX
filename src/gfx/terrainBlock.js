@@ -315,5 +315,13 @@ export const SIDE_MODES = ['v1', 'v2'];
 // One block, its collision box w x h x d standing on y = 0. joined: instead, the boxes of every block that joins this one, in its own
 // frame in metres: [{ lo, hi, faces }] (terrain/joins.js)
 export function terrainBlockMesh(w, h, d, { style, sides, scale, palette, grass, seed = 0, joined } = {}) {
+  if (joined?.length > 1) return joinedMesh(joined, { style, sides, scale, palette, seed });
   return buildTerrain(joined || [{ lo: [-w / 2, 0, -d / 2], hi: [w / 2, h, d / 2], faces: grass === undefined ? ['top'] : grassFacesOf(grass) }], { style, sides, scale, palette, seed });
+}
+// Big joined shapes take a moment to work out, and the editor, undo and play all ask for the same ones: keep the last few.
+const kept = new Map(), KEEP = 48;
+function joinedMesh(blocks, opts) {
+  const key = JSON.stringify([blocks, opts]), had = kept.get(key), model = had || buildTerrain(blocks, opts);
+  kept.delete(key); kept.set(key, model); if (kept.size > KEEP) kept.delete(kept.keys().next().value);
+  const copy = model.clone(true); copy.traverse((o) => { if (o.geometry) { const u = o.geometry.userData; o.geometry = o.geometry.clone(); o.geometry.userData = { ...u }; } }); return copy; // callers own (and dispose of) what they get
 }

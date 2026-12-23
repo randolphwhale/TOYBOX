@@ -23,7 +23,8 @@ function density(scale, sides) {
     for (let k = 0; k < p.count; k++) { const ny = n.getY(k); if (Math.abs(ny) < 0.05) side.push(k); else if (ny > 0.99) top.push(k); }
     // least-squares slope of the texture coordinate against world position: texture tiles per world metre
     const slope = (ids, x, y) => { let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0; for (const k of ids) { const a = x(k), b = y(k); n++; sx += a; sy += b; sxx += a * a; sxy += a * b; } const d = n * sxx - sx * sx; return d > 1e-9 ? Math.abs((n * sxy - sx * sy) / d) : 0; };
-    if (side.length > 8) out.side.push(slope(side, (k) => p.getY(k) * scale[1], (k) => uv.getY(k)));
+    m.geometry.computeBoundingBox(); const earth = m.geometry.boundingBox.min.y * scale[1] < 0.3; // the grass is painted from above: only the earth is measured down its sides
+    if (earth && side.length > 8) out.side.push(slope(side, (k) => p.getY(k) * scale[1], (k) => uv.getY(k)));
     if (top.length > 8) out.top.push(slope(top, (k) => p.getX(k) * scale[0], (k) => uv.getX(k)));
   });
   return out;

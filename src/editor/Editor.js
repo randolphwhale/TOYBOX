@@ -641,7 +641,7 @@ export class Editor {
     const objs = this.scene3d.cullForRay(this.raycaster.ray, surfaceOnly ? this.surfacePickables(null) : this.scene3d.getPickables());
     const hits = this.raycaster.intersectObjects(objs, true);
     let solid = null;
-    for (const h of hits) { let o = h.object; while (o && o.userData.partId === undefined) o = o.parent; if (o && o.visible !== false && this.store.get(o.userData.partId)) { solid = { id: o.userData.partId, hit: h }; break; } }
+    for (const h of hits) { let o = h.object; while (o && o.userData.partId === undefined) o = o.parent; if (o && (o.visible !== false || o.userData.inJoin) && this.store.get(o.userData.partId)) { solid = { id: o.userData.partId, hit: h }; break; } }
     return surfaceOnly ? solid : this.volumeHit(solid) || solid;
   }
   // p2_tabpick ("I can't select a placed piece of encounter grass"): Volumes-layer parts (zones, triggers, camera / view volumes, currents)
@@ -653,7 +653,7 @@ export class Editor {
     const S = this.scene3d; const vols = S.passPickables?.(); if (!vols?.length) return null;
     for (const h of this.raycaster.intersectObjects(S.cullForRay(this.raycaster.ray, vols), true)) {
       let o = h.object; while (o && o.userData.partId === undefined) o = o.parent;
-      const id = o?.userData.partId; if (!o || o.visible === false || !this.store.get(id)) continue;
+      const id = o?.userData.partId; if (!o || (o.visible === false && !o.userData.inJoin) || !this.store.get(id)) continue;
       if (!solid) return { id, hit: h };
       if (h.distance > solid.hit.distance + 0.05) return null; // behind the part hit (a flat lane / current lying ON the ground still counts)
       const ve = S.entries.get(id), se = S.entries.get(solid.id); if (!ve || !se) return null;
