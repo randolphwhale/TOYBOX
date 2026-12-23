@@ -126,6 +126,7 @@ import { getAim } from '../systems/aim.js';
 import { createRewind } from './rewind.js';
 import { installKits } from '../kits/load.js';
 import { Rides } from './bouncy.js';
+import { attachFixtures } from '../systems/fixtures.js'; // sit, sleep, read
 import { attachSignReader } from '../systems/signReader.js'; // fx_signs: readable signs (userData.signRead)
 
 const MAX_DT = 1 / 20, SUB_DT = 1 / 100, RESPAWN_DELAY = 1.2;
@@ -501,6 +502,7 @@ export class World {
     this._place(e);
     if (e._static && e.object3D) { e.object3D.updateMatrix(); e.object3D.matrixAutoUpdate = false; }
     if (e.object3D?.userData?.signRead) { try { attachSignReader(e, this.ctx); } catch (err) { console.error('[sign reader]', err); } } // fx_signs
+    if (e.fixtures || e.def?.seat || e.def?.bed || e.def?.books) { try { attachFixtures(e, this.ctx); } catch (err) { console.error('[fixtures]', err); } }
     if (e.isActor && e !== this.player) installHitDispatch(e); // non-Actor isActor entities / class-field onHit overrides
     if (typeof e.setActive !== 'function') e.setActive = (on, o) => this.setEntityActive(e, on, o);
     // Spawning a projectile leaves stationary terrain and its spatial index intact.
@@ -796,6 +798,8 @@ export class World {
         if(p.model.shadow?.visible)p.model.shadow.position.add(p._laneOffset);
       }
     }
+    // The hero is in his final pose: what he carries sits in his mittens.
+    p?.loadout?.carry?.present?.(dt);
     updatePassages(this,p,dt);
     const eyes=this.ctx.firstPerson?.prepare(dt,cameraInput);
     if (eyes) this.camera.rig?.resetStats?.();
