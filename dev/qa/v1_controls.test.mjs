@@ -52,7 +52,7 @@ for (const [scheme, thPreset] of VARIANTS) {
   // defaults never use a never-bindable key (fixed Esc / Tab / F9 aside); left-hand slot A sits next to WASD.
   // 'Extras' (menu openers / rarely pressed: journal G, decorate B, map T, tiptoe, whistle) may use the rest of the left
   // half of the board (T G V B): not time-critical, and they keep the keys next to WASD free for play actions.
-  const LEFT = /^(Key[WASDQERFZXC]|Space|ShiftLeft|Backquote|Digit[1-6])$/, LEFT_EXTRA = /^Key[TGVB]$/;
+  const LEFT = /^(Key[WASDQERFZXC]|Tab|Space|ShiftLeft|Backquote|Digit[1-6])$/, LEFT_EXTRA = /^Key[TGVB]$/;
   const groupOf = (ctx, a) => (BND.ACTION_DEFS[ctx] || BND.ACTION_DEFS.foot)?.[a]?.group;
   const b = createBindings();
   for (const ctx of ['global', ...PLAY_CONTEXTS]) for (const a of ACTIONS[ctx]) {
@@ -64,7 +64,7 @@ for (const [scheme, thPreset] of VARIANTS) {
   eq(b.codesFor('attack'), ['Slash', 'Mouse2'], 'attack = / + RMB');
   eq(b.codesFor('spin'), ['Comma', 'Mouse0'], 'spin = , + LMB');
   eq(b.codesFor('aim'), ['Period', 'Mouse1'], 'aim = . + MMB');
-  eq([b.codesFor('run'), b.codesFor('crouch'), b.codesFor('crouch', 'vehicle')], [['ShiftLeft'], ['KeyC'], ['ShiftLeft']], 'Shift runs, C crouches, Shift stays the vehicle special');
+  eq([b.codesFor('run'), b.codesFor('crouch'), b.codesFor('crouch', 'vehicle')], [['ShiftLeft'], ['Tab'], ['ShiftLeft']], 'Shift runs, Tab crouches, Shift stays the vehicle special');
   eq(b.codesFor('action'), ['KeyE', 'Enter'], 'interact = E + Enter (LMB is not interact)');
   ok(!b.codesFor('action').includes('Mouse0'), 'LMB is not interact');
   eq(createBindings({ scheme: 'km' }).codesFor('attack'), ['Mouse2'], 'forced KM ignores the TH cluster');
@@ -78,7 +78,12 @@ for (const [scheme, thPreset] of VARIANTS) {
 section('bindings: rebinding');
 {
   const b = createBindings();
-  let r = b.check('attack', 'Tab', { slot: 'b' }); ok(!r.ok && /browser/.test(r.reason), 'Tab refused');
+  let r = b.check('attack', 'Backspace', { slot: 'b' }); ok(!r.ok && /editor/.test(r.reason), 'Backspace refused: it goes back to the editor');
+  { // Tab is an ordinary key now; saves from before the change (version 2) keep every key the player chose
+    const t = createBindings(); ok(t.assign('whistle', 'Tab', { slot: 'a', mode: 'swap' }).ok && t.codesFor('whistle')[0] === 'Tab' && t.codesFor('crouch')[0] === 'KeyZ', 'Tab can be given to another move');
+    const own = createBindings({ v: 2, binds: { foot: { crouch: { a: 'KeyX' }, tiptoe: { a: 'KeyC' } } } }); eq([own.codesFor('crouch'), own.codesFor('tiptoe'), own.conflicts().filter((c) => c.context === 'foot').length], [['KeyX'], ['KeyC'], 0], 'a saved crouch key stays');
+    eq(createBindings({ v: 2, binds: { foot: { jump: { a: 'KeyG' }, journal: { a: 'Space' } } } }).codesFor('crouch'), ['Tab'], 'a save that never touched crouch gets Tab');
+  }
   r = b.check('attack', 'ControlLeft', { slot: 'a' }); ok(!r.ok, 'Ctrl refused');
   r = b.check('attack', 'KeyE', { slot: 'a' }); eq(r.conflicts.map((c) => c.action), ['action'], 'conflict reported');
   r = b.assign('attack', 'KeyG', { slot: 'a' }); ok(r.ok && b.codesFor('attack').includes('KeyG'), 'free key binds');

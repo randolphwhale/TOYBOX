@@ -1002,7 +1002,6 @@ export class Editor {
   onKey(e, down) {
     if (!this.active) return;
     const code = e.code;
-    if (code === 'Tab' && e._tbTabUsed) { e.preventDefault(); return; } // p2_tabpick: this Tab just left play (App): not a new Play
     if (code === 'ShiftLeft' || code === 'ShiftRight') { this.shift = down; if (!this.redrag() && this.mouse.in) this.refreshHover(); }
     if (code === 'AltLeft' || code === 'AltRight') {
       this.alt = down && !(e.ctrlKey && code === 'AltRight'); // AltGr reports Ctrl+Alt

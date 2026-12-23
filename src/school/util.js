@@ -43,7 +43,7 @@ export function setExtKey(ed, key, value, label = 'Edit') { const before = ext(e
 export function batch(ed, cmds, label) { ed.history.push(new LIB.History.Batch(cmds, label)); }
 export function select(ed, ps) { if (ed.tool !== 'select') ed.setTool('select'); ed.setSelection((Array.isArray(ps) ? ps : [ps]).filter(Boolean).map((p) => p.id || p)); }
 export async function waitFor(fn, ms = 4000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (fn()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 60)); } return false; }
-// enter play and come back (demo of "Press Play" + "Tab back"); safe when play is not available (node)
+// enter play and come back (demo of "Press Play" + "Backspace back"); safe when play is not available (node)
 export async function playAndBack(ed, g, { here = false, ms = 900 } = {}) {
   if (here) ed.playFromHere(); else ed.play();
   await waitFor(() => inPlay() && world(), 15000); await g.wait(ms);

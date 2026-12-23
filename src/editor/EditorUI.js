@@ -636,7 +636,7 @@ export class EditorUI {
           this.modal.close();ed.cancelGesture();ed.autosave.flush();if(ed.preview?.on)ed.setPreview(false);
           ed.deps.onPlay?.({level:trial.level});
         }},h('span',{html:icon('play',16)}),selected?'Try selected part':'Try this part'),
-        h('p',{},trial.help+' Test on a separate floor. Tab returns to your level.')):null,
+        h('p',{},trial.help+' Test on a separate floor. Backspace returns to your level.')):null,
         d.userStamp ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Name'), h('input', { class: 'tb-text tb-stamp-rename', type: 'text', maxlength: 40, value: d.label })) : null,
         parts ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Contains'), h('p', {}, parts.join(', '))) : null,
         props.length ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Settings you can change'), h('p', {}, props.join(' • '))) : null,
@@ -839,7 +839,7 @@ const GESTURES = [
   { group: 'Building', rows: [['Place off-grid', 'Shift (held)'], ['Stay on the slice, whatever is in the way', 'Alt (held)'], ['Paint a row', 'Drag (Place tool)'], ['Keep a dragged piece at its height', 'Alt (held while dragging)'],
     ['Move the piece you are placing', '← → ↑ ↓'], ['Raise or lower it', 'Shift ↑ / Shift ↓'], ['Place it', 'Enter'], ['Orbit while placing (trackpad)', 'Alt Shift drag']] },
   { group: 'Line brush & Scatter', rows: [['Finish the line', 'Enter / Double-click'], ['Remove the last point', 'Backspace'], ['Cancel the line', 'Esc'], ['Spacing or scatter radius', '- / =']] },
-  { group: 'Play', rows: [['Back to the editor', 'Tab'], ['Rule log while playing', 'F9']] },
+  { group: 'Play', rows: [['Back to the editor', 'Backspace'], ['Rule log while playing', 'F9']] },
 ];
 const KIND = {
   tool: { label: 'Tools', icon: 'select', color: '#4d8dff', w: 34 }, cmd: { label: 'Actions', icon: 'sparkle', color: '#8a5cf6', w: 26 }, panel: { label: 'Panels', icon: 'panelRight', color: '#16a99c', w: 22 },
