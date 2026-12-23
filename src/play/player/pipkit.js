@@ -4,6 +4,7 @@
 // skin colour stays recolourable by look layers. Polygon counts follow the 3DS variant (ROADMAP 0.4 budget: Pip <= ~1,500
 // tris for the body shapes). Raise DETAIL to regenerate rounder models without re-authoring (reversibility, ROADMAP 0.3).
 import * as THREE from 'three';
+import { Limb } from './piprig.js';
 
 export const PIP_STYLE = { DETAIL: 1 }; // 1 = 3DS cut; 2..3 = smoother cuts of the same design
 const TAU = Math.PI * 2;
@@ -112,15 +113,18 @@ export function buildSuccessorPip(pm, M) {
   const add = (geo, mat, parent, o = {}) => { const m = pm._mesh(geo, mat, parent); if (o.p) m.position.copy(o.p); if (o.r) m.rotation.set(...o.r); if (o.s) m.scale.set(...o.s); return m; };
   const body = pm.bodyG;
   // legs and boots (rigid segments on the classic hip pivots)
-  pm.legs = []; pm.boots = [];
+  // (each trouser leg and sleeve is a tube in its joint's own space that piprig.js bends; the boot or mitten rides on its end)
+  const soft = (geo, mat, parent, end, len, sign) => { geo.scale(S, S, S); return new Limb(add(geo, mat, parent), end, len, sign); };
+  pm.legs = []; pm.boots = []; pm.limbs = { leg: [], arm: [] };
   const legL = D.hip - D.ankle, lr = 0.092, a = D.ankle, w = 0.135;
   for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(s * D.hipX * S, D.hip * S, 0); body.add(hip);
-    add(loft([[-legL - 0.02, lr * 0.9, lr * 0.9], [-legL * 0.7, lr * 1.02, lr * 1.04], [-legL * 0.35, lr * 1.02, lr * 1.05], [0.03, lr, lr]], { seg: n(8), rings: n(3) }), M.shorts, inner(hip));
+    const trouser = loft([[-legL - 0.02, lr * 0.9, lr * 0.9], [-legL * 0.7, lr * 1.02, lr * 1.04], [-legL * 0.35, lr * 1.02, lr * 1.05], [0.03, lr, lr]], { seg: n(8), rings: n(6) });
     const boot = new THREE.Group(); boot.position.set(0, -(D.hip - D.ankle) * S, 0); hip.add(boot);
     const bi = inner(boot);
     add(loft([[-a * 0.8, w * 0.95, w * 1.3, 0.052], [-a * 0.5, w * 1.04, w * 1.42, 0.056], [-a * 0.05, w * 1.0, w * 1.3, 0.05], [a * 0.3, w * 0.86, w * 1.0, 0.026], [a * 0.58, w * 0.74, w * 0.78, 0.004], [a * 0.72, w * 0.7, w * 0.72, 0]], { seg: n(10), rings: n(5) }), M.boot, bi);
     add(loft([[-a, w * 0.98, w * 1.36, 0.054], [-a * 0.94, w * 1.05, w * 1.45, 0.056], [-a * 0.72, w * 1.05, w * 1.45, 0.056], [-a * 0.66, w * 0.98, w * 1.36, 0.054]], { seg: n(10), rings: 3 }), M.sole, bi);
+    pm.limbs.leg.push(soft(trouser, M.shorts, hip, boot, legL * S, -1));
     pm.legs.push(hip); pm.boots.push(boot);
   }
   // torso: one round bean over the shorts
@@ -144,12 +148,13 @@ export function buildSuccessorPip(pm, M) {
   const L = D.a1 + D.a2, r = 0.108;
   for (const s of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(s * D.shX * S, (D.shY - D.hip) * S, 0); torso.add(sh);
-    pm.sleeves.push(add(loft([[-L, 0.062, 0.064], [-L * 0.6, 0.07, 0.073], [-L * 0.25, 0.079, 0.083], [0.02, 0.08, 0.084], [0.07, 0.045, 0.05], [0.082, 0.01, 0.01]], { seg: n(8), rings: n(6) }), M.shirt, inner(sh)));
+    const sleeve = loft([[-L, 0.062, 0.064], [-L * 0.6, 0.07, 0.073], [-L * 0.25, 0.079, 0.083], [0.02, 0.08, 0.084], [0.07, 0.045, 0.05], [0.082, 0.01, 0.01]], { seg: n(8), rings: n(9) });
     const mit = new THREE.Group(); mit.position.set(0, -L * S, 0); sh.add(mit);
     const mi = inner(mit);
     add(new THREE.SphereGeometry(r, n(9), n(7)), M.mitten, mi, { p: V3(0, -r * 0.92, 0), s: [0.9, 1.08, 1] });
     add(new THREE.SphereGeometry(r * 0.42, n(6), n(5)), M.mitten, mi, { p: V3(-s * r * 0.35, -r * 0.6, r * 0.92), s: [0.9, 1.25, 1], r: [-0.5, 0, 0] });
     add(ring(-0.005, 0.058, 0.06, 0.026, 0.026, { rings: n(9), seg: n(5) }), M.mitten, mi);
+    const limb = soft(sleeve, M.shirt, sh, mit, L * S, 1); pm.limbs.arm.push(limb); pm.sleeves.push(limb.mesh);
     pm.arms.push(sh); pm.mittens.push(mit);
   }
   // head (neck pivot) with the painted face on a shell
