@@ -130,6 +130,7 @@ import { createRewind } from './rewind.js';
 import { installKits } from '../kits/load.js';
 import { sceneryType } from '../game/systems.js';
 import { createDisplays } from './displays.js';
+import { createEffects } from './effects.js';
 import { toughen } from '../systems/toughness.js';
 import { Rides } from './bouncy.js';
 import { attachFixtures } from '../systems/fixtures.js'; // sit, sleep, read
@@ -408,6 +409,8 @@ export class World {
     this._disposeSystems(); // previous run's systems (restart)
     this.rewind.reset(); this.rewind.add({ name: 'random', get: () => [ctx.rng, ctx.rng?.state?.()], set: ([r, a]) => { r?.setState?.(a); } });
     ctx.hitHooks = []; ctx.targetProvider = null;
+    ctx.effects = createEffects(ctx); // what clothes, rules, abilities and modifiers change about Pip
+    this.rewind.add({ name: 'effects', get: () => ctx.effects.image(), set: (img) => ctx.effects.restore(img) });
     ctx.displays = createDisplays(ctx); // Systems & displays: a restart forgets what rules showed or hid
     this.rewind.add({ name: 'displays', get: () => new Map(ctx.displays.ruled), set: (m) => { ctx.displays.ruled.clear(); for (const [k, v] of m) ctx.displays.ruled.set(k, v); ctx.displays.version++; } });
     ctx.combat = safe('combat', () => createCombat(ctx), { meleeArc: () => [], fire: () => null, explode() {}, aimRay: () => null });
@@ -841,7 +844,7 @@ export class World {
   _substep(h, first) {
     const ctx = this.ctx;
     this._inSubstep = true;
-    this.game.recover(h);
+    this.game.recover(h); this.ctx.effects.tick(h);
     ctx.time += h; ctx.tick++;
     if (!this.game.finished) this.game.time += h;
     if (this._lavaCd > 0) this._lavaCd -= h;
@@ -1293,7 +1296,7 @@ export class World {
       if (this._deathT >= RESPAWN_DELAY) this._respawnPlayer();
     } else if (this._wasDead) { // respawned by someone else (PlayerController's own timer)
       this._wasDead = false;
-      if (this.game.hearts <= 0) this.game.hearts = this.game.maxHearts;
+      if (this.game.hearts <= 0) this.game.fillHearts();
       if (this._timeDeath) { this._timeDeath = false; this.game.time = 0; }
     }
   }
@@ -1308,7 +1311,7 @@ export class World {
     if (undone) { held = p.loadout?.carry?.item || null; ride = p.mounted; }
     const cp = this.game.respawnPoint?.() || this.spawnPoint; // S2 sweep: live / safe checkpoint (GameState.respawnPoint)
     this.game.wound=0;
-    this.game.hearts = this.game.maxHearts;
+    this.game.fillHearts();
     if (this._timeDeath) { this._timeDeath = false; this.game.time = 0; }
     this._wasDead = false; this._deathT = 0; this._prevOverlaps.clear();
     try {
