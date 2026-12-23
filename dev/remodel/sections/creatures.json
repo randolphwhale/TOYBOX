@@ -1,0 +1,5 @@
+{"title":"Creatures, characters and vehicles","batches":[
+{"label":"Enemies","pieces":["enemy_walker","enemy_charger","enemy_flyer","enemy_turret","enemy_shell","cw_flipshell","sneak_lantern_guard","dogfight_raider","boss_core"]},
+{"label":"Mounts and vehicles","pieces":["travel_bounder","travel_zoomstrut","kart_racer","kart_rival","boat","hang_glider","travel_paper_glider"]},
+{"label":"People","pieces":["npc_meadow_baker","npc_meadow_farmer","rpg_quest_giver","bt_trainer","card_duelist","rpg_companion_recruit"]},
+{"label":"Pets","pieces":["pet_tumblet","pet_heximp","pet_deckcrab"]}]}
