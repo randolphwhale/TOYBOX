@@ -1,0 +1,47 @@
+/* Sky settings (src/editor/SkySettings.js): one framed panel with a small sky on its header; thin rules between groups, no floating pills */
+.tbsky { border: 1px solid #ccd5e8; border-radius: 10px; overflow: hidden; background: #fff; }
+.tbsky [hidden] { display: none !important; }
+.tbsky button { font-family: var(--font); cursor: pointer; }
+.tbsky button:focus-visible { outline-offset: -3px; }
+.tbsky-head { position: relative; display: flex; align-items: center; width: 100%; height: 66px; padding: 0 12px 6px; border: 0; background: linear-gradient(var(--a), var(--b)); color: #fff; text-align: left; overflow: hidden; }
+.tbsky-head .orb { position: absolute; right: 50px; top: 8px; width: 21px; height: 21px; border-radius: 50%; background: #fff3b8; box-shadow: 0 0 0 5px rgba(255, 243, 184, 0.28); }
+.tbsky-head.dark .orb { background: #eef1ff; box-shadow: 0 0 0 5px rgba(238, 241, 255, 0.14); }
+.tbsky-head .hills { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; } .tbsky-head .hills svg { display: block; width: 100%; height: 100%; }
+.tbsky-head .hills path { fill: #5fae52; } .tbsky-head .hills .far { fill: #8fcf86; }
+.tbsky-head.dark .hills path { fill: #23405a; } .tbsky-head.dark .hills .far { fill: #35587a; }
+.tbsky-head .txt { position: relative; flex: 1; min-width: 0; padding-right: 8px; text-shadow: 0 1px 2px rgba(20, 40, 80, 0.55); }
+.tbsky-head b { display: block; font: 800 16px/1.2 var(--font); } .tbsky-head small { display: block; font: 700 11.5px/1.3 var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbsky .car { display: inline-flex; flex: none; transform: rotate(-90deg); transition: transform 0.15s; } .tbsky .open > .car { transform: none; }
+.tbsky-head .car { position: relative; filter: drop-shadow(0 1px 1px rgba(20, 40, 80, 0.5)); }
+.tbsky-group { border-top: 1px solid #dde4f1; }
+.tbsky-fold { display: flex; align-items: center; gap: 6px; width: 100%; height: 38px; padding: 0 12px 0 8px; border: 0; background: #f6f8fc; color: var(--ink); text-align: left; }
+.tbsky-fold:hover { background: #edf2fb; } .tbsky-fold .car { color: var(--ink2); }
+.tbsky-fold b { flex: none; font: 800 13px var(--font); } .tbsky-fold small { flex: 1; min-width: 0; text-align: right; font: 600 12px var(--font); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbsky-body { padding: 10px 12px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.tbsky-body h5 { margin: 5px 0 -3px; font: 800 12px var(--font); color: var(--ink); }
+.tbsky-note { margin: 0; font: 600 12px/1.4 var(--font); color: var(--ink2); } .tbsky code { font: 700 11.5px ui-monospace, Menlo, monospace; background: #eef2fa; border-radius: 3px; padding: 1px 4px; color: var(--ink); }
+.tbsky-line { display: flex; align-items: center; gap: 8px; min-height: 32px; } .tbsky-line > label { flex: none; width: 84px; font: 700 12.5px var(--font); color: var(--ink); display: flex; align-items: center; gap: 5px; }
+.tbsky-ctl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; } .tbsky-val { flex: none; min-width: 42px; text-align: right; font: 700 12px var(--font); font-variant-numeric: tabular-nums; color: var(--ink); }
+.tbsky .tb-text, .tbsky .tb-select { height: 32px; border: 1px solid #c3cde2; border-radius: 6px; } .tbsky .tbsky-num { flex: 0 1 74px; } .tbsky-unit { font: 600 12px var(--font); color: var(--ink2); }
+.tbsky-seg { display: flex; flex: 1; min-width: 0; border: 1px solid #c3cde2; border-radius: 6px; overflow: hidden; background: #fff; }
+.tbsky-seg button { flex: 1 1 auto; min-height: 30px; padding: 3px 5px; border: 0; border-left: 1px solid #dde4f1; background: transparent; color: var(--ink2); font-weight: 700; font-size: 12px; } .tbsky-seg button:first-child { border-left: 0; }
+.tbsky-seg button:hover { background: #f1f5fd; } .tbsky-seg button.on { background: #2f6fe6; color: #fff; }
+.tbsky-looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; }
+.tbsky-looks button { border: 0; padding: 0; background: none; color: var(--ink2); font-weight: 700; font-size: 11px; } .tbsky-looks i { display: block; height: 34px; margin-bottom: 3px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(30, 50, 90, 0.18); }
+.tbsky-looks button:hover i { filter: brightness(1.06); } .tbsky-looks .on { color: var(--ink); } .tbsky-looks .on i { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2f6fe6; }
+.tbsky .tbsky-open { height: 36px; border-radius: 7px; font-size: 13px; }
+.tbsky-modes { display: grid; border: 1px solid #c3cde2; border-radius: 6px; overflow: hidden; }
+.tbsky-modes button { display: flex; align-items: center; gap: 9px; height: 31px; padding: 0 10px; border: 0; border-top: 1px solid #e6ebf5; background: #fff; color: var(--ink); font-weight: 700; font-size: 12.5px; text-align: left; } .tbsky-modes button:first-child { border-top: 0; }
+.tbsky-modes button:hover { background: #f1f5fd; } .tbsky-modes .on { background: #e9f0fe; } .tbsky-modes i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #a9b6d2; background: #fff; } .tbsky-modes .on i { border: 4.5px solid #2f6fe6; }
+.tbsky-check { display: flex; align-items: center; gap: 7px; min-height: 26px; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 700; font-size: 12.5px; text-align: left; }
+.tbsky-check i { display: grid; place-items: center; flex: none; width: 17px; height: 17px; border-radius: 4px; border: 1.5px solid #a9b6d2; background: #fff; color: #fff; } .tbsky-check.on i { background: #2f6fe6; border-color: #2f6fe6; } .tbsky-checks { display: flex; gap: 16px; }
+.tbsky input[type=range].tbsky-day { height: 10px; background: linear-gradient(90deg, #26346e 0 17%, #f3a477 25%, #7fc9ff 33%, #7fc9ff 67%, #ff9a62 76%, #26346e 83%); }
+.tbsky-kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid #c3cde2; border-radius: 6px; overflow: hidden; }
+.tbsky-kinds button { display: grid; justify-items: center; gap: 2px; padding: 6px 0 5px; border: 0; border-left: 1px solid #dde4f1; background: #fff; color: var(--ink2); font-weight: 700; font-size: 11px; } .tbsky-kinds button:first-child { border-left: 0; } .tbsky-kinds .on { background: #2f6fe6; color: #fff; }
+.tbsky-chance { min-height: 26px; } .tbsky-chance.off label, .tbsky-chance.off b { color: var(--ink3); }
+.tbsky-special { display: flex; gap: 6px; } .tbsky-special .tb-select { flex: 0 0 82px; } .tbsky-x { flex: none; width: 24px; border: 0; border-radius: 5px; background: transparent; color: var(--ink2); font-size: 18px; } .tbsky-x:hover { background: #edf2fb; color: var(--ink); }
+.tbsky-add { display: flex; align-items: center; gap: 5px; padding: 2px 0; border: 0; background: none; color: #2f6fe6; font-weight: 700; font-size: 12.5px; } .tbsky-add:hover { text-decoration: underline; }
+.tbsky-weekrow { display: flex; gap: 2px; margin: 0 -6px; } .tbsky-week { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid #c3cde2; border-radius: 6px; overflow: hidden; }
+.tbsky-week button { display: grid; justify-items: center; gap: 1px; padding: 5px 0 4px; border: 0; border-left: 1px solid #e6ebf5; background: #fff; color: var(--ink2); font-weight: 700; font-size: 11px; } .tbsky-week button:first-child { border-left: 0; } .tbsky-week .on { background: #2f6fe6; color: #fff; }
+.tbsky-when { font: 700 12.5px var(--font); } .tbsky-found { display: grid; gap: 4px; } .tbsky-hit { display: flex; align-items: baseline; gap: 7px; font: 600 12px var(--font); color: var(--ink2); } .tbsky-hit i { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #a9b6d2; } .tbsky-hit.on { color: var(--ink); } .tbsky-hit.on i { background: #34a853; border-color: #34a853; } .tbsky-hit small { margin-left: auto; text-align: right; font-size: 11.5px; }
+.tbsky-words summary { font: 700 12.5px var(--font); color: #2f6fe6; cursor: pointer; } .tbsky-words dl { margin: 8px 0; display: grid; gap: 1px; } .tbsky-words dt { font: 700 11.5px ui-monospace, Menlo, monospace; } .tbsky-words dd { margin: 0 0 5px; font: 600 12px var(--font); color: var(--ink2); }

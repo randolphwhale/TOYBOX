@@ -1,6 +1,7 @@
 // Models of planets, built from the same shape as the pull and the hitbox (play/planetShapes.js), at real size.
 import * as THREE from 'three';
-import {wrappedGrass,grassFacesOf} from './terrainBlock.js';
+import {terrainGrass,grassFacesOf} from './terrainBlock.js';
+import {bladesFor,bladeSeed} from './grassBlades.js';
 
 const V=THREE.Vector3;
 // Push a point of a sharp box out to the rounded planet. Layers above or below the surface keep their distance from it.
@@ -27,9 +28,27 @@ export function toPart(geo,scale){
 }
 export const scaleOf=part=>{const s=part?.scale;return Array.isArray(s)?s.map(v=>Math.abs(v)||1):[1,1,1].map(()=>Math.abs(s)||1)};
 
+// Terrain grass over a whole closed surface (geo in metres), with the occasional blade
+export function grassSkin(geo,part,scale){
+ const grass=terrainGrass(part?.props?.$look?.palette),g=new THREE.Group();
+ const P=geo.attributes.position,N=geo.attributes.normal,I=geo.index.array,sums=[],a=new V(),b=new V(),c=new V();let area=0;
+ for(let i=0;i<I.length;i+=3){
+  a.fromBufferAttribute(P,I[i]);b.fromBufferAttribute(P,I[i+1]).sub(a);c.fromBufferAttribute(P,I[i+2]).sub(a);sums.push(area+=b.cross(c).length()/2);
+ }
+ const sample=R=>{
+  const t=R()*area;let lo=0,hi=sums.length-1;while(lo<hi){const m=lo+hi>>1;if(sums[m]<t)lo=m+1;else hi=m}
+  let u=R(),v=R();if(u+v>1){u=1-u;v=1-v}
+  const mix=A=>{a.fromBufferAttribute(A,I[lo*3]).multiplyScalar(1-u-v);b.fromBufferAttribute(A,I[lo*3+1]);c.fromBufferAttribute(A,I[lo*3+2]);return a.addScaledVector(b,u).addScaledVector(c,v)};
+  return {p:mix(P).toArray(),n:mix(N).normalize().toArray()};
+ };
+ const blades=bladesFor([{sample,area}],{grass,seed:bladeSeed(part?.id)%8,scale,density:.1});
+ const mesh=new THREE.Mesh(toPart(geo,scale),grass.wrapped());mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);if(blades)g.add(blades);
+ return g;
+}
+
 // A whole rounded block in one smooth skin
 export function roundedBlock(shape){
- const [w,h,d]=shape.size,lo=[-w/2,0,-d/2],hi=[w/2,h,d/2],r=shape.r,n=Math.max(6,Math.min(20,Math.round(6+r*2)));
+ const [w,h,d]=shape.size,lo=[-w/2,0,-d/2],hi=[w/2,h,d/2],r=shape.r,n=Math.max(4,Math.min(12,Math.round(3+r*1.4)));
  // Even steps of angle round the edge, and one long step across the flat
  const lines=k=>{
   const out=[];for(let i=0;i<=n;i++)out.push(lo[k]+r-r*Math.tan((1-i/n)*Math.PI/4));
@@ -126,10 +145,8 @@ export function planetSkin(def,part,shape,build){
  if(def.grassFaces){
   const faces=part.props?.grass;
   // Grass all round, unless the maker chose the faces
-  if(faces===undefined||grassFacesOf(faces).length===6){
-   const mesh=new THREE.Mesh(toPart(roundedBlock(shape),scale),wrappedGrass(part.props?.$look?.palette?.grass)),g=new THREE.Group();
-   mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);return g;
-  }
+  const all=grassFacesOf(faces??['top']);
+  if(all.length===6||all.length===1&&all[0]==='top')return grassSkin(roundedBlock(shape),part,scale);
  }
  const model=build();
  if(!def.id.startsWith('vw_')){

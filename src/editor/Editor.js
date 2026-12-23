@@ -11,6 +11,8 @@ import { EditorCamera } from './EditorCamera.js';
 import { History, AddParts, RemoveParts, PatchParts, ReplaceLevel, SetSettings, SetExt, Batch, xform } from './History.js';
 import { Autosaver, loadPrefs, savePrefs } from './Storage.js';
 import { availableTemplates } from './templates.js';
+import { stampSkybox } from '../skybox/spec.js';
+import { openSkyboxEditor } from './skybox/SkyboxEditor.js';
 import { EditorUI } from './EditorUI.js';
 import { isTyping, propSpec, h, esc } from './dom.js';
 import { icon } from './icons.js';
@@ -620,9 +622,11 @@ export class Editor {
   }
   replaceLevel(level, label) {
     const before = this.store.toJSON();
+    if (label === 'New level' || label === 'Load sample') level = stampSkybox({ ...level, settings: { ...level.settings } }); // successor: new levels start in the grass world
     this.history.push(new ReplaceLevel(before, level, label));
     this.setLayer(0); this.frameLevel();
   }
+  openSkybox() { return openSkyboxEditor(this); } // successor: arrange the scenery around the level (settings.skybox)
   setName(name) { const n = String(name || '').trim().slice(0, 60) || 'My Level'; const cur = this.store.getLevel().name; if (n === cur) return; this.history.push(new SetSettings({ name: cur }, { name: n }, 'Rename')); }
   setSettings(patch, label = 'Settings') {
     const cur = this.store.getLevel().settings; const before = {}; for (const k of Object.keys(patch)) before[k] = cur[k];

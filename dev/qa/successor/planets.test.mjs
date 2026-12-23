@@ -48,7 +48,7 @@ for(const [type,scale] of cases)for(const planet of [true,false]){
  const root=e.object3D;root.updateMatrixWorld(true);let out=0,inn=0,n=0;const v=new V();
  const {planetShape}=await import('../../../src/play/planetShapes.js');
  const S=planetShape(def.planetKind,def.size.map((x,i)=>x*scale[i]),{planet});
- root.traverse(m=>{if(!m.isMesh)return;const a=m.geometry.attributes.position;for(let i=0;i<a.count;i+=3){v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld);const g=shapeGap(S,v);out=Math.max(out,g);n++}});
+ root.traverse(m=>{if(!m.isMesh||m.name==='grass-blades')return;const a=m.geometry.attributes.position;for(let i=0;i<a.count;i+=3){v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld);const g=shapeGap(S,v);out=Math.max(out,g);n++}});
  // and the upright colliders used by the camera
  let col=0;for(let i=0;i<400;i++){const a=i*2.39996,k=Math.sqrt((i+.5)/400)*.97,x=Math.cos(a)*k*S.size[0]/2,z=Math.sin(a)*k*S.size[2]/2;
   let hi=-1;for(const c of e.colliders)if(c.contains(x,z))hi=Math.max(hi,c.worldTop(x,z));if(hi<0)continue;v.set(x,hi,z);const g=shapeGap(S,v);if(g<S.r*.9)col=Math.max(col,Math.abs(g))}
