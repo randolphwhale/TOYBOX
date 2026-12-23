@@ -77,6 +77,13 @@ try {
     assert.equal(await ev(() => app._look()), 'console'); assert.match(await ev(() => document.querySelector('[data-scoped=look]').selectedOptions[0].textContent), /Same as game \(Console\)/); await shot('gamelevel');
     await play(); assert.ok(await ev(() => Object.keys(app.world.ctx.kits).includes('quest'))); await stop();
   });
+  await test('one time of day can be shared by every level of a game, and undone', async () => {
+    const ids = await game({}), option = () => ev(() => window.__tbGameBoard.currentGame().options.time ?? null), every = async (id) => { await ev((x) => document.querySelector(`[data-every=${x}]`).click(), id); await sleep(500); };
+    await ev((id) => { window.__tbGameBoard.editLevel(id); }, ids[0]); await sleep(900); await ev(() => { window.__tbGameBoard.closeGameBoard(); app.editor.setSettings({ time: { v: 1, mode: 'run', start: 20, minutes: 3 } }, 'Time'); app.editor.clearSelection(); app.editor.ui.showSkySettings(); }); await sleep(600);
+    await every('share'); const g = await option(); assert.deepEqual([g.mode, g.start, g.keep], ['run', 20, 'game']); assert.equal((await settings()).time, undefined); await shot('sharedtime');
+    await play(); assert.deepEqual(await ev(() => [app.world.ctx.sky.owns, Math.floor(app.world.ctx.clock.hours)]), [true, 20]); await stop();
+    await ev(() => app.editor.ui.showSkySettings()); await sleep(400); await every('stop'); assert.equal(await option(), null); assert.equal((await settings()).time.start, 20);
+  });
   await test('in a game, mutators and the saved hero are the maker\u2019s to allow', async () => {
     const inGame = async (opt) => { await ev((o) => { delete window.__tbGameBoard.currentGame().options.playerChanges; Object.assign(window.__tbGameBoard.currentGame().options, o); localStorage.setItem('toybox.hero.v1', JSON.stringify({ v: 1, hero: 'nova' })); window.__tbGameBoard.playFrom(Object.keys(window.__tbGameBoard.currentGame().levels)[0]); }, opt); await until(() => app.mode === 'play' && !!app.world && !!app.runner?.cur); await sleep(1200);
       await ev(() => app.pauseGame()); await sleep(400); const r = await ev(() => [app.world.ctx.heroes.hero.id, seen('.pause button') && !app.pause.mutBtn.classList.contains('tb-hidden')]); if (!opt.playerChanges) await shot('pause'); await ev(() => app.resume()); await stop(); return r; };

@@ -9,6 +9,7 @@ import {tiles,corner} from '../play/surfaceMoon.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 // Stream D owns. Land parts: static terrain pieces, breakable bricks, decoration.
 import * as THREE from 'three';
+import { bladeSeed } from '../gfx/grassBlades.js';
 import { terrainBlockMesh, GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
 import { box, cyl, ellipsoid, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
 import { Entity } from '../play/Entity.js';
@@ -137,7 +138,8 @@ const land = [
     palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[P(part).sides === 'v1' ? 'v1' : 'v2'] }],
     grassFaces: true,
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
-    buildMesh: (part, kit) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass }); },
+    buildMesh: (part, kit) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8 }); },
+    meshVariant: (part) => bladeSeed(part.id) % 8, // equal blocks share one built mesh: eight scatters of grass blades between them
     colliders: () => [box(8, 1, 8)],
   },
   {

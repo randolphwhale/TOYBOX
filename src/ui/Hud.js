@@ -558,5 +558,10 @@ export class Hud {
     try { sfx.play('die', { pitch: 0.8, volume: 0.6 }); } catch (e) {}
     this._loseT = setTimeout(() => this.hideLose(), 2400);
   }
+  // a new day (systems/sky.js): a short title that leaves by itself
+  dayBanner(text) {
+    this.dayEl?.remove(); const el = this.dayEl = h('div', { class: 'hud-day' }, text); this.el.append(el);
+    setTimeout(() => { el.remove(); }, 2600);
+  }
   hideLose() { clearTimeout(this._loseT); this.loseEl?.remove(); this.loseEl = null; if (!this.winEl) this.el.classList.remove('hz-dim'); }
 }

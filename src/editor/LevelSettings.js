@@ -22,12 +22,11 @@ import {editAreas} from './AreaStudio.js';
 //                        wallRefresh: true (wall kicks refill air spin / rollout), tripleTurn: true (chain survives a turn-around) }   (read by PlayerController / swim.js)
 //   settings.systems = the Systems & displays list (game/systemsRecord.js). It took over from settings.hud, settings.timer and settings.kits,
 //   which are still read.   settings.inherit = 'level': this area uses the level's settings where it has none (game/forPlay.js)
-import { CATEGORIES, SKIES, FRANCHISES, CHANNELS, getFranchise } from '../core/constants.js';
+import { CATEGORIES, FRANCHISES, CHANNELS, getFranchise } from '../core/constants.js';
 import * as OBJ from '../systems/objectives.js';
 import * as API from '../systems/api.js';
 import { icon } from './icons.js';
 import { h } from './dom.js';
-import { SKY_INFO } from './EditorUI.js';
 import { hex, glyph } from './Palette.js';
 import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
@@ -38,9 +37,9 @@ import { MOVE_NAMES } from '../play/player/states.js';
 import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset.js';
 import { openMovesMenu, setLevelMoveset, movesetCounts, gameMoveset, gameBalance, ZONE_TYPES } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, levelCode } from './game/GameBoard.js';
-import './CalendarSettings.js';
 import { inForce, levelList, openGame } from './SystemsDisplays.js';
 import { areaSection, ownership, scopedSelect } from './scope.js';
+import { skySection } from './SkySettings.js';
 import { musicSection } from './MusicRoom.js';
 import { deathZoneRow } from './tools/deathZoneTool.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
@@ -97,6 +96,7 @@ function chipList(ids, recOf, onRemove, emptyText) {
   }) : h('small', { class: 'tb-loadempty' }, emptyText));
 }
 
+const SKY_KEYS = ['sky', 'skybox', 'time', 'clock', 'calendar', 'weather']; // the Sky settings section goes back to the level's as one
 // what a level with no hero of its own means: in a game players only bring their saved hero when the maker allows it
 const heroUnset = () => { const g = openGame(); return g && !g.options?.playerChanges ? 'Not set (Pip)' : 'Player\u2019s pick'; };
 export function levelSettingsSections(ui, ed, startPowerupPicker) {
@@ -107,20 +107,19 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   const here = areaSection(ed, lvl, sec); if (here) out.push(here);
   // ---- Level
   const nm = h('input', { class: 'tb-text', type: 'text', value: lvl.name, maxlength: 60, onchange: (e) => ed.setName(e.target.value), onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } });
-  const curSky = SKY_INFO[st.sky] ? st.sky : 'day';
-  const sky = h('div', { class: 'tb-skycards tb-skycards2' }, SKIES.map((s) => h('button', { class: curSky === s ? 'on' : '', style: { background: SKY_INFO[s]?.bg }, 'data-tip': 'Sky: ' + (SKY_INFO[s]?.label ?? s), onclick: () => set({ sky: s }, 'Sky'), html: icon(SKY_INFO[s]?.icon ?? 'sun', 18) + (SKY_INFO[s]?.label ?? s) })));
   const g = typeof st.gravity === 'number' ? st.gravity : 1;
   const gNote = h('p', { class: 'tb-row-note' }, gravityNote(g));
   const grav = slider({ min: 0.2, max: 1.5, step: 0.05, value: g, fmt: (v) => '×' + (+v).toFixed(2).replace(/0$/, ''), onLive: (v) => { gNote.textContent = gravityNote(v); }, onCommit: (v) => set({ gravity: Math.abs(v - 1) < 1e-3 ? 1 : +v.toFixed(2) }, 'Gravity') });
   const lookSel = scopedSelect(ed, lvl, 'look', [['handheld', 'Handheld'], ['console', 'Console']], 'Look', 'handheld');
   lookSel.dataset.tip = 'Handheld: crisp pixels and flat colour, like a handheld console. Console: full resolution, smooth edges, a gentle tone curve.';
-  out.push(sec('Level', row('Name', nm), row('Look', lookSel), own('sky', h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky)),
+  out.push(sec('Level', row('Name', nm), row('Look', lookSel),
     own('gravity', h('div', {}, row(h('span', { class: 'tb-lbl-ico', html: icon('gravity', 14) + 'Gravity' }), grav), gNote)),
     deathZoneRow(ed),
     own('timeLimit', h('div', {}, row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
       h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'))),
     own('music', row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
   out.push(own('onDeath', deathSection(set, { ...lvl, settings: st })));
+  out.push(own(SKY_KEYS, skySection(ui, ed, { ...lvl, settings: st }, st))); // look, skybox, time, days, weather, dates
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
     [['auto','Automatic'],['always','Stream'],['off','All at once']].map(([value,title])=>h('option',{value,selected:(st.streaming||'auto')===value},title)))),
@@ -233,7 +232,6 @@ function objectivesSection(ui, ed, st) {
 }
 
 // ---------------------------------------------------------------- Wave 3 world settings
-export const WEATHER_KINDS = [['none', 'Clear', 'sun'], ['rain', 'Rain', 'water'], ['snow', 'Snow', 'sparkle'], ['wind', 'Wind', 'gravity'], ['fog', 'Fog', 'nebula'], ['storm', 'Storm', 'storm']];
 const FALLBACK_MUTATORS = [
   ['lowGrav', 'Low gravity', 'Floaty moon jumps'], ['bigHeads', 'Big heads', 'Everyone gets a giant head'], ['bouncy', 'Bouncy', 'Everything bounces more'],
   ['oneHit', 'One hit', 'Any hit is a knockout'], ['mirror', 'Mirror', 'Left is right, right is left'], ['coinsplosion', 'Coinsplosion', 'Enemies burst into coins'],
@@ -243,8 +241,6 @@ const FALLBACK_MUTATORS = [
 export const MUTATORS = (() => { try { if (Array.isArray(RT_MUTATORS) && RT_MUTATORS.length) return RT_MUTATORS.map((m) => [m.id, m.label, m.blurb || '']); } catch (e) {} return FALLBACK_MUTATORS; })();
 export const HOSTILITY = [['default', 'Player', 'Enemies only chase you (classic)', 'heart'], ['teams', 'Franchise wars', 'Each franchise is a team: rival franchises fight each other', 'flag'], ['ffa', 'Free-for-all', 'Every enemy for itself', 'enemies']];
 export const MATCH_SPORTS = [['soccer', 'Soccer'], ['kickball', 'Kickball'], ['hockey', 'Hockey'], ['hoops', 'Hoops']];
-const hourLabel = (v) => { const h = Math.floor(v) % 24, m = Math.round((v - Math.floor(v)) * 60); const ap = h < 12 ? 'am' : 'pm'; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${ap}`; };
-const hourIcon = (v) => (v < 5 || v >= 20 ? 'moon' : v < 8 || v >= 17 ? 'sunset' : 'sun');
 function toggleRow(label, iconName, on, onToggle, tip) {
   return h('div', { class: 'tb-row tb-row-toggle' }, h('label', { class: 'tb-lbl-ico', html: icon(iconName, 14) + label, 'data-tip': tip || null }),
     h('div', { class: 'tb-ctl' }, h('button', { class: 'tb-toggle' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': label, 'data-tip': label + (on ? ': on' : ': off'), 'data-sub': on ? 'Click to turn off' : 'Click to turn on', onclick: () => onToggle(!on) })));
@@ -254,27 +250,7 @@ function worldSections(ui, ed, st, own) {
   const obj = (k) => (st[k] && typeof st[k] === 'object' && !Array.isArray(st[k]) ? st[k] : null);
   const patchObj = (k, patch, label) => set({ [k]: { ...(obj(k) || {}), ...patch } }, label);
   const out = [];
-  // clock
-  const clock = obj('clock'); const w = obj('weather'); const tide = obj('tide');
-  const world = [];
-  if (!st.calendar) world.push(own('clock', toggleRow('Day & night', 'clock', !!clock, (v) => set({ clock: v ? { start: 8, speed: 1 } : undefined }, v ? 'Day & night on' : 'Day & night off'), 'The sky moves through dawn, day, dusk and night')));
-  if (clock && !st.calendar) {
-    const start = typeof clock.start === 'number' ? clock.start : 8;
-    const ico = h('span', { class: 'tb-clock-ico', html: icon(hourIcon(start), 16) });
-    world.push(row(h('span', { class: 'tb-lbl-ico' }, ico, 'Starts at'), slider({ min: 0, max: 24, step: 0.5, value: start, fmt: hourLabel, onLive: (v) => { ico.innerHTML = icon(hourIcon(v), 16); }, onCommit: (v) => patchObj('clock', { start: v }, 'Start time') })));
-    world.push(row('Speed', slider({ min: 0, max: 10, step: 0.5, value: typeof clock.speed === 'number' ? clock.speed : 1, fmt: (v) => (v ? '×' + v : 'frozen'), onCommit: (v) => patchObj('clock', { speed: v }, 'Clock speed') })));
-  }
-  // weather
-  const kind = w?.kind && WEATHER_KINDS.some((k) => k[0] === w.kind) ? w.kind : 'none';
-  world.push(own('weather', h('div', { class: 'tb-row tb-row-col' }, h('label', { class: 'tb-lbl-ico', html: icon('storm', 14) + 'Weather' }),
-    h('div', { class: 'tb-weather' }, WEATHER_KINDS.map(([id, label, ic]) => h('button', { class: kind === id ? 'on' : '', 'data-tip': label, onclick: () => set({ weather: id === 'none' ? undefined : { kind: id, intensity: w?.intensity ?? 0.6 } }, 'Weather: ' + label), html: icon(ic, 16) + `<span>${label}</span>` }))))));
-  if (kind !== 'none') world.push(row('Intensity', slider({ min: 0.1, max: 1, step: 0.05, value: w?.intensity ?? 0.6, fmt: (v) => Math.round(v * 100) + '%', onCommit: (v) => patchObj('weather', { intensity: v }, 'Weather intensity') })));
-  if (kind === 'wind' || kind === 'storm' || kind === 'rain' || kind === 'snow') {
-    const compass = (v) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((v % 360) + 360) % 360) / 45) % 8];
-    world.push(row('Wind from', slider({ min: 0, max: 345, step: 15, value: w?.windDir ?? 60, fmt: (v) => `${v}° ${compass(v)}`, onCommit: (v) => patchObj('weather', { windDir: v }, 'Wind direction') })));
-    world.push(row('Wind speed', slider({ min: 0, max: 20, step: 1, value: w?.windSpeed ?? (kind === 'wind' ? 8 : kind === 'storm' ? 10 : 3), fmt: (v) => v + ' m/s', onCommit: (v) => patchObj('weather', { windSpeed: v }, 'Wind speed') })));
-  }
-  if (kind === 'snow') world.push(toggleRow('Freezing cold', 'sparkle', !!w?.cold, (v) => patchObj('weather', { cold: v || undefined }, v ? 'Cold on' : 'Cold off'), 'Snow drains warmth: stand by campfires to warm up'));
+  const tide = obj('tide'), world = [];
   // tide
   world.push(own('tide', toggleRow('Rising tide', 'water', !!tide, (v) => set({ tide: v ? { low: -1, high: 2, period: 60 } : undefined }, v ? 'Tide on' : 'Tide off'), 'A sea level that rises and falls over the whole level')));
   if (tide) {

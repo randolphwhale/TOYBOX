@@ -4,6 +4,7 @@ import {threadStudio} from './ThreadStudio.js';
 import {editLessons} from './PetLessons.js';
 import {editGameMemory} from '../AreaStudio.js';
 import { gameList } from '../SystemsDisplays.js';
+import { skySummary } from '../SkySettings.js';
 import { sliceList, inSlice } from '../../successor/curation.js';
 import { allCostumes } from '../../systems/api.js';
 import { HEROES } from '../../systems/heroes.js';
@@ -206,6 +207,9 @@ export function openTitleDesigner(host, ctx, o = {}) {
       kids.push(whole('hero', 'Starting hero', [['', G.options.playerChanges ? 'Player\u2019s pick' : 'Pip'], ...HEROES.filter((x) => x.id === G.options.hero || (x.id !== 'pip' && inSlice('hero', x.id))).map((x) => [x.id, x.name])], '', 'Every level starts as this hero unless it picks its own'));
       const costumes = sliceList('costume', allCostumes() || [], G.options.costume);
       if (costumes.length) kids.push(whole('costume', 'Costume', [['', 'Classic hero'], ...costumes.map((c) => [c.id, c.label || c.id])], '', 'Every level uses this unless it picks its own'));
+      const time = G.options.time;
+      kids.push(field('Time of day', time ? h('button', { class: 'gb-btn', 'data-key': 'time', onclick: () => { delete G.options.time; commit('Time of day'); body(); } }, 'Let each level have its own') : null,
+        h('small', {}, time ? `Every level shares it: ${skySummary({ settings: { time } })}` : 'Each level has its own. To share one, open a level\u2019s Sky settings and choose \u201cUse this time in every level\u201d')));
       kids.push(field('Players may change mutators and hero', seg([[false, 'No'], [true, 'Yes']], !!G.options.playerChanges, (v) => { if (v) G.options.playerChanges = true; else delete G.options.playerChanges; commit('Players may change mutators and hero'); body(); }),
         h('small', {}, G.options.playerChanges ? 'The pause menu has Mutators, and players start as the hero they picked last' : 'Everyone plays the game as you made it. Hero Pedestals you place still work')));
       const cols = G.collectibles;
