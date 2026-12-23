@@ -1,35 +1,166 @@
-// V1-03 Feel stream owns. Spin (ground / air), twirl jump, roll + roll jump, dive / pound-cancel dive and ring / contact hits.
+// V1-03 Feel stream owns. Run, punches, spin (ground / air), twirl jump, roll + roll jump, dive / pound-cancel dive and ring / contact hits.
 // Installed on PlayerController.prototype (methods use `this` = the controller). Numbers live in ./tuning.js (feel.md 5.3-5.5).
 // Hit kinds sent to entity.onHit: 'spin' (ring r 1.3, band 0.2-1.4 m), 'roll' and 'dive' (contact in front), damage 1.
 // Every hit freezes the hero alone for 3 f (loadout.hitstopT) and confirms with a star burst.
 import * as THREE from 'three';
 import { angleApproach } from '../../core/math.js';
-import { AIRSPIN_FROM } from './states.js';
+import { AIRSPIN_FROM, PUNCH_GROUND, PUNCH_AIR, PUNCH_KEEP } from './states.js';
+import { PUNCHES } from './tuning.js';
 
 const _c = new THREE.Vector3(), _d = new THREE.Vector3();
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const MovesMixin = {
   _unarmed() {
     try { return !this.loadout?.wantsAttack?.() && !this.mounted?.usesAttack && !this.loadout?.carry?.item && !this.loadout?.aiming; } catch (e) { return true; }
   },
-  // unarmed attack press: powerup "use" (blaster) first, then spin / air spin / swim dash
+  // One press of the empty-handed attack, for input that has no spin button: recordings from before it, bots and test stubs.
+  // Powerup "use" (blaster) first, then spin / air spin / swim dash.
   _tryAttack(input, t) {
     if (this.controlLock > 0 || this.held) return false;
+    if (this.state === 'swim') return this._swimDash?.(t) || false;
+    return this._powerupUse() || this._trySpin(input, t);
+  },
+  _powerupUse() {
+    if (this.state === 'pound' || this.state === 'hurt') return false;
+    const sorted = [...this.powerups].sort((a, b) => b.order - a.order);
+    for (const p of sorted) { const d = this._POWERUPS?.[p.id]; if (d?.onAction) { try { if (d.onAction(this, this.ctx)) return true; } catch (e) { console.error(e); } } }
+    return false;
+  },
+  // The two buttons. Spin works with gear in hand: a swing that is still landing finishes first, then the spin takes over. Attack
+  // during a spin waits for the spin's hits to end (see _attackView). Both keep each other's place in the combo.
+  _spinPressed(input, t) {
+    if (this.controlLock > 0 || this.held) return false;
+    if (this.state === 'swim') return this._swimDash?.(t) || false;
+    const lo = this.loadout;
+    if (lo?.carry?.item || lo?.blocking || lo?.grapple) return false;
+    if (lo?.wantsAttack?.() && !this.moveEnabled('weaponSpin')) return false;
+    if (lo?.swingLanding?.() || this.punch && this.punch.t < this.punch.active[1]) { this._spinWait = 0.3; return false; }
+    if (!this._trySpin(input, t)) return false;
+    lo?.cancelSwing?.(); this._endPunch();
+    return true;
+  },
+  _trySpin(input, t) {
+    if (this.controlLock > 0 || this.held) return false;
     const st = this.state;
-    if (st === 'swim') return this._swimDash?.(t) || false;
-    if (st !== 'pound' && st !== 'hurt') {
-      const sorted = [...this.powerups].sort((a, b) => b.order - a.order);
-      for (const p of sorted) { const d = this._POWERUPS?.[p.id]; if (d?.onAction) { try { if (d.onAction(this, this.ctx)) return true; } catch (e) { console.error(e); } } }
-    }
     if (!this.moveEnabled('spin')) return false;
     if (this.grounded && !this._isAir(st)) {
       if (st === 'slide' || st === 'getup' || st === 'roll' || st === 'poundLand' || st === 'slopeslide' || st === 'crouchslide') return false;
       if (st === 'spin' || this._spinCd > 0) { if (st === 'spin' && this.stateTime > t.spinTime * 0.7) this._spinQueued = true; return false; }
       this._startSpin(t); return true;
     }
-    if (!this.grounded && this.moveEnabled('airSpin') && AIRSPIN_FROM.has(st) && !this.airSpinUsed && !this._launchFlight) { this._startAirSpin(t, this._wish(input)); return true; }
+    if (!this.grounded && this.moveEnabled('airSpin') && !this._launchFlight && !(st === 'pound' && this.poundPhase !== 0) && this.canFollow('airSpin', AIRSPIN_FROM.has(st) && !this.airSpinUsed)) { this._startAirSpin(t, this._wish(input)); return true; }
     return false;
   },
+  // ---------- run ----------
+  // Called first in every ground substep. sprinting (kept through jumps begun at a run), sprintT = seconds since the run began.
+  _runGate(input, w, t) {
+    const lo = this.loadout, st = this.state;
+    const want = !!input.run?.held && w.mag > t.sprintMinStick && !input.crouch?.held && !input.tiptoe?.held && !this._forcedLow
+      && !lo?.aiming && !lo?.blocking && t.sprintSpeed > t.runSpeed && this.moveEnabled('run');
+    if (st === 'skid') return; // the slide owns the ground; the run picks up again when it ends
+    if (want && !this.sprinting && (st === 'run' || st === 'idle' || st === 'land')) this._startRun(t);
+    else if (!want && this.sprinting) { this.sprinting = false; this._runFade = w.mag > 0 && !input.crouch?.held && !lo?.aiming && !lo?.blocking; }
+    if (this._runFade && (this.hSpeed <= t.runSpeed || w.mag <= 0)) this._runFade = false;
+    this._airCap = this.sprinting || this._runFade ? Math.min(t.sprintSpeed, Math.max(t.runSpeed, this.hSpeed)) : 0;
+  },
+  _startRun(t) {
+    this.sprinting = true; this.sprintT = 0; this._runFade = false;
+    if (this._puffCd > 0) return;
+    this._puffCd = t.sprintPuffCd;
+    const s = this.scale, w = this._w, bx = this.pos.x - w.x * 0.4 * s, bz = this.pos.z - w.z * 0.4 * s;
+    this._burst('dust', _c.set(bx, this.pos.y + 0.1 * s, bz), { count: 9, speed: 2.6, size: 0.75 * s });
+    this._burst('smoke', _c.set(bx, this.pos.y + 0.15 * s, bz), { count: 5, speed: 0.55, size: 0.7 * s, color: 0xf4efe4 });
+    this._audio('whoosh', { pitch: 0.85, volume: 0.4 }); this._audio('land', { pitch: 0.7, volume: 0.35 });
+    this.model?.squash?.(0.88);
+    this._move_('run');
+  },
+  // above walk speed the hero steers in an arc instead of sliding sideways; returns true when it moved the velocity itself
+  _runStep(dt, w, t) {
+    const sp = this.hSpeed; this.sprintT += dt;
+    if (sp < t.runSpeed * 0.6) return false;
+    const a = Math.atan2(this.vel.x, this.vel.z), d = wrap(Math.atan2(w.x, w.z) - a);
+    const turn = Math.sign(d) * Math.min(Math.abs(d), t.sprintTurn * dt), na = a + turn;
+    const top = t.sprintSpeed * w.mag, loss = Math.abs(turn) * t.sprintTurnLoss;
+    let ns = sp < top ? Math.min(top, sp + (sp < t.runSpeed ? t.groundAccel : t.sprintAccel) * dt) : Math.max(top, sp - t.sprintDecel * dt);
+    ns = Math.max(Math.min(sp, t.runSpeed), ns - loss);
+    this.vel.x = Math.sin(na) * ns; this.vel.z = Math.cos(na) * ns;
+    this._faceToward(w.x, w.z, t.turnRate * 0.8 * dt);
+    this._dustTick(dt, 0.09, 1);
+    return true;
+  },
+
+  // ---------- punches ----------
+  // Attack with empty hands: left, right, left upper hook (lifts what it hits). An overlay like a weapon swing, not a state: Pip keeps running or jumping, and a
+  // punch never adds height or distance in the air. player.punch = { n: 1..3, t, dur, active: [a0, a1] } | null while one plays.
+  _tryPunch(input, t) {
+    if (this.controlLock > 0 || this.held) return false;
+    if (this.state === 'swim') return this._swimDash?.(t) || false;
+    if (this._powerupUse()) return true;
+    if (!this.moveEnabled('punch')) return this._spinPressed(input, t);
+    if (this.punch) { this._punchWait = t.punchBuffer; return false; }
+    const air = !this.grounded || this._isAir(this.state);
+    let ok = air ? this.moveEnabled('airPunch') && PUNCH_AIR.has(this.state) && !this._launchFlight : PUNCH_GROUND.has(this.state) && !this._forcedLow;
+    if (air && this.moveEnabled('airPunch')) ok = this.canFollow('punch', ok); // on the ground a punch follows nothing
+    if (!ok) return false;
+    this._startPunch(t, air); return true;
+  },
+  _startPunch(t, air) {
+    const n = this._punchGap < t.punchChain && this._punchN < PUNCHES.length && this.moveEnabled('punchCombo') ? this._punchN + 1 : 1;
+    const d = PUNCHES[n - 1]; this._punchN = n; this._punchWait = 0; this._spinWait = 0;
+    this.punch = { n, t: 0, dur: d.dur, active: d.active, def: d, hits: new Set(), landed: false, from: this.state };
+    if (air) this._airPunched = true;
+    // face the foe in reach, else the way the stick points
+    const tgt = this.faceLock == null ? this.ctx.combat?.autoAim?.(_c.set(this.pos.x, this.pos.y + 0.8 * this.scale, this.pos.z), this.yaw, { deg: 70, range: (d.range + 1.2) * this.scale }) : null;
+    const w = this._wish(this._lastInput || {});
+    if (tgt?.pos) this.yaw = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z);
+    else if (w.mag > 0.3 && !air) this.yaw = Math.atan2(w.x, w.z);
+    if (!air) { // lean in: at least this much speed along the punch, never past what the hero already had
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), along = this.vel.x * fx + this.vel.z * fz;
+      const gap = tgt?.pos ? Math.hypot(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z) - (tgt.body?.radius ?? 0.4) * 0.7 - d.range * 0.8 * this.scale : 0;
+      const step = gap > 0 ? Math.max(d.step, Math.min(6.5, Math.sqrt(2 * t.groundDecel * gap))) : d.step; // a foe just out of reach: step in
+      if (along < step) { this.vel.x += fx * (step - along); this.vel.z += fz * (step - along); }
+    }
+    this.model?.punchAnim?.({ n, dur: d.dur, active: d.active, heavy: !!d.heavy });
+    this._audio('whoosh', { pitch: d.pitch, volume: d.heavy ? 0.6 : 0.42 });
+    this._move_(air ? 'airPunch' : n === 3 ? 'punchHook' : 'punch', air ? 'airPunch' : n === 3 ? 'punchCombo' : 'punch');
+  },
+  _endPunch() {
+    if (!this.punch) return;
+    this.punch = null; this._punchGap = 0;
+  },
+  _punchStep(dt, input, t) {
+    if (!this.punch) { // a spin between two punches does not break the combo
+      if (!this.isSpinning) this._punchGap = Math.min(9, this._punchGap + dt);
+      return;
+    }
+    const P = this.punch; P.t += dt;
+    if (this._punchWait > 0) this._punchWait -= dt;
+    if (!PUNCH_KEEP.has(this.state) && this.state !== P.from) { this._endPunch(); return; }
+    if (P.t >= P.active[0] && P.t <= P.active[1] + dt) this._punchHits(P, t);
+    if (this._spinWait > 0 && P.t > P.active[1]) return;
+    if (this._punchWait > 0 && P.t >= P.def.next && this.moveEnabled('punchCombo')) { this._endPunch(); this._tryPunch(input, t); return; }
+    if (P.t >= P.dur) { const again = this._punchWait > 0; this._endPunch(); if (again) this._tryPunch(input, t); }
+  },
+  _punchHits(P, t) {
+    const d = P.def, s = this.scale, before = P.hits.size;
+    const list = this.ctx.combat?.meleeArc?.(this.pos, this.yaw, { range: d.range * s, arcDeg: d.arcDeg, height: (d.height ?? 1.5) * s, owner: this, exclude: P.hits, knock: d.knock, statics: true, staticKind: 'blunt', juice: false,
+      hit: { kind: 'blunt', damage: d.damage, knock: d.knock, launch: d.launch || 0, punch: P.n, big: s > 1.2 } }) || [];
+    if (P.hits.size === before || !list.length) return;
+    const foe = list.find((e) => e.isActor && !e.isProp), hit = foe || list[0];
+    if (!P.landed) {
+      P.landed = true;
+      const stop = d.heavy ? 0.07 : t.punchHitstop;
+      if (this.ctx.combat?.hitstop) this.ctx.combat.hitstop(stop); else this._stopT = stop;
+      this._shake(d.heavy ? 0.22 : 0.09, d.heavy ? 170 : 80);
+    }
+    const y = foe ? foe.pos.y + (foe.body?.height ?? 1) * 0.55 : this.pos.y + 0.85 * s;
+    const at = _d.set((hit.pos.x + this.pos.x) / 2 + Math.sin(this.yaw) * 0.25, y, (hit.pos.z + this.pos.z) / 2 + Math.cos(this.yaw) * 0.25);
+    this._burst('star', at, { count: d.heavy ? 9 : 4 }); if (d.heavy) this._burst('ring', at, { count: 1, size: 0.8 });
+    this._audio('kick', { pitch: d.heavy ? 0.85 : 1.15 + 0.1 * P.n, volume: d.heavy ? 0.9 : 0.65 });
+  },
+
+  // ---------- spin ----------
   _startSpin(t) {
     this.setState('spin'); this._spinHits.clear(); this._spinQueued = false;
     this._audio('whoosh', { pitch: 1.55, volume: 0.6 });
@@ -39,7 +170,7 @@ export const MovesMixin = {
   },
   _startAirSpin(t, w) {
     this.setState('airspin'); this._spinHits.clear();
-    this.airSpinUsed = true; this._airSpun = true; this.diveUsed = true; this.jumpCutDone = true; // _airSpun: cleared only by ground / bounce / launch / climb / water
+    this.airSpinUsed = true; this._airSpun = true; this.diveUsed = true; this.jumpCutDone = true; this.poundPhase = 0; // _airSpun: cleared only by ground / bounce / launch / climb / water
     this.vel.y = Math.max(this.vel.y, t.airSpinVy);
     if (w.mag > 0.3) { // heading snaps to the held direction, speed kept (gap correction)
       const sp = Math.hypot(this.vel.x - this.airBase.x, this.vel.z - this.airBase.z);
@@ -167,7 +298,7 @@ export const MovesMixin = {
     const sp = fromPound ? t.poundDiveFwd : Math.max(t.diveFwd, Math.min(this.hSpeed + 2, t.diveMaxFwd));
     this.vel.x = fx * sp; this.vel.z = fz * sp;
     this.vel.y = fromPound ? t.poundDiveVy : this.grounded ? t.diveVy : Math.max(this.vel.y * 0.3, 0) + t.diveVy * 0.85;
-    this.grounded = false; this.diveUsed = true; this.airSpinUsed = true; this.coyoteT = 1; this.poundPhase = 0;
+    this.grounded = false; this.diveUsed = this._dove = true; this.airSpinUsed = true; this.coyoteT = 1; this.poundPhase = 0;
     this._diveHits.clear();
     this.setState('dive');
     this._audio('whoosh', { pitch: fromPound ? 0.9 : 1 });

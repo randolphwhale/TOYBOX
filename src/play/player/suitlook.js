@@ -232,7 +232,7 @@ const LOOKS = {
   },
   echobell: {
     colors: { shirt: 0xc9a0ff, shorts: 0x6a4a9a, hat: 0xffd23f, hatDark: 0xb08a1a, pom: 0xffffff, scarf: 0xc9a0ff, mitten: 0xffd23f, boot: 0x6a4a9a, badge: 0xffd23f },
-    hat(B, g, L) { const pts = []; for (let i = 0; i <= 10; i++) { const k = i / 10; pts.push(new THREE.Vector2(0.12 + 0.3 * Math.pow(k, 1.6) + (k > 0.9 ? 0.04 : 0), 0.5 - k * 0.5)); } const bell = B.mesh(new THREE.LatheGeometry(pts, 22), L.hat, g, 0, 0.02, 0); bell.material = bell.material.clone(); bell.material.side = THREE.DoubleSide; B.tor(0.07, 0.02, L.hatDark, g, 0, 0.55, 0).rotation.x = 0; B.tor(0.41, 0.025, L.hatDark, g, 0, 0.03, 0); },
+    hat(B, g, L) { const pts = []; for (let i = 0; i <= 10; i++) { const k = i / 10; pts.push(new THREE.Vector2(0.14 + 0.28 * Math.pow(k, 0.75) + (k > 0.9 ? 0.04 : 0), 0.5 - k * 0.5)); } const bell = B.mesh(new THREE.LatheGeometry(pts, 22), L.hat, g, 0, 0.02, 0); bell.material = bell.material.clone(); bell.material.side = THREE.DoubleSide; B.tor(0.07, 0.02, L.hatDark, g, 0, 0.55, 0).rotation.x = 0; B.tor(0.41, 0.025, L.hatDark, g, 0, 0.03, 0); },
     back(B, g, L) { for (let i = 0; i < 3; i++) { const r = B.tor(0.12 + i * 0.08, 0.012, 0, g, 0, -0.1, -0.05 - i * 0.02); r.rotation.x = 0; r.material = B.glow(0xd8b8ff); } },
   },
   orbit: {

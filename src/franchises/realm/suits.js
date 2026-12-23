@@ -78,7 +78,7 @@ registerSuitLook('realm_knight', {
 });
 registerSuitLook('realm_mage', {
   colors: { shirt: 0x6b3fa0, shorts: 0x4a2a70, hat: 0x6b3fa0, hatDark: 0x4a2a70, pom: 0xf2c14e, scarf: 0xf2c14e, mitten: 0x9d6fd6, boot: 0x4a2a70, badge: 0xf2c14e },
-  hat(B, g, L) { const c = B.cone(0.42, 0.9, L.hat, g, 0, 0.35, -0.05, 12); c.rotation.x = -0.18; B.tor(0.42, 0.06, L.pom, g, 0, 0.0, 0).rotation.x = Math.PI / 2; B.sph(0.07, L.pom, g, 0, 0.85, -0.2); },
+  hat(B, g, L) { B.hemi(0.4, L.hat, g, 0, 0, -0.02, 1, 1, 1.04); const c = B.cone(0.42, 0.9, L.hat, g, 0, 0.35, -0.05, 12); c.rotation.x = -0.18; B.tor(0.42, 0.06, L.pom, g, 0, 0.0, 0).rotation.x = Math.PI / 2; B.sph(0.07, L.pom, g, 0, 0.85, -0.2); },
   back(B, g) { B.box(0.56, 0.8, 0.05, 0x4a2a70, g, 0, -0.3, -0.1); },
   extras() { return null; },
 });

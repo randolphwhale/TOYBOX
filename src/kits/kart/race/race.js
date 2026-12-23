@@ -550,7 +550,7 @@ export class KartRace {
     if (r.isPlayer && !r.ent) return; // on foot: no tow
     if (h.ent?.kb?.mode === 'crane') { r.stuckT = 0; r.belowT = 0; r.underT = 0; r.noProgT = 0; return; } // the toy crane is already carrying it back
     const surfY = T.world(r.s, Math.min(Math.abs(r.u), T.halfWidth(r.s)) * Math.sign(r.u || 1), _b).y;
-    const fell = h.pos.y < surfY - 9 || h.pos.y < (this.ctx.world?.killY ?? -30) + 4;
+    const fell = h.pos.y < surfY - 9 || h.pos.y < (this.ctx.world?.killY ?? -30) + 4 || !!this.ctx.worldRef?.deathZones?.wallPast(h.pos, h.ent?.kb?.airborne ? -3 : -0.4);
     const far = r.d > T.halfWidth(r.s) + 34;
     if (!r.isPlayer) {
       if (Math.abs(h.speed) < 1.2 && !r.hitKindNow) r.stuckT += dt; else r.stuckT = Math.max(0, r.stuckT - dt * 2);
@@ -742,7 +742,7 @@ export class KartRace {
       g.children.forEach((b, i) => { b.visible = i < r.balloons; const a = (i - (this.opts.balloons - 1) / 2) * 0.5; b.position.set(Math.sin(a) * 0.5, 0, -0.7 + Math.cos(a) * 0.1); b.rotation.z = a * 0.6 + Math.sin(t * 2 + i) * 0.08; b.rotation.x = -0.25; });
     }
   }
-  _dropBalloons(r) { const g = this.balloonMeshes.get(r); if (!g) return; g.parent?.remove(g); this.balloonMeshes.delete(r); }
+  _dropBalloons(r) { const g = this.balloonMeshes.get(r); if (!g) return; g.parent?.remove(g); this.balloonMeshes.delete(r); g.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); }
   _elimTick(dt) {
     if (this.state !== 'racing' || this.raceT < 8) return;
     this.elimT = (this.elimT ?? 25) - dt;

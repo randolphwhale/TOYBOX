@@ -5,6 +5,7 @@ import {FirstPerson} from './firstPerson.js';
 import {pipeNetwork} from '../parts/glassPipes.js';
 import {gravityPart} from './orbits.js';
 import {Gravity} from './gravity.js';
+import {DeathZones} from './deathZones.js';
 import {registerGuides} from '../gfx/makerPins.js';
 import {dress} from "../gfx/appearance.js";
 import {kartOf,touches} from './contactShape.js';
@@ -15,7 +16,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 //
 // Contact routing (per substep, after the player moved):
 // - ground: owner.onPlayerContact(player, {kind:'ground', normal, collider}) every substep the player stands on it;
-//   conveyor flag => player.addExternalVelocity(rotated conveyor vec); bouncy flag (number) => player.bounce(n).
+//   a ride's hitbox (bouncy.js) => a bounce off it; conveyor flag => player.addExternalVelocity(rotated conveyor vec); bouncy flag (number) => player.bounce(n).
 // - side / head: owner.onPlayerContact(player, {kind:'side'|'head', normal, collider}) each substep the player touches it.
 // - overlap (non-solid colliders: sensors, water, non-solid hazards): owner.onPlayerContact(player,
 //   {kind:'overlap', normal:null, collider, first}) EVERY substep while overlapping; `first` is true on the entry substep.
@@ -24,7 +25,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 // - actors (isActor, alive, !dead, !dying): cylinder overlap with the player. player.invincible => actor.onHit({kind:'star'});
 //   else onPlayerContact kind 'stomp' when player.vel.y < 0 and feet >= actor.top - 0.35*height, otherwise 'side'
 //   (side contacts are suppressed for 0.2 s after a stomp on that actor).
-// - killY: player.kill('fall'); actors below killY are despawned.
+// - death zones (deathZones.js): player.kill('fall') past a face or after too long a fall; actors well past a face are despawned.
 // - actor separation: living actors overlapping horizontally are pushed apart (half the penetration each, <= 6 m/s) after
 //   entity updates; opt out with entity.noSeparate, resist with entity.heavy / entity.noPush. proj_* types are skipped.
 // - PLAN2 (Phase S0): ctx.equipment / ctx.combat / ctx.spells / ctx.objectives / ctx.collection / ctx.aim are built here
@@ -102,6 +103,7 @@ import { createObjectives } from '../systems/objectives.js';
 import { collection } from '../core/Collection.js';
 import { createClock, buildNightHalos } from '../systems/clock.js';
 import { createWeather } from '../systems/weather.js';
+import { createSky } from '../systems/sky.js';
 import { createTide } from '../systems/tide.js';
 import { createElements } from '../systems/elements.js';
 import { createTeams } from '../systems/teams.js';
@@ -112,6 +114,7 @@ import { director } from '../systems/director.js';
 import { mutators } from '../systems/mutators.js';
 import { installHitDispatch } from './Actor.js';
 import { createBossBar } from './bossBar.js';
+import { joinTerrain } from '../terrain/joins.js';
 import { batchStatic } from './staticBatch.js';
 import { createActorBatcher } from '../gfx/actorBatch.js';
 import { createRng, hashSeed } from '../core/rng.js';
@@ -123,6 +126,11 @@ import { attachCameraHints } from './camera/CameraRig.js';
 import { getAim } from '../systems/aim.js';
 import { createRewind } from './rewind.js';
 import { installKits } from '../kits/load.js';
+import { sceneryType } from '../game/systems.js';
+import { createDisplays } from './displays.js';
+import { toughen } from '../systems/toughness.js';
+import { Rides } from './bouncy.js';
+import { attachFixtures } from '../systems/fixtures.js'; // sit, sleep, read
 import { attachSignReader } from '../systems/signReader.js'; // fx_signs: readable signs (userData.signRead)
 
 const MAX_DT = 1 / 20, SUB_DT = 1 / 100, RESPAWN_DELAY = 1.2;
@@ -138,6 +146,14 @@ const PHASES = ['pre', 'world', 'post'];
 const pausableEnt = (e) => e.pausable !== false && (e.pausable === true || !!e.isEnemy || !!e.isProjectile || !!e.isPal);
 const toArr3 = (p, d = [0, 0, 0]) => (p == null ? [...d] : p.isVector3 ? [p.x, p.y, p.z] : Array.isArray(p) ? [+p[0] || 0, +p[1] || 0, +p[2] || 0] : typeof p === 'object' ? [+p.x || 0, +p.y || 0, +p.z || 0] : [...d]);
 
+// take the speed out of a ride, however it keeps it
+function standStill(ride) {
+  for (const o of [ride, ride.body, ride.kb, ride.kb?.body, ride.S, ride.st]) {
+    if (!o || typeof o !== 'object') continue;
+    o.vel?.set?.(0, 0, 0);
+    for (const k of ['spd', 'speed', 'v', 'V', 'thr', 'throttle', 'yawRate']) if (typeof o[k] === 'number' && Object.getOwnPropertyDescriptor(o, k)?.writable) o[k] = 0;
+  }
+}
 export class World {
   constructor(level, deps = {}) {
     this.level = level || { version: 1, name: 'Level', settings: {}, parts: [] };
@@ -146,6 +162,7 @@ export class World {
     this.deps = deps; this.finished = false;
     this.col = new CollisionWorld();
     this.col.onMoveBody = (b) => this._onMoveBody(b);
+    this.rides = new Rides(this);
     this.root = new THREE.Group(); this.root.name = 'play-root';
     deps.scene?.add(this.root);
     // W5 perf: hidden scene subtrees (the editor's part root while playing) would still get matrix updates every frame
@@ -182,6 +199,7 @@ export class World {
     this._sys = { pre: [], world: [], post: [] }; this._pauseFlag = false; this._dlgOpen = false;
     this.fixedStep = !!deps.fixedStep; this._acc = 0; this._phN = 0; this._built = false;
     this.ctx = this._buildCtx();
+    if (deps.gameInfo) this.ctx.gameInfo = deps.gameInfo; // before any system builds: kits read the game's values as they install
     this.rewind = this.ctx.rewind = createRewind(this); // dying puts the level back to the checkpoint (play/rewind.js)
     try { this.ctx.save = deps.save || createSaveApi(); } catch (e) { console.error('[World] save', e); this.ctx.save = null; }
     this.events.on('respawn', () => this.input?.resetForSpawn?.());
@@ -230,6 +248,7 @@ export class World {
   // W3 systems that need the built entity list (floaters, night halos)
   _afterBuild() {
     this._applyV3(); // $motion / $hidden before batching (moving / hidden parts must not be merged into static batches)
+    try { this._joins = joinTerrain(this); } catch (e) { console.error('[World] terrain joins', e); this._joins = null; }
     try { this.ctx.tide?.scanFloats?.(); } catch (e) { console.error('[World] tide', e); }
     try { const c = this.ctx.clock; if (c) { c._halo?.dispose(); c._halo = buildNightHalos(this); } } catch (e) { console.error('[World] halos', e); }
     try { this.ctx.mutators?.start?.(); } catch (e) { console.error('[World] mutators', e); } // settings.mutators
@@ -275,7 +294,7 @@ export class World {
       (e.colliders || []).forEach((c, i) => { if (c.removed) return; c.enabled = was[i] ?? true; try { this.col.refresh(c); } catch (err) {} c.vel?.set?.(0, 0, 0); c.angVel = 0; });
       if (e._lp && e.pos) { e._lp.copy(e.pos); e._ly = e.yaw; }
     }
-    this._egDirty = true;
+    this._egDirty = true; this._joins?.touch(e);
     if (o.fx !== false && e.pos) {
       const sz = e.def?.size; const hy = Array.isArray(sz) ? 0.5 * (+sz[1] || 1) * (e.scale?.y || 1) : 0.5;
       const at = new THREE.Vector3(e.pos.x, e.pos.y + hy, e.pos.z);
@@ -293,6 +312,7 @@ export class World {
     }
     if (this._actorBatch) { try { this._actorBatch.dispose(); } catch (e) {} this._actorBatch = null; }
     if (this._batch) { try { this._batch.dispose(); } catch (e) {} this._batch = null; }
+    if (this._joins) { this._joins.dispose(); this._joins = null; }
   }
   // ------------------------------------------------------------------ registered systems
   registerSystem(sys, o = {}) {
@@ -386,6 +406,8 @@ export class World {
     this._disposeSystems(); // previous run's systems (restart)
     this.rewind.reset(); this.rewind.add({ name: 'random', get: () => [ctx.rng, ctx.rng?.state?.()], set: ([r, a]) => { r?.setState?.(a); } });
     ctx.hitHooks = []; ctx.targetProvider = null;
+    ctx.displays = createDisplays(ctx); // Systems & displays: a restart forgets what rules showed or hid
+    this.rewind.add({ name: 'displays', get: () => new Map(ctx.displays.ruled), set: (m) => { ctx.displays.ruled.clear(); for (const [k, v] of m) ctx.displays.ruled.set(k, v); ctx.displays.version++; } });
     ctx.combat = safe('combat', () => createCombat(ctx), { meleeArc: () => [], fire: () => null, explode() {}, aimRay: () => null });
     ctx.equipment = safe('equipment', () => createEquipment(ctx), { list: [], back: null, active: null, give: () => false, remove() {}, has: () => false, cycle() {}, ammo: () => 0, addAmmo() {} });
     ctx.spells = safe('spells', () => createSpells(ctx), { deck: [], selected: 0, mana: 0, maxMana: 100, add: () => false, remove() {}, select() {}, cast: () => false, canCast: () => false });
@@ -421,6 +443,7 @@ export class World {
     // world: clock / weather / tide (after entities, before the player: wind / tide affect this substep's move)
     reg('clock', 'clock', () => createClock(ctx, d), 'world');
     reg('weather', 'weather', () => createWeather(ctx, d), 'world');
+    reg('sky', 'sky', () => createSky(ctx, d), 'world'); // day count, sleeping, countdown, changing weather
     reg('tide', 'tide', () => createTide(ctx, d), 'world');
     reg('water', 'water', () => createWater(ctx), 'world');
     // post: creature systems (after the player and combat; same order as Wave 3: elements, teams, stealth, pals)
@@ -438,7 +461,9 @@ export class World {
     if (ctx.bossBar) this.registerSystem(ctx.bossBar._system, { phase: 'post', name: 'bossBar', builtin: true });
     try { ensureGarage(ctx); } catch (e) { console.warn('[World] garage', e); } // saved vehicle setups apply in every level
   }
-  get killY() { const k = +this.level.settings?.killY; return Number.isFinite(k) ? k : -30; }
+  // Death Zones (deathZones.js): the height below which things have fallen out of the level
+  get deathZones() { return this._zones ??= new DeathZones(this); }
+  get killY() { return this.deathZones.floor; }
 
   _computeSpawn() {
     const start = this.level.parts.find((p) => p && p.type === 'start');
@@ -467,7 +492,8 @@ export class World {
     const reg = this.deps.registry; const def = reg?.getDef?.(part.type);
     if (!def) { if (fromLevel) console.warn('[World] unknown part type', part.type); return null; }
     let e;
-    if (typeof def.create === 'function') {
+    // the piece of a system that is off is scenery: its model and its solid shape, nothing else
+    if (typeof def.create === 'function' && !sceneryType(part.type, this.level.settings, part.props)) {
       try { e = def.create(part, this.ctx); } catch (err) { console.error('[create ' + part.type + ']', err); e = undefined; }
       if (e === null) return null; // def chose not to exist in play mode
       if (e && !(e.pos && e.object3D)) { console.warn('[World] create() did not return an Entity for', part.type); e = undefined; }
@@ -477,6 +503,7 @@ export class World {
       e._static = true;
     }
     setMakerClock(e,def,part.props);
+    toughen(e,this.ctx);
     return e;
   }
   _register(e) {
@@ -494,6 +521,7 @@ export class World {
     this._place(e);
     if (e._static && e.object3D) { e.object3D.updateMatrix(); e.object3D.matrixAutoUpdate = false; }
     if (e.object3D?.userData?.signRead) { try { attachSignReader(e, this.ctx); } catch (err) { console.error('[sign reader]', err); } } // fx_signs
+    if (e.fixtures || e.def?.seat || e.def?.bed || e.def?.books) { try { attachFixtures(e, this.ctx); } catch (err) { console.error('[fixtures]', err); } }
     if (e.isActor && e !== this.player) installHitDispatch(e); // non-Actor isActor entities / class-field onHit overrides
     if (typeof e.setActive !== 'function') e.setActive = (on, o) => this.setEntityActive(e, on, o);
     // Spawning a projectile leaves stationary terrain and its spatial index intact.
@@ -505,7 +533,7 @@ export class World {
     }
     const look=e.part?.props?.$look;
     if(look && e.object3D){
-      e.noBatch=true;
+      if(Object.keys(look).some(k=>k!=='palette'))e.noBatch=true; // a palette is built into the model: such blocks batch like any other
       e._setAppearance=dress(e.object3D,look,true);
       if(look.channel)e._setAppearance(this.signals.get(look.channel));
     }
@@ -560,7 +588,7 @@ export class World {
     if (this._inSubstep) this._despawnQ.push(e); else { this._remove(e); this._prune([e]); }
   }
   _remove(e) {
-    e.alive = false;
+    e.alive = false; this._joins?.touch(e); this._joins?.update();
     if (e._batched && this._batch) { try { this._batch.unbatch(e); } catch (err) {} }
     try { e.dispose?.(); } catch (err) { console.error('[dispose ' + e.part?.type + ']', err); }
     try { e._disposeFlash?.(); } catch (err) {}
@@ -683,7 +711,7 @@ export class World {
       const ix=Math.floor(worldPos.x/EG_CELL),iz=Math.floor(worldPos.z/EG_CELL);
       for(let x=ix-range;x<=ix+range;x++)for(let z=iz-range;z<=iz+range;z++){
         const bucket=this._fixedGrid.get(ekey(x,z));
-        if(bucket)for(const e of bucket)this._eirTest(e,worldPos,r,fn,out);
+        if(bucket)for(const e of bucket)this._eirTest(e,this.gravity.localVectors.has(e.pos)?pos:worldPos,r,fn,out);
       }
       if(out.length>1)out.sort(byEi);
       return out;
@@ -728,6 +756,7 @@ export class World {
     if (this._disposed) return;
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     this._update(dt);
+    try { this._joins?.update(); } catch (e) { console.error('[terrain joins]', e); this._joins = null; }
     if (t0) { const ms = performance.now() - t0, pf = this._perf; pf.n++; pf.ms += (ms - pf.ms) * (pf.n < 30 ? 1 / pf.n : 0.05); pf.max = Math.max(pf.max * 0.995, ms); }
   }
   _update(dt) {
@@ -776,6 +805,7 @@ export class World {
     const p = this.player;
     if (p?.loadout?.carry?.item) p.loadout.carry.place(p.gravityFrame);
     for (const e of this._liveEntities()) if (!e._static && e.alive !== false) this._place(e);
+    this.rides.frame(dt);
     if (p) { try { if(this.gravity)this.gravity.drawPlayer(dt);else p.frameUpdate(dt); } catch (e) { console.error(e); } }
     if(p?._laneOffset){
       // A return interpolation belongs to the whole group, never to collision.
@@ -788,6 +818,8 @@ export class World {
         if(p.model.shadow?.visible)p.model.shadow.position.add(p._laneOffset);
       }
     }
+    // The hero is in his final pose: what he carries sits in his mittens.
+    p?.loadout?.carry?.present?.(dt);
     updatePassages(this,p,dt);
     const eyes=this.ctx.firstPerson?.prepare(dt,cameraInput);
     if (eyes) this.camera.rig?.resetStats?.();
@@ -885,7 +917,10 @@ export class World {
     // the substep that lets go or lands on the deck.
     const heldSurface = p?.onHandhold;
     if(first && p && ctx.sampleMove)ctx.sampleMove(p,this.input);
-    if (p) { try { if(p.gravityFrame)this.gravity.run(p,()=>p.fixedUpdate(h,playerInput));else p.fixedUpdate(h, playerInput); } catch (err) { if (!this._pErr) { this._pErr = true; console.error('[player]', err); } } }
+    if (p) {
+      try { this.rides.open(p, h, playerInput); if(p.gravityFrame)this.gravity.run(p,()=>p.fixedUpdate(h,playerInput));else p.fixedUpdate(h, playerInput); } catch (err) { if (!this._pErr) { this._pErr = true; console.error('[player]', err); } }
+      finally { this.rides.close(p); } // karts, mounts and craft are solid for the hero's own step only (bouncy.js)
+    }
     for (const sys of this._systems) { if((this.pipes?.ride||this.borrow?.host)&&(sys===ctx.equipment||sys===ctx.spells))continue; if (typeof sys?.update === 'function') { try { if(p?.gravityFrame&&(sys===ctx.spells||sys===ctx.equipment))this.gravity.run(p,()=>sys.update(h,ctx),true);else sys.update(h, ctx); } catch (err) { if (!sys._errd) { sys._errd = true; console.error('[system]', err); } } } }
     this._tickSystems('post', h);
     if (first) { try { this.input.clearEdges(); } catch (e) {} }
@@ -912,10 +947,10 @@ export class World {
       this._pBody = this._pOverlaps.size||this._pContacts.length ? body : null;
     }
     if (p) this._routePlayer(p);
-    // 5. kill plane
-    const ky = this.killY;
-    if (p && !p.dead && p.pos && p.pos.y < ky) { try { p.kill?.('fall'); } catch (e) { console.error(e); } }
-    for (const e of list) if (e.isActor && e.alive !== false && e.pos && e.pos.y < ky - 5) { if (!this._returnMount(e, p)) this.despawn(e); }
+    // 5. death zones
+    const zones = this.deathZones, ky = zones.floor;
+    if (p?.pos) { try { zones.step(p, h); } catch (e) { console.error(e); } }
+    for (const e of list) if (e.isActor && e.alive !== false && e.pos && (e.pos.y < ky - 5 || zones.walls.length && !e.isBoss && !e.def?.boss && p?.mounted !== e && zones.wallPast(e.pos, 5))) { if (!this._returnMount(e, p)) this.despawn(e); }
     this._inSubstep = false;
     // 6. deferred spawns / despawns
     this._flush();
@@ -1138,6 +1173,7 @@ export class World {
       for (const k of this._pContacts) {
         const c = k.collider; if (!c || c.removed) continue;
         const key = (k.kind === 'ground' ? 0 : k.kind === 'side' ? 1 : 2) + c.id * 4; if (done.has(key)) continue; done.add(key);
+        if (!this.borrow?.host && this.rides.contact(p, k, c)) continue;
         // Actor.physicsStep already applied its conveyor and bouncy flags.
         if (k.kind === 'ground'&&!this.borrow?.host) {
           if (c.conveyorWorld) {
@@ -1261,10 +1297,12 @@ export class World {
   // retry: the player asked for it (hold Retry) without dying
   _respawnPlayer(retry = false) {
     const p = this.player; if (!p) return;
-    let undone = false;
+    let undone = false, ride = null;
+    let held = null; // carried when the checkpoint was reached: still in his arms, not dropped on his feet
     const suit = this.player._suitKeep; // the level keeps suits over a death (level.ext.suits.keepOnCheckpoint)
     try { undone = this.rewind.rewind(); } catch (e) { console.error('[World] rewind', e); }
     if (undone && suit && !p.suit) p._suitKeep = suit;
+    if (undone) { held = p.loadout?.carry?.item || null; ride = p.mounted; }
     const cp = this.game.respawnPoint?.() || this.spawnPoint; // S2 sweep: live / safe checkpoint (GameState.respawnPoint)
     this.game.wound=0;
     this.game.hearts = this.game.maxHearts;
@@ -1273,6 +1311,8 @@ export class World {
     try {
       if (typeof p.respawn === 'function') p.respawn(cp.pos.clone(), cp.yaw);
       else { p.pos.copy(cp.pos); p.dead = false; this.events.emit('respawn', { pos: cp.pos.clone() }); }
+      if (ride) standStill(ride); // he is on foot again: what he rode through the checkpoint must not drive on without him
+      if (held?.alive !== false && held && !held.carriedBy) p.loadout.carry.pickUp(held);
     } catch (e) { console.error(e); }
   }
 
@@ -1285,8 +1325,9 @@ export class World {
     for (const e of this.entities.concat(this._spawnQ)) this._remove(e);
     this.entities = []; this.byId.clear(); this._spawnQ = []; this._despawnQ = [];
     this._disposeSystems(); // before game.reset (mutators restore hearts / gravity first)
-    this.col.clear();
+    this.col.clear(); this.rides.reset(); this.player?.resetMoveset?.(true); // moves taught by the last run's rules go; the rebuilt systems teach theirs again
     this.game.reset(); this.signals.reset(); this.ctx.journey?.seed(); this.finished = false; this._pauseFlag = false; this._dlgOpen = false;
+    try { this.deps.env?.setLevelSky?.(this.level.settings, true); } catch (e) {} // a rule's sky does not outlive the run
     this.timeScale = 1; this._hitstop = 0; this._hsStart = -9; this._projList.length = 0; this._buildSystems(); // fresh equipment / spells / objectives
     this.ctx.time = 0; this.ctx.tick = 0; this.ctx.rng = createRng(this._seed()); this._acc = 0; this._phN = 0; this._subN = 0; this._actT = 0; this._spawnN = 0; this._prevOverlaps.clear(); this._wasDead = false; this._deathT = 0; this._timeDeath = false;
     this._computeSpawn();

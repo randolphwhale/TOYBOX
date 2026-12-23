@@ -196,7 +196,11 @@ export const ACTIONS = {
     if (speaker && typeof speaker.say === 'function') { speaker.say(text, sec); try { speaker.emote?.('note', 1); } catch (err) {} X.ctx.events?.emit?.('ruleSay', { text, who: speaker }); return; }
     X.caption(text, speaker?.displayName || (typeof who === 'string' && !who.startsWith('@') && !who.startsWith('#') ? who : ''), sec);
   },
-  knack(X, a) { const n = String(a.value ?? a.name ?? a.move ?? '').trim(); if (n) X.ctx.player?.setMove?.(n, a.on !== false); },
+  knack(X, a) { const n = String(a.value ?? a.name ?? a.move ?? '').trim(); if (n) X.ctx.player?.setMove?.(n, a.on !== false, { rule: true }); },
+  // follow-ups and jump sizes (play/player/moveset.js); they last until the level restarts, a reset, or another rule
+  comboMove(X, a) { if (a.from && a.next) X.ctx.player?.setChain?.(String(a.from), String(a.next), a.on !== false); },
+  jumpSize(X, a) { const h = num(a.h, 0), d = num(a.d, 0); X.ctx.player?.setJump?.(String(a.value ?? a.jump ?? 'jump'), h > 0 || d > 0 ? { ...(h > 0 ? { h } : {}), ...(d > 0 ? { d } : {}) } : null); },
+  resetMoves(X) { X.ctx.player?.resetMoveset?.(); },
   askControlMode() {
     if (typeof document === 'undefined' || document.__qaStub) return;
     globalThis.window?.app?.pause?.openControls?.('scheme');
@@ -229,7 +233,12 @@ export const ACTIONS = {
     } catch (err) {}
     X.ctx.events?.emit?.('music', { theme: a.value, intensity: a.intensity ?? null });
   },
-  sky(X, a) { const env = X.ctx.worldRef?.deps?.env; try { env?.setSky?.(String(a.value ?? 'day'), num(a.seconds, 2) <= 0); } catch (err) {} X.ctx.events?.emit?.('sky', { sky: a.value }); },
+  sky(X, a) {
+    const env = X.ctx.worldRef?.deps?.env, own = a.value === 'level';
+    if (own || X.ctx.sky?.owns) X.ctx.clock?.holdSky?.(!own); // a running day would repaint the chosen sky every frame
+    if (own) { try { env?.setLevelSky?.(X.ctx.settings, num(a.seconds, 2) <= 0); X.ctx.clock?._apply?.(); } catch (err) {} X.ctx.events?.emit?.('sky', { sky: X.ctx.settings?.sky }); return; }
+    try { env?.setSky?.(String(a.value ?? 'day'), num(a.seconds, 2) <= 0); } catch (err) {} X.ctx.events?.emit?.('sky', { sky: a.value });
+  },
   weather(X, a) { const w = X.ctx.weather; try { w?.set?.(String(a.value ?? 'clear'), { intensity: num(a.intensity, 1) }); } catch (err) {} },
   waterLevel(X, a, info) {
     const g = a.group ?? a.target, sec = Math.max(0, num(a.seconds ?? a.over ?? a.time, 3)), drain = a.do === 'drain' || low(a.value) === 'drain';
@@ -370,14 +379,26 @@ export function registerAction(id, fn, ui = null) {
   if (ui && typeof ui === 'object' && !ACTION_UI_SPECS[id]) ACTION_UI_SPECS[id] = ui;
   return true;
 }
-for (const [id, op] of Object.entries({calendarDate:'setDate', calendarSeason:'setSeason', calendarAdvance:'advance', calendarHour:'setHour'})) {
-  registerAction(id, (X, a) => {
-    const cal = X.ctx.clock?.calendar;
-    if (!cal) X.log('Enable Calendar in Level Settings first', 'warn');
-    else if (cal.source === 'computer') X.log('Computer time cannot be changed by rules', 'warn');
-    else if (!cal[op](a.value)) X.log('Invalid calendar value', 'warn');
-  });
-}
+// Systems & displays: a rule wins over the maker's list until 'back' or a restart
+registerAction('display', (X, a) => {
+  const on = a.value === 'back' ? null : a.value !== 'hide' && a.value !== false;
+  if (!X.ctx.displays?.set?.(a.display, on)) X.log(`no display called "${a.display}"`, 'warn');
+});
+// Time: with a Calendar or with the level's own Sky settings (systems/sky.js). VALUE wording: editor/panels/rulesPanel.js.
+const timeRule = (id, fn) => registerAction(id, (X, a) => {
+  const sky = X.ctx.sky, cal = X.ctx.clock?.calendar;
+  if (cal?.source === 'computer' && !['daySet', 'daysAdd'].includes(id)) X.log('Computer time cannot be changed by rules', 'warn');
+  else if (!sky || fn(sky, a, cal) === false) X.log('This level has no time that a rule can change: see Sky settings', 'warn');
+});
+timeRule('calendarDate', (s, a, cal) => cal?.setDate(a.value) ?? false);
+timeRule('calendarSeason', (s, a, cal) => cal?.setSeason(a.value) ?? false);
+timeRule('calendarAdvance', (s, a, cal) => (+a.value < 0 && cal ? cal.advance(a.value) : s.advance(a.value)));
+timeRule('calendarHour', (s, a) => s.setHour(a.value));
+timeRule('timeSkip', (s, a) => s.skipTo(a.value ?? 'night'));
+timeRule('timeRun', (s, a) => s.run(a.value !== 'off' && a.value !== false));
+timeRule('dayNext', (s, a) => s.nextDay(a.value ?? 1));
+timeRule('daySet', (s, a) => s.setDay(a.value));
+timeRule('daysAdd', (s, a) => s.addDays(a.value));
 export function runAction(X, a, info) {
   const fn = ACTIONS[a?.do];
   if (!fn) { X.log(`unknown action "${a?.do}"`, 'warn'); return true; }

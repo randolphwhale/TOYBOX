@@ -4,6 +4,7 @@
 // Geyser (heat it -> steam launch). Plus: Dishwater (rising water escape), Sink Basin, Toaster Pad, Oven Conveyor (oven run),
 // Rolling Pin Roller, Mixer Beaters, Spoon Catapult, Cookie Crumble, Drawer Slide, Coaster Plate, Tap, Cake Door, and the
 // temporary Toast Platform / Cream Foam that toasters and the Whipped-Cream Cannon leave behind.
+import { strikeBtn } from '../../input/strike.js';
 import {iceSurface} from '../../gfx/ice.js';
 import * as THREE from 'three';
 import { box, cyl, sensor, sensorCyl, waterVolume, hazardVolume, ramp, oneWay } from '../../collision/shapes.js';
@@ -30,7 +31,7 @@ function struckBy(ent, ctx, r = 1.4, cy = 0.5) {
   const c = ent.world(0, cy, 0);
   if ((ctx.world?.entitiesInRadius?.(c, r, (e) => e.isProjectile && e.fromPlayer && e.alive) || []).length) return true;
   // or an attack press next to it (any height from its base up: tall switches like the tap stay reachable on foot)
-  const p = ctx.player; if (p && !p.dead && ctx.input?.attack?.pressed && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < r + 1.1 && p.pos.y > ent.pos.y - 1.2 && p.pos.y < c.y + 1.5) return true;
+  const p = ctx.player; if (p && !p.dead && strikeBtn(ctx.input)?.pressed && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < r + 1.1 && p.pos.y > ent.pos.y - 1.2 && p.pos.y < c.y + 1.5) return true;
   return false;
 }
 // heat-reactive base: samples the heat field (+ elemental hits) every 0.25 s

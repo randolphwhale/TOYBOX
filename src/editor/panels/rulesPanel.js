@@ -7,6 +7,7 @@ import { levelSongs } from '../../audio/songFile.js';
 // the 30 recipes of rules_vocab 8 (add the card, or build the parts and rules right here).
 // Exports renderCard() for the Wire tool's pop-up card. All edits go through commitRules() (one undo step each).
 import { MOVE_NAMES } from '../../play/player/states.js';
+import { FOLLOW_FROM, FOLLOW_NEXT, JUMPS } from '../../play/player/moveset.js';
 import { registerPanel } from './registry.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
@@ -19,6 +20,7 @@ import {
   signalUsers, partSignals, isPrivateSignal, signalLabel, rulesTouching, hashColour, partInfo, SELF_REFS, uniqueName,
 } from '../rulesView.js';
 import { AddParts } from '../History.js';
+import { DISPLAYS } from '../../game/systemsList.js';
 
 // ------------------------------------------------------------------ vocabulary -> sentences with chips
 const S = (k, type, o = {}) => ({ k, type, ...o });
@@ -31,10 +33,13 @@ const MUSIC = [['auto', 'Level theme'], ...MUSIC_STYLES.map((m) => [m.id, m.labe
 const SKY = ['day', 'sunset', 'night', 'space', 'nebula', 'neon', 'storm', 'undersea'].map((s) => [s, s]);
 const WEATHER = [['clear', 'clear'], ['rain', 'rainy'], ['snow', 'snowy'], ['wind', 'windy'], ['fog', 'foggy'], ['storm', 'stormy']];
 const SOUNDS = ['chime', 'coin', 'key', 'star', 'switch', 'door', 'win', 'oneup', 'checkpoint', 'whoosh', 'pop', 'confetti', 'firework', 'explode', 'splash', 'bell', 'cheer', 'horn', 'drum', 'quack', 'squeak', 'arcade', 'crumble'].map((s) => [s, s]);
+const DISPLAY_OPTS = DISPLAYS.map((d) => [d.id, d.label]);
 const BEHAV = [['chase', 'chase the hero'], ['pace', 'pace'], ['guard', 'guard'], ['sleep', 'sleep'], ['flee', 'run away'], ['native', 'act normally']];
 const GRAV = [['low', 'low'], ['moon', 'moon'], ['normal', 'normal'], ['high', 'high']];
 const SPEEDS = [[0.25, 'x0.25'], [0.5, 'x0.5'], [1, 'x1'], [1.5, 'x1.5'], [2, 'x2'], [3, 'x3']];
 const MOVES = MOVE_NAMES.map((m) => [m, m.replace(/([A-Z])/g, ' $1').toLowerCase()]);
+const lower = (l) => l.map(([k, t]) => [k, t.toLowerCase()]);
+const JUMP_SIZES = Object.entries(JUMPS).map(([k, j]) => [k, j.label.toLowerCase()]);
 const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts'], ['star', 'stars'], ['spark', 'sparks']];
 const TOD = [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['6', '6:00'], ['12', '12:00'], ['18', '18:00'], ['0', 'midnight']];
 const FAMS = ['Collecting', 'Fighting', 'Places', 'Switches', 'Time', 'Story', 'Game'];
@@ -71,6 +76,8 @@ export const TRIGGER_UI = {
   allAtOnce: { t: ['When all of', S('group', 'group'), 'are', S('how', 'enum', { opts: [['stoodOn', 'stood on'], ['lit', 'lit'], ['active', 'there']], d: 'stoodOn' }), 'at the same time'] },
   powerChanged: { t: ['When the hero', S('lost', 'enum', { opts: [[false, 'gets'], [true, 'loses']], d: false }), S('power', 'text', { ph: 'wings', none: 'a power' })] },
   calendar: { t: ['When the calendar matches', S('value','text',{ph:'winter friday 17-22'}), S('repeat','enum',{opts:[['entry','on entry'],['daily','once per date'],['save','once per save']],d:'entry'})], make: () => ({value:'winter', repeat:'entry'}) },
+  newDay: { t: ['When day', S('n', 'text', { ph: '4', none: '(any)' }), 'begins'] },
+  daysOut: { t: ['When the last day is over'] },
   timeOfDay: { t: ['When the clock reaches', S('value', 'enum', { opts: TOD, d: 'night' })], make: () => ({ value: 'night' }) },
   seen: { t: ['When', S('group', 'group'), 'first comes into view'] },
   timerEnd: { t: ['When the countdown', S('name', 'text', { ph: 'Countdown', none: 'any countdown' }), 'ends'] },
@@ -102,6 +109,9 @@ export const ACTION_UI = {
   hurt: { fam: 'Hero', t: ['hurt', S('group', 'whoOrGroup'), S('value', 'enum', { opts: [[1, 'by 1'], [2, 'by 2'], [3, 'by 3'], ['ko', '(knock out)']], d: 1 })], make: () => ({ value: 1 }) },
   checkpoint: { fam: 'Hero', t: ['save progress', S('at', 'place', { none: 'where the hero is', word: 'at' })] },
   knack: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'teach the hero'], [false, 'take away']], d: true }), 'the', S('value', 'enum', { opts: MOVES, d: 'groundPound' }), 'move'], make: () => ({ value: 'groundPound', on: true }) },
+  comboMove: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'let the hero'], [false, 'stop the hero']], d: true }), S('next', 'enum', { opts: lower(FOLLOW_NEXT), d: 'dive' }), 'after a', S('from', 'enum', { opts: lower(FOLLOW_FROM), d: 'airSpin' })], make: () => ({ from: 'airSpin', next: 'dive', on: true }) },
+  jumpSize: { fam: 'Hero', t: ['make the', S('value', 'enum', { opts: JUMP_SIZES, d: 'jump' }), S('h', 'num', { d: 0 }), 'm high and', S('d', 'num', { d: 0 }), 'm far (0 = usual)'], make: () => ({ value: 'jump', h: 4, d: 0 }) },
+  resetMoves: { fam: 'Hero', t: ["give the hero back this level's own moves"], make: () => ({}) },
   gravity: { fam: 'Hero', t: ['set gravity to', S('value', 'enum', { opts: GRAV, d: 'low' })], make: () => ({ value: 'low' }) },
   say: { fam: 'Story', t: [S('who', 'speaker'), 'says', S('text', 'text', { ph: 'Hello!' })], make: () => ({ text: 'Well done!' }) },
   askControlMode: { fam:'Story', t:['choose controls'], make: () => ({}) },
@@ -112,14 +122,20 @@ export const ACTION_UI = {
   startBattle: { fam: 'Story', t: ['start a battle with', S('value', 'text', { ph: 'Rook' })], make: () => ({ value: '' }) },
   startRace: { fam: 'Story', t: ['start the race', S('value', 'text', { ph: 'Track name (optional)' })], make: () => ({ value: '' }) },
   music: { fam: 'World', t: ['change the music to', S('value', 'enum', { opts: MUSIC, d: 'disco' })], make: () => ({ value: 'disco' }) },
-  sky: { fam: 'World', t: ['change the sky to', S('value', 'enum', { opts: SKY, d: 'sunset' })], make: () => ({ value: 'sunset' }) },
+  sky: { fam: 'World', t: ['change the sky to', S('value', 'enum', { opts: [...SKY, ['level', 'the level’s own sky']], d: 'sunset' })], make: () => ({ value: 'sunset' }) },
   calendarDate: { fam:'Time', t:['set date to', S('value','text',{ph:'2026-06-01'})], make:()=>({value:'2026-06-01'}) },
   calendarSeason: { fam:'Time', t:['set season to', S('value','enum',{opts:['auto','spring','summer','autumn','winter'].map(s=>[s,s]),d:'auto'})], make:()=>({value:'auto'}) },
   calendarAdvance: { fam:'Time', t:['advance', S('value','num',{d:24}), 'hours'], make:()=>({value:24}) },
   calendarHour: { fam:'Time', t:['set the hour to', S('value','num',{d:12})], make:()=>({value:12}) },
+  timeSkip: { fam: 'Time', t: ['move time on to', S('value', 'enum', { opts: TOD, d: 'night' })], make: () => ({ value: 'night' }) },
+  dayNext: { fam: 'Time', t: ['skip ahead', S('value', 'n', { d: 1 }), 'day(s), to the morning'], make: () => ({ value: 1 }) },
+  daySet: { fam: 'Time', t: ['make it day', S('value', 'num', { d: 1 })], make: () => ({ value: 1 }) },
+  daysAdd: { fam: 'Time', t: ['change the days left by', S('value', 'num', { d: 1 })], make: () => ({ value: 1 }) },
+  timeRun: { fam: 'Time', t: [S('value', 'enum', { opts: [['on', 'let time pass'], ['off', 'stop time']], d: 'on' })], make: () => ({ value: 'on' }) },
   weather: { fam: 'World', t: ['make it', S('value', 'enum', { opts: WEATHER, d: 'rain' })], make: () => ({ value: 'rain' }) },
   waterLevel: { fam: 'World', t: ['set', S('group', 'group', { kinds: ['water'] }), 'to', S('value', 'water'), 'over', S('seconds', 'sec', { d: 3 })], targeted: true, make: (g) => ({ group: g, value: 'next', seconds: 3 }) },
   drain: { fam: 'World', t: ['drain', S('group', 'group', { kinds: ['water'] }), 'over', S('seconds', 'sec', { d: 3 })], targeted: true, make: (g) => ({ group: g, seconds: 3 }) },
+  display: { fam: 'World', t: ['set the display', S('display', 'enum', { opts: DISPLAY_OPTS, d: 'hearts' }), 'to', S('value', 'enum', { opts: [['show', 'shown'], ['hide', 'hidden'], ['back', 'the level\u2019s setting']], d: 'show' })], make: () => ({ value: 'show', display: 'hearts' }) },
   shake: { fam: 'World', t: ['shake the screen', S('value', 'enum', { opts: [['little', 'a little'], ['lot', 'a lot']], d: 'little' })], make: () => ({ value: 'little' }) },
   sound: { fam: 'World', t: ['play the sound', S('value', 'enum', { opts: SOUNDS, d: 'chime' })], make: () => ({ value: 'chime' }) },
   spawn: { fam: 'World', t: ['spawn', S('n', 'n', { d: 1 }), 'x', S('part', 'parttype'), 'at', S('at', 'place')], make: (g) => ({ n: 1, part: 'coin', at: g || '@hero' }) },
@@ -143,6 +159,8 @@ export const COND_UI = [
   { id: 'state', label: 'a part is open / moving…', t: [S('group', 'group'), 'is', S('state', 'enum', { opts: [['open', 'open'], ['closed', 'closed'], ['moving', 'moving'], ['stopped', 'stopped'], ['there', 'there'], ['gone', 'gone']], d: 'open' })], make: () => ({ group: '', state: 'open' }), is: (c) => c.group != null && !!c.state },
   { id: 'power', label: 'the hero has a power', t: ['the hero has the power', S('power', 'text', { ph: 'wings' })], make: () => ({ power: 'wings' }), is: (c) => c.power != null },
   { id: 'ability', label: 'the hero has an ability', t: ['the hero', S('has', 'enum', { opts: [[true, 'has'], [false, 'does not have']], d: true }), 'the ability', S('ability', 'text', { ph: 'dash' })], make: () => ({ ability: 'double_jump', has: true }), is: (c) => c.ability != null },
+  { id: 'day', label: 'it is day number…', t: ['it is day', S('day', 'text', { ph: '4' })], make: () => ({ day: '4' }), is: (c) => c.day != null },
+  { id: 'daysLeft', label: 'days are running out', t: ['there are', S('daysLeft', 'n', { d: 1 }), 'days left or fewer'], make: () => ({ daysLeft: 1 }), is: (c) => c.daysLeft != null },
   { id:'calendar', label:'calendar, season or weather', t:['calendar matches', S('calendar','text',{ph:'summer weekend'})], make:()=>({calendar:'weekend'}), is:c=>c.calendar!=null },
   { id: 'time', label: 'it is day / night', t: ['it is', S('time', 'enum', { opts: [['day', 'day'], ['night', 'night']], d: 'night' })], make: () => ({ time: 'night' }), is: (c) => c.time != null },
   { id: 'chance', label: 'a random chance', t: ['a', S('chance', 'num', { d: 50, unit: '%' }), 'chance'], make: () => ({ chance: 50 }), is: (c) => c.chance != null },

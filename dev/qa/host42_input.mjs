@@ -22,7 +22,7 @@ async function test(name,check,type='enemy_knight'){
   const tick=(n=1)=>{while(n-->0)w.update(1/60)};
   const key=(code,value=true)=>i.simulateKey(code,value);
   const tap=code=>{key(code);key(code,false)};
-  const chord=(action='KeyE',crouch='ShiftLeft')=>{key(crouch);tap(action);key(crouch,false)};
+  const chord=(action='KeyE',crouch='KeyC')=>{key(crouch);tap(action);key(crouch,false)};
   const stall=(button='action')=>{
    assert.ok(i._latch[button].down,button+' latch');
    i._lastPoll=performance.now()-4600;i._latch[button].t=i._lastPoll+10;
@@ -47,7 +47,7 @@ await test('cancel on blur or disabled input',({chord,stall,tick,free,i})=>{
 });
 await test('unrelated stale interaction and reversed chord stay inert',({tap,stall,free,tick,i})=>{
  tap('KeyE');stall();tick();free();
- tap('KeyE');tap('ShiftLeft');tick();free();
+ tap('KeyE');tap('KeyC');tick();free();
 });
 await test('capture survives a frame recording',({chord,i,tick,held})=>{
  chord();i.poll(1/60);const frame=i.snapshot();i.clearEdges();i.simulateBlur();
@@ -56,13 +56,13 @@ await test('capture survives a frame recording',({chord,i,tick,held})=>{
 await test('a held trigger and swap cannot leak to equipment',({i,b,eq,key,chord,held,free,tick,tap})=>{
  chord();tick(23);held();
  const id=eq.active,start=eq.clip(id);
- i.simulateMouse(0,true);i.simulateMouse(2,true);key('KeyQ');key('KeyF');tick(9);held();
+ i.simulateMouse(0,true);i.simulateMouse(1,true);i.simulateMouse(2,true);key('KeyQ');key('KeyF');tick(9);held();
  tap('KeyE');tick(40);free();
  assert.equal(eq.active,id);assert.equal(eq.clip(id),start);assert.equal(eq.list.length,2);
- assert.ok(!i.attack.held&&!i.aim.held&&!i.cast.held&&!i.swap.held);
- i.simulateMouse(0,false);i.simulateMouse(2,false);key('KeyQ',false);key('KeyF',false);tick(3);
+ assert.ok(!i.attack.held&&!i.spin.held&&!i.aim.held&&!i.cast.held&&!i.swap.held);
+ i.simulateMouse(0,false);i.simulateMouse(1,false);i.simulateMouse(2,false);key('KeyQ',false);key('KeyF',false);tick(3);
  assert.equal(eq.active,id);assert.equal(eq.list.length,2);
- i.simulateMouse(0,true);tick(1);assert.equal(eq.clip(id),start-1);
+ i.simulateMouse(2,true);tick(1);assert.equal(eq.clip(id),start-1);
 });
 await test('two hands remap, camera and repeated signature',({i,b,fp,chord,tap,key,tick,held,free,stall})=>{
  const bindings=i.bindings;

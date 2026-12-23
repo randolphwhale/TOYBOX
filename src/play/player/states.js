@@ -12,6 +12,12 @@ export const GLIDE_FROM = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'wallju
 export const GRAB_FROM = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'walljump', 'backflip', 'sideflip', 'rollout', 'bounce', 'poundjump', 'longjump', 'wallslide', 'glide', 'airspin', 'twirl');
 // may auto-catch a climbable (ladder / net / pole / bars / rope) while airborne
 export const CATCH_FROM = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'walljump', 'backflip', 'sideflip', 'rollout', 'bounce', 'poundjump', 'longjump', 'wallslide', 'glide', 'airspin', 'twirl', 'launched');
+// punches: states a punch can start in on the ground / in the air, and those it carries on through (any other state ends it)
+export const PUNCH_GROUND = S('idle', 'run', 'land', 'skid', 'tiptoe');
+export const PUNCH_AIR = S('jump', 'jump2', 'jump3', 'airjump', 'fall', 'backflip', 'sideflip', 'walljump', 'rollout', 'bounce', 'poundjump', 'longjump');
+export const PUNCH_KEEP = S(...PUNCH_GROUND, ...PUNCH_AIR);
+// a jump begun at a run keeps its speed through these
+export const RUN_AIR = S('idle', 'run', 'land', 'skid', 'jump', 'jump2', 'jump3', 'airjump', 'fall', 'rollout', 'bounce', 'airspin', 'glide');
 // low capsule (lowHeight) while in these states
 export const LOW_STATES = S('crouch', 'crouchslide', 'roll', 'dive', 'slide', 'getup', 'curl', 'shade', 'burrow', 'coil', 'plane');
 export const CLIMB_STATES = S('ladder', 'net', 'pole', 'polePerch', 'bars', 'rope', 'climbUp');
@@ -37,5 +43,6 @@ export function stateClassOf(p) {
   return 'ground';
 }
 // move names reported by the 'playerMove' event and toggled by level.ext.player.moves / player.setMove (knacks)
-export const REQUIREMENTS={climbLeap:['jump','climb'],waterJump:['jump'],airJump:['jump'],airSpin:['spin'],poundJump:['jump','groundPound'],doubleJump:['jump'],tripleJump:['jump','doubleJump'],flips:['jump'],longJump:['jump'],wallKick:['jump'],twirl:['jump','spin'],rollJump:['jump','roll']};
-export const MOVE_NAMES = ['jump','doubleJump','tripleJump','airJump','rollJump','climbLeap','waterJump','poundJump','airSpin', 'longJump', 'flips', 'spin', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'swimDash', 'twirl'];
+export const REQUIREMENTS={climbLeap:['jump','climb'],waterJump:['jump'],airJump:['jump'],airSpin:['spin'],poundJump:['jump','groundPound'],doubleJump:['jump'],tripleJump:['jump','doubleJump'],flips:['jump'],longJump:['jump'],wallKick:['jump'],twirl:['jump','spin'],rollJump:['jump','roll'],
+  doubleTapRun:['run'],punchCombo:['punch'],airPunch:['punch'],weaponSpin:['spin']};
+export const MOVE_NAMES = ['jump','doubleJump','tripleJump','airJump','rollJump','climbLeap','waterJump','poundJump','airSpin', 'longJump', 'flips', 'spin', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'swimDash', 'twirl', 'run', 'doubleTapRun', 'punch', 'punchCombo', 'airPunch', 'weaponSpin'];

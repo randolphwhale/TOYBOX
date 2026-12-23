@@ -21,6 +21,9 @@ export const terrainOrbit={
  ...atmosphere
 };
 
+// Blocks that already had "Walk all faces" keep it wherever a level uses it. New work uses "Make into a planet"
+// (planetOptions.js), which shares the same pull settings.
+const own=new Set(['surfaceMoon','moonLink','rounding']);
 for(const [key,spec] of Object.entries(terrainOrbit)){
- terrainOrbit[key]={...spec,showIf:p=>!p.props?.wrapGravity&&!(p.props?.sectionCount>1)&&(key==='surfaceMoon'||!!p.props?.surfaceMoon)};
+ terrainOrbit[key]={...spec,showIf:p=>!p.props?.wrapGravity&&!(p.props?.sectionCount>1)&&(!!p.props?.surfaceMoon||!own.has(key)&&!!p.props?.planet)};
 }
