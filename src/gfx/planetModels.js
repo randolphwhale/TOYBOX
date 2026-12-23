@@ -110,16 +110,17 @@ export function logModel(shape,part){
 
 export function donutModel(shape,part){
  const r=shape.r,R=shape.ring,g=new THREE.Group(),scale=scaleOf(part),iced=(part?.props?.coat||'iced')!=='grass';
- const around=clamp(Math.round(24+R*3),36,80),tube=clamp(Math.round(12+r*3),16,28);
+ const around=clamp(Math.round(24+R*3),36,80),tube=clamp(Math.ceil(Math.PI/Math.acos(1-.015/Math.max(r,.2))),14,40);
  const dough=pick(part,'dough','#f2ba70'),icing=pick(part,'icing','#ff8fb8');
  // The icing's wavy edge: drips of a fixed width, never repeating exactly
  const k1=Math.max(5,Math.round(R*TAU/7)),k2=Math.max(3,Math.round(k1*.62));
  const edge=(a,side)=>.10+.16*Math.sin(a*k1+side*1.7)+.09*Math.sin(a*k2+side*4+1);
- const sheet=(from,to,lift,color,cols=around,rows=tube)=>{
+ const sheet=(from,to,lift,color,cols=around,steps=null)=>{
+  const rows=steps?steps.length-1:tube;
   const pos=[],nor=[],uv=[],col=[],idx=[];
   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-   const a=i/cols*TAU,t=from(a)+(to(a)-from(a))*j/rows,c=Math.cos(t),s=Math.sin(t),q=R+(r+lift(a,j/rows))*c,k=color(a,t,j/rows);
-   pos.push(Math.cos(a)*q,r+(r+lift(a,j/rows))*s,Math.sin(a)*q);nor.push(Math.cos(a)*c,s,Math.sin(a)*c);
+   const a=i/cols*TAU,f=steps?steps[j]:j/rows,t=from(a)+(to(a)-from(a))*f,c=Math.cos(t),s=Math.sin(t),q=R+(r+lift(f,a,t))*c,k=color(a,t,f);
+   pos.push(Math.cos(a)*q,r+(r+lift(f,a,t))*s,Math.sin(a)*q);nor.push(Math.cos(a)*c,s,Math.sin(a)*c);
    uv.push(a*R/4,t*r/4);col.push(k.r,k.g,k.b);
   }
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const A=j*(cols+1)+i,B=A+1,C=A+cols+1,D=C+1;idx.push(A,C,B,B,C,D)}
@@ -129,11 +130,15 @@ export function donutModel(shape,part){
   const white=new THREE.Color(1,1,1);
   return grassSkin(sheet(()=>-Math.PI/2,()=>Math.PI*1.5,()=>0,()=>white),part,scale);
  }
- g.add(mesh(toPart(sheet(()=>-Math.PI/2,()=>Math.PI*1.5,()=>0,(a,t)=>{return dough.clone().multiplyScalar(.93+.1*Math.sin(t))}),scale),painted('dough',none)));
- // Icing: a thin sheet that ends in a rounded lip
- const thick=.07,lip=(a,f)=>{const m=Math.min(f,1-f)*16;return thick*Math.sqrt(Math.min(1,m/2))-.012*(m<.5?1:0)};
+ // The dough drops away under the icing, so that it never shows through
+ const under=(f,a,t)=>-.15*smooth((Math.min(t-edge(a,0),Math.PI-edge(a,1)-t)*r-.1)/.5);
+ g.add(mesh(toPart(sheet(()=>-Math.PI/2,()=>Math.PI*1.5,under,(a,t)=>dough.clone().multiplyScalar(.93+.1*Math.sin(t))),scale),painted('dough',none)));
+ // Icing: a sheet that rises out of the dough in one short round lip
+ const thick=.07,wide=r*2.6,lips=[[0,-.1],[.05,.02],[.14,.055],[.34,thick]];
+ const steps=[...lips.map(([m])=>m/wide),...Array.from({length:11},(_,i)=>.34/wide+(1-.68/wide)*(i+1)/12),...lips.map(([m])=>1-m/wide).reverse()];
+ const lip=f=>{const m=Math.min(f,1-f)*wide;for(let i=1;i<lips.length;i++)if(m<=lips[i][0]+1e-6){const [x,p]=lips[i-1],[y,q]=lips[i];return p+(q-p)*(m-x)/(y-x)}return thick};
  const gloss=mats.icing||=new THREE.MeshPhongMaterial({vertexColors:true,shininess:55,specular:0x553344});
- g.add(mesh(toPart(sheet(a=>edge(a,0),a=>Math.PI-edge(a,1),lip,(a,t,f)=>icing.clone().multiplyScalar(.9+.12*smooth(Math.min(f,1-f)*6)),Math.max(around,k1*8),16),scale),gloss));
+ g.add(mesh(toPart(sheet(a=>edge(a,0),a=>Math.PI-edge(a,1),lip,(a,t,f)=>icing.clone().multiplyScalar(Math.min(f,1-f)*wide<.1?.9:1),Math.max(around,k1*8),steps),scale),gloss));
  g.add(sprinkles(R,r,thick,edge,scale));return g;
 }
 // Sprinkles: little rods of one size, spread evenly over the icing
@@ -146,7 +151,7 @@ function sprinkles(R,r,thick,edge,scale){
   if(used.some(u=>u.distanceToSquared(at)<2.2))continue;used.push(at);
   n.set(Math.cos(a)*Math.cos(t),Math.sin(t),Math.sin(a)*Math.cos(t));
   q.setFromUnitVectors(up,n).multiply(spin.setFromAxisAngle(up,rnd()*TAU)).multiply(spin.setFromAxisAngle(new V(1,0,0),Math.PI/2));
-  const c=colors[i%colors.length],start=pos.length/3;at.addScaledVector(n,thick+.04);
+  const c=colors[i%colors.length],start=pos.length/3;at.addScaledVector(n,thick+.02);
   for(let k=0;k<P.count;k++){v.fromBufferAttribute(P,k).applyQuaternion(q).add(at);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(N,k).applyQuaternion(q);nor.push(v.x,v.y,v.z);uv.push(0,0);col.push(c.r,c.g,c.b)}
   for(const k of rod.index.array)idx.push(start+k);i++;
  }
