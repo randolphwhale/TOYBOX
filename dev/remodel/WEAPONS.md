@@ -53,3 +53,14 @@ do at least four rounds. Do not add parts: every one of these is at the limit. S
   his body, forward and high enough to clear his shoulder, with the body turning to help. The approved sword does this well. The pose must still look natural from the front.
 - Put temporary scripts in `/tmp/<id>/`, never in a shared path: another worker overwrote one last time. Edit the module directly.
 - Your own list of flaws from pictures counts as much as the critic's.
+
+## Fourth round: slightly less detail (wins over everything above)
+w, on the first finished remakes of other threads: "Hm, I don't like the remakes, they have excessive detail and have this "AI art" vibe. So tell the threads to redo them with slightly less detail". Read the new first section of CRAFT.md.
+`/tmp/shots/r3-all.jpg` shows our six beside the approved sword and crate. All six are visibly busier than those two: trim, lashings, windows, screws and stripes on every part, several tones and lights on every face. The sword is four plain parts in three calm
+colours, with broad soft grain on one of them. That is the amount.
+- **Take away, do not redesign.** Keep the outline, the proportions, the crisp construction, the held poses, actions, names and exports. The result must not turn into soft clay and must not be plainer than legacy.
+- One idea and at most one accent. Most surfaces are ONE colour with one gentle light-to-shade blend. Painted detail on one or two surfaces only, broad and simple. No painted highlight on every face, no edge lines round every part, no airbrushed glow.
+- Repeated ribs, wraps and stripes count as detail. Plain joins in place of collars and trim.
+- After the listed cuts, ask of every part left "would anyone miss it?".
+- Three to six main parts, about 400 to 900 triangles. Do not spend the rest.
+- Compare every round with the sword AND the crate in one picture (`versions.mjs --rows=...` with ids gear_base_wooden_sword and base_crate; `dir` "r3" is only for ours). At a glance yours must look as calm as they do.
