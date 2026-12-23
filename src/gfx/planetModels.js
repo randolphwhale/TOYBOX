@@ -124,9 +124,9 @@ export function donutModel(shape,part){
  const r=shape.r,R=shape.ring,g=new THREE.Group(),scale=scaleOf(part),iced=(part?.props?.coat||'iced')!=='grass';
  const around=clamp(Math.round(24+R*3),36,80),tube=clamp(Math.ceil(Math.PI/Math.acos(1-.015/Math.max(r,.2))),14,40);
  const dough=pick(part,'dough','#f2ba70'),icing=pick(part,'icing','#ff8fb8');
- // The icing's wavy edge: drips of a fixed width, never repeating exactly
- const k1=Math.max(5,Math.round(R*TAU/7)),k2=Math.max(3,Math.round(k1*.62));
- const edge=(a,side)=>.10+.16*Math.sin(a*k1+side*1.7)+.09*Math.sin(a*k2+side*4+1);
+ // The icing's wavy edge: broad round drips, fewer round the tight inside of the ring. Outside: side 0, inside: side 1
+ const k1=Math.max(5,Math.round(R*TAU/7)),k2=Math.max(3,Math.round(k1*.62)),i1=Math.max(4,Math.round((R-r)*TAU/6)),i2=Math.max(3,Math.round(i1*.6));
+ const edge=(a,side)=>side?.12+.12*Math.sin(a*i1+1.7)+.06*Math.sin(a*i2+5):.10+.16*Math.sin(a*k1)+.09*Math.sin(a*k2+1);
  const sheet=(from,to,lift,color,cols=around,steps=null)=>{
   const rows=steps?steps.length-1:tube;
   const pos=[],nor=[],uv=[],col=[],idx=[];
@@ -150,7 +150,7 @@ export function donutModel(shape,part){
  const steps=[...lips.map(([m])=>m/wide),...Array.from({length:11},(_,i)=>.34/wide+(1-.68/wide)*(i+1)/12),...lips.map(([m])=>1-m/wide).reverse()];
  const lip=f=>{const m=Math.min(f,1-f)*wide;for(let i=1;i<lips.length;i++)if(m<=lips[i][0]+1e-6){const [x,p]=lips[i-1],[y,q]=lips[i];return p+(q-p)*(m-x)/(y-x)}return thick};
  const gloss=glossy('icing',55,0x553344,0x301420);
- g.add(mesh(toPart(sheet(a=>edge(a,0),a=>Math.PI-edge(a,1),lip,(a,t,f)=>icing.clone().multiplyScalar(Math.min(f,1-f)*wide<.1?.9:1),Math.max(around,k1*8),steps),scale),gloss));
+ g.add(mesh(toPart(sheet(a=>edge(a,0),a=>Math.PI-edge(a,1),lip,(a,t,f)=>icing.clone().multiplyScalar(Math.min(f,1-f)*wide<.1?.9:1),Math.max(around,k1*14,96),steps),scale),gloss));
  g.add(sprinkles(R,r,thick,edge,scale));return g;
 }
 // Sprinkles: little rods of one size, spread evenly over the icing
