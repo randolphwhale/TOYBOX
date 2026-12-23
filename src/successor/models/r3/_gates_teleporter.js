@@ -5,6 +5,8 @@ const hsl = (c) => new THREE.Color(c).getHSL({}, THREE.SRGBColorSpace), hex = (h
 // Shade turns toward violet (yellow and orange turn toward red instead, or they go green); light turns paler.
 export function deep(c, k) { const { h, s, l } = hsl(c), warm = h > 0.03 && h < 0.2; const d = warm ? -0.05 : ((0.7 - h + 1.5) % 1) - 0.5; return hex(h + (warm ? d * k : (Math.abs(d) < 0.07 ? 0 : Math.sign(d) * 0.05 * k)), s * (1 + 0.05 * k), l * (1 - 0.42 * k)); }
 export const pale = (c, k) => { const a = new THREE.Color(c), b = new THREE.Color(0xfffdf0); return hexOf(a.convertLinearToSRGB().lerp(b.convertLinearToSRGB(), k)); };
+// lit from inside: lighter but still full of colour. Red goes toward orange, never pink.
+export const lit = (c, k) => { const { h, s, l } = hsl(c), red = h > 0.93 || h < 0.03; return hex(h + (red ? 0.035 * k : 0), Math.min(1, s + 0.2 * k), l + (0.8 - l) * 0.55 * k); };
 const hexOf = (c) => (Math.round(c.r * 255) << 16) | (Math.round(c.g * 255) << 8) | Math.round(c.b * 255);
 const S = 256;
 // regions of the metal sheet, in pixels [x, y, w, h]; at(region, a, b) -> uv, a along x, b up
@@ -15,27 +17,26 @@ const line = (g, c, a, w, ...p) => { g.strokeStyle = css(c, a); g.lineWidth = w;
 export const DECK = { x: 0.52, z0: 0.62, z1: 0.92 }; // the metres the deck region covers: across one side of the hexagon, and outward
 export const sheet = (body, steel, light) => picture(`teleporter-metal-${body}-${steel}-${light}`, S, S, (g) => {
   g.lineCap = 'round'; g.lineJoin = 'round';
-  const cool = (a, b, k) => hexOf(new THREE.Color(a).convertLinearToSRGB().lerp(new THREE.Color(b).convertLinearToSRGB(), k)), st = (k) => (k < 0 ? cool(steel, deep(body, 0.35), Math.min(1, -k * 0.62)) : cool(steel, 0xf6faff, k)), bd = (k) => (k < 0 ? deep(body, -k) : pale(body, k));
+  const cool = (a, b, k) => hexOf(new THREE.Color(a).convertLinearToSRGB().lerp(new THREE.Color(b).convertLinearToSRGB(), k)), st = (k) => (k < 0 ? cool(deep(steel, -k * 1.15), 0x4b4580, Math.min(0.4, -k * 0.5)) : cool(steel, 0xfffbf0, k)), bd = (k) => (k < 0 ? deep(body, -k) : pale(body, k));
   // deck: one of six steel plates, mitred at the corners like a picture frame, with a broad band of sky across it
   { const [x, y, w, h] = R.deck, X = (m) => x + (m / DECK.x + 1) / 2 * w, Y = (z) => y + (DECK.z1 - z) / (DECK.z1 - DECK.z0) * h;
-    band(g, R.deck, [[0, st(0.25)], [0.45, st(0)], [1, st(-0.35)]]);
+    band(g, R.deck, [[0, st(0.3)], [0.4, st(0.05)], [1, st(-0.3)]]);
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-    g.fillStyle = css(st(0.5), 0.6); g.beginPath(); g.moveTo(X(-0.3), Y(1)); g.lineTo(X(-0.12), Y(1)); g.lineTo(X(-0.24), Y(0.6)); g.lineTo(X(-0.42), Y(0.6)); g.fill();
+    g.fillStyle = css(st(0.7), 0.75); g.beginPath(); g.moveTo(X(-0.3), Y(1)); g.lineTo(X(-0.12), Y(1)); g.lineTo(X(-0.24), Y(0.6)); g.lineTo(X(-0.42), Y(0.6)); g.fill();
     for (const s of [-1, 1]) { const p = (z, o) => [X(s * (z * Math.tan(Math.PI / 6) - o)), Y(z)]; line(g, st(0.9), 0.9, 3, p(0.5, 0.017), p(1, 0.017)); line(g, st(-1.1), 1, 5, p(0.5, 0.002), p(1, 0.002)); }
     g.restore(); }
-  band(g, R.edge, [[0, st(0.7)], [0.25, st(0.1)], [0.6, st(-0.35)], [1, st(-0.75)]]);
+  band(g, R.edge, [[0, st(0.85)], [0.3, st(0.6)], [0.38, st(0)], [0.62, st(-0.3)], [0.68, st(-0.85)], [1, st(-0.55)]]);
   // skirt: dark enamelled casing, a pressed panel in each side, and a lit slot in the panel
   { const [x, y, w, h] = R.skirt; band(g, R.skirt, [[0, bd(0.22)], [0.12, bd(0.08)], [0.6, bd(0)], [1, bd(-0.5)]]);
     const box = (a, b, r) => { g.beginPath(); g.roundRect(x + a, y + b, w - 2 * a, h - 2 * b, r); };
     g.fillStyle = css(bd(-0.55)); box(42, 11, 8); g.fill(); line(g, bd(0.45), 0.9, 2.5, [x + 50, y + h - 10], [x + w - 50, y + h - 10]);
-    g.fillStyle = css(deep(light, 0.7)); box(54, 17, 9); g.fill(); g.fillStyle = css(pale(light, 0.12)); box(56, 20, 6); g.fill(); g.fillStyle = css(pale(light, 0.75)); box(66, 23.5, 2.5); g.fill(); }
+    g.fillStyle = css(deep(light, 0.7)); box(54, 17, 9); g.fill(); g.fillStyle = css(lit(light, 0.3)); box(56, 20, 6); g.fill(); g.fillStyle = css(pale(light, 0.75)); box(66, 23.5, 2.5); g.fill(); }
   // arm, lying along x from foot to lamp: bright faces in front and behind with an enamel inlay, shaded sides
-  { const [x, y, w, h] = R.face; band(g, R.face, [[0, st(0.8)], [0.12, st(0.35)], [0.5, st(0.1)], [0.88, st(0.05)], [1, st(-0.4)]]);
+  { const [x, y, w, h] = R.face; band(g, R.face, [[0, st(0.9)], [0.16, st(0.75)], [0.2, st(0.05)], [0.78, st(-0.1)], [0.84, st(-0.6)], [1, st(-0.75)]]);
     g.fillStyle = css(st(-0.9)); g.beginPath(); g.roundRect(x + 40, y + 5.5, w - 76, h - 11, 7); g.fill(); g.fillStyle = css(light); g.beginPath(); g.roundRect(x + 43, y + 7.5, w - 82, h - 14, 5); g.fill(); line(g, pale(light, 0.6), 1, 2, [x + 50, y + 9.5], [x + w - 48, y + 9.5]); }
-  { const [x, y, w, h] = R.side; band(g, R.side, [[0, st(0.7)], [0.14, st(0.55)], [0.24, st(0)], [0.6, st(-0.3)], [1, st(-0.75)]]); const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, css(st(-1.2), 0.7)); q.addColorStop(0.14, css(st(-1), 0)); g.fillStyle = q; g.fillRect(x, y - 2, w, h + 4); }
-  // shoe that grips the edge: front with one big bolt, plain sides
+  { const [x, y, w, h] = R.side; band(g, R.side, [[0, st(0.9)], [0.4, st(0.6)], [0.45, st(0)], [0.68, st(-0.15)], [0.73, st(-0.85)], [1, st(-0.6)]]); const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, css(st(-1.2), 0.7)); q.addColorStop(0.14, css(st(-1), 0)); g.fillStyle = q; g.fillRect(x, y - 2, w, h + 4); }
+  // shoe that grips the edge
   for (const r of [R.shoe, R.shoeS]) band(g, r, [[0, bd(0.35)], [0.14, bd(0.14)], [0.55, bd(0)], [1, bd(-0.55)]]);
-  { const [x, y, w, h] = R.shoe, cx = x + w / 2, cy = y + h * 0.5; g.fillStyle = css(bd(-0.8)); g.beginPath(); g.ellipse(cx, cy + 1, 19, 10.4, 0, 0, TAU); g.fill(); g.fillStyle = css(st(0.05)); g.beginPath(); g.ellipse(cx, cy, 16, 8.6, 0, 0, TAU); g.fill(); g.fillStyle = css(st(0.75)); g.beginPath(); g.ellipse(cx - 1, cy - 1.6, 10, 4.8, 0, 0, TAU); g.fill(); }
   band(g, R.cup, [[0, st(0.5)], [0.1, st(0.8)], [0.2, st(0.2)], [0.34, st(-0.3)], [0.37, bd(-0.6)], [0.42, bd(0.3)], [0.55, bd(0.1)], [1, bd(-0.5)]]);
   band(g, R.dark, [[0, deep(body, 1.15)], [1, deep(body, 1.35)]]);
 });
@@ -59,19 +60,34 @@ export const floorTex = (light, sign) => picture(`teleporter-floor-${light}-${si
   const c = S / 2, m = c / FLOOR, disc = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(c, c, r * m, 0, TAU); g.fill(); };
   g.fillStyle = css(deep(light, 0.9)); g.fillRect(0, 0, S, S);
   // glass lit from below: bright middle, deep at the rim, one ring cast in it
-  const q = g.createRadialGradient(c, c, 0, c, c, 0.7 * m); for (const [t, k] of [[0, pale(light, 0.3)], [0.5, light], [0.8, deep(light, 0.12)], [1, deep(light, 0.6)]]) q.addColorStop(t, css(k)); disc(0.7, q);
+  const q = g.createRadialGradient(c, c, 0, c, c, 0.7 * m); for (const [t, k] of [[0, lit(light, 0.55)], [0.5, light], [0.8, deep(light, 0.25)], [1, deep(light, 0.7)]]) q.addColorStop(t, css(k)); disc(0.7, q);
   g.lineWidth = 0.05 * m; g.strokeStyle = css(deep(light, 0.55)); g.beginPath(); g.arc(c, c, 0.625 * m, 0, TAU); g.stroke(); g.lineWidth = 0.026 * m; g.strokeStyle = css(pale(light, 0.7)); g.beginPath(); g.arc(c, c, 0.625 * m, 0, TAU); g.stroke();
   const P = PICTURES[sign] || PICTURES.heart, k = 0.5 * m; g.lineJoin = g.lineCap = 'round';
   const go = (dx, dy, wide, col) => { g.save(); g.translate(c + dx, c + dy); g.scale(k, k); g.beginPath(); P.path(g); g.fillStyle = g.strokeStyle = col; g.fill('nonzero'); g.lineWidth = wide; g.stroke(); g.restore(); };
-  go(0, 0, P.soft + 0.2, css(deep(light, 0.75))); go(0, 1, P.soft + 0.03, css(pale(light, 0.55))); go(0, 0, P.soft, css(0xfffbec));
+  go(0, 0, P.soft + 0.2, css(deep(light, 0.75))); go(0, 1, P.soft + 0.03, css(lit(light, 0.9))); go(0, 0, P.soft, css(0xfffbec));
   g.save(); g.translate(c, c); g.scale(k, k); P.extra(g, css(pale(light, 0.6))); g.restore();
   // two slanting bars of sky lie over glass and picture alike: that is what makes it glass
-  g.save(); g.beginPath(); g.arc(c, c, 0.6 * m, 0, TAU); g.clip(); g.fillStyle = 'rgba(255,255,255,0.2)'; for (const [a, b] of [[-0.52, 0.2], [-0.25, 0.07]]) { g.beginPath(); g.moveTo(c + (a + 0.35) * m, c - 0.7 * m); g.lineTo(c + (a + b + 0.35) * m, c - 0.7 * m); g.lineTo(c + (a + b - 0.35) * m, c + 0.7 * m); g.lineTo(c + (a - 0.35) * m, c + 0.7 * m); g.fill(); } g.restore();
+  g.save(); g.beginPath(); g.arc(c, c, 0.6 * m, 0, TAU); g.clip(); g.fillStyle = css(lit(light, 1), 0.3); for (const [a, b] of [[-0.52, 0.2], [-0.25, 0.07]]) { g.beginPath(); g.moveTo(c + (a + 0.35) * m, c - 0.7 * m); g.lineTo(c + (a + b + 0.35) * m, c - 0.7 * m); g.lineTo(c + (a + b - 0.35) * m, c + 0.7 * m); g.lineTo(c + (a - 0.35) * m, c + 0.7 * m); g.fill(); } g.restore();
 });
-// lamp glass, once round: light burns low in the bulb, just above the metal cup, and the glass deepens toward the crown; three small windows of sky
-export const lampTex = (light) => picture('teleporter-lamp-' + light, 192, 64, (g, w, h) => { const q = g.createLinearGradient(0, h, 0, 0); for (const [t, k] of [[0, light], [0.1, pale(light, 0.5)], [0.22, pale(light, 0.68)], [0.38, pale(light, 0.3)], [0.56, light], [0.75, deep(light, 0.12)], [1, deep(light, 0.4)]]) q.addColorStop(t, css(k)); g.fillStyle = q; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 3; i++) { g.fillStyle = css(0xffffff, 0.9); ell(g, (i + 0.35) * w / 3, h * 0.36, 7, 5, -0.2); g.fill(); } });
-// a hoop of light: white hot thread, coloured haze round it, two bright heads with long tails so that you can see it turn
-export const ringTex = (light) => picture('teleporter-ring-' + light, 256, 32, (g, w, h) => { const im = g.createImageData(w, h), a = new THREE.Color(pale(light, 0.03)).convertLinearToSRGB(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x / w * 2) % 1, d = Math.abs((y + 0.5) / h - 0.5) * 2, head = u ** 2.4 * (1 - sstep(0.94, 1, u)) , core = 1 - sstep(0.16 + 0.12 * head, 0.3 + 0.2 * head, d), halo = (1 - d) ** 1.7 * (0.6 + 0.4 * head), i = (y * w + x) * 4, wh = core * (0.74 + 0.26 * head); im.data.set([a.r, a.g, a.b].map((v) => 255 * (v + (1 - v) * wh)), i); im.data[i + 3] = 255 * Math.min(1, Math.max(core * (0.8 + 0.2 * head), halo)) * (1 - sstep(0.9, 1, d)); } g.putImageData(im, 0, 0); }, { repeat: false });
+// ---- light. These three materials work out their glow from the line of sight, so they look the same and stay smooth from every side.
+// One pass each: in three's two-pass mode gl_FrontFacing could not tell the near side from the far one.
+const srgb = (c) => new THREE.Color(c), patch = (m, key, u, head, body) => { const c = m.clone(); c.forceSinglePass = true; c.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = 'varying vec3 vAt, vEye;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAt = position; vEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;'); s.fragmentShader = 'varying vec3 vAt, vEye;\n' + head + s.fragmentShader.replace('#include <opaque_fragment>', body + '\n#include <opaque_fragment>'); }; c.customProgramCacheKey = () => 'teleporter-' + key; return c; };
+// Lamp: a thick coloured glass dome, dark toward its edge, with a small white-hot bead burning inside it and one sharp highlight. emissiveIntensity 0..1 = how hard it burns.
+export const lampMat = (base, light, bead) => patch(base, 'lamp', { uCol: { value: srgb(light) }, uDeep: { value: srgb(deep(light, 1)) }, uLit: { value: srgb(lit(light, 0.5)) }, uBead: { value: bead } }, 'uniform vec3 uCol, uDeep, uLit, uBead;\n', `{
+  vec3 D = normalize(vAt - vEye), N = normalize(vNormal); float burn = emissive.r, d = length(cross(uBead - vEye, D)), f = clamp(dot(N, normalize(vViewPosition)), 0.0, 1.0);
+  vec3 c = mix(uDeep, uCol, smoothstep(0.1, 0.7, f)); c = mix(c, uLit, (1.0 - smoothstep(0.03, 0.12 + 0.04 * burn, d)) * (0.7 + 0.3 * burn)); c = mix(c, vec3(1.0, 0.98, 0.88), 1.0 - smoothstep(0.012 + 0.03 * burn, 0.055 + 0.03 * burn, d));
+  outgoingLight = mix(c, vec3(1.0), smoothstep(0.95, 0.965, dot(N, normalize(vec3(-0.42, 0.62, 0.66))))); }`);
+// Ring of light: drawn on a plain flat drum. The fragment finds how near the line of sight passes to a true circle, so the thread is perfectly round,
+// equally thick, and closes softly at both ends when seen edge on. The drum's front faces carry the near half of the ring and its back faces the far
+// half, so whoever stands inside hides the right one. Two bright heads with long tails show that it turns.
+export const RING = { r: 0.7, a: 0.1 };
+export const ringMat = (base, light) => patch(base, 'ring', { uCol: { value: srgb(light) }, uHalo: { value: srgb(deep(light, 0.12)) }, uLit: { value: srgb(lit(light, 1)) } }, 'uniform vec3 uCol, uHalo, uLit;\n', `{
+  const float R = ${RING.r}, A = ${RING.a}; vec3 D = normalize(vAt - vEye), q, c; float g = max(dot(D.xz, D.xz), 1e-6), m = -dot(vEye.xz, D.xz) / g; q = vEye + D * m;
+  float far = gl_FrontFacing ? -1.0 : 1.0; q += D * far * sqrt(max(R * R - dot(q.xz, q.xz), 0.0) / g); for (int i = 0; i < 6; i++) { c = vec3(normalize(q.xz) * R, 0.0).xzy; q = vEye + D * dot(c - vEye, D); }
+  float d = distance(q, c), u = fract(atan(c.x, c.z) / 3.14159265), head = pow(u, 2.2) * (1.0 - smoothstep(0.86, 1.0, u));
+  float body = 1.0 - smoothstep(0.03, 0.044, d), halo = pow(max(0.0, 1.0 - d / A), 2.0) * (0.5 + 0.35 * head);
+  float core = 1.0 - smoothstep(0.012, 0.028, d); outgoingLight = mix(mix(uHalo, uCol, body), mix(uLit, vec3(1.0, 0.97, 0.88), smoothstep(0.0, 0.55, head + 0.12)), core); diffuseColor.a *= max(body, halo); }`);
+// Column of light: the far wall burns behind whoever stands on the pad, the near wall is a thin veil that leaves the floor picture clear. opacity 0..1 = resting .. whisking.
+export const hazeMat = (base) => patch(base, 'haze', {}, '', `{ float a = diffuseColor.a / max(opacity, 0.001), v = vMapUv.y; a = 1.0 - pow(1.0 - a, 0.4 + 3.4 * opacity); if (gl_FrontFacing) a *= mix(0.3, 0.36, opacity) * smoothstep(0.02, 0.3, v); a *= mix(0.5, 1.0, opacity); float hot = smoothstep(0.35, 1.0, opacity) * (1.0 - smoothstep(0.0, 0.07, v)); outgoingLight = mix(outgoingLight, vec3(1.0, 0.97, 0.88), hot * hot); diffuseColor.a = max(a, smoothstep(0.0, 0.5, hot)); }`);
 // light standing on the floor: soft upright rays of different heights, open between them, so that what stands inside stays clear
-export const hazeTex = (light) => picture('teleporter-haze-' + light, 256, 64, (g, w, h) => { const im = g.createImageData(w, h), a = new THREE.Color(light).convertLinearToSRGB(); for (let x = 0; x < w; x++) { const u = x / w * TAU, ray = Math.max(0, 0.5 + 0.32 * Math.sin(u * 5) + 0.28 * Math.sin(u * 8 + 1.3)), tall = 0.45 + 0.55 * Math.min(1, ray); for (let y = 0; y < h; y++) { const v = 1 - (y + 0.5) / h, f = Math.max(0, 1 - v / tall), i = (y * w + x) * 4, wh = Math.min(1, 0.2 + 0.6 * ray * f); im.data.set([a.r, a.g, a.b].map((q) => 255 * (q + (1 - q) * wh)), i); im.data[i + 3] = 255 * f ** 1.4 * (0.22 + 0.55 * Math.min(1, ray)); } } g.putImageData(im, 0, 0); });
+export const hazeTex = (light) => picture('teleporter-haze-' + light, 256, 64, (g, w, h) => { const im = g.createImageData(w, h), a = new THREE.Color(deep(light, 0.08)).convertLinearToSRGB(); for (let x = 0; x < w; x++) { const u = x / w * TAU, ray = Math.max(0, 0.5 + 0.32 * Math.sin(u * 5) + 0.28 * Math.sin(u * 8 + 1.3)), tall = 0.45 + 0.55 * Math.min(1, ray); for (let y = 0; y < h; y++) { const v = 1 - (y + 0.5) / h, f = Math.max(0, 1 - v / tall), i = (y * w + x) * 4, wh = 0.35 * Math.max(0, ray * f - 0.55); im.data.set([a.r, a.g, a.b].map((q) => 255 * (q + (1 - q) * wh)), i); im.data[i + 3] = 255 * f ** 1.4 * (0.22 + 0.55 * Math.min(1, ray)); } } g.putImageData(im, 0, 0); });

@@ -15,7 +15,7 @@ export function fit(g, S, map) {
   if (g.index) g = g.toNonIndexed(); g.computeBoundingBox(); const b = g.boundingBox, s = b.getSize(V3()), p = g.attributes.position, uv = new Float32Array(p.count * 2), A = V3(), B = V3(), C = V3();
   for (let i = 0; i < p.count; i += 3) {
     A.fromBufferAttribute(p, i); B.fromBufferAttribute(p, i + 1); C.fromBufferAttribute(p, i + 2); const f = B.clone().sub(A).cross(C.clone().sub(A)), ax = Math.abs(f.x), ay = Math.abs(f.y), az = Math.abs(f.z);
-    const k = az >= ax * 0.98 && az >= ay * 0.98 ? 'z' : ax >= ay ? 'x' : 'y', [r, turn] = map[k];
+    const k = az >= ax * 0.98 && az >= ay * 0.98 ? 'z' : ax >= ay ? 'x' : 'y', [r, turn] = map[k + (f[k] > 0 ? '+' : '-')] || map[k];
     [A, B, C].forEach((q, j) => { let u = k === 'x' ? (q.z - b.min.z) / s.z : (q.x - b.min.x) / s.x, v = k === 'y' ? (q.z - b.min.z) / s.z : (b.max.y - q.y) / s.y; if (turn) [u, v] = [v, u];
       uv[(i + j) * 2] = (r[0] + 1 + u * (r[2] - 2)) / S; uv[(i + j) * 2 + 1] = 1 - (r[1] + 1 + v * (r[3] - 2)) / S; });
   }
@@ -40,7 +40,7 @@ function timber(g, [x, y, w, h], seed, { tone = 0, edge = 3, ends = 0.3, n = 9 }
 }
 export const frameTex = () => paint('link_door:frame', T.S, T.S, 0, (g) => {
   g.fillStyle = hx(W.mid); g.fillRect(0, 0, T.S, T.S);
-  timber(g, T.lintel, 3, { n: 12, ends: 0.35 }); timber(g, T.post, 11, { n: 8 }); timber(g, T.side, 21, { n: 9, tone: -0.1 }); timber(g, T.jamb, 41, { n: 8, tone: -0.25, ends: 0.5 });
+  timber(g, T.lintel, 3, { n: 12, ends: 0.35 }); timber(g, T.post, 11, { n: 8 }); timber(g, T.side, 21, { n: 9, tone: -0.1 }); 
   { const [x, y, w] = T.lintel, q = g.createLinearGradient(0, y, 0, y + 50); q.addColorStop(0, rgba(W.dk, 0.75)); q.addColorStop(1, rgba(W.dk, 0)); g.fillStyle = q; g.fillRect(x, y, w, 50); } // under the cornice
   // one long sunk channel on the face of the casing, a broader one on its side
   for (const [[x, y, w, h], m, t, b, r] of [[T.post, 23, 34, 34, 11], [T.side, 22, 84, 66, 9]]) {
@@ -49,6 +49,7 @@ export const frameTex = () => paint('link_door:frame', T.S, T.S, 0, (g) => {
     g.lineWidth = 2; g.strokeStyle = rgba(W.hi, 0.85); g.beginPath(); g.moveTo(a[0] + r, a[1] + a[3] + 1.5); g.lineTo(a[0] + a[2] - r, a[1] + a[3] + 1.5); g.quadraticCurveTo(a[0] + a[2] + 1.5, a[1] + a[3] + 1.5, a[0] + a[2] + 1.5, a[1] + a[3] - r); g.lineTo(a[0] + a[2] + 1.5, a[1] + 12); g.stroke();
   }
   const [sx, sy, sw, sh] = T.step; for (let i = 0; i < 4; i++) timber(g, [sx, sy + i * sh / 4, sw, sh / 4], 51 + i * 7, { tone: i % 2 ? -0.32 : -0.24, edge: 2, n: 5, ends: 0.15 }); for (let i = 1; i < 4; i++) { g.fillStyle = rgba(W.ink, 0.8); g.fillRect(sx, sy + i * sh / 4 - 2, sw, 3); }
+  { const [x, y, w, h] = T.jamb, R = rng(41); g.fillStyle = hx(deep(W.lo, 0.12)); g.fillRect(x, y - 2, w, h + 4); for (let i = 0; i < 6; i++) { const X = x + R() * w * 0.6, Y = y + (i + 0.5) / 6 * h, l = w * (0.25 + R() * 0.2); g.fillStyle = rgba(i % 2 ? W.mid : W.dk, 0.22); g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + l / 2, Y + 4, X + l, Y); g.quadraticCurveTo(X + l / 2, Y - 3, X, Y); g.fill(); } } // the reveal: plain and darker, so the casing beside it reads alone
   timber(g, T.rail, 71, { tone: -0.35, n: 6, edge: 4 });
   { const [x, y, w, h] = T.foot; timber(g, [x, y, w, h * 0.98], 81, { tone: -0.3, n: 7, edge: 3 }); g.fillStyle = rgba(W.hi, 0.6); g.fillRect(x, y, w, 4); const q = g.createLinearGradient(0, y + h, 0, y + h * 0.4); q.addColorStop(0, rgba(W.ink, 0.6)); q.addColorStop(1, rgba(W.ink, 0)); g.fillStyle = q; g.fillRect(x, y, w, h); }
   timber(g, T.plain, 97, { tone: -0.12, n: 5, edge: 2 }); timber(g, T.corbel, 91, { tone: -0.12, n: 5 });
@@ -95,7 +96,7 @@ export const emblemTex = (c) => picture('link_door:emblem' + hx(c), 256, 116, (g
 });
 
 // ------------------------------------------------------------------ the way through: sunrise over a sea of clouds
-export const P = { S: 256, view: [0, 0, 164, 256], spill: [170, 0, 84, 128] };
+export const P = { S: 256, view: [0, 0, 164, 256], spill: [170, 0, 84, 128], pad: [170, 134, 84, 50] };
 export const viewTex = (c) => paint('link_door:view' + hx(c), P.S, P.S, 0, (g) => {
   const [, , w, h] = P.view, sy = h * SUN; g.save(); g.beginPath(); g.rect(0, 0, w + 2, h); g.clip();
   const q = g.createLinearGradient(0, 0, 0, h * 0.75); for (const [t, k] of [[0, deep(c, 0.5)], [0.35, c], [0.62, blend(lift(c, 0.55), 0xffa9a0, 0.45)], [0.85, 0xffc79a], [1, 0xfff0c0]]) q.addColorStop(t, hx(k)); g.fillStyle = q; g.fillRect(0, 0, w + 2, h);
@@ -107,6 +108,7 @@ export const viewTex = (c) => paint('link_door:view' + hx(c), P.S, P.S, 0, (g) =
   bank(h * 0.69, 34, 15, 0xffe2c0, blend(lift(c, 0.6), 0xffb8a8, 0.45), 4, 9); bank(h * 0.78, 40, 19, 0xffeedd, blend(lift(c, 0.5), 0xffb4b8, 0.25), 11, 7); bank(h * 0.89, 32, 23, lift(c, 0.86), blend(c, lift(c, 0.5), 0.5), 23, 6);
   g.restore();
   const [x, y, a, b] = P.spill; g.clearRect(x - 4, y, a + 8, b); g.save(); g.translate(x + a / 2, y); g.scale(a / 2, b); const s = g.createRadialGradient(0, 0, 0, 0, 0, 1); s.addColorStop(0, 'rgba(255,226,160,0.62)'); s.addColorStop(0.5, 'rgba(255,214,150,0.28)'); s.addColorStop(1, 'rgba(255,200,150,0)'); g.fillStyle = s; g.fillRect(-1, 0, 2, 1); g.restore();
+  { const [x, y, a, b] = P.pad; g.clearRect(x - 4, y - 4, a + 8, b + 8); g.save(); g.translate(x + a / 2, y + b / 2); g.scale(a / 2, b / 2); const s = g.createRadialGradient(0, 0, 0, 0, 0, 1); for (const [t, k] of [[0, 1], [0.62, 0.97], [0.8, 0.6], [1, 0]]) s.addColorStop(t, `rgba(255,${226 + 24 * (1 - t) | 0},${160 + 60 * (1 - t) | 0},${k})`); g.fillStyle = s; g.fillRect(-1, -1, 2, 2); g.restore(); }
 }, { repeat: false });
 export const SUN = 0.36; // how far down the picture the sun stands
 // the sun with a broad, soft crown of light; and a loose ring of stars. Both round, because the game turns them
@@ -115,10 +117,6 @@ export const sunTex = () => picture('link_door:sun', 256, 256, (g, S) => {
   for (let i = 0; i < n; i++) { const L = H * (i % 2 ? 0.72 : 0.95), q = g.createRadialGradient(0, 0, 44, 0, 0, L); q.addColorStop(0, 'rgba(255,248,214,0.8)'); q.addColorStop(0.45, 'rgba(255,240,196,0.32)'); q.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = q; g.save(); g.rotate(i / n * TAU); g.beginPath(); g.moveTo(-7, 0); g.lineTo(7, 0); g.lineTo(L * 0.17, L); g.lineTo(-L * 0.17, L); g.fill(); g.restore(); }
   const c = g.createRadialGradient(0, 0, 40, 0, 0, 66); c.addColorStop(0, 'rgba(255,250,222,0.95)'); c.addColorStop(1, 'rgba(255,244,200,0)'); g.fillStyle = c; g.beginPath(); g.arc(0, 0, 66, 0, TAU); g.fill(); g.fillStyle = '#fffdf0'; g.beginPath(); g.arc(0, 0, 42, 0, TAU); g.fill();
 });
-export const starsTex = () => picture('link_door:stars', 256, 256, (g, S) => {
-  g.translate(S / 2, S / 2); for (const [a, d, r] of [[0.2, 0.76, 11], [1.35, 0.64, 7], [2.5, 0.74, 12], [3.7, 0.66, 7], [4.75, 0.76, 9]]) { g.save(); g.translate(Math.cos(a) * d * S / 2, Math.sin(a) * d * S / 2); g.rotate(a); g.fillStyle = '#fffbe4'; g.beginPath(); for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4, k = i % 2 ? r * 0.34 : r; g.lineTo(Math.sin(q) * k, Math.cos(q) * k); } g.fill(); g.restore(); }
-});
-
 // a sawn board with a narrow chamfer: 44 triangles
 export function chamf(w, h, d, b = 0.03) {
   const H = [w / 2, h / 2, d / 2], pos = [], at = (ax, v) => { const o = [0, 0, 0]; v.forEach((q, i) => { o[i] = q * (H[i] - (i === ax ? 0 : b)); }); return o; }, mid = V3(), A = V3(), B = V3(), N = V3();
@@ -128,10 +126,55 @@ export function chamf(w, h, d, b = 0.03) {
   for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) poly([0, 1, 2].map((a) => at(a, [x, y, z])));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.translate(0, h / 2, 0); g.computeVertexNormals(); return g;
 }
-// gold: the cap has a rolled rim, a groove inside it and broad soft reflections; knobs, hinges and the sign's rim use the plain corner
-export const goldTex = () => paint('link_door:gold', 256, 128, 0, (g, w) => {
-  g.fillStyle = '#fff'; g.fillRect(0, 0, w, 128); const q = g.createLinearGradient(0, 0, w, 0); for (const [t, k] of [[0, '#fff0cc'], [0.1, '#ffffff'], [0.2, '#fff6dc'], [0.27, '#f6c884'], [0.34, '#ffffff'], [0.5, '#fff8e2'], [0.66, '#ffffff'], [0.73, '#f6c884'], [0.8, '#fff6dc'], [0.9, '#ffffff'], [1, '#fff0cc']]) q.addColorStop(t, k); g.fillStyle = q; g.fillRect(0, 0, w, 100);
-  g.fillStyle = 'rgba(255,255,255,0.75)'; for (const [x, k] of [[96, 16], [122, 6], [24, 8], [214, 8]]) { g.beginPath(); g.moveTo(x, 14); g.lineTo(x + k, 14); g.lineTo(x + k - 16, 86); g.lineTo(x - 16, 86); g.fill(); }
-  g.strokeStyle = 'rgba(222,146,60,0.75)'; g.lineWidth = 2.5; g.strokeRect(8, 13, w - 16, 74); g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2; g.strokeRect(5.5, 10, w - 11, 80);
+// ------------------------------------------------------------------ small builders
+const soup = (pos) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; };
+// drop the triangles nobody can see: test(face normal) -> true to remove
+export function cull(g, test) {
+  if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, A = V3(), B = V3(), C = V3(), keep = [];
+  for (let i = 0; i < p.count; i += 3) { A.fromBufferAttribute(p, i); B.fromBufferAttribute(p, i + 1).sub(A); C.fromBufferAttribute(p, i + 2).sub(A); if (!test(B.cross(C).normalize())) keep.push(i, i + 1, i + 2); }
+  const o = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) { const n = a.itemSize, q = new Float32Array(keep.length * n); keep.forEach((i, j) => { for (let c = 0; c < n; c++) q[j * n + c] = a.array[i * n + c]; }); o.setAttribute(k, new THREE.BufferAttribute(q, n)); } return o;
+}
+const quad = (pos, a, b, c, d, n) => { const u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]), k = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2]; k > 0 ? pos.push(...a, ...b, ...c, ...a, ...c, ...d) : pos.push(...a, ...c, ...b, ...a, ...d, ...c); };
+// an upright bar with the plan [[x, z], ...], open at both ends (they are buried)
+export function prism(L, y0, y1) {
+  const pos = [], area = L.reduce((s, [x, z], i) => { const [a, b] = L[(i + 1) % L.length]; return s + x * b - a * z; }, 0);
+  L.forEach(([x, z], i) => { const [a, b] = L[(i + 1) % L.length], k = Math.sign(area); quad(pos, [x, y0, z], [a, y0, b], [a, y1, b], [x, y1, z], [(b - z) * k, 0, (x - a) * k]); }); return soup(pos);
+}
+// a raised field on a panel, seen from one side only
+export function field(x, y, w, h, z0, z1, b, f) {
+  const pos = [], O = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map((p) => [...p, z0 * f]), I = [[x + b, y + b], [x + w - b, y + b], [x + w - b, y + h - b], [x + b, y + h - b]].map((p) => [...p, z1 * f]);
+  quad(pos, ...I, [0, 0, f]); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(pos, O[i], O[j], I[j], I[i], [0, 0, f]); } return soup(pos);
+}
+// ------------------------------------------------------------------ gold
+export const G = { S: 256, soffit: [0, 0, 256, 6], lip: [0, 8, 256, 16], cove: [0, 26, 256, 30], under: [0, 58, 256, 6], fascia: [0, 66, 256, 44], edge: [0, 112, 256, 6], top: [0, 120, 256, 60], hinge: [0, 184, 60, 72], plate: [64, 184, 28, 72], rim: [96, 184, 70, 72], ball: [170, 184, 40, 72], pin: [214, 184, 42, 72] };
+// The gilded cornice: one moulding run round the head and mitred at the corners. Lip, slope, tall fascia, thin top edge.
+export function cornice(half, z0) {
+  const run = [[0, 0, 'soffit'], [0.032, 0, 'lip'], [0.032, 0.035, 'cove'], [0.076, 0.078, 'under'], [0.1, 0.078, 'fascia'], [0.1, 0.152, 'edge'], [0.082, 0.17, 'top']], pos = [], uv = [];
+  const line = (o, u) => { const R = half.map(([x, y], i) => [x + (i ? u * 0.445 : o), y + u]); return [...R.map(([x, y]) => [-x, y]), ...R.reverse()]; };
+  const put = (a, b, c, d, n, r, ua, ub, va = 0, vb = 1) => { const k = pos.length; quad(pos, a, b, c, d, n); const U = (t) => (r[0] + 1 + t * (r[2] - 2)) / G.S, V = (t) => 1 - (r[1] + 1 + t * (r[3] - 2)) / G.S, m = [[a, ua, va], [b, ub, va], [c, ub, vb], [d, ua, vb]]; for (let i = k; i < pos.length; i += 3) { const h = m.find(([q]) => q[0] === pos[i] && q[1] === pos[i + 1] && q[2] === pos[i + 2]); uv.push(U(h[1]), V(h[2])); } };
+  const X = (x) => x / 3.4 + 0.5;
+  run.forEach(([o, u, name], i) => {
+    const r = G[name], L = line(o, u), z = z0 + o;
+    if (name === 'top') { for (let j = 0; j < L.length - 1; j++) put([...L[j], -z], [...L[j + 1], -z], [...L[j + 1], z], [...L[j], z], [0, 1, 0], r, X(L[j][0]), X(L[j + 1][0])); return; }
+    const [o2, u2] = run[i + 1], H = line(o2, u2), w = z0 + o2, no = u2 - u, nu = o - o2;
+    for (const f of [1, -1]) { for (let j = 0; j < L.length - 1; j++) put([...L[j], z * f], [...L[j + 1], z * f], [...H[j + 1], w * f], [...H[j], w * f], [0, nu, no * f], r, X(L[j][0]), X(L[j + 1][0]), 1, 0);
+      const e = f > 0 ? L.length - 1 : 0; put([...L[e], z], [...L[e], -z], [...H[e], -w], [...H[e], w], [no * f, nu, 0], r, 0.34, 0.6, 1, 0); }
+  });
+  const g = soup(pos); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+}
+// Final colours: the light goes to cream, the shade to orange and brown, never to grey. Each strip is one face of the moulding.
+const Au = { hi: '#ffea94', lt: '#ffd550', mid: '#ffc02e', lo: '#f09a26', dk: '#cb6f20', ink: '#8c4218' };
+export const goldTex = () => paint('link_door:gold', G.S, G.S, 0, (g) => {
+  g.fillStyle = Au.mid; g.fillRect(0, 0, G.S, G.S);
+  const ramp = (q, st) => { st.forEach(([t, k]) => q.addColorStop(t, Au[k])); return q; }, down = ([x, y, w, h], ...st) => { g.fillStyle = ramp(g.createLinearGradient(0, y, 0, y + h), st); g.fillRect(x, y - 1, w, h + 2); };
+  down(G.soffit, [0, 'ink'], [1, 'ink']); down(G.under, [0, 'ink'], [1, 'ink']); down(G.edge, [0, 'hi'], [1, 'hi']);
+  down(G.lip, [0, 'lt'], [0.4, 'mid'], [1, 'lo']); down(G.cove, [0, 'ink'], [0.3, 'dk'], [1, 'lo']);
+  down(G.fascia, [0, 'mid'], [0.2, 'mid'], [0.26, 'hi'], [0.42, 'hi'], [0.48, 'mid'], [0.8, 'lo'], [1, 'dk']); // the painted band of light
+  { const [x, y, w, h] = G.top; down(G.top, [0, 'lt'], [0.06, 'lt'], [0.1, 'mid'], [0.9, 'mid'], [0.94, 'lt'], [1, 'lt']); g.fillStyle = 'rgba(255,236,150,0.5)'; for (const [a, k] of [[40, 14], [118, 22], [150, 7], [214, 12]]) { g.beginPath(); g.moveTo(x + a, y); g.lineTo(x + a + k, y); g.lineTo(x + a + k - 14, y + h); g.lineTo(x + a - 14, y + h); g.fill(); } }
+  // hinge leaf and lock plate: a bright edge, a falling tone, a sunk line and two screws
+  const plate = ([x, y, w, h], S) => { g.fillStyle = ramp(g.createLinearGradient(x, y, x + w * 0.5, y + h), [[0, 'lt'], [0.4, 'mid'], [1, 'lo']]); g.fillRect(x, y, w, h); g.lineWidth = 4; g.strokeStyle = Au.lt; g.strokeRect(x + 3, y + 3, w - 6, h - 6); g.lineWidth = 2; g.strokeStyle = Au.dk; g.strokeRect(x + 6, y + 6, w - 12, h - 12);
+    for (const [a, b, r] of S) { g.fillStyle = Au.ink; g.beginPath(); g.arc(x + a, y + b, r, 0, TAU); g.fill(); g.fillStyle = Au.lt; g.beginPath(); g.arc(x + a - 0.7, y + b - 0.9, r - 1.8, 0, TAU); g.fill(); line(g, [[x + a - r * 0.6, y + b + r * 0.4], [x + a + r * 0.5, y + b - r * 0.7]], Au.ink, 2); } };
+  plate(G.hinge, [[40, 19, 7.5], [40, 53, 7.5]]); plate(G.plate, []);
+  down(G.rim, [0, 'hi'], [0.1, 'hi'], [0.25, 'mid'], [0.7, 'lo'], [1, 'dk']); down(G.ball, [0, 'lt'], [0.45, 'mid'], [0.75, 'lo'], [1, 'dk']);
+  { const [x, y, w, h] = G.pin; g.fillStyle = ramp(g.createLinearGradient(x, 0, x + w, 0), [[0, 'lo'], [0.25, 'mid'], [0.36, 'hi'], [0.5, 'hi'], [0.62, 'mid'], [1, 'dk']]); g.fillRect(x, y, w, h); }
 }, { repeat: false });
-export const goldPlain = (geo) => { const n = geo.attributes.position.count, uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { uv[i * 2] = 0.5; uv[i * 2 + 1] = 0.1; } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; };

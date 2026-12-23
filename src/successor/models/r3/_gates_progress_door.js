@@ -41,8 +41,26 @@ export function band(path, sec, at) {
   for (let i = 0; i < path.length - 1; i++) for (let j = 0; j < sec.length - 1; j++) s.quad(Q(i, sec[j]), Q(i + 1, sec[j]), Q(i + 1, sec[j + 1]), Q(i, sec[j + 1]));
   return s.geo(0.3);
 }
+// The front half of an upright round bar: u runs across the visible side, so a painted vertical sheen stays where it is painted.
+export function rod(r, y0, y1, at, n = 5, half = 1.75) {
+  const s = new Soup(), Q = (i, v) => { const a = (i / n * 2 - 1) * half; return [[Math.sin(a) * r, y0 + (y1 - y0) * v, Math.cos(a) * r], at(i / n, v)]; };
+  for (let i = 0; i < n; i++) s.quad(Q(i, 0), Q(i + 1, 0), Q(i + 1, 1), Q(i, 1)); return s.geo(0.3);
+}
+// Round iron: the painted ball of light is picked by the direction the surface faces.
+export function sheen(g, at) { const n = g.attributes.normal, u = new Float32Array(n.count * 2); for (let i = 0; i < n.count; i++) u.set(at(0.5 + n.getX(i) * 0.48, 0.5 + n.getY(i) * 0.48), i * 2); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return g; }
+// The keystone: a tapered block with a panel sunk into both faces. Every border is a true offset of the outline, so all margins are even
+// and the bevels join at the corners. One picture runs across the whole block; `T` brightens or dims each kind of face.
+export function keystone(P, z0, z1, { ch, rim, step, sink, at, T }) {
+  const s = new Soup(), col = [], A = inset(P, ch), B = inset(P, ch + rim), D = inset(P, ch + rim + step), y0 = P[0][1], h = P[2][1] - y0, w = P[2][0] - P[3][0];
+  const face = (a, b, c, d, t, side) => { const V = (p) => [p, at(side ? (p[2] - z0) / (z1 - z0) : p[0] / w + 0.5, (p[1] - y0) / h)]; s.quad(V(a), V(b), V(c), V(d)); const k = Array.isArray(t[0]) ? t : [t, t, t, t]; for (const i of [0, 1, 2, 0, 2, 3]) col.push(...k[i]); };
+  for (const [z, d] of [[z1, 1], [z0, -1]]) { const O = (p, k) => [p[0], p[1], z - d * k], F = (a, b, c, e, t) => (d > 0 ? face(a, b, c, e, t) : face(b, a, e, c, Array.isArray(t[0]) ? [t[1], t[0], t[3], t[2]] : t));
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; F(O(P[i], ch), O(P[j], ch), O(A[j], 0), O(A[i], 0), T.edge[i]); F(O(A[i], 0), O(A[j], 0), O(B[j], 0), O(B[i], 0), T.rim); F(O(B[i], 0), O(B[j], 0), O(D[j], sink), O(D[i], sink), T.step[i]); }
+    F(O(D[0], sink), O(D[1], sink), O(D[2], sink), O(D[3], sink), [T.low, T.low, T.high, T.high]); }
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face([...P[j], z1 - ch], [...P[i], z1 - ch], [...P[i], z0 + ch], [...P[j], z0 + ch], T.side[i], true); }
+  const g = s.geo(0.9); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+}
 // ---------------------------------------------------------------- stone
-const LIGHT = '#fff8e2', FACE = '#fde6b8', LOW = '#f2cb98', SHADE = '#b98873', JOINT = '#94695c';
+const LIGHT = '#fff8e2', FACE = '#fde6b8', LOW = '#f2cb98', SHADE = '#b98873', JOINT = '#7f564e';
 const soft = (g, px, fn) => { g.save(); g.filter = `blur(${px}px)`; fn(); g.restore(); };
 // one dressed block: lit top edge, rosy lower edge, two or three broad chisel strokes, sometimes a chipped corner
 function block(g, x, y, w, h, { chip = 0, strokes = 0, base = FACE, low = LOW, e = 5, joint = JOINT } = {}) {
@@ -50,7 +68,7 @@ function block(g, x, y, w, h, { chip = 0, strokes = 0, base = FACE, low = LOW, e
   const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, css(blend(base, LIGHT, 0.5))); q.addColorStop(0.45, base); q.addColorStop(1, low); g.fillStyle = q; g.fillRect(x, y, w, h);
   // broad matt tool marks: flat dabs a shade warmer or paler than the face, lying nearly level, so stone never looks polished
   const T = [[[0.34, 0.36, 0.24, 1], [0.66, 0.66, 0.26, 0]], [[0.62, 0.34, 0.26, 0], [0.32, 0.62, 0.2, 1]], [[0.3, 0.6, 0.22, 0], [0.7, 0.42, 0.2, 1]], [[0.4, 0.3, 0.2, 0], [0.6, 0.7, 0.27, 1]]][strokes];
-  soft(g, 1.5, () => { for (const [a, b, r, l] of T) { g.fillStyle = l ? 'rgba(255,246,218,0.5)' : 'rgba(226,170,122,0.22)'; const X = x + a * w, Y = y + b * h, R = r * w, H = h * 0.1; g.beginPath(); g.moveTo(X - R, Y + H * 0.4); g.lineTo(X - R * 0.55, Y - H); g.lineTo(X + R * 0.3, Y - H * 0.75); g.lineTo(X + R, Y - H * 0.1); g.lineTo(X + R * 0.5, Y + H * 0.9); g.lineTo(X - R * 0.4, Y + H); g.closePath(); g.fill(); } });
+  soft(g, 2.4, () => { for (const [a, b, r, l] of T) { g.fillStyle = l ? 'rgba(255,246,218,0.42)' : 'rgba(226,170,122,0.17)'; const X = x + a * w, Y = y + b * h, R = r * w, H = h * 0.1; g.beginPath(); g.moveTo(X - R, Y + H * 0.4); g.lineTo(X - R * 0.55, Y - H); g.lineTo(X + R * 0.3, Y - H * 0.75); g.lineTo(X + R, Y - H * 0.1); g.lineTo(X + R * 0.5, Y + H * 0.9); g.lineTo(X - R * 0.4, Y + H); g.closePath(); g.fill(); } });
   // edges: thin light above and left, hue-shifted shade below and right, then the joint
   soft(g, 1.6, () => { g.fillStyle = 'rgba(204,146,116,0.7)'; g.fillRect(x - 4, y + h - e * 1.7, w + 8, e * 2); g.fillRect(x + w - e * 1.4, y - 4, e * 2, h + 8); });
   soft(g, 0.8, () => { g.fillStyle = '#fffbe8'; g.fillRect(x + 3, y + 3, w - 8, e * 0.8); g.fillRect(x + 3, y + 3, e * 0.7, h - 10); });
@@ -79,44 +97,71 @@ export const shade = (c, l) => { const h = { h: 0, s: 0, l: 0 }, k = new THREE.C
 export const CO = { rug: cell(0, 0, 128, 256, 256), key: cell(128, 0, 128, 128, 256), frame: cell(128, 128, 128, 32, 256), plain: cell(132, 170, 24, 24, 256) };
 export const colourTex = (c) => paint('progress_door:colour:' + c.toString(16), 256, 256, 0, (g) => {
   const d = (l) => css(shade(c, l)); g.fillStyle = d(0); g.fillRect(0, 0, 256, 256);
-  // carpet: dark selvedge, cream line, calm field with a wide soft nap
-  g.fillStyle = d(-0.42); g.fillRect(0, 0, 128, 256); g.fillStyle = '#ffe9b0'; g.fillRect(11, 0, 106, 245); g.fillStyle = d(-0.34); g.fillRect(16, 0, 96, 240);
-  let q = g.createLinearGradient(18, 0, 110, 0); q.addColorStop(0, d(-0.14)); q.addColorStop(0.5, d(0.1)); q.addColorStop(1, d(-0.14)); g.fillStyle = q; g.fillRect(19, 0, 90, 237);
-  g.save(); g.beginPath(); g.rect(19, 0, 90, 237); g.clip(); g.filter = 'blur(1.2px)'; for (let y = 6; y < 240; y += 14) { g.fillStyle = 'rgba(255,255,255,0.09)'; g.fillRect(19, y, 90, 6); } g.restore();
-  q = g.createLinearGradient(0, 0, 0, 90); q.addColorStop(0, css(shade(c, -0.7), 0.75)); q.addColorStop(1, css(shade(c, -0.7), 0)); g.fillStyle = q; g.fillRect(0, 0, 128, 90);
-  // keystone: a cut and polished block
-  q = g.createLinearGradient(128, 0, 200, 128); q.addColorStop(0, d(0.42)); q.addColorStop(0.42, d(0.12)); q.addColorStop(0.43, d(0)); q.addColorStop(1, d(-0.3)); g.fillStyle = q; g.fillRect(128, 0, 128, 128);
-  g.strokeStyle = d(-0.55); g.lineWidth = 3; g.strokeRect(129, 1, 126, 126); g.save(); g.filter = 'blur(1px)'; g.fillStyle = d(0.75); g.fillRect(133, 5, 116, 5); g.fillRect(133, 5, 4, 112); g.restore();
-  // its sunk panel: a dark line on the lit side, a light one opposite
-  g.lineWidth = 4; g.strokeStyle = d(-0.35); g.strokeRect(157, 29, 70, 68); q = g.createLinearGradient(157, 29, 227, 97); q.addColorStop(0, d(-0.12)); q.addColorStop(1, d(0.3)); g.fillStyle = q; g.fillRect(159, 31, 66, 64); g.strokeStyle = d(0.7); g.lineWidth = 3; g.beginPath(); g.moveTo(228, 30); g.lineTo(228, 98); g.lineTo(158, 98); g.stroke();
+  // carpet: dark selvedge, cream line, calm field with a wide soft nap; its far end runs into the light of the doorway
+  g.fillStyle = d(-0.42); g.fillRect(0, 0, 128, 256); g.fillStyle = '#ffe9b0'; g.fillRect(10, 0, 108, 246); g.fillStyle = d(-0.3); g.fillRect(17, 0, 94, 239);
+  let q = g.createLinearGradient(19, 0, 109, 0); q.addColorStop(0, d(-0.16)); q.addColorStop(0.5, d(0.1)); q.addColorStop(1, d(-0.16)); g.fillStyle = q; g.fillRect(19, 0, 90, 237);
+  q = g.createLinearGradient(0, 0, 0, 96); q.addColorStop(0, css(shade(c, 0.85), 0.95)); q.addColorStop(0.3, css(shade(c, 0.7), 0.5)); q.addColorStop(1, css(shade(c, 0.6), 0)); g.fillStyle = q; g.fillRect(0, 0, 128, 96);
+  // keystone: polished stone. Deep body, soft clouds of a lighter tone inside it, one broad vein and a faint band of reflected sky
+  g.save(); g.beginPath(); g.rect(128, 0, 128, 128); g.clip(); q = g.createLinearGradient(140, 0, 190, 128); q.addColorStop(0, d(0.18)); q.addColorStop(0.55, d(-0.04)); q.addColorStop(1, d(-0.28)); g.fillStyle = q; g.fillRect(128, 0, 128, 128);
+  for (const [x, y, r, l, a] of [[156, 98, 34, 0.36, 0.6], [232, 34, 36, 0.3, 0.5], [214, 106, 28, -0.42, 0.5], [150, 40, 26, -0.34, 0.45]]) { q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, css(shade(c, l), a)); q.addColorStop(1, css(shade(c, l), 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  const vein = (l, a, P) => { g.fillStyle = css(shade(c, l), a); g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); }; // a vein is a sliver that swells and thins, never a line
+  g.filter = 'blur(1.4px)'; vein(0.55, 0.5, [[120, 74], [150, 82], [178, 66], [210, 60], [262, 34], [262, 48], [214, 72], [184, 80], [156, 97], [120, 92]]); vein(-0.5, 0.4, [[120, 92], [156, 97], [184, 80], [214, 72], [186, 90], [158, 108], [120, 102]]);
+  g.filter = 'blur(4px)'; g.fillStyle = 'rgba(240,242,255,0.16)'; g.beginPath(); g.moveTo(172, -8); g.lineTo(206, -8); g.lineTo(156, 136); g.lineTo(122, 136); g.fill(); g.restore();
   // inner frame: v follows the section from the stone to the light
   q = g.createLinearGradient(0, 160, 0, 128); for (const [t, l] of [[0, -0.6], [0.12, -0.35], [0.2, 0.55], [0.3, 0.1], [0.62, -0.1], [0.68, 0.6], [0.76, 0], [1, -0.35]]) q.addColorStop(t, d(l)); g.fillStyle = q; g.fillRect(128, 128, 128, 32);
 }, { repeat: false });
 // ---------------------------------------------------------------- the view through the door
-// clouds: [x, y, r] puffs share one flat-lit body; the top edge is light, the foot melts into the next layer
-function bank(g, w, h, puffs, top, body, foot, y0, y1, wrap = false) {
-  const path = (dy) => { g.beginPath(); for (const o of wrap ? [-w, 0, w] : [0]) for (const [x, y, r] of puffs) { g.moveTo(x + o + r, y + dy); g.arc(x + o, y + dy, r, 0, 7); } const m = Math.max(...puffs.map((p) => p[1])); g.rect(-2, m + dy, w + 4, h - m + 4); };
-  g.fillStyle = top; path(0); g.fill(); const c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'), q = k.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, body); q.addColorStop(1, foot); k.fillStyle = q; k.fillRect(0, 0, w, h);
-  k.globalCompositeOperation = 'destination-in'; const e = document.createElement('canvas'); e.width = w; e.height = h; const f = e.getContext('2d'); f.filter = 'blur(2.5px)'; f.beginPath(); for (const o of wrap ? [-w, 0, w] : [0]) for (const [x, y, r] of puffs) { f.moveTo(x + o + r, y + 7); f.arc(x + o, y + 7, r - 1, 0, 7); } f.rect(-20, Math.max(...puffs.map((p) => p[1])) + 7, w + 40, h); f.fill(); k.drawImage(e, 0, 0);
-  g.save(); g.globalCompositeOperation = 'source-atop'; g.drawImage(c, 0, 0); g.restore();
+// A bank of cloud from [x, y, r] puffs: one clean scalloped outline over one flat body. The light is painted by distance from the outline,
+// so it is equally wide everywhere and simply turns the corner in the valleys. `wrap`: the bank tiles from left to right.
+function bank(g, w, h, puffs, [top, mid, body, foot], wrap = false, band = 20) {
+  const Y = (x) => { let y = h; for (const [a, b, r] of puffs) for (const o of wrap ? [-w, 0, w] : [0]) { const e = r * r - (x - a - o) ** 2; if (e > 0) y = Math.min(y, b - Math.sqrt(e)); } return y; }, T = []; for (let x = -band - 1; x <= w + band + 1; x++) T.push(Y(x + 0.5));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'), I = k.createImageData(w, h), C = [top, mid, body, foot].map((q) => { const n = new THREE.Color(q).getHex(); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }), hi = Math.min(...T), S = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  for (let x = 0; x < w; x++) for (let y = Math.max(0, Math.floor(hi) - 2); y < h; y++) { const at = y + 0.5, i = x + band + 1; if (at < T[i] - 3) continue; let d = band * band;
+    for (let j = i - band; j < i + band; j++) { const dx = T[j + 1] - T[j], px = i - j, py = at - T[j], t = clamp((px + py * dx) / (1 + dx * dx)); d = Math.min(d, (px - t) ** 2 + (py - dx * t) ** 2); }
+    d = Math.sqrt(d) * (at < T[i] ? -1 : 1); const e = (y * w + x) * 4, u = S(2.5, band * 0.42, d), v = S(band * 0.3, band, d), f = S(hi + (h - hi) * 0.25, h, y); for (let n = 0; n < 3; n++) I.data[e + n] = lerp3(C[0][n], C[1][n], C[2][n], C[3][n], u, v, f); I.data[e + 3] = clamp(d + 0.5) * 255; }
+  k.putImageData(I, 0, 0); g.drawImage(c, 0, 0);
 }
+const lerp3 = (a, b, c, d, u, v, f) => { const x = a + (b - a) * u, y = x + (c - x) * v; return y + (d - y) * f; };
+const hex = (c) => '#' + new THREE.Color(c).getHexString();
+export const SUN = 1.52, VIEW_H = 3.71; // height of the sun over the ground, and of the whole picture
 export const viewTex = (c) => paint('progress_door:view:' + c.toString(16), 256, 384, 0, (g, w, h) => {
-  const d = (l) => css(shade(c, l)); let q = g.createLinearGradient(0, 0, 0, h); for (const [t, l] of [[0, -0.46], [0.2, -0.26], [0.4, 0.04], [0.58, 0.42], [0.7, 0.8], [1, 0.9]]) q.addColorStop(t, d(l)); g.fillStyle = q; g.fillRect(0, 0, w, h);
-  // light low in the middle: where the carpet leads
-  q = g.createRadialGradient(128, 262, 0, 128, 262, 170); q.addColorStop(0, 'rgba(255,252,236,1)'); q.addColorStop(0.24, 'rgba(255,250,232,0.92)'); q.addColorStop(0.3, 'rgba(255,248,230,0.55)'); q.addColorStop(1, 'rgba(255,248,230,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h);
-  bank(g, w, h, [[-4, 268, 34], [38, 276, 24], [66, 290, 18], [262, 262, 36], [220, 274, 26], [190, 290, 18], [92, 300, 16], [112, 306, 12], [134, 308, 14], [160, 302, 16]], d(0.94), d(0.66), d(0.46), 236, 330);
-  bank(g, w, h, [[0, 316, 30], [44, 322, 24], [84, 330, 18], [256, 312, 32], [212, 322, 25], [170, 330, 19], [106, 334, 15], [128, 338, 17], [148, 336, 15]], d(0.85), d(0.4), d(0.18), 286, 370);
+  const d = (l) => hex(shade(c, l)), sy = (1 - (SUN - 0.18) / VIEW_H) * h; let q = g.createLinearGradient(0, 0, 0, h); for (const [t, l] of [[0, -0.46], [0.2, -0.26], [0.42, -0.02], [0.56, 0.16], [0.7, 0.42], [1, 0.5]]) q.addColorStop(t, d(l)); g.fillStyle = q; g.fillRect(0, 0, w, h);
+  q = g.createRadialGradient(128, sy, 0, 128, sy, 150); q.addColorStop(0, 'rgba(255,226,180,0.7)'); q.addColorStop(0.3, 'rgba(255,226,190,0.4)'); q.addColorStop(1, 'rgba(255,226,210,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fffdf0'; g.beginPath(); g.arc(128, sy, 34, 0, 7); g.fill();
+  // two still banks open like a gateway round the sun
+  bank(g, w, h, [[-8, 270, 46], [56, 292, 32], [102, 314, 24], [264, 266, 48], [198, 292, 34], [154, 314, 24], [128, 330, 26]], [d(0.98), d(0.86), d(0.72), d(0.55)]);
+  bank(g, w, h, [[-4, 336, 44], [62, 344, 36], [124, 350, 32], [188, 344, 36], [256, 334, 46]], [d(0.9), d(0.62), d(0.42), d(0.2)]);
 }, { repeat: false });
-export const cloudTex = (c) => paint('progress_door:cloud:' + c.toString(16), 256, 64, 1, (g, w, h) => { const d = (l) => css(shade(c, l)); bank(g, w, h, [[10, 34, 24], [52, 40, 18], [84, 36, 22], [128, 42, 17], [166, 32, 25], [210, 40, 19], [236, 42, 16]], d(0.8), d(0.24), d(-0.05), 10, 64, true); });
-export const moteTex = () => paint('progress_door:mote', 128, 256, 1, (g, w, h) => { for (const [x, y, r, a] of [[30, 40, 7, 0.95], [88, 84, 4.5, 0.8], [52, 140, 5, 0.85], [100, 186, 7, 0.95], [22, 222, 4, 0.7]]) { const q = g.createRadialGradient(x, y, 0, x, y, r * 2.2); q.addColorStop(0, `rgba(255,250,230,${a * 0.45})`); q.addColorStop(1, 'rgba(255,250,230,0)'); g.fillStyle = q; g.fillRect(x - 20, y - 20, 40, 40); g.fillStyle = `rgba(255,252,240,${a})`; g.beginPath(); for (let i = 0; i < 8; i++) { const R = i % 2 ? r * 0.36 : r, t = i * Math.PI / 4; g.lineTo(x + Math.sin(t) * R, y + Math.cos(t) * R * 1.25); } g.fill(); } });
+// Both moving layers: 3 m long, 0.75 m high. The empty part keeps a trace of white so its edge never filters to grey.
+const drift = (key, c, puffs, L) => { const t = paint(`progress_door:${key}:` + c.toString(16), 512, 128, 0, (g, w, h) => { g.fillStyle = 'rgba(255,255,255,0.004)'; g.fillRect(0, 0, w, h); bank(g, w, h, puffs, L.map((l) => hex(shade(c, l))), true); }, { repeat: false }); if (t) t.wrapS = THREE.RepeatWrapping; return t; };
+export const cloudTex1 = (c) => drift('clouds1', c, [[40, 66, 56], [118, 78, 40], [196, 70, 52], [288, 74, 48], [360, 80, 38], [434, 68, 54], [500, 82, 34]], [0.94, 0.66, 0.46, 0.28]);
+export const cloudTex2 = (c) => drift('clouds2', c, [[20, 98, 58], [104, 104, 46], [176, 98, 50], [268, 96, 62], [350, 106, 40], [418, 98, 54], [476, 108, 36]], [0.88, 0.42, 0.16, -0.1]);
+// halo of the sun (left; it fades toward the clouds, which stand in front of it) and one four-pointed star (right)
+export const lightTex = () => paint('progress_door:light', 256, 128, 0, (g) => {
+  let q = g.createRadialGradient(64, 64, 0, 64, 64, 62); for (const [t, c] of [[0, '255,248,222,0.95'], [0.36, '255,240,196,0.85'], [0.5, '255,230,180,0.55'], [0.8, '255,216,184,0.36'], [0.97, '255,212,190,0.04'], [1, '255,212,190,0']]) q.addColorStop(t, `rgba(${c})`); g.fillStyle = q; g.fillRect(0, 0, 128, 128);
+  g.globalCompositeOperation = 'destination-in'; q = g.createLinearGradient(0, 58, 0, 92); q.addColorStop(0, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 128); g.globalCompositeOperation = 'source-over';
+  q = g.createRadialGradient(192, 64, 0, 192, 64, 44); q.addColorStop(0, 'rgba(255,244,220,0.5)'); q.addColorStop(1, 'rgba(255,244,220,0)'); g.fillStyle = q; g.fillRect(130, 0, 126, 128);
+  g.fillStyle = '#fffdf2'; g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, b = a + Math.PI / 4; if (!i) g.moveTo(192, 64 - 58); const e = a + Math.PI / 2; g.quadraticCurveTo(192 + Math.sin(b) * 9, 64 - Math.cos(b) * 9, 192 + Math.sin(e) * 58, 64 - Math.cos(e) * 58); } g.fill();
+}, { repeat: false });
+export const LI = { halo: cell(0, 0, 128, 128, 256, 128), star: cell(130, 0, 124, 128, 256, 128) };
+let LM; export const lightMat = () => LM || (LM = new THREE.MeshBasicMaterial({ map: lightTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 // ---------------------------------------------------------------- gold: lanterns, padlock, star
 export const GO = { lit: cell(0, 0, 64, 128, 256), out: cell(64, 0, 64, 128, 256), lock: cell(128, 0, 128, 128, 256), side: cell(128, 128, 64, 64, 256), star: cell(192, 128, 64, 64, 256) };
+export const FE = { rod: cell(0, 128, 48, 128, 256), strap: cell(48, 128, 80, 40, 256), socket: cell(48, 168, 80, 16, 256), ball: cell(48, 184, 72, 72, 256) }; // iron, on the same sheet
 export const goldTex = () => paint('progress_door:gold', 256, 256, 0, (g) => {
   const metal = (x, y, w, h) => { const q = g.createLinearGradient(0, y, 0, y + h); for (const [t, c] of [[0, '#fff3a8'], [0.3, '#ffd23c'], [0.52, '#f0a51e'], [0.58, '#c9751c'], [0.74, '#f2ac28'], [1, '#ffdf66']]) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(x, y, w, h); };
   metal(0, 0, 256, 256);
-  // lantern strip, top to bottom: finial and roof 0..0.42, glass 0.42..0.84, foot
-  for (const [x, a, b, c] of [[0, '#fffdf0', '#ffe48a', '#ffb02e'], [64, '#a9a2c4', '#8780a8', '#655d88']]) { metal(x, 0, 64, 22); metal(x, 22, 64, 32); g.fillStyle = '#c9751c'; g.fillRect(x, 20, 64, 3); g.fillRect(x, 50, 64, 4); metal(x, 107, 64, 21); g.fillStyle = '#b5651c'; g.fillRect(x, 54, 64, 53);
-    const q = g.createRadialGradient(x + 32, 84, 2, x + 32, 82, 34); q.addColorStop(0, a); q.addColorStop(0.45, b); q.addColorStop(1, c); g.fillStyle = q; g.fillRect(x + 9, 58, 46, 45); g.fillStyle = '#ffdf66'; g.fillRect(x, 54, 5, 53); g.fillRect(x + 59, 54, 5, 53); g.fillStyle = '#fff0a0'; g.fillRect(x, 107, 64, 3); }
+  // lantern strip, top to bottom: finial and roof 0..0.42, glass 0.42..0.84, foot. The frame is a deep old gold so the panes stand out
+  const brass = (x, y, w, h) => { const q = g.createLinearGradient(0, y, 0, y + h); for (const [t, c] of [[0, '#ffdc66'], [0.35, '#f0ae2c'], [0.7, '#c87a1e'], [1, '#a85a1c']]) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(x, y, w, h); };
+  for (const [x, st] of [[0, [[0, '#ffffff'], [0.42, '#fffbe2'], [0.7, '#ffd873'], [1, '#ff9124']]], [64, [[0, '#56618c'], [0.5, '#454e78'], [1, '#2f3459']]]]) { brass(x, 0, 64, 22); brass(x, 22, 64, 32); g.fillStyle = '#8f4a1c'; g.fillRect(x, 20, 64, 3); g.fillRect(x, 50, 64, 57); brass(x, 107, 64, 21); g.fillStyle = '#d8902a'; g.fillRect(x, 54, 5, 53); g.fillRect(x + 59, 54, 5, 53);
+    const q = g.createRadialGradient(x + 32, 82, 2, x + 32, 82, 33); for (const [t, c] of st) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(x + 8, 57, 48, 47); if (x) { g.fillStyle = 'rgba(170,184,226,0.35)'; g.beginPath(); g.moveTo(x + 14, 57); g.lineTo(x + 28, 57); g.lineTo(x + 14, 86); g.fill(); } }
+  // iron: an upright bar (u across it, one soft stripe of light), a flat strap, the dark hole it enters, and a ball of light for round parts
+  let r = g.createLinearGradient(0, 0, 48, 0); for (const [t, c] of [[0, '#23284a'], [0.18, '#434c74'], [0.33, '#c3cfee'], [0.42, '#b4c0e4'], [0.58, '#4d567f'], [0.84, '#262b4d'], [1, '#4a5380']]) r.addColorStop(t, c); g.fillStyle = r; g.fillRect(0, 128, 48, 128);
+  r = g.createLinearGradient(0, 128, 0, 256); for (const [t, a] of [[0, 0.85], [0.2, 0.2], [0.4, 0], [0.72, 0], [1, 0.8]]) r.addColorStop(t, `rgba(34,32,62,${a})`); g.fillStyle = r; g.fillRect(0, 128, 48, 128);
+  r = g.createLinearGradient(0, 128, 0, 168); for (const [t, c] of [[0, '#a9b6dc'], [0.26, '#97a4cd'], [0.5, '#56618b'], [0.82, '#363d63'], [1, '#262b4d']]) r.addColorStop(t, c); g.fillStyle = r; g.fillRect(48, 128, 80, 40);
+  r = g.createLinearGradient(48, 0, 128, 0); for (const [t, a] of [[0, 0.75], [0.16, 0], [0.84, 0], [1, 0.75]]) r.addColorStop(t, `rgba(34,32,62,${a})`); g.fillStyle = r; g.fillRect(48, 128, 80, 40);
+  g.fillStyle = '#3b2733'; g.fillRect(48, 168, 80, 16);
+  r = g.createRadialGradient(74, 208, 2, 84, 220, 44); for (const [t, c] of [[0, '#e4ebff'], [0.25, '#a9b6da'], [0.55, '#5d6890'], [0.85, '#32385c'], [1, '#454d78']]) r.addColorStop(t, c); g.fillStyle = r; g.fillRect(48, 184, 80, 72);
   // padlock face: raised rim, inset plate, keyhole
   metal(128, 0, 128, 128); g.lineJoin = 'round'; g.strokeStyle = '#b5651c'; g.lineWidth = 5; g.strokeRect(143, 15, 98, 98); g.strokeStyle = '#fff3a8'; g.lineWidth = 2.5; g.strokeRect(147, 19, 91, 91);
   g.fillStyle = '#ffe06a'; g.beginPath(); g.arc(192, 62, 26, 0, 7); g.fill(); g.strokeStyle = '#b5651c'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#4a2f3e'; g.beginPath(); g.arc(192, 55, 10, 0, 7); g.fill(); g.beginPath(); g.moveTo(188, 58); g.lineTo(196, 58); g.lineTo(200, 80); g.lineTo(184, 80); g.fill();
