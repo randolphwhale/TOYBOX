@@ -8,7 +8,7 @@ const _at = new THREE.Vector3(), _c = new THREE.Color();
 export function rustle(ctx, pos, color, strength = 1) {
   rustleAt(pos, strength);
   burst(ctx, 'leaves', pos, { count: strength > 0.8 ? 7 : 3, color: _c.set(color).getHex() });
-  sfx(ctx, 'rustle', pos.clone(), { pitch: 0.92 + Math.random() * 0.16, volume: 0.35 + 0.4 * strength });
+  sfx(ctx, 'rustle', pos.clone(), { pitch: 0.92 + Math.random() * 0.16, volume: 0.35 + 0.4 * strength }); // determinism-ok: sound only
 }
 const AGAIN = 0.4, BRUSH = 1.2; // seconds between rustles while moving faster than BRUSH m/s inside
 export function attachFoliage(e, def) {

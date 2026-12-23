@@ -122,7 +122,8 @@ export const ClimbMixin = {
       if (grip < c.minY + 0.2 || grip > c.maxY + 0.1) return false;
       if (kind === 'pole' && p.y > c.maxY - 0.6 * s) return false;
       if (c.desc?.girth && d > poleOffset(c,s,p.y) + .1*s + this.radius) return false; // the sensor is as wide as the roots
-      if (!air) { if (w.mag < 0.3 || d < 1e-3 || -(w.x * dx + w.z * dz) / d < 0.5) return false; }
+      if (!air) { if (w.mag < 0.3 || d < 1e-3 || -(w.x * dx + w.z * dz) / d < 0.5) return false;
+        if (c.desc?.girth && Math.abs(w.x * dz - w.z * dx) > .65 * girthOf(c, p.y)) return false; } // he runs past a trunk unless he heads for its middle
       return this._attach(c, kind, { theta: d > 1e-3 ? Math.atan2(dx, dz) : this.yaw + Math.PI }, t);
     }
     if (kind === 'bars') {
