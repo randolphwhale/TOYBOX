@@ -10,6 +10,48 @@
    ]
   },
   {
+   "label": "Enemies",
+   "pieces": [
+    "enemy_charger",
+    "enemy_flyer",
+    "enemy_turret",
+    "enemy_shell",
+    "cw_flipshell",
+    "sneak_lantern_guard",
+    "dogfight_raider",
+    "boss_core"
+   ]
+  },
+  {
+   "label": "Mounts and vehicles",
+   "pieces": [
+    "travel_bounder",
+    "travel_zoomstrut",
+    "kart_rival",
+    "boat",
+    "hang_glider",
+    "travel_paper_glider"
+   ]
+  },
+  {
+   "label": "People",
+   "pieces": [
+    "npc_meadow_farmer",
+    "rpg_quest_giver",
+    "bt_trainer",
+    "card_duelist",
+    "rpg_companion_recruit"
+   ]
+  },
+  {
+   "label": "Pets",
+   "pieces": [
+    "pet_tumblet",
+    "pet_heximp",
+    "pet_deckcrab"
+   ]
+  },
+  {
    "label": "Legacy karts (to look at)",
    "pieces": [
     {
@@ -83,48 +125,6 @@
      "legacy": true
     }
    ]
-  },
-  {
-   "label": "Enemies",
-   "pieces": [
-    "enemy_charger",
-    "enemy_flyer",
-    "enemy_turret",
-    "enemy_shell",
-    "cw_flipshell",
-    "sneak_lantern_guard",
-    "dogfight_raider",
-    "boss_core"
-   ]
-  },
-  {
-   "label": "Mounts and vehicles (first round)",
-   "pieces": [
-    "travel_bounder",
-    "travel_zoomstrut",
-    "kart_rival",
-    "boat",
-    "hang_glider",
-    "travel_paper_glider"
-   ]
-  },
-  {
-   "label": "People (first round)",
-   "pieces": [
-    "npc_meadow_farmer",
-    "rpg_quest_giver",
-    "bt_trainer",
-    "card_duelist",
-    "rpg_companion_recruit"
-   ]
-  },
-  {
-   "label": "Pets (first round)",
-   "pieces": [
-    "pet_tumblet",
-    "pet_heximp",
-    "pet_deckcrab"
-   ]
   }
  ],
  "labels": {
@@ -165,6 +165,20 @@
   "cw_flipshell": 2,
   "sneak_lantern_guard": 2,
   "dogfight_raider": 2,
-  "boss_core": 2
+  "boss_core": 2,
+  "travel_bounder": 2,
+  "travel_zoomstrut": 2,
+  "kart_rival": 2,
+  "boat": 2,
+  "hang_glider": 2,
+  "travel_paper_glider": 2,
+  "npc_meadow_farmer": 2,
+  "rpg_quest_giver": 2,
+  "bt_trainer": 2,
+  "card_duelist": 2,
+  "rpg_companion_recruit": 2,
+  "pet_tumblet": 2,
+  "pet_heximp": 2,
+  "pet_deckcrab": 2
  }
 }

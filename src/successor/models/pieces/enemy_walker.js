@@ -1,6 +1,5 @@
-// Wobbler: a plum with feet. Second round, plain as a real 3DS enemy (see dev/remodel/DETAIL.md): body, face, two feet, sprout.
+// Wobbler: a plum with feet. Plain as a real 3DS enemy (see dev/remodel/DETAIL.md): body, face, two feet, sprout.
 import * as K from '../kit.js';
-import first from './_r1_enemy_walker.js';
 const { V3, clamp, sstep } = K;
 const PURPLE = '#a04fe0', ORANGE = '#ff9a2e', GREEN = '#4cc23e', INK = '#2a1238';
 
@@ -50,11 +49,10 @@ function animate(group, t, { anim = 'idle' } = {}) {
   } else { sq(0.03 * K.wave(t, 0.7)); J.hips.rotation.z = 0.03 * K.wave(t, 0.35); J.sprout.rotation.z += 0.08 * K.wave(t, 0.7, -0.15); }
   const m = face(mode); if (M.face.material.map !== m) M.face.material.map = m;
 }
-const plain = { label: 'Simpler' }, before = { label: 'First round', build: first.build, animate: first.animate, anims: first.anims, hitbox: first.hitbox };
 export default {
   id: 'enemy_walker', label: 'Wobbler', family: 'Enemies',
-  blurb: 'Much plainer than the first round: a plum-shaped body, two feet, a sprout and a painted face. The angry look is gone: it has the round eyes and small open mouth of the original again.',
-  build, animate, anims: ['idle', 'walk', 'alert', 'chase', 'stomped', 'bounced'], views: [plain, before],
+  blurb: 'A plum with big round shoes, a sprout and a painted face, with the friendly look of the original.',
+  build, animate, anims: ['idle', 'walk', 'alert', 'chase', 'stomped', 'bounced'],
   hitbox: [{ type: 'cylinder', size: [0.45, 0.5], pos: [0, 0.19, 0], bouncy: true, note: 'body' }, { type: 'cylinder', size: [0.33, 0.28], pos: [0, 0.69, 0], bouncy: true, note: 'top: stomp here' }, { type: 'box', size: [0.8, 0.19, 0.54], pos: [0, 0, 0.06], note: 'feet' }],
   sizes: { s: { scale: 0.6, label: 'Tiny Wobbler', note: 'One leaf.' }, l: { scale: 1.6, label: 'Big Wobbler', note: 'The same model, larger and slower.' }, xl: { scale: 2.5, label: 'Huge Wobbler', note: 'Three leaves.' } },
   bounce: 'The body squashes flat, springs up and wobbles, and the sprout swings.',
