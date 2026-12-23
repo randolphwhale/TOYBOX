@@ -1,0 +1,55 @@
+{
+ "title": "Items, powers and weapons",
+ "batches": [
+  {
+   "label": "Batch 1: pickups and powers",
+   "pieces": [
+    "goal_star",
+    "bonus_star",
+    "coin",
+    "big_coin",
+    "gem",
+    "key",
+    "heart",
+    "mystery_box",
+    "kart_item_box",
+    "pu_boots",
+    "pu_cape",
+    "fun_shape_ball"
+   ]
+  },
+  {
+   "label": "Batch 2: weapons",
+   "pieces": [
+    "gear_base_wooden_sword",
+    "gear_base_toy_mallet",
+    "gear_base_slingshot",
+    "gear_base_bow",
+    "gear_base_grappling_hook",
+    "gear_base_toy_blaster",
+    "gear_gallery_pump"
+   ]
+  }
+ ],
+ "labels": {
+  "goal_star": "Goal Star",
+  "bonus_star": "Bonus Star",
+  "coin": "Coin",
+  "big_coin": "Big Coin",
+  "gem": "Treasure Gem",
+  "key": "Key",
+  "heart": "Heart",
+  "mystery_box": "Surprise box",
+  "kart_item_box": "Whirl Lantern (kart item box)",
+  "pu_boots": "Zoom Boots",
+  "pu_cape": "Gilded Cape",
+  "fun_shape_ball": "Ball form",
+  "gear_base_wooden_sword": "Wooden Sword",
+  "gear_base_toy_mallet": "Squeaky Mallet",
+  "gear_base_slingshot": "Slingshot",
+  "gear_base_bow": "Bow",
+  "gear_base_grappling_hook": "Grappling Hook",
+  "gear_base_toy_blaster": "Toy Blaster",
+  "gear_gallery_pump": "Boardwalk Shotgun"
+ }
+}

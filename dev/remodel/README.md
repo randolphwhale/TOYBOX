@@ -67,3 +67,5 @@ node dev/remodel/shot.mjs <id> close --y=0.8 --r=0.4   the face
 node dev/remodel/shot.mjs <id> anim --anim=walk        poses over time        (also: turn, sizes, variants; --view=1 --variant=2 --size=l)
 ```
 Pictures land in `/tmp/shots/`. Open them and judge them as an art director would.
+
+People share `src/successor/models/folk.js`: `folkRig(M, dims)` makes the joints, `folkPose(M, t, anim)` moves them, `blink(t)`. The shapes are yours.

@@ -1,10 +1,12 @@
-// The coin, and the mint that strikes it. big_coin.js uses the same tools (disc, relief, HAT, GOLD), so the two stay one currency.
+// The coin, and the mint that strikes it. big_coin.js uses the same tools (disc, hat, GOLD), so the two stay one currency.
 // Everything is vertex coloured on one material: one mesh, one draw call, ready for gfx/instancing.js.
 import * as K from '../kit.js';
 const { V3, TAU } = K;
 
-export const GOLD = { shine: '#ffe04a', face: '#ffcd22', side: '#ffb010', field: '#fa9a0c', deep: '#dc760a', pit: '#bf5a06' };
-export const goldMat = () => K.mat('#ffffff', { finish: 'metal', env: 0.1, spec: 0.5, sharp: 26, rim: 0.14, vertexColors: true, emissive: '#6b2e00', glow: 0.55 });
+// lemon on the lit edges, warm amber in the hollows. The amber glow in goldMat keeps the shaded side golden instead of brown.
+export const GOLD = { shine: '#fff04a', side: '#ffcf1a', deep: '#ec8c06', field: '#ffa50c' };
+export const MARK = { top: '#fff586', low: '#ffdc3c', stripe: '#f08a08', brim: '#fff89c', brimLow: '#ffcb22', bobble: '#fffaa6' };
+export const goldMat = () => K.mat('#ffffff', { finish: 'metal', env: 0.1, spec: 0.5, sharp: 26, rim: 0.07, vertexColors: true, emissive: '#d08400', glow: 0.34 });
 
 // raw mesh with hand-set normals and colours (a small coin cannot afford the vertices that automatic smoothing needs)
 class Press {
@@ -15,7 +17,7 @@ class Press {
 }
 // Turned blank facing +Z and -Z, centred on the origin. half = rings from the edge to the middle of the front:
 // [radius, z, normal angle (0 = outward, 90 = to the front, 180 = inward), colour, 1 = hard edge here with (angle2, colour2) for the next strip]
-// A last radius of 0 closes the face. shape(angle) scales the radius, fading out toward the middle by `shapeIn`.
+// A last radius of 0 closes the face (a last radius of 'flat' closes it level, with no middle point, for two triangles less a side). shape(angle) scales the radius, fading out toward the middle by `shapeIn`.
 export function disc(half, { seg = 22, shape = null, edge = true, shapeOf = () => 1, turn = 0.5 } = {}) {
   const P = new Press();
   for (const s of [1, -1]) {
@@ -24,6 +26,7 @@ export function disc(half, { seg = 22, shape = null, edge = true, shapeOf = () =
       let o = d.clone(); if (shape) { const e = 1e-3, w = shapeOf(r), k = w * (shape(t + e) - shape(t - e)) / (2 * e) / q; o.add(V3(-Math.cos(t), Math.sin(t), 0).multiplyScalar(k)).normalize(); }
       l.push(P.v(V3(d.x * r * q, d.y * r * q, z * s), o.multiplyScalar(Math.cos(A)).add(V3(0, 0, Math.sin(A) * s)), col)); } return l; };
     half.forEach((h, j) => {
+      if (h[0] === 'flat') { const l = row(half[j - 1], 90, h[3]); for (let i = 1; i < seg - 1; i++) s > 0 ? P.f(l[0], l[i + 1], l[i]) : P.f(l[0], l[i], l[i + 1]); return; }
       if (h[0] === 0) { const c = P.v(V3(0, 0, h[1] * s), V3(0, 0, s), h[3]); for (let i = 0; i < seg; i++) { const b = (i + 1) % seg; s > 0 ? P.f(prev[b], prev[i], c) : P.f(prev[i], prev[b], c); } return; }
       const cur = row(h, h[2], h[3]);
       if (prev) for (let i = 0; i < seg; i++) { const b = (i + 1) % seg; s > 0 ? P.f(prev[b], prev[i], cur[i], prev[b], cur[i], cur[b]) : P.f(prev[i], prev[b], cur[i], cur[i], prev[b], cur[b]); }
@@ -34,42 +37,52 @@ export function disc(half, { seg = 22, shape = null, edge = true, shapeOf = () =
   if (edge) { const [a, b] = P.first; for (let i = 0; i < seg; i++) { const n = (i + 1) % seg; P.f(a[i], a[n], b[i], b[i], a[n], b[n]); } }
   return P.geo();
 }
-// Raised pillow on a face: outline (counter-clockwise from the front) at z0, a smaller one at z1. open(i) skips a hidden wall.
-export function relief(out, { z0, z1, inset = 0.02, top = GOLD.face, base = GOLD.deep, lean = 24, steep = 72, open = () => false, dome = 0, domeCol = null } = {}) {
-  const P = new Press(), n = out.length, N = out.map((_, i) => { const a = out[(i + n - 1) % n], b = out[i], c = out[(i + 1) % n], u = V3(b[1] - a[1], a[0] - b[0], 0).normalize(), w = V3(c[1] - b[1], b[0] - c[0], 0).normalize(); const m = u.clone().add(w).normalize(); m.k = 1 / Math.max(0.6, m.dot(u)); return m; });
-  const row = (z, d, a, col) => out.map((q, i) => { const A = a * Math.PI / 180; return P.v(V3(q[0] - N[i].x * d * N[i].k, q[1] - N[i].y * d * N[i].k, z), V3(N[i].x * Math.sin(A), N[i].y * Math.sin(A), Math.cos(A)), typeof col === 'function' ? col(q) : col); });
-  const a = row(z0, 0, steep, base), b = row(z1, inset, lean, top);
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (!open(i)) P.f(a[i], a[j], b[j], a[i], b[j], b[i]); }
-  if (dome) { let x = 0, y = 0; for (const q of out) { x += q[0] / n; y += q[1] / n; } const c = P.v(V3(x, y, z1 + dome), V3(0, 0, 1), domeCol || (typeof top === 'function' ? top([x, y]) : top)); for (let i = 0; i < n; i++) P.f(b[i], b[(i + 1) % n], c); }
-  else for (const t of K.THREE.ShapeUtils.triangulateShape(b.map((i) => new K.THREE.Vector2(P.p[i * 3], P.p[i * 3 + 1])), [])) P.f(b[t[0]], b[t[1]], b[t[2]]);
-  return P.geo();
-}
 export const both = (g) => K.merge([g, K.place(g.clone(), { r: [0, Math.PI, 0] })]);
 export const round = (x, y, r, n, ry = r, turn = 0.5) => Array.from({ length: n }, (_, i) => { const a = (i + turn) / n * TAU; return [x - Math.sin(a) * r, y + Math.cos(a) * ry]; });
 
-// The mint mark: Pip's bobble hat, three separate lumps. Sizes are in units of the coin's radius.
-export const HAT = {
-  bobble: { x: 0, y: 0.48, r: 0.2 },
-  crown: [[-0.45, -0.25], [0.45, -0.25], [0.435, 0.03], [0.33, 0.25], [0.15, 0.385], [-0.15, 0.385], [-0.33, 0.25], [-0.435, 0.03]],
-  cuff: [[-0.42, -0.47], [0, -0.52], [0.42, -0.47], [0.56, -0.32], [0.52, -0.12], [0, -0.18], [-0.52, -0.12], [-0.56, -0.32]],
-};
-export const scaled = (l, k) => l.map(([x, y]) => [x * k, y * k]);
+// Quilted lump: rows from the bottom up, each a list of { x, y, z, n, c } (n = [tilt right, tilt up], c = colour, or [below, above] for a hard
+// colour change), sewn into one skin. A handful of triangles, but the hand-set normals make it light like a soft pillow.
+export function quilt(rows) {
+  const P = new Press(), put = (q, k) => P.v(V3(q.x, q.y, q.z), V3(q.n[0], q.n[1], 1), Array.isArray(q.c) ? q.c[k] : q.c);
+  for (let j = 0; j < rows.length - 1; j++) { const a = rows[j].map((q) => put(q, 1)), b = rows[j + 1].map((q) => put(q, 0)), n = Math.max(a.length, b.length);
+    for (let i = 0; i < n - 1; i++) { if (a.length > 1) P.f(a[i], a[i + 1], b[b.length > 1 ? i + 1 : 0]); if (b.length > 1) P.f(a[a.length > 1 ? i : 0], b[i + 1], b[i]); } }
+  return P.geo();
+}
+export function button(x, y, r, n, z0, z1, top, base, fine = false) {
+  const P = new Press(), c = P.v(V3(x, y, z1), V3(0, 0, 1), top), loop = (q, z, tilt, col) => round(x, y, r * q, n).map(([a, b]) => P.v(V3(a, b, z), V3((a - x) / r / q * tilt, (b - y) / r / q * tilt, 1), col));
+  const fan = (l) => l.forEach((q, i) => P.f(c, q, l[(i + 1) % n]));
+  const out = loop(1, z0, 1.7, base); if (!fine) fan(out); else { const l = loop(0.72, K.mix(z0, z1, 0.7), 0.8, top); fan(l); l.forEach((q, i) => { const j = (i + 1) % n; P.f(q, out[i], out[j], q, out[j], l[j]); }); }
+  return P.geo();
+}
+
+// The mint mark: Pip's own bobble hat. A fat rolled brim, a knitted stripe, a peaked dome and a big bobble. Units of the coin's radius.
+// fine: 1 for the small coin (54 triangles), 3 for the big one.
+export function hat(R, z0, h, C, fine = 1) {
+  const cols = fine > 1 ? [-1, -0.88, -0.62, -0.32, 0, 0.32, 0.62, 0.88, 1] : [-1, -0.42, 0.42, 1];
+  // [y, half width, height, upward tilt]: under the brim, top of the stripe, shoulder, slope, tip
+  const L = [[-0.22, 0.465, 0.35, 0.3], [-0.035, 0.46, 0.9, 0.25], [0.18, 0.39, 1, 0.5], [0.345, 0.24, 0.85, 0.8], [0.45, 0.1, 0.6, 0.8]], S = [[...L[0], C.stripe], [...L[1], [C.stripe, C.low]]];
+  for (let i = 1; i < L.length - 1; i++) for (let k = 1; k <= fine; k++) S.push([...L[i].map((_, q) => K.cr(L[i - 1][q], L[i][q], L[i + 1][q], (L[i + 2] || L[i + 1])[q], k / fine)), i === L.length - 2 && k === fine ? C.low : C.top]);
+  const crown = S.map(([y, w, z, up, c]) => cols.map((u) => { const a = Math.abs(u); return { x: u * w * R, y: (y - 0.09 * w * a * a) * R, z: z0 + h * 0.9 * z * (1 - a ** 2.5), n: [u * (0.7 + 0.8 * a ** 3), up * (0.55 + 0.25 * a * a)], c }; }));
+  const E = 0.47, xs = fine > 1 ? [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] : [-1, -0.43, 0.43, 1];
+  const line = (y, a, b, up, c) => xs.map((t) => ({ x: t * E * R, y: (y + 0.027 * t * t) * R, z: z0 + K.mix(a, b, Math.abs(t) ** 3) * h, n: [t * 0.42, up], c }));
+  const brim = [line(-0.555, 0, 0, -1.6, C.brimLow), line(-0.355, 1, 0.9, 0.1, C.brim), line(-0.165, 0.74, 0, 1.2, C.brim)];
+  if (fine > 1) brim.splice(1, 0, line(-0.5, 0.6, 0.5, -0.8, C.brimLow)), brim.splice(3, 0, line(-0.23, 0.9, 0.65, 0.7, C.brim));
+  // the rolled ends: a half circle of points round the last point of the brim's crest
+  const end = (s) => {
+    const P = new Press(), v = (q) => P.v(V3(q.x, q.y, q.z), V3(q.n[0], q.n[1], 1), q.c), k = s > 0 ? xs.length - 1 : 0, col = brim.map((b) => b[k]), h2 = col.length >> 1, m = v(col[h2]), l = col.slice(0, h2).reverse().map(v), n = fine * 3 + 1;
+    for (let i = 1; i < n; i++) { const a = (i / n - 0.5) * Math.PI; l.push(v({ x: s * (E + 0.17 * Math.cos(a)) * R, y: (-0.333 + 0.195 * Math.sin(a)) * R, z: z0, n: [s * 1.5 * Math.cos(a), 1.3 * Math.sin(a)], c: C.brimLow })); }
+    l.push(...col.slice(h2 + 1).reverse().map(v));
+    for (let i = 0; i < l.length - 1; i++) s > 0 ? P.f(m, l[i], l[i + 1]) : P.f(m, l[i + 1], l[i]);
+    return P.geo();
+  };
+  return K.merge([quilt(crown), quilt(brim), end(1), end(-1), button(0, 0.55 * R, 0.2 * R, fine > 1 ? 20 : 12, z0, z0 + h * 0.9, C.bobble, C.brimLow, fine > 1)]);
+}
 
 export const R = 0.4, SPIN_Y = 0.1;
 export function coinGeo() {
-  const G = GOLD, z0 = 0.046;
-  const blank = disc([
-    [R, 0.046, 12, G.side],
-    [R * 0.89, 0.09, 88, G.shine],
-    [R * 0.76, z0, 150, G.deep, 100, G.deep],
-    [0, z0 - 0.006, 90, G.field],
-  ], { seg: 19 });
-  const h = HAT, o = { z0: z0 - 0.004, z1: 0.089, inset: 0.02 };
-  return K.merge([blank,
-    both(relief(scaled(h.cuff, R), { ...o, inset: 0.018, top: G.shine, base: G.pit })),
-    both(relief(scaled(h.crown, R), { ...o, z1: 0.079, top: (q) => (q[1] < -0.02 ? G.deep : G.face), base: G.pit, open: (i) => i === 0 || i === 4 })),
-    both(relief(round(0, h.bobble.y * R, h.bobble.r * R, 8), { ...o, inset: 0.026, z1: 0.089, open: (i) => i === 3, top: G.shine, base: G.pit })),
-  ]);
+  const G = GOLD, z0 = 0.05; // 26 sides: the outline is where the triangles go
+  const blank = disc([[R, 0.05, 22, G.side], [R * 0.885, 0.09, 88, G.shine], [R * 0.785, z0, 150, G.deep], ['flat', 0, 0, G.field]], { seg: 26 });
+  return K.merge([blank, both(hat(R, z0 - 0.001, 0.045, MARK))]);
 }
 export function coin(M, parent) { return M.add(coinGeo(), goldMat(), parent, { p: [0, R, 0], name: 'coinMesh', receive: false }); }
 
@@ -81,7 +94,7 @@ export const pickupSpin = (g, t, { rate = 4, phase = 0 } = {}) => { const J = g.
 
 export default {
   id: 'coin', label: 'Coin', family: 'Items', old: 'coin',
-  blurb: 'A thick gold coin with a soft raised rim and Pip\'s bobble hat struck on both sides.',
+  blurb: 'A thick, sunny gold coin with a soft round rim. Pip\'s bobble hat stands out pale on both sides.',
   build,
   anims: ['idle'],
   animate: (g, t) => { pickupSpin(g, t); },

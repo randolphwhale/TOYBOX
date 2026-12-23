@@ -9,6 +9,7 @@ import * as K from '../kit.js';
 import { makePip, PIP_SCALE } from '../pip.js';
 const { V3, THREE, sstep, mix, TAU } = K;
 const RED = '#f5323c', WHITE = '#fff8ea', YELLOW = '#ffcb2b', TREAD = '#b01f34', LINING = '#8e1830';
+const WORN_SHAFT = 0.022; // extra leg height when worn: the cuff then ends just under his shorts
 const GROUND = -0.115, FOOT_IN_SHIN = -0.12; // the foot joint hangs this far under the shin joint
 
 // ---------- the last: one foot shape every part is cut from. Rows: y, heel z, toe z, inner half width, outer half width, squareness
@@ -24,7 +25,7 @@ const around = ([y, z0, z1, wi, wo, e], u, grow = 0) => {
   const waist = 1 - low * 0.13 * (1 - sstep(-0.06, 0.12, z));                              // narrow heel, wide toes
   return V3(s * r * ((s > 0 ? wo : wi) * waist + grow) - low * 0.012 * sstep(0.08, 0.25, z), y, z); // toes curl in a little: a left and a right
 };
-const kick = (g) => K.lumpy(g, (v) => { v.y += 0.016 * sstep(0.08, 0.28, v.z) + 0.006 * sstep(-0.1, -0.16, v.z) * (v.y < -0.05 ? 1 : 0); }); // toe spring
+const kick = (g) => K.lumpy(g, (v) => { v.y += 0.016 * sstep(0.08, 0.28, v.z) + 0.006 * sstep(-0.1, -0.16, v.z) * sstep(-0.02, -0.075, v.y); }); // toe spring
 
 const paintOn = (g, c, fn = () => 1) => { const q = new THREE.Color(c); return K.tint(g, (x, y, z, nx, ny, nz) => { const k = fn(x, y, z, nx, ny, nz); return [q.r * mix(1, k, 0.75), q.g * k, q.b * k]; }); };
 
@@ -45,37 +46,42 @@ function bolt(hit, side, { y, z, w, h, t }) {
 
 // One right boot as a single painted mesh. shaft: extra height of the leg (the pickup stands taller than Pip's short legs allow).
 // open: model the inside of the boot (not needed with a leg in it)
-export function bootGeo({ shaft = 0, open = true, seg = 20 } = {}) {
-  const T = LAST.map((r) => [...r]); const top = T.at(-1); if (shaft) { T.push([top[0] + shaft, -0.118, 0.118, 0.108, 0.112, 2]); } const topY = T.at(-1)[0], parts = [];
-  const upper = K.skinGrid(seg, shaft ? 10 : 8, (u, v) => around(row(T, v), u)); const hit = shooter(upper.clone());
+// big: how much fatter the foot is cut (worn, so that the change of boots reads from behind); out: slides the foot outward so the pair does not touch
+export function bootGeo({ shaft = WORN_SHAFT, open = true, seg = 20, big = 1, out = 0 } = {}) {
+  const tall = shaft > 0.1, grown = ([y, a, b, wi, wo, e]) => { const k = mix(big, 1, sstep(0.01, 0.07, y)), q = out * (1 - sstep(-0.01, 0.06, y)); const l = mix(1, k, 0.12); return [y, a * l, b * l, wi * mix(1, k, 0.5) - q, wo * k + q, e]; };
+  const T = LAST.map(grown); if (!tall) [[3, 0.222], [4, 0.162], [5, 0.129]].forEach(([i, z]) => { T[i][2] = z; }); // worn: a lower instep, so the short leg still reads as a boot
+  const top = T.at(-1); if (shaft) { T.push([top[0] + shaft, -0.118, 0.118, 0.108, 0.112, 2]); } const topY = T.at(-1)[0], parts = [];
+  const upper = K.skinGrid(seg, 10, (u, v) => around(row(T, v), u)); const hit = shooter(upper.clone());
   // sole: two fat cushions with a pinch between them; the front climbs into a toe bumper
-  const base = [0, -0.143, 0.254, 0.120, 0.145, 2.45], S = [[-0.105, -0.012], [-0.101, 0.004], [-0.091, 0.013], [-0.079, 0.002], [-0.069, 0.015], [-0.055, 0.0145], [-0.045, 0.004], [-0.047, -0.012]];
+  const base = grown([-0.045, -0.143, 0.254, 0.120, 0.145, 2.45]), S = [[-0.105, -0.012], [-0.101, 0.004], [-0.091, 0.013], [-0.079, 0.002], [-0.069, 0.015], [-0.055, 0.0145], [-0.045, 0.004], [-0.047, -0.012]];
   const sole = K.skinGrid(seg + 2, S.length - 1, (u, v) => { const [y, grow] = S[Math.round(v * (S.length - 1))], q = around([y, ...base.slice(1)], u, grow); q.y += v > 0.5 ? 0.02 * sstep(0.08, 0.26, q.z) * sstep(-0.08, -0.05, y) : 0; return q; }, { capA: true });
   // tread: four rounded bars that reach the ground
-  const lug = (z, d, w, x) => K.loft([[GROUND, w * 0.88, d * 0.7, z, 3.4, x], [GROUND + 0.004, w, d, z, 3.4, x], [-0.1, w, d, z, 3.4, x]], { seg: 8, rings: 2, capB: false });
+  const lug = (z, d, w, x) => K.loft([[GROUND, w * 0.88, d * 0.7, z, 3.4, x], [GROUND + 0.004, w, d, z, 3.4, x], [-0.1, w, d, z, 3.4, x]].map(([y, rx, rz, cz, e, cx]) => [y, rx * big, rz * big, cz, e, cx + out]), { seg: 8, rings: 2, capB: false });
   parts.push(paintOn(kick(upper), RED, (x, y, z, nx, ny) => mix(0.74, 1, sstep(-0.07, 0.01, y)) * (ny < -0.2 ? 0.8 : 1)));
   parts.push(paintOn(kick(sole), WHITE, (x, y) => (y < -0.1 ? 0.8 : mix(0.86, 1, sstep(-0.1, -0.06, y)))));
   parts.push(paintOn(kick(K.merge([lug(-0.095, 0.03, 0.09, 0.008), lug(-0.012, 0.024, 0.092, 0.008), lug(0.066, 0.024, 0.104, 0.008), lug(0.142, 0.026, 0.108, 0.006)])), TREAD));
-  // tongue: a fat padded tab that lies up the instep, over the cuff, with a round top
-  const cy = topY - 0.006, tp = new THREE.CatmullRomCurve3(shaft
-    ? [V3(0, 0.022, 0.226), V3(0, 0.05, 0.18), V3(0, 0.086, 0.143), V3(0, cy - 0.036, 0.132), V3(0, cy, 0.14), V3(0, cy + 0.03, 0.142)]
-    : [V3(0, 0.022, 0.226), V3(0, 0.046, 0.184), V3(0, 0.062, 0.152), V3(0, 0.08, 0.135), V3(0, 0.1, 0.138)], false, 'centripetal'), nT = shaft ? 10 : 8;
-  const tongue = K.skinGrid(8, nT, (u, v) => {
-    const q = tp.getPoint(v), d = tp.getTangent(v), nn = V3(0, d.z, -d.y).multiplyScalar(-1), a = u * TAU, end = (e) => Math.sqrt(1 - Math.pow(Math.abs(2 * v - 1), e) * 0.985), c = Math.cos(a), k = Math.sin(a);
-    return V3(q.x + Math.sign(c) * Math.pow(Math.abs(c), 0.8) * mix(0.05, 0.057, v) * end(3.2), q.y, q.z).addScaledVector(nn, k * 0.021 * end(4));
-  }, { capA: true, capB: true });
-  const before = parts.reduce((a, g) => a + g.attributes.position.count, 0); parts.push(paintOn(kick(tongue), WHITE));
+  // tongue: narrow where it leaves the toe, a pinch under the cuff, then a round pillow that curls forward over it, with a small bolt
+  const cy = topY - 0.006, zf = tall ? 0.138 : 0.152, tp = new THREE.CatmullRomCurve3(tall
+    ? [V3(0, 0.02, 0.222), V3(0, 0.037, 0.176), V3(0, 0.058, 0.144), V3(0, 0.092, 0.13), V3(0, cy - 0.05, 0.13), V3(0, cy - 0.012, zf), V3(0, cy + 0.03, zf + 0.004), V3(0, cy + 0.054, zf + 0.022)]
+    : [V3(0, 0.014, 0.214), V3(0, 0.028, 0.183), V3(0, 0.047, 0.156), V3(0, cy - 0.016, zf + 0.002), V3(0, cy + 0.02, zf + 0.004), V3(0, cy + 0.046, zf + 0.012)], false, 'centripetal');
+  const nT = 12, pinch = tall ? 0.56 : 0.36, L0 = tp.getLength(), frame = (v) => { const d = tp.getTangentAt(v); return [tp.getPointAt(v), V3(0, -d.z, d.y)]; }; // point, and the way out of the boot
+  const tip = (v) => Math.sqrt(Math.max(0.0004, 1 - Math.pow(Math.max(0, (v - 0.8) / 0.2), 2.2))) * Math.sqrt(Math.max(0.0004, 1 - Math.pow(Math.max(0, 1 - v / 0.16), 2)));
+  const tw = (v) => (mix(0.036, 0.047, sstep(0, pinch, v)) + 0.012 * sstep(pinch, pinch + 0.2, v)) * tip(v), th = (v) => (0.021 - 0.006 * Math.exp(-(((v - pinch) / 0.07) ** 2)) + 0.006 * sstep(pinch, pinch + 0.2, v)) * Math.sqrt(tip(v));
+  const tongue = K.skinGrid(8, nT, (u, v) => { v = mix(v, 0.5 - 0.5 * Math.cos(v * Math.PI), 0.7); const [q, n] = frame(v), a = u * TAU, c = Math.cos(a); return V3(q.x + Math.sign(c) * Math.pow(Math.abs(c), 0.8) * tw(v), q.y, q.z).addScaledVector(n, Math.sin(a) * th(v)); }, { capA: true, capB: true });
+  const badge = K.extrude(BOLT.map(([a, b]) => [a * (tall ? 0.028 : 0.03), b * (tall ? 0.034 : 0.03)]), 0.014, { bevel: 0.004, bevelSeg: 1 }), bv = tall ? 0.79 : 0.7;
+  K.lumpy(badge, (p) => { const v = K.clamp(bv + p.y / L0, 0, 1), [q, n] = frame(v); const x = p.x, h = p.z; p.copy(q).addScaledVector(n, th(v) * Math.pow(Math.max(0, 1 - (x / tw(v)) ** 2), 0.4) + h - 0.003); p.x = x; }); K.crease(badge, 38);
+  const before = parts.reduce((a, g) => a + g.attributes.position.count, 0); parts.push(paintOn(kick(tongue), WHITE, (x, y, z, nx, ny, nz) => (nz + ny < 0 ? 0.8 : 1)), paintOn(kick(badge), YELLOW)); const after = before + tongue.attributes.position.count + badge.attributes.position.count;
   // the bolt, raised, leaning into the run, on both sides as before
-  const by = shaft ? 0.062 : -0.004, bh = shaft ? 0.103 : 0.046, bw = shaft ? 0.078 : 0.074, bz = shaft ? -0.014 : -0.036;
+  const by = tall ? 0.062 : 0.002, bh = tall ? 0.103 : 0.05, bw = tall ? 0.078 : 0.08, bz = tall ? -0.014 : -0.03;
   for (const s of [1, -1]) parts.push(paintOn(bolt(hit, s, { y: by, z: bz, w: bw, h: bh, t: 0.02 }), YELLOW));
   // cuff: a fat soft roll, thicker behind, with the inside of the boot under it
   const cuff = K.skinGrid(8, 16, (u, v) => {
-    const a = (v % 1) * TAU, s = Math.sin(a), c = -Math.cos(a), b = u * TAU, R = 0.107 + (shaft ? 0.004 : 0), cb = Math.cos(b), sb = Math.sin(b), r = R + Math.sign(cb) * Math.pow(Math.abs(cb), 0.75) * 0.0185;
-    return V3(s * r, cy + Math.sign(sb) * Math.pow(Math.abs(sb), 0.75) * (shaft ? 0.031 : 0.025) - c * (shaft ? 0.012 : 0.004), c * r * 1.05);
+    const a = (v % 1) * TAU, s = Math.sin(a), c = -Math.cos(a), b = u * TAU, R = tall ? 0.111 : 0.11, cb = Math.cos(b), sb = Math.sin(b), r = R + Math.sign(cb) * Math.pow(Math.abs(cb), 0.75) * (tall ? 0.0185 : 0.0225 + 0.003 * sb);
+    return V3(s * r + (tall ? 0 : 0.007), cy + Math.sign(sb) * Math.pow(Math.abs(sb), 0.75) * (tall ? 0.031 : 0.034) - c * (tall ? 0.012 : 0.004), c * r * 1.05);
   });
   parts.push(paintOn(cuff, YELLOW));
-  if (open) { const inn = K.skinGrid(16, 2, (u, v) => { const a = u * TAU, i = Math.round(v * 2), r = [0.074, 0.09, 0.104][i], y = [-0.03, -0.018, cy + (i ? Math.cos(a) * 0.012 : 0)][i]; return V3(Math.sin(a) * r, y, -Math.cos(a) * r * 1.05); }, { capA: true }); parts.push(paintOn(K.flip((() => { const n2 = inn.attributes.normal; for (let i = 0; i < n2.array.length; i++) n2.array[i] *= -1; return inn; })()), LINING, (x, y) => mix(0.45, 1, sstep(-0.03, topY, y)))); }
-  const g = K.merge(parts); g.userData.tongue = [before, before + tongue.attributes.position.count]; return g;
+  if (open) { const inn = K.skinGrid(16, 2, (u, v) => { const a = u * TAU, i = Math.round(v * 2), r = [0.072, 0.084, 0.096][i], y = [-0.03, -0.018, cy + (i ? Math.cos(a) * 0.012 : 0)][i]; return V3(Math.sin(a) * r, y, -Math.cos(a) * r * 1.05); }, { capA: true }); parts.push(paintOn(K.flip((() => { const n2 = inn.attributes.normal; for (let i = 0; i < n2.array.length; i++) n2.array[i] *= -1; return inn; })()), LINING, (x, y) => mix(0.45, 1, sstep(-0.03, topY, y)))); }
+  const g = K.merge(parts); g.userData.tongue = [before, after]; return g;
 }
 const bootMat = () => K.mat('#ffffff', { finish: 'satin', vertexColors: true });
 
@@ -98,17 +104,19 @@ function animatePickup(g, t) {
 }
 
 // ---------- worn by Pip
-// Hides his own boot and sole (the only meshes hanging on the foot joints) and puts these on. The mesh is skinned to foot and shin: the
-// sole follows the foot, the cuff stays round the leg, the ankle bends between them. Call before the first pose().
+// Hides his own boot and sole (the only meshes hanging on the foot joints) and puts these on. The toe and sole are skinned to the foot, the
+// cuff to a small bone of its own that rides on the shin: it takes half the bend of the ankle, and slides up the leg as the ankle folds, so
+// in a deep crouch it rests on the instep instead of sinking in. The bone works itself out from the foot joint, nothing to call per frame.
+// Call before the first pose().
 export function wearBoots(pip) {
-  const R = bootGeo({ open: false, seg: 18 }), L = K.mirrorX(R), J = pip.rig.J;
+  const R = bootGeo({ open: false, seg: 18, big: 1.13, out: 0.01 }), L = K.mirrorX(R), J = pip.rig.J, cy = WORN_SHAFT + 0.066;
   for (const [k, geo] of [['L', L], ['R', R]]) {
-    for (const c of J['foot' + k].children) if (c.isMesh) c.visible = false;
-    geo.translate(0, FOOT_IN_SHIN, 0); const m = pip.rig.add(geo, bootMat(), J['shin' + k], { bones: [J['shin' + k], J['foot' + k]], ys: [0, FOOT_IN_SHIN + 0.022], blend: 0.03 }); m.name = 'zoomBoot' + k;
-    // cuff and ankle go with the shin, everything over the toes with the foot, so the toe box keeps its shape in a deep crouch. The tongue
-    // stays with the foot and the leg folds down behind it. (bone 0 = shin, 1 = foot)
+    const foot = J['foot' + k], cuff = new THREE.Bone(); cuff.name = 'cuff' + k; J['shin' + k].add(cuff);
+    cuff.updateMatrix = function () { const a = foot.rotation.x; this.position.set(0, FOOT_IN_SHIN + cy + 0.072 * sstep(0, 0.9, -a), 0); this.rotation.set(a * 0.54, foot.rotation.y, 0); THREE.Bone.prototype.updateMatrix.call(this); };
+    for (const c of foot.children) if (c.isMesh) c.visible = false;
+    geo.translate(0, FOOT_IN_SHIN, 0); const m = pip.rig.add(geo, bootMat(), J['shin' + k], { bones: [cuff, foot], ys: [0, FOOT_IN_SHIN] }); m.name = 'zoomBoot' + k;
     const P = geo.attributes.position, ix = geo.attributes.skinIndex, w = geo.attributes.skinWeight, [ta, tb] = R.userData.tongue;
-    for (let i = 0; i < P.count; i++) { const y = P.getY(i) - FOOT_IN_SHIN, z = P.getZ(i), q = i >= ta && i < tb ? 0.42 * sstep(0.03, 0.09, y) : sstep(-0.01, 0.052, y) * (1 - sstep(0.1, 0.17, z) * (1 - sstep(0.034, 0.062, y))); ix.setXYZW(i, 0, 1, 0, 0); w.setXYZW(i, q, 1 - q, 0, 0); }
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i) - FOOT_IN_SHIN, z = P.getZ(i), q = i >= ta && i < tb ? sstep(0.004, 0.05, y) : sstep(-0.012, 0.05, y) * (1 - sstep(0.1, 0.17, z) * (1 - sstep(0.03, 0.05, y))); ix.setXYZW(i, 0, 1, 0, 0); w.setXYZW(i, q, 1 - q, 0, 0); }
   }
 }
 // Heel puffs and a yellow spark at each push-off
@@ -116,11 +124,11 @@ const RUN = 17;
 function speedFx(root) {
   const fx = new THREE.Group(); fx.name = 'speedFx'; root.add(fx);
   const puff = K.merge([[0, 0, 0, 0.1], [0.085, -0.015, -0.03, 0.07], [-0.08, -0.02, 0.01, 0.075], [0.01, 0.065, -0.03, 0.068]].map(([x, y, z, r]) => K.place(new THREE.IcosahedronGeometry(r, 1), { p: [x, y, z] }))); K.smooth(puff);
-  const dart = K.tube([V3(0, 0, 0.16), V3(0, 0, 0.05), V3(0, 0, -0.26)], (v) => 0.045 * Math.sin(Math.PI * Math.pow(v * 0.96 + 0.02, 0.5)), (v) => 0.045 * Math.sin(Math.PI * Math.pow(v * 0.96 + 0.02, 0.5)), { seg: 5, rings: 6 });
+  const dart = K.tube([V3(0, 0, 0.18), V3(0, 0, 0.05), V3(0, 0, -0.34)], (v) => 0.088 * Math.sin(Math.PI * Math.pow(v * 0.96 + 0.02, 0.5)), (v) => 0.088 * Math.sin(Math.PI * Math.pow(v * 0.96 + 0.02, 0.5)), { seg: 5, rings: 6 });
   const list = []; for (const s of [-1, 1]) { for (const i of [0, 1]) { const m = new THREE.Mesh(puff, K.mat('#fff3d6', { finish: 'cloth', glow: 0.12 })); m.name = 'puff'; fx.add(m); list.push({ m, s, i }); } const d = new THREE.Mesh(dart, K.glow(YELLOW)); d.name = 'streak'; fx.add(d); list.push({ m: d, s, dart: true }); }
   return (t) => { const T = TAU / RUN; for (const { m, s, i, dart: dt } of list) {
     const off = (s < 0 ? 0.6 : 0.1) * T, span = dt ? T : T * 2, a = ((((t - off - (i || 0) * T) % span) + span) % span) / span;
-    if (dt) { const k = a < 0.6 ? Math.sin(a / 0.6 * Math.PI) : 0; m.visible = k > 0.03; m.position.set(s * 0.17, 0.16, -0.42 - a * 0.75); m.scale.set(k, k, 0.5 + k * 0.7); }
+    if (dt) { const k = a < 0.6 ? Math.sin(a / 0.6 * Math.PI) : 0; m.visible = k > 0.03; m.position.set(s * 0.17, 0.19, -0.5 - a * 0.75); m.scale.set(k, k, 0.5 + k * 0.7); }
     else { const k = Math.min(1, a * 6 + 0.35) * (1 - sstep(0.35, 0.95, a)); m.visible = k > 0.03; m.position.set(s * (0.16 + a * 0.1), 0.09 + a * 0.2, -0.36 - a * 0.95); m.rotation.set(a * 1.5, s * a * 2 + i, 0); m.scale.setScalar(Math.max(0.01, k)); }
   } };
 }
@@ -131,7 +139,7 @@ const PIP_BOX = [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, u
 
 export default {
   id: 'pu_boots', label: 'Zoom Boots', family: 'Powers', old: 'pu_boots',
-  blurb: 'Still the red boots with the white sole, yellow cuff and lightning bolt, now a proper left and right pair with fat toes, cushion soles and a padded tongue. Pip really wears them, and they kick up puffs when he runs.',
+  blurb: 'Still the red boots with the white sole, yellow cuff and lightning bolt, now a proper left and right pair with fat toes, cushion soles and a padded tongue with its own little bolt. Pip wears the same boots, cuff and all, and they kick up puffs and yellow streaks when he runs.',
   build: buildPickup, anims: ['idle'], animate: animatePickup,
   hitbox: [{ type: 'cylinder', size: [0.55, 1.2], sensor: true, note: 'collect sensor, same as the game now' }],
   views: [
@@ -140,8 +148,8 @@ export default {
     { label: 'Worn, running', build: () => buildWorn({ fx: true }), animate: (g, t, { dt }) => { g.userData.pip.pose(t, 'run', dt); g.userData.fx(t); }, anims: ['run'], hitbox: PIP_BOX },
   ],
   notes: 'Game lookups today: PickupEntity uses getObjectByName("halo") (here: joint "halo") and the "spin" group (here: joint "spin"); each boot is its own node, bootL and bootR, pivot at the sole. '
-    + 'PlayerModel.setPowerups(["boots"]) only recolours Pip; call wearBoots(pip) instead: it hides the boot and sole meshes on footL / footR and adds zoomBootL / zoomBootR, skinned to foot and shin. '
+    + 'PlayerModel.setPowerups(["boots"]) only recolours Pip; call wearBoots(pip) instead: it hides the boot and sole meshes on footL / footR and adds zoomBootL / zoomBootR, skinned to the foot and to a small extra bone, cuffL / cuffR, on the shin that follows the ankle by itself. '
     + 'In-game Pip has stiff legs (pipkit.js, boot groups in pm.boots, inner scale 1.25): there bootGeo({ open: false }) can hang rigid on the same group, right boot = +X, left = K.mirrorX. '
-    + 'The pickup is the same boot with a taller leg (shaft 0.14); worn it is ankle high because Pip has only 12 cm of leg showing. '
+    + 'The pickup is the same boot with a taller leg (shaft 0.14); worn, the foot is about 13 percent fatter than his own boot, the tread sits on the same level as his own sole, and the cuff ends just under his shorts. '
     + 'Worn boots do not change the hitbox of Pip. speedFx replaces the "fire" particle in PlayerModel; show it only on the ground at zoom speed.',
 };

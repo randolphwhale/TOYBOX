@@ -115,7 +115,7 @@ function glidePose(M, t) {
 }
 
 export default {
-  id: 'pu_cape', label: 'Glide Cape', family: 'Powers', old: 'pu_cape',
+  id: 'pu_cape', label: 'Gilded Cape', family: 'Powers', old: 'pu_cape',
   blurb: 'Still purple outside, gold inside, with the gold collar and round clasp. Now it is thick cloth with five soft folds, a gilded petal hem, and it opens into a wing when Pip glides.',
   build() { const M = new K.Model('pu_cape'), f = M.joint('float'); M.cape = new Cape(M, f, { field: true }); M.cape.update(0, { field: 1 }); return M.root; },
   anims: ['idle'],
