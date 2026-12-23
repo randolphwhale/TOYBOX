@@ -36,17 +36,16 @@ function post(levels, cut) {
 }
 
 const sized = (pts) => pts.map(([a, b]) => [a * S, b * S]);
-const BODY = sized([[-0.246, 0], [-0.238, 0.035], [-0.216, 0.072], [-0.18, 0.105], [-0.13, 0.129], [-0.07, 0.139], [-0.005, 0.131], [0.06, 0.107], [0.145, 0.066]]);
+const BODY = sized([[-0.246, 0], [-0.238, 0.034], [-0.216, 0.07], [-0.18, 0.102], [-0.13, 0.126], [-0.1, 0.134], [-0.1, 0.14], [-0.055, 0.141], [0.005, 0.129], [0.065, 0.105], [0.145, 0.066]]); // the rear shell slides into the front one: one crisp step, no drawn line
 const BARREL = [[0.16, 0.07], [0.16, 0.128], [0.167, 0.136], [0.19, 0.136], [0.197, 0.128], [0.197, 0.088], [0.266, 0.085], [0.266, 0.066], [0.343, 0.066], [0.35, 0.054]];
 const BULB = [[0.348, 0.056], [0.382, 0.056], [0.412, 0.04], [0.426, 0.021], [0.432, 0]];
 const FIN = sized([[0.02, 0.1], [-0.05, 0.115], [-0.13, 0.108], [-0.19, 0.08], [-0.232, 0.139], [-0.262, 0.194], [-0.272, 0.232], [-0.25, 0.244], [-0.17, 0.232], [-0.09, 0.202], [-0.03, 0.166]]).map(([z, y]) => [z, y + AXIS]);
 const FINBOX = [-0.316, 0.034, 0.36, 0.555];
 const bodyR = (z) => { let i = 0; while (i < BODY.length - 2 && z > BODY[i + 1][0]) i++; const [a, b] = [BODY[i], BODY[i + 1]]; return mix(a[1], b[1], (z - a[0]) / (b[0] - a[0])); };
 
-const SEAM = 0.5; // where the two halves of the body meet, along its profile
 // leave out triangles that lie wholly inside the body, where nobody can see them
 function unburied(g) {
-  g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, keep = [], inside = (i) => { const z = p.getZ(i); return z > BODY[0][0] && z < BODY[8][0] && Math.hypot(p.getX(i), p.getY(i) - AXIS) < bodyR(z) - 0.007; };
+  g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, keep = [], inside = (i) => { const z = p.getZ(i); return z > BODY[0][0] && z < BODY[BODY.length - 1][0] && Math.hypot(p.getX(i), p.getY(i) - AXIS) < bodyR(z) - 0.007; };
   for (let i = 0; i < p.count; i += 3) if (!(inside(i) && inside(i + 1) && inside(i + 2))) keep.push(i, i + 1, i + 2);
   for (const k in g.attributes) { const a = g.attributes[k], n = a.itemSize, out = new Float32Array(keep.length * n); keep.forEach((v, j) => { for (let q = 0; q < n; q++) out[j * n + q] = a.array[v * n + q]; }); g.setAttribute(k, new THREE.BufferAttribute(out, n)); }
   return g;
@@ -65,7 +64,7 @@ function look(picked) {
   const key = JSON.stringify(palette.map((q) => picked?.[q.key] || 0)); if (LOOKS.has(key)) return LOOKS.get(key);
   const c = colours(DESIGN, picked), plain = (top, low) => (g, w, h) => { fill(g, w, h, top); fade(g, 0, h * 0.35, w, h * 0.65, low, 1, 'down'); };
   const A = atlas(128, {
-    body: { at: [0, 0, 128, 64], shine: [0, 0.6], paint(g, w, h) { plain(c('shell', '#ff951f'), c('shell', '#ee6c14'))(g, w, h); fade(g, 0, 0, w * 0.16, h, c('shell', '#f98a1c'), 1, 'left'); g.fillStyle = c('shell', '#c9530f'); g.fillRect(w * SEAM - 0.8, 0, 1.6, h); } },
+    body: { at: [0, 0, 128, 64], shine: [0, 1], paint(g, w, h) { plain(c('shell', '#ff951f'), c('shell', '#ee6c14'))(g, w, h); fade(g, 0, 0, w * 0.16, h, c('shell', '#f98a1c'), 1, 'left'); } },
     navy: { at: [0, 64, 32, 64], shine: [0, 0.35], paint: plain(c('navy', '#4159c8'), c('navy', '#3649b0')) },
     grip: { at: [32, 64, 32, 64], shine: [0, 0.12], paint: plain(c('navy'), c('navy', '#384cb2')) },
     fin: { at: [64, 64, 64, 64], shine: [0, 0.4], paint(g, w, h) {

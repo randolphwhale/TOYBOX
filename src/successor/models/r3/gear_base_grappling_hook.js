@@ -6,7 +6,7 @@ import { makePip } from '../pip.js';
 const { V3, TAU, THREE, clamp, sstep } = K;
 
 const CY = 0.235, DY = 0.335, DZ = -0.045;         // height of the barrel's axis; middle of the reel
-const FLANGE = 0.153, WOUND = 0.114, ROPE_R = 0.019; // reel: its discs, and the middle of the rope wound on it
+const FLANGE = 0.143, WOUND = 0.114, ROPE_R = 0.019; // reel: its discs, and the middle of the rope wound on it
 export const MUZZLE = [0, CY, 0.332], STOW = 0.33;  // mouth of the barrel; where the hook's eye sits when stowed
 const DESIGN = { body: '#46546f', band: '#f48c28', grip: '#d5392f', steel: '#cbd6e4' };
 
@@ -56,7 +56,7 @@ function build(A) { // the two meshes: launcher with its reel, and hook
   const barrel = [about(turn([[0.084, 0.13], [0.084, 0.29], [0.106, 0.29], [0.106, 0.332], [0.078, 0.332]], 18), 'body'), U(turn([[0.078, 0.332], [0, 0.262]], 18), 'bore'), about(turn([[0.094, 0.14], [0.094, 0.19], [0.083, 0.19]], 18), 'band')].map((g) => g.translate(0, CY, 0));
   const grip = onY(bar([[-0.212, 0.045, 0.062, -0.122], [-0.202, 0.053, 0.07, -0.117], [0.15, 0.049, 0.058, 0.042]], 0.015), 'grip', -0.212, 0.15);
   // the reel, round its own axle: two plain discs and the rope between them
-  const disc = (s) => { const g = reel([[0.1, 0], [FLANGE, 0], [FLANGE, 0.017], [FLANGE - 0.007, 0.024], [0, 0.024]]); if (s < 0) K.place(g, { s: [-1, 1, 1] }); return onY(g.translate(s * HALF, 0, 0), 'disc', -FLANGE, FLANGE); };
+  const disc = (s) => { const g = reel([[0.1, 0], [FLANGE, 0], [FLANGE, 0.017], [FLANGE - 0.006, 0.024], [FLANGE - 0.03, 0.024], [FLANGE - 0.038, 0.012], [0, 0.012]]); if (s < 0) K.place(g, { s: [-1, 1, 1] }); return onY(g.translate(s * HALF, 0, 0), 'disc', -FLANGE, FLANGE); };
   const raw = alongX(lathe([[WOUND + 0.01, -HALF], [WOUND + 0.01, HALF]], 18)), ru = raw.attributes.uv; // the cell goes three times round
   const wound = crisp(U(raw, 'rope', (x, y, z, a, b, c, i) => { const t = i - i % 3, m = (ru.getX(t) + ru.getX(t + 1) + ru.getX(t + 2)); return [ru.getX(i) * 3 - Math.floor(m), ru.getY(i)]; }), 60);
   const bone = (g, k) => { const n = g.attributes.position.count, a = new Uint16Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = k; w[i * 4] = 1; } g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); return g; }; // body and reel are one mesh on two joints: one draw call

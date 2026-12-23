@@ -109,7 +109,7 @@ class Strip {
 let streakG = null; const stones = new Map();
 function stoneGeo(r, fine = 2) { // a river stone: worn smooth, a little longer than wide, no two sides quite alike
   const key = r + '/' + fine; if (stones.has(key)) return stones.get(key); const g = new THREE.IcosahedronGeometry(1, fine), p = g.attributes.position, v = V3();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const k = 0.95 + 0.05 * Math.sin(2.1 * v.x + 1.3 * v.y + 0.6) + 0.04 * Math.sin(2.4 * v.y - 1.7 * v.z + 2) - 0.02 * v.x * v.z; p.setXYZ(i, v.x * k * r * 1.05, v.y * k * r * 0.95, v.z * k * r); }
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const k = 0.98 + 0.02 * Math.sin(2.1 * v.x + 1.3 * v.y + 0.6) + 0.02 * Math.sin(2.4 * v.y - 1.7 * v.z + 2) - 0.02 * v.x * v.z; p.setXYZ(i, v.x * k * r * 1.02, v.y * k * r * 0.98, v.z * k * r); }
   const uv = []; for (let i = 0; i < p.count; i++) uv.push(...at('stone', 0.5 + 0.46 * p.getX(i) / r, 0.5 + 0.46 * p.getY(i) / r)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); const q = K.crease(g, 170); stones.set(key, q); return q;
 }
 export const pebbleGeo = () => stoneGeo(0.12, 3);

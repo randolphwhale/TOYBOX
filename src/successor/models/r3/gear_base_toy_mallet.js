@@ -26,7 +26,7 @@ function picture(picked = {}) {
   const CELLS = {
     cap: { at: [0, 0, 64, 32], shine: [0, 0.3], paint: plain(C('#fdebcd'), C('#d6cdda'), 0.5) },
     face: { at: [64, 0, 64, 64], shine: [0, 0.2], paint(g, w, h) { G.fill(g, w, h, C('#fff2da')); G.fade(g, 0, h * 0.3, w, h * 0.7, C('#d6cdda'), 0.45); } }, // seen straight on, up is up
-    drum: { at: [0, 32, 64, 32], shine: [0, 0], paint: plain(P(), P('#dc3a92'), 0.5) },
+    drum: { at: [0, 32, 64, 32], shine: [0, 0], paint(g, w, h) { plain(P(), P('#dc3a92'), 0.5)(g, w, h); G.fade(g, 0, h * 0.35, w, h * 0.65, P('#c22a80'), 0.85, 'down'); } }, // up = the top of a fold; one soft shade down into the valley
     handle: { at: [0, 64, 48, 64], shine: [0, 0.6], paint: plain(H(), H('#ffa21f'), 0.6) },
   }, A = G.atlas(128, CELLS);
   // light glows through thin plastic, each colour in its own way: yellow stays orange in the shade, pink stays rose, cream goes to a cool lavender grey.
@@ -55,7 +55,7 @@ const SEG = 24, SIDES = 4, VALLEY = 0.226, RIDGE = 0.286, OPEN = 0.07, SHUT = 0.
 export const PRESS = (OPEN - SHUT) * SIDES; // how far a cap travels when its bellows is shut
 function half(A, k, side = 1) { // one half of the head, its pleats k shut
   const h = mix(OPEN, SHUT, k), ridge = VALLEY + Math.sqrt(SLANT2 - h * h), runs = [], at = (i) => (i & 1 ? ridge : VALLEY);
-  for (let i = 0; i < SIDES; i++) runs.push(['drum', [at(i), h * i, 0.5], [at(i + 1), h * (i + 1), 0.5]]);
+  for (let i = 0; i < SIDES; i++) runs.push(['drum', [at(i), h * i, i & 1], [at(i + 1), h * (i + 1), 1 - (i & 1)]]);
   const z = SIDES * h, e = z + REACH - SIDES * OPEN; // the cap's near and far ends
   runs.push(['cap', [VALLEY - 0.01, z, 0.5], [RIM_R, z, 0.5]], ['cap', [RIM_R, z, 0.5], [RIM_R, e - BEVEL, 0.5]], ['cap', [RIM_R, e - BEVEL, 0.5], [RIM_R - BEVEL, e, 0.5]], ['face', [RIM_R - BEVEL, e], [0, e]]);
   return turned(A, runs, SEG, side);
