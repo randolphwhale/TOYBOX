@@ -1,3 +1,4 @@
+import { strikeBtn } from '../../input/strike.js';
 import {markOnPlanet} from '../../play/orbits.js';
 // fern enemies: Thunderfern creatures (all FernBeast -> Pecking Order ranks, fear, food & taming).
 import * as THREE from 'three';
@@ -126,7 +127,7 @@ class PteroSnatcher extends FernBeast {
         if (!p || p.dead || p.mounted) { this.setState('climb'); break; }
         b.vel.set(Math.sin(this.yaw) * 4, this.pos.y < this.hover + 3 ? 4 : 0, Math.cos(this.yaw) * 4);
         p.pos.set(this.pos.x, this.pos.y - 1.85, this.pos.z); p.vel?.set?.(0, 0, 0);
-        const inp = ctx.input; const esc = this.stateT > 0.4 && (inp?.jump?.pressed || inp?.attack?.pressed || inp?.action?.pressed);
+        const inp = ctx.input; const esc = this.stateT > 0.4 && (inp?.jump?.pressed || strikeBtn(inp)?.pressed || inp?.action?.pressed);
         if (esc || this.stateT > 2.4) { this.setState('climb'); this.stun(esc ? 1.2 : 0); this.fx('leaf', this.center(), { count: 10 }); }
         break; }
       case 'climb': this.walk(5); b.vel.y = (this.hover - this.pos.y) * 2; if (this.stateT > 2) this.setState('circle'); break;

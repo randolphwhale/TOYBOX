@@ -390,7 +390,7 @@ export class CamCurtain extends Entity {
   }
 }
 const camCurtain = {
-  id: 'cam_curtain', category: 'land', decor: true, label: 'Secret Curtain', scaleMode: 'xyz', size: CUR, camSolid: true, noBatch: true,
+  id: 'cam_curtain', goesOn: ['floor', 'wall'], category: 'land', decor: true, label: 'Secret Curtain', scaleMode: 'xyz', size: CUR, camSolid: true, noBatch: true,
   tags: ['camera', 'secret', 'curtain', 'drape', 'vines', 'hedge', 'hide', 'door', 'passage', 'decor'],
   description: 'A curtain, vine veil or hedge the hero walks straight through, that the camera never sees through: no fading, no silhouette behind it. Hang it over a secret passage.',
   props: {

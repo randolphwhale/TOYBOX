@@ -141,8 +141,8 @@ export class Hud {
     const G = (a, context = guide?.context) => { try { return glyphHTML(a, { size:'inline', noUnboundNote:true, context }); } catch (e) { return ''; } };
     const row = (html, label) => [h('span', { class:'k', html }), h('span', {}, label)];
     const actions = guide?.rows || [
-      ['Run',['up','left','down','right']], ['Jump',['jump']], ['Crouch',['crouch']],
-      ['Interact',['action']], ['Attack',['attack']]
+      ['Move',['up','left','down','right']], ['Run',['run']], ['Jump',['jump']], ['Crouch',['crouch']],
+      ['Interact',['action']], ['Spin',['spin']], ['Attack',['attack']]
     ];
     this._controlTitle = guide?.title;
     this._controlLabels = guide?.rows.map(r=>r[0]).join('|');
