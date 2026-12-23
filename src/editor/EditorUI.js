@@ -20,9 +20,14 @@ import { GRID_SIZES } from './Editor.js';
 import { titleMethods } from './TitleScreen.js';
 import { openBuddy } from './Buddy.js';
 import { openStickerBook } from '../ui/hud/stickers.js';
+import { setLegacyFilter } from './tools/registry.js';
+import { legacyHidden } from '../successor/curation.js';
+setLegacyFilter(legacyHidden);
+import { fmtM } from './placing.js';
 import { listSelectionActions, onSelectionActionsChange, registerTool, listTools, getTool, onToolsChange, registerCommand, listCommands, getCommand, onCommandsChange, runCommand, cmdEnabled, cmdChecked, matchScore, shortcutRows, keyConflicts } from './tools/registry.js';
 import { registerPanel, listPanels, getPanel, onPanelsChange, panelVisible, panelBadge } from './panels/registry.js';
 import { partGroups } from '../core/LevelStore.js';
+import { hasFixedSizes } from '../parts/sizes.js';
 import { listGames } from '../game/GameProject.js';
 import { openGameBoard, makeLevelAGame } from './game/GameBoard.js';
 
@@ -131,10 +136,12 @@ export class EditorUI {
     this.snapBtn = this.btn('magnet', 'Snap', 'Snap to grid on/off', 'G', () => ed.toggleSnap(), 'tb-snap');
     this.snapCaret = h('button', { class: 'tb-snapcaret', 'data-tip': 'Grid size & snap axes', html: icon('caret', 16), onclick: (e) => { e.stopPropagation(); this.toggleSnapPop(); } });
     const snapWrap = h('div', { class: 'tb-snapwrap' }, this.snapBtn, this.snapCaret);
+    // the slice: the yellow grid new pieces go on. Click the number to type any height
     this.layerVal = h('b', {}, '0.0 m');
-    const layer = h('div', { class: 'tb-layer', 'data-tip': 'Build height (layer)', 'data-sub': 'New parts go on this height when nothing is under the cursor', 'data-key': '[ ]' },
-      h('div', { class: 'tb-layer-val' }, h('small', {}, 'Layer'), this.layerVal),
-      h('div', { class: 'tb-layer-btns' }, h('button', { class: 'tb-mini', 'data-tip': 'Layer up', 'data-key': ']', html: icon('up', 15), onclick: () => ed.setLayer(ed.layerY + 0.5) }), h('button', { class: 'tb-mini', 'data-tip': 'Layer down', 'data-key': '[', html: icon('down', 15), onclick: () => ed.setLayer(ed.layerY - 0.5) })));
+    const sliceVal = h('div', { class: 'tb-layer-val', role: 'button', tabindex: '0', 'aria-label': 'Slice height: click to type one', onclick: () => this.editSlice(sliceVal), onkeydown: (e) => { if (e.target === sliceVal && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); this.editSlice(sliceVal); } } }, h('small', {}, 'Slice'), this.layerVal);
+    const layer = h('div', { class: 'tb-layer', 'data-tip': 'Slice (the height you build on)', 'data-sub': 'New pieces go here when nothing is under the pointer; hold Alt to stay on it. Shift + [ ] moves it freely, Alt + [ ] five steps. Click the number to type a height.', 'data-key': '[ ]' },
+      sliceVal,
+      h('div', { class: 'tb-layer-btns' }, h('button', { class: 'tb-mini', 'data-tip': 'Slice up', 'data-key': ']', html: icon('up', 15), onclick: () => ed.stepSlice(1) }), h('button', { class: 'tb-mini', 'data-tip': 'Slice down', 'data-key': '[', html: icon('down', 15), onclick: () => ed.stepSlice(-1) })));
     this.skyBtns = {};
     this.skyBtn = h('button', { class: 'tb-skybtn', 'data-tip': 'Sky', 'data-sub': 'Pick from 8 skies (also in Level settings)', onclick: (e) => { e.stopPropagation(); this.toggleSkyPop(); } });
     const sky = h('div', { class: 'tb-sky tb-sky2' }, this.skyBtn);
@@ -156,7 +163,7 @@ export class EditorUI {
     // overflow candidates: [element, priority (lower hides first), menu items when hidden]
     this.overflow = [
       { el: sky, prio: 10, items: () => [{ label: 'Sky…', icon: 'sun', sub: SKY_INFO[ed.store.getLevel().settings.sky]?.label || 'Day', run: () => this.toggleSkyPop(this.moreBtn) }] },
-      { el: layer, prio: 20, items: () => [{ label: 'Layer up', icon: 'up', keys: ']', sub: ed.layerY.toFixed(1) + ' m now', run: () => ed.setLayer(ed.layerY + 0.5) }, { label: 'Layer down', icon: 'down', keys: '[', run: () => ed.setLayer(ed.layerY - 0.5) }] },
+      { el: layer, prio: 20, items: () => [{ label: 'Slice up', icon: 'up', keys: ']', sub: fmtM(ed.layerY) + ' m now', run: () => ed.stepSlice(1) }, { label: 'Slice down', icon: 'down', keys: '[', run: () => ed.stepSlice(-1) }] },
       { el: this.helpBtn, prio: 30, items: () => [{ label: 'Help & shortcuts', icon: 'help', keys: '? / F1', run: () => this.openHelp() }] },
       { el: snapWrap, prio: 40, items: () => [{ label: ed.snap ? 'Snap to grid: on' : 'Snap to grid: off', icon: 'magnet', keys: 'G', checked: ed.snap, run: () => ed.toggleSnap() }, { label: 'Grid size & axes…', icon: 'grid', run: () => this.toggleSnapPop(this.moreBtn) }] },
       { el: this.searchBtn, prio: 50, items: () => [{ label: 'Find anything…', icon: 'search', keys: 'Ctrl K / /', run: () => this.openCmdk() }] },
@@ -276,7 +283,7 @@ export class EditorUI {
       locked ? h('p', { class: 'tb-info-lock', html: icon('lock', 14) + `Locked: collect <b>${li.left || li.need}</b> more ${esc(li.fr?.label ?? '')} token${(li.left || li.need) === 1 ? '' : 's'} (${li.have}/${li.need})` }) : h('p', {}, d.description || ''),
       h('div', { class: 'tb-info-meta' }, fr ? h('span', { class: 'tb-chip tb-chip-fr', style: { '--fr': hex(fr.color) } }, glyph(fr) + ' ' + fr.label) : null,
         h('span', { class: 'tb-chip' }, `${s[0]} × ${s[2]} m`), d.max ? h('span', { class: 'tb-chip' }, `max ${d.max}`) : null,
-        d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, 'resizable') : null, d.isTemplate ? h('span', { class: 'tb-chip' }, `${d.parts.length} parts`) : null,
+        d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.isTemplate ? h('span', { class: 'tb-chip' }, `${d.parts.length} parts`) : null,
         locked ? h('button', { class: 'tb-chip tb-chip-btn', onclick: () => { this.stickyInfo = null; this.toggleUnlockAll(); }, html: icon('unlock', 12) + 'Unlock everything' }) : null,
         h('button', { class: 'tb-chip tb-chip-btn', onclick: () => this.openPartInfo(d), html: icon('qmark', 12) + 'More' })));
   }
@@ -319,9 +326,10 @@ export class EditorUI {
     const ct = TOOL_INFO[t] ? null : getTool(t);
     if (ct) { try { const hh = typeof ct.hint === 'function' ? ct.hint(ed) : ct.hint; if (hh) return /Esc/.test(hh) ? hh : hh + ` ${S} ${k('Esc')} done`; } catch (e) {} return `${esc(ct.tip || ct.label)} ${S} ${k('Esc')} done`; } // a hint that already says what Esc does ("Esc cancel") keeps it
     if (t === 'place' || t === 'paint') {
-      const lbl = ed.def(ed.placeType)?.label ?? 'part';
+      const lbl = ed.placeName() || 'part';
+      if (ed.keyPlace) return `${k('←')}${k('→')}${k('↑')}${k('↓')} move ${S} ${k('Shift')}${k('↑')}${k('↓')} height ${S} ${k('Alt')} finer ${S} ${k('Enter')} place <b>&nbsp;${esc(lbl)}&nbsp;</b> ${S} ${k('R')} rotate ${S} ${k('Esc')} done`;
       const bad = ed.maxReached(ed.placeType) ? `<b style="color:var(--red2)">Only ${ed.def(ed.placeType)?.max} allowed: select the existing one to move it</b>${S}` : '';
-      return `${bad}${t === 'paint' ? 'Drag to fill an area with' : 'Click to place'} <b>&nbsp;${esc(lbl)}&nbsp;</b>${t === 'place' ? `${S} drag for a row` : ''} ${S} ${k('R')} rotate ${S} ${k('Q')}${k('E')} turn ${S} ${k('[')}${k(']')} layer ${S} ${k('Shift')} free ${S} ${k('Esc')} done`;
+      return `${bad}${t === 'paint' ? 'Drag to fill an area with' : 'Click to place'} <b>&nbsp;${esc(lbl)}&nbsp;</b>${t === 'place' ? `${S} drag for a row` : ''} ${S} ${k('R')} rotate ${S} ${k('[')}${k(']')} slice ${S} ${k('Alt')} stay on slice ${S} ${k('Shift')} free ${S} ${k('←')}${k('→')} place by keys ${S} ${k('Esc')} done`;
     }
     if (t === 'path') { const n = ed.pathPts?.length || 0; return n ? `Click to add points ${S} ${k('Enter')} or double-click to place ${S} ${k('Backspace')} undo point ${S} ${k('-')}${k('=')} spacing ${S} ${k('R')} turn ${S} ${k('Esc')} cancel` : `Path brush: click to start a path of <b>&nbsp;${esc(ed.def(ed.placeType)?.label ?? 'parts')}&nbsp;</b> ${S} ${k('Shift')} free ${S} ${k('Esc')} done`; }
     if (t === 'scatter') return ed.ptr?.kind === 'scatter' ? `Scattering… release to finish (one undo step)` : `Drag to scatter ${S} click palette parts to add them to the mix ${S} ${k('-')}${k('=')} radius ${S} ${k('Esc')} done`;
@@ -335,7 +343,7 @@ export class EditorUI {
     this.toolChip.style.background = ti.color; this.toolChip.innerHTML = icon(ti.icon, 16) + ti.label;
     const hint = this.hintFor(); if (hint !== this._hint) { this._hint = hint; this.hint.innerHTML = hint; }
     const c = ed.cursorWorld; this.sCursor.innerHTML = c && ed.mouse.in ? `x <b>${+c[0].toFixed(2)}</b> y <b>${+c[1].toFixed(2)}</b> z <b>${+c[2].toFixed(2)}</b>` : '';
-    this.sLayer.innerHTML = `Layer <b>${ed.layerY.toFixed(1)} m</b>`;
+    this.sLayer.innerHTML = `Slice <b>${fmtM(ed.layerY)} m</b>`;
   }
   refreshStats() {
     const n = this.ed.store.parts.length; this.sCount.innerHTML = `<b>${n}</b> part${n === 1 ? '' : 's'}`; this.viewHint.classList.toggle('tb-hidden', n > 0 || !!this.coach || this.ed.tool !== 'select');
@@ -612,7 +620,7 @@ export class EditorUI {
     const frd = (!d.isTemplate || d.isStamp) && getFranchise(d.franchise); const lockedD = isLocked(d);
     const chips = [frd ? h('span', { class: 'tb-chip tb-chip-fr', style: { '--fr': hex(frd.color) } }, glyph(frd) + ' ' + frd.label) : null, lockedD ? h('span', { class: 'tb-chip', html: icon('lock', 12) + `Locked: ${lockInfo(d).left || lockInfo(d).need} more tokens` }) : null,
       h('span', { class: 'tb-chip', style: { background: cs.bg, color: cs.color } }, catLabel), h('span', { class: 'tb-chip' }, `${+s[0].toFixed(1)} × ${+s[2].toFixed(1)} m, ${+s[1].toFixed(1)} m tall`),
-      d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, 'resizable') : null, d.max ? h('span', { class: 'tb-chip' }, `max ${d.max} per level`) : null,
+      d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.max ? h('span', { class: 'tb-chip' }, `max ${d.max} per level`) : null,
       inLevel ? h('span', { class: 'tb-chip' }, `${inLevel} in this level`) : null];
     const parts = d.isTemplate ? Object.entries(d.parts.reduce((o, p) => { o[p.type] = (o[p.type] || 0) + 1; return o; }, {})).map(([t, n]) => `${n} × ${ed.def(t)?.label ?? t}`) : null;
     const fav = ed.favs.has(d.id);
@@ -663,7 +671,17 @@ export class EditorUI {
   refreshHistory() { this.undoBtn.disabled = !this.ed.history.canUndo; this.redoBtn.disabled = !this.ed.history.canRedo;
     const u = this.ed.history.undoStack.at(-1), r = this.ed.history.redoStack.at(-1);
     this.undoBtn.dataset.tip = u ? 'Undo: ' + u.label : 'Undo'; this.redoBtn.dataset.tip = r ? 'Redo: ' + r.label : 'Redo'; }
-  refreshLayer() { this.layerVal.textContent = this.ed.layerY.toFixed(1) + ' m'; this.refreshStatus(); }
+  refreshLayer() { this.layerVal.textContent = fmtM(this.ed.layerY) + ' m'; this.refreshStatus(); }
+  // type a slice height in place of the number
+  editSlice(host) {
+    if (host.querySelector('input')) return;
+    const input = h('input', { type: 'text', inputmode: 'decimal', class: 'tb-slice-in', value: String(this.ed.layerY), 'aria-label': 'Slice height in metres' });
+    let open = true;
+    const close = (save) => { if (!open) return; open = false; const v = parseFloat(input.value.replace(',', '.')); input.replaceWith(this.layerVal); if (save && Number.isFinite(v)) this.ed.setLayer(v, true); };
+    input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); close(true); } if (e.key === 'Escape') close(false); });
+    input.addEventListener('blur', () => close(true));
+    this.layerVal.replaceWith(input); input.focus(); input.select();
+  }
   refreshLevel() {
     const lvl = this.ed.store.getLevel();
     if (document.activeElement !== this.nameInput) this.nameInput.value = lvl.name;
@@ -812,9 +830,10 @@ const writeShell = (patch) => { try { setItem(SHELL_KEY, JSON.stringify({ ...rea
 const GESTURES = [
   { group: 'Mouse & camera', rows: [['Orbit the view', 'Right-drag / Alt drag'], ['Pan the view', 'Middle-drag / Space drag / Shift right-drag'], ['Pan with keys (Shift = faster)', 'W A S D'],
     ['Zoom', 'Wheel'], ['Focus the selection', 'F / Double-click']] },
-  { group: 'Selecting', rows: [['Select a part', 'Click'], ['Add or remove a part', 'Shift click / Ctrl click'], ['Box select', 'Drag empty space, or Shift drag anywhere'], ['Copy a part\u2019s type (eyedropper)', 'Alt click'],
-    ['Back to Select, deselect', 'Esc / Right-click'], ['Nudge the selection', '← → ↑ ↓']] },
-  { group: 'Building', rows: [['Place off-grid', 'Shift (held)'], ['Paint a row', 'Drag (Place tool)']] },
+  { group: 'Selecting', rows: [['Select a part', 'Click'], ['Add or remove a part', 'Shift click / Ctrl click'], ['Box select', 'Drag empty space, or Shift drag anywhere'], ['Copy a part\u2019s type (eyedropper)', 'I / Alt click'],
+    ['Back to Select, deselect', 'Esc / Right-click'], ['Nudge the selection', '← → ↑ ↓'], ['Nudge it up or down', 'Shift ↑ / Shift ↓'], ['Nudge by 0.1 m', 'Alt with the arrow keys']] },
+  { group: 'Building', rows: [['Place off-grid', 'Shift (held)'], ['Stay on the slice, whatever is in the way', 'Alt (held)'], ['Paint a row', 'Drag (Place tool)'],
+    ['Move the piece you are placing', '← → ↑ ↓'], ['Raise or lower it', 'Shift ↑ / Shift ↓'], ['Place it', 'Enter'], ['Orbit while placing (trackpad)', 'Alt Shift drag']] },
   { group: 'Line brush & Scatter', rows: [['Finish the line', 'Enter / Double-click'], ['Remove the last point', 'Backspace'], ['Cancel the line', 'Esc'], ['Spacing or scatter radius', '- / =']] },
   { group: 'Play', rows: [['Back to the editor', 'Tab'], ['Rule log while playing', 'F9']] },
 ];
@@ -862,8 +881,12 @@ const shellMethods = {
     B('build.raise', 'Raise 0.5 m', 'up', () => ed.raise(0.5), 'PgUp', { enabled: sel });
     B('build.lower', 'Lower 0.5 m', 'down', () => ed.raise(-0.5), 'PgDn', { enabled: sel });
     B('build.drop', 'Drop to the ground', 'drop', () => ed.dropToGround(), 'End', { enabled: sel });
-    B('build.layerUp', 'Build layer up', 'up', () => ed.setLayer(ed.layerY + 0.5), ']', { keywords: 'height level' });
-    B('build.layerDown', 'Build layer down', 'down', () => ed.setLayer(ed.layerY - 0.5), '[', { keywords: 'height level' });
+    B('build.layerUp', 'Slice up 0.5 m', 'up', () => ed.stepSlice(1), ']', { keywords: 'height level layer grid' });
+    B('build.layerDown', 'Slice down 0.5 m', 'down', () => ed.stepSlice(-1), '[', { keywords: 'height level layer grid' });
+    B('build.sliceFineUp', 'Slice up 0.1 m', 'up', () => ed.stepSlice(1, 'fine'), 'Shift ]', { keywords: 'height free fine layer grid' });
+    B('build.sliceFineDown', 'Slice down 0.1 m', 'down', () => ed.stepSlice(-1, 'fine'), 'Shift [', { keywords: 'height free fine layer grid' });
+    B('build.sliceJumpUp', 'Slice up five steps', 'up', () => ed.stepSlice(1, 'jump'), 'Alt ]', { keywords: 'height fast layer grid' });
+    B('build.sliceJumpDown', 'Slice down five steps', 'down', () => ed.stepSlice(-1, 'jump'), 'Alt [', { keywords: 'height fast layer grid' });
     B('build.snap', 'Snap to grid', 'magnet', () => ed.toggleSnap(), 'G', { checked: () => ed.snap, keywords: 'grid align' });
     B('build.gizmoMove', 'Move gizmo', 'move', () => { ed.setTool('select'); ed.setGizmoMode('translate'); }, '1');
     B('build.gizmoRotate', 'Rotate gizmo', 'rotate', () => { ed.setTool('select'); ed.setGizmoMode('rotate'); }, '2');
@@ -896,10 +919,10 @@ const shellMethods = {
     C('play.play', 'Play', 'Play from the Start', 'play', () => ed.play(), { order: ord(), keys: 'P', menu: false, keywords: 'test run' });
     C('play.here', 'Play', 'Test from here', 'testhere', () => ed.playFromHere(), { order: ord(), keys: 'Shift P', menu: false, keywords: 'test run spawn' });
     // Browse (Toy Sets = the franchise browser; "World" now means a world of the maker's game)
-    C('browse.showcase', 'Browse', 'Showcase levels', 'flag', () => ui.openWorlds('showcase', null), { order: ord(), tip: 'Built-in levels from every Toy Set to play or remix', keywords: 'examples demo play remix' });
-    C('browse.toysets', 'Browse', 'Toy Sets', 'toybox', () => ui.openWorlds('worlds'), { order: ord(), tip: 'Every franchise and its part pack', keywords: 'franchise worlds sets packs' });
+    C('browse.showcase', 'Browse', 'Showcase levels', 'flag', () => ui.openWorlds('showcase', null), { legacy: true, order: ord(), tip: 'Built-in levels from every Toy Set to play or remix', keywords: 'examples demo play remix' });
+    C('browse.toysets', 'Browse', 'Toy Sets', 'toybox', () => ui.openWorlds('worlds'), { legacy: true, order: ord(), tip: 'Every franchise and its part pack', keywords: 'franchise worlds sets packs' });
     C('browse.guide', 'Browse', 'Field Guide', 'map', () => ui.openWorlds('guide'), { order: ord(), tip: 'Every part you have spotted while playing', keywords: 'collection encyclopedia' });
-    C('browse.buddy', 'Browse', 'Build Buddy', 'sparkles', () => openBuddy(ed), { order: ord(), tip: 'Ready-made set pieces for any Toy Set', keywords: 'recipes generate set piece helper' });
+    C('browse.buddy', 'Browse', 'Build Buddy', 'sparkles', () => openBuddy(ed), { legacy: true, order: ord(), tip: 'Ready-made set pieces for any Toy Set', keywords: 'recipes generate set piece helper' });
     C('browse.stickers', 'Browse', 'Sticker Book', 'star', () => openStickerBook(), { order: ord(), keywords: 'rewards achievements' });
     C('browse.daily', 'Browse', 'Play the Daily Box', 'dice', () => import('../systems/boxgen.js').then((m) => m.playDailyBox(ui)).catch((e) => console.error('[boxgen]', e)), { order: ord(), tip: 'A fresh generated level every day', keywords: 'random generated challenge' });
     C('browse.title', 'Browse', 'Title screen', 'home', () => ui.showTitle?.(), { order: ord(), keywords: 'home main menu attic games' });

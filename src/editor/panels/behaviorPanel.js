@@ -275,7 +275,7 @@ class BehaviourView {
   enemyUI(enemies, terrs) {
     const ed = this.ed, first = enemies[0], specs = enemies.map((p) => normalizeAI(p.props?.$ai));
     const modes = new Set(specs.map((s) => s.mode)), mode = modes.size === 1 ? specs[0].mode : null, s = specs[0];
-    const label = enemies.length > 1 ? `${enemies.length} enemies` : ed.def(first.type)?.label || 'Enemy';
+    const label = enemies.length > 1 ? `${enemies.length} enemies` : ed.nameOf(first) || 'Enemy';
     const card = AI_CARDS.find((c) => c.mode === mode);
     const wrap = h('div', {}, this.header(label, mode ? card.tip : 'Mixed behaviours: pick one for all', CARD_COLOR[mode] || '#8f97b8'));
     // cards
@@ -408,11 +408,11 @@ class BehaviourView {
   }
   syncRow(enemies, mode) {
     const ed = this.ed; const movers = ed.store.parts.filter((p) => !isEnemyPart(ed, p) && moverCycle(p) > 0);
-    const lab = (p) => (p.props?.name || ed.def(p.type)?.label || p.type) + ' · ' + fmt(moverCycle(p), 0.1) + ' s';
+    const lab = (p) => (p.props?.name || ed.nameOf(p)) + ' · ' + fmt(moverCycle(p), 0.1) + ' s';
     const sel = h('select', { class: 'tb-select', disabled: !movers.length, onchange: (e) => {
       const p = movers[+e.target.value]; if (!p) return; const T = moverCycle(p);
-      this.aiEdit((q, i, ai) => syncAIToCycle({ ...q, props: { ...q.props, $ai: ai } }, T), 'Keep time with ' + (p.props?.name || ed.def(p.type)?.label || 'mover'));
-      ed.ui.toast('Now in step with ' + (p.props?.name || ed.def(p.type)?.label || 'it') + ': ' + fmt(T, 0.1) + ' s a cycle', 'good', 1800); } },
+      this.aiEdit((q, i, ai) => syncAIToCycle({ ...q, props: { ...q.props, $ai: ai } }, T), 'Keep time with ' + (p.props?.name || ed.nameOf(p) || 'mover'));
+      ed.ui.toast('Now in step with ' + (p.props?.name || ed.nameOf(p) || 'it') + ': ' + fmt(T, 0.1) + ' s a cycle', 'good', 1800); } },
       h('option', { value: '', selected: true }, movers.length ? 'Pick a moving part…' : 'No moving parts yet'), movers.map((p, i) => h('option', { value: i }, lab(p))));
     return rowEl('In step with', 'Match its cycle to a moving platform\'s lap time', sel);
   }
@@ -441,7 +441,7 @@ class BehaviourView {
     sec.append(this.seg('They chase', 'Inside: only while you are inside. Never: pure obstacles. Always: anywhere (still turning back at the edge)', [['inside', 'Inside'], ['never', 'Never'], ['always', 'Always']], pp.aggro || 'inside', (v) => setP('aggro', v, 'They chase')));
     sec.append(rowEl('Claim enemies', 'Enemies placed inside belong to it automatically', h('button', { class: 'tb-toggle' + (pp.autoAssign !== false ? ' on' : ''), onclick: () => setP('autoAssign', pp.autoAssign === false, 'Claim enemies inside') })));
     wrap.append(sec);
-    if (members.length) wrap.append(secEl('Who lives here', h('div', { class: 'v7-list' }, members.slice(0, 30).map((e) => h('button', { class: 'v7-li', style: { '--kc': CARD_COLOR[normalizeAI(e.props?.$ai).mode] }, onclick: () => { ed.setSelection([e.id]); ed.focusSelection(); } }, h('i', { html: icon('enemies', 12) }), ed.def(e.type)?.label || e.type, h('small', {}, AI_CARDS.find((c) => c.mode === normalizeAI(e.props?.$ai).mode)?.label || ''))))));
+    if (members.length) wrap.append(secEl('Who lives here', h('div', { class: 'v7-list' }, members.slice(0, 30).map((e) => h('button', { class: 'v7-li', style: { '--kc': CARD_COLOR[normalizeAI(e.props?.$ai).mode] }, onclick: () => { ed.setSelection([e.id]); ed.focusSelection(); } }, h('i', { html: icon('enemies', 12) }), ed.nameOf(e), h('small', {}, AI_CARDS.find((c) => c.mode === normalizeAI(e.props?.$ai).mode)?.label || ''))))));
     else wrap.append(h('p', { class: 'v7-p' }, 'Nobody yet: place enemies inside it, or select enemies and pick this camp in their Behaviour tab.'));
     return wrap;
   }

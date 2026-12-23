@@ -75,7 +75,7 @@ export const T0 = {
 export const FEEL_PRESETS = {
   standard: null,
   floaty: (t) => { scaleGravity(t, 0.75); t.airAccel *= 1.2; },
-  weighty: (t) => { scaleGravity(t, 1.15); t.runSpeed = 7.5; },
+  weighty: (t) => { scaleGravity(t, 1.15); t.runSpeed *= 7.5 / T0.runSpeed; },
   tiny: (t) => { t.scale = 0.6; },
 };
 export function scaleGravity(t, k) { t.gravityUp *= k; t.gravityDown *= k; t.longJumpGravity *= k; t.swimGravity *= k; }
@@ -84,10 +84,10 @@ export function applyCustomFeel(t, c) {
   if (!c || typeof c !== 'object') return;
   const n = (v, a, b) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : null);
   const g = n(c.gravity, 0.4, 1.6); if (g) scaleGravity(t, g);
-  const run = n(c.run, 5, 12); if (run) t.runSpeed = run;
+  const run = n(c.run, 5, 12); if (run) t.runSpeed *= run / T0.runSpeed; // the numbers are for Pip on his own: speed and jump gear still count on top
   const air = n(c.air, 0.3, 1.5); if (air) t.airAccel *= air;
   const h = n(c.jump, 1.5, 4);
-  if (h) { const base = derive(t).jump.apex, k = Math.sqrt(h / Math.max(0.1, base)); for (const key of ['jumpVel', 'jump2Vel', 'jump3Vel', 'jumpCut', 'backflipVy', 'sideflipVy', 'poundJumpVel', 'wallJumpVy', 'twirlVy']) t[key] *= k; }
+  if (h) { const base = derive({ ...t, jumpVel: T0.jumpVel }).jump.apex, k = Math.sqrt(h / Math.max(0.1, base)); for (const key of ['jumpVel', 'jump2Vel', 'jump3Vel', 'jumpCut', 'backflipVy', 'sideflipVy', 'poundJumpVel', 'wallJumpVy', 'twirlVy']) t[key] *= k; }
 }
 
 // Ballistic apex / air time / reach per move (flat ground, run speed, no apex hang and no air drag: a maker's ruler, within

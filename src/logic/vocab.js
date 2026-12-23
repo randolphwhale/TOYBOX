@@ -6,7 +6,7 @@ import { RULE_TRIGGERS, RULE_ACTIONS } from '../core/constants.js';
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
 export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed'];
-export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack'];
+export const EXTRA_ACTIONS = ['askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves'];
 export const ALL_TRIGGERS = [...new Set([...RULE_TRIGGERS, ...EXTRA_TRIGGERS])];
 export const ALL_ACTIONS = [...new Set([...RULE_ACTIONS, ...EXTRA_ACTIONS])];
 // W4K: typed rule-panel slots of kit actions (actions.js registerAction(id, fn, ui) fills it; the Rules panel reads it)
@@ -130,6 +130,7 @@ export function describeTrigger(w = {}) {
     default: return `When ${q(w.on)}`;
   }
 }
+const moveName = (k) => String(k ?? '').replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^(double|triple)$/, '$1 jump');
 const tgt = (a) => grp(a.group ?? a.target);
 export function describeAction(a = {}) {
   let s;
@@ -157,6 +158,9 @@ export function describeAction(a = {}) {
     case 'take': s = `take ${a.n ?? 1} x ${q(a.value ?? a.item)} from the hero`; break;
     case 'heal': s = `heal the hero by ${a.value ?? 1}`; break;
     case 'knack': s = `${a.on === false ? 'take away' : 'teach the hero'} the ${q(a.value ?? a.name)} move`; break;
+    case 'comboMove': s = `${a.on === false ? 'stop' : 'let'} the hero ${q(moveName(a.next))} after a ${q(moveName(a.from))}`; break;
+    case 'jumpSize': s = `make the ${q(moveName(a.value))}` + (+a.h > 0 ? ` ${+a.h} m high` : '') + (+a.d > 0 ? `${+a.h > 0 ? ' and' : ''} ${+a.d} m far` : '') + (+a.h > 0 || +a.d > 0 ? '' : ' its usual size'); break;
+    case 'resetMoves': s = 'give the hero back this level\'s own moves'; break;
     case 'say': s = a.dialogue ? `play the talk "${a.dialogue}"` : `${a.who || a.group ? q(a.who ?? a.group) : 'caption'} says "${q(a.text)}"`; break;
     case 'askControlMode': s = 'choose controls'; break;
     case 'toast': s = `show the message "${q(a.text)}"`; break;

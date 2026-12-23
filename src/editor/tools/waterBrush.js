@@ -424,7 +424,7 @@ export const waterTool = {
     kids.push(uiTip({
       pool: 'Click the outline of a lake, press <kbd>Enter</kbd>, drag the arrow down for depth. Drag for a rectangle.', fill: 'Dig a pit with Sculpt or build walls around a floor, then click inside: the water fills to just below the lowest rim.',
       box: 'Drag a footprint, then drag the arrow up. Any size: there is no cap.', blob: 'Blobs float where you click. Pick a motion first to make them drift, or use the Motion tool (<kbd>M</kbd>) for any route.',
-      tube: 'Raise the build layer (<kbd>]</kbd>) to click points high in the air. <kbd>Shift</kbd>-drag a point afterwards to lift it.', sea: 'One sea per level: clicking again moves it. Turn on the air meter in Level settings for a full underwater level.',
+      tube: 'Raise the slice (<kbd>]</kbd>) to click points high in the air. <kbd>Shift</kbd>-drag a point afterwards to lift it.', sea: 'One sea per level: clicking again moves it. Turn on the air meter in Level settings for a full underwater level.',
       current: 'Start the drag inside the water: the current fills the depth below the surface.', fall: 'Press on the top edge of a cliff and drag down to where it lands (or just click: it finds the ground).', extra: 'Whirlpools go at the surface, bubble streams on the floor.',
     }[W.mode || pr.mode] || ''));
     return kids;
