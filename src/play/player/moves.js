@@ -49,7 +49,7 @@ export const MovesMixin = {
       if (st === 'spin' || this._spinCd > 0) { if (st === 'spin' && this.stateTime > t.spinTime * 0.7) this._spinQueued = true; return false; }
       this._startSpin(t); return true;
     }
-    if (!this.grounded && this.moveEnabled('airSpin') && AIRSPIN_FROM.has(st) && !this.airSpinUsed && !this._launchFlight) { this._startAirSpin(t, this._wish(input)); return true; }
+    if (!this.grounded && this.moveEnabled('airSpin') && !this._launchFlight && !(st === 'pound' && this.poundPhase !== 0) && this.canFollow('airSpin', AIRSPIN_FROM.has(st) && !this.airSpinUsed)) { this._startAirSpin(t, this._wish(input)); return true; }
     return false;
   },
   // ---------- run ----------
@@ -101,14 +101,15 @@ export const MovesMixin = {
     if (this.punch) { this._punchWait = t.punchBuffer; return false; }
     const air = !this.grounded || this._isAir(this.state);
     let ok = air ? this.moveEnabled('airPunch') && PUNCH_AIR.has(this.state) && !this._launchFlight : PUNCH_GROUND.has(this.state) && !this._forcedLow;
-    ok = this.canFollow?.('punch', ok) ?? ok;
+    if (air && this.moveEnabled('airPunch')) ok = this.canFollow('punch', ok); // on the ground a punch follows nothing
     if (!ok) return false;
     this._startPunch(t, air); return true;
   },
   _startPunch(t, air) {
     const n = this._punchGap < t.punchChain && this._punchN < PUNCHES.length && this.moveEnabled('punchCombo') ? this._punchN + 1 : 1;
     const d = PUNCHES[n - 1]; this._punchN = n; this._punchWait = 0; this._spinWait = 0;
-    this.punch = { n, t: 0, dur: d.dur, active: d.active, def: d, hits: new Set(), landed: false };
+    this.punch = { n, t: 0, dur: d.dur, active: d.active, def: d, hits: new Set(), landed: false, from: this.state };
+    if (air) this._airPunched = true;
     // face the foe in reach, else the way the stick points
     const tgt = this.faceLock == null ? this.ctx.combat?.autoAim?.(_c.set(this.pos.x, this.pos.y + 0.8 * this.scale, this.pos.z), this.yaw, { deg: 70, range: (d.range + 1.2) * this.scale }) : null;
     const w = this._wish(this._lastInput || {});
@@ -126,7 +127,7 @@ export const MovesMixin = {
   },
   _endPunch() {
     if (!this.punch) return;
-    this.punch = null; this._punchGap = 0; this.model?.punchAnim?.(null);
+    this.punch = null; this._punchGap = 0;
   },
   _punchStep(dt, input, t) {
     if (!this.punch) { // a spin between two punches does not break the combo
@@ -135,7 +136,7 @@ export const MovesMixin = {
     }
     const P = this.punch; P.t += dt;
     if (this._punchWait > 0) this._punchWait -= dt;
-    if (!PUNCH_KEEP.has(this.state)) { this._endPunch(); return; }
+    if (!PUNCH_KEEP.has(this.state) && this.state !== P.from) { this._endPunch(); return; }
     if (P.t >= P.active[0] && P.t <= P.active[1] + dt) this._punchHits(P, t);
     if (this._spinWait > 0 && P.t > P.active[1]) return;
     if (this._punchWait > 0 && P.t >= P.def.next && this.moveEnabled('punchCombo')) { this._endPunch(); this._tryPunch(input, t); return; }
@@ -169,7 +170,7 @@ export const MovesMixin = {
   },
   _startAirSpin(t, w) {
     this.setState('airspin'); this._spinHits.clear();
-    this.airSpinUsed = true; this._airSpun = true; this.diveUsed = true; this.jumpCutDone = true; // _airSpun: cleared only by ground / bounce / launch / climb / water
+    this.airSpinUsed = true; this._airSpun = true; this.diveUsed = true; this.jumpCutDone = true; this.poundPhase = 0; // _airSpun: cleared only by ground / bounce / launch / climb / water
     this.vel.y = Math.max(this.vel.y, t.airSpinVy);
     if (w.mag > 0.3) { // heading snaps to the held direction, speed kept (gap correction)
       const sp = Math.hypot(this.vel.x - this.airBase.x, this.vel.z - this.airBase.z);
@@ -297,7 +298,7 @@ export const MovesMixin = {
     const sp = fromPound ? t.poundDiveFwd : Math.max(t.diveFwd, Math.min(this.hSpeed + 2, t.diveMaxFwd));
     this.vel.x = fx * sp; this.vel.z = fz * sp;
     this.vel.y = fromPound ? t.poundDiveVy : this.grounded ? t.diveVy : Math.max(this.vel.y * 0.3, 0) + t.diveVy * 0.85;
-    this.grounded = false; this.diveUsed = true; this.airSpinUsed = true; this.coyoteT = 1; this.poundPhase = 0;
+    this.grounded = false; this.diveUsed = this._dove = true; this.airSpinUsed = true; this.coyoteT = 1; this.poundPhase = 0;
     this._diveHits.clear();
     this.setState('dive');
     this._audio('whoosh', { pitch: fromPound ? 0.9 : 1 });

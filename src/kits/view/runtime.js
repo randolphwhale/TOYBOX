@@ -697,28 +697,33 @@ export function createView(ctx, world) {
     sfx('chime',{pitch:1.3});
   }
   // Compose each field independently. The underlying unlocks survive field exit.
-  const localMoves={},owners={};
+  // Three maps in one pass: moves, follow-ups (chains) and jump sizes. player/moveset.js describes them.
+  const localMoves={},localChains={},owners={};let localSizes=null,sizeKey='';
   function moveFields(p){
-    for(const k in localMoves){delete localMoves[k];delete owners[k]}
+    for(const o of [localMoves,localChains,owners])for(const k in o)delete o[k];
+    const sizes={};let key='';
     const apply=z=>{
-      const moves=z.part?.props?.$moves;
-      if(!moves||!z.enabled)return;
+      const {$moves:moves,$chains:chains,$jumps:jumps}=z.part?.props||{};
+      if(!(moves||chains||jumps)||!z.enabled)return;
       if(z.part.type==='vw_move_zone'){
         const dx=p.pos.x-z.pos.x,dz=p.pos.z-z.pos.z,c=Math.cos(z.yaw),s=Math.sin(z.yaw);
         if(Math.abs(dx*c-dz*s)>z.hx||Math.abs(dx*s+dz*c)>z.hz||p.pos.y<z.pos.y-.025||p.pos.y>z.pos.y+z.h)return;
       }else if(!z.contains(p.pos))return;
-      for(const k in moves){
-        if(typeof moves[k]!=='boolean')continue;
+      const wins=k=>{
         const prev=owners[k],priority=z.priority??1;
-        if(!prev||priority>(prev.priority??1)||(priority===(prev.priority??1)&&z.volume<prev.volume)){
-          localMoves[k]=moves[k];owners[k]=z;
-        }
-      }
+        if(prev&&!(priority>(prev.priority??1)||(priority===(prev.priority??1)&&z.volume<prev.volume)))return false;
+        owners[k]=z;return true;
+      };
+      for(const k in moves)if(typeof moves[k]==='boolean'&&wins(k))localMoves[k]=moves[k];
+      for(const k in chains)if(typeof chains[k]==='boolean'&&wins(k))localChains[k]=chains[k];
+      for(const k in jumps)if(jumps[k]&&typeof jumps[k]==='object'&&wins('size '+k))sizes[k]=jumps[k];
     };
     V.zones.forEach(apply);V.rooms.forEach(apply);
     if((R.kind==='top'||R.kind==='room')&&!cfg.top.jump&&localMoves.jump===undefined)localMoves.jump=false;
     if(R.kind==='side'&&!cfg.side.wallJump&&localMoves.wallKick===undefined)localMoves.wallKick=false;
-    p._zoneMoves=localMoves;
+    for(const k in sizes)key+=k+JSON.stringify(sizes[k]);
+    if(key!==sizeKey){sizeKey=key;localSizes=key?sizes:null}
+    p.setZoneMoves(localMoves,localChains,localSizes);
   }
   let first = true;
   on('respawn', () => {
@@ -819,7 +824,7 @@ export function createView(ctx, world) {
     popHint(0); hud.dispose(); setViewProfile(ctx, null);
     if (scroll) { try { ctx.player?.release?.('view-room'); } catch (e) {} if (pausedByUs) { try { ctx.paused = false; } catch (e) {} } }
     if (layerAnim) { try { ctx.player?.release?.('view-layer'); } catch (e) {} }
-    try { tunedOn?.tuningMods?.delete?.(tune); if(tunedOn)tunedOn._zoneMoves=null; } catch (e) {}
+    try { tunedOn?.tuningMods?.delete?.(tune); tunedOn?.setZoneMoves?.(); } catch (e) {}
     try { unFacing?.(); } catch (e) {} unFacing = null;
     for (const u of unAim) { try { u(); } catch (e) {} } unAim.length = 0;
     marker?.dispose();

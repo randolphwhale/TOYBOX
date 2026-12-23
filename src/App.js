@@ -225,11 +225,14 @@ export class App {
     // opts.level: play this level instead of the editor's (game levels never replace what you are editing)
     if(opts?.level?.settings?.sky)this.env.setSky(opts.level.settings.sky,true);
     const playLevel=structuredClone(opts?.level || this.store.getLevel());
-    const board=window.__tbGameBoard;
-    if(!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
+    const board=window.__tbGameBoard,own=!opts?.level||(opts.areaSave&&!this.runner); // the editor's level, also in its other areas
+    if(own&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
       playLevel.ext??={};playLevel.ext.threadPreview={...structuredClone(board.currentGame().options.threads),testLevel:board.editingLevel()};
     }
-    const tables=!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.learnsets;
+    // the open game's own moveset, as GameRunner hands it to its levels
+    const gameMoves=own&&board?.editingLevel?.()&&board.currentGame()?.options?.player;
+    if(gameMoves){playLevel.ext??={};playLevel.ext.gamePlayer=structuredClone(gameMoves)}
+    const tables=own&&board?.editingLevel?.()&&board.currentGame()?.options?.learnsets;
     if(tables){playLevel.ext??={};playLevel.ext.battle??={};playLevel.ext.battle.learnsets=structuredClone(tables)}
     this.world = new PLAY.World(playLevel, { scene: this.scene, renderer: this.renderer, camera: this.camera, dom: this.renderer.domElement, registry, kit, sfx, particles: this.particles, hud: this.hud, env: this.env, onExit: () => this.leavePlay(), save: this.runner?.save || opts?.areaSave || undefined });
     showMakerPins(this.world,this.makerPinsAllowed() && readSettings().display.makerPins);
