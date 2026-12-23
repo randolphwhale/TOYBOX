@@ -11,9 +11,9 @@ export function plan(sr = 1, sh = 1) {
 }
 function build({ color = 'berry', sr = 1, sh = 1 } = {}) {
   const P = plan(sr, sh), { k } = P, m = new Model(), rim = (r, d) => r - d * k; // edges keep their roundness on a wide pad
-  m.add(lathe([[P.footR, 0], [P.footR, 0.1 * k], [rim(P.footR, 0.18), P.foot], [0, P.foot]], { seg: 14, fillet: 0.05 * k, steps: 1, cos: 0.2 }), shine(0x4a6fd8));
+  m.add(lathe([[0, 0], [P.footR, 0], [P.footR, 0.1 * k], [rim(P.footR, 0.18), P.foot], [0, P.foot]], { seg: 14, fillet: 0.05 * k, steps: 1, cos: 0.2 }), shine(0x4a6fd8));
   const coil = m.node('coil', [0, P.foot, 0]), N = Math.round(10 * P.turns);
-  m.add(tube(Array.from({ length: N + 1 }, (_, i) => { const a = i / N * P.turns * TAU + 2.4; return V3(Math.sin(a) * P.coilR, -0.04 * k + i / N * (P.span + 0.1 * k), Math.cos(a) * P.coilR); }), P.wire, P.wire, { seg: 5, rings: N + 2, caps: false }), shine(0xffd23c), { in: coil, ao: false });
+  m.add(tube(Array.from({ length: N + 1 }, (_, i) => { const a = i / N * P.turns * TAU + 2.4; return V3(Math.sin(a) * P.coilR, -0.04 * k + i / N * (P.span + 0.1 * k), Math.cos(a) * P.coilR); }), P.wire, P.wire, { seg: 5, rings: N + 2 }), shine(0xffd23c), { in: coil, ao: false });
   const top = m.node('top', [0, P.foot + P.span, 0]), r = P.r;
   m.add(lathe([[0, 0], [rim(r, 0.11), 0], [r, 0.08 * k], [rim(r, 0.11), 0.18 * k], [r * 0.4675, 0.25 * k], [0, 0.27 * k]], { seg: 16, fillet: 0.03 * k, steps: 1, cos: 0.1 }), shine(TOP[color] || TOP.berry), { in: top, ao: false, shade: (x, y) => 0.8 + 0.2 * sstep(0, 0.1 * k, y) });
   // a plump white star, raised a little so it follows the dome

@@ -17,7 +17,7 @@ ok('pieces build, face up and stay small', () => {
     assert.equal(pieceGeometry(d.id, 0), pieceGeometry(d.id, 0)); }
 });
 ok('spec: cleaned, clamped, stable', () => {
-  assert.equal(cleanSkybox(null), null); assert.equal(cleanSkybox(undefined), null); assert.deepEqual(cleanSkybox({ base: 'nope' }), { v: 1, base: 'grass' });
+  assert.equal(cleanSkybox(null), null); assert.deepEqual(cleanSkybox({ base: 'grass', floor: 0 }), { v: 1, base: 'grass', floor: 0 }); assert(!('floor' in cleanSkybox({ base: 'grass', floor: 1 }))); assert.equal(cleanSkybox(undefined), null); assert.deepEqual(cleanSkybox({ base: 'nope' }), { v: 1, base: 'grass' });
   assert.deepEqual(cleanPiece({ k: 'hill', a: -30, d: 9999, y: NaN, s: 0, r: 360, c: 0, f: 0, m: 0 }), { k: 'hill', a: 330, d: LIMITS.d[1], y: 0, s: LIMITS.s[0] });
   const own = { v: 1, base: 'none', pieces: skyboxPieces(freshSkybox()) }; assert.deepEqual(cleanSkybox(cleanSkybox(own)), cleanSkybox(own)); assert.deepEqual(own.pieces.map(cleanPiece), own.pieces);
   assert.equal(cleanSkybox({ base: 'grass', pieces: [{ k: 'from_the_future', a: 1, d: 200, y: 0, s: 1 }] }).pieces.length, 1); assert.equal(cleanSkybox({ base: 'grass', pieces: Array(999).fill({ k: 'hill' }) }).pieces.length, LIMITS.pieces);

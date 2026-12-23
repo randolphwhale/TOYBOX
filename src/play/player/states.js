@@ -44,5 +44,5 @@ export function stateClassOf(p) {
 }
 // move names reported by the 'playerMove' event and toggled by level.ext.player.moves / player.setMove (knacks)
 export const REQUIREMENTS={climbLeap:['jump','climb'],waterJump:['jump'],airJump:['jump'],airSpin:['spin'],poundJump:['jump','groundPound'],doubleJump:['jump'],tripleJump:['jump','doubleJump'],flips:['jump'],longJump:['jump'],wallKick:['jump'],twirl:['jump','spin'],rollJump:['jump','roll'],
-  doubleTapRun:['run'],punchCombo:['punch'],airPunch:['punch'],weaponSpin:['spin']};
-export const MOVE_NAMES = ['jump','doubleJump','tripleJump','airJump','rollJump','climbLeap','waterJump','poundJump','airSpin', 'longJump', 'flips', 'spin', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'swimDash', 'twirl', 'run', 'doubleTapRun', 'punch', 'punchCombo', 'airPunch', 'weaponSpin'];
+  punchCombo:['punch'],airPunch:['punch'],weaponSpin:['spin']};
+export const MOVE_NAMES = ['jump','doubleJump','tripleJump','airJump','rollJump','climbLeap','waterJump','poundJump','airSpin', 'longJump', 'flips', 'spin', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'swimDash', 'twirl', 'run', 'punch', 'punchCombo', 'airPunch', 'weaponSpin'];
