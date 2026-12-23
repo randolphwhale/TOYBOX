@@ -11,7 +11,7 @@ const part = (id, type, pos, o = {}) => ({ id, type, pos, rot: 0, yaw: 0, scale:
 const ground = (o = {}) => part('g', 'ground_slab', [0, 0, 0], { scale: [4, 1, 4], ...o });
 const start = (pos = [0, 1.1, 0]) => part('s', 'start', pos);
 const level = (parts, settings = {}) => ({ version: 1, name: 'Zones', settings: { sky: 'day', killY: -30, timeLimit: 0, ...settings }, parts });
-const play = async (parts, settings) => { const w = await makeWorld(level(parts, settings)); setInput(w, stubInput()); tick(w, 5); return w; };
+const play = async (parts, settings) => { const w = await makeWorld(level(parts, settings)); setInput(w, stubInput()); tick(w, 60); return w; }; // long enough to stand on the ground
 const tick = (w, k, each) => { for (let i = 0; i < k; i++) { each?.(w.player, i); w._substep(0.01, true); } };
 const put = (w, x, y, z) => { const p = w.player; p.pos.set(x, y, z); p.vel.set(0, 0, 0); p.grounded = false; p.body.grounded = false; p._apiMoved = true; p.setState('fall'); };
 const face = (o) => ({ deathZones: { faces: o } });
@@ -130,6 +130,24 @@ await test('planet: walking all the way round is safe, falling to it from too hi
   inp.move.z = 0; w.player.respawn(); tick(w, 30); put(w, 30, 8, 0); w.deathZones.fresh = true; tick(w, 1); const x = w.player.pos.x; let k = 0; while (!w.player.dead && k++ < 600) w._substep(0.01, true);
   const d = x - w.player.pos.x; assert.ok(w.player.dead && d > 11 && d < 14, 'fell sideways ' + d);
 });
+await test('a bounce starts a new fall', async () => {
+  const w = await play([ground(), start(), part('t', 'trampoline', [60, 0, 0], { scale: [2, 1, 2] })], long(20)); put(w, 60, 18, 0); w.deathZones.fresh = true;
+  let up = false; for (let i = 0; i < 600 && !up; i++) { tick(w, 1); up = w.player.vel.y > 5; } assert.ok(up, 'bounced');
+  let top = -1e9; for (let i = 0; i < 900 && !w.player.dead; i++) { tick(w, 1); const p = w.player; if (p.vel.y > 0) top = Math.max(top, p.pos.y); else if (p.pos.x < 70) { p.pos.x = 80; p._apiMoved = true; w.deathZones.last.copy(p.pos); } }
+  const d = top - w.player.pos.y; assert.ok(d > 19 && d < 22, 'fell ' + d);
+});
+await test('a boat going down pools is not falling', async () => {
+  const size = def('water').size, parts = [ground(), start(), part('v', 'vh_motorboat', [100, 2, 0])]; for (let i = 0; i < 9; i++) parts.push(part('w' + i, 'water', [100 + i * 12, -i * 5 - 2, 0], { scale: [12 / size[0], 4 / size[1], 3] }));
+  const w = await play(parts, long(25)), v = w.byId.get('v'); w.player.mount(v); assert.equal(w.player.mounted, v); const y = v.pos.y;
+  for (let i = 0; i < 1500 && v.pos.x < 190 && !w.player.dead; i++) { v.body.vel.x = 5; v.body.vel.z = 0; tick(w, 1); } assert.equal(w.player.dead, false); assert.ok(v.pos.y < y - 28, 'came down ' + (y - v.pos.y));
+});
+await test('diving as a borrowed flier is not falling', async () => {
+  const w = await makeWorld({ ...level([ground(), start(), part('e', 'enemy_flyer', [3, 2, 0])], long(25)), ext: { view: { possession: true } } }); setInput(w, stubInput()); tick(w, 5); w.borrow.enter(w.byId.get('e')); assert.ok(w.borrow.host);
+  w.input.jump = { held: true, pressed: false, released: false }; tick(w, 1200); const y = w.player.pos.y; w.input.jump = { held: false, pressed: false, released: false }; w.input.crouch = { held: true, pressed: false, released: false };
+  tick(w, 900); assert.equal(w.player.dead, false); assert.ok(w.player.pos.y < y - 30);
+});
+await test('a Start high in the air lets the hero land once', async () => { const w = await play([ground(), start([0, 40, 0])], long(25)); tick(w, 600); assert.equal(w.player.dead, false); assert.ok(w.player.grounded); assert.ok(fallFrom(w, 60, 50, 0) > 24, 'and later falls count'); });
+await test('a zipline reaches to its end post', () => { const b = levelBounds(level([ground(), part('z', 'zipline', [4, 1, 0], { rot: 1, props: { offset: [40, -2, 0] } })]), def); assert.ok(b.min[2] < -39 || b.max[2] > 39); assert.ok(b.max[0] < 30); });
 await test('off means off', async () => { const w = await play([ground(), start()], { killY: -500 }); assert.equal(fallFrom(w, 60, 50, 0, 300), null); });
 
 log(`\n[death_zones] ${bad ? 'FAIL' : 'PASS'}: ${n - bad}/${n}`); process.exit(bad ? 1 : 0);

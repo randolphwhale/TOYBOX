@@ -7,6 +7,7 @@ import { h, kbdHtml } from '../dom.js';
 import { icon } from '../icons.js';
 import { injectCss } from '../tools/pathWidget.js';
 import { zoneInfo } from '../tools/deathZoneTool.js';
+import { zonesPatch } from '../../play/deathZones.js';
 import {
   motionEditor, clock, specOf, hasOwnMotion, isLegacyMover, motionInfo, PRESETS, KIND_INFO, convertKind, findTrack, trackParts,
   followersOf, LEGACY_TYPES,
@@ -148,7 +149,7 @@ function moverView(ed, ctl, movers, lvl) {
   const solid = typeof def0?.colliders === 'function' && !['items', 'powerups', 'enemies', 'characters', 'water', 'logic'].includes(def0?.category);
   if (info && solid && info.maxSpeed > 14) out.push(h('div', { class: 'tbmp-badge', html: icon('warn', 16) + '<div><b>Faster than the hero can ride</b> (' + fmt(info.maxSpeed, 1) + ' m/s). Riders slip off above 14 m/s.</div>' }));
   const floor = zoneInfo(ed).planes.bottom ?? -Infinity;
-  if (info && Number.isFinite(info.minY) && info.minY < floor + 1) out.push(h('div', { class: 'tbmp-badge', html: icon('warn', 16) + '<div><b>Goes into the death zone below</b> (' + fmt(floor, 1) + ' m): a rider would fall and die.</div>' }, h('button', { onclick: () => ed.setSettings({ killY: Math.max(-1000, Math.floor(info.minY - 6)) }, 'Lower the death zone') }, 'Lower the death zone')));
+  if (info && Number.isFinite(info.minY) && info.minY < floor + 1) out.push(h('div', { class: 'tbmp-badge', html: icon('warn', 16) + '<div><b>Goes into the death zone below</b> (' + fmt(floor, 1) + ' m): a rider would fall and die.</div>' }, h('button', { onclick: () => { const z = structuredClone(zoneInfo(ed).zones); Object.assign(z.faces.bottom, { mode: 'fixed', at: Math.max(-1000, Math.floor(info.minY - 6)) }); ed.setSettings(zonesPatch(z), 'Lower the death zone'); } }, 'Lower the death zone')));
   if (n0.mode === 'once' && !n0.startOn) out.push(h('div', { class: 'tbmp-badge blue', html: icon('sparkle', 16) + '<div>It will move once at the start and stop. Pick a <b>Starts</b> option to trigger it later.</div>' }));
   if (ctl.warnCount && ed.selection.size === 1 && solid) out.push(h('div', { class: 'tbmp-badge red', html: icon('warn', 16) + '<div>The red part of the route <b>pushes through</b> other solid parts. Fine for saws, not for platforms.</div>' }));
   if (movers.some(isLegacyMover)) out.push(h('p', { class: 'tbmp-note' }, 'Classic platform settings are shown here; any change below switches it to the new motion (the old Travel offset is then ignored).'));

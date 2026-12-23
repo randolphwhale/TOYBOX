@@ -114,6 +114,9 @@ export function partBounds(part, def, level = { parts: [] }, tracks = new Map())
     points = r.points;
     if (r.turns) { const R = Math.hypot(w, h, d) / 2, m = base[1] + h / 2; hx = hz = R; y0 = m - R; y1 = m + R; } // any way round
   }
+  // ziplines and rails run from their post to an end of their own, as far away as the maker likes
+  const end = def?.props?.offset?.type === 'vec3' && !LEGACY_MOVERS.has(part.type) ? part.props?.offset || def.props.offset.default : null;
+  if (Array.isArray(end) && end.length === 3 && end.every(Number.isFinite)) points = points.flatMap((p) => [p, [p[0] + end[0] * c + end[2] * s, p[1] + end[1], p[2] - end[0] * s + end[2] * c]]);
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const p of points) {
     const lo = [p[0] + base[0] - hx, p[1] + y0, p[2] + base[2] - hz], hi = [p[0] + base[0] + hx, p[1] + y1, p[2] + base[2] + hz];
@@ -168,10 +171,13 @@ const Y = new Vector3(0, 1, 0), _p = new Vector3(), _up = new Vector3(), _d = ne
 const STRIDE = 6;      // metres in one tick: more is a teleport, not a fall
 const DRIFT = 4;       // m/s: a glide, a parachute or a hover comes down slower than this
 const DRIFT_TIME = 0.8; // ...for this long before it stops counting as falling
-const SURFACES = new Set(['swim', 'wallslide']);
+const RISE = 1;        // m/s: going up this fast (a bounce, an air jump, a launch) makes the next way down a new fall
+// Held by a surface, by water or by something that flies: coming down like this is a choice, not a fall
+const CARRIED = new Set(['swim', 'wallslide', 'wallcrawl', 'ceilwalk', 'poster', 'burrow', 'bubble', 'swing', 'hover', 'kite', 'plane', 'rocket']);
+const HOST_FLIES = new Set(['fly', 'swim', 'rope', 'fixed']);
 
 export class DeathZones {
-  constructor(world) { this.w = world; this.drop = 0; this.slow = 0; this.last = new Vector3(); this.up = new Vector3(0, 1, 0); this.fresh = true; }
+  constructor(world) { this.w = world; this.drop = 0; this.slow = 0; this.last = new Vector3(); this.up = new Vector3(0, 1, 0); this.fresh = true; this.landed = false; }
   // settings are read again only when they change, so this is cheap to ask every substep
   _sync() {
     const s = this.w.level.settings || {};
@@ -219,11 +225,12 @@ export class DeathZones {
   }
   _supported(p) {
     if (this.w.pipes?.ride) return true;
-    const ride = p.mounted || this.w.borrow?.host;
-    if (!ride) return p.grounded || p.held || p.onHandhold || SURFACES.has(p.state);
+    const borrow = this.w.borrow, host = borrow?.host, ride = p.mounted || host;
+    if (!ride) return p.grounded || p.held || p.climb || p.onHandhold || CARRIED.has(p.state);
+    if (ride === host && (HOST_FLIES.has(borrow.jump) || borrow.climbing)) return true;
     // rails, ziplines and ropes carry the hero and have no body of their own; a craft is flying, not falling
     if (ride.isCraft || ride.hang || !ride.body) return true;
-    return ride.kb ? !ride.kb.airborne : !!ride.body.grounded;
+    return ride.kb ? !ride.kb.airborne : !!(ride.body.grounded || ride.wet || ride.onWater || ride.body.water);
   }
   // How far the hero has come down since the top of this fall, along the pull they are in
   _fallen(p, h) {
@@ -231,9 +238,12 @@ export class DeathZones {
     const turned = up.dot(this.up) < 0.86; // gravity flipped: that is the start of a new fall
     const jumped = step.lengthSq() > STRIDE * STRIDE;
     this.last.copy(p.pos); this.up.copy(up);
-    if (this.fresh || turned || jumped || this._supported(p)) { this.fresh = false; this.drop = 0; this.slow = 0; return 0; }
+    // a Start or checkpoint high in the air must not kill forever: the first way down after a spawn is free
+    if (p._sinceSpawn && p._sinceSpawn !== this.spawn) { this.spawn = p._sinceSpawn; this.landed = false; }
+    const held = this._supported(p); if (held) this.landed = true;
+    if (this.fresh || turned || jumped || held || !this.landed) { this.fresh = false; this.drop = 0; this.slow = 0; return 0; }
     const down = -step.dot(up);
-    this.drop = Math.max(0, this.drop + down);
+    this.drop = down < -RISE * h ? 0 : Math.max(0, this.drop + down);
     this.slow = down > 0 && down < DRIFT * h ? this.slow + h : 0;
     if (this.slow > DRIFT_TIME) this.drop = 0;
     return this.drop;

@@ -22,7 +22,8 @@ const get = (v, axis) => (axis === 0 ? v.x : axis === 1 ? v.y : v.z);
 const INFO = new WeakMap();
 export function zoneInfo(ed) {
   let c = INFO.get(ed);
-  if (!c) { INFO.set(ed, (c = {})); for (const ev of ['added', 'removed', 'changed', 'reset', 'settings']) ed.store.on(ev, () => { c.info = null; if (ev !== 'settings') c.bounds = undefined; }); }
+  if (!c) { INFO.set(ed, (c = {})); for (const ev of ['added', 'removed', 'changed', 'reset', 'settings']) ed.store.on(ev, () => { c.info = null; if (ev !== 'settings') c.bounds = undefined; });
+    ed.registry?.onLoaded?.(() => { c.info = null; c.bounds = undefined; }); } // real sizes arrive with a lazy chunk
   if (c.info) return c.info;
   const level = ed.store.getLevel(), def = (t) => ed.def(t);
   if (c.bounds === undefined) c.bounds = levelBounds(level, def);
@@ -233,15 +234,15 @@ const tool = {
   hint: () => { const k = kbdHtml, S = '<span class="sep">•</span>'; return ST.drag ? `Release to set ${S} ${k('Shift')} finer ${S} ${k('Esc')} cancel` : `Drag a red wall to move it ${S} click a <b>&nbsp;+&nbsp;</b> to add one ${S} ${k('1')}–${k('6')} pick ${S} ${k('Enter')} on or off ${S} arrow keys move ${S} ${k('Esc')} done`; },
   activate(ed) {
     ST.on = true; ST.hover = ST.drag = null; ST.key = ST.issueKey = ''; ST.issueGen = 0; ST.active = 'bottom'; ed.clearSelection();
-    const c = ed.cam; ST.view = { t: c.goalTarget.clone(), yaw: c.goalYaw, pitch: c.goalPitch, dist: c.goalDist };
+    const c = ed.cam; ST.view = { t: c.goalTarget.clone(), yaw: c.goalYaw, pitch: c.goalPitch, dist: c.goalDist, lens: c.lens };
     ST.el = h('div', { class: 'dz-chips' }, FACES.map((f) => (ST.chips[f.id] = h('div', { class: 'dz-chip' })))); ed.ui.root.prepend(ST.el);
     // undo, redo and edits from anywhere else redraw the panel
-    ST.off = ['settings', 'reset', 'added', 'removed', 'changed'].map((ev) => ed.store.on(ev, () => { if (ev !== 'settings') ST.issueGen++; ed.ui.schedulePanel(); }));
+    ST.off = ['settings', 'reset', 'added', 'removed', 'changed'].map((ev) => ed.store.on(ev, () => { if (ST.drag) endDrag(ed, false); if (ev !== 'settings') ST.issueGen++; ed.ui.schedulePanel(); }));
     c.goalPitch = Math.min(c.goalPitch, 0.42); frame(ed);
   },
   deactivate(ed) {
     endDrag(ed, false); setHover(ed, null); ST.on = false; ovDispose(ST.group); ST.group = null; ST.el?.remove(); ST.el = null; for (const f of ST.off || []) f?.();
-    const v = ST.view, c = ed.cam; if (v) { c.goalTarget.copy(v.t); c.goalYaw = v.yaw; c.goalPitch = v.pitch; c.goalDist = v.dist; c.flyT = 0.7; } ST.view = null;
+    const v = ST.view, c = ed.cam; if (v && v.lens === c.lens) { c.goalTarget.copy(v.t); c.goalYaw = v.yaw; c.goalPitch = v.pitch; c.goalDist = v.dist; c.flyT = 0.7; } ST.view = null;
   },
   update(dt, ed) { rebuild(ed); placeHandles(ed); },
   onHover(ed) { if (!ST.drag) { ed.scene3d.setHover(null); const p = ed.mouse.in ? pick(ed) : null; setHover(ed, p?.id || null); if (p && !p.on) ed.canvas.style.cursor = 'pointer'; } },
