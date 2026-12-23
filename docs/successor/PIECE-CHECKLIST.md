@@ -36,8 +36,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 - [ ] The maker gets **a few** colours to change. Every subtle variation is worked out from those, as a difference from the chosen colour.
 - [ ] With the default palette the piece looks exactly as it did before the palette existed.
-- [ ] Colours are shown as circles on the easel, for every piece.
-- [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each, not a dropdown.
+- [ ] Colours are circles on the easel, for every piece. A designed palette is named slots in `def.palette`.
+- [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each (`def.appearanceOptions`), not a dropdown.
 
 ## 4. Solidity and bounce
 
@@ -57,8 +57,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 6. Size and names
 
-- [ ] Enemies and similar creatures come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler.
-- [ ] Check whether small or large needs its own behaviour or model, and note the answer.
+- [ ] Enemies, characters and creature rides come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler. A new creature gets this by itself; `fixedSizes: true` or `false` in its definition overrides it.
+- [ ] Check it at all four sizes: body, attacks, how it is beaten, and whether Pip can still reach what he needs to. *(ours)*
+- [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`.
 - [ ] Land, terrain, decoration and the like keep a free size slider.
 
 ## 7. Settings
@@ -69,7 +70,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
   - **False**: it looks solid but can be walked through.
 - [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept.
 - [ ] If it can hold, give or spawn other pieces, it uses the shared Contains setting. *(planned beyond the pieces that have it)*
-- [ ] If a setting makes sense at more than one level, say which ones it can be set at (game, level, area, piece, or changed by a rule or event) and which wins. Do not add a second setting that overlaps an existing one.
+- [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level". *(planned: being built)*
+- [ ] A setting that can be overridden says what is in charge right now. *(ours)*
+- [ ] Do not add a second setting that overlaps an existing one.
 - [ ] Settings can be changed by rules and events where that makes sense.
 - [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group.
 - [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out.
@@ -77,6 +80,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 8. Systems it belongs to
 
 - [ ] **Placing a piece never switches on a system by surprise.** A bed placed from the palette is a bed: it does not add the day and night display or any home features.
+- [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys. *(planned: being built)*
+- [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. *(planned: being built)*
+- [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. *(planned: being built)*
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Pip can press E to sit, and whether a bed can be slept in is a setting.
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench.
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes).
@@ -98,10 +104,19 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It can be placed, moved, turned, resized, copied, undone and saved without surprises, on the ground, on the side of another piece and in empty air.
 - [ ] Its palette picture shows the current model.
 - [ ] If it is terrain, touching or overlapping identical pieces **join** into one shape (with a "don't join" option). Pieces with their own motion or their own hidden or appearing setting do not join, unless the whole group shares it.
-- [ ] Panels and pop-ups keep their size while in use. Nothing jumps when something is selected.
+- [ ] Panels and pop-ups keep their size while in use. Pressing, selecting or playing never changes the size or moves the controls. An option that only sometimes applies stays visible, greyed out.
 - [ ] New interface parts follow the 3DS look and do not look like a phone game.
 
-## 12. Finishing
+## 12. Proposed, waiting for w
+
+Not rules yet. They come from the gravity report and from details of the settings report that w has not ruled on (2026-12-23). Follow them where it costs nothing, and do not present them to w as decided.
+
+- [ ] One idea has one display.
+- [ ] A piece can be a planet only if it is land, solid on all sides, one connected part and still, with no opening or interior, and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece.
+- [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull.
+- [ ] A piece that can float has a visible, solid underside.
+
+## 13. Finishing
 
 - [ ] A problem is fixed where it starts, so it cannot come back in another piece. No patches over one case.
 - [ ] Nothing else changed. If you were asked for one thing about a look, everything else stays as it was.
