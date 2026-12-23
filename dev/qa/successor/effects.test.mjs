@@ -1,9 +1,11 @@
 // One list for everything that changes Pip (src/play/effects.js), on the real World:
 //  1. adding up, taking back exactly, limits, time, and hearts that can't be farmed by putting something on and off;
 //  2. moves: rule > zone > effects > the level's own set;  3. rules, modifiers, heroes, the quest and RPG kits give through it;
-//  4. a checkpoint rewind, a restart and a walk to another area leave the right hearts.
+//  4. a checkpoint rewind, a restart and a walk to another area leave the right hearts;
+//  5. nothing in src changes his hearts or movement behind the list's back.
 // Run: node dev/qa/successor/effects.test.mjs
-import { engine, silence, log } from '../lib.mjs';
+import fs from 'node:fs'; import path from 'node:path';
+import { engine, silence, log, ROOT } from '../lib.mjs';
 const s0 = silence();
 await engine();
 const { mkWorld, P, flat } = await import('../../A/movement.lib.mjs');
@@ -98,5 +100,10 @@ const jumpTop = ({ s, p }) => { let top = 0; const y0 = p.pos.y; s.run(100, (f, 
     const b = world(lvl); prepareJourney(b.w.ctx, src); b.E.set('hat', [{ id: 'hearts', value: 2 }]); b.w.ctx.journey.restore(); ok('his own hearts travel, and clothes add theirs once', b.g.maxHearts === 6 && b.g.hearts === 3, `${b.g.hearts}/${b.g.maxHearts}`);
     const st = b.w.ctx.journey.store('health'); delete st.baseHearts; st.maxHearts = 5; const c = world(lvl); prepareJourney(c.w.ctx, src); c.E.set('quest:hearts', [{ id: 'hearts', value: 2 }]); c.w.ctx.journey.restore(); ok('an older save keeps its total', c.g.maxHearts === 5, c.g.maxHearts);
   }
+}
+{ // 5. one list: a new thing that changes Pip is an effect, so that it adds up with the others and can be taken back
+  const files = fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter((f) => f.endsWith('.js')), found = (re, allowed) => files.filter((f) => !allowed.includes(f.split(path.sep).join('/')) && fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').split('\n').some((l) => re.test(l) && !/^\s*\/\//.test(l)));
+  const tune = found(/tuningMods\S*\.add/, ['franchises/cloud/skyway.js', 'kits/view/runtime.js']), hearts = found(/maxHearts *(\+\+|[-+]?=[^=])/, ['game/Journey.js']); // a cloud he stands on, and a camera mode, are not his; an old save
+  ok('movement is changed through ctx.effects', !tune.length, tune.join()); ok('hearts are changed through ctx.effects or addHeart', !hearts.length, hearts.join());
 }
 log(bad ? `\n${bad} of ${n} FAILED` : `\nAll ${n} checks passed.`); process.exit(bad ? 1 : 0);

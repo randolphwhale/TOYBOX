@@ -114,7 +114,7 @@ export const ACTION_UI = {
   comboMove: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'let the hero'], [false, 'stop the hero']], d: true }), S('next', 'enum', { opts: lower(FOLLOW_NEXT), d: 'dive' }), 'after a', S('from', 'enum', { opts: lower(FOLLOW_FROM), d: 'airSpin' })], make: () => ({ from: 'airSpin', next: 'dive', on: true }) },
   jumpSize: { fam: 'Hero', t: ['make the', S('value', 'enum', { opts: JUMP_SIZES, d: 'jump' }), S('h', 'num', { d: 0 }), 'm high and', S('d', 'num', { d: 0 }), 'm far (0 = usual)'], make: () => ({ value: 'jump', h: 4, d: 0 }) },
   effect: { fam: 'Hero', t: ['change the hero:', S('effect', 'enum', { opts: EFFECTS, d: 'hearts' }), 'by', S('value', 'num', { d: 1 }), 'for', S('seconds', 'sec', { d: 0 }), '(0 = until it is ended)'], make: () => ({ effect: 'hearts', value: 1, seconds: 0 }) },
-  effectOff: { fam: 'Hero', t: ['end what rules changed:', S('effect', 'enum', { opts: EFFECTS, d: 'hearts' })], make: () => ({ effect: 'hearts' }) },
+  effectOff: { fam: 'Hero', t: ['end the change to', S('effect', 'enum', { opts: EFFECTS, d: 'hearts' })], make: () => ({ effect: 'hearts' }) },
   resetMoves: { fam: 'Hero', t: ["give the hero back this level's own moves"], make: () => ({}) },
   gravity: { fam: 'Hero', t: ['set gravity to', S('value', 'enum', { opts: GRAV, d: 'low' })], make: () => ({ value: 'low' }) },
   say: { fam: 'Story', t: [S('who', 'speaker'), 'says', S('text', 'text', { ph: 'Hello!' })], make: () => ({ text: 'Well done!' }) },
