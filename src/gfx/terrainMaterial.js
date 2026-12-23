@@ -45,6 +45,7 @@ const LIGHT = /* glsl */`
     vec3 tbR = inverseTransformDirection(reflect(-tbV, tbNv), viewMatrix);
     vec3 tbQ = vTbW + tbR * (3.0 / max(0.3, dot(abs(tbR), abs(inverseTransformDirection(tbNv, viewMatrix)))));
     float tbP = 0.12 + 0.88 * smoothstep(0.12, 0.88, 0.65 * tbN(tbQ * 0.3) + 0.35 * tbN(tbQ * 0.8 + 5.3));
+    tbP = mix(tbP, 0.56, smoothstep(2.5, 6.0, length(fwidth(tbQ)) / max(1e-5, length(fwidth(vTbW))))); // where a round surface turns away the patches crowd into streaks: even there
     float tbK = (0.2 + 1.5 * tbG * (0.35 + 0.65 * tbT)) * tbP * mix(1.0, 0.35 + 1.3 * tbStrand, 1.0 - smoothstep(1.0, 3.5, length(fwidth(vTbW)) * 128.0)); // single strands only where a pixel is about their size or smaller
     outgoingLight += (diffuseColor.rgb * 0.45 + tbY * vec3(0.55, 0.5, 0.16)) * tbLit * tbK * saturate(1.05 - 1.1 * tbY) * saturate(dot(tbNv, tbS) * 2.0) * TB_SHEEN; // pale colours are near white already
 #endif
