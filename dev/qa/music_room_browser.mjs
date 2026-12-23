@@ -190,6 +190,43 @@ async function saving(){
   same(await p.evaluate(()=>[level.settings.musicTrack,Object.keys(level.ext.songs)]),['song:one',['one','tune1']],'new tune, save only');
   await p.close();console.log('  save, cancel, recover, undo');
 }
+// Faults found in review, kept so they cannot return.
+async function guards(){
+  const t=await room({width:1366,height:650}), {p}=t, undo=()=>p.click('#music-room [aria-label=Undo]');
+  const focused=()=>p.evaluate(()=>{const e=document.activeElement;return !!e.closest('#music-room')&&e.id!=='music-room';});
+  await t.tap('cell:0:4:8');await t.drag('cell:0:4:4','cell:0:4:12',{button:'right'});same(notes(await t.song()).length,0,'right drag from an empty cell erases');
+  await undo();same(notes(await t.song()).length,1,'and can be undone');
+  const e=await t.at('cell:0:4:8',.95);await p.mouse.move(...e);await p.mouse.down();await p.mouse.move(e[0]-15,e[1],{steps:4});await p.mouse.up();await sleep(30);
+  same(notes(await t.song()).length,1,'a short pull on the end keeps the note');
+  await undo();ok(await focused(),'focus stays inside when Undo runs out');
+  await t.tap('cell:0:4:8');await p.mouse.wheel({deltaY:-400});await sleep(60);ok(await focused(),'focus stays inside after the wheel');
+  await t.click('+ Blank');ok((await t.text('.side h3')).includes('next stamp'),'the selection does not follow into another clip');
+  await p.click('#music-room [data-clip="0"]');
+  // every pitch can be reached with a short grid
+  await t.tab('Edit notes');await t.click('Piano roll');for(let i=0;i<2;i++)await t.click('Pitch +1');
+  for(let i=0;i<5;i++)await t.click('Pitch +1');const high=notes(await t.song())[0].pitch;
+  await t.tab('Note list');await p.click('#music-room .readout button');ok(await t.count('[data-f="cell:0:'+high+':8"]'),'the note list brings its note on screen');
+  const name=()=>p.$eval('#music-room .key',k=>k.textContent), was=await name();
+  await p.mouse.move(...await t.at('cell:0:'+high+':0'));for(let i=0;i<4;i++){await p.mouse.wheel({deltaY:-200});await sleep(40);}ok(was!==await name(),'the wheel still scrolls pitch');
+  await t.tab('Markers & signals');await t.set('Step',1);await t.click('Add marker');await t.set('Step',9);await t.click('Add marker');
+  await p.click('#music-room .studio input',{count:3});await p.keyboard.type('1');for(const x of await p.$$('#music-room .studio button'))if(await x.evaluate(e=>e.textContent==='Remove')){await x.click();break;}
+  await sleep(60);same((await t.song()).markers.map(m=>m.step),[8],'a typed step acts on that step');
+  await t.tab('Note list');await p.evaluate(()=>{const c=document.querySelectorAll('#music-room .roll > button[aria-pressed=false]')[3];c.focus();});await p.keyboard.press('Enter');await sleep(60);
+  same(await t.count('.readout button'),notes(await t.song()).length,'keyboard stamps reach the note list');
+  await t.set('Filter Hz',500);await p.focus('#music-room [aria-label="Filter Hz slider"]');for(let i=0;i<3;i++){await p.keyboard.press('ArrowRight');await sleep(30);}ok((await t.song()).tracks[0].filter>520,'filter moves by arrow keys');
+  // a quick stroke leaves no gaps
+  await t.tab('Automation');const c=await p.$eval('#music-room .curve',e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]});
+  await p.mouse.move(c[0]+4,c[1]+30);await p.mouse.down();await p.mouse.move(c[0]+c[2]*.5,c[1]+30);await p.mouse.move(c[0]+c[2]-4,c[1]+30);await p.mouse.up();await sleep(40);
+  ok((await t.song()).tracks[0].gainMap.length===32,'a quick stroke fills every step');
+  // tab trap, name typed before Esc
+  await p.focus('#music-room input[type=radio]:checked');await p.keyboard.press('Tab');ok(await focused(),'Tab wraps');
+  await p.click('#music-room .name',{count:3});await p.keyboard.type('Keepme');await p.keyboard.press('Escape');await t.click('Keep editing');ok(await focused(),'focus returns from the question');
+  same(await p.$eval('#music-room .name',e=>e.value),'Keepme','typed name kept');
+  await p.close();
+  const small=await room({width:390,height:844});
+  ok(await small.p.$eval('#music-room .scroll',e=>e.clientWidth>=340&&e.clientHeight>=300),'usable in a very narrow window');await small.shot('390');await small.p.close();
+  console.log('  review findings');
+}
 async function steady(width,height){
   const t=await room({width,height,zones:true}), {p}=t, first=await t.layout();
   const still=async name=>same(await t.layout(),first,name+' must not move the layout at '+width+'x'+height);
@@ -213,7 +250,7 @@ async function steady(width,height){
 }
 try{
   const only=opt('only','');
-  const jobs={writing,mixing,panels,saving,steady:async()=>{for(const [w,h] of [[800,600],[1024,700],[1280,720],[1440,900],[1920,1080]])await steady(w,h);}};
+  const jobs={writing,mixing,panels,saving,guards,steady:async()=>{for(const [w,h] of [[800,600],[1024,700],[1280,720],[1440,900],[1920,1080]])await steady(w,h);}};
   // Separate tabs share one sound clock, so run the groups in turn.
   for(const [k,f] of Object.entries(jobs))if(!only||only.split(',').includes(k))await f();
   same(errors,[],'no page errors');

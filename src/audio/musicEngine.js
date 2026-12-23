@@ -110,9 +110,19 @@ function channels(score,out,tempo=score.bpm) {
     let dry=f;
     if(c.createStereoPanner){dry=c.createStereoPanner();dry.pan.value=l.pan;f.connect(dry)}
     dry.connect(out);
-    for(const [dest,level] of [[echo,l.echo*.65],[room,l.room*.75]]){
-      if(level){const send=c.createGain();send.gain.value=level;dry.connect(send);send.connect(dest)}
-    }
+    const sends=[[echo,l.echo*.65],[room,l.room*.75]].map(([dest,level])=>{
+      if(!level)return null;
+      const send=c.createGain();send.gain.value=level;dry.connect(send);send.connect(dest);return send;
+    });
+    // Follow a moving dial on the same nodes. False means a new effect send is needed.
+    f.follow=l=>{
+      const t=c.currentTime, levels=[l.echo*.65,l.room*.75];
+      if(levels.some((v,i)=>v&&!sends[i]))return false;
+      f.frequency.setTargetAtTime(l.filter,t,.02);
+      if(dry!==f)dry.pan.setTargetAtTime(l.pan,t,.02);
+      sends.forEach((send,i)=>send?.gain.setTargetAtTime(levels[i],t,.02));
+      return true;
+    };
     return f;
   });
 }
@@ -208,15 +218,14 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
     stop.editNotes=raw=>{score=compileScore(raw);};
     // Hear mixer, lane and tempo edits without restarting the loop. Notes that
     // already sound finish on the previous desk, which is then released.
-    const wiring=()=>JSON.stringify([score.bpm,score.tracks.map(l=>[l.filter,l.pan,l.echo,l.room])]);
     stop.update=raw=>{
       if(stopped)return;
-      const before=wiring();
+      const bpm=score.bpm;
       score=compileScore(raw);
-      if(wiring()===before)return;
+      if(score.bpm===bpm&&score.tracks.length===buses.length&&score.tracks.every((l,i)=>buses[i].follow(l)))return;
       const old=desk;
       desk=c.createGain();desk.connect(out);buses=channels(score,desk);
-      setTimeout(()=>old.disconnect(),4000);
+      setTimeout(()=>old.disconnect(),9000);
       sd=15/score.bpm;start=next-step*sd;
     };
     tick(); timer=setInterval(tick,25);

@@ -64,6 +64,7 @@ export function openMusicRoom(ed,key) {
   const board=window.__tbGameBoard;
   const shelf=board?.editingLevel?.()?projectSongs(board.currentGame()):[];
   const draftKey='tb:scoreDraft:'+JSON.stringify([board?.currentGame?.()?.id||'',board?.editingLevel?.()||level.name,id]);
+  const written=()=>id+JSON.stringify(cleanScore(song)), opened=written();
   let draftTimer,recovered;
   try{recovered=JSON.parse(sessionStorage.getItem(draftKey));}catch{}
   function queueDraft(){
@@ -78,7 +79,7 @@ export function openMusicRoom(ed,key) {
   let run=null, sound=null, listening=false, mapStop=null, pulse=-1, undo=[], redo=[], drag=null, cells=[], matrix=[], keys=[], rowCount=0, armed=false;
 
   // ---- frame. These elements stay; draw() refills them.
-  const root=h('div',{id:'music-room',role:'dialog','aria-modal':'true','aria-label':'Music Room'});
+  const root=h('div',{id:'music-room',tabindex:-1,role:'dialog','aria-modal':'true','aria-label':'Music Room'});
   const header=h('header',{class:'panel'}), draftBar=h('div',{class:'draft panel'});
   const transport=h('div',{class:'transport panel'}), order=h('div',{class:'order panel'});
   const lanes=h('div',{class:'lanes panel'}), side=h('div',{class:'side panel'});
@@ -96,12 +97,11 @@ export function openMusicRoom(ed,key) {
   const count=h('output',{},'Bar 1 · 1');
   transport.append(playButton,recordButton,count,
     tag('Count in',h('input',{type:'checkbox',onchange:e=>lead=e.target.checked})));
-  playButton.title='Play or stop the whole arrangement (P)';
+  playButton.title='Play or stop the whole arrangement with all enabled layers (P)';
   const undoButton=iconBtn('undo','Undo',()=>restore(undo,redo));
   const redoButton=iconBtn('redo','Redo',()=>restore(redo,undo));
 
   const current=()=>song.tracks[track], pattern=()=>song.order[clip];
-  const octave=()=>Math.floor(view/12);
   const busy=()=>!!(run||mapStop||listening);
   const say=text=>{status.textContent=text;};
 
@@ -173,7 +173,8 @@ export function openMusicRoom(ed,key) {
   }
   function change(fn,again=false){
     remember();fn();
-    if(!song.tracks.some(l=>l.notes.includes(selected)))selected=null;
+    // Only a note on screen can stay selected.
+    if(selected&&(selected.pattern!==pattern()||!song.tracks.some((l,i)=>(i===track||l.voice==='drum')&&l.notes.includes(selected))))selected=null;
     if(run){if(again)play();else hear();}
     draw();
   }
@@ -190,8 +191,9 @@ export function openMusicRoom(ed,key) {
     window.removeEventListener('pointercancel',release,true);
   }
   function leave(){
-    if(leaving){leaving=false;drawHeader();return;}
-    if(!undo.length){close();return;}
+    if(leaving){leaving=false;drawHeader();header.querySelector('.quiet').focus();return;}
+    if(header.contains(document.activeElement))document.activeElement.blur(); // commit a name being typed
+    if(written()===opened){close();return;}
     leaving=true;drawHeader();header.querySelector('.leave button')?.focus();
   }
   function save(use){
@@ -219,7 +221,7 @@ export function openMusicRoom(ed,key) {
   const erase=(i,note)=>{const list=song.tracks[i].notes,at=list.indexOf(note);if(at>=0)list.splice(at,1);if(selected===note)selected=null;};
   const inPattern=(i,pitch)=>song.tracks[i].notes.filter(n=>n.pattern===pattern()&&n.pitch===pitch);
   const headIn=c=>inPattern(c.i,c.pitch).find(n=>n.step>=c.step&&n.step<c.step+c.span);
-  const under=c=>headIn(c)||inPattern(c.i,c.pitch).find(n=>n.step<c.step&&n.step+n.length>c.step);
+  const under=c=>headIn(c)||inPattern(c.i,c.pitch).find(n=>n.step<c.step&&n.step+n.delay+n.length>c.step);
   // The note whose right end sits under the pointer, if any.
   function endAt(c,e){
     const box=c.el.getBoundingClientRect(), x=c.step+c.span*(e.clientX-box.left)/box.width;
@@ -227,20 +229,20 @@ export function openMusicRoom(ed,key) {
     return inPattern(c.i,c.pitch).find(n=>{const end=n.step+n.delay+n.length;return x<=end&&x>end-reach;});
   }
   function release(e){
-    const was=held;held=false;
+    held=false;
     if(drag){
       const d=drag;drag=null;
       // A press on a note's end that never moved is an ordinary click.
-      if(d.mode==='resize'&&!d.moved&&e?.type==='pointerup'){remember();erase(d.i,d.note);}
+      if(d.mode==='resize'&&!d.moved&&e?.type==='pointerup'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<4){remember();erase(d.i,d.note);}
       queueDraft();hear();waiting=true;
     }
-    if(was&&waiting)setTimeout(flush);
+    if(waiting)setTimeout(flush);
   }
   function paintCell(c,wipe=false,tails=true){
     const found=tails?under(c):headIn(c);
     if(wipe&&!found){drag={mode:'erase'};return;}
     remember();
-    if(found){erase(c.i,found);drag={mode:'erase'};}
+    if(found){erase(c.i,found);drag={mode:'erase',moved:true};}
     else {
       const note=place(c.i,c.pitch,c.step,c.span);
       selected=note;drag={mode:'stamp',note,i:c.i};audition(c.i,c.pitch);
@@ -256,7 +258,7 @@ export function openMusicRoom(ed,key) {
       refresh();drawSide();return;
     }
     const end=e.button===0&&endAt(c,e);
-    if(end){selected=end;drag={mode:'resize',note:end,i:c.i};refresh();drawSide();return;}
+    if(end){selected=end;drag={mode:'resize',note:end,i:c.i,x:e.clientX,y:e.clientY};refresh();drawSide();return;}
     paintCell(c,e.button===2);
   }
   function cross(c){
@@ -264,7 +266,7 @@ export function openMusicRoom(ed,key) {
     const first=()=>{if(!drag.moved){drag.moved=true;remember();}};
     if(mode==='erase'){
       const found=under(c);if(!found)return;
-      erase(c.i,found);
+      first();erase(c.i,found);
     }else if(mode==='resize'){
       const length=clamp(c.step+c.span-note.step,c.span,32,c.span);
       if(length===note.length)return;
@@ -273,6 +275,7 @@ export function openMusicRoom(ed,key) {
       if(c.i!==drag.i)return;
       const step=clamp(c.step-drag.grab,0,size()-1,0);
       if(step===note.step&&c.pitch===note.pitch)return;
+      if(inPattern(c.i,c.pitch).some(n=>n!==note&&n.step===step))return;
       first();if(c.pitch!==note.pitch)audition(c.i,c.pitch);
       note.step=step;note.pitch=c.pitch;point=step;
     }else if(c.i===drag.i&&c.pitch===note.pitch)note.length=Math.max(c.span,c.step+c.span-note.step);
@@ -311,14 +314,14 @@ export function openMusicRoom(ed,key) {
     counter.textContent=notes.length+(notes.length===1?' note':' notes');
     finder.textContent='Find hidden notes ('+hidden.length+')';
     finder.style.visibility=hidden.length?'visible':'hidden';
-    finder.onclick=()=>{const n=hidden[0];view=clamp(Math.floor(n.pitch/12),-3,3,0)*12;detail=true;selected=n;draw();};
+    finder.onclick=()=>{const n=hidden[0];detail=true;aim(n.pitch);selected=n;draw();};
   }
   // Opening an instrument or clip whose notes are all out of range brings them in.
   function reveal(){
     const notes=current().notes.filter(n=>n.pattern===pattern());
     if(!notes.length||current().voice==='drum')return;
     const shown=new Set(pitchRows().rows);
-    if(!notes.some(n=>shown.has(n.pitch)))view=clamp(Math.floor(notes[0].pitch/12),-3,3,0)*12;
+    if(!notes.some(n=>shown.has(n.pitch)))aim(notes[0].pitch);
   }
 
   const bar=(...parts)=>h('div',{class:'bar'},parts);
@@ -363,7 +366,7 @@ export function openMusicRoom(ed,key) {
     change(()=>{
       if(copy){let n=1;while(old['tune'+n])n++;id='tune'+n}
       song=cleanScore(score);clip=track=point=0;detail=true;
-      view=clamp(Math.floor((song.tracks[0]?.notes[0]?.pitch||0)/12),-3,3,0)*12;
+      aim(song.tracks[0]?.notes[0]?.pitch||0);
       pending=null;fileMessage='Loaded '+song.name+' · Undo restores the previous draft.';
     },true);
     say(fileMessage);
@@ -396,10 +399,10 @@ export function openMusicRoom(ed,key) {
   // A slider with a number box. One gesture is one undo step and the running
   // loop follows the value as it moves.
   function slide(name,val,min,max,step,set,{log=false,live=true,done}={}){
-    const to=v=>log?1000*Math.log(v/min)/Math.log(max/min):v, from=v=>log?Math.round(min*(max/min)**(v/1000)/step)*step:+v;
+    const to=v=>log?1000*Math.log(v/min)/Math.log(max/min):v, from=v=>log?Math.round(min*(max/min)**(v/1000)):+v;
     let open=false;
-    const el=h('input',{type:'range',min:log?0:min,max:log?1000:max,step:log?1:step,'aria-label':name});
-    const show=v=>{el.value=to(v);el.style.setProperty('--pos',100*(to(v)-(log?0:min))/((log?1000:max)-(log?0:min))+'%');};
+    const el=h('input',{type:'range',min:log?0:min,max:log?1000:max,step:log?5:step,'aria-label':name});
+    const show=v=>{if(!log||!open)el.value=to(v);el.style.setProperty('--pos',100*(to(v)-(log?0:min))/((log?1000:max)-(log?0:min))+'%');};
     show(val);
     const put=v=>{if(live&&!open){open=true;remember();}set(v);show(v);hear();};
     el.oninput=()=>{const v=clamp(from(+el.value),min,max,val);put(v);el.echo?.(v);};
@@ -431,7 +434,8 @@ export function openMusicRoom(ed,key) {
       const m=markers.find(m=>m.step===point);
       const name=h('input',{type:'text',value:m?.name||'Chime',maxlength:32,'aria-label':'Marker name',style:{width:'130px'}});
       const channel=select([['','No signal'],...Array.from('ABCDEFGH',c=>[c,'Pulse '+c])],m?.channel||'',()=>{},'Output signal');
-      const remove=()=>{song.markers=song.markers.filter(x=>x!==m);};
+      // Read the step when pressed: it may have just been typed.
+      const remove=()=>{song.markers=song.markers.filter(x=>x.pattern!==p||x.step!==point);};
       sub.append(bar(which,name,channel,btn(m?'Update':'Add marker',()=>change(()=>{
         remove();song.markers.push({pattern:p,step:point,name:name.value.trim()||'Chime',channel:channel.value});
       }),'primary'),btn('Remove',()=>change(remove),'',!m)),bar(markers.map(x=>btn((x.step+1)+' · '+x.name+(x.channel?' → '+x.channel:''),()=>{point=x.step;draw();},x===m?'on':''))));
@@ -453,19 +457,24 @@ export function openMusicRoom(ed,key) {
       });value.value=Math.round(gainAt(list,point)*100);};
       paintCurve();
       let pen=null;
-      curve.onpointerdown=e=>{pen={x:e.clientX,y:e.clientY,on:false};curve.setPointerCapture(e.pointerId);};
+      const spot=e=>{const box=curve.getBoundingClientRect();return {step:clamp(Math.floor((e.clientX-box.left)/box.width*size()),0,size()-1,0),level:clamp(1.5*(1-(e.clientY-box.top)/box.height),0,1.5,1)};};
+      curve.onpointerdown=e=>{pen={x:e.clientX,y:e.clientY,on:false,...spot(e)};curve.setPointerCapture(e.pointerId);};
       curve.onpointermove=e=>{
         if(!pen||(!pen.on&&Math.hypot(e.clientX-pen.x,e.clientY-pen.y)<4))return;
-        if(!pen.on){pen.on=true;remember();}
-        const box=curve.getBoundingClientRect();
-        point=clamp(Math.floor((e.clientX-box.left)/box.width*size()),0,size()-1,0);
-        put(point,Math.round(clamp(1.5*(1-(e.clientY-box.top)/box.height),0,1.5,1)*20)/20);
+        const {step,level}=spot(e), gap=step-pen.step, fresh=!pen.on;
+        if(fresh){pen.on=true;remember();}
+        // A quick stroke skips steps: fill them along the line.
+        for(let k=gap&&!fresh?1:0;k<=Math.abs(gap);k++){
+          const part=gap?k/Math.abs(gap):1;
+          put(pen.step+k*Math.sign(gap),Math.round((pen.level+(level-pen.level)*part)*20)/20);
+        }
+        point=pen.step=step;pen.level=level;
         paintCurve();hear();
       };
       curve.onpointerup=e=>{
         if(!pen)return;
         const drawn=pen.on;pen=null;
-        if(!drawn){const box=curve.getBoundingClientRect();point=clamp(Math.floor((e.clientX-box.left)/box.width*size()),0,size()-1,0);}
+        if(!drawn)point=spot(e).step;
         soon();
       };
       curve.onpointercancel=()=>{pen=null;soon();};
@@ -476,7 +485,7 @@ export function openMusicRoom(ed,key) {
     if(tab==='voice'){
       const patch=fn=>v=>{l.voice='custom';fn(v);}, done=()=>audition(track,0);
       const wave=h('div',{class:'seg',role:'group','aria-label':'Waveform'},WAVES.map(v=>btn(label(v),()=>{change(()=>{l.voice='custom';l.shape=v;});done();},l.shape===v?'on':'')));
-      sub.append(bar(wave,h('div',{class:'filler'}),btn(l.voice==='custom'?'Synth in use':'Use synth',()=>{change(()=>l.voice='custom');done();},'primary',l.voice==='custom')),
+      sub.append(bar(wave,h('div',{class:'filler'}),btn('Use synth',()=>{change(()=>l.voice='custom');done();},l.voice==='custom'?'on':'primary')),
         h('div',{class:'dials'},
           dial('Attack',Math.round(l.attack*1000),2,800,1,patch(v=>l.attack=v/1000),{unit:'ms',done}),
           dial('Tail',Math.round(l.release*1000),10,2000,10,patch(v=>l.release=v/1000),{unit:'ms',done}),
@@ -513,7 +522,7 @@ export function openMusicRoom(ed,key) {
       tip(notes.length?'Choose a note to hear it and edit its velocity, delay and length on the right.':'This instrument has no notes in the selected pattern.');
       sub.append(h('div',{class:'readout',style:{marginTop:'8px'}},notes.map(n=>btn(
         noteName(l,n)+' · Step '+(n.step+1)+' · '+(+n.length.toFixed(2))+' long · '+Math.round(100*n.velocity)+'% level · '+Math.round(100*n.delay)+'% late',
-        ()=>{selected=n;detail=true;view=clamp(Math.floor(n.pitch/12),-3,3,0)*12;audition(track,n.pitch);draw()},selected===n?'on':''))));
+        ()=>{selected=n;detail=true;aim(n.pitch);audition(track,n.pitch);draw()},selected===n?'on':''))));
     }
     if(tab==='shelf'){
       const entries=[...Object.entries(old).filter(([,s])=>s?.version===2).map(([k,score])=>({label:'Here · '+score.name+' · '+k,score})),...shelf];
@@ -542,11 +551,11 @@ export function openMusicRoom(ed,key) {
       tip('Use a Toybox song file to keep all game controls. Import replaces the current draft and supports Undo. MIDI approximates instruments and combines all enabled layers.');
     }
     // Fixed height with its own scrolling: content never pushes the grid.
-    const most=()=>Math.max(120,desk.clientHeight-250);
-    const tall=()=>Math.round(clamp(dockHeight??(tab==='map'?300:190),90,most(),190));
+    const most=()=>Math.max(76,desk.clientHeight-tools.offsetHeight-(desk.clientWidth<720?72:42)-145);
+    const tall=()=>Math.round(clamp(dockHeight??(tab==='map'?300:190),76,most(),190));
     sub.style.height=tall()+'px';
     const grip=h('div',{class:'grip',role:'separator',tabindex:0,'aria-orientation':'horizontal','aria-label':'Tool panel height',title:'Drag to resize this panel'});
-    const setHeight=v=>{dockHeight=clamp(v,90,most(),190);sub.style.height=tall()+'px';};
+    const setHeight=v=>{dockHeight=clamp(v,76,most(),190);sub.style.height=tall()+'px';};
     grip.onpointerdown=e=>{
       const y=e.clientY,from=sub.offsetHeight;grip.setPointerCapture(e.pointerId);
       grip.onpointermove=m=>setHeight(from+y-m.clientY);
@@ -663,35 +672,48 @@ export function openMusicRoom(ed,key) {
           h('label',{class:'choice'},h('input',{type:'radio',name:'music-tempo','aria-label':name,checked:adopt===v,onchange:()=>{adopt=v;}}),h('span',{},name,h('small',{},note)))))));
     side.scrollTop=top;
   }
+  // The piano roll centres its extra rows around the octave in view.
+  const spare=n=>Math.max(0,Math.floor((n-13)/2));
+  function range(){
+    if(!detail||current().voice==='drum')return [-36,36];
+    const n=pitchRows().rows.length;return [-36+spare(n),49-n+spare(n)];
+  }
+  // Bring a pitch on screen: by whole octaves if they fit, else centred.
+  function aim(pitch){
+    view=clamp(Math.floor(pitch/12),-3,3,0)*12;
+    if(!detail||current().voice==='drum')return;
+    const {rows}=pitchRows();
+    if(!rows.includes(pitch))view=clamp(pitch-Math.floor(rows.length/2)+spare(rows.length),...range(),0);
+  }
   // How many rows fit decides how much of the keyboard is on screen.
   function pitchRows(){
     const drums=current().voice==='drum', strip=drums?8:song.tracks.some(t=>t.voice==='drum')?3:0;
     const room=wrap.clientHeight-24;
     if(drums)return {rows:[],row:clamp(Math.floor(room/8),20,44,30)};
     if(detail){
-      const n=clamp(Math.floor(room/21)-strip,7,61,13), low=clamp(view-Math.max(0,Math.floor((n-13)/2)),-36,49-n,0);
+      const n=clamp(Math.floor(room/21)-strip,7,61,13), low=clamp(view-spare(n),-36,49-n,0);
       return {rows:Array.from({length:n},(_,i)=>low+n-1-i),row:clamp(Math.floor(room/(n+strip)),19,30,21)};
     }
-    const spans=clamp(Math.floor((room/27-strip)/5),1,3,1), low=clamp(octave()-(spans>2?1:0),-3,4-spans,0);
+    const spans=clamp(Math.floor((room/27-strip)/5),1,3,1), low=clamp(Math.floor(view/12)-(spans>2?1:0),-3,4-spans,0);
     const rows=[];
     for(let o=low+spans-1;o>=low;o--)rows.push(...[9,7,4,2,0].map(n=>n+o*12));
     return {rows,row:clamp(Math.floor(room/(rows.length+strip)),24,44,30)};
   }
   function scrollPitch(d){
-    const next=clamp(view+d,-36,36,0);if(next===view)return;
+    const next=clamp(view+d,...range(),0);if(next===view)return;
     view=next;drawRoll();
   }
   function drawRoll(){
-    const l=current(), drums=l.voice==='drum', focus=focusKey(wrap), left=wrap.scrollLeft, top=wrap.scrollTop;
+    const l=current(), drums=l.voice==='drum', focus=focusKey(wrap), spot=focus&&document.activeElement.cell, left=wrap.scrollLeft, top=wrap.scrollTop;
     const drum=drums?track:song.tracks.findIndex(t=>t.voice==='drum');
     const span=detail?1:2, cols=size()/span, {rows:pitches,row}=pitchRows();
     rowCount=pitches.length;
     const rows=pitches.map(p=>[track,p,pitchName(p)]);
     if(drum>=0)for(let i=(drums?8:3)-1;i>=0;i--)rows.push([drum,i,DRUMS[i]]);
-    counter=h('span',{class:'count'});finder=btn('',null);
+    counter=h('span',{class:'count',role:'status'});finder=btn('',null);
     tools.replaceChildren(h('h3',{class:'which'},'Pattern '+letter(pattern())),
       h('div',{class:'seg',role:'group','aria-label':'Grid detail'},[[false,'Simple stamps'],[true,'Piano roll']].map(([v,name])=>{const b=btn(name,()=>{detail=v;draw();},detail===v?'on':'');b.setAttribute('aria-pressed',String(detail===v));return b;})),
-      btn('Octave ↓',()=>{view=clamp(view-12,-36,36,0);draw();},'',drums||view<=-36),btn('Octave ↑',()=>{view=clamp(view+12,-36,36,0);draw();},'',drums||view>=36),
+      btn('Octave ↓',()=>{view=clamp(view-12,...range(),0);draw();},'',drums||view<=range()[0]),btn('Octave ↑',()=>{view=clamp(view+12,...range(),0);draw();},'',drums||view>=range()[1]),
       counter,finder);
     const grid=h('div',{class:'roll',style:{'--n':cols,'--w':(detail?540:480)+'px','--row':row+'px'}});
     grid.append(h('span',{class:'ruler'},'Beat'));
@@ -710,7 +732,7 @@ export function openMusicRoom(ed,key) {
         audition(i,pitch);
         if(armed&&pulse>=0){
           const step=Math.floor((pulse%size())/span)*span;
-          remember();const n=place(i,pitch,step,span);n.pattern=song.order[Math.floor(pulse/size())];hear();refresh();
+          remember();const n=place(i,pitch,step,span);n.pattern=song.order[Math.floor(pulse/size())];hear();refresh();soon();
         }
       };
       // Sound on the press itself: recording taps must not wait for the release.
@@ -729,7 +751,9 @@ export function openMusicRoom(ed,key) {
     });
     grid.append(playhead);
     wrap.replaceChildren(grid);wrap.scrollLeft=left;wrap.scrollTop=top;
-    refresh();showPulse();refocus(focus,wrap);
+    refresh();showPulse();
+    // If the focused cell scrolled away, keep the cursor at its place on screen.
+    if(focus&&!refocus(focus,wrap)&&spot)matrix[Math.min(spot.y,matrix.length-1)]?.[Math.min(spot.x,cols-1)]?.el.focus({preventScroll:true});
   }
   const cellOf=e=>e.target.closest?.('.roll > button')?.cell;
   wrap.oncontextmenu=e=>e.preventDefault();
@@ -750,7 +774,9 @@ export function openMusicRoom(ed,key) {
   };
   let turn=0;
   wrap.addEventListener('wheel',e=>{
-    if(drag||e.ctrlKey||e.shiftKey||!e.deltaY||current().voice==='drum'||wrap.scrollHeight>wrap.clientHeight+4)return;
+    if(drag||e.ctrlKey||e.shiftKey||!e.deltaY||current().voice==='drum')return;
+    // A grid taller than its frame scrolls to its edge first.
+    if(e.deltaY<0?wrap.scrollTop>1:wrap.scrollTop+wrap.clientHeight<wrap.scrollHeight-1)return;
     e.preventDefault();turn+=e.deltaY*(e.deltaMode?30:1);
     const notch=detail?30:80;
     if(Math.abs(turn)<notch)return;
@@ -766,8 +792,10 @@ export function openMusicRoom(ed,key) {
   function refocus(k,box){
     if(!k)return false;
     const el=[...box.querySelectorAll('button,input,select,[tabindex]')].find(el=>k===(el.dataset.f?'f:'+el.dataset.f:[el.tagName,el.type,el.getAttribute('aria-label')||el.textContent].join('|')));
-    el?.focus({preventScroll:true});return !!el;
+    if(!el||el.disabled)return false;
+    el.focus({preventScroll:true});return document.activeElement===el;
   }
+  const inside=()=>root.contains(document.activeElement)&&document.activeElement!==root;
   function draw(){
     waiting=false;
     if(mapStop)stop();
@@ -778,7 +806,7 @@ export function openMusicRoom(ed,key) {
     dock.replaceChildren(...panel());dock.dataset.tab=tab;
     if(same&&tab)dock.querySelector('.studio').scrollTop=top;
     drawRoll();
-    if((focus||lost)&&!root.contains(document.activeElement)&&!refocus(focus,root))playButton.focus({preventScroll:true});
+    if((focus||lost)&&!inside()&&!refocus(focus,root))playButton.focus({preventScroll:true});
   }
   const resize=new ResizeObserver(()=>{if(root.isConnected&&!drag&&keys.length)drawRoll();});
   root.append(h('style',{},musicRoomStyles),sheet);document.body.append(root);
@@ -794,7 +822,7 @@ export function openMusicRoom(ed,key) {
   // Tab stays inside the room, from any control.
   root.addEventListener('keydown',e=>{
     if(e.key!=='Tab')return;
-    const items=[...root.querySelectorAll('button:not(:disabled),input:not(:disabled),select,[tabindex="0"]')].filter(el=>el.tabIndex>=0&&el.getClientRects().length);
+    const items=[...root.querySelectorAll('button:not(:disabled),input:not(:disabled),select,[tabindex="0"]')].filter(el=>el.tabIndex>=0&&el.getClientRects().length&&(el.type!=='radio'||el.checked));
     if((e.shiftKey&&e.target===items[0])||(!e.shiftKey&&e.target===items.at(-1))){e.preventDefault();items[e.shiftKey?items.length-1:0].focus();}
   },true);
   root.onkeyup=e=>e.stopPropagation();

@@ -3,6 +3,7 @@
 // every row has a fixed or flexible track, so editing never moves the layout.
 export const musicRoomStyles = `
 #music-room{--key:58px;--edge:#d5ddf0;--row:30px;position:fixed;inset:0;z-index:100000;background:#d3dff5;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);padding:10px;font:700 12.5px/1.25 var(--font,sans-serif);color:var(--ink,#2a3252);pointer-events:auto;-webkit-font-smoothing:antialiased}
+#music-room:focus{outline:0}
 #music-room *{box-sizing:border-box}
 #music-room .sheet{width:100%;max-width:1840px;height:100%;min-height:0;justify-self:center;display:grid;gap:8px;grid-template-columns:264px minmax(0,1fr) 256px;grid-template-rows:auto auto minmax(0,1fr) 30px;grid-template-areas:"head head head" "transport order order" "lanes desk side" "status status status"}
 #music-room .sheet.drafted{grid-template-rows:auto auto auto minmax(0,1fr) 30px;grid-template-areas:"head head head" "draft draft draft" "transport order order" "lanes desk side" "status status status"}
@@ -196,7 +197,17 @@ export const musicRoomStyles = `
   #music-room .dial{grid-template-columns:58px minmax(0,1fr) 58px;gap:5px}
   #music-room .dial .unit input{width:58px}
 }
-@media (max-width:900px){#music-room .foot{gap:4px;padding:6px}#music-room .foot button{padding:4px 5px}#music-room .desk .cap{gap:3px}#music-room .desk .cap button{flex:none;padding:4px 5px}#music-room .desk .cap .count{display:none}#music-room .sheet{grid-template-columns:164px minmax(0,1fr) 196px}#music-room .transport{grid-template-columns:1fr}#music-room .transport label,#music-room .transport output{font-size:12px}}
+@media (max-width:900px){#music-room .foot{gap:4px;padding:6px}#music-room .foot button{padding:4px 5px}#music-room .desk .cap{gap:3px;flex-wrap:wrap}#music-room .desk .cap button{flex:none;padding:4px 5px}#music-room .sheet{grid-template-columns:164px minmax(0,1fr) 196px}#music-room .transport{grid-template-columns:1fr}#music-room .transport label,#music-room .transport output{font-size:12px}}
+@media (max-width:760px){
+  #music-room .sheet,#music-room .sheet.drafted{display:flex;flex-direction:column;overflow-y:auto}
+  #music-room .sheet>*{flex:none}
+  #music-room .desk{height:min(560px,86vh);order:1}
+  #music-room .lanes,#music-room .side,#music-room .status{order:2}
+  #music-room .order{flex-wrap:wrap}
+  #music-room .clips{flex:1 0 100%}
+  #music-room .status{display:block;white-space:normal;padding:8px 12px}
+  #music-room .music-map:has(canvas){display:block}
+}
 @media (max-height:760px){#music-room .clip{height:50px}#music-room .cap{min-height:36px;padding:3px 8px}#music-room .dial{height:29px}#music-room .field{height:31px}#music-room .side section{padding-top:6px;padding-bottom:7px}}
 @media (prefers-reduced-motion:reduce){#music-room .playhead{transition:none!important}}
 `;
