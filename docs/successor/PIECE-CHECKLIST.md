@@ -27,6 +27,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If Pip can wear, hold or ride it, that state has its own model work: a powerup on the ground and the same powerup on Pip are two jobs.
 - [ ] It looks right from every side, undersides included, and in both Handheld and Console looks.
 - [ ] It looks good under the game's lighting at day, dusk and night, and still runs well.
+- [ ] A remodel is one file, `src/successor/models/pieces/<id>.js`, built with the shared kit (`dev/remodel/README.md`): origin at the bottom centre, front facing +Z, standing at y = 0, in metres beside Pip. It keeps the node, joint and socket names game code looks up. It stays at about 12 draw calls or fewer. *(ours; the kit arrives with the remodels)*
+- [ ] People and creatures of one family can be told apart as black shapes at handheld size. *(ours)*
+- [ ] w sees it in the gallery beside its old model, with every movement, size and version. *(ours)*
 - [ ] **Texture never squeezes or stretches when the piece is resized.** Its pattern has a fixed size in the world. Add the piece to the texture-size check (`npm run test:terrain`) if it uses a tiled texture.
 - [ ] Large surfaces show no repeating pattern.
 - [ ] Textures meet cleanly at edges, corners and all the way round curved shapes. No seam, crease or abrupt cut.
@@ -44,6 +47,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Pip gets on.
 - [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out.
 - [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**.
+- [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)*
 - [ ] Things you bounce on react: the parts of a car move, a creature squashes.
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size.
 
@@ -54,6 +58,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Its surface material wraps the whole planet with no seam.
 - [ ] Pip's ordinary rules hold there. Anything a move limits (one spin per jump, for example) is limited the same way on, off and between planets.
 - [ ] Arriving on and leaving its gravity does not snap the camera.
+- [ ] While a piece is a planet (its gravity fields have not been uncoupled), placing other pieces on it works the same as on a planetoid. *(planned)*
 
 ## 6. Size and names
 
@@ -91,13 +96,19 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 9. Moves, attacks and animation
 
 - [ ] Anything that adds or changes a move of Pip's works with the moves menu: it can be switched on or off, and adjusted, at every level the menu supports.
+- [ ] An air move asks `player.canFollow(next, standardAnswer)` and is listed in `FOLLOW_NEXT` / `FOLLOW_FROM`. A new move has a label, group and how-to in `src/play/player/moveset.js` and a show in `src/editor/moves/stage.js`. A move taught by a rule uses `setMove(name, on, { rule: true })`. *(ours)*
 - [ ] Picking something up is never a downgrade. Holding a weapon does not take away the spin.
 - [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits.
 - [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Pip.
+- [ ] A hand or foot that holds something stays on its hold until it moves to the next one, on moving supports too. *(ours)*
+- [ ] Film a new animation of Pip's from at least three angles with `dev/pip` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)*
 
 ## 10. Dying and coming back
 
 - [ ] By default, dying puts **everything back to how it was when the checkpoint was reached**. If the piece can be collected, beaten, broken, opened, moved or switched, test it: change it after a checkpoint, die, and look; then change it before the checkpoint, die, and look.
+- [ ] Run `node dev/qa/rewind.sweep.mjs --only=<id>`. State kept in closures or module tables needs `ctx.rewind.add` or `rewindTable`; lasting records use `rewindKeep` (see `src/play/rewind.js`). *(ours)*
+- [ ] Anything that can fall or leave the level asks `world.killY` or `world.deathZones`, never `settings.killY`. A new move or ride that carries Pip down on purpose is not a long fall: add it to `CARRIED`, or report it as grounded or wet. *(ours)*
+- [ ] Maker-only zone pieces do not count toward the level's bounds (`countsAsPiece`). A piece that reaches beyond its size says so through `sizeFor`/`baseFor`, or an `offset` prop. *(ours)*
 
 ## 11. In the editor
 
