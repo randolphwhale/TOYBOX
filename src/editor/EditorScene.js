@@ -168,7 +168,7 @@ export class EditorScene {
       } else m = def?.buildMesh?.(part, this.kit) || null;
     } catch (e) { console.warn('buildMesh failed for', part.type, e); }
     if (!m) { m = this.kit.box(1, 1, 1, def ? 0xb9c2cf : 0xff4fd8); }
-    dress(m,part.props?.$look);
+    dress(m,part.props?.$look,false,def,part);
     // $hidden = starts hidden in play (appears by a rule): a see-through ghost with a dashed outline, never confused with editor-hide
     if (part.props?.$hidden) {
       ghostify(m, 0.34, 0x2a1450);
@@ -507,7 +507,7 @@ export class EditorScene {
     for (const c of want.values()) {
       const lead = this.entries.get(c.lead.id), ids = c.members.map((p) => p.id); let model;
       try { model = this.defOf(c.lead).buildMesh(c.lead, this.kit, c.blocks); } catch (err) { console.warn('[editor] terrain joins', err); continue; }
-      dress(model, c.lead.props?.$look); model.name = 'joined'; model.userData.partId = c.lead.id;
+      dress(model, c.lead.props?.$look, false, this.defOf(c.lead), c.lead); model.name = 'joined'; model.userData.partId = c.lead.id;
       model.traverse((o) => { o.raycast = () => {}; o.userData.partId = c.lead.id; if (o.geometry) o.geometry.boundingBox = new THREE.Box3(); }); // an empty box: the lead still measures as itself
       const s = { sig: c.sig, ids, model };
       for (const id of ids) { const e = this.entries.get(id); if (!e.merged) { e.merged = true; try { mergeStatic(e.model); } catch (err) { console.warn('[editor] merge failed for', e.part.type, err); } } for (const o of e.model.children) { o.visible = false; o.userData.inJoin = true; } this.joined.set(id, s); }
