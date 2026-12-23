@@ -1,0 +1,43 @@
+<!doctype html><meta charset=utf-8><title>shot</title><style>body{margin:0}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import { createStage, loadOld, hitboxMesh, makeShow, boundsOf } from './stage.js'; import { stats } from './models/kit.js'; import * as THREE from 'three';
+const c = document.getElementById('c'), S = createStage(c, { shadow: 1024 }); S.R.setPixelRatio(1);
+window.run = async (o) => { // o: { id, kind, view, variant, size, anim, W, H }
+  const cells = []; S.models.clear(); const mod = (await import('./models/' + (o.dir || 'pieces') + '/' + o.id + '.js?' + Date.now())).default, pick = { view: o.view || 0, variant: o.variant || 0, size: o.size || 'm' };
+  const t0 = performance.now(), sh = makeShow(mod, pick), ms = performance.now() - t0; const V = mod.views?.[pick.view] || {}, gk = V.ground || mod.ground || 'grass', cw = o.W || 460, ch = o.H || 460;
+  const anims = o.anim ? o.anim.split(',') : sh.anims, info = { ms: Math.round(ms), ...stats(sh.group), anims: sh.anims };
+  sh.animate(0.35, sh.anims[0]); const box = boundsOf(sh.root), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()); info.size = size.toArray().map((x) => +x.toFixed(2)); info.minY = +box.min.y.toFixed(3);
+  let old = null; if (o.old !== false) { try { const name = mod.variants?.[pick.variant]?.old || mod.old || o.id, r = await fetch('./old/' + name + '.json'); if (r.ok) old = loadOld(await r.json()); } catch (e) {} } await new Promise((r) => setTimeout(r, 60));
+  let last = null; if (o.dir === 'r3') { try { const m = (await import('./models/pieces/' + o.id + '.js')).default; last = makeShow(m); last.animate(0.35, last.anims[0]); } catch (e) { /* a new piece has no last round */ } }
+  const G = Math.max(6, size.x * 2 + 5, size.z * 2 + 4), rad = Math.max(0.35, size.length() / 2);
+  const cell = (label, fn, set) => cells.push({ label, fn, set }); const fit = (r) => r / Math.sin(14 * Math.PI / 180) * 1.02;
+  const one = (label, az, el, zoom = 1, c2 = mid, r = rad) => cell(label, () => { S.look(az, el, fit(r) * zoom, c2); S.aimSun(az, r * 1.4 + 0.6, c2); });
+  const solo = () => { S.models.clear(); sh.root.position.set(0, 0, 0); sh.root.rotation.set(0, 0, 0); S.models.add(sh.root); };
+  const kind = o.kind || 'sheet';
+  S.setGround(G, G, gk === 'none' ? 0 : 0, gk);
+  if (kind === 'sheet') {
+    one('three-quarter front', 0.6, 0.3); one('front', 0, 0.12); one('side (its left)', Math.PI / 2, 0.12); one('back three-quarter', Math.PI + 0.6, 0.32); one('top', 0.02, 1.35); one('low front', -0.5, 0.02, 0.8);
+    cells.forEach((q) => (q.set = solo));
+    const wx = (r) => boundsOf(r).getSize(new THREE.Vector3()).x; const trio = () => { S.models.clear(); let x = 0; const gap = 0.35, put = (r, w) => { r.position.set(x + w / 2, 0, 0); x += w + gap; S.models.add(r); }; if (old) put(old, wx(old)); if (last) put(last.root, wx(last.root)); put(sh.root, size.x); S.pip.pose(1, 'stand', 10); put(S.pip.root, 1.1); S.models.position.x = -(x - gap) / 2; };
+    const w = size.x + (last ? boundsOf(last.root).getSize(new THREE.Vector3()).x + 0.4 : 0) + (old ? boundsOf(old).getSize(new THREE.Vector3()).x + 0.4 : 0) + 1.5; const h = Math.max(2.3, size.y, old ? boundsOf(old).getSize(new THREE.Vector3()).y : 0), r2 = Math.max(w * 0.54, h * 0.62), c2 = new THREE.Vector3(0, h * 0.45, 0);
+    const w3 = 'old | ' + (last ? 'last round | ' : '') + 'new | Pip'; one(w3, 0.25, 0.14, 1.03, c2, r2); cells.at(-1).set = trio; one(w3 + ', game camera', 0.5, 0.42, 1.5, c2, r2); cells.at(-1).set = trio; cells.at(-1).lines = 200;
+    one('hitbox', 0.6, 0.3, 1.1); cells.at(-1).set = () => { solo(); if (sh.hitbox) sh.root.add(hitboxMesh(sh.hitbox)); }; cells.at(-1).after = () => { const h = sh.root.getObjectByName('hitbox'); h && sh.root.remove(h); };
+  } else if (kind === 'anim') { for (const a of anims) for (const t of (o.times || '0.1,0.35,0.6,0.85,1.1,1.6').split(',').map(Number)) { const q = {}; one(`${a} ${t}s`, o.az ?? 0.7, 0.2, 1.15); cells.at(-1).set = () => { solo(); let u = 0; while (u < t) { sh.animate(u, a, 1 / 60); u += 1 / 60; } sh.animate(t, a, 1 / 60); }; } }
+  else if (kind === 'turn') { for (let i = 0; i < 8; i++) { one(`${i * 45} deg`, i * Math.PI / 4, 0.18); cells.at(-1).set = solo; } }
+  else if (kind === 'close') { const r = rad * (o.r || 0.45), f = new THREE.Vector3(o.x || 0, o.y ?? box.max.y * 0.7, o.z ?? 0); for (const [n, a, e] of [['front', 0, 0.05], ['left', 0.7, 0.15], ['right', -0.7, 0.15]]) { one('close ' + n, a, e, 1, f, r); cells.at(-1).set = solo; } }
+  else if (kind === 'sizes') { S.models.clear(); const all = ['s', 'm', 'l', 'xl'].filter((k) => k === 'm' || mod.sizes?.[k]).map((k) => makeShow(mod, { ...pick, size: k })); let x = 0; for (const q of all) { q.animate(0.35, q.anims[0]); const w = boundsOf(q.root).getSize(new THREE.Vector3()); q.root.position.x = x + w.x / 2; x += w.x + 0.4; q.h = w.y; S.models.add(q.root); } S.pip.pose(1, 'stand', 10); S.pip.root.position.set(x + 0.55, 0, 0); S.models.add(S.pip.root); x += 1.1; S.models.position.x = -x / 2; const keepX = -x / 2; const h = Math.max(2.3, ...all.map((q) => q.h)), c2 = new THREE.Vector3(0, h * 0.45, 0); S.setGround(x + 3, 7, 0, gk); const r2 = Math.max(x * 0.22, h * 0.62); one('sizes', 0.15, 0.16, 1, c2, r2); one('sizes side', 0.9, 0.3, 1.2, c2, r2); cells.forEach((q) => { q.cw = cw * 3; q.set = () => { S.models.position.x = keepX; }; }); }
+  else if (kind === 'compare') { // one line-up on the grass, everything at its real size
+    const all = [['Legacy', old], ['Last round', last?.root], ['New', sh.root], ['Pip', S.pip.root]].filter((q) => q[1]); S.pip.pose(1, 'stand', 10); S.models.clear(); let x = 0, h = 2.2; const marks = [];
+    for (const [n, r] of all) { r.position.set(0, 0, 0); const b = boundsOf(r), z = b.getSize(new THREE.Vector3()), c0 = b.getCenter(new THREE.Vector3()); r.position.x = x + z.x / 2 - c0.x; r.position.z = -c0.z; marks.push([n, x + z.x / 2, z.z / 2]); x += z.x + 0.45; h = Math.max(h, z.y); S.models.add(r); }
+    x -= 0.45; const X = -x / 2, H = o.H || 460, W = Math.round((o.W || 460) * 3), r2 = Math.max(x * 0.56 * H / W, h * 0.6), c2 = new THREE.Vector3(0, h * 0.42, 0); S.setGround(x + 3, 8, 0, gk); one(mod.label, 0, 0.16, 1, c2, r2); Object.assign(cells.at(-1), { cw: W, marks: marks.map(([n, mx, mz]) => [n, new THREE.Vector3(mx + X, 0, mz)]), set: () => { S.models.position.x = X; } }); }
+  else if (kind === 'variants') { const list = mod.variants || [{}]; list.forEach((va, i) => { const q = makeShow(mod, { ...pick, variant: i }); q.animate(0.35, q.anims[0]); one(va.label || 'variant ' + i, 0.45, 0.2, 1.05); cells.at(-1).set = () => { S.models.clear(); S.models.add(q.root); }; }); }
+  const cwm = Math.max(...cells.map((q) => q.cw || cw)), cols = Math.min(cells.length, o.cols || (kind === 'anim' ? 6 : ['sizes', 'compare'].includes(kind) ? 1 : 3)), rows = Math.ceil(cells.length / cols), W = cols * cwm, H = rows * ch; S.R.setSize(W, H, false); c.style.width = W + 'px'; c.style.height = H + 'px'; document.querySelectorAll('b').forEach((b) => b.remove());
+  S.R.setScissorTest(false); S.R.setClearColor(0x8fd3ff); S.R.clear();
+  cells.forEach((q, i) => { const x = (i % cols) * cwm, y = H - ch - Math.floor(i / cols) * ch; S.models.position.set(0, 0, 0); q.set?.(); q.fn(); S.draw(x, y, cwm, ch, q.lines || 0); q.marks?.forEach((k) => { const v = k[1].clone().project(S.cam); k[2] = [(v.x + 1) / 2 * cwm + x, Math.floor(i / cols) * ch + Math.min(ch - 10, (1 - v.y) / 2 * ch + 26)]; }); q.after?.(); });
+  const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); g.drawImage(c, 0, 0); g.font = '600 15px sans-serif'; cells.forEach((q, i) => { const x = (i % cols) * cwm + 8, y = Math.floor(i / cols) * ch + 20; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(q.label, x, y); g.fillStyle = '#113'; g.fillText(q.label, x, y); });
+  g.font = '600 20px sans-serif'; g.textAlign = 'center'; for (const q of cells) for (const [n, , [x, y]] of q.marks || []) { g.lineWidth = 5; g.strokeStyle = '#fff'; g.strokeText(n, x, y); g.fillStyle = '#113'; g.fillText(n, x, y); }
+  return [out.toDataURL('image/jpeg', 0.9), info];
+};
+window.ready = true;
+</script>
