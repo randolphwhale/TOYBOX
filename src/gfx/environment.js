@@ -141,8 +141,8 @@ export function createEnvironment(scene, renderer) {
         c += sunCol * (pow(sd, 18.0) * 0.28 + pow(sd, 220.0) * 0.4);
         c = mix(c, sunCol, disc);
         if (nebula > 0.001) {
-          float n1 = fbm(d * 2.2 + vec3(time * 0.004, 0.0, 0.0));
-          float n2 = fbm(d * 3.7 + vec3(4.1, 1.3, time * 0.003));
+          float n1 = fbm(d * 2.2 + vec3(4.0 * sin(time * 0.001), 0.0, 0.0));
+          float n2 = fbm(d * 3.7 + vec3(4.1, 1.3, 3.0 * sin(time * 0.001)));
           float band = exp(-pow(dot(d, normalize(vec3(0.3, 0.55, -0.78))) * 2.2, 2.0));
           float m1 = smoothstep(0.42, 0.85, n1) * (0.45 + band), m2 = smoothstep(0.5, 0.9, n2) * (0.35 + band * 0.8);
           c += (nebA * m1 + nebB * m2) * nebula * 0.9;
@@ -262,14 +262,16 @@ export function createEnvironment(scene, renderer) {
     city.add(mergeInto(blocks, cityMat)); }
   // rain streaks + floating motes: static seeds, wrapped around the focus in the vertex shader (no per-frame CPU work)
   installSoftFog(); installShadowShading();
-  const pU = { focus: { value: new THREE.Vector3() }, time: shared.time, amount: { value: 0 }, col: { value: new THREE.Color() }, wind: { value: new THREE.Vector3(3, 0, 1.2) }, dotK: { value: 1 } }; // dotK: point sizes are in target pixels, so a coarser target needs smaller ones
+  const pU = { focus: { value: new THREE.Vector3() }, time: shared.time, amount: { value: 0 }, col: { value: new THREE.Color() }, wind: { value: new THREE.Vector3(3, 0, 1.2) }, drift: { value: new THREE.Vector4() }, dotK: { value: 1 } }; // dotK: point sizes are in target pixels, so a coarser target needs smaller ones
+  // drift: how far the wind has carried rain (xy) and snow (zw), added up frame by frame. Wind x uptime in the shader would fling every
+  // drop sideways whenever the wind changes, further the longer the page has been open.
   const RAIN_N = 900, BOX = 56, BOXH = 36;
   const rainGeo = new THREE.BufferGeometry();
   { const pos = new Float32Array(RAIN_N * 6), end = new Float32Array(RAIN_N * 2); for (let i = 0; i < RAIN_N; i++) { const x = R() * BOX, y = R() * BOXH, z = R() * BOX; pos.set([x, y, z, x, y, z], i * 6); end[i * 2] = 0; end[i * 2 + 1] = 1; } rainGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rainGeo.setAttribute('end', new THREE.BufferAttribute(end, 1)); }
   const wrapGLSL = `uniform vec3 focus; uniform float time; uniform float amount; attribute float end;
     vec3 wrapP(vec3 p, vec3 drift){ p += drift; vec3 b = vec3(${BOX}.0, ${BOXH}.0, ${BOX}.0); vec3 o = focus - b * vec3(0.5, 0.35, 0.5); return o + mod(p - o, b); }`;
   const rainMat = new THREE.ShaderMaterial({ uniforms: { ...pU, amount: { value: 0 }, col: { value: new THREE.Color(0xb8c8dc) } }, transparent: true, depthWrite: false, fog: false,
-    vertexShader: wrapGLSL + `uniform vec3 wind; varying float vA; void main(){ vec3 p = wrapP(position, vec3(wind.x * time, -time * 26.0, wind.z * time)); p += vec3(wind.x * 0.03, 0.9, wind.z * 0.03) * end; vA = end;
+    vertexShader: wrapGLSL + `uniform vec3 wind; uniform vec4 drift; varying float vA; void main(){ vec3 p = wrapP(position, vec3(drift.x, -time * 26.0, drift.y)); p += vec3(wind.x * 0.03, 0.9, wind.z * 0.03) * end; vA = end;
       vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; vA = (1.0 - smoothstep(20.0, 34.0, -mv.z)) * mix(0.35, 0.9, end); }`,
     fragmentShader: `uniform float amount; uniform vec3 col; varying float vA; void main(){ gl_FragColor = vec4(col, vA * amount * 0.55); }` });
   rainMat.uniforms.focus = pU.focus;
@@ -285,9 +287,9 @@ export function createEnvironment(scene, renderer) {
   // W3 snow: soft round flakes drifting with the wind and swaying (wrapped around the focus in the shader, no CPU work)
   const SNOW_N = 1400; const snowGeo = new THREE.BufferGeometry();
   { const pos = new Float32Array(SNOW_N * 3), end = new Float32Array(SNOW_N); for (let i = 0; i < SNOW_N; i++) { pos.set([R() * BOX, R() * BOXH, R() * BOX], i * 3); end[i] = R(); } snowGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); snowGeo.setAttribute('end', new THREE.BufferAttribute(end, 1)); }
-  const snowMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, amount: { value: 0 }, wind: pU.wind, dotK: pU.dotK, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false,
-    vertexShader: wrapGLSL + `uniform vec3 wind; uniform float dotK; varying float vA; void main(){ float s = end; float fall = 1.6 + s * 1.4;
-      vec3 p = wrapP(position, vec3(wind.x * 0.7 * time + sin(time * (0.7 + s) + s * 20.0) * 0.8, -time * fall, wind.z * 0.7 * time + cos(time * (0.6 + s) + s * 13.0) * 0.8));
+  const snowMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, amount: { value: 0 }, drift: pU.drift, dotK: pU.dotK, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false,
+    vertexShader: wrapGLSL + `uniform vec4 drift; uniform float dotK; varying float vA; void main(){ float s = end; float fall = 1.6 + s * 1.4;
+      vec3 p = wrapP(position, vec3(drift.z + sin(time * (0.7 + s) + s * 20.0) * 0.8, -time * fall, drift.w + cos(time * (0.6 + s) + s * 13.0) * 0.8));
       vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = max(1.0, dotK * clamp((1.6 + s * 2.6) * 42.0 / max(1.0, -mv.z), 1.5, 14.0));
       vA = (1.0 - smoothstep(16.0, 30.0, -mv.z)) * smoothstep(0.8, 3.0, -mv.z); }`,
     fragmentShader: `uniform float amount; uniform vec3 col; varying float vA; void main(){ vec2 q = gl_PointCoord - 0.5; float a = 1.0 - smoothstep(0.15, 0.5, length(q)); gl_FragColor = vec4(col, a * vA * min(1.0, amount) * 0.9); }` });
@@ -489,7 +491,10 @@ export function createEnvironment(scene, renderer) {
     },
     update(dt = 0, focus) {
       dt = Math.min(dt || 0, 0.1);
-      shared.time.value += dt;
+      // Wraps after 1 h 45 min: a 32-bit shader number counts coarser steps the larger it gets, so rain, snow and water would start to
+      // jerk after a night. Every sin(time * rate) with a rate in thousandths meets itself again at 2000 pi.
+      shared.time.value = (shared.time.value + dt) % (2000 * Math.PI);
+      { const w = pU.wind.value, d = pU.drift.value; d.set((d.x + w.x * dt) % BOX, (d.y + w.z * dt) % BOX, (d.z + w.x * 0.7 * dt) % BOX, (d.w + w.z * 0.7 * dt) % BOX); }
       if (focus) focusV.copy(focus);
       let dirty = false;
       if (blend < 1) {

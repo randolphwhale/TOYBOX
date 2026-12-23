@@ -1119,6 +1119,7 @@ export class PlayerModel {
     this.swMat?.dispose();
     for (const g of this.geos) g.dispose();
     for (const m of this.mats) m.dispose();
+    for (const t of this._faces || []) t.dispose();
     this.shadowMat.dispose();
     this.trailMat?.dispose();
   }

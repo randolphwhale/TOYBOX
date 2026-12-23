@@ -22,6 +22,8 @@
 //     isGone(entity) -> kind | null
 //     forEach(name, fn(entity)), has(entity, name) -> bool, namesOf(entity) -> string[]
 //     add(entity) / remove(entity) / drop(entity) (forget without counting: a part rebuilt in place)
+//   Things spawned during play are let go when they leave (a turret left alone would otherwise pile up every shot it ever fired):
+//   shots vanish from the lists, anything else leaves a small record {alive: false, spawned, def, part} so counts stay the same.
 //     onChange(fn(entity, kind, names)) -> unsubscribe     (kind: 'collected' | 'defeated' | 'broken' | 'gone' | 'added')
 //     ignoreRemovals            set true while the World tears down (restart / dispose) so mass removal does not count
 //     dispose()                 unsubscribes from ctx.events
@@ -65,6 +67,13 @@ export function createGroups(ctx) {
     emit(e, kind, names);
     return true;
   };
+  // counts and tallies outlive a spawned entity; its meshes and body must not
+  const bury = (e) => {
+    const names = namesOf(e), shot = e.isProjectile || String(e.part.type || '').startsWith('proj_');
+    const rec = shot ? null : { alive: false, spawned: true, id: e.id, def: e.def, part: e.part, pos: e.pos?.clone?.() || null };
+    if (rec) { goneBy.set(rec, goneBy.get(e)); cache.set(rec, names); }
+    for (const n of names) { const a = map.get(n), i = a ? a.lastIndexOf(e) : -1; if (i < 0) continue; if (rec) a[i] = rec; else a.splice(i, 1); }
+  };
   const isLive = (e) => e.alive !== false && !goneBy.has(e);
   const G = {
     ignoreRemovals: false,
@@ -74,7 +83,7 @@ export function createGroups(ctx) {
       for (const n of namesOf(e)) { let a = map.get(n); if (!a) map.set(n, (a = [])); if (!a.includes(e)) { a.push(e); added = true; } if (n[0] !== '#' && !n.startsWith('cat:') && !n.startsWith('tag:')) explicit.add(n); }
       if (added && listeners.size) emit(e, 'added', namesOf(e));
     },
-    remove(e) { if (!G.ignoreRemovals && e?.part && !e._ruleReplaced) mark(e, goneKind(e)); },
+    remove(e) { if (!G.ignoreRemovals && e?.part && !e._ruleReplaced) { mark(e, goneKind(e)); if (e.part.spawned) bury(e); } },
     drop(e) { for (const a of map.values()) { const i = a.indexOf(e); if (i >= 0) a.splice(i, 1); } },
     rebuild() { map.clear(); explicit.clear(); tallies.clear(); for (const e of ctx?.entities || []) G.add(e); },
     get: (n) => map.get(String(n)) || [],
