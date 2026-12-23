@@ -32,17 +32,17 @@ import { sfx } from '../audio/Sfx.js';
 const DECOR = { clouds: 1, seaVis: 1, hills: 1, isles: 1, rain: 0, motes: 0, nebula: 0, planet: 0, city: 0, shafts: 0, caustic: 0, lightning: 0, starsLow: 0, seaY: -45,
   nebA: 0x6a3aa0, nebB: 0x2a8ac0, planetCol: 0xe08a4a, cityCol: 0x5ff0ff, moteCol: 0xffffff, rainCol: 0xb8c8dc };
 const PRESETS = {
-  day: { ...DECOR, top: 0x2f7fe0, mid: 0x6ec0ff, horizon: 0xc6ecff, fog: 0xa9dcff, fogNear: 90, fogFar: 340, grade: [1, 1, 1, 0], isle: 0x8fd18a, isleRock: 0xc79a6a, sun: 0xfff3dc, sunI: 2.6, hemiSky: 0xcfeaff, hemiGround: 0xb39a7a, hemiI: 1.25,
+  day: { ...DECOR, top: 0x2f7fe0, mid: 0x6ec0ff, horizon: 0xc6ecff, fog: 0xa9dcff, fogNear: 90, fogFar: 340, grade: [1, 1, 1, 0], isle: 0x8fd18a, isleRock: 0xc79a6a, sun: 0xfff3dc, sunI: 2.45, hemiSky: 0xcfe6ff, hemiGround: 0xcdb296, hemiI: 1.45,
     sunDir: [0.45, 0.85, 0.35], hillA: 0x6cc0a0, hillB: 0x55b874, cloud: 0xffffff, cloudShade: 0xdde8f6, sea: 0x4fb8e6, stars: 0, sunDisc: 0xfff6c8, discSize: 16, ambient: 0x000000 },
   // dawn: pale peach horizon, lilac zenith, low warm sun, mist
-  dawn: { ...DECOR, top: 0x5a78c8, mid: 0xb8a8e0, horizon: 0xffd2b0, fog: 0xf0d0c8, fogNear: 60, fogFar: 300, grade: [1.02, 0.97, 0.98, 0.08], isle: 0x9cc09a, isleRock: 0xc0927a, sun: 0xffd0a8, sunI: 1.9, hemiSky: 0xe8d8f4, hemiGround: 0x8a7c6a, hemiI: 1.1,
+  dawn: { ...DECOR, top: 0x5a78c8, mid: 0xb8a8e0, horizon: 0xffd2b0, fog: 0xf0d0c8, fogNear: 60, fogFar: 300, grade: [1.02, 0.97, 0.98, 0.08], isle: 0x9cc09a, isleRock: 0xc0927a, sun: 0xffd0a8, sunI: 2.3, hemiSky: 0xe8d8f4, hemiGround: 0xa08e84, hemiI: 1.55,
     sunDir: [0.8, 0.3, 0.3], hillA: 0x8aa8b0, hillB: 0x86b08e, cloud: 0xffe4dc, cloudShade: 0xd8b8d0, sea: 0x8ab0d8, stars: 0.15, sunDisc: 0xffe0b8, discSize: 22, ambient: 0x000000 },
-  sunset: { ...DECOR, top: 0x4a4fa8, mid: 0xf08aa0, horizon: 0xffc07a, fog: 0xf7b38f, fogNear: 80, fogFar: 310, grade: [1.03, 0.95, 0.93, 0.1], isle: 0xb08aa8, isleRock: 0xb87a72, sun: 0xffb27a, sunI: 2.2, hemiSky: 0xffc4b0, hemiGround: 0x7c6a8f, hemiI: 1.05,
+  sunset: { ...DECOR, top: 0x4a4fa8, mid: 0xf08aa0, horizon: 0xffc07a, fog: 0xf7b38f, fogNear: 80, fogFar: 310, grade: [1.03, 0.95, 0.93, 0.1], isle: 0xb08aa8, isleRock: 0xb87a72, sun: 0xffb27a, sunI: 2.6, hemiSky: 0xffc8b8, hemiGround: 0x8c78a0, hemiI: 1.45,
     sunDir: [-0.75, 0.32, -0.45], hillA: 0x8a6aa0, hillB: 0xa86f8e, cloud: 0xffd8c4, cloudShade: 0xe59bb0, sea: 0xc26f86, stars: 0.25, sunDisc: 0xffd08a, discSize: 26, ambient: 0x000000 },
-  night: { ...DECOR, top: 0x070b26, mid: 0x18245a, horizon: 0x2f4a86, fog: 0x1c2c5a, fogNear: 70, fogFar: 280, grade: [0.74, 0.82, 1.06, 0.42], isle: 0x2a4570, isleRock: 0x38406a, sun: 0x9fb8ff, sunI: 1.0, hemiSky: 0x5a6fc0, hemiGround: 0x1c2240, hemiI: 0.8,
+  night: { ...DECOR, top: 0x070b26, mid: 0x18245a, horizon: 0x2f4a86, fog: 0x1c2c5a, fogNear: 70, fogFar: 280, grade: [0.8, 0.87, 1.08, 0.32], isle: 0x2a4570, isleRock: 0x38406a, sun: 0x9fb8ff, sunI: 1.1, hemiSky: 0x627ac8, hemiGround: 0x28305a, hemiI: 1.0,
     sunDir: [0.3, 0.75, -0.5], hillA: 0x1d3358, hillB: 0x26406a, cloud: 0x51609a, cloudShade: 0x36426e, sea: 0x1a2a55, stars: 1, sunDisc: 0xeef3ff, discSize: 12, ambient: 0x000000 },
   // deep space: star field all around, a ringed planet, faint nebula, asteroids instead of islands, no clouds / sea / hills
-  space: { ...DECOR, top: 0x02030c, mid: 0x060a1e, horizon: 0x111836, fog: 0x0a0e26, fogNear: 120, fogFar: 520, grade: [0.92, 0.94, 1.06, 0.22], isle: 0x8a8c9c, isleRock: 0x5a5c70, sun: 0xfff1e0, sunI: 2.5, hemiSky: 0x8a9ad0, hemiGround: 0x2a2a44, hemiI: 0.85,
+  space: { ...DECOR, top: 0x02030c, mid: 0x060a1e, horizon: 0x111836, fog: 0x0a0e26, fogNear: 120, fogFar: 520, grade: [0.92, 0.94, 1.06, 0.22], isle: 0x8a8c9c, isleRock: 0x5a5c70, sun: 0xfff1e0, sunI: 2.5, hemiSky: 0x8a9ad0, hemiGround: 0x3a3a5c, hemiI: 0.95,
     sunDir: [0.55, 0.55, 0.35], hillA: 0x202436, hillB: 0x262a40, cloud: 0x30344a, cloudShade: 0x202436, sea: 0x05060e, stars: 1.4, sunDisc: 0xfff4dc, discSize: 9, ambient: 0x000000,
     clouds: 0, seaVis: 0, hills: 0, isles: 0.75, nebula: 0.4, nebA: 0x4a2a8a, nebB: 0x14608a, planet: 1, planetCol: 0xe0884a, starsLow: 1, motes: 0.25, moteCol: 0xbfd8ff },
   // nebula: glowing magenta/cyan gas clouds, a teal moon, drifting dust
@@ -50,7 +50,7 @@ const PRESETS = {
     sunDir: [-0.5, 0.6, 0.45], hillA: 0x3a2060, hillB: 0x46286e, cloud: 0x6a3a8a, cloudShade: 0x4a2a6a, sea: 0x14082a, stars: 1.1, sunDisc: 0xffe0ff, discSize: 14, ambient: 0x000000,
     clouds: 0, seaVis: 0, hills: 0, isles: 0.6, nebula: 1, nebA: 0xff4fb0, nebB: 0x3fd0ff, planet: 0.7, planetCol: 0x6fe0c0, starsLow: 1, motes: 0.6, moteCol: 0xffb8ff },
   // neon: night city glow on the horizon, purple fog, a skyline ring with lit windows
-  neon: { ...DECOR, top: 0x07031a, mid: 0x220a46, horizon: 0xe0369a, fog: 0x34125a, fogNear: 55, fogFar: 250, grade: [0.98, 0.86, 1.1, 0.32], isle: 0x2a2a44, isleRock: 0x1a1a2c, sun: 0xc09aff, sunI: 1.15, hemiSky: 0xc860ff, hemiGround: 0x1a2c50, hemiI: 1.0,
+  neon: { ...DECOR, top: 0x07031a, mid: 0x220a46, horizon: 0xe0369a, fog: 0x34125a, fogNear: 55, fogFar: 250, grade: [0.98, 0.86, 1.1, 0.32], isle: 0x2a2a44, isleRock: 0x1a1a2c, sun: 0xc09aff, sunI: 1.15, hemiSky: 0xc860ff, hemiGround: 0x243a64, hemiI: 1.2,
     sunDir: [-0.35, 0.7, -0.55], hillA: 0x1a1030, hillB: 0x22143a, cloud: 0x4a2a70, cloudShade: 0x30204a, sea: 0x0c0818, stars: 0.35, sunDisc: 0xffb8f0, discSize: 18, ambient: 0x000000,
     clouds: 0.35, seaVis: 1, hills: 0, isles: 0, city: 1, cityCol: 0x5ff0ff, motes: 0.2, moteCol: 0xff6ad5 },
   // storm: dark heavy clouds, rain streaks, lightning flashes
