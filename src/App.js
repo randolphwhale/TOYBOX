@@ -116,7 +116,7 @@ export class App {
     // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Pip's cut follows on the next play)
     addEventListener('keydown', (e) => { if (e.code !== 'F7' || e.repeat || this.mode !== 'play' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; e.preventDefault();
       this._lookPref = this._look() === 'console' ? 'handheld' : 'console'; this.resize(); this.world?.ctx?.events?.emit?.('toast', { text: 'Look: ' + LOOKS[this._lookPref].label + ' (F7)' }); });
-    // Backspace leaves play (Tab is crouch): only with nothing open but the "click to resume" chip or the win card, because in every panel
+    // Backspace leaves play (Tab is kept free): only with nothing open but the "click to resume" chip or the win card, because in every panel
     // Backspace is that panel's own Back. In the editor Backspace deletes the selection, so the press that left play never reaches the
     // editor: not the event itself (capture phase + stop), nor its auto-repeats while the key is still held.
     // In a built game (GameRunner) it does nothing: players leave a level from the pause menu (no hint / key row is shown there).
@@ -131,7 +131,7 @@ export class App {
       e.preventDefault(); e.stopImmediatePropagation(); backHeld = true; this.leavePlay();
     }, true);
     addEventListener('keyup', (e) => { if (e.code === 'Backspace') backHeld = false; }, true);
-    // Tab is held to crouch: it never moves the page's focus while a level is on screen, whatever has the focus
+    // Tab never moves the page's focus while a level is on screen, whatever has the focus
     addEventListener('keydown', (e) => { if (this.mode === 'play' && e.code === 'Tab') e.preventDefault(); });
     // F2: Esc, pointer-lock loss and the pointer itself are owned by src/input/uiStack.js (one modal stack for every panel, overlay
     // and screen). Esc closes the top modal; with nothing open it pauses (an unexpected lock loss too). These hooks tell it when.

@@ -6,7 +6,7 @@ import { PhotoMode } from './photo.js';
 import { openControls } from './ControlsPanel.js';
 import { getBindings } from '../input/Bindings.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
-import { glyphHTML, glyphText, getFamily, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
+import { glyphHTML, glyphText, runHTML, getFamily, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
 import { openModal } from '../input/uiStack.js';
 import { sfx } from '../audio/Sfx.js';
 import { mixerControls } from '../audio/mixerUi.js';
@@ -259,6 +259,7 @@ export class PauseOverlay {
       const c = cx || ctx;
       let html;
       if (acts.length === 4 && acts[0].startsWith('look') && fam !== 'th' && getBindings().scheme !== 'th') html = cap('lookLeft', c);
+      else if (acts[0] === 'run') html = runHTML({ context: c, size: 'inline', noUnboundNote: true });
       else html = acts.map((a) => cap(a, c)).join(join ? `<span class="or">${join}</span>` : '');
       return h('div', {}, h('span', {}, label === 'Editor' && this.handlers.exitLabel && /Attic/.test(this.handlers.exitLabel()) ? 'Attic' : label), h('span', { html }));
     }));
