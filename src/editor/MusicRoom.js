@@ -10,7 +10,7 @@ import { renderWave,TRACKS, TRACK_LIST, MUSIC_VOICES, previewScore } from '../au
 const styles = `
 #music-room {position:fixed; inset:0; z-index:100000; background:#1122468a; display:grid; place-items:end center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr); padding:12px; font:700 13px var(--font,sans-serif); color:#202c4c; pointer-events:auto}
 #music-room * {box-sizing:border-box}
-#music-room .sheet {width:min(1190px,100%); min-width:0; max-height:100%; display:flex; flex-direction:column; overflow:hidden; background:#f4f7ff; border:3px solid #fff; border-radius:22px; box-shadow:0 12px 50px #0a183a60}
+#music-room .sheet {width:min(1190px,100%); min-width:0; height:min(860px,100%); display:flex; flex-direction:column; overflow:hidden; background:#f4f7ff; border:3px solid #fff; border-radius:22px; box-shadow:0 12px 50px #0a183a60}
 #music-room .bar {display:flex; gap:7px; flex-wrap:wrap; align-items:center}
 #music-room header {background:#21305a; color:white; padding:10px 14px}
 #music-room strong {font-size:18px; margin-right:4px}
@@ -58,6 +58,8 @@ const styles = `
 #music-room .bar select{max-width:min(100%,360px)}
 #music-room .studio input[type=text]{width:min(320px,90%)}
 #music-room .pending{margin-top:8px;border:1px solid #adbae6;padding:8px;background:#fff;border-radius:10px}
+#music-room .info{min-height:36px}
+#music-room input:disabled{opacity:.55}
 #music-room output {font-variant-numeric:tabular-nums}
 @media (max-height:660px){#music-room {padding:4px} #music-room .body{padding:8px} #music-room .lanes{margin:6px 0;padding:5px} #music-room .roll button{min-height:21px}}
 `;
@@ -68,7 +70,7 @@ const btn=(name,click,cls='',disabled=false)=>h('button',{type:'button',class:cl
 const select=(choices,val,change,title='')=>h('select',{'aria-label':title,onchange:e=>change(e.target.value)},
   choices.map(([id,name])=>h('option',{value:id,selected:String(id)===String(val)},name)));
 const tag=(name,ctl)=>h('label',{},name,ctl);
-const num=(name,val,min,max,step,fn)=>tag(name,h('input',{type:'number',value:val,min,max,step,style:{width:'73px'},onchange:e=>fn(clamp(e.target.value,min,max,val))}));
+const num=(name,val,min,max,step,fn,disabled=false)=>tag(name,h('input',{type:'number',disabled,value:val,min,max,step,style:{width:'73px'},onchange:e=>fn(clamp(e.target.value,min,max,val))}));
 const builtins=TRACK_LIST.map(t=>[t.id,t.label]);
 export function musicSection(ed,level,dom,row,sec) {
   const songs=level.ext?.songs || {}, st=level.settings || {};
@@ -219,7 +221,7 @@ export function openMusicRoom(ed,key) {
     }
     const notes=byLane[track], visible=new Set(cells.filter(c=>c.i===track).map(c=>c.pitch));
     const hidden=notes.filter(n=>!visible.has(n.pitch));
-    status.textContent=notes.length+' notes on this lane';
+    status.textContent=notes.length+(notes.length===1?' note':' notes')+' on this lane';
     if(hidden.length && current().voice!=='drum'){
       status.append(' · ',btn('Find hidden notes ('+hidden.length+')',()=>{
         const n=hidden[0];oct=Math.min(3,Math.floor(n.pitch/12));detail=true;selected=n;draw();
@@ -485,7 +487,7 @@ export function openMusicRoom(ed,key) {
     const adjust=(field,val)=>{if(selected){remember();selected[field]=val;run?.editNotes?.(song);refresh();}};
     const mix=bar(num('Velocity %',Math.round(100*(selected?.velocity??velocity)),5,150,5,v=>{velocity=v/100;adjust('velocity',velocity);}),
       num('Delay %',Math.round(100*(selected?.delay??delay)),0,95,5,v=>{delay=v/100;adjust('delay',delay);}),
-      selected?num('Length',selected.length,.25,32,.25,v=>adjust('length',v)):null,
+      num('Length',selected?.length??(detail?1:2),.25,32,.25,v=>adjust('length',v),!selected),
       num('Pan',Math.round(laneNow.pan*100),-100,100,5,v=>change(()=>laneNow.pan=v/100)),
       num('Filter Hz',laneNow.filter,200,18000,100,v=>change(()=>laneNow.filter=v)),
       num('Echo %',Math.round(laneNow.echo*100),0,100,5,v=>change(()=>laneNow.echo=v/100)),
@@ -495,6 +497,7 @@ export function openMusicRoom(ed,key) {
       btn('Tap record',()=>{if(armed){stop();draw();return;}play(lead);armed=true;root.querySelector('.record').classList.add('on');},'record'+(armed?' on':'')));
     mix.classList.add('mix');
     const info=bar(status,h('div',{class:'filler'}),drums?null:btn('Octave ↓',()=>{oct--;draw();},'',oct<=-3),drums?null:btn('Octave ↑',()=>{oct++;draw();},'',oct>=3));
+    info.classList.add('info');
     const resume=recovered?.song?bar('Interrupted draft · '+recovered.song.name,btn('Recover',()=>{const d=recovered;clearDraft();takeScore(d.song,true)}),btn('Dismiss',()=>{clearDraft();draw()})):null;
     body.replaceChildren(...(resume?[resume]:[]),settings,order,lanes,tools,wrap,info,mix,
       ...panel(),
