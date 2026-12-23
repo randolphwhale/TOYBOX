@@ -401,9 +401,10 @@ export class EditorScene {
     this.ghostFp = { fpMat, edgeMat: fpEdge.material, arrowMat: aMat };
     this.ghostProto = unit; this.ghostInvalid = false;
   }
-  clearGhosts() { for (const c of [...this.ghostGroup.children]) this.ghostGroup.remove(c); }
+  clearGhosts() { this.showGhostFrames(null); for (const c of [...this.ghostGroup.children]) this.ghostGroup.remove(c); }
   // placements: [{pos, rot, yaw}] ; invalid -> red
   showGhosts(placements, invalid = false) {
+    if (!placements.length) this.showGhostFrames(null);
     const proto = this.ghostProto; if (!proto) return this.clearGhosts();
     if (invalid !== this.ghostInvalid) {
       this.ghostInvalid = invalid;
@@ -417,6 +418,17 @@ export class EditorScene {
     while (kids.length < placements.length) this.ghostGroup.add(kids.length === 0 ? proto : proto.clone());
     while (kids.length > placements.length) this.ghostGroup.remove(kids[kids.length - 1]);
     placements.forEach((pl, i) => { const g = kids[i]; g.position.set(pl.pos[0], pl.pos[1], pl.pos[2]); g.rotation.set(0, partYaw(pl), 0); });
+  }
+  // outlines that show through everything, for a piece that may sit inside or behind another (held by the keys, or strictly on the
+  // slice). boxes: [{pos: base centre, size: [w, h, d], yaw}], null = none
+  showGhostFrames(boxes) {
+    if (!boxes?.length) { if (this.ghostFrames) this.ghostFrames.visible = false; return; }
+    const key = boxes[0].size.join();
+    if (!this.ghostFrames) { this.ghostFrames = new THREE.Group(); this.overlay.add(this.ghostFrames); }
+    const G = this.ghostFrames; G.visible = true;
+    if (G.userData.key !== key) { G.clear(); G.userData.key = key; } // frames share one unit box and one material: nothing to dispose
+    while (G.children.length < boxes.length) { const f = makeFrame(...boxes[0].size, 0x3fd0ff, 0.05, 0.9); f.traverse((o) => { o.raycast = () => {}; }); G.add(f); }
+    G.children.forEach((f, i) => { const b = boxes[i]; f.visible = !!b; if (b) { f.position.set(...b.pos); f.rotation.y = b.yaw; } });
   }
   // "Test from here" preview pin
   setSpawnMarker(pos) {

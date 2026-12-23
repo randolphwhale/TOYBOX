@@ -79,9 +79,9 @@ export const TRIGGER_UI = {
 };
 // fam: picker grouping; targeted: has a group target (gets "show it")
 export const ACTION_UI = {
-  appear: { fam: 'Show and hide', t: ['make', S('group', 'group'), 'appear', S('fx', 'enum', { opts: FX, d: 'poof' })], targeted: true, make: (g) => ({ group: g, fx: 'poof' }) },
-  vanish: { fam: 'Show and hide', t: ['make', S('group', 'group'), 'vanish', S('for', 'dur', { none: 'for good', word: 'for', tail: 'then return' })], targeted: true },
-  toggle: { fam: 'Show and hide', t: ['switch', S('group', 'group'), 'between there and gone'], targeted: true },
+  appear: { fam: 'Appear and vanish', t: ['make', S('group', 'group'), 'appear', S('fx', 'enum', { opts: FX, d: 'poof' })], targeted: true, make: (g) => ({ group: g, fx: 'poof' }) },
+  vanish: { fam: 'Appear and vanish', t: ['make', S('group', 'group'), 'vanish', S('for', 'dur', { none: 'for good', word: 'for', tail: 'then return' })], targeted: true },
+  toggle: { fam: 'Appear and vanish', t: ['switch', S('group', 'group'), 'between there and gone'], targeted: true },
   open: { fam: 'Doors and locks', t: ['open', S('group', 'group', { kinds: ['door', 'leveldoor'] })], targeted: true },
   close: { fam: 'Doors and locks', t: ['close', S('group', 'group', { kinds: ['door', 'leveldoor'] })], targeted: true },
   lock: { fam: 'Doors and locks', t: ['lock', S('group', 'group', { kinds: ['door', 'leveldoor'] })], targeted: true },
@@ -132,7 +132,7 @@ export const ACTION_UI = {
   stopRule: { fam: 'Level', t: ['turn the rule', S('rule', 'rule'), 'off'] },
   runRule: { fam: 'Level', t: ['run the rule', S('rule', 'rule'), 'now'] },
 };
-const ACT_FAMS = ['Show and hide', 'Doors and locks', 'Movement', 'Hero', 'Signals and counters', 'Story', 'World', 'Time', 'Enemies', 'Level'];
+const ACT_FAMS = ['Appear and vanish', 'Doors and locks', 'Movement', 'Hero', 'Signals and counters', 'Story', 'World', 'Time', 'Enemies', 'Level'];
 export const COND_UI = [
   { id: 'var', label: 'a counter is…', t: [S('var', 'counter'), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 1 })], make: () => ({ var: 'Counter', op: '>=', value: 1 }), is: (c) => c.var != null },
   { id: 'flag', label: 'the game remembers…', t: ['the game', S('is', 'enum', { opts: [[true, 'remembers'], [false, 'does not remember']], d: true }), S('flag', 'flag')], make: () => ({ flag: '', is: true }), is: (c) => c.flag != null },
