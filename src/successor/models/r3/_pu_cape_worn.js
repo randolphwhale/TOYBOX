@@ -1,135 +1,151 @@
-// THE WORN CAPE, still the round 2 version (standing, running, gliding), moved here unchanged while pu_cape.js got its new field model.
-// Whoever remakes it: use the shared parts exported by pu_cape.js (see the comment at its top), then this file can go.
-// Round 2 text: one smooth purple cloth with a gold lining, a plain gold border, a round gold collar and one gold clasp.
-// The cloth is a single closed skin (outside, rounded border, lining), so it has real thickness and no gaps. Each state
-// (field, stand, run, glide) is a small table; `cape.update()` mixes the tables by weight, so the game can blend between them.
+// The Gilded Cape worn by Pip: standing, running, gliding. Same cloth, border, collar and jewel as the pickup (pu_cape.js), cut for him.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
-const { V3, TAU, THREE, sstep, mix, cr } = K;
+import { ClothSkin, STRIP, FOLDS, foldAt, collarGeo, claspGeo } from './pu_cape.js'; // used only inside functions: the two files import each other
+const { V3, TAU, THREE, sstep, mix, clamp } = K, RAD = Math.PI / 180;
 
-const NU = 12, NV = 5, W = NU + 1, HALF = 0.02; // cells across, cells down, half the cloth's thickness
-const PURPLE = '#8a55ee', LINING = '#ffbf36', GOLD = '#ffbe26';
-
-// rows from collar to hem: [y, z of the middle, radius x, how far the sides come forward, how far the sides rise, half angle in degrees]
-// a point is x = X sin(a), z = z0 + D (1 - cos a), y = y0 + S (1 - cos a). Worn states: metres above the floor in Pip's upright frame
-const STATES = {
-  field: { fold: 0.04, border: 0.075, rows: [[1.105, -0.17, 0.17, 0.17, -0.01, 179], [1.0, -0.3, 0.335, 0.28, -0.03, 169], [0.7, -0.325, 0.37, 0.305, 0, 161], [0.38, -0.355, 0.4, 0.33, 0.01, 155], [0.06, -0.45, 0.485, 0.405, 0.035, 151]] },
-  stand: { fold: 0.04, border: 0.075, rows: [[0.925, -0.29, 0.28, 0.29, 0, 96], [0.815, -0.385, 0.4, 0.33, 0.1, 82], [0.6, -0.42, 0.45, 0.36, 0.03, 70], [0.39, -0.46, 0.54, 0.38, 0.02, 67], [0.17, -0.52, 0.64, 0.44, 0.03, 66]] },
-  run: { fold: 0.04, border: 0.075, rows: [[0.925, -0.29, 0.28, 0.29, 0, 96], [0.9, -0.47, 0.42, 0.37, 0.04, 84], [0.8, -0.7, 0.545, 0.355, -0.095, 62], [0.65, -0.93, 0.641, 0.247, -0.151, 57], [0.5, -1.14, 0.736, 0.195, -0.139, 55]] },
-  glide: { fold: 0.045, border: 0.085, rows: [[0.925, -0.29, 0.28, 0.29, 0, 96], [0.75, -0.465, 0.48, 0.2, 0.15, 114], [0.45, -0.62, 0.72, 0.265, 0.287, 132], [0.12, -0.63, 0.94, 0.25, 0.46, 137], [-0.17, -0.5, 1.13, 0.17, 0.6, 142]] },
+const COLS = [0.35, 0.48, 0.7, 0.86, 1, 1.14, 1.36, 1.64, 1.86, 2, 2.14, 2.36, 2.64, 2.86, 3, 3.14, 3.3, 3.52, 3.65];
+const ROWS = [0, 0.09, 0.2, 0.36, 0.56, 0.76, 0.94, 1];
+const NU = COLS.length - 1, NV = ROWS.length - 1, W = NU + 1, NK = 6, TRIM = 0.058, HALF = 0.007, EDGE = 0.0145;
+// the cloth hangs as a chain of five stiff lengths from the nape (row 1) to the hem (row 7; row 6 is the inner line of the border)
+const LEN = [0.09, 0.13, 0.16, 0.16, 0.2], AT = [1, 2, 3, 4, 5, 7];
+// pitch of each length, degrees below level. Then per row of AT: half width, how far the sides come forward, how far they rise, fold depth
+const HANG = {
+  stand: { pitch: [68, 76, 76, 74, 66], w: [0.335, 0.415, 0.452, 0.48, 0.52, 0.59], d: [0, 0, 0.268, 0.235, 0.25, 0.3], s: [0, 0, 0.03, 0.03, 0.02, 0], f: [0.008, 0.02, 0.036, 0.052, 0.07, 0.095] },
+  run: { pitch: [52, 36, 20, 8, 6], w: [0.335, 0.415, 0.43, 0.455, 0.5, 0.58], d: [0, 0, 0.215, 0.205, 0.2, 0.2], s: [0, 0, 0.09, 0.09, 0.09, 0.08], f: [0.008, 0.02, 0.036, 0.05, 0.064, 0.076] },
+  fall: { pitch: [45, 20, -10, -38, -55], w: [0.335, 0.415, 0.46, 0.54, 0.62, 0.7], d: [0, 0, 0.2, 0.2, 0.22, 0.26], s: [0, 0, 0.08, 0.06, 0.04, 0.02], f: [0.008, 0.02, 0.036, 0.05, 0.065, 0.08] },
 };
-const across = (i) => { const u = i / NU * 2 - 1; return u * (1 - 0.06 * (1 - u * u) * 2); }; // the cells beside the border are a little wider
-const ridge = (u) => Math.cos(u * Math.PI * 3); // three broad folds: ridges at u = -2/3, 0, 2/3
+const YOKE = [[0.9, 0.085, -0.12, 0.05], [0.795, 0.015, -0.165, 0.055]]; // the cloth on top of the shoulder and where it drops: height and depth of its front edge, depth when the arm is up, how high it rises over the shoulder
+const WING = { y: [0.885, 0.79, 0.65, 0.47, 0.27, 0.02], z: [-0.325, -0.375, -0.435, -0.475, -0.485, -0.455], tau: [0, 0.14, 0.32, 0.53, 0.75, 1], f: [0.008, 0.022, 0.044, 0.07, 0.1, 0.13], out: [0, 0.03, 0.12, 0.22, 0.32, 0.41] };
+const U = COLS.map((s) => (s - 2) / 1.65), A = V3(), B = V3(), D = V3();
 
-// one painting for both faces: the left half is the purple outside, the right half the gold lining, collar at the top
-let TEX; const texture = () => TEX ??= K.paint(128, 128, (g) => {
-  const side = (x0, base, stops, valley, light, sign) => {
-    g.save(); g.beginPath(); g.rect(x0, 0, 64, 128); g.clip(); g.fillStyle = base; g.fillRect(x0, 0, 64, 128);
-    for (let x = 0; x < 64; x++) { const r = ridge((x + 0.5) / 32 - 1) * sign, q = g.createLinearGradient(0, 0, 0, 128), c = r < 0 ? valley : light, a = Math.abs(r) * (r < 0 ? 0.42 : 0.26); q.addColorStop(0.08, K.hex(c, 0)); q.addColorStop(0.6, K.hex(c, a)); q.addColorStop(1, K.hex(c, a * 0.8)); g.fillStyle = q; g.fillRect(x0 + x, 0, 1, 128); }
-    const q = g.createLinearGradient(0, 0, 0, 128); for (const [t, c, a] of stops) q.addColorStop(t, K.hex(c, a)); g.fillStyle = q; g.fillRect(x0, 0, 64, 128); g.restore();
-  };
-  side(0, PURPLE, [[0, '#3c1a96', 0.5], [0.3, '#3c1a96', 0], [0.65, '#c79bff', 0], [1, '#c79bff', 0.22]], '#5226b8', '#b78cff', 1);
-  side(64, LINING, [[0, '#b85a08', 0.6], [0.45, '#b85a08', 0.12], [1, '#b85a08', 0]], '#d8780f', '#ffe08a', -1);
-});
-
-const PATH = []; for (let j = 0; j <= NV; j++) PATH.push([0, j]); for (let i = 1; i <= NU; i++) PATH.push([i, NV]); for (let j = NV - 1; j >= 0; j--) PATH.push([NU, j]);
-const at = (i, j) => (j * W + i) * 3, a3 = V3(), b3 = V3(), c3 = V3(), row = [];
-
-class Cape {
-  constructor(M, parent, { field = false } = {}) {
-    const n = W * (NV + 1), L = PATH.length; this.P = new Float32Array(n * 3); this.N = new Float32Array(n * 3); this.S = new Float32Array(L * 3);
-    const cloth = new THREE.BufferGeometry(), uv = [], ci = [];
-    for (const inside of [0, 1]) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
-      uv.push(inside * 0.5 + mix(0.01, 0.49, across(i) / 2 + 0.5), 1 - mix(0.01, 0.99, j / NV)); if (i === NU || j === NV) continue;
-      const a = inside * n + j * W + i, b = a + 1, c = a + W, d = c + 1, turn = i >= NU / 2; // the diagonals mirror, left and right
-      const t = turn ? [a, b, c, b, d, c] : [a, b, d, a, d, c]; for (let k = 0; k < 6; k += 3) inside ? ci.push(t[k], t[k + 2], t[k + 1]) : ci.push(t[k], t[k + 1], t[k + 2]);
-    }
-    const buf = (g, count) => { for (const k of ['position', 'normal']) g.setAttribute(k, new THREE.Float32BufferAttribute(count * 3, 3)); };
-    buf(cloth, n * 2); cloth.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cloth.setIndex(ci);
-    this.cloth = M.add(cloth, K.mat('#ffffff', { finish: 'cloth', map: texture(), emissive: '#ffd27a', glow: 0.32 }), parent, { name: 'capeCloth' });
-    // the gold: the border (3 points across, moves with the cloth), then the collar and clasp
-    const band = new THREE.BufferGeometry(), bi = []; buf(band, L * 3); band.setAttribute('uv', new THREE.Float32BufferAttribute(L * 6, 2));
-    for (let p = 0; p < L - 1; p++) for (let s = 0; s < 2; s++) { const a = p * 3 + s, b = a + 1, c = a + 3, d = a + 4; bi.push(a, c, b, b, c, d); } band.setIndex(bi);
-    this.gold = M.add(K.merge([band, ...neck(field)]), K.mat(GOLD, { finish: 'metal', env: 0.16, spec: 0.4 }), parent, { name: 'capeGold' });
-    this.cloth.frustumCulled = this.gold.frustumCulled = false;
+export class WornCape {
+  constructor(M, parent) {
+    this.neck = { rx: 0.292, rz: 0.292, y: 0.932, back: 0.024, front: -0.008, tight: 0.026 }; // rests round his scarf, closer at the throat so that a red roll shows below it
+    const n = this.neck, ring = collarGeo(n.rx, 20), p = ring.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (z > 0) p.setZ(i, z * (1 - n.tight * z / r / n.rz)); p.setY(i, p.getY(i) * 0.85 + this.neckY(-z / r)); }
+    const clasp = K.place(claspGeo(0.078), { p: [0, n.y - n.front - 0.03, n.rz - n.tight + 0.022], r: [Math.PI / 2 + 0.12, 0, 0] });
+    const K0 = this.skin = new ClothSkin(M, parent, { cols: COLS, rows: ROWS, trim: TRIM, extra: [ring, clasp] }); this.cloth = K0.cloth; this.gold = K0.gold;
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { K0.S[j * W + i] = COLS[i]; K0.T[j * W + i] = ROWS[j]; }
+    this.row = Array.from({ length: NK }, () => ({ y: 0, z: 0, ty: 0, tz: 0, w: 0, d: 0, s: 0, f: 0, yaw: 0 })); this.t = null; this.q1 = this.q2 = this.v1 = this.v2 = 0;
+    this.metal = K0.gg.attributes.position.array.slice(K0.L * 18); this.lift = 0; // collar and jewel at rest
+    this.pose(0, { stand: 1 }, {}); this.uvs();
   }
-  // t: seconds. w: weight of each state, e.g. { stand: 0.3, run: 0.7 }. yaw: how far the shoulders are twisted (the cloth lags).
-  // hands: [left, right] points the front corners are held at while gliding
-  update(t, w, { yaw = 0, hands = null } = {}) {
-    const { P, N, S } = this; let sum = 0; for (const k in w) sum += w[k]; const Q = Object.entries(w).filter((q) => q[1] > 0.001).map(([k, q]) => [STATES[k], q / sum]);
-    const R = [0, 1, 2, 3, 4].map((j) => [0, 1, 2, 3, 4, 5].map((k) => Q.reduce((a, [s, q]) => a + s.rows[j][k] * q, 0))), fold = Q.reduce((a, [s, q]) => a + s.fold * q, 0), border = Q.reduce((a, [s, q]) => a + s.border * q, 0);
-    const g = (k) => (w[k] || 0) / sum, run = g('run'), glide = g('glide'), calm = g('stand') + g('field'), T = TAU / 4;
-    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
-      const u = across(i), au = Math.abs(u), v0 = j / NV, v = v0 * (1 - (0.09 * Math.pow(au, 8) + 0.05 * u * u) * v0 * v0 * (1 - glide * 0.5)); // rounded lower corners
-      const x = v * 4, q = Math.min(3, Math.floor(x)); for (let k = 0; k < 6; k++) row[k] = cr((R[q - 1] || R[0])[k], R[q][k], R[q + 1][k], (R[q + 2] || R[4])[k], x - q);
-      const a = u * (1 - 0.05 * Math.pow(au, 8) * v0 * v0) * row[5] * Math.PI / 180, c = 1 - Math.cos(a), e = v * v, d = fold * ridge(u) * sstep(0.05, 0.9, v) * (hands ? 1 - Math.pow(au, 6) * v : 1);
-      let X = (row[2] + d) * Math.sin(a), Yy = row[0] + row[4] * c, Z = row[1] + row[3] * c - d * Math.cos(a);
-      X += e * (calm * 0.02 * Math.sin(T * 2 * t - v * 2) + run * 0.05 * Math.sin(T * 4 * t - v * 2.6)); Z += e * calm * 0.025 * Math.sin(T * 2 * t + 1 - v * 2);
-      Yy += run * v * 0.085 * Math.sin(T * 6 * t - v * 4.6 + u * 0.7) + glide * v * (1 - Math.pow(au, 4)) * 0.045 * Math.sin(T * 3 * t - v * 3.5);
-      if (yaw) { const y = -yaw * sstep(0.05, 0.6, v), cs = Math.cos(y), sn = Math.sin(y), nx = X * cs + Z * sn; Z = -X * sn + Z * cs; X = nx; }
-      if (hands) { const e2 = Math.pow(au, 5) * Math.pow(v0, 3), h = hands[u < 0 ? 0 : 1], r4 = R[4], ac = r4[5] * Math.PI / 180, cc = 1 - Math.cos(ac); X += e2 * (h.x - Math.sign(u) * r4[2] * Math.sin(ac)); Yy += e2 * (h.y - r4[0] - r4[4] * cc); Z += e2 * (h.z - r4[1] - r4[3] * cc); }
-      P.set([X, Yy, Z], at(i, j));
+  neckY(c) { const n = this.neck; return n.y + (c > 0 ? n.back * c * c : -n.front * c * c); } // c: 1 at the nape, -1 at the throat
+  uvs() {
+    const { cg, gg, C: list, E, S, T, P } = this.skin, uv = cg.attributes.uv, n = list.length, gu = gg.attributes.uv, y = (st, t) => 1 - mix(STRIP[st][0] + 0.5, STRIP[st][1] - 0.5, t) / 128;
+    list.forEach((o, k) => { const u = (S[o] - FOLDS[0]) / (FOLDS[1] - FOLDS[0]), v = 1 - mix(0.01, 0.99, T[o] / ROWS[NV - 1]); uv.setXY(k, mix(0.003, 0.497, u), v); uv.setXY(n + k, mix(0.503, 0.997, u), v); });
+    let len = 0; E.forEach(([o], p) => { A.fromArray(P, o * 3); if (p) len += A.distanceTo(B); B.copy(A); ['trim', 'trim', 'edge', 'edge', 'trim', 'trim'].forEach((st, k) => gu.setXY(p * 6 + k, len / 0.45, y(st, k % 2))); });
+  }
+  // alone, without a rig: update(t, { run: 1 }, { yaw, hands }) works; wearCape() below fills in the rest from his joints.
+  // t seconds, w = { stand, run, glide, fall } weights in any mix. Options, all in the cape's own space (metres, Pip upright):
+  //   yaw: twist of the shoulders against the way he faces; heading: the way he faces in the world, so that turning swings the cloth
+  //   lean: how far the shoulders pitch forward (the cloth still hangs straight down); hands: [left, right] fists for gliding
+  //   raise: [left, right] 0 to 1, arm lifted above level (the cloth slips off that shoulder); touch: [x, y, z, r, ...] limbs to stay clear of
+  update(t, w, o = {}) { this.pose(t, w, o); }
+  pose(t, w, { yaw = 0, heading = 0, lean = 0, hands = null, raise = null, touch = null }) {
+    const K0 = this.skin, P = K0.P, R = this.row, ws = w.stand || 0, wr = w.run || 0, wf = w.fall || 0, wg = w.glide || 0, hang = ws + wr + wf, g = hands ? wg / (hang + wg) : 0;
+    const k0 = hang ? ws / hang : 0, k1 = hang ? wr / hang : 1, k2 = hang ? wf / hang : 0, T = 13; // 13: his stride, two steps a cycle
+    // the hem follows the shoulders late: two damped springs in a row
+    const face = heading + yaw, dt = this.t === null ? 9 : t - this.t; this.t = t;
+    if (dt < 0 || dt > 0.25) { this.q1 = this.q2 = heading; this.v1 = this.v2 = 0; } else {
+      const turn = Math.round((face - this.q1) / TAU) * TAU; this.q1 += turn; this.q2 += turn; // a heading that wraps round is not a spin
+      for (let h = 0, n = Math.max(1, Math.ceil(dt * 60)), e = dt / n; h < n; h++) { this.v1 += ((face - this.q1) * 90 - this.v1 * 13) * e; this.q1 += this.v1 * e; this.v2 += ((this.q1 - this.q2) * 70 - this.v2 * 9) * e; this.q2 += this.v2 * e; }
     }
-    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { // normals point away from the wearer
-      a3.fromArray(P, at(Math.min(NU, i + 1), j)).sub(c3.fromArray(P, at(Math.max(0, i - 1), j))); b3.fromArray(P, at(i, Math.min(NV, j + 1))).sub(c3.fromArray(P, at(i, Math.max(0, j - 1)))); a3.cross(b3).normalize().toArray(N, at(i, j));
+    const lim = mix(0.5, 0.62, k1), late = clamp(this.q2 - face, -lim, lim), mid = clamp(this.q1 - face, -lim, lim);
+    // centre line: add up the lengths
+    let y = 0.885, z = -0.325, was = 0;
+    for (let k = 0; k < NK; k++) {
+      const r = R[k], a0 = HANG.stand, a1 = HANG.run, a2 = HANG.fall; let ph = was;
+      r.w = a0.w[k] * k0 + a1.w[k] * k1 + a2.w[k] * k2; r.d = a0.d[k] * k0 + a1.d[k] * k1 + a2.d[k] * k2; r.s = a0.s[k] * k0 + a1.s[k] * k1 + a2.s[k] * k2; r.f = a0.f[k] * k0 + a1.f[k] * k1 + a2.f[k] * k2;
+      if (k < NK - 1) {
+        ph = (a0.pitch[k] * k0 + a1.pitch[k] * k1 + a2.pitch[k] * k2) * RAD + lean * 0.9; ph = mix(ph, Math.min(ph, 84 * RAD), k0);
+        ph += k0 * 0.013 * (k + 1) * Math.sin(2.1 * t - 0.6 * k - 0.6) + k1 * (0.04 + 0.09 * k) * Math.sin(T * t - 1.05 * k) + k2 * (0.05 + 0.05 * k) * Math.sin(17 * t - 1.1 * k);
+      }
+      const a = k ? (was + ph) / 2 : ph, l = LEN[k], v = k / (NK - 1); r.y = y; r.z = z; r.ty = -Math.sin(a); r.tz = -Math.cos(a);
+      r.yaw = k < 2 ? 0 : mix(mid, late, (k - 2) / 3) * (0.3 + 0.7 * v) + k0 * 0.08 * v * Math.sin(1.05 * t - 2 * v); y -= Math.sin(ph) * l; z -= Math.cos(ph) * l; was = ph;
     }
-    // the border: its middle runs along the edge; the cloth's own edge moves in to meet it, on both faces
-    const L = PATH.length, gp = this.gold.geometry.attributes.position, gn = this.gold.geometry.attributes.normal;
-    for (let p = 0; p < L; p++) { const o = at(...PATH[p]); a3.fromArray(P, at(...PATH[Math.min(L - 1, p + 1)])).sub(b3.fromArray(P, at(...PATH[Math.max(0, p - 1)]))); b3.fromArray(N, o).cross(a3).normalize().negate().toArray(S, p * 3); }
-    for (let p = 0; p < L; p++) {
-      // move toward the next point of the cloth, far enough for an even border, and never past that point
-      const [pi, pj] = PATH[p], o = at(pi, pj), side = pi === 0 || pi === NU, hem = pj === NV, inner = at(pi === 0 ? 1 : pi === NU ? NU - 1 : pi, hem ? NV - 1 : pj);
-      a3.fromArray(P, o); b3.fromArray(S, p * 3); c3.fromArray(P, inner).sub(a3); const wide = border * mix(0.5, 1, sstep(0, 0.4, pj / NV)), f = Math.min(0.72, wide / Math.max(1e-3, side && hem ? c3.length() * 0.72 : c3.dot(b3)));
-      const move = c3.clone().multiplyScalar(f); c3.fromArray(N, o);
-      for (let k = 0; k < 3; k++) {
-        const e = a3.getComponent(k), s = b3.getComponent(k), m = c3.getComponent(k), y = p * 9 + k, q = e + move.getComponent(k); P[o + k] = q;
-        gp.array[y] = q + m * HALF; gp.array[y + 3] = e - s * 0.012; gp.array[y + 6] = q - m * HALF;
-        gn.array[y] = m * 0.9 + s * 0.44; gn.array[y + 3] = m * 0.35 - s * 0.94; gn.array[y + 6] = -m * 0.9 + s * 0.44;
+    const tab = k1 + k2;
+    for (let i = 0; i <= NU; i++) {
+      const s = COLS[i], u = U[i], au = Math.abs(u), sg = u < 0 ? -1 : 1, f = foldAt(s), side = u < 0 ? 0 : 1, up = Math.max(raise ? raise[side] : 0, g);
+      { const a = u * mix(1.95, 1.62, up), c = Math.cos(a), sn = Math.sin(a), n = this.neck, o = i * 3; P[o] = sn * (n.rx - 0.012); P[o + 1] = this.neckY(c) - 0.03; P[o + 2] = -c * (n.rz - 0.012); } // row 0 is tucked under the collar
+      for (let k = 0; k < NK; k++) {
+        const j = AT[k], r = R[k], v = k / (NK - 1), th = u * (k < 2 ? 1.5 : 1.42), c = 1 - Math.cos(th), sn = Math.sin(th), cs = 1 - c, ny = -r.tz, nz = r.ty, n = r.f * f * (0.25 + 0.75 * cs), tt = r.f * mix(0.5, 0.3, tab) * f * v;
+        let x = r.w * sn + r.f * f * sn * 0.9, yy = r.y + ny * n + r.ty * tt, zz = r.z + nz * n + r.tz * tt; // n: away from him, tt: along the cloth towards the hem
+        if (k < 2) { const q = YOKE[k]; yy += (mix(q[0], q[0] + 0.05, up) - r.y) * c + q[3] * (1 - up * 0.7) * 4 * c * Math.max(0, 1 - c); zz += (mix(q[1], q[2], up) - r.z) * c; } else { yy -= (ny * r.d + r.ty * r.s) * c; zz -= (nz * r.d + r.tz * r.s) * c; }
+        if (r.yaw) { const q = r.yaw, cq = Math.cos(q), sq = Math.sin(q), nx = x * cq + zz * sq; zz = -x * sq + zz * cq; x = nx; }
+        if (g) { // the wing: front edges run along the arms into the fists, the hem opens into one broad scalloped curve
+          const h = hands[side], tau = WING.tau[k], a = au * Math.PI / 2, sa = Math.sin(a), ca = Math.cos(a), ex = mix(0.335, Math.abs(h.x), tau), ey = mix(0.915, h.y, tau), ez = mix(-0.15, h.z, tau * tau * tau * tau), ff = WING.f[k] * f * (1 - Math.pow(au, 14));
+          const gx = sg * (ex * sa + WING.out[k] * Math.sin(2 * a) + ff * 0.32 * v * sa) - late * 0.5 * v * ca, gy = mix(WING.y[k], ey, 1 - ca) - ff * 0.2 * v * ca, wave = v * (1 - Math.pow(au, 4)) * 0.018 * Math.sin(6 * t - 3.4 * v);
+          const gz = mix(WING.z[k], ez, Math.pow(sa, 6)) - ff - wave;
+          x = mix(x, gx, g); yy = mix(yy, gy, g); zz = mix(zz, gz, g);
+        }
+        const o = (j * W + i) * 3;
+        if (touch && k) for (let q = 0; q < touch.length; q += 4) { const dx = x - touch[q], dy = yy - touch[q + 1], dz = zz - touch[q + 2] - 0.03, l = Math.hypot(dx, dy, dz), m = touch[q + 3] - l; if (m > 0 && l > 1e-4) { const e = m * (1 - g) / l; x += dx * e; yy += dy * e; zz += dz * e; } }
+        P[o] = x; P[o + 1] = yy; P[o + 2] = zz;
       }
     }
-    gp.needsUpdate = gn.needsUpdate = true;
-    const cp = this.cloth.geometry.attributes.position, cn = this.cloth.geometry.attributes.normal, n = P.length;
-    for (let i = 0; i < n; i++) { cp.array[i] = P[i] + N[i] * HALF; cp.array[n + i] = P[i] - N[i] * HALF; cn.array[i] = N[i]; cn.array[n + i] = -N[i]; }
-    cp.needsUpdate = cn.needsUpdate = true; for (const m of [this.cloth, this.gold]) m.geometry.boundingBox = m.geometry.boundingSphere = null;
+    if (g !== this.lift) { // gliding pulls the collar up under his chin
+      this.lift = g; const G = K0.gg.attributes.position.array, Q = this.metal, o = K0.L * 18; for (let i = 0; i < Q.length; i += 3) { const q = Math.max(0, Q[i + 2]) / 0.3; G[o + i + 1] = Q[i + 1] + g * 0.115 * q * q; G[o + i + 2] = Q[i + 2] - g * 0.03 * q; }
+    }
+    this.finish();
+  }
+  finish() { // place the inner line of the border, then thickness and shading
+    const { P, N, C: list, E, L, cg, gg } = this.skin;
+    const pull = (e, i, w) => { A.fromArray(P, e * 3); B.fromArray(P, i * 3).sub(A); const l = B.length(); return A.addScaledVector(B, Math.min(0.8, w / l)); };
+    const h = NV * W, up = (NV - 2) * W;
+    for (let i = 0; i <= NU; i++) pull(h + i, up + i, TRIM).toArray(P, (h - W + i) * 3);
+    for (let j = 0; j <= NV; j++) { const w = TRIM * mix(0.5, 1, sstep(0, 0.3, ROWS[j])), o = j * W; pull(o, o + 2, w).toArray(P, (o + 1) * 3); pull(o + NU, o + NU - 2, w).toArray(P, (o + NU - 1) * 3); }
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+      const a = (j * W + Math.min(NU, i + 1)) * 3, b = (j * W + Math.max(0, i - 1)) * 3, c = (Math.min(NV, j + 1) * W + i) * 3, d = (Math.max(0, j - 1) * W + i) * 3, o = (j * W + i) * 3;
+      const ax = P[a] - P[b], ay = P[a + 1] - P[b + 1], az = P[a + 2] - P[b + 2], bx = P[c] - P[d], by = P[c + 1] - P[d + 1], bz = P[c + 2] - P[d + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = Math.hypot(x, y, z) || 1;
+      N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l;
+    }
+    const cp = cg.attributes.position.array, cn = cg.attributes.normal.array, m = list.length * 3;
+    for (let k = 0; k < list.length; k++) for (let q = 0; q < 3; q++) { const o = list[k] * 3 + q, a = k * 3 + q; cp[a] = P[o] + N[o] * HALF; cp[m + a] = P[o] - N[o] * HALF; cn[a] = N[o]; cn[m + a] = -N[o]; }
+    const G = gg.attributes.position.array, H = gg.attributes.normal.array;
+    for (let p = 0; p < L; p++) {
+      const o = E[p][0] * 3, i = E[p][1] * 3, y = p * 18, e = mix(HALF * 0.5, EDGE, sstep(0.05, 0.16, ROWS[(E[p][0] / W) | 0])); D.set(P[o] - P[i], P[o + 1] - P[i + 1], P[o + 2] - P[i + 2]).normalize();
+      for (let q = 0; q < 3; q++) {
+        const a = P[o + q], b = P[i + q], n = N[o + q], k = N[i + q], u = q === 0 ? D.x : q === 1 ? D.y : D.z;
+        G[y + q] = G[y + 6 + q] = a + n * e; G[y + 3 + q] = b + k * HALF; G[y + 9 + q] = G[y + 12 + q] = a - n * e; G[y + 15 + q] = b - k * HALF;
+        H[y + q] = n * 0.94 + u * 0.34; H[y + 3 + q] = k; H[y + 6 + q] = H[y + 9 + q] = u; H[y + 12 + q] = -n * 0.94 + u * 0.34; H[y + 15 + q] = -k;
+      }
+    }
+    cg.attributes.position.needsUpdate = cg.attributes.normal.needsUpdate = gg.attributes.position.needsUpdate = gg.attributes.normal.needsUpdate = true;
   }
 }
-// a plain round collar and one domed clasp
-const ROLL = [[0.038, 0.034], [-0.034, 0.034], [-0.034, -0.038], [0.053, -0.04]];
-function neck(field) {
-  const pts = [], n = 12;
-  for (let i = 0; i < n; i++) { const a = i / n * TAU, c = Math.cos(a), k = sstep(0.15, -0.95, c); // a = 0 is the back of the neck
-    pts.push(field ? V3(Math.sin(a) * 0.185, 1.13 - 0.01 * k, -c * 0.185) : V3(Math.sin(a) * mix(0.3, 0.27, k), 0.955 - 0.14 * k, -c * mix(0.305, 0.236, k))); }
-  // four-sided and smooth shaded, so it reads as a round roll; its lower edge laps over the cloth
-  const collar = K.skinGrid(4, n, (q, v) => { const p = pts[Math.round(v * n) % n], [x, y] = ROLL[Math.round(q * 4) % 4], o = V3(p.x, 0, p.z).normalize(); return p.clone().addScaledVector(o, x).add(V3(0, y, 0)); });
-  const clasp = K.lathe([[0.098, -0.03], [0.08, 0.034, 1], [0, 0.046]], { seg: 8, smoothing: 1 }), ix = [...clasp.index.array], at0 = clasp.attributes.position, pole = (i) => Math.hypot(at0.getX(i), at0.getZ(i)) < 1e-4;
-  clasp.setIndex(ix.filter((_, k) => { const f = k - k % 3; return +pole(ix[f]) + pole(ix[f + 1]) + pole(ix[f + 2]) < 2; })); // drop the empty triangles at the centre
-  const cn = clasp.attributes.normal; for (let i = 0; i < cn.count; i++) { a3.fromBufferAttribute(cn, i).normalize(); if (pole(i) || a3.y > 0.6) a3.set(at0.getX(i) * 3, 1, at0.getZ(i) * 3).normalize(); cn.setXYZ(i, a3.x, a3.y, a3.z); } // one soft dome
-  return [collar, K.place(clasp, { p: field ? [0, 1.065, 0.222] : [0, 0.8, 0.275], r: [Math.PI / 2 + 0.05, 0, 0] })];
-}
 
-// ---------- on Pip. The cape hangs from the spine joint, in metres above the floor. The scarf ring stays on top of the gold collar;
-// the two scarf tails are hidden while he wears it
-function wearer() {
-  const M = new K.Model('cape_on_pip'), body = M.joint('body'), pip = makePip(); body.add(pip.root);
-  const g = M.joint('cape'); pip.joints.spine.add(g); g.scale.setScalar(1 / 1.25); g.position.set(0, -(pip.D.hip + 0.02), 0); g.userData.rest = null;
-  for (const b of pip.rig.tails) b[0].visible = false;
-  for (const m of pip.joints.spine.children) if (m.isMesh && m.geometry.type === 'SphereGeometry') m.visible = false; // his shirt button: the clasp takes its place
-  M.pip = pip; M.cape = new Cape(M, g); return M;
+// ---------- fitted to Pip's rig: reads his joints, so every pose (and every blend of poses) tells the cape where his arms and legs are
+export function wearCape(M, pip) {
+  const J = pip.rig.J, DD = pip.D, S = 1.25, base = DD.hip + 0.02, g = M.joint('cape'); J.spine.add(g); g.scale.setScalar(1 / S); g.position.set(0, -base, 0); g.userData.rest = null;
+  for (const b of pip.rig.tails) b[0].visible = false; // the scarf tails sit where the cape hangs
+  const cape = new WornCape(M, g), touch = new Float32Array(10 * 4), hands = [V3(), V3()], raise = [0, 0], v = V3(), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), opt = { yaw: 0, heading: 0, lean: 0, hands, raise, touch };
+  const put = (n, p, r) => { const o = n * 4; touch[o] = p.x * S; touch[o + 1] = (p.y + base) * S; touch[o + 2] = p.z * S; touch[o + 3] = r; };
+  cape.follow = (t, w, { heading = 0, pitch = 0 } = {}) => {
+    qs.copy(J.spine.quaternion).invert();
+    for (let i = 0; i < 2; i++) {
+      const k = i ? 'R' : 'L', arm = J['arm' + k], leg = J['leg' + k];
+      v.set(0, -DD.a1, 0).applyQuaternion(arm.quaternion); raise[i] = sstep(-0.6, 0.15, v.y / DD.a1); v.add(arm.position); put(i * 4, v, 0.115); // elbow
+      q.copy(arm.quaternion).multiply(J['fore' + k].quaternion); A.set(0, -DD.a2 - 0.1, 0).applyQuaternion(q).add(v); put(i * 4 + 1, A, 0.168); B.lerpVectors(v, A, 0.4); put(8 + i, B, 0.115); hands[i].set(A.x * S, (A.y + base) * S, A.z * S);
+      q.copy(leg.quaternion); v.set(0, -DD.t1, 0).applyQuaternion(q).add(leg.position); q.multiply(J['shin' + k].quaternion); A.set(0, -0.115, 0).applyQuaternion(q).add(v); // knee, ankle, then the heel
+      B.copy(A).sub(J.spine.position).applyQuaternion(qs); put(i * 4 + 2, B, 0.13); q.multiply(J['foot' + k].quaternion); A.add(v.set(0, -0.06, -0.05).applyQuaternion(q)).sub(J.spine.position).applyQuaternion(qs); put(i * 4 + 3, A, 0.16);
+    }
+    opt.heading = heading; opt.yaw = J.spine.rotation.y + J.hips.rotation.y; opt.lean = J.spine.rotation.x + J.hips.rotation.x + pitch; cape.update(t, w, opt);
+  };
+  return cape;
+}
+export function wearer() { const M = new K.Model('cape_on_pip'), body = M.joint('body'), pip = makePip(); body.add(pip.root); M.pip = pip; M.cape = wearCape(M, pip); return M; }
+export function glidePose(M, t, w = { glide: 1 }) {
+  const { pip } = M, J = pip.joints, T = TAU / 4, b = Math.sin(T * t); M.rest(); pip.pose(t, 'stand', 10);
+  M.J.body.position.set(0, 0.75 + b * 0.05, -0.55); M.J.body.rotation.set(0.86 + 0.04 * Math.sin(T * t + 1), 0, 0.05 * Math.sin(T * t + 2));
+  J.head.rotation.set(-0.42, 0, 0); J.spine.rotation.set(0.05, 0, 0);
+  for (const [k, s] of [['L', -1], ['R', 1]]) { J['arm' + k].rotation.set(0, s * 0.35, s * (1.72 + 0.05 * Math.sin(T * 2 * t))); J['fore' + k].rotation.set(0, 0, 0); J['leg' + k].rotation.set(0.3 + 0.1 * Math.sin(T * 2 * t + s * 1.2), 0, s * 0.06); J['shin' + k].rotation.x = 0.3; J['foot' + k].rotation.set(0.5, 0, 0); }
+  M.cape.follow(t, w, { pitch: M.J.body.rotation.x });
 }
 const worn = (state, label) => ({
-  label, anims: [state], hitbox: [], build() { const M = wearer(); M.cape.update(0, { [state]: 1 }); return M.root; },
-  animate(group, t, { dt }) { const M = group.userData.model, J = M.pip.joints; M.pip.pose(t, state, dt); M.cape.update(t, { [state]: 1 }, { yaw: J.spine.rotation.y + J.hips.rotation.y }); },
+  label, anims: [state], hitbox: [], build() { const M = wearer(); M.cape.follow(0, { [state]: 1 }); return M.root; },
+  animate(group, t, { dt }) { const M = group.userData.model; M.pip.pose(t, state, dt); M.cape.follow(t, { [state]: 1 }); },
 });
-
-function glidePose(M, t) {
-  const { pip } = M, J = pip.joints, T = TAU / 4, b = Math.sin(T * t); M.rest(); pip.pose(t, 'stand', 10);
-  M.J.body.position.set(0, 0.75 + b * 0.05, -0.55); M.J.body.rotation.set(0.8 + 0.04 * Math.sin(T * t + 1), 0, 0.05 * Math.sin(T * t + 2));
-  J.head.rotation.set(-0.48, 0, 0); J.spine.rotation.set(0.05, 0, 0);
-  for (const [k, s] of [['L', -1], ['R', 1]]) { J['arm' + k].rotation.set(0, s * 0.35, s * (1.72 + 0.05 * Math.sin(T * 2 * t))); J['fore' + k].rotation.set(0, 0, 0); J['leg' + k].rotation.set(0.3 + 0.1 * Math.sin(T * 2 * t + s * 1.2), 0, s * 0.06); J['shin' + k].rotation.x = 0.3; J['foot' + k].rotation.set(0.5, 0, 0); }
-  M.root.updateMatrixWorld(true); const hands = ['L', 'R'].map((k) => M.J.cape.worldToLocal(pip.J['hand' + k].getWorldPosition(V3())));
-  M.cape.update(t, { glide: 1 }, { hands });
-}
-
 export const wornViews = [
   worn('stand', 'Worn, standing'),
   worn('run', 'Worn, running'),

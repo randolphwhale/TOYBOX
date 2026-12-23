@@ -1,7 +1,7 @@
 // Gilded Cape as it floats in the field: heavy purple cloth caught mid-swirl, three deep folds that open from a gold collar to a
 // scalloped hem, a woven gold border, a raspberry lining and a round red clasp. Two meshes, two draw calls, two painted textures.
 //
-// SHARED WITH THE WORN CAPE (whoever remakes _pu_cape_worn.js, whose views are still round 2). Use these and it is the same product:
+// SHARED WITH THE WORN CAPE (_pu_cape_worn.js), so that both are the same product:
 //   PURPLE, RED, GOLD, SHADE     the three main colours and every shade made from them
 //   clothMat(), clothTexture()   256 x 128: purple outside on the left half, lining on the right. The folds are painted in place, so model
 //                                them where the painting has them: across the cloth, s runs from FOLDS[0] to FOLDS[1]; whole numbers are
@@ -172,8 +172,10 @@ export default {
   build, anims: ['idle'],
   animate(group, t) { const M = group.userData.model, J = M.rest(); J.float.position.y = 0.06 + 0.04 * Math.sin(TAU / 2 * t); J.float.rotation.y = t * TAU / 4; M.cape.update(fieldAt(t)); },
   hitbox: [{ type: 'cylinder', size: [0.55, 1.2], sensor: true, note: 'collect it, same as the old one' }],
-  views: [{ label: 'In the field' }, ...wornViews],
+  get views() { return [{ label: 'In the field' }, ...wornViews]; }, // read late: the two files import each other
   notes: 'Nodes: joint `float`, meshes `capeCloth` and `capeGold`. The game finds no node of this piece by name. The cloth moves on the CPU (190 points a frame), so each cape has its own geometry; textures and materials are shared. '
-    + 'WORN (views 1 to 3, round 2, in _pu_cape_worn.js until it is remade): PlayerModel this.cape becomes the `cape` joint on the spine; capeX is replaced by cape.update(t, { stand, run, glide }, { yaw, hands }), whose weights can be blended. '
-    + 'Hide the two scarf tails and the shirt button while the cape is worn. For gliding, pass both hand positions and the front corners stay in his fists.',
+    + 'WORN (views 1 to 3, _pu_cape_worn.js, 152 points): `const cape = wearCape(M, pip)` hangs it on the `cape` joint of his spine, in place of PlayerModel this.cape and capeX. After posing him, once a frame, call '
+    + 'cape.follow(t, { stand, run, glide, fall }, { heading, pitch }): weights in any mix; heading = the way he faces in the world (turning swings the cloth), pitch = any forward tip of the whole body (flipX). It reads arms, legs and fists from his joints. '
+    + 'Lower level: cape.update(t, weights, { yaw, hands, lean, heading, raise, touch }), all optional. Call it with rising t: it keeps a little memory for the swing and starts afresh after a gap over 0.25 s. The run ripple is timed to 13 rad/s, his stride. '
+    + 'Hide the two scarf tails while it is worn; the scarf and the shirt button stay. Gliding pose: arms out at 1.72, body tipped 0.86, head back 0.42 (further back, scarf and collar look like a grin from the front).',
 };
