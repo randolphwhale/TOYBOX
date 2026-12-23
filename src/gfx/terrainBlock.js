@@ -4,6 +4,7 @@
 // Design pages: /mnt/project-files/successor/style/terrain/ (terrain-block.html, grass-versions.html, sides-versions.html).
 import * as THREE from 'three';
 import { terrainMaterial, paletteShift } from './terrainMaterial.js';
+import { bladesFor } from './grassBlades.js';
 const canvas = (w, h, fn) => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
 const tex = (cv) => { if (!cv) return null; const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 // Fixed world-size details: none of these scale with the block.
@@ -97,7 +98,8 @@ function styleMats(name, shift = null) {
   const top = terrainMaterial({ map: tex(sideTex('top:' + name, st.top)), rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], shift });
   // the same grass for a surface that turns corners (grass on several faces): made only when needed
   let wrap = null; const wrapped = () => (wrap ||= terrainMaterial({ map: top.map, rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], shift, tri: K.texM }));
-  return (_tex[id] = { top, st, wrapped });
+  let round = null; const ball = () => (round ||= terrainMaterial({ map: top.map, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1 / 2.5, 1 / 2.5], shift, tri: K.texM, ball: true })); // and for a ball (terrainBall.js)
+  return (_tex[id] = { top, st, wrapped, ball, shift });
 }
 // A rounded slab built as one profile swept around a rounded-rectangle outline.
 // Outline: 4 corner arcs (centres inset by R) with no duplicate points; the straight edges are the quads between corners.
@@ -200,6 +202,9 @@ function buildBlock(w, h, d, style = 'grass', opts = {}) {
     if (sc[0] !== 1 || sc[1] !== 1 || sc[2] !== 1) { const p = m.geometry.attributes.position, n = m.geometry.attributes.normal;
       for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) / sc[0], p.getY(i) / sc[1], p.getZ(i) / sc[2]); const nx = n.getX(i) * sc[0], ny = n.getY(i) * sc[1], nz = n.getZ(i) * sc[2], l = Math.hypot(nx, ny, nz) || 1; n.setXYZ(i, nx / l, ny / l, nz / l); }
       m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); } });
+  // the occasional blade of grass, on every grass face (added last: it brings its own scaling)
+  const blades = bladesFor(faces.map((f) => { const [a, sg] = FACE[f], [p, q] = [[2, 1], [0, 2], [0, 1]][a], e = (k) => [0, 1, 2].map((i) => +(i === k)), ext = [w, h, d], o = [-w / 2, 0, -d / 2]; if (sg > 0) o[a] += ext[a]; return { origin: o, u: e(p), v: e(q), n: e(a).map((x) => x * sg), w: ext[p], h: ext[q] }; }), { grass: styleMats(style, gShift), seed: opts.seed, scale: sc });
+  if (blades) grp.add(blades);
   return grp;
 }
 
@@ -301,5 +306,7 @@ function buildFaces(grp, sides, w, h, d, faces, mode, st, wrapped, v1Mat, v2Mat)
 }
 
 export const TERRAIN_BLOCK = { K, STYLES };
+// a style's grass materials, for other pieces made of the same ground: { top, wrapped(), ball(), shift }
+export const terrainGrass = (palette, style = 'grass') => styleMats(STYLES[style] ? style : 'grass', paletteShift(GRASS_DESIGN, palette?.grass));
 export const SIDE_MODES = ['v1', 'v2'];
-export function terrainBlockMesh(w, h, d, { style = 'grass', sides = 'v2', scale = [1, 1, 1], palette, grass } = {}) { return buildBlock(w, h, d, style, { sides, scale, palette, grass }); }
+export function terrainBlockMesh(w, h, d, { style = 'grass', sides = 'v2', scale = [1, 1, 1], palette, grass, seed = 0 } = {}) { return buildBlock(w, h, d, style, { sides, scale, palette, grass, seed }); }
