@@ -540,7 +540,7 @@ export class Hud {
     this.winHint.innerHTML = glyphText('{menu:menuUp}{menu:menuDown} Choose   {menu:confirm} OK   ') + glyphText('{global:backToEditor} ') + esc(exitLb);
     const win = this.winEl;
     rows.forEach((_, i) => setTimeout(() => { try { if (this.winEl === win) sfx.play('blip', { pitch: 1.1 + i * 0.1, volume: 0.5 }); } catch (e) {} }, 550 + i * 160));
-    // keyboard: arrows / confirm through MenuNav (one step per tap), R plays again (Tab already leaves play in App)
+    // keyboard: arrows / confirm through MenuNav (one step per tap), R plays again (Backspace leaves play in App)
     this._winNav = this._cardNav(card, [b1, b2], { onBack: () => {}, el: this.winEl });
     const onKey = (e) => { if (!this.winEl || e.repeat) return; if (e.code === 'KeyR') { e.preventDefault(); e.stopImmediatePropagation(); again(); } };
     this._winKey = onKey; setTimeout(() => { if (this._winKey === onKey && this.winEl) addEventListener('keydown', onKey, true); }, 400);

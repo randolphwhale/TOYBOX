@@ -22,7 +22,7 @@ async function test(name,check,type='enemy_knight'){
   const tick=(n=1)=>{while(n-->0)w.update(1/60)};
   const key=(code,value=true)=>i.simulateKey(code,value);
   const tap=code=>{key(code);key(code,false)};
-  const chord=(action='KeyE',crouch='KeyC')=>{key(crouch);tap(action);key(crouch,false)};
+  const chord=(action='KeyE',crouch='Tab')=>{key(crouch);tap(action);key(crouch,false)};
   const stall=(button='action')=>{
    assert.ok(i._latch[button].down,button+' latch');
    i._lastPoll=performance.now()-4600;i._latch[button].t=i._lastPoll+10;
@@ -47,7 +47,7 @@ await test('cancel on blur or disabled input',({chord,stall,tick,free,i})=>{
 });
 await test('unrelated stale interaction and reversed chord stay inert',({tap,stall,free,tick,i})=>{
  tap('KeyE');stall();tick();free();
- tap('KeyE');tap('KeyC');tick();free();
+ tap('KeyE');tap('Tab');tick();free();
 });
 await test('capture survives a frame recording',({chord,i,tick,held})=>{
  chord();i.poll(1/60);const frame=i.snapshot();i.clearEdges();i.simulateBlur();

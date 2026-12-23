@@ -18,20 +18,27 @@ function mesh(geo,mat){const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveSha
 const tone=(c,k)=>c.clone().multiplyScalar(k),blend=(a,b,t)=>a.clone().lerp(b,clamp(t,0,1));
 
 // ---- a bent sheet. at(u, v) -> {p: point in metres, c: colour}; u and v run 0..1. round: u closes on itself.
-// Normals come from the bent sheet itself, so modelled ridges and lips catch the light. inside: a point the sheet faces away from.
-function sheet(cols,rows,at,{round=false,out}={}){
- const pts=[],pos=[],nor=[],uv=[],col=[],idx=[],W=cols+1,a=new V(),b=new V(),n=new V();
- for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++)pts.push(round&&i===cols?pts[j*W]:at(i/cols,j/rows));
+// Normals come from the bent sheet itself, so modelled ridges and lips catch the light. out(p): roughly which way is outward.
+// cuts: row numbers where the sheet is divided into several, for several materials. The pieces share their edge points and
+// normals exactly, so nothing shows between them; the answer is then a list.
+function sheet(cols,rows,at,{round=false,out,cuts}={}){
+ const pts=[],pos=[],nor=[],uv=[],col=[],W=cols+1,a=new V(),b=new V(),n=new V();
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const q=at(i/cols,j/rows);pts.push(round&&i===cols?{...q,p:pts[j*W].p,c:pts[j*W].c}:q)}
  const P=(i,j)=>pts[clamp(j,0,rows)*W+(round?(i+cols)%cols:clamp(i,0,cols))].p;
  let turn=0;
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-  const {p,c}=pts[j*W+i];a.subVectors(P(i+1,j),P(i-1,j));b.subVectors(P(i,j+1),P(i,j-1));
+  const {p,c,t}=pts[j*W+i];a.subVectors(P(i+1,j),P(i-1,j));b.subVectors(P(i,j+1),P(i,j-1));
   if(a.lengthSq()<1e-8){const k=j?rows-1:1;a.subVectors(P(i+1,k),P(i-1,k))} // the row has closed to a point
-  n.crossVectors(a,b).normalize();turn+=n.dot(out(p));pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);uv.push(i/cols,j/rows);col.push(c.r,c.g,c.b);
+  n.crossVectors(a,b).normalize();turn+=n.dot(out(p));pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);uv.push(...(t||[i/cols,j/rows]));col.push(c.r,c.g,c.b);
  }
  const flip=turn<0;if(flip)for(let i=0;i<nor.length;i++)nor[i]=-nor[i];
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const A=j*W+i,B=A+1,C=A+W,D=C+1;if(flip)idx.push(A,C,B,B,C,D);else idx.push(A,B,C,B,D,C)}
- return geometry(pos,nor,uv,idx,col);
+ const make=(from,to)=>{
+  const idx=[],part=(a,k)=>a.slice(from*W*k,(to+1)*W*k);
+  for(let j=0;j<to-from;j++)for(let i=0;i<cols;i++){const A=j*W+i,B=A+1,C=A+W,D=C+1;if(flip)idx.push(A,C,B,B,C,D);else idx.push(A,B,C,B,D,C)}
+  return geometry(part(pos,3),part(nor,3),part(uv,2),idx,part(col,3));
+ };
+ if(!cuts)return make(0,rows);
+ const ends=[0,...cuts,rows];return ends.slice(1).map((to,i)=>make(ends[i],to));
 }
 // The outline of a shape turned round an upright axis: from the bottom middle to the top middle, as points {q, y, nq, ny, run}
 function outlineRings(shape,steps){
@@ -81,28 +88,18 @@ export function acornModel(shape,part){
  return g;
 }
 
-// Grass lying over another shape: at(x, z) -> {p, n} on that shape; radius(a) -> where the patch ends in direction a.
-function turf(at,radius,part,scale,{cols=56,thick=.16,out}){
- const white=new THREE.Color(1,1,1),edge=[0,.12,.3,.55,.85,1],rows=[...Array.from({length:9},(_,i)=>i/9)];
- const n=rows.length+edge.length-1;
- return grassSkin(sheet(cols,n,(u,v)=>{
-  const a=u*TAU,R=radius(a),j=Math.round(v*n),wide=thick*1.5,m=j<rows.length?rows[j]*(R-wide):R-wide+wide*edge[j-rows.length];
-  const q=at(Math.cos(a)*m,Math.sin(a)*m),lift=lipRise(R-m,thick)-(j===n?.05:0);
-  return {p:q.p.clone().addScaledVector(q.n,lift),c:tone(white,j===n?.62:j===n-1?.78:1)};
- },{round:true,out}),part,scale);
-}
-
 export function logModel(shape,part){
  const [w,,d]=shape.size,R=w/2,r=shape.r,g=new THREE.Group(),scale=scaleOf(part),bark=pick(part,'bark','#b27a4c'),wood=pick(part,'wood','#f7d99c');
  const out=p=>new V(p.x,p.y-R,0),ridges=clamp(Math.round(R*TAU/1.15),9,30),deep=clamp(R*.05,.05,.13);
  // How far the bark runs: along the side and part of the way round the edge
  const arc=.62,flat=d/2-r,total=flat+r*arc,over=(s)=>{const e=Math.abs(s)-flat;if(e<=0)return {q:R,z:s,nq:1,nz:0};const a=e/r;return {q:R-r+r*Math.cos(a),z:Math.sign(s)*(flat+r*Math.sin(a)),nq:Math.cos(a),nz:Math.sign(s)*Math.sin(a)}};
  const spot=(s,a,lift)=>{const k=over(s),q=k.q+k.nq*lift;return new V(Math.cos(a)*q,R+Math.sin(a)*q,k.z+k.nz*lift)};
- // Bark: broad plates with wavering grooves between them, and a thick rounded edge where it is cut
- const cut=clamp(R*.05,.07,.16),long=clamp(Math.round(d/1.1),6,40),ends=[0,.3,.8,1.6,3].map(k=>k*cut/(2*total));
- const steps=[...ends,...Array.from({length:long},(_,i)=>ends.at(-1)+(1-2*ends.at(-1))*(i+1)/(long+1)),...ends.map(k=>1-k).reverse()];
- g.add(mesh(toPart(sheet(ridges*6,steps.length-1,(u,v)=>{
-  const s=-total+2*total*steps[Math.round(v*(steps.length-1))],m=total-Math.abs(s),a=u*TAU,way=u*ridges+.42*Math.sin(s*.62+Math.round(u*ridges)*0)+.2*Math.sin(s*1.45+2),f=Math.abs(way-Math.round(way))*2,groove=1-smooth(f/.42);
+ // Bark: long grooves that waver from end to end. The mesh follows them, so a groove is never chopped up between its points.
+ const cut=clamp(R*.05,.07,.16),long=clamp(Math.round(d/.9),8,44),ends=[0,.3,.8,1.6,3].map(k=>k*cut/(2*total)),wave=i=>{const k=(i%ridges)*2.39996;return s=>.24*Math.sin(s*.5+k*3)+.13*Math.sin(s*1.15+k*5)},waves=Array.from({length:ridges},(_,i)=>wave(i));
+ const steps=[...ends,...Array.from({length:long},(_,i)=>ends.at(-1)+(1-2*ends.at(-1))*(i+1)/(long+1)),...ends.map(k=>1-k).reverse()],side=[0,.13,.3,.5,.7,.87];
+ g.add(mesh(toPart(sheet(ridges*side.length,steps.length-1,(u,v)=>{
+  const s=-total+2*total*steps[Math.round(v*(steps.length-1))],m=total-Math.abs(s),n=Math.round(u*ridges*side.length)%(ridges*side.length),i=Math.floor(n/side.length),f=side[n%side.length];
+  const a=(i+f+waves[i](s)*(1-f)+waves[(i+1)%ridges](s)*f)/ridges*TAU,groove=1-smooth(Math.min(f,1-f)/.27);
   const lift=m<1e-6?-.09:lipRise(m,cut)-groove*deep*smooth(m/(cut*2));
   return {p:spot(s,a,lift),c:tone(bark,(1.04-.36*groove)*(m<cut*.5?1.08:1))};
  },{round:true,out}),scale),painted()));
@@ -112,11 +109,6 @@ export function logModel(shape,part){
   const a=u*TAU,q=rq*v,k=Math.max(0,q-(R-r)),z=e*(d/2-r+Math.sqrt(Math.max(0,r*r-k*k))),t=v*(ringsN+.45)*(1+.05*Math.sin(a+1)*(1-v)),line=1-smooth((.5-Math.abs(t%1-.5))/.17);
   return {p:new V(Math.cos(a)*q,R+Math.sin(a)*q,z),c:tone(v>.94?blend(wood,bark,.35):wood,t<.3?.84:1.12-.18*line)};
  },{round:true,out:()=>new V(0,0,e)}),scale),painted()));
- // Moss: a patch of the terrain's own grass over the back of the log
- const patch=(z0,ax,az,k)=>turf((x,z)=>{const s=clamp(z0+z,-total,total),a=Math.PI/2-x/R,q=over(s);return {p:spot(s,a,0),n:new V(Math.cos(a)*q.nq,Math.sin(a)*q.nq,q.nz)}},
-  a=>{const c=Math.abs(Math.cos(a))/ax,s=Math.abs(Math.sin(a))/az;return (c**2.6+s**2.6)**(-1/2.6)*(1+.07*Math.sin(a*5+k)+.05*Math.sin(a*9+k*2))},part,scale,{thick:clamp(R*.07,.09,.2),out});
- g.add(patch(d*.1,R*.95,Math.min(flat*.62,d*.3),1));
- if(d>w*1.6)g.add(patch(-d*.36,R*.5,Math.min(R*.42,d*.09),4));
  return g;
 }
 
@@ -170,32 +162,48 @@ function sprinkles(R,r,thick,edge,scale){
  rod.dispose();return mesh(toPart(geometry(pos,nor,uv,idx,col),scale),mats.sprinkle||=new THREE.MeshLambertMaterial({vertexColors:true}));
 }
 
-// A hill of bare earth in the Terrain Block's stepped layers, with a cap of grass hanging over them
+// A hill in one of the Terrain Block's looks. Covered: grass all over. Stepped and Strata: bare earth with a cap of grass
+// hanging over it. The earth is one closed skin from the tip to the middle of the underside.
 export function coneModel(shape,part){
- const [w,h]=shape.size,g=new THREE.Group(),scale=scaleOf(part),planet=shape.core(new V(0,-9,0)).y>0,pal=part?.props?.$look?.palette;
- const all=outlineRings(shape,planet?72:96).filter(r=>r.y>=0),mid=new V(0,h*.35,0),out=p=>new V().subVectors(p,mid),cols=clamp(Math.round(22+w*1.8),30,64);
+ const [w,h]=shape.size,g=new THREE.Group(),scale=scaleOf(part),planet=!shape.foot,pal=part?.props?.$look?.palette,look=part?.props?.sides||'stepped';
+ const all=outlineRings(shape,planet?72:96).filter(r=>r.y>=0),mid=new V(0,h*.35,0),out=p=>new V().subVectors(p,mid),cols=clamp(Math.round(22+w*1.8),30,64),white=new THREE.Color(1,1,1);
  // As ordinary land it ends in a sharp rim on the ground
  if(!planet){const k=all.findIndex(r=>r.q>=w/2*.9&&r.y>.0);all.splice(0,k,{q:w/2,y:0,nq:all[k].nq,ny:all[k].ny});let run=0;all.forEach((r,i)=>{if(i)run+=Math.hypot(r.q-all[i-1].q,r.y-all[i-1].y);r.run=run})}
- const o=along(all),bottom=planet?o.where(shape.r):0,capAt=o.where(h*.6),white=new THREE.Color(1,1,1);
- // Earth, from the cap down. Each layer is a rounded band; the next one starts under it.
- const slope=(o.total-bottom)/(h-(planet?shape.r:0)),layers=terrainEarth(pal).layers((capAt+.35*slope-bottom)/slope);
- for(const l of layers){
-  const s1=capAt+.35*slope-l.from*slope,s0=capAt+.35*slope-l.to*slope,last=l===layers.at(-1),b=.16*slope,k=[0,.18,.5,1],n=[s0,...k.map(x=>s0+x*b),(s0+s1)/2,...k.map(x=>s1-x*b).reverse(),s1];
-  g.add(mesh(toPart(sheet(cols,n.length-1,(u,v)=>{
-   const j=Math.round(v*(n.length-1)),s=n[j],a=u*TAU,m=Math.min(last&&!planet?9:s-s0,s1-s),y=o.find(s).y,end=(j===0&&!last)||j===n.length-1; // both ends turn in under the next layer
-   return {p:o.at(s,a,-l.inset*.8-(end?.3:.05*(1-smooth(m/b)))),c:tone(white,(.8+.2*smooth(y/h*1.6))*(1-.18*(1-smooth((s1-s)/(slope*.4))))*(m<b*.3?.86:1))};
-  },{round:true,out}),scale),l.mat));
+ const o=along(all),foot=planet?o.where(shape.r*.6):0;
+ const base=mat=>{if(!planet)g.add(mesh(toPart(sheet(cols,1,(u,v)=>({p:v?o.at(0,u*TAU):new V(),c:tone(white,.8),t:[.37,.37]}),{round:true,out:()=>new V(0,-1,0)}),scale),mat))};
+ if(look==='covered'){
+  const n=clamp(Math.round(o.total/(planet?1.2:.5)),14,48);
+  if(!planet)base(terrainEarth(pal).strata());
+  g.add(grassSkin(sheet(cols,n,(u,v)=>{const s=o.total*v;return {p:o.at(s,u*TAU),c:planet?white:tone(white,.7+.3*smooth(s/1.1))}},{round:true,out}),part,scale));return g;
  }
- // The flat underside
- const mat=layers.at(-1).mat,rows=planet?12:2;
- g.add(mesh(toPart(sheet(cols,rows,(u,v)=>{const a=u*TAU;return {p:planet?o.at((bottom+.06)*v,a,-layers.at(-1).inset*.8*v):new V(Math.cos(a)*w/2*v,0,Math.sin(a)*w/2*v),c:tone(white,.8)}},{round:true,out:()=>new V(0,-1,0)}),scale),mat));
+ const capAt=o.where(h*.6),earth=terrainEarth(pal),hide=capAt+h*.06; // above this the earth sinks away under the grass
+ const layers=look==='stepped'?earth.stepped(hide-foot).map(l=>({...l,s1:hide-l.from,s0:hide-l.to})):[{inset:0,s1:hide,s0:foot,mat:earth.strata()}];
+ layers.at(-1).s0=0;layers[0].s1=o.total;layers.reverse(); // now from the bottom up
+ // How far the skin lies in at s: each layer at its own depth, with a soft round groove where two meet
+ const soft=.26,sunk=s=>{
+  let i=layers.findIndex(l=>s<l.s1);if(i<0)i=layers.length-1;const l=layers[i];let d=l.inset,groove=0;
+  for(const [k,at] of [[i-1,l.s0],[i+1,l.s1]])if(layers[k]){const t=smooth(Math.abs(s-at)/soft);d+=(layers[k].inset-l.inset)/2*(1-t);groove=Math.max(groove,1-t)}
+  return {d:d*.8+.06*groove+.22*smooth((s-hide)/(h*.06)),groove};
+ };
+ const lines=[0],cuts=[];
+ layers.forEach((l,i)=>{
+  const a=i?l.s0:0,b=l.s1,near=[.08,.17,soft];if(i){cuts.push(lines.length-1);for(const k of near)if(a+k<(a+b)/2)lines.push(a+k)}
+  const from=lines.at(-1),to=i<layers.length-1?b-soft:b,n=Math.max(1,Math.ceil((to-from)/1.3));for(let k=1;k<=n;k++)if(from+(to-from)*k/n>from+.01)lines.push(from+(to-from)*k/n);
+  if(i<layers.length-1){for(const k of [.17,.08])if(b-k>lines.at(-1)+.01)lines.push(b-k);lines.push(b)}
+ });
+ const wide=Math.max(...all.map(r=>r.q))*TAU,tiles=earth.seam(wide),down=look==='strata'?earth.band:earth.tile;
+ const skins=sheet(cols,lines.length-1,(u,v)=>{
+  const s=lines[Math.round(v*(lines.length-1))],k=sunk(s),y=o.find(s).y;
+  return {p:o.at(s,u*TAU,!planet&&s===0?0:-k.d),c:tone(white,(.82+.18*smooth(y/h*1.6))*(1-.2*k.groove)),t:[u*tiles,s/down]};
+ },{round:true,out,cuts});
+ skins.forEach((k,i)=>g.add(mesh(toPart(k,scale),layers[i].mat)));base(layers[0].mat);
  // Grass over the peak, with a scalloped, rounded lip
  const lobes=clamp(Math.round(o.find(capAt).q*TAU/2.1),6,11),drop=clamp(h*.06,.25,1.2),thick=clamp(h*.024,.13,.21);
  const lip=a=>capAt-drop*(.5+.5*Math.sin(a*lobes))-drop*.45*Math.sin(a*Math.max(2,Math.round(lobes*.4))+1),edge=[0,.1,.28,.55,.8,1.05],body=10;
  g.add(grassSkin(sheet(Math.max(cols,lobes*10),edge.length+body-1,(u,v)=>{
   const a=u*TAU,j=Math.round(v*(edge.length+body-1)),from=lip(a),m=j<edge.length?edge[j]*thick*1.4:thick*1.47+(o.total-from-thick*1.47)*(j-edge.length+1)/body;
   const s=from+m,fade=smooth((o.total-s)/(h*.25));
-  return {p:o.at(s,a,j?lipRise(m,thick)*(.25+.75*fade):-.12),c:tone(white,j===0?.55:j===1?.72:j===2?.9:1)};
+  return {p:o.at(s,a,j?lipRise(m,thick)*(.25+.75*fade):-.16),c:tone(white,j===0?.55:j===1?.72:j===2?.9:1)};
  },{round:true,out}),part,scale));
  return g;
 }

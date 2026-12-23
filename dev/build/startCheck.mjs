@@ -1,4 +1,4 @@
-// Does a built folder start? Opens it in Chrome the way a visitor does (title screen first), waits for the editor, presses Play and
+// Does a built folder start? Opens it in Chrome the way a visitor does (title screen first), goes on to the editor, presses Play and
 // lets it run. Throws when it does not. No packages needed: Chrome's own debugging protocol and Node's WebSocket.
 //   node dev/build/startCheck.mjs DIR
 import http from 'node:http';
@@ -35,6 +35,7 @@ async function once(dir, limit) {
     await send('Runtime.enable'); await send('Page.enable');
     await send('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/?title` });
     await until('the title and the editor did not start', '!!(window.app&&window.app.editor)');
+    await until('the title did not give way to the editor', `(app.frontEnd?.visible&&app.hideFront(),app.mode==='edit')`); // the title may already be showing its moving backdrop
     await ev('app.enterPlay(),0');
     await until('Play did not start', `app.mode==='play'&&app.world?.ctx.time>1`);
     if (errors.length) throw new Error('errors on the page:\n' + errors.join('\n').slice(0, 1200));

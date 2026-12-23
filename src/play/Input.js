@@ -2,7 +2,7 @@
 // new Input(domElement, { bindings? }); poll(dt) once per render frame; clearEdges() after the first physics substep.
 //
 // Every key goes through the action map (src/input/Bindings.js, getBindings()): two schemes live at the same time,
-//   Keys + Mouse: WASD / Space / Shift (run) / C (crouch) / E / Q / F ..., mouse looks, LMB spin, RMB attack, MMB aim, wheel zoom
+//   Keys + Mouse: WASD / Space / Shift (run) / Tab (crouch) / E / Q / F ..., mouse looks, LMB spin, RMB attack, MMB aim, wheel zoom
 //   Two Hands on Keys: the same left hand, right hand on arrows (or IJKL): orbit, / attack, . aim, , spin, Enter interact, R-Shift recentre
 // The player's context (foot / vehicle / swim / climb) picks the map; global actions (pause, hold-to-retry) always apply.
 // Interact ('action'), spin and attack are SEPARATE. While a spell card is armed (its number key pressed) attack is delivered as cast.
@@ -81,7 +81,7 @@ export const KEY_LOOK = { min: 0.9, max: 2.6, rampT: 0.35, pitchK: 0.6, release:
 export const RETRY_HOLD = 0.6, SWAP_HOLD = 0.5, FAMILY_HYST = 0.6;
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 const isText = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-const BROWSER_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Enter']);
+const BROWSER_KEYS = new Set(['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Enter']);
 
 // facade buttons (pressed / held / released); respawn and swap have their own hold logic
 export const BUTTONS = ['jump', 'crouch', 'action', 'respawn', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'recentre', 'tiptoe', 'trick', 'lookBack', 'zoomIn', 'zoomOut', 'decorate', 'flipView', 'run', 'spin'];
@@ -284,6 +284,8 @@ export class Input {
     const code = ev.code; if (!code) return;
     if (ev.type === 'up') { this._codeUp(code); return; }
     if (ev.type !== 'down') return;
+    // Alt+Tab / Ctrl+Tab switch windows and browser tabs: that Tab is not a crouch, and its keyup may never come
+    if (code === 'Tab' && (ev.event?.altKey || ev.event?.ctrlKey || ev.event?.metaKey)) return;
     this._physical.add(code);
     this.usingGamepad = false;
     if (this._acts(code) && this._isTHKey(code)) this._noteFamily('th');
