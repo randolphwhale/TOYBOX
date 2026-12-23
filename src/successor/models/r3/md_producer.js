@@ -1,6 +1,5 @@
 import { Model, M, THREE, V3, TAU, mix, clamp, sstep, lathe, tube, extrude, rectPts, picture, tint, css, rng, smooth } from '../worldkit.js';
 import { plank, wood, iron, PINE } from './_scenery_craft.js';
-import { buildBush } from './_scenery_foliage.js';
 // Third round. One family: a paved ring, a goods bench with one hollow for every item it can hold, and a gauge along its front. Four centrepieces.
 // The game drives it with setStock(group, stock, progress, pop). Nodes: 'item0'..'item11' (goods on the bench), 'next' (the one being made), 'fill' (gauge, scale.x 0..1).
 const WOOD = PINE, CREAM = 0xfff0cc, STONE = 0x98a0bd, STRAW = 0xffce62, IRON = 0x5a6683, SOIL = 0x9a6238; // main colours; every other shade comes from these or from the product colour
@@ -46,7 +45,21 @@ const goodsTex = (look, pc) => picture(`md_producer_goods_${look}_${pc}`, 128, 1
 });
 const GOODS = (look, pc) => M(0xffffff, { tex: goodsTex(look, pc), kind: 'gloss', reflect: look === 'crate' ? 0.01 : look === 'mine' ? 0.05 : 0.04, glow: 0.14 });
 
+// Honey, 64 x 128: deep amber at both edges, a clear golden middle, one soft highlight down the left
+const honeyTex = (pc) => picture('md_producer_honey_' + pc, 64, 128, (g) => {
+  const q = g.createLinearGradient(0, 0, 64, 0); for (const [t, l, h] of [[0, -0.24, -0.055], [0.13, -0.17, -0.045], [0.3, -0.03, -0.012], [0.55, 0, 0], [0.76, -0.05, -0.016], [0.88, -0.17, -0.045], [1, -0.24, -0.055]]) q.addColorStop(t, css(tint(pc, l, 0, h))); g.fillStyle = q; g.fillRect(0, 0, 64, 128);
+  const d = g.createLinearGradient(0, 96, 0, 128); d.addColorStop(0, css(tint(pc, -0.16, 0, -0.04), 0)); d.addColorStop(1, css(tint(pc, -0.16, 0, -0.04), 0.9)); g.fillStyle = d; g.fillRect(0, 96, 64, 32);
+  g.lineCap = 'round'; g.strokeStyle = 'rgba(255,250,214,0.95)'; g.lineWidth = 6; g.beginPath(); g.moveTo(22, 52); g.lineTo(22, 98); g.stroke();
+});
+
 // ------------------------------------------------------------------ small builders
+// A run of thick liquid along stops [x, y, z, half width]: half round, its flat side on the wood. Stops turn from flat (z grows) to hanging (y falls).
+function drip(stops, thick = 0.05) {
+  const n = 6, P = [], T = [], pts = stops.map(([x, y, z, w], i) => { const A = stops[Math.max(0, i - 1)], B = stops[Math.min(stops.length - 1, i + 1)], a = Math.atan2(A[1] - B[1], B[2] - A[2]), k = Math.min(1, w / 0.05 + 0.02) * thick; return Array.from({ length: n + 1 }, (_, j) => { const f = (j / n - 0.5) * Math.PI; return [x + Math.sin(f) * w, y + Math.cos(a) * Math.cos(f) * k, z + Math.sin(a) * Math.cos(f) * k]; }); });
+  for (let i = 0; i < pts.length - 1; i++) for (const [r, c] of [[0, 1], [1, 0], [1, 1], [0, 1], [0, 0], [1, 0]]) { P.push(...pts[i + r][(1 - c) * n]); T.push(c * 0.06, 0.5); } // its back, seen where it hangs free
+  for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < n; j++) for (const [r, c] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { P.push(...pts[i + r][j + c]); T.push((j + c) / n, 1 - (i + r) / (pts.length - 1)); }
+  return smooth(soup(P, T), 0);
+}
 const soup = (P, T, C) => { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('uv', new F(T, 2)); if (C) g.setAttribute('color', new F(C, 3)); g.computeVertexNormals(); return g; };
 // corner uv for each face of a turned shape: map(row, seg) -> [cell, u0, u1, v0, v1]; rows: [radius, y] from the bottom up. Flat or smooth normals.
 function turned(rows, seg, map, { flat = false, turn = 0, tip = [0, 0] } = {}) {
@@ -84,10 +97,11 @@ function hull(planes) {
 const cell128 = (x, y, w, h) => (u, v) => [(x + 1 + u * (w - 2)) / 128, 1 - (y + 1 + (1 - v) * (h - 2)) / 128];
 function goodsGeo(look, small = false) {
   if (look === 'bush') { const n = 6, rows = small ? [[0, 0], [0.115, 0.07], [0.12, 0.185], [0, 0.235]] : [[0, 0], [0.088, 0.035], [0.13, 0.125], [0.105, 0.205], [0, 0.235]], b = turned(rows, n, (r, i) => (u, v) => [(i + u) / n * 0.74, (small ? [0, 0.3, 0.75, 1] : [0, 0.16, 0.5, 0.82, 1])[r + v]]), P = [], T = [];
-    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, s = (d, r, y, u, v) => [[Math.sin(a + d) * r, y, Math.cos(a + d) * r], u, v], base = s(Math.PI, 0.035, 0.268, 0.88, 0.05), L = s(-0.55, 0.06, 0.25, 0.8, 0.45), tip = s(0, 0.152, 0.215, 0.88, 0.97), R = s(0.55, 0.06, 0.25, 0.96, 0.45);
-      for (const [p, u, v] of small ? [L, tip, R] : [base, L, tip, base, tip, R]) { P.push(...p); T.push(u, v); } } return join(b, soup(P, T)); }
-  if (look === 'hive') { const n = 8; return join(turned([[0.1, 0], [0.126, 0.035], [0.118, 0.19]], n, (r, i) => (u, v) => [(i + u) / n * 0.74, [0, 0.12, 1][r + v]], { turn: 0.5 }), turned([[0.138, 0.172], [0.108, 0.235], [0, 0.262]], n, (r, i) => cell128(96, r * 34, 32, 32), { turn: 0.5 })); }
-  if (look === 'mine') return turned([[0, 0], [0.145, 0.15], [0.092, 0.22], [0, 0.22]], 6, (r) => (r === 0 ? (u, v) => cell128(64, 64, 64, 64)(u, v) : r === 1 ? cell128(0, 0, 64, 128) : (u, v) => cell128(70, 6, 50, 50)(u, v)), { flat: true, turn: 0.5 });
+    // five leaves cut from one cap: joined at the crown, folded down over the shoulder of the fruit
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, s = (d, r, y, u, v) => [[Math.sin(a + d) * r, y, Math.cos(a + d) * r], u, v], mid = s(0, 0, 0.254, 0.88, 0.05), L = s(-TAU / 10, 0.052, 0.236, 0.78, 0.3), N = s(TAU / 10, 0.052, 0.236, 0.98, 0.3), K = s(0, 0.1, 0.217, 0.88, 0.6), tip = s(0, small ? 0.124 : 0.129, small ? 0.186 : 0.164, 0.88, 0.97);
+      for (const [p, u, v] of small ? [mid, L, tip, mid, tip, N] : [mid, L, K, mid, K, N, L, tip, K, K, tip, N]) { P.push(...p); T.push(u, v); } } return join(b, soup(P, T)); }
+  if (look === 'hive') { const n = 8; return join(turned([[0.1, 0], [0.126, 0.035], [0.118, 0.19]], n, (r, i) => (u, v) => [(i + u) / n * 0.74, [0, 0.12, 1][r + v]], { turn: 0.5 }), turned([[0.13, 0.172], [0.106, 0.235], [0, 0.262]], n, (r, i) => cell128(96, r * 34, 32, 32), { turn: 0.5 })); }
+  if (look === 'mine') return turned([[0, 0], [0.13, 0.145], [0.083, 0.212], [0, 0.212]], 6, (r) => (r === 0 ? (u, v) => cell128(64, 64, 64, 64)(u, v) : r === 1 ? cell128(0, 0, 64, 128) : (u, v) => cell128(70, 6, 50, 50)(u, v)), { flat: true, turn: 0.5 });
   return join(turned([[0.155, 0], [0.17, 0.2], [0.15, 0.225]], 4, (r) => (u, v) => cell128(0, 0, 64, 64)(u, r ? 0.9 + v * 0.1 : v * 0.9), { flat: true, turn: 0.5 }), (() => { const s = 0.106, y = 0.225, P = [], T = []; for (const [x, z] of [[-1, 1], [1, 1], [1, -1], [-1, 1], [1, -1], [-1, -1]]) { P.push(x * s, y, z * s); T.push(...cell128(64, 0, 64, 64)(x * 0.5 + 0.5, 0.5 - z * 0.5)); } return soup(P, T); })());
 }
 const join = (...l) => { const o = {}; for (const k of ['position', 'normal', 'uv']) o[k] = l.flatMap((g) => [...g.attributes[k].array]); const g = soup(o.position, o.uv); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.normal, 3)); return g; };
@@ -104,7 +118,7 @@ function ring(m, pc) { // paving laid flush in the turf: long slabs in the produ
       quad([p(x0, R1 - B, h), p(x1, R1 - B, h), p(x1, R0 + B, h), p(x0, R0 + B, h)], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
       quad([p(y0, R1, 0), p(y1, R1, 0), p(x1, R1 - B, h), p(x0, R1 - B, h)], [[u0, 0], [u1, 0], [u1, 0.03], [u0, 0.03]]); quad([p(y1, R0, 0), p(y0, R0, 0), p(x0, R0 + B, h), p(x1, R0 + B, h)], [[u1, 0], [u0, 0], [u0, 0.03], [u1, 0.03]]); }
     quad([p(A, R0, 0), p(A, R1, 0), p(A + b, R1 - B, h), p(A + b, R0 + B, h)], [[0, 0], [1, 0], [1, 0.03], [0, 0.03]]); quad([p(Z, R1, 0), p(Z, R0, 0), p(Z - b, R0 + B, h), p(Z - b, R1 - B, h)], [[0, 0], [1, 0], [1, 0.03], [0, 0.03]]);
-    add(m, soup(P, T), long ? pc : CREAM, { ao: false, shadow: false }); }
+    add(m, soup(P, T), long ? pc : CREAM, { ao: false }); }
 }
 function bench(m, cap, pc) {
   const W = wood(WOOD), two = cap > 6, y = SHELF[0];
@@ -115,7 +129,7 @@ function bench(m, cap, pc) {
   // gauge: an iron frame with a dark slot; the bar runs inside it from the left
   const { w, h } = GAUGE; m.add(extrude(rectPts(w + 0.1, h + 0.08), 0.06, { bevel: 0.012, round: 0, holes: [rectPts(w, h).reverse()], bseg: 1 }), iron(IRON), { p: [0, GAUGE.y, GAUGE.z], ao: false });
   m.add(new THREE.PlaneGeometry(w + 0.02, h + 0.02), iron(IRON), { p: [0, GAUGE.y, GAUGE.z - 0.022], tone: 0x40304a, ao: false });
-  for (let i = 0; i < cap; i++) { const [x, yy, z] = slotOf(i, cap), P = [], T = [], n = 8, r = 0.118; for (let k = 0; k < n; k++) for (const a of [null, k, k + 1]) { const q = a == null ? [0, 0] : [Math.sin(a / n * TAU), Math.cos(a / n * TAU)]; P.push(q[0] * r, 0, q[1] * r); T.push(...at(CELL.cup, 0.5 + q[0] * 0.5, 0.5 - q[1] * 0.5)); } add(m, soup(P, T), 0xffffff, { p: [x, yy + 0.011, z], ao: false, shadow: false }); }
+  for (let i = 0; i < cap; i++) { const [x, yy, z] = slotOf(i, cap), P = [], T = [], n = 8, r = 0.118; for (let k = 0; k < n; k++) for (const a of [null, k, k + 1]) { const q = a == null ? [0, 0] : [Math.sin(a / n * TAU), Math.cos(a / n * TAU)]; P.push(q[0] * r, 0, q[1] * r); T.push(...at(CELL.cup, 0.5 + q[0] * 0.5, 0.5 - q[1] * 0.5)); } add(m, soup(P, T), 0xffffff, { p: [x, yy + 0.011, z], ao: false }); }
   const f = m.node('fill', [-w / 2, GAUGE.y, GAUGE.z]), bar = extrude(rectPts(w, h - 0.012), 0.05, { bevel: 0.018, round: 0, bseg: 1 }).translate(w / 2, 0, -0.012); m.add(bar, M(pc, { kind: 'gloss', glow: 0.45, reflect: 0.03 }), { in: f, ao: false, shadow: false });
 }
 
@@ -127,10 +141,10 @@ const LOOK = {
       m.add(boards(w - 0.1, H - 0.1, side ? 4 : 5, k, 0.8), W, { p: [Math.sin(a) * (d - 0.04), 0.08, CZ + Math.cos(a) * (d - 0.04)], r: [0, a, 0] }); m.add(stick(w - 0.1, 0.15, 0.13, { axis: 'x', seed: k + 2 }), W, { p: [Math.sin(a) * d, H - 0.04, CZ + Math.cos(a) * d], r: [0, a, 0], tone: DARK });
       m.add(stick(H + 0.12, 0.17, 0.17, { seed: k + 7 }), W, { p: [(k & 1 ? 1 : -1) * X, (H + 0.12) / 2, CZ + (k & 2 ? 1 : -1) * Z], tone: DARK }); }
     add(m, soup([-X, 0, Z, X, 0, Z, X, 0, -Z, -X, 0, Z, X, 0, -Z, -X, 0, -Z], Array.from({ length: 6 }, () => at(CELL.plain, 0.5, 0.5)).flat()), SOIL, { p: [0, H - 0.09, CZ] });
-    const c = m.node('crown', [0, H - 0.1, CZ]), b = buildBush({ shape: 'cloud', leaves: 'clumps' }); b.updateMatrixWorld(true);
-    b.traverse((q) => { if (q.isMesh && q.material.color.getHex() === 0xffffff) m.add(pads(q.geometry), PAINT(), { in: c, s: GROW, ao: false }); });
-    for (const [x, z, R, h] of DOMES) add(m, turned([[R * 0.84, 0], [R * 0.84, h * 0.4], [R * 0.6, h * 0.72], [0, h * 0.92]], 8, () => () => at(CELL.plain, 0.5, 0.5)), 0x237a3f, { in: c, p: [x * GROW[0], 0, z * GROW[2]], s: GROW, ao: false }), add(m, turned([[0.055, h * 0.985], [0, h * 1.004]], 6, () => () => at(CELL.plain, 0.5, 0.5)), h > 1 ? 0xa4ec55 : h > 0.7 ? 0x6fd24c : 0x5ac84b, { in: c, p: [x * GROW[0], 0, z * GROW[2]], s: GROW, ao: false });
-    const small = goodsGeo('bush', true); for (const [l, a, k, s] of BERRIES) { const p = onBush(l, a, k); m.add(small, GOODS('bush', pc), { in: c, p, r: [0.35 + 0.5 * k, a, 0], s, ao: false }); }
+    const c = m.node('crown', [0, H - 0.1, CZ]);
+    for (const [x, z, R, h, rows] of DOMES) { add(m, leaves([x, z, R, h, rows]), 0xffffff, { in: c, ao: false }); const g = turned([[R * 0.9, 0.17], [R * 0.9, h * 0.44], [R * 0.68, h * 0.74], [0, h * 0.93]], 8, () => () => at(CELL.plain, 0.5, 0.5)), p = g.attributes.position; // the dark inside of the bush, drawn in to pass through the tub
+      for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.18) p.setXYZ(i, clamp(p.getX(i) + x, -X + 0.1, X - 0.1) - x, 0.02, clamp(p.getZ(i) + z, -Z + 0.1, Z - 0.1) - z); g.computeVertexNormals(); add(m, g, DEEP, { in: c, p: [x, 0, z], ao: false }); }
+    const small = goodsGeo('bush', true); for (const [l, a, k, s] of BERRIES) { m.add(small, GOODS('bush', pc), { in: c, ...hang(l, a, k, s), s, ao: false }); }
   },
   hive(m, pc) { // a straw skep on a bee bench, honey running out of its door
     const W = wood(WOOD), T = 0.56, z0 = CZ, face = (r, i) => (u, v) => at(CELL.straw, u, (r % 2) * 0.5 + v * 0.5);
@@ -144,8 +158,10 @@ const LOOK = {
     const d = 0.19, arch = [[-d, 0], [-d, 0.13], [-0.12, 0.27], [0, 0.32], [0.12, 0.27], [d, 0.13], [d, 0]], zf = (y) => 0.68 - 0.03 * y / 0.32, P = [], U = []; for (let i = 1; i < 6; i++) for (const k of [0, i + 1, i]) { P.push(arch[k][0], arch[k][1], zf(arch[k][1]) + 0.05); U.push(...at(CELL.plain, 0.5, 0.5)); } add(m, soup(P, U), 0x5a2a18, { p: [0, T, z0], ao: false });
     add(m, tube(arch.map(([x, y]) => [x * 1.12, y * 1.1, zf(y) + 0.045]), 0.05, 0.055, { seg: 5, rings: 9, caps: false, up: V3(0, 0, 1) }), tint(STRAW, 0.06), { p: [0, T, z0], ao: false });
     { const g = m.items.at(-1).g.attributes.uv; for (let i = 0; i < g.count; i++) g.setXY(i, ...at(CELL.straw, (g.getX(i) * 3) % 1, 0.35 + (g.getY(i) * 2 % 1) * 0.3)); }
-    // honey: a thick run over the sill and down the front of the bench
-    const honey = M(tint(pc, -0.03, 0.05, -0.008), { kind: 'gloss', reflect: 0.1, glow: 0.2 }), e = z0 + 0.785; m.add(tube([[0.02, T + 0.03, z0 + 0.62], [0.02, T + 0.035, e - 0.03], [0.02, T + 0.0, e + 0.03], [0.02, T - 0.12, e + 0.035], [0.02, T - 0.27, e + 0.03]], (v) => [0.13, 0.17, 0.14, 0.085, 0.1, 0.035][Math.round(v * 5)], (v) => (v > 0.9 ? 0.025 : 0.045), { seg: 6, rings: 5, up: V3(0, 0, 1) }), honey, { ao: false });
+    // honey: it wells out of the door, folds over the front board and hangs there as one heavy drop, with a smaller run beside it
+    const e = z0 + 0.79, honey = M(0xffffff, { tex: honeyTex(pc), kind: 'gloss', reflect: 0.012, glow: 0.1, rim: 0.05 });
+    m.add(drip([[0, T - 0.005, z0 + 0.66, 0.13], [0, T - 0.005, z0 + 0.72, 0.16], [0, T - 0.005, e - 0.03, 0.17], [0, T - 0.03, e, 0.16], [0, T - 0.1, e, 0.1], [0, T - 0.18, e, 0.072], [0, T - 0.25, e, 0.082], [0, T - 0.31, e, 0.095], [0, T - 0.355, e, 0.078], [0, T - 0.385, e, 0.04], [0, T - 0.395, e, 0]]), honey, { p: [0.02, 0, 0], ao: false });
+    m.add(drip([[0, T - 0.005, e - 0.07, 0.03], [0, T - 0.005, e - 0.03, 0.06], [0, T - 0.03, e, 0.06], [0, T - 0.1, e, 0.045], [0, T - 0.15, e, 0.052], [0, T - 0.18, e, 0.035], [0, T - 0.19, e, 0]], 0.03), honey, { p: [-0.15, 0, 0], ao: false });
     for (let k = 0; k < 2; k++) { const b = m.node('bee' + k), s = CELL.plain, o = { in: b, ao: false }, uv = () => () => at(s, 0.5, 0.5); const g = turned([[0, -0.15], [0.07, -0.11], [0.1, -0.03], [0.1, 0.05], [0.07, 0.12], [0, 0.15]], 7, uv), c = new Float32Array(g.attributes.position.count * 3); const YB = new THREE.Color(0xffc21c), BK = new THREE.Color(0x3a2434); for (let i = 0; i < c.length / 3; i += 3) { const y = (g.attributes.position.getY(i) + g.attributes.position.getY(i + 1) + g.attributes.position.getY(i + 2)) / 3; const q = y > 0.1 || (y > -0.05 && y < 0.04) || y < -0.11 ? BK : YB; for (let j = 0; j < 3; j++) q.toArray(c, (i + j) * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); add(m, g, 0xffffff, { ...o, r: [Math.PI / 2, 0, 0] });
       for (const sx of [-1, 1]) add(m, turned([[0, 0], [0.055, 0.08], [0.06, 0.15], [0, 0.2]], 5, uv), 0xffffff, { ...o, p: [sx * 0.03, 0.07, 0.02], r: [-0.35, 0, -sx * 0.75], s: [1, 1, 0.25] }); }
   },
@@ -161,82 +177,100 @@ const LOOK = {
     rock([[[0.05, 1, 0.1], 0.2], [[1, 0.5, 0.2], 0.42], [[-1, 0.4, 0.5], 0.5], [[0.3, 0.45, 1], 0.64], [[-0.5, 0.4, 1], 0.62], [[-0.2, 0.35, -1], 0.7], [[0.7, 0.5, -1], 0.7], [[0, -1, 0], 0]], [0.02, 0, CZ + 0.02]); // the bed the crystals stand in
     rock([[[0, 1, 0.15], 0.2], [[1, 0.5, 0.2], 0.2], [[-1, 0.4, 0.5], 0.19], [[0.2, 0.4, 1], 0.17], [[-0.2, 0.4, -1], 0.19], [[0, -1, 0], 0]], [-0.62, 0, CZ + 0.86]);
     const ratio = (c) => { const q = new THREE.Color(c), b = new THREE.Color(pc); return new THREE.Color(...['r', 'g', 'b'].map((k) => Math.min(1.25, (q[k] + 0.02) / (b[k] + 0.02)))); }, col = new THREE.Color(1, 1, 1), pale = new THREE.Color(1.12, 1.12, 1.12), deep = ratio(tint(pc, -0.2, 0.1, 0.05));
-    for (const [x, z, h, w, rz, rx, tw] of CRYSTALS) { const g = turned([[w * 0.82, 0], [w, h * 0.74], [0, h]], 6, (r) => (r ? cell128(0, 0, 64, 100) : cell128(0, 44, 64, 84)), { flat: true, turn: tw, tip: [w * 0.25, w * 0.15] }), p = g.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const k = p.getY(i) / h; const f = Math.floor(i / 6) % 6; (k < 0.5 ? deep.clone().lerp(col, k * 2) : col.clone().lerp(pale, k * 2 - 1)).multiplyScalar([1, 0.82, 0.94, 0.74, 0.9, 0.8][k > 0.74 && i >= 36 ? Math.floor((i - 36) / 3) % 6 : f]).toArray(C, i * 3); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); m.add(g, GOODS('mine', pc), { p: [x, -0.02, CZ + z], r: [rx, 0, rz], ao: false }); }
+    for (const [x, z, h, w, rz, rx, tw] of CRYSTALS) { const g = turned([[w * 0.82, 0.1], [w, h * 0.74], [0, h]], 6, (r) => (r ? cell128(0, 0, 64, 100) : cell128(0, 44, 64, 84)), { flat: true, turn: tw, tip: [w * 0.25, w * 0.15] }), p = g.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const k = p.getY(i) / h; const f = Math.floor(i / 6) % 6; (k < 0.5 ? deep.clone().lerp(col, k * 2) : col.clone().lerp(pale, k * 2 - 1)).multiplyScalar([1, 0.82, 0.94, 0.74, 0.9, 0.8][k > 0.74 && i >= 36 ? Math.floor((i - 36) / 3) % 6 : f]).toArray(C, i * 3); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); m.add(g, GOODS('mine', pc), { p: [x, -0.02, CZ + z], r: [rx, 0, rz], ao: false }); }
   },
-  crate(m, pc) { // a screw press on a crate: it squeezes boards into a parcel and slides it down the chute
+  crate(m, pc, cap) { // a screw press on a crate: it squeezes boards into a parcel and slides it down the chute
     const W = wood(WOOD), H = 0.86, X = 0.62, Z = 0.46;
     for (const [w, d, a] of [[1.24, Z, 0], [0.92, X, Math.PI / 2], [1.24, Z, Math.PI], [0.92, X, -Math.PI / 2]]) m.add(boards(w - 0.06, H - 0.1, w > 1 ? 5 : 4, w > 1 ? 1 : 2, 0.86), W, { p: [Math.sin(a) * (d - 0.03), 0.05, CZ + Math.cos(a) * (d - 0.03)], r: [0, a, 0] });
     for (const x of [-1, 1]) { for (const z of [-1, 1]) m.add(stick(H, 0.17, 0.17, { seed: 3 + x + z * 2 }), W, { p: [x * (X - 0.02), H / 2, CZ + z * (Z - 0.02)], tone: DARK }); m.add(stick(0.8, 0.14, 0.1, { axis: 'z', seed: 4 + x }), W, { p: [x * X, 0.09, CZ], r: [0, 0, Math.PI / 2], tone: DARK }); m.add(plank(1.14, 0.26, 0.15, { seed: 12 + x }), W, { p: [x * 0.6, H + 0.57, CZ - 0.02], r: [0, Math.PI / 2, 0], tone: DARK }); }
     for (const z of [-1, 1]) m.add(stick(1.12, 0.14, 0.1, { axis: 'x', seed: 6 + z }), W, { p: [0, 0.09, CZ + z * Z], tone: DARK });
     m.add(plank(1.44, 1.08 / 2, 0.08, { axis: 'x', seed: 2 }), W, { p: [0, H, CZ - 0.27], r: [-Math.PI / 2, 0, 0] }); m.add(plank(1.44, 0.54, 0.08, { axis: 'x', seed: 5 }), W, { p: [0, H, CZ + 0.27], r: [-Math.PI / 2, 0, 0] });
     m.add(plank(1.62, 0.26, 0.32, { axis: 'x', seed: 7 }), W, { p: [0, 1.9, CZ - 0.02], tone: DARK });
-    const A = [H + 0.03, CZ + 0.5], B = [0.55, 1.0], len = Math.hypot(A[0] - B[0], B[1] - A[1]), tilt = Math.atan2(B[1] - A[1], A[0] - B[0]), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; // the chute runs from the bed to the bench
-    m.add(plank(len, 0.44, 0.05, { seed: 21, col: 1 }), W, { p: [0, mid[0], mid[1]], r: [-tilt, 0, 0] }); for (const x of [-0.24, 0.24]) { m.add(stick(len, 0.15, 0.05, { seed: 3 + x }), W, { p: [x, mid[0] + 0.04, mid[1] + 0.01], r: [-tilt, Math.PI / 2, 0], order: 'XYZ', tone: DARK }); m.add(stick(0.68, 0.1, 0.08, { seed: 5 + x }), W, { p: [x * 0.72, 0.42, 0.47], r: [0.93, 0, 0], tone: DARK }); }
+    const A = [H + 0.03, CZ + 0.5], B = chuteEnd(cap), len = Math.hypot(A[0] - B[0], B[1] - A[1]), tilt = Math.atan2(B[1] - A[1], A[0] - B[0]), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; // the chute runs from the bed to the bench
+    m.add(plank(len, 0.44, 0.05, { seed: 21, col: 1 }), W, { p: [0, mid[0], mid[1]], r: [-tilt, 0, 0] }); for (const x of [-0.24, 0.24]) { m.add(rail(len, 3 + x, (y) => (H + 0.034 - mid[0] - 0.04 + y * Math.sin(tilt)) / Math.cos(tilt)), W, { p: [x, mid[0] + 0.04, mid[1] + 0.01], r: [-tilt, Math.PI / 2, 0], order: 'XYZ', tone: DARK }); m.add(stick(0.68, 0.1, 0.08, { seed: 5 + x }), W, { p: [x * 0.72, 0.42, 0.47], r: [0.93, 0, 0], tone: DARK }); }
     const IR = iron(IRON), s = m.node('screw', [0, 0, CZ - 0.02]); s.position.y = 1.5;
     m.add(lathe([[0.2, 2.03], [0.17, 2.12], [0.1, 2.12]], { seg: 10, fillet: 0, cos: 0.8 }), IR, { p: [0, 0, CZ - 0.02], ao: false });
     m.add(lathe([[0.075, 0], [0.075, 0.86], [0.12, 0.88], [0.12, 1.02], [0, 1.04]], { seg: 8, fillet: 0, cos: 0.7 }), IR, { in: s, ao: false, shade: (x, y) => 1 }); for (let i = 0; i < 5; i++) m.add(lathe([[0.075, -0.045], [0.105, 0], [0.075, 0.045]], { seg: 8, fillet: 0, cos: 0.9 }), IR, { in: s, p: [0, 0.14 + i * 0.13, 0], r: [0.1, 0, 0], ao: false });
     m.add(lathe([[0.035, -0.5], [0.035, 0.5]], { seg: 6, fillet: 0 }), IR, { in: s, p: [0, 0.95, 0], r: [0, 0, Math.PI / 2], ao: false }); for (const x of [-1, 1]) m.add(lathe([[0, -0.1], [0.07, -0.08], [0.085, 0.03], [0.05, 0.09], [0, 0.1]], { seg: 8, fillet: 0, cos: 0 }), M(tint(pc, 0.02), { kind: 'gloss', reflect: 0.12, glow: 0.08 }), { in: s, p: [x * 0.5, 0.95, 0], r: [0, 0, -x * Math.PI / 2], ao: false });
-    const pl = m.node('plate', [0, 1.5, CZ - 0.02]); m.add(stick(0.92, 0.56, 0.13, { axis: 'x', seed: 4 }), W, { in: pl, p: [0, -0.06, 0], r: [-Math.PI / 2, 0, 0], tone: DARK }); m.add(lathe([[0.19, 0], [0.15, 0.09], [0.08, 0.09]], { seg: 10, fillet: 0, cos: 0.8 }), IR, { in: pl, ao: false });
+    const pl = m.node('plate', [0, 1.5, CZ - 0.02]); m.add(stick(0.92, 0.56, 0.13, { axis: 'x', seed: 4 }), W, { in: pl, p: [0, -0.06, 0], r: [-Math.PI / 2, 0, 0], tone: DARK }); m.add(lathe([[0.19, 0], [0.15, 0.09], [0.08, 0.09]], { seg: 10, fillet: 0, cos: 0.8 }), IR, { in: s, p: [0, -0.04, 0], ao: false }); // collar: rides with the screw, 4 cm above the plate's own origin
   },
 };
-// the bush is three domes (see _foliage.js): a berry sits on dome l at turn a, k of the way up
-const GROW = [1.27, 1.42, 1.27], DOMES = [[0.02, -0.08, 0.52, 1.02], [-0.44, 0.12, 0.38, 0.62], [0.44, 0.1, 0.4, 0.72]];
-const onBush = (l, a, k) => { const [x, z, r, h] = DOMES[l], q = r * 1.1 * Math.sqrt(Math.max(0, 1 - Math.pow(k, 2.4))) - 0.05; return [(x + Math.sin(a) * q) * GROW[0], (k * h - 0.09) * GROW[1], (z + Math.cos(a) * q) * GROW[2]]; };
-// The shared bush leaves with one row of points fewer, leaving out those buried in a neighbouring dome.
-const pads = (g) => { const p = g.attributes.position, P = [], C = [], T = [], v = V3(), buried = (i) => { v.fromBufferAttribute(p, i); return DOMES.some(([x, z, r, h]) => ((v.x - x) ** 2 + (v.z - z) ** 2) / (r * 0.84) ** 2 + (v.y / (h * 0.88)) ** 2 < 0.94); };
-  for (let i = 0; i < p.count; i += 72) { let hid = 0; for (let k = 0; k < 72; k++) hid += buried(i + k) ? 1 : 0; if (hid > 50) continue;
-    const id = (j, q) => (j < 3 ? (q < 4 ? i + (j * 4 + q) * 6 : i + (j * 4 + 3) * 6 + 2) : (q < 4 ? i + (8 + q) * 6 + 1 : i + 11 * 6 + 5)), rows = [0, 2, 3]; // corner (row, column) of the leaf in the triangle soup
-    for (let j = 0; j < 2; j++) for (let q = 0; q < 4; q++) for (const [a, b] of [[j, q], [j + 1, q], [j, q + 1], [j, q + 1], [j + 1, q], [j + 1, q + 1]]) { const k = id(rows[a], b); v.fromBufferAttribute(p, k); P.push(v.x, v.y, v.z); C.push(...[0, 1, 2].map((c) => g.attributes.color.array[k * 3 + c])); T.push(...at(CELL.leaf, b / 4, 1 - rows[a] / 3)); } }
-  return smooth(soup(P, T, C), 0.2); };
-const BERRIES = [[0, 0.35, 0.86, 1], [0, -0.75, 0.78, 1], [1, 0.25, 0.6, 1.05], [1, -1.2, 0.55, 1], [2, 0.5, 0.42, 1.05], [2, 1.55, 0.6, 1], [0, 2.7, 0.6, 1.05], [0, -2.5, 0.74, 1], [1, -2.4, 0.4, 1]], NEXTB = [0, -0.05, 0.62];
+// The bush is three rounded domes, in metres from the soil up: [x, z, radius, height, rows of leaves [start 0..1 down the dome, how many, length, turn]].
+// Leaves are the size of those on the approved meadow bushes (about half a metre), so a bigger bush has more of them, not bigger ones.
+const DOMES = [[0.02, -0.1, 0.66, 1.42, [[0.56, 8, 0.54, 0.5], [0.37, 8, 0.5], [0.18, 6, 0.48, 0.5], [0, 5, 0.48]]], [-0.56, 0.15, 0.48, 0.86, [[0.42, 7, 0.46], [0.19, 5, 0.44, 0.5], [0, 5, 0.4]]], [0.56, 0.13, 0.5, 1.02, [[0.42, 7, 0.5, 0.5], [0.19, 5, 0.46], [0, 5, 0.42, 0.3]]]];
+const DEEP = 0x1f7a40, RAMP = [0x248a42, 0x46b84c, 0x66d04c, 0x92e655, 0xb8f566].map((c) => new THREE.Color(c)), PROF = [[0, 1], [0.32, 0.975], [0.6, 0.88], [0.83, 0.69], [0.97, 0.42], [1, 0.06]];
+const sunny = (k) => { const q = clamp(k) * 3.999, i = q | 0; return RAMP[i].clone().lerp(RAMP[i + 1], q - i); };
+// point on a dome: s = 0 at the top, 1 at the ground; beyond 1 it runs straight on. Gives [radius, height, slope of the outward normal].
+function onDome([, , R, h], s) {
+  const L = [0]; for (let i = 1; i < PROF.length; i++) L.push(L[i - 1] + Math.hypot((PROF[i][0] - PROF[i - 1][0]) * R, (PROF[i][1] - PROF[i - 1][1]) * h)); const d = s * L.at(-1); let i = 0; while (i < L.length - 2 && d > L[i + 1]) i++;
+  const t = (d - L[i]) / (L[i + 1] - L[i]), A = PROF[i], B = PROF[i + 1]; return [mix(A[0], B[0], t) * R, mix(A[1], B[1], t) * h, Math.atan2((B[0] - A[0]) * R, (A[1] - B[1]) * h), L.at(-1)];
+}
+function leaves(dome) {
+  const [x, z, , , rows] = dome, len = onDome(dome, 0)[3], P = [], C = [], T = [], dark = new THREE.Color(DEEP), buried = (p) => DOMES.some((o) => o[0] !== x && ((p[0] - o[0]) ** 2 + (p[2] - o[1]) ** 2) / (o[2] * 1.06) ** 2 + (Math.max(0, p[1]) / (o[3] * 1.0)) ** 2 < 1);
+  for (const [u0, n, long, turn = 0] of rows) for (let i = 0; i < n; i++) { const a0 = (i + turn) / n * TAU, W = TAU / n * 0.62, steps = u0 ? [0, 0.62, 1] : [0, 0.38, 0.74, 1], base = sunny((onDome(dome, u0 + long * 0.45 / len)[1] + 0.02) / 1.38), grid = [];
+    for (const t of steps) for (let q = 0; q < 5; q++) { const s = q / 2 - 1, down = t * (1 - 0.42 * s * s), fan = mix(0.86, 1.04, sstep(0, 0.4, t)) - 0.3 * sstep(0.65, 1, t), [r, y] = onDome(dome, u0 + down * long / len), out = r * (1.03 + 0.1 * (1 - s * s) * Math.sin(Math.PI * (0.15 + t * 0.75)) + 0.05 * t), a = a0 + s * W * fan;
+      grid.push({ p: [x + Math.sin(a) * out, y, z + Math.cos(a) * out], c: base.clone().lerp(dark, u0 ? 0.5 * (1 - sstep(0, 0.7, t)) : 0).toArray(), t: at(CELL.leaf, q / 4, 1 - t) }); }
+    if (grid.every((v) => buried(v.p))) continue;
+    for (let j = 0; j < steps.length - 1; j++) for (let q = 0; q < 4; q++) { const A = j * 5 + q; for (const tri of [[A, A + 5, A + 1], [A + 1, A + 5, A + 6]]) { if (!u0 && j === 0 && tri[1] === A + 5 && tri[2] === A + 1) continue; for (const k of tri) { P.push(...grid[k].p); C.push(...grid[k].c); T.push(...grid[k].t); } } } }
+  return smooth(soup(P, T, C), 0.2);
+}
+// where a berry of size s hangs: dome l, turn a, k of the way down; it leans out with the leaves and sits a third deep in them
+function hang(l, a, k, s = 1) { const D = DOMES[l], [r, y, up] = onDome(D, k), lean = 0.3 + 0.55 * (1 - up / 1.6), n = [Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)], g = r * 1.035 + 0.01, b = 0.12 * s; return { p: [D[0] + Math.sin(a) * g + n[0] * 0.02 - Math.sin(a) * Math.sin(lean) * b, y + n[1] * 0.05 - Math.cos(lean) * b, D[1] + Math.cos(a) * g + n[2] * 0.02 - Math.cos(a) * Math.sin(lean) * b], r: [lean, a, 0] }; }
+const BERRIES = [[0, 0.42, 0.3, 1], [0, -0.7, 0.36, 1], [1, 0.3, 0.42, 1.05], [1, -1.2, 0.56, 1], [2, 0.5, 0.56, 1.05], [2, 1.5, 0.42, 1], [0, 2.7, 0.44, 1.05], [0, -2.5, 0.3, 1], [1, -2.4, 0.6, 1]], NEXTB = [0, -0.05, 0.56];
 const CRYSTALS = [[0.02, -0.12, 1.86, 0.235, 0.06, -0.06, 0.2], [0.3, -0.02, 1.35, 0.185, -0.42, 0.05, 0.6], [-0.22, 0.02, 1.42, 0.18, 0.34, 0.08, 0.1], [0.16, 0.26, 0.98, 0.155, -0.18, 0.34, 0.4], [-0.12, 0.34, 0.72, 0.13, 0.28, 0.5, 0.8], [0.36, 0.3, 0.74, 0.13, -0.62, 0.42, 0.3], [0.05, -0.44, 1.2, 0.17, -0.16, -0.42, 0.5]];
 
 // ------------------------------------------------------------------ what the game drives
 // Where the item being made is at progress q (0..1): it grows on the bush, fills on the sill, grows in the split, or is pressed and slides down the chute.
-function making(look, q) {
-  if (look === 'bush') { const p = onBush(...NEXTB); return { p: [p[0], 0.4 + p[1], CZ + p[2] + 0.05], r: 0.55, s: sstep(0, 1, q) * 1.05 }; }
+function making(look, q, cap) {
+  if (look === 'bush') { const s = Math.max(0.001, sstep(0, 1, q) * 1.05), { p, r } = hang(...NEXTB, s); return { p: [p[0], 0.4 + p[1], CZ + p[2]], r: r[0], s }; }
   if (look === 'hive') return { p: [0.42, 0.56, CZ + 0.62], r: 0, s: sstep(0, 0.9, q) };
-  if (look === 'mine') return { p: [0.02, 0.5, CZ + 0.62], r: 0.35, s: sstep(0, 1, q) * 1.1 };
-  const k = sstep(0.86, 1, q), z = mix(CZ + 0.02, 0.8, k * k); return { p: [0, z < 0.2 ? 0.905 : mix(0.925, 0.66, (z - 0.2) / 0.6), z], r: 0.45 * sstep(0.12, 0.3, z), s: 0.25 + 0.75 * sstep(0, 0.3, q) };
+  if (look === 'mine') return { p: [0.1, 0.11, CZ + 0.62], r: 0.4, s: sstep(0, 1, q) * 1.2 }; // its point stands in the bed rock, in front of the crystals
+  const k = sstep(0.86, 1, q), [by, bz] = chuteEnd(cap), end = bz - 0.2, z = mix(CZ + 0.02, end, k * k), fall = (0.89 - by) / (bz - 0.22); return { p: [0, z < 0.2 ? 0.905 : 0.925 - (z - 0.2) * fall, z], r: Math.atan(fall) * sstep(0.12, 0.3, z), s: 0.25 + 0.75 * sstep(0, 0.3, q) };
 }
+const chuteEnd = (cap) => (cap > 6 ? [0.69, 0.92] : [0.55, 1.0]); // height and depth of the chute's lower end: it stops short of the raised second row
+// Side rail of the chute (local -x is up, -y the lower end). The upper end is cut level with the press bed, given by top(x); the lower end slants down to the chute's own floor.
+const rail = (len, seed, top) => { const g = stick(len, 0.15, 0.05, { seed }), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setY(i, y < 0 ? y + 0.2 * clamp(0.5 - x / 0.15) : Math.min(y, top(x))); } g.computeVertexNormals(); return g; };
 const press = (q) => 0.24 * (1 - sstep(0.1, 0.62, q)) + 0.24 * sstep(0.68, 0.84, q); // how far the plate is lifted
 function show(g, stock, progress, pop = 1) {
   const { cap, look } = g.userData.producer, n = clamp(Math.round(stock), 0, cap), full = n >= cap, q = full ? 1 : clamp(progress);
-  for (let i = 0; i < 12; i++) { const it = g.getObjectByName('item' + i); if (!it) continue; const [x, y, z] = slotOf(i, cap), last = i === n - 1 && pop < 1; it.visible = i < n; it.position.set(x, y, z); it.rotation.set(0, [0.2, -0.35, 0.1, 0.4, -0.15, 0.3][i % 6] * (look === 'crate' || look === 'hive' ? 0.6 : 1), 0); it.scale.setScalar(1);
-    if (last) { const a = making(look, 1), u = clamp(pop / 0.55), e = clamp((pop - 0.55) / 0.45), b = e > 0 ? Math.exp(-5 * e) * Math.cos(e * 15) : 0; it.position.set(mix(a.p[0], x, u), mix(a.p[1], y, u) + 1.7 * u * (1 - u), mix(a.p[2], z, u)); it.rotation.x = a.r * (1 - u) + (u < 1 ? Math.sin(u * Math.PI) * 0.7 : 0); it.scale.set(1 + 0.26 * b, 1 - 0.3 * b, 1 + 0.26 * b); if (u < 1) it.scale.setScalar(1); } }
-  const nx = g.getObjectByName('next'), k = making(look, q); nx.visible = !full && q > 0.02; nx.position.set(...k.p); nx.rotation.set(k.r, 0, 0); nx.scale.setScalar(Math.max(0.001, k.s));
+  for (let i = 0; i < 12; i++) { const it = g.getObjectByName('item' + i); if (!it) continue; const [x, y, z] = slotOf(i, cap), last = i === n - 1 && pop < 1; it.visible = i < n; it.position.set(x, y, z); it.rotation.set(0, [0.2, -0.35, 0.1, 0.4, -0.15, 0.3][i % 6] * ({ crate: 0.07, hive: 0.6 }[look] ?? 1), 0); it.scale.setScalar(1);
+    if (last) { const a = making(look, 1, cap), u = clamp(pop / 0.55), e = clamp((pop - 0.55) / 0.45), b = e > 0 ? Math.exp(-5 * e) * Math.cos(e * 15) : 0; it.position.set(mix(a.p[0], x, u), mix(a.p[1], y, u) + 1.7 * u * (1 - u), mix(a.p[2], z, u)); it.rotation.x = a.r * (1 - u) + (u < 1 ? Math.sin(u * Math.PI) * 0.7 : 0); it.scale.set(1 + 0.26 * b, 1 - 0.3 * b, 1 + 0.26 * b); if (u < 1) it.scale.setScalar(1); } }
+  const nx = g.getObjectByName('next'), k = making(look, q, cap); nx.visible = !full && q > 0.02; nx.position.set(...k.p); nx.rotation.set(k.r, 0, 0); nx.scale.setScalar(Math.max(0.001, k.s));
   if (look === 'crate') { const l = full ? 0.24 : press(q); g.getObjectByName('plate').position.y = 1.29 + l; const s = g.getObjectByName('screw'); s.position.y = 1.33 + l; s.rotation.y = 0.5 - l * 13; }
   g.getObjectByName('fill').scale.x = Math.max(0.001, q);
 }
 // stock 0..cap, progress 0..1 of the next item. pop 0..1 plays the newest item hopping from the centrepiece into its hollow (about 0.6 s); leave it out for a still.
 export function setStock(group, stock, progress = 0, pop = 1) { group.userData.driven = true; group.userData.progress = progress; show(group, stock, progress, pop); }
 
+function build(opts = {}) {
+  const o = setup(opts), m = new Model(); ring(m, o.pc); bench(m, o.cap, o.pc); LOOK[o.look](m, o.pc, o.cap);
+  const g = m.done({ ao: 0.5 }); g.userData.producer = { look: o.look, cap: o.cap };
+  // all loose goods are one instanced mesh that follows the nodes item0.. and next, so moving, scaling or hiding a node is enough
+  const nodes = Array.from({ length: o.cap + 1 }, (_, i) => { const n = new THREE.Group(); n.name = i < o.cap ? 'item' + i : 'next'; n.userData.node = true; g.add(n); return n; }), geo = goodsGeo(o.look); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
+  const inst = new THREE.InstancedMesh(geo, GOODS(o.look, o.pc), nodes.length); inst.name = 'goods'; inst.castShadow = inst.receiveShadow = true; inst.frustumCulled = false; const base = inst.updateMatrixWorld;
+  inst.updateMatrixWorld = function (force) { let n = 0; for (const d of nodes) if (d.visible) { d.updateMatrix(); this.setMatrixAt(n++, d.matrix); } this.count = n; this.instanceMatrix.needsUpdate = true; base.call(this, force); };
+  g.add(inst); show(g, o.stock, o.progress); animate(g, 0, opts); return g;
+}
+// Demo loop (4.8 s): the next item is finished, hops into its hollow, waits, and is picked up again. Once the game has called setStock only the idle movement plays.
+function animate(g, t, opts = {}) {
+  const o = setup(opts), u = ((t % 4.8) + 4.8) % 4.8; let live = g.userData.progress ?? 0;
+  if (!g.userData.driven) { if (o.stock >= o.cap) { show(g, o.stock, 1); live = 1; } else if (u < 2.4) { live = mix(o.progress, 1, sstep(0.8, 2.4, u)); show(g, o.stock, live); } else { live = u < 4.4 ? 0 : o.progress * sstep(4.4, 4.8, u); show(g, o.stock + 1, live, clamp((u - 2.4) / 0.7)); if (u > 4.3) { const it = g.getObjectByName('item' + o.stock), k = (u - 4.3) / 0.5; it.position.y += 0.8 * k; it.scale.setScalar(Math.max(0.001, 1 - k * k)); } } }
+  const c = g.getObjectByName('crown'); if (c) { const s = 0.012 * Math.sin(t * TAU / 2.4); c.scale.set(1 + s, 1 - s, 1 + s); }
+  for (let k = 0; k < 2; k++) { const b = g.getObjectByName('bee' + k); if (!b) continue; const a = (t / 4.8 + k * 0.42) * TAU * (k ? -1 : 1), r = k ? 0.98 : 0.92, f = (q) => V3(Math.sin(q) * r, (k ? 1.72 : 1.2) + 0.1 * Math.sin(q * 3 + k), CZ + Math.cos(q) * r * 0.95), p = f(a), h = f(a + (k ? -0.05 : 0.05)); b.position.copy(p); b.rotation.set(-0.15, Math.atan2(h.x - p.x, h.z - p.z), 0.12 * Math.sin(t * TAU * 5)); }
+}
+
 export default {
   id: 'md_producer', label: 'Producer', family: 'Signs and shops', size: [3.8, 2.5, 3.8],
-  build(opts = {}) {
-    const o = setup(opts), m = new Model(); ring(m, o.pc); bench(m, o.cap, o.pc); LOOK[o.look](m, o.pc);
-    const g = m.done({ ao: 0.5 }); g.userData.producer = { look: o.look, cap: o.cap };
-    // all loose goods are one instanced mesh that follows the nodes item0.. and next, so moving, scaling or hiding a node is enough
-    const nodes = Array.from({ length: o.cap + 1 }, (_, i) => { const n = new THREE.Group(); n.name = i < o.cap ? 'item' + i : 'next'; n.userData.node = true; g.add(n); return n; }), geo = goodsGeo(o.look); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
-    const inst = new THREE.InstancedMesh(geo, GOODS(o.look, o.pc), nodes.length); inst.name = 'goods'; inst.castShadow = inst.receiveShadow = true; inst.frustumCulled = false; const base = inst.updateMatrixWorld;
-    inst.updateMatrixWorld = function (force) { let n = 0; for (const d of nodes) if (d.visible) { d.updateMatrix(); this.setMatrixAt(n++, d.matrix); } this.count = n; this.instanceMatrix.needsUpdate = true; base.call(this, force); };
-    g.add(inst); show(g, o.stock, o.progress); this.animate(g, 0, opts); return g;
-  },
-  // Demo loop (4.8 s): the next item is finished, hops into its hollow, waits, and is picked up again. Once the game has called setStock only the idle movement plays.
-  animate(g, t, opts = {}) {
-    const o = setup(opts), u = ((t % 4.8) + 4.8) % 4.8; let live = g.userData.progress ?? 0;
-    if (!g.userData.driven) { if (o.stock >= o.cap) { show(g, o.stock, 1); live = 1; } else if (u < 2.4) { live = mix(o.progress, 1, sstep(0.8, 2.4, u)); show(g, o.stock, live); } else { live = u < 4.4 ? 0 : o.progress * sstep(4.4, 4.8, u); show(g, o.stock + 1, live, clamp((u - 2.4) / 0.7)); if (u > 4.3) { const it = g.getObjectByName('item' + o.stock), k = (u - 4.3) / 0.5; it.position.y += 0.8 * k; it.scale.setScalar(Math.max(0.001, 1 - k * k)); } } }
-    const c = g.getObjectByName('crown'); if (c) { const s = 0.012 * Math.sin(t * TAU / 2.4); c.scale.set(1 + s, 1 - s, 1 + s); }
-    for (let k = 0; k < 2; k++) { const b = g.getObjectByName('bee' + k); if (!b) continue; const a = (t / 4.8 + k * 0.42) * TAU * (k ? -1 : 1), r = k ? 0.98 : 0.92, f = (q) => V3(Math.sin(q) * r, (k ? 1.72 : 1.2) + 0.1 * Math.sin(q * 3 + k), CZ + Math.cos(q) * r * 0.95), p = f(a), h = f(a + (k ? -0.05 : 0.05)); b.position.copy(p); b.rotation.set(-0.15, Math.atan2(h.x - p.x, h.z - p.z), 0.12 * Math.sin(t * TAU * 5)); }
-  },
+  build, animate,
   variants: [{ label: 'Berry bush', opts: { look: 'bush', stock: 4, progress: 0.6 } }, { label: 'Beehive', opts: { look: 'hive', stock: 3, progress: 0.45 } }, { label: 'Gem rock', opts: { look: 'mine', stock: 4, progress: 0.7 } }, { label: 'Workshop press', opts: { look: 'crate', stock: 3, progress: 0.4 } }, { label: 'Bush, empty', opts: { look: 'bush', stock: 0, progress: 0.1 } }, { label: 'Bush, full, holds 12', opts: { look: 'bush', cap: 12, stock: 12, progress: 1 } }],
   hitbox: (opts = {}) => { const { look, cap } = setup(opts); return [
     { type: 'box', size: [1.74, 0.47, 0.4], pos: [0, 0, 1.38], note: 'goods bench' }, ...(cap > 6 ? [{ type: 'box', size: [1.66, 0.66, 0.27], pos: [0, 0, 1.08], note: 'raised second step' }] : []),
     ...{ bush: [{ type: 'box', size: [1.48, 0.6, 1.48], pos: [0, 0, CZ], note: 'timber tub' }, { type: 'cylinder', size: [0.88, 0.75], pos: [0, 0.6, CZ], note: 'bush' }, { type: 'cylinder', size: [0.52, 0.46], pos: [0, 1.35, CZ - 0.1], note: 'crown' }],
       hive: [{ type: 'box', size: [1.6, 0.56, 1.54], pos: [0, 0, CZ], note: 'bee bench' }, { type: 'cylinder', size: [0.69, 0.75], pos: [0, 0.56, CZ], note: 'skep' }, { type: 'cylinder', size: [0.45, 0.55], pos: [0.03, 1.31, CZ], note: 'skep top' }],
       mine: [{ type: 'box', size: [0.95, 0.9, 1.2], pos: [-0.5, 0, CZ - 0.05], note: 'left half' }, { type: 'box', size: [0.85, 0.62, 1.1], pos: [0.55, 0, CZ + 0.02], note: 'right half' }, { type: 'cylinder', size: [0.3, 1.75], pos: [0, 0, CZ - 0.08], note: 'tall crystal' }],
-      crate: [{ type: 'box', size: [1.44, 0.9, 1.08], pos: [0, 0, CZ], note: 'crate' }, ...[-0.6, 0.6].map((x) => ({ type: 'box', size: [0.15, 1, 0.26], pos: [x, 0.9, CZ - 0.02], note: 'cheek' })), { type: 'box', size: [0.53, 0.3, 0.38], pos: [0, 0.56, 0.45], note: 'chute, upper half' }, { type: 'box', size: [0.53, 0.3, 0.36], pos: [0, 0.4, 0.8], note: 'chute, lower half' }, { type: 'box', size: [1.62, 0.27, 0.32], pos: [0, 1.77, CZ - 0.02], note: 'head beam' }] }[look],
+      crate: [{ type: 'box', size: [1.44, 0.9, 1.08], pos: [0, 0, CZ], note: 'crate' }, ...[-0.6, 0.6].map((x) => ({ type: 'box', size: [0.15, 1, 0.26], pos: [x, 0.9, CZ - 0.02], note: 'cheek' })), { type: 'box', size: [0.53, 0.22, 0.38], pos: [0, cap > 6 ? 0.67 : 0.63, 0.45], note: 'chute, upper half' }, { type: 'box', size: [0.53, 0.2, cap > 6 ? 0.28 : 0.36], pos: [0, cap > 6 ? 0.62 : 0.52, cap > 6 ? 0.78 : 0.82], note: 'chute, lower half' }, { type: 'box', size: [1.62, 0.27, 0.32], pos: [0, 1.77, CZ - 0.02], note: 'head beam' }] }[look],
     { type: 'cylinder', size: [1.9, 2], pos: [0, 0, 0], sensor: true, note: 'step inside the ring to collect' }]; },
+  blurb: 'A stand that makes berries, honey, gems or parcels by itself and lines them up on a bench until you collect them. New: a rounder berry bush with leaves like the meadow bushes, berries with proper leaf caps, thick honey, a gem that grows out of the rock, and neatly stacked parcels.',
   notes: 'One family of four: a berry bush in a timber tub, a straw beehive on its bench, a boulder split open by crystals, and a screw press that turns out parcels. The bench in front has one hollow for every item it can hold, so you see at a glance how full it is, and the bar along its edge shows when the next one is due. Walk inside the paved ring to collect everything. The centrepiece and the bench are solid; the goods, the bees, the honey and the press handle are walk-through.',
   palette: [{ key: 'product', label: 'Product', design: '#e8264f' }, { key: 'wood', label: 'Wood', design: '#dea75f' }, { key: 'stone', label: 'Stone', design: '#98a0bd' }, { key: 'straw', label: 'Straw', design: '#ffce62' }],
 };

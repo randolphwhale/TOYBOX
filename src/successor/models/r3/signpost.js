@@ -5,8 +5,9 @@ import { wood, iron, OAK, PINE } from './_scenery_craft.js';
 const PAINT = 0x1d6399, INK = 0xfff3d2, TIMBER = OAK, CUT = PINE;
 const Y = 1.45, FACE_Z = 0.125, ROWS = [[-0.41, -0.215], [-0.205, 0.215], [0.225, 0.425]]; // planks as heights from the middle of the board
 const HANG = { post: -0.75, x: 0.16, pin: 2.03, y: -0.6 }, S = 256, CW = 56;
+const NAIL = () => M(0x3a3038, { kind: 'metal', reflect: 0.2, glow: 0 }); // small forged heads, nearly black
 const hex = (c) => css(c), arrowX = (y) => 0.9 - Math.abs(y) * 1.02; // the arrow point, cut straight through all three planks
-const layout = (shape) => shape === 'arrow' ? { a: -0.72, b: 0.9, w: 1.32, cx: -0.02 } : shape === 'hanging' ? { a: -0.68, b: 0.68, w: 1.3, cx: 0 } : { a: -0.74, b: 0.74, w: 1.4, cx: 0 };
+const layout = (shape) => shape === 'arrow' ? { a: -0.72, b: 0.9, w: 1.14, cx: -0.09 } : shape === 'hanging' ? { a: -0.68, b: 0.68, w: 1.22, cx: 0 } : { a: -0.74, b: 0.74, w: 1.31, cx: 0 };
 function planks(shape) {
   const { a, b } = layout(shape);
   return ROWS.map(([c, d]) => shape !== 'arrow' ? [[a, c], [b, c], [b, d], [a, d]] : c < 0 && d > 0 ? [[a, c], [arrowX(c), c], [b, 0], [arrowX(d), d], [a, d]] : [[a, c], [arrowX(c), c], [arrowX(d), d], [a, d]]);
@@ -50,32 +51,44 @@ const boardTex = (shape) => picture(`signpost_board_${shape}`, 256, 128, (g, W, 
   // rain and boots: the paint has gone from a few corners and saw cuts, down to the pale wood
   const wear = (x, y, l, h, d) => { for (const [k, c] of [[1.4, dark(0.55)], [0, hex(tint(CUT, -0.03))]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - h - k); for (const [u, v] of [[0.45, -0.9], [0.4, -0.5], [0.8, -0.35], [0.7, 0], [1, 0.15], [0.55, 0.4], [0.6, 0.75], [0.25, 1]]) g.lineTo(x + d * (u * l + k), y + v * h + k * Math.sign(v)); g.lineTo(x, y + h + k); g.fill(); } };
   if (shape === 'arrow') for (const [k, c] of [[1.6, dark(0.5)], [0, hex(tint(CUT, -0.03))]]) { // ragged along the two slanted cuts
-    g.fillStyle = c; g.beginPath(); g.moveTo(W, 0); for (const [y, l] of [[0.41, 3], [0.36, 7], [0.31, 2], [0.24, 1], [0.16, 2], [0.1, 6], [0.04, 3], [0, 7], [-0.05, 4], [-0.13, 1], [-0.24, 2], [-0.31, 1], [-0.36, 8], [-0.41, 5]]) g.lineTo(X(arrowX(y)) - l - k, YY(y)); g.lineTo(W, H); g.fill();
-  } else wear(X(b - 0.02), YY(-0.38), 15, 5, -1);
-  wear(X(a + 0.02), YY(0.24), 13, 4, 1);
+    g.fillStyle = c; g.beginPath(); g.moveTo(W, 0); for (const [y, l] of [[0.41, 3], [0.36, 7], [0.31, 2], [0.25, 4], [0.215, 6], [0.18, 3], [0.14, 2], [0.1, 6], [0.04, 3], [0, 7], [-0.05, 4], [-0.13, 1], [-0.18, 4], [-0.21, 7], [-0.25, 3], [-0.31, 1], [-0.36, 8], [-0.41, 5]]) g.lineTo(X(arrowX(y)) - l - k, YY(y)); g.lineTo(W, H); g.fill();
+  } else wear(X(b - 0.02), YY(-0.385), 11, 5, -1);
+  wear(X(a + 0.02), YY(0.24), 8, 4, 1);
 });
-// sample words, laid out the way the game does it: bold sans serif, one line if it fits, else wrapped and shrunk
+// sample words, laid out the way the game does it: bold sans serif; a short message (ten letters or fewer) keeps to one line on the wide middle plank, longer ones wrap and shrink
+const single = (text) => text.length <= 10 && !/[\n|]/.test(text);
 const words = (text, w, h) => picture(`signpost_words_${text}_${w}`, 512, Math.round(512 * h / w), (g, W, H) => {
   g.textAlign = 'center'; g.textBaseline = 'middle'; let px = Math.round(H * 0.42), L = [];
-  for (; px > 14; px--) { g.font = `800 ${px}px system-ui, "Segoe UI", Roboto, sans-serif`; L = ['']; for (const q of text.split(' ')) { const t = `${L[L.length - 1]} ${q}`.trim(); if (L[L.length - 1] && g.measureText(t).width > W * 0.99) L.push(q); else L[L.length - 1] = t; } if ((L.length < 2 || px < H * 0.36) && L.every((l) => g.measureText(l).width <= W * 0.99) && L.length * px * 1.1 <= H) break; }
+  for (; px > 14; px--) { g.font = `800 ${px}px system-ui, "Segoe UI", Roboto, sans-serif`; L = ['']; for (const q of text.split(' ')) { const t = `${L[L.length - 1]} ${q}`.trim(); if (!single(text) && L[L.length - 1] && g.measureText(t).width > W * 0.99) L.push(q); else L[L.length - 1] = t; } if ((L.length < 2 || px < H * 0.36) && L.every((l) => g.measureText(l).width <= W * 0.99) && L.length * px * 1.1 <= H) break; }
   L.forEach((l, i) => { const y = H / 2 + (i - (L.length - 1) / 2) * px * 1.1 + px * 0.04; g.fillStyle = css(tint(PAINT, -0.17, 0.05, 0.035), 0.75); g.fillText(l, W / 2 + px * 0.02, y + px * 0.06); g.fillStyle = hex(INK); g.fillText(l, W / 2, y); });
 });
 // Where two planks meet the paint has run into the joint: those long edges take their colour from the painted face, so no pale line crosses the words.
-function seams(g) {
-  const A = g.attributes, P = A.position, pick = [[], []]; for (let i = 0; i < P.count; i += 3) pick[Math.abs(A.normal.getX(i)) < 0.1 && Math.max(...[0, 1, 2].map((k) => Math.abs(P.getY(i + k)))) < 0.3 ? 1 : 0].push(i, i + 1, i + 2);
-  return pick.map((l, seam) => buf({ P: l.flatMap((i) => [P.getX(i), P.getY(i), P.getZ(i)]), N: l.flatMap((i) => [A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i)]), U: l.flatMap((i) => (seam ? faceUV(P.getX(i) * 0.8, 0.02) : [A.uv.getX(i), A.uv.getY(i)])) }));
+// On the arrow the paint in the joint stops short of the slanted cut (dir: which way the point lies), and bare shaded wood shows from there on.
+// Deep in the arrow's joints, which its open end shows, there is only dark shade. Returns [bare edges, painted joints, bare ends of the joints, bare depth of the joints].
+function seams(g, dir) {
+  const A = g.attributes, P = A.position, out = [0, 1, 2, 3].map(() => ({ P: [], N: [], U: [] })), at = (a, i) => Array.from({ length: a.itemSize }, (_, k) => a.array[i * a.itemSize + k]);
+  const put = (G, L, paint) => { for (let i = 1; i < L.length - 1; i++) for (const v of [L[0], L[i], L[i + 1]]) { G.P.push(...v.p); G.N.push(...v.n); G.U.push(...(paint ? faceUV(v.p[0] * 0.8, 0.02) : v.u)); } };
+  for (let i = 0; i < P.count; i += 3) {
+    const t = [i, i + 1, i + 2].map((k) => ({ p: at(P, k), n: at(A.normal, k), u: at(A.uv, k) }));
+    if (Math.abs(t[0].n[0]) >= 0.1 || Math.max(...t.map((v) => Math.abs(v.p[1]))) >= 0.3) { put(out[0], t, false); continue; }
+    if (!dir) { put(out[1], t, true); continue; }
+    if (Math.abs(t[0].n[2]) < 0.01 || t.some((v) => v.p[2] < -0.02)) { put(out[3], t, false); continue; }
+    const far = (v) => dir * v.p[0] - (arrowX(v.p[1]) - 0.036), cut = (s) => t.flatMap((v, k) => { const w = t[(k + 1) % 3], a = far(v) * s, b = far(w) * s, q = a / (a - b), L = a >= 0 ? [v] : []; if (a * b < 0) L.push({ p: v.p.map((x, c) => x + (w.p[c] - x) * q), n: v.n, u: v.u.map((x, c) => x + (w.u[c] - x) * q) }); return L; });
+    put(out[1], cut(-1), true); put(out[2], cut(1), false);
+  }
+  return out.map(buf);
 }
 function board(m, node, shape, y, text) {
   const { a, b, w, cx } = layout(shape), T = wood(TIMBER), C = wood(CUT), arrow = shape === 'arrow', paintM = M(0xffffff, { tex: boardTex(shape), glow: 0.26, rim: 0.1 }), at = (o) => ({ in: node, ...o }), both = (s, mat, o) => { for (const k of ['face', 'back', 'edge']) m.add(s[k], mat, o); };
     
   planks(shape).forEach((p, i) => { for (const z of [1, -1]) { // the back board is the same board turned round, so its painted face looks out too
       const q = z > 0 ? p : p.map(([x, h]) => [-x, h]).reverse(), s = sawn(q, 0.05, { b: 0.011, col: i, uv: (x, h) => faceUV(z * x, h), off: i * 0.37 }), o = at({ p: [0, y, z * 0.1], r: [0, z > 0 ? 0 : Math.PI, 0] });
-      const [raw, seam] = seams(s.edge); m.add(seam, paintM, { ...o, ao: false, shade: (a, h, c, nx, ny) => (ny > 0 ? 1.15 : 0.5) }); m.add(s.face, paintM, { ...o, ao: false }); m.add(s.back, C, { ...o, shade: 0.6 }); m.add(raw, C, { ...o, shade: 0.95 }); } });
+      const [raw, seam, end, deep] = seams(s.edge, arrow ? z : 0); if (arrow) { m.add(end, C, { ...o, ao: false, shade: 0.55 }); m.add(deep, M(0x1c1a2a, { glow: 0, rim: 0 }), { ...o, ao: false, shadow: false }); } m.add(seam, paintM, { ...o, ao: false, shade: (a, h, c, nx, ny) => (ny > 0 ? 1.15 : 0.5) }); m.add(s.face, paintM, { ...o, ao: false }); m.add(s.back, C, { ...o, shade: 0.6 }); m.add(raw, C, { ...o, shade: 0.95 }); } });
   // the filling between the two skins, set back so the planks throw a line of shade
   const k = 0.022, core = arrow ? [[a, k - 0.41], [arrowX(0.41) - k, k - 0.41], [b - k * 1.5, 0], [arrowX(0.425) - k, 0.425], [a, 0.425]] : [[a, k - 0.41], [b, k - 0.41], [b, 0.425], [a, 0.425]];
   both(sawn(core, 0.152, { col: 3, b: 0.005 }), T, at({ p: [0, y, 0], shade: 0.5 }));
   for (const s of arrow ? [-1] : [-1, 1]) { const x = s < 0 ? a - 0.035 : b + 0.035; both(sawn(s < 0 ? [[-0.062, -0.475], [0.055, -0.46], [0.055, 0.42], [-0.055, 0.42]] : [[-0.055, -0.45], [0.06, -0.465], [0.055, 0.42], [-0.055, 0.42]], 0.274, { along: 'y', col: s < 0 ? 0 : 2 }), T, at({ p: [x, y, 0] }));
-    for (const z of [1, -1]) for (const [c, d] of ROWS) m.add(timber([[0, 0.02, 0.02, 0.006], [0.008, 0.02, 0.02, 0.006], [0.016, 0.008, 0.008, 0.002]]), iron(), at({ p: [x, y + (c + d) / 2, z * 0.132], r: [z * Math.PI / 2, 0, 0], ao: false, shadow: false })); }
+    for (const z of [1, -1]) for (const [c, d] of ROWS) m.add(timber([[0, 0.013, 0.013, 0.005], [0.006, 0.013, 0.013, 0.005], [0.01, 0.006, 0.006, 0.002]]), NAIL(), at({ p: [x, y + (c + d) / 2, z * 0.132], r: [z * Math.PI / 2, 0, 0], ao: false, shadow: false })); }
   const e = a - 0.12, f = arrow ? arrowX(0.41) + 0.03 : b + 0.12, n = 6, crown = Array.from({ length: n + 1 }, (_, i) => { const t = 1 - i / n; return [e + (f - e) * t, 0.075 + 0.05 * 4 * t * (1 - t)]; });
   both(sawn([[e + 0.02, 0], [f - 0.02, 0], ...crown], 0.3, { col: 0, b: 0.018, off: 0.2 }), T, at({ p: [0, y + 0.42, 0], shade: 1.1 }));
   const g = m.node('face', [cx, y, 0], node), ink = M(0xffffff, { tex: words(text, w, 0.72), opacity: 0.999, glow: 0.4, rim: 0 });
@@ -89,7 +102,8 @@ export default {
   id: 'signpost', label: 'Signpost', family: 'Signs and shops', size: [1.6, 2, 0.3],
   palette: [{ key: 'paint', label: 'Painted planks', design: '#1d6399' }, { key: 'ink', label: 'Letters', design: '#fff3d2' }, { key: 'timber', label: 'Post and frame', design: '#b0783e' }],
   // for the game: draw the maker's text on the planes under node 'face' (front and back), this many metres wide and high. clear: leave the background transparent, the planks are painted already
-  textFace: ({ shape } = {}) => ({ node: 'face', w: layout(shape).w, h: 0.72, bg: '#1d6399', ink: '#fff3d2', clear: true, maxFrac: 0.42 }),
+  // the margins are already taken off the area, so draw right up to its edge; maxLines 1 keeps a short message on the middle plank
+  textFace: ({ shape, text } = {}) => ({ node: 'face', w: layout(shape).w, h: 0.72, bg: '#1d6399', ink: '#fff3d2', clear: true, maxFrac: 0.42, pad: 0.02, padX: 0.005, ...(text && single(text) ? { maxLines: 1 } : {}) }),
   build({ shape = 'board', text = 'This way!' } = {}) {
     const m = new Model(), T = wood(TIMBER), both = (s, o) => { for (const k of ['face', 'back', 'edge']) m.add(s[k], T, o); };
     if (shape === 'hanging') {
@@ -105,7 +119,8 @@ export default {
     }
     return m.done({ ao: 0.5 });
   },
-  animate(g, t, { shape } = {}) { const s = shape === 'hanging' && g.getObjectByName('sign'); if (s) s.rotation.x = Math.sin(t * 1.7) * 0.09; },
+  // wall: true when the sign stands against a wall: it only swings out from it and back to plumb, so nothing ever reaches behind z = -0.16
+  animate(g, t, { shape, wall = false } = {}) { const s = shape === 'hanging' && g.getObjectByName('sign'); if (s) s.rotation.x = wall ? (Math.cos(t * 1.7) - 1) * 0.045 : Math.sin(t * 1.7) * 0.09; },
   variants: [{ label: 'Board', opts: {} }, { label: 'Arrow', opts: { shape: 'arrow' } }, { label: 'Hanging', opts: { shape: 'hanging' } }, { label: 'Board, long message', opts: { text: 'Beware of the Wobblers beyond this bridge' } }, { label: 'Arrow, long message', opts: { shape: 'arrow', text: 'Beware of the Wobblers beyond this bridge' } }, { label: 'Hanging, long message', opts: { shape: 'hanging', text: 'Beware of the Wobblers beyond this bridge' } }],
   hitbox: ({ shape } = {}) => shape === 'hanging' ? [
     { type: 'box', size: [0.2, 2.4, 0.2], pos: [HANG.post, 0, 0], note: 'post' }, { type: 'box', size: [1.8, 0.13, 0.13], pos: [0, 2.065, 0], note: 'arm, stand on it' }, { type: 'box', size: [1.56, 1.02, 0.28], pos: [HANG.x, 0.97, 0], note: 'hanging board, moves with node sign' },
@@ -114,5 +129,6 @@ export default {
     ...(shape === 'arrow' ? [{ type: 'box', size: [1.32, 0.99, 0.29], pos: [-0.17, 0.98, 0], note: 'board, stand on it' }, { type: 'box', size: [0.2, 0.62, 0.25], pos: [0.59, 1.14, 0], note: 'arrow point' }, { type: 'box', size: [0.16, 0.26, 0.25], pos: [0.77, 1.32, 0], note: 'arrow tip' }]
       : [{ type: 'box', size: [1.7, 0.99, 0.29], pos: [0, 0.98, 0], note: 'board, stand on it' }]),
   ],
-  notes: 'Wide planks painted deep blue are nailed to both sides of a square post, held by a batten at each end and kept dry by a wooden cap. Your words are painted in big cream letters on the front and the back, and long messages wrap onto more lines. It comes as a board, as an arrow and as a board that swings on two iron rings; all of it is solid except the small braces and rings.',
+  blurb: 'A painted wooden sign on a post, as a board, an arrow or a board hanging from an arm. The words now keep clear of the frame and of the arrow\'s cut edge, and the nails are small dark iron heads.',
+  notes: 'Wide planks painted deep blue are nailed to both sides of a square post, held by a batten at each end and kept dry by a wooden cap. Your words are painted in big cream letters on the front and the back, and long messages wrap onto more lines. It comes as a board, as an arrow and as a board that swings on two iron rings; all of it is solid except the small braces and rings. Against a wall, the hanging board can be set to swing outwards only.',
 };
