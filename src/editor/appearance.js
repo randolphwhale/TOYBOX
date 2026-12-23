@@ -80,9 +80,9 @@ export const appearance = {
     injectCss();
     const v=c.values('$look')[0]||{};
     const patch=(k,val)=>c.set('$look',old=>({...old,[k]:val}),'Change appearance');
-    const def0=c.defs[0], sameDef=c.defs.every(d=>d===def0);
+    const def0=c.defs[0], sameDef=c.defs.every(d=>d===def0), oldLook=!!def0?.oldLook&&c.parts.some(def0.oldLook); // def.oldLook(part): still wears its legacy model, which these options do not change
     // ---- the piece's own look options (word toggles)
-    if(sameDef&&Array.isArray(def0?.appearanceOptions)){
+    if(sameDef&&!oldLook&&Array.isArray(def0?.appearanceOptions)){
       for(const opt of def0.appearanceOptions){
         const vals=c.values(opt.key), dflt=def0.props?.[opt.key]?.default ?? opt.options[0][0], cur=vals.map(x=>x??dflt), mixed=cur.some(x=>x!==cur[0]);
         const tog=el('div',{class:'tb-wordtoggle',role:'group','aria-label':opt.label});
@@ -93,7 +93,7 @@ export const appearance = {
     // ---- colours on the palette
     host.append(el('div',{class:'tb-apsub'},'Colours'));
     const colours=[];
-    if(sameDef&&Array.isArray(def0?.palette)){
+    if(sameDef&&!oldLook&&Array.isArray(def0?.palette)){
       const pal=v.palette||{};
       for(const slot of def0.palette){
         const design=hex6(slot.design?.(c.parts[0]))||'#888888', picked=hex6(pal[slot.key]);

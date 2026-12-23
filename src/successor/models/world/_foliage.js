@@ -41,7 +41,7 @@ const BELL = [[2.45, 0.03], [2.3, 0.3], [1.9, 0.66], [1.3, 1.0], [0.7, 1.22], [0
 
 // one trunk: five soft roots, `twist` turns it the way 1's trunk does
 const trunk = (m, bark, h = 1.75, r = 0.25, twist = 0) => m.add(warp(loft([[0, r * 2, r * 2], [0.16, r * 1.5, r * 1.5], [0.5, r * 1.1, r * 1.1], [h, r, r]], { seg: 12, rings: 6, capA: false, capB: false }), (v) => {
-  const k = 1 - sstep(0, 0.45 + 0.45 * twist, v.y), c = 1 + (0.2 + 0.1 * twist) * k * Math.cos(Math.atan2(v.x, v.z) * (twist ? 4 : 5)), t = Math.min(v.y, 2.2) * 0.7 * twist, x = v.x * c, z = v.z * c; v.x = x * Math.cos(t) - z * Math.sin(t); v.z = x * Math.sin(t) + z * Math.cos(t); }), M(bark(C(BARK)).getHex()));
+  const k = 1 - sstep(0, 0.45 + 0.45 * twist, v.y), c = 1 + (0.2 + 0.1 * twist) * k * Math.cos(Math.atan2(v.x, v.z) * (twist ? 4 : 5)), t = v.y * 0.7 * twist, x = v.x * c, z = v.z * c; v.x = x * Math.cos(t) - z * Math.sin(t); v.z = x * Math.sin(t) + z * Math.cos(t); }), M(bark(C(BARK)).getHex()));
 
 // crowns, in crown space (0 = PIVOT above the ground)
 const CROWN = {
@@ -74,11 +74,22 @@ const BUSH = {
 export const SHAPES = ['tiers', 'cloud', 'bell'], LEAVES = ['clumps', 'smooth'];
 const pick = (v, list) => (list.includes(v) ? v : list[0]);
 // colours: { leaf, bark }, each (THREE.Color) -> THREE.Color, applied to every shade in the model. Leave out for the design's own.
-const build = (set, { shape, leaves, height = 4, colours = {} } = {}, wood) => {
-  const m = new Model(), kind = pick(leaves, LEAVES), form = pick(shape, SHAPES), up = Math.max(0, height - 4), was = dye; dye = colours.leaf || same;
-  try { if (wood) trunk(m, colours.bark || same, 1.75 + up, girth(height), kind === 'clumps' ? 1 : 0); set[kind][form](m, m.node('crown', [0, wood ? PIVOT + up : 0, 0])); return m.done({ ao: 0.4 }); } finally { dye = was; }
+const build = (set, { shape, leaves, colours = {} } = {}, wood) => {
+  const m = new Model(), kind = pick(leaves, LEAVES), form = pick(shape, SHAPES), was = dye; dye = colours.leaf || same;
+  try { if (wood) trunk(m, colours.bark || same, 1.75, girth(), kind === 'clumps' ? 1 : 0); set[kind][form](m, m.node('crown', [0, wood ? PIVOT : 0, 0])); return m.done({ ao: 0.4 }); } finally { dye = was; }
 };
-export const buildTree = (o) => build(CROWN, o, true); // height: whole tree, 4 m or more. Only the trunk grows
+export const buildTree = (o) => raise(build(CROWN, o, true), o?.height); // height: the whole tree, 4 m or more
+// A taller tree (4 m is the shortest): the crown goes up and the trunk grows longer and a little stouter. Roots and leaves stay as they are.
+export function raise(root, height = 4, mine = () => {}) {
+  const up = Math.max(0, height - 4); if (!up) return root;
+  root.getObjectByName('crown').position.y = PIVOT + up;
+  for (const o of root.children) if (o.isMesh) {
+    const g = o.geometry.clone(), p = g.attributes.position, fat = girth(height) / girth(); mine(g);
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = clamp((y - 0.9) / 0.85); p.setXYZ(i, p.getX(i) * fat, y + up * k, p.getZ(i) * fat); }
+    g.computeBoundingBox(); g.computeBoundingSphere(); o.geometry = g;
+  }
+  return root;
+}
 export const TOP = { clumps: { tiers: 2.45, cloud: 2.37, bell: 2.48 }, smooth: { tiers: 2.62, cloud: 2.42, bell: 2.43 } }; // where Pip stands, in crown space
 export const girth = (height = 4) => 0.26 + 0.016 * Math.min(12, Math.max(0, height - 4)); // trunk radius
 export const buildBush = (o) => build(BUSH, o, false);

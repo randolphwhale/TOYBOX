@@ -1,5 +1,5 @@
 import {forms,roster,hostGroups} from '../play/borrowForms.js';
-import { curateOptions, sliceList } from '../successor/curation.js';
+import { curateOptions, sliceList, legacyHidden } from '../successor/curation.js';
 import {pipeBuilder} from './PipeBuilder.js';
 import {polygonStudio} from './PolygonStudio.js';
 import {drawingBrush} from './PolygonLibrary.js';
@@ -560,6 +560,7 @@ function partTypeSelect(ed, spec, vals, io) {
 // spec.hideIf(part) / spec.showIf(part) (def authors, e.g. hide old travel props once a part has $motion): a row disappears when
 // it is hidden for every selected part that has it. A throwing rule never hides anything.
 export function propVisible(spec, part) {
+  if (spec?.legacy && legacyHidden()) return false; // offered only with Settings > Show legacy library
   try {
     if (typeof spec?.hideIf === 'function' && spec.hideIf(part)) return false;
     if (typeof spec?.showIf === 'function' && !spec.showIf(part)) return false;
