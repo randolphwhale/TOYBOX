@@ -381,7 +381,7 @@ export class PipAnim {
         this.leg(0, -1.45, 1.3 + 0.28 * f, 0.08, 0.05); this.leg(1, -1.45, 1.3 - 0.28 * f, 0.08, 0.05); for (const j of [0, 1]) this.hand(j, 0.14, 0.62, 0.34, { tag: 'lap', dir: _a.set(-SG[j] * 0.5, -0.25, 0.8), palm: _b.set(0, -1, 0) }); break;
       }
       case 'sleep': { // on his back, eyes shut, one mitten on his tummy, slow breaths
-        const b = Math.sin(t * 1.5); this.m._sleep = true; T.flipX = -Math.PI / 2; T.pivD = -0.45; T.headX = 0.12 + 0.015 * b; T.headZ = 0.1; T.bodyZ = 0.01 * b; this.leg(0, 0.02, 0.1, 0.12, 0.25, 0.3); this.leg(1, -0.12, 0.35, 0.12, 0.25, 0.4); this.arm(1, 0.0, 0.42, 0.25);
+        const b = Math.sin(t * 1.5); this.m._sleep = !p.mounted?.awake; T.flipX = -Math.PI / 2; T.pivD = -0.45; T.headX = 0.12 + 0.015 * b; T.headZ = 0.1; T.bodyZ = 0.01 * b; this.leg(0, 0.02, 0.1, 0.12, 0.25, 0.3); this.leg(1, -0.12, 0.35, 0.12, 0.25, 0.4); this.arm(1, 0.0, 0.42, 0.25);
         this.hand(0, 0.06, 0.66, 0.31 + 0.02 * b, { tag: 'tummy', dir: _a.set(1, 0, 0.1), palm: _b.set(0, 0, -1) }); T.mouth = b > 0.4 ? 0.35 : 0.1; T.capeX = 0; break;
       }
       default: T.bodyY = -0.2; this.legs(-1.4, 0.8, 0.14, -0.05); this.arms(-0.95, 0.2, 0.6, 0.3); T.torsoX = 0.12 + bob; T.headX = -0.06; T.torsoZ = clamp(this.m.yawRate * -0.06, -0.2, 0.2); T.capeX = wind;

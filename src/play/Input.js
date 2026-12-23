@@ -221,7 +221,7 @@ export class Input {
     if (!p) { const app = appRef(); if (app?.world && app.world.input === this) p = app.world.player; }
     if (!p) return 'foot';
     if (p.isHeldBy?.('borrow')) return 'foot';
-    if (p.mounted) return 'vehicle';
+    if (p.mounted && !p.mounted.isSeat) return 'vehicle';
     const s = String(p.state || '');
     if (s === 'swim' || s.startsWith('swim') || s === 'dive_swim') return 'swim';
     if (/^(ladder|pole|climb|ledge|hang|bars|rope|net|shimmy)/.test(s)) return 'climb';

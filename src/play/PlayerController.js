@@ -522,6 +522,7 @@ export class PlayerController {
   }
   isHeldBy(source) { return !!this._holds?.has(source); }
   teleport(p, yaw, keepCamera = false) {
+    if (this.mounted?.isSeat) this.dismount(true); // a chair stays where it is
     if (this.climb) this._leaveClimb(false);
     this._dropContacts();
     this._dash = null; this.swimSub = null;
@@ -591,7 +592,7 @@ export class PlayerController {
     try { e.onDismount?.(this); } catch (err) { console.error(err); }
     const ev = e.vel || e.body?.vel;
     this.vel.set(ev?.x ?? 0, 0, ev?.z ?? 0);
-    this.vel.y = silent ? 4 : 10;
+    this.vel.y = e.exitHop ?? (silent ? 4 : 10);
     this.pos.y += 0.25;
     this.grounded = false; this.jumpCutDone = true;
     this.model.root.visible = true;
@@ -1253,7 +1254,7 @@ export class PlayerController {
     if (rp !== this._rp) { this._rp = rp; this.model?.setRiderPose?.(rp); }
     // leaving a ride (controls.md 4.3): Interact; jump only lets go of hanging rides (zipline). During a race / match Interact
     // must be held 0.4 s so a stray tap never ejects the hero.
-    if (this.mountT > 0.25) {
+    if (this.mountT > 0.25 && e.canExit !== false) {
       const R = this.ctx.racing, M = this.ctx.match, K = this.ctx.kits;
       const busy = (R && R.gate?.alive !== false) || (M && M.ctrl?.alive !== false) || !!K?.kart?.race?.busy || !!K?.battle?.active; // Wave 3 kits: kart race, pet battle
       if (busy && !(rp === 'hang')) {
