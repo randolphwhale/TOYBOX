@@ -1,5 +1,7 @@
 // Use UTC arithmetic for civil dates so changing the UTC offset never changes
 // the length of a simulated day. Only opt-in computer calendars read local time.
+import { phaseOf } from './clock.js';
+import { cleanTime, timeSource } from './sky.js';
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const DAY = 86400000;
@@ -30,6 +32,18 @@ function termMatches(t, clock, weather, flags) {
   if (t === '*' || t === 'always') return true;
   if (t.startsWith('flag:')) return !!flags?.getFlag?.(t.slice(5));
   t = t.toLowerCase();
+  if (t.startsWith('real:')) { // the computer's own date and time, whatever the level's clock says
+    const now = (clock?.realNow || localTime)();
+    return termMatches(t.slice(5), { calendar: calendarInfo(now.day, {}), hours: now.hours, phase: phaseOf(now.hours) }, weather, flags);
+  }
+  const count = /^(day|left|every)#(\d+)(?:-(\d+)|(\+))?$/.exec(t);
+  if (count) {
+    const days = clock?.days, a = +count[2], b = count[4] ? Infinity : count[3] ? +count[3] : a;
+    if (!days?.count) return false;
+    if (count[1] === 'every') return a > 0 && days.day % a === 0;
+    const v = count[1] === 'left' ? days.left : days.day;
+    return v != null && v >= a && v <= b;
+  }
   const c = clock?.calendar, h = clock?.hours ?? 12;
   if (t === clock?.phase || t === weather) return true;
   // Two padded month/day components mean a civil date. Use HH:MM for
@@ -50,10 +64,18 @@ function termMatches(t, clock, weather, flags) {
   if (dates && dates[1].length === dates[2].length) return between(c.date.slice(-dates[1].length), dates[1], dates[2]);
   return false;
 }
+// Day-count phrases become one term each. "day 8-16" stays what it always was: daytime, between 8 and 16 o'clock.
+const PHRASES = [
+  [/(?<![\w:])final (\d+) days\b/gi, 'left#1-$1'], [/(?<![\w:])final day\b/gi, 'left#1'],
+  [/(?<![\w:-])(\d+) days? left\b/gi, 'left#$1'], [/(?<![\w:])every (\d+) days?\b/gi, 'every#$1'],
+  [/(?<![\w:])days (\d+)\s*-\s*(\d+)\b/gi, 'day#$1-$2'], [/(?<![\w:])days? (\d+)\+/gi, 'day#$1+'],
+  [/(?<![\w:])(?:only )?day (\d+)(?![-:\d])/gi, 'day#$1'],
+];
+const scheduleTerms = (s) => { for (const [re, to] of PHRASES) s = s.replace(re, to); return s.trim().split(/[\s,&]+/).filter(Boolean); };
 // "winter friday 18-06 | 12-25" joins requirements with spaces and alternatives with |.
 export function matchesSchedule(expr, clock, weather = 'clear', flags) {
   return String(expr || '').slice(0, 500).split('|').some(s => {
-    const terms = s.trim().split(/[\s,&]+/).filter(Boolean);
+    const terms = scheduleTerms(s);
     return terms.length > 0 && terms.every(t => termMatches(t, clock, weather, flags));
   });
 }
@@ -61,7 +83,7 @@ export function createCalendar(ctx, clock, settings, now = localTime) {
   const source = settings.source;
   const real = source === 'computer';
   const key = '@calendar/' + String(settings.id || 'world').trim().slice(0, 64) + '/' + source;
-  const vars = ctx.save?.active ? ctx.save.data?.vars : null;
+  const vars = ctx.save?.active && settings.persist !== false ? ctx.save.data?.vars : null;
   const epoch = civilDay(settings.date) ?? civilDay('2026-03-01');
   const initial = real ? now() : { day: epoch, hours: clamp(settings.start, 0, 23.999, 8) };
   const saved = real ? undefined : vars?.[key];
@@ -75,12 +97,13 @@ export function createCalendar(ctx, clock, settings, now = localTime) {
   let elapsed = 0, pending = 0;
   const api = {
     source, reset, matches: expr => matchesSchedule(expr, clock, ctx.weather?.kind, ctx.save),
+    setDay(n) { if (real || !Number.isInteger(n)) return false; day = clamp(n, -683003, 2932896, day); sync(true); return true; },
     setDate(date) { const next = civilDay(date); if (real || next == null) return false; day = next; sync(true); return true; },
     setSeason(next) {
       if (real || !(next === 'auto' || SEASONS.includes(next))) return false;
       override = next; sync(true); return true;
     },
-    setHour(h) { if (real || !Number.isFinite(+h)) return false; clock.hours = ((+h % 24) + 24) % 24; sync(); return true; },
+    setHour(h) { if (real || !Number.isFinite(+h)) return false; clock._jumps = (clock._jumps || 0) + 1; clock.hours = ((+h % 24) + 24) % 24; sync(); return true; },
     advance(hours) {
       if (real || !Number.isFinite(+hours)) return false;
       const total = clock.hours + +hours;
@@ -125,20 +148,24 @@ export function createCalendar(ctx, clock, settings, now = localTime) {
 export function scheduleIssues(expr, level) {
   if (!expr) return [];
   const out = [];
-  const calendar = level?.settings?.calendar;
+  const calendar = timeSource(level?.settings).calendar, days = cleanTime(level?.settings?.time);
   for (const clause of String(expr).split('|')) {
-    const words = clause.toLowerCase().trim().split(/[ &]+/);
+    const words = scheduleTerms(clause.toLowerCase());
     for (const group of [SEASONS, DAYS, ['dawn','day','dusk','night'], ['clear','rain','snow','storm','wind','fog']]) {
       if (group.filter(x=>words.includes(x)).length > 1) out.push('Conflicting conditions in “' + clause.trim() + '”. Use | for alternatives.');
     }
     for (const term of words) {
+      if (/^!?(day|every)#/.test(term) && !days) out.push('Count the days in Sky settings to use “' + clause.trim() + '”.');
+      else if (/^!?(day|left|every)#/.test(term) && days && days.count === 'off') out.push('Counting days is off in Sky settings.');
+      else if (/^!?left#/.test(term) && !days?.total) out.push('Set how many days there are in Sky settings to use “' + clause.trim() + '”.');
+      else if (days?.total && /^day#\d+$/.test(term) && +term.slice(4) > days.first + days.total - 1) out.push('The days run out before day ' + term.slice(4) + '.');
       if (/^\d{4}-\d\d-\d\d$/.test(term)) {
         if (civilDay(term) == null) out.push('Invalid date “' + term + '”.');
         else if (calendar?.source === 'computer') out.push('A single computer date can expire. Add a recurring alternative.');
         else if (calendar?.date && term < calendar.date) out.push('This date falls before the start of the calendar.');
       }
       if (!calendar && (SEASONS.includes(term) || DAYS.includes(term) || DAYS.some(d=>d.slice(0,3)===term) || /^(weekend|weekday|first|last|\d{4}-\d\d-\d\d)$/.test(term))) {
-        out.push('Enable Calendar in Level Settings to use “' + term + '”.');
+        out.push('Turn on dates in Sky settings to use “' + term + '”.');
       }
     }
   }

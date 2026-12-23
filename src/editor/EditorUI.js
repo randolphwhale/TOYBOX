@@ -585,7 +585,8 @@ export class EditorUI {
     const r = (anchor && anchor.offsetParent ? anchor : this.skyBtn.offsetParent ? this.skyBtn : this.moreBtn).getBoundingClientRect();
     this.skyPop = h('div', { class: 'tb-popover tb-skypop', style: { left: Math.max(8, Math.min(innerWidth - 300, r.left - 120)) + 'px', top: r.bottom + 10 + 'px' } },
       h('div', { class: 'tb-pop-lbl' }, 'Sky'),
-      h('div', { class: 'tb-skycards tb-skycards2' }, SKIES.map((s) => h('button', { class: cur === s ? 'on' : '', style: { background: SKY_INFO[s]?.bg }, onclick: () => { ed.setSettings({ sky: s }, 'Sky'); this.closePopovers(); }, html: icon(SKY_INFO[s]?.icon ?? 'sun', 20) + (SKY_INFO[s]?.label ?? s) }))));
+      h('div', { class: 'tb-skycards tb-skycards2' }, SKIES.map((s) => h('button', { class: cur === s ? 'on' : '', style: { background: SKY_INFO[s]?.bg }, onclick: () => { ed.setSettings({ sky: s }, 'Sky'); this.closePopovers(); }, html: icon(SKY_INFO[s]?.icon ?? 'sun', 20) + (SKY_INFO[s]?.label ?? s) }))),
+      h('button', { class: 'tb-act', style: { width: '100%', height: '34px', marginTop: '10px', fontSize: '13px' }, onclick: () => { this.closePopovers(); this.showSkySettings(); } }, 'All sky settings'));
     this.root.append(this.skyPop);
     this._skyAway = (e) => { if (this.skyPop && !this.skyPop.contains(e.target) && !this.skyBtn.contains(e.target)) this.closePopovers(); };
     document.addEventListener('pointerdown', this._skyAway, true);
@@ -927,11 +928,17 @@ const shellMethods = {
     C('browse.daily', 'Browse', 'Play the Daily Box', 'dice', () => import('../systems/boxgen.js').then((m) => m.playDailyBox(ui)).catch((e) => console.error('[boxgen]', e)), { order: ord(), tip: 'A fresh generated level every day', keywords: 'random generated challenge' });
     C('browse.title', 'Browse', 'Title screen', 'home', () => ui.showTitle?.(), { order: ord(), keywords: 'home main menu attic games' });
     // Help
+    C('sky.settings', 'Level', 'Sky settings', 'sun', () => ui.showSkySettings(), { order: ord(), keywords: 'day night weather time clock calendar days countdown season skybox' });
+    C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });
     C('help.coach', 'Help', 'First Level lesson', 'sparkle', () => ui.showCoach(), { order: ord(), keywords: 'tutorial tips intro how to build school' });
     C('help.controls', 'Help', 'Game controls…', 'keyboard', () => import('../ui/ControlsPanel.js').then((m) => m.openControls({ root: ui.uiRoot })).catch((e) => console.error('[controls]', e)), { order: ord(), tip: 'Keys + mouse or two hands on keys; change any key', keywords: 'rebind keyboard mouse bindings' });
   },
   showLevelSettings() { this.setMode('level'); for (const q of listPanels('right')) this.closePanel(q.id); this.ed.clearSelection(); this.schedulePanel(true); requestAnimationFrame(() => { this.propsScroll.scrollTop = 0; this.flashEl(this.props); }); },
+  showSkySettings() {
+    (this.ed.prefs.skyFolds ||= {}).all = true; this.ed.savePrefs(); this.showLevelSettings();
+    setTimeout(() => { const el = this.props?.querySelector('.tbsky'); if (el) { this.propsScroll.scrollTop += el.getBoundingClientRect().top - this.propsScroll.getBoundingClientRect().top - 8; } }, 80);
+  },
   flashEl(el) { el?.animate?.([{ boxShadow: '0 0 0 4px #4d8dff' }, { boxShadow: '0 0 0 0 rgba(77,141,255,0)' }], { duration: 700 }); },
   // ---------------- Menu (one button at far left: everything that used to crowd the top bar) ----------------
   toggleMainMenu() {
