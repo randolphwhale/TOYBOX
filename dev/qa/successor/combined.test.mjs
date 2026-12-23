@@ -95,4 +95,13 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
     ok(`${deg} degrees, jumping with ${move}: ${climbs ? 'he gets up' : 'he does not get up'}`, climbs ? hi >= top - 0.2 : hi < top * 0.8, `${hi.toFixed(1)} of ${top} m`); t.w.dispose?.();
   }
 }
+{ // driving over a planet's edges: the view keeps up, so the camera stays outside the planet
+  const inside = (e, v) => { const u = e._surface, c = v.clone().sub(e.pos).applyQuaternion(u.inv), k = u.shape.core(c, new THREE.Vector3()); return c.distanceTo(k) < u.shape.rad(c, k); };
+  for (const ride of ['on foot', 'kart', 'kart_racer']) for (const size of [[6, 5, 6], [3, 3, 3]]) {
+    const t = await play([P('s', 'start', [0, size[1] + 0.1, 0]), P('pl', 'block', [0, 0, 0], size, { planet: true }), ...(ride === 'on foot' ? [] : [P('r', ride, [0, size[1] + 0.1, 1.4])])], { killY: -80 });
+    t.step(20); if (ride !== 'on foot') { t.press('action'); t.step(20); } const on = ride === 'on foot' || !!t.p.mounted, pl = t.w.byId.get('pl'), eye = t.w.camera.rig.camera; let bad = 0;
+    for (let i = 0; i < 600; i++) { t.inp.move.z = 1; t.step(); if (inside(pl, eye.position)) bad++; }
+    ok(`${ride}, round a planet ${size[0] * 2} m wide: the camera never goes inside it`, on && !bad, `${on ? '' : 'not riding, '}${bad} of 600 frames`); t.w.dispose?.();
+  }
+}
 process.stdout.write(`combined: ${pass} passed, ${fail} failed\n`); process.exit(fail ? 1 : 0);

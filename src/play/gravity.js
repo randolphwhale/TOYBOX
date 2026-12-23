@@ -917,7 +917,13 @@ export class Gravity{
    const az=yaw+(read?read.turn*read.k:0),el=pitch+(read?read.tilt*read.k:0);
    dir=new V(-Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
   }
+  // On the ground of a planet the view may trail only a little: a kart takes an edge far faster than the turn speed, and a
+  // camera left behind looks out from inside the planet. A flip of gravity (a jump of the target) still turns gently.
+  const was=this.aim?.angleTo(target)<.5&&(p.mounted?p.mounted.body?.grounded:p.grounded)?this.visual.angleTo(this.aim):Infinity;
+  (this.aim??=new Q()).copy(target);
   this.turnSpeed=turnView(this.visual,target,this.turnSpeed,dt,turn);
+  const behind=this.visual.angleTo(target)-Math.max(trail,was);
+  if(behind>0)this.visual.rotateTowards(target,behind);
   dir.normalize().applyQuaternion(this.visual);
   const hit=w.col.raycast(focus,dir,distance);
   if(hit)distance=Math.max(.5,Math.min(distance,(hit.dist??hit.distance??hit.t??distance)-.22));
@@ -932,4 +938,5 @@ export class Gravity{
   this.shot={p:c.position.clone(),q:c.quaternion.clone()};
  }
 }
+const trail=.3; // rad
 const wtime=g=>g.w.ctx.time;
