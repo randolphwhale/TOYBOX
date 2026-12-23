@@ -2,7 +2,7 @@
 //  - First-use tool tip: the first time each tool is picked, one sentence and an animated gesture glyph beside its rail button (6 s,
 //    click to dismiss; "Teach me" opens the matching lesson). Remembered in toybox.school.v1 tips.
 //  - Suggestion chips: the first few times a kind of part is selected, up to two one-click actions under the floating bar
-//    (coin -> Make it bob / Count these for a rule, enemy -> Make it pace / Fence it in, platform -> Make it move). A chip used twice
+//    (several parts -> Make a group, always there; a coin -> Make it bob, coins -> Count these for a rule, enemy -> Make it pace / Fence it in, platform -> Make it move). A chip used twice
 //    stops showing (toybox.school.v1 chips).
 //  - Empty level: the "Your world is empty!" card gains "Start a lesson".
 //  - Help sheet: every row whose topic has a lesson gets a "Teach me" link.
@@ -61,7 +61,8 @@ export function installHelp(ed, { startLesson, lessonFor, activeLesson }) {
   // ---- suggestion chips
   const motionOf = (p) => !!p.props?.$motion;
   const CHIPS = [
-    { id: 'coin.bob', label: 'Make it bob', when: (ps) => ps.every(isCoin) && !ps.some(motionOf), run: () => ed.motion?.applyPreset('bob', [...ed.selection]) },
+    { id: 'group.make', label: 'Make a group', always: true, when: (ps) => ps.length > 1 && !ed.selectionGroup?.(), run: () => ed.groupSelection?.() },
+    { id: 'coin.bob', label: 'Make it bob', when: (ps) => ps.length === 1 && ps.every(isCoin) && !ps.some(motionOf), run: () => ed.motion?.applyPreset('bob', [...ed.selection]) },
     { id: 'coin.rule', label: 'Count these for a rule', when: (ps) => ps.length > 1 && ps.every(isCoin), run: () => { ed.groupSelection?.({ name: 'Coins ' + (1 + ed.groupNames().filter((n) => /^Coins/.test(n)).length) }); ed.ui?.openPanel?.('rules'); } },
     { id: 'enemy.pace', label: 'Make it pace', when: (ps) => ps.every((p) => isEnemy(ed, p)) && !ps.some((p) => p.props?.$ai), run: () => patch(ed, ed.selectedParts(), (p) => ({ props: { $ai: LIB.behaviour.presetAI('pace', p) } }), 'Behaviour: Pace') },
     { id: 'enemy.fence', label: 'Fence it in', when: (ps) => ps.every((p) => isEnemy(ed, p)) && !ps.some((p) => p.props?.$ai?.zone), run: () => LIB.volume.fenceIn(ed) },
@@ -73,7 +74,7 @@ export function installHelp(ed, { startLesson, lessonFor, activeLesson }) {
     const ps = ed.selectedParts(); const key = ps.map((p) => p.id).join(',');
     if (key === H.chipKey) return; H.chipKey = key; H.chips?.remove(); H.chips = null;
     const d = readSchool();
-    const list = CHIPS.filter((c) => (d.chips[c.id] || 0) < CHIP_LIMIT && (H.shown[c.id] || 0) < SHOW_LIMIT && safe(() => c.when(ps))).slice(0, 2);
+    const list = CHIPS.filter((c) => (c.always || ((d.chips[c.id] || 0) < CHIP_LIMIT && (H.shown[c.id] || 0) < SHOW_LIMIT)) && safe(() => c.when(ps))).slice(0, 3);
     if (!list.length) return;
     const box = el('div', 'tb-school-chips');
     for (const c of list) {

@@ -1016,7 +1016,7 @@ export function renderProps(ui, ed) {
     const tips = [];
     if (ed.def('start') && !has('start')) tips.push('Add a <b>Start</b> marker (Items) so the hero knows where to begin.');
     if (ed.def('goal_star') && !has('goal_star')) tips.push('Add a <b>Goal Star</b> (Items) or a boss that drops one, so the level can be won.');
-    if (!tips.length) tips.push('Tip: hold <kbd>Alt</kbd> and click a part to pick up its type, then keep building with it.');
+    if (!tips.length) tips.push('Tip: point at a part and press <kbd>I</kbd> to pick up its type, then keep building with it.');
     kids.push(h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>' + tips.join('<br>') + '</div>' }));
     acts.push(h('button', { class: 'tb-act', 'data-tip': 'Frame the whole level', 'data-key': 'F', onclick: () => ed.frameLevel() }, h('span', { html: icon('focus', 18) }), 'Show all'));
     acts.push(h('button', { class: 'tb-act go', 'data-tip': 'Play', 'data-key': 'P', onclick: () => ed.play() }, h('span', { html: icon('play', 18) }), 'Play'));
