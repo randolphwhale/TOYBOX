@@ -7,6 +7,8 @@ if (!name) { console.log('usage: node dev/remodel/pack.mjs <section>'); process.
 const s = JSON.parse(fs.readFileSync(`${HERE}/sections/${name}.json`)), dir = path.resolve(HERE, '../../src/successor/models', s.dir || 'pieces'), ids = s.batches.flatMap((b) => b.pieces.map((p) => p.id || p));
 fs.mkdirSync(OUT, { recursive: true }); for (const f of fs.readdirSync(OUT)) if (f === name + '.json' || f.startsWith(name + '-old-') || f === name + '.publish.json') fs.unlinkSync(`${OUT}/${f}`);
 const have = new Set(fs.readdirSync(HERE + '/old').map((f) => f.replace(/\.json$/, ''))), others = new Set(fs.readdirSync(HERE + '/sections').filter((f) => f.endsWith('.json') && f !== name + '.json').flatMap((f) => JSON.parse(fs.readFileSync(`${HERE}/sections/${f}`)).batches.flatMap((b) => b.pieces.map((p) => p.id || p)))), files = [], remove = [], olds = [], packs = [];
+const MODELS = path.resolve(HERE, '../../src/successor/models'), seen = new Set(['kit.js', 'pip.js', 'folk.js']); // shared files go up only when they change, by hand
+const follow = (mod) => { for (const [, q] of fs.readFileSync(mod, 'utf8').matchAll(/from '(\.[\w./-]+\.js)'/g)) { const f = path.resolve(path.dirname(mod), q), as = path.relative(MODELS, f); if (as.startsWith('..') || seen.has(as)) continue; seen.add(as); if (!ids.includes(path.basename(f, '.js')) || as.startsWith('wardrobe')) files.push({ as: 'models/' + as, path: f }); follow(f); } };
 s.pics = {}; s.packs = {};
 const legacy = new Set(s.batches.flatMap((b) => b.pieces.filter((p) => p.legacy).map((p) => p.id)));
 for (const id of ids) {
@@ -14,7 +16,7 @@ for (const id of ids) {
   const mod = `${dir}/${id}.js`, pic = `${HERE}/thumbs/${id}.jpg`; if (!fs.existsSync(mod)) { console.log('no module:', id); continue; }
   files.push({ as: `models/${s.dir || 'pieces'}/${id}.js`, path: mod });
   if (fs.existsSync(pic)) { s.pics[id] = 'data:image/jpeg;base64,' + fs.readFileSync(pic, 'base64'); remove.push(`thumbs/${id}.jpg`); } else console.log('no thumbnail:', id);
-  for (const [, q] of fs.readFileSync(mod, 'utf8').matchAll(/from '\.\/([\w-]+\.js)'/g)) if (!files.some((f) => f.as.endsWith('/' + q)) && !ids.includes(q.slice(0, -3))) files.push({ as: `models/${s.dir || 'pieces'}/${q}`, path: `${dir}/${q}` }); // helpers it imports
+  follow(mod); // helpers it imports, wherever they are
   for (const q of [id, ...[...fs.readFileSync(mod, 'utf8').matchAll(/\bold:\s*['"`]([\w-]+)['"`]/g)].map((m) => m[1])]) if (have.has(q) && !others.has(q) && !olds.includes(q)) olds.push(q); // its own old model and any other it names
 }
 let cur = null, size = 0;

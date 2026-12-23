@@ -1,18 +1,18 @@
 // People: every human character stands on Pip's own skeleton and proportions, moves with his poses, and dresses from one wardrobe, so anything
 // one of them wears any of them can wear, Pip included. What makes a person themselves is the head: skin, eyes, nose, hair, moustache.
 //   const who = makePerson({ head: HEADS.baker, wear: OUTFITS.baker, build: 1.15 });  who.pose(t, 'idle')
-// A garment is a function (P, colour, build) that adds low-triangle shapes to the joints it covers. Add new ones to WARDROBE by slot.
+// A garment is a function (P, colour, build) that adds low-triangle shapes to the joints it covers. The basics are here; each character's own
+// clothes, hair and head are in wardrobe/<piece id>.js and join the same lists.
 import * as K from './kit.js';
 import { makePip } from './pip.js';
-const { V3, THREE, TAU } = K;
-const INK = '#22182a', k0 = 1.081, B = 0.86; // Pip's head scale and body width
-const put = (P, g, c, parent, o = {}) => P.add(g, typeof c === 'string' ? K.mat(c) : c, parent, o);
-const wide = (rows, b) => rows.map(([y, x, z, cz = 0]) => [y, x * B * b, z * B * b, cz]);
-
-// ---------- wardrobe
-const sleeves = (P, c, r = 1) => P.each((k) => { const D = P.D, L = D.a1 + D.a2; put(P, K.loft([[-L, 0.066 * r, 0.068 * r], [-L * 0.5, 0.074 * r, 0.077 * r], [0.02, 0.08, 0.084], [0.075, 0.03, 0.03]], { seg: 7, rings: 4 }), c, P.J['arm' + k], { bones: [P.J['arm' + k], P.J['fore' + k]], ys: [0, -D.a1], blend: 0.045 }); });
-const legs = (P, c) => P.each((k) => { const L = P.D.hip - P.D.ankle; put(P, K.loft([[-L - 0.02, 0.086, 0.086], [-L * 0.5, 0.094, 0.096], [0.03, 0.092, 0.092]], { seg: 7, rings: 3 }), c, P.J['leg' + k], { bones: [P.J['leg' + k], P.J['shin' + k]], ys: [0, -P.D.t1] }); });
-const hatAt = (P) => P.G.hat;
+import { V3, INK, k0, B, put, wide, sleeves, legs, hatAt } from './wardrobe/parts.js';
+import npc_meadow_farmer from './wardrobe/npc_meadow_farmer.js';
+import rpg_quest_giver from './wardrobe/rpg_quest_giver.js';
+import bt_trainer from './wardrobe/bt_trainer.js';
+import card_duelist from './wardrobe/card_duelist.js';
+import rpg_companion_recruit from './wardrobe/rpg_companion_recruit.js';
+import kart_rival from './wardrobe/kart_rival.js';
+import sneak_lantern_guard from './wardrobe/sneak_lantern_guard.js';
 export const WARDROBE = {
   top: {
     sweater(P, c, b) { put(P, K.loft(wide([[-0.015, 0.27, 0.25], [0.03, 0.308, 0.286], [0.17, 0.275, 0.255], [0.31, 0.206, 0.19], [0.42, 0.08, 0.08]], b), { seg: 14, rings: 6 }), c, P.J.spine); sleeves(P, c); },
@@ -53,6 +53,7 @@ export const OUTFITS = {
   baker: { hat: ['toque', '#fff6e6'], neck: ['kerchief', '#3f8fe0'], top: ['smock', '#fff6e6'], bottom: ['shorts', '#8a5a34'], shoes: ['boots', '#8a4b22'] },
   farmer: { hat: ['straw', '#f3cd62'], neck: ['kerchief', '#e5463c'], top: ['sweater', '#ffd23f'], bottom: ['dungarees', '#3f7be0'], shoes: ['boots', '#3f8a4c'] },
 };
+for (const w of [npc_meadow_farmer, rpg_quest_giver, bt_trainer, card_duelist, rpg_companion_recruit, kart_rival, sneak_lantern_guard]) { for (const slot in w.garments) Object.assign(WARDROBE[slot] ||= {}, w.garments[slot]); Object.assign(HAIR, w.hair); Object.assign(HEADS, w.heads); Object.assign(OUTFITS, w.outfits); }
 const strip = (o) => { const kill = []; o.traverse((m) => m.isMesh && kill.push(m)); kill.forEach((m) => m.removeFromParent()); };
 export function makePerson({ head = HEADS.baker, wear = OUTFITS.baker, build = 1 } = {}) {
   const who = makePip({ q: 1.6 }), P = who.rig, J = who.joints, H = P.G.H;

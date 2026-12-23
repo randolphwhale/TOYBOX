@@ -1,4 +1,4 @@
-// Racing Kart: a round red body on four fat wheels with a yellow wing, side pods, an engine with two pipes and a number. Karts get a little more
+// Pipmobile, the basic kart (id kart_racer, once "Racing Kart"): a round red body on four fat wheels with a yellow wing, side pods, and an engine with two pipes. Karts get a little more
 // detail than other pieces, because the game will have many of them, each with its own stats (dev/remodel/DETAIL.md).
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
@@ -21,13 +21,11 @@ function shapes() {
   C.pod = K.loft([[0.24, 0.1, 0.3], [0.3, 0.15, 0.42], [0.5, 0.15, 0.42], [0.57, 0.09, 0.32]].map((q) => [...q, 0, 3]), { seg: 10, rings: 3 });
   C.engine = K.loft([[0.7, 0.25, 0.17, 0, 3.4], [0.94, 0.25, 0.17, 0, 3.4], [1.0, 0.18, 0.12, 0, 3]], { seg: 10, rings: 2, capA: false });
   C.pipe = K.tube([V3(0, 0.78, -1.0), V3(0, 0.74, -1.28), V3(0, 0.84, -1.5)], (v) => 0.055 + 0.035 * v, (v) => 0.055 + 0.035 * v, { seg: 7, rings: 4, up: V3(1, 0, 0) });
-  C.badge = K.place(K.decal(C.body, { from: [0, 2, 0.78], dir: [0, -1, 0], w: 0.42, h: 0.42, nx: 5, ny: 5, lift: 0.012 }), {});
   C.wheel = K.ring(0, 0.17, 0.17, 0.028, 0.028, { n: 8, seg: 4, rings: 10 }); return C;
 }
-const badges = {}, badge = (n) => badges[n] ||= K.stickerMat(K.sticker(128, (g) => { K.oval(g, 0, 0, 0.92, 0.92, '#fffaf0'); g.save(); g.scale(1, -1); g.fillStyle = '#2a2a38'; g.font = `900 ${n > 9 ? 1.05 : 1.4}px Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 0, 0.08); g.restore(); }));
-export function buildKart({ color = 'red', number = 1 } = {}) {
+export function buildKart({ color = 'red' } = {}) {
   const C = shapes(), M = new K.Model('kart'), paint = K.mat(KART_PAINTS[color] || color, { finish: 'satin' }), yel = K.mat(YELLOW), dark = K.mat(DARK);
-  M.joint('body'); M.add(C.body, paint, 'body'); M.add(C.well, dark, 'body'); M.add(C.seat, dark, 'body'); M.add(C.bumper, yel, 'body'); const steel = K.mat('#b9c2d2', { finish: 'satin' }); M.add(C.engine, steel, 'body', { p: [0, 0, -0.98] }); M.add(C.badge, badge(number), 'body');
+  M.joint('body'); M.add(C.body, paint, 'body'); M.add(C.well, dark, 'body'); M.add(C.seat, dark, 'body'); M.add(C.bumper, yel, 'body'); const steel = K.mat('#b9c2d2', { finish: 'satin' }); M.add(C.engine, steel, 'body', { p: [0, 0, -0.98] });
   M.each((s) => { M.add(C.pod, K.mat('#fff3dc'), 'body', { p: [s * 0.68, 0, 0] }); M.add(C.pipe, steel, 'body', { p: [s * 0.2, 0.02, -0.02] }); });
   M.joint('wing', 'body', [0, 0.75, -1.15]); for (const g of [C.wing]) M.add(g, yel, 'wing', { p: [0, -0.75, 1.15] }); M.each((s) => M.add(C.post, dark, 'wing', { p: [s * 0.32, -0.75, 1.15] }));
   M.joint('wheel', 'body', [0, 0.96, 0.3], [1.0, 0, 0]); M.add(C.wheel, dark, 'wheel'); 
@@ -44,11 +42,11 @@ export function poseKart(M, t, anim = 'idle') {
 const ANIMS = ['idle', 'drive', 'drift', 'bounced'];
 const old = (i, label) => ({ ...first.views[i], label, build: first.views[i].build ? (o) => first.views[i].build({ ...o, color: 'red' }) : () => first.build({}), animate: first.views[i].animate || first.animate, anims: first.views[i].anims || first.anims, hitbox: first.hitbox({}) });
 export default {
-  id: 'kart_racer', label: 'Racing Kart', family: 'Karts',
-  blurb: 'The simple red body from the last round with a little more on it: cream side pods, a small engine with two exhaust pipes, and a number on the bonnet. The face is still gone.',
+  id: 'kart_racer', label: 'Pipmobile', family: 'Karts',
+  blurb: 'The basic kart, now called the Pipmobile: a smooth red body, four fat wheels, a yellow wing, cream side pods and a small engine with two exhaust pipes. The number is gone.',
   build: (o) => buildKart(o).root, animate: (g, t, { anim }) => poseKart(g.userData.model, t, anim), anims: ANIMS,
   views: [{ label: 'Simpler' }, { label: 'Driven by Pip', build: (o) => { const M = buildKart(o); M.pip = seatPip(M, makePip()); return M.root; }, animate: (g, t, { anim, dt }) => { const M = g.userData.model; poseKart(M, t, anim); drivePip(M, M.pip, t, anim, dt); } }, old(0, 'First round'), old(1, 'First round, driven')],
-  variants: [{ label: 'Red', opts: {} }, { label: 'Blue', opts: { color: 'blue', number: 2 } }, { label: 'Green', opts: { color: 'green', number: 3 } }],
+  variants: [{ label: 'Red', opts: {} }, { label: 'Blue', opts: { color: 'blue' } }, { label: 'Green', opts: { color: 'green' } }],
   hitbox: [{ type: 'box', size: [1.1, 0.5, 1.2], pos: [0, 0.2, 0.85], bouncy: true, note: 'bonnet' }, { type: 'box', size: [1.2, 0.66, 1.65], pos: [0, 0.2, -0.6], bouncy: true, note: 'seat and back' }, { type: 'box', size: [1.5, 0.12, 0.42], pos: [0, 1.14, -1.28], bouncy: true, note: 'wing' }, { type: 'box', size: [1.76, 0.72, 0.72], pos: [0, 0, 0.85], bouncy: true, note: 'front wheels' }, { type: 'box', size: [1.8, 0.8, 0.8], pos: [0, 0, -0.85], bouncy: true, note: 'back wheels' }],
   bounce: 'The body squashes down on its wheels, the wheels splay and the wing flaps.', notes: 'Joints: body, wing, wheel (steering), wheelFL/FR/RL/RR, seat; sockets gripL and gripR. Works with seatPip and drivePip.',
 };
