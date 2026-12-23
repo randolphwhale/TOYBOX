@@ -86,6 +86,32 @@ export function rollOffRim(host, ring, ctx) {
   }
 }
 
+// Shot assist: a ball Pip throws roughly toward a hoop from within 10 m becomes a lob that drops through it. A plain throw is too
+// flat to come down on a 3 m rim. Close shots go up steeper, to clear the solid rim; from right under it the ball passes the rim going up.
+export function shotAssist(host, ring, ctx) {
+  const s = host.scale?.x || 1, sy = host.scale?.y || 1, now = ctx.time ?? 0;
+  if (host._dunks?.length) host._dunks = host._dunks.filter((q) => {
+    const b = q.e.body; if (!q.e.carriedBy && now < q.end && !(b.vel.y < 0 && q.e.pos.y > host.pos.y + ring.y * sy)) return true;
+    if (b.ignore === host) b.ignore = q.was; return false;
+  });
+  if (now < (host._assistAt ?? 0)) return; host._assistAt = now + 0.03;
+  const x = host.pos.x + Math.sin(host.yaw) * ring.z * s, y = host.pos.y + (ring.y + 0.11) * sy, z = host.pos.z + Math.cos(host.yaw) * ring.z * s;
+  const list = ctx.world?.entitiesInRadius?.(_v.set(x, y, z), 11, (e) => e.isProp && !e.carriedBy && e.thrownT > 1.2 && !((e._hoopShotAt ?? -9) > now - 1.5 && (e._hoopShotAt ?? 0) <= now) && (e.lastTouch === 'player' || e.lastTouch === ctx.player)) || [];
+  for (const e of list) {
+    const b = e.body, r = e.rec?.radius ?? 0.3, dx = x - e.pos.x, dz = z - e.pos.z, d = Math.hypot(dx, dz), h = Math.hypot(b.vel.x, b.vel.z);
+    e._hoopShotAt = now; // once per throw
+    if (d > 10 || h < 2 || (b.vel.x * dx + b.vel.z * dz) / (h * (d || 1)) < 0.72 || r > 0.6) continue;
+    const g = (e.gravity ?? 30) * (e.gravityScale ?? 1), dy = y - (e.pos.y + r), clear = (ring.r + 0.08) * s + r + 0.1;
+    // Down through the hole without touching: the bigger the ball in it, the steeper it has to fall
+    const fit = Math.min(0.85, r * 1.08 / ((ring.r - 0.08) * s)), fall = Math.sqrt(2 * (Math.max(0, dy) + d * fit / Math.sqrt(1 - fit * fit)) / g);
+    let T = Math.max(0.5 + d * 0.085, fall); const steep = d > clear ? Math.sqrt(2 * Math.max(0, dy) / (g * (1 - clear / d))) * 1.04 : Infinity;
+    if (steep <= 1.15 * Math.sqrt(30 / g)) T = Math.max(T, steep);
+    else { (host._dunks ||= []).push({ e, was: b.ignore ?? null, end: now + 1.5 }); b.ignore = host; }
+    b.vel.set(dx / T, (dy + 0.5 * g * T * T) / T, dz / T); b.grounded = false;
+    burst(ctx, 'sparkle', e.pos.clone(), { count: 6, color: 0xff8a1f });
+  }
+}
+
 export class GoalSensor {
   constructor(host, o = {}) {
     this.host = host; this.box = o.box || null; this.ring = o.ring || null; this.detect = o.detect || 'props';
@@ -158,7 +184,7 @@ export class GoalEntity extends Entity {
     this.t += dt; runTimers(ctx, dt);
     if (this.cd > 0) this.cd -= dt;
     if (this.flash) { this.flashT = Math.max(0, this.flashT - dt); this.flash.visible = this.flashT > 0 && Math.sin(this.flashT * 30) > -0.3; }
-    if (this.spec.solidRim) rollOffRim(this, this.spec.solidRim, ctx);
+    if (this.spec.solidRim) { rollOffRim(this, this.spec.solidRim, ctx); shotAssist(this, this.spec.solidRim, ctx); }
     const entered = this.sensor.step(ctx);
     for (const e of entered) {
       if (this.cd > 0) continue;
