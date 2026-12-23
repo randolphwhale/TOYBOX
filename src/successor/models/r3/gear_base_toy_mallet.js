@@ -22,16 +22,19 @@ function picture(picked = {}) {
   const id = JSON.stringify([picked?.head, picked?.caps, picked?.handle]); if (pictures.has(id)) return pictures.get(id);
   const c = G.colours(DESIGN, picked), P = (s) => c('head', s), C = (s) => c('caps', s), H = (s) => c('handle', s);
   const row = (g, w, y0, y1, col, a = 1) => { g.fillStyle = K.hex(col, a); g.fillRect(0, y0, w, y1 - y0); };
-  // one flat side of a pleat: valley at the bottom, ridge at the top. Broad tones: dark down in the fold, a wide soft lift towards the ridge
-  const fold = (g, w, h, top, low) => { const q = g.createLinearGradient(0, h, 0, 0); for (const [t, s] of [[0.02, '#8f186c'], [0.16, '#b82278'], [0.42, low], [0.86, top]]) q.addColorStop(t, P(s)); g.fillStyle = q; g.fillRect(0, 0, w, h); G.fade(g, 0, 0, w * 0.5, h, P('#8f186c'), 0.3, 'left'); G.fade(g, 0, 0, w, h * 0.2, P('#ff9ac8'), 0.85, 'up'); };
+  // one flat side of a pleat: valley at the bottom, ridge at the top. A dark fold with a hard edge, one flat tone up to the ridge, a thin
+  // worn line exactly on the ridge, and one narrow light high on the flank, the way vinyl shines
+  const fold = (g, w, h, col, low, line, light) => { G.fill(g, w, h, P(col)); G.fade(g, 0, 0, w * 0.55, h, P(low), 0.4, 'left');
+    const q = g.createLinearGradient(0, h, 0, h * 0.5); for (const [t, a] of [[0, 1], [0.4, 1], [0.5, 0.35], [0.9, 0]]) q.addColorStop(t, K.hex(P('#85105f'), a)); g.fillStyle = q; g.fillRect(0, h * 0.5, w, h * 0.5);
+    K.poly(g, [[w * 0.79, h * 0.12], [w * 0.838, h * 0.12], [w * 0.822, h * 0.56], [w * 0.806, h * 0.56]], P(light)); row(g, w, 0, h * 0.075, P(line)); };
   const CELLS = {
-    cap: { at: [0, 0, 80, 96], shine: [0, 0.55], paint(g, w, h) { const y = (v) => h * (1 - v); // bottom: the shoulder that takes the bellows, then the skirt. top: the rim and its bevel
-      G.fill(g, w, h, C()); G.fade(g, 0, 0, w * 0.6, h, C('#e0b2b4'), 0.5, 'left');
-      row(g, w, y(0.14), y(0), C('#dba3a8')); G.fade(g, 0, y(0.42), w, y(0.14) - y(0.42), C('#e3b0b0'), 0.4, 'up'); row(g, w, y(0.45), y(0.42), C('#b06a80'), 0.7); row(g, w, y(0.54), y(0.51), C('#fff6e4'), 0.9); row(g, w, y(0.86), y(0.835), C('#e6c4a8'), 0.8); row(g, w, y(1), y(0.86), C('#fff6e4')); } },
-    face: { at: [80, 0, 96, 96], shine: [0, 0.45], paint(g, w, h) { const m = w / 2, o = (r, col, a = 1, dy = 0) => K.oval(g, m, m + dy, r * m, r * m, K.hex(col, a)); // seen straight on, y up
-      G.fill(g, w, h, C('#fdeed8')); o(0.835, C('#b9798f')); o(0.795, C('#e2b4a8')); o(0.784, C('#f3d9b8'), 1, 1.6); o(0.758, C('#f9e4c6'), 1, 2.4); K.blob(g, m, h * 1.05, w * 0.75, C('#e3b7ac'), 0.5); } },
-    foldA: { at: [176, 0, 40, 64], shine: [0, 0.16], paint: (g, w, h) => fold(g, w, h, '#ff66aa', '#f2509c') }, // the side of a pleat that looks at the handle
-    foldB: { at: [216, 0, 40, 64], shine: [0, 0.16], paint: (g, w, h) => fold(g, w, h, '#ea4292', '#cc2c82') }, // the side that looks at the cap
+    cap: { at: [0, 0, 80, 96], shine: [0, 0.4], paint(g, w, h) { const y = (v) => h * (1 - v); // bottom: the shoulder that takes the bellows, then the skirt. top: the rim and its bevel
+      G.fill(g, w, h, C('#f9e2bc')); G.fade(g, 0, 0, w * 0.6, h, C('#d6cdda'), 0.6, 'left');
+      row(g, w, y(0.14), y(0), C('#bdb6d2')); G.fade(g, 0, y(0.3), w, y(0.14) - y(0.3), C('#c3bdd6'), 0.6, 'up'); row(g, w, y(0.5), y(0.42), C('#aaa3c4')); row(g, w, y(0.55), y(0.51), C('#ffefd2')); row(g, w, y(0.845), y(0.815), C('#cdc6da'), 0.9); row(g, w, y(1), y(0.845), C('#ffefd2')); } },
+    face: { at: [80, 0, 96, 96], shine: [0, 0.35], paint(g, w, h) { const m = w / 2, o = (r, col, a = 1, dy = 0) => K.oval(g, m, m + dy, r * m, r * m, K.hex(col, a)); // seen straight on, y up
+      G.fill(g, w, h, C('#ffecca')); o(0.835, C('#9c94ba')); o(0.795, C('#cac3da')); o(0.784, C('#eaddd0'), 1, 1.6); o(0.758, C('#f9e2bc'), 1, 2.4); K.blob(g, m, h * 1.05, w * 0.75, C('#d3cde0'), 0.5); } },
+    foldA: { at: [176, 160, 80, 46], shine: [0, 0.3], paint: (g, w, h) => fold(g, w, h, '#ff64a9', '#e84696', '#ff8cc0', '#ffa6cc') }, // the side of a pleat that looks at the handle
+    foldB: { at: [176, 208, 80, 46], shine: [0, 0.3], paint: (g, w, h) => fold(g, w, h, '#f04c9a', '#d23488', '#ff8cc0', '#ff74b0') }, // the side that looks at the cap
     yoke: { at: [176, 68, 80, 44], shine: [0, 1], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, 0, w * 0.5, h, H('#f08a1c'), 0.6, 'left'); for (const v of [0.2, 0.8]) row(g, w, h * v - 1.6, h * v + 1.6, H('#fff0a0'), 0.95); row(g, w, 0, h * 0.1, H('#e07c1c'), 0.8); row(g, w, h * 0.9, h, H('#e07c1c'), 0.8); } },
     shaft: { at: [0, 96, 48, 160], shine: [0, 0.9], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, 0, w * 0.6, h, H('#ffa826'), 0.6, 'left'); G.fade(g, 0, 0, w, h * 0.16, H('#ee7416'), 0.7, 'up'); G.fade(g, 0, h * 0.92, w, h * 0.08, H('#ee7416'), 0.5); } },
     socket: { at: [48, 96, 48, 80], shine: [0, 1], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, 0, w, h * 0.55, H('#e8801a'), 0.7, 'up'); row(g, w, h * 0.8, h * 0.84, H('#fff0a0'), 0.9); row(g, w, h * 0.53, h * 0.6, H('#d9661a'), 0.8); } },
@@ -40,9 +43,9 @@ function picture(picked = {}) {
     knob: { at: [48, 176, 48, 80], shine: [0, 1], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, h * 0.4, w, h * 0.6, H('#e8801a'), 0.6); row(g, w, h * 0.1, h * 0.18, H('#d9661a'), 0.6); } },
     vent: { at: [176, 116, 40, 40], shine: [0, 1], paint(g, w, h) { const m = w / 2; G.fill(g, w, h, H('#e07c1c')); K.oval(g, m, m, m * 0.98, m * 0.98, H('#fff0a0')); K.oval(g, m, m, m * 0.84, m * 0.84, H()); for (const y of [-0.38, 0, 0.38]) { const l = y ? 0.36 : 0.52; g.lineCap = 'round'; K.line(g, [[m - l * m, m + y * m], [m + l * m, m + y * m]], H('#9a4410'), 4.4); } } },
   }, A = G.atlas(256, CELLS);
-  // light glows through thin plastic, each colour in its own way: yellow stays orange in the shade, pink stays rose, cream only a little warm.
+  // light glows through thin plastic, each colour in its own way: yellow stays orange in the shade, pink stays rose, cream goes to a cool lavender grey.
   // A tiny second picture with the same cells holds that glow
-  const dim = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString(), glow = {}, soft = { cap: [C('#ffa88c'), 0.35], face: [C('#ffa88c'), 0.35], foldA: [P('#ff5a86'), 0.22], foldB: [P('#ff4a86'), 0.2], grip: [P('#ff4a86'), 0.16] };
+  const dim = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString(), glow = {}, soft = { cap: [C('#dccfd8'), 0.24], face: [C('#dccfd8'), 0.24], foldA: [P('#ff4a90'), 0.26], foldB: [P('#ff3a88'), 0.24], grip: [P('#ff4a86'), 0.16] };
   for (const k in CELLS) { const [hex, a] = soft[k] || [H('#ff7a10'), 0.55]; glow[k] = { at: CELLS[k].at.map((v) => v / 4), paint: (g, w, h) => G.fill(g, w, h, dim(hex, a)) }; }
   const mat = calm(G.gearMat(A)); Object.assign(mat, { emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1, emissiveMap: G.atlas(64, glow).map });
   const out = { A, mat }; pictures.set(id, out); return out;
@@ -62,7 +65,7 @@ function turned(A, runs, seg, side = 1) {
   }));
 }
 // ---------- the head. Each side of a pleat keeps its length, so when the bellows closes the ridges are pushed outward
-const SEG = 18, CAP = 24, SIDES = 4, BAND = 0.052, VALLEY = 0.21, RIDGE = 0.287, OPEN = 0.0565, SHUT = 0.0135, SLANT2 = OPEN * OPEN + (RIDGE - VALLEY) ** 2;
+const SEG = 16, CAP = 21, SIDES = 6, BAND = 0.052, VALLEY = 0.21, RIDGE = 0.287, OPEN = 0.038, SHUT = 0.009, SLANT2 = OPEN * OPEN + (RIDGE - VALLEY) ** 2;
 export const PRESS = (OPEN - SHUT) * SIDES; // how far a cap travels when its bellows is shut
 function half(A, k, side = 1) { // one half of the head, its bellows k shut
   const h = mix(OPEN, SHUT, k), ridge = VALLEY + Math.sqrt(SLANT2 - h * h), runs = [], at = (i) => (i & 1 ? ridge : VALLEY);
@@ -128,25 +131,37 @@ function animateHeld(g, t, { dt }) { g.userData.pip.pose(t, 'stand', dt); should
 
 // ---------- 2 bonk
 const key = (t, l) => { if (t <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (t < l[i][0]) { const [a, x] = l[i - 1], [b, y, e] = l[i]; let u = (t - a) / (b - a); u = e === 'lin' ? u : e === 'in' ? u * u : e === 'out' ? 1 - (1 - u) * (1 - u) : u * u * (3 - 2 * u); return mix(x, y, u); } return l[l.length - 1][1]; };
-const LOOP = 2.6, HIT = 0.98, OFF = 1.42, BONK_AT = [1.0, 0.75]; // seconds: loop, impact, the head leaves the ground; where it lands
+const LOOP = 2.6, HIT = 0.98, OFF = 1.42, BONK_AT = [0.72, 1.0]; // seconds: loop, impact, the head leaves the ground; where it lands
 function buildBonk(opts) {
   const g = onPip(opts), ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 4, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff3d6' }));
   ring.name = 'hitRing'; ring.visible = false; g.add(ring); g.userData.ring = ring; return g;
 }
+// both feet stay planted, or take a real step, while the hips move: bends each leg to a foot placed at x, y, z in Pip's own space
+const hq = new THREE.Quaternion(), fq = new THREE.Quaternion(), foot = V3();
+function plant(pip, n, s, x, y, z, turn) {
+  const J = pip.joints, D = pip.D, a = D.t1, b = D.hip - D.t1 - D.ankle; hq.copy(J.hips.quaternion).invert();
+  foot.set(x, D.ankle + y, z).sub(J.hips.position).applyQuaternion(hq); foot.x -= s * D.hipX;
+  const l = Math.min(foot.length(), a + b - 0.002), k = Math.acos(clamp((l * l - a * a - b * b) / (2 * a * b), -1, 1)), A = a + b * Math.cos(k), f = Math.asin(clamp(foot.x / A, -0.9, 0.9));
+  J['leg' + n].rotation.set(Math.atan2(foot.z, foot.y) - Math.atan2(-b * Math.sin(k), -A * Math.cos(f)), 0, f); J['shin' + n].rotation.set(k, 0, 0);
+  J['foot' + n].quaternion.setFromEuler(eu.set(0, turn, 0)).premultiply(fq.copy(J.hips.quaternion).multiply(J['leg' + n].quaternion).multiply(J['shin' + n].quaternion).invert());
+}
 // lowest point of the head with the handle pitched `al` from upright, the hand at height h and the head squashed by k
 const RIM = [[0.313, REACH - 0.016], [0.297, REACH]];
 const lowest = (h, al, k) => { let m = 9; for (const [r, z] of RIM) for (const e of [-1, 1]) m = Math.min(m, h + (HEAD_Y + e * r) * Math.cos(al) - (z - PRESS * k) * Math.sin(al)); return m; };
+const SIDE = 0.21, TURN = 0, TILT = -0.12, ROLL = 0.36, YAW = 0.82, ARM = 0.64;
 function animateBonk(g, t) {
   const { pip, w, ring } = g.userData, u = ((t % LOOP) + LOOP) % LOOP, J = pip.joints, D = pip.D, W = (l) => key(u, l), h = u - HIT;
   pip.pose(t, 'stand', 1); // full settle each frame, so the same t always gives the same picture
   // body: sink, rear up on the wind-up, fold over the hit, stand
-  const c = W([[0, 0.1], [0.3, 0.5], [0.72, 0.0], [0.87, 0.1], [HIT, 1.2, 'in'], [OFF, 1.05], [1.95, 0.0], [LOOP, 0.1]]);
-  J.hips.position.y = D.hip - 0.075 * c; J.hips.position.z = 0; const turn = W([[0, 0], [0.72, 0], [HIT, 0.3], [OFF, 0.3], [1.95, 0], [LOOP, 0]]); // he turns towards his mallet side, so his own body never hides the bonk from behind
-  J.hips.rotation.set(W([[0, 0], [0.72, -0.12], [HIT, 0.22], [OFF, 0.2], [1.95, 0], [LOOP, 0]]), turn, 0);
-  for (const [n, s] of [['L', -1], ['R', 1]]) { const st = n === 'L' ? -0.12 : 0.1; J['leg' + n].rotation.set(-1.15 * c + st - J.hips.rotation.x, 0, s * 0.1); J['shin' + n].rotation.x = 1.95 * c + 0.05; J['foot' + n].rotation.set(-0.8 * c - st, s * 0.22, -s * 0.1); }
-  J.spine.rotation.set(W([[0, 0.02], [0.3, 0.06], [0.72, -0.24], [0.87, -0.08], [HIT, 0.72, 'in'], [OFF, 0.62], [1.95, -0.02], [LOOP, 0.02]]), W([[0, -0.1], [0.72, -0.5], [0.87, -0.25], [HIT, 0.35], [OFF, 0.3], [2.0, -0.1], [LOOP, -0.1]]), W([[0, 0], [0.72, 0.21], [0.84, 0.21], [HIT, 0], [LOOP, 0]]));
-  J.head.rotation.set(W([[0, -0.02], [0.72, 0.1], [HIT, -0.62], [OFF, -0.55], [1.95, -0.02], [LOOP, -0.02]]), W([[0, 0.1], [0.72, 0.45], [HIT, -0.3], [OFF, -0.25], [2.0, 0.1], [LOOP, 0.1]]), 0);
-  J.armR.rotation.set(W([[0, -1.2], [0.72, -2.6], [0.8, -2.45], [0.9, -1.35], [HIT, -1.2], [OFF, -1.25], [1.95, -1.25], [LOOP, -1.2]]), 0, W([[0, 0.35], [0.72, 0.95], [0.82, 0.97], [HIT, 0.5], [OFF, 0.48], [1.95, 0.4], [LOOP, 0.35]])); J.foreR.rotation.set(W([[0, -0.35], [0.72, -0.2], [HIT, -0.12], [OFF, -0.2], [LOOP, -0.35]]), 0, 0);
+  const c = W([[0, 0.1], [0.3, 0.5], [0.68, 0.0], [0.86, 0.45], [HIT, 1.2], [OFF, 1.05], [1.65, 0.7], [1.95, 0.0], [LOOP, 0.1]]);
+  J.hips.position.y = D.hip - 0.075 * c; const side = W([[0, 0], [0.62, 0.02], [HIT, SIDE], [OFF, SIDE], [1.95, 0], [LOOP, 0]]); J.hips.position.x = -side; J.hips.position.z = side * 0.3; const turn = W([[0, 0], [0.72, 0], [HIT, TURN], [OFF, TURN], [1.95, 0], [LOOP, 0]]); // he steps aside as he strikes, so the bonk lands in front of him and his own body does not hide it from behind
+  J.hips.rotation.set(W([[0, 0], [0.72, -0.12], [HIT, 0.22], [OFF, 0.2], [1.95, 0], [LOOP, 0]]), turn, TILT * side / SIDE);
+  const step = (a, b) => (u <= a || u >= b ? 0 : Math.sin((u - a) / (b - a) * Math.PI)), out = W([[0, 0], [0.7, 0], [0.94, 1], [1.5, 1], [1.8, 0], [LOOP, 0]]); // the far foot steps out before the hit and back after it
+  plant(pip, 'L', -1, -0.15 - 0.17 * out, 0.06 * Math.max(step(0.7, 0.94), step(1.5, 1.8)), 0.03 + 0.05 * out, -0.22 - 0.1 * out); 
+  const near = W([[0, 0], [0.74, 0], [0.96, 1], [1.46, 1], [1.74, 0], [LOOP, 0]]); plant(pip, 'R', 1, 0.15 - 0.13 * near, 0.03 * Math.max(step(0.74, 0.96), step(1.46, 1.74)), -0.03 + 0.03 * near, 0.22); // and the near foot follows
+  J.spine.rotation.set(W([[0, 0.02], [0.3, 0.06], [0.72, -0.24], [0.87, -0.08], [HIT, 0.72, 'in'], [OFF, 0.62], [1.95, -0.02], [LOOP, 0.02]]), W([[0, -0.1], [0.72, -0.5], [0.87, -0.25], [HIT, 0.08], [OFF, 0.08], [2.0, -0.1], [LOOP, -0.1]]), W([[0, 0], [0.72, 0.21], [0.84, 0.21], [HIT, ROLL], [OFF, ROLL], [1.95, 0.05], [LOOP, 0]]));
+  J.head.rotation.set(W([[0, -0.02], [0.72, 0.1], [HIT, -0.62], [OFF, -0.55], [1.95, -0.02], [LOOP, -0.02]]), W([[0, 0.1], [0.72, 0.45], [HIT, 0.1], [OFF, 0.1], [2.0, 0.1], [LOOP, 0.1]]), 0);
+  J.armR.rotation.set(W([[0, -1.2], [0.72, -2.6], [0.8, -2.45], [0.9, -1.35], [HIT, -1.14], [OFF, -1.14], [1.95, -1.25], [LOOP, -1.2]]), 0, W([[0, 0.35], [0.72, 0.95], [0.82, 0.97], [0.92, 1.05], [HIT, ARM], [OFF, ARM], [1.95, 0.7], [LOOP, 0.35]])); J.foreR.rotation.set(W([[0, -0.35], [0.72, -0.2], [HIT, -0.12], [OFF, -0.2], [LOOP, -0.35]]), 0, 0);
   J.armL.rotation.set(W([[0, 0.05], [0.72, -0.7], [HIT, 0.75, 'out'], [OFF, 0.6], [1.95, 0.05], [LOOP, 0.05]]), 0, -W([[0, 0.65], [0.72, 1.15], [HIT, 0.95], [OFF, 0.9], [1.95, 0.65], [LOOP, 0.65]])); J.foreL.rotation.x = -0.38;
   // the swing stretches the front bellows; the hit shuts it, and a moment later the back cap runs on and shuts the other; then both spring open
   const press = (q) => { const r = q - 0.17; return q < 0 ? -0.35 * sstep(-0.14, -0.07, q) * sstep(0, -0.06, q) : q < 0.045 ? q / 0.045 : r < 0 ? 1 : Math.exp(-r * 5) * Math.cos(r * 3.4 * TAU) * (1 - sstep(1.1, 1.4, r)); };
@@ -160,7 +175,7 @@ function animateBonk(g, t) {
   pip.root.updateMatrixWorld(true); pip.J.handR.getWorldPosition(hp); g.worldToLocal(hp);
   let al = W([[0, REST.pitch], [0.7, -0.6], [0.78, -0.66], [0.86, -0.1, 'in'], [HIT, 1.6, 'lin'], [OFF, 1.5, 'out'], [1.72, 0.6], [2.3, REST.pitch]]);
   let a0 = 0.6, a1 = 2.3; for (let i = 0; i < 18; i++) { const m = (a0 + a1) / 2; lowest(hp.y, m, k) > 0.004 ? (a0 = m) : (a1 = m); } al = h >= 0 && u < OFF ? a0 : Math.min(h < 0 ? mix(al, a0, sstep(-0.06, 0, h)) : al, a0);
-  aim(g, pip, w, { pitch: al, lean: W([[0, REST.lean], [0.28, 1.23], [0.45, 1.14], [0.72, 0.84], [0.83, 0.9], [0.89, 0.6], [HIT, 0], [OFF, 0], [1.72, 0.6], [1.98, 0.85], [2.3, REST.lean]]), yaw: W([[0, REST.yaw], [0.72, 0], [0.88, 0.15], [HIT, 0.62], [OFF, 0.62], [1.72, 0.3], [2.3, REST.yaw]]), roll: REST.roll * rest });
+  aim(g, pip, w, { pitch: al, lean: W([[0, REST.lean], [0.28, 1.23], [0.45, 1.14], [0.72, 0.86], [0.83, 1.02], [0.89, 0.6], [HIT, 0], [OFF, 0], [1.72, 0.6], [1.98, 0.85], [2.3, REST.lean]]), yaw: W([[0, REST.yaw], [0.72, 0], [0.84, 0.2], [0.92, 0.72], [HIT, YAW], [OFF, YAW], [1.72, 0.75], [2.0, 0.3], [2.3, REST.yaw]]), roll: REST.roll * rest });
   pip.rig.headMat.map = pip.rig.faces[h > -0.03 && h < 0.3 ? 1 : 0]; // eyes shut on the bonk
   // one soft ring on the ground
   const q = h / 0.5; ring.visible = q > 0 && q < 1; if (ring.visible) { const R = mix(0.3, 0.78, 1 - (1 - q) ** 2), y = 1 - q * q; ring.scale.set(R, Math.max(0.05, y * R), R); ring.position.set(BONK_AT[0], 0.04, BONK_AT[1]); }
