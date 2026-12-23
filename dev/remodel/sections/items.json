@@ -29,6 +29,34 @@
     "gear_base_toy_blaster",
     "gear_gallery_pump"
    ]
+  },
+  {
+   "label": "Batch 3: magic, mods and fusion",
+   "pieces": [
+    "spell_fireball",
+    "spell_shield_bubble",
+    "mana_crystal",
+    "mod_bouncer",
+    "fusion_tome",
+    "fusion_primer"
+   ]
+  },
+  {
+   "label": "Batch 3: things to carry, throw and roll",
+   "pieces": [
+    "base_crate",
+    "base_beach_ball",
+    "fun_bowling_ball"
+   ]
+  },
+  {
+   "label": "Batch 4: treats, cards, paint and materials",
+   "pieces": [
+    "pal_treat_meadow",
+    "card_pack",
+    "garage_paint_lime",
+    "satchel_wood"
+   ]
   }
  ],
  "labels": {
@@ -50,6 +78,25 @@
   "gear_base_bow": "Bow",
   "gear_base_grappling_hook": "Grappling Hook",
   "gear_base_toy_blaster": "Toy Blaster",
-  "gear_gallery_pump": "Boardwalk Shotgun"
+  "gear_gallery_pump": "Boardwalk Shotgun",
+  "spell_fireball": "Fireball",
+  "spell_shield_bubble": "Shield Bubble",
+  "mana_crystal": "Mana Crystal",
+  "mod_bouncer": "Bouncer",
+  "fusion_tome": "Fusion Tome",
+  "fusion_primer": "Fusion Primer (practice deck pad)",
+  "base_crate": "Wooden Crate",
+  "base_barrel": "Barrel",
+  "base_bomb": "Fuse Bomb",
+  "base_beach_ball": "Beach Ball",
+  "volley_pingpong_ball": "Ping-Pong Ball",
+  "fun_bowling_ball": "Bowling ball",
+  "fun_bowling_pin": "Bowling pin",
+  "stable_apple": "Mount Apple",
+  "pal_treat_meadow": "Berry Tart",
+  "card_pack": "Card Pack",
+  "garage_paint_lime": "Lime Paint",
+  "satchel_wood": "Wood",
+  "satchel_stone": "Stone"
  }
 }
