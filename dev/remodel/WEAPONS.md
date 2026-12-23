@@ -1,0 +1,46 @@
+# Remaking one weapon: the working brief
+
+You have ONE weapon and nothing else to do. The maker (w) turned down the last versions: "many of the remodels don't look 3DS quality to me, they're like phone game stuff, almost as if made out of
+playdoh, in some cases even simplified compared to their legacy equivalents ... it *rushes* and *skimps on effort*." There is no hurry and no token limit. Merely fine is not finished.
+
+## Read and look first
+1. `/mnt/project-files/successor/remodel/CRAFT.md`. It is the brief and beats every older note.
+2. `/tmp/shots/legacy.jpg` (all six legacy weapons), `/tmp/shots/base-all.jpg` (the rejected versions), `/mnt/project-files/successor/remodel-items/approved-round3.jpg` (approved coin, crate, sword),
+   `/tmp/shots/base-sword-1.jpg` (the approved sword in Pip's hand), `/mnt/project-files/successor/style/pip/pip-windwaker-and-3ds-v5.jpg` (Pip).
+3. Code: `src/successor/models/pieces/gear_base_wooden_sword.js` (approved: how its texture is painted and laid on), `src/successor/models/pieces/_gear.js` (materials and painters, see below), `src/successor/models/kit.js`,
+   `dev/remodel/README.md` ("The module" and "The kit" only; its art advice is out of date), and your own piece's module, which holds the pose, the grip, the hitbox, exports and names the game needs.
+
+## The tools
+- `_gear.js`: `atlas()` gives you one picture and one shine map, `gearMat()` turns them into ONE material where steel, brass, gloss paint, wood, cloth and rubber each answer light differently. `wood`, `grain`, `fade`, `seam` paint;
+  `block` and `crisp` make narrow hard bevels; `colours` moves shades with the maker's main colours. `/tmp/shots/sw.jpg` shows the materials. The file is shared and read-only for you. If it lacks something, write it in your own file and tell me.
+- The kit's `rbox`, `sculpt` and fat bevels are what made the playdough look. Use them only for things that really are soft.
+- `node dev/remodel/shot.mjs <id> [sheet|close|turn|anim] [--view=N] [--x --y --z --r for close] [--times=0.1,0.5] [--anim=...] [--out=/tmp/shots/<id>-something.jpg]`. Zoom in with `close --r=0.3`.
+- `node dev/remodel/compare.mjs <id> [--held=1] [--t=0.6]`: legacy | last version | new | approved sword from three sides, then held, then at game distance. Run it every round.
+- Open every picture with Read. A script that ran is not a check. Name everything `/tmp/shots/<id>-...`; other workers share the folder and the machine (4 cores, no GPU), so one shot at a time.
+- Edit ONLY your own module. No git commands, no npm install, no build, no edits to the game or to shared files. The last version is saved as `_r2_<id>.js` for comparison: do not touch it.
+
+## What it must be
+- A model that would pass in a first-party Nintendo 3DS game, beside Pip and the approved sword. Original design.
+- **Constructed**: someone looking at it understands how it is put together: which part is wood, which is metal, what holds what. Big, medium and small shapes in clear contrast.
+- **Painted**: the texture carries the fine detail (grain, worn edges, inner shadow, panel lines, a hue shift in the shade). The normal size is 128 px; 256 if it earns it. Low noise, no speckle, no realism.
+- Edges by material: narrow and crisp on metal and cut wood, soft only on rubber, cloth and leather. Shine by material.
+- Rich colour, two or three mains and one accent. Never muddy in the shade. It must stand out against green grass and against Pip's orange shirt and yellow mittens.
+- **Never less than legacy.** List what the legacy model has; keep or better each thing that gives it identity: colours, outline, parts.
+- Still not cluttered. Each part has a job. No stars, arrows, logos, stitches or charms put on to fill space. Nothing thinner than Pip can plausibly hold or see; the string of a bow may be thin.
+- Reads as itself at 40 pixels high and in the game-distance row.
+- Budget: up to about 1,000 triangles for the bare weapon (1,400 if it truly shows), at most 3 draw calls for it (moving parts may need one each). Large round outlines need 16 or more sides; hidden faces need none.
+- Any letter or number: plain sans serif. A "1" is a single straight bar.
+- Keep: id, label, family, `old`, exports, node and socket names, origin at the grip, size within about 15 percent, hitbox (adjusted to the shape), all views and their actions, `notes`. Improve poses where the hands do not truly hold it.
+- Colours: `weapon(opts)` and `build(opts)` accept `opts.palette` ({ key: hex }) and the module exports `palette: [{ key, label, design }]` with 2 to 4 main colours, each shade got through `colours()`. Without a pick it looks exactly as designed.
+  Cache the texture and material per palette, never one per copy.
+
+## How to work
+1. **Study.** Write down how the real object is built, what makes its outline, and how first-party handheld games of that time simplify such an object. List the legacy features.
+2. **Three designs**, clearly different, each as a rough model you actually render (untextured is fine). Compare them in a picture at large and at game size. Pick with reasons.
+3. **Build the best.** Outline and proportions first, then construction, then the painted picture, then shine.
+4. **At least six rounds** of looking and improving. Each round: the sheet, a close-up of the busiest part, the held view, the compare picture. Write the three weakest things as a strict art director and fix them.
+   Ask each time: does it look like clay? like a phone game? is it less than legacy? is it cluttered? would it sit beside the sword as the same artist's work?
+5. **Held by Pip** is its own job, as careful as the piece on the ground: the mitten closes round the grip, nothing cuts through hand, body, face or hat in any frame of every action, and it reads from behind (the game camera) and from the front.
+6. Check all sides, the underside and inside any opening: no holes, flicker, floating parts, stretched texture, cell colour bleeding at the edges, page errors.
+7. Leave `/tmp/shots/<id>-compare.jpg`, `<id>-sheet.jpg`, `<id>-held.jpg`, `<id>-close.jpg` up to date with the final model.
+Report in under 250 words: the three designs and why this one, triangles and draw calls, legacy features kept, palette, what changed in the held pose, and every flaw you still see. Say it plainly; do not call it perfect.

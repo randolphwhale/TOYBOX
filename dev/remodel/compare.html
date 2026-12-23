@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8><title>compare</title><style>body{margin:0}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+// Rows of the same thing in several versions. o.rows: [[item, ...], ...]; item: { id, old: true, view, anim, t, az, el, zoom, at: [x,y,z], r, lines, pip, label }
+import { createStage, loadOld, makeShow, boundsOf } from './stage.js'; import * as THREE from 'three';
+const c = document.getElementById('c'), S = createStage(c, { shadow: 1024 }); S.R.setPixelRatio(1);
+window.run = async (o) => {
+  const cw = o.W || 420, ch = o.H || 420, cols = Math.max(...o.rows.map((r) => r.length)), W = cols * cw, H = o.rows.length * ch, cells = [];
+  for (const [j, row] of o.rows.entries()) for (const [i, q] of row.entries()) {
+    let root, sh; if (q.old) { const d = await (await fetch('./old/' + q.id + '.json')).json(); root = loadOld(d); if (q.bare !== false) for (const m of [...root.children]) { const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()); if (b.max.y < 0.2 && s.x > 0.8 && s.z > 0.8) root.remove(m); } } // leave out the old display ring
+    else { const mod = (await import('./models/pieces/' + q.id + '.js?' + Date.now())).default; sh = makeShow(mod, { view: q.view || 0, variant: q.variant || 0 }); const t = q.t ?? 0.35, a = q.anim || sh.anims[0]; for (let u = 0; u < t; u += 1 / 60) sh.animate(u, a); sh.animate(t, a); root = sh.root; }
+    cells.push({ q, root, i, j });
+  }
+  await new Promise((r) => setTimeout(r, 80)); S.setGround(9, 9, 0, 'grass'); S.R.setSize(W, H, false); S.R.setScissorTest(false); S.R.setClearColor(0x8fd3ff); S.R.clear();
+  for (const { q, root, i, j } of cells) {
+    S.models.clear(); S.models.add(root); const b = boundsOf(root), s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()); if (q.pip) { S.pip.pose(1, 'stand', 10); S.pip.root.position.set(m.x + s.x / 2 + 0.8, 0, 0); S.models.add(S.pip.root); boundsOf(S.models); b.setFromObject(S.models); b.getSize(s); b.getCenter(m); }
+    if (q.at) m.set(...q.at); const r = q.r || s.length() / 2; S.look(q.az ?? 0.6, q.el ?? 0.2, r / Math.sin(14 * Math.PI / 180) * (q.zoom || 0.95), m); S.aimSun(q.az ?? 0.6, r * 1.4 + 0.6, m); S.draw(i * cw, H - ch - j * ch, cw, ch, q.lines || 0);
+  }
+  const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); g.drawImage(c, 0, 0); g.font = '600 15px sans-serif';
+  for (const { q, i, j } of cells) if (q.label) { g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(q.label, i * cw + 8, j * ch + 20); g.fillStyle = '#113'; g.fillText(q.label, i * cw + 8, j * ch + 20); }
+  return out.toDataURL('image/jpeg', 0.92);
+};
+window.ready = true;
+</script>
