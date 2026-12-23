@@ -616,6 +616,11 @@ button.tb-stat:active { transform: translateY(1px); }
 /* P3 lazy chunks: "Getting play mode ready..." pill while assets/play.js (or a level's parts) load (src/App.js waitPill) */
 .tb-loadpill { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px; background: rgba(20, 40, 60, 0.6); color: #fff; font: 600 15px system-ui, sans-serif; pointer-events: none; animation: tb-loadpill-in 0.18s ease-out; }
 .tb-loadpill::before { content: ''; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: tb-loadpill-spin 0.8s linear infinite; }
+/* a tab whose build has left the site (src/main.js) */
+.tb-stale { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 9999; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; max-width: min(620px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 18px; background: #26305a; color: #fff; font: 700 15px/1.35 var(--font, system-ui, sans-serif); box-shadow: 0 8px 24px rgba(20, 30, 60, 0.35); }
+.tb-stale[hidden] { display: none; }
+.tb-stale button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.16); color: #fff; font: inherit; cursor: pointer; }
+.tb-stale button:first-of-type { background: #2fb457; }
 @keyframes tb-loadpill-in { from { opacity: 0; transform: translate(-50%, 6px); } }
 @keyframes tb-loadpill-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .tb-loadpill, .tb-loadpill::before { animation: none; } }
