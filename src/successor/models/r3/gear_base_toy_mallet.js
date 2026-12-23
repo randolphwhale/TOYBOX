@@ -1,5 +1,5 @@
-// Squeaky Mallet: a moulded toy hammer. Two hard cream caps, a soft pink accordion bellows between them, and a yellow yoke that
-// grips the bellows round its middle and ends in the socket the handle is pushed into. A bonk folds the pleats; the caps stay rigid.
+// Squeaky Mallet: a big toy hammer. Two hard cream caps, one pink drum between them folded in four wide pleats, and a plain yellow
+// handle pushed into its underside. A bonk folds the pleats; the caps stay rigid.
 // Weapon space: origin = middle of the fist, +Y = up the handle, +Z = the end that strikes. Two draw calls, one picture.
 import * as K from '../kit.js';
 import * as G from './_weapons_gear.js';
@@ -9,88 +9,64 @@ const { THREE, V3, TAU, clamp, mix, sstep } = K;
 export const HEAD_Y = 0.76, REACH = 0.4; // head centre above the fist; head centre to either striking face
 const DESIGN = { head: '#ff5fa6', caps: '#fff0da', handle: '#ffc823' };
 
-// A face that just turns away from the sun catches slivers of its own shadow, drawn as stripes. Here a face passes smoothly into shade as it turns away, so there are none
+// A face that just turns away from the sun catches slivers of its own shadow, drawn as stripes. Here a face passes smoothly into shade as it turns away, so there are none.
+// A face square to the sun is also a little brighter than one that slants, so the two sides of a pleat differ in full light too
 function calm(m) {
-  const first = m.onBeforeCompile, part = THREE.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? )(getShadow\( directionalShadowMap[^;]*?\))( : 1\.0;)/, '$1 mix(1.0, $2, smoothstep(0.0, 0.14, dot(geometryNormal, directLight.direction))) * smoothstep(-0.12, 0.14, dot(geometryNormal, directLight.direction)) $3');
+  const first = m.onBeforeCompile, part = THREE.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? )(getShadow\( directionalShadowMap[^;]*?\))( : 1\.0;)/, '$1 mix(1.0, $2, smoothstep(0.0, 0.14, dot(geometryNormal, directLight.direction))) * smoothstep(-0.12, 0.14, dot(geometryNormal, directLight.direction)) * mix(0.56, 1.1, clamp(dot(geometryNormal, directLight.direction), 0.0, 1.0)) $3');
   m.onBeforeCompile = (s, r) => { first(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', part); };
-  m.customProgramCacheKey = () => 'gear3ds-calm'; return m;
+  m.customProgramCacheKey = () => 'gear3ds-mallet'; return m;
 }
 
-// ---------- the picture. Across every cell = round the part (0 underneath or behind, 1 on top or in front), so there is no seam
+// ---------- the picture: four plain colours, each with one gentle blend into the shade. Across every cell = round the part (0 underneath or behind, 1 on top or in front), so there is no seam
 const pictures = new Map();
 function picture(picked = {}) {
   const id = JSON.stringify([picked?.head, picked?.caps, picked?.handle]); if (pictures.has(id)) return pictures.get(id);
   const c = G.colours(DESIGN, picked), P = (s) => c('head', s), C = (s) => c('caps', s), H = (s) => c('handle', s);
-  const row = (g, w, y0, y1, col, a = 1) => { g.fillStyle = K.hex(col, a); g.fillRect(0, y0, w, y1 - y0); };
-  // one flat side of a pleat: valley at the bottom, ridge at the top. A dark fold with a hard edge, one flat tone up to the ridge, a thin
-  // worn line exactly on the ridge, and one narrow light high on the flank, the way vinyl shines
-  const fold = (g, w, h, col, low, line, light) => { G.fill(g, w, h, P(col)); G.fade(g, 0, 0, w * 0.55, h, P(low), 0.4, 'left');
-    const q = g.createLinearGradient(0, h, 0, h * 0.5); for (const [t, a] of [[0, 1], [0.4, 1], [0.5, 0.35], [0.9, 0]]) q.addColorStop(t, K.hex(P('#85105f'), a)); g.fillStyle = q; g.fillRect(0, h * 0.5, w, h * 0.5);
-    K.poly(g, [[w * 0.79, h * 0.12], [w * 0.838, h * 0.12], [w * 0.822, h * 0.56], [w * 0.806, h * 0.56]], P(light)); row(g, w, 0, h * 0.075, P(line)); };
+  const plain = (base, low, a) => (g, w, h) => { G.fill(g, w, h, base); G.fade(g, 0, 0, w * 0.7, h, low, a, 'left'); };
   const CELLS = {
-    cap: { at: [0, 0, 80, 96], shine: [0, 0.4], paint(g, w, h) { const y = (v) => h * (1 - v); // bottom: the shoulder that takes the bellows, then the skirt. top: the rim and its bevel
-      G.fill(g, w, h, C('#f9e2bc')); G.fade(g, 0, 0, w * 0.6, h, C('#d6cdda'), 0.6, 'left');
-      row(g, w, y(0.14), y(0), C('#bdb6d2')); G.fade(g, 0, y(0.3), w, y(0.14) - y(0.3), C('#c3bdd6'), 0.6, 'up'); row(g, w, y(0.5), y(0.42), C('#aaa3c4')); row(g, w, y(0.55), y(0.51), C('#ffefd2')); row(g, w, y(0.845), y(0.815), C('#cdc6da'), 0.9); row(g, w, y(1), y(0.845), C('#ffefd2')); } },
-    face: { at: [80, 0, 96, 96], shine: [0, 0.35], paint(g, w, h) { const m = w / 2, o = (r, col, a = 1, dy = 0) => K.oval(g, m, m + dy, r * m, r * m, K.hex(col, a)); // seen straight on, y up
-      G.fill(g, w, h, C('#ffecca')); o(0.835, C('#9c94ba')); o(0.795, C('#cac3da')); o(0.784, C('#eaddd0'), 1, 1.6); o(0.758, C('#f9e2bc'), 1, 2.4); K.blob(g, m, h * 1.05, w * 0.75, C('#d3cde0'), 0.5); } },
-    foldA: { at: [176, 160, 80, 46], shine: [0, 0.3], paint: (g, w, h) => fold(g, w, h, '#ff64a9', '#e84696', '#ff8cc0', '#ffa6cc') }, // the side of a pleat that looks at the handle
-    foldB: { at: [176, 208, 80, 46], shine: [0, 0.3], paint: (g, w, h) => fold(g, w, h, '#f04c9a', '#d23488', '#ff8cc0', '#ff74b0') }, // the side that looks at the cap
-    yoke: { at: [176, 68, 80, 44], shine: [0, 1], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, 0, w * 0.5, h, H('#f08a1c'), 0.6, 'left'); for (const v of [0.2, 0.8]) row(g, w, h * v - 1.6, h * v + 1.6, H('#fff0a0'), 0.95); row(g, w, 0, h * 0.1, H('#e07c1c'), 0.8); row(g, w, h * 0.9, h, H('#e07c1c'), 0.8); } },
-    shaft: { at: [0, 96, 48, 160], shine: [0, 0.9], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, 0, w * 0.6, h, H('#ffa826'), 0.6, 'left'); G.fade(g, 0, 0, w, h * 0.16, H('#ee7416'), 0.7, 'up'); G.fade(g, 0, h * 0.92, w, h * 0.08, H('#ee7416'), 0.5); } },
-    socket: { at: [48, 96, 48, 80], shine: [0, 1], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, 0, w, h * 0.55, H('#e8801a'), 0.7, 'up'); row(g, w, h * 0.8, h * 0.84, H('#fff0a0'), 0.9); row(g, w, h * 0.53, h * 0.6, H('#d9661a'), 0.8); } },
-    grip: { at: [96, 96, 80, 160], shine: [0, 0], paint(g, w, h) { G.fill(g, w, h, P('#e33a8b')); G.fade(g, 0, 0, w * 0.6, h, P('#a01c72'), 0.45, 'left'); G.fade(g, 0, h * 0.75, w, h * 0.25, P('#a01c72'), 0.45);
-      for (let i = 0; i < 2; i++) { const y = h * (0.34 + i * 0.26); row(g, w, y, y + 4, P('#a01c72'), 0.65); row(g, w, y + 4, y + 6, P('#ff8fc0'), 0.6); } row(g, w, 0, h * 0.06, P('#ff9cc6'), 0.9); } },
-    knob: { at: [48, 176, 48, 80], shine: [0, 1], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, h * 0.4, w, h * 0.6, H('#e8801a'), 0.6); row(g, w, h * 0.1, h * 0.18, H('#d9661a'), 0.6); } },
-    vent: { at: [176, 116, 40, 40], shine: [0, 1], paint(g, w, h) { const m = w / 2; G.fill(g, w, h, H('#e07c1c')); K.oval(g, m, m, m * 0.98, m * 0.98, H('#fff0a0')); K.oval(g, m, m, m * 0.84, m * 0.84, H()); for (const y of [-0.38, 0, 0.38]) { const l = y ? 0.36 : 0.52; g.lineCap = 'round'; K.line(g, [[m - l * m, m + y * m], [m + l * m, m + y * m]], H('#9a4410'), 4.4); } } },
-  }, A = G.atlas(256, CELLS);
+    cap: { at: [0, 0, 64, 32], shine: [0, 0.3], paint: plain(C('#fdebcd'), C('#d6cdda'), 0.5) },
+    face: { at: [64, 0, 64, 64], shine: [0, 0.2], paint(g, w, h) { G.fill(g, w, h, C('#fff2da')); G.fade(g, 0, h * 0.3, w, h * 0.7, C('#d6cdda'), 0.45); } }, // seen straight on, up is up
+    drum: { at: [0, 32, 64, 32], shine: [0, 0], paint: plain(P(), P('#dc3a92'), 0.5) },
+    handle: { at: [0, 64, 48, 64], shine: [0, 0.6], paint: plain(H(), H('#ffa21f'), 0.6) },
+  }, A = G.atlas(128, CELLS);
   // light glows through thin plastic, each colour in its own way: yellow stays orange in the shade, pink stays rose, cream goes to a cool lavender grey.
   // A tiny second picture with the same cells holds that glow
-  const dim = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString(), glow = {}, soft = { cap: [C('#dccfd8'), 0.24], face: [C('#dccfd8'), 0.24], foldA: [P('#ff4a90'), 0.26], foldB: [P('#ff3a88'), 0.24], grip: [P('#ff4a86'), 0.16] };
-  for (const k in CELLS) { const [hex, a] = soft[k] || [H('#ff7a10'), 0.55]; glow[k] = { at: CELLS[k].at.map((v) => v / 4), paint: (g, w, h) => G.fill(g, w, h, dim(hex, a)) }; }
-  const mat = calm(G.gearMat(A)); Object.assign(mat, { emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1, emissiveMap: G.atlas(64, glow).map });
+  const dim = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString(), glow = {}, soft = { cap: [C('#dccfd8'), 0.24], face: [C('#dccfd8'), 0.24], drum: [P('#ff4a90'), 0.24] };
+  for (const k in CELLS) { const [hex, a] = soft[k] || [H('#ff9414'), 0.5]; glow[k] = { at: CELLS[k].at.map((v) => v / 4), paint: (g, w, h) => G.fill(g, w, h, dim(hex, a)) }; }
+  const mat = calm(G.gearMat(A)); Object.assign(mat, { emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1, emissiveMap: G.atlas(32, glow).map });
   const out = { A, mat }; pictures.set(id, out); return out;
 }
 
 // ---------- turned parts. A run is [cell, [radius, z, up in the cell], ...]: smooth along the run, a crisp edge where a new one starts.
-// 'face' and 'disc' are laid on flat instead of wrapped. side -1 mirrors the part to the other end
+// 'face' is laid on flat instead of wrapped. side -1 mirrors the part to the other end
 function turned(A, runs, seg, side = 1) {
   return K.merge(runs.map(([cell, ...pts]) => {
     const pos = [], nor = [], uv = [], idx = [], n = pts.length, N = pts.map(() => [0, 0]);
     for (let j = 0; j < n - 1; j++) { const dr = pts[j + 1][0] - pts[j][0], dz = pts[j + 1][1] - pts[j][1]; for (const k of [j, j + 1]) { N[k][0] += dz; N[k][1] -= dr; } }
     pts.forEach(([r, z, v], j) => { const l = Math.hypot(...N[j]) || 1; for (let i = 0; i < seg; i++) { const a = i / seg * TAU, s = Math.sin(a), c = -Math.cos(a); // a = 0 is the underside
-      pos.push(s * r, c * r, z * side); nor.push(s * N[j][0] / l, c * N[j][0] / l, side * N[j][1] / l); uv.push(cell === 'disc' ? [0.5 + s * r / 0.08, 0.5 + c * r / 0.08] : cell === 'face' ? [0.5 + s * r / 0.6, 0.5 + c * r / 0.6] : [1 - Math.abs(1 - i / seg * 2), v]); } });
+      pos.push(s * r, c * r, z * side); nor.push(s * N[j][0] / l, c * N[j][0] / l, side * N[j][1] / l); uv.push(cell === 'face' ? [0.5 + s * r / 0.64, 0.5 + c * r / 0.64] : [0.06 + 0.86 * (1 - Math.abs(1 - i / seg * 2)), 0.1 + 0.8 * v]); } });
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < seg; i++) { const a = j * seg + i, b = j * seg + (i + 1) % seg, c = a + seg, d = b + seg, t = (x, y, z) => (side > 0 ? idx.push(x, y, z) : idx.push(x, z, y)); if (pts[j][0]) t(a, b, d); if (pts[j + 1][0]) t(a, d, c); }
     const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(pos, 3)); g.setAttribute('normal', new F(nor, 3)); g.setIndex(idx);
-    return A.uv(g, cell === 'disc' ? 'vent' : cell, (x, y, z, nx, ny, nz, i) => uv[i]);
+    return A.uv(g, cell, (x, y, z, nx, ny, nz, i) => uv[i]);
   }));
 }
 // ---------- the head. Each side of a pleat keeps its length, so when the bellows closes the ridges are pushed outward
-const SEG = 16, CAP = 21, SIDES = 6, BAND = 0.052, VALLEY = 0.21, RIDGE = 0.287, OPEN = 0.038, SHUT = 0.009, SLANT2 = OPEN * OPEN + (RIDGE - VALLEY) ** 2;
+const SEG = 24, SIDES = 4, VALLEY = 0.226, RIDGE = 0.286, OPEN = 0.07, SHUT = 0.0265, SLANT2 = OPEN * OPEN + (RIDGE - VALLEY) ** 2, RIM_R = 0.313, BEVEL = 0.018;
 export const PRESS = (OPEN - SHUT) * SIDES; // how far a cap travels when its bellows is shut
-function half(A, k, side = 1) { // one half of the head, its bellows k shut
+function half(A, k, side = 1) { // one half of the head, its pleats k shut
   const h = mix(OPEN, SHUT, k), ridge = VALLEY + Math.sqrt(SLANT2 - h * h), runs = [], at = (i) => (i & 1 ? ridge : VALLEY);
-  for (let i = 0; i < SIDES; i++) runs.push([i & 1 ? 'foldB' : 'foldA', [at(i), BAND + h * i, i & 1], [at(i + 1), BAND + h * (i + 1), 1 - (i & 1)]]);
-  const z = BAND + SIDES * h, D = REACH - BAND - SIDES * OPEN; // the cap's near edge and depth
-  return K.merge([turned(A, runs, SEG, side), turned(A, [['cap', [VALLEY - 0.01, z, 0], [0.281, z + 0.006, 0.13]], ['cap', [0.281, z + 0.006, 0.15], [0.287, z + D * 0.45, 0.42]], ['cap', [0.287, z + D * 0.45, 0.42], [0.313, z + D * 0.5, 0.5]], ['cap', [0.313, z + D * 0.5, 0.5], [0.313, z + D - 0.016, 0.84]], ['cap', [0.313, z + D - 0.016, 0.84], [0.297, z + D, 1]],
-    ['face', [0.297, z + D], [0.25, z + D]], ['face', [0.25, z + D], [0.238, z + D - 0.014]], ['face', [0.238, z + D - 0.014], [0, z + D - 0.014]]], CAP, side)]);
+  for (let i = 0; i < SIDES; i++) runs.push(['drum', [at(i), h * i, 0.5], [at(i + 1), h * (i + 1), 0.5]]);
+  const z = SIDES * h, e = z + REACH - SIDES * OPEN; // the cap's near and far ends
+  runs.push(['cap', [VALLEY - 0.01, z, 0.5], [RIM_R, z, 0.5]], ['cap', [RIM_R, z, 0.5], [RIM_R, e - BEVEL, 0.5]], ['cap', [RIM_R, e - BEVEL, 0.5], [RIM_R - BEVEL, e, 0.5]], ['face', [RIM_R - BEVEL, e], [0, e]]);
+  return turned(A, runs, SEG, side);
 }
 function headGeo(A) {
-  const band = turned(A, [['yoke', [VALLEY, -BAND, 0], [0.286, -BAND, 0.05]], ['yoke', [0.286, -BAND, 0.05], [0.298, -BAND + 0.012, 0.2]], ['yoke', [0.298, -BAND + 0.012, 0.2], [0.298, BAND - 0.012, 0.8]], ['yoke', [0.298, BAND - 0.012, 0.8], [0.286, BAND, 0.95]], ['yoke', [0.286, BAND, 0.95], [VALLEY, BAND, 1]]], SEG);
-  // the squeaker's vent, on top of the yoke
-  const vent = turned(A, [['yoke', [0.04, 0.28, 0.05], [0.04, 0.308, 0.2]], ['disc', [0.04, 0.308], [0, 0.308]]], 8).rotateX(-Math.PI / 2);
-  const at = (front, back) => K.merge([band, vent, half(A, front), half(A, back, -1)]), g = at(0, 0), F = at(1, 0), B = at(0, 1);
+  const at = (front, back) => K.merge([half(A, front), half(A, back, -1)]), g = at(0, 0), F = at(1, 0), B = at(0, 1);
   for (const k of ['position', 'normal']) g.morphAttributes[k] = [F.attributes[k], B.attributes[k]]; return g;
 }
-function handleGeo(A) {
-  const g = turned(A, [
-  ['knob', [0, -0.23, 0], [0.052, -0.23, 0.25]], ['knob', [0.052, -0.23, 0.25], [0.068, -0.214, 0.4], [0.066, -0.125, 0.95]],
-  ['grip', [0.06, -0.125, 0], [0.056, -0.02, 0.48], [0.066, 0.082, 0.95]], ['grip', [0.066, 0.082, 0.95], [0.052, 0.09, 1]], // ends where the mitten does
-  ['shaft', [0.052, 0.085, 0], [0.056, 0.405, 1]],
-  ['socket', [0.055, 0.395, 0], [0.08, 0.395, 0.1]], ['socket', [0.08, 0.395, 0.1], [0.085, 0.402, 0.18], [0.085, 0.425, 0.4]], ['socket', [0.085, 0.425, 0.4], [0.073, 0.434, 0.48]], ['socket', [0.073, 0.434, 0.48], [0.105, 0.488, 1]],
-], 8).rotateX(-Math.PI / 2);
-  const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * mix(1, 0.43, clamp((p.getY(i) - 0.425) / 0.063, 0, 1))); // the neck flattens until it is as wide as the yoke
-  return g;
-}
+// one plain rod, a little thicker at the end he holds. Its top is inside the drum
+const END = -0.175;
+const handleGeo = (A) => turned(A, [['handle', [0, END, 0], [0.053, END, 0]], ['handle', [0.053, END, 0], [0.064, END + 0.011, 0.05]], ['handle', [0.064, END + 0.011, 0.05], [0.053, 0, 0.4], [0.047, HEAD_Y - VALLEY + 0.03, 1]]], 10).rotateX(-Math.PI / 2);
 
 // the bare weapon. Squeeze its head with squash()
 export function weapon(opts = {}) {
@@ -146,7 +122,7 @@ function plant(pip, n, s, x, y, z, turn) {
   J['foot' + n].quaternion.setFromEuler(eu.set(0, turn, 0)).premultiply(fq.copy(J.hips.quaternion).multiply(J['leg' + n].quaternion).multiply(J['shin' + n].quaternion).invert());
 }
 // lowest point of the head with the handle pitched `al` from upright, the hand at height h and the head squashed by k
-const RIM = [[0.313, REACH - 0.016], [0.297, REACH]];
+const RIM = [[RIM_R, REACH - BEVEL], [RIM_R - BEVEL, REACH]];
 const lowest = (h, al, k) => { let m = 9; for (const [r, z] of RIM) for (const e of [-1, 1]) m = Math.min(m, h + (HEAD_Y + e * r) * Math.cos(al) - (z - PRESS * k) * Math.sin(al)); return m; };
 const SIDE = 0.21, TURN = 0, TILT = -0.12, ROLL = 0.36, YAW = 0.82, ARM = 0.64;
 function animateBonk(g, t) {
@@ -184,8 +160,8 @@ function animateBonk(g, t) {
 const PIP_BOX = [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged by the mallet" }];
 export default {
   id: 'gear_base_toy_mallet', label: 'Squeaky Mallet', family: 'Weapons', old: 'gear_base_toy_mallet',
-  blurb: 'A moulded squeaky toy hammer: two hard cream caps, a pink accordion bellows that folds flat on a hit, and a yellow handle and yoke that hold it together.',
-  palette: [{ key: 'head', label: 'Bellows and grip', design: DESIGN.head }, { key: 'caps', label: 'Caps', design: DESIGN.caps }, { key: 'handle', label: 'Handle', design: DESIGN.handle }],
+  blurb: 'A squeaky toy hammer: a big pink drum that folds up on a hit, a hard cream cap at each end, and a plain yellow handle.',
+  palette: [{ key: 'head', label: 'Drum', design: DESIGN.head }, { key: 'caps', label: 'Caps', design: DESIGN.caps }, { key: 'handle', label: 'Handle', design: DESIGN.handle }],
   build: buildField, anims: ['idle'], animate: animateField,
   hitbox: [{ type: 'cylinder', size: [0.55, 1.6], sensor: true, note: 'walk into it to pick it up' }],
   views: [
