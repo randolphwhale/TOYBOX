@@ -20,6 +20,7 @@ import {
   signalUsers, partSignals, isPrivateSignal, signalLabel, rulesTouching, hashColour, partInfo, SELF_REFS, uniqueName,
 } from '../rulesView.js';
 import { AddParts } from '../History.js';
+import { DISPLAYS } from '../../game/systemsList.js';
 
 // ------------------------------------------------------------------ vocabulary -> sentences with chips
 const S = (k, type, o = {}) => ({ k, type, ...o });
@@ -32,6 +33,7 @@ const MUSIC = [['auto', 'Level theme'], ...MUSIC_STYLES.map((m) => [m.id, m.labe
 const SKY = ['day', 'sunset', 'night', 'space', 'nebula', 'neon', 'storm', 'undersea'].map((s) => [s, s]);
 const WEATHER = [['clear', 'clear'], ['rain', 'rainy'], ['snow', 'snowy'], ['wind', 'windy'], ['fog', 'foggy'], ['storm', 'stormy']];
 const SOUNDS = ['chime', 'coin', 'key', 'star', 'switch', 'door', 'win', 'oneup', 'checkpoint', 'whoosh', 'pop', 'confetti', 'firework', 'explode', 'splash', 'bell', 'cheer', 'horn', 'drum', 'quack', 'squeak', 'arcade', 'crumble'].map((s) => [s, s]);
+const DISPLAY_OPTS = DISPLAYS.map((d) => [d.id, d.label]);
 const BEHAV = [['chase', 'chase the hero'], ['pace', 'pace'], ['guard', 'guard'], ['sleep', 'sleep'], ['flee', 'run away'], ['native', 'act normally']];
 const GRAV = [['low', 'low'], ['moon', 'moon'], ['normal', 'normal'], ['high', 'high']];
 const SPEEDS = [[0.25, 'x0.25'], [0.5, 'x0.5'], [1, 'x1'], [1.5, 'x1.5'], [2, 'x2'], [3, 'x3']];
@@ -133,6 +135,7 @@ export const ACTION_UI = {
   weather: { fam: 'World', t: ['make it', S('value', 'enum', { opts: WEATHER, d: 'rain' })], make: () => ({ value: 'rain' }) },
   waterLevel: { fam: 'World', t: ['set', S('group', 'group', { kinds: ['water'] }), 'to', S('value', 'water'), 'over', S('seconds', 'sec', { d: 3 })], targeted: true, make: (g) => ({ group: g, value: 'next', seconds: 3 }) },
   drain: { fam: 'World', t: ['drain', S('group', 'group', { kinds: ['water'] }), 'over', S('seconds', 'sec', { d: 3 })], targeted: true, make: (g) => ({ group: g, seconds: 3 }) },
+  display: { fam: 'World', t: ['set the display', S('display', 'enum', { opts: DISPLAY_OPTS, d: 'hearts' }), 'to', S('value', 'enum', { opts: [['show', 'shown'], ['hide', 'hidden'], ['back', 'the level\u2019s setting']], d: 'show' })], make: () => ({ value: 'show', display: 'hearts' }) },
   shake: { fam: 'World', t: ['shake the screen', S('value', 'enum', { opts: [['little', 'a little'], ['lot', 'a lot']], d: 'little' })], make: () => ({ value: 'little' }) },
   sound: { fam: 'World', t: ['play the sound', S('value', 'enum', { opts: SOUNDS, d: 'chime' })], make: () => ({ value: 'chime' }) },
   spawn: { fam: 'World', t: ['spawn', S('n', 'n', { d: 1 }), 'x', S('part', 'parttype'), 'at', S('at', 'place')], make: (g) => ({ n: 1, part: 'coin', at: g || '@hero' }) },

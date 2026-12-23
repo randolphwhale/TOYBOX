@@ -126,6 +126,9 @@ import { attachCameraHints } from './camera/CameraRig.js';
 import { getAim } from '../systems/aim.js';
 import { createRewind } from './rewind.js';
 import { installKits } from '../kits/load.js';
+import { sceneryType } from '../game/systems.js';
+import { createDisplays } from './displays.js';
+import { toughen } from '../systems/toughness.js';
 import { Rides } from './bouncy.js';
 import { attachFixtures } from '../systems/fixtures.js'; // sit, sleep, read
 import { attachSignReader } from '../systems/signReader.js'; // fx_signs: readable signs (userData.signRead)
@@ -188,6 +191,7 @@ export class World {
     this._sys = { pre: [], world: [], post: [] }; this._pauseFlag = false; this._dlgOpen = false;
     this.fixedStep = !!deps.fixedStep; this._acc = 0; this._phN = 0; this._built = false;
     this.ctx = this._buildCtx();
+    if (deps.gameInfo) this.ctx.gameInfo = deps.gameInfo; // before any system builds: kits read the game's values as they install
     this.rewind = this.ctx.rewind = createRewind(this); // dying puts the level back to the checkpoint (play/rewind.js)
     try { this.ctx.save = deps.save || createSaveApi(); } catch (e) { console.error('[World] save', e); this.ctx.save = null; }
     this.events.on('respawn', () => this.input?.resetForSpawn?.());
@@ -394,6 +398,8 @@ export class World {
     this._disposeSystems(); // previous run's systems (restart)
     this.rewind.reset(); this.rewind.add({ name: 'random', get: () => [ctx.rng, ctx.rng?.state?.()], set: ([r, a]) => { r?.setState?.(a); } });
     ctx.hitHooks = []; ctx.targetProvider = null;
+    ctx.displays = createDisplays(ctx); // Systems & displays: a restart forgets what rules showed or hid
+    this.rewind.add({ name: 'displays', get: () => new Map(ctx.displays.ruled), set: (m) => { ctx.displays.ruled.clear(); for (const [k, v] of m) ctx.displays.ruled.set(k, v); ctx.displays.version++; } });
     ctx.combat = safe('combat', () => createCombat(ctx), { meleeArc: () => [], fire: () => null, explode() {}, aimRay: () => null });
     ctx.equipment = safe('equipment', () => createEquipment(ctx), { list: [], back: null, active: null, give: () => false, remove() {}, has: () => false, cycle() {}, ammo: () => 0, addAmmo() {} });
     ctx.spells = safe('spells', () => createSpells(ctx), { deck: [], selected: 0, mana: 0, maxMana: 100, add: () => false, remove() {}, select() {}, cast: () => false, canCast: () => false });
@@ -478,7 +484,8 @@ export class World {
     const reg = this.deps.registry; const def = reg?.getDef?.(part.type);
     if (!def) { if (fromLevel) console.warn('[World] unknown part type', part.type); return null; }
     let e;
-    if (typeof def.create === 'function') {
+    // the piece of a system that is off is scenery: its model and its solid shape, nothing else
+    if (typeof def.create === 'function' && !sceneryType(part.type, this.level.settings, part.props)) {
       try { e = def.create(part, this.ctx); } catch (err) { console.error('[create ' + part.type + ']', err); e = undefined; }
       if (e === null) return null; // def chose not to exist in play mode
       if (e && !(e.pos && e.object3D)) { console.warn('[World] create() did not return an Entity for', part.type); e = undefined; }
@@ -488,6 +495,7 @@ export class World {
       e._static = true;
     }
     setMakerClock(e,def,part.props);
+    toughen(e,this.ctx);
     return e;
   }
   _register(e) {

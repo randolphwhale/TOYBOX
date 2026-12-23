@@ -203,6 +203,7 @@ export function createMode(ctx, world) {
         if (M._allow || !cfg.on || cfg.win === 'classic') return undefined;
         const force = opts === true || !!opts?.force;
         if (M.state === 'over') return M.result?.won ? undefined : false;
+        if (opts?.by === 'goals' && cfg.win !== 'goals') return false; // a finished checklist is only the win when the maker chose it as the win
         if (force) { M.endGame(true, cfg.win === 'goals' ? 'Every goal done!' : 'You win!'); return true; }
         if (cfg.win === 'goal') { M.reachGoal(null); return true; }
         if (cfg.win === 'goals') { const O = ctx.objectives; try { O?.report?.('reach_goal', { tag: opts?.tag ?? null }); } catch (e) {} if (O?.list?.length && !O.blocking) { M.endGame(true, 'Every goal done!'); return true; } }
