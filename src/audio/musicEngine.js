@@ -168,12 +168,14 @@ export async function renderWave(raw,{clip=null,inputs=null,tail=true}={}){
 export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=false) {
   const c=ensure(); if (!c) return ()=>{};
   let score=compileScore(raw);
-  const out=c.createGain(), sd=15/score.bpm;
+  const out=c.createGain();
+  let sd=15/score.bpm;
   const field=spatial&&c.createStereoPanner?c.createStereoPanner():null;
   const destination=spatial==='world'?S.musicSum:S.musicVol;
   if(spatial)out.gain.value=0;
   if(field){out.connect(field);field.connect(destination)}else out.connect(destination);
-  const buses=channels(score,out);
+  let desk=c.createGain();desk.connect(out);
+  let buses=channels(score,desk);
   let next=c.currentTime+0.025, start=next, step=0, timer, last=-1, stopped=false;
   stop.place=(volume,pan,seconds=.08)=>{
     if(stopped)return;
@@ -204,6 +206,19 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
       if(beat>=0&&beat!==last){last=beat;onStep?.(beat);}
     };
     stop.editNotes=raw=>{score=compileScore(raw);};
+    // Hear mixer, lane and tempo edits without restarting the loop. Notes that
+    // already sound finish on the previous desk, which is then released.
+    const wiring=()=>JSON.stringify([score.bpm,score.tracks.map(l=>[l.filter,l.pan,l.echo,l.room])]);
+    stop.update=raw=>{
+      if(stopped)return;
+      const before=wiring();
+      score=compileScore(raw);
+      if(wiring()===before)return;
+      const old=desk;
+      desk=c.createGain();desk.connect(out);buses=channels(score,desk);
+      setTimeout(()=>old.disconnect(),4000);
+      sd=15/score.bpm;start=next-step*sd;
+    };
     tick(); timer=setInterval(tick,25);
   }
   return stop;
