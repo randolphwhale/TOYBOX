@@ -18,6 +18,7 @@
 // | Courier Swarm   | drones stream across a gap on a timetable, sink under you  | tiny   | stepping stones        | P X    | the only stepping stones that sink while you stand on them: they force a hop rhythm and punish waiting
 // | Ping & Pong     | two paddle bots volley a plasma ball over a gap on beats   | normal | gap guard              | B, S   | the only gap guard you can ride (bounce off the ball mid-arc) or defeat with its own shot (hit the ball back with {attack})
 // | Pixel Flock     | eight pixels: a solid bridge on even bars, a stinging cloud on odd bars | tiny | swarm         | S each | the only swarm that is a bridge half the time; every pixel you pop leaves a hole in tomorrow's bridge
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { roundContact } from '../../parts/clockworkContacts.js';
 import { Clockwork, CWD, ROUTE_PROPS, routePath } from '../../parts/enemies_more.js';
@@ -378,7 +379,7 @@ class PingPong extends Clockwork {
     const [wx, wz] = LOCAL(this.homeYaw, lb.x, lb.z); const bx = this.home.x + wx, by = this.home.y + lb.y, bz = this.home.z + wz;
     const p = this.ctx.player; if (!live(p)) return;
     const d = Math.hypot(p.pos.x - bx, p.pos.z - bz), feet = p.pos.y;
-    if (!this.ret && this.ctx.input?.attack?.pressed && Math.hypot(d, p.pos.y + 0.9 - by) < 2) { const dir = leg % 2 === 0 ? -1 : 1; this.ret = { u0: u, dir, b0: beatsOf(this.ctx) }; this.sfx('kick', { pitch: 1.5 }); this.fx('star', _a.set(bx, by, bz), { count: 6 }); return; }
+    if (!this.ret && strikeBtn(this.ctx.input)?.pressed && Math.hypot(d, p.pos.y + 0.9 - by) < 2) { const dir = leg % 2 === 0 ? -1 : 1; this.ret = { u0: u, dir, b0: beatsOf(this.ctx) }; this.sfx('kick', { pitch: 1.5 }); this.fx('star', _a.set(bx, by, bz), { count: 6 }); return; }
     if (d < 0.7 && feet > by - 0.1 && feet < by + 0.6 && (p.vel?.y ?? 0) < 0.5 && this.cd <= 0) { this.cd = 0.4; try { p.bounce?.(13); } catch (e) { /* */ } this.sfx('spring', { pitch: 1.4 }); this.fx('sparkle', _a.set(bx, by, bz), { count: 6, color: C.cyan }); return; }
     if (d < 0.6 && feet < by - 0.1 && feet + 1.6 > by - 0.3 && this.cd <= 0) { this.cd = 1; this.hurtPlayer(1, 1, _a.set(bx, by, bz)); }
     // stomp the far paddle too

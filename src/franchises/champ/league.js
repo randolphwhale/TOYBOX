@@ -12,6 +12,7 @@
 // lost one loseLife() (the round is replayed against the same rival while lives remain); with no mode card the final wins the
 // level (ctx.game.win) and a loss just lets you try again. Stations also work alone (no board): pick the level on the intro card;
 // a win pulses the station's channel. Rules: ctx.events 'champLeague' {kind: 'match' | 'champion', won, round, sport, rival}.
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { Mech, num, str, chan, toast } from '../../parts/mech_util.js';
 import { box } from '../../collision/shapes.js';
@@ -142,7 +143,7 @@ class Station extends Mech {
       else if (L && host) { const o = L.opponent(); this.prompt.show({ title: `${L.roundName}: ${SPORTS[this.sport]}`, sub: `vs ${o?.name} (${TIER_LABEL[L.tierOf()]})`, key: '{action}', verb: 'Play' }); }
       else this.prompt.show({ title: SPORTS[this.sport], sub: 'a match against a rival of your choice', key: '{action}', verb: 'Play' });
     }
-    const inp = ctx.input; if (near && (inp?.action?.pressed || inp?.attack?.pressed)) this.open();
+    const inp = ctx.input; if (near && (inp?.action?.pressed || strikeBtn(inp)?.pressed)) this.open();
   }
   open() {
     if (this.mini || this._opening) return; this._opening = true; const ctx = this.ctx, L = leagueOf(ctx), host = this.hostsLeague && L, p = this.part.props || {};

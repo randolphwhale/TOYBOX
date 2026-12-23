@@ -7,6 +7,7 @@ import { clamp, damp, approach, wrapAngle } from '../core/math.js';
 import { Mech, V3, num, bool, toWorld, toLocal, dirWorld, getPlayer, sfx, burst, shake, glow, lamp, stripes, setMat } from './mech_util.js';
 import { pedalGain, wheelInput } from './kart_axes.js';
 import { box } from '../collision/shapes.js';
+import { rideBodyFields } from '../play/bouncy.js';
 import { line, dashed, unscaled } from './mech_gizmo.js';
 
 const GRAV = 40;
@@ -442,7 +443,7 @@ class RocketCart extends Mech {
   }
 }
 
-const mountProps = (sp, lbl) => ({ speed: { type: 'number', label: lbl, default: sp, min: 4, max: 30, step: 0.5 } });
+const mountProps = (sp, lbl) => ({ ...rideBodyFields(), speed: { type: 'number', label: lbl, default: sp, min: 4, max: 30, step: 0.5 } });
 export default [
   { id: 'kart', category: 'vehicles', label: 'Go-Kart', description: 'Hop in (action). Steer with move; hold jump/crouch while turning to drift, release for a boost. Bonks enemies!',
     size: [1.8, 1.2, 2.8], scaleMode: 'none', props: {...mountProps(16,'Top speed'),

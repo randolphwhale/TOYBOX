@@ -1,5 +1,5 @@
-// Placing pieces with real mouse and key events: arrow-key placing, Alt = strictly on the slice, slice stepping, "Make a group",
-// the view from below, and the older gestures that share those keys.
+// Placing pieces with real mouse and key events: arrow-key placing, Alt = strictly on the slice, slice stepping, walls, facing out, dragging, the
+// landing line, "Make a group", the view from below, and the older gestures that share those keys.
 //   npx vite --port 5199 &   node dev/qa/placing.browser.mjs [--url=http://localhost:5199/] [--shots=/tmp/placing] [--only=slice,view]
 // Needs Playwright (a QA tool, not a dependency of the game).
 import { createRequire } from 'module';
@@ -96,6 +96,69 @@ if (section('slice')) {
   await pg.keyboard.press('Alt+BracketLeft'); await pg.keyboard.press('Shift+BracketLeft'); eq(await L(), 0.9, 'and down'); await pg.keyboard.press('['); eq(await L(), 0.5, '[ to the step below');
   await pick('coin'); await pg.keyboard.press('Shift+BracketRight'); await point([9, 0.6, 0]); eq((await S()).pos?.[1], 0.6, 'pieces land on an off-step slice');
   await pg.keyboard.press('Escape'); await pg.click('.tb-layer-val'); await pg.keyboard.type('2,35'); await pg.keyboard.press('Enter'); eq([await L(), await pg.textContent('.tb-layer-val')], [2.35, 'Slice2.35 m'], 'a typed height');
+}
+
+// a wall 6 m high facing the camera (its face at z = 0), on the ground block
+const G = P('g', 'ground_slab', [0, 0, 0], [3, 1, 3]), W = P('w', 'ground_slab', [0, 1, -2], [2, 6, 0.5]);
+const face = { t: [0, 3, 0], yaw: 0.3, pitch: 0.35, dist: 22 };
+const rnd = (v) => v.map((x) => +x.toFixed(2)), pl = () => E(() => { const p = app.editor.curPlacement; return { pos: p?.pos, rot: p?.rot, yaw: p?.yaw, wall: !!p?.wall, over: p?.overlap?.id ?? null, frame: !!app.editor.scene3d.ghostFrames?.visible, land: app.editor.scene3d.landing?.visible ? app.editor.scene3d.landing.userData.text : null, tag: app.editor.ui.hoverTagEl.textContent }; });
+const part = (id) => E((id) => { const p = app.editor.store.get(id); return { pos: p.pos, deg: p.rot * 90 + p.yaw }; }, id);
+
+if (section('walls')) {
+  await load([G, W], face); await pick('block'); // 2 x 1 x 2
+  for (const y of [2.5, 3.5, 5]) { await point([1, y, 0]); s = await pl(); ok(s.wall && Math.abs(s.pos[1] + 0.5 - y) <= 0.3 && s.pos[2] === 1, `aimed ${y} m up the wall: there, flush on it`, s); }
+  ok(/^on the side of Terrain Block · \d/.test(s.tag), 'the tag names the wall and the height', s.tag); await shot('wall');
+  await point([1, 1.2, 0]); s = await pl(); eq(s.pos[1], 1, 'at the foot of the wall it stands on the ground');
+  await point([1, 6.7, 0]); s = await pl(); eq(s.pos[1], 6, 'near the top edge it lines up with it');
+  // no spot on a stepped side counts as a top
+  s = await E(() => { const ed = app.editor, out = []; ed.camera.updateMatrixWorld(); const r = ed.canvas.getBoundingClientRect(); for (let y = 1.1; y < 6.8; y += 0.1) for (const x of [-5, 0, 5]) { const v = ed.cam.target.clone().set(x, y, 0).project(ed.camera); ed.setMouse({ clientX: r.left + ((v.x + 1) / 2) * r.width, clientY: r.top + ((1 - v.y) / 2) * r.height }); const p = ed._surfacePlacement(false); out.push([y, p.pos[1], !!p.wall]); } return out; });
+  ok(s.length > 150 && s.every(([y, at, wall]) => wall && at <= y && at >= Math.max(1, y - 1.05)), `${s.length} spots on the stepped side: all on the wall, all under the pointer`, s.filter(([y, at, w]) => !w || at > y || at < y - 1.05).slice(0, 5));
+  await pg.mouse.down(); await pg.mouse.up(); q = (await S()).n; await point([-3, 3.5, 0]); await pg.mouse.down(); const e1 = await at([1.2, 3.5, 0]); await pg.mouse.move(...e1, { steps: 4 }); await pg.mouse.up();
+  s = await E((q) => app.editor.store.parts.slice(q).map((p) => p.pos), q); ok(s.length === 3 && s.every((p) => p[1] === s[0][1] && p[2] === 1), 'dragging lays a row along the wall', s);
+  await load([G, { ...W, yaw: 30 }], face); await pick('block'); const n = [Math.sin(Math.PI / 6), Math.cos(Math.PI / 6)], on = [n[0] * 2, 3.5, -2 + n[1] * 2];
+  await point(on); s = await pl(); const gap = (s.pos[0] - on[0]) * n[0] + (s.pos[2] - on[2]) * n[1]; ok(s.yaw === 30 && Math.abs(gap - 1) < 0.01, 'a wall turned 30 degrees: turned with it and flush', [s, gap]); await shot('odd_wall');
+  await load([G, W, P('n', 'ground_slab', [-3, 1, 2], [0.25, 6, 0.5])], face); await pick('block'); await point([-1.6, 3.5, 0]); s = await pl(); ok(s.over === 'n' && s.pos[1] % 0.5 === 0 && s.frame && /overlaps Terrain Block/.test(s.tag), 'running into a neighbour is shown before the click', s); await shot('overlap');
+  await point([2, 3.5, 0]); s = await pl(); ok(!s.over && !s.frame, 'and not where there is room', s);
+  await load([P('c', 'ground_slab', [0, 5, 0])], { t: [0, 5, 0], pitch: -0.5 }); await pick('block'); await point([0, 5, 0]); s = await pl(); ok(s.pos[1] === 4 && /^under /.test(s.tag), 'under a block it hangs flush', s);
+}
+
+if (section('face out')) {
+  await load([G, W, P('side', 'ground_slab', [-6, 1, 3], [0.25, 6, 0.5])], face);
+  await pick('vw_ledge'); await pg.waitForFunction(() => !app.editor.def('vw_ledge').stub); await E(() => { app.editor.placeRot = 2; });
+  await point([0.4, 4, 0]); s = await pl(); eq([s.rot, s.yaw, rnd(s.pos)], [0, 0, [0.5, 4, 1]], 'a ledge turns its back to the wall'); await shot('ledge');
+  await pg.keyboard.press('r'); s = await pl(); eq([s.rot, s.pos[2]], [1, 1.5], 'R turns it from there, still flush'); await pg.keyboard.press('Shift+R');
+  await point([-5, 4, 4]); s = await pl(); eq([s.rot, s.pos[0]], [1, -4], 'the wall round the corner: it follows');
+  await point([4, 1, 6]); s = await pl(); eq([s.rot, s.pos[1]], [2, 1], 'on the ground it faces the way you chose');
+  await point([0.4, 4, 0]); await pg.keyboard.press('ArrowRight'); s = await pl(); eq([s.rot, rnd(s.pos)], [0, [1.5, 4, 1]], 'the arrow keys keep the way it faces'); await pg.keyboard.press('Enter'); s = await part((await E(() => app.editor.store.parts.at(-1).id))); eq(s.deg, 0, 'and it is placed like that');
+  await point([-3, 4, 0]); await pg.click('.tb-props .tb-toggle >> nth=0'); await point([-3, 4, 0]); s = await pl(); eq(s.rot, 2, '"Face out from walls" off: it keeps the chosen facing'); await pg.click('.tb-props .tb-toggle >> nth=0');
+  await pick('coin'); ok(!(await E(() => /Face out/.test(document.querySelector('.tb-props').textContent))), 'only wall pieces have that switch');
+}
+
+const drag = async (from, to, up = true, steps = 6) => { const a = await at(from); await pg.mouse.move(...a); await pg.mouse.down(); const b = await at(to); await pg.mouse.move(a[0] + 5, a[1]); await pg.mouse.move(...b, { steps }); if (up) await pg.mouse.up(); };
+if (section('dragging')) {
+  const HI = P('hi', 'ground_slab', [6, 1, 0], [0.75, 3, 0.75]), B = P('b', 'block', [-4, 1, 0], [0.5, 1, 0.5]), top = { t: [0, 1, 0], yaw: 0, pitch: 0.75, dist: 26 };
+  await load([G, HI, B], top); await drag([-4, 1.5, 0], [-4, 1.5, 0]); s = await part('b'); ok(Math.hypot(s.pos[0] + 4, s.pos[2]) < 1.01 && s.pos[1] === 1, 'a tiny drag does not make it jump', s);
+  await load([G, HI, B], top); await drag([-4, 1, 0], [6, 4, 0], false); s = await part('b'); ok(s.pos[1] === 4 && Math.hypot(s.pos[0] - 6, s.pos[2]) < 1.5, 'dragged over a block 3 m higher: it climbs on', s); ok(/^on Terrain Block · 4 m/.test((await pl()).tag), 'with the same tag', (await pl()).tag); await shot('drag_up');
+  await pg.keyboard.down('Alt'); await pg.mouse.move(...(await at([-2, 4, 4])), { steps: 4 }); s = await part('b'); eq(s.pos[1], 4, 'Alt keeps the height it has'); ok((await pl()).land === '3 m', 'a line shows how far it floats', await pl()); await shot('drag_alt');
+  await pg.keyboard.up('Alt'); s = await part('b'); eq(s.pos[1], 1, 'letting Alt go puts it back down'); await pg.mouse.up(); await E(() => app.editor.undo()); eq((await part('b')).pos, [-4, 1, 0], 'one undo step'); await E(() => app.editor.clearSelection());
+  await drag([-4, 1, 0], [6, 4, 0], false); await pg.keyboard.press('Escape'); eq((await part('b')).pos, [-4, 1, 0], 'Esc puts it back'); await pg.mouse.up();
+  await load([G, HI, P('c', 'coin', [-4, 2.5, 0])], top); await drag([-4, 2.9, 0], [-4 + 9.5, 2.9 + 3, 0]); s = await part('c'); eq(s.pos[1], 5.5, 'a coin that hovered 1.5 m keeps that over the higher block');
+  await load([G, W, P('l', 'vw_ledge', [-3.5, 3, 1])], face); await pg.waitForFunction(() => !app.editor.def('vw_ledge').stub); await pg.waitForTimeout(200);
+  await drag([-3.5, 3.4, 1.3], [1.5, 5.4, 1.3]); s = await part('l'); ok(s.pos[2] === 1 && s.pos[1] >= 4.5 && s.pos[1] <= 5.5 && s.pos[0] > 0 && s.deg === 0, 'a ledge slides along and up its wall', s);
+  await load([G, W, P('side', 'ground_slab', [-6, 1, 3], [0.25, 6, 0.5]), P('l', 'vw_ledge', [0.5, 3, 1])], face); await drag([0.5, 3.4, 1.4], [-5, 3.6, 3.5]); s = await part('l'); ok(s.deg === 90 && s.pos[0] === -4, 'round the corner it turns to face out', s);
+  await load([G, HI, B, P('b2', 'block', [-8, 1, 5], [0.5, 1, 0.5])], top); await E(() => app.editor.setSelection(['b', 'b2'])); await drag([-4, 1, 0], [6, 4, 0]); s = [await part('b'), await part('b2')]; ok(s[0].pos[1] === 4 && s[1].pos[1] === 4 && Math.abs(s[1].pos[2] - s[0].pos[2] - 5) < 1e-6, 'several pieces keep their arrangement', s);
+  await load([G, HI, B], top); await pg.keyboard.down('Alt'); await drag([-4, 1, 0], [-1, 1, 3], false); s = await S(); await pg.keyboard.up('Alt'); await pg.mouse.up(); ok(s.n === 4 && s.last[1] === 1, 'Alt + drag still drags a copy', s);
+  // a nearly level view: up, down and sideways, never into the distance
+  await load([G, B], { t: [0, 2, 0], yaw: 0, pitch: 0.05, dist: 24 }); await drag([-4, 1, 0], [-2, 4, 0], false); s = await part('b'); ok(s.pos[1] === 4 && Math.abs(s.pos[0] + 2) < 0.6 && s.pos[2] === 0, 'a level view: it moves up and sideways', s); ok((await pl()).land === '3 m', 'with its landing line', await pl()); await shot('level'); await pg.mouse.up();
+  await load([P('a', 'ground_slab', [0, 0, 0]), P('z', 'ground_slab', [9, 0, 0])], top); await drag([9, 1, 0], [9, 1, 5]); s = await part('z'); ok(s.pos[1] === 0 && s.pos[2] === 5, 'a terrain block slides beside another at its height', s);
+}
+
+if (section('landing line')) {
+  await load(LAND); await E(() => app.editor.setLayer(4)); await pg.waitForTimeout(500); await pick('coin'); await pg.keyboard.down('Alt'); await point([0, 4, 0]); s = await pl(); eq(s.land, '3 m', 'a piece held in the air shows the drop'); await shot('landing');
+  await pg.keyboard.up('Alt'); await point([0, 1, 0]); s = await pl(); eq(s.land, null, 'none when it stands on something');
+  await pg.keyboard.press('Shift+ArrowUp'); s = await pl(); eq(s.land, '0.5 m', 'the arrow keys show it too');
+  await pg.keyboard.press('Escape'); eq((await pl()).land, null, 'gone when done');
+  await load([...LAND, P('c', 'coin', [0, 1, 0])]); await E(() => app.editor.setSelection(['c'])); await pg.keyboard.press('Shift+ArrowUp'); eq((await pl()).land, '0.5 m', 'a selected piece raised with the keys shows it'); await pg.waitForTimeout(1700); eq((await pl()).land, null, 'for a moment');
 }
 
 if (section('group')) {

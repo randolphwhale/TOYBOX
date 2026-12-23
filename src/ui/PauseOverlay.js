@@ -56,8 +56,8 @@ const CSS = `
 @media (max-height: 720px) { .pause-card { padding: 16px 22px 16px; } .pause-card h2 { font-size: 26px; } .pause-card > p { margin-bottom: 10px; } .pause-resume { height: 50px; font-size: 19px; } .pause-keys { gap: 1px 18px; font-size: 12px; } .pause-keyshead { margin-top: 10px; } }
 `;
 // key list rows: [label, actions[], joiner?] ('/' = alternatives, '' = one cluster)
-const FOOT_KEYS = [['Run', ['up', 'left', 'down', 'right'], ''], ['Jump', ['jump']], ['Crouch / pound', ['crouch']], ['Interact', ['action']], ['Attack', ['attack']], ['Aim', ['aim']],
-  ['Cast spell', ['cast']], ['Pick spell', ['spell1', 'spell6'], '–'], ['Swap gear (hold: drop)', ['swap']], ['Call mount', ['whistle']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
+const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run']], ['Jump', ['jump']], ['Crouch / pound', ['crouch']], ['Interact', ['action']], ['Spin', ['spin']], ['Attack / cast', ['attack']], ['Aim', ['aim']],
+  ['Quick cast', ['cast']], ['Pick / put away spell', ['spell1', 'spell6'], '–'], ['Swap gear (hold: drop)', ['swap']], ['Call mount', ['whistle']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
   ['Camera behind', ['recentre']], ['Zoom', ['zoomIn', 'zoomOut'], '/'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
 const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['left', 'right'], '/'], ['Hop / rise', ['jump']], ['Special / descend', ['crouch']], ['Use / fire', ['attack']],
   ['Trick', ['trick']], ['Horn', ['whistle']], ['Look back', ['lookBack']], ['Get out', ['action']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],

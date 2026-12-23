@@ -363,7 +363,7 @@ export const ClimbMixin = {
       C.checkSpace=C.t+.1;
       C.crossable=this._canTurnNet(C);
     }
-    if (net && (input.turnNet || input.attack?.pressed) && !(C.turn?.f<.75) && this.moveEnabled('spin')) C.turnQueued=true;
+    if (net && (input.turnNet || input.spin?.pressed || input.attack?.pressed) && !(C.turn?.f<.75) && this.moveEnabled('spin')) C.turnQueued=true;
     if (C.turnQueued && !C.turn && !C.pull && this._spinCd<=0) {
       C.turnQueued=false;
       C.turn={cross:this._canTurnNet(C),f:0};

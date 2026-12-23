@@ -10,6 +10,7 @@
 //     start?(G) (spot layout)}; G is the PartyCup (helpers: spot, gy, vis, unvis, spawnE, add, setScore, touch, pos, bump, rand).
 //   Rival AI per game writes rival.goal / rival.goalSpeed / rival.wantJump; PartyRival.think moves with TeamPlayer._move.
 //   Events: ctx.events 'party' {type:'start'|'round'|'score'|'roundEnd'|'cup', ...}. HUD: ui/hud/party.js (self-mounting).
+import { strikeBtn } from '../input/strike.js';
 import { consumePress } from '../play/Input.js';
 import * as THREE from 'three';
 import { Entity } from '../play/Entity.js';
@@ -485,7 +486,7 @@ game({
     const s = G.s, frenzy = G.left < 12, want = frenzy ? 5 : 3;
     if (frenzy && !s.fr) { s.fr = true; G.banner('FRENZY!', 'Targets everywhere', '#ff7a2a', 1.4); }
     if (s.list.filter((o) => !o.userData.hit).length < want && (s.spawnT -= dt) <= 0) { s.spawnT = frenzy ? 0.3 : 0.7; this.spawnTarget(G); }
-    const P = G.ctx.player, atk = G.ctx.input?.attack?.pressed || G.ctx.input?.action?.pressed;
+    const P = G.ctx.player, atk = strikeBtn(G.ctx.input)?.pressed || G.ctx.input?.action?.pressed;
     for (let k = s.list.length - 1; k >= 0; k--) {
       const o = s.list[k], u = o.userData; u.t += dt;
       if (u.hit) { u.ht += dt; const face = o.getObjectByName('face'); if (face) face.rotation.x = Math.min(Math.PI / 2, u.ht * 9); if (u.gold) o.scale.setScalar(Math.max(0.01, 1 - u.ht * 3)); if (u.ht > 0.5) { G.unvis(o); s.list.splice(k, 1); } continue; }
@@ -921,7 +922,7 @@ export class PartyCup {
     const inp = this.ctx.input, d = this.ctx.director; if (!inp) return;
     if (this.st > 0.8 && d?.active && (inp.jump?.pressed || inp.action?.pressed)) { d.stop(true); }
     if (inp.move) { inp.move.x = 0; inp.move.z = 0; } if (inp.moveTap) { inp.moveTap.x = 0; inp.moveTap.z = 0; }
-    for (const k of ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop']) { const b = inp[k]; if (b && typeof b === 'object') { b.pressed = false; b.held = false; } }
+    for (const k of ['jump', 'crouch', 'action', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop']) { const b = inp[k]; if (b && typeof b === 'object') { b.pressed = false; b.held = false; } }
   }
   frame(dt) { this.hud.frame(this.ctx.camera?.camera || this.ctx.worldRef?.deps?.camera, dt); }
   dispose() {

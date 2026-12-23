@@ -2,15 +2,15 @@
 // new Input(domElement, { bindings? }); poll(dt) once per render frame; clearEdges() after the first physics substep.
 //
 // Every key goes through the action map (src/input/Bindings.js, getBindings()): two schemes live at the same time,
-//   Keys + Mouse: WASD / Space / Shift / E / Q / F / C ..., mouse looks, LMB attack, RMB aim, wheel zoom
-//   Two Hands on Keys: the same left hand, right hand on arrows (or IJKL): orbit, / attack, . aim, , cast, Enter interact, R-Shift recentre
+//   Keys + Mouse: WASD / Space / Shift (run) / C (crouch) / E / Q / F ..., mouse looks, LMB spin, RMB attack, MMB aim, wheel zoom
+//   Two Hands on Keys: the same left hand, right hand on arrows (or IJKL): orbit, / attack, . aim, , spin, Enter interact, R-Shift recentre
 // The player's context (foot / vehicle / swim / climb) picks the map; global actions (pause, hold-to-retry) always apply.
-// Interact ('action') and attack are SEPARATE: LMB is attack only (it used to set both).
+// Interact ('action'), spin and attack are SEPARATE. While a spell card is armed (its number key pressed) attack is delivered as cast.
 //
 // Fields (kept from v2):
 //   move:{x,z}            x right, z forward, |move|<=1, raw (NOT camera relative); opposite keys: the LAST pressed wins
 //   moveTap:{x,z}         move EDGE for one frame (a tap shorter than a frame still registers)
-//   jump crouch action attack aim cast swap drop whistle: {pressed, held, released}   respawn: {pressed, held, progress 0..1}
+//   jump run crouch action spin attack aim cast swap drop whistle: {pressed, held, released}   respawn: {pressed, held, progress 0..1}
 //   spellSel (-1 | 0..5, edge), spellCycle (0 | +-1, edge), look:{dx,dy} (legacy camera pixels, see foldKeys), zoom (legacy:
 //   wheel delta + held zoom keys, positive = out), usingGamepad, lookActive, enabled
 // New fields (v3):
@@ -19,6 +19,10 @@
 //                         (0.9 -> 2.6 rad/s over 0.35 s, ease-in; pitch 60 %; x keyLook sensitivity; invert applied; 0.06 s release)
 //   lookPad:{x,y}         right stick, -1..1
 //   recentre tiptoe trick lookBack zoomIn zoomOut: buttons ; zoomStep: -1 (in) | 0 | +1 (out), edge
+//   run: held (or toggled, opts.runToggle), or latched by a double tap of a direction from a standstill (opts.doubleTapRun) until the
+//     hero stands still again
+//   oldScheme: true while a recording made before running and the spin button is fed: attack is then the empty-handed spin again and a
+//     number key selects and casts at once. Test stubs without a `spin` button count as the old scheme too.
 //   family 'km' | 'th' | 'pad' (drives glyphs) ; context 'foot' | 'vehicle' | 'swim' | 'climb' ; bindings
 //   foldKeys (default true): orbit keys / stick / recentre tween are ALSO folded into look (pixels) and zoom keys into zoom, so a
 //     camera that only reads look / zoom works. A camera that reads lookKeys / lookPad / zoomStep / recentre sets foldKeys = false.
@@ -48,7 +52,8 @@ const PAD_LOOK_RATE = 1100; // px/s equivalent at full right-stick deflection
 const DEAD = 0.18;
 const PAD_TAKEOVER = 0.4; // raw stick travel required only to take movement back from the keyboard
 const STALE_MS = 250;
-const WAIT_FOR_FRAME = new Set(['action', 'jump', 'attack', 'aim', 'cast']);
+const WAIT_FOR_FRAME = new Set(['action', 'jump', 'spin', 'attack', 'aim', 'cast']);
+const DOUBLE_TAP = { gap: 0.28, rest: 0.12, speed: 1.2, still: 0.15, blocked: 0.6 }; // seconds, m/s
 
 // Scene compilation can occupy the entire interval between a keydown and
 // the next poll. Wall time alone can't tell that apart from returning
@@ -79,12 +84,14 @@ const isText = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' 
 const BROWSER_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Enter']);
 
 // facade buttons (pressed / held / released); respawn and swap have their own hold logic
-export const BUTTONS = ['jump', 'crouch', 'action', 'respawn', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'recentre', 'tiptoe', 'trick', 'lookBack', 'zoomIn', 'zoomOut', 'decorate', 'flipView'];
+export const BUTTONS = ['jump', 'crouch', 'action', 'respawn', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'recentre', 'tiptoe', 'trick', 'lookBack', 'zoomIn', 'zoomOut', 'decorate', 'flipView', 'run', 'spin'];
 const LATCHED = new Set([...BUTTONS, 'pause']);
 const SPELL = { spell1: 0, spell2: 1, spell3: 2, spell4: 3, spell5: 4, spell6: 5 };
 const MOVE_TAP = { up: ['z', 1], down: ['z', -1], left: ['x', -1], right: ['x', 1] };
 // record / replay bit order (dev/qa/replay.mjs uses the first ten)
-export const SNAP_BITS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn', 'recentre', 'tiptoe', 'trick', 'lookBack', 'flipView'];
+export const SNAP_BITS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn', 'recentre', 'tiptoe', 'trick', 'lookBack', 'flipView', 'run', 'spin'];
+// Snapshot frames carry this as their 13th value. Frames without it were recorded when attack was also the spin.
+export const SNAP_SCHEME = 2;
 
 // R2 polish: an interaction that USES a button press must consume it, so the same press does not also reach the hero
 // (E next to a lever used to flip it AND dive). consumePress(inp, 'action') returns true once per press and clears it.
@@ -140,7 +147,8 @@ export class Input {
     this._padPrev = {}; this._padNeedsCentre = true; this._fed = null;
     this._listeners = [];
     this._map = null; this._unsubB = this.bindings.onChange?.(() => { this._map = null; this._applyPointerPolicy(); }) || null;
-    this._ring = null;
+    this._ring = null; this.oldScheme = false; this._attackCasts = false; this._spinAsAttack = false;
+    this._clock = 0; this._dirEdges = []; this._dirTap = null; this._restT = 1; this._runLatch = false; this._runOn = false; this._runMoved = false; this._stillT = 0;
     // a menu closed with a key (Space leaving a shop): that key is dead for gameplay until it is released
     this._unsubG = onSwallow((codes) => { for (const c of codes) if (this._keys.has(c)) { for (const a of this._acts(c) || []) { const l = this._latch[a]; if (l) l.down = false; } this._keys.delete(c); } });
     const on = (t, ev, fn, opt) => { if (!t?.addEventListener) return; t.addEventListener(ev, fn, opt); this._listeners.push([t, ev, fn, opt]); };
@@ -221,7 +229,10 @@ export class Input {
   }
 
   // ---------------------------------------------------------------- devices
+  // Inside a borrowed body there is no spin and no run: either mouse button works its attack, and pad X is Interact again.
+  _hosting() { return !!this._hero()?.isHeldBy?.('borrow'); }
   _press(name, down) {
+    if (name === 'spin' && (down ? this._hosting() : this._spinAsAttack)) { this._spinAsAttack = down; this._press('attack', down); return; }
     const l = this._latch[name]; if (!l) return;
     if (down && name === 'flipView') {
       l.viewKey = this.player?.ctx?.kits?.view?.key;
@@ -236,6 +247,7 @@ export class Input {
     }
     if (down && name === 'action') l.interact = this.player?.ctx?._npcHub?.near ?? null;
     if (WAIT_FOR_FRAME.has(name)) l.frame = down && this.enabled ? inputFrame(this.player) : null;
+    if (down && name === 'trick') l.mouse = false;
     if (down) { l.down = true; l.t = now(); } else l.up = true;
   }
   _codeDown(code, edges = true) {
@@ -250,10 +262,11 @@ export class Input {
     const acts = this._acts(code); if (!acts) return;
     for (const a of acts) {
       if (LATCHED.has(a)) this._press(a, true);
+      if (a === 'trick') this._latch.trick.mouse = code[0] === 'M';
       if (a in SPELL) this._selLatch = SPELL[a];
       else if (a === 'spellPrev') this._cycleLatch = -1;
       else if (a === 'spellNext') this._cycleLatch = 1;
-      else if (MOVE_TAP[a]) { const [ax, v] = MOVE_TAP[a]; this._tapLatch[ax] = v; }
+      else if (MOVE_TAP[a]) { const [ax, v] = MOVE_TAP[a]; this._tapLatch[ax] = v; this._dirEdges.push(a); }
       if (a === 'zoomIn') this._zoomLatch = -1; else if (a === 'zoomOut') this._zoomLatch = 1;
       if (a === 'pause') this._requestPause();
     }
@@ -364,6 +377,7 @@ export class Input {
   }
   _onWheel(dy) {
     if (this.bindings.scheme === 'th' || !dy) return;
+    if (this._keys.has('Mouse1')) { this._wheelAcc = 0; return; } // pressing the wheel (aim) often nudges it: do not zoom
     this._wheel += dy; this._wheelAcc += dy; this._lookT = now();
     // notches: one WheelUp / WheelDown press+release per ~100 px (a mouse notch is 100-120; trackpads scroll in small steps)
     while (Math.abs(this._wheelAcc) >= 100) {
@@ -402,6 +416,7 @@ export class Input {
     for (const k in this.lookKeys) this.lookKeys[k] = 0;
     this.lookPad.x = this.lookPad.y = 0; this.lookActive = false;
     this._wheelAcc = this._wheel = this.zoom = 0;
+    this._runLatch = this._runOn = this._attackCasts = this._spinAsAttack = false; this._dirEdges.length = 0; this._dirTap = null;
     this._swapT = -1; this._retryT = this.respawn.progress = 0; this._aimOn = false;
     this._kyaw = this._kpitch = this._recT = this._kdirX = this._kdirY = 0;
     this._forgetSticks();
@@ -494,7 +509,7 @@ export class Input {
     }
     {
       this._padSync = true;
-      this._selLatch = -1; this._cycleLatch = 0; this._tapLatch.x = 0; this._tapLatch.z = 0; this._wheel = 0; this._zoomLatch = 0; this._wheelAcc = 0;
+      this._selLatch = -1; this._cycleLatch = 0; this._tapLatch.x = 0; this._tapLatch.z = 0; this._dirEdges.length = 0; this._wheel = 0; this._zoomLatch = 0; this._wheelAcc = 0;
       this._swapT = -1;
       if (gap > 1000) { this._retryT = 0; this._retryFired = true; } // a key held through a real pause must be released first (not a slow frame)
       if (!(this._lookT > old)) { this._mouse.dx = 0; this._mouse.dy = 0; }
@@ -528,9 +543,12 @@ export class Input {
       this._fed = null;
       if (this.enabled) { this._applyFed(frame); return; }
     }
+    this.oldScheme = false;
     const b = this.bindings, o = b.opts;
     const held = {}; for (const n of BUTTONS) held[n] = false;
     for (const c of this._keys.keys()) { const l = this._acts(c); if (l) for (const a of l) if (a in held) held[a] = true; }
+    const hosting = this._hosting();
+    if (hosting && this._spinAsAttack && held.spin) held.attack = true;
     // move (last pressed wins on each axis)
     let mx = this._axis('left', 'right'), mz = this._axis('down', 'up');
     // orbit keys with an acceleration ramp
@@ -551,8 +569,8 @@ export class Input {
     let zoom = (wheelZooms ? this._wheel : 0) + (this.foldKeys ? zoomKeys * 900 * dt : 0);
     // keyboard family: the shared keys alone do not switch prompts; the TH cluster does (in _onKey)
 
-    // gamepad (standard mapping): LS move, RS camera, A jump, B/X interact, LB/L3 crouch, RT attack, LT aim, RB cast,
-    // Y swap (hold 0.5 s = drop), Back/Select retry, Start pause, d-pad up/down zoom, d-pad left/right spell cycle, R3 whistle
+    // gamepad (standard mapping): LS move, RS camera, A jump, X run, B interact, LB/L3 crouch, RT attack, LT aim, RB spin,
+    // Y swap (hold 0.5 s = drop), Back/Select retry, Start pause, d-pad up/down zoom, d-pad left/right pick a spell (RT casts it), R3 whistle
     const pad = this._readPad();
     const padHeld = {}; let stickMag = 0; this.lookPad.x = 0; this.lookPad.y = 0;
     if (this.enabled && (mx || mz)) this._keyboardMoved = true;
@@ -582,8 +600,10 @@ export class Input {
         this.lookPad.x = rx * ix; this.lookPad.y = ry * iy; this.usingGamepad = true;
         if (this.foldKeys) { lx += rx * Math.abs(rx) * PAD_LOOK_RATE * dt * ks * ix; ly += ry * Math.abs(ry) * PAD_LOOK_RATE * 0.6 * dt * ks * iy; }
       }
-      padHeld.jump = bt(0); padHeld.attack = bt(7); padHeld.action = bt(1) || bt(2);
-      padHeld.crouch = bt(4) || bt(10); padHeld.aim = bt(6); padHeld.cast = bt(5);
+      padHeld.jump = bt(0); padHeld.attack = bt(7); padHeld.action = bt(1); padHeld.run = bt(2);
+      padHeld.crouch = bt(4) || bt(10); padHeld.aim = bt(6); padHeld.spin = bt(5);
+      if (hosting) { padHeld.attack ||= padHeld.spin; padHeld.action ||= padHeld.run; padHeld.spin = padHeld.run = false; }
+      if (ctx === 'vehicle') { padHeld.trick = padHeld.spin; padHeld.action ||= padHeld.run; }
       if (bt(3) && !this._padIgnoreY) { this._padYT += dt; if (this._padYT >= SWAP_HOLD && !this._padYDrop) { this._padYDrop = true; this._press('drop', true); this._press('drop', false); } }
       else { if (this._padYT > 0 && !this._padYDrop) { this._press('swap', true); this._press('swap', false); } this._padYT = 0; this._padYDrop = false; }
       if (!bt(3)) this._padIgnoreY = false;
@@ -597,7 +617,7 @@ export class Input {
       if (dl && !this._padPrev._dl) this._cycleLatch = -1;
       if (dr && !this._padPrev._dr) this._cycleLatch = 1;
       this._padPrev._dl = dl; this._padPrev._dr = dr;
-      const PB = ['jump', 'attack', 'action', 'crouch', 'aim', 'cast', 'respawn', 'whistle'];
+      const PB = ['jump', 'run', 'spin', 'trick', 'attack', 'action', 'crouch', 'aim', 'respawn', 'whistle'];
       if (this._padSync) { this._padSync = false; for (const n of PB) this._padPrev[n] = !!padHeld[n]; }
       for (const n of PB) {
         if (padHeld[n] && !this._padPrev[n]) {
@@ -632,7 +652,8 @@ export class Input {
     this._zoomLatch = 0;
 
     // plain buttons
-    const special = { respawn: 1, swap: 1, aim: 1 };
+    const special = { respawn: 1, swap: 1, aim: 1, run: 1 };
+    this._routeAttack(held, padHeld);
     for (const n of BUTTONS) {
       if (special[n]) continue;
       const s = this[n], l = this._latch[n];
@@ -647,8 +668,10 @@ export class Input {
     this._latch.flipView.ride = null;
     for (const b of WAIT_FOR_FRAME) this._latch[b].frame = null;
     this._latch.pause.down = false; this._latch.pause.up = false;
-    // compatibility: rides that still read `cast` (garage nitro) get the vehicle `trick` button until they read `trick` (HOOKS3)
-    if (this.context === 'vehicle') { const c = this.cast, k = this.trick; if (k.pressed) c.pressed = true; if (k.released) c.released = true; c.held = c.held || k.held; }
+    this._pollRun(dt, held, padHeld);
+    // compatibility: rides that still read `cast` (garage nitro) get the vehicle `trick` button until they read `trick` (HOOKS3).
+    // On a mount that lets the hero use their gear, `cast` is a spell: the mouse trick button must not fire it.
+    if (this.context === 'vehicle' && !(this._latch.trick.mouse && this._hero()?.castsWhileRiding?.())) { const c = this.cast, k = this.trick; if (k.pressed) c.pressed = true; if (k.released) c.released = true; c.held = c.held || k.held; }
     this._pollSwap(dt, held);
     this._pollAim(dt, held, padHeld);
     this._latch.action.turn = this._latch.attack.turn = this._latch.aim.turn = null;
@@ -693,6 +716,39 @@ export class Input {
     this._padYT = 0; this._padYDrop = false;
     this._aimOn = this._aimShot = false;
     this.spellSel = -1; this.spellCycle = 0;
+  }
+  _hero() { if (this.player) return this.player; const app = appRef(); return app?.world?.input === this ? app.world.player : null; }
+  // An armed spell card stands in for the attack: the whole press (edge, hold, release) goes to `cast`. Decided when the button goes
+  // down, so arming or putting away a card in the middle of a hold never turns one into the other.
+  _routeAttack(held, padHeld) {
+    const la = this._latch.attack, lc = this._latch.cast, h = held.attack || !!padHeld.attack;
+    if (la.down) this._attackCasts = this.enabled && !!this._hero()?.castsWithAttack?.();
+    if (!this._attackCasts) return;
+    if (la.down) lc.down = true; if (la.up) lc.up = true;
+    if (h) held.cast = true; else this._attackCasts = false;
+    la.down = la.up = false; held.attack = padHeld.attack = false;
+  }
+  _pollRun(dt, held, padHeld) {
+    const s = this.run, l = this._latch.run, o = this.bindings.opts, D = DOUBLE_TAP;
+    this._clock += dt;
+    const p = this._hero(), v = p?.vel, speed = v ? Math.hypot(v.x || 0, v.z || 0) : 0;
+    const moving = !!(this.move.x || this.move.z), can = this.enabled && this.context === 'foot';
+    for (const a of this._dirEdges) {
+      const q = this._dirTap;
+      if (can && o.doubleTapRun && p?.moveEnabled?.('doubleTapRun') !== false && q && q.fresh && q.a === a && this._clock - q.t <= D.gap) { this._runLatch = true; this._dirTap = null; }
+      else this._dirTap = { a, t: this._clock, fresh: this._restT >= D.rest && speed < D.speed };
+    }
+    this._dirEdges.length = 0;
+    this._restT = moving ? 0 : this._restT + dt;
+    if (l.down && this.enabled) { s.pressed = true; if (o.runToggle) { this._runOn = !(this._runOn || this._runLatch); this._runLatch = false; this._runMoved = false; } }
+    if (this._runLatch || this._runOn) {
+      if (moving) { this._runMoved = true; this._stillT = 0; } else this._stillT += dt;
+      const stood = this._stillT > D.blocked || this._stillT > D.still && speed < 1;
+      if (!can || (this._runLatch || this._runMoved) && stood) { this._runLatch = this._runOn = false; }
+    } else this._stillT = 0;
+    const h = this.enabled && (this._runLatch || this._runOn || !o.runToggle && (held.run || !!padHeld.run));
+    if (l.up || s.held && !h) s.released = true;
+    s.held = h; l.down = l.up = false;
   }
   _pollSwap(dt, held) {
     // tap = swap (fires on release, under 0.5 s), hold 0.5 s = drop; a pad Y tap already latched swap directly
@@ -781,11 +837,12 @@ export class Input {
     if (this.action.pressed && this.action.capture) bits |= 1 << SNAP_BITS.indexOf('crouch');
     let edges = 0; SNAP_BITS.forEach((k, i) => { if (this[k]?.pressed) edges |= 1 << i; });
     const r = (v) => Math.round(v * 1000) / 1000;
-    return [r(this.move.x), r(this.move.z), bits, r(this.look.dx), r(this.look.dy), edges, this.spellSel, this.spellCycle, this.zoomStep, r(this.zoom), this.moveTap.x, this.moveTap.z];
+    return [r(this.move.x), r(this.move.z), bits, r(this.look.dx), r(this.look.dy), edges, this.spellSel, this.spellCycle, this.zoomStep, r(this.zoom), this.moveTap.x, this.moveTap.z, SNAP_SCHEME];
   }
   feed(frame) { this._fed = frame; }
   _applyFed(f) {
     const [mx = 0, mz = 0, bits = 0, ldx = 0, ldy = 0, edges = 0, sel = -1, cyc = 0, zs = 0, zm = 0, tx = 0, tz = 0] = f || [];
+    this.oldScheme = !(f?.[12] >= SNAP_SCHEME);
     this.move.x = mx; this.move.z = mz; this.look.dx = ldx; this.look.dy = ldy; this.lookMouse.dx = ldx; this.lookMouse.dy = ldy; this.lookActive = !!(ldx || ldy);
     SNAP_BITS.forEach((k, i) => { const s = this[k]; const h = !!(bits & (1 << i)); if ((edges & (1 << i)) || (h && !s.held)) s.pressed = true; if (!h && s.held) s.released = true; s.held = h; });
     this.spellSel = sel; this.spellCycle = cyc; this.zoomStep = zs; this.zoom = zm; this.moveTap.x = tx; this.moveTap.z = tz;

@@ -30,7 +30,17 @@ export const T0 = {
   backflipMaxSpeed: 1.5,    // crouch + jump at or below this speed (or with no move keys) = backflip
   sideflipVy: 17, sideflipSpeed: 5.0, sideflipControl: 0.8, sideflipLock: 6 * F,
   twirlVy: 15.5, twirlGravity: 0.6, twirlFallCap: 12, twirlSpeedCap: 6.5, twirlControl: 1.2,
-  // ---- spin (unarmed attack) ----
+  // ---- run (the walk is runSpeed: its name is older than the run) ----
+  sprintMul: 1.4,           // run speed = walk speed x this; every speed boost, load and maker preset scales both gaits together
+  sprintMax: 16,            // ... but boosts never push a run past this (or past the walk, if that is already faster)
+  sprintSpeed: TUNING.runSpeed * 1.4, // set at the end of _computeTuning
+  sprintAccel: 16, sprintDecel: 16,   // above walk speed: 3.4 m/s gained in 0.21 s, given back in the same time when run is let go
+  sprintTurn: 7, sprintTurnLoss: 1.2, // a run turns in an arc (1.7 m radius) and loses 1.2 m/s per radian
+  sprintSkid: 62, sprintSkidExit: 4,  // turning right round from a run: a longer slide, then a stronger push off
+  sprintPuffCd: 0.35, sprintMinStick: 0.5,
+  // ---- punches (attack with empty hands; the three steps are PUNCHES below) ----
+  punchChain: 0.35, punchBuffer: 0.22, punchMove: 0.55, punchRunMove: 0.85, punchTurn: 0.25, punchHitstop: 0.04,
+  // ---- spin ----
   spinTime: 20 * F, spinActive0: 2 * F, spinActive1: 12 * F, spinCooldown: 6 * F, spinRadius: 1.3, spinRunMul: 0.85,
   airSpinTime: 10 * F, airSpinVy: 2.5, airSpinGravity: 0.5,
   airSpinFloat: 16 * F,     // half gravity lasts 16 f (hitbox 10 f): M10 measured +1.27 m reach with 10 f, +1.70 m with 16 f (target 1.7)
@@ -72,6 +82,14 @@ export const T0 = {
   pipeMinSpeed: 5.5, slopeLaunchMin: 3,
 };
 
+// Left, right, left upper hook. Seconds from the press; reach in metres from the hero's middle (x scale); next: earliest start of the
+// following punch; step: forward speed the punch leans into on the ground. The first two are quick and light, the hook sends foes off.
+export const PUNCHES = [
+  { hand: 'L', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.35 },
+  { hand: 'R', dur: 0.24, active: [0.06, 0.13], next: 0.16, range: 1.0, arcDeg: 100, damage: 1, knock: 1.2, step: 3.2, pitch: 1.5 },
+  { hand: 'L', dur: 0.36, active: [0.10, 0.20], next: 0.36, range: 1.0, arcDeg: 130, height: 1.9, damage: 2, knock: 5, launch: 7.5, step: 5, pitch: 1.0, heavy: true },
+];
+
 // Maker feel presets (level.ext.player.feel). Applied after powerups, before tuningMods. All gravity-dependent values scale together.
 export const FEEL_PRESETS = {
   standard: null,
@@ -101,7 +119,7 @@ export function derive(t = T0) {
   };
   return {
     tap: arc(t.jumpCut, t.runSpeed),
-    jump: arc(t.jumpVel), double: arc(t.jump2Vel), triple: arc(t.jump3Vel),
+    jump: arc(t.jumpVel), runJump: arc(t.jumpVel, t.sprintSpeed), double: arc(t.jump2Vel), triple: arc(t.jump3Vel),
     longJump: arc(t.longJumpVy, t.longJumpFwd, t.longJumpGravity, t.longJumpGravity),
     backflip: arc(t.backflipVy, t.backflipBack), sideflip: arc(t.sideflipVy, t.sideflipSpeed),
     twirl: arc(t.twirlVy, t.twirlSpeedCap, up, dn * t.twirlGravity),

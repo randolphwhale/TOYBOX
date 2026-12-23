@@ -319,7 +319,7 @@ export class EditorUI {
     const ed = this.ed, k = (s) => kbdHtml(s), S = '<span class="sep">•</span>';
     if (ed.ptr?.kind === 'paint') return ed.ptr.area ? `Drag to grow the area ${S} release to place ${S} ${k('Esc')} cancel` : `Drag to paint a row ${S} release to place ${S} ${k('Esc')} cancel`;
     if (ed.ptr?.kind === 'marquee') return `Release to select everything in the box ${S} hold ${k('Shift')} to add`;
-    if (ed.ptr?.kind === 'move' && ed.ptr.started) return `Moving ${S} hold ${k('Shift')} to move off-grid`;
+    if (ed.ptr?.kind === 'move' && ed.ptr.started) return `Moving ${S} it goes on whatever you point at ${S} hold ${k('Alt')} to stay at this height ${S} ${k('Shift')} off-grid`;
     if (ed.spaceDown) return 'Drag to pan the view';
     if (this.mode && this.mode !== 'level') { const p = getPanel(this.mode); return `${esc(p?.title || 'Workspace')} ${S} click <b>&nbsp;Level&nbsp;</b> in the top bar or press ${k('Esc')} to go back to building`; }
     const t = ed.tool;
@@ -833,7 +833,7 @@ const GESTURES = [
     ['Zoom', 'Wheel'], ['Focus the selection', 'F / Double-click']] },
   { group: 'Selecting', rows: [['Select a part', 'Click'], ['Add or remove a part', 'Shift click / Ctrl click'], ['Box select', 'Drag empty space, or Shift drag anywhere'], ['Copy a part\u2019s type (eyedropper)', 'I / Alt click'],
     ['Back to Select, deselect', 'Esc / Right-click'], ['Nudge the selection', '← → ↑ ↓'], ['Nudge it up or down', 'Shift ↑ / Shift ↓'], ['Nudge by 0.1 m', 'Alt with the arrow keys']] },
-  { group: 'Building', rows: [['Place off-grid', 'Shift (held)'], ['Stay on the slice, whatever is in the way', 'Alt (held)'], ['Paint a row', 'Drag (Place tool)'],
+  { group: 'Building', rows: [['Place off-grid', 'Shift (held)'], ['Stay on the slice, whatever is in the way', 'Alt (held)'], ['Paint a row', 'Drag (Place tool)'], ['Keep a dragged piece at its height', 'Alt (held while dragging)'],
     ['Move the piece you are placing', '← → ↑ ↓'], ['Raise or lower it', 'Shift ↑ / Shift ↓'], ['Place it', 'Enter'], ['Orbit while placing (trackpad)', 'Alt Shift drag']] },
   { group: 'Line brush & Scatter', rows: [['Finish the line', 'Enter / Double-click'], ['Remove the last point', 'Backspace'], ['Cancel the line', 'Esc'], ['Spacing or scatter radius', '- / =']] },
   { group: 'Play', rows: [['Back to the editor', 'Tab'], ['Rule log while playing', 'F9']] },

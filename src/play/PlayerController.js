@@ -44,7 +44,8 @@
 //   'climb'|'swim'|'vehicle'|'held'|'dead'), climb ({kind, collider, normal}|null), water ({mode, depth, surfaceY?,
 //   exitNormal?, inside, air}|null), swimSub, moveEnabled(name) / setMove(name, on) (level.ext.player.moves, knacks),
 //   lowered capsule (body.height = lowHeight in crouch / crawl / slide / roll / dive; never stands up inside a ceiling).
-//   Input: unarmed `attack` = spin (ground) / air spin / swim dash (no longer promoted to `action`); an `action` edge from the
+//   Input: `spin` = spin (ground) / air spin / swim dash, also with gear in hand; unarmed `attack` = punches; `run` = run. Input without a
+//   `spin` button, or marked oldScheme (recordings made before it), keeps the old rule: unarmed `attack` = the spin. An `action` edge from the
 //   same press as an `attack` edge (LMB sets both) is always swallowed. Hit kinds added: 'spin', 'roll', 'dash'.
 //   Events added: 'playerMove' {name}, 'playerClimb' {kind, on}, 'playerAir' {seconds, max}. Collider flags read: climb
 //   (desc.climb or flags.climb), slick (no wall slide / kick), grip (no slide for 1 s). level.ext.player: {moves, feel,
@@ -60,8 +61,8 @@ import { PlayerModel } from './PlayerModel.js';
 import { Loadout } from '../systems/loadout.js';
 import { crushPlayer } from '../systems/hazards.js';
 import { T0, derive } from './player/tuning.js';
-import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
-import { AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
+import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, runBoostOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
+import { RUN_AIR, PUNCH_KEEP, AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
 import { planOver, advanceOver, followRim } from './player/climbOver.js';
 import { ClimbMixin } from './player/climb.js';
@@ -71,6 +72,7 @@ import { HeroMovesMixin } from './player/heromoves.js';
 import './player/suitdefs.js'; // registers the 24 power suits (W3-10)
 import { SuitHudMixin } from './player/suithud.js';
 import { seatOffset } from './player/sockets.js';
+import { poundLift } from './bouncy.js';
 import { applyViewProfile } from './player/viewProfile.js';
 
 export { T0, derive };
@@ -114,6 +116,9 @@ export class PlayerController {
     this._dustT = 0; this._diveHits = new Set(); this._strokeT = 0; this._bubbleT = 0;
     // V1-03: moves, climbing, swimming
     this._spinHits = new Set(); this._spinCd = 0; this._spinQueued = false; this.airSpinUsed = false; this._stopT = 0;
+    // run and punches (player/moves.js)
+    this.sprinting = false; this.sprintT = 0; this.skidHard = false; this._runFade = false; this._airCap = 0; this._puffCd = 0;
+    this.punch = null; this._punchN = 0; this._punchGap = 9; this._punchWait = 0; this._spinWait = 0; this._attackWait = false; this._skidRun = false;
     this._pivotT = 0; this._pivotX = 0; this._pivotZ = 0; this._skidT = 0;
     this.lowered = false; this._forcedLow = false; this._lastLandKind = ''; this._ljKind = ''; this._rollAir = false;
     this._wsAwayT = 0; this._gripT = 0;
@@ -128,7 +133,7 @@ export class PlayerController {
     this._feel = ep.feel || 'standard'; this._custom = ep.custom || null; this._airJumps = airJumpsOf(ep);
     // P2 movement options (level.ext.player.<key> === true; absent = off): wallRefresh = a wall kick refills the air spin (the old
     // unlimited single-wall climb), tripleTurn = the jump chain survives a sharp turn-around (> 120 deg, the skid threshold)
-    this._wallRefresh = ep.wallRefresh === true; this._tripleTurn = ep.tripleTurn === true; this._airSpun = this._airRolled = false; this._chainDir = null;
+    this._wallRefresh = ep.wallRefresh === true; this._tripleTurn = ep.tripleTurn === true; this._runBoost = runBoostOf(ep); this._airSpun = this._airRolled = false; this._chainDir = null;
     const air = +ep.air; this.airMax = air > 0 ? Math.min(600, air) : 0; this.airLeft = this.airMax;
     this._t = { ...T0 };
     this.body.maxSlopeDeg = T0.maxSlopeDeg;
@@ -174,6 +179,13 @@ export class PlayerController {
   get onHandhold() { return this.isClimbing || this.state==='ledge' || this.state==='climb'; }
   get isSpinning() { return this.state === 'spin' || (this.state === 'airspin' && this.stateTime < this._t.airSpinTime); }
   get stateClass() { return stateClassOf(this); }
+  // an armed spell card stands in for the attack (Input delivers attack presses as `cast` while this holds)
+  castsWithAttack() {
+    const S = this.ctx.spells;
+    return !!S?.armed && S.deck?.length > 0 && !this.dead && !this.loadout?.carry?.item && !this.isHeldBy?.('borrow')
+      && (!this.mounted || !!this.mounted.allowLoadout) && !this.onHandhold;
+  }
+  castsWhileRiding() { return !!this.mounted?.allowLoadout; }
   // maker toggles / knacks (feel.md section 10): unknown names default to on
   moveEnabled(name) { if (this.suit?.def.noMoves.includes(name)) return false; const required=REQUIREMENTS[name];
     if(Array.isArray(required)&&required.some(k=>!this.moveEnabled(k)))return false;
@@ -187,7 +199,7 @@ export class PlayerController {
   canFollow(next, dflt = true) {
     if (this.onHandhold || this.state === 'swim') return dflt; // hanging on or swimming is not a follow-up
     const from = this._airFrom; let v;
-    if (this.punch) v = this._chainRule('punch', next);
+    if (this._airPunched) v = this._chainRule('punch', next); // a punch is no state of its own: what it leaves open, the move under it decides
     if (v === undefined && from) v = this._chainRule(from, next);
     if (v === undefined) return dflt;
     if (!v || dflt || from === next) return v;
@@ -252,7 +264,9 @@ export class PlayerController {
       this.ledge.col = null; this.ledge.path = null; this.ledge.pending = null;
     }
     this.prevState = this.state; this.state = s; this.stateTime = 0;
-    this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1;
+    if (this.punch && !PUNCH_KEEP.has(s) && s !== this.punch.from) this._endPunch();
+    if (!RUN_AIR.has(s)) { this.sprinting = this._runFade = false; this._airCap = 0; }
+    this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1; if (s !== 'fall' && s !== 'glide' && s !== 'wallslide' || this.grounded) this._airPunched = false;
     this.model?.onState?.(s, this.prevState);
   }
   setScale(s) {
@@ -273,6 +287,7 @@ export class PlayerController {
     const balance=this.ctx.level?.ext?.balance;
     if(balance){t.runSpeed*=balance.run??1;t.jumpVel*=balance.jump??1}
     if (this.tuningMods.size) for (const f of this.tuningMods) { try { f(t, this); } catch (e) { console.error('[tuningMod]', e); } }
+    t.sprintSpeed = Math.max(t.runSpeed, Math.min(t.sprintMax, t.runSpeed * (this._runBoost || t.sprintMul)));
     return t;
   }
   _wish(input) {
@@ -342,7 +357,7 @@ export class PlayerController {
       this._stunFx = 0.18; const a = this.time * 9, r = 0.35 * this.scale;
       this._burst('sparkle', _c.set(this.pos.x + Math.cos(a) * r, this.pos.y + this.height + 0.15, this.pos.z + Math.sin(a) * r), { count: 1, size: 0.5, speed: 0.4, color: 0xfff27a });
     }
-    const si = this._stunIn || (this._stunIn = { move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, attack: NULL_BTN, aim: NULL_BTN, cast: NULL_BTN, swap: NULL_BTN, drop: NULL_BTN, spellSel: -1, spellCycle: 0 });
+    const si = this._stunIn || (this._stunIn = { move: { x: 0, z: 0 }, moveTap: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, run: NULL_BTN, spin: NULL_BTN, attack: NULL_BTN, aim: NULL_BTN, cast: NULL_BTN, swap: NULL_BTN, drop: NULL_BTN, spellSel: -1, spellCycle: 0 });
     si.respawn = input.respawn || NULL_BTN; si.look = input.look || NULL_INPUT.look; si.zoom = input.zoom || 0;
     return si;
   }
@@ -438,6 +453,7 @@ export class PlayerController {
     let v = vy ?? this._t.stompBounce;
     // stomp-class bounces (<= 13, e.g. enemies passing 11 or 12) all give the same 16 when jump is held; springs scale
     if (held) v = v <= 13 ? Math.max(v, this._t.stompBounceHeld) : v * 1.15;
+    v = this.lastBounce = poundLift(this, v, this._t.stompBounceHeld); // a ground pound bounces higher off anything bouncy (bouncy.js)
     if(this.ctx.borrow?.host){
       const impulse=this.vel.clone().set(opts.vel?.x??0,v,opts.vel?.z??0);
       this.ctx.borrow.launch(impulse,.18,!opts.vel);return;
@@ -633,7 +649,7 @@ export class PlayerController {
     // Preserve swim, dismount and vehicle controls that share the jump binding.
     if (!this.mounted && this.state!=='swim' && !this.moveEnabled('jump')) {
       this.bufferT=0; this.chain=0;
-      if(input.jump?.pressed||input.jump?.held)input={...input,jump:NULL_INPUT.jump};
+      if(input.jump?.pressed||input.jump?.held){input=Object.create(input);input.jump=NULL_INPUT.jump;} // a view: spreading an Input or a filtered view loses its other fields
     }
     if (this.stunT > 0) input = this._stunStep(dt, input);
     this._lastInput = input;
@@ -648,10 +664,13 @@ export class PlayerController {
     if (this.mountCooldown > 0) this.mountCooldown -= dt;
     if (this.controlLock > 0) this.controlLock -= dt;
     if (this._spinCd > 0) this._spinCd -= dt;
+    if (this._puffCd > 0) this._puffCd -= dt;
+    if (this._spinWait > 0) this._spinWait -= dt;
     if (this._pivotT > 0) this._pivotT -= dt;
     if (this._climbCd > 0) this._climbCd -= dt;
     if (input.jump?.pressed) this.bufferT = t.buffer; else this.bufferT -= dt;
     this.stateTime += dt;
+    if (input.spin && !input.oldScheme) input = this._attackView(input, t);
     if (this.loadout) { try { this.loadout.step(dt, input); } catch (e) { if (!this._loErr) { this._loErr = true; console.error('[loadout]', e); } } }
 
     if (input.respawn?.pressed && !this.dead && this.ctx.rewind?.ready && this.ctx.rewind.active && !this.ctx.game?.finished) { this.ctx.worldRef._retryAsked = true; this.ext.set(0, 0, 0); return; } // World puts the level back at the end of this frame
@@ -687,8 +706,14 @@ export class PlayerController {
 
     // action (mount / carry / powerup / roll / dive)
     if (input.action?.pressed && this.controlLock <= 0) { this._handleAction(input, t); if (this.mounted) { this.ext.set(0, 0, 0); return; } }
-    // unarmed attack: spin / air spin / swim dash (armed attacks belong to the loadout)
-    if (input.attack?.pressed && this.climb?.kind !== 'net' && this._unarmed()) this._tryAttack(input, t);
+    // spin, and the empty-handed attack (armed attacks belong to the loadout; on a net both buttons belong to climb.js)
+    const net = this.climb?.kind === 'net';
+    if (!input.spin || input.oldScheme) { if (input.attack?.pressed && !net && this._unarmed()) this._tryAttack(input, t); }
+    else if (!net) {
+      if (input.spin.pressed || this._spinWait > 0) this._spinPressed(input, t);
+      if (input.attack?.pressed && this._unarmed()) this._tryPunch(input, t);
+    }
+    this._punchStep(dt, input, t);
     // W3-10: power suit (its own states own the substep) and hero signature moves
     if ((this.suit || this.suitReserve) && this._suitStep(dt, input, t)) { this.ext.set(0, 0, 0); return; }
     if (this.heroMove && this._heroStep(dt, input, t)) { this.ext.set(0, 0, 0); return; }
@@ -725,6 +750,22 @@ export class PlayerController {
 
     this._move(dt, input, t);
     this.ext.set(0, 0, 0);
+  }
+
+  // Attack pressed during a spin waits until the spin's hits are done, then cuts its recovery short. Returns the input the rest of the
+  // substep reads: the same object unless an attack edge has to move.
+  _attackView(input, t) {
+    const k = input.attack, st = this.state, spin = st === 'spin' || st === 'airspin';
+    if (!spin) this._attackWait = false;
+    const busy = spin && this.stateTime < (st === 'spin' ? t.spinActive1 : t.airSpinTime);
+    if (!k || !(busy && k.pressed) && !this._attackWait) return input;
+    const v = Object.create(input), a = v.attack = { pressed: false, held: false, released: false };
+    if (busy) { if (k.pressed) this._attackWait = true; return v; }
+    this._attackWait = false;
+    a.pressed = true; a.held = !!k.held; a.released = !k.held;
+    if (st === 'spin') { this._spinCd = t.spinCooldown; this._spinQueued = false; this.setState(this.hSpeed > 0.3 ? 'run' : 'idle'); }
+    else this.setState('fall');
+    return v;
   }
 
   _handleAction(input, t) {
@@ -885,6 +926,7 @@ export class PlayerController {
 
   _groundStep(dt, input, w, t) {
     if (this._firm(t)) this._airSpun = this._airRolled = false;
+    this._runGate(input, w, t);
     const n = this.groundNormal;
     const steep = n.y < Math.cos(t.maxSlopeDeg * DEG) - 0.012;
     const flags = flagsOf(this.groundCollider);
@@ -968,11 +1010,11 @@ export class PlayerController {
     // skid (hard reversal at speed); the side-flip pivot window stays open pivotWindow after it ends (feel.md F1)
     if (st === 'skid') {
       const s0 = sp;
-      const ns = Math.max(0, s0 - t.skidAccel * (ice ? 0.15 : 1) * dt);
+      const ns = Math.max(0, s0 - (this.skidHard ? t.sprintSkid : t.skidAccel) * (ice ? 0.15 : 1) * dt);
       if (s0 > 1e-4) { this.vel.x *= ns / s0; this.vel.z *= ns / s0; }
       this._dustTick(dt, 0.035, 2);
       if (((ns < 0.6 || this.stateTime > 0.4) && this.stateTime >= t.skidMin) || w.mag === 0) {
-        if (w.mag > 0) { this.yaw = Math.atan2(w.x, w.z); this.vel.x = w.x * 2.5; this.vel.z = w.z * 2.5; this._openPivot(this._pivotX, this._pivotZ, t); }
+        if (w.mag > 0) { this.yaw = Math.atan2(w.x, w.z); const out = this.skidHard ? t.sprintSkidExit : 2.5; this.vel.x = w.x * out; this.vel.z = w.z * out; this._openPivot(this._pivotX, this._pivotZ, t); }
         this.setState(w.mag > 0 ? 'run' : 'idle');
       }
       return;
@@ -981,7 +1023,7 @@ export class PlayerController {
       const dot = (this.vel.x * w.x + this.vel.z * w.z) / sp;
       if (dot < t.skidDot) {
         this._pivotX = this.vel.x / sp; this._pivotZ = this.vel.z / sp;
-        if (!ice) { this.setState('skid'); this._audio('land', { pitch: 1.6, volume: 0.5 }); this._dust(6, 2.5); this.model?.squash?.(0.85); return; }
+        if (!ice) { this.skidHard = sp > t.runSpeed * 1.08 && (this.sprinting || this._runFade); this.sprinting = this._runFade = false; this.setState('skid'); if (this.skidHard) { this._dust(6, 3.5); this._audio('whoosh', { pitch: 0.7, volume: 0.3 }); } this._audio('land', { pitch: 1.6, volume: 0.5 }); this._dust(6, 2.5); this.model?.squash?.(0.85); return; }
         this._openPivot(this._pivotX, this._pivotZ, t); // ice: no skid, but the pivot window still opens
       }
     }
@@ -996,10 +1038,13 @@ export class PlayerController {
     }
     if (st === 'tiptoe') this.setState('run');
 
-    const maxS = t.runSpeed;
+    let maxS = this.sprinting ? t.sprintSpeed : t.runSpeed;
+    if (this.punch) maxS *= this.sprinting ? t.punchRunMove : t.punchMove;
+    if (this.sprinting && !ice && !this.punch && !this._brace && this._runStep(dt, w, t)) { if (st !== 'land' || this.stateTime > 0.08) this.setState('run'); return; }
     if (ice) this._accelH(dt, w, maxS, t.iceAccel, t.iceDecel, t.iceGrip, t.iceAccel);
-    else this._accelH(dt, w, maxS, t.groundAccel, t.groundDecel, t.groundGrip, t.skidAccel);
-    if(this._brace) {
+    else this._accelH(dt, w, maxS, t.groundAccel, this._runFade ? t.sprintDecel : t.groundDecel, t.groundGrip, t.skidAccel);
+    if(this.punch) { if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * t.punchTurn * dt); }
+    else if(this._brace) {
       const b=this._brace;
       this._faceToward(w.x*(1-b)+this._braceX*b,w.z*(1-b)+this._braceZ*b,t.turnRate*dt);
     } else if (w.mag > 0) this._faceToward(w.x, w.z, t.turnRate * dt);
@@ -1030,6 +1075,7 @@ export class PlayerController {
     const st = this.state;
     if (!AIR_STATES.has(st)) this.setState('fall');
     this.coyoteT += dt;
+    if (this.sprinting) this.sprintT += dt;
     // coyote jump (walked off a ledge)
     if (this.state === 'fall' && this.prevGroundState && this.coyoteT < t.coyote && this.bufferT > 0 && this.vel.y <= 0.5) {
       this.state = this.prevGroundState; // so crouch/longjump/chain logic sees the right state
@@ -1138,7 +1184,8 @@ export class PlayerController {
     if ((cs === 'hurt' || cs === 'bonk') && this.controlLock <= 0) this.setState('fall');
     if (cs === 'launched' && this.controlLock <= 0 && this.vel.y < 0) this.setState('fall');
     if (control > 0) {
-      const maxS = cs === 'twirl' && t.twirlSpeedCap > T0.twirlSpeedCap ? Math.max(t.runSpeed, t.twirlSpeedCap) : Math.max(t.runSpeed, 0); // a twirl made longer may outrun him
+      let maxS = Math.max(t.runSpeed, Math.min(this._airCap, t.sprintSpeed), 0); // a jump begun at a run keeps its speed
+      if (cs === 'twirl' && t.twirlSpeedCap > T0.twirlSpeedCap) maxS = Math.max(maxS, t.twirlSpeedCap); // a twirl made longer may outrun him
       const ab = this.airBase, hasB = ab.x !== 0 || ab.z !== 0; // drag / steering relative to the inherited platform momentum
       if (hasB) { this.vel.x -= ab.x; this.vel.z -= ab.z; }
       this._accelH(dt, w, maxS, t.airAccel * control, w.mag > 0 ? t.airDecel * control * 0.5 : t.airDecel * control, t.airAccel * control);
@@ -1640,7 +1687,7 @@ export class PlayerController {
     try { list = this.ctx.world?.entitiesInRadius?.(this.pos, t.poundRadius * this.scale, (e) => e && e !== this && e.alive !== false) || []; } catch (e) { list = []; }
     for (const e of list) {
       if (hit.has(e) || typeof e.onHit !== 'function') continue;
-      if (!e.isActor && !e.poundable) continue;
+      if (!e.isActor && !e.poundable || e === gOwner?.ride) continue; // a ride bounces the pound back (bouncy.js)
       if (Math.abs((e.pos?.y ?? this.pos.y) - this.pos.y) > 2.5 * this.scale) continue;
       const d = new THREE.Vector3((e.pos?.x ?? 0) - this.pos.x, 0, (e.pos?.z ?? 0) - this.pos.z); if (d.lengthSq() > 1e-6) d.normalize(); d.y = 0.5;
       hit.add(e);
