@@ -431,7 +431,7 @@ function pointUnderMouse(ed) {
     ed.scene3d.partsGroup.updateMatrixWorld();
     const objs = ed.scene3d.cullForRay(ed.raycaster.ray, groundPickables(ed));
     for (const hit of ed.raycaster.intersectObjects(objs, true)) {
-      let o = hit.object; while (o && o.userData.partId === undefined) o = o.parent; if (!o || o.visible === false) continue;
+      let o = hit.object; while (o && o.userData.partId === undefined) o = o.parent; if (!o || (o.visible === false && !o.userData.inJoin)) continue;
       const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
       if (n.y > 0.35) return hit.point.clone();
       break; // a wall: fall back to the build layer
