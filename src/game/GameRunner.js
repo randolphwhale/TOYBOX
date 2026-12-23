@@ -22,7 +22,7 @@ import { projectTrack } from '../audio/musicEngine.js';
 //   got, max}], blurb, medals, best, skipped (I3 / I4 / I5); kindTotals() -> {kind: n}; assist (I6): assistOffer(), assistOn(),
 //   setAssist(on), canSkip(levelId?), skipLevel(levelId?) (pause card "Helping Hand: skip this level"); a resumed file is reconciled
 //   with game.rev (unknown $pids dropped, reconcileSave)
-// + runner.showMap(focus?), runner.quitToTitle(), runner.leaveLevel() (pause menu / Tab), runner.exitLabel() (pause menu text),
+// + runner.showMap(focus?), runner.quitToTitle(), runner.leaveLevel() (pause menu), runner.exitLabel() (pause menu text),
 //   runner.levelExists(id), runner.levelFor(id) (play-ready level JSON), runner.doorInfo(id) -> {name, unlocked, reason, cleared, stars,
 //   starsMax, color}, runner.attachWorld(world) (App calls it after every World build / restart), runner.tick(dt) (play time),
 //   runner.phase ('title'|'files'|'story'|'map'|'play'|'clear'|'out' (lives ran out)|'credits'|'off'), runner.menuOpen (a front-end screen has the keys).
