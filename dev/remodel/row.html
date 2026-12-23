@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><title>compare</title><style>body{margin:0}</style><canvas id=c></canvas>
+<!doctype html><meta charset=utf-8><title>row</title><style>body{margin:0}</style><canvas id=c></canvas>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
 <script type="module">
 import { createStage, loadOld, makeShow, boundsOf } from './stage.js'; import * as THREE from 'three';
@@ -10,7 +10,8 @@ window.run = async (o) => {
   const W = o.W || 1800, H = o.H || 560, rows = o.ids.length; S.R.setSize(W, H * rows, false); S.R.setScissorTest(false); S.R.setClearColor(0x8fd3ff); S.R.clear(); const names = [], out = document.createElement('canvas'); out.width = W; out.height = H * rows; const g = out.getContext('2d');
   for (let k = 0; k < rows; k++) {
     const id = o.ids[k], list = [['legacy', await legacy(id)], ['round 2', await show(`./models/pieces/${id}.js?${Date.now()}`)], ['new', await show(`./models/r3/${id}.js?${Date.now()}`)]];
-    if (id !== 'enemy_walker') list.push(['approved Wobbler', await show(`./models/pieces/enemy_walker.js?${Date.now()}`)]); S.pip.pose(1, 'stand', 10); list.push(['Pip', S.pip.root]); await new Promise((r) => setTimeout(r, 80));
+    if (id !== 'enemy_walker') list.push(['approved Wobbler', await show(`./models/pieces/enemy_walker.js?${Date.now()}`)]); if (o.approved !== 0) for (const [n, f] of [['crate', 'pieces/base_crate'], ['Spring Pad', 'world/spring'], ['Locked Door', 'world/locked_door']]) list.push([n, await show(`./models/${f}.js`)]);
+    S.pip.pose(1, 'stand', 10); list.push(['Pip', S.pip.root]); await new Promise((r) => setTimeout(r, 80));
     S.models.clear(); let x = 0, top = 0; const at = []; for (const [n, r] of list) { if (!r) continue; r.position.set(0, 0, 0); const b = boundsOf(r), w = n === 'Pip' ? 1.1 : b.max.x - b.min.x; r.position.x = x - b.min.x * (n === 'Pip' ? 0 : 1) + (n === 'Pip' ? w / 2 : 0); at.push([n, x + w / 2]); x += w + 0.35; top = Math.max(top, b.max.y); S.models.add(r); }
     x -= 0.35; S.models.position.set(-x / 2, 0, 0); S.setGround(x + 4, 8, 0, 'grass'); const saved = []; if (o.dark) S.models.traverse((m) => { if (m.isMesh) { saved.push([m, m.material]); m.material = m.material.transparent ? new THREE.MeshBasicMaterial({ visible: false }) : new THREE.MeshBasicMaterial({ color: 0x111122, side: THREE.DoubleSide }); } });
     const v = 14 * Math.PI / 180, asp = W / H, dist = Math.max((x / 2 + 0.25) / (Math.tan(v) * asp), (top / 2 + 0.25) / Math.tan(v)) + 1, mid = new THREE.Vector3(0, top * 0.47, 0), az = o.az ?? 0.18; S.look(az, o.el ?? 0.14, dist, mid); S.aimSun(az, x * 0.45 + 0.5, mid); S.draw(0, H * (rows - 1 - k), W, H, o.lines || 0);
