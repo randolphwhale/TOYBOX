@@ -94,9 +94,9 @@ function styleMats(name, shift = null) {
   const id = name + (shift ? shift.key : ''); if (_tex[id]) return _tex[id];
   const st = STYLES[name];
   // broad variation: the approved warm/cool drift at its approved strength, ~2.5x larger, from world noise (never repeats, never scales with the block)
-  const top = terrainMaterial({ map: tex(sideTex('top:' + name, st.top)), rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], shift });
+  const top = terrainMaterial({ map: tex(sideTex('top:' + name, st.top)), rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], sheen: 1, shift });
   // the same grass for a surface that turns corners (grass on several faces): made only when needed
-  let wrap = null; const wrapped = () => (wrap ||= terrainMaterial({ map: top.map, rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], shift, tri: K.texM }));
+  let wrap = null; const wrapped = () => (wrap ||= terrainMaterial({ map: top.map, rotate: true, warm: [1.2, 1.05, 0.95], cool: [0.84, 0.95, 1.05], freq: [1 / 2.5, 1, 1 / 2.5], sheen: 1, shift, tri: K.texM }));
   return (_tex[id] = { top, st, wrapped });
 }
 // A rounded slab built as one profile swept around a rounded-rectangle outline.
