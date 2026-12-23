@@ -859,7 +859,11 @@ export class Gravity{
  camera(dt){
   const w=this.w,p=w.player,c=w.camera.camera,rig=w.camera.rig;
   if(!p||!c||!rig||w.ctx.cutscene){this.blend.reset();return}
-  if(!(dt>0))return;
+  if(!(dt>0)){ // no time has passed: the ordinary rig has just moved the lens, so put this camera's picture back
+   if(this.shot&&(p.gravityFrame||this.blend.blending)&&w.ctx.time===this.seen){c.position.copy(this.shot.p);c.quaternion.copy(this.shot.q);c.updateMatrixWorld(true)}
+   return;
+  }
+  this.shot=null;
   const turn=turnOf(rig.settings?.gravityTurn);
   if(this.arrived||w.ctx.time-(this.seen??-9)>.3){ // a spawn, or back from another lens: start clean
    this.arrived=false;this.blend.reset();this.boom=null;this.visual.copy(p.gravityFrame?.q||id);this.turnSpeed=0;
@@ -897,6 +901,7 @@ export class Gravity{
   c.position.copy(focus).addScaledVector(dir,distance);
   c.up.copy(up).applyQuaternion(this.visual);c.lookAt(focus);c.up.copy(up);c.updateMatrixWorld(true);
   this.blend.apply(c,middle(p,target),'gravity',dt,turn);
+  this.shot={p:c.position.clone(),q:c.quaternion.clone()};
  }
 }
 const wtime=g=>g.w.ctx.time;
