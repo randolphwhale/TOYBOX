@@ -2,6 +2,7 @@ import scalable22 from './scalable22.json' with {type:'json'};
 const scalableMechanisms=new Set(scalable22);
 import {terrainRuns} from './terrainRuns.js';
 import {installSizes} from './sizes.js';
+import {planetOptions,plainGravity} from './planetOptions.js';
 import directClockActors from './clockActors.json' with {type:'json'};
 const clockActors=new Set(directClockActors);
 import buildings from './scaleArchitecture.json' with {type:'json'};
@@ -84,9 +85,10 @@ export function makerOptions(d){
   more.armourDamage={...number('Armour damage',1,1,5,1,'Damage dealt when Pip touches the armoured body.'),showIf:p=>p.props?.contactRule==='armoured'};
  }
  if(ground)terrainRuns(d,more);
- if(ground&&!openTerrain.has(d.id)){
+ if(ground)planetOptions(d,more);
+ if(ground&&!openTerrain.has(d.id)&&!plainGravity.has(d.id)){
   const enabled=p=>!!p.props?.wrapGravity;
-  more.wrapGravity={type:'bool',label:'Gravity follows terrain',default:false,tip:'Use the solid collision surface as a planet. Best on thick, stationary pieces. Thin sheets and one-way platforms need solid backing.',showIf:p=>!p.props?.surfaceMoon&&!p.props?.radial};
+  more.wrapGravity={type:'bool',label:'Gravity follows terrain',default:false,tip:'Use the solid collision surface as a planet. Best on thick, stationary pieces. Thin sheets and one-way platforms need solid backing.',showIf:p=>!p.props?.surfaceMoon&&!p.props?.radial&&(!d.planetKind||!!p.props?.wrapGravity)};
   const fields={
    wrapGroup:{type:'text',label:'Gravity island',default:'',tip:'Use the same name to join touching or overlapping pieces. Match pull and activation settings.'},
    wrapEase:number('Edge smoothing (m)',1.05,.15,1.5,.05,'Distance over which gravity turns near a corner. Use less on narrow ledges.'),

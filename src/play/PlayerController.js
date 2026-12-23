@@ -80,7 +80,7 @@ const NULL_BTN = { pressed: false, held: false, released: false };
 const NULL_INPUT = { move: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, respawn: NULL_BTN, look: { dx: 0, dy: 0 }, zoom: 0 };
 const flagsOf = (c) => c?.flags ?? c?.desc?.flags ?? {};
 const toVec = (p, out = new THREE.Vector3()) => (p ? (Array.isArray(p) ? out.set(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0) : out.set(p.x ?? 0, p.y ?? 0, p.z ?? 0)) : out.set(0, 0, 0));
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _down = new THREE.Vector3(0, -1, 0), _wall = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _down = new THREE.Vector3(0, -1, 0);
 const _ll = [0, 0], _lq = [0, 0], _ld = [0, 0], _ov = { out: [] }, _lr = new THREE.Vector3(), _lo = new THREE.Vector3(), _st = { out: [] };
 
 export class PlayerController {
@@ -968,7 +968,8 @@ export class PlayerController {
     if (steep) {
       if (st !== 'slopeslide') { this.setState('slopeslide'); }
       const hn = Math.hypot(n.x, n.z) || 1, dx = n.x / hn, dz = n.z / hn; // downhill
-      let a = t.gravityDown * 0.6 * (1 - n.y * n.y) ** 0.5;
+      const flat = Math.max(n.y, 0.17); // how much of a step along the slope is sideways
+      let a = t.gravityDown * hn * flat;
       if (w.mag > 0) { // W3-feel: steer across the slope freely, brake a little by pushing uphill (never climb it)
         const down = w.x * dx + w.z * dz, lx = w.x - down * dx, lz = w.z - down * dz;
         this.vel.x += lx * 16 * dt * w.mag; this.vel.z += lz * 16 * dt * w.mag;
@@ -978,7 +979,8 @@ export class PlayerController {
       }
       this.vel.x += dx * a * dt; this.vel.z += dz * a * dt;
       if (this.stateTime > 0.15 && (this._scrapeT = (this._scrapeT ?? 0) - dt) <= 0) { this._scrapeT = 0.22; this._audio('land', { pitch: 1.8 + this._rand() * 0.3, volume: 0.06 }); }
-      const s2 = Math.hypot(this.vel.x, this.vel.z); if (s2 > 14) { this.vel.x *= 14 / s2; this.vel.z *= 14 / s2; }
+      const s2 = Math.hypot(this.vel.x, this.vel.z); const most = Math.min(14, 24 * flat); if (s2 > most) { this.vel.x *= most / s2; this.vel.z *= most / s2; }
+      this.vel.y = Math.min(0, -(n.x * this.vel.x + n.z * this.vel.z) / flat); // down along the slope, so that he never outruns it
       if (s2 > 0.5) this.yaw = angleApproach(this.yaw, Math.atan2(this.vel.x, this.vel.z), 8 * dt);
       this._dustTick(dt, 0.08, 1);
       if (this.bufferT > 0) this._slideKick(t);
@@ -1324,7 +1326,7 @@ export class PlayerController {
     if(this._wallProbe && wasGrounded && this.state==='run' && dt>0){
       b.vel.addScaledVector(this.wallN,-this._wallProbe/dt);
     }
-    b.radius = this.radius; b.height = capH; b.maxSlopeDeg = t.maxSlopeDeg;
+    b.radius = this.radius; b.height = capH; b.maxSlopeDeg = t.maxSlopeDeg; b.wallDeg = t.wallDeg; b.leanDeg = t.leanDeg; b.sliding = this.state === 'slopeslide';
     b.ledgeAssist = !wasGrounded && (this._airT || 0) > 0.1; // wider landing footprint only for real landings (not walk-offs)
     b.grounded = wasGrounded;
     b.wallNormal = null; b.hitCeiling = false;
@@ -1344,13 +1346,6 @@ export class PlayerController {
     if (Math.abs(b.vel.z - iz) > 1e-5) this.vel.z = Math.abs(iz) > 1e-5 ? this.vel.z * clamp(b.vel.z / iz, 0, 1) : b.vel.z;
     this.vel.y = b.vel.y;
 
-    // A face too steep even to slide down is a wall, including one that only leans because gravity does (the side of an
-    // upright block next to a planet). Pipes keep their ride up and down.
-    if (b.grounded && !wasGrounded && b.groundNormal?.y < Math.cos(t.wallDeg * DEG) && b.groundCollider && !flagsOf(b.groundCollider).quarterPipe) {
-      const gn = b.groundNormal, gl = Math.hypot(gn.x, gn.z) || 1;
-      b.wallNormal = _wall.set(gn.x / gl, 0, gn.z / gl); b.wallCollider = b.groundCollider;
-      b.grounded = false; b.groundCollider = null; this.vel.y = Math.min(preVy, -0.01);
-    }
     // walls
     const wn = b.wallNormal;
     this.wallT += dt;
