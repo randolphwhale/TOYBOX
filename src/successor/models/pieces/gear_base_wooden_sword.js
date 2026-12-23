@@ -1,46 +1,22 @@
-// Wooden Sword: a short fat wooden toy sword. One plank blade that comes to a blunt point, and a red crossguard and grip.
+// Wooden Sword. Three designs for w to choose from; the chosen one moves in here and the others go.
 // Bare weapon: origin in the middle of the fist, blade along +Y, broad face toward +Z.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
 const { V3, TAU, THREE, clamp, mix, sstep } = K;
 
-const WOOD = '#efb768', RED = '#e5433f', SWOOSH = '#fff3cf';
-export const TIP = [0, 0.98, 0], BASE = [0, 0.33, 0];
-
-// the plank: a closed outline, flat on both faces, with one bevel all round
-function bladeGeo() {
-  const half = [[0.15, 0.235], [0.156, 0.46], [0.15, 0.66], [0.122, 0.8], [0.066, 0.915]], n = half.length;
-  const out = [...half, [0, 0.98], ...half.map(([x, y]) => [-x, y]).reverse()], N = out.length, B = 0.048, pos = [], idx = [];
-  // inset the outline by the bevel's width, measured square to each corner
-  const inn = out.map(([x, y], i) => {
-    const a = out[(i + N - 1) % N], b = out[(i + 1) % N]; if (i === 0) return [x - B, y]; if (i === N - 1) return [x + B, y];
-    const tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty); return [x - ty / l * B, y + tx / l * B];
-  });
-  for (const [ring, z] of [[inn, 0.066], [out, 0.022], [out, -0.022], [inn, -0.066]]) for (const [x, y] of ring) pos.push(x, y, z);
-  for (let r = 0; r < 3; r++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = r * N + i, b = r * N + j; idx.push(a, a + N, b, b, a + N, b + N); }
-  for (let i = 0; i < n; i++) { const a = i, b = i + 1, c = N - 1 - i, d = N - 2 - i; for (const [p, q, s] of i < n - 1 ? [[a, b, c], [b, d, c]] : [[a, b, c]]) idx.push(p, q, s, 3 * N + p, 3 * N + s, 3 * N + q); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); return K.crease(g, 29);
-}
-const gripGeo = () => K.lathe([[0, -0.24], [0.045, -0.226], [0.064, -0.185], [0.05, 0.2]], { seg: 8, smoothing: 1 });
-// a plain fat bar with rounded ends
-const guardGeo = () => K.place(K.lathe([[0, -0.272], [0.056, -0.258], [0.076, -0.21], [0.076, 0.21], [0.056, 0.258], [0, 0.272]], { seg: 8, smoothing: 1 }), { r: [0, 0, Math.PI / 2], p: [0, 0.232, 0], s: [1, 1, 1.25] });
-
-// the bare weapon
-export function weapon() {
-  const M = new K.Model('wooden_sword'), s = M.joint('sword');
-  M.add(bladeGeo(), K.mat(WOOD, { finish: 'matte' }), s, { name: 'swordWood' });
-  M.add(K.merge([guardGeo(), gripGeo()]), K.mat(RED, { finish: 'matte' }), s, { name: 'swordGuard' });
-  M.socket('tip', s, TIP); M.socket('base', s, BASE);
-  return M.root;
-}
+import { weapon as noble } from './_sword_a.js';
+import { weapon as beech } from './_sword_b.js';
+import { weapon as bold } from './_sword_c.js';
+const MAKE = { noble, bold, beech }, SWOOSH = '#fff3cf';
+export const weapon = (design = 'noble') => MAKE[design]();
 
 // ---------- views
-function field() {
-  const M = new K.Model('gear_base_wooden_sword'), f = M.joint('float', null, [0, 0.82, 0]), w = weapon();
+function field({ design } = {}) {
+  const M = new K.Model('gear_base_wooden_sword'), f = M.joint('float', null, [0, 0.82, 0]), w = weapon(design);
   w.rotation.z = -0.24; w.position.set(-0.088, -0.36, 0); f.add(w); M.sword = w; return M.root;
 }
-function onPip() {
-  const M = new K.Model('sword_on_pip'), pip = makePip(); M.root.add(pip.root); const w = weapon(); pip.J.handR.add(w); M.pip = pip; M.sword = w; return M;
+function onPip({ design } = {}) {
+  const M = new K.Model('sword_on_pip'), pip = makePip(); M.root.add(pip.root); const w = weapon(design); pip.J.handR.add(w); M.pip = pip; M.sword = w; return M;
 }
 
 // 'hold', with the elbow a little out so the blade stands beside his face, tilted forward and away
@@ -109,8 +85,8 @@ function crescent(m, tail, head) { // angles in degrees; the mesh lies in its ow
   } p.needsUpdate = true;
 }
 const ARC = [[60, -60], [-60, 60], [80, -28]]; // where each cut starts and ends: the front 120 degrees, then over the top
-function swinging() {
-  const M = onPip(), pale = new THREE.MeshBasicMaterial({ color: SWOOSH, side: THREE.DoubleSide }), fx = (g, name) => { const m = new THREE.Mesh(g, pale); m.name = name; m.frustumCulled = false; m.visible = false; M.root.add(m); return m; };
+function swinging(o) {
+  const M = onPip(o), pale = new THREE.MeshBasicMaterial({ color: SWOOSH, side: THREE.DoubleSide }), fx = (g, name) => { const m = new THREE.Mesh(g, pale); m.name = name; m.frustumCulled = false; m.visible = false; M.root.add(m); return m; };
   M.arc = ARC.map((_, c) => fx(crescentGeo(), 'swoosh' + (c + 1)));
   M.arc[0].position.y = 0.92; M.arc[1].position.y = 0.98; M.arc[2].position.set(0.3, 0.92, 0.28); M.arc[2].rotation.z = -Math.PI / 2;
   M.ring = fx(new THREE.TorusGeometry(1, 0.07, 4, 20).rotateX(Math.PI / 2), 'hitRing'); return M.root;
@@ -124,15 +100,16 @@ function animateSwing(group, t) {
 const NOBOX = [];
 export default {
   id: 'gear_base_wooden_sword', label: 'Wooden Sword', family: 'Weapons', old: 'gear_base_wooden_sword',
-  blurb: 'A short, fat wooden toy sword with a red crossguard and grip.',
+  blurb: 'Three designs to choose from, under Version.',
   build: field, anims: ['idle'],
   animate(group, t) { const f = group.userData.model.rest().float; f.position.y += 0.035 * Math.sin(t * 2.2); f.rotation.y = t * 1.1; },
-  hitbox: [{ type: 'cylinder', size: [0.55, 1.4], sensor: true, note: 'walk into it to pick it up' }],
+  hitbox: [{ type: 'cylinder', size: [0.55, 1.5], sensor: true, note: 'walk into it to pick it up' }],
+  variants: [{ label: 'A: classic', opts: { design: 'noble' } }, { label: 'B: bold', opts: { design: 'bold' } }, { label: 'C: soft beech', opts: { design: 'beech' } }],
   views: [
     { label: 'In the field' },
-    { label: 'Held', build: () => onPip().root, anims: ['hold'], hitbox: NOBOX, animate(group, t, { dt }) { holdPose(group.userData.model, t, dt); } },
+    { label: 'Held', build: (o) => onPip(o).root, anims: ['hold'], hitbox: NOBOX, animate(group, t, { dt }) { holdPose(group.userData.model, t, dt); } },
     { label: 'Swing', build: swinging, anims: ['combo'], animate: animateSwing, hitbox: [{ type: 'cylinder', size: [REACH, 1.2], pos: [0, 0.4, 0], sensor: true, note: 'reach of cuts one and two, 1.7 m (the game uses the front 120 degrees of it)' }] },
   ],
-  notes: `Origin is the middle of the fist; the grip runs from y -0.16 to 0.17. Trail points, also empty nodes "tip" and "base": (${TIP.join(', ')}) and (${BASE.join(', ')}). `
+  notes: `Origin is the middle of the fist; the grip runs from y -0.16 to 0.17. Trail points, also empty nodes "tip" and "base": (0, 0.98 to 1, 0) and (0, 0.33, 0). `
     + 'The game finds nothing on this weapon by name. The swing is shown at about two thirds of game speed. The swooshes and the hit ring belong to the preview.',
 };

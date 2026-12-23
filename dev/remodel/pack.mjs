@@ -12,6 +12,7 @@ for (const id of ids) {
   const mod = `${dir}/${id}.js`, pic = `${HERE}/thumbs/${id}.jpg`; if (!fs.existsSync(mod)) { console.log('no module:', id); continue; }
   files.push({ as: `models/${s.dir || 'pieces'}/${id}.js`, path: mod });
   if (fs.existsSync(pic)) { s.pics[id] = 'data:image/jpeg;base64,' + fs.readFileSync(pic, 'base64'); remove.push(`thumbs/${id}.jpg`); } else console.log('no thumbnail:', id);
+  for (const [, q] of fs.readFileSync(mod, 'utf8').matchAll(/from '\.\/([\w-]+\.js)'/g)) if (!files.some((f) => f.as.endsWith('/' + q)) && !ids.includes(q.slice(0, -3))) files.push({ as: `models/${s.dir || 'pieces'}/${q}`, path: `${dir}/${q}` }); // helpers it imports
   for (const q of [id, ...[...fs.readFileSync(mod, 'utf8').matchAll(/\bold:\s*['"`]([\w-]+)['"`]/g)].map((m) => m[1])]) if (have.has(q) && !others.has(q) && !olds.includes(q)) olds.push(q); // its own old model and any other it names
 }
 let cur = null, size = 0;

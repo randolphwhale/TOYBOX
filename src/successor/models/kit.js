@@ -339,6 +339,17 @@ export function decal(target, { from = [0, 0, 1], dir = [0, 0, -1], w = 0.2, h =
   const W = nx + 1; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, c = a + W, e = c + 1; if (ok[a] && ok[b] && ok[e]) idx.push(a, b, e); if (ok[a] && ok[e] && ok[c]) idx.push(a, e, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
+// The cheap way to put a picture on a plain body: a copy of the body's own front triangles, so it always fits, with the picture centred on
+// (cx, cy) and w by h metres. For low-triangle models; use it with sticker() and stickerMat()
+export function patch(geo, { cx = 0, cy = 0, w = 1, h = w, lift = 0.004 } = {}) {
+  const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = g.attributes.normal, pos = [], nor = [], uv = [];
+  for (let i = 0; i < P.count; i += 3) {
+    const k = [i, i + 1, i + 2], us = k.map((q) => (P.getX(q) - cx) / w + 0.5), vs = k.map((q) => (P.getY(q) - cy) / h + 0.5);
+    if (k.some((q) => N.getZ(q) < 0.02) || Math.max(...us) < 0 || Math.min(...us) > 1 || Math.max(...vs) < 0 || Math.min(...vs) > 1) continue;
+    k.forEach((q, j) => { pos.push(P.getX(q) + N.getX(q) * lift, P.getY(q) + N.getY(q) * lift, P.getZ(q) + N.getZ(q) * lift); nor.push(N.getX(q), N.getY(q), N.getZ(q)); uv.push(us[j], vs[j]); });
+  }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return o;
+}
 // picture for a decal: transparent canvas, drawn in units where (0,0) is the middle, x right, y up, and the edges are at -1 and 1
 export const sticker = (size, fn, aspect = 1) => paint(Math.round(size * aspect), size, (g, w, h) => { g.translate(w / 2, h / 2); g.scale(h / 2, -h / 2); g.lineCap = g.lineJoin = 'round'; fn(g); });
 // material for a decal: lit like the surface under it, never fights with it

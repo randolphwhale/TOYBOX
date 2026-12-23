@@ -2,7 +2,7 @@
  "title": "Items, powers and weapons",
  "batches": [
   {
-   "label": "Simpler round: samples",
+   "label": "Third round: coin, crate and sword",
    "pieces": [
     "coin",
     "base_crate",
@@ -111,8 +111,8 @@
   "satchel_stone": "Stone"
  },
  "rounds": {
-  "coin": 2,
-  "base_crate": 2,
-  "gear_base_wooden_sword": 2
+  "coin": 3,
+  "base_crate": 3,
+  "gear_base_wooden_sword": 3
  }
 }
