@@ -187,6 +187,9 @@ if (section('unchanged')) {
   await load([...LAND, P('t', 'tree', [0, 1, 0])]); await pick('coin'); await point([0, 1.8, 0]); await pg.keyboard.press('i'); eq(await E(() => app.editor.placeType), 'tree', 'I copies the type while placing');
   await pg.keyboard.press('Escape'); await point([0, 1.8, 0]); await pg.keyboard.down('Alt'); await pg.mouse.down(); const t1 = await at([3, 1.8, 0]); await pg.mouse.move(...t1, { steps: 6 }); await pg.mouse.up(); await pg.keyboard.up('Alt'); eq(await E(() => app.editor.store.parts.filter((p) => p.type === 'tree').length), 2, 'Alt + drag in Select copies the piece');
   await load(LAND); await pick('coin'); await pg.keyboard.down('Shift'); await point([0.33, 1, 0.41]); s = await S(); await pg.keyboard.up('Shift'); ok(Math.abs(s.pos[0] % 0.5) > 0.01 || Math.abs(s.pos[2] % 0.5) > 0.01, 'Shift is still off-grid', s.pos);
+  for (const id of ['water', 'terrain', 'motion', 'wire', 'volume', 'deathzones']) { await E((t) => app.editor.setTool(t), id); await pg.waitForTimeout(250); }
+  await E(() => app.editor.setTool('water')); await pg.waitForTimeout(250); await E(() => { app.editor.ui.closePanel?.('terrain'); app.editor.ui.schedulePanel(true); }); await pg.waitForTimeout(300);
+  ok(await E(() => [...document.querySelectorAll('.tb-sec-title')].some((e) => e.textContent === 'Water brush' && e.getClientRects().length)), 'the Water tool shows its settings in the Part tab'); await E(() => app.editor.setTool('select'));
   eq(await E(() => { const r = []; for (const e of document.querySelectorAll('.tb-topbar *, .tb-status *')) if (!e.children.length && /layer/i.test(e.textContent)) r.push(e.textContent); return r; }), [], 'nothing in the bars calls the slice a layer');
 }
 
