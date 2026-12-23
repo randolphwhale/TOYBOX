@@ -44,9 +44,11 @@ import {patternEditor} from './Pattern.js';
 import { CHANNELS, AI_MODES, AI_AGGRO, AI_FACING } from '../core/constants.js';
 import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
+import { goesOnWall } from './surfaces.js';
 import { POWERUPS } from '../play/powerups.js';
-import {MOVE_NAMES, REQUIREMENTS} from '../play/player/states.js';
-import { MOVE_INFO, levelSettingsSections } from './LevelSettings.js';
+import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
+import { moveLabel } from '../play/player/moveset.js';
+import { levelSettingsSections } from './LevelSettings.js';
 import { scaleLimitsOf } from '../terrain/index.js';
 import { normalizeMotion, legacyMotion } from '../motion/Mover.js';
 import { getPanel, listPanels } from './panels/registry.js';
@@ -987,15 +989,18 @@ export function renderProps(ui, ed) {
     // def props: shared first, then the ones only some parts have
     if (defs.every(Boolean)) {
       const { shared, partial } = propUnion(defs, parts);
+      // Some defaults depend on the piece, such as the pull settings of a new planet and an older moon
+      const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p) : spec.default);
+      const specFor = (spec, p) => (spec.defaultFor ? { ...spec, default: usual(p, spec) } : spec);
       if (shared.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...shared.map((e) => {
-        const vals = parts.map((p) => p.props?.[e.key] ?? e.spec.default);
-        return propRow(e.key, e.spec, vals, commitIO(e.key, propLabel(e.key, e.spec), null, e.spec), {}, d0);
+        const vals = parts.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, parts[0]);
+        return propRow(e.key, spec, vals, commitIO(e.key, propLabel(e.key, spec), null, spec), {}, d0);
       })));
       if (partial.length && types.length > 1) {
         const rows = partial.map((e) => {
           const ids = new Set([...e.defs].map((d) => d.id)); const sel = parts.filter((p) => ids.has(p.type));
-          const vals = sel.map((p) => p.props?.[e.key] ?? e.spec.default);
-          return propRow(e.key, e.spec, vals, commitIO(e.key, propLabel(e.key, e.spec), ids, e.spec), { some: `${sel.length} of ${parts.length}` }, [...e.defs][0]);
+          const vals = sel.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, sel[0]);
+          return propRow(e.key, spec, vals, commitIO(e.key, propLabel(e.key, spec), ids, spec), { some: `${sel.length} of ${parts.length}` }, [...e.defs][0]);
         });
         kids.push(sec('Only some parts', ...rows));
       } else if (!shared.length && types.length > 1) kids.push(h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>These parts have no settings in common. Placement, motion, groups and existence below still edit all of them together.</div>' }));
@@ -1006,6 +1011,8 @@ export function renderProps(ui, ed) {
     if (parts.length > 1) acts.push(h('button', { class: 'tb-act tb-act-stamp', 'data-tip': 'Save as stamp', 'data-sub': 'Reuse this group from My Toys', 'data-key': 'Ctrl Shift S', onclick: () => ui.openSaveStamp() }, h('span', { html: icon('stamp', 18) }), 'Stamp'));
     acts.push(h('button', { class: 'tb-act', 'data-tip': 'Duplicate', 'data-key': 'Ctrl D', onclick: () => ed.duplicate() }, h('span', { html: icon('duplicate', 18) }), 'Duplicate'));
     acts.push(h('button', { class: 'tb-act danger', 'data-tip': 'Delete', 'data-key': 'Del', onclick: () => ed.deleteSelection() }, h('span', { html: icon('trash', 18) }), 'Delete'));
+  } else if (ed.customTool?.()?.panel) {
+    ed.customTool().panel({ ui, ed, kids, acts, row, sec, control });
   } else if ((ed.tool === 'path' && ed.placeType) || ed.tool === 'scatter') {
     brushPanel(ui, ed, kids, acts);
   } else if ((ed.tool === 'place' || ed.tool === 'paint') && ed.placeType) {
@@ -1014,6 +1021,7 @@ export function renderProps(ui, ed) {
     kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.$art, drawing.$look, 52) : ui.thumbEl(d, 52), h('div', {}, h('p', { style: { margin: 0, fontWeight: 800, color: 'var(--ink3)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '.6px' } }, ed.tool === 'paint' ? 'Painting with' : 'Placing'), h('h3', {}, d ? sizedName(d, ed.placePart()) : ed.placeType), h('p', {}, drawing?.$art ? readArtwork(drawing.$art).art.name : d?.description || ''))));
     kids.push(sec('Next part', row('Facing', h('div', { class: 'tb-rotbtns' }, [0, 1, 2, 3].map((r) => h('button', { class: 'tb-iconbtn' + (ed.placeRot === r ? ' on' : ''), 'data-tip': `Face ${r * 90}°`, 'data-key': 'R',
       html: `<span style="display:inline-block;transform:rotate(${-r * 90}deg)">${icon('up', 16)}</span>`, onclick: () => { ed.placeRot = r; ed.refreshHover(); ui.schedulePanel(true); } })))),
+      ...(goesOnWall(d) ? [row('Face out from walls', control({ type: 'bool' }, [ed.prefs.faceOut !== false], { commit: (v) => { ed.prefs.faceOut = v; ed.savePrefs(); ed.refreshHover(); ui.schedulePanel(true); } }))] : []),
       ...(hasFixedSizes(d) ? sizeRows([ed.placePart()], [d], (id) => { const s = sizePatch(d, id); ed.placeScale = s.scale; ed.placeProps = { ...ed.placeProps, ...s.props }; if (id === 'm') delete ed.placeProps.$size; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); }) : [])));
     const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden);
     if (ps.length) {
@@ -1096,27 +1104,17 @@ registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
 
+// a zone's own moves, follow-ups and jump sizes ($moves, $chains, $jumps): what is set, and the way into Pip's moves
+const ZONE_KEYS=['$moves','$chains','$jumps'];
 registerPropSection({
-  id:'zoneMoves',title:'Local moves',order:1,color:'#7554bd',
-  appliesTo:c=>c.parts.every(p=>['vw_move_zone','vw_view_zone','vw_room_zone'].includes(p.type)),
-  isOn:c=>c.has('$moves'),summary:c=>c.has('$moves')?'Local overrides':'Inherit',
+  id:'zoneMoves',title:'Pip’s moves here',order:1,color:'#7554bd',
+  appliesTo:c=>c.parts.every(p=>ZONE_TYPES.includes(p.type)),
+  isOn:c=>ZONE_KEYS.some(k=>c.has(k)),summary:c=>ZONE_KEYS.some(k=>c.has(k))?'Set here':'Same as level',
   render(el,c){
-    const local=c.values('$moves')[0]||{},level=c.ed.store.getLevel().ext?.player?.moves||{};
-    const hint=h('p',{class:'tb-xnote'},'Inherit keeps the underlying rules. Higher priority wins per move. Enable Jump here to unlock jump combinations.');
-    el.append(hint);
-    for(const key of MOVE_NAMES){
-      const dep=REQUIREMENTS[key]?.find(x=>(local[x]??level[x])===false);
-      const sel=h('select',{class:'tb-select',style:{maxWidth:'49%',minWidth:'0'}});
-      for(const [v,t] of [['','Inherit'],['on','Allow'],['off','Block']])sel.add(new Option(t,v));
-      sel.value=local[key]==null?'':local[key]?'on':'off';
-      if(dep){sel.disabled=true;sel.title='Requires '+MOVE_INFO[dep][0]}
-      sel.onchange=()=>c.set('$moves',old=>{
-        const out={...old};
-        if(sel.value)out[key]=sel.value==='on';else delete out[key];
-        return Object.keys(out).length?out:undefined;
-      },'Set local moves');
-      el.append(h('label',{class:'tb-row',style:{justifyContent:'space-between',opacity:dep?'.55':'1'}},MOVE_INFO[key][0],sel));
-    }
-    el.append(h('button',{class:'tb-act',onclick:()=>c.set('$moves',undefined,'Reset local moves')},'Inherit all'));
+    const p=c.parts[0].props||{},n=movesetCounts({moves:p.$moves,chains:p.$chains,jumps:p.$jumps});
+    const lines=[...Object.entries(p.$moves||{}).map(([k,v])=>`${moveLabel(k)} ${v?'on':'off'}`),n.follow?`${n.follow} follow-up${n.follow===1?'':'s'} changed`:'',n.ruler?`${n.ruler} jump${n.ruler===1?'':'s'} resized`:''].filter(Boolean);
+    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':'Pip keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.'),
+      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'zone:'+c.parts[0].id})},c.parts.length>1?'Open for the first zone':'Open Pip’s moves'));
+    if(lines.length)el.append(h('button',{class:'tb-act',style:{width:'100%',marginTop:'8px'},onclick:()=>{c.ed.beginEdit();c.ed.liveEdit(q=>({props:Object.fromEntries(ZONE_KEYS.map(k=>[k,undefined]))}));c.ed.commitEdit('Same moves as the level')}},'Same as level'));
   }
 });

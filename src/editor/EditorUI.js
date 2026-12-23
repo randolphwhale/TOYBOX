@@ -1,4 +1,5 @@
 import {Frustum,Matrix4} from 'three';
+import { inForce } from './SystemsDisplays.js';
 import {trialFor} from './tryPart.js';
 import { CATEGORIES, SKIES } from '../core/constants.js';
 import { LevelStore } from '../core/LevelStore.js';
@@ -29,6 +30,8 @@ import { registerPanel, listPanels, getPanel, onPanelsChange, panelVisible, pane
 import { partGroups } from '../core/LevelStore.js';
 import { hasFixedSizes } from '../parts/sizes.js';
 import { listGames } from '../game/GameProject.js';
+import { openMusicRoom } from './MusicRoom.js';
+import { openMovesMenu } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame } from './game/GameBoard.js';
 
 // Stream F. All editor DOM: top bar, palette, property panel host, status bar, coach card, modals, toasts.
@@ -162,7 +165,7 @@ export class EditorUI {
       this.extrasEl, this.searchBtn, this.helpBtn, this.moreBtn, this.testBtn, play);
     // overflow candidates: [element, priority (lower hides first), menu items when hidden]
     this.overflow = [
-      { el: sky, prio: 10, items: () => [{ label: 'Sky…', icon: 'sun', sub: SKY_INFO[ed.store.getLevel().settings.sky]?.label || 'Day', run: () => this.toggleSkyPop(this.moreBtn) }] },
+      { el: sky, prio: 10, items: () => [{ label: 'Sky…', icon: 'sun', sub: SKY_INFO[inForce(ed.store.getLevel()).sky]?.label || 'Day', run: () => this.toggleSkyPop(this.moreBtn) }] },
       { el: layer, prio: 20, items: () => [{ label: 'Slice up', icon: 'up', keys: ']', sub: fmtM(ed.layerY) + ' m now', run: () => ed.stepSlice(1) }, { label: 'Slice down', icon: 'down', keys: '[', run: () => ed.stepSlice(-1) }] },
       { el: this.helpBtn, prio: 30, items: () => [{ label: 'Help & shortcuts', icon: 'help', keys: '? / F1', run: () => this.openHelp() }] },
       { el: snapWrap, prio: 40, items: () => [{ label: ed.snap ? 'Snap to grid: on' : 'Snap to grid: off', icon: 'magnet', keys: 'G', checked: ed.snap, run: () => ed.toggleSnap() }, { label: 'Grid size & axes…', icon: 'grid', run: () => this.toggleSnapPop(this.moreBtn) }] },
@@ -237,7 +240,7 @@ export class EditorUI {
   renderToolButtons(refresh = true) {
     const ed = this.ed;
     const groups = new Map([['build', Object.entries(TOOL_INFO).map(([id, t]) => [id, t, true])]]);
-    for (const t of listTools()) { const g = t.group || 'shape'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([t.id, t, false]); }
+    for (const t of listTools()) { if (t.rail === false) continue; const g = t.group || 'shape'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([t.id, t, false]); }
     const kids = []; this.toolBtns = {}; this.customToolBtns = {};
     for (const [g, list] of groups) {
       if (!list.length) continue;
@@ -319,7 +322,7 @@ export class EditorUI {
     const ed = this.ed, k = (s) => kbdHtml(s), S = '<span class="sep">•</span>';
     if (ed.ptr?.kind === 'paint') return ed.ptr.area ? `Drag to grow the area ${S} release to place ${S} ${k('Esc')} cancel` : `Drag to paint a row ${S} release to place ${S} ${k('Esc')} cancel`;
     if (ed.ptr?.kind === 'marquee') return `Release to select everything in the box ${S} hold ${k('Shift')} to add`;
-    if (ed.ptr?.kind === 'move' && ed.ptr.started) return `Moving ${S} hold ${k('Shift')} to move off-grid`;
+    if (ed.ptr?.kind === 'move' && ed.ptr.started) return `Moving ${S} it goes on whatever you point at ${S} hold ${k('Alt')} to stay at this height ${S} ${k('Shift')} off-grid`;
     if (ed.spaceDown) return 'Drag to pan the view';
     if (this.mode && this.mode !== 'level') { const p = getPanel(this.mode); return `${esc(p?.title || 'Workspace')} ${S} click <b>&nbsp;Level&nbsp;</b> in the top bar or press ${k('Esc')} to go back to building`; }
     const t = ed.tool;
@@ -581,11 +584,12 @@ export class EditorUI {
     if (this.snapPop) { this.snapPop.remove(); this.snapPop = null; document.removeEventListener('pointerdown', this._popAway, true); this.refreshTools(); return true; } return false; }
   toggleSkyPop(anchor) {
     if (this.closePopovers()) return;
-    const ed = this.ed; const cur = ed.store.getLevel().settings.sky || 'day';
+    const ed = this.ed; const cur = inForce(ed.store.getLevel()).sky || 'day';
     const r = (anchor && anchor.offsetParent ? anchor : this.skyBtn.offsetParent ? this.skyBtn : this.moreBtn).getBoundingClientRect();
     this.skyPop = h('div', { class: 'tb-popover tb-skypop', style: { left: Math.max(8, Math.min(innerWidth - 300, r.left - 120)) + 'px', top: r.bottom + 10 + 'px' } },
       h('div', { class: 'tb-pop-lbl' }, 'Sky'),
-      h('div', { class: 'tb-skycards tb-skycards2' }, SKIES.map((s) => h('button', { class: cur === s ? 'on' : '', style: { background: SKY_INFO[s]?.bg }, onclick: () => { ed.setSettings({ sky: s }, 'Sky'); this.closePopovers(); }, html: icon(SKY_INFO[s]?.icon ?? 'sun', 20) + (SKY_INFO[s]?.label ?? s) }))));
+      h('div', { class: 'tb-skycards tb-skycards2' }, SKIES.map((s) => h('button', { class: cur === s ? 'on' : '', style: { background: SKY_INFO[s]?.bg }, onclick: () => { ed.setSettings({ sky: s }, 'Sky'); this.closePopovers(); }, html: icon(SKY_INFO[s]?.icon ?? 'sun', 20) + (SKY_INFO[s]?.label ?? s) }))),
+      h('button', { class: 'tb-act', style: { width: '100%', height: '34px', marginTop: '10px', fontSize: '13px' }, onclick: () => { this.closePopovers(); this.showSkySettings(); } }, 'All sky settings'));
     this.root.append(this.skyPop);
     this._skyAway = (e) => { if (this.skyPop && !this.skyPop.contains(e.target) && !this.skyBtn.contains(e.target)) this.closePopovers(); };
     document.addEventListener('pointerdown', this._skyAway, true);
@@ -632,7 +636,7 @@ export class EditorUI {
           this.modal.close();ed.cancelGesture();ed.autosave.flush();if(ed.preview?.on)ed.setPreview(false);
           ed.deps.onPlay?.({level:trial.level});
         }},h('span',{html:icon('play',16)}),selected?'Try selected part':'Try this part'),
-        h('p',{},trial.help+' Test on a separate floor. Tab returns to your level.')):null,
+        h('p',{},trial.help+' Test on a separate floor. Backspace returns to your level.')):null,
         d.userStamp ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Name'), h('input', { class: 'tb-text tb-stamp-rename', type: 'text', maxlength: 40, value: d.label })) : null,
         parts ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Contains'), h('p', {}, parts.join(', '))) : null,
         props.length ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Settings you can change'), h('p', {}, props.join(' • '))) : null,
@@ -685,7 +689,7 @@ export class EditorUI {
   refreshLevel() {
     const lvl = this.ed.store.getLevel();
     if (document.activeElement !== this.nameInput) this.nameInput.value = lvl.name;
-    const sk = SKY_INFO[lvl.settings.sky] ? lvl.settings.sky : 'day';
+    const sky = inForce(lvl).sky, sk = SKY_INFO[sky] ? sky : 'day';
     if (this.skyBtn) { this.skyBtn.style.background = SKY_INFO[sk].bg; this.skyBtn.innerHTML = icon(SKY_INFO[sk].icon, 20); this.skyBtn.dataset.tip = 'Sky: ' + SKY_INFO[sk].label; }
     this.renderGrid(); this.schedulePanel(true); this.refreshStats?.();
   }
@@ -832,10 +836,10 @@ const GESTURES = [
     ['Zoom', 'Wheel'], ['Focus the selection', 'F / Double-click']] },
   { group: 'Selecting', rows: [['Select a part', 'Click'], ['Add or remove a part', 'Shift click / Ctrl click'], ['Box select', 'Drag empty space, or Shift drag anywhere'], ['Copy a part\u2019s type (eyedropper)', 'I / Alt click'],
     ['Back to Select, deselect', 'Esc / Right-click'], ['Nudge the selection', '← → ↑ ↓'], ['Nudge it up or down', 'Shift ↑ / Shift ↓'], ['Nudge by 0.1 m', 'Alt with the arrow keys']] },
-  { group: 'Building', rows: [['Place off-grid', 'Shift (held)'], ['Stay on the slice, whatever is in the way', 'Alt (held)'], ['Paint a row', 'Drag (Place tool)'],
+  { group: 'Building', rows: [['Place off-grid', 'Shift (held)'], ['Stay on the slice, whatever is in the way', 'Alt (held)'], ['Paint a row', 'Drag (Place tool)'], ['Keep a dragged piece at its height', 'Alt (held while dragging)'],
     ['Move the piece you are placing', '← → ↑ ↓'], ['Raise or lower it', 'Shift ↑ / Shift ↓'], ['Place it', 'Enter'], ['Orbit while placing (trackpad)', 'Alt Shift drag']] },
   { group: 'Line brush & Scatter', rows: [['Finish the line', 'Enter / Double-click'], ['Remove the last point', 'Backspace'], ['Cancel the line', 'Esc'], ['Spacing or scatter radius', '- / =']] },
-  { group: 'Play', rows: [['Back to the editor', 'Tab'], ['Rule log while playing', 'F9']] },
+  { group: 'Play', rows: [['Back to the editor', 'Backspace'], ['Rule log while playing', 'F9']] },
 ];
 const KIND = {
   tool: { label: 'Tools', icon: 'select', color: '#4d8dff', w: 34 }, cmd: { label: 'Actions', icon: 'sparkle', color: '#8a5cf6', w: 26 }, panel: { label: 'Panels', icon: 'panelRight', color: '#16a99c', w: 22 },
@@ -927,11 +931,20 @@ const shellMethods = {
     C('browse.daily', 'Browse', 'Play the Daily Box', 'dice', () => import('../systems/boxgen.js').then((m) => m.playDailyBox(ui)).catch((e) => console.error('[boxgen]', e)), { order: ord(), tip: 'A fresh generated level every day', keywords: 'random generated challenge' });
     C('browse.title', 'Browse', 'Title screen', 'home', () => ui.showTitle?.(), { order: ord(), keywords: 'home main menu attic games' });
     // Help
+    C('sky.settings', 'Level', 'Sky settings', 'sun', () => ui.showSkySettings(), { order: ord(), keywords: 'day night weather time clock calendar days countdown season skybox' });
+    C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
+    C('music.room', 'Level', 'Music Room', 'music', () => openMusicRoom(ui.ed), { order: ord(), keywords: 'song tune soundtrack melody compose instrument' });
+    C('moves.menu', 'Level', "Pip's moves", 'motion', () => openMovesMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'moveset jump run spin punch crouch abilities follow-ups ruler' });
+    C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });
     C('help.coach', 'Help', 'First Level lesson', 'sparkle', () => ui.showCoach(), { order: ord(), keywords: 'tutorial tips intro how to build school' });
     C('help.controls', 'Help', 'Game controls…', 'keyboard', () => import('../ui/ControlsPanel.js').then((m) => m.openControls({ root: ui.uiRoot })).catch((e) => console.error('[controls]', e)), { order: ord(), tip: 'Keys + mouse or two hands on keys; change any key', keywords: 'rebind keyboard mouse bindings' });
   },
   showLevelSettings() { this.setMode('level'); for (const q of listPanels('right')) this.closePanel(q.id); this.ed.clearSelection(); this.schedulePanel(true); requestAnimationFrame(() => { this.propsScroll.scrollTop = 0; this.flashEl(this.props); }); },
+  showSkySettings() {
+    (this.ed.prefs.skyFolds ||= {}).all = true; this.ed.savePrefs(); this.showLevelSettings();
+    setTimeout(() => { const el = this.props?.querySelector('.tbsky'); if (el) { this.propsScroll.scrollTop += el.getBoundingClientRect().top - this.propsScroll.getBoundingClientRect().top - 8; } }, 80);
+  },
   flashEl(el) { el?.animate?.([{ boxShadow: '0 0 0 4px #4d8dff' }, { boxShadow: '0 0 0 0 rgba(77,141,255,0)' }], { duration: 700 }); },
   // ---------------- Menu (one button at far left: everything that used to crowd the top bar) ----------------
   toggleMainMenu() {

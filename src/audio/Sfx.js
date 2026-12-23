@@ -11,7 +11,7 @@
 // sfx.note(freqOrSemi, voice='bell', {volume, dur, pos})  musical note (value < 30 = semitones from C4, else Hz); NOTE_VOICES.
 // W3-11: sfx.attachWorld(ctx) -> music system (Beat Clock ctx.beat + ctx.music; see director.js), sfx.sting(kind),
 //   sfx.mixer (levels / set / onChange), sfx.setLevel('music'|'sfx'|'ui'|'master', v).
-import { S, ensure, tone, noise, N, mixer, markGesture } from './core.js';
+import { S, ensure, tone, noise, N, mixer, markGesture, onRenew } from './core.js';
 import { R, SFX_ALIAS, UI_SOUNDS, HEAVY, PRIORITY } from './sfxLib.js';
 import * as E from './musicEngine.js';
 import { attachWorld, noteSfx, noteListener, directorActive, activeLevelTrack } from './director.js';
@@ -51,6 +51,7 @@ function limit(key, now) {
   return key === 'coin' ? 1 : REPEAT_GAIN[n];
 }
 const streak = { t: -9, n: 0 };
+onRenew(() => { recent.clear(); globalT.fill(-9); streak.t = -9; streak.n = 0; }); // a fresh sound clock starts at 0: old times would mute everything
 const atten = (pos) => { const x = pos.x ?? pos[0] ?? 0, y = pos.y ?? pos[1] ?? 0, z = pos.z ?? pos[2] ?? 0; const d = Math.hypot(x - listener.x, y - listener.y, z - listener.z); return Math.max(0, Math.min(1, 1 - (d - 12) / 40)); };
 const ready = () => { const c = S.ctx; return c && !mixer.muted && c.state === 'running' ? c : null; };
 

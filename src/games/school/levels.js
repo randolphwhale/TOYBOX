@@ -190,7 +190,7 @@ function a7() {
   L.start([0, 1, -7]);
   L.add('water_round', [0, -2, 8], { scale: [5, 3, 4] });
   L.add('ground_slab', [0, -3, 8], { scale: [3, 1, 3] });
-  L.sign('Swim with {up} {left} {down} {right}. Press {jump} to rise, {crouch} to dive. {attack} under water: a swim dash.', [3, 1, -4], { yaw: 180 });
+  L.sign('Swim with {up} {left} {down} {right}. Press {jump} to rise, {crouch} to dive. {spin} under water: a swim dash.', [3, 1, -4], { yaw: 180 });
   L.group('Shells', [L.add('gem', [-5, 0.3, 6], { pid: 'a7-shell-a' }), L.add('gem', [5, 0.3, 10], { pid: 'a7-shell-b' }), L.add('gem', [0, 0.3, 13], { pid: 'a7-shell-c' })]);
   L.add('current', [-6, -1, 12], { yaw: 90, props: { speed: 3 } });
   counter(L, 'Shells', 3, 'Shells', 'gem');

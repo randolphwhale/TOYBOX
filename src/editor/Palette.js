@@ -15,6 +15,7 @@
 //   entry lists their parts (KIT_SHELVES / kitOf: def.kit, def.kits, tag 'kit:<k>', else id patterns); follows store 'settings'
 // - locked tiles (core/Collection.js, read defensively): silhouette + padlock; "Unlock everything" toggle
 // Pure helpers exported for tests: parseQuery(q), expandSynonyms(words), PAL_SYN, RECENT_MAX, suggestFor(q, defs), KIT_SHELVES, kitOf(def).
+import { inForce } from './SystemsDisplays.js';
 import { isToypackId } from '../toypacks/index.js';
 import { CATEGORIES, FRANCHISES, getFranchise } from '../core/constants.js';
 import * as COL from '../core/Collection.js';
@@ -235,7 +236,7 @@ export const paletteMethods = {
   palCatStyle(id) { return id === 'recent' ? RECENT_STYLE : id === 'kits' ? KITS_STYLE : this.catStyle(id); },
   // kits switched on for what is being edited: the open game's systems while editing one of its levels, else level.settings.kits
   activeKits() {
-    let sys = null;
+    let sys = null, rows = null; try { rows = inForce(this.ed.store.getLevel()).systems; } catch (e) {} // turned on in Systems & displays
     try { const GB = window.__tbGameBoard; const g = GB?.currentGame?.(); if (g && GB.editingLevel?.()) sys = g.systems; } catch (e) {}
     if (!sys) { try { sys = this.ed.store?.getLevel?.()?.settings?.kits; } catch (e) {} }
     if (!this._kitSub && this.ed.store?.on) { // Level Settings writes kits through the store's 'settings' event
@@ -243,7 +244,7 @@ export const paletteMethods = {
       try { this.ed.store.on('settings', () => { const sig = this.activeKits().join(); if (sig !== this._kitSig) { this._kitSig = sig; this.renderGrid(); } }); } catch (e) {}
     }
     const on = Array.isArray(sys) ? new Set(sys) : sys && typeof sys === 'object' ? new Set(Object.keys(sys).filter((k) => sys[k])) : null; // ['kart'] or { kart: true }
-    const kits = on ? Object.keys(KIT_SHELVES).filter((k) => on.has(k)) : [];
+    const kits = Object.keys(KIT_SHELVES).filter((k) => on?.has(k) || rows?.[k]?.on === true);
     this._kitSig = kits.join(); return kits;
   },
   kitDefs(kits = this.activeKits()) {

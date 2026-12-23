@@ -7,7 +7,7 @@ import {prepareControl,restoreControl,stepControl,primaryName} from './borrowCon
 
 export {forms} from './borrowForms.js';
 export const lookoutAbilities={watch_nest:'Hold to sight • Release to pierce',watch_rack:'Fan barrage',watch_beacon:'Alarm pulse'};
-const exitActions=['attack','aim','cast','swap','drop','jump','crouch','whistle','action'];
+const exitActions=['run','spin','attack','aim','cast','swap','drop','jump','crouch','whistle','action'];
 
 // These pieces are spawned as actors for contacts. They do not own a turn:
 // a parent controls the whole attack, supports a rider, or owns the boss HP.

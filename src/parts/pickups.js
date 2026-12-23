@@ -73,9 +73,9 @@ function pickupProxy(part, ctx, power, color) {
   const v = spinProxy(ctx, 'pu:' + power, () => designsMesh(power, ctx.kit, color)); if (!v) return null;
   const halo = new THREE.Group(); halo.name = 'halo'; halo.position.y = 0.06; v.object3D.add(halo);
   const disc = new THREE.Group(); disc.position.y = 0.04; v.object3D.add(disc);
-  const hs = [bindInstance(ctx.root, 'pu:halo:' + color, () => ctx.kit.sparkleRing(0.42, color), halo, { castShadow: false }),
-    bindInstance(ctx.root, 'pu:disc:' + color, () => glowDisc(ctx.kit, color), disc, { castShadow: false })];
-  const d = v.dispose;
+  const hs = [bindInstance(ctx.root, 'pu:halo:' + color, () => ctx.kit.sparkleRing(0.42, color), halo, { castShadow: false, ownsTemplate: true }),
+    bindInstance(ctx.root, 'pu:disc:' + color, () => glowDisc(ctx.kit, color), disc, { castShadow: false, ownsTemplate: true })];
+  const d = v.dispose; v.handles = hs;
   v.dispose = () => { d(); for (const h of hs) h?.dispose(); };
   return v;
 }

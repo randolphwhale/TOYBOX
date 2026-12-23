@@ -27,6 +27,7 @@ import rail from './classes/rail.js';
 import sled from './classes/sled.js';
 import airship from './classes/airship.js';
 import rocket from './classes/rocket.js';
+import { rideBodyFields } from '../../play/bouncy.js';
 
 export const CLASS_ORDER = [kart, bike, buggy, hover, boat, sub, plane, heli, glider, tank, mech, rail, sled, airship, rocket];
 for (const c of CLASS_ORDER) registerClass(c);
@@ -90,6 +91,7 @@ export const VEHICLE_ACCEPTS = ['lock', 'unlock', 'refuel', 'repair', 'destroy',
 // editor props every drivable shares (stat sliders within +/-30 %, lock + key, fuel, respawn, NPC driver, ...)
 function commonProps(rec) {
   const P = {
+    ...rideBodyFields(),
     hullPoints:N('Hull',rec.stats.hull??4,1,999,1,'Hits before this machine breaks down'),
     topMul: N('Top speed', 1, 0.5, 2, 0.05, 'Multiplies this machine\'s top speed (0.5 to 2)'),
     accMul: N('Acceleration', 1, 0.5, 2, 0.05, 'Multiplies how fast it gets up to speed'),

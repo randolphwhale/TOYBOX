@@ -51,7 +51,8 @@ for (const [direction,axis] of Object.entries(axes))for (const degrees of [90,37
   expect(!p.dead&&!p.held&&p.grounded,'front control');
   expect(Math.abs(p.pos.dot(across))<.07,'front at door');
   expect(p.loadout.carry.item===crate,'returned with crate');
-  expect(crate.pos.clone().sub(p.pos).dot(normal)>1.65,'carried upright');
+  // hugged at his chest: off the floor, and upright in his own gravity
+  expect(crate.pos.clone().sub(p.pos).dot(normal)>.15&&new V(0,1,0).applyQuaternion(crate.object3D.quaternion).dot(normal)>.95,'carried upright');
   const x=p.pos.dot(along);i.move.x=-1;tick(28);
   expect(x-p.pos.dot(along)>1.6,'departure');
   expect(!w.entities.some(e=>e._errd)&&!w._pErr,'world errors');

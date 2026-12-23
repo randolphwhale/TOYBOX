@@ -22,9 +22,7 @@ export const HP_PER_HEART = 8;        // 1 old heart = 8 HP: legacy hazards conv
 export const xpToNext = (L) => Math.round(40 + 22 * L + 3 * L * L);
 export function totalXpFor(L) { let s = 0; for (let i = 1; i < L; i++) s += xpToNext(i); return s; }
 export const maxHpFor = (grit, lvl, bonus = 0) => Math.round(20 + 6 * grit + 4 * lvl + bonus);
-// enemies: HP x (1 + 0.22 (L-1)), damage x (1 + 0.15 (L-1))
-export const enemyHpMul = (L) => 1 + 0.22 * (Math.max(1, L) - 1);
-export const enemyDmgMul = (L) => 1 + 0.15 * (Math.max(1, L) - 1);
+export { enemyHpMul, enemyDmgMul } from '../../../systems/enemyLevels.js';
 // XP for a kill: 8 x level x rank, -20% per level the hero out-levels it (floor 10%)
 export const RANKS = { normal: 1, elite: 3, boss: 10 };
 export function killXp(enemyLvl, rank, heroLvl) {

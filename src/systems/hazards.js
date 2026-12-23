@@ -18,6 +18,7 @@
 //   (pos, fwd, speed, boostT, airborne, boost(), hitReact()) so kart-only side effects (speed drag, boosts) map to walkers too.
 //   Pieces whose entity (or retro rig) defines onFoot() handle walkers themselves and are skipped for the hero.
 import * as THREE from 'three';
+import { rewindTable } from '../play/rewindOrder.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const vec = (v, out = new THREE.Vector3()) => (v ? (Array.isArray(v) ? out.set(+v[0] || 0, +v[1] || 0, +v[2] || 0) : out.set(v.x || 0, v.y || 0, v.z || 0)) : null);
@@ -52,7 +53,7 @@ export function crushActor(ctx, e, o = {}) {
 }
 // crush every enemy whose position, in the crusher entity's local frame (unscaled yaw frame), passes test(l, e). Per-crusher
 // cooldown per foe (0.8 s) so a slab resting on a foe hits it once.
-const _crushCd = new WeakMap();
+const _crushCd = rewindTable(new WeakMap());
 export function crushEnemiesIn(ctx, ent, r, test, o = {}) {
   let list = null; try { list = ctx?.world?.entitiesInRadius?.(ent.pos, r, (e) => e && e !== ent && e.isEnemy && !e.isBoss && e.alive !== false && !e.dead) || null; } catch (e) { list = null; }
   if (!list || !list.length) return 0;
@@ -140,7 +141,7 @@ const awayOf = (h, p) => { const l = toLocalH(h, p); const s = Math.sin(h.yaw ||
 // Pull-style kart pieces (fern / fold: the piece looks up the karts near it each step and calls kart.hitReact / boost / speed)
 // call kartsAndWalkers(ctx, pos, r) instead of a bare isKart query: it returns the karts plus class vehicles and a kart-shaped
 // stand-in for the hero on foot / on a mount and for each enemy near, so the same piece code acts on every actor.
-const WALK = new WeakMap(); const BOOSTED = new WeakMap(); // ctx -> Set of walker stand-ins with a boost still running
+const WALK = rewindTable(new WeakMap()); const BOOSTED = rewindTable(new WeakMap()); // ctx -> Set of walker stand-ins with a boost still running
 const boosted = (ctx) => { let b = BOOSTED.get(ctx); if (!b) { b = new Set(); BOOSTED.set(ctx, b); } return b; };
 function walkerFor(ctx, a, isPlayer) {
   let m = WALK.get(ctx); if (!m) { m = new WeakMap(); WALK.set(ctx, m); }

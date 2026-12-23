@@ -162,6 +162,12 @@ function keepPatch() {
 //     turned away from the sun, an interior and a cast shadow read the same; lit faces keep the 3-step ramp.
 // SHADOW_TONE (exported for dev/qa/p1_shadow.mjs): toon ramp value used for unlit surfaces (x (1 - shadow intensity)).
 export const SHADOW_TONE = 1.0;
+// Soft light: what the parts of a scene that the sun does not reach look like (every lit material, no extra light or pass).
+//   shadow: tint of the little sunlight left in a shadow (cool, so shadows read blue-green / violet, never black);
+//   fill:   sky light on upright faces, strongest on the side away from the sun: the dark side keeps its form and its colour;
+//   air:    share of the ambient light that ignores the surface's own hue, so a pure green or brown never goes to a dead dark tone.
+export const SOFT_LIGHT = { shadow: [0.9, 1.1, 1.7], fill: [0.95, 0.8, 0.82], air: 0.08 };
+const glv = (a) => a.map((v) => v.toFixed(3)).join(', ');
 let shadowShading = false;
 export function installShadowShading() {
   if (shadowShading) return; shadowShading = true;
@@ -187,8 +193,22 @@ export function installShadowShading() {
 			#ifdef TB_TOON_SUN
 			if ( receiveShadow ) tbSunLit = tbVis;
 			#endif
-			directLight.color *= mix( 1.0 - directionalLightShadow.shadowIntensity, 1.0, tbVis );
+			#ifdef TB_SUN_VIS
+			tbSunVis = tbVis;
+			#endif
+			directLight.color *= mix( vec3( ${glv(SOFT_LIGHT.shadow)} ) * ( 1.0 - directionalLightShadow.shadowIntensity ), vec3( 1.0 ), tbVis );
 		}`);
+  // soft light (see SOFT_LIGHT): runs after every direct light, before the ambient is applied
+  C.lights_fragment_begin += `
+#if defined( RE_IndirectDiffuse ) && NUM_HEMI_LIGHTS > 0 && NUM_DIR_LIGHTS > 0
+	{
+		vec3 tbUp = hemisphereLights[ 0 ].direction, tbSun = directionalLights[ 0 ].direction;
+		vec3 tbAway = tbUp * dot( tbSun, tbUp ) - tbSun; tbAway /= max( length( tbAway ), 0.001 ); // level direction away from the sun
+		float tbFill = 0.5 + 0.5 * dot( geometryNormal, tbAway ), tbSide = 1.0 - abs( dot( geometryNormal, tbUp ) );
+		irradiance += hemisphereLights[ 0 ].skyColor * vec3( ${glv(SOFT_LIGHT.fill)} ) * tbFill * tbSide;
+		material.diffuseColor = mix( material.diffuseColor, vec3( dot( material.diffuseColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${SOFT_LIGHT.air.toFixed(3)} );
+	}
+#endif`;
   C.lights_toon_pars_fragment = C.lights_toon_pars_fragment.replace('varying vec3 vViewPosition;', 'varying vec3 vViewPosition;\n#define TB_TOON_SUN\nfloat tbSunLit = -1.0; // < 0: no shadow info for this light (plain ramp)')
     .replace('vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;', `vec3 tbRamp = getGradientIrradiance( geometryNormal, directLight.direction );
 	if ( tbSunLit >= 0.0 ) tbRamp = mix( vec3( ${SHADOW_TONE.toFixed(3)} ), tbRamp, tbSunLit );

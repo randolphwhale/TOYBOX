@@ -36,7 +36,7 @@ import { clamp, smoothDamp, DEG } from './springs.js';
 export const SECRET_R = 0.2;
 export const CAST_R = 0.3, MIN_CLIP = 0.35, STAND = 0.24, MIN_DIST = 2.2, MIN_IN = 3.0, LIFT_MAX = 2.7;
 const PROBES = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 0]].map((a) => new THREE.Vector3(...a));
-const _up = new THREE.Vector3(0, 1, 0);
+const _up = new THREE.Vector3(0, 1, 0), _dn = new THREE.Vector3(0, -1, 0);
 const _o = new THREE.Vector3(), _o2 = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Vector3();
 
 // a pole / post / thin trunk: the lens may graze through it (see lensBlock)
@@ -170,6 +170,15 @@ export class CameraCollision {
   _freeBeyond(fc, d, a, b, step = 0.5) {
     for (let t = a + step; t <= b + 1e-6; t += step) if (!this.solidAt(_q.copy(fc).addScaledVector(d, t))) return t;
     return null;
+  }
+  // how far the lens spot pt must rise to be back above a wide floor (8 m or more each way) that lies between it and the
+  // height of the hero's feet (0: it is not under one). A platform the lens can see past the edge of does not count:
+  // looking up at that from below is a fair view.
+  underFloor(pt) {
+    const p = this.player?.pos, top = p ? p.y + 0.3 : 0; if (!p || pt.y > top) return 0;
+    const h = this._ray(_o.set(pt.x, top, pt.z), _dn, top - pt.y), c = h?.collider;
+    if (!c || !((h.normal?.y ?? 0) > 0.5) || this.ignoredCollider(c) || Math.min(c.maxX - c.minX, c.maxZ - c.minZ) < 8) return 0;
+    return top - h.dist + 0.27 - pt.y;
   }
   // lens distance along d from fc (see header)
   // out (optional): out.lift = metres the lens must rise to clear a solid instead of coming in (0 when not needed)

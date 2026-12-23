@@ -39,7 +39,7 @@ export const OBJECTIVE_TYPES = [
     { key: 'count', label: 'How many (0 = all)', kind: 'number', min: 0, max: 99, step: 1, default: 0 }] },
   { type: 'race', label: 'Race', icon: 'clock', blurb: 'Fly or run through the numbered rings in order, then cross the finish.', fields: [
     { key: 'time', label: 'Time limit (s, 0 = none)', kind: 'number', min: 0, max: 900, step: 5, default: 0 }] },
-  { type: 'survive', label: 'Survive', icon: 'heart', blurb: 'Stay alive for a while (dying restarts the clock).', fields: [
+  { type: 'survive', label: 'Survive', icon: 'heart', blurb: 'Stay alive for a while (dying sets the clock back).', fields: [
     { key: 'time', label: 'Seconds', kind: 'number', min: 5, max: 900, step: 5, default: 60 }] },
   { type: 'deliver', label: 'Deliver', icon: 'items', blurb: 'Carry things onto a delivery pad, or to a townsfolk (set "To").', fields: [
     { key: 'tag', label: 'Item tag (blank = any)', kind: 'text', placeholder: 'e.g. crate', default: '' },
@@ -344,7 +344,7 @@ export function createObjectives(ctx) {
       // V2-09 polled story steps (5x a second)
       pollT -= dt;
       if (pollT <= 0) { pollT = 0.2; for (let i = 0; i < list.length; i++) { const ob = list[i]; if (ob.active && ob.n < ob.count && POLL_TYPES.has(ob.type)) O._poll(ob, i); } }
-      if (winT >= 0) { winT -= dt; if (winT < 0) { winT = -2; try { if (O.allDone) ctx.game?.win?.({ force: true }); } catch (e) { console.error(e); } } }
+      if (winT >= 0) { winT -= dt; if (winT < 0) { winT = -2; try { if (O.allDone) ctx.game?.win?.({ force: true, by: 'goals' }); } catch (e) { console.error(e); } } }
     },
     _poll(ob, i) {
       let n = 0;
@@ -393,5 +393,6 @@ export function createObjectives(ctx) {
     if (list.some((ob) => !ob.active)) on('signal', (ch, onv) => { if (onv) O.activate(ch); });
     if (list.some((ob) => ob.type === 'watch')) on('cutscene', (p) => { if (p?.done && p.name) O.report('watch', { tag: p.name }); });
   }
+  ctx.rewind?.add({ name: 'objectives', roots: [list, qmap], get: () => [toastT, winT, pollT], set: (v) => { [toastT, winT, pollT] = v; } }); // checkpoint rewind (play/rewind.js)
   return O;
 }

@@ -22,6 +22,7 @@ import { Entity } from '../play/Entity.js';
 import { box, surface } from '../collision/shapes.js';
 import { KART_TRIGGERS, KART_ACTIONS, registerKartVocab } from '../packs/heads/kart.js';
 import { showcase as ktShowcase, pieceGeom, localToWorld as ktWorld, dirToWorld as ktDir } from './kit_kart_track.js';
+import { rideBodyFields } from '../play/bouncy.js';
 
 const _a = new THREE.Vector3();
 const sfx = (ctx, n, o) => { try { ctx?.audio?.play?.(n, o || {}); } catch (e) {} };
@@ -329,6 +330,7 @@ const rivalDef = {
     name: { type: 'text', label: 'Name (blank = personality)', default: '' },
     color: { type: 'color', label: 'Colour (blank = personality)', default: '' },
     controller: { type: 'text', label: 'Controller name', default: '', tip: 'Only race for the controller with this track name (blank = any)' },
+    ...rideBodyFields(),
   },
   buildMesh: (part, kit) => { const p = PERS.find((x) => x[0] === part.props?.personality) || PERS[0]; return makeKartMesh(kit, { color: part.props?.color || p[2], body: p[3], accent: '#ffffff' }); },
   create: (part, ctx) => ctx.kits?.kart?.make?.('rival', part, ctx) || new Entity(part, ctx),

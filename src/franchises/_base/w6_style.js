@@ -56,7 +56,7 @@ function judgeMesh(part, kit) {
 class StyleJudge extends Mech {
   constructor(part, ctx) {
     super(part, ctx);
-    this.style = ensureStyle(ctx, this, { hold: num(part, 'hold', 3), gain: num(part, 'gain', 1), movement: bool(part, 'movement', true), combat: bool(part, 'combat', true), sparks: bool(part, 'sparks', true), hud: bool(part, 'hud', true) });
+    this.style = ensureStyle(ctx, this, { hold: num(part, 'hold', 3), gain: num(part, 'gain', 1), movement: bool(part, 'movement', true), combat: bool(part, 'combat', true), sparks: bool(part, 'sparks', true) });
     this.shown = -1; this.lift = 0;
   }
   step(dt) {
@@ -93,7 +93,6 @@ const styleJudge = {
     movement: { type: 'bool', label: 'Movement style', default: true },
     combat: { type: 'bool', label: 'Combat style', default: true },
     sparks: { type: 'bool', label: 'Rank-up sparks', default: true },
-    hud: { type: 'bool', label: 'Show meter', default: true },
   },
   buildMesh: judgeMesh,
   colliders: () => [box(2.8, 1.1, 1.15)],

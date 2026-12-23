@@ -2,6 +2,12 @@
 
 Open Toybox-Builder.html in a desktop browser. Export your levels from the older build before moving files. Browsers can keep local saves separate for different paths.
 
+## Successor • Dying rewinds the level
+
+When Pip dies, the level now goes back to how it was when the checkpoint was first reached: coins and the coin count, enemies, boxes, doors, keys, goals, gear and powerups. Before any checkpoint it goes back to the start of the level. Holding Retry does the same without counting a death.
+
+To keep the earlier behaviour, open **Level → When the hero dies** and choose **Keep progress**. Older levels have no saved choice, so they rewind too. Matches, score games and survival games keep progress unless you choose otherwise.
+
 ## Build 42 • Borrowed Wings and Melt and Set
 
 **Borrowed Wings** is a short flying course. Stand by Flit, press Shift + E, release Shift and fly forward with W. Hold Space to climb, let go to hover and press E over the garden to come back as Pip. These are the default bindings. Use the on-screen prompts with remapped controls. The [maker guide](qa/release/build42/hosts/Maker-guide.md) explains how to build a course and the [exceptions list](qa/release/build42/hosts/Exceptions.md) explains protected actors.

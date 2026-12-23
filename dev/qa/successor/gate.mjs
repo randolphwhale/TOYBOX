@@ -25,7 +25,7 @@ let checks = [
   ...QA('v1_ai.test replay menu.nav level.compat replay36 f3_aim'), // longest first
   ...ALL('dev/qa'), ...ALL('dev/qa/successor'), ...ALL('dev/A'),
   ...QA('determinism.lint originality.lint ribbon39 mesh39 actors39 gravity23 surface25 riders25 spin31 flip37 p2_movement k1_view k2_mode windows38 press38'),
-  `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs',
+  `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs', `dev/qa/skySettingsBrowser.mjs --dist ${DIST}`, `dev/qa/skyboxBrowser.mjs --dist ${DIST}`,
   ...['1/3', '2/3', '3/3'].map((s) => `dev/qa/sizes43.mjs --shard=${s}`),
 ];
 checks = [...new Set(checks)].filter((c) => (!has('quick') || !SLOW.has(c)) && (!only.length || only.some((o) => c.includes(o))));
@@ -46,7 +46,7 @@ const failures = (r) => {
 
 fs.mkdirSync(OUT, { recursive: true });
 const { srv, url } = serve(DIST); // for the checks that take --url
-checks.push(...['arrow,pointer,selected', 'slice', 'group,view', 'unchanged'].map((o) => `dev/qa/placing.browser.mjs --url=${url} --only=${o}`).filter((c) => !only.length || only.some((o) => c.includes(o))));
+checks.push(...['arrow,pointer,selected', 'slice', 'group,view', 'unchanged', 'walls,landing', 'face out,dragging'].map((o) => `dev/qa/placing.browser.mjs --url=${url} --only=${o}`).filter((c) => !only.length || only.some((o) => c.includes(o))));
 const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) : {};
 const b = await run('npx', ['vite', 'build', '--outDir', DIST, '--emptyOutDir'], path.join(OUT, 'build.log'));
 if (b.code) { console.error(b.text.slice(-3000)); console.error('\nThe build fails.'); process.exit(1); }
@@ -56,7 +56,7 @@ const results = {}; const queue = [...checks]; let bad = 0;
 await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length)) }, async () => {
   while (queue.length) {
     const c = queue.shift(), name = c.replace(/ .*/, ''), log = path.join(OUT, name.replace(/\W+/g, '_') + '.log');
-    const r = await run(process.execPath, c.split(' '), log), f = failures(r), fresh = f.filter((x) => !(known[name] || []).includes(x));
+    const r = await run(process.execPath, c.match(/--only=.*|\S+/g), log), f = failures(r), fresh = f.filter((x) => !(known[name] || []).includes(x));
     results[name] = f; if (fresh.length) bad++;
     console.log(`${!f.length ? 'ok   ' : fresh.length ? 'NEW  ' : 'known'} ${String(r.secs).padStart(3)}s ${name}`);
     for (const x of fresh) console.log('        ' + x);

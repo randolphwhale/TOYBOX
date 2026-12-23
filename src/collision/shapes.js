@@ -32,6 +32,11 @@ export const stairs = (w, h, d, n = 4, offset = [0, 0, 0], flags = {}) => Array.
 //   trigger:'<zone name>', territory:'<zone name>', cam:{...cam_volume spec}
 // solid extruded polygon (flat top). pts = [[x,z],...] local metres around offset (any winding, concave ok)
 export const poly = (pts, h, offset = [0, 0, 0], flags = {}) => ({ shape: 'poly', offset, poly: pts, h, flags: F(flags) });
+// flat ring you can see and fall through (a hoop's rim): n solid pieces around a hole, R = middle of the band, w = its width
+export const rim = (R, w, h, offset = [0, 0, 0], flags = {}, n = 12) => Array.from({ length: n }, (_, i) => {
+  const at = (k, r) => { const a = (k / n) * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; };
+  return poly([at(i, R - w / 2), at(i + 1, R - w / 2), at(i + 1, R + w / 2), at(i, R + w / 2)], h, offset, { camIgnore: true, ...flags });
+});
 // solid round shapes (approximate through the height-field path: fine for bumpers / boulders, exact for queries)
 export const sphere = (r, offset = [0, 0, 0], flags = {}) => ({ shape: 'sphere', offset, radius: r, h: 2 * r, flags: F(flags) });
 export const capsule = (r, length, axis = 'y', offset = [0, 0, 0], flags = {}) => ({ shape: 'capsule', offset, radius: r, length, axis, h: axis === 'y' ? length : 2 * r, flags: F(flags) });
