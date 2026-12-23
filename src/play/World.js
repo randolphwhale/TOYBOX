@@ -146,6 +146,14 @@ const PHASES = ['pre', 'world', 'post'];
 const pausableEnt = (e) => e.pausable !== false && (e.pausable === true || !!e.isEnemy || !!e.isProjectile || !!e.isPal);
 const toArr3 = (p, d = [0, 0, 0]) => (p == null ? [...d] : p.isVector3 ? [p.x, p.y, p.z] : Array.isArray(p) ? [+p[0] || 0, +p[1] || 0, +p[2] || 0] : typeof p === 'object' ? [+p.x || 0, +p.y || 0, +p.z || 0] : [...d]);
 
+// take the speed out of a ride, however it keeps it
+function standStill(ride) {
+  for (const o of [ride, ride.body, ride.kb, ride.kb?.body, ride.S, ride.st]) {
+    if (!o || typeof o !== 'object') continue;
+    o.vel?.set?.(0, 0, 0);
+    for (const k of ['spd', 'speed', 'v', 'V', 'thr', 'throttle', 'yawRate']) if (typeof o[k] === 'number' && Object.getOwnPropertyDescriptor(o, k)?.writable) o[k] = 0;
+  }
+}
 export class World {
   constructor(level, deps = {}) {
     this.level = level || { version: 1, name: 'Level', settings: {}, parts: [] };
@@ -1289,10 +1297,12 @@ export class World {
   // retry: the player asked for it (hold Retry) without dying
   _respawnPlayer(retry = false) {
     const p = this.player; if (!p) return;
-    let undone = false;
+    let undone = false, ride = null;
+    let held = null; // carried when the checkpoint was reached: still in his arms, not dropped on his feet
     const suit = this.player._suitKeep; // the level keeps suits over a death (level.ext.suits.keepOnCheckpoint)
     try { undone = this.rewind.rewind(); } catch (e) { console.error('[World] rewind', e); }
     if (undone && suit && !p.suit) p._suitKeep = suit;
+    if (undone) { held = p.loadout?.carry?.item || null; ride = p.mounted; }
     const cp = this.game.respawnPoint?.() || this.spawnPoint; // S2 sweep: live / safe checkpoint (GameState.respawnPoint)
     this.game.wound=0;
     this.game.hearts = this.game.maxHearts;
@@ -1301,6 +1311,8 @@ export class World {
     try {
       if (typeof p.respawn === 'function') p.respawn(cp.pos.clone(), cp.yaw);
       else { p.pos.copy(cp.pos); p.dead = false; this.events.emit('respawn', { pos: cp.pos.clone() }); }
+      if (ride) standStill(ride); // he is on foot again: what he rode through the checkpoint must not drive on without him
+      if (held?.alive !== false && held && !held.carriedBy) p.loadout.carry.pickUp(held);
     } catch (e) { console.error(e); }
   }
 

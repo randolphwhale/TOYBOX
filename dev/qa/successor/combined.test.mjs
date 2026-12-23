@@ -1,0 +1,53 @@
+// Faults found by playing the combined successor build, where two new parts met. Each check failed before its fix.
+//   the camera never goes under the ground on a fast look down; a glider is not a long fall; what Pip carried when he
+//   reached a checkpoint is back in his arms, and what he rode waits for him; hats made for the classic head sit on the new one.
+import * as THREE from 'three';
+import { engine, makeWorld, stubInput, setInput, silence } from '../lib.mjs';
+await engine(); silence();
+const { PlayerModel } = await import('../../../src/play/PlayerModel.js');
+let pass = 0, fail = 0;
+const ok = (n, c, d = '') => { c ? pass++ : fail++; process.stdout.write(`  ${c ? 'PASS' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}\n`); };
+const P = (id, type, pos, scale = [1, 1, 1], props = {}) => ({ id, type, pos, rot: 0, yaw: 0, scale, props });
+async function play(parts, settings = {}) {
+  const w = await makeWorld({ version: 1, name: 'combined', settings: { killY: -20, ...settings }, parts }), inp = stubInput(); setInput(w, inp);
+  const t = { w, inp, get p() { return w.player; }, step(n = 1) { for (let i = 0; i < n; i++) { w.update(1 / 60); inp.clearEdges?.(); } },
+    press(b) { inp[b].pressed = inp[b].held = true; t.step(2); inp[b].held = false; inp[b].released = true; t.step(1); }, to(x, z = 0) { t.p.teleport({ x, y: 0.05, z }); t.step(20); } };
+  t.step(5); return t;
+}
+
+{ // camera: every quick look down and round, on open ground, by a wall and up on a block
+  const FLOOR = P('g', 'ground_slab', [0, -1, 0], [8, 1, 8]);
+  for (const [name, y, extra] of [['open ground', 0, []], ['beside a wall', 0, [P('b', 'block', [0, 0, -4], [4, 5, 1])]], ['on a block', 5, [P('b', 'block', [0, 0, 0], [3, 5, 3])]]]) {
+    const t = await play([FLOOR, P('s', 'start', [0, y, 0]), ...extra]), cam = t.w.camera, eye = cam.rig.camera; t.step(60);
+    let low = Infinity, seed = 5; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 60; k++) { cam.pitch = k % 2 ? -1.2 : 0.2 + R() * 0.8; cam.yaw += (R() - 0.5) * 3; for (let i = 0; i < 25; i++) { t.step(); low = Math.min(low, eye.position.y); } }
+    ok(`camera stays above the ground: ${name}`, low > 0.05, 'lowest ' + low.toFixed(2)); t.w.dispose?.();
+  }
+}
+{ // the long-falls rule while gliding
+  const t = await play([P('s', 'start', [0, 41, 0]), P('g', 'ground_slab', [0, 40, 0], [0.5, 1, 0.5]), P('h', 'hang_glider', [0, 41, 0])], { killY: -60, deathZones: { fall: { on: true, max: 12 } } });
+  t.press('action'); t.step(5); const on = !!t.p.mounted, y0 = t.p.pos.y; t.inp.move.z = 1; let died = false;
+  for (let i = 0; i < 1500 && !died && y0 - t.p.pos.y < 30; i++) { t.step(); died = t.p.dead; }
+  ok('a hang glider can go down 30 m under a 12 m fall rule', on && !died && y0 - t.p.pos.y >= 30, `on ${on}, down ${(y0 - t.p.pos.y).toFixed(1)} m`); t.w.dispose?.();
+}
+for (const type of ['base_crate', 'base_bomb', 'base_beach_ball']) {
+  const t = await play([P('g', 'ground_slab', [0, -1, 0], [8, 1, 4]), P('s', 'start', [0, 0, 0]), P('c', type, [10, 0, 0]), P('cp', 'checkpoint', [-12, 0, 0])]);
+  t.to(9); t.p.yaw = Math.PI / 2; t.press('action'); t.step(20); const had = t.p.loadout.carry.item === t.w.byId.get('c'); t.to(-12); const reached = !!t.w.game.checkpoint;
+  t.to(0); t.press('attack'); t.step(40); const gone = !t.p.loadout.carry.item; t.p.kill('test'); t.step(115);
+  ok(`${type}: carried at the checkpoint, thrown, carried again after dying`, had && reached && gone && t.p.loadout.carry.item === t.w.byId.get('c'), `had ${had}, checkpoint ${reached}, thrown ${gone}, now ${!!t.p.loadout.carry.item}`); t.w.dispose?.();
+}
+for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
+  const t = await play([P('g', 'ground_slab', [0, -1, 0], [8, 1, 8]), P('s', 'start', [0, 0, 0]), P('r', type, [0, 0, -10]), P('cp', 'checkpoint', [0, 0, 8], [4, 1, 1])]), r = t.w.byId.get('r');
+  t.p.teleport({ x: 1.8, y: 0.05, z: -10 }); t.step(20); t.press('action'); t.step(40); const on = !!t.p.mounted;
+  for (let i = 0; i < 500 && !t.w.game.checkpoint; i++) { t.inp.move.z = 1; t.w.camera.yaw = 0; t.step(); }
+  t.inp.move.z = 0; const z = r.pos.z; t.step(30); t.p.kill('test'); t.step(290); const now = t.w.byId.get('r')?.pos.z;
+  ok(`${type}: ridden through a checkpoint, it waits there after a death`, on && !!t.w.game.checkpoint && !t.p.mounted && Math.abs(now - z) < 0.5, `at ${z.toFixed(1)}, now ${now?.toFixed(1)}`); t.w.dispose?.();
+}
+{ // hats: the dome covers the crown of the head it sits on
+  const m = new PlayerModel(null, {}), size = (o) => new THREE.Box3().setFromObject(o, true); m.root.updateMatrixWorld(true);
+  const { SUIT_IDS } = await import('../../../src/play/player/suits.js'), low = [];
+  for (const id of SUIT_IDS) { m.setSuit(id); m.root.updateMatrixWorld(true); if (!m.hatObj) continue; const hat = size(m.hatObj), hair = size(m.hairNoBeanie); if (hat.max.y < hair.max.y - 0.005 || !m.hairNoBeanie.visible || m.hat.visible) low.push(id); }
+  ok('every suit hat reaches over the top of Pip\'s head', !low.length, low.join() || SUIT_IDS.length + ' suits');
+  m.setSuit(null); ok('the beanie and its hair come back', m.hat.visible && m.hairUnderHat.visible && !m.hairNoBeanie.visible); m.dispose();
+}
+process.stdout.write(`combined: ${pass} passed, ${fail} failed\n`); process.exit(fail ? 1 : 0);

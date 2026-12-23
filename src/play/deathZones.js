@@ -229,7 +229,7 @@ export class DeathZones {
     if (!ride) return p.grounded || p.held || p.climb || p.onHandhold || CARRIED.has(p.state);
     if (ride === host && (HOST_FLIES.has(borrow.jump) || borrow.climbing)) return true;
     // rails, ziplines and ropes carry the hero and have no body of their own; a craft is flying, not falling
-    if (ride.isCraft || ride.hang || !ride.body) return true;
+    if (ride.isCraft || ride.flies || ride.hang || !ride.body) return true;
     return ride.kb ? !ride.kb.airborne : !!(ride.body.grounded || ride.wet || ride.onWater || ride.body.water);
   }
   // How far the hero has come down since the top of this fall, along the pull they are in

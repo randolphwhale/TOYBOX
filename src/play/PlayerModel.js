@@ -235,18 +235,23 @@ export class PlayerModel {
     this.setPowerups([...(this.powerups || [])]); // boots / mittens (respect powerup colours)
     this._clearLookObjs(); this._resetSuitBits();
     this.hat.visible = hat === 'beanie';
+    if (this.hairNoBeanie) { this.hairNoBeanie.visible = !this.hat.visible; this.hairUnderHat.visible = this.hat.visible; }
     this.scarfRing.visible = this.scarfTail.visible = scarf;
     const B = this._B();
     const keep = (o) => { if (o) this._lookObjs.push(o); return o; };
     const SL = ly.suit?._look || null;
+    // hats and face pieces are drawn around the classic head (centre 0.3, radius 0.36); fit them to the head he has now
+    const fit = this.headFit || { y: 0.3, k: 1 }, onHead = () => { const g = keep(B.group(this.head, 0, fit.y, 0)); g.scale.setScalar(fit.k); return B.group(g); };
+    // a cap's dome has to be tall enough to cover the crown
+    const capB = { ...B, hemi: (r, hex, par, x, y, z, sx = 1, sy = 1, sz = 1, ...a) => B.hemi(r, hex, par, x, y, z, sx, r >= 0.37 && y < 0.1 ? Math.max(sy, 0.96) : sy, sz, ...a) };
     this._suitFlashObjs = [];
-    if (SL && hat === 'suit') { try { const g = keep(B.group(this.head, 0, 0.3, 0)); SL.hat(B, g, L); this.hatObj = g; this._suitFlashObjs.push(g); } catch (e) { console.error('[suit hat ' + ly.suit.suit + ']', e); } }
-    else if (hatFn) { try { const h = hatFn(this.kit); if (h) { this.sockets.head.add(h); keep(h); } } catch (e) { console.error(e); } }
-    else if (hat && HAT_BUILD[hat]) { try { HAT_BUILD[hat](B, keep(B.group(this.head, 0, 0.3, 0)), L); } catch (e) { console.error('[hat ' + hat + ']', e); } }
+    if (SL && hat === 'suit') { try { const g = onHead(); SL.hat(capB, g, L); this.hatObj = g; this._suitFlashObjs.push(g); } catch (e) { console.error('[suit hat ' + ly.suit.suit + ']', e); } }
+    else if (hatFn) { try { const h = hatFn(this.kit); if (h) { const g = keep(B.group(this.head, 0, fit.y + 0.42 * fit.k, 0)); g.scale.setScalar(fit.k); g.add(h); } } catch (e) { console.error(e); } }
+    else if (hat && HAT_BUILD[hat]) { try { HAT_BUILD[hat](capB, onHead(), L); } catch (e) { console.error('[hat ' + hat + ']', e); } }
     if (SL && back === 'suit') { try { const g = keep(B.group(this.sockets.back, 0, 0, 0)); SL.back(B, g, L); this._suitFlashObjs.push(g); } catch (e) { console.error('[suit back ' + ly.suit.suit + ']', e); } }
     else if (backFn) { try { const b = backFn(this.kit); if (b) { this.sockets.back.add(b); keep(b); } } catch (e) { console.error(e); } }
     else if (back && BACK_BUILD[back]) { try { BACK_BUILD[back](B, keep(B.group(this.sockets.back, 0, 0, 0)), L); } catch (e) { console.error('[back ' + back + ']', e); } }
-    if (face && FACE_BUILD[face]) { try { FACE_BUILD[face](B, keep(B.group(this.head, 0, 0.3, 0)), L); } catch (e) { console.error('[face ' + face + ']', e); } }
+    if (face && FACE_BUILD[face]) { try { FACE_BUILD[face]({ ...B, paintedFace: !!this.headFit }, onHead(), L); } catch (e) { console.error('[face ' + face + ']', e); } }
     if (SL) {
       const track = [], TB = this._B(track);
       try { this._suitFx = SL.extras?.(TB, this, L) || null; } catch (e) { console.error('[suit extras ' + ly.suit.suit + ']', e); }
@@ -1292,7 +1297,8 @@ const BACK_BUILD = {
 };
 const FACE_BUILD = {
   specs(B, g, L) { for (const sx of [-1, 1]) { const r = B.tor(0.1, 0.015, L.hatDark, g, sx * 0.125, 0.02, 0.33); r.rotation.x = 0; } B.box(0.06, 0.015, 0.015, L.hatDark, g, 0, 0.04, 0.35); },
-  mask(B, g, L) { const m = B.tor(0.352, 0.07, L.hatDark, g, 0, 0.03, 0); m.scale.set(1, 1, 0.75); },
+  mask(B, g, L) { const m = B.tor(0.352, 0.07, L.hatDark, g, 0, 0.03, 0); m.scale.set(1, 1, 0.75);
+    if (B.paintedFace) for (const sx of [-1, 1]) { const e = B.sph(0.062, 0xffffff, g, sx * 0.13, 0.03, 0.385, 1, 1.1, 0.4, 14); e.rotation.y = sx * 0.3; B.sph(0.034, 0x1c1c24, g, sx * 0.128, 0.03, 0.402, 1, 1.25, 0.4, 12).rotation.y = sx * 0.3; } }, // the band hides painted eyes, so the mask has its own
   freckles(B, g, L) { for (const sx of [-1, 1]) for (const [x, y] of [[0.17, -0.06], [0.22, -0.04], [0.2, -0.1]]) B.sph(0.014, 0xb86a3a, g, sx * x, y, Math.sqrt(Math.max(0, 0.36 * 0.36 - x * x - y * y)) * 0.97, 1, 1, 0.4, 6); },
   mustache(B, g, L) { for (const sx of [-1, 1]) { const m = B.sph(0.07, L.hair, g, sx * 0.07, -0.12, 0.33, 1.4, 0.55, 0.6, 10); m.rotation.z = sx * 0.3; } },
   warpaint(B, g, L) { for (const sx of [-1, 1]) for (const y of [-0.05, -0.1]) { const s = B.box(0.12, 0.022, 0.02, L.pom, g, sx * 0.21, y, 0.275); s.rotation.y = sx * 0.62; } },
