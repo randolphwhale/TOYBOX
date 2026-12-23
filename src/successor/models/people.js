@@ -6,6 +6,7 @@
 import * as K from './kit.js';
 import { makePip } from './pip.js';
 import { V3, INK, k0, B, put, wide, sleeves, legs, hatAt, garment } from './wardrobe/parts.js';
+import basics from './wardrobe/basics.js';
 import npc_meadow_farmer from './wardrobe/npc_meadow_farmer.js';
 import rpg_quest_giver from './wardrobe/rpg_quest_giver.js';
 import bt_trainer from './wardrobe/bt_trainer.js';
@@ -56,11 +57,11 @@ export const OUTFITS = {
   baker: { hat: ['toque', '#fff6e6'], neck: ['kerchief', '#3f8fe0'], top: ['smock', '#fff6e6'], bottom: ['shorts', '#8a5a34'], shoes: ['boots', '#8a4b22'] },
   farmer: { hat: ['straw', '#f3cd62'], neck: ['kerchief', '#e5463c'], top: ['sweater', '#ffd23f'], bottom: ['dungarees', '#3f7be0'], shoes: ['boots', '#3f8a4c'] },
 };
-for (const w of [npc_meadow_farmer, rpg_quest_giver, bt_trainer, card_duelist, rpg_companion_recruit, kart_rival, sneak_lantern_guard]) { for (const slot in w.garments) Object.assign(WARDROBE[slot] ||= {}, w.garments[slot]); Object.assign(HAIR, w.hair); Object.assign(HEADS, w.heads); Object.assign(OUTFITS, w.outfits); }
+for (const w of [basics, npc_meadow_farmer, rpg_quest_giver, bt_trainer, card_duelist, rpg_companion_recruit, kart_rival, sneak_lantern_guard]) { for (const slot in w.garments) Object.assign(WARDROBE[slot] ||= {}, w.garments[slot]); Object.assign(HAIR, w.hair); Object.assign(HEADS, w.heads); Object.assign(OUTFITS, w.outfits); }
 const strip = (o) => { const kill = []; o.traverse((m) => m.isMesh && kill.push(m)); kill.forEach((m) => m.removeFromParent()); };
 export function makePerson({ head = HEADS.baker, wear = OUTFITS.baker, build = 1 } = {}) {
   const who = makePip({ q: 1.6 }), P = who.rig, J = who.joints, H = P.G.H, hide = new Set(wear.hat ? WARDROBE.hat[wear.hat[0]].hides : []);
-  if (head.pip) { const keep = [...H.children].filter((m) => m.isMesh); keep.forEach((m) => m.removeFromParent()); strip(who.root); keep.forEach((m) => { if (!hide.has(m.userData.hair)) H.add(m); }); } // Pip keeps his own approved head
+  if (head.pip) { for (const part of wear.hat ? ['loose', 'top'] : ['pressed']) hide.add(part); const keep = [...H.children.filter((m) => m.isMesh && !m.userData.hair), ...P.hair]; keep.forEach((m) => m.removeFromParent()); strip(who.root); keep.forEach((m) => { if (!hide.has(m.userData.hair)) H.add(m); }); } // Pip keeps his own approved head
   else {
     strip(who.root); P.faces = faceOf(head); P.headMat = K.mat('#ffffff', { map: P.faces[0] }).clone(); const nr = head.noseR;
     P.add(K.headGeo({ r: [0.4, 0.37, 0.37], ws: 16, hs: 11, jaw: 0.02, cheek: 0.06, soft: 0.8 }), P.headMat, H, { recv: false }).name = 'face';

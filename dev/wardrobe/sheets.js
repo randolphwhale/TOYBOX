@@ -9,7 +9,7 @@ import { FRANCHISES } from '../../src/core/constants.js';
 import { SUITS } from '../../src/play/player/suits.js';
 
 const W = 300, H = 340, LAB = 34;
-const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H, false);
+const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); r.setSize(W * 2, H * 2, false);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9f3dc);
 scene.add(new THREE.HemisphereLight(0xffffff, 0xffd9b0, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2.5, 4, 3); scene.add(sun);
 const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 50);
@@ -21,6 +21,7 @@ const LISTS = {
   faces: () => FACE_STYLES.filter((b) => b.id).map((b) => [b.label, (m) => m.setOutfit({ face: b.id, colors: {} }), 0.25]),
   costumes: () => allCostumes().sort((a, b) => order(a.franchise) - order(b.franchise)).map((c) => [c.label, (m) => m.setCostume(c)]),
   costumes_back: () => allCostumes().filter((c) => typeof c.back === 'function').sort((a, b) => order(a.franchise) - order(b.franchise)).map((c) => [c.label, (m) => m.setCostume(c), Math.PI + 0.6]),
+  hair: () => [['no hat', 'none'], ['bobble hat', 'beanie'], ['cap', 'cap']].flatMap(([n, h]) => [['front', 0], ['three-quarter', 0.6], ['side', Math.PI / 2], ['back', Math.PI]].map(([v, y]) => [n + ', ' + v, (m) => m.setOutfit({ hat: h, colors: {} }), y || 0.001])),
   heroes: () => HEROES.map((h) => [h.name, (m) => m.setHeroLook(h.look)]),
   suits: () => Object.values(SUITS).map((s) => [s.label, (m) => m.setSuit(s.id)]),
 };
@@ -32,7 +33,7 @@ window.sheet = async ({ kind, cols = 8 }) => {
     const m = new PlayerModel(kit, {}); try { dress(m); } catch (e) { bad.push(label + ': ' + e.message); }
     scene.add(m.root); const p = still(yaw); for (let k = 0; k < 20; k++) m.update(1 / 60, p);
     const far = /costumes|suits/.test(kind); cam.position.set(0, far ? 1.55 : 1.4, far ? 7.6 : 6.4); cam.lookAt(0, far ? 1.42 : 1.2, 0); r.render(scene, cam);
-    const x = (i % cols) * W, y = Math.floor(i / cols) * (H + LAB); g.drawImage(r.domElement, x, y); g.fillStyle = '#2a2f4a'; g.fillText(label, x + W / 2, y + H + 24);
+    const x = (i % cols) * W, y = Math.floor(i / cols) * (H + LAB); g.imageSmoothingQuality = 'high'; g.drawImage(r.domElement, x, y, W, H); g.fillStyle = '#2a2f4a'; g.fillText(label, x + W / 2, y + H + 24);
     scene.remove(m.root); m.dispose();
   });
   return { url: c.toDataURL('image/jpeg', 0.88), n: list.length, labels: list.map((l) => l[0]), bad };
