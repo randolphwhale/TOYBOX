@@ -86,6 +86,7 @@ export function footprint(def, part, w, d) {
   return [w*c + d*s, w*s + d*c];
 }
 const _box = new THREE.Box3();
+import { joinClusters } from '../terrain/joins.js';
 const SIG_SKIP = ['$lock', '$layer', '$group', '$pid', '$tags', '$order'];
 // translucent stand-ins for '$hidden' parts and end-of-path ghosts (one clone per source material, shared)
 const ghostMatCache = new WeakMap();
@@ -117,6 +118,7 @@ const beadGeo = new THREE.SphereGeometry(0.11, 8, 6);
 const SHARED_GEOS = new Set([coneGeo, stalkGeo, dotGeo, beadGeo]);
 // recompute a frozen holder's matrix and its whole subtree (see add())
 function touch(o) { o.updateMatrix(); o.updateMatrixWorld(true); }
+const def_ = (ed, part) => !!ed.defOf(part)?.joins;
 export class EditorScene {
   constructor(scene, registry, kit) {
     this.scene = scene; this.registry = registry; this.kit = kit;
@@ -203,7 +205,7 @@ export class EditorScene {
     this.entries.set(part.id, entry); this.previewDirty = true; this.motionDirty = true;
     (this.mergeQ ||= []).push(entry); // R4-A: merged into few draw calls shortly after (see flushMerges)
     this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1;
-    this._depthAt = performance.now();
+    this._depthAt = performance.now(); this.unjoin(part.id, def_(this, part));
   }
   // fx_overlap: overlapping parts get deterministic depth sinks (gfx/depthOrder.js), re-solved shortly after edits settle
   syncDepth() {
@@ -233,12 +235,13 @@ export class EditorScene {
   // what the mesh depends on: editor-only '$' keys ($lock, $layer, $group, $pid, $tags, $order) never force a rebuild
   sig(p) { const pr = p.props || {}; let props = pr; for (const k of SIG_SKIP) if (k in pr) { props = { ...pr }; for (const q of SIG_SKIP) delete props[q]; break; } return JSON.stringify([p.type, props, p.scale]); }
   remove(id) {
-    const e = this.entries.get(id); if (!e) return;
+    const e = this.entries.get(id); if (!e) return; this.unjoin(id, def_(this, e.part));
     this.partsGroup.remove(e.holder); disposeTree(e.holder); this.entries.delete(id); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this._depthAt = performance.now();
     this.previewDirty = true; this.motionDirty = true;
   }
   change(part) {
     const e = this.entries.get(part.id); if (!e) return this.add(part);
+    if (def_(this, part)) this.unjoin(part.id, true);
     // geometry depends on props/scale for many defs (texture tiling on scaled land): rebuild when they changed,
     // throttled while a slider / gizmo drag streams changes (the holder scale keeps the size right meanwhile)
     if (e.sig !== this.sig(part)) {
@@ -273,7 +276,7 @@ export class EditorScene {
     e.holder.scale.multiplyScalar(0.001); touch(e.holder);
   }
   removeAnimated(id) {
-    const e = this.entries.get(id); if (!e) return;
+    const e = this.entries.get(id); if (!e) return; this.unjoin(id, def_(this, e.part));
     this.entries.delete(id); this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; this.previewDirty = true; this.motionDirty = true;
     e.holder.traverse((o) => { o.raycast = () => {}; });
     (this.anims ||= []).push({ kind: 'out', holder: e.holder, id, t: 0, dur: 0.18, base: e.holder.scale.clone(), y: e.holder.position.y });
@@ -458,13 +461,44 @@ export class EditorScene {
     q.length = keep;
   }
 
+  // ---------- touching terrain drawn as one shape (terrain/joins.js) ----------
+  // The joined model hangs in its lead's model, whose own meshes (like every member's) are only hidden: picking, frames and boxes still
+  // see each block. A block being moved or resized leaves its shape at once and joins again when it has been still for a moment.
+  unjoin(id, joins) {
+    if (!joins) return; (this.joinHot ||= new Map()).set(id, performance.now()); this.joinDirty = true;
+    const s = this.joined?.get(id); if (s) this.dropJoin(s);
+  }
+  dropJoin(s) {
+    s.model.removeFromParent(); s.model.traverse((o) => o.geometry?.dispose());
+    for (const id of s.ids) { if (this.joined.get(id) === s) this.joined.delete(id); const e = this.entries.get(id); if (e) for (const o of e.model.children) o.visible = true; }
+  }
+  syncJoins(force = false) {
+    if (!this.joinDirty) return; const now = performance.now(), hot = this.joinHot || new Map();
+    if (!force) { for (const [id, t] of hot) if (now - t > 160 && !this.entries.get(id)?.dirty && !this.anims?.some((a) => a.id === id)) hot.delete(id); } else hot.clear();
+    const still = hot.size + ':' + (this.joined?.size || 0); if (hot.size && still === this._joinStill) return; // nothing new came to rest
+    this.joinDirty = hot.size > 0; const parts = []; for (const e of this.entries.values()) if (e.part && this.defOf(e.part)?.joins) parts.push(e.part);
+    const skip = (p) => hot.has(p.id) || p.props?.$hidden || this.entries.get(p.id)?.hidden;
+    const want = new Map((parts.length > 1 ? joinClusters(parts, (p) => this.defOf(p), { skip }) : []).map((c) => [c.sig, c])); this.joined ||= new Map();
+    for (const s of new Set(this.joined.values())) { if (want.has(s.sig)) want.delete(s.sig); else this.dropJoin(s); }
+    for (const c of want.values()) {
+      const lead = this.entries.get(c.lead.id), ids = c.members.map((p) => p.id); let model;
+      try { model = this.defOf(c.lead).buildMesh(c.lead, this.kit, c.blocks); } catch (err) { console.warn('[editor] terrain joins', err); continue; }
+      dress(model, c.lead.props?.$look); model.name = 'joined'; model.userData.partId = c.lead.id;
+      model.traverse((o) => { o.raycast = () => {}; o.userData.partId = c.lead.id; if (o.geometry) o.geometry.boundingBox = new THREE.Box3(); }); // an empty box: the lead still measures as itself
+      const s = { sig: c.sig, ids, model };
+      for (const id of ids) { const e = this.entries.get(id); if (!e.merged) { e.merged = true; try { mergeStatic(e.model); } catch (err) { console.warn('[editor] merge failed for', e.part.type, err); } } for (const o of e.model.children) o.visible = false; this.joined.set(id, s); }
+      lead.model.add(model); touch(lead.holder);
+    }
+    this._joinStill = hot.size + ':' + this.joined.size;
+  }
+
   // ---------- v3: editor state per part (hide / isolate / layers / lock) ----------
   // state: Map id -> {hidden, locked}; entries created later pick it up in add(). Returns true when anything changed.
   setPartStates(map) {
     this.state = map; let changed = false;
     for (const [id, e] of this.entries) {
       const st = map.get(id); const hd = !!st?.hidden, lk = !!st?.locked, ps = !!st?.pass;
-      if (e.hidden !== hd) { e.hidden = hd; e.holder.visible = !hd; changed = true; }
+      if (e.hidden !== hd) { e.hidden = hd; e.holder.visible = !hd; changed = true; this.unjoin(id, def_(this, e.part)); }
       if (e.locked !== lk) { e.locked = lk; changed = true; }
       if (!!e.pass !== ps) { e.pass = ps; this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1; }
     }
@@ -750,7 +784,7 @@ export class EditorScene {
     this.t += dt;
     this.stepAnims(dt);
     this.flushDirty();
-    this.flushMerges();
+    this.flushMerges(); this.syncJoins();
     if (this._depthAt && performance.now() - this._depthAt > 180) this.syncDepth();
     if (this.spawnMarker?.visible) this.spawnMarker.children[2].position.y = 2.2 + Math.sin(this.t * 5) * 0.15;
     this._camT = cameraTarget; this.stepFlashes(dt); this._fitHandles();

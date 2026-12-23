@@ -132,13 +132,14 @@ const land = [
   {
     id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Terrain Block', description: 'Resizable ground block: soft corners and an overhanging grass lip that stay the same size however big you make it', size: H(8, 1, 8), scaleMode: 'xyz',
     // sides and grass are edited in the Appearance and Terrain sections (editor/appearance.js, editor/terrainFaces.js), not as rows
-    props: { sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] } },
+    props: { sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] }, join: { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' } },
     // Appearance: one-of options shown as a two-word toggle, and palette colours (the look's subtle variation follows each)
-    appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' }],
+    appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' },
+      { key: 'join', label: 'Touching terrain', options: [['on', 'Join'], ['off', 'Separate']], tip: 'Join: blocks that touch and look the same are drawn as one shape. Separate: this block keeps its own edges. Only the look changes.' }],
     palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[P(part).sides === 'v1' ? 'v1' : 'v2'] }],
-    grassFaces: true,
+    grassFaces: true, joins: true, // terrain/joins.js: touching blocks that look the same are drawn as one
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
-    buildMesh: (part, kit) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, seed: bladeSeed(part.id) % 8 }); },
+    buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, seed: bladeSeed(part.id) % 8, joined }); },
     meshVariant: (part) => bladeSeed(part.id) % 8, // equal blocks share one built mesh: eight scatters of grass blades between them
     colliders: () => [box(8, 1, 8)],
   },
@@ -443,8 +444,8 @@ land.push(...curves, ...themes);
 for(const d of land)if(tiles.includes(d.id)){
  const base=d.buildMesh;
  d.props={...d.props,...terrainOrbit};
- d.buildMesh=(p,k)=>{
-  if(!p.props?.surfaceMoon||p.props.sectionCount>1)return base(p,k);
+ d.buildMesh=(p,k,...more)=>{
+  if(!p.props?.surfaceMoon||p.props.sectionCount>1)return base(p,k,...more);
   const sc=scaleOf(p),size=d.size.map((v,i)=>v*sc[i]);
   const geo=new RoundedBoxGeometry(...size,6,corner(size,p.props));
   geo.userData.moonSkin=true;geo.scale(...sc.map(a=>1/a));geo.translate(0,.5,0);
