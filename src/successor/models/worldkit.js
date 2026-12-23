@@ -191,7 +191,7 @@ export function paint(key, w, h, metres, fn, { repeat = true, pixel = false } = 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (pixel) t.magFilter = THREE.NearestFilter;
   const m = Array.isArray(metres) ? metres : [metres, metres]; if (repeat && metres) t.repeat.set(1 / m[0], 1 / m[1]); TX.set(key, t); return t;
 }
-const wrapDraw = (g, S, H, fn) => { for (const x of [-S, 0, S]) for (const y of [-H, 0, H]) { g.save(); g.translate(x, y); fn(); g.restore(); } };
+export const wrapDraw = (g, S, H, fn) => { for (const x of [-S, 0, S]) for (const y of [-H, 0, H]) { g.save(); g.translate(x, y); fn(); g.restore(); } };
 export function softBlobs(g, w, h, seed, n, r0, r1, cols, a) { const R = rng(seed); for (let i = 0; i < n; i++) { const x = R() * w, y = R() * h, r = r0 + R() * (r1 - r0), c = cols[(R() * cols.length) | 0]; wrapDraw(g, w, h, () => { if (x < -r) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, css(c, a)); q.addColorStop(1, css(c, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }); } }
 const tileBlur = (g, w, h, px) => { const b = document.createElement('canvas'); b.width = w * 3; b.height = h * 3; const q = b.getContext('2d'); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) q.drawImage(g.canvas, i * w, j * h); g.filter = `blur(${px}px)`; g.drawImage(b, w, h, w, h, 0, 0, w, h); g.filter = 'none'; };
 // White-based textures multiply the material colour, so one texture serves every colour.
