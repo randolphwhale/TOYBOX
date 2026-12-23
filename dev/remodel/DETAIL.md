@@ -1,5 +1,7 @@
 # How detailed a piece should be
 
+> Third round (since 2026-12-23): `CRAFT.md` in the project's shared folder wins over this page, and `GALLERY.md` says where the files go.
+
 w, on the first round (2026-12-23): "too detailed. You're overestimating how detailed a 3ds model should be." This page overrides anything in
 README.md that asks for more. It is about **design first, triangles second**: a cheap model with nine ideas on it is still wrong.
 

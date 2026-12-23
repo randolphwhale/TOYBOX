@@ -1,5 +1,7 @@
 # Remodelling pieces in the 3DS look
 
+> Third round (since 2026-12-23): `CRAFT.md` in the project's shared folder wins over this page, and `GALLERY.md` says where the files go.
+
 One ES module per piece in `src/successor/models/pieces/<piece id>.js`. It imports `../kit.js` (and `../pip.js` if Pip is in the
 picture) and nothing from the game, so it can be reviewed on the gallery page and later used by the game unchanged.
 
