@@ -38,4 +38,11 @@ for (const sides of ['v1', 'v2']) {
   }
 }
 if (fail) { console.error(fail + ' size(s) change the texture size'); process.exit(1); }
+// grass wrapped over several faces: the texture position must be in metres, whatever the block's scale
+for (const s of SIZES) {
+  const g = terrainBlockMesh(8 * s[0], s[1], 8 * s[2], { sides: 'v2', scale: s, grass: ['top', 'front', 'right'] }); tileToScale(g, s);
+  const geo = g.children.find((c) => c.geometry.getAttribute('tbL')).geometry, p = geo.getAttribute('position'), l = geo.getAttribute('tbL'); let off = 0;
+  for (let i = 0; i < p.count; i++) off = Math.max(off, Math.abs(p.getX(i) * s[0] - l.getX(i)), Math.abs(p.getY(i) * s[1] - l.getY(i)), Math.abs(p.getZ(i) * s[2] - l.getZ(i)));
+  if (off > 1e-3) { console.error('FAIL wrapped grass scale ' + JSON.stringify(s) + ' off by ' + off); process.exit(1); }
+}
 console.log('Terrain texture keeps its world size on every block size.');

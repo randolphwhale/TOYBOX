@@ -39,7 +39,7 @@ class SkyController extends Mech {
 }
 export const skyController = {
   id: 'sky_controller', category: 'contraptions', label: 'Sky Controller', tier: 0, tags: ['sky', 'clock', 'time', 'weather', 'tide', 'day', 'night', 'settings'],
-  description: 'Level sky settings as a part: day/night cycle (start hour + speed), weather (rain, snow, wind, fog, storm) and a level-wide tide. Hidden in play.',
+  description: 'Level sky settings as a part: day/night cycle (start hour + speed), weather (rain, snow, wind, fog, storm) and a level-wide tide. Invisible in play.',
   size: [1.6, 2, 1.6], scaleMode: 'none',
   props: {
     clock: { type: 'bool', label: 'Day / night cycle', default: true },
@@ -54,7 +54,7 @@ export const skyController = {
     tideHigh: { type: 'number', label: 'Tide high (y)', default: 2, min: -40, max: 80, step: 0.5 },
     tidePeriod: { type: 'number', label: 'Tide period (s)', default: 60, min: 6, max: 600, step: 2 },
     tideChannel: chProp('none', 'Channel forces high tide'),
-    hideInPlay: { type: 'bool', label: 'Hide in play', default: true },
+    hideInPlay: { type: 'bool', label: 'Invisible in play', default: true },
   },
   buildMesh: (part, kit) => {
     const g = kit.group();
