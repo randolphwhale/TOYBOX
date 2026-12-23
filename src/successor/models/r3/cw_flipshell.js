@@ -6,7 +6,7 @@ const { V3, clamp, sstep, ease, TAU } = K;
 const GREEN = '#12a078', MINT = '#8be6a4', CREAM = '#fff0cc', RED = '#ee4238', BRASS = '#f2b430', INK = '#14302c';
 const shade = (c, to, k) => '#' + new K.THREE.Color(c).lerp(new K.THREE.Color(to), k).getHexString(); // every other tone comes from the six above
 const DEEP = shade(GREEN, '#0a3558', 0.62), LEAF = shade(GREEN, '#5cf08c', 0.42), DECK = shade(CREAM, MINT, 0.3), MINT_LOW = shade(MINT, '#157a72', 0.55);
-const CREAM_LOW = shade(CREAM, '#c9824a', 0.5), RED_LOW = shade(RED, '#6a0f3c', 0.6), BRASS_LOW = shade(BRASS, '#a04a10', 0.5);
+const CREAM_LOW = shade(CREAM, '#c9824a', 0.5), RED_LOW = shade(RED, '#6a0f3c', 0.6), BRASS_LOW = shade(BRASS, '#a04a10', 0.5), LEG = shade(MINT, '#ffffff', 0.25), LEG_LOW = MINT;
 
 const AX = 0.37, RX = 0.5, RZ = 0.56, SQ = 2.25;   // height of the axle; the rim's half width, half length and squareness
 const HIP = [0.505, 0.29];                          // the feet's hinges: x and z
@@ -72,6 +72,8 @@ function shapes() {
   const groove = (a, r) => { const q = ((a / TAU * PLATES + 0.5) % 1 + 1) % 1, d = Math.min(q, 1 - q); return r > 0.69 && r < 0.98 ? 1 - 0.05 * (1 - clamp(d / 0.17, 0, 1)) : 1; };
   cache.dome = tin(DOME, 36, [0.502, 1], groove);
   cache.belly = tin(BELLY, 36, [0.498, 0]);
+  // the belly's normals all lean well away from the rim, so the sliver under the belt never catches grazing sun (it came out as streaks of shadow)
+  const n = cache.belly.attributes.normal; for (let i = 0; i < n.count; i++) { const y = Math.min(n.getY(i), -0.87), k = Math.sqrt(1 - y * y) / (Math.hypot(n.getX(i), n.getZ(i)) || 1); n.setXYZ(i, n.getX(i) * k, y, n.getZ(i) * k); }
   // the brass belt that clamps the two halves, and on it the four hinges
   const belt = tin([[0.965, -0.045], [1.065, -0.023, 1], [1.065, 0.023, 1], [0.965, 0.045]], 36);
   const pin = () => K.lathe([[0, -0.085, 1], [0.045, -0.085, 1], [0.057, -0.073, 1], [0.057, 0.073, 1], [0.045, 0.085, 1], [0, 0.085]], { seg: 8, smoothing: 1 });
@@ -81,28 +83,30 @@ function shapes() {
     v.set(v.x * (0.21 + 0.045 * lo) * (1 - 0.22 * b), v.y * (0.205 - 0.02 * up) - 0.03 * b * b, v.z * (0.2 + 0.075 * lo * f + 0.03 * b)); });
   cache.face = K.patch(cache.head, { cy: 0.012, w: 0.43, h: 0.344 });
   cache.head = K.tint(cache.head, (x, y) => { const k = sstep(-0.2, 0.03, y); return shade(MINT_LOW, MINT, k); });
-  cache.neck = K.gradY(K.tube([V3(0, 0, -0.03), V3(0, 0.03, 0.08), V3(0, 0.12, 0.17)], 0.068, 0.066, { seg: 10, rings: 4 }), -0.08, 0.14, MINT_LOW, MINT);
-  cache.collar = brassy(K.place(K.lathe([[0.092, 0], [0.092, 0.036, 1], [0.078, 0.052, 1], [0.055, 0.052]], { seg: 14, smoothing: 1 }), { r: [Math.PI / 2, 0, 0] }));
+  cache.neck = K.gradY(K.tube([V3(0, 0, -0.03), V3(0, 0.03, 0.08), V3(0, 0.12, 0.17)], 0.068, 0.066, { seg: 10, rings: 3 }), -0.08, 0.14, MINT_LOW, MINT);
+  cache.collar = brassy(K.place(K.lathe([[0.092, 0], [0.092, 0.036, 1], [0.078, 0.052, 1], [0.055, 0.052]], { seg: 12, smoothing: 1 }), { r: [Math.PI / 2, 0, 0] }));
   return cache;
 }
-// a leg hangs from its hinge at the origin: a flat tin strap down into a round boot with a dark sole
+// a leg hangs from its hinge at the origin: a stout pale strap down into a round boot with a dark sole. The boot is closed inside its rolled lip
 function legGeo() {
-  const strap = K.gradY(K.loft([[-0.27, 0.05, 0.062], [-0.05, 0.036, 0.05]], { seg: 6, rings: 1, capA: false, capB: false }), -0.25, -0.05, DEEP, GREEN);
-  const boot = K.gradY(K.loft([[0.04, 0.128, 0.185, 0.035], [0.1, 0.126, 0.17, 0.03], [0.155, 0.095, 0.115, 0.0], [0.185, 0.075, 0.088, -0.012]], { seg: 12, rings: 3, capA: false, capB: false }), 0.03, 0.15, shade(MINT, MINT_LOW, 0.6), MINT);
-  const cuff = K.gradY(K.loft([[0.183, 0.075, 0.088, -0.012], [0.184, 0.086, 0.1, -0.012], [0.21, 0.08, 0.094, -0.012], [0.216, 0.04, 0.05, -0.012]], { seg: 10, rings: 3, capA: false, capB: false }), 0.18, 0.21, MINT, shade(MINT, '#ffffff', 0.4)); // rolled tin lip
-  const sole = K.tint(K.loft([[0, 0.122, 0.176, 0.035], [0.01, 0.142, 0.198, 0.035], [0.042, 0.142, 0.198, 0.035], [0.046, 0.12, 0.175, 0.035]], { seg: 12, rings: 3, capB: false }), () => DEEP);
-  return K.merge([strap, ...[boot, cuff, sole].map((g) => K.place(g, { p: [0, -AX, 0] }))]);
+  const strap = K.gradY(K.loft([[-0.2, 0.062, 0.076, -0.012], [-0.03, 0.054, 0.072]], { seg: 8, rings: 1, capA: false, capB: false }), -0.15, -0.05, LEG_LOW, LEG);
+  const boot = K.gradY(K.loft([[0.04, 0.128, 0.185, 0.035], [0.1, 0.127, 0.17, 0.03], [0.165, 0.1, 0.12, 0.0], [0.205, 0.082, 0.096, -0.012]], { seg: 18, rings: 4, capA: false, capB: false }), 0.03, 0.16, shade(MINT, MINT_LOW, 0.6), MINT);
+  const cuff = K.gradY(K.loft([[0.198, 0.082, 0.096, -0.012], [0.207, 0.097, 0.111, -0.012], [0.229, 0.093, 0.107, -0.012], [0.236, 0.07, 0.084, -0.012]], { seg: 14, rings: 3, capA: false, capB: false }), 0.2, 0.23, MINT, shade(MINT, '#ffffff', 0.4)); // rolled tin lip
+  const plug = K.tint(K.place(new K.THREE.CircleGeometry(1, 8), { r: [-Math.PI / 2, 0, 0], s: [0.078, 0.092, 1], p: [0, 0.229, -0.012] }), () => DEEP);
+  const sole = K.tint(K.loft([[0, 0.136, 0.191, 0.035], [0.04, 0.143, 0.199, 0.035], [0.046, 0.12, 0.175, 0.035]], { seg: 18, rings: 2, capB: false }), () => DEEP);
+  return K.merge([strap, ...[boot, cuff, plug, sole].map((g) => K.place(g, { p: [0, -AX, 0] }))]);
 }
 const spikesOf = ([n, ring, h, mid]) => {
-  const one = (h, r) => K.gradY(K.lathe([[r, -0.03], [r * 0.93, 0.01], [r * 0.55, h * 0.42], [0.016, h - 0.008], [0, h]], { seg: 8, smoothing: 1 }), 0, h * 0.5, CREAM_LOW, '#ffffff');
+  const one = (h, r) => K.gradY(K.lathe([[r, -0.02], [r * 0.55, h * 0.42], [0.016, h - 0.008], [0, h]], { seg: 8, smoothing: 1 }), 0, h * 0.5, CREAM_LOW, '#ffffff');
   const list = [...Array(n)].map((_, i) => { const a = (i + 0.5) / n * TAU; return K.place(one(h, n > 6 ? 0.075 : 0.09), { r: [Math.cos(a) * 0.12, 0, -Math.sin(a) * 0.12], p: [Math.sin(a) * ring, 0, Math.cos(a) * ring * 1.1] }); });
   return K.merge(mid ? [...list, one(mid, 0.105)] : list);
 };
-// the key: a flat pressed-brass bow with two finger holes, on a round shaft. It turns about its own Y
+// the key: a flat pressed-brass bow with two finger holes, on a round shaft that stands in a closed round socket. It turns about its own Y
 function keyGeo() {
-  const N = 26, out = [...Array(N)].map((_, i) => { const a = i / N * TAU, r = 0.125 + 0.115 * Math.abs(Math.cos(a)) ** 1.3; return [Math.cos(a) * r, Math.sin(a) * r * 1.05]; });
-  const hole = (s) => [...Array(12)].map((_, i) => { const a = i / 12 * TAU; return [s * 0.13 + Math.cos(a) * 0.06, Math.sin(a) * 0.072]; });
-  return brassy(K.merge([K.place(K.extrude(out, 0.06, { bevel: 0.014, bevelSeg: 1, holes: [hole(-1), hole(1)] }), { p: [0, 0.29, 0] }), K.lathe([[0.034, -0.06], [0.034, 0.12, 1], [0.052, 0.13, 1], [0.052, 0.185]], { seg: 8, smoothing: 1 })]));
+  const N = 32, out = [...Array(N)].map((_, i) => { const a = i / N * TAU, r = 0.125 + 0.115 * Math.abs(Math.cos(a)) ** 1.3; return [Math.cos(a) * r, Math.sin(a) * r * 1.05]; });
+  const hole = (s) => [...Array(20)].map((_, i) => { const a = i / 20 * TAU; return [s * 0.13 + Math.cos(a) * 0.06, Math.sin(a) * 0.072]; });
+  return brassy(K.merge([K.place(K.extrude(out, 0.06, { bevel: 0.014, bevelSeg: 1, holes: [hole(-1), hole(1)] }), { p: [0, 0.29, 0] }), K.lathe([[0.034, -0.06], [0.034, 0.12, 1], [0.052, 0.13, 1], [0.052, 0.185]], { seg: 8, smoothing: 1 }),
+    K.lathe([[0.045, -0.085], [0.08, -0.05], [0.084, 0.02, 1], [0.07, 0.036, 1], [0, 0.036]], { seg: 14, smoothing: 1 })]));
 }
 
 const grow = (M, j, k) => M.J[j].userData.rest.s.copy(M.J[j].scale.setScalar(k)); // a size's own proportion, kept through rest()
@@ -116,12 +120,12 @@ function build({ size = 'm' } = {}) {
   M.add(lean(spikesOf(SPIKES[size] || SPIKES.m)), paint, 'spikes');
   M.add(S.collar, brass, 'body', { p: [0, 0.028, 0.535] }); M.add(S.neck, paint, 'head'); M.add(S.head, paint, 'head', { p: [0, 0.16, 0.2] });
   M.face = M.add(S.face, K.stickerMat(face('open')).clone(), 'head', { p: [0, 0.16, 0.2], name: 'face' });
-  M.add(K.place(S.collar.clone(), { r: [0, Math.PI, 0] }), brass, 'body', { p: [0, 0.02, -0.535] }); M.add(keyGeo(), brass, 'key');
+  M.add(keyGeo(), brass, 'key');
   // all four legs are one skin, so they cost one draw call: the strap's top follows the hinge, the rest follows the foot
   const legs = [], names = [];
   for (const [k, x, z] of LEGS) {
     M.joint('hip' + k, 'roll', [x * HIP[0], 0, z * HIP[1]]); M.joint('foot' + k, 'hip' + k, [0, 0, 0]); const n = names.push('hip' + k, 'foot' + k) - 2, g = legGeo(), c = g.attributes.position.count, w = [];
-    for (let i = 0; i < c; i++) w.push(sstep(-0.05, -0.2, g.attributes.position.getY(i))); // 0 hinge, 1 foot
+    for (let i = 0; i < c; i++) w.push(sstep(-0.04, -0.15, g.attributes.position.getY(i))); // 0 hinge, 1 foot
     g.setAttribute('skinIndex', new K.THREE.Uint16BufferAttribute(w.flatMap(() => [n, n + 1, 0, 0]), 4)); g.setAttribute('skinWeight', new K.THREE.Float32BufferAttribute(w.flatMap((q) => [1 - q, q, 0, 0]), 4));
     legs.push(K.place(g, { p: [x * HIP[0], AX, z * HIP[1]] }));
   }
@@ -149,7 +153,7 @@ function animate(group, t, { anim = 'walk', up = 'smooth' } = {}) {
     step = (w, z) => { const q = (((p + (w > 0 ? 0 : 0.5) + (z > 0 ? 0.1 : 0)) % 1) + 1) % 1; if (q < 0.5) return [0, 0, REACH * (1 - 4 * q)]; const s = (q - 0.5) * 2, toe = 0.32 * Math.sin(s * TAU); return [0, 0.08 * Math.sin(s * Math.PI) + 0.21 * Math.abs(Math.sin(toe)), REACH * (2 * ease(s) - 1), toe]; };
   } else if (anim === 'warn') { // the spring winds up: each knock bigger than the last, then a held breath
     const u = t % 1.6, k = sstep(0, 1.15, u) * (1 - sstep(1.2, 1.35, u)); rock = 0.2 * k * Math.sin(u * TAU * 5); key = -5 * Math.PI / 1.6 * sstep(0, 1.3, u) * u; J.body.position.y += (side ? 0.18 : 0) * Math.abs(rock); J.head.rotation.z = -0.6 * rock; J.head.rotation.x = 0.12 * k; J.tail.rotation.z = 0.12 * k * Math.sin(u * TAU * 10);
-    step = (w) => [0, Math.max(0, -w * rock) * 0.22, 0]; if (u < 1.4) mode = 'wide';
+    step = (w) => [0, Math.max(0, -w * rock) * 0.22, 0]; mode = 'wide'; // worried to the end: a flip follows
   } else if (anim === 'flip') { // rest, wobble, crouch, roll over in a hop, land hard, settle
     const n = Math.floor(t / TURN), u = t - n * TURN, go = 1.6, land = go + ROLL, k = sstep(0.5, 1.3, u) * (1 - sstep(1.3, 1.4, u)), crouch = sstep(1.36, 1.52, u) * (1 - sstep(1.54, go, u)), s = u >= land ? u - land : n ? u + TURN - land : -1, hit = ring(s), was = (side + n) % 2;
     f = clamp((u - go) / ROLL, 0, 1); side = was; rock = 0.18 * k * Math.sin(u * TAU * 5); press = 0.1 * crouch + 0.16 * hit; key = -7 * sstep(0.5, 1.5, u) + (7 + Math.PI) * sstep(go, land + 0.2, u); // ends on a half turn, where the key looks the same as at the start
@@ -164,14 +168,15 @@ function animate(group, t, { anim = 'walk', up = 'smooth' } = {}) {
   const roll = (side + ease(f)) * Math.PI; J.roll.rotation.z = roll + rock; J.roll.scale.set(1 + press * 0.3, 1 - press, 1 + press * 0.3); J.key.rotation.y = key;
   J.spikes.position.y += 0.34 * (1 - out); J.spikes.scale.y = 0.7 + 0.3 * out; // drawn up inside the shell while the deck is up
   const fold = (side ? 1 - ease(f) : ease(f)) * Math.PI, tuck = sstep(0, 0.3, f) * (1 - sstep(0.7, 1, f)); // hinges swing outward, never through the shell
-  for (const [k, x] of LEGS) { J['hip' + k].rotation.z = x * fold; J['foot' + k].position.y = 0.13 * tuck; }
+  for (const [k, x] of LEGS) { J['hip' + k].rotation.z = x * fold; J['foot' + k].position.y = 0.1 * tuck; }
   if (f === 0 || f === 1) plant(group, J, roll, step);
   const m = face(mode); if (M.face.material.map !== m) M.face.material.map = m;
 }
-const head = { type: 'sphere', size: [0.22], pos: [0, 0.56, 0.77], note: 'head: touching it hurts Pip' }, feet = { type: 'box', size: [1.24, 0.2, 0.98], pos: [0, 0, 0.02], note: 'feet: touching them hurts Pip' };
+const headBall = (k) => ({ type: 'sphere', size: [0.225 * k], pos: [0, 0.4 + 0.16 * k, 0.55 + 0.21 * k], note: 'head: touching it hurts Pip' });
+const feet = { type: 'box', size: [1.24, 0.2, 0.98], pos: [0, 0, 0.02], note: 'feet: touching them hurts Pip' };
 const keyBox = (k) => ({ type: 'box', size: [0.46 * k, 0.42 * k, 0.28 * k], pos: [0, 0.4, -0.6 - 0.17 * k], note: 'key, all round its turn' });
 const hitbox = ({ up, size = 'm' } = {}) => (up === 'spike' ? [{ type: 'cylinder', size: [0.37, Math.max(...(SPIKES[size] || SPIKES.m).slice(2))], pos: [0, 0.51, 0], note: 'spikes: hurt, never a foothold' }, { type: 'cylinder', size: [0.55, 0.36], pos: [0, 0.15, 0], note: 'shell: hurts while the spikes are up' }]
-  : [{ type: 'cylinder', size: [0.42, 0.15], pos: [0, 0.52, 0], note: 'deck: a moving platform to stand on and ride' }, { type: 'cylinder', size: [0.55, 0.3], pos: [0, 0.22, 0], note: 'rim: touching it from the side hurts Pip' }]).concat([head, keyBox((SCALE[size] || SCALE.m)[1]), feet]);
+  : [{ type: 'cylinder', size: [0.36, 0.15], pos: [0, 0.52, 0], note: 'deck: a moving platform to stand on and ride' }, { type: 'cylinder', size: [0.55, 0.3], pos: [0, 0.22, 0], note: 'rim: touching it from the side hurts Pip' }]).concat([headBall((SCALE[size] || SCALE.m)[0]), keyBox((SCALE[size] || SCALE.m)[1]), feet]);
 
 export default {
   id: 'cw_flipshell', label: 'Flipshell', family: 'Clockwork enemies', old: 'cw_flipshell',
