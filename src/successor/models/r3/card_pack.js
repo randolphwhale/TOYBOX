@@ -68,48 +68,55 @@ function cardGeo(b) {
   return K.crease(mesh(pos, uv, idx, sk), 50);
 }
 
-// ---------- foil. The picture's alpha says how much each spot shines: ink a little, bare foil a lot. Two bright streaks and a dark one lie at
+// ---------- foil. A second picture says how much each spot shines: ink a little, bare foil a lot. Two bright streaks and a dark one lie at
 // fixed angles, so they slide across the pack as it turns; the bare inside of the wrapper is silver
-function foil(map) {
+function foil(map, shine) {
   const m = K.mat('#ffffff', { finish: 'gloss', unique: true, map, side: THREE.DoubleSide, spec: 0, env: 0, rim: 0.06, emissive: '#ffffff', glow: 0.24 }), base = m.onBeforeCompile;
   m.onBeforeCompile = (s) => {
-    base(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      float fShine = clamp(2.0 * (1.0 - diffuseColor.a), 0.0, 1.0); if (!gl_FrontFacing) { diffuseColor.rgb = vec3(0.50, 0.52, 0.60); fShine = 0.6; }`)
+    base(s); s.uniforms.fShineMap = { value: shine };
+    s.fragmentShader = 'uniform sampler2D fShineMap;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      float fShine = texture2D(fShineMap, vMapUv).r; if (!gl_FrontFacing) { if (opacity < 0.99) discard; diffuseColor.rgb = vec3(0.50, 0.52, 0.60); fShine = 0.6; } // a faded pack shows only its near side`)
       .replace('#include <opaque_fragment>', `{
         vec3 fV = normalize(vViewPosition), fR = reflect(-fV, normalize(normal)); float q = fR.y * 0.62 - fR.x * 0.78;
         float hi = smoothstep(0.12, 0.25, q) * (1.0 - smoothstep(0.33, 0.46, q)) + 0.4 * smoothstep(0.56, 0.68, q) * (1.0 - smoothstep(0.78, 0.92, q)), lo = smoothstep(-0.12, -0.55, q);
         vec3 deep = diffuseColor.rgb * mix(vec3(0.62, 0.42, 0.62), vec3(1.0), 0.25);
-        outgoingLight = mix(outgoingLight, deep, lo * 0.55 * fShine); outgoingLight = mix(outgoingLight, max(outgoingLight, diffuseColor.rgb * 1.7 + vec3(0.12, 0.17, 0.05)), hi * 0.7 * fShine);
+        outgoingLight = mix(outgoingLight, deep, lo * 0.55 * fShine); outgoingLight = mix(outgoingLight, max(outgoingLight, diffuseColor.rgb * 1.7 + vec3(0.12, 0.17, 0.05) * fShine), hi * 0.7 * fShine);
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'kit3ds-card-pack-3'; return m;
+  m.forceSinglePass = true; m.customProgramCacheKey = () => 'kit3ds-card-pack-4';
+  // Pack.markGhost clones the material, and three's own clone drops the shader. The copy always writes depth: the near side is drawn first, so it hides the seam and the far side
+  m.clone = () => { const c = foil(map, shine); c.color.copy(m.color); c.opacity = m.opacity; c.transparent = m.transparent; Object.defineProperty(c, 'depthWrite', { get: () => true, set() {} }); return c; };
+  return m;
 }
-const BASE = 0.35, MID = 0.5, looks = new Map(); let GEO = null;
-function look(id) { // made once per line and shared by every pack of that line
-  if (!LINES[id]) id = 'basics'; if (looks.has(id)) return looks.get(id);
-  GEO ??= { wrapper: K.merge([pouch(), seal(1), seal(-1), seam()]), cards: K.merge([1, 2, 3].map(cardGeo)) };
-  const map = sheet(id), q = { ...GEO, foil: foil(map) }; looks.set(id, q); return q;
+const BASE = 0.35, MID = 0.5, looks = new Map(), GEO = {}, MOST = 3; let one = null, cards = null;
+// where pack i of n stands: side, depth, lean. Fanned like a hand of cards, about the foot of the packs, each behind the last
+const spot = (i, n) => { const k = i - (n - 1) / 2; return [k * 0.2, ((n - 1) / 2 - i) * 0.2, n > 1 ? k * -0.2 : 0]; };
+function look(id, n) { // the picture is made once a line, the shape once a count; every pack shares them
+  if (!LINES[id]) id = 'basics'; one ??= K.merge([pouch(), seal(1), seal(-1), seam()]); cards ??= K.merge([1, 2, 3].map(cardGeo));
+  if (!looks.has(id)) { const p = sheet(id); looks.set(id, foil(p.map, p.shine)); }
+  GEO[n] ??= K.merge([one, ...[...Array(n - 1)].map((_, i) => { const g = one.clone(), a = g.attributes, c = a.position.count; g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([...Array(c)].flatMap(() => [BONES.length + i, 0, 0, 0]), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([...Array(c)].flatMap(() => [1, 0, 0, 0]), 4)); return g; })]);
+  return { wrapper: GEO[n], cards, foil: looks.get(id) };
 }
 const boxed = (m) => { m.computeBoundingBox = function () { this.updateMatrixWorld(true); THREE.SkinnedMesh.prototype.computeBoundingBox.call(this); }; return m; };
 export function build(o = {}) {
-  const M = new K.Model('card_pack'), q = look(o.line); M.joint('spin'); M.joint('pack', 'spin');
-  M.joint('top', 'pack', [L, SEAM, 0]); M.joint('top1', 'top', [-L * 0.67, 0, 0]); M.joint('top2', 'top1', [-L * 0.67, 0, 0]); M.joint('mouthF', 'pack'); M.joint('mouthB', 'pack'); for (let i = 0; i < 3; i++) M.joint('card' + i, 'pack');
+  const n = clamp(Math.round(+o.count || 1), 1, MOST), M = new K.Model('card_pack'), q = look(o.line, n), more = [...Array(n - 1)].map((_, i) => 'pack' + (i + 1)); M.count = n; M.joint('spin'); M.joint('pack', 'spin');
+  M.joint('top', 'pack', [L, SEAM, 0]); M.joint('top1', 'top', [-L * 0.67, 0, 0]); M.joint('top2', 'top1', [-L * 0.67, 0, 0]); M.joint('mouthF', 'pack'); M.joint('mouthB', 'pack'); for (let i = 0; i < 3; i++) M.joint('card' + i, 'pack'); for (const k of more) M.joint(k, 'spin');
   // the meshes hang on `pack`, so they are bound with spin and pack at the origin and the rest pose is set afterwards
-  M.wrapper = boxed(M.skin(q.wrapper, q.foil, BONES, { name: 'wrapper', receive: false })); M.cards = boxed(M.skin(q.cards, q.foil, ['pack', 'card0', 'card1', 'card2'], { name: 'cards', receive: false })); M.cards.visible = false;
-  const rest = (n, y) => { M.J[n].position.y = y; M.J[n].userData.rest.p.y = y; }; rest('spin', BASE); rest('pack', MID);
+  M.wrapper = boxed(M.skin(q.wrapper, q.foil, [...BONES, ...more], { name: 'wrapper', receive: false })); M.cards = boxed(M.skin(q.cards, q.foil, ['pack', 'card0', 'card1', 'card2'], { name: 'cards', receive: false })); M.cards.visible = false;
+  const rest = (k, x, y, z, a) => { M.J[k].position.set(x, y, z); M.J[k].rotation.z = a; const r = M.J[k].userData.rest; r.p.set(x, y, z); r.r.z = a; }; rest('spin', 0, BASE, 0, 0);
+  ['pack', ...more].forEach((k, i) => { const [x, z, a] = spot(i, n); rest(k, x - Math.sin(a) * MID, Math.cos(a) * MID, z, a); });
   M.root.updateMatrixWorld(true); return M.bake();
 }
 
 const LOOP = 5.4, LEAN = -0.1, FAN = [[0.05, 0.3], [-0.05, -0.3], [0, 0]]; // sideways, lean; the last one stands in front and turns over
 const glide = (a, b, x) => K.ease(clamp((x - a) / (b - a), 0, 1)), back = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1) - 1; return 1 + 2.4 * k ** 3 + 1.4 * k * k; };
 export function animate(group, t, { anim = 'idle' } = {}) {
-  const M = group.userData.model, J = M.rest(), open = anim === 'open'; M.cards.visible = false; J.spin.position.y = BASE + 0.05 + Math.sin(t * 2.4) * 0.05; J.pack.rotation.z = LEAN;
+  const M = group.userData.model, J = M.rest(), open = anim === 'open'; M.cards.visible = false; J.spin.position.y = BASE + 0.05 + Math.sin(t * 2.4) * 0.05; const lean = M.count > 1 ? J.pack.rotation.z : LEAN; J.pack.rotation.z = lean;
   if (!open) { J.spin.rotation.y = t * 1.8; return; }
   const u = ((t % LOOP) + LOOP) % LOOP, shut = glide(4.45, 4.75, u);
   // wind-up: it straightens and crouches, then strains upward while the strip tears across from its left end
-  J.pack.rotation.z = LEAN * (1 - glide(0, 0.35, u) + glide(4.9, 5.3, u)) + 0.05 * Math.sin(glide(0.6, 1.15, u) * Math.PI);
+  const up0 = 1 - glide(0, 0.35, u) + glide(4.9, 5.3, u); J.pack.rotation.z = lean * up0; if (M.count > 1) { J.pack.position.x *= up0; J.pack.position.y = mix(MID, J.pack.position.y, up0); } J.pack.rotation.z += 0.05 * Math.sin(glide(0.6, 1.15, u) * Math.PI);
   K.squash(J.pack, 0.09 * glide(0.2, 0.45, u) * (1 - glide(0.5, 0.62, u)) - 0.05 * glide(0.55, 0.7, u) * (1 - glide(1.0, 1.15, u)) + (u > 1.15 && u < 3 ? 0.06 * K.jelly(u - 1.15, 3, 6) * glide(1.15, 1.2, u) : 0) + (u > 4.75 ? 0.07 * K.jelly(u - 4.75, 3, 6) : 0));
   const wide = glide(1.0, 1.3, u) * (1 - glide(4.4, 4.7, u)); J.mouthF.position.z = 0.075 * wide; J.mouthB.position.z = -0.075 * wide;
   if (u < 4.2) {
@@ -126,15 +133,17 @@ export function animate(group, t, { anim = 'idle' } = {}) {
 
 const showOpen = (g, t) => animate(g, t + 2.7, { anim: 'open' }); // the gallery starts on the open pack, so its camera leaves room for the cards
 
+const found = (g) => g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); Object.assign(o.material, { transparent: true, opacity: 0.3, depthWrite: false }); o.castShadow = false; } }); // what Pack.markGhost does
+
 export default {
   id: 'card_pack', label: 'Card Pack', family: 'Items', old: 'card_pack',
   blurb: 'A foil booster pack stretched over its cards, with crimped ends and its own printed cover for each kind of pack.',
   build, animate, anims: ['idle', 'open'],
   variants: Object.entries(LINES).map(([line, l]) => ({ label: l[0], opts: { line } })),
-  views: [{ label: 'In the field', build, animate, anims: ['idle'], ground: 'grass' }, { label: 'Opening', build: (o) => { const g = build(o); showOpen(g, 0); return g; }, animate: showOpen, anims: ['open'], ground: 'grass' }],
+  views: [{ label: 'In the field', build, animate, anims: ['idle'], ground: 'grass' }, { label: 'Opening', build: (o) => { const g = build(o); showOpen(g, 0); return g; }, animate: showOpen, anims: ['open'], ground: 'grass' }, { label: 'Three packs', opts: { count: 3 }, build, animate, anims: ['idle', 'open'], ground: 'grass' }, { label: 'Two packs', opts: { count: 2 }, build, animate, anims: ['idle', 'open'], ground: 'grass' }, { label: 'Already found', build: (o) => { const g = build(o); found(g); return g; }, animate, anims: ['idle'], ground: 'grass' }],
   hitbox: [{ type: 'cylinder', size: [0.6, 1.45], sensor: true, note: 'pick-up area, same as the old pack' }],
-  notes: 'build({ line }) takes the `line` prop; an unknown one gives basics. Node `spin` (y 0.35) is the one Pack.step turns and lifts; put it and an empty `halo` in userData.refs. '
-    + '`wrapper` (joints `pack`, `top`, `top1`, `top2`, `mouthF`, `mouthB`) and `cards` (joints `card0` to `card2`, shown only while open) are skinned meshes: copy the piece with build(), not clone(). '
-    + 'The alpha of the picture is a shine mask, not transparency: leave the material opaque. '
-    + 'OPEN is a 5.4 s loop facing +Z: tears from 0.6 to 1.15 s, cards fanned by 1.95 s, the front one turns over by 2.62 s, shut again at 4.75 s. Always shows one pack, whatever `count` says.',
+  notes: 'build({ line, count }) takes both props: an unknown line gives basics, and count shows 1 to 3 packs, fanned (more packs show 3). Node `spin` (y 0.35) is the one Pack.step turns and lifts; put it and an empty `halo` in userData.refs. '
+    + '`wrapper` (joints `pack`, `pack1`, `pack2` for the packs behind, `top`, `top1`, `top2`, `mouthF`, `mouthB`) and `cards` (joints `card0` to `card2`, shown only while open) are skinned meshes: copy the piece with build(), not clone(). '
+    + 'Pack.markGhost works as it is: the material keeps its shader when cloned, and a faded pack shows only its near side. '
+    + 'OPEN is a 5.4 s loop facing +Z: tears from 0.6 to 1.15 s, cards fanned by 1.95 s, the front one turns over by 2.62 s, shut again at 4.75 s. In a fan only the front pack opens.',
 };

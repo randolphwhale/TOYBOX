@@ -44,7 +44,7 @@ function paintSheet(g) {
     fill(0, 151, 128, 14, STEEL); fade(0, 157, 128, 8, STEEL_D, 0, 0.55); fill(0, 151, 128, 3.2, K.hex(STEEL_L, 0.55)); fill(0, 162.2, 128, 3, K.hex(STEEL_D, 0.6));
   });
   box(88, 175, 40, 34, () => {
-    const at = (v) => LAPY + (v - BAND[0]) * 2.4; fill(88, 175, 40, 34, STEEL); fade(88, at(157), 40, 15, STEEL_D, 0, 0.55); fill(88, 175, 40, at(154.2) - 175, K.hex(STEEL_L, 0.55)); fill(88, at(162.2), 40, 9, K.hex(STEEL_D, 0.6));
+    const at = (v) => LAPY + (v - BAND[0]) * 2.4; fill(88, 175, 40, 34, STEEL); g.imageSmoothingEnabled = true; g.drawImage(g.canvas, 4, 151, 40, 14, 88, at(151), 40, 14 * 2.4); // an enlarged copy of the plain stretch, so the two meet without a seam
     fill(118, 175, 1.8, 34, STEEL_D); fill(116.2, 175, 1.8, 34, K.hex(STEEL_L, 0.8));
     for (const x of [100, 110.5]) { K.oval(g, x + 0.5, at(158) + 0.9, 4.3, 3.7, K.hex(STEEL_D, 0.9)); K.oval(g, x, at(158), 3.4, 2.8, STEEL); K.oval(g, x - 0.5, at(158) - 0.6, 2.2, 1.7, STEEL_L); }
   });
@@ -112,7 +112,7 @@ function paintMat() {
   const kit = MAT.onBeforeCompile; MAT.onBeforeCompile = (s) => { kit(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
     if (vMapUv.y < ${(1 - 150.8 / 256).toFixed(4)} && (vMapUv.y > ${(1 - 165 / 256).toFixed(4)} || (vMapUv.x > 0.7 && vMapUv.y < ${(1 - 175 / 256).toFixed(4)}))) {
       vec3 bN = normalize(normal); float bL = textureLod(map, vec2(0.5 + 0.49 * clamp(dot(bN, vec3(-0.74, 0.56, 0.2)), -1.0, 1.0), ${(1 - SHINE / 256).toFixed(4)}), 0.0).r;
-      outgoingLight = outgoingLight * (0.55 + 1.1 * bL) + vColor.r * vec3(0.5, 0.68, 0.95) * 0.26 * smoothstep(0.55, 1.0, bL);
+      bL = mix(min(bL, 0.55), bL, smoothstep(0.3, 0.62, bN.z)); outgoingLight = outgoingLight * (0.55 + 1.1 * bL) + vColor.r * vec3(0.5, 0.68, 0.95) * 0.25 * smoothstep(0.55, 1.0, bL); // no glare right at the outline, where it breaks into pale dots at game size
     }
     #include <opaque_fragment>`); }; MAT.customProgramCacheKey = () => 'base_barrel_iron'; return MAT;
 }
@@ -137,13 +137,26 @@ function buildRolling() { // the gallery frames a view by the mesh's box, so giv
 }
 const roll = (g, t) => rollPose(g.userData.model.rest().spin, REACH * Math.sin((t - 0.35) * 1.5));
 
-// ---------- carried: lying across his chest, a mitten behind each end
-const HOLD = V3(0, 0.62, 0.70), PALM = V3(0.56, 0.66, 0.34), w0 = V3();
+// ---------- carried: lying across his front, belly against the jumper, a mitten cupped under the lower back corner of each end. He bends his knees and leans back against the weight
+const HOLD = V3(0, 0.7, 0.64), CUP = 0.62, GRIP = 0.44, PALM = 0.1, WRIST = 0.124;      // the middle of the barrel from his feet; how far below its back the mittens sit (radians); how far out; thickness of a mitten, palm to wrist
+const w0 = V3(), w1 = V3(), w2 = V3(), qb = new K.THREE.Quaternion(), mb = new K.THREE.Matrix4(), DOWN = V3(0, -1, 0);
 function hug(g, t) {
-  const { pip, box } = g.userData, J = pip.joints, b = Math.sin(t * 2.1) * 0.006;
-  J.head.rotation.set(-0.06 + b, Math.sin(t * 0.7) * 0.08, 0); J.hips.position.y = pip.D.hip; J.spine.rotation.set(-0.1, 0, 0);
-  box.rotation.set(0, 0, Math.PI / 2); box.position.set(HOLD.x + HALF, HOLD.y + b, HOLD.z); g.updateMatrixWorld(true);
-  for (const [k, s] of [['L', -1], ['R', 1]]) pip.reach(k, w0.set(s * PALM.x, PALM.y + b, PALM.z).applyMatrix4(g.matrixWorld));
+  const { pip, box } = g.userData, J = pip.joints, D = pip.D, sc = pip.rig.root.scale.x, b = Math.sin(t * 2.1);
+  const u = (t % 5.2) - 3.2, hitch = u > 0 && u < 0.7 ? Math.sin(u / 0.7 * TAU) * Math.sin(u / 0.7 * Math.PI) : 0;      // now and then he dips and hitches it up
+  const dip = 0.8 + 0.3 * Math.max(0, hitch) + b * 0.02;
+  const lean = -0.1 + b * 0.006, th = -0.62 * dip + 0.1, kn = 1.12 * dip, shin = D.hip - D.t1 - D.ankle;
+  J.hips.position.y = D.ankle + D.t1 * Math.cos(lean + th) + shin * Math.cos(lean + th + kn); J.hips.rotation.set(lean, 0, 0); J.spine.rotation.set(-0.08, 0, 0); J.head.rotation.set(-0.02 + b * 0.012 - Math.max(0, hitch) * 0.05, Math.sin(t * 0.7) * 0.1, 0);
+  for (const [k, s] of [['L', -1], ['R', 1]]) { J['leg' + k].rotation.set(th, 0, s * 0.14); J['shin' + k].rotation.x = kn; J['foot' + k].rotation.set(-lean - th - kn, s * 0.3, -s * 0.14); }
+  box.rotation.set(0, 0, Math.PI / 2 + Math.sin(t * 1.05) * 0.008); const y = HOLD.y + b * 0.004 - hitch * 0.022; box.position.set(HOLD.x + HALF, y, HOLD.z); g.updateMatrixWorld(true);
+  for (const [k, s] of [['L', -1], ['R', 1]]) {
+    const arm = J['arm' + k], fore = J['fore' + k], hand = J['hand' + k]; arm.position.set(s * D.shX, D.shY - D.hip - 0.02, 0.07);      // shoulders forward
+    const c = Math.cos(CUP), q = Math.sin(CUP), R = Rof(GRIP) + PALM; w1.set(-s * 0.1, -c, q).normalize();                              // the way the fingers point: down and under
+    w0.set(s * GRIP, y - q * R, HOLD.z - c * R).addScaledVector(w1, -WRIST).applyMatrix4(g.matrixWorld);                              // the wrist
+    pip.root.updateMatrixWorld(true); arm.parent.worldToLocal(w0).sub(arm.position); const len = w0.length();
+    fore.rotation.set(0, 0, 0); fore.position.y = -(len - D.a2); arm.quaternion.setFromUnitVectors(DOWN, w0.divideScalar(len));       // his sleeves give by 10 cm
+    w1.negate(); w2.set(s, 0, 0).addScaledVector(w1, -s * w1.x).normalize(); mb.makeBasis(w0.crossVectors(w1, w2), w1, w2);             // thumb outwards, along the end
+    arm.updateMatrixWorld(true); fore.getWorldQuaternion(qb).invert(); hand.quaternion.copy(qb.multiply(g.getWorldQuaternion(qa)).multiply(qa.setFromRotationMatrix(mb)));
+  }
 }
 function buildCarried() { const g = new K.THREE.Group(), pip = makePip(), box = build(); g.add(pip.root, box); Object.assign(g.userData, { pip, box }); pip.pose(0, 'carry', 9); hug(g, 0); return g; }
 
@@ -166,6 +179,9 @@ function boardGeo(S, i) { // one board of the head: straight joints, round ends
   for (let k = 1; k < rim.length - 1; k++) { const U = V3(0, 1, 0), D = V3(0, -1, 0); S.tri(at(rim[0], 1, U), at(rim[k + 1], 1, U), at(rim[k], 1, U)); S.tri(at(rim[0], 0, D), at(rim[k], 0, D), at(rim[k + 1], 0, D)); }
   rim.forEach((p, k) => { const q = rim[(k + 1) % rim.length], n = V3(q[1] - p[1], 0, p[0] - q[0]).normalize(), c = (o) => ({ ...o, c: 0.86 }); S.quad(c(at(p, 1, n)), c(at(q, 1, n)), c(at(q, 0, n)), c(at(p, 0, n))); });
 }
+// where each piece comes to rest: direction, distance, twist (measured so that no piece passes through another or through a hoop)
+const REST = [[0.11, 0.72, 1.05], [0.65, 1.34, -0.57], [1.06, 0.73, 0.58], [1.54, 1.29, 0.08], [1.97, 0.94, -1.15], [2.42, 1.36, 0.58], [2.94, 1.07, 0.48], [-2.82, 1.45, -1.01], [-2.48, 0.71, -1.15], [-2.04, 1.34, 0.98], [-1.52, 0.8, -1.15], [-1.16, 1.26, 0.29], [-0.66, 1.1, 0.12], [-0.12, 1.24, 0.07]];
+const REST_HEAD = [[3.17, 0.54, 0.5], [2.2, 0.34, -1], [-0.89, 0.36, 0.15], [0, 0.5, -0.4]];
 const turnTo = (o, k) => new K.THREE.Quaternion().setFromAxisAngle(V3(o.z, 0, -o.x), k); // tips a standing piece over, its top towards o
 export function buildBroken() {
   const M = new K.Model('base_barrel_broken'), r = K.rng(7), L = [], geos = [];
@@ -174,10 +190,10 @@ export function buildBroken() {
     g.setAttribute('skinIndex', new K.THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new K.THREE.BufferAttribute(sw, 4)); M.joint(p.name, null, p.c.toArray()); L.push(p); geos.push(g);
   };
   for (let i = 0; i < STAVES; i++) { // each ends on its back rim, the bow upwards, some near and some far
-    const a = (i + 0.5) * 2 * step, ea = a + (r() - 0.5) * 0.24, e = i % 2 ? 1.2 + r() * 0.3 : 0.7 + r() * 0.2, o = dir(a, 1, 0);
-    add({ name: 'stave' + i, c: dir(a, INNERR, HALF), o, end: dir(ea, e, 0.001), tip: i % 3 === 1 ? -Math.PI / 2 : 1.5 * Math.PI, yaw: (r() - 0.5) * 2.2, top: (i % 2 ? 0.5 : 0.85) + r() * 0.4, fly: 0.5 + r() * 0.26 }, (S) => staveGeo(S, i));
+    const a = (i + 0.5) * 2 * step, [ea, e, yaw] = REST[i], o = dir(a, 1, 0);
+    add({ name: 'stave' + i, c: dir(a, INNERR, HALF), o, end: dir(ea, e, 0.007), tip: i % 3 === 1 ? -Math.PI / 2 : 1.5 * Math.PI, yaw, top: (i % 2 ? 0.5 : 0.85) + r() * 0.4, fly: 0.5 + r() * 0.26 }, (S) => staveGeo(S, i));
   }
-  for (let i = 0; i < 4; i++) { const z = (i - 1.5) * BW, o = dir([Math.PI, 2.2, -0.9, 0][i], 1, 0); add({ name: 'head' + i, c: V3(0, HALF + HEAD - THICK, z), o, end: V3(0, 0.001, 0).addScaledVector(o, [0.42, 0.34, 0.4, 0.5][i]).setY(0.001 + i * 0.012), tip: TAU, yaw: [0.5, -1.0, 0.7, -0.4][i], top: 1.0 + i * 0.12, fly: 0.7 + i * 0.03 }, (S) => boardGeo(S, i)); }
+  for (let i = 0; i < 4; i++) { const z = (i - 1.5) * BW, o = dir([Math.PI, 2.2, -0.9, 0][i], 1, 0); add({ name: 'head' + i, c: V3(0, HALF + HEAD - THICK, z), o, end: dir(REST_HEAD[i][0], REST_HEAD[i][1], 0.001), tip: TAU, yaw: REST_HEAD[i][2], top: 1.0 + i * 0.12, fly: 0.7 + i * 0.03 }, (S) => boardGeo(S, i)); }
   for (const s of [1, -1]) { const y = HALF + s * (HOOP[0] + HOOP[1]) / 2; add({ name: s > 0 ? 'hoop' : 'hoop1', hoop: true, c: V3(0, y, 0), end: s > 0 ? V3(-0.22, 0.046, 0.1) : V3(0.32, 0.046, -0.16), lean: s > 0 ? 0.15 : 0, fly: s > 0 ? 0.74 : 0.5, top: s > 0 ? 0.75 : 0.45, ph: s * 2 }, (S) => hoop(S, s, 25, true)); }
   M.skin(K.merge(geos), paintMat(), L.map((p) => p.name), { name: 'pieces' });
   const whole = build(); M.root.add(whole); M.root.traverse((o) => { if (o.name === 'pieces') o.visible = false; }); Object.assign(M.root.userData, { parts: L, whole }); return M.root;
@@ -217,5 +233,6 @@ export default {
     + 'Rolling radius 0.42 m, one turn = 2.64 m: rollPose(spin, distance). '
     + 'The mesh carries a customDepthMaterial (slightly smaller shadow): keep it when swapping materials or instancing. '
     + 'The iron and the wood are one material: a small shader patch (onBeforeCompile) gives only the hoops their sliding light. If you clone it, copy onBeforeCompile and customProgramCacheKey too; without them the hoops are still painted iron. '
+    + 'Carried: the middle of the barrel is at (0, 0.70, 0.64) from his feet, not (0, 0.62, 0.70) as in the game now, so that its belly presses 4 cm into the jumper. He bends his knees (hips 3 cm lower), leans back about 10 degrees and brings his shoulders 9 cm forward; the mittens cup the back lower corner of each end, 35 degrees under the middle, thumbs outwards, and his sleeves stretch 10 cm to get there. See hug(). '
     + 'Breaking: swap in buildBroken() (joints stave0 to stave13, head0 to head3, hoop, hoop1), run animateBroken(g, t) from 0 and remove it at t = 2.4. Its pieces start exactly where they sat in the whole barrel.',
 };

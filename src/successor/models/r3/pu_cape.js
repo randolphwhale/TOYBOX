@@ -1,5 +1,5 @@
 // Gilded Cape as it floats in the field: heavy purple cloth caught mid-swirl, three deep folds that open from a gold collar to a
-// scalloped hem, a woven gold border, a raspberry lining and a round red clasp. Two meshes, two draw calls, two painted textures.
+// scalloped hem, a woven gold border, a plum lining and a round red clasp. Two meshes, two draw calls, two painted textures.
 //
 // SHARED WITH THE WORN CAPE (_pu_cape_worn.js), so that both are the same product:
 //   PURPLE, RED, GOLD, SHADE     the three main colours and every shade made from them
@@ -20,9 +20,9 @@ import { wornViews } from './_pu_cape_worn.js';
 const { V3, TAU, THREE, sstep, mix, cr } = K;
 
 export const PURPLE = '#8a45e6', RED = '#e3203c', GOLD = '#ffbf24';
-export const SHADE = { // purple turns blue in the folds and magenta on the ridges; the lining is the red pulled towards the purple; gold turns orange
+export const SHADE = { // purple turns blue in the folds and magenta on the ridges; the lining is the purple pulled towards the red; gold turns orange
   fold: '#3f1fae', deep: '#24107c', ridge: '#cf56ee', glint: '#f0a0ff',
-  lining: '#c62464', liningFold: '#6e1466', liningRidge: '#f2558c',
+  lining: '#a02a9c', liningFold: '#571272', liningRidge: '#d455c4',
   goldDark: '#c8720c', goldDeep: '#8a4210', goldLight: '#ffe878', goldGlint: '#fffbd2',
   gemDark: '#8c0b3a', gemGlow: '#ff6a4a',
 };
@@ -135,45 +135,48 @@ export const claspGeo = (R = 0.095, seg = 16) => turned([
   [R * 0.79, 0.024, R * 0.5, 0.062, 'gem', 1, 0.6, [1, 0.45], [0.6, 1]], [R * 0.5, 0.062, 0, 0.076, 'gem', 0.6, 0, [0.6, 1], [0, 1]],
 ], seg);
 
-// ---------- the pose: a slow swirl. The hem has turned further than the collar, one front edge sweeps across, the other is lifted
-// rows: v, height, radius, half angle, turn (degrees)
+// ---------- the pose: a slow swirl. The collar end faces front, the hem has turned on; one front edge wraps across, the other blows open
+// rows: v, height, radius, half angle, turn (degrees), drift to the side, drift back
 const POSE = [
-  [0, 1.09, 0.186, 140, 0], [0.05, 1.055, 0.196, 139, 1], [0.13, 1.012, 0.264, 137, 4], [0.24, 0.92, 0.32, 134, 9],
-  [0.45, 0.69, 0.33, 130, 20], [0.7, 0.42, 0.365, 128, 38], [1, 0.13, 0.49, 126, 62],
+  [0, 1.09, 0.186, 160, 0, 0, 0], [0.045, 1.066, 0.2, 160, 0, 0, 0], [0.085, 1.044, 0.23, 160, 1, 0, 0], [0.12, 1.013, 0.257, 160, 3, 0, 0], [0.16, 0.975, 0.277, 159, 5, 0, 0],
+  [0.21, 0.925, 0.291, 159, 8, 0, 0], [0.285, 0.853, 0.303, 158, 12, 0, 0], [0.45, 0.69, 0.322, 156, 22, 0.005, -0.01], [0.7, 0.42, 0.368, 154, 38, 0.015, -0.03], [1, 0.13, 0.475, 152, 60, 0.04, -0.07],
 ];
 export const foldAt = (s) => 2 * Math.pow(Math.abs(Math.sin(Math.PI * s)), 0.8) - 1.1; // broad round ridges, narrow valleys
-const row = [];
+const row = [], SLOPE = POSE.map((r, i) => { const a = POSE[Math.max(0, i - 1)], b = POSE[Math.min(POSE.length - 1, i + 1)]; return r.map((_, k) => (b[k] - a[k]) / (b[0] - a[0])); }); // the rows are unevenly spaced: true slopes keep the shoulder round
 function fieldAt(t) {
   const R = POSE, mid = (FOLDS[0] + FOLDS[1]) / 2, H = (FOLDS[1] - FOLDS[0]) / 2, T = TAU / 2;
   return (s, v, out) => {
     let q = 0; while (q < R.length - 2 && v > R[q + 1][0]) q++;
-    const x = (v - R[q][0]) / (R[q + 1][0] - R[q][0]); for (let k = 1; k < 5; k++) row[k] = cr((R[q - 1] || R[0])[k], R[q][k], R[q + 1][k], (R[q + 2] || R.at(-1))[k], x);
-    const u = (s - mid) / H, a = (u * row[3] + row[4]) * Math.PI / 180, f = foldAt(s), vv = v * v, edge = Math.pow(Math.abs(u), 6);
+    const l = R[q + 1][0] - R[q][0], x = (v - R[q][0]) / l, x2 = x * x, x3 = x2 * x;
+    for (let k = 1; k < 7; k++) row[k] = (2 * x3 - 3 * x2 + 1) * R[q][k] + (x3 - 2 * x2 + x) * l * SLOPE[q][k] + (3 * x2 - 2 * x3) * R[q + 1][k] + (x3 - x2) * l * SLOPE[q + 1][k];
+    const u = (s - mid) / H; let a = (u * row[3] + row[4]) * Math.PI / 180; const f = foldAt(s), vv = v * v, edge = Math.pow(Math.abs(u), 6), open = sstep(0.4, 0.8, -u), roll = Math.pow(sstep(0.7, 1.06, Math.abs(u)), 1.4) * sstep(0.1, 1.05, v);
     let r = row[2] + f * 0.075 * sstep(0, 1, v);
-    r += edge * (0.05 * vv * v + 0.03 * Math.sin(v * 5) * (1 - v) * sstep(0.04, 0.2, v)); // the front edges curve instead of hanging straight
+    r -= roll * (u < 0 ? 0.17 : 0.13); a += roll * (u < 0 ? -0.06 : 0.05);                                   // both front edges curl in like a wave, so that cloth shows even where the border is seen edge-on
+    r += edge * 0.02 * Math.sin(v * 5) * (1 - v) * sstep(0.04, 0.2, v);                   // the front edges curve instead of hanging straight
+    r += open * 0.1 * vv;                                                               // the wind gets under one of them
     r += vv * 0.02 * Math.sin(T * t - v * 4 + u * 2);                                    // a slow ripple runs down to the hem
     let y = row[1] - 0.03 * f * vv + 0.02 * vv * u * Math.sin(T * t - v * 3);              // ridges hang lower: the scallops
-    y += 0.1 * vv * sstep(0.1, 1, -u) + 0.0228 * Math.cos(a) * Math.pow(1 - v, 6);        // one corner lifts; the top follows the tilted collar
-    const wide = 0.13 * sstep(0.05, 0.2, v) * mix(1, 0.3, v);                             // shoulders: wider than deep
-    return out.set(Math.sin(a) * r * (1 + wide), y, -Math.cos(a) * r * (1 - wide));
+    y += vv * (0.15 * sstep(0, 1, -u) - 0.015 * sstep(0.3, 1, u)) + 0.0228 * Math.cos(a) * Math.pow(1 - v, 6);       // that corner lifts, the other hangs; the top follows the tilted collar
+    const wide = 0.13 * sstep(0.02, 0.34, v) * mix(1, 0.3, v);                             // shoulders: wider than deep
+    return out.set(Math.sin(a) * r * (1 + wide) + row[5], y, -Math.cos(a) * r * (1 - wide) + row[6]);
   };
 }
-const COLS = [FOLDS[0], 0.5, 0.65, 0.85, 1, 1.15, 1.36, 1.64, 1.85, 2, 2.15, 2.36, 2.64, 2.85, 3, 3.15, 3.35, 3.5, FOLDS[1]]; // closest together in the valleys
-const ROWS = [0, 0.05, 0.105, 0.165, 0.25, 0.4, 0.58, 0.77, 0.9, 1];
+const COLS = [FOLDS[0], 0.5, 0.66, 0.84, 1, 1.15, 1.33, 1.5, 1.67, 1.85, 2, 2.15, 2.33, 2.5, 2.67, 2.85, 3, 3.15, 3.35, 3.5, FOLDS[1]]; // closest together in the valleys
+const ROWS = [0, 0.045, 0.085, 0.12, 0.16, 0.21, 0.285, 0.44, 0.62, 0.79, 0.93, 1];
 
 function build() {
   const M = new K.Model('pu_cape'), f = M.joint('float');
   const extra = [K.place(collarGeo(), { p: [0, 1.1, 0], r: [0.12, 0, 0] }), K.place(claspGeo(), { p: [0, 1.085, 0.215], r: [Math.PI / 2 - 0.25, 0, 0] })];
-  M.cape = new ClothSkin(M, f, { cols: COLS, rows: ROWS, extra }); M.cape.update(fieldAt(0)); return M.root;
+  M.cape = new ClothSkin(M, f, { cols: COLS, rows: ROWS, extra }); M.cape.cloth.receiveShadow = M.cape.gold.receiveShadow = false; /* the painted folds do the shading: a cast shadow only stains the lining */ M.cape.update(fieldAt(0)); return M.root;
 }
 export default {
   id: 'pu_cape', label: 'Gilded Cape', family: 'Powers', old: 'pu_cape',
-  blurb: 'A heavy purple cape with deep folds, a gilded border, a red lining and a gold collar set with a red jewel.',
+  blurb: 'A heavy purple cape with deep folds, a gilded border, a plum lining and a gold collar set with a red jewel.',
   build, anims: ['idle'],
   animate(group, t) { const M = group.userData.model, J = M.rest(); J.float.position.y = 0.06 + 0.04 * Math.sin(TAU / 2 * t); J.float.rotation.y = t * TAU / 4; M.cape.update(fieldAt(t)); },
   hitbox: [{ type: 'cylinder', size: [0.55, 1.2], sensor: true, note: 'collect it, same as the old one' }],
   get views() { return [{ label: 'In the field' }, ...wornViews]; }, // read late: the two files import each other
-  notes: 'Nodes: joint `float`, meshes `capeCloth` and `capeGold`. The game finds no node of this piece by name. The cloth moves on the CPU (190 points a frame), so each cape has its own geometry; textures and materials are shared. '
+  notes: 'Nodes: joint `float`, meshes `capeCloth` and `capeGold`. The game finds no node of this piece by name. The cloth moves on the CPU (252 points a frame), so each cape has its own geometry; textures and materials are shared. '
     + 'WORN (views 1 to 3, _pu_cape_worn.js, 152 points): `const cape = wearCape(M, pip)` hangs it on the `cape` joint of his spine, in place of PlayerModel this.cape and capeX. After posing him, once a frame, call '
     + 'cape.follow(t, { stand, run, glide, fall }, { heading, pitch }): weights in any mix; heading = the way he faces in the world (turning swings the cloth), pitch = any forward tip of the whole body (flipX). It reads arms, legs and fists from his joints. '
     + 'Lower level: cape.update(t, weights, { yaw, hands, lean, heading, raise, touch }), all optional. Call it with rising t: it keeps a little memory for the swing and starts afresh after a gap over 0.25 s. The run ripple is timed to 13 rad/s, his stride. '

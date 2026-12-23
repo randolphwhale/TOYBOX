@@ -32,7 +32,8 @@ export const UPPER = [
   [-0.287, 0.160, 0.330, 0.162, 0.136, 0.180, 2.6],
   [-0.289, 0.200, 0.331, 0.212, 0.138, 0.181, 2.5],
   [-0.284, 0.242, 0.306, 0.261, 0.137, 0.174, 2.4],
-  [-0.276, 0.286, 0.234, 0.294, 0.135, 0.156, 2.3],
+  [-0.280, 0.264, 0.278, 0.281, 0.136, 0.167, 2.35],
+  [-0.276, 0.286, 0.234, 0.296, 0.135, 0.156, 2.3],
   [-0.268, 0.335, 0.085, 0.322, 0.133, 0.130, 2.2],
   [-0.263, 0.395, 0.030, 0.378, 0.132, 0.124, 2.1],
   [-0.262, 0.480, 0.016, 0.460, 0.134, 0.128, 2.0],
@@ -43,6 +44,7 @@ export function ringAt([zb, yb, zf, yf, wb, wf, e], u, o = 0) {
   const len = (zf - zb) / 2 + o, w = mix(wb, wf, sstep(0.1, 0.75, k)) + o;
   return V3(s * r * w - 0.022 * sstep(0.02, 0.32, mix(zb, zf, k)), mix(yb, yf, k), (zb + zf) / 2 + c * r * len);
 }
+const SOLE = [0, 0.05, 0.1, 0.152, 0.175, 0.225, 0.262, 0.296, 0.326, 0.347, 0.366, 0.385, 0.404, 0.45, 0.5], SRIM = [...SOLE, ...SOLE.slice(1, -1).reverse().map((a) => 1 - a)]; // the sole sticks out furthest, so it has more sides
 const lerpRow = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
 const VS = (() => { const l = [0]; for (let i = 1; i < UPPER.length; i++) { const a = UPPER[i - 1], b = UPPER[i]; l.push(l[i - 1] + (Math.hypot(a[0] - b[0], a[1] - b[1]) + Math.hypot(a[2] - b[2], a[3] - b[3])) / 2); } return l.map((x) => x / l.at(-1)); })();
 const rowAt = (v) => { let i = 0; while (i < VS.length - 2 && v > VS[i + 1]) i++; return [i, (v - VS[i]) / (VS[i + 1] - VS[i])]; };
@@ -76,13 +78,13 @@ function paintUpper(g) {
     dark += 0.35 * clamp(-n.y + 0.1, 0, 1);
     light += 0.55 * sstep(0.35, 1, n.y) * sstep(0.02, 0.2, p.z);                       // the top of the toe
     // toe cap: an overlapping piece. Its edge catches light, the vamp beside it lies in shade
-    const cap = p.z - (0.148 + 0.35 * (0.25 - p.y)); light += 0.8 * bump(cap - 0.012, 0.008); deep += 0.8 * bump(cap + 0.003, 0.0075); dark += 0.5 * (cap < 0 ? bump(cap, 0.035) : 0);
+    const cap = p.z - (0.148 + 0.35 * (0.25 - p.y)); light += 0.8 * bump(cap - 0.012, 0.008); deep += 0.8 * bump(cap + 0.003, 0.0088); dark += 0.5 * (cap < 0 ? bump(cap, 0.035) : 0);
     // back stay: a strap up the heel
     if (p.z < -0.1) { const s = Math.abs(p.x) - 0.042; light += 0.6 * bump(s + 0.011, 0.007); deep += 0.75 * bump(s - 0.003, 0.007); dark += 0.35 * (s > 0 ? bump(s, 0.03) : 0); }
     if (Math.abs(p.x) > 0.05) { const d = boltGap(WRAP * Math.atan2(p.z - MID, Math.abs(p.x)), p.y - 0.006); dark += 0.6 * bump(Math.max(0, d), 0.028); deep += 0.45 * bump(Math.max(0, d), 0.01); }
     // the soft folds where it bends
     if (p.z > -0.02) for (const y of [0.345, 0.395]) { const f = p.y - y - 0.12 * Math.max(0, 0.05 - p.z), m = sstep(-0.03, 0.03, p.z); dark += 0.55 * m * bump(f, 0.011); light += 0.45 * m * bump(f - 0.02, 0.011); }
-    const shine = 0.75 * sstep(-0.03, 0.05, 0.12 * Math.sqrt(Math.max(0, 1 - ((u - 0.5) / 0.125) ** 2)) - Math.abs(n.y - 0.74)) * sstep(0.175, 0.2, p.z);
+    const shine = 0.2 * bump(n.y - 0.80, 0.32) * bump(u - 0.5, 0.11) * sstep(0.15, 0.23, p.z); // only a faint, wide bloom: the sheen that moves is the material's
     q.copy(c).lerp(L, clamp(light, 0, 1)).lerp(G, shine).lerp(D, clamp(dark, 0, 1)).lerp(E, clamp(deep, 0, 0.9)); q.convertLinearToSRGB();
     const k = (j * W + i) * 4; im.data[k] = q.r * 255; im.data[k + 1] = q.g * 255; im.data[k + 2] = q.b * 255; im.data[k + 3] = 255;
   }
@@ -97,12 +99,15 @@ function paintAll(g) {
   { const [x, y, w, h] = MAP.sole, at = (v) => y + h - v * h; // lugs along the edge of the tread, and one groove round the white
     for (let i = 0; i < 32; i++) { g.fillStyle = S.redDeep; g.fillRect(x + i * 8, at(0.28), 2.5, h * 0.28); }
     g.fillStyle = K.hex(S.whiteDark, 0.9); g.fillRect(x, at(0.77), w, 1.6); g.fillStyle = '#ffffff'; g.fillRect(x, at(0.77) + 1.6, w, 1); }
-  strip(g, MAP.cuff, [[0, S.yellowDeep], [0.10, S.yellowDeep], [0.14, S.yellowDark], [0.2, S.yellowLight], [0.225, S.yellowLight], [0.25, sh(YELLOW, S.yellowDark, 0.55)], [0.36, YELLOW], [0.56, S.yellowLight], [0.60, S.yellowLight], [0.64, YELLOW], [0.66, S.yellowDark], [0.68, S.redDark], [0.74, S.redDeep], [1, '#2e0620']]);
+  strip(g, MAP.cuff, [[0, S.yellowDeep], [0.10, S.yellowDeep], [0.14, S.yellowDark], [0.185, S.yellowLight], [0.215, S.yellowLight], [0.24, YELLOW], [0.47, YELLOW], [0.55, S.yellowLight], [0.61, S.yellowLight], [0.64, YELLOW], [0.66, S.yellowDark], [0.68, S.redDark], [0.74, S.redDeep], [1, '#2e0620']]);
+  { const [x, y, w, h] = MAP.cuff, at = (v) => y + h - v * h, n = 32, d = w / n; // the hem: one line of stitches in a pressed groove
+    g.fillStyle = K.hex(S.yellowDark, 0.75); g.fillRect(x, at(0.295) - 0.4, w, 2.2);
+    g.fillStyle = WHITE; for (let i = 0; i < n; i++) g.fillRect(x + (i + 0.18) * d, at(0.295), d * 0.64, 1.3); }
   { const [x, y, w, h] = MAP.tread; g.fillStyle = S.redDark; g.fillRect(x, y, w, h); g.fillStyle = S.redDeep; for (let i = 0; i < 12; i++) if (i !== 4) g.fillRect(x + 6 + i * 10, y, 4, h); }
   { const [X, Y, W, H] = MAP.bolt, im = g.createImageData(W, H), c = C(YELLOW), L = C(S.yellowLight), D = C(S.yellowDark), q = C(YELLOW);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const y = mix(BY[0], BY[1], i / (W - 1)), z = mix(BZ[1], BZ[0], j / (H - 1)), d = -boltGap(z, y);
       q.copy(c).lerp(L, 0.35 * sstep(0.3, 0.55, y)).lerp(D, 0.55 * sstep(0.36, 0.17, y)).lerp(L, 0.95 * bump(Math.max(0, d), 0.009)).lerp(D, 0.8 * bump(Math.min(0, y - 0.575), 0.02)).convertLinearToSRGB();
-      if (j > H - 6 && i < 6) q.copy(C(S.yellowDark)).lerp(C(S.yellowDeep), 0.15).convertLinearToSRGB(); im.data.set([q.r * 255, q.g * 255, q.b * 255, 255], (j * W + i) * 4); }
+      if (j > H - 6 && i < 6) q.copy(c).lerp(D, 0.6).convertLinearToSRGB(); im.data.set([q.r * 255, q.g * 255, q.b * 255, 255], (j * W + i) * 4); }
     g.putImageData(im, X, Y); }
 }
 let TEX; export const bootMap = () => (TEX ??= K.paint(PX, PX, paintAll));
@@ -113,9 +118,9 @@ export const upperGeo = () => skin(UPPER.map((r, j) => around.map((u) => [ringAt
 const LINE = [-0.268, 0, 0.298, 0, 0.124, 0.162, 2.6];
 const floorAt = (z) => (z < -0.14 ? 0 : mix(0.040, 0, sstep(-0.12, 0.07, z))) + 0.055 * clamp((z - 0.02) / 0.3, 0, 1) ** 2, topAt = (z) => 0.122 - 0.008 * sstep(-0.2, 0, z) + 0.022 * sstep(0.12, 0.33, z);
 export function soleGeo() {
-  const prof = [[0.020, 0, 0, 0.0], [0.028, 0.030, 0, 0.27], [0.036, 0.034, 0, 0.30], [0.040, 0, -0.026, 0.76], [0.028, 0, 0, 0.86], [-0.012, 0, 0.004, 1]];
-  const rows = prof.map(([o, up, dn, v], j) => around.map((u) => { const p = ringAt(LINE, u % 1, o), q = ringAt(LINE, u % 1); p.y = j < 3 ? floorAt(q.z) + up : topAt(q.z) + dn; return [p, ...inMap(MAP.sole, u, v)]; }));
-  const n = HALF.length, N = RIM.length, L = rows[0].map((q) => q[0]), P = [], T = [], I = [];
+  const prof = [[0.020, 0, 0, 0.0], [0.028, 0.030, 0, 0.27], [0.036, 0.034, 0, 0.30], [0.040, 0, -0.026, 0.76], [0.028, 0, 0, 0.86], [-0.021, 0, 0.004, 1]];
+  const rows = prof.map(([o, up, dn, v], j) => [...SRIM, 1].map((u) => { const p = ringAt(LINE, u % 1, o), q = ringAt(LINE, u % 1); p.y = j < 3 ? floorAt(q.z) + up : topAt(q.z) + dn; return [p, ...inMap(MAP.sole, u, v)]; }));
+  const n = SOLE.length, N = SRIM.length, L = rows[0].map((q) => q[0]), P = [], T = [], I = [];
   for (let i = 0; i < n; i++) for (const p of [L[i], L[(N - i) % N]]) { P.push(p.x, p.y, p.z); T.push(...inMap(MAP.tread, clamp((p.z + 0.32) / 0.66, 0, 1), clamp(p.x / 0.4 + 0.5, 0, 1))); }
   for (let i = 0; i < n - 1; i++) I.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); b.setIndex(I);
@@ -123,28 +128,29 @@ export function soleGeo() {
 }
 // the cuff: folded over, so it has a lower edge, a thick top and a dark inside
 export function cuffGeo(R = UPPER.at(-1), y = 0.60) {
-  const A = [0, 0.065, 0.13, 0.195, 0.26, 0.325, 0.385, 0.45, 0.5, 0.55, 0.615, 0.675, 0.74, 0.805, 0.87, 0.935, 1];
+  const H0 = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.398, 0.444, 0.5], A = [...H0, ...H0.slice(0, -1).reverse().map((a) => 1 - a)];
   const row = [R[0], 0, R[2], 0, R[4], R[5], 2], mz = (R[0] + R[2]) / 2;
-  const prof = [[-0.006, -0.018, 0], [0.036, -0.030, 0.12], [0.048, -0.008, 0.2], [0.034, 0.086, 0.5], [0.020, 0.108, 0.58], [-0.012, 0.108, 0.65], [-0.024, 0.088, 0.70], [-0.036, -0.07, 1]];
-  const rows = prof.map(([o, h, v]) => A.map((u, i) => { const p = ringAt(row, u % 1, o); const f = clamp((h + 0.03) / 0.14, 0, 1); p.y = y + h - (p.z - mz) * mix(0.02, 0.17, f) + (u === 0.5 && h < 0 && v < 0.5 ? 0.045 : 0); return [p, ...inMap(MAP.cuff, u, v)]; }));
+  const prof = [[-0.006, -0.018, 0], [0.036, -0.030, 0.12], [0.048, -0.008, 0.2], [0.044, 0.026, 0.33], [0.037, 0.078, 0.46], [0.030, 0.100, 0.53], [0.013, 0.112, 0.59], [-0.008, 0.108, 0.65], [-0.024, 0.088, 0.70], [-0.036, -0.07, 1]];
+  const rows = prof.map(([o, h, v]) => A.map((u, i) => { const p = ringAt(row, u % 1, o); const f = clamp((h + 0.03) / 0.14, 0, 1); p.y = y + h - (p.z - mz) * mix(0.02, 0.17, f) + (u === 0.5 && h < 0.03 && v < 0.4 ? (h < 0 ? 0.058 : 0.046) : 0); return [p, ...inMap(MAP.cuff, u, v)]; }));
   const c = V3(0, y - 0.09, (R[0] + R[2]) / 2); rows.push(rows[0].map((_, i) => [c, ...inMap(MAP.cuff, A[i], 1)])); return skin(rows, 48);
 }
 // the bolt: a thick piece of yellow leather that runs from under the cuff to the sole, laid round the side of `on`. side: 1 outside, -1 inside
 const BZ = [-0.108, 0.108], BY = [0.150, 0.594], boltUV = (z, y) => inMap(MAP.bolt, (y - BY[0]) / (BY[1] - BY[0]), (z - BZ[0]) / (BZ[1] - BZ[0]));
-export function boltGeo(on, side, { thick = 0.017 } = {}) {
+export function boltGeo(on, side, { thick = 0.009 } = {}) {
   const m = new THREE.Mesh(on, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rc = new THREE.Raycaster(), N = on.attributes.normal; m.updateMatrixWorld(true);
   const lay = ([z, y]) => { const a = z / WRAP; rc.set(V3(0, y, MID), V3(side * Math.cos(a), 0, Math.sin(a))); const h = rc.intersectObject(m)[0], f = h.face, w = THREE.Triangle.getBarycoord(h.point, ...[f.a, f.b, f.c].map((i) => V3().fromBufferAttribute(on.attributes.position, i)), V3()); return [h.point, V3().addScaledVector(V3().fromBufferAttribute(N, f.a), w.x).addScaledVector(V3().fromBufferAttribute(N, f.b), w.y).addScaledVector(V3().fromBufferAttribute(N, f.c), w.z).normalize()]; };
-  const mid = (a, b, t = 0.5) => [mix(a[0], b[0], t), mix(a[1], b[1], t)], [A, B, D, E, F, G, H] = BOLT, BD = mid(B, D), AH = mid(A, H, 0.4), EF = mid(E, F, 0.36), EF2 = mid(E, F, 0.68), GF = mid(G, F, 0.4);
-  const rim = [A, B, BD, D, E, EF, EF2, F, GF, G, H, AH], c1 = mid(D, H, 0.5), P = [], NN = [], T = [];
-  const put = (q, lift, out, u) => { const [p, n] = lay(q); p.addScaledVector(n, lift); P.push(p.x, p.y, p.z); const k = out || n; NN.push(k.x, k.y, k.z); T.push(...u); };
+  const mid = (a, b, t = 0.5) => [mix(a[0], b[0], t), mix(a[1], b[1], t)], [A, B, D, E, F, G, H] = BOLT, AH = mid(A, H, 0.5), BD = mid(B, D, 0.7), GH = mid(G, H), [e1, e2, e3, e4] = [0.18, 0.3, 0.55, 0.82].map((t) => mid(E, F, t)), [g1, g2] = [0.22, 0.75].map((t) => mid(G, F, t)); // extra points where the leather under it turns, so its edge stays parallel to the leather
+  const AB = mid(A, B), rim = [A, AB, B, BD, D, E, e1, e2, e3, e4, F, g2, g1, G, GH, H, AH], c1 = mid(D, H, 0.5), M = mid(AH, BD), P = [], NN = [], T = [];
+  const put = (q, lift, out, u) => { const [p, n] = lay(q); p.addScaledVector(n, lift > 0 ? lift * mix(0.3, 1, sstep(0.156, 0.27, q[1])) : lift); P.push(p.x, p.y, p.z); const k = out || n; NN.push(k.x, k.y, k.z); T.push(...u); };
   const tri = (l) => { for (const f of side > 0 ? l : [l[0], l[2], l[1]]) f(); };
-  for (const t of [[A, B, BD], [A, BD, AH], [AH, BD, c1], [BD, D, c1], [AH, c1, H], [H, c1, G], [G, c1, EF], [c1, D, EF], [D, E, EF], [G, EF, GF], [GF, EF, EF2], [GF, EF2, F]]) tri(t.map((q) => () => put(q, thick, null, boltUV(...q))));
-  rim.forEach((q, i) => { const w = rim[(i + 1) % rim.length], n = lay(mid(q, w))[1], e = lay(w)[0].sub(lay(q)[0]).normalize(), o = e.cross(n).multiplyScalar(side).normalize(), v = (z, k) => [k ? 129 / PX : 129 / PX, 1 - (k ? 252 : 254) / PX], f = (r, l, k) => () => put(r, l, o, v(0, k)); tri([f(q, -0.01, 0), f(w, -0.01, 0), f(w, thick, 1)]); tri([f(q, -0.01, 0), f(w, thick, 1), f(q, thick, 1)]); });
+  for (const t of [[A, AB, M], [A, M, AH], [AB, B, BD], [AB, BD, M], [AH, M, c1], [M, BD, c1], [BD, D, c1], [AH, c1, H], [H, c1, GH], [GH, c1, G], [D, E, e1], [c1, D, e1], [c1, e1, e2], [G, c1, e2], [G, e2, g1], [g1, e2, e3], [g1, e3, g2], [g2, e3, e4], [g2, e4, F]]) tri(t.map((q) => () => put(q, thick, null, boltUV(...q))));
+  rim.forEach((q, i) => { const w = rim[(i + 1) % rim.length], n = lay(mid(q, w))[1], e = lay(w)[0].sub(lay(q)[0]).normalize(), o = e.cross(n).multiplyScalar(side).normalize(), v = (z, k) => [k ? 129 / PX : 129 / PX, 1 - (k ? 252 : 254) / PX], f = (r, l, k) => () => put(r, l, o.clone().addScaledVector(lay(r)[1], 2.2).normalize(), v(0, k)); // lit nearly like the face, so the thin edge stays calm
+    tri([f(q, -0.01, 0), f(w, -0.01, 0), f(w, thick, 1)]); tri([f(q, -0.01, 0), f(w, thick, 1), f(q, thick, 1)]); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); return K.weld(g);
 }
 let LEATHER, TRIM;
-export const leatherMat = () => (LEATHER ??= K.mat('#ffffff', { finish: 'satin', map: bootMap(), spec: 0.05, sharp: 18, env: 0.05, rim: 0.05, emissive: '#6a0840', glow: 0.12, glowMap: false, offset: -4 }));
-export const trimMat = () => (TRIM ??= K.mat('#ffffff', { finish: 'matte', map: bootMap(), spec: 0.04, emissive: '#ffc0a0', glow: 0.07 }));
+export const leatherMat = () => (LEATHER ??= K.mat('#ffffff', { finish: 'satin', map: bootMap(), spec: 0.055, sharp: 9, env: 0.03, rim: 0.05, emissive: '#6a0840', glow: 0.12, glowMap: false, offset: -4 }));
+export const trimMat = () => (TRIM ??= K.mat('#ffffff', { finish: 'matte', map: bootMap(), spec: 0.012, env: 0, rim: 0.03, emissive: '#ff9a50', glow: 0.1 }));
 
 // The boot casts its shadow as if a little thinner, and the cuff no wider than the shaft: no ragged stripes under the cuff or on the ledge
 const caster = () => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `float q = position.y > 0.5 ? 0.74 : 0.9, c = position.y > 0.3 ? ${MID} : 0.02; vec3 transformed = vec3(position.x * q, position.y, c + (position.z - c) * q);`); }; m.customProgramCacheKey = () => 'pu_boots_shadow'; return m; };
