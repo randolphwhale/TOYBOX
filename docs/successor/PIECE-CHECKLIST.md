@@ -1,0 +1,111 @@
+# Piece checklist
+
+Work through this for **every piece that comes into the successor**: a new piece, a legacy piece being moved over, or a remodel of one that is already here. It collects the rules w has given that apply beyond the piece they were first said about. A piece is not finished while a line that applies to it is unmet. If a line does not apply, say so in your hand-over ("cannot be a planet: bouncy").
+
+How to read it:
+
+- Unmarked lines are w's rules. Do not trade them away. If one seems wrong for a piece, ask w.
+- Lines marked *(planned)* are w's rules whose shared machinery is not built yet. Do not build a one-off version for your piece. Leave the piece ready for it, and say so in the hand-over.
+- Lines marked *(ours)* are working practice added by Claude. They can change without asking w.
+
+The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` (both in the project's shared folder, `successor/` and `successor/plan/`). Only the "Combine all the successor changes" thread edits this file. Send it new rules.
+
+## 1. Before you start
+
+- [ ] It has one clear reason to exist. A variation of an existing piece is an option on that piece, not a second piece.
+- [ ] It lives in a **toyset** (`src/toypacks/`; the code folder keeps its older name). Nothing in the engine refers to it by id where a role or trait would do.
+- [ ] Legacy and successor stay strictly apart. Legacy pieces, styles and options appear only with "Show legacy library" on. Old ids stay registered so old levels load.
+- [ ] If it replaces a legacy piece, list everything the old one could do, and keep all of it unless w said to drop it.
+
+## 2. Look
+
+- [ ] It looks like a **3DS game published by Nintendo**: Mario 3D Land, Animal Crossing: New Leaf, a little Wind Waker. Smooth enough and detailed enough to look good, without excess detail or polygons. A legacy model is not good enough to carry over.
+- [ ] It belongs beside what is already approved: the terrain block and Pip. Put all three in one picture and look.
+- [ ] It is original. The influences set the quality and the mood, never a copied character or design.
+- [ ] New and remade models are **shown to w and approved before they go into the game**.
+- [ ] Models are made separately, each with full attention, not in one long run by one worker.
+- [ ] If Pip can wear, hold or ride it, that state has its own model work: a powerup on the ground and the same powerup on Pip are two jobs.
+- [ ] It looks right from every side, undersides included, and in both Handheld and Console looks.
+- [ ] It looks good under the game's lighting at day, dusk and night, and still runs well.
+- [ ] **Texture never squeezes or stretches when the piece is resized.** Its pattern has a fixed size in the world. Add the piece to the texture-size check (`npm run test:terrain`) if it uses a tiled texture.
+- [ ] Large surfaces show no repeating pattern.
+- [ ] Textures meet cleanly at edges, corners and all the way round curved shapes. No seam, crease or abrupt cut.
+- [ ] A different **style** (meadow, desert, ice...) is a genuinely different material, not a recolour. Styles apply to all kinds of pieces, not only terrain, and a style does not need a gimmick mechanic. *(planned beyond meadow)*
+
+## 3. Colours and the Appearance menu
+
+- [ ] The maker gets **a few** colours to change. Every subtle variation is worked out from those, as a difference from the chosen colour.
+- [ ] With the default palette the piece looks exactly as it did before the palette existed.
+- [ ] Colours are shown as circles on the easel, for every piece.
+- [ ] Options about looks live in Appearance, including ones only this piece has. A choice between two is a toggle with one word for each, not a dropdown.
+
+## 4. Solidity and bounce
+
+- [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Pip gets on.
+- [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out.
+- [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**.
+- [ ] Things you bounce on react: the parts of a car move, a creature squashes.
+- [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size.
+
+## 5. Planets and gravity
+
+- [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot.
+- [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. *(planned: the gravity research decides the form)*
+- [ ] Its surface material wraps the whole planet with no seam.
+- [ ] Pip's ordinary rules hold there. Anything a move limits (one spin per jump, for example) is limited the same way on, off and between planets.
+- [ ] Arriving on and leaving its gravity does not snap the camera.
+
+## 6. Size and names
+
+- [ ] Enemies and similar creatures come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler.
+- [ ] Check whether small or large needs its own behaviour or model, and note the answer.
+- [ ] Land, terrain, decoration and the like keep a free size slider.
+
+## 7. Settings
+
+- [ ] The three words mean one thing each, everywhere:
+  - **Invisible**: it is there and works, but cannot be seen.
+  - **Hidden**: it does not exist until something makes it appear.
+  - **False**: it looks solid but can be walked through.
+- [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept.
+- [ ] If it can hold, give or spawn other pieces, it uses the shared Contains setting. *(planned beyond the pieces that have it)*
+- [ ] If a setting makes sense at more than one level, say which ones it can be set at (game, level, area, piece, or changed by a rule or event) and which wins. Do not add a second setting that overlaps an existing one.
+- [ ] Settings can be changed by rules and events where that makes sense.
+- [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group.
+- [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out.
+
+## 8. Systems it belongs to
+
+- [ ] **Placing a piece never switches on a system by surprise.** A bed placed from the palette is a bed: it does not add the day and night display or any home features.
+- [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Pip can press E to sit, and whether a bed can be slept in is a setting.
+- [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench.
+- [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes).
+- [ ] If it can be read, its text, look and whether it is readable are the maker's choice.
+
+## 9. Moves, attacks and animation
+
+- [ ] Anything that adds or changes a move of Pip's works with the moves menu: it can be switched on or off, and adjusted, at every level the menu supports.
+- [ ] Picking something up is never a downgrade. Holding a weapon does not take away the spin.
+- [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits.
+- [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Pip.
+
+## 10. Dying and coming back
+
+- [ ] By default, dying puts **everything back to how it was when the checkpoint was reached**. If the piece can be collected, beaten, broken, opened, moved or switched, test it: change it after a checkpoint, die, and look; then change it before the checkpoint, die, and look.
+
+## 11. In the editor
+
+- [ ] It can be placed, moved, turned, resized, copied, undone and saved without surprises, on the ground, on the side of another piece and in empty air.
+- [ ] Its palette picture shows the current model.
+- [ ] If it is terrain, touching or overlapping identical pieces **join** into one shape (with a "don't join" option). Pieces with their own motion or their own hidden or appearing setting do not join, unless the whole group shares it.
+- [ ] Panels and pop-ups keep their size while in use. Nothing jumps when something is selected.
+- [ ] New interface parts follow the 3DS look and do not look like a phone game.
+
+## 12. Finishing
+
+- [ ] A problem is fixed where it starts, so it cannot come back in another piece. No patches over one case.
+- [ ] Nothing else changed. If you were asked for one thing about a look, everything else stays as it was.
+- [ ] It was looked at in the real game and editor, at normal play distance. *(ours)*
+- [ ] It was tried resized, stretched, turned, grouped and moving; with Pip on foot and riding; and with enemies, where those apply. *(ours)*
+- [ ] `node dev/qa/successor/gate.mjs` shows no new failure. *(ours)*
+- [ ] The hand-over names the branch, what changed, what was tested, what was **not** tested, and any new general rule for this list. *(ours)*

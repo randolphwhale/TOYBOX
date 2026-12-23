@@ -204,10 +204,10 @@ export function openTitleDesigner(host, ctx, o = {}) {
       ti.addEventListener('input', () => { const old = G.title; G.title = ti.value.trim() || 'My Game'; if (!G.titleScreen.logo || G.titleScreen.logo === old) G.titleScreen.logo = G.title; still = true; renderPreview(); });
       ti.addEventListener('change', () => { commit('Rename game'); ctx.onTitle?.(G.title); }); ti.addEventListener('keydown', (e) => { if (e.key === 'Enter') ti.blur(); e.stopPropagation(); });
       kids.push(field('Game title', ti));
-      const obstruction=h('select',{class:'gb-select',onchange:e=>{G.options.obstruction=e.target.value;commit('Camera obstruction')}});
+      const obstruction=h('select',{class:'gb-select',onchange:e=>{G.options.obstruction=e.target.value;commit('When scenery blocks Pip')}});
       for(const [id,label]of obstructionChoices)obstruction.add(new Option(label,id));
       obstruction.value=G.options.obstruction||'auto';
-      kids.push(field('Camera obstruction',obstruction,h('small',{},'Default when scenery hides Pip. Levels and individual pieces can override it.')));
+      kids.push(field('When scenery blocks Pip',obstruction,h('small',{},'What the camera does when something stands between it and Pip. Levels, and each piece under Camera, can override it.')));
       kids.push(field('Game balance',h('button',{class:'gb-btn',onclick:()=>balanceStudio(G,()=>{commit('Game balance');body()})},'Tune game…'),h('small',{},Object.keys(G.options.balance||{}).length+' overrides • movement, RPG, ranged equipment and magic')));
       kids.push(field('Story paths',h('button',{class:'gb-btn',onclick:()=>threadStudio(G,()=>{commit('Story paths');body()})},'Story paths…'),h('small',{},(G.options.threads?.scenes.length||0)+' scenes • choices, bonds and endings')));
       kids.push(field('Pet progression',h('button',{class:'gb-btn',onclick:()=>editLessons(G,()=>{commit('Pet moves');body()})},'Pet moves…'),h('small',{},Object.keys(G.options.learnsets||{}).length+' custom species in this game')));
