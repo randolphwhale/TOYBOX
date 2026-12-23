@@ -1,3 +1,4 @@
+import { attachFoliage } from './foliage.js';
 import {setupPassage,updatePassages} from '../gfx/passage.js';
 import {Possession} from './Possession.js';
 import {resumeRoute,blendRoute} from './borrowRecovery.js';
@@ -8,6 +9,7 @@ import {Gravity} from './gravity.js';
 import {DeathZones} from './deathZones.js';
 import {registerGuides} from '../gfx/makerPins.js';
 import {dress} from "../gfx/appearance.js";
+import {paletteBuiltIn} from "../gfx/paletteShades.js";
 import {kartOf,touches} from './contactShape.js';
 import {prepareJourney} from '../game/Journey.js';
 import {setMakerClock} from '../parts/makerOptions.js';
@@ -501,6 +503,7 @@ export class World {
     if (!e) {
       try { e = new Entity(part, this.ctx); } catch (err) { console.error('[static ' + part.type + ']', err); return null; }
       e._static = true;
+      if (def.foliage) attachFoliage(e, def); // leaves to brush through (play/foliage.js)
     }
     setMakerClock(e,def,part.props);
     toughen(e,this.ctx);
@@ -533,8 +536,8 @@ export class World {
     }
     const look=e.part?.props?.$look;
     if(look && e.object3D){
-      if(Object.keys(look).some(k=>k!=='palette'))e.noBatch=true; // a palette is built into the model: such blocks batch like any other
-      e._setAppearance=dress(e.object3D,look,true);
+      if(Object.keys(look).some(k=>k!=='palette')||!paletteBuiltIn(look.palette,e.def))e.noBatch=true; // a palette built into the model: such blocks batch like any other
+      e._setAppearance=dress(e.object3D,look,true,e.def,e.part);
       if(look.channel)e._setAppearance(this.signals.get(look.channel));
     }
     setupPassage(this,e);
