@@ -1,10 +1,10 @@
 // Pip's moves menu in the real editor (src/editor/moves/MovesMenu.js): switches, follow-ups, dragging the jump ruler, resets, undo, and the
-// scopes (whole game, level, area, zone). Starts its own Vite dev server and drives it with Playwright. The rules behind it: moveset.mjs.
-// Run: node dev/qa/moves_menu.mjs [--shots DIR]
+// scopes (whole game, level, area, zone). Starts its own Vite dev server and drives it with Playwright. The rules behind it: moveset.test.mjs.
+// Run: node dev/qa/successor/moves_menu.test.mjs [--shots DIR]
 import { createServer } from 'vite';
 import { createRequire } from 'module';
 import path from 'path';
-import { ROOT, opt } from './lib.mjs';
+import { ROOT, opt } from '../lib.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.PLAYWRIGHT_DIR || '/opt/node22/lib/node_modules', 'playwright')); }
 const server = await createServer({ root: ROOT, configFile: path.join(ROOT, 'vite.config.js'), server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/?notitle`, shots = opt('shots', null);

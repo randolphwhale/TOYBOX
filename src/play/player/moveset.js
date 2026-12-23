@@ -12,7 +12,7 @@
 // jumps: h = height of the top of the jump, d = distance across, both in metres at normal gravity (x1), at full run speed, from flat
 // ground. The level's gravity setting then acts on them the same way it acts on the standard jumps.
 // chains: '<from>><next>': true = always allowed, false = never. Absent = the standard rule (FOLLOW_STANDARD describes it for the menu;
-// the controller's own state sets remain the source, and dev/qa/moveset.mjs checks that the two agree).
+// the controller's own state sets remain the source, and dev/qa/successor/moveset.test.mjs checks that the two agree).
 import { T0, FEEL_PRESETS, applyCustomFeel, scaleGravity } from './tuning.js';
 import { MOVE_NAMES, REQUIREMENTS, CLIMB_STATES } from './states.js';
 import { room, rooms, currentRoom } from '../../game/Areas.js';
@@ -115,7 +115,7 @@ export function applyFeel(t, feel, custom) { if (feel === 'custom') applyCustomF
 
 // One jump on flat ground, stepped the way PlayerController._airStep moves the hero: jump held, stick held the way the jump goes (the
 // backflip: stick let go), at full run speed where the jump keeps it. -> { apex, reach, air (s), path: [[across, up], ...] }.
-// Used by the ruler, and by jumpScales() to find the launch that gives the size asked for; dev/qa/moveset.mjs holds it to the real thing.
+// Used by the ruler, and by jumpScales() to find the launch that gives the size asked for; dev/qa/successor/moveset.test.mjs holds it to the real thing.
 const STEP = 1 / 120;
 export function simJump(t, key, { path = false, kv = 1, kp = 1, kg = null, run = t.runSpeed } = {}) {
   const J = JUMPS[key]; let vy = t[J.vy] * kv, x = 0, y = 0, apex = 0, n = 0; const pts = path ? [[0, 0]] : null;

@@ -3,16 +3,16 @@
 //  2. each cell can be switched the other way, and two moves that allow each other never keep Pip in the air;
 //  3. the jump sizes asked for are the sizes jumped; a level with no record plays exactly as before;
 //  4. layers: game < main area < level < rules < Move Zone, reset, tidy-up of loaded data, game file round trip.
-// Run: node dev/qa/moveset.mjs [--json] [filter]
-import { finish, FILTER, silence, log } from './lib.mjs';
+// Run: node dev/qa/successor/moveset.test.mjs [--json] [filter]
+import { finish, FILTER, silence, log } from '../lib.mjs';
 const s0 = silence();
-const { mkWorld, P, flat, THREE } = await import('../A/movement.lib.mjs');
-const M = await import('../../src/play/player/moveset.js');
-const { MOVE_NAMES } = await import('../../src/play/player/states.js');
-const { T0 } = await import('../../src/play/player/tuning.js');
-const { RULE_ACTIONS_IMPL } = await import('../../src/logic/actions.js').then((m) => ({ RULE_ACTIONS_IMPL: m.ACTIONS || m.default || m }));
-const { validateGame, normalizeGame } = await import('../../src/game/GameProject.js');
-const Areas = await import('../../src/game/Areas.js');
+const { mkWorld, P, flat, THREE } = await import('../../A/movement.lib.mjs');
+const M = await import('../../../src/play/player/moveset.js');
+const { MOVE_NAMES } = await import('../../../src/play/player/states.js');
+const { T0 } = await import('../../../src/play/player/tuning.js');
+const { RULE_ACTIONS_IMPL } = await import('../../../src/logic/actions.js').then((m) => ({ RULE_ACTIONS_IMPL: m.ACTIONS || m.default || m }));
+const { validateGame, normalizeGame } = await import('../../../src/game/GameProject.js');
+const Areas = await import('../../../src/game/Areas.js');
 s0.restore();
 
 let pass = 0, fail = 0; const offenders = [];
@@ -161,7 +161,7 @@ await T('game < main area < level, per key', () => {
 const world = (player, extra = {}, parts = []) => { const s = mkWorld([...flat(), ...parts], [0, 0.05, 0], 0, { ext: { player, ...extra }, silent: true }); s.settle(5); return s; };
 await T('a whole-game record reaches the hero and the level overrides it', () => { const p = world({ moves: { dive: true } }, { gamePlayer: { moves: { dive: false, roll: false }, airJumps: 2 } }).p; return ok(p.moveEnabled('dive') && !p.moveEnabled('roll') && p._t.airJumps === 2); });
 await T('rules: follow-up, jump size, reset', async () => {
-  const { runAction } = await import('../../src/logic/actions.js').then((m) => ({ runAction: Object.values(m).find((v) => v && typeof v === 'object' && typeof v.knack === 'function') }));
+  const { runAction } = await import('../../../src/logic/actions.js').then((m) => ({ runAction: Object.values(m).find((v) => v && typeof v === 'object' && typeof v.knack === 'function') }));
   const p = world({ moves: { roll: false }, jumps: { jump: { h: 3 } } }).p; const X = { ctx: { player: p } };
   runAction.comboMove(X, { from: 'longJump', next: 'airSpin', on: true }); runAction.jumpSize(X, { value: 'jump', h: 5, d: 0 }); runAction.knack(X, { value: 'roll', on: true });
   const a = [p._chains['longJump>airSpin'], +(p._computeTuning().jumpVel ** 2 / (2 * T0.gravityUp)).toFixed(2), p.moveEnabled('roll')];
