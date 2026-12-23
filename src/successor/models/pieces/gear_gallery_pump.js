@@ -1,41 +1,35 @@
-// Boardwalk Shotgun: a classic toy pop gun that fires a spread of corks. A thick wooden stock, one fat red barrel with a softly
-// flared mouth, a rounded wooden pump under it. The cork showing in the mouth is one of its shots.
+// Boardwalk Shotgun: a classic toy pop gun that fires a spread of corks. One smooth wooden stock in a gentle S, a fat red
+// barrel with a wide flared mouth, a rounded wooden pump under it. The cork showing in the mouth is one of its shots.
 // Weapon space: the middle of the fist is the origin, it shoots along +Z, Y up, metres. The barrel's axis is at y = AX.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
 const { V3, THREE, sstep, mix, clamp, TAU, ease } = K;
 
 const RED = '#dd3a35', WOOD = '#ad703f', CORK = '#dfae74', PUFF = '#fff4dc';
-const AX = 0.105, PUMP = [0, AX - 0.088, 0.378], STROKE = 0.072;
-export const MUZZLE = [0, AX, 0.57];
+const AX = 0.115, PUMP = [0, AX - 0.135, 0.395], STROKE = 0.075;
+export const MUZZLE = [0, AX, 0.65];
 
 // ---------- surface: one picture for the wooden parts, grain up the picture; the last strip is plain white for the painted parts
 const S = 128, WW = 104;
-function grain(g, x, y0, y1, w, color, a, bend = 0) { // a soft-edged stroke, thin at both ends (as on the Wooden Sword)
-  for (let k = 3; k >= 1; k--) { const h = w * k / 3 / 2, m = (y0 + y1) / 2, l = (y1 - y0) * (0.8 + 0.2 * k / 3) / 2; K.poly(g, [[x, m - l], [x + bend + h * 2, m, x, m + l], [x + bend - h * 2, m, x, m - l]], K.hex(color, a / 3)); }
-}
-const texture = () => K.paint(S, S, (g) => {
-  g.fillStyle = WOOD; g.fillRect(0, 0, S, S);
-  grain(g, 14, -20, 84, 13, '#cf9058', 0.6, 3); grain(g, 40, 30, 150, 14, '#cf9058', 0.55, -3); grain(g, 72, -30, 74, 13, '#cf9058', 0.5, 3); grain(g, 88, 60, 150, 12, '#cf9058', 0.45, -2);
-  grain(g, 27, 20, 140, 11, '#6d3a1c', 0.5, -3); grain(g, 56, -30, 84, 12, '#6d3a1c', 0.5, 3); grain(g, 74, 66, 150, 10, '#6d3a1c', 0.45, 2); grain(g, 96, -10, 90, 10, '#6d3a1c', 0.5, 0);
-  g.fillStyle = '#ffffff'; g.fillRect(WW, 0, S - WW, S);
+const texture = () => K.paint(S, S, (g) => { // straight soft grain: broad low-contrast bands running the whole length
+  const q = g.createLinearGradient(0, 0, WW, 0), D = '#9a5f33', L = '#bd7f49';
+  [[0, L], [0.1, WOOD], [0.2, D], [0.32, WOOD], [0.44, L], [0.56, WOOD], [0.66, D], [0.78, WOOD], [0.9, L], [1, WOOD]].forEach(([k, c]) => q.addColorStop(k, c));
+  g.fillStyle = q; g.fillRect(0, 0, WW, S); g.fillStyle = '#ffffff'; g.fillRect(WW, 0, S - WW, S);
 });
 const plain = (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.92, 0.5); return g; };
 const painted = (g, c, fn = () => 1) => { const q = new THREE.Color(c); return K.tint(plain(g), (...a) => { const k = fn(...a); return [q.r * mix(1, k, 0.8), q.g * k, q.b * k]; }); };
 
 // ---------- shapes
-// a rounded cross-section swept along Z and tilted with the path. rows: [z, y, half width, half height, squareness]
-// the texture runs from the top line down both flanks, so there is no seam
-function sweep(rows, seg, v0, v1) {
-  const n = rows.length - 1, z0 = rows[0][0], z1 = rows[n][0];
+// an even oval swept along a smooth centre line in the YZ plane, every section square to the line. rows: [z, y, half width, half height]
+// the texture runs from the top line down both flanks, so there is no seam and both sides match
+function sweep(rows, seg, caps) {
+  const n = rows.length - 1;
   const g = K.skinGrid(seg, n, (u, v) => {
-    const j = Math.round(v * n), [z, y, w, h, e = 2] = rows[j], a = rows[Math.max(0, j - 1)], b = rows[Math.min(n, j + 1)], k = Math.atan2(b[1] - a[1], b[0] - a[0]) * 0.8;
-    const t = (u + 0.25) * TAU, c = Math.cos(t), s = Math.sin(t), r = Math.pow(Math.pow(Math.abs(c), e) + Math.pow(Math.abs(s), e), -1 / e);
-    return V3(c * r * w, y + s * r * h * Math.cos(k), z - s * r * h * Math.sin(k));
-  }, { capA: true, capB: true });
-  const p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) { const a = uv.getX(i); uv.setXY(i, (2 + (1 - Math.abs(a * 2 - 1)) * (WW - 6)) / S, mix(v0, v1, (p.getZ(i) - z0) / (z1 - z0))); }
-  for (let i = (n + 1) * (seg + 1); i < p.count; i++) uv.setXY(i, 0.4 + p.getX(i) * 2.2, 0.5 + (p.getY(i)) * 2); // the flat ends: grain straight down
+    const j = Math.round(v * n), [z, y, w, h] = rows[j], a = rows[Math.max(0, j - 1)], b = rows[Math.min(n, j + 1)], k = Math.atan2(b[1] - a[1], b[0] - a[0]), t = (u + 0.25) * TAU, s = Math.sin(t) * h;
+    return V3(Math.cos(t) * w, y + s * Math.cos(k), z - s * Math.sin(k));
+  }, caps);
+  const p = g.attributes.position, uv = g.attributes.uv, m = (n + 1) * (seg + 1), end = (i) => i >= m || (caps.capA && i <= seg) || (caps.capB && i >= m - seg - 1); // the ends are one plain wood tone, so no edge shows
+  for (let i = 0; i < p.count; i++) { const a = uv.getX(i); uv.setXY(i, end(i) ? 0.26 : (2 + (1 - Math.abs(a * 2 - 1)) * (WW - 6)) / S, 0.5); }
   return g;
 }
 function turned(prof, seg) { // a lathe along Z, without the empty triangles three.js leaves on the axis
@@ -55,12 +49,14 @@ function mat() { // one material for both: only the painted parts (right of the 
 }
 function geos() {
   if (GEO) return GEO;
-  // stock: a fat heel, a neck for the fist, then a round cup that holds the barrel
-  const stock = sweep([[-0.29, -0.07, 0.05, 0.08, 2.3], [-0.272, -0.069, 0.072, 0.112, 2.3], [-0.215, -0.06, 0.076, 0.11, 2.3], [-0.115, -0.031, 0.065, 0.08, 2.1], [-0.02, 0.014, 0.059, 0.066], [0.06, 0.062, 0.079, 0.083], [0.13, 0.095, 0.106, 0.107], [0.2, AX, 0.113, 0.113], [0.217, AX, 0.103, 0.103]], 10, 0, 1);
-  K.tint(stock, (x, y, z) => mix(0.8, 1, sstep(-0.16, -0.02, y - 0.35 * clamp(z, 0, 0.3))));
-  const barrel = painted(turned([[0.091, 0.2], [0.091, 0.46], [0.107, 0.525], [0.129, 0.56], [0.126, 0.58], [0.108, 0.575], [0.056, 0.47]], 14).translate(0, AX, 0), RED, (x, y, z) => { const r = Math.hypot(x, y - AX), inside = r < 0.085; return inside ? 0.45 : mix(0.72, 1, sstep(0.2, 0.28, z)); });
-  const cork = painted(turned([[0.086, 0.51], [0.068, 0.536], [0, 0.545]], 14).translate(0, AX, 0), CORK), bore = painted(turned([[0.058, 0.472], [0, 0.472]], 14).translate(0, AX, 0), '#7c2420');
-  const pump = K.shadeBelow(sweep([[-0.098, 0.004, 0.056, 0.05], [-0.07, 0, 0.092, 0.08, 2.15], [0.07, 0, 0.092, 0.08, 2.15], [0.098, 0.004, 0.056, 0.05]], 12, 0.1, 0.62), -0.075, 0, 0.82);
+  // stock: a rounded butt, a slim neck for the fist, then a round cup that holds the barrel; one curve from end to end
+  const line = new THREE.CubicBezierCurve3(V3(0, -0.1, -0.375), V3(0, -0.065, -0.17), V3(0, AX - 0.03, 0.0), V3(0, AX, 0.235));
+  const at = (t, w, h) => { const c = line.getPoint(t); return [c.z, c.y, w, h]; };
+  const stock = sweep([at(-0.012, 0.034, 0.054), at(0.012, 0.07, 0.106), at(0.07, 0.087, 0.13), at(0.27, 0.08, 0.108), at(0.46, 0.071, 0.085), at(0.64, 0.08, 0.087), at(0.83, 0.111, 0.113), at(0.985, 0.132, 0.132), [0.25, AX, 0.106, 0.106]], 12, { capA: true });
+  K.tint(stock, (x, y, z) => mix(0.9, 1, sstep(-0.13, 0.0, y - 0.38 * clamp(z + 0.05, -0.2, 0.3))));
+  const barrel = painted(turned([[0.108, 0.205], [0.116, 0.49], [0.137, 0.572], [0.172, 0.628], [0.17, 0.652], [0.146, 0.65], [0.076, 0.53]], 16).translate(0, AX, 0), RED, (x, y, z) => { const r = Math.hypot(x, y - AX), inside = r < 0.1; return inside ? 0.45 : mix(0.8, 1, sstep(0.2, 0.34, z)); });
+  const cork = painted(turned([[0.108, 0.588], [0, 0.606]], 16).translate(0, AX, 0), CORK), bore = painted(turned([[0.086, 0.532], [0, 0.532]], 8).translate(0, AX, 0), '#7c2420');
+  const pump = K.shadeBelow(sweep([[-0.125, 0, 0.052, 0.046], [-0.095, 0, 0.088, 0.08], [0.095, 0, 0.088, 0.08], [0.125, 0, 0.052, 0.046]], 10, { capA: true, capB: true }), -0.07, 0, 0.85);
   const body = K.merge([stock, barrel, bore, cork]); return (GEO = { body, pump, spent: body.index.count - cork.index.count, full: body.index.count, cork: corkGeo() });
 }
 // the bare weapon. setGun(weapon, { pump: 0..1 slid back, loaded: cork in the mouth })
@@ -91,7 +87,7 @@ function poseBurst(g, u, reach = 1.7) {
 
 // ---------- 0: in the field
 const HOVER = 0.72, LEAN = 0.22;
-function field() { const M = new K.Model('gear_gallery_pump'), f = M.joint('float', null, [0, HOVER, 0]), w = weapon(); w.rotation.set(-LEAN, Math.PI / 2, 0, 'YXZ'); w.position.set(-0.13, -0.09, 0); f.add(w); return M.root; }
+function field() { const M = new K.Model('gear_gallery_pump'), f = M.joint('float', null, [0, HOVER, 0]), w = weapon(); w.rotation.set(-LEAN, Math.PI / 2, 0, 'YXZ'); w.position.set(-0.14, -0.08, 0); f.add(w); return M.root; }
 
 // ---------- 1: held. The arms are short and the gun is close, so elbows bend: `target` is where the middle of the mitten goes, `thumb` which way the thumb looks
 const _a = V3(), _b = V3(), _c = V3(), _x = V3(), _y = V3(), _z = V3(), _w = new THREE.Quaternion();
@@ -104,14 +100,14 @@ function grab(pip, k, target, elbow, thumb) {
   d = clamp(d, 0.13, (L1 + L2) * 0.999); const h = (L1 * L1 - L2 * L2 + d * d) / (2 * d), o = Math.sqrt(Math.max(0, L1 * L1 - h * h)); _c.copy(elbow).addScaledVector(_b, -elbow.dot(_b)).normalize();
   const E = _a.clone().addScaledVector(_b, h).addScaledVector(_c, o), th = thumb.clone(); arm.parent.updateWorldMatrix(true, false); setDown(arm, E.clone().sub(_a), th); setDown(fore, target.clone().sub(E), th);
 }
-const HOLD = V3(0.3, 0.655, -0.05), FIST = V3(0, 0, -0.03), PALM_L = V3(-0.03, -0.075, 0);
+const HOLD = V3(0.34, 0.64, 0.2), AIM = -0.85, FIST = V3(0, -0.012, -0.07), PALM_L = V3(0, -0.082, 0);
 function held() { const g = new THREE.Group(), pip = makePip(), w = weapon(), b = burst(); g.add(pip.root, w); w.userData.model.J.muzzle.add(b); g.userData = { pip, w, b }; return g; }
 function animateHeld(g, t, { anim, dt = 1 / 60 } = {}) {
   const { pip, w, b } = g.userData, q = anim === 'idle' ? REST : state(t), j = q.kick, B = pip.joints;
   pip.root.rotation.y = 0.5; pip.pose(t, 'stand', dt);
   B.spine.rotation.set(0.03 - 0.07 * j, 0.45, 0); B.head.rotation.set(0.02 - 0.07 * j, -0.75, 0.03);
   B.legL.rotation.set(-0.14, 0, -0.1); B.legR.rotation.set(0.12, 0, 0.1); B.shinL.rotation.x = B.shinR.rotation.x = 0.05; B.footL.rotation.set(0.09, -0.22, 0.1); B.footR.rotation.set(-0.17, 0.22, -0.1); B.hips.position.y = pip.D.hip;
-  w.position.set(HOLD.x, HOLD.y + 0.004 * Math.sin(t * 2.1) + 0.012 * j, HOLD.z - 0.05 * j); w.rotation.set(-0.04 - 0.11 * j, 0, 0); setGun(w, q); g.updateMatrixWorld(true);
+  w.position.set(HOLD.x, HOLD.y + 0.004 * Math.sin(t * 2.1) + 0.012 * j, HOLD.z - 0.04 * j); w.rotation.set(-0.12 - 0.1 * j, AIM, 0, 'YXZ'); setGun(w, q); g.updateMatrixWorld(true);
   grab(pip, 'R', w.localToWorld(FIST.clone()), V3(0.35, -0.35, -1), V3(0.55, 1, 0)); grab(pip, 'L', w.userData.model.J.pump.localToWorld(PALM_L.clone()), V3(-0.4, -1, 0.1), V3(-0.25, 1, 0.3));
   poseBurst(b, q.u);
 }
@@ -129,7 +125,7 @@ export default {
   blurb: 'A classic toy pop gun with a wooden stock and pump and one fat red barrel. It fires a spread of corks.',
   build: field, anims: ['idle'],
   animate(group, t) { const f = group.userData.model.rest().float; f.position.y += 0.035 * Math.sin(t * 2.2); f.rotation.y = t * 1.1; },
-  hitbox: [{ type: 'cylinder', size: [0.55, 1.2], sensor: true, note: 'walk into it to pick it up' }],
+  hitbox: [{ type: 'cylinder', size: [0.6, 1.2], sensor: true, note: 'walk into it to pick it up' }],
   views: [
     { label: 'In the field' },
     { label: 'Held', build: held, animate: animateHeld, anims: ['fire', 'idle'], hitbox: [] },

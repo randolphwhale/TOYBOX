@@ -12,7 +12,7 @@ export const PALETTES = {
   topaz:    { deep: '#dc5c00', body: '#ff9600', hot: '#ffe04c', edge: '#ffe070' },
 };
 
-const N = 6, TOP = { r: 0.265, y: 0.31 }, WAIST = { r: 0.43, y: 0.08 }, POINT = -0.5, BEVEL = 0.034, PUFF = 0.3;
+const N = 6, TOP = { r: 0.265, y: 0.31 }, WAIST = { r: 0.43, y: 0.08 }, POINT = -0.5, BEVEL = 0.026, PUFF = 0.3;
 
 // The cut as planes. Facets are pulled in by the bevel, then joined by strips and corner pieces.
 function facets() {
@@ -43,7 +43,7 @@ function gemGeo(pal) {
   for (const f of F) {
     const ids = f.v.map((q) => {
       const o = corners.get(key(q)), s = o.in.clone().addScaledVector(f.n, BEVEL), nn = f.n.clone().addScaledVector(s.clone().sub(f.c).normalize(), PUFF).normalize();
-      const e = vert(s, nn, q.y === POINT ? C.hot.clone().multiplyScalar(1.45) : C.body.clone().lerp(C.edge, 0.5)); (o.ring ??= []).push([f, e]); return { e, k: key(q), face: vert(s, nn, paint(f, s)) };
+      const e = vert(s, nn, q.y === POINT ? C.hot.clone().multiplyScalar(1.45) : paint(f, s).lerp(C.edge, f.kind === 'point' ? 0.14 : 0.26)); (o.ring ??= []).push([f, e]); return { e, k: key(q), face: vert(s, nn, paint(f, s)) };
     });
     for (let i = 1; i < ids.length - 1; i++) tri(ids[0].face, ids[i].face, ids[i + 1].face);
     ids.forEach((a, i) => { const b = ids[(i + 1) % ids.length], k = [a.k, b.k].sort().join('|'), l = edges.get(k) || edges.set(k, []).get(k); l.push(a.k < b.k ? [a.e, b.e] : [b.e, a.e]); });

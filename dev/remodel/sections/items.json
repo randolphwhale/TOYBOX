@@ -2,7 +2,7 @@
  "title": "Items, powers and weapons",
  "batches": [
   {
-   "label": "Third round: coin, crate and sword",
+   "label": "Approved style: coin, crate and sword",
    "pieces": [
     "coin",
     "base_crate",
@@ -10,7 +10,7 @@
    ]
   },
   {
-   "label": "First round, too detailed: pickups and powers",
+   "label": "New style: pickups and powers",
    "pieces": [
     "goal_star",
     "bonus_star",
@@ -26,7 +26,7 @@
    ]
   },
   {
-   "label": "First round, too detailed: weapons",
+   "label": "New style: weapons",
    "pieces": [
     "gear_base_toy_mallet",
     "gear_base_slingshot",
@@ -37,7 +37,7 @@
    ]
   },
   {
-   "label": "First round, too detailed: magic, mods and fusion",
+   "label": "New style: magic, mods and fusion",
    "pieces": [
     "spell_fireball",
     "spell_shield_bubble",
@@ -48,7 +48,7 @@
    ]
   },
   {
-   "label": "First round, too detailed: things to carry, throw and roll",
+   "label": "New style: things to carry, throw and roll",
    "pieces": [
     "base_barrel",
     "base_bomb",
@@ -59,7 +59,7 @@
    ]
   },
   {
-   "label": "First round, too detailed: treats, cards, paint and materials",
+   "label": "New style: treats, cards, paint and materials",
    "pieces": [
     "stable_apple",
     "pal_treat_meadow",
@@ -79,7 +79,7 @@
   "key": "Key",
   "heart": "Heart",
   "mystery_box": "Surprise box",
-  "kart_item_box": "Whirl Lantern (kart item box)",
+  "kart_item_box": "Item box",
   "pu_boots": "Zoom Boots",
   "pu_cape": "Gilded Cape",
   "fun_shape_ball": "Ball form",
@@ -95,10 +95,10 @@
   "mana_crystal": "Mana Crystal",
   "mod_bouncer": "Bouncer",
   "fusion_tome": "Fusion Tome",
-  "fusion_primer": "Fusion Primer (practice deck pad)",
+  "fusion_primer": "Fusion Primer (practice deck)",
   "base_crate": "Wooden Crate",
   "base_barrel": "Barrel",
-  "base_bomb": "Fuse Bomb",
+  "base_bomb": "Bomb",
   "base_beach_ball": "Beach Ball",
   "volley_pingpong_ball": "Ping-Pong Ball",
   "fun_bowling_ball": "Bowling ball",
@@ -111,8 +111,43 @@
   "satchel_stone": "Stone"
  },
  "rounds": {
-  "coin": 3,
+  "coin": 4,
   "base_crate": 3,
-  "gear_base_wooden_sword": 3
+  "gear_base_wooden_sword": 3,
+  "goal_star": 4,
+  "bonus_star": 4,
+  "big_coin": 4,
+  "gem": 4,
+  "key": 4,
+  "heart": 4,
+  "mystery_box": 4,
+  "kart_item_box": 4,
+  "pu_boots": 4,
+  "pu_cape": 4,
+  "fun_shape_ball": 4,
+  "gear_base_toy_mallet": 4,
+  "gear_base_slingshot": 4,
+  "gear_base_bow": 4,
+  "gear_base_grappling_hook": 4,
+  "gear_base_toy_blaster": 4,
+  "gear_gallery_pump": 4,
+  "spell_fireball": 4,
+  "spell_shield_bubble": 4,
+  "mana_crystal": 4,
+  "mod_bouncer": 4,
+  "fusion_tome": 4,
+  "fusion_primer": 4,
+  "base_barrel": 4,
+  "base_bomb": 4,
+  "base_beach_ball": 4,
+  "volley_pingpong_ball": 4,
+  "fun_bowling_ball": 4,
+  "fun_bowling_pin": 4,
+  "stable_apple": 4,
+  "pal_treat_meadow": 4,
+  "card_pack": 4,
+  "garage_paint_lime": 4,
+  "satchel_wood": 4,
+  "satchel_stone": 4
  }
 }

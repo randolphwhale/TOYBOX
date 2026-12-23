@@ -3,33 +3,43 @@
 import * as K from '../kit.js';
 const { THREE, TAU } = K;
 
-// A plump five-pointed star, centred on the origin, facing +Z. The form is five fat tapering arms melted together like dough; a light mesh is laid
-// over it and takes its shading from the true form, so it stays smooth.
-//   R reach, tip / belly = arm thickness at the point and in the middle, melt = how softly the arms join, deep = front-to-back scale
-//   main, shade: colours of the body and of the soft darkening between the arms
-export function plumpStar({ R = 0.95, tip = 0.2, belly = 0.41, melt = 0.1, deep = 0.84, main = '#ffd21f', shade = '#f9ab12' } = {}) {
-  const L = R - tip, arms = Array.from({ length: 5 }, (_, i) => [Math.sin(i / 5 * TAU), Math.cos(i / 5 * TAU)]);
-  const f = (x, y, z) => { let s = 0; for (const [ax, ay] of arms) { const h = K.clamp((x * ax + y * ay) / L, 0, 1); s += Math.exp(-(Math.hypot(x - ax * h * L, y - ay * h * L, z) - K.mix(belly, tip, h)) / melt); } return -melt * Math.log(s); };
-  const solve = (g) => { let a = 0, b = 2; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (g(m) < 0) a = m; else b = m; } return a; };
-  const pos = [], nor = [], col = [], idx = [], A = new THREE.Color(main), B = new THREE.Color(shade), c = new THREE.Color(), e = 1e-3;
-  const valley = solve((r) => f(r * Math.sin(TAU / 10), r * Math.cos(TAU / 10), 0));
-  const put = (x, y, z) => {
-    const n = K.V3(f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), (f(x, y, z + e) - f(x, y, z - e)) / deep).normalize();
-    pos.push(x, y, z * deep); nor.push(n.x, n.y, n.z);
-    const a = Math.atan2(x, y), r = Math.hypot(x, y), low = Math.pow(0.5 - 0.5 * Math.cos(a * 5), 1.5) * K.sstep(valley * 0.45, valley, r); c.copy(A).lerp(B, low); col.push(c.r, c.g, c.b);
-    return pos.length / 3 - 1;
+// A plump five-pointed star, centred on the origin, facing +Z. The form is five fat tapering arms and a round body melted together like dough.
+// Only one twentieth of it is worked out (half an arm, one face); the rest is that piece mirrored and turned, so the symmetry is exact. The shading
+// comes from the true form, not from the light mesh laid over it. 460 triangles.
+//   R reach, tip / belly = arm thickness at the point and in the middle, body = radius of the round body, melt = how softly it all joins,
+//   deep = front-to-back scale, dome = how far the shading follows one even dome, main, shade: body colour and the soft darkening between the arms
+export function plumpStar({ R = 0.95, tip = 0.2, belly = 0.36, body = 0.47, melt = 0.12, deep = 0.84, dome = 0.62, main = '#ffd21f', shade = '#f9ab12' } = {}) {
+  const L = R - tip, arms = Array.from({ length: 5 }, (_, i) => [Math.sin(i / 5 * TAU), Math.cos(i / 5 * TAU)]), v = TAU / 10, e = 1e-3;
+  const f = (x, y, z) => { let s = Math.exp(-(Math.hypot(x, y, z) - body) / melt); for (const [ax, ay] of arms) { const h = K.clamp((x * ax + y * ay) / L, 0, 1); s += Math.exp(-(Math.hypot(x - ax * h * L, y - ay * h * L, z) - K.mix(belly, tip, h * h * (3 - 2 * h))) / melt); } return -melt * Math.log(s); };
+  const A = new THREE.Color(main), B = new THREE.Color(shade), c = new THREE.Color(), D = K.V3();
+  // where a line from the point (0, o) on the arm's axis, heading (dx, dy, dz), leaves the form
+  const hit = (o, dx, dy, dz) => {
+    let a = 0, b = 2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (f(dx * m, o + dy * m, dz * m) < 0) a = m; else b = m; }
+    const x = dx * a, y = o + dy * a, z = dz * a, n = K.V3(f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), (f(x, y, z + e) - f(x, y, z - e)) / deep).normalize();
+    n.lerp(D.set(x, y, z * 1.5).normalize(), dome).normalize();
+    return { x, y, z: z * deep, n };
   };
-  // rings of points: angles round one arm, and how far out from the middle (1 = the outline)
-  const ring = (angles, s, side) => arms.flatMap((_, i) => angles.map((q) => { const a = i / 5 * TAU + q, sx = Math.sin(a), sy = Math.cos(a), r = solve((t) => f(t * sx, t * sy, 0)) * s, x = sx * r, y = sy * r; return { a, i: put(x, y, side ? solve((z) => f(x, y, z)) * side : 0) }; }));
-  const v = TAU / 10, rim = ring([-0.38, -0.17, -0.062, 0.062, 0.17, 0.38, v], 1, 0);
-  for (const side of [1, -1]) {
-    const tri = (a, b, d) => (side > 0 ? idx.push(a, b, d) : idx.push(a, d, b));
-    const rings = [rim, ring([-0.33, -0.1, 0.1, 0.33, v], 0.9, side), ring([-0.24, 0, 0.24, v], 0.66, side), ring([0, v], 0.36, side)], mid = put(0, 0, solve((z) => f(0, 0, z)) * side);
-    for (let k = 0; k < 3; k++) { // zip two rings together, always taking the nearer next point
-      const O = rings[k], I = rings[k + 1]; let o = 0, i = 0; const at = (l, j) => l[j % l.length].i, an = (l, j) => l[j % l.length].a + (j >= l.length ? TAU : 0);
-      while (o < O.length || i < I.length) { if (i >= I.length || (o < O.length && an(O, o + 1) + an(O, o) <= an(I, i + 1) + an(I, i))) { tri(at(O, o + 1), at(O, o), at(I, i)); o++; } else { tri(at(O, o), at(I, i), at(I, i + 1)); i++; } }
+  // rows of points from the ridge of the arm (first) round to the outline (last): the valley, the arm, its shoulder, then the round end
+  const row = (o, turn, lift, n, o2 = o) => Array.from({ length: n + 1 }, (_, j) => { const q = j / n * TAU / 4, s = Math.sin(q); return hit(K.mix(o, o2, j / n), s * Math.sin(turn) * Math.cos(lift), s * Math.cos(turn) * Math.cos(lift) + Math.sin(lift), Math.cos(q) * Math.cos(lift)); });
+  const neck = hit(0, Math.sin(v * 0.78), Math.cos(v * 0.78), 0).y;
+  const rows = [row(0, v, 0, 3), row(L * 0.5, TAU / 4, 0, 3, neck), row(L * 0.93, TAU / 4, 0, 3), row(L, TAU / 4, 0.5, 2), row(L, TAU / 4, 1.02, 2), [hit(L, 0, 1, 0)]];
+  const valley = Math.hypot(rows[0][3].x, rows[0][3].y), tris = [], off = (a, b) => Math.abs(f((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2 / deep));
+  for (let k = 0; k < 5; k++) { // sew neighbouring rows together, always along the edge that lies closest to the true form
+    const O = rows[k], I = rows[k + 1]; let o = 0, i = 0;
+    while (o < O.length - 1 || i < I.length - 1) {
+      const stepO = i === I.length - 1 || (o < O.length - 1 && (O.length === I.length && o !== i ? o < i : O.length !== I.length ? (o + 1) / (O.length - 1) <= (i + 1) / (I.length - 1) : off(O[o + 1], I[i]) <= off(O[o], I[i + 1])));
+      if (stepO) { tris.push([O[o], O[o + 1], I[i]]); o++; } else { tris.push([O[o], I[i + 1], I[i]]); i++; }
     }
-    const I = rings[3]; I.forEach((q, j) => tri(I[(j + 1) % I.length].i, q.i, mid));
+  }
+  const pos = [], nor = [], col = [], idx = [], seen = new Map(), clean = (n) => (Math.abs(n) < 1e-5 ? 0 : n);
+  for (const [ax, ay] of arms) for (const mx of [1, -1]) for (const mz of [1, -1]) {
+    const put = (p) => {
+      const turn = (x, y) => [clean(x * mx * ay + y * ax), clean(y * ay - x * mx * ax)], [x, y] = turn(p.x, p.y), z = clean(p.z) * mz, key = [x, y, z].map((q) => Math.round(q * 1e4) + 0).join();
+      if (seen.has(key)) return seen.get(key);
+      const [nx, ny] = turn(p.n.x, p.n.y), r = Math.hypot(x, y), low = (0.5 - 0.5 * Math.cos(Math.atan2(p.x, p.y) * 5)) * K.sstep(valley * 0.3, valley, r); c.copy(A).lerp(B, low);
+      pos.push(x, y, z); nor.push(nx, ny, clean(p.n.z) * mz); col.push(c.r, c.g, c.b); seen.set(key, pos.length / 3 - 1); return pos.length / 3 - 1;
+    };
+    for (const [a, b, d] of tris) mx * mz < 0 ? idx.push(put(a), put(d), put(b)) : idx.push(put(a), put(b), put(d));
   }
   const F = THREE.Float32BufferAttribute, g = new THREE.BufferGeometry();
   g.setAttribute('position', new F(pos, 3)); g.setAttribute('normal', new F(nor, 3)); g.setAttribute('color', new F(col, 3)); g.setIndex(idx); return g;

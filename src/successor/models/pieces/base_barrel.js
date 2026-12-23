@@ -1,227 +1,163 @@
-// Barrel: pick up, carry, throw, kick, roll, smash.
-//
-// The design: a fat little toy barrel of ten thick rounded staves, two brass hoops and a painted teal belt with one daisy on it.
-// The belt is the part that touches the ground when it rolls, and the daisy is on one side only, so you can see it turn. When it
-// breaks, the staves fall open round the hoops like the petals of the same daisy.
-//
-// Everything wooden is one skinned mesh: each stave, the lid, the cork, the bottom and both hoops have their own joint, so a whole
-// barrel is 3 draw calls and it can still fly to pieces.
+// Barrel: a plump classic barrel, the crate's twin. One closed mesh, one 128 px painted texture in the crate's wood, one draw call.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
-const { V3, TAU, clamp, mix, sstep, THREE } = K;
+const { V3, TAU, clamp, mix } = K;
+const HALF = 0.47, BELLY = 0.42, SEG = 16, H = HALF * 2;             // half height, widest radius, sides of the outline
+const Rof = (d) => BELLY - 0.14 * (d / HALF) ** 2;                  // radius at a distance d from the middle
+const HOOP = [0.222, 0.326], FAT = 0.026, LID = [0.226, 0.42], RIM = 0.262; // hoop from, to; its thickness; lid radius and height; crest of the rim
+const STAVES = 84, LIDY = 92, LIDX = 38, LPX = 142, IRON = [106, 108]; // texture: stave rows 0 to 84, half a lid below them, a plain patch for the hoops
+const FRAME = '#b0783e', BOARD = '#dea75f', DARK = '#6b3a17', LIGHT = '#ffdf9c', HOOPC = '#66574c';
+const uv = (x, y) => [x / 128, 1 - y / 128];
 
-// ---------- the shape
-export const H = 0.94, MID = 0.475, BELLY = 0.42;         // height, middle of the belt, radius at the belt
-const N = 10, HALF = Math.PI / N, THICK = 0.062;
-const Rof = (y) => { const s = Math.abs(y - MID) / MID; return 0.288 + (BELLY - 0.288) * (1 - Math.pow(Math.min(1.05, s), 2.05)); };
-const TOPS = [0, -0.004, 0.001, -0.002, 0.002, -0.001, -0.004, 0.001, -0.003, 0.002];        // nearly level: a clean ring
-const TONE = [1.0, 0.94, 1.05, 0.97, 1.04, 0.95, 1.03, 0.93, 1.05, 0.97], BOARD = [0, 2, 1, 3, 0, 1, 2, 0, 3, 1];  // neighbours never share a board
-const BAND = [0.312, 0.638];
-const ROWS = [0, 0.014, 0.095, 0.2, 0.305, 0.42, 0.53, 0.645, 0.755, 0.855, H - 0.016, H], INROWS = [0, 4, 8, 11];
-// across a stave: [angle as a share of half a stave, depth]
-const COLS = [[-1, 0.017], [-0.8, 0.003], [-0.28, 0], [0.28, 0], [0.8, 0.003], [1, 0.017]], NC = COLS.length - 1;
-const LID_Y = H - 0.028, BOT_Y = 0.03, HOOP_Y = [0.185, 0.765], HOOP_W = 0.088;
-const C = { wood: '#c2522c', dark: '#8f3519', pale: '#f0a468', teal: '#1fbfae', tealD: '#0f8d82', cream: '#fff3d6', brass: '#ffc02e', cork: '#e8b878', orange: '#ff8a3d', yellow: '#ffd23f' };
-const lin = (c) => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; };
-const polar = (a, r, y) => V3(Math.sin(a) * r, y, Math.cos(a) * r);
-
-// put a whole geometry on one joint
-const onto = (g, j) => { const n = g.attributes.position.count, a = new Uint16Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = j; w[i * 4] = 1; } g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); return g; };
-const raw = (P, T, Q, I) => { const g = new THREE.BufferGeometry(), F = (a, s) => new THREE.Float32BufferAttribute(a, s); g.setAttribute('position', F(P, 3)); g.setAttribute('uv', F(T, 2)); g.setAttribute('color', F(Q, 3)); g.setIndex(I); return g; };
-
-// a lathe leaves empty triangles at its tip: drop them, and round the shading
-const trim = (g) => { const p = g.attributes.position, a = g.index.array, I = [], q = [0, 1, 2].map(() => V3()); for (let i = 0; i < a.length; i += 3) { q.forEach((v, k) => v.fromBufferAttribute(p, a[i + k])); if (q[1].sub(q[0]).cross(q[2].sub(q[0])).length() > 1e-9) I.push(a[i], a[i + 1], a[i + 2]); } g.setIndex(I); return K.smooth(g); };
-
-// Point on the outside of stave i. c = column 0..5, row = row number; ends are rounded over, and drop a little at the corners
-function outer(i, c, row) {
-  const [u, d] = COLS[c], last = ROWS.length - 1, end = row === 0 || row === last, soft = end && Math.abs(u) === 1 ? 0.007 : 0; let y = ROWS[row];
-  if (row >= last - 1) y += TOPS[i] - soft; else y += soft;
-  const r = Rof(y) - d - (end ? 0.016 : 0);
-  return polar(i * HALF * 2 + u * HALF, r, y);
-}
-function stave(i) {
-  const P = [], T = [], Q = [], I = [], k = TONE[i], last = ROWS.length - 1, u0 = BOARD[i] * 0.234;
-  const put = (p, u, v, s) => { P.push(p.x, p.y, p.z); T.push(u, v); Q.push(s, s, s); return P.length / 3 - 1; };
-  const quad = (a, b, c, d) => I.push(a, b, d, a, d, c); // a b along, c d above
-  // fill between two rows that may differ in length, a below b
-  const strip = (a, b) => { let i = 0, j = 0; while (i < a.length - 1 || j < b.length - 1) { if (j === b.length - 1 || (i < a.length - 1 && (i + 1) / (a.length - 1) <= (j + 1) / (b.length - 1))) { I.push(a[i], a[i + 1], b[j]); i++; } else { I.push(a[i], b[j + 1], b[j]); j++; } } };
-  // outside: the picture runs up the stave, the grooves are painted darker
-  const O = ROWS.map((_, r) => COLS.map(([u, d], c) => { const p = outer(i, c, r); return put(p, u0 + (0.012 + 0.21 * (u * 0.5 + 0.5)), clamp(p.y / 0.96, 0.002, 0.998), k * (d > 0.01 ? 0.5 : 1) * mix(0.74, 1, sstep(-0.02, 0.2, p.y))); }));
-  for (let r = 0; r < last; r++) for (let c = 0; c < NC; c++) quad(O[r][c], O[r][c + 1], O[r + 1][c], O[r + 1][c + 1]);
-  // inside, sides and ends: plain wood from the pale strip at the edge of the picture. The top gets an extra corner, so the rim is round
-  const inn = (s, row) => { const e = row === 0 ? 0.005 : row === last ? -0.005 : 0, y = outer(i, 2, row).y + e; return polar((i * 2 + s) * HALF, Rof(y) - THICK, y); }, uv = [0.985, 0.5], R = INROWS, m = R.length - 1;
-  const across = (r) => (r === last ? [1, 0, -1] : [1, -1]), IN = R.map((r) => across(r).map((s) => put(inn(s, r), ...uv, 1.12 * k)));
-  for (let r = 0; r < m; r++) strip(IN[r], IN[r + 1]);
-  for (const [s, c] of [[0, 0], [1, NC]]) { const A = ROWS.map((_, r) => put(outer(i, c, r), ...uv, 0.55 * k)), B = R.map((r) => put(inn(s ? 1 : -1, r), ...uv, 0.8 * k)); s ? strip(B, A) : strip(A, B); }
-  for (const r of [0, last]) { const L = COLS.map(([, d], c) => put(outer(i, c, r), ...uv, (r ? 1.3 * k : 0.7) * (d > 0.01 ? 0.75 : 1))), B = across(r).reverse().map((s) => put(inn(s, r), ...uv, (r ? 1.2 * k : 0.6) * (Math.abs(s) === 1 ? 0.78 : 1))); r ? strip(L, B) : strip(B, L); }
-  // the inside is lit as one round wall, not ten flat ones
-  const g = K.crease(raw(P, T, Q, I), 58), p = g.attributes.position, n = g.attributes.normal, w = V3(), m0 = polar(i * HALF * 2, 1, 0);
-  for (let v = 0; v < p.count; v++) if (w.fromBufferAttribute(n, v).dot(m0) < -0.6) { w.set(-p.getX(v), 0, -p.getZ(v)).normalize(); n.setXYZ(v, w.x, w.y, w.z); }
-  return g;
-}
-// Round lid of three boards with soft grooves. y = the top face
-function lid(y, up, rad, tone) {
-  const P = [], T = [], Q = [], I = [], put = (x, h, z, s) => { P.push(x, h, z); T.push((brd + 0.5) * 0.234 + clamp(z - mid, -0.1, 0.1) * 0.9, 0.84 + x * 0.5); Q.push(s * 1.3, s * 2.7, s * 2.6); return P.length / 3 - 1; }; let brd = 0, mid = 0;
-  const cut = 0.105, th = 0.034, arc = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => { const q = mix(a, b, i / n); return [Math.cos(q) * rad, Math.sin(q) * rad]; }), e = Math.asin(cut / rad);
-  const shapes = [[...arc(-e, e, 1), ...arc(Math.PI - e, Math.PI + e, 1)], arc(e, Math.PI - e, 4), arc(Math.PI + e, TAU - e, 4)];
-  shapes.forEach((s, n) => {
-    const k = tone * [1, 0.9, 1.07][n], cx = s.reduce((a, q) => a + q[0], 0) / s.length, cz = s.reduce((a, q) => a + q[1], 0) / s.length; brd = [1, 0, 3][n]; mid = [0, 0.19, -0.19][n];
-    const top = [], low = []; for (const [x, z] of s) { const w = 0.016 / Math.max(0.06, Math.hypot(x - cx, z - cz)); const zz = z - Math.sign(z - cz) * 0.013; top.push(put(mix(x, cx, w), y, zz, k)); low.push(put(x, y - up * th, z, k * 0.5)); }
-    for (let i = 0; i < s.length; i++) { const j = (i + 1) % s.length; I.push(low[i], top[i], low[j], top[i], top[j], low[j]); if (i > 0 && i < s.length - 1) I.push(top[0], top[i + 1], top[i]); }
-    const back = s.map(([x, z]) => put(x, y - up * th, z, 0.6 * k)); for (let i = 1; i < s.length - 1; i++) I.push(back[0], back[i], back[i + 1]);
-  });
-  const g = raw(P, T, Q, I); if (up < 0) K.flip(g); return K.crease(g, 40);
-}
-function cork(x, y, z) { // fat tapered plug with a rounded top
-  const g = trim(K.lathe([[0.05, -0.05], [0.064, 0.012], [0.052, 0.026], [0, 0.03]], { seg: 9, smoothing: 1 })), t = lin(C.cork);
-  K.tint(g, (a, h) => { const k = mix(0.6, 1.02, sstep(-0.012, 0.016, h)); return t.map((q) => q * k); }); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill([0.985, 0.02]).flat(), 2)); return K.place(K.crease(g, 60), { p: [x, y, z] });
-}
-function hoop(y) { // a fat round-backed brass band that leans with the belly. Its edges run below the grooves, so no daylight shows under it
-  const n = N * 3, sl = (Rof(y + 0.01) - Rof(y - 0.01)) / 0.02, L = Math.hypot(1, sl), t = [sl / L, 1 / L], o = [1 / L, -sl / L], w = HOOP_W / 2, P = [], T = [], Q = [], I = [];
-  const prof = [[-w, -0.02], [-w * 0.86, 0.02], [0, 0.034], [w * 0.86, 0.02], [w, -0.02]], m = prof.length, r0 = Rof(y);
-  for (let i = 0; i < n; i++) for (const [a, b] of prof) { const p = polar(i / n * TAU, r0 + t[0] * a + o[0] * b, y + t[1] * a + o[1] * b); P.push(p.x, p.y, p.z); T.push(0, 0); const k = b < 0.01 ? 0.55 : 1; Q.push(k, k, k); }
-  for (let i = 0; i < n; i++) { const a = i * m, b = ((i + 1) % n) * m; for (let j = 0; j < m; j++) { const k = (j + 1) % m; I.push(a + j, b + j, b + k, a + j, b + k, a + k); } }
-  const parts = [K.crease(raw(P, T, Q, I), 75)];
-  for (let i = 0; i < 5; i++) { const a = (i * 2 + 1) * HALF * 2, g = trim(K.lathe([[0.027, -0.006], [0.019, 0.011], [0, 0.018]], { seg: 7, smoothing: 1 })); // rivets, one on every other stave
-    K.tint(g, (x, h) => (h < 0 ? 0.6 : 1.08)); const c = polar(a, r0 + o[0] * 0.031, y + o[1] * 0.031), d = polar(a, o[0], o[1]); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(K.Y, d.normalize())); g.translate(c.x, c.y, c.z); parts.push(g); }
-  return K.merge(parts);
-}
-// the daisy lies on the very same facets as the three front staves
-function daisy(list) {
-  const out = []; for (const [i, cols] of list) { const P = [], T = [], Q = [], I = [], sg = (i + N / 2) % N - N / 2;
-    for (const r of [4, 5, 6, 7]) for (const c of cols) { const p = outer(i, c, r), a = (sg * 2 + COLS[c][0]) * HALF, n = V3(p.x, 0, p.z).normalize(); p.addScaledVector(n, 0.0025); P.push(p.x, p.y, p.z); T.push(0.5 + a * BELLY / 0.34, 0.5 + (p.y - MID) / 0.34); const k = COLS[c][1] > 0.01 ? 0.62 : 1; Q.push(k, k, k); }
-    const m = cols.length; for (let r = 0; r < 3; r++) for (let c = 0; c < m - 1; c++) { const a = r * m + c; I.push(a, a + 1, a + m + 1, a, a + m + 1, a + m); }
-    const g = raw(P, T, Q, I); g.computeVertexNormals(); out.push(onto(g, i)); }
-  return K.merge(out);
-}
-
-// ---------- the pictures
-let woodTex, daisyTex;
-const woodMap = () => (woodTex ??= K.paint(128, 128, (g, w, h) => {
-  const Y = (y) => h * (1 - y / 0.96), r = K.rng(11);
-  g.fillStyle = C.wood; g.fillRect(0, 0, w, h);
-  const TINT = ['#c4552c', '#d86f38', '#b2442a', '#cd6230'];
-  for (let c = 0; c < 4; c++) { // four boards, each its own shade, with a few long wavy grain lines like the crate's; one has a knot
-    const x0 = c * 30; g.save(); g.beginPath(); g.rect(x0, 0, 30, h); g.clip(); g.fillStyle = TINT[c]; g.fillRect(x0, 0, 30, h); g.lineCap = 'round';
-    const ph = r() * TAU, wob = (y, x) => x + Math.sin(y * 0.075 + ph) * 1.5 + Math.sin(y * 0.031 + ph * 2) * 1.2;
-    for (let k = 0; k < 4; k++) { const x = x0 + 4.5 + k * 7 + (r() - 0.5) * 2; g.strokeStyle = k % 2 ? K.hex('#ffb070', 0.3) : K.hex(C.dark, 0.52); g.lineWidth = 1.5 + r() * 0.8; g.beginPath(); for (let y = -4; y <= h + 4; y += 4) g.lineTo(wob(y, x), y); g.stroke(); }
-    if (c === 2 || c === 1) { const x = x0 + 15, y = c === 1 ? 26 : 104; K.oval(g, x, y, 4.2, 6.5, K.hex(C.dark, 0.6)); K.oval(g, x, y, 2.6, 4.5, TINT[c]); K.oval(g, x, y, 1.2, 2.2, C.dark); }
-    g.restore();
+// ---------- the painted wood. Five staves fill the width and go round twice, so the picture meets itself without a seam
+function paintWood(g) {
+  const r = K.rng(12), W = 128 / 5;
+  const grain = (put, len, y0, h, n) => { // the crate's long soft strokes: x along the board, y across it
+    for (let i = 0; i < n; i++) {
+      const y = y0 + h * (i + 0.5 + (r() - 0.5) * 0.5) / n, a = -14 + r() * len * 0.4, b = a + len * (0.65 + r() * 0.5), w = (r() - 0.5) * 2.5, c = i % 2 ? LIGHT : DARK;
+      for (const [lw, al] of [[3.8, 0.06], [2.4, 0.09], [1.2, 0.1]]) K.poly(g, [put(a, y), [...put(mix(a, b, 0.4), y + w - lw), ...put(b, y)], [...put(mix(a, b, 0.6), y + w + lw), ...put(a, y)]], K.hex(c, al));
+    }
+  };
+  const seam = (pts, off) => { K.line(g, pts, K.hex(DARK, 0.2), 4); K.line(g, pts, K.hex(DARK, 0.62), 1.9); K.line(g, pts.map(off), K.hex(LIGHT, 0.4), 1); };
+  g.fillStyle = BOARD; g.fillRect(0, 0, 128, 128);
+  g.save(); g.beginPath(); g.rect(0, 0, 128, STAVES + 2); g.clip();
+  for (let i = 0; i < 5; i++) {
+    const x = i * W, k = [0, 0.14, -0.05, 0.07, -0.08][i]; g.save(); g.beginPath(); g.rect(x, 0, W, STAVES + 2); g.clip();
+    if (k) { g.fillStyle = K.hex(k > 0 ? LIGHT : DARK, Math.abs(k)); g.fillRect(x, 0, W, 128); } grain((a, b) => [b, a], 96, x + 2.5, W - 5, 4); g.restore();
   }
-  // the painted belt, cream at both edges
-  const a = Y(BAND[1]), b = Y(BAND[0]), q = g.createLinearGradient(0, a, 0, b); q.addColorStop(0, '#2ad2bf'); q.addColorStop(1, '#14a597'); g.fillStyle = q; g.fillRect(0, a, w, b - a); g.fillStyle = C.cream; g.fillRect(0, a, w, 4); g.fillRect(0, b - 4, w, 4);
-  g.fillStyle = '#d97c46'; g.fillRect(123, 0, 5, h - 8); g.fillStyle = '#fff'; g.fillRect(123, h - 8, 5, 8); // plain texels: cut wood, and white for the cork
-}));
-const daisyMap = () => { if (daisyTex) return daisyTex; daisyTex = K.sticker(128, (g) => {
-  const pet = (k, c) => { for (let i = 0; i < 6; i++) { g.save(); g.rotate(i / 6 * TAU + 0.26); K.oval(g, 0, 0.47, 0.235 * k, 0.33 * k, c); g.restore(); } };
-  pet(1.12, K.hex(C.tealD, 1)); pet(1, C.cream); K.oval(g, 0, 0, 0.29, 0.29, C.orange); K.oval(g, -0.05, 0.06, 0.19, 0.18, C.yellow);
-}); daisyTex.wrapS = daisyTex.wrapT = THREE.ClampToEdgeWrapping; return daisyTex; };
-
-export const JOINTS = [...Array.from({ length: N }, (_, i) => 'stave' + i), 'lid', 'cork', 'bottom', 'hoopLow', 'hoopTop'];
-const PIV = Rof(0) - 0.02, CORK = [0.1, 0.03];
-function build() {
-  const M = new K.Model('barrel');
-  M.joint('spin', null, [0, MID, 0]);                       // the middle of the belly: turn this to roll or tumble it
-  for (let i = 0; i < N; i++) { M.joint('stave' + i, 'spin', polar(i * HALF * 2, PIV, -MID).toArray()); const b = M.J['stave' + i]; b.rotation.set(0, i * HALF * 2, 0, 'YXZ'); b.userData.rest.r = b.rotation.clone(); }
-  M.joint('lid', 'spin', [0, LID_Y - MID, 0]); M.joint('cork', 'spin', [CORK[0], LID_Y - MID, CORK[1]]); M.joint('bottom', 'spin', [0, BOT_Y - MID, 0]);
-  M.joint('hoopLow', 'spin', [0, HOOP_Y[0] - MID, 0]); M.joint('hoopTop', 'spin', [0, HOOP_Y[1] - MID, 0]);
-  const J = (n) => JOINTS.indexOf(n), wood = [];
-  for (let i = 0; i < N; i++) wood.push(onto(stave(i), i));
-  wood.push(onto(lid(LID_Y, 1, 0.28, 1), J('lid')), onto(lid(BOT_Y, -1, 0.268, 0.7), J('bottom')), onto(cork(CORK[0], LID_Y, CORK[1]), J('cork')));
-  const all = { shadow: true };
-  M.skin(K.merge(wood), K.mat('#ffffff', { finish: 'satin', map: woodMap(), rim: 0.08, spec: 0.07, env: 0.03 }), JOINTS, all);
-  M.skin(K.merge(HOOP_Y.map((y, i) => onto(hoop(y), J(i ? 'hoopTop' : 'hoopLow')))), K.mat(C.brass, { finish: 'metal', env: 0.35, spec: 0.55 }), JOINTS, all);
-  M.skin(daisy([[N - 1, [3, 4, 5]], [0, [0, 1, 2, 3, 4, 5]], [1, [0, 1, 2]]]), K.stickerMat(daisyMap(), { finish: 'satin' }), JOINTS, all);
-  return M.root;
-}
-
-// ---------- rolling on the belly. b = how far it leans to one end, radians
-const edge = Array.from({ length: 61 }, (_, i) => { const y = i / 60 * H; let k = 0; while (k < ROWS.length - 2 && ROWS[k + 1] < y) k++; return [y - MID, mix(Rof(ROWS[k]), Rof(ROWS[k + 1]), (y - ROWS[k]) / (ROWS[k + 1] - ROWS[k]))]; });
-function touch(b) { let best = -1, s = null; for (const [y, r] of edge) { const h = r * Math.cos(b) + y * Math.sin(b); if (h > best) { best = h; s = [y, r]; } } return { h: best, y: s[0], r: s[1], off: s[0] * Math.cos(b) - s[1] * Math.sin(b) }; }
-const LEAN = 0.06, REACH = 0.95, qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), AX = V3(1, 0, 0), AY = V3(0, 1, 0), AZ = V3(0, 0, 1);
-// pose for a distance x rolled from the middle. The turn is the distance over the radius that is touching, and the lean steers it
-export function rollPose(o, x) {
-  const b = LEAN * x / REACH, c = touch(b); let turn = 0, yaw = 0, z = 0; const n = 24, dx = x / n;
-  for (let i = 0; i < n; i++) { const q = LEAN * (x * (i + 0.5) / n) / REACH, r = touch(q).r; turn += dx / r; yaw += dx * Math.sin(q) / r; z += Math.sin(yaw) * dx; }
-  o.position.set(x, c.h, z + c.y - c.off);
-  o.quaternion.setFromAxisAngle(AY, -yaw).multiply(qA.setFromAxisAngle(AX, b)).multiply(qA.setFromAxisAngle(AZ, -turn + Math.PI)).multiply(qB.setFromAxisAngle(AX, Math.PI / 2));
-}
-
-// ---------- breaking. Real contact with the ground: the lowest point of each stave decides how high it lies
-const line2 = Array.from({ length: 13 }, (_, i) => { const y = i / 12 * H; return [y, Rof(y) - PIV]; });
-export const BREAK_TIME = 3.4;
-const ring = (t, a, n = 3, e = 0.45) => { // bounce: height after time t for a drop that first lands at time a; n bounces, each e of the last
-  if (t < a) return null; let u = t - a, h = 0.2, T = 0.34; for (let i = 0; i < n; i++) { if (u < T) { const k = u / T; return 4 * h * k * (1 - k); } u -= T; h *= e * e * 1.4; T *= e * 1.25; } return 0;
-};
-function hoopFall(b, t, y0, up, floor, rad, spin) {
-  const g = 9.5, T = (up + Math.sqrt(up * up + 2 * g * (y0 - floor))) / g;           // up in the air until T, then hops, then rattles flat
-  const y = t < T ? y0 + up * t - g * t * t / 2 : floor + ring(t, T, 2);
-  const s = Math.max(0, t - T), tilt = t < T ? 0.5 * Math.min(1, t / T) : 0.5 * Math.pow(1 - clamp(s / 1.15, 0, 1), 1.4), ph = spin * (t + 0.55 * s * s);
-  // lean round and round: the low side runs along the floor, faster as it goes flat
-  b.quaternion.setFromAxisAngle(V3(Math.cos(ph), 0, Math.sin(ph)), tilt); b.position.y = y + Math.sin(tilt) * rad * (t < T ? t / T : 1) - MID;
-}
-function breaking(J, t) {
-  t = ((t % BREAK_TIME) + BREAK_TIME) % BREAK_TIME; const gone = 2.45, sq = t < 0.12 ? Math.sin(t / 0.12 * Math.PI) : 0, u = Math.max(0, t - 0.12);
-  J.spin.scale.set(1 + sq * 0.08, 1 - sq * 0.1, 1 + sq * 0.08); J.spin.position.y = MID * (1 - sq * 0.1); if (!u) return;
-  const shrink = (b, at) => { const k = clamp((t - gone - at) / 0.3, 0, 1); b.scale.setScalar(Math.max(1e-3, 1 - k * k * (2.2 * k - 1.2))); return b; };
-  for (let i = 0; i < N; i++) {
-    const b = J['stave' + i], v = Math.max(0, u - (i * 7 % 10) * 0.012), T = 0.44 + (i % 3) * 0.03, k = clamp(v / T, 0, 1);
-    const set = v > T ? 0.3 * Math.exp(-(v - T) * 4.2) * Math.sin((v - T) * 13) : 0, a = Math.PI / 2 * k * k * (0.55 + 0.45 * k) - set * (i % 2 ? 1 : 0.75);
-    let low = 1; for (const [y, z] of line2) low = Math.min(low, y * Math.cos(a) - z * Math.sin(a)); // the lowest point of its curved back
-    const out = PIV + 0.23 * K.ease(k), hop = Math.sin(Math.min(1, v / T) * Math.PI) * 0.16;
-    const s = shrink(b, 0.02 * i).scale.x; b.position.copy(polar(i * HALF * 2, out, -MID)); b.position.y += -low * s + hop; b.rotation.set(a, i * HALF * 2 + (i % 2 ? 0.05 : -0.04) * k, 0, 'YXZ');
+  for (let i = 0; i <= 5; i++) seam([[i * W, -4], [i * W, 100]], ([x, y]) => [x + 1.7, y]);
+  for (const s of [-1, 1]) for (const [d, e] of [[HOOP[0], -1], [HOOP[1], 1]]) { // soft shade where a hoop sits on the wood
+    const y = STAVES / 2 + s * d / H * STAVES, y1 = y + s * e * 6, q = g.createLinearGradient(0, y, 0, y1); q.addColorStop(0, K.hex(DARK, 0.42)); q.addColorStop(1, K.hex(DARK, 0)); g.fillStyle = q; g.fillRect(0, Math.min(y, y1), 128, 6);
   }
-  hoopFall(J.hoopLow, u, HOOP_Y[0], 0.6, 0.045, 0.36, 7); hoopFall(J.hoopTop, u, HOOP_Y[1], 3.1, 0.135, 0.36, -8); shrink(J.hoopLow, 0.12); shrink(J.hoopTop, 0.2);
-  // the bottom board drops flat, the lid turns over once and lands on it, the cork pops highest and lies beside them
-  J.bottom.position.y = Math.max(0.005, BOT_Y - u) - MID; shrink(J.bottom, 0.1);
-  { const T = 0.95, k = Math.min(1, u / T); J.lid.position.y = mix(LID_Y, 0.075, k) + 4 * 0.55 * k * (1 - k) + (ring(u, T, 2, 0.35) || 0) * 0.5 - MID; J.lid.rotation.x = -TAU * K.ease(k); shrink(J.lid, 0.15); }
-  { const T = 1.2, k = Math.min(1, u / T); J.cork.position.set(mix(CORK[0], 0.13, k), mix(LID_Y, 0.137, k) + 4 * 1.0 * k * (1 - k) + (ring(u, T, 3) || 0) * 0.7 - MID, mix(CORK[1], 0.08, k)); J.cork.rotation.set(TAU * 1.25 * k, 0, 0.6 * k); shrink(J.cork, 0.25); }
+  g.restore();
+  // half a lid: three broad planks, mirrored along the middle one
+  g.save(); g.beginPath(); g.rect(0, LIDY - 5, 76, 128); g.clip(); const m = 0.08 * LPX;
+  g.fillStyle = K.hex(LIGHT, 0.12); g.fillRect(0, LIDY - 5, 80, m + 5); grain((a, b) => [a, b], 80, LIDY + 1, m - 2, 2); grain((a, b) => [a, b], 80, LIDY + m + 2, 22, 4);
+  seam([[-4, LIDY + m], [84, LIDY + m]], ([x, y]) => [x, y + 2]);
+  const q = g.createRadialGradient(LIDX, LIDY, 0.17 * LPX, LIDX, LIDY, 0.232 * LPX); q.addColorStop(0, K.hex(DARK, 0)); q.addColorStop(1, K.hex(DARK, 0.5)); g.fillStyle = q; g.fillRect(0, LIDY - 5, 80, 60); g.restore();
+  g.fillStyle = HOOPC; g.fillRect(84, STAVES + 5, 44, 44);
 }
-function animate(g, t, { anim }) {
-  const J = g.userData.model.rest(), s = J.spin;
-  if (anim === 'roll') rollPose(s, REACH * Math.sin((t - 0.35) * 1.5));
-  else if (anim === 'break') breaking(J, t);
-  else if (anim === 'idle') { // now and then it rocks on its rim and settles
-    const u = t % 4, k = u < 1.3 ? Math.sin(u * 9) * Math.exp(-u * 2.6) * 0.075 * sstep(0, 0.1, u) : 0, e = -Math.sign(k) * PIV;
-    s.rotation.z = k; s.position.x = e - (e * Math.cos(k) + MID * Math.sin(k)); s.position.y = -e * Math.sin(k) + MID * Math.cos(k);
+
+// ---------- the shape: one skin from the lower lid round to the upper one
+const vOf = (d) => STAVES / 2 - clamp(d / H, -0.485, 0.485) * STAVES;
+function geometry(P, N, T, C, I) { const g = new K.THREE.BufferGeometry(), F = K.THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('normal', new F(N, 3)); g.setAttribute('uv', new F(T, 2)); g.setAttribute('color', new F(C, 3)); if (I) g.setIndex(I); return g; }
+const shade = (c) => [c, c * mix(0.8, 1, c), c * mix(0.6, 1, c)];
+function barrelGeo() {
+  const P = [], N = [], T = [], C = [];
+  const tri = (...q) => { for (const o of q) { P.push(o.p.x, o.p.y + HALF, o.p.z); N.push(o.n.x, o.n.y, o.n.z); T.push(...o.t); C.push(...shade(o.c)); } };
+  // a row: radius, height from the middle, normal (outward, up), brightness, iron or wood
+  const at = ([r, d, nr, ny, c = 1, iron], i) => { const a = i / SEG * TAU, s = Math.sin(a), k = Math.cos(a), n = V3(s * nr, ny, k * nr).normalize(); return { p: V3(s * r, d, k * r), n, c, t: iron ? uv(...IRON) : uv(i / SEG * 256, vOf(d)) }; };
+  const strip = (lo, hi) => { for (let i = 0; i < SEG; i++) { const a = at(lo, i), b = at(lo, i + 1), c = at(hi, i), d = at(hi, i + 1); tri(a, b, d); tri(a, d, c); } };
+  const wood = (d, c) => [Rof(d), d, 1, 1.27 * d, c];
+  for (const s of [-1, 1]) {
+    const go = (a, b) => (s > 0 ? strip(a, b) : strip(...[b, a].map((q) => [q[0], -q[1], q[2], -q[3], q[1] ? (q[4] ?? 1) * 0.94 : 1, q[5]]))), [h0, h1] = HOOP, e = 0.02;
+    go(wood(0), wood(h0));
+    const lie = 1.27 * (h0 + h1) / 2, iron = (d, fat, lean, c) => [Rof(d) + fat, d, 1, lie + lean, c, true]; // thick band, its edges rolled over
+    go(iron(h0, 0, -2.2, 0.72), iron(h0 + e, FAT, -0.45, 1)); go(iron(h0 + e, FAT, -0.45, 1), iron(h1 - e, FAT, 0.45, 1)); go(iron(h1 - e, FAT, 0.45, 1), iron(h1, 0, 2.2, 0.8));
+    const edge = [Rof(0.438), 0.438, 1, 0.75], crest = [RIM, HALF, 0.05, 1, 1.04];
+    go(wood(h1), edge); go(edge, crest); go(crest, [LID[0], LID[1], -1, 0.5, 0.7]);
+    // sunken lid, in two mirrored halves so the picture folds along the middle
+    for (const z of [-1, 1]) {
+      const q = Array.from({ length: SEG / 2 + 1 }, (_, i) => { const a = (i / SEG + 0.25) * TAU, x = Math.sin(a) * LID[0], w = Math.cos(a) * LID[0] * -z; return { p: V3(x, s * LID[1], w), n: V3(0, s, 0), c: s > 0 ? 1 : 0.9, t: uv(LIDX + x * LPX, LIDY + Math.abs(w) * LPX) }; });
+      for (let i = 1; i < q.length - 1; i++) s * z > 0 ? tri(q[0], q[i + 1], q[i]) : tri(q[0], q[i], q[i + 1]);
+    }
+  }
+  return K.weld(geometry(P, N, T, C));
+}
+let GEO = null, MAT = null, CAST = null;
+// casts its shadow as if a tenth smaller, like the crate, so the hoops and rims never throw ragged shadows on the barrel itself
+const caster = () => { const m = new K.THREE.MeshDepthMaterial({ depthPacking: K.THREE.RGBADepthPacking }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x * 0.9, ${HALF} + (position.y - ${HALF}) * 0.9, position.z * 0.9);`); }; m.customProgramCacheKey = () => 'base_barrel_shadow'; return m; };
+const wood = () => MAT ??= K.mat('#ffffff', { finish: 'matte', map: K.paint(128, 128, paintWood), vertexColors: true, rim: 0, spec: 0.05, emissive: '#ffa060', glow: 0.12 });
+export function barrel() { // spin = the middle of the belly: turn it to roll or tumble
+  const M = new K.Model('base_barrel'); M.joint('sway'); M.joint('spin', 'sway', [0, HALF, 0]);
+  M.add(GEO ??= barrelGeo(), wood(), 'spin', { p: [0, -HALF, 0], name: 'barrel' }).customDepthMaterial = CAST ??= caster(); return M;
+}
+const build = () => barrel().bake();
+function idle(g, t) { // now and then it settles
+  const J = g.userData.model.rest(), u = (t % 4.2) - 2.6; if (u > 0 && u < 0.9) K.squash(J.sway, 0.05 * Math.exp(-u * 5) * Math.sin(u * 26));
+}
+
+// ---------- rolling on the belly. x = distance rolled along X: one full turn is 2.64 m
+const qa = new K.THREE.Quaternion(), LIE = new K.THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2), Z = V3(0, 0, 1), UP = V3(0, 1, 0);
+export function rollPose(spin, x) {
+  const turn = x / BELLY, step = TAU / SEG, off = turn - Math.round(turn / step) * step;                 // the flat sides touch the ground too
+  spin.position.set(x, BELLY * Math.cos(off), 0); spin.quaternion.setFromAxisAngle(Z, -turn).multiply(LIE);
+}
+const REACH = 1.0;
+function buildRolling() { // the gallery frames a view by the mesh's box, so give it the room the rolling needs
+  const g = build(), m = g.getObjectByName('barrel'); m.geometry = m.geometry.clone(); m.geometry.boundingBox = new K.THREE.Box3(V3(-REACH - BELLY, 0, -BELLY), V3(REACH + BELLY, H, BELLY)); return g;
+}
+const roll = (g, t) => rollPose(g.userData.model.rest().spin, REACH * Math.sin((t - 0.35) * 1.5));
+
+// ---------- carried: lying across his chest, a mitten behind each end
+const HOLD = V3(0, 0.62, 0.70), PALM = V3(0.462, 0.69, 0.32), w0 = V3();
+function hug(g, t) {
+  const { pip, box } = g.userData, J = pip.joints, b = Math.sin(t * 2.1) * 0.006;
+  J.head.rotation.set(-0.06 + b, Math.sin(t * 0.7) * 0.08, 0); J.hips.position.y = pip.D.hip; J.spine.rotation.set(-0.1, 0, 0);
+  box.rotation.set(0, 0, Math.PI / 2); box.position.set(HOLD.x + HALF, HOLD.y + b, HOLD.z); g.updateMatrixWorld(true);
+  for (const [k, s] of [['L', -1], ['R', 1]]) pip.reach(k, w0.set(s * PALM.x, PALM.y + b, PALM.z).applyMatrix4(g.matrixWorld));
+}
+function buildCarried() { const g = new K.THREE.Group(), pip = makePip(), box = build(); g.add(pip.root, box); Object.assign(g.userData, { pip, box }); pip.pose(0, 'carry', 9); hug(g, 0); return g; }
+
+// ---------- broken: seven bowed staves and a hoop in the barrel's own paint. One bone each, one draw call, 280 triangles
+const LOOP = 3.2, POP = 0.14, GONE = 1.9, BACK = 2.6, LONG = 0.43, BOW = 0.09, THICK = 0.06, RING = 14;
+function staveGeo(n) { // lies along X, its outside up
+  const P = [], N = [], T = [], C = [], I = [], mid = (n % 5 + 0.5) * 128 / 5;
+  const row = (x, lean, c) => { const e = Math.abs(x) / LONG, w = mix(0.122, 0.098, e * e), y = BOW * (1 - e * e); for (const [sy, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { const v = V3(x / LONG * 0.4 * sy + Math.sign(x) * lean, sy, sz * 0.6).normalize(); P.push(x, y + (sy > 0 ? THICK : 0), sz * w * (sy > 0 ? 1 : 0.9)); N.push(v.x, v.y, v.z); T.push(...uv(mid + sz * 9.5, vOf(x))); C.push(...shade(c * (sy > 0 ? 1 : 0.85))); } };
+  for (const x of [-1, -0.36, 0.36, 1]) row(x * LONG, 0, 1); row(-LONG, 2.5, 0.9); row(LONG, 2.5, 0.9);
+  for (const a of [0, 4, 8]) for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; I.push(a + i, a + j, a + i + 4, a + j, a + j + 4, a + i + 4); }
+  I.push(16, 18, 17, 16, 19, 18, 20, 21, 22, 20, 22, 23); return geometry(P, N, T, C, I);
+}
+function hoopGeo() { // the middle of the band is at the origin
+  const P = [], N = [], T = [], C = [], I = [], r = 0.385, sec = [[0.028, -0.048], [0.028, 0.048], [-0.012, 0]];
+  for (let i = 0; i < RING; i++) for (const [o, y] of sec) { const a = i / RING * TAU, n = V3(Math.sin(a) * (o > 0 ? 1 : -1), Math.sign(y) * 0.5, Math.cos(a) * (o > 0 ? 1 : -1)).normalize(); P.push(Math.sin(a) * (r + o), y, Math.cos(a) * (r + o)); N.push(n.x, n.y, n.z); T.push(...uv(...IRON)); C.push(1, 1, 1); }
+  for (let i = 0; i < RING; i++) for (let j = 0; j < 3; j++) { const a = i * 3, b = ((i + 1) % RING) * 3, k = (j + 1) % 3; I.push(a + j, b + j, b + k, a + j, b + k, a + k); }
+  return geometry(P, N, T, C, I);
+}
+export function buildBroken() {
+  const M = new K.Model('base_barrel_broken'), r = K.rng(7), L = [], geos = [], stand = new K.THREE.Quaternion().setFromAxisAngle(Z, -Math.PI / 2);
+  const add = (p, g) => { const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let j = 0; j < n; j++) { si[j * 4] = L.length; sw[j * 4] = 1; } g.setAttribute('skinIndex', new K.THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new K.THREE.BufferAttribute(sw, 4)); g.translate(...p.c.toArray()); M.joint(p.name, null, p.c.toArray()); L.push(p); geos.push(g); };
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * TAU, ea = a + (r() - 0.5) * 0.3, e = 0.95 + r() * 0.2;
+    const p = { name: 'stave' + i, c: V3(Math.sin(a) * 0.28, HALF, Math.cos(a) * 0.28), end: V3(Math.sin(ea) * e, 0.002, Math.cos(ea) * e), top: 0.6 + r() * 0.5, fly: 0.6 + r() * 0.12, axis: V3(Math.cos(a), 0, -Math.sin(a)) };
+    p.q0 = new K.THREE.Quaternion().setFromAxisAngle(UP, a - Math.PI / 2).multiply(stand); p.q1 = new K.THREE.Quaternion().setFromAxisAngle(UP, ea - Math.PI / 2 + (r() - 0.5) * 0.9); add(p, staveGeo(i));
+  }
+  add({ name: 'hoop', c: V3(0, HALF + 0.26, 0), end: V3(0, 0.047, 0), fly: 0.74 }, hoopGeo());
+  M.skin(K.merge(geos), wood(), L.map((p) => p.name), { name: 'pieces' });
+  const whole = build(); M.root.add(whole); M.root.traverse((o) => { if (o.name === 'pieces') o.visible = false; }); Object.assign(M.root.userData, { parts: L, whole }); return M.root;
+}
+export function animateBroken(g, t) { // it takes the hit, the staves burst open, land, hop once, lie still and shrink; then the gallery pops a new barrel in
+  const { model, parts, whole } = g.userData, J = model.rest(), u = ((t % LOOP) + LOOP) % LOOP, s = u - POP, open = s >= 0 && u < BACK;
+  whole.visible = !open; g.traverse((o) => { if (o.name === 'pieces') o.visible = open; });
+  if (s < 0) { const h = Math.sin(u / POP * Math.PI) * 0.12; whole.scale.set(1 + h, 1 - h, 1 + h); return; }
+  if (!open) { const f = clamp((u - BACK) / 0.4, 0, 1) - 1; whole.scale.setScalar(Math.max(0.001, 1 + 2.4 * f ** 3 + 1.4 * f ** 2)); return; }
+  for (const p of parts) {
+    const b = J[p.name], f = clamp(s / p.fly, 0, 1), a = (s - p.fly) / 0.2, k = clamp(1 - (s - GONE) / 0.3, 0.001, 1);
+    if (p.name === 'hoop') { // up, down, then it rattles flat
+      const c = clamp((s - p.fly) / 0.7, 0, 1), tilt = 0.4 * Math.sin(Math.min(1, f) * Math.PI / 2) * (1 - c) ** 1.5, ph = 3 + s * 9;
+      b.quaternion.setFromAxisAngle(w0.set(Math.cos(ph), 0, Math.sin(ph)), tilt); b.position.y = mix(p.c.y, p.end.y, f) * k + 4 * f * (1 - f) * 0.75 + Math.sin(tilt) * 0.41 * f; b.scale.setScalar(k); continue;
+    }
+    const out = 1 - (1 - f) ** 1.6; b.position.set(mix(p.c.x, p.end.x, out), (mix(p.c.y, p.end.y, f) + 4 * f * (1 - f) * p.top) * k + (a > 0 && a < 1 ? 0.28 * a * (1 - a) : 0), mix(p.c.z, p.end.z, out));
+    b.quaternion.slerpQuaternions(p.q0, p.q1, K.ease(f)); if (f < 1) b.quaternion.premultiply(qa.setFromAxisAngle(p.axis, TAU * f)); b.scale.setScalar(k);
   }
 }
 
-// The gallery frames a view by what is drawn 0.3 s in. This empty triangle tells it how much room the movement needs
-const room = (g, x, y, z) => { const m = new THREE.Mesh(raw([-x, 0, -z, x, y, z, x, y, z], [0, 0, 0, 0, 0, 0], new Array(9).fill(1), [0, 1, 2]), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.name = 'view room (not part of the model)'; g.add(m); return g; };
-
-function carried() {
-  const root = new THREE.Group(), pip = makePip(), b = build(); root.add(pip.root, b); root.userData = { pip, b }; return root;
-}
-// Pip's arms reach only to his ears, so the barrel lies across his chest: he leans back, a mitten on each end
-const HOLD = V3(0, 0.63, 0.72), GRIP = 0.34;
-function carry(g, t, { dt = 1 / 60 }) {
-  const { pip, b } = g.userData; pip.pose(t, 'aim', dt); const J = pip.joints, bob = Math.sin(t * 2.1) * 0.008;
-  J.spine.rotation.x = -0.1; J.head.rotation.x = 0.02;
-  b.rotation.set(-0.22, 0, -Math.PI / 2 + Math.sin(t * 1.05) * 0.02); // daisy to the front, lid to his left
-  const m = V3(0, MID, 0).applyEuler(b.rotation); b.position.copy(HOLD).sub(m); b.position.y += bob;
-  for (const [k, s] of [['L', -1], ['R', 1]]) pip.reach(k, V3(s * GRIP, HOLD.y + bob + 0.06, HOLD.z - 0.26));
-  b.updateMatrixWorld(true);
-}
-const STEPS = [[0.31, 0.94, 'ends: flat to stand on, flat to rest on'], [0.385, 0.72, 'shoulders, at the hoops'], [0.42, 0.38, 'belly']];
-const SOLID = STEPS.map(([r, h, note]) => ({ type: 'cylinder', size: [r, h], pos: [0, h > 0.9 ? 0 : MID - h / 2, 0], note }));
-const LYING = STEPS.map(([r, h, note]) => ({ type: 'cylinder', size: [r, h], pos: [0, BELLY, -h / 2], rot: [Math.PI / 2, 0, 0], note: note.split(':')[0] }));
+// ---------- hitbox: three stacked cylinders, turned with the barrel
+const STEPS = [[0.3, H, 'ends: flat, stand on it'], [0.385, 0.66, 'shoulders'], [BELLY, 0.36, 'belly']];
+const solid = (pos, rot) => STEPS.map(([r, h, note]) => ({ type: 'cylinder', size: [r, h], pos: pos(h), ...(rot && { rot }), note: 'solid ' + note }));
+const UPRIGHT = solid((h) => [0, HALF - h / 2, 0]);
 export default {
-  id: 'base_barrel', label: 'Barrel', family: 'Props',
-  blurb: 'A fat toy barrel in warm red wood, with ten thick staves, brass hoops, a corked lid and a teal belt. The belt has one daisy, so you can see the barrel turn as it rolls.',
-  build, animate, anims: ['idle', 'roll', 'break'], hitbox: SOLID,
+  id: 'base_barrel', label: 'Barrel', family: 'Props', old: 'base_barrel',
+  blurb: "A plump classic barrel in the crate's warm painted wood, with two thick dark hoops.",
+  build, animate: idle, anims: ['idle'], hitbox: UPRIGHT,
   views: [
-    { label: 'On the ground', anims: ['idle'] },
-    { label: 'Carried', build: carried, animate: carry, anims: ['carry'], hitbox: [] },
-    { label: 'Rolling', build: () => room(build(), 1.35, 0.85, 0.5), anims: ['roll'], hitbox: LYING },
-    { label: 'Broken', build: () => room(build(), 1.3, 0.9, 1.3), anims: ['break'], hitbox: [] },
+    { label: 'On the ground', build, animate: idle, anims: ['idle'] },
+    { label: 'Rolling', build: buildRolling, animate: roll, anims: ['roll'], hitbox: solid((h) => [0, BELLY, -h / 2], [Math.PI / 2, 0, 0]) },
+    { label: 'Carried', build: buildCarried, animate: (g, t, { dt = 1 / 60 } = {}) => { g.userData.pip.pose(t, 'carry', dt); hug(g, t); }, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }, ...solid((h) => [HOLD.x + h / 2, HOLD.y, HOLD.z], [0, 0, Math.PI / 2])] },
+    { label: 'Broken', build: buildBroken, animate: animateBroken, anims: ['break'], hitbox: UPRIGHT.map((h) => ({ ...h, note: 'gone the moment it breaks; the staves are only for show' })) },
   ],
-  bounce: 'Solid, no bounce. A light landing can play the idle rock.',
-  notes: `Game lookups: props.js only looks for a node called 'spin'; here it is the middle of the belly (0.475 m up) and carries everything. No other names are looked up.
-Joints: stave0 to stave9 (stave0 has the daisy, pivot at the outer bottom edge), lid, cork, bottom, hoopLow, hoopTop.
-Upright: three stacked solid cylinders, flat top at 0.94 m to stand on. The visible lid is 2.8 cm lower, so his boots stand on the rim.
-On its side: turn the same three cylinders with the model. It should roll freely across its length, resist sliding end to end, and carry or tip Pip off as it turns. Rolling radius 0.42 m: one full turn is 2.6 m. rollPose(spin, distance) is exported and gives the exact pose, with a small steer when it leans. The old rule has roll: false and radius 0.4, so rolling needs both changed.
-Carrying: the game holds props above the head, but Pip's mittens stop at 1.2 m and his bobble is at about 2.4 m, so nothing held overhead can touch his hands. This view holds the barrel at the chest instead.
-Break: 3.4 s in the gallery with an empty pause; everything has shrunk away by 3.0 s. Switch the solid shapes off at 0.12 s.
-The Rolling and Broken views add one empty helper triangle for framing. It is not part of build().`,
+  notes: '0.94 m tall, 0.84 m wide, origin at the bottom centre. The game looks up `spin`: the middle of the belly, 0.47 m up. Joint `sway` is free for a landing squash. '
+    + 'Rolling radius 0.42 m, one turn = 2.64 m: rollPose(spin, distance). '
+    + 'The mesh carries a customDepthMaterial (slightly smaller shadow): keep it when swapping materials or instancing. '
+    + 'Breaking: swap in buildBroken(), run animateBroken(g, t) from 0 and remove it at t = 2.4.',
 };

@@ -1,116 +1,82 @@
-// Beach Ball: six vinyl commas that chase each other round the ball. Three bright ones start fat at the valve and run out thin,
-// three cream ones do the opposite. Every panel is its own puffed pillow, so the outline dips a little at each welded seam.
+// Beach Ball: the classic blow-up ball. Six broad panels, red, white and blue twice round, and a plain white cap on each pole.
+// The mesh follows the panel borders, so they stay sharp at any distance. One mesh, one draw call.
 import * as K from '../kit.js';
-import { makePip, PIP_SCALE } from '../pip.js';
-const { THREE, V3, TAU, clamp, mix, sstep } = K;
+import { makePip } from '../pip.js';
+const { THREE, V3, TAU, mix, sstep } = K;
 export const R = 0.45; // the game's radius
-const PINK = '#ff3f93', VIOLET = '#7a45ee', SKY = '#16a4f7', CREAM = '#fff3da', PLUG = '#ff3f93';
-const lin = (c) => { const q = new THREE.Color(c); return [q.r, q.g, q.b]; };
-const blend = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
+const RED = 0, BLUE = 1, WHITE = 2, EDGE = 3, SWATCH = ['#dc3d37', '#3379d6', '#fff0d8', '#dcb58a']; // the picture is four flat colours in a row
+const COLS = 3, ROWS = 10, POLE = 0.205;            // steps across a panel, steps from cap to cap, where the cap starts (radians)
+const DIP = [0.984, 1, 1, 0.984], LEAN = 0.1;       // the faint puff: how far a border sinks, how far the light turns there
+const LIE = [0.7, 0.3, 0.42], TURN = 0.62;           // how it lies at rest
 
-// ---------- the panels. th = angle from the valve pole, i = seam number, u = 0..1 across a panel
-const SWIRL = 2.0, FAT = 0.34, CREAMY = 0.09, TOP = 0.15, SEAM = 0.902, ROWS = 20, COLS = 8;
-const seamAt = (i, th) => i * TAU / 6 + SWIRL * (th / Math.PI - 0.5) + (i % 2 ? 1 : -1) * (FAT * Math.cos(th) + CREAMY * Math.sin(th));
-const dirAt = (th, ph) => V3(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph));
-const pillow = (u) => Math.pow(1 - Math.pow(Math.abs(2 * u - 1), 2.5), 0.62);
-const surf = (i, th, u) => {
-  const a = seamAt(i, th), b = seamAt(i + 1, th), wide = (b - a) * Math.sin(th) * R; // metres across, here
-  return dirAt(th, mix(a, b, u)).multiplyScalar(R * mix(SEAM, mix(SEAM, 1, sstep(0, 0.2, wide) * sstep(0.17, 0.62, Math.min(th, Math.PI - th))), pillow(u)));
-};
-const COLORS = [PINK, CREAM, SKY, CREAM, VIOLET, CREAM].map(lin);
-const DEEP = ['#d3126a', '#f2b98e', '#0a6fd0', '#f2b98e', '#4a1fc0', '#f2b98e'].map(lin), PALE = ['#ff86bb', '#fffdf6', '#5fcbff', '#fffdf6', '#a07cff', '#fffdf6'].map(lin);
-
-function panel(i, bend) {
-  const P = [], C = [], I = [], w = COLS + 1;
-  for (let j = 0; j <= ROWS; j++) for (let k = 0; k <= COLS; k++) {
-    const e = k / COLS, u = mix(e, 0.5 - 0.5 * Math.cos(e * Math.PI), 0.55), th = mix(TOP, Math.PI - TOP, j / ROWS), p = bend(surf(i, th, u)); P.push(p.x, p.y, p.z);
-    // paint: deep at the weld, a pale sheen down the middle; the cream lets its neighbours' colour glow through
-    const wide = (seamAt(i + 1, th) - seamAt(i, th)) * Math.sin(th) * R, d = Math.min(u, 1 - u) * wide;
-    let c = blend(DEEP[i], COLORS[i], sstep(-0.012, 0.045, d)); c = blend(c, PALE[i], 0.6 * sstep(0.05, 0.16, d) * Math.exp(-(((u - 0.42) / 0.2) ** 2)));
-    if (i % 2) c = blend(c, COLORS[(i + (u > 0.5 ? 1 : 5)) % 6], 0.3 * (1 - sstep(0, 0.075, d)));
-    C.push(...c); if (j < ROWS && k < COLS) { const a = j * w + k; if (k * 2 < COLS) I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); else I.push(a, a + w, a + w + 1, a, a + w + 1, a + 1); }
-  }
-  return geo(P, C, I);
-}
-function geo(P, C, I) {
-  const g = new THREE.BufferGeometry(), F = (x) => new THREE.Float32BufferAttribute(x, 3); g.setAttribute('position', F(P)); if (C) g.setAttribute('color', F(C)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(P.length / 3 * 2).fill(0), 2)); g.setIndex(I);
-  g.computeVertexNormals(); return g;
-}
-// turned part on a pole: [radius, height from the centre of the ball, colour]
-function turned(prof, seg, end, bend) {
-  const P = [], C = [], I = [];
-  prof.forEach(([r, y, c], j) => { for (let i = 0; i < seg; i++) { const a = i / seg * TAU * end, p = bend(V3(Math.sin(a) * r, y * end, Math.cos(a) * r)); P.push(p.x, p.y, p.z); C.push(...lin(c)); if (j < prof.length - 1) { const n = (i + 1) % seg, q = j * seg; I.push(q + i, q + n, q + seg + n, q + i, q + seg + n, q + seg + i); } } });
-  const l = prof.at(-1), p = bend(V3(0, l[1] * end, 0)), b = (prof.length - 1) * seg; P.push(p.x, p.y, p.z); C.push(...lin(l[2])); for (let i = 0; i < seg; i++) I.push(b + i, b + (i + 1) % seg, P.length / 3 - 1);
-  return geo(P, C, I);
-}
-function skin(bend = (v) => v) {
-  const L = []; for (let i = 0; i < 6; i++) L.push(panel(i, bend));
-  // valve pole: a cream patch, a soft collar and a fat little plug. Other pole: a round patch with a raised button
-  L.push(turned([[0.1, 0.38, '#f2b98e'], [0.102, 0.399, '#ffe2bd'], [0.092, 0.409, CREAM], [0.056, 0.418, CREAM], [0.05, 0.415, '#f2b98e']], 18, 1, bend));
-  L.push(turned([[0.048, 0.41, '#d3126a'], [0.051, 0.432, PLUG], [0.041, 0.446, '#ff6fae'], [0.02, 0.45, '#ff86bb']], 12, 1, bend));
-  L.push(turned([[0.1, 0.38, '#4a1fc0'], [0.102, 0.399, '#6a35e0'], [0.092, 0.409, VIOLET], [0.054, 0.418, VIOLET], [0.047, 0.414, '#4a1fc0'], [0.043, 0.419, CREAM], [0.024, 0.425, CREAM]], 18, -1, bend));
-  return K.merge(L);
-}
-
-// ---------- the three ways the skin can move, as morph targets on one mesh. waveA and waveB are the same ring of ripples a quarter
-// turn apart, so driving them with cos and sin sends the ripple running up from the floor; puff blows the panels out past the seams
-const TILT = [0.5, 0, 0.62], REST = new THREE.Quaternion().setFromEuler(new THREE.Euler(...TILT)), FLOOR = V3(0, -1, 0).applyQuaternion(REST.clone().invert());
-const RINGS = 7;
-const ripple = (f) => (v) => { const d = v.clone().normalize(), a = Math.acos(clamp(d.dot(FLOOR), -1, 1)); return v.addScaledVector(d, 0.026 * f(a * RINGS) * sstep(0.1, 0.7, a) * (1 - 0.5 * sstep(1.6, 3.1, a))); };
-const puff = (v) => { const r = v.length(), k = (r / R - SEAM) / (1 - SEAM); return v.multiplyScalar(1 + mix(-0.035, 0.03, clamp(k, 0, 1))); };
-let BASE = null;
 function ballGeo() {
-  if (BASE) return BASE; const g = skin(), diff = (o, n) => { const a = o.attributes[n].array, b = g.attributes[n].array; return new THREE.Float32BufferAttribute(a.map((x, i) => x - b[i]), 3); };
-  const T = [skin(ripple(Math.cos)), skin(ripple(Math.sin)), skin(puff)]; g.morphAttributes.position = T.map((o) => diff(o, 'position')); g.morphAttributes.normal = T.map((o) => diff(o, 'normal')); g.morphTargetsRelative = true;
-  // the box is only read by the gallery to frame the picture; it is small because the tilt grows it again. Culling uses the sphere
-  g.boundingBox = new THREE.Box3(V3(-0.3, -0.3, -0.3), V3(0.3, 0.3, 0.3)); g.boundingSphere = new THREE.Sphere(V3(), R * 1.1); return BASE = g;
+  const p = [], n = [], uv = [], idx = [];
+  const v = (x, y, z, nx, ny, nz, c) => { const l = Math.hypot(nx, ny, nz); p.push(x, y, z); n.push(nx / l, ny / l, nz / l); uv.push((c + 0.5) / 4, 0.5); return p.length / 3 - 1; };
+  [RED, WHITE, BLUE, RED, WHITE, BLUE].forEach((c, i) => {
+    const o = p.length / 3, w = COLS + 1;
+    for (let j = 0; j <= ROWS; j++) for (let k = 0; k <= COLS; k++) {
+      const th = mix(POLE, Math.PI - POLE, j / ROWS), wide = Math.sin(th), a = (i + k / COLS) / 6 * TAU + TURN, r = R * mix(1, DIP[k], wide), b = a + (k / COLS - 0.5) * 2 * LEAN;
+      v(wide * Math.sin(a) * r, Math.cos(th) * r, wide * Math.cos(a) * r, wide * Math.sin(b), Math.cos(th), wide * Math.cos(b), c);
+      if (j < ROWS && k < COLS) { const s = o + j * w + k; idx.push(s, s + w, s + 1, s + 1, s + w, s + w + 1); }
+    }
+  });
+  const S = COLS * 6, r0 = R * Math.sin(POLE), y0 = R * Math.cos(POLE);
+  for (const s of [1, -1]) { // a cap: a low round button that grows out of the panels, its edge a little darker so it reads on the white ones too
+    const ring = (r, y, out, c) => Array.from({ length: S }, (_, i) => { const a = i / S * TAU * s + TURN; return v(Math.sin(a) * r, y * s, Math.cos(a) * r, Math.sin(a) * out, s, Math.cos(a) * out, c); });
+    const foot = ring(r0 + 0.001, y0 - 0.002, 1.8, EDGE), top = ring(r0 - 0.008, 0.453, 0.4, WHITE), mid = v(0, 0.459 * s, 0, 0, s, 0, WHITE);
+    for (let i = 0; i < S; i++) { const j = (i + 1) % S; idx.push(foot[i], foot[j], top[i], top[i], foot[j], top[j], top[i], top[j], mid); }
+  }
+  const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute;
+  g.setAttribute('position', new F(p, 3)); g.setAttribute('normal', new F(n, 3)); g.setAttribute('uv', new F(uv, 2)); g.setIndex(idx); return K.place(g, { r: LIE });
 }
-const vinyl = () => K.mat('#ffffff', { finish: 'gloss', spec: 0.6, sharp: 34, env: 0.13, rim: 0.3 });
-// joints: move (gallery path) > squash (at the floor) > spin (the centre, what the game turns) > tilt (how it lies at rest)
-export function ball(g = ballGeo()) {
-  const M = new K.Model('beach_ball'); M.joint('move'); M.joint('squash', 'move'); M.joint('spin', 'squash', [0, R, 0]); M.joint('tilt', 'spin', [0, 0, 0], TILT);
-  M.skinMesh = M.add(g, vinyl(), 'tilt', { name: 'skin' }); return M;
-}
-// amount 0..1, phase in radians, puffed -1..1
-export function wobble(M, amount = 0, phase = 0, puffed = 0) { const f = M.skinMesh.morphTargetInfluences; if (f) { f[0] = amount * Math.cos(phase); f[1] = amount * Math.sin(phase); f[2] = puffed; } }
+let GEO = null, MAT = null;
+const vinyl = () => MAT ??= K.mat('#ffffff', { finish: 'rubber', spec: 0.5, sharp: 28, env: 0.04, rim: 0.08, emissive: '#ffffff', glow: 0.16, map: K.paint(64, 4, (g) => SWATCH.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 16, 0, 16, 4); })) }); // glows faintly in its own colours, so the shaded side stays clean
 
+// joints: move (gallery path) > squash (at the floor) > spin (the centre, what the game turns)
+export function ball() {
+  const M = new K.Model('beach_ball'); M.joint('move'); M.joint('squash', 'move'); M.joint('spin', 'squash', [0, R, 0]);
+  M.add(GEO ??= ballGeo(), vinyl(), 'spin', { name: 'skin' }); return M;
+}
+const build = () => ball().bake();
+
+// one hop: pressed for `down` seconds (k deep), then `air` seconds up to height H and back. Returns height and squash
+function hop(s, down, air, k, H) {
+  if (s < down) return { y: 0, k: k * Math.sin(Math.PI * Math.pow(s / down, 0.8)) };
+  const f = (s - down) / air; return { y: 4 * f * (1 - f) * H, k: -0.42 * k * Math.pow(Math.abs(1 - 2 * f), 3) * sstep(0, 0.07, f) * sstep(1, 0.93, f) };
+}
+// ground pound: [pressed, in the air, squash, height] of each hop, dying away
+const POUND = [[0.26, 1.0, 0.56, 1.4], [0.18, 0.62, 0.3, 0.55], [0.14, 0.38, 0.16, 0.19], [0.12, 0.2, 0.08, 0.05]], POUND_T = 3.5;
 function animate(g, t, { anim = 'idle' } = {}) {
-  const M = g.userData.model, J = M.rest();
-  if (anim === 'bounce') { // slow and floaty, one full turn in the air
-    const T = 1.05, u = (t / T) % 1, c = 0.19, H = 0.62; let y = 0, k, turn = 0;
-    if (u < c) k = Math.sin(u / c * Math.PI) * 0.3; else { const f = (u - c) / (1 - c); y = 4 * f * (1 - f) * H; k = -0.1 * Math.exp(-f * 9) * sstep(0, 0.05, f) + 0.05 * Math.sin(f * 20) * Math.exp(-f * 5) * sstep(0, 0.1, f); turn = mix(f, K.ease(f), 0.35) * TAU; }
-    J.move.position.y = y; K.squash(J.squash, k); J.spin.rotation.x = turn;
-    const s = ((u - c * 0.35 + 1) % 1) * T; wobble(M, 1.05 * sstep(0, 0.06, s) * Math.exp(-s * 3.6), s * 21, 0.9 * Math.exp(-s * 5) * Math.cos(s * 20) * sstep(0, 0.05, s)); return;
+  const J = g.userData.model.rest();
+  if (anim === 'bounce') { const T = 1.05, s = t % T, b = hop(s, 0.19, T - 0.19, 0.27, 0.62); J.move.position.y = b.y; K.squash(J.squash, b.k); J.spin.rotation.x = K.ease(s / T) * TAU; return; }
+  if (anim === 'pound') {
+    let s = t % POUND_T, i = 0; while (i < POUND.length && s >= POUND[i][0] + POUND[i][1]) { s -= POUND[i][0] + POUND[i][1]; i++; }
+    if (i < POUND.length) { const [d, a, k, H] = POUND[i], b = hop(s, d, a, k, H); J.move.position.y = b.y; K.squash(J.squash, b.k); if (!i) J.spin.rotation.x = sstep(d, d + a, s) * TAU; } return;
   }
-  if (anim === 'roll') { // round a circle: the turn is the distance travelled over the radius
-    const path = 0.7, v = 1.9, d = v * t, a = d / path; J.move.position.set(-Math.cos(a) * path, 0, Math.sin(a) * path); J.move.rotation.y = a; J.spin.rotation.x = d / R; wobble(M, 0, 0, 0.12 * Math.sin(d / R * 2)); return;
-  }
-  const sway = K.wave(t, 0.22) * 0.13; J.move.position.x = -sway * R; J.spin.rotation.z = sway; K.squash(J.squash, 0.012 + K.wave(t, 0.44) * 0.012); wobble(M, 0, 0, K.wave(t, 0.44, 0.2) * 0.22);
+  const sway = K.wave(t, 0.22) * 0.13; J.move.position.x = -sway * R; J.spin.rotation.z = sway; K.squash(J.squash, 0.012 + K.wave(t, 0.44) * 0.012); // rolls a little way and back, breathing
 }
 
-// ---------- carried: held out in front against his tummy, a mitten sinking in on each side
-const AT = V3(0, 0.665, 0.7), GRIP = V3(0.4, 0.72, 0.4); // ball centre, where the right mitten aims
-const w0 = V3();
-function buildCarried() {
-  const g = new THREE.Group(), pip = makePip(); g.add(pip.root); pip.pose(0, 'carry', 9); arms(pip, 0); g.updateMatrixWorld(true);
-  const q = REST.clone().invert(), hands = ['handL', 'handR'].map((k) => pip.J[k].getWorldPosition(V3()).sub(AT).applyQuaternion(q)), r = 0.108 * PIP_SCALE * 1.04;
-  const tummy = V3(0, 0.6, 0).sub(AT).applyQuaternion(q), dent = (v) => { for (const [h, rr, soft] of [[hands[0], r, 0.07], [hands[1], r, 0.07], [tummy, 0.33, 0.05]]) { const away = v.clone().sub(h), d = away.length(), n = v.clone().normalize(); const x = rr + soft - d; if (x > 0) v.addScaledVector(n, -(x < soft * 2 ? x * x / (soft * 4) : x - soft)); } return v; };
-  const M = ball(skin(dent)); M.root.position.copy(AT).y -= R; g.add(M.root); g.userData.pip = pip; g.userData.ball = M; return g;
+// ---------- carried: hugged in front, a mitten pressed on each side
+const AT = V3(0, 0.67, 0.75), MITT = 0.12, w0 = V3(), w1 = V3();
+function hug(g, t) {
+  const { pip, ball: B } = g.userData, J = pip.joints, b = Math.sin(t * 2.1) * 0.006; J.head.rotation.set(-0.1 + b, Math.sin(t * 0.7) * 0.08, 0); J.hips.position.y = pip.D.hip; J.spine.rotation.set(-0.04, 0, 0);
+  B.position.set(AT.x, AT.y - R + b, AT.z); g.updateMatrixWorld(true);
+  for (const [k, s] of [['L', -1], ['R', 1]]) { // swing the arm in until the mitten rests on the ball
+    let lo = 0, hi = 0.8; for (let i = 0; i < 12; i++) { const x = (lo + hi) / 2; pip.reach(k, w0.set(s * x, AT.y + 0.05 + b, 0.5).applyMatrix4(g.matrixWorld)); g.worldToLocal(pip.J['hand' + k].getWorldPosition(w1)); w1.distanceTo(w0.set(AT.x, AT.y + b, AT.z)) > R + MITT ? (hi = x) : (lo = x); }
+  }
 }
-function arms(pip, t) { pip.joints.head.rotation.x = -0.1 + Math.sin(t * 2.1) * 0.015; for (const [k, s] of [['L', -1], ['R', 1]]) pip.reach(k, w0.set(s * GRIP.x, GRIP.y, GRIP.z).applyMatrix4(pip.root.matrixWorld)); }
-function animateCarried(g, t, { dt = 1 / 60 } = {}) { const { pip } = g.userData; pip.pose(t, 'carry', dt); pip.joints.hips.position.y = pip.D.hip; pip.joints.spine.rotation.set(0.0, 0, 0); g.updateMatrixWorld(true); arms(pip, t); }
+function buildCarried() { const g = new THREE.Group(), pip = makePip(), B = build(); g.add(pip.root, B); Object.assign(g.userData, { pip, ball: B }); pip.pose(0, 'carry', 9); hug(g, 0); return g; }
 
 const HIT = [{ type: 'sphere', size: [R], pos: [0, R, 0], bouncy: true, note: 'solid and very bouncy, the radius the game uses' }];
 export default {
   id: 'base_beach_ball', label: 'Beach Ball', family: 'Props', old: 'base_beach_ball',
-  blurb: 'A blow-up vinyl ball with six puffy swirling panels: pink, blue and violet commas with cream ones between. It has a valve and plug on one end and a round patch on the other, and it ripples when it lands.',
-  build: () => ball().bake(), anims: ['idle', 'bounce', 'roll'], animate, hitbox: HIT,
+  blurb: 'The classic blow-up beach ball in red, white and blue, with a small white cap at each end.',
+  build, anims: ['idle', 'bounce', 'pound'], animate, hitbox: HIT,
   views: [
-    { label: 'On the ground', build: () => ball().bake(), animate, anims: ['idle', 'bounce', 'roll'], ground: 'grass' },
-    { label: 'Carried', build: buildCarried, animate: animateCarried, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }, { type: 'sphere', size: [R], pos: AT.toArray(), bouncy: true, note: 'the ball' }] },
+    { label: 'On the ground', build, animate, anims: ['idle', 'bounce', 'pound'], ground: 'grass' },
+    { label: 'Carried', build: buildCarried, animate: (g, t, { dt = 1 / 60 } = {}) => { g.userData.pip.pose(t, 'carry', dt); hug(g, t); }, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }, { type: 'sphere', size: [R], pos: AT.toArray(), bouncy: true, note: 'the ball' }] },
   ],
-  bounce: 'The ball squashes, its panels puff out past the seams, and rings of ripples run up from the floor.',
-  notes: '`spin` (centre, y 0.45) is the node PhysProp rolls, as before; `tilt` inside it sets how the ball lies at rest; `squash` (at the floor) is for landings; `move` is only for the gallery. '
-    + 'wobble(M, amount, phase, puffed) drives three morph targets on the mesh `skin`: two make a ring of ripples (raise the phase about 21 rad/s, fade the amount over 0.4 s), one blows the panels out past the seams. The ripples start from the side that is down at rest, so after a landing at another angle turn `spin` back to rest during the squash or use only puffed. '
-    + 'Carried: the game holds props at a socket over his head (torso + 1.45 m), which his arms do not reach on this Pip, so the view shows a hug in front instead: ball centre [0, 0.665, 0.7] with pip.reach on both hands. The dents under the mittens are built into that copy. The old model had its white axle poking 0.47 m out of the top; that is gone.',
+  bounce: 'It squashes and springs back tall; a ground pound presses it to half its height and throws it more than twice as high.',
+  notes: '`spin` (centre, y 0.45) is the node the game rolls, as before. The resting angle is built into the mesh. `squash` (at the floor) is for landings; `move` is only for the gallery. '
+    + 'Landing: squash 0.27 for 0.19 s. Ground pound: 0.56 for 0.26 s, then three smaller hops. Carried: ball centre (0, 0.67, 0.75) from his feet.',
 };
