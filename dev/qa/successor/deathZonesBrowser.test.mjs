@@ -57,7 +57,7 @@ try {
   });
   await test('long falls switch', async () => { await pg.evaluate(() => [...document.querySelectorAll('.tb-row')].find((e) => /Falling kills/.test(e.textContent)).querySelector('.tb-toggle').click()); await sleep(200); assert.equal((await state()).fall.on, true); });
   await test('dragging works looking straight down the axis', async () => {
-    await pg.evaluate(() => { const c = app.editor.cam; c.goalPitch = 1.5; }); await sleep(1200); const a = await state(); await drag('bottom', 0, -20); assert.notEqual((await state()).killY, a.killY); assert.ok(Math.abs((await state()).killY - a.killY) < 40);
+    await pg.evaluate(() => { const c = app.editor.cam; c.goalPitch = 1.5; }); let seen = ''; for (let i = 0; i < 30; i++) { await sleep(300); const now = JSON.stringify((await chips()).bottom); if (now === seen) break; seen = now; } const a = await state(); await drag('bottom', 0, -20); assert.notEqual((await state()).killY, a.killY); assert.ok(Math.abs((await state()).killY - a.killY) < 40);
   });
   await test('Esc leaves, puts the view back and clears the walls', async () => {
     await press('Escape'); await sleep(1200); assert.equal((await state()).tool, 'select'); assert.equal(await pg.evaluate(() => document.querySelectorAll('.dz-chip').length), 0);

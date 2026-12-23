@@ -29,6 +29,8 @@ import { registerPanel, listPanels, getPanel, onPanelsChange, panelVisible, pane
 import { partGroups } from '../core/LevelStore.js';
 import { hasFixedSizes } from '../parts/sizes.js';
 import { listGames } from '../game/GameProject.js';
+import { openMusicRoom } from './MusicRoom.js';
+import { openMovesMenu } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame } from './game/GameBoard.js';
 
 // Stream F. All editor DOM: top bar, palette, property panel host, status bar, coach card, modals, toasts.
@@ -930,6 +932,9 @@ const shellMethods = {
     // Help
     C('sky.settings', 'Level', 'Sky settings', 'sun', () => ui.showSkySettings(), { order: ord(), keywords: 'day night weather time clock calendar days countdown season skybox' });
     C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
+    C('music.room', 'Level', 'Music Room', 'music', () => openMusicRoom(ui.ed), { order: ord(), keywords: 'song tune soundtrack melody compose instrument' });
+    C('moves.menu', 'Level', "Pip's moves", 'motion', () => openMovesMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'moveset jump run spin punch crouch abilities follow-ups ruler' });
+    C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });
     C('help.coach', 'Help', 'First Level lesson', 'sparkle', () => ui.showCoach(), { order: ord(), keywords: 'tutorial tips intro how to build school' });
     C('help.controls', 'Help', 'Game controls…', 'keyboard', () => import('../ui/ControlsPanel.js').then((m) => m.openControls({ root: ui.uiRoot })).catch((e) => console.error('[controls]', e)), { order: ord(), tip: 'Keys + mouse or two hands on keys; change any key', keywords: 'rebind keyboard mouse bindings' });
