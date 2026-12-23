@@ -336,11 +336,13 @@ function seal(w) {
   L.forEach((p, i) => { const q = L[(i + 1) % L.length], v = i / L.length; w.quad(...[[-hw, p, 0], [hw, p, 1], [hw, q, 1], [-hw, q, 0]].map(([x, o, u]) => w.v(P(x, o), [0, o[2], o[3]], uvOf(A.ribbon, u, v), 0, 2)));
     for (const e of [-1, 1]) w.quad(...[[p, 0], [q, 0], [q, 0.016], [p, 0.016]].map(([o, d]) => w.v([e * hw, o[0] - o[2] * d, o[1] - o[3] * d + zero], [e, 0, 0], uvOf(A.ribbon, 0.02, 0.5), 0, 2))); });
   // the loose end of the sheet: it comes out from between the rolls and lies back over the small one, paper side out
-  { const r0 = b + TH / 2 + 0.003, n = 5, from = 0.62, to = 2.25, x = W * 0.985, pt = (i, d) => { const t = mix(from, to, i / n), r = r0 + d + (i === n ? 0.012 : 0); return [c0[0] + Math.cos(t) * r, c0[1] + Math.sin(t) * r, Math.cos(t), Math.sin(t)]; };
-    for (let i = 0; i < n; i++) { const p = pt(i, 0.009), q = pt(i + 1, 0.009), p1 = pt(i, 0), q1 = pt(i + 1, 0), v0 = 0.02, t = (u, k) => uvOf(A.tab, u, mix(v0, 0.98, k / n));
-      w.quad(w.v(P(-x, p), [0, p[2], p[3]], t(0, i), -1, 2), w.v(P(x, p), [0, p[2], p[3]], t(1, i), -1, 2), w.v(P(x, q), [0, q[2], q[3]], t(1, i + 1), -1, 2), w.v(P(-x, q), [0, q[2], q[3]], t(0, i + 1), -1, 2)); // paper
-      if (i === n - 1) { w.quad(...[[-x, p1], [x, p1], [x, q1], [-x, q1]].map(([X, o]) => w.v(P(X, o), [0, -o[2], -o[3]], uvOf(A.silkRow, 0.5, 0.5), -1, 2))); w.quad(...[[-x, q], [x, q], [x, q1], [-x, q1]].map(([X, o]) => w.v(P(X, o), [0, -o[3], o[2]], uvOf(A.cream, 0.5, 0.5), -1, 2))); }
-      for (const e of [-1, 1]) w.quad(...[p, q, q1, p1].map((o) => w.v(P(e * x, o), [e, 0, 0], uvOf(A.cream, 0.5, 0.5), -1, 2))); } }
+  // Its lower edge has sprung away from the roll and curls up a little, more at the two corners
+  { const r0 = b + TH / 2 + 0.003, arc = 4, curl = 4, n = arc + curl, from = 0.62, off = 1.72, X = [-1, -0.6, 0.6, 1].map((x) => x * W * 0.985), path = (k) => { const l = []; for (let i = 0; i <= arc; i++) { const t = mix(from, off, i / arc); l.push([c0[0] + Math.cos(t) * r0, c0[1] + Math.sin(t) * r0, Math.cos(t), Math.sin(t)]); }
+      let [y, z] = l[arc]; for (let i = 1; i <= curl; i++) { const t = off - (i - 0.5) * k / curl, e = off - i * k / curl; y -= Math.sin(t) * 0.0165; z += Math.cos(t) * 0.0165; l.push([y, z, Math.cos(e), Math.sin(e)]); } return l; };
+    const L = [1.75, 1.2, 1.2, 1.75].map(path), top = (q) => [q[0] + q[2] * 0.009, q[1] + q[3] * 0.009], tab = (x, i) => uvOf(A.tab, x / W / 2 + 0.5, mix(0.02, 0.98, i / n)), cream = uvOf(A.cream, 0.5, 0.5), silk = uvOf(A.silkRow, 0.5, 0.5);
+    for (let c = 0; c < 3; c++) for (let i = 0; i < n; i++) { const q = [[c, i], [c + 1, i], [c + 1, i + 1], [c, i + 1]]; w.quad(...q.map(([a, j]) => w.v(P(X[a], top(L[a][j])), [0, L[a][j][2], L[a][j][3]], tab(X[a], j), -1, 2))); if (i >= arc - 1) w.quad(...q.map(([a, j]) => w.v(P(X[a], L[a][j]), [0, -L[a][j][2], -L[a][j][3]], silk, -1, 2))); }
+    for (let c = 0; c < 3; c++) w.quad(...[[c, top], [c + 1, top], [c + 1, (q) => q], [c, (q) => q]].map(([a, f]) => { const q = L[a][n]; return w.v(P(X[a], f(q)), [0, -q[3], q[2]], cream, -1, 2); })); // the cut edge
+    for (const e of [0, 3]) for (let i = 0; i < n; i++) w.quad(...[top(L[e][i]), top(L[e][i + 1]), L[e][i + 1], L[e][i]].map((o) => w.v(P(X[e], o), [e ? 1 : -1, 0, 0], cream, -1, 2))); }
   // seals and tails, set on the straight run at the front and at the back
   for (const e of [1, -1]) {
     const t = e > 0 ? sideB : sideA, n = [0, Math.cos(t), Math.sin(t)], y = [0, e * Math.sin(t), -e * Math.cos(t)], r1 = a + skin, m = [c1[0] + n[1] * r1 - y[1] * 0.052, c1[1] + n[2] * r1 - y[2] * 0.052 + zero]; // n: outward, y: up along the seal

@@ -19,6 +19,9 @@ export const PRESETS = {
   elements: { label: 'Elements', spells: ['fireball', 'ice_bolt', 'bubble_trap', 'gust', 'chain_lightning'] }, wild: { label: 'Wild Magic', spells: ['quake', 'star_rain', 'heal', 'time_slow', 'levitate'] },
   trickster: { label: 'Trickster', spells: ['blink', 'summon_sprite', 'shield_bubble', 'treasure_magnet', 'sparkle_nova'] }, guardian: { label: 'Guardian', spells: ['fireball', 'quake', 'shield_bubble', 'heal', 'time_slow'] },
 };
+// Places round the pad: the deck keeps its order, but scrolls of one colour (one school) are kept apart. Three of a colour (Trickster) leave one pair.
+const perms = (l) => (l.length < 2 ? [l] : l.flatMap((q, i) => perms([...l.slice(0, i), ...l.slice(i + 1)]).map((k) => [q, ...k])));
+export function ringOrder(list) { const school = (id) => (SPELLS[id] || ['clockwork'])[0], cost = (l) => l.filter((q, i) => school(q) === school(l[(i + 1) % l.length])).length; return perms(list.slice(1)).map((l) => [list[0], ...l]).reduce((a, b) => (cost(b) < cost(a) ? b : a)); }
 
 // ---------- colour helpers, as in fusion_tome.js: every shade is worked out from a main colour
 const C3 = (c) => new THREE.Color(c), toward = (c, d, k) => '#' + C3(c).lerp(C3(d), k).getHexString();
@@ -159,7 +162,7 @@ const MATTE = { finish: 'matte', vertexColors: true, rim: 0.04, spec: 0.03 };
 const ORBIT = 0.98, HOVER = 1.08, SIZE = 1.22, LEAN = 0.3, CARDS = 1.0; // the scrolls: how far out, how high, how big, how far back they lean; CARDS = the height the game gives `cards`
 const WIDE = 1.26, LOW = 0.42; // the same ring while Pip is on the pad: out of his way
 export function build(o = {}) {
-  const c = { ...COLORS, ...o.colors }, list = o.spells || (PRESETS[o.preset] || PRESETS.elements).spells, M = new K.Model('fusion_primer'), U = M.wave = { value: new THREE.Vector2(0, 0) }; M.glow = { value: 1 }; M.wide = 0;
+  const c = { ...COLORS, ...o.colors }, list = ringOrder(o.spells || (PRESETS[o.preset] || PRESETS.elements).spells), M = new K.Model('fusion_primer'), U = M.wave = { value: new THREE.Vector2(0, 0) }; M.glow = { value: 1 }; Object.assign(M, { wide: 0, near: 0, part: 0, dir: 0, lag: 0, order: list });
   const stone = once('ms' + c.stone, () => K.mat('#ffffff', { ...MATTE, map: stoneTex(c.stone), emissive: '#c9b4ff', glow: 0.15 }));
   M.add(K.merge([...BA.map((_, i) => blockGeo(i)), disc([[0.98, 0.006], [0.98, 0.085, 0.4], [0.5, 0.085, 0.4]], 20, plainUV, { bottom: true }).done()]), stone, null, { name: 'stand' });
   // glowing inlay: a ring round the plate and a line in from every gem
@@ -185,17 +188,26 @@ export const STEP = 1.5; // seconds
 const back = (u, k = 1.9) => { const q = u - 1; return 1 + (k + 1) * q * q * q + k * q * q; };
 function shine(M, k) { M.glow.value = 1 + 0.4 * k; M.beam.material.opacity = 0.16 + 0.5 * k; M.J.beam.scale.set(1, 0.2 + 0.75 * k, 1); }
 // the ring of scrolls opens out and sinks, 0 = as it floats alone, 1 = Pip has room. Call after the joints are set for the frame
-const home = (i, k, o) => o.set(...polar(BA[i], mix(ORBIT, WIDE, k), mix(HOVER, LOW, k) - CARDS));
-export function spread(M, k) { M.wide = k; M.cards.forEach((j, i) => { home(i, k, j.position); j.position.y += M.bob ? M.bob[i] : 0; }); }
+const angle = (M, i) => { const a = BA[i] + M.lag; return a + PART * M.part * Math.sin(a + M.J.cards.rotation.y - M.dir); }; // each scroll's place in the ring, pushed away from Pip's side
+const home = (M, i, k, o) => o.set(...polar(angle(M, i), mix(ORBIT, WIDE, k), mix(HOVER, LOW, k) - CARDS));
+export function spread(M, k) { M.wide = k; M.cards.forEach((j, i) => { home(M, i, k, j.position); j.position.y += M.bob ? M.bob[i] : 0; j.rotation.y = angle(M, i); }); }
+// Pip is coming: dist = metres from the pad's middle, dir = atan2(x, z) of where he is, both in the pad's own frame. From NEAR metres the ring sinks
+// and opens, slows, and turns until a gap faces him; its two neighbours lean away. Once he is on the plate the ring closes evenly round him.
+export const NEAR = 3.5; const PART = 0.38, wrap = (a, n = TAU) => a - Math.round(a / n) * n;
+export function approach(M, dist, dir, dt = 1 / 60) {
+  const turn = M.J.cards.rotation.y, was = M.part; M.near = 1 - sstep(2.25, NEAR, dist); M.part = M.near * sstep(0.35, 0.9, dist); if (dist > 0.1) M.dir = dir;
+  if (M.turn !== undefined) M.lag -= wrap(turn - M.turn) * M.part; M.turn = turn;
+  const shut = Math.max(1 - Math.exp(-14 * M.part * dt), M.part > was ? (M.part - was) / (1 - was) : 0); M.lag = wrap(M.lag + wrap(M.dir - turn - M.lag, TAU / 5) * shut); spread(M, M.near); // BA is half a step off, so 0 is a gap
+}
 // call every frame after Pip steps on, when `cards` has been set for the frame: u = seconds since. hold = he is still on the plate
 const w1 = V3();
-export function step(M, u, { hold = true, wide = hold ? sstep(0, 0.3, u) : 0, target = [0, 0.95, 0] } = {}) {
+export function step(M, u, { hold = true, wide = Math.max(M.near, hold ? sstep(0, 0.3, u) : 0), target = [0, 0.95, 0] } = {}) {
   const J = M.J; if (u < 0) { if (wide) spread(M, wide); return 0; } M.wide = wide; const end = u >= STEP, down = u < 0.1 ? K.ease(u / 0.1) * 1.15 : 1 + 0.15 * Math.exp(-(u - 0.1) * 9) * Math.cos((u - 0.1) * 26); J.plate.position.y = -DIP * (hold ? down : down * (1 - back(clamp((u - 1.2) / 0.3, 0, 1)))); if (end) { M.wave.value.set(0, 0); spread(M, wide); return 0; }
   const fade = 1 - sstep(1.05, STEP, u); M.wave.value.set(u / 0.42, fade); let flash = 0; J.cards.updateMatrix();
   M.cards.forEach((j, i) => { // wind up outward, swoop round and in, vanish; then spring back out
-    const q = j.userData.rest, p0 = home(i, wide, w1), r0 = mix(ORBIT, WIDE, wide), bob = M.bob ? M.bob[i] : 0, t0 = 0.24 + i * 0.09, wind = sstep(0.06 + i * 0.05, t0, u), go = clamp((u - t0) / 0.3, 0, 1), k = go * go * (1.6 - 0.6 * go), come = clamp((u - 1.06 - i * 0.045) / 0.26, 0, 1); if (go >= 1) flash = Math.max(flash, Math.exp(-(u - t0 - 0.3) * 11));
-    p0.y += bob; if (come > 0) { const b = back(come); j.position.set(p0.x * b, p0.y - 0.12 * (1 - b), p0.z * b); j.scale.setScalar(SIZE * Math.max(0.001, b)); j.rotation.y = q.r.y - (1 - K.ease(come)) * 1.6; return; }
-    const a = BA[i] + k * 1.9, r = r0 * (1 + 0.1 * wind) * (1 - k), y = mix(p0.y + 0.1 * wind, target[1] - J.cards.position.y, k) + Math.sin(go * Math.PI) * 0.16; j.position.set(Math.sin(a) * r + target[0] * k, y, Math.cos(a) * r + target[2] * k); j.rotation.y = a; j.rotation.x = q.r.x - 0.35 * wind * (1 - go); j.scale.setScalar(go >= 1 ? 0.001 : SIZE * (1 + 0.08 * wind) * (1 - 0.82 * Math.pow(go, 1.7)));
+    const q = j.userData.rest, p0 = home(M, i, wide, w1), a0 = angle(M, i), r0 = mix(ORBIT, WIDE, wide), bob = M.bob ? M.bob[i] : 0, t0 = 0.24 + i * 0.09, wind = sstep(0.06 + i * 0.05, t0, u), go = clamp((u - t0) / 0.3, 0, 1), k = go * go * (1.6 - 0.6 * go), come = clamp((u - 1.06 - i * 0.045) / 0.26, 0, 1); if (go >= 1) flash = Math.max(flash, Math.exp(-(u - t0 - 0.3) * 11));
+    p0.y += bob; if (come > 0) { const b = back(come); j.position.set(p0.x * b, p0.y - 0.12 * (1 - b), p0.z * b); j.scale.setScalar(SIZE * Math.max(0.001, b)); j.rotation.y = a0 - (1 - K.ease(come)) * 1.6; return; }
+    const a = a0 + k * 1.9, r = r0 * (1 + 0.1 * wind) * (1 - k), y = mix(p0.y + 0.1 * wind, target[1] - J.cards.position.y, k) + Math.sin(go * Math.PI) * 0.16; j.position.set(Math.sin(a) * r + target[0] * k, y, Math.cos(a) * r + target[2] * k); j.rotation.y = a; j.rotation.x = q.r.x - 0.35 * wind * (1 - go); j.scale.setScalar(go >= 1 ? 0.001 : SIZE * (1 + 0.08 * wind) * (1 - 0.82 * Math.pow(go, 1.7)));
   });
   shine(M, Math.max(sstep(0.12, 0.4, u) * 0.75 * fade, flash)); return flash;
 }
@@ -205,13 +217,13 @@ function idle(M, t, turn = t * 0.9) {
 export function animate(g, t, { anim = 'idle' } = {}) { const M = g.userData.model; idle(M, t); if (anim === 'step') step(M, (t % 2.2) - 0.1, { hold: false }); }
 
 // ---------- Pip walks onto it from behind and takes the five spells in
-const LOOP = 3.4, ON = 0.62, PH = 0.7;
+const LOOP = 4.25, ON = 1.45, FAR = 4, PH = 0.7;
 function used(o) { const g = new THREE.Group(), pip = makePip(), pad = build(o); g.add(pad, pip.root); Object.assign(g.userData, { pip, pad }); pip.pose(0, 'stand', 9); pip.root.position.y = PTOP - DIP; return g; }
 function use(g, t, anim, dt) {
-  const { pip, pad } = g.userData, M = pad.userData.model, R = pip.root; idle(M, t);
+  const { pip, pad } = g.userData, M = pad.userData.model, R = pip.root; if (t < 0.01) M.lag = 0; idle(M, t);
   if (anim === 'stand') { pip.pose(t, 'stand', dt); spread(M, 1); M.J.plate.position.y = -DIP; R.position.set(0, PTOP - DIP, 0); return; }
   const u = t % LOOP, s = u - ON; // walk on, step, small cheer, stand
-  pip.pose(t, u < ON - 0.04 ? 'run' : s > 0.72 && s < 1.6 ? 'cheer' : s > 0 && s < 0.16 ? 'crouch' : 'stand', dt); const z = -1.75 * (1 - clamp(u / ON, 0, 1)), r = Math.abs(z), f = step(M, s, { wide: sstep(0.05, 0.5, u), target: [0, PH + 0.2, 0] });
+  pip.pose(t, u < ON - 0.04 ? 'run' : s > 0.72 && s < 1.6 ? 'cheer' : s > 0 && s < 0.16 ? 'crouch' : 'stand', dt); const z = -FAR * (1 - clamp(u / ON, 0, 1)), r = Math.abs(z); approach(M, r, Math.PI, dt); const f = step(M, s, { target: [0, PH + 0.2, 0] });
   if (s < 0) M.J.plate.position.y = 0; R.position.set(0, mix(0, TOP, sstep(1.12, 0.98, r)) + (PTOP - TOP) * sstep(0.66, 0.52, r) + (s >= 0 ? M.J.plate.position.y : 0), z); const p = 1 + 0.05 * f; R.scale.set(p, 1 + 0.03 * f, p);
 }
 
@@ -223,8 +235,9 @@ export default {
   views: [{ label: 'In the field' }, { label: 'Pip steps on it', build: used, anims: ['stand', 'step on'], hitbox: HIT, animate: (g, t, { anim = 'stand', dt = 1 / 60 } = {}) => use(g, t, anim, dt) }],
   palette: [{ key: 'stone', label: 'Stone', design: COLORS.stone }, { key: 'gold', label: 'Metal', design: COLORS.gold }, { key: 'gem', label: 'Magic', design: COLORS.gem }, { key: 'fire', label: 'First stream', design: COLORS.fire }, { key: 'water', label: 'Second stream', design: COLORS.water }],
   notes: 'Joint `cards` keeps its name and the old lines that spin and bob it (rotation.y, position.y = 1.0 + ...) still work. Each scroll turns itself towards the camera in its shader; nothing has to be passed in. '
-    + 'When Pip steps on, call step(model, u, { hold }) each frame after setting `cards`: u = seconds since, 1.5 s long, hold = he is still on the plate. While he is there the scrolls float wider and lower, clear of his body: `wide` (0 to 1) sets that by hand, so ease it back to 0 when he leaves, or call spread(model, k). step returns how bright the flash is, 0 to 1. Keep calling it while he stands there. '
+    + 'While Pip is near, call approach(model, dist, dir, dt) each frame after setting `cards`: dist = metres from the middle of the pad, dir = atan2(x, z) of where he is, both in the pad\'s own frame. Within 3.5 m the scrolls sink, open and turn a gap towards him, from any side; keep calling until he is farther than that. '
+    + 'When he steps on, also call step(model, u, { hold }) each frame after approach: u = seconds since, 1.5 s long, hold = he is still on the plate. While he is there the scrolls float wider and lower, clear of his body; approach raises them again as he leaves. step returns how bright the flash is, 0 to 1. Keep calling it while he stands there. '
     + 'The plate (joint `plate`) sinks 5 cm: lower its solid shape by plate.position.y as well, or his boots will stand 5 cm above it. '
-    + 'opts.preset picks the deck, opts.spells = [ids] sets any five, opts.colors = { stone, gold, gem, fire, water }. A spell that is not in SPELLS needs its school, type and gem colour added there. '
+    + 'opts.preset picks the deck, opts.spells = [ids] sets any five (model.order = which spell card0 to card4 carry: scrolls of one colour are kept apart), opts.colors = { stone, gold, gem, fire, water }. A spell that is not in SPELLS needs its school, type and gem colour added there. '
     + 'Walk-through on purpose: the scrolls and the light. The scrolls cast no shadow, so the plate stays clear.',
 };

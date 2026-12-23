@@ -287,7 +287,10 @@ export function turnPage(M, k, spread = 0) {
 
 // ---------- building
 const MATTE = { finish: 'matte', vertexColors: true, rim: 0.04, spec: 0.03 };
-const bookMat = (c) => once('mb' + JSON.stringify(c), () => K.mat('#ffffff', { ...MATTE, map: bookTex(c), emissive: '#ffdca8', glow: 0.1 }));
+// A buried face seen edge-on (inner sides of the covers, sides of the pillar) is thinner than a pixel, and its depth there is so steep that single
+// samples came out in front of the pages: dark ticks that flickered. The offset moves each face back by its own steepness, so those stay buried
+const steady = (m) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 0 });
+const bookMat = (c) => once('mb' + JSON.stringify(c), () => steady(K.mat('#ffffff', { ...MATTE, map: bookTex(c), emissive: '#ffdca8', glow: 0.1 })));
 const goldMat = (c) => K.mat(c.gold, { finish: 'metal', vertexColors: true });
 // puts the open book (and its turning page) under a joint: lies on y = 0, reader at +Z. For reuse: addOpenBook(M, 'hand', { colors })
 export function addOpenBook(M, joint, { colors = {}, strap: st = true, ribbon = true, leaf = true } = {}) {
@@ -313,7 +316,7 @@ function halo(map, size, push, name) {
 function hug(rows) { const S = [], N = []; const R = rows.map(([r, y]) => gon(8, r, y)), C = rows.map((q) => [...C3(q[2]).toArray(), q[3]]), I = []; R.forEach((ring, j) => ring.forEach((p) => { S.push(...p); N.push(...C[j]); })); for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < 16; i++) { const k = (i + 1) % 16, a = j * 16; I.push(a + i, a + k, a + 16 + k, a + i, a + 16 + k, a + 16 + i); } const g = new THREE.BufferGeometry(), F = (a, s) => new THREE.Float32BufferAttribute(a, s); g.setAttribute('position', F(S, 3)); g.setAttribute('color', F(N, 4)); g.setIndex(I); g.computeVertexNormals(); return g; }
 export function build(o = {}) {
   const c = { ...COLORS, ...o.colors }, M = new K.Model('fusion_tome'), list = o.elements || ELEMENTS, n = list.length, gold = goldMat(c);
-  M.add(standGeo(), once('ms' + c.stone, () => K.mat('#ffffff', { ...MATTE, map: stoneTex(c.stone), emissive: '#c9b4ff', glow: 0.15 })), null, { name: 'stand' });
+  M.add(standGeo(), once('ms' + c.stone, () => steady(K.mat('#ffffff', { ...MATTE, map: stoneTex(c.stone), emissive: '#c9b4ff', glow: 0.15 }))), null, { name: 'stand' });
   // a channel of light let into the step of the foot, and the shine it throws on the stone beside it
   const pale = lite(c.gem, 0.72, '#ffffff'), core = lite(c.gem, 0.3, '#ffb8ff'), deep = dark(c.gem, 0.12, '#5a10ff');
   M.inlay = M.add(hug([[0.557, 0.094, deep, 1], [0.55, 0.107, core, 1], [0.522, 0.111, pale, 1], [0.508, 0.111, pale, 1], [0.48, 0.113, core, 1], [0.466, 0.122, deep, 1]]), new THREE.MeshBasicMaterial({ vertexColors: true }), null, { name: 'inlay', shadow: false, receive: false });

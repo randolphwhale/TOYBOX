@@ -20,7 +20,7 @@ const spine = (l, v) => { const x = v * (l.length - 1), i = Math.min(l.length - 
 // are shorter and their tongues sharper. round: close the start with half a ball. Writes to out.put(point, spine point, v, colour)
 function shell(out, l, inset, { seg, rings, round = false, color, drop = 0 }) {
   const c = V3(), T = V3(), X = V3(), Z = V3(), q0 = V3(), q1 = V3(), r = (v) => spine(l, v)[3] - inset; let lo = 0, hi = 1; if (r(0) <= 0.004) { lo = 0.02; while (lo < 0.9 && r(lo) <= 0.004) lo += 0.02; if (lo >= 0.9) return; hi = 1; }
-  const v0 = r(0) <= 0.004 ? lo - 0.02 : 0; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (r(m) > 0) lo = m; else hi = m; } const end = lo, rows = [], down = round ? (seg > 11 ? 4 : 3) : 0;
+  const v0 = r(0) <= 0.004 ? lo - 0.02 : 0; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (r(m) > 0) lo = m; else hi = m; } const end = lo, rows = [], down = round ? (seg > 11 ? 4 : seg > 9 ? 3 : 2) : 0;
   for (let j = -down; j <= rings; j++) {
     const v = j <= 0 ? v0 : mix(v0, end, Math.pow(j / rings, 0.92)), a = spine(l, Math.max(0, v - 0.02)), b = spine(l, Math.min(1, v + 0.02)), q = spine(l, v), an = j < 0 ? -j / (down + 0.12) * Math.PI / 2 : 0;
     T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); X.set(1, 0, 0).addScaledVector(T, -T.x).normalize(); Z.crossVectors(X, T); c.set(q[0], q[1], q[2]); const w = j === rings || (j === 0 && v0 > 0) ? 0 : Math.max(0, q[3] - inset);
@@ -44,7 +44,7 @@ const SIDES = [{ a: 0.12, k: 0.9, dy: 0 }, { a: 1.75, k: 0.8, dy: -0.04 }, { a: 
 const PEEL = [[0, -0.12, 0, 0], [0.012, -0.05, 0, 0.066], [0.004, 0.03, 0, 0.066], [-0.03, 0.12, 0, 0.034], [-0.02, 0.21, 0, 0]]; // a lick that has come loose
 const PEELS = [[0.07, 0.62, 0, 0, 1], [0.24, 0.36, 0.04, 0.42, 0.85], [-0.24, 0.42, 0.02, 0.71, 0.95], [0.02, 0.34, 0.22, 0.2, 0.8], [-0.04, 0.36, -0.22, 0.88, 0.85]]; // where it leaves from, when, how big
 //             inset, how far it sinks, colour at the root, colour at the tip, sides, rings
-const LAYERS = [[0, 0, '#e2391a', '#b91d1b', 14, 10], [0.03, 0, '#ff6a1c', '#f04a1a', 12, 9], [0.088, 0.016, '#ffa21c', '#ff8c1a', 11, 7], [0.152, 0.045, '#ffdc3c', '#ffcb2c', 10, 6], [0.206, 0.07, '#ffef9a', '#ffe678', 9, 5], [0.222, 0.075, '#fffbe6', '#fff6c4', 9, 5]];
+const LAYERS = [[0, 0, '#e2391a', '#b91d1b', 14, 7], [0.03, 0, '#ff6a1c', '#f04a1a', 10, 6], [0.088, 0.016, '#ffa21c', '#ff8c1a', 8, 5], [0.152, 0.045, '#ffdc3c', '#ffcb2c', 8, 4], [0.206, 0.07, '#ffef9a', '#ffe678', 6, 3], [0.222, 0.075, '#fffbe6', '#fff6c4', 6, 2]];
 let geo = null;
 export function flameGeo() {
   if (geo) return geo;
@@ -52,8 +52,8 @@ export function flameGeo() {
   LAYERS.forEach(([inset, drop, c0, c1, seg, rings], n) => {
     const A = lin(c0), B = lin(c1), col = (v) => blendC(A, B, sstep(0.25, 0.95, v));
     out.set = { kind: 0, ph: 0, rank: n }; shell(out, BODY, inset, { seg, rings, round: true, color: col, drop });
-    if (n < 4) SIDES.forEach((q, i) => { const c = Math.cos(q.a), s = Math.sin(q.a); out.set = { kind: 0, ph: 1.7 + i * 2.1, rank: n + 0.15 + i * 0.1 }; shell(out, LICK.map(([o, y, r]) => [o * c, y * q.k + q.dy, o * s, r * q.k]), inset * (n > 1 ? 1.12 : 1), { seg: [8, 7, 6, 5][n], rings: [6, 5, 3, 2][n], color: col, drop }); });
-    if (n < 3) PEELS.forEach(([x, y, z, ph, k], i) => { out.set = { kind: 1, ph, x, y, z, rank: n + 0.6 + i * 0.06 }; const t = out.put; out.put = (p, a, v, cc) => { a.set(x, y, z); return t(p, a, v, cc); }; shell(out, PEEL.map((q) => q.map((e, j) => e * k * (j === 0 && i % 2 ? -1 : 1))), inset * 0.62 * k, { seg: 5, rings: n > 1 ? 2 : 4, color: col }); out.put = t; });
+    if (n < 3) SIDES.forEach((q, i) => { const c = Math.cos(q.a), s = Math.sin(q.a); out.set = { kind: 0, ph: 1.7 + i * 2.1, rank: n + 0.15 + i * 0.1 }; shell(out, LICK.map(([o, y, r]) => [o * c, y * q.k + q.dy, o * s, r * q.k]), inset * (n > 1 ? 1.12 : 1), { seg: [6, 5, 4][n], rings: [4, 3, 3][n], color: col, drop }); });
+    if (n < 3) PEELS.forEach(([x, y, z, ph, k], i) => { out.set = { kind: 1, ph, x, y, z, rank: n + 0.6 + i * 0.06 }; const t = out.put; out.put = (p, a, v, cc) => { a.set(x, y, z); return t(p, a, v, cc); }; shell(out, PEEL.map((q) => q.map((e, j) => e * k * (j === 0 && i % 2 ? -1 : 1))), inset * 0.62 * k, { seg: 4, rings: n > 1 ? 2 : 3, color: col }); out.put = t; });
   });
   geo = out.done(1.6); return geo;
 }
@@ -81,43 +81,51 @@ export const burn = (o, t, sway = 1, fly = 0) => { const q = o.material.userData
 export function fireball() { const g = new THREE.Group(), ball = flame('ball'); g.name = 'fireball'; ball.rotation.x = -Math.PI / 2; g.add(ball); g.userData.ball = ball; burn(ball, 0, 0.9, 1); return g; }
 export const flyFireball = (g, t) => burn(g.userData.ball, t * 1.8, 0.9, 1);
 
-// ---------- the impact, u = 0..1 over about half a second. A white flash for three frames, six tongues that shoot out, curl and burn away from the root,
-// then a few dark wisps going up and some embers falling. Origin: the point of impact; the ball came in along +Z. About 0.8 m in radius
-const TONGUE = [[0, 0, 0, 0], [0, 0.1, 0, 0.07], [0, 0.26, 0, 0.138], [0, 0.46, 0, 0.13], [0, 0.72, 0, 0.066], [0, 1, 0, 0]], WISP = [[0.03, -0.12, 0, 0], [0.045, -0.06, 0, 0.05], [0.01, 0.01, 0, 0.066], [-0.045, 0.08, 0, 0.046], [-0.04, 0.17, 0, 0.026], [0.03, 0.22, 0, 0]];
+// ---------- the impact, u = 0..1 over about 0.6 s. A white flash for three frames, uneven forked tongues that shoot out and burn away from the root
+// in the first third, then three puffs of smoke that rise and shrink, and some embers falling. Origin: the point of impact; the ball came in along +Z
+const TONGUE = [[0, 0, 0, 0], [0.004, 0.07, 0, 0.1], [0.03, 0.24, 0, 0.128], [0.012, 0.44, 0.01, 0.09], [-0.05, 0.64, 0.02, 0.056], [-0.035, 0.82, 0, 0.032], [0.045, 1, -0.02, 0]]; // out along y, waving in x
+const FORKS = [[[0.02, 0.2, 0, 0], [0.06, 0.32, 0, 0.07], [0.115, 0.46, 0, 0.052], [0.125, 0.59, 0, 0.026], [0.085, 0.72, 0, 0]], [[0.01, 0.36, 0, 0], [0.03, 0.47, 0.01, 0.06], [0.085, 0.62, 0.02, 0.044], [0.13, 0.75, 0.02, 0.02], [0.115, 0.88, 0, 0]]]; // the second tip: low or high on the tongue
+//              angle round the path, along it, length, width, which fork, mirrored
+const TONGUES = [[1.42, -0.22, 1.12, 1.05, 1, 1], [2.55, 0.12, 0.7, 0.95, 0, -1], [0.3, -0.5, 0.9, 1, 0, 1], [-0.62, -0.05, 0.56, 0.85, -1, 1], [3.95, 0.05, 0.68, 0.8, -1, -1], [1.0, -1.9, 0.84, 0.95, 1, -1]];
+const PUFFS = [[-0.13, 0, 0.05, 0.25, 0], [0.15, -0.05, -0.1, 0.19, 0.4], [0.06, 0.2, -0.03, 0.17, 0.9]]; // x, y, z, radius, how late
 let popGeo = null;
 function burstGeo() {
   if (popGeo) return popGeo;
-  const out = sink({ aDir: (s) => s.dir, aSide: (s) => s.side, aKind: (s) => [s.kind, s.ph], aRank: (s) => [s.rank] }), D = V3(), S = V3(), Z = V3(0, 0, 1), O = V3();
-  // flash: an uneven burst of short points
-  const N = 13, still = { ph: 0, dir: [0, 0, 0], side: [0, 0, 0] };
-  for (const [k, c] of [[1, '#ffd23a'], [0.8, '#fff6b0'], [0.6, '#ffffff']]) { out.set = { ...still, kind: 0, rank: 7 - k }; const col = () => lin(c), ball = new THREE.IcosahedronGeometry(0.3 * k, 1).attributes.position, ids = []; for (let i = 0; i < ball.count; i++) ids.push(out.put(D.fromBufferAttribute(ball, i), O, 0, col())); for (let i = 0; i < ids.length; i += 3) out.tri(ids[i], ids[i + 1], ids[i + 2]);
-    for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996, T = V3(Math.cos(a) * r, y, Math.sin(a) * r), X = V3(T.y, T.z, T.x).cross(T).normalize(), Y = T.clone().cross(X), l = (i % 3 ? 0.46 : 0.62) * k, base = Array.from({ length: 5 }, (_, j) => { const b = j / 5 * TAU; return out.put(D.copy(T).multiplyScalar(0.22 * k).addScaledVector(X, Math.cos(b) * 0.12 * k).addScaledVector(Y, Math.sin(b) * 0.12 * k), O, 0, col()); }), tip = out.put(D.copy(T).multiplyScalar(l), O, 0, col()); base.forEach((b, j) => out.tri(b, base[(j + 1) % 5], tip)); } }
+  const out = sink({ aDir: (s) => s.dir, aSide: (s) => s.side, aKind: (s) => [s.kind, s.ph, s.len ?? 1], aRank: (s) => [s.rank] }), D = V3(), S = V3(), Z = V3(0, 0, 1), O = V3(), still = { ph: 0, dir: [0, 0, 0], side: [0, 0, 0] };
+  const ico = (r, d, fn) => { const b = new THREE.IcosahedronGeometry(r, d).attributes.position; for (let i = 0; i < b.count; i += 3) fn([0, 1, 2].map((k) => V3().fromBufferAttribute(b, i + k)), i / 3); };
+  // flash: a star of twenty uneven points
+  [[1, '#ffd23a'], [0.8, '#fff6b0'], [0.6, '#ffffff']].forEach(([k, c]) => { out.set = { ...still, kind: 0, rank: 7 - k }; const col = lin(c); ico(0.29 * k, 0, (t, i) => { const v = t.map((q) => out.put(q, O, 0, col)), tip = out.put(D.copy(t[0]).add(t[1]).add(t[2]).normalize().multiplyScalar([0.64, 0.42, 0.52, 0.38, 0.58][(i * 3) % 5] * k), O, 0, col); for (let j = 0; j < 3; j++) out.tri(v[j], v[(j + 1) % 3], tip); }); });
   // the heart of the fire, which the tongues grow out of
-  [[0.27, '#e2391a'], [0.235, '#ff6f1c'], [0.18, '#ffc22a']].forEach(([k, c], n) => { out.set = { ...still, kind: 4, rank: n }; const b = new THREE.IcosahedronGeometry(k, 1).attributes.position, id = []; for (let i = 0; i < b.count; i++) id.push(out.put(D.fromBufferAttribute(b, i), O, 0, lin(c))); for (let i = 0; i < id.length; i += 3) out.tri(id[i], id[i + 1], id[i + 2]); });
-  // six tongues: five round the ball's path, thrown a little back, and one straight back along it
-  for (let i = 0; i < 6; i++) {
-    if (i < 5) { const a = 0.35 + i / 5 * TAU + [0, 0.16, -0.12, 0.1, -0.1][i]; D.set(Math.cos(a), Math.sin(a), -0.34 + (i % 2) * 0.3).normalize(); } else D.set(0.1, 0.38, -1).normalize();
-    S.crossVectors(Z, D); if (S.lengthSq() < 0.3) S.set(1, 0, 0); S.normalize(); S.y += 0.55; S.addScaledVector(D, -S.dot(D)).normalize(); const ph = [0, 0.5, 0.2, 0.8, 0.35, 0.6][i];
-    const dir = D.toArray(), side = S.toArray(); [[0, '#e2391a', '#b91d1b'], [0.026, '#ff6f1c', '#f4501a'], [0.068, '#ffc22a', '#ffa21c'], [0.11, '#fff6b8', '#ffe04a']].forEach(([inset, a, b], n) => { const A = lin(a), B = lin(b); out.set = { kind: 1, ph, dir, side, rank: n }; shell(out, TONGUE, inset, { seg: n > 1 ? 5 : 7, rings: n > 1 ? 5 : 8, color: (v) => blendC(A, B, sstep(0.3, 0.9, v)) }); });
-  }
-  for (let i = 0; i < 3; i++) { const dir = [[-0.17, 0.02, 0.06], [0.2, -0.05, -0.08], [0.03, 0.12, -0.14]][i], side = [i === 1 ? -1 : 1, 0, 0], k = [1.5, 1.2, 1][i]; [[0, '#5b3344', '#6b4150'], [0.026, '#83545a', '#8c6068']].forEach(([inset, a1, b1], n) => { const A = lin(a1), B = lin(b1); out.set = { kind: 2, ph: [0, 0.75, 0.4][i], dir, side, rank: n - 3 }; shell(out, WISP.map((q) => [q[0] * k * side[0], q[1] * k, 0, q[3] * k]), inset * k, { seg: 7, rings: 7, color: (v) => blendC(A, B, v) }); }); }
-  for (let i = 0; i < 9; i++) { const y = 0.75 - 1.1 * i / 9, r = Math.sqrt(1 - y * y), a = i * 2.39996 + 0.4; out.set = { kind: 3, rank: 6, ph: (i * 0.37) % 1, dir: [Math.cos(a) * r, y, Math.sin(a) * r - 0.15], side: [0, 0, 0] }; const k = 0.044 * (1 - 0.13 * (i % 4)); [[1, '#e2391a'], [0.62, '#ffd23a']].forEach(([m, c]) => { const v = [[1, 0, 0], [-1, 0, 0], [0, 1.5, 0], [0, -1.5, 0], [0, 0, 1], [0, 0, -1]].map((q) => out.put(D.set(...q).multiplyScalar(k * m), O, 0, lin(c))); for (const x of [0, 1]) for (const yy of [2, 3]) for (const z of [4, 5]) (x + yy + z) % 2 ? out.tri(v[x], v[z], v[yy]) : out.tri(v[x], v[yy], v[z]); }); }
+  [[0.25, '#e2391a', 1], [0.215, '#ff6f1c', 0], [0.18, '#ffc22a', 0]].forEach(([k, c, d], n) => { out.set = { ...still, kind: 4, rank: n + 0.05 }; ico(k, d, (t) => out.tri(...t.map((q) => out.put(q, O, 0, lin(c))))); });
+  // the tongues: each has a second tip, but for the two short ones
+  TONGUES.forEach(([a, z, len, w, fork, m], i) => {
+    D.set(Math.cos(a), Math.sin(a), z).normalize(); S.crossVectors(Z, D).normalize().multiplyScalar(m); S.y += 0.45; S.addScaledVector(D, -S.dot(D)).normalize(); const dir = D.toArray(), side = S.toArray(), ph = (i * 0.37) % 1, fit = (l) => l.map(([x, y, zz, r]) => [x * w, y, zz * w, r * w]);
+    [[0, '#e2391a', '#b91d1b'], [0.026, '#ff6f1c', '#f4501a'], [0.066, '#ffc22a', '#ffa21c']].forEach(([inset, c0, c1], n) => { const A = lin(c0), B = lin(c1), color = (v) => blendC(A, B, sstep(0.3, 0.9, v)); out.set = { kind: 1, ph, len, dir, side, rank: n + i * 0.02 };
+      shell(out, fit(TONGUE), inset, { seg: [5, 4, 4][n], rings: [6, 5, 3][n], color }); if (fork >= 0 && n < 2) shell(out, fit(FORKS[fork]), inset * 0.8, { seg: 4, rings: [4, 3][n], color }); });
+  });
+  // smoke: round puffs, always turned to the eye. Three flat steps, each a smaller round set higher in the last, so the shade gathers underneath. Where puffs
+  // touch, the same steps run together into one cloud
+  PUFFS.forEach(([x, y, z, r, late], i) => [['#85705f', 1, 0, 0, 24], ['#a8937f', 0.87, -0.03, 0.12, 22], ['#c6b39d', 0.56, -0.1, 0.32, 16]].forEach(([c, k, cx, cy, N], n) => {
+    const col = lin(c); out.set = { kind: 2, ph: late, dir: [x, y, z], side: [0, 0, 0], rank: n - 4 + i * 0.1 }; const mid = out.put(D.set(cx * r, cy * r, 0), O, 0, col), l = Array.from({ length: N }, (_, j) => { const b = j / N * TAU; return out.put(D.set((cx + Math.sin(b) * k) * r, (cy + Math.cos(b) * k) * r, 0), O, 0, col); }); l.forEach((a, j) => out.tri(a, l[(j + 1) % N], mid)); }));
+  for (let i = 0; i < 9; i++) { const y = 0.75 - 1.1 * i / 9, r = Math.sqrt(1 - y * y), a = i * 2.39996 + 0.4, k = 0.04 * (1 - 0.13 * (i % 4)); out.set = { kind: 3, rank: 6, ph: (i * 0.37) % 1, dir: [Math.cos(a) * r, y, Math.sin(a) * r - 0.15], side: [0, 0, 0] }; const c = lin(i % 3 ? '#ff7a1c' : '#ffc22a'), v = [[1, 0, 0], [-1, 0, 0], [0, 1.5, 0], [0, -1.5, 0], [0, 0, 1], [0, 0, -1]].map((q) => out.put(D.set(...q).multiplyScalar(k), O, 0, c)); for (const x of [0, 1]) for (const yy of [2, 3]) for (const z of [4, 5]) out.tri(v[x], v[yy], v[z]); }
   popGeo = out.done(1.2); popGeo.boundingBox = new THREE.Box3(V3(-0.8, -0.8, -0.8), V3(0.8, 0.8, 0.8)); return popGeo;
 }
 export function burst() {
-  const u = { value: 0 }, m = fxMat('burst', { fU: u }, 'uniform float fU; attribute vec3 aDir, aSide; attribute vec2 aKind;\n', `
+  const u = { value: 0 }, m = fxMat('burst', { fU: u }, 'uniform float fU; attribute vec3 aDir, aSide, aKind;\n', `
     float u = fU, ph = aKind.y;
-    if (aKind.x < 0.5) { transformed *= u < 0.09 ? 0.72 + 5.0 * u : 1.15 * (1.0 - smoothstep(0.09, 0.19, u)); }
-    else if (aKind.x < 1.5) { // a tongue lies along a curved path from its tail to its head; the head shoots out and slows, the tail follows
-      float far = (0.98 + 0.42 * ph) * (1.0 + 0.28 * min(0.0, aDir.y)), a = 1.0 - pow(1.0 - clamp(u / 0.55, 0.0, 1.0), 3.0), head = far * mix(0.2, 1.0, a), tail = far * 0.93 * pow(clamp((u - 0.26) / (0.46 + 0.12 * ph), 0.0, 1.0), 1.6), s = mix(tail, max(head, tail), position.y);
-      float k = (0.6 + 2.1 * u) / far, an = k * s; vec3 T = aDir * cos(an) + aSide * sin(an), N = aSide * cos(an) - aDir * sin(an), B = cross(N, T);
-      float w = (0.72 + 0.3 * ph) * smoothstep(0.03, 0.13, u) * (1.0 - smoothstep(0.42 + 0.1 * ph, 0.68 + 0.1 * ph, u)); transformed = (aDir * sin(an) + aSide * (1.0 - cos(an))) / k + (N * position.x + B * position.z) * w; }
-    else if (aKind.x > 3.5) { transformed *= smoothstep(0.02, 0.12, u) * (1.0 - smoothstep(0.17, 0.34, u)) * vec3(1.0, 1.0 + 0.3 * u, 1.0); }
-    else if (aKind.x < 2.5) { // wisps
-      float q = clamp((u - 0.24 - 0.12 * ph) / 0.64, 0.0, 1.0), s = smoothstep(0.0, 0.3, q) * (1.0 - smoothstep(0.5, 1.0, q)); float r = aSide.x * (0.5 - 1.3 * q + 0.4 * ph), c = cos(r), n = sin(r);
-      transformed = mat3(c, n, 0.0, -n, c, 0.0, 0.0, 0.0, 1.0) * (position * vec3(s, s * (1.0 + 0.7 * q), s)) + aDir * (1.0 + 0.5 * q) + vec3(0.0, 0.42 * (1.0 - (1.0 - q) * (1.0 - q)), 0.0); }
+    if (aKind.x < 0.5) { transformed *= u < 0.09 ? 0.72 + 5.0 * u : 1.15 * (1.0 - smoothstep(0.09, 0.17, u)); }
+    else if (aKind.x < 1.5) { // a tongue lies along a curved path from its root to its tip; the tip shoots out and slows, then the root burns away after it
+      float far = aKind.z, y = position.y, a = 1.0 - pow(1.0 - clamp(u / 0.24, 0.0, 1.0), 2.6), head = far * mix(0.25, 1.0, a), burnt = clamp((u - 0.15 - 0.03 * ph) / 0.17, 0.0, 1.0), s = mix(head * burnt * 0.96, head, y);
+      float k = 0.9 / far, an = k * s; vec3 T = aDir * cos(an) + aSide * sin(an), N = aSide * cos(an) - aDir * sin(an), B = cross(N, T);
+      float w = smoothstep(0.02, 0.1, u) * (1.0 - burnt * burnt * 0.9) * step(burnt, 0.995), wave = 0.05 * y * sin(y * 8.0 - u * 34.0 + ph * 6.0);
+      transformed = (aDir * sin(an) + aSide * (1.0 - cos(an))) / k + (N * (position.x + wave) + B * position.z) * w; }
+    else if (aKind.x > 3.5) { transformed *= smoothstep(0.02, 0.1, u) * (1.0 - smoothstep(0.13, 0.225, u)); }
+    else if (aKind.x < 2.5) { // smoke: swells up out of the dying fire, rises, and draws in to nothing as one cloud
+      float q = clamp((u - 0.2 - 0.07 * ph) / 0.66, 0.0, 1.0), s = smoothstep(-0.05, 0.24, q) * (1.0 - smoothstep(0.4, 0.95, q)); vec2 p = position.xy * s;
+      vec3 R = normalize(vec3(modelViewMatrix[0][0], modelViewMatrix[1][0], modelViewMatrix[2][0])), U = normalize(vec3(modelViewMatrix[0][1], modelViewMatrix[1][1], modelViewMatrix[2][1]));
+      transformed = R * p.x + U * p.y + aDir * (0.35 + 0.65 * s) + vec3(0.0, 0.5 * (1.0 - (1.0 - q) * (1.0 - q)), 0.0); }
     else { float a = 1.0 - pow(1.0 - u, 2.2); transformed = position * (1.0 - u * u) * smoothstep(0.02, 0.1, u) + aDir * a * (0.72 + 0.3 * ph) - vec3(0.0, 0.55 * u * u, 0.0); }`,
-  'if (aKind.x > 0.5 && aKind.x < 1.5) vColor.rgb = mix(vColor.rgb, vec3(0.7, 0.04, 0.012), 0.45 * smoothstep(0.38, 0.75, fU));');
+  'if (aKind.x > 0.5 && aKind.x < 1.5) vColor.rgb = mix(vColor.rgb, vec3(0.7, 0.04, 0.012), 0.4 * smoothstep(0.2, 0.34, fU));');
   const o = new THREE.Mesh(burstGeo(), m); m.userData.u = u; o.name = 'burst'; o.visible = false; o.userData.keep = true; return o;
 }
 export function setBurst(o, u) { o.visible = u > 0 && u < 1; if (o.visible) o.material.userData.u.value = u; }
@@ -183,7 +191,7 @@ function animCast(g, t, { dt = 1 / 60 } = {}) {
 
 export default {
   id: 'spell_fireball', label: 'Fireball', family: 'Spells', old: 'spell_fireball',
-  blurb: 'A magic scroll with a flame painted on it. Red silk means the Ember school. Cast, Pip steps in and throws a ball of fire that bursts into curling flames.',
+  blurb: 'A magic scroll with a flame painted on it. Red silk means the Ember school. Cast, Pip steps in and throws a ball of fire that bursts into forked flames and a puff of smoke.',
   build: buildField, anims: ['idle', 'collect'], animate: animField,
   hitbox: HITBOX,
   variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }],
@@ -193,6 +201,6 @@ export default {
     { label: 'The whole family', build: buildFamily, animate: animFamily, anims: ['idle'], hitbox: [] },
   ],
   notes: 'Pickup: nodes `spin` (rests at y 0.7) and `halo` as the game expects. `revealCard` maps to face. Run idle(g, t), and collect(g, t, { face, from }) when taken: 1.25 s, longer than the 0.22 s shrink the game has now. Animate each frame only near the camera: idle moves the paper on the CPU. '
-    + 'flame() is the upright one: burn(flame, t, sway, fly) moves it, fly 0..1 streams it out behind. fireball() is the projectile: origin in the middle of the ball, radius 0.32 m as now, flies along +Z; run flyFireball(ball, t). burst() is the impact, about 0.9 m in radius, with its origin at the point of impact: setBurst(burst, u), u = 0..1 over 0.6 s. All three are one draw, unlit, and their motion runs on the graphics card. '
+    + 'flame() is the upright one: burn(flame, t, sway, fly) moves it, fly 0..1 streams it out behind. fireball() is the projectile: origin in the middle of the ball, radius 0.32 m as now, flies along +Z; run flyFireball(ball, t). burst() is the impact, about 1 m in radius, with its origin at the point of impact: setBurst(burst, u), u = 0..1 over 0.6 s. All three are one draw, unlit, and their motion runs on the graphics card. '
     + 'In magic.js they replace the magic_fireball mesh and the onImpact particles. The Cast view flies slower than the game (24 m/s).',
 };
