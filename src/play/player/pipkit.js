@@ -117,7 +117,8 @@ export function buildSuccessorPip(pm, M) {
   const D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, ankle: 0.115, head: 0.35 }, B = 0.86;
   const inner = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(S); parent.add(g); return g; };
   const add = (geo, mat, parent, o = {}) => { const m = pm._mesh(geo, mat, parent); if (o.p) m.position.copy(o.p); if (o.r) m.rotation.set(...o.r); if (o.s) m.scale.set(...o.s); return m; };
-  const body = pm.bodyG;
+  const body = pm.bodyG, W = pm.wearParts = { hat: [], neck: [], top: [], hands: [], bottom: [], shoes: [] }; // his own clothes by slot, so that others can take their place (pipwear.js)
+  const own = (slot, m) => { W[slot].push(m); return m; };
   // legs and boots (rigid segments on the classic hip pivots)
   // (each trouser leg and sleeve is a tube in its joint's own space that piprig.js bends; the boot or mitten rides on its end)
   const soft = (geo, mat, parent, end, len, sign) => { geo.scale(S, S, S); return new Limb(add(geo, mat, parent), end, len, sign); };
@@ -130,20 +131,20 @@ export function buildSuccessorPip(pm, M) {
     const bi = inner(boot);
     add(loft([[-a * 0.8, w * 0.95, w * 1.3, 0.052], [-a * 0.5, w * 1.04, w * 1.42, 0.056], [-a * 0.05, w * 1.0, w * 1.3, 0.05], [a * 0.3, w * 0.86, w * 1.0, 0.026], [a * 0.58, w * 0.74, w * 0.78, 0.004], [a * 0.72, w * 0.7, w * 0.72, 0]], { seg: n(10), rings: n(5) }), M.boot, bi);
     add(loft([[-a, w * 0.98, w * 1.36, 0.054], [-a * 0.94, w * 1.05, w * 1.45, 0.056], [-a * 0.72, w * 1.05, w * 1.45, 0.056], [-a * 0.66, w * 0.98, w * 1.36, 0.054]], { seg: n(10), rings: 3 }), M.sole, bi);
-    pm.limbs.leg.push(soft(trouser, M.shorts, hip, boot, legL * S, -1));
+    const leg = soft(trouser, M.shorts, hip, boot, legL * S, -1); own('bottom', leg.mesh); own('shoes', bi); pm.limbs.leg.push(leg);
     pm.legs.push(hip); pm.boots.push(boot);
   }
   // torso: one round bean over the shorts
   const torso = (pm.torso = new THREE.Group()); torso.position.y = D.hip * S; body.add(torso);
   const ti = inner(torso);
   const sc = (l, k) => l.map((r) => [r[0] * k, r[1] * B, r[2] * B]);
-  add(loft(sc([[-0.012, 0.268, 0.25], [-0.004, 0.298, 0.278], [0.03, 0.307, 0.286], [0.1, 0.297, 0.275], [0.2, 0.262, 0.24], [0.31, 0.206, 0.19], [0.39, 0.135, 0.13], [0.43, 0.08, 0.08]], (D.neck - D.hip) / 0.46), { seg: n(12), rings: n(7) }), M.shirt, ti, { p: V3(0, 0.02, 0) });
-  add(loft(sc([[-0.165, 0.08, 0.08], [-0.15, 0.17, 0.16], [-0.09, 0.268, 0.25], [-0.02, 0.294, 0.274], [0.03, 0.275, 0.255]], 0.8), { seg: n(12), rings: n(4) }), M.shorts, ti);
-  add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, 0.248 * B), s: [1, 1, 0.45], r: [-0.25, 0, 0] });
+  own('top', add(loft(sc([[-0.012, 0.268, 0.25], [-0.004, 0.298, 0.278], [0.03, 0.307, 0.286], [0.1, 0.297, 0.275], [0.2, 0.262, 0.24], [0.31, 0.206, 0.19], [0.39, 0.135, 0.13], [0.43, 0.08, 0.08]], (D.neck - D.hip) / 0.46), { seg: n(12), rings: n(7) }), M.shirt, ti, { p: V3(0, 0.02, 0) }));
+  own('bottom', add(loft(sc([[-0.165, 0.08, 0.08], [-0.15, 0.17, 0.16], [-0.09, 0.268, 0.25], [-0.02, 0.294, 0.274], [0.03, 0.275, 0.255]], 0.8), { seg: n(12), rings: n(4) }), M.shorts, ti));
+  own('top', add(new THREE.SphereGeometry(0.052, n(8), n(6)), M.badge, ti, { p: V3(0, 0.19, 0.248 * B), s: [1, 1, 0.45], r: [-0.25, 0, 0] }));
   // scarf: a ring and two tails (the tails hang from one group the animation swings)
   const ny = D.neck - D.hip - 0.015;
   pm.scarfRing = add(ring(ny, 0.165 * B, 0.158 * B, 0.074, 0.066, { rings: n(14), seg: n(7) }), M.scarf, ti);
-  pm.scarfTail = new THREE.Group(); pm.scarfTail.position.set(0.03 * S, ny * S, -0.225 * B * S); torso.add(pm.scarfTail);
+  own('neck', pm.scarfRing); pm.scarfTail = new THREE.Group(); own('neck', pm.scarfTail); pm.scarfTail.position.set(0.03 * S, ny * S, -0.225 * B * S); torso.add(pm.scarfTail);
   const tl = inner(pm.scarfTail);
   for (const [x, len] of [[0.03, 0.34], [-0.05, 0.26]]) {
     add(loft([[-len, 0.07, 0.016, 0, 3.4], [-len * 0.6, 0.068, 0.02, 0, 3.2], [-len * 0.2, 0.056, 0.026, 0, 2.6], [0.01, 0.04, 0.03]], { seg: n(8), rings: n(4) }), M.scarf, tl, { p: V3(x, 0, 0), r: [0.12, 0, x * 2] });
@@ -160,7 +161,7 @@ export function buildSuccessorPip(pm, M) {
     add(new THREE.SphereGeometry(r, n(9), n(7)), M.mitten, mi, { p: V3(0, -r * 0.92, 0), s: [0.9, 1.08, 1] });
     add(new THREE.SphereGeometry(r * 0.42, n(6), n(5)), M.mitten, mi, { p: V3(-s * r * 0.35, -r * 0.6, r * 0.92), s: [0.9, 1.25, 1], r: [-0.5, 0, 0] });
     add(ring(-0.005, 0.058, 0.06, 0.026, 0.026, { rings: n(9), seg: n(5) }), M.mitten, mi);
-    const limb = soft(sleeve, M.shirt, sh, mit, L * S, 1); pm.limbs.arm.push(limb); pm.sleeves.push(limb.mesh);
+    const limb = soft(sleeve, M.shirt, sh, mit, L * S, 1); own('top', limb.mesh); own('hands', mi); pm.limbs.arm.push(limb); pm.sleeves.push(limb.mesh);
     pm.arms.push(sh); pm.mittens.push(mit);
   }
   // head (neck pivot) with the painted face on a shell
@@ -182,7 +183,7 @@ export function buildSuccessorPip(pm, M) {
   // hair: a whole head of it (pipHair.js). PlayerModel._applyLook shows the parts that suit what he wears on his head
   pm.hair = {}; for (const { part, geo } of hairParts((pts, w, th) => lock(pts, w, th, { seg: n(6), rings: n(5), pow: 0.6 }))) { const m = add(geo, M.hair, H); m.visible = part === 'pressed' || part === 'fringe'; (pm.hair[part] ||= []).push(m); } // he starts in his bobble hat
   // beanie: tall dome tipping back, fat rolled cuff, white stripe, bobble on its own pivot
-  const hat = (pm.hat = new THREE.Group()); hat.position.set(0, (D.head + 0.165 * k0) * S, -0.015 * S); hat.rotation.x = -0.17; head.add(hat);
+  const hat = (pm.hat = new THREE.Group()); own('hat', hat); hat.position.set(0, (D.head + 0.165 * k0) * S, -0.015 * S); hat.rotation.x = -0.17; head.add(hat);
   const hi = inner(hat);
   add(loft([[0.0, 0.365, 0.36], [0.09, 0.372, 0.366], [0.2, 0.338, 0.333, -0.012], [0.31, 0.25, 0.246, -0.05], [0.415, 0.14, 0.14, -0.1], [0.47, 0.05, 0.05, -0.135], [0.48, 0.01, 0.01, -0.14]].map((v) => v.map((x) => x * k0)), { seg: n(14), rings: n(9) }), M.hat, hi);
   add(ring(0.235 * k0, 0.302 * k0, 0.298 * k0, 0.03 * k0, 0.03 * k0, { rings: n(14), seg: n(4) }), M.stripe, hi, { p: V3(0, 0, -0.022 * k0) });

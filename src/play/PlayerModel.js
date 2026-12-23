@@ -35,6 +35,7 @@ import { createRng } from '../core/rng.js';
 import { softShadowTexture } from '../gfx/particles.js';
 import { attachSilhouette } from '../gfx/silhouette.js';
 import { buildSuccessorPip, updateSuccessorFace, PIP_COLORS } from './player/pipkit.js';
+import { dressPip, garmentOf, isOwn, ownColours } from './player/pipwear.js'; // clothes from the shared wardrobe
 import { PipAnim, PIP_JOINTS } from './player/pipanim.js'; // the successor's poses, soft limbs and hand / foot contacts
 // TOYBOX successor: the Wind Waker + 3DS Pip (player/pipkit.js). false rebuilds the classic Build 42 model.
 export const SUCCESSOR_PIP = { on: true };
@@ -211,10 +212,11 @@ export class PlayerModel {
     if (!this._layers) return;
     const ly = this._layers;
     const layers = [ly.hero, ly.costume, ly.outfit && ly.outfit.on !== false ? ly.outfit : null, ly.suit];
-    const L = { ...C }; let hat = 'beanie', back = null, face = null, scarf = true, hatFn = null, backFn = null, hatDarkSet = false;
+    const L = { ...C }; let hat = 'beanie', back = null, face = null, scarf = true, hatFn = null, backFn = null, hatDarkSet = false, wear = {};
     for (const l of layers) {
       if (!l) continue;
-      const col = l.colors || {};
+      if (l === ly.suit) wear = {}; // a suit is worn instead of clothes
+      const col = l.wear ? { ...l.colors, ...ownColours(l.wear) } : l.colors || {};
       if (col.body != null) L.shirt = col.body;
       if (col.accent != null) L.hat = col.accent;
       if (col.trim != null) L.scarf = col.trim;
@@ -223,6 +225,8 @@ export class PlayerModel {
       if (l.back !== undefined) { if (typeof l.back === 'function') { backFn = l.back; back = null; } else { back = l.back || null; backFn = null; } }
       if (l.face !== undefined) face = l.face || null;
       if (l.scarf !== undefined) scarf = l.scarf !== false;
+      if (l.hat !== undefined) delete wear.hat; if (l.back !== undefined) delete wear.back; if (l.face !== undefined) delete wear.face;
+      if (l.wear) { wear = { ...wear, ...l.wear }; if ('hat' in l.wear) { hat = 'beanie'; hatFn = null; } if ('back' in l.wear) { back = null; backFn = null; } if ('face' in l.wear) face = null; if ('neck' in l.wear) scarf = true; }
     }
     if (!hatDarkSet && L.hat !== C.hat) L.hatDark = new THREE.Color(L.hat).multiplyScalar(0.72).getHex();
     this.L = L;
@@ -231,13 +235,16 @@ export class PlayerModel {
     set(M.scarf, L.scarf); set(M.hair, L.hair); set(M.badge, L.badge); set(M.stripe, L.hatStripe);
     set(M.cheek, L.skin === C.skin ? C.cheek : new THREE.Color(L.skin).lerp(_cheekTint, 0.45).getHex());
     this.setPowerups([...(this.powerups || [])]); // boots / mittens (respect powerup colours)
-    this._clearLookObjs(); this._resetSuitBits();
+    this._undress?.(); this._undress = null; this._clearLookObjs(); this._resetSuitBits();
+    const headwear = isOwn('hat', wear.hat) ? null : garmentOf('hat', wear.hat); // a hat from the wardrobe
     this.hat.visible = hat === 'beanie';
     if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see pipHair.js)
-      const bare = !hatFn && !(hat === 'beanie' || hat === 'suit' || HAT_BUILD[hat]), show = { loose: bare, top: bare, pressed: !bare, fringe: bare || this.hat.visible };
+      const bare = !hatFn && !(hat === 'beanie' || hat === 'suit' || HAT_BUILD[hat]), none = bare || wear.hat === null;
+      const show = { loose: none, top: none, pressed: !none, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
       for (const part in this.hair) for (const m of this.hair[part]) m.visible = show[part];
     }
     this.scarfRing.visible = this.scarfTail.visible = scarf;
+    if (this.wearParts && Object.keys(wear).length) this._undress = dressPip(this, wear, L.skin);
     const B = this._B();
     const keep = (o) => { if (o) this._lookObjs.push(o); return o; };
     const SL = ly.suit?._look || null;

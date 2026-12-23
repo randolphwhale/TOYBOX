@@ -51,7 +51,14 @@ export class Limb {
       const a = bend * share((k + 0.5) / TABLE);
       cy[k + 1] = cy[k] - Math.cos(a) * step; cz[k + 1] = cz[k] + sign * Math.sin(a) * step; ca[k + 1] = -sign * bend * share((k + 1) / TABLE);
     }
-    const g = this.mesh.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, p = this.p0, n = this.n0, thin = 1 / Math.sqrt(Math.max(1, stretch * 0.75 + 0.25));
+    this.thin = 1 / Math.sqrt(Math.max(1, stretch * 0.75 + 0.25));
+    this.shape(this.mesh.geometry, this.p0, this.n0); if (this.worn) for (const w of this.worn) this.shape(w.mesh.geometry, w.p, w.n);
+    this.tilt = ca[TABLE];
+    this.end.position.set(0, cy[TABLE], cz[TABLE]);
+  }
+  // bend one tube (rest shape p, n) along the limb as it is now
+  shape(g, p, n) {
+    const { cy, cz, ca, length: L, thin } = this, P = g.attributes.position.array, N = g.attributes.normal.array;
     for (let i = 0; i < p.length; i += 3) {
       const y = p[i + 1];
       let oy = 0, oz = 0, a = 0, extra = y, k0 = 1;
@@ -65,9 +72,15 @@ export class Limb {
       N[i] = n[i]; N[i + 1] = n[i + 1] * c - n[i + 2] * q; N[i + 2] = n[i + 1] * q + n[i + 2] * c;
     }
     g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
-    this.tilt = ca[TABLE];
-    this.end.position.set(0, cy[TABLE], cz[TABLE]);
   }
+  // a sleeve or trouser leg worn over it bends the same way: mesh in the pivot's space, like the limb's own
+  wear(mesh) {
+    const g = mesh.geometry, w = { mesh, p: Float32Array.from(g.attributes.position.array), n: Float32Array.from(g.attributes.normal.array) };
+    g.attributes.position.setUsage(THREE.DynamicDrawUsage); g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+    g.boundingSphere = this.mesh.geometry.boundingSphere.clone(); g.boundingBox = this.mesh.geometry.boundingBox.clone(); mesh.userData.noBatch = true;
+    (this.worn ||= []).push(w); this.shape(g, w.p, w.n);
+  }
+  unwear(mesh) { this.worn = this.worn?.filter((w) => w.mesh !== mesh); }
 }
 
 // ---- reaching: turn the joint and bend the limb so its end lands on `target` (pivot space, relative to the joint). `pole` is
