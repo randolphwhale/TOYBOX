@@ -37,3 +37,14 @@ export function sheetPlate(w, d, y, cell = 1, up = true) {
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, b] of up ? [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]] : [[0, 0], [1, 1], [0, 1], [0, 0], [1, 0], [1, 1]]) { P.push(-w / 2 + (i + a) * w / nx, y, -d / 2 + (j + b) * d / nz); U.push((i + a) * cell, (j + b) * cell); N.push(0, up ? 1 : -1, 0); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
 }
+// Give a geometry one spot of the tread sheet that has no lozenge on it: plain steel, in the same draw call as the tread.
+export const bare = (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.003, 0.003); return g; };
+// Turned shape like lathe(), but pulled apart along x and z by ex and ez: a disc when both are 0, a capsule otherwise. profile [[r, y], ...]
+export function capsule(profile, ex = 0, ez = 0, seg = 28) {
+  const o = [], P = []; for (let q = 0; q < 4; q++) for (let i = 0; i <= seg / 4; i++) { const a = (q + i / (seg / 4)) * Math.PI / 2; o.push([Math.sin(a), Math.cos(a), q < 2 ? ex : -ex, q === 0 || q === 3 ? ez : -ez]); }
+  const at = (i, [r, y]) => { const [s, c, x, z] = o[i % o.length]; return [x + s * r, y, z + c * r]; };
+  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < o.length; i++) { const a = at(i, profile[j]), b = at(i + 1, profile[j]), c = at(i, profile[j + 1]), d = at(i + 1, profile[j + 1]); for (const t of [[a, b, d], [a, d, c]]) { const [p, q, r] = t, n = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) > 1e-5; if (n(p, q) && n(q, r) && n(p, r)) P.push(...p, ...q, ...r); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); return plain(smooth(g, 0.85));
+}
+// Lift-indicator triangle: half width b, height h, standing on y = base, pulled in by t on all three sides.
+export function tri(b, h, base, t = 0) { const L = Math.hypot(b, h), r = b * h / (b + L), k = (r - t) / r, c = base + r; return [[-b * k, c - r * k], [b * k, c - r * k], [0, c + (h - r) * k]]; }
