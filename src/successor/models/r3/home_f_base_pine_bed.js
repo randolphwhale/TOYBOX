@@ -1,11 +1,11 @@
 // Pine Bed, third round. A joiner's bed: four square posts, side rails let into them, upright boards under a dark cap rail that
-// hangs between the head posts like a crescent moon on its back. On it a striped mattress, a patchwork quilt, a turned-down sheet, two pillows.
+// runs level out of the head posts and dips to one soft scoop. On it a striped mattress, a patchwork quilt, a turned-down sheet, two pillows.
 // One 512 px atlas, three draw calls. Nodes: `mattress` (pivot under the mattress, squashed in y) with `pillow` inside.
 // opts: state 'made' | 'up', quilt 'moon' | 'rose' | 'lilac', colors { wood, quilt, patch, linen }.
 import { THREE, Model, V3, sstep, mix, rng } from '../worldkit.js';
 import { WOOD, rgba, atlasMat, grain, timber, boards, innerShade } from './_furniture_paint.js';
 
-const S = 512, BASE = 0.25, PERIOD = 3, PX = 0.33, PZ = 0.3; // PX x PZ = one patch in metres
+const S = 512, BASE = 0.25, PERIOD = 3, PX = 0.33, PZ = 0.32; // PX x PZ = one patch in metres
 const QUILT = { moon: '#3f74dc', rose: '#ef6486', lilac: '#8f62d6' }, PATCH = '#ffe9b6', LINEN = '#f3eadb';
 // atlas rectangles, pixels, y down
 const R = { quilt: [0, 0, 340, 240], fold: [0, 244, 336, 36], tick: [0, 284, 336, 34], linen: [0, 322, 200, 130], pillow: [204, 322, 132, 90], rail: [0, 456, 336, 26], cap: [0, 486, 336, 24], head: [340, 0, 172, 130], foot: [340, 134, 172, 46], post: [340, 184, 28, 240], knob: [372, 184, 60, 60], deep: [372, 248, 60, 60], blank: [204, 416, 132, 36] };
@@ -37,17 +37,17 @@ function painter(kind, c) {
       for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) {
         const x = X + i * n, y = Y + j * o, on = (i + j) % 2 === 1, b = on ? Q : A, d = on ? qd : ad; g.fillStyle = b; g.fillRect(x, y, n, o);
         blobs(g, x, y, n, o, [[0.42, 0.36, 38, on ? ql : '#ffffff', on ? 0.6 : 0.6]]); innerShade(g, x, y, n, o, { size: 13, color: d, a: 0.45 });
-        g.strokeStyle = rgba(on ? '#ffffff' : Q, on ? 0.45 : 0.45); g.lineWidth = 1.6; g.setLineDash([4, 3.6]); g.strokeRect(x + 7, y + 7, n - 14, o - (j === 3 ? 21 : 14)); g.setLineDash([]);
-        if (on) { for (const [e, c0, c1] of [[2, rgba(qd, 0.5), rgba(qd, 0)], [0, A, off(A, -0.02, 0.1, -0.22)]]) { g.save(); g.translate(x + n / 2, y + o / 2 + e); g.scale(1.1, 1); MOTIF[kind](g, c0, c1); g.restore(); } }
+        if (on) { g.strokeStyle = rgba('#ffffff', 0.45); g.lineWidth = 1.6; g.setLineDash([4, 3.6]); g.strokeRect(x + 7, y + 7, n - 14, o - (j === 3 ? 19 : 14)); g.setLineDash([]);
+          for (const [e, c0, c1] of [[2, rgba(qd, 0.5), rgba(qd, 0)], [0, A, off(A, -0.02, 0.1, -0.22)]]) { g.save(); g.translate(x + n / 2, y + o / 2 + e); g.scale(1.1, 1); MOTIF[kind](g, c0, c1); g.restore(); } }
       }
       g.strokeStyle = rgba(qd, 0.75); g.lineWidth = 1.8; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(X + i * n, Y); g.lineTo(X + i * n, Y + 4 * o); g.stroke(); } for (let j = 1; j < 4; j++) { g.beginPath(); g.moveTo(X, Y + j * o); g.lineTo(X + 5 * n, Y + j * o); g.stroke(); }
-      for (const q of [[X, Y, 6, 240], [X + 334, Y, 6, 240], [X, Y + 233, 340, 7]]) { g.fillStyle = qd; g.fillRect(...q);  }
+      for (const q of [[X, Y, 6, 240], [X + 334, Y, 6, 240], [X, Y + 235, 340, 5]]) { g.fillStyle = qd; g.fillRect(...q); }
     }
     { const [x, y, w, h] = R.fold; g.fillStyle = L; g.fillRect(x, y, w, h); g.fillStyle = rgba(ql, 0.34); g.fillRect(x, y, w, h); innerShade(g, x, y, w, h, { sides: 't', size: 12, color: ld, a: 0.55 }); g.fillStyle = Q; g.fillRect(x, y + h - 12, w, 6); g.fillStyle = rgba(ql, 0.6); g.fillRect(x, y + h - 12, w, 1.5); innerShade(g, x, y, w, h, { sides: 'b', size: 5, color: ld, a: 0.7 }); }
     { const [x, y, w, h] = R.tick; g.fillStyle = L; g.fillRect(x, y, w, h); for (let i = 0; i < 28; i++) { g.fillStyle = rgba(Q, 0.5); g.fillRect(x + i * 12 + 4, y, 4, h); } innerShade(g, x, y, w, h, { sides: 'b', size: 14, color: ld, a: 0.8 }); g.fillStyle = L; g.fillRect(x, y, w, 5); g.fillStyle = rgba(ld, 0.9); g.fillRect(x, y + 5, w, 1.5); }
     { const [x, y, w, h] = R.linen; g.fillStyle = L; g.fillRect(x, y, w, h); blobs(g, x, y, w, h, [[0.5, 0.45, 60, ld, 0.35]]); g.lineCap = 'round'; const r = rng(4); for (let i = 0; i < 9; i++) { const a = x + 20 + r() * (w - 60), b = y + 15 + r() * (h - 30); g.strokeStyle = rgba(ld, 0.35); g.lineWidth = 3; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + 18, b - 7 + r() * 14, a + 34, b + r() * 8); g.stroke(); } }
     { const [x, y, w, h] = R.pillow; g.fillStyle = L; g.fillRect(x, y, w, h); innerShade(g, x, y, w, h, { size: 14, color: ld, a: 0.55 }); g.lineCap = 'round'; for (const [a, b, c, d] of [[0.07, 0.14, 0.24, 0.3], [0.93, 0.14, 0.76, 0.3], [0.07, 0.86, 0.24, 0.72], [0.93, 0.86, 0.76, 0.72], [0.34, 0.06, 0.38, 0.22], [0.66, 0.94, 0.62, 0.78], [0.42, 0.52, 0.58, 0.47]]) { g.strokeStyle = rgba(ld, 0.5); g.lineWidth = 4; g.beginPath(); g.moveTo(x + a * w, y + b * h); g.quadraticCurveTo(x + (a + c) / 2 * w + 3, y + (b + d) / 2 * h - 2, x + c * w, y + d * h); g.stroke(); } g.strokeStyle = Q; g.lineWidth = 3; g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); }
-    g.fillStyle = off(L, 0.55, -0.4, -0.12); g.fillRect(...R.blank);
+    g.fillStyle = off(L, 0.55, -0.4, -0.05); g.fillRect(...R.blank);
     timber(g, ...R.rail, { wood: W.frame, along: 'x', seed: 3 }); innerShade(g, ...R.rail, { sides: 'b', size: 12, a: 0.35 }); timber(g, ...R.cap, { wood: W.cap, along: 'x', seed: 8, edge: 0.5 });
     boards(g, ...R.head, { n: 7, wood: W.panel, seed: 5 }); innerShade(g, ...R.head, { sides: 'lr', size: 12, a: 0.5 });
     boards(g, ...R.foot, { n: 7, wood: W.panel, seed: 9 }); innerShade(g, ...R.foot, { sides: 'lrt', size: 9, a: 0.5 });
@@ -104,7 +104,8 @@ function over(a, T, lift = 0, hem = 0) {
   const t = (q - K[i][0]) / (K[i + 1][0] - K[i][0]), k = sstep(0.4, 0.75, q); return [s * (mix(K[i][1], K[i + 1][1], t) + lift * k), T - mix(K[i][2], K[i + 1][2], t) + lift * (1 - k) + hem * sstep(0.7, 0.825, q)];
 }
 
-const headCurve = (x) => 0.5 + 0.33 * (1 - Math.cos(x * 2.86)), footCurve = (x) => 0.485 + 0.12 * x * x;
+const headCurve = (x) => 0.69 + 0.17 * sstep(0.04, 0.5, Math.abs(x)), // broad shoulders and one scoop, so there is room for a hat
+  footCurve = (x) => 0.485 + 0.12 * x * x;
 function build({ state = 'made', quilt = 'moon', colors = {} } = {}) {
   const kind = QUILT[quilt] ? quilt : 'moon', col = { quilt: QUILT[kind], patch: PATCH, linen: LINEN, ...Object.fromEntries(Object.entries(colors || {}).filter(([, v]) => v)) };
   const mat = atlasMat('pine_bed3:' + [kind, col.wood || '', col.quilt, col.patch, col.linen].join(), S, S, painter(kind, col)), m = new Model(), up = state === 'up';
@@ -113,9 +114,9 @@ function build({ state = 'made', quilt = 'moon', colors = {} } = {}) {
   const cap = (y) => wrap(beam(0.157, y, y + 0.055, 0.157, 0.013, { top: 0.7 }), (x, y2, z, n) => [R.knob, x / 0.16 + 0.5, n.y > 0.5 ? z / 0.16 + 0.5 : (y2 - y) / 0.13]);
   for (const s of [1, -1]) { m.add(post(0.95), mat, { p: [s * px, 0, -pz] }); m.add(cap(0.945), mat, { p: [s * px, 0, -pz] }); m.add(post(0.565), mat, { p: [s * px, 0, pz] }); m.add(cap(0.563), mat, { p: [s * px, 0, pz] });
     m.add(wrap(beam(0.06, 0.15, 0.31, 1.78, 0.012, { open: 2 }), (x, y, z, n) => [R.rail, z / 1.8 + 0.5, Math.abs(n.y) > 0.5 ? x / 0.17 + 0.5 : (y - 0.15) / 0.16]), mat, { p: [s * 0.688, 0, 0] }); }
-  for (const [f, z, r, top, n] of [[headCurve, -pz, R.head, 1, 12], [footCurve, pz, R.foot, 0.56, 6]]) {
+  for (const [f, z, r, top, n] of [[headCurve, -pz, R.head, 1, 16], [footCurve, pz, R.foot, 0.56, 6]]) {
     m.add(wrap(bent(f, 0.665, 0.07, 0.095, n), (x, y, q, N) => [R.cap, x / 1.4 + 0.5, Math.abs(N.z) > 0.6 ? (y - f(x)) / 0.085 + 0.9 : q / 0.1 + 0.5]), mat, { p: [0, 0, z] });
-    m.add(wrap(infill((x) => f(x) - 0.03, 0.64, 0.2, 0.035, n), (x, y, q, N) => [r, (N.z > 0 ? x : -x) / 1.28 + 0.5, (y - 0.2) / (top - 0.2)]), mat, { p: [0, 0, z] });
+    m.add(wrap(infill((x) => f(x) - 0.03, 0.64, 0.2, 0.035, n / 2), (x, y, q, N) => [r, (N.z > 0 ? x : -x) / 1.28 + 0.5, (y - 0.2) / (top - 0.2)]), mat, { p: [0, 0, z] });
     m.add(wrap(beam(1.29, 0.15, 0.25, 0.075, 0.012, { open: 0 }), (x, y, q, n) => [R.rail, x / 1.8 + 0.5, Math.abs(n.y) > 0.5 ? q / 0.1 + 0.5 : (y - 0.15) / 0.1]), mat, { p: [0, 0, z] });
   }
   m.add(wrap(new THREE.BoxGeometry(1.32, 0.04, 1.8).translate(0, 0.222, 0), () => [R.deep, 0.5, 0.5]), mat); // the slatted base, in shadow
@@ -125,17 +126,18 @@ function build({ state = 'made', quilt = 'moon', colors = {} } = {}) {
   const half = [PX / 2, PX, PX * 1.5, 0.58, PX * 2, 0.74, PX * 2.5, PX * 2.5], AX = [...half.map((a) => -a).reverse(), 0, ...half], NC = AX.length, tuck = (i) => i === 0 || i === NC - 1, U = (a) => a / PX / 5 + 0.5;
   const FX = AX.filter((a) => Math.abs(a) !== PX / 2 && Math.abs(a) !== 0.74);
   const from = up ? 3 : 0, plump = (i) => ![5, 7, 9, 11].includes(i);
-  m.add(cloth(11 - from, NC, (i, j0) => { const j = j0 + from, a = AX[i], lie = [0.022, 0.1, 0.19][j - 8] ?? 0;
-    const z = j < 8 ? j * PZ / 2 - 0.36 : [0.805, 0.868, 0.868][j - 8], v = j < 8 ? j / 8 : [0.976, 0.99, 1][j - 8], y = T - lie + (j < 8 ? 0.024 * (j % 2 ? 1 : 0.35) * (plump(i) ? 1 : 0.2) : 0);
+  m.add(cloth(11 - from, NC, (i, j0) => { const j = j0 + from, a = AX[i], lie = [0.022, 0.075, 0.11][j - 8] ?? 0; // the last row of patches goes over the foot of the mattress
+    const z = j < 8 ? j * PZ / 2 - 0.345 : [0.838, 0.866, 0.868][j - 8], v = j < 8 ? j / 8 : [0.927, 0.973, 1][j - 8], y = T - lie + (j < 8 ? 0.024 * (j % 2 ? 1 : 0.35) * (plump(i) ? 1 : 0.2) : 0);
     const wave = Math.sin(z * 9 + Math.sign(a) * 1.3), [x, Y] = over(a, y, (j > 8 ? -0.012 : 0) + 0.007 * wave * sstep(0.6, 0.8, Math.abs(a)), 0.012 * wave); return [tuck(i) ? x * 0.95 : x, B(tuck(i) ? Y + 0.004 : Math.max(Y, 0.33)), z, U(a), v]; }, R.quilt), mat, { in: bed, ao: false, shade: (x, y) => 0.8 + 0.2 * sstep(0.08, 0.26, y) });
   { const zs = up ? [[0.2, -0.004, 1], [0.196, 0.03, 0.97], [0.1, 0.06, 0.66], [0.0, 0.055, 0.4], [-0.07, 0.01, 0.2], [-0.075, -0.07, 0]] : [[-0.27, -0.004, 1], [-0.274, 0.02, 0.97], [-0.36, 0.034, 0.6], [-0.45, 0.028, 0.3], [-0.488, -0.004, 0.1], [-0.49, -0.07, 0]]; zs.reverse();
     m.add(cloth(6, FX.length, (i, j) => { const a = FX[i], tuck = (k) => k === 0 || k === FX.length - 1, [z, l, v] = zs[j], [x, Y] = over(a, T, l, -0.01 + 0.01 * Math.sin(a * 9)); return [tuck(i) ? x * 0.95 : x, B(Math.max(Y, 0.337 + 0.008 * Math.sin(z * 14))), z + (up ? 0.045 * Math.sin(a * 3) : 0), U(a), v]; }, R.fold), mat, { in: bed, ao: false, shade: (x, y) => 0.84 + 0.16 * sstep(0.08, 0.26, y) }); }
-  // --- pillows: plump lens, pinched corners, a dent where the head goes
+  // --- pillows: plump, fuller at the back, pinched corners, a dent where the head goes. The belly sinks 2 cm into the sheet, so its buried middle is left open
   const pil = m.node('pillow', [0, B(0.46), -0.66], bed), w = 0.585, d = 0.38, N = 8, O = 6;
-  const pt = (i, j) => { const a = i / N * 2 - 1, b = j / O * 2 - 1, A = Math.sin(a * 1.5708), D = Math.sin(b * 1.5708); return [A * w / 2 * (1 - 0.05 * (1 - D * D)), 0.05 + 0.15 * Math.pow((1 - A ** 4) * (1 - D ** 4), 0.6) - 0.045 * Math.exp(-(A * A * 5 + D * D * 5)), D * d / 2 * (1 - 0.09 * (1 - A * A)), i / N, j / O]; };
-  for (const s of [1, -1]) { const g = up && s > 0 ? { p: [0.29, 0, 0.03], r: [0.16, 0.22, 0.03] } : { p: [s * 0.305, 0, 0], r: [0.24, s * -0.07, s * 0.03] }; m.add(cloth(O + 1, N + 1, pt, R.pillow), mat, { in: pil, ao: false, ...g });
+  const pt = (i, j) => { const a = i / N * 2 - 1, b = j / O * 2 - 1, A = Math.sin(a * 1.5708), D = Math.sin(b * 1.5708); return [A * w / 2 * (1 - 0.05 * (1 - D * D)), 0.008 + (0.145 - 0.025 * D) * Math.pow((1 - A ** 4) * (1 - D ** 4), 0.6) - 0.045 * Math.exp(-(A * A * 5 + D * D * 5)), D * d / 2 * (1 - 0.09 * (1 - A * A)), i / N, j / O]; };
+  for (const s of [1, -1]) { const g = up && s > 0 ? { p: [0.29, 0, 0.03], r: [0.03, 0.22, 0] } : { p: [s * 0.305, 0, 0], r: [0.03, s * -0.07, 0] }; m.add(cloth(O + 1, N + 1, pt, R.pillow), mat, { in: pil, ao: false, ...g });
     const rim = []; for (let i = 0; i < N; i++) rim.push(pt(i, 0)); for (let j = 0; j < O; j++) rim.push(pt(N, j)); for (let i = N; i > 0; i--) rim.push(pt(i, O)); for (let j = O; j > 0; j--) rim.push(pt(0, j));
-    const pos = [0, -0.02, 0], idx = []; rim.forEach((q, i) => { pos.push(q[0], q[1], q[2]); idx.push(0, i + 1, (i + 1) % rim.length + 1); }); m.add(wrap(mesh(pos, null, idx), () => [R.blank, 0.5, 0.5]), mat, { in: pil, ao: false, ...g }); }
+    const L = rim.length, pos = [], idx = []; rim.forEach((q) => pos.push(q[0], q[1], q[2])); for (let i = 0; i < L; i += 2) pos.push(rim[i][0] * 0.8, rim[i][1] - 0.026, rim[i][2] * 0.8);
+    for (let i = 0; i < L; i += 2) { const a = i, b = a + 1, c = (i + 2) % L, A = L + i / 2, C = L + (i / 2 + 1) % (L / 2); idx.push(A, a, b, A, b, C, C, b, c); } m.add(wrap(mesh(pos, null, idx), () => [R.blank, 0.5, 0.5]), mat, { in: pil, ao: false, ...g }); }
   return m.done({ ao: 0.4 });
 }
 export default {
@@ -143,14 +145,15 @@ export default {
   palette: [{ key: 'wood', label: 'Wood', design: PINE.panel.base }, { key: 'quilt', label: 'Quilt', design: QUILT.moon }, { key: 'patch', label: 'Pale patches', design: PATCH }, { key: 'linen', label: 'Sheet and pillows', design: LINEN }],
   animate(g, t) { // somebody lands on it: the bedding sinks, springs back and settles
     const k = ((t % PERIOD) + PERIOD) % PERIOD, q = k < 0.1 ? -0.3 * sstep(0, 0.1, k) : -0.3 * Math.exp(-4 * (k - 0.1)) * Math.cos(12 * (k - 0.1)) * (1 - sstep(1.8, 2.7, k));
-    const b = g.getObjectByName('mattress'), p = g.getObjectByName('pillow'); if (b) b.scale.y = 1 + q; if (p) p.position.y = 0.21 + Math.max(0, q) * 0.5;
+    const b = g.getObjectByName('mattress'), p = g.getObjectByName('pillow'); if (b) b.scale.y = 1 + q; if (p) p.position.y = 0.21 + Math.max(0, q) * 0.06;
   },
   variants: [{ label: 'Moon quilt', opts: {} }, { label: 'Moon quilt, just got up', opts: { state: 'up' } }, { label: 'Rose quilt', opts: { quilt: 'rose' } }, { label: 'Lilac quilt', opts: { quilt: 'lilac' } }],
   hitbox: [
     { type: 'box', size: [1.4, 0.54, 1.7], pos: [0, 0, 0], bouncy: true, note: 'bedding: bounces Pip gently, a ground pound bounces him higher' },
-    { type: 'box', size: [1.5, 0.56, 0.15], pos: [0, 0, -0.925], note: 'headboard, the low middle' },
-    { type: 'box', size: [0.3, 0.94, 0.15], pos: [-0.6, 0, -0.925], note: 'headboard, left shoulder' }, { type: 'box', size: [0.3, 0.94, 0.15], pos: [0.6, 0, -0.925], note: 'headboard, right shoulder' },
+    { type: 'box', size: [1.5, 0.7, 0.15], pos: [0, 0, -0.925], note: 'headboard, the scoop' },
+    { type: 'box', size: [0.47, 0.87, 0.15], pos: [-0.515, 0, -0.925], note: 'headboard, left shoulder' }, { type: 'box', size: [0.47, 0.87, 0.15], pos: [0.515, 0, -0.925], note: 'headboard, right shoulder' },
     { type: 'box', size: [1.5, 0.54, 0.15], pos: [0, 0, 0.925], note: 'footboard' },
   ],
-  notes: 'A joiner\'s pine bed: four pegged posts and upright boards, with the dark cap rail hanging between the head posts like a crescent moon on its back, so there is room for a hat. A striped mattress, a patchwork quilt with moons, roses or lilac sprigs sewn on, a turned-down sheet and two pillows lie on it. The bedding sinks and springs back when somebody lands on it, and the quilt is pushed down when somebody has just got up.',
+  blurb: 'A pine bed with a patchwork moon quilt and two pillows. The headboard is now a full, curved one, the pillows sit properly on the sheet, and the last row of patches folds over the foot.',
+  notes: 'A joiner\'s pine bed: four pegged posts and upright boards, with a dark cap rail that runs out level from the head posts and dips in the middle, where a sleeper\'s hat rests. A striped mattress, a patchwork quilt with moons, roses or lilac sprigs sewn on, a turned-down sheet and two pillows lie on it. The bedding sinks and springs back when somebody lands on it, and the quilt is pushed down when somebody has just got up.',
 };

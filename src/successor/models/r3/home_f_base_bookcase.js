@@ -8,7 +8,7 @@ import { WOOD, atlasMat, rgba, grain, timber, boards, seam, innerShade, lay } fr
 // Books stand with their backs against z = `back`; `clear` is the free height over a board (the top space is 0.05 lower at the very front).
 export const SHELVES = { y: [0.16, 0.53, 0.9, 1.27], clear: 0.33, width: 0.82, back: -0.165, front: 0.165, depth: 0.33, board: 0.04 };
 const { y: SY, back: BK, front: FR } = SHELVES, IN = 0.41, OUT = 0.46, TOP = 1.64, Z0 = -0.2; // inside and outside of the uprights, ceiling, back of everything
-const DESIGN = { wood: WOOD.frame.base, inside: WOOD.deep.base, books: '#d94f3a', books2: '#1f958b' };
+const DESIGN = { wood: WOOD.frame.base, inside: WOOD.deep.base, books: '#d94f3a', books2: '#23aa9f' };
 
 // ------------------------------------------------------------------ colours: every shade keeps its distance from the maker's colour
 const hsl = (c) => new THREE.Color(c).getHSL({}, THREE.SRGBColorSpace);
@@ -18,16 +18,16 @@ function shift(hex, from, to) {
 }
 function scheme(c = {}) {
   const w = (o, key) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, shift(v, DESIGN[key], c[key])]));
-  return { frame: w(WOOD.frame, 'wood'), panel: w(WOOD.panel, 'wood'), deep: w(WOOD.deep, 'inside'), cloth: { red: c.books || DESIGN.books, wine: shift('#a03352', DESIGN.books, c.books), teal: c.books2 || DESIGN.books2, navy: shift('#34599c', DESIGN.books2, c.books2), gold: '#efb23a', cream: '#f8e8bf' } };
+  return { frame: w(WOOD.frame, 'wood'), panel: w(WOOD.panel, 'wood'), deep: w(WOOD.deep, 'inside'), cloth: { red: c.books || DESIGN.books, wine: shift('#b63a5e', DESIGN.books, c.books), teal: c.books2 || DESIGN.books2, navy: shift('#3f6dc2', DESIGN.books2, c.books2), gold: '#efb23a', cream: '#ffe9b0' } };
 }
 
 // ------------------------------------------------------------------ the atlas
 const A = 512;
-const R = { stile: [2, 0, 22, 300], side: [28, 0, 76, 300], wall: [108, 0, 66, 300], back: [178, 0, 164, 300], rear: [346, 0, 164, 300], shelf: [2, 304, 164, 60], corn: [2, 368, 200, 40], plinth: [2, 412, 200, 36], nose: [2, 452, 200, 14], lid: [2, 470, 200, 40], dark: [170, 304, 30, 30], page: [170, 338, 30, 26], globe: [206, 304, 96, 48], brass: [206, 356, 44, 10], foot: [254, 356, 44, 10], cover: [306, 304, 204, 34], spine: [206, 370, 304, 140] };
+const R = { stile: [2, 0, 22, 300], side: [28, 0, 76, 300], wall: [108, 0, 66, 300], back: [178, 0, 164, 300], rear: [346, 0, 164, 300], shelf: [2, 304, 164, 60], corn: [2, 368, 200, 40], plinth: [2, 412, 200, 36], nose: [2, 452, 200, 14], lid: [306, 340, 204, 70], dark: [170, 304, 30, 30], page: [170, 338, 30, 26], globe: [206, 304, 96, 48], brass: [206, 356, 44, 10], foot: [254, 356, 44, 10], cover: [306, 304, 204, 34], spine: [206, 412, 304, 98] };
 const CLOTHS = ['red', 'wine', 'teal', 'navy', 'gold', 'cream'];
-// [cloth, decoration]: one painted spine each
-const SPINES = [['red', 'label'], ['wine', 'ribs'], ['teal', 'band'], ['navy', 'label'], ['gold', 'rules'], ['cream', 'band'], ['teal', 'vol1'], ['teal', 'vol2'], ['teal', 'vol3'], ['red', 'rules'], ['navy', 'ribs'], ['wine', 'long']];
-const SW = 25; // px between spines
+// one bold idea to a spine: [cloth, [from the top, height, colour] ...], as parts of the spine's height
+const SPINES = [['red', [0.17, 0.27, 'cream']], ['wine', [0.13, 0.12, 'gold'], [0.72, 0.12, 'gold']], ['teal', [0.2, 0.16, 'gold']], ['navy', [0.17, 0.27, 'cream']], ['gold', [0.66, 0.16, 'wine']], ['cream', [0.5, 0.3, 'teal']], ['navy', [0.7, 0.14, 'gold']]];
+const [RED, WINE, SET, NAVY, GOLD, CREAM, NAVY2] = SPINES.keys(), SW = 43; // px between spines
 const yPx = (y) => 300 * (1 - (y - 0.13) / (TOP - 0.13)); // heights on the tall strips
 function paintAtlas(g, K) {
   const { frame, panel, deep } = K, box = (r, c) => { g.fillStyle = c; g.fillRect(...r); }, line = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -52,27 +52,20 @@ function paintAtlas(g, K) {
     const q = g.createLinearGradient(0, y + 19, 0, y + 34); q.addColorStop(0, rgba(frame.dark, 0.75)); q.addColorStop(1, rgba(frame.dark, 0.1)); g.fillStyle = q; g.fillRect(x, y + 19, w, 15); line(x, y + 33, w, 2, rgba(frame.light, 0.55)); line(x, y + 38, w, 2, rgba(frame.dark, 0.7)); line(x, y, 1.2, h, rgba(frame.dark, 0.6)); line(x + w - 1.2, y, 1.2, h, rgba(frame.dark, 0.6));
   }
   { const [x, y, w, h] = R.plinth; timber(g, x, y, w, h, { wood: frame, seed: 25, k: 1.5, edge: 0 }); line(x, y, w, h, rgba(panel.light, 0.12)); line(x, y, w, 4, rgba(frame.light, 0.45)); line(x, y + 4, w, 1.5, rgba(frame.dark, 0.35)); innerShade(g, x, y, w, h, { sides: 'b', size: 16, a: 0.5, color: frame.dark }); line(x, y, 1.2, h, rgba(frame.dark, 0.6)); line(x + w - 1.2, y, 1.2, h, rgba(frame.dark, 0.6)); }
-  timber(g, ...R.nose, { wood: panel, seed: 31, k: 1.4, edge: 0 }); line(...R.nose, rgba(panel.light, 0.35)); line(R.nose[0], R.nose[1], R.nose[2], 3, rgba(panel.light, 0.8)); line(R.nose[0], R.nose[1] + 11, R.nose[2], 3, rgba(panel.dark, 0.35));
+  timber(g, ...R.nose, { wood: panel, seed: 31, k: 1.4, edge: 0 }); line(...R.nose, rgba(panel.light, 0.35)); line(R.nose[0], R.nose[1], R.nose[2], 3, rgba(panel.light, 0.8)); line(R.nose[0], R.nose[1] + 11, R.nose[2], 3, rgba(panel.dark, 0.35)); for (const x of [R.nose[0], R.nose[0] + R.nose[2] - 11]) line(x, R.nose[1], 11, R.nose[3], rgba(frame.base, 0.55));
   boards(g, ...R.lid, { n: 3, wood: panel, along: 'x', seed: 33 }); innerShade(g, ...R.lid, { size: 4, a: 0.3, color: frame.dark });
   box(R.dark, deep.dark); box(R.foot, frame.dark); box(R.foot, 'rgba(50,10,24,0.4)'); vPages(g, R.page);
   CLOTHS.forEach((c, i) => { const x = R.cover[0] + i * 34; box([x, R.cover[1], 34, 34], K.cloth[c]); innerShade(g, x, R.cover[1], 34, 34, { size: 5, a: 0.28, color: '#4a1f3a' }); g.lineWidth = 1.3; g.strokeStyle = 'rgba(60,16,44,0.3)'; g.strokeRect(x + 5.5, R.cover[1] + 5.5, 23, 23); g.strokeStyle = 'rgba(255,236,200,0.28)'; g.strokeRect(x + 6.7, R.cover[1] + 6.7, 23, 23); });
-  SPINES.forEach(([c, d], i) => spine(g, R.spine[0] + i * SW, R.spine[1], SW, R.spine[3], K.cloth, c, d));
+  SPINES.forEach((d, i) => spine(g, R.spine[0] + i * SW, R.spine[1], SW, R.spine[3], K.cloth, d));
   { const [x, y, w, h] = R.globe; box(R.globe, '#3f9fcb'); g.fillStyle = '#8cc152'; for (const [a, b, c, d, e] of [[14, 15, 10, 8, 0.4], [20, 30, 6, 10, -0.2], [48, 14, 12, 7, -0.3], [54, 25, 7, 9, 0.2], [76, 20, 9, 7, 0.5], [84, 35, 6, 4, 0]]) { g.beginPath(); g.ellipse(x + a, y + b, c, d, e, 0, 7); g.fill(); } line(x, y, w, 5, '#f4efdd'); innerShade(g, x, y, w, h, { sides: 'b', size: 24, a: 0.45, color: '#3b2f78' }); }
   box(R.brass, '#e0a53a'); line(R.brass[0], R.brass[1], 44, 3, '#ffe08a'); line(R.brass[0], R.brass[1] + 7, 44, 3, '#a8662a');
 }
 function vPages(g, [x, y, w, h]) { g.fillStyle = '#f4e5bd'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(176,122,66,0.4)'; for (let i = 2; i < w; i += 4) g.fillRect(x + i, y, 1.2, h); }
-function spine(g, x, y, w, h, C, c, d) {
-  const GILT = c === 'cream' || c === 'gold' ? C.wine : '#f3cd6b', b = (a, t, col) => { g.fillStyle = col; g.fillRect(x, y + a * h, w, t * h); }, rule = (a, t = 0.018) => { b(a + t, 0.012, 'rgba(60,20,40,0.35)'); b(a, t, GILT); };
-  g.fillStyle = C[c]; g.fillRect(x, y, w, h);
-  const label = (a, t, col = C.cream) => { b(a - 0.01, t + 0.02, 'rgba(60,20,40,0.35)'); b(a, t, col); };
-  if (d === 'label') { rule(0.08); label(0.17, 0.2); b(0.245, 0.045, C.wine); rule(0.86, 0.03); }
-  if (d === 'ribs') for (const a of [0.12, 0.34, 0.62, 0.84]) { b(a, 0.03, 'rgba(255,220,180,0.4)'); b(a + 0.03, 0.022, 'rgba(50,10,40,0.5)'); if (a === 0.12) { b(0.2, 0.1, GILT); } }
-  if (d === 'band') { const k = c === 'cream' ? C.teal : C.cream; label(0.6, 0.2, k); b(0.62, 0.012, C.red); b(0.77, 0.012, C.red); rule(0.1); }
-  if (d === 'rules') { rule(0.1, 0.05); rule(0.82, 0.05); }
-  if (d === 'long') { label(0.18, 0.46); g.fillStyle = C.wine; g.fillRect(x + w / 2 - 1.5, y + 0.24 * h, 3, 0.34 * h); rule(0.86); }
-  if (d.startsWith('vol')) { rule(0.1); rule(0.88); label(0.2, 0.16, GILT); g.fillStyle = GILT; for (let i = 0; i < +d[3]; i++) { g.beginPath(); g.ellipse(x + w / 2, y + h * (0.77 - i * 0.095), 2.9, 4.4, 0, 0, 7); g.fill(); } }
-  const q = g.createLinearGradient(x, 0, x + w, 0); for (const [t, k] of [[0, 'rgba(50,14,52,0.4)'], [0.25, 'rgba(255,240,210,0.08)'], [0.42, 'rgba(255,240,210,0.26)'], [0.65, 'rgba(255,240,210,0)'], [1, 'rgba(50,14,52,0.42)']]) q.addColorStop(t, k); g.fillStyle = q; g.fillRect(x, y, w, h);
-  b(0, 0.012, 'rgba(255,240,210,0.4)'); innerShade(g, x, y, w, h, { sides: 'b', size: 22, a: 0.4, color: '#3a1838' });
+function spine(g, x, y, w, h, C, [c, ...bands]) {
+  const b = (a, t, col) => { g.fillStyle = col; g.fillRect(x, y + a * h, w, t * h); };
+  b(0, 1, C[c]); for (const [a, t, k] of bands) b(a, t, C[k]);
+  const q = g.createLinearGradient(x, 0, x + w, 0); for (const [t, k] of [[0, 'rgba(50,14,52,0.34)'], [0.2, 'rgba(255,240,210,0.08)'], [0.42, 'rgba(255,240,210,0.26)'], [0.65, 'rgba(255,240,210,0)'], [1, 'rgba(50,14,52,0.36)']]) q.addColorStop(t, k); g.fillStyle = q; g.fillRect(x, y, w, h);
+  b(0, 0.012, 'rgba(255,240,210,0.4)'); innerShade(g, x, y, w, h, { sides: 'b', size: 16, a: 0.35, color: '#3a1838' });
 }
 
 // ------------------------------------------------------------------ a skin of quads with hand-placed picture coordinates (atlas pixels, y down)
@@ -108,7 +101,7 @@ function carcass() {
   SY.forEach((y, i) => {
     k.map([[-IN, y, FR - (i ? 0 : 0.02)], [IN, y, FR - (i ? 0 : 0.02)], [IN, y, BK], [-IN, y, BK]], sh); if (!i) return;
     k.map([[-IN, y - 0.04, BK], [IN, y - 0.04, BK], [IN, y - 0.04, FR], [-IN, y - 0.04, FR]], DK);
-    const m = y - 0.02, a = 0.02, b = 0.043, t = OUT - 0.009, e = 0.005, z = FR + 0.011, L = [[-IN, m - a], [IN, m - a], [t, m - b], [t, m + b], [IN, m + a], [-IN, m + a], [-t, m + b], [-t, m - b]], I = [[-IN, m - a + e], [IN, m - a + e], [t - e, m - b + e * 1.4], [t - e, m + b - e * 1.4], [IN, m + a - e], [-IN, m + a - e], [-t + e, m + b - e * 1.4], [-t + e, m - b + e * 1.4]];
+    const m = y - 0.02, a = 0.02, b = 0.032, t = OUT - 0.009, e = 0.005, z = FR + 0.011, L = [[-IN, m - a], [IN, m - a], [t, m - b], [t, m + b], [IN, m + a], [-IN, m + a], [-t, m + b], [-t, m - b]], I = [[-IN, m - a + e], [IN, m - a + e], [t - e, m - b + e * 1.4], [t - e, m + b - e * 1.4], [IN, m + a - e], [-IN, m + a - e], [-t + e, m + b - e * 1.4], [-t + e, m - b + e * 1.4]];
     const nose = (x, yy) => into(R.nose, (x + t) / (2 * t), (m + b - yy) / (2 * b)), F = I.map(([x, yy]) => [x, yy, z]), B = L.map(([x, yy]) => [x, yy, z - e]), D = L.map(([x, yy]) => [x, yy, FR - 0.004]);
     for (const f of [[0, 1, 4, 5], [1, 2, 3, 4], [7, 0, 5, 6]]) k.map(f.map((j) => F[j]), nose);
     for (let j = 0; j < 8; j++) { const n = (j + 1) % 8; k.map([B[j], B[n], F[n], F[j]], nose); k.map([D[j], D[n], B[n], B[j]], nose); }
@@ -137,8 +130,8 @@ function carcass() {
 // ------------------------------------------------------------------ books
 // One book standing on y = 0 from x = 0 to w, round spine at z = 0: cloth boards standing proud of a sunk block of pages.
 function book([w, h, d, s], both) {
-  const k = new Skin(), b = Math.min(0.016, w * 0.3), t = 0.007, sink = 0.011, zi = -b - 0.006, S = [[0, -b], [w * 0.24, 0], [w * 0.76, 0], [w, -b]], ci = CLOTHS.indexOf(SPINES[s][0]);
-  const sp = (x, y) => [R.spine[0] + s * SW + 1 + x / w * (SW - 2), R.spine[1] + 0.5 + (1 - y / h) * 139], cv = (u, v) => [R.cover[0] + ci * 34 + 1 + u * 32, R.cover[1] + 1 + v * 32], c = (P) => k.map(P, (x, y, z) => cv(-z / d, 1 - y / h)), edge = (P) => k.poly(P, P.map(() => cv(0.5, 0.45)));
+  const k = new Skin(), b = 0.02, t = 0.009, sink = 0.011, zi = -b - 0.006, S = [[0, -b], [w * 0.24, 0], [w * 0.76, 0], [w, -b]], ci = CLOTHS.indexOf(SPINES[s][0]);
+  const sp = (x, y) => [R.spine[0] + s * SW + 1 + x / w * (SW - 2), R.spine[1] + 0.5 + (1 - y / h) * (R.spine[3] - 1)], cv = (u, v) => [R.cover[0] + ci * 34 + 1 + u * 32, R.cover[1] + 1 + v * 32], c = (P) => k.map(P, (x, y, z) => cv(-z / d, 1 - y / h)), edge = (P) => k.poly(P, P.map(() => cv(0.5, 0.45)));
   for (let i = 0; i < 3; i++) { const [a, za] = S[i], [e, ze] = S[i + 1]; k.map([[a, 0, za], [e, 0, ze], [e, h, ze], [a, h, za]], sp); }
   c([[w, 0, -b], [w, 0, -d], [w, h, -d], [w, h, -b]]); c([[0, 0, -d], [0, 0, -b], [0, h, -b], [0, h, -d]]);
   for (const [y, m] of both ? [[h, 1], [0, -1]] : [[h, 1]]) {
@@ -151,23 +144,23 @@ function book([w, h, d, s], both) {
 }
 // a row: [width, height, depth, spine, lean?]; a leaning book has its foot on the board and its head on the book before it
 const ROWS = [
-  { row: [[0.092, 0.3, 0.23, 1], [0.08, 0.275, 0.22, 3], [0.092, 0.3, 0.23, 11], [0.07, 0.25, 0.2, 5], [0.086, 0.29, 0.22, 2], [0.066, 0.24, 0.2, 9], [0.08, 0.27, 0.21, 10], [0.066, 0.26, 0.2, 4, 0.2]] },
-  { row: [[0.07, 0.255, 0.2, 9], [0.08, 0.275, 0.21, 2], [0.058, 0.235, 0.19, 4]], pile: [[0.07, 0.28, 0.22, 3, 0, 0], [0.058, 0.255, 0.2, 5, 0.012, 0.05], [0.054, 0.22, 0.18, 0, 0.02, -0.07]] },
-  { row: [[0.074, 0.27, 0.21, 6], [0.074, 0.27, 0.21, 7], [0.074, 0.27, 0.21, 8], [0.06, 0.24, 0.2, 5], [0.088, 0.29, 0.22, 0], [0.062, 0.25, 0.2, 11], [0.078, 0.275, 0.21, 10], [0.06, 0.235, 0.19, 4], [0.084, 0.285, 0.22, 3], [0.066, 0.25, 0.2, 9]] },
-  { row: [[0.082, 0.27, 0.21, 10], [0.066, 0.245, 0.2, 0], [0.074, 0.26, 0.2, 2, 0.24]], globe: 0.19 },
+  { row: [[0.14, 0.305, 0.23, NAVY], [0.115, 0.265, 0.21, NAVY2], [0.13, 0.285, 0.22, RED], [0.14, 0.31, 0.23, WINE], [0.115, 0.28, 0.21, GOLD, 0.2]] },
+  { row: [[0.13, 0.285, 0.21, CREAM], [0.115, 0.25, 0.2, GOLD]], pile: [[0.115, 0.3, 0.23, NAVY, 0, 0.04], [0.105, 0.26, 0.21, RED, 0.02, -0.08]] },
+  { row: [[0.112, 0.29, 0.22, SET], [0.112, 0.29, 0.22, SET], [0.112, 0.29, 0.22, SET], [0.125, 0.25, 0.21, CREAM], [0.14, 0.305, 0.23, NAVY], [0.112, 0.27, 0.21, NAVY2]] },
+  { row: [[0.135, 0.275, 0.22, RED], [0.12, 0.245, 0.2, WINE]], globe: 0.19 },
 ];
-const HALF = [{ row: ROWS[0].row.slice(0, 5) }, { pile: ROWS[1].pile }, { row: ROWS[2].row.slice(0, 6) }, { globe: 0.2 }];
+const HALF = [{ row: ROWS[0].row.slice(0, 3) }, { pile: ROWS[1].pile }, { row: ROWS[2].row.slice(0, 4) }, { globe: 0.19 }];
 
 export default {
   id: 'home_f_base_bookcase', label: 'Bookcase', family: 'Furniture', size: [1, 1.8, 0.4],
   build(opts = {}) {
-    const c = opts.colors, K = scheme(c), key = c ? '_' + Object.keys(DESIGN).map((n) => c[n] || '').join('_') : '', mat = atlasMat('bookcase' + key, A, A, (g) => paintAtlas(g, K), { rim: 0.08, glow: 0.17 }), m = new Model();
+    const c = opts.colors, K = scheme(c), key = c ? '_' + Object.keys(DESIGN).map((n) => c[n] || '').join('_') : '', mat = atlasMat('bookcase' + key, A, A, (g) => paintAtlas(g, K), { rim: 0.08, glow: 0.06 }), m = new Model();
     m.add(carcass(), mat);
     const set = { full: ROWS, half: HALF }[opts.fill ?? 'full'];
     if (set) set.forEach(({ row = [], pile = [], globe }, i) => {
-      const n = m.node('shelf' + i, [0, SY[i], 0]), z = 0.105, dim = (x, y, zz) => mix(0.8, 1, clamp(y / 0.14)) * mix(1, 0.7, clamp(-zz / 0.16)); let x = -IN + 0.006, hp = 1;
+      const n = m.node('shelf' + i, [0, SY[i], 0]), z = 0.138, dim = (x, y, zz) => mix(0.8, 1, clamp(y / 0.14)) * mix(1, 0.85, clamp(-zz / 0.16)); let x = -IN + 0.006, hp = 1;
       for (const b of row) { const [w, h, , , a = 0] = b, foot = a ? x + h * Math.sin(a) : x; m.add(book(b), mat, { in: n, p: [foot, 0, z - ((b[3] * 7) % 4) * 0.006], r: [0, 0, a], shade: dim }); x = (a ? foot + w * Math.cos(a) : x + w) + 0.003; hp = h; }
-      let y = 0; for (const [w, h, d, s, dx, yaw] of pile) { m.add(book([w, h, d, s], true), mat, { in: n, p: [0.115 + dx, y + w, z], r: [0, yaw, -Math.PI / 2], shade: (a, b, zz) => 0.94 * mix(1, 0.75, clamp(-zz / 0.2)) }); y += w; }
+      let y = 0; for (const [w, h, d, s, dx, yaw] of pile) { m.add(book([w, h, d, s], true), mat, { in: n, p: [0.085 + dx, y + w, z], r: [0, yaw, -Math.PI / 2], shade: (a, b, zz) => 0.94 * mix(1, 0.87, clamp(-zz / 0.2)) }); y += w; }
       if (globe) {
         const g0 = [globe, 0, 0.0], S = [A, A];
         m.add(lay(lathe([[0, 0], [0.062, 0], [0.062, 0.014], [0.016, 0.03], [0.012, 0.055], [0, 0.055]], { seg: 10, fillet: 0 }), R.nose, S), mat, { in: n, p: g0, tone: 0xb07a60 });
@@ -181,6 +174,7 @@ export default {
   },
   palette: [{ key: 'wood', label: 'Wood', design: DESIGN.wood }, { key: 'inside', label: 'Inside', design: DESIGN.inside }, { key: 'books', label: 'Books', design: DESIGN.books }, { key: 'books2', label: 'More books', design: DESIGN.books2 }],
   variants: [{ label: 'Full', opts: { fill: 'full' } }, { label: 'Half full', opts: { fill: 'half' } }, { label: 'Empty', opts: { fill: 'empty' } }],
+  blurb: 'A tall wooden bookcase with panelled sides, big joints where the shelves meet the front, and a small globe on the top shelf. The books are now fewer, thicker and brighter, with one bold band or label each, so they read clearly from far away.',
   hitbox: [{ type: 'box', size: [1, 0.16, 0.4], pos: [0, 0, 0], note: 'plinth' }, { type: 'box', size: [0.92, 1.5, 0.375], pos: [0, 0.15, -0.0125], note: 'case' }, { type: 'box', size: [1, 0.16, 0.4], pos: [0, 1.64, 0], note: 'cornice, flat on top' }],
   notes: 'A tall wooden bookcase with panelled sides, a dark board back and four shelves. The shelves are locked into the uprights with big dovetails you can see from the front. It holds cloth-bound books, a small pile and a little globe; the things on each shelf can be taken away on their own.',
 };

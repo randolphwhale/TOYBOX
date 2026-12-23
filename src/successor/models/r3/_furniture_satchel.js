@@ -1,10 +1,10 @@
 // The Satchel Bench's one 512 px atlas, and the small shapes that are cut to fit it.
 import { THREE, V3, rng, clamp, softBlobs } from '../worldkit.js';
-import { WOOD, rgba, atlas, grain, timber, boards, seam, innerShade, vgrad } from './_furniture_paint.js';
+import { WOOD, rgba, atlas, timber, boards, seam, innerShade, vgrad } from './_furniture_paint.js';
 export const S = 512, COLORS = { wood: '#dea75f', board: '#3bab99', leather: '#a84a26', handles: '#e2452f' };
 export const R = { // [x, y, w, h] in pixels, y down
   top: [0, 0, 436, 196], gusset: [440, 0, 72, 96], strap: [440, 100, 22, 96], lining: [466, 100, 46, 30], mortise: [466, 134, 46, 28], cord: [466, 166, 46, 30],
-  board: [0, 200, 252, 156], back: [256, 200, 256, 92], a: [0, 360, 252, 26], b: [0, 388, 252, 26], c: [0, 416, 252, 26], deep: [0, 444, 252, 22], end: [0, 470, 40, 40], log: [44, 470, 40, 40], bark: [88, 470, 60, 40], mat: [152, 470, 100, 40],
+  board: [0, 200, 252, 156], back: [256, 200, 256, 92], a: [0, 360, 252, 26], b: [0, 388, 252, 26], c: [0, 416, 252, 26], deep: [0, 444, 252, 22], end: [0, 470, 40, 40], mat: [44, 470, 160, 40], rim: [208, 470, 44, 40],
   flap: [256, 296, 164, 120], front: [256, 420, 164, 90], emblem: [424, 296, 88, 88], steel: [424, 388, 88, 28], brass: [424, 420, 40, 28], glow: [468, 420, 44, 40], gem: [424, 452, 40, 28], handle: [424, 484, 56, 26], iron: [484, 484, 28, 26], stone: [468, 464, 44, 16],
 };
 // move a designed colour by the step the maker took from `from` to `to`
@@ -21,22 +21,22 @@ function draw(g, C) {
   g.fillStyle = W.frame.base; g.fillRect(0, 0, S, S);
   const fill = (r, c) => { g.fillStyle = c; g.fillRect(...r); }, line = (pts, c, lw, dash = []) => { g.strokeStyle = c; g.lineWidth = lw; g.lineJoin = g.lineCap = 'round'; g.setLineDash(dash); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.setLineDash([]); };
   const clip = (r, fn) => { g.save(); g.beginPath(); g.rect(...r); g.clip(); g.translate(r[0], r[1]); fn(r[2], r[3]); g.restore(); };
-  // worktop: four broad planed boards, worn pale where the work happens, shaded along the wall and under the bag
+  // worktop: four broad planed boards, a shade deeper round the mat so that it stands out, shaded along the wall and under the bag
   boards(g, ...R.top, { n: 4, wood: W.panel, along: 'x', seed: 5 });
-  clip(R.top, (a, b) => { const q = g.createRadialGradient(a * 0.5, b * 0.74, 8, a * 0.5, b * 0.74, a * 0.5); q.addColorStop(0, rgba(W.pale.light, 0.6)); q.addColorStop(1, rgba(W.pale.light, 0)); g.fillStyle = q; g.fillRect(0, 0, a, b);
-    for (const x of [0.105, 0.895]) for (const y of [0.62, 0.86]) { g.fillStyle = W.panel.dark; g.beginPath(); g.arc(a * x, b * y, 4.6, 0, 7); g.fill(); g.strokeStyle = rgba(W.panel.light, 0.8); g.lineWidth = 1.2; g.beginPath(); g.arc(a * x, b * y, 5.2, 0.3, 2.8); g.stroke(); } });
+  clip(R.top, (a, b) => { g.fillStyle = rgba(W.panel.dark, 0.16); g.fillRect(0, 0, a, b); g.filter = 'blur(9px)'; g.fillStyle = rgba(W.panel.dark, 0.5); g.fillRect(a * 0.275, b * 0.53, a * 0.42, b * 0.48); g.filter = 'none';
+    for (const x of [0.105, 0.895]) { const y = 0.62; g.fillStyle = W.panel.dark; g.beginPath(); g.arc(a * x, b * y, 4.6, 0, 7); g.fill(); g.strokeStyle = rgba(W.panel.light, 0.8); g.lineWidth = 1.2; g.beginPath(); g.arc(a * x, b * y, 5.2, 0.3, 2.8); g.stroke(); } });
   clip(R.top, (a, b) => { g.filter = 'blur(6px)'; g.fillStyle = rgba(W.panel.dark, 0.55); g.fillRect(a * 0.055, b * 0.06, a * 0.36, b * 0.36); g.filter = 'none'; });
   innerShade(g, ...R.top, { sides: 't', size: 44, color: W.panel.dark, a: 0.6 }); g.fillStyle = rgba(W.panel.light, 0.75); g.fillRect(0, R.top[3] - 2.5, R.top[2], 2.5);
   // milk-painted matchboard: beaded joints, darker under the crest and beside the posts
   boards(g, ...R.board, { n: 7, wood: PAINT, along: 'y', seed: 3 }); innerShade(g, ...R.board, { sides: 't', size: 26, color: PAINT.dark, a: 0.65 }); innerShade(g, ...R.board, { sides: 'lrb', size: 16, color: PAINT.dark, a: 0.55 });
-  clip(R.board, (a, b) => { const q = g.createRadialGradient(a * 0.96, b * 0.36, 4, a * 0.96, b * 0.36, 62); q.addColorStop(0, 'rgba(255,214,120,0.5)'); q.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = q; g.fillRect(0, 0, a, b); });
+  clip(R.board, (a, b) => { const q = g.createRadialGradient(a, b * 0.36, 4, a, b * 0.36, 54); q.addColorStop(0, 'rgba(255,214,120,0.3)'); q.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = q; g.fillRect(0, 0, a, b); });
   boards(g, ...R.back, { n: 7, wood: W.deep, along: 'y', seed: 9 }); innerShade(g, ...R.back, { size: 12, color: W.deep.dark, a: 0.5 });
   // members
   timber(g, ...R.a, { wood: W.frame, seed: 2, edge: 0.4 }); timber(g, ...R.b, { wood: W.panel, seed: 4, edge: 0.5 }); timber(g, ...R.c, { wood: W.frame, seed: 7, edge: 0.4 }); timber(g, ...R.deep, { wood: W.deep, seed: 8, edge: 0.35 });
   clip(R.end, (a, b) => { fill([0, 0, a, b], W.panel.base); for (let i = 5; i > 0; i--) { g.strokeStyle = rgba(W.panel.dark, 0.34); g.lineWidth = 1.6; g.beginPath(); g.arc(a * 0.2, b * 1.15, i * 9, 0, 7); g.stroke(); } g.strokeStyle = rgba(W.panel.dark, 0.4); g.lineWidth = 3; g.strokeRect(0, 0, a, b); });
-  clip(R.log, (a, b) => { fill([0, 0, a, b], W.deep.dark); for (const [r, c] of [[18.4, W.pale.base], [13.5, W.panel.base], [11.8, W.pale.base], [8, W.panel.base], [6.4, W.pale.base], [3, W.panel.base]]) { g.fillStyle = c; g.beginPath(); g.arc(a / 2, b / 2, r, 0, 7); g.fill(); } });
-  clip(R.bark, (a, b) => { fill([0, 0, a, b], W.deep.base); }); grain(g, ...R.bark, { wood: W.deep, n: 6, k: 2.6, seed: 12 });
-  clip(R.mat, (a, b) => { fill([0, 0, a, b], PAINT.base); softBlobs(g, a, b, 6, 8, 12, 26, [PAINT.light, PAINT.dark], 0.2); g.strokeStyle = PAINT.dark; g.lineWidth = 3; g.strokeRect(0, 0, a, b); g.strokeStyle = rgba(PAINT.light, 0.7); g.lineWidth = 1.4; g.strokeRect(2.6, 2.6, a - 5.2, b - 5.2); }); // leather work mat, stitched like the bag: see below
+  // work mat: cream hide with one plain darker border, a little worn in the middle
+  fill(R.rim, '#8a4b34'); clip(R.mat, (a, b) => { fill([0, 0, a, b], '#f8e6be'); const q = g.createRadialGradient(a / 2, b / 2, 6, a / 2, b / 2, a * 0.6); q.addColorStop(0, 'rgba(255,246,218,0.8)'); q.addColorStop(1, 'rgba(222,176,116,0.5)'); g.fillStyle = q; g.fillRect(0, 0, a, b);
+    g.fillStyle = '#9c5a3c'; g.fillRect(0, 0, a, 3.6); g.fillRect(0, b - 3.6, a, 3.6); g.fillRect(0, 0, 7, b); g.fillRect(a - 7, 0, 7, b); });
   // leather
   const hide = (r, seed) => clip(r, (a, b) => { fill([0, 0, a, b], L.base); softBlobs(g, a, b, seed, 9, a * 0.12, a * 0.3, [L.light, L.dark], 0.22); }), stitch = (r, pts) => clip(r, () => { line(pts, rgba(L.dark, 0.55), 3.4); line(pts.map(([x, y]) => [x, y - 0.6]), '#ffdf9c', 1.7, [4.5, 4]); });
   hide(R.flap, 2); clip(R.flap, (a, b) => { vgrad(g, 0, 0, a, b, [[0, rgba(L.dark, 0.55)], [0.24, rgba(L.light, 0.1)], [0.4, rgba(L.light, 0.8)], [0.56, rgba(L.light, 0.12)], [0.86, rgba(L.dark, 0.05)], [1, rgba(L.dark, 0.5)]]); });
@@ -45,7 +45,6 @@ function draw(g, C) {
   hide(R.gusset, 7); innerShade(g, ...R.gusset, { sides: 'trbl', size: 16, color: L.dark, a: 0.6 }); { const [, , a, b] = R.gusset; clip(R.gusset, () => { const q = g.createLinearGradient(0, 0, a, 0); q.addColorStop(0.36, rgba(L.dark, 0)); q.addColorStop(0.5, rgba(L.dark, 0.5)); q.addColorStop(0.53, rgba(L.light, 0.4)); q.addColorStop(0.7, rgba(L.light, 0)); g.fillStyle = q; g.fillRect(0, 0, a, b); }); }
   clip(R.strap, (a, b) => { fill([0, 0, a, b], l('#7a2f20')); g.fillStyle = rgba(L.light, 0.8); g.fillRect(0, 0, 2, b); g.fillRect(a - 2, 0, 2, b); g.fillStyle = rgba(L.light, 0.16); g.fillRect(6, 0, a - 12, b); for (let i = 0; i < 3; i++) { g.fillStyle = l('#3d1218'); g.beginPath(); g.arc(a / 2, b * (0.76 + i * 0.075), 1.7, 0, 7); g.fill(); } });
   fill(R.lining, L.dark); fill(R.mortise, W.deep.dark); clip(R.cord, (a, b) => { fill([0, 0, a, b], l('#7a2f20')); g.fillStyle = rgba(L.light, 0.75); g.fillRect(0, 0, a, 4); g.fillRect(0, b - 4, a, 4); });
-  { const [, , a, b] = R.mat; clip(R.mat, () => line([[6.5, 6.5], [a - 6.5, 6.5], [a - 6.5, b - 6.5], [6.5, b - 6.5], [6.5, 6.5]], '#ffdf9c', 1.3, [3.6, 3.4])); }
   // sign: a satchel on cream
   clip(R.emblem, (a) => { fill([0, 0, a, a], '#fbeccb'); const c = a / 2, q = g.createRadialGradient(c, c, 24, c, c, 45); q.addColorStop(0, 'rgba(214,150,70,0)'); q.addColorStop(1, 'rgba(190,112,50,0.6)'); g.fillStyle = q; g.fillRect(0, 0, a, a);
     const box = (x, y, bw, bh, r, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(c + x - bw / 2, c + y, bw, bh, r); g.fill(); };
