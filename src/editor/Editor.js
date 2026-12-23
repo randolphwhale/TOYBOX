@@ -18,6 +18,7 @@ import { registerPanel } from './panels/registry.js';
 import { partGroups, plainProps } from '../core/LevelStore.js';
 import { STAR_TYPES } from '../game/GameProject.js';
 import { brushMethods } from './Brushes.js';
+import { placingMethods, SLICE_MIN, SLICE_MAX, fmtM } from './placing.js';
 import { sfx } from '../audio/Sfx.js';
 import { getTool, toolForKey } from './tools/registry.js';
 import { listCommands as busListCommands, onCommandsChange as busOnCommandsChange } from './tools/registry.js'; // W5a-SCHOOL S1 (command events)
@@ -49,7 +50,8 @@ import { subscribe as subscribeKeys } from '../input/keyState.js'; // FX-input
 //               previewPlayPause(), scrubPreview(t), stepPreview(dt) (, .), resetPreview() (Home), setPreviewSpeed(k)
 //   transform   Size gizmo = box handles for one or many parts (faces stretch from the opposite face, corners scale, Alt = about the centre,
 //               Ctrl = spread positions only); scaleSelectionBy(k), mirrorSelection('x'|'z'); routes ($motion / $ai pts) follow
-//               rotate / scale / mirror; edges + centres snap to neighbours while dragging (Shift = free); Alt+drag duplicates; Alt+arrows 0.1 m
+//               rotate / scale / mirror; edges + centres snap to neighbours while dragging (Shift = free); Alt+drag duplicates; Alt+arrows 0.1 m, Shift+up/down height
+//   placing     arrow keys move the piece being placed, Alt = strictly on the slice, [ ] move the slice (placing.js)
 //   clipboard   copy / paste / duplicate keep whole groups unique ("Coins 1" -> "Coins 2") with their rules; mirrored to toybox.clipboard.v1
 //               (paste between levels; Ctrl+Shift+V pastes in place there); copySettings() / pasteSettings() (Ctrl+Shift+C / V)
 //   saves       ensurePids(pred?) gives saved-forever parts (def.persistId, STAR_TYPES) unique $pids; copies never share one
@@ -128,7 +130,7 @@ export class Editor {
     store.on('added', (ps) => { this.stateDirty = true; const pop = this.active && ps.length <= 80; ps.forEach((p, i) => { this.scene3d.add(p); if (pop) this.scene3d.popIn(p.id, Math.min(i, 30) * 0.018); }); this.onStoreChange(); });
     store.on('removed', (ps) => { this.stateDirty = true; const poof = this.active && ps.length <= 80; for (const p of ps) { if (poof) this.scene3d.removeAnimated(p.id); else this.scene3d.remove(p.id); this.selection.delete(p.id); this.hiddenIds.delete(p.id); } this.onStoreChange(true); });
     store.on('changed', (ps) => { for (const p of ps) { this.scene3d.change(p); if (!this.stateDirty && (p.props?.$lock || p.props?.$layer || this.scene3d.isLocked(p.id))) this.stateDirty = true; } this.olDirty = true; this.onStoreChange(); });
-    store.on('reset', (lvl) => { this.hiddenIds.clear(); this.isolated = null; this.enteredGroup = null; this.stateDirty = true; this.scene3d.reset(lvl.parts); this.selection.clear(); this.onStoreChange(true); this.ui?.refreshLevel(); this.refreshBanner(); if (this.editingGame) this.ensurePids(null, 'Give saved ids'); });
+    store.on('reset', (lvl) => { this.endKeyPlace(); this.hiddenIds.clear(); this.isolated = null; this.enteredGroup = null; this.stateDirty = true; this.scene3d.reset(lvl.parts); this.selection.clear(); this.onStoreChange(true); this.ui?.refreshLevel(); this.refreshBanner(); if (this.editingGame) this.ensurePids(null, 'Give saved ids'); });
     store.on('settings', () => { this.scene3d.previewDirty = true; this.ui?.refreshLevel(); });
     store.on('ext', () => { this.stateDirty = true; this.olDirty = true; this.ui?.schedulePanel?.(); });
     this.scene3d.reset(store.getLevel().parts);
@@ -158,7 +160,7 @@ export class Editor {
     if (this.preview?.on) this.setPreview(false);
     this.closeCorePop?.(); for (const el of [this.pvBar, this.pvPill, this.grpBadge, this.banner]) if (el) el.style.visibility = 'hidden';
     this.scene3d.setGuides(null);
-    this.active = false; this.cancelGesture(); this.cancelPath?.(); this.clearBrushGfx?.(); this.scene3d.finishAnims(); this.root.visible = false; this.tc.detach(); this.tc.enabled = false; this.tcHelper.visible = false; this.scene3d.setHover(null); this.canvas.style.cursor = ''; this.ui.show(false); this.keys.clear(); this.cam.keys.clear();
+    this.active = false; this.alt = false; this.endKeyPlace(); this.cancelGesture(); this.cancelPath?.(); this.clearBrushGfx?.(); this.scene3d.finishAnims(); this.root.visible = false; this.tc.detach(); this.tc.enabled = false; this.tcHelper.visible = false; this.scene3d.setHover(null); this.canvas.style.cursor = ''; this.ui.show(false); this.keys.clear(); this.cam.keys.clear();
     this.rulesView?.hideDom?.();
     try { this.motion?.layer?.frame?.(0); } catch (err) { /* removes the motion preview bar while inactive */ }
     this.autosave.flush();
@@ -179,7 +181,7 @@ export class Editor {
     }
     this.updateGroupBadge(); this.placeOverlays();
     if (this.mouse.in && !this.ptr && this.cam.drag == null && this.lastMoveDirty) { this.lastMoveDirty = false; this.refreshHover(); }
-    this.updateCtxBar();
+    this.updateCtxBar(); this.keyTag();
     this.ui.updateOverlays?.(dt);
     const ct = this.customTool(); if (ct?.update) { try { ct.update(dt, this); } catch (err) { console.warn('[Editor] tool update failed', err); } }
     // Wave 2 frame hooks: motion routes + preview posing + path widget, then rule wires (both refresh while any tool is active)
@@ -248,6 +250,7 @@ export class Editor {
     this.cancelGesture(); if (t !== 'path') this.cancelPath?.();
     const prev = this.customTool();
     if (prev && t !== this.tool) { try { prev.deactivate?.(this); } catch (err) { console.warn('[Editor] tool deactivate failed', err); } }
+    if (t !== 'place' && t !== 'paint') this.endKeyPlace();
     const was = this.tool; this.tool = t; this.clearBrushGfx();
     if (custom && t !== was) { try { custom.activate?.(this); } catch (err) { console.warn('[Editor] tool activate failed', err); } }
     if (t !== 'select') this.scene3d.setHover(null);
@@ -292,7 +295,8 @@ export class Editor {
     if ((this.tool === 'place' || this.tool === 'paint' || this.tool === 'path') && this.placeType) this.scene3d.setGhostType(this.def(this.placeType), this.placePart());
     else { this.scene3d.setGhostType(null); }
   }
-  setLayer(y) { this.layerY = clamp(Math.round(y / HEIGHT_STEP) * HEIGHT_STEP, -200, 400); this.scene3d.setLayer(this.layerY); this.cam.goalTarget.y = this.layerY; this.ui.refreshLayer(); this.refreshHover(); }
+  // the slice (yellow grid) new pieces go on; free = any height, otherwise whole 0.5 m steps
+  setLayer(y, free = false) { if (!Number.isFinite(y)) return; this.layerY = clamp(free ? r2(y) : Math.round(y / HEIGHT_STEP) * HEIGHT_STEP, SLICE_MIN, SLICE_MAX); this.scene3d.setLayer(this.layerY); this.cam.goalTarget.y = this.layerY; this.ui.refreshLayer(); this.refreshHover(); }
   toggleSnap() { this.snap = !this.snap; this.savePrefs(); this.ui.refreshTools(); this.updateGizmo(); this.ui.toast(this.snap ? `Snap to grid: on (${this.gridSize} m)` : 'Snap to grid: off (free placement)', 'info', 1400); }
   setGridSize(g) { if (!GRID_SIZES.includes(g)) return; this.gridSize = g; this.snap = true; this.savePrefs(); this.ui.refreshTools(); this.updateGizmo(); this.refreshHover(); }
   setSnapAxis(ax, on) { this.snapAxes[ax] = !!on; this.savePrefs(); this.ui.refreshTools(); this.refreshHover(); }
@@ -667,6 +671,7 @@ export class Editor {
   // (or null) plus the cursor hit on the plane (Vector3 | null) to snapFn, which returns the final placement. null restores.
   setPlacementPlane(plane, snapFn = null) { this._placePlane = plane?.isPlane ? { plane, snap: typeof snapFn === 'function' ? snapFn : null } : null; try { this.refreshHover?.(); } catch (e) {} }
   computePlacement(free = false) {
+    const held = this.keyPlacement(); if (held) return held;
     const pp = this._placePlane; if (!pp) return this._surfacePlacement(free);
     let r = null; try { r = this._surfacePlacement(free); } catch (e) { r = null; }
     if (!pp.snap) return r;
@@ -686,7 +691,7 @@ export class Editor {
     // surface. On an empty build plane the pivot itself snaps to the layer.
     const out = (x, y, z, onPart, surface = false) => ({ pos: [r2(x), r2(y - (onPart ? oy : 0)), r2(z)], rot: this.placeRot, yaw: this.placeYaw, fx, fz, onPart, surface,
       ...(def.baseFor ? { baseOffset: [ox, oy, oz] } : {}) });
-    const hp = this.hitPart(true);
+    const hp = this.alt ? null : this.hitPart(true); // Alt: strictly on the slice
     if (hp) {
       const h = hp.hit; const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
       const part = this.store.get(hp.id);
@@ -733,7 +738,7 @@ export class Editor {
   }
   refreshHover() {
     if (!this.active) return;
-    if (!this.mouse.in || this.cam.dragging || this.ui.modal.open) { this.scene3d.showGhosts([]); if (this.scatterRing) this.scatterRing.visible = false; this.scene3d.setHover(null); this.hoverId = null; this.ui.hoverTag(null); this.ui.refreshStatus(); return; }
+    if ((!this.mouse.in && !this.keyPlacement()) || this.cam.dragging || this.ui.modal.open) { this.scene3d.showGhosts([]); if (this.scatterRing) this.scatterRing.visible = false; this.scene3d.setHover(null); this.hoverId = null; this.ui.hoverTag(null); this.ui.refreshStatus(); return; }
     const t = this.tool;
     const ct = this.customTool(t);
     if (ct?.onHover) { this.scene3d.showGhosts([]); try { ct.onHover(this); } catch (err) { console.warn('[Editor] tool hover failed', err); } this.ui.refreshStatus(); return; }
@@ -747,8 +752,10 @@ export class Editor {
       const cells = this.ptr?.kind === 'paint' ? this.cellsBetween(this.ptr.start, pl, this.ptr.area) : [pl];
       this.ptrCells = cells;
       this.scene3d.showGhosts(cells, this.maxReached(this.placeType, cells.length));
+      this.scene3d.showGhostFrames(pl.byKeys || this.alt ? this.ghostBoxes(cells.slice(0, 60)) : null);
       this.cursorWorld = pl.pos; this.scene3d.setHover(null);
-      this.ui.hoverTag(cells.length > 200 ? `${cells.length} × ${this.def(this.placeType)?.label ?? ''}: that is a lot of parts (a stretched one is lighter)` : cells.length > 1 ? `${cells.length} × ${this.def(this.placeType)?.label ?? ''}` : pl.onPart && pl.surface ? `on ${this.def(pl.onPart.type)?.label ?? 'part'} · ${pl.pos[1].toFixed(2).replace(/\.?0+$/, '')} m` : null, this.mouse.x, this.mouse.y, 'place');
+      if (pl.byKeys) { this.keyTag(); this.ui.refreshStatus(); return; }
+      this.ui.hoverTag(cells.length > 200 ? `${cells.length} × ${this.def(this.placeType)?.label ?? ''}: that is a lot of parts (a stretched one is lighter)` : cells.length > 1 ? `${cells.length} × ${this.def(this.placeType)?.label ?? ''}` : pl.onPart && pl.surface ? `on ${this.def(pl.onPart.type)?.label ?? 'part'} · ${pl.pos[1].toFixed(2).replace(/\.?0+$/, '')} m` : this.alt ? `on the slice · ${fmtM(this.layerY)} m` : null, this.mouse.x, this.mouse.y, 'place');
     } else {
       this.scene3d.showGhosts([]);
       // Size handles: highlight + what the drag does
@@ -788,10 +795,10 @@ export class Editor {
     });
     addEventListener('keydown', (e) => this.onKey(e, true));
     addEventListener('keyup', (e) => this.onKey(e, false));
-    addEventListener('blur', () => { this.keys.clear(); this.cam.keys.clear(); this.spaceDown = false; this.shift = false; });
+    addEventListener('blur', () => { this.keys.clear(); this.cam.keys.clear(); this.spaceDown = false; this.shift = false; this.alt = false; });
     // FX-input: keyups a panel ate (Library / Share stop them) or that came while the editor was inactive (released in play) and the
     // shared release-alls (blur, hidden, a modal, play start) reach the fly-camera keys too: no camera drifting on by itself
-    subscribeKeys((ev) => { if (ev.type === 'releaseAll') { this.keys.clear(); this.cam.keys.clear(); this.spaceDown = false; this.shift = false; } else if (ev.type === 'up') { this.keys.delete(ev.code); this.cam.keys.delete(ev.code); } });
+    subscribeKeys((ev) => { if (ev.type === 'releaseAll') { this.keys.clear(); this.cam.keys.clear(); this.spaceDown = false; this.shift = false; this.alt = false; } else if (ev.type === 'up') { if (ev.code === 'AltLeft' || ev.code === 'AltRight') this.alt = false; this.keys.delete(ev.code); this.cam.keys.delete(ev.code); } });
   }
   onDown(e) {
     if (!this.active || this.ui.modal.open) return;
@@ -805,13 +812,16 @@ export class Editor {
     }
     if (e.button !== 0) return;
     if (this.tc.enabled && (this.tc.dragging || this.tc.axis)) return;
-    this.shift = e.shiftKey;
+    this.shift = e.shiftKey; this.alt = e.altKey;
     this.closeCorePop?.();
+    if (this.keyPlacement()) { if (!this.pointerTakesOver(e.clientX, e.clientY)) { this.placeAtKeys(); return; } }
     // Alt: click = eyedropper; drag on a part = drag a copy (Select tool); drag on empty space = orbit (Alt+Shift = pan), for trackpads
     // a registered tool may claim Alt+drag first (Terrain > Push / pull: Alt+drag a face = extrude); `wantsAlt` is a flag or (e, ed) => bool
     if (e.altKey) { const ct0 = this.customTool(this.tool); let wa = false; try { wa = typeof ct0?.wantsAlt === 'function' ? !!ct0.wantsAlt(e, this) : !!ct0?.wantsAlt; } catch (err) { wa = false; }
       if (wa && ct0.onPointerDown) { this.ptr = { kind: 'custom', tool: ct0 }; this.capture(e); try { ct0.onPointerDown(e, this); } catch (err) { console.warn('[Editor] tool pointerdown failed', err); } return; } }
-    if (e.altKey) { const hp = this.hitPart(); this.ptr = { kind: 'alt', x: e.clientX, y: e.clientY, hp, shift: e.shiftKey }; this.capture(e); return; }
+    // while placing (Place, Paint, Line brush) Alt means "strictly on the slice": the click places; Alt+Shift+drag still orbits for trackpads
+    const placing = !!this.placeType && (this.tool === 'place' || this.tool === 'paint' || this.tool === 'path');
+    if (e.altKey && !(placing && !e.shiftKey)) { const hp = this.hitPart(); this.ptr = { kind: 'alt', placing, x: e.clientX, y: e.clientY, hp, shift: e.shiftKey }; this.capture(e); return; }
     // Size gizmo handles come before parts (editor_ux.md 19 note 5)
     if (this.tool === 'select' && this.gizmoMode === 'scale' && this.selection.size) { const hd = this.scene3d.pickHandle(this.raycaster); if (hd && this.beginScaleDrag(hd, e)) return; }
     const t = this.tool;
@@ -843,20 +853,21 @@ export class Editor {
   capture(e) { try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {} }
   onMove(e) {
     if (!this.active) return;
-    this.shift = e.shiftKey;
+    this.shift = e.shiftKey; this.alt = e.altKey;
     if (this.cam.dragging) { this.cam.moveDrag(e); return; }
     const pd = this.ui.paletteDrag;
     if (pd && !pd.moved && e.target === this.canvas && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 8) { pd.moved = true; this.pickType(pd.id); }
     if (e.target !== this.canvas && !this.ptr) { if (this.mouse.in) { this.mouse.in = false; this.refreshHover(); } return; }
     if (e.target === this.canvas) this.mouse.in = true;
     this.setMouse(e);
+    if (this.keyPlace && !this.ptr && !this.pointerTakesOver(e.clientX, e.clientY)) return;
     const p = this.ptr;
     const ct = this.customTool();
     if (ct?.onPointerMove) { try { ct.onPointerMove(e, this); } catch (err) { console.warn('[Editor] tool pointermove failed', err); } if (p?.kind === 'custom') return; }
     if (p?.kind === 'alt') {
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) <= 4) return;
       if (p.hp && !p.shift && this.tool === 'select') this.beginDupDrag(p, e);
-      else { this.ptr = null; this.cam.startDrag(p.shift ? 'pan' : 'orbit', { clientX: p.x, clientY: p.y }); this.cam.moveDrag(e); }
+      else { this.ptr = null; this.cam.startDrag(p.shift && !p.placing ? 'pan' : 'orbit', { clientX: p.x, clientY: p.y }); this.cam.moveDrag(e); }
       return;
     }
     if (p?.kind === 'scale') { this.moveScaleDrag(e); return; }
@@ -884,7 +895,7 @@ export class Editor {
   onUp(e) {
     if (!this.active) return;
     if (this.cam.dragging && (e.button === 2 || e.button === 1 || e.button === 0)) {
-      const d = this.cam.endDrag();
+      const d = this.cam.endDrag(); if (this.keyPlace) this.keyPlace.mouse = { x: e.clientX, y: e.clientY };
       // right-click without drag in place mode: back to select (quick cancel)
       if (d && d.moved < 4 && e.button === 2 && this.tool === 'path' && this.pathPts.length >= 2) this.finishPath();
       else if (d && d.moved < 4 && e.button === 2 && this.tool === 'path' && this.pathPts.length) this.cancelPath();
@@ -899,9 +910,12 @@ export class Editor {
     const p = this.ptr; if (!p) return;
     if (p.kind === 'scale') { this.endScaleDrag(); this.refreshHover(); return; }
     this.ptr = null;
+    if (p.kind === 'alt' && p.placing) { // Alt+Shift+click while placing: off-grid, on the slice
+      this.setMouse(e); if (this.tool === 'path') this.pathClick(e); else { const pl = this.computePlacement(true); if (pl) this.commitPlacement([pl]); }
+      this.refreshHover(); return;
+    }
     if (p.kind === 'alt') { // Alt+click without a drag: eyedropper
-      const hp = p.hp; if (hp) { const q = this.store.get(hp.id); if (q) { const opts = q.type === 'polygon_decor' ? drawingBrush(q) : { props: plainProps(q), rot: q.rot, yaw: q.yaw, scale: q.scale }; this.pickType(q.type, { ...opts, fromEyedropper: true }); this.ui.toast('Picked ' + (this.def(q.type)?.label ?? q.type) + ' (eyedropper)', 'good', 1300); } }
-      return;
+      this.pickUnder(p.hp); return;
     }
     if (p.kind === 'custom') { try { p.tool.onPointerUp?.(e, this); } catch (err) { console.warn('[Editor] tool pointerup failed', err); } return; }
     if (p.kind === 'paint') { this.setMouse(e); const cells = this.ptrCells?.length ? this.ptrCells : [p.start]; this.commitPlacement(cells); }
@@ -925,6 +939,10 @@ export class Editor {
       else if (!p.additive) this.clearSelection();
     }
     this.refreshHover();
+  }
+  // eyedropper: take the piece under the pointer (Alt+click, or I in any tool) as the one to place
+  pickUnder(hp) {
+    if (hp) { const q = this.store.get(hp.id); if (q) { const opts = q.type === 'polygon_decor' ? drawingBrush(q) : { props: plainProps(q), rot: q.rot, yaw: q.yaw, scale: q.scale }; this.pickType(q.type, { ...opts, fromEyedropper: true }); this.ui.toast('Picked ' + (this.def(q.type)?.label ?? q.type) + ' (eyedropper)', 'good', 1300); } }
   }
   commitPlacement(cells) {
     if (!cells.length) return;
@@ -976,6 +994,11 @@ export class Editor {
     const code = e.code;
     if (code === 'Tab' && e._tbTabUsed) { e.preventDefault(); return; } // p2_tabpick: this Tab just left play (App): not a new Play
     if (code === 'ShiftLeft' || code === 'ShiftRight') { this.shift = down; if (this.mouse.in) this.refreshHover(); }
+    if (code === 'AltLeft' || code === 'AltRight') {
+      this.alt = down && !(e.ctrlKey && code === 'AltRight'); // AltGr reports Ctrl+Alt
+      // a bare Alt press would move the focus to the browser's menu bar
+      if (this.placeType && (this.tool === 'place' || this.tool === 'paint' || this.tool === 'path') && !isTyping(e) && !this.ui.modal.open) { e.preventDefault(); if (this.mouse.in) this.refreshHover(); }
+    }
     if (!down) {
       this.cam.keys.delete(code);
       // Space: a tap toggles the Preview clock, holding it while dragging still pans (editor_ux.md 21 decision 1, both kept)
@@ -994,12 +1017,14 @@ export class Editor {
       if (k) { e.preventDefault(); k(); }
       return;
     }
+    const ct = this.customTool();
+    if (this.placeKey(e)) { e.preventDefault(); return; }
     if (e.altKey) {
-      const ak = { KeyH: () => this.showAll(), ArrowLeft: () => this.nudge(-1, 0, true), ArrowRight: () => this.nudge(1, 0, true), ArrowUp: () => this.nudge(0, 1, true), ArrowDown: () => this.nudge(0, -1, true), PageUp: () => this.raise(0.1), PageDown: () => this.raise(-0.1) }[code];
+      const ak = { BracketLeft: () => this.stepSlice(-1, 'jump'), BracketRight: () => this.stepSlice(1, 'jump'), KeyH: () => this.showAll(), ArrowLeft: () => this.nudge(-1, 0, true), ArrowRight: () => this.nudge(1, 0, true), ArrowUp: () => this.nudge(0, 1, true), ArrowDown: () => this.nudge(0, -1, true), PageUp: () => this.raise(0.1), PageDown: () => this.raise(-0.1) }[code];
+      if (e.shiftKey && !ct && (code === 'ArrowUp' || code === 'ArrowDown')) { e.preventDefault(); this._keyRepeat = !!e.repeat; try { this.raise(code === 'ArrowUp' ? 0.1 : -0.1); } finally { this._keyRepeat = false; } return; }
       if (ak) { e.preventDefault(); this._keyRepeat = !!e.repeat; try { ak(); } finally { this._keyRepeat = false; } }
       return;
     }
-    const ct = this.customTool();
     if (ct?.onKey) { let used = false; try { used = !!ct.onKey(e, this); } catch (err) { console.warn('[Editor] tool key failed', err); } if (used) { e.preventDefault(); return; } }
     if (this.tool === 'path' && this.pathPts.length) {
       const pk = { Enter: () => this.finishPath(), NumpadEnter: () => this.finishPath(), Backspace: () => this.undoPathPoint(), Delete: () => this.undoPathPoint(), Escape: () => this.cancelPath() }[code];
@@ -1012,11 +1037,12 @@ export class Editor {
       KeyR: () => this.rotateSel(e.shiftKey ? -1 : 1), KeyQ: () => this.yawSel(-15), KeyE: () => this.yawSel(15), KeyG: () => this.toggleSnap(),
       KeyF: () => this.focusSelection(), KeyP: () => (e.shiftKey ? this.playFromHere(true) : this.play()), Tab: () => this.play(),
       KeyH: () => (e.shiftKey ? this.isolateSelection() : this.hideSelection()), Home: () => this.resetPreview(),
-      Comma: () => this.preview.on && this.stepPreview(-0.1), Period: () => this.preview.on && this.stepPreview(0.1), End: () => this.dropToGround(), BracketLeft: () => this.setLayer(this.layerY - HEIGHT_STEP), BracketRight: () => this.setLayer(this.layerY + HEIGHT_STEP),
+      Comma: () => this.preview.on && this.stepPreview(-0.1), Period: () => this.preview.on && this.stepPreview(0.1), End: () => this.dropToGround(), BracketLeft: () => this.stepSlice(-1, e.shiftKey ? 'fine' : 'step'), BracketRight: () => this.stepSlice(1, e.shiftKey ? 'fine' : 'step'),
+      KeyI: () => this.pickUnder(this.mouse.in ? this.hitPart() : null),
       Delete: () => this.deleteSelection(), Backspace: () => this.deleteSelection(), Digit1: () => this.setGizmoMode('translate'), Digit2: () => this.setGizmoMode('rotate'), Digit3: () => this.setGizmoMode('scale'),
       PageUp: () => this.raise(HEIGHT_STEP), PageDown: () => this.raise(-HEIGHT_STEP), Slash: () => (e.shiftKey || e.key === '?' ? this.ui.openHelp() : this.ui.openCmdk?.()), F1: () => this.ui.openHelp(),
       Escape: () => { if (this.corePop) { this.closeCorePop(); return; } if (this.ui.closePopovers?.()) return; if (this.ptr) this.cancelGesture(true); else if (this.tool !== 'select') this.setTool('select'); else if (this.enteredGroup) this.leaveGroup(); else this.clearSelection(); },
-      ArrowLeft: () => this.nudge(-1, 0), ArrowRight: () => this.nudge(1, 0), ArrowUp: () => this.nudge(0, 1), ArrowDown: () => this.nudge(0, -1),
+      ArrowLeft: () => this.nudge(-1, 0), ArrowRight: () => this.nudge(1, 0), ArrowUp: () => (e.shiftKey ? this.raise(HEIGHT_STEP) : this.nudge(0, 1)), ArrowDown: () => (e.shiftKey ? this.raise(-HEIGHT_STEP) : this.nudge(0, -1)),
     }[code];
     if (act) { e.preventDefault(); if (!e.repeat || code.startsWith('Arrow') || code.startsWith('Page') || code.startsWith('Bracket') || code === 'Comma' || code === 'Period') { this._keyRepeat = !!e.repeat; try { act(); } finally { this._keyRepeat = false; } } return; }
     const rt = toolForKey(code); if (rt) { e.preventDefault(); if (!e.repeat) this.setTool(rt.id); return; }
@@ -1025,7 +1051,7 @@ export class Editor {
   }
 }
 
-Object.assign(Editor.prototype, brushMethods);
+Object.assign(Editor.prototype, brushMethods, placingMethods);
 // first part under the cursor when it is locked (hover hint: locked parts are not pickable)
 Editor.prototype.lockedUnderCursor = function () {
   let any = false; for (const e of this.scene3d.entries.values()) if (e.locked && !e.hidden) { any = true; break; }

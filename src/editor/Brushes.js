@@ -83,7 +83,7 @@ export const brushMethods = {
     const out = []; const tan = new THREE.Vector3(1, 0, 0), pt = new THREE.Vector3();
     const part = this.placePart(), sz = defSize(def, part), sc = this.placeScale;
     const fx = sz[0] * sc[0], fz = sz[2] * sc[2];
-    const objs = this.pathFollow ? this.surfacePickables(null) : null;
+    const objs = this.pathFollow && !this.alt && !this.pathOnSlice ? this.surfacePickables(null) : null;
     const offs = this.placeRot * 90 + this.placeYaw;
     for (let i = 0; i < n; i++) {
       if (curve) { const u = L > 0 ? Math.min(1, (i * step) / L) : 0; curve.getPointAt(u, pt); curve.getTangentAt(u, tan); } else pt.copy(v[0]);
@@ -134,6 +134,8 @@ export const brushMethods = {
     if (e.detail >= 2 && this.pathPts.length >= 2) { this.finishPath(); return; }
     if (last && Math.hypot(last[0] - pl.pos[0], last[2] - pl.pos[2]) < 0.3) return;
     if (this.pathPts.length >= 256) { this.ui.toast('That is a lot of points! Press Enter to place the path.', 'info'); return; }
+    if (!this.pathPts.length) this.pathOnSlice = false;
+    if (this.alt) this.pathOnSlice = true; // a point set with Alt keeps the whole line at the heights clicked
     this.pathPts.push(pl.pos); this.sound('point'); this.refreshHover(); this.ui.refreshStatus(); this.ui.schedulePanel(true);
   },
   finishPath() {

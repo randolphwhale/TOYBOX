@@ -17,6 +17,7 @@ import { levelSongs,cueTimes } from '../../audio/songFile.js';
 // API: openCutsceneEditor(ed, name?, {create}), CUT_PRESETS, makePreset(ed, kind); globalThis.__tbCutsceneEditor = {open}.
 import * as THREE from 'three';
 import { registerPanel } from '../panels/registry.js';
+import { MAX_PITCH } from '../EditorCamera.js';
 import { h, isTyping } from '../dom.js';
 import { icon } from '../icons.js';
 const ico = (n, s = 14) => h('span', { class: 'dg-ico', html: icon(n, s) });
@@ -254,7 +255,7 @@ function flyToShot(ed, s) {
   if (!s?.pos) return;
   const pos = new THREE.Vector3(...s.pos); const look = pointOf(ed, s.target) || (Array.isArray(s.look) ? new THREE.Vector3(...s.look) : null); if (!look) return;
   const d = pos.clone().sub(look); const dist = Math.max(3, d.length());
-  const cam = ed.cam; cam.goalTarget.copy(look); cam.goalDist = dist; cam.goalPitch = Math.max(0.08, Math.min(1.5, Math.asin(Math.max(-1, Math.min(1, d.y / dist)))));
+  const cam = ed.cam; cam.goalTarget.copy(look); cam.goalDist = dist; cam.goalPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, Math.asin(Math.max(-1, Math.min(1, d.y / dist)))));
   let yaw = Math.atan2(d.x, d.z); while (yaw - cam.yaw > Math.PI) yaw -= Math.PI * 2; while (yaw - cam.yaw < -Math.PI) yaw += Math.PI * 2; cam.goalYaw = yaw; cam.flyT = 0.7;
 }
 function addShotHere() {
