@@ -30,7 +30,7 @@
 //   });
 //   off();  // unregister
 //
-// Keys already used by the editor (avoid): V B N L K X R Q E G F P W A S D 1 2 3 [ ] / F1 Esc Del End PgUp PgDn arrows Space Tab.
+// Keys already used by the editor (avoid): V B N L K X R Q E G F I P W A S D 1 2 3 [ ] / F1 Esc Del End PgUp PgDn arrows Space Tab.
 // Reserved by editor_ux.md 3.2 for Wave 2 tools: M (Motion) C (Wire) T (Terrain) U (Water) O (Volume) J (Jump ruler).
 // EditorUI renders a rail button for every registered tool after the built-in ones and re-renders on change (late registration is fine).
 //
@@ -56,7 +56,7 @@
 
 const BUILTIN = new Set(['select', 'place', 'paint', 'path', 'scatter', 'erase']);
 // KeyboardEvent.codes the Editor handles itself before registered tools see them (Editor.js onKey)
-export const RESERVED_CODES = new Set(['KeyV', 'KeyB', 'KeyN', 'KeyL', 'KeyK', 'KeyX', 'KeyR', 'KeyQ', 'KeyE', 'KeyG', 'KeyF', 'KeyP', 'KeyW', 'KeyA', 'KeyS', 'KeyD',
+export const RESERVED_CODES = new Set(['KeyV', 'KeyB', 'KeyN', 'KeyL', 'KeyK', 'KeyX', 'KeyR', 'KeyQ', 'KeyE', 'KeyG', 'KeyF', 'KeyI', 'KeyP', 'KeyW', 'KeyA', 'KeyS', 'KeyD',
   'Digit1', 'Digit2', 'Digit3', 'BracketLeft', 'BracketRight', 'Slash', 'F1', 'Escape', 'Delete', 'Backspace', 'End', 'PageUp', 'PageDown', 'Space', 'Tab',
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 export const PLANNED_KEYS = { KeyM: 'Motion', KeyC: 'Wire', KeyT: 'Terrain', KeyU: 'Water', KeyO: 'Volume', KeyJ: 'Jump ruler' };
