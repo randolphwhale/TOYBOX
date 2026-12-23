@@ -1,0 +1,1 @@
+{ "title": "Spells, mods and fusion", "dir": "r3", "batches": [ { "label": "Spells as scrolls", "pieces": ["spell_fireball", "spell_shield_bubble"] }, { "label": "Mana, mods and fusion", "pieces": ["mana_crystal", "mod_bouncer", "fusion_tome", "fusion_primer"] } ] }
