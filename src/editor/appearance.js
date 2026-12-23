@@ -102,7 +102,6 @@ export const appearance = {
       const note=document.createElement('p');note.className='tb-xnote';
       note.textContent='False terrain has no collision. It looks solid until Pip enters, then reveals the path. This takes priority over the Camera setting.';
       host.append(note);
-      el.append(note);
     }
     control('Invisible in play','checkbox',v.invisible,x=>patch('invisible',x));
     control('Cast shadow','select',v.shadow||'default',x=>patch('shadow',x),[['default','As designed'],['on','Always'],['off','Never']]);

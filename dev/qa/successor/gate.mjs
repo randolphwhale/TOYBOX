@@ -10,6 +10,7 @@ import os from 'os';
 import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
+import { serve } from '../lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../../..');
 const OUT = '/tmp/toybox-gate', DIST = path.join(OUT, 'dist'), KNOWN = path.join(HERE, 'gate.known.json');
@@ -24,13 +25,14 @@ let checks = [
   ...QA('v1_ai.test replay menu.nav level.compat replay36 f3_aim'), // longest first
   ...ALL('dev/qa'), ...ALL('dev/qa/successor'), ...ALL('dev/A'),
   ...QA('determinism.lint originality.lint ribbon39 mesh39 actors39 gravity23 surface25 riders25 spin31 flip37 p2_movement k1_view k2_mode windows38 press38'),
-  `dev/qa/w3_chunks.mjs --dist ${DIST}`,
+  `dev/qa/w3_chunks.mjs --dist ${DIST}`, 'dev/qa/sizes43.browser.mjs',
+  ...['1/3', '2/3', '3/3'].map((s) => `dev/qa/sizes43.mjs --shard=${s}`),
 ];
 checks = [...new Set(checks)].filter((c) => (!has('quick') || !SLOW.has(c)) && (!only.length || only.some((o) => c.includes(o))));
 
 const run = (cmd, argv, log) => new Promise((done) => {
   const t0 = Date.now(); let text = '';
-  const p = spawn(cmd, argv, { cwd: ROOT, detached: true });
+  const p = spawn(cmd, argv, { cwd: ROOT, detached: true, env: { ...process.env, QA_DIST: DIST } });
   const kill = setTimeout(() => { text += `\nFAIL: no result after ${LIMIT} s\n`; try { process.kill(-p.pid, 'SIGKILL'); } catch { /* already gone */ } }, LIMIT * 1000);
   p.stdout.on('data', (d) => { text += d; }); p.stderr.on('data', (d) => { text += d; });
   p.on('close', (code) => { clearTimeout(kill); fs.writeFileSync(log, text); done({ code: code ?? 1, text, secs: Math.round((Date.now() - t0) / 1000) }); });
@@ -43,6 +45,8 @@ const failures = (r) => {
 };
 
 fs.mkdirSync(OUT, { recursive: true });
+const { srv, url } = serve(DIST); // for the checks that take --url
+checks.push(...['arrow,pointer,selected', 'slice', 'group,view', 'unchanged'].map((o) => `dev/qa/placing.browser.mjs --url=${url} --only=${o}`).filter((c) => !only.length || only.some((o) => c.includes(o))));
 const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) : {};
 const b = await run('npx', ['vite', 'build', '--outDir', DIST, '--emptyOutDir'], path.join(OUT, 'build.log'));
 if (b.code) { console.error(b.text.slice(-3000)); console.error('\nThe build fails.'); process.exit(1); }
@@ -64,4 +68,4 @@ if (has('update')) {
   fs.writeFileSync(KNOWN, JSON.stringify(Object.fromEntries(Object.entries(out).sort()), null, 1) + '\n'); console.log('recorded known failures'); process.exit(0);
 }
 console.log(bad ? `\n${bad} check(s) with new failures` : '\nNo new failures.');
-process.exit(bad ? 1 : 0);
+srv.close(); process.exit(bad ? 1 : 0);
