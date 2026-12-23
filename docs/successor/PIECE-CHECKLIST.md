@@ -122,6 +122,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 11. In the editor
 
 - [ ] It can be placed, moved, turned, resized, copied, undone and saved without surprises, on the ground, on the side of another piece and in empty air.
+- [ ] If it belongs on a wall, its definition says `goesOn: ['wall']` or `['floor', 'wall']`, and its back is local -Z, so it turns to face out from a wall by itself. *(ours)*
 - [ ] Its palette picture shows the current model.
 - [ ] If it is terrain, touching or overlapping identical pieces **join** into one shape (with a "don't join" option). Pieces with their own motion or their own hidden or appearing setting do not join, unless the whole group shares it.
 - [ ] Panels and pop-ups keep their size while in use. Pressing, selecting or playing never changes the size or moves the controls. An option that only sometimes applies stays visible, greyed out.

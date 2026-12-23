@@ -1,3 +1,4 @@
+import { strikeBtn } from '../../input/strike.js';
 import { blendView } from '../../play/camera/blendView.js';
 // k1_view runtime: ctx.kits.view (API in ./index.js). One service per World build:
 //   * resolves the active view every substep: a View Zone (highest priority) > a quest side-view room (mv_room view side) > the level
@@ -775,7 +776,7 @@ export function createView(ctx, world) {
       const inp=ctx.input;
       moveFields(p);
       // facing lock while attacking (top-down): face the aim, keep that facing through the swing
-      if (inp?.attack?.pressed && (R.kind === 'top' || R.kind === 'room') && !p.mounted) {
+      if (strikeBtn(inp)?.pressed && (R.kind === 'top' || R.kind === 'room') && !p.mounted) {
         if (V.aim.src !== 'facing' && V.aim.t < 3) p.yaw = aimYaw();
         lockYaw = p.yaw; lockT = 0.34;
       }

@@ -22,6 +22,8 @@ import { registerPanel } from './panels/registry.js';
 import { partGroups, plainProps } from '../core/LevelStore.js';
 import { STAR_TYPES } from '../game/GameProject.js';
 import { brushMethods } from './Brushes.js';
+import { surfaceMethods, splitYaw, totalYawDeg } from './surfaces.js';
+import { dragMethods } from './dragging.js';
 import { placingMethods, SLICE_MIN, SLICE_MAX, fmtM } from './placing.js';
 import { sfx } from '../audio/Sfx.js';
 import { getTool, toolForKey } from './tools/registry.js';
@@ -57,6 +59,7 @@ import { subscribe as subscribeKeys } from '../input/keyState.js'; // FX-input
 //   transform   Size gizmo = box handles for one or many parts (faces stretch from the opposite face, corners scale, Alt = about the centre,
 //               Ctrl = spread positions only); scaleSelectionBy(k), mirrorSelection('x'|'z'); routes ($motion / $ai pts) follow
 //               rotate / scale / mirror; edges + centres snap to neighbours while dragging (Shift = free); Alt+drag duplicates; Alt+arrows 0.1 m, Shift+up/down height
+//   surfaces    a new or dragged piece goes on the face under the pointer: top, side or underside (surfaces.js, dragging.js)
 //   placing     arrow keys move the piece being placed, Alt = strictly on the slice, [ ] move the slice (placing.js)
 //   clipboard   copy / paste / duplicate keep whole groups unique ("Coins 1" -> "Coins 2") with their rules; mirrored to toybox.clipboard.v1
 //               (paste between levels; Ctrl+Shift+V pastes in place there); copySettings() / pasteSettings() (Ctrl+Shift+C / V)
@@ -69,8 +72,6 @@ const NON_SURFACE = new Set(['items', 'powerups', 'enemies']);
 export const GRID_SIZES = [0.5, 1, 2];
 const r2 = (v) => Math.round(v * 1000) / 1000;
 const REPEAT_LABELS = new Set(['Nudge', 'Raise', 'Lower', 'Turn']); // commitEdit folds a held key's repeats into one undo step
-const totalYawDeg = (p) => (p.rot || 0) * 90 + (p.yaw || 0);
-function splitYaw(deg) { deg = ((deg % 360) + 360) % 360; let rot = Math.round(deg / 90) % 4; let yaw = deg - Math.round(deg / 90) * 90; if (Math.abs(yaw) < 1e-6) yaw = 0; return { rot, yaw: r2(yaw) }; }
 
 import { captureGhost } from './ghostRecording.js';
 export class Editor {
@@ -82,7 +83,7 @@ export class Editor {
     try { registry.attachMeta?.(STUB_META); } catch (e) { console.warn('[Editor] stub meta', e); }
     this.sampleLevel = deps.sampleLevel || builtinSample;
     this.active = false;
-    this.tool = 'select'; this.placeType = null; this.placeRot = 0; this.placeYaw = 0; this.placeProps = {}; this.placeScale = [1, 1, 1];
+    this.tool = 'select'; this.placeType = null; this.placeRot = 0; this.placeYaw = 0; this.wallTurn = 0; this.placeProps = {}; this.placeScale = [1, 1, 1];
     this.snap = true; this.layerY = 0; this.gizmoMode = 'translate';
     this.prefs = loadPrefs();
     this.gridSize = GRID_SIZES.includes(this.prefs.gridSize) ? this.prefs.gridSize : GRID;
@@ -277,7 +278,7 @@ export class Editor {
       this.scatterDesign = { ...this.placePart(), source: this.drawingSource };
     }
     this.placeType = id;
-    this.drawingSource = opts.drawingSource;
+    this.drawingSource = opts.drawingSource; this.wallTurn = 0;
     this.placeProps = opts.props ? structuredClone(opts.props) : {};
     this.placeScale = opts.scale ? [...opts.scale] : [1, 1, 1];
     if (opts.rot !== undefined) { this.placeRot = opts.rot; this.placeYaw = opts.yaw || 0; }
@@ -353,6 +354,7 @@ export class Editor {
       d.x = this.snapV(d.x, 'x'); d.y = this.snapV(d.y, 'y'); d.z = this.snapV(d.z, 'z');
       if (this.snap && !this.shift) { st.snapCtx ??= this.buildSnapCtx(st.parts); [d.x, d.z] = this.snapToThings(st.snapCtx, d.x, d.z); }
       this.liveApply(st.parts, (p) => ({ pos: [r2(p.pos[0] + d.x), r2(p.pos[1] + d.y), r2(p.pos[2] + d.z)] }));
+      this.selectionLandingLine();
     } else if (mode === 'rotate') {
       const q = P.quaternion; let ang = 2 * Math.atan2(q.y, q.w);
       let dA = wrapAngle(ang - st.ang); let deg = (dA * 180) / Math.PI; if (this.snap) deg = Math.round(deg / 15) * 15; dA = (deg * Math.PI) / 180;
@@ -374,7 +376,7 @@ export class Editor {
     }
   }
   tcEnd() {
-    const mode = this.tc.mode; this.tcStart = null; this.scene3d.setGuides(null);
+    const mode = this.tc.mode; this.tcStart = null; this.scene3d.setGuides(null); this.showLandingLine(null);
     this.commitEdit(mode === 'translate' ? 'Move' : mode === 'rotate' ? 'Rotate' : 'Resize');
     this.updateGizmo();
   }
@@ -487,6 +489,7 @@ export class Editor {
     if (added.length) { this.setTool('select'); this.setSelection(added.map((p) => p.id)); }
   }
   rotateSel(dir) {
+    if (this.turnOnWall(dir * 90)) return;
     if (this.tool === 'place' || this.tool === 'paint' || this.tool === 'path' || this.tool === 'scatter') { this.placeRot = (this.placeRot + dir + 4) % 4; this.refreshGhostType(); this.refreshHover(); this.ui.schedulePanel(true); return; }
     const parts = this.selectedParts(); if (!parts.length) return;
     const piv = this.selectionPivot(parts); const multi = parts.length > 1;
@@ -498,6 +501,7 @@ export class Editor {
     }, 'Rotate');
   }
   yawSel(deg) {
+    if (this.turnOnWall(deg)) return;
     if (this.tool === 'place' || this.tool === 'paint' || this.tool === 'path' || this.tool === 'scatter') { const s = splitYaw(this.placeRot * 90 + this.placeYaw + deg); this.placeRot = s.rot; this.placeYaw = s.yaw; this.refreshHover(); this.ui.schedulePanel(true); return; }
     const parts = this.selectedParts(); const piv = parts.length > 1 ? this.selectionPivot(parts) : null; const a = (deg * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
     this.editSelected((p) => {
@@ -507,8 +511,8 @@ export class Editor {
       return out;
     }, 'Turn');
   }
-  nudge(ix, iz, fine = false) { const [dx, dz] = this.cam.relAxis(ix, iz); const st = fine ? 0.1 : this.snap ? this.gridSize : 0.25; this.editSelected((p) => ({ pos: [r2(p.pos[0] + dx * st), p.pos[1], r2(p.pos[2] + dz * st)] }), 'Nudge'); }
-  raise(dy) { this.editSelected((p) => ({ pos: [p.pos[0], r2(p.pos[1] + dy), p.pos[2]] }), dy > 0 ? 'Raise' : 'Lower'); }
+  nudge(ix, iz, fine = false) { const [dx, dz] = this.cam.relAxis(ix, iz); const st = fine ? 0.1 : this.snap ? this.gridSize : 0.25; this.editSelected((p) => ({ pos: [r2(p.pos[0] + dx * st), p.pos[1], r2(p.pos[2] + dz * st)] }), 'Nudge'); this.selectionLandingLine(true); }
+  raise(dy) { this.editSelected((p) => ({ pos: [p.pos[0], r2(p.pos[1] + dy), p.pos[2]] }), dy > 0 ? 'Raise' : 'Lower'); this.selectionLandingLine(true); }
   focusSelection() {
     const parts = this.selectedParts();
     if (!parts.length) return this.frameLevel();
@@ -706,23 +710,17 @@ export class Editor {
       ...(def.baseFor ? { baseOffset: [ox, oy, oz] } : {}) });
     const hp = this.alt ? null : this.hitPart(true); // Alt: strictly on the slice
     if (hp) {
-      const h = hp.hit; const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
-      const part = this.store.get(hp.id);
-      if (n.y > 0.35) {
-        const x = cx(h.point.x, fx), z = cz(h.point.z, fz);
-        let y = this.restHeight(x + ox, z + oz, fx, fz, h.point.y + 1.0);
-        if (y === null || y < h.point.y - 0.01) y = h.point.y;
+      const face = this.faceAt(hp), part = face.part, at = face.point;
+      if (face.kind === 'side') return this.wallPlacement(face, brush, { free, turn: this.wallTurn });
+      const x = cx(at.x, fx), z = cz(at.z, fz);
+      if (face.kind === 'top') {
+        let y = this.restHeight(x + ox, z + oz, fx, fz, at.y + 1.0);
+        if (y === null || y < at.y - 0.01) y = at.y;
         if (!free && this.snapOn('y')) { const s = Math.round(y / HEIGHT_STEP) * HEIGHT_STEP; if (Math.abs(s - y) < 0.07) y = s; }
         return out(x, y, z, part, true);
       }
-      if (n.y < -0.6) {
-        let y = h.point.y - hgt; if (!free && this.snapOn('y')) y = Math.floor(y / HEIGHT_STEP + 0.05) * HEIGHT_STEP;
-        return out(cx(h.point.x, fx), y, cz(h.point.z, fz), part);
-      }
-      const ax = Math.abs(n.x) > Math.abs(n.z); const y = partBase(this.def(part.type), part)[1];
-      if (ax) { let x = h.point.x + Math.sign(n.x) * fx / 2; if (!free && this.snapOn('x')) x = Math.round(x * 2) / 2; return out(x - ox, y, cz(h.point.z, fz), part); }
-      let z = h.point.z + Math.sign(n.z) * fz / 2; if (!free && this.snapOn('z')) z = Math.round(z * 2) / 2;
-      return out(cx(h.point.x, fx), y, z - oz, part);
+      let y = at.y - hgt; if (!face.box && !free && this.snapOn('y')) y = Math.floor(y / HEIGHT_STEP + 0.05) * HEIGHT_STEP;
+      return { ...out(x, y, z, part), under: true };
     }
     const p = this.planeHit(this.layerY); if (!p) return null;
     return out(cx(p.x, fx), this.layerY, cz(p.z, fz), null);
@@ -759,16 +757,19 @@ export class Editor {
     if (t === 'scatter') { this.scene3d.setHover(null); this.scatterHover(); this.ui.refreshStatus(); return; }
     if ((t === 'place' || t === 'paint') && this.placeType) {
       this.refreshGhostType();
-      const pl = this.computePlacement(this.shift || !this.snap);
+      const row = this.ptr?.kind === 'paint' ? this.ptr : null, wallRow = row?.start.wall ? row.start : null;
+      const pl = this.computePlacement(this.shift || !this.snap) || wallRow;
       this.curPlacement = pl;
       if (!pl) { this.scene3d.showGhosts([]); this.ui.hoverTag(null); return; }
-      const cells = this.ptr?.kind === 'paint' ? this.cellsBetween(this.ptr.start, pl, this.ptr.area) : [pl];
+      const cells = wallRow ? this.wallCells(wallRow, row.area) : row ? this.cellsBetween(row.start, pl, row.area) : [pl];
       this.ptrCells = cells;
       this.scene3d.showGhosts(cells, this.maxReached(this.placeType, cells.length));
-      this.scene3d.showGhostFrames(pl.byKeys || this.alt ? this.ghostBoxes(cells.slice(0, 60)) : null);
+      const clash = cells.length === 1 ? pl.overlap : null;
+      this.scene3d.showGhostFrames(pl.byKeys || this.alt || clash ? this.ghostBoxes(cells.slice(0, 60)) : null, !!clash);
+      this.showLandingLine(cells.length === 1 && !pl.onPart ? this.ghostBoxes(cells)[0].pos : null);
       this.cursorWorld = pl.pos; this.scene3d.setHover(null);
       if (pl.byKeys) { this.keyTag(); this.ui.refreshStatus(); return; }
-      this.ui.hoverTag(cells.length > 200 ? `${cells.length} × ${this.placeName()}: that is a lot of parts (a stretched one is lighter)` : cells.length > 1 ? `${cells.length} × ${this.placeName()}` : pl.onPart && pl.surface ? `on ${this.nameOf(pl.onPart) || 'part'} · ${pl.pos[1].toFixed(2).replace(/\.?0+$/, '')} m` : this.alt ? `on the slice · ${fmtM(this.layerY)} m` : null, this.mouse.x, this.mouse.y, 'place');
+      this.ui.hoverTag(cells.length > 200 ? `${cells.length} × ${this.placeName()}: that is a lot of parts (a stretched one is lighter)` : cells.length > 1 ? `${cells.length} × ${this.placeName()}` : pl.onPart ? this.placedOn(pl) : this.alt ? `on the slice · ${fmtM(this.layerY)} m` : null, this.mouse.x, this.mouse.y, 'place');
     } else {
       this.scene3d.showGhosts([]);
       // Size handles: highlight + what the drag does
@@ -887,12 +888,7 @@ export class Editor {
     if (p?.kind === 'move') {
       if (!p.started && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4) { p.started = true; this.beginEdit(); this.canvas.style.cursor = 'grabbing'; this.ui.hoverTag(null); }
       if (p.started) {
-        const pt = this.planeHit(p.planeY); if (!pt) return;
-        let dx = pt.x - p.grab.x, dz = pt.z - p.grab.z;
-        if (!e.shiftKey) { dx = this.snapV(dx, 'x'); dz = this.snapV(dz, 'z'); p.snapCtx ??= this.buildSnapCtx(p.base); [dx, dz] = this.snapToThings(p.snapCtx, dx, dz); }
-        else this.scene3d.setGuides(null);
-        this.liveApply(p.base, (b) => ({ pos: [r2(b.pos[0] + dx), b.pos[1], r2(b.pos[2] + dz)] }));
-        p.off = [dx, 0, dz];
+        this.dragMove(p);
       }
       return;
     }
@@ -994,7 +990,7 @@ export class Editor {
     if (p?.kind === 'scale') { if (p.started) { if (discard) { this.store.patchParts(p.base.map((b) => ({ id: b.id, patch: xform(b) }))); this.editBefore = null; } else this.commitEdit('Resize'); } this.scene3d.hoverHandle(null); this.ui?.hoverTag(null); this.updateGizmo(); }
     if (p?.kind === 'move' && p.started && p.dupCmd) { if (discard) { this.editBefore = null; this.history.undo(); this.history.redoStack.pop(); this.history.onChange(); } else this.finishDupDrag(p); this.canvas.style.cursor = ''; p.started = false; }
     if (p?.kind === 'move' && p.started) {
-      if (discard) { this.liveApply(p.base, (b) => ({ pos: [...b.pos] })); this.editBefore = null; } else this.commitEdit('Move');
+      if (discard) { this.liveApply(p.base, (b) => xform(b)); this.editBefore = null; } else this.commitEdit('Move');
       this.canvas.style.cursor = '';
     }
     if (p?.kind === 'erase' && p.removed.length) this.history.push(new RemoveParts(p.removed, 'Erase', p.at), false);
@@ -1006,9 +1002,10 @@ export class Editor {
     if (!this.active) return;
     const code = e.code;
     if (code === 'Tab' && e._tbTabUsed) { e.preventDefault(); return; } // p2_tabpick: this Tab just left play (App): not a new Play
-    if (code === 'ShiftLeft' || code === 'ShiftRight') { this.shift = down; if (this.mouse.in) this.refreshHover(); }
+    if (code === 'ShiftLeft' || code === 'ShiftRight') { this.shift = down; if (!this.redrag() && this.mouse.in) this.refreshHover(); }
     if (code === 'AltLeft' || code === 'AltRight') {
       this.alt = down && !(e.ctrlKey && code === 'AltRight'); // AltGr reports Ctrl+Alt
+      if (this.redrag()) { e.preventDefault(); return; }
       // a bare Alt press would move the focus to the browser's menu bar
       if (this.placeType && (this.tool === 'place' || this.tool === 'paint' || this.tool === 'path') && !isTyping(e) && !this.ui.modal.open) { e.preventDefault(); if (this.mouse.in) this.refreshHover(); }
     }
@@ -1064,7 +1061,7 @@ export class Editor {
   }
 }
 
-Object.assign(Editor.prototype, brushMethods, placingMethods);
+Object.assign(Editor.prototype, brushMethods, placingMethods, surfaceMethods, dragMethods);
 // first part under the cursor when it is locked (hover hint: locked parts are not pickable)
 Editor.prototype.lockedUnderCursor = function () {
   let any = false; for (const e of this.scene3d.entries.values()) if (e.locked && !e.hidden) { any = true; break; }
@@ -1811,7 +1808,7 @@ export const coreMethods = {
     const cmd = this.history.top !== before ? this.history.top : null;
     this.setMouse({ clientX: p.x, clientY: p.y });
     const y = p.hp.hit.point.y;
-    this.ptr = { kind: 'move', x: p.x, y: p.y, started: true, planeY: y, grab: this.planeHit(y) || p.hp.hit.point.clone(), base: this.selectedParts().map((q) => structuredClone(q)), clickId: added[0].id, dupCmd: cmd };
+    this.ptr = { kind: 'move', x: p.x, y: p.y, started: true, planeY: y, grab: this.planeHit(y) || p.hp.hit.point.clone(), base: this.selectedParts().map((q) => structuredClone(q)), clickId: (this.copyOf(hid, added) || added[0]).id, dupCmd: cmd };
     this.setMouse(e); this.canvas.style.cursor = 'copy'; this.ui.hoverTag(null);
     this.onMove(e);
   },
@@ -1982,7 +1979,7 @@ export const coreMethods = {
     return { sel, near };
   },
   // dx, dz (already grid-snapped) -> adjusted so an edge / centre lines up with a neighbour within a few cm; draws guides
-  snapToThings(ctx, dx, dz) {
+  snapToThings(ctx, dx, dz, dy = 0) {
     if (!ctx) return [dx, dz];
     const thr = Math.max(0.1, this.cam.dist * 0.011); const S = ctx.sel;
     const sx = [S.min.x + dx, (S.min.x + S.max.x) / 2 + dx, S.max.x + dx], sz = [S.min.z + dz, (S.min.z + S.max.z) / 2 + dz, S.max.z + dz];
@@ -1993,7 +1990,7 @@ export const coreMethods = {
       if (zOver) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const d = nx[j] - sx[i]; if (Math.abs(d) < thr && (!bx || Math.abs(d) < Math.abs(bx.d) - 1e-6)) bx = { d, x: nx[j], b }; }
       if (xOver) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const d = nz[j] - sz[i]; if (Math.abs(d) < thr && (!bz || Math.abs(d) < Math.abs(bz.d) - 1e-6)) bz = { d, z: nz[j], b }; }
     }
-    const segs = []; const y = S.max.y + 0.05;
+    const segs = []; const y = S.max.y + dy + 0.05;
     if (bx) { dx += bx.d; const z0 = Math.min(S.min.z + dz, bx.b.min.z) - 0.6, z1 = Math.max(S.max.z + dz, bx.b.max.z) + 0.6; segs.push([bx.x, y, z0, bx.x, y, z1]); }
     if (bz) { dz += bz.d; const x0 = Math.min(S.min.x + dx, bz.b.min.x) - 0.6, x1 = Math.max(S.max.x + dx, bz.b.max.x) + 0.6; segs.push([x0, y, bz.z, x1, y, bz.z]); }
     this.scene3d.setGuides(segs);

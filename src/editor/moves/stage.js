@@ -75,12 +75,20 @@ export const SHOWS = {
   wallKick: { set: 'walls', *run(a) { yield* TAKEOFF.wallKick(a); a.up('jump'); for (let k = 0; k < 3; k++) { const s = k % 2 ? -1 : 1; yield* a.until(() => a.p.controlLock <= 0, 0.4); a.go(-s); yield* a.until(() => a.p.wallT < 0.05 && a.p.controlLock <= 0, 1); a.up('jump'); yield; a.hold('jump'); yield* a.wait(0.1); } yield* a.wait(0.5); a.allUp(); yield* land(a); } },
   ledgeGrab: { set: 'ledge', *run(a) { yield* runUp(a, 0.42); yield* hop(a); yield* a.until(() => a.p.state === 'ledge', 1.4); a.up('jump'); a.go(0); yield* a.wait(0.6); a.go(1); yield* a.wait(0.9); a.allUp(); yield* a.wait(0.5); } },
   climb: { set: 'climb', *run(a) { a.go(1); yield* a.wait(3); a.allUp(); yield* a.wait(0.4); } },
+  run: { set: 'flat', *run(a) { a.go(1); yield* a.wait(0.5); a.hold('run'); yield* a.wait(1.1); a.up('run'); a.go(0); yield* a.wait(0.6); } },
+  doubleTapRun: { set: 'flat', *run(a) { yield* a.wait(0.3); a.go(1); yield* a.wait(0.07); a.go(0); yield* a.wait(0.08); a.go(1); a.hold('run'); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.6); } },
+  punch: { set: 'flat', *run(a) { for (let k = 0; k < 2; k++) { yield* a.wait(0.5); a.tap('attack'); } yield* a.wait(0.7); } },
+  punchCombo: { set: 'flat', *run(a) { yield* a.wait(0.35); for (let k = 0; k < 3; k++) { a.tap('attack'); yield* a.wait(0.22); } yield* a.wait(0.8); } },
+  airPunch: { set: 'flat', *run(a) { yield* TAKEOFF.jump(a); yield* a.wait(0.12); a.tap('attack'); yield* a.wait(0.2); a.tap('attack'); yield* land(a); } },
+  weaponSpin: { set: 'flat', *run(a) {
+    const lo = a.p.loadout; if (!lo?.wantsAttack?.()) { Promise.resolve(a.p.ctx.equipment?.give?.('base_steel_sword')).catch(() => {}); yield* a.until(() => lo?.wantsAttack?.(), 2); }
+    yield* a.wait(0.3); a.tap('attack'); yield* a.wait(0.3); a.spin(); yield* a.wait(0.35); a.tap('attack'); yield* a.wait(1); } },
   climbLeap: { set: 'climb', *run(a) { a.go(1); yield* a.until(() => a.p.pos.y > 2, 2.5); a.go(0); yield* a.wait(0.25); a.go(-1); a.hold('jump'); yield* a.wait(0.3); yield* land(a); } },
   waterJump: { set: 'pool', *run(a) { a.go(1); yield* a.wait(2.2); a.hold('jump'); yield* a.wait(0.4); a.up('jump'); yield* a.wait(1.2); a.allUp(); } },
   swimDash: { set: 'pool', *run(a) { a.go(1); yield* a.wait(0.9); a.hold('crouch'); yield* a.wait(0.8); a.up('crouch'); a.spin(); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.3); } },
 };
 // the moment a move looks most like itself: [controller state or a test, frames after it starts]
-const SHOT = { jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
+const SHOT = { run: [(p) => p.sprinting, 12], doubleTapRun: [(p) => p.sprinting, 4], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 9], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
   airSpin: ['airspin', 5], dive: ['dive', 9], groundPound: ['pound', 12], poundJump: ['poundjump', 14], twirl: ['twirl', 20], spin: ['spin', 6], wallKick: ['walljump', 5], ledgeGrab: ['ledge', 14], climb: ['ladder', 30], climbLeap: [(p) => p.state !== 'ladder' && !p.grounded && p.pos.y > 1.5, 7],
   swimDash: ['swim', 112], waterJump: [(p) => p.state !== 'swim' && p.pos.z > 6 && p.vel.y > 2, 7] };
 const FROM_RUN = {
@@ -88,10 +96,11 @@ const FROM_RUN = {
   *flips(a) { yield* TAKEOFF.sideflip(a); yield* fly(a); }, *twirl(a) { yield* TAKEOFF.twirl(a); yield* fly(a); }, *airJump(a) { yield* TAKEOFF.airJump(a); yield* fly(a); },
   *wallKick(a) { yield* TAKEOFF.wallKick(a); yield* a.until(() => a.p.controlLock <= 0 && a.p.vel.y < 5, 0.6); a.up('jump'); }, *poundJump(a) { yield* TAKEOFF.poundJump(a); a.go(1); yield* fly(a); },
   *bounce(a) { yield* runUp(a, 0.4); a.p.bounce(16); yield* a.until(() => a.p.vel.y < 3, 1); }, *airSpin(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.spin(); yield* a.wait(0.2); },
+  *punch(a) { yield* TAKEOFF.jump(a); yield* a.wait(0.15); a.tap('attack'); yield* a.wait(0.2); a.up('jump'); },
   *dive(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.tap('action'); yield* a.wait(0.2); }, *rollout(a) { yield* FROM_RUN.dive(a); a.tap('jump'); yield* a.wait(0.16); }, *groundPound(a) { yield* TAKEOFF.jump(a); yield* fly(a); a.tap('crouch'); yield* a.wait(0.05); },
 };
 const NEXT_RUN = {
-  *airSpin(a) { a.spin(); }, *dive(a) { a.tap('action'); }, *groundPound(a) { a.tap('crouch'); }, *airJump(a) { a.p.airJumpsLeft = Math.max(1, a.p.airJumpsLeft); a.tap('jump'); }, *rollout(a) { a.tap('jump'); },
+  *airSpin(a) { a.spin(); }, *punch(a) { a.tap('attack'); }, *dive(a) { a.tap('action'); }, *groundPound(a) { a.tap('crouch'); }, *airJump(a) { a.p.airJumpsLeft = Math.max(1, a.p.airJumpsLeft); a.tap('jump'); }, *rollout(a) { a.tap('jump'); },
   *wallKick(a) { yield* a.until(() => a.p.wallT < 0.05, 1.2); yield; a.tap('jump'); yield* a.wait(0.1); a.go(a.dir ? 1 : -1); }, *ledgeGrab(a) { yield* a.until(() => a.p.state === 'ledge', 1.2); yield* a.wait(0.5); },
 };
 // kicks and grabs need a wall right where the first move takes Pip: `meets` has the stage fly it once in the open and build one there
@@ -187,6 +196,8 @@ export async function createStage(canvas, app) {
       const s = showOf(next); if (!s) return false; const sig = JSON.stringify([next, moveset, gravity]); if (sig === st._sig) return true; st._sig = sig;
       id = next; show = s; level = { moveset: structuredClone(moveset), gravity }; build(); return true;
     },
+    // a picture is taken in one go, so a move that needs a weapon gets it beforehand
+    async gear(name, moveset = { airJumps: 1 }) { if (st.show(name, moveset)) try { await api.p.ctx.equipment?.give?.('base_steel_sword'); } catch (e) {} },
     shot(name, w, h, moveset = { airJumps: 1 }) {
       if (!st.show(name, moveset)) return null; const [state, after] = SHOT[name] || [() => true, 40];
       let n = 0; while (n++ < 400 && (rest > 0 || !(typeof state === 'function' ? state(api.p) : api.p.state === state))) tick(); for (n = 0; n < after; n++) tick();

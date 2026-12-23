@@ -393,7 +393,7 @@ const crates = {
   colliders: () => [box(1.6, 1.2, 1.4, [-0.6, 0, -0.3]), box(1.1, 0.9, 1.0, [-0.5, 1.2, -0.3]), box(0.9, 0.68, 0.65, [0.85, 0, 0.5]), box(1.2, 0.5, 0.6, [0.8, 0, -0.5])],
 };
 const banner = {
-  id: 'hub_banner', category: 'land', label: 'Bunting Banner', tier: 0, tags: ['attic', 'banner', 'sign', 'bunting', 'text', 'decor', 'hub'],
+  id: 'hub_banner', goesOn: ['floor', 'wall'], category: 'land', label: 'Bunting Banner', tier: 0, tags: ['attic', 'banner', 'sign', 'bunting', 'text', 'decor', 'hub'],
   description: 'A painted cloth banner with your text, strung between two strings of bunting (hang it high)', size: [9, 2, 0.2], scaleMode: 'none', props: { text: { type: 'text', label: 'Text', default: 'THE ATTIC', tip: 'Wraps to two lines; longer text ends in … and is read in full with the interact key' }, color: { type: 'color', label: 'Colour', default: 0xd9503f }, ...signProps({ only: ['read', 'mustRead', 'readChannel'] }) },
   buildMesh: (part, kit) => {
     const g = kit.group(); const text = str(part, 'text', 'THE ATTIC') || ' '; const c = num(part, 'color', 0xd9503f);
