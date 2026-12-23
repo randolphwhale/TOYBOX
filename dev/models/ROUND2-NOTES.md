@@ -24,3 +24,7 @@ General: most old moving node names changed. Read each module's `animate` and ex
 # Palette rule (w, 2026-12-23, prompted by Garage Bay)
 Keep every piece's palette short: a few main colours, with close shades (such as slightly different blacks) derived from them by the offset logic made for the terrain piece. This applies to all pieces.
 The thread "Redesign the piece colour palette" is making that logic reusable and will send the format. Apply it to these models before they go into the game; the looks under review stay the same.
+
+# Trees (w, 2026-12-23)
+Meadow Tree: six looks (tiers, cloud, bell; leaf clumps or smooth), no fruit. Trunks climb like poles, and going round takes longer on a bigger tree. Height is its own setting, separate from size; 4 m is the shortest. Leaves rustle and drop in trees and bushes.
+Legacy "pine" and "palm" are kept for other styles: pine will be winter, palm desert.
