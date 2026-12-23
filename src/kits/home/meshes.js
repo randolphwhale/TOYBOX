@@ -250,7 +250,7 @@ function buildingMesh(part,k){
 }
 export function partMesh(type, part, k) {
   if(type.startsWith('home_house_')||type.startsWith('home_build_'))return buildingMesh(part,k);
-  if (type.startsWith('home_f_')) { const f = furn(type); return f ? buildFurniture(k, f, num(part, 'variant', 0, 0, 2) | 0) : null; }
+  if (type.startsWith('home_f_')) { const f = furn(type); return f ? buildFurniture(k, f, num(part, 'variant', 0, 0, 2) | 0, { props: part.props }) : null; }
   switch (type) {
     case 'home_plot': return plotMesh(part, k);
     case 'home_room': return roomMesh(part, k);

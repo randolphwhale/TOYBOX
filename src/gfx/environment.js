@@ -262,7 +262,7 @@ export function createEnvironment(scene, renderer) {
     city.add(mergeInto(blocks, cityMat)); }
   // rain streaks + floating motes: static seeds, wrapped around the focus in the vertex shader (no per-frame CPU work)
   installSoftFog(); installShadowShading();
-  const pU = { focus: { value: new THREE.Vector3() }, time: shared.time, amount: { value: 0 }, col: { value: new THREE.Color() }, wind: { value: new THREE.Vector3(3, 0, 1.2) } };
+  const pU = { focus: { value: new THREE.Vector3() }, time: shared.time, amount: { value: 0 }, col: { value: new THREE.Color() }, wind: { value: new THREE.Vector3(3, 0, 1.2) }, dotK: { value: 1 } }; // dotK: point sizes are in target pixels, so a coarser target needs smaller ones
   const RAIN_N = 900, BOX = 56, BOXH = 36;
   const rainGeo = new THREE.BufferGeometry();
   { const pos = new Float32Array(RAIN_N * 6), end = new Float32Array(RAIN_N * 2); for (let i = 0; i < RAIN_N; i++) { const x = R() * BOX, y = R() * BOXH, z = R() * BOX; pos.set([x, y, z, x, y, z], i * 6); end[i * 2] = 0; end[i * 2 + 1] = 1; } rainGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rainGeo.setAttribute('end', new THREE.BufferAttribute(end, 1)); }
@@ -276,19 +276,19 @@ export function createEnvironment(scene, renderer) {
   const rain = new THREE.LineSegments(rainGeo, rainMat); rain.frustumCulled = false; rain.visible = false; group.add(rain);
   const MOTE_N = 420; const moteGeo = new THREE.BufferGeometry();
   { const pos = new Float32Array(MOTE_N * 3), end = new Float32Array(MOTE_N); for (let i = 0; i < MOTE_N; i++) { pos.set([R() * BOX, R() * BOXH, R() * BOX], i * 3); end[i] = R(); } moteGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); moteGeo.setAttribute('end', new THREE.BufferAttribute(end, 1)); }
-  const moteMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, amount: { value: 0 }, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
-    vertexShader: wrapGLSL + `varying float vA; void main(){ float s = end; vec3 p = wrapP(position, vec3(sin(time * 0.3 + s * 6.0) * 1.5, time * (0.25 + s * 0.5), cos(time * 0.25 + s * 5.0) * 1.5));
-      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = (2.0 + s * 4.0) * 60.0 / max(1.0, -mv.z) * (0.6 + 0.4 * sin(time * 2.0 + s * 30.0));
+  const moteMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, dotK: pU.dotK, amount: { value: 0 }, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    vertexShader: wrapGLSL + `uniform float dotK; varying float vA; void main(){ float s = end; vec3 p = wrapP(position, vec3(sin(time * 0.3 + s * 6.0) * 1.5, time * (0.25 + s * 0.5), cos(time * 0.25 + s * 5.0) * 1.5));
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = dotK * (2.0 + s * 4.0) * 60.0 / max(1.0, -mv.z) * (0.6 + 0.4 * sin(time * 2.0 + s * 30.0));
       vA = 1.0 - smoothstep(18.0, 30.0, -mv.z); }`,
     fragmentShader: `uniform float amount; uniform vec3 col; varying float vA; void main(){ vec2 q = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.1, length(q)); gl_FragColor = vec4(col, a * vA * amount * 0.8); }` });
   const motes = new THREE.Points(moteGeo, moteMat); motes.frustumCulled = false; motes.visible = false; group.add(motes);
   // W3 snow: soft round flakes drifting with the wind and swaying (wrapped around the focus in the shader, no CPU work)
   const SNOW_N = 1400; const snowGeo = new THREE.BufferGeometry();
   { const pos = new Float32Array(SNOW_N * 3), end = new Float32Array(SNOW_N); for (let i = 0; i < SNOW_N; i++) { pos.set([R() * BOX, R() * BOXH, R() * BOX], i * 3); end[i] = R(); } snowGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); snowGeo.setAttribute('end', new THREE.BufferAttribute(end, 1)); }
-  const snowMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, amount: { value: 0 }, wind: pU.wind, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false,
-    vertexShader: wrapGLSL + `uniform vec3 wind; varying float vA; void main(){ float s = end; float fall = 1.6 + s * 1.4;
+  const snowMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, amount: { value: 0 }, wind: pU.wind, dotK: pU.dotK, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false,
+    vertexShader: wrapGLSL + `uniform vec3 wind; uniform float dotK; varying float vA; void main(){ float s = end; float fall = 1.6 + s * 1.4;
       vec3 p = wrapP(position, vec3(wind.x * 0.7 * time + sin(time * (0.7 + s) + s * 20.0) * 0.8, -time * fall, wind.z * 0.7 * time + cos(time * (0.6 + s) + s * 13.0) * 0.8));
-      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp((1.6 + s * 2.6) * 42.0 / max(1.0, -mv.z), 1.5, 14.0);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = max(1.0, dotK * clamp((1.6 + s * 2.6) * 42.0 / max(1.0, -mv.z), 1.5, 14.0));
       vA = (1.0 - smoothstep(16.0, 30.0, -mv.z)) * smoothstep(0.8, 3.0, -mv.z); }`,
     fragmentShader: `uniform float amount; uniform vec3 col; varying float vA; void main(){ vec2 q = gl_PointCoord - 0.5; float a = 1.0 - smoothstep(0.15, 0.5, length(q)); gl_FragColor = vec4(col, a * vA * min(1.0, amount) * 0.9); }` });
   const snow = new THREE.Points(snowGeo, snowMat); snow.frustumCulled = false; snow.visible = false; snow.renderOrder = 2; group.add(snow);
@@ -446,6 +446,7 @@ export function createEnvironment(scene, renderer) {
   const env = {
     sky: 'day', sun, hemi, group, presets: PRESETS, setShadowRange,
     // successor scenery: the level's settings.skybox, or null / undefined for the old hills, islands, clouds and sea
+    setDotScale(k) { pU.dotK.value = k; }, // pixel look: 1 / size of one enlarged pixel
     setSkybox(spec) { sbox.set(spec); const on = !!sbox.spec; if (on !== sbOn) { sbOn = on; apply(); } else if (on) wdirty = true; return on; },
     skybox: sbox,
     // both parts of a level's sky in one call: colours and scenery

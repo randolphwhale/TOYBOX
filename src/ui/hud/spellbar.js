@@ -1,5 +1,5 @@
 // S2. Spell deck bar: 5 cards (franchise-colour border, spell-colour face, glyph, key, level pips, mana cost, cooldown sweep,
-// selection lift, cast flash / fail shake) + mana bar with the selected card's cost preview + buff chips (shield, slow time).
+// outline while a card is armed (attack casts it), a small marker on the last one picked otherwise, cast flash / fail shake) + mana bar with the selected card's cost preview + buff chips (shield, slow time).
 import { h, esc } from '../../editor/dom.js';
 import { getFranchise } from '../../core/constants.js';
 import { getSpell } from '../../systems/api.js';
@@ -54,7 +54,7 @@ export class SpellBar {
     const mana = S.mana ?? 0, max = S.maxMana || 100;
     this.slots.forEach((s, i) => {
       const d = S.deck[i]; if (!d) return; s.d = d; const L = s.last;
-      const sel = i === S.selected; if (L.sel !== sel) { s.el.classList.toggle('sel', sel); L.sel = sel; }
+      const sel = i === S.selected, arm = sel && !!S.armed; if (L.sel !== sel) { s.el.classList.toggle('sel', sel); L.sel = sel; } if (L.arm !== arm) { s.el.classList.toggle('armed', arm); L.arm = arm; }
       if (L.level !== d.level) { s.lv.forEach((e, k) => e.classList.toggle('on', k < d.level)); if (L.level != null) { s.el.classList.remove('newc'); void s.el.offsetWidth; s.el.classList.add('newc'); } L.level = d.level; }
       const cdk = s.rec.cooldown > 0 ? Math.max(0, Math.min(1, d.cd / s.rec.cooldown)) : 0;
       const cdq = Math.round(cdk * 60) / 60; if (L.cd !== cdq) { s.sweep.style.setProperty('--cd', String(cdq)); L.cd = cdq; }
@@ -64,10 +64,10 @@ export class SpellBar {
     const cur = S.deck[S.selected], crec = cur && getSpell(cur.id);
     if (this.failT > 0) this.failT -= dt;
     const fl = this.failT > 0;
-    const nm = fl ? this.failMsg : crec ? `${crec.label}${cur.level > 1 ? ' · Lv ' + cur.level : ''}` : ''; if (this._nm !== nm) { this.name.textContent = nm; this._nm = nm; this.name.classList.toggle('fail', fl); }
+    const nm = fl ? this.failMsg : crec && S.armed ? `${crec.label}${cur.level > 1 ? ' · Lv ' + cur.level : ''}` : ''; if (this._nm !== nm) { this.name.textContent = nm; this._nm = nm; this.name.classList.toggle('fail', fl); }
     const f = Math.max(0, Math.min(1, mana / max)), fq = Math.round(f * 300) / 300;
     if (this._mf !== fq) { this.manaF.style.transform = `scaleX(${fq})`; this._mf = fq; }
-    const c = crec ? Math.min(1, crec.mana / max) : 0, cl = Math.max(0, f - c);
+    const c = crec && S.armed ? Math.min(1, crec.mana / max) : 0, cl = Math.max(0, f - c);
     const ck = `${Math.round(cl * 300)}|${Math.round(c * 300)}|${crec && mana >= crec.mana}`; if (this._ck !== ck) { this._ck = ck; this.cost.style.left = (cl * 100).toFixed(1) + '%'; this.cost.style.width = (Math.min(c, f) * 100).toFixed(1) + '%'; this.cost.style.display = crec && mana >= crec.mana ? '' : 'none'; }
     const mt = `${Math.floor(mana)} / ${max}`; if (this._mt !== mt) { this.manaT.textContent = mt; this._mt = mt; }
     // buffs

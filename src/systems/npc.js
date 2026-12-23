@@ -34,6 +34,7 @@ import * as THREE from 'three';
 import { panelNav, frameHook, step as navStep } from '../ui/hud/menunav.js';
 import { intoBody } from '../play/actorFrame.js';
 import { Actor } from '../play/Actor.js';
+import { bounceOn } from '../play/bouncy.js';
 import { fkit } from '../franchises/_shared/fkit.js';
 import { compactLookTokens, glyphText } from '../input/glyphs.js';
 import { haveItem } from '../logic/actions.js';
@@ -506,7 +507,7 @@ function createHub(ctx) {
       if (best && H.cool <= 0 && inp?.action?.pressed) {
         const lo = p.loadout;
         if (!lo?.carry?.item || best.acceptsCarry?.(lo.carry.item)) {
-          inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false;
+          inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false; if (inp.spin) inp.spin.pressed = false;
           try { best.interact(); } catch (e) { console.error('[npc interact]', e); }
         }
       }
@@ -532,7 +533,7 @@ function substepKeys(inp) {
   if (inp) k.digit = Number.isInteger(inp.spellSel) ? inp.spellSel : -1;
   return k;
 }
-const LOCK = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn'];
+const LOCK = ['jump', 'crouch', 'action', 'run', 'spin', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn'];
 export function lockInput(inp) {
   if (!inp) return;
   if (inp.move) { inp.move.x = 0; inp.move.z = 0; }
@@ -821,7 +822,7 @@ export class NPC extends Actor {
     return true;
   }
   onPlayerContact(player, contact) {
-    if (contact?.kind === 'stomp') { try { player.bounce?.(10); } catch (e) {} this.visScale.set(1.25, 0.7, 1.25); this.emote('alarm', 1.2); this.say('Oof! Get off!', 1.5); }
+    if (contact?.kind === 'stomp') { const hard = bounceOn(player, this, 10).pound; if (hard) this.visScale.set(1.45, 0.5, 1.45); else this.visScale.set(1.25, 0.7, 1.25); this.emote('alarm', 1.2); this.say('Oof! Get off!', 1.5); }
   }
   think(dt, ctx) {
     this.t += dt; this.stateT += dt;

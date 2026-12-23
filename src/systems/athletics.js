@@ -26,6 +26,7 @@
 //   your runner stays there (toy runner) and moves up by as many bases as later batters reach. Over the fence = HOME RUN.
 //   3 strikes = out, 4 balls = walk, foul = strike (not the third). 3 outs = the rival bats. `innings` innings (+2 extra max).
 // Events: ctx.events 'athletics' {kind:'result'|'decathlon'|'bnb', ...}. HUD: src/ui/hud/athletics.js (self-mounting overlay).
+import { strikeBtn } from '../input/strike.js';
 import * as THREE from 'three';
 import { Mech, num, str, bool, toLocal } from '../parts/mech_util.js';
 import { Actor } from '../play/Actor.js';
@@ -893,7 +894,7 @@ export class BnbGame {
     const ctx = this.ctx, b = this.ball, pc = this.pitch, p = ctx.player;
     pc.t += dt;
     if (pc.curve) b.body.vel.addScaledVector(this.L, pc.curve * dt);
-    if (ctx.input?.attack?.pressed && !pc.swung && pp) { pc.swung = true; pc.swingT = 0.24; try { p.model?.swingAnim?.({ anim: 'slashR', dur: 0.3, active: [0.02, 0.15], color: 0xc98a4b }); } catch (e) {} sound(ctx, 'swing', { pos: pp, pitch: 0.9 }); }
+    if (strikeBtn(ctx.input)?.pressed && !pc.swung && pp) { pc.swung = true; pc.swingT = 0.24; try { p.model?.swingAnim?.({ anim: 'slashR', dur: 0.3, active: [0.02, 0.15], color: 0xc98a4b }); } catch (e) {} sound(ctx, 'swing', { pos: pp, pitch: 0.9 }); }
     const q = this.coords(b.pos, _q), hy = b.pos.y - this.plateY;
     const reachable = pp && hyp(pp.x - this.H.x, pp.z - this.H.z) < 2.9 && q.a > -1.1 && q.a < 2.4 && Math.abs(q.l) < 1.35 && hy > -0.2 && hy < 2.3;
     // contact: inside the swing window, or the bat's own swing touched the ball

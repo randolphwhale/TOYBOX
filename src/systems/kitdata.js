@@ -1,4 +1,4 @@
-// W4-INT: franchise-facing data registries for the Wave 3 kits (CONTRACTS3 19). A LEAF module (no imports): franchise chunks and
+// W4-INT: franchise-facing data registries for the Wave 3 kits (CONTRACTS3 19). A LEAF module (imports only the pure furniture rules): franchise chunks and
 // palette part files may import it statically, and the kit engines (src/kits/<name>/**, loaded on demand) read it, so neither side
 // imports the other (franchise chunks must never import a kit chunk; importing kits/load.js from a franchise re-creates the
 // kits -> registry -> franchises -> meadow import cycle in Node).
@@ -16,6 +16,7 @@
 //       targets, loot, shop and rewards accept its id; `use` = an engine use record (src/kits/rpg/data/items.js verbs: heal, mana, ...)
 //       makes it a usable 'tool' (group defaults to 'tool' with a use, else 'key'); icon = a ui/rpg/icons key (default the group)
 //   kitData(kind) -> live list / map, kitDataVersion() (bumps on every define), onKitData(fn) -> unsubscribe
+import { furnitureTraits, HOME_USE_PROP } from './furniture.js';
 const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 let version = 0;
 const listeners = new Set();
@@ -54,10 +55,12 @@ export function defineFurniture(franchise, spec = {}) {
     desc: spec.desc || spec.description || `${spec.label || id} (${franchise} furniture)`, build: spec.build || null, part: 'home_f_' + id };
   const i = FURNITURE_EXTRA.findIndex((x) => x.id === id); if (i >= 0) FURNITURE_EXTRA[i] = f; else FURNITURE_EXTRA.push(f);
   bump('furniture', f);
+  const own = furnitureTraits(f);
   return {
+    ...own.traits,
     id: f.part, category: 'items', kit: 'home', label: f.label, description: f.desc, homeFurniture: f.id, franchise,
     tags: ['home', 'cosy', 'furniture', 'decor', franchise, f.layer, f.verb || 'decor', ...(spec.tags || [])],
-    size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6], props: {solidity:{type:'select',label:'Collision',options:['automatic','pass through','full box','top only'],default:'automatic'},...spec.props},
+    size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6], props: {...own.props, solidity:{type:'select',label:'Collision',options:['automatic','pass through','full box','top only'],default:'automatic'},...spec.props, homeUse: HOME_USE_PROP},
     buildMesh: (part, kit) => (f.build ? f.build(kit, f, part) : furnHooks.mesh ? furnHooks.mesh(f)(part, kit) : kit.box(f.size[0], f.size[1], f.size[2], f.accent)),
     colliders: (part) => (furnHooks.colliders ? furnHooks.colliders(f,part) : []),
     create: (part, ctx) => furnHooks.create?.(part, ctx),

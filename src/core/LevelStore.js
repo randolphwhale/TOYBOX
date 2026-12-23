@@ -1,5 +1,6 @@
 import { Events } from './Events.js';
 import { LEVEL_EXT_VERSION, LEVEL_EXT_KEYS, LEVEL_EXT_ARRAYS, isExtProp } from './constants.js';
+import { upgradeFurniture } from '../systems/furniture.js';
 // Level JSON: { version:1, name, settings:{sky,killY,timeLimit}, meta?:{}, ext?:{v:3, rules, vars, dialogues, cutscenes, camera, kart, battle, home},
 //   parts:[{id,type,pos:[x,y,z],rot:0..3,yaw:deg,scale:[x,y,z],props:{}}] }
 // v3 (stream 0B, CONTRACTS3.md section 1): part.props keys starting with '$' ($motion, $group, $hidden, $pid, $ai, $tags, and any future
@@ -100,7 +101,8 @@ export class LevelStore {
     if (typeof src === 'string') { try { src = JSON.parse(src); } catch (e) { return { ok: false, errors: ['Not valid JSON: ' + e.message], level: emptyLevel() }; } }
     if (!src || typeof src !== 'object' || !Array.isArray(src.parts)) return { ok: false, errors: ['Missing "parts" array'], level: emptyLevel() };
     const level = emptyLevel(typeof src.name === 'string' ? src.name : 'My Level');
-    Object.assign(level.settings, src.settings || {});
+    // an area that follows its level keeps only what it changes itself (game/forPlay.js): no defaults may fill the gaps
+    if (src.settings?.inherit === 'level') level.settings = { ...src.settings }; else Object.assign(level.settings, src.settings || {});
     if (src.meta && typeof src.meta === 'object' && !Array.isArray(src.meta)) { try { level.meta = structuredClone(src.meta); } catch (e) {} }
     if (src.ext != null) { const ext = normalizeExt(src.ext); if (ext) level.ext = ext; else errors.push('Ignored malformed "ext"'); }
     const seen = new Set();
@@ -111,6 +113,7 @@ export class LevelStore {
       if (!c.id) c.id = 'p' + (seen.size + 100000);
       seen.add(c.id); level.parts.push(c);
     }
+    upgradeFurniture(level); // levels from before furniture could be plain keep what theirs did
     return { ok: errors.length === 0, errors, level };
   }
 }

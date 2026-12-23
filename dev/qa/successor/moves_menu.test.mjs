@@ -54,6 +54,7 @@ async function edits() {
   await p.keyboard.press('Control+z');
   e=await ext();
   ok(Object.keys(e.jumps).length===1,'undo one step');
+  await p.waitForSelector('[data-arc=longJump]'); // the ruler is drawn again a moment after the undo
   // drag the line itself of another jump
   const pt=await p.evaluate(()=>{const a=document.querySelector('[data-arc=longJump]');const L=a.getTotalLength(),q=a.getPointAtLength(L*.8),r=a.ownerSVGElement.getBoundingClientRect();return [r.x+q.x,r.y+q.y]});
   await p.mouse.move(...pt);

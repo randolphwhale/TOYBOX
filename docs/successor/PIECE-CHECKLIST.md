@@ -50,6 +50,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out.
 - [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**.
 - [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)*
+- [ ] Anything bouncy goes through `src/play/bouncy.js`, which gives the higher ground-pound bounce. *(ours)*
 - [ ] Things you bounce on react: the parts of a car move, a creature squashes.
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size.
 
@@ -81,7 +82,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
   - **False**: it looks solid but can be walked through.
 - [ ] How the camera treats the piece is set in one place, the Camera section, with every option kept.
 - [ ] If it can hold, give or spawn other pieces, it uses the shared Contains setting. *(planned beyond the pieces that have it)*
-- [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level". *(planned: being built)*
+- [ ] Every setting follows **one order: game, level, area, zone, then rule or event. The later one wins.** It offers only the steps that make sense for it, and always a way back ("Back to the level's setting"). An area's setting starts as "Same as level".
+- [ ] Play code reads the settled level (`ctx.level.settings`) and never asks the game or the main area itself. A value that can hold for the whole game goes in `GAME_SETTINGS` and `giveGame` in `src/game/forPlay.js`. *(ours)*
 - [ ] A setting that can be overridden says what is in charge right now. *(ours)*
 - [ ] Do not add a second setting that overlaps an existing one.
 - [ ] Settings can be changed by rules and events where that makes sense.
@@ -91,10 +93,15 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 8. Systems it belongs to
 
 - [ ] **Placing a piece never switches on a system by surprise.** A bed placed from the palette is a bed: it does not add the day and night display or any home features.
-- [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys. *(planned: being built)*
-- [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. *(planned: being built)*
-- [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. *(planned: being built)*
+- [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys.
+- [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health.
+- [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it.
+- [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)*
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Pip can press E to sit, and whether a bed can be slept in is a setting.
+- [ ] If Pip could sit, lie or read on it, it says so with `seat`, `bed` or `books`, not special code. Look at him using it from the side. *(ours)*
+- [ ] If Pip can carry it, check it small and large: both mittens touch it, it stays out of his face and never goes into a wall. Long round things lie across his chest. *(ours)*
+- [ ] If Pip wears it on his head or face, it is fitted through `headFit` (`src/play/player/pipkit.js`). Look at it on Pip from the front, side and back. *(ours)*
+- [ ] A piece that reacts to being hit by Pip reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)*
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench.
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes).
 - [ ] If it depends on days, time or weather, it uses `ctx.sky` and the shared schedule words, never its own counter (`docs/successor/SKY.md`). *(ours)*
@@ -122,8 +129,10 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 11. In the editor
 
 - [ ] It can be placed, moved, turned, resized, copied, undone and saved without surprises, on the ground, on the side of another piece and in empty air.
+- [ ] If it belongs on a wall, its definition says `goesOn: ['wall']` or `['floor', 'wall']`, and its back is local -Z, so it turns to face out from a wall by itself. *(ours)*
 - [ ] Its palette picture shows the current model.
 - [ ] If it is terrain, touching or overlapping identical pieces **join** into one shape (with a "don't join" option). Pieces with their own motion or their own hidden or appearing setting do not join, unless the whole group shares it.
+- [ ] A terrain shape that joins sets `joins: true`, and its `buildMesh` takes the joined boxes as its third argument. Editor code that picks meshes accepts `userData.inJoin` as well as visible ones. *(ours)*
 - [ ] Panels and pop-ups keep their size while in use. Pressing, selecting or playing never changes the size or moves the controls. An option that only sometimes applies stays visible, greyed out.
 - [ ] New interface parts follow the 3DS look and do not look like a phone game.
 

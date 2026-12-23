@@ -379,6 +379,11 @@ export function registerAction(id, fn, ui = null) {
   if (ui && typeof ui === 'object' && !ACTION_UI_SPECS[id]) ACTION_UI_SPECS[id] = ui;
   return true;
 }
+// Systems & displays: a rule wins over the maker's list until 'back' or a restart
+registerAction('display', (X, a) => {
+  const on = a.value === 'back' ? null : a.value !== 'hide' && a.value !== false;
+  if (!X.ctx.displays?.set?.(a.display, on)) X.log(`no display called "${a.display}"`, 'warn');
+});
 // Time: with a Calendar or with the level's own Sky settings (systems/sky.js). VALUE wording: editor/panels/rulesPanel.js.
 const timeRule = (id, fn) => registerAction(id, (X, a) => {
   const sky = X.ctx.sky, cal = X.ctx.clock?.calendar;

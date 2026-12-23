@@ -9,6 +9,7 @@ import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { glyphText, glyphHTML } from '../../input/glyphs.js';
 import { PatchParts } from '../History.js';
+import { T0 } from '../../play/player/tuning.js';
 import { MOVE_NAMES } from '../../play/player/states.js';
 import { balance } from '../../game/Balance.js';
 import { room, currentRoom } from '../../game/Areas.js';
@@ -19,10 +20,10 @@ import { MOVE_GROUPS, MOVE_ORDER, MOVE_HOWTO, moveLabel, moveTip, moveGroup, loc
 
 export const ZONE_TYPES = ['vw_move_zone', 'vw_view_zone', 'vw_room_zone'];
 const ORDER = [...MOVE_NAMES].sort((a, b) => MOVE_ORDER.indexOf(a) - MOVE_ORDER.indexOf(b));
-const BASICS = ['jump', 'ledgeGrab', 'climb'];
+const BASICS = ['run', 'doubleTapRun', 'jump', 'ledgeGrab', 'climb'];
 const GROUP_COLOR = { ground: '#34c768', jumps: '#4d8dff', air: '#8a5cf6', fight: '#ff7a45', wall: '#c98a3a', water: '#19b5d8' };
 const FEELS = [['standard', 'Standard', 'The classic hero'], ['floaty', 'Floaty', 'Lighter gravity, more air control'], ['weighty', 'Weighty', 'Heavier, a little faster'], ['tiny', 'Tiny', 'A pocket-sized hero'], ['custom', 'Custom', 'Set the numbers yourself']];
-const VERB = { airSpin: 'spin', dive: 'dive', groundPound: 'ground pound', airJump: 'air jump', wallKick: 'kick off a wall', ledgeGrab: 'grab a ledge', rollout: 'flip out of a dive' };
+const VERB = { airSpin: 'spin', punch: 'punch', dive: 'dive', groundPound: 'ground pound', airJump: 'air jump', wallKick: 'kick off a wall', ledgeGrab: 'grab a ledge', rollout: 'flip out of a dive' };
 const AFTER = { flips: 'after a backflip or side flip', groundPound: 'as a ground pound begins' };
 const aOr = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
 const CUSTOM = { run: 8, jump: 2.6, gravity: 1, air: 1 };
@@ -82,7 +83,7 @@ function layers(ed, sc) {
 // how many things a record sets, per tab
 export function movesetCounts(o = {}) {
   const n = (x) => Object.keys(x || {}).length;
-  return { moves: n(o.moves), follow: n(o.chains), ruler: n(o.jumps), extras: ['feel', 'airJumps', 'air', 'wallRefresh', 'tripleTurn', 'coaching'].filter((k) => o[k] !== undefined).length };
+  return { moves: n(o.moves), follow: n(o.chains), ruler: n(o.jumps), extras: ['feel', 'airJumps', 'air', 'runBoost', 'wallRefresh', 'tripleTurn', 'coaching'].filter((k) => o[k] !== undefined).length };
 }
 
 // ------------------------------------------------------------------ jump sizes as they are in the level (gravity and game balance included)
@@ -110,7 +111,7 @@ function takeShots(app, onShot, alive) {
     const todo = MOVE_NAMES.filter((k) => !shots.has(k)); if (!todo.length) return; let st = null;
     try {
       st = await createStage(document.createElement('canvas'), app); st.pause();
-      for (const k of todo) { await new Promise((r) => setTimeout(r, 24)); if (!alive()) break; const url = st.shot(k, 208, 148); if (url) { shots.set(k, url); shooting.forEach((f) => f(k, url)); } }
+      for (const k of todo) { await new Promise((r) => setTimeout(r, 24)); if (!alive()) break; if (k === 'weaponSpin') await st.gear(k); const url = st.shot(k, 208, 148); if (url) { shots.set(k, url); shooting.forEach((f) => f(k, url)); } }
     } finally { st?.dispose(); }
   })().catch((e) => console.error('[moves shots]', e)).finally(() => { shooting = null; });
 }
@@ -152,7 +153,7 @@ export function openMovesMenu(ed, opts = {}) {
   const canvas = h('canvas', { class: 'mv-canvas' }), keyRow = h('div', { class: 'mv-keys' }), svgBox = h('div', { class: 'mv-arcs' });
   const wait = h('div', { class: 'mv-wait' }, 'Pip is on the way…');
   const stageEl = h('div', { class: 'mv-stage' }, canvas, svgBox, keyRow, wait); let stage = null, open = true;
-  const KEYS = [['go', null], ['jump', 'jump'], ['crouch', 'crouch'], ['action', 'action'], ['attack', 'attack']];
+  const KEYS = [['go', null], ['jump', 'jump'], ['crouch', 'crouch'], ['action', 'action'], ['spin', 'spin'], ['attack', 'attack'], ['run', 'run']];
   for (const [k, a] of KEYS) keyRow.append(h('span', { class: 'mv-key', dataset: { k }, html: a ? glyphHTML(a, { size: 'inline', noUnboundNote: true }) : icon('move', 15) }));
   createStage(canvas, app).then((st) => {
     if (!open) { st.dispose(); return; } stage = st; wait.remove(); if (win) st.frame(win);
@@ -161,7 +162,7 @@ export function openMovesMenu(ed, opts = {}) {
   }).catch((e) => { console.error('[moves menu]', e); wait.textContent = 'The preview could not start. Everything else still works.'; });
   // what the preview plays: the open move with everything it needs switched on; follow-ups and sizes exactly as set
   function play() {
-    if (!stage || U.live) return; const m = { feel: eff.feel, custom: eff.custom, chains: eff.chains, jumps: eff.jumps, airJumps: Math.max(1, airJumpsOf(eff)), wallRefresh: eff.wallRefresh, tripleTurn: eff.tripleTurn };
+    if (!stage || U.live) return; const m = { feel: eff.feel, custom: eff.custom, chains: eff.chains, jumps: eff.jumps, airJumps: Math.max(1, airJumpsOf(eff)), wallRefresh: eff.wallRefresh, tripleTurn: eff.tripleTurn, runBoost: eff.runBoost };
     const id = U.tab === 'follow' ? U.pair : U.tab === 'ruler' ? 'ruler:' + U.jump : U.move;
     stage.show(id, m, { gravity: world(ed, sc).gravity });
   }
@@ -231,7 +232,7 @@ export function openMovesMenu(ed, opts = {}) {
         h('i', { class: 'mv-swatch' }), h('div', { class: 'mv-jname' }, h('b', {}, J.label), J.note || !on ? h('small', {}, on ? J.note : `${moveLabel(JUMPS[k].move)} is off here`) : null), num('h', size[k].apex, 'High'), J.flat ? h('span', { class: 'mv-num mv-na' }, '–') : num('d', size[k].reach, 'Across'), back(!!set, 'Reset ' + J.label.toLowerCase(), () => write(mapSet('jumps', k, undefined), 'Reset ' + J.label.toLowerCase())));
     });
     const list = h('div', { class: 'mv-jrows' }, h('div', { class: 'mv-jhead' }, h('span', {}, 'Jump'), h('span', {}, 'High'), h('span', {}, 'Across')), rows), mark = () => list.querySelectorAll('.mv-jrow').forEach((el) => el.classList.toggle('sel', el.dataset.jump === U.jump));
-    const box = h('div', { class: 'mv-ruler' }, h('div', { class: 'mv-rmain' }, stageEl, h('div', { class: 'mv-rfoot' }, h('p', {}, h('b', {}, 'Drag a line'), ' to make that jump higher or longer. ', w.gravity !== 1 ? `Shown with this level’s gravity (×${r2(w.gravity)}).` : 'Shown at full run speed, from flat ground.'),
+    const box = h('div', { class: 'mv-ruler' }, h('div', { class: 'mv-rmain' }, stageEl, h('div', { class: 'mv-rfoot' }, h('p', {}, h('b', {}, 'Drag a line'), ' to make that jump higher or longer. ', w.gravity !== 1 ? `Shown with this level’s gravity (×${r2(w.gravity)}).` : 'Shown at walking speed, from flat ground. Holding run carries a jump further.'),
       h('button', { class: 'mv-all' + (U.all ? ' on' : ''), 'aria-pressed': String(U.all), 'data-tip': 'Scale every jump together', 'data-sub': 'Or hold Shift while you drag', onclick: () => { U.all = !U.all; draw(); }, html: icon('link', 15) + '<span>Move all together</span>' }))), h('div', { class: 'mv-scroll', dataset: { keep: 'ruler' } }, list));
     paint = () => drawArcs(size, ready, w); requestAnimationFrame(() => paint?.()); return box;
   }
@@ -295,6 +296,7 @@ export function openMovesMenu(ed, opts = {}) {
     return h('div', { class: 'mv-scroll mv-extras', dataset: { keep: 'extras' } },
       line('boots', 'Feel', FEELS.find((f) => f[0] === feel)?.[2] || '', seg(FEELS.map(([id, l, tip]) => [id, l, () => setFeel(id), tip]), feel), ['feel', 'custom']),
       feel === 'custom' ? h('div', { class: 'mv-custom' }, slide('run', 'Run speed', 5, 12, 0.5, (v) => v + ' m/s'), slide('jump', 'Jump height', 1.5, 4, 0.1, (v) => v.toFixed(1) + ' m'), slide('gravity', 'Gravity', 0.4, 1.6, 0.05, (v) => '×' + v.toFixed(2)), slide('air', 'Air control', 0.3, 1.5, 0.05, (v) => '×' + v.toFixed(2))) : null,
+      line('boots', 'Running', 'How much faster Pip goes while running. A walk stays the same.', pick('runBoost', T0.sprintMul, [[1.2, 'Jog'], [T0.sprintMul, 'Standard'], [1.7, 'Fast'], [2, 'Dash']], 'Running'), 'runBoost'),
       line('wings', 'Air jumps', 'Extra jumps Pip can use before landing, on top of any from equipment.', pick('airJumps', 0, [[0, 'None'], [1, '1'], [2, '2'], [3, '3'], [5, '5']], 'Air jumps'), 'airJumps'),
       line('restart', 'Wall kicks refill air moves', 'On: a wall kick gives back the air spin and the dive flip, so Pip can climb a single wall forever.', pick('wallRefresh', false, [[false, 'Off'], [true, 'On']], 'Wall kicks refill air moves'), 'wallRefresh'),
       line('rotate', 'Triple jump can turn around', 'On: the jump chain carries on after a sharp turn.', pick('tripleTurn', false, [[false, 'Off'], [true, 'On']], 'Triple jump can turn around'), 'tripleTurn'),
@@ -304,7 +306,7 @@ export function openMovesMenu(ed, opts = {}) {
 
   // ---- the frame around the tabs
   const TABS = [['moves', 'Moves', 'star'], ['follow', 'Follow-ups', 'link'], ['ruler', 'Jump ruler', 'ruler'], ['extras', 'Extras', 'sliders']];
-  const FIELDS = { moves: ['moves'], follow: ['chains'], ruler: ['jumps'], extras: ['feel', 'custom', 'airJumps', 'air', 'wallRefresh', 'tripleTurn', 'coaching'] };
+  const FIELDS = { moves: ['moves'], follow: ['chains'], ruler: ['jumps'], extras: ['feel', 'custom', 'airJumps', 'air', 'runBoost', 'wallRefresh', 'tripleTurn', 'coaching'] };
   function go(tab, pick) { U.tab = tab; Object.assign(U, pick); win = null; draw(); }
   const root = h('div', { class: 'mv-root' }), foot = h('div', { class: 'mv-foot' });
   function draw() {

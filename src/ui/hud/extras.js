@@ -73,7 +73,7 @@ export class Hints {
     const ctx = this.ctx; const p = ctx?.player; const rows = []; if (!p || p.dead) return rows;
     const m = p.mounted, lo = p.loadout, eq = ctx.equipment, S = ctx.spells;
     if (m) {
-      if (typeof m.rideHint === 'function') { const hs = m.rideHint(); if (hs?.length) { rows.push(['ride', 'class:' + (m.vclass || ''), hs.slice(0, 6).map(([a, l]) => `${G(a, 'vehicle')} ${l}`).join(DOT)]); return rows; } } // W3-01 class vehicles
+      if (typeof m.rideHint === 'function') { const hs = m.rideHint(); if (m.isSeat && !hs?.length) return rows; if (hs?.length) { rows.push(['ride', 'class:' + (m.vclass || ''), hs.slice(0, 6).map(([a, l]) => `${G(a, m.isSeat ? 'foot' : 'vehicle')} ${l}`).join(DOT)]); return rows; } } // W3-01 class vehicles
       if (m.isCraft) rows.push(['ride', 'craft', `${G('jump', 'vehicle')} up / boost${DOT}${G('crouch', 'vehicle')} down / brake${DOT}${G('attack', 'vehicle')} fire${DOT}${G('action', 'vehicle')} get out`]);
       else rows.push(['ride', 'mount', `${G('crouch', 'vehicle')} ${Number.isFinite(m.stamina) ? 'gallop' : 'crouch'}${DOT}${G('jump', 'vehicle')} jump${m.usesAttack ? `${DOT}${G('attack', 'vehicle')} ${glyphText(m.rec?.abilityLabel || 'ability')}` : ''}${DOT}${G('action', 'vehicle')} hop off`]);
       return rows;
@@ -95,7 +95,7 @@ export class Hints {
       const use = rec?.tool === 'lasso' ? 'lasso and reel' : rec?.kind === 'ranged' ? (rec.charge > 0 ? 'hold to charge' : 'fire') : rec?.tool === 'grapple' ? 'grapple' : rec?.tool === 'shield' ? 'block' : 'attack';
       rows.push(['', 'gear', `${key('attack')} ${use}${guide?.context==='swim' ? '' : DOT+key('aim')+' aim'}${eq.list?.length > 1 ? `${DOT}${key('swap')} swap` : ''}${bound('drop',gameContext) ? `${DOT}${key('drop')} drop` : ''}`]);
     }
-    if (S?.deck?.length) rows.push(['', 'spells', `${key('cast')} cast${DOT}${key('spell1')}–${key('spell' + Math.min(5, S.deck.length))} pick`]);
+    if (S?.deck?.length) rows.push(S.armed ? ['', 'spells', `${key('attack')} cast (hold: overcast)${DOT}${key('spell' + (S.selected + 1))} put away`] : ['', 'spells', `${key('spell1')}–${key('spell' + Math.min(5, S.deck.length))} pick a spell${DOT}${key('cast')} quick cast`]);
     return rows;
   }
   update(dt, controlsVisible) {

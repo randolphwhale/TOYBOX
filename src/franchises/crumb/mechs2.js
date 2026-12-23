@@ -9,6 +9,7 @@
 //   Pasta Rope      a hanging spaghetti rope to climb and swing on; heat cooks it longer and limper
 //   Drainer Rack    plates standing on edge in a row: thin walls to wall-kick between, any length (plates repeat)
 //   Candle          a heat source you light by hitting it (or by channel); melts, bakes and rises things nearby
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { box, cyl, surface, sensor, oneWay } from '../../collision/shapes.js';
 import { Mech, num, bool, str, chan, spawnPart, chanColor } from '../../parts/mech_util.js';
@@ -31,7 +32,7 @@ const hero = (ctx) => { const p = ctx.player; return p && p.pos && !p.dead ? p :
 function struck(ent, ctx, r = 1.4) {
   const c = ent.world(0, 0.5, 0);
   if ((ctx.world?.entitiesInRadius?.(c, r, (e) => e.isProjectile && e.fromPlayer && e.alive) || []).length) return true;
-  const p = ctx.player; return !!(p && !p.dead && ctx.input?.attack?.pressed && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < r + 1 && Math.abs(p.pos.y - ent.pos.y) < 2);
+  const p = ctx.player; return !!(p && !p.dead && strikeBtn(ctx.input)?.pressed && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < r + 1 && Math.abs(p.pos.y - ent.pos.y) < 2);
 }
 class HeatReader extends Mech {
   constructor(part, ctx) { super(part, ctx); this.heat = 0; this.bonus = 0; this._ht = 0; }

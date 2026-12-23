@@ -53,8 +53,23 @@ export const SCENES = {
   gear_run: { setup: GIVE('base_steel_sword'), keys: [[120, W]], from: 30, every: 3, count: 8 },
   gear_bow: { setup: GIVE('base_bow'), keys: [[4, ''], [50, 'Mouse2'], [40, 'Mouse2 ' + M], [30, 'Mouse2']], from: 4, every: 8, count: 13 },
   gear_blaster: { setup: GIVE('base_toy_blaster'), keys: [[4, ''], [3, M], [12, ''], [90, 'Mouse2 ' + W]], from: 2, every: 6, count: 12 },
-  carry_over: { ...still('run', "p.model.setCarry('overhead');p.vel.z=5"), every: 5, count: 8 },
-  carry_hand: { ...still('run', "p.model.setCarry('hand');p.vel.z=4"), every: 5, count: 8 },
+  // real objects, really picked up: LOAD(id, scale) puts one in front of him
+  ...Object.fromEntries([['crate', 'base_crate'], ['barrel', 'base_barrel'], ['bomb', 'base_bomb'], ['ball', 'base_beach_ball'], ['boulder', 'base_boulder'], ['pot', 'base_clay_pot'], ['egg', 'crumb_egg'], ['big', 'base_crate', 1.6], ['tiny', 'base_crate', 0.5], ['snowball', 'frost_giant_snowball'], ['cone', 'stomp_traffic_cone'], ['bus', 'stomp_toy_bus']].flatMap(([n, id, k = 1]) => {
+    const level = [P('prop', id, [0, 0, 1.15 * Math.max(1, k)], [k, k, k])], keys = (a) => [[6, ''], [3, 'KeyE'], ...a];
+    return [
+      ['carry_' + n, { level, keys: keys([[60, '']]), from: 60, every: 30, count: 1, views: ['side', 'front', 'q', 'chase', 'top'] }],
+      ['pick_' + n, { level, keys: keys([[60, '']]), from: 6, every: 3, count: 10, views: ['side', 'q', 'chase'] }],
+      ['carryrun_' + n, { level, keys: keys([[30, ''], [90, W]]), from: 80, every: 3, count: 10, views: ['side', 'q', 'chase'] }],
+      ['carryjump_' + n, { level, keys: keys([[30, ''], [30, W], [14, W + ' ' + J], [60, W]]), from: 66, every: 5, count: 10, views: ['side', 'q', 'chase'] }],
+      ['carrycrouch_' + n, { level, keys: keys([[30, ''], [30, S], [90, S + ' ' + W]]), from: 40, every: 6, count: 10, views: ['side', 'q', 'chase'] }],
+      ['throw_' + n, { level, keys: keys([[30, ''], [20, M], [60, '']]), from: 50, every: 3, count: 12, views: ['side', 'q', 'chase'] }],
+      ['carryup_' + n, { level: [...level, P('wall', 'block', [0, 0, 3], [6, 3, 1])], keys: keys([[30, ''], [30, W], [40, 'KeyS']]), from: 44, every: 3, count: 14, eyeY: 1.25, dist: 1.15, views: ['sideR', 'back', [-3, 1.2, -2]] }],
+      ['carrywall_' + n, { level: [...level, P('wall', 'block', [0, 0, 5], [6, 3, 1])], keys: keys([[30, ''], [70, W], [60, 'KeyS']]), from: 64, every: 6, count: 12, views: ['side', 'q', 'chase'] }],
+    ];
+  })),
+  carry_mount: { level: [P('prop', 'base_crate', [0, 0, 1.2]), P('m', 'travel_trotter', [2.2, 0, 0])], setup: "p.loadout.carry.pickUp(w.entities.find(e=>e.isProp));for(let i=0;i<20;i++)step();const m=w.entities.find(e=>e.isMount);p.mount?.(m);for(let i=0;i<30;i++)step();", keys: [[40, ''], [60, W]], from: 5, every: 15, count: 6, dist: 1.5, views: ['side', 'q', 'back'] },
+  carry_small: { level: [P('prop', 'base_crate', [0, 0, 1.1])], setup: "p.scale=0.6;p.model.growScale=0.6;p.loadout.carry.pickUp(w.entities.find(e=>e.isProp))", keys: [[60, W]], from: 20, every: 6, count: 6, dist: 1.4 },
+  carry_triple: { level: [P('prop', 'base_beach_ball', [0, 0, 1.1])], keys: [[6, ''], [3, 'KeyE'], [40, W], [14, W + ' ' + J], [22, W], [14, W + ' ' + J], [30, W], [14, W + ' ' + J], [60, W]], from: 124, every: 4, count: 13, views: ['side', 'q'] },
   small: { setup: 'p.scale=0.6;p.model.growScale=0.6', keys: [[60, W], [3, W + ' ' + M], [60, W]], from: 50, every: 3, count: 12 },
   combo: { ...still('idle', `const n={6:1,20:2,34:3}[i];if(n)p.model.punchAnim({n})`), from: 6, every: 2, count: 24, views: ['chase', 'front', 'side', 'sideR'] },
   punch1: punch(1), punch2: punch(2), punch3: punch(3),

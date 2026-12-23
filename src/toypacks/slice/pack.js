@@ -23,7 +23,7 @@ export default {
     'mv_save_station', 'ch_split_gate', 'ch_record_board', 'sport_hoop', 'match_goal_red', 'match_goal_blue', 'fun_bowling_lane',
     'fun_bowling_pin', 'fun_bowling_ball', 'volley_net', 'volley_pingpong_ball', 'ath_sprint_lane', 'fun_arcade_hop_lane',
     'satchel_wood', 'satchel_stone', 'satchel_bench', 'sticker_wall', 'home_f_base_pine_bed', 'home_f_base_dining_table',
-    'home_f_base_stool', 'home_f_base_floor_lamp', 'home_f_base_bookcase', 'home_f_base_stove', 'pz_block', 'pz_crate',
+    'home_f_base_stool', 'home_f_base_floor_lamp', 'home_f_base_bookcase', 'home_f_base_lectern', 'home_f_base_stove', 'pz_block', 'pz_crate',
     'pz_plate', 'pz_goal', 'pz_emitter', 'pz_mirror', 'pz_receiver',
   ],
 };

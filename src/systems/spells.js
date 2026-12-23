@@ -7,6 +7,9 @@
 // S2 extras: addMana(n), why(i) -> null|'cooldown'|'mana'|'empty'|'dead' (lastFail.why may also be 'fizzle' = the spell declined), lastCast {i,id,t}, lastFail {i,t,why},
 //   effect({dur, step(dt,k,e), end(e,cancelled), tag}) timed spell effects (real time; cleared on restart), hasEffect(tag),
 //   summons (count of live helper summons), rec(i). Starting deck: settings.startSpells | settings.startLoadout.spells.
+//   S.armed: a number key arms its card (outlined in the bar) and Input then delivers attack presses as `cast`, whatever Pip holds; the
+//   same key again, or cycling past the last card, puts it away. arm(i) / disarm(). Recordings from before this (input.oldScheme) and
+//   test stubs without a spin button keep the old rule: a number key selects and casts at once.
 //   Casting is blocked while riding something that doesn't set allowLoadout. Deck lives on ctx.spells, so it survives respawns.
 import {printCard} from './spellSeals.js';
 import * as THREE from 'three';
@@ -83,7 +86,7 @@ export function createSpells(ctx) {
   const fx = []; // timed effects: {t, dur, step?(dt, k, e), end?(), tag}
   const _p = new THREE.Vector3();
   const S = {
-    deck: [], selected: 0, mana: 100, maxMana: 100, regen: 6, lastCast: null, lastFail: null, summons: 0,
+    deck: [], selected: 0, armed: false, mana: 100, maxMana: 100, regen: 6, lastCast: null, lastFail: null, summons: 0,
     get current() { return S.deck[S.selected] || null; },
     rec: (i = S.selected) => (S.deck[i] ? getSpell(S.deck[i].id) : null),
     add(id) {
@@ -97,7 +100,13 @@ export function createSpells(ctx) {
       S.deck.push({ id, level: 1, cd: 0, flash: ctx.time }); S.selected = S.deck.length - 1;
       emit('spell', { deck: S.deck, selected: S.selected, added: id }); return true;
     },
-    remove(i) { if (i >= 0 && i < S.deck.length) { S.deck.splice(i, 1); S.selected = Math.min(S.selected, Math.max(0, S.deck.length - 1)); emit('spell', { deck: S.deck, selected: S.selected }); } },
+    remove(i) { if (i >= 0 && i < S.deck.length) { if (i === S.selected) S.armed = false; else if (i < S.selected) S.selected--; S.deck.splice(i, 1); S.selected = Math.min(S.selected, Math.max(0, S.deck.length - 1)); emit('spell', { deck: S.deck, selected: S.selected, armed: S.armed }); } },
+    arm(i = S.selected) {
+      if (!(i >= 0 && i < S.deck.length)) return false;
+      S.armed = true; S.selected = i; try { ctx.audio?.play('ui', { pitch: 1.5, volume: 0.5 }); } catch (e) {}
+      emit('spell', { deck: S.deck, selected: i, armed: true }); return true;
+    },
+    disarm() { if (!S.armed) return; S.armed = false; try { ctx.audio?.play('ui', { pitch: 0.9, volume: 0.4 }); } catch (e) {} emit('spell', { deck: S.deck, selected: S.selected, armed: false }); },
     select(i) { if (i >= 0 && i < S.deck.length && i !== S.selected) { S.selected = i; emit('spell', { deck: S.deck, selected: i }); } },
     addMana(n) { S.mana = Math.max(0, Math.min(S.maxMana, S.mana + (+n || 0))); emit('mana', { mana: S.mana, maxMana: S.maxMana }); return S.mana; },
     why(i = S.selected) { const d = S.deck[i]; const rec = d && getSpell(d.id); const p = ctx.player; if (!rec) return 'empty'; if (!p || p.dead) return 'dead'; if (d.cd > 0) return 'cooldown'; if (S.mana < rec.mana) return 'mana'; return null; },
@@ -127,7 +136,7 @@ export function createSpells(ctx) {
       fx.push(e); return e;
     },
     hasEffect: (tag) => fx.some((e) => e.tag === tag && !e.done),
-    reset() { S.deck.length = 0; S.selected = 0; S.mana = S.maxMana; S.clearEffects(); },
+    reset() { S.deck.length = 0; S.selected = 0; S.armed = false; S.mana = S.maxMana; S.clearEffects(); },
     clearEffects() { for (const e of fx) if (!e.done) { e.done = true; try { e.end?.(e, true); } catch (err) { console.error(err); } } fx.length = 0; },
     update(dt) {
       if (ctx.spells !== S) return;
@@ -141,6 +150,16 @@ export function createSpells(ctx) {
       }
       const inp = ctx.input, p = ctx.player; if (!inp || !p || p.dead) return;
       const mounted = p.mounted && !p.mounted.allowLoadout;
+      if (!S.deck.length) S.armed = false;
+      if (inp.spin && !inp.oldScheme) {
+        if (inp.spellSel >= 0 && inp.spellSel < S.deck.length) { if (S.armed && S.selected === inp.spellSel) S.disarm(); else S.arm(inp.spellSel); }
+        if (inp.spellCycle && S.deck.length) { // steps through the cards and one "no spell" stop
+          const n = S.deck.length + 1, at = ((S.armed ? S.selected : n - 1) + inp.spellCycle + n) % n;
+          if (at === n - 1) S.disarm(); else S.arm(at);
+        }
+        if (inp.cast?.pressed && S.deck.length && !mounted) S.cast(S.selected);
+        return;
+      }
       if (inp.spellSel >= 0 && inp.spellSel < S.deck.length) { S.select(inp.spellSel); if (!mounted) S.cast(inp.spellSel); }
       if (inp.spellCycle && S.deck.length) S.select((S.selected + inp.spellCycle + S.deck.length) % S.deck.length);
       if (inp.cast?.pressed && S.deck.length && !mounted) S.cast(S.selected);
@@ -604,7 +623,7 @@ function installDeck(S, ctx, fxList) {
       if (S.shuffleT > 0) S.shuffleT = Math.max(0, S.shuffleT - dt);
       for (let i = 0; i < S.deck.length; i++) { const d = S.deck[i]; if (d.drawing) { d.cd -= dt; if (d.cd <= 1e-8 && S.shuffleT <= 1e-8) S._draw(i); } }
     }
-    // overcast: the press arms, release casts; 1.0 s held = Overcast. Number keys cast straight away (base path).
+    // overcast: the press arms, release casts; 1.0 s held = Overcast. Attack does the same while a card is armed.
     let castPressed = false;
     if(p?.dead){S._hist.length=0;S._link=null;}
     if(S.imbued && now()>=S.imbued.until) S.imbued=null;
