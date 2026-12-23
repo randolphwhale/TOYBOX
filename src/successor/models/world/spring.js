@@ -1,58 +1,59 @@
-// Spring Pad: a puffy eight-panel cushion on one fat coil, bolted to a heavy foot. Nodes: `coil` (pivot at its foot, scale y) and
+// Spring Pad: a big fat coil on a heavy foot, with a small puffy cushion riding on top. Nodes: `coil` (pivot at its foot, scale y) and
 // `top` (pivot where it sits on the coil). Rest pose: coil foot at FOOT, coil length SPAN.
 import { Model, M, C, V3, TAU, clamp, mix, sstep, roundPath, skinGrid, loft, lathe, tube, ring, ball, extrude, heartPts, rbox } from '../worldkit.js';
 
-const FOOT = 0.05, SPAN = 0.39, GORES = 8;
+const FOOT = 0.08, SPAN = 0.52, GORES = 8;
 const LOOK = {
   berry: { skin: 0xff2f7c, band: 0x6a2fc4, trim: 0xfff0cf, coil: 0xffc61e, base: 0x4a35c4, lip: 0x7c5cf0 },
   sky: { skin: 0x1a8cff, band: 0x1f55c4, trim: 0xfff0cf, coil: 0xff8a1c, base: 0x2b4aa8, lip: 0x5f8bec },
-  grape: { skin: 0x9540ff, band: 0x0f8f86, trim: 0xfff0cf, coil: 0xffc61e, base: 0x0b8f88, lip: 0x25cdb9 },
+  grape: { skin: 0x9540ff, band: 0x0f8f86, trim: 0xfff0cf, coil: 0xffc61e, base: 0x14b3a6, lip: 0x3fe0cc },
 };
 
 // The cushion: a turned profile whose panels swell between eight pinched seams.
 const seam = (a) => Math.pow(1 - Math.abs(Math.sin(a * GORES / 2)), 2.2);
 function cushion() {
-  const P = roundPath([[0.7, 0.065], [0.835, 0.07], [0.835, 0.25], [0.48, 0.297], [0.3, 0.297, 0], [0.02, 0.297]], 0.15, 3, false);
-  return skinGrid(GORES * 6, P.length - 1, (u, v) => {
-    const [r, y] = P[Math.round(v * (P.length - 1))], a = u * TAU, k = seam(a) * sstep(0.36, 0.56, r) * sstep(0.1, 0.17, y);
-    const R = r - k * 0.065 * sstep(0.5, 0.8, r);
-    return V3(Math.sin(a) * R, y - k * 0.055, Math.cos(a) * R);
+  const P = roundPath([[0.5, 0.03], [0.585, 0.035], [0.63, 0.14], [0.4, 0.165], [0.24, 0.165, 0], [0.02, 0.165]], 0.09, 2, false);
+  return skinGrid(GORES * 5, P.length - 1, (u, v) => {
+    const [r, y] = P[Math.round(v * (P.length - 1))], a = u * TAU, k = seam(a) * sstep(0.28, 0.45, r) * sstep(0.05, 0.09, y);
+    const R = r - k * 0.05 * sstep(0.4, 0.6, r);
+    return V3(Math.sin(a) * R, y - k * 0.035, Math.cos(a) * R);
   }, { capB: true });
 }
 // The emblem: a fat raised spiral, the coil seen from above.
 function swirl() {
-  const pts = Array.from({ length: 26 }, (_, i) => { const t = i / 25, a = 0.4 + t * TAU * 1.55, r = mix(0.075, 0.37, t); return V3(Math.sin(a) * r, 0.302 - 0.006 * t, Math.cos(a) * r); });
+  const pts = Array.from({ length: 26 }, (_, i) => { const t = i / 25, a = 0.4 + t * TAU * 1.55, r = mix(0.065, 0.3, t); return V3(Math.sin(a) * r, 0.168 - 0.004 * t, Math.cos(a) * r); });
   const end = (v) => Math.sqrt(clamp(1 - Math.pow(Math.max(0, 0.045 - Math.min(v, 1 - v)) / 0.045, 2), 0.06));
-  return tube(pts, (v) => 0.062 * end(v), (v) => 0.036 * end(v), { seg: 7, rings: 36 });
+  return tube(pts, (v) => 0.055 * end(v), (v) => 0.03 * end(v), { seg: 6, rings: 32 });
 }
-// One thick wire, wider at the foot, so every turn shows from the game camera.
+// The star of the piece: one thick wire whose turns belly out past the cushion, so they show from the game camera.
+const WIRE = 0.071, TURNS = 2.25, START = 0.9, END = START + TURNS * TAU, coilR = (t) => 0.595 + 0.095 * Math.sin(Math.PI * Math.pow(t, 0.8)) - 0.1 * sstep(0.55, 1, t);
 function coilWire() {
-  const turns = 2.1, r = 0.052, pts = Array.from({ length: 41 }, (_, i) => { const t = i / 40, a = t * TAU * turns + 0.9, R = mix(0.595, 0.43, t); return V3(Math.sin(a) * R, r + t * (SPAN - 2 * r), Math.cos(a) * R); });
-  return tube(pts, r, r, { seg: 8, rings: 44 });
+  const n = 48, pts = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = t * TAU * TURNS + START, R = coilR(t); return V3(Math.sin(a) * R, WIRE + t * (SPAN - 2 * WIRE), Math.cos(a) * R); });
+  return tube(pts, WIRE, WIRE, { seg: 8, rings: 52 });
 }
 
 export default {
   id: 'spring', label: 'Spring Pad', family: 'Contraptions', size: [1.6, 0.75, 1.6],
   build(opts = {}) {
     const L = LOOK[opts.color] || LOOK.berry, m = new Model(), toy = M(0xffffff, { tex: 'paint', kind: 'gloss', reflect: 0.04 }), gold = M(C.gold, { kind: 'metal' });
-    // foot: a wide dish that cups the coil; a clamp holds the end of the wire and it is held down by four bolted toes
-    m.add(lathe([[0.8, 0], [0.8, 0.07], [0.72, 0.125], [0.665, 0.125], [0.63, 0.05], [0, 0.05]], { seg: 32, fillet: 0.035, steps: 2 }), toy, { tone: L.base });
+    // foot: a heavy plate the coil stands on; a clamp holds the end of the wire and four bolted toes hold it down
+    m.add(lathe([[0.8, 0], [0.8, 0.06], [0.73, 0.105], [0.5, 0.09], [0.42, 0.07], [0, 0.07]], { seg: 30, fillet: 0.035, steps: 2 }), toy, { tone: L.base });
     for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * TAU, s = Math.sin(a), c = Math.cos(a);
-      m.add(loft([[0, 0.19, 0.15], [0.03, 0.195, 0.155], [0.1, 0.17, 0.13], [0.15, 0.1, 0.075]].map((q) => [...q, 0, 2.8]), { seg: 14, rings: 5, capA: false }), toy, { p: [s * 0.75, 0, c * 0.75], r: [0, a, 0], tone: L.lip });
-      m.add(ball(0.07, 8, 6, 1, 0.6, 1), gold, { p: [s * 0.76, 0.142, c * 0.76] }); }
-    m.add(rbox(0.17, 0.15, 0.2, 0.045), toy, { p: [Math.sin(0.93) * 0.6, 0.02, Math.cos(0.93) * 0.6], r: [0, 0.93, 0], tone: L.lip });
+      m.add(loft([[0, 0.17, 0.12], [0.03, 0.175, 0.125], [0.09, 0.15, 0.1], [0.13, 0.09, 0.06]].map((q) => [...q, 0, 2.8]), { seg: 12, rings: 4, capA: false }), toy, { p: [s * 0.785, 0, c * 0.785], r: [0, a, 0], tone: L.lip });
+      m.add(ball(0.06, 8, 4, 1, 0.6, 1), gold, { p: [s * 0.79, 0.122, c * 0.79] }); }
+    m.add(rbox(0.17, 0.16, 0.2, 0.045, { seg: 1 }), toy, { p: [Math.sin(0.93) * 0.6, 0.07, Math.cos(0.93) * 0.6], r: [0, 0.93, 0], tone: L.lip });
     const coil = m.node('coil', [0, FOOT, 0]); m.add(coilWire(), M(L.coil, { tex: 'paint', kind: 'gloss', reflect: 0.05, glow: 0.22 }), { in: coil, ao: false, shade: (x, y, z, nx, ny, nz) => (0.86 + 0.14 * sstep(-0.9, 0.1, ny)) * (nx * x + nz * z < -0.2 ? 0.8 : 1) });
     // top: drum band with studs, cream piping, cushion, emblem
     const top = m.node('top', [0, FOOT + SPAN, 0]), t = { in: top };
-    m.add(lathe([[0, -0.03], [0.5, -0.03], [0.735, -0.03], [0.745, 0.07], [0.66, 0.08]], { seg: 32, fillet: 0.025, steps: 2 }), toy, { ...t, tone: L.band });
-    m.add(ring(0.068, 0.79, 0.79, 0.046, 0.032, { rings: 32, seg: 6 }), toy, { ...t, tone: L.trim });
-    m.add(cushion(), toy, { ...t, tone: L.skin, shade: (x, y, z) => 1 - 0.3 * seam(Math.atan2(x, z)) * sstep(0.3, 0.52, Math.hypot(x, z)) });
+    m.add(lathe([[0, -0.03], [0.4, -0.03], [0.54, -0.03], [0.575, 0.045], [0.5, 0.05]], { seg: 28, fillet: 0.02, steps: 2 }), toy, { ...t, tone: L.band });
+    m.add(ring(0.03, 0.608, 0.608, 0.044, 0.034, { rings: 40, seg: 5 }), toy, { ...t, tone: L.trim });
+    m.add(rbox(0.17, 0.15, 0.19, 0.045, { seg: 1 }), toy, { ...t, p: [Math.sin(END) * 0.495, -0.155, Math.cos(END) * 0.495], r: [0, END, 0], tone: L.lip }); // holds the upper end of the wire
+    m.add(cushion(), toy, { ...t, tone: L.skin, shade: (x, y, z) => 1 - 0.3 * seam(Math.atan2(x, z)) * sstep(0.24, 0.42, Math.hypot(x, z)) });
     m.add(swirl(), toy, { ...t, tone: L.trim });
-    for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; m.add(ball(0.036, 7, 4, 1, 1, 0.7), toy, { tone: 0xffc72e, ...t, p: [Math.sin(a) * 0.742, 0.008, Math.cos(a) * 0.742], r: [0, a, 0] }); }
     // the maker's cloth tag, sewn into the piping
     const ta = 0.3, tp = (r, y) => [Math.sin(ta) * r, y, Math.cos(ta) * r];
-    m.add(rbox(0.17, 0.17, 0.03, 0.014, { seg: 1 }), toy, { ...t, p: tp(0.835, -0.1), r: [-0.12, ta, 0], tone: L.trim });
-    m.add(extrude(heartPts(0.11, 16), 0.02, { bevel: 0.006, bseg: 1, round: 0 }), toy, { ...t, p: tp(0.855, -0.025), r: [-0.12, ta, 0], tone: L.skin });
+    m.add(rbox(0.16, 0.16, 0.03, 0.014, { seg: 1 }), toy, { ...t, p: tp(0.668, -0.09), r: [-0.12, ta, 0], tone: L.trim });
+    m.add(extrude(heartPts(0.105, 16), 0.02, { bevel: 0.006, bseg: 1, round: 0 }), toy, { ...t, p: tp(0.688, -0.015), r: [-0.12, ta, 0], tone: L.skin });
     return m.done();
   },
   // One bounce every 2.4 s, with the same stiff spring the game uses: slam down, fling past rest, settle.
@@ -64,9 +65,9 @@ export default {
   },
   variants: [{ label: 'Berry', opts: { color: 'berry' } }, { label: 'Sky', opts: { color: 'sky' } }, { label: 'Grape', opts: { color: 'grape' } }],
   hitbox: [
-    { type: 'cylinder', size: [0.82, 0.14], pos: [0, 0, 0], note: 'solid foot' },
-    { type: 'cylinder', size: [0.62, 0.27], pos: [0, 0.14, 0], note: 'solid coil' },
-    { type: 'cylinder', size: [0.8, 0.34], pos: [0, 0.41, 0], bouncy: true, note: 'cushion, throws Pip up' },
+    { type: 'cylinder', size: [0.82, 0.11], pos: [0, 0, 0], note: 'solid foot' },
+    { type: 'cylinder', size: [0.75, 0.45], pos: [0, 0.11, 0], note: 'solid coil' },
+    { type: 'cylinder', size: [0.75, 0.2], pos: [0, 0.56, 0], bouncy: true, note: 'cushion, a little wider than it looks so landings are kind, throws Pip up' },
   ],
-  notes: 'A puffy eight-panel cushion on one fat coil, bolted to a heavy foot. The raised swirl on top is the coil seen from above, and a little heart tag is sewn into the rim. The cushion and the coil move: they slam down, spring past their resting height and settle. The cushion bounces Pip; the coil and foot are solid.',
+  notes: 'One big fat coil on a heavy bolted foot, with a small puffy cushion riding on top. The coil bellies out past the cushion, so it says spring even from high above. The swirl on top is the coil seen from above, and a little heart tag is sewn into the rim. The cushion and the coil move: they slam down, spring past their resting height and settle. The cushion bounces Pip; the coil and foot are solid.',
 };

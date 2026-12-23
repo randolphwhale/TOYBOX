@@ -18,7 +18,7 @@ function build(opts = {}) {
   const glow = m.node('heat'); m.add(ring(0.495, 0.4, 0.4, 0.04, 0.035, { rings: 24, seg: 6 }), mats.glow(0xffffff), { in: glow, tone: 0xffa01e, ao: false });
   m.add(paintBy(lathe([[0.4, 0.525], [0.352, 0.44, 0.04], [0.29, 0.32, 0.06], [0, 0.32]], { seg: 24, steps: 2 }), (x, y) => c.set(0xffd23a).lerp(cool.set(0xff5a12), sstep(0.32, 0.5, y))), mats.glow(0xffffff), { in: glow, ao: false }); // the throat fills with light
   m.add(lathe([[0.34, 0.3], [0, 0.3]], { seg: 20 }), M(0x3a2b45));
-  addFire(m, 'column', { name: 'flame', p: [0, MOUTH - 0.05, 0], r: 0.6, h: (h + 0.05) * 1.1 });
+  addFire(m, 'column', { name: 'flame', p: [0, MOUTH - 0.05, 0], r: 0.6, h: (h + 0.05) * 1.02, detail: 0.85 });
   addFire(m, 'small', { name: 'sputter', detail: 0.8, p: [0, MOUTH - 0.08, 0], r: 0.4, h: 1 });
   const g = m.done(); pose(g, { on: state === 'on', warn: state === 'warn', grow: 1, t: 0.6 }); return g;
 }
@@ -43,5 +43,5 @@ export default {
   hitbox: (o = {}) => [
     { type: 'cylinder', size: [0.68, 0.14], note: 'floor plate, solid' }, { type: 'cylinder', size: [0.56, 0.56], note: 'nozzle, solid, can be stood on while the fire is out' },
     ...((o.state || 'on') === 'on' ? [{ type: 'cylinder', size: [0.55, o.height ?? HEIGHT], pos: [0, 0.56, 0], sensor: true, hurts: true, note: 'fire, only while it burns' }] : [])],
-  notes: 'A plump iron trumpet bolted to the floor, its lip blushed by the heat. It coughs a small flame and blinks its hot ring as a warning, then blows a tall curling column of fire. The nozzle is solid and safe to stand on when the fire is out; the column hurts.',
+  notes: 'A plump iron trumpet bolted to the floor, its lip blushed by the heat. It coughs a small flame and blinks its hot ring as a warning, then blows a tall upright column of fire, with tongues peeling off evenly on every side. The nozzle is solid and safe to stand on when the fire is out; the column hurts.',
 };
