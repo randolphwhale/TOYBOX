@@ -235,7 +235,10 @@ export class PlayerModel {
     this.setPowerups([...(this.powerups || [])]); // boots / mittens (respect powerup colours)
     this._clearLookObjs(); this._resetSuitBits();
     this.hat.visible = hat === 'beanie';
-    if (this.hairNoBeanie) { this.hairNoBeanie.visible = !this.hat.visible; this.hairUnderHat.visible = this.hat.visible; }
+    if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see pipHair.js)
+      const bare = !hatFn && !(hat === 'beanie' || hat === 'suit' || HAT_BUILD[hat]), show = { loose: bare, top: bare, pressed: !bare, fringe: bare || this.hat.visible };
+      for (const part in this.hair) for (const m of this.hair[part]) m.visible = show[part];
+    }
     this.scarfRing.visible = this.scarfTail.visible = scarf;
     const B = this._B();
     const keep = (o) => { if (o) this._lookObjs.push(o); return o; };
