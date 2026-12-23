@@ -37,7 +37,7 @@ function post(levels, cut) {
 
 const sized = (pts) => pts.map(([a, b]) => [a * S, b * S]);
 const BODY = sized([[-0.246, 0], [-0.238, 0.034], [-0.216, 0.07], [-0.18, 0.102], [-0.13, 0.126], [-0.1, 0.134], [-0.1, 0.14], [-0.055, 0.141], [0.005, 0.129], [0.065, 0.105], [0.145, 0.066]]); // the rear shell slides into the front one: one crisp step, no drawn line
-const BARREL = [[0.16, 0.07], [0.16, 0.128], [0.167, 0.136], [0.19, 0.136], [0.197, 0.128], [0.197, 0.088], [0.266, 0.085], [0.266, 0.066], [0.343, 0.066], [0.35, 0.054]];
+const BARREL = [[0.16, 0.07], [0.16, 0.128], [0.167, 0.136], [0.19, 0.136], [0.197, 0.128], [0.197, 0.086], [0.343, 0.07], [0.35, 0.054]];
 const BULB = [[0.348, 0.056], [0.382, 0.056], [0.412, 0.04], [0.426, 0.021], [0.432, 0]];
 const FIN = sized([[0.02, 0.1], [-0.05, 0.115], [-0.13, 0.108], [-0.19, 0.08], [-0.232, 0.139], [-0.262, 0.194], [-0.272, 0.232], [-0.25, 0.244], [-0.17, 0.232], [-0.09, 0.202], [-0.03, 0.166]]).map(([z, y]) => [z, y + AXIS]);
 const FINBOX = [-0.316, 0.034, 0.36, 0.555];
@@ -64,7 +64,7 @@ function look(picked) {
   const key = JSON.stringify(palette.map((q) => picked?.[q.key] || 0)); if (LOOKS.has(key)) return LOOKS.get(key);
   const c = colours(DESIGN, picked), plain = (top, low) => (g, w, h) => { fill(g, w, h, top); fade(g, 0, h * 0.35, w, h * 0.65, low, 1, 'down'); };
   const A = atlas(128, {
-    body: { at: [0, 0, 128, 64], shine: [0, 1], paint(g, w, h) { plain(c('shell', '#ff951f'), c('shell', '#ee6c14'))(g, w, h); fade(g, 0, 0, w * 0.16, h, c('shell', '#f98a1c'), 1, 'left'); } },
+    body: { at: [0, 0, 128, 64], shine: [0, 0.45], paint(g, w, h) { plain(c('shell', '#ff951f'), c('shell', '#ee6c14'))(g, w, h); fade(g, 0, 0, w * 0.16, h, c('shell', '#f98a1c'), 1, 'left'); } },
     navy: { at: [0, 64, 32, 64], shine: [0, 0.35], paint: plain(c('navy', '#4159c8'), c('navy', '#3649b0')) },
     grip: { at: [32, 64, 32, 64], shine: [0, 0.12], paint: plain(c('navy'), c('navy', '#384cb2')) },
     fin: { at: [64, 64, 64, 64], shine: [0, 0.4], paint(g, w, h) {

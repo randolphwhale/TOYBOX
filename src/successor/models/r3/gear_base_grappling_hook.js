@@ -20,11 +20,11 @@ function picture(c) {
     grip: { at: [96, 0, 32, 64], shine: [0, 0.15], paint(g, w, h) { plain('grip', '#9c2130', 0.6)(g, w, h); fade(g, 0, 0, w, h * 0.16, c('grip', '#6d1426'), 0.8, 'up'); } },
     steel: { at: [0, 64, 32, 64], shine: [0.5, 0.3], paint: plain('steel', '#8b9bbb', 0.6) }, // up = the point
     bore: { at: [32, 64, 32, 64], paint: (g, w, h) => fill(g, w, h, '#1c2138') },
-    rope: { at: [64, 64, 64, 64], paint: (g, w, h) => ropeBit(g, w, h, 3, 1) }, // a third of the way round
+    rope: { at: [64, 64, 64, 64], paint: (g, w, h) => ropeBit(g, w, h, 2, 1) }, // a third of the way round
   });
 }
 // a piece of rope: one tan, n broad slanting strokes along w. The ends meet, `e` pixels in from the sides
-function ropeBit(g, w, h, n, e = 0) { fill(g, w, h, '#dfb878'); const s = (w - e * 2) / n; for (let i = -2; i <= n; i++) K.line(g, [[e + i * s, h * 1.02], [e + (i + 1.3) * s, -h * 0.02]], K.hex('#a8743c', 0.55), s * 0.26); }
+function ropeBit(g, w, h, n, e = 0) { fill(g, w, h, '#dfb878'); const s = (w - e * 2) / n; for (let i = -2; i <= n; i++) K.line(g, [[e + i * s, h * 1.02], [e + (i + 1.3) * s, -h * 0.02]], K.hex('#b9854a', 0.6), s * 0.3); }
 
 // ---------- shapes
 const alongZ = (g) => g.rotateX(Math.PI / 2), alongX = (g) => g.rotateZ(-Math.PI / 2);
@@ -56,7 +56,7 @@ function build(A) { // the two meshes: launcher with its reel, and hook
   const barrel = [about(turn([[0.084, 0.13], [0.084, 0.29], [0.106, 0.29], [0.106, 0.332], [0.078, 0.332]], 18), 'body'), U(turn([[0.078, 0.332], [0, 0.262]], 18), 'bore'), about(turn([[0.094, 0.14], [0.094, 0.19], [0.083, 0.19]], 18), 'band')].map((g) => g.translate(0, CY, 0));
   const grip = onY(bar([[-0.212, 0.045, 0.062, -0.122], [-0.202, 0.053, 0.07, -0.117], [0.15, 0.049, 0.058, 0.042]], 0.015), 'grip', -0.212, 0.15);
   // the reel, round its own axle: two plain discs and the rope between them
-  const disc = (s) => { const g = reel([[0.1, 0], [FLANGE, 0], [FLANGE, 0.017], [FLANGE - 0.006, 0.024], [FLANGE - 0.03, 0.024], [FLANGE - 0.038, 0.012], [0, 0.012]]); if (s < 0) K.place(g, { s: [-1, 1, 1] }); return onY(g.translate(s * HALF, 0, 0), 'disc', -FLANGE, FLANGE); };
+  const disc = (s) => { const g = reel([[0.1, 0], [FLANGE, 0], [FLANGE, 0.017], [FLANGE - 0.01, 0.027], [0, 0.027]]); if (s < 0) K.place(g, { s: [-1, 1, 1] }); return onY(g.translate(s * HALF, 0, 0), 'disc', -FLANGE, FLANGE); };
   const raw = alongX(lathe([[WOUND + 0.01, -HALF], [WOUND + 0.01, HALF]], 18)), ru = raw.attributes.uv; // the cell goes three times round
   const wound = crisp(U(raw, 'rope', (x, y, z, a, b, c, i) => { const t = i - i % 3, m = (ru.getX(t) + ru.getX(t + 1) + ru.getX(t + 2)); return [ru.getX(i) * 3 - Math.floor(m), ru.getY(i)]; }), 60);
   const bone = (g, k) => { const n = g.attributes.position.count, a = new Uint16Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = k; w[i * 4] = 1; } g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); return g; }; // body and reel are one mesh on two joints: one draw call

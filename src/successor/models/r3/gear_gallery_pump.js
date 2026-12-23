@@ -1,5 +1,5 @@
-// Boardwalk Shotgun: a chunky toy pump gun from a seaside shooting gallery that fires corks. A navy body and square stock over a red
-// lower half, a red vented sleeve on a navy barrel, a red pump on a plain tube, a cream rail, one orange sight and a big cream muzzle
+// Boardwalk Shotgun: a chunky toy pump gun from a seaside shooting gallery that fires corks. A navy body and square stock,
+// a red vented sleeve on a navy barrel, a red pump on a plain tube, a cream rail, one orange sight and a big cream muzzle
 // ring with one cork in it. Each part is one colour with a gentle shade. One picture, two draw calls (the pump slides).
 // Weapon space: the middle of the fist is the origin, it shoots along +Z, Y up, metres. The barrel's axis is at y = AX.
 import * as K from '../kit.js';
@@ -51,8 +51,8 @@ function turned(prof, seg, name, y = 0, shade = (h) => h, turn = 0) {
   for (let i = 0; i < prof.length - 1; i++) for (let a = 0; a < seg; a++) { if (prof[i][0] > 1e-6) add([i, a], [i + 1, a], [i, a + 1]); if (prof[i + 1][0] > 1e-6) add([i, a + 1], [i + 1, a], [i + 1, a + 1]); }
   return crisp(raw(pos, uv), 32);
 }
-// the vented sleeve: stands off the barrel, four openings cut right through each side, the navy barrel showing in them
-const SLOT = [[0.24, 0.265], [0.29, 0.315], [0.34, 0.365], [0.39, 0.415]], SL = { z0: 0.21, z1: 0.445, R: 0.118, A: 124, up: 58, lo: 110, deep: 0.026 };
+// the vented sleeve: stands off the barrel, three broad openings cut right through each side, the navy barrel showing in them
+const SLOT = [[0.24, 0.275], [0.31, 0.345], [0.38, 0.415]], SL = { z0: 0.21, z1: 0.445, R: 0.118, A: 124, up: 58, lo: 110, deep: 0.026 };
 function sleeve() {
   const { z0, z1, R, A, up, lo, deep } = SL, pos = [], uv = [], E = 0.008, P = (a, z, r = R) => { const t = a * Math.PI / 180; return [Math.sin(t) * r, AX + Math.cos(t) * r, z]; };
   const face = (edge, dim, v) => { for (const i of [0, 2, 1, 0, 3, 2]) { const [x, y, z] = v[i]; pos.push(x, y, z); uv.push(...px('red', dim ? 0 : (y - AX + R) / (2 * R), edge)); } }, quad = (...v) => face(false, false, v), wall = (...v) => face(false, true, v), G = [-A, -lo, -(up + lo) / 2, -up, -29, 0, 29, up, (up + lo) / 2, lo, A];
@@ -76,8 +76,8 @@ function geos() {
   const parts = [
     board([[-0.41, 0.038], [-0.09, 0.08], [-0.09, 0.242], [-0.41, 0.24]], 0.136, 0.013, 'navy', 0.03, 0.25, [1]), // stock
     board([[-0.1, -0.16], [0.01, -0.16], [0.072, 0.1], [-0.036, 0.1]], 0.1, 0.013, 'navy', -0.3, 0.1, [2]), // grip
-    board([[-0.115, 0.1], [0.215, 0.1], [0.215, 0.285], [-0.084, 0.285], [-0.115, 0.252]], 0.162, 0.012, 'navy', 0.03, 0.29, [0]), // body, in two halves: navy above,
-    board([[-0.122, 0.066], [0.115, 0.066], [0.135, -0.035], [0.205, -0.035], [0.222, 0.066], [0.222, 0.128], [-0.122, 0.128]], 0.182, 0.012, 'red', -0.04, 0.13), // red below, a little wider
+    board([[-0.115, 0.1], [0.215, 0.1], [0.215, 0.285], [-0.084, 0.285], [-0.115, 0.252]], 0.162, 0.012, 'navy', 0.03, 0.29, [0]), // body, in two halves: one above,
+    board([[-0.122, 0.066], [0.115, 0.066], [0.135, -0.035], [0.205, -0.035], [0.222, 0.066], [0.222, 0.128], [-0.122, 0.128]], 0.182, 0.012, 'navy', -0.04, 0.2), // and a slightly wider one below
     board([[0.082, -0.002], [0.1, -0.012], [0.104, 0.08], [0.076, 0.08]], 0.03, 0.006, 'red', -0.02, 0.08, [2]), // trigger
     turned([[0.094, 0.21], [0.094, 0.55]], 16, 'navy', AX), sleeve(),
     turned([[0.09, 0.548], [0.14, 0.548], [0.14, 0.641], [0.131, 0.65], [0.102, 0.65]], 22, 'cream', AX), // muzzle ring
@@ -86,7 +86,7 @@ function geos() {
     board(rect(-0.05, 0.278, 0.43, 0.314), 0.076, 0.008, 'cream', 0.24, 0.314, [0]), // rail
     board([[0.375, 0.306], [0.425, 0.306], [0.418, 0.372], [0.39, 0.372]], 0.036, 0.007, 'sight', 0.306, 0.372),
   ];
-  const pump = turned([[0.032, -PL], [0.074, -PL], [0.084, -0.085], [0.084, -0.036], [0.074, -0.026], [0.074, 0.026], [0.084, 0.036], [0.084, 0.085], [0.074, PL], [0.032, PL]], 8, 'red', 0, undefined, TAU / 16);
+  const pump = turned([[0.032, -PL], [0.074, -PL], [0.084, -0.085], [0.084, 0.085], [0.074, PL], [0.032, PL]], 8, 'red', 0, undefined, TAU / 16);
   const load = corkOf([[0.078, 0.6], [0.078, 0.63], [0, 0.63]], 16).translate(0, AX, 0), n = load.index.count;
   const body = K.merge([...parts, load]);
   // one shot: a plain cork, about the game's 0.09 m shot radius, narrow end toward +Z

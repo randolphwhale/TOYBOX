@@ -66,7 +66,9 @@ function headGeo(A) {
 }
 // one plain rod, a little thicker at the end he holds. Its top is inside the drum
 const END = -0.175;
-const handleGeo = (A) => turned(A, [['handle', [0, END, 0], [0.053, END, 0]], ['handle', [0.053, END, 0], [0.064, END + 0.011, 0.05]], ['handle', [0.064, END + 0.011, 0.05], [0.053, 0, 0.4], [0.047, HEAD_Y - VALLEY + 0.03, 1]]], 10).rotateX(-Math.PI / 2);
+// it goes into a plain pink block on the drum's underside, so it never meets the folds
+const seatGeo = (A) => A.uv(G.block(0.15, 0.115, 0.12, 0.014).translate(0, HEAD_Y - 0.2595, 0), 'drum', (x, y, z, nx, ny) => [0.12, 0.95]);
+const handleGeo = (A) => K.merge([seatGeo(A), turned(A, [['handle', [0, END, 0], [0.053, END, 0]], ['handle', [0.053, END, 0], [0.064, END + 0.011, 0.05]], ['handle', [0.064, END + 0.011, 0.05], [0.053, 0, 0.4], [0.047, HEAD_Y - VALLEY + 0.03, 1]]], 10).rotateX(-Math.PI / 2)]);
 
 // the bare weapon. Squeeze its head with squash()
 export function weapon(opts = {}) {
