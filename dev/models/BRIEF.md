@@ -44,3 +44,9 @@ export default { id, label, family, size: [w, h, d],
    Fix the worst thing, at least three rounds per piece. Then remove one more part. Check every variant and two animation times.
 4. Finish without errors. Do not commit or push, and touch nothing outside your files. Do not start other agents.
 Reply with one line per piece: the idea, triangles / draws, and anything weak you could not solve or that the game code must know (moved origin, changed opening).
+
+## Lessons from batch 1 (all kept: `/tmp/batch1a.jpg`, `/tmp/batch1b.jpg` show the level to match)
+- Shared pieces you may import: `_plain.js`, and `_p_market.js` (`coin`), `_p_fire.js` (`addFlame`), `_p_village.js` (plump cut-out board, post tint), `_p_levelgates.js` (padlock, spiral).
+- White vertex-coloured materials turn grey with `glow`; leave glow out when colour comes from the vertices.
+- If a piece had node names or a pose function the game drives, say in your reply what changed. Keep the footprint; do not grow past it.
+- No faces on objects.
