@@ -32,9 +32,9 @@ function compare({ variant, zoom, night }) {
   const url = sheet([{ name: 'legacy | round 2 | new | Pip', az: 0, el: 0.16 }, { name: 'three-quarter', az: -0.5, el: 0.34 }, { name: 'handheld, game camera', az: 0.25, el: 0.42, k: 1.25, px: 1 }, { name: 'from behind', az: Math.PI - 0.4, el: 0.3 }], (v) => { if (v.px) r.setSize(400, 295, false); look(cam, c, v.az, v.el, d * (v.k || 1)); r.render(scene, cam); });
   return { url };
 }
-async function use(mode, { variant, zoom, at, night }) {
-  await registry.ensureAll?.(); const id = piece.id, def = registry.getDef(id), o = optsOf(piece, variant), poses = [];
-  const old = def.buildMesh; def.buildMesh = (part, k) => { if (part.props?.legacyLook) return old(part, k); const g = piece.build({ ...o }); piece.animate?.(g, 2.55, o); g.traverse((m) => { if (m.isMesh) m.material = gameMaterial(m.material); }); poses.push(g); return g; };
+async function use(mode, o0) { const { variant, zoom, at, night } = o0;
+  await registry.ensureAll?.(); const id = o0.id, def = registry.getDef(id), o = optsOf(piece, variant), poses = [];
+  const old = def.buildMesh; def.buildMesh = (part, k) => { if (o0.legacy) { const g = old(part, k); poses.push(g); return g; } const g = piece.build({ ...o }); piece.animate?.(g, 2.55, o); g.traverse((m) => { if (m.isMesh) m.material = gameMaterial(m.material); }); poses.push(g); return g; };
   if (mode === 'read') def.books ||= 'shelf'; if (mode === 'sit' && !def.seat) def.seat = true; if (mode === 'sleep' && !def.bed) def.bed = true;
   const scene = new THREE.Scene(), env = createEnvironment(scene, r); env.setSky?.(night ? 'night' : 'day', true); const particles = new Particles(scene), cam0 = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 600), d = def.size?.[2] || 1, w0 = def.size?.[0] || 1;
   const start = at ? [at[0], 0.05, at[1]] : mode === 'sleep' ? [w0 / 2 + 0.7, 0.05, 0.3] : [0, 0.05, d / 2 + 0.75], yaw = mode === 'sleep' ? 270 : 180;

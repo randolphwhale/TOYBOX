@@ -135,7 +135,7 @@ function bedOf(ent) {
 }
 // A resting place is a ride that never moves: the hero controller already knows how to hold the hero on one, let go of them on
 // death and respawn, and keep them on it when it moves or turns. isSeat lets the few places that care tell it from a vehicle.
-const DROP = { seat: 0.2, sleep: 0.27 }; // from the surface down to the feet of the pose, at Pip's normal size
+const DROP = { seat: 0.2, sleep: 0.13 }; // from the surface down to the feet of the pose, at Pip's normal size
 function makeRest(ent, ctx, at, pose) {
   const rest = {
     isSeat: true, mountable: true, entity: ent, part: null, riderPose: pose, seatOffset: [0, 0, 0], colliders: ent.colliders, vel: { x: 0, y: 0, z: 0 },
