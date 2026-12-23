@@ -34,6 +34,7 @@ import * as THREE from 'three';
 import { panelNav, frameHook, step as navStep } from '../ui/hud/menunav.js';
 import { intoBody } from '../play/actorFrame.js';
 import { Actor } from '../play/Actor.js';
+import { bounceOn } from '../play/bouncy.js';
 import { fkit } from '../franchises/_shared/fkit.js';
 import { compactLookTokens, glyphText } from '../input/glyphs.js';
 import { haveItem } from '../logic/actions.js';
@@ -821,7 +822,7 @@ export class NPC extends Actor {
     return true;
   }
   onPlayerContact(player, contact) {
-    if (contact?.kind === 'stomp') { try { player.bounce?.(10); } catch (e) {} this.visScale.set(1.25, 0.7, 1.25); this.emote('alarm', 1.2); this.say('Oof! Get off!', 1.5); }
+    if (contact?.kind === 'stomp') { const hard = bounceOn(player, this, 10).pound; if (hard) this.visScale.set(1.45, 0.5, 1.45); else this.visScale.set(1.25, 0.7, 1.25); this.emote('alarm', 1.2); this.say('Oof! Get off!', 1.5); }
   }
   think(dt, ctx) {
     this.t += dt; this.stateT += dt;

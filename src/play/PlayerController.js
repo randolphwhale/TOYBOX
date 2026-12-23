@@ -70,6 +70,7 @@ import { HeroMovesMixin } from './player/heromoves.js';
 import './player/suitdefs.js'; // registers the 24 power suits (W3-10)
 import { SuitHudMixin } from './player/suithud.js';
 import { seatOffset } from './player/sockets.js';
+import { poundLift } from './bouncy.js';
 import { applyViewProfile } from './player/viewProfile.js';
 
 export { T0, derive };
@@ -391,6 +392,7 @@ export class PlayerController {
     let v = vy ?? this._t.stompBounce;
     // stomp-class bounces (<= 13, e.g. enemies passing 11 or 12) all give the same 16 when jump is held; springs scale
     if (held) v = v <= 13 ? Math.max(v, this._t.stompBounceHeld) : v * 1.15;
+    v = this.lastBounce = poundLift(this, v, this._t.stompBounceHeld); // a ground pound bounces higher off anything bouncy (bouncy.js)
     if(this.ctx.borrow?.host){
       const impulse=this.vel.clone().set(opts.vel?.x??0,v,opts.vel?.z??0);
       this.ctx.borrow.launch(impulse,.18,!opts.vel);return;
@@ -1567,7 +1569,7 @@ export class PlayerController {
     try { list = this.ctx.world?.entitiesInRadius?.(this.pos, t.poundRadius * this.scale, (e) => e && e !== this && e.alive !== false) || []; } catch (e) { list = []; }
     for (const e of list) {
       if (hit.has(e) || typeof e.onHit !== 'function') continue;
-      if (!e.isActor && !e.poundable) continue;
+      if (!e.isActor && !e.poundable || e === gOwner?.ride) continue; // a ride bounces the pound back (bouncy.js)
       if (Math.abs((e.pos?.y ?? this.pos.y) - this.pos.y) > 2.5 * this.scale) continue;
       const d = new THREE.Vector3((e.pos?.x ?? 0) - this.pos.x, 0, (e.pos?.z ?? 0) - this.pos.z); if (d.lengthSq() > 1e-6) d.normalize(); d.y = 0.5;
       hit.add(e);

@@ -1,4 +1,5 @@
 import {migratedFor} from './vehicles/registry.js';
+import {rideBodyFields} from '../play/bouncy.js';
 // Per-placement controls. Never write a maker's changes into the shared roster.
 export const number=(label,value,min,max,step=.05,tip)=>({type:'number',label,min,max,step,default:value,tip});
 const toggle=(label,value)=>({type:'bool',label,default:value});
@@ -37,7 +38,7 @@ export function propRecord(p,r){
  out.hit={...r.hit,damage:out.hitDamage};
  return out;
 }
-export function ridingFields(r,flying=false){const fields={
+export function ridingFields(r,flying=false){const fields={...rideBodyFields(),
  topMul:number('Speed ×',1,.5,2),turnMul:number('Handling ×',1,.5,2),accMul:number('Acceleration ×',1,.5,2),
  ...(flying?{hullPoints:number('Hull',r.hull,1,999,1)}:{
  wild:toggle('Needs taming',!!r.wild),

@@ -15,7 +15,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 //
 // Contact routing (per substep, after the player moved):
 // - ground: owner.onPlayerContact(player, {kind:'ground', normal, collider}) every substep the player stands on it;
-//   conveyor flag => player.addExternalVelocity(rotated conveyor vec); bouncy flag (number) => player.bounce(n).
+//   a ride's hitbox (bouncy.js) => a bounce off it; conveyor flag => player.addExternalVelocity(rotated conveyor vec); bouncy flag (number) => player.bounce(n).
 // - side / head: owner.onPlayerContact(player, {kind:'side'|'head', normal, collider}) each substep the player touches it.
 // - overlap (non-solid colliders: sensors, water, non-solid hazards): owner.onPlayerContact(player,
 //   {kind:'overlap', normal:null, collider, first}) EVERY substep while overlapping; `first` is true on the entry substep.
@@ -122,6 +122,7 @@ import { createSaveApi } from '../game/GameSave.js';
 import { attachCameraHints } from './camera/CameraRig.js';
 import { getAim } from '../systems/aim.js';
 import { installKits } from '../kits/load.js';
+import { Rides } from './bouncy.js';
 import { attachSignReader } from '../systems/signReader.js'; // fx_signs: readable signs (userData.signRead)
 
 const MAX_DT = 1 / 20, SUB_DT = 1 / 100, RESPAWN_DELAY = 1.2;
@@ -145,6 +146,7 @@ export class World {
     this.deps = deps; this.finished = false;
     this.col = new CollisionWorld();
     this.col.onMoveBody = (b) => this._onMoveBody(b);
+    this.rides = new Rides(this);
     this.root = new THREE.Group(); this.root.name = 'play-root';
     deps.scene?.add(this.root);
     // W5 perf: hidden scene subtrees (the editor's part root while playing) would still get matrix updates every frame
@@ -772,6 +774,7 @@ export class World {
     const p = this.player;
     if (p?.loadout?.carry?.item) p.loadout.carry.place(p.gravityFrame);
     for (const e of this._liveEntities()) if (!e._static && e.alive !== false) this._place(e);
+    this.rides.frame(dt);
     if (p) { try { if(this.gravity)this.gravity.drawPlayer(dt);else p.frameUpdate(dt); } catch (e) { console.error(e); } }
     if(p?._laneOffset){
       // A return interpolation belongs to the whole group, never to collision.
@@ -879,7 +882,10 @@ export class World {
     // the substep that lets go or lands on the deck.
     const heldSurface = p?.onHandhold;
     if(first && p && ctx.sampleMove)ctx.sampleMove(p,this.input);
-    if (p) { try { if(p.gravityFrame)this.gravity.run(p,()=>p.fixedUpdate(h,playerInput));else p.fixedUpdate(h, playerInput); } catch (err) { if (!this._pErr) { this._pErr = true; console.error('[player]', err); } } }
+    if (p) {
+      try { this.rides.open(p, h, playerInput); if(p.gravityFrame)this.gravity.run(p,()=>p.fixedUpdate(h,playerInput));else p.fixedUpdate(h, playerInput); } catch (err) { if (!this._pErr) { this._pErr = true; console.error('[player]', err); } }
+      finally { this.rides.close(p); } // karts, mounts and craft are solid for the hero's own step only (bouncy.js)
+    }
     for (const sys of this._systems) { if((this.pipes?.ride||this.borrow?.host)&&(sys===ctx.equipment||sys===ctx.spells))continue; if (typeof sys?.update === 'function') { try { if(p?.gravityFrame&&(sys===ctx.spells||sys===ctx.equipment))this.gravity.run(p,()=>sys.update(h,ctx),true);else sys.update(h, ctx); } catch (err) { if (!sys._errd) { sys._errd = true; console.error('[system]', err); } } } }
     this._tickSystems('post', h);
     if (first) { try { this.input.clearEdges(); } catch (e) {} }
@@ -1132,6 +1138,7 @@ export class World {
       for (const k of this._pContacts) {
         const c = k.collider; if (!c || c.removed) continue;
         const key = (k.kind === 'ground' ? 0 : k.kind === 'side' ? 1 : 2) + c.id * 4; if (done.has(key)) continue; done.add(key);
+        if (!this.borrow?.host && this.rides.contact(p, k, c)) continue;
         // Actor.physicsStep already applied its conveyor and bouncy flags.
         if (k.kind === 'ground'&&!this.borrow?.host) {
           if (c.conveyorWorld) {
@@ -1274,7 +1281,7 @@ export class World {
     for (const e of this.entities.concat(this._spawnQ)) this._remove(e);
     this.entities = []; this.byId.clear(); this._spawnQ = []; this._despawnQ = [];
     this._disposeSystems(); // before game.reset (mutators restore hearts / gravity first)
-    this.col.clear();
+    this.col.clear(); this.rides.reset();
     this.game.reset(); this.signals.reset(); this.ctx.journey?.seed(); this.finished = false; this._pauseFlag = false; this._dlgOpen = false;
     this.timeScale = 1; this._hitstop = 0; this._hsStart = -9; this._projList.length = 0; this._buildSystems(); // fresh equipment / spells / objectives
     this.ctx.time = 0; this.ctx.tick = 0; this.ctx.rng = createRng(this._seed()); this._acc = 0; this._phN = 0; this._subN = 0; this._actT = 0; this._spawnN = 0; this._prevOverlaps.clear(); this._wasDead = false; this._deathT = 0; this._timeDeath = false;
