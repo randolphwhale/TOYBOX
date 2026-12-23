@@ -11,7 +11,7 @@
 // Depth is set per pixel too: a whole flame lies on one sheet that faces the camera, the hotter pixels a little in front. So where licks
 // overlap the hottest shows, whichever is nearer, and they melt into one fire. Seen from above it goes back to the real depth.
 import { THREE, TAU, clamp, mix, sstep } from '../worldkit.js';
-import { shadeOf } from '../../../gfx/paletteShades.js';
+import { shadeOf } from './_hazards_shades.js';
 
 export const FLAME = '#ff7a12'; // the main colour; the shades below follow it
 export const FLAME_SHADES = ['#fff7b8', '#ffdb3c', '#ffb01f', '#f4500f', '#d92a10'];

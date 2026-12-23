@@ -1,5 +1,5 @@
 import { THREE, Model, paint, rng, sstep, clamp, mix, TAU } from '../worldkit.js';
-import { shadeOf } from '../../../gfx/paletteShades.js';
+import { shadeOf } from './_hazards_shades.js';
 // Molten lava, five draws, nothing rebuilt per frame:
 //   melt    the liquid: big painted shapes with clean edges, red pools to yellow hearts, drifting (map offset)
 //   skin    flat dark plates of cooling crust on the same waves, cut out of a second texture that drifts another way and repeats at another length
@@ -188,7 +188,7 @@ function bubbles([, h], list) { // at rest everything is folded into a point und
 const FLOW = { melt: [0.085, 0.06], skin: [-0.045, 0.05], lip: [0, 0.16] }; // metres a second; opposite ways, so the pattern never comes round the same
 // Life of bubble i at time t: k 0..1. It bursts at k = BURST.
 export const bubbleAt = (i, t) => wrap(t / POP + i * 0.382 + 0.1, 1);
-const sizeOf = (o) => o.size || [4, 0.9, 4];
+const sizeOf = (o) => Array.isArray(o.size) ? o.size : [4, 0.9, 4];
 // Where the bubbles are, for the game's burst effect: [[x, y, z, radius], ...] in the piece's own space
 export const bubbleSpots = (o = {}) => plan(sizeOf(o), o.seed || 2).bubbles.map(([x, z, r]) => [x, sizeOf(o)[1] - DROP, z, r]);
 

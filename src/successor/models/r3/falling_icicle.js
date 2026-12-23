@@ -1,5 +1,5 @@
 import { Model, THREE, V3, TAU, M, rbox, paint, css, rng, sstep, clamp, mix, smooth } from '../worldkit.js';
-import { shadeOf } from '../../../gfx/paletteShades.js';
+import { shadeOf } from './_hazards_shades.js';
 // Three heavy frozen beams tied by one cross batten underneath, a thick drift of snow sagging over the edges, and five cut-crystal
 // icicles hanging from frosted roots, in plain sight at the front and the back. The roots stay on the timber: the ice breaks off below them, falls, shatters and grows out of them again.
 const HANG = 1.55, ICE = '#2fb2ec', WOOD = '#b27440';

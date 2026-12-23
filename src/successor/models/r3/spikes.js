@@ -1,6 +1,6 @@
 import { Model, THREE, paint, smooth, clamp, mix, css, rng } from '../worldkit.js';
 import { steel, iron } from './_hazards_metal.js';
-import { shadeOf } from '../../../gfx/paletteShades.js';
+import { shadeOf } from './_hazards_shades.js';
 // Third round: a floor trap that is built. A dark cast deck lies in a frame of painted angle iron (the warning band, over the edge and
 // down the side) held by four bolted corner clasps. Every spike stands in its own eight-sided socket with a collar and a real well.
 // Spikes are forged: four faces, a cut edge between them that takes the light. Each is a tip (node `spikes`) on a foot (node `spikeFeet`, hung under it):
@@ -12,7 +12,7 @@ const RIM = 0.236, WELL = 0.165, TIP = 0.32, FOOT = 0.4;       // collar and wel
 const UP = TOP - 0.02, DOWN = -0.274, HEEL = [0.2, 0.034];    // height of the `spikes` node up and down, and of the bottom of the feet
 const BODY = '#454d6e', WARN = '#ffc21c', SPIKE = '#e2e8f2';
 
-const dims = ({ size: s = [2, 0.85, 2] } = {}) => [Math.max(0.9, s[0]), Math.max(0.9, s[2])];
+const dims = ({ size } = {}, s = Array.isArray(size) ? size : [2, 0.85, 2]) => [Math.max(0.9, s[0]), Math.max(0.9, s[2])];
 // Socket spacing: at least two spikes a side, so the top of a small trap is as full of danger as its hurt box says. Bigger floors spread them a little.
 const layout = (w, d) => { const want = 0.58 + clamp(((w + d) / 2 - 2) * 0.07, 0, 0.2), row = (len) => { const m = len < 1.4 ? 0.155 : MARGIN, L = len - 2 * m, n = Math.max(2, Math.round(L / want)); return { m, p: L / n, at: Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * L / n) }; };
   const xs = row(w), zs = row(d); return { xs, zs, n: xs.at.length * zs.at.length, f: Math.min(1, Math.min(xs.p, zs.p) / 0.5) }; }; // f: how slim sockets and spikes are, never their height

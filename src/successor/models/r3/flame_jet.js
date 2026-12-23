@@ -3,7 +3,7 @@ import { Model, THREE, M, TAU, V3, paint, tint, css, mix, sstep, rng } from '../
 // notched, heat-stained lip, and two fat warning lamps that stand clear of the housing, so one is in view from every side.
 import { steel } from './_hazards_metal.js';
 import { addFlame, flicker, FLAME } from './_hazards_flame.js';
-import { shadeOf } from '../../../gfx/paletteShades.js';
+import { shadeOf } from './_hazards_shades.js';
 const HEIGHT = 3.5, MOUTH = 0.49, D = { body: '#e2382a', iron: '#41445f', brass: '#f2b233', flame: FLAME };
 
 // ------------------------------------------------------------------ one painted picture for the whole machine, in strips. Rows in pixels.

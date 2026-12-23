@@ -165,7 +165,7 @@ function fires(f, w, d) {
 export default {
   id: 'elem_oil_puddle', label: 'Oil Puddle', family: 'Hazards', size: [2, 0.1, 2],
   build(opts = {}) {
-    const [w, , d] = opts.size || [2, 0.1, 2], st = opts.state || 'oil', pal = { ...opts.$look?.palette, ...opts.palette }, m = new Model(), f = field(w, d), k = f.k;
+    const [w, , d] = Array.isArray(opts.size) ? opts.size : [2, 0.1, 2], st = opts.state || 'oil', pal = { ...opts.$look?.palette, ...opts.palette }, m = new Model(), f = field(w, d), k = f.k;
     m.add(stain(f, w, d, ['oil', 'burning', 'burnt'].indexOf(st)), stainMat(), { in: m.node('stain'), ao: false, shadow: false });
     if (st !== 'burnt') {
       const oil = m.node('oil'), F = st === 'burning' && fires(f, w, d), fk = Math.min(1, k), r = 0.42 * fk, g = F ? f.pool : f; // the loose drops burn away first
@@ -178,7 +178,7 @@ export default {
   animate(group, t) { oilTime.value = t; const n = group.getObjectByName('flame'); if (!n) return; const s = clamp(n.parent.scale.x, 0.15), big = s ** -0.4; flickerRow(n, t, big, big); },
   variants: [{ label: 'Normal, 2 x 2', opts: {} }, { label: 'Burning', opts: { state: 'burning' } }, { label: 'Long, 6 x 1.6', opts: { size: [6, 0.1, 1.6] } }, { label: 'Big, 5 x 4', opts: { size: [5, 0.1, 4] } }, { label: 'Long, burning', opts: { size: [6, 0.1, 1.6], state: 'burning' } }, { label: 'Burnt off, until it refills', opts: { state: 'burnt' } }],
   hitbox: (o = {}) => {
-    const [w, , d] = o.size || [2, 0.1, 2], round = Math.max(w, d) < 2.7 && Math.max(w, d) < Math.min(w, d) * 1.3, r = Math.min(w, d) * 0.44, out = [], st = o.state || 'oil';
+    const [w, , d] = Array.isArray(o.size) ? o.size : [2, 0.1, 2], round = Math.max(w, d) < 2.7 && Math.max(w, d) < Math.min(w, d) * 1.3, r = Math.min(w, d) * 0.44, out = [], st = o.state || 'oil';
     const area = (h, more) => (round ? { type: 'cylinder', size: [r, h], pos: [0, 0, 0], sensor: true, ...more } : { type: 'box', size: [w - 0.2, h, d - 0.2], pos: [0, 0, 0], sensor: true, ...more });
     if (st !== 'burnt') out.push(area(0.12, { note: 'touch only: you walk through it and slip' }));
     if (st === 'burning') out.push(area(0.9, { hurts: true, note: 'fire, only while it burns' }));

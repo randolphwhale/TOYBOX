@@ -1,1 +1,35 @@
-{ "title": "Hazards", "dir": "r3", "batches": [ { "label": "Spikes, saws and heavy things", "pieces": ["spikes", "saw", "swing_hammer", "thwomper"] }, { "label": "Fire, ice and oil", "pieces": ["flame_jet", "elem_brazier", "elem_oil_puddle", "lava", "falling_icicle"] } ] }
+{
+ "title": "Hazards",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Spikes, saws and heavy things",
+   "pieces": [
+    "spikes",
+    "saw",
+    "swing_hammer",
+    "thwomper"
+   ]
+  },
+  {
+   "label": "Fire, ice and oil",
+   "pieces": [
+    "flame_jet",
+    "elem_brazier",
+    "elem_oil_puddle",
+    "lava",
+    "falling_icicle"
+   ]
+  }
+ ],
+ "labels": {
+  "spikes": "Spike Trap",
+  "saw": "Buzz Saw",
+  "swing_hammer": "Swing Hammer",
+  "thwomper": "Crusher Block",
+  "flame_jet": "Flame Jet",
+  "elem_brazier": "Brazier",
+  "elem_oil_puddle": "Oil Puddle",
+  "falling_icicle": "Icicle Drop"
+ }
+}
