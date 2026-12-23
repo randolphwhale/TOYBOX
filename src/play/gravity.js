@@ -28,12 +28,17 @@ function supportMotion(e){
  const ground=body.groundCollider||e.groundCollider,c=ground?.original||ground;
  // Kinematic patrols author their own position and have no ground collider.
  // A named track instead has fixed world coordinates.
- const scripted=e.behavior?.kinematic&&!e.behavior.spec?.track||
-  e.isClockwork&&e.path?.at&&!(e.props?.shape==='track'&&e.props.track);
+ const scripted=onRoute(e);
  if(!scripted&&(!(mount?body.grounded:e.grounded??body.grounded)||!c?.enabled||c.removed||c.flags.noCarry))return null;
- const owner=scripted?e.gravityFrame.field:c.owner,prev=owner?._lp;
- if(!prev||owner._static||
-    !sameSurface(owner,e.gravityFrame.field)||!active(owner))return null;
+ const owner=scripted?e.gravityFrame.field:c.owner;
+ return sameSurface(owner,e.gravityFrame.field)?ownMotion(owner):null;
+}
+const onRoute=e=>!!(e.behavior?.kinematic&&!e.behavior.spec?.track||
+  e.isClockwork&&e.path?.at&&!(e.props?.shape==='track'&&e.props.track));
+// How a mover has gone since the last step, as a turn and a shift that any point fixed to it shares
+function ownMotion(owner){
+ const prev=owner?._lp;
+ if(!prev||owner._static||!active(owner)||owner.colliders?.[0]?.flags?.noCarry)return null;
  const yaw=owner._ly||0,tilt=owner._lq||null,dyaw=wrapAngle((owner.yaw||0)-yaw);
  const square=owner.pos.distanceToSquared(prev);
  // Match World._syncColliders' teleport rule, never attach a jump.
@@ -43,6 +48,28 @@ function supportMotion(e){
  const move=p=>p.clone().sub(origin).applyQuaternion(rotation).add(target);
  return {owner,rotation,move};
 }
+// A planet takes whatever is in the air round it along as it moves or turns, as if its air went with it. So a jump is the same
+// on a moving planet as on a still one, and speeds in its air are measured from the planet.
+export const carriesAir=e=>!!(e?._surface?.shape||e?.part?.type==='gravity_planet');
+const footing=e=>{const c=((e.mounted?.kb?.body||e.mounted?.body)||e.body)?.groundCollider||e.groundCollider;return (c?.original||c)?.owner||null};
+const speedOf=e=>(e.mounted?.kb?.body||e.mounted?.body||e).vel||e.body?.vel;
+function airborne(e,player){
+ if(e.isProjectile||e._gravityProjectile)return !e.stuckT&&(!e.noPhysics||e.part?.type==='proj_boomerang');
+ if(e.isCollectible)return !!(e.vel||e.pop);
+ if(player){
+  if(e.dead||e.climb||e.ledge?.col||e.held||e.onHandhold||e.state==='swim')return false;
+  const ride=e.mounted;if(ride)return !!(ride.kb?.body||ride.body)&&!(ride.kb?.body||ride.body).grounded;
+  return !e.grounded;
+ }
+ return (e.isActor||e.isProp||e.mountable)&&!e.carriedBy&&!e.noPhysics&&!onRoute(e)&&!!e.body&&!e.body.grounded;
+}
+// Standing on the planet itself, or on a house that travels with it
+function ridesPlanet(e,f){
+ const on=e._stoodOn;if(!on||!f||sameSurface(on,f))return !!on&&!!f;
+ const m=ownMotion(f);if(!m)return !ownMotion(on);
+ return !!on._lp&&!on._static&&m.move(on._lp).distanceToSquared(on.pos)<1e-6;
+}
+const withPlanet=(drift,e,vel,h)=>drift.move(e.pos.clone().addScaledVector(vel,-h)).distanceToSquared(e.pos)<1e-6;
 function contains(e,p){
  const s=e.scale,x=p.x-e.pos.x,y=p.y-e.pos.y,z=p.z-e.pos.z;
  if(e.part.type==='gravity_planet')return Math.hypot(x,y-8*s.y,z)<=8*s.x+(props(e).reach??10);
@@ -90,7 +117,7 @@ class Space{
   const changed=!this.q||this.q.angleTo(q)>1e-7;this.q=q;
   const near=world.col.query(center.x-r,center.z-r,center.x+r,center.z+r,this.near??=[]);
   const mark=this.mark=(this.mark||0)+1;
-  this.patch=null;this.carry=orbit?.carry;
+  this.patch=null;this.carry=orbit?.carry;const drift=orbit?.drift; // the planet whose air he is in, on the move
   let proxy=false;
   // A planet's own colliders are upright height fields: fine from afar, steep and stepped once turned. Up close every
   // planet stands in as the ball that touches its real surface nearest to the body, like the one being walked on.
@@ -122,7 +149,7 @@ class Space{
      projection={d:sphere(ball.r,[0,0,0],c.flags),owner:{pos,yaw:0}};
     }else projection=project(c,inv);
     const local=this.col.add(projection.d,projection.owner);
-    local.owner=c.owner;local.flags=c.flags;local.original=c;
+    local.owner=c.owner;local.flags=c.flags;local.original=c;local.carriesAir=carriesAir(c.owner);
     // A moving support's previous pose is expressed in world coordinates.
     // Transform the actual contact displacement, including its pivot and tilt.
     local.pointDelta=(x,y,z,dt,out)=>{
@@ -155,13 +182,17 @@ class Space{
    // Its heading is already in the transported frame. Do not yaw twice.
    if(this.carry&&sameSurface(this.carry.owner,c.owner))
     a.local._prev=[0,0,0,c.owner.yaw||0];
+   // Seen from its own air, a moving planet stands still, and so does whatever travels with it
+   if(drift&&(sameSurface(drift.owner,c.owner)||c.owner?.pos&&!c.owner._static&&withPlanet(drift,c.owner,c.vel,world.gravity.step))){
+    a.local.vel.set(0,0,0);a.local.angVel=0;a.local._prev=null;
+   }
   }
   for(const [c,a]of this.entries)if(a.mark!==mark){a.local.owner=null;this.col.remove(a.local);this.entries.delete(c)}
  }
 }
 export class Gravity{
  constructor(w){
-  this.w=w;this.groups=new Map();this.fields=[];this.devices=[];this.dials=[];this.bots=[];this.off=[];
+  this.w=w;this.step=1/60;this.groups=new Map();this.fields=[];this.devices=[];this.dials=[];this.bots=[];this.off=[];
   this.spawnFeet=true;
   // Only an author's first placement can use the surface as the spawn
   // anchor. A later field toggle or a launched actor keeps its centre.
@@ -269,9 +300,46 @@ export class Gravity{
   if(hit)hit.collider=hit.collider.original;
   return hit;
  }
+ // Crates and balls lie and roll all the way round a piece that was made into a planet, whatever their own gravity setting says
+ heldByPlanet(e){
+  const hold=this.fields.some(f=>{
+   if(!f._surface?.shape||!active(f)||props(f).enable&&!this.w.signals.get(props(f).enable))return false;
+   const {center,r}=support(f,e.pos);return e.pos.distanceTo(center)-r<(props(f).reach??10)+(e._onPlanet?1.5:0);
+  });
+  if(!hold&&e._onPlanet){this.select(e);e.gravityFrame=null;e._gravityField=null;e._propFrameReady=false}
+  return e._onPlanet=hold;
+ }
+ // A moving planet takes everyone on it and in its air along before they do anything else, so that to them it stands still.
+ // That includes those who are not updated this time: far away, or held in a freeze after a hit.
+ take(e){
+  const f=e._air,g=e.gravityFrame,player=e===this.w.player;
+  if(e.carriedBy||e===this.w.player?.mounted){e._air=null;return} // goes with whoever holds or rides it
+  if(!f||e.alive===false||g?.orbit?.field!==f||onRoute(e))return;
+  if(!airborne(e,player)){e._stoodOn=footing(e);if(!ridesPlanet(e,f))return}
+  const motion=ownMotion(f);if(!motion)return;
+  e._taken={n:this.n,motion};
+  const to=motion.move(e.pos),turn=v=>{if(v?.isVector3)v.applyQuaternion(motion.rotation)};
+  if(player)e._endPos?.add(to).sub(e.pos); // carried, not moved by some piece that holds him
+  e.pos.copy(to);if(e.mounted)e.mounted.pos.copy(motion.move(e.mounted.pos));
+  if(!player&&e.home?.isVector3&&!e.isClockwork)e.home.copy(motion.move(e.home)); // a home is a place on its planet
+  turn(speedOf(e));if(e.part?.type==='proj_boomerang')turn(e.dir);
+  g.q=motion.rotation.clone().multiply(g.q).normalize();g.inv=g.q.clone().invert();
+ }
+ // Someone leaves a planet's air, or comes into it: the speed is measured anew, so that the flight itself does not change
+ changeAir(e,to,sign){
+  const v=speedOf(e),m=v?.isVector3&&ownMotion(to);if(!m)return;
+  const d=m.move(e.pos).sub(e.pos).multiplyScalar(sign);
+  // The planet has moved already in this step. Its share is in the speed on one side and in the place on the other: never in both
+  e.pos.sub(d);if(e.mounted)e.mounted.pos.sub(d);if(e===this.w.player)e._endPos?.sub(d);
+  v.add(d.multiplyScalar(1/this.step));if(sign>0)e._stoodOn=null;
+  if(e===this.w.player&&sign>0)e.airBase?.copy(d).applyQuaternion(e.gravityFrame?.inv||id).setY(0); // his own steering still counts from there
+ }
  select(e,enemy=false,{keepFeet=false,spawn=false}={}){
-  const pos=e.pos,old=e.gravityFrame;
-  const carry=!keepFeet&&old?.orbit&&!e.isProjectile&&supportMotion(e);
+  const pos=e.pos,old=e.gravityFrame,player=e===this.w.player;
+  const air=!keepFeet&&airborne(e,player),known=e._gravityField!==undefined;
+  if(!air)e._stoodOn=footing(e);
+  const drift=!keepFeet&&e._taken?.n===this.n&&e._taken.motion.owner===old?.field?e._taken.motion:null;
+  const carry=!keepFeet&&!drift&&old?.orbit&&!e.isProjectile&&supportMotion(e);
   // Transport the grounding frame with the material before applying the
   // turn from walking. Otherwise a spin about the current normal changes
   // where held forward leads as the player crosses a rotating world.
@@ -280,6 +348,15 @@ export class Gravity{
    mounted:e.mounted&&{pos:carry.move(e.mounted.pos),body:e.mounted.body}}:e;
   const {field:f,q,orbit}=this.sample(probe,enemy);
   if(carry&&orbit&&sameSurface(carry.owner,f))orbit.carry=carry;
+  if((spawn||!known)&&orbit)e._stoodOn=f; // whatever starts out on a planet belongs to it
+  const within=orbit&&carriesAir(f)&&(air||ridesPlanet(e,f)&&!onRoute(e))?f:null;
+  if(within!==(e._air||null)){
+   if(e._air&&(air||e._flew))this.changeAir(e,e._air,1);
+   if(within&&air&&known&&!ridesPlanet(e,within))this.changeAir(e,within,-1);
+   e._air=within;
+  }
+  e._flew=air;
+  if(within)orbit.drift=drift&&f===drift.owner?drift:ownMotion(f);
   const planet=!!orbit;
   // Keep ground traction across convex edges. A jump or an airborne
   // transfer retains its world velocity until the next contact.
@@ -300,8 +377,9 @@ export class Gravity{
   // In the air round one planet, a jump keeps its shape: what was rising or falling stays so as down turns with him.
   // Otherwise every fall round an edge became extra running speed, and a few hops in a row flung him off into space.
   // Launches keep their straight line, and so does any flight from one field to another.
-  if(orbit&&old?.orbit&&f===old.field&&(f._surface?.shape||f.part.type==='gravity_planet')&&e===this.w.player&&!e.mounted&&!e.grounded&&e.state!=='launched'&&e.vel?.isVector3)
-   e.vel.applyQuaternion(old.inv).applyQuaternion(q);
+  if(orbit&&old?.orbit&&f===old.field&&(f._surface?.shape||f.part.type==='gravity_planet')&&player&&(e.mounted?e.mounted.isMount&&air:!e.grounded&&e.state!=='launched')&&speedOf(e)?.isVector3){
+   speedOf(e).applyQuaternion(old.inv).applyQuaternion(q);
+  }
   if(f!==e._gravityField){
    const seam=f?._surface?.shell&&e._gravityField?._surface?.shell===f._surface.shell;
    e._gravityField=f;
@@ -360,7 +438,8 @@ export class Gravity{
   if(keepFeet)frame.space.tick=null;
   frame.q=q;frame.inv=q.clone().invert();frame.field=f;frame.orbit=orbit;frame.strength=orbit?.strength??Math.max(.25,Math.min(3,+props(f).strength||1));
  }
- tick(){
+ tick(h=1/60){
+  this.step=h||1/60;this.n=(this.n||0)+1;
   const w=this.w,p=w.player;if(!p)return;
   for(const e of this.dials)if(active(e)){
    const field=this.fields.find(f=>f.part.type==='gravity_field'&&group(f)===group(e)),a=props(e);
@@ -383,6 +462,8 @@ export class Gravity{
    }
    if(e.halo)e.halo.rotation.y=w.ctx.time*1.7;
   }
+  for(const e of w.entities)if(e._air)this.take(e);
+  if(p._air&&!w.entities.includes(p))this.take(p);
   // Starts and checkpoints supply exact feet coordinates. Only a live
   // change of gravity should pivot a player about the body centre.
   if(!p.dead){
@@ -612,6 +693,7 @@ export class Gravity{
   }
   // A locally moved deck must never write temporary positions to the global collision grid.
   space.api._refreshOwner=a=>refresh.add(a);
+  if(e.part?.type==='proj_boomerang')turn(e.dir);
   if(e.part?.type==='fern_grumblejaw')turn(e.target);
   if(e.part?.type==='fold_great_unraveller')turn(e.jv);
   if(e.part?.type==='fold_bookworm')turn(e.under);
@@ -716,7 +798,7 @@ export class Gravity{
     refresh.add(a);
    }
    if(a?.isProjectile||a?.isActor){
-    body(a);
+    body(a);if(type==='proj_boomerang')turn(a.dir);
     if(a.isProjectile)a._gravityProjectile=true;
    }
    return a;
@@ -839,7 +921,7 @@ export class Gravity{
    // These mechanisms are bolted at authored feet and explicitly opt in
    // to the same enemy participation switch as their moving actors.
    this.select(e,true,{keepFeet:true});
-  }else if(e.isProp&&e.rec?.localGravity){
+  }else if(e.isProp&&(e.rec?.localGravity||this.heldByPlanet(e))){
    this.select(e,false,{keepFeet:!e._propFrameReady});
    e._propFrameReady=true;
   }else if(e.isMount&&e!==p?.mounted&&!e._mountFrameReady){

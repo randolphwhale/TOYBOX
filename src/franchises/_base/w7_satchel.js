@@ -199,6 +199,14 @@ const bench = {
   id: 'satchel_bench', category: 'items', label: 'Satchel Bench', tier: 0, tags: ['satchel', 'craft', 'crafting', 'bench', 'workshop', 'recipe', 'bricks', 'traps', 'potion'],
   description: 'Crafting bench: press action in front of it to turn Satchel materials into bricks, ammo, treats, traps, potions and gadgets. Switches the Satchel on for this level',
   size: [2.6, 2.6, 1.4], scaleMode: 'none', props: { title: { type: 'text', label: 'Name on the sign', default: 'Satchel Bench' } },
+  palette: [
+    { key: 'wood', label: 'Wood', design: '#c48a52', shades: ['#6b4122', '#8a5a2e', '#9a6234', '#b8743a', '#d29a5e', '#d2a066', '#f0c88a', '#d9663a'] },
+    { key: 'metal', label: 'Metal', design: '#a8b0bc', shades: ['#6b7a90', '#8fa6c4', '#d8dee8'] },
+    { key: 'paper', label: 'Sign', design: '#f3e3c0', shades: ['#ffffff'] },
+    { key: 'handles', label: 'Handles', design: '#e8577a', shades: [] },
+    { key: 'gem', label: 'Gem', design: '#39e6ff', shades: [] },
+  ],
+  paletteKeeps: ['#fff6c0', '#ffe27a', '#ffd23f'], // the lamp and the brass
   buildMesh: (part, kit) => {
     const g = kit.group(); const b = kit.group(); b.name = 'benchBody'; g.add(b);
     const A = (m, x, y, z) => { m.position.set(x, y, z); b.add(m); return m; };

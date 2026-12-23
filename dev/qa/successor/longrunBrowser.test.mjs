@@ -23,7 +23,7 @@ try {
   await pg.keyboard.press('ShiftLeft'); await load(); await play();
   await test('music plays, and goes quiet while the tab is hidden', async () => {
     await until(() => A().playing && A().state === 'running'); await sleep(2500); assert.ok(await ev(() => loud()) > 0.001, 'silent');
-    await ev(() => hide(true)); await until(() => A().state === 'suspended'); const a = await ev(() => A()); await sleep(1500); const b = await ev(() => A()); assert.equal(b.step, a.step);
+    await ev(() => hide(true)); await until(() => A().state === 'suspended'); await sleep(400); /* the step already being written may still land */ const a = await ev(() => A()); await sleep(1500); const b = await ev(() => A()); assert.equal(b.step, a.step);
     await ev(() => hide(false)); await until(() => A().state === 'running'); await sleep(2500); const c = await ev(() => A()); assert.ok(c.step > b.step && c.renewals === 0, JSON.stringify(c)); assert.ok(await ev(() => loud()) > 0.001, 'silent after coming back');
   });
   await test('an hour asleep: fresh sound, same place in the tune, effects too', async () => {

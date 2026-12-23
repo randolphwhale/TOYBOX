@@ -43,7 +43,7 @@ function sheet(cols,rows,at,{round=false,out,cuts}={}){
 // The outline of a shape turned round an upright axis: from the bottom middle to the top middle, as points {q, y, nq, ny, run}
 function outlineRings(shape,steps){
  // Walk the directions round the middle and find the skin on each, then measure along it
- const mid=shape.size[1]*.5,top=shape.size[1]+1,p=new V(),c=new V(),rings=[];
+ const mid=shape.size[1]*.5,top=Math.hypot(shape.size[0]/2,shape.size[1])+1,p=new V(),c=new V(),rings=[];
  const gap=(q,y)=>{shape.core(p.set(q,y,0),c);return p.distanceTo(c)-shape.rad(p,c)};
  for(let i=0;i<=steps;i++){
   const a=-Math.PI/2+Math.PI*i/steps,dq=Math.max(0,Math.cos(a)),dy=Math.sin(a);let lo=0,hi=top;
@@ -166,9 +166,9 @@ function sprinkles(R,r,thick,edge,scale){
 // hanging over it. The earth is one closed skin from the tip to the middle of the underside.
 export function coneModel(shape,part){
  const [w,h]=shape.size,g=new THREE.Group(),scale=scaleOf(part),planet=!shape.foot,pal=part?.props?.$look?.palette,look=part?.props?.sides||'stepped';
- const all=outlineRings(shape,planet?72:96).filter(r=>r.y>=0),mid=new V(0,h*.35,0),out=p=>new V().subVectors(p,mid),cols=clamp(Math.round(22+w*1.8),30,64),white=new THREE.Color(1,1,1);
+ const all=outlineRings(shape,Math.round((planet?72:96)*clamp(w/h,1,4))).filter(r=>r.y>=0),mid=new V(0,h*.35,0),out=p=>new V().subVectors(p,mid),cols=clamp(Math.round(22+w*1.8),30,64),white=new THREE.Color(1,1,1);
  // As ordinary land it ends in a sharp rim on the ground
- if(!planet){const k=all.findIndex(r=>r.q>=w/2*.9&&r.y>.0);all.splice(0,k,{q:w/2,y:0,nq:all[k].nq,ny:all[k].ny});let run=0;all.forEach((r,i)=>{if(i)run+=Math.hypot(r.q-all[i-1].q,r.y-all[i-1].y);r.run=run})}
+ if(!planet){const k=all.findIndex(r=>r.y>.01);all.splice(0,k,{q:w/2,y:0,nq:all[k].nq,ny:all[k].ny});let run=0;all.forEach((r,i)=>{if(i)run+=Math.hypot(r.q-all[i-1].q,r.y-all[i-1].y);r.run=run})}
  const o=along(all),foot=planet?o.where(shape.r*.6):0;
  const base=mat=>{if(!planet)g.add(mesh(toPart(sheet(cols,1,(u,v)=>({p:v?o.at(0,u*TAU):new V(),c:tone(white,.8),t:[.37,.37]}),{round:true,out:()=>new V(0,-1,0)}),scale),mat))};
  if(look==='covered'){
@@ -188,7 +188,7 @@ export function coneModel(shape,part){
  const lines=[0],cuts=[];
  layers.forEach((l,i)=>{
   const a=i?l.s0:0,b=l.s1,near=[.08,.17,soft];if(i){cuts.push(lines.length-1);for(const k of near)if(a+k<(a+b)/2)lines.push(a+k)}
-  const from=lines.at(-1),to=i<layers.length-1?b-soft:b,n=Math.max(1,Math.ceil((to-from)/1.3));for(let k=1;k<=n;k++)if(from+(to-from)*k/n>from+.01)lines.push(from+(to-from)*k/n);
+  const from=lines.at(-1),to=i<layers.length-1?b-soft:b,n=Math.max(1,Math.ceil((to-from)/(planet?Math.min(1.3,shape.r*.3):1.3)));for(let k=1;k<=n;k++)if(from+(to-from)*k/n>from+.01)lines.push(from+(to-from)*k/n);
   if(i<layers.length-1){for(const k of [.17,.08])if(b-k>lines.at(-1)+.01)lines.push(b-k);lines.push(b)}
  });
  const wide=Math.max(...all.map(r=>r.q))*TAU,tiles=earth.seam(wide),down=look==='strata'?earth.band:earth.tile;

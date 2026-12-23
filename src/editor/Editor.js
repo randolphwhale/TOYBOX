@@ -372,7 +372,7 @@ export class Editor {
       if (sm === 'uniform') { const f = Math.abs(S.x - 1) > Math.abs(S.y - 1) ? (Math.abs(S.x - 1) > Math.abs(S.z - 1) ? S.x : S.z) : Math.abs(S.y - 1) > Math.abs(S.z - 1) ? S.y : S.z; sc = p0.scale.map((v) => v * f); }
       if (sm === 'radial') { const f = Math.abs(S.x - 1) > Math.abs(S.z - 1) ? S.x : S.z; sc = [p0.scale[0] * f, p0.scale[1], p0.scale[2] * f]; }
       if (sm === 'xz') sc[1] = p0.scale[1];
-      sc = clampScale(this.def(p0.type), sc.map((v) => (this.snap ? Math.round(v * 4) / 4 : r2(v)))); // def.scaleLimits, default [0.25, 64]
+      sc = clampScale(this.def(p0.type), sc.map((v) => (this.snap ? Math.round(v * 4) / 4 : r2(v))), p0.scale); // def.scaleLimits, default [0.25, 64]
       this.liveApply(st.parts, () => ({ scale: sc }));
     }
   }
@@ -1915,7 +1915,7 @@ export const coreMethods = {
         else if (sm === 'xz') k = { x: want.x, y: 1, z: want.z };
         if (fixed) { // creatures step between S, Normal, L and XL (an old odd size stays until the drag really resizes)
           if (Math.abs(k.x - 1) > STEP_EPS) { size = sizePatch(def, nearestSize(def, sc[0] * k.x)); const g1 = size.scale[0] / (sc[0] || 1); got = { x: g1, y: g1, z: g1 }; sc = size.scale; if (Math.abs(g1 - 1) <= STEP_EPS && !f.single) kept.add(b.id); }
-        } else if (sm !== 'none') { const nsc = clampScale(def, [sc[0] * k.x, sc[1] * k.y, sc[2] * k.z].map((v) => r2(v))); got = { x: nsc[0] / (sc[0] || 1), y: nsc[1] / (sc[1] || 1), z: nsc[2] / (sc[2] || 1) }; sc = nsc; }
+        } else if (sm !== 'none') { const nsc = clampScale(def, [sc[0] * k.x, sc[1] * k.y, sc[2] * k.z].map((v) => r2(v)), sc); got = { x: nsc[0] / (sc[0] || 1), y: nsc[1] / (sc[1] || 1), z: nsc[2] / (sc[2] || 1) }; sc = nsc; }
         for (const ax of ['x', 'y', 'z']) {
           if (Math.abs(want[ax] - 1) <= STEP_EPS && Math.abs(k[ax] - 1) <= STEP_EPS) continue;
           if (fixed) continue;

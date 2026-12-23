@@ -23,7 +23,7 @@ export function propFields(r){return {
  impactAction:{...pick('After last impact',['signal only','return home','break'],'signal only','Return to the original position or remove the prop.'),showIf:p=>p.props?.impactCount>0},
  impactSignal:{type:'channel',label:'Impact pulse',default:'',tip:'Pulse this channel when the counter finishes.',showIf:p=>p.props?.impactCount>0},
  mass:number('Mass',r.mass,.2,8,.1),bounce:number('Rebound',r.bounce,0,.95),
- localGravity:{...toggle('Follow gravity fields',false),tip:'Let this object rest, roll and fly on walls, ceilings and small planets. Leave off for ordinary downward gravity.'},
+ localGravity:{...toggle('Follow gravity fields',false),tip:'Let this object rest, roll and fly on walls, ceilings and small planets. Leave off for ordinary downward gravity. A piece made into a planet always holds it.'},
  gravityScale:number('Gravity ×',r.gravityScale,0,3),throwSpeed:number('Throw speed',r.throwSpeed,0,60,1),
  kickable:toggle('Can kick',!!r.kickable),carry:{...pick('Carry',['none','hand','front'],r.carry),tip:'Hand: held out in the mittens. Front: hugged against the chest with both arms.'}
 }}

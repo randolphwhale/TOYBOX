@@ -14,7 +14,7 @@
 //   slots fill the length exactly (pitch stretches by at most half a slot) so decor repeats instead of stretching.
 //   kit.repeatAlong (meshkit) wraps this into a THREE.Group laid along an axis, counter-scaled against the part scale.
 // scaleLimitsOf(def) -> [min, max]   def.scaleLimits ?? DEFAULT_SCALE_LIMITS ([0.25, 64]). The gizmo AND the props panel read this.
-// clampScale(def, scale[3]) -> scale[3]
+// clampScale(def, scale[3], before[3]?) -> scale[3]
 // propRange(spec) -> { soft:[min,max] (slider range), hard:[min,max] (typed values) }   number props gain soft / hard (fallback min/max).
 //   (+) clampProp(spec, v) -> v clamped to hard (typed values beyond soft are legal).
 // triangleCount(object3D) -> number;  checkBudget(n) -> 'ok'|'warn'|'stop'  (TRI_BUDGET.warn 20k / max 60k per part)
@@ -261,7 +261,16 @@ export function repeatAlong(builder, length, pitch) {
 }
 
 export function scaleLimitsOf(def) { const l = def?.scaleLimits; return Array.isArray(l) && l.length === 2 && l[0] > 0 && l[1] >= l[0] ? [+l[0], +l[1]] : [...DEFAULT_SCALE_LIMITS]; }
-export function clampScale(def, scale) { const [a, b] = scaleLimitsOf(def); return (scale || [1, 1, 1]).map((v) => Math.min(b, Math.max(a, Number.isFinite(+v) ? +v : 1))); }
+// from = the scale before this change. A round piece keeps two of its sides equal (def.scaleTies, e.g. a log's width and height):
+// the side that was changed most leads. def.scaleFit has the last word where a shape stops making sense (a donut with no hole).
+export function clampScale(def, scale, from = null) {
+  const [a, b] = scaleLimitsOf(def), s = (scale || [1, 1, 1]).map((v) => (Number.isFinite(+v) ? +v : 1)), t = def?.scaleTies;
+  if (t) {
+    const by = (i) => Math.abs(Math.log(Math.max(1e-6, s[i]) / (from?.[i] || 1)));
+    s[t[0]] = s[t[1]] = !from ? Math.min(s[t[0]], s[t[1]]) : by(t[1]) > by(t[0]) + 1e-9 ? s[t[1]] : s[t[0]];
+  }
+  return (def?.scaleFit ? def.scaleFit(s) : s).map((v) => Math.min(b, Math.max(a, v)));
+}
 export function propRange(spec = {}) {
   const lo = Number.isFinite(spec.min) ? spec.min : 0, hi = Number.isFinite(spec.max) ? spec.max : 10;
   const okR = (r) => Array.isArray(r) && r.length === 2 && Number.isFinite(+r[0]) && Number.isFinite(+r[1]) && +r[1] >= +r[0];

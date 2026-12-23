@@ -8,6 +8,7 @@ import {Gravity} from './gravity.js';
 import {DeathZones} from './deathZones.js';
 import {registerGuides} from '../gfx/makerPins.js';
 import {dress} from "../gfx/appearance.js";
+import {paletteBuiltIn} from "../gfx/paletteShades.js";
 import {kartOf,touches} from './contactShape.js';
 import {prepareJourney} from '../game/Journey.js';
 import {setMakerClock} from '../parts/makerOptions.js';
@@ -533,8 +534,8 @@ export class World {
     }
     const look=e.part?.props?.$look;
     if(look && e.object3D){
-      if(Object.keys(look).some(k=>k!=='palette'))e.noBatch=true; // a palette is built into the model: such blocks batch like any other
-      e._setAppearance=dress(e.object3D,look,true);
+      if(Object.keys(look).some(k=>k!=='palette')||!paletteBuiltIn(look.palette,e.def))e.noBatch=true; // a palette built into the model: such blocks batch like any other
+      e._setAppearance=dress(e.object3D,look,true,e.def,e.part);
       if(look.channel)e._setAppearance(this.signals.get(look.channel));
     }
     setupPassage(this,e);
@@ -858,7 +859,7 @@ export class World {
     const stop = this._hitstop > 0; if (stop) this._hitstop -= h;
     if ((this._actT -= h) <= 0) { this._actT = 0.2; this._classify(); }
     this._tickSystems('pre', h);
-    this.gravity?.tick();
+    this.gravity?.tick(h);
     const sub = ++this._subN, paused = ctx.paused;
     // Hitstop freezes motion, but the input edges are still cleared below.
     // Give possession a chance to consume a tap during those frames.

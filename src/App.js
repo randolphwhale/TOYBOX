@@ -197,8 +197,8 @@ export class App {
     const level = this.store?.getLevel?.(); return level ? settingsOf(level, gameSettings(game)) : {};
   }
   // a play copy of the level in the editor. Testing one level of a game: the game's own values count, as they will for players
-  _testLevel(from = this.store.getLevel()) {
-    const board = window.__tbGameBoard, level = structuredClone(from);
+  _testLevel(from) { // travel passes level: null for the editor's own level, which a default argument would not catch
+    const board = window.__tbGameBoard, level = structuredClone(from || this.store.getLevel());
     let game = null; try { game = board?.editingLevel?.() ? board.currentGame() : null; } catch (e) {}
     return settle(game ? giveGame(level, game) : level);
   }

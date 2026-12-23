@@ -66,7 +66,7 @@ export class PhysProp extends Actor {
     this.sleepT = 0; if (from) this.lastTouch = from;
   }
   update(dt, ctx = this.ctx) {
-    if (this.rec.localGravity && this.asleep && !this.body.grounded && !this._onProp) this.wake();
+    if ((this.rec.localGravity || this._onPlanet) && this.asleep && !this.body.grounded && !this._onProp) this.wake();
     if(this.impactDelay>0)this.impactDelay-=dt;
     if(this.impactPending){
       this.impactPending=false;

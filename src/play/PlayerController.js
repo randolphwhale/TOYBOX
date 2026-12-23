@@ -1328,7 +1328,7 @@ export class PlayerController {
     }
     b.radius = this.radius; b.height = capH; b.maxSlopeDeg = t.maxSlopeDeg; b.wallDeg = t.wallDeg; b.leanDeg = t.leanDeg; b.sliding = this.state === 'slopeslide';
     b.ledgeAssist = !wasGrounded && (this._airT || 0) > 0.1; // wider landing footprint only for real landings (not walk-offs)
-    b.grounded = wasGrounded;
+    b.grounded = wasGrounded; const onPlanet = !!this.groundCollider?.carriesAir; // its air goes with it, so walking off adds no speed (gravity.js)
     b.wallNormal = null; b.hitCeiling = false;
     const world = this.ctx.world;
     if (world?.moveBody) {
@@ -1400,7 +1400,7 @@ export class PlayerController {
         this._rollAir = this.state === 'roll';
         if (this.state === 'slide') this.setState('dive'); else this.setState('fall');
         // walked / slid off moving ground: keep its momentum
-        if (pv && (pv.x || pv.z)) { this.vel.x += pv.x; this.vel.z += pv.z; this.airBase.set(pv.x, 0, pv.z); }
+        if (pv && (pv.x || pv.z) && !onPlanet) { this.vel.x += pv.x; this.vel.z += pv.z; this.airBase.set(pv.x, 0, pv.z); }
         // ran off the top of a steep ramp: keep the upward momentum the slope gave us
         if (this._slopeVy > t.slopeLaunchMin && this.vel.y < this._slopeVy) this.vel.y = this._slopeVy * 0.85;
       }

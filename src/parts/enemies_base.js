@@ -205,7 +205,7 @@ export class EnemyBase extends Actor {
   // keep home / patrol frame riding along with moving or rotating platforms (no turn-jitter on movers)
   followPlatform(dt) {
     const b = this.body; const pv = b.platformVel;
-    if (b.grounded && pv && (pv.x || pv.y || pv.z)) this.home.addScaledVector(pv, dt);
+    if (b.grounded && !b.groundCollider?.carriesAir && pv && (pv.x || pv.y || pv.z)) this.home.addScaledVector(pv, dt);
     const a = b.carryYaw;
     if (a && Number.isFinite(a)) { this.yaw += a; this.homeYaw += a; if (this.turnTarget !== undefined) this.turnTarget += a; this.onCarryYaw?.(a); }
   }

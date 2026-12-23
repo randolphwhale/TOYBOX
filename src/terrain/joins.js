@@ -75,7 +75,7 @@ export function joinTerrain(world) {
     for (const c of want.values()) {
       const lead = byPart.get(c.lead), members = c.members.map((p) => byPart.get(p)); let model;
       try { model = defOf(c.lead).buildMesh(c.lead, world.ctx.kit, c.blocks); } catch (err) { console.error('[terrain joins]', err); continue; }
-      const look = c.lead.props?.$look; if (look) dress(model, look, true);
+      const look = c.lead.props?.$look; if (look) dress(model, look, true, defOf(c.lead), c.lead);
       for (const e of members) { unbatch(e); single(e, false); }
       box(lead).add(model); model.updateMatrixWorld(true); const s = { sig: c.sig, lead, members, model, rigid: c.rigid }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
     }
