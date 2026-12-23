@@ -85,7 +85,7 @@ function badge(id) { const c = cards[id]; if (!c) return; c.querySelector('i')?.
 function tally() { const ours = order.filter((id) => !legacy[id]), ok = ours.filter((id) => reviews[id]?.status === 'approved' && (rounds[id] || 1) <= (reviews[id].round || 1)).length; $('#tally').textContent = `${ok} of ${ours.length} approved`; }
 function shelf(list) {
   const own = {}; for (const s of list) for (const b of s.batches || []) for (const p of b.pieces) own[p.id || p] ??= s; // the newest round comes first and keeps the piece
-  for (const s of list) { const box = el('section', {}, el('h2', { textContent: s.title })); Object.assign(packs, s.packs || {}); const dir = s.dir || 'pieces';
+  for (const s of list) { const box = el('section', {}, el('h2', { textContent: s.title })); for (const [k, v] of Object.entries(s.packs || {})) packs[k] ??= v; /* the newest round's copy of a legacy model wins */ const dir = s.dir || 'pieces';
     for (const b of s.batches || []) { const g = el('div', { className: 'grid' }); for (const p of b.pieces) { const id = typeof p === 'string' ? p : p.id, label = s.labels?.[id] || p.label || id; if (own[id] !== s) continue; rounds[id] = s.rounds?.[id] || (dir === 'r3' ? 3 : 1); order.push(id); dirs[id] = dir; if (p.legacy) legacy[id] = label; const c = el('button', { type: 'button', className: 'card', onclick: () => open(id) }, el('img', { src: s.pics?.[id] || `./thumbs/${id}.jpg`, alt: '', loading: 'lazy', onerror() { this.remove(); } }), el('span', { textContent: label })); cards[id] = c; g.append(c); } if (g.children.length) box.append(el('h3', { textContent: b.label }), g); } if (box.children.length > 1) $('#shelf').append(box); }
 }
 // ---------- one piece
