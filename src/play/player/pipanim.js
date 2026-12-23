@@ -72,17 +72,20 @@ export class PipAnim {
   drop(list, j) { list[j].on = false; }
 
   // Grips: `homes` = where each hold would ideally be now, in the support's own flat coordinates. Returns held positions + lift.
-  hold(key, homes, vu, vv, dt, { thr = 0.17, ahead = 0.24, snap = null, reset = false } = {}) {
+  hold(key, homes, vu, vv, dt, { thr = 0.17, ahead = 0.24, snap = null, reset = false, rush = 0 } = {}) { // rush: a hold left this far behind is let go even while the other limb is moving
     let G = this.grips.get(key);
     if (!G || reset || G.frame !== this.frameN - 1) this.grips.set(key, (G = { list: homes.map(([u, v]) => { const q = { u, v, t: 1, d: 0.1, fu: u, fv: v, tu: u, tv: v, lift: 0 }; if (snap) snap(q); q.tu = q.u; q.tv = q.v; return q; }), last: -1 }));
     G.frame = this.frameN;
     const sp = Math.hypot(vu, vv); let busy = false;
     G.list.forEach((q, i) => {
       if (Math.hypot(homes[i][0] - q.u, homes[i][1] - q.v) > 1.1) { q.u = homes[i][0]; q.v = homes[i][1]; q.t = 1; if (snap) snap(q); q.tu = q.u; q.tv = q.v; }
+      if (q.t < 1 && sp < 0.15) { // he stopped in the middle of a reach that was meant to run ahead of him: end it where he needs it now
+        const k = smooth(q.t); if (k < 0.85) { const u = q.u, v = q.v; q.u = homes[i][0]; q.v = homes[i][1]; if (snap) snap(q); q.tu = q.u; q.tv = q.v; q.fu = (u - q.tu * k) / (1 - k); q.fv = (v - q.tv * k) / (1 - k); q.u = u; q.v = v; }
+      }
       if (q.t < 1) { q.t = Math.min(1, q.t + dt / q.d); const k = smooth(q.t); q.u = lerp(q.fu, q.tu, k); q.v = lerp(q.fv, q.tv, k); q.lift = bump(q.t); busy = q.t < 0.8 || busy; } else q.lift = 0;
     });
-    if (!busy) {
-      let best = -1, far = sp > 0.15 ? thr : thr * 0.55;
+    if (!busy || rush) {
+      let best = -1, far = busy ? rush : sp > 0.15 ? thr : thr * 0.55;
       G.list.forEach((q, i) => { const e = Math.hypot(homes[i][0] - q.u, homes[i][1] - q.v) - (i === G.last && G.list.length > 1 ? 0.12 : 0); if (q.t >= 1 && e > far) { far = e; best = i; } });
       if (best >= 0) {
         const q = G.list[best], a = sp > 0.15 ? ahead / sp : 0; q.fu = q.u; q.fv = q.v; q.t = 0; q.d = sp > 0.15 ? clamp(0.4 / (sp + 0.6), 0.085, 0.2) : 0.13;
@@ -442,17 +445,20 @@ export class PipAnim {
       if (rise > 0.02) { this.stand(0.165, 0.06 * (1 - rise), -0.1 * (1 - rise), { pitch: 0.3 * (1 - rise) }); this.feet[0].k = this.feet[1].k = rise; }
     }
   }
+  // Going down, a hold is left behind above him, so he has to reach for each new one well below: without this his boots
+  // trail up by his chest and his mittens over his face. Returns how far to lower the holds he reaches for.
+  descend(vv, S, dt, from) { if (from) this.sink = 0; this.sink += (clamp(-vv / (4 * S), 0, 1.2) * 0.54 - this.sink) * (1 - Math.exp(-dt / 0.025)); return this.sink * S; }
   climbPlane(dt, p, T, st) { // ladder rungs, nets, vines, wall holds: four limbs, each stays on its hold until it is time to move
     const C = p.climb, c = C?.collider, S = p.scale || 1, vy = p.vel.y; if (!c) return this.airPose(p, T);
     const net = st === 'net', slide = vy < -5, turn = C.turn, n = C.normal, sd = C.side || 1;
     c.toLocal(p.pos.x, p.pos.z, _l); const u = _l[0], y = p.pos.y - c.minY, dist = Math.abs(_l[1]);
-    this.gu ??= u; const ck = c; if (this.gc !== ck) { this.gc = ck; this.gu = u; this.gy = y; } const vu = (u - this.gu) / dt, vv = (y - this.gy) / dt; this.gu = u; this.gy = y;
+    this.gu ??= u; const ck = c, fresh = this.gc !== ck; if (fresh) { this.gc = ck; this.gu = u; this.gy = y; } const vu = (u - this.gu) / dt, vv = (y - this.gy) / dt; this.gu = u; this.gy = y; const dn = this.descend(slide ? 0 : vv, S, dt, fresh);
     T.bodyY = 0.06; T.bodyZ = -0.1; T.torsoX = 0.02; T.headX = -0.18 - (vy > 0.5 ? 0.14 : 0) + (vy < -0.5 ? 0.3 : 0); T.capeX = 0.1; T.mouth = 0.2;
     const len = c.maxY - c.minY, rungs = Math.max(1, Math.floor((len - 0.15) / 0.3)), gap = net ? 0.4 : (len - 0.35) / Math.max(1, rungs - 1 || 1), y0 = net ? 0.05 : 0.25;
     const snap = (q) => { q.v = clamp(Math.round((q.v - y0) / gap) * gap + y0, y0, len - 0.02); };
-    const wide = net ? 0.3 : 0.24, hx = net ? 0.42 : Math.min(0.3, Math.max(0.2, c.hx - 0.14)), o = { thr: 0.2 * S, ahead: 0.2 * S, snap };
+    const wide = net ? 0.3 : 0.24, hx = net ? 0.42 : Math.min(0.3, Math.max(0.2, c.hx - 0.14)), o = { thr: 0.2 * S, ahead: 0.2 * S, snap, rush: dn > 0.1 * S ? 0.75 * S : 0 };
     const right = -sd; // local +x is the hero's +X side when he hangs on the -z face
-    const H = this.hold('ph', [[u + right * -hx * S, y + 1.32 * S], [u + right * hx * S, y + 1.12 * S]], vu, vv, dt, o), F = this.hold('pf', [[u + right * -wide * 0.62 * S, y + 0.12 * S], [u + right * wide * 0.62 * S, y + 0.34 * S]], vu, vv, dt, o);
+    const H = this.hold('ph', [[u + right * -hx * S, y + 1.32 * S - dn], [u + right * hx * S, y + 1.12 * S - dn]], vu, vv, dt, o), F = this.hold('pf', [[u + right * -wide * 0.62 * S, y + 0.12 * S - dn], [u + right * wide * 0.62 * S, y + 0.34 * S - dn]], vu, vv, dt, o);
     const f = turn ? bump(turn.f) : 0, k = turn ? 1 - smooth(f * 2.5) : 1, out = 0.07 * S;
     T.bodyX = clamp(((H[0].u + H[1].u) / 2 - u) * right * 0.35, -0.1, 0.1); T.torsoZ = clamp((H[1].v - H[0].v) * 0.22, -0.13, 0.13); T.torsoY = clamp((H[1].v - H[0].v) * 0.25, -0.16, 0.16); T.headZ = -T.torsoZ;
     for (const j of [0, 1]) {
@@ -467,10 +473,10 @@ export class PipAnim {
   }
   climbPole(dt, p, T) { // hugging it: hands one above the other, knees clamped round
     const C = p.climb, c = C?.collider, S = p.scale || 1, vy = p.vel.y; if (!c) return this.airPose(p, T);
-    const y = p.pos.y - c.minY, vv = (y - (this.gc === c ? this.gy : y)) / dt; this.gc = c; this.gy = y; const n = C.normal, slide = vy < -4;
+    const y = p.pos.y - c.minY, fresh = this.gc !== c, vv = fresh ? 0 : (y - this.gy) / dt; this.gc = c; this.gy = y; const n = C.normal, slide = C.slideV > 1, dn = this.descend(slide ? 0 : vv, S, dt, fresh); // sliding is its own move: climbing down is as fast as a slow slide
     const R = girthOf(c, p.pos.y), d = Math.hypot(p.pos.x - c.cx, p.pos.z - c.cz) / S - (R ? R / S - 0.12 : 0); // a trunk: measured from its bark, as if that were a pole
     T.bodyZ = clamp(d - 0.47, -0.2, 0.2); T.bodyY = 0.02; T.torsoX = 0.05; T.headY = 0.55; T.headX = vy < -0.5 ? 0.15 : -0.16; T.capeX = 0.15; T.mouth = slide ? 0.8 : 0.2;
-    const H = this.hold('poleh', [[0, y + 1.2 * S], [0, y + 0.9 * S]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S }), F = this.hold('polef', [[0, y + 0.1 * S], [0, y + 0.24 * S]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S });
+    const H = this.hold('poleh', [[0, y + 1.2 * S - dn], [0, y + 0.9 * S - dn]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S, rush: dn > 0.1 * S ? 0.75 * S : 0 }), F = this.hold('polef', [[0, y + 0.1 * S - dn], [0, y + 0.24 * S - dn]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S, rush: dn > 0.1 * S ? 0.75 * S : 0 });
     for (const j of [0, 1]) {
       const h = slide ? p.pos.y + (j ? 0.92 : 1.18) * S : c.minY + H[j].v, sx = SG[j] * (0.13 + (slide ? 0 : H[j].lift * 0.12)) * S;
       if (R) { // arms round the trunk, palms on the bark
