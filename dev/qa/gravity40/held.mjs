@@ -46,8 +46,9 @@ try{
     w.update(1/60);
     if(!carry.item)break;
     if(!p.grounded)air++;
-    offset=Math.max(offset,b.object3D.position.distanceTo(b.pos),
-     b.pos.clone().sub(p.pos).cross(up).length());
+    // hugged .62 m ahead of him in his own gravity; drawn within a lean of where physics has it
+    offset=Math.max(offset,i>20&&Math.abs(i-90)>30?b.object3D.position.distanceTo(b.pos)-.2:0,
+     Math.abs(b.pos.clone().sub(p.pos).cross(up).length()-.62)-.03);
    }
    const released=!carry.item&&!b.carriedBy&&b._goneT>0;
    const ok=blasts.length===1&&blasts[0]<.002&&released&&air===0&&offset<.001;

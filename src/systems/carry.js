@@ -1,14 +1,16 @@
 // S1 Combat owns. Player carry state (PLAN2 3a): player.loadout.carry =
 //   { item, pickUp(prop) -> bool, throw(charge 0..1, aim?) , drop(), release(), kickCheck(), findNearby() -> prop|null, step(dt) }
 // Props are PhysProp entities (systems/props.js): while carried prop.carriedBy = player (no physics / contacts) and we
-// position it every substep at the overhead socket (rec.carry 'overhead') or in front of the hands ('hand').
+// position it every substep: hugged against his chest ('front', which old data calls 'overhead') or in the hands ('hand').
+// With no room in front of him he hoists it onto his hat until there is (`up` 0..1), so it is never inside a wall.
+// The model draws it in his mittens (player/pipcarry.js); present() runs after the hero is posed.
 // Throw: aim ray direction while aiming, else facing + 25 deg lob (soft auto-aim toward an enemy in a 30 deg cone).
 // F3: aimed throws use the aim service's ballistic solver (systems/aim.js solveBallistic) onto the crosshair point.
 import * as THREE from 'three';
-import { carryBob, carryOffset } from '../play/player/sockets.js';
+import { carryBob, carryOffset, handCarried } from '../play/player/sockets.js';
 import { solveBallistic } from './aim.js';
 
-const _v = new THREE.Vector3(), _d = new THREE.Vector3();
+const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3();
 // W3-feel arc assist: launch direction (into out) + speed that lands a projectile from s on point t under gravity g.
 // Low arc at speed sp when reachable, else the minimum-speed (45 deg-ish) arc with speed raised up to sp * maxBoost.
 function solveArc(s, t, sp, g, out, maxBoost = 1.6) {
@@ -25,9 +27,9 @@ function solveArc(s, t, sp, g, out, maxBoost = 1.6) {
 }
 
 export class Carry {
-  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.t = 0; }
+  constructor(player, ctx) { this.player = player; this.ctx = ctx; this.item = null; this.t = 0; this.up = 0; this.upT = 0; this.hoist = false; this.loose = null; }
   get mass() { return this.item?.mass ?? 0; }
-  get mode() { return this.item ? (this.item.rec?.carry === 'hand' ? 'hand' : 'overhead') : null; }
+  get mode() { return this.item ? (handCarried(this.item) ? 'hand' : 'front') : null; }
   findNearby() {
     const p = this.player; const ctx = this.ctx;
     let list = [];
@@ -48,14 +50,15 @@ export class Carry {
   }
   pickUp(prop) {
     if (!prop || this.item || prop.carriedBy || !prop.carryable) return false;
-    this.item = prop; this.t = 0;
+    this.item = prop; this.t = 0; this.upT = 0; this.loose = null;
+    this.hoist = !!this.player.mounted || this._noRoom(); this.up = this.hoist ? 1 : 0;
     prop.carriedBy = this.player; prop.lastTouch = 'player';
     try { prop.setCollidersEnabled?.(false); } catch (e) {}
     try { prop.onPickedUp?.(this.player); } catch (e) { console.error(e); }
     prop.body.vel.set(0, 0, 0);
     try { this.ctx.audio?.play('pickup', { pos: prop.pos, pitch: 0.9 }); } catch (e) {}
     this.player.model?.squash?.(0.85);
-    this.player.model?.setCarry?.(this.mode);
+    this.player.model?.setCarry?.(this.mode, prop);
     this.step(0);
     return true;
   }
@@ -64,6 +67,7 @@ export class Carry {
     const it = this.item; if (!it) return null;
     this.item = null;
     it.carriedBy = null;
+    if (it.alive !== false && it.object3D) this.loose = { it, t: 0, pos: it.object3D.position.clone(), q: it.object3D.quaternion.clone() };
     // Its last free frame may be on another surface. The release socket is
     // already expressed in the carrier's frame, so keep the feet there.
     if (it.rec?.localGravity) {
@@ -77,22 +81,33 @@ export class Carry {
     return it;
   }
   drop() {
-    const it = this.release(); if (!it) return;
-    const p = this.player, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
-    const r = it.rec?.radius ?? 0.4;
-    const d = (p.radius ?? 0.4) + r + 0.15;
-    let x = p.pos.x + fx * d, z = p.pos.z + fz * d;
-    // don't drop into a wall
-    try { const h = this.ctx.world?.raycast?.(_v.set(p.pos.x, p.pos.y + 0.5, p.pos.z), _d.set(fx, 0, fz), d + r); if (h) { x = p.pos.x; z = p.pos.z; } } catch (e) {}
-    it.pos.set(x, p.pos.y + 0.3, z);
+    const it = this.item; if (!it) return;
+    const p = this.player, r = it.rec?.radius ?? 0.4, d = (p.radius ?? 0.4) + r + 0.15;
+    // in front of him, or beside or behind him when that is a wall; between his feet if he is boxed in
+    const spot = [0, Math.PI / 2, -Math.PI / 2, Math.PI].find((a) => {
+      _d.set(Math.sin(p.yaw + a), 0, Math.cos(p.yaw + a)); if (this._blocked(_v.copy(p.pos).addScaledVector(_d, d).setY(p.pos.y + 0.3))) return false;
+      try { return !this.ctx.world?.raycast?.(_v.set(p.pos.x, p.pos.y + 0.5, p.pos.z), _d, d + r); } catch (e) { return true; }
+    });
+    this.release();
+    const a = p.yaw + (spot ?? 0), k = spot === undefined ? 0 : d;
+    it.pos.set(p.pos.x + Math.sin(a) * k, p.pos.y + 0.3, p.pos.z + Math.cos(a) * k);
     it.body.vel.set(p.vel.x * 0.5, 1, p.vel.z * 0.5); it.body.grounded = false;
+    it._kickCd = Math.max(it._kickCd || 0, 0.3); // his own knees don't kick it away as he lets go
     it.wake?.();
   }
   throw(charge = 0, aim = null) {
     const it = this.item; if (!it) return;
     const p = this.player, ctx = this.ctx;
-    const start = it.pos.clone();
+    this.place();
+    const start = it.pos.clone(), two = !handCarried(it);
+    // It leaves at the end of the shove: chest high and clear of his own body, but never from beyond a wall.
+    if (two && this.up < 0.5) {
+      const r = it.rec?.radius ?? 0.4, d = Math.hypot(start.x - p.pos.x, start.z - p.pos.z), more = Math.max(0, (p.radius ?? 0.4) + r + 0.05 - d);
+      _v.copy(start); _v.x += Math.sin(p.yaw) * more; _v.y += 0.3 * (p.scale || 1); _v.z += Math.cos(p.yaw) * more; if (!this._blocked(_v)) start.copy(_v);
+    }
+    if (this._blocked(start)) start.copy(p.pos).setY(p.pos.y + 0.1); // no room at all: from where he stands
     this.release();
+    it._kickCd = Math.max(it._kickCd || 0, 0.3);
     const mass = Math.max(0.2, it.mass ?? 1);
     let sp = (it.rec?.throwSpeed ?? 14) * (0.8 + 0.55 * Math.max(0, Math.min(1, charge))) / Math.sqrt(Math.max(1, mass * 0.7));
     const dir = _d;
@@ -119,6 +134,10 @@ export class Carry {
         if (disc >= 0) up = Math.atan((v2 - Math.sqrt(disc)) / (g * dist)); else sp *= 1.15;
       }
       dir.set(Math.sin(yaw) * Math.cos(up), Math.sin(up), Math.cos(yaw) * Math.cos(up));
+      if (two && !tgt && this.up < 0.5) { // from his chest the same lob would fall short of what levels were built for: throw it as far as from over his head
+        const s0 = p.scale || 1, vy = dir.y * sp, far = Math.cos(up) * sp * (vy + Math.sqrt(vy * vy + 2 * g * 1.72 * s0)) / g;
+        const v = solveArc(start, _v.set(p.pos.x + Math.sin(yaw) * far, p.pos.y, p.pos.z + Math.cos(yaw) * far), sp, g, _w, 1.45); if (v > 0) { dir.copy(_w); sp = v; }
+      }
       // no enemy in the cone: if the camera looks at a raised spot roughly where we face, lob onto it
       if (!tgt) {
         let ray = null; try { ray = ctx.camera?.aimRay?.(40) || null; } catch (e) { ray = null; }
@@ -138,7 +157,7 @@ export class Carry {
     it.body.grounded = false;
     try { it.onThrown?.(p); } catch (e) { console.error(e); }
     try { ctx.audio?.play('whoosh', { pos: start, pitch: 1.1 - Math.min(0.3, mass * 0.04) }); } catch (e) {}
-    p.model?.throwAnim?.();
+    p.model?.throwAnim?.(false, two);
     p.model?.squash?.(1.12);
   }
   // proactive kick: running into a kickable prop (PhysProp also kicks itself on side contact; this catches grazes)
@@ -161,15 +180,43 @@ export class Carry {
     const it = this.item; if (!it) return;
     if (it.alive === false || it._goneT > 0 || it.carriedBy !== this.player) { this.release(); return; }
     this.t += dt;
+    // no room in front (a wall, a steep step): up onto the hat, and back down once there has been room for a moment
+    if (dt > 0 && !handCarried(it)) {
+      const tight = !!this.player.mounted || this._noRoom();
+      if (tight) { this.hoist = true; this.upT = 0.35; } else if ((this.upT -= dt) <= 0) this.hoist = false;
+      this.up = Math.max(0, Math.min(1, this.up + (this.hoist ? dt : -dt) / 0.16));
+    }
     this.place();
+  }
+  // is something solid where the carried thing would be? (pos in the hero's own frame, feet of the thing)
+  _blocked(pos) {
+    const it = this.item, w = this.ctx.world, r = (it.body?.radius ?? it.rec?.radius ?? 0.4) * 0.92, h = (it.body?.height ?? r * 2) * 0.95;
+    try { return w?.canStand ? !w.canStand(pos, r, h, { ignore: new Set([this.player, it]) }) : false; } catch (e) { return false; }
+  }
+  _noRoom() {
+    const p = this.player, it = this.item;
+    if (!it || handCarried(it)) return false;
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), soon = Math.max(0, p.vel.x * fx + p.vel.z * fz) * 0.14; // lifted before he gets there
+    const room = !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos));
+    if (room && !(soon > 0.1 && this._blocked(carryOffset(p, it, p.yaw, 0, _v, 0).add(p.pos).add(_d.set(fx * soon, 0, fz * soon))))) return false;
+    return !this._blocked(carryOffset(p, it, p.yaw, 0, _v, 1).add(p.pos)); // under a low roof it stays at his chest
+  }
+  // Per rendered frame, once the hero stands in his final pose: put the thing in his mittens, or ease a thrown one out of them.
+  present(dt) {
+    const it = this.item, o = it?.object3D, m = this.player.model;
+    if (it) { if (o && m?.drawCarried?.(it)) it._oriented = true; return; }
+    const L = this.loose; if (!L) return;
+    L.t += dt; const k = 1 - Math.min(1, L.t / 0.1), l = L.it.object3D;
+    if (k <= 0 || L.it.alive === false || L.it.carriedBy || !l) { this.loose = null; return; }
+    l.quaternion.slerp(L.q, k); l.position.lerp(L.pos, k * 0.6); L.it._oriented = true;
   }
   // The loadout ticks before movement. Reattach after the last substep so
   // rendering, throwing and clearance never use yesterday's socket.
   place(frame = null) {
     const it = this.item, p = this.player;
     if (!it || it.carriedBy !== p) return;
-    const bob = p.grounded ? Math.abs(Math.sin(p.model?.phase ?? 0)) * carryBob : 0;
-    carryOffset(p, it, p.yaw, bob, it.pos);
+    const bob = p.grounded && !handCarried(it) ? Math.abs(Math.sin(p.model?.phase ?? 0)) * carryBob : 0;
+    carryOffset(p, it, p.yaw, bob, it.pos, this.up);
     if (frame) it.pos.applyQuaternion(frame.q);
     it.pos.add(p.pos);
     it.yaw = p.yaw;

@@ -24,12 +24,12 @@ export function propFields(r){return {
  mass:number('Mass',r.mass,.2,8,.1),bounce:number('Rebound',r.bounce,0,.95),
  localGravity:{...toggle('Follow gravity fields',false),tip:'Let this object rest, roll and fly on walls, ceilings and small planets. Leave off for ordinary downward gravity.'},
  gravityScale:number('Gravity ×',r.gravityScale,0,3),throwSpeed:number('Throw speed',r.throwSpeed,0,60,1),
- kickable:toggle('Can kick',!!r.kickable),carry:pick('Carry',['none','hand','overhead'],r.carry)
+ kickable:toggle('Can kick',!!r.kickable),carry:{...pick('Carry',['none','hand','front'],r.carry),tip:'Hand: held out in the mittens. Front: hugged against the chest with both arms.'}
 }}
 export function propRecord(p,r){
  const props=p.props||{},s=p.scale?.[0]||1,out={...r,radius:r.radius*s,height:r.height*s};
  for(const [k,d] of Object.entries(propFields(r))){
-  const v=props[k];
+  const v=k==='carry'&&props[k]==='overhead'?'front':props[k];
   if(d.type==='number')out[k]=bounded(v,d);
   else if(d.type==='channel'){if(typeof v==='string')out[k]=v}
   else if(d.type==='bool'?typeof v==='boolean':d.options.includes(v))out[k]=v;
