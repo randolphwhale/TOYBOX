@@ -46,9 +46,9 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
 { // hats: the dome covers the crown of the head it sits on
   const m = new PlayerModel(null, {}), size = (o) => new THREE.Box3().setFromObject(o, true); m.root.updateMatrixWorld(true);
   const { SUIT_IDS } = await import('../../../src/play/player/suits.js'), low = [];
-  for (const id of SUIT_IDS) { m.setSuit(id); m.root.updateMatrixWorld(true); if (!m.hatObj) continue; const hat = size(m.hatObj), hair = size(m.hairNoBeanie); if (hat.max.y < hair.max.y - 0.005 || !m.hairNoBeanie.visible || m.hat.visible) low.push(id); }
+  for (const id of SUIT_IDS) { m.setSuit(id); m.root.updateMatrixWorld(true); if (!m.hatObj) continue; const hat = size(m.hatObj), hair = size(m.hair.pressed[0]); if (hat.max.y < hair.max.y - 0.005 || !m.hair.pressed[0].visible || m.hat.visible) low.push(id); }
   ok('every suit hat reaches over the top of Pip\'s head', !low.length, low.join() || SUIT_IDS.length + ' suits');
-  m.setSuit(null); ok('the beanie and its hair come back', m.hat.visible && m.hairUnderHat.visible && !m.hairNoBeanie.visible); m.dispose();
+  m.setSuit(null); ok('the beanie and its hair come back', m.hat.visible && m.hair.pressed[0].visible && m.hair.fringe[0].visible && !m.hair.loose[0].visible); m.dispose();
 }
 { // on a planet, a frame in which no time passes leaves the picture alone
   const t = await play([P('g', 'ground_slab', [0, -1, 0], [1, 1, 1]), P('s', 'start', [0, 0, 0]), P('pl', 'gravity_planet', [0, -16, 12])]);
