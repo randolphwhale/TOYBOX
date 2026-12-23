@@ -204,7 +204,12 @@ export class Carry {
   // Per rendered frame, once the hero stands in his final pose: put the thing in his mittens, or ease a thrown one out of them.
   present(dt) {
     const it = this.item, o = it?.object3D, m = this.player.model;
-    if (it) { if (o && m?.drawCarried?.(it)) it._oriented = true; return; }
+    if (it) {
+      if (o && m?.drawCarried?.(it)) it._oriented = true;
+      // through his own eyes it is held a little lower, so it doesn't fill the view
+      if (o && !handCarried(it) && this.ctx.kits?.view?.key === 'first' && !this.player.mounted) o.position.addScaledVector(_w.set(0, 1, 0).applyQuaternion(m.root.quaternion), -0.32 * (this.player.scale || 1) * (1 - this.up));
+      return;
+    }
     const L = this.loose; if (!L) return;
     L.t += dt; const k = 1 - Math.min(1, L.t / 0.1), l = L.it.object3D;
     if (k <= 0 || L.it.alive === false || L.it.carriedBy || !l) { this.loose = null; return; }

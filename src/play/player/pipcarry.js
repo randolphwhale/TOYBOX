@@ -50,7 +50,9 @@ export class PipCarry {
     const g = SG[j], { r, h, box, lie } = this.size;
     if (up) { // from below, the thing rests on his hat
       if (box) { p.set(g * (r + PALM), -h / 2 + 0.1, 0); n.set(g, 0, 0); } else if (lie) { p.set(g * (h / 2 + PALM), -0.12, 0); n.set(g, 0, 0); }
-      else { const a = this.size.ball ? lerp(1.4, 0.95, sat((r - 0.25) / 0.3)) - 0.3 * sat((r - 0.55) / 0.25) : 1.35, R = r + PALM; p.set(g * Math.sin(a) * R, this.size.ball ? -Math.cos(a) * R : -h / 2 + 0.12, 0); n.set(g * Math.sin(a), -Math.cos(a), 0); }
+      else { const a = this.size.ball ? lerp(1.4, 0.95, sat((r - 0.25) / 0.3)) - 0.42 * sat((r - 0.55) / 0.25) : 1.35, R = r + PALM; p.set(g * Math.sin(a) * R, this.size.ball ? -Math.cos(a) * R : -h / 2 + 0.12, 0); n.set(g * Math.sin(a), -Math.cos(a), 0); }
+      // a wide thing sits further back on his head: reach for the part of it that is still above his shoulders
+      const back = Math.min(-Math.min(0, this.hold.z), r * 0.7); if (back > 0) { if (this.size.ball) { p.applyAxisAngle(_ax.set(1, 0, 0), -Math.min(0.6, back / r)); n.applyAxisAngle(_ax, -Math.min(0.6, back / r)); } else p.z += back; }
       d.set(0, 1, 0.1); return;
     }
     if (lie) { p.set(g * (h / 2 + PALM), 0.02, -r * 0.3); n.set(g, 0, 0); d.set(0, 0.1, 1); } // an end each
@@ -83,4 +85,4 @@ export class PipCarry {
     return true;
   }
 }
-const _mq = new Q();
+const _mq = new Q(), _ax = new V3();
