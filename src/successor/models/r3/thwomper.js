@@ -42,7 +42,7 @@ function build({ state } = {}) {
 
 // ------------------------------------------------------------ moods. lid: 0 open .. 1 shut; brow: turn of the inner end (minus = down); lift: brow height; jaw: 0 shut .. 1 teeth bared; look: [side, up]
 export const MOODS = {
-  sulk: { lid: 0.57, brow: -0.13, lift: 0, jaw: 0.06, look: [0, -0.24] }, alarm: { lid: -0.2, brow: 0.3, lift: 0.07, jaw: 0.45, look: [0, 0.02] }, fury: { lid: -0.2, brow: -0.4, lift: 0.0, jaw: 1, look: [0, -0.22] },
+  sulk: { lid: 0.2, brow: -0.36, lift: -0.02, jaw: 0.4, look: [0, -0.14] }, alarm: { lid: -0.2, brow: 0.3, lift: 0.07, jaw: 0.45, look: [0, 0.02] }, fury: { lid: -0.2, brow: -0.4, lift: 0.0, jaw: 1, look: [0, -0.22] },
   hit: { lid: 1, brow: -0.3, lift: -0.07, jaw: 0, look: [0, -0.1] }, dazed: { lid: 0.57, brow: 0.1, lift: 0.0, jaw: 0.3, look: [0, -0.22] }, grumble: { lid: 0.5, brow: -0.16, lift: -0.02, jaw: 0.35, look: [0.05, 0.05] },
 };
 const blend = (a, b, k) => ({ lid: mix(a.lid, b.lid, k), brow: mix(a.brow, b.brow, k), lift: mix(a.lift, b.lift, k), jaw: mix(a.jaw, b.jaw, k), look: [mix(a.look[0], b.look[0], k), mix(a.look[1], b.look[1], k)] });
@@ -59,7 +59,7 @@ export default {
   animate(g, t, { state } = {}) {
     const b = g.getObjectByName('body'), c = t % CYCLE; b.position.set(0, 0, 0); b.scale.set(1, 1, 1); b.rotation.set(0, 0, 0);
     const squash = (k) => b.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6);
-    const sulk = (u) => { const blink = sstep(0.0, 0.08, u % 3 - 2.2) * (1 - sstep(0.12, 0.24, u % 3 - 2.2)); setMood(g, { ...MOODS.sulk, lid: mix(0.54 + 0.04 * Math.sin(u * 1.3), 1, blink), look: [0.045 * Math.sin(u * 0.9), -0.24] }); };
+    const sulk = (u) => { const blink = sstep(0.0, 0.08, u % 3 - 2.2) * (1 - sstep(0.12, 0.24, u % 3 - 2.2)); setMood(g, { ...MOODS.sulk, lid: mix(0.2 + 0.04 * Math.sin(u * 1.3), 1, blink), look: [0.045 * Math.sin(u * 0.9), -0.14] }); };
     const land = (k) => { squash(k < 0.06 ? 0.13 : 0.13 * Math.exp(-(k - 0.06) * 9) * Math.cos((k - 0.06) * 21)); b.position.y = -0.05 * (1 - sstep(1.1, 1.4, k)); b.rotation.z = 0.018 * Math.exp(-k * 4) * Math.sin(k * 26);
       const m = k < 0.42 ? { ...MOODS.hit, lift: -0.07 - 0.05 * Math.exp(-k * 9) * Math.cos(k * 24) } : blend(MOODS.hit, MOODS.dazed, sstep(0.42, 0.7, k)); m.look = [0.05 * Math.sin((k - 0.6) * 5) * sstep(0.6, 0.8, k), -0.22]; setMood(g, m); };
     if (state === 'angry') { b.position.x = Math.sin(t * 50) * 0.03; b.rotation.z = Math.sin(t * 43) * 0.008; setMood(g, 'fury'); return; }
@@ -79,6 +79,6 @@ export default {
   variants: [{ label: 'Waiting', opts: { state: 'idle' } }, { label: 'About to drop', opts: { state: 'angry' } }, { label: 'Whole act', opts: {} }],
   palette: [{ key: 'stone', label: 'Stone', design: '#bfaee4', shades: [] }, { key: 'iron', label: 'Iron', design: '#4a4f66', shades: [] }],
   hitbox: [{ type: 'box', size: [2.4, 2.4, 2.4], note: 'whole block: solid, stand on the flat top; the studded sole crushes what is under it. The face stands no further out than the iron bands' }],
-  blurb: 'A big grumpy block of stone with an iron band at top and bottom. It dozes in the air, glares when it notices you, and slams down.',
-  notes: 'A plain lavender stone cube with chipped corners and two flat iron bands. All the character is in the face: round eyes under heavy lids, thick black brows and a mouth of white teeth. It half dozes while it waits, opens its eyes wide when it notices you, bares its teeth, slams down with its eyes clenched, then grumbles back up in short pulls. Underneath is a dark sole with four studs, so you can see it coming from below. The top is flat to stand on.',
+  blurb: 'A big grumpy block of stone with an iron band at top and bottom. It hangs in the air with a scowl, shakes when it notices you, and slams down.',
+  notes: 'A plain lavender stone cube with chipped corners and two flat iron bands. All the character is in the face: round eyes, thick black brows and a mouth of white teeth. It scowls while it waits, opens its eyes wide when it notices you, bares its teeth, slams down with its eyes clenched, then grumbles back up in short pulls. Underneath is a dark sole with four studs, so you can see it coming from below. The top is flat to stand on.',
 };

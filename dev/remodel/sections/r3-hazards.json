@@ -30,6 +30,7 @@
   "flame_jet": "Flame Jet",
   "elem_brazier": "Brazier",
   "elem_oil_puddle": "Oil Puddle",
-  "falling_icicle": "Icicle Drop"
+  "falling_icicle": "Icicle Drop",
+  "lava": "Lava Pool"
  }
 }
