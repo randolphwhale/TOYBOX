@@ -324,7 +324,7 @@ function gliderMesh(part, kit) {
   return g;
 }
 class Glider extends Vehicle {
-  constructor(part, ctx) { super(part, ctx, { seat: [0, 0, 0], radius: 0.45, height: 1.6, step: 0.35, usesJump: true }); this.max = num(part, 'speed', 11); this.sinkBase = num(part, 'sink', 2.2); this.bank = 0; this.pitch = 0; this.airT = 0; this.windT = 0; this.cd = 0; this.sinks = true; }
+  constructor(part, ctx) { super(part, ctx, { seat: [0, 0, 0], radius: 0.45, height: 1.6, step: 0.35, usesJump: true }); this.flies = true; this.max = num(part, 'speed', 11); this.sinkBase = num(part, 'sink', 2.2); this.bank = 0; this.pitch = 0; this.airT = 0; this.windT = 0; this.cd = 0; this.sinks = true; }
   lift() {
     let up = 0; let list = [];
     try { list = this.ctx.world?.entitiesInRadius?.(this.pos, 2.2, (e) => e.part?.type === 'fan') || []; } catch (e) { list = []; }

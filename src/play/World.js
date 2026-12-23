@@ -1267,9 +1267,11 @@ export class World {
   _respawnPlayer(retry = false) {
     const p = this.player; if (!p) return;
     let undone = false;
+    let held = null; // carried when the checkpoint was reached: still in his arms, not dropped on his feet
     const suit = this.player._suitKeep; // the level keeps suits over a death (level.ext.suits.keepOnCheckpoint)
     try { undone = this.rewind.rewind(); } catch (e) { console.error('[World] rewind', e); }
     if (undone && suit && !p.suit) p._suitKeep = suit;
+    if (undone) held = p.loadout?.carry?.item || null;
     const cp = this.game.respawnPoint?.() || this.spawnPoint; // S2 sweep: live / safe checkpoint (GameState.respawnPoint)
     this.game.wound=0;
     this.game.hearts = this.game.maxHearts;
@@ -1278,6 +1280,7 @@ export class World {
     try {
       if (typeof p.respawn === 'function') p.respawn(cp.pos.clone(), cp.yaw);
       else { p.pos.copy(cp.pos); p.dead = false; this.events.emit('respawn', { pos: cp.pos.clone() }); }
+      if (held?.alive !== false && held && !held.carriedBy) p.loadout.carry.pickUp(held);
     } catch (e) { console.error(e); }
   }
 

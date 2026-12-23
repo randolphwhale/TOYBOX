@@ -546,7 +546,7 @@ export class App {
       try{this._sling.frame(dt);return}
       catch(err){console.error('[sling]',err);this._sling?.finish()}
     }
-    this._applyLook(); const px = this._pixelSize();
+    this._applyLook(); const px = this._pixelSize(); this.env.setDotScale?.(px ? 1 / px : 1);
     if (px) this._renderPixel(px); else this.renderer.render(this.scene, this.camera);
   }
 }
