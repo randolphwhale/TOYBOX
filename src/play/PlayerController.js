@@ -59,7 +59,8 @@ import { POWERUPS } from './powerups.js';
 import { PlayerModel } from './PlayerModel.js';
 import { Loadout } from '../systems/loadout.js';
 import { crushPlayer } from '../systems/hazards.js';
-import { T0, FEEL_PRESETS, applyCustomFeel, derive } from './player/tuning.js';
+import { T0, derive } from './player/tuning.js';
+import { movesetOf, applyFeel, jumpScales, applyJumpScales, airJumpsOf, followFrom, chainKey, JUMPS } from './player/moveset.js';
 import { AIR_STATES, APEX_STATES, CUTTABLE, POUNDABLE, DIVEABLE, WALLSLIDE_FROM, GLIDE_FROM, GRAB_FROM, LOW_STATES, CLIMB_STATES, SUIT_STATES, SUIT_AIR, SUIT_KEEP, stateClassOf, REQUIREMENTS, MOVE_NAMES } from './player/states.js';
 import { MovesMixin } from './player/moves.js';
 import { planOver, advanceOver, followRim } from './player/climbOver.js';
@@ -77,7 +78,7 @@ const NULL_BTN = { pressed: false, held: false, released: false };
 const NULL_INPUT = { move: { x: 0, z: 0 }, jump: NULL_BTN, crouch: NULL_BTN, action: NULL_BTN, respawn: NULL_BTN, look: { dx: 0, dy: 0 }, zoom: 0 };
 const flagsOf = (c) => c?.flags ?? c?.desc?.flags ?? {};
 const toVec = (p, out = new THREE.Vector3()) => (p ? (Array.isArray(p) ? out.set(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0) : out.set(p.x ?? 0, p.y ?? 0, p.z ?? 0)) : out.set(0, 0, 0));
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _down = new THREE.Vector3(0, -1, 0);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _down = new THREE.Vector3(0, -1, 0), _wall = new THREE.Vector3();
 const _ll = [0, 0], _lq = [0, 0], _ld = [0, 0], _ov = { out: [] }, _lr = new THREE.Vector3(), _lo = new THREE.Vector3(), _st = { out: [] };
 
 export class PlayerController {
@@ -121,10 +122,10 @@ export class PlayerController {
     this.handlesWaterFlow = true; // V1-07 hand-off: swim.js applies water currents and body velocity itself
     this.water = null; this.swimSub = null; this.swimPitch = 0; this._dash = null; this._dashCd = 0; this._swimIdleT = 0;
     this._cosm = createRng('hero-cosmetic'); // cosmetic randomness only (sfx pitch jitter); gameplay never draws from it
-    const ep = this.ctx.level?.ext?.player || {};
-    this._moves = new Map();
-    if (ep.moves && typeof ep.moves === 'object') for (const k of Object.keys(ep.moves)) this._moves.set(k, !!ep.moves[k]);
-    this._feel = ep.feel || 'standard'; this._custom = ep.custom || null;
+    const ep = this._moveset = movesetOf(this.ctx.level); // game < main area < level (player/moveset.js)
+    this._moves = new Map(); this._airFrom = 'jump'; this._hang = 1;
+    this.resetMoveset(true);
+    this._feel = ep.feel || 'standard'; this._custom = ep.custom || null; this._airJumps = airJumpsOf(ep);
     // P2 movement options (level.ext.player.<key> === true; absent = off): wallRefresh = a wall kick refills the air spin (the old
     // unlimited single-wall climb), tripleTurn = the jump chain survives a sharp turn-around (> 120 deg, the skid threshold)
     this._wallRefresh = ep.wallRefresh === true; this._tripleTurn = ep.tripleTurn === true; this._airSpun = this._airRolled = false; this._chainDir = null;
@@ -176,8 +177,51 @@ export class PlayerController {
   // maker toggles / knacks (feel.md section 10): unknown names default to on
   moveEnabled(name) { if (this.suit?.def.noMoves.includes(name)) return false; const required=REQUIREMENTS[name];
     if(Array.isArray(required)&&required.some(k=>!this.moveEnabled(k)))return false;
-    return (this._zoneMoves?.[name] ?? this._moves.get(name)) !== false; }
-  setMove(name, on = true) { this._moves.set(name, !!on); this._emit('playerKnack', { name, on: !!on }); return true; }
+    return (this._rule.moves[name] ?? this._zoneMoves?.[name] ?? this._moves.get(name)) !== false; }
+  // from a rule it wins over everything, zones included, until resetMoveset(); otherwise (abilities) it changes the level's own set
+  setMove(name, on = true, { rule = false } = {}) { if (rule) this._rule.moves[name] = !!on; else this._moves.set(name, !!on); this._emit('playerKnack', { name, on: !!on }); return true; }
+  // What may follow the move in progress (player/moveset.js FOLLOW_FROM x FOLLOW_NEXT). `dflt` = the standard rule's answer right now;
+  // the maker's choice (rules first, then Move Zones, level, game) wins over it. An allowed follow-up is still once per air time, so
+  // two moves that allow each other cannot keep Pip up for ever; allowing a move after itself lifts that. (A dive flip always has a
+  // dive behind it, so its own dive is not counted against it; the flip itself is the once.)
+  canFollow(next, dflt = true) {
+    if (this.onHandhold || this.state === 'swim') return dflt; // hanging on or swimming is not a follow-up
+    const from = this._airFrom; let v;
+    if (this.punch) v = this._chainRule('punch', next);
+    if (v === undefined && from) v = this._chainRule(from, next);
+    if (v === undefined) return dflt;
+    if (!v || dflt || from === next) return v;
+    return !(next === 'airSpin' ? this._airSpun : next === 'dive' ? this._dove && from !== 'rollout' : next === 'groundPound' ? this._pounded : next === 'rollout' ? this._airRolled : false);
+  }
+  _chainRule(from, next) { const k = chainKey(from, next); return this._rule.chains[k] ?? this._zoneChains?.[k] ?? this._moveset.chains?.[k]; }
+  // rule actions (logic/actions.js comboMove / jumpSize / resetMoves); the level record itself is never written
+  setChain(from, next, on = true) { const c = this._rule.chains, k = chainKey(from, next); if (on == null) delete c[k]; else c[k] = !!on; }
+  setJump(name, size) {
+    if (!JUMPS[name]) return false;
+    const j = this._rule.jumps; if (size) j[name] = { ...j[name], ...size }; else delete j[name];
+    this._sizes = null; return true;
+  }
+  // forget what rules changed; `fresh` (a new or restarted level) also puts back the level's own record, before abilities add theirs
+  resetMoveset(fresh = false) {
+    const m = this._moveset; const was = fresh ? null : MOVE_NAMES.map((n) => this.moveEnabled(n));
+    this._rule = { moves: {}, chains: {}, jumps: {} }; this._sizes = null;
+    if (fresh) { this._moves.clear(); for (const [k, v] of Object.entries(m.moves || {})) this._moves.set(k, !!v); }
+    if (was) MOVE_NAMES.forEach((n, i) => { const on = this.moveEnabled(n); if (on !== was[i]) this._emit('playerKnack', { name: n, on, reset: true }); });
+  }
+  // Move Zones (kits/view/runtime.js moveFields): null = none. `sizes` keeps its identity while the zones around the hero stay the same.
+  setZoneMoves(moves = null, chains = null, sizes = null) {
+    this._zoneMoves = moves; this._zoneChains = chains;
+    if (sizes !== this._zoneSizes) { this._zoneSizes = sizes; this._sizes = null; }
+  }
+  _jumpSizes() {
+    if (this._sizes) return this._sizes;
+    const all = { ...this._moveset.jumps };
+    for (const over of [this._zoneSizes, this._rule.jumps]) if (over) for (const k of Object.keys(over)) all[k] = { ...all[k], ...over[k] };
+    return this._sizes = jumpScales(all, this._feel, this._custom);
+  }
+  // the air dive as spent (once per air time); every place that hands the air moves back writes false
+  get diveUsed() { return this._diveUsed; }
+  set diveUsed(v) { this._diveUsed = v; if (!v) this._dove = this._pounded = false; }
   static get MOVE_NAMES() { return MOVE_NAMES; }
   _isAir(st) { return AIR_STATES.has(st); }
   _move_(name, ability = name) {
@@ -200,7 +244,7 @@ export class PlayerController {
   _emit(name, ...a) { try { this.ctx.events?.emit?.(name, ...a); } catch (e) {} }
   _shake(a, ms) { try { this.ctx.camera?.shake?.(a, ms); } catch (e) {} }
   setState(s) {
-    if (s === this.state) return;
+    if (s === this.state) { this._hang = 1; return; } // the same jump again: a resized one's longer hang was for its own take-off
     if (s !== 'launched' && s !== 'fall') this._launchFlight = false;
     // External launches, hits and support removal can all interrupt a
     // pull-up. Discard both surface pins before the next gravity change.
@@ -208,6 +252,7 @@ export class PlayerController {
       this.ledge.col = null; this.ledge.path = null; this.ledge.pending = null;
     }
     this.prevState = this.state; this.state = s; this.stateTime = 0;
+    this._airFrom = followFrom(s, this._airFrom, this.grounded); this._hang = 1;
     this.model?.onState?.(s, this.prevState);
   }
   setScale(s) {
@@ -222,7 +267,9 @@ export class PlayerController {
     if (this.loadout) { try { this.loadout.tuning(t); } catch (e) { console.error(e); } }
     const gs = this.ctx.gravityScale;
     if (Number.isFinite(gs) && gs > 0 && gs !== 1) { t.gravityUp *= gs; t.gravityDown *= gs; t.longJumpGravity *= gs; t.swimGravity *= gs; }
-    if (this._feel !== 'standard') { const fp = FEEL_PRESETS[this._feel]; if (fp) fp(t); else if (this._feel === 'custom') applyCustomFeel(t, this._custom); }
+    if (this._feel !== 'standard') applyFeel(t, this._feel, this._custom);
+    t.airJumps += this._airJumps;
+    const sizes = this._jumpSizes(); if (sizes.length) applyJumpScales(t, sizes);
     const balance=this.ctx.level?.ext?.balance;
     if(balance){t.runSpeed*=balance.run??1;t.jumpVel*=balance.jump??1}
     if (this.tuningMods.size) for (const f of this.tuningMods) { try { f(t, this); } catch (e) { console.error('[tuningMod]', e); } }
@@ -406,7 +453,7 @@ export class PlayerController {
     try { this.suit?.def.bounce?.(this); } catch (e) {}
     if (this.heroMove) this._heroBounce();
     if (this.suit && this.state === 'curl') { this.model?.squash?.(1.3); return; }
-    this.setState(v > 20 ? 'jump3' : 'bounce');
+    this.setState(v > 20 ? 'jump3' : 'bounce'); this._airFrom = 'bounce'; this._hang = 1;
     this.model?.squash?.(1.3);
   }
   launch(v, opts = {}) {
@@ -547,7 +594,7 @@ export class PlayerController {
     try { this.loadout?.carry?.release?.(); } catch (e) {}
     if (this.climb) this._leaveClimb(false);
     this._dropContacts();
-    this._dash = null; this.swimSub = null; this.airLeft = this.airMax; this.airSpinUsed = false; this._airSpun = this._airRolled = false; this._chainDir = null;
+    this._dash = null; this.swimSub = null; this.airLeft = this.airMax; this._airFrom = 'jump'; this._pounded = false; this.airSpinUsed = false; this._airSpun = this._airRolled = false; this._chainDir = null;
     toVec(p, this.pos); this.yaw = yaw ?? this.yaw;
     const frame=this.ctx.worldRef?.gravity?.inFrame;
     if(frame)this.pos.applyQuaternion(frame.inv);
@@ -607,6 +654,7 @@ export class PlayerController {
     this.stateTime += dt;
     if (this.loadout) { try { this.loadout.step(dt, input); } catch (e) { if (!this._loErr) { this._loErr = true; console.error('[loadout]', e); } } }
 
+    if (input.respawn?.pressed && !this.dead && this.ctx.rewind?.ready && this.ctx.rewind.active && !this.ctx.game?.finished) { this.ctx.worldRef._retryAsked = true; this.ext.set(0, 0, 0); return; } // World puts the level back at the end of this frame
     if (input.respawn?.pressed && !this.dead) { this.respawn(); this.ext.set(0, 0, 0); return; }
     if (this.dead) { this._deadStep(dt); this.ext.set(0, 0, 0); return; }
     if (this.mounted) { this.held = false; this._mountedStep(dt, input, moved); this.ext.set(0, 0, 0); return; }
@@ -712,12 +760,12 @@ export class PlayerController {
     if (lo && !lo.canDive()) return;
     if (crouchRoll && st !== 'poundLand' && st !== 'slide' && st !== 'getup' && st !== 'slopeslide') { this._startRoll(t, false); return; }
     // 4. pound-cancel dive: action during the pound hang converts height into distance
-    if (st === 'pound' && this.poundPhase === 0) { if (this.moveEnabled('dive')) this._startDive(t, true); return; }
+    if (st === 'pound' && this.poundPhase === 0) { if (this.moveEnabled('dive') && this.canFollow('dive', true)) this._startDive(t, true); return; }
     // 5. dive (once per air time, not after an air spin, not in launched flight)
     if (!this.moveEnabled('dive')) return;
     if (this._launchFlight && !this.grounded) return; // launched (cannon / launcher) flight: E does not cut the shot short
     const sp = this.hSpeed;
-    if ((!this.grounded && DIVEABLE.has(st) && !this.diveUsed) || (grounded && sp > t.diveMinSpeed && st !== 'poundLand' && st !== 'slide' && st !== 'getup')) this._startDive(t);
+    if ((!this.grounded && this.canFollow('dive', DIVEABLE.has(st) && !this.diveUsed)) || (grounded && sp > t.diveMinSpeed && st !== 'poundLand' && st !== 'slide' && st !== 'getup')) this._startDive(t);
   }
 
   // jump cut (variable jump height), frame-rate independent for short taps (R4-B): the cut waits until the jump is tapMin old,
@@ -730,11 +778,12 @@ export class PlayerController {
     if (input.jump?.held) return keep();
     if (this._cutRel < 0) this._cutRel = this._cutFrames <= 1 ? t.tapMin : te;
     const tau = Math.max(this._cutRel, t.tapMin);
-    if (te < tau - 1e-6 || this.vel.y <= t.jumpCut) return keep();
-    let vc = t.jumpCut;
+    const cut = t.jumpCut * Math.sqrt(this._hang); // an eased jump keeps the same smallest hop
+    if (te < tau - 1e-6 || this.vel.y <= cut) return keep();
+    let vc = cut;
     if (te > tau + 1e-6 && te > this._cutPt) { // released earlier than this substep: cut so the apex matches a cut at tau
       const yTau = this._cutPy + (y - this._cutPy) * Math.min(1, (tau - this._cutPt) / (te - this._cutPt)), extra = y - yTau;
-      if (extra > 0) vc = Math.sqrt(Math.max(0, vc * vc - 2 * t.gravityUp * extra));
+      if (extra > 0) vc = Math.sqrt(Math.max(0, vc * vc - 2 * t.gravityUp * this._hang * extra));
     }
     this.vel.y = Math.min(this.vel.y, vc); this.jumpCutDone = true;
   }
@@ -777,7 +826,7 @@ export class PlayerController {
       if (!this.moveEnabled('flips') || this._ceilingLow()) { if (st === 'crouch' || this._forcedLow) { this.bufferT = 0; return false; } }
       else {
         this.bufferT = 0; this.coyoteT = 1; this.grounded = false; this._armCut(); this.jumpCutDone = true;
-        this.airJumpsLeft = t.airJumps; this.diveUsed = false; this.airSpinUsed = false; this.chain = 0; this.airBase.set(0, 0, 0);
+        if (this._firm(t)) this._refill(t); this.chain = 0; this.airBase.set(0, 0, 0);
         this.vel.set(-f.x * t.backflipBack, t.backflipVy, -f.z * t.backflipBack);
         this.setState('backflip'); this._audio('jump2', { pitch: 0.9 }); this._dust(6, 1.5); this.model?.squash?.(1.25);
         this._move_('backflip', 'flips');
@@ -787,7 +836,8 @@ export class PlayerController {
       }
     }
     this.bufferT = 0; this.coyoteT = 1; this.grounded = false; this._armCut();
-    this.airJumpsLeft = t.airJumps; this.diveUsed = false; this.airSpinUsed = false;
+    if (!this._firm(t) && st !== 'poundLand') return this._slideKick(t);
+    this._refill(t);
     let kind = 'jump', vy = t.jumpVel, sound = 'jump', pitch = 1;
     if (st === 'poundLand' && this.moveEnabled('poundJump')) { kind = 'poundjump'; vy = t.poundJumpVel; sound = 'jump2'; pitch = 1.15; this.chain = 0; }
     else if (this._inPivot(w, t) && this.moveEnabled('flips')) {
@@ -805,7 +855,7 @@ export class PlayerController {
     this.airBase.set(0, 0, 0);
     if (gv) { this.vel.x += gv.x || 0; this.vel.z += gv.z || 0; vy += Math.max(0, gv.y || 0); this.airBase.set(gv.x || 0, 0, gv.z || 0); }
     this.vel.y = vy;
-    this.setState(kind);
+    this.setState(kind); this._hang = t.hang?.[kind] || 1;
     this._audio(sound, { pitch });
     this._dust(kind === 'jump' ? 3 : 6, 1.5);
     this.model?.squash?.(1.25);
@@ -818,8 +868,23 @@ export class PlayerController {
     return true;
   }
 
+  // Is this ground he can stand on? Only firm ground ends a trip through the air and gives the air moves back. A slope too
+  // steep to stand on is touched, not landed on, whichever way gravity points.
+  _firm(t = this._t) { return this.groundNormal.y >= Math.cos(t.maxSlopeDeg * DEG) - 0.012; }
+  _refill(t) { this.airJumpsLeft = t.airJumps; this.diveUsed = this.airSpinUsed = this._airSpun = this._airRolled = false; }
+
+  // Off a slope he can only slide down: a kick away from it. Without the short loss of steering he could hop up it for ever.
+  _slideKick(t) {
+    const n = this.groundNormal, l = Math.hypot(n.x, n.z) || 1, nx = n.x / l, nz = n.z / l;
+    const add = Math.max(0, t.wallJumpAway - (this.vel.x * nx + this.vel.z * nz));
+    this.bufferT = 0; this.vel.x += nx * add; this.vel.z += nz * add; this.vel.y = t.jumpVel * 0.8;
+    this.grounded = false; this.coyoteT = 1; this.jumpCutDone = true; this.yaw = Math.atan2(this.vel.x, this.vel.z);
+    this.controlLock = t.wallJumpLock; this.setState('walljump'); this._audio('jump', { pitch: 0.95 });
+    return true;
+  }
+
   _groundStep(dt, input, w, t) {
-    this._airSpun = this._airRolled = false;
+    if (this._firm(t)) this._airSpun = this._airRolled = false;
     const n = this.groundNormal;
     const steep = n.y < Math.cos(t.maxSlopeDeg * DEG) - 0.012;
     const flags = flagsOf(this.groundCollider);
@@ -873,7 +938,7 @@ export class PlayerController {
       const s2 = Math.hypot(this.vel.x, this.vel.z); if (s2 > 14) { this.vel.x *= 14 / s2; this.vel.z *= 14 / s2; }
       if (s2 > 0.5) this.yaw = angleApproach(this.yaw, Math.atan2(this.vel.x, this.vel.z), 8 * dt);
       this._dustTick(dt, 0.08, 1);
-      if (this.bufferT > 0) { this.bufferT = 0; this.vel.y = t.jumpVel * 0.8; this.vel.x += (n.x / hn) * 3; this.vel.z += (n.z / hn) * 3; this.grounded = false; this.coyoteT = 1; this._armCut(); this.setState('jump'); this._audio('jump', { pitch: 0.95 }); }
+      if (this.bufferT > 0) this._slideKick(t);
       return;
     }
     if (st === 'slopeslide') this.setState(sp > 1 ? 'run' : 'idle');
@@ -1000,20 +1065,20 @@ export class PlayerController {
 
     // transitions
     const ss = this.state;
-    if (input.crouch?.pressed && POUNDABLE.has(ss) && !(ss === 'airspin' && this.stateTime < 4 / 60) && this.moveEnabled('groundPound') && (this.loadout?.canPound?.() ?? true)) { this._startPound(); return; }
+    if (input.crouch?.pressed && this.canFollow('groundPound', POUNDABLE.has(ss)) && !(ss === 'airspin' && this.stateTime < 4 / 60) && this.moveEnabled('groundPound') && (this.loadout?.canPound?.() ?? true)) { this._startPound(); return; }
     if (this.bufferT > 0 && ss !== 'hurt' && ss !== 'bonk' && !(ss === 'launched' && this.controlLock > 0)) {
-      if (this.wallT < t.wallGrace && ss !== 'dive' && ss !== 'twirl' && this.stateTime > 0.05 && this.moveEnabled('wallKick') && !this._wallSlick) { this._wallJump(t); return; }
-      if (this.airJumpsLeft > 0 && this.moveEnabled('airJump') && ss !== 'dive' && ss !== 'longjump') {
+      if (this.wallT < t.wallGrace && this.canFollow('wallKick', ss !== 'dive' && ss !== 'twirl') && this.stateTime > 0.05 && this.moveEnabled('wallKick') && !this._wallSlick) { this._wallJump(t); return; }
+      if (this.airJumpsLeft > 0 && this.moveEnabled('airJump') && this.canFollow('airJump', ss !== 'dive' && ss !== 'longjump')) {
         this.airJumpsLeft--; this.bufferT = 0;
         this.vel.y = t.airJumpVel; this._armCut();
         if (w.mag > 0) { this.yaw = Math.atan2(w.x, w.z); const sp = Math.max(this.hSpeed, t.runSpeed * 0.7 * w.mag); this.vel.x = w.x * sp; this.vel.z = w.z * sp; }
-        this.setState('airjump'); this._basicMove('airJump');
+        this.setState('airjump'); this._hang = t.hang?.airjump || 1; this._basicMove('airJump');
         this._audio('jump2', { pitch: 1.35 });
         this._burst('sparkle', this.pos, { count: 10, color: 0xffffff });
         this.model?.squash?.(1.2);
         return;
       }
-      if (ss === 'dive' && this.stateTime >= t.diveRolloutMin && (!this._airRolled || this._wallRefresh)) { this._rollout(t); return; } // the rollout's lift: once per air time
+      if (ss === 'dive' && this.stateTime >= t.diveRolloutMin && this.canFollow('rollout', !this._airRolled || this._wallRefresh)) { this._rollout(t); return; } // the rollout's lift: once per air time
     }
     if (t.glide && input.jump?.held && this.vel.y < 0 && GLIDE_FROM.has(s) && this.controlLock <= 0) this.setState('glide');
     if (this.state === 'glide' && (!input.jump?.held || !t.glide)) this.setState('fall');
@@ -1025,7 +1090,7 @@ export class PlayerController {
     else if (this.state === 'airspin' && this.stateTime < t.airSpinFloat) g *= t.airSpinGravity;
     else if (this.state === 'twirl' && this.vel.y < 0 && input.jump?.held) g *= t.twirlGravity;
     else if (Math.abs(this.vel.y) < t.apexVy && input.jump?.held && APEX_STATES.has(this.state)) g *= t.apexGravity;
-    this.vel.y -= g * dt;
+    this.vel.y -= g * this._hang * dt;
     if (this.vel.y < -t.terminal) this.vel.y = -t.terminal;
     if (this.state === 'twirl' && input.jump?.held && this.vel.y < -t.twirlFallCap) this.vel.y = -t.twirlFallCap;
     if (CUTTABLE.has(this.state) && !this.jumpCutDone) this._jumpCut(input, t, dt);
@@ -1073,7 +1138,7 @@ export class PlayerController {
     if ((cs === 'hurt' || cs === 'bonk') && this.controlLock <= 0) this.setState('fall');
     if (cs === 'launched' && this.controlLock <= 0 && this.vel.y < 0) this.setState('fall');
     if (control > 0) {
-      const maxS = Math.max(t.runSpeed, 0);
+      const maxS = cs === 'twirl' && t.twirlSpeedCap > T0.twirlSpeedCap ? Math.max(t.runSpeed, t.twirlSpeedCap) : Math.max(t.runSpeed, 0); // a twirl made longer may outrun him
       const ab = this.airBase, hasB = ab.x !== 0 || ab.z !== 0; // drag / steering relative to the inherited platform momentum
       if (hasB) { this.vel.x -= ab.x; this.vel.z -= ab.z; }
       this._accelH(dt, w, maxS, t.airAccel * control, w.mag > 0 ? t.airDecel * control * 0.5 : t.airDecel * control, t.airAccel * control);
@@ -1099,7 +1164,7 @@ export class PlayerController {
   }
 
   _startPound() {
-    this.setState('pound'); this.poundPhase = 0; this.vel.set(0, 0, 0);
+    this.setState('pound'); this._pounded = true; this.poundPhase = 0; this.vel.set(0, 0, 0);
     this._audio('whoosh', { pitch: 1.3 });
     this._move_('groundPound');
   }
@@ -1231,6 +1296,13 @@ export class PlayerController {
     if (Math.abs(b.vel.z - iz) > 1e-5) this.vel.z = Math.abs(iz) > 1e-5 ? this.vel.z * clamp(b.vel.z / iz, 0, 1) : b.vel.z;
     this.vel.y = b.vel.y;
 
+    // A face too steep even to slide down is a wall, including one that only leans because gravity does (the side of an
+    // upright block next to a planet). Pipes keep their ride up and down.
+    if (b.grounded && !wasGrounded && b.groundNormal?.y < Math.cos(t.wallDeg * DEG) && b.groundCollider && !flagsOf(b.groundCollider).quarterPipe) {
+      const gn = b.groundNormal, gl = Math.hypot(gn.x, gn.z) || 1;
+      b.wallNormal = _wall.set(gn.x / gl, 0, gn.z / gl); b.wallCollider = b.groundCollider;
+      b.grounded = false; b.groundCollider = null; this.vel.y = Math.min(preVy, -0.01);
+    }
     // walls
     const wn = b.wallNormal;
     this.wallT += dt;
@@ -1248,18 +1320,18 @@ export class PlayerController {
       const preInto = preVx * this.wallN.x + preVz * this.wallN.z;
       if (into < 0) { this.vel.x -= into * this.wallN.x; this.vel.z -= into * this.wallN.z; }
       if (this.airBase.x || this.airBase.z) { const bi = this.airBase.x * this.wallN.x + this.airBase.z * this.wallN.z; if (bi < 0) { this.airBase.x -= bi * this.wallN.x; this.airBase.z -= bi * this.wallN.z; } }
-      if (this.state === 'dive' && preInto < -7) this._bonk(preInto);
+      if (this.state === 'dive' && preInto < -7 && !this.canFollow('wallKick', false) && !this.canFollow('ledgeGrab', false)) this._bonk(preInto);
       else if (this.state === 'roll' && preInto < -t.rollBonk) this._bonk(preInto);
       else if (this.state === 'swim' && this._dash && preInto < -9) { this._dash = null; this.vel.x = this.wallN.x * 3; this.vel.z = this.wallN.z * 3; this._audio('stomp', { pitch: 0.7, volume: 0.5 }); this._burst('star', _b.copy(this.pos).setY(this.pos.y + this.height * 0.7), { count: 4 }); }
       else if (b.grounded && wasGrounded && b.wallCollider && b.wallCollider === b.groundCollider && b.wallCollider.topFn && !b.wallCliff && !AIR_STATES.has(this.state)) this._steepAhead(preInto, t, b); // a pipe lip launches, a cliff in the same field (wall behind a shelf) does not
-      else if (!dropping && !b.grounded && this.vel.y < 0 && this.state !== 'wallslide' && WALLSLIDE_FROM.has(this.state) && (this.state !== 'walljump' || this.controlLock <= 0) && !this._wallSlick && this.moveEnabled('wallKick') && (this.loadout?.canWallSlide?.() ?? true)) {
+      else if (!dropping && !b.grounded && this.vel.y < 0 && this.state !== 'wallslide' && this.canFollow('wallKick', WALLSLIDE_FROM.has(this.state)) && (this.state !== 'walljump' || this.controlLock <= 0) && !this._wallSlick && this.moveEnabled('wallKick') && (this.loadout?.canWallSlide?.() ?? true)) {
         const w = this._wish(input);
         if (w.mag > 0.2 && (w.x * this.wallN.x + w.z * this.wallN.z) < -0.3) { this.setState('wallslide'); this._wsAwayT = 0; this._gripT = this._wallGrip ? t.gripTime : 0; this.vel.y = Math.max(this.vel.y, -t.wallSlideCap * 0.5); }
       }
     }
 
     // ledge grab: falling past the top of a wall we're pressing into
-    if (!dropping && !b.grounded && this.vel.y < 0 && this.ledge.cd <= 0 && GRAB_FROM.has(this.state) && this.moveEnabled('ledgeGrab') && this._tryLedgeGrab(input, t, wn && Math.abs(wn.y ?? 0) < 0.5 ? this.wallN : null)) return;
+    if (!dropping && !b.grounded && this.vel.y < 0 && this.ledge.cd <= 0 && this.canFollow('ledgeGrab', GRAB_FROM.has(this.state)) && this.moveEnabled('ledgeGrab') && this._tryLedgeGrab(input, t, wn && Math.abs(wn.y ?? 0) < 0.5 ? this.wallN : null)) return;
     // ceiling
     if (b.hitCeiling && preVy > 0) this._headBonk(b, preVy);
     // squeezed between colliders (thwomper, closing door, elevator into a ceiling)
@@ -1532,7 +1604,8 @@ export class PlayerController {
     this.lastImpact = impact;
     const s = this.state;
     this.sinceLand = 0;
-    this.airJumpsLeft = t.airJumps; this.diveUsed = false; this.airSpinUsed = false; this._airSpun = this._airRolled = false; this.controlLock = Math.min(this.controlLock, 0);
+    if (this._firm(t)) this._refill(t);
+    this.controlLock = Math.min(this.controlLock, 0);
     this._lastLandKind = s === 'longjump' ? 'longjump' : s; this._hitCombo = 0; this._stompN = 0;
     const rollAir = this._rollAir; this._rollAir = false;
     if (this.suit && this._suitLand(preVy, t, s)) return;

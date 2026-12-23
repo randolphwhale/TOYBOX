@@ -114,7 +114,7 @@ export function ensureSatchel(ctx) {
   const S = createSatchel(ctx);
   ctx.satchel = S;
   try { S._offs.push(ctx.registerSystem?.(S, { phase: 'post', name: 'satchel', pausable: false })); } catch (e) {}
-  try { S._offs.push(ctx.registerSystem?.(S._pre, { phase: 'pre', name: 'satchelBench', pausable: false })); } catch (e) {}
+  try { S._offs.push(ctx.registerSystem?.(S._pre, { phase: 'pre', name: 'satchelBench', pausable: false, builtin: true })); } catch (e) {}
   return S;
 }
 
@@ -349,5 +349,6 @@ export function createSatchel(ctx) {
   };
   S._pre = { name: 'satchelBench', update: (dt) => { if (!S.disposed) benchStep(dt); } };
   S.making = createMaking(ctx, S);
+  ctx.rewind?.add({ name: 'satchel', roots: [bag, gains, bench], get: () => [nearText, nearT, flashT, flashText, hintT], set: (v) => { [nearText, nearT, flashT, flashText, hintT] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }

@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { palsUI } from '../ui/hud/pals.js';
 import { FRANCHISES } from '../core/constants.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.pals.v1';
 export const MAX_ROSTER = 12;
@@ -202,7 +203,7 @@ export function pickSpecies(ctx, fr, seed = Math.random()) {
 
 // ------------------------------------------------------------------ the system
 export function createHatchery(ctx, P) {
-  const data = loadPals();
+  const data = rewindKeep(loadPals());
   const ui = palsUI();
   const nests = new Set();
   let den = null, denT = 0, denPage = 0, saveT = 0, dirty = false, bannerT = 0, banner = null, flashT = 0, lvlFlash = null, lvlFlashT = 0;
@@ -400,5 +401,6 @@ export function createHatchery(ctx, P) {
     },
   };
   void hatchCount;
+  ctx.rewind?.add({ name: 'hatchery', roots: [nests], get: () => [den, denT, denPage, dirty, bannerT, banner, flashT, lvlFlash, lvlFlashT, lastPos, eggToastT, hatchCount], set: (v) => { [den, denT, denPage, dirty, bannerT, banner, flashT, lvlFlash, lvlFlashT, lastPos, eggToastT, hatchCount] = v; } }); // checkpoint rewind (play/rewind.js)
   return H;
 }

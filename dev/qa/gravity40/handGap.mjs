@@ -12,14 +12,18 @@ export function handGap(p){
  const shape=tilt?col._tbase:col;
  p.model.root.updateWorldMatrix(true,true);
  return p.model.mittens.map(m=>{
-  const o=m.children[0],verts=o.geometry.attributes.position;
   let gap=Infinity;
-  for(let i=0;i<verts.count;i++){
-   point.fromBufferAttribute(verts,i).applyMatrix4(o.matrixWorld);
-   if(inv)point.applyQuaternion(inv);
-   if(tilt)point.sub(col.pivot).applyQuaternion(tilt);
-   gap=Math.min(gap,shape.sdf(point.x,point.y,point.z));
-  }
+  // successor mittens are several meshes in an inner group: measure them all
+  m.traverse(o=>{
+   if(!o.isMesh||!o.visible||o.userData.actorBatch)return;
+   const verts=o.geometry.attributes.position;
+   for(let i=0;i<verts.count;i++){
+    point.fromBufferAttribute(verts,i).applyMatrix4(o.matrixWorld);
+    if(inv)point.applyQuaternion(inv);
+    if(tilt)point.sub(col.pivot).applyQuaternion(tilt);
+    gap=Math.min(gap,shape.sdf(point.x,point.y,point.z));
+   }
+  });
   return gap/p.scale;
  });
 }

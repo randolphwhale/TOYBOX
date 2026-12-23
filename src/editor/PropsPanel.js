@@ -45,8 +45,9 @@ import { CHANNELS, AI_MODES, AI_AGGRO, AI_FACING } from '../core/constants.js';
 import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
 import { POWERUPS } from '../play/powerups.js';
-import {MOVE_NAMES, REQUIREMENTS} from '../play/player/states.js';
-import { MOVE_INFO, levelSettingsSections } from './LevelSettings.js';
+import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
+import { moveLabel } from '../play/player/moveset.js';
+import { levelSettingsSections } from './LevelSettings.js';
 import { scaleLimitsOf } from '../terrain/index.js';
 import { normalizeMotion, legacyMotion } from '../motion/Mover.js';
 import { getPanel, listPanels } from './panels/registry.js';
@@ -1006,6 +1007,8 @@ export function renderProps(ui, ed) {
     if (parts.length > 1) acts.push(h('button', { class: 'tb-act tb-act-stamp', 'data-tip': 'Save as stamp', 'data-sub': 'Reuse this group from My Toys', 'data-key': 'Ctrl Shift S', onclick: () => ui.openSaveStamp() }, h('span', { html: icon('stamp', 18) }), 'Stamp'));
     acts.push(h('button', { class: 'tb-act', 'data-tip': 'Duplicate', 'data-key': 'Ctrl D', onclick: () => ed.duplicate() }, h('span', { html: icon('duplicate', 18) }), 'Duplicate'));
     acts.push(h('button', { class: 'tb-act danger', 'data-tip': 'Delete', 'data-key': 'Del', onclick: () => ed.deleteSelection() }, h('span', { html: icon('trash', 18) }), 'Delete'));
+  } else if (ed.customTool?.()?.panel) {
+    ed.customTool().panel({ ui, ed, kids, acts, row, sec, control });
   } else if ((ed.tool === 'path' && ed.placeType) || ed.tool === 'scatter') {
     brushPanel(ui, ed, kids, acts);
   } else if ((ed.tool === 'place' || ed.tool === 'paint') && ed.placeType) {
@@ -1096,27 +1099,17 @@ registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
 
+// a zone's own moves, follow-ups and jump sizes ($moves, $chains, $jumps): what is set, and the way into Pip's moves
+const ZONE_KEYS=['$moves','$chains','$jumps'];
 registerPropSection({
-  id:'zoneMoves',title:'Local moves',order:1,color:'#7554bd',
-  appliesTo:c=>c.parts.every(p=>['vw_move_zone','vw_view_zone','vw_room_zone'].includes(p.type)),
-  isOn:c=>c.has('$moves'),summary:c=>c.has('$moves')?'Local overrides':'Inherit',
+  id:'zoneMoves',title:'Pip’s moves here',order:1,color:'#7554bd',
+  appliesTo:c=>c.parts.every(p=>ZONE_TYPES.includes(p.type)),
+  isOn:c=>ZONE_KEYS.some(k=>c.has(k)),summary:c=>ZONE_KEYS.some(k=>c.has(k))?'Set here':'Same as level',
   render(el,c){
-    const local=c.values('$moves')[0]||{},level=c.ed.store.getLevel().ext?.player?.moves||{};
-    const hint=h('p',{class:'tb-xnote'},'Inherit keeps the underlying rules. Higher priority wins per move. Enable Jump here to unlock jump combinations.');
-    el.append(hint);
-    for(const key of MOVE_NAMES){
-      const dep=REQUIREMENTS[key]?.find(x=>(local[x]??level[x])===false);
-      const sel=h('select',{class:'tb-select',style:{maxWidth:'49%',minWidth:'0'}});
-      for(const [v,t] of [['','Inherit'],['on','Allow'],['off','Block']])sel.add(new Option(t,v));
-      sel.value=local[key]==null?'':local[key]?'on':'off';
-      if(dep){sel.disabled=true;sel.title='Requires '+MOVE_INFO[dep][0]}
-      sel.onchange=()=>c.set('$moves',old=>{
-        const out={...old};
-        if(sel.value)out[key]=sel.value==='on';else delete out[key];
-        return Object.keys(out).length?out:undefined;
-      },'Set local moves');
-      el.append(h('label',{class:'tb-row',style:{justifyContent:'space-between',opacity:dep?'.55':'1'}},MOVE_INFO[key][0],sel));
-    }
-    el.append(h('button',{class:'tb-act',onclick:()=>c.set('$moves',undefined,'Reset local moves')},'Inherit all'));
+    const p=c.parts[0].props||{},n=movesetCounts({moves:p.$moves,chains:p.$chains,jumps:p.$jumps});
+    const lines=[...Object.entries(p.$moves||{}).map(([k,v])=>`${moveLabel(k)} ${v?'on':'off'}`),n.follow?`${n.follow} follow-up${n.follow===1?'':'s'} changed`:'',n.ruler?`${n.ruler} jump${n.ruler===1?'':'s'} resized`:''].filter(Boolean);
+    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':'Pip keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.'),
+      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'zone:'+c.parts[0].id})},c.parts.length>1?'Open for the first zone':'Open Pip’s moves'));
+    if(lines.length)el.append(h('button',{class:'tb-act',style:{width:'100%',marginTop:'8px'},onclick:()=>{c.ed.beginEdit();c.ed.liveEdit(q=>({props:Object.fromEntries(ZONE_KEYS.map(k=>[k,undefined]))}));c.ed.commitEdit('Same moves as the level')}},'Same as level'));
   }
 });

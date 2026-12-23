@@ -1,3 +1,4 @@
+import { movesetOf, MOVE_HOWTO } from '../play/player/moveset.js';
 import { movementGuide } from './hud/movementGuide.js';
 import { playtestStrip } from './hud/playtest.js';
 import * as THREE from 'three';
@@ -76,19 +77,7 @@ const wall = () => (typeof performance !== 'undefined' ? performance.now() : Dat
 const timedGoals = (obs) => Array.isArray(obs) && obs.some((o) => o && (o.type === 'race' || o.type === 'survive'));
 const titleCase = (s) => String(s || '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 // Knack badge: how to do each move (feel.md 7), glyph tokens expanded for the live bindings
-export const MOVE_HOWTO = {
-  jump: '{jump} on the ground. Hold to go higher',
-  doubleJump: 'Keep running and use {jump} as you land',
-  airJump: 'With an extra jump equipped, use {jump} in mid-air',
-  rollJump: '{jump} while rolling', climbLeap: '{climb:jump} while climbing',
-  waterJump: '{swim:jump} at the surface or near a water bubble’s edge',
-  poundJump: '{jump} as your ground pound lands',
-  airSpin: '{attack} in the air with empty hands, once per jump',
-  tripleJump: 'Run and {jump} again right as you land, three times', longJump: 'Run, hold {crouch}, then {jump}', flips: 'Hold {crouch} and {jump} to backflip',
-  spin: '{attack} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',
-  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{swim:attack} underwater to dash',
-  twirl: '{jump} during a ground spin, then hold {jump} to float',
-};
+export { MOVE_HOWTO };
 const BUBBLE = '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="9" cy="9" r="2.2" fill="currentColor" opacity=".75"/></svg>';
 const LIFE = '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="9" r="5.2" fill="currentColor"/><path d="M3.5 21c.8-4.4 4.2-7 8.5-7s7.7 2.6 8.5 7z" fill="currentColor"/></svg>';
 const seenControls = new Set(); // the controls card shows on the first visit of a level per session (it lives in the pause card too)
@@ -202,7 +191,7 @@ export class Hud {
       this._checkT = setTimeout(() => this._checkOut(), 0);
     });
     // Knack badge (feel.md 7): a move unlocked by a rule / pickup; the first use of a freshly learned move gets a small cheer
-    on('playerKnack', (p) => { if (p?.on && p.name && !this.knackSeen.has(p.name)) { this.knackSeen.add(p.name); this.learned.add(p.name); if (this._coachOk(p.name)) this.knackQ.push(p.name); } });
+    on('playerKnack', (p) => { if (p?.on && !p.reset && p.name && !this.knackSeen.has(p.name)) { this.knackSeen.add(p.name); this.learned.add(p.name); if (this._coachOk(p.name)) this.knackQ.push(p.name); } });
     on('playerMove', (p) => {
       // An air spin is also a spin. Celebrate one use, even if both
       // abilities were just learned, and prefer the specific name.
@@ -215,6 +204,7 @@ export class Hud {
     });
     on('playerAir', () => { this._airPing = wall(); });
     on('powerup', (p) => this.addPowerup(typeof p === 'string' ? p : p?.id ?? p?.powerup, p?.duration));
+    on('rewind', () => { for (const p of this.ctx?.player?.powerups || []) this.addPowerup(p.id, Number.isFinite(p.t) ? p.t : 0); }); // a death gave back the powerups held at the checkpoint
     on('win', (p) => { if (this.handlers?.noWinCard || this.ctx.gameInfo) return; this.showWin(p); }); // a GameRunner shows its own level-clear card
     on('respawn', () => {
       this.oops.classList.remove('show'); clearTimeout(this._startT);
@@ -457,10 +447,10 @@ export class Hud {
     }
     for (const [k, c] of this.rc) if (!seen.has(k)) { c.el.remove(); this.rc.delete(k); }
   }
-  // Level Settings > Hero moves > Move tips (level.ext.player.coaching): 'off' = no "New move" badges, 'first' = each once per save
+  // Pip's moves > Extras > Move tips (level.ext.player.coaching): 'off' = no "New move" badges, 'first' = each once per save
   // (per game when a game runs it), anything else = every play session
   _coachOk(name) {
-    const pm = globalThis.document?.documentElement?.dataset?.tbMoveTips; const mode = pm === 'off' || pm === 'first' ? pm : pm === 'on' ? 'on' : this.ctx?.level?.ext?.player?.coaching; // W5a-FRONT: Settings > Game > Move tips overrides the level
+    const pm = globalThis.document?.documentElement?.dataset?.tbMoveTips; const mode = pm === 'off' || pm === 'first' ? pm : pm === 'on' ? 'on' : movesetOf(this.ctx?.level).coaching; // W5a-FRONT: Settings > Game > Move tips overrides the level
     if (mode === 'off') return false;
     if (mode !== 'first') return true;
     const key = 'toybox.coachseen.v1'; const gid = this.ctx?.gameInfo?.game?.id || 'levels';
@@ -572,6 +562,11 @@ export class Hud {
     this.el.append(this.loseEl); this.el.classList.add('hz-dim');
     try { sfx.play('die', { pitch: 0.8, volume: 0.6 }); } catch (e) {}
     this._loseT = setTimeout(() => this.hideLose(), 2400);
+  }
+  // a new day (systems/sky.js): a short title that leaves by itself
+  dayBanner(text) {
+    this.dayEl?.remove(); const el = this.dayEl = h('div', { class: 'hud-day' }, text); this.el.append(el);
+    setTimeout(() => { el.remove(); }, 2600);
   }
   hideLose() { clearTimeout(this._loseT); this.loseEl?.remove(); this.loseEl = null; if (!this.winEl) this.el.classList.remove('hz-dim'); }
 }

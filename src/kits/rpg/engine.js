@@ -862,6 +862,7 @@ export function createRpg(ctx, world) {
   on('respawn', () => { questEvent('died'); R.hp = R.maxHp; syncHearts(); });
   try { ctx.registerSystem?.(sys, { phase: 'post', name: 'rpg', pausable: true, builtin: true }); /* builtin: World disposes it on restart */ } catch (e) { console.error('[rpg] registerSystem', e); }
   for (const [id, d] of quests) if (d.autoStart && !d.requires && questState(id) === 'none') startQuest(id, true);
+  ctx.rewind?.add({ name: 'rpg', roots: [S, R, later], get: () => [fogArr, partyDone, wrapped], set: (v) => { [fogArr, partyDone, wrapped] = v; }, after: () => { R.dirty = true; R.mapRev++; fogDirty = true; } }); // checkpoint rewind (play/rewind.js)
   return api;
 }
 

@@ -550,7 +550,7 @@ export class KartRace {
     if (r.isPlayer && !r.ent) return; // on foot: no tow
     if (h.ent?.kb?.mode === 'crane') { r.stuckT = 0; r.belowT = 0; r.underT = 0; r.noProgT = 0; return; } // the toy crane is already carrying it back
     const surfY = T.world(r.s, Math.min(Math.abs(r.u), T.halfWidth(r.s)) * Math.sign(r.u || 1), _b).y;
-    const fell = h.pos.y < surfY - 9 || h.pos.y < (this.ctx.world?.killY ?? -30) + 4;
+    const fell = h.pos.y < surfY - 9 || h.pos.y < (this.ctx.world?.killY ?? -30) + 4 || !!this.ctx.worldRef?.deathZones?.wallPast(h.pos, h.ent?.kb?.airborne ? -3 : -0.4);
     const far = r.d > T.halfWidth(r.s) + 34;
     if (!r.isPlayer) {
       if (Math.abs(h.speed) < 1.2 && !r.hitKindNow) r.stuckT += dt; else r.stuckT = Math.max(0, r.stuckT - dt * 2);

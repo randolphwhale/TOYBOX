@@ -5,6 +5,7 @@ import {FirstPerson} from './firstPerson.js';
 import {pipeNetwork} from '../parts/glassPipes.js';
 import {gravityPart} from './orbits.js';
 import {Gravity} from './gravity.js';
+import {DeathZones} from './deathZones.js';
 import {registerGuides} from '../gfx/makerPins.js';
 import {dress} from "../gfx/appearance.js";
 import {kartOf,touches} from './contactShape.js';
@@ -24,7 +25,7 @@ import {setMakerClock} from '../parts/makerOptions.js';
 // - actors (isActor, alive, !dead, !dying): cylinder overlap with the player. player.invincible => actor.onHit({kind:'star'});
 //   else onPlayerContact kind 'stomp' when player.vel.y < 0 and feet >= actor.top - 0.35*height, otherwise 'side'
 //   (side contacts are suppressed for 0.2 s after a stomp on that actor).
-// - killY: player.kill('fall'); actors below killY are despawned.
+// - death zones (deathZones.js): player.kill('fall') past a face or after too long a fall; actors well past a face are despawned.
 // - actor separation: living actors overlapping horizontally are pushed apart (half the penetration each, <= 6 m/s) after
 //   entity updates; opt out with entity.noSeparate, resist with entity.heavy / entity.noPush. proj_* types are skipped.
 // - PLAN2 (Phase S0): ctx.equipment / ctx.combat / ctx.spells / ctx.objectives / ctx.collection / ctx.aim are built here
@@ -102,6 +103,7 @@ import { createObjectives } from '../systems/objectives.js';
 import { collection } from '../core/Collection.js';
 import { createClock, buildNightHalos } from '../systems/clock.js';
 import { createWeather } from '../systems/weather.js';
+import { createSky } from '../systems/sky.js';
 import { createTide } from '../systems/tide.js';
 import { createElements } from '../systems/elements.js';
 import { createTeams } from '../systems/teams.js';
@@ -122,6 +124,7 @@ import { createWater } from '../water/index.js';
 import { createSaveApi } from '../game/GameSave.js';
 import { attachCameraHints } from './camera/CameraRig.js';
 import { getAim } from '../systems/aim.js';
+import { createRewind } from './rewind.js';
 import { installKits } from '../kits/load.js';
 import { attachSignReader } from '../systems/signReader.js'; // fx_signs: readable signs (userData.signRead)
 
@@ -182,6 +185,7 @@ export class World {
     this._sys = { pre: [], world: [], post: [] }; this._pauseFlag = false; this._dlgOpen = false;
     this.fixedStep = !!deps.fixedStep; this._acc = 0; this._phN = 0; this._built = false;
     this.ctx = this._buildCtx();
+    this.rewind = this.ctx.rewind = createRewind(this); // dying puts the level back to the checkpoint (play/rewind.js)
     try { this.ctx.save = deps.save || createSaveApi(); } catch (e) { console.error('[World] save', e); this.ctx.save = null; }
     this.events.on('respawn', () => this.input?.resetForSpawn?.());
     this.events.on('dialogue', (d) => { this._dlgOpen = !!d?.open; });
@@ -302,6 +306,7 @@ export class World {
     for (const ph of PHASES) if (this._sys[ph].some((r) => r.sys === sys)) return () => this.unregisterSystem(sys);
     const rec = { sys, name: o.name || sys.name || 'system', pausable: !!o.pausable, builtin: !!o.builtin, errd: false };
     this._sys[phase] = this._sys[phase].concat(rec); // copy-on-write: safe to (un)register while ticking
+    this.rewind?.started(sys);
     return () => this.unregisterSystem(sys);
   }
   unregisterSystem(sys) {
@@ -384,6 +389,7 @@ export class World {
     const ctx = this.ctx, self = this;
     const safe = (name, fn, fallback) => { try { return fn(); } catch (e) { console.error('[World] ' + name, e); return fallback; } };
     this._disposeSystems(); // previous run's systems (restart)
+    this.rewind.reset(); this.rewind.add({ name: 'random', get: () => [ctx.rng, ctx.rng?.state?.()], set: ([r, a]) => { r?.setState?.(a); } });
     ctx.hitHooks = []; ctx.targetProvider = null;
     ctx.combat = safe('combat', () => createCombat(ctx), { meleeArc: () => [], fire: () => null, explode() {}, aimRay: () => null });
     ctx.equipment = safe('equipment', () => createEquipment(ctx), { list: [], back: null, active: null, give: () => false, remove() {}, has: () => false, cycle() {}, ammo: () => 0, addAmmo() {} });
@@ -420,6 +426,7 @@ export class World {
     // world: clock / weather / tide (after entities, before the player: wind / tide affect this substep's move)
     reg('clock', 'clock', () => createClock(ctx, d), 'world');
     reg('weather', 'weather', () => createWeather(ctx, d), 'world');
+    reg('sky', 'sky', () => createSky(ctx, d), 'world'); // day count, sleeping, countdown, changing weather
     reg('tide', 'tide', () => createTide(ctx, d), 'world');
     reg('water', 'water', () => createWater(ctx), 'world');
     // post: creature systems (after the player and combat; same order as Wave 3: elements, teams, stealth, pals)
@@ -437,7 +444,9 @@ export class World {
     if (ctx.bossBar) this.registerSystem(ctx.bossBar._system, { phase: 'post', name: 'bossBar', builtin: true });
     try { ensureGarage(ctx); } catch (e) { console.warn('[World] garage', e); } // saved vehicle setups apply in every level
   }
-  get killY() { const k = +this.level.settings?.killY; return Number.isFinite(k) ? k : -30; }
+  // Death Zones (deathZones.js): the height below which things have fallen out of the level
+  get deathZones() { return this._zones ??= new DeathZones(this); }
+  get killY() { return this.deathZones.floor; }
 
   _computeSpawn() {
     const start = this.level.parts.find((p) => p && p.type === 'start');
@@ -800,6 +809,8 @@ export class World {
     if (dt>0) p?.model?.finishTrails?.(p,!!eyes);
     try { if (p?.pos) this.deps.sfx?.setListener?.(p.pos); } catch (e) {}
     this._deathFlow(dt);
+    if (this._retryAsked) { this._retryAsked = false; if (!this.player?.dead) this._respawnPlayer(true); }
+    this.rewind.frame(); // records a checkpoint reached this frame
   }
   _substep(h, first) {
     const ctx = this.ctx;
@@ -910,10 +921,10 @@ export class World {
       this._pBody = this._pOverlaps.size||this._pContacts.length ? body : null;
     }
     if (p) this._routePlayer(p);
-    // 5. kill plane
-    const ky = this.killY;
-    if (p && !p.dead && p.pos && p.pos.y < ky) { try { p.kill?.('fall'); } catch (e) { console.error(e); } }
-    for (const e of list) if (e.isActor && e.alive !== false && e.pos && e.pos.y < ky - 5) { if (!this._returnMount(e, p)) this.despawn(e); }
+    // 5. death zones
+    const zones = this.deathZones, ky = zones.floor;
+    if (p?.pos) { try { zones.step(p, h); } catch (e) { console.error(e); } }
+    for (const e of list) if (e.isActor && e.alive !== false && e.pos && (e.pos.y < ky - 5 || zones.walls.length && !e.isBoss && !e.def?.boss && p?.mounted !== e && zones.wallPast(e.pos, 5))) { if (!this._returnMount(e, p)) this.despawn(e); }
     this._inSubstep = false;
     // 6. deferred spawns / despawns
     this._flush();
@@ -1256,8 +1267,13 @@ export class World {
       if (this._timeDeath) { this._timeDeath = false; this.game.time = 0; }
     }
   }
-  _respawnPlayer() {
+  // retry: the player asked for it (hold Retry) without dying
+  _respawnPlayer(retry = false) {
     const p = this.player; if (!p) return;
+    let undone = false;
+    const suit = this.player._suitKeep; // the level keeps suits over a death (level.ext.suits.keepOnCheckpoint)
+    try { undone = this.rewind.rewind(); } catch (e) { console.error('[World] rewind', e); }
+    if (undone && suit && !p.suit) p._suitKeep = suit;
     const cp = this.game.respawnPoint?.() || this.spawnPoint; // S2 sweep: live / safe checkpoint (GameState.respawnPoint)
     this.game.wound=0;
     this.game.hearts = this.game.maxHearts;
@@ -1278,8 +1294,9 @@ export class World {
     for (const e of this.entities.concat(this._spawnQ)) this._remove(e);
     this.entities = []; this.byId.clear(); this._spawnQ = []; this._despawnQ = [];
     this._disposeSystems(); // before game.reset (mutators restore hearts / gravity first)
-    this.col.clear();
+    this.col.clear(); this.player?.resetMoveset?.(true); // moves taught by the last run's rules go; the rebuilt systems teach theirs again
     this.game.reset(); this.signals.reset(); this.ctx.journey?.seed(); this.finished = false; this._pauseFlag = false; this._dlgOpen = false;
+    try { this.deps.env?.setLevelSky?.(this.level.settings, true); } catch (e) {} // a rule's sky does not outlive the run
     this.timeScale = 1; this._hitstop = 0; this._hsStart = -9; this._projList.length = 0; this._buildSystems(); // fresh equipment / spells / objectives
     this.ctx.time = 0; this.ctx.tick = 0; this.ctx.rng = createRng(this._seed()); this._acc = 0; this._phN = 0; this._subN = 0; this._actT = 0; this._spawnN = 0; this._prevOverlaps.clear(); this._wasDead = false; this._deathT = 0; this._timeDeath = false;
     this._computeSpawn();

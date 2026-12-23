@@ -13,6 +13,7 @@
 // HUD: src/ui/hud/stable.js (self-mounting overlay) driven from frameUpdate.
 import * as THREE from 'three';
 import { stableUI } from '../ui/hud/stable.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.stable.v1';
 export const MAX_MOUNTS = 3;
@@ -97,7 +98,7 @@ export function ensureStable(ctx) {
 }
 
 export function createStable(ctx) {
-  const data = loadStable();
+  const data = rewindKeep(loadStable());
   const field = new Set(); // live mount entities
   const offs = [];
   const ui = stableUI();
@@ -403,5 +404,6 @@ export function createStable(ctx) {
       try { ctx.worldRef?.unregisterSystem?.(S); } catch (e) {}
     },
   };
+  ctx.rewind?.add({ name: 'stable', roots: [field, race, stalls, gates, posts], get: () => [riding, rideSaveT, treatT, whistleCd, summoned, nearStall, flashT, flashText], set: (v) => { [riding, rideSaveT, treatT, whistleCd, summoned, nearStall, flashT, flashText] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }

@@ -239,7 +239,7 @@ function earthPrims(boxes, r, bev, inset = 0) {
     .map((p) => Object.assign(p, { d: (x, y, z) => p.join(p.wide(z, x), y) }));
 }
 
-function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1], palette: pal = {}, seed } = {}) {
+function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1], palette: pal = {}, seed, tufts = 700 } = {}) {
   if (!STYLES[style]) style = 'grass';
   const mode = sides === 'v1' ? 'v1' : 'v2', gShift = paletteShift(GRASS_DESIGN, pal?.grass), eShift = paletteShift(EARTH_DESIGN[mode], pal?.earth);
   const { top, st, wrapped } = styleMats(style, gShift), grp = new THREE.Group(), U = new Cells(blocks), S = grassStretches(blocks, U);
@@ -302,7 +302,7 @@ function buildTerrain(blocks, { style = 'grass', sides = 'v2', scale = [1, 1, 1]
     g.computeBoundingBox(); g.computeBoundingSphere(); }
   // the occasional blade of grass on every uncovered stretch (it brings its own scaling)
   const unit = (k, s = 1) => [0, 1, 2].map((i) => (i === k ? s : 0)), keepOff = { in: 0, wall: 0.3, joint: 0.32, free: 0.32, low: 0.32, flush: 0.2 };
-  const blades = bladesFor(S.flatMap((s) => s.cells.map((c) => { const o = []; o[s.a] = s.c; o[s.p] = c.p0; o[s.q] = c.q0; return { origin: o, u: unit(s.p), v: unit(s.q), n: unit(s.a, s.sg), w: c.p1 - c.p0, h: c.q1 - c.q0, margin: c.e.map((k) => keepOff[k]) }; })), { grass: styleMats(style, gShift), seed, scale });
+  const blades = bladesFor(S.flatMap((s) => s.cells.map((c) => { const o = []; o[s.a] = s.c; o[s.p] = c.p0; o[s.q] = c.q0; return { origin: o, u: unit(s.p), v: unit(s.q), n: unit(s.a, s.sg), w: c.p1 - c.p0, h: c.q1 - c.q0, margin: c.e.map((k) => keepOff[k]) }; })), { grass: styleMats(style, gShift), seed, scale, max: tufts * blocks.length });
   if (blades) grp.add(blades);
   return grp;
 }
@@ -314,9 +314,9 @@ export const terrainGrass = (palette, style = 'grass') => styleMats(STYLES[style
 export const SIDE_MODES = ['v1', 'v2'];
 // One block, its collision box w x h x d standing on y = 0. joined: instead, the boxes of every block that joins this one, in its own
 // frame in metres: [{ lo, hi, faces }] (terrain/joins.js)
-export function terrainBlockMesh(w, h, d, { style, sides, scale, palette, grass, seed = 0, joined } = {}) {
-  if (joined?.length > 1) return joinedMesh(joined, { style, sides, scale, palette, seed });
-  return buildTerrain(joined || [{ lo: [-w / 2, 0, -d / 2], hi: [w / 2, h, d / 2], faces: grass === undefined ? ['top'] : grassFacesOf(grass) }], { style, sides, scale, palette, seed });
+export function terrainBlockMesh(w, h, d, { style, sides, scale, palette, grass, seed = 0, joined, tufts } = {}) { // tufts: most tufts of grass blades per block (a run of sections shares one block's worth)
+  if (joined?.length > 1) return joinedMesh(joined, { style, sides, scale, palette, seed, tufts });
+  return buildTerrain(joined || [{ lo: [-w / 2, 0, -d / 2], hi: [w / 2, h, d / 2], faces: grass === undefined ? ['top'] : grassFacesOf(grass) }], { style, sides, scale, palette, seed, tufts });
 }
 // Big joined shapes take a moment to work out, and the editor, undo and play all ask for the same ones: keep the last few.
 const kept = new Map(), KEEP = 48;

@@ -17,7 +17,7 @@ export const ALIGN_K = { off: 0, low: 0.6, normal: 1.1, high: 1.8 };
 export const ALIGN_LEVELS = ['off', 'low', 'normal', 'high'];
 // zoom presets: distance (m) and rest pitch (deg)
 export const ZOOM_PRESETS = [{ name: 'close', dist: 6, pitch: 16 }, { name: 'normal', dist: 9, pitch: 22 }, { name: 'far', dist: 13, pitch: 30 }];
-export const DEFAULT_SETTINGS = { align: null, zoom: 1, invertX: false, invertY: false, sens: 1, keySens: 1, keyStyle: 'smooth', fov: 60, shake: 1, fallLook: true };
+export const DEFAULT_SETTINGS = { align: null, zoom: 1, invertX: false, invertY: false, sens: 1, keySens: 1, keyStyle: 'smooth', fov: 60, shake: 1, fallLook: true, gravityTurn: 'normal' };
 
 const num = (v, a, b, d) => { const n = +v; return v === null || v === undefined || v === '' || !Number.isFinite(n) ? d : Math.min(b, Math.max(a, n)); };
 const zoomIdx = (v, d) => { if (typeof v === 'number' && v >= 0 && v <= 2) return Math.round(v); const i = ZOOM_PRESETS.findIndex((z) => z.name === String(v || '').toLowerCase()); return i >= 0 ? i : d; };
@@ -47,6 +47,7 @@ export function resolveCameraSettings(ctx, out = {}, cache = {}) {
     s.align = alignOf(cam.align, s.align); s.zoom = zoomIdx(cam.zoom, s.zoom); s.invertX = !!(cam.invertX ?? s.invertX); s.invertY = !!(cam.invertY ?? s.invertY);
     s.sens = num(cam.sens, 0.2, 3, s.sens); s.keySens = num(cam.keySens, 0.5, 2, s.keySens); s.keyStyle = cam.keyStyle === 'stepped' ? 'stepped' : s.keyStyle;
     s.fov = num(cam.fov, 50, 75, s.fov); s.shake = num(cam.shake, 0, 1, s.shake); if (cam.fallLook != null) s.fallLook = !!cam.fallLook;
+    if (['slow', 'normal', 'fast', 'instant'].includes(cam.gravityTurn)) s.gravityTurn = cam.gravityTurn; // how fast the view follows a change of gravity
   }
   const ctl = readJSON(STORAGE_KEYS.controls); const o = ctl && typeof ctl.opts === 'object' && ctl.opts ? ctl.opts : null;
   if (o) {
