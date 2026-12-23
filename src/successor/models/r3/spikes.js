@@ -52,8 +52,8 @@ function plate(w, d, { xs, zs, f }) {
   const flat = (q) => new THREE.Vector2(q[0], -q[2]), wells = xs.at.flatMap((x) => zs.at.map((z) => (i, y, r = HOLE * f) => [x + OCT[i % 8][0] * r, y, z + OCT[i % 8][1] * r])), eight = [0, 1, 2, 3, 4, 5, 6, 7];
   const holes = wells.map((P) => eight.map((i) => P(7 - i, TOP))), all = [rim, ...holes].flat();
   for (const t of THREE.ShapeUtils.triangulateShape(rim.map(flat), holes.map((o) => o.map(flat)))) K.tri(...t.map((i) => [all[i], PLAIN]));
-  // walls stand a hair behind the rim and one dark floor lies under them all, so no light shows through a seam
-  const W = HOLE * f + 0.005, wall = (P, i, y) => [P(i, y, W), PLAIN, y === TOP ? 0.3 : 0.12], low = (i) => [[rim[i][0], FLOOR, rim[i][2]], PLAIN, 0.12];
+  // walls hang from the very corners of the rim and one dark floor lies under them all, so no light shows through a seam
+  const wall = (P, i, y) => [P(i, y), PLAIN, y === TOP ? 0.3 : 0.12], low = (i) => [[rim[i][0], FLOOR, rim[i][2]], PLAIN, 0.12];
   for (const P of wells) for (const i of eight) K.quad(wall(P, i, TOP), wall(P, i + 1, TOP), wall(P, i + 1, FLOOR), wall(P, i, FLOOR));
   for (let i = 1; i < rim.length - 1; i++) K.tri(low(0), low(i), low(i + 1));
   return K.geo();

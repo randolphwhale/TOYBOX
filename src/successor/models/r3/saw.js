@@ -2,7 +2,7 @@
 // between two yellow rails that close at each end.
 // Origin = START of the run on the ground; the axle rides 0.3 m above it. opts.offset = where the run ends.
 import { M, Model, THREE, TAU, V3, lathe, smooth } from '../worldkit.js';
-const AXLE = 0.3, HALF = 0.42, TOP = 0.16, RAIL = 0.12, BED = 0.06, REACH = 1.07 + RAIL; // HALF, TOP: half width and height of the track; RAIL: width of a rail; REACH: how far the track goes on past the axle, so the teeth just clear its end
+const AXLE = 0.3, HALF = 0.42, TOP = 0.16, RAIL = 0.12, BED = 0.06, SLOT = 0.1, REACH = 1.07 + RAIL; // HALF, TOP: half width and height of the track; RAIL: width of a rail; REACH: how far the track goes on past the axle, so the teeth just clear its end
 const STEEL = 0xdbe6ff, RED = 0xe8322f, YELLOW = 0xffcf21, BLACK = 0x2b2a40, FACE = 0.7; // FACE: the flat of the blade is this much darker than its ground edge
 const gloss = (c, glow) => M(c, { kind: 'gloss', glow, reflect: 0.03, rim: 0.12 }), black = () => M(BLACK, { rim: 0 });
 const endOf = (o = {}) => o.offset || [0, 0, o.length ?? 6];
@@ -40,7 +40,11 @@ function build(opts = {}) {
   const { len, yaw, q, mid } = frame(opts), m = new Model(), tr = m.node('track', mid.toArray()), Z = len / 2 + REACH, b = 0.022; tr.quaternion.copy(q);
   const loop = ([inset, y]) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([x, z]) => [x * (HALF - inset), y, z * (Z - inset)]);
   m.add(shell([[0, 0], [0, TOP - b], [b, TOP], [RAIL - b, TOP], [RAIL, TOP - b], [RAIL, BED]].map(loop), [1, 1, 1, 1, 1]), gloss(YELLOW, 0.24), { in: tr, ao: false });
-  const floor = loop([RAIL, BED]), under = loop([0, 0]); m.add(shell([floor], [], [[floor, fan(4), 1], [under, fan(4), 1, true]]), black(), { in: tr, ao: false });
+  // A flat track lies on the ground, so its bed is closed. A sloped one shows its underside: there the blade runs in an open slot
+  const pad = (x0, x1, z, y) => [[x1, y, z], [x1, y, -z], [x0, y, -z], [x0, y, z]], floor = loop([RAIL, BED]), under = loop([0, 0]), slot = Math.abs(endOf(opts)[1]) > 0.01, zs = Z - RAIL - 0.02;
+  if (!slot) m.add(shell([floor], [], [[floor, fan(4), 1], [under, fan(4), 1, true]]), black(), { in: tr, ao: false });
+  else { const hole = (y) => pad(-SLOT, SLOT, zs, y), ring4 = [0, 1, 2, 3].flatMap((k) => { const n = (k + 1) % 4; return [[k, n, n + 4], [k, n + 4, k + 4]]; }), top = [...floor, ...hole(BED)], low = [...under, ...hole(0)];
+    m.add(shell([hole(BED), hole(0)], [1], [[top, ring4, 1], [low, ring4, 1, true]]), black(), { in: tr, ao: false }); }
   const mover = m.node('mover', [0, AXLE, 0], m.root, [0, yaw, 0]), spin = m.node('spin', [0, 0, 0], mover);
   m.add(blade(), gloss(STEEL, 0.2), { in: spin, ao: false });
   const plate = [[0.46, -0.075], [0.48, -0.055], [0.48, 0.055], [0.46, 0.075]].map(([r, x]) => hexagon(r, x));

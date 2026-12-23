@@ -30,7 +30,7 @@ export default {
   build(opts = {}) {
     const m = new Model(), lit = (opts.state || 'lit') === 'lit', col = { iron: IRON, brass: BRASS, ...(opts.palette || opts.$look?.palette) };
     const iron = M(col.iron, { kind: 'gloss', rim: 0.35, reflect: 0.05 }), gold = M(col.brass, { kind: 'gloss', reflect: 0.05, glow: 0.12 }), coals = m.node('coals');
-    m.add(octo([[0.48, 0], [0.48, 0.1], [0.14, 0.22, 0], [0.095, 0.76, 0]]), iron);
+    m.add(octo([[0, 0, 0], [0.48, 0], [0.48, 0.1], [0.14, 0.22, 0], [0.095, 0.76, 0]]), iron);
     m.add(octo([[0.09, 0.72, 0], [0.24, 0.74, 0], [0.54, 1.03, 0]]), iron, { shade: 1.3 });
     m.add(octo([[0.5, 1.02, 0], [0.62, 1.02], [0.62, 1.2], [0.5, 1.2], [0.47, 1.08, 0]]), iron);
     for (let k = 0; k < 4; k++) { const a = k * TAU / 4; m.add(smooth(extrude(rectPts(0.115, 0.25), 0.13, { bevel: 0.014, round: 0, bseg: 1 }), 0.95), gold, { p: [Math.sin(a) * 0.55, 1.11, Math.cos(a) * 0.55], r: [0, a, 0] }); }

@@ -19,9 +19,10 @@ export const FLAME_LOOP = 2.4;
 const HEAD = 'attribute vec4 aFire, aEdge; varying float vShade;\n', SHEET = `#include <project_vertex>
   vShade = aFire.z; { vec3 foot = (modelViewMatrix * vec4(aFire.x, 0.0, aFire.y, 1.0)).xyz, up = modelViewMatrix[1].xyz, flat1 = vec3(0.0, 0.0, 1.0), eye = isOrthographic ? flat1 : -normalize(foot);
   float tall = length(up), size = length(modelViewMatrix[0].xyz), above = dot(up / tall, eye), lie = smoothstep(0.6, 1.0, abs(above)); vec3 lean = normalize(up / tall + vec3(0.0, lie, 0.0)) * tall;
-  vec3 mid = foot + mat3(modelViewMatrix) * vec3(position.x - aEdge.w - aFire.x, 0.0, position.z - aFire.y) + lean * position.y * (position.y < 0.0 ? above : 1.0), ray = isOrthographic ? flat1 : -normalize(mid);
-  vec3 run = mat3(modelViewMatrix) * vec3(aEdge.x, 0.0, aEdge.z) + lean * aEdge.y; mvPosition = vec4(mid + normalize(cross(run, ray)) * aEdge.w * size, 1.0); gl_Position = projectionMatrix * mvPosition;
-  vec3 n = position.y < 0.0 ? lean / tall : normalize(eye - lean / tall * dot(lean / tall, eye)); foot += eye * size * aFire.w; ray = isOrthographic ? flat1 : -normalize(mvPosition.xyz);
+  vec3 away = normalize(eye - up / tall * above + vec3(0.0, -0.001, 0.0)), off = mat3(modelViewMatrix) * vec3(position.x - aEdge.w - aFire.x, 0.0, position.z - aFire.y), way = mat3(modelViewMatrix) * vec3(aEdge.x, 0.0, aEdge.z); if (position.y >= 0.0) { off -= away * dot(off, away) * lie; way -= away * dot(way, away) * lie; } // from high up a lick bends sideways only, or it would fold over itself
+  vec3 mid = foot + off + lean * position.y * (position.y < 0.0 ? above : 1.0), ray = isOrthographic ? flat1 : -normalize(mid);
+  vec3 run = way + lean * aEdge.y; mvPosition = vec4(mid + normalize(cross(run, ray)) * aEdge.w * size, 1.0); gl_Position = projectionMatrix * mvPosition;
+  vec3 n = position.y < 0.0 ? lean / tall : normalize(eye - lean / tall * dot(lean / tall, eye)); foot += eye * size * aFire.w * (1.0 + 2.0 * smoothstep(0.45, 0.85, above)) * mix(0.15, 1.0, smoothstep(-0.12, 0.0, above)); ray = isOrthographic ? flat1 : -normalize(mvPosition.xyz);
   vec4 on = projectionMatrix * vec4(mvPosition.xyz + ray * dot(n, foot - mvPosition.xyz) / max(0.05, dot(n, ray)), 1.0); gl_Position.z = clamp(on.z / on.w, -1.0, 1.0) * gl_Position.w; }`;
 const LOOKS = new Map();
 function look(colour) {
@@ -51,13 +52,13 @@ function shell(f) {
 }
 // Two characters, and every height between them is a mix: LOW, a fire sitting on its fuel, and JET, one shot up out of a nozzle.
 const LOW = { mouth: 0.8, belly: 0.22, sway: 0.42, k: 0.7, from: 0.05, to: 0.5, len: 0.48, fat: 0.36, out: 0.55, leap: 0.24 };
-const JET = { mouth: 0.5, belly: 0.34, sway: 0.45, k: 0.95, from: 0.2, to: 0.56, len: 0.3, fat: 0.38, out: 0.6, leap: 0.03 };
+const JET = { mouth: 0.42, belly: 0.34, sway: 0.45, k: 0.95, from: 0.2, to: 0.56, len: 0.3, fat: 0.38, out: 0.45, leap: 0.03 };
 const NEST = [[1, 1], [0.68, 0.64], [0.36, 0.36]]; // each colour's body: how tall and how wide, of the whole
 function pose(g, f, t, across, up) {
   const P = g.attributes.position.array, F = g.attributes.aFire.array, E = g.attributes.aEdge.array, T = t / FLAME_LOOP, w = T * TAU, box = (g.boundingBox ||= new THREE.Box3()).makeEmpty(), q3 = new THREE.Vector3(), n1 = f.at.length > 1; let v = 0; // n1: a flame out on a pool, whose foot must clear the bulge of the pool
   f.at.forEach(([ox, oz, sc = 1], n) => {
     const H = Math.max(0.001, f.h * up * sc), R = Math.min(f.r * across * sc, H * 0.6), tall = f.full * sstep(2.4, 5, H / R), ph = f.turn + ox * 2 + n * 2.1, S = {};
-    for (const k in LOW) S[k] = mix(LOW[k], JET[k], tall); S.mouth = mix(S.mouth, 0.5, f.full); // a jet that only sputters still fits its nozzle
+    for (const k in LOW) S[k] = mix(LOW[k], JET[k], tall); S.mouth = mix(S.mouth, JET.mouth, f.full); // a jet that only sputters still fits its nozzle
     const B = H * 0.95 * (1 + 0.05 * Math.sin(w * 2 + ph));
     // the middle of the flame sways in a slow curl that travels up it, more towards the tip
     const cx = (s) => R * S.sway * sstep(0, 0.8, s) * (0.7 + 0.5 * s) * Math.sin(TAU * S.k * s - w * 2 + ph), cz = (s) => R * S.sway * sstep(0, 0.8, s) * (0.7 + 0.5 * s) * Math.cos(TAU * S.k * s - w * 2 + ph + 0.3);
@@ -71,9 +72,9 @@ function pose(g, f, t, across, up) {
     for (let i = 0; i < f.licks; i++) {
       const age = T * 2 + i / f.licks + n * 0.29, life = age - Math.floor(age), turn = ((Math.floor(age) % 2) + 2) % 2, free = sstep(0.62, 0.8, life), size = Math.max(0, 1.15 * sstep(0, 0.35, life) * (1 - clamp((life - 0.78) / 0.2) ** 2) - 0.15) * (1 - 0.4 * free) * (i === 2 ? tall : 1); // the third lick is for a tall flame only
      
-      const dir = ph + i * 2.3 + turn * 2.4 + life * 0.5, dx = Math.sin(dir), dz = Math.cos(dir), y0 = H * (mix(S.from, S.to, life) + S.leap * free), len = H * S.len * size ** 0.6, fat = R * S.fat * size;
+      const dir = ph + i * 2.3 + turn * 2.4 + life * 0.5, dx = Math.sin(dir), dz = Math.cos(dir), y0 = H * (mix(S.from, S.to, life) + S.leap * free), len = H * S.len * size, fat = R * S.fat * size;
       const e = mix(0.8, 0.6, free), top = (e / (e + 1.3)) ** e * (1.3 / (e + 1.3)) ** 1.3;
-      const line = (q) => { const y = y0 + len * q, s = Math.min(1.1, y / B), hug = R * girth(clamp(y0 / B)), out = mix(Math.max(0, hug - fat * 0.8 - R * 0.3 * (1 - size) ** 2), hug * 0.6 + R * 0.3, free) + R * S.out * size * q * mix(1.7 - 0.9 * q, q, free); return [ox + cx(s) + dx * out, y, oz + cz(s) + dz * out]; };
+      const line = (q) => { const y = y0 + len * q, s = Math.min(1.1, y / B), hug = R * girth(clamp(y0 / B)), out = mix(Math.max(0, hug - fat * 0.8 - R * 0.3 * (1 - size) ** 2), hug * 0.6 + R * mix(0.3, 0.05, tall), free) + R * S.out * size * q * mix(1.7 - 0.9 * q, q, free); return [ox + cx(s) + dx * out, y, oz + cz(s) + dz * out]; };
       ribbon(f.lick, 0, (j, m) => mix(j / m, sstep(0, 1, j / m), 0.7), (q) => { const a = line(Math.max(0, q - 0.04)), b = line(Math.min(1, q + 0.04)); return [...line(q), b[0] - a[0], b[1] - a[1] + 1e-5, b[2] - a[2]]; }, (q) => (q <= 0 || q >= 1 ? 0 : fat * Math.pow(q, e) * Math.pow(1 - q, 1.3) / top));
     }
   });

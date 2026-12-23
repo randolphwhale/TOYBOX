@@ -2,7 +2,7 @@ import { Model, THREE, M, TAU, lathe, smooth, sstep } from '../worldkit.js';
 // Third round, calmer: a dark iron base with eight sides, a steel nozzle with a dark mouth, and one big red warning lamp. Nothing else.
 import { steel } from './_hazards_metal.js';
 import { addFlame, flicker, FLAME } from './_hazards_flame.js';
-const HEIGHT = 3.5, MOUTH = 0.5, D = { iron: '#34375a', flame: FLAME }, LAMP = { r: 0.15, h: 0.27, at: 0.48, y: 0.3, turn: TAU / 8 };
+const HEIGHT = 3.5, MOUTH = 0.55, D = { iron: '#34375a', flame: FLAME }, LAMP = { r: 0.15, h: 0.27, at: 0.48, y: 0.3, turn: TAU / 8 };
 
 // An eight-sided block from a side profile of [radius, y], a flat side to the front. Its upright corners are cut by a narrow bevel.
 function octagon(rows, cut = 0.03) {
@@ -13,7 +13,7 @@ function octagon(rows, cut = 0.03) {
 }
 function build(opts = {}) {
   const m = new Model(), h = opts.height ?? HEIGHT, c = { ...D, ...(opts.palette || {}) }, rig = m.node('machine'), paint = M(0xffffff, { kind: 'gloss', rim: 0.2, reflect: 0.03 });
-  m.add(octagon([[0.7, 0], [0.645, 0.275], [0.62, 0.3], [0.3, 0.3]]), paint, { in: rig, tone: c.iron });
+  m.add(octagon([[0, 0], [0.7, 0], [0.645, 0.275], [0.62, 0.3], [0.3, 0.3]]), paint, { in: rig, tone: c.iron });
   const nozzle = lathe([[0.35, 0.29], [0.325, 0.55, 0.022], [0.25, 0.55, 0.018], [0.235, 0.47]], { seg: 20, steps: 1, cos: 0.9 }); nozzle.attributes.uv.array.fill(0); // clean steel: no brush marks
   m.add(nozzle, steel(), { in: rig });
   m.add(lathe([[0.236, 0.475], [0.2, 0.36], [0, 0.36]], { seg: 20 }), M(0x1c1620), { in: rig, ao: false, shadow: false });
@@ -21,7 +21,7 @@ function build(opts = {}) {
   const p = [Math.sin(LAMP.turn) * LAMP.at, LAMP.y, Math.cos(LAMP.turn) * LAMP.at], dome = lathe([[LAMP.r, 0, 0], [LAMP.r, 0.13, 0.02], [LAMP.r * 0.72, 0.235, 0.03], [0, LAMP.h, 0]], { seg: 14, steps: 2, cos: 0.6 }), glow = m.node('lamp', p, rig);
   m.add(dome, paint, { in: rig, p, tone: 0xc4161e });
   m.add(dome, M(0xffffff, { kind: 'glow' }), { in: glow, s: 1.03, tone: 0xff4229, shade: (x, y) => 0.72 + 0.28 * sstep(0, 0.14, y), ao: false, shadow: false });
-  addFlame(m, { p: [0, MOUTH, 0], r: 0.56, h: h + 0.23, full: 1, parent: rig, colour: c.flame });
+  addFlame(m, { p: [0, MOUTH, 0], r: 0.56, h: h + 0.18, full: 1, parent: rig, colour: c.flame });
   const g = m.done({ ao: 0.42 }), s = opts.state || 'on';
   g.getObjectByName('flame').userData.h = h; pose(g, { on: s === 'on' || s === 'timed', warn: s === 'warn', t: 0.6 }); return g;
 }

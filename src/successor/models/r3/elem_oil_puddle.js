@@ -22,7 +22,7 @@ function outline(w, d) {
   return loops;
 }
 // rows from the shore inward: [distance in, height, lean of the normal (1 = straight out)]; the last row is closed by one flat cap. uv.x runs 0 to 1 over the rows
-function sheet(loops, rows, k) {
+function sheet(loops, rows, k, under) { // under: close it from below too
   const pos = [], nor = [], uv = [], idx = [], last = rows.length - 1;
   loops.forEach((L, l) => {
     const n = L.length, base = pos.length / 3, c = l ? 0.75 : 1, at = (j, i) => base + j * n + i % n;
@@ -30,7 +30,8 @@ function sheet(loops, rows, k) {
       pos.push(x - nx * D, y * k * c, z - nz * D); nor.push(nx * lean, Math.sqrt(1 - lean * lean), nz * lean); uv.push(j / last, 0); }));
     for (let j = 0; j < last; j++) for (let i = 0; i < n; i++) idx.push(at(j, i), at(j, i + 1), at(j + 1, i + 1), at(j, i), at(j + 1, i + 1), at(j + 1, i));
     const cap = L.map((_, i) => new THREE.Vector2(pos[at(last, i) * 3], -pos[at(last, i) * 3 + 2]));
-    for (const t of THREE.ShapeUtils.triangulateShape(cap, [])) idx.push(...t.map((i) => at(last, i)));
+    const tris = THREE.ShapeUtils.triangulateShape(cap, []); for (const t of tris) idx.push(...t.map((i) => at(last, i)));
+    if (under) for (const [a, b, c] of tris) idx.push(at(0, a), at(0, c), at(0, b));
   });
   const g = new THREE.BufferGeometry(); for (const [name, v, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) g.setAttribute(name, new THREE.Float32BufferAttribute(v, s)); g.setIndex(idx); return g;
 }
@@ -66,7 +67,7 @@ export default {
     if (st !== 'oil') m.add(sheet(loops.slice(0, 1), [[0, 0.006, 0], [0.07, 0.006, 0]], low), charred(), { ...flat, in: ground });
     if (st === 'burnt') return m.done({ ao: 0 });
     const oil = m.node('oil'), lit = st === 'burning', on = (g, x, z, y, r, tone) => m.add(g, marks(), { ...flat, in: oil, p: [x, TOP * low + y, z], r: [0, r, 0], tone });
-    m.add(sheet(lit ? loops.slice(0, 1) : loops, LIP, low), wet(pal.oil), { ...flat, in: oil }); // the loose drops burn away first
+    m.add(sheet(lit ? loops.slice(0, 1) : loops, LIP, low, true), wet(pal.oil), { ...flat, in: oil }); // the loose drops burn away first
     if (lit) addFlame(m, { name: 'flame', p: [0, 0.03, 0], r: 0.33 * low, h: 1.05 * low, at: fires(w, d), parent: oil }); // in the oil node, so they shrink with it
     else for (const [x, z, flip] of cells(w, d, 2.5 * k)) { const o = flip ? -1 : 1;
       on(mark(1, 0.95 * k, 0.95 * k), x + 0.17 * k * o, z + 0.09 * k, 0.002, -0.35 * o, pal.violet);

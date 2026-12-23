@@ -86,10 +86,10 @@ function plan([w, , d], seed) {
 function crust([w, h, d], at, seed, floes, I) {
   const B = new Buf(), S = h - DROP, R = rng(seed * 29 + 7), ink = (c, k = 1) => new THREE.Color(c).multiplyScalar(k).toArray(), top = ink(I.wall), foot = ink(I.wall, 0.78), rock = ink(I.rock), CUT = 0.1, up = S - 0.12;
   // the wall: a few broad flat faces a side, and a flat cut down each corner
-  const S4 = sides(w, d); S4.forEach(({ L, p }, k) => { const e = L / 2 - CUT, n = Math.max(2, Math.round(L / 1.9)), X = Array.from({ length: n + 1 }, (_, i) => [mix(-e, e, (i + (i && i < n ? (R() - 0.5) * 0.4 : 0)) / n), i && i < n ? (i % 2 ? -Math.min(0.15, L * 0.035) : 0) : -0.02]), face = (a, b, c, f) => B.flat([a, b, c, f], [foot, foot, top, top]);
+  const S4 = sides(w, d), sole = []; S4.forEach(({ L, p }, k) => { const e = L / 2 - CUT, n = Math.max(2, Math.round(L / 1.9)), X = Array.from({ length: n + 1 }, (_, i) => [mix(-e, e, (i + (i && i < n ? (R() - 0.5) * 0.4 : 0)) / n), i && i < n ? (i % 2 ? -Math.min(0.15, L * 0.035) : 0) : -0.02]), face = (a, b, c, f) => { sole.push(a); B.flat([a, b, c, f], [foot, foot, top, top]); };
     for (let i = 0; i < n; i++) { const [a, o] = X[i], [b, q] = X[i + 1]; face(p(a, 0, o), p(b, 0, q), p(b, up, q - 0.03), p(a, up, o - 0.03)); }
     const N = S4[(k + 1) % 4], b = -N.L / 2 + CUT; face(p(e, 0, -0.02), N.p(b, 0, -0.02), N.p(b, up, -0.05), p(e, up, -0.05)); });
-  B.flat([[-w / 2, 0, -d / 2], [w / 2, 0, -d / 2], [w / 2, 0, d / 2], [-w / 2, 0, d / 2]].map(([x, y, z]) => [x * 0.985, y + 0.004, z * 0.985]), foot);
+  sole.forEach((a, i) => B.flat([[0, 0, 0], sole[(i + 1) % sole.length], a], foot)); // the underside ends exactly at the foot of the wall
   // the rocks: a flat top, one row of wide chipped faces, the rest under the lava
   const still = B.count, own = []; floes.forEach(([cx, cz, r], q) => { const n = 6, turn = R() * TAU, J = Array.from({ length: n }, () => [(R() - 0.5) * 0.5, 0.86 + R() * 0.2]), lean = R() * TAU, P = (i, k, y, tilt) => { const [a, l] = J[i % n], t = turn + (i % n + a) / n * TAU, x = Math.sin(t) * r * l * k, z = Math.cos(t) * r * l * k; return [cx + x, S + y + (x * Math.sin(lean) + z * Math.cos(lean)) * tilt, cz + z]; }, H = 0.05 + r * 0.26;
     B.flat(Array.from({ length: n }, (_, i) => P(i, 0.66, H, 0.16)), rock);

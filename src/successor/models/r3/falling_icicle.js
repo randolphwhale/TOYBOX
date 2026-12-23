@@ -8,8 +8,8 @@ const PALETTE = [{ key: 'ice', label: 'Ice', design: ICE }, { key: 'wood', label
 // ---------- ice. Four tones, pale to deep, as four swatches in one small texture
 const TONES = ['#bdecff', '#82d6fb', ICE, '#1c86d6'], [PALE, LIGHT, MID, DEEP] = [0, 1, 2, 3];
 const iceMat = (pick) => M(0xffffff, { kind: 'gloss', tex: paint('fiIce' + (pick || ''), 64, 16, 0, (g) => TONES.forEach((c, i) => { g.fillStyle = shadeOf(c, ICE, pick); g.fillRect(i * 16, 0, 16, 16); }), { repeat: false }), glow: 0.55, rim: 0.3 });
-// x, z, length, radius, sides, seed. One hero, a second, three small ones
-const SET = [[0.03, 0.12, 1.34, 0.31, 6, 3], [-0.42, 0.2, 0.94, 0.215, 5, 8], [0.44, 0.24, 0.68, 0.18, 5, 12], [0.26, -0.38, 0.76, 0.19, 5, 5], [-0.27, -0.38, 0.56, 0.17, 5, 21]];
+// x, z, length, radius, sides, seed. No two touch, so none cuts through another. One hero, a second, three small ones
+const SET = [[0.04, 0.02, 1.34, 0.31, 6, 3], [-0.4, 0.32, 0.94, 0.215, 5, 8], [0.44, 0.36, 0.68, 0.18, 5, 12], [0.36, -0.42, 0.76, 0.18, 5, 5], [-0.32, -0.42, 0.56, 0.16, 5, 21]];
 const PROF = [[0, 1], [0.13, 0.84], [0.56, 0.42], [1, 0.015]]; // root, shoulder, waist, tip: [how far down, radius]
 const CUT = [[LIGHT, PALE], null, [LIGHT, MID, PALE, MID, LIGHT, MID]], BODY = { 5: [DEEP, LIGHT, DEEP, LIGHT, MID], 6: [MID, LIGHT, MID, DEEP, LIGHT, DEEP] }; // tones of each band of facets, side by side; the deep blue sits in the middle
 // Root at y = 0, tip at -len. from / to keep a piece of it, closed with pale ends
@@ -101,7 +101,7 @@ export default {
   variants: [{ label: 'Hanging', opts: {} }, { label: 'Fallen', opts: { state: 'fallen' } }],
   hitbox: (opts = {}) => [
     { type: 'box', size: [1.4, 0.4, 1.4], pos: [0, 1.55, 0], note: 'solid, stand on the snow' },
-    ...(opts.state === 'fallen' ? [] : [[[0.2, 0.72], [0.03, 0.83, 0.14], 'big icicle'], [[0.1, 0.55], [0.04, 0.28, 0.15], 'its tip'], [[0.13, 0.86], [-0.42, 0.69, 0.21], 'second icicle'], [[0.11, 0.62], [0.44, 0.93, 0.24], 'right icicle']].map(([size, pos, n]) => ({ type: 'cylinder', size, pos, hurts: true, note: n + ', moves with the falling part' })).concat({ type: 'box', size: [0.74, 0.64, 0.2], pos: [-0.01, 0.91, -0.385], hurts: true, note: 'both back icicles, moves with the falling part; the gap between them is too narrow for Pip' })),
+    ...(opts.state === 'fallen' ? [] : [[[0.2, 0.72], [0.04, 0.83, 0.02], 'big icicle'], [[0.1, 0.55], [0.04, 0.28, 0.02], 'its tip'], [[0.13, 0.86], [-0.4, 0.69, 0.32], 'second icicle'], [[0.11, 0.62], [0.44, 0.93, 0.36], 'right icicle']].map(([size, pos, n]) => ({ type: 'cylinder', size, pos, hurts: true, note: n + ', moves with the falling part' })).concat({ type: 'box', size: [0.94, 0.64, 0.2], pos: [0.02, 0.91, -0.42], hurts: true, note: 'both back icicles, moves with the falling part; the gap between them is too narrow for Pip' })),
   ],
   blurb: 'A snowy timber ledge with five faceted icicles hanging under it, one of them big. The five spikes, the snow slab you can stand on and the shake, drop, shatter and regrow all come from the old model.',
   notes: 'The ice rattles, breaks off the ledge, sticks in the ground for a blink, shatters into four chunks of the same ice, melts and grows back. The snow is solid and you can stand on it. The icicles hurt, and the broken pieces are only for show.',
