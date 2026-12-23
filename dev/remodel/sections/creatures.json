@@ -2,9 +2,16 @@
  "title": "Creatures, characters and vehicles",
  "batches": [
   {
-   "label": "Enemies",
+   "label": "Simpler round: samples",
    "pieces": [
     "enemy_walker",
+    "npc_meadow_baker",
+    "kart_racer"
+   ]
+  },
+  {
+   "label": "Enemies (first round)",
+   "pieces": [
     "enemy_charger",
     "enemy_flyer",
     "enemy_turret",
@@ -16,11 +23,10 @@
    ]
   },
   {
-   "label": "Mounts and vehicles",
+   "label": "Mounts and vehicles (first round)",
    "pieces": [
     "travel_bounder",
     "travel_zoomstrut",
-    "kart_racer",
     "kart_rival",
     "boat",
     "hang_glider",
@@ -28,9 +34,8 @@
    ]
   },
   {
-   "label": "People",
+   "label": "People (first round)",
    "pieces": [
-    "npc_meadow_baker",
     "npc_meadow_farmer",
     "rpg_quest_giver",
     "bt_trainer",
@@ -39,7 +44,7 @@
    ]
   },
   {
-   "label": "Pets",
+   "label": "Pets (first round)",
    "pieces": [
     "pet_tumblet",
     "pet_heximp",
@@ -73,5 +78,10 @@
   "pet_tumblet": "Tumblet",
   "pet_heximp": "Heximp",
   "pet_deckcrab": "Deckcrab"
+ },
+ "rounds": {
+  "enemy_walker": 2,
+  "npc_meadow_baker": 2,
+  "kart_racer": 2
  }
 }

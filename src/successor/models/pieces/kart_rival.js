@@ -3,7 +3,7 @@
 // one from kart_racer.js; this file adds the driver, the driver's own aerial on the tail, and the movement of both together.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
-import { buildKart, poseKart, seatPip, drivePip, BOUNCE_LOOP } from './kart_racer.js';
+import { buildKart, poseKart, seatPip, drivePip, BOUNCE_LOOP } from './_r1_kart_racer.js';
 const { V3, THREE, TAU, mix, clamp, sstep } = K;
 const INK = '#1b1c2e', NAVY = '#2c2f42', BRASS = '#ffc83a', STEEL = '#d3dae6', MOUTH = '#6b1f35', TONGUE = '#ff7d8e';
 
