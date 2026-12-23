@@ -27,6 +27,7 @@ import { fmtM } from './placing.js';
 import { listSelectionActions, onSelectionActionsChange, registerTool, listTools, getTool, onToolsChange, registerCommand, listCommands, getCommand, onCommandsChange, runCommand, cmdEnabled, cmdChecked, matchScore, shortcutRows, keyConflicts } from './tools/registry.js';
 import { registerPanel, listPanels, getPanel, onPanelsChange, panelVisible, panelBadge } from './panels/registry.js';
 import { partGroups } from '../core/LevelStore.js';
+import { hasFixedSizes } from '../parts/sizes.js';
 import { listGames } from '../game/GameProject.js';
 import { openGameBoard, makeLevelAGame } from './game/GameBoard.js';
 
@@ -282,7 +283,7 @@ export class EditorUI {
       locked ? h('p', { class: 'tb-info-lock', html: icon('lock', 14) + `Locked: collect <b>${li.left || li.need}</b> more ${esc(li.fr?.label ?? '')} token${(li.left || li.need) === 1 ? '' : 's'} (${li.have}/${li.need})` }) : h('p', {}, d.description || ''),
       h('div', { class: 'tb-info-meta' }, fr ? h('span', { class: 'tb-chip tb-chip-fr', style: { '--fr': hex(fr.color) } }, glyph(fr) + ' ' + fr.label) : null,
         h('span', { class: 'tb-chip' }, `${s[0]} × ${s[2]} m`), d.max ? h('span', { class: 'tb-chip' }, `max ${d.max}`) : null,
-        d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, 'resizable') : null, d.isTemplate ? h('span', { class: 'tb-chip' }, `${d.parts.length} parts`) : null,
+        d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.isTemplate ? h('span', { class: 'tb-chip' }, `${d.parts.length} parts`) : null,
         locked ? h('button', { class: 'tb-chip tb-chip-btn', onclick: () => { this.stickyInfo = null; this.toggleUnlockAll(); }, html: icon('unlock', 12) + 'Unlock everything' }) : null,
         h('button', { class: 'tb-chip tb-chip-btn', onclick: () => this.openPartInfo(d), html: icon('qmark', 12) + 'More' })));
   }
@@ -325,7 +326,7 @@ export class EditorUI {
     const ct = TOOL_INFO[t] ? null : getTool(t);
     if (ct) { try { const hh = typeof ct.hint === 'function' ? ct.hint(ed) : ct.hint; if (hh) return /Esc/.test(hh) ? hh : hh + ` ${S} ${k('Esc')} done`; } catch (e) {} return `${esc(ct.tip || ct.label)} ${S} ${k('Esc')} done`; } // a hint that already says what Esc does ("Esc cancel") keeps it
     if (t === 'place' || t === 'paint') {
-      const lbl = ed.def(ed.placeType)?.label ?? 'part';
+      const lbl = ed.placeName() || 'part';
       if (ed.keyPlace) return `${k('←')}${k('→')}${k('↑')}${k('↓')} move ${S} ${k('Shift')}${k('↑')}${k('↓')} height ${S} ${k('Alt')} finer ${S} ${k('Enter')} place <b>&nbsp;${esc(lbl)}&nbsp;</b> ${S} ${k('R')} rotate ${S} ${k('Esc')} done`;
       const bad = ed.maxReached(ed.placeType) ? `<b style="color:var(--red2)">Only ${ed.def(ed.placeType)?.max} allowed: select the existing one to move it</b>${S}` : '';
       return `${bad}${t === 'paint' ? 'Drag to fill an area with' : 'Click to place'} <b>&nbsp;${esc(lbl)}&nbsp;</b>${t === 'place' ? `${S} drag for a row` : ''} ${S} ${k('R')} rotate ${S} ${k('[')}${k(']')} slice ${S} ${k('Alt')} stay on slice ${S} ${k('Shift')} free ${S} ${k('←')}${k('→')} place by keys ${S} ${k('Esc')} done`;
@@ -619,7 +620,7 @@ export class EditorUI {
     const frd = (!d.isTemplate || d.isStamp) && getFranchise(d.franchise); const lockedD = isLocked(d);
     const chips = [frd ? h('span', { class: 'tb-chip tb-chip-fr', style: { '--fr': hex(frd.color) } }, glyph(frd) + ' ' + frd.label) : null, lockedD ? h('span', { class: 'tb-chip', html: icon('lock', 12) + `Locked: ${lockInfo(d).left || lockInfo(d).need} more tokens` }) : null,
       h('span', { class: 'tb-chip', style: { background: cs.bg, color: cs.color } }, catLabel), h('span', { class: 'tb-chip' }, `${+s[0].toFixed(1)} × ${+s[2].toFixed(1)} m, ${+s[1].toFixed(1)} m tall`),
-      d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, 'resizable') : null, d.max ? h('span', { class: 'tb-chip' }, `max ${d.max} per level`) : null,
+      d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.max ? h('span', { class: 'tb-chip' }, `max ${d.max} per level`) : null,
       inLevel ? h('span', { class: 'tb-chip' }, `${inLevel} in this level`) : null];
     const parts = d.isTemplate ? Object.entries(d.parts.reduce((o, p) => { o[p.type] = (o[p.type] || 0) + 1; return o; }, {})).map(([t, n]) => `${n} × ${ed.def(t)?.label ?? t}`) : null;
     const fav = ed.favs.has(d.id);

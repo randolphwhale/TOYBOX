@@ -7,6 +7,8 @@ import {designThumb} from './PolygonThumbnail.js';
 import {readArtwork} from '../parts/polygonDecor.js';
 import {appearance} from "./appearance.js";
 import {terrainFaces} from "./terrainFaces.js";
+import {cameraSection} from './cameraSection.js';
+import { SIZES, hasFixedSizes, sizeOf, sizePatch, sizeSpec, sizedName } from '../parts/sizes.js';
 import {patternEditor} from './Pattern.js';
 // Stream F / S4, rebuilt by v3 Wave 2 stream V2-03 (Palette and props). Right-hand property panel, generated from def.props.
 //
@@ -18,7 +20,7 @@ import {patternEditor} from './Pattern.js';
 //   a value that stops at a limit shakes the field and says why (never a silent clamp). The slider stretches to show typed values.
 // - Multi-edit: settings shared by every selected part, plus settings only some of them have ("3 of 5" badge; edits reach only
 //   the parts that have it). Placement edits apply to all. spec.hideIf(part) / spec.showIf(part) hide a row (propVisible).
-// - $-prop sections (Motion, Behaviour, Group, Visibility) under the part settings. Each has a working built-in body; other
+// - $-prop sections (Motion, Behaviour, Group, Existence) under the part settings. Each has a working built-in body; other
 //   streams replace a body or add sections with registerPropSection() (below), and a right-dock panel registered with the same
 //   id (or `section: '<id>'`) gets an "Open" button in the section header.
 // - Every prop shows a tip: the def's own tip, else the generic tip table (tipFor / GENERIC_TIPS in the pure block below,
@@ -27,7 +29,7 @@ import {patternEditor} from './Pattern.js';
 // Section API:
 //   import { registerPropSection } from './PropsPanel.js';
 //   const off = registerPropSection({
-//     id: 'motion',                 // built-in ids: 'motion' 'behaviour' 'group' 'visibility' (same id = replace the built-in body)
+//     id: 'motion',                 // built-in ids: 'motion' 'behaviour' 'group' 'existence' (same id = replace the built-in body)
 //     title: 'Motion', icon: 'motion', order: 10,
 //     appliesTo(ctx) { return true },  // optional: show only for some selections (ctx below)
 //     summary(ctx) { return 'Moves back and forth' },  // optional: short text in the header (collapsed or not)
@@ -582,7 +584,7 @@ export function propUnion(defs, parts = null) {
 // ------------------------------------------------------------------------------------------------ $-prop sections
 const sections = new Map(); // id -> def (registered by other streams)
 const secListeners = new Set();
-export const PROP_SECTION_IDS = ['motion', 'behaviour', 'group', 'visibility'];
+export const PROP_SECTION_IDS = ['motion', 'behaviour', 'group', 'existence'];
 export function registerPropSection(def) {
   if (!def || typeof def.id !== 'string' || typeof def.render !== 'function') { console.warn('[PropsPanel] registerPropSection needs {id, render(el, ctx)}', def); return () => {}; }
   const d = { order: 100, ...def }; sections.set(def.id, d); for (const f of secListeners) { try { f(); } catch (e) {} }
@@ -791,15 +793,17 @@ const BUILTIN = {
       if (known.length) el.append(h('div', { class: 'tb-quick' }, known.slice(0, 6).map((g) => h('button', { 'data-tip': `Add to “${g}”`, 'data-sub': `${counts.get(g)} parts already`, html: icon('plus', 12) + g, onclick: () => setGroups((cur) => [...cur, g], 'Group as ' + g) }))));
     },
   },
-  visibility: {
-    title: 'Visibility', icon: 'eye', color: '#4d8dff', order: 40,
+  // Words, used the same way everywhere: hidden = does not exist until something brings it in (this section); invisible = exists but
+  // cannot be seen (Appearance); false = looks solid but can be walked through (Appearance, terrain collision).
+  existence: {
+    title: 'Existence', icon: 'eye', color: '#4d8dff', order: 40,
     on: (c) => c.parts.some((p) => p.props?.$hidden || p.props?.$revisit || p.props?.$lock || (Array.isArray(p.props?.$tags) && p.props.$tags.length)),
-    summary: (c) => { const hid = c.values('$hidden').filter(Boolean).length; const lk = c.values('$lock').filter(Boolean).length; const out = []; if (hid) out.push(hid === c.parts.length ? 'Starts hidden' : `${hid} start hidden`); if (lk) out.push(lk === c.parts.length ? 'Locked' : `${lk} locked`); const tg = [...new Set(c.parts.flatMap((p) => (Array.isArray(p.props?.$tags) ? p.props.$tags : [])))]; if (tg.length) out.push('#' + tg.slice(0, 2).join(' #')); return out.join(' • ') || 'Shown from the start'; },
+    summary: (c) => { const hid = c.values('$hidden').filter(Boolean).length; const lk = c.values('$lock').filter(Boolean).length; const out = []; if (hid) out.push(hid === c.parts.length ? 'Starts hidden' : `${hid} start hidden`); if (lk) out.push(lk === c.parts.length ? 'Locked' : `${lk} locked`); const tg = [...new Set(c.parts.flatMap((p) => (Array.isArray(p.props?.$tags) ? p.props.$tags : [])))]; if (tg.length) out.push('#' + tg.slice(0, 2).join(' #')); return out.join(' • ') || 'There from the start'; },
     render(el, c) {
       const hid = c.values('$hidden').map((v) => !!v);
-      el.append(c.row('Starts hidden', c.control({ type: 'bool' }, hid, { live() {}, commit: (v) => c.set('$hidden', v ? true : undefined, v ? 'Start hidden' : 'Start shown') }), !same(hid), 'Not there when play starts. A rule ("make it appear") or a channel can bring it in with a poof.', { cls: 'tb-row-toggle' }));
+      el.append(c.row('Starts hidden', c.control({ type: 'bool' }, hid, { live() {}, commit: (v) => c.set('$hidden', v ? true : undefined, v ? 'Start hidden' : 'There from the start') }), !same(hid), 'Hidden means it does not exist yet when play starts: it cannot be seen, touched or triggered. A rule ("make it appear") or a channel brings it in with a poof. To keep it solid but unseen, use Invisible in play under Appearance.', { cls: 'tb-row-toggle' }));
       const visit=c.values('$revisit').map(x=>x||'inherit');
-      el.append(c.row('On return',c.control({type:'select',options:[{value:'inherit',label:'Area defaults'},{value:'remember',label:'Remember state'},{value:'fresh',label:'Start fresh'}]},visit,{live(){},commit:v=>c.set('$revisit',v==='inherit'?undefined:v,'On return')}),!same(visit),'When travel memory is enabled, remember visibility, collection or defeat, and the position of loose physics props. Campaign collectibles keep their own IDs.'));
+      el.append(c.row('On return',c.control({type:'select',options:[{value:'inherit',label:'Area defaults'},{value:'remember',label:'Remember state'},{value:'fresh',label:'Start fresh'}]},visit,{live(){},commit:v=>c.set('$revisit',v==='inherit'?undefined:v,'On return')}),!same(visit),'When travel memory is enabled, remember whether it exists, was collected or was defeated, and the position of loose physics props. Campaign collectibles keep their own IDs.'));
       const lk = c.values('$lock').map((v) => !!v);
       el.append(c.row('Locked', c.control({ type: 'bool' }, lk, { live() {}, commit: (v) => c.set('$lock', v ? true : undefined, v ? 'Lock' : 'Unlock') }), !same(lk), 'Clicks in the 3D view pass through it, so you can build around it without moving it by accident. Ctrl+Shift+L unlocks everything.', { cls: 'tb-row-toggle' }));
       const tags = [...new Set(c.parts.flatMap((p) => (Array.isArray(p.props?.$tags) ? p.props.$tags : [])))];
@@ -872,6 +876,18 @@ function renderSections(ui, ed, parts, defs) {
   });
 }
 
+// Creatures (enemies, characters, rides, pets) come in S, Normal, L and XL instead of a size slider. Their names change to match.
+// A scale from an older level stays exactly as it is until the maker picks one of the four.
+function sizeRows(parts, defs, pick, some = '') {
+  const now = parts.map((p, i) => sizeOf(defs[i], p)); const one = same(now) ? now[0] : undefined;
+  const tipOf = (s) => (parts.length === 1 ? `${sizedName(defs[0], { props: { $size: s.id === 'm' ? undefined : s.id } })} (×${sizeSpec(defs[0], s.id).scale})` : s.id === 'm' ? 'Normal size' : `“${s.word}” before each name`);
+  const r = row('Size', h('div', { class: 'tb-rotbtns' }, SIZES.map((s) => h('button', { class: 'tb-iconbtn' + (one === s.id ? ' on' : ''), style: { width: 'auto', minWidth: '32px', padding: '0 7px', font: '800 12px var(--font)' }, 'aria-pressed': String(one === s.id), 'data-size': s.id, 'data-tip': tipOf(s), onclick: () => pick(s.id) }, s.label))),
+    !same(now), 'Creatures come in four fixed sizes, and the name changes with the size.', some ? { some } : {});
+  const odd = parts.filter((p, i) => now[i] === null);
+  if (!odd.length) return [r];
+  return [r, h('p', { class: 'tb-row-note', 'data-size-custom': '' }, odd.length === 1 && parts.length === 1 ? `Custom size ×${+(+(odd[0].scale?.[0] ?? 1)).toFixed(2)}, kept from an older level. Picking a size above replaces it.` : `${odd.length} ${odd.length === 1 ? 'keeps a custom size' : 'keep custom sizes'} from an older level. Picking a size above replaces ${odd.length === 1 ? 'it' : 'them'}.`)];
+}
+
 // ------------------------------------------------------------------------------------------------ the panel
 export function renderProps(ui, ed) {
   injectCss();
@@ -912,7 +928,7 @@ export function renderProps(ui, ed) {
     const types = [...new Set(parts.map((p) => p.type))];
     const d0 = defs[0];
     const drawing = parts.length === 1 && parts[0].type === 'polygon_decor' ? readArtwork(parts[0].props?.$art) : null;
-    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.art, parts[0].props?.$look, 52) : d0 ? ui.thumbEl(d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, d0?.label ?? parts[0].type), h('p', {}, drawing ? drawing.issue ? 'Open Polygon Studio to recover this design.' : drawing.art.name : d0?.description || '')),
+    if (parts.length === 1) kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.art, parts[0].props?.$look, 52) : d0 ? ui.thumbEl(d0, 52) : h('div', { class: 'tb-thumb' }), h('div', { style: { flex: 1, minWidth: 0 } }, h('h3', {}, sizedName(d0, parts[0])), h('p', {}, drawing ? drawing.issue ? 'Open Polygon Studio to recover this design.' : drawing.art.name : d0?.description || '')),
       d0 ? h('button', { class: 'tb-x tb-ph-info', 'data-tip': 'More about this part', html: icon('qmark', 18), onclick: () => ui.openPartInfo(d0) }) : null));
     else kids.push(h('div', { class: 'tb-ph' }, h('div', { class: 'tb-thumb', style: { background: '#fff3d1', color: '#e09a00' }, html: icon('all', 30) }),
       h('div', {}, h('h3', {}, `${parts.length} parts selected`), h('p', {}, types.length === 1 ? `All ${d0?.label ?? types[0]}` : `${types.length} kinds • ${types.slice(0, 3).map((t) => ed.def(t)?.label || t).join(', ')}${types.length > 3 ? '…' : ''}`))));
@@ -942,18 +958,21 @@ export function renderProps(ui, ed) {
       const [smin, smax] = scaleLimitsOf(d0); // one limit source with the gizmo (def.scaleLimits, default [0.25, 64])
       const sspec = { type: 'number', min: smin, max: smax, soft: [smin, Math.min(smax, 8)], hard: [smin, smax], hardWhy: smax < 64 ? 'this part\'s size limit' : 'the size limit for every part', step: ed.snap ? 0.25 : 0.05, unit: 'x' };
       const S = (label, idxs) => { const ctl = control(sspec, [sc[idxs[0]]], xIO((pp, v) => { const n = [...(pp.scale || [1, 1, 1])]; for (const i of idxs) n[i] = v; return { scale: n }; }, 'Resize'), { key: '_s' + idxs.join(''), label, ui }); const r = row(label, ctl, false, 'A multiplier: 1 = normal size, 2 = twice as big. Type 150% or x2 too.', { scrub: true }); ctl._scrub?.(r.querySelector('label')); const n = noteFor('_s' + idxs.join('')); return n ? [r, n] : r; };
-      if (sm === 'uniform') tf.push(S('Size', [0, 1, 2]));
+      if (hasFixedSizes(d0)) tf.push(...sizeRows(parts, [d0], (id) => ed.editSelected(() => sizePatch(d0, id), 'Resize')));
+      else if (sm === 'uniform') tf.push(S('Size', [0, 1, 2]));
       else if (sm === 'radial') tf.push(S('Radius', [0, 2]));
       else if (sm === 'xz') { tf.push(S('Width', [0])); tf.push(S('Depth', [2])); }
       else if (sm === 'xyz') { tf.push(S('Width', [0])); tf.push(S('Height', [1])); tf.push(S('Depth', [2])); }
-      if (sm !== 'none') { const ds = ed.scene3d.sizeOf?.(p) || d0?.size; if (ds) tf.push(h('p', { class: 'tb-row-note' }, `Size now ${+(+ds[0]).toFixed(2)} × ${+(+ds[2]).toFixed(2)} m, ${+(+ds[1]).toFixed(2)} m tall (1 = normal)`)); }
+      if (sm !== 'none') { const ds = ed.scene3d.sizeOf?.(p) || d0?.size; if (ds) tf.push(h('p', { class: 'tb-row-note' }, `Size now ${+(+ds[0]).toFixed(2)} × ${+(+ds[2]).toFixed(2)} m, ${+(+ds[1]).toFixed(2)} m tall${hasFixedSizes(d0) ? '' : ' (1 = normal)'}`)); }
     } else {
-      const scalable = parts.filter((p) => (ed.def(p.type)?.scaleMode ?? 'none') !== 'none');
+      const sized = parts.filter((p) => hasFixedSizes(ed.def(p.type)));
+      if (sized.length) tf.push(...sizeRows(sized, sized.map((p) => ed.def(p.type)), (id) => ed.editSelected((p) => { const dd = ed.def(p.type); return hasFixedSizes(dd) ? sizePatch(dd, id) : {}; }, 'Resize ' + sized.length), sized.length < parts.length ? `${sized.length} of ${parts.length}` : ''));
+      const scalable = parts.filter((p) => (ed.def(p.type)?.scaleMode ?? 'none') !== 'none' && !hasFixedSizes(ed.def(p.type)));
       if (scalable.length) {
         const grow = h('input', { class: 'tb-num', type: 'text', inputmode: 'decimal', value: '', placeholder: '×1', 'aria-label': 'Grow all by', spellcheck: 'false' });
         const apply = (k) => {
           if (!(k > 0) || k === 1) return; let hit = false;
-          ed.editSelected((p) => { const dd = ed.def(p.type); const sm = dd?.scaleMode ?? 'none'; if (sm === 'none') return {}; const [a, b] = scaleLimitsOf(dd); const s = [...(p.scale || [1, 1, 1])];
+          ed.editSelected((p) => { const dd = ed.def(p.type); const sm = dd?.scaleMode ?? 'none'; if (sm === 'none' || hasFixedSizes(dd)) return {}; const [a, b] = scaleLimitsOf(dd); const s = [...(p.scale || [1, 1, 1])];
             const idx = sm === 'uniform' ? [0, 1, 2] : sm === 'radial' || sm === 'xz' ? [0, 2] : [0, 1, 2]; for (const i of idx) { const x = s[i] * k; const c = Math.min(b, Math.max(a, x)); if (c !== x) hit = true; s[i] = +c.toFixed(3); } return { scale: s }; }, 'Resize ' + scalable.length);
           if (hit) setNote('_grow', 'Some parts stopped at their size limit.');
         };
@@ -979,9 +998,9 @@ export function renderProps(ui, ed) {
           return propRow(e.key, e.spec, vals, commitIO(e.key, propLabel(e.key, e.spec), ids, e.spec), { some: `${sel.length} of ${parts.length}` }, [...e.defs][0]);
         });
         kids.push(sec('Only some parts', ...rows));
-      } else if (!shared.length && types.length > 1) kids.push(h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>These parts have no settings in common. Placement, motion, groups and visibility below still edit all of them together.</div>' }));
+      } else if (!shared.length && types.length > 1) kids.push(h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>These parts have no settings in common. Placement, motion, groups and existence below still edit all of them together.</div>' }));
     }
-    // $-prop sections: Motion, Behaviour, Group, Visibility (+ registered ones)
+    // $-prop sections: Motion, Behaviour, Group, Existence (+ registered ones)
     kids.push(...renderSections(ui, ed, parts, defs));
     if(parts.every(p=>ed.def(p.type)?.max!==1))kids.push(h('button',{class:'tb-act tb-repeat','data-tip':'Arrange copies in a line, arc, ring, grid or wave',onclick:()=>patternEditor(ed,parts)},'Repeat selection…'));
     if (parts.length > 1) acts.push(h('button', { class: 'tb-act tb-act-stamp', 'data-tip': 'Save as stamp', 'data-sub': 'Reuse this group from My Toys', 'data-key': 'Ctrl Shift S', onclick: () => ui.openSaveStamp() }, h('span', { html: icon('stamp', 18) }), 'Stamp'));
@@ -992,9 +1011,10 @@ export function renderProps(ui, ed) {
   } else if ((ed.tool === 'place' || ed.tool === 'paint') && ed.placeType) {
     const d = ed.def(ed.placeType);
     const drawing = ed.placeType === 'polygon_decor' ? ed.placePart().props : null;
-    kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.$art, drawing.$look, 52) : ui.thumbEl(d, 52), h('div', {}, h('p', { style: { margin: 0, fontWeight: 800, color: 'var(--ink3)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '.6px' } }, ed.tool === 'paint' ? 'Painting with' : 'Placing'), h('h3', {}, d?.label ?? ed.placeType), h('p', {}, drawing?.$art ? readArtwork(drawing.$art).art.name : d?.description || ''))));
+    kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.$art, drawing.$look, 52) : ui.thumbEl(d, 52), h('div', {}, h('p', { style: { margin: 0, fontWeight: 800, color: 'var(--ink3)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '.6px' } }, ed.tool === 'paint' ? 'Painting with' : 'Placing'), h('h3', {}, d ? sizedName(d, ed.placePart()) : ed.placeType), h('p', {}, drawing?.$art ? readArtwork(drawing.$art).art.name : d?.description || ''))));
     kids.push(sec('Next part', row('Facing', h('div', { class: 'tb-rotbtns' }, [0, 1, 2, 3].map((r) => h('button', { class: 'tb-iconbtn' + (ed.placeRot === r ? ' on' : ''), 'data-tip': `Face ${r * 90}°`, 'data-key': 'R',
-      html: `<span style="display:inline-block;transform:rotate(${-r * 90}deg)">${icon('up', 16)}</span>`, onclick: () => { ed.placeRot = r; ed.refreshHover(); ui.schedulePanel(true); } }))))));
+      html: `<span style="display:inline-block;transform:rotate(${-r * 90}deg)">${icon('up', 16)}</span>`, onclick: () => { ed.placeRot = r; ed.refreshHover(); ui.schedulePanel(true); } })))),
+      ...(hasFixedSizes(d) ? sizeRows([ed.placePart()], [d], (id) => { const s = sizePatch(d, id); ed.placeScale = s.scale; ed.placeProps = { ...ed.placeProps, ...s.props }; if (id === 'm') delete ed.placeProps.$size; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); }) : [])));
     const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden);
     if (ps.length) {
       const cur = ed.defaultProps(d, ed.placeProps);
@@ -1074,6 +1094,7 @@ function brushPanel(ui, ed, kids, acts) {
 }
 registerPropSection(appearance);
 registerPropSection(terrainFaces);
+registerPropSection(cameraSection);
 
 registerPropSection({
   id:'zoneMoves',title:'Local moves',order:1,color:'#7554bd',

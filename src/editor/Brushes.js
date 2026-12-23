@@ -11,6 +11,7 @@ import { AddParts } from './History.js';
 import { defSize, partBase, footprint } from './EditorScene.js';
 import { currentDrawingProps } from './PolygonLibrary.js';
 import { clampScale } from '../terrain/index.js';
+import { hasFixedSizes, nearestSize, sizePatch } from '../parts/sizes.js';
 import { readStamps, writeStamps } from './Storage.js';
 import { availableBuiltinStamps } from './stamps_builtin.js';
 import { h } from './dom.js';
@@ -201,10 +202,13 @@ export const brushMethods = {
         const sm = def.scaleMode ?? 'none', j = this.scatterOpt.jitter;
         const f = sm === 'uniform' || sm === 'xyz' ? r2(clamp(1 + (Math.random() * 2 - 1) * j, 0.25, 4)) : 1;
         let scale = [f, f, f];
+        const own = type === this.placeType ? this.placeScale[0] : 1;
+        const size = hasFixedSizes(def) ? sizePatch(def, nearestSize(def, own * f)) : null; // a strong jitter mixes neighbouring sizes
+        if (size) scale = size.scale;
         if (brush) scale = f === 1 ? [...brush.scale] : clampScale(def, brush.scale.map((v) => r2(v * f)));
         const turn = this.scatterOpt.yaw ? splitYaw(Math.random() * 360)
           : brush ? { rot: brush.rot, yaw: brush.yaw } : { rot: this.placeRot, yaw: this.placeYaw };
-        return { ...turn, scale };
+        return { ...turn, scale, size };
       };
       // A sampled drawing keeps its proportions. Apply the jitter and turn
       // before ground and spacing tests so they match the mesh actually placed.
@@ -221,7 +225,10 @@ export const brushMethods = {
         if (ground !== null && ground < c.y - 4) continue;
         const y = ground === null ? c.y : ground - oy;
         const props = brush ? brush.props : type === this.placeType ? this.placeProps : {};
-        out.push({ type, pos: [x, r2(y), z], ...(transform || pose()), props: this.defaultProps(def, props) });
+        const { size, ...pose1 } = transform || pose();
+        const made = this.defaultProps(def, props);
+        if (size) { delete made.$size; if (size.props.$size) made.$size = size.props.$size; }
+        out.push({ type, pos: [x, r2(y), z], ...pose1, props: made });
         centres.push([x + ox, y + oy, z + oz]);
         break;
       }

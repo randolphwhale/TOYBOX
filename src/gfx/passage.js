@@ -1,7 +1,7 @@
 import {Box3,Matrix4,Vector3,Vector4} from 'three';
 import {patchOccShader,markOccPatched,OCC} from './occluderFade.js';
 
-export const obstructionChoices=[['auto','Peephole + silhouette'],['outline','Silhouette only'],['opaque','Opaque • hide Pip']];
+export const obstructionChoices=[['auto','See-through hole + silhouette'],['outline','Silhouette only'],['opaque','Solid: Pip is out of sight']];
 export const modeOf=level=>level.ext?.player?.obstruction||level.ext?.gameObstruction||'auto';
 
 // Opaque blockers draw between Pip's ghost (10) and the real hero (20).

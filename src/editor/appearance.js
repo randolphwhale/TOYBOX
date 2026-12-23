@@ -1,4 +1,3 @@
-import {obstructionChoices} from '../gfx/passage.js';
 import {palette} from '../gfx/appearance.js';
 // Appearance section (props panel). Successor layout, top to bottom:
 // - the piece's own look options (def.appearanceOptions: [{key, label, options: [[value, word], ...], tip}]), as word toggles;
@@ -40,7 +39,7 @@ function paint(label,colour,changed,onPick,onUndo){
 export const appearance = {
   id:'appearance', title:'Appearance', order:8, color:'#9656bf',
   isOn:c=>c.has('$look'),
-  summary:c=>{const v=c.values('$look')[0];return v?.invisible?'Invisible in play':v?.passage?'False terrain':v?.obstruction?'Camera override':'Colours & shadows'},
+  summary:c=>{const v=c.values('$look')[0];return v?.invisible?'Invisible in play':v?.passage?'False terrain':'Colours & shadows'},
   render(host,c) {
     injectCss();
     const v=c.values('$look')[0]||{};
@@ -94,7 +93,6 @@ export const appearance = {
       input.onchange=()=>save(type==='checkbox'?input.checked:input.value);
       return input;
     }
-    control('Camera obstruction','select',v.obstruction||'',x=>patch('obstruction',x||undefined),[['','Use level setting'],...obstructionChoices]);
     if(c.defs.every(d=>d?.category==='land'||d?.id==='terrain_patch'||d?.id==='polygon_decor'||d?.tags?.includes('terrain'))){
       control('Terrain collision','select',v.passage||'',x=>patch('passage',x||undefined),[['','As designed'],['radius','False • reveal nearby'],['whole','False • fade whole piece']]);
       if(v.passage==='radius'){
@@ -102,8 +100,9 @@ export const appearance = {
         field.min=.5;field.max=12;field.step=.1;field.style.width='78px';
       }
       const note=document.createElement('p');note.className='tb-xnote';
-      note.textContent='False terrain has no collision. It looks solid until Pip enters, then reveals the path. This takes priority over camera obstruction.';
+      note.textContent='False terrain has no collision. It looks solid until Pip enters, then reveals the path. This takes priority over the Camera setting.';
       host.append(note);
+      el.append(note);
     }
     control('Invisible in play','checkbox',v.invisible,x=>patch('invisible',x));
     control('Cast shadow','select',v.shadow||'default',x=>patch('shadow',x),[['default','As designed'],['on','Always'],['off','Never']]);
