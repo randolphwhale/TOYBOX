@@ -53,8 +53,8 @@ export class PipSwoosh {
     if (this.fist > 0) {
       if (P) { this.fx ??= new THREE.Vector3(); this.fx.copy(anim.hands[P.n === 2 ? 0 : 1].last); this.fn = P.n; this.fa = anim.hookA || 0; }
       const f = this.fx;
-      if (this.fn === 3) { this.arc(3, this.fa - 0.05, -1.5, Math.hypot(f.x, f.z) + 0.13, f.y + 0.05, f.y - 0.12, 0.34, 0, this.fist); this.hide(4); }
-      else { const len = Math.max(0.1, f.z - 0.1); this.streak(3, f.x, f.y, f.z + 0.06, len, 0.42, true); this.streak(4, f.x, f.y, f.z + 0.06, len, 0.42, false); }
+      if (this.fn === 3) { this.arc(3, this.fa, -1.6 * (this.fa < 0 ? -1 : 1), Math.hypot(f.x, f.z) + 0.13, f.y + 0.05, Math.max(0.3, f.y - 1.05), 0.46, 0.1, this.fist); this.hide(4); }
+      else { const len = Math.max(0.1, f.z - 0.1); this.streak(3, f.x, f.y, f.z + 0.06, len, 0.5, true); this.streak(4, f.x, f.y, f.z + 0.06, len, 0.5, false); }
     } else { this.hide(3); this.hide(4); }
     this.geo.attributes.position.needsUpdate = this.geo.attributes.color.needsUpdate = true;
   }
