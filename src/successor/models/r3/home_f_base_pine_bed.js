@@ -45,9 +45,9 @@ function wrap(geo, fn) {
 }
 const mesh = (pos, nor, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (nor) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); if (!nor) g.computeVertexNormals(); return g; };
 // sawn timber: a box with one narrow chamfer, flat faces, 44 triangles. Centred in x and z, from y0 to y1.
-// foot: stands square on something, so the lower edges have no chamfer and there is no underside
+// foot: stands square on something, so the lower edges have no chamfer, and there is no underside unless `under`
 // open: axis (0 x, 1 y, 2 z) whose two ends are buried in another member and left out: 16 triangles
-function beam(w, y0, y1, d, c = 0.012, { open = -1, foot = false } = {}) {
+function beam(w, y0, y1, d, c = 0.012, { open = -1, foot = false, under = false } = {}) {
   const pos = [], nor = [], idx = [], H = [w / 2, (y1 - y0) / 2, d / 2], id = (ax, s) => (ax * 2 + (s > 0 ? 0 : 1)) * 4, at = {};
   for (let ax = 0; ax < 3; ax++) for (const s of [1, -1]) { if (ax === open) continue; const a = (ax + 1) % 3, b = (ax + 2) % 3, base = pos.length / 3, I = (k) => H[k] - (k === open ? 0 : c);
     for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const v = [0, 0, 0], n = [0, 0, 0], g = [0, 0, 0]; v[ax] = s * H[ax]; v[a] = p * I(a); v[b] = q * I(b); n[ax] = s; g[ax] = s; g[a] = p; g[b] = q; at[ax + ':' + g] = pos.length / 3; if (foot && g[1] < 0) v[1] = -H[1]; pos.push(v[0], v[1] + (y0 + y1) / 2, v[2]); nor.push(...n); }
@@ -55,7 +55,7 @@ function beam(w, y0, y1, d, c = 0.012, { open = -1, foot = false } = {}) {
   const tri = (i, j, k) => { const v = (m) => V3(pos[m * 3], pos[m * 3 + 1] - (y0 + y1) / 2, pos[m * 3 + 2]), A = v(i), n = v(j).sub(A).cross(v(k).sub(A)); n.dot(A) > 0 ? idx.push(i, j, k) : idx.push(i, k, j); };
   for (let e = 0; e < 3; e++) { const a = (e + 1) % 3, b = (e + 2) % 3; if (a === open || b === open) continue; for (const p of [1, -1]) for (const q of [1, -1]) { const k = (ax, t) => { const g = [0, 0, 0]; g[a] = p; g[b] = q; g[e] = t; return at[ax + ':' + g]; }; tri(k(a, -1), k(a, 1), k(b, 1)); tri(k(a, -1), k(b, 1), k(b, -1)); } }
   if (open < 0) for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) tri(...[0, 1, 2].map((ax) => at[ax + ':' + [x, y, z]]));
-  const keep = []; for (let i = 0; i < idx.length; i += 3) if (!foot || !idx.slice(i, i + 3).every((k) => pos[k * 3 + 1] <= y0 + 1e-6)) keep.push(...idx.slice(i, i + 3));
+  const keep = []; for (let i = 0; i < idx.length; i += 3) if (!foot || under || !idx.slice(i, i + 3).every((k) => pos[k * 3 + 1] <= y0 + 1e-6)) keep.push(...idx.slice(i, i + 3));
   return mesh(pos, nor, keep);
 }
 // rail bent along y = f(x): chamfered section, t deep (z) and h high, hanging under the curve
@@ -90,7 +90,7 @@ function build({ state = 'made', quilt = 'moon', colors = {} } = {}) {
   const col = { quilt: QUILT[quilt] || QUILT.moon, linen: LINEN, ...Object.fromEntries(Object.entries(colors || {}).filter(([, v]) => v)) };
   const mat = atlasMat('pine_bed4:' + [col.wood || '', col.quilt, col.linen].join(), S, S, painter(col)), m = new Model(), up = state === 'up';
   // --- frame
-  const px = 0.6715, pz = 0.9215, W = 0.145, post = (h) => wrap(beam(W, 0, h, W, 0.02, { foot: true }), (x, y, z, n) => [R.post, Math.abs(n.x) > Math.abs(n.z) ? z / W + 0.5 : x / W + 0.5, n.y > 0.5 ? 1 : y]);
+  const px = 0.6715, pz = 0.9215, W = 0.145, post = (h) => wrap(beam(W, 0, h, W, 0.02, { foot: true, under: true }), (x, y, z, n) => [R.post, Math.abs(n.x) > Math.abs(n.z) ? z / W + 0.5 : x / W + 0.5, n.y > 0.5 ? 1 : y]);
   for (const s of [1, -1]) { m.add(post(1), mat, { p: [s * px, 0, -pz] }); m.add(post(0.615), mat, { p: [s * px, 0, pz] });
     m.add(wrap(beam(0.06, 0.15, 0.31, 1.78, 0.012, { open: 2 }), (x, y, z, n) => [R.rail, z / 1.8 + 0.5, Math.abs(n.y) > 0.5 ? x / 0.17 + 0.5 : (y - 0.15) / 0.16]), mat, { p: [s * 0.688, 0, 0] }); }
   for (const [f, z, r, top, n] of [[headCurve, -pz, R.head, 0.9, 10], [footCurve, pz, R.foot, 0.56, 4]]) {

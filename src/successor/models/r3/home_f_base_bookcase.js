@@ -50,11 +50,11 @@ const loop = (x, z0, z1, y) => [[-x, y, z1], [x, y, z1], [x, y, z0], [-x, y, z0]
 const mirror = (P, s) => (s > 0 ? P : [P[0], ...P.slice(1).reverse()].map(([x, y, z]) => [-x, y, z]));
 
 function carcass() {
-  const k = new Skin(), up = (x, y, z) => [(z - Z0) / (SF - Z0), 1 - y / TOP], bays = SY.map((y, i) => [y - BD, i < 3 ? SY[i + 1] - BD : TOP]), ys = [0, ...bays.map((b) => b[0]), TOP]; // each part of a wall ends where its neighbours do, so no pinholes
+  const UP = TOP + 0.012, k = new Skin(), up = (x, y, z) => [(z - Z0) / (SF - Z0), 1 - y / TOP], bays = SY.map((y, i) => [y - BD, i < 3 ? SY[i + 1] - BD : TOP]), ys = [0, ...bays.map((b) => b[0]), TOP]; // each part of a wall ends where its neighbours do, so no pinholes
   const dusk = (y0, y1) => (x, y) => (y > (y0 + y1) / 2 ? 0.6 : 1); // each shelf shades what is below it
   for (const s of [-1, 1]) {
     const q = (P, ...a) => k.add(mirror(P, s), ...a), wall = (x0, z0, x1, z1, y0 = 0, y1 = TOP) => [[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]];
-    q(wall(OUT, SF - C, OUT, Z0), R.side, up); q(wall(OUT - C, SF, OUT, SF - C), R.plain); q([[OUT - C, 0, SF], [OUT - C, TOP, SF], ...ys.map((y) => [IN + C, y, SF]).reverse()], R.plain); for (let i = 0; i < 5; i++) q(wall(IN, SF - C, IN + C, SF, ys[i], ys[i + 1]), R.plain); q(wall(OUT, Z0, IN, Z0), R.plain); q(wall(IN, Z0, IN, Z0 + 0.012), R.plain);
+    q(wall(OUT, SF - C, OUT, Z0, 0, UP), R.side, up); q(wall(OUT - C, SF, OUT, SF - C), R.plain); q([[OUT - C, 0, SF], [OUT - C, TOP, SF], ...ys.map((y) => [IN + C, y, SF]).reverse()], R.plain); for (let i = 0; i < 5; i++) q(wall(IN, SF - C, IN + C, SF, ys[i], ys[i + 1]), R.plain); q(wall(OUT, Z0, IN, Z0, 0, UP), R.plain); q(wall(IN, Z0, IN, Z0 + 0.012, 0, UP), R.plain);
     for (const [a, b] of bays) q(wall(IN, BK, IN, SF - C, a, b), R.back, () => [0.12, 0.5], (x, y, z) => dusk(a, b)(x, y) * (z > 0 ? 1.15 : 0.8));
     q(wall(IN, 0.13, IN, SF - C, 0, 0.12), R.plain, undefined, () => 0.6); q([[IN, 0, Z0], [OUT, 0, Z0], [OUT, 0, SF], [IN, 0, SF]], R.plain);
   }
@@ -86,7 +86,7 @@ function book([w, h, d, col, band], lying) {
     cl(f([[t, y, zi], [w - t, y, zi], [w - t, yi, zi], [t, yi, zi]])); cl(f([[t, y, -d], [t, y, zi], [t, yi, zi], [t, yi, -d]])); cl(f([[w - t, y, zi], [w - t, y, -d], [w - t, yi, -d], [w - t, yi, zi]]));
     k.add(f([[t, yi, zi], [w - t, yi, zi], [w - t, yi, end], [t, yi, end]]), R.page);
   }
-  if (lying) { k.add([[w - t, sink, end], [t, sink, end], [t, h - sink, end], [w - t, h - sink, end]], R.page); for (const [x, e] of [[0, t], [w - t, w]]) cl([[e, 0, -d], [x, 0, -d], [x, h, -d], [e, h, -d]]); for (const [x, s] of [[t, 1], [w - t, -1]]) { const P = [[x, 0, end], [x, 0, -d], [x, h, -d], [x, h, end]]; cl(s > 0 ? P.reverse() : P); } }
+  if (lying) { k.add([[w - t, sink, end], [t, sink, end], [t, h - sink, end], [w - t, h - sink, end]], R.page); for (const [x, e] of [[0, t], [w - t, w]]) cl([[e, 0, -d], [x, 0, -d], [x, h, -d], [e, h, -d]]); for (const [x, s] of [[t, 1], [w - t, -1]]) { const P = [[x, 0, end], [x, 0, -d], [x, h, -d], [x, h, end]]; cl(s > 0 ? P : P.reverse()); } }
   return k.geo();
 }
 // standing books from the left: [width, height, depth, cloth, band, lean]; a leaning book rests its head on the one before it

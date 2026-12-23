@@ -1,1 +1,34 @@
-{ "title": "Furniture", "dir": "r3", "batches": [ { "label": "Furniture", "pieces": ["home_f_base_bookcase", "home_f_base_pine_bed", "home_f_base_dining_table", "home_f_base_stool", "home_f_base_stove", "home_f_base_floor_lamp"] }, { "label": "Room and workbench", "pieces": ["home_room", "satchel_bench"] } ] }
+{
+ "title": "Furniture",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Furniture",
+   "pieces": [
+    "home_f_base_bookcase",
+    "home_f_base_pine_bed",
+    "home_f_base_dining_table",
+    "home_f_base_stool",
+    "home_f_base_stove",
+    "home_f_base_floor_lamp"
+   ]
+  },
+  {
+   "label": "Room and workbench",
+   "pieces": [
+    "home_room",
+    "satchel_bench"
+   ]
+  }
+ ],
+ "labels": {
+  "home_f_base_bookcase": "Bookcase",
+  "home_f_base_pine_bed": "Pine Bed",
+  "home_f_base_dining_table": "Dining Table",
+  "home_f_base_stool": "Stool",
+  "home_f_base_stove": "Kitchen Stove",
+  "home_f_base_floor_lamp": "Floor Lamp",
+  "home_room": "Room",
+  "satchel_bench": "Satchel Bench"
+ }
+}

@@ -81,7 +81,7 @@ export function hide(rows, th, rect) {
   const put = (P, T, N) => { for (const k of [0, 1, 2]) { pos.push(...P[k]); uv.push(...T[k]); nor.push(...(Array.isArray(N) ? N[k] : N)); } }, U = (i, j) => at(rect, 0.5 + (j / cols - 0.5) * rows[i][2] / W, 1 - len[i] / len[n - 1]);
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < cols; j++) { const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], P = c.map((q) => pt(...q)), T = c.map((q) => U(...q)), N = c.map((q) => nrm[q[0]]); put([P[0], P[1], P[2]], [T[0], T[1], T[2]], [N[0], N[1], N[2]]); put([P[0], P[2], P[3]], [T[0], T[2], T[3]], [N[0], N[2], N[3]]);
     { const I = c.map((q) => pt(...q, th)), e = at(edge, 0.5, 0.5), M = N.map((v) => v.clone().negate()); put([I[0], I[2], I[1]], [e, e, e], [M[0], M[2], M[1]]); put([I[0], I[3], I[2]], [e, e, e], [M[0], M[3], M[2]]); } }
-  const rim = []; for (let i = 0; i < n; i++) rim.push([i, 0]); for (let j = 1; j <= cols; j++) rim.push([n - 1, j]); for (let i = n - 2; i >= 0; i--) rim.push([i, cols]);
+  const rim = []; for (let i = 0; i < n; i++) rim.push([i, 0]); for (let j = 1; j <= cols; j++) rim.push([n - 1, j]); for (let i = n - 2; i >= 0; i--) rim.push([i, cols]); rim.push([0, 0]); // all the way round
   const e = at(edge, 0.5, 0.5); for (let q = 0; q < rim.length - 1; q++) { const a = pt(...rim[q]), b = pt(...rim[q + 1]), a1 = pt(...rim[q], th), b1 = pt(...rim[q + 1], th), N = a1.clone().sub(a).cross(b1.clone().sub(a)).normalize(); put([a, a1, b1], [e, e, e], N); put([a, b1, b], [e, e, e], N); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
 }

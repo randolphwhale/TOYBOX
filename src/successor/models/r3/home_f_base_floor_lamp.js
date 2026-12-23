@@ -13,11 +13,11 @@ const woods = (c) => (c ? { base: hex(c), dark: blend(hex(c), '#3a1408', 0.6), l
 
 // the one small picture: two calm pieces of wood, plain cloth
 function picture(shade, W, lit) {
-  return atlas(['lamp4', shade, W.base, W.dark, lit].join(), A, A, (g) => {
+  return atlas(['lamp5', shade, W.base, W.dark, lit].join(), A, A, (g) => {
     const fill = ([x, y, w, h], top, bottom) => { g.fillStyle = top; g.fillRect(x - 2, y - 2, w + 4, h / 2); g.fillStyle = bottom; g.fillRect(x - 2, y + h / 2, w + 4, h / 2 + 2); vgrad(g, x - 2, y, w + 4, h, [[0, top], [1, bottom]]); }; // two pixels of margin, so no neighbour bleeds in
     g.fillStyle = W.base; g.fillRect(0, 0, A, A);
-    grain(g, ...R.pole, { wood: W, along: 'y', n: 3, seed: 3, k: 1.6 }); grain(g, ...R.foot, { wood: W, n: 3, seed: 8, k: 1 });
-    if (lit) { const near = blend(hex(new THREE.Color(shade).offsetHSL(0, 0.1, 0.11)), '#fff0c8', 0.12), far = hex(new THREE.Color(shade).offsetHSL(0, 0.05, 0.01)); fill(R.out, far, near); fill(R.hem, near, near); fill(R.top, far, far); fill(R.plate, '#fff0c0', '#fff0c0'); }
+    grain(g, ...R.pole, { wood: W, along: 'y', n: 3, seed: 3, k: 1.6 });
+    if (lit) { const near = blend(hex(new THREE.Color(shade).offsetHSL(0, 0.1, 0.11)), '#fff0c8', 0.25), far = hex(new THREE.Color(shade).offsetHSL(0, 0.05, 0.01)); fill(R.out, far, near); fill(R.hem, near, near); fill(R.top, far, far); fill(R.plate, '#fff0c0', '#fff0c0'); }
     else { fill(R.out, deeper(shade, 0.12), shade); fill(R.hem, shade, shade); fill(R.top, shade, shade); fill(R.plate, '#f3e3c4', '#f3e3c4'); }
   });
 }
@@ -45,17 +45,17 @@ const ROWS = [[0.272, -0.416], [0.164, 0.025]], DEEP = 0.02; // the shade, hem t
 function build(opts = {}) {
   const C = opts.colors || {}, shade = hex(C.Shade ?? opts.color ?? BLUE), W = woods(C.Wood);
   const m = new Model(), S = m.node('shade', [0, TOP, 0]), stand = M(0xffffff, { tex: picture(shade, W, false), glow: 0.1 }), put = (g, r, pick) => lay(g, r, [A, A], pick), mid = () => [0.5, 0.5];
-  m.add(put(crisp(lathe([[0.235, 0], [0.235, 0.055], [0.215, 0.075], [0, 0.075]], { seg: 24, fillet: 0 })), R.foot, (x, y, z) => [0.5 + x * 2.1, 0.5 - z * 2.1]), stand);
+  m.add(put(crisp(lathe([[0, 0], [0.235, 0], [0.235, 0.055], [0.215, 0.075], [0, 0.075]], { seg: 24, fillet: 0 })), R.foot, (x, y, z) => [0.5 + x * 2.1, 0.5 - z * 2.1]), stand);
   m.add(put(lathe([[0.046, 0.073], [0.036, TOP - 0.01]], { seg: 10, fillet: 0 }), R.pole), stand);
-  const cloth = (mat, node, k) => { // k: the lit cloth is a skin this much outside the plain one, clear enough that the plain one never sparkles through
+  const cloth = (mat, node, k, lining = mat) => { // k: the lit cloth is a skin this much outside the plain one, clear enough that the plain one never sparkles through
     const [[r0, y0], [r1, y1]] = [[ROWS[0][0] + k, ROWS[0][1] - k], [ROWS[1][0] + k, ROWS[1][1] + k]], o = { in: node, ao: false, shadow: !k }, q0 = r0 - WALL - 2 * k, q1 = r1 - WALL - 2 * k;
     m.add(put(panels([[r0, y0], [r1, y1]]), R.out, (x, y) => [0.5, (y - y0) / (y1 - y0)]), mat, o);
     // hem and top: the edge of the cloth, a short slope inwards, then a pale plate that closes the shade
-    for (const [r, rows] of [[R.top, [[r1, y1], [q1, y1]]], [R.top, [[q1, y1], [q1 - DEEP, y1 - DEEP]]], [R.plate, [[q1 - DEEP, y1 - DEEP], [0, y1 - DEEP]]], [R.hem, [[q0, y0], [r0, y0]]], [R.hem, [[q0 - DEEP, y0 + DEEP], [q0, y0]]], [R.plate, [[0, y0 + DEEP], [q0 - DEEP, y0 + DEEP]]]]) m.add(put(panels(rows), r, mid), mat, o);
+    for (const [r, rows] of [[R.top, [[r1, y1], [q1, y1]]], [R.top, [[q1, y1], [q1 - DEEP, y1 - DEEP]]], [R.plate, [[q1 - DEEP, y1 - DEEP], [0, y1 - DEEP]]], [R.hem, [[q0, y0], [r0, y0]]], [R.hem, [[q0 - DEEP, y0 + DEEP], [q0, y0]]], [R.plate, [[0, y0 + DEEP], [q0 - DEEP, y0 + DEEP]]]]) m.add(put(panels(rows), r, mid), r === R.plate ? lining : mat, o);
   };
   cloth(stand, S, 0);
   // the light is a second, glowing skin on the same cloth. The game switches every lamp by showing or hiding its `glow...` nodes, so this one works too
-  if (opts.state !== 'off') cloth(M(0xffffff, { tex: picture(shade, W, true), glow: 0.5, rim: 0 }), m.node('glowLamp', [0, 0, 0], S), 0.012);
+  if (opts.state !== 'off') { const lit = (glow) => M(0xffffff, { tex: picture(shade, W, true), glow, rim: 0 }); cloth(lit(0.5), m.node('glowLamp', [0, 0, 0], S), 0.012, lit(1)); } // the lining is the brightest part
   m.add(lathe([[0.03, 0], [0.03, 0.03], [0.045, 0.05], [0.045, 0.07], [0.03, 0.088], [0, 0.092]], { seg: 10, fillet: 0, cos: 0.6 }), M(0xf0ac3c, { kind: 'metal', glow: 0.03 }), { in: S, ao: false });
   const root = m.done({ ao: 0.35 }); root.getObjectByName('glowLamp')?.traverse((o) => { o.receiveShadow = false; }); return root; // cloth that shines takes no shadow
 }

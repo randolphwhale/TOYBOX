@@ -5,10 +5,10 @@ import { lay } from './_furniture_paint.js';
 import { S, R, COLORS, picture, crisp, wrap, beam, hide, keep, front } from './_furniture_satchel.js';
 const TOP = 1.06, PX = 1.08, ZB = -0.58, FACE = -0.56, REST = -0.3, HUB = [0.79, TOP + 0.028, 0.36]; // hammer pivot: its head stands on the mat's right edge
 const flat = (g, r) => lay(g, r, [S, S], () => [0.5, 0.5]); // one plain colour
-const cut = (pts, d, bevel, r, holes) => flat(crisp(front(extrude(pts, d, { bevel, round: 0, steps: 0, bseg: 1, holes }))), r); // a flat shape sawn from sheet, without its back
+const cut = (pts, d, bevel, r, holes) => flat(crisp(extrude(pts, d, { bevel, round: 0, steps: 0, bseg: 1, holes })), r); // a flat shape sawn from sheet
 function bench(m, o) {
   const put = (g, p) => m.add(g, o.wood, { ...o.at, p });
-  for (const s of [-1, 1]) { put(beam(0.2, 0.92, 0.2, R.frame, { r: 0.016, skip: '-y+y' }), [s * PX, 0, 0.34]); put(beam(0.18, 2.12, 0.16, R.frame, { r: 0.016, skip: '-y+y' }), [s * PX, 0, ZB]); }
+  for (const s of [-1, 1]) { put(beam(0.2, 0.92, 0.2, R.frame, { r: 0.016, skip: '+y' }), [s * PX, 0, 0.34]); put(beam(0.18, 2.12, 0.16, R.frame, { r: 0.016, skip: '+y' }), [s * PX, 0, ZB]); }
   for (let i = 0; i < 3; i++) put(beam(2.6, 0.16, 0.36, R.oak[i], { r: 0.014 }), [0, TOP - 0.16, -0.4 + i * 0.36]); // three thick boards
   put(beam(1.99, 0.09, 0.92, R.oak[1], { r: 0, face: { '+y': R.end, '-y': R.end } }), [0, 0.2, -0.12]); // shelf
   for (let i = 0; i < 5; i++) put(front(beam(0.4, 1.1, 0.05, R.paint[i % 2], { r: 0.01 }), 0.3), [-0.8 + i * 0.4, 1.03, FACE - 0.025]);
@@ -34,7 +34,7 @@ function satchel(m, o) {
     put(beam(0.1, 0.28, 0.07, R.dark, { r: 0, skip: '-z+y', end: R.dark }), o.wood, [x, 0.08, 0.189]);
     put(flat(beam(0.15, 0.115, 0.045, R.brass, { r: 0.012, skip: '-z' }), R.brass), o.metal, [x, 0.215, 0.226], false);
     put(flat(new THREE.PlaneGeometry(0.08, 0.05), R.dark), o.wood, [x, 0.2725, 0.2495], false); }
-  const up = 0.93, band = tube([[-0.36, 0.45, -0.19], [-0.31, 0.62, -0.19], [-0.17, 0.8, -0.19], [0, up, -0.19], [0.17, 0.8, -0.19], [0.31, 0.62, -0.19], [0.36, 0.45, -0.19]], 0.038, 0.015, { seg: 4, rings: 10, up: V3(-1, 0.1, 0), square: 8, caps: false });
+  const up = 0.93, band = tube([[-0.36, 0.45, -0.19], [-0.31, 0.62, -0.19], [-0.17, 0.8, -0.19], [0, up, -0.19], [0.17, 0.8, -0.19], [0.31, 0.62, -0.19], [0.36, 0.45, -0.19]], 0.038, 0.015, { seg: 4, rings: 10, up: V3(-1, 0.1, 0), square: 8 });
   put(flat(turnUV(band), R.dark), o.wood, [0, 0, 0], false); peg(m, o, -0.515, TOP + up - 0.045, 0.2, 0.035);
 }
 function lamp(m, b, o) { // a work lamp on a short arm: one shade, one bulb
