@@ -13,7 +13,7 @@ import { bladeSeed } from '../gfx/grassBlades.js';
 import { terrainBlockMesh, GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
 import { SHAPES, LEAVES, PIVOT, TOP, girth } from '../successor/models/world/_foliage.js';
 import { treeMesh, bushMesh, LEAVES_SLOT, TRUNK_SLOT } from '../gfx/foliage.js';
-import { box, cyl, ellipsoid, sphereVolume, sensorCyl, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
+import { box, cyl, sensorCyl, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
 import { Entity } from '../play/Entity.js';
 import { colorOf, scaleOf, P, burst, sound, toWorld } from '../gfx/partkit.js';
 import { COLORS } from '../core/constants.js';
@@ -111,8 +111,6 @@ function oldTree(kit, variant) {
 }
 const oldKind = (part) => ['pine', 'palm'].includes(P(part).variant);
 const treeHeight = (part) => Math.min(24, Math.max(4, +P(part).height || 4));
-// the leafy top Pip can stand on (half width, half height) for each look, in metres
-const CROWN = { clumps: { tiers: [0.95, 1.1], cloud: [0.98, 0.88], bell: [1.05, 1.25] }, smooth: { tiers: [0.85, 1.05], cloud: [1.0, 0.95], bell: [0.95, 1.1] } };
 const LOOKS = [{ key: 'shape', label: 'Shape', options: [['tiers', 'Tiers'], ['cloud', 'Cloud'], ['bell', 'Bell']] }, { key: 'leaves', label: 'Leaves', options: [['clumps', 'Clumps'], ['smooth', 'Smooth']], tip: 'Clumps: big hanging leaves. Smooth: soft rounded masses.' }];
 const LOOK_PROPS = { shape: { type: 'select', hidden: true, options: SHAPES, default: 'tiers' }, leaves: { type: 'select', hidden: true, options: LEAVES, default: 'clumps' } }; // edited in Appearance
 
@@ -393,27 +391,29 @@ const land = [
     colliders: () => [box(2, 1, 0.3)],
   },
   {
-    id: 'tree', category: 'land', label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole and stand on top. Height makes the trunk longer; Size makes the whole tree bigger',
+    id: 'tree', category: 'land', label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole, up through the leaves to the top. Height makes the trunk longer; Size makes the whole tree bigger',
     size: H(2.4, 4, 2.4), sizeFor: (part) => [2.4, oldKind(part) ? 4 : treeHeight(part), 2.4], scaleMode: 'uniform',
     props: { height: { type: 'number', label: 'Height (m)', min: 4, max: 24, step: 0.5, default: 4, hideIf: oldKind }, ...LOOK_PROPS,
       variant: { type: 'select', label: 'Kind', options: ['round', 'pine', 'palm'], default: 'round', legacy: true } },
     appearanceOptions: LOOKS, palette: [LEAVES_SLOT, TRUNK_SLOT], oldLook: oldKind, foliage: leafColour,
     buildMesh: (part, kit) => oldKind(part) ? oldTree(kit, P(part).variant) : treeMesh(part, treeHeight(part)),
     colliders: (part) => {
+      // Leaves are never solid: the trunk is the only thing to bump into or stand on, and it is the pole Pip climbs. Sensors tell when he is in the leaves.
       const v = P(part).variant;
-      if (v === 'pine') return [cyl(0.3, 1.2), cyl(1.0, 2.6, [0, 1.2, 0])];
-      if (v === 'palm') return [cyl(0.25, 3.0), cyl(1.0, 0.3, [0.25, 2.9, 0], { oneWay: true })];
+      if (v === 'pine') return [cyl(0.3, 1.2), sensorCyl(0.9, 2.4, [0, 1.2, 0], { foliage: true })];
+      if (v === 'palm') return [cyl(0.25, 3.0), sensorCyl(1.0, 0.4, [0.25, 2.8, 0], { foliage: true })];
       const h = treeHeight(part), base = h - 4 + PIVOT, leaves = LEAVES.includes(P(part).leaves) ? P(part).leaves : 'clumps', shape = SHAPES.includes(P(part).shape) ? P(part).shape : 'tiers';
-      const top = base + TOP[leaves][shape], [rx, ry] = CROWN[leaves][shape], r = girth(h), s = Math.max(0.05, scaleOf(part)[0]);
-      return [cyl(r + 0.03, base + 0.5), cyl(r * 1.45, 0.16), cyl(r * 1.15, 0.45),
-        ellipsoid(rx, ry, rx, [0, top - 2 * ry, 0], { oneWay: true, foliage: true }),
-        // the trunk is climbed like a pole, up through the leaves. The reach past its bark is the same however big the tree is
+      const top = base + TOP[leaves][shape], r = girth(h), s = Math.max(0.05, scaleOf(part)[0]);
+      return [cyl(r, base + 0.5), cyl(r, top - base - 0.55, [0, base + 0.5, 0], { camIgnore: true }), // the pole hidden in the leaves never pushes the camera
+        cyl(r * 1.45, 0.16), cyl(r * 1.15, 0.45),
+        // up through the leaves to the top. The reach past the bark is the same however big the tree is
         { shape: 'cyl', offset: [0, 0, 0], radius: r * 1.8 + 0.42 / s, h: top, girth: [[0, r * 1.8], [0.16, r * 1.5], [0.5, r * 1.12], [1.1, r]], footing: true, climb: 'pole', flags: { solid: false, sensor: true, climb: 'pole' } },
-        sphereVolume(1.15, [0, base + 0.05, 0], { sensor: true, foliage: true }, [1.15, 1.1, 1.15])];
+        // inside the leaves, from the crown's underside up: wide below, narrower above
+        sensorCyl(1.2, 1.05, [0, base + 0.05, 0], { foliage: true }), sensorCyl(0.8, top - base - 1.3, [0, base + 1.1, 0], { foliage: true })];
     },
   },
   {
-    id: 'bush', category: 'land', label: 'Bush', description: 'Leafy bush. Walk through it and it rustles', size: H(1.6, 1.1, 1.6), scaleMode: 'uniform', colliders: () => [sensorCyl(0.62, 0.8, [0, 0, 0], { foliage: true })],
+    id: 'bush', category: 'land', label: 'Bush', description: 'Leafy bush. Walk through it and a few leaves fly', size: H(1.6, 1.1, 1.6), scaleMode: 'uniform', colliders: () => [sensorCyl(0.7, 0.8, [0, 0, 0], { foliage: true })],
     ...(NEW_BUSH ? { props: { ...LOOK_PROPS }, appearanceOptions: LOOKS, palette: [LEAVES_SLOT], foliage: leafColour, buildMesh: bushMesh }
       : { props: {}, foliage: () => '#4cc85a', buildMesh: (part, kit) => kit.group(kit.leafBall(0.6, 0x4cc85a), kit.at(kit.leafBall(0.45, 0x5ad66a), 0.45, 0, 0.2), kit.at(kit.leafBall(0.42, 0x45b850), -0.45, 0, -0.1), kit.at(kit.sphere(0.08, 'pink'), 0.2, 1.05, 0.45), kit.at(kit.sphere(0.08, 'yellow'), -0.4, 0.75, 0.35)) }),
   },
