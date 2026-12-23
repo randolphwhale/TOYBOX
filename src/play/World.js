@@ -798,6 +798,8 @@ export class World {
         if(p.model.shadow?.visible)p.model.shadow.position.add(p._laneOffset);
       }
     }
+    // The hero is in his final pose: what he carries sits in his mittens.
+    p?.loadout?.carry?.present?.(dt);
     updatePassages(this,p,dt);
     const eyes=this.ctx.firstPerson?.prepare(dt,cameraInput);
     if (eyes) this.camera.rig?.resetStats?.();
