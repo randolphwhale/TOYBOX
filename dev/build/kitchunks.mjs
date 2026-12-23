@@ -36,6 +36,7 @@ export function explicitChunk(file, kitRx) {
   if (fr && !['_base', '_shared'].includes(fr[1])) return 'fr-' + fr[1];
   if (n.endsWith('/src/play/arena.js') || n.endsWith('/src/play/pulseMesh.js')) return 'meadow'; // Shared by lazy franchise fights, imports orbital physics.
   if (/\/src\/play\/bundle\.js$/.test(n)) return 'play';
+  if (n.endsWith('/src/successor/curation.js')) return 'app'; // the title uses it: in meadow it made the title wait for that whole chunk
   const kit = kitRx.exec(n); if (kit) return 'kit-' + (kit[1] || kit[2]);
   if (/\/src\/editor\/Editor\.js$/.test(n)) return 'editor';
   return waveFiveChunk(n);
@@ -88,7 +89,7 @@ export function planChunks(graph, entries, kitRx) {
     let o = strong.get(f) || weak.get(f);
     // shared by several lazy chunks but statically importing roots of exactly one (systems/boxgen.js -> _base/w6_boxgen.js): join
     // that one, since app.js must never import a lazy chunk statically
-    if (o && o.size > 1) { const rc = new Set(graph.get(f).imports.map((t) => root.get(t)).filter(Boolean)); if (rc.size === 1) o = rc; }
+    if (o && o.size > 1) { const rc = new Set(graph.get(f).imports.map((t) => root.get(t)).filter((c) => c && c !== 'app')); if (rc.size === 1) o = rc; }
     // W5a: shared only by built-in game chunks (and games.js) -> games.js
     if (o && o.size > 1 && [...o].every(isGameChunk)) o = new Set(['games']);
     // P3: shared by several lazy chunks -> meadow (always loaded first; a lazy chunk may import it, never the other way round)

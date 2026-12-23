@@ -28,6 +28,7 @@ for (const [f, g] of graph) {
     edges++;
     const to = plan.get(t); if (!to) continue;
     if (from === 'app' && to !== 'app') offenders.push(`${rel(f)} (app) statically imports ${rel(t)} (${to})`);
+    if (from === 'front' && to !== 'front' && to !== 'app') offenders.push(`${rel(f)} (front) statically imports ${rel(t)} (${to}): the title would wait for that whole chunk`);
   }
 }
 // W5a-INFRA (V3_WAVE5 1.2): built-in games are JSON builders. src/games/** never imports engine / editor code; a game chunk statically

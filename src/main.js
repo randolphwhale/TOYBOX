@@ -52,13 +52,17 @@ async function boot() {
     window.__toyboxBoot = { ...(window.__toyboxBoot || {}), titleAt: Math.round(performance.now()) };
     return front;
   }).catch((e) => { console.error('[boot] front end', e); return null; }) : null;
-  const editorMod = import('./editor/Editor.js');
   // P3 (CONTRACTS3 20): the play engine (assets/play.js) and the meadow parts (assets/meadow.js, through registry.ensureFor below)
   // are lazy chunks too; their fetches start now, in parallel with the editor's
   const playMod = loadPlayChunk(); playMod.catch((e) => console.warn('[boot] play chunk', e));
-  import('./franchises/manifest.meta.gen.js').catch(() => {}); // the editor's stub meta (assets/meta.js): fetch it alongside, not after
-  const shows = ensureShows(); // showcase levels (assets/shows.js): Worlds list, hub portals
-  try { await registry.ensureFor(startLevel()); } catch (e) { console.warn('[boot] chunk preload', e); }
+  // The editor, its stub meta (assets/meta.js) and the showcase levels (assets/shows.js: Worlds list, hub portals) are over a third of
+  // the download and the title needs none of them. With a title they wait until it is up and the parts behind it are in; without
+  // one (straight into the editor) everything is fetched side by side.
+  const parts = registry.ensureFor(startLevel()).catch((e) => console.warn('[boot] chunk preload', e));
+  const late = () => { import('./franchises/manifest.meta.gen.js').catch(() => {}); return Promise.all([import('./editor/Editor.js'), ensureShows()]); };
+  const lateP = frontP ? Promise.all([frontP, parts, playMod.catch(() => null)]).then(late) : late();
+  lateP.catch(() => {}); // reported where it is awaited, below
+  await parts;
   let app;
   try {
     app = new App(document.getElementById('app'), document.getElementById('ui'));
@@ -68,7 +72,7 @@ async function boot() {
     window.__toyboxBoot = { ...(window.__toyboxBoot || {}), modulesReadyAt: Math.round(t0), shellAt: Math.round(performance.now()), chunks: registry.loadedFranchises() };
     // the editor is built once the play chunk has run too (module-level registrations of play code - rule vocabulary, panels -
     // are in place, as when everything sat in app.js); a failed play chunk loads again on the first Play
-    await Promise.all([app.loadEditor(Promise.all([editorMod, app.loadPlay().catch(() => null)]).then(([m]) => m)), shows]);
+    await app.loadEditor(Promise.all([lateP, app.loadPlay().catch(() => null)]).then(([[m]]) => m));
     window.app = app;
     installLazyHooks(app);
     Object.assign(window.__toyboxBoot, { ms: Math.round(performance.now() - t0), readyAt: Math.round(performance.now()), chunks: registry.loadedFranchises() });
