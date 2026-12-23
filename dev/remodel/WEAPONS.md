@@ -15,7 +15,7 @@ playdoh, in some cases even simplified compared to their legacy equivalents ... 
   `block` and `crisp` make narrow hard bevels; `colours` moves shades with the maker's main colours. `/tmp/shots/sw.jpg` shows the materials. The file is shared and read-only for you. If it lacks something, write it in your own file and tell me.
 - The kit's `rbox`, `sculpt` and fat bevels are what made the playdough look. Use them only for things that really are soft.
 - `node dev/remodel/shot.mjs <id> [sheet|close|turn|anim] [--view=N] [--x --y --z --r for close] [--times=0.1,0.5] [--anim=...] [--out=/tmp/shots/<id>-something.jpg]`. Zoom in with `close --r=0.3`.
-- `node dev/remodel/compare.mjs <id> [--held=1] [--t=0.6]`: legacy | last version | new | approved sword from three sides, then held, then at game distance. Run it every round.
+- `node dev/remodel/versions.mjs <id> [--held=1] [--t=0.6]`: legacy | last version | new | approved sword from three sides, then held, then at game distance. Run it every round.
 - Open every picture with Read. A script that ran is not a check. Name everything `/tmp/shots/<id>-...`; other workers share the folder and the machine (4 cores, no GPU), so one shot at a time.
 - Edit ONLY your own module. No git commands, no npm install, no build, no edits to the game or to shared files. The last version is saved as `_r2_<id>.js` for comparison: do not touch it.
 

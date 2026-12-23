@@ -1,0 +1,171 @@
+// Squeaky Mallet: a moulded toy hammer. Two hard cream caps, a soft pink accordion bellows between them, and a yellow yoke that
+// grips the bellows round its middle and ends in the socket the handle is pushed into. A bonk folds the pleats; the caps stay rigid.
+// Weapon space: origin = middle of the fist, +Y = up the handle, +Z = the end that strikes. Two draw calls, one picture.
+import * as K from '../kit.js';
+import * as G from './_weapons_gear.js';
+import { makePip } from '../pip.js';
+const { THREE, V3, TAU, clamp, mix, sstep } = K;
+
+export const HEAD_Y = 0.75, REACH = 0.4; // head centre above the fist; head centre to either striking face
+const DESIGN = { head: '#ff5fa6', caps: '#fff5e4', handle: '#ffc823' };
+
+// ---------- the picture. Across every cell = round the part (0 underneath or behind, 1 on top or in front), so there is no seam
+const pictures = new Map();
+function picture(picked = {}) {
+  const id = JSON.stringify([picked?.head, picked?.caps, picked?.handle]); if (pictures.has(id)) return pictures.get(id);
+  const c = G.colours(DESIGN, picked), P = (s) => c('head', s), C = (s) => c('caps', s), H = (s) => c('handle', s);
+  const row = (g, w, y0, y1, col, a = 1) => { g.fillStyle = K.hex(col, a); g.fillRect(0, y0, w, y1 - y0); };
+  // one flat side of a pleat: valley at the bottom, ridge at the top. Flat, dark only down in the fold, a thin worn line on the ridge
+  const fold = (g, w, h, top, low) => { const q = g.createLinearGradient(0, h, 0, 0); for (const [t, s] of [[0.03, '#8f186c'], [0.26, low], [0.9, top]]) q.addColorStop(t, P(s)); g.fillStyle = q; g.fillRect(0, 0, w, h); G.fade(g, 0, 0, w * 0.5, h, P('#8f186c'), 0.35, 'left'); row(g, w, 0, h * 0.09, P('#ffbbd9'), 0.95); };
+  const A = G.atlas(256, {
+    cap: { at: [0, 0, 80, 96], shine: [0, 1], paint(g, w, h) { const y = (v) => h * (1 - v); // bottom: the skirt over the bellows. top: the rim and its bevel
+      G.fill(g, w, h, C()); G.fade(g, 0, 0, w * 0.6, h, C('#e2bccb'), 0.5, 'left');
+      G.fade(g, 0, y(0.42), w, y(0.04) - y(0.42), C('#e6b3c0'), 0.45, 'up'); row(g, w, y(0.09), y(0), C('#d8688e'), 0.5); row(g, w, y(0.45), y(0.42), C('#b06a90'), 0.75); row(g, w, y(0.56), y(0.52), '#ffffff', 0.9); row(g, w, y(0.96), y(0.85), '#ffffff', 1); } },
+    face: { at: [80, 0, 96, 96], shine: [0, 0.8], paint(g, w, h) { const m = w / 2, o = (r, col, a = 1, dy = 0) => K.oval(g, m, m + dy, r * m, r * m, K.hex(col, a)); // seen straight on, y up
+      G.fill(g, w, h, '#fffaf0'); o(0.835, C('#b9798f')); o(0.795, C('#e9bfb8')); o(0.784, C('#fbe8cf'), 1, 1.6); o(0.758, C(), 1, 2.4); K.blob(g, m, h * 1.05, w * 0.75, C('#e8c0c4'), 0.5); } },
+    foldA: { at: [176, 0, 40, 64], shine: [0, 0.16], paint: (g, w, h) => fold(g, w, h, '#ff69ab', '#f5509b') }, // the side of a pleat that looks at the handle
+    foldB: { at: [216, 0, 40, 64], shine: [0, 0.16], paint: (g, w, h) => fold(g, w, h, '#e73c8d', '#cf2b84') }, // the side that looks at the cap
+    yoke: { at: [176, 68, 80, 44], shine: [0, 1], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, 0, w * 0.5, h, H('#f08a1c'), 0.6, 'left'); for (const v of [0.2, 0.8]) row(g, w, h * v - 1.6, h * v + 1.6, H('#fff0a0'), 0.95); row(g, w, 0, h * 0.1, H('#e07c1c'), 0.8); row(g, w, h * 0.9, h, H('#e07c1c'), 0.8); } },
+    shaft: { at: [0, 96, 48, 160], shine: [0, 0.9], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, 0, w * 0.6, h, H('#f59d1c'), 0.6, 'left'); G.fade(g, 0, 0, w, h * 0.3, H('#d9661a'), 0.75, 'up'); G.fade(g, 0, h * 0.85, w, h * 0.15, H('#d9661a'), 0.5); } },
+    socket: { at: [48, 96, 48, 80], shine: [0, 1], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, 0, w, h * 0.55, H('#e8801a'), 0.7, 'up'); row(g, w, h * 0.8, h * 0.84, H('#fff0a0'), 0.9); row(g, w, h * 0.53, h * 0.6, H('#d9661a'), 0.8); } },
+    grip: { at: [96, 96, 80, 160], shine: [0, 0], paint(g, w, h) { G.fill(g, w, h, P('#e33a8b')); G.fade(g, 0, 0, w * 0.6, h, P('#a01c72'), 0.45, 'left'); G.fade(g, 0, h * 0.75, w, h * 0.25, P('#a01c72'), 0.45);
+      for (let i = 0; i < 5; i++) { const y = h * (0.2 + i * 0.13); row(g, w, y, y + 4, P('#a01c72'), 0.65); row(g, w, y + 4, y + 6, P('#ff8fc0'), 0.6); } row(g, w, 0, h * 0.06, P('#ff9cc6'), 0.9); } },
+    knob: { at: [48, 176, 48, 80], shine: [0, 1], paint(g, w, h) { G.fill(g, w, h, H()); G.fade(g, 0, h * 0.4, w, h * 0.6, H('#e8801a'), 0.6); row(g, w, h * 0.1, h * 0.18, H('#d9661a'), 0.6); } },
+    vent: { at: [176, 116, 40, 40], shine: [0, 1], paint(g, w, h) { const m = w / 2; G.fill(g, w, h, H('#e07c1c')); K.oval(g, m, m, m * 0.98, m * 0.98, H('#fff0a0')); K.oval(g, m, m, m * 0.84, m * 0.84, H()); for (const y of [-0.38, 0, 0.38]) { const l = y ? 0.36 : 0.52; g.lineCap = 'round'; K.line(g, [[m - l * m, m + y * m], [m + l * m, m + y * m]], H('#9a4410'), 4.4); } } },
+  });
+  const mat = G.gearMat(A); Object.assign(mat, { emissive: new THREE.Color('#ffa26a'), emissiveIntensity: 0.26, emissiveMap: A.map }); // light glows through thin plastic: the shaded side stays warm
+  const out = { A, mat }; pictures.set(id, out); return out;
+}
+
+// ---------- turned parts. A run is [cell, [radius, z, up in the cell], ...]: smooth along the run, a crisp edge where a new one starts.
+// 'face' and 'disc' are laid on flat instead of wrapped. side -1 mirrors the part to the other end
+function turned(A, runs, seg, side = 1) {
+  return K.merge(runs.map(([cell, ...pts]) => {
+    const pos = [], nor = [], uv = [], idx = [], n = pts.length, N = pts.map(() => [0, 0]);
+    for (let j = 0; j < n - 1; j++) { const dr = pts[j + 1][0] - pts[j][0], dz = pts[j + 1][1] - pts[j][1]; for (const k of [j, j + 1]) { N[k][0] += dz; N[k][1] -= dr; } }
+    pts.forEach(([r, z, v], j) => { const l = Math.hypot(...N[j]) || 1; for (let i = 0; i < seg; i++) { const a = i / seg * TAU, s = Math.sin(a), c = -Math.cos(a); // a = 0 is the underside
+      pos.push(s * r, c * r, z * side); nor.push(s * N[j][0] / l, c * N[j][0] / l, side * N[j][1] / l); uv.push(cell === 'disc' ? [0.5 + s * r / 0.08, 0.5 + c * r / 0.08] : cell === 'face' ? [0.5 + s * r / 0.6, 0.5 + c * r / 0.6] : [1 - Math.abs(1 - i / seg * 2), v]); } });
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < seg; i++) { const a = j * seg + i, b = j * seg + (i + 1) % seg, c = a + seg, d = b + seg, t = (x, y, z) => (side > 0 ? idx.push(x, y, z) : idx.push(x, z, y)); if (pts[j][0]) t(a, b, d); if (pts[j + 1][0]) t(a, d, c); }
+    const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(pos, 3)); g.setAttribute('normal', new F(nor, 3)); g.setIndex(idx);
+    return A.uv(g, cell === 'disc' ? 'vent' : cell, (x, y, z, nx, ny, nz, i) => uv[i]);
+  }));
+}
+// ---------- the head. Each side of a pleat keeps its length, so when the bellows closes the ridges are pushed outward
+const SEG = 20, SIDES = 5, BAND = 0.052, VALLEY = 0.226, RIDGE = 0.285, LAST = 0.278, OPEN = 0.0425, SHUT = 0.0095, SLANT2 = OPEN * OPEN + (RIDGE - VALLEY) ** 2;
+export const PRESS = (OPEN - SHUT) * SIDES; // how far a cap travels when its bellows is shut
+function half(k) { // one half of the head, its bellows k shut
+  const h = mix(OPEN, SHUT, k), ridge = VALLEY + Math.sqrt(SLANT2 - h * h) + 0.01 * k, runs = [], at = (i) => (i === SIDES ? LAST : i & 1 ? ridge : VALLEY);
+  for (let i = 0; i < SIDES; i++) runs.push([i & 1 ? 'foldB' : 'foldA', [at(i), BAND + h * i, i & 1], [at(i + 1), BAND + h * (i + 1), 1 - (i & 1)]]);
+  const z = BAND + SIDES * h, D = REACH - BAND - SIDES * OPEN; // the cap's near edge and depth
+  return [...runs, ['cap', [LAST, z, 0.04], [0.287, z + D * 0.45, 0.42]], ['cap', [0.287, z + D * 0.45, 0.42], [0.313, z + D * 0.5, 0.5]], ['cap', [0.313, z + D * 0.5, 0.5], [0.313, z + D - 0.016, 0.84]], ['cap', [0.313, z + D - 0.016, 0.84], [0.297, z + D, 1]],
+    ['face', [0.297, z + D], [0.25, z + D]], ['face', [0.25, z + D], [0.238, z + D - 0.014]], ['face', [0.238, z + D - 0.014], [0, z + D - 0.014]]];
+}
+function headGeo(A) {
+  const band = turned(A, [['yoke', [VALLEY, -BAND, 0], [0.286, -BAND, 0.05]], ['yoke', [0.286, -BAND, 0.05], [0.298, -BAND + 0.012, 0.2]], ['yoke', [0.298, -BAND + 0.012, 0.2], [0.298, BAND - 0.012, 0.8]], ['yoke', [0.298, BAND - 0.012, 0.8], [0.286, BAND, 0.95]], ['yoke', [0.286, BAND, 0.95], [VALLEY, BAND, 1]]], SEG);
+  // the squeaker's vent, on top of the yoke
+  const vent = turned(A, [['yoke', [0.04, 0.28, 0.05], [0.04, 0.308, 0.2]], ['disc', [0.04, 0.308], [0, 0.308]]], 8).rotateX(-Math.PI / 2);
+  const at = (front, back) => K.merge([band, vent, turned(A, half(front), SEG), turned(A, half(back), SEG, -1)]), g = at(0, 0), F = at(1, 0), B = at(0, 1);
+  for (const k of ['position', 'normal']) g.morphAttributes[k] = [F.attributes[k], B.attributes[k]]; return g;
+}
+function handleGeo(A) {
+  const g = turned(A, [
+  ['knob', [0, -0.262, 0], [0.05, -0.262, 0.25]], ['knob', [0.05, -0.262, 0.25], [0.066, -0.246, 0.4], [0.066, -0.215, 0.8]], ['knob', [0.066, -0.215, 0.8], [0.05, -0.203, 1]],
+  ['grip', [0.05, -0.205, 0], [0.062, -0.196, 0.04], [0.053, -0.02, 0.48], [0.066, 0.155, 0.95]], ['grip', [0.066, 0.155, 0.95], [0.048, 0.165, 1]],
+  ['shaft', [0.048, 0.16, 0], [0.05, 0.4, 1]],
+  ['socket', [0.049, 0.375, 0], [0.076, 0.375, 0.1]], ['socket', [0.076, 0.375, 0.1], [0.082, 0.383, 0.18], [0.082, 0.41, 0.4]], ['socket', [0.082, 0.41, 0.4], [0.07, 0.42, 0.48]], ['socket', [0.07, 0.42, 0.48], [0.105, 0.478, 1]],
+], 10).rotateX(-Math.PI / 2);
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * mix(1, 0.43, clamp((p.getY(i) - 0.41) / 0.068, 0, 1))); // the neck flattens until it is as wide as the yoke
+  return g;
+}
+
+// the bare weapon. Squeeze its head with squash()
+export function weapon(opts = {}) {
+  const { A, mat } = picture(opts.palette), M = new K.Model('squeaky_mallet'), head = M.joint('head', null, [0, HEAD_Y, 0]);
+  M.add(handleGeo(A), mat, M.root, { name: 'malletHandle' }); M.head = M.add(headGeo(A), mat, head, { name: 'malletHead' });
+  M.socket('tip', M.root, [0, HEAD_Y, REACH]); M.socket('base', M.root, [0, HEAD_Y, -REACH]);
+  return M.bake();
+}
+// 0 at rest, 1 bellows shut, below 0 stretched on the rebound. The two ends can be pressed by different amounts
+export const squash = (g, front, back = front) => { const m = g.userData.model.head.morphTargetInfluences; m[0] = front; m[1] = back; };
+
+// ---------- 0 in the field
+function buildField(opts) {
+  const M = new K.Model('mallet_pickup'), f = M.joint('float', null, [0, 0.86, 0]), lean = new THREE.Group(), w = weapon(opts);
+  w.rotation.y = Math.PI / 2; w.position.y = -0.44; lean.rotation.z = 0.24; lean.add(w); f.add(lean); return M.root;
+}
+function animateField(g, t) { const f = g.userData.model.rest().float; f.position.y += 0.035 * Math.sin(t * 2.2); f.rotation.y = t * 1.1; }
+
+// ---------- 1 held
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eu = new THREE.Euler(), hp = V3();
+// turns the grip in the fist, in Pip's own space: tipped forward from upright, leaning out to clear his hat, then turned
+// and turns the wrist under it, so the thumb always lies beside the grip on the head's side, the way a hammer is held
+const THUMB = -0.62, up = V3();
+function aim(g, pip, w, { pitch, lean, yaw, roll = 0 }) {
+  g.updateWorldMatrix(true, true); qa.setFromEuler(eu.set(0, yaw, 0)).multiply(qb.setFromEuler(eu.set(0, 0, -lean))).multiply(qb.setFromEuler(eu.set(pitch, 0, 0))).multiply(qb.setFromEuler(eu.set(0, roll, 0)));
+  qa.premultiply(g.getWorldQuaternion(qb)); const hand = pip.joints.handR;
+  up.set(0, 1, 0).applyQuaternion(qa).applyQuaternion(hand.parent.getWorldQuaternion(qb).invert()); hand.rotation.y = Math.atan2(up.x, up.z) + THUMB; hand.updateWorldMatrix(false, true);
+  w.quaternion.copy(pip.J.handR.getWorldQuaternion(qb).invert().multiply(qa));
+}
+// at rest it leans back beside his shoulder, outside the hat: where the fist is, and the grip's angles
+export const REST = { hand: [0.44, 0.74, 0.3], pitch: -0.7, lean: 0.8, yaw: 0, roll: -0.45 };
+function shoulder(g, t) {
+  const { pip, w } = g.userData, [x, y, z] = REST.hand; pip.root.updateMatrixWorld(true);
+  pip.reach('R', g.localToWorld(V3(x, y + 0.012 * Math.sin(t * 2.1), z))); aim(g, pip, w, REST);
+}
+function onPip(opts) { const pip = makePip(), g = new THREE.Group(), w = weapon(opts); pip.J.handR.add(w); g.add(pip.root); Object.assign(g.userData, { pip, w }); return g; }
+function animateHeld(g, t, { dt }) { g.userData.pip.pose(t, 'stand', dt); shoulder(g, t); }
+
+// ---------- 2 bonk
+const key = (t, l) => { if (t <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (t < l[i][0]) { const [a, x] = l[i - 1], [b, y, e] = l[i]; let u = (t - a) / (b - a); u = e === 'lin' ? u : e === 'in' ? u * u : e === 'out' ? 1 - (1 - u) * (1 - u) : u * u * (3 - 2 * u); return mix(x, y, u); } return l[l.length - 1][1]; };
+const LOOP = 2.6, HIT = 0.98, OFF = 1.42, BONK_AT = [0.57, 1.07]; // seconds: loop, impact, the head leaves the ground; where it lands
+function buildBonk(opts) {
+  const g = onPip(opts), ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 4, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff3d6' }));
+  ring.name = 'hitRing'; ring.visible = false; g.add(ring); g.userData.ring = ring; return g;
+}
+// lowest point of the head with the handle pitched `al` from upright, the hand at height h and the head squashed by k
+const RIM = [[0.313, REACH - 0.016], [0.297, REACH]];
+const lowest = (h, al, k) => { let m = 9; for (const [r, z] of RIM) for (const e of [-1, 1]) m = Math.min(m, h + (HEAD_Y + e * r) * Math.cos(al) - (z - PRESS * k) * Math.sin(al)); return m; };
+function animateBonk(g, t) {
+  const { pip, w, ring } = g.userData, u = ((t % LOOP) + LOOP) % LOOP, J = pip.joints, D = pip.D, W = (l) => key(u, l), h = u - HIT;
+  pip.pose(t, 'stand', 1); // full settle each frame, so the same t always gives the same picture
+  // body: sink, rear up on the wind-up, fold over the hit, stand
+  const c = W([[0, 0.1], [0.3, 0.5], [0.72, 0.0], [0.87, 0.1], [HIT, 1.2, 'in'], [OFF, 1.05], [1.95, 0.0], [LOOP, 0.1]]);
+  J.hips.position.y = D.hip - 0.075 * c; J.hips.position.z = 0; J.hips.rotation.set(W([[0, 0], [0.72, -0.12], [HIT, 0.22], [OFF, 0.2], [1.95, 0], [LOOP, 0]]), 0, 0);
+  for (const [n, s] of [['L', -1], ['R', 1]]) { const st = n === 'L' ? -0.12 : 0.1; J['leg' + n].rotation.set(-1.15 * c + st - J.hips.rotation.x, 0, s * 0.1); J['shin' + n].rotation.x = 1.95 * c + 0.05; J['foot' + n].rotation.set(-0.8 * c - st, s * 0.22, -s * 0.1); }
+  J.spine.rotation.set(W([[0, 0.02], [0.3, 0.06], [0.72, -0.24], [0.87, -0.08], [HIT, 0.72, 'in'], [OFF, 0.62], [1.95, -0.02], [LOOP, 0.02]]), W([[0, -0.1], [0.72, -0.5], [0.87, -0.25], [HIT, 0.35], [OFF, 0.3], [2.0, -0.1], [LOOP, -0.1]]), W([[0, 0], [0.72, 0.21], [0.84, 0.21], [HIT, 0], [LOOP, 0]]));
+  J.head.rotation.set(W([[0, -0.02], [0.72, 0.1], [HIT, -0.62], [OFF, -0.55], [1.95, -0.02], [LOOP, -0.02]]), W([[0, 0.1], [0.72, 0.45], [HIT, -0.3], [OFF, -0.25], [2.0, 0.1], [LOOP, 0.1]]), 0);
+  J.armR.rotation.set(W([[0, -1.2], [0.72, -2.6], [0.8, -2.45], [0.9, -1.35], [HIT, -1.2], [OFF, -1.25], [1.95, -1.25], [LOOP, -1.2]]), 0, W([[0, 0.35], [0.72, 0.95], [0.82, 0.97], [HIT, 0.34], [OFF, 0.32], [1.95, 0.4], [LOOP, 0.35]])); J.foreR.rotation.set(W([[0, -0.35], [0.72, -0.2], [HIT, -0.12], [OFF, -0.2], [LOOP, -0.35]]), 0, 0);
+  J.armL.rotation.set(W([[0, 0.05], [0.72, -0.7], [HIT, 0.75, 'out'], [OFF, 0.6], [1.95, 0.05], [LOOP, 0.05]]), 0, -W([[0, 0.65], [0.72, 1.15], [HIT, 0.95], [OFF, 0.9], [1.95, 0.65], [LOOP, 0.65]])); J.foreL.rotation.x = -0.38;
+  // starts from the shoulder and goes back to it
+  const own = [J.armR, J.foreR].map((j) => j.quaternion.clone()), rest = W([[0, 1], [0.4, 0], [1.75, 0], [2.3, 1]]);
+  if (rest > 0) { shoulder(g, 0); [J.armR, J.foreR].forEach((j, i) => { j.quaternion.slerpQuaternions(own[i], j.quaternion.clone(), rest); }); }
+  // the swing stretches the front bellows; the hit shuts it, and a moment later the back cap runs on and shuts the other; then both spring open
+  const press = (q) => { const r = q - 0.17; return q < 0 ? -0.35 * sstep(-0.14, -0.07, q) * sstep(0, -0.06, q) : q < 0.045 ? q / 0.045 : r < 0 ? 1 : Math.exp(-r * 5) * Math.cos(r * 3.4 * TAU) * (1 - sstep(1.1, 1.4, r)); };
+  const k = press(h), kb = h < 0 ? 0 : h < 0.09 ? sstep(0.015, 0.09, h) : press(Math.max(h - 0.04, 0.05)); squash(w, k, kb);
+  // the arm leads and the heavy head lags behind it, so the butt never crosses his forearm.
+  // on the way down and while it rests, the handle's pitch is whatever puts the head exactly on the ground
+  pip.root.updateMatrixWorld(true); pip.J.handR.getWorldPosition(hp); g.worldToLocal(hp);
+  let al = W([[0, REST.pitch], [0.7, -0.6], [0.78, -0.66], [0.86, -0.1, 'in'], [HIT, 1.6, 'lin'], [OFF, 1.5, 'out'], [1.72, 0.6], [2.3, REST.pitch]]);
+  let a0 = 0.6, a1 = 2.3; for (let i = 0; i < 18; i++) { const m = (a0 + a1) / 2; lowest(hp.y, m, k) > 0.004 ? (a0 = m) : (a1 = m); } al = h >= 0 && u < OFF ? a0 : Math.min(h < 0 ? mix(al, a0, sstep(-0.06, 0, h)) : al, a0);
+  aim(g, pip, w, { pitch: al, lean: W([[0, REST.lean], [0.28, 1.21], [0.45, 1.11], [0.72, 0.82], [0.83, 0.9], [0.89, 0.6], [HIT, 0], [OFF, 0], [1.72, 0.6], [1.98, 0.85], [2.3, REST.lean]]), yaw: W([[0, REST.yaw], [0.72, 0], [0.88, 0.15], [HIT, 0.12], [OFF, 0.12], [1.72, 0.2], [2.3, REST.yaw]]), roll: REST.roll * rest });
+  pip.rig.headMat.map = pip.rig.faces[h > -0.03 && h < 0.3 ? 1 : 0]; // eyes shut on the bonk
+  // one soft ring on the ground
+  const q = h / 0.5; ring.visible = q > 0 && q < 1; if (ring.visible) { const R = mix(0.3, 0.78, 1 - (1 - q) ** 2), y = 1 - q * q; ring.scale.set(R, Math.max(0.05, y * R), R); ring.position.set(BONK_AT[0], 0.04, BONK_AT[1]); }
+}
+
+const PIP_BOX = [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged by the mallet" }];
+export default {
+  id: 'gear_base_toy_mallet', label: 'Squeaky Mallet', family: 'Weapons', old: 'gear_base_toy_mallet',
+  blurb: 'A moulded squeaky toy hammer: two hard cream caps, a pink accordion bellows that folds flat on a hit, and a yellow handle and yoke that hold it together.',
+  palette: [{ key: 'head', label: 'Bellows and grip', design: DESIGN.head }, { key: 'caps', label: 'Caps', design: DESIGN.caps }, { key: 'handle', label: 'Handle', design: DESIGN.handle }],
+  build: buildField, anims: ['idle'], animate: animateField,
+  hitbox: [{ type: 'cylinder', size: [0.55, 1.6], sensor: true, note: 'walk into it to pick it up' }],
+  views: [
+    { label: 'In the field' },
+    { label: 'Held', hitbox: PIP_BOX, build: onPip, animate: animateHeld, anims: ['hold'] },
+    { label: 'Bonk', hitbox: [...PIP_BOX, { type: 'cylinder', size: [0.62, 0.7], pos: [BONK_AT[0], 0, BONK_AT[1]], sensor: true, note: 'the bonk, at the moment it lands' }], build: buildBonk, animate: animateBonk, anims: ['bonk'] },
+  ],
+  notes: `weapon({ palette }) returns the bare mallet. Origin = middle of the fist, +Y = up the handle, +Z = the end that strikes (the old head lay along X). Trail points, also empty nodes "tip" and "base": (0, ${HEAD_Y}, ${REACH}) and (0, ${HEAD_Y}, -${REACH}). `
+    + `On a hit call squash(mallet, front, back): 1 shuts that bellows, 0 is rest, down to -0.5 stretches it. Shut the front in about 0.05 s, the back 0.04 s later, hold a tenth of a second, then a damped spring to 0. Each cap travels PRESS (${PRESS.toFixed(3)} m) and stays rigid; the pleats fold with two morph targets on the mesh "malletHead", so there is no scaling. `
+    + 'The picture and material are shared by every copy with the same palette. REST is the lean beside his shoulder that keeps the big head clear of his hat. The game finds nothing on this weapon by name.',
+};
