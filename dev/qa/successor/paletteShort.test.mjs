@@ -2,10 +2,12 @@
 //   - shows more than MAX_COLOURS colours, or shows two close shades as separate colours;
 //   - has a colour close to one of its named colours that neither follows it nor is listed in def.paletteKeeps;
 //   - names a colour its model does not use (a typo, or left over from an older model).
-// A piece that really needs more says why in def.manyColours. There is no list of known
-// failures: every piece passed when this check was added, so fix the piece.
+// A piece that really needs more says why in def.manyColours. Pieces still to fix are listed in
+// paletteShort.known.json under "colours", as in pieceRules.known.json. A listed piece that is fixed must come off, so it only gets shorter.
+// It started empty: fix the piece, do not add it.
 //   node dev/qa/successor/paletteShort.test.mjs [--list]
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { engine, silence, flag } from '../lib.mjs';
 import { palette, dress } from '../../../src/gfx/appearance.js';
 import { MAX_COLOURS, colourFamilies, closeShades, lookAlike, slotDesign, paintedSlots, shiftColour, paletteShift } from '../../../src/gfx/paletteShades.js';
@@ -42,6 +44,7 @@ export function complaints(def, colours, part) {
 
 // ---- every successor piece, in every look its switches and choices give it
 const { registry, kit } = await engine();
+const known = JSON.parse(readFileSync(new URL('./paletteShort.known.json', import.meta.url), 'utf8')).colours;
 const bad = []; let pieces = 0, moved = 0;
 for (const def of registry.allDefs()) {
   if (registry.isLegacy(def.id)) continue;
@@ -70,7 +73,7 @@ for (const def of registry.allDefs()) {
   } finally { q.restore(); }
   pieces++;
   if (flag('list')) console.log(def.id, Array.isArray(def.palette) ? def.palette.map((s) => s.label).join(', ') : colourFamilies(first || []).length);
-  if (worst.length) bad.push(`${def.id}: ${worst.join('; ')}`);
+  if (known.includes(def.id)) { if (!worst.length) bad.push(`${def.id} is fixed: take it out of paletteShort.known.json`); } else if (worst.length) bad.push(`${def.id}: ${worst.join('; ')}`);
 }
 for (const b of bad) console.log('  FAIL ' + b);
 if (bad.length) console.log('How to fix: the top of src/gfx/paletteShades.js.');
