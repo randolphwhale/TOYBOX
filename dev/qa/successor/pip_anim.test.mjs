@@ -38,8 +38,9 @@ for (const [st, a0, a1, scale] of [['spin', T.spinActive0, T.spinActive1, 1], ['
   ok(`${st} swoosh is the hitbox (size ${scale})`, Math.abs(R - T.spinRadius * scale) < 1e-3 && lo >= 0.2 * scale - 1e-6 && hi <= 1.4 * scale + 1e-6 && !early && !miss, `radius ${R.toFixed(3)}, band ${lo.toFixed(2)}..${hi.toFixed(2)}`); ok(`${st} swoosh is gone afterwards`, !s.mesh.visible); m.dispose();
 }
 for (const [n, hand] of [[1, 1], [2, 0], [3, 1]]) {
-  const m = make(), p = hero(); run(m, p, 30); m.punchAnim({ n }); let far = 0, who = -1; const c = new V();
-  run(m, p, 40, () => { m.root.updateMatrixWorld(true); for (const j of [0, 1]) { c.set(0, -0.12, 0).applyMatrix4(m.mittens[j].matrixWorld); if (c.z > far) { far = c.z; who = j; } } });
+  const m = make(), p = hero(); run(m, p, 30); m.punchAnim({ n }); let far = 0, who = -1, top = 0, low = 9, side = 0; const c = new V();
+  run(m, p, 40, () => { m.root.updateMatrixWorld(true); for (const j of [0, 1]) { c.set(0, -0.12, 0).applyMatrix4(m.mittens[j].matrixWorld); if (c.z > far) { far = c.z; who = j; side = c.x; } if (j === hand && m.pip.punch?.t < 0.2) { top = Math.max(top, c.y); low = Math.min(low, c.y); } } });
+  if (n === 3) ok('punch 3 is an upper hook: from his knee to above his face', low < 0.55 && top > 1.4, `${low.toFixed(2)} to ${top.toFixed(2)}`); else ok(`punch ${n} shows on its own side of the body`, side * (hand ? 1 : -1) > 0.35, `x ${side.toFixed(2)}`);
   ok(`punch ${n} uses his ${hand ? 'left' : 'right'} hand`, who === hand && far > 0.6, `reach ${far.toFixed(2)}`); ok(`punch ${n} lets go`, !m.pip.punch && m.limbs.arm.every((L) => Math.abs(L.stretch - 1) < 0.05)); m.dispose();
 }
 console.log(`pip_anim ${pass} passed, ${fail} failed`); if (fail) process.exitCode = 1;

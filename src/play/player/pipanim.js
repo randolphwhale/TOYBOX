@@ -547,22 +547,27 @@ export class PipAnim {
     // the grip angles above are measured from a straight arm: take the elbow back out of the wrist
     m.grip.rotation.x += (gripX + (m.cur.elbR || 0) - m.grip.rotation.x) * (sw ? 1 : Math.min(1, dt * 14));
   }
-  // Unarmed combo. n: 1 = left straight, 2 = right straight, 3 = left hook. The fist is out from active[0] to active[1].
+  // Unarmed combo. n: 1 = left straight, 2 = right straight, 3 = left upper hook (rises from his knee to his hat). The fist is out from active[0] to active[1].
   startPunch({ n = 1, dur = n === 3 ? 0.36 : 0.24, active = n === 3 ? [0.1, 0.2] : [0.06, 0.13], heavy = n === 3 } = {}) { this.punch = { n, dur, a0: active[0], a1: active[1], heavy, t: 0 }; }
   punchLayer(dt, p, sp, T, st, busy) {
     const P = this.punch; P.t += dt; if (P.t >= P.dur + 0.1 || busy || st === 'spin' || st === 'airspin' || this.m.swingA) { this.punch = null; return; }
     const j = P.n === 2 ? 0 : 1, g = SG[j], q = 1 - j, hook = P.n === 3, out = easeOut(P.t / P.a0), back = smooth((P.t - P.a1) / Math.max(0.05, P.dur - P.a1)), end = 1 - smooth((P.t - P.dur) / 0.1), k = out * (1 - back);
-    const lean = p.grounded ? 1 : 0.6; T.torsoX = lerp(T.torsoX, 0.16, end * 0.8) + 0.08 * k; T.mouth = Math.max(T.mouth, 0.7 * k);
-    const pole = _pole.set(g * (hook ? 1 : 0.5), hook ? 0.35 : -0.5, -0.4);
-    if (!hook) { // straight: shoulder and hip go with the fist
-      T.torsoY = lerp(0.45 * g, -0.6 * g, k) * end; const z = lerp(0.3, 0.74, k); this.hand(j, lerp(0.24, 0.03, k), lerp(0.8, 0.85, k), z, { tag: 'jab', fast: true, k: end, dir: _a.set(0, 0.02, 1), palm: _b.set(-g * 0.5, -1, 0), pole });
-    } else { // hook: the whole body turns through it, fist travels round in an arc
-      const a = lerp(1.5, -0.55, smooth(P.t / lerp(P.a0, P.a1, 0.75))) * (1 - back) + 0.9 * back; T.torsoY = lerp(0.85, -1.0, smooth(P.t / P.a1)) * g * (1 - back) * end; const R = lerp(0.5, 0.8, out) - 0.28 * back; this.hookA = a * g;
-      this.hand(j, Math.sin(a) * R, 0.84, Math.cos(a) * R, { tag: 'hook', fast: true, k: end, dir: _a.set(-g * Math.cos(a), 0, Math.sin(a)).addScaledVector(_s.set(g * Math.sin(a), 0, Math.cos(a)), 0.8), palm: _b.set(0, -1, 0), pole }); T.torsoZ += -0.14 * g * k; T.bodyY -= 0.05 * k * lean;
+    // Seen from behind (the game camera) his body hides whatever happens on the middle line, so each fist flies out on its own
+    // side of the body and the other hand stays tucked under his chin, out of sight: left, right, left always reads.
+    const lean = p.grounded ? 1 : 0.6; T.torsoX = lerp(T.torsoX, 0.14, end * 0.8) + 0.1 * (hook ? 0 : k); T.mouth = Math.max(T.mouth, 0.7 * k);
+    const pole = _pole.set(g, hook ? -0.6 : -0.3, -0.4);
+    if (!hook) { // straight: hip, shoulder and the whole body go with the fist
+      T.torsoY = lerp(0.6 * g, -0.75 * g, k) * end; T.bodyX -= 0.05 * g * k; T.torsoZ += 0.1 * g * k;
+      this.hand(j, lerp(0.46, 0.52, k), lerp(0.8, 0.7, k), lerp(0.0, 0.8, k), { tag: 'jab', fast: true, k: end, dir: _a.set(0, 0.02, 1), palm: _b.set(-g * 0.4, -1, 0), pole });
+    } else { // upper hook: he drops and coils, then the fist swings up from beside his knee to above his hat brim, lifting him onto his toes
+      const u = sat(P.t / P.a1), coil = bump(u / 0.62), w = smooth((u - 0.28) / 0.62), up = w * (1 - back), a = lerp(2.0, 0.5, w), R = lerp(0.56, 0.76, bump(w * 0.8)); this.hookA = a * g;
+      T.torsoY = lerp(1.0 * coil, -0.8, w) * g * (1 - back) * end; T.torsoX += 0.3 * coil * (1 - w) - 0.34 * up; T.torsoZ += 0.22 * g * coil * (1 - w) + 0.16 * g * up; T.bodyX += 0.05 * g * up;
+      T.bodyY += (-0.17 * coil * (1 - w) + 0.12 * up) * lean;
+      const y = lerp(0.42, 1.5, w); this.hand(j, lerp(Math.sin(a) * R, 0.34, back), lerp(y, 0.85, back), lerp(Math.cos(a) * R, 0.3, back), { tag: 'hook', fast: true, k: end, dir: _a.set(-g * 0.25 * w, lerp(-0.4, 1, w), lerp(0.7, 0.35, w)), palm: _b.set(-g, 0, -0.5), pole });
     }
-    this.hand(q, 0.2, 0.92, 0.4, { tag: 'guard', k: end * 0.9, dir: _a.set(0.2 * g, 0.9, 0.4), palm: _b.set(g, 0, 0) }); T.headY = -T.torsoY * 0.85; T.headX = -T.torsoX * 0.5;
-    T['fist' + N[j]] = (hook ? 0.6 : 0.48) * k; m_direct(this.m, 'torsoY', T.torsoY, k > 0.05); // the snap must not be eased away
-    if (p.grounded && sp < 2.5 && st !== 'crouch' && st !== 'tiptoe') { const f = end * (0.4 + 0.6 * out); this.foot(j, 0.17, (hook ? 0.17 : 0.2) * f, { yaw: hook ? -0.35 * k : 0.05, pitch: hook ? 0.3 * k : 0, tag: 'fight' }); this.foot(q, 0.19, -0.16 * f, { yaw: 0.45, pitch: 0.35 * f, tag: 'fight' }); T.bodyZ += 0.09 * k; T.bodyY -= 0.05 * f; }
+    this.hand(q, 0.1, 0.9, 0.36, { tag: 'guard', k: end * 0.9, dir: _a.set(0.2 * g, 0.9, 0.4), palm: _b.set(g, 0, 0) }); T.headY = -T.torsoY * 0.85; T.headX = -T.torsoX * 0.5 - (hook ? 0.12 * k : 0);
+    T['fist' + N[j]] = (hook ? 0.65 : 0.55) * k; m_direct(this.m, 'torsoY', T.torsoY, k > 0.05); if (hook) m_direct(this.m, 'bodyY', T.bodyY, k > 0.05); // the snap must not be eased away
+    if (p.grounded && sp < 2.5 && st !== 'crouch' && st !== 'tiptoe') { const f = end * (0.4 + 0.6 * out); this.foot(j, 0.17, (hook ? 0.17 : 0.2) * f, { yaw: hook ? -0.35 * k : 0.05, pitch: hook ? 0.6 * k : 0, tag: 'fight' }); this.foot(q, 0.19, -0.16 * f, { yaw: 0.45, pitch: (hook ? 0.35 + 0.25 * k : 0.35) * f, tag: 'fight' }); T.bodyZ += 0.09 * k; if (!hook) T.bodyY -= 0.05 * f; }
   }
 
   // ------------------------------------------------------------ put the pose on the model
