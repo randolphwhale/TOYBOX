@@ -13,5 +13,13 @@
     "gear_gallery_pump"
    ]
   }
- ]
+ ],
+ "labels": {
+  "gear_base_bow": "Bow",
+  "gear_base_slingshot": "Slingshot",
+  "gear_base_toy_mallet": "Squeaky Mallet",
+  "gear_base_toy_blaster": "Toy Blaster",
+  "gear_base_grappling_hook": "Grappling Hook",
+  "gear_gallery_pump": "Boardwalk Shotgun"
+ }
 }
