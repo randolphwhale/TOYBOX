@@ -108,14 +108,16 @@ export const MENU_DEFAULTS = MENU_CODES;
 
 // Editor keys: listed (read-only in v3) so the Controls panel shows every key the game uses. [group, label, keys]
 export const EDITOR_KEYS = [
-  ['Tools', 'Select / Place / Paint area', 'V / B / N'], ['Tools', 'Line brush / Scatter brush / Erase', 'L / K / X'], ['Tools', 'Eyedropper', 'Alt + click'],
+  ['Tools', 'Select / Place / Paint area', 'V / B / N'], ['Tools', 'Line brush / Scatter brush / Erase', 'L / K / X'], ['Tools', 'Eyedropper', 'I / Alt + click'],
   ['Tools', 'Back to Select, deselect', 'Esc / right-click'],
-  ['Building', 'Rotate 90 degrees / back', 'R / Shift R'], ['Building', 'Turn 15 degrees', 'Q / E'], ['Building', 'Layer down / up', '[ / ]'],
+  ['Building', 'Rotate 90 degrees / back', 'R / Shift R'], ['Building', 'Turn 15 degrees', 'Q / E'], ['Building', 'Slice down / up', '[ / ]'],
+  ['Building', 'Slice freely / five steps', 'Shift + [ ] / Alt + [ ]'], ['Building', 'Stay on the slice while held', 'Alt'],
+  ['Building', 'Move the piece you are placing', 'Arrow keys, Shift + up / down for height, Enter places'],
   ['Building', 'Off-grid while held', 'Shift'], ['Building', 'Snap on or off', 'G'], ['Building', 'Raise / lower / drop to ground', 'PgUp / PgDn / End'],
   ['Selecting', 'Add / remove from selection', 'Shift + click / Ctrl + click'], ['Selecting', 'Box select / select all', 'drag empty space or Shift drag / Ctrl A'],
   ['Selecting', 'Move / rotate / size gizmo', '1 / 2 / 3'],
   ['Editing', 'Undo / redo', 'Ctrl Z / Ctrl Y'], ['Editing', 'Duplicate / copy / paste', 'Ctrl D / Ctrl C / Ctrl V'], ['Editing', 'Delete', 'Del / Backspace'],
-  ['Editing', 'Nudge', 'Arrow keys'], ['Editing', 'Save / save selection as stamp', 'Ctrl S / Ctrl Shift S'],
+  ['Editing', 'Nudge / up or down / by 0.1 m', 'Arrow keys / Shift + up, down / Alt + arrows'], ['Editing', 'Save / save selection as stamp', 'Ctrl S / Ctrl Shift S'],
   ['Brushes', 'Finish / undo last point / cancel', 'Enter / Backspace / Esc'], ['Brushes', 'Spacing or radius', '- / ='],
   ['Camera', 'Orbit / pan', 'right-drag / middle-drag, Space + drag, W A S D'], ['Camera', 'Zoom / focus selection', 'wheel / F'],
   ['Play', 'Play from the start / test from here', 'P / Shift P'], ['Play', 'Back to the editor', 'Tab'], ['Help', 'Cheat sheet', '? / F1'], ['Help', 'Find anything', 'Ctrl K / /'],

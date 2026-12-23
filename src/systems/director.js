@@ -37,6 +37,7 @@
 import * as THREE from 'three';
 import { cutsceneUI } from '../ui/hud/cutscene.js';
 import { makePath } from '../motion/Path.js';
+import { sizedName } from '../parts/sizes.js';
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const EASES = {
@@ -588,7 +589,7 @@ export function bossIntro(ctx, e, o = {}) {
   const yaw = Number.isFinite(e.yaw) ? e.yaw : 0;
   const center = new THREE.Vector3(e.pos.x, e.pos.y + h * 0.55, e.pos.z);
   const dur = intro.dur ?? 2.8;
-  const name = o.title ?? intro.title ?? String(def.label || e.part?.type || 'Boss').replace(/\s*\((mini-?boss|boss)\)\s*/i, '');
+  const name = o.title ?? intro.title ?? String(sizedName(def, e.part) || 'Boss').replace(/\s*\((mini-?boss|boss)\)\s*/i, '');
   const sub = o.subtitle ?? intro.subtitle ?? ((def.tags || []).includes('miniboss') ? 'Mini-boss' : 'Boss');
   return director(ctx).play([
     { orbit: { center, radius: dist, height, from: yaw - 0.55, to: yaw + 0.35 }, look: center, dur: 0.9, hold: dur - 0.9, ease: 'out', fov: 48, shake: 0.15 },
