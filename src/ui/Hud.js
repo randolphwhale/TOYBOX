@@ -1,3 +1,4 @@
+import { movesetOf } from '../play/player/moveset.js';
 import { movementGuide } from './hud/movementGuide.js';
 import { playtestStrip } from './hud/playtest.js';
 import * as THREE from 'three';
@@ -202,7 +203,7 @@ export class Hud {
       this._checkT = setTimeout(() => this._checkOut(), 0);
     });
     // Knack badge (feel.md 7): a move unlocked by a rule / pickup; the first use of a freshly learned move gets a small cheer
-    on('playerKnack', (p) => { if (p?.on && p.name && !this.knackSeen.has(p.name)) { this.knackSeen.add(p.name); this.learned.add(p.name); if (this._coachOk(p.name)) this.knackQ.push(p.name); } });
+    on('playerKnack', (p) => { if (p?.on && !p.reset && p.name && !this.knackSeen.has(p.name)) { this.knackSeen.add(p.name); this.learned.add(p.name); if (this._coachOk(p.name)) this.knackQ.push(p.name); } });
     on('playerMove', (p) => {
       // An air spin is also a spin. Celebrate one use, even if both
       // abilities were just learned, and prefer the specific name.
@@ -460,7 +461,7 @@ export class Hud {
   // Level Settings > Hero moves > Move tips (level.ext.player.coaching): 'off' = no "New move" badges, 'first' = each once per save
   // (per game when a game runs it), anything else = every play session
   _coachOk(name) {
-    const pm = globalThis.document?.documentElement?.dataset?.tbMoveTips; const mode = pm === 'off' || pm === 'first' ? pm : pm === 'on' ? 'on' : this.ctx?.level?.ext?.player?.coaching; // W5a-FRONT: Settings > Game > Move tips overrides the level
+    const pm = globalThis.document?.documentElement?.dataset?.tbMoveTips; const mode = pm === 'off' || pm === 'first' ? pm : pm === 'on' ? 'on' : movesetOf(this.ctx?.level).coaching; // W5a-FRONT: Settings > Game > Move tips overrides the level
     if (mode === 'off') return false;
     if (mode !== 'first') return true;
     const key = 'toybox.coachseen.v1'; const gid = this.ctx?.gameInfo?.game?.id || 'levels';

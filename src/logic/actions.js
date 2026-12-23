@@ -197,6 +197,10 @@ export const ACTIONS = {
     X.caption(text, speaker?.displayName || (typeof who === 'string' && !who.startsWith('@') && !who.startsWith('#') ? who : ''), sec);
   },
   knack(X, a) { const n = String(a.value ?? a.name ?? a.move ?? '').trim(); if (n) X.ctx.player?.setMove?.(n, a.on !== false); },
+  // follow-ups and jump sizes (play/player/moveset.js); they last until the level restarts, a reset, or another rule
+  comboMove(X, a) { if (a.from && a.next) X.ctx.player?.setChain?.(String(a.from), String(a.next), a.on !== false); },
+  jumpSize(X, a) { const h = num(a.h, 0), d = num(a.d, 0); X.ctx.player?.setJump?.(String(a.value ?? a.jump ?? 'jump'), h > 0 || d > 0 ? { ...(h > 0 ? { h } : {}), ...(d > 0 ? { d } : {}) } : null); },
+  resetMoves(X) { X.ctx.player?.resetMoveset?.(); },
   askControlMode() {
     if (typeof document === 'undefined' || document.__qaStub) return;
     globalThis.window?.app?.pause?.openControls?.('scheme');

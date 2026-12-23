@@ -229,6 +229,9 @@ export class App {
     if(!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
       playLevel.ext??={};playLevel.ext.threadPreview={...structuredClone(board.currentGame().options.threads),testLevel:board.editingLevel()};
     }
+    // the open game's own moveset, as GameRunner hands it to its levels
+    const gameMoves=!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.player;
+    if(gameMoves){playLevel.ext??={};playLevel.ext.gamePlayer=structuredClone(gameMoves)}
     const tables=!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.learnsets;
     if(tables){playLevel.ext??={};playLevel.ext.battle??={};playLevel.ext.battle.learnsets=structuredClone(tables)}
     this.world = new PLAY.World(playLevel, { scene: this.scene, renderer: this.renderer, camera: this.camera, dom: this.renderer.domElement, registry, kit, sfx, particles: this.particles, hud: this.hud, env: this.env, onExit: () => this.leavePlay(), save: this.runner?.save || opts?.areaSave || undefined });

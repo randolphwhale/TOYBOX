@@ -7,6 +7,7 @@ import { levelSongs } from '../../audio/songFile.js';
 // the 30 recipes of rules_vocab 8 (add the card, or build the parts and rules right here).
 // Exports renderCard() for the Wire tool's pop-up card. All edits go through commitRules() (one undo step each).
 import { MOVE_NAMES } from '../../play/player/states.js';
+import { FOLLOW_FROM, FOLLOW_NEXT, JUMPS } from '../../play/player/moveset.js';
 import { registerPanel } from './registry.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
@@ -35,6 +36,8 @@ const BEHAV = [['chase', 'chase the hero'], ['pace', 'pace'], ['guard', 'guard']
 const GRAV = [['low', 'low'], ['moon', 'moon'], ['normal', 'normal'], ['high', 'high']];
 const SPEEDS = [[0.25, 'x0.25'], [0.5, 'x0.5'], [1, 'x1'], [1.5, 'x1.5'], [2, 'x2'], [3, 'x3']];
 const MOVES = MOVE_NAMES.map((m) => [m, m.replace(/([A-Z])/g, ' $1').toLowerCase()]);
+const lower = (l) => l.map(([k, t]) => [k, t.toLowerCase()]);
+const JUMP_SIZES = Object.entries(JUMPS).map(([k, j]) => [k, j.label.toLowerCase()]);
 const ITEMS = [['coin', 'coins'], ['key', 'keys'], ['heart', 'hearts'], ['star', 'stars'], ['spark', 'sparks']];
 const TOD = [['dawn', 'dawn'], ['day', 'day'], ['dusk', 'dusk'], ['night', 'night'], ['6', '6:00'], ['12', '12:00'], ['18', '18:00'], ['0', 'midnight']];
 const FAMS = ['Collecting', 'Fighting', 'Places', 'Switches', 'Time', 'Story', 'Game'];
@@ -102,6 +105,9 @@ export const ACTION_UI = {
   hurt: { fam: 'Hero', t: ['hurt', S('group', 'whoOrGroup'), S('value', 'enum', { opts: [[1, 'by 1'], [2, 'by 2'], [3, 'by 3'], ['ko', '(knock out)']], d: 1 })], make: () => ({ value: 1 }) },
   checkpoint: { fam: 'Hero', t: ['save progress', S('at', 'place', { none: 'where the hero is', word: 'at' })] },
   knack: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'teach the hero'], [false, 'take away']], d: true }), 'the', S('value', 'enum', { opts: MOVES, d: 'groundPound' }), 'move'], make: () => ({ value: 'groundPound', on: true }) },
+  comboMove: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'let the hero'], [false, 'stop the hero']], d: true }), S('next', 'enum', { opts: lower(FOLLOW_NEXT), d: 'dive' }), 'after a', S('from', 'enum', { opts: lower(FOLLOW_FROM), d: 'airSpin' })], make: () => ({ from: 'airSpin', next: 'dive', on: true }) },
+  jumpSize: { fam: 'Hero', t: ['make the', S('value', 'enum', { opts: JUMP_SIZES, d: 'jump' }), S('h', 'num', { d: 0 }), 'm high and', S('d', 'num', { d: 0 }), 'm far (0 = usual)'], make: () => ({ value: 'jump', h: 4, d: 0 }) },
+  resetMoves: { fam: 'Hero', t: ["give the hero back this level's own moves"], make: () => ({}) },
   gravity: { fam: 'Hero', t: ['set gravity to', S('value', 'enum', { opts: GRAV, d: 'low' })], make: () => ({ value: 'low' }) },
   say: { fam: 'Story', t: [S('who', 'speaker'), 'says', S('text', 'text', { ph: 'Hello!' })], make: () => ({ text: 'Well done!' }) },
   askControlMode: { fam:'Story', t:['choose controls'], make: () => ({}) },
