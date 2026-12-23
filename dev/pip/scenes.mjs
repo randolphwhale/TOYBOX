@@ -56,6 +56,7 @@ export const SCENES = {
   carry_over: { ...still('run', "p.model.setCarry('overhead');p.vel.z=5"), every: 5, count: 8 },
   carry_hand: { ...still('run', "p.model.setCarry('hand');p.vel.z=4"), every: 5, count: 8 },
   small: { setup: 'p.scale=0.6;p.model.growScale=0.6', keys: [[60, W], [3, W + ' ' + M], [60, W]], from: 50, every: 3, count: 12 },
+  combo: { ...still('idle', `const n={6:1,21:2,36:3}[i];if(n)p.model.punchAnim({n})`), from: 6, every: 3, count: 20, views: ['chase', 'front', 'side', 'sideR'] },
   punch1: punch(1), punch2: punch(2), punch3: punch(3),
   seat: { ...still('mounted', "p.mounted={part:{}};p.model.riderPose='seat'"), from: 20, every: 15, count: 8 },
   sleep: { ...still('mounted', "p.mounted={part:{}};p.model.riderPose='sleep'"), from: 20, every: 20, count: 6, views: ['side', 'q', 'top'] },
