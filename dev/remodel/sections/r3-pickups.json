@@ -1,0 +1,27 @@
+{
+ "title": "Coins and pickups",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Coins, stars and pickups",
+   "pieces": [
+    "coin",
+    "big_coin",
+    "goal_star",
+    "bonus_star",
+    "gem",
+    "key",
+    "heart"
+   ]
+  }
+ ],
+ "labels": {
+  "coin": "Coin",
+  "big_coin": "Big Coin",
+  "goal_star": "Goal Star",
+  "bonus_star": "Bonus Star",
+  "gem": "Treasure Gem",
+  "key": "Key",
+  "heart": "Heart"
+ }
+}
