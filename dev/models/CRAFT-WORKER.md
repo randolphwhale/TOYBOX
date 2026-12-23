@@ -21,7 +21,7 @@ You have no other job and no deadline. The owner has said that earlier workers r
 - Original only: no Nintendo marks, characters or signature objects. No faces on objects. Numbers and letters are plain sans serif, and a "1" is one straight bar. No em dashes in any text.
 
 ## Technical
-- Your file is `src/successor/models/world/<id>.js`; replace its content. Helpers go in the same file, or in `_c_<id>.js`. Edit nothing else: not worldkit.js, not `_plain.js`, not another piece. Import only from `../worldkit.js` and, if useful, `./_plain.js`. Do not import `_p_*.js`: that is the round 2 look.
+- Your file is `src/successor/models/r3/<id>.js`; replace its content. Helpers go in the same file, or in `_platforms_<id>.js`. Edit nothing else: not worldkit.js, not `_plain.js`, not another piece. Import only from `../worldkit.js` and, if useful, `./_plain.js`. Do not import `_p_*.js`: that is the round 2 look.
 - Same module shape as now: `id, label, family, size, build(opts), animate(g, t, opts), variants, hitbox, notes`. Keep `opts` names, footprint, walkable heights and origin (bottom centre, front +Z, metres; Pip is 2.1 m tall). Keep moving node names where they still make sense and report every name the game must drive.
 - `build` and `animate` are pure: no clock, no Math.random. Animations loop, with wind-up, contact and follow-through where the piece acts.
 - **Resizable pieces are rebuilt at their real size.** Frame, bolts and boards keep their size in metres and repeat; texture never stretches. Check a small, a long and a big one.
@@ -42,3 +42,9 @@ You have no other job and no deadline. The owner has said that earlier workers r
 5. Do not commit, push, publish or message anyone, and do not start other agents.
 
 Report in under 200 words: the three designs and why this one won, triangles and draw calls, node names and functions the game must drive, changed hitboxes, tags of your best pictures, and honest remaining weaknesses.
+
+## If you do a second pass on a built piece
+The design is settled and a critic has sent it back for the points in your prompt. Look at it first (compare, shot, handheld pixel view), then take the points in order.
+Most are about calming: fewer competing marks, one clear reading at handheld size, large quiet areas beside crisp edges. Calm it without going back to clay: keep the construction, crisp bevels,
+material sheen and painted edge light. If you disagree with a point, test it in a render and say what you saw. At least four more rounds of looking and improving, and check that nothing listed as "keep" got worse.
+Files are now in `src/successor/models/r3/`; round 2 is back in `models/world/`. Import only `../worldkit.js` and your own `_platforms_<id>.js`.
