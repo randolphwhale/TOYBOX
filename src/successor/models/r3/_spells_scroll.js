@@ -7,6 +7,7 @@
 //     school  ember rime tempest tide grove dawn dusk clockwork: the silk's colour, which is all that shows the school
 //     type    bolt zone ward move shape summon charm trick: accepted, no longer drawn
 //     face    'spell' | 'school' (only the school's mark) | 'mystery' (one tied roll with a "?" seal; it opens when collected)
+//     cost    452 triangles, sealed 498: the gate allows a pickup 500
 //     color   the spell's own colour, for the fallback only.   size: 'full' | 'mini' (132 triangles, 1 draw, origin in its middle)
 //   idle(g, t)                       bob, spin and breathe     collect(g, t, { face, from })   snap shut, leap, unroll, vanish (COLLECT seconds)
 //   setOpen(g, 0..1)                 roll it by hand           joints in g.userData.J: spin > body > top, bottom, seal; and halo (an empty node the game expects)
@@ -130,7 +131,7 @@ export function fallback(g, { school = 'clockwork', color = null } = {}) { turne
 // ===================================================================
 const AW = 512, AH = 256;
 const A = { // x, y, w, h. The stamp lies in a field of silk, so nothing else bleeds into it
-  paper: [0, 0, 232, 256], stamp: [246, 6, 176, 176], silk: [300, 200, 60, 40], coil: [430, 0, 82, 82], seal: [430, 84, 82, 82], wood: [430, 168, 82, 54], cream: [430, 224, 40, 32], ribbon: [472, 224, 40, 32],
+  paper: [0, 0, 232, 256], stamp: [254, 6, 156, 156], silk: [300, 200, 60, 40], coil: [430, 0, 82, 82], seal: [430, 84, 82, 82], wood: [430, 168, 82, 54], cream: [430, 224, 40, 32], ribbon: [472, 224, 40, 32],
 };
 const PAPER = '#fbe6ba', SHADE = '#e3b478', WOOD = '#a9602f', WAX = '#c93350', RIBBON = '#f0cf86';
 const uvOf = ([x, y, w, h], u, v) => [(x + 1 + u * (w - 2)) / AW, 1 - (y + 1 + v * (h - 2)) / AH]; // v runs down, as in the picture
@@ -147,7 +148,7 @@ function paintAtlas(g, { school, face, emblem, color }) {
     for (const [y0, y1] of [[0, 40], [h, h - 32]]) { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, SHADE); q.addColorStop(1, K.hex(SHADE, 0)); g.fillStyle = q; g.fillRect(0, 0, w, h); } // the shade of the rolls
     g.drawImage(print(188, false), w / 2 - 94, h / 2 - 94);
   });
-  inside(A.stamp, (w) => g.drawImage(print(166, true), w / 2 - 83, w / 2 - 83));
+  inside(A.stamp, (w) => g.drawImage(print(148, true), w / 2 - 74, w / 2 - 74));
   inside(A.cream, (w, h) => { g.fillStyle = SHADE; g.fillRect(0, 0, w, h); });
   inside(A.ribbon, (w, h) => { g.fillStyle = RIBBON; g.fillRect(0, 0, w, h); });
   inside(A.wood, (w, h) => { // across: from the roll to the tip. Down: from one side of the knob to the other, so the grain runs straight through the wood
@@ -166,7 +167,7 @@ function paintAtlas(g, { school, face, emblem, color }) {
 // 4. The shape
 // ===================================================================
 const FAT = [0.05, 0.142], NIP = 0.004; // the sealed scroll is one full roll: the lower roll, made small, lies hidden inside it
-const W = 0.29, H = 0.36, R = 0.09, TH = 0.015, FLAT = 6, ROUND = 20; // half width of the sheet, half its open length, roll radius, paper thickness; steps along half the open sheet and round a roll
+const W = 0.29, H = 0.36, R = 0.09, TH = 0.015, FLAT = 3, ROUND = 14; // half width of the sheet, half its open length, roll radius, paper thickness; steps along half the open sheet and round a roll
 const SHUT = (R - TH * 0.25) / H, PH = 8 / 9 * H, PB = 6 / 9 * H; // PH, PB: half the length of the printed paper and of the stamp
 export const DIM = { W, H, R, TH, SHUT };
 
@@ -177,8 +178,8 @@ export const DIM = { W, H, R, TH, SHUT };
 const NODE = { front: (i) => i, back: (i) => 2 * FLAT + 1 + i, roll: (e, j) => (2 * FLAT + 1) * 2 + e * (ROUND + 1) + j, mid: (e) => (2 * FLAT + 1) * 2 + 2 * (ROUND + 1) + e };
 function sheetGeo(ends, plainBack) {
   const row = [], uv = [], idx = [], V = (x, node, look, t = SILK) => { row.push([x, node, look]); uv.push(...t); return row.length - 1; }, quad = (a, b, c, d) => idx.push(a, b, c, a, c, d); // look: 0 plain, 1 paper, 2 stamp, 3 / -3 faces right / left, 4 / -4 the same on the rim of an end disc
-  const front = (n0, n1, l, t) => quad(V(-1, n0, l, t), V(1, n0, l, t), V(1, n1, l, t), V(-1, n1, l, t)), cols = plainBack ? [-1, 1] : [-1, -PB / W, PB / W, 1]; // every row is cut in the same places, or hairline cracks show
-  const back = (n0, n1) => { for (let c = 1; c < cols.length; c++) { const l = c === 2 ? 2 : 0; quad(V(cols[c], n0, l), V(cols[c - 1], n0, l), V(cols[c - 1], n1, l), V(cols[c], n1, l)); } };
+  const front = (n0, n1, l, t) => quad(V(-1, n0, l, t), V(1, n0, l, t), V(1, n1, l, t), V(-1, n1, l, t));
+  const back = (n0, n1) => { const l = plainBack ? 0 : 2; quad(V(1, n0, l), V(-1, n0, l), V(-1, n1, l), V(1, n1, l)); }; // the stamp lies in a field of silk that reaches both edges
   for (let i = 0; i < 2 * FLAT; i++) {
     front(NODE.front(i), NODE.front(i + 1), 1); back(NODE.back(i), NODE.back(i + 1));
     for (const d of [-1, 1]) { const q = [NODE.front(i), NODE.back(i), NODE.back(i + 1), NODE.front(i + 1)].map((n) => V(d, n, 3 * d, plainBack ? SILK : CREAM)); quad(...(d > 0 ? q : q.reverse())); } // the cut edge
@@ -213,7 +214,7 @@ function layPaper(g, open, fat = 0, bow = 0.028) {
     const [x, node, look] = row[i], a = node * 6, q = i * 3; p[q] = x * W * at[a + 5]; p[q + 1] = at[a]; p[q + 2] = at[a + 1];
     if (Math.abs(look) > 2) { n[q] = Math.sign(look); n[q + 1] = n[q + 2] = 0; } else { n[q] = 0; n[q + 1] = at[a + 2]; n[q + 2] = at[a + 3]; }
     if (Math.abs(look) === 4) { const e = node < NODE.roll(1, 0) ? 0 : 1, j = node - NODE.roll(e, 0), k = j / ROUND * TAU, r = 0.5 * (1 - thin * j / ROUND / (rad[e] + TH / 2)), o = uvOf(A.coil, 0.5 + Math.sin(k) * r, 0.5 - Math.cos(k) * r); t[i * 2] = o[0]; t[i * 2 + 1] = o[1]; } // the rings follow the paper
-    if (look === 1 || look === 2) { const o = look === 1 ? uvOf(A.paper, x * 0.5 + 0.5, clamp(0.5 - at[a + 4] / PH * 0.5, 0, 1)) : uvOf(A.stamp, 0.5 - Math.sign(x) * 0.5, clamp(0.5 - at[a + 4] / PB * 0.5, 0, 1)); t[i * 2] = o[0]; t[i * 2 + 1] = o[1]; }
+    if (look === 1 || look === 2) { const o = look === 1 ? uvOf(A.paper, x * 0.5 + 0.5, clamp(0.5 - at[a + 4] / PH * 0.5, 0, 1)) : uvOf(A.stamp, 0.5 - x * W / PB * 0.5, clamp(0.5 - at[a + 4] / PB * 0.5, 0, 1)); t[i * 2] = o[0]; t[i * 2 + 1] = o[1]; }
   }
   for (const k of ['position', 'normal', 'uv']) g.attributes[k].needsUpdate = true; g.computeBoundingSphere(); g.boundingBox = null; return { h, mid };
 }
@@ -233,22 +234,22 @@ function writer() {
   return { v, tri, quad, done, lathe };
 }
 // one plain turned end: a short neck, sunk into the roll, then a ball a little flatter than round. On the sealed roll, drawn 1.6 times as thick, it is slimmer
-const KNOB = [[-0.02, 0.036], [0.021, 0.036], ...[120, 97, 73, 49, 25, 0].map((d) => { const a = d * Math.PI / 180; return [0.05 + 0.056 * Math.cos(a), 0.071 * Math.sin(a)]; })];
+const knob = (list) => [[-0.02, 0.036], [0.021, 0.036], ...list.map((d) => { const a = d * Math.PI / 180; return [0.05 + 0.056 * Math.cos(a), 0.071 * Math.sin(a)]; })], KNOB = knob([112, 72, 34, 0]), SLIM = knob([108, 50, 0]).map(([x, r]) => [x * 0.86, r * 0.78]);
 const rollers = {};
 function rollerGeo(sealed, rods) {
   return (rollers[sealed + '' + rods] ??= (() => {
-    const w = writer(); if (rods) for (const part of [0, 1]) for (const d of [-1, 1]) w.lathe(sealed ? KNOB.map(([x, r]) => [x * 0.86, r * 0.78]) : KNOB, 16, d, d * W, 0, 0, A.wood, part);
+    const w = writer(); if (rods) for (const part of [0, 1]) for (const d of [-1, 1]) w.lathe(sealed ? SLIM : KNOB, sealed ? 7 : 8, d, d * W, 0, 0, A.wood, part);
     if (sealed) seal(w); return w.done(true);
   })());
 }
 // what ties the shut scroll: one flat ribbon round it, and a round seal on the front and on the back
 function seal(w) {
-  const r = FAT[1] + TH / 2 + 0.006, y0 = NIP, z0 = FAT[1] - R, hw = 0.042, n = 20, P = (x, a, q) => [x, y0 + Math.cos(a) * q, z0 + Math.sin(a) * q], t = TIE;
+  const r = FAT[1] + TH / 2 + 0.006, y0 = NIP, z0 = FAT[1] - R, hw = 0.042, n = 12, P = (x, a, q) => [x, y0 + Math.cos(a) * q, z0 + Math.sin(a) * q], t = TIE;
   for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, N1 = (q) => [0, Math.cos(q), Math.sin(q)]; w.quad(w.v(P(-hw, a, r), N1(a), t, 2), w.v(P(hw, a, r), N1(a), t, 2), w.v(P(hw, b, r), N1(b), t, 2), w.v(P(-hw, b, r), N1(b), t, 2));
     for (const e of [-1, 1]) w.quad(...[[a, r], [b, r], [b, r - 0.014], [a, r - 0.014]].map(([q, k]) => w.v(P(e * hw, q, k), [e, 0, 0], t, 2))); }
-  for (const e of [1, -1]) { // a flat disc with one narrow bevel; its back sinks into the roll
-    const S = 20, z = z0 + e * (r + 0.022), ringAt = (q, d, nr, nd) => Array.from({ length: S + 1 }, (_, i) => { const a = i / S * TAU, s = Math.sin(a), c = Math.cos(a); return w.v([s * q * e, y0 + c * q, z + e * d], [s * nr * e, c * nr, nd * e], uvOf(A.seal, 0.5 + s * q / 0.1 * 0.5, 0.5 - c * q / 0.1 * 0.5), 2); });
-    const L = [[ringAt(0.098, -0.078, 1, 0), ringAt(0.098, -0.008, 1, 0)], [ringAt(0.098, -0.008, 1, 0.8), ringAt(0.09, 0, 0.5, 1)]], top = ringAt(0.09, 0, 0, 1), mid = w.v([0, y0, z], [0, 0, e], uvOf(A.seal, 0.5, 0.5), 2);
+  for (const e of [1, -1]) { // a plain flat disc; its back sinks into the roll
+    const S = 11, z = z0 + e * (r + 0.022), ringAt = (q, d, nr, nd) => Array.from({ length: S + 1 }, (_, i) => { const a = i / S * TAU, s = Math.sin(a), c = Math.cos(a); return w.v([s * q * e, y0 + c * q, z + e * d], [s * nr * e, c * nr, nd * e], uvOf(A.seal, 0.5 + s * q / 0.1 * 0.5, 0.5 - c * q / 0.1 * 0.5), 2); });
+    const L = [[ringAt(0.096, -0.078, 1, 0), ringAt(0.096, 0, 1, 0)]], top = ringAt(0.096, 0, 0, 1), mid = w.v([0, y0, z], [0, 0, e], uvOf(A.seal, 0.5, 0.5), 2);
     for (const [a, b] of L) for (let i = 0; i < S; i++) w.quad(a[i], a[i + 1], b[i + 1], b[i]); for (let i = 0; i < S; i++) w.tri(top[i], top[i + 1], mid);
   }
 }
