@@ -136,6 +136,8 @@ export function tileToScale(obj, scale) {
     const qx = Array.isArray(done) ? sx / (done[0] || 1) : sx, qy = Array.isArray(done) ? sy / (done[1] || 1) : sy, qz = Array.isArray(done) ? sz / (done[2] || 1) : sz;
     if (Math.abs(qx - 1) < 1e-4 && Math.abs(qy - 1) < 1e-4 && Math.abs(qz - 1) < 1e-4) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
+    // successor terrain (gfx/terrainMaterial.js) is always mapped in world metres: never rescale it, whatever piece it is on
+    if (mats.some((m) => m?.userData?.terrain)) return;
     const rep = (m) => m && m.map && !m.userData?.decal && m.map.wrapS === THREE.RepeatWrapping && m.map.wrapT === THREE.RepeatWrapping;
     if (!mats.some(rep) || mats.some((m) => m && m.map && !rep(m))) return; // mixed tiled / fixed images on one geometry: leave it
     // mesh-local -> part-local linear part (rotations / scales of the sub-tree), so the part scale acts in the right frame

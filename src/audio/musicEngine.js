@@ -110,9 +110,19 @@ function channels(score,out,tempo=score.bpm) {
     let dry=f;
     if(c.createStereoPanner){dry=c.createStereoPanner();dry.pan.value=l.pan;f.connect(dry)}
     dry.connect(out);
-    for(const [dest,level] of [[echo,l.echo*.65],[room,l.room*.75]]){
-      if(level){const send=c.createGain();send.gain.value=level;dry.connect(send);send.connect(dest)}
-    }
+    const sends=[[echo,l.echo*.65],[room,l.room*.75]].map(([dest,level])=>{
+      if(!level)return null;
+      const send=c.createGain();send.gain.value=level;dry.connect(send);send.connect(dest);return send;
+    });
+    // Follow a moving dial on the same nodes. False means a new effect send is needed.
+    f.follow=l=>{
+      const t=c.currentTime, levels=[l.echo*.65,l.room*.75];
+      if(levels.some((v,i)=>v&&!sends[i]))return false;
+      f.frequency.setTargetAtTime(l.filter,t,.02);
+      if(dry!==f)dry.pan.setTargetAtTime(l.pan,t,.02);
+      sends.forEach((send,i)=>send?.gain.setTargetAtTime(levels[i],t,.02));
+      return true;
+    };
     return f;
   });
 }
@@ -168,12 +178,14 @@ export async function renderWave(raw,{clip=null,inputs=null,tail=true}={}){
 export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=false) {
   const c=ensure(); if (!c) return ()=>{};
   let score=compileScore(raw);
-  const out=c.createGain(), sd=15/score.bpm;
+  const out=c.createGain();
+  let sd=15/score.bpm;
   const field=spatial&&c.createStereoPanner?c.createStereoPanner():null;
   const destination=spatial==='world'?S.musicSum:S.musicVol;
   if(spatial)out.gain.value=0;
   if(field){out.connect(field);field.connect(destination)}else out.connect(destination);
-  const buses=channels(score,out);
+  let desk=c.createGain();desk.connect(out);
+  let buses=channels(score,desk);
   let next=c.currentTime+0.025, start=next, step=0, timer, last=-1, stopped=false;
   stop.place=(volume,pan,seconds=.08)=>{
     if(stopped)return;
@@ -204,6 +216,18 @@ export function previewScore(raw,onStep,one=null,inputs=null,lead=false,spatial=
       if(beat>=0&&beat!==last){last=beat;onStep?.(beat);}
     };
     stop.editNotes=raw=>{score=compileScore(raw);};
+    // Hear mixer, lane and tempo edits without restarting the loop. Notes that
+    // already sound finish on the previous desk, which is then released.
+    stop.update=raw=>{
+      if(stopped)return;
+      const bpm=score.bpm;
+      score=compileScore(raw);
+      if(score.bpm===bpm&&score.tracks.length===buses.length&&score.tracks.every((l,i)=>buses[i].follow(l)))return;
+      const old=desk;
+      desk=c.createGain();desk.connect(out);buses=channels(score,desk);
+      setTimeout(()=>old.disconnect(),9000);
+      sd=15/score.bpm;start=next-step*sd;
+    };
     tick(); timer=setInterval(tick,25);
   }
   return stop;
