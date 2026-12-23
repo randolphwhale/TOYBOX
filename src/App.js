@@ -12,6 +12,7 @@ import { createEnvironment } from './gfx/environment.js';
 import { Particles } from './gfx/particles.js';
 import { sfx } from './audio/Sfx.js';
 import { sampleLevel } from './sampleLevel.js';
+import { stampSkybox, wantsSkybox } from './skybox/spec.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { getBindings } from './input/Bindings.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
@@ -103,9 +104,10 @@ export class App {
     // owns the screen and nothing simulates (no editor, no World); once the backdrop level is live the mode is 'play' with this.front set.
     this.frontEnd = null;
     try { this.applySettings(readSettings(), { boot: true }); } catch (e) { console.warn('[settings]', e); }
-    this.env.setSky(this.store.getLevel().settings.sky);
-    this.store.on('settings', (s) => this.env.setSky(s.sky));
-    this.store.on('reset', (l) => this.env.setSky(l.settings.sky));
+    // setLevelSky: the sky colours and the skybox (settings.skybox; absent = the old scenery) always change together
+    this.env.setLevelSky(this.store.getLevel().settings);
+    this.store.on('settings', (s) => this.env.setLevelSky(s));
+    this.store.on('reset', (l) => this.env.setLevelSky(l.settings));
     addEventListener('resize', () => this.resize()); this.resize();
     // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Pip's cut follows on the next play)
     addEventListener('keydown', (e) => { if (e.code !== 'F7' || e.repeat || this.mode !== 'play' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; e.preventDefault();
@@ -160,9 +162,11 @@ export class App {
   loadInitialLevel() {
     try {
       const s = localStorage.getItem('toybox.autosave');
-      if (s) { let o = JSON.parse(s); if (o && !Array.isArray(o.parts) && Array.isArray(o.p)) o = unminifyLevel(o); const v = LevelStore.validate(o); if (v.level.parts.length) return v.level; }
+      if (s) { let o = JSON.parse(s); if (o && !Array.isArray(o.parts) && Array.isArray(o.p)) o = unminifyLevel(o); const v = LevelStore.validate(o);
+        // Successor: a level made only of new pieces, from before skyboxes, moves into the grass world once. Any other level keeps its scenery.
+        if (v.level.parts.length) return wantsSkybox(v.level, { legacyLibrary: !!readSettings().display?.legacyLibrary, isLegacy: registry.isLegacy }) ? stampSkybox(v.level) : v.level; }
     } catch (e) {}
-    return structuredClone(sampleLevel);
+    return stampSkybox(structuredClone(sampleLevel));
   }
   resize() { this._studioFrame=null; this._pauseFrame=null; const w = this.container.clientWidth, h = this.container.clientHeight;
     const r = this.renderer, full = Math.min(devicePixelRatio || 1, 2) * (this._renderScale || 1);
@@ -223,7 +227,7 @@ export class App {
     this.canRecordGhost = !!this.editor && !opts?.level && !opts?.travel && !this._returnFront && !this.runner;
     try { const l = opts?.level || this.store.getLevel(); if (!registry.isReady(l)) console.warn('[App] world built before its chunks loaded'); } catch (e) {} // 0C diagnostics
     // opts.level: play this level instead of the editor's (game levels never replace what you are editing)
-    if(opts?.level?.settings?.sky)this.env.setSky(opts.level.settings.sky,true);
+    if(opts?.level?.settings?.sky)this.env.setLevelSky(opts.level.settings,true);
     const playLevel=structuredClone(opts?.level || this.store.getLevel());
     const board=window.__tbGameBoard;
     if(!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
@@ -301,7 +305,7 @@ export class App {
         if (!o.game&&!o.areaSave) { if (this.editor) this.editor.replaceLevel(v.level, o.home ? 'Back to the Attic' : 'Travel to ' + (v.level.name || 'level')); else this.store.load(v.level); }
         const opts = { travel: true, spawnAt: o.spawnAt || null, spawnYaw: o.spawnYaw, level: o.game||o.areaSave ? v.level : null,areaSave:o.areaSave };
         if (this.mode === 'play') { this._startWorld(opts); this.lock(); } else this.enterPlay(opts);
-        try { this.env.setSky(v.level.settings?.sky); } catch (e) {}
+        try { this.env.setLevelSky(v.level.settings); } catch (e) {}
         const got = o.carry ? PLAY.carrySummary(o.carry) : '';
         if (got && !o.home) { try { this.world?.ctx?.game?.toast?.('Brought along: ' + got); } catch (e) {} }
       } catch (e) { console.error('[travel]', e); }
@@ -334,7 +338,7 @@ export class App {
     else { sfx.unlock?.(); this.editor?.deactivate(); this.mode = 'play'; this.resize(); this.trip = null; this.arrival = null; }
     // the backdrop World lives in front.world, never in this.world: play-time pollers (stickers, HUD, hub prompts) must not see it
     this.front = { t: 0, center: new THREE.Vector3(), r: 16, h: 7, level: null, world: null };
-    if (!level) { try { this.env.setSky('day'); } catch (e) {} return; }
+    if (!level) { try { this.env.setLevelSky({ sky: 'day' }); } catch (e) {} return; }
     const v = LevelStore.validate(structuredClone(level)); this.front.level = v.level;
     const build = () => {
       const f = this.front; if (!f || f.level !== v.level || f.world) return;
@@ -351,7 +355,7 @@ export class App {
         let far = 0; for (const p of v.level.parts) { const d = Math.hypot((p.pos[0] || 0) - this.front.center.x, (p.pos[2] || 0) - this.front.center.z); if (d < 80) far = Math.max(far, d); }
         this.front.r = Math.max(9, Math.min(30, far * 0.55 + 6)); this.front.h = this.front.r * 0.42;
         this.front.t = (world.ctx?.player?.yaw || 0) + Math.PI;
-        this.env.setSky(v.level.settings?.sky);
+        this.env.setLevelSky(v.level.settings);
       } catch (e) { console.error('[game backdrop]', e); f.world = null; }
     };
     if (registry.isReady(v.level)) build(); else registry.ensureFor(v.level).then(build, () => {});
@@ -402,7 +406,7 @@ export class App {
     const capture = this.ghostCapture;
     this.ghostCapture = null;
     if (this.canRecordGhost && capture) capture.save(this.editor);
-    try { this.env.setSky(this.store.getLevel().settings.sky); } catch (e) {}
+    try { this.env.setLevelSky(this.store.getLevel().settings); } catch (e) {}
   }
   // ------------------------------------------------------------------ W5a-FRONT: front end, settings, quality
   // attachFront(front): main.js hands over the Front it painted before the App existed (mode 'front': the editor stays hidden)
@@ -432,7 +436,7 @@ export class App {
     if (this.mode === 'play') { this.exitPlay(); return; }
     this.mode = 'edit'; this.resize(); this._clearFront();
     if (this.editor) this.editor.activate(); else this.loadEditor();
-    try { this.env.setSky(this.store.getLevel().settings.sky); } catch (e) {}
+    try { this.env.setLevelSky(this.store.getLevel().settings); } catch (e) {}
   }
   // the front end's live diorama: a level behind the menus (needs play.js; the CSS diorama shows until it is in). null = none
   frontBackdrop(level) {
