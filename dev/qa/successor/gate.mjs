@@ -46,7 +46,7 @@ const failures = (r) => {
 
 fs.mkdirSync(OUT, { recursive: true });
 const { srv, url } = serve(DIST); // for the checks that take --url
-checks.push(...['arrow,pointer,selected', 'slice', 'group,view', 'unchanged'].map((o) => `dev/qa/placing.browser.mjs --url=${url} --only=${o}`).filter((c) => !only.length || only.some((o) => c.includes(o))));
+checks.push(...['arrow,pointer,selected', 'slice', 'group,view', 'unchanged', 'walls,landing', 'face out,dragging'].map((o) => `dev/qa/placing.browser.mjs --url=${url} --only=${o}`).filter((c) => !only.length || only.some((o) => c.includes(o))));
 const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) : {};
 const b = await run('npx', ['vite', 'build', '--outDir', DIST, '--emptyOutDir'], path.join(OUT, 'build.log'));
 if (b.code) { console.error(b.text.slice(-3000)); console.error('\nThe build fails.'); process.exit(1); }

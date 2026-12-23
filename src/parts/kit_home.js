@@ -392,7 +392,7 @@ const SPOT = {
   buildMesh: meshFor(() => [1, 0.2, 1]), colliders: () => [], create: make('spot'),
 };
 const BOARD = {
-  id: 'home_noticeboard', category: 'items', kit: KIT, label: 'Noticeboard', tags: TAGS('noticeboard', 'requests', 'news'),
+  id: 'home_noticeboard', goesOn: ['floor', 'wall'], category: 'items', kit: KIT, label: 'Noticeboard', tags: TAGS('noticeboard', 'requests', 'news'),
   description: 'Shows the day, tomorrow\'s weather, the shops\' Hot Item and every villager\'s request.',
   size: [1.6, 2.2, 0.4], scaleMode: 'uniform', props: {
     town: BO('Town goals', false, 'Enable daily tasks and a shared town rank. Gives tools on levels without a plot.'),
@@ -435,7 +435,7 @@ function furnCols(f,part) {
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
 const FURN_DEFS = FURNITURE.map((f) => ({
-  id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id,
+  id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id, ...(f.layer === 'wall' ? { goesOn: ['wall'] } : {}),
   tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {
