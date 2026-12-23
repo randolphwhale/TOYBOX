@@ -1,6 +1,7 @@
 // Stream D owns (S3 added skies space / nebula / neon / storm / undersea with smooth blends: star field, ringed planet,
 // nebula gas, neon skyline, rain + lightning, motes, light shafts, caustic shimmer).
 // createEnvironment(scene, renderer) -> { setSky(name), update(dt, focus:Vector3), dispose() }
+// Successor skybox: setSkybox(level.settings.skybox) swaps the old scenery for src/skybox/** ; setLevelSky(settings) does sky + skybox.
 // Extras on the returned object: sky (current name), sun (DirectionalLight), hemi (HemisphereLight), group (sky decor),
 //   setShadowRange(halfSize) (size of the shadow box around focus), presets (sky colour table).
 // W3 (Clockwork Sky + Weather): setClock(hours|null) drives sky / sun / fog / ambient / stars through 4 keyframes
@@ -25,6 +26,7 @@ import * as THREE from 'three';
 import { mat, shared, installSoftFog, installShadowShading } from './materials.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sfx } from '../audio/Sfx.js';
+import { createSkybox } from '../skybox/scene.js';
 
 // Numeric decor keys (blend smoothly between skies): clouds/seaVis/hills/isles (0..1+ visibility scale), rain, motes (floating
 // particles), nebula (sky noise), planet, city (neon skyline), shafts (undersea light shafts), caustic (light shimmer),
@@ -62,6 +64,20 @@ const PRESETS = {
     sunDir: [0.12, 0.96, 0.22], hillA: 0x1f5e66, hillB: 0x2a7070, cloud: 0x7ad8e8, cloudShade: 0x4ab0c8, sea: 0x9ae8ff, stars: 0, sunDisc: 0xe8ffff, discSize: 40, ambient: 0x000000,
     clouds: 0, seaVis: 0.6, seaY: 70, hills: 1, isles: 0, motes: 1, moteCol: 0xd8fbff, shafts: 1, caustic: 1 },
 };
+
+// How each sky colours the skybox (src/skybox/**): a multiply tint, a darker tint for shaded sides, how much distance haze, and the
+// dome gradient behind it. Only used while a skybox is on. Dome colours left out = the preset's own.
+const TONES = new Map(Object.entries({
+  day: { tint: 0xffffff, shade: 0xaec9e6, haze: 1, top: 0x2b7fe6, mid: 0x66bcff, horizon: 0xb4e6ff },
+  dawn: { tint: 0xffe6dc, shade: 0xa9a4d4, haze: 1.1 },
+  sunset: { tint: 0xffc9a4, shade: 0x9a7ab8, haze: 1 },
+  night: { tint: 0x5470b4, shade: 0x7f90d0, haze: 0.95 },
+  space: { tint: 0x7a86b8, shade: 0x5a5c98, haze: 0.7 },
+  nebula: { tint: 0xb48ad0, shade: 0x7a5cae, haze: 0.8 },
+  neon: { tint: 0x7a5cae, shade: 0x6a4ab0, haze: 0.7 },
+  storm: { tint: 0x7e8c98, shade: 0x8694a8, haze: 1.15 },
+  undersea: { tint: 0x5cb4bc, shade: 0x6aa6c4, haze: 1.25 },
+}).map(([k, t]) => { const p = PRESETS[k]; return [p, { sbTint: t.tint, sbShade: t.shade, sbHaze: t.haze, sbTop: t.top ?? p.top, sbMid: t.mid ?? p.mid, sbHorizon: t.horizon ?? p.horizon }]; }));
 
 // ---- V2-11 any-size policies (pure; see header) ----
 export const SHADOW_MAP = 2048;
@@ -102,12 +118,12 @@ export function createEnvironment(scene, renderer) {
   // ---- sky dome (follows the rendering camera) ----
   const skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, stars: { value: 0 }, time: shared.time,
     sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, discSize: { value: 16 },
-    nebula: { value: 0 }, nebA: { value: new THREE.Color() }, nebB: { value: new THREE.Color() }, starsLow: { value: 0 }, flash: { value: 0 } };
+    nebula: { value: 0 }, nebA: { value: new THREE.Color() }, nebB: { value: new THREE.Color() }, starsLow: { value: 0 }, flash: { value: 0 }, enc: { value: 0 } };
   const skyMat = new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
     fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform float stars; uniform float time; uniform vec3 sunDir; uniform vec3 sunCol; uniform float discSize;
-      uniform float nebula; uniform vec3 nebA; uniform vec3 nebB; uniform float starsLow; uniform float flash;
+      uniform float nebula; uniform vec3 nebA; uniform vec3 nebB; uniform float starsLow; uniform float flash; uniform float enc;
       varying vec3 vDir;
       float hash(vec3 p){ p = fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float vnoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
@@ -142,6 +158,7 @@ export function createEnvironment(scene, renderer) {
         }
         c += vec3(0.75, 0.8, 1.0) * flash * (0.35 + 0.65 * smoothstep(-0.1, 0.6, h));
         gl_FragColor = vec4(c, 1.0);
+        if (enc > 0.5) gl_FragColor = linearToOutputTexel(gl_FragColor); // with a skybox: the same sky colours in every look and in the editor
       }`,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), skyMat);
@@ -209,6 +226,9 @@ export function createEnvironment(scene, renderer) {
   // far-below sea so the level floats over something
   const seaMat = new THREE.MeshBasicMaterial({ color: 0x4fb8e6, fog: false, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: 1 });
   const sea = new THREE.Mesh(new THREE.CircleGeometry(420, 48).rotateX(-Math.PI / 2), seaMat); sea.position.y = -45; decor.add(sea);
+
+  // ---- successor skybox (settings.skybox, src/skybox/**): replaces the hills, clouds, islands and sea above while a level has one ----
+  const sbox = createSkybox(group, { time: shared.time }), sbU = sbox.uniforms; let sbOn = false, viewFar = 0, viewK = 0;
 
   // ---- S3 sky extras (space / nebula / neon / storm / undersea); all built once, faded by preset keys ----
   // ringed planet (sits on the sky, follows the camera focus)
@@ -321,6 +341,8 @@ export function createEnvironment(scene, renderer) {
     applyShadow(shadowPolicy({ camDist: fit.camDist, minHalf: shadowMin, focus, level: fit.level }));
     if (cam) {
       const D = depthPolicy({ camDist: fit.camDist, level: fit.level, camPos: cam.position });
+      if (viewFar) D.far = Math.max(D.far, viewFar);
+      if (sbOn) D.far = Math.max(D.far, cam.position.distanceTo(sbox.group.position) + 500); // the far side of the skybox ring
       if (Math.abs(cam.near - D.near) > D.near * 0.05 || Math.abs(cam.far - D.far) > D.far * 0.05) { cam.near = D.near; cam.far = D.far; cam.updateProjectionMatrix(); }
       fit.near = cam.near; fit.far = cam.far;
     }
@@ -334,17 +356,17 @@ export function createEnvironment(scene, renderer) {
   const cur = {}; const target = {};
   // W3 clock keyframes (pre-loaded) and the weather overlay (current + target, eased)
   const KF = { night: {}, dawn: {}, day: {}, sunset: {} };
-  const clockKeys = ['top', 'mid', 'horizon', 'fog', 'sun', 'hemiSky', 'hemiGround', 'hillA', 'hillB', 'cloud', 'sunDisc', 'sea', 'isle', 'isleRock'];
-  const clockNums = ['fogNear', 'fogFar', 'sunI', 'hemiI', 'stars', 'discSize'];
+  const clockKeys = ['top', 'mid', 'horizon', 'fog', 'sun', 'hemiSky', 'hemiGround', 'hillA', 'hillB', 'cloud', 'sunDisc', 'sea', 'isle', 'isleRock', 'sbTint', 'sbShade', 'sbTop', 'sbMid', 'sbHorizon'];
+  const clockNums = ['fogNear', 'fogFar', 'sunI', 'hemiI', 'stars', 'discSize', 'sbHaze'];
   const CLOCK_TRACK = [[0, 'night'], [4.6, 'night'], [6, 'dawn'], [7.8, 'day'], [16.2, 'day'], [18, 'sunset'], [19.4, 'night'], [24, 'night']];
   const NIGHT_K = { night: 1, dawn: 0.3, day: 0, sunset: 0.25 };
   let clockH = null, nightK = 0, wdirty = false, under = 0; const UW = new THREE.Color(0x1a7a9a);
   const W0 = () => ({ rain: 0, snow: 0, fog: 0, overcast: 0, lightning: 0, wx: 0, wz: 0 });
   const wcur = W0(), wtgt = W0();
   const _grey = new THREE.Color(), _tc = new THREE.Color();
-  const colorKeys = ['top', 'mid', 'horizon', 'fog', 'sun', 'hemiSky', 'hemiGround', 'hillA', 'hillB', 'cloud', 'sunDisc', 'sea', 'isle', 'isleRock', 'nebA', 'nebB', 'planetCol', 'cityCol', 'moteCol', 'rainCol'];
-  const numKeys = ['fogNear', 'fogFar', 'sunI', 'hemiI', 'stars', 'discSize', 'clouds', 'seaVis', 'hills', 'isles', 'rain', 'motes', 'nebula', 'planet', 'city', 'shafts', 'caustic', 'lightning', 'starsLow', 'seaY'];
-  const load = (dst, p) => { for (const k of colorKeys) { dst[k] = dst[k] || new THREE.Color(); dst[k].set(p[k] ?? DECOR[k] ?? 0); } for (const k of numKeys) dst[k] = p[k] ?? DECOR[k]; dst.sunDir = (dst.sunDir || new THREE.Vector3()).set(...p.sunDir).normalize(); dst.grade = (dst.grade || new THREE.Vector4()).set(...p.grade); };
+  const colorKeys = ['top', 'mid', 'horizon', 'fog', 'sun', 'hemiSky', 'hemiGround', 'hillA', 'hillB', 'cloud', 'sunDisc', 'sea', 'isle', 'isleRock', 'nebA', 'nebB', 'planetCol', 'cityCol', 'moteCol', 'rainCol', 'sbTint', 'sbShade', 'sbTop', 'sbMid', 'sbHorizon'];
+  const numKeys = ['fogNear', 'fogFar', 'sunI', 'hemiI', 'stars', 'discSize', 'clouds', 'seaVis', 'hills', 'isles', 'rain', 'motes', 'nebula', 'planet', 'city', 'shafts', 'caustic', 'lightning', 'starsLow', 'seaY', 'sbHaze'];
+  const load = (dst, p) => { const T = TONES.get(p) || {}; for (const k of colorKeys) { dst[k] = dst[k] || new THREE.Color(); dst[k].set(p[k] ?? DECOR[k] ?? T[k] ?? 0); } for (const k of numKeys) dst[k] = p[k] ?? DECOR[k] ?? T[k]; dst.sunDir = (dst.sunDir || new THREE.Vector3()).set(...p.sunDir).normalize(); dst.grade = (dst.grade || new THREE.Vector4()).set(...p.grade); };
   load(cur, PRESETS.day); load(target, PRESETS.day);
   for (const k in KF) load(KF[k], PRESETS[k]);
   for (const k of ['sun', 'hemiSky', 'hemiGround', 'fog']) KF.sunset[k].lerp(KF.day[k], 0.3); // a gentler dusk for the cycle (ground keeps its colours)
@@ -362,7 +384,7 @@ export function createEnvironment(scene, renderer) {
   };
   // clouds (children of decor, which follows the focus) fade out near the focus so they never hide the level from above
   let cloudK = 1;
-  const fadeClouds = () => { for (const c of clouds) { const rr = Math.hypot(c.position.x, c.position.z), kk = Math.min(1, Math.max(0, (rr - 110) / 40)) * cloudK; c.visible = kk > 0.02; c.scale.setScalar(Math.max(0.001, kk)); } };
+  const fadeClouds = () => { if (sbOn) { for (const c of clouds) c.visible = false; return; } for (const c of clouds) { const rr = Math.hypot(c.position.x, c.position.z), kk = Math.min(1, Math.max(0, (rr - 110) / 40)) * cloudK; c.visible = kk > 0.02; c.scale.setScalar(Math.max(0.001, kk)); } };
   let blend = 1;
   const apply = () => {
     skyU.stars.value = cur.stars; skyU.sunDir.value.copy(cur.sunDir); skyU.sunCol.value.copy(cur.sunDisc); skyU.discSize.value = cur.discSize;
@@ -376,6 +398,9 @@ export function createEnvironment(scene, renderer) {
     sea.visible = cur.seaVis > 0.02; seaMat.opacity = Math.min(1, cur.seaVis); sea.position.y = cur.seaY;
     planet.visible = cur.planet > 0.02; planet.scale.setScalar(Math.max(0.001, cur.planet)); planetMat.color.copy(cur.planetCol); ringMat.opacity = 0.55 * Math.min(1, cur.planet);
     city.visible = cur.city > 0.02; city.scale.y = Math.max(0.001, cur.city); cityMat.color.copy(cur.cityCol);
+    if (sbOn) { // the skybox stands in for all of this; the water surface overhead (undersea) stays
+      for (const m of hills) m.visible = false; for (const g of isles) g.visible = false; city.visible = false; sea.visible = sea.visible && cur.seaY > 0;
+    }
     rainMat.uniforms.col.value.copy(cur.rainCol);
     motes.visible = cur.motes > 0.02; moteMat.uniforms.amount.value = cur.motes; moteMat.uniforms.col.value.copy(cur.moteCol);
     shafts.visible = cur.shafts > 0.02; shaftMat.opacity = 0.07 * cur.shafts;
@@ -388,11 +413,13 @@ export function createEnvironment(scene, renderer) {
     _tc.setRGB(0.42 * db, 0.46 * db, 0.52 * db); _grey.setRGB(0.78 * db, 0.8 * db, 0.84 * db);
     scene.fog.color.copy(cur.fog).lerp(_tc, oc * 0.75).lerp(_grey, fg * 0.75); scene.background.copy(scene.fog.color);
     scene.fog.near = Math.max(2, cur.fogNear * (1 - 0.97 * fg) * (1 - 0.45 * oc)); scene.fog.far = Math.max(scene.fog.near + 25, cur.fogFar * (1 - 0.9 * fg) * (1 - 0.3 * oc));
-    _tc.setRGB(0.2 * db, 0.23 * db, 0.28 * db); skyU.top.value.copy(cur.top).lerp(_tc, oc * 0.85).lerp(_grey, fg * 0.5);
-    _tc.setRGB(0.3 * db, 0.33 * db, 0.39 * db); skyU.mid.value.copy(cur.mid).lerp(_tc, oc * 0.85).lerp(_grey, fg * 0.7);
+    _tc.setRGB(0.2 * db, 0.23 * db, 0.28 * db); skyU.top.value.copy(sbOn ? cur.sbTop : cur.top).lerp(_tc, oc * 0.85).lerp(_grey, fg * 0.5);
+    _tc.setRGB(0.3 * db, 0.33 * db, 0.39 * db); skyU.mid.value.copy(sbOn ? cur.sbMid : cur.mid).lerp(_tc, oc * 0.85).lerp(_grey, fg * 0.7);
     if (under) { scene.fog.color.lerp(_tc.copy(UW).multiplyScalar(db), 0.85); scene.background.copy(scene.fog.color); scene.fog.near = 0.5; scene.fog.far = Math.min(scene.fog.far, 38); }
-    skyU.horizon.value.copy(cur.horizon).lerp(scene.fog.color, Math.max(oc, fg) * 0.85);
+    skyU.horizon.value.copy(sbOn ? cur.sbHorizon : cur.horizon).lerp(scene.fog.color, Math.max(oc, fg) * 0.85);
     skyU.stars.value = cur.stars * (1 - oc);
+    if (viewK) { scene.fog.near += (viewFar - scene.fog.near) * viewK * viewK; scene.fog.far += (viewFar * 2 - scene.fog.far) * viewK * viewK; }
+    toneSkybox(oc, fg, db);
     _tc.setRGB(0.36 * db, 0.39 * db, 0.45 * db); cloudMat.color.copy(cur.cloud).lerp(_tc, oc * 0.8); cloudMat.emissive.copy(cloudMat.color).multiplyScalar(0.25);
     hillMatA.color.copy(cur.hillA).multiplyScalar(1 - 0.35 * oc).lerp(scene.fog.color, fg * 0.85); hillMatB.color.copy(cur.hillB).multiplyScalar(1 - 0.35 * oc).lerp(scene.fog.color, fg * 0.8);
     cloudMat.color.lerp(scene.fog.color, fg * 0.6); isleTop.color.copy(cur.isle).lerp(scene.fog.color, fg * 0.85); isleRock.color.copy(cur.isleRock).lerp(scene.fog.color, fg * 0.85); seaMat.color.copy(cur.sea).lerp(scene.fog.color, Math.max(fg, oc * 0.5) * 0.85);
@@ -404,6 +431,13 @@ export function createEnvironment(scene, renderer) {
     shared.night.value = nightK; shared.wet.value = Math.min(1, wcur.rain * 1.2);
     lightK.sun = 1 - 0.68 * oc - 0.3 * fg; lightK.hemi = 1 - 0.3 * oc + 0.05 * fg;
   }
+  // light, night, haze and weather for the skybox, from the same blended values as everything else
+  function toneSkybox(oc, fg, db) {
+    skyU.enc.value = sbOn ? 1 : 0; if (!sbOn) return;
+    sbU.uTint.value.copy(cur.sbTint).multiplyScalar(1 - 0.3 * oc); sbU.uShade.value.copy(cur.sbShade); sbU.uHaze.value.copy(skyU.horizon.value); sbU.uSun.value.copy(cur.sunDir);
+    sbU.uNight.value = Math.max(nightK > 0.4 ? Math.min(1, (nightK - 0.4) * 2.5) : 0, under ? 0.6 : 0); sbU.uOver.value = Math.min(1, Math.max(oc, fg * 0.6, cur.rain * 0.7)) * db; sbU.uClouds.value = sbox.own || cur.clouds > 0.02 ? 1 : 0;
+    sbU.uHazeK.value = cur.sbHaze * (1 + 0.35 * oc + 1.1 * fg + under); if (viewK) sbU.uHazeK.value += (0.25 + 0.3 * fg - sbU.uHazeK.value) * viewK;
+  }
   const lightK = { sun: 1, hemi: 1 };
   apply();
 
@@ -411,6 +445,14 @@ export function createEnvironment(scene, renderer) {
   const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sz = new THREE.Vector3(), _st = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
   const env = {
     sky: 'day', sun, hemi, group, presets: PRESETS, setShadowRange,
+    // successor scenery: the level's settings.skybox, or null / undefined for the old hills, islands, clouds and sea
+    setSkybox(spec) { sbox.set(spec); const on = !!sbox.spec; if (on !== sbOn) { sbOn = on; apply(); } else if (on) wdirty = true; return on; },
+    skybox: sbox,
+    // both parts of a level's sky in one call: colours and scenery
+    setLevelSky(settings, instant = false) { env.setSky(settings?.sky, instant); env.setSkybox(settings?.skybox); },
+    // The skybox editor. far > 0: draw this far and hold the scenery where it is (it stops following the view); k 0..1 clears fog and
+    // haze, for looking at the whole ring from outside. 0 = normal again.
+    setOverview(far = 0, k = 1) { viewFar = Math.max(0, +far || 0); viewK = viewFar ? Math.min(1, Math.max(0, k)) : 0; apply(); },
     // V2-11: level bounds for the shadow / depth fit (Box3, {min, max}, or null = measure the scene ~1 Hz)
     fitLevel(b) {
       if (!b) { levelFixed = null; levelScanT = 0; return; }
@@ -462,7 +504,8 @@ export function createEnvironment(scene, renderer) {
       const wk = 1 - Math.exp(-dt * 0.9); let wmove = false;
       for (const k in wtgt) { const d = wtgt[k] - wcur[k]; if (d > 1e-4 || d < -1e-4) { wcur[k] += d * wk; wmove = true; } }
       if (dirty) apply(); else if (wmove || wdirty) frameApply(); wdirty = false;
-      decor.position.set(focusV.x, 0, focusV.z);
+      if (!viewFar) decor.position.set(focusV.x, 0, focusV.z);
+      if (sbOn) { if (!viewFar) sbox.group.position.set(focusV.x, 0, focusV.z); sbU.uCenter.value.copy(sbox.group.position); }
       // S3 dynamic sky effects
       const tt0 = shared.time.value;
       pU.focus.value.copy(focusV);
@@ -496,7 +539,7 @@ export function createEnvironment(scene, renderer) {
       try { sfx.setListener?.(focusV); } catch (e) {}
     },
     dispose() {
-      scene.remove(group); scene.remove(dome);
+      sbox.dispose(); scene.remove(group); scene.remove(dome);
       dome.geometry.dispose(); skyMat.dispose();
       planetMat.dispose(); planetGeo.dispose(); ringMat.dispose(); ringGeo.dispose(); cityMat.dispose(); cityTex?.dispose(); cityGeo.dispose();
       rainGeo.dispose(); rainMat.dispose(); snowGeo.dispose(); snowMat.dispose(); shared.night.value = 0; shared.wet.value = 0; moteGeo.dispose(); moteMat.dispose(); shaftMat.dispose(); shaftGeo.dispose(); hillMatA.dispose(); hillMatB.dispose(); cloudMat.dispose(); seaMat.dispose(); isleTop.dispose(); isleRock.dispose(); isleGeoRock.dispose(); isleGeoTop.dispose(); isleTree.dispose();

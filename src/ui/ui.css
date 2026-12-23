@@ -426,6 +426,11 @@ button.tb-stat:active { transform: translateY(1px); }
 .hud.hz-dim > :not(.hud-win):not(.hud-lose), #ui:has(> .pause:not(.tb-hidden)) .hud > * { opacity: 0.22; }
 .hud kbd.tb-key { background: #fff; color: #2a3252; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
 .hud kbd.tb-key.tb-key-empty { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.6); }
+/* the level's day, time and weather (Sky settings): one quiet line, parts divided by a rule */
+.hud-sky { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; padding: 6px 4px; border-radius: 6px; background: rgba(28, 36, 62, 0.62); color: #fff; font: 700 15px/1.2 var(--font); white-space: nowrap; }
+.hud-sky span { padding: 0 12px; font-variant-numeric: tabular-nums; } .hud-sky span + span { border-left: 1px solid rgba(255, 255, 255, 0.28); }
+.hud-day { position: absolute; top: 24%; left: 0; right: 0; text-align: center; color: #fff; font: 800 52px/1.1 var(--font); text-shadow: 0 2px 0 rgba(28, 36, 62, 0.55), 0 0 26px rgba(28, 36, 62, 0.45); pointer-events: none; animation: hudDay 2.6s ease both; }
+@keyframes hudDay { 0% { opacity: 0; transform: translateY(8px); } 14%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 /* top-left: hearts + counters */
 .hud-top { position: absolute; top: 16px; left: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .hud-hearts { display: flex; gap: 3px; }
