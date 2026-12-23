@@ -100,6 +100,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Pip can press E to sit, and whether a bed can be slept in is a setting.
 - [ ] If Pip could sit, lie or read on it, it says so with `seat`, `bed` or `books`, not special code. Look at him using it from the side. *(ours)*
 - [ ] If Pip can carry it, check it small and large: both mittens touch it, it stays out of his face and never goes into a wall. Long round things lie across his chest. *(ours)*
+- [ ] If Pip wears it on his head or face, it is fitted through `headFit` (`src/play/player/pipkit.js`). Look at it on Pip from the front, side and back. *(ours)*
 - [ ] A piece that reacts to being hit by Pip reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)*
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench.
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes).
