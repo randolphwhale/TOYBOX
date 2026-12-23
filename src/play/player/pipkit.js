@@ -7,6 +7,11 @@ import { hairParts } from './pipHair.js';
 import * as THREE from 'three';
 import { Limb } from './piprig.js';
 
+// his own colours, by material: PlayerModel's look layers change them, the piece in the editor (pipStand.js) starts from them
+export const PIP_COLORS = {
+  skin: 0xffcf9e, cheek: 0xff9a8a, hair: 0x7a3f1d, hat: 0x1fbfae, hatDark: 0x11907f, stripe: 0xffffff, pom: 0xffd23f,
+  shirt: 0xff8a3d, badge: 0xffd23f, shorts: 0x34449a, scarf: 0xe8434b, mitten: 0xffe066, boot: 0x8a4b2a, sole: 0x4a2a17,
+};
 export const PIP_STYLE = { DETAIL: 1 }; // 1 = 3DS cut; 2..3 = smoother cuts of the same design
 const TAU = Math.PI * 2;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

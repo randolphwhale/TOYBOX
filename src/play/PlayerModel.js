@@ -34,7 +34,7 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { createRng } from '../core/rng.js';
 import { softShadowTexture } from '../gfx/particles.js';
 import { attachSilhouette } from '../gfx/silhouette.js';
-import { buildSuccessorPip, updateSuccessorFace } from './player/pipkit.js';
+import { buildSuccessorPip, updateSuccessorFace, PIP_COLORS } from './player/pipkit.js';
 import { PipAnim, PIP_JOINTS } from './player/pipanim.js'; // the successor's poses, soft limbs and hand / foot contacts
 // TOYBOX successor: the Wind Waker + 3DS Pip (player/pipkit.js). false rebuilds the classic Build 42 model.
 export const SUCCESSOR_PIP = { on: true };
@@ -42,9 +42,7 @@ export const SUCCESSOR_PIP = { on: true };
 const TAU = Math.PI * 2;
 const _rimInv=new THREE.Matrix4(),_rimAim=new THREE.Vector3(),_rimLocal=[0,0],_rimEdge=[0,0];
 const C = {
-  skin: 0xffcf9e, cheek: 0xff9a8a, hat: 0x1fbfae, hatDark: 0x11907f, hatStripe: 0xffffff, pom: 0xffd23f,
-  shirt: 0xff8a3d, shorts: 0x34449a, scarf: 0xe8434b, mitten: 0xffe066, boot: 0x8a4b2a, sole: 0x4a2a17,
-  hair: 0x7a3f1d, eyeWhite: 0xffffff, pupil: 0x15152a, badge: 0xffd23f,
+  ...PIP_COLORS, hatStripe: PIP_COLORS.stripe, eyeWhite: 0xffffff, pupil: 0x15152a,
   wing: 0xffffff, wingTip: 0xbfe6ff, cape: 0x9b6bff, capeIn: 0xffd23f, bootsPU: 0xff3355, blaster: 0xff6a1a,
 };
 const ease = (x) => { x = clamp(x, 0, 1); return 1 - (1 - x) * (1 - x) * (1 - x); };

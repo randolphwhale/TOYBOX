@@ -446,7 +446,7 @@ export function gameDoctor(game) {
   for (const id of allLevelIds(game)) {
     const s = levelStats(game, id); if (!s) { add(`Level ${id} cannot be read`, 'error', id); continue; }
     if (!s.parts) add(`${s.name} is empty`, 'error', id);
-    else if (!s.hasStart) add(`${s.name} has no Start: the hero appears at the middle`, 'warn', id);
+    else if (!s.hasStart) add(`${s.name} has no Pip: he appears at the middle`, 'warn', id);
     if (!isHub(game, id) && !s.hasGoal) add(`${s.name} has no goal marker. Check how players complete or leave it.`, 'warn', id);
   }
   // reachability: with every level cleared and every flag set, is each level reachable? (catches loops and impossible star counts)
