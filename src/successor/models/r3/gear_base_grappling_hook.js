@@ -8,7 +8,7 @@ const { V3, TAU, THREE, clamp, mix, sstep } = K;
 
 const CY = 0.235, DY = 0.335, DZ = -0.045;         // height of the barrel's axis; middle of the reel
 const FLANGE = 0.153, WOUND = 0.114, ROPE_R = 0.019; // reel: outside, and the middle of the rope wound on it
-export const MUZZLE = [0, CY, 0.35], STOW = 0.292;  // mouth of the collar; where the hook's eye sits when stowed
+export const MUZZLE = [0, CY, 0.332], STOW = 0.33;  // mouth of the collar; where the hook's eye sits when stowed
 const DESIGN = { body: '#46546f', band: '#f48c28', grip: '#d5392f', steel: '#cbd6e4' };
 
 // ---------- the painted picture
@@ -18,14 +18,14 @@ function picture(c) {
   return atlas(256, {
     cheek: { at: [0, 0, 112, 100], shine: [0.12, 0.8], paint(g, w, h) { // side plate, seen from the side: z across, y up
       g.scale(w / 80, h / 72); w = 80; h = 72; fill(g, w, h, c('body')); fade(g, 0, 0, w, h * 0.55, c('body', '#6d83a8'), 0.75, 'up'); fade(g, 0, h * 0.45, w, h * 0.55, c('body', '#2a3050'), 0.8, 'down');
-      const o = CHEEK.map(([z, y]) => cheekPx(z, y, w, h)); g.lineJoin = 'round'; const rim = (col, wd) => { K.poly(g, o, null); g.strokeStyle = col; g.lineWidth = wd; g.stroke(); }; for (const wd of [15, 13, 11]) rim(K.hex(INK, 0.16), wd); rim(c('body', '#6f83a8'), 7.4); rim(c('body', '#a9bddb'), 5);
+      const o = CHEEK.map(([z, y]) => cheekPx(z, y, w, h)); g.lineJoin = 'round'; const rim = (col, wd) => { K.poly(g, o, null); g.strokeStyle = col; g.lineWidth = wd; g.stroke(); }; for (const wd of [14, 11]) rim(K.hex(INK, 0.16), wd); rim(c('body', '#8ea3c6'), 5);
       const [bx, by] = cheekPx(DZ, DY, w, h); K.blob(g, bx, by + 2, 19, INK, 0.7);
-      for (const z of [-0.115, 0.075]) { const [x, y] = cheekPx(z, 0.172, w, h); K.oval(g, x, y + 1, 3.6, 3.6, K.hex(INK, 0.6)); K.oval(g, x, y, 2.8, 2.8, c('body', '#8fa3c4')); K.oval(g, x - 0.7, y - 0.8, 1.2, 1.2, c('body', '#dfe9f8')); }
     } },
     flange: { at: [112, 0, 96, 96], shine: [0.3, 0.7], paint(g, w, h) {
       g.scale(w / 64, h / 64); w = h = 64; const m = w / 2, disc = (r, col) => K.oval(g, m, m, r, r, col); fill(g, w, h, c('band')); ring(g, m, m, 31, c('band', '#ffc46a'), 2.4); for (const [r, a] of [[28, 0.3], [27.2, 0.4], [26.4, 0.6], [25.6, 0.9]]) disc(r, K.hex(c('body', '#20263f'), a)); for (const [r, a] of [[24.6, 0.4], [23.8, 0.5], [23, 1]]) disc(r, K.hex(c('body', '#56688c'), a));
       const q = g.createRadialGradient(m, m, 8, m, m, 25); q.addColorStop(0, K.hex(c('body', '#252b47'), 0.9)); q.addColorStop(0.65, K.hex(c('body', '#3a4766'), 0.5)); q.addColorStop(1, K.hex(c('body', '#8ea4c8'), 0.65)); g.fillStyle = q; g.beginPath(); g.arc(m, m, 24, 0, TAU); g.fill();
-      const slot = (col, wd, r = 17.5) => { for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(m, m, r, (i - 0.29) * TAU / 3, (i + 0.29) * TAU / 3); g.strokeStyle = col; g.lineWidth = wd; g.lineCap = 'round'; g.stroke(); } }; // three openings: the rope shows through
+      const slot = (col, wd, r = 17) => { for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(m, m, r, (i - 0.27) * TAU / 3, (i + 0.27) * TAU / 3); g.strokeStyle = col; g.lineWidth = wd; g.lineCap = 'round'; g.stroke(); } }; // three openings: the rope shows through
+      slot(c('body', '#232a45'), 9); slot('#8f6843', 6, 17.4);
       slot(K.hex(c('body', '#a4b8d8'), 0.5), 11, 17); slot(c('body', '#94a8ca'), 9.8, 17); slot(c('body', '#1b2038'), 8.2); slot('#8a6240', 6.2, 17.3); slot('#b98d58', 3.4, 17.7);
     } },
     barrel: { at: [0, 156, 56, 72], shine: [0.12, 0.85], paint(g, w, h) { // round it, from the top (left) to the underside (right); up = towards the muzzle
@@ -40,8 +40,18 @@ function picture(c) {
     steel: { at: [232, 0, 24, 100], shine: [0.8, 0.2], paint(g, w, h) { // turned steel: across = round it from the top, up = towards the point
       fill(g, w, h, c('steel')); fade(g, w * 0.4, 0, w * 0.6, h, c('steel', '#8593b3'), 0.7, 'right');
     } },
-    edge: { at: [224, 100, 32, 24], shine: [0.8, 0.3], paint(g, w, h) { fill(g, w, h, c('steel', '#f6faff')); } },
+    edge: { at: [224, 100, 32, 24], shine: [0.1, 0.6], paint(g, w, h) { fill(g, w, h, c('body', '#7d91b5')); } },
     bore: { at: [208, 100, 16, 56], shine: [0.15, 0], paint(g, w, h) { fill(g, w, h, '#1c2138'); fade(g, 0, 0, w, h * 0.5, c('steel', '#7886a6'), 0.9, 'up'); } },
+    tip: { at: [168, 160, 40, 72], shine: [0.42, 0.3], paint(g, w, h) { // across: hollow to ridge. up = the point
+      fill(g, w, h, c('steel', '#a3b2cf')); fade(g, 0, 0, w * 0.7, h, c('steel', '#7a8ab0'), 0.85, 'left'); fade(g, w * 0.45, 0, w * 0.55, h, c('steel', '#dfe8f4'), 0.9, 'right');
+      fade(g, 0, h * 0.6, w, h * 0.4, c('steel', '#66769c'), 0.5, 'down'); fade(g, 0, 0, w, h * 0.35, '#ffffff', 0.7, 'up'); g.fillStyle = c('steel', '#fbfdff'); g.fillRect(w - 7, 0, 7, h);
+    } },
+    collar: { at: [0, 100, 56, 56], shine: [0.12, 0.6], paint(g, w, h) { // round it, from the top to the underside; up = the mouth
+      fill(g, w, h, c('body')); fade(g, 0, 0, w * 0.45, h, c('body', '#7186ab'), 0.8, 'left'); fade(g, w * 0.45, 0, w * 0.55, h, c('body', '#2a3050'), 0.85, 'right'); fade(g, 0, h * 0.55, w, h * 0.45, INK, 0.45, 'down');
+    } },
+    trigger: { at: [212, 160, 40, 48], shine: [0.1, 0.8], paint(g, w, h) { // across: the back, the side, the front edge
+      fill(g, w, h, c('band')); fade(g, 0, 0, w * 0.55, h, c('band', '#c95a1e'), 0.8, 'left'); fade(g, 0, 0, w * 0.8, h * 0.4, c('band', '#9c3f1c'), 0.6, 'up'); g.fillStyle = c('band', '#ffc257'); g.fillRect(w * 0.8, 0, w * 0.2, h);
+    } },
     groove: { at: [224, 124, 32, 32], shine: [0.7, 0.2], paint(g, w, h) { fill(g, w, h, c('steel', '#8794b2')); fade(g, w * 0.4, 0, w * 0.6, h, c('steel', '#4a5578'), 0.8, 'right'); fade(g, 0, h * 0.35, w, h * 0.65, c('steel', '#4a5578'), 0.55, 'down'); } },
     frame: { at: [184, 100, 24, 56], shine: [0.1, 0.6], paint(g, w, h) { fill(g, w, h, c('body', '#3b4762')); fade(g, 0, 0, w, h * 0.35, c('body', '#7488ab'), 0.8, 'up'); fade(g, 0, h * 0.5, w, h * 0.5, c('body', '#232842'), 0.8, 'down'); } },
     grip: { at: [64, 156, 96, 84], paint(g, w, h) { // round it, up = the top. Leather tape wound upward, each turn lapping the one below
@@ -74,14 +84,14 @@ const rod = (a, b, r, seg = 7) => { const A = V3(...a), B = V3(...b), d = B.clon
 // side plate of the reel's cradle, [z, y]: a wide foot that narrows to a round eye for the axle
 const CHEEK = [[0.105, 0.145], [0.105, 0.27], ...[50, 80, 110, 140, 170].map((a) => [DZ + Math.cos(a * Math.PI / 180) * 0.056, DY + Math.sin(a * Math.PI / 180) * 0.056]), [-0.138, 0.2], [-0.138, 0.145]];
 const cheekPx = (z, y, w, h) => [(z + 0.15) / 0.268 * w, h - (y - 0.135) / 0.268 * h];
-function plate(pts, x0, x1, b) { // flat plate standing in the z-y plane, bevelled on its outer face (x1) only
-  const n = pts.length, cz = pts.reduce((a, p) => a + p[0], 0) / n, cy = pts.reduce((a, p) => a + p[1], 0) / n, pos = [], inn = pts.map((p, i) => { const a = pts[(i + n - 1) % n], c = pts[(i + 1) % n], e = [p[0] - a[0], p[1] - a[1]], f = [c[0] - p[0], c[1] - p[1]], le = Math.hypot(...e), lf = Math.hypot(...f), n1 = [-e[1] / le, e[0] / le], n2 = [-f[1] / lf, f[0] / lf], k = b / (1 + n1[0] * n2[0] + n1[1] * n2[1]); return [p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k]; });
+function plate(pts, x0, x1, b) { // flat plate standing in the z-y plane, bevelled on its outer face (x1) only. The outline must be convex
+  const n = pts.length, pos = [], inn = pts.map((p, i) => { const a = pts[(i + n - 1) % n], c = pts[(i + 1) % n], e = [p[0] - a[0], p[1] - a[1]], f = [c[0] - p[0], c[1] - p[1]], le = Math.hypot(...e), lf = Math.hypot(...f), n1 = [-e[1] / le, e[0] / le], n2 = [-f[1] / lf, f[0] / lf], k = b / (1 + n1[0] * n2[0] + n1[1] * n2[1]); return [p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k]; });
   const xb = x1 - Math.sign(x1 - x0) * b, V = (p, x) => [x, p[1], p[0]], tri = (a, q, c) => pos.push(...a, ...q, ...c);
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(V(inn[i], x1), V(inn[j], x1), [x1, cy, cz]); tri(V(pts[j], x0), V(pts[i], x0), [x0, cy, cz]); for (const [p, xp, q, xq] of [[pts, x0, pts, xb], [pts, xb, inn, x1]]) { tri(V(p[i], xp), V(p[j], xp), V(q[j], xq)); tri(V(p[i], xp), V(q[j], xq), V(q[i], xq)); } }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (i && j) { tri(V(inn[i], x1), V(inn[j], x1), V(inn[0], x1)); tri(V(pts[j], x0), V(pts[i], x0), V(pts[0], x0)); } for (const [p, xp, q, xq] of [[pts, x0, pts, xb], [pts, xb, inn, x1]]) { tri(V(p[i], xp), V(p[j], xp), V(q[j], xq)); tri(V(p[i], xp), V(q[j], xq), V(q[i], xq)); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); if (x1 > x0) K.flip(g); return crisp(g, 28);
 }
 // one claw, [out, along, half width, outer height, inner height]: a kite section with a sharp ridge outside and a sharp edge inside
-const CLAW = [[0.028, 0.1, 0.036, 0.03, 0.03], [0.09, 0.148, 0.038, 0.04, 0.032], [0.147, 0.163, 0.039, 0.042, 0.032], [0.2, 0.142, 0.038, 0.041, 0.03], [0.237, 0.095, 0.035, 0.037, 0.027], [0.254, 0.035, 0.03, 0.031, 0.022], [0.25, -0.035, 0.021, 0.021, 0.015], [0.22, -0.108, 0, 0, 0]];
+const CLAW = [[0.028, 0.098, 0.036, 0.03, 0.03], [0.075, 0.139, 0.037, 0.035, 0.032], [0.115, 0.158, 0.038, 0.039, 0.032], [0.152, 0.163, 0.038, 0.041, 0.032], [0.186, 0.156, 0.038, 0.041, 0.031], [0.215, 0.138, 0.037, 0.04, 0.029], [0.238, 0.111, 0.033, 0.035, 0.025], [0.252, 0.075, 0.027, 0.029, 0.02], [0.255, 0.025, 0.017, 0.019, 0.013], [0.238, -0.05, 0, 0, 0]];
 function claw() {
   const pos = [], uv = [], n = CLAW.length, R = CLAW.map(([r, z, w, o, i], k) => { const a = CLAW[Math.max(0, k - 1)], b = CLAW[Math.min(n - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nr = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; return [[0, r + nr * o, z + nz * o], [w, r, z], [0, r - nr * i, z - nz * i], [-w, r, z]]; }), U = [1, 0.5, 0, 0.5];
   const put = (k, e) => { pos.push(...R[k][e]); uv.push(U[e], k / (n - 1)); };
@@ -94,29 +104,32 @@ function build(A) { // the three meshes: body, reel, hook
   const steel = (prof, seg, deg, name = 'steel') => { const g = turn(prof, seg, deg); return U(g, name, (x, y, z) => [round(x, y), 0.5]); };
   const barrel = U(turn([[0.088, 0.1], [0.088, 0.285]], 16), 'barrel', (x, y, z) => [round(x, y), (z - 0.1) / 0.185]);
   const band = U(turn([[0.086, 0.176], [0.101, 0.18], [0.101, 0.23], [0.086, 0.234]], 16), 'band', (x, y, z) => [(z - 0.172) / 0.066, 1 - round(x, y)]);
-  const collar = [U(turn([[0.086, 0.266], [0.119, 0.285], [0.119, 0.334]], 16), 'groove', (x, y, z) => [round(x, y), (z - 0.266) / 0.068]), steel([[0.119, 0.334], [0.111, 0.35], [0.088, 0.35]], 16, 60, 'edge'), U(turn([[0.088, 0.35], [0.066, 0.29], [0, 0.262]], 16), 'bore', (x, y, z) => [0.5, (z - 0.262) / 0.088])];
+  const collar = [U(turn([[0.086, 0.258], [0.114, 0.274], [0.114, 0.332]], 16), 'collar', (x, y, z) => [round(x, y), (z - 0.258) / 0.074]), steel([[0.114, 0.332], [0.084, 0.332]], 16, 60, 'edge'), U(turn([[0.084, 0.332], [0, 0.262]], 16), 'bore', (x, y, z) => [0.5, (z - 0.262) / 0.07])];
   const cheeks = [1, -1].map((s) => U(plate(CHEEK, s * 0.087, s * 0.111, 0.008), 'cheek', (x, y, z) => { const [a, b] = cheekPx(z, y, 1, 1); return [a, 1 - b]; }));
   const bolts = [1, -1].map((s) => up(K.place(reel([[0.036, 0], [0.03, 0.02], [0, 0.02]], 6), { p: [s * 0.109, DY, DZ], s: [s, 1, 1] }), 'steel'));
-  const floor = up(new THREE.BoxGeometry(0.204, 0.036, 0.25).translate(0, 0.152, -0.014), 'frame', 0.42), front = up(block(0.206, 0.176, 0.036, 0.008).translate(0, 0.222, 0.116), 'frame');
+  const slab = new THREE.BoxGeometry(0.204, 0.036, 0.25).translate(0, 0.152, -0.014); slab.setIndex([...slab.index.array].slice(12).filter((_, i) => i < 12 || i >= 18)); // no sides or front: the cheeks and the front block cover them
+  const floor = up(slab, 'frame', 0.42), front = up(block(0.206, 0.176, 0.036, 0.008).translate(0, 0.222, 0.116), 'frame');
   const G0 = V3(0, 0.352, 0.166), G1 = V3(0, 0.318, 0.212), top = V3(0, DY + WOUND, DZ + 0.03), dir = G1.clone().sub(G0).normalize();
-  const guide = U(rod(G0.toArray(), G0.clone().addScaledVector(dir, 0.09).toArray(), 0.035, 8), 'band', (x, y, z) => [0.5, 0.75]), lip = U(new THREE.RingGeometry(0.018, 0.035, 8, 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), dir.clone().negate())).translate(...G0.toArray()), 'edge');
-  const link = rod(top.toArray(), G0.clone().addScaledVector(dir, 0.03).toArray(), ROPE_R, 7); onto(link, 'strand');
-  const grip = K.loft([[-0.18, 0.056, 0.07, -0.092, 3], [-0.09, 0.05, 0.063, -0.05, 2.8], [0.02, 0.049, 0.062, -0.003, 2.8], [0.142, 0.055, 0.078, 0.04, 3]], { seg: 12, capA: false, capB: false }); onto(grip, 'grip');
+  const guide = U(rod(G0.toArray(), G0.clone().addScaledVector(dir, 0.09).toArray(), 0.035, 7), 'band', (x, y, z) => [0.5, 0.75]), lip = U(new THREE.RingGeometry(0.018, 0.035, 7, 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), dir.clone().negate())).translate(...G0.toArray()), 'edge');
+  const link = rod(top.toArray(), G0.clone().addScaledVector(dir, 0.03).toArray(), ROPE_R, 6); onto(link, 'strand');
+  const grip = K.loft([[-0.18, 0.056, 0.07, -0.092, 3], [-0.09, 0.047, 0.054, -0.05, 2.8], [0.02, 0.046, 0.05, -0.008, 2.8], [0.142, 0.055, 0.078, 0.04, 3]], { seg: 12, capA: false, capB: false }); onto(grip, 'grip');
   const butt = up(crisp(K.loft([[-0.206, 0.064, 0.08, -0.104, 3], [-0.176, 0.064, 0.08, -0.091, 3], [-0.17, 0.05, 0.062, -0.088, 3]], { seg: 12, capB: false }), 28), 'frame');
-  const trigger = U(crisp(K.extrude([[0.07, 0.14], [0.13, 0.14], [0.112, 0.105], [0.11, 0.07], [0.132, 0.03], [0.108, 0.024], [0.086, 0.05], [0.078, 0.09]], 0.042, { bevel: 0.007, bevelSeg: 1 }).rotateY(-Math.PI / 2), 28), 'band', () => [0.5, 0.75]);
+  const trigger = crisp(K.extrude([[0.078, 0.14], [0.13, 0.14], [0.116, 0.114], [0.109, 0.088], [0.111, 0.06], [0.098, 0.05], [0.086, 0.072], [0.08, 0.1]], 0.042, { bevel: 0.007, bevelSeg: 1 }).rotateY(-Math.PI / 2), 28); U(trigger, 'trigger', (x, y, z, nx, ny, nz) => [nz > 0.3 ? 0.95 : nz < -0.3 ? 0.1 : 0.5, (y - 0.05) / 0.09]);
   const body = K.merge([barrel, band, ...collar].map((g) => g.translate(0, CY, 0)).concat(cheeks, bolts, floor, front, guide, lip, link, grip, butt, trigger));
   // the reel, round its own axle
-  const flange = (s) => { const g = reel([[0.1, -0.008], [FLANGE, -0.008], [FLANGE, 0.002], [FLANGE - 0.007, 0.009], [0, 0.009]], 20); if (s < 0) K.place(g, { s: [-1, 1, 1] }); g.translate(s * 0.074, 0, 0); return U(g, 'flange', (x, y, z) => [0.5 + z / FLANGE * 0.5, 0.5 + y / FLANGE * 0.5]); };
+  const flange = (s) => { const g = reel([[0.1, -0.008], [FLANGE, -0.008], [FLANGE, 0.009], [0, 0.009]], 20); if (s < 0) K.place(g, { s: [-1, 1, 1] }); g.translate(s * 0.074, 0, 0); return U(g, 'flange', (x, y, z) => [0.5 + z / FLANGE * 0.5, 0.5 + y / FLANGE * 0.5]); };
   const cp = [], cw = 0.134; for (let i = 0; i < TURNS; i++) cp.push([WOUND - 0.006, -cw / 2 + i * cw / TURNS], [WOUND + 0.011, -cw / 2 + (i + 0.5) * cw / TURNS]); cp.push([WOUND - 0.006, cw / 2]);
-  const raw = alongX(lathe(cp, 14)), ru = raw.attributes.uv, coil = (() => { // the cell holds two turns and half the way round, so every turn is painted at twice the size
+  const raw = alongX(lathe(cp, 12)), ru = raw.attributes.uv, coil = (() => { // the cell holds two turns and half the way round, so every turn is painted at twice the size
     U(raw, 'coil', (x, y, z, a, b, c, i) => { const t = i - i % 3, mu = (ru.getX(t) + ru.getX(t + 1) + ru.getX(t + 2)) / 3, mv = (ru.getY(t) + ru.getY(t + 1) + ru.getY(t + 2)) / 3; return [ru.getX(i) * 2 - Math.floor(mu * 2), ru.getY(i) * TURNS / 2 - Math.floor(mv * TURNS / 2)]; }); return crisp(raw, 75); })();
   const drum = K.merge([flange(1), flange(-1), coil]);
+  const bone = (g, k) => { const n = g.attributes.position.count, a = new Uint16Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = k; w[i * 4] = 1; } g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); return g; }; // body and reel are one mesh on two joints: one draw call
   // the hook. Its origin is the eye, where the rope is tied
-  const tip = turn([[0.064, 0.18], [0.04, 0.238], [0, 0.33]], 6, 25); U(tip, 'claw', (x, y, z) => [0.52 + 0.4 * (1 - Math.min(1, Math.hypot(x, y) / 0.064)), 0.4 + (z - 0.18) / 0.24]);
-  const hub = [steel([[0, -0.02], [0.042, -0.012], [0.042, 0.012], [0.027, 0.024]], 8), steel([[0.027, 0.024], [0.027, 0.088]], 8, 30, 'groove'), steel([[0.027, 0.088], [0.07, 0.1], [0.07, 0.172], [0.05, 0.182]], 12)];
+  const tipR = turn([[0.074, 0.172], [0.05, 0.226], [0, 0.335]], 6, 25), tp = tipR.attributes.position, third = (x, y) => Math.abs(((Math.atan2(x, y) / TAU * 3) % 1 + 1) % 1 - 0.5) * 2; // three ridges, in line with the claws, and three hollows
+  const tip = U(tipR, 'tip', (x, y, z) => [Math.hypot(x, y) < 0.001 ? 0.9 : third(x, y), (z - 0.172) / 0.163]); for (let i = 0; i < tp.count; i++) { const k = 1 - 0.3 * (1 - third(tp.getX(i), tp.getY(i))); tp.setXY(i, tp.getX(i) * k, tp.getY(i) * k); } const tipG = crisp(tip, 25);
+  const hub = [steel([[0, -0.066], [0.042, -0.012]], 8, 30, 'groove'), steel([[0.042, -0.012], [0.042, 0.012], [0.027, 0.024]], 8), steel([[0.027, 0.024], [0.027, 0.088]], 8, 30, 'groove'), steel([[0.027, 0.088], [0.07, 0.1], [0.07, 0.172], [0.045, 0.176]], 9)];
   const one = claw(); U(one, 'claw', (x, y, z, a, b, c, i) => own(one, i));
-  const hook = K.merge([tip, ...hub, ...[0, 1, 2].map((i) => K.place(one.clone(), { r: [0, 0, i * TAU / 3] }))]);
-  return { body, drum, hook };
+  const hook = K.merge([tipG, ...hub, ...[0, 1, 2].map((i) => K.place(one.clone(), { r: [0, 0, i * TAU / 3] }))]);
+  return { body: K.merge([bone(body, 0), bone(drum.translate(0, DY, DZ), 1)]), hook };
 }
 const cordGeo = () => { const g = new THREE.CylinderGeometry(ROPE_R, ROPE_R, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5); return g; }; // from 0 to 1 along +Z
 const ropeTexture = () => K.paint(16, 32, (g, w, h) => { g.translate(w, 0); g.rotate(Math.PI / 2); ropeBit(g, 0, 0, h, w, 2, 0.25); }, { wrap: true });
@@ -130,8 +143,8 @@ function look(palette) {
 // Nodes: launcher (still part), drum (the reel, turns on X), claw (the hook), rope, muzzle
 function addWeapon(M, parent = null, palette = null) {
   const w = M.joint('launcher', parent), mat = look(palette); CORD ??= gearMat({ map: ropeTexture() });
-  M.add(SHAPES.body, mat, w, { name: 'body' });
-  const drum = M.joint('drum', w, [0, DY, DZ]); M.add(SHAPES.drum, mat, drum, { name: 'reel' });
+  const drum = M.joint('drum', w, [0, DY, DZ]), body = new THREE.SkinnedMesh(SHAPES.body, mat); body.name = 'body'; body.castShadow = body.receiveShadow = true; body.userData.keep = true; w.add(body);
+  body.bind(new THREE.Skeleton([w, drum], [new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(0, -DY, -DZ)]), new THREE.Matrix4()); // drawn in the launcher's own space, wherever that is
   const claw = M.joint('claw', w, [0, CY, STOW]); M.add(SHAPES.hook, mat, claw, { name: 'hook' });
   const rope = M.joint('rope', w, [0, CY, 0.262]); M.add(cordGeo(), CORD, rope, { name: 'cord' }); rope.visible = false;
   M.socket('muzzle', w, MUZZLE); return w;
@@ -153,11 +166,11 @@ function buildField(opts = {}) {
   const w = addWeapon(M, tilt, opts.palette); w.position.set(0, -0.16, -0.17); w.userData.rest.p.copy(w.position); return M.root;
 }
 function buildHeld(opts = {}) {
-  const M = new K.Model('held'), pip = makePip(); M.pip = pip; M.root.add(pip.root); M.grip = V3(0.44, 0.93, 3.5);
+  const M = new K.Model('held'), pip = makePip(); M.pip = pip; M.root.add(pip.root); M.grip = V3(0.59, 0.93, 3.5);
   const w = addWeapon(M, null, opts.palette); pip.J.handR.add(w); M.gun = w; return M;
 }
 // the same shot, 3 m to the top of a low board wall, so the whole flight is in the picture. One claw comes down behind the beam and its point goes into the wood
-let BOARDS; const WALL_D = 0.3, WALL_BACK = -0.05; // the beam's depth; its back face, seen from the hook's eye
+let BOARDS; const WALL_D = 0.3, WALL_BACK = -0.002; // the beam's depth; its back face, seen from the hook's eye
 function buildWall(opts) {
   const M = buildHeld(opts); M.pip.root.position.z = -1.6; M.grip.z -= 1.6; BOARDS ??= gearMat({ map: K.paint(128, 128, (g, w, h) => { wood(g, w, h, { base: '#c08a54', dark: '#8a5630', light: '#e6bb84', n: 8, seed: 9 }); }) });
   const top = M.grip.y - ROPE_R, z = M.grip.z + WALL_BACK - WALL_D / 2, w = M.joint('wall', null, [M.grip.x, 0, z]), lay = (g, u, along) => { // the grain runs along the beam and up the boards; cut ends show plain wood
@@ -171,7 +184,7 @@ const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), E = new THREE.Eu
 function holdPose(M, t, dt, { kick = 0, lean = 0 } = {}) {
   const { pip } = M, J = pip.joints; pip.pose(t, 'stand', dt); const b = Math.sin(t * 2.1);
   J.head.rotation.set(-0.04, 0.03, 0.11 + 0.02 * b); J.spine.rotation.set(0.03 - lean * 0.2 - kick * 0.1, 0.05, 0.03); // he leans his head a little away, so the reel stays clear of his cheek
-  J.armR.rotation.set(-1.17 - 0.03 * b - kick * 0.1, 0, 0.88); J.foreR.rotation.set(-0.12 + lean * 0.05, 0, 0); J.handR.rotation.set(0, -0.8, 0);
+  J.armR.rotation.set(-1.17 - 0.03 * b - kick * 0.1, 0, 1.08); J.foreR.rotation.set(-0.12 + lean * 0.05, 0, 0); J.handR.rotation.set(0, -0.8, 0);
   J.armL.rotation.set(0.5 + lean * 0.35 + 0.03 * b, 0, -0.75 - lean * 0.2); J.foreL.rotation.set(-0.7, 0, 0);
   J.legL.rotation.set(-0.3 - lean * 0.1, 0, -0.05); J.footL.rotation.x = 0.3 + lean * 0.1; J.shinL.rotation.x = 0; J.legR.rotation.set(0.28, 0, 0.06); J.shinR.rotation.x = 0.05; J.footR.rotation.x = -0.3;
   J.hips.position.y -= 0.012; pip.root.updateMatrixWorld(true); const w = M.gun; w.parent.getWorldQuaternion(q1).invert(); pip.root.getWorldQuaternion(q2); q1.multiply(q2).multiply(q2.setFromEuler(E.set(-kick * 0.18, 0, 0))); w.quaternion.copy(q1); w.position.set(0, 0, 0); w.updateMatrixWorld(true);
@@ -202,8 +215,8 @@ export default {
     { label: 'Held', build: (o) => buildHeld(o).root, anims: ['idle', 'fire'], hitbox: [], animate(group, t, { anim, dt }) { if (anim === 'fire') return animFire(group, t, dt); const M = group.userData.model; M.rest(); holdPose(M, t, dt); poseWeapon(M.J); } },
     { label: 'Firing at a wall', build: (o) => buildWall(o).root, anims: ['fire'], hitbox: [], animate(group, t, { dt }) { animFire(group, t, dt); } },
   ],
-  notes: 'weapon({ palette }) returns the bare launcher: grip at the origin (middle of the fist), points along +Z. Nodes: launcher, drum (the reel, turns on X), claw (the hook; its origin is the eye the rope is tied to, reparent it to the world while it flies), '
-    + 'rope (a cylinder 1 m long along +Z: aim it and set scale.z to the length), muzzle (0, 0.235, 0.35). poseWeapon(J, at, twist) does all of it for a hook position in launcher space, turns the reel by the rope that has run out and keeps the twist of the rope its true size; no position = stowed. '
+  notes: 'weapon({ palette }) returns the bare launcher: grip at the origin (middle of the fist), points along +Z. Nodes: launcher, drum (the reel, turns on X; it is a joint of the one skinned launcher mesh, so copy the weapon with weapon() or SkeletonUtils.clone, not with .clone()), claw (the hook; its origin is the eye the rope is tied to, reparent it to the world while it flies), '
+    + 'rope (a cylinder 1 m long along +Z: aim it and set scale.z to the length), muzzle (0, 0.235, 0.332). poseWeapon(J, at, twist) does all of it for a hook position in launcher space, turns the reel by the rope that has run out and keeps the twist of the rope its true size; no position = stowed. '
     + 'The claws curve back and bite when pulled: land the hook past the edge, turned so that one claw points down, then pull. '
     + 'The game looks up no node by name today; weapons.js takes the tip of the bounding box as the muzzle, so give the record a muzzle. '
     + 'In the Held views the right hand is turned 0.8 rad about the forearm and the launcher is then levelled; the grip needs the same in the game. In the field it is shown at 1.15 times its held size. The wall and its splinters belong to the preview.',

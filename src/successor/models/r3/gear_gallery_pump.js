@@ -7,9 +7,8 @@ import { makePip } from '../pip.js';
 import { gearMat, atlas, colours, fill, fade, grain, crisp } from './_weapons_gear.js';
 const { V3, THREE, sstep, mix, clamp, TAU, ease } = K;
 
-const AX = 0.18, TUBE = 0, PUMP = [0, TUBE, 0.4], STROKE = 0.075;
+const AX = 0.18, TUBE = 0, PUMP = [0, TUBE, 0.424], PL = 0.095, STROKE = 0.112; // PL: half the pump's length
 export const MUZZLE = [0, AX, 0.65];
-const PUFF = '#fff4dc';
 const DESIGN = { body: '#2b3f80', trim: '#e33b38', cream: '#f8ebd0', sight: '#ff9a26' };
 
 // ---------- the painted picture. Where each material sits, in pixels
@@ -20,7 +19,7 @@ const S = 256, AT = {
 };
 const px = (cell, s, t) => { const [x, y, w, h] = AT[cell]; return [(x + 1 + clamp(s, 0, 1) * (w - 2)) / S, 1 - (y + h - 1 - clamp(t, 0, 1) * (h - 2)) / S]; };
 // the boxes of gun space (z across, y up) that the flat sides show: [z0, y0, z1, y1]
-const BOX = { rec: [-0.12, -0.035, 0.215, 0.285], stock: [-0.41, 0.0, -0.06, 0.245], grip: [-0.095, -0.125, 0.075, 0.105] };
+const BOX = { rec: [-0.12, -0.035, 0.215, 0.285], stock: [-0.41, 0.0, -0.06, 0.245], grip: [-0.105, -0.165, 0.075, 0.105] };
 const PORT = [-0.03, 0.146, 0.165, 0.226], BAND = 0.128; // the cork window; top of the red band
 const SLOT = [[0.24, 0.265], [0.29, 0.315], [0.34, 0.365], [0.39, 0.415]], SL = { z0: 0.21, z1: 0.445, R: 0.118, A: 124, up: 58, lo: 110, deep: 0.02 };
 
@@ -57,8 +56,8 @@ function paintAll(picked) {
     } },
     pump: { shine: [0, 0.45], paint(g, w, h) { // painted wood, up = toward the muzzle; the paint is worn along the ridges
       fill(g, w, h, red); for (let i = 0; i < 5; i++) grain(g, 5 + i * 11, -8 + (i % 2) * 14, h * 0.8 + (i % 3) * 9, 6, i % 2 ? redL : redD, 0.34, 2);
-      fade(g, 0, 0, w, h * 0.0 + 1, redE, 0.6); const Yp = (z) => h - 1 - (z + 0.113) / 0.226 * (h - 2);
-      for (const z of [-0.037, 0.037]) { const y = Yp(z), r = 0.016 / 0.226 * (h - 2); q(g, 0, y - r, w, r * 2, redD); q(g, 0, y - r * 0.4, w, r * 0.8, R('#6d1030')); q(g, 0, y + r - 0.4, w, 1.8, redE); }
+      fade(g, 0, 0, w, h * 0.0 + 1, redE, 0.6); const Yp = (z) => h - 1 - (z + PL) / (2 * PL) * (h - 2);
+      for (const z of [-0.031, 0.031]) { const y = Yp(z), r = 0.0135 / (2 * PL) * (h - 2); q(g, 0, y - r, w, r * 2, redD); q(g, 0, y - r * 0.4, w, r * 0.8, R('#6d1030')); q(g, 0, y + r - 0.4, w, 1.8, redE); }
       q(g, 0, 0, w, 3, redE); q(g, 0, h - 3, w, 3, redE);
     } },
     cork: { paint(g, w, h) { // a cut end: pale face, worn rim, three pores of different size
@@ -152,8 +151,8 @@ function sleeve() {
   }
   return crisp(raw(pos, uv), 32);
 }
-// a cork, its cut end toward +Z at `z`
-const corkEnd = (r, len, z, seg, plain) => plain ? K.merge([turned([[r, z - len], [r, z]], seg, 'corkSide', (u, t) => [u, t * 0.8]), turned([[r, z], [0, z]], seg, 'cork', (u, t, q) => [0.5 + Math.sin(u * TAU) * q[0] / r * 0.5, 0.5 + Math.cos(u * TAU) * q[0] / r * 0.5])]) : K.merge([turned([[r, z - len], [r, z - r * 0.16], [r * 0.84, z]], seg, 'corkSide', (u, t) => [u, t]), turned([[r * 0.84, z], [0, z]], seg, 'cork', (u, t, q) => [0.5 + Math.sin(u * TAU) * q[0] / r * 0.55, 0.5 + Math.cos(u * TAU) * q[0] / r * 0.55])]);
+// a cork, its cut end toward +Z at `z`. rot turns the picture on the end, so no two neighbours show the same crack
+const corkEnd = (r, len, z, seg, rot, plain) => plain ? K.merge([turned([[r, z - len], [r, z]], seg, 'corkSide', (u, t) => [u, t * 0.8]), turned([[r, z], [0, z]], seg, 'cork', (u, t, q) => [0.5 + Math.sin(u * TAU + rot) * q[0] / r * 0.5, 0.5 + Math.cos(u * TAU + rot) * q[0] / r * 0.5])]) : K.merge([turned([[r, z - len], [r, z - r * 0.16], [r * 0.84, z]], seg, 'corkSide', (u, t) => [u, t]), turned([[r * 0.84, z], [0, z]], seg, 'cork', (u, t, q) => [0.5 + Math.sin(u * TAU + rot) * q[0] / r * 0.55, 0.5 + Math.cos(u * TAU + rot) * q[0] / r * 0.55])]);
 
 let GEO;
 function geos() {
@@ -163,7 +162,7 @@ function geos() {
     // the wooden stock and grip run into the tin body
     board([[-0.385, 0.05], [-0.09, 0.086], [-0.09, 0.242], [-0.385, 0.234]], 0.126, 0.013, woodAt('stock'), { skip: [1, 3] }),
     board([[-0.412, 0.034], [-0.375, 0.034], [-0.375, 0.248], [-0.412, 0.248]], 0.148, 0.011, (k, z, y, x, e) => (k === 'rim' && e === 3 ? px('butt', (y - 0.034) / 0.214, 0.5 + x * 7) : px('cream', 0.5, k === 'bevel' ? 0.97 : k === 'side' ? 0.62 + y : 0.75))),
-    board([[-0.09, -0.12], [0.02, -0.12], [0.072, 0.1], [-0.036, 0.1]], 0.1, 0.015, woodAt('grip'), { skip: [2] }),
+    board([[-0.1, -0.16], [0.01, -0.16], [0.072, 0.1], [-0.036, 0.1]], 0.1, 0.015, woodAt('grip'), { skip: [2] }),
     board([[-0.12, 0.075], [0.115, 0.075], [0.135, -0.035], [0.205, -0.035], [0.215, 0.07], [0.215, 0.285], [-0.07, 0.285], [-0.12, 0.236]], 0.18, 0.011, recAt, { window: PORT, deep: 0.034 }),
     turned([[0.094, 0.205], [0.094, 0.55]], 16, 'barrel', (u, t) => [down(u), t], AX), sleeve(),
     turned([[0.09, 0.548], [0.128, 0.548], [0.14, 0.56], [0.14, 0.632], [0.126, 0.65], [0.112, 0.65], [0.103, 0.636], [0.1, 0.554], [0, 0.554]], 16, 'muzzle', (u, t, q, i) => [u, i === 8 ? 1 : i === 7 ? 0.95 : t / 0.655], AX),
@@ -177,9 +176,9 @@ function geos() {
     board([[0.082, -0.002], [0.1, -0.012], [0.104, 0.08], [0.076, 0.08]], 0.03, 0.006, (k, z, y) => px('sight', 0.5, (y + 0.012) / 0.092), { skip: [2] }),
     board([[0.0, -0.074], [0.112, -0.074], [0.152, -0.04], [0.152, -0.02], [0.138, -0.024], [0.105, -0.054], [0.0, -0.054]], 0.042, 0.005, cream, { skip: [2, 3, 6] }),
   ];
-  for (const s of [1, -1]) for (let i = 0; i < 3; i++) parts.push(corkEnd(0.0285, 0.026, 0, 9, true).rotateY(s * Math.PI / 2).translate(s * 0.078, (PORT[1] + PORT[3]) / 2, 0.0065 + i * 0.061));
-  const pump = turned([[0.032, -0.113], [0.064, -0.113], [0.079, -0.1], [0.079, -0.053], [0.065, -0.037], [0.079, -0.021], [0.079, 0.021], [0.065, 0.037], [0.079, 0.053], [0.079, 0.1], [0.064, 0.113], [0.032, 0.113]], 12, 'pump', (u, t, q) => [down(u), (q[1] + 0.113) / 0.226], 0, TAU / 24);
-  const load = [0, 120, 240].map((a) => corkEnd(0.046, 0.03, 0.632, 10).translate(Math.sin(a * Math.PI / 180) * 0.052, AX + Math.cos(a * Math.PI / 180) * 0.052, 0)), n = load.reduce((q, g) => q + g.index.count, 0);
+  for (const s of [1, -1]) for (let i = 0; i < 3; i++) parts.push(corkEnd(0.0285, 0.026, 0, 9, [0.7, 2.9, 4.6][i] + s * 0.5, true).rotateY(s * Math.PI / 2).translate(s * 0.078, (PORT[1] + PORT[3]) / 2, 0.0065 + i * 0.061));
+  const pump = turned([[0.032, -PL], [0.064, -PL], [0.079, -0.082], [0.079, -0.045], [0.065, -0.031], [0.079, -0.017], [0.079, 0.017], [0.065, 0.031], [0.079, 0.045], [0.079, 0.082], [0.064, PL], [0.032, PL]], 12, 'pump', (u, t, q) => [down(u), (q[1] + PL) / (2 * PL)], 0, TAU / 24);
+  const load = [0, 120, 240].map((a, i) => corkEnd(0.046, 0.03, 0.632, 10, [0.4, 2.2, 5][i]).translate(Math.sin(a * Math.PI / 180) * 0.052, AX + Math.cos(a * Math.PI / 180) * 0.052, 0)), n = load.reduce((q, g) => q + g.index.count, 0);
   const body = K.merge([...parts, ...load]);
   // one shot: a plain cork, about the game's 0.09 m shot radius, narrow end toward +Z
   const cork = K.merge([turned([[0.05, -0.078], [0.062, -0.066], [0.05, 0.066], [0.042, 0.074]], 10, 'corkSide', (u, t) => [u, 0.25 + t * 0.7]), ...[[0.05, -0.078, 1], [0.042, 0.074, 0]].map(([r, z, back]) => { const f = (u, t, q) => [0.5 + Math.sin(u * TAU) * q[0] / r * 0.44, 0.5 + Math.cos(u * TAU) * q[0] / r * 0.44]; return turned(back ? [[0, z], [r, z]] : [[r, z], [0, z]], 10, 'cork', f); })]);
@@ -194,20 +193,30 @@ export function weapon(opts) {
 export function setGun(w, { pump = 0, loaded = true } = {}) { w.userData.model.J.pump.position.z = PUMP[2] - STROKE * pump; w.userData.gun.setDrawRange(0, loaded ? GEO.full : GEO.spent); }
 // one shot, centred on the origin, flies along +Z
 export function pellet(opts) { const m = new THREE.Mesh(geos().cork, mat(opts)); m.name = 'cork'; m.castShadow = true; return m; }
-// ---------- the shot: five corks in a fan and one soft puff
-const LOOP = 1.9, FIRE = 0.5, N = 5, FAN = 0.3;
+// ---------- the shot: six corks, as many and as tight as the game throws them (16 degrees across), and a short burst of smoke
+const LOOP = 1.9, FIRE = 0.5, D2R = Math.PI / 180;
+// each cork: degrees sideways, degrees up, how far ahead of the others, how it is turned about its own axis
+const SHOT = [[-7.6, 1.2, 0.9, 0.4], [-3.2, -4.4, 1.08, 2.1], [-2.6, 4.6, 0.8, 3.7], [1.6, -0.4, 1.2, 5.2], [4.4, 4.6, 1, 1.2], [7.8, -3.2, 0.82, 2.9]], N = SHOT.length;
 const span = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1));
-const state = (t) => { const T = ((t % LOOP) + LOOP) % LOOP, u = T - FIRE; return { u, kick: u > 0 ? sstep(0, 0.05, u) * (1 - sstep(0.07, 0.32, u)) : 0, pump: span(0.45, 0.62, u) * (1 - span(0.72, 0.9, u)), loaded: u < 0 || u > 0.8 }; };
+const state = (t) => { const T = ((t % LOOP) + LOOP) % LOOP, u = T - FIRE; return { u, kick: u > 0 ? sstep(0, 0.05, u) * (1 - sstep(0.07, 0.32, u)) : 0, pump: span(0.42, 0.6, u) * (1 - span(0.74, 0.92, u)), loaded: u < 0 || u > 0.8 }; };
 const REST = { u: -1, kick: 0, pump: 0, loaded: true };
+// the smoke: four uneven lobes. Where each drifts to (across, up, ahead), its size, when it starts to shrink and when it is gone
+const LOBES = [[-0.14, 0.06, 0.1, 0.125, 0.12, 0.42], [0.13, 0.11, 0.17, 0.1, 0.09, 0.37], [0.07, -0.14, 0.14, 0.085, 0.07, 0.31], [-0.04, 0.02, 0.33, 0.075, 0.08, 0.34]];
+let LOBE; const lobe = () => (LOBE ??= K.gradY(K.ball(1, 0.9, 1, 14), -0.7, 0.75, '#e88a4e', '#fff0d2')); // cream above, warm underneath
 function burst(o) {
-  const g = new THREE.Group(), corks = new THREE.InstancedMesh(geos().cork, mat(o), N); corks.name = 'corks'; corks.frustumCulled = false; corks.castShadow = true;
-  const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), K.mat(PUFF, { finish: 'cloth', glow: 0.15 })); puff.name = 'puff'; K.smooth(puff.geometry); g.add(corks, puff); g.userData = { corks, puff }; return g;
+  const g = new THREE.Group(), many = (geo, m, n, name) => { const q = new THREE.InstancedMesh(geo, m, n); q.name = name; q.frustumCulled = false; g.add(q); return q; };
+  const corks = many(geos().cork, mat(o), N, 'corks'), puff = many(lobe(), K.mat('#ffffff', { finish: 'crisp', vertexColors: true, glow: 0.12, emissive: '#ffb070' }), LOBES.length, 'puff'); corks.castShadow = true;
+  g.userData = { corks, puff }; return g;
 }
 const _p = V3(), _s = V3(), _e = new THREE.Euler();
 function poseBurst(g, u, reach = 1.7) {
-  const { corks, puff } = g.userData, a = u / 0.62; corks.visible = a > 0 && a < 1; puff.visible = u > 0 && u < 0.36;
-  if (corks.visible) { for (let i = 0; i < N; i++) { const k = i - (N - 1) / 2, y = k * FAN, d = 0.05 + reach * (1 - (1 - a) ** 1.6), s = sstep(0, 0.07, a) * (1 - sstep(0.86, 1, a)); _m.compose(_p.set(Math.sin(y) * d, 0.05 * (2 - Math.abs(k)) * a - 0.22 * a * a, Math.cos(y) * d), _q.setFromEuler(_e.set(0, y, 0)), _s.setScalar(Math.max(s, 0.001))); corks.setMatrixAt(i, _m); } corks.instanceMatrix.needsUpdate = true; }
-  if (puff.visible) { const k = u / 0.36; puff.scale.setScalar(Math.max(0.01, 0.14 * Math.sin(Math.PI * Math.sqrt(k)))); puff.position.z = 0.05 + 0.16 * Math.sqrt(k); }
+  const { corks, puff } = g.userData, a = u / 0.62; corks.visible = a > 0 && a < 1; puff.visible = u > 0 && u < 0.42;
+  if (corks.visible) {
+    SHOT.forEach(([yaw, up, far, roll], i) => { const y = yaw * D2R, x = -up * D2R, d = 0.05 + reach * far * (1 - (1 - a) ** 1.6), s = Math.max(0.001, sstep(0, 0.07, a) * (1 - sstep(0.86, 1, a))); _m.compose(_p.set(Math.sin(y) * d, Math.sin(-x) * d - 0.22 * a * a, Math.cos(y) * d), _q.setFromEuler(_e.set(x, y, roll, 'YXZ')), _s.setScalar(s)); corks.setMatrixAt(i, _m); }); corks.instanceMatrix.needsUpdate = true;
+  }
+  if (puff.visible) {
+    LOBES.forEach(([x, y, z, r, from, gone], i) => { const k = 1 - (1 - clamp(u / gone, 0, 1)) ** 2.4, s = Math.max(0.001, r * (0.35 + 0.65 * sstep(0, 0.06, u)) * (1 - clamp((u - from) / (gone - from), 0, 1) ** 1.6)); _m.compose(_p.set(x * k, y * k + 0.05 * k * k, 0.03 + z * k), _q.identity(), _s.set(s, s * (1 - 0.12 * k), s)); puff.setMatrixAt(i, _m); }); puff.instanceMatrix.needsUpdate = true;
+  }
 }
 
 // ---------- 0: in the field
@@ -225,15 +234,16 @@ function grab(pip, k, target, elbow, thumb) {
   d = clamp(d, 0.13, (L1 + L2) * 0.999); const h = (L1 * L1 - L2 * L2 + d * d) / (2 * d), o = Math.sqrt(Math.max(0, L1 * L1 - h * h)); _c.copy(elbow).addScaledVector(_b, -elbow.dot(_b)).normalize();
   const E = _a.clone().addScaledVector(_b, h).addScaledVector(_c, o), th = thumb.clone(); arm.parent.updateWorldMatrix(true, false); setDown(arm, E.clone().sub(_a), th); setDown(fore, target.clone().sub(E), th);
 }
-const HOLD = V3(0.36, 0.6, 0.22), AIM = -0.85, FIST = V3(0, -0.022, -0.008), PALM_L = V3(0, -0.082, 0);
+// A shooter's stance: feet and chest turned to the gun's side, the face and the gun straight ahead (+Z), the gun out past his arm where the camera behind him sees it
+const HOLD = V3(0.475, 0.58, -0.01), AIM = 0.2, FIST = V3(0, 0.004, -0.012), PALM_L = V3(0, -0.075, -0.03), TURN = 0.62, TWIST = 0.5;
 function held(o) { const g = new THREE.Group(), pip = makePip(), w = weapon(o), b = burst(o); g.add(pip.root, w); w.userData.model.J.muzzle.add(b); g.userData = { pip, w, b }; return g; }
 function animateHeld(g, t, { anim, dt = 1 / 60 } = {}) {
-  const { pip, w, b } = g.userData, q = anim === 'idle' ? REST : state(t), j = q.kick, B = pip.joints;
-  pip.root.rotation.y = 0.5; pip.pose(t, 'stand', dt);
-  B.spine.rotation.set(0.03 - 0.07 * j, 0.25, 0); B.head.rotation.set(0.02 - 0.07 * j, -0.55, 0.03);
+  const { pip, w, b } = g.userData, q = anim === 'idle' ? REST : state(t), j = q.kick, h = q.pump, B = pip.joints;
+  pip.root.rotation.y = TURN; pip.pose(t, 'stand', dt);
+  B.spine.rotation.set(0.26 - 0.1 * j - 0.03 * h, TWIST - 0.26 * h, 0); B.head.rotation.set(-0.02 - 0.06 * j, -(TURN + TWIST) + 0.26 * h + 0.1, 0.03);
   B.legL.rotation.set(-0.14, 0, -0.1); B.legR.rotation.set(0.12, 0, 0.1); B.shinL.rotation.x = B.shinR.rotation.x = 0.05; B.footL.rotation.set(0.09, -0.22, 0.1); B.footR.rotation.set(-0.17, 0.22, -0.1); B.hips.position.y = pip.D.hip;
-  w.position.set(HOLD.x, HOLD.y + 0.004 * Math.sin(t * 2.1) + 0.012 * j, HOLD.z - 0.04 * j); w.rotation.set(-0.12 - 0.1 * j, AIM, 0, 'YXZ'); setGun(w, q); g.updateMatrixWorld(true);
-  grab(pip, 'R', w.localToWorld(FIST.clone()), V3(0.35, -0.35, -1), V3(0.9, 0.1, 0.45).transformDirection(w.matrixWorld)); grab(pip, 'L', w.userData.model.J.pump.localToWorld(PALM_L.clone()), V3(-0.4, -1, 0.1), V3(-0.25, 1, 0.3));
+  w.position.set(HOLD.x, HOLD.y + 0.004 * Math.sin(t * 2.1) + 0.012 * j - 0.012 * h, HOLD.z - 0.05 * j - 0.035 * h); w.rotation.set(-0.04 - 0.1 * j - 0.05 * h, AIM, 0, 'YXZ'); setGun(w, q); g.updateMatrixWorld(true);
+  grab(pip, 'R', w.localToWorld(FIST.clone()), V3(0.6, -0.5, -0.8), V3(0.2, 0.5, -0.85).transformDirection(w.matrixWorld)); grab(pip, 'L', w.userData.model.J.pump.localToWorld(PALM_L.clone()), V3(-0.6, -1, -0.2 - 0.6 * h), V3(-0.25, 1, 0.3));
   poseBurst(b, q.u);
 }
 
@@ -258,6 +268,6 @@ export default {
     { label: 'First person', build: first, animate: animateFirst, anims: ['idle', 'fire'], ground: 'none', hitbox: [] },
   ],
   notes: `weapon(opts) is the bare gun: origin in the middle of the fist (the grip), shoots along +Z. Muzzle: (${MUZZLE.join(', ')}), also the empty node "muzzle"; set rec.muzzle to it (it sits 6 cm higher above the fist than in the last version). `
-    + `The game finds nothing on this weapon by name. Node "pump" slides back ${STROKE} m along Z; setGun(weapon, { pump, loaded }) does that and hides the corks in the mouth after a shot. pellet(opts) is one cork. The view shows five corks; the game now fires six pellets. `
+    + `The game finds nothing on this weapon by name. Node "pump" slides back ${STROKE} m along Z; setGun(weapon, { pump, loaded }) does that and hides the corks in the mouth after a shot. pellet(opts) is one cork. The view fires six corks inside 16 degrees, like the game. In the held view he faces and shoots along +Z with his body turned ${TURN + TWIST} rad toward the gun. `
     + 'opts.palette = { body, trim, cream, sight } recolours it; the material is shared by every copy with the same colours.',
 };

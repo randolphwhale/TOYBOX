@@ -6,7 +6,8 @@ import * as G from './_weapons_gear.js';
 import { makePip, PIP_SCALE } from '../pip.js';
 const { V3, THREE, sstep, mix, clamp, TAU } = K;
 
-const TIP = { x: 0.2, y: 0.388, z: -0.036 };                       // where the bands leave the prongs
+const LIFT = 0.03;                                                 // the fist sits this far below the middle of the strap, clear of the fork
+const TIP = { x: 0.2, y: 0.388 + LIFT, z: -0.036 };                // where the bands leave the prongs
 const REST_Z = -0.15, PULL = 0.2, DROP = 0.012;                    // the pouch hangs a little low at rest and comes into line when pulled
 const STONE = 0.077, WALL = 0.012, CUP = STONE + 0.011;       // loaded pebble, leather thickness, middle of the leather
 export const DRAW = { restZ: REST_Z, fullZ: REST_Z - PULL, y: TIP.y, muzzle: [0, TIP.y, 0.06] };
@@ -36,7 +37,7 @@ function makeSkin(pal) {
     } },
     // strap: the lower edge of every turn is worn pale, the top disappears under the next
     leather: { paint: (g, w, h) => {
-      G.fill(g, w, h, L()); G.grain(g, 20, 6, 60, 15, L('#b06248'), 0.6, 4); G.grain(g, 46, 0, 54, 13, L('#b06248'), 0.5, -4); G.fade(g, 0, 0, w, h * 0.5, L('#451722'), 0.8, 'up');
+      G.fill(g, w, h, L()); G.grain(g, 20, 6, 60, 15, L('#b06248'), 0.6, 4); G.grain(g, 46, 0, 54, 13, L('#b06248'), 0.5, -4); G.fade(g, 0, 0, w, h * 0.5, L('#451722'), 0.62, 'up');
       band(g, w, h - 12, h - 5, L('#c97d5a'), 0.75); band(g, w, h - 5, h, L('#4a1a24'), 0.85); G.fade(g, 0, h - 26, w, 12, L('#d78f68'), 0.4, 'down');
     } },
     // pouch: a pale worn edge, a soft light on the cup, and a slit at each ear where the rubber goes in
@@ -65,42 +66,49 @@ class Soup {
 const N = 12, ang8 = (i) => i / 8 * TAU, ang = (i) => i / N * TAU; // the picture runs left to right in front and back again behind: no seam
 const circle = (c, T, rx, rz = rx, n = N) => { const u = V3(T.y, -T.x, 0).normalize(); return Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return c.clone().addScaledVector(u, Math.sin(a) * rx).add(V3(0, 0, Math.cos(a) * rz)); }); };
 function sleeve(S, cell, A, B, va, vb, uf) { const n = A.length; uf ??= (i) => 0.5 + 0.48 * Math.sin(i / n * TAU); for (let i = 0; i < n; i++) { const k = (i + 1) % n; S.quad(cell, A[i], A[k], B[k], B[i], [uf(i), va], [uf(i + 1), va], [uf(i + 1), vb], [uf(i), vb]); } }
-function lid(S, cell, R, flip) { const n = R.length, m = R.reduce((a, b) => a.add(b), V3(0, 0, 0)).multiplyScalar(1 / n), q = (i) => [0.5 + 0.48 * Math.sin(i / n * TAU), 0.5 - 0.48 * Math.cos(i / n * TAU)]; for (let i = 0; i < n; i++) flip ? S.tri(cell, [m, R[(i + 1) % n], R[i]], [[0.5, 0.5], q(i + 1), q(i)]) : S.tri(cell, [m, R[i], R[(i + 1) % n]], [[0.5, 0.5], q(i), q(i + 1)]); }
+function lid(S, cell, R, flip) { const n = R.length, q = (i) => [0.5 + 0.48 * Math.sin(i / n * TAU), 0.5 - 0.48 * Math.cos(i / n * TAU)]; for (let i = 1; i < n - 1; i++) flip ? S.tri(cell, [R[0], R[i + 1], R[i]], [q(0), q(i + 1), q(i)]) : S.tri(cell, [R[0], R[i], R[i + 1]], [q(0), q(i), q(i + 1)]); }
 
 // ---------- the branch. Prongs: x, y, radius, lean (0 = straight up)
-const UP = V3(0, 1, 0), HAND = [[-0.225, 0.052, 0.05, 0.004], [-0.215, 0.062, 0.059, 0.003], [-0.17, 0.06, 0.057, 0.002], [0, 0.054, 0.052, 0], [0.105, 0.063, 0.059, 0], [0.15, 0.083, 0.066, 0]];
-const ARM = { 1: [[0.074, 0.196, 0.054, 0.8], [0.13, 0.262, 0.053, 0.62], [0.172, 0.322, 0.052, 0.34], [0.182, 0.347, 0.054, 0.26]], [-1]: [[0.07, 0.19, 0.056, 0.85], [0.135, 0.248, 0.056, 0.78], [0.178, 0.315, 0.053, 0.3], [0.184, 0.347, 0.054, 0.2]] };
+const UP = V3(0, 1, 0), HAND = [[-0.225, 0.052, 0.05, 0.004], [-0.215, 0.062, 0.059, 0.003], [-0.155, 0.06, 0.057, 0.002], [0, 0.054, 0.052, 0], [0.1, 0.062, 0.058, 0], [0.142, 0.075, 0.064, 0]];
+const ARM = { 1: [[0.056, 0.206, 0.057, 0.55], [0.118, 0.265, 0.053, 0.72], [0.168, 0.322, 0.052, 0.36], [0.189, 0.362, 0.051, 0.2]], [-1]: [[0.053, 0.203, 0.058, 0.55], [0.121, 0.255, 0.056, 0.8], [0.173, 0.316, 0.053, 0.32], [0.189, 0.362, 0.051, 0.2]] };
 const vBark = (y) => (y + 0.23) / 0.6;
 const dir = (s, l) => V3(s * Math.sin(l), Math.cos(l), 0);
 function knob(F, s) { // the bark stops at the rubber; the tip above it is carved with a knife (hard edges) and sawn off
   const T = dir(s, 0.2), at0 = V3(s * 0.186, 0.347, 0), ring = (d, r, n) => circle(at0.clone().addScaledVector(T, d), T, r, r, n);
-  let last = ring(0.07, 0.046, 8); for (const [d, r] of [[0.088, 0.059], [0.121, 0.056], [0.131, 0.046]]) { const now = ring(d, r, 8); sleeve(F, 'pale', last, now, { 0.088: 0, 0.121: 0.3, 0.131: 0.88 }[d], { 0.088: 0.3, 0.121: 0.88, 0.131: 1 }[d]); last = now; } lid(F, 'end', last);
+  let last = ring(0.076, 0.057, 8), v = 0; for (const [d, r, w] of [[0.121, 0.056, 0.88], [0.131, 0.046, 1]]) { const now = ring(d, r, 8); sleeve(F, 'pale', last, now, v, w); last = now; v = w; } lid(F, 'end', last);
 }
 const STUB = [V3(-0.137, 0.246, 0.01), V3(-0.95, 0.02, 0.22).normalize()]; // a side twig, trimmed off
 function branch() {
   const S = new Soup(), F = new Soup(), R = HAND.map(([y, rx, rz, x]) => circle(V3(x, y, 0), UP, rx, rz)); lid(S, 'end', R[0], true);
-  for (const j of [1, 2, 4, 5]) sleeve(S, 'bark', R[j - 1], R[j], vBark(HAND[j - 1][0]), vBark(HAND[j][0]));
-  const top = R.at(-1), sad = Array.from({ length: 5 }, (_, i) => { const a = (i + 1) / 6 * Math.PI; return V3(0, 0.158 + 0.03 * Math.sin(a), 0.066 * Math.cos(a)); }); // front to back
+  for (const j of [1, 2, 5]) /* the rest is under the strap */ sleeve(S, 'bark', R[j - 1], R[j], vBark(HAND[j - 1][0]), vBark(HAND[j][0]));
+  const top = R.at(-1), sad = Array.from({ length: 5 }, (_, i) => { const a = (i + 1) / 6 * Math.PI; return V3(0, 0.15 + 0.042 * Math.sin(a), 0.064 * Math.cos(a)); }); // front to back
   for (const s of [1, -1]) {
-    let last = s > 0 ? [...top.slice(0, 7), ...[...sad].reverse()] : [top[0], ...sad, ...top.slice(6)], v = vBark(0.15);
+    let last = s > 0 ? [...top.slice(0, 7), ...[...sad].reverse()] : [top[0], ...sad, ...top.slice(6)], v = vBark(0.142);
     for (const [x, y, r, l] of ARM[s]) { const now = circle(V3(s * x, y, 0), dir(s, l), r), w = vBark(y); sleeve(S, 'bark', last, now, v, w); last = now; v = w; }
     knob(F, s);
   }
-  const [p, d] = STUB, u = V3(0, 0, 1).cross(d).normalize(), q = d.clone().cross(u), ring = (l, r) => Array.from({ length: 8 }, (_, i) => p.clone().addScaledVector(d, l).addScaledVector(u, Math.sin(ang8(i)) * -r).addScaledVector(q, Math.cos(ang8(i)) * r)); const a = ring(0.03, 0.04), b = ring(0.088, 0.031), c = ring(0.094, 0.026); sleeve(F, 'bark', a, b, 0.45, 0.62); sleeve(F, 'pale', b, c, 0.9, 1); lid(F, 'end', c);
+  const [p, d] = STUB, u = V3(0, 0, 1).cross(d).normalize(), q = d.clone().cross(u), ring = (l, r) => Array.from({ length: 8 }, (_, i) => p.clone().addScaledVector(d, l).addScaledVector(u, Math.sin(ang8(i)) * -r).addScaledVector(q, Math.cos(ang8(i)) * r)); const a = ring(-0.012, 0.038), b = ring(0.088, 0.031), c = ring(0.094, 0.026); sleeve(F, 'bark', a, b, 0.45, 0.62); sleeve(F, 'pale', b, c, 0.9, 1); lid(F, 'end', c);
   return K.merge([S.done(65), F.done(30)]);
 }
 // ---------- the strap round the handle: one real spiral, each turn overlapping the one below
 function strap(y0 = -0.17, y1 = 0.112, turns = 4, n = 12) {
   const S = new Soup(), pitch = (y1 - y0) / (turns - 0.4), rad = (y) => { let j = 1; while (j < HAND.length - 1 && HAND[j][0] < y) j++; const a = HAND[j - 1], b = HAND[j], k = clamp((y - a[0]) / (b[0] - a[0]), 0, 1); return [mix(a[1], b[1], k), mix(a[2], b[2], k), mix(a[3], b[3], k)]; };
   const P = (q, up, d) => { const a = q / n * TAU + Math.PI, y = clamp(y0 + (q / n - 1 + up) * pitch, y0, y1), [rx, rz, cx] = rad(y); return V3(cx + Math.sin(a) * (rx + d), y, Math.cos(a) * (rz + d)); };
-  for (let q = 0; q < n * (turns + 0.5); q++) { const A = [P(q, 0, 0.0135), P(q + 1, 0, 0.0135), P(q + 1, 1, 0.007), P(q, 1, 0.007)], u = (q % n) / n, w = u + 1 / n; if (A[2].y - A[0].y > 1e-5 || A[3].y - A[0].y > 1e-5) S.quad('leather', ...A, [u, 0.05], [w, 0.05], [w, 1], [u, 1]); S.quad('leather', P(q, 0, 0.0), P(q + 1, 0, 0.0), A[1], A[0], [u, 0], [w, 0], [w, 0.05], [u, 0.05]); }
-  const [rx, rz, cx] = rad(y1), lip = (d) => circle(V3(cx, y1, 0), UP, rx + d, rz + d, n); sleeve(S, 'leather', lip(0.007), lip(-0.004), 0.1, 0);
+  // lo: how far the lower edge stands off the wood. Each turn lies nearly flat on the last; both ends of the strap thin out and tuck under
+  const end = n * (turns + 0.6), TOP = 0.006, lo = (q) => TOP + 0.003 * Math.min(clamp(q / 5, 0, 1), clamp((y1 - (y0 + (q / n - 1) * pitch)) / pitch * 2 - 0.7, 0, 1));
+  for (let q = 0; q < end; q++) {
+    const A = [P(q, 0, lo(q)), P(q + 1, 0, lo(q + 1)), P(q + 1, 1, TOP), P(q, 1, TOP)], u = (q % n) / n, w = u + 1 / n; if (A[2].y - A[0].y < 1e-5 && A[3].y - A[0].y < 1e-5) continue;
+    if (A[2].y - A[1].y < 1e-5) S.tri('leather', [A[0], A[1], A[3]], [[u, 0.05], [w, 0.05], [u, 1]]); /* the last corner */ else S.quad('leather', ...A, [u, 0.05], [w, 0.05], [w, 1], [u, 1]); if (lo(q) > TOP || lo(q + 1) > TOP) S.quad('leather', P(q, 0, -0.004), P(q + 1, 0, -0.004), A[1], A[0], [u, 0], [w, 0], [w, 0.05], [u, 0.05]);
+  }
+  const [rx, rz, cx] = rad(y1), lip = (d) => circle(V3(cx, y1, 0), UP, rx + d, rz + d, n); sleeve(S, 'leather', lip(TOP), lip(-0.004), 0.1, 0);
   return S.done(40);
 }
 // ---------- the rubber's end: folded round the neck and pinched by two turns of cord
 function tie(s) {
   const S = new Soup(), T = dir(s, 0.2), c0 = V3(s * 0.186, 0.347, 0).addScaledVector(T, 0.043);
-  for (const [cell, d0, r0, d1, r1, v0, v1] of [['loop', -0.046, 0.05, -0.046, 0.0605, 0, 0.05], ['loop', -0.046, 0.06, -0.015, 0.062, 0.05, 1], ['cord', -0.016, 0.057, -0.011, 0.069, 0, 0.12], ['cord', -0.011, 0.069, 0.011, 0.069, 0.12, 0.88], ['cord', 0.011, 0.069, 0.016, 0.057, 0.88, 1], ['loop', 0.015, 0.062, 0.04, 0.06, 1, 0.05], ['loop', 0.04, 0.06, 0.04, 0.044, 0.05, 0]]) sleeve(S, cell, circle(c0.clone().addScaledVector(T, d0), T, r0, r0, 10), circle(c0.clone().addScaledVector(T, d1), T, r1, r1, 10), v0, v1);
+  // one unbroken skin from the bark to the carved tip, so nothing shows between rubber and cord
+  const D = [[-0.046, 0.046], [-0.046, 0.061], [-0.0145, 0.0625], [-0.011, 0.069], [0.011, 0.069], [0.0145, 0.0625], [0.04, 0.0605], [0.04, 0.048]].map(([d, r]) => circle(c0.clone().addScaledVector(T, d), T, r, r, 10));
+  [['loop', 0, 0.05], ['loop', 0.05, 1], ['cord', 0, 0.12], ['cord', 0.12, 0.88], ['cord', 0.88, 1], ['loop', 1, 0.05], ['loop', 0.05, 0]].forEach(([cell, a, b], i) => sleeve(S, cell, D[i], D[i + 1], a, b));
   return S.done(40);
 }
 // ---------- rubber and pouch: redrawn as they are pulled. From above, the line runs straight from each prong until it touches the pebble, then round it
@@ -150,7 +158,7 @@ const skins = new Map(); let forkG = null;
 const skin = (pal) => { const k = JSON.stringify(Object.keys(DESIGN).map((n) => pal?.[n] || 0)); if (!skins.has(k)) skins.set(k, makeSkin(pal)); return skins.get(k); };
 export function weapon(opts = {}) {
   const mat = skin(opts.palette), M = new K.Model('slingshot'), W = M.root, strip = new Strip();
-  M.add(forkG ??= K.merge([branch(), strap(), tie(1), tie(-1)]), mat, W, { name: 'fork' }); const band = M.add(strip.geo, mat, W, { name: 'band' }); band.frustumCulled = false; M.socket('muzzle', W, DRAW.muzzle);
+  M.add(forkG ??= K.merge([branch(), strap(), tie(1), tie(-1)]).translate(0, LIFT, 0), mat, W, { name: 'fork' }); const band = M.add(strip.geo, mat, W, { name: 'band' }); band.frustumCulled = false; M.socket('muzzle', W, DRAW.muzzle);
   const load = M.joint('load', W, [0, TIP.y, REST_Z]), stone = M.joint('stone', load, [0, 0, CUP]); M.add(stoneGeo(STONE), mat, stone, { name: 'loadedBall' });
   // k: 0 at rest .. 1 full pull. swing: metres the pouch overshoots toward the target (+) or back (-), for the wobble after a shot. loaded: false once the pebble has flown
   const setDraw = (k, { swing = 0, buzz = 0, loaded = true } = {}) => { k = clamp(k, 0, 1); strip.set(k, swing, buzz); load.position.set(0, TIP.y - DROP * (1 - sstep(0, 0.22, k)), REST_Z - PULL * k + swing); stone.visible = loaded; };
@@ -158,7 +166,7 @@ export function weapon(opts = {}) {
 }
 
 // ---------- view 0: in the field
-function buildField(opts) { const M = new K.Model('gear_base_slingshot'), f = M.joint('float', null, [0, 0.74, 0]), w = weapon(opts); w.scale.setScalar(1.2); w.position.y = -0.13; w.rotation.z = -0.14; f.add(w); return M.root; }
+function buildField(opts) { const M = new K.Model('gear_base_slingshot'), f = M.joint('float', null, [0, 0.74, 0]), w = weapon(opts); w.scale.setScalar(1.2); w.position.y = -0.13 - 1.2 * LIFT; w.rotation.z = -0.14; f.add(w); return M.root; }
 const animField = (g, t) => { const f = g.userData.model.rest().float; f.position.y += 0.035 * Math.sin(t * 2.2); f.rotation.y = t * 1.1; };
 
 // ---------- view 1: Pip aims
@@ -177,19 +185,21 @@ function grip(pip, k, at, dir, thumb, pole) {
 function buildAim(opts) {
   const g = new THREE.Group(), pip = makePip(), w = weapon(opts), shot = new THREE.Group(); shot.add(pebble(opts), trail()); g.add(pip.root, w, shot); Object.assign(g.userData, { pip, w, shot }); return g;
 }
-const CANT = -1.06, YAW = 0.35, GRAB = 0.1; // held in the left hand, tipped outward, so the pull runs past his cheek and nothing hides the fork; GRAB: palm behind the pouch
+const CANT = 1.3, GRAB = 0.055; // held in the right hand across his chest and tipped outward past his other shoulder, so nothing hides the fork; GRAB: palm behind the pouch
+const Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'ZYX')); // lean of z, then turn of y
 function animAim(g, t, { anim = 'shoot', dt = 1 / 60 } = {}) {
   const { pip, w, shot } = g.userData, J = pip.joints, u = anim === 'shoot' ? t % LOOP : 0, REL = 1.35;
   const full = K.ease(clamp((u - 0.25) / 0.8, 0, 1)), s = u - REL, k = s < 0 ? full : clamp(1 - s / 0.05, 0, 1), relax = K.ease(clamp((s - 0.35) / 0.6, 0, 1)), turn = s < 0 ? full : 1 - relax, kick = s > 0 ? Math.exp(-s * 9) * Math.sin(Math.min(s * 22, Math.PI)) : 0;
-  pip.root.rotation.y = YAW; pip.pose(t, 'stand', dt); J.hips.rotation.set(0, 0, 0); const yaw = mix(0.62, 0.82, turn); J.spine.rotation.set(0.02, yaw - YAW, 0); J.head.rotation.set(-0.02 - kick * 0.1, -yaw + 0.1 * turn, mix(0, 0.1, turn)); pip.root.updateMatrixWorld(true);
-  // the slingshot hand: straight out from the left shoulder
-  const A = V3(); J.armL.getWorldPosition(A); const hx = mix(-0.03, 0.135, turn), hy = mix(0.6, 0.71, turn) + kick * 0.05, reach = L1 + L2 + PALM - 0.004, at = V3(hx, hy, A.z + Math.sqrt(Math.max(0, reach ** 2 - (hx - A.x) ** 2 - (hy - A.y) ** 2)));
-  w.position.copy(at); w.rotation.set(-kick * 0.25, 0, CANT); const up = V3(0, 1, 0).applyQuaternion(w.quaternion); const miss = [grip(pip, 'L', at, at.clone().sub(A).normalize(), up, V3(-0.4, -1, 0))];
+  const yaw = mix(-0.76, -0.96, turn), feet = mix(-0.35, -0.45, turn), lean = mix(0.08, 0.12, turn), nod = mix(0.02, -0.02, turn) - kick * 0.1; // turned side-on like an archer and leaning out over the shot
+  pip.root.rotation.y = feet; pip.pose(t, 'stand', dt); J.hips.rotation.set(0, 0, 0); const body = Q(0.02, yaw - feet, lean); J.spine.quaternion.copy(body); J.head.quaternion.copy(body.clone().invert().multiply(Q(nod, -feet - 0.1 * turn, mix(-0.08, -0.2, turn)))); pip.root.updateMatrixWorld(true);
+  // the slingshot hand: the upper arm crosses his chest, the fist points forward
+  const A = V3(), way = V3(-0.8, 0.0, 0.6).normalize(), arm = V3(-0.94, mix(-0.42, -0.34, turn) + kick * 0.12, 0.34).normalize(); J.armR.getWorldPosition(A); const at = A.clone().addScaledVector(arm, L1 + L2 - 0.004).addScaledVector(way, PALM);
+  w.position.copy(at); w.rotation.set(-kick * 0.25, 0, CANT); const up = V3(0, 1, 0).applyQuaternion(w.quaternion); const miss = [grip(pip, 'R', at, way, up, V3(0.4, -1, 0))];
   w.setDraw(k, { swing: s > 0.05 ? 0.09 * wobble(s - 0.05) : 0, buzz: 0.02 * wobble(s), loaded: s < 0.03 || s > 0.95 }); w.updateMatrixWorld(true);
   // the pulling hand: the pouch sits in his mitten; after the shot the hand stays back for a moment, then brings the next pebble to the pouch
-  const held = (kk) => w.localToWorld(V3(0, TIP.y - DROP * (1 - sstep(0, 0.22, kk)), REST_Z - PULL * kk - GRAB)).add(V3(-0.055, -0.01, 0)), B = V3(); J.armR.getWorldPosition(B);
+  const held = (kk) => w.localToWorld(V3(0, TIP.y - DROP * (1 - sstep(0, 0.22, kk)), REST_Z - PULL * kk - GRAB)).add(V3(0.095, 0.04, 0)), B = V3(); J.armL.getWorldPosition(B);
   const to = s < 0 ? held(k) : held(1).lerp(held(0), relax); if (s > 0) to.z -= 0.05 * Math.sin(Math.min(1, s / 0.35) * Math.PI);
-  miss.push(grip(pip, 'R', to, to.clone().sub(B).normalize().multiplyScalar(0.5).add(AIM).normalize(), V3(-0.25, 1, 0), V3(1, -0.5, -0.4))); g.userData.miss = miss;
+  miss.push(grip(pip, 'L', to, to.clone().sub(B).normalize().multiplyScalar(0.5).add(AIM).normalize(), V3(0.25, 1, 0), V3(-1, -0.5, -0.4))); g.userData.miss = miss;
   const f = s - 0.03; shot.visible = f > 0 && f < 0.32; shot.position.copy(w.localToWorld(V3(0, TIP.y, 0))); shot.position.z += f * 8; shot.children[1].scale.z = clamp(f * 8, 0.05, 1); shot.scale.setScalar(f > 0.24 ? Math.max(0.01, 1 - (f - 0.24) / 0.08) : mix(0.64, 1, clamp(f / 0.06, 0, 1)));
 }
 
@@ -207,6 +217,6 @@ export default {
     + 'setDraw(k), k = 0 at rest to 1 at full pull, replaces drawString for this weapon: one line at its top, if (group.setDraw) return group.setDraw(q). setDraw(0, { swing, buzz }) gives the wobble after a shot, in metres. '
     + 'The pebble is now always in the pouch, as in the old model: pass { loaded: false } from the shot until the next pebble is loaded. '
     + `Rubber and pouch are one mesh, "band"; stockDraw = { load, lines: [band], sling: true }. The node "load" follows the pouch, from z ${REST_Z} to ${(REST_Z - PULL).toFixed(2)}: the pulling hand can follow it. The node "stone" is the loaded pebble. `
-    + 'In the aiming view he holds it in his LEFT hand and pulls with his right, so that it can be seen from the front and from the camera behind his right shoulder. The game holds weapons in the right hand: move it over while aiming, or mirror the pose. '
+    + 'In the aiming view he holds it in his right hand (pip.J.handR), across his chest and tipped 75 degrees outward past his other shoulder, and pulls with his left: body turned about 55 degrees, head cocked away, so that fork and bands clear his outline from behind and from the front. '
     + 'pebble({ palette }) is the shot, 0.12 m radius as now; trail() is its streak. In the field it is drawn 1.2 times the size it has in his hand.',
 };
