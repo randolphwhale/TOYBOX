@@ -36,15 +36,16 @@ const START = {
   airJump: (p) => { p.setState('airjump'); p.vel.y = 8; }, wallKick: (p, t) => { p.wallN.set(0, 0, -1); p._wallJump(t); p.controlLock = 0; p.vel.z = 0; },
   poundJump: (p) => { p.setState('poundjump'); p.vel.y = 8; }, bounce: (p) => p.bounce(10),
   airSpin: (p, t) => p._startAirSpin(t, { mag: 0, x: 0, z: 0 }), dive: (p, t) => p._startDive(t), rollout: (p, t) => { p._startDive(t); p.setState('dive'); p._rollout(t); },
-  groundPound: (p) => p._startPound(),
+  groundPound: (p) => p._startPound(), punch: (p, t) => { p.setState('jump2'); p.vel.y = 8; p._startPunch(t, true); },
 };
-const EVENT = { airSpin: 'airSpin', dive: 'dive', groundPound: 'groundPound', airJump: 'airJump', wallKick: 'wallKick', rollout: 'rollout' };
-const BUTTON = { airSpin: 'attack', dive: 'action', groundPound: 'crouch', airJump: 'jump', wallKick: 'jump', rollout: 'jump' };
+const EVENT = { punch: 'airPunch', airSpin: 'airSpin', dive: 'dive', groundPound: 'groundPound', airJump: 'airJump', wallKick: 'wallKick', rollout: 'rollout' };
+const BUTTON = { punch: 'attack', airSpin: 'spin', dive: 'action', groundPound: 'crouch', airJump: 'jump', wallKick: 'jump', rollout: 'jump' };
 // true when `next` came straight out of `from`: before he lands, is knocked off the wall, or does anything else
 function tryPair(from, next, player) {
   const grab = next === 'ledgeGrab', wall = next === 'wallKick' || grab;
   const s = mkWorld([...flat(), ...(wall ? [P('block', [0, 0, 2.2], { scale: [6, grab ? 10 : 30, 1] })] : [])], [0, 0.05, 0], 0, { ext: player ? { player } : undefined, silent: true });
   s.settle(5); const p = s.p, t = p._t;
+  s.inp.spin = { pressed: false, held: false, released: false }; // today's controls: spin and attack are two buttons
   p.teleport(new THREE.Vector3(0, 16, wall ? 0.6 : 0), 0); p.setState('fall'); p.coyoteT = 9; s.run(2); p.vel.y = 0;
   START[from](p, t); p.grounded = p.body.grounded = false; p.coyoteT = 9; if (next === 'airJump') p.airJumpsLeft = 1;
   if (grab) { p.pos.y = 9.3 - Math.max(0, p.vel.y) ** 2 / (2 * t.gravityUp); p.body.pos?.copy?.(p.pos); p._endPos?.copy(p.pos); }
@@ -53,7 +54,7 @@ function tryPair(from, next, player) {
   s.run(from === 'groundPound' ? 9 : 90, (f, p, i) => {
     if (p.grounded || ['bonk', 'hurt', 'land', 'slide'].includes(p.state) || (f > 0 && p.state === 'jump' && from !== 'jump')) over = true; if (over || got) return;
     if (grab && (p.state === 'ledge' || p.state === 'climb')) got = true;
-    for (const k of ['jump', 'attack', 'action', 'crouch']) if (i[k].held) i.release(k);
+    i.spin.pressed = i.spin.released = false; for (const k of ['jump', 'attack', 'spin', 'action', 'crouch']) if (i[k].held) i.release(k);
     if (wall && f > 3) i.move.z = 1;
     if (next === 'wallKick') { if (f > 4 && f % 4 === 0 && p.wallT < 0.1) { i.press('jump'); pressed = true; } }
     else if (!grab && f === at) { i.press(BUTTON[next]); pressed = true; }

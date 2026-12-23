@@ -1,7 +1,7 @@
 // Pip's moveset: what he can do, what may follow what, and how big each jump is. One small record, the same shape everywhere:
 //
 //   { feel, custom, moves: { dive: false }, chains: { 'airSpin>dive': true }, jumps: { longJump: { h: 2, d: 12 } },
-//     airJumps: 1, wallRefresh, tripleTurn, coaching, air, inherit }
+//     airJumps: 1, wallRefresh, tripleTurn, runBoost: 1.4, coaching, air, inherit }
 //
 // Every key is optional and an absent key means "whatever the layer below says". Layers, lowest first:
 //   the game as shipped  <  whole game (game.options.player, copied to level.ext.gamePlayer when a game level is played)
@@ -31,12 +31,18 @@ export const MOVE_INFO = {
   rollJump: ['Roll jump', 'Leap out of a roll', 'jumps'],
   twirl: ['Twirl jump', 'A spinning hover at the top of a jump', 'jumps'],
   poundJump: ['Pound jump', 'Spring up after landing a ground pound', 'jumps'],
+  run: ['Run', 'Hold the run key to go faster than a walk. Jumps from a run go further', 'ground'],
+  doubleTapRun: ['Double-tap to run', 'Tap a direction twice from a standstill to run until you stop', 'ground'],
   roll: ['Roll', 'Crouch and use Interact to roll', 'ground'],
   airJump: ['Air jump', 'Use an extra jump in mid-air. Pip needs at least one: from equipment, a hero ability or Air jumps in Extras', 'air'],
   airSpin: ['Air spin', 'Spin while airborne', 'air'],
   dive: ['Dive', 'Use Interact in mid-air or at a run to dive forward', 'air'],
   groundPound: ['Ground pound', 'Crouch in the air: slam down', 'air'],
-  spin: ['Spin attack', 'Spin with empty hands to bonk nearby enemies', 'fight'],
+  punch: ['Punch', 'Attack with empty hands. With this off, that button spins instead', 'fight'],
+  punchCombo: ['Punch combo', 'Left, right, then a left upper hook that knocks enemies into the air', 'fight'],
+  airPunch: ['Air punch', 'Punch in the middle of a jump', 'fight'],
+  spin: ['Spin attack', 'Spin to bonk everything close by', 'fight'],
+  weaponSpin: ['Spin with a weapon', 'Spin while holding gear, and mix spins into weapon combos', 'fight'],
   wallKick: ['Wall kick', 'Jump off walls', 'wall'],
   ledgeGrab: ['Ledge grab', 'Catch ledges and pull up', 'wall'],
   climb: ['Climbing', 'Ladders, poles, nets, ropes', 'wall'],
@@ -53,10 +59,13 @@ export const MOVE_HOWTO = {
   rollJump: '{jump} while rolling', climbLeap: '{climb:jump} while climbing',
   waterJump: '{swim:jump} at the surface or near a water bubble’s edge',
   poundJump: '{jump} as your ground pound lands',
-  airSpin: '{attack} in the air with empty hands, once per jump',
+  airSpin: '{spin} in the air, once per jump',
+  run: 'Hold {run} while you move', doubleTapRun: 'From a standstill, tap a direction twice and hold it: you run until you stop',
+  punch: '{attack} with empty hands', punchCombo: '{attack} three times in a row: left, right, left upper hook', airPunch: '{attack} in the air with empty hands',
+  weaponSpin: '{spin} with a weapon in hand. {attack} during the spin follows up with a swing',
   tripleJump: 'Run and {jump} again right as you land, three times', longJump: 'Run, hold {crouch}, then {jump}', flips: 'Hold {crouch} and {jump} to backflip',
-  spin: '{attack} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',
-  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{swim:attack} underwater to dash',
+  spin: '{spin} to spin', roll: 'Hold {crouch} and press {action} to roll', dive: '{action} in the air to dive', groundPound: '{crouch} in the air to pound',
+  wallKick: '{jump} off a wall in mid-air', ledgeGrab: 'Jump at a ledge to grab it', climb: 'Walk into a ladder, net or vine', swimDash: '{swim:spin} underwater to dash',
   twirl: '{jump} during a ground spin, then hold {jump} to float',
 };
 const words = (m) => { const s = String(m).replace(/([A-Z])/g, ' $1').toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
@@ -70,20 +79,21 @@ export function lockedBy(name, isOn) { return (REQUIREMENTS[name] || []).find((k
 export const FOLLOW_FROM = [
   ['jump', 'Jump or fall'], ['tripleJump', 'Triple jump'], ['longJump', 'Long jump'], ['flips', 'Back & side flips'], ['twirl', 'Twirl jump'],
   ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['poundJump', 'Pound jump'], ['bounce', 'Bounce'],
-  ['airSpin', 'Air spin'], ['dive', 'Dive'], ['rollout', 'Dive flip'], ['groundPound', 'Ground pound (start)'],
+  ['airSpin', 'Air spin'], ['dive', 'Dive'], ['rollout', 'Dive flip'], ['groundPound', 'Ground pound (start)'], ['punch', 'Air punch'],
 ];
 export const FOLLOW_NEXT = [
-  ['airSpin', 'Air spin'], ['dive', 'Dive'], ['groundPound', 'Ground pound'], ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['ledgeGrab', 'Ledge grab'], ['rollout', 'Dive flip'],
+  ['airSpin', 'Air spin'], ['punch', 'Air punch'], ['dive', 'Dive'], ['groundPound', 'Ground pound'], ['airJump', 'Air jump'], ['wallKick', 'Wall kick'], ['ledgeGrab', 'Ledge grab'], ['rollout', 'Dive flip'],
 ];
 // controller state -> the FOLLOW_FROM row it counts as; null = not a move of Pip's (thrown, hurt), where only the standard rules apply.
 // States that are missing here (fall, glide, wall slide) keep the row of the move before them, so "after an air spin" holds until landing.
 const FROM_STATE = { jump: 'jump', jump2: 'jump', jump3: 'tripleJump', longjump: 'longJump', backflip: 'flips', sideflip: 'flips', twirl: 'twirl', airjump: 'airJump',
   walljump: 'wallKick', poundjump: 'poundJump', bounce: 'bounce', airspin: 'airSpin', dive: 'dive', rollout: 'rollout', pound: 'groundPound', launched: null, hurt: null, bonk: null, held: null };
 const GRIPS = new Set([...CLIMB_STATES, 'ledge', 'climb', 'swim']); // letting go of these starts afresh
+// (an air punch is not a state either: it plays over the move under it. Its row is asked first, then the row of that move.)
 export function followFrom(state, prev, grounded) { if (GRIPS.has(state)) return 'jump'; if (state in FROM_STATE) return FROM_STATE[state]; return state === 'fall' || state === 'glide' || state === 'wallslide' ? prev : grounded ? 'jump' : prev; }
 const N = (...no) => new Set(no);
-const BLOCKED = { longJump: N('airSpin', 'dive', 'airJump'), twirl: N('airSpin', 'dive', 'wallKick'), airSpin: N('airSpin', 'dive'), rollout: N('dive'),
-  dive: N('airSpin', 'dive', 'groundPound', 'airJump', 'wallKick', 'ledgeGrab'), groundPound: N('airSpin') };
+const BLOCKED = { longJump: N('airSpin', 'dive', 'airJump'), twirl: N('airSpin', 'punch', 'dive', 'wallKick'), airSpin: N('airSpin', 'punch', 'dive'), rollout: N('dive'),
+  dive: N('airSpin', 'punch', 'dive', 'groundPound', 'airJump', 'wallKick', 'ledgeGrab'), groundPound: N('airSpin') };
 // can this pair ever happen? (the ground pound only listens during its short hang; the dive flip only comes out of a dive)
 export function followPossible(from, next) {
   if (next === 'rollout') return from === 'dive';
@@ -188,6 +198,9 @@ export function movesetTuning(m = {}, gravity = 1, balance = null) {
 export function measureJumps(m = {}, gravity = 1, balance = null) {
   const t = movesetTuning(m, gravity, balance); return Object.fromEntries(Object.keys(JUMPS).map((k) => [k, simJump(t, k, { path: true })]));
 }
+// how much faster a run is than a walk; null = standard
+export const RUN_BOOST = [1.1, 2.2];
+export const runBoostOf = (m) => lim(m?.runBoost, RUN_BOOST);
 export const airJumpsOf = (m) => Math.max(0, Math.min(5, Math.round(+m?.airJumps || 0)));
 
 // ---------------------------------------------------------------- layers
@@ -230,6 +243,7 @@ export function cleanMoveset(o) {
   const js = cleanJumps(o.jumps); if (js) out.jumps = js;
   if (airJumpsOf(o) || o.airJumps === 0) out.airJumps = airJumpsOf(o);
   for (const k of ['wallRefresh', 'tripleTurn']) if (typeof o[k] === 'boolean') out[k] = o[k];
+  if (runBoostOf(o)) out.runBoost = runBoostOf(o);
   if (['on', 'first', 'off'].includes(o.coaching)) out.coaching = o.coaching;
   if (Number.isFinite(+o.air) && o.air != null) out.air = Math.max(0, Math.min(600, +o.air));
   return Object.keys(out).length ? out : null;

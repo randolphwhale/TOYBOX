@@ -2,7 +2,7 @@
 // Design: docs/design/controls.md sections 3, 4, 6; contract CONTRACTS3.md section 8 (signatures kept, extended).
 //
 // Schemes. Both are live together by default ('auto'); their default keys never overlap, so nothing has to be switched.
-//   Keys + Mouse (KM)       left hand on the WASD block, mouse looks / attacks (LMB) / aims (RMB) / zooms (wheel)
+//   Keys + Mouse (KM)       left hand on the WASD block, mouse looks / spins (LMB) / attacks (RMB) / aims (MMB) / zooms (wheel)
 //   Two Hands on Keys (TH)  left hand on the WASD block, right hand on a key cluster: preset 'arrows' (default) or 'ijkl'
 //   scheme 'km' / 'th' forces one family: KM ignores slot B (the TH right-hand cluster), TH ignores the mouse slot + mouse look.
 // Every action has three slots: a (shared / left hand), b (TH right hand; separate value per preset) and m (mouse).
@@ -10,7 +10,9 @@
 //
 // Contexts: global (always on in play), foot, vehicle, swim, climb (vehicle / swim / climb inherit foot's bindings for the
 // actions they share unless overridden), menu (fixed in v3, read by input/MenuNav.js), editor (read-only list).
-// Interact ('action') and attack are SEPARATE actions: LMB is attack only.
+// Interact ('action'), spin and attack are SEPARATE actions. Shift runs, C crouches: Ctrl is out (Ctrl+W closes the tab) and Caps
+// Lock cannot be held on a Mac (the browser only hears it toggle). In vehicles Shift stays the special / descend key.
+// Saved controls carry a version: v1 files (before running and the spin button) are migrated by migrateV1().
 //
 // createBindings({ scheme?, thPreset?, profile?, binds?, opts?, overrides?, sens? }) -> Bindings
 //   profile / scheme / thPreset / mouseLook            (profile: 'auto' | 'kbm' | 'keys' | 'keysIJKL', contract names)
@@ -29,7 +31,7 @@
 // loadBindings() -> Bindings (from toybox.controls.v1, else defaults)   getBindings() -> the shared live instance (autosaves)
 import { STORAGE_KEYS } from '../core/constants.js';
 
-export const CONTROLS_VERSION = 1;
+export const CONTROLS_VERSION = 2;
 export const CONTEXTS = ['global', 'foot', 'vehicle', 'swim', 'climb', 'menu', 'editor'];
 export const PLAY_CONTEXTS = ['foot', 'vehicle', 'swim', 'climb'];
 export const SCHEMES = ['auto', 'km', 'th'];
@@ -40,14 +42,16 @@ const PARENT = { vehicle: 'foot', swim: 'foot', climb: 'foot' };
 // ------------------------------------------------------------------ catalogue
 // [id, label, description, group]
 const FOOT_DEFS = [
-  ['up', 'Run forward', 'Run away from the camera', 'Move'], ['down', 'Run back', 'Run toward the camera', 'Move'],
-  ['left', 'Run left', 'Run to the left of the screen', 'Move'], ['right', 'Run right', 'Run to the right of the screen', 'Move'],
+  ['up', 'Move forward', 'Move away from the camera', 'Move'], ['down', 'Move back', 'Move toward the camera', 'Move'],
+  ['left', 'Move left', 'Move to the left of the screen', 'Move'], ['right', 'Move right', 'Move to the right of the screen', 'Move'],
   ['jump', 'Jump', 'Jump. Jump again as you land to chain higher jumps; jump off walls', 'Core'],
+  ['run', 'Run', 'Hold while moving to run. Jumps made at a run go further', 'Core'],
   ['crouch', 'Crouch', 'Crouch and crawl; in the air, a ground pound', 'Core'],
   ['action', 'Interact', 'Talk, open, ride, pick up: whatever the prompt shows. Otherwise a dive (running) or roll (crouched)', 'Core'],
-  ['attack', 'Attack', 'Swing or fire the gear you hold. Empty-handed: a spin attack', 'Combat'],
+  ['spin', 'Spin', 'Spin to hit everything around you, with or without gear in hand; in the air, a short hover', 'Combat'],
+  ['attack', 'Attack', 'Swing or fire the gear you hold, or cast the spell you picked. Empty-handed: punch, up to three in a row', 'Combat'],
   ['aim', 'Aim', 'Raise your aim for bows, blasters, grapples and throws', 'Combat'],
-  ['cast', 'Cast spell', 'Cast the selected spell card', 'Combat'],
+  ['cast', 'Quick cast', 'Cast the marked spell card without picking it first. Hold for an overcast', 'Combat'],
   ['swap', 'Swap gear', 'Switch to your next gear. Hold to drop what you hold', 'Combat'],
   ['drop', 'Drop gear', 'Drop the gear in your hands (also: hold Swap gear)', 'Combat'],
   ['tiptoe', 'Tiptoe', 'Hold to walk slowly; you never step off a ledge', 'Extras'],
@@ -56,7 +60,7 @@ const FOOT_DEFS = [
   ['journal', 'Journal', 'Open the journal: character, skills, bag, quests, map and party (levels with the RPG kit)', 'Extras'],
   ['decorate', 'Decorate', 'Decorate the home plot or room you stand in (levels with the Home kit)', 'Extras'],
   ['map', 'Map', 'Open the exploration map: rooms found, gates, items, warps (levels with the Quest kit)', 'Extras'],
-  ['spell1', 'Spell 1', 'Pick spell card 1', 'Spells'], ['spell2', 'Spell 2', 'Pick spell card 2', 'Spells'],
+  ['spell1', 'Spell 1', 'Pick spell card 1: Attack now casts it. Press again to put it away', 'Spells'], ['spell2', 'Spell 2', 'Pick spell card 2', 'Spells'],
   ['spell3', 'Spell 3', 'Pick spell card 3', 'Spells'], ['spell4', 'Spell 4', 'Pick spell card 4', 'Spells'],
   ['spell5', 'Spell 5', 'Pick spell card 5', 'Spells'], ['spell6', 'Spell 6', 'Pick spell card 6', 'Spells'],
   ['spellPrev', 'Previous spell', 'Cycle back through your spell cards', 'Spells'], ['spellNext', 'Next spell', 'Cycle forward through your spell cards', 'Spells'],
@@ -89,10 +93,12 @@ const VEHICLE_DEFS = [
 ];
 const SWIM_LABELS = { up: ['Swim forward', 'Swim away from the camera; in floating water, toward where the camera looks'], down: ['Swim back', 'Swim toward the camera'],
   left: ['Swim left'], right: ['Swim right'], jump: ['Stroke / rise', 'Tap to stroke up, hold to rise; near a ledge, leap out'], crouch: ['Dive / sink', 'Dive under the surface; hold to sink'],
-  attack: ['Swim dash', 'A quick dash through the water (or your weapon, if it works underwater)'], action: ['Interact', 'Talk, grab or use what the prompt shows'] };
+  spin: ['Swim dash', 'A quick dash through the water'], run: ['Run (on land)', 'No effect while swimming'],
+  attack: ['Attack', 'Your weapon, if it works underwater. Otherwise a swim dash'], action: ['Interact', 'Talk, grab or use what the prompt shows'] };
 const CLIMB_LABELS = { up: ['Climb up', 'Climb up ladders, nets, poles and ropes'], down: ['Climb down', 'Climb down'], left: ['Climb left', 'Move left; on a pole, turn around it; on a rope, pump the swing'],
   right: ['Climb right', 'Move right; on a pole, turn around it'], jump: ['Jump off', 'Leap off (add a direction to leap sideways); at the top, hop onto the ledge'],
-  crouch: ['Slide down', 'Hold to slide down fast; on bars, let go'], action: ['Let go', 'Drop off whatever you hold'], attack: ['Spin through', 'Spin to the far side of an open net. Against a wall, spin in place'] };
+  crouch: ['Slide down', 'Hold to slide down fast; on bars, let go'], action: ['Let go', 'Drop off whatever you hold'], spin: ['Spin through', 'Spin to the far side of an open net. Against a wall, spin in place'], attack: ['Spin through', 'Same as Spin'],
+  run: ['Run (on land)', 'No effect while climbing'] };
 const MENU_DEFS = [
   ['menuUp', 'Up', 'Move up', 'Navigate'], ['menuDown', 'Down', 'Move down', 'Navigate'], ['menuLeft', 'Left', 'Move left', 'Navigate'], ['menuRight', 'Right', 'Move right', 'Navigate'],
   ['confirm', 'Choose', 'Pick the highlighted item', 'Choose'], ['back', 'Back', 'Close or go back', 'Choose'],
@@ -136,15 +142,15 @@ const D = (a = null, b = null, bi, m = null) => ({ a, b, bi: bi === undefined ? 
 const DEFAULTS = {
   global: { pause: D('KeyP'), respawn: D('KeyR') },
   foot: {
-    up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), crouch: D('ShiftLeft'),
-    action: D('KeyE', 'Enter', 'KeyO'), attack: D(null, 'Slash', 'KeyH', 'Mouse0'), aim: D(null, 'Period', 'Semicolon', 'Mouse2'),
-    cast: D('KeyF', 'Comma', 'KeyU', 'Mouse1'), swap: D('KeyQ'), drop: D(), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), // T: M is the IJKL preset's zoom-out
+    up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), run: D('ShiftLeft'), crouch: D('KeyC'),
+    action: D('KeyE', 'Enter', 'KeyO'), spin: D(null, 'Comma', 'KeyU', 'Mouse0'), attack: D(null, 'Slash', 'KeyH', 'Mouse2'), aim: D(null, 'Period', 'Semicolon', 'Mouse1'),
+    cast: D('KeyF'), swap: D('KeyQ'), drop: D(), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), // T: M is the IJKL preset's zoom-out
     spell1: D('Digit1'), spell2: D('Digit2'), spell3: D('Digit3'), spell4: D('Digit4'), spell5: D('Digit5'), spell6: D('Digit6'),
     spellPrev: D('BracketLeft'), spellNext: D('BracketRight'),
     lookLeft: D(null, 'ArrowLeft', 'KeyJ'), lookRight: D(null, 'ArrowRight', 'KeyL'), lookUp: D(null, 'ArrowUp', 'KeyI'), lookDown: D(null, 'ArrowDown', 'KeyK'),
-    recentre: D('KeyC', 'ShiftRight', 'KeyN'), zoomIn: D(null, 'Semicolon', 'KeyY', 'WheelUp'), zoomOut: D(null, 'Quote', 'KeyM', 'WheelDown'),
+    recentre: D('Backquote', 'ShiftRight', 'KeyN'), zoomIn: D(null, 'Semicolon', 'KeyY', 'WheelUp'), zoomOut: D(null, 'Quote', 'KeyM', 'WheelDown'),
   },
-  vehicle: { trick: D('KeyF', 'Comma', 'KeyU'), lookBack: D('KeyC', 'ShiftRight', 'KeyN') },
+  vehicle: { crouch: D('ShiftLeft'), trick: D('KeyF', 'Comma', 'KeyU', 'Mouse0'), lookBack: D('KeyC', 'ShiftRight', 'KeyN') },
   swim: {}, climb: {},
 };
 // codes that always do their thing and cannot be rebound (the browser / shell owns them)
@@ -152,7 +158,7 @@ export const FIXED = { global: { pause: ['Escape'], backToEditor: ['Tab'], ruleL
 // look actions are also driven by the mouse in KM (not a code): they count as bound for the KM family
 export const MOUSE_LOOK_ACTIONS = ['lookLeft', 'lookRight', 'lookUp', 'lookDown'];
 export const REQUIRED = { up: 1, down: 1, left: 1, right: 1, jump: 1, action: 1, pause: 1 };
-export const DEFAULT_OPTS = { mouseSens: 1, keyLook: 1, invertX: false, invertY: false, aimMode: null, aimAssist: null, holdRetry: true, cursorHide: true, menuAccel: true };
+export const DEFAULT_OPTS = { mouseSens: 1, keyLook: 1, invertX: false, invertY: false, aimMode: null, aimAssist: null, runToggle: false, doubleTapRun: true, holdRetry: true, cursorHide: true, menuAccel: true };
 
 // ------------------------------------------------------------------ codes
 const NEVER = /^(Escape|Tab|F\d{1,2}|Control(Left|Right)|Alt(Left|Right)|Meta(Left|Right)|OS(Left|Right)|CapsLock|ContextMenu|NumLock|ScrollLock|Pause|PrintScreen|Fn|FnLock|Power|Sleep|WakeUp|Browser\w+|Audio\w+|Media\w+|Launch\w+|Lang\d|KanaMode|Convert|NonConvert)$/;
@@ -305,6 +311,23 @@ export function createBindings(o = {}) {
     }
     return { ok: true, conflicts };
   }
+  // v1 -> v2 (running, the spin button, spin / attack / aim on the three mouse buttons). A key the player chose keeps its job: when
+  // one of the new defaults lands on it, the new action takes a free key instead, or none in that slot if every spare is in use.
+  function migrateV1() {
+    const MOVED = [['foot', 'run'], ['foot', 'crouch'], ['foot', 'spin'], ['foot', 'attack'], ['foot', 'aim'], ['foot', 'recentre'], ['vehicle', 'crouch'], ['vehicle', 'trick']];
+    const SPARE = { a: ['Space', 'KeyE', 'KeyQ', 'ShiftLeft', 'KeyC', 'Backquote', 'KeyX', 'KeyF', 'KeyN', 'KeyM', 'KeyH', 'KeyY'], m: ['Mouse3', 'Mouse4'] };
+    const chosen = (u) => { const e = binds[u.context]?.[u.action]; return !!e && ['a', 'b', 'bi', 'm'].some((s) => e[s] === u.code); };
+    for (const [ctx, a] of MOVED) for (const s of ['a', 'b', 'bi', 'm']) {
+      if (binds[ctx]?.[a] && s in binds[ctx][a]) continue; // the player's own choice for this very action
+      const code = rawEntry(ctx, a)?.[s]; if (!code) continue;
+      const slot = s === 'bi' ? 'b' : s;
+      const hit = (c, own) => check(a, c, { context: ctx, slot }).conflicts.some((u) => (own ? chosen(u) : true));
+      if (!hit(code, true)) continue;
+      ((binds[ctx] ||= {})[a] ||= {})[s] = (SPARE[s] || []).find((c) => !hit(c, false)) ?? null;
+    }
+  }
+  if (Object.keys(binds).length && !((+o.v || 1) >= 2)) migrateV1();
+
   const putSlot = (ctx, a, s, code) => {
     const key = s === 'b' ? bkey() : s;
     const e = ((binds[ctx] ||= {})[a] ||= {});

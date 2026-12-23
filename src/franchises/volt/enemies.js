@@ -1,5 +1,6 @@
 // volt enemies: neon ninjas, bots and drones of Voltage City + MB Mecha-Bouncer + B Overlord MAINFRAME.
 // All extend VoltEnemy (EnemyBase): chase holo decoys, get dazed by smoke, stunned by EMP, feed the Flow meter on death.
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, wrapAngle } from '../../parts/enemies_base.js';
 import { Patroller } from '../../parts/enemies_ai.js';
@@ -365,7 +366,7 @@ class SpamPopup extends VoltEnemy {
   brain(dt, ctx) {
     if (this.stuck) {
       this.stuckT += dt; const p = this.plr(); if (p) { this.pos.set(p.pos.x, p.pos.y + 2.6, p.pos.z); }
-      if (ctx.input?.attack?.pressed || ctx.input?.action?.pressed) { this.swats++; this.sfx('pop', { pitch: 1 + this.swats * 0.2 }); }
+      if (strikeBtn(ctx.input)?.pressed || ctx.input?.action?.pressed) { this.swats++; this.sfx('pop', { pitch: 1 + this.swats * 0.2 }); }
       if (this.swats >= 2 || this.stuckT > 7) { this.unstick(); this.die('poof', { kind: 'slash', from: this.ctx.player }); }
       return;
     }

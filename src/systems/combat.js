@@ -179,7 +179,7 @@ export function createCombat(ctx) {
       if (data.mark && !e.dead) { e._cbMarked = true; fxb('sparkle', new THREE.Vector3(e.pos.x, top(e) + 0.2, e.pos.z), { count: 5, color: 0xff4dc4 }); }
       if (hit.status?.id && !e.dead) { try { ctx.elements?.setStatus?.(e, hit.status.id, hit.status.t ?? 3); } catch (err) {} }
       if (!e.dead && e.body?.vel && !e.heavy && !e.isBoss) {
-        if (hit.launch > 0) { e.body.vel.y = Math.max(e.body.vel.y, hit.launch); e.body.grounded = false; e._cbAirT = 1.2; if(!e.isActor && !e.isEnemy)genericTimers=true; if ('stopT' in e) e.stopT = Math.max(e.stopT || 0, 0.9); }
+        if (hit.launch > 0) { e.body.vel.y = Math.max(e.body.vel.y, hit.launch); e.body.grounded = false; e._cbAirT = 1.2; if(!e.isActor && !e.isEnemy)genericTimers=true; if ('knockT' in e) e.knockT = Math.max(e.knockT || 0, 0.9); else if ('stopT' in e) e.stopT = Math.max(e.stopT || 0, 0.9); } // knockT: helpless but flying; stopT would hold him still on the ground first
         if (hit.pull > 0 && hit.from?.pos) { const dx = hit.from.pos.x - e.pos.x, dz = hit.from.pos.z - e.pos.z, l = Math.hypot(dx, dz) || 1; e.body.vel.x = (dx / l) * hit.pull; e.body.vel.z = (dz / l) * hit.pull; }
       }
       const p = new THREE.Vector3(e.pos.x, e.pos.y + (e.body?.height ?? 1) * 0.6, e.pos.z);

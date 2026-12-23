@@ -1,6 +1,7 @@
 // cloud enemies (Gale Corsairs and sky critters): Gale Corsair (swings in on a rope), Kite Sniper, Balloon Bomber (pop the balloon),
 // Storm Petrel (flock), Ballast Brute (smashes weak decks), Propeller Imp (stalls your craft), Thunder Eel-cloud (calls lightning),
 // Puffling, Deck Swabber, Cannon Gremlin, Gust Sprite, Hail Hopper, Rigging Rat.
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, num, styleFor } from '../../parts/enemies_base.js';
 import { spawnPart, liveSet } from '../../parts/mech_util.js';
@@ -215,7 +216,7 @@ class PropellerImp extends Foe {
     else if (this.state === 'latch') { const v = this.latched; if (!v || v.alive === false || p?.mounted !== v) { this.latched = null; this.setState('buzz'); this.cd = 3; return; }
       this.body.vel.set(0, 0, 0); this.pos.set(v.pos.x + Math.sin(v.yaw + 2.4) * 0.8, v.pos.y + 1.2, v.pos.z + Math.cos(v.yaw + 2.4) * 0.8);
       if (typeof v.speed === 'number') v.speed *= Math.max(0, 1 - dt * 1.5); if (typeof v.fuel === 'number') v.fuel = Math.max(0, v.fuel - 20 * dt); if (Math.random() < dt * 8) this.fx('smoke', this.center(), { count: 1 });
-      if (ctx.input?.attack?.pressed || this.stateT > 7) { this.latched = null; this.setState('buzz'); this.cd = 3; this.body.vel.set(0, 6, 0); this.sfx('whoosh'); } }
+      if (strikeBtn(ctx.input)?.pressed || this.stateT > 7) { this.latched = null; this.setState('buzz'); this.cd = 3; this.body.vel.set(0, 6, 0); this.sfx('whoosh'); } }
   }
   animate(dt) { if (this.prop) this.prop.rotation.y += dt * (this.state === 'latch' ? 8 : 40); }
 }

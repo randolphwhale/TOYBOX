@@ -1,3 +1,4 @@
+import { strikeBtn } from '../../input/strike.js';
 import { awningTop } from "./canopies.js";
 // carni Wave 4 mechanisms: the RHYTHM half of the carnival (everything here keys off the level Beat Clock, ctx.beat, so it
 // is deterministic and speeds up when the tempo changes: see the Tempo Lever and Maestro Metronome).
@@ -246,7 +247,7 @@ class WhackACog extends Mech {
     for (const c of this.cogs) { if (c.up > 0) c.up -= dt / (spb * 1.6); const h = c.hit ? Math.max(0, c.up) * 0.3 : Math.max(0, Math.min(1, c.up * 4)); if (c.o) { c.o.position.y = 0.9 + h * 0.7 - 0.7; c.o.rotation.y += dt * (c.hit ? 12 : 0); } }
   }
 }
-const ctx_attack = (ctx) => !!ctx.input?.attack?.pressed;
+const ctx_attack = (ctx) => !!strikeBtn(ctx.input)?.pressed;
 export const whackACog = mech('carni_whack_a_cog', 'Whack-a-Cog Booth', 'Midway game: walk up and five brass cogs pop out of the counter on the beat. Whack them (attack next to them, or hit them) while they are up; reach the target for channel + tickets', [6, 3.6, 2.4],
   { tags: ['game', 'booth', 'stall', 'rhythm', 'prize', 'switch', 'midway'], props: { target: NUM('Cogs to win', 8, 1, 30, 1), beats: NUM('Beats per round', 32, 8, 96, 1), prize: NUM('Tickets prize', 3, 0, 10, 1), channel: CH('A'), pulse: { type: 'boolean', label: 'Channel off after round', default: false } } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const counter = F.panel(5.6, 0.9, 1.4, 'crimson', 0.06); counter.position.z = -0.3; g.add(counter); const top = kit.box(5.8, 0.1, 1.5, F.m('brass')); top.position.set(0, 0.9, -0.3); g.add(top);
