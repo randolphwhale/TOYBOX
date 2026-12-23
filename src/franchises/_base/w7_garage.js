@@ -75,6 +75,15 @@ const bay = {
   id: 'garage_bay', category: 'vehicles', label: 'Garage Bay', tier: 0, tags: ['garage', 'tune', 'paint', 'custom', 'vehicle', 'kart', 'workshop', 'upgrade'],
   description: 'Drive any vehicle in to open the Garage: paint, wheels, engine (speed / acceleration / handling / boost), exhaust trail, horn and nitro. Saved per vehicle type. Turn the floor off for a boat dock',
   size: [W + 0.6, H + 0.4, D + 0.6], scaleMode: 'none', props: { floor: { type: 'bool', label: 'Floor (off = boat dock)', default: true }, spin: { type: 'bool', label: 'Turntable spin', default: true } },
+  palette: [
+    { key: 'walls', label: 'Walls', design: '#d8463a', shades: ['#e8323c'] },
+    { key: 'inside', label: 'Inside', design: '#ece4d0', shades: ['#ffffff'] },
+    { key: 'trim', label: 'Trim', design: '#ffc61a', shades: ['#ffd23f', '#ffb020'] },
+    { key: 'roof', label: 'Roof', design: '#3a3f4a', shades: ['#262a33', '#222233', '#1f2126'] },
+    { key: 'metal', label: 'Floor & door', design: '#8a909c', shades: ['#6b717d', '#aab4c2', '#b8c0cc', '#c9d0da', '#dfe4ec'] },
+    { key: 'wood', label: 'Wood', design: '#c9a26b', shades: ['#9a6234', '#6b4122'] },
+  ],
+  paletteKeeps: ['#fff2c0', '#ff8a1a', '#ffd23f'], // the lamps and the beacon
   buildMesh: (part, kit) => {
     const g = kit.group(); const floor = bool(part, 'floor', true);
     if (floor) {
