@@ -1,6 +1,6 @@
 // The Satchel Bench's one 512 px atlas, and the small shapes that are cut to fit it.
 import { THREE, V3, rng, clamp, softBlobs } from '../worldkit.js';
-import { WOOD, rgba, atlas, grain, timber, boards, seam, innerShade, vgrad } from './_f_paint.js';
+import { WOOD, rgba, atlas, grain, timber, boards, seam, innerShade, vgrad } from './_furniture_paint.js';
 export const S = 512, COLORS = { wood: '#dea75f', board: '#3bab99', leather: '#a84a26', handles: '#e2452f' };
 export const R = { // [x, y, w, h] in pixels, y down
   top: [0, 0, 436, 196], gusset: [440, 0, 72, 96], strap: [440, 100, 22, 96], lining: [466, 100, 46, 30], mortise: [466, 134, 46, 28], cord: [466, 166, 46, 30],
