@@ -137,7 +137,7 @@ const land = [
     palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[P(part).sides === 'v1' ? 'v1' : 'v2'] }],
     grassFaces: true,
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
-    buildMesh: (part, kit) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass }); },
+    buildMesh: (part, kit) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: !!pr.planet }); },
     colliders: () => [box(8, 1, 8)],
   },
   {

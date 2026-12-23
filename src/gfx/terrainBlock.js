@@ -191,7 +191,7 @@ function buildBlock(w, h, d, style = 'grass', opts = {}) {
         top = bot;
       }
     }
-  } else buildFaces(grp, sides, w, h, d, faces, mode, st, wrapped, v1Mat, v2Mat);
+  } else buildFaces(grp, sides, w, h, d, faces, mode, st, wrapped, v1Mat, v2Mat, opts.crisp ? 0.02 : undefined);
   // the earth sides don't take the sun's shadow map (the lip's shadow there was ragged); the shade under the lip is painted in instead
   const sc = opts.scale || [1, 1, 1];
   // UVs here are already in world metres: mark them so the generic scale pass (terrain/index.js tileToScale) leaves them alone.
@@ -207,10 +207,10 @@ function buildBlock(w, h, d, style = 'grass', opts = {}) {
 // bevel); the slabs are joined as a distance field and meshed once, so where two grass faces meet they share one rounded edge:
 // no seams, no overlapping surfaces, no gaps. Towards an earth face the slab keeps its overhanging lip; towards another grass face
 // it ends flush. Over an earth TOP the rim stays low (you walk there). Every size is fixed in metres.
-function grassSkin(lo, hi, faces, thick, st) {
+function grassSkin(lo, hi, faces, thick, st, bevel = K.capBevel) {
   const has = new Set(faces), o = K.overhang, low = 0.04;
   const name = (axis, sign) => GRASS_FACES.find((f) => FACE[f][0] === axis && FACE[f][1] === sign);
-  const minT = Math.min(...faces.map((f) => thick[f])), b = Math.max(0.01, Math.min(K.capBevel, minT / 2 - 0.004));
+  const minT = Math.min(...faces.map((f) => thick[f])), b = Math.max(0.01, Math.min(bevel, minT / 2 - 0.004));
   const slabs = faces.map((f) => {
     const [a, sg] = FACE[f], t = thick[f], [p, q] = [0, 1, 2].filter((x) => x !== a);
     const end = (ax, s) => (has.has(name(ax, s)) ? 0 : name(ax, s) === 'top' ? low : o);
@@ -272,11 +272,11 @@ function grassSkin(lo, hi, faces, thick, st) {
   return g;
 }
 
-function buildFaces(grp, sides, w, h, d, faces, mode, st, wrapped, v1Mat, v2Mat) {
+function buildFaces(grp, sides, w, h, d, faces, mode, st, wrapped, v1Mat, v2Mat, bevel) {
   const lo = [-w / 2, 0, -d / 2], hi = [w / 2, h, d / 2], ext = [w, h, d], has = new Set(faces);
   const opposite = (f) => GRASS_FACES[GRASS_FACES.indexOf(f) ^ 1];
   const thick = {}; for (const f of faces) thick[f] = Math.min(K.capT, ext[FACE[f][0]] * (has.has(opposite(f)) ? 0.5 : 0.6));
-  if (faces.length) grp.add(new THREE.Mesh(grassSkin(lo, hi, faces, thick, st), wrapped()));
+  if (faces.length) grp.add(new THREE.Mesh(grassSkin(lo, hi, faces, thick, st, bevel), wrapped()));
   if (faces.length === 6) return; // no earth to see
   // earth body: under the top it tucks in as it does on a plain block; behind other grass faces it runs halfway into the grass,
   // so its own rounded edges stay hidden
@@ -300,6 +300,8 @@ function buildFaces(grp, sides, w, h, d, faces, mode, st, wrapped, v1Mat, v2Mat)
   }
 }
 
+// The same grass, for a surface that curves all the way round (planets). Needs the tbL / tbN attributes: see gfx/planetMesh.js.
+export const wrappedGrass = (grass) => styleMats('grass', paletteShift(GRASS_DESIGN, grass)).wrapped();
 export const TERRAIN_BLOCK = { K, STYLES };
 export const SIDE_MODES = ['v1', 'v2'];
-export function terrainBlockMesh(w, h, d, { style = 'grass', sides = 'v2', scale = [1, 1, 1], palette, grass } = {}) { return buildBlock(w, h, d, style, { sides, scale, palette, grass }); }
+export function terrainBlockMesh(w, h, d, { style = 'grass', sides = 'v2', scale = [1, 1, 1], palette, grass, crisp = false } = {}) { return buildBlock(w, h, d, style, { sides, scale, palette, grass, crisp }); } // crisp: sharp edges between grass faces, for a planet that is rounded afterwards

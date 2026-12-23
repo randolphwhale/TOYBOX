@@ -1,7 +1,7 @@
 import {makeShells,shellControls,shellProbe} from './terrainGravity.js';
 import {wrapAngle} from '../core/math.js';
 import {travelVia} from '../systems/hub.js';
-import {prepareSurfaces,supportRotation} from './surfaceMoon.js';
+import {prepareSurfaces,supportRotation,support} from './surfaceMoon.js';
 // Gameplay space stays Y-up inside a controller. At its boundary rotate
 // positions and velocities back, so the level, signals and saves stay put.
 import {Vector3 as V,Quaternion as Q,Euler} from 'three';
@@ -92,6 +92,13 @@ class Space{
   const mark=this.mark=(this.mark||0)+1;
   this.patch=null;this.carry=orbit?.carry;
   let proxy=false;
+  // A planet's own colliders are upright height fields: fine from afar, steep and stepped once turned. Up close every
+  // planet stands in as the ball that touches its real surface nearest to the body, like the one being walked on.
+  const balls=new Map(),ballOf=o=>{
+   if(!o?._surface?.shape||o===orbit?.field)return null;
+   if(!balls.has(o)){const b=support(o,center);b.near=center.distanceTo(b.center)-b.r<2.5;b.used=false;balls.set(o,b)}
+   const b=balls.get(o);return b.near?b:null;
+  };
   for(const c of near){
    if(c.removed||!c.enabled||c.minY>center.y+r||c.maxY<center.y-r)continue;
    if(orbit?.field?._surface?.neighbors?.includes(c.owner)&&active(c.owner)&&(!props(c.owner).enable||world.signals.get(props(c.owner).enable)))continue;
@@ -100,14 +107,19 @@ class Space{
    if(member&&c!==orbit.ground&&boundsNear(c,center,1.2))continue;
    const patch=shell?c===orbit.ground:orbit?.field?._surface&&c.owner===orbit.field;
    if(patch&&proxy)continue;
+   const ball=!patch&&c.flags.solid?ballOf(c.owner):null;
+   if(ball){if(ball.used)continue;ball.used=true}
    let a=this.entries.get(c);
-   if(patch||a?.patch||!a||changed||a.desc!==c.desc||a.width!==c.maxX-c.minX||a.depth!==c.maxZ-c.minZ||a.x!==c.cx||a.z!==c.cz||a.y!==c.y0||a.h!==c.h||a.angle!==c.yaw||c.owner?._colTilt){
+   if(patch||ball||a?.patch||!a||changed||a.desc!==c.desc||a.width!==c.maxX-c.minX||a.depth!==c.maxZ-c.minZ||a.x!==c.cx||a.z!==c.cz||a.y!==c.y0||a.h!==c.h||a.angle!==c.yaw||c.owner?._colTilt){
     if(a){a.local.owner=null;this.col.remove(a.local)}
     let projection;
     if(patch){
      proxy=true;
      const pos=orbit.center.clone().applyQuaternion(inv);pos.y-=orbit.r;
      projection={d:sphere(orbit.r,[0,0,0],c.flags),owner:{pos,yaw:0}};
+    }else if(ball){
+     const pos=ball.center.clone().applyQuaternion(inv);pos.y-=ball.r;
+     projection={d:sphere(ball.r,[0,0,0],c.flags),owner:{pos,yaw:0}};
     }else projection=project(c,inv);
     const local=this.col.add(projection.d,projection.owner);
     local.owner=c.owner;local.flags=c.flags;local.original=c;
@@ -127,7 +139,7 @@ class Space{
      source.pointDelta(pt.x,pt.y,pt.z,dt,out);
      pt.fromArray(out).applyQuaternion(this.inv).toArray(out);return out;
     };
-    a={patch,desc:c.desc,width:c.maxX-c.minX,depth:c.maxZ-c.minZ,x:c.cx,z:c.cz,y:c.y0,h:c.h,angle:c.yaw,local};this.entries.set(c,a);
+    a={patch:patch||!!ball,desc:c.desc,width:c.maxX-c.minX,depth:c.maxZ-c.minZ,x:c.cx,z:c.cz,y:c.y0,h:c.h,angle:c.yaw,local};this.entries.set(c,a);
    }
    a.mark=mark;a.local.vel.copy(c.vel).applyQuaternion(inv);
    if(patch)this.patch=a.local;
@@ -270,7 +282,7 @@ export class Gravity{
   // Keep ground traction across convex edges. A jump or an airborne
   // transfer retains its world velocity until the next contact.
   const ride=e===this.w.player?e.mounted:null;
-  const chassis=ride?.body||ride?.kb?.body||(orbit?.ground||orbit?.carry?(e===this.w.player?e:!e.isProjectile&&e.isActor?e.body:null):null);
+  const chassis=ride?.body||ride?.kb?.body||(orbit?.ground||orbit?.carry||f?._surface?.shape?(e===this.w.player?e:!e.isProjectile&&e.isActor?e.body:null):null);
   if(orbit&&(f._surface||orbit.carry)&&old?.orbit&&chassis?.grounded&&chassis.vel?.isVector3&&orbit.d<.18){
    const v=chassis.vel.clone().applyQuaternion(old.inv);
    if(v.y<.35){
@@ -283,6 +295,11 @@ export class Gravity{
     chassis.vel.copy(v.applyQuaternion(q));
    }
   }
+  // In the air round one planet, a jump keeps its shape: what was rising or falling stays so as down turns with him.
+  // Otherwise every fall round an edge became extra running speed, and a few hops in a row flung him off into space.
+  // Launches keep their straight line, and so does any flight from one field to another.
+  if(orbit&&old?.orbit&&f===old.field&&(f._surface?.shape||f.part.type==='gravity_planet')&&e===this.w.player&&!e.mounted&&!e.grounded&&e.state!=='launched'&&e.vel?.isVector3)
+   e.vel.applyQuaternion(old.inv).applyQuaternion(q);
   if(f!==e._gravityField){
    const seam=f?._surface?.shell&&e._gravityField?._surface?.shell===f._surface.shell;
    e._gravityField=f;
@@ -292,7 +309,7 @@ export class Gravity{
   const flip=(old?.q||id).angleTo(q);
   // Pulled onto a planet: turn over about the middle, as in any other change of field. Turning about the soles would
   // swing the head through the floor he was standing on.
-  const captured=planet&&e===this.w.player&&!keepFeet&&flip>.35;
+  const captured=planet&&e===this.w.player&&(!keepFeet||spawn)&&flip>.35;
   const changed=flip>.01&&(!planet||captured)&&!e.isProjectile;
   const stood=e.grounded;
   if(e===this.w.player&&flip>.35&&!keepFeet)this.turn.flip(old?.q||id,q);
@@ -315,7 +332,11 @@ export class Gravity{
     // Some legacy inverted starts are authored just above a normal
     // floor. Keep the old pivot only if it clears an embedded body.
     const blocked=at=>this.standBlocker({q,orbit},at,e.radius||.4,2*offset,{ignore:e});
-    if(blocked(pos)&&!blocked(pivot(pos.clone())))keepFeet=false;
+    if(blocked(pos)){
+     // A start on ordinary ground under a planet turns him head down: with a little room he clears the floor he stood on
+     const above=k=>pivot(pos.clone()).addScaledVector(up.clone().applyQuaternion(old?.q||id),k),clear=[0,.15,.4].find(k=>!blocked(above(k)));
+     if(clear!=null){keepFeet=false;pos.addScaledVector(up.clone().applyQuaternion(old?.q||id),clear)}
+    }
    }
    if(!keepFeet)pivot(pos);
    e.grounded=false;e.groundCollider=null;
