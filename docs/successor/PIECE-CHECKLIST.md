@@ -20,7 +20,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 2. Look
 
 - [ ] It looks like a **3DS game published by Nintendo**: Mario 3D Land, Animal Crossing: New Leaf, a little Wind Waker.
-- [ ] It is **simple**. w turned down the first batch of remodels because they were too detailed: "You're overestimating how detailed a 3ds model should be." A few clear shapes, few colours, plain surfaces. When unsure, take detail away. A legacy model is still not good enough to carry over.
+- [ ] It is **simple**. w turned down the first batch of remodels because they were too detailed: "You're overestimating how detailed a 3ds model should be." A few clear shapes, few colours, plain surfaces. When unsure, take detail away. Our working limits, which w has not judged yet, are in `successor/remodel/DETAIL.md` in the shared folder. A legacy model is still not good enough to carry over.
 - [ ] It belongs beside what is already approved: the terrain block and Pip. Put all three in one picture and look.
 - [ ] It is original. The influences set the quality and the mood, never a copied character or design.
 - [ ] New and remade models are **shown to w and approved before they go into the game**.
