@@ -65,16 +65,16 @@ export const EMBLEMS = {
     const run = (x, fn) => { g.save(); g.translate(x, 5); g.scale(0.9, 0.9); fn(); g.restore(); }, limbs = 'M62 39L53 60L70 71L64 92M53 60L43 76L23 78M61 39L42 41L33 55M62 39L73 52L87 47', man = (color, w) => { ink(g, dot(70, 16, 8), color, w - 4); bar(g, limbs, color, w); bar(g, 'M61 40L54 58', color, w + 5); };
     run(-10, () => { man('#cdb0e4', 12); if (g.stamp) open_(g, () => man('#000', 5)); }); run(15, () => { open_(g, () => man('#000', 19)); man('#7a45cf', 12); });
   },
-  levitate(g) { // a boot on a cloud
-    ink(g, 'M31 5H62V32C76 34 87 41 87 55V64H31Z', '#e0672c', 5); gap(g, 'M24 20H70', 4);
-    const d = 'M22 95C3 95 2 73 18 70C21 56 39 55 45 65C52 53 70 56 72 69C96 66 99 95 78 95Z'; gap(g, d, 8); ink(g, d, '#4b9fdc');
+  levitate(g) { // someone sits cross-legged in the air, over their own shadow
+    const c = '#e0672c'; ink(g, dot(50, 14, 11.500), c, 0); ink(g, 'M40 33H60L58 60H42Z', c, 8); both(g, () => bar(g, 'M41 35L25 48L17 63', c, 8)); ink(g, 'M40 56H60L88 66C92 70 88 76 82 76H18C12 76 8 70 12 66Z', c, 3); gap(g, 'M38 66L64 77', 3.500);
+    ink(g, dot(50, 92, 30, 4.500), '#4b9fdc', 0);
   },
   gust(g) {
     const c = '#1fa37f'; bar(g, 'M14 34H42C59 34 60 9 43 9C33 9 30 18 35 23', c, 9.500); bar(g, 'M24 78H58C74 78 74 95 60 93', c, 9.500); bar(g, 'M6 56H76C98 56 98 25 78 26C67 27 64 37 71 42', c, 9.500);
   },
-  quake(g) { // one rock, split
-    const a = '#a75a2a', b = '#dc9147'; ink(g, 'M40 10L16 24L4 58L10 90H40L51 70L38 48L49 28Z', a); ink(g, 'M40 10L16 24L4 58L24 50L38 48L49 28Z', b);
-    ink(g, 'M60 8L84 20L96 58L90 90H54L65 70L52 48L63 28Z', a); ink(g, 'M60 8L84 20L96 58L76 50L52 48L63 28Z', b);
+  quake(g) { // the ground, grass on top, breaks in two
+    const a = '#a75a2a', b = '#4fa532'; ink(g, 'M4 34L42 30L36 46L48 60L38 76L46 94H4Z', a); ink(g, 'M4 34L42 30L36.500 45L4 49Z', b); ink(g, 'M96 34L62 30L54 46L66 60L56 76L64 94H96Z', a); ink(g, 'M96 34L62 30L54.500 45L96 49Z', b);
+    ink(g, 'M24 8L38 5L40 17L27 20ZM62 4L80 8L75 23L60 18Z', a);
   },
   time_slow(g) {
     const c = '#1c8f86', s = '#ee8a26'; bar(g, 'M27 14C27 38 44 41 45 50C44 59 27 62 27 86M73 14C73 38 56 41 55 50C56 59 73 62 73 86', c, 7); ink(g, 'M36 32H64C61 40 53 43 50 49C47 43 39 40 36 32Z', s); ink(g, 'M35 80C36 70 45 68 50 62C55 68 64 70 65 80Z', s);
@@ -91,8 +91,8 @@ export const EMBLEMS = {
   bubble_trap(g) {
     bar(g, dot(50, 50, 42), '#25aaa6', 8); const c = '#7d43c4'; ink(g, 'M50 34C66 34 74 45 74 57C74 70 64 76 50 76C36 76 26 70 26 57C26 45 34 34 50 34Z', c); both(g, () => ink(g, 'M50 36C48 26 40 21 32 24C34 32 41 37 50 36Z', c, 1)); for (const x of [40, 60]) inlay(g, dot(x, 54, 5, 7), '#fff3d6', 0);
   },
-  spring_leap(g) {
-    bar(g, 'M25 92H75L27 79L73 67L38 58', '#5a68a8', 9); const d = 'M50 3L90 41H67V54H33V41H10Z'; gap(g, d, 7); ink(g, d, '#4fa532');
+  spring_leap(g) { // a coil spring, its far side paler, throws an arrow up
+    for (const [k, c, w] of [[-11, '#a3abd6', 6], [11, '#5a68a8', 7]]) for (const y of [58, 73, 88]) bar(g, `M27 ${y}C27 ${y + k} 73 ${y + k} 73 ${y}`, c, w); ink(g, 'M50 3L86 34H65V45H35V34H14Z', '#4fa532');
   },
   treasure_magnet(g) {
     ink(g, 'M7 30V54C7 80 26 95 50 95C74 95 93 80 93 54V30H66V54C66 63 59 69 50 69C41 69 34 63 34 54V30Z', '#d93a34'); ink(g, 'M7 7H34V23H7ZM66 7H93V23H66Z', '#4a5578'); ink(g, dot(50, 24, 11), '#f0a000');
@@ -150,9 +150,9 @@ function paintAtlas(g, { school, face, emblem, color }) {
   inside(A.stamp, (w) => g.drawImage(print(166, true), w / 2 - 83, w / 2 - 83));
   inside(A.cream, (w, h) => { g.fillStyle = SHADE; g.fillRect(0, 0, w, h); });
   inside(A.ribbon, (w, h) => { g.fillStyle = RIBBON; g.fillRect(0, 0, w, h); });
-  inside(A.wood, (w, h) => { // u runs round the knob, v from the roll to the tip. Broad, calm grain
-    g.fillStyle = WOOD; g.fillRect(0, 0, w, h); for (const [x, l, c] of [[8, 9, '#bd7440'], [27, 5, '#934f25'], [43, 11, '#bd7440'], [62, 6, '#934f25'], [74, 5, '#bd7440']]) K.line(g, [[x, -4], [x + 3, h * 0.5, x, h + 4]], K.hex(c, 0.55), l);
-    const q = g.createLinearGradient(0, 0, 0, h * 0.35); q.addColorStop(0, K.hex('#5a2416', 0.6)); q.addColorStop(1, K.hex('#5a2416', 0)); g.fillStyle = q; g.fillRect(0, 0, w, h);
+  inside(A.wood, (w, h) => { // across: from the roll to the tip. Down: from one side of the knob to the other, so the grain runs straight through the wood
+    g.fillStyle = WOOD; g.fillRect(0, 0, w, h); for (const [y, l] of [[16, 7], [36, 9]]) K.line(g, [[-4, y], [w * 0.5, y + 3, w + 4, y]], K.hex('#bd7440', 0.5), l);
+    const q = g.createLinearGradient(w * 0.1, 0, w * 0.5, 0); q.addColorStop(0, K.hex('#5a2416', 0.55)); q.addColorStop(1, K.hex('#5a2416', 0)); g.fillStyle = q; g.fillRect(0, 0, w, h);
   });
   inside(A.seal, (w) => { // round wax, and a plain sans serif question mark: one bent bar of even width and a dot
     g.fillStyle = WAX; g.fillRect(0, 0, w, w); g.scale(w / 100, w / 100); const c = '#fff0cc'; bar(g, 'M35.500 37A15 15 0 1 1 56 50.500C51.500 53 50 55 50 61', c, 10); ink(g, dot(50, 76, 6.200), c, 0);
@@ -166,40 +166,56 @@ function paintAtlas(g, { school, face, emblem, color }) {
 // 4. The shape
 // ===================================================================
 const FAT = [0.05, 0.142], NIP = 0.004; // the sealed scroll is one full roll: the lower roll, made small, lies hidden inside it
-const W = 0.29, H = 0.36, R = 0.09, TH = 0.015, STEP = TAU * R / 14, FLAT = 9, WOUND = 15; // half width of the sheet, half its open length, roll radius, paper thickness
-const SHUT = (R - TH * 0.25) / H, N = FLAT + WOUND, sAt = (j) => Math.sign(j) * (Math.abs(j) <= FLAT ? Math.abs(j) * H / FLAT : H + (Math.abs(j) - FLAT) * STEP);
-const RAD = R, EVEN = [R, R];
+const W = 0.29, H = 0.36, R = 0.09, TH = 0.015, FLAT = 6, ROUND = 20; // half width of the sheet, half its open length, roll radius, paper thickness; steps along half the open sheet and round a roll
+const SHUT = (R - TH * 0.25) / H, PH = 8 / 9 * H, PB = 6 / 9 * H; // PH, PB: half the length of the printed paper and of the stamp
 export const DIM = { W, H, R, TH, SHUT };
 
-// where the point `s` metres along the paper is while the sheet is open by h metres either side. Real paper: it winds onto the rolls.
-// ends: which way each roll curls, 1 = to the front, -1 = to the back
-function along(s, h, ends, bow, o, radii) {
-  const a = Math.abs(s), e = s < 0 ? -1 : 1;
-  if (a <= h) { const x = s / h * Math.PI / 2, c = Math.cos(x), d = -bow * Math.PI / h * c * Math.sin(x), m = Math.hypot(1, d); o[0] = s; o[1] = bow * c * c; o[2] = -d / m; o[3] = 1 / m; return o; }
-  const f = ends[e < 0 ? 0 : 1], R = radii[e < 0 ? 0 : 1], q = (a - h) / RAD, r = R - TH * q / TAU, sn = Math.sin(q), cs = Math.cos(q);
-  o[0] = e * (h + r * sn); o[1] = f * (R - r * cs); o[2] = -f * e * sn; o[3] = cs; return o;
-}
-// the sheet: index and uv never change, only positions and normals do
+// The sheet is ONE closed solid. In section: the open paper, front and back, and at each end one whole turn of paper round the roll. A turn starts at
+// the back of the sheet and is exactly one paper thickness further in when it comes round, so it ends on the front of the sheet. The end discs are cut
+// from those same points. So nothing can open up, whatever the pose: every place in the section is one node, and every face hangs on the nodes.
+// ends: which way each roll curls, 1 = to the front, -1 = to the back. Index never changes; positions, normals and the pictures' uv do
+const NODE = { front: (i) => i, back: (i) => 2 * FLAT + 1 + i, roll: (e, j) => (2 * FLAT + 1) * 2 + e * (ROUND + 1) + j, mid: (e) => (2 * FLAT + 1) * 2 + 2 * (ROUND + 1) + e };
 function sheetGeo(ends, plainBack) {
-  const row = [], uv = [], idx = [], V = (x, s, side, n, t) => { row.push([x, s, side, n]); uv.push(...t); return row.length - 1; }, quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
-  const PH = 8 / 9 * H, PB = 6 / 9 * H;
-  // front: the printed paper, then two plain steps into each roll
-  for (let j = -11; j < 11; j++) { const s0 = sAt(j), s1 = sAt(j + 1), on = j >= -8 && j < 8, t = (u, s) => (on ? uvOf(A.paper, u, 0.5 - s / PH * 0.5) : CREAM); quad(V(-W, s0, 1, 0, t(0, s0)), V(W, s0, 1, 0, t(1, s0)), V(W, s1, 1, 0, t(1, s1)), V(-W, s1, 1, 0, t(0, s1))); }
-  // back: plain silk, with the stamp in the middle
-  const strip = (s0, s1, x0, x1, t) => quad(V(x1, s0, -1, 0, t(x1, s0)), V(x0, s0, -1, 0, t(x0, s0)), V(x0, s1, -1, 0, t(x0, s1)), V(x1, s1, -1, 0, t(x1, s1))), silk = () => SILK;
-  for (let j = -N; j < N; j++) {
-    const s0 = sAt(j), s1 = sAt(j + 1); if (plainBack) { strip(s0, s1, -W, W, silk); continue; }
-    strip(s0, s1, -W, -PB, silk); strip(s0, s1, PB, W, silk); /* every row is cut in the same places, or hairline cracks show */ strip(s0, s1, -PB, PB, j < -6 || j >= 6 ? silk : (x, s) => uvOf(A.stamp, 0.5 - x / PB * 0.5, 0.5 - s / PB * 0.5));
+  const row = [], uv = [], idx = [], V = (x, node, look, t = SILK) => { row.push([x, node, look]); uv.push(...t); return row.length - 1; }, quad = (a, b, c, d) => idx.push(a, b, c, a, c, d); // look: 0 plain, 1 paper, 2 stamp, 3 / -3 faces right / left, 4 / -4 the same on the rim of an end disc
+  const front = (n0, n1, l, t) => quad(V(-1, n0, l, t), V(1, n0, l, t), V(1, n1, l, t), V(-1, n1, l, t)), cols = plainBack ? [-1, 1] : [-1, -PB / W, PB / W, 1]; // every row is cut in the same places, or hairline cracks show
+  const back = (n0, n1) => { for (let c = 1; c < cols.length; c++) { const l = c === 2 ? 2 : 0; quad(V(cols[c], n0, l), V(cols[c - 1], n0, l), V(cols[c - 1], n1, l), V(cols[c], n1, l)); } };
+  for (let i = 0; i < 2 * FLAT; i++) {
+    front(NODE.front(i), NODE.front(i + 1), 1); back(NODE.back(i), NODE.back(i + 1));
+    for (const d of [-1, 1]) { const q = [NODE.front(i), NODE.back(i), NODE.back(i + 1), NODE.front(i + 1)].map((n) => V(d, n, 3 * d, plainBack ? SILK : CREAM)); quad(...(d > 0 ? q : q.reverse())); } // the cut edge
   }
-  // the cut edge, left and right: paper on the open sheet, silk where it is the rim of a roll
-  for (const e of [-1, 1]) for (let j = -11; j < 11; j++) { const s0 = sAt(j), s1 = sAt(j + 1), t = j < -FLAT || j >= FLAT || plainBack ? SILK : CREAM, q = [V(e * W, s0, 1, e, t), V(e * W, s0, -1, e, t), V(e * W, s1, -1, e, t), V(e * W, s1, 1, e, t)]; e > 0 ? quad(...q) : quad(...q.reverse()); }
-  const g = new THREE.BufferGeometry(), n = row.length; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.userData = { row, ends }; return g;
+  for (const e of [0, 1]) {
+    const f = ends[e], up = e ? 1 : -1;
+    for (let j = 0; j < ROUND; j++) { const n = [NODE.roll(e, j), NODE.roll(e, j + 1)]; if (!e) n.reverse(); f > 0 ? back(...n) : front(...n, 0, CREAM); }
+    for (const d of [-1, 1]) { // the end of the roll
+      const tri = (a, b, c) => (up * f * d > 0 ? idx.push(a, b, c) : idx.push(a, c, b)), m = V(d, NODE.mid(e), 3 * d, uvOf(A.coil, 0.5, 0.5)), l = Array.from({ length: ROUND + 1 }, (_, j) => V(d, NODE.roll(e, j), 4 * d));
+      tri(l[ROUND], l[0], l[1]); tri(m, l[ROUND], l[1]); for (let j = 1; j < ROUND; j++) tri(m, l[j], l[j + 1]);
+    }
+  }
+  const g = new THREE.BufferGeometry(), n = row.length, F = (k) => new THREE.BufferAttribute(new Float32Array(n * k), k); g.setAttribute('position', F(3)); g.setAttribute('normal', F(3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.userData = { row, ends, plainBack, at: new Float32Array((NODE.mid(1) + 1) * 6) }; return g;
 }
-const _o = [0, 0, 0, 0];
+// puts the paper where it is while the sheet is open by h metres either side. fat 1 = the sealed roll. Returns h and the middles of the rolls
 function layPaper(g, open, fat = 0, bow = 0.028) {
-  const { row, ends } = g.userData, p = g.attributes.position.array, n = g.attributes.normal.array, radii = fat ? EVEN.map((r, i) => mix(r, FAT[i], fat)) : EVEN, h = mix(H * Math.max(SHUT, open), NIP, fat), b = bow * sstep(0.3, 1, open);
-  let ls = NaN; for (let i = 0; i < row.length; i++) { const [x, s, side, e] = row[i]; if (s !== ls) { along(s, h, ends, b, _o, radii); ls = s; } const k = side * TH / 2, q = i * 3; p[q] = x; p[q + 1] = _o[0] + _o[2] * k; p[q + 2] = _o[1] + _o[3] * k; if (e) { n[q] = e; n[q + 1] = n[q + 2] = 0; } else { n[q] = 0; n[q + 1] = _o[2] * side; n[q + 2] = _o[3] * side; } }
-  g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; g.computeBoundingSphere(); g.boundingBox = null; return h;
+  const { row, ends, plainBack, at } = g.userData, p = g.attributes.position.array, n = g.attributes.normal.array, t = g.attributes.uv.array, h = mix(H * Math.max(SHUT, open), NIP, fat), b = bow * sstep(0.3, 1, open), sealed = fat > 0.9, thin = sealed ? 0 : TH * (1 - fat);
+  const put = (i, y, z, ny, nz, s, w) => { i *= 6; at[i] = y; at[i + 1] = z; at[i + 2] = ny; at[i + 3] = nz; at[i + 4] = s; at[i + 5] = w; }, rad = [0, 1].map((e) => mix(R, FAT[e], fat)), mid = rad.map((r, e) => ends[e] * r), dive = fat * (mid[1] - mid[0]); mid[0] += dive;
+  // one row always lies on the edge of the stamp, so that its picture is never stretched
+  const snap = plainBack ? -1 : Math.round(PB / h * FLAT), narrow = (k) => 1 - 0.45 * fat * Math.min(1, k * 8);
+  for (let i = 0; i <= 2 * FLAT; i++) {
+    const a = Math.abs(i - FLAT), s = Math.sign(i - FLAT) * (a === snap && a < FLAT ? PB : a / FLAT * h), x = s / h * Math.PI / 2, c = Math.cos(x), k = (h - s) / (2 * h), d = -b * Math.PI / h * c * Math.sin(x) - dive * 3 * k * (1 - k) / h, m = Math.hypot(1, d), ny = -d / m, nz = 1 / m, z = b * c * c + dive * k * k * (3 - 2 * k), w = narrow(k);
+    put(NODE.front(i), s + ny * TH / 2, z + nz * TH / 2, ny, nz, s, w); put(NODE.back(i), s - ny * TH / 2, z - nz * TH / 2, -ny, -nz, s, w);
+  }
+  for (const e of [0, 1]) {
+    const up = e ? 1 : -1, f = ends[e], qs = (PB - h) / R, js = plainBack ? -1 : Math.round(qs / TAU * ROUND), w = e ? 1 : narrow(1), end = e ? 2 * FLAT : 0; put(NODE.mid(e), up * h, mid[e], 0, 0, 0, w);
+    for (let j = 0; j <= ROUND; j++) { const q = j === js && j > 0 && j < ROUND ? qs : j / ROUND * TAU, r = rad[e] + TH / 2 - thin * q / TAU, y = up * Math.sin(q), z = -f * Math.cos(q); put(NODE.roll(e, j), up * h + y * r, mid[e] + z * r, y, z, up * (h + q * R), w); }
+    for (const [to, from] of [[f > 0 ? NODE.back(end) : NODE.front(end), NODE.roll(e, 0)], [f > 0 ? NODE.front(end) : NODE.back(end), NODE.roll(e, ROUND)]]) { at[to * 6] = at[from * 6]; at[to * 6 + 1] = at[from * 6 + 1]; } // the very same point
+  }
+  if (sealed) for (let i = 0; i < NODE.roll(0, 0); i++) { at[i * 6] = h; at[i * 6 + 1] = mid[1]; } // sealed, or as good as: the big roll closes on itself, and the sheet waits as nothing in its middle
+  for (let i = 0; i < row.length; i++) {
+    const [x, node, look] = row[i], a = node * 6, q = i * 3; p[q] = x * W * at[a + 5]; p[q + 1] = at[a]; p[q + 2] = at[a + 1];
+    if (Math.abs(look) > 2) { n[q] = Math.sign(look); n[q + 1] = n[q + 2] = 0; } else { n[q] = 0; n[q + 1] = at[a + 2]; n[q + 2] = at[a + 3]; }
+    if (Math.abs(look) === 4) { const e = node < NODE.roll(1, 0) ? 0 : 1, j = node - NODE.roll(e, 0), k = j / ROUND * TAU, r = 0.5 * (1 - thin * j / ROUND / (rad[e] + TH / 2)), o = uvOf(A.coil, 0.5 + Math.sin(k) * r, 0.5 - Math.cos(k) * r); t[i * 2] = o[0]; t[i * 2 + 1] = o[1]; } // the rings follow the paper
+    if (look === 1 || look === 2) { const o = look === 1 ? uvOf(A.paper, x * 0.5 + 0.5, clamp(0.5 - at[a + 4] / PH * 0.5, 0, 1)) : uvOf(A.stamp, 0.5 - Math.sign(x) * 0.5, clamp(0.5 - at[a + 4] / PB * 0.5, 0, 1)); t[i * 2] = o[0]; t[i * 2 + 1] = o[1]; }
+  }
+  for (const k of ['position', 'normal', 'uv']) g.attributes[k].needsUpdate = true; g.computeBoundingSphere(); g.boundingBox = null; return { h, mid };
 }
 
 // a small geometry writer. part: 0 bottom roller, 1 top roller, 2 seal.
@@ -211,23 +227,18 @@ function writer() {
   const done = (skin) => { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('normal', new F(N2, 3)); g.setAttribute('uv', new F(T, 2)); if (skin) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(S, 4)); g.setAttribute('skinWeight', new F(S.map((x, i) => (i % 4 ? 0 : 1)), 4)); } g.setIndex(I); return g; };
   // turned on a lathe, axis along x from x0 in direction dir: prof = [[x, r], ...], hard corners where the profile bends sharply
   const lathe = (prof, seg, dir, x0, cy, cz, area, part, a0 = 0) => {
-    const D = prof.slice(1).map((q, i) => { const dx = q[0] - prof[i][0], dr = q[1] - prof[i][1], l = Math.hypot(dx, dr); return [-dr / l, dx / l]; }), L = prof.at(-1)[0] - prof[0][0], round = (q, n) => Array.from({ length: seg + 1 }, (_, i) => { const t = i / seg * TAU + a0, s = Math.sin(t), k = Math.cos(t); return v([x0 + dir * q[0], cy + k * q[1], cz + s * q[1]], [dir * n[0], k * n[1], s * n[1]], uvOf(area, i / seg, clamp((q[0] - prof[0][0]) / L, 0.02, 0.98)), part); });
-    D.forEach((d, i) => { const nb = (o) => (o && o[0] * d[0] + o[1] * d[1] > 0.55 ? [o[0] + d[0], o[1] + d[1]] : d), r0 = round(prof[i], nb(D[i - 1])), r1 = round(prof[i + 1], nb(D[i + 1])); for (let k = 0; k < seg; k++) quad(r0[k], r0[k + 1], r1[k + 1], r1[k]); });
+    const D = prof.slice(1).map((q, i) => { const dx = q[0] - prof[i][0], dr = q[1] - prof[i][1], l = Math.hypot(dx, dr); return [-dr / l, dx / l]; }), L = prof.at(-1)[0] - prof[0][0], round = (q, n) => Array.from({ length: seg + 1 }, (_, i) => { const t = i / seg * TAU + a0, s = Math.sin(t), k = Math.cos(t); return v([x0 + dir * q[0], cy + k * q[1], cz + s * q[1]], [dir * n[0], k * n[1], s * n[1]], uvOf(area, clamp((q[0] - prof[0][0]) / L, 0, 1), 0.5 + k * q[1] / 0.16), part); });
+    D.forEach((d, i) => { const nb = (o) => (o && o[0] * d[0] + o[1] * d[1] > 0.55 ? [o[0] + d[0], o[1] + d[1]] : d), r0 = round(prof[i], nb(D[i - 1])), r1 = round(prof[i + 1], prof[i + 1][1] ? nb(D[i + 1]) : [1, 0]); /* the tip is round, not a point */ for (let k = 0; k < seg; k++) quad(r0[k], r0[k + 1], r1[k + 1], r1[k]); });
   };
-  const disc = (x, r, seg, dir, cy, cz, area, part, a0 = 0) => { const n = [dir, 0, 0], m = v([x, cy, cz], n, uvOf(area, 0.5, 0.5), part), l = Array.from({ length: seg + 1 }, (_, i) => { const t = i / seg * TAU + a0; return v([x, cy + Math.cos(t) * r, cz + Math.sin(t) * r], n, uvOf(area, 0.5 + Math.sin(t) * 0.5, 0.5 - Math.cos(t) * 0.5), part); }); for (let i = 0; i < seg; i++) tri(m, l[i], l[i + 1]); };
-  return { v, tri, quad, done, lathe, disc };
+  return { v, tri, quad, done, lathe };
 }
-// one plain turned end: a short neck, then a smooth knob. On the sealed roll, which is drawn 1.6 times as thick, it is made slimmer to keep its shape
-const KNOB = [[0, 0.038], [0.016, 0.038], [0.024, 0.053], [0.04, 0.067], [0.062, 0.072], [0.084, 0.065], [0.1, 0.045], [0.107, 0]];
+// one plain turned end: a short neck, sunk into the roll, then a ball a little flatter than round. On the sealed roll, drawn 1.6 times as thick, it is slimmer
+const KNOB = [[-0.02, 0.036], [0.021, 0.036], ...[120, 97, 73, 49, 25, 0].map((d) => { const a = d * Math.PI / 180; return [0.05 + 0.056 * Math.cos(a), 0.071 * Math.sin(a)]; })];
 const rollers = {};
-function rollerGeo(ends, sealed, rods = true) {
-  return (rollers[ends.join() + sealed + rods] ??= (() => {
-    const w = writer();
-    for (const part of [0, 1]) for (const d of [-1, 1]) {
-      w.disc(d * (W + 0.003), sealed ? R * (1 + TH * 0.3 / FAT[part]) : R + TH * 0.3, 14, d, 0, 0, A.coil, part, Math.PI / 2); if (rods) w.lathe(sealed ? KNOB.map(([x, r]) => [x, r * 0.78]) : KNOB, 16, d, d * W, 0, 0, A.wood, part);
-    }
-    if (sealed) seal(w);
-    return w.done(true);
+function rollerGeo(sealed, rods) {
+  return (rollers[sealed + '' + rods] ??= (() => {
+    const w = writer(); if (rods) for (const part of [0, 1]) for (const d of [-1, 1]) w.lathe(sealed ? KNOB.map(([x, r]) => [x * 0.86, r * 0.78]) : KNOB, 16, d, d * W, 0, 0, A.wood, part);
+    if (sealed) seal(w); return w.done(true);
   })());
 }
 // what ties the shut scroll: one flat ribbon round it, and a round seal on the front and on the back
@@ -237,7 +248,7 @@ function seal(w) {
     for (const e of [-1, 1]) w.quad(...[[a, r], [b, r], [b, r - 0.014], [a, r - 0.014]].map(([q, k]) => w.v(P(e * hw, q, k), [e, 0, 0], t, 2))); }
   for (const e of [1, -1]) { // a flat disc with one narrow bevel; its back sinks into the roll
     const S = 20, z = z0 + e * (r + 0.022), ringAt = (q, d, nr, nd) => Array.from({ length: S + 1 }, (_, i) => { const a = i / S * TAU, s = Math.sin(a), c = Math.cos(a); return w.v([s * q * e, y0 + c * q, z + e * d], [s * nr * e, c * nr, nd * e], uvOf(A.seal, 0.5 + s * q / 0.1 * 0.5, 0.5 - c * q / 0.1 * 0.5), 2); });
-    const L = [[ringAt(0.098, -0.055, 1, 0), ringAt(0.098, -0.008, 1, 0)], [ringAt(0.098, -0.008, 1, 0.8), ringAt(0.09, 0, 0.5, 1)]], top = ringAt(0.09, 0, 0, 1), mid = w.v([0, y0, z], [0, 0, e], uvOf(A.seal, 0.5, 0.5), 2);
+    const L = [[ringAt(0.098, -0.078, 1, 0), ringAt(0.098, -0.008, 1, 0)], [ringAt(0.098, -0.008, 1, 0.8), ringAt(0.09, 0, 0.5, 1)]], top = ringAt(0.09, 0, 0, 1), mid = w.v([0, y0, z], [0, 0, e], uvOf(A.seal, 0.5, 0.5), 2);
     for (const [a, b] of L) for (let i = 0; i < S; i++) w.quad(a[i], a[i + 1], b[i + 1], b[i]); for (let i = 0; i < S; i++) w.tri(top[i], top[i + 1], mid);
   }
 }
@@ -264,15 +275,16 @@ function full({ id = null, school = 'clockwork', emblem = null, color = null, fa
   const M = new K.Model('scroll'), shut = face === 'mystery'; M.joint('spin', null, [0, SPIN_Y, 0]); M.joint('body', 'spin', [0, 0, shut ? -FAT[1] * BIG : -0.06]); M.J.body.userData.rest.s.setScalar(BIG); M.J.body.scale.setScalar(BIG);
   const g = sheetGeo(ends, shut), sheet = new THREE.Mesh(g, look); sheet.name = 'sheet'; sheet.castShadow = true; sheet.userData.keep = true;
   for (const [n, e] of [['bottom', 0], ['top', 1]]) M.joint(n, 'body', [0, (e ? 1 : -1) * H, ends[e] * R]); M.joint('seal', 'body', [0, 0, R]); M.J.body.add(sheet);
-  const rig = new THREE.SkinnedMesh(rollerGeo(ends, shut, rods), look); rig.name = 'rollers'; rig.castShadow = rig.receiveShadow = true; rig.frustumCulled = false; M.J.body.add(rig);
+  const rig = new THREE.SkinnedMesh(rollerGeo(shut, rods), look); rig.name = 'rollers'; rig.castShadow = rig.receiveShadow = true; rig.frustumCulled = false; if (rods || shut) M.J.body.add(rig);
   const bones = ['bottom', 'top', 'seal'].map((n) => M.J[n]); rig.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), new THREE.Matrix4());
   M.joint('halo', null, [0, SPIN_Y, 0]); // empty: the game looks for it
   M.root.userData.scroll = { sheet: g, ends, shut }; setOpen(M.root, shut ? 0 : 1); return M.root;
 }
 // 0 = rolled shut, 1 = open, a little over 1 = pulled tight
 export function setOpen(root, open) {
-  const s = root.userData.scroll, J = root.userData.J; if (!s || !s.sheet) return; const fat = s.shut ? 1 - sstep(0, 0.45, open) : 0, h = layPaper(s.sheet, open, fat), roll = (H - h) / R;
-  for (const [n, e] of [['bottom', 0], ['top', 1]]) { J[n].position.y = (e ? 1 : -1) * h; J[n].rotation.x = -(e ? 1 : -1) * s.ends[e] * roll; if (s.shut) { const r = mix(R, FAT[e], fat), k = r / R; J[n].position.z = s.ends[e] * r; J[n].scale.set(e ? 1 : 1 - 0.45 * fat, k, k); } }
+  const s = root.userData.scroll, J = root.userData.J; if (!s || !s.sheet) return; const fat = s.shut ? 1 - sstep(0, 0.45, open) : 0, { h, mid } = layPaper(s.sheet, open, fat), roll = (H - h) / R;
+  for (const [n, e] of [['bottom', 0], ['top', 1]]) { J[n].position.y = (e ? 1 : -1) * h; J[n].rotation.x = -(e ? 1 : -1) * s.ends[e] * roll; if (s.shut) { const k = mix(R, FAT[e], fat) / R; J[n].position.z = mid[e]; J[n].scale.set(e ? 1 : 1 - 0.45 * fat, k, k); } }
+  if (s.shut) J.seal.scale.setScalar(Math.max(0.001, 1 - open / 0.05)); // the ribbon draws in and is gone before the paper moves
 }
 export function idle(root, t) {
   const M = root.userData.model, J = M.rest(), s = root.userData.scroll; setOpen(root, s.shut ? 0 : 1 + 0.03 * Math.sin(t * 2.6 - 0.9));
@@ -300,11 +312,13 @@ export function collect(root, t, { face = 0, from = 0 } = {}) {
 let miniGeo = null;
 function mini(o) {
   miniGeo ??= (() => {
-    const w = writer(), pt = (x, y, n, t) => w.v([x, y, 0.028 * Math.cos(y / H * Math.PI / 2) ** 2], [0, 0, n], t), Q = [-1, -0.5, 0, 0.5, 1], cloth = () => SILK;
-    for (let i = 0; i < 4; i++) { const [a, b] = [Q[i] * H, Q[i + 1] * H], v = (y) => clamp(0.5 - y / H * 0.5 * 9 / 8, 0, 1); w.quad(...[[-W, a], [W, a], [W, b], [-W, b]].map(([x, y]) => pt(x, y, 1, uvOf(A.paper, x / W / 2 + 0.5, v(y))))); w.quad(...[[-W, a], [W, a], [W, b], [-W, b]].map(([x, y]) => pt(x, y, -1, uvOf(A.stamp, 0.5 - x / W / 2, 0.5 - y / W / 2)))); }
+    const w = writer(), cloth = () => SILK, Z = [0, 0.016, 0.016, 0], Y = [-H, -H * 0.55, H * 0.55, H]; // the sheet is a thin solid too: flat at the back, a little full in front, and it ends on the edge of each roll
+    const side = (n, t, pts) => pts.map((q) => w.v(q, n, t(q[0], q[1]))), print = (x, y) => uvOf(A.paper, x / W / 2 + 0.5, clamp(0.5 - y / H * 0.5 * 9 / 8, 0, 1)), stamp = (x, y) => uvOf(A.stamp, 0.5 - x / W / 2, 0.5 - y / W / 2);
+    for (let i = 0; i < 3; i++) w.quad(...side([0, 0, 1], print, [[-W, Y[i], Z[i]], [W, Y[i], Z[i]], [W, Y[i + 1], Z[i + 1]], [-W, Y[i + 1], Z[i + 1]]])); w.quad(...side([0, 0, -1], stamp, [[-W, -H, 0], [W, -H, 0], [W, H, 0], [-W, H, 0]]));
+    for (const d of [-1, 1]) w.quad(...side([d, 0, 0], () => CREAM, Y.map((y, i) => [d * W, y, Z[i]])));
     for (const e of [-1, 1]) {
       const y = e * H, z = R, ringAt = (x) => Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU; return w.v([x, y + Math.cos(a) * R, z + Math.sin(a) * R], [0, Math.cos(a), Math.sin(a)], cloth(x)); }), a = ringAt(-W), b = ringAt(W); for (let i = 0; i < 8; i++) w.quad(a[i], a[i + 1], b[i + 1], b[i]);
-      for (const d of [-1, 1]) { const cap = Array.from({ length: 8 }, (_, i) => { const t = i / 8 * TAU; return w.v([d * W, y + Math.cos(t) * R, z + Math.sin(t) * R], [d, 0, 0], uvOf(A.coil, 0.5 + Math.sin(t) * 0.5, 0.5 + Math.cos(t) * 0.5)); }); for (let i = 1; i < 7; i++) w.tri(cap[0], cap[i], cap[i + 1]); w.lathe([[0, 0.036], [0.06, 0.075], [0.12, 0]], 5, d, d * W, y, z, A.wood, 0); }
+      for (const d of [-1, 1]) { const cap = Array.from({ length: 8 }, (_, i) => { const t = i / 8 * TAU; return w.v([d * W, y + Math.cos(t) * R, z + Math.sin(t) * R], [d, 0, 0], uvOf(A.coil, 0.5 + Math.sin(t) * 0.5, 0.5 + Math.cos(t) * 0.5)); }); for (let i = 1; i < 7; i++) w.tri(cap[0], cap[i], cap[i + 1]); w.lathe([[-0.3, 0], [0.056, 0.074], [0.1, 0]], 8, d, d * W, y, z, A.wood, 0); }
     }
     const g = w.done(false); g.translate(0, 0, -0.05); g.scale(0.5, 0.5, 0.5); return g;
   })();

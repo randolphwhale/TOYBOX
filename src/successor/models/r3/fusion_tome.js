@@ -31,7 +31,7 @@ const gon = (n, r, y, cut = 0.07) => { const o = [], R = r / Math.cos(Math.PI / 
 // faceted stone from a profile [[radius, y, brightness], ...]; the brightness runs smoothly from ring to ring
 function drum(n, prof) {
   const S = new Soup(), R = prof.map(([r, y]) => gon(n, r, y)), m = n * 2;
-  for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < m; i++) { const k = (i + 1) % m, q = [R[j][i], R[j][k], R[j + 1][k], R[j + 1][i]], N = normalOf(q), e = i % 2 ? ((i >> 1) % 2 ? 1.04 : 0.94) : 1.12, [a, b] = [sh(prof[j][2] * e), sh(prof[j + 1][2] * e)]; S.face(q, q.map((p) => boxUV(p, N)), [a, a, b, b]); }
+  for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < m; i++) { const k = (i + 1) % m, q = [R[j][i], R[j][k], R[j + 1][k], R[j + 1][i]], N = normalOf(q), e = i % 2 ? 1 : 1.2, [a, b] = [sh(prof[j][2] * e), sh(prof[j + 1][2] * e)]; S.face(q, q.map((p) => boxUV(p, N)), [a, a, b, b]); }
   for (const [ring, d, k] of [[[...R[0]].reverse(), -1, 0.6], [R.at(-1), 1, 0.8]]) S.face(ring, ring.map((p) => boxUV(p, [0, d, 0])), sh(k));
   return S.done(12);
 }
@@ -49,7 +49,7 @@ const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f())
 // one stone colour with a few broad, soft strokes, as on the crate's wood
 const stoneTex = (c) => once('stone' + c, () => K.paint(128, 128, (g, W) => {
   const r = K.rng(8), D = dark(c, 0.5, '#3a2468'), L = lite(c, 0.5, '#fbeeff'); g.fillStyle = c; g.fillRect(0, 0, W, W);
-  for (let i = 0; i < 9; i++) { const x = r() * W, y = (i + r() * 0.6) * W / 9, l = 34 + r() * 34, h = 5 + r() * 4, b = 5 * (r() - 0.5); for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) for (const k of [1, 0.65, 0.35]) K.poly(g, [[x + ox - l, y + oy], [x + ox, y + oy + b - h * k * 2, x + ox + l, y + oy + b], [x + ox, y + oy + b + h * k * 2, x + ox - l, y + oy]], K.hex(i % 2 ? D : L, 0.075)); }
+  for (let i = 0; i < 6; i++) { const x = r() * W, y = (i + r() * 0.6) * W / 6, l = 34 + r() * 34, h = 5 + r() * 4, b = 5 * (r() - 0.5); for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) for (const k of [1, 0.65, 0.35]) K.poly(g, [[x + ox - l, y + oy], [x + ox, y + oy + b - h * k * 2, x + ox + l, y + oy + b], [x + ox, y + oy + b + h * k * 2, x + ox - l, y + oy]], K.hex(i % 2 ? D : L, 0.035)); }
 }, { wrap: true }));
 // the elements as flat prints: one shape, at most one second tone. Drawn in a box from -1 to 1 with y up
 const spin = (g, n, f) => { for (let i = 0; i < n; i++) { g.save(); g.rotate(i * TAU / n); f(i); g.restore(); } };
@@ -63,10 +63,10 @@ const ICON = {
   light: (g, c) => { K.oval(g, 0, 0, 0.5, 0.5, c[0]); spin(g, 8, () => K.line(g, [[0, 0.72], [0, 0.88]], c[0], 0.22)); },
   shadow: (g, c) => { g.beginPath(); g.arc(-0.05, 0, 0.8, 0.9, TAU - 0.9); g.arc(0.38, 0, 0.64, TAU - 1.35, 1.35, true); g.closePath(); g.fillStyle = c[0]; g.fill(); },
 };
-const inBox = (g, x, y, s, f) => { g.save(); g.translate(x, y); g.scale(s, -s); g.lineCap = g.lineJoin = 'round'; f(); g.restore(); };
-export const drawElement = (g, name, x, y, s, c) => inBox(g, x, y, s, () => ICON[name](g, c));
+const inBox = (g, x, y, s, f, tall = 1) => { g.save(); g.translate(x, y); g.scale(s, -s * tall); g.lineCap = g.lineJoin = 'round'; f(); g.restore(); };
+export const drawElement = (g, name, x, y, s, c, tall = 1) => inBox(g, x, y, s, () => ICON[name](g, c), tall);
 
-const PW = 128, PH = 180; // one page in pixels
+const PW = 128, PH = 180, TALL = 1.6; // one page in pixels
 const FIRE = '#f2552c', AMBER = '#ffbe3a', WATER = '#2f80e8', ICE = '#6fcdf0', EARTH = '#b06a34', CLAY = '#8e4f2a';
 // the three openings of the book: the two elements, each [icon, colour, second tone], and the one shape they make
 export const SPREADS = [
@@ -77,9 +77,10 @@ export const SPREADS = [
 // the page art. side 0 = left: the two elements; 1 = right: what they make. spread = which opening of the book
 export function paintPage(g, side, { paper, gem }, spread = 0) {
   const w = PW, h = PH, L = side === 0, S = SPREADS[spread], q = g.createLinearGradient(L ? w : 0, 0, L ? 0 : w, 0); for (const [t, k] of [[0, 0.5], [0.09, 0.2], [0.24, 0], [1, 0]]) q.addColorStop(t, toward(paper, '#b0703c', k)); g.fillStyle = q; g.fillRect(0, 0, w, h);
-  const cx = L ? 58 : 70;
-  if (L) for (const [[n, ...c], y] of [[S.a, 50], [S.b, 129]]) drawElement(g, n, cx, y, n === 'light' || n === 'ice' ? 36 : 33, c);
-  else { inBox(g, cx, 72, 43, () => S.make(g, gem)); for (const [y, e] of [[138, 34], [153, 34]]) K.line(g, [[cx - 34, y], [cx + e - (y > 140 ? 22 : 0), y]], toward(paper, '#a86a4a', 0.42), 6); }
+  // drawn taller than wide, because the slope of the lectern flattens them for the reader. Each sits in the middle of its half page
+  const cx = L ? 59 : 69;
+  if (L) for (const [[n, ...c], y] of [[S.a, 47], [S.b, 133]]) drawElement(g, n, cx, y, n === 'light' || n === 'ice' ? 26 : 25, c, TALL);
+  else inBox(g, cx, 90, 38, () => S.make(g, gem), TALL);
 }
 // book sheet, 512 x 360: the six pages (p0 left, p1 right, p2 ...), then leather and page edges
 const BW = 512, BH = 360, RECT = { p0: [0, 0, 128, 180], p1: [128, 0, 128, 180], p2: [256, 0, 128, 180], p3: [384, 0, 128, 180], p4: [0, 180, 128, 180], p5: [128, 180, 128, 180], leather: [257, 182, 126, 74], edge: [387, 182, 60, 74] };
@@ -94,7 +95,7 @@ const bookTex = (c) => once('book' + JSON.stringify(c), () => K.paint(BW, BH, (g
 export const BOOK = { w: 0.68, d: 0.96, board: 0.05, pw: 0.555, pd: 0.8 };
 const TOP = [[0, 0.105], [0.012, 0.128], [0.036, 0.157], [0.072, 0.18], [0.12, 0.194], [0.18, 0.198], [0.25, 0.193], [0.325, 0.181], [0.4, 0.167], [0.48, 0.151], [0.555, 0.136]]; // the page curve
 const ARC = TOP.reduce((a, q, i) => { a.push(i ? a[i - 1] + Math.hypot(q[0] - TOP[i - 1][0], q[1] - TOP[i - 1][1]) : 0); return a; }, []);
-const NTOP = (() => TOP.map((_, i) => { const a = TOP[Math.max(0, i - 1)], b = TOP[Math.min(TOP.length - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); return [-y / l, x / l]; }))();
+const NTOP = (() => TOP.map((_, i) => { const a = TOP[Math.max(0, i - 1)], b = TOP[Math.min(TOP.length - 1, i + 1)], x = b[0] - a[0], y = (b[1] - a[1]) * mix(0.25, 1, sstep(0, 0.15, TOP[i][0])), l = Math.hypot(x, y); return [-y / l, x / l]; }))(); // lit as if the gutter were shallower: its steep walls fell into the toon shadow as a line of dark ticks
 // remembers which corners carry page art, so another opening of the book can be shown later
 const art = (list, P, side, u, v) => { list.push([P.length / 3, side, u, v]); return at('p' + side, u, v); };
 function pagesGeo() {
@@ -129,13 +130,16 @@ function rigid(g, bone, matrix) { const m = g.attributes.position.count, si = ne
 const SLOPE = 0.43, DESK = [0, 0.88, 0.02], FOOT = 0.45, SLAB = 1.2, THICK = 0.11, under = (z) => DESK[1] - (z - DESK[2]) * Math.tan(SLOPE) - THICK / Math.cos(SLOPE) + 0.02;
 function standGeo() {
   const tilt = (g, p) => K.place(K.place(g, { p }), { p: DESK, r: [SLOPE, 0, 0] });
+  // no face of the pedestal leans down into the toon shadow: a single dark wedge under the slab looked like a stain
+  const even = (g) => { const n = g.attributes.normal, v = V3(); for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); if (v.y > -0.9) { v.y = Math.max(v.y, 0.6); v.normalize(); n.setXYZ(i, v.x, v.y, v.z); } } return g; };
   return K.merge([
-    drum(8, [[FOOT, 0, 0.8], [FOOT, 0.1, 1], [FOOT - 0.025, 0.125, 1.12], [0.25, 0.185, 0.96], [0.2, 0.47, 1.06], [0.35, under, 0.86]]),
+    even(drum(8, [[FOOT, 0, 0.8], [FOOT, 0.1, 1], [FOOT - 0.025, 0.125, 1.12], [0.25, 0.185, 0.96], [0.2, 0.47, 1.06], [0.35, under, 0.86]])),
     tilt(cbox(SLAB, THICK, 0.98, 0.018).done(), [0, -THICK / 2, 0.02]),
     tilt(cbox(SLAB, 0.2, 0.1, 0.02).done(), [0, -THICK + 0.1, 0.535])]);
 }
 
-// ---------- a page that turns: k 0 = lying on the right, 1 = lying on the left. It follows the page curve at both ends
+// ---------- a page that turns: k 0 = lying on the right, 1 = lying on the left. It follows the page curve at both ends.
+// The free edge leads as it lifts and trails as it lands, so the sheet opens from its outer edge and never arches up off the spine. Both faces are lit from above, like thin paper
 const TH = ARC.map((_, i) => { const a = TOP[Math.max(0, i - 1)], b = TOP[i || 1]; return Math.atan2(b[1] - a[1], b[0] - a[0]); });
 function leafGeo() {
   const n = TOP.length, g = new THREE.BufferGeometry(), I = [], T = [], A = [], z = BOOK.pd / 2; for (const s of [0, 1]) for (let i = 0; i < n; i++) for (const e of [0, 1]) { const u = ARC[i] / ARC[n - 1]; T.push(0, 0); A.push([T.length / 2 - 1, s ? 0 : 1, s ? 1 - u : u, e]); }
@@ -147,20 +151,21 @@ const show = (g, list, page) => { const uv = g.attributes.uv; for (const [i, sid
 export function turnPage(M, k, spread = 0) {
   const n3 = SPREADS.length, m = M.leaf, on = k > 0.001 && k < 0.999, a = ((spread % n3) + n3) % n3, b = (a + 1) % n3, [l, r] = on ? [a, b] : k < 0.5 ? [a, a] : [b, b], key = l * 9 + r; m.visible = on;
   if (M.opening !== key) { M.opening = key; show(M.tome.geometry, M.tome.geometry.userData.art, (side) => (side ? r * 2 + 1 : l * 2)); if (on) show(m.geometry, m.geometry.userData.art, (side) => (side ? a * 2 + 1 : b * 2)); } // the front of the leaf is the old right page, its back the new left page
-  if (M.J.lift) M.J.lift.position.y = on ? 0.28 * sstep(0, 0.26, k) * (1 - sstep(0.6, 1, k)) : 0;
+  if (M.J.lift) M.J.lift.position.y = on ? 0.33 * sstep(0, 0.26, k) * (1 - sstep(0.6, 1, k)) : 0;
   if (!on) return;
-  const p = m.geometry.attributes.position, N = m.geometry.attributes.normal, n = TOP.length, z = m.geometry.userData.z; let x = 0, y = TOP[0][1] + 0.006;
+  const p = m.geometry.attributes.position, N = m.geometry.attributes.normal, n = TOP.length, z = m.geometry.userData.z, e = sstep(0, 1, k), bend = 0.75 * Math.sin(k * TAU) - 0.3 * Math.sin(k * Math.PI) ** 2, air = 0.8 * Math.sin(k * Math.PI); let x = 0, y = TOP[0][1] + 0.006;
   for (let i = 0; i < n; i++) {
-    const s = ARC[i] / ARC[n - 1], e = sstep(0, 1, clamp(k * 1.5 - s * 0.5, 0, 1)), th = mix(TH[i], Math.PI - TH[i], e); if (i) { const l = ARC[i] - ARC[i - 1]; x += Math.cos(th) * l; y += Math.sin(th) * l; }
-    const nx = -Math.sin(th), ny = Math.cos(th), o = 0.003 * Math.sin(k * Math.PI) + 0.001; for (const sd of [0, 1]) for (const q of [0, 1]) { const j = (sd * n + i) * 2 + q, f = sd ? -1 : 1; p.setXYZ(j, x + nx * o * f, y + ny * o * f, q ? -z : z); N.setXYZ(j, nx * f, ny * f, 0); }
+    const s = ARC[i] / ARC[n - 1], th = clamp(mix(TH[i], Math.PI - TH[i], e) + bend * s, TH[i], Math.PI - TH[i]); if (i) { const l = ARC[i] - ARC[i - 1]; x += Math.cos(th) * l; y += Math.sin(th) * l; }
+    const nx = -Math.sin(th), ny = Math.cos(th), o = 0.003 * Math.sin(k * Math.PI) + 0.001; for (const sd of [0, 1]) for (const q of [0, 1]) { const j = (sd * n + i) * 2 + q, f = sd ? -1 : 1; p.setXYZ(j, x + nx * o * f, y + ny * o * f, q ? -z : z); N.setXYZ(j, nx * f, Math.abs(ny) + air, 0); }
   }
   p.needsUpdate = N.needsUpdate = true;
 }
 // ---------- building
 const MATTE = { finish: 'matte', vertexColors: true, rim: 0.04, spec: 0.03 };
 // a buried face seen edge-on is thinner than a pixel, and its depth there is so steep that single samples came out in front of the pages:
-// dark ticks that flickered. The offset moves each face back by its own steepness, so those stay buried
-const steady = (m) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 0 });
+// dark ticks that flickered. The offset moves each face back by its own steepness, so those stay buried.
+// Only a little: a full step pushed the steep gutter behind the cover and brought the ticks back from other sides
+const steady = (m) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 0.3, polygonOffsetUnits: 0 });
 const bookMat = (c) => once('mb' + JSON.stringify(c), () => steady(K.mat('#ffffff', { ...MATTE, map: bookTex(c), emissive: '#ffdca8', glow: 0.06 })));
 // puts the open book (and its turning page) under a joint: lies on y = 0, reader at +Z. For reuse: addOpenBook(M, 'hand', { colors })
 export function addOpenBook(M, joint, { colors = {}, clasp = true, leaf = true } = {}) {
@@ -171,16 +176,17 @@ export function addOpenBook(M, joint, { colors = {}, clasp = true, leaf = true }
 // the open book on its own
 export function openBook(o = {}) { const M = new K.Model('open_book'); M.joint('book'); addOpenBook(M, 'book', o); return M.root; }
 
-const CROWN = [0, 1.63, -0.3], ORBIT = 0.375, DOT = 0.052; // the circle lies level with the pages; the big stone stands upright in it
+const CROWN = [0, 1.58, -0.3], ORBIT = 0.43, DOT = 0.044, RISE = 0.15; // the circle lies level with the pages; the big stone stands upright, its middle a little above the circle
+const calm = (c) => toward(c, '#cbbfae', 0.16);
 export function build(o = {}) {
   const c = { ...COLORS, ...o.colors }, M = new K.Model('fusion_tome'), list = o.elements || ELEMENTS, n = list.length;
-  M.add(standGeo(), once('ms' + c.stone, () => steady(K.mat('#ffffff', { ...MATTE, map: stoneTex(c.stone) }))), null, { name: 'stand' });
+  M.add(standGeo(), once('ms' + c.stone, () => steady(K.mat('#ffffff', { ...MATTE, map: stoneTex(c.stone), emissive: c.stone, glow: 0.1 }))), null, { name: 'stand', receive: false }); // the shadow of the slab broke into streaks on the narrow faces: the shade is in the vertex colours instead
   M.joint('book', null, DESK, [SLOPE, 0, 0]); addOpenBook(M, 'book', { colors: o.colors });
-  M.joint('crown', null, CROWN, [SLOPE, 0, 0]); M.joint('lift', 'crown'); M.joint('glyph', 'lift', [0, 0, 0], [-SLOPE, 0, 0]); M.joint('orbit', 'lift');
+  M.joint('crown', null, CROWN, [SLOPE, 0, 0]); M.joint('lift', 'crown'); M.joint('glyph', 'lift', [0, RISE * Math.cos(SLOPE), -RISE * Math.sin(SLOPE)], [-SLOPE, 0, 0]); M.joint('orbit', 'lift');
   M.orbs = list.map((_, i) => { const a = i / n * TAU; return M.joint('orb' + i, 'orbit', [Math.sin(a) * ORBIT, 0, Math.cos(a) * ORBIT]); });
   M.root.updateMatrixWorld(true);
   M.gemMat = K.mat('#ffffff', { finish: 'satin', vertexColors: true, emissive: '#ffffff', glow: 0.0001, rim: 0, unique: true });
-  const stones = M.skin(K.merge([...M.orbs.map((b, i) => rigid(roundStone(list[i][1], DOT), i, b.matrixWorld)), rigid(bigStone(c.gem), n, M.J.glyph.matrixWorld)]), M.gemMat, [...M.orbs.map((b) => b.name), 'glyph'], { name: 'stones', shadow: false });
+  const stones = M.skin(K.merge([...M.orbs.map((b, i) => rigid(roundStone(calm(list[i][1]), DOT), i, b.matrixWorld)), rigid(bigStone(c.gem), n, M.J.glyph.matrixWorld)]), M.gemMat, [...M.orbs.map((b) => b.name), 'glyph'], { name: 'stones', shadow: false });
   M.gemMat = stones.material; light(M, 0); return M.root; // the kit may swap in its own copy of a material
 }
 
@@ -190,8 +196,8 @@ const HIT_AT = 0.42; // the dots reach the stone; it grows for 0.12 s, swells a 
 // call every frame while a fusion plays, after rest(): u = seconds since it happened. Returns how strong the flash is, 0 to 1
 export function fuse(M, u) {
   const J = M.J; if (u < 0 || u > FUSE) return 0; const back = sstep(0, 0.16, u), rush = clamp((u - 0.14) / 0.3, 0, 1) ** 2, home = clamp((u - 0.7) / 0.42, 0, 1), pop = home ? 1 + 2.2 * (home - 1) ** 3 + 1.2 * (home - 1) ** 2 : 0, w = u - HIT_AT;
-  const r = home > 0 ? pop : (1 + 0.16 * back) * (1 - rush), size = home > 0 ? clamp(home * 2, 0.001, 1) : 1 - 0.6 * rush;
-  J.orbit.rotation.y += TAU * (0.1 * back + 0.9 * sstep(0.1, 1.1, u)); M.orbs.forEach((b) => { const q = b.userData.rest.p; b.position.set(q.x * r, q.y * r, q.z * r); b.scale.setScalar(size); });
+  const r = home > 0 ? pop : (1 + 0.16 * back) * (1 - rush), size = home > 0 ? clamp((home - 0.16) * 2.4, 0.001, 1) : Math.max(0.001, 1 - rush ** 2);
+  J.orbit.rotation.y += TAU * (0.1 * back + 0.9 * sstep(0.1, 1.1, u)); M.orbs.forEach((b) => { const q = b.userData.rest.p; b.position.set(q.x * r, RISE * clamp(1 - r, 0, 1), q.z * r); b.scale.setScalar(size); });
   const grow = sstep(0, 0.12, w), over = 0.08 * Math.sin(Math.PI * clamp((w - 0.08) / 0.16, 0, 1)), sink = sstep(0.24, 0.72, w);
   J.glyph.scale.setScalar(1 - 0.1 * sstep(0.1, 0.4, u) * (1 - grow) + (0.34 * grow + over) * (1 - sink));
   return M.burst = sstep(-0.03, 0.03, w) * (1 - sstep(0.07, 0.26, w));

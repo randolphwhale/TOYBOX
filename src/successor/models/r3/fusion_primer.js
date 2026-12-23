@@ -62,11 +62,11 @@ function turned(prof, cap) {
   for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < SEG; i++) { const a = prof[j], b = prof[j + 1], m = (i + 0.5) / SEG * TAU, nr = b[1] - a[1], ny = a[0] - b[0]; S.put([p(a, i), p(a, i + 1), p(b, i + 1), p(b, i)], [Math.sin(m) * nr, ny, Math.cos(m) * nr], a[2], () => [0.03, 0.97]); }
   if (cap) S.put(Array.from({ length: SEG }, (_, i) => p(prof.at(-1), i)), [0, 1, 0], '#ffffff', cap); return S.done(28);
 }
-// the plate's top: calm stone with a flat print, two cream discs, deep violet where they overlap
+// the plate's top: calm stone with a flat print, a cream and a deep violet disc, lilac where they overlap (two cream ones looked like an eye)
 const PX = 256, plateUV = ([x, , z]) => [0.5 + x / 1.2, 0.5 - z / 1.2];
 const plateTex = (c) => once('plate' + JSON.stringify(c), () => K.paint(PX, PX, (g) => {
   const base = toward(c.stone, '#cdb8ff', 0.4), deep = toward(c.stone, '#2a1a70', 0.3); g.fillStyle = base; g.fillRect(0, 0, PX, PX); K.blob(g, 90, 80, 120, '#ffffff', 0.09); K.blob(g, 180, 200, 110, c.stone, 0.22);
-  const R = 47, O = 30, disc = (s) => { const p = new Path2D(); p.arc(PX / 2 + s * O, PX / 2, R, 0, TAU); return p; }; g.fillStyle = c.ring; g.fill(disc(-1)); g.fill(disc(1)); g.save(); g.clip(disc(-1)); g.fillStyle = deep; g.fill(disc(1)); g.restore();
+  const R = 45, O = 31, both = '#c9a6e8', disc = (s) => { const p = new Path2D(); p.arc(PX / 2 + s * O, PX / 2, R, 0, TAU); return p; }; g.fillStyle = deep; g.fill(disc(1)); g.fillStyle = c.ring; g.fill(disc(-1)); g.save(); g.clip(disc(-1)); g.fillStyle = both; g.fill(disc(1)); g.restore();
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 24, 24); // the sides look here: they bring their own colour
 }));
 

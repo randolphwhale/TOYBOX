@@ -1,5 +1,5 @@
-// Bouncer: a weapon mod that makes shots bounce. One thick hexagon ring, dark with a green rim; in its window a fat steel spring carries a
-// rubber ball. A plain steel foot under it; on a weapon the foot becomes a claw. Metres, life size as a pickup.
+// Bouncer: a weapon mod that makes shots bounce. One thick green hexagon ring round a dark well; in the well a wide steel spring carries a
+// big rubber ball. A plain steel foot under it; on a weapon the foot becomes a claw. Metres, life size as a pickup.
 //
 // THE HOUSING IS SHARED. modHousing({ color, mount }) is the empty module every weapon mod can use: give it the mod's colour and stand
 // another working part in the window (a frost crystal, a flame). Space inside: see WINDOW. A thin dark plate closes the window halfway
@@ -10,11 +10,11 @@ import blasterPiece, { shot, MUZZLE } from './_spells_blaster.js';
 import swordPiece from './_spells_sword.js';
 const { V3, THREE, TAU, mix, sstep, clamp } = K;
 export const COLOR = '#6af274';                                              // the Bouncer's green (6be36b in the game)
-const GUN = '#2f3658', STEEL = '#c3cddb';
+const STEEL = '#c3cddb';
 
 // ---------- the housing: flat facets with their own normals, so every bevel stays crisp; plain colours, no texture
-const IN = 0.28, FACE = 0.375, OUT = 0.46, HALF = 0.125, RIM = 0.155, BEV = 0.026, FOOT = 0.505, COS = Math.cos(Math.PI / 6);
-export const WINDOW = { floor: -IN, inner: IN, depth: HALF * 2, outer: OUT, foot: -FOOT }, JAW = 0.495; // for the part that goes inside
+const IN = 0.37, OUT = 0.46, RIM = 0.155, BEV = 0.026, FOOT = 0.505, COS = Math.cos(Math.PI / 6);
+export const WINDOW = { floor: -IN, inner: IN, depth: RIM * 2, outer: OUT, foot: -FOOT }, JAW = 0.495; // for the part that goes inside
 class Faces {
   constructor() { this.p = []; this.n = []; this.c = []; }
   poly(q, n, col) { // q: corners in order; turned to face n by itself. col: one colour, or one per corner
@@ -24,18 +24,18 @@ class Faces {
   }
   geo() { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(this.p, 3)); g.setAttribute('normal', new F(this.n, 3)); g.setAttribute('color', new F(this.c, 3)); return K.weld(g); }
 }
-// the four colours of a housing: gunmetal, its darker inside, the mod's colour and one light shade of it for the bevel
-const palette = (color) => ({ gun: new THREE.Color(GUN), dark: new THREE.Color('#1c2140'), main: new THREE.Color(color).multiplyScalar(0.8), lit: new THREE.Color(color).lerp(new THREE.Color('#f6fff0'), 0.5), steel: new THREE.Color(STEEL) });
+// the colours of a housing: the dark well, the mod's colour and one light shade of it for the bevel
+const palette = (color) => ({ dark: new THREE.Color('#1c2140'), wall: new THREE.Color('#2a3157'), main: new THREE.Color(color).multiplyScalar(0.8), lit: new THREE.Color(color).lerp(new THREE.Color('#f6fff0'), 0.5), steel: new THREE.Color(STEEL) });
 function frame(f, C) {
   const at = (i, a, z) => V3(Math.sin(i * TAU / 6 - TAU / 12) * a / COS, Math.cos(i * TAU / 6 - TAU / 12) * a / COS, z);
   // section through one side: [distance from the middle, z] and the colour of the strip that follows
-  const S = [[IN, HALF, C.gun], [FACE, HALF, C.main], [FACE, RIM, C.main], [OUT - BEV, RIM, C.lit], [OUT, RIM - BEV, C.main]];
+  const S = [[IN, RIM, C.main], [OUT - BEV, RIM, C.lit], [OUT, RIM - BEV, C.main]];
   for (let i = 0; i < 6; i++) {
-    const o = at(i, 1, 0).add(at(i + 1, 1, 0)).normalize(), side = (a0, z0, a1, z1, c) => { const n = o.clone().multiplyScalar(Math.abs(z1 - z0)).setZ(Math.abs(a1 - a0) * Math.sign(z0 + z1)); if (a0 === a1 && a0 < 0.4) n.negate(); f.poly([at(i, a0, z0), at(i + 1, a0, z0), at(i + 1, a1, z1), at(i, a1, z1)], n, c); };
-    for (const z of [-1, 1]) { for (let j = 0; j < 4; j++) side(S[j][0], z * S[j][1], S[j + 1][0], z * S[j + 1][1], S[j][2]); side(IN, z * HALF, IN, 0, C.dark); }
+    const o = at(i, 1, 0).add(at(i + 1, 1, 0)).normalize(), side = (a0, z0, a1, z1, c) => { const n = o.clone().multiplyScalar(Math.abs(z1 - z0)).setZ(Math.abs(a1 - a0) * Math.sign(z0 + z1)); if (a0 === IN && a1 === IN) n.negate(); f.poly([at(i, a0, z0), at(i + 1, a0, z0), at(i + 1, a1, z1), at(i, a1, z1)], n, c); };
+    for (const z of [-1, 1]) { for (let j = 0; j < 2; j++) side(S[j][0], z * S[j][1], S[j + 1][0], z * S[j + 1][1], S[j][2]); side(IN, z * RIM, IN, 0, C.wall); }
     f.poly([at(i, OUT, RIM - BEV), at(i + 1, OUT, RIM - BEV), at(i + 1, OUT, BEV - RIM), at(i, OUT, BEV - RIM)], o, C.main);
   }
-  for (const z of [-1, 1]) f.poly(Array.from({ length: 6 }, (_, i) => at(i, IN, z * 0.01)), V3(0, 0, z), C.dark); // the plate across the window
+  for (const z of [-1, 1]) for (let i = 0; i < 6; i++) f.poly([V3(0, 0, 0), at(i, IN, z * 0.02), at(i + 1, IN, z * 0.02)], V3(0, 0, z), C.dark); // the plate across the window, a hair hollow: two flat ones seen exactly edge-on flicker as a thin line through the ring
 }
 // a steel bar with a square section, led along a list of [centre, sideways direction, half thickness]; `w` = half width along `ax`
 function bar(f, list, ax, w, col) {
@@ -53,7 +53,7 @@ const MOUNT = {
   },
   hooks(f, C, { blade: [w, h, z] }) {
     for (const s of [-1, 1]) {
-      const p = [[0.33, HALF - 0.02], [0.33, z - h * 0.05], [w + 0.03, z + h * 0.6], [w * 0.4, z + h * 1.12]].map(([x, d]) => V3(s * x, 0, -d)), o = [[1, 0], [1, 0], [0.75, -0.66], [0.4, -0.92]].map(([x, d]) => V3(s * x, 0, d).normalize());
+      const p = [[0.42, 0.1], [0.42, z - h * 0.05], [w + 0.03, z + h * 0.6], [w * 0.4, z + h * 1.12]].map(([x, d]) => V3(s * x, 0, -d)), o = [[1, 0], [1, 0], [0.75, -0.66], [0.4, -0.92]].map(([x, d]) => V3(s * x, 0, d).normalize());
       bar(f, p.map((c, i) => [c, o[i], 0.03]), V3(0, 1, 0), 0.085, C.steel);
     }
   },
@@ -65,31 +65,34 @@ export const housingMaterial = () => metal();
 export function modHousing({ color = COLOR, mount = 'foot', ...o } = {}) {
   const key = JSON.stringify([color, mount, o]);
   if (!HGEO.has(key)) { const f = new Faces(), C = palette(color); frame(f, C); MOUNT[mount](f, C, o); HGEO.set(key, f.geo()); }
-  const m = new THREE.Mesh(HGEO.get(key), metal()); m.name = 'modHousing'; m.castShadow = m.receiveShadow = true; return m;
+  const m = new THREE.Mesh(HGEO.get(key), metal()); m.name = 'modHousing'; m.castShadow = true; m.receiveShadow = false; /* a shadow on it only gives stripes on the sides that face away from the sun */ return m;
 }
 
-// ---------- the spring: one fat wire. It starts with a flat turn on the window's floor, climbs, and its last end curls in under the ball,
-// so no cut end shows. Pressing it is one morph: every turn sinks
-const COIL = 0.112, WIRE = 0.034, BALL = 0.15, TURNS = 3, FLAT = 0.6, SIT = 0.024, LEN = SIT + 0.245, REST = 0.105, STROKE = 0.085, HEAD = 0.035; // LEN: height of the wire's middle at the top. REST: ball's centre above that. HEAD: room over the ball
-function springGeo(per, seg) {
-  const n = Math.round(per * TURNS), P = [], N = [], D = [], I = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, a = t * TURNS * TAU + TAU / 4, r = COIL * (1 - 0.45 * sstep(0.9, 1, t)), k = Math.max(0, t * TURNS - FLAT) / (TURNS - FLAT), y = SIT + (LEN - SIT) * k;
-    for (let s = 0; s < seg; s++) { const b = s / seg * TAU, x = Math.cos(b), h = Math.sin(b), q = r + x * WIRE; P.push(Math.sin(a) * q, y + h * WIRE, Math.cos(a) * q); N.push(Math.sin(a) * x, h, Math.cos(a) * x); D.push(0, -STROKE * k, 0); }
+// ---------- the spring: one whole coil on each side of the plate, wide and shallow, so the turns run on round the back of themselves and
+// are never cut by the plate. It comes up out of the window's floor and its last end goes up into the ball. Pressing it is one morph: every turn sinks
+const COIL = 0.2, BEND = 0.042, WIRE = 0.03, BALL = 0.18, TURNS = 2, MID = 0.082, SIT = -0.034, LEN = 0.36, REST = 0.125, STROKE = 0.12, HEAD = 0.066; // COIL: half width to the wire's middle. BEND: radius of the round ends. MID: a coil's middle in front of the plate. LEN: height of the wire's end. REST: ball's centre above that. HEAD: room over the ball
+function springGeo(cuts, seg) {
+  const W = COIL - BEND, path = [], P = [], N = [], D = [], I = []; // path: [x, z, the way out] seen from above
+  const bend = (s) => { for (let i = 0; i <= cuts; i++) { const a = i / cuts * Math.PI, x = s * Math.sin(a), z = s === 1 ? Math.cos(a) : -Math.cos(a); path.push([s * W + x * BEND, z * BEND, x, z]); } };
+  path.push([-W, BEND, 0, 1]); for (let t = 0; t < TURNS; t++) { bend(1); bend(-1); } bend(1); path.push([0, -BEND, 0, -1]);
+  const far = [0]; for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+  for (const f of [1, -1]) {
+    const at = P.length / 3;
+    path.forEach(([x, z, ox, oz], i) => { const k = far[i] / far.at(-1), y = SIT + (LEN - SIT) * k; for (let s = 0; s < seg; s++) { const b = s / seg * TAU, c = Math.cos(b), h = Math.sin(b); P.push(f * (x + ox * c * WIRE), y + h * WIRE, f * (MID + z + oz * c * WIRE)); N.push(f * ox * c, h, f * oz * c); D.push(0, -STROKE * k, 0); } });
+    for (let i = 0; i < path.length - 1; i++) for (let s = 0; s < seg; s++) { const a = at + i * seg + s, b = at + i * seg + (s + 1) % seg, c = a + seg, d = b + seg; I.push(a, c, b, b, c, d); }
   }
-  for (let i = 0; i < n; i++) for (let s = 0; s < seg; s++) { const a = i * seg + s, b = i * seg + (s + 1) % seg, c = a + seg, d = b + seg; I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('normal', new F(N, 3)); g.setIndex(I); g.morphAttributes.position = [new F(D, 3)]; g.morphTargetsRelative = true; return g;
 }
 const wire = () => K.mat(STEEL, { finish: 'metal', env: 0.14, spec: 0.3, sharp: 20, rim: 0 }), rubber = () => K.mat(BALLC, { finish: 'rubber', spec: 0, env: 0, rim: 0.04, emissive: BALLC, glow: 0.12 });
 const BALLC = '#7df56a';
 
 // ---------- the mod
-// full: the pickup. small: on a weapon, lighter
-const KIND = { full: { per: 12, wire: 5, seg: 16, rows: 9 }, small: { per: 10, wire: 5, seg: 12, rows: 8 } }, GEO = {};
+// full: the pickup. small: on a weapon, lighter. The ball's poles face front and back, so its outline there is a true circle
+const KIND = { full: { cuts: 4, wire: 5, seg: 24, rows: 8 }, small: { cuts: 3, wire: 5, seg: 16, rows: 6 } }, GEO = {};
 export function bouncer(kind = 'full', opts = {}) {
-  const k = KIND[kind], G = GEO[kind] ??= { spring: springGeo(k.per, k.wire), ball: new THREE.SphereGeometry(BALL, k.seg, k.rows) }, M = new K.Model('mod_bouncer');
-  M.root.add(modHousing(opts)); M.spring = M.add(G.spring, wire(), null, { p: [0, -IN, 0], name: 'spring' });
-  M.add(G.ball, rubber(), M.joint('ball', null, [0, -IN + LEN + REST, 0]), { name: 'rubberBall' }); return M.root;
+  const k = KIND[kind], G = GEO[kind] ??= { spring: springGeo(k.cuts, k.wire), ball: new THREE.SphereGeometry(BALL, k.seg, k.rows).rotateX(Math.PI / 2) }, M = new K.Model('mod_bouncer');
+  M.root.add(modHousing(opts)); M.spring = M.add(G.spring, wire(), null, { p: [0, -IN, 0], name: 'spring', receive: false });
+  M.add(G.ball, rubber(), M.joint('ball', null, [0, -IN + LEN + REST, 0]), { name: 'rubberBall', receive: false }); return M.root;
 }
 // k: 0 at rest, 1 pressed right down, below 0 thrown up (to -2, where the ball meets the top of the window)
 export function setBouncer(g, k) {
@@ -140,7 +143,7 @@ function animateSword(g, t, o) { HS.animate(g, t, { ...o, anim: 'hold' }); setBo
 
 export default {
   id: 'mod_bouncer', label: 'Bouncer', family: 'Weapon mods', old: 'mod_bouncer',
-  blurb: 'A dark hexagon with a green rim and a rubber ball on a spring inside, which makes a weapon\'s shots bounce.',
+  blurb: 'A green hexagon with a rubber ball on a wide spring inside, which makes a weapon\'s shots bounce.',
   build: field, anims: ['idle'], animate: animateField,
   hitbox: [{ type: 'cylinder', size: [0.6, 1.4], sensor: true, note: 'touch it to fit it, same as now' }],
   views: [
@@ -151,5 +154,5 @@ export default {
   notes: "Joint 'spin' is the game's spin node. bouncer() is the bare mod with its origin in the middle of the hexagon; setBouncer(mod, 0 to 1) presses the ball down and boing(seconds) is its timing (boingBig on a weapon). "
     + 'fitMod(weapon, "blaster" or "sword") clips on a lighter version; if a weapon changes shape, change its one line in FIT, and give each new weapon its own line. The game does not draw fitted mods yet. '
     + 'Other mods: modHousing({ color }) is the same housing without the spring and ball; put their own part in the window (sizes in WINDOW). '
-    + 'Main colours: the mod\'s green, gunmetal and steel; no textures.',
+    + 'Main colours: the mod\'s green, dark navy and steel; no textures.',
 };

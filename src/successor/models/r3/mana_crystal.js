@@ -25,7 +25,7 @@ const PLANES = [
   cut(262, 3, [-0.25, 0, 0], 3),                                                                                 // one long slice off a shoulder
   cut(48, -34, FOOT, 0), cut(140, -32, FOOT, 0), cut(222, -35, FOOT, 0), cut(318, -31, FOOT, 1),                 // the short foot
 ];
-const HI = [0.05, 0.44, 0], LO = [-0.01, -0.17, 0], CORE_CUT = [0, 1, 2, 3].flatMap((i) => [cut(23 + i * 90, 14, HI, 0), cut(23 + i * 90, -30, LO, 0)]);   // four-sided, one flat colour
+const HI = [0.05, 0.44, 0], LO = [-0.01, -0.17, 0], CORE_CUT = [0, 1, 2, 3].flatMap((i) => [cut(23 + i * 90, 14, HI, 0), cut(23 + i * 90, -30, LO, 1)]);   // four-sided; its foot is a tone nearer the stone, so it never goes grey against the dark facets
 const BEVELS = [[0, 4, 0.026], [0, 6, 0.02], [4, 9, 0.02]];   // the only edges that are planed off: two planes and a width
 
 // the polygon each plane leaves on the solid
@@ -82,7 +82,7 @@ function parts(o) {
   if (!cache.has(key)) {
     const L = looks(o), geo = solid(stonePlanes(), (f) => (f.bevel ? L.bevel : L.tones[f.tone]));
     cache.set(key, {
-      geo, core: solid(CORE_CUT, () => L.core), flash: flashGeo(),
+      geo, core: solid(CORE_CUT, (f) => (f.tone ? L.core.clone().lerp(L.tones[2], 0.45) : L.core)), flash: flashGeo(),
       glass: glassMat(L, o.spent),
       inside: new THREE.MeshBasicMaterial({ color: L.inside, side: THREE.BackSide }), light: new THREE.MeshBasicMaterial({ vertexColors: true }), flashMat: flashMat(L.core),
     });
