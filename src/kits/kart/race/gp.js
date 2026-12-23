@@ -4,9 +4,10 @@
 // module memory (survives App.travel) and mirrors into ctx.save stats when a game save is active.
 //   gpSession(race) -> session | null ; recordGpRound(race, rows) -> session ; gpStandings(session) -> rows ; resetGp(cup)
 import { pointsFor } from './data.js';
+import { rewindTable } from '../../../play/rewindOrder.js';
 
 // Save each round separately so a restart cannot count a result twice.
-const live = new WeakMap();
+const live = rewindTable(new WeakMap());
 const saveKey = race => race.opts.cup + '/' + race.opts.cls;
 const sessions = new Map(); // cup -> {cup, round, rounds, rows:[{name, color, isPlayer, points, places:[]}], startedAt}
 export function gpSession(race) {

@@ -5,8 +5,9 @@
 // A colour grade (fog / background tint) tweens toward green-violet while the Veil is up.
 // Works for ANY part type (other franchises' too) because it toggles entity.object3D.visible and entity.colliders[].enabled.
 import * as THREE from 'three';
+import { rewindTable } from '../../play/rewindOrder.js';
 
-const STATE = new WeakMap();
+const STATE = rewindTable(new WeakMap());
 const VEIL_FOG = new THREE.Color(0x3b5a4a), VEIL_BG = new THREE.Color(0x1e2a3a);
 const _c = new THREE.Color();
 
@@ -85,7 +86,7 @@ export function veilReset(ctx) {
 // or a planted gloom light (candle staff / lamp post / jack-o-lantern) is near pos.
 // Wave 4 (light.js): a light may answer covers(pos, extra) itself (cones: moon windows, the Lantern Warden's beam), a lightning
 // flash lights everything for a moment (lightState(ctx).flashT), and Lantern Oil widens the lantern (lightState(ctx).oilUntil).
-const LIGHTS = new WeakMap(), LSTATE = new WeakMap();
+const LIGHTS = new WeakMap(), LSTATE = rewindTable(new WeakMap());
 export function lightSet(ctx) { let s = LIGHTS.get(ctx); if (!s) { s = new Set(); LIGHTS.set(ctx, s); } return s; }
 export function lightState(ctx) { let s = LSTATE.get(ctx); if (!s) { s = { flashT: 0, oilUntil: -1, stamp: -1 }; LSTATE.set(ctx, s); } return s; }
 export function lanternLit(ctx) { const id = ctx?.equipment?.active; return id === 'gloom_lantern' || id === 'gloom_candle_staff'; }

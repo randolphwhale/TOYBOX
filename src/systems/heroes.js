@@ -19,6 +19,7 @@ import { getWeapon, getSpell, allWeapons, allSpells, getCostume } from './api.js
 import { heroUI, openWorkshop as openWorkshopUI } from '../ui/hud/workshop.js';
 import { HERO_MOVES } from '../play/player/heromoves.js';
 import { glyphText } from '../input/glyphs.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.hero.v1';
 
@@ -179,7 +180,7 @@ export function ensureHeroes(ctx) {
 }
 
 export function createHeroes(ctx) {
-  const data = loadHeroData();
+  const data = rewindKeep(loadHeroData());
   const st = ctx.level?.settings || {};
   const ui = heroUI();
   const kitOn = st.heroKit !== false;
@@ -303,6 +304,7 @@ export function createHeroes(ctx) {
   };
   const start = HERO_BY_ID[st.hero] ? st.hero : data.hero || DEFAULT_HERO;
   S.set(start, { quiet: start === DEFAULT_HERO });
+  ctx.rewind?.add({ name: 'heroes', roots: [pulled], get: () => [tuneFn, scanT, given, prompt, promptT, offer, lastBest], set: (v) => { [tuneFn, scanT, given, prompt, promptT, offer, lastBest] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }
 

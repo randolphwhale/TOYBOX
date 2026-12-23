@@ -33,6 +33,7 @@ import { angleApproach, approach, clamp } from '../core/math.js';
 import { ballisticVel } from './sports.js';
 import { teamPlayerMesh } from './match.js';
 import { AthleticsHud } from '../ui/hud/athletics.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _v = new THREE.Vector3(), _l = new THREE.Vector3();
 const sound = (ctx, n, o) => { try { ctx?.audio?.play?.(n, o || {}); } catch (e) {} };
@@ -114,7 +115,7 @@ export class AthHub {
   constructor(ctx) {
     this.ctx = ctx; this.gen = ctx.combat; this.disposed = false; this.t = 0;
     this.stations = []; this.decas = []; this.newProj = []; this.games = []; this.plates = []; this.fielders = [];
-    this.store = loadStore(); this.banner = null; this.bannerId = 0; this.hud = null; this.focus = null; this.beacon = null;
+    this.store = rewindKeep(loadStore()); this.banner = null; this.bannerId = 0; this.hud = null; this.focus = null; this.beacon = null;
     this.unreg = ctx.registerSystem?.(this, { phase: 'post', name: 'athletics', pausable: true }) || null;
     this.unsub = null; try { this.unsub = ctx.events?.on?.('entitySpawned', (e) => this.onSpawn(e)) || null; } catch (e) {}
   }

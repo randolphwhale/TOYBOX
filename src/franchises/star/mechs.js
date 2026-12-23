@@ -27,7 +27,7 @@ const setSig = (ctx, ch, on) => { try { ctx.signals?.set?.(ch, on); } catch (e) 
 
 // ============================================================ Oxygen (signature): vacuum field + refill zones + HUD ring
 const O2 = new WeakMap();
-export function o2State(ctx) { let s = O2.get(ctx); if (!s) { s = { on: false, o2: 1, max: 60, refillT: 0, hurtT: 0, el: null, shown: -1 }; O2.set(ctx, s); } return s; }
+export function o2State(ctx) { let s = O2.get(ctx); if (!s) { s = { on: false, o2: 1, max: 60, refillT: 0, hurtT: 0, el: null, shown: -1 }; O2.set(ctx, s); const m = s; ctx.rewind?.add({ name: 'oxygen', roots: [m], after: () => { m.shown = -1; } }); } return s; }
 export function refillO2(ctx, amt = 1) { const s = o2State(ctx); s.o2 = Math.min(1, s.o2 + amt); s.refillT = 0.25; }
 function o2Hud(s, on) {
   if (typeof document === 'undefined') return;
