@@ -39,7 +39,7 @@ try {
   assert.equal(await visit(oldPage), './assets-bbb/app.js'); ok('a saved page from before 2026-12-23 moves on to the new build');
   assert.equal(await visit(page(A).replaceAll('assets-aaa', 'assets-gone')), './assets-bbb/app.js'); ok('so does a saved page whose build is gone');
   { // a tab left open: its own files still load while its build is on the site; once it is gone he is told, and his level survives the reload
-    root = A; const x = await b.newContext({ viewport: { width: 900, height: 600 } }), pg = await x.newPage(), late = () => pg.evaluate(() => (app._frontP = null, app.loadFront().then(() => 'loaded', () => 'gone')));
+    root = A; const x = await b.newContext({ viewport: { width: 900, height: 600 } }), pg = await x.newPage(), late = () => pg.evaluate(() => { /* a toy set: nothing fetches it beforehand */ const r = app.editor.registry; return r.ensure(['volt']).catch(() => {}).then(() => r.loadedFranchises().includes('volt') ? 'loaded' : 'gone'); });
     const open = async () => { await pg.goto(live + '?notitle'); await pg.waitForFunction(() => window.app?.editor, null, { timeout: 60000 }); };
     await open(); root = B; assert.equal(await late(), 'loaded'); assert.equal(await pg.locator('.tb-stale').count(), 0); ok('a tab left open over an update still loads the rest of its own build');
     root = A; await open(); root = at('later'); fs.cpSync(B, root, { recursive: true }); fs.rmSync(path.join(root, 'assets-aaa'), { recursive: true });

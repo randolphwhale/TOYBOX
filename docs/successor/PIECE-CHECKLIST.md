@@ -19,8 +19,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 2. Look
 
-- [ ] It looks like a **3DS game published by Nintendo**: Mario 3D Land, Animal Crossing: New Leaf, a little Wind Waker.
-- [ ] It is **simple**. w turned down the first batch of remodels because they were too detailed: "You're overestimating how detailed a 3ds model should be." A few clear shapes, few colours, plain surfaces. When unsure, take detail away. Our working limits, which w has not judged yet, are in `successor/remodel/DETAIL.md` in the shared folder. A legacy model is still not good enough to carry over.
+- [ ] It looks like a **3DS game published by Nintendo**: Mario Kart DS, Mario Galaxy, Mario 3D Land and Animal Crossing: New Leaf. Much less Wind Waker than before.
+- [ ] It is **simple**. w turned down the first batch of remodels because they were too detailed: "You're overestimating how detailed a 3ds model should be." A few clear shapes, few colours, plain surfaces. When unsure, take detail away. Wobbler's level of detail is right for ordinary pieces; karts may have slightly more. The limits are in `successor/remodel/DETAIL.md` in the shared folder. A legacy model is still not good enough to carry over.
 - [ ] It belongs beside what is already approved: the terrain block and Pip. Put all three in one picture and look.
 - [ ] It is original. The influences set the quality and the mood, never a copied character or design.
 - [ ] New and remade models are **shown to w and approved before they go into the game**.
