@@ -6,13 +6,13 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + '/packed
 if (!name) { console.log('usage: node dev/remodel/pack.mjs <section>'); process.exit(1); }
 const s = JSON.parse(fs.readFileSync(`${HERE}/sections/${name}.json`)), dir = path.resolve(HERE, '../../src/successor/models', s.dir || 'pieces'), ids = s.batches.flatMap((b) => b.pieces.map((p) => p.id || p));
 fs.mkdirSync(OUT, { recursive: true }); for (const f of fs.readdirSync(OUT)) if (f === name + '.json' || f.startsWith(name + '-old-') || f === name + '.publish.json') fs.unlinkSync(`${OUT}/${f}`);
-const have = new Set(fs.readdirSync(HERE + '/old').map((f) => f.replace(/\.json$/, ''))), files = [], remove = [], olds = [], packs = [];
+const have = new Set(fs.readdirSync(HERE + '/old').map((f) => f.replace(/\.json$/, ''))), others = new Set(fs.readdirSync(HERE + '/sections').filter((f) => f.endsWith('.json') && f !== name + '.json').flatMap((f) => JSON.parse(fs.readFileSync(`${HERE}/sections/${f}`)).batches.flatMap((b) => b.pieces.map((p) => p.id || p)))), files = [], remove = [], olds = [], packs = [];
 s.pics = {}; s.packs = {};
 for (const id of ids) {
   const mod = `${dir}/${id}.js`, pic = `${HERE}/thumbs/${id}.jpg`; if (!fs.existsSync(mod)) { console.log('no module:', id); continue; }
   files.push({ as: `models/${s.dir || 'pieces'}/${id}.js`, path: mod });
   if (fs.existsSync(pic)) { s.pics[id] = 'data:image/jpeg;base64,' + fs.readFileSync(pic, 'base64'); remove.push(`thumbs/${id}.jpg`); } else console.log('no thumbnail:', id);
-  for (const q of [id, ...[...fs.readFileSync(mod, 'utf8').matchAll(/['"`]([\w-]+)['"`]/g)].map((m) => m[1])]) if (have.has(q) && !olds.includes(q)) olds.push(q); // its own old model and any other it names
+  for (const q of [id, ...[...fs.readFileSync(mod, 'utf8').matchAll(/\bold:\s*['"`]([\w-]+)['"`]/g)].map((m) => m[1])]) if (have.has(q) && !others.has(q) && !olds.includes(q)) olds.push(q); // its own old model and any other it names
 }
 let cur = null, size = 0;
 for (const o of olds) { const t = fs.readFileSync(`${HERE}/old/${o}.json`, 'utf8').trim(); if (!cur || size + t.length > LIMIT) { packs.push(cur = []); size = 0; } cur.push(`${JSON.stringify(o)}:${t}`); size += t.length; s.packs[o] = `${name}-old-${packs.length}`; remove.push(`old/${o}.json`); }
