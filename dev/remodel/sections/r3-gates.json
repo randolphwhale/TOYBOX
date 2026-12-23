@@ -1,0 +1,1 @@
+{ "title": "Checkpoints, gates and portals", "dir": "r3", "batches": [ { "label": "Checkpoint and arriving", "pieces": ["checkpoint", "entry_point", "teleporter"] }, { "label": "Doors to levels", "pieces": ["progress_door", "star_gate", "hub_portal", "link_door"] } ] }
