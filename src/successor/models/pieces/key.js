@@ -1,91 +1,64 @@
-// The key that opens a locked door. Classic proportions so it reads at once: a three-lobed bow with a big hole, a straight shaft,
-// two square teeth on one side. The bow is a thick gold frame with a channel of enamel set into both faces, like the big coin.
+// The key: a chubby gold key. A thick round ring, a short stout shaft with one collar, two big square teeth.
+// One vertex-coloured mesh, one draw call, ready for gfx/instancing.js.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
-const { V3, TAU } = K;
 
-const LIFT = 0.10;          // the old key floats with its foot 10 cm off the ground
-// the coins' gold and enamel, copied here so this file stands alone
-const GOLD = { shine: '#ffe844', face: '#ffd222', side: '#ffbe18', deep: '#ec8c06' };
-const goldMat = () => K.mat('#ffffff', { finish: 'metal', env: 0.1, spec: 0.5, sharp: 26, rim: 0.1, vertexColors: true, emissive: '#c07400', glow: 0.3 });
-const ENAMEL = { cherry: ['#f0344a', '#c4142f'], teal: ['#16bfae', '#0b8a86'] };
-const LOBES = 3, SEG = 30, BOW_Y = 0.686, WIDE = 1.07, TALL = 0.9;
+const TAU = Math.PI * 2, SPIN_Y = 0.12;
+const GOLD = '#ffd21f', DEEP = '#f9ab12'; // the coin's two golds
+const BOW = { y: 0.76, r: 0.215, sides: 15, w: 0.097, d: 0.108 }; // middle of the ring's bar, half its width, half its thickness
 
-// Skin between closed loops of points (all the same length, counter-clockwise seen from the end the rows travel toward).
-// colours: one [from, to] pair per strip, so a colour can change sharply at an edge. `end` closes the last loop, `start` the first.
-function bands(loops, colours, { start = null, end = null, wrap = false } = {}) {
-  const P = [], C = [], col = (c) => new K.THREE.Color(c), v = (q, c) => { P.push(q.x, q.y, q.z); C.push(c.r, c.g, c.b); };
-  const n = loops[0].length, m = wrap ? loops.length : loops.length - 1;
-  for (let j = 0; j < m; j++) {
-    const a = loops[j], b = loops[(j + 1) % loops.length], [c0, c1] = colours[j].map(col);
-    for (let i = 0; i < n; i++) { const k = (i + 1) % n; v(a[i], c0); v(a[k], c0); v(b[k], c1); v(a[i], c0); v(b[k], c1); v(b[i], c1); }
-  }
-  const cap = (l, c) => { for (let i = 1; i < n - 1; i++) { v(l[0], c); v(l[i], c); v(l[i + 1], c); } };
-  if (end) cap(loops[loops.length - 1], col(end)); if (start) cap([...loops[0]].reverse(), col(start));
-  const F = K.THREE.Float32BufferAttribute, g = new K.THREE.BufferGeometry();
-  g.setAttribute('position', new F(P, 3)); g.setAttribute('color', new F(C, 3)); return K.crease(g, 50);
-}
-// Distance from the bow's middle to the edge of three melted circles, in direction t (0 = up)
-function trefoil(c, r, melt) {
-  const at = (x, y) => { let e = 0; for (let i = 0; i < LOBES; i++) { const a = i / LOBES * TAU; e += Math.exp(-(Math.hypot(x - Math.sin(a) * c, y - Math.cos(a) * c) - r) / melt); } return -melt * Math.log(e); };
-  return (t) => { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; at(Math.sin(t) * m, Math.cos(t) * m) < 0 ? lo = m : hi = m; } return lo; };
-}
-const OUT = trefoil(0.143, 0.147, 0.022), HOLE = trefoil(0.05, 0.088, 0.024);
-// s: 0 = rim of the hole, 1 = outer edge
-const bowLoop = (s, z) => Array.from({ length: SEG }, (_, i) => { const t = i / SEG * TAU, r = K.mix(HOLE(t), OUT(t), s); return V3(Math.sin(t) * r * WIDE, BOW_Y + Math.cos(t) * r * TALL, z); });
+function keyGeo() {
+  const p = [], n = [], c = [], idx = [], col = new K.THREE.Color();
+  const v = (P, N, hex) => { const l = Math.hypot(...N); col.set(hex); p.push(...P); n.push(...N.map((q) => q / l)); c.push(col.r, col.g, col.b); return p.length / 3 - 1; };
+  // skin between two rings of vertices, `a` first, each counter-clockwise seen from the end `b` lies toward
+  const band = (a, b) => a.forEach((_, i) => { const j = (i + 1) % a.length; idx.push(a[i], a[j], b[j], a[i], b[j], b[i]); });
+  const cap = (l) => { for (let i = 1; i < l.length - 1; i++) idx.push(l[0], l[i], l[i + 1]); };
 
-function buildKey(M, J, { enamel = 'cherry' } = {}) {
-  const G = GOLD, [lit, dark] = ENAMEL[enamel];
-  // ---- bow: round the frame once, front channel to back channel over the outside, and again through the hole
-  const zE = 0.064, zL = 0.09, zW = 0.06;
-  const outer = bands([bowLoop(0.57, zE - 0.004), bowLoop(0.61, zL), bowLoop(0.88, zL), bowLoop(1, zW), bowLoop(1, -zW), bowLoop(0.88, -zL), bowLoop(0.61, -zL), bowLoop(0.57, -zE + 0.004)],
-    [[G.deep, G.face], [G.shine, G.shine], [G.shine, G.face], [G.side, G.side], [G.face, G.shine], [G.shine, G.shine], [G.face, G.deep]]);
-  const inner = bands([bowLoop(0.21, -zE + 0.004), bowLoop(0.15, -zL), bowLoop(0, -zW), bowLoop(0, zW), bowLoop(0.15, zL), bowLoop(0.21, zE - 0.004)],
-    [[G.deep, G.shine], [G.shine, G.face], [G.side, G.side], [G.face, G.shine], [G.shine, G.deep]]);
-  // ---- shaft and collar, turned: bevelled foot, straight shaft, a wide ring and a small ring under the bow
-  const turned = [[0.046, 0], [0.073, 0.026], [0.069, 0.372], [0.102, 0.383], [0.115, 0.399], [0.115, 0.428], [0.1, 0.443], [0.066, 0.449], [0.09, 0.462], [0.09, 0.494], [0.056, 0.508], [0.05, 0.545]];
-  const round = ([r, y]) => Array.from({ length: 10 }, (_, i) => { const a = -(i + 0.5) / 10 * TAU; return V3(Math.cos(a) * r, y, Math.sin(a) * r); });
-  const shaft = bands(turned.map(round), [[G.side, G.face], [G.side, G.face], [G.deep, G.side], [G.side, G.face], [G.shine, G.shine], [G.shine, G.face], [G.deep, G.deep], [G.side, G.shine], [G.shine, G.face], [G.side, G.side], [G.side, G.side]], { start: G.side });
-  // ---- teeth: square-cut blocks with a chamfer on every edge
+  // round off the end of an eight-sided bar `e` into a flat four-sided face `f`
+  const end = (e, f) => { cap(f); for (let i = 0; i < 4; i++) { const s = e[i * 2], t = e[i * 2 + 1], w = e[(i * 2 + 2) % 8], q = f[i], u = f[(i + 1) % 4]; idx.push(t, w, u, s, t, u, s, u, q); } };
+
+  // ---- ring: a five-sided bar whose normals are those of a round one, so light rolls over it. Deep gold inside the hole
+  const bar = [36, 108, 180, 252, 324].map((q) => q / 360 * TAU);
+  const loops = Array.from({ length: BOW.sides }, (_, i) => { const a = i / BOW.sides * TAU, sx = Math.sin(a), cy = Math.cos(a);
+    return bar.map((b) => { const out = Math.cos(b), z = Math.sin(b), r = BOW.r + out * BOW.w; return v([sx * r, BOW.y + cy * r, z * BOW.d / 0.951], [sx * out, cy * out, z], out < -0.5 ? DEEP : GOLD); }); });
+  loops.forEach((l, i) => band(loops[(i + 1) % loops.length], l));
+
+  // ---- shaft and collar, turned: [radius, height, normal out, normal up, colour]
+  const S = 8, turn = ([r, y, no, nu, hex]) => Array.from({ length: S }, (_, i) => { const a = -(i + 0.5) / S * TAU; return v([Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(a) * no, nu, Math.sin(a) * no], hex); });
+  const [foot, low, top] = [[0.066, 0, 0.1, -1, GOLD], [0.1, 0.038, 1, -0.1, GOLD], [0.1, 0.42, 1, 0, GOLD]].map(turn);
+  band(low, top); cap(foot); band(foot, low);
+  const [under, c0, c1, over] = [[0.146, 0.398, 0.6, -1, DEEP], [0.146, 0.398, 1, -0.5, GOLD], [0.162, 0.458, 1, 0.15, GOLD], [0.128, 0.49, 0.35, 1, GOLD]].map(turn);
+  cap(under); band(c0, c1); band(c1, over); cap(over);
+
+  // ---- teeth: blocks with every edge rounded off
   const tooth = (y0, y1, x1, hz) => {
-    const b = 0.02, loop = (x, d) => { const a = y0 + d, c = y1 - d, z = hz - d, q = b - d * 0.4; return [[a + q, z], [a, z - q], [a, -z + q], [a + q, -z], [c - q, -z], [c, -z + q], [c, z - q], [c - q, z]].map(([y, w]) => V3(x, y, w)); };
-    return bands([loop(0.02, 0), loop(x1 - b, 0), loop(x1, b)], [[G.side, G.face], [G.shine, G.shine]], { end: G.face });
+    const b = 0.035, y = (y0 + y1) / 2, hy = (y1 - y0) / 2;
+    const side = [[1, 0, 1, -1], [1, 0, 1, 1], [0, 1, 1, 1], [0, 1, -1, 1], [-1, 0, -1, 1], [-1, 0, -1, -1], [0, -1, -1, -1], [0, -1, 1, -1]]; // normal y, z, then the corner
+    const loop = (x) => side.map(([ny, nz, cy, cz]) => v([x, y + cy * (hy - (ny ? 0 : b)), cz * (hz - (nz ? 0 : b))], [0, ny, nz], GOLD));
+    const a = loop(0.05), e = loop(x1 - b), f = [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([cy, cz]) => v([x1, y + cy * (hy - b), cz * (hz - b)], [1, 0, 0], GOLD));
+    band(a, e); end(e, f);
   };
-  M.add(K.merge([outer, inner, shaft, tooth(0.038, 0.158, 0.268, 0.057), tooth(0.215, 0.31, 0.19, 0.054)]), goldMat(), J, { name: 'gold', receive: false });
-  const face = (s) => bands(s > 0 ? [bowLoop(0.19, zE), bowLoop(0.59, zE)] : [bowLoop(0.59, -zE), bowLoop(0.19, -zE)], [s > 0 ? [lit, dark] : [dark, lit]]);
-  // the enamel is flat; normals leaning away from the middle of the channel make it shine as if it were domed
-  const pillow = (g) => { const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / WIDE, y = (p.getY(i) - BOW_Y) / TALL, d = Math.hypot(x, y), t = Math.atan2(x, y), k = (d > HOLE(t) * 0.6 + OUT(t) * 0.4 ? 0.5 : -0.5) / d, q = V3(x * k, y * k, n.getZ(i)).normalize(); n.setXYZ(i, q.x, q.y, q.z); } return g; };
-  M.add(K.merge([pillow(face(1)), pillow(face(-1))]), K.mat('#ffffff', { finish: 'gloss', vertexColors: true, env: 0.12, emissive: dark, glow: 0.25 }), J, { name: 'enamel', receive: false });
+  tooth(0.03, 0.17, 0.295, 0.074); tooth(0.228, 0.35, 0.24, 0.074);
+  const F = K.THREE.Float32BufferAttribute, g = new K.THREE.BufferGeometry();
+  g.setAttribute('position', new F(p, 3)); g.setAttribute('normal', new F(n, 3)); g.setAttribute('color', new F(c, 3)); g.setIndex(idx);
+  // face every triangle the way its normals point
+  for (let i = 0, V = (k, a = p) => K.V3(...a.slice(idx[k] * 3, idx[k] * 3 + 3)); i < idx.length; i += 3) if (V(i + 1).sub(V(i)).cross(V(i + 2).sub(V(i))).dot(V(i, n).add(V(i + 1, n)).add(V(i + 2, n))) < 0) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
+  g.setIndex(idx); return g;
 }
+// the coin's gold
+const goldMat = () => K.mat('#ffffff', { finish: 'metal', env: 0.1, spec: 0.5, sharp: 26, rim: 0.07, vertexColors: true, emissive: '#d08400', glow: 0.42 });
 
-export function build(o = {}) {
-  const M = new K.Model('key'); buildKey(M, M.joint('spin', null, [0, LIFT, 0]), o); return M.bake();
-}
-
-// ---------- the key on its way to a door: it floats beside and a little behind Pip's shoulder
-const FOLLOW = { x: 0.86, y: 0.86, z: -0.28, s: 0.5 };
-function buildCarried(o = {}) {
-  const M = new K.Model('key_carried'), pip = makePip(); M.root.add(pip.root); M.root.userData.pip = pip;
-  const f = M.joint('follow', null, [FOLLOW.x, FOLLOW.y, FOLLOW.z]); f.scale.setScalar(FOLLOW.s); f.userData.rest.s.setScalar(FOLLOW.s);
-  buildKey(M, f, o); return M.bake();
-}
-function animateCarried(group, t, { anim, dt }) {
-  const { pip, model } = group.userData, J = model.rest(), run = anim === 'run'; pip.pose(t, run ? 'run' : 'stand', dt);
-  const f = J.follow; f.position.y += Math.sin(t * 2.6) * 0.035; f.rotation.set(0, 0.25 + Math.sin(t * 1.3) * 0.35, -0.16 + Math.sin(t * 2.6 - 0.8) * 0.07);
-  if (run) { f.position.z -= 0.22; f.position.y += Math.sin(t * 13) * 0.02; f.rotation.x = -0.3; }
+function build() {
+  const M = new K.Model('key'); M.joint('spin', null, [0, SPIN_Y, 0]);
+  M.add(keyGeo(), goldMat(), 'spin', { name: 'keyMesh', receive: false });
+  return M.bake();
 }
 
 export default {
   id: 'key', label: 'Key', family: 'Items', old: 'key',
-  blurb: 'A chunky gold key with a three-leaf handle you can see through, and cherry enamel set into it like the big coin. It keeps the old size, float and spin.',
+  blurb: 'A chubby gold key with a round ring and two big teeth.',
   build, anims: ['idle'],
-  animate(group, t) { const J = group.userData.model.rest(); J.spin.rotation.y = t * 2.2; J.spin.position.y = LIFT + 0.03 + Math.sin(t * 2.2) * 0.04; },
-  hitbox: [{ type: 'cylinder', size: [0.5, 1.1], sensor: true, note: 'collect it' }],
-  variants: [{ label: 'Cherry enamel', opts: {} }, { label: 'Teal enamel', opts: { enamel: 'teal' } }],
-  views: [{ label: 'Pickup' }, { label: 'Carried', build: buildCarried, animate: animateCarried, anims: ['idle', 'run'], hitbox: [] }],
-  notes: [
-    "Swap-in: the old mesh hangs under a group named 'spin' (Collectible and gfx/instancing.js look it up to spin, bob and shrink). Here the joint 'spin' takes that role: rest height 0.10 m, everything inside it, model foot at its origin. 'gold' and 'enamel' are plain meshes with two materials, so instancing makes two draw calls. The old sensor (radius 0.5, height 1) still fits. The gold is a copy of the coins' gold: if theirs changes, change GOLD and goldMat at the top of this file too.",
-    "Carried view: 'follow' is the trailing node, half size, 0.86 m to one side of Pip, 0.86 m up and 0.28 m behind (0.50 m behind when he runs). In the game let it lag his position a little and flip to the side away from the camera's edge.",
-    "For the locked door: a gold plate at Pip's chest height in the same three-leaf outline as the key's bow, about 0.7 m wide, with a bevelled rim and a channel of the same cherry enamel (#f0344a) set just inside it. The keyhole is a plain dark slot in the middle, a round hole over a short straight slit. On unlocking, the key slides in and turns a quarter, and the enamel changes to teal (#16bfae) to show the door is open. Use the coin's gold colours.",
-  ].join('\n'),
+  animate(g, t) { const J = g.userData.model.rest(); J.spin.rotation.y = t * 2.2; J.spin.position.y += Math.sin(t * 2.2) * 0.06; },
+  hitbox: [{ type: 'cylinder', size: [0.5, 1.2], sensor: true, note: 'pickup area' }],
+  views: [{ label: 'Key' }],
+  notes: 'One vertex-coloured mesh, one draw call. Joint "spin" is the game\'s spin node. The game only counts keys: Pip never holds one and it does not follow him, and there are no key colours, so there is no carried view and no variant.',
 };

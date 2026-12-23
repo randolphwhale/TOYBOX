@@ -7,7 +7,7 @@
 // as a pickup; on a weapon it is drawn at FIT_SCALE.
 import * as K from '../kit.js';
 import { addStand, bobStand } from './_stand.js';
-import blasterPiece, { weapon as blaster } from './gear_base_toy_blaster.js';
+import blasterPiece, { weapon as blaster } from './_r1_gear_base_toy_blaster.js';
 import swordPiece, { weapon as sword } from './_sword1.js';
 const { V3, THREE, TAU, sstep, mix, clamp } = K;
 const BRASS = '#ffc038', NAVY = '#2b3a8c', CREAM = '#fff1d6', CORAL = '#ff4a4f', MINT = '#12c4a0';

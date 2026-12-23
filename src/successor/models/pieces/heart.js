@@ -1,107 +1,69 @@
-// Heart pickup: a plump toy cushion, corded round the seam and tufted in the middle with the same yellow button Pip wears.
-// One mesh, one painted texture, one draw call, so hearts can stay GPU instances.
+// The heart: one plump glossy sweet, all curve. A fat heart outline blown up like a balloon, with its true surface normals.
+// One vertex-coloured mesh, one draw call, so hearts can stay GPU instances.
 import * as K from '../kit.js';
-const { V3, THREE, sstep, mix } = K;
+const { V3, sstep, mix } = K;
 
-const LIFT = 0.15;                       // the game's `spin` node height
-const W = 0.36, H = 0.67, D = 0.225;     // cushion half width, height and half depth before the cord is added
-const SEG = 36, CORD = 0.021, BTN = [0, 0.352], BR = 0.068;
-
-// Right half of the outline from the cleft to the point, then mirrored. Even steps, with a vertex exactly on the cleft and the point.
-function outline() {
-  const B = [
-    [[0, 0.505], [0.012, 0.615], [0.085, H], [0.178, H]],
-    [[0.178, H], [0.285, H], [W, 0.592], [W, 0.475]],
-    [[W, 0.475], [W, 0.300], [0.165, 0.165], [0.042, 0.022]],
-    [[0.042, 0.022], [0.026, 0.004], [0.012, 0], [0, 0]],
-  ];
-  const c = new THREE.CurvePath();
-  for (const q of B) c.add(new THREE.CubicBezierCurve(...q.map((a) => new THREE.Vector2(...a))));
-  const n = SEG / 2, half = []; for (let i = 0; i <= n; i++) half.push(c.getPointAt(i / n));
-  return [...half, ...half.slice(1, -1).reverse().map((p) => new THREE.Vector2(-p.x, p.y))];
+const SPIN_Y = 0.15, MID = 0.36;               // the game's spin node; middle of the heart above it
+const DEPTH = 0.24;                           // half the thickness in the middle
+// points along the outline from cleft (0) to point (1), closest where it curves most; the left side mirrors them
+const STOPS = [0, 0.09, 0.185, 0.275, 0.365, 0.46, 0.575, 0.71, 0.845, 0.935], AROUND = [...STOPS, 1, ...STOPS.slice(1).reverse().map((k) => 2 - k)];
+const RINGS = [24, 50, 72, 90, 108, 130, 156]; // front to back, 90 is the outline
+// right half of the outline, cleft to point
+const HALF = new K.THREE.CurvePath();
+for (const q of [
+  [[0, 0.585], [0.04, 0.655], [0.11, 0.7], [0.195, 0.7]],
+  [[0.195, 0.7], [0.32, 0.7], [0.4, 0.605], [0.4, 0.485]],
+  [[0.4, 0.485], [0.4, 0.29], [0.25, 0.155], [0.11, 0.05]],
+  [[0.11, 0.05], [0.07, 0.016], [0.04, 0], [0, 0]],
+]) HALF.add(new K.THREE.CubicBezierCurve(...q.map((a) => new K.THREE.Vector2(...a))));
+HALF.arcLengthDivisions = 400;
+// 0 = cleft, 1 = point, 2 = cleft again by the left side
+const edge = (k) => { k = ((k % 2) + 2) % 2; const p = HALF.getPointAt(k > 1 ? 2 - k : k); return k > 1 ? p.setX(-p.x) : p; };
+// u runs from the middle of the front (0) over the outline (90 degrees) to the middle of the back (180)
+function skin(k, u) {
+  const e = edge(k), s = Math.sin(u), q = s * s, dx = e.x, dy = e.y - MID, l = Math.hypot(dx, dy), r = mix(0.33, l, q) / l * s; // rings turn from round to heart-shaped, so the crease fades out
+  const x = dx * r, y = MID + dy * r;
+  const fat = mix(0.68, 1, sstep(-0.02, 0.42, y)) * (1 - 0.12 * Math.exp(-((x / 0.09) ** 2)) * sstep(0.36, 0.6, y)) + 0.17 * Math.exp(-(((Math.abs(x) - 0.2) / 0.17) ** 2) - (((y - 0.5) / 0.2) ** 2)); // the last term is the ball of each lobe
+  return V3(x, y, Math.sign(Math.cos(u)) * DEPTH * Math.pow(Math.abs(Math.cos(u)), 0.76) * fat);
 }
-const g2 = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2) - (((y - cy) / sy) ** 2));
-// how full the cushion is at a point of the face: fat lobes, a valley running down from the cleft, a tuck under the button
-function fullness(x, y) {
-  const ax = Math.abs(x);
-  let k = 0.8 + 0.25 * g2(ax, y, 0.13, 0.42, 0.24, 0.36);
-  k *= 1 - 0.4 * Math.exp(-((x / 0.075) ** 2)) * sstep(0.38, 0.56, y);
-  return k;
+// true normal, eased toward that of a plain egg, so the light rolls over the crease in one sweep
+function normalAt(k, u) {
+  const e = 0.02, a = skin(k + e, u).sub(skin(k - e, u)), b = skin(k, u + e * 2).sub(skin(k, u - e * 2)), p = skin(k, u);
+  return a.cross(b).normalize().addScaledVector(V3(p.x / 0.16, (p.y - MID) / 0.13, p.z / 0.06).normalize(), 0.6).normalize();
 }
-const tuck = (x, y) => 0.03 * Math.exp(-(Math.hypot((x - BTN[0]) / 0.115, (y - BTN[1]) / (y < BTN[1] ? 0.2 : 0.13)) ** 2.4)); // long below, so no ridge catches the light there
-const zAt = (x, y, s) => D * Math.pow(Math.max(0, 1 - s * s), mix(0.72, 0.54, sstep(0.02, 0.36, y))) * fullness(x, y) - tuck(x, y) * (1 - s ** 4);
-
-// one side of the cushion (sd = 1 front, -1 back). The rings start round under the button and grow into the heart.
-function face(O, sd) {
-  const GROW = [-2, -1, 0.31, 0.62, 0.87, 1], pos = [], idx = [], n = O.length;
-  for (const q of GROW) for (const p of O) {
-    const dx = p.x - BTN[0], dy = p.y - BTN[1], L = Math.hypot(dx, dy), r1 = Math.min(0.112, L * 0.62), d = q === -2 ? 0.056 : q === -1 ? r1 : mix(r1, L, q);
-    const s = d / L, x = BTN[0] + dx * s, y = BTN[1] + dy * s; pos.push(x, y, sd * zAt(x, y, s));
-  }
-  for (let r = 0; r < GROW.length - 1; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = r * n + i, b = r * n + j; idx.push(a, b, b + n, a, b + n, a + n); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-  if (sd < 0) K.flip(g); g.computeVertexNormals();
-  const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push(0.5 + sd * pos[i], pos[i + 1] / 0.72 + 0.03);
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
-}
-const swatch = (g, u, v) => { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, u, v); return g; };
-
-// the cord: only its outer half is built, the rest would be buried in the cushion
-function cord(O) {
-  const n = O.length, A = [-1.9, -0.63, 0.63, 1.9], pos = [], idx = [], nor = [], uv = [];
-  for (let i = 0; i < n; i++) {
-    const a = O[(i + n - 1) % n], b = O[(i + 1) % n], t = b.clone().sub(a).normalize(), N = new THREE.Vector2(-t.y, t.x), p = O[i];
-    for (const q of A) { const c = Math.cos(q), s = Math.sin(q); pos.push(p.x + N.x * c * CORD, p.y + N.y * c * CORD, s * CORD); nor.push(N.x * c, N.y * c, s); uv.push(0, 0); }
-  }
-  const w = A.length; for (let i = 0; i < n; i++) for (let k = 0; k < w - 1; k++) { const a = i * w + k, b = ((i + 1) % n) * w + k; idx.push(a, a + 1, b + 1, a, b + 1, b); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  return g;
-}
-
-let TEX = null;
-const CORDS = '#fff0e0';
-const texture = () => (TEX ??= K.paint(128, 128, (g, w, h) => {
-  K.vgrad(g, w, h, [[0, '#ff6f86'], [0.3, '#fb3c58'], [0.62, '#ea1f41'], [1, '#c8123c']]);
-  g.save(); g.translate(w / 2, h); g.scale(w, -h); g.lineCap = 'round'; // x right, y up, 0..1
-  // soft shade in the tuck and down the cleft
-  K.blob(g, 0, 0.55, 0.15, '#8e0a30', 0.55);
-  // painted highlight on the upper left lobe: a bean and a dot
-  g.strokeStyle = '#ffe3e2'; g.lineWidth = 0.058; g.beginPath(); g.moveTo(-0.262, 0.70); g.quadraticCurveTo(-0.245, 0.80, -0.165, 0.832); g.stroke();
-  g.restore();
-  // swatches in the two bottom corners the heart never reaches
-  g.fillStyle = '#ffd23a'; g.fillRect(0, h - 29, 29, 29); // the button, with a dished middle and four thread holes
-  K.oval(g, 14, h - 14, 8.2, 8.2, '#f2ae1c'); for (const a of [-2.7, 2.7]) for (const b of [-2.7, 2.7]) K.oval(g, 14 + a, h - 14 + b, 1.5, 1.5, '#9a4a12');
-  g.fillStyle = CORDS; g.fillRect(w - 20, h - 20, 20, 20);
-}));
 
 export function heart() {
-  const O = outline(), parts = [face(O, 1), face(O, -1), swatch(cord(O), 0.94, 0.06)];
-  const z = zAt(BTN[0], BTN[1], 0) + 0.007;
-  const btn = K.lathe([[BR * 0.9, -0.05], [BR * 0.95, 0.016], [BR * 0.72, 0.028], [0, 0.023]], { seg: 16, smoothing: 1 });
-  K.smooth(btn); { const P = btn.attributes.position, T = btn.attributes.uv; for (let i = 0; i < P.count; i++) T.setXY(i, 14 / 128 + P.getX(i) / BR * 0.1, 14 / 128 + P.getZ(i) / BR * 0.1); }
-  for (const s of [1, -1]) parts.push(K.place(btn.clone(), { r: [s * Math.PI / 2, 0, 0], p: [BTN[0], BTN[1], s * z] }));
-  return K.merge(parts);
+  const P = [], N = [], C = [], idx = [], low = new K.THREE.Color('#d81226'), top = new K.THREE.Color('#ff4650'), c = new K.THREE.Color();
+  const put = (p, n) => { P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); c.lerpColors(low, top, sstep(0.05, 0.66, p.y)); C.push(c.r, c.g, c.b); return P.length / 3 - 1; };
+  const n = AROUND.length, half = n / 2, rings = RINGS.map((d) => AROUND.map((k) => put(skin(k, d * Math.PI / 180), normalAt(k, d * Math.PI / 180))));
+  for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = rings[r][i], b = rings[r][j], d = rings[r + 1][i], e = rings[r + 1][j];
+    if ((i < half) === (r < 3)) idx.push(a, d, e, a, e, b); else idx.push(a, d, b, b, d, e); // diagonals mirror left to right and front to back
+  }
+  const front = put(skin(0, 0), V3(0, 0, 1)), back = put(skin(0, Math.PI), V3(0, 0, -1)), F = rings[0], B = rings[rings.length - 1];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(front, F[i], F[j], back, B[j], B[i]); }
+  const g = new K.THREE.BufferGeometry(), f = K.THREE.Float32BufferAttribute;
+  g.setAttribute('position', new f(P, 3)); g.setAttribute('normal', new f(N, 3)); g.setAttribute('color', new f(C, 3)); g.setIndex(idx);
+  return K.flip(g);
 }
+const sweet = () => K.mat('#ffffff', { finish: 'rubber', env: 0.05, spec: 0.42, sharp: 40, rim: 0.1, vertexColors: true, emissive: '#c00b1e', glow: 0.4 });
 
-const PERIOD = Math.PI; // one turn at the game's 2 rad/s; everything loops on it
-const swell = (u, c, w) => Math.exp(-(((u - c) / w) ** 2));
-
+const TURN = Math.PI, swell = (u, c, w) => Math.exp(-(((u - c) / w) ** 2)); // one turn at the game's 2 rad/s
 export default {
-  id: 'heart', label: 'Heart', family: 'Items',
-  blurb: 'A plump toy cushion with a corded seam, tufted with the same yellow button Pip wears on his jumper. It is fat from every side now, and it gives a soft double heartbeat as it turns.',
+  id: 'heart', label: 'Heart', family: 'Items', old: 'heart',
+  blurb: 'A plump, glossy red heart, like a boiled sweet.',
   build() {
-    const M = new K.Model('heart');
-    M.joint('spin', null, [0, LIFT, 0]); M.joint('beat', 'spin', [0, 0.36, 0]);
-    M.add(heart(), K.mat('#ffffff', { finish: 'satin', spec: 0.04, glow: 0.12, map: texture() }), 'beat', { p: [0, -0.36 + CORD, 0], name: 'cushion' });
+    const M = new K.Model('heart'); M.joint('spin', null, [0, SPIN_Y, 0]); M.joint('beat', 'spin', [0, MID, 0]);
+    M.add(heart(), sweet(), 'beat', { p: [0, -MID, 0], name: 'heartMesh', receive: false });
     return M.bake();
   },
   anims: ['idle'],
   animate(group, t) {
-    const J = group.userData.model.rest();
-    J.spin.rotation.y = t * 2; J.spin.position.y = LIFT + 0.06 + 0.06 * Math.sin((t / PERIOD) * K.TAU);
-    const u = (t / (PERIOD / 3)) % 1, b = swell(u, 0.2, 0.085) + 0.65 * swell(u, 0.46, 0.1);
-    J.beat.scale.set(1 + 0.08 * b, 1 + 0.06 * b, 1 + 0.17 * b);
+    const J = group.userData.model.rest(); J.spin.rotation.y = t * 2; J.spin.position.y += 0.06 * Math.sin(t * 2);
+    const u = (t / (TURN / 2)) % 1, b = swell(u, 0.3, 0.09) + 0.55 * swell(u, 0.55, 0.1);
+    J.beat.scale.set(1 + 0.06 * b, 1 + 0.045 * b, 1 + 0.08 * b);
   },
-  hitbox: [{ type: 'cylinder', size: [0.5, 1], sensor: true, note: 'pick-up area, same as the old heart' }],
-  notes: 'Swap for the kit.heart mesh in the heart def. Node `spin` (y 0.15) is the spin/bob node the Collectible looks up, as before. Node `beat` inside it carries the heartbeat (scale about the middle of the cushion). One mesh, one material. Hearts are GPU instances that follow only `spin`, so in the game put the same heartbeat scale on the proxy spin node.',
+  hitbox: [{ type: 'cylinder', size: [0.5, 1], sensor: true, note: 'pickup area, the same as now' }],
+  views: [{ label: 'Heart' }],
+  notes: 'One vertex-coloured mesh, one draw call. Joint "spin" is the game\'s spin node, at y 0.15 as now. Joint "beat" inside it carries the heartbeat; instanced hearts follow only "spin", so put the beat scale there in the game.',
 };

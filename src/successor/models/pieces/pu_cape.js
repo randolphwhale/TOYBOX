@@ -1,109 +1,123 @@
-// Glide Cape: purple outside, gold inside, gold rolled collar and round clasp, as the old one. One cloth surface with real
-// thickness, five modelled folds that end in five soft petals, and a gilded hem. Each state (field, stand, run, glide) is a small
-// table of rows; `cape.update()` mixes the tables by weight, so the game can blend between them.
+// Gilded Cape: one smooth purple cloth with a gold lining, a plain gold border, a round gold collar and one gold clasp.
+// The cloth is a single closed skin (outside, rounded border, lining), so it has real thickness and no gaps. Each state
+// (field, stand, run, glide) is a small table; `cape.update()` mixes the tables by weight, so the game can blend between them.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
-const { V3, TAU, THREE, sstep, mix, clamp, cr } = K;
+const { V3, TAU, THREE, sstep, mix, cr } = K;
 
-const NU = 30, NV = 9, THICK = 0.026, HEM = 6; // cells across, cells down, cloth thickness, sides of the hem roll
-const PURPLE = '#8650f5', LINING = '#ffc22b', GOLD = '#ffb81f', RUBY = '#f0384a';
+const NU = 12, NV = 5, W = NU + 1, HALF = 0.02; // cells across, cells down, half the cloth's thickness
+const PURPLE = '#8a55ee', LINING = '#ffbf36', GOLD = '#ffbe26';
 
 // rows from collar to hem: [y, z of the middle, radius x, how far the sides come forward, how far the sides rise, half angle in degrees]
 // a point is x = X sin(a), z = z0 + D (1 - cos a), y = y0 + S (1 - cos a). Worn states: metres above the floor in Pip's upright frame
 const STATES = {
-  field: { fold: 0.05, foldTop: 0.012, rows: [[1.0, -0.17, 0.18, 0.185, -0.02, 158], [0.915, -0.325, 0.345, 0.33, -0.03, 146], [0.68, -0.4, 0.42, 0.39, -0.01, 132], [0.41, -0.385, 0.41, 0.375, 0.0, 124], [0.15, -0.45, 0.48, 0.43, 0.02, 120]] },
-  stand: { fold: 0.05, foldTop: 0.004, rows: [[0.95, -0.3, 0.29, 0.3, 0, 96], [0.815, -0.385, 0.4, 0.33, 0.1, 82], [0.6, -0.42, 0.45, 0.36, 0.03, 68], [0.39, -0.45, 0.53, 0.38, 0.02, 65], [0.18, -0.5, 0.63, 0.44, 0.02, 64]] },
-  run: { fold: 0.045, foldTop: 0.004, rows: [[0.95, -0.3, 0.29, 0.3, 0, 96], [0.9, -0.47, 0.42, 0.37, 0.04, 84], [0.8, -0.7, 0.5, 0.26, -0.07, 74], [0.63, -0.91, 0.58, 0.18, -0.11, 68], [0.47, -1.1, 0.66, 0.14, -0.1, 66]] },
-  glide: { fold: 0.04, foldTop: 0.004, rows: [[0.95, -0.3, 0.29, 0.3, 0, 96], [0.75, -0.465, 0.48, 0.2, 0.15, 114], [0.45, -0.62, 0.72, 0.265, 0.287, 132], [0.12, -0.63, 0.94, 0.25, 0.46, 137], [-0.17, -0.5, 1.13, 0.17, 0.6, 142]] },
+  field: { fold: 0.04, border: 0.075, rows: [[1.105, -0.17, 0.17, 0.17, -0.01, 179], [1.0, -0.3, 0.335, 0.28, -0.03, 169], [0.7, -0.325, 0.37, 0.305, 0, 161], [0.38, -0.355, 0.4, 0.33, 0.01, 155], [0.06, -0.45, 0.485, 0.405, 0.035, 151]] },
+  stand: { fold: 0.04, border: 0.075, rows: [[0.925, -0.29, 0.28, 0.29, 0, 96], [0.815, -0.385, 0.4, 0.33, 0.1, 82], [0.6, -0.42, 0.45, 0.36, 0.03, 70], [0.39, -0.46, 0.54, 0.38, 0.02, 67], [0.17, -0.52, 0.64, 0.44, 0.03, 66]] },
+  run: { fold: 0.04, border: 0.075, rows: [[0.925, -0.29, 0.28, 0.29, 0, 96], [0.9, -0.47, 0.42, 0.37, 0.04, 84], [0.8, -0.7, 0.545, 0.355, -0.095, 62], [0.65, -0.93, 0.641, 0.247, -0.151, 57], [0.5, -1.14, 0.736, 0.195, -0.139, 55]] },
+  glide: { fold: 0.045, border: 0.085, rows: [[0.925, -0.29, 0.28, 0.29, 0, 96], [0.75, -0.465, 0.48, 0.2, 0.15, 114], [0.45, -0.62, 0.72, 0.265, 0.287, 132], [0.12, -0.63, 0.94, 0.25, 0.46, 137], [-0.17, -0.5, 1.13, 0.17, 0.6, 142]] },
 };
-// five broad folds with narrow valleys: 1 on a ridge, -1 in a valley. Ridges sit at u = 0, 0.4, 0.8
-const ridge = (u) => Math.pow((1 + Math.cos(u * Math.PI * 5)) / 2, 0.62) * 2 - 1;
+const across = (i) => { const u = i / NU * 2 - 1; return u * (1 - 0.06 * (1 - u * u) * 2); }; // the cells beside the border are a little wider
+const ridge = (u) => Math.cos(u * Math.PI * 3); // three broad folds: ridges at u = -2/3, 0, 2/3
+
+// one painting for both faces: the left half is the purple outside, the right half the gold lining, collar at the top
+let TEX; const texture = () => TEX ??= K.paint(128, 128, (g) => {
+  const side = (x0, base, stops, valley, light, sign) => {
+    g.save(); g.beginPath(); g.rect(x0, 0, 64, 128); g.clip(); g.fillStyle = base; g.fillRect(x0, 0, 64, 128);
+    for (let x = 0; x < 64; x++) { const r = ridge((x + 0.5) / 32 - 1) * sign, q = g.createLinearGradient(0, 0, 0, 128), c = r < 0 ? valley : light, a = Math.abs(r) * (r < 0 ? 0.42 : 0.26); q.addColorStop(0.08, K.hex(c, 0)); q.addColorStop(0.6, K.hex(c, a)); q.addColorStop(1, K.hex(c, a * 0.8)); g.fillStyle = q; g.fillRect(x0 + x, 0, 1, 128); }
+    const q = g.createLinearGradient(0, 0, 0, 128); for (const [t, c, a] of stops) q.addColorStop(t, K.hex(c, a)); g.fillStyle = q; g.fillRect(x0, 0, 64, 128); g.restore();
+  };
+  side(0, PURPLE, [[0, '#3c1a96', 0.5], [0.3, '#3c1a96', 0], [0.65, '#c79bff', 0], [1, '#c79bff', 0.22]], '#5226b8', '#b78cff', 1);
+  side(64, LINING, [[0, '#b85a08', 0.6], [0.45, '#b85a08', 0.12], [1, '#b85a08', 0]], '#d8780f', '#ffe08a', -1);
+});
+
+const PATH = []; for (let j = 0; j <= NV; j++) PATH.push([0, j]); for (let i = 1; i <= NU; i++) PATH.push([i, NV]); for (let j = NV - 1; j >= 0; j--) PATH.push([NU, j]);
+const at = (i, j) => (j * W + i) * 3, a3 = V3(), b3 = V3(), c3 = V3(), row = [];
 
 class Cape {
   constructor(M, parent, { field = false } = {}) {
-    this.field = field; const W = NU + 1, n = W * (NV + 1); this.P = new Float32Array(n * 3); this.N = new Float32Array(n * 3); this.B = new Float32Array(n * 3);
-    // the two faces of the cloth share one grid. The painted shade sits in the valleys and under the collar, where it belongs
-    const face = (inside) => {
-      const g = new THREE.BufferGeometry(), idx = [], col = [];
-      for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; inside ? idx.push(a, d, b, a, c, d) : idx.push(a, b, d, a, d, c); }
-      for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
-        const v = j / NV, r = ridge(i / NU * 2 - 1) * (inside ? -1 : 1), k = 1 - (inside ? 0.16 : 0.24) * sstep(0.5, -1, r) * sstep(0.08, 0.7, v) - 0.2 * sstep(0.22, 0, v);
-        const lift = inside ? 0 : sstep(0.35, 1, v) * 0.14; col.push(k * (1 + lift), k * k * (1 + lift * 1.3), Math.sqrt(k));
-      }
-      g.setAttribute('position', new THREE.Float32BufferAttribute(n * 3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n * 3, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
-    };
-    this.out = M.add(face(false), K.mat(PURPLE, { finish: 'cloth' }), parent, { name: 'capeOuter' });
-    this.inn = M.add(face(true), K.mat(LINING, { finish: 'cloth', emissive: '#ff9a10', glow: 0.26 }), parent, { name: 'capeLining' });
-    // the gilded hem: one roll down a side, round the petals and up the other side
-    const path = this.path = []; for (let j = 0; j <= NV; j++) path.push([0, j]); for (let i = 1; i <= NU; i++) path.push([i, NV]); for (let j = NV - 1; j >= 0; j--) path.push([NU, j]);
-    const h = new THREE.BufferGeometry(), hi = [], L = path.length; for (let p = 0; p < L - 1; p++) for (let s = 0; s < HEM; s++) { const a = p * HEM + s, b = p * HEM + (s + 1) % HEM, c = a + HEM, d = b + HEM; hi.push(a, b, c, b, d, c); }
-    h.setAttribute('position', new THREE.Float32BufferAttribute(L * HEM * 3, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(L * HEM * 3, 3)); h.setIndex(hi);
-    this.hem = M.add(h, K.mat(GOLD, { finish: 'metal', env: 0.22, spec: 0.45 }), parent, { name: 'capeHem' });
-    for (const m of [this.out, this.inn, this.hem]) m.frustumCulled = false;
-    this.collar(M, parent);
+    const n = W * (NV + 1), L = PATH.length; this.P = new Float32Array(n * 3); this.N = new Float32Array(n * 3); this.S = new Float32Array(L * 3);
+    const cloth = new THREE.BufferGeometry(), uv = [], ci = [];
+    for (const inside of [0, 1]) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+      uv.push(inside * 0.5 + mix(0.01, 0.49, across(i) / 2 + 0.5), 1 - mix(0.01, 0.99, j / NV)); if (i === NU || j === NV) continue;
+      const a = inside * n + j * W + i, b = a + 1, c = a + W, d = c + 1, turn = i >= NU / 2; // the diagonals mirror, left and right
+      const t = turn ? [a, b, c, b, d, c] : [a, b, d, a, d, c]; for (let k = 0; k < 6; k += 3) inside ? ci.push(t[k], t[k + 2], t[k + 1]) : ci.push(t[k], t[k + 1], t[k + 2]);
+    }
+    const buf = (g, count) => { for (const k of ['position', 'normal']) g.setAttribute(k, new THREE.Float32BufferAttribute(count * 3, 3)); };
+    buf(cloth, n * 2); cloth.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cloth.setIndex(ci);
+    this.cloth = M.add(cloth, K.mat('#ffffff', { finish: 'cloth', map: texture(), emissive: '#ffd27a', glow: 0.32 }), parent, { name: 'capeCloth' });
+    // the gold: the border (3 points across, moves with the cloth), then the collar and clasp
+    const band = new THREE.BufferGeometry(), bi = []; buf(band, L * 3); band.setAttribute('uv', new THREE.Float32BufferAttribute(L * 6, 2));
+    for (let p = 0; p < L - 1; p++) for (let s = 0; s < 2; s++) { const a = p * 3 + s, b = a + 1, c = a + 3, d = a + 4; bi.push(a, c, b, b, c, d); } band.setIndex(bi);
+    this.gold = M.add(K.merge([band, ...neck(field)]), K.mat(GOLD, { finish: 'metal', env: 0.16, spec: 0.4 }), parent, { name: 'capeGold' });
+    this.cloth.frustumCulled = this.gold.frustumCulled = false;
   }
-  collar(M, parent) {
-    const gold = K.mat(GOLD, { finish: 'metal', env: 0.22, spec: 0.45 }), pts = [], f = this.field, n = 18;
-    for (let i = 0; i < n; i++) { const a = i / n * TAU, c = Math.cos(a), k = sstep(0.15, -0.95, c); // a = 0 is the back of the neck
-      pts.push(f ? V3(Math.sin(a) * 0.185, 1.0 + 0.006 * c - 0.02 * k, -c * 0.19 + 0.012) : V3(Math.sin(a) * mix(0.3, 0.27, k), 0.955 - 0.14 * k, -c * mix(0.305, 0.236, k))); }
-    const fat = (v) => 0.04 + 0.005 * Math.cos(v * TAU);
-    M.add(K.tube(pts, fat, fat, { closed: true, seg: 6, rings: 18 }), gold, parent, { name: 'capeCollar' });
-    const at = f ? [0, 0.965, 0.228] : [0, 0.812, 0.262], r = [f ? 0.05 : 0.1, 0, 0];
-    const disc = K.lathe([[0.03, -0.012], [0.062, -0.006], [0.07, 0.01], [0.058, 0.026], [0.042, 0.018]], { seg: 12, smoothing: 1 }).rotateX(Math.PI / 2);
-    M.add(disc, gold, parent, { p: at, r, name: 'capeClasp' });
-    const gem = K.lathe([[0.044, 0.012], [0.036, 0.034], [0, 0.046]], { seg: 8, smoothing: 1 }).rotateX(Math.PI / 2);
-    M.add(gem, K.mat(RUBY, { finish: 'gloss' }), parent, { p: at, r, name: 'capeGem' });
-  }
-  // w: weight of each state, e.g. { stand: 0.3, run: 0.7 }. t: seconds. yaw: how far the shoulders are twisted (the cloth lags).
-  // stride: phase of the run. hands: [left, right] points the front corners are held at while gliding
-  update(t, w, { yaw = 0, stride = t * 13, hands = null } = {}) {
-    const W = NU + 1, { P, N, B } = this; let sum = 0; for (const k in w) sum += w[k]; const S = Object.entries(w).filter((q) => q[1] > 0.001).map(([k, q]) => [STATES[k], q / sum]);
-    const R = [0, 1, 2, 3, 4].map((j) => [0, 1, 2, 3, 4, 5].map((k) => S.reduce((a, [s, q]) => a + s.rows[j][k] * q, 0))), fold = S.reduce((a, [s, q]) => a + s.fold * q, 0), top = S.reduce((a, [s, q]) => a + s.foldTop * q, 0);
-    const g = (k) => (w[k] || 0) / sum, run = g('run'), glide = g('glide'), calm = g('stand') + g('field'), T = TAU / 4, row = [];
+  // t: seconds. w: weight of each state, e.g. { stand: 0.3, run: 0.7 }. yaw: how far the shoulders are twisted (the cloth lags).
+  // hands: [left, right] points the front corners are held at while gliding
+  update(t, w, { yaw = 0, hands = null } = {}) {
+    const { P, N, S } = this; let sum = 0; for (const k in w) sum += w[k]; const Q = Object.entries(w).filter((q) => q[1] > 0.001).map(([k, q]) => [STATES[k], q / sum]);
+    const R = [0, 1, 2, 3, 4].map((j) => [0, 1, 2, 3, 4, 5].map((k) => Q.reduce((a, [s, q]) => a + s.rows[j][k] * q, 0))), fold = Q.reduce((a, [s, q]) => a + s.fold * q, 0), border = Q.reduce((a, [s, q]) => a + s.border * q, 0);
+    const g = (k) => (w[k] || 0) / sum, run = g('run'), glide = g('glide'), calm = g('stand') + g('field'), T = TAU / 4;
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
-      const u = i / NU * 2 - 1, v0 = j / NV, rg = ridge(u), v = v0 * (1 - v0 * v0 * ((0.045 + 0.03 * run + 0.035 * glide) * (1 - rg) + 0.05 * sstep(0.86, 1, Math.abs(u)) * (1 - glide))); // petals
-      const x = v * 4, q = Math.min(3, Math.floor(x)), f = x - q; for (let k = 0; k < 6; k++) row[k] = cr((R[q - 1] || R[0])[k], R[q][k], R[q + 1][k], (R[q + 2] || R[4])[k], f);
-      const a = u * row[5] * Math.PI / 180, c = 1 - Math.cos(a), o = (j * W + i) * 3; let X = row[2] * Math.sin(a), Yy = row[0] + row[4] * c, Z = row[1] + row[3] * c;
-      // the whole cloth swings: calm sway, or the stream swinging with the stride
-      const e = v * v; X += e * (calm * 0.022 * Math.sin(T * 2 * t - v * 2) + run * 0.08 * Math.sin(stride - v * 2.6)); Yy += e * run * (0.1 * Math.sin(stride * 2 - v * 4.4)); Z += e * calm * 0.02 * Math.sin(T * t * 2 + 1 - v * 2);
-      if (w.field) { const b = e * g('field'); Yy += b * 0.035 * Math.sin(T * 2 * t + u * 2.2); X *= 1 + b * 0.07 * Math.sin(T * 2 * t + 0.8); Z *= 1 + b * 0.09 * Math.sin(T * 2 * t + 2.2 + u); } // air filling it from below
+      const u = across(i), au = Math.abs(u), v0 = j / NV, v = v0 * (1 - (0.09 * Math.pow(au, 8) + 0.05 * u * u) * v0 * v0 * (1 - glide * 0.5)); // rounded lower corners
+      const x = v * 4, q = Math.min(3, Math.floor(x)); for (let k = 0; k < 6; k++) row[k] = cr((R[q - 1] || R[0])[k], R[q][k], R[q + 1][k], (R[q + 2] || R[4])[k], x - q);
+      const a = u * (1 - 0.05 * Math.pow(au, 8) * v0 * v0) * row[5] * Math.PI / 180, c = 1 - Math.cos(a), e = v * v, d = fold * ridge(u) * sstep(0.05, 0.9, v) * (hands ? 1 - Math.pow(au, 6) * v : 1);
+      let X = (row[2] + d) * Math.sin(a), Yy = row[0] + row[4] * c, Z = row[1] + row[3] * c - d * Math.cos(a);
+      X += e * (calm * 0.02 * Math.sin(T * 2 * t - v * 2) + run * 0.05 * Math.sin(T * 4 * t - v * 2.6)); Z += e * calm * 0.025 * Math.sin(T * 2 * t + 1 - v * 2);
+      Yy += run * v * 0.085 * Math.sin(T * 6 * t - v * 4.6 + u * 0.7) + glide * v * (1 - Math.pow(au, 4)) * 0.045 * Math.sin(T * 3 * t - v * 3.5);
       if (yaw) { const y = -yaw * sstep(0.05, 0.6, v), cs = Math.cos(y), sn = Math.sin(y), nx = X * cs + Z * sn; Z = -X * sn + Z * cs; X = nx; }
-      if (hands) { const e2 = Math.pow(Math.abs(u), 5) * Math.pow(v0, 3), hnd = hands[u < 0 ? 0 : 1], r4 = R[4], ac = r4[5] * Math.PI / 180, cc = 1 - Math.cos(ac); X += e2 * (hnd.x - Math.sign(u) * r4[2] * Math.sin(ac)); Yy += e2 * (hnd.y - r4[0] - r4[4] * cc); Z += e2 * (hnd.z - r4[1] - r4[3] * cc); }
-      B[o] = X; B[o + 1] = Yy; B[o + 2] = Z;
+      if (hands) { const e2 = Math.pow(au, 5) * Math.pow(v0, 3), h = hands[u < 0 ? 0 : 1], r4 = R[4], ac = r4[5] * Math.PI / 180, cc = 1 - Math.cos(ac); X += e2 * (h.x - Math.sign(u) * r4[2] * Math.sin(ac)); Yy += e2 * (h.y - r4[0] - r4[4] * cc); Z += e2 * (h.z - r4[1] - r4[3] * cc); }
+      P.set([X, Yy, Z], at(i, j));
     }
-    this.normals(B);
-    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { // folds and travelling ripples stand up along the normal
-      const u = i / NU * 2 - 1, v = j / NV, o = (j * W + i) * 3, pin = hands ? 1 - Math.pow(Math.abs(u), 6) * v : 1;
-      const d = (mix(top, fold, sstep(0, 0.85, v)) * ridge(u) * (1 + 0.25 * calm * Math.sin(T * 2 * t - v * 5 + u * 2)) + v * (calm * 0.02 * Math.sin(T * 3 * t - v * 6 + u * 2.5) + run * 0.06 * Math.sin(stride * 2 - v * 7 + u * 1.4) + glide * 0.022 * Math.sin(T * 8 * t - v * 7 + Math.abs(u) * 3))) * pin;
-      for (let k = 0; k < 3; k++) P[o + k] = B[o + k] + N[o + k] * d;
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { // normals point away from the wearer
+      a3.fromArray(P, at(Math.min(NU, i + 1), j)).sub(c3.fromArray(P, at(Math.max(0, i - 1), j))); b3.fromArray(P, at(i, Math.min(NV, j + 1))).sub(c3.fromArray(P, at(i, Math.max(0, j - 1)))); a3.cross(b3).normalize().toArray(N, at(i, j));
     }
-    this.normals(P);
-    const put = (mesh, s) => { const p = mesh.geometry.attributes.position, m = mesh.geometry.attributes.normal; for (let i = 0; i < P.length; i++) { p.array[i] = P[i] + N[i] * s * THICK / 2; m.array[i] = N[i] * s; } p.needsUpdate = m.needsUpdate = true; mesh.geometry.boundingBox = mesh.geometry.boundingSphere = null; };
-    put(this.out, 1); put(this.inn, -1);
-    const hp = this.hem.geometry.attributes.position, hn = this.hem.geometry.attributes.normal, path = this.path, L = path.length, id = (p) => (path[p][1] * W + path[p][0]) * 3, A = V3(), C = V3(), Nn = V3(), In = V3(), D = V3();
+    // the border: its middle runs along the edge; the cloth's own edge moves in to meet it, on both faces
+    const L = PATH.length, gp = this.gold.geometry.attributes.position, gn = this.gold.geometry.attributes.normal;
+    for (let p = 0; p < L; p++) { const o = at(...PATH[p]); a3.fromArray(P, at(...PATH[Math.min(L - 1, p + 1)])).sub(b3.fromArray(P, at(...PATH[Math.max(0, p - 1)]))); b3.fromArray(N, o).cross(a3).normalize().negate().toArray(S, p * 3); }
     for (let p = 0; p < L; p++) {
-      const o = id(p); A.fromArray(P, id(Math.max(0, p - 1))); C.fromArray(P, id(Math.min(L - 1, p + 1))).sub(A).normalize(); Nn.fromArray(N, o); In.crossVectors(Nn, C).normalize(); A.fromArray(P, o);
-      const wide = 0.041; A.addScaledVector(In, wide * 0.5);
-      for (let s = 0; s < HEM; s++) { const a = s / HEM * TAU, cs = Math.cos(a), sn = Math.sin(a), q = (p * HEM + s) * 3; D.copy(A).addScaledVector(In, cs * wide).addScaledVector(Nn, sn * 0.027); hp.array[q] = D.x; hp.array[q + 1] = D.y; hp.array[q + 2] = D.z; D.set(0, 0, 0).addScaledVector(In, cs * 0.75).addScaledVector(Nn, sn).normalize(); hn.array[q] = D.x; hn.array[q + 1] = D.y; hn.array[q + 2] = D.z; }
+      // move toward the next point of the cloth, far enough for an even border, and never past that point
+      const [pi, pj] = PATH[p], o = at(pi, pj), side = pi === 0 || pi === NU, hem = pj === NV, inner = at(pi === 0 ? 1 : pi === NU ? NU - 1 : pi, hem ? NV - 1 : pj);
+      a3.fromArray(P, o); b3.fromArray(S, p * 3); c3.fromArray(P, inner).sub(a3); const wide = border * mix(0.5, 1, sstep(0, 0.4, pj / NV)), f = Math.min(0.72, wide / Math.max(1e-3, side && hem ? c3.length() * 0.72 : c3.dot(b3)));
+      const move = c3.clone().multiplyScalar(f); c3.fromArray(N, o);
+      for (let k = 0; k < 3; k++) {
+        const e = a3.getComponent(k), s = b3.getComponent(k), m = c3.getComponent(k), y = p * 9 + k, q = e + move.getComponent(k); P[o + k] = q;
+        gp.array[y] = q + m * HALF; gp.array[y + 3] = e - s * 0.012; gp.array[y + 6] = q - m * HALF;
+        gn.array[y] = m * 0.9 + s * 0.44; gn.array[y + 3] = m * 0.35 - s * 0.94; gn.array[y + 6] = -m * 0.9 + s * 0.44;
+      }
     }
-    hp.needsUpdate = hn.needsUpdate = true; this.hem.geometry.boundingBox = this.hem.geometry.boundingSphere = null;
+    gp.needsUpdate = gn.needsUpdate = true;
+    const cp = this.cloth.geometry.attributes.position, cn = this.cloth.geometry.attributes.normal, n = P.length;
+    for (let i = 0; i < n; i++) { cp.array[i] = P[i] + N[i] * HALF; cp.array[n + i] = P[i] - N[i] * HALF; cn.array[i] = N[i]; cn.array[n + i] = -N[i]; }
+    cp.needsUpdate = cn.needsUpdate = true; for (const m of [this.cloth, this.gold]) m.geometry.boundingBox = m.geometry.boundingSphere = null;
   }
-  normals(Q) { // outward: away from the wearer
-    const W = NU + 1, N = this.N, a = V3(), b = V3(), q = V3();
-    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const at = (I, J) => (J * W + I) * 3; a.fromArray(Q, at(Math.min(NU, i + 1), j)).sub(q.fromArray(Q, at(Math.max(0, i - 1), j))); b.fromArray(Q, at(i, Math.min(NV, j + 1))).sub(q.fromArray(Q, at(i, Math.max(0, j - 1)))); a.cross(b).normalize(); N.set([a.x, a.y, a.z], at(i, j)); }
-  }
+}
+// a plain round collar and one domed clasp
+const ROLL = [[0.038, 0.034], [-0.034, 0.034], [-0.034, -0.038], [0.053, -0.04]];
+function neck(field) {
+  const pts = [], n = 12;
+  for (let i = 0; i < n; i++) { const a = i / n * TAU, c = Math.cos(a), k = sstep(0.15, -0.95, c); // a = 0 is the back of the neck
+    pts.push(field ? V3(Math.sin(a) * 0.185, 1.13 - 0.01 * k, -c * 0.185) : V3(Math.sin(a) * mix(0.3, 0.27, k), 0.955 - 0.14 * k, -c * mix(0.305, 0.236, k))); }
+  // four-sided and smooth shaded, so it reads as a round roll; its lower edge laps over the cloth
+  const collar = K.skinGrid(4, n, (q, v) => { const p = pts[Math.round(v * n) % n], [x, y] = ROLL[Math.round(q * 4) % 4], o = V3(p.x, 0, p.z).normalize(); return p.clone().addScaledVector(o, x).add(V3(0, y, 0)); });
+  const clasp = K.lathe([[0.098, -0.03], [0.08, 0.034, 1], [0, 0.046]], { seg: 8, smoothing: 1 }), ix = [...clasp.index.array], at0 = clasp.attributes.position, pole = (i) => Math.hypot(at0.getX(i), at0.getZ(i)) < 1e-4;
+  clasp.setIndex(ix.filter((_, k) => { const f = k - k % 3; return +pole(ix[f]) + pole(ix[f + 1]) + pole(ix[f + 2]) < 2; })); // drop the empty triangles at the centre
+  const cn = clasp.attributes.normal; for (let i = 0; i < cn.count; i++) { a3.fromBufferAttribute(cn, i).normalize(); if (pole(i) || a3.y > 0.6) a3.set(at0.getX(i) * 3, 1, at0.getZ(i) * 3).normalize(); cn.setXYZ(i, a3.x, a3.y, a3.z); } // one soft dome
+  return [collar, K.place(clasp, { p: field ? [0, 1.065, 0.222] : [0, 0.8, 0.275], r: [Math.PI / 2 + 0.05, 0, 0] })];
 }
 
 // ---------- on Pip. The cape hangs from the spine joint, in metres above the floor. The scarf ring stays on top of the gold collar;
 // the two scarf tails are hidden while he wears it
 function wearer() {
-  const M = new K.Model('cape_on_pip'), body = M.joint('body', null, [0, 0, 0]), pip = makePip(); body.add(pip.root);
-  const g = M.joint('cape', null); pip.joints.spine.add(g); g.scale.setScalar(1 / 1.25); g.position.set(0, -(pip.D.hip + 0.02), 0); g.userData.rest = null;
+  const M = new K.Model('cape_on_pip'), body = M.joint('body'), pip = makePip(); body.add(pip.root);
+  const g = M.joint('cape'); pip.joints.spine.add(g); g.scale.setScalar(1 / 1.25); g.position.set(0, -(pip.D.hip + 0.02), 0); g.userData.rest = null;
   for (const b of pip.rig.tails) b[0].visible = false;
+  for (const m of pip.joints.spine.children) if (m.isMesh && m.geometry.type === 'SphereGeometry') m.visible = false; // his shirt button: the clasp takes its place
   M.pip = pip; M.cape = new Cape(M, g); return M;
 }
-const buildWorn = (state) => () => { const M = wearer(); M.cape.update(0, { [state]: 1 }); return M.root; };
-const twist = (pip) => pip.joints.spine.rotation.y + pip.joints.hips.rotation.y;
+const worn = (state, label) => ({
+  label, anims: [state], hitbox: [], build() { const M = wearer(); M.cape.update(0, { [state]: 1 }); return M.root; },
+  animate(group, t, { dt }) { const M = group.userData.model, J = M.pip.joints; M.pip.pose(t, state, dt); M.cape.update(t, { [state]: 1 }, { yaw: J.spine.rotation.y + J.hips.rotation.y }); },
+});
 
 function glidePose(M, t) {
   const { pip } = M, J = pip.joints, T = TAU / 4, b = Math.sin(T * t); M.rest(); pip.pose(t, 'stand', 10);
@@ -116,19 +130,18 @@ function glidePose(M, t) {
 
 export default {
   id: 'pu_cape', label: 'Gilded Cape', family: 'Powers', old: 'pu_cape',
-  blurb: 'Still purple outside, gold inside, with the gold collar and round clasp. Now it is thick cloth with five soft folds, a gilded petal hem, and it opens into a wing when Pip glides.',
+  blurb: 'The same purple cape with its gold lining and round gold collar, now one smooth, thick cloth with three broad folds and a plain gold border.',
   build() { const M = new K.Model('pu_cape'), f = M.joint('float'); M.cape = new Cape(M, f, { field: true }); M.cape.update(0, { field: 1 }); return M.root; },
   anims: ['idle'],
   animate(group, t) { const M = group.userData.model, J = M.rest(); J.float.position.y = 0.06 + 0.04 * Math.sin(TAU / 2 * t); J.float.rotation.y = t * TAU / 4; M.cape.update(t, { field: 1 }); },
   hitbox: [{ type: 'cylinder', size: [0.55, 1.2], sensor: true, note: 'collect it, same as the old one' }],
   views: [
     { label: 'In the field' },
-    { label: 'Worn, standing', build: buildWorn('stand'), anims: ['stand'], hitbox: [], animate(group, t, { dt }) { const M = group.userData.model; M.pip.pose(t, 'stand', dt); M.cape.update(t, { stand: 1 }, { yaw: twist(M.pip) }); } },
-    { label: 'Worn, running', build: buildWorn('run'), anims: ['run'], hitbox: [], animate(group, t, { dt }) { const M = group.userData.model; M.pip.pose(t, 'run', dt); M.cape.update(t, { run: 1 }, { yaw: twist(M.pip), stride: t * M.pip.rig.F.runSpeed }); } },
-    { label: 'Gliding', build: buildWorn('glide'), anims: ['glide'], hitbox: [], animate(group, t) { glidePose(group.userData.model, t); } },
+    worn('stand', 'Worn, standing'),
+    worn('run', 'Worn, running'),
+    { label: 'Gliding', build() { const M = wearer(); glidePose(M, 0); return M.root; }, anims: ['glide'], hitbox: [], animate(group, t) { glidePose(group.userData.model, t); } },
   ],
-  notes: 'Nodes: capeOuter, capeLining, capeHem, capeCollar, capeClasp, capeGem. The game finds no node of this piece by name; the pickup keeps its own halo and glow disc. '
-    + 'PlayerModel this.cape becomes the `cape` joint on the spine; capeX is replaced by cape.update(t, { stand, run, glide }, { yaw, stride, hands }), whose weights can be blended. '
-    + 'The gold collar sits just under the scarf. The two scarf tails are hidden while the cape is worn. For gliding, pass both hand positions and the front corners stay in his fists. '
-    + 'The cloth is rebuilt on the CPU each frame (310 points): one copy per frame can be shared by every pickup in view.',
+  notes: 'Nodes: capeCloth, capeGold. The game finds no node of this piece by name. PlayerModel this.cape becomes the `cape` joint on the spine; capeX is replaced by '
+    + 'cape.update(t, { stand, run, glide }, { yaw, hands }), whose weights can be blended. Hide the two scarf tails and the shirt button while the cape is worn. For gliding, pass both hand positions and the front corners stay in his fists. '
+    + 'The cloth moves on the CPU (78 points a frame).',
 };

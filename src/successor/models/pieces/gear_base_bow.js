@@ -1,120 +1,90 @@
-// Toy recurve bow and its arrow. Ideas tried on paper:
-//   A  a plank of honey wood bent like a ruler, red tape grip: friendly, but it is the old bow with rounder edges.
-//   B  a coat-hanger of teal rubber with a big yellow ring to shoot through: original, but the ring outgrows Pip's hand.
-//   C  a lacquered red recurve, thick as a toy skateboard: the riser steps aside to make a window for the arrow, teal wrap, yellow
-//      knobs on tips that flick forward. Picked: it reads as a bow from the side AND from the front.
-// Space of the bow: origin = middle of the grip (where the palm is), +Z = where it shoots, limbs along Y. The arrow lies on the shelf
-// above the fist (y = ARROW_Y), not through the fist.
+// Bow: a thick wooden D with gently turned-out ends, a plain leather grip and a straight string, in the Wooden Sword's painted wood.
+// Bare weapon: origin in the middle of the fist, limbs along Y, shoots along +Z. The arrow lies on the fist, beside the wood.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
-import { addStand, bobStand } from './_stand.js';
 const { V3, THREE, mix, clamp, sstep, TAU } = K;
-const C = { red: '#e8383d', deep: '#b81f35', cream: '#fff0cf', teal: '#17b3a2', yellow: '#ffc928', shaft: '#ffe0a0', string: '#fff8e4' };
-export const ARROW_Y = 0.168, DRAW = 0.3, ARROW_LEN = 0.84;
-const YC = 0.05;                                   // the limbs mirror about this height
+const WOOD = '#bd7b41', DARK = '#7d4522', PALE = '#eac891', LEATHER = '#a34d41', FIN = '#d4553f', STEEL = '#c9d3da', STRING = '#fff1cf';
+export const ARROW_Y = 0.17, DRAW = 0.3, ARROW_LEN = 0.84;
+const ARROW_X = -0.082, NOCK_X = -0.035; // the arrow passes the wood on its -X side
 
-// ---------- the bow's spine: [y, z, half width, half thickness, x offset]
-const LIMB = [ // upper limb from where it leaves the riser to the tip
-  [0.262, 0.028, 0.078, 0.045], [0.325, -0.012, 0.086, 0.038], [0.39, -0.08, 0.081, 0.034], [0.445, -0.147, 0.070, 0.031],
-  [0.497, -0.186, 0.058, 0.029], [0.546, -0.176, 0.048, 0.028], [0.578, -0.128, 0.040, 0.028], [0.588, -0.082, 0.034, 0.027]];
-const RISER = [[-0.112, 0.026, 0.062, 0.048, 0], [-0.07, 0.006, 0.043, 0.042, 0], [-0.005, -0.004, 0.049, 0.05, 0], [0.065, 0.004, 0.043, 0.043, 0],
-  [0.113, 0.02, 0.06, 0.05, 0.004], [0.142, 0.03, 0.049, 0.05, 0.036], [0.168, 0.034, 0.032, 0.049, 0.062], [0.196, 0.036, 0.034, 0.047, 0.058], [0.228, 0.034, 0.064, 0.046, 0.02]];
-const SPINE = [...LIMB.map((q) => [2 * YC - q[0], q[1], q[2], q[3], 0]).reverse(), ...RISER, ...LIMB.map((q) => [...q, 0])];
-const curve = (k) => new THREE.CatmullRomCurve3(SPINE.map((q) => k(q)), false, 'centripetal');
-const at = (() => { // position, tangent and size at 0..1 along the control points
-  const n = SPINE.length - 1;
-  return (v) => { const x = clamp(v, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), t = x - i, a = SPINE[Math.max(0, i - 1)], b = SPINE[i], c = SPINE[i + 1], d = SPINE[Math.min(n, i + 2)];
-    const o = b.map((_, k) => K.cr(a[k], b[k], c[k], d[k], t)); return { y: o[0], z: o[1], w: o[2], h: o[3], x: o[4] }; };
-})();
-const frame = (v) => { const p = at(v), a = at(v - 0.004), b = at(v + 0.004), T = V3(0, b.y - a.y, b.z - a.z).normalize(); return { p, T, N: V3(0, -T.z, T.y) }; }; // N: toward the target side
-const vAtY = (y) => { let a = 0, b = 1; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; at(m).y < y ? a = m : b = m; } return a; };
-// a skin round the spine between v0 and v1. grow: added to both half sizes. e: squareness
-function sweep(v0, v1, { seg = 12, rings = 40, grow = 0, e = 2.7, capA = true, capB = true, bump = null } = {}) {
-  const fr = []; for (let j = 0; j <= rings; j++) fr.push(frame(mix(v0, v1, j / rings)));
-  return K.skinGrid(seg, rings, (u, v) => { const { p, N } = fr[Math.round(v * rings)], a = u * TAU, c = Math.cos(a), s = Math.sin(a), r = 1 / Math.pow(Math.abs(c) ** e + Math.abs(s) ** e, 1 / e), g = grow + (bump ? bump(u, v) : 0);
-    return V3(p.x + c * r * (p.w + g), p.y, p.z).addScaledVector(N, s * r * (p.h + g)); }, { capA, capB });
+// ---------- one painted texture for everything: upright strips [centre, half width] in pixels
+const PX = 128, STRIP = { wood: [22, 18], shaft: [57, 8], leather: [81, 8], steel: [102, 6], string: [120, 4] };
+function grain(g, x, y0, y1, w, color, a, bend = 0) { // a soft-edged stroke, thin at both ends
+  for (let k = 3; k >= 1; k--) { const h = w * k / 3 / 2, m = (y0 + y1) / 2, l = (y1 - y0) * (0.8 + 0.2 * k / 3) / 2; K.poly(g, [[x, m - l], [x + bend + h * 2, m, x, m + l], [x + bend - h * 2, m, x, m - l]], K.hex(color, a / 3)); }
 }
-const dye = (g, c) => K.tint(g, () => c);
-const col = (c) => { const q = new THREE.Color(c); return [q.r, q.g, q.b]; };
-// stripe of inlay on the target side of a limb: a shallow raised strip with a rounded end
-function inlay(v0, v1) {
-  const n = 16, pos = [], idx = [], nor = [];
-  for (let j = 0; j <= n; j++) { const t = j / n, { p, N } = frame(mix(v0, v1, t)), w = p.w * 0.36 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), 5)), 0.5) + 0.0015;
-    for (const [s, l] of [[-1, -0.004], [-0.72, 0.0042], [0.72, 0.0042], [1, -0.004]]) { const q = V3(p.x + s * w, p.y, p.z).addScaledVector(N, p.h + l); pos.push(q.x, q.y, q.z); const m = V3(s * 0.35, 0, 0).add(N).normalize(); nor.push(m.x, m.y, m.z); } }
-  for (let j = 0; j < n; j++) for (let i = 0; i < 3; i++) { const a = j * 4 + i, b = a + 1, c = a + 4, d = c + 1; idx.push(a, d, b, a, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx);
-  const m = 8 * 18 + 6, A = V3().fromArray(pos, idx[m] * 3), B = V3().fromArray(pos, idx[m + 1] * 3), D = V3().fromArray(pos, idx[m + 2] * 3); if (B.sub(A).cross(D.sub(A)).dot(V3().fromArray(nor, idx[m] * 3)) < 0) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]]; g.setIndex(idx);
-  return dye(g, C.cream);
-}
-// limb joints sit on the spine at these heights (upper limb; the lower one mirrors them)
-const JY = [0.25, 0.335, 0.425], FLEX = [0.36, 0.36, 0.28];
-const V_APEX = vAtY(0.505), V_APEX_L = vAtY(2 * YC - 0.505);
+const texture = () => K.paint(PX, PX, (g) => {
+  const strip = (x0, x1, c, fn) => { g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, PX); g.clip(); g.fillStyle = c; g.fillRect(x0, 0, x1 - x0, PX); fn?.(); g.restore(); };
+  const down = (x0, x1, y0, y1, color, a) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, K.hex(color, 0)); q.addColorStop(1, K.hex(color, a)); g.fillStyle = q; g.fillRect(x0, Math.min(y0, y1), x1 - x0, Math.abs(y1 - y0)); };
+  strip(0, 46, WOOD, () => {
+    grain(g, 10, -30, 84, 9, DARK, 0.34, 1); grain(g, 34, 40, 158, 9, DARK, 0.34, -1); grain(g, 22, -40, 78, 7, '#e9b273', 0.5, 1); grain(g, 20, 66, 160, 7, '#e9b273', 0.5, -1);
+    down(0, 46, 30, 52, '#5c2f18', 0.5); down(0, 46, 98, 76, '#5c2f18', 0.5); // soft shade beside the grip
+  });
+  strip(46, 69, PALE, () => { grain(g, 54, 10, 120, 6, '#b0723a', 0.4, 1); grain(g, 61, -20, 70, 5, '#fff2cc', 0.5, -1); down(46, 69, 40, 10, '#8a4a20', 0.5); });
+  strip(69, 92, LEATHER, () => { g.fillStyle = FIN; g.fillRect(69, 0, 23, 40); }); strip(92, 112, STEEL, () => down(92, 112, 60, 128, '#7f8f9c', 0.7)); strip(112, PX, STRING);
+});
+const setUV = (g, fn) => { const p = g.attributes.position, a = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const [x, y] = fn(p.getX(i), p.getY(i), p.getZ(i)); a[i * 2] = x / PX; a[i * 2 + 1] = y; } g.setAttribute('uv', new THREE.BufferAttribute(a, 2)); return g; };
+const flat = (g, k, y = 0.5) => setUV(g, () => [STRIP[k][0], y]);
 
+// ---------- the bow. Spine of the upper half: [y, z, half width, half thickness]; the lower half mirrors it
+const HALF = [[0, 0, 0.05, 0.05], [0.14, -0.02, 0.051, 0.048], [0.25, -0.058, 0.061, 0.054], [0.36, -0.11, 0.061, 0.051], [0.46, -0.163, 0.055, 0.046], [0.545, -0.2, 0.046, 0.041], [0.595, -0.21, 0.036, 0.034], [0.617, -0.211, 0.014, 0.013]];
+const LIMB = HALF.slice(1), DOWN = LIMB.map((q) => [-q[0], q[1], q[2], q[3]]).reverse(), TIE = [0.555, -0.236]; // where the string meets the wood
+const zAt = (y) => { let i = 0; while (i < HALF.length - 2 && HALF[i + 1][0] < y) i++; const a = HALF[i], b = HALF[i + 1]; return mix(a[1], b[1], (y - a[0]) / (b[0] - a[0])); };
+function around(R, seg, capA, capB) { // rounded skin through a list of rings, each square to the spine
+  const n = R.length - 1; return K.skinGrid(seg, n, (u, v) => {
+    const i = Math.round(v * n), q = R[i], a = R[Math.max(0, i - 1)], b = R[Math.min(n, i + 1)], T = V3(0, b[0] - a[0], b[1] - a[1]).normalize(), w = u * TAU, c = Math.cos(w), s = Math.sin(w), r = (Math.abs(c) ** 2.5 + Math.abs(s) ** 2.5) ** -0.4;
+    return V3(c * r * q[2], q[0], q[1]).addScaledVector(V3(0, -T.z, T.y), s * r * q[3]);
+  }, { capA, capB });
+}
+const JY = [0.17, 0.3, 0.42], FLEX = [0.36, 0.36, 0.28], Z0 = TIE[1], SIDES = 5;
+function stringGeo(s) { // from the tie to the middle, following the nock
+  const g = new THREE.CylinderGeometry(0.0135, 0.0135, 1, SIDES, 1, true), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), p.getY(i) > 0 === s > 0 ? s * TIE[0] : ARROW_Y, p.getZ(i) + Z0);
+  return flat(g, 'string');
+}
 function bowGeo() {
-  const body = sweep(0, 1, { seg: 12, rings: 40 });
-  K.tint(body, (x, y, z, nx, ny, nz) => { const a = col(C.red), b = col(C.deep), k = clamp(0.5 - nz * 0.62, 0, 1) * 0.75; return a.map((q, i) => mix(q, b[i], k)); }); // the belly (string side) is a deeper red
-  // five rolls of tape, wound at a slant, with darker grooves
-  const roll = (u, v) => Math.sqrt(Math.abs(Math.sin((v * 5 + 0.13 * Math.sin(u * TAU)) * Math.PI))) * Math.min(1, v * 12, (1 - v) * 12);
-  const wrap = sweep(vAtY(-0.122), vAtY(0.1), { seg: 10, rings: 30, grow: 0.0025, e: 2.3, bump: (u, v) => 0.0105 * roll(u, v) }), wu = wrap.attributes.uv; let wi = 0;
-  { const a = col(C.teal); K.tint(wrap, () => { const k = mix(0.5, 1, sstep(0.1, 0.75, roll(wu.getX(wi), wu.getY(wi++)))); return a.map((q) => q * k); }); }
-  const parts = [body, wrap, inlay(vAtY(0.258), vAtY(0.5)), inlay(vAtY(2 * YC - 0.5), vAtY(2 * YC - 0.258))];
-  for (const s of [1, -1]) {
-    const v = s > 0 ? 1 : 0, { p, T } = frame(v), d = T.clone().multiplyScalar(s), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d);
-    const cap = K.lathe([[0.034, -0.026], [0.047, -0.019], [0.049, 0.005], [0.04, 0.029], [0.021, 0.042], [0, 0.046]], { seg: 10, smoothing: 1 }); K.smooth(cap); cap.applyQuaternion(q); cap.translate(p.x, p.y, p.z); parts.push(dye(cap, C.yellow));
-    // the end of the string lies on the belly from the tip to where it lifts off
-    const va = s > 0 ? V_APEX : V_APEX_L, pts = []; for (let i = 0; i <= 4; i++) { const f = frame(mix(va, v, i / 4)); pts.push(V3(0, f.p.y, f.p.z).addScaledVector(f.N, -(f.p.h + 0.006))); }
-    parts.push(dye(K.tube(pts, 0.0105, 0.0105, { seg: 6, rings: 7, up: V3(1, 0, 0) }), C.string));
-  }
-  return K.merge(parts);
+  const body = setUV(K.merge([around(LIMB, 8, false, true), around(DOWN, 8, true, false)]), // the grip hides the gap between the limbs
+     (x, y, z) => { const b = z < zAt(Math.abs(y)) ? -1 : 1; return [STRIP.wood[0] + clamp(x / 0.06, -1, 1) * STRIP.wood[1] * b, 0.5 + y / 1.26]; });
+  const grip = flat(around([[-0.158, -0.024, 0.05, 0.046], [-0.146, -0.02, 0.06, 0.056], [-0.07, -0.005, 0.062, 0.059], [0.07, -0.005, 0.062, 0.059], [0.146, -0.02, 0.06, 0.056], [0.158, -0.024, 0.05, 0.046]], 8), 'leather');
+  const mark = (g, k) => { g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(k), 3)); return g; };
+  return K.merge([mark(body, 0), mark(grip, 0), mark(stringGeo(1), 1), mark(stringGeo(-1), 1)]); // the colour only says which points are string; removed below
 }
 
 // ---------- the arrow: origin at the nock, flies along +Z
 export function arrowGeo(len = ARROW_LEN) {
-  const R = 0.0235, parts = [], turn = (g) => g.rotateX(Math.PI / 2);
-  parts.push(dye(turn(K.lathe([[R, 0.01], [R, len - 0.16]], { seg: 10 })), C.shaft));
-  parts.push(dye(turn(K.lathe([[0, -0.022], [0.024, -0.018], [0.036, 0.004], [0.034, 0.03], [0.022, 0.04]], { seg: 10, smoothing: 1 })), C.red));
-  // a plump gumdrop point with a rolled skirt: a soft triangle from every side
-  const head = K.lathe([[0.018, len - 0.176], [0.066, len - 0.2], [0.09, len - 0.186], [0.092, len - 0.164], [0.07, len - 0.108], [0.043, len - 0.046], [0.024, len - 0.012], [0, len]], { seg: 14, smoothing: 1 });
-  K.smooth(turn(head)); parts.push(dye(head, C.yellow));
-  const f = K.extrude([[0.05, 0.012], [0.235, 0.012], [0.2, 0.062], [0.13, 0.1], [0.045, 0.108], [0.022, 0.09], [0.04, 0.05]], 0.02, { bevel: 0.007, bevelSeg: 1, curve: true, seg: 2 });
-  for (let i = 0; i < 3; i++) { const g = f.clone(); g.rotateY(-Math.PI / 2); g.rotateZ(i * TAU / 3); parts.push(dye(g, i ? C.teal : C.red)); }
-  return K.merge(parts);
+  const turn = (g) => g.rotateX(Math.PI / 2), r = 0.027, side = (x, y) => STRIP.shaft[0] + Math.sin(Math.atan2(x, y)) * STRIP.shaft[1];
+  const shaft = setUV(turn(K.lathe([[0, -0.02], [r, -0.012], [r, len - 0.12]], { seg: 7, smoothing: 1 })), (x, y, z) => [side(x, y), 0.05 + z / len * 0.9]);
+  const tip = K.lathe([[r * 0.8, len - 0.17], [0.07, len - 0.178, 1], [0.077, len - 0.15], [0.036, len - 0.035], [0, len]], { seg: 8, smoothing: 1 }); turn(tip); setUV(tip, (x, y, z) => [STRIP.steel[0], clamp((z - len + 0.18) / 0.18, 0.02, 0.98)]);
+  const fin = flat(K.extrude([[0.02, 0.01], [0.17, 0.01], [0.13, 0.082], [0.02, 0.095]], 0.028, { bevel: 0.009, bevelSeg: 1 }), 'leather', 0.85); fin.rotateY(-Math.PI / 2);
+  return K.merge([shaft, tip, ...[0, 1, 2].map((i) => fin.clone().rotateZ((i + 0.5) * TAU / 3))]);
 }
-const toyMat = () => K.mat('#ffffff', { finish: 'satin', spec: 0.22, sharp: 34 });
+let MAT; const wood = () => (MAT ??= K.mat('#ffffff', { finish: 'matte', spec: 0.02, map: texture() })); // shared by every copy
 
-// the bare weapon. root.userData.setDraw(k, { arrow, ring }): k 0..1; ring shakes the string after a shot (metres)
+// root.userData.setDraw(k, { arrow, ring }): k 0 to 1; ring shakes the string after a shot (metres)
 export function weapon({ arrow = true } = {}) {
-  const M = new K.Model('base_bow'), names = ['grip'], jy = {}; M.joint('grip');
-  for (const [s, k] of [[1, 'U'], [-1, 'D']]) { let par = 'grip', last = [0, 0]; JY.forEach((y, i) => { const Yy = s > 0 ? y : 2 * YC - y, z = at(vAtY(Yy)).z, n = `limb${k}${i + 1}`; M.joint(n, par, [0, Yy - last[0], z - last[1]]); last = [Yy, z]; par = n; names.push(n); });
-    const f = frame(s > 0 ? V_APEX : V_APEX_L), q = V3(0, f.p.y, f.p.z).addScaledVector(f.N, -(f.p.h + 0.006)); jy[k] = M.socket('string' + k, par, [0, q.y - last[0], q.z - last[1]]); }
-  M.skin(bowGeo(), toyMat(), names, { name: 'bowBody', weight: (x, y) => { const k = y > YC ? 'U' : 'D', h = Math.abs(y - YC) + YC, w = {}, b = 0.034; let left = 1;
-    for (let i = 2; i >= 0; i--) { const t = sstep(JY[i] - b, JY[i] + b, h) * left; if (t > 0) w[`limb${k}${i + 1}`] = t; left -= t; } if (left > 1e-4) w.grip = left; return w; } });
-  const sm = K.mat(C.string, { finish: 'cloth', glow: 0.22 }), unit = new THREE.CylinderGeometry(0.0095, 0.0095, 1, 6), lines = [0, 1].map((i) => M.add(unit, sm, M.root, { name: 'line' + i }));
-  M.joint('nock', M.root); M.add(K.ball(0.0135, 0.03, 0.0135, 8), K.mat(C.red, { finish: 'satin' }), 'nock', { name: 'serving' }); // bead of thread where the arrow clips on
-  const load = M.joint('load', M.root, [0, ARROW_Y, 0]); M.add(arrowGeo(), toyMat(), load, { name: 'loadArrow' });
-  const root = M.bake(), chain = (o) => { const q = V3(0, 0, 0), m = new THREE.Matrix4(); m.identity(); for (let p = o; p && p !== root; p = p.parent) { p.updateMatrix(); m.premultiply(p.matrix); } return q.applyMatrix4(m); };
-  const bend = (f) => { for (const [s, k] of [[-1, 'U'], [1, 'D']]) for (let i = 0; i < 3; i++) M.J[`limb${k}${i + 1}`].rotation.x = s * f * FLEX[i]; };
-  const need = (z) => { const n = V3(0, ARROW_Y, z); return chain(jy.U).distanceTo(n) + chain(jy.D).distanceTo(n); };
-  bend(0); const z0 = chain(jy.U).z, L0 = need(z0);
+  const M = new K.Model('base_bow'), names = ['grip', 'nock'], tie = {}; M.joint('grip'); M.joint('nock', M.root, [0, ARROW_Y, Z0]);
+  for (const [s, k] of [[1, 'U'], [-1, 'D']]) { let par = 'grip', last = [0, 0]; JY.forEach((y, i) => { const n = `limb${k}${i + 1}`, z = zAt(y); M.joint(n, par, [0, s * y - last[0], z - last[1]]); last = [s * y, z]; par = n; names.push(n); }); tie[k] = M.socket('string' + k, par, [0, s * TIE[0] - last[0], TIE[1] - last[1]]); }
+  const g = bowGeo(), mark = g.attributes.color; g.deleteAttribute('color'); let i = 0;
+  M.skin(g, wood(), names, { name: 'bowBody', weight: (x, y) => {
+    const line = mark.getX(i++) > 0.5, k = y > 0 ? 'U' : 'D', h = Math.abs(y), w = {}, b = 0.045; if (line) return h > 0.4 ? { [`limb${k}3`]: 1 } : { nock: 1 };
+    let left = 1; for (let j = 2; j >= 0; j--) { const t = sstep(JY[j] - b, JY[j] + b, h) * left; if (t > 0) w[`limb${k}${j + 1}`] = t; left -= t; } if (left > 1e-4) w.grip = left; return w; } });
+  const load = M.joint('load', M.root), lines = [0, 1].map((q) => M.joint('line' + q, M.root)); M.add(arrowGeo(), wood(), load, { name: 'loadArrow' });
+  const root = M.root, chain = (o) => { const q = V3(0, 0, 0); for (let p = o; p && p !== root; p = p.parent) { p.updateMatrix(); q.applyMatrix4(p.matrix); } return q; };
+  const bend = (f) => { for (const [s, k] of [[-1, 'U'], [1, 'D']]) for (let j = 0; j < 3; j++) M.J[`limb${k}${j + 1}`].rotation.x = s * f * FLEX[j]; };
+  const need = (z) => { const n = V3(0, ARROW_Y, z); return chain(tie.U).distanceTo(n) + chain(tie.D).distanceTo(n); };
   // how far the limbs must bend so the string keeps its length, solved once for 25 draws
-  const table = []; for (let i = 0; i <= 24; i++) { const z = z0 - DRAW * i / 24; let a = 0, b = 1.5; for (let q = 0; q < 26; q++) { const m = (a + b) / 2; bend(m); need(z) > L0 ? a = m : b = m; } table.push(i ? a : 0); }
-  const up = V3(0, 1, 0), d = V3(0, 0, 0), n = V3(0, 0, 0);
+  bend(0); const L0 = need(Z0), table = [0]; for (let q = 1; q <= 24; q++) { let a = 0, b = 1.5; for (let n = 0; n < 26; n++) { const m = (a + b) / 2; bend(m); need(Z0 - DRAW * q / 24) > L0 ? a = m : b = m; } table.push(a); }
   const setDraw = (k, { arrow: on = arrow, ring = 0 } = {}) => {
-    k = clamp(k, 0, 1); const x = k * 24, i = Math.min(23, Math.floor(x)); bend(mix(table[i], table[i + 1], x - i) - ring * 0.5);
-    const a = [chain(jy.U), chain(jy.D)], z = z0 - DRAW * k; n.set(0, ARROW_Y, z + ring);
-    lines.forEach((m, q) => { d.copy(n).sub(a[q]); m.position.copy(n).add(a[q]).multiplyScalar(0.5); m.scale.y = d.length(); m.quaternion.setFromUnitVectors(up, d.normalize()); });
-    M.J.nock.position.copy(n); load.position.set(0, ARROW_Y, z); load.rotation.set(0, 0, 0); load.scale.setScalar(1); load.visible = on; root.userData.draw = k; return z;
+    k = clamp(k, 0, 1); const x = k * 24, q = Math.min(23, Math.floor(x)), z = Z0 - DRAW * k; bend(mix(table[q], table[q + 1], x - q) - ring * 0.5);
+    M.J.nock.position.z = z + ring; load.position.set(NOCK_X, ARROW_Y, z); load.rotation.set(0, Math.atan2(ARROW_X - NOCK_X, -z), 0); load.scale.setScalar(1); load.visible = on; root.userData.draw = k; return z;
   };
-  Object.assign(root.userData, { setDraw, load, lines, z0, flex: table[24] }); root.stockDraw = { load, lines, setDraw }; setDraw(0); return root;
+  Object.assign(root.userData, { setDraw, load, z0: Z0, flex: table[24] }); root.stockDraw = { load, lines, setDraw }; setDraw(0); return root;
 }
 // the projectile as the game has it: centred, 0.12 above its origin
-export function projectile({ len = 0.9 } = {}) { const M = new K.Model('base_arrow'); const p = M.joint('pivot', M.root, [0, 0.12, 0]); M.add(arrowGeo(len), toyMat(), p, { p: [0, 0, -len / 2], name: 'arrow' }); return M.bake(); }
+export function arrow({ len = ARROW_LEN } = {}) { const M = new K.Model('base_arrow'); M.add(arrowGeo(len), wood(), M.joint('pivot', M.root, [0, 0.12, 0]), { p: [0, 0, -len / 2], name: 'arrow' }); return M.root; }
 
-// ---------- view 0: on the stand
-function buildPickup() {
-  const M = new K.Model('gear_base_bow'); addStand(M, { color: C.red, hover: 0.8 }); const w = weapon(); w.rotation.x = 0; w.position.y = -YC; const tilt = M.joint('tilt', 'float', [0, 0, 0], [0, -1.15, 0.16]); tilt.add(w); M.root.userData.bow = w; const g = M.bake(); g.updateMatrixWorld(true); return g;
-}
-const animPickup = (g, t) => { bobStand(g.userData.model, t, { y: 0.8 }); g.updateMatrixWorld(true); }; // the skinned limbs need fresh matrices for bounds
+// ---------- view 0: floating over its shadow
+function field() { const M = new K.Model('gear_base_bow'), f = M.joint('float', null, [0, 0.82, 0]), w = weapon(); w.rotation.set(-0.2, Math.PI / 2, 0, 'YXZ'); w.position.x = -0.08; f.add(w); M.root.updateMatrixWorld(true); return M.root; }
+function animField(g, t) { const f = g.userData.model.rest().float; f.position.y += 0.035 * Math.sin(t * 2.2); f.rotation.y = t * 1.1; g.updateMatrixWorld(true); }
 
 // ---------- view 1: Pip shoots
 const L1 = 0.11, L2 = 0.1 + 0.108 * 0.92, S = 1.25;
@@ -127,13 +97,15 @@ function grab(pip, k, target, roll = 0) {
 }
 // Pip's arms are short and his head is wide, so the pose was solved for clearance: [string at rest, full draw]. He turns side-on and
 // pushes the bow out while he pulls. yaw: turn of the body, cant: lean of the bow away from his face, lean / tip: spine
-export const AIM = { yaw: [-1.162, -1.622], hand: [[-0.162, 0.654, 0.569], [-0.25, 0.687, 0.663]], cant: [0.436, 0.422], lean: [0.391, 0.344], tip: [-0.131, 0], look: [0.07, -0.08, -0.1], palm: 0.095, rollR: 1.2, rollL: -1.1 };
+export const AIM = { yaw: [-1.162, -1.622], hand: [[-0.2, 0.7, 0.569], [-0.3, 0.7, 0.663]], cant: [0.41, 0.33], lean: [0.391, 0.344], tip: [-0.131, 0], look: [0.05, -0.5, -0.08], palm: 0.095, rollR: 1.2, rollL: -1.1 };
+const FACE = 1.25; // the whole scene is turned so his chest, face and bow are seen from the front
 function buildAim() {
-  const g = new THREE.Group(), pip = makePip(), bow = weapon(); g.add(pip.root, bow); const shot = projectile({ len: ARROW_LEN }); shot.name = 'shot'; g.add(shot); Object.assign(g.userData, { pip, bow, shot }); return g;
+  const g = new THREE.Group(), pip = makePip(), bow = weapon(); const turn = new THREE.Group(); turn.rotation.y = FACE; g.add(turn); turn.add(pip.root, bow); const shot = arrow(); shot.name = 'shot'; turn.add(shot); Object.assign(g.userData, { turn, pip, bow, shot }); return g;
 }
 const LOOP = 3.2;
 function animAim(g, t, { anim = 'shoot', dt = 1 / 60 } = {}) {
-  const { pip, bow, shot } = g.userData, J = pip.joints, u = anim === 'shoot' ? t % LOOP : 1.2, A = AIM;
+  const { turn, pip, bow, shot } = g.userData; g.remove(turn); turn.rotation.y = 0; // work out the pose square to the world, then turn it
+  const J = pip.joints, u = anim === 'shoot' ? t % LOOP : 1.2, A = AIM;
   // 0 nocked, 0.25-1.0 draw, hold to 1.5, let go, 1.95 the hand goes down for a new arrow, 2.3 comes up with it, 2.95 nocked
   const k = u < 1.5 ? K.ease(clamp((u - 0.25) / 0.75, 0, 1)) : 0, since = u - 1.5, ring = since > 0 ? 0.045 * Math.exp(-since * 7) * Math.sin(since * 62) : 0, kick = since > 0 ? Math.exp(-since * 6) * Math.min(1, since * 30) : 0;
   const f = u < 1.5 ? k : 1 - K.ease(clamp((u - 1.85) / 0.75, 0, 1)), X = (q) => mix(q[0], q[1], f), yaw = X(A.yaw), qy = (a) => new THREE.Quaternion().setFromAxisAngle(K.Y, a);
@@ -144,53 +116,29 @@ function animAim(g, t, { anim = 'shoot', dt = 1 / 60 } = {}) {
   // the head faces the target on its own, with a small tilt over the arrow
   J.head.quaternion.copy(J.spine.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...A.look)))); pip.root.updateMatrixWorld(true);
   const palm = grab(pip, 'R', V3(X(A.hand.map((q) => q[0])), X(A.hand.map((q) => q[1])) + br, X(A.hand.map((q) => q[2]))), A.rollR);
-  bow.position.copy(palm); bow.rotation.set(-kick * 0.07, 0, X(A.cant)); const reload = u > 2.25, z = bow.userData.setDraw(k, { arrow: u < 1.5 || reload, ring }); bow.updateMatrixWorld(true);
-  const P = A.palm, load = bow.userData.load, onString = V3(0, ARROW_Y, z - P).applyMatrix4(bow.matrixWorld), back = V3(0, ARROW_Y, bow.userData.z0 - DRAW - P).applyMatrix4(bow.matrixWorld), hip = V3(-0.5, 0.52, 0.02);
+  const reload = u > 2.25, z = bow.userData.setDraw(k, { arrow: u < 1.5 || reload, ring }), aside = Math.atan2(NOCK_X - ARROW_X, -z); // the arrow points at the target, so the bow turns a little
+  bow.position.copy(palm); bow.rotation.set(-kick * 0.07, aside, X(A.cant), 'ZYX'); bow.updateMatrixWorld(true);
+  const P = A.palm, load = bow.userData.load, onString = V3(NOCK_X, ARROW_Y, z - P).applyMatrix4(bow.matrixWorld), back = V3(NOCK_X, ARROW_Y, bow.userData.z0 - DRAW - P).applyMatrix4(bow.matrixWorld), hip = V3(-0.5, 0.52, 0.02);
   let hand = onString; if (since > 0) { const a = K.ease(clamp(since / 0.12, 0, 1)), b = K.ease(clamp((u - 1.8) / 0.42, 0, 1)), c = K.ease(clamp((u - 2.32) / 0.6, 0, 1)); hand = back.clone().lerp(back.clone().add(V3(-0.05, 0.02, -0.04)), a).lerp(hip, b).lerp(onString, c);
     if (reload) { const pop = K.ease(clamp((u - 2.25) / 0.14, 0, 1)), n = bow.worldToLocal(hand.clone()); load.scale.setScalar(Math.max(0.01, pop)); load.rotation.set(mix(0.2, 0, c), mix(-0.7, 0, c), 0, 'YXZ'); load.position.copy(n).add(V3(0, 0, P).applyEuler(load.rotation)); } }
   grab(pip, 'L', hand, A.rollL);
   // the loosed arrow
-  const fly = since > 0 && since < 0.3; shot.visible = fly; if (fly) { const p = V3(0, ARROW_Y, bow.userData.z0 + ARROW_LEN / 2 + since * 14).applyMatrix4(bow.matrixWorld); shot.position.copy(p).y -= 0.12; shot.rotation.z = 0; }
+  const fly = since > 0 && since < 0.3; shot.visible = fly; if (fly) { const p = V3(ARROW_X, ARROW_Y, bow.userData.z0 + ARROW_LEN / 2).applyMatrix4(bow.matrixWorld); shot.position.set(p.x, p.y - 0.12, p.z + since * 14); }
+  turn.rotation.y = FACE; g.add(turn); g.updateMatrixWorld(true);
 }
-
-// ---------- view 2: the arrow, flying and stuck
-function buildArrow() {
-  const M = new K.Model('arrows'), k = 1.35, fly = M.joint('fly', M.root, [0, 1.35, 0.55], [0, Math.PI / 2, 0]), roll = M.joint('roll', fly);
-  M.add(arrowGeo(0.9), toyMat(), roll, { p: [0, 0, -0.45 * k], s: k, name: 'arrow' });
-  // trail: one tapering ribbon of air with two thin lines beside it
-  const cone = (r, l) => K.lathe([[0, 0], [r * 0.45, l * 0.35], [r, l * 0.85], [r * 0.7, l * 0.97], [0, l]], { seg: 10, smoothing: 2 }).rotateX(Math.PI / 2).translate(0, 0, -l);
-  const air = M.joint('trail', fly, [0, 0, -0.45 * k - 0.05]); M.add(K.merge([cone(0.042, 0.62), ...[0, 1, 2].map((i) => cone(0.013, 0.36).translate(Math.sin(i * TAU / 3 + 0.5) * 0.15, Math.cos(i * TAU / 3 + 0.5) * 0.15, 0.06))]), K.glow('#fffbe6', { opacity: 0.72 }), air, { name: 'air', shadow: false });
-  // a fence post with a chamfered top
-  const post = K.loft([[0, 0.17, 0.17, 0, 4], [0.03, 0.185, 0.185, 0, 4], [0.4, 0.165, 0.165, 0, 4], [0.76, 0.172, 0.172, 0, 4], [0.83, 0.168, 0.168, 0, 4], [0.875, 0.13, 0.13, 0, 3.6]], { seg: 20, rings: 12 });
-  const grain = K.paint(64, 128, (g, w, h) => { K.vgrad(g, w, h, [[0, '#c98a4c'], [0.55, '#a9672f'], [1, '#7a4420']]); g.lineWidth = 2; g.strokeStyle = 'rgba(94,50,20,.38)'; for (let i = 0; i < 7; i++) { const x = 5 + i * 9; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 4, h * 0.3, x - 4, h * 0.6, x + 1, h); g.stroke(); } });
-  M.add(post, K.mat('#ffffff', { finish: 'matte', map: grain }), M.root, { p: [0.55, 0, -0.35], name: 'post' });
-  const stuck = M.joint('stuck', M.root, [0.55 - 0.165, 0.56, -0.35], [0.16, Math.PI / 2, 0, 'YXZ']); stuck.rotation.order = 'YXZ'; stuck.userData.rest.r.copy(stuck.rotation);
-  M.add(arrowGeo(0.9), toyMat(), stuck, { p: [0, 0, -0.8], name: 'stuckArrow' }); // the point is 0.1 deep
-  return M.bake();
-}
-function animArrow(g, t) { const J = g.userData.model.rest(), u = t % 2.5; J.roll.rotation.z = t * TAU * 0.4; J.fly.position.y += Math.sin(t * TAU * 0.4) * 0.03; J.fly.rotation.z = 0; J.trail.scale.set(1, 1, 1 + 0.12 * Math.sin(t * TAU * 2.4)); const q = Math.exp(-u * 4.5) * 0.09; J.stuck.rotation.x += q * Math.sin(u * 48); J.stuck.rotation.y += q * 0.5 * Math.cos(u * 41); }
-
-// ---------- view 3: the bare bow
-function buildBare() { const g = new THREE.Group(), w = weapon(); w.position.y = 0.6; g.add(w); g.userData.bow = w; g.updateMatrixWorld(true); return g; }
-function animBare(g, t, { anim } = {}) { const u = t % 2.6, b = g.userData.bow; if (anim !== 'draw') { b.userData.setDraw(0, { arrow: false }); return; }
-  const k = u < 1.6 ? K.ease(clamp((u - 0.15) / 0.95, 0, 1)) : 0, s = u - 1.6; b.userData.setDraw(k, { arrow: u < 1.6 && u > 0.1 || u > 2.4, ring: s > 0 ? 0.045 * Math.exp(-s * 6) * Math.sin(s * 62) : 0 }); }
 
 const HELD = [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged by the bow" }];
 export default {
   id: 'gear_base_bow', label: 'Bow', family: 'Weapons', old: 'gear_base_bow',
-  blurb: 'A stout red toy recurve with a teal wrapped grip and yellow knobs, thick from every side. The limbs really bend, and the arrow has a fat yellow point and three broad fins.',
-  build: buildPickup, anims: ['idle'], animate: animPickup,
-  hitbox: [{ type: 'cylinder', size: [0.6, 1.45], sensor: true, note: 'collect sensor, drawn round the stand, bow and arrow' }],
+  blurb: 'A thick wooden bow with a leather grip, and a stout arrow with red fins.',
+  build: field, anims: ['idle'], animate: animField,
+  hitbox: [{ type: 'cylinder', size: [0.5, 1.5], sensor: true, note: 'walk into it to pick it up' }],
   views: [
-    { label: 'In the field', build: buildPickup, animate: animPickup, anims: ['idle'], ground: 'grass' },
+    { label: 'In the field' },
     { label: 'Aiming', build: buildAim, animate: animAim, anims: ['shoot'], hitbox: HELD },
-    { label: 'Arrow', build: buildArrow, animate: animArrow, anims: ['idle'], hitbox: [{ type: 'sphere', size: [0.12], pos: [0.5, 1.35, 0.55], sensor: true, note: 'projectile radius 0.12, as in the game' }] },
-    { label: 'Close up', build: buildBare, animate: animBare, anims: ['draw', 'rest'], hitbox: [] },
   ],
-  notes: 'Origin = middle of the grip, shoots along +Z, limbs along Y, as now. root.stockDraw = { load, lines, setDraw }: load is the joint "load" (the nocked arrow, origin at its nock), lines are the meshes "line0" (upper) and "line1" (lower), '
-    + 'unit cylinders scaled in Y like the old ones. In weaponMotion.drawString(group, q) return early with group.stockDraw.setDraw(q, { arrow: q > .01 }) when setDraw exists: the old numbers (string ends at y .462, z .231, travel .44) do not fit this bow. '
-    + 'setDraw(k, { arrow, ring }) moves the nock from z -.222 to -.522, bends limbU1-3 and limbD1-3 by a solved amount so the string never stretches, ends the string where it lifts off each limb (sockets stringU, stringD) and slides the arrow. '
-    + 'ring (metres) shakes the string after a shot: .045 * exp(-7t) * sin(62t). The arrow lies on a shelf above the fist at y .168, not through the grip, so use muzzle [0, .168, .62] (at rest) instead of [0, 0, .54]. '
-    + 'Do not merge the bow: "bowBody" is one skinned mesh. Projectile: projectile() returns the arrow centred 0.12 above its origin, 0.9 long, radius 0.12 unchanged. It has a point, not a suction cup, because it can stick at any angle and into round things: for the 2.5 s stick, stop it with the point 0.1 deep and let it quiver. '
-    + 'Aiming: Pip needs the AIM pose (side-on, spine leaning, bow leaning about 25 degrees away from his face); with the old pose, both arms straight ahead, the string would cut through his head.',
+  notes: 'Origin is the middle of the fist; it shoots along +Z. root.stockDraw = { load, lines, setDraw }. In weaponMotion.drawString, return early with group.stockDraw.setDraw(q, { arrow: q > .01 }) when setDraw exists: '
+    + 'it moves joint "nock", bends limbU1-3 and limbD1-3 so the string keeps its length, and slides joint "load" (the arrow, origin at its nock). "line0" and "line1" are empty nodes: the string is part of the skinned mesh "bowBody", so do not merge it. '
+    + 'ring shakes the string after a shot: .045 * exp(-7t) * sin(62t). The arrow lies on the fist at y .17: use muzzle [-.08, .17, .6]. arrow() is the projectile, centred 0.12 above its origin. '
+    + 'Aiming needs the side-on AIM pose; with both arms straight ahead the string would cut through his head.',
 };
