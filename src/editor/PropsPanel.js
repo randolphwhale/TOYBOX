@@ -6,6 +6,7 @@ import {drawingBrush} from './PolygonLibrary.js';
 import {designThumb} from './PolygonThumbnail.js';
 import {readArtwork} from '../parts/polygonDecor.js';
 import {appearance} from "./appearance.js";
+import {terrainFaces} from "./terrainFaces.js";
 import {patternEditor} from './Pattern.js';
 // Stream F / S4, rebuilt by v3 Wave 2 stream V2-03 (Palette and props). Right-hand property panel, generated from def.props.
 //
@@ -1072,6 +1073,7 @@ function brushPanel(ui, ed, kids, acts) {
   acts.push(h('button', { class: 'tb-act primary', 'data-tip': 'Back to Select', 'data-key': 'Esc', onclick: () => ed.setTool('select') }, h('span', { html: icon('check', 18) }), 'Done'));
 }
 registerPropSection(appearance);
+registerPropSection(terrainFaces);
 
 registerPropSection({
   id:'zoneMoves',title:'Local moves',order:1,color:'#7554bd',
