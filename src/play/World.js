@@ -102,6 +102,7 @@ import { createObjectives } from '../systems/objectives.js';
 import { collection } from '../core/Collection.js';
 import { createClock, buildNightHalos } from '../systems/clock.js';
 import { createWeather } from '../systems/weather.js';
+import { createSky } from '../systems/sky.js';
 import { createTide } from '../systems/tide.js';
 import { createElements } from '../systems/elements.js';
 import { createTeams } from '../systems/teams.js';
@@ -417,6 +418,7 @@ export class World {
     // world: clock / weather / tide (after entities, before the player: wind / tide affect this substep's move)
     reg('clock', 'clock', () => createClock(ctx, d), 'world');
     reg('weather', 'weather', () => createWeather(ctx, d), 'world');
+    reg('sky', 'sky', () => createSky(ctx, d), 'world'); // day count, sleeping, countdown, changing weather
     reg('tide', 'tide', () => createTide(ctx, d), 'world');
     reg('water', 'water', () => createWater(ctx), 'world');
     // post: creature systems (after the player and combat; same order as Wave 3: elements, teams, stealth, pals)
@@ -1276,6 +1278,7 @@ export class World {
     this._disposeSystems(); // before game.reset (mutators restore hearts / gravity first)
     this.col.clear();
     this.game.reset(); this.signals.reset(); this.ctx.journey?.seed(); this.finished = false; this._pauseFlag = false; this._dlgOpen = false;
+    try { this.deps.env?.setLevelSky?.(this.level.settings, true); } catch (e) {} // a rule's sky does not outlive the run
     this.timeScale = 1; this._hitstop = 0; this._hsStart = -9; this._projList.length = 0; this._buildSystems(); // fresh equipment / spells / objectives
     this.ctx.time = 0; this.ctx.tick = 0; this.ctx.rng = createRng(this._seed()); this._acc = 0; this._phN = 0; this._subN = 0; this._actT = 0; this._spawnN = 0; this._prevOverlaps.clear(); this._wasDead = false; this._deathT = 0; this._timeDeath = false;
     this._computeSpawn();

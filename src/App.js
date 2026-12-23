@@ -304,8 +304,8 @@ export class App {
         this._clearFront();
         if (!o.game&&!o.areaSave) { if (this.editor) this.editor.replaceLevel(v.level, o.home ? 'Back to the Attic' : 'Travel to ' + (v.level.name || 'level')); else this.store.load(v.level); }
         const opts = { travel: true, spawnAt: o.spawnAt || null, spawnYaw: o.spawnYaw, level: o.game||o.areaSave ? v.level : null,areaSave:o.areaSave };
+        try { this.env.setLevelSky(v.level.settings); } catch (e) {} // before the level starts: its first rules may change the sky
         if (this.mode === 'play') { this._startWorld(opts); this.lock(); } else this.enterPlay(opts);
-        try { this.env.setLevelSky(v.level.settings); } catch (e) {}
         const got = o.carry ? PLAY.carrySummary(o.carry) : '';
         if (got && !o.home) { try { this.world?.ctx?.game?.toast?.('Brought along: ' + got); } catch (e) {} }
       } catch (e) { console.error('[travel]', e); }
@@ -377,7 +377,7 @@ export class App {
   }
   pauseGame() { if (this.mode !== 'play' || this.world?.finished || this.pause.visible) return; this.pause.show(); }
   restartPlay() {
-    if (!this.world || this.front) return;
+    if (!this.world || this.front || this.runner?.phase === 'out') return; // out of tries: the game is already leaving
     this.ghostCapture = null; this.world.restart(); try { PLAY.applyLevelStart(this.world.ctx); } catch (e) {}
     if (this.arrival?.carry) { try { PLAY.restoreCarry(this.world.ctx, this.arrival.carry); } catch (e) { console.error(e); } }
     if (this.runner && !this.runner.disposed) { try { this.runner.attachWorld(this.world); } catch (e) { console.error('[game] attach', e); } }
