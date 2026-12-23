@@ -48,3 +48,9 @@ The design is settled and a critic has sent it back for the points in your promp
 Most are about calming: fewer competing marks, one clear reading at handheld size, large quiet areas beside crisp edges. Calm it without going back to clay: keep the construction, crisp bevels,
 material sheen and painted edge light. If you disagree with a point, test it in a render and say what you saw. At least four more rounds of looking and improving, and check that nothing listed as "keep" got worse.
 Files are now in `src/successor/models/r3/`; round 2 is back in `models/world/`. Import only `../worldkit.js` and your own `_platforms_<id>.js`.
+
+## Third pass
+Also check the piece for averaged bevel normals, a cause of the clay look found by another team: the kit's `extrude` and `smooth` bend light across whole flat faces. `/tmp/gates_craft.js` holds
+`crisp(geo)`, which weights normals by face area so that flat faces stay flat and only the bevel catches light. If a flat face of your piece shows a gradient that should not be there, copy `crisp` into your file and use it
+(leave stone and round forms alone). Compare before and after in a render.
+Do the points in your prompt and nothing else: the design is approved by its critics, so do not add parts or marks. At least three rounds of render, look, fix.
