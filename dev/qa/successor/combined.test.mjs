@@ -50,4 +50,4 @@ for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
   ok('every suit hat reaches over the top of Pip\'s head', !low.length, low.join() || SUIT_IDS.length + ' suits');
   m.setSuit(null); ok('the beanie and its hair come back', m.hat.visible && m.hairUnderHat.visible && !m.hairNoBeanie.visible); m.dispose();
 }
-console.log(`combined: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+process.stdout.write(`combined: ${pass} passed, ${fail} failed\n`); process.exit(fail ? 1 : 0);
