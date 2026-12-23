@@ -1,8 +1,8 @@
 // Vendor Stall, third round, calmer pass: a timber stall under one striped awning that slopes down towards the customer. Three large goods show what a shop is:
-// a flask and a spell scroll on the counter, a shield on the back wall. The Spark in its gold ring is the shop sign and names the money it takes.
+// a flask and a spell scroll on the counter. The Spark in its gold ring is the shop sign and names the money it takes.
 import { THREE, Model, TAU, extrude, lathe, paint, css, tint, mix, M } from '../worldkit.js';
 import { plank, woodTex, goldMetal, PINE } from './_scenery_craft.js';
-const AWNING = { berry: 0xe02f42, sky: 0x2b86e6, sunny: 0xffbc1f }, CREAM = 0xfff3da, SPARK = 0xffe92e, SHIELD = 0x3fc866, PAPER = 0xffe6ac, RIBBON = 0x8a3fd6;
+const AWNING = { berry: 0xe02f42, sky: 0x2b86e6, sunny: 0xffbc1f }, CREAM = 0xfff3da, SPARK = 0xffe92e, PAPER = 0xffe6ac, RIBBON = 0x8a3fd6;
 const FRONT = 1.14, BACK = -1.16, YF = 2.72, YB = 3.2, HALF = 1.62, N = 5, SW = HALF * 2 / N, T = 0.05; // awning: front and back edge, top of the cloth at both, five stripes of SW
 const PITCH = Math.atan2(YB - YF, FRONT - BACK), top = (z) => mix(YF, YB, (FRONT - z) / (FRONT - BACK)); // height of the awning at a depth
 
@@ -23,11 +23,10 @@ function roll(R, len, { from = 0, grow = 0, th = 0.026, n = 22 } = {}) {
 // all cloth and paper shares one sheet of four plain colours
 const dyes = (list) => paint(`vendor_stall_${list.map((c) => new THREE.Color(c).getHexString()).join('_')}`, 64, 16, 0, (g) => list.forEach((c, i) => { g.fillStyle = css(c); g.fillRect(i * 16, 0, 16, 16); }), { repeat: false });
 const dye = (g, i) => { const u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, (i + 0.5) / 4, 0.5); return g; };
-const SHAPE = (k) => [[0, -0.42], [0.22, -0.24], [0.33, 0.02], [0.33, 0.33], [0, 0.38], [-0.33, 0.33], [-0.33, 0.02], [-0.22, -0.24]].map(([x, y]) => [x * k, y * k]);
 
 export default {
   id: 'vendor_stall', label: 'Vendor Stall', family: 'Signs and shops', size: [3.24, 3.94, 2.6],
-  blurb: 'A market stall under a broad striped awning, with a Spark in a gold ring as its sign. It shows three large goods, a flask, a spell scroll and a shield, and is otherwise plain sawn timber.',
+  blurb: 'A market stall under a broad striped awning, with a Spark in a gold ring as its sign. A flask and a spell scroll stand on the counter, and it is otherwise plain sawn timber.',
   build({ color = 'berry', canvas = CREAM, timber = PINE } = {}) {
     const m = new Model(), main = AWNING[color] ?? color, W = M(0xffffff, { tex: woodTex(timber, { grain: 0.7 }), emissive: 0xffa060, glow: 0.12, rim: 0 }), base = new THREE.Color(timber);
     const c = new THREE.Color(tint(timber, -0.155, 0.08, -0.018)), oak = new THREE.Color(c.r / base.r, c.g / base.g, c.b / base.b), CL = M(0xffffff, { tex: dyes([main, canvas, PAPER, RIBBON]), glow: 0.14, rim: 0.1 }), GL = M(0xffffff, { kind: 'gloss', reflect: 0.08, rim: 0.2 });
@@ -56,7 +55,6 @@ export default {
     turned([[0, 0], [0.19, 0], [0.25, 0.1], [0.25, 0.2], [0.19, 0.32]], 0x1f6df0); turned([[0.19, 0.32], [0.1, 0.42], [0.085, 0.54], [0.12, 0.55], [0.12, 0.6], [0, 0.6]], 0xa6d4ff);
     m.add(lathe(big([[0.065, 0.59], [0.075, 0.68], [0, 0.68]]), { seg: 10, fillet: 0 }), W, { p: f, tone: oak });
     const at = { p: [0.93, cy + 0.168, 0.6], r: [0, 0.22, 0] }; m.add(dye(roll(0.17, 0.72), 2), CL, at); m.add(dye(roll(0.17, 0.13, { from: 0.86, grow: 0.012, n: 14 }), 3), CL, at);
-    const sh = [0.9, 1.84, -0.9]; m.add(extrude(SHAPE(0.94), 0.1, { bevel: 0.02, round: 0, bseg: 1 }), GL, { p: sh, tone: CREAM }); m.add(extrude(SHAPE(0.74), 0.06, { bevel: 0.015, round: 0, bseg: 1 }), GL, { p: [sh[0], sh[1], sh[2] + 0.045], tone: SHIELD });
     return m.done({ ao: 0.5 });
   },
   animate(g, t) {
@@ -72,5 +70,5 @@ export default {
     { type: 'box', size: [0.19, 1.5, 0.19], pos: [-1.46, 1.1, 0.84], note: 'left front post' },
     { type: 'box', size: [0.19, 1.5, 0.19], pos: [1.46, 1.1, 0.84], note: 'right front post' },
   ],
-  notes: 'One striped awning slopes from the back wall down to the customer, and the Spark turns in a plain gold ring on the back rail as the shop sign. A flask and a spell scroll stand on the counter and a shield hangs on the back wall, with a clear gap in the middle for the shopkeeper. The awning is bouncy, the counter, the back wall and the front posts are solid, and the ring, the hanging edge and the goods are walk-through.',
+  notes: 'One striped awning slopes from the back wall down to the customer, and the Spark turns in a plain gold ring on the back rail as the shop sign. A flask and a spell scroll stand on the counter, with a clear gap in the middle for the shopkeeper. The awning is bouncy, the counter, the back wall and the front posts are solid, and the ring, the hanging edge and the goods are walk-through.',
 };

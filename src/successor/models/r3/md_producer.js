@@ -125,7 +125,7 @@ function leaves(dome) {
 }
 // where a berry of size s hangs: dome l, turn a, k of the way down; it leans out with the leaves and sits a little in them
 function hang(l, a, k, s = 1) { const D = DOMES[l], [r, y, up] = onDome(D, k), lean = 0.12 + 0.4 * (1 - up / 1.6), n = [Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)], g = r * 1.035 + 0.01, b = 0.15 * s; return { p: [D[0] + Math.sin(a) * g + n[0] * 0.02 - Math.sin(a) * Math.sin(lean) * b, y + n[1] * 0.05 - Math.cos(lean) * b, D[1] + Math.cos(a) * g + n[2] * 0.02 - Math.cos(a) * Math.sin(lean) * b], r: [lean, a, 0] }; }
-const BERRIES = [[0, 0.55, 0.4, 1.5], [0, -0.6, 0.34, 1.5], [1, 0.1, 0.42, 1.5], [2, 0.75, 0.46, 1.5], [0, 2.6, 0.42, 1.5], [0, -2.3, 0.38, 1.5]], NEXTB = [0, -0.05, 0.56];
+const BERRIES = [[0, 0.55, 0.4, 1.5], [1, 0.1, 0.42, 1.5], [2, 0.75, 0.46, 1.5], [0, 2.6, 0.42, 1.5]], NEXTB = [0, -0.05, 0.56];
 const CRYSTALS = [[0.04, 0.3, -0.12, 1.65, 0.31, 0.04, -0.05, 0.2], [-0.4, 0.3, 0.02, 1.12, 0.23, 0.42, 0.05, 0.6], [0.46, 0.3, 0, 0.98, 0.21, -0.5, 0.08, 0.1], [-0.08, 0.3, -0.42, 0.8, 0.19, 0.1, -0.45, 0.5]]; // x, y, z, height, half width, leans, turn
 
 // ------------------------------------------------------------------ what the game drives

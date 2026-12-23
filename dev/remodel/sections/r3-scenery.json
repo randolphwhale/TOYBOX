@@ -26,5 +26,16 @@
     "rock"
    ]
   }
- ]
+ ],
+ "labels": {
+  "signpost": "Signpost",
+  "home_noticeboard": "Noticeboard",
+  "vendor_stall": "Vendor Stall",
+  "md_producer": "Producer",
+  "md_seller": "Seller",
+  "md_upgrade_station": "Upgrade Station",
+  "lamp_post": "Lamp Post",
+  "fence": "Fence",
+  "rock": "Boulder"
+ }
 }

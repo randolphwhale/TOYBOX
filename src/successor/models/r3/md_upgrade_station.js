@@ -54,7 +54,7 @@ export function buy(g, s, level) {
   const e = s - BUY_HIT, end = u.level >= u.max ? HIGH : REST, c = g.getObjectByName('coin'), k = clamp(s / FLY); c.visible = s > 0 && s < FLY;
   if (c.visible) { c.position.set(0, mix(1.05, BY + 0.13, k) + 1.8 * k * (1 - k), mix(1.5, FACE - 0.05, k)); c.rotation.y = k * TAU; c.scale.setScalar(Math.min(sstep(0, 0.15, k), 1 - 0.75 * sstep(0.8, 1, k)) + 0.001); }
   const duck = sstep(FLY - 0.04, BUY_HIT - 0.05, s);
-  if (!hit) pose(g, REST - 0.02 * duck, 0.2 * duck); else pose(g, end + 0.45 * Math.exp(-e * 4.2) * Math.abs(Math.cos(e * 7)) * sstep(0, 0.07, e), mix(0.2, 0, sstep(0, 0.05, e)) - 0.16 * Math.exp(-e * 7) * Math.cos(e * 18) * sstep(0, 0.05, e));
+  if (!hit) pose(g, REST - 0.02 * duck, 0.2 * duck); else pose(g, end + 0.7 * Math.exp(-e * 4.2) * Math.abs(Math.cos(e * 7)) * sstep(0, 0.07, e), mix(0.2, 0, sstep(0, 0.05, e)) - 0.16 * Math.exp(-e * 7) * Math.cos(e * 18) * sstep(0, 0.05, e));
   layLamps(g, hit ? [level - 1, 1 + 0.5 * Math.exp(-e * 5) * Math.cos(e * 13)] : null);
 }
 const GAP = 0.5, LOOP = BUY_TIME + GAP * 2;
@@ -89,7 +89,7 @@ export default {
   variants: [{ label: 'Faster, level 3 of 5', opts: { stat: 'speed', level: 3, max: 5 } }, { label: 'Bigger, level 2 of 4', opts: { stat: 'cap', level: 2, max: 4 } }, { label: 'Worth more, level 4 of 5', opts: { stat: 'value', level: 4, max: 5 } }, { label: 'Helper, level 1 of 3', opts: { stat: 'helper', level: 1, max: 3 } }, { label: 'Top level', opts: { stat: 'speed', level: 5, max: 5 } }, { label: 'Buying a level', opts: { stat: 'cap', level: 2, max: 5, buying: true } }],
   hitbox: [
     { type: 'cylinder', size: [R, H], pos: [0, 0, 0], note: 'round base' }, { type: 'box', size: [POST, ROOF - H, POST], pos: [0, H, 0], note: 'post' }, { type: 'box', size: [BW, BH, BT], pos: [0, BY - BH / 2, FACE - BT / 2], note: 'board' },
-    { type: 'box', size: [SLEEVE * 2, HEAD, THICK], pos: [0, ROOF + REST, 0], note: 'shaft of the arrow' }, { type: 'box', size: [1, 0.36, THICK], pos: [0, ROOF + REST + HEAD, 0], note: 'arrow head' }, { type: 'box', size: [0.48, 0.32, THICK], pos: [0, ROOF + REST + HEAD + 0.36, 0], note: 'tip of the arrow' },
+    { type: 'box', size: [SLEEVE * 2, HEAD, THICK], pos: [0, ROOF + REST, 0], note: 'shaft of the arrow' }, { type: 'box', size: [1.3, 0.36, THICK], pos: [0, ROOF + REST + HEAD, 0], note: 'arrow head' }, { type: 'box', size: [0.48, 0.32, THICK], pos: [0, ROOF + REST + HEAD + 0.36, 0], note: 'tip of the arrow' },
   ],
   notes: 'One big up arrow on a post, with a board on the front that shows what gets better: a bolt for faster, a basket for bigger, a coin for worth more, a person for a helper. Each has its own colour. One lamp on the board lights for each level you buy. A coin flies into the board, the arrow ducks and leaps, and a new lamp comes on; at the top level the arrow is golden. The flying coin is walk-through.',
   blurb: 'A signpost where you spend coins to improve something. It is back to the old design of an arrow, a post, a board, five lamps and a round base; the pay box, hanging sign and iron fittings are gone.',

@@ -75,7 +75,7 @@ export default {
     m.add(cast([[0, 0], [0.1 * Q, 0], [0.245 * Q, y(2.64)], [0.245 * Q, y(2.69)], [0.23 * Q, y(2.705)], [0, y(2.705)]], 4, true), iron, I); // cup
     for (let i = 0; i < 4; i++) m.add(bar(i), iron, I);
     m.add(cast([[EAVE * Q, y(3.23)], [EAVE * Q, y(3.275)], [(EAVE - 0.02) * Q, y(3.295)], [0.04 * Q, y(3.62)], [0, y(3.62)]], 4, true), iron, I); // roof cap
-    const glass = lit ? M(0xffffff, { tex: litGlass(light), kind: 'glow' }) : M(0xffffff, { tex: coldGlass(), kind: 'gloss', reflect: 0.04, glow: 0.4 }), G = { ...I, ao: false };
+    const glass = lit ? M(0xffffff, { tex: litGlass(light), kind: 'glow' }) : M(0xffffff, { tex: coldGlass(), kind: 'gloss', reflect: 0.04, glow: 0.15 }), G = { ...I, ao: false };
     m.add(panes(), glass, G);
     if (lit) m.add(eave(y(3.23), rgb(glow(light, -0.12, 0.03)), rgb(tint(paint, 0.02))), glass, G); else m.add(eave(y(3.23), [2, 2, 2], [2, 2, 2]), iron, G);
     const g = m.done({ ao: 0.4 }), LN = g.getObjectByName('lantern'); LN.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material === glass) o.receiveShadow = false; } });

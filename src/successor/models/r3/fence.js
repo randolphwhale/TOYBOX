@@ -53,14 +53,14 @@ function post(w, h, tone) {
 }
 // Four post sizes, over a centimetre apart a side: where looks or heights meet, the stouter post covers the other and nothing flickers.
 const postW = (k, natural, tall) => 0.22 * k + (natural ? 0.024 : 0) + (tall ? 0.05 : 0);
-const measure = ({ size: [a, b, d] = [2, 1, 0.3], look } = {}) => { const w = Math.max(0.5, a), h = Math.max(0.5, b), k = clamp(d / 0.3, 0.85, 1.25), natural = look === 'natural', spans = Math.max(1, Math.round(w / SPAN)); return { w, h, k, natural, spans, L: w / spans, P: postW(k, natural, h > 1.3) }; };
+const measure = ({ size, look } = {}) => { const [a, b, d] = Array.isArray(size) ? size : [2, 1, 0.3], w = Math.max(0.5, a), h = Math.max(0.5, b), k = clamp(d / 0.3, 0.85, 1.25), natural = look === 'natural', spans = Math.max(1, Math.round(w / SPAN)); return { w, h, k, natural, spans, L: w / spans, P: postW(k, natural, h > 1.3) }; };
 export default {
   id: 'fence', label: 'Fence', family: 'Scenery', size: [2, 1, 0.3],
   blurb: 'A plain picket fence: four wide pointed boards on two rails between square posts, all in one white paint or bare wood. This version is calmer: the coloured caps, nails, dip and extra boards are gone.',
   build(opts = {}) {
     // opts.seed (optional whole number): another set of small differences in the pickets only. Posts and rails never use it, so any two seeds join exactly.
     const { w, h, k, natural, spans, L, P } = measure(opts), seed = opts.seed || 0, m = new Model(), mt = mat(natural);
-    const tone = natural ? [0.98, 0.86, 0.74] : [1.2, 1.19, 1.06], back = tone.map((x, i) => x * (natural ? [0.86, 0.84, 0.84] : [0.86, 0.86, 0.92])[i]), n = Math.max(2, Math.round(L / PITCH)), p = L / n, pw = Math.min(h > 1.3 ? 0.28 : 0.25, p * (h > 1.3 ? 0.7 : 0.625)), t = 0.045 * k, z = 0.025, rt = 0.055 * k, rh = 0.1;
+    const tone = natural ? [0.98, 0.86, 0.74] : [1.13, 1.155, 1.05], back = tone.map((x, i) => x * (natural ? [0.86, 0.84, 0.84] : [0.95, 0.95, 0.99])[i]), n = Math.max(2, Math.round(L / PITCH)), p = L / n, pw = Math.min(h > 1.3 ? 0.28 : 0.25, p * (h > 1.3 ? 0.7 : 0.625)), t = 0.045 * k, z = 0.025, rt = 0.055 * k, rh = 0.1;
     const high = h - 0.36, rails = high > 0.45 ? [high, 0.27] : [Math.max(0.2, high)]; if (h > 2.6) rails.push((high + 0.27) / 2);
     const stem = post(P, natural ? h : h - 0.012, tone); for (let i = 0; i <= spans; i++) m.add(stem, mt, { p: [-w / 2 + i * L, 0, 0] });
     for (let s = 0; s < spans; s++) { const x0 = -w / 2 + s * L;
