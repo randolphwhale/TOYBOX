@@ -194,19 +194,19 @@ Try a no-jump gallery with a single springboard alcove. Block Jump at level scop
 
 ### Choose what happens when scenery hides Pip
 
-Set **Camera obstruction** in Game Board → Settings → Game settings. Override it in **Level Settings → Hero moves**, or select an individual piece and open **Appearance**. The piece takes priority over the level, which takes priority over the game.
+Set **When scenery blocks Pip** in Game Board → Settings → Game settings. Override it in **Level Settings → Hero moves**, or select an individual piece and open **Camera**. The piece takes priority over the level, which takes priority over the game.
 
-- **Peephole + silhouette** keeps the familiar automatic reveal.
+- **See-through hole + silhouette** keeps the familiar automatic reveal.
 - **Silhouette only** keeps the scenery intact and shows Pip’s outline.
-- **Opaque • hide Pip** lets solid scenery obscure him completely.
+- **Solid: Pip is out of sight** lets solid scenery obscure him completely.
 
-Existing secret blockers and camera limits still protect secrets. These options affect occlusion, leaving the piece’s normal material and collision intact.
+A piece has one more choice, **Secret**, which also stops the camera from ever looking past it (this was the separate switch “Camera can't see through”). Existing secret blockers and camera limits still protect secrets. These options affect occlusion, leaving the piece’s normal material and collision intact.
 
 ### Build a hidden passage
 
-- **Starts hidden** in Visibility leaves a piece inactive until an event brings it into play.
+- **Starts hidden** in Existence leaves a piece inactive until an event brings it into play.
 - **Invisible in play** in Appearance hides the model. The piece can still block movement, respond to events and cast a shadow.
-- **False** in Appearance → Terrain collision leaves the model visible and removes collision. Its own reveal takes priority over normal camera obstruction. Use **False • reveal nearby** for a soft-edged opening around Pip with a 0.5–12 m radius, or **False • fade whole piece** for a translucent wall. The surface returns as Pip leaves. Place a solid floor underneath the passage.
+- **False** in Appearance → Terrain collision leaves the model visible and removes collision. Its own reveal takes priority over the Camera setting. Use **False • reveal nearby** for a soft-edged opening around Pip with a 0.5–12 m radius, or **False • fade whole piece** for a translucent wall. The surface returns as Pip leaves. Place a solid floor underneath the passage.
 
 The reveal samples the interior of each piece’s collision shapes. Pieces without shapes use an approximate mesh bounding box. Very thin surfaces and irregular decorative outlines may need a thicker surrounding false wall. A false piece still exists for rules.
 

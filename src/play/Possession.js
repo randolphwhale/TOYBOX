@@ -1,6 +1,7 @@
 import {prepareMove,resetMove,poseBorrowed} from './borrowMoves.js';
 import {forms,roster} from './borrowForms.js';
 import {available as live,releasePoint,startReturn,dismountVelocity} from './borrowRecovery.js';
+import {sizedName} from '../parts/sizes.js';
 import {Vector3 as V,Mesh,MeshBasicMaterial,TorusGeometry} from 'three';
 import {prepareControl,restoreControl,stepControl,primaryName} from './borrowControl.js';
 
@@ -109,7 +110,7 @@ export class Possession{
   };
   prepareMove(this,target);
   prepareControl(this,target);
-  this.name=c.registry.getDef(type)?.label||'Visitor';
+  this.name=sizedName(c.registry.getDef(type),target.part)||'Visitor';
   if(target.ray&&lookoutAbilities[type]){target.ray.visible=false;target.lock=0;target.dir=null}
   target._borrowed=true;target._act=0;target._actDt=0;
   p.hold('borrow',{pos:target.pos});p.iframes=Math.max(.32,p.iframes||0);
