@@ -44,6 +44,7 @@ import {patternEditor} from './Pattern.js';
 import { CHANNELS, AI_MODES, AI_AGGRO, AI_FACING } from '../core/constants.js';
 import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
+import { goesOnWall } from './surfaces.js';
 import { POWERUPS } from '../play/powerups.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
 import { moveLabel } from '../play/player/moveset.js';
@@ -1017,6 +1018,7 @@ export function renderProps(ui, ed) {
     kids.push(h('div', { class: 'tb-ph' }, drawing ? designThumb(drawing.$art, drawing.$look, 52) : ui.thumbEl(d, 52), h('div', {}, h('p', { style: { margin: 0, fontWeight: 800, color: 'var(--ink3)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '.6px' } }, ed.tool === 'paint' ? 'Painting with' : 'Placing'), h('h3', {}, d ? sizedName(d, ed.placePart()) : ed.placeType), h('p', {}, drawing?.$art ? readArtwork(drawing.$art).art.name : d?.description || ''))));
     kids.push(sec('Next part', row('Facing', h('div', { class: 'tb-rotbtns' }, [0, 1, 2, 3].map((r) => h('button', { class: 'tb-iconbtn' + (ed.placeRot === r ? ' on' : ''), 'data-tip': `Face ${r * 90}°`, 'data-key': 'R',
       html: `<span style="display:inline-block;transform:rotate(${-r * 90}deg)">${icon('up', 16)}</span>`, onclick: () => { ed.placeRot = r; ed.refreshHover(); ui.schedulePanel(true); } })))),
+      ...(goesOnWall(d) ? [row('Face out from walls', ...control({ type: 'bool' }, [ed.prefs.faceOut !== false], { commit: (v) => { ed.prefs.faceOut = v; ed.savePrefs(); ed.refreshHover(); ui.schedulePanel(true); } }))] : []),
       ...(hasFixedSizes(d) ? sizeRows([ed.placePart()], [d], (id) => { const s = sizePatch(d, id); ed.placeScale = s.scale; ed.placeProps = { ...ed.placeProps, ...s.props }; if (id === 'm') delete ed.placeProps.$size; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); }) : [])));
     const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden);
     if (ps.length) {

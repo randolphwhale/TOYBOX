@@ -401,10 +401,10 @@ export class EditorScene {
     this.ghostFp = { fpMat, edgeMat: fpEdge.material, arrowMat: aMat };
     this.ghostProto = unit; this.ghostInvalid = false;
   }
-  clearGhosts() { this.showGhostFrames(null); for (const c of [...this.ghostGroup.children]) this.ghostGroup.remove(c); }
+  clearGhosts() { this.showGhostFrames(null); this.dropLanding(); for (const c of [...this.ghostGroup.children]) this.ghostGroup.remove(c); }
   // placements: [{pos, rot, yaw}] ; invalid -> red
   showGhosts(placements, invalid = false) {
-    if (!placements.length) this.showGhostFrames(null);
+    if (!placements.length) { this.showGhostFrames(null); this.dropLanding(); }
     const proto = this.ghostProto; if (!proto) return this.clearGhosts();
     if (invalid !== this.ghostInvalid) {
       this.ghostInvalid = invalid;
@@ -420,15 +420,39 @@ export class EditorScene {
     placements.forEach((pl, i) => { const g = kids[i]; g.position.set(pl.pos[0], pl.pos[1], pl.pos[2]); g.rotation.set(0, partYaw(pl), 0); });
   }
   // outlines that show through everything, for a piece that may sit inside or behind another (held by the keys, or strictly on the
-  // slice). boxes: [{pos: base centre, size: [w, h, d], yaw}], null = none
-  showGhostFrames(boxes) {
+  // slice). boxes: [{pos: base centre, size: [w, h, d], yaw}], null = none. clash = amber: it would overlap a neighbour
+  showGhostFrames(boxes, clash = false) {
     if (!boxes?.length) { if (this.ghostFrames) this.ghostFrames.visible = false; return; }
-    const key = boxes[0].size.join();
+    const key = boxes[0].size.join() + clash;
     if (!this.ghostFrames) { this.ghostFrames = new THREE.Group(); this.overlay.add(this.ghostFrames); }
     const G = this.ghostFrames; G.visible = true;
     if (G.userData.key !== key) { G.clear(); G.userData.key = key; } // frames share one unit box and one material: nothing to dispose
-    while (G.children.length < boxes.length) { const f = makeFrame(...boxes[0].size, 0x3fd0ff, 0.05, 0.9); f.traverse((o) => { o.raycast = () => {}; }); G.add(f); }
+    while (G.children.length < boxes.length) { const f = makeFrame(...boxes[0].size, clash ? 0xffa21a : 0x3fd0ff, clash ? 0.08 : 0.05, 0.9); f.traverse((o) => { o.raycast = () => {}; }); G.add(f); }
     G.children.forEach((f, i) => { const b = boxes[i]; f.visible = !!b; if (b) { f.position.set(...b.pos); f.rotation.y = b.yaw; } });
+  }
+  // the line under a floating piece, down to where it would land, with the distance. at: {pos: [x, y, z], to: y} or null
+  // keep = ms it outlives the next pointer update (a piece moved with the keys)
+  dropLanding() { if (performance.now() > (this.landingUntil || 0)) this.showLanding(null); }
+  showLanding(at, keep = 0) {
+    this.landingUntil = at && keep ? performance.now() + keep : 0;
+    if (!at) { if (this.landing) this.landing.visible = false; return; }
+    if (!this.landing) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false });
+      const line = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6).translate(0, 0.5, 0), mat), ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.24, 24).rotateX(-Math.PI / 2), mat);
+      const canvas = document.createElement('canvas'); canvas.width = 192; canvas.height = 64;
+      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false, fog: false }));
+      label.material.map.colorSpace = THREE.SRGBColorSpace; label.center.set(1.08, 0.5); label.scale.set(0.105, 0.035, 1);
+      this.landing = new THREE.Group(); this.landing.add(line, ring, label); this.overlay.add(this.landing);
+      for (const o of [line, ring, label]) { o.renderOrder = 28; o.raycast = () => {}; }
+      Object.assign(this.landing.userData, { line, label, canvas });
+    }
+    const G = this.landing, { line, label, canvas } = G.userData, gap = at.pos[1] - at.to, text = `${+gap.toFixed(2)} m`;
+    G.visible = true; G.position.set(at.pos[0], at.to, at.pos[2]); line.scale.y = gap; label.position.y = gap / 2;
+    if (G.userData.text === text) return; G.userData.text = text;
+    const x = canvas.getContext('2d'); x.clearRect(0, 0, 192, 64); x.font = '800 38px system-ui, sans-serif'; x.textBaseline = 'middle';
+    x.fillStyle = 'rgba(33,44,72,.88)'; x.beginPath(); const w = x.measureText(text).width + 32; x.roundRect(192 - w, 4, w, 56, 18); x.fill();
+    x.fillStyle = '#fff'; x.fillText(text, 208 - w, 34); // on the line's left: the pointer's tag is on its right
+    label.material.map.needsUpdate = true;
   }
   // "Test from here" preview pin
   setSpawnMarker(pos) {
