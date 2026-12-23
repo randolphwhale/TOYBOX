@@ -122,9 +122,11 @@ rule('texture', () => { // a repeating pattern keeps its size in metres when the
 });
 
 // ---------------------------------------------------------------- rules that need the piece in a level
-const LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
+// cost: a performance limit, not a style rule (w wants no piece plainer than its legacy version). Twice the guide in remodel/DETAIL.md, as remodel/CRAFT.md allows
+const DRAWS = 12, LIMIT = (d, e) => (d.id === 'boss_core' ? 3500 : e?.isKartRacer || e?.isKartBoard || /^kart_(racer|rival)$/.test(d.id) ? 2000 : isCreature(d) && d.category === 'mounts' || d.category === 'vehicles' ? 1500 : d.category === 'characters' && d.id !== 'bt_world_pet' ? 2300 : d.category === 'enemies' ? 900
   : ['items', 'powerups', 'spells'].includes(d.category) && !e?.colliders?.some((c) => c.solid) ? 250 : 500);
 const triangles = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) { const g = m.geometry; n += ((g.index || g.attributes.position).count / 3) * (m.isInstancedMesh ? m.count : 1); } }); return Math.round(n); };
+const draws = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && seen(m)) n += Array.isArray(m.material) ? Math.max(1, m.geometry.groups.length) : 1; }); return n; };
 const solidOf = (S) => { // the ride's fitted boxes stand in for its colliders, which only wake up beside the hero
   if (S.e && S.w.rides?._rides().includes(S.e)) { const s = S.w.rides._shell(S.e); S.w.rides._enable(s, null); }
 };
@@ -156,12 +158,12 @@ function landing(S, pound) {
 }
 const pose = (o) => { const a = []; o?.traverse((m) => { a.push(...m.position.toArray(), ...m.quaternion.toArray(), ...m.scale.toArray()); }); return a; };
 
-if (['solid', 'bounce', 'reacts', 'detail', 'works', 'planet'].some(wantRule)) {
-  for (const r of ['works', 'solid', 'bounce', 'reacts', 'detail', 'planet']) rule(r);
+if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
+  for (const r of ['works', 'solid', 'bounce', 'reacts', 'cost', 'planet']) rule(r);
   for (const d of defs) await guard(d.id, async () => {
     let S = await stage(d); S.tick(30); if (!S.e?.object3D) { S.w.dispose?.(); return; }
     if (errors.length) wrong('works', d.id, errors[0].slice(0, 200));
-    if (wantRule('detail')) { const n = triangles(S.e.object3D), most = LIMIT(d, S.e); if (n > most) wrong('detail', d.id, `${n} triangles, ${most} at most`); }
+    if (wantRule('cost')) { const n = triangles(S.e.object3D), most = LIMIT(d, S.e) * 2, calls = draws(S.e.object3D), why = [n > most && `${n} triangles, ${most} at most`, calls > DRAWS && `drawn in ${calls} parts, ${DRAWS} at most`].filter(Boolean); if (why.length) wrong('cost', d.id, 'too heavy to draw: ' + why.join('; ')); }
     if (wantRule('solid') && !pickup(d) && d.category !== 'enemies' && d.category !== 'water' && !showsNothing(S.e.object3D)) {
       solidOf(S); const c = compare(S);
       if (c && c.open > 0.08 && c.open > c.area * 0.04) wrong('solid', d.id, `${Math.round((c.open / c.area) * 100)}% of what you see can be walked through, first at ${c.openAt}`);
