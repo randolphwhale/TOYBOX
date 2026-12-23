@@ -1,5 +1,6 @@
 import {balance} from './Balance.js';
 import {areaParts} from './Areas.js';
+import {cleanMoveset} from '../play/player/moveset.js';
 // Wave 1 Game-core stream (V1-09). A Game = several levels + front end + progression, playable as a whole (CONTRACTS3.md section 7).
 // Stored one key per game, 'toybox.game.<id>', with an index under STORAGE_KEYS.games ('toybox.games.v1') = { [gameId]: { title, author,
 // savedAt, levels, bytes } } (W5a-INFRA I2; the older single-key layout migrates on first read) and an in-memory fallback when
@@ -202,7 +203,7 @@ export function validateGame(json) {
   const cr = isObj(g.credits) ? g.credits : {};
   g.credits = { sections: (Array.isArray(cr.sections) ? cr.sections : []).filter(isObj).map((s) => ({ title: str(s.title), names: arr(s.names).map((n) => str(n)).filter(Boolean) })), after: has(cleanId(cr.after)) ? cleanId(cr.after) : null };
   const op = isObj(g.options) ? g.options : {};
-  g.options = { ...wholeGame(op), ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), lives: Math.max(0, Math.min(99, Math.round(+op.lives || 0))), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
+  g.options = { ...wholeGame(op), ...(['auto','outline','opaque'].includes(op.obstruction)?{obstruction:op.obstruction}:{}), ...(cleanMoveset(op.player)?{player:cleanMoveset(op.player)}:{}), ...(isObj(op.balance)?{balance:balance(op.balance)}:{}), ...(isObj(op.evolutions)?{evolutions:structuredClone(op.evolutions)}:{}), ...(Array.isArray(op.threads?.scenes)?{threads:structuredClone(op.threads)}:{}), ...(isObj(op.learnsets)?{learnsets:structuredClone(op.learnsets)}:{}), allowMakerPins: op.allowMakerPins === true, ...(op.memory&&typeof op.memory==="object"?{memory:structuredClone(op.memory)}:{}), lives: Math.max(0, Math.min(99, Math.round(+op.lives || 0))), onFinish: op.onFinish === 'roam' ? 'roam' : 'credits', savesWhen: ['clear+hub', 'clear', 'always'].includes(op.savesWhen) ? op.savesWhen : 'clear+hub' };
   // W5a I6: what the game OFFERS (players switch it on per save in Settings; off by default): extra hearts, a slower level clock,
   // "Helping Hand: skip this level" after `skipAfter` failures in one level (0 = never)
   if (isObj(op.assist)) { const a = op.assist; const as = { extraHearts: Math.max(0, Math.min(5, Math.round(+a.extraHearts || 0))), slowClock: !!a.slowClock, skipAfter: Math.max(0, Math.min(20, Math.round(+a.skipAfter || 0))) }; if (as.extraHearts || as.slowClock || as.skipAfter) g.options.assist = as; }

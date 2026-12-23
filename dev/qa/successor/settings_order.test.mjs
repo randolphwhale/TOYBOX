@@ -26,6 +26,7 @@ test('game value fills a level that says nothing', () => {
 test('a level wins over the game, and null turns the game value off', () => {
   const l = settle(giveGame(level({ settings: { look: 'handheld', hero: null } }), game({ look: 'console', hero: 'nova' })));
   assert.equal(l.settings.look, 'handheld'); assert.equal('hero' in l.settings, false);
+  assert.equal('hero' in settle(l).settings, false); // a second pass changes nothing
 });
 test('game time only where the level has none', () => {
   assert.deepEqual(settle(giveGame(level(), game({ time: { a: 1 } }))).settings.time, { a: 1 });

@@ -179,8 +179,8 @@ export class App {
     const level = this.store?.getLevel?.(); return level ? settingsOf(level, gameSettings(game)) : {};
   }
   // a play copy of the level in the editor. Testing one level of a game: the game's own values count, as they will for players
-  _testLevel() {
-    const board = window.__tbGameBoard, level = structuredClone(this.store.getLevel());
+  _testLevel(from = this.store.getLevel()) {
+    const board = window.__tbGameBoard, level = structuredClone(from);
     let game = null; try { game = board?.editingLevel?.() ? board.currentGame() : null; } catch (e) {}
     return settle(game ? giveGame(level, game) : level);
   }
@@ -235,11 +235,11 @@ export class App {
     this.canRecordGhost = !!this.editor && !opts?.level && !opts?.travel && !this._returnFront && !this.runner;
     // opts.level: play this level instead of the editor's (game levels never replace what you are editing)
     if(opts?.level?.settings?.sky)this.env.setSky(opts.level.settings.sky,true);
-    const board=window.__tbGameBoard;
-    const playLevel=opts?.level?settle(structuredClone(opts.level)):this._testLevel();
+    const board=window.__tbGameBoard,own=!opts?.level||(opts.areaSave&&!this.runner); // the editor's level, also in its other areas
+    const playLevel=own?this._testLevel(opts?.level):settle(structuredClone(opts.level));
     try { if (!registry.isReady(playLevel)) console.warn('[App] world built before its chunks loaded'); } catch (e) {} // 0C diagnostics
     this._playLook=playLevel.settings.look; PIP_STYLE.DETAIL = this._look() === 'console' ? 2 : 1; this.resize(); // the look of the level being played
-    if(!opts?.level&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
+    if(own&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
       playLevel.ext??={};playLevel.ext.threadPreview={...structuredClone(board.currentGame().options.threads),testLevel:board.editingLevel()};
     }
     this.world = new PLAY.World(playLevel, { scene: this.scene, renderer: this.renderer, camera: this.camera, dom: this.renderer.domElement, registry, kit, sfx, particles: this.particles, hud: this.hud, env: this.env, onExit: () => this.leavePlay(), save: this.runner?.save || opts?.areaSave || undefined, gameInfo: this.runner && !this.runner.disposed ? this.runner.gameInfo() : undefined });
@@ -297,6 +297,7 @@ export class App {
   travel(level, o = {}) {
     if (this._travelling) return false;
     const v = LevelStore.validate(structuredClone(level));
+    if (o.areaSave && !this.runner) v.level = this._testLevel(v.level); // another area of the level being tested
     if (!v.level.parts.length) { try { this.world?.ctx?.game?.toast?.('That level is empty'); } catch (e) {} return false; }
     // HOOKS3 (0C lazy chunks): hub portals / link doors / game levels into a lazy franchise wait for its chunk
     if (!registry.isReady(v.level) || !this.hud) { if (this._travelWait) return false; this._travelWait = true; waitPill('Loading\u2026', Promise.all([registry.ensureFor(v.level), this.loadPlay()])).catch((e) => console.error('[travel]', e)).finally(() => { this._travelWait = false; if (this.hud) this.travel(level, o); }); return true; }

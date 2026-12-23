@@ -17,7 +17,7 @@ const V = THREE.Vector3;
 const P = (id, type, pos, scale = [1, 1, 1], props = {}, yaw = 0) => ({ id, type, pos, scale, props, rot: 0, yaw });
 const FLAT = [P('p', 'start', [0, 0, 0]), P('g', 'block', [0, -1, 0], [40, 1, 40])];
 // camera offsets around the hero, in the hero's own frame (+z ahead, +x his left)
-const VIEWS = { side: [4.2, 0.6, 0], sideR: [-4.2, 0.6, 0], front: [0, 0.7, 4.2], back: [0, 0.9, -4.2], q: [2.7, 1.5, 3], qb: [-2.6, 1.9, -3], top: [0.01, 5, -0.6], game: [0, 3, -7], low: [2.6, -0.6, 3] };
+const VIEWS = { side: [4.2, 0.6, 0], sideR: [-4.2, 0.6, 0], front: [0, 0.7, 4.2], back: [0, 0.9, -4.2], q: [2.7, 1.5, 3], qb: [-2.6, 1.9, -3], top: [0.01, 5, -0.6], game: [0, 3, -7], chase: [0, 2.2, -4.4], low: [2.6, -0.6, 3] };
 
 async function film(o) {
   await registry.ensureAll?.();

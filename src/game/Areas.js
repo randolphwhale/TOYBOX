@@ -22,7 +22,7 @@ export function newRoom(l,label,inside=true){
  const a=atlas(l),id='room_'+crypto.randomUUID().slice(0,12);
  const piece=(type,n,y,s)=>({type,id:'p'+n,pos:[0,y,0],scale:s||[1,1,1],yaw:0,rot:0,props:{}});
  const parts=[piece('start',1,1.1),piece('block',2,0,[12,1,12])];
- a.rooms.push({id,label,inside,colour:'#181b32',level:{settings:{inherit:'level'},ext:{},parts}}); // every setting starts as the level's (forPlay.js)
+ a.rooms.push({id,label,inside,colour:'#181b32',level:{settings:{inherit:'level'},ext:{player:{inherit:'level'}},parts}}); // every setting starts as the level's (forPlay.js)
  return id;
 }
 export function areaParts(l){

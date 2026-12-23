@@ -3,7 +3,7 @@
 // plain ctx.level.settings / ctx.level.ext and never has to ask where a value came from. Zones and rules act later, while playing.
 //
 //   giveGame(level, game)  pours what the whole game sets into the level (GameRunner for a game, App for the editor's Play)
-//   settle(level)          area on top of level on top of game; changes `level` and returns it
+//   settle(level)          area on top of level on top of game; changes `level` and returns it. Once: level.ext.settled marks a play copy
 //   belowOf(level, game)   the settings a level or area sits on: what it would use if it set nothing itself (editor labels, "back to")
 //   settingsOf(level, game) what is in force right now, without touching the level (editor panels, the sky behind the editor)
 //
@@ -34,6 +34,7 @@ export function giveGame(level, game) {
   if (isObj(o.systems) && Object.keys(o.systems).length) own.systems = clone(o.systems);
   if (Object.keys(own).length) ext.gameSettings = own; else delete ext.gameSettings;
   ext.gameRules = { playerChanges: o.playerChanges === true };
+  if (o.player) ext.gamePlayer = clone(o.player);
   if (o.obstruction) ext.gameObstruction = o.obstruction;
   if (o.balance) ext.balance = balance(o.balance);
   if (o.evolutions) (ext.battle ??= {}).evolutions = clone(o.evolutions);
@@ -54,7 +55,7 @@ function under(settings, base) {
 }
 // '' in an area or level means the same as nothing: "whatever is below"
 export function belowOf(level, game = level?.ext?.gameSettings) {
-  const main = mainArea(level), out = under(main?.settings || {}, game);
+  const main = mainArea(level), out = main?.ext?.settled ? { ...main.settings } : under(main?.settings || {}, game);
   out.systems = mergeSystems(game?.systems, main);
   return out;
 }
@@ -66,10 +67,11 @@ export function settingsOf(level, game = level?.ext?.gameSettings) {
   delete out.inherit; return out;
 }
 export function settle(level) {
+  if (level.ext?.settled) return level; // done: a second pass would bring back what a null just turned off
   const main = mainArea(level); level.settings = clone(settingsOf(level));
   const empty = (v) => v == null || (isObj(v) && !Object.keys(v).length);
   if (main?.ext) for (const k of INHERIT_EXT) if (empty(level.ext?.[k]) && !empty(main.ext[k])) (level.ext ??= {})[k] = clone(main.ext[k]);
-  return level;
+  (level.ext ??= {}).settled = true; return level;
 }
 // the game's own values in the shape belowOf() takes, for the editor (which has the game, not a play copy)
 export const gameSettings = (game) => (game ? giveGame({}, game).ext.gameSettings : undefined);
