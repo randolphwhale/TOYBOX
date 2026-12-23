@@ -3,7 +3,7 @@
 // through it. Without settings.time it only watches (Build 42 levels keep settings.clock / settings.calendar / the home plot).
 // Data and wording: docs/successor/SKY.md. Schedule words such as "day 4" or "2 days left": systems/calendar.js.
 import { hashSeed, createRng } from '../core/rng.js';
-import { calendarInfo, civilDay, matchesSchedule } from './calendar.js';
+import { calendarInfo, matchesSchedule } from './calendar.js';
 
 export const TIME_MODES = ['still', 'run', 'sleep', 'events', 'computer'];
 export const PLAN_KINDS = ['clear', 'rain', 'snow', 'wind', 'fog', 'storm'];
@@ -34,6 +34,31 @@ export function timeSource(settings = {}) {
   if (t.dates) return { calendar: { ...dates, source: t.mode === 'run' ? 'simulated' : 'story' } };
   if (t.mode === 'still' && t.start == null) return {}; // no clock at all: the sky keeps the chosen look
   return { clock: t.mode === 'run' ? { start: t.start ?? 8, dayLength: t.minutes * 60 } : { start: t.start ?? 8, speed: 0 } };
+}
+const CLIMATE = { mild: { clear: 52, rain: 24, fog: 8, wind: 8, storm: 8 }, dry: { clear: 85, wind: 10, storm: 5 }, snowy: { snow: 50, clear: 20, fog: 15, storm: 15 } };
+/** What moves time in this level now, written as Sky settings: {time, weather?, from}. An older level keeps its own
+ *  settings until the maker changes something here; from then on these values, which behave the same, replace them. */
+export function adoptTime(level) {
+  const S = level?.settings || {}, parts = level?.parts || [];
+  if (S.time) return { time: S.time, from: 'sky' };
+  const base = { v: 1, count: 'off', turn: 6, wake: 7, keep: 'level', show: [] }, C = S.calendar, K = S.clock;
+  if (['computer', 'simulated', 'story'].includes(C?.source)) {
+    const { date, season, springMonth } = C;
+    return { from: 'calendar', time: { ...base, mode: { computer: 'computer', simulated: 'run', story: 'sleep' }[C.source], start: num(C.start, 8), minutes: num(C.minutes, 20), turn: num(C.reset, 6), wake: Math.max(7, num(C.reset, 6)), keep: 'game', id: C.id || 'world',
+      dates: { date: date || '2026-03-01', ...(season && season !== 'auto' ? { season } : {}), ...(springMonth ? { springMonth } : {}) } } };
+  }
+  const plot = parts.find((p) => p.type === 'home_plot'), town = !plot && parts.find((p) => p.type?.startsWith('home_') && p.props?.town);
+  if (plot || town) {
+    const o = (plot || town).props || {}, min = num(o.dayMinutes, plot ? 24 : 20, 0, 240);
+    const daily = plot ? (o.weather ?? 'daily') === 'daily' : true;
+    return { from: 'home', time: { ...base, mode: min > 0 ? 'run' : 'sleep', start: num(o.startHour, 8), minutes: min || 10, count: 'up', first: 1, keep: 'game', id: 'home', show: ['day', 'time', 'weather'] },
+      ...(daily ? { weather: { kind: S.weather?.kind || 'clear', intensity: 0.8, plan: { every: 'day', chances: { ...CLIMATE[o.climate] || CLIMATE.mild } } } } : {}) };
+  }
+  if (K && typeof K === 'object') {
+    const speed = num(K.speed, 1, 0, 40), minutes = num(K.dayLength, 0) > 0 ? K.dayLength / 60 : speed ? 4 / speed : 0;
+    return { from: 'clock', time: { ...base, mode: minutes ? 'run' : 'still', start: num(K.start, minutes ? 8 : 12), minutes: Math.round((minutes || 10) * 100) / 100 } };
+  }
+  return { from: 'none', time: { ...base, mode: 'still' } };
 }
 /** settings.weather.plan, filled in; null = the weather stays as it is. */
 export function cleanPlan(w) {
@@ -205,14 +230,17 @@ export function createSky(ctx, deps = {}) {
   // ---- on-screen display (only what the maker ticked)
   function refresh() { pillT = 0; }
   function drawPill() {
-    if (!cfg?.show.length || typeof document === 'undefined' || !deps.hud) return;
+    if (!cfg || typeof document === 'undefined' || !deps.hud) return;
+    // the "Time of day" switch (Systems & displays) can force the display on; it hides the .hud-daytime element itself
+    const show = ctx.displays?.mode?.('time') === 'show' && !cfg.show.length ? ['day', 'time'] : cfg.show;
+    if (!show.length && !pill) return;
     const out = [];
-    if (cfg.show.includes('day') && sky.counting) out.push('<b>' + sky.label + '</b>');
-    if (cfg.show.includes('time') && clock?.active) { const m = Math.floor(clock.hours * 6) * 10; out.push(Math.floor(m / 60) % 24 + ':' + String(m % 60).padStart(2, '0')); }
-    if (cal && cfg.show.includes('day') && !sky.counting) out.unshift('<b>' + cal.weekday[0].toUpperCase() + cal.weekday.slice(1) + '</b>');
-    if (cfg.show.includes('weather')) out.push(WORD[ctx.weather?.kind] || 'Clear');
+    if (show.includes('day') && sky.counting) out.push('<b>' + sky.label + '</b>');
+    if (show.includes('time') && clock?.active) { const m = Math.floor(clock.hours * 6) * 10; out.push(Math.floor(m / 60) % 24 + ':' + String(m % 60).padStart(2, '0')); }
+    if (cal && show.includes('day') && !sky.counting) out.unshift('<b>' + cal.weekday[0].toUpperCase() + cal.weekday.slice(1) + '</b>');
+    if (show.includes('weather')) out.push(WORD[ctx.weather?.kind] || 'Clear');
     const html = out.map((s) => '<span>' + s + '</span>').join('');
-    if (!pill) { pill = document.createElement('div'); pill.className = 'hud-sky'; (deps.hud.el || document.body).appendChild(pill); }
+    if (!pill) { pill = document.createElement('div'); pill.className = 'hud-sky hud-daytime'; (deps.hud.el || document.body).appendChild(pill); }
     if (pill._html !== html) { pill._html = html; pill.innerHTML = html; }
     pill.style.display = html ? '' : 'none';
   }
@@ -226,6 +254,3 @@ export function createSky(ctx, deps = {}) {
   sync(); if (plan) weather(true);
   return sky;
 }
-/** Whether the level's date words can be used, and the calendar they belong to (editor previews). */
-export const levelCalendar = (settings = {}) => timeSource(settings).calendar;
-export const validDate = (d) => civilDay(d) != null;

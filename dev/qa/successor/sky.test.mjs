@@ -4,7 +4,7 @@ import { makeWorld } from '../lib.mjs';
 import { matchesSchedule, civilDay, scheduleIssues } from '../../../src/systems/calendar.js';
 import { createClock } from '../../../src/systems/clock.js';
 import { resolveStock } from '../../../src/systems/shop.js';
-import { createSky } from '../../../src/systems/sky.js';
+import { createSky, adoptTime } from '../../../src/systems/sky.js';
 import { createSaveApi } from '../../../src/game/GameSave.js';
 
 const floor = { id: 'f', type: 'block', pos: [0, -1, 0], rot: 0, scale: [4, 1, 4], props: {} };
@@ -131,5 +131,14 @@ await test('a shop can sell something on one day only', async () => {
   const c = fake({ time: { v: 1, mode: 'sleep', start: 8, count: 'up' } });
   const ids = () => resolveStock(c, 'heart:4, key:9@day 2', 'meadow').map((x) => x.give);
   assert.equal(ids().length, 1); c.sky.sleep(); assert.equal(ids().length, 2); c.sky.sleep(); assert.equal(ids().length, 1);
+});
+await test('older levels keep the same day when the editor takes them over', () => {
+  const pair = (settings) => { const a = adoptTime({ settings, parts: [] }); return [fake(settings), fake({ time: a.time })]; };
+  for (const s of [{ clock: { start: 21, speed: 2 } }, { clock: { start: 6, dayLength: 90 } }, { clock: { start: 14, speed: 0 } }, { calendar: { source: 'simulated', date: '2026-06-05', start: 9, minutes: 3 } }, { calendar: { source: 'story', date: '2026-12-01', season: 'summer' } }]) {
+    const [a, b] = pair(s); tick(a, 7); tick(b, 7);
+    assert.ok(Math.abs(a.clock.hours - b.clock.hours) < 0.02, JSON.stringify(s) + ' ' + a.clock.hours + ' ' + b.clock.hours); assert.equal(a.clock.calendar?.date, b.clock.calendar?.date); assert.equal(a.clock.calendar?.season, b.clock.calendar?.season);
+  }
+  assert.equal(adoptTime({ settings: {}, parts: [] }).time.mode, 'still');
+  const home = adoptTime({ settings: {}, parts: [{ type: 'home_plot', props: { dayMinutes: 12, startHour: 9 } }] }); assert.equal(home.time.minutes, 12); assert.equal(home.weather.plan.every, 'day');
 });
 console.log(`${n - failed.length}/${n} passed`); process.exit(failed.length ? 1 : 0);
