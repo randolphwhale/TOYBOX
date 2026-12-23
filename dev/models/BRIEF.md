@@ -74,8 +74,9 @@ List a few primitives: `{ type: 'box', size: [w,h,d], pos: [x,y,z], rot }` (pos 
 Reply in at most 5 lines per piece: what it looks like, triangles / draws, anything weak you could not solve.
 
 ## The bar, and who has been here before you
-Finished pieces to match in quality and spirit: open `/tmp/r1.jpg` and `/tmp/r2.jpg`, and read one or two of their files (`star_gate.js`, `link_door.js`,
+Finished pieces to match in quality and spirit: open `/tmp/r1.jpg`, `/tmp/r8.jpg` and `/tmp/r9.jpg`, and read one or two of their files (`star_gate.js`, `link_door.js`,
 `checkpoint.js`, `cannon.js`, `spikes.js`). Shared materials you may import: `_fire.js` (flames), `_ice.js` (ice and snow), `_doors.js` (beams, boards, hinges).
 Lessons from them: Pip already owns teal, orange and yellow, so contrast with him; do not make everything red, gold and blue: give the piece its own two colours;
 large dark or shaded sides look muddy, so lighten them; keep under 5,000 triangles by using fewer segments on small round parts (8 to 12) and `lump` detail 2;
 the most important part of the piece must be visible from the high game camera (the pixel view); every variant you list will be shown to the owner.
+Your files must run as strict JavaScript modules: declare every variable (`const`, `let`), since the shot tool forgives an undeclared one and the gallery does not.

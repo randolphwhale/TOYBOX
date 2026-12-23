@@ -68,7 +68,7 @@ export default {
     m.add(ring(0, 0.115, 0.115, 0.045, 0.075, { seg: 6, rings: 12, n: 8, square: 3 }), wd, { ...A, tone: W.mid });
     m.add(tube([[-0.1, 0, 0], [-0.3, 0.02, 0], [-0.36, 0.05, 0]], 0.05, 0.05, { seg: 7, rings: 4 }), wd, { ...A, tone: W.honey }); m.add(ball(0.1, 9, 7), wd, { ...A, p: [-0.38, 0.05, 0], tone: 0xff6a5a });
     m.add(tube([[0.1, -0.02, 0], [0.3, 0.07, 0], [0.52, 0.1, 0], [0.68, 0.03, 0]], (v) => mix(0.055, 0.04, v), (v) => mix(0.065, 0.045, v), { seg: 7, rings: 8 }), wd, { ...A, tone: W.honey });
-    const can = m.node('can', [0.5, 0.06, 0], arm); can.scale.setScalar(1.3), K = { in: can, ao: false };
+    const can = m.node('can', [0.5, 0.06, 0], arm); can.scale.setScalar(1.3); const K = { in: can, ao: false };
     m.add(lathe([[0, -0.46], [0.235, -0.46], [0.245, -0.41], [0.19, -0.14], [0.21, -0.12], [0.2, -0.09], [0.15, -0.09], [0.13, -0.15], [0, -0.15]].map((p) => [...p, 0]), { seg: 14, fillet: 0, cos: 0.4 }), ty, { ...K, p: [-0.02, 0, 0], tone: CAN, shade: 1.1 });
     m.add(ring(-0.29, 0.222, 0.222, 0.022, 0.035, { seg: 4, rings: 14, n: 10 }), ty, { ...K, p: [-0.02, 0, 0], tone: CREAM });
     m.add(tube([[-0.17, -0.1, 0], [-0.13, 0.0, 0], [0, 0.035, 0], [0.11, 0.0, 0], [0.15, -0.1, 0]], 0.03, 0.03, { seg: 6, rings: 9 }), ty, { ...K, tone: 0xff6a5a });
