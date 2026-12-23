@@ -1,63 +1,43 @@
-// COMPARATOR box: a height chart. The peg is the number being watched and rises with it; the sliding band is the amount to pass.
-// The band's ears point to the side that counts: up (at least / more), down (at most / less) or inwards (exactly).
-// Nodes: peg (moves in y with the number), mark (moves in y with the amount). Both glow with the result. The badge on top is what is counted.
-// opts: value 0..1 and target 0..0.8 as heights (scale the real number so that both fit), pass (true / false from the game, else worked out here),
-//       op ('>=' '>' '==' '<=' '<'), source ('coins' 'stars' 'hearts' 'keys' 'time' 'score' 'defeated' 'value': value adds a socket), a, invert.
-import { Model, V3, TAU, clamp, mix, extrude, lathe, tube, ball, starPts, heartPts, circlePts, rbox } from '../worldkit.js';
-import { logicBase, logicHitbox, LAMP, LIDS, paint, TRIM } from './_logic.js';
-import { finish, lit, lamps } from './_logicmore.js';
-
-const RISE = 0.33, PEG = 0.4, BACKZ = -0.21, FRONTZ = 0.07, HIGH = 0.72, BOX = { lid: LIDS.compare, w: 1.3, d: 1.1, outputs: 1, outColors: [TRIM] };
-const test = { '>=': (a, b) => a >= b - 1e-4, '>': (a, b) => a > b + 1e-4, '==': (a, b) => Math.abs(a - b) < 0.02, '<=': (a, b) => a <= b + 1e-4, '<': (a, b) => a < b - 1e-4 };
-const opOf = (o) => (test[o.op] ? o.op : '>='), inputs = (o) => (o.source === 'value' ? 1 : 0), markY = (v) => 0.45 + 0.03 + PEG + v * RISE - 0.03;
-function state(t, o) {
-  const g = Math.min(0.8, o.target ?? 0.5), op = opOf(o); let v = o.value;
-  if (v == null) { const S = [0.05, 0.3, 0.6, 1, 0.6, 0.3], q = t / 1.25, i = Math.floor(q), f = q - i, L = S.length, A = S[(((i - 1) % L) + L) % L], B = S[((i % L) + L) % L], k = clamp(f / 0.45); v = mix(A, B === 0.6 ? g : B, k < 1 ? 1 - (1 - k) ** 3 : 1); if (A === 0.6) v = mix(g, B, 1 - (1 - k) ** 3); }
-  return { v, g, on: o.pass ?? test[op](v, g), a: o.a ?? v > 0.02 };
-}
-function badge(m, P, src, p) {
-  const e = (pts, tone, d = 0.1, o = {}) => m.add(extrude(pts, d, { bevel: 0.03, bseg: 1, steps: 2, ...o }), P, { p, tone, shade: 1.2 });
-  if (src === 'stars') return e(starPts(0.17, 0.095), 0xffc928, 0.11, { round: 0.025 });
-  if (src === 'hearts') return e(heartPts(0.32, 20), 0xff3558, 0.12);
-  if (src === 'keys') { e(circlePts(0.09, 14, -0.08), 0xffb52e, 0.09, { holes: [circlePts(0.035, 8, -0.08).reverse()], bevel: 0.02 }); return m.add(extrude([[0, -0.025], [0.09, -0.025], [0.09, -0.075], [0.125, -0.075], [0.125, -0.025], [0.15, -0.025], [0.15, -0.075], [0.19, -0.075], [0.19, 0.025], [0, 0.025]], 0.07, { bevel: 0.012, bseg: 1, round: 0.008, steps: 1 }), P, { p, tone: 0xffb52e }); }
-  if (src === 'time') { e(circlePts(0.16, 18), 0x2f7de8, 0.1); e(circlePts(0.12, 16), 0xffffff, 0.13, { bevel: 0.01 }); for (const [r, l] of [[0, 0.09], [-2, 0.065]]) m.add(rbox(0.032, l, 0.15, 0.01, { seg: 1 }), P, { p, r: [0, 0, r], tone: 0x2b3a78 }); return m; }
-  if (src === 'score') return e([[-0.13, -0.11, 0.03], [0.13, -0.11, 0.03], [0.18, 0.11, 0.015], [0.075, 0.02, 0.015], [0, 0.15, 0.015], [-0.075, 0.02, 0.015], [-0.18, 0.11, 0.015]], 0xffc02e, 0.12, { bevel: 0.015 });
-  if (src === 'defeated') { m.add(ball(0.13, 12, 8, 1.1, 0.95, 0.75), P, { p, tone: 0x9a55f0 }); for (const s of [-1, 1]) { m.add(lathe([[0.045, 0], [0.012, 0.12], [0, 0.125]], { seg: 7, fillet: 0.01, steps: 1 }), P, { p: [p[0] + s * 0.09, p[1] + 0.07, p[2]], r: [0, 0, -s * 0.5], tone: 0xffffff }); m.add(ball(0.032, 7, 5), P, { p: [p[0] + s * 0.05, p[1] + 0.01, p[2] + 0.085], tone: 0xffffff }); } return m; }
-  if (src === 'value') return m.add(tube(circlePts(0.105, 10), 0.045, 0.045, { closed: true, seg: 8, rings: 16, up: V3(0, 0, 1) }), P, { p, shade: 1.2, tone: TRIM });
-  m.add(lathe([[0, -0.03], [0.115, -0.03], [0.13, -0.055], [0.155, -0.055], [0.165, 0], [0.155, 0.055], [0.13, 0.055], [0.115, 0.03], [0, 0.03]], { seg: 16, fillet: 0 }), P, { p, r: [TAU / 4, 0, 0], tone: 0xffb52e, shade: 1.15 }); return e(starPts(0.105, 0.045, 4), 0xfff0b0, 0.1, { bevel: 0.015, round: 0.01 }); // the game's spark coin
+import { Model, M, TAU, extrude, lathe, rectPts, starPts, heartPts, picture, rbox, clamp } from '../worldkit.js';
+import { GOLD, INK, RED, YELLOW, SKY, GRAPE } from './_plain.js';
+// COMPARATOR: a pair of scales. What you have sits on the left, the test and its amount on the right.
+import { logicBody, logicHitbox, setLit, toy, LOGIC } from './_p_logic.js';
+const PY = 0.68, Z = -0.1, ARM = 0.39, TILT = 0.2;
+const TEST = { '>=': ['≥', (a, b) => a >= b], '>': ['>', (a, b) => a > b], '==': ['=', (a, b) => Math.abs(a - b) < 0.02], '<=': ['≤', (a, b) => a <= b], '<': ['<', (a, b) => a < b] }, test = (o) => TEST[o.op] || TEST['>='];
+const label = (s) => M(0xffffff, { tex: picture('cmp' + s, 256, 192, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#4a3b52'; g.textAlign = 'center'; g.textBaseline = 'middle'; let k = 140; do g.font = `900 ${k}px "Trebuchet MS", system-ui, sans-serif`; while (g.measureText(s).width > w * 0.84 && (k -= 4) > 20); g.fillText(s, w / 2, h / 2 + k * 0.05); }), glow: 0.16 });
+const ONE = [[-0.2, -0.36, 0.03], [0.24, -0.36, 0.03], [0.24, -0.2, 0.03], [0.12, -0.2, 0], [0.12, 0.38, 0.04], [-0.05, 0.38, 0.04], [-0.24, 0.22, 0.03], [-0.16, 0.08, 0.03], [-0.08, 0.13, 0], [-0.08, -0.2, 0], [-0.2, -0.2, 0.03]];
+// what is counted, one fat token about 0.4 m high standing on y = 0
+function token(add, src) {
+  const e = (pts, c, y, d = 0.16, z = 0) => add(extrude(pts, d, { bevel: 0.045, steps: 1, bseg: 1 }).translate(0, y, z), c), disc = (c, r = 0.21, d = 0.13) => add(lathe([[0, -d / 2], [r, -d / 2], [r, d / 2], [0, d / 2]], { seg: 14, fillet: 0.03, steps: 1 }).rotateX(TAU / 4).translate(0, r, 0), c);
+  if (src === 'stars') return e(starPts(0.25, 0.14), YELLOW, 0.19);
+  if (src === 'hearts') return e(heartPts(0.46, 16), RED, 0.2);
+  if (src === 'time') { disc(0xffffff, 0.23); return e([[-0.035, -0.035, 0.02], [0.13, -0.035, 0.03], [0.13, 0.035, 0.03], [0.035, 0.035, 0], [0.035, 0.17, 0.03], [-0.035, 0.17, 0.03]], RED, 0.22, 0.2); }
+  if (src === 'keys') { add(lathe([[0, -0.085], [0.07, -0.085], [0.07, 0.085], [0, 0.085]], { seg: 8, fillet: 0 }).rotateX(TAU / 4).translate(0, 0.32, 0), INK); return e([[-0.07, 0, 0.03], [0.19, 0, 0.03], [0.19, 0.11, 0.03], [0.07, 0.11, 0], ...Array.from({ length: 9 }, (_, i) => { const q = -1.1 + i / 8 * (Math.PI + 2.2); return [Math.cos(q) * 0.17, 0.32 + Math.sin(q) * 0.15, 0]; }), [-0.07, 0.19, 0]], GOLD, 0); }
+  if (src === 'score') return e([[-0.19, 0, 0.03], [0.19, 0, 0.03], [0.24, 0.32, 0.02], [0.1, 0.17, 0.02], [0, 0.37, 0.02], [-0.1, 0.17, 0.02], [-0.24, 0.32, 0.02]], GOLD, 0);
+  if (src === 'value') return disc(0xffffff);
+  if (src === 'defeated') { disc(GRAPE, 0.23); for (const k of [1, -1]) add(rbox(0.09, 0.3, 0.2, 0.025, { seg: 1 }).translate(0, -0.15, 0).rotateZ(k * TAU / 8).translate(0, 0.23, 0), 0xffffff); return; }
+  disc(GOLD); for (const s of [1, -1]) { const g = extrude(ONE.map((p) => p.map((q) => q * 0.3)), 0.05, { bevel: 0.012, steps: 1, bseg: 1 }).translate(0, 0, 0.07); if (s < 0) g.rotateY(Math.PI); add(g.translate(0, 0.2, 0), 0xffffff); }
 }
 export default {
   id: 'logic_compare', label: 'Comparator', family: 'Logic', size: [1.4, 0.9, 1.3],
   build(o = {}) {
-    const m = new Model(), P = paint(), op = opOf(o), B = logicBase(m, { ...BOX, ...o, inputs: inputs(o) });
-    // the chart: a fat ruler with marks down one edge, standing in a slot
-    m.add(extrude([[-0.26, 0, 0.02], [0.26, 0, 0.02], [0.32, HIGH - 0.08, 0.14], [0.12, HIGH + 0.03, 0.1], [-0.12, HIGH + 0.03, 0.1], [-0.32, HIGH - 0.08, 0.14]], 0.11, { bevel: 0.03, bseg: 1, steps: 3 }), P, { p: [0, B.top - 0.02, BACKZ], tone: 0xfff0c4, shade: 1.15, ao: false });
-    m.add(rbox(0.72, 0.1, 0.24, 0.04, { seg: 1 }), P, { p: [0, B.top - 0.015, BACKZ], tone: 0xff8a3c });
-    for (let i = 0; i < 6; i++) { const l = i % 2 ? 0.1 : 0.19; m.add(rbox(l, 0.034, 0.13, 0.012, { seg: 1 }), P, { p: [-0.262 - i * 0.008 + l / 2, B.top + 0.135 + i * 0.085, BACKZ], tone: 0xb8502a }); }
-    badge(m, P, o.source || 'coins', [0, B.top + HIGH + 0.1, BACKZ]);
-    // the peg on its rising stripy stem, coming up through a collar
-    m.add(lathe([[0.215, -0.01], [0.215, 0.03], [0.14, 0.035], [0.135, 0.004]], { seg: 16, fillet: 0.015, steps: 1 }), P, { p: [0, B.top, FRONTZ], tone: 0xff8a3c });
-    const peg = m.node('peg', [0, B.top + 0.03, FRONTZ]);
-    for (let i = 0; i < 4; i++) m.add(lathe([[0.115, -0.095 * (i + 1)], [0.115, -0.095 * i]], { seg: 12, fillet: 0 }), P, { in: peg, tone: i % 2 ? 0xfff3da : 0xff5f6e, ao: false });
-    m.add(lathe([[0, 0], [0.165, 0], [0.17, 0.05], [0.085, 0.19], [0.07, 0.24], [0, 0.24]], { seg: 14, fillet: 0.035, steps: 1 }), LAMP.off(), { in: peg, ao: false });
-    m.add(ball(0.125, 12, 9), LAMP.off(), { in: peg, p: [0, PEG - 0.125, 0], ao: false });
-    for (const s of [-1, 1]) m.add(ball(0.026, 7, 5, 1, 1.35, 0.6), P, { in: peg, p: [s * 0.048, PEG - 0.115, 0.116], tone: 0x2b2a55, ao: false });
-    // the band that slides on the board, with an ear at each end
-    const mk = m.node('mark', [0, markY(0.5), BACKZ]);
-    m.add(rbox(0.76, 0.09, 0.2, 0.035, { seg: 1 }), P, { in: mk, p: [0, -0.045, 0], tone: 0xf0304e, ao: false });
-    const turn = op[0] === '>' ? 0 : op[0] === '<' ? Math.PI : null;
-    for (const s of [-1, 1]) m.add(extrude([[-0.15, -0.1, 0.035], [0.15, -0.1, 0.035], [0, 0.15, 0.035]], 0.16, { bevel: 0.03, bseg: 1, steps: 2 }), LAMP.off(), { in: mk, p: [s * 0.44, 0, 0], r: [0, 0, turn ?? s * TAU / 4], ao: false });
-    return finish(m);
+    const m = new Model(); logicBody(m, { color: LOGIC.compare, inputs: 0, invert: o.invert });
+    m.add(lathe([[0.25, 0], [0.12, 0.2, 0.06], [0.07, PY - 0.38]], { seg: 10, fillet: 0.03, steps: 1 }), toy(), { p: [0, 0.38, Z], tone: SKY });
+    const beam = m.node('beam', [0, PY, Z]), P = { in: beam, ao: false }; // a bowed plank with both ends turned up a little
+    m.add(extrude([[-0.62, 0.06, 0.05], [-0.6, -0.03, 0.04], [-0.3, -0.05, 0.1], [0, -0.09, 0.1], [0.3, -0.05, 0.1], [0.6, -0.03, 0.04], [0.62, 0.06, 0.05]], 0.36, { bevel: 0.035, steps: 1, bseg: 1 }), toy(), { ...P, tone: SKY });
+    token((g, c) => m.add(g, toy(), { ...P, p: [-ARM, 0.05, 0], tone: c }), o.source || 'coins');
+    const g = rbox(0.44, 0.33, 0.24, 0.05, { seg: 1 }), p = g.attributes.position, u = g.attributes.uv, n = g.attributes.normal, third = p.count / 3; // the text faces both ways, the narrow sides stay white
+    for (let i = 0; i < p.count; i++) u.setXY(i, i < third ? 0.01 : 0.5 + (i >= 2 * third && n.getZ(i) < 0 ? -1 : 1) * p.getX(i) / 0.44, p.getY(i) / 0.33);
+    m.add(g, label(test(o)[0] + (o.amount ?? 10)), { in: beam, p: [ARM, 0.05, 0], ao: false });
+    return m.done({ ao: 0.35 });
   },
+  // opts.value and opts.target = 0..1 (scale the real numbers), or opts.pass from the game; opts.amount = the number painted on the block. Without value it plays a demo.
   animate(g, t, o = {}) {
-    const s = state(t, o); lamps(g, inputs(o) ? [s.a] : [], [s.on !== !!o.invert]);
-    g.getObjectByName('peg').position.y = 0.48 + s.v * RISE; g.getObjectByName('mark').position.y = markY(s.g); lit(g, 'peg', s.on); lit(g, 'mark', s.on);
+    const T = o.target ?? 0.5; let v = o.value, wob = 0;
+    if (v == null) { const S = [0.1, 0.5, 0.9, 0.5], h = 1.5, i = Math.floor(t / h), f = t - i * h, a = S[(((i - 1) % 4) + 4) % 4], b = S[((i % 4) + 4) % 4], k = 1 - Math.exp(-f * 6); v = a + (b - a) * k; wob = Math.exp(-f * 3) * Math.sin(f * 11) * 0.07; if (f > 0.7) v = b; v += T - 0.5; }
+    g.getObjectByName('beam').rotation.z = clamp((v - T) * 0.7, -TILT, TILT) + wob; setLit(g, 'out0', (o.pass ?? test(o)[1](v, T)) !== !!o.invert);
   },
-  variants: [
-    { label: 'At least, not there yet', opts: { value: 0.1 } }, { label: 'At least, reached', opts: { value: 0.5 } }, { label: 'At least, well past', opts: { value: 1 } }, { label: 'At most, passing', opts: { op: '<=', value: 0.2, source: 'time' } }, { label: 'At most, too many', opts: { op: '<=', value: 1, source: 'time' } },
-    { label: 'Exactly, matched, stars', opts: { op: '==', value: 0.5, target: 0.5, source: 'stars' } }, { label: 'Low amount, hearts', opts: { target: 0.15, value: 0.5, source: 'hearts' } }, { label: 'Keys', opts: { source: 'keys', value: 0.3 } }, { label: 'Score', opts: { source: 'score', value: 0.8 } }, { label: 'Enemies defeated', opts: { source: 'defeated', value: 0.6 } },
-    { label: 'Channel value, with a socket', opts: { source: 'value', value: 0.3 } }, { label: 'Inverted, not there yet', opts: { value: 0.1, invert: true } },
-  ],
-  hitbox: (o = {}) => [...logicHitbox({ ...BOX, inputs: inputs(o), symbol: [0.66, 0.98, 0.18], cz: BACKZ }), { type: 'box', size: [1.14, 0.26, 0.2], pos: [0, markY(Math.min(0.8, o.target ?? 0.5)) - 0.13, BACKZ], note: 'band, moves with the amount' }, { type: 'cylinder', size: [0.18, 0.72], pos: [0, 0.45, FRONTZ], note: 'peg, at its tallest' }],
-  notes: 'A height chart. The peg grows with the number being watched and the red band marks the amount. When the peg passes the test it glows and the nose lights. The ears on the band point up for at least, down for at most and inwards for exactly. The badge on top shows what is counted. The box, chart and peg are solid.',
+  variants: [{ label: 'Coins, not enough yet', opts: { value: 0.1 } }, { label: 'Coins, enough', opts: { value: 0.9 } }, { label: 'Stars, exactly', opts: { source: 'stars', op: '==', value: 0.5, amount: 3 } }, { label: 'Time, no more than', opts: { source: 'time', op: '<=', value: 0.2, amount: 60 } }, { label: 'Hearts, at least', opts: { source: 'hearts', value: 0.8, amount: 2 } }],
+  hitbox: () => [...logicHitbox({}), { type: 'cylinder', size: [0.17, 0.24], pos: [0, 0.4, Z], note: 'foot of the scales' }, { type: 'box', size: [1.28, 0.42, 0.36], pos: [0, 0.64, Z], note: 'scales, level' }],
+  notes: 'A pair of scales. The token on the left is what is counted, the block on the right shows the test and the amount. The side with more goes down, and the arrow lights when the test is passed.',
 };

@@ -50,3 +50,4 @@ Reply with one line per piece: the idea, triangles / draws, and anything weak yo
 - White vertex-coloured materials turn grey with `glow`; leave glow out when colour comes from the vertices.
 - If a piece had node names or a pose function the game drives, say in your reply what changed. Keep the footprint; do not grow past it.
 - No faces on objects.
+- More shared pieces you may import: `_p_zone.js` (editor zone box), `_p_logic.js` (logic body, lamps), `_p_camera.js`, `_p_gateway.js` (arch, swirl), `_p_sports.js`, `_p_race.js`, `_p_gates.js` (numerals, coin sign, arch), `_p_games.js`, `_p_gravity.js`, `_p_water.js`, `_p_platforms.js`.
