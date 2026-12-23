@@ -1,6 +1,6 @@
 // Faults found by playing the combined successor build, where two new parts met. Each check failed before its fix.
 //   the camera never goes under the ground on a fast look down; a glider is not a long fall; what Pip carried when he
-//   reached a checkpoint is back in his arms; hats made for the classic head sit on the new one.
+//   reached a checkpoint is back in his arms, and what he rode waits for him; hats made for the classic head sit on the new one.
 import * as THREE from 'three';
 import { engine, makeWorld, stubInput, setInput, silence } from '../lib.mjs';
 await engine(); silence();
@@ -35,6 +35,13 @@ for (const type of ['base_crate', 'base_bomb', 'base_beach_ball']) {
   t.to(9); t.p.yaw = Math.PI / 2; t.press('action'); t.step(20); const had = t.p.loadout.carry.item === t.w.byId.get('c'); t.to(-12); const reached = !!t.w.game.checkpoint;
   t.to(0); t.press('attack'); t.step(40); const gone = !t.p.loadout.carry.item; t.p.kill('test'); t.step(115);
   ok(`${type}: carried at the checkpoint, thrown, carried again after dying`, had && reached && gone && t.p.loadout.carry.item === t.w.byId.get('c'), `had ${had}, checkpoint ${reached}, thrown ${gone}, now ${!!t.p.loadout.carry.item}`); t.w.dispose?.();
+}
+for (const type of ['kart', 'hoverboard', 'vh_sprocket', 'vh_comet_dart']) {
+  const t = await play([P('g', 'ground_slab', [0, -1, 0], [8, 1, 8]), P('s', 'start', [0, 0, 0]), P('r', type, [0, 0, -10]), P('cp', 'checkpoint', [0, 0, 8], [4, 1, 1])]), r = t.w.byId.get('r');
+  t.p.teleport({ x: 1.8, y: 0.05, z: -10 }); t.step(20); t.press('action'); t.step(40); const on = !!t.p.mounted;
+  for (let i = 0; i < 500 && !t.w.game.checkpoint; i++) { t.inp.move.z = 1; t.w.camera.yaw = 0; t.step(); }
+  t.inp.move.z = 0; const z = r.pos.z; t.step(30); t.p.kill('test'); t.step(290); const now = t.w.byId.get('r')?.pos.z;
+  ok(`${type}: ridden through a checkpoint, it waits there after a death`, on && !!t.w.game.checkpoint && !t.p.mounted && Math.abs(now - z) < 0.5, `at ${z.toFixed(1)}, now ${now?.toFixed(1)}`); t.w.dispose?.();
 }
 { // hats: the dome covers the crown of the head it sits on
   const m = new PlayerModel(null, {}), size = (o) => new THREE.Box3().setFromObject(o, true); m.root.updateMatrixWorld(true);
