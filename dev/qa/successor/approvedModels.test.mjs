@@ -70,5 +70,11 @@ ok('Locked Door: opens with one key from either side, at several sizes; an old s
   s.run(120, (f, p, i) => { i.move.z = 1; }); assert(s.p.pos.z < 2.75, 'solid: ' + s.p.pos.z); } }
 ok('Lectern: blank pages, solid, and the page lifts when there is something to read');
 
+{ // glow paint in the game: its shader has no normals or light to read, so nothing patched in may ask for them
+  const { gameMaterial } = await import('../../../src/gfx/modelMaterial.js'), { M } = await import('../../../src/successor/models/worldkit.js');
+  const code = (kind) => { const m = gameMaterial(M('#ffd33d', { kind })), sh = { uniforms: {}, ...(m.isMeshBasicMaterial ? THREE.ShaderLib.basic : THREE.ShaderLib.toon) }; m.onBeforeCompile(sh); return sh.fragmentShader; };
+  assert(!/vNormal\)|vViewPosition|totalEmissiveRadiance/.test(code('glow')), 'glow paint asks for normals or light it does not have'); assert(/uRimC \* rf/.test(code('matte')), 'matte paint has its sky rim'); }
+ok('glow paint works in the game');
+
 for (const [def, count] of [[spring, 4], [door, 2], [lectern, 2]]) assert.equal(def.palette.length, count);
 console.log(`PASS approved models: ${n} groups`); process.exit(0);
