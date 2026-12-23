@@ -14,5 +14,21 @@
  "land_cone": {
   "date": "2026-12-23",
   "words": "yes, log and cone are good."
+ },
+ "base_crate": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "_crate": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "gear_base_wooden_sword": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
+ },
+ "_sword": {
+  "date": "2026-12-23",
+  "words": "For the woodens, yes first for both is best."
  }
 }
