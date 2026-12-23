@@ -44,7 +44,7 @@ export const goldMetal = () => M(0xffc02e, { kind: 'metal', reflect: 0.42, glow:
 export function coin(m, R, o = {}, { seg = 18, both = true } = {}) {
   const D = R * 0.17, at = { ao: false, ...o }, half = [[0, D * 0.5, 0], [R * 0.7, D * 0.5, 0], [R * 0.76, D * 0.92, R * 0.03], [R * 0.9, D, R * 0.06], [R, D * 0.55, R * 0.08]], back = both ? half.map(([r, y, f]) => [r, -y, f]) : [[0, -D, 0], [R * 0.9, -D, R * 0.06], [R, -D * 0.55, R * 0.08]];
   const g = lathe([...back, ...half.slice().reverse()], { seg, fillet: 0, steps: 2, cos: 0.6 }), P = g.attributes.position; // the field is a deeper gold than the rim
-  const c = new Float32Array(P.count * 3).fill(1), f = new THREE.Color(0xffb52e); for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i), P.getZ(i)) < R * 0.71 && (both || P.getY(i) > 0)) c.set([f.r, f.g, f.b], i * 3);
+  const c = new Float32Array(P.count * 3).fill(1), f = new THREE.Color(0xffdaff); for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i), P.getZ(i)) < R * 0.71 && (both || P.getY(i) > 0)) c.set([f.r, f.g, f.b], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); m.add(g.rotateX(Math.PI / 2), M(0xffd31a, { kind: 'gloss', reflect: 0.12, glow: 0.16 }), at);
   for (const s of both ? [1, -1] : [1]) m.add(extrude(onePts(R * 0.92, R * 0.27), D * 0.5, { bevel: R * 0.03, round: R * 0.02, steps: 1, bseg: 1 }).translate(0, 0, s * D * 0.7), M(0xfff07a, { kind: 'gloss', reflect: 0.06, glow: 0.25 }), { ...at, shadow: false });
 }

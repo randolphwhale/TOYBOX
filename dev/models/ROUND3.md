@@ -50,3 +50,9 @@ Nothing floats, pokes through, flickers (keep coplanar faces at least 1.5 cm apa
 5. Do not commit, push, publish or message anyone. Do not start other agents besides the critics.
 
 Report in under 150 words: the design in one sentence, what each legacy feature became, triangles and draws per variant, last critic's verdict in its own words, honest remaining flaws, node names and anything the game code must know.
+
+## The rework (everything above still applies)
+The first version of your piece exists in `src/successor/models/r3/<id>.js`; read it, its log `/tmp/work-<id>/notes.md` and `src/successor/models/r3/_scenery_craft.js`. A fresh critic has judged it. Fix every fault, also the minor ones, unless a fix would make
+the piece worse (then say why). Leave what the critic praised alone. Then do at least three more rounds of your own: the first version is good, so look for what separates it from finished work, not for more parts.
+Older notes may say `models/world/`; the pieces now live in `models/r3/`. In `build` and `animate` never use `this` (the gallery calls them loose): name the functions. Add a `blurb`: one or two plain sentences for the owner on what it is and what changed.
+Do not call for a critic yourself; the lead sends one. Report in under 120 words: each fault and its fix, triangles and draws, what is still weak, node names and exports for the game.
