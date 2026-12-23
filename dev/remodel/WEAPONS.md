@@ -44,3 +44,12 @@ playdoh, in some cases even simplified compared to their legacy equivalents ... 
 6. Check all sides, the underside and inside any opening: no holes, flicker, floating parts, stretched texture, cell colour bleeding at the edges, page errors.
 7. Leave `/tmp/shots/<id>-compare.jpg`, `<id>-sheet.jpg`, `<id>-held.jpg`, `<id>-close.jpg` up to date with the final model.
 Report in under 250 words: the three designs and why this one, triangles and draw calls, legacy features kept, palette, what changed in the held pose, and every flaw you still see. Say it plainly; do not call it perfect.
+
+## Second round
+The model exists and a critic who did not build it has judged it. Read the module fully, then look at it yourself before changing anything. Keep what the critic says to keep. Fix the listed points in order, check each by a picture before and after, and
+do at least four rounds. Do not add parts: every one of these is at the limit. Stay at or under 1,400 triangles for the bare weapon; save on faces nobody sees. Tools: `node dev/remodel/versions.mjs <id>` for the side-by-side, `shot.mjs` for the rest.
+- **The game camera is behind Pip**, a little above, following him at 0 to 40 degrees to either side. That is where players see a held weapon nearly all the time. `versions.mjs --rows='[[{"id":"<id>","dir":"r3","view":1,"t":1.2,"az":3.14,"el":0.35},...]]'` gives any
+  angle (`az` 3.14 is straight behind when he faces +Z; if your view turns him, add that turn), with `"lines":200` for the handheld picture. Judge az 2.6, 3.14 and 3.7 at rest and at the peak of the action. His arms are short and his head is wide, so the weapon has to come out to the side of
+  his body, forward and high enough to clear his shoulder, with the body turning to help. The approved sword does this well. The pose must still look natural from the front.
+- Put temporary scripts in `/tmp/<id>/`, never in a shared path: another worker overwrote one last time. Edit the module directly.
+- Your own list of flaws from pictures counts as much as the critic's.
