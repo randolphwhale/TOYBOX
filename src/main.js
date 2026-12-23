@@ -76,7 +76,7 @@ async function boot() {
     window.app = app;
     installLazyHooks(app);
     Object.assign(window.__toyboxBoot, { ms: Math.round(performance.now() - t0), readyAt: Math.round(performance.now()), chunks: registry.loadedFranchises() });
-  } catch (e) { console.error(e); if (bootEl()) { bootEl().classList.remove('shell'); bootEl().textContent = 'Failed to start: ' + e.message; } return; }
+  } catch (e) { console.error(e); if (bootEl()) { bootEl().classList.remove('shell'); bootEl().textContent = 'Failed to start: ' + e.message; } window.toyboxFresh?.(); return; }
   bootEl()?.remove?.();
 }
 boot();
