@@ -22,8 +22,9 @@ Our first round was 5 to 25 times over: Wobbler 4,240, baker 10,225, kart 11,758
 | Pickup, small object | 250 | 60 to 200 |
 | Prop, furniture, held weapon | 500 | 150 to 400 |
 | Small enemy or pet | 900 | 400 to 700 |
-| Person | 1,300 | 700 to 1,100 |
-| Mount, vehicle, big machine | 1,500 | 700 to 1,200 |
+| Person (on the shared body, `models/people.js`) | 2,300, about Mario's | 1,800 to 2,200 |
+| Mount, big machine | 1,500 | 700 to 1,200 |
+| Kart | 2,000 | 1,400 to 1,900 |
 | Boss | 3,500 | 2,000 to 3,000 |
 
 Smooth shading hides the low count. A slightly polygonal outline is fine. Only a large round shape that fills the screen earns more sides.
@@ -43,6 +44,13 @@ Smooth shading hides the low count. A slightly polygonal outline is fine. Only a
 9. Movement carries the charm. A plain shape that squashes well beats a fussy one that stands still.
 
 What stays from round one: a designed silhouette with a taper and a lean, no bare primitives, clean joins, hitboxes, original designs, and Pip beside it in every picture.
+
+## What w said about the samples (2026-12-23)
+- **Wobbler**: this is the right amount of detail. Faces keep the original's expression: friendly by default, not angry.
+- **Style**: the first round took too much from Wind Waker. The closer models are **Mario Kart DS, Super Mario Galaxy and Animal Crossing: New Leaf**.
+- **Karts**: a little more detail than ordinary pieces, because there will be many karts with different stats. Do not go far past the simple sample.
+- **Coin**: the shine is good; it should carry a "1", not a diamond. **Crate and sword**: both bad; look to Mario Galaxy and New Leaf.
+- **People**: w wants one unified style and is considering Pip's own body with a shared wardrobe. Proposed in `models/people.js`, not decided yet.
 
 ## Before showing it
 Look at the handheld game view beside Pip. The new piece should look **as plain as Pip or plainer**. Then remove one more thing.

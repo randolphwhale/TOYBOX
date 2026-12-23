@@ -5,7 +5,7 @@ import * as K from '../kit.js';
 const TAU = Math.PI * 2, SIDES = 18, R = 0.4, SPIN_Y = 0.1;
 const GOLD = '#ffd21f', DEEP = '#f9ab12';
 const RIM = { r: 0.3, z: 0.1 }, EDGE_Z = 0.052, DISH_Z = 0.088; // crest of the rim, half the edge band, middle of the dish
-const ONE = [[-0.045, -0.2], [0.065, -0.2], [0.065, 0.2], [-0.03, 0.2], [-0.14, 0.115], [-0.14, 0.02], [-0.045, 0.075]], ONE_Z = 0.116, PALE = '#ffec5c', SIDE = '#d98a0a';
+const ONE = [[0, -0.2], [0.095, -0.2], [0.095, 0.2], [0.02, 0.2], [-0.12, 0.105], [-0.12, 0.02], [0, 0.1]], ONE_Z = 0.116, PALE = '#ffec5c', SIDE = '#d98a0a';
 
 function coinGeo() {
   const p = [], n = [], c = [], idx = [], col = new K.THREE.Color();
