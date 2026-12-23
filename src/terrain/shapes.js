@@ -24,7 +24,7 @@ import { polyStrips } from './poly.js';
 import { registeredSoils } from '../gfx/soilRegistry.js';
 
 export const SHAPE_GROUPS = ['Blocks', 'Slopes', 'Corners', 'Rounds', 'Passages', 'Walls', 'Climbs', 'Tiles'];
-export const ALL_STYLES = ['grass', 'stone', 'checker', 'sand', 'snow', 'sandstone', 'candy', 'ice', 'dirt', 'castle', 'moss', 'jungle', 'autumn', 'mud', 'rock', 'brick', 'wood', 'metal', 'tiles', 'paper', 'cloud', 'crystal', 'lava', 'neon', 'asphalt'];
+export const ALL_STYLES = ['tb_meadow', 'tb_dirt', 'tb_sand', 'tb_snow', 'tb_stone', 'grass', 'stone', 'checker', 'sand', 'snow', 'sandstone', 'candy', 'ice', 'dirt', 'castle', 'moss', 'jungle', 'autumn', 'mud', 'rock', 'brick', 'wood', 'metal', 'tiles', 'paper', 'cloud', 'crystal', 'lava', 'neon', 'asphalt'];
 const SQ = (x) => Math.sqrt(Math.max(0, x));
 const t01 = (v) => (v + 1) / 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

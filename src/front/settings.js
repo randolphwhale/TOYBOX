@@ -57,6 +57,7 @@ export function settingsScreen(F, p) {
       seg('Camera follow', 'How strongly the camera swings behind you as you run', [[null, 'Auto'], ['off', 'Off'], ['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], c.align ?? null, (v) => { writeCam({ align: v }); F.rerender(); }, 'align'),
       seg('Distance', 'How far the camera stays from the hero', [[0, 'Close'], [1, 'Normal'], [2, 'Far']], typeof c.zoom === 'number' ? c.zoom : 1, (v) => { writeCam({ zoom: v }); F.rerender(); }, 'zoom'),
       onOff('Look down when falling', 'The camera tips down during long falls so you can see where you land', c.fallLook !== false, (v) => { writeCam({ fallLook: v }); F.rerender(); }, 'fallLook'),
+      seg('Gravity turns', 'How fast the view turns when gravity changes, such as when a planet pulls you in', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']], c.gravityTurn || 'normal', (v) => { writeCam({ gravityTurn: v }); F.rerender(); }, 'gravityTurn'),
       onOff('Invert up / down', 'Flip the vertical look direction (flight-stick style)', B?.opts?.invertY, (v) => { B?.setOpt('invertY', v); F.rerender(); }, 'invertY'),
       onOff('Invert left / right', 'Flip the horizontal look direction', B?.opts?.invertX, (v) => { B?.setOpt('invertX', v); F.rerender(); }, 'invertX'),
       action('Turning speed', 'Mouse sensitivity and orbit-key speed', 'Adjust', () => openControls('camera'), '', 'sens'),
@@ -77,8 +78,11 @@ export function settingsScreen(F, p) {
       seg('Quality', 'A quick preset for shadows and sharpness. Lower it if play feels slow.', [['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['custom', 'Custom']], d.quality, (v) => set({ display: { quality: v } }), 'quality'),
       seg('Shadows', 'Soft, simple or none', [['high', 'Soft'], ['low', 'Simple'], ['off', 'Off']], pre ? pre.shadows : d.shadows, (v) => custom({ shadows: v }), 'shadows'),
       seg('Sharpness', 'Render scale: lower draws fewer pixels and runs faster', [[0.5, '50%'], [0.7, '70%'], [0.85, '85%'], [1, '100%']], pre ? pre.scale : d.scale, (v) => custom({ scale: v }), 'scale'),
+      seg('Look preview', "Shows games in the look their maker chose, or previews them as Handheld (crisp pixels, flat colour) or Console (full resolution, smooth). F7 flips it while playing.", [['game', "Game's choice"], ['handheld', 'Handheld'], ['console', 'Console']], d.look || 'game', (v) => set({ display: { look: v } }), 'look'),
+      seg('Pixel look', 'Draws play at a low resolution with crisp, chunky pixels, like a handheld console. Fine keeps it subtle. Off shows full resolution.', [['off', 'Off'], ['fine', 'Fine'], ['medium', 'Medium'], ['chunky', 'Chunky']], d.pixel || 'fine', (v) => set({ display: { pixel: v } }), 'pixel'),
       seg('Field of view', 'How wide the play camera sees', [50, 55, 60, 65, 70, 75].map((v) => [v, v + '\u00b0']), typeof c.fov === 'number' ? c.fov : 60, (v) => { writeCam({ fov: v }); F.rerender(); }, 'fov'),
       seg('HUD size', 'Hearts, counters, timers and prompts while you play', [[0.8, '80%'], [0.9, '90%'], [1, '100%'], [1.15, '115%'], [1.3, '130%']], d.hud, (v) => set({ display: { hud: v } }), 'hud'),
+      onOff('Show legacy library','Adds every piece from the original Toybox to the editor as Legacy shelves. Old levels always load and play either way.',!!d.legacyLibrary,v=>set({display:{legacyLibrary:v}}),'legacyLibrary'),
       onOff('Enemy contact guide','Nearby bodies in orange, Pip and kart in mint. Special attacks use separate shapes.',!!d.bodyGuide,v=>set({display:{bodyGuide:v}}),'bodyGuide'),
       onOff('Frame meter','Frame times and WebGL draws in play. The slowest frame helps reveal stutters.',!!d.frameMeter,v=>set({display:{frameMeter:v}}),'frameMeter'),
       ...(F.app?.makerPinsAllowed?.() === false ? [] : [onOff('Maker note pins', 'Show editor notes and placement guides in play', !!d.makerPins, (v) => set({ display: { makerPins: v } }), 'makerPins')]),
@@ -86,14 +90,11 @@ export function settingsScreen(F, p) {
       seg('Screen shake', 'The camera shakes on big landings, hits and explosions', [[0, 'Off'], [0.5, 'Low'], [1, 'Full']], d.reduceMotion ? 0 : shake, (v) => { writeCam({ shake: d.reduceMotion ? 0 : v, shakeUser: v }); F.rerender(); }, 'shake'),
     ];
   } else if (tab === 'game') {
-    const g = S.game; const a = g.assist || {};
+    const g = S.game;
     body = [
       seg('Move tips', 'The “New move” card when you first use a move. Level = what each level’s maker chose.', [['level', 'Level'], ['on', 'Always'], ['first', 'First time'], ['off', 'Off']], g.moveTips, (v) => set({ game: { moveTips: v } }), 'moveTips'),
       onOff('Speedrun timer', 'A count-up clock in every level', g.speedrun, (v) => set({ game: { speedrun: v } }), 'speedrun'),
-      seg('Helping Hand', 'After this many tries at one level, the pause card offers to skip it (it counts as cleared, without its stars)', [[0, 'Off'], [3, '3 tries'], [5, '5 tries'], [8, '8 tries']], +a.skipAfter || 0, (v) => set({ game: { assist: { skipAfter: v } } }), 'skipAfter'),
-      onOff('Extra hearts', 'Start every level with more health', a.extraHearts, (v) => set({ game: { assist: { extraHearts: v } } }), 'extraHearts'),
-      onOff('Slower clock', 'Level timers run at three-quarter speed', a.slowClock, (v) => set({ game: { assist: { slowClock: v } } }), 'slowClock'),
-      h('p', { class: 'tbf-note', style: { margin: '8px 4px 0' } }, 'Assist options apply to new save files of games that allow them. They never lock anything away.'),
+      h('p', { class: 'tbf-note', style: { margin: '8px 4px 0' } }, 'Some games offer a Helping Hand (more hearts, a slower clock, skipping a level). Turn it on in that game\u2019s pause menu.'),
     ];
   } else {
     const u = lsUsage(); const frac = Math.min(1, u.used / u.quota);

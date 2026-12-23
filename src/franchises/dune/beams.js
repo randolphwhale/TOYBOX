@@ -10,6 +10,7 @@ import { Mech, num, bool, str, chan, hurtPlayer, liveSet, chanColor, toLocal } f
 import { MASK } from '../../core/constants.js';
 import { D, C, beamGeo, beamCoreGeo, glyph, sunDisc, ball, cylC, coneC, torusC, glyphBand } from './models.js';
 import { mech, sig, setSig, toast, CH, CH0, NUM, BOOL, SEL, struckBy, linkInteract, unlinkInteract, eclipse, setEclipse } from './common.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), _q = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -57,7 +58,7 @@ export class BeamDraw {
 // ---------------------------------------------------------------- tracing
 const segDist = (a, b, p, outT) => { _u.subVectors(b, a); const L2 = _u.lengthSq() || 1; let t = ((p.x - a.x) * _u.x + (p.y - a.y) * _u.y + (p.z - a.z) * _u.z) / L2; t = Math.max(0, Math.min(1, t)); outT.t = t; return Math.hypot(a.x + _u.x * t - p.x, a.y + _u.y * t - p.y, a.z + _u.z * t - p.z); };
 const _tt = { t: 0 };
-const burnCd = new WeakMap();
+const burnCd = rewindTable(new WeakMap());
 // Trace one emitter's beam tree. out: BeamDraw. src: emitter entity. Returns number of segments.
 export function traceBeams(ctx, src, origin, dir, color, power, draw, opts = {}) {
   const queue = [{ o: origin.clone(), d: dir.clone().normalize(), color, power, ignore: src }]; let n = 0; const t = ctx.time || 0;

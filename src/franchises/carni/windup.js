@@ -5,6 +5,7 @@
 // needs a short rest. Optional level-wide wind allowance (Key Keeper's Booth) makes winds a limited resource.
 //   const w = new Winder(ent, { per: 8, key, pips, belt: 'B', onBurst, onWind, label });  w.step(dt) each frame;
 //   w.rate (0 / 1 / 2), w.running, w.over, w.wind(src, free), w.tryHit(hit), w.dispose()
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { npcHub } from '../../systems/npc.js';
 import { K, C } from './models.js';
@@ -132,7 +133,7 @@ export class Winder {
         if (near && ctx.input?.action?.held) { this.holdT -= dt; if (this.holdT <= 0) { this.holdT = 0.6; this.wind('hand'); } } else this.holdT = 0.55;
         // bare-handed bonk: attack pressed right next to the key
         const pl = ctx.player;
-        if (this.bonk && ctx.input?.attack?.pressed && pl && !pl.mounted && this.hitCd <= 0 && this.canInteract() && pl.pos.distanceTo(this.proxy.pos) < 1.7) { this.hitCd = 0.35; this.wind('hit'); }
+        if (this.bonk && strikeBtn(ctx.input)?.pressed && pl && !pl.mounted && this.hitCd <= 0 && this.canInteract() && pl.pos.distanceTo(this.proxy.pos) < 1.7) { this.hitCd = 0.35; this.wind('hit'); }
       } catch (e) { /* hub unavailable (headless) */ }
     }
   }

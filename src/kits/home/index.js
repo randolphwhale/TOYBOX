@@ -88,21 +88,23 @@ export function install(ctx, world) {
   // ---- time and days
   let lastHour = null;
   H.newDay = (why = 'clock') => {
-    home.day++; home.hour = 7; lastHour = null;
+    const own = ctx.sky?.owns; // the level's Sky settings run time: they announce the day and pick the weather
+    home.day++; if (!own) home.hour = 7; lastHour = null;
     try { for (const fn of H.onDay) fn(home.day, why); } catch (e) { console.error('[home] newDay', e); }
-    emit('homeDay', { day: home.day }); rule('newDay', { day: home.day });
+    emit('homeDay', { day: home.day }); if (!own) rule('newDay', { day: home.day });
     H.applyWeather(); H.commit(); H.hud?.dirty();
-    H.hud?.banner(`Day ${home.day}`, H.forecastLine());
+    if (!own) H.hud?.banner(`Day ${home.day}`, H.forecastLine());
   };
   H.onDay = [];
   H.rollWeather = (day) => { const plot = H.first('plot'); const clim = plot?.climate || 'mild'; const r = seeded(String(ctx.level?.name) + '|wx|' + day)(); if (clim === 'snowy') return r < 0.5 ? 'snow' : r < 0.7 ? 'clear' : r < 0.85 ? 'fog' : 'storm'; if (clim === 'dry') return r < 0.85 ? 'clear' : r < 0.95 ? 'wind' : 'storm'; return r < 0.52 ? 'clear' : r < 0.76 ? 'rain' : r < 0.84 ? 'fog' : r < 0.92 ? 'wind' : 'storm'; };
-  H.todayWeather = () => home.wxToday || H.rollWeather(home.day);
+  H.todayWeather = () => ctx.sky?.ownsWeather ? ctx.weather?.kind || 'clear' : home.wxToday || H.rollWeather(home.day);
   H.applyWeather = () => {
+    if (ctx.sky?.ownsWeather) return;
     const plot = H.first('plot'); if ((!plot && !H.town) || (plot && plot.weatherMode !== 'daily') || !ctx.weather?.set) return;
     const k = home.wxDay === home.day && home.wxToday || home.wxNext || H.rollWeather(home.day); home.wxDay = home.day; home.wxNext = null; home.wxToday = k;
     try { ctx.weather.set(k, { intensity: k === 'storm' ? 1 : 0.8 }); } catch (e) {}
   };
-  H.forecastLine = () => { const k = home.wxNext || H.rollWeather(home.day + 1); return 'Tomorrow: ' + ({ clear: 'sunny', rain: 'rain', storm: 'storms', fog: 'fog', snow: 'snow', wind: 'breezy' }[k] || k); };
+  H.forecastLine = () => { const k = ctx.sky?.ownsWeather ? ctx.sky.forecast() : home.wxNext || H.rollWeather(home.day + 1); return 'Tomorrow: ' + ({ clear: 'sunny', rain: 'rain', storm: 'storms', fog: 'fog', snow: 'snow', wind: 'breezy' }[k] || k); };
   function syncCalendar() {
     const day=ctx.clock.calendar.serviceDay;
     if(!Number.isFinite(day))return;
@@ -111,7 +113,12 @@ export function install(ctx, world) {
     // a gift when the operating system clock moves backwards.
     if(day>home.lastServiceDay){home.lastServiceDay=day;H.newDay('calendar');}
   }
+  H.chooseWeather = (k) => { if (!ctx.sky?.ownsWeather || !ctx.sky.setNext(k)) home.wxNext = k; };
   H.sleep = (o = {}) => {
+    if (ctx.sky?.owns) { // a rest always heals; time moves only if the level lets sleep move it
+      const rest = () => { const moved = ctx.sky.sleep(o); home.hour = H.hour; if (!o.hours) { rule('slept', {}); H.heal(99); } H.commit(); H.toast(o.hours ? 'A lovely nap' : moved ? 'Good morning!' : 'Rested.'); };
+      if (H.hud?.fade) H.hud.fade(rest); else rest(); return;
+    }
     const cal=ctx.clock?.calendar;
     if(cal){
       if(cal.source==='computer'){
@@ -129,7 +136,8 @@ export function install(ctx, world) {
   H.near = null;
   H.nearBlocks = () => false; // tools read attack, interact reads action: a prompt nearby never blocks a tool
   const pickInteract = () => {
-    const p = ctx.player; if (!p || p.dead || H.busy()) return null;
+    const p = ctx.player; if (!p || p.dead || p.mounted || H.busy()) return null;
+
     let best = null, bs = Infinity; const fx = Math.sin(p.yaw || 0), fz = Math.cos(p.yaw || 0);
     for (const c of H.ctl.values()) {
       const it = c.interact; if (!it || c.ent?.alive === false || c.ent?.inactive) continue;
@@ -140,6 +148,9 @@ export function install(ctx, world) {
       const d = Math.sqrt(d2) || 1e-3; const facing = (dx * fx + dz * fz) / d; const s = d - facing * 0.6 + (it.priority || 0);
       if (s < bs) { bs = s; best = c; }
     }
+    // a person, a sign or a plain piece in front of Pip has the prompt, unless a home piece is nearer (fixtures.js gives way then)
+    const other = ctx._npcHub?.near;
+    if (other && (!best || best.interact.ambient || !other.isFixture || other.pos.distanceTo(p.pos) <= best.ent.pos.distanceTo(p.pos))) return null;
     return best;
   };
   H.busy = () => !!(H.panelOpen || H.decor?.active || H.act?.locked());
@@ -150,7 +161,8 @@ export function install(ctx, world) {
       if (H.disposed) return;
       H.time += dt;
       // clock rollover
-      if(ctx.clock?.calendar){if(H.started)syncCalendar();home.hour=H.hour;}
+      if (ctx.sky?.owns) home.hour = H.hour;
+      else if(ctx.clock?.calendar){if(H.started)syncCalendar();home.hour=H.hour;}
       else if (ctx.clock?.active) { const h = ctx.clock.hours; if (lastHour != null && lastHour < 6 && h >= 6 && lastHour > 3) H.newDay('clock'); lastHour = h; home.hour = h; }
       try { H.act?.update(dt); } catch (e) { console.error('[home act]', e); }
       try { H.village?.update(dt); } catch (e) { console.error('[home village]', e); }
@@ -159,7 +171,7 @@ export function install(ctx, world) {
       const inp = ctx.input;
       H.near = pickInteract();
       if (H.near && inp?.action?.pressed && !(ctx._npcHub?.near) && !ctx._npcHub?.panel) {
-        inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false;
+        inp.action.pressed = false; if (inp.attack) inp.attack.pressed = false; if (inp.spin) inp.spin.pressed = false;
         try { H.near.interact.act(); } catch (e) { console.error('[home interact]', e); }
       }
     },

@@ -201,6 +201,9 @@ export function closeGame() {
   S.game = null; S.view = 'library'; resetHistory(); writeState(); setEditing(); syncChip(); render();
 }
 export const currentGame = () => S.game;
+// an edit to the game made while a level is open (Pip's moves). The level as it stands goes into the undo step first, so undoing this on
+// the board does not take newer level edits with it.
+export function editGame(label, fn) { if (!S.game) return; flushEditor(); S.snap = JSON.stringify(S.game); fn(S.game); commit(label, { quiet: true }); }
 export const editingLevel = () => (S.detached ? null : S.editing);
 export const boardOpen = () => S.open;
 
@@ -1115,5 +1118,3 @@ function paintLauncher(el, ed) {
     !g ? h('button', { class: 'tb-act', onclick: () => { ed.ui?.closePanel?.('game'); makeLevelAGame(ed); }, html: icon('sparkle', 16) + ' Make this level a game' }) : null));
 }
 export { levelCode, runDoctorNow };
-// Level Settings ▸ Kits while a game level is open: the kit belongs to the whole game
-export function setGameKit(kit, on) { if (!S.game) return false; if (on) S.game.systems[kit] = S.game.systems[kit] || true; else delete S.game.systems[kit]; commit((on ? 'Kit on: ' : 'Kit off: ') + kit, { noRender: !S.open }); return true; }

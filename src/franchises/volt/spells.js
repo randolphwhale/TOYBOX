@@ -5,6 +5,7 @@ import { Mech, spawnPart, toWorld, V3 } from '../../parts/mech_util.js';
 import { MASK } from '../../core/constants.js';
 import { VF, C, glowM, ghostM, neonRing } from './models.js';
 import { addFlow, tickFlow } from './flow.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 // Wave 4: each spell declares its school / card type / aspects (+ rider) itself (the W3 SPELL_META placements, owned here now)
 const DECL = { volt_overclock: 'clockwork|ward|time,shock', volt_holo_decoy: 'dusk|summon|light,summon', volt_emp_burst: 'tempest|zone|shock',
@@ -18,15 +19,17 @@ const sfx = (ctx, n, o) => { try { ctx.audio?.play?.(n, o); } catch (e) {} };
 const enemiesNear = (ctx, pos, r) => ctx.world?.entitiesInRadius?.(pos, r, (e) => e.isEnemy && !e.dead && !e.dying && !e.isProjectile) || [];
 
 // shared decoy registry (volt enemies chase the decoy instead of the player)
-export const DECOYS = new Set();
+export const DECOYS = rewindTable(new Set());
 export function decoyFor(ctx) { for (const d of DECOYS) if (d.ctx === ctx && d.alive !== false && !d.gone) return d; return null; }
 
 export const overclock = defineSpell({ ...SD('volt_overclock'), id: 'volt_overclock', franchise: FR, label: 'Overclock', color: C.acid, glyph: 'O', mana: 40, cooldown: 12, tier: 1, tags: ['time', 'buff', 'flow'],
   description: 'World slows to half speed for 4 s (5 s at level 3) and your Flow maxes out',
   cast(p, ctx, aim, level = 1) {
-    const prev = ctx.timeScale ?? 1; ctx.timeScale = 0.5; addFlow(ctx, 100, 'overclock');
+    // ends on game time: a pause, a hidden tab or sleep must not use it up. A second cast ends the first one, so prev is the true speed.
+    let prev = 1;
+    ctx.spells?.effect?.({ dur: 3.5 + level * 0.5, tag: 'overclock', end: () => { if (ctx.timeScale === 0.5) ctx.timeScale = prev; } });
+    prev = ctx.timeScale === 0.5 ? 1 : ctx.timeScale ?? 1; ctx.timeScale = 0.5; addFlow(ctx, 100, 'overclock');
     fx(ctx, 'ring', V(p.pos.x, p.pos.y + 1, p.pos.z), { size: 6, color: C.acid }); sfx(ctx, 'cast', { pitch: 0.6 }); try { ctx.game?.toast?.('OVERCLOCK!'); } catch (e) {}
-    setTimeout(() => { try { if (ctx.timeScale === 0.5) ctx.timeScale = prev === 0.5 ? 1 : prev; } catch (e) {} }, (3500 + level * 500));
     return true;
   } });
 

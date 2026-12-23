@@ -37,6 +37,7 @@ import { clamp, damp, approach, wrapAngle } from '../../../core/math.js';
 import { SURFACES, SURF, FLAG, kartStats, KART_CLASSES, setKartCore } from '../../../parts/kit_kart_track.js';
 import { pedalGain, wheelInput } from '../../../parts/kart_axes.js';
 import { trackFor } from '../track/index.js';
+import { rewindTable } from '../../../play/rewindOrder.js';
 
 export const TUNE = {
   G: 34, baseTop: 20, hopV: 4.6, minDrift: 8, tiers: [0, 0.9, 2.0, 3.4],
@@ -615,7 +616,8 @@ export class KartBody {
     if (this.mode === 'crane' || this.mode === 'cannon') return;
     const w = this.ctx.world; const ky = w?.killY ?? -30; const T = this.track;
     let why = null;
-    if (this.pos.y < ky + 6) why = 'fall';
+    const zones = this.ctx.worldRef?.deathZones;
+    if (this.pos.y < ky + 6 || zones?.wallPast(zones.worldPos(this.pos), this.airborne ? -4 : -0.5)) why = 'fall';
     else if (this.airborne && this.airT > 0.9 && this.v3.y < -6) {
       // nothing under the kart: no track surface and no ground below
       // road below or just ahead (a gap jump, a lift's upper deck)?
@@ -874,7 +876,7 @@ function resetRider(p) { const root = p?.model?.root; if (root) { root.rotation.
 
 // ================================================================== per-World kart system: rider roll, kart bumps, slipstream
 const SYSTEMS = new WeakMap();
-const KARTS = new WeakMap();
+const KARTS = rewindTable(new WeakMap());
 export function kartsOf(ctx) { let s = KARTS.get(ctx); if (!s) { s = new Set(); KARTS.set(ctx, s); } return s; }
 function ensureSystem(ctx) {
   if (!ctx || SYSTEMS.has(ctx)) return; SYSTEMS.set(ctx, true);
@@ -884,7 +886,7 @@ function ensureSystem(ctx) {
     // after the player model posed itself: roll the rider with the kart on loops, banks and mag rails
     frameUpdate: () => {
       const p = ctx.player, m = p?.mounted, root = p?.model?.root; if (!root) return;
-      if (m?.isKart && m.kb) { root.quaternion.copy(m.kb.quat); root.userData.kartRolled = true; }
+      if (m?.isKart && m.kb) { root.quaternion.copy(m.kb.quat); if (p.gravityFrame) root.quaternion.premultiply(p.gravityFrame.q); root.userData.kartRolled = true; }
       else if (root.userData.kartRolled) { root.userData.kartRolled = false; root.rotation.x = 0; root.rotation.z = 0; }
     },
     dispose: () => { SYSTEMS.delete(ctx); },

@@ -1,4 +1,4 @@
-import {surfaceContact} from '../play/surfaceMoon.js';
+import {surfaceContact,turnsEnemies} from '../play/surfaceMoon.js';
 import {markOnPlanet} from '../play/orbits.js';
 // Wave 1 stream V1-10 (Behaviours) owns. PLAN3 3.3: `$ai` behaviour presets for ANY enemy, aggro modes, territories with
 // leash, facing rules and clockwork determinism. Hooked by src/parts/enemies_base.js (EnemyBase), so every enemy that extends
@@ -374,7 +374,7 @@ export class Behavior {
     const pos=new V().copy(this.worldAnchor);
     const shell=field._surface.shell;
     const accept=shell?a=>shell.enabled(a)&&a.part.props.wrapEnemies:
-      a=>a.part.props.enemies&&(!a.part.props.enable||this.ctx.signals.get(a.part.props.enable));
+      a=>turnsEnemies(a.part.props)&&(!a.part.props.enable||this.ctx.signals.get(a.part.props.enable));
     const base=surfaceContact(field,pos,accept);
     if(!base)return out;
     let normal=base.normal;

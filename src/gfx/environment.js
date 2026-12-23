@@ -1,6 +1,7 @@
 // Stream D owns (S3 added skies space / nebula / neon / storm / undersea with smooth blends: star field, ringed planet,
 // nebula gas, neon skyline, rain + lightning, motes, light shafts, caustic shimmer).
 // createEnvironment(scene, renderer) -> { setSky(name), update(dt, focus:Vector3), dispose() }
+// Successor skybox: setSkybox(level.settings.skybox) swaps the old scenery for src/skybox/** ; setLevelSky(settings) does sky + skybox.
 // Extras on the returned object: sky (current name), sun (DirectionalLight), hemi (HemisphereLight), group (sky decor),
 //   setShadowRange(halfSize) (size of the shadow box around focus), presets (sky colour table).
 // W3 (Clockwork Sky + Weather): setClock(hours|null) drives sky / sun / fog / ambient / stars through 4 keyframes
@@ -25,6 +26,7 @@ import * as THREE from 'three';
 import { mat, shared, installSoftFog, installShadowShading } from './materials.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sfx } from '../audio/Sfx.js';
+import { createSkybox } from '../skybox/scene.js';
 
 // Numeric decor keys (blend smoothly between skies): clouds/seaVis/hills/isles (0..1+ visibility scale), rain, motes (floating
 // particles), nebula (sky noise), planet, city (neon skyline), shafts (undersea light shafts), caustic (light shimmer),
@@ -32,17 +34,17 @@ import { sfx } from '../audio/Sfx.js';
 const DECOR = { clouds: 1, seaVis: 1, hills: 1, isles: 1, rain: 0, motes: 0, nebula: 0, planet: 0, city: 0, shafts: 0, caustic: 0, lightning: 0, starsLow: 0, seaY: -45,
   nebA: 0x6a3aa0, nebB: 0x2a8ac0, planetCol: 0xe08a4a, cityCol: 0x5ff0ff, moteCol: 0xffffff, rainCol: 0xb8c8dc };
 const PRESETS = {
-  day: { ...DECOR, top: 0x2f7fe0, mid: 0x6ec0ff, horizon: 0xc6ecff, fog: 0xa9dcff, fogNear: 90, fogFar: 340, grade: [1, 1, 1, 0], isle: 0x8fd18a, isleRock: 0xc79a6a, sun: 0xfff3dc, sunI: 2.6, hemiSky: 0xcfeaff, hemiGround: 0x7bbf5a, hemiI: 1.25,
+  day: { ...DECOR, top: 0x2f7fe0, mid: 0x6ec0ff, horizon: 0xc6ecff, fog: 0xa9dcff, fogNear: 90, fogFar: 340, grade: [1, 1, 1, 0], isle: 0x8fd18a, isleRock: 0xc79a6a, sun: 0xfff3dc, sunI: 2.45, hemiSky: 0xcfe6ff, hemiGround: 0xcdb296, hemiI: 1.45,
     sunDir: [0.45, 0.85, 0.35], hillA: 0x6cc0a0, hillB: 0x55b874, cloud: 0xffffff, cloudShade: 0xdde8f6, sea: 0x4fb8e6, stars: 0, sunDisc: 0xfff6c8, discSize: 16, ambient: 0x000000 },
   // dawn: pale peach horizon, lilac zenith, low warm sun, mist
-  dawn: { ...DECOR, top: 0x5a78c8, mid: 0xb8a8e0, horizon: 0xffd2b0, fog: 0xf0d0c8, fogNear: 60, fogFar: 300, grade: [1.02, 0.97, 0.98, 0.08], isle: 0x9cc09a, isleRock: 0xc0927a, sun: 0xffd0a8, sunI: 1.9, hemiSky: 0xe8d8f4, hemiGround: 0x7a8a6a, hemiI: 1.1,
+  dawn: { ...DECOR, top: 0x5a78c8, mid: 0xb8a8e0, horizon: 0xffd2b0, fog: 0xf0d0c8, fogNear: 60, fogFar: 300, grade: [1.02, 0.97, 0.98, 0.08], isle: 0x9cc09a, isleRock: 0xc0927a, sun: 0xffd0a8, sunI: 2.3, hemiSky: 0xe8d8f4, hemiGround: 0xa08e84, hemiI: 1.55,
     sunDir: [0.8, 0.3, 0.3], hillA: 0x8aa8b0, hillB: 0x86b08e, cloud: 0xffe4dc, cloudShade: 0xd8b8d0, sea: 0x8ab0d8, stars: 0.15, sunDisc: 0xffe0b8, discSize: 22, ambient: 0x000000 },
-  sunset: { ...DECOR, top: 0x4a4fa8, mid: 0xf08aa0, horizon: 0xffc07a, fog: 0xf7b38f, fogNear: 80, fogFar: 310, grade: [1.03, 0.95, 0.93, 0.1], isle: 0xb08aa8, isleRock: 0xb87a72, sun: 0xffb27a, sunI: 2.2, hemiSky: 0xffc4b0, hemiGround: 0x7c6a8f, hemiI: 1.05,
+  sunset: { ...DECOR, top: 0x4a4fa8, mid: 0xf08aa0, horizon: 0xffc07a, fog: 0xf7b38f, fogNear: 80, fogFar: 310, grade: [1.03, 0.95, 0.93, 0.1], isle: 0xb08aa8, isleRock: 0xb87a72, sun: 0xffb27a, sunI: 2.6, hemiSky: 0xffc8b8, hemiGround: 0x8c78a0, hemiI: 1.45,
     sunDir: [-0.75, 0.32, -0.45], hillA: 0x8a6aa0, hillB: 0xa86f8e, cloud: 0xffd8c4, cloudShade: 0xe59bb0, sea: 0xc26f86, stars: 0.25, sunDisc: 0xffd08a, discSize: 26, ambient: 0x000000 },
-  night: { ...DECOR, top: 0x070b26, mid: 0x18245a, horizon: 0x2f4a86, fog: 0x1c2c5a, fogNear: 70, fogFar: 280, grade: [0.74, 0.82, 1.06, 0.42], isle: 0x2a4570, isleRock: 0x38406a, sun: 0x9fb8ff, sunI: 1.0, hemiSky: 0x5a6fc0, hemiGround: 0x1c2240, hemiI: 0.8,
+  night: { ...DECOR, top: 0x070b26, mid: 0x18245a, horizon: 0x2f4a86, fog: 0x1c2c5a, fogNear: 70, fogFar: 280, grade: [0.8, 0.87, 1.08, 0.32], isle: 0x2a4570, isleRock: 0x38406a, sun: 0x9fb8ff, sunI: 1.1, hemiSky: 0x627ac8, hemiGround: 0x28305a, hemiI: 1.0,
     sunDir: [0.3, 0.75, -0.5], hillA: 0x1d3358, hillB: 0x26406a, cloud: 0x51609a, cloudShade: 0x36426e, sea: 0x1a2a55, stars: 1, sunDisc: 0xeef3ff, discSize: 12, ambient: 0x000000 },
   // deep space: star field all around, a ringed planet, faint nebula, asteroids instead of islands, no clouds / sea / hills
-  space: { ...DECOR, top: 0x02030c, mid: 0x060a1e, horizon: 0x111836, fog: 0x0a0e26, fogNear: 120, fogFar: 520, grade: [0.92, 0.94, 1.06, 0.22], isle: 0x8a8c9c, isleRock: 0x5a5c70, sun: 0xfff1e0, sunI: 2.5, hemiSky: 0x8a9ad0, hemiGround: 0x2a2a44, hemiI: 0.85,
+  space: { ...DECOR, top: 0x02030c, mid: 0x060a1e, horizon: 0x111836, fog: 0x0a0e26, fogNear: 120, fogFar: 520, grade: [0.92, 0.94, 1.06, 0.22], isle: 0x8a8c9c, isleRock: 0x5a5c70, sun: 0xfff1e0, sunI: 2.5, hemiSky: 0x8a9ad0, hemiGround: 0x3a3a5c, hemiI: 0.95,
     sunDir: [0.55, 0.55, 0.35], hillA: 0x202436, hillB: 0x262a40, cloud: 0x30344a, cloudShade: 0x202436, sea: 0x05060e, stars: 1.4, sunDisc: 0xfff4dc, discSize: 9, ambient: 0x000000,
     clouds: 0, seaVis: 0, hills: 0, isles: 0.75, nebula: 0.4, nebA: 0x4a2a8a, nebB: 0x14608a, planet: 1, planetCol: 0xe0884a, starsLow: 1, motes: 0.25, moteCol: 0xbfd8ff },
   // nebula: glowing magenta/cyan gas clouds, a teal moon, drifting dust
@@ -50,7 +52,7 @@ const PRESETS = {
     sunDir: [-0.5, 0.6, 0.45], hillA: 0x3a2060, hillB: 0x46286e, cloud: 0x6a3a8a, cloudShade: 0x4a2a6a, sea: 0x14082a, stars: 1.1, sunDisc: 0xffe0ff, discSize: 14, ambient: 0x000000,
     clouds: 0, seaVis: 0, hills: 0, isles: 0.6, nebula: 1, nebA: 0xff4fb0, nebB: 0x3fd0ff, planet: 0.7, planetCol: 0x6fe0c0, starsLow: 1, motes: 0.6, moteCol: 0xffb8ff },
   // neon: night city glow on the horizon, purple fog, a skyline ring with lit windows
-  neon: { ...DECOR, top: 0x07031a, mid: 0x220a46, horizon: 0xe0369a, fog: 0x34125a, fogNear: 55, fogFar: 250, grade: [0.98, 0.86, 1.1, 0.32], isle: 0x2a2a44, isleRock: 0x1a1a2c, sun: 0xc09aff, sunI: 1.15, hemiSky: 0xc860ff, hemiGround: 0x1a2c50, hemiI: 1.0,
+  neon: { ...DECOR, top: 0x07031a, mid: 0x220a46, horizon: 0xe0369a, fog: 0x34125a, fogNear: 55, fogFar: 250, grade: [0.98, 0.86, 1.1, 0.32], isle: 0x2a2a44, isleRock: 0x1a1a2c, sun: 0xc09aff, sunI: 1.15, hemiSky: 0xc860ff, hemiGround: 0x243a64, hemiI: 1.2,
     sunDir: [-0.35, 0.7, -0.55], hillA: 0x1a1030, hillB: 0x22143a, cloud: 0x4a2a70, cloudShade: 0x30204a, sea: 0x0c0818, stars: 0.35, sunDisc: 0xffb8f0, discSize: 18, ambient: 0x000000,
     clouds: 0.35, seaVis: 1, hills: 0, isles: 0, city: 1, cityCol: 0x5ff0ff, motes: 0.2, moteCol: 0xff6ad5 },
   // storm: dark heavy clouds, rain streaks, lightning flashes
@@ -62,6 +64,20 @@ const PRESETS = {
     sunDir: [0.12, 0.96, 0.22], hillA: 0x1f5e66, hillB: 0x2a7070, cloud: 0x7ad8e8, cloudShade: 0x4ab0c8, sea: 0x9ae8ff, stars: 0, sunDisc: 0xe8ffff, discSize: 40, ambient: 0x000000,
     clouds: 0, seaVis: 0.6, seaY: 70, hills: 1, isles: 0, motes: 1, moteCol: 0xd8fbff, shafts: 1, caustic: 1 },
 };
+
+// How each sky colours the skybox (src/skybox/**): a multiply tint, a darker tint for shaded sides, how much distance haze, and the
+// dome gradient behind it. Only used while a skybox is on. Dome colours left out = the preset's own.
+const TONES = new Map(Object.entries({
+  day: { tint: 0xffffff, shade: 0xaec9e6, haze: 1, top: 0x2b7fe6, mid: 0x66bcff, horizon: 0xb4e6ff },
+  dawn: { tint: 0xffe6dc, shade: 0xa9a4d4, haze: 1.1 },
+  sunset: { tint: 0xffc9a4, shade: 0x9a7ab8, haze: 1 },
+  night: { tint: 0x5470b4, shade: 0x7f90d0, haze: 0.95 },
+  space: { tint: 0x7a86b8, shade: 0x5a5c98, haze: 0.7 },
+  nebula: { tint: 0xb48ad0, shade: 0x7a5cae, haze: 0.8 },
+  neon: { tint: 0x7a5cae, shade: 0x6a4ab0, haze: 0.7 },
+  storm: { tint: 0x7e8c98, shade: 0x8694a8, haze: 1.15 },
+  undersea: { tint: 0x5cb4bc, shade: 0x6aa6c4, haze: 1.25 },
+}).map(([k, t]) => { const p = PRESETS[k]; return [p, { sbTint: t.tint, sbShade: t.shade, sbHaze: t.haze, sbTop: t.top ?? p.top, sbMid: t.mid ?? p.mid, sbHorizon: t.horizon ?? p.horizon }]; }));
 
 // ---- V2-11 any-size policies (pure; see header) ----
 export const SHADOW_MAP = 2048;
@@ -102,12 +118,12 @@ export function createEnvironment(scene, renderer) {
   // ---- sky dome (follows the rendering camera) ----
   const skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, stars: { value: 0 }, time: shared.time,
     sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, discSize: { value: 16 },
-    nebula: { value: 0 }, nebA: { value: new THREE.Color() }, nebB: { value: new THREE.Color() }, starsLow: { value: 0 }, flash: { value: 0 } };
+    nebula: { value: 0 }, nebA: { value: new THREE.Color() }, nebB: { value: new THREE.Color() }, starsLow: { value: 0 }, flash: { value: 0 }, enc: { value: 0 } };
   const skyMat = new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
     fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform float stars; uniform float time; uniform vec3 sunDir; uniform vec3 sunCol; uniform float discSize;
-      uniform float nebula; uniform vec3 nebA; uniform vec3 nebB; uniform float starsLow; uniform float flash;
+      uniform float nebula; uniform vec3 nebA; uniform vec3 nebB; uniform float starsLow; uniform float flash; uniform float enc;
       varying vec3 vDir;
       float hash(vec3 p){ p = fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float vnoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
@@ -125,8 +141,8 @@ export function createEnvironment(scene, renderer) {
         c += sunCol * (pow(sd, 18.0) * 0.28 + pow(sd, 220.0) * 0.4);
         c = mix(c, sunCol, disc);
         if (nebula > 0.001) {
-          float n1 = fbm(d * 2.2 + vec3(time * 0.004, 0.0, 0.0));
-          float n2 = fbm(d * 3.7 + vec3(4.1, 1.3, time * 0.003));
+          float n1 = fbm(d * 2.2 + vec3(4.0 * sin(time * 0.001), 0.0, 0.0));
+          float n2 = fbm(d * 3.7 + vec3(4.1, 1.3, 3.0 * sin(time * 0.001)));
           float band = exp(-pow(dot(d, normalize(vec3(0.3, 0.55, -0.78))) * 2.2, 2.0));
           float m1 = smoothstep(0.42, 0.85, n1) * (0.45 + band), m2 = smoothstep(0.5, 0.9, n2) * (0.35 + band * 0.8);
           c += (nebA * m1 + nebB * m2) * nebula * 0.9;
@@ -142,6 +158,7 @@ export function createEnvironment(scene, renderer) {
         }
         c += vec3(0.75, 0.8, 1.0) * flash * (0.35 + 0.65 * smoothstep(-0.1, 0.6, h));
         gl_FragColor = vec4(c, 1.0);
+        if (enc > 0.5) gl_FragColor = linearToOutputTexel(gl_FragColor); // with a skybox: the same sky colours in every look and in the editor
       }`,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), skyMat);
@@ -210,6 +227,9 @@ export function createEnvironment(scene, renderer) {
   const seaMat = new THREE.MeshBasicMaterial({ color: 0x4fb8e6, fog: false, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: 1 });
   const sea = new THREE.Mesh(new THREE.CircleGeometry(420, 48).rotateX(-Math.PI / 2), seaMat); sea.position.y = -45; decor.add(sea);
 
+  // ---- successor skybox (settings.skybox, src/skybox/**): replaces the hills, clouds, islands and sea above while a level has one ----
+  const sbox = createSkybox(group, { time: shared.time }), sbU = sbox.uniforms; let sbOn = false, viewFar = 0, viewK = 0;
+
   // ---- S3 sky extras (space / nebula / neon / storm / undersea); all built once, faded by preset keys ----
   // ringed planet (sits on the sky, follows the camera focus)
   const planet = new THREE.Group(); planet.name = 'skyPlanet';
@@ -242,33 +262,35 @@ export function createEnvironment(scene, renderer) {
     city.add(mergeInto(blocks, cityMat)); }
   // rain streaks + floating motes: static seeds, wrapped around the focus in the vertex shader (no per-frame CPU work)
   installSoftFog(); installShadowShading();
-  const pU = { focus: { value: new THREE.Vector3() }, time: shared.time, amount: { value: 0 }, col: { value: new THREE.Color() }, wind: { value: new THREE.Vector3(3, 0, 1.2) } };
+  const pU = { focus: { value: new THREE.Vector3() }, time: shared.time, amount: { value: 0 }, col: { value: new THREE.Color() }, wind: { value: new THREE.Vector3(3, 0, 1.2) }, drift: { value: new THREE.Vector4() }, dotK: { value: 1 } }; // dotK: point sizes are in target pixels, so a coarser target needs smaller ones
+  // drift: how far the wind has carried rain (xy) and snow (zw), added up frame by frame. Wind x uptime in the shader would fling every
+  // drop sideways whenever the wind changes, further the longer the page has been open.
   const RAIN_N = 900, BOX = 56, BOXH = 36;
   const rainGeo = new THREE.BufferGeometry();
   { const pos = new Float32Array(RAIN_N * 6), end = new Float32Array(RAIN_N * 2); for (let i = 0; i < RAIN_N; i++) { const x = R() * BOX, y = R() * BOXH, z = R() * BOX; pos.set([x, y, z, x, y, z], i * 6); end[i * 2] = 0; end[i * 2 + 1] = 1; } rainGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rainGeo.setAttribute('end', new THREE.BufferAttribute(end, 1)); }
   const wrapGLSL = `uniform vec3 focus; uniform float time; uniform float amount; attribute float end;
     vec3 wrapP(vec3 p, vec3 drift){ p += drift; vec3 b = vec3(${BOX}.0, ${BOXH}.0, ${BOX}.0); vec3 o = focus - b * vec3(0.5, 0.35, 0.5); return o + mod(p - o, b); }`;
   const rainMat = new THREE.ShaderMaterial({ uniforms: { ...pU, amount: { value: 0 }, col: { value: new THREE.Color(0xb8c8dc) } }, transparent: true, depthWrite: false, fog: false,
-    vertexShader: wrapGLSL + `uniform vec3 wind; varying float vA; void main(){ vec3 p = wrapP(position, vec3(wind.x * time, -time * 26.0, wind.z * time)); p += vec3(wind.x * 0.03, 0.9, wind.z * 0.03) * end; vA = end;
+    vertexShader: wrapGLSL + `uniform vec3 wind; uniform vec4 drift; varying float vA; void main(){ vec3 p = wrapP(position, vec3(drift.x, -time * 26.0, drift.y)); p += vec3(wind.x * 0.03, 0.9, wind.z * 0.03) * end; vA = end;
       vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; vA = (1.0 - smoothstep(20.0, 34.0, -mv.z)) * mix(0.35, 0.9, end); }`,
     fragmentShader: `uniform float amount; uniform vec3 col; varying float vA; void main(){ gl_FragColor = vec4(col, vA * amount * 0.55); }` });
   rainMat.uniforms.focus = pU.focus;
   const rain = new THREE.LineSegments(rainGeo, rainMat); rain.frustumCulled = false; rain.visible = false; group.add(rain);
   const MOTE_N = 420; const moteGeo = new THREE.BufferGeometry();
   { const pos = new Float32Array(MOTE_N * 3), end = new Float32Array(MOTE_N); for (let i = 0; i < MOTE_N; i++) { pos.set([R() * BOX, R() * BOXH, R() * BOX], i * 3); end[i] = R(); } moteGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); moteGeo.setAttribute('end', new THREE.BufferAttribute(end, 1)); }
-  const moteMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, amount: { value: 0 }, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
-    vertexShader: wrapGLSL + `varying float vA; void main(){ float s = end; vec3 p = wrapP(position, vec3(sin(time * 0.3 + s * 6.0) * 1.5, time * (0.25 + s * 0.5), cos(time * 0.25 + s * 5.0) * 1.5));
-      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = (2.0 + s * 4.0) * 60.0 / max(1.0, -mv.z) * (0.6 + 0.4 * sin(time * 2.0 + s * 30.0));
+  const moteMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, dotK: pU.dotK, amount: { value: 0 }, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    vertexShader: wrapGLSL + `uniform float dotK; varying float vA; void main(){ float s = end; vec3 p = wrapP(position, vec3(sin(time * 0.3 + s * 6.0) * 1.5, time * (0.25 + s * 0.5), cos(time * 0.25 + s * 5.0) * 1.5));
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = dotK * (2.0 + s * 4.0) * 60.0 / max(1.0, -mv.z) * (0.6 + 0.4 * sin(time * 2.0 + s * 30.0));
       vA = 1.0 - smoothstep(18.0, 30.0, -mv.z); }`,
     fragmentShader: `uniform float amount; uniform vec3 col; varying float vA; void main(){ vec2 q = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.1, length(q)); gl_FragColor = vec4(col, a * vA * amount * 0.8); }` });
   const motes = new THREE.Points(moteGeo, moteMat); motes.frustumCulled = false; motes.visible = false; group.add(motes);
   // W3 snow: soft round flakes drifting with the wind and swaying (wrapped around the focus in the shader, no CPU work)
   const SNOW_N = 1400; const snowGeo = new THREE.BufferGeometry();
   { const pos = new Float32Array(SNOW_N * 3), end = new Float32Array(SNOW_N); for (let i = 0; i < SNOW_N; i++) { pos.set([R() * BOX, R() * BOXH, R() * BOX], i * 3); end[i] = R(); } snowGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); snowGeo.setAttribute('end', new THREE.BufferAttribute(end, 1)); }
-  const snowMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, amount: { value: 0 }, wind: pU.wind, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false,
-    vertexShader: wrapGLSL + `uniform vec3 wind; varying float vA; void main(){ float s = end; float fall = 1.6 + s * 1.4;
-      vec3 p = wrapP(position, vec3(wind.x * 0.7 * time + sin(time * (0.7 + s) + s * 20.0) * 0.8, -time * fall, wind.z * 0.7 * time + cos(time * (0.6 + s) + s * 13.0) * 0.8));
-      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp((1.6 + s * 2.6) * 42.0 / max(1.0, -mv.z), 1.5, 14.0);
+  const snowMat = new THREE.ShaderMaterial({ uniforms: { focus: pU.focus, time: shared.time, amount: { value: 0 }, drift: pU.drift, dotK: pU.dotK, col: { value: new THREE.Color(0xffffff) } }, transparent: true, depthWrite: false, fog: false,
+    vertexShader: wrapGLSL + `uniform vec4 drift; uniform float dotK; varying float vA; void main(){ float s = end; float fall = 1.6 + s * 1.4;
+      vec3 p = wrapP(position, vec3(drift.z + sin(time * (0.7 + s) + s * 20.0) * 0.8, -time * fall, drift.w + cos(time * (0.6 + s) + s * 13.0) * 0.8));
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = max(1.0, dotK * clamp((1.6 + s * 2.6) * 42.0 / max(1.0, -mv.z), 1.5, 14.0));
       vA = (1.0 - smoothstep(16.0, 30.0, -mv.z)) * smoothstep(0.8, 3.0, -mv.z); }`,
     fragmentShader: `uniform float amount; uniform vec3 col; varying float vA; void main(){ vec2 q = gl_PointCoord - 0.5; float a = 1.0 - smoothstep(0.15, 0.5, length(q)); gl_FragColor = vec4(col, a * vA * min(1.0, amount) * 0.9); }` });
   const snow = new THREE.Points(snowGeo, snowMat); snow.frustumCulled = false; snow.visible = false; snow.renderOrder = 2; group.add(snow);
@@ -280,7 +302,7 @@ export function createEnvironment(scene, renderer) {
   let flash = 0, flashT = 4, flash2 = -1, flashLit = 0;
 
   // ---- lights ----
-  const hemi = new THREE.HemisphereLight(0xcfeaff, 0x7bbf5a, 1.2);
+  const hemi = new THREE.HemisphereLight(0xcfeaff, 0xb39a7a, 1.2); // successor: warm neutral bounce from below (green turned undersides olive)
   const sun = new THREE.DirectionalLight(0xffffff, 2.4);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.035; sun.shadow.radius = 3;
@@ -321,6 +343,8 @@ export function createEnvironment(scene, renderer) {
     applyShadow(shadowPolicy({ camDist: fit.camDist, minHalf: shadowMin, focus, level: fit.level }));
     if (cam) {
       const D = depthPolicy({ camDist: fit.camDist, level: fit.level, camPos: cam.position });
+      if (viewFar) D.far = Math.max(D.far, viewFar);
+      if (sbOn) D.far = Math.max(D.far, cam.position.distanceTo(sbox.group.position) + 500); // the far side of the skybox ring
       if (Math.abs(cam.near - D.near) > D.near * 0.05 || Math.abs(cam.far - D.far) > D.far * 0.05) { cam.near = D.near; cam.far = D.far; cam.updateProjectionMatrix(); }
       fit.near = cam.near; fit.far = cam.far;
     }
@@ -334,17 +358,17 @@ export function createEnvironment(scene, renderer) {
   const cur = {}; const target = {};
   // W3 clock keyframes (pre-loaded) and the weather overlay (current + target, eased)
   const KF = { night: {}, dawn: {}, day: {}, sunset: {} };
-  const clockKeys = ['top', 'mid', 'horizon', 'fog', 'sun', 'hemiSky', 'hemiGround', 'hillA', 'hillB', 'cloud', 'sunDisc', 'sea', 'isle', 'isleRock'];
-  const clockNums = ['fogNear', 'fogFar', 'sunI', 'hemiI', 'stars', 'discSize'];
+  const clockKeys = ['top', 'mid', 'horizon', 'fog', 'sun', 'hemiSky', 'hemiGround', 'hillA', 'hillB', 'cloud', 'sunDisc', 'sea', 'isle', 'isleRock', 'sbTint', 'sbShade', 'sbTop', 'sbMid', 'sbHorizon'];
+  const clockNums = ['fogNear', 'fogFar', 'sunI', 'hemiI', 'stars', 'discSize', 'sbHaze'];
   const CLOCK_TRACK = [[0, 'night'], [4.6, 'night'], [6, 'dawn'], [7.8, 'day'], [16.2, 'day'], [18, 'sunset'], [19.4, 'night'], [24, 'night']];
   const NIGHT_K = { night: 1, dawn: 0.3, day: 0, sunset: 0.25 };
   let clockH = null, nightK = 0, wdirty = false, under = 0; const UW = new THREE.Color(0x1a7a9a);
   const W0 = () => ({ rain: 0, snow: 0, fog: 0, overcast: 0, lightning: 0, wx: 0, wz: 0 });
   const wcur = W0(), wtgt = W0();
   const _grey = new THREE.Color(), _tc = new THREE.Color();
-  const colorKeys = ['top', 'mid', 'horizon', 'fog', 'sun', 'hemiSky', 'hemiGround', 'hillA', 'hillB', 'cloud', 'sunDisc', 'sea', 'isle', 'isleRock', 'nebA', 'nebB', 'planetCol', 'cityCol', 'moteCol', 'rainCol'];
-  const numKeys = ['fogNear', 'fogFar', 'sunI', 'hemiI', 'stars', 'discSize', 'clouds', 'seaVis', 'hills', 'isles', 'rain', 'motes', 'nebula', 'planet', 'city', 'shafts', 'caustic', 'lightning', 'starsLow', 'seaY'];
-  const load = (dst, p) => { for (const k of colorKeys) { dst[k] = dst[k] || new THREE.Color(); dst[k].set(p[k] ?? DECOR[k] ?? 0); } for (const k of numKeys) dst[k] = p[k] ?? DECOR[k]; dst.sunDir = (dst.sunDir || new THREE.Vector3()).set(...p.sunDir).normalize(); dst.grade = (dst.grade || new THREE.Vector4()).set(...p.grade); };
+  const colorKeys = ['top', 'mid', 'horizon', 'fog', 'sun', 'hemiSky', 'hemiGround', 'hillA', 'hillB', 'cloud', 'sunDisc', 'sea', 'isle', 'isleRock', 'nebA', 'nebB', 'planetCol', 'cityCol', 'moteCol', 'rainCol', 'sbTint', 'sbShade', 'sbTop', 'sbMid', 'sbHorizon'];
+  const numKeys = ['fogNear', 'fogFar', 'sunI', 'hemiI', 'stars', 'discSize', 'clouds', 'seaVis', 'hills', 'isles', 'rain', 'motes', 'nebula', 'planet', 'city', 'shafts', 'caustic', 'lightning', 'starsLow', 'seaY', 'sbHaze'];
+  const load = (dst, p) => { const T = TONES.get(p) || {}; for (const k of colorKeys) { dst[k] = dst[k] || new THREE.Color(); dst[k].set(p[k] ?? DECOR[k] ?? T[k] ?? 0); } for (const k of numKeys) dst[k] = p[k] ?? DECOR[k] ?? T[k]; dst.sunDir = (dst.sunDir || new THREE.Vector3()).set(...p.sunDir).normalize(); dst.grade = (dst.grade || new THREE.Vector4()).set(...p.grade); };
   load(cur, PRESETS.day); load(target, PRESETS.day);
   for (const k in KF) load(KF[k], PRESETS[k]);
   for (const k of ['sun', 'hemiSky', 'hemiGround', 'fog']) KF.sunset[k].lerp(KF.day[k], 0.3); // a gentler dusk for the cycle (ground keeps its colours)
@@ -362,7 +386,7 @@ export function createEnvironment(scene, renderer) {
   };
   // clouds (children of decor, which follows the focus) fade out near the focus so they never hide the level from above
   let cloudK = 1;
-  const fadeClouds = () => { for (const c of clouds) { const rr = Math.hypot(c.position.x, c.position.z), kk = Math.min(1, Math.max(0, (rr - 110) / 40)) * cloudK; c.visible = kk > 0.02; c.scale.setScalar(Math.max(0.001, kk)); } };
+  const fadeClouds = () => { if (sbOn) { for (const c of clouds) c.visible = false; return; } for (const c of clouds) { const rr = Math.hypot(c.position.x, c.position.z), kk = Math.min(1, Math.max(0, (rr - 110) / 40)) * cloudK; c.visible = kk > 0.02; c.scale.setScalar(Math.max(0.001, kk)); } };
   let blend = 1;
   const apply = () => {
     skyU.stars.value = cur.stars; skyU.sunDir.value.copy(cur.sunDir); skyU.sunCol.value.copy(cur.sunDisc); skyU.discSize.value = cur.discSize;
@@ -376,6 +400,9 @@ export function createEnvironment(scene, renderer) {
     sea.visible = cur.seaVis > 0.02; seaMat.opacity = Math.min(1, cur.seaVis); sea.position.y = cur.seaY;
     planet.visible = cur.planet > 0.02; planet.scale.setScalar(Math.max(0.001, cur.planet)); planetMat.color.copy(cur.planetCol); ringMat.opacity = 0.55 * Math.min(1, cur.planet);
     city.visible = cur.city > 0.02; city.scale.y = Math.max(0.001, cur.city); cityMat.color.copy(cur.cityCol);
+    if (sbOn) { // the skybox stands in for all of this; the water surface overhead (undersea) stays
+      for (const m of hills) m.visible = false; for (const g of isles) g.visible = false; city.visible = false; sea.visible = sea.visible && cur.seaY > 0;
+    }
     rainMat.uniforms.col.value.copy(cur.rainCol);
     motes.visible = cur.motes > 0.02; moteMat.uniforms.amount.value = cur.motes; moteMat.uniforms.col.value.copy(cur.moteCol);
     shafts.visible = cur.shafts > 0.02; shaftMat.opacity = 0.07 * cur.shafts;
@@ -388,11 +415,13 @@ export function createEnvironment(scene, renderer) {
     _tc.setRGB(0.42 * db, 0.46 * db, 0.52 * db); _grey.setRGB(0.78 * db, 0.8 * db, 0.84 * db);
     scene.fog.color.copy(cur.fog).lerp(_tc, oc * 0.75).lerp(_grey, fg * 0.75); scene.background.copy(scene.fog.color);
     scene.fog.near = Math.max(2, cur.fogNear * (1 - 0.97 * fg) * (1 - 0.45 * oc)); scene.fog.far = Math.max(scene.fog.near + 25, cur.fogFar * (1 - 0.9 * fg) * (1 - 0.3 * oc));
-    _tc.setRGB(0.2 * db, 0.23 * db, 0.28 * db); skyU.top.value.copy(cur.top).lerp(_tc, oc * 0.85).lerp(_grey, fg * 0.5);
-    _tc.setRGB(0.3 * db, 0.33 * db, 0.39 * db); skyU.mid.value.copy(cur.mid).lerp(_tc, oc * 0.85).lerp(_grey, fg * 0.7);
+    _tc.setRGB(0.2 * db, 0.23 * db, 0.28 * db); skyU.top.value.copy(sbOn ? cur.sbTop : cur.top).lerp(_tc, oc * 0.85).lerp(_grey, fg * 0.5);
+    _tc.setRGB(0.3 * db, 0.33 * db, 0.39 * db); skyU.mid.value.copy(sbOn ? cur.sbMid : cur.mid).lerp(_tc, oc * 0.85).lerp(_grey, fg * 0.7);
     if (under) { scene.fog.color.lerp(_tc.copy(UW).multiplyScalar(db), 0.85); scene.background.copy(scene.fog.color); scene.fog.near = 0.5; scene.fog.far = Math.min(scene.fog.far, 38); }
-    skyU.horizon.value.copy(cur.horizon).lerp(scene.fog.color, Math.max(oc, fg) * 0.85);
+    skyU.horizon.value.copy(sbOn ? cur.sbHorizon : cur.horizon).lerp(scene.fog.color, Math.max(oc, fg) * 0.85);
     skyU.stars.value = cur.stars * (1 - oc);
+    if (viewK) { scene.fog.near += (viewFar - scene.fog.near) * viewK * viewK; scene.fog.far += (viewFar * 2 - scene.fog.far) * viewK * viewK; }
+    toneSkybox(oc, fg, db);
     _tc.setRGB(0.36 * db, 0.39 * db, 0.45 * db); cloudMat.color.copy(cur.cloud).lerp(_tc, oc * 0.8); cloudMat.emissive.copy(cloudMat.color).multiplyScalar(0.25);
     hillMatA.color.copy(cur.hillA).multiplyScalar(1 - 0.35 * oc).lerp(scene.fog.color, fg * 0.85); hillMatB.color.copy(cur.hillB).multiplyScalar(1 - 0.35 * oc).lerp(scene.fog.color, fg * 0.8);
     cloudMat.color.lerp(scene.fog.color, fg * 0.6); isleTop.color.copy(cur.isle).lerp(scene.fog.color, fg * 0.85); isleRock.color.copy(cur.isleRock).lerp(scene.fog.color, fg * 0.85); seaMat.color.copy(cur.sea).lerp(scene.fog.color, Math.max(fg, oc * 0.5) * 0.85);
@@ -404,6 +433,13 @@ export function createEnvironment(scene, renderer) {
     shared.night.value = nightK; shared.wet.value = Math.min(1, wcur.rain * 1.2);
     lightK.sun = 1 - 0.68 * oc - 0.3 * fg; lightK.hemi = 1 - 0.3 * oc + 0.05 * fg;
   }
+  // light, night, haze and weather for the skybox, from the same blended values as everything else
+  function toneSkybox(oc, fg, db) {
+    skyU.enc.value = sbOn ? 1 : 0; if (!sbOn) return;
+    sbU.uTint.value.copy(cur.sbTint).multiplyScalar(1 - 0.3 * oc); sbU.uShade.value.copy(cur.sbShade); sbU.uHaze.value.copy(skyU.horizon.value); sbU.uSun.value.copy(cur.sunDir);
+    sbU.uNight.value = Math.max(nightK > 0.4 ? Math.min(1, (nightK - 0.4) * 2.5) : 0, under ? 0.6 : 0); sbU.uOver.value = Math.min(1, Math.max(oc, fg * 0.6, cur.rain * 0.7)) * db; sbU.uClouds.value = sbox.own || cur.clouds > 0.02 ? 1 : 0;
+    sbU.uHazeK.value = cur.sbHaze * (1 + 0.35 * oc + 1.1 * fg + under); if (viewK) sbU.uHazeK.value += (0.25 + 0.3 * fg - sbU.uHazeK.value) * viewK;
+  }
   const lightK = { sun: 1, hemi: 1 };
   apply();
 
@@ -411,6 +447,15 @@ export function createEnvironment(scene, renderer) {
   const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sz = new THREE.Vector3(), _st = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
   const env = {
     sky: 'day', sun, hemi, group, presets: PRESETS, setShadowRange,
+    // successor scenery: the level's settings.skybox, or null / undefined for the old hills, islands, clouds and sea
+    setDotScale(k) { pU.dotK.value = k; }, // pixel look: 1 / size of one enlarged pixel
+    setSkybox(spec) { sbox.set(spec); const on = !!sbox.spec; if (on !== sbOn) { sbOn = on; apply(); } else if (on) wdirty = true; return on; },
+    skybox: sbox,
+    // both parts of a level's sky in one call: colours and scenery
+    setLevelSky(settings, instant = false) { env.setSky(settings?.sky, instant); env.setSkybox(settings?.skybox); },
+    // The skybox editor. far > 0: draw this far and hold the scenery where it is (it stops following the view); k 0..1 clears fog and
+    // haze, for looking at the whole ring from outside. 0 = normal again.
+    setOverview(far = 0, k = 1) { viewFar = Math.max(0, +far || 0); viewK = viewFar ? Math.min(1, Math.max(0, k)) : 0; apply(); },
     // V2-11: level bounds for the shadow / depth fit (Box3, {min, max}, or null = measure the scene ~1 Hz)
     fitLevel(b) {
       if (!b) { levelFixed = null; levelScanT = 0; return; }
@@ -446,7 +491,10 @@ export function createEnvironment(scene, renderer) {
     },
     update(dt = 0, focus) {
       dt = Math.min(dt || 0, 0.1);
-      shared.time.value += dt;
+      // Wraps after 1 h 45 min: a 32-bit shader number counts coarser steps the larger it gets, so rain, snow and water would start to
+      // jerk after a night. Every sin(time * rate) with a rate in thousandths meets itself again at 2000 pi.
+      shared.time.value = (shared.time.value + dt) % (2000 * Math.PI);
+      { const w = pU.wind.value, d = pU.drift.value; d.set((d.x + w.x * dt) % BOX, (d.y + w.z * dt) % BOX, (d.z + w.x * 0.7 * dt) % BOX, (d.w + w.z * 0.7 * dt) % BOX); }
       if (focus) focusV.copy(focus);
       let dirty = false;
       if (blend < 1) {
@@ -462,7 +510,8 @@ export function createEnvironment(scene, renderer) {
       const wk = 1 - Math.exp(-dt * 0.9); let wmove = false;
       for (const k in wtgt) { const d = wtgt[k] - wcur[k]; if (d > 1e-4 || d < -1e-4) { wcur[k] += d * wk; wmove = true; } }
       if (dirty) apply(); else if (wmove || wdirty) frameApply(); wdirty = false;
-      decor.position.set(focusV.x, 0, focusV.z);
+      if (!viewFar) decor.position.set(focusV.x, 0, focusV.z);
+      if (sbOn) { if (!viewFar) sbox.group.position.set(focusV.x, 0, focusV.z); sbU.uCenter.value.copy(sbox.group.position); }
       // S3 dynamic sky effects
       const tt0 = shared.time.value;
       pU.focus.value.copy(focusV);
@@ -496,7 +545,7 @@ export function createEnvironment(scene, renderer) {
       try { sfx.setListener?.(focusV); } catch (e) {}
     },
     dispose() {
-      scene.remove(group); scene.remove(dome);
+      sbox.dispose(); scene.remove(group); scene.remove(dome);
       dome.geometry.dispose(); skyMat.dispose();
       planetMat.dispose(); planetGeo.dispose(); ringMat.dispose(); ringGeo.dispose(); cityMat.dispose(); cityTex?.dispose(); cityGeo.dispose();
       rainGeo.dispose(); rainMat.dispose(); snowGeo.dispose(); snowMat.dispose(); shared.night.value = 0; shared.wet.value = 0; moteGeo.dispose(); moteMat.dispose(); shaftMat.dispose(); shaftGeo.dispose(); hillMatA.dispose(); hillMatB.dispose(); cloudMat.dispose(); seaMat.dispose(); isleTop.dispose(); isleRock.dispose(); isleGeoRock.dispose(); isleGeoTop.dispose(); isleTree.dispose();

@@ -5,7 +5,7 @@
 // PLAN2 (S1): sockets {handR, handL, overhead, back, head} (Groups; this.sockets), setHeld(obj, rec, info) (item in handR,
 //   grip conventions in systems/weapons.js), setBackItem(obj, rec) (back items: origin on the hero's back, item extends to -Z),
 //   swingAnim({anim:'slashR'|'slashL'|'chop'|'thrust'|'spin'|'bash', dur, active, color, heavy}) (+ swing trail ribbon),
-//   aimPose(on), drawPose(on), blockPose(on), recoilAnim(kind), reloadAnim(s), castAnim(), kickAnim(), setCarry(null|'overhead'|'hand'),
+//   aimPose(on), drawPose(on), blockPose(on), recoilAnim(kind), reloadAnim(s), castAnim(), kickAnim(), setCarry(null|'front'|'hand', item), drawCarried(item),
 //   setRiderPose('ride'|'sit'|'stand'|'hang'|'pilot'|'prone'|null), setCostume({colors:{body,accent,skin}, hat(kit), back(kit)}|null),
 //   heldTipWorld(out) -> bool (muzzle / blade tip in world space).
 // W7-09: look layers merged hero < level costume < workshop outfit: setHeroLook(layer), setCostume(c) (defineCostume record),
@@ -34,6 +34,10 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { createRng } from '../core/rng.js';
 import { softShadowTexture } from '../gfx/particles.js';
 import { attachSilhouette } from '../gfx/silhouette.js';
+import { buildSuccessorPip, updateSuccessorFace } from './player/pipkit.js';
+import { PipAnim, PIP_JOINTS } from './player/pipanim.js'; // the successor's poses, soft limbs and hand / foot contacts
+// TOYBOX successor: the Wind Waker + 3DS Pip (player/pipkit.js). false rebuilds the classic Build 42 model.
+export const SUCCESSOR_PIP = { on: true };
 
 const TAU = Math.PI * 2;
 const _rimInv=new THREE.Matrix4(),_rimAim=new THREE.Vector3(),_rimLocal=[0,0],_rimEdge=[0,0];
@@ -45,7 +49,7 @@ const C = {
 };
 const ease = (x) => { x = clamp(x, 0, 1); return 1 - (1 - x) * (1 - x) * (1 - x); };
 const easeIO = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
-const JOINTS = ['torsoY', 'torsoX', 'torsoZ', 'headX', 'headY', 'armLX', 'armLZ', 'armRX', 'armRZ', 'legLX', 'legRX', 'legLZ', 'legRZ', 'bodyY', 'flipX', 'flipZ', 'spinY', 'mouth', 'capeX', 'wingFlap'];
+const JOINTS = ['torsoY', 'torsoX', 'torsoZ', 'headX', 'headY', 'armLX', 'armLZ', 'armRX', 'armRZ', 'legLX', 'legRX', 'legLZ', 'legRZ', 'bodyY', 'flipX', 'flipZ', 'spinY', 'mouth', 'capeX', 'wingFlap', ...PIP_JOINTS];
 const ANGLE_KEYS = new Set(['flipX', 'flipZ', 'spinY']);
 
 export class PlayerModel {
@@ -83,6 +87,7 @@ export class PlayerModel {
     this.prevYaw = 0; this.yawRate = 0;
     this.setPowerups([]);
     this._buildSockets();
+    this.pip = this.limbs ? new PipAnim(this) : null;
     this._buildSwingTrail();
     this.swingA = null; this.aimOn = false; this.drawOn = false; this.blockOn = false; this.recoilT = 0; this.reloadT = 0; this.reloadDur = 1;
     this._initLook();
@@ -138,9 +143,12 @@ export class PlayerModel {
   blockPose(on) { this.blockOn = !!on; }
   recoilAnim(kind) { this.recoilT = 0.16; if (kind === 'throw') this.throwAnim(); }
   reloadAnim(s = 1) { this.reloadT = s; this.reloadDur = s; }
+  // unarmed combo: { n: 1 left | 2 right | 3 left hook, dur, active: [from, to], heavy }; the fist is fully out during `active`
+  punchAnim(o) { this.pip?.startPunch(o); }
   castAnim() { this.castT = 0.4; }
   kickAnim() { this.kickT = 0.25; }
-  setCarry(mode) { this.carryMode = mode || null; }
+  setCarry(mode, item = null) { this.carryMode = (item || !this.pip) && mode || null; if (this.pip) { if (this.carryMode) this.pip.load.start(item); else this.pip.load.stop(); } }
+  drawCarried(item) { return this.pip ? this.pip.load.draw(item) : false; }
   setRiderPose(pose) { this.riderPose = pose || null; }
   setCostume(c) { this._layers.costume = c || null; this._applyLook(); }
   // ---------- W7-09 hero looks: layers hero < level costume < workshop outfit, merged by _applyLook ----------
@@ -227,18 +235,23 @@ export class PlayerModel {
     this.setPowerups([...(this.powerups || [])]); // boots / mittens (respect powerup colours)
     this._clearLookObjs(); this._resetSuitBits();
     this.hat.visible = hat === 'beanie';
+    if (this.hairNoBeanie) { this.hairNoBeanie.visible = !this.hat.visible; this.hairUnderHat.visible = this.hat.visible; }
     this.scarfRing.visible = this.scarfTail.visible = scarf;
     const B = this._B();
     const keep = (o) => { if (o) this._lookObjs.push(o); return o; };
     const SL = ly.suit?._look || null;
+    // hats and face pieces are drawn around the classic head (centre 0.3, radius 0.36); fit them to the head he has now
+    const fit = this.headFit || { y: 0.3, k: 1 }, onHead = () => { const g = keep(B.group(this.head, 0, fit.y, 0)); g.scale.setScalar(fit.k); return B.group(g); };
+    // a cap's dome has to be tall enough to cover the crown
+    const capB = { ...B, hemi: (r, hex, par, x, y, z, sx = 1, sy = 1, sz = 1, ...a) => B.hemi(r, hex, par, x, y, z, sx, r >= 0.37 && y < 0.1 ? Math.max(sy, 0.96) : sy, sz, ...a) };
     this._suitFlashObjs = [];
-    if (SL && hat === 'suit') { try { const g = keep(B.group(this.head, 0, 0.3, 0)); SL.hat(B, g, L); this.hatObj = g; this._suitFlashObjs.push(g); } catch (e) { console.error('[suit hat ' + ly.suit.suit + ']', e); } }
-    else if (hatFn) { try { const h = hatFn(this.kit); if (h) { this.sockets.head.add(h); keep(h); } } catch (e) { console.error(e); } }
-    else if (hat && HAT_BUILD[hat]) { try { HAT_BUILD[hat](B, keep(B.group(this.head, 0, 0.3, 0)), L); } catch (e) { console.error('[hat ' + hat + ']', e); } }
+    if (SL && hat === 'suit') { try { const g = onHead(); SL.hat(capB, g, L); this.hatObj = g; this._suitFlashObjs.push(g); } catch (e) { console.error('[suit hat ' + ly.suit.suit + ']', e); } }
+    else if (hatFn) { try { const h = hatFn(this.kit); if (h) { const g = keep(B.group(this.head, 0, fit.y + 0.42 * fit.k, 0)); g.scale.setScalar(fit.k); g.add(h); } } catch (e) { console.error(e); } }
+    else if (hat && HAT_BUILD[hat]) { try { HAT_BUILD[hat](capB, onHead(), L); } catch (e) { console.error('[hat ' + hat + ']', e); } }
     if (SL && back === 'suit') { try { const g = keep(B.group(this.sockets.back, 0, 0, 0)); SL.back(B, g, L); this._suitFlashObjs.push(g); } catch (e) { console.error('[suit back ' + ly.suit.suit + ']', e); } }
     else if (backFn) { try { const b = backFn(this.kit); if (b) { this.sockets.back.add(b); keep(b); } } catch (e) { console.error(e); } }
     else if (back && BACK_BUILD[back]) { try { BACK_BUILD[back](B, keep(B.group(this.sockets.back, 0, 0, 0)), L); } catch (e) { console.error('[back ' + back + ']', e); } }
-    if (face && FACE_BUILD[face]) { try { FACE_BUILD[face](B, keep(B.group(this.head, 0, 0.3, 0)), L); } catch (e) { console.error('[face ' + face + ']', e); } }
+    if (face && FACE_BUILD[face]) { try { FACE_BUILD[face]({ ...B, paintedFace: !!this.headFit }, onHead(), L); } catch (e) { console.error('[face ' + face + ']', e); } }
     if (SL) {
       const track = [], TB = this._B(track);
       try { this._suitFx = SL.extras?.(TB, this, L) || null; } catch (e) { console.error('[suit extras ' + ly.suit.suit + ']', e); }
@@ -296,7 +309,7 @@ export class PlayerModel {
     let gripX = this.gripRest ?? Math.PI * 0.75;
     const D = this.direct || (this.direct = null);
     // carrying a prop
-    if (this.carryMode === 'overhead') { T.armLX = T.armRX = -2.85; T.armLZ = -0.32; T.armRZ = 0.32; T.headX = Math.min(T.headX, 0); }
+    if (this.carryMode === 'front') { T.armLX = T.armRX = -1.2; T.armLZ = -0.45; T.armRZ = 0.45; T.headX = Math.min(T.headX, 0); }
     else if (this.carryMode === 'hand') { T.armLX = T.armRX = -1.25; T.armLZ = -0.25; T.armRZ = 0.25; }
     if (this.kickT > 0) { const f = Math.sin((1 - this.kickT / 0.25) * Math.PI); T.legRX = -1.2 * f; }
     if (this.castT > 0) { const f = Math.sin((1 - this.castT / 0.4) * Math.PI); T.armLX = T.armRX = -2.2 * f - 0.4; T.armLZ = -0.5 * f; T.armRZ = 0.5 * f; T.headX = -0.2 * f; }
@@ -365,6 +378,7 @@ export class PlayerModel {
     };
     this.M = M;
     const body = this.bodyG;
+    if (SUCCESSOR_PIP.on) buildSuccessorPip(this, M); else {
     // legs (hip pivots)
     this.legs = []; this.boots = [];
     for (const sx of [-1, 1]) {
@@ -422,6 +436,8 @@ export class PlayerModel {
     this.pom = new THREE.Group(); this.pom.position.set(0, 0.45, 0); hat.add(this.pom);
     this._sph(0.12, M.pom, this.pom, 0, 0.06, 0, 1, 1, 1, 14);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; this._sph(0.055, M.pom, this.pom, Math.cos(a) * 0.09, 0.06 + Math.sin(i * 2.1) * 0.05, Math.sin(a) * 0.09, 1, 1, 1, 8); }
+    }
+    const torso = this.torso;
     // wings (powerup)
     this.wings = new THREE.Group(); this.wings.position.set(0, 0.42, -0.27); torso.add(this.wings);
     this.wingParts = [];
@@ -451,7 +467,7 @@ export class PlayerModel {
   // ---------- external triggers ----------
   squash(sy = 1) { this.sq = sy; this.sqV = 0; }
   stroke() { this.strokeT = 0.45; }
-  throwAnim(down = false) { this.throwDown = down; this.throwT = 0.25; }
+  throwAnim(down = false, two = false) { this.throwDown = down; this.throwTwo = two && !!this.pip; this.throwT = this.throwTwo ? 0.38 : 0.25; }
   onState(s, prev) { if (s === 'jump' || s === 'jump2' || s === 'jump3') this.mouthOpen = 0.4; }
   setPowerups(ids) {
     this.powerups = new Set(ids || []);
@@ -560,8 +576,8 @@ export class PlayerModel {
     this.leanZ += (leanZ - this.leanZ) * (1 - Math.exp(-dt / 0.07));
     this.leanG.rotation.set(this.leanX, 0, this.leanZ);
 
-    this._pose(dt, p, sp);
-    this._apply(dt, p, sp);
+    if (this.pip) this.pip.frame(dt, p, sp);
+    else { this._pose(dt, p, sp); this._apply(dt, p, sp); }
     this._secondary(dt, p, sp);
     this._effects(dt, p);
     if (this._suitFx?.update) { try { this._suitFx.update(dt, p, this); } catch (e) { if (!this._sfxErr) { this._sfxErr = true; console.error('[suit fx]', e); } } }
@@ -685,7 +701,11 @@ export class PlayerModel {
       case 'dead': {
         const d = p.deadT || 0;
         T.armLX = T.armRX = -2.8; T.armLZ = -0.6; T.armRZ = 0.6; T.legLX = -0.4; T.legRX = 0.4; T.mouth = 1; T.headX = -0.3;
-        if (p.deathReason === 'fall') { tuck(); this.direct = { flipX: d * 6 }; }
+        if (p.deathReason === 'fall') { // the figure falls on, out of sight; the hero's own position waits for the respawn
+          const g = p._t?.gravityDown || 40, end = p._t?.terminal || 30, v = clamp(p.fallSpeed || 0, -end, end), t1 = (end - v) / g;
+          T.bodyY = -(d < t1 ? v * d + g * d * d / 2 : v * t1 + g * t1 * t1 / 2 + end * (d - t1));
+          tuck(); this.direct = { flipX: d * 6, bodyY: T.bodyY };
+        }
         else {
           const hop = d < 0.45 ? 0 : (() => { const u = d - 0.45; return 9 * u - 16 * u * u; })();
           T.bodyY = Math.max(-3, hop);
@@ -788,7 +808,11 @@ export class PlayerModel {
     if(p.suit)modePose(T,p,this);
     if (!p.climb?.turn && st!=='climbUp' && st!=='climb') this._gearPose(dt, p);
   }
+  // suits pose a few states of their own on either model (player/suitlook.js, suitMotion.js)
+  suitPose(st, T, p, dt, h) { return (SUIT_STATES.has(st) || st === 'wallrun') && poseSuit(st, T, p, this, dt, h); }
+  suitMode(T, p) { modePose(T, p, this); }
   _runPose(sp, dt) {
+    if (this.pip) return this.pip.run(sp, dt);
     const T = this.tgt;
     const k = clamp(sp / 8.5, 0, 1.4);
     const prev = this.phase;
@@ -1006,8 +1030,10 @@ export class PlayerModel {
     let ey = 1;
     if (this.blinkDur > 0) { this.blinkDur -= dt; ey = 0.12; }
     if (p.state === 'dead' || p.state === 'hurt' || p.state === 'bonk') ey = 0.25 + 0.2 * Math.sin(t * 25);
+    if (this._sleep) ey = 0.12;
     if (p.state === 'poundLand' || p.state === 'pound' && p.poundPhase === 1) ey = 0.6;
     this.eyes.scale.y = ey;
+    if (this._faces) updateSuccessorFace(this);
     const look = clamp(this.yawRate * 0.02, -0.03, 0.03);
     for (const pu of this.pupils) pu.position.x += ((pu.position.x > 0 ? 0.12 : -0.12) + look - pu.position.x) * 0.2;
     if (this.strokeT > 0) this.strokeT -= dt;
@@ -1085,6 +1111,7 @@ export class PlayerModel {
     for (const h of MODEL_HOOKS) { try { h.dispose?.(this, this.ctx); } catch (e) {} }
     this._clearLookObjs(); this._resetSuitBits(); this._lash?.mesh.parent?.remove(this._lash.mesh); this._lash?.mesh.material.dispose();
     this.silhouette?.dispose(); this.silhouette = null;
+    this.pip?.dispose();
     this.root.parent?.remove(this.root);
     this.shadow.parent?.remove(this.shadow);
     this.trail?.parent?.remove(this.trail);
@@ -1092,6 +1119,7 @@ export class PlayerModel {
     this.swMat?.dispose();
     for (const g of this.geos) g.dispose();
     for (const m of this.mats) m.dispose();
+    for (const t of this._faces || []) t.dispose();
     this.shadowMat.dispose();
     this.trailMat?.dispose();
   }
@@ -1270,7 +1298,8 @@ const BACK_BUILD = {
 };
 const FACE_BUILD = {
   specs(B, g, L) { for (const sx of [-1, 1]) { const r = B.tor(0.1, 0.015, L.hatDark, g, sx * 0.125, 0.02, 0.33); r.rotation.x = 0; } B.box(0.06, 0.015, 0.015, L.hatDark, g, 0, 0.04, 0.35); },
-  mask(B, g, L) { const m = B.tor(0.352, 0.07, L.hatDark, g, 0, 0.03, 0); m.scale.set(1, 1, 0.75); },
+  mask(B, g, L) { const m = B.tor(0.352, 0.07, L.hatDark, g, 0, 0.03, 0); m.scale.set(1, 1, 0.75);
+    if (B.paintedFace) for (const sx of [-1, 1]) { const e = B.sph(0.062, 0xffffff, g, sx * 0.13, 0.03, 0.385, 1, 1.1, 0.4, 14); e.rotation.y = sx * 0.3; B.sph(0.034, 0x1c1c24, g, sx * 0.128, 0.03, 0.402, 1, 1.25, 0.4, 12).rotation.y = sx * 0.3; } }, // the band hides painted eyes, so the mask has its own
   freckles(B, g, L) { for (const sx of [-1, 1]) for (const [x, y] of [[0.17, -0.06], [0.22, -0.04], [0.2, -0.1]]) B.sph(0.014, 0xb86a3a, g, sx * x, y, Math.sqrt(Math.max(0, 0.36 * 0.36 - x * x - y * y)) * 0.97, 1, 1, 0.4, 6); },
   mustache(B, g, L) { for (const sx of [-1, 1]) { const m = B.sph(0.07, L.hair, g, sx * 0.07, -0.12, 0.33, 1.4, 0.55, 0.6, 10); m.rotation.z = sx * 0.3; } },
   warpaint(B, g, L) { for (const sx of [-1, 1]) for (const y of [-0.05, -0.1]) { const s = B.box(0.12, 0.022, 0.02, L.pom, g, sx * 0.21, y, 0.275); s.rotation.y = sx * 0.62; } },

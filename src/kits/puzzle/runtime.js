@@ -10,6 +10,7 @@ import { levelRooms, cellWorld, cellOf, inGrid, columns, topOf, blockAt, evaluat
 import { solveRoom } from './solver.js';
 import { roomMesh, roomColliders, beamCol, drawBoard, C0 } from '../../parts/kit_puzzle.js';
 import { createPuzzleHud, starsFor } from '../../ui/puzzle/hud.js';
+import { rewindKeep } from '../../play/rewindOrder.js';
 
 const TAU = Math.PI * 2;
 const MEM = new WeakMap();
@@ -37,13 +38,13 @@ export function createPuzzle(ctx, world) {
   let SAVE;
   if (inGame) { const d = ctx.save.data; SAVE = d.puzzle && typeof d.puzzle === 'object' ? d.puzzle : (d.puzzle = { best: {} }); }
   else { const key = world || ctx; SAVE = MEM.get(key); if (!SAVE) { SAVE = { best: {} }; MEM.set(key, SAVE); } }
-  SAVE.best ||= {};
+  SAVE.best ||= {}; rewindKeep(SAVE);
   const { rooms: R0, loose } = levelRooms(level, getDef);
   const fire = (trigger, payload = {}) => { try { ctx.rules?.fire?.(trigger, payload); } catch (e) {} };
   const emit = (kind, detail = {}) => { try { ctx.events?.emit?.('puzzle', { kind, ...detail }); } catch (e) {} };
   const sfx = (name, pos, o) => { try { ctx.audio?.play?.(name, { pos, volume: 0.7, ...(o || {}) }); } catch (e) {} };
   const burst = (kind, pos, o) => { try { ctx.particles?.burst?.(kind, pos, o || {}); } catch (e) {} };
-  const showHud = cfg.hud !== false, allowUndo = cfg.undo !== false, allowHints = cfg.hints !== false;
+  const allowUndo = cfg.undo !== false, allowHints = cfg.hints !== false;
 
   // ------------------------------------------------------------------------------------------------ rooms
   const rooms = R0.map((R) => {
@@ -311,7 +312,7 @@ export function createPuzzle(ctx, world) {
   const worldYawOf = (rr, d) => { const [x, z] = rotY(DX[d], DZ[d], rr.R.yaw); return Math.atan2(x, z); };
   function enterRoom(rr) {
     if (K.room === rr) return; leaveRoom(); K.room = rr; H.lastIdx = -1; H.padLock = -1;
-    K.hud?.show(showHud); camHint(rr, true); emit('enter', { room: rr.R.id });
+    K.hud?.show(true); camHint(rr, true); emit('enter', { room: rr.R.id });
   }
   function clearHint() {
     if (!hintArrow) return;
@@ -510,7 +511,8 @@ export function createPuzzle(ctx, world) {
   };
   K.dispose = () => { if (K.disposed) return; K.disposed = true; endGrab(); try { K.hud?.dispose(); } catch (e) {} clearHint(); for (const rr of rooms) camHint(rr, false); BEAM_GEO.dispose(); for (const m of beamMats.values()) m.dispose(); };
   try { ctx.registerSystem?.(sys, { phase: 'pre', name: 'puzzle', pausable: true, builtin: true }); } catch (e) { console.error('[puzzle] registerSystem', e); }
-  try { if (typeof document !== 'undefined' && document.body && !document.__qaStub && showHud) K.hud = createPuzzleHud(ctx); } catch (e) { console.error('[puzzle hud]', e); }
+  try { if (typeof document !== 'undefined' && document.body && !document.__qaStub) K.hud = createPuzzleHud(ctx); } catch (e) { console.error('[puzzle hud]', e); }
   K._commit = (rr, mv) => commit(rr, mv);
+  ctx.rewind?.add({ name: 'puzzle', roots: [rooms, H], get: () => [grab], set: (v) => { [grab] = v; } }); // checkpoint rewind (play/rewind.js)
   return K;
 }

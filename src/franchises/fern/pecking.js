@@ -6,9 +6,10 @@
 // The player is rank 1 on foot, rank 4 while Primal Growth lasts, and their mount's rank while riding.
 import * as THREE from 'three';
 import { EnemyBase, fwd, yawOf, rand } from '../../parts/enemies_base.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
-const live = new WeakMap(); // ctx -> {idols, giantUntil, ...}
+const live = rewindTable(new WeakMap()); // ctx -> {idols, giantUntil, ...}
 export function fernState(ctx) { let s = live.get(ctx); if (!s) { s = { idols: 0, giantUntil: -1, tamed: 0, eggs: 0 }; live.set(ctx, s); } return s; }
 export const now = (ctx) => (typeof ctx?.time === 'number' ? ctx.time : performance.now() / 1000);
 

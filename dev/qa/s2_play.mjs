@@ -199,6 +199,7 @@ section('gear', (bad) => {
     if (!d.weaponId) continue;
     const rec = registry.getWeapon(d.weaponId); const issues = [];
     const s = mkWorld([...flat(80), P(d.id, [0, 0, 1.5]), P('enemy_walker', [0, 0, 4.5])], [0, 0.05, 0], 0, { silent: true });
+    s.w.level.settings.onDeath = 'keep'; // the idle hero may die on the way; this checks the drop, not the rewind
     const { w, p, inp } = s; n++; p.hp = p.maxHp = 99; const eq = w.ctx.equipment;
     s.run(40, () => { inp.move.z = 0.5; }); inp.move.z = 0; s.run(10);
     if (!eq?.has?.(d.weaponId)) issues.push('not picked up');

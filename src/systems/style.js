@@ -278,6 +278,7 @@ function createStyle(ctx) {
     hud.hide();
   };
   installW3Style(S, ctx, { on, play, fx, now, sys });
+  ctx.rewind?.add({ name: 'style', roots: [hist, mhist, lastHit], get: () => [spellTag, spellT, killT, killN, stompChain, lastState, airT, airChain, wallChain, ride, rideAcc, rideT, lastLJ, wasAir], set: (v) => { [spellTag, spellT, killT, killN, stompChain, lastState, airT, airChain, wallChain, ride, rideAcc, rideT, lastLJ, wasAir] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }
 

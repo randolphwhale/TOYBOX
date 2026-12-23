@@ -186,8 +186,8 @@ export class EnemyBase extends Actor {
     if (!this.dying) { if (!kin) this.afterPhysics(dt, ctx); this.behavior?.afterPhysics?.(dt); }
     if (!this.dying) this.animate(dt, ctx);
     this.updateVisualFx(dt);
-    const killY = ctx.level?.settings?.killY ?? -30;
-    if (!this.dying && this.pos.y < killY) { this.dying = null; this.finishDeath(); }
+    const zones = ctx.worldRef?.deathZones;
+    if (!this.dying && (zones ? zones.enemyOut(this) : this.pos.y < (ctx.level?.settings?.killY ?? -30))) { this.dying = null; this.finishDeath(); }
   }
   // W3 Clockwork Sky: part.props.activeAt / def.activeAt / this.activeAt = 'night' | 'day' => the enemy dozes (stands still,
   // little Zzz puffs) outside its time of day (ctx.clock.night; no clock => the sky decides). Checked every 0.5 s.
@@ -422,5 +422,5 @@ export function styleFor(kind) {
   }
 }
 const INSTANT = new Set(['stomp', 'pound', 'dive', 'head', 'star', 'shell', 'crush', 'explosion']);
-export function disposeTree(o) { o.traverse?.((m) => { if (m.isMesh) { if (!m.geometry?.userData?.shared) m.geometry?.dispose?.(); if (m.userData.ownMat) m.material?.dispose?.(); } }); }
+export function disposeTree(o) { o.traverse?.((m) => { if (m.isMesh || m.isLine || m.isPoints) { if (!m.geometry?.userData?.shared) m.geometry?.dispose?.(); if (m.userData.ownMat) m.material?.dispose?.(); } }); }
 export { wrapAngle, angleApproach };

@@ -22,7 +22,7 @@ const TABS = [
   { id: 'menu', label: 'Menus', ic: 'grid', ro: true },
   { id: 'editor', label: 'Editor', ic: 'pencil', ro: true },
 ];
-const SWIM_ROWS = ['up', 'jump', 'crouch', 'attack'], CLIMB_ROWS = ['up', 'down', 'left', 'right', 'jump', 'crouch', 'action', 'attack'];
+const SWIM_ROWS = ['up', 'jump', 'crouch', 'spin', 'attack'], CLIMB_ROWS = ['up', 'down', 'left', 'right', 'jump', 'crouch', 'action', 'spin'];
 const KB_ROWS = [
   [['Backquote', 1], ['Digit1', 1], ['Digit2', 1], ['Digit3', 1], ['Digit4', 1], ['Digit5', 1], ['Digit6', 1], ['Digit7', 1], ['Digit8', 1], ['Digit9', 1], ['Digit0', 1], ['Minus', 1], ['Equal', 1], ['Backspace', 2]],
   [['Tab', 1.5], ['KeyQ', 1], ['KeyW', 1], ['KeyE', 1], ['KeyR', 1], ['KeyT', 1], ['KeyY', 1], ['KeyU', 1], ['KeyI', 1], ['KeyO', 1], ['KeyP', 1], ['BracketLeft', 1], ['BracketRight', 1], ['Backslash', 1.5]],
@@ -33,8 +33,8 @@ const KB_ROWS = [
 const KB_SHORT = { Backquote: '`', Backspace: '⌫', Tab: 'Tab', CapsLock: 'Caps', Enter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', MetaLeft: '⌘', AltLeft: 'Alt', Space: '', AltRight: 'Alt', ControlRight: 'Ctrl' };
 const SCHEME_CARDS = [
   { id: 'auto', title: 'Both at once', sub: 'Keys + mouse and two hands both work. Prompts follow what you touch.', art: 'both' },
-  { id: 'km', title: 'Keys + Mouse', sub: 'Left hand on WASD, mouse to look, click to attack, right-click to aim.', art: 'km' },
-  { id: 'th', title: 'Two Hands on Keys', sub: 'No mouse needed: right hand orbits the camera and attacks from the keyboard.', art: 'th' },
+  { id: 'km', title: 'Keys + Mouse', sub: 'Left hand on WASD, mouse to look. Left button spins, right attacks, middle aims.', art: 'km' },
+  { id: 'th', title: 'Two Hands on Keys', sub: 'No mouse needed: right hand orbits the camera, spins and attacks from the keyboard.', art: 'th' },
 ];
 
 const CSS = `
@@ -267,7 +267,11 @@ export class ControlsPanel {
     const seg = (items, cur, on) => { const btns = items.map(([v, label, ic]) => h('button', { class: cur === v ? 'on' : '', onclick: () => { on(v); this.rerender(); }, html: (ic ? icon(ic, 14) : '') + label })); return [h('div', { class: 'tb-seg' }, btns), btns]; };
     const opt = (title, sub, ctrl) => h('div', { class: 'tb-opt' }, h('div', { class: 'lbl' }, h('b', {}, title), h('small', {}, sub)), ctrl);
     let [s1, b1] = seg([['arrows', 'Arrow keys'], ['ijkl', 'I J K L']], b.thPreset, (v) => b.setPreset(v));
-    this.list.append(opt('Two-hands camera keys', b.thPreset === 'ijkl' ? 'Fingers rest on J K L ;  H attacks, ; aims, O interacts. Best on keyboards where arrows + Space jam.' : 'Arrows orbit, / attacks, . aims, Enter interacts, Right Shift puts the camera behind you.', s1)); this.addRow(b1);
+    this.list.append(opt('Two-hands camera keys', b.thPreset === 'ijkl' ? 'I J K L orbit, U spins, H attacks, semicolon aims, O interacts. Best on keyboards where arrows + Space jam.' : 'Arrows orbit, comma spins, slash attacks, full stop aims, Enter interacts, Right Shift puts the camera behind you.', s1)); this.addRow(b1);
+    const [r1, rb1] = seg([[false, 'Hold'], [true, 'Toggle']], b.opts.runToggle, (v) => b.setOpt('runToggle', v));
+    this.list.append(opt('Run', 'Hold the run key, or press it once to run until you stop', r1)); this.addRow(rb1);
+    const [r2, rb2] = seg([[true, 'On'], [false, 'Off']], b.opts.doubleTapRun, (v) => b.setOpt('doubleTapRun', v));
+    this.list.append(opt('Double-tap to run', 'From a standstill, tap a direction twice and hold it to run until you stop', r2)); this.addRow(rb2);
     const [s2, b2] = seg([[null, 'Automatic'], ['hold', 'Hold'], ['toggle', 'Toggle']], b.opts.aimMode, (v) => b.setOpt('aimMode', v));
     this.list.append(opt('Aim', 'Automatic: hold with the mouse, toggle with two hands', s2)); this.addRow(b2);
     const [s3, b3] = seg([[true, 'Hold'], [false, 'Instant']], b.opts.holdRetry, (v) => b.setOpt('holdRetry', v));

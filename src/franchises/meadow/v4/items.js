@@ -17,6 +17,7 @@ import { Collectible, toWorld, burst, sound } from '../../../gfx/partkit.js';
 import { liveSet, Mech, num } from '../../../parts/mech_util.js';
 import { sensorCyl, climbVolume, oneWay } from '../../../collision/shapes.js';
 import { MW, TAU, clamp, n0, CN, at, flower, leafPad, eyes, TAGS } from './common.js';
+import { rewindTable } from '../../../play/rewindOrder.js';
 
 const v1 = new THREE.Vector3();
 const spinMesh = (kit, y, build) => { const s = kit.group(); s.name = 'spin'; s.position.y = y; build(s); return kit.group(s); };
@@ -58,7 +59,7 @@ class Pick extends Collectible {
 const P = (id, label, description, size, build, fn, o = {}) => ({ id, category: 'items', franchise: 'meadow', label, description, size, scaleMode: 'none', tier: o.tier ?? 0, tags: TAGS('pickup', ...(o.tags || [])), props: o.props || {},
   buildMesh: (part, kit) => spinMesh(kit, o.y ?? 0.45, (s) => build(kit, s)), colliders: () => [sensorCyl(0.5, 1)], create: (part, ctx) => (o.Cls ? new o.Cls(part, ctx) : new Pick(part, ctx, fn)) });
 const report = (ctx, tag) => { try { ctx.objectives?.report?.('collect', { tag, tags: [tag] }); } catch (e) {} };
-const petals = new WeakMap();
+const petals = rewindTable(new WeakMap());
 class WindKey extends Collectible {
   constructor(part, ctx) { super(part, ctx, { spinRate: 3, radius: 0.55, centerY: 0.5 }); this.R = n0(part.props?.radius, 12); this.dur = n0(part.props?.time, 4); this.frozen = []; this.ft = 0; }
   onCollect(ctx) { const c = toWorld(this, 0, 0.5, 0); for (const e of ctx.world?.entities || []) if ((e.isClockwork || e.members) && e.pos && e.pos.distanceTo(c) < this.R && e.onRuleAction) { try { if (e.onRuleAction('motionStop', {})) this.frozen.push(e); } catch (er) {} } sound(ctx, 'clock', { pos: c }); burst(ctx, 'sparkle', c, { count: 16, color: MW.sun }); this.object3D.visible = false; }

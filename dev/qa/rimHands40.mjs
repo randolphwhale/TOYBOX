@@ -1,5 +1,7 @@
 // Native running jump, key release before the catch, hold, shimmy and
 // climb. Read back each boot position and hand mesh on the moving slab.
+// Shimmying is hand over hand: one mitten at a time leaves the lip, the other
+// one always holds it. At rest and while pulling up, both hold it.
 import {engine,makeWorld} from './lib.mjs';
 import {Vector3 as V,Quaternion as Q} from 'three';
 import {handGap} from './gravity40/handGap.mjs';
@@ -26,7 +28,7 @@ for(const [key,up] of Object.entries(frames))for(const mode of ['stationary','tr
   block('ground',0,-1,0,30,1,30),part('p','start',at(0,.1,-4.27)),
   block('deck',0,0,3,8,3.3,4,moving?shift:{})]});
  const p=w.player,i=w.input,deck=w.byId.get('deck');
- let n=0,hi=-Infinity,lo=Infinity,samples=0,pulls=0,rebuilds=0,old,peak=0,x0,travel=0,z0,drift=0;
+ let n=0,hi=-Infinity,lo=Infinity,samples=0,pulls=0,rebuilds=0,old,peak=0,x0,travel=0,z0,drift=0,lift=0,steps=0,wasUp=false,still=0;
  const local=()=>p.pos.clone().applyQuaternion(inv);
  const material=()=>{
   const rot=new Q().setFromAxisAngle(u,deck.yaw);
@@ -48,7 +50,10 @@ for(const [key,up] of Object.entries(frames))for(const mode of ['stationary','tr
     z0??=z;drift=Math.max(drift,Math.abs(z-z0));
     const g=handGap(p);
     if(p.state==='climb')pulls++;
-    hi=Math.max(hi,...g);lo=Math.min(lo,...g);samples++;
+    const by=g.map(Math.abs).sort((a,b)=>a-b),up=g.some(v=>v>.035);
+    still=keys.includes('a')||keys.includes('d')?0:still+1;
+    if(up&&!wasUp)steps++;wasUp=up;lift=Math.max(lift,...g);
+    lo=Math.min(lo,...g);hi=Math.max(hi,by[0],...(still>26?g:[]));samples++;
     peak=Math.max(peak,p.model.root.position.distanceTo(p.pos));
    }
   }
@@ -60,16 +65,17 @@ for(const [key,up] of Object.entries(frames))for(const mode of ['stationary','tr
   const anchor=material().x;
   frames(15,'d');const right=material().x;frames(22,'a');const left=material().x;
   assert(anchor-right>.24&&left-right>.25,'shimmy controls');
-  frames(16);
+  frames(34);
   frames(2,'j');frames(36);
   assert(p.grounded&&!p.dead&&Math.abs(local().y-3.3)<.025,'landing');
   assert(samples>48&&pulls>=2);
   if(moving&&key!=='down')assert(rebuilds>20);
   assert(moving?travel>.1:travel<.002,'support movement '+travel);
   assert(peak<.02&&drift<.012,'material drift');
-  for(const hand of p.model.mittens)assert(Math.abs(hand.position.y+.3)<1e-5,'hand not released');
+  for(const arm of p.model.limbs.arm)assert(Math.abs(arm.stretch-1)<.02,'hand not released '+arm.stretch);
+  assert(steps>=3&&lift>.05&&lift<.2,'hand over hand '+steps+' '+lift);
   assert(Math.max(-lo,hi)<.035,'missed lip');
-  console.log('PASS',name,JSON.stringify({samples,pulls,rebuilds,travel:+travel.toFixed(3),drift:+drift.toFixed(6),lo:+lo.toFixed(4),hi:+hi.toFixed(4)}));pass++;
+  console.log('PASS',name,JSON.stringify({samples,pulls,rebuilds,steps,lift:+lift.toFixed(3),travel:+travel.toFixed(3),drift:+drift.toFixed(6),lo:+lo.toFixed(4),hi:+hi.toFixed(4)}));pass++;
  }catch(e){console.error('FAIL',name,e.message.slice(0,80),JSON.stringify({n,samples,pulls,rebuilds,travel,drift,lo,hi,local:local().toArray()}));fail++}
  finally{i.simulateBlur();w.dispose()}
 }

@@ -1,6 +1,7 @@
 // tide mechanisms: deck cannon, rope swing, capstan, plank trap, TIDE RISER + moon dial (signature Rising Tide), bubble column,
 // whirlpool, powder keg chain, ship-wheel deck, driftwood raft, buoy, lock gate, gangplank, diving bell, geyser coral,
 // message bottle, dig spot, pressure plate, tidal mill, signal lantern (checkpoint), brass vault door.
+import { strikeBtn } from '../../input/strike.js';
 import * as THREE from 'three';
 import { ellipsoid, surface, box, cyl, sensor, sensorCyl } from '../../collision/shapes.js';
 import { Mech, num, bool, str, chan, hurtPlayer, spawnPart, liveSet, chanColor, lamp, toLocal } from '../../parts/mech_util.js';
@@ -26,7 +27,7 @@ const refs = (g, o) => { g.userData.refs = { ...(g.userData.refs || {}), ...o };
 export function struckBy(ent, ctx, r = 1.6, cy = 0.6) {
   const c = ent.world ? ent.world(0, cy, 0) : ent.pos;
   if ((ctx.world?.entitiesInRadius?.(c, r, (e) => e.isProjectile && e.fromPlayer && e.alive) || []).length) return true;
-  const p = ctx.player; if (p && !p.dead && ctx.input?.attack?.pressed && ctx.equipment?.active && p.pos.distanceTo(c) < r + 1.2) return true;
+  const p = ctx.player; if (p && !p.dead && strikeBtn(ctx.input)?.pressed && ctx.equipment?.active && p.pos.distanceTo(c) < r + 1.2) return true;
   return false;
 }
 function waterSurface(ctx, pos) { try { const w = ctx.world?.waterAt?.(_u.set(pos.x, pos.y, pos.z), 40); return w ? w.surfaceY : null; } catch (e) { return null; } }

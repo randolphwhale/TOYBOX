@@ -81,7 +81,7 @@ export function createHomeHud(H) {
     frame(dt) {
       // status pill (4x a second)
       statT -= dt; if (dirty || statT <= 0) { statT = 0.25; dirty = false; const h = H.hour; const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 6) * 10; const wx = WX[H.weatherKind] || WX.clear;
-        stat.innerHTML = `<span><b>Day ${H.day}</b></span><span>${PH[H.phase]} ${hh}:${String(mm).padStart(2, '0')}</span><span>${wx[0]} ${wx[1]}</span><span>✦ <b>${Math.round(H.sparks || 0)}</b></span>`; }
+        stat.innerHTML = `${H.ctx?.sky?.owns ? '' : `<span><b>Day ${H.day}</b></span><span>${PH[H.phase]} ${hh}:${String(mm).padStart(2, '0')}</span><span>${wx[0]} ${wx[1]}</span>`}<span>✦ <b>${Math.round(H.sparks || 0)}</b></span>`; }
       // prompt
       const busy = H.busy?.() && !H.act?.locked?.();
       const near = !busy && !F && !H.panelOpen && !H.decor?.active ? H.near : null;

@@ -18,6 +18,7 @@
 //   Events: 'palLevel' {pal, rec, lvl}, 'palEvolved' {pal, rec, branch, stage}, 'palHatched' {pal, rec, fr}.
 import * as THREE from 'three';
 import { EnemyBase, yawOf } from '../parts/enemies_base.js';
+import { sizedName } from '../parts/sizes.js';
 import { makeIcons, iconMat } from './stealth.js';
 import { createHatchery, normRec, decoratePal, animateDecor, formScale, formName, canEvolve, leaning, levelHasHatchery, BRANCHES } from './hatchery.js';
 
@@ -445,7 +446,7 @@ export function createPals(ctx) {
       }
       if (!best) return false;
       const ok = P.tameable(best);
-      if (ok !== true) { sfx(ctx, 'clang', best.pos, { pitch: 1.2 }); icons.show(best, 't:' + ok, 1.2, 0.5); if (ctx.time - wildToastT > 4) { wildToastT = ctx.time; toast(ctx, `${best.def?.label ?? 'That one'} can't be netted`); } return true; }
+      if (ok !== true) { sfx(ctx, 'clang', best.pos, { pitch: 1.2 }); icons.show(best, 't:' + ok, 1.2, 0.5); if (ctx.time - wildToastT > 4) { wildToastT = ctx.time; toast(ctx, `${sizedName(best.def, best.part) || 'That one'} can't be netted`); } return true; }
       let amt = 0.34;
       const st = best._w3st;
       const bfx = Math.sin(best.yaw ?? 0), bfz = Math.cos(best.yaw ?? 0);
@@ -538,5 +539,6 @@ export function createPals(ctx) {
     else if (levelHasHatchery(ctx)) { const act = H.activeRecs().slice(0, MAX_PALS); if (act.length) pending = act; }
     store.recs = pending ? pending.slice() : [];
   } catch (e) { console.error('[hatchery]', e); H = null; }
+  ctx.rewind?.add({ name: 'pals', roots: [store, list, eating, lures], get: () => [pending, respawnQ, treatT, favToastT, wildToastT], set: (v) => { [pending, respawnQ, treatT, favToastT, wildToastT] = v; } }); // checkpoint rewind (play/rewind.js)
   return P;
 }

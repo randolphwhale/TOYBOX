@@ -1,3 +1,4 @@
+import { shelfBooks } from './books.js';
 // Tiny marquetry patterns. One extrusion per horizontal run; merged by
 // material along with the timber, turned legs and brasswork of the host.
 const glyphs={
@@ -103,6 +104,7 @@ export function collection(C,f){
       for(let j=0;j<4;j++)B(W,.09,D,wood,0,j*(H-.09)/3,0);
       framed(0,H-.60,.17,.77,.51);
       if(f.form==='cupboard'){for(const j of [-1,1]){B(.55,1.13,.1,wood,j*.29,.1,.25);C.sph(.045,gold,j*.102,.75,.3);}}
+      else if(C.readable&&f.model==='book')shelfBooks(C,C.readable,{w:W-.14,rows:[.61,.09],z:.05,h:.31,d:.24});
       else for(const y of [.09,.61])for(let i=-1;i<=1;i++)pie(i*.35,y,0,i);
       break;
   }

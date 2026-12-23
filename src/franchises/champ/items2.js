@@ -11,6 +11,7 @@ import { Collectible, toWorld, burst, sound } from '../../gfx/partkit.js';
 import { registerPowerup } from '../../play/powerups.js';
 import { C, medal } from './models.js';
 import { hype } from './hype.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
 const spinG = (kit, y, ...kids) => { const s = kit.group(...kids); s.name = 'spin'; s.position.y = y; return s; };
@@ -27,7 +28,7 @@ registerPowerup({ id: 'champ_energy_gel', label: 'Energy Gel', color: C.lime, du
   step(p, dt) { const grounded = p.grounded; if (!grounded) GEL.air = true; else { if (GEL.air) { GEL.air = false; GEL.acc = 0; } if (Math.hypot(p.vel.x, p.vel.z) > 4) { const before = Math.floor(GEL.acc / 1.5); GEL.acc = Math.min(4.6, GEL.acc + dt); const now = Math.floor(GEL.acc / 1.5); if (now > before && now <= 3) { p._audio?.('coin', { pitch: 1 + now * 0.2, volume: 0.4 }); p._burst?.('sparkle', p.pos.clone().setY(p.pos.y + 1.8), { count: 4, color: C.lime }); } } } },
   onGain() { GEL.acc = 0; GEL.air = false; }, onLose() { GEL.acc = 0; } });
 
-const STOPPED = new Set();
+const STOPPED = rewindTable(new Set());
 registerPowerup({ id: 'champ_stopwatch', label: 'Stopwatch', color: C.silver, duration: 5, absorbsHit: false, franchise: 'champ', description: 'Every clockwork piece stops for 5 s',
   onGain(p, ctx) { STOPPED.clear(); for (const e of ctx.entities || []) { const c = clockOf(e); if (c && c.running !== false && typeof c.stop === 'function') { c.stop(); STOPPED.add(c); } } toast(ctx, 'Time out! The course is frozen'); try { ctx.audio?.play?.('whistle', { pitch: 0.8 }); } catch (e) {} },
   onLose() { for (const c of STOPPED) { try { c.start(); } catch (e) {} } STOPPED.clear(); } });

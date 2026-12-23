@@ -31,5 +31,6 @@ export function createRng(seed = 1) {
   rng.pick = (arr) => (arr && arr.length ? arr[Math.floor(rng() * arr.length)] : undefined);
   rng.fork = (key) => createRng(hashSeed(s0 + ':' + String(key ?? '')));
   rng.reset = () => { a = s0 || 0x9e3779b9; };
+  rng.state = () => a; rng.setState = (v) => { a = v | 0; };
   return rng;
 }

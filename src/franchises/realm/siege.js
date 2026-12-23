@@ -81,7 +81,7 @@ class TrebuchetEnt extends Mech {
     for (let i = this.stones.length - 1; i >= 0; i--) {
       const s = this.stones[i]; s.t += dt; const k = Math.min(1, s.t / s.T);
       _a.lerpVectors(s.from, s.to, k); _a.y += Math.sin(k * Math.PI) * (4 + this.range * 0.35); if (s.mesh) { s.mesh.position.copy(_a); s.mesh.rotation.x += dt * 6; }
-      if (k >= 1) { blastAt(this.ctx, this, s.to.clone().setY(s.to.y + 0.5), 2.4, this.dmg); s.mesh?.parent?.remove(s.mesh); this.stones.splice(i, 1); }
+      if (k >= 1) { blastAt(this.ctx, this, s.to.clone().setY(s.to.y + 0.5), 2.4, this.dmg); this.scrap(s.mesh); this.stones.splice(i, 1); }
     }
     const l = this.playerLocal();
     if (l && l.z < -1.4 && l.z > -3.6 && Math.abs(l.x) < 1.6 && Math.abs(l.y) < 1.5) {
@@ -89,7 +89,8 @@ class TrebuchetEnt extends Mech {
       const inp = ctx.input || {}; if (inp.action?.pressed && this.cd <= 0) { consumePress(inp); this.fire(); }
     }
   }
-  dispose() { for (const s of this.stones) s.mesh?.parent?.remove(s.mesh); this.stones.length = 0; this._ring?.parent?.remove(this._ring); }
+  scrap(m) { if (!m) return; m.parent?.remove(m); m.traverse((o) => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); }
+  dispose() { for (const s of this.stones) this.scrap(s.mesh); this.stones.length = 0; this.scrap(this._ring); this._ring?.material.dispose(); }
 }
 const trebuchet = M({ id: 'realm_trebuchet', label: 'Trebuchet', size: [3, 5.5, 4.4], tags: ['siege', 'engine', 'catapult', 'lob', 'breach', 'artillery'], linkGroup: 'receiver',
   description: 'A counterweight siege engine that lobs a stone onto its target ring (Range ahead; the ring brightens while a stone flies). Stand behind it and press Interact, hit it, or fire it on its channel; with Every (s) set it fires on its own (an enemy crew). The stone bursts: it breaks Fort Walls and Hollow Walls and hurts foes and heroes in the ring',

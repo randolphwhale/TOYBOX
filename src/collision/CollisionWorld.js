@@ -582,7 +582,7 @@ export class CollisionWorld {
       c.toLocal(body._sx0, body._sz0, _g); const bx = _g[0] - lx, bz = _g[1] - lz, bl = Math.hypot(bx, bz);
       if (bl > 1e-5) { const u = bx / bl, v = bz / bl, t = rayFree(u, v); if (t < Infinity && t <= Math.max(bt + r, bl + 0.05)) { bt = t; bu = u; bv = v; } }
     }
-    if (upPen < bt + r && upPen < 1.2) { p.y += upPen + 1e-4; return true; }
+    if (upPen < bt + r && upPen < 1.2 && !(Number.isFinite(bt) && this._wallHere(body, c))) { p.y += upPen + 1e-4; return true; }
     if (this._pushAlong(body, c, r, H, step)) return true; // p2_moving: swept into us: out ahead of it
     if (!Number.isFinite(bt)) return false;
     if (body._carried || c.moving) body.squeezedBy = c;
@@ -740,6 +740,12 @@ export class CollisionWorld {
     return ml > 1e-6;
   }
 
+  // player only (body.wallDeg): is the top of c, right under the body, too steep even to slide down? The straight side of a block
+  // that leans because gravity does (c.original: its untilted self) counts from leanDeg. Pipes keep their ride up and down.
+  _wallHere(body, c) {
+    if (!body.wallDeg || !c.curvedTop || c.round || c.flags.quarterPipe) return false;
+    return c.normalAt(body.pos.x, body.pos.z, _n).y < Math.cos((c.original && !c.original.curvedTop ? body.leanDeg : body.wallDeg) * DEG);
+  }
   _vertical(body, cands, r, H, step, snap, grounded, prevFeet) {
     const p = body.pos, v = body.vel;
     if (v.y <= 0) {
@@ -776,6 +782,8 @@ export class CollisionWorld {
         if (p.y > top + (grounded ? snap : 0) + 1e-4) continue;
         if (c === this._pg && grounded) { keep = c; keepTop = top; keepEdge = top > centre + 1e-4; } // (checked against the best below)
         if (top <= bestTop) continue;
+        // too steep to slide down: a wall. It holds nobody up, and the horizontal pass pushes him off it as he falls
+        if ((!grounded || body.sliding) && top <= centre + 1e-4 && this._wallHere(body, c)) continue;
         // headroom check for step-ups: don't pop up into a ceiling
         if (top > prevFeet + 0.02 && this._blockedAbove(body, cands, r, H, top, c)) continue;
         bestTop = top; best = c; bestEdge = top > centre + 1e-4;

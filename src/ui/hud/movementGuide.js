@@ -29,7 +29,7 @@ export function movementGuide(p) {
     if (deep || enabled('waterJump')) button('jump',deep ? 'Rise' : 'Hop out');
     button('crouch',deep ? 'Sink' : 'Dive under');
     if (p._unarmed?.() === false) button('attack',p.loadout?.carry?.item ? 'Throw' : 'Attack',false);
-    else if (enabled('swimDash')) button('attack',deep ? 'Swim dash' : 'Splash');
+    if (enabled('swimDash')) button('spin',deep ? 'Swim dash' : 'Splash');
     button('action','Interact',false);
   } else if (ledge) {
     title = 'Ledge';
@@ -54,7 +54,7 @@ export function movementGuide(p) {
     }
     if (!over) button('crouch',bars ? 'Drop' : 'Slide down',!bars);
     button('action','Let go');
-    if (k === 'net' && !over && enabled('spin')) button('attack',C.crossable ? 'Spin through' : 'Spin');
+    if (k === 'net' && !over && enabled('spin')) button('spin',C.crossable ? 'Spin through' : 'Spin');
   }
   return { title, context, rows, hints };
 }
