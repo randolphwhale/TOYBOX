@@ -1,5 +1,5 @@
-import { THREE, V3, TAU, rng } from '../worldkit.js';
-import { skinWater, tubeSkin, addBubbles, poseBubbles, tickWater } from './_water.js';
+import { THREE, V3, TAU } from '../worldkit.js';
+import { skinWater, tubeSkin, tickWater } from './_p_water.js';
 // opts.points: the middle line [[x, y, z], ...] in metres; opts.radius; opts.closed (a ring). As before, the tube rests on y = 0.
 const line = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 const ARCH = line(10, (t) => [0, Math.sin(t * Math.PI) * 4, (t - 0.5) * 12]); // the old default: 12 m long, 4 m rise
@@ -12,13 +12,9 @@ function spec({ points = ARCH, radius = 1.6, closed = false } = {}) {
 }
 export default {
   id: 'water_tube', label: 'Water Tube', family: 'Water', size: [4, 6, 12],
-  build(opts = {}) {
-    const { curve, radius: r, closed } = spec(opts), L = curve.getLength(), n = Math.min(40, Math.round(L * 0.8)), R = rng(4), g = skinWater(tubeSkin(curve, r, closed), 0.045), P = Array.from({ length: n }, () => [R() * TAU, Math.sqrt(R()) * 0.62 * r]), S = curve.getSpacedPoints(200), q = V3();
-    addBubbles(g, { n, life: L / 1.2, r: [0.06, 0.16], path: (i, k) => { const f = k * 200, j = Math.min(199, f | 0); q.copy(S[j]).lerp(S[j + 1], f - j); const [a, d] = P[i], b = a + k * 5; return [q.x + Math.cos(b) * d, q.y + Math.sin(b) * d * 0.9, q.z + Math.sin(b + 1.3) * d * 0.5]; } });
-    return g;
-  },
-  animate(group, t) { tickWater(t); poseBubbles(group, t); },
+  build(opts = {}) { const { curve, radius, closed } = spec(opts); return skinWater(tubeSkin(curve, radius, closed), 0.045); },
+  animate(group, t) { tickWater(t); },
   variants: [{ label: 'Arch', opts: {} }, { label: 'Wave', opts: { points: WAVE } }, { label: 'Ring', opts: { points: RING, closed: true, radius: 1.2 } }, { label: 'Spiral', opts: { points: SPIRAL, radius: 1.4 } }],
   hitbox: (opts = {}) => { const { curve, radius: r, closed } = spec(opts), n = Math.max(3, Math.ceil(curve.getLength() / (r * 0.8))); return Array.from({ length: n }, (_, i) => { const p = curve.getPointAt(closed ? i / n : i / (n - 1)); return { type: 'sphere', size: [r], pos: [p.x, p.y, p.z], sensor: true, note: 'water: swim along it' }; }); },
-  notes: 'A slide of water bent through the air: swim in at one end and out at the other. Bubbles stream along it and show the way. The path is free, so it can be an arch, a wave, a ring or a spiral.',
+  notes: 'A fat tube of clear water bent through the air: swim in at one end and out at the other. The path is free, so it can be an arch, a wave, a ring or a spiral.',
 };

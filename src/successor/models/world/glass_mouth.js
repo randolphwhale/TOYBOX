@@ -1,36 +1,25 @@
-import { Model, arrowPts } from '../worldkit.js';
-import { tones, line, glass, streaks, joint, strap, chevron, fizz, drift, finish, lying, toy, COLOURS, AX, R, TAU, mix, extrude, tube, THREE, clamp, lathe } from './_pipes.js';
-const Z0 = -1.66; // the rim; the doorstep reaches out to -2.3
-const LEN = 2 - Z0, CROWN = 2.72;
-// the horn: opens up and to the sides while its floor stays level, so Pip can walk straight in
-const horn = (u, a) => { const z = Z0 + u * LEN, s = clamp((-0.3 - z) / (-0.3 - Z0)), f = Math.pow(s, 2.1), ry = mix(R, 1.27, f); return [mix(R, 1.46, f), ry, ry - R]; };
-const flow = () => [line([0, AX, Z0], [0, AX, 2], horn)];
-const plate = (w, z0, z1, h, top) => { const o = [[-w, z1], [-w, mix(z0, z1, 0.45), 0], ...Array.from({ length: 9 }, (_, i) => { const a = Math.PI + (i + 0.5) / 9 * Math.PI; return [Math.cos(a) * w, mix(z0, z1, 0.45) + Math.sin(a) * (z1 - z0) * 0.45, 0]; }), [w, mix(z0, z1, 0.45), 0], [w, z1]]; return extrude(o.map(([x, z, r]) => [x, -z, r]).reverse(), h, { bevel: 0.05, round: 0.05, steps: 1, bseg: 2 }).rotateX(-Math.PI / 2).translate(0, top - h / 2, 0); };
+import { Model, THREE, tube, warp, extrude, arrowPts, TAU, V3 } from '../worldkit.js';
+import { shine } from './_plain.js';
+import { tones, line, pipe, gleam, joint, puff, drift, finish, lying, plump, COLOURS, AX } from './_p_pipes.js';
+const Z = -1.5, HOOP = 1.17, FATH = 0.25; // the doorway hoop
+const flow = () => line([0, AX, Z], [0, AX, 2], plump(0.06));
+const tongue = () => { const o = [[-0.78, 0], [0.78, 0]]; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; o.push([Math.cos(a) * 0.78, 0.12 + Math.sin(a) * 0.63]); } return o; };
 export default {
-  id: 'glass_mouth', label: 'Glass Pipe, Dock', family: 'Pipes', size: [3.34, 3.12, 4.3],
+  id: 'glass_mouth', label: 'Glass Pipe, Dock', family: 'Pipes', size: [2.84, 2.6, 4.3],
   build({ color = 'berry' } = {}) {
-    const m = new Model(), T = tones(color), P = flow()[0];
-    glass(m, T, P, { u0: 0, u1: 0.975, rings: 14, seg: 36, dye: (u) => clamp((-0.5 - Z0 - u * LEN) / (-0.5 - Z0)) });
-    joint(m, T, 'forward'); strap(m, T, [0, AX, -0.12], [0, 0, 1]);
-    // candy striped rim that runs round the horn
-    const S = 8, K = 60, rim = tube(Array.from({ length: K }, (_, i) => P.surf(0, i / K * TAU, 0.05)), 0.165, 0.165, { closed: true, seg: S, rings: K }).toNonIndexed(), n = rim.attributes.position.count, c = new Float32Array(n * 3), A = new THREE.Color(T.band), B = new THREE.Color(T.cream);
-    for (let i = 0; i < n; i++) (Math.floor(Math.floor(i / 6 / S) / 3) % 2 ? B : A).toArray(c, i * 3);
-    rim.setAttribute('color', new THREE.BufferAttribute(c, 3)); m.add(rim, toy());
-    // two rounded steps up to the floor
-    m.add(plate(1.3, -2.3, -1.36, 0.16, 0.16), toy(), { tone: T.dark });
-    m.add(plate(0.98, -2.1, -1.36, 0.2, 0.31), toy(), { tone: T.cream });
-    m.add(extrude([[0, 0.17], [-0.36, -0.03], [-0.36, -0.19], [0, 0.01], [0.36, -0.19], [0.36, -0.03]], 0.06, { bevel: 0.02, round: 0.02, steps: 1, bseg: 1 }).rotateX(Math.PI / 2), toy(), { p: [0, 0.32, -1.93], tone: T.band });
-    for (const z of [-0.75, 0.42, 1.12]) chevron(m, T, P, (z - Z0) / LEN);
-    streaks(m, P, { u0: (0.16 - Z0) / LEN, u1: (1.42 - Z0) / LEN }); streaks(m, P, { u0: (-1.38 - Z0) / LEN, u1: (-0.4 - Z0) / LEN, rings: 14, w: 0.1 });
-    // crown badge: a fat arrow nods down at the doorway
-    const F = 0.2; m.add(lathe([[0, -F], [0.31, -F, 0.01], [0.33, -F - 0.04, 0.02], [0.41, -F - 0.02, 0.05], [0.41, F + 0.02, 0.05], [0.33, F + 0.04, 0.02], [0.31, F, 0.01], [0, F]], { seg: 24, steps: 1 }).rotateX(Math.PI / 2), toy(), { p: [0, CROWN, Z0], tone: T.cream });
-    for (const f of [-1, 1]) m.add(new THREE.CircleGeometry(0.325, 24), toy(), { p: [0, CROWN, Z0 + f * (F + 0.008)], r: [0, f < 0 ? Math.PI : 0, 0], tone: T.dark, ao: false });
-    const w = m.node('arrow', [0, CROWN, Z0]); for (const f of [-1, 1]) m.add(extrude(arrowPts(0.44, 0.44, 0.42), 0.11, { bevel: 0.035, round: 0.035, steps: 1, bseg: 1 }), toy(), { in: w, p: [0, 0, f * 0.255], r: [0, 0, Math.PI], tone: T.cream, ao: false });
-    fizz(m, T, 3); return finish(m.done());
+    const m = new Model(), T = tones(color), P = flow();
+    pipe(m, P, { u1: 0.98 }); joint(m, T, 'forward'); gleam(m, P, 0.24, 0.6);
+    // a fat round doorway, flat where it stands on the ground
+    const hoop = tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return V3(Math.sin(a) * HOOP, AX + Math.cos(a) * HOOP, Z); }), FATH, FATH, { closed: true, seg: 8, rings: 24 });
+    m.add(warp(hoop, (v) => { v.y = Math.max(0, v.y); }, -1), shine(T.door), { ao: false });
+    // doorstep with one arrow: walk in here
+    m.add(extrude(tongue(), 0.2, { bevel: 0.07, round: 0, steps: 1, bseg: 1 }).rotateX(-Math.PI / 2), shine(T.door), { p: [0, 0.1, -1.55], ao: false });
+    m.add(extrude(arrowPts(0.8, 0.46, 0.42), 0.07, { bevel: 0.025, round: 0, steps: 1, bseg: 1 }).rotateX(Math.PI / 2), shine(T.band), { p: [0, 0.22, -1.96], ao: false });
+    puff(m); return finish(m.done());
   },
-  animate(g, t) { drift(g, t, flow(), 3); const w = g.getObjectByName('arrow'); if (w) w.position.y = CROWN + Math.sin(t * 3.2) * 0.035; },
+  animate(g, t) { drift(g, t, flow()); },
   variants: COLOURS,
-  hitbox: [{ ...lying('forward', -0.7, 2.7), note: 'the pipe' }, { type: 'box', size: [2.5, 0.16, 0.9], pos: [0, 0, -1.82], note: 'step' }, { type: 'box', size: [1.9, 0.15, 0.7], pos: [0, 0.16, -1.72], note: 'step' },
-    ...[-1, 1].map((s) => ({ type: 'box', size: [0.26, 1.9, 0.9], pos: [s * 1.36, 0.5, -1.4], note: 'side of the horn' })), { type: 'box', size: [2.2, 0.25, 0.9], pos: [0, 2.5, -1.4], note: 'top of the horn' }],
-  notes: 'The way in and out: a glass horn that opens wide with a candy striped rim, two low steps and an arrow that says come in. The badge on the crown nods its arrow down at the doorway. The mouth is on the back side of the piece and the bolted collar on the front joins the next pipe, just as before. Steps, horn and pipe are solid and the doorway is open.',
+  hitbox: [{ ...lying('forward', -1.25, 3.25), note: 'the pipe' }, { type: 'box', size: [1.5, 0.2, 0.95], pos: [0, 0, -1.8], note: 'doorstep' },
+    ...[-1, 1].map((s) => ({ type: 'box', size: [0.45, 1.9, 0.5], pos: [s * 1.17, 0.23, Z], note: 'side of the doorway' })), { type: 'box', size: [1.7, 0.45, 0.5], pos: [0, 2.13, Z], note: 'top of the doorway' }],
+  notes: 'The way in and out: a big yellow doorway ring and a low step with one arrow. The doorway is at the back of the piece and the collar at the front joins the next pipe, as before. Everything is solid except the open doorway.',
 };

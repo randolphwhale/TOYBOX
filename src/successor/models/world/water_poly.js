@@ -1,5 +1,5 @@
 import { TAU } from '../worldkit.js';
-import { poolWater, zoneBoxes, tickWater } from './_water.js';
+import { poolWater, zoneBoxes, tickWater } from './_p_water.js';
 // opts.points: the outline as [[x, z], ...] drawn inside 8 x 8 m. opts.size stretches that drawing, exactly as the game scales a lake.
 const SIZE = [8, 2, 8], round = (n, f) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, r = f(a); return [Math.cos(a) * r, Math.sin(a) * r]; });
 const POND = round(40, (a) => 3.6 + 0.3 * Math.sin(2 * a + 0.5) + 0.15 * Math.cos(3 * a)); // the old default pond
@@ -13,5 +13,5 @@ export default {
   animate(group, t) { tickWater(t); },
   variants: [{ label: 'Pond', opts: {} }, { label: 'Big lagoon', opts: { points: LAGOON, size: [20, 3, 16] } }, { label: 'Winding river', opts: { points: RIVER, size: [10, 1, 20] } }, { label: 'Star pool', opts: { points: STAR, size: [8, 1, 8] } }],
   hitbox: (opts = {}) => zoneBoxes(outline(opts), (opts.size || SIZE)[1]),
-  notes: 'Water in any outline you draw: ponds, lagoons, winding rivers, even a star. The foam rim follows every bend and corner. You swim in it.',
+  notes: 'The same clear water in any outline you draw: ponds, lagoons, rivers, even a star. The pale line follows every bend and corner.',
 };
