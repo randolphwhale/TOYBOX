@@ -16,6 +16,7 @@ import { sampleLevel } from './sampleLevel.js';
 import { stampSkybox, wantsSkybox } from './skybox/spec.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { getBindings } from './input/Bindings.js';
+import { ShaderWarmup } from './gfx/shaderWarmup.js';
 import { installDepthOrder, orderWorldDepth } from './gfx/depthOrder.js';
 import { isBuiltin, makeEditCopy } from './games/index.js';
 import { saveGame } from './game/GameProject.js';
@@ -79,10 +80,12 @@ export class App {
     this.container = container; this.uiRoot = uiRoot;
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true }));
     r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.debug.checkShaderErrors = !!navigator.webdriver; // reading each shader's error log stalls the first frames: only automated runs do it
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Pip style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
     this.scene = new THREE.Scene();
+    this.warmup = new ShaderWarmup(r);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
     this.env = createEnvironment(this.scene, r);
     this.particles = new Particles(this.scene);
@@ -153,7 +156,7 @@ export class App {
       // P3: the editor's DOM (top bar, palette, panels) paints and takes input before the first 3D frame of the level, which
       // compiles every shader program at once (seconds under software GL); the canvas keeps the shell's sky until then: the first
       // frame after the build skips the scene render (the DOM paints) and the scene renders from 60 ms after that frame on
-      if (!this._firstScene) { this._firstScene = true; this._sceneHold = 1; }
+      if (!this._firstScene) { this._firstScene = true; this._sceneHold = 1; if (this.mode === 'edit') this._warm('Drawing the level\u2026'); }
       try { performance.mark('tb:editor-built'); } catch (e) {}
       return this.editor;
     });
@@ -198,15 +201,18 @@ export class App {
     const lines = this.mode === 'play' ? (PIXEL_LINES[this._pixel] || 0) : 0; if (!lines) return 0;
     const hp = this.renderer.domElement.height; return hp > lines ? Math.max(2, Math.round(hp / lines)) : 0;
   }
-  _renderPixel(size) {
-    const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
+  _pixelTarget() {
     if (!this._pxRT) {
       this._pxRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
       this._pxScene = new THREE.Scene(); this._pxCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       this._pxQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this._pxRT.texture, depthTest: false, depthWrite: false }));
       this._pxQuad.frustumCulled = false; this._pxScene.add(this._pxQuad);
     }
-    const rt = this._pxRT; if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
+    return this._pxRT;
+  }
+  _renderPixel(size) {
+    const r = this.renderer, cw = r.domElement.width, ch = r.domElement.height, W2 = Math.ceil(cw / size), H2 = Math.ceil(ch / size);
+    const rt = this._pixelTarget(); if (rt.width !== W2 || rt.height !== H2) rt.setSize(W2, H2);
     // the target may be a few screen pixels bigger than the canvas: crop it on the enlarge so pixels stay square and whole
     const u = cw / (W2 * size), v = ch / (H2 * size), m = this._pxQuad.material.map;
     m.repeat.set(u, v); m.offset.set((1 - u) / 2, (1 - v) / 2);
@@ -256,6 +262,7 @@ export class App {
       this.world.ctx.camera?.snapBehind?.();
     }
     this._afterStart();
+    this._warm('Getting the level ready\u2026');
     if (this.runner && !this.runner.disposed) {
       try { this.runner.attachWorld(this.world); } catch (e) { console.error('[game] attach', e); }
       // p2_tabpick: hud.attach ran before attachWorld set ctx.gameInfo, so its "Tab: back" hint showed in a built game, where Tab does nothing
@@ -368,6 +375,7 @@ export class App {
         this.front.r = Math.max(9, Math.min(30, far * 0.55 + 6)); this.front.h = this.front.r * 0.42;
         this.front.t = (world.ctx?.player?.yaw || 0) + Math.PI;
         this.env.setLevelSky(v.level.settings);
+        this._warm();
       } catch (e) { console.error('[game backdrop]', e); f.world = null; }
     };
     if (registry.isReady(v.level)) build(); else registry.ensureFor(v.level).then(build, () => {});
@@ -414,7 +422,7 @@ export class App {
     this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this.particles.clear();
     this.mode = 'edit'; this.resize(); closeAllModals('play'); // nothing from play outlives it (stale panels would block the next world's input)
     try { document.exitPointerLock?.(); } catch (e) {}
-    if (this.editor) this.editor.activate(); else this.loadEditor();
+    if (this.editor) { this.editor.activate(); this._warm(); } else this.loadEditor(); // play patches some materials the editor shares, so they need new shaders
     const capture = this.ghostCapture;
     this.ghostCapture = null;
     if (this.canRecordGhost && capture) capture.save(this.editor);
@@ -456,7 +464,7 @@ export class App {
     const go = () => { if (this._frontBg !== want || !this.frontEnd?.visible || this.runner) return; if (this.mode !== 'front' && !(this.mode === 'play' && this.front)) return; this.showBackdrop(want); };
     if (this.hud) go(); else this.loadPlay().then(go, () => {});
   }
-  frontBackdropLive() { return !!this.front?.world; }
+  frontBackdropLive() { return !!this.front?.world && !this.warmup.busy; }
   // Settings (pause card, front end): open the unified Settings screen over whatever runs; onClose when it closes
   openSettings(o = {}) { return this.loadFront().then((f) => f.openOverlay('settings', o)); }
   settings() { return readSettings(); }
@@ -521,8 +529,25 @@ export class App {
     }, 60)).catch((e) => console.error('[edit copy]', e));
     return true;
   }
+  // Before a new scene is first drawn: let the browser build its shaders in the background (gfx/shaderWarmup.js). Until then the
+  // last picture stays up and the level does not start; `text` shows in the small loading pill.
+  _warm(text) {
+    const done = this.warmup.start();
+    if (text) waitPill(text, done);
+  }
+  _warming() {
+    if (!this.warmup.busy) return false;
+    if (!this.warmup.compiled) {
+      this.env.setRoom(room(this.mode === 'play' ? this.world?.level : this.front?.level || this.store.getLevel()));
+      this._applyLook();
+      const px = this._pixelSize();
+      this.warmup.compile(this.scene, this.camera, px ? this._pixelTarget() : null, this.mode === 'play');
+    }
+    return this.warmup.poll();
+  }
   frame() {
     const dt = Math.min(this.clock.getDelta(), 1 / 20);
+    if (!this._sceneHold && this._warming()) return;
     // W5: the pause menu really pauses (the world used to keep running behind it)
     if (this.mode === 'play' && this.front) this._frontFrame(dt);
     else if (this.mode === 'play' && this.world) { if (!pausesSim() && !this._travelling) { this.world.update(dt); this.ghostCapture?.sample(); this.hud.update(dt); try { this.runner?.tick(dt); } catch (e) {} } }
