@@ -8,8 +8,8 @@
 //   home_plot          the player's plot: decorate zone (grid / free placement, rotate, stack, wall items, rugs, finishes, undo),
 //                      day clock, starting sparks, tools, starter layout. A level with a plot is a cosy game.
 //   home_room          an indoor room shell (cut-away front wall, door gap) with wall / floor finishes; decorate inside it
-//   home_f_<piece>     400 furniture pieces (decor for any level; placed by players in decorate mode with working verbs:
-//                      sleep, sit, light, store, display, music, cook, bounce, daily gifts, aquariums...)
+//   home_f_<piece>     the furniture. As a piece it is plain furniture: Pip can sit, switch a lamp, read, sleep if the maker allows it.
+//                      Placed by a player while decorating (or with homeUse on) it has its home verbs: sleep, store, display, cook...
 //   home_fishing_spot  a pond (or a marker on your own water) where fish shadows swim; rod to fish (bite timing + reel)
 //   home_bug_spot      flowers / stump / rock / lamp / reeds where bugs appear by time and weather; net to catch
 //   home_dig_field     an area that grows star cracks each day; shovel to dig fossils, relics and treasure
@@ -35,6 +35,8 @@ for (const [key, label] of Object.entries({ caught:'catch a specimen', harvested
 import { Entity } from '../play/Entity.js';
 import { getKit, ensureKits, isKitLoaded } from '../kits/load.js';
 import { FURNITURE_EXTRA, onKitData, setFurnitureHooks } from '../systems/kitdata.js';
+import { furnitureTraits, HOME_USE_PROP, isHomeFurniture } from '../systems/furniture.js';
+import { plainFurniture } from '../systems/plainFurniture.js';
 import { forgetThumbnails } from '../gfx/thumbnails.js';
 
 // ------------------------------------------------------------------ catalogue
@@ -111,6 +113,7 @@ export const HOME_BASE = [
   ['stool', 'Stool', 'stool', [0.45, 0.6, 0.45], 'floor', 'sit', 150, 0.6, 'essentials'], ['bench', 'Bench', 'bench', [1.5, 0.5, 0.5], 'floor', 'sit', 300, 0, 'essentials'],
   ['dining_table', 'Dining Table', 'table', [1.5, 0.78, 1], 'floor', '', 500, 0.78, 'essentials'], ['round_table', 'Round Table', 'roundtable', [1, 0.75, 1], 'floor', '', 450, 0.75, 'essentials'],
   ['plain_desk', 'Writing Desk', 'desk', [1.2, 0.8, 0.6], 'floor', 'desk', 550, 0.78, 'essentials'], ['bookcase', 'Bookcase', 'shelf', [1, 1.8, 0.4], 'floor', 'display', 500, 1.8, 'essentials'],
+  ['lectern', 'Lectern', 'lectern', [0.7, 1.25, 0.6], 'floor', 'read', 450, 0, 'essentials'],
   ['dresser', 'Dresser', 'dresser', [1.2, 0.9, 0.5], 'floor', 'store', 600, 0.9, 'essentials'], ['wardrobe', 'Wardrobe', 'wardrobe', [1, 2, 0.6], 'floor', 'wardrobe', 800, 2, 'essentials'],
   ['chest', 'Storage Chest', 'chest', [0.9, 0.6, 0.5], 'floor', 'store', 400, 0.6, 'essentials'], ['coat_stand', 'Coat Stand', 'coatstand', [0.5, 1.8, 0.5], 'floor', '', 250, 0, 'essentials'],
   // kitchen and bath (12)
@@ -155,7 +158,7 @@ export const HOME_BASE = [
 export const BASE_GROUPS = { essentials: 'Plain essentials', kitchen: 'Kitchen and bath', lighting: 'Lighting', display: 'Hobby and display', play: 'Play', utility: 'Utility', outdoor: 'Outdoor' };
 export const VERB_LABEL = { sleep: 'Sleep', nap: 'Nap', sit: 'Sit', light: 'Switch', store: 'Open', display: 'Look', music: 'Play', cook: 'Cook', clock: 'Check time', desk: 'Collection log',
   wardrobe: 'Dress up', bounce: 'Bounce', daily: 'Collect', aquarium: 'Look', terrarium: 'Look', hint: 'Ask', weather: 'Sleep', ride: 'Ride', toy: 'Play', arcade: 'Play',
-  hoop: 'Shoot', fish: 'Fish', snow: 'Shake', forecast: 'Look', grow: 'Shine', butler: 'Instruct', bath: 'Wash', mail: 'Check mail', save: 'Write diary' };
+  hoop: 'Shoot', fish: 'Fish', snow: 'Shake', forecast: 'Look', grow: 'Shine', butler: 'Instruct', bath: 'Wash', mail: 'Check mail', save: 'Write diary', read: 'Read' };
 
 // FURNITURE: one flat list, every entry { id (catalogue id), part ('home_f_' + id), label, set ('base' | set id), fr, slot, builder,
 //   size [w,h,d] metres, layer: floor | surface | wall | rug | ceiling, verb, price, top, group, accent, desc }
@@ -225,6 +228,16 @@ class HomeThing extends Entity {
   dispose() { try { this.c?.dispose?.(); } catch (e) {} this.c = null; }
 }
 const make = (kind) => (part, ctx) => new HomeThing(part, ctx, kind);
+// Furniture belongs to the home system only when it says so (src/systems/furniture.js); any other piece is plain furniture.
+class PlainFurniture extends Entity {
+  constructor(part, ctx) { super(part, ctx); this.plain = plainFurniture(this, ctx, furn(part.type)); }
+  fixtures() { this.plain?.fixtures(); }
+  dispose() { this.plain?.dispose(); this.plain = null; }
+}
+function makeFurniture(part, ctx) {
+  if (!ctx?.kits?.home || !isHomeFurniture(part, ctx.level)) return new PlainFurniture(part, ctx);
+  const e = new HomeThing(part, ctx, 'furniture'); e.homeManaged = true; return e;
+}
 const TAGS = (...t) => ['home', 'cosy', 'kit:home', ...t];
 const KIT = 'home';
 
@@ -430,15 +443,18 @@ function furnCols(f,part) {
     return [cyl(.092,.2),cyl(.016,h-.19,[0,.19,0]),shade];
   }
   if(f.builder==='desk')return [box(w,h,d)];
+  if(f.builder==='lectern')return [box(w*.82,.13,d*.86),box(.26,h*.68,.26,[0,.13,-.02]),box(w,.3,d*.92,[0,h-.32,0])];
   if (f.top > 0) return [box(w * 0.96, f.top, d * 0.96)];
   if (f.verb === 'sit' || f.verb === 'sleep' || f.verb === 'nap' || f.verb === 'weather') return [box(w * 0.9, Math.min(h, Math.max(0.35, h * 0.45)), d * 0.9)];
   return [box(w * 0.9, h * 0.98, d * 0.9)];
 }
-const FURN_DEFS = FURNITURE.map((f) => ({
+const FURN_DEFS = FURNITURE.map((f) => { const own = furnitureTraits(f); return {
+  ...own.traits,
   id: f.part, category: 'items', kit: KIT, label: f.label, description: f.desc, homeFurniture: f.id,
   tags: TAGS('furniture', 'decor', f.set === 'base' ? f.group : f.set, f.slot, f.layer, f.verb || 'decor', f.fr),
   size: f.size.slice(), scaleMode: 'uniform', scaleLimits: [0.25, 6],
   props: {
+    ...own.props,
     solidity:S('Collision',['automatic','pass through','full box','top only'],'automatic','Use the furniture shape, walk through it, make it a block or jump up through the top.'),
     variant: S('Colours', opts('0=Classic;1=Alt colour;2=Bright'), 0, 'Three colourways per piece'),
     ...(f.verb === 'music' ? { song:T('Song', '', 'Song name or ID from Music Room. Leave blank for the first song, or a music-box tune when none is saved.') } : {}),
@@ -447,11 +463,12 @@ const FURN_DEFS = FURNITURE.map((f) => ({
       lightChannel:{type:'channel',label:'Light channel',tip:'Keep the lamp lit while this channel is on.',default:'A',showIf:p=>p.props?.lightMode==='channel'},
       lightRange:{...N('Reach (m)',5,1,40,.5,'The lamp lights up when the player comes this close.'),showIf:p=>p.props?.lightMode==='nearby'},
       lightOutput:{type:'channel',label:'Send switch state',tip:'Switch this channel on or off when the player toggles the lamp.',default:'',showIf:p=>!p.props?.lightMode||p.props.lightMode==='manual'} } : {}),
+    homeUse: HOME_USE_PROP,
   },
   buildMesh: meshFor(() => f.size),
   colliders: (part) => furnCols(f,part),
-  create: make('furniture'),
-}));
+  create: makeFurniture,
+}; });
 
 // ------------------------------------------------------------------ the four cosy tools (gear_home_*): the kit reads attack while held
 const noop = () => {};
@@ -474,7 +491,7 @@ const GEAR = [
 
 // W4-INT: franchise furniture (defineFurniture, src/systems/kitdata.js) joins the same catalogue: FURNITURE / FURN are shared with
 // the kit, so the shop, decorate mode and the village see it as soon as the franchise chunk registers it.
-setFurnitureHooks({ colliders: furnCols, create: make('furniture'), mesh: (f) => meshFor(() => f.size) });
+setFurnitureHooks({ colliders: furnCols, create: makeFurniture, mesh: (f) => meshFor(() => f.size) });
 const addExtraFurniture = (f) => { if (!f?.id) return; const i = FURNITURE.findIndex((x) => x.id === f.id); if (i >= 0) FURNITURE[i] = f; else FURNITURE.push(f); FURN.set(f.id, f); };
 for (const f of FURNITURE_EXTRA) addExtraFurniture(f);
 onKitData((kind, f) => { if (kind === 'furniture') addExtraFurniture(f); });

@@ -684,6 +684,8 @@ export class PlayerModel {
         if (rp === 'ride') { T.bodyY = -0.18; T.legLX = T.legRX = -1.15; T.legLZ = -0.55; T.legRZ = 0.55; T.armLX = T.armRX = -1.15; T.armLZ = -0.1; T.armRZ = 0.1; T.torsoX = 0.3 + Math.sin(t * 9) * 0.04 * clamp(sp / 6, 0, 1); T.capeX = 0.4 + clamp(sp * 0.08, 0, 1); break; }
         if (rp === 'stand') { T.bodyY = -0.06; T.legLX = -0.25; T.legRX = 0.25; T.legLZ = -0.15; T.legRZ = 0.15; T.armLZ = -0.6; T.armRZ = 0.6; T.torsoX = 0.1; T.spinY = 0.6; T.headY = -0.5; T.capeX = 0.3 + clamp(sp * 0.08, 0, 1); break; }
         if (rp === 'pilot') { T.bodyY = -0.25; T.legLX = T.legRX = -1.5; T.armLX = T.armRX = -1.35; T.armLZ = -0.05; T.armRZ = 0.05; T.torsoX = 0.05; T.headX = -0.1; break; }
+        if (rp === 'seat') { const b = Math.sin(t * 1.6) * 0.012; T.bodyY = -0.3; T.legLX = T.legRX = -1.45; T.legLZ = -0.06; T.legRZ = 0.06; T.armLX = T.armRX = -0.75; T.armLZ = 0.12; T.armRZ = -0.12; T.torsoX = -0.04 + b; T.headX = 0.02 - b; T.capeX = 0.2; break; }
+        if (rp === 'sleep') { const b = Math.sin(t * 1.3); T.flipX = -1.5; T.bodyY = -0.2; T.armLX = T.armRX = -0.15; T.armLZ = -0.12; T.armRZ = 0.12; T.legLX = 0.03; T.legRX = -0.03; T.torsoX = b * 0.02; T.headX = 0.12; T.capeX = 0; break; }
         if (rp === 'prone') { T.flipX = 1.35; T.bodyY = -0.5; T.armLX = T.armRX = -2.6; T.armLZ = -0.3; T.armRZ = 0.3; T.legLX = 0.1; T.legRX = 0.2; T.headX = -1.0; T.capeX = 1.2; break; }
       }
         if (this.riderPose === 'hang' || p.mounted?.hang || p.mounted?.part?.type === 'zipline') { T.armLX = T.armRX = -2.95; T.armLZ = -0.25; T.armRZ = 0.25; T.legLX = 0.5; T.legRX = 0.2 + Math.sin(t * 9) * 0.1; T.torsoX = 0.1; T.headX = -0.35; T.mouth = 0.7; T.capeX = 1.1; break; }
@@ -1013,6 +1015,7 @@ export class PlayerModel {
     if (this.blinkDur > 0) { this.blinkDur -= dt; ey = 0.12; }
     if (p.state === 'dead' || p.state === 'hurt' || p.state === 'bonk') ey = 0.25 + 0.2 * Math.sin(t * 25);
     if (p.state === 'poundLand' || p.state === 'pound' && p.poundPhase === 1) ey = 0.6;
+    if (p.mounted && this.riderPose === 'sleep' && !p.mounted.awake) ey = 0.06;
     this.eyes.scale.y = ey;
     if (this._faces) updateSuccessorFace(this);
     const look = clamp(this.yawRate * 0.02, -0.03, 0.03);

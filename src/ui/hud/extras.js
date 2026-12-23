@@ -73,7 +73,7 @@ export class Hints {
     const ctx = this.ctx; const p = ctx?.player; const rows = []; if (!p || p.dead) return rows;
     const m = p.mounted, lo = p.loadout, eq = ctx.equipment, S = ctx.spells;
     if (m) {
-      if (typeof m.rideHint === 'function') { const hs = m.rideHint(); if (hs?.length) { rows.push(['ride', 'class:' + (m.vclass || ''), hs.slice(0, 6).map(([a, l]) => `${G(a, 'vehicle')} ${l}`).join(DOT)]); return rows; } } // W3-01 class vehicles
+      if (typeof m.rideHint === 'function') { const hs = m.rideHint(); if (m.isSeat && !hs?.length) return rows; if (hs?.length) { rows.push(['ride', 'class:' + (m.vclass || ''), hs.slice(0, 6).map(([a, l]) => `${G(a, m.isSeat ? 'foot' : 'vehicle')} ${l}`).join(DOT)]); return rows; } } // W3-01 class vehicles
       if (m.isCraft) rows.push(['ride', 'craft', `${G('jump', 'vehicle')} up / boost${DOT}${G('crouch', 'vehicle')} down / brake${DOT}${G('attack', 'vehicle')} fire${DOT}${G('action', 'vehicle')} get out`]);
       else rows.push(['ride', 'mount', `${G('crouch', 'vehicle')} ${Number.isFinite(m.stamina) ? 'gallop' : 'crouch'}${DOT}${G('jump', 'vehicle')} jump${m.usesAttack ? `${DOT}${G('attack', 'vehicle')} ${glyphText(m.rec?.abilityLabel || 'ability')}` : ''}${DOT}${G('action', 'vehicle')} hop off`]);
       return rows;

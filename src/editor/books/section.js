@@ -1,5 +1,5 @@
 // "Books" in the piece settings: shown for a bookcase or lectern (def.books: 'shelf' | 'single') once "Readable books" is on.
-// Importing this file registers it. The writing itself happens in BookEditor.js.
+// The Editor registers it when it starts. The writing itself happens in BookEditor.js.
 import { h, svg } from '../dom.js';
 import { registerPropSection } from '../PropsPanel.js';
 import { booksOf, hasContent, bookTitle } from '../../systems/books.js';
@@ -17,7 +17,7 @@ function summary(c) {
   const list = heldBy(c, c.parts[0]); return isSingle(c, c.parts[0]) ? (list.some(hasContent) ? bookTitle(list[0]) : 'Not written yet') : count(list.length);
 }
 
-registerPropSection({
+export const registerBooksSection = () => registerPropSection({
   id: 'books', title: 'Books', icon: 'story', order: 2, color: '#a8693a',
   appliesTo: (c) => c.parts.length > 0 && c.parts.every((p) => ['shelf', 'single'].includes(kindOf(c, p)) && p.props?.readable === true),
   isOn: () => true, // starts unfolded

@@ -1,3 +1,4 @@
+import { FURNITURE_VERSION } from '../systems/furniture.js';
 // A throwaway world. No editor store writes, imports or history entries.
 export function trialFor(d,selection=null) {
   const id=d.id,parts=[],copy=selection?.type===id?selection:null;
@@ -19,5 +20,5 @@ export function trialFor(d,selection=null) {
   if(id==='bt_zone'||id==='bt_trainer'){add('bt_starter',-5,-6);help='Choose a starter on the left with E.';}
   if(id.startsWith('kt_')){add('kart_racer',0,-2);help='Includes a Racing Kart near the entrance.';}
   add(id,0,0,props,scale,id==='ground_slab'?1-scale[1]:1);
-  return {level:{version:1,name:'Try '+d.label,settings:{},parts},help};
+  return {level:{version:1,name:'Try '+d.label,settings:{furniture:FURNITURE_VERSION},parts},help};
 }

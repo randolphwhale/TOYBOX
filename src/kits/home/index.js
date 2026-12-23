@@ -129,7 +129,8 @@ export function install(ctx, world) {
   H.near = null;
   H.nearBlocks = () => false; // tools read attack, interact reads action: a prompt nearby never blocks a tool
   const pickInteract = () => {
-    const p = ctx.player; if (!p || p.dead || H.busy()) return null;
+    const p = ctx.player; if (!p || p.dead || p.mounted || H.busy()) return null;
+    if (ctx._npcHub?.near) return null; // the piece or person in front of Pip has the prompt
     let best = null, bs = Infinity; const fx = Math.sin(p.yaw || 0), fz = Math.cos(p.yaw || 0);
     for (const c of H.ctl.values()) {
       const it = c.interact; if (!it || c.ent?.alive === false || c.ent?.inactive) continue;

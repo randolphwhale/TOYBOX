@@ -11,7 +11,7 @@
 // An entity that manages itself (ent.homeManaged: furniture inside the home system) is skipped here, and calls sitOn / sleepOn /
 // readBooks itself.
 //
-// API: attachFixtures(ent, ctx), addFixture(ent, ctx, {range, label(), act(), when()}) -> {remove()}, sitOn(ent, ctx, seat, {onSit}),
+// API: attachFixtures(ent, ctx), addTick(ctx, fn), addFixture(ent, ctx, {range, label(), act(), when()}) -> {remove()}, sitOn(ent, ctx, seat, {onSit}),
 //      sleepOn(ent, ctx, {asleep, onDone}), readBooks(ent, ctx), seatCount(def, part)
 // Rules: 'satDown' GROUP, 'bookRead' GROUP + title, 'slept'. Events: 'sat' {entity}, 'bookRead' {entity, book, index}.
 import * as THREE from 'three';
@@ -49,29 +49,36 @@ export function addFixture(ent, ctx, o) {
 function fixtureSystem(ctx) {
   if (ctx._fixtures) return ctx._fixtures;
   const sys = {
-    name: 'fixtures', list: new Set(), open: null,
+    name: 'fixtures', list: new Set(), ticks: new Set(), open: null,
     update(dt) {
       const hub = npcHub(ctx);
       if (sys.hub !== hub) { sys.hub = hub; for (const f of sys.list) hub.add(f); }
       if (sys.list.size) hub.tick(dt);
+      for (const fn of sys.ticks) fn(dt);
       for (const f of sys.list) if (f.entity.alive === false) { sys.list.delete(f); hub.remove(f); }
     },
-    dispose() { sys.list.clear(); try { sys.open?.close?.(); } catch (e) {} sys.open = null; sys.fade?.remove?.(); },
+    dispose() { sys.list.clear(); sys.ticks.clear(); try { sys.open?.close?.(); } catch (e) {} sys.open = null; sys.fade?.remove?.(); },
   };
   ctx._fixtures = sys;
   try { ctx.registerSystem?.(sys, { phase: 'post', name: 'fixtures', builtin: true }); } catch (e) {}
   return sys;
 }
+// fn(dt) every play step, without making the piece itself a moving thing
+export function addTick(ctx, fn) { const sys = fixtureSystem(ctx); sys.ticks.add(fn); return { remove() { sys.ticks.delete(fn); } }; }
 const sizeOf = (ent) => (typeof ent.def?.sizeFor === 'function' ? ent.def.sizeFor(ent.part) : ent.def?.size) || [1, 1, 1];
 const topOf = (ent) => sizeOf(ent)[1] * Math.abs(ent.scale?.y || 1);
-const reach = (ent) => { const s = sizeOf(ent); return Math.max(1.6, Math.max(s[0] * Math.abs(ent.scale?.x || 1), s[2] * Math.abs(ent.scale?.z || 1)) * 0.6 + 1.1); };
+export const reachOf = (ent) => { const s = sizeOf(ent); return Math.max(1.6, Math.max(s[0] * Math.abs(ent.scale?.x || 1), s[2] * Math.abs(ent.scale?.z || 1)) * 0.6 + 1.1); };
 
 export function attachFixtures(ent, ctx) {
-  const def = ent?.def; if (!def || !ctx || ent.homeManaged || ent._fixtures || !(def.seat || def.bed || def.books)) return;
+  const def = ent?.def; if (!def || !ctx || ent._fixtures) return;
+  if (def.seat) seatsOf(ent); if (def.bed) bedOf(ent); // measured now: later the model may be merged with the scenery around it
+  if (ent.homeManaged) return;
+  if (typeof ent.fixtures === 'function') ent.fixtures(ctx); // a piece with uses of its own adds them here
+  if (!(def.seat || def.bed || def.books)) return;
   const list = ent._fixtures = [];
-  if (def.books && isReadable(ent.part)) list.push(addFixture(ent, ctx, { range: reach(ent), label: () => readLabel(ent), act: () => readBooks(ent, ctx) }));
-  if (def.seat && P(ent).canSit !== false) list.push(addFixture(ent, ctx, { range: reach(ent), label: 'Sit', act: () => sitOn(ent, ctx) }));
-  if (def.bed && P(ent).sleepable === true) list.push(addFixture(ent, ctx, { range: reach(ent), label: spec(def.bed).hours ? 'Take a nap' : 'Sleep', act: () => sleepOn(ent, ctx) }));
+  if (def.books && isReadable(ent.part)) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: () => readLabel(ent), act: () => readBooks(ent, ctx) }));
+  if (def.seat && P(ent).canSit !== false) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: 'Sit', act: () => sitOn(ent, ctx) }));
+  if (def.bed && P(ent).sleepable === true) list.push(addFixture(ent, ctx, { range: reachOf(ent), label: spec(def.bed).hours ? 'Take a nap' : 'Sleep', act: () => sleepOn(ent, ctx) }));
 }
 
 // ------------------------------------------------------------------ resting places
@@ -93,26 +100,34 @@ export function seatCount(def, part) {
 }
 // seat positions in the piece's own space
 function seatsOf(ent) {
+  if (ent._seats) return ent._seats;
   const s = spec(ent.def?.seat), [w, h, d] = sizeOf(ent), n = seatCount(ent.def, ent.part), span = n > 1 ? w * 0.8 : 0;
-  return Array.from({ length: n }, (_, i) => {
+  return ent._seats = Array.from({ length: n }, (_, i) => {
     const x = n > 1 ? -span / 2 + (span / n) * (i + 0.5) : 0, z = s.z ?? d * 0.12;
     const y = s.y ?? surfaceAt(ent, x, z, Math.max(0.35, h * 0.45));
     return { x, y, z, yaw: ((s.yaw || 0) * Math.PI) / 180 };
   });
 }
+function bedOf(ent) {
+  const b = spec(ent.def?.bed), [w, h, d] = sizeOf(ent), across = w > d * 1.3; // a hammock is slung sideways
+  const x = across ? w * 0.09 : 0, z = across ? 0 : d * 0.09;
+  return ent._bed ||= { x, z, yaw: across ? Math.PI / 2 : 0, y: b.y ?? surfaceAt(ent, x, z, Math.max(0.35, h * 0.45)) };
+}
 // A resting place is a ride that never moves: the hero controller already knows how to hold the hero on one, let go of them on
 // death and respawn, and keep them on it when it moves or turns. isSeat lets the few places that care tell it from a vehicle.
+const DROP = { seat: 0.2, sleep: 0.47 }; // from the surface down to the feet of the pose, at Pip's normal size
 function makeRest(ent, ctx, at, pose) {
   const rest = {
     isSeat: true, mountable: true, entity: ent, part: null, riderPose: pose, seatOffset: [0, 0, 0], colliders: ent.colliders, vel: { x: 0, y: 0, z: 0 },
     yaw: 0, pos: new THREE.Vector3(), exitHop: 3.2, leaving: null, t: 0, awake: true,
     get alive() { return ent.alive !== false && !ent.inactive; },
+    rideHint: () => (rest.canExit === false ? [] : [['action', 'get up'], ['jump', 'jump off']]),
     // where the hero's feet belong, in whatever frame the hero is being simulated in
     seatRider() {
       const p = ctx.player; if (!p) return;
       const f = ctx.worldRef?.gravity?.inFrame, s = p.scale || 1;
       if (ent.object3D) ent.object3D.getWorldQuaternion(_q); else _q.identity();
-      const drop = (pose === 'sleep' ? 0.62 : 0.5) * s; // from the surface down to the feet of the pose
+      const drop = DROP[pose] * s;
       _a.set(at.x * ent.scale.x, at.y * ent.scale.y, at.z * ent.scale.z).applyQuaternion(_q).add(ent.pos);
       _b.set(Math.sin(at.yaw), 0, Math.cos(at.yaw)).applyQuaternion(_q);
       if (f) { _a.applyQuaternion(f.inv); _b.applyQuaternion(f.inv); }
@@ -138,16 +153,16 @@ function exitTo(ent, ctx, at, p, pose) {
   const [w, , d] = sizeOf(ent), sx = Math.abs(ent.scale.x), sz = Math.abs(ent.scale.z), r = (p.radius || 0.4) + 0.12, s = p.scale || 1;
   const f = ctx.worldRef?.gravity?.inFrame, W = ctx.world;
   if (ent.object3D) ent.object3D.getWorldQuaternion(_q); else _q.identity();
-  const side = pose === 'sleep' ? at.x * sx : at.x * sx;
+  const side = at.x * sx;
   const front = [side, (d / 2) * sz + r], back = [side, (-d / 2) * sz - r], left = [(-w / 2) * sx - r, 0], right = [(w / 2) * sx + r, 0];
-  for (const [x, z] of pose === 'sleep' ? [left, right, front, back] : [front, left, right, back]) {
+  for (const [x, z] of pose === 'sleep' && !at.yaw ? [left, right, front, back] : [front, left, right, back]) {
     _a.set(x, 0, z).applyQuaternion(_q).add(ent.pos); if (f) _a.applyQuaternion(f.inv);
     let ground = null, blocked = null;
     try { ground = W?.raycast?.(_b.copy(_a).setY(_a.y + 0.6), { x: 0, y: -1, z: 0 }, 2.2); blocked = W?.overlapCylinder?.(_b.copy(_a).setY(_a.y + 0.4 * s), r * 0.8, (p.height || 1.6) - 0.45 * s); } catch (e) { continue; }
     if (!ground || (blocked && [...blocked].some((c) => !c.flags?.oneWay && !c.sensor))) continue;
     p.pos.copy(_a); if (ground.point) p.pos.y = ground.point.y; return;
   }
-  p.pos.y += (pose === 'sleep' ? 0.62 : 0.5) * s + 0.05;
+  p.pos.y += DROP[pose] * s + 0.05;
 }
 
 export function sitOn(ent, ctx, o = {}) {
@@ -169,8 +184,7 @@ export function sitOn(ent, ctx, o = {}) {
 // morning there); left out, the level's own sky decides whether any time passes (ctx.sky.sleep returns false when it does not).
 export function sleepOn(ent, ctx, o = {}) {
   const p = ctx.player; if (!p || p.dead || p.mounted) return false;
-  const b = spec(ent.def?.bed), [, h] = sizeOf(ent);
-  const at = { x: 0, z: 0, yaw: 0, y: b.y ?? surfaceAt(ent, 0, sizeOf(ent)[2] * 0.12, Math.max(0.35, h * 0.45)) };
+  const b = spec(ent.def?.bed), at = bedOf(ent);
   const rest = makeRest(ent, ctx, at, 'sleep'); rest.awake = false; rest.canExit = false;
   if (!p.mount(rest)) return false;
   const inTheDark = () => {
@@ -213,7 +227,7 @@ export function readBooks(ent, ctx) {
   if (!hasDom()) { if (single) onOpenBook(books[0], 0); return true; }
   sys.loading = true;
   import('../ui/books/reader.js').then((m) => {
-    sys.loading = false; if (ctx.worldRef?.disposed || ent.alive === false || ctx.player?.dead) return;
+    sys.loading = false; if (ctx.worldRef?._disposed || ent.alive === false || ctx.player?.dead) return;
     sys.open = m.openReader({ ctx, books: single ? books.slice(0, 1) : books, mode: single ? 'book' : 'shelf', title: ent.def?.label, onOpenBook, onClose: () => { sys.open = null; } });
   }).catch((e) => { sys.loading = false; console.error('[books]', e); say(ctx, 'The book is stuck shut'); });
   return true;

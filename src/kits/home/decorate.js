@@ -2,7 +2,7 @@
 //
 // Zones. A plot (outdoor, optional picket fence: wall items hang on it) or a room (indoor, wall + floor finishes, ceiling items).
 //   Each zone keeps its layout in the save: home.plots[key] = { items: [[fid, x, y, z, yawDeg, layer, variant]], wall, floor }
-//   (zone-local metres). Furniture a maker put inside a zone in the editor is ADOPTED on the first run (it becomes the starting
+//   (zone-local metres; then the song, and the id of the piece in the level it came from, whose settings and books it keeps). Furniture a maker put inside a zone in the editor is ADOPTED on the first run (it becomes the starting
 //   layout and can be moved); after that the saved layout wins. Placed pieces are real entities (ctx.spawn('home_f_<id>')).
 // Decorate mode (interact inside a zone, or the plot sign): a top-down camera over the zone, the world keeps running, the hero waits.
 //   Hand = the piece you are placing (from Storage, or picked up from the room). Grid snap 0.5 m and 90 degree turns; hold
@@ -20,6 +20,9 @@ import { FISH, BUGS, itemInfo, timeMatches, weatherMatches, HABITAT_LABEL } from
 import { fishMesh, bugMesh } from './models/critters.js';
 import { createDecorUi } from '../../ui/home/decorui.js';
 import { consumePress } from '../../play/Input.js';
+import { sitOn, sleepOn, readBooks, readLabel } from '../../systems/fixtures.js';
+import { isReadable } from '../../systems/books.js';
+import { isAutoLight, lightState, playBox, stopBox, tickBox } from '../../systems/plainFurniture.js';
 
 const P = (ent) => ent?.part?.props || {};
 const num = (ent, k, d, lo = -Infinity, hi = Infinity) => { const v = Number(P(ent)[k]); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -86,7 +89,10 @@ export function attachDecor(H) {
   function spawnRec(z, rec) {
     const [fid, x, y, zz, yawD, , variant] = rec; const f = furn(fid); if (!f) return null;
     const pos = z.toWorld(x, y, zz);
-    const e = ctx.spawn?.(f.part, { pos: [pos.x, pos.y, pos.z], yaw: (z.yaw / DEG) + (yawD || 0), props: { variant: variant | 0, placed: z.key, song:rec[7] || '' } });
+    // a piece the maker put in the level keeps what they set on it: its books, its lamp mode, whether it is solid
+    const from = rec[8] ? ctx.level?.parts?.find((p) => p.id === rec[8] && p.type === f.part) : null, own = {};
+    for (const [k, v] of Object.entries(from?.props || {})) if (!['homeUse', '$hidden', '$motion', '$group', '$pid'].includes(k)) own[k] = v;
+    const e = ctx.spawn?.(f.part, { pos: [pos.x, pos.y, pos.z], yaw: (z.yaw / DEG) + (yawD || 0), props: { ...own, variant: variant | 0, placed: z.key, song:rec[7] || '' } });
     if (e) z.live.push({ rec, ent: e });
     return e;
   }
@@ -96,11 +102,13 @@ export function attachDecor(H) {
   // adopt editor-placed furniture inside the zone (first run) or hide it (the saved layout wins)
   function adopt(z, first) {
     const out = [];
-    for (const c of H.list('furniture')) {
-      const e = c.ent; if (!e || e.part?.props?.placed || e.alive === false || !e.part || e.part.spawned) continue;
+    // both kinds: pieces that already work as home furniture and plain ones
+    const found = [...H.list('furniture').map((c) => [c.ent, c.f]), ...[...(ctx._plainFurniture || [])].map((e) => [e, e.plain?.f])];
+    for (const [e, f] of found) {
+      if (!e || e.part?.props?.placed || e.alive === false || !e.part || e.part.spawned) continue;
       if (D.zoneAt(e.pos) !== z) continue;
-      const f = c.f; if (!f) continue;
-      if (first) { const l = z.toLocal(e.pos); out.push([f.id, round2(l.x), round2(e.pos.y - z.ent.pos.y), round2(l.z), wrapDeg(((e.yaw || 0) - z.yaw) / DEG), f.layer, num(e, 'variant', 0, 0, 2) | 0, str(e,'song','')]); }
+      if (!f) continue;
+      if (first) { const l = z.toLocal(e.pos); out.push([f.id, round2(l.x), round2(e.pos.y - z.ent.pos.y), round2(l.z), wrapDeg(((e.yaw || 0) - z.yaw) / DEG), f.layer, num(e, 'variant', 0, 0, 2) | 0, str(e,'song',''), e.part.id || '']); }
       ctx.despawn?.(e);
     }
     return out;
@@ -190,45 +198,12 @@ export function attachDecor(H) {
   // ================================================================== furniture (verbs)
   const daily = (key) => { if (home.daily[key] === H.day) return false; home.daily[key] = H.day; return true; };
   const rareNow = () => { const now = [...FISH, ...BUGS].filter((x) => timeMatches(x.when, H.phase) && weatherMatches(x.wx, H.weatherKind) && (x.rarity === 'rare' || x.rarity === 'legend') && !home.rec[x.id]); return now[Math.floor(Math.random() * now.length)] || null; };
-  let playerBox=null;
-  function stopBox(c){
-    c.music=false;
-    if(playerBox===c){
-      playerBox=null;
-      if(c.songKey && ctx.music?.source?.()?.override===c.songKey)ctx.music.auto();
-    }
-    c.songKey=null;
-  }
-  function playBox(c,ent){
-    if(c.music){stopBox(c);H.toast('Back to the level music');return;}
-    if(playerBox)stopBox(playerBox);
-    playerBox=c;
-    c.music=true;
-    const wanted=str(ent,'song','').trim().replace(/^song:/,'').toLowerCase();
-    const songs=ctx.level?.ext?.songs || {};
-    const id=Object.keys(songs).find(key=>!wanted || key.toLowerCase()===wanted || String(songs[key]?.name).toLowerCase()===wanted);
-    if(id && ctx.music?.set?.('song:'+id,{fade:.45})!=null){
-      c.songKey='song:'+id;
-      H.toast('Playing '+(songs[id].name || id));
-    } else {
-      H.toast(wanted?'Song unavailable. Playing the music-box tune.':'Playing the music-box tune');
-    }
-  }
   H.factories.furniture = (ent) => {
     const f = furn(ent.part?.type); if (!f) return null;
     const o3 = ent.object3D; const glows = []; const anims = [];
     o3?.traverse?.((m) => { if (/^glow/.test(m.name || '')) glows.push(m); if (/^anim/.test(m.name || '')) anims.push(m); });
-    const lightMode=f.verb==='light'?P(ent).lightMode:null;
-    const autoLight=['after sunset','daytime','nearby','channel'].includes(lightMode);
-    function lightState(){
-      if(lightMode==='channel')return !!ctx.signals?.get(P(ent).lightChannel||'A');
-      if(lightMode==='nearby'){
-        const r=Math.min(40,Math.max(1,+P(ent).lightRange||5));
-        return !!ctx.player?.pos && ent.pos.distanceToSquared(ctx.player.pos)<r*r;
-      }
-      const night=H.phase==='dusk'||H.phase==='night';
-      return lightMode==='after sunset'?night:!night;
-    }
+    const autoLight=f.verb==='light' && isAutoLight(ent);
+    const lit=()=>lightState(ent,ctx,H.phase==='dusk'||H.phase==='night');
     const key = 'f|' + f.id + '|' + Math.round(ent.pos.x * 2) + ',' + Math.round(ent.pos.z * 2);
     const c = {
       f, verb: f.verb, on: true, t: 0, spin: 0, tank: null,
@@ -236,28 +211,25 @@ export function attachDecor(H) {
       tick(dt) {
         c.t += dt;
         if(autoLight){
-          const on=lightState();
+          const on=lit();
           if(on!==c.on){c.on=on;for(const g of glows)g.visible=on}
         }
         if (c.spin > 0) { c.spin = Math.max(0, c.spin - dt); for (const a of anims) a.rotation.y += dt * 3; }
         else if (f.verb === 'clock') { for (const a of anims) a.rotation.z = -((H.hour % 12) / 12) * Math.PI * 2; }
         else if (/disco|carousel|railway|mobile|globe/.test(f.id)) { for (const a of anims) a.rotation.y += dt * 0.6; }
-        if (c.music && !c.songKey && Math.floor(c.t*3)!==Math.floor((c.t-dt)*3)) {
-          const melody=[0,4,7,12,11,7,4,2,0,7,9,12,14,12,9,7];
-          H.sfx('ui',{volume:.19,pitch:Math.pow(2,melody[Math.floor(c.t*3)%melody.length]/12)});
-        }
-        if (c.music && Math.floor(c.t * 1.5) !== Math.floor((c.t - dt) * 1.5)) H.fx('sparkle', _v.set(ent.pos.x, ent.pos.y + f.size[1] + 0.2, ent.pos.z), { count: 2, color: 0xffd23f });
+        tickBox(ctx, c, ent, f, dt);
         if (c.tank) c.tank.tick(dt);
       },
-      interact: f.verb && !autoLight ? { range: Math.max(1.6, Math.max(f.size[0], f.size[2]) * (ent.scale?.x||1) * 0.6 + 1.1), label: () => lab(c), act: () => verb(c, ent) } : null,
-      dispose() { if(c.music)stopBox(c); if (c.tank) c.tank.dispose(); },
+      interact: f.verb && !autoLight && !(f.verb === 'read' && !isReadable(ent.part)) && !(f.verb === 'sit' && P(ent).canSit === false) ? { range: Math.max(1.6, Math.max(f.size[0], f.size[2]) * (ent.scale?.x||1) * 0.6 + 1.1), label: () => lab(c), act: () => verb(c, ent) } : null,
+      dispose() { if(c.music)stopBox(ctx,c); if (c.tank) c.tank.dispose(); },
     };
-    if (f.verb === 'light') { c.on = autoLight?lightState():P(ent).lit !== false; for (const g of glows) g.visible = c.on; }
+    if (f.verb === 'light') { c.on = autoLight?lit():P(ent).lit !== false; for (const g of glows) g.visible = c.on; }
     if (f.verb === 'aquarium' || f.verb === 'terrarium') c.tank = tankFill(c, ent, f.verb === 'aquarium' ? 'fish' : 'bug');
     return c;
   };
   function lab(c) {
     const f = c.f; const V = f.verb;
+    if (c.ent.def?.books && isReadable(c.ent.part)) return readLabel(c.ent);
     switch (V) {
       case 'petcare': return 'Rest your lead pet';
       case 'sleep': if(ctx.clock?.calendar?.source==='computer')return 'Rest and recover'; return H.phase === 'night' || H.phase === 'dusk' ? 'Sleep till morning' : 'Sleep (skip to tomorrow)';
@@ -269,21 +241,22 @@ export function attachDecor(H) {
       default: return (VERB[V] || 'Use') + ' ' + f.label;
     }
   }
-  const VERB = { sit: 'Sit on', store: 'Open', display: 'Look at', cook: 'Cook at', clock: 'Check', desk: 'Use', wardrobe: 'Dress up at', bounce: 'Bounce on', aquarium: 'Look at', terrarium: 'Look at', hint: 'Ask the', weather: 'Sleep in', ride: 'Ride', toy: 'Play with', arcade: 'Play', hoop: 'Shoot at', snow: 'Shake', forecast: 'Look at', grow: 'Shine', butler: 'Talk to', bath: 'Wash in', mail: 'Check', save: 'Write in' };
+  const VERB = { sit: 'Sit on', store: 'Open', display: 'Look at', cook: 'Cook at', clock: 'Check', desk: 'Use', wardrobe: 'Dress up at', bounce: 'Bounce on', aquarium: 'Look at', terrarium: 'Look at', hint: 'Ask the', weather: 'Sleep in', ride: 'Ride', toy: 'Play with', arcade: 'Play', hoop: 'Shoot at', snow: 'Shake', forecast: 'Look at', grow: 'Shine', butler: 'Talk to', bath: 'Wash in', mail: 'Check', save: 'Write in', read: 'Read at' };
   function verb(c, ent) {
     const f = c.f; const p = player(); const key = 'f|' + f.id + '|' + Math.round(ent.pos.x * 2) + ',' + Math.round(ent.pos.z * 2);
+    if (ent.def?.books && isReadable(ent.part)) { readBooks(ent, ctx); return; }
     switch (f.verb) {
       case 'petcare': {
         const B=ctx.kits?.battle, pet=B?.store?.party?.[0];
         if(!pet){ H.toast('Bring a battle pet here to help it recover');return; }
         B.engine.healRec(pet); B.save(); H.sfx('star'); H.toast('Your lead pet feels refreshed!');return;
       }
-      case 'sleep': H.sleep(); return;
-      case 'nap': H.sleep({ hours: 3 }); return;
-      case 'weather': H.panels?.choose?.('Tomorrow\'s weather', [['clear', 'Sunny'], ['rain', 'Rain'], ['snow', 'Snow'], ['fog', 'Fog'], ['storm', 'Storm']], (k) => { home.wxNext = k; H.sleep(); }); return;
-      case 'sit': if (p) { const top = Math.max(0.35, f.size[1] * 0.45); p.teleport?.(_v.set(ent.pos.x, ent.pos.y + top + 0.05, ent.pos.z), (ent.yaw || 0)); if (daily(key + 'sit') && H.heal(1)) H.toast('Ahh, comfy. +1 heart'); else H.toast('Ahh, comfy'); } return;
+      case 'sleep': lieDown(ent, () => H.sleep()); return;
+      case 'nap': lieDown(ent, () => H.sleep({ hours: 3 })); return;
+      case 'weather': H.panels?.choose?.('Tomorrow\'s weather', [['clear', 'Sunny'], ['rain', 'Rain'], ['snow', 'Snow'], ['fog', 'Fog'], ['storm', 'Storm']], (k) => { home.wxNext = k; lieDown(ent, () => H.sleep()); }); return;
+      case 'sit': sitOn(ent, ctx, { onSit: () => H.toast(daily(key + 'sit') && H.heal(1) ? 'Ahh, comfy. +1 heart' : 'Ahh, comfy') }); return;
       case 'light': if(c.interact===null)return; c.on = !c.on; o3vis(ent, c.on); if(P(ent).lightOutput)ctx.signals?.set(P(ent).lightOutput,c.on); H.sfx('ui', { pitch: c.on ? 1.4 : 0.9 }); return;
-      case 'music': playBox(c,ent); return;
+      case 'music': playBox(ctx,c,ent,H.toast); return;
       case 'store': H.panels?.storage?.(); return;
       case 'desk': case 'display': H.panels?.log?.(); return;
       case 'clock': H.toast(`${ctx.clock?.calendar ? ctx.clock.calendar.date + ' · ' + ctx.clock.calendar.season : 'Day '+H.day}, ${hhmm(H.hour)}. ${H.forecastLine()}`); return;
@@ -312,6 +285,7 @@ export function attachDecor(H) {
       default: H.toast(f.desc);
     }
   }
+  function lieDown(ent, asleep) { if (!sleepOn(ent, ctx, { asleep, ownFade: true })) asleep(); } // the home system has its own fade and morning
   function o3vis(ent, on) { ent.object3D?.traverse?.((m) => { if (/^glow/.test(m.name || '')) m.visible = on; }); }
   const hhmm = (h) => { const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60); return `${hh}:${String(mm).padStart(2, '0')}`; };
   function cook(f) {
@@ -445,7 +419,7 @@ export function attachDecor(H) {
     if (h.src === 'bag' && H.bag.count('f:' + h.f.id) < 1) { say('None left in storage'); return false; }
     push();
     if (h.src === 'bag') H.bag.take('f:' + h.f.id, 1);
-    const rec = [h.f.id, round2(s.x), round2(s.y), round2(s.z), wrapDeg(s.yaw), s.layer, h.variant | 0, h.song || '']; d.items.push(rec); spawnRec(z, rec);
+    const rec = [h.f.id, round2(s.x), round2(s.y), round2(s.z), wrapDeg(s.yaw), s.layer, h.variant | 0, h.song || '', h.from || '']; d.items.push(rec); spawnRec(z, rec);
     H.sfx('pickup', { pitch: 1.2 }); H.fx('dust', z.toWorld(s.x, s.y, s.z), { count: 5 });
     H.stat('placed'); H.emit('homePlace', { id: h.f.id }); H.rule('placedFurniture', { id: h.f.id, count: D.placedCount() }); H.village?.checkRequests?.();
     if (h.src === 'world') { D.hand = null; setGhost(); }
@@ -461,7 +435,7 @@ export function attachDecor(H) {
     // anything standing on it goes to storage
     if (top > 0) { const b = recBox(rec); for (const r of [...d.items]) { const fr = furn(r[0]); if (fr?.layer === 'surface' && Math.abs(r[2] - top) < 0.05 && r[1] > b.x0 && r[1] < b.x1 && r[3] > b.z0 && r[3] < b.z1) { d.items.splice(d.items.indexOf(r), 1); if (!free()) H.bag.add('f:' + r[0], 1); dropLive(z, r); } } }
     dropLive(z, rec);
-    D.hand = { f, variant: rec[6] | 0, song: rec[7] || '', src: 'world', id: 'f:' + f.id }; D.yaw = f.layer === 'wall' ? 0 : rec[4] || 0; D.cursor.x = rec[1]; D.cursor.z = rec[3];
+    D.hand = { f, variant: rec[6] | 0, song: rec[7] || '', from: rec[8] || '', src: 'world', id: 'f:' + f.id }; D.yaw = f.layer === 'wall' ? 0 : rec[4] || 0; D.cursor.x = rec[1]; D.cursor.z = rec[3];
     setGhost(); H.sfx('pickup'); D.ui?.render(); return true;
   };
   function dropLive(z, rec) { const i = z.live.findIndex((l) => l.rec === rec); if (i >= 0) { ctx.despawn?.(z.live[i].ent); z.live.splice(i, 1); } }

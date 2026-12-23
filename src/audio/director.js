@@ -16,6 +16,7 @@ import { matchesSchedule } from '../systems/calendar.js';
 import { registerTriggers } from '../logic/vocab.js';
 import { createBeatClock } from './beat.js';
 import { pausesSim } from '../input/uiStack.js';
+import { needsHome } from '../systems/furniture.js';
 
 registerTriggers({musicCue:{fam:'Music',label:'music marker GROUP plays',slots:['group']}},['musicCue']);
 const KIT_TRACK = { kart: 'race', battle: 'battle', home: 'cosy', rpg: 'town', challenge: 'challenge' };
@@ -29,7 +30,7 @@ export function pickTrack(level, { registry = null, kits = null } = {}) {
   if (explicit) return { id: explicit, why: 'setting' };
   const parts = Array.isArray(level?.parts) ? level.parts : [];
   const kitNames = new Set(kits ? Object.keys(kits) : []);
-  if (!kits) for (const p of parts) { const t = p?.type || ''; for (const k in KIT_PREFIX) if (KIT_PREFIX[k].some((x) => t.startsWith(x))) kitNames.add(k); }
+  if (!kits) for (const p of parts) { const t = p?.type || ''; for (const k in KIT_PREFIX) if (KIT_PREFIX[k].some((x) => t.startsWith(x)) && (k !== 'home' || needsHome(t, p.props, level))) kitNames.add(k); }
   for (const k of ['kart', 'battle', 'challenge', 'rpg', 'home']) if (kitNames.has(k)) return { id: k === 'rpg' && /night|cave|dungeon/.test(String(st.sky || '')) ? 'dungeon' : KIT_TRACK[k], why: 'kit:' + k };
   const count = {}; let total = 0;
   for (const p of parts) {

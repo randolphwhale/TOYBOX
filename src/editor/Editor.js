@@ -68,10 +68,11 @@ const totalYawDeg = (p) => (p.rot || 0) * 90 + (p.yaw || 0);
 function splitYaw(deg) { deg = ((deg % 360) + 360) % 360; let rot = Math.round(deg / 90) % 4; let yaw = deg - Math.round(deg / 90) * 90; if (Math.abs(yaw) < 1e-6) yaw = 0; return { rot, yaw: r2(yaw) }; }
 
 import { captureGhost } from './ghostRecording.js';
+import { registerBooksSection } from './books/section.js'; // settings section for pieces with readable books
 export class Editor {
   recordGhost(ctx) { return captureGhost(ctx); }
   constructor(deps) {
-    this.deps = deps;
+    this.deps = deps; registerBooksSection();
     const { scene, camera, canvas, store, registry, kit } = deps;
     this.store = store; this.registry = registry; this.kit = kit; this.canvas = canvas; this.camera = camera;
     try { registry.attachMeta?.(STUB_META); } catch (e) { console.warn('[Editor] stub meta', e); }
