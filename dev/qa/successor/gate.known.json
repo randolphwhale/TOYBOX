@@ -1,0 +1,20 @@
+{
+ "dev/A/movement.test.mjs": [
+  "FAIL solid climb-flagged wall: climb + vault"
+ ],
+ "dev/qa/level.compat.mjs": [
+  "[level.compat] FAIL: #/# showcases match the snapshot",
+  "- realm:Emberhold:_Grimgate_Gauntlet: # entities moved > # m"
+ ],
+ "dev/qa/v2_core.test.mjs": [
+  "exit code 1"
+ ],
+ "dev/qa/v2_palette.test.mjs": [
+  "FAIL in:frost cat:enemies = frost enemies only :: #",
+  "[v#_palette.test] FAIL: #/# checks; tips # own + # generic of #",
+  "- in:frost cat:enemies = frost enemies only: #"
+ ],
+ "dev/qa/v2_shell.test.mjs": [
+  "FAIL title screen calls the franchise browser \"Toy Sets\""
+ ]
+}
