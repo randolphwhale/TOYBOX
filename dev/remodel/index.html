@@ -102,7 +102,7 @@ function controls() {
 }
 function facts() {
   const m = mods[st.id], d = [], put = (a, b) => b && d.push(el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))); const hb = cur?.show.hitbox || [];
-  put('When Pip lands on it', m.bounce); put('Hitbox', hb.map((h) => h.note).filter(Boolean).join('. ')); if (cur) { const q = stats(cur.show.group); put('Model', `${q.tris.toLocaleString('en-GB')} triangles${cur.old && cur.oldTris ? `, was ${cur.oldTris.toLocaleString('en-GB')}` : ''}`); } $('#facts').replaceChildren(...d);
+  put('When Pip lands on it', m.bounce); put('Hitbox', [...new Set(hb.map((h) => h.note).filter(Boolean))].join('. ')); if (cur) { const q = stats(cur.show.group); put('Model', `${q.tris.toLocaleString('en-GB')} triangles${cur.old && cur.oldTris ? `, was ${cur.oldTris.toLocaleString('en-GB')}` : ''}`); } $('#facts').replaceChildren(...d);
 }
 function rebuild() {
   const m = mods[st.id], V = m.views?.[st.view] || {}; const show = makeShow(m, st); cur = { show, m, V, old: null, ground: V.ground || m.ground || 'grass' }; if (!show.anims.includes(st.anim)) st.anim = show.anims[0] || null; st.t = 0;

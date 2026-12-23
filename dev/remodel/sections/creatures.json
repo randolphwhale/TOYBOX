@@ -21,8 +21,29 @@
     "travel_bounder",
     "travel_zoomstrut",
     "kart_racer",
+    "kart_rival",
     "boat",
-    "hang_glider"
+    "hang_glider",
+    "travel_paper_glider"
+   ]
+  },
+  {
+   "label": "People",
+   "pieces": [
+    "npc_meadow_baker",
+    "npc_meadow_farmer",
+    "rpg_quest_giver",
+    "bt_trainer",
+    "card_duelist",
+    "rpg_companion_recruit"
+   ]
+  },
+  {
+   "label": "Pets",
+   "pieces": [
+    "pet_tumblet",
+    "pet_heximp",
+    "pet_deckcrab"
    ]
   }
  ],
@@ -40,6 +61,17 @@
   "travel_zoomstrut": "Zoomstrut",
   "boat": "Motorboat",
   "hang_glider": "Hang Glider",
-  "kart_racer": "Racing Kart"
+  "kart_racer": "Racing Kart",
+  "kart_rival": "Kart Rival",
+  "travel_paper_glider": "Paper Glider",
+  "npc_meadow_baker": "Baker",
+  "npc_meadow_farmer": "Farmer",
+  "rpg_quest_giver": "Quest Giver",
+  "bt_trainer": "Trainer",
+  "card_duelist": "Card Duelist",
+  "rpg_companion_recruit": "Companion",
+  "pet_tumblet": "Tumblet",
+  "pet_heximp": "Heximp",
+  "pet_deckcrab": "Deckcrab"
  }
 }
