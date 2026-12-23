@@ -21,8 +21,8 @@ const paintwork = () => M(0xffffff, { kind: 'gloss', reflect: 0.03 }), card = ()
 // ------------------------------------------------------------------ the rail: a bar with two sloping shoulders, on plain sleepers
 const RAIL = [[-0.17, 0], [0.17, 0], [0.17, 0.085], [0.1, 0.15], [-0.1, 0.15], [-0.17, 0.085]], KEEL = (i) => i < 2; // its foot goes down as it leaves the ground
 const sleeperGeo = (deep) => flat(slab([[-0.52, -0.2], [0.52, -0.2], [0.52, 0.2], [-0.52, 0.2]], -deep - 0.012, 0.07 - deep, 0.02), K.iron);
-const arrowGeo = () => flat(slab([[0, -0.24], [0.42, -0.42], [0, 0.46], [-0.42, -0.42]], -0.03, 0.03, 0.012, 0.012), K.arrow, 0.8);
-const TOP = 0.172, steep = (f) => Math.abs(f.F.y) > 0.75; // the middle of an arrow that lies on the rail
+const arrowGeo = (k = 1) => flat(slab([[0, -0.18], [0.27, -0.32], [0, 0.36], [-0.27, -0.32]].map((p) => p.map((v) => v * k)), -0.03, 0.03, 0.012, 0.012), K.arrow, 0.8);
+const TOP = 0.156, steep = (f) => Math.abs(f.F.y) > 0.75; // the middle of an arrow that lies on the rail
 
 function buildRail(g, w, m, tone, o) {
   const mat = paintwork(), lay = (geo, f) => m.add(geo.applyMatrix4(basis(f)), mat, { ao: false }), side = mul(tone, 0.8);
@@ -38,7 +38,7 @@ function buildRail(g, w, m, tone, o) {
 // An arrow is straight and a bend is not: it sits on the middle of its own stretch of bend, so the rail enters at the notch and leaves at the tip.
 const seat = (w, s) => { const f = w.ride(s, 0.38), m = w.ride(s - 0.38).p.add(w.ride(s + 0.38).p).multiplyScalar(0.5).sub(f.p).dot(f.R); f.p.addScaledVector(f.R, m * 0.6); f.k = Math.max(0.7, Math.min(1, 1.12 - 3 * Math.abs(m))); return f; }; // and smaller in a very tight one
 // The arrows light up one after another in the direction of travel (animate), so nothing has to slide along the rail.
-function pointers(g, w, A, o) { if (o.runner === false || !A.length) return; const im = instances(arrowGeo(), card(), A.length, 'pointers'); im.userData.at = A.map((q) => { const f = q.s ? seat(w, q.s) : w.ride(0); return { ...q, k: q.k * (f.k ?? 1), f }; }); g.add(im); }
+function pointers(g, w, A, o) { if (o.runner === false || !A.length) return; const im = instances(arrowGeo(o.show === 'dots' ? 1.35 : 1), card(), A.length, 'pointers'); im.userData.at = A.map((q) => { const f = q.s ? seat(w, q.s) : w.ride(0); return { ...q, k: q.k * (f.k ?? 1), f }; }); g.add(im); }
 // Legs: a plain post under each corner of the route that is in the air. Its round top seats under a slope too.
 function legs(w, o) {
   if (!o.posts) return []; const out = []; w.nodes.forEach((n, i) => { const s = w.nodeS[i], f = w.ride(s), end = !w.closed && (s < 0.05 || s > w.L - 0.05); if (!i || f.over < 0.6 || f.U.y < 0.3) return; const deep = o.show === 'glow' ? -0.04 : o.show === 'dots' ? 0.12 : f.deep, joint = f.p.clone().addScaledVector(f.U, -deep - 0.1), floor = n.y - f.over; // steeper than this a post would stand in the rail
@@ -81,12 +81,12 @@ const stand = (w) => { if (w.stand) return w.stand; const f = level(w), p0 = w.a
 function buildStart(w, m, tone, show) {
   const f = level(w).F, p0 = w.at(0), low = show === 'none' ? 0 : (DROP + DEEP) * w.air(p0), st = m.node('start', [p0.x, p0.y - low, p0.z], null, [0, Math.atan2(f.x, f.z), 0]), q = stand(w), put = (geo, p) => m.add(geo, paintwork(), { in: st, ao: false, p });
   put(flat(disc(q.r, 0, PLATE, 20, 0.02), K.iron), [q.x / 2, 0, q.z / 2]);
-  if (show !== 'rail') put(arrowGeo(), [0, PLATE + (show === 'glow' ? 0.14 : 0.028), 0]);
+  if (show !== 'rail') put(arrowGeo(1.35), [0, PLATE + (show === 'glow' ? 0.14 : 0.028), 0]);
   put(flat(lathe([[0, 0.03], [0.065, 0.03], [0.065, MAST - 0.03], [0.035, MAST], [0, MAST]], { seg: 10, fillet: 0, steps: 1, cos: 0.6 }), K.arrow, 1), [q.x, 0, q.z]);
   const fl = m.node('flag', [q.x, MAST - 0.4, q.z], st); m.add(flagGeo(), M(tone, { glow: 0.25 }), { in: fl, p: [0.05, 0, 0], ao: false });
 }
 
-export default {
+const piece = {
   id: 'path_track', label: 'Path Track', family: 'Contraptions', size: [11.2, 1.95, 11.8],
   build(opts = {}) {
     const w = route(opts), pal = opts.palette || {}, hex = (c) => new THREE.Color(c).getHex(), tone = hex(pal.track ?? COLORS[opts.color] ?? opts.color ?? COLORS.gold), show = opts.show || 'rail', m = new Model(), g = m.root; K = { iron: hex(pal.iron ?? LOOK.iron), arrow: hex(pal.arrow ?? LOOK.arrow) };
@@ -95,7 +95,7 @@ export default {
     buildStart(w, m, tone, show); m.done({ ao: 0 });
     g.userData.route = w; const fl = g.getObjectByName('flag'); fl.children[0].geometry.userData.flat = fl.children[0].geometry.attributes.position.array.slice();
     g.traverse((x) => { if (x.isInstancedMesh) { x.instanceMatrix.needsUpdate = true; x.computeBoundingSphere(); x.geometry.boundingBox = new THREE.Box3().setFromPoints(w.P).expandByVector(V3(0.6, 0, 0.6)); } }); // the box covers every copy, so whatever measures the piece sees the whole route
-    this.animate(g, 0, opts); g.getObjectByName('pointers')?.computeBoundingSphere(); return g; // the arrows are only in place now; measured earlier they vanished in close views
+    piece.animate(g, 0); g.getObjectByName('pointers')?.computeBoundingSphere(); return g; // the arrows are only in place now; measured earlier they vanished in close views
   },
   animate(group, t) {
     const w = group.userData.route, p = group.getObjectByName('pointers'), f = group.getObjectByName('flag'), c = new THREE.Color();
@@ -111,7 +111,7 @@ export default {
     { label: 'Glow', opts: { show: 'glow', color: 'sky' } },
     { label: 'Rail in the air, on legs', opts: { color: 'ember', closed: false, posts: true, points: [[0, 0, 0], [2.6, 0.5, 2], [3.2, 1.5, 5], [0.4, 2.4, 7.4], [-3.4, 3.1, 6]] } },
     { label: 'Sharp corners', opts: { color: 'mint', closed: false, curve: 'line', points: [[0, 0, 0], [4, 0, 2.6], [-3, 0, 5.6], [3.4, 0, 8.4]] } },
-    { label: 'Straight up and round', opts: { color: 'pink', closed: false, points: [[0, 0, 0], [0, 0, -3], [0, 1.2, -5.2], [0, 4, -5.6], [0.8, 6.4, -5.6], [3.4, 7, -5], [5.4, 6.8, -2.6]] } },
+    { label: 'Straight up and round', opts: { color: 'pink', closed: false, points: [[0, 0, 0], [0, 0, -2.4], [0, 1, -4.2], [0, 3.4, -4.7], [0, 5.6, -5.2], [0.3, 6.3, -7.2], [2.6, 6.3, -9]] } },
     { label: 'Rounded square', opts: { color: 'sky', closed: true, curve: 'round', radius: 1.2, points: [[0, 0, 0], [4, 0, 0], [4, 0, 6], [-4, 0, 6], [-4, 0, 0]] } },
   ],
   hitbox: (opts = {}) => {
@@ -128,5 +128,7 @@ export default {
     { key: 'arrow', label: 'Arrows and pole', design: '#fff3d6', shades: [] },
   ],
   paletteKeeps: [],
+  blurb: 'Shows the route something follows. The arrows light up one after another in the direction of travel, and a flag marks the start.',
   notes: 'One plain rail in the colour of the track, on a few dark sleepers like the old rail look. Flat cream arrows brighten one after another to show the way, and sharp corners and open ends get a plain round joint. Where the route climbs, the rail sinks just below it, so riders sit on it. Dots are plain beads and arrows, and Glow is one line of light. The start is a round plate with a pole and a flag. The plate, the pole and any legs are solid; the rail stays walk-through as before.',
 };
+export default piece;

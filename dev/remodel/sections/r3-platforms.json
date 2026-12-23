@@ -1,0 +1,36 @@
+{
+ "title": "Platforms and contraptions",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Platforms",
+   "pieces": [
+    "moving_platform",
+    "elevator",
+    "signal_platform",
+    "crumble_platform",
+    "brick"
+   ]
+  },
+  {
+   "label": "Contraptions",
+   "pieces": [
+    "cannon",
+    "fan",
+    "conveyor",
+    "path_track"
+   ]
+  }
+ ],
+ "labels": {
+  "moving_platform": "Moving Platform",
+  "elevator": "Elevator",
+  "signal_platform": "Signal Platform",
+  "brick": "Brick",
+  "cannon": "Launch Cannon",
+  "fan": "Updraft Fan",
+  "conveyor": "Conveyor Belt",
+  "crumble_platform": "Crumble Block",
+  "path_track": "Path Track"
+ }
+}

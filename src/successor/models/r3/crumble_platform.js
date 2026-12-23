@@ -3,7 +3,7 @@ import { Model, THREE, M, paint, css, tint, rng, clamp, sstep, mix, TAU } from '
 // The slab is cut into pieces by jagged lines (cut, layout); neighbours share every point at every depth, so the whole slab is
 // closed and each piece is a closed solid by itself. Bigger slabs get more pieces of about the same size.
 const H = 0.5, PLATE = 0.29, STONE = '#f0d9ab', CORE = '#c67a62';
-const S = { seed: 9, jag: 0.12, step: 0.6, chip: 0.16, dent: 0.12, mouth: 0.05, bev: 0.035, gap: 0.05, drop: 0.06, shelf: 0.035, taper: 0.085, rough: 0.075, under: 0.02, sag: 0.1 };
+const S = { seed: 9, jag: 0.12, step: 0.6, chip: 0.16, dent: 0.12, mouth: 0.05, bev: 0.035, gap: 0.05, drop: 0.06, shelf: 0.035, taper: 0.085, rough: 0.075, under: 0.02, sag: 0.04 };
 const hash = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
 const wave = (x, z, s) => (Math.sin(x * 5.1 + s * 1.7) + Math.sin(z * 4.7 + s * 2.9) + Math.sin((x + z) * 3.3 + s)) / 3;
 const area = (P) => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
@@ -68,7 +68,7 @@ function inset(P, amt) {
   let T = run(); for (let t = 0, bad = true; bad && t < 8; t++) { bad = false; for (let i = 0; i < n; i++) { const q = (i + 1) % n, x = P[q][0] - P[i][0], z = P[q][1] - P[i][1]; if ((T[q][0] - T[i][0]) * x + (T[q][1] - T[i][1]) * z < 0.2 * (x * x + z * z)) { A[i] *= 0.7; A[q] *= 0.7; bad = true; } } if (bad) T = run(); }
   return T;
 }
-const sizeOf = (o = {}) => { const s = o.size || [2, H, 2], r = (x) => Math.max(0.8, Math.round(x * 20) / 20); return [r(s[0]), r(s[2])]; };
+const sizeOf = (o = {}) => { const s = Array.isArray(o.size) ? o.size : [2, H, 2], r = (x) => Math.max(0.8, Math.round(x * 20) / 20); return [r(s[0]), r(s[2])]; };
 
 // ---- paint: one picture per size in metres: the top as it lies, then a strip for the sides. Each piece gets its tone in vertex colour.
 const LOOSE = 0.6;
@@ -170,5 +170,6 @@ export default {
   palette: [{ key: 'stone', label: 'Stone', design: STONE }, { key: 'core', label: 'Broken core', design: CORE }], // painted: build() reads opts.palette = { stone, core } and works out every shade
   variants: [{ label: 'Whole', opts: {} }, { label: 'About to fall', opts: { state: 'cracking' } }, { label: 'Small', opts: { size: [1, H, 1] } }, { label: 'Long', opts: { size: [6, H, 1.6] } }, { label: 'Big', opts: { size: [5, H, 4] } }],
   hitbox: (opts = {}) => { const [w, d] = sizeOf(opts); return [{ type: 'box', size: [w, H, d], note: 'solid until it breaks, gone until it is whole again' }]; },
+  blurb: 'Cracked stone that shakes, breaks apart and falls after being stood on, then grows back.',
   notes: 'A plain sandstone slab that has cracked right through, pale on top with a rough terracotta underside. The cracks, a broken corner and one sagging piece say that it will not hold. The slightly different sand colour of each piece, and the way they shake and tumble one by one, come from Build 42.',
 };

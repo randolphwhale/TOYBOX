@@ -10,7 +10,7 @@ const YEL = '#ffc91c', RUB = '#232236', STEEL = '#d9e0ee', DISC = '#a9b2cc', DAR
 const rgb = (c) => new THREE.Color(c).toArray();
 
 function plan(o = {}) {
-  const s = o.size || SIZE, w = Math.max(1, s[0]), d = Math.max(1, s[2]), speed = o.speed ?? 3, bw = w - 2 * (PLATE + GAP), cols = Math.max(1, Math.floor(bw / 4));
+  const s = Array.isArray(o.size) ? o.size : SIZE, w = Math.max(1, s[0]), d = Math.max(1, s[2]), speed = o.speed ?? 3, bw = w - 2 * (PLATE + GAP), cols = Math.max(1, Math.floor(bw / 4));
   const z = clamp(Math.min(bw / cols / 1.76, d / 2.2), 0.5, 2); // chevron size: large on big belts, small on narrow ones
   return { w, d, speed, dir: speed < 0 ? -1 : 1, run: d - 2 * R - 0.004, bw, cols, z, pitch: PITCH * z };
 }
@@ -102,5 +102,6 @@ export default {
     { key: 'marks', label: 'Chevrons and end blocks', design: '#ffc91c', shades: [] }, { key: 'frame', label: 'Frame', design: '#d9e0ee', shades: ['#a9b2cc'] },
   ],
   paletteKeeps: ['#232236', '#3a3b5e'],
+  blurb: 'The belt carries whoever stands on it. It turns at the speed the maker sets, and it can be made any size.',
   notes: 'A thick dark rubber belt with large yellow chevrons, running round two rollers between two plain steel sides. The chevrons move at the real belt speed and point the way you are carried. Build 42\'s dark belt, yellow chevrons, metal sides, rollers and yellow and black paint are kept, with the paint now only on the ends of the sides. Nothing stretches when it is resized.',
 };

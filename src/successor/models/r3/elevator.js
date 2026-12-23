@@ -3,7 +3,7 @@
 import { Model, M, lathe, extrude, THREE, smooth, clamp, sstep } from '../worldkit.js';
 import { enamel, steel, frame, PUSH, dye, plain, sheetPlate, tri, YEL, AMB, INK, STEEL, DARK } from './_platforms_elevator.js';
 const TOP = 0.5, DECK = 0.46, BELLY = 0.25; // walkable top, steel deck, underside
-const dims = (o = {}) => { const s = o.size || [3, 0.5, 3]; return [Math.max(1.2, s[0]), Math.max(1.2, s[2])]; };
+const dims = (o = {}) => { const s = Array.isArray(o.size) ? o.size : [3, 0.5, 3]; return [Math.max(1.2, s[0]), Math.max(1.2, s[2])]; };
 // The one way to drive it. dir: 1 up, -1 down (while it waits: the way it will go next), 0 both triangles dim. moving: the lamps flash.
 // travel: metres climbed since the start (falls again on the way down), turns the gear without slip. time: seconds, for the flashing only.
 export function pose(g, { dir = 1, moving = false, travel = 0, time = 0 } = {}) {
@@ -61,5 +61,6 @@ export default {
     { key: 'iron', label: 'Hanger and underside', design: DARK, shades: [] },
   ],
   paletteKeeps: ['#ee4a14', '#fff0b0', '#ffd21f'], // corner lamps, lit triangle
+  blurb: 'A lift. The arrow for the way it is heading lights up, and the gear below turns as it travels.',
   notes: 'A hoist deck: a plain steel plate in a yellow frame, with broad black and yellow stripes on the front and back edges and a red-orange lamp on each corner. A big plain gear hangs under the front and the back edge and turns as the lift climbs and sinks. Two triangles on the deck show the direction, the lit one in yellow, and the lamps flash while it moves. The grey deck, yellow frame, stripes, four lamps, mark and gear all come from Build 42.',
 };

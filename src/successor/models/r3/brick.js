@@ -156,5 +156,6 @@ export default {
   variants: [{ label: 'Whole', opts: {} }, { label: 'Wall, 6 x 4', opts: { wall: [6, 4] } }, { label: 'Floating row of 5', opts: { wall: [5, 1], lift: 3 } }, { label: 'Broken', opts: { state: 'broken' } }],
   hitbox: (opts = {}) => (opts.state === 'broken' ? [] : [{ type: 'box', size: [...(opts.wall || [1, 1]), 1], pos: [0, opts.lift || 0, 0], note: 'solid until it breaks' }]),
   palette: [{ key: 'color', label: 'Bricks', design: '#' + BODY.toString(16), shades: SH.slice(1).map((c) => '#' + c.toString(16).padStart(6, '0')) }, { key: 'mortar', label: 'Mortar', design: '#' + MORTAR.toString(16), shades: [] }],
+  blurb: 'One metre of brick wall. Bricks side by side read as one wall, and each breaks into its own pieces.',
   notes: 'A plain brick block: three courses of long and short terracotta bricks in three close tones, with dark mortar set back between them as in Build 42, and a few chipped corners. A block on its own has one cracked brick in front, the sign that it can be broken. In a wall only a block here and there has it. When it breaks, its own bricks burst out and scatter.',
 };

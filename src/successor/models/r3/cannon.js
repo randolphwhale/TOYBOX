@@ -102,5 +102,6 @@ export default {
   },
   palette: [{ key: 'body', label: 'Barrel', design: '#2f7de8', shades: [] }, { key: 'carriage', label: 'Cheeks', design: '#e8322f', shades: [] }, { key: 'trim', label: 'Bands', design: '#ffc02e', shades: [] }, { key: 'foot', label: 'Foot', design: '#56617c', shades: [] }],
   paletteKeeps: ['#35233f'],
+  blurb: 'Pip climbs in and is fired out. The barrel turns and tilts to aim.',
   notes: 'A festival cannon: a fat blue barrel with a gold muzzle ring, hung in one gold sleeve between two plain red cheeks, on a gold ring that turns on a dark steel foot. From Build 42 it keeps the blue barrel, gold muzzle, domed breech, red cheeks, dark open mouth and the four lamps, which run round faster and faster while it charges. It looks about, draws itself in and trembles, jumps forward with the bang, slams back into the sleeve and rocks to rest.',
 };

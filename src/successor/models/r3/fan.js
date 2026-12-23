@@ -11,7 +11,7 @@ const windTex = () => picture('fan4-wind', 8, 32, (g, w, h) => { const q = g.cre
 
 // ---------------------------------------------------------------- shapes
 const geo = (pos, idx, cos) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return smooth(g.toNonIndexed(), cos); };
-const turned = (rows, seg = SEG) => lathe(rows, { seg, fillet: 0, cos: 0.86 }); // corners stay crisp
+const turned = (rows, seg = SEG) => smooth(lathe(rows, { seg, fillet: 0 }).toNonIndexed(), 0.86); // corners stay crisp
 // Flat guard bar from z0 to z1 with chamfered top edges. Open below: the closed duct is under it, nobody can see there
 function bar(z0, z1, w, c = 0.016) {
   const S = [[-w / 2, 0.52], [-w / 2, TOP - c], [c - w / 2, TOP], [w / 2 - c, TOP], [w / 2, TOP - c], [w / 2, 0.52]], pos = [], idx = [];
@@ -86,5 +86,6 @@ export default {
   hitbox: [{ type: 'cylinder', size: [1.29, 0.6], pos: [0, 0, 0], note: 'solid drum and guard: stand on top at 0.6 m' }],
   palette: [{ key: 'trim', label: 'Rim and cap', design: '#16c0ae', shades: [] }, { key: 'body', label: 'Drum', design: '#6b7896', shades: [] }, { key: 'guard', label: 'Guard', design: '#7c8cb0', shades: [] }],
   paletteKeeps: ['#ffcf21', '#24468f', '#ffffff'],
+  blurb: 'Blows upward and lifts whoever is above it. The pale strokes show how high the air reaches.',
   notes: 'A dark steel drum fan with yellow blocks, one teal rim and five plain white blades, under a guard of six straight bars that Pip can stand on. The drum, blocks, rim, guard and white blades of the old one are kept. When it is on, the blades turn, soft strokes of air rise and the cap in the middle is teal; when it is off, the blades stand still and the cap is dark.',
 };

@@ -3,7 +3,7 @@ import { Model, THREE, M, lathe, smooth, metreUV, clamp, mix, sstep, TAU } from 
 // OFF: pad sunk in its rim, lamps low, all of them dark. ON: pad and lamps rise and light up together with the band.
 const CHANNEL = 0xff4d4d, BODY = 0xa65ff2, UNDER = 0x4a3a86, STEEL = 0xd6d2f2, GEAR = 0x7f7aa6;
 const RISE = 0.17, PAD_RISE = 0.12, CUT = 0.2, IN = 0.31, PAD = 0.78;
-const dims = (o = {}) => { const s = o.size || [3, 0.5, 3]; return [Math.max(1.2, s[0]), Math.max(1.2, s[2])]; };
+const dims = (o = {}) => { const s = Array.isArray(o.size) ? o.size : [3, 0.5, 3]; return [Math.max(1.2, s[0]), Math.max(1.2, s[2])]; };
 
 // ------------------------------------------------------------------ channel colours
 // A channel close to the purple body moves away from it: violet-magenta when lit, dark plum when not, so its lights never vanish into the deck.
@@ -11,7 +11,7 @@ const SRGB = THREE.SRGBColorSpace, hsl = (c) => new THREE.Color(c).getHSL({}, SR
 const nearBody = (h) => 1 - sstep(0.03, 0.09, Math.abs(h - hsl(BODY).h));
 function litColor(color) { const c = new THREE.Color(color), a = hsl(color), n = nearBody(a.h); if (a.s > 0.05) c.setHSL(a.h, Math.max(a.s, 0.9), mix(a.l, 0.58, 0.7), SRGB); return c.lerp(new THREE.Color(0xee3cff), n).getHex(); }
 function darkColor(color) { const c = new THREE.Color(color).lerp(new THREE.Color(0x4a0f60), 0.3).lerp(new THREE.Color(0x6e2478), nearBody(hsl(color).h)), a = hsl(c); return c.setHSL(a.h, Math.max(a.s, 0.6 * Math.min(1, hsl(color).s * 4)), a.l * 0.56, SRGB).getHex(); }
-const lightMat = (color, on) => (on ? M(litColor(color), { rim: 0.1, glow: 0.7 }) : M(darkColor(color), { kind: 'gloss', reflect: 0.03, rim: 0.1 }));
+const lightMat = (color, on) => (on ? M(litColor(color), { rim: 0.1, glow: 0.5 }) : M(darkColor(color), { kind: 'gloss', reflect: 0.03, rim: 0.1 }));
 
 // ------------------------------------------------------------------ shapes. Outlines are [x, up] counter-clockwise from above (up = -z)
 const corner = (w, d) => mix(0.45, 1, clamp((Math.min(w, d) - 1.2) / 1.1)); // cut corners and lamps shrink only below 2.3 m
@@ -47,9 +47,9 @@ function build(opts = {}) {
   m.add(prism([[slab(w, d, 0.12), -0.04], [slab(w, d, 0), 0]], { bottom: true }), metal, { tone: UNDER });
   // the pad in its rim
   m.add(prism([[hex(R), 0.49], [hex(R), 0.525], [hex(R - 0.02), 0.545], [hex(H), 0.545], [hex(H), 0.3, 0.5]]), metal, { tone: STEEL });
-  m.add(prism([[hex(H - 0.012), 0.26, 0.7], [hex(H - 0.012), 0.4, 0.85], [hex(H - 0.04), 0.43]], { top: true }), off, { in: pad });
+  m.add(prism([[hex(H + 0.03), 0.2, 0.6], [hex(H - 0.012), 0.27, 0.7], [hex(H - 0.012), 0.4, 0.85], [hex(H - 0.04), 0.43]], { top: true }), off, { in: pad });
   // corner lamps, straight in the deck
-  for (const x of [-1, 1]) for (const z of [-1, 1]) m.add(lathe([[0.17, 0.3], [0.17, 0.5], [0.15, 0.56], [0.09, 0.6], [0, 0.615]], { seg: 12, fillet: 0, cos: 0.6 }), off, { in: lights, p: [x * (w / 2 - IN * cs), 0, z * (d / 2 - IN * cs)], s: [cs, 1, cs], shade: (a, y) => (y < 0.51 ? 0.86 : 1) });
+  for (const x of [-1, 1]) for (const z of [-1, 1]) m.add(lathe([[0.17, 0.3], [0.17, 0.5], [0.15, 0.56], [0.09, 0.6], [0, 0.615]], { seg: 12, fillet: 0, cos: 0.6 }), off, { in: lights, p: [x * (w / 2 - IN * cs), 0, z * (d / 2 - IN * cs)], s: [cs, 1, cs], shade: (a, y) => mix(0.72, 1.06, sstep(0.36, 0.6, y)) });
   // the cogwheel, half inside the floor
   const G = 0.52 * Math.max(0.7, q), L = Math.min(2, d * 0.55), hub = Array.from({ length: 10 }, (_, i) => [Math.cos(i / 10 * TAU) * G * 0.3, Math.sin(i / 10 * TAU) * G * 0.3]);
   m.add(prism([[cog(G), -L / 2], [cog(G), L / 2]], { bottom: true, top: true }), metal, { in: gears, r: [Math.PI / 2, 0, 0], tone: GEAR });
@@ -68,5 +68,6 @@ export default {
   hitbox: (opts = {}) => { const [w, d] = dims(opts); return [{ type: 'box', size: [w, 0.5, d], note: 'solid, stand on it. The lamps and the gears are harmless and walk-through' }]; },
   palette: [{ key: 'body', label: 'Body', design: '#a65ff2', shades: [] }, { key: 'metal', label: 'Metal', design: '#d6d2f2', shades: ['#7f7aa6'] }, { key: 'under', label: 'Underside', design: '#4a3a86', shades: [] }],
   paletteKeeps: ['#ff4d4d'], // the channel's colour comes from its channel
+  blurb: 'Waits dark and still until its signal comes. Then the pad and lamps rise and light up, and the cogwheel turns.',
   notes: 'A hovering purple slab on one band in its channel colour. While it waits, the hexagonal pad is sunk in its rim, the four corner lamps sit low and all of them are dark. When its signal comes they light up and rise together, and the cogwheel below turns. Everything Build 42 had is kept: purple deck, coloured band, hexagon, four lamps and gear.',
 };
