@@ -49,7 +49,7 @@ Use the last round's names for `views` and `variants` where they mean the same t
 - `node dev/remodel/compare.mjs r3-<section>` makes one picture of the whole section: legacy, last round, new and Pip in a line at real size.
 - `node dev/remodel/serve.mjs` serves the gallery itself on your machine.
 
-Legacy models: most are in `dev/remodel/old/`. The world pieces' are in `/mnt/project-files/successor/remodel/old/`, and the tools find them there by themselves.
+Legacy models: most are in `dev/remodel/old/`. The world pieces' are in `/mnt/project-files/successor/remodel/old/`, and the tools find them there by themselves. To export another one, run `export.mjs` in a checkout of the `legacy` branch: on any other branch you get the remade model for pieces that are already in the game. A piece that is new in the successor, such as the lectern, has no legacy model.
 
 ## Put it in the live gallery
 
