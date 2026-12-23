@@ -518,6 +518,20 @@ export function openReader(o = {}) {
   const keys = manualKeys(), nav = panelNav({ keys, id: 'book-reader', pause: true, el: root }), codes = new Set(MENU_ACTIONS.flatMap((a) => menuCodes(a)));
   const onKey = (e) => { if (codes.has(e.code)) { e.preventDefault(); if (!e.repeat) keys.feed(e.code, e.type === 'keydown'); } e.stopPropagation(); e.stopImmediatePropagation(); };
   const onBlur = () => keys.clear(), onResize = () => { const k = innerWidth + 'x' + innerHeight; if (k !== geoKey) { geoKey = k; resizeT = 0.12; } };
+  // the paused world does not read the gamepad, so the reader does: d-pad or stick to move, A or X to read, B or Start to go back
+  const PAD = { 0: 'Enter', 1: 'Escape', 2: 'Enter', 4: 'ArrowLeft', 5: 'ArrowRight', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
+  let padWas = null; // null: whatever is held as the reader opens does not count until it is let go
+  function readPad() {
+    let pads = []; try { pads = [...(navigator.getGamepads?.() || [])].filter((g) => g && g.connected !== false); } catch (e) {}
+    const now = new Set();
+    for (const g of pads) {
+      for (const b in PAD) if (g.buttons[b]?.pressed) now.add(PAD[b]);
+      const [x = 0, y = 0] = g.axes || []; if (Math.abs(x) > 0.55) now.add(x > 0 ? 'ArrowRight' : 'ArrowLeft'); else if (Math.abs(y) > 0.55) now.add(y > 0 ? 'ArrowDown' : 'ArrowUp');
+    }
+    if (!padWas) { padWas = new Map([...now].map((c) => [c, false])); return; }
+    for (const c of now) if (!padWas.has(c)) { padWas.set(c, true); if (c !== 'Escape') keys.feed(c, true); }
+    for (const [c, live] of [...padWas]) if (!now.has(c)) { padWas.delete(c); if (live && c === 'Escape') keys.feed(c, true); if (live) keys.feed(c, false); } // going back waits for the button to be let go, so the game underneath never sees it held
+  }
   function steer(k) {
     if (k.back) { back(); return; }
     if (state === 'book') { const d = k.dx || (k.tabNext ? 1 : k.tabPrev ? -1 : k.confirm ? 1 : 0); if (d) turnPage(d, k.rx && !!k.dx); return; }
@@ -546,7 +560,7 @@ export function openReader(o = {}) {
   function tick(dt) {
     if (closed) return; if (!nav.isOpen) { close(); return; } // the world was torn down under us
     if (resizeT > 0 && (resizeT -= dt) <= 0) { view?.endTurn(); layout(); }
-    wheelT -= dt; steer(nav.update(dt)); if (closed) return;
+    wheelT -= dt; readPad(); steer(nav.update(dt)); if (closed) return;
     if (Math.abs(scrollTo - scrollY) > 0.3) { scrollY += (scrollTo - scrollY) * Math.min(1, dt * 13); paintScroll(); }
     if (view && open !== want) { open = want ? Math.min(1, open + dt / (from ? 0.95 : 0.6)) : Math.max(0, open - dt / (from ? 0.62 : 0.34)); if (!open && !want) { stowed(); return; } pose(); if (open === 1) hints(); }
     if (view) { view.tick(dt); if (view.turning !== wasTurning) { wasTurning = view.turning; hints(); peel(); } if (!view.turning && open === want) view.work(5); }

@@ -30,6 +30,14 @@ export function upgradeFurniture(level) {
     if (isFurniture(p.type)) { p.props = p.props && typeof p.props === 'object' ? p.props : {}; if (p.props.homeUse === undefined) p.props.homeUse = true; home ||= p.props.homeUse; }
     else if (p.type.startsWith('home_build_')) build = true; else home = true;
   }
+  // pieces that only appear in play: spawned by a rule, or sold at a stall
+  let later = (level.parts || []).some((p) => typeof p?.props?.stock === 'string' && p.props.stock.includes('home_'));
+  const seen = new Set(), scan = (x) => {
+    if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x);
+    if (x.do === 'spawn') { const type = x.part ?? x.type ?? x.value; if (typeof type === 'string' && type.startsWith('home_')) { later = true; if (isFurniture(type)) x.props = { homeUse: true, ...(x.props || {}) }; } }
+    for (const v of Object.values(x)) scan(v);
+  };
+  scan(level.ext?.rules); scan(level.ext?.dialogues); if (later) build = true;
   // a level whose only home pieces were walls and roofs had the Home service too
   if (build && !home) { level.ext = level.ext && typeof level.ext === 'object' ? level.ext : {}; level.ext.home = { v: 1, ...(level.ext.home || {}) }; }
   level.settings = level.settings || {}; level.settings.furniture = FURNITURE_VERSION;
@@ -62,4 +70,5 @@ export function furnitureTraits(f) {
   if (use) props.canUse = bool(use[0], use[2], use[1], isPlain);
   return { traits, props };
 }
-export const HOME_USE_PROP = bool('Part of the home system', false, 'Brings the home system into this level: its day counter, storage, shops and so on. Off: plain furniture. Pieces inside a Home Plot or Room join it by themselves.');
+// no default: 'not set' means no in a new level and yes in an old one
+export const HOME_USE_PROP = bool('Part of the home system', undefined, 'Brings the home system into this level: its day counter, storage, shops and so on. Off: plain furniture. Pieces inside a Home Plot or Room join it by themselves.');

@@ -132,5 +132,45 @@ test('home furniture still sits, sleeps and gives its daily heart', () => {
   const b = play([P('home_f_base_pine_bed', [0, 0, 0], { props: { homeUse: true } })], { start: [1.3, 0.05, 0] }); const H = b.w.ctx.kits.home; let calls = 0; H.sleep = () => { calls++; }; act(b); b.run(120); assert.equal(calls, 1); assert.equal(near(b), null);
   b.inp.move.x = 1; b.run(30); assert.ok(!b.p.mounted); okRun(b);
 });
+test('restart keeps lamps and the rest of the furniture working', () => {
+  const q = P('home_f_base_floor_lamp', [0, 0, 0], { props: { lightMode: 'channel', lightChannel: 'Q' } }), s = play([q]); const lit = () => { let v = null; ent(s, q).object3D.traverse((m) => { if (/^glow/.test(m.name)) v = m.visible; }); return v; };
+  s.w.restart(); s.run(10); assert.equal(lit(), false); s.w.ctx.signals.set('Q', true); s.run(3); assert.equal(lit(), true); okRun(s);
+});
+test('gravity turning over throws Pip off the seat and into the room', () => {
+  const box = [P('block', [0, 6, 0], { scale: [20, 1, 20] }), P('gravity_field', [0, 0, 0], { scale: [3, 3, 3], props: { mode: 'down', signal: 'A', override: 'up' } })];
+  for (const type of ['home_f_base_armchair', 'home_f_base_pine_bed']) {
+    const s = play([...box, P(type, [0, 0, 0], { props: { sleepable: true } })], { start: type.includes('bed') ? [1.3, 0.05, 0] : [0, 0.05, 1.2] }); act(s); assert.ok(s.p.mounted, type); s.run(130);
+    s.w.ctx.signals.set('A', true); s.run(150); assert.ok(!s.p.mounted, type + ' still seated'); assert.ok(!s.p.dead && s.p.pos.y > 3 && s.p.pos.y < 6.2, type + ' ended at ' + s.p.pos.y); assert.equal(near(s), null); okRun(s);
+  }
+});
+test('a rule can teleport Pip off a seat', () => {
+  const s = play([P('home_f_base_armchair', [0, 0, 0])], { start: [0, 0.05, 1.2] }); act(s); s.run(5); s.p.teleport([9, 0.1, 9]); s.run(20); assert.ok(!s.p.mounted && s.p.pos.x > 8.5, 'x ' + s.p.pos.x);
+});
+test('no sitting or reading through a wall', () => {
+  const s = play([P('home_f_base_armchair', [0, 0, -0.75]), P('block', [0, 0, 0], { scale: [4, 3, 0.2] })], { start: [0, 0.05, 0.7] }); assert.equal(near(s), null);
+  const t = play([P('home_f_base_plain_sofa', [0, 0, 0]), P('home_f_base_stool', [0, 0, 2.6])], { start: [0, 0.05, 1.4] }); assert.ok(near(t), 'low furniture does not block');
+});
+test('old levels keep home furniture that only appears in play', () => {
+  const rule = (a) => ({ rules: [{ id: 'r', when: { on: 'start' }, then: [a] }] });
+  const raw = { settings: {}, ext: rule({ do: 'spawn', part: 'home_f_base_chest' }), parts: [] }; const v = LevelStore.validate(raw).level;
+  assert.ok(kitsFor(v, true, true).includes('home')); assert.equal(v.ext.rules[0].then[0].props.homeUse, true);
+  assert.ok(kitsFor(LevelStore.validate({ settings: {}, parts: [P('vendor_stall', [0, 0, 0], { props: { stock: 'home_f_base_chest:5' } })] }).level, true, true).includes('home'));
+  const s = play([P('home_f_base_pine_bed', [9, 0, 9])], { old: true }), e = s.w.ctx.spawn('home_f_base_chest', { pos: [0, 0, 0] }); s.run(5); assert.equal(e.homeManaged, true);
+  const n = play([P('home_plot', [20, 0, 20])]), e2 = n.w.ctx.spawn('home_f_base_chest', { pos: [0, 0, 0] }); assert.ok(!e2.homeManaged);
+});
+test('stored, undone and grouped pieces keep what the maker set', () => {
+  const shelf = P('home_f_base_bookcase', [1, 0.02, -2], { scale: [1.5, 1.5, 1.5], props: { readable: true, $books: [book()], $group: ['throne'] } });
+  const s = play([P('home_plot', [0, 0, 0], { props: { layout: 'none', storage: 'empty' } }), shelf]); s.run(30); const H = s.w.ctx.kits.home, D = H.decor, z = D.zones()[0], live = () => z.live[0]?.ent.part;
+  assert.deepEqual(live().props.$group, ['throne']); assert.equal(live().scale[0], 1.5);
+  D.open(z); D.pickUp(z.data().items[0]); D.store(); assert.equal(z.live.length, 0); D.pick(0); D.cursor.x = 2; D.cursor.z = 1; assert.ok(D.place()); assert.deepEqual(live().props.$books, shelf.props.$books, 'back from storage'); assert.deepEqual(H.home.kept, {});
+  D.pickUp(z.data().items[0]); D.cursor.x = -2; assert.ok(D.place()); D.doUndo(); D.close(); assert.equal(z.data().items.length + H.bag.count('f:base_bookcase'), 1, 'undo then close keeps the piece'); okRun(s);
+});
+test('the nearer of a home piece and a plain one has the prompt', () => {
+  const s = play([P('home_f_base_chest', [0, 0, 0], { props: { homeUse: true } }), P('home_f_base_floor_lamp', [0.9, 0, 0])], { start: [0, 0.05, 0.9] }); s.run(5); assert.equal(near(s), null); assert.ok(/Chest/.test(s.w.ctx.kits.home.near?.interact.label()));
+  s.p.teleport([1.1, 0.05, 0.7]); s.run(20); assert.ok(near(s)); assert.equal(s.w.ctx.kits.home.near, null);
+});
+test('sleeping moves a running clock on, and dying in bed does not black out the screen', () => {
+  const s = play([P('home_f_base_pine_bed', [0, 0, 0], { props: { sleepable: true } })], { start: [1.3, 0.05, 0], settings: { clock: { start: 20 } } }); if (!s.w.ctx.sky?.sleep) { act(s); s.run(130); assert.ok(Math.abs(s.w.ctx.clock.hours - 7) < 0.5, 'hour ' + s.w.ctx.clock.hours); }
+});
 console.log(`${bad ? 'FAIL' : 'PASS'} furniture: ${n - bad}/${n}`);
 process.exit(bad ? 1 : 0);

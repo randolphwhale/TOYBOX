@@ -91,8 +91,8 @@ export function attachDecor(H) {
     const pos = z.toWorld(x, y, zz);
     // a piece the maker put in the level keeps what they set on it: its books, its lamp mode, whether it is solid
     const from = rec[8] ? ctx.level?.parts?.find((p) => p.id === rec[8] && p.type === f.part) : null, own = {};
-    for (const [k, v] of Object.entries(from?.props || {})) if (!['homeUse', '$hidden', '$motion', '$group', '$pid'].includes(k)) own[k] = v;
-    const e = ctx.spawn?.(f.part, { pos: [pos.x, pos.y, pos.z], yaw: (z.yaw / DEG) + (yawD || 0), props: { ...own, variant: variant | 0, placed: z.key, song:rec[7] || '' } });
+    for (const [k, v] of Object.entries(from?.props || {})) if (!['homeUse', '$hidden', '$motion', '$pid'].includes(k)) own[k] = v;
+    const e = ctx.spawn?.(f.part, { pos: [pos.x, pos.y, pos.z], yaw: (z.yaw / DEG) + (yawD || 0), ...(Array.isArray(from?.scale) ? { scale: from.scale } : {}), props: { ...own, variant: variant | 0, placed: z.key, song:rec[7] || '' } });
     if (e) z.live.push({ rec, ent: e });
     return e;
   }
@@ -324,11 +324,13 @@ export function attachDecor(H) {
     for (const x of H.bag.list((i) => i.startsWith('f:'))) { const f = furn(x.id.slice(2)); if (f) out.push({ id: x.id, n: x.n, f, name: f.label }); }
     return out.sort((a, b) => a.name.localeCompare(b.name));
   };
-  function snapshot(z) { const d = z.data(); const bag = {}; for (const [k, v] of Object.entries(home.bag)) if (k.startsWith('f:') || k.startsWith('w:')) bag[k] = v; return JSON.stringify({ items: d.items, wall: d.wall, floor: d.floor, bag, hand: D.hand ? { id: D.hand.f?.id || null, src: D.hand.src } : null }); }
+  function snapshot(z) { const d = z.data(); const bag = {}; for (const [k, v] of Object.entries(home.bag)) if (k.startsWith('f:') || k.startsWith('w:')) bag[k] = v; return JSON.stringify({ items: d.items, wall: d.wall, floor: d.floor, bag, kept: home.kept, hand: D.hand?.src === 'world' ? { id: D.hand.f.id, variant: D.hand.variant, song: D.hand.song, from: D.hand.from } : null }); }
   function restore(z, s) {
     const o = JSON.parse(s); const d = z.data(); d.items = o.items; d.wall = o.wall; d.floor = o.floor;
     for (const k of Object.keys(home.bag)) if (k.startsWith('f:') || k.startsWith('w:')) delete home.bag[k];
-    Object.assign(home.bag, o.bag); D.hand = null; rebuild(z); H.hud?.dirty(); setGhost();
+    Object.assign(home.bag, o.bag); home.kept = o.kept || {};
+    D.hand = o.hand ? { f: furn(o.hand.id), variant: o.hand.variant | 0, song: o.hand.song || '', from: o.hand.from || '', src: 'world', id: 'f:' + o.hand.id } : null; // a piece being moved is back in the hand
+    rebuild(z); H.hud?.dirty(); setGhost();
   }
   const push = () => { if (!D.zone) return; D.undo.push(snapshot(D.zone)); if (D.undo.length > UNDO_MAX) D.undo.shift(); D.redo.length = 0; };
   D.doUndo = () => { const z = D.zone; if (!z || !D.undo.length) { say('Nothing to undo'); return; } putAwayHand(true); D.redo.push(snapshot(z)); restore(z, D.undo.pop()); say('Undone'); H.sfx('ui', { pitch: 0.8 }); D.ui?.render(); };
@@ -345,9 +347,12 @@ export function attachDecor(H) {
     setGhost(); D.ui?.render();
   };
   D.setTab = (t) => { D.tab = t; D.sel = 0; if (D.hand?.src !== 'world') { D.hand = null; setGhost(); } D.ui?.render(); };
+  // a stored piece keeps its song and the maker's books: the next one of its kind to be placed gets them back
+  const keep = (fid, song, from) => { if (song || (from && ctx.level?.parts?.find((p) => p.id === from)?.props?.readable)) (home.kept[fid] ||= []).push([song || '', from || '']); };
   function putAwayHand(silent) { // a piece picked up from the room goes back to storage
     const h = D.hand; if (!h || h.src !== 'world') return;
     if (!free()) H.bag.add('f:' + h.f.id, 1);
+    keep(h.f.id, h.song, h.from);
     D.hand = null; setGhost(); if (!silent) say(`${h.f.label} put away`);
   }
 
@@ -419,7 +424,8 @@ export function attachDecor(H) {
     if (h.src === 'bag' && H.bag.count('f:' + h.f.id) < 1) { say('None left in storage'); return false; }
     push();
     if (h.src === 'bag') H.bag.take('f:' + h.f.id, 1);
-    const rec = [h.f.id, round2(s.x), round2(s.y), round2(s.z), wrapDeg(s.yaw), s.layer, h.variant | 0, h.song || '', h.from || '']; d.items.push(rec); spawnRec(z, rec);
+    const kept = h.src !== 'world' ? home.kept[h.f.id]?.pop() : null; if (kept) { if (!home.kept[h.f.id].length) delete home.kept[h.f.id]; }
+    const rec = [h.f.id, round2(s.x), round2(s.y), round2(s.z), wrapDeg(s.yaw), s.layer, h.variant | 0, h.song || kept?.[0] || '', h.from || kept?.[1] || '']; d.items.push(rec); spawnRec(z, rec);
     H.sfx('pickup', { pitch: 1.2 }); H.fx('dust', z.toWorld(s.x, s.y, s.z), { count: 5 });
     H.stat('placed'); H.emit('homePlace', { id: h.f.id }); H.rule('placedFurniture', { id: h.f.id, count: D.placedCount() }); H.village?.checkRequests?.();
     if (h.src === 'world') { D.hand = null; setGhost(); }
@@ -433,7 +439,7 @@ export function attachDecor(H) {
     const d = z.data(); const i = d.items.indexOf(rec); if (i < 0) return false; d.items.splice(i, 1);
     const f = furn(rec[0]); const top = f?.top > 0 ? rec[2] + f.top : -1;
     // anything standing on it goes to storage
-    if (top > 0) { const b = recBox(rec); for (const r of [...d.items]) { const fr = furn(r[0]); if (fr?.layer === 'surface' && Math.abs(r[2] - top) < 0.05 && r[1] > b.x0 && r[1] < b.x1 && r[3] > b.z0 && r[3] < b.z1) { d.items.splice(d.items.indexOf(r), 1); if (!free()) H.bag.add('f:' + r[0], 1); dropLive(z, r); } } }
+    if (top > 0) { const b = recBox(rec); for (const r of [...d.items]) { const fr = furn(r[0]); if (fr?.layer === 'surface' && Math.abs(r[2] - top) < 0.05 && r[1] > b.x0 && r[1] < b.x1 && r[3] > b.z0 && r[3] < b.z1) { d.items.splice(d.items.indexOf(r), 1); if (!free()) H.bag.add('f:' + r[0], 1); keep(r[0], r[7], r[8]); dropLive(z, r); } } }
     dropLive(z, rec);
     D.hand = { f, variant: rec[6] | 0, song: rec[7] || '', from: rec[8] || '', src: 'world', id: 'f:' + f.id }; D.yaw = f.layer === 'wall' ? 0 : rec[4] || 0; D.cursor.x = rec[1]; D.cursor.z = rec[3];
     setGhost(); H.sfx('pickup'); D.ui?.render(); return true;

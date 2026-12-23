@@ -39,11 +39,31 @@ export function addFixture(ent, ctx, o) {
     get pos() { return ent.pos; }, get alive() { return ent.alive; }, get inactive() { return ent.inactive; }, get gravityFrame() { return ent.gravityFrame; }, get _act() { return ent._act; },
     get prompt() { return typeof o.label === 'function' ? o.label() : o.label; },
     talkRange: o.range ?? 2.2, bubbleY: o.bubbleY ?? topOf(ent) + 0.35,
-    canInteract: () => ent.alive !== false && !ent.inactive && (o.when ? !!o.when() : true),
+    canInteract: () => ent.alive !== false && !ent.inactive && (o.when ? !!o.when() : true) && within(ent, ctx, o.range ?? 2.2),
     interact: () => o.act(),
   };
   const sys = fixtureSystem(ctx); sys.list.add(proxy); npcHub(ctx).add(proxy);
   return { proxy, remove() { sys.list.delete(proxy); try { ctx._npcHub?.remove(proxy); } catch (e) {} } };
+}
+const _up = new THREE.Vector3(), _hero = new THREE.Vector3(), _from = new THREE.Vector3(), _to = new THREE.Vector3(), _uq = new THREE.Quaternion();
+const frameOf = (ctx) => ctx.worldRef?.gravity?.inFrame || ctx.player?.gravityFrame || null;
+// how far the piece's own up and the hero's agree: 1 the same, 0 sideways, -1 upside down
+function agree(ent, ctx) {
+  const f = frameOf(ctx); if (ent.object3D) ent.object3D.getWorldQuaternion(_uq); else _uq.identity();
+  _up.set(0, 1, 0).applyQuaternion(_uq); _hero.set(0, 1, 0); if (f?.q) _hero.applyQuaternion(f.q);
+  return _up.dot(_hero);
+}
+const UPRIGHT = 0.7;
+// close enough, the right way up, nothing solid in between, and no nearer piece of the home system asking for the same key
+function within(ent, ctx, range) {
+  const p = ctx.player; if (!p?.pos) return false;
+  const d = p.pos.distanceTo(ent.pos); if (d > range + 3) return false;
+  if (agree(ent, ctx) < UPRIGHT) return false;
+  const home = ctx.kits?.home?.near; if (home?.ent && !home.interact?.ambient && home.ent.pos.distanceTo(p.pos) < d) return false;
+  const s = p.scale || 1; _from.copy(p.pos).addScaledVector(_hero, 1.05 * s); _to.copy(ent.pos).addScaledVector(_hero, Math.min(1.3, Math.max(0.6, topOf(ent) * 0.8))).sub(_from);
+  const far = _to.length(); if (far < 0.4) return true;
+  const block = ctx.world?.raycast?.(_from, _to, far - 0.35, undefined, { skipOneWay: true, ignore: ent });
+  return !block;
 }
 // one per world: keeps the shared interact hub running even when no villager or sign is about, and drops fixtures that are gone
 function fixtureSystem(ctx) {
@@ -57,7 +77,7 @@ function fixtureSystem(ctx) {
       for (const fn of sys.ticks) fn(dt);
       for (const f of sys.list) if (f.entity.alive === false) { sys.list.delete(f); hub.remove(f); }
     },
-    dispose() { sys.list.clear(); sys.ticks.clear(); try { sys.open?.close?.(); } catch (e) {} sys.open = null; sys.fade?.remove?.(); },
+    dispose() { sys.list.clear(); sys.ticks.clear(); try { sys.open?.close?.(); } catch (e) {} sys.open = null; sys.fade?.remove?.(); sys.fade = null; if (ctx._fixtures === sys) ctx._fixtures = null; },
   };
   ctx._fixtures = sys;
   try { ctx.registerSystem?.(sys, { phase: 'post', name: 'fixtures', builtin: true }); } catch (e) {}
@@ -135,8 +155,9 @@ function makeRest(ent, ctx, at, pose) {
       p.pos.copy(rest.pos); p.yaw = rest.yaw;
     },
     drive(input, dt) {
-      rest.t += dt; rest.seatRider();
       const p = ctx.player;
+      if (p && agree(ent, ctx) < UPRIGHT * 0.8) { rest.tipped = true; p.dismount(true); return; } // gravity turned: nobody stays on a seat on the ceiling
+      rest.t += dt; rest.seatRider();
       if (!rest.awake || !p) return;
       const m = input?.move, push = Math.hypot(m?.x || 0, m?.z || 0) > 0.35;
       rest.push = push ? (rest.push || 0) + dt : 0;
@@ -150,6 +171,11 @@ function makeRest(ent, ctx, at, pose) {
 }
 // step off to the nearest clear spot with ground under it: in front first, then the sides, behind, and last of all on top
 function exitTo(ent, ctx, at, p, pose) {
+  if (agree(ent, ctx) < UPRIGHT * 0.8) { // let go where the head was, so the body hangs into the room and not through the floor
+    const f0 = ctx.worldRef?.gravity?.inFrame; if (ent.object3D) ent.object3D.getWorldQuaternion(_q); else _q.identity();
+    _a.set(at.x * ent.scale.x, at.y * ent.scale.y, at.z * ent.scale.z).applyQuaternion(_q).add(ent.pos).addScaledVector(_up, (p.height || 1.6) + 0.15);
+    if (f0) _a.applyQuaternion(f0.inv); p.pos.copy(_a); return;
+  }
   const [w, , d] = sizeOf(ent), sx = Math.abs(ent.scale.x), sz = Math.abs(ent.scale.z), r = (p.radius || 0.4) + 0.12, s = p.scale || 1;
   const f = ctx.worldRef?.gravity?.inFrame, W = ctx.world;
   if (ent.object3D) ent.object3D.getWorldQuaternion(_q); else _q.identity();
@@ -189,13 +215,13 @@ export function sleepOn(ent, ctx, o = {}) {
   if (!p.mount(rest)) return false;
   const inTheDark = () => {
     if (o.asleep) { o.asleep(); return; }
-    let passed = false; try { passed = !!ctx.sky?.sleep?.({ part: ent.part, hours: b.hours || 0 }); } catch (e) { console.error('[sleep]', e); }
+    let passed = false; try { if (ctx.sky?.sleep) passed = !!ctx.sky.sleep({ part: ent.part, hours: b.hours || 0 }); else if (ctx.clock?.active && ctx.clock.calendar?.source !== 'computer') { ctx.clock.set(b.hours ? (ctx.clock.hours + b.hours) % 24 : 7); passed = true; } } catch (e) { console.error('[sleep]', e); }
     if (P(ent).restHeals !== false) { try { const g = ctx.game; if (g?.heal) g.heal(b.hours ? 1 : 99); } catch (e) {} }
     emit(ctx, 'slept', { entity: ent, passed }); if (!b.hours) fire(ctx, 'slept', { entity: ent });
   };
   const wake = () => { rest.awake = true; rest.canExit = true; rest.t = 0; o.onDone?.(); };
   if (o.ownFade) { inTheDark(); later(ctx, 1.4, wake); return true; }
-  later(ctx, 0.7, () => fadeTo(ctx, 1));
+  later(ctx, 0.7, () => { if (p.mounted === rest) fadeTo(ctx, 1); });
   later(ctx, 1.5, () => { if (p.mounted === rest) inTheDark(); });
   later(ctx, 2.0, () => { fadeTo(ctx, 0); wake(); });
   return true;

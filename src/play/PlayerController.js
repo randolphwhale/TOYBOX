@@ -459,6 +459,7 @@ export class PlayerController {
   }
   isHeldBy(source) { return !!this._holds?.has(source); }
   teleport(p, yaw, keepCamera = false) {
+    if (this.mounted?.isSeat) this.dismount(true); // a chair stays where it is
     if (this.climb) this._leaveClimb(false);
     this._dropContacts();
     this._dash = null; this.swimSub = null;
