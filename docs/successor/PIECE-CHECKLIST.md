@@ -19,6 +19,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It has one clear reason to exist. A variation of an existing piece is an option on that piece, not a second piece. [by eye]
 - [ ] It lives in a **toyset** (`src/toypacks/`; the code folder keeps its older name). Nothing in the engine refers to it by id where a role or trait would do. [by eye]
 - [ ] Legacy and successor stay strictly apart. Legacy pieces, styles and options appear only with "Show legacy library" on. Old ids stay registered so old levels load. [check: v2_palette, by eye]
+- [ ] An option only legacy looks need gets `legacy: true` on its prop, and shows only with the legacy library on. *(ours)* [by eye]
 - [ ] If it replaces a legacy piece, list everything the old one could do, and keep all of it unless w said to drop it. [by eye]
 
 ## 2. Look
@@ -26,6 +27,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It looks like a **3DS game published by Nintendo**: Mario Kart DS, Mario Galaxy, Mario 3D Land and Animal Crossing: New Leaf. Much less Wind Waker than before. [by eye]
 - [ ] **The right amount.** A few things, each designed and finished well. w turned down round 1 as "too detailed", and round 2 as "phone game stuff, almost as if made out of playdoh, in some cases even simplified compared to their legacy equivalents". Follow `successor/remodel/CRAFT.md` in the shared folder. The approved pieces show the right amount: Wobbler, wooden crate and sword, Spring Pad, Locked Door, Pipmobile, the Baker, the trees. [by eye]
 - [ ] **Never less than legacy.** List what the old model had, and keep or better every feature that gives it its identity. A legacy model is still not good enough to carry over as it is. [by eye]
+- [ ] **No busier than the approved crate or Locked Door**, and no ornament that does not explain the piece. No "AI art" look: trim everywhere, extra props, glowing painted scenes, every surface equally busy. Most surfaces are calm. w: "they have excessive detail and have this 'AI art' vibe. So tell the threads to redo them with slightly less detail". Slightly less, not back to clay. [by eye]
 - [ ] **Built, not moulded**: you can see how it is made (frames, panels, rims, thickness). Edges fit the material: crisp on metal and cut wood, soft on cloth, faceted on stone. *(ours)* [by eye]
 - [ ] **Painted textures carry the detail**, not extra shapes, and shine differs by material: metal, glass and gloss paint shine, wood and cloth do not. *(ours)* [by eye]
 - [ ] It is cheap to draw: at most twice the triangles in `remodel/DETAIL.md` and about 12 draw calls. This is a limit for speed, not a goal and not a reason to make it plainer. *(ours)* [check: cost]
@@ -51,7 +53,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Large surfaces show no repeating pattern. [by eye]
 - [ ] Grass on any piece is the shared terrain grass: material from `terrainGrass()`, blades from `bladesFor()`. *(ours)* [by eye]
 - [ ] Textures meet cleanly at edges, corners and all the way round curved shapes. No seam, crease or abrupt cut. [by eye]
-- [ ] Several good looks within one style can all stay, as a choice on the piece, so players can vary their levels (the six meadow trees). [by eye]
+- [ ] Several good looks within one style can all stay, as a choice on the piece, so players can vary their levels (the six meadow trees). [check: trees, by eye]
 - [ ] A legacy look that belongs to another style is kept for it, not thrown away (pine for winter, palm for desert). [by eye]
 - [ ] A different **style** (meadow, desert, ice...) is a genuinely different material, not a recolour. Styles apply to all kinds of pieces, not only terrain, and a style does not need a gimmick mechanic. *(planned beyond meadow)* [by eye]
 
@@ -68,13 +70,14 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Pip gets on. [check: solid]
 - [ ] No visible part that looks solid lets Pip through, and no invisible solid sticks out. [check: solid]
 - [ ] If it bounces Pip (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**. [check: bounce, ride_bounce]
+- [ ] A loose object with a flat top that looks solid can be stood on and does not bounce Pip (`stand: true`). *(ours)* [check: crate_stand, by eye]
 - [ ] The hitbox is a few simple shapes that follow the model, marked bouncy where landing bounces Pip. Parts left walk-through on purpose are named in the notes. *(ours)* [check: solid, by eye]
 - [ ] Bushes are walk-through, and basketball hoops have a solid rim. A race ring's hitbox follows its design: solid if it looks like an object, not if it looks like an abstract marker. w decides that with the new design. [check: solid, hoops]
 - [ ] A hoop or ring you can fall through uses `rim()` from `src/collision/shapes.js`: the rim is solid, the middle is open. *(ours)* [check: hoops, by eye]
 - [ ] Anything bouncy goes through `src/play/bouncy.js`, which gives the higher ground-pound bounce. *(ours)* [check: bounce]
 - [ ] Things you bounce on react: the parts of a car move, a creature squashes. [check: reacts, by eye]
-- [ ] Leaves Pip passes through rustle and drop a few simple leaves: trees, bushes and anything like them. *(planned: arrives with the new trees)* [by eye]
-- [ ] Something Pip climbs scales with its size: going round a thicker trunk takes longer, and his hands stay on it. *(planned: arrives with the new trees)* [by eye]
+- [ ] Leaves Pip passes through rustle and drop a few simple leaves: trees, bushes and anything like them. The piece declares `def.foliage` and flags its leaf colliders `foliage: true`; the rest happens by itself. [check: trees, by eye]
+- [ ] Something Pip climbs scales with its size: going round a thicker trunk takes longer, and his hands stay on it. Its pole collider gets a `girth`. [check: trees, by eye]
 - [ ] If its hitbox does not simply scale up (an acorn, a cone, a ring), it has a **made-for-it hitbox past a stated size**. Walk on it at 1x, 4x and planet size. [check: planet, by eye]
 
 ## 5. Planets and gravity
@@ -100,7 +103,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Enemies, characters and creature rides come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler. A new creature gets this by itself; `fixedSizes: true` or `false` in its definition overrides it. [check: sizes]
 - [ ] Check it at all four sizes: body, attacks, how it is beaten, and whether Pip can still reach what he needs to. *(ours)* [check: works, by eye]
 - [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`. [by eye]
-- [ ] Where height matters by itself, as on a tree, it can be set apart from the size. *(w said this of trees)* [by eye]
+- [ ] Where height matters by itself, as on a tree, it can be set apart from the size. *(w said this of trees)* [check: trees]
 - [ ] Land, terrain, decoration and the like keep a free size slider. [check: sizes]
 
 ## 7. Settings
@@ -125,6 +128,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If a piece does need a system, placing it turns that system's row on in **Systems & displays**, in front of the maker, and names the piece. The maker can turn the row off and keep the piece as scenery. A system that is off shows nothing and takes no keys. [check: systems, settingsBrowser]
 - [ ] A piece never turns a level into something bigger without asking. An enemy with a level asks "Turn on RPG for this level?"; if not, it just has more health. [check: settingsBrowser, by eye]
 - [ ] Each display can appear from the start, when first needed (the default) or when a rule shows it. [check: settingsBrowser]
+- [ ] A display Pip needs is never hidden completely; it stays on screen or shows only when it matters. A new system with a display says in `src/game/systemsList.js` what needs it (`need`) or why nothing can (`free`), and when it matters (`matters`, `watch`). Add a level to `NEEDS` in `displays.test.mjs`. [check: displays]
 - [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)* [check: systems, works, by eye]
 - [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Pip can press E to sit, and whether a bed can be slept in is a setting. [check: furniture]
 - [ ] If Pip could sit, lie or read on it, it says so with `seat`, `bed` or `books`, not special code. Look at him using it from the side. *(ours)* [check: furniture, by eye]

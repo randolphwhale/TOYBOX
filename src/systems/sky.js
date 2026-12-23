@@ -231,8 +231,8 @@ export function createSky(ctx, deps = {}) {
   function refresh() { pillT = 0; }
   function drawPill() {
     if (!cfg || typeof document === 'undefined' || !deps.hud) return;
-    // the "Time of day" switch (Systems & displays) can force the display on; it hides the .hud-daytime element itself
-    const show = ctx.displays?.mode?.('time') === 'show' && !cfg.show.length ? ['day', 'time'] : cfg.show;
+    // the "Time of day" row (Systems & displays) can ask for it from the start, and days that run out are always shown; the row hides .hud-daytime itself
+    const D = ctx.displays, show = D?.early?.('time') && !cfg.show.length ? ['day', 'time'] : D?.needed?.('time') && !cfg.show.includes('day') ? ['day', ...cfg.show] : cfg.show;
     if (!show.length && !pill) return;
     const out = [];
     if (show.includes('day') && sky.counting) out.push('<b>' + sky.label + '</b>');
