@@ -1,14 +1,15 @@
-// The Gilded Cape worn by Pip: standing, running, gliding. Same cloth, border, collar and jewel as the pickup (pu_cape.js), cut for him.
+// The Gilded Cape worn by Pip: standing, running, gliding. Same plain cloth, collar ring and red clasp as the pickup (pu_cape.js), cut for him, with one narrow gold band along the hem and front edges.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
 import { ClothSkin, STRIP, FOLDS, foldAt, collarGeo, claspGeo } from './pu_cape.js'; // used only inside functions: the two files import each other
 const { V3, TAU, THREE, sstep, mix, clamp } = K, RAD = Math.PI / 180;
 
-const COLS = [0.35, 0.48, 0.7, 0.86, 1, 1.14, 1.36, 1.64, 1.86, 2, 2.14, 2.36, 2.64, 2.86, 3, 3.14, 3.3, 3.52, 3.65];
-const ROWS = [0, 0.09, 0.2, 0.36, 0.56, 0.76, 0.94, 1];
-const NU = COLS.length - 1, NV = ROWS.length - 1, W = NU + 1, NK = 6, TRIM = 0.058, HALF = 0.007, EDGE = 0.0145;
-// the cloth hangs as a chain of five stiff lengths from the nape (row 1) to the hem (row 7; row 6 is the inner line of the border)
-const LEN = [0.09, 0.13, 0.16, 0.16, 0.2], AT = [1, 2, 3, 4, 5, 7];
+// 17 columns, evenly spread, over two valleys and three wide ridges; 9 rows. Rows 2 and 3 round the shoulder, row 7 is the inner line of the border
+const COLS = Array.from({ length: 17 }, (_, i) => 0.35 + 2.3 * i / 16);
+const ROWS = [0, 0.09, 0.17, 0.25, 0.38, 0.57, 0.77, 0.94, 1];
+const NU = COLS.length - 1, NV = ROWS.length - 1, W = NU + 1, NK = 6, TRIM = 0.052, HALF = 0.007, EDGE = 0.0145;
+// the cloth hangs as a chain of five stiff lengths from the nape to the hem. AT: the row each joint of the chain lands on; the second one is the bend at the shoulder, rounded off into rows 2 and 3
+const LEN = [0.09, 0.13, 0.16, 0.16, 0.2], AT = [1, 2, 4, 5, 6, 8];
 // pitch of each length, degrees below level. Then per row of AT: half width, how far the sides come forward, how far they rise, fold depth
 const HANG = {
   stand: { pitch: [68, 76, 76, 74, 66], w: [0.335, 0.415, 0.452, 0.48, 0.52, 0.59], d: [0, 0, 0.268, 0.235, 0.25, 0.3], s: [0, 0, 0.03, 0.03, 0.02, 0], f: [0.008, 0.02, 0.036, 0.052, 0.07, 0.095] },
@@ -16,19 +17,33 @@ const HANG = {
   fall: { pitch: [45, 20, -10, -38, -55], w: [0.335, 0.415, 0.46, 0.54, 0.62, 0.7], d: [0, 0, 0.2, 0.2, 0.22, 0.26], s: [0, 0, 0.08, 0.06, 0.04, 0.02], f: [0.008, 0.02, 0.036, 0.05, 0.065, 0.08] },
 };
 const YOKE = [[0.9, 0.085, -0.12, 0.05], [0.795, 0.015, -0.165, 0.055]]; // the cloth on top of the shoulder and where it drops: height and depth of its front edge, depth when the arm is up, how high it rises over the shoulder
-const WING = { y: [0.885, 0.79, 0.65, 0.47, 0.27, 0.02], z: [-0.325, -0.375, -0.435, -0.475, -0.485, -0.455], tau: [0, 0.14, 0.32, 0.53, 0.75, 1], f: [0.008, 0.022, 0.044, 0.07, 0.1, 0.13], out: [0, 0.03, 0.12, 0.22, 0.32, 0.41] };
-const U = COLS.map((s) => (s - 2) / 1.65), A = V3(), B = V3(), D = V3();
+const WING = { y: [0.885, 0.79, 0.65, 0.47, 0.27, 0.02], z: [-0.325, -0.375, -0.435, -0.475, -0.485, -0.455], tau: [0, 0.14, 0.32, 0.53, 0.75, 1], f: [0.006, 0.016, 0.03, 0.046, 0.062, 0.078], scallop: -0.03, out: [0, 0.03, 0.12, 0.2, 0.28, 0.36], flat: 1.2 };
+const RIPPLE = { size: 0.054, speed: TAU, along: 4.4 }; // gliding: metres at the back edge, one wave a second, radians from collar to hem
+// even steps along the gliding hem: the angle for each column, measured once on a fist at (0.62, 0.98)
+const EVEN = (() => {
+  const at = (a) => [0.62 * Math.sin(a) + WING.out[5] * Math.sin(2 * a), mix(WING.y[5], 0.98, Math.pow(1 - Math.cos(a), WING.flat)), 0.4 * Math.pow(Math.sin(a), 2.5)], n = 200, l = [0]; let p = at(0);
+  for (let i = 1; i <= n; i++) { const q = at(i / n * Math.PI / 2); l.push(l[i - 1] + Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])); p = q; }
+  return (u) => { const d = u * l[n]; let i = 1; while (i < n && l[i] < d) i++; return (i - 1 + (d - l[i - 1]) / (l[i] - l[i - 1])) / n * Math.PI / 2; };
+})();
+const U = COLS.map((s) => (s - 1.5) / 1.15), HEM = U.map((u) => EVEN(Math.abs(u))), SOFT = [], A = V3(), B = V3(), D = V3();
 
 export class WornCape {
   constructor(M, parent) {
     this.neck = { rx: 0.292, rz: 0.292, y: 0.932, back: 0.024, front: -0.008, tight: 0.026 }; // rests round his scarf, closer at the throat so that a red roll shows below it
     const n = this.neck, ring = collarGeo(n.rx, 20), p = ring.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (z > 0) p.setZ(i, z * (1 - n.tight * z / r / n.rz)); p.setY(i, p.getY(i) * 0.85 + this.neckY(-z / r)); }
-    const clasp = K.place(claspGeo(0.078), { p: [0, n.y - n.front - 0.03, n.rz - n.tight + 0.022], r: [Math.PI / 2 + 0.12, 0, 0] });
+    const clasp = K.place(claspGeo(0.078), { p: [0, n.y - n.front - 0.03, n.rz - n.tight + 0.018], r: [Math.PI / 2 + 0.12, 0, 0], s: [1, 0.75, 1] });
+    if (!SOFT.length) for (const s of COLS) { const f = foldAt(s); SOFT.push(1.4 * f - 0.4 * f * f * f); } // rounder ridges and valleys than a plain wave
     const K0 = this.skin = new ClothSkin(M, parent, { cols: COLS, rows: ROWS, trim: TRIM, extra: [ring, clasp] }); this.cloth = K0.cloth; this.gold = K0.gold;
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { K0.S[j * W + i] = COLS[i]; K0.T[j * W + i] = ROWS[j]; }
+    this.weld();
     this.row = Array.from({ length: NK }, () => ({ y: 0, z: 0, ty: 0, tz: 0, w: 0, d: 0, s: 0, f: 0, yaw: 0 })); this.t = null; this.q1 = this.q2 = this.v1 = this.v2 = 0;
-    this.metal = K0.gg.attributes.position.array.slice(K0.L * 18); this.lift = 0; // collar and jewel at rest
+    this.metal = K0.gg.attributes.position.array.slice(K0.L * 18); this.lift = 0; // collar and clasp at rest
     this.pose(0, { stand: 1 }, {}); this.uvs();
+  }
+  weld() { // every part of the surface is drawn once: no cloth under the front bands, and one band in each corner. Two layers so close would flicker
+    const { cg, gg, C, E, L } = this.skin, n = C.length, keep = (g, ok) => { const I = g.index.array, o = []; for (let q = 0; q < I.length; q += 3) if (ok(I[q], I[q + 1], I[q + 2])) o.push(I[q], I[q + 1], I[q + 2]); g.setIndex(o); };
+    const col = (k) => C[k % n] % W; keep(cg, (a, b, c) => { const p = col(a), q = col(b), r = col(c); return Math.max(p, q, r) > 1 && Math.min(p, q, r) < NU - 1; });
+    const low = (k) => { if (k >= L * 6 || k % 6 === 2 || k % 6 === 3) return false; const [o, i] = E[(k / 6) | 0], j = (o / W) | 0; return j >= NV - 1 && j === ((i / W) | 0); }; keep(gg, (a, b, c) => !(low(a) && low(b) && low(c)));
   }
   neckY(c) { const n = this.neck; return n.y + (c > 0 ? n.back * c * c : -n.front * c * c); } // c: 1 at the nape, -1 at the throat
   uvs() {
@@ -66,28 +81,38 @@ export class WornCape {
     }
     const tab = k1 + k2;
     for (let i = 0; i <= NU; i++) {
-      const s = COLS[i], u = U[i], au = Math.abs(u), sg = u < 0 ? -1 : 1, f = foldAt(s), side = u < 0 ? 0 : 1, up = Math.max(raise ? raise[side] : 0, g);
+      const s = COLS[i], u = U[i], au = Math.abs(u), sg = u < 0 ? -1 : 1, f = SOFT[i], side = u < 0 ? 0 : 1, up = Math.max(raise ? raise[side] : 0, g);
       { const a = u * mix(1.95, 1.62, up), c = Math.cos(a), sn = Math.sin(a), n = this.neck, o = i * 3; P[o] = sn * (n.rx - 0.012); P[o + 1] = this.neckY(c) - 0.03; P[o + 2] = -c * (n.rz - 0.012); } // row 0 is tucked under the collar
       for (let k = 0; k < NK; k++) {
-        const j = AT[k], r = R[k], v = k / (NK - 1), th = u * (k < 2 ? 1.5 : 1.42), c = 1 - Math.cos(th), sn = Math.sin(th), cs = 1 - c, ny = -r.tz, nz = r.ty, n = r.f * f * (0.25 + 0.75 * cs), tt = r.f * mix(0.5, 0.3, tab) * f * v;
+        const j = AT[k], r = R[k], v = k / (NK - 1), th = u * (k < 2 ? 1.5 : 1.42 - 0.3 * tab * v), c = 1 - Math.cos(th), sn = Math.sin(th), cs = 1 - c, ny = -r.tz, nz = r.ty, lie = 1 - 0.9 * tab * v * Math.pow(au, 2.5), n = r.f * f * lie * (0.25 + 0.75 * cs), tt = r.f * mix(0.5, 0.3, tab) * f * lie * v; // lie: running and falling, the outermost ridge lies flatter so that the corner does not hook
         let x = r.w * sn + r.f * f * sn * 0.9, yy = r.y + ny * n + r.ty * tt, zz = r.z + nz * n + r.tz * tt; // n: away from him, tt: along the cloth towards the hem
         if (k < 2) { const q = YOKE[k]; yy += (mix(q[0], q[0] + 0.05, up) - r.y) * c + q[3] * (1 - up * 0.7) * 4 * c * Math.max(0, 1 - c); zz += (mix(q[1], q[2], up) - r.z) * c; } else { yy -= (ny * r.d + r.ty * r.s) * c; zz -= (nz * r.d + r.tz * r.s) * c; }
         if (r.yaw) { const q = r.yaw, cq = Math.cos(q), sq = Math.sin(q), nx = x * cq + zz * sq; zz = -x * sq + zz * cq; x = nx; }
         if (g) { // the wing: front edges run along the arms into the fists, the hem opens into one broad scalloped curve
-          const h = hands[side], tau = WING.tau[k], a = au * Math.PI / 2, sa = Math.sin(a), ca = Math.cos(a), ex = mix(0.335, Math.abs(h.x), tau), ey = mix(0.915, h.y, tau), ez = mix(-0.15, h.z, tau * tau * tau * tau), ff = WING.f[k] * f * (1 - Math.pow(au, 14));
-          const gx = sg * (ex * sa + WING.out[k] * Math.sin(2 * a) + ff * 0.32 * v * sa) - late * 0.5 * v * ca, gy = mix(WING.y[k], ey, 1 - ca) - ff * 0.2 * v * ca, wave = v * (1 - Math.pow(au, 4)) * 0.018 * Math.sin(6 * t - 3.4 * v);
-          const gz = mix(WING.z[k], ez, Math.pow(sa, 6)) - ff - wave;
+          const h = hands[side], tau = WING.tau[k], a = mix(au * Math.PI / 2, HEM[i], v), sa = Math.sin(a), ca = Math.cos(a), free = 1 - Math.pow(au, 6), ex = mix(0.335, Math.abs(h.x), tau), ey = mix(0.915, h.y, tau), ez = mix(-0.15, h.z, tau * tau * tau * tau), ff = WING.f[k] * f * free, sc = WING.scallop * v * v * f * (1 - Math.pow(au, 10));
+          const gx = sg * (ex * sa + WING.out[k] * Math.sin(2 * a) + sc * sa) - late * 0.5 * v * ca, gy = mix(WING.y[k], ey, Math.pow(1 - ca, WING.flat)) - sc * ca, wave = Math.pow(v, 1.3) * free * RIPPLE.size * Math.sin(RIPPLE.speed * t - RIPPLE.along * v + 0.5 * u);
+          const gz = mix(WING.z[k], ez, Math.pow(sa, 2.5)) - ff - wave;
           x = mix(x, gx, g); yy = mix(yy, gy, g); zz = mix(zz, gz, g);
         }
-        const o = (j * W + i) * 3;
-        if (touch && k) for (let q = 0; q < touch.length; q += 4) { const dx = x - touch[q], dy = yy - touch[q + 1], dz = zz - touch[q + 2] - 0.03, l = Math.hypot(dx, dy, dz), m = touch[q + 3] - l; if (m > 0 && l > 1e-4) { const e = m * (1 - g) / l; x += dx * e; yy += dy * e; zz += dz * e; } }
-        P[o] = x; P[o + 1] = yy; P[o + 2] = zz;
+        const o = (j * W + i) * 3; P[o] = x; P[o + 1] = yy; P[o + 2] = zz;
+        if (k) this.clear(o, touch, g);
       }
+      // the bend at the shoulder: cut the corner into two gentle ones
+      const a = (W + i) * 3, b = a + W * 3, c = b + W * 3, d = c + W * 3; for (let q = 0; q < 3; q++) { const m = P[b + q]; P[b + q] = mix(m, P[a + q], 0.34); P[c + q] = mix(m, P[d + q], 0.34); } this.clear(b, touch, g); this.clear(c, touch, g);
     }
+    if (touch && g < 1) for (let q = 0; q < 2; q++) for (let j = 1; j < NV; j++) if (j !== NV - 1) for (let i = 0; i <= NU; i++) if (i < 5 || i > NU - 5) this.span((j * W + i) * 3, ((j === NV - 2 ? NV : j + 1) * W + i) * 3, touch, g); // the stretch between two points must clear his arms too
     if (g !== this.lift) { // gliding pulls the collar up under his chin
       this.lift = g; const G = K0.gg.attributes.position.array, Q = this.metal, o = K0.L * 18; for (let i = 0; i < Q.length; i += 3) { const q = Math.max(0, Q[i + 2]) / 0.3; G[o + i + 1] = Q[i + 1] + g * 0.115 * q * q; G[o + i + 2] = Q[i + 2] - g * 0.03 * q; }
     }
     this.finish();
+  }
+  clear(o, touch, g) { // push one point of the cloth out of his arms and legs
+    if (!touch || g >= 1) return; const P = this.skin.P;
+    for (let q = 0; q < touch.length; q += 4) { const dx = P[o] - touch[q], dy = P[o + 1] - touch[q + 1], dz = P[o + 2] - touch[q + 2] - 0.03, l = Math.hypot(dx, dy, dz), m = touch[q + 3] - l; if (m > 0 && l > 1e-4) { const e = m * (1 - g) / l; P[o] += dx * e; P[o + 1] += dy * e; P[o + 2] += dz * e; } }
+  }
+  span(a, b, touch, g) {
+    const P = this.skin.P, f = 1 - g;
+    for (let q = 0; q < touch.length; q += 4) { const dx = (P[a] + P[b]) / 2 - touch[q], dy = (P[a + 1] + P[b + 1]) / 2 - touch[q + 1], dz = (P[a + 2] + P[b + 2]) / 2 - touch[q + 2] - 0.03, l = Math.hypot(dx, dy, dz), m = touch[q + 3] - 0.01 - l; if (m > 0 && l > 1e-4) { const e = m * f / l; P[a] += dx * e; P[b] += dx * e; P[a + 1] += dy * e; P[b + 1] += dy * e; P[a + 2] += dz * e; P[b + 2] += dz * e; } }
   }
   finish() { // place the inner line of the border, then thickness and shading
     const { P, N, C: list, E, L, cg, gg } = this.skin;
@@ -95,6 +120,7 @@ export class WornCape {
     const h = NV * W, up = (NV - 2) * W;
     for (let i = 0; i <= NU; i++) pull(h + i, up + i, TRIM).toArray(P, (h - W + i) * 3);
     for (let j = 0; j <= NV; j++) { const w = TRIM * mix(0.5, 1, sstep(0, 0.3, ROWS[j])), o = j * W; pull(o, o + 2, w).toArray(P, (o + 1) * 3); pull(o + NU, o + NU - 2, w).toArray(P, (o + NU - 1) * 3); }
+    if (this.lift < 1) for (const [c, i] of [[h, h + 1], [h + NU, h + NU - 1]]) { A.fromArray(P, c * 3); B.fromArray(P, i * 3).add(D.fromArray(P, (c - W) * 3)).multiplyScalar(0.5); A.lerp(B, 0.5 * (1 - this.lift)).toArray(P, c * 3); } // round the two loose corners; in his fists they stay put
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
       const a = (j * W + Math.min(NU, i + 1)) * 3, b = (j * W + Math.max(0, i - 1)) * 3, c = (Math.min(NV, j + 1) * W + i) * 3, d = (Math.max(0, j - 1) * W + i) * 3, o = (j * W + i) * 3;
       const ax = P[a] - P[b], ay = P[a + 1] - P[b + 1], az = P[a + 2] - P[b + 2], bx = P[c] - P[d], by = P[c + 1] - P[d + 1], bz = P[c + 2] - P[d + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = Math.hypot(x, y, z) || 1;
@@ -104,10 +130,10 @@ export class WornCape {
     for (let k = 0; k < list.length; k++) for (let q = 0; q < 3; q++) { const o = list[k] * 3 + q, a = k * 3 + q; cp[a] = P[o] + N[o] * HALF; cp[m + a] = P[o] - N[o] * HALF; cn[a] = N[o]; cn[m + a] = -N[o]; }
     const G = gg.attributes.position.array, H = gg.attributes.normal.array;
     for (let p = 0; p < L; p++) {
-      const o = E[p][0] * 3, i = E[p][1] * 3, y = p * 18, e = mix(HALF * 0.5, EDGE, sstep(0.05, 0.16, ROWS[(E[p][0] / W) | 0])); D.set(P[o] - P[i], P[o + 1] - P[i + 1], P[o + 2] - P[i + 2]).normalize();
+      const o = E[p][0] * 3, i = E[p][1] * 3, y = p * 18, e = mix(HALF * 0.5, EDGE, sstep(0.05, 0.16, ROWS[(E[p][0] / W) | 0])), f = i === (NV - 1) * W * 3 || i === (NV * W - 1) * 3 ? EDGE : HALF; D.set(P[o] - P[i], P[o + 1] - P[i + 1], P[o + 2] - P[i + 2]).normalize();
       for (let q = 0; q < 3; q++) {
         const a = P[o + q], b = P[i + q], n = N[o + q], k = N[i + q], u = q === 0 ? D.x : q === 1 ? D.y : D.z;
-        G[y + q] = G[y + 6 + q] = a + n * e; G[y + 3 + q] = b + k * HALF; G[y + 9 + q] = G[y + 12 + q] = a - n * e; G[y + 15 + q] = b - k * HALF;
+        G[y + q] = G[y + 6 + q] = a + n * e; G[y + 3 + q] = b + k * f; G[y + 9 + q] = G[y + 12 + q] = a - n * e; G[y + 15 + q] = b - k * f;
         H[y + q] = n * 0.94 + u * 0.34; H[y + 3 + q] = k; H[y + 6 + q] = H[y + 9 + q] = u; H[y + 12 + q] = -n * 0.94 + u * 0.34; H[y + 15 + q] = -k;
       }
     }

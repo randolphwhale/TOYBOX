@@ -11,8 +11,8 @@ export const LINES = {
   postcard: ['Postcard', '#3298dc', CREAM, 'POSTCARD'], lucky: ['Lucky Dip', '#ee5a9c', CREAM, 'LUCKY DIP'], boss: ['Boss', '#cc2c40', GOLD, 'BOSS', CREAM], deluxe: ['Deluxe', '#eda716', WHITE, 'DELUXE'],
   meadow: ['Wobble Meadows', '#62b53c', CREAM, 'MEADOWS', GOLD], star: ['Starhopper', '#3551b0', GOLD, 'STARS', CREAM], realm: ['Emberhold', '#7447ae', GOLD, 'EMBER'], tide: ['Brinebeard Bay', '#1a9da2', CREAM, 'THE BAY'],
   gulch: ['Brasswater Gulch', '#b65433', GOLD, 'GULCH'], gloom: ['Gloomwick', '#563a94', PEACH, 'GLOOM', CREAM], fern: ['Thunderfern', '#26824a', GOLD, 'FERN'], volt: ['Voltage City', '#dc3796', GOLD, 'VOLTAGE'],
-  champ: ["Champions'", '#dc4a3c', GOLD, 'CHAMPS'], crumb: ['Crumb Kingdom', '#e89c3c', CREAM, 'CRUMBS'], frost: ['Frostfiddle', '#62b2e6', WHITE, 'FROST'], fold: ['Paperfold', '#bd8648', CREAM, 'PAPER'],
-  dune: ['Sunscript', '#d8932c', CREAM, 'DUNES'], stomp: ['Big Stomp', '#7a50c8', CREAM, 'STOMP'], carni: ['Cogwork Carnival', '#c23350', CREAM, 'CARNIVAL', GOLD], cloud: ['Cloudcastle', '#4c8eda', WHITE, 'CLOUDS', GOLD],
+  champ: ["Champions'", '#dc4a3c', GOLD, 'CHAMPS'], crumb: ['Crumb Kingdom', '#f0c65a', '#e0485a', 'CRUMBS', CREAM], frost: ['Frostfiddle', '#62b2e6', WHITE, 'FROST'], fold: ['Paperfold', '#bd8648', CREAM, 'PAPER'],
+  dune: ['Sunscript', '#e0b070', '#2a93a8', 'DUNES', CREAM], stomp: ['Big Stomp', '#7a50c8', CREAM, 'STOMP'], carni: ['Cogwork Carnival', '#c23350', CREAM, 'CARNIVAL', GOLD], cloud: ['Cloudcastle', '#4c8eda', WHITE, 'CLOUDS', GOLD],
 };
 
 // ---------- drawing tools. An emblem fills a square of 100 out each way from its middle, y down

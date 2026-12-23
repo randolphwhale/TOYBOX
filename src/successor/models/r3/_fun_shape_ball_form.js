@@ -46,10 +46,11 @@ const band = (col, rows, seg, o = {}) => net(seg, rows.length - 1, (i, j) => dir
 const roll = (n, la, half, r0, r1, at = [0, 0.17, 0.5, 0.83, 1]) => band(n, at.map((k) => { const a = k * Math.PI; return [la - half * Math.cos(a), r0 + (r1 - r0) * Math.sqrt(Math.max(0, Math.sin(a)))]; }), SEG);
 // a strap laid along a path on the ball: arms, legs, scarf tails, locks. w(v) half width in metres, h(v) 0..1 of the height between base and top
 const PILLOW = [[-1, 0], [-0.72, 0.7], [0, 1], [0.72, 0.7], [1, 0]], FLAT = [[-1, 0], [-0.96, 1], [0.96, 1], [1, 0]];
-function strap(col, pts, { w, h = () => 1, base = 0.49, top = 0.55, n = 5, prof = PILLOW, deg = 180 }) {
+function strap(col, pts, { w, h = () => 1, base = 0.49, top = 0.55, n = 5, prof = PILLOW, deg = 180, cap = false }) {
   const c = new K.THREE.CatmullRomCurve3(pts.map(([la, lo]) => dir(la, lo)), false, 'centripetal'), F = [];
   for (let j = 0; j <= n; j++) { const v = j / n, p = c.getPoint(v).normalize(); F.push([p, c.getTangent(v).cross(p).normalize(), w(v), h(v)]); }
-  return net(prof.length - 1, n, (i, j) => { const [p, s, wj, hj] = F[j], [x, y] = prof[i], a = x * wj / top; return p.clone().multiplyScalar(Math.cos(a)).addScaledVector(s, Math.sin(a)).multiplyScalar(mix(base, top, y * hj)); }, (i, j) => (Array.isArray(col) ? col[j] : col), { deg });
+  if (cap) { F.push([...F[n].slice(0, 3), 0]); n++; } // closes the open end
+  return net(prof.length - 1, n, (i, j) => { const [p, s, wj, hj] = F[j], [x, y] = prof[i], a = x * wj / top; return p.clone().multiplyScalar(Math.cos(a)).addScaledVector(s, Math.sin(a)).multiplyScalar(mix(base, top, y * hj)); }, (i, j) => (Array.isArray(col) ? col[Math.min(j, col.length - 1)] : col), { deg, mid: cap ? c.getPoint(0.5).normalize().multiplyScalar(base) : V3() });
 }
 // the place `out` metres above the ball's middle at (la, lo): local Y points to `up` (degrees from north), local Z outward
 function stand(g, [la, lo], up, r) { const z = dir(la, lo), y = V3(0, 1, 0).addScaledVector(z, -z.y).normalize().applyAxisAngle(z, up * RAD), m = new K.THREE.Matrix4().makeBasis(y.clone().cross(z), y, z); m.setPosition(z.multiplyScalar(r)); return g.applyMatrix4(m); }
@@ -66,9 +67,10 @@ function headParts() {
   L.push(net(SEG, rows.length - 1, (i, j) => dir(rows[j], (i % SEG) / SEG * 360 - 180).multiplyScalar(R), null, { uv: (p, i) => i < SEG / 4 || i >= SEG * 0.75 ? swatch('skin') : [clamp(p.x / FACE.w + 0.5, 0.004, 0.996), 1 - (1 - clamp((p.y - FACE.y0) / (FACE.y1 - FACE.y0), 0.01, 0.99)) * FACE.h / 256] }));
   L.push(K.place(plain(K.ball(0.06, 0.051, 0.05, 9), 'nose'), { p: dir(-5, 0).multiplyScalar(0.51).toArray() }));
   L.push(both(K.place(plain(K.ball(0.045, 0.088, 0.07, 8), 'skin'), { p: [0.523, -0.015, -0.015] })));
-  // hair as on Pip: one round mass behind, cut into a few broad points, its front edge running down behind the ear; a sideburn; the fringe
-  const lon = [80, 90, 104, 119, 134, 148, 164, 180, 196, 212, 226, 241, 256, 270, 280], low = [14, 2, -14, -3, -9, 3, -3, 7, -3, 3, -9, -3, -14, 2, 14], hs = lon.length - 1;
-  L.push(net(hs, 3, (i, j) => dir([low[i], mix(low[i], 30, 0.15), mix(low[i], 30, 0.5), 30][j], lon[i]).multiplyScalar(j === 0 || i === 0 || i === hs ? 0.51 : [0, 0.538, 0.532, 0.52][j]), 'hair'));
+  // hair as on Pip: one round mass behind that tucks into the scarf, its front edge running down behind the ear; a sideburn; the fringe
+  const lon = [80, 80.5, 90, 104, 119, 134, 148, 164, 180, 196, 212, 226, 241, 256, 270, 279.5, 280], low = [14, 14, 0, -14, -22, -24, -24, -24, -24, -24, -24, -24, -22, -14, 0, 14, 14], hs = lon.length - 1;
+  const near = (d) => sstep(-14, 4, Math.asin(d.clone().applyAxisAngle(V3(1, 0, 0), 6 * RAD - TILT).y) / RAD); // 0 at the scarf (and `d.y` does the same at the hat), so that it slips under with a clean edge
+  L.push(net(hs, 7, (i, j) => { const d = dir(mix(low[i], 30, [0, 0.02, 0.18, 0.34, 0.5, 0.66, 0.82, 1][j]), lon[i]); return d.multiplyScalar(j === 0 || i === 0 || i === hs ? 0.505 : mix(0.524, 0.537, near(d) * sstep(21, 9, Math.asin(d.y) / RAD))); }, 'hair'));
   const lock = (pts, w) => strap('hair', pts, { w: (v) => w * Math.sqrt(1 - v * v) + 1e-4, h: (v) => 1 - v * 0.4, base: 0.49, top: 0.533, n: 4 });
   L.push(both(lock([[25, 66], [13, 69], [0, 71]], 0.06)), lock([[24.5, 17], [20, 5], [16.5, -13]], 0.055));
   // hat: a smooth dome with his one white stripe, and the smooth rolled cuff standing proud of both
@@ -87,8 +89,8 @@ function bodyParts() {
   one(net(SEG, 4, (i, j) => dir([-90, -74, (edge(i) - 74) / 2, edge(i) - 2.5, edge(i)][j], (i % SEG) / SEG * 360).multiplyScalar([0.55, 0.55, 0.55, 0.549, 0.522][j]), 'shorts', { deg: 60 }));
   one(net(SEG, 2, (i, j) => dir([edge(i) - 2, (edge(i) - 14) / 2, -18 + 6 * Math.cos(i / SEG * TAU)][j], (i % SEG) / SEG * 360).multiplyScalar([0.528, 0.532, 0.512][j]), 'shirt'));
   one(K.place(roll('scarf', -21, 7.5, 0.495, 0.547), { r: [-6 * RAD, 0, 0] }));
-  one(strap(['scarf', 'scarf', 'pom', 'scarf'], [[-26, 174], [-42, 172], [-56, 168]], { w: (v) => mix(0.055, 0.08, v), prof: FLAT, base: 0.5, top: 0.55, n: 4, deg: 40 }));
-  one(strap(['scarf', 'scarf', 'pom', 'scarf'], [[-26, 187], [-38, 192], [-49, 197]], { w: (v) => mix(0.055, 0.08, v), prof: FLAT, base: 0.5, top: 0.543, n: 4, deg: 40 }));
+  one(strap(['scarf', 'scarf', 'pom', 'scarf'], [[-26, 174], [-42, 172], [-56, 168]], { w: (v) => mix(0.055, 0.08, v), prof: FLAT, base: 0.5, top: 0.55, n: 4, deg: 40, cap: true }));
+  one(strap(['scarf', 'scarf', 'pom', 'scarf'], [[-26, 187], [-38, 192], [-49, 197]], { w: (v) => mix(0.055, 0.08, v), prof: FLAT, base: 0.5, top: 0.543, n: 4, deg: 40, cap: true }));
   one(stand(plain(K.ball(0.055, 0.055, 0.022, 10), 'pom'), [-33, 0], 0, 0.528));
   const at = [-31, 24];
   two(stand(slab('boot', foot(0.135, 0.195), [[0.97, -0.1], [1, -0.008], [0.7, 0.015]], 16), at, -9, 0.549));

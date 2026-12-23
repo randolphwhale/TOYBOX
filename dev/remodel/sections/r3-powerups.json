@@ -1,5 +1,39 @@
-{ "title": "Powerups and item boxes", "dir": "r3", "batches": [
-  { "label": "Powerups", "pieces": ["pu_boots", "pu_cape", "fun_shape_ball"] },
-  { "label": "Item boxes and card pack", "pieces": ["mystery_box", "kart_item_box", "card_pack"] },
-  { "label": "Barrel and bomb", "pieces": ["base_barrel", "base_bomb"] }
-] }
+{
+ "title": "Powerups and item boxes",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Powerups",
+   "pieces": [
+    "pu_boots",
+    "pu_cape",
+    "fun_shape_ball"
+   ]
+  },
+  {
+   "label": "Item boxes and card pack",
+   "pieces": [
+    "mystery_box",
+    "kart_item_box",
+    "card_pack"
+   ]
+  },
+  {
+   "label": "Barrel and bomb",
+   "pieces": [
+    "base_barrel",
+    "base_bomb"
+   ]
+  }
+ ],
+ "labels": {
+  "pu_boots": "Zoom Boots",
+  "pu_cape": "Gilded Cape",
+  "fun_shape_ball": "Ball form",
+  "mystery_box": "Mystery Box",
+  "kart_item_box": "Item box",
+  "card_pack": "Card Pack",
+  "base_barrel": "Barrel",
+  "base_bomb": "Bomb"
+ }
+}

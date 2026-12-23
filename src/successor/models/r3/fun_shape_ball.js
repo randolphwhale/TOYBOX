@@ -17,5 +17,5 @@ export default {
     { label: 'Pip as a ball', build: () => ballModel().bake(), animate: animateBall, anims: ['idle', 'roll', 'bounce'], hitbox: BALL_BOX },
     { label: 'Changing', build: buildChange, animate: animateChange, anims: ['change'], hitbox: BALL_BOX },
   ],
-  notes: 'Pickup: joint `spin` (y 0.5) is the node Collectible spins and bobs; also turn `ballRoll` every frame (rotation.z = 1.45 - t * 3) so the ball rolls in its seat. ' + FORM_NOTES,
+  notes: 'Pickup: joint `spin` (y 0.5) is the node Collectible spins and bobs; also turn `ballRoll` every frame (rotation.z = pickupRoll(t), exported by _fun_shape_ball_pickup.js) so the ball rolls in its seat and rests level. ' + FORM_NOTES,
 };

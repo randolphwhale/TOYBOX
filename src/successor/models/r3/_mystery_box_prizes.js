@@ -8,7 +8,7 @@ const { THREE, V3, TAU, mix, sstep } = K;
 // ---------- fit: any model, whatever its size, origin or pose, is centred and scaled by its bounding box to fill the case.
 // Returns a group with the prize's middle at its origin. Limits in metres: height, width seen from the front, and the widest it gets while turning
 // yaw: turns a prize to its best side first
-export const ROOM = { h: 0.66, w: 0.7, round: 0.86 };
+export const ROOM = { h: 0.64, w: 0.7, round: 0.86 };
 export function fit(model, yaw = 0, room = ROOM) {
   const spin = new THREE.Group(); spin.add(model); model.position.set(0, 0, 0); model.rotation.y = yaw; model.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(model, true), s = b.getSize(V3()), k = Math.min(room.h / Math.max(s.y, 1e-3), room.w / Math.max(s.x, 1e-3), room.round / Math.max(Math.hypot(s.x, s.z), 1e-3));

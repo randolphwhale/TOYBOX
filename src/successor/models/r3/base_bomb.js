@@ -8,36 +8,41 @@ const { THREE, V3, TAU, clamp, mix, sstep } = K;
 export const BOMB_R = 0.32, FUSE_S = 3;
 const R = BOMB_R;
 
-// ---------- colours: one each for ball, neck, cord and tip. No textures: the colour sits on the mesh, the shade comes from the light
-const IRON = '#252c54', HOT = '#f02318', STEEL = '#a4b1c4', CORD = '#cf8a46', TIP = '#ffd23f', CHAR = '#3a2430';
-const rgb = (c) => new THREE.Color(c).toArray();
+// ---------- colours: one each for ball, neck, cord and tip, and shades of them. No textures
+const IRON = '#1b213c', HOT = '#f02318', STEEL = '#a9b5c6', CORD = '#d6994f', TIP = '#ffcf33', CHAR = '#3a2430';
+const rgb = (c, k = 1) => new THREE.Color(c).toArray().map((x) => x * k);
+const GROOVE = [0.50, 0.36, 0.30]; // the shade between two strands: the cord's own colour, darker and redder
 // what a part is made of: x iron, y steel (cord and tip are neither)
 const IRON_F = [1, 0], STEEL_F = [0, 1];
 
 function bombMat() {
-  const m = K.mat('#ffffff', { finish: 'gloss', rim: 0, spec: 0, env: 0, unique: true, vertexColors: true }), u = { uHeat: { value: 0 }, uHot: { value: new THREE.Color(HOT) } };
+  const m = K.mat('#ffffff', { finish: 'metal', rim: 0, spec: 0, env: 0, unique: true, vertexColors: true }), u = { uHeat: { value: 0 }, uHot: { value: new THREE.Color(HOT) } };
   m.userData.bomb = u; m.shadowSide = THREE.FrontSide;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute vec2 fin; varying vec2 vFin;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = fin;');
-    s.fragmentShader = 'varying vec2 vFin; uniform float uHeat; uniform vec3 uHot;\n' + s.fragmentShader
+    s.vertexShader = 'attribute vec2 fin; varying vec2 vFin; varying vec3 vUp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = fin; vUp = normalMatrix * vec3(0.0, 1.0, 0.0);');
+    s.fragmentShader = 'varying vec2 vFin; varying vec3 vUp; uniform float uHeat; uniform vec3 uHot;\n' + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb = mix(diffuseColor.rgb, uHot, uHeat * vFin.x);`)
       .replace('#include <opaque_fragment>', `{
-        vec3 bN = normalize(normal), bV = normalize(vViewPosition), bL = vec3(0.4, 0.8, 0.45); float bK = 1.0;
+        vec3 bN = normalize(normal), bV = normalize(vViewPosition), bL = normalize((viewMatrix * vec4(0.4, 0.8, 0.45, 0.0)).xyz); float bK = 1.0;
         #if NUM_DIR_LIGHTS > 0
           bL = directionalLights[0].direction; bK = clamp(dot(directionalLights[0].color, vec3(0.42)), 0.0, 1.0);
         #endif
-        vec3 bH = normalize(bL + bV);
-        outgoingLight += diffuseColor.rgb * vFin.x * 0.16 * bK * (1.0 - smoothstep(-0.2, 0.5, dot(bN, bL)));                   // the shade stays blue, not black
-        outgoingLight += diffuseColor.rgb * uHeat * vFin.x * 0.35;                                                         // hot iron gives a little light of its own
-        outgoingLight = mix(outgoingLight, vec3(0.80, 0.86, 0.95), vFin.x * 0.85 * bK * smoothstep(0.974, 0.988, dot(bN, bH))); // one round highlight
-        vec2 hx = normalize(inverseTransformDirection(bH, viewMatrix).xz + 1e-4); vec3 nW = inverseTransformDirection(bN, viewMatrix); // steel: one upright gleam
-        outgoingLight += vec3(0.30, 0.31, 0.32) * vFin.y * bK * smoothstep(0.70, 0.98, dot(hx, normalize(nW.xz + 1e-4))) * (1.0 - smoothstep(0.75, 0.95, abs(nW.y)));
+        vec3 bH = normalize(bL + bV); float bD = dot(bN, bL), bS = dot(bN, bH);
+        // iron: one long soft slope from a deep violet-blue shade to a slightly lighter side, then one small highlight that follows the eye
+        vec3 iron = outgoingLight * mix(vec3(0.62, 0.58, 0.80), vec3(1.0), smoothstep(-0.75, 0.35, bD)) + diffuseColor.rgb * bK * (0.08 + mix(1.0, 0.25, uHeat) * smoothstep(0.1, 1.0, bD) + 0.35 * uHeat);
+        float gl = smoothstep(0.972, 0.994, bS); iron = mix(iron, vec3(0.90, 0.94, 1.0), 0.95 * bK * gl * gl * gl);
+        // steel: a dark band beside a bright one, upright along the neck whichever way it is turned
+        vec3 up = normalize(vUp), side = normalize(cross(up, bV)); float to = dot(bL, side), x = dot(bN, side) - 0.55 * to, wall = 1.0 - smoothstep(0.5, 0.95, abs(dot(bN, up)));
+        float far = x > 0.0 ? smoothstep(0.3, -0.3, to) : smoothstep(-0.3, 0.3, to), ax = abs(x); // the dark one lies on the side away from the light
+        float band = 0.98 + 0.42 * smoothstep(0.34, 0.12, ax) - 0.50 * far * smoothstep(0.26, 0.44, ax) * smoothstep(0.98, 0.62, ax);
+        vec3 steel = mix(outgoingLight, diffuseColor.rgb * band * mix(0.35, 1.0, bK), wall);
+        outgoingLight = mix(mix(outgoingLight, steel, vFin.y), iron, vFin.x);
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'base_bomb_plain'; return m;
+  m.customProgramCacheKey = () => 'base_bomb_mid'; return m;
 }
 
 // ---------- ball and neck: strips of [radius, height, normal r, normal y]. The neck's faces share edges but not normals, so they stay crisp
@@ -50,33 +55,44 @@ class Turned {
   }
   geo() { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(this.P, 3)); g.setAttribute('normal', new F(this.N, 3)); g.setAttribute('color', new F(this.C, 3)); g.setAttribute('fin', new F(this.F, 2)); g.setIndex(this.I); return g; }
 }
-const SEG = 28, NECK_R = 0.136, NECK_TOP = 0.392, BEVEL = 0.012, JOIN = Math.asin(NECK_R / 0.32); // the ball starts exactly where the neck stands on it
+const SEG = 48, NECK_R = 0.136, NECK_TOP = 0.392, BEVEL = 0.010, JOIN = Math.asin(NECK_R / 0.32); // the ball starts exactly where the neck stands on it
 function bodyGeo() {
-  const m = new Turned(), c = rgb(STEEL), q = Math.SQRT1_2, r = NECK_R - BEVEL, y = NECK_TOP - BEVEL;
-  const at = (i) => { const p = mix(JOIN, Math.PI, i / 12), k = i < 12 ? 1 : 0; return [Math.sin(p) * R * k, Math.cos(p) * R, Math.sin(p) * k, Math.cos(p)]; };
-  m.strip([0, 1, 2, 3, 4, 5, 6, 7, 8].map(at), SEG, rgb(IRON), IRON_F); const top = 8 * (SEG + 1), low = m.P.length / 3; m.strip([9, 10, 11, 12].map(at), SEG / 2, rgb(IRON), IRON_F);
+  const m = new Turned(), c = rgb(STEEL), q = Math.SQRT1_2, r = NECK_R - BEVEL, y = NECK_TOP - BEVEL, N = 21, LOW = 16;
+  const at = (i) => { const p = mix(JOIN, Math.PI, i / N), k = i < N ? 1 : 0; return [Math.sin(p) * R * k, Math.cos(p) * R, Math.sin(p) * k, Math.cos(p)]; };
+  const run = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => at(a + i));
+  m.strip(run(0, LOW), SEG, rgb(IRON), IRON_F); const top = LOW * (SEG + 1), low = m.P.length / 3; m.strip(run(LOW + 1, N), SEG / 2, rgb(IRON), IRON_F);
+  for (let i = 0; i <= SEG; i++) m.C.splice(i * 3, 3, ...rgb(IRON, 0.4)); // the seat: the ball darkens where the neck presses on it
   for (let i = 0; i < SEG / 2; i++) { const a = top + i * 2, b = low + i; m.I.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2); } // half the columns underneath, where the outline never lies
   const cap = m.P.length / 3; m.strip([[r, NECK_TOP, 0, 1]], SEG, c, STEEL_F); for (let i = 1; i < SEG - 1; i++) m.I.push(cap, cap + i, cap + i + 1);
-  m.strip([[r, NECK_TOP, q, q], [NECK_R, y, q, q]], SEG, c, STEEL_F);
+  m.strip([[r, NECK_TOP, q, q], [NECK_R, y, q, q]], SEG, rgb(STEEL, 1.25), STEEL_F);
   m.strip([[NECK_R, y, 1, 0], [NECK_R, Math.cos(JOIN) * R, 1, 0]], SEG, c, STEEL_F);
   return m.geo();
 }
 
-// ---------- the fuse: a tube and its end. Every ring knows its place along the cord; burning only moves the rings past the burnt end back onto it
+// ---------- the fuse: three plump strands laid round each other, and its end. The mesh lines run along the strands. Every ring knows its place along
+// the cord; burning only moves the rings past the burnt end back onto it
 const LINE = new THREE.CatmullRomCurve3([V3(-0.01, 0.375, 0), V3(0.002, 0.450, 0), V3(0.048, 0.505, 0), V3(0.118, 0.510, 0), V3(0.178, 0.468, 0)], false, 'centripetal');
-const LEN = LINE.getLength(), NR = 8, NT = 10, CR = 8, HEAD = 5, FROM = 0.34, CORD_R = 0.036; // points round the cord and round the tip, rings of cord, rings of the end, how much is left at the bang
-// the end, as [along in metres, radius, slope]: a round yellow tip, or a burnt stub
-const DIPPED = [[-0.004, 0.024, -2.5], [0.006, 0.050, -0.75], [0.030, 0.058, 0], [0.056, 0.049, 0.75], [0.078, 0.020, 2.6]];
-const BURNT = [[0, CORD_R, 0], [0.006, 0.036, 0.1], [0.016, 0.032, 0.5], [0.026, 0.022, 1.2], [0.032, 0.008, 3]];
-const fp = V3(), ft = V3(), fn = V3(), fz = V3(0, 0, 1), fq = V3();
+const NR = 12, NT = 18, CR = 17, HEAD = 7, FROM = 0.34, CORD_R = 0.037, TURNS = 1.15; // points round the cord and round the tip, rings of cord, rings of the end, how much is left at the bang
+// how far out and which way the cord's skin faces at each of its points: three round strands, four points each, the first in the groove
+const STRAND = Array.from({ length: NR }, (_, k) => { const h = Math.abs((k % 4) / 4 * 2 - 1), g = k % 4 === 0; return { a: k / NR * TAU, r: CORD_R * (g ? 0.74 : 1 - 0.05 * h), g }; });
+// the end, as [along in metres, radius, slope]: a round yellow tip, or a burnt stub. Both start inside the cord
+const BALL = 0.045, DIPPED = Array.from({ length: HEAD }, (_, i) => { const a = mix(2.5, 0.12, i / (HEAD - 1)); return [0.029 + Math.cos(a) * BALL, Math.sin(a) * BALL, Math.cos(a) / Math.sin(a)]; });
+const BURNT = [[-0.004, 0.024, -3], [0.001, 0.036, -0.6], [0.010, 0.036, 0], [0.019, 0.033, 0.4], [0.025, 0.027, 1], [0.029, 0.018, 2.2], [0.031, 0.008, 5]];
+const fp = V3(), ft = V3(), fn = V3(), fz = V3(0, 0, 1), fq = V3(), fr = V3();
 function layFuse(g, cut, lit) {
   const { position: P, normal: N, color: C } = g.attributes, end = lit ? BURNT : DIPPED; let i = 0;
-  const ringAt = (v, off, r, slope, n, c) => {
-    LINE.getPointAt(clamp(v, 0, 1), fp); LINE.getTangentAt(clamp(v, 0, 1), ft); fp.addScaledVector(ft, off); fn.crossVectors(ft, fz).normalize();
-    for (let k = 0; k < n; k++) { const a = k / n * TAU; fq.copy(fz).multiplyScalar(Math.cos(a)).addScaledVector(fn, Math.sin(a)); P.setXYZ(i, fp.x + fq.x * r, fp.y + fq.y * r, fp.z + fq.z * r); fq.addScaledVector(ft, slope).normalize(); N.setXYZ(i, fq.x, fq.y, fq.z); C.setXYZ(i, ...c); i++; }
-  };
-  const cord = rgb(CORD), tip = rgb(lit ? CHAR : TIP); for (let j = 0; j < CR; j++) ringAt(Math.min(j / (CR - 1), cut), 0, CORD_R, 0, NR, cord);
-  for (const [o, r, sl] of end) ringAt(cut, o, r, sl, NT, tip);
+  const frame = (v, off) => { LINE.getPointAt(clamp(v, 0, 1), fp); LINE.getTangentAt(clamp(v, 0, 1), ft); fp.addScaledVector(ft, off); fn.crossVectors(ft, fz).normalize(); };
+  const out = (a) => fq.copy(fz).multiplyScalar(Math.cos(a)).addScaledVector(fn, Math.sin(a));
+  const cord = rgb(CORD), groove = cord.map((x, k) => x * GROOVE[k]), tip = rgb(lit ? CHAR : TIP);
+  for (let j = 0; j < CR; j++) {
+    const v = Math.min(j / (CR - 1), cut), full = sstep(0.01, 0.15, cut - v); frame(v, 0); // the strands run together where they enter the tip
+    for (let k = 0; k < NR; k++) {
+      const q = STRAND[k], a = q.a + v * TURNS * TAU, r = mix(CORD_R * 0.78, q.r, full), mid = (Math.floor(k / 4) + 0.5) / 3 * TAU + v * TURNS * TAU; out(a); P.setXYZ(i, fp.x + fq.x * r, fp.y + fq.y * r, fp.z + fq.z * r);
+      if (!q.g) { fr.copy(fq).multiplyScalar(q.r); out(mid); fr.addScaledVector(fq, -0.42 * CORD_R).normalize(); } else fr.copy(fq); // each strand is lit as a round thing of its own
+      N.setXYZ(i, fr.x, fr.y, fr.z); C.setXYZ(i, ...(q.g ? groove.map((x, n) => mix(cord[n], x, full)) : cord)); i++;
+    }
+  }
+  for (const [o, r, sl] of end) { frame(cut, o); for (let k = 0; k < NT; k++) { out(k / NT * TAU); P.setXYZ(i, fp.x + fq.x * r, fp.y + fq.y * r, fp.z + fq.z * r); fq.addScaledVector(ft, sl).normalize(); N.setXYZ(i, fq.x, fq.y, fq.z); C.setXYZ(i, ...tip); i++; } }
   P.needsUpdate = N.needsUpdate = C.needsUpdate = true; LINE.getPointAt(cut, fp); LINE.getTangentAt(cut, ft); return fp.addScaledVector(ft, end[HEAD - 1][0] * 0.7);
 }
 function fuseGeo() {
@@ -188,6 +204,6 @@ export default {
   notes: 'Node "spin" (y 0.32) is the one the game rolls. setFuse(group, k, t): k = fuseT / 3 from 1 to 0, null = not lit; it does the flame, the burning cord, colour and swelling, so drop the visScale pulse and hitFlash for this prop. '
     + 'After turning "spin" on the floor call settle(group): it lifts the ball up to 9 cm while the neck passes under. The hitbox stays the plain sphere. '
     + 'addBlast(model) once, then setBlast(group, seconds since the bang), 0.88 s long, 3.2 m; one pooled blast can serve every bomb. The blast (_base_bomb_blast.js) is two draws, about 150 triangles, needs WebGL 2 and an ordinary depth buffer (each puff is a ball worked out in the shader), and skips a puff the camera is inside of. In the Lit view the blast is drawn at 0.3 size to fit the picture. '
-    + 'There are no textures. '
+    + 'There are no textures. The bomb is about 2,450 triangles in one material (two draws), most of them in the ball so that its outline stays round, plus the flame while lit. '
     + 'Carried upright, centre (0, 0.61, 0.575) from his feet; to get his mittens under the front his arms are 1.34 times as long and his shoulders come 9 cm forward in this pose. In the last second he wears the worried face painted by worried().',
 };

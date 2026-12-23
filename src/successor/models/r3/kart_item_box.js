@@ -2,10 +2,10 @@
 // The twelve edges are square beams of solid pink with a narrow bevel; the six sides between them are clear pink glass.
 // Two draw calls: `frame` (beams and marks) and `glass`. While it breaks, `shards` and `flash` take the place of `glass` and the beams.
 import * as K from '../kit.js';
-const { THREE, V3, clamp, sstep } = K;
+const { THREE, V3, clamp, mix, sstep } = K;
 
 const PINK = '#ff5fa2', WHITE = '#ffffff';              // the two main colours; every shade below comes from them
-const MID = 1.2, H = 0.56, BAND = 0.125, BEV = 0.028;    // height of the middle, half the cube, width of the solid edge, its bevel
+const MID = 1.2, H = 0.56, BAND = 0.088, BEV = 0.028;    // height of the middle, half the cube, width of the solid edge, its bevel
 const I = H - BAND, F = H - BEV, PANE = H - 0.012;       // half the window, where the flat face ends, the glass
 const THICK = 0.055;                                     // how far a mark stands out
 
@@ -45,11 +45,11 @@ const CUTS = [[0.4, 0], [-0.3, 1], [-0.42, 0], [0.32, 1]].map(([s, tip]) => [[[-
 const centre = (l) => [0, 1].map((k) => l.reduce((s, q) => s + q[k], 0) / l.length);
 const PIECES = CUTS.flatMap((c, f) => c.map((l) => { const m = centre(l); return { f, l, at: on(FACES[f])(m[0], m[1], H) }; }));
 
-function prism(B, at, l, d0, d1, n, joint, front, side, back, mark, strip) {
+function prism(B, at, l, d0, d1, n, joint, front, side, back, mark, strip, see = 1) { // see: how solid the front and back are
   const m = l.length, c = centre(l);
   l.forEach((p, i) => { const q = l[(i + 1) % m]; let ex = q[1] - p[1], ey = p[0] - q[0]; const area = l.reduce((s, a, k) => { const b = l[(k + 1) % m]; return s + a[0] * b[1] - a[1] * b[0]; }, 0); if (area < 0) { ex = -ex; ey = -ey; } B.face([at(...p, d0), at(...q, d0), at(...q, d1), at(...p, d1)], at(ex, ey, 0), joint, side, 1, mark); });
   const cut = strip ? [...Array(m / 2 - 1)].map((_, i) => [i, i + 1, m - 2 - i, m - 1 - i]) : [l.map((_, i) => i)];
-  for (const s of cut) { B.face(s.map((i) => at(...l[i], d1)), n, joint, front, 1, mark); if (back) B.face(s.map((i) => at(...l[i], d0)), neg(n), joint, back, 1, mark); }
+  for (const s of cut) { B.face(s.map((i) => at(...l[i], d1)), n, joint, front, see, mark); if (back) B.face(s.map((i) => at(...l[i], d0)), neg(n), joint, back, see, mark); }
 }
 function buildGeo() {
   const B = new Buf(), G = new Buf(), S = new Buf();
@@ -69,14 +69,15 @@ function buildGeo() {
     const at = (x, y, z) => V3().addScaledVector(a, x * s).addScaledVector(b, y * t).addScaledVector(c, z); B.face([at(H, F, -F), at(F, H, -F), at(F, H, F), at(H, F, F)], at(1, 1, 0), CASE, EDGE_HI);
   }
   for (let i = 0; i < 8; i++) { const v = V3(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1); B.face([V3(H, F, F).multiply(v), V3(F, H, F).multiply(v), V3(F, F, H).multiply(v)], v, CASE, EDGE_HI); }
-  PIECES.forEach(({ f, l }, i) => prism(S, on(FACES[f]), l, H - 0.045, H, FACES[f][0], SHARD0 + i, SHARD, EDGE, SHARD, [0, 0, 0]));
+  PIECES.forEach(({ f, l }, i) => prism(S, on(FACES[f]), l, H - 0.045, H, FACES[f][0], SHARD0 + i, SHARD, EDGE, SHARD, [0, 0, 0], false, 0.42));
   const p = [], ix = [], n = 36; for (let i = 0; i < n; i++) { const a = i / n * K.TAU; p.push(Math.sin(a), Math.cos(a), 0, Math.sin(a), Math.cos(a), 1); const k = i * 2, q = (k + 2) % (n * 2); ix.push(k, k + 1, q, q, k + 1, q + 1); }
   const flash = new THREE.BufferGeometry(); flash.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); flash.setIndex(ix);
   return { frame: B.geo(), glass: G.geo(), shards: S.geo(), flash };
 }
 
 // ---------- materials
-let SOLID = null, CLEAR = null, FLASH = null;
+let SOLID = null, CLEAR = null, FLASH = null, PIECE = null;
+const pieceMat = () => PIECE ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }); // the flying glass: clear pink with a solid edge
 function solidMat() {
   if (SOLID) return SOLID;
   const m = SOLID = K.mat('#ffffff', { finish: 'satin', vertexColors: true, unique: true, rim: 0, spec: 0.1, env: 0.04 }), kit = m.onBeforeCompile;
@@ -103,7 +104,7 @@ function clearMat() {
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor = vec4(vColor.rgb, vColor.a > 0.5 ? 0.68 : 0.5);'); };
   m.customProgramCacheKey = () => 'kart_item_box_clear'; return m;
 }
-// the pop: a plain white disc that faces the camera and opens into a ring. x scale: its size, y: the hole
+// the pop: a plain thin white ring that faces the camera, widens and closes. x scale: its size, y: the hole
 function flashMat() {
   if (FLASH) return FLASH;
   const m = FLASH = new THREE.MeshBasicMaterial({ color: WHITE, side: THREE.DoubleSide, depthWrite: false, depthTest: false, transparent: true });
@@ -122,7 +123,7 @@ function box(M, x = 0, z = 0, tag = '') {
   M.root.updateMatrixWorld(true); skeleton.calculateInverses();
   const skin = (geo, mat, name, order) => { const m = new THREE.SkinnedMesh(geo, mat); m.name = name + tag; m.renderOrder = order; m.boundingSphere = new THREE.Sphere(V3(), 2.8); spin.add(m); m.receiveShadow = false; m.castShadow = true; m.updateMatrixWorld(true); m.bind(skeleton, m.matrixWorld); return m; };
   skin(GEO.frame, solidMat(), 'frame', 0); skin(GEO.glass, clearMat(), 'glass', 1); // the glass casts too: a clean solid shadow shows a driver where the box hangs
-  skin(GEO.shards, solidMat(), 'shards', 0).visible = false;
+  skin(GEO.shards, pieceMat(), 'shards', 1).visible = false;
   const f = new THREE.Mesh(GEO.flash, flashMat()); f.name = 'flash' + tag; f.visible = false; f.frustumCulled = false; f.renderOrder = 2; spin.add(f);
 }
 
@@ -139,7 +140,7 @@ function pose(g, J, t, anim, tag = '', ph = 0) {
     const f = clamp(u / 0.6, 0, 1), out = 1 - (1 - f) ** 2.4, size = Math.max(1e-3, 1 - sstep(0.55, 1, f));
     PIECES.forEach((q, i) => { const s = J[SHARDS[i] + tag], a = q.at; s.position.set(a.x * (1 + 1.35 * out), a.y * (1 + 1.2 * out) + (i % 2 ? 0.55 : 0.1) * out - 0.95 * f * f, a.z * (1 + 1.35 * out)); s.quaternion.setFromAxisAngle(AX.set(a.z, a.x * 0.4, -a.x).normalize(), out * (1.1 + (i * 3 % 8) * 0.16)); s.scale.setScalar(size * (1 - 0.22 * out)); });
     MARKS.forEach((n, i) => { const s = J[n + tag], k = clamp(u / 0.5, 0, 1); s.position.addScaledVector(FACES[i][0], 0.55 * (1 - (1 - k) ** 3)); s.position.y += 0.5 * k; s.scale.setScalar(Math.max(1e-3, 1 - sstep(0.5, 1, k))); });
-    const k = u / 0.15; if (k < 1) { flash.visible = true; const r = 0.55 + 0.55 * (1 - (1 - k) ** 2); flash.scale.set(r, Math.max(0.001, r * sstep(0.05, 0.95, k)), 1); }
+    const k = u / 0.15; if (k < 1) { flash.visible = true; const r = 0.55 + 0.55 * (1 - (1 - k) ** 2); flash.scale.set(r, Math.max(0.001, r * mix(0.8, 1, k)), 1); }
   } else { const w = u - (BACK - HIT), s = Math.max(1e-3, spring(w)), q = Math.exp(-6 * w) * Math.sin(w * 15) * 0.16; spin.scale.set(s * (1 - q), s * (1 + q), s * (1 - q)); cube.rotation.y -= 5 * Math.exp(-4 * w); }
 }
 
