@@ -7,6 +7,8 @@ import {editAreas} from './AreaStudio.js';
 //   costume (costume id from defineCostume, '' = classic), startPowerup (legacy), startGear: [weaponId] (max 5; ids as in
 //   defineWeapon, i.e. WITHOUT the 'gear_' part prefix), startSpells: [spellId] (max 5; WITHOUT 'spell_'),
 //   objectives: [{type, tag?, count?, time?, label?}], objectiveMode ('all'|'any'), killY, timeLimit, music.
+//   onDeath: 'checkpoint' (everything goes back to how it was at the checkpoint) | 'keep' (only the hero goes back);
+//            absent = 'checkpoint', or 'keep' in match-like modes (play/rewind.js deathRule)
 // Wave 3/4 (editor writes, runtime streams read; a missing key = feature off). Names match the systems exactly:
 //   clock: {start: 0..24 (hour), speed: 0..10 (0 = frozen)}                       (systems/clock.js)
 //   weather: {kind: 'rain'|'snow'|'wind'|'fog'|'storm', intensity 0..1, windDir deg, windSpeed m/s, cold bool} (weather.js; none = key removed)
@@ -28,6 +30,7 @@ import { icon } from './icons.js';
 import { h } from './dom.js';
 import { SKY_INFO } from './EditorUI.js';
 import { hex, glyph } from './Palette.js';
+import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
 import { HEROES, PASSIVES, getHero, loadHeroData } from '../systems/heroes.js';
 import { openWorkshop } from '../ui/hud/workshop.js';
@@ -112,6 +115,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
     row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
     h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'),
     row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off')))));
+  out.push(deathSection(set, lvl));
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
     [['auto','Automatic'],['always','Stream'],['off','All at once']].map(([value,title])=>h('option',{value,selected:(st.streaming||'auto')===value},title)))),
@@ -378,10 +382,10 @@ function heroMovesSection(ui, ed, lvl) {
     kids.push(row('Gravity', slider({ min: 0.4, max: 1.6, step: 0.05, value: c.gravity ?? 1, fmt: (v) => '×' + (+v).toFixed(2), onCommit: (v) => cs('gravity', v) })));
     kids.push(row('Air control', slider({ min: 0.3, max: 1.5, step: 0.05, value: c.air ?? 1, fmt: (v) => '×' + (+v).toFixed(2), onCommit: (v) => cs('air', v) })));
   }
-  const obstruction=h('select',{class:'tb-select',style:{width:'100%',minWidth:'0'},onchange:e=>put({obstruction:e.target.value||undefined},'Camera obstruction')});
+  const obstruction=h('select',{class:'tb-select',style:{width:'100%',minWidth:'0'},onchange:e=>put({obstruction:e.target.value||undefined},'When scenery blocks Pip')});
   for(const [id,label]of [['','Use game setting'],...obstructionChoices])obstruction.add(new Option(label,id));
   obstruction.value=ep.obstruction||'';
-  kids.push(h('label',{class:'tb-row tb-row-col'},'Camera obstruction',obstruction));
+  kids.push(h('label',{class:'tb-row tb-row-col'},'When scenery blocks Pip',obstruction));
   // moves
   const locked=m=>REQUIREMENTS[m]?.find(k=>moves[k]===false);
   const off = MOVE_NAMES.filter((m) => moves[m] === false||locked(m)).length;
@@ -430,6 +434,19 @@ function jumpRuler(lvl, moves) {
         h('td', {}, h('span', { style: { display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: COL[k] || '#c9d3ee', marginRight: '5px' } }), l),
         h('td', { style: { textAlign: 'right' } }, d[k].apex.toFixed(1) + ' m'), h('td', { style: { textAlign: 'right' } }, k === 'wallKick' ? '—' : d[k].reach.toFixed(1) + ' m')); })),
     h('p', { class: 'tb-row-note' }, 'At full run speed, from flat ground. Build gaps at about 85 % of these for a comfortable course.'));
+}
+
+// ---------------------------------------------------------------- what a death undoes (play/rewind.js)
+function deathSection(set, lvl) {
+  const rule = deathRule(lvl), chosen = DEATH_RULES.includes(lvl.settings?.onDeath);
+  const rows = [['checkpoint', 'Rewind the level', 'Coins, enemies, items, switches and goals go back to how they were when the checkpoint was reached'],
+    ['keep', 'Keep progress', 'Only the hero goes back: coins stay collected and enemies stay beaten']];
+  const note = rule === 'keep' ? 'Only the hero goes back to the checkpoint. What was collected or beaten stays that way.'
+    : 'Everything goes back to how it was when the checkpoint was first reached. Before any checkpoint: to the start of the level.';
+  return sec('When the hero dies',
+    h('div', { class: 'tb-seg', style: SEG_WRAP }, rows.map(([id, label, tip]) => h('button', { style: NOWRAP, class: rule === id ? 'on' : '', 'aria-pressed': String(rule === id), 'data-tip': label, 'data-sub': tip, onclick: () => set({ onDeath: id }, 'When the hero dies: ' + label) }, label))),
+    h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, note),
+    !chosen && matchLike(lvl) ? h('p', { class: 'tb-row-note', style: { margin: '6px 4px 4px' } }, 'Chosen automatically: in a match, a score game or a survival game the play goes on after a death.') : null);
 }
 
 // ---------------------------------------------------------------- V2-08 HUD & timer

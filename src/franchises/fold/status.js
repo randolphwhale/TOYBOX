@@ -4,9 +4,10 @@
 //    slowly like a sheet of paper (catches wind: big lift in Pinwheel Fan updrafts).
 import * as THREE from 'three';
 import { Entity } from '../../play/Entity.js';
+import { rewindTable } from '../../play/rewindOrder.js';
 
 const _v = new THREE.Vector3();
-let live = new WeakMap();
+let live = rewindTable(new WeakMap());
 export function ensureStatus(ctx) {
   const e = live.get(ctx);
   if (e && e.alive !== false && !e._removed) return e;

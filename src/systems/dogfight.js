@@ -27,6 +27,7 @@ import { getCraft } from './api.js';
 import { craftMesh, craftModel } from './flight.js';
 import { teamColor } from './teams.js';
 import { dogfightUI } from '../ui/hud/dogfight.js';
+import { rewindKeep } from '../play/rewindOrder.js';
 
 export const STORE_KEY = 'toybox.dogfight.v1';
 export const SKILLS = {
@@ -322,7 +323,7 @@ export function ensureDogfight(ctx) {
 }
 
 export function createDogfight(ctx) {
-  const data = loadDogfight();
+  const data = rewindKeep(loadDogfight());
   const ui = dogfightUI();
   const fighters = new Set(), gates = new Set(), bays = new Set(), squads = new Set();
   const bolts = [];
@@ -600,6 +601,7 @@ export function createDogfight(ctx) {
       if (ctx.dogfight === S) ctx.dogfight = null;
     },
   };
+  ctx.rewind?.add({ name: 'dogfight', roots: [fighters, gates, bays, squads, bolts, lock, sl, dock], get: () => [boltAcc, flashT, flashText, warnT, warnBeep, sessionKills], set: (v) => { [boltAcc, flashT, flashText, warnT, warnBeep, sessionKills] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }
 // squared distance from point c to segment a-b
