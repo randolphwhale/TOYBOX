@@ -1,0 +1,623 @@
+// Pip's animation (successor model). Replaces PlayerModel's classic poses for every hero state; the classic code still runs
+// for the classic model (SUCCESSOR_PIP.on = false).
+//
+// How a frame is made:
+//   1. pose()   picks targets for the state: joint angles in m.tgt (same names as the classic poses, so suits and gear keep
+//               working, plus elbows, knees, ankles and body offsets) and, where a hand or foot has to touch something,
+//               a contact point (hand() / foot()).
+//   2. apply()  eases the joints, places the body, then bends each limb so that hands and feet land exactly on their contacts
+//               (piprig.js reach()). Contacts never lag; a change of contact is blended out over a few frames instead.
+// Climbing, ledges and bars use Grips: a hand stays where it took hold while the body moves, then reaches for the next hold.
+// So nothing slides, at any speed or direction, and on moving supports too.
+//
+// Sides: index 0 = -X = Pip's right, index 1 = +X = Pip's left (the classic names armL / armR are the other way round).
+import * as THREE from 'three';
+import { clamp, wrapAngle } from '../../core/math.js';
+import { reach } from './piprig.js';
+import { PipSwoosh } from './pipswoosh.js';
+
+export const PIP_JOINTS = ['headZ', 'armLY', 'armRY', 'elbL', 'elbR', 'legLY', 'legRY', 'kneeL', 'kneeR', 'footLX', 'footRX', 'footLY', 'footRY', 'handLX', 'handRX', 'handLZ', 'handRZ', 'bodyX', 'bodyZ', 'pivD', 'hatS', 'fistL', 'fistR', 'strL', 'strR'];
+const TAU = Math.PI * 2, PIV = 0.8;
+const ANKLE = 0.14375, HIP = 0.43125, HAND = 0.124; // sole to ankle, floor to hip, wrist to the middle of the mitten
+const V3 = THREE.Vector3, Q = THREE.Quaternion;
+const lerp = (a, b, k) => a + (b - a) * k;
+const sat = (x) => clamp(x, 0, 1);
+const smooth = (x) => { x = sat(x); return x * x * (3 - 2 * x); };
+const easeOut = (x) => { x = sat(x); return 1 - (1 - x) ** 3; };
+const bump = (x) => Math.sin(Math.PI * sat(x));
+const N = ['L', 'R'], SG = [-1, 1];
+const _v = new V3(), _w = new V3(), _a = new V3(), _b = new V3(), _pole = new V3(), _q = new Q(), _q2 = new Q(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _e = new THREE.Euler(), _s = new V3();
+const _l = [0, 0], _l2 = [0, 0], RES = { q: new Q(), bend: 0, stretch: 1 };
+const FLIPS = new Set(['roll', 'jump3', 'rollout', 'launched', 'pound', 'poundjump']);
+
+class Contact {
+  constructor() { this.w = 0; this.on = false; this.tag = ''; this.pos = new V3(); this.off = new V3(); this.last = new V3(); this.pole = new V3(); this.dir = new V3(); this.palm = new V3(); this.pitch = 0; this.yaw = 0; this.lp = 0; this.ly = 0; this.op = 0; this.oy = 0; this.space = 'body'; this.aim = false; this.fast = false; this.k = 1; }
+}
+
+export class PipAnim {
+  constructor(m) {
+    this.m = m;
+    this.hands = [new Contact(), new Contact()]; this.feet = [new Contact(), new Contact()];
+    this.shoulder = m.arms.map((a) => a.position.clone()); this.hip = m.legs.map((a) => a.position.clone());
+    this.grips = new Map(); this.punch = null; this.st = 'idle'; this.prev = 'idle'; this.landT = 9; this.landK = 0; this.air = false; this.vy = 0;
+    this.idleT = 0; this.fid = 0; this.turn = 0; this.shim = 0; this.lat = 0; this.last = new V3(); this.sprintK = 0; this.latV = 0; this.fwdV = 0;
+    m.sockets && this.placeSockets(); this.swoosh = new PipSwoosh(m.root);
+  }
+  placeSockets() { for (const s of [this.m.sockets.handR, this.m.sockets.handL]) s.position.set(0, -HAND + 0.01, 0.01); }
+
+  // ------------------------------------------------------------ small vocabulary the poses are written in
+  // arm: x = swing (negative forward / up), o = away from the body, e = elbow bend, y = turn the elbow (positive folds the hand inward)
+  arm(j, x, o, e = 0.3, y = 0, h = 0) { const T = this.m.tgt, n = N[j], g = SG[j]; T['arm' + n + 'X'] = x; T['arm' + n + 'Z'] = g * o; T['elb' + n] = e; T['arm' + n + 'Y'] = -g * y; T['hand' + n + 'X'] = h; }
+  stretch(a, b = a) { this.m.tgt.strL = a; this.m.tgt.strR = b; } // cartoon reach, 0.3 = 30 % longer arms
+  arms(x, o, e, y, h) { this.arm(0, x, o, e, y, h); this.arm(1, x, o, e, y, h); }
+  // leg: x = swing (negative forward), k = knee, o = apart, f = toes down, y = knee and toes turned out
+  leg(j, x, k = 0.2, o = 0, f = 0, y = 0) { const T = this.m.tgt, n = N[j], g = SG[j]; T['leg' + n + 'X'] = x; T['leg' + n + 'Z'] = g * o; T['knee' + n] = k; T['foot' + n + 'X'] = f; T['leg' + n + 'Y'] = g * y; }
+  legs(x, k, o, f, y) { this.leg(0, x, k, o, f, y); this.leg(1, x, k, o, f, y); }
+  // foot contact in body space (feet of the model at y 0): x is outward, pitch > 0 lifts the heel
+  foot(j, x, z, { y = 0, pitch = 0, yaw = 0.12, tag = 'stand', knee = 0.35, fast = false } = {}) {
+    const c = this.feet[j], g = SG[j]; c.on = true; c.space = 'body'; c.fast = fast; c.k = 1;
+    const lift = pitch > 0 ? Math.sin(pitch) * 0.2 : -Math.sin(pitch) * 0.09;
+    c.set = tag; c.pos.set(g * x, y + ANKLE + lift, z); c.pitch = pitch; c.yaw = g * yaw; c.pole.set(g * knee, 0.1, 1);
+  }
+  stand(w = 0.165, z0 = 0, z1 = 0, o = {}) { this.foot(0, w, z0, o); this.foot(1, w, z1, o); }
+  // hand contact: the middle of the mitten goes to (x, y, z). dir = where the fingers point, palm = where the palm faces
+  hand(j, x, y, z, { space = 'body', tag = space, dir = null, palm = null, pole = null, k = 1, fast = false } = {}) {
+    const c = this.hands[j], g = SG[j]; c.on = true; c.space = space; c.set = tag; c.k = k; c.fast = fast;
+    if (space === 'world') c.pos.set(x, y, z); else c.pos.set(g * x, y, z);
+    if (pole) c.pole.copy(pole); else c.pole.set(g * 0.8, -0.7, -0.5);
+    c.aim = !!dir; if (dir) { c.dir.copy(dir); c.palm.copy(palm || _s.set(0, -1, 0)); }
+  }
+  drop(list, j) { list[j].on = false; }
+
+  // Grips: `homes` = where each hold would ideally be now, in the support's own flat coordinates. Returns held positions + lift.
+  hold(key, homes, vu, vv, dt, { thr = 0.17, ahead = 0.24, snap = null, reset = false } = {}) {
+    let G = this.grips.get(key);
+    if (!G || reset || G.frame !== this.frameN - 1) this.grips.set(key, (G = { list: homes.map(([u, v]) => { const q = { u, v, t: 1, d: 0.1, fu: u, fv: v, tu: u, tv: v, lift: 0 }; if (snap) snap(q); q.tu = q.u; q.tv = q.v; return q; }), last: -1 }));
+    G.frame = this.frameN;
+    const sp = Math.hypot(vu, vv); let busy = false;
+    G.list.forEach((q, i) => {
+      if (Math.hypot(homes[i][0] - q.u, homes[i][1] - q.v) > 1.1) { q.u = homes[i][0]; q.v = homes[i][1]; q.t = 1; if (snap) snap(q); q.tu = q.u; q.tv = q.v; }
+      if (q.t < 1) { q.t = Math.min(1, q.t + dt / q.d); const k = smooth(q.t); q.u = lerp(q.fu, q.tu, k); q.v = lerp(q.fv, q.tv, k); q.lift = bump(q.t); busy = q.t < 0.8 || busy; } else q.lift = 0;
+    });
+    if (!busy) {
+      let best = -1, far = sp > 0.15 ? thr : thr * 0.55;
+      G.list.forEach((q, i) => { const e = Math.hypot(homes[i][0] - q.u, homes[i][1] - q.v) - (i === G.last && G.list.length > 1 ? 0.12 : 0); if (q.t >= 1 && e > far) { far = e; best = i; } });
+      if (best >= 0) {
+        const q = G.list[best], a = sp > 0.15 ? ahead / sp : 0; q.fu = q.u; q.fv = q.v; q.t = 0; q.d = sp > 0.15 ? clamp(0.4 / (sp + 0.6), 0.085, 0.2) : 0.13;
+        const keepU = q.u, keepV = q.v; q.u = homes[best][0] + vu * a; q.v = homes[best][1] + vv * a; if (snap) snap(q); q.tu = q.u; q.tv = q.v; q.u = keepU; q.v = keepV; G.last = best;
+        if (Math.hypot(q.tu - q.fu, q.tv - q.fv) < 0.03) q.t = 1;
+      }
+    }
+    return G.list;
+  }
+
+  // ------------------------------------------------------------ frame
+  frame(dt, p, sp) {
+    const m = this.m, T = m.tgt, st = p.state;
+    this.frameN = (this.frameN || 0) + 1; this.dt = dt; this.p = p; this.sp = sp;
+    if (st !== this.st) { this.prev = this.st; this.st = st; this.onState(st, this.prev, p); }
+    const air = !p.grounded; if (!air && this.air) { this.landT = 0; this.landK = sat((-this.vy - 3) / 17); } this.air = air; if (air) this.vy = p.vel.y; this.landT += dt;
+    // velocity in the hero's own directions, for sway and for shimmying
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw), k = 1 - Math.exp(-dt / 0.06);
+    this.latV += (p.vel.x * c - p.vel.z * s - this.latV) * k; this.fwdV += (p.vel.x * s + p.vel.z * c - this.fwdV) * k;
+    for (const key in T) T[key] = 0;
+    T.elbL = T.elbR = T.kneeL = T.kneeR = NaN; T.capeX = 0.22;
+    m.direct = null; m._sleep = false; this.arc = null;
+    for (const q of [...this.hands, ...this.feet]) q.on = false;
+    this.pose(dt, p, sp, T, st);
+    this.finishPose(dt, p, sp, T, st);
+    this.apply(dt, p, sp);
+    this.swoosh.update(dt, p, this);
+  }
+  dispose() { this.swoosh.dispose(); }
+  onState(st, prev, p) {
+    if (st === 'idle') this.idleT = 0;
+    if (st === 'ledge') { this.shim = 0; this.last.copy(p.pos); }
+    if (st === 'roll') this.rollA = 0;
+  }
+  // knees and elbows for poses that only speak the classic joint names (suits, gear)
+  finishPose(dt, p, sp, T, st) {
+    for (const n of N) {
+      const x = T['leg' + n + 'X'], a = T['arm' + n + 'X'];
+      if (Number.isNaN(T['knee' + n])) T['knee' + n] = x < 0 ? 0.12 + 0.7 * Math.min(1.7, -x) : 0.1 + 0.6 * x;
+      if (Number.isNaN(T['elb' + n])) T['elb' + n] = 0.22 + 0.12 * Math.min(2, Math.abs(a));
+    }
+  }
+
+  // ------------------------------------------------------------ poses
+  pose(dt, p, sp, T, st) {
+    const m = this.m, t = m.time, s = p.stateTime || 0, vy = p.vel.y;
+    if (m.suitPose(st, T, p, dt, { air: () => this.airPose(p, T), tuck: () => this.ball(T) })) return this.layers(dt, p, sp, T, st);
+    switch (st) {
+      case 'idle': case 'land': this.idle(dt, p, sp, T); break;
+      case 'getup': { // push up off the belly: hands on the floor, feet gather underneath
+        const f = sat(s / 0.22), k = 1 - smooth(f);
+        T.torsoX = 0.95 * k + 0.1; T.headX = -0.5 * k; T.bodyY = -0.2 * k; T.bodyZ = -0.1 * k; this.stand(0.19, -0.1 * k, 0.05 * k);
+        for (const j of [0, 1]) this.hand(j, 0.3, 0.12, 0.42, { k, tag: 'floor', dir: _a.set(0, -0.25, 1), palm: _b.set(0, -1, 0) });
+        break;
+      }
+      case 'run': this.run(sp, dt); this.brace(p, T, t); break;
+      case 'skid': this.skid(p, T, s); break;
+      case 'crouch': this.crouch(dt, p, sp, T); break;
+      case 'crouchslide': { // baseball slide: lead boot out in front, other knee folded, a hand trailing on the floor
+        const wob = Math.sin(t * 22) * 0.02;
+        T.bodyY = -0.25 + wob * 0.4; T.bodyZ = -0.06; T.torsoX = -0.32; T.torsoY = 0.3; T.headX = 0.12; T.headY = -0.25; T.capeX = 0.6; T.mouth = 0.5;
+        this.foot(1, 0.15, 0.47, { pitch: -0.45, yaw: 0.05, tag: 'slide' }); this.foot(0, 0.2, 0.12, { pitch: 0.15, yaw: 0.5, knee: 1.2, tag: 'slide' });
+        this.hand(0, 0.42, 0.13, -0.3, { tag: 'floor', dir: _a.set(-0.5, -0.5, -0.7), palm: _b.set(0, -1, 0) }); this.arm(1, -1.0, 1.05, 0.7);
+        break;
+      }
+      case 'jump': case 'walljump': case 'bounce': case 'airjump': this.airPose(p, T, st); break;
+      case 'jump2': // both arms thrown up, legs scissored
+        if (vy > 0) { this.arms(-2.55, 0.75, 0.3); this.stretch(0.35); this.leg(0, -1.15, 1.35, 0, 0.35); this.leg(1, 0.55, 0.75, 0, 0.6); T.mouth = 0.8; T.capeX = 0.4; T.headX = -0.12; T.torsoX = -0.06; } else this.airPose(p, T, st);
+        break;
+      case 'jump3': case 'rollout': case 'poundjump': {
+        const dur = st === 'jump3' ? 0.7 : st === 'rollout' ? 0.45 : 0.6, f = s / dur;
+        if (f < 1) {
+          if (st === 'poundjump') { T.torsoX = -0.05; this.arms(-2.6, 0.6, 0.5, 0.3); this.legs(0.1, 0.35, 0.02, 0.7); T.mouth = 0.8; m.direct = { spinY: TAU * 2 * easeOut(f * 0.95) }; }
+          else { this.ball(T, bump(Math.min(1, f * 1.15)) ** 0.35); m.direct = { flipX: TAU * this.flipEase(f) }; }
+        } else { this.airPose(p, T, st); if (vy > -14) { this.arms(-0.3, 1.45, 0.25); this.leg(0, -0.4, 0.5, 0.18); this.leg(1, -0.1, 0.5, 0.18); } } // star on the way down
+        break;
+      }
+      case 'backflip': { const f = s / 0.8; if (f < 1) { this.ball(T, bump(Math.min(1, f * 1.1)) ** 0.5); m.direct = { flipX: -TAU * this.flipEase(f) }; } else this.airPose(p, T, st); break; }
+      case 'sideflip': { // a cartwheel in the air: open, not tucked
+        const f = s / 0.65;
+        if (f < 1) { const d = (this.sideDir ??= Math.sign(m.yawRate || 1) * -1); this.arms(-0.3, 1.75, 0.15); this.leg(0, -0.35, 0.45, 0.55, 0.4); this.leg(1, -0.35, 0.45, 0.55, 0.4); T.headX = 0.1; T.mouth = 0.6; m.direct = { flipZ: TAU * this.flipEase(f) * d }; } else { this.sideDir = null; this.airPose(p, T, st); }
+        break;
+      }
+      case 'longjump': { // stretched out flat, then the boots swing through for the landing
+        const k = smooth((-vy + 1) / 8);
+        T.flipX = lerp(0.85, -0.12, k); T.torsoX = lerp(0.1, 0.35, k); T.headX = lerp(-0.75, -0.25, k); T.mouth = 0.6; T.capeX = 1.2;
+        this.arms(lerp(1.15, -1.3, k), lerp(0.5, 0.55, k), 0.25); this.leg(0, lerp(0.75, -1.05, k), lerp(0.35, 0.45, k), 0.06, lerp(0.9, -0.2, k)); this.leg(1, lerp(0.2, -0.85, k), lerp(0.75, 0.5, k), 0.06, lerp(0.7, -0.2, k));
+        break;
+      }
+      case 'dive': { const nose = clamp(vy * 0.035, -0.45, 0.3); T.flipX = 1.4 - nose; T.headX = -0.95; T.mouth = 0.5; T.capeX = 1.3; this.arms(-2.75, 0.42, 0.12); this.stretch(0.35); const f = Math.sin(t * 20) * 0.1; this.leg(0, 0.18 + f, 0.18, 0.06, 0.95); this.leg(1, 0.18 - f, 0.18, 0.06, 0.95); break; }
+      case 'slide': { // on his belly, arms out in front, boots kicking behind
+        const b = Math.abs(Math.sin(t * 17)) * 0.025 * sat(sp / 6);
+        T.flipX = 1.5; T.pivD = -0.45 + b; T.headX = -1.12; T.capeX = 1.4; T.mouth = 0.6; this.arms(-2.6, 0.62, 0.2); this.stretch(0.3);
+        const f = Math.sin(t * 15) * 0.22 * sat(sp / 5); this.leg(0, 0.12, 0.45 + f, 0.1, 0.9); this.leg(1, 0.12, 0.45 - f, 0.1, 0.9); break;
+      }
+      case 'pound': {
+        if (p.poundPhase === 0) { this.ball(T, 1); m.direct = { flipX: TAU * smooth(s / 0.18) }; }
+        else { const q = Math.sin(t * 44) * 0.03; T.bodyY = 0.06; T.torsoX = 0.18; T.headX = 0.16; this.legs(-1.75, 0.55 + q, 0.16, -0.35); this.arms(-0.9, 1.15 + q, 1.5, 0, 0); T.mouth = 0.2; T.capeX = -0.3; T.hatS = 0.12; } // seat first, knees up
+        break;
+      }
+      case 'poundLand': { // lands on his seat, legs out, then rocks back up onto his feet
+        const up = smooth((s - 0.12) / 0.14), k = 1 - up;
+        T.bodyY = -0.255 * k; T.torsoX = lerp(0.1, 0.28, up); T.headX = 0.15 * k; T.mouth = 0.3; T.capeX = 0.5;
+        this.foot(0, 0.24, 0.4 * k, { pitch: -0.55 * k, yaw: 0.35, tag: 'pl' }); this.foot(1, 0.24, 0.4 * k, { pitch: -0.55 * k, yaw: 0.35, tag: 'pl' });
+        this.arms(-0.25, 1.25 * k + 0.25, 0.5); break;
+      }
+      case 'wallslide': { // facing the wall: both mittens and one boot braking on it
+        const j0 = Math.sin(t * 30) * 0.012; T.spinY = Math.PI; T.bodyZ = 0.02; T.torsoX = -0.12; T.headX = -0.2; T.headY = 0.75; T.capeX = -0.3; T.mouth = 0.45;
+        const d = (p.radius || 0.4) / (p.scale || 1);
+        this.hand(0, 0.42, 1.28 + j0, d - 0.09, { tag: 'wall', dir: _a.set(-0.25, 1, 0.1), palm: _b.set(0, 0, 1) }); this.hand(1, 0.42, 1.02 - j0, d - 0.09, { tag: 'wall', dir: _a.set(0.5, 1, 0.1), palm: _b.set(0, 0, 1) });
+        this.leg(0, -1.25, 1.25, 0.18, -0.5, 0.35); this.leg(1, -0.55, 1.1, 0.12, 0.1, 0.3); break;
+      }
+      case 'ledge': this.ledge(dt, p, T); break;
+      case 'climb': case 'climbUp': this.mantle(p, T, st); break;
+      case 'slopeslide': { // sitting back on his heels, surfing the slope
+        const f = Math.sin(t * 9), g = Math.sin(t * 21) * 0.02;
+        T.bodyY = -0.24 + g; T.torsoX = -0.2; T.headX = 0.05; T.torsoZ = f * 0.08; T.mouth = 0.7; T.capeX = 0.8; this.stand(0.17, 0.33, 0.24, { pitch: -0.22, tag: 'slope' });
+        this.arm(0, -0.75, 1.15 + f * 0.25, 0.5); this.arm(1, -0.75, 1.15 - f * 0.25, 0.5); break;
+      }
+      case 'glide': { const b = clamp(m.yawRate * -0.18, -0.4, 0.4), f = Math.sin(t * 5) * 0.05; T.flipX = 1.0; T.torsoZ = b; T.headX = -0.88; T.capeX = 0.45 + Math.sin(t * 14) * 0.05; T.wingFlap = 0.6; this.arms(-0.35, 1.4 + f, 0.12); this.leg(0, 0.25 + f, 0.4, 0.07, 0.9); this.leg(1, 0.42 - f, 0.6, 0.07, 0.9); break; }
+      case 'hurt': { const f = Math.sin(t * 26) * 0.25; T.torsoX = -0.4; T.headX = -0.3; T.flipX = -0.3; this.arm(0, -1.6 + f, 1.0, 0.7); this.arm(1, -1.6 - f, 1.0, 0.7); this.leg(0, -1.1 - f * 0.6, 0.5, 0.25, -0.4); this.leg(1, -0.7 + f * 0.6, 0.6, 0.25, -0.3); T.mouth = 1; T.capeX = 0.9; break; }
+      case 'bonk': { const k = bump(s / 0.45); T.torsoX = -0.35; T.headX = -0.45 * k; T.headZ = Math.sin(t * 22) * 0.12; this.arms(-1.3, 1.1, 0.6); this.leg(0, -0.9, 0.5, 0.2, -0.3); this.leg(1, -0.6, 0.6, 0.2, -0.3); T.mouth = 1; T.capeX = 0.9; m.direct = { flipX: -0.75 * k }; break; }
+      case 'launched': this.ball(T, 1); m.direct = { flipX: (s * 13) % TAU }; break;
+      case 'swim': this.swim(dt, p, sp, T, t); break;
+      case 'held': { const f = Math.sin(t * 9); this.arm(0, -1.9 + f * 0.25, 1.0, 0.7); this.arm(1, -1.9 - f * 0.25, 1.0, 0.7); this.leg(0, -0.35 + f * 0.55, 0.6, 0.12, 0.3); this.leg(1, -0.35 - f * 0.55, 0.6, 0.12, 0.3); T.headX = -0.2; T.headZ = f * 0.06; T.mouth = 0.8; T.capeX = 0.9; break; }
+      case 'mounted': this.mounted(p, T, t, sp); break;
+      case 'dead': this.dead(p, T, t); break;
+      case 'spin': case 'airspin': this.spin(p, T, st, s); break;
+      case 'twirl': {
+        T.mouth = 0.5; T.capeX = 1.3; T.headX = 0.08; const up = vy > 0;
+        if (up) { this.arms(-2.6, 0.62, 0.35, 0.25); this.legs(0.08, 0.2, 0.0, 0.95); } else { this.arms(-0.25, 1.5 + Math.sin(t * 20) * 0.07, 0.1); this.leg(0, -0.75, 1.4, 0.05, 0.6, 0.5); this.leg(1, 0.1, 0.2, 0.02, 0.9); }
+        this.twA = (s < 0.02 ? 0 : this.twA || 0) + dt * (up ? 22 : p._lastInput?.jump?.held ? 13 : 6); m.direct = { spinY: this.twA % TAU }; break;
+      }
+      case 'roll': this.roll(dt, p, sp, T); break;
+      case 'tiptoe': this.tiptoe(dt, p, sp, T, t); break;
+      case 'ladder': case 'net': this.climbPlane(dt, p, T, st); break;
+      case 'pole': this.climbPole(dt, p, T); break;
+      case 'polePerch': { const w = Math.sin(t * 2.3), w2 = Math.sin(t * 3.7) * 0.4; T.bodyY = -0.2; T.torsoX = 0.28; T.torsoZ = w * 0.07; T.headX = -0.18; T.headZ = -w * 0.06; T.mouth = 0.3; T.capeX = 0.5; this.foot(0, 0.085, 0.02, { yaw: 0.35, knee: 1.3, tag: 'perch' }); this.foot(1, 0.085, 0.02, { yaw: 0.35, knee: 1.3, tag: 'perch' }); this.arm(0, -0.25 + w2 * 0.3, 1.3 + w * 0.2, 0.3); this.arm(1, -0.25 - w2 * 0.3, 1.3 - w * 0.2, 0.3); break; }
+      case 'bars': this.bars(dt, p, T, t); break;
+      case 'rope': this.rope(dt, p, T, t); break;
+      default: this.airPose(p, T, st);
+    }
+    this.layers(dt, p, sp, T, st);
+  }
+  flipEase(f) { f = sat(f); return f < 0.5 ? 0.5 * (2 * f) ** 1.6 : 1 - 0.5 * (2 * (1 - f)) ** 1.6; }
+  // tucked ball for flips: chin down, knees up, mittens on the shins
+  ball(T, k = 1) {
+    this.legs(-2.0 * k, 1.9 * k, 0.05, 0.25 * k); T.torsoX = 0.45 * k; T.headX = 0.55 * k; T.bodyZ = -0.16 * k; T.hatS = -0.1 * k; T.capeX = 0.3;
+    for (const j of [0, 1]) { this.arm(j, -1.1 * k, 0.35, 1.1); this.hand(j, 0.3, 0.52, 0.36, { tag: 'shin', k: smooth((k - 0.4) / 0.4), dir: _a.set(-SG[j] * 0.75, -0.35, 0.3), palm: _b.set(-SG[j] * 0.3, 0, -1) }); }
+  }
+  airPose(p, T, st) {
+    const vy = p.vel.y, t = this.m.time, run = sat((this.sp - 9.5) / 2) * (p.sprinting ? 1 : 0);
+    if (st === 'airjump') { T.wingFlap = 1; }
+    if (vy > 0) {
+      T.capeX = 0.3; T.mouth = 0.6;
+      if (st === 'bounce') { this.arms(-2.5, 0.75, 0.3); this.legs(0.12, 0.25, 0.08, 0.8); T.headX = -0.15; return; }
+      // the classic leap: one fist up, one knee up. It hangs a little as the rise runs out
+      const k = sat(vy / 9); T.torsoX = lerp(0.05, -0.08, k) + run * 0.2; T.torsoY = 0.25 * k; T.headX = -0.1 * k; T.headY = -0.2 * k;
+      this.arm(0, lerp(-1.6, -2.65, k), lerp(0.85, 0.6, k), 0.3); this.stretch(0.45 * k, 0); this.arm(1, lerp(-0.2, 0.55, k), lerp(0.8, 0.5, k), 0.75);
+      this.leg(0, lerp(-0.7, -1.2, k), lerp(0.9, 1.35, k), 0.03, 0.35); this.leg(1, lerp(0.05, 0.5, k), lerp(0.6, 0.85, k), 0.03, 0.7);
+      if (run) { this.leg(0, -1.35, 0.8, 0.03, 0); this.leg(1, 0.95, 0.9, 0.03, 0.8); }
+      if (st === 'airjump') { this.arms(-1.9, 1.0, 0.4); }
+    } else { // falling: arms float up and out, legs hang and paddle, reaching down for the ground
+      const f = sat(-vy / 15), w = Math.sin(t * 17) * f; T.capeX = 0.9; T.mouth = 0.3 + 0.4 * f; T.torsoX = 0.06; T.headX = 0.12 * (1 - f);
+      this.arm(0, -0.55, 1.15 + 0.5 * f + 0.22 * w, 0.45); this.arm(1, -0.55, 1.15 + 0.5 * f - 0.22 * w, 0.45);
+      this.leg(0, -0.55 + 0.12 * w, 0.75, 0.1, 0.25); this.leg(1, 0.0 - 0.12 * w, 0.6, 0.1, 0.45);
+    }
+  }
+  idle(dt, p, sp, T) {
+    const m = this.m, t = m.time, br = Math.sin(t * 2.6), sway = Math.sin(t * 0.9), hurry = sat((sp - 0.3) / 0.8);
+    if (hurry > 0.3) { this.run(sp, dt); return; }
+    this.idleT += dt;
+    this.stand(0.165, 0.0, 0.0); T.bodyY = -0.018 + 0.012 * br; T.bodyX = sway * 0.018; T.torsoZ = -sway * 0.025; T.torsoX = 0.03;
+    T.headY = Math.sin(t * 0.7) * 0.25 * (Math.sin(t * 0.23) > 0.3 ? 1 : 0.2); T.headX = 0.03 * br; T.headZ = sway * 0.03;
+    this.arms(0.02 - 0.03 * br, 0.2 + 0.025 * br, 0.42, 0.15);
+    // little habits when nobody moves him: look around, straighten the beanie, bounce on his toes
+    const q = this.idleT - 5; if (q > 0 && !m.held && !m.carryMode) {
+      const n = Math.floor(q / 6) % 3, u = (q % 6) / 2.4;
+      if (u < 1) {
+        const k = smooth(u * 5) * smooth((1 - u) * 5);
+        if (n === 0) { T.headY = Math.sin(u * TAU) * 0.75 * k; T.torsoY = T.headY * 0.3; T.headX = -0.08 * k; }
+        else if (n === 1) { const w = Math.sin(u * TAU * 3) * k; for (const j of [0, 1]) this.hand(j, 0.47, 1.62, 0.1, { k, tag: 'hat', dir: _a.set(-SG[j] * 0.2, 1, 0), palm: _b.set(-SG[j], 0, 0), pole: _pole.set(SG[j], -0.2, 0.3) }); T.headZ = w * 0.07; T.hatS = -0.05 * k; T.headX = 0.08 * k; }
+        else { const h = Math.abs(Math.sin(u * TAU * 2)) * k; this.stand(0.165, 0, 0, { pitch: 0.5 * h }); T.bodyY += 0.07 * h; this.arms(-0.25 * k, 0.2 + 0.25 * h, 0.6); T.mouth = 0.25 * k; }
+      }
+    }
+    // landing: the knees take the weight, then spring back
+    const u = this.landT / 0.26; if (u < 1) { const k = Math.sin(Math.PI * Math.sqrt(u)) * (0.35 + 0.65 * this.landK); T.bodyY -= 0.17 * k; T.torsoX += 0.3 * k; T.headX -= 0.18 * k; this.arms(0.35 * k, 0.2 + 0.75 * k, 0.45); this.stand(0.165 + 0.05 * k, 0, 0); }
+  }
+  // walking, the normal run and the fast run are one gait: planted feet move back at exactly the ground speed, so they never skate
+  run(sp, dt) {
+    const m = this.m, T = m.tgt, p = this.p, burst = p.sprinting && p.sprintT < 0.3 ? 1 - p.sprintT / 0.3 : 0;
+    const fast = this.sprintK += ((p.sprinting ? sat((sp - 6.5) / 3.5) : 0) - this.sprintK) * (1 - Math.exp(-dt / 0.09)), k = sat(sp / 8.5), walk = 1 - smooth((sp - 1.8) / 3.2);
+    const cycle = Math.min(3.9, 0.45 + 0.2 * sp + 0.0125 * sp * sp), prev = m.phase;
+    m.phase += (Math.max(sp, 0.35) / cycle) * TAU * (1 + burst * 0.8) * dt;
+    const u0 = m.phase / TAU, A = lerp(lerp(0.13, 0.2, sat(sp / 2)), 0.29 + 0.05 * fast, smooth((sp - 1.5) / 5)), duty = clamp((2 * A) / cycle, 0.16, 0.62);
+    const H = lerp(0.07, 0.2 + 0.07 * fast, smooth((sp - 1.5) / 6));
+    for (const j of [0, 1]) {
+      const u = (u0 + (j ? 0.5 : 0)) % 1; let z, y = 0, a;
+      if (u < duty) { const v = u / duty; z = A - 2 * A * v; a = v < 0.25 ? -0.3 * (1 - v * 4) * (0.4 + 0.6 * k) : v > 0.55 ? 0.75 * ((v - 0.55) / 0.45) ** 1.5 * (0.5 + 0.5 * k) : 0; }
+      else { const v = (u - duty) / (1 - duty), e = smooth(v); z = lerp(-A, A, e) - 0.2 * k * bump(v * 1.5) * (1 - v) + 0.1 * k * bump((v - 0.35) / 0.65); y = H * bump(v ** 0.8); a = lerp(0.75 * (0.5 + 0.5 * k), -0.3 * (0.4 + 0.6 * k), smooth(v * 1.1)) + (0.55 + 0.25 * fast) * k * bump(v * 1.7); }
+      this.foot(j, lerp(0.14, 0.11, k), z, { y, pitch: a, yaw: 0.08, tag: 'gait', fast: true, knee: 0.15 });
+      const c = Math.cos(TAU * (u - duty * 0.5 + 0.25) - Math.PI / 2 + 0.35), fwd = -c; // arms swing against the leg on the same side
+      const amp = lerp(0.45, 0.95 + 0.25 * fast, k);
+      this.arm(j, -0.1 * k - fwd * amp * -1, lerp(0.2, 0.34, k), lerp(0.4, 1.15 + 0.25 * fast, k) + 0.25 * k * sat(-c), 0.22 * k);
+    }
+    const ph = TAU * 2 * (u0 - duty * 0.5), c = Math.cos(m.phase), bob = Math.cos(ph);
+    T.bodyY = lerp(-0.055 - bob * 0.05 - 0.02 * fast, -0.015 + bob * 0.018, walk); T.bodyX = -c * 0.03 * walk;
+    T.torsoX = 0.05 + 0.19 * k + 0.24 * fast + 0.25 * burst; T.torsoY = Math.sin(m.phase + 0.6) * lerp(0.08, 0.2, k); T.torsoZ = c * 0.05;
+    T.headX = -0.08 * k - 0.24 * fast - 0.18 * burst; T.headY = -T.torsoY * 0.8; T.headZ = -c * 0.03; T.bodyZ = -0.05 * fast;
+    T.capeX = 0.3 + 0.6 * k; T.mouth = 0.15 * k + 0.55 * fast;
+    if (sp > 3.5 && Math.floor(prev / Math.PI) !== Math.floor(m.phase / Math.PI)) m._footstep(sp);
+    // turning on the spot or landing into a run still dips the knees a little
+    const u = this.landT / 0.2; if (u < 1) T.bodyY -= 0.07 * bump(u) * (0.3 + 0.7 * this.landK);
+  }
+  brace(p, T, t) { // leaning on something that will not move: palms flat on it, feet still working
+    if (!(p._brace && p.wallT < 0.025) || this.m.carryMode || this.m.held) return;
+    const k = p._brace, w = Math.sin(t * 7), d = ((p.radius || 0.4) + 0.02) / (p.scale || 1);
+    T.torsoX = lerp(T.torsoX, 0.3 + 0.025 * w, k); T.headX = lerp(T.headX, -0.2, k); T.bodyY = lerp(T.bodyY, -0.08 + 0.012 * w, k); T.bodyZ = lerp(0, -0.37, k); T.torsoY *= 1 - k; T.headY *= 1 - k;
+    for (const j of [0, 1]) this.hand(j, 0.27, 0.9 + 0.02 * w * SG[j], d - 0.09, { k, tag: 'push', dir: _a.set(0, 0.9, 0.35), palm: _b.set(0, 0, 1) });
+  }
+  skid(p, T, s) { // heels dug in, leaning back, arms windmilling for balance
+    const h = p.skidHard ? 1.25 : 1, k = easeOut(s / 0.07), t = this.m.time, w = Math.sin(t * 24) * 0.25;
+    T.bodyY = -0.13 * h * k; T.bodyZ = -0.12 * k; T.torsoX = -0.38 * h * k; T.headX = 0.12; T.mouth = 0.8; T.capeX = 0.8; T.torsoY = 0.25;
+    this.foot(0, 0.17, 0.34 * k, { pitch: -0.5 * k, yaw: 0.15, tag: 'skid' }); this.foot(1, 0.19, 0.14 * k, { pitch: -0.28 * k, yaw: 0.35, tag: 'skid' });
+    this.arm(0, -1.35 + w, 1.05, 0.45); this.arm(1, -0.7 - w, 1.25, 0.45);
+  }
+  crouch(dt, p, sp, T) {
+    const m = this.m, mv = smooth((sp - 0.25) / 0.9), t = m.time, br = Math.sin(t * 2.6);
+    if (mv < 0.02) m.phase = 0;
+    // still: folded right down between his knees, fists on the floor. Moving: a crawl on hands and feet, opposite pairs together
+    const cyc = 0.95; m.phase += (sp / cyc) * TAU * dt; const u0 = m.phase / TAU, duty = 0.6, A = 0.17 * mv;
+    T.bodyY = lerp(-0.215, -0.15, mv) + 0.006 * br; T.bodyZ = lerp(-0.08, -0.2, mv); T.torsoX = lerp(0.52, 1.0, mv); T.headX = lerp(-0.34, -0.8, mv); T.hatS = -0.08; T.capeX = 0.15;
+    const c = Math.sin(m.phase); T.torsoZ = c * 0.08 * mv; T.torsoY = c * 0.12 * mv; T.headZ = -c * 0.07 * mv; T.headY = -c * 0.1 * mv;
+    for (const j of [0, 1]) {
+      const go = (u) => { u = ((u % 1) + 1) % 1; if (u < duty) return [A - (2 * A * u) / duty, 0]; const v = (u - duty) / (1 - duty); return [lerp(-A, A, smooth(v)), bump(v) * 0.09 * mv]; };
+      const [fz, fy] = go(u0 + (j ? 0.5 : 0)), [hz, hy] = go(u0 + (j ? 0 : 0.5));
+      this.foot(j, lerp(0.2, 0.22, mv), lerp(0.02, -0.2, mv) + fz, { y: fy, pitch: 0.55 * mv * (fy ? 1 : 0.8), yaw: lerp(0.5, 0.3, mv), knee: lerp(1.3, 1.1, mv), tag: 'crouch', fast: mv > 0.6 });
+      this.hand(j, lerp(0.22, 0.3, mv), 0.125 + hy, lerp(0.4, 0.4, mv) + hz, { tag: 'floor', fast: mv > 0.6, dir: _a.set(-SG[j] * lerp(0.35, 0, mv), -0.35, 1), palm: _b.set(0, -1, 0) });
+    }
+  }
+  roll(dt, p, sp, T) { // a real ball: everything tucked round one centre that rolls along the floor without slipping
+    const R = 0.6, s = p.stateTime || 0; T.pivD = R - PIV; T.bodyY = PIV - 0.62; T.bodyZ = -0.3; T.torsoX = 0.42; T.headX = 1.22; T.hatS = -0.42; T.capeX = 0.15; T.mouth = 0.1;
+    this.legs(-2.1, 2.0, 0.05, 0.3);
+    for (const j of [0, 1]) { this.foot(j, 0.16, 0.06, { y: 0.24, pitch: -0.5, knee: 0.5, tag: 'ball' }); this.arm(j, -1.3, 0.4, 1.2); this.hand(j, 0.33, 0.5, 0.2, { tag: 'shin', dir: _a.set(-SG[j] * 0.6, -0.5, 0.4), palm: _b.set(-SG[j] * 0.7, 0, -0.7) }); }
+    this.rollA = (this.rollA || 0) + ((sp * dt) / (R * (p.scale || 1))) * smooth(0.35 + s / 0.08);
+    this.m.direct = { flipX: this.rollA % TAU };
+  }
+  spin(p, T, st, s) { // one leg tucked, arms flung out, turning all the way through the hit window; the swoosh is the real hitbox
+    const t = p._t || {}, dur = st === 'spin' ? t.spinTime || 0.333 : t.airSpinFloat || 0.267, f = sat(s / dur);
+    const open = smooth(f * 7) * (1 - smooth((f - 0.82) / 0.18));
+    for (const j of [0, 1]) this.arm(j, lerp(-0.2, -0.12, open), lerp(0.3, 1.5, open), 0.08); this.stretch(0.4 * open);
+    T.mouth = 0.7 * open; T.capeX = 1.2; T.torsoX = 0.04; T.headX = -0.04; T.bodyY = -0.05 * bump(f * 1.1);
+    if (st === 'spin') { if (this.sp < 3) this.foot(1, 0.03, 0.0, { pitch: 0.55 * open, yaw: 0.1, tag: 'spin' }); else this.leg(1, -0.05, 0.2, 0, 0.5); this.leg(0, -1.0 * open, 1.7 * open, 0.1, 0.7, 0.6 * open); }
+    else { this.leg(0, -0.95 * open, 1.7 * open, 0.12, 0.7, 0.5 * open); this.leg(1, 0.15, 0.3, 0.05, 0.9); }
+    this.m.direct = { spinY: TAU * 2 * (f * (2 - f) * 0.5 + f * 0.5) };
+  }
+  tiptoe(dt, p, sp, T, t) {
+    const m = this.m;
+    if (p._teeterT > 0) { // toes over the edge: arms circle, body tips and catches itself
+      p._teeterT -= dt; const a = t * 15; this.stand(0.13, -0.02, -0.02, { pitch: 0.35, tag: 'teeter' }); T.torsoX = 0.28 + Math.sin(a) * 0.14; T.torsoZ = Math.sin(a * 0.5) * 0.12; T.headX = -0.1; T.bodyZ = -0.06; T.mouth = 0.9;
+      this.arm(0, -1.4 + Math.sin(a) * 0.9, 1.1 + Math.cos(a) * 0.35, 0.2); this.arm(1, -1.4 + Math.sin(a + 2.4) * 0.9, 1.1 + Math.cos(a + 2.4) * 0.35, 0.2); return;
+    }
+    const mv = smooth(sp / 0.8), cycle = 0.62 + sp * 0.2, duty = 0.55, A = Math.min(0.27, cycle * duty * 0.5) * mv; m.phase += (sp / cycle) * TAU * dt; const u0 = m.phase / TAU;
+    for (const j of [0, 1]) { // each step is picked right up and set down on the toes
+      const u = (u0 + (j ? 0.5 : 0)) % 1, on = u < duty, v = on ? u / duty : (u - duty) / (1 - duty);
+      this.foot(j, 0.12, on ? A - 2 * A * v : lerp(-A, A, smooth(v)), { y: on ? 0 : 0.2 * bump(v) * mv, pitch: on ? 0.55 : 0.55 + 0.25 * bump(v), yaw: 0.05, tag: 'tip', fast: true });
+      const c = Math.sin(m.phase + (j ? Math.PI : 0)); this.arm(j, -0.85 + c * 0.18 * mv, 0.42, 1.55, 0.35, 0.65); // wrists dropped in front of the chest
+    }
+    T.torsoX = 0.14; T.headX = 0.02; T.bodyY = 0.05 + Math.cos(m.phase * 2) * 0.02 * mv; T.torsoZ = Math.sin(m.phase) * 0.06 * mv; T.headY = Math.sin(t * 1.3) * 0.25; T.mouth = 0.05;
+  }
+  swim(dt, p, sp, T, t) {
+    const m = this.m; T.capeX = 1.0;
+    if (p._dash) { const d = p._dash; T.flipX = Math.PI / 2 - Math.asin(clamp(d.y, -1, 1)); this.arms(-2.8, 0.38, 0.1); const f = Math.sin(t * 28) * 0.28; this.leg(0, 0.05 + f, 0.2 - f * 0.4, 0.03, 0.95); this.leg(1, 0.05 - f, 0.2 + f * 0.4, 0.03, 0.95); T.headX = -0.85; T.capeX = 1.4; T.mouth = 0.4; m.direct = { spinY: (p.stateTime * 9) % TAU }; return; }
+    const blob = p.swimSub === 'blob', spd = blob ? p.vel.length() : sp, moving = spd > 1, deep = p.swimSub === 'under' || blob || (p.waterSurface != null && p.waterSurface - p.pos.y > 1.35 * (p.scale || 1));
+    if (moving || deep) { // breaststroke: arms reach, sweep out and round, then the legs whip together
+      const mv = sat(spd / 3.5); this.swimP = (this.swimP || 0) + dt * (m.strokeT > 0 ? 9 : 2.2 + 1.1 * spd); const u = (this.swimP / TAU) % 1;
+      const pull = bump(u / 0.55), rec = u > 0.55 ? smooth((u - 0.55) / 0.45) : 0, reachK = u < 0.55 ? 1 - smooth(u / 0.5) : rec;
+      T.flipX = blob ? lerp(0.3, Math.PI / 2 - (p.swimPitch || 0), mv) : moving ? 1.15 + 0.1 * pull : 0.5 + clamp(-p.vel.y * 0.12, -0.3, 0.6); T.headX = -0.35 - 0.45 * mv; T.bodyY = moving && !blob ? -0.1 : 0;
+      for (const j of [0, 1]) this.arm(j, lerp(-1.05, -2.6, reachK), lerp(0.55, 0.4, reachK) + 1.0 * pull, 0.15 + 0.9 * (1 - reachK) * (1 - pull), 0.4 * (1 - reachK));
+      const kick = u > 0.45 && u < 0.72 ? bump((u - 0.45) / 0.27) : 0, whip = smooth((u - 0.6) / 0.15) * (1 - smooth((u - 0.85) / 0.15)), f = Math.sin(t * 9) * 0.12;
+      this.leg(0, -0.75 * kick + 0.12 + f * (1 - kick), 1.3 * kick + 0.25, 0.1 + 0.45 * kick - 0.05 * whip, 0.8 - 1.2 * kick, 0.6 * kick); this.leg(1, -0.75 * kick + 0.12 - f * (1 - kick), 1.3 * kick + 0.25, 0.1 + 0.45 * kick - 0.05 * whip, 0.8 - 1.2 * kick, 0.6 * kick);
+      T.mouth = deep ? 0.1 : 0.4 * pull;
+    } else { // treading water: mittens scull in and out, boots pedal
+      const a = t * 4.2; T.torsoX = 0.12; T.headX = -0.14; T.bodyY = 0.03 * Math.sin(a * 0.5); T.torsoZ = 0.05 * Math.sin(a * 0.5);
+      for (const j of [0, 1]) { this.arm(j, -0.6 + 0.18 * Math.cos(a), 0.95 + 0.42 * Math.sin(a), 0.55 - 0.2 * Math.sin(a), 0.25, 0.2 * Math.cos(a)); const b = a * 1.3 + (j ? Math.PI : 0); this.leg(j, -0.5 + 0.55 * Math.sin(b), 0.9 + 0.5 * Math.cos(b), 0.2, 0.4 + 0.3 * Math.cos(b)); }
+    }
+  }
+  mounted(p, T, t, sp) {
+    const rp = this.m.riderPose, br = Math.sin(t * 2.6), bob = Math.sin(t * 9) * 0.035 * sat(sp / 6), wind = 0.4 + sat(sp * 0.08);
+    switch (rp === 'hang' || p.mounted?.hang || p.mounted?.part?.type === 'zipline' ? 'hang' : rp) {
+      case 'ride': T.bodyY = -0.14 + bob; T.legLZ = 0; this.legs(-1.0, 1.15, 0.62, 0.0, 0.35); this.arms(-1.0, 0.18, 0.55, 0.45); T.torsoX = 0.24 + bob; T.headX = -0.18; T.capeX = wind; break;
+      case 'stand': T.bodyY = -0.07 + bob * 0.5; T.spinY = 0.6; T.headY = -0.55; T.torsoX = 0.12; T.capeX = wind; this.foot(0, 0.15, -0.2, { yaw: 0.4, tag: 'board' }); this.foot(1, 0.15, 0.2, { yaw: 0.4, tag: 'board' }); this.arm(0, -0.35, 0.95 + bob * 3, 0.4); this.arm(1, -0.35, 0.95 - bob * 3, 0.4); break;
+      case 'pilot': T.bodyY = -0.22; this.legs(-1.45, 0.55, 0.1, -0.1); this.arms(-1.15, 0.12, 0.6, 0.2); T.torsoX = 0.04; T.headX = -0.06; break;
+      case 'prone': T.flipX = 1.4; T.pivD = -0.42; this.arms(-2.4, 0.5, 0.35); this.legs(0.15, 0.25, 0.08, 0.9); T.headX = -0.95; T.capeX = 1.2; break;
+      case 'hang': { const f = Math.sin(t * 5) * 0.12 + sat(sp / 9) * 0.45; this.arms(-2.75, 0.62, 0.12); this.stretch(0.35); this.leg(0, 0.05 + f, 0.45, 0.08, 0.6); this.leg(1, -0.15 + f * 0.8, 0.6, 0.08, 0.6); T.torsoX = 0.08; T.headX = -0.3; T.mouth = 0.7; T.capeX = 1.1; break; }
+      case 'seat': { // sitting on furniture: hands in his lap, boots swinging, an eye on the room
+        const f = Math.sin(t * 2.1) * (Math.sin(t * 0.31) > -0.2 ? 1 : 0.15); T.bodyY = -0.02 + 0.006 * br; T.torsoX = 0.04 + 0.012 * br; T.headY = Math.sin(t * 0.55) * 0.4 * (Math.sin(t * 0.19) > 0 ? 1 : 0.25); T.headX = 0.03 * br; T.headZ = Math.sin(t * 0.8) * 0.05;
+        this.leg(0, -1.45, 1.3 + 0.28 * f, 0.08, 0.05); this.leg(1, -1.45, 1.3 - 0.28 * f, 0.08, 0.05); for (const j of [0, 1]) this.hand(j, 0.14, 0.62, 0.34, { tag: 'lap', dir: _a.set(-SG[j] * 0.5, -0.25, 0.8), palm: _b.set(0, -1, 0) }); break;
+      }
+      case 'sleep': { // on his back, eyes shut, one mitten on his tummy, slow breaths
+        const b = Math.sin(t * 1.5); this.m._sleep = true; T.flipX = -Math.PI / 2; T.pivD = -0.45; T.headX = 0.12 + 0.015 * b; T.headZ = 0.1; T.bodyZ = 0.01 * b; this.leg(0, 0.02, 0.1, 0.12, 0.25, 0.3); this.leg(1, -0.12, 0.35, 0.12, 0.25, 0.4); this.arm(1, 0.0, 0.42, 0.25);
+        this.hand(0, 0.06, 0.66, 0.31 + 0.02 * b, { tag: 'tummy', dir: _a.set(1, 0, 0.1), palm: _b.set(0, 0, -1) }); T.mouth = b > 0.4 ? 0.35 : 0.1; T.capeX = 0; break;
+      }
+      default: T.bodyY = -0.2; this.legs(-1.4, 0.8, 0.14, -0.05); this.arms(-0.95, 0.2, 0.6, 0.3); T.torsoX = 0.12 + bob; T.headX = -0.06; T.torsoZ = clamp(this.m.yawRate * -0.06, -0.2, 0.2); T.capeX = wind;
+    }
+  }
+  dead(p, T, t) {
+    const d = p.deadT || 0; T.mouth = 1;
+    if (p.deathReason === 'fall') { const f = Math.sin(t * 20); this.arm(0, -1.8 + f * 0.6, 1.1, 0.4); this.arm(1, -1.8 - f * 0.6, 1.1, 0.4); this.leg(0, -0.6 + f * 0.5, 0.8, 0.2, 0.2); this.leg(1, -0.6 - f * 0.5, 0.8, 0.2, 0.2); T.headX = -0.3; this.m.direct = { flipX: (-d * 4) % TAU }; return; }
+    const hit = d < 0.45, u = d - 0.45, hop = hit ? 0 : Math.max(-3, 9 * u - 16 * u * u);
+    if (hit) { const q = Math.sin(t * 50) * 0.04; T.torsoX = -0.25; T.torsoZ = q; T.headX = -0.35; this.arms(-1.9, 1.05, 0.5); this.foot(0, 0.2, 0.1, { pitch: -0.3 }); this.foot(1, 0.2, 0, { pitch: 0.3 }); }
+    else { this.arms(-0.4, 1.55, 0.15); this.legs(-0.35, 0.4, 0.5, 0.2); T.headX = -0.2; }
+    T.bodyY = hop; this.m.direct = { spinY: hit ? 0 : (u * 9) % TAU, bodyY: hop };
+  }
+
+  // ------------------------------------------------------------ holding on to things
+  // World point on the lip in front of the hero, `du` metres along it (follows corners, tilted and moving lips).
+  rim(p, high, c, du, out, up = 0.108, over = 0) {
+    const s = p.scale || 1, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), side = du * s, back = p.radius + 0.12 + 0.05 * s;
+    const x = high.x - fx * back + fz * side, z = high.z - fz * back - fx * side;
+    out.set(x, high.y + up * s, z);
+    c.toLocal(x, z, _l); c.closestLocal(_l[0], _l[1], _l2); const top = c.topLocal(_l2[0], _l2[1]);
+    if (Math.abs(top - high.y) < 0.35 * s) { c.dirToWorld(_l2[0], _l2[1], _l); out.set(c.cx + _l[0] + fx * over * s, top + up * s, c.cz + _l[1] + fz * over * s); }
+    return out;
+  }
+  ledge(dt, p, T) {
+    const L = p.ledge, c = L?.col, t = this.m.time, s = p.stateTime || 0, S = p.scale || 1; if (!c || !L.to) return this.airPose(p, T);
+    // how far he has shimmied: only movement he asked for counts, so a moving ledge carries his hands with it
+    const w = p._w, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), want = w ? (w.x * fz - w.z * fx) * (w.mag > 0.25 ? 1 : 0) : 0;
+    const du = ((p.pos.x - this.last.x) * fz - (p.pos.z - this.last.z) * fx) / S; this.last.copy(p.pos);
+    let v = 0; if (Math.abs(want) > 0.4 && Math.abs(du) > 1e-5 && Math.sign(du) === Math.sign(want) && Math.abs(du) < 0.4) { this.shim += du; v = du / dt; }
+    this.lat += (v - this.lat) * (1 - Math.exp(-dt / 0.05));
+    const catchK = Math.exp(-s * 5), sway = Math.sin(t * 2.6) * 0.05 + Math.sin(s * 11) * 0.5 * catchK, lag = clamp(this.lat * 0.13, -0.38, 0.38), go = sat(Math.abs(this.lat) / 0.8);
+    const drop = (L.y - p.pos.y) / S - 1.45; // still settling into the hang, or hanging a bit higher over a step
+    T.bodyY = 0.24 + clamp(drop, -0.3, 0.3) - 0.14 * catchK; T.bodyZ = -0.13; T.torsoX = 0.03; T.headX = -0.16; T.mouth = 0.25; T.capeX = 0.15;
+    const H = this.hold('rim', [[this.shim - 0.55, 0], [this.shim + 0.55, 0]], v, 0, dt, { thr: 0.14, ahead: 0.13 });
+    const lean = (H[0].u + H[1].u) / 2 - this.shim; T.bodyX = lean * 0.5; T.torsoZ = lag * 0.45; T.headZ = -lag * 0.4; T.headY = -clamp(this.lat * 0.25, -0.6, 0.6) * -1; T.bodyY += 0.05 * go * Math.max(H[0].lift, H[1].lift);
+    for (const j of [0, 1]) { this.rim(p, L.to, c, H[j].u - this.shim, _w); _w.y += H[j].lift * 0.13 * S; this.hand(j, _w.x, _w.y, _w.z, { space: 'world', tag: 'rim', fast: s > 0.1, k: smooth(s / 0.05 + 0.4), dir: _a.set(fx, -0.15, fz), palm: _b.set(0, -1, 0), pole: _pole.set(fz * SG[j] * 0.9, -1, -fx * SG[j] * 0.9) }); }
+    // legs hang from the hips and trail behind the movement; at rest one boot rubs the wall
+    const kick = Math.sin(this.shim * 11) * 0.3 * go; this.leg(0, 0.12 + sway + kick, 0.5 + kick * 0.5, 0.06, 0.55); this.leg(1, -0.12 - sway * 0.6 - kick, 0.65 - kick * 0.5, 0.06, 0.45); T.legLZ -= lag; T.legRZ -= lag;
+  }
+  mantle(p, T, st) { // over the top: pull, press down on the mittens, one knee up, then stand
+    const edge = st === 'climb', top = edge ? p.ledge?.path : p.climb?.top, f = top?.f ?? 0, pole = !!top?.pole, S = p.scale || 1, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    const pull = smooth(f / 0.45), knee = smooth((f - 0.25) / 0.3), rise = smooth((f - 0.66) / 0.34), hold = 1 - smooth((f - 0.58) / 0.16);
+    T.bodyY = edge ? 0.24 * (1 - pull) : 0.05 * (1 - pull); T.bodyY -= 0.16 * bump((f - 0.35) / 0.65) + (pole ? 0.2 * rise : 0); T.bodyZ = -0.1 * bump(f) - (edge ? 0.13 * (1 - pull) : 0);
+    T.torsoX = 0.12 + 0.6 * bump((f - 0.12) / 0.8); T.headX = -0.2 - 0.12 * bump(f); T.capeX = 0.22 + 0.3 * bump(f); T.mouth = 0.2 + 0.4 * bump(f);
+    this.arms(-0.3, pole ? 1.25 : 0.4, 0.4);
+    const high = edge ? top?.high?.pos : null;
+    if (hold > 0.01) for (const j of [0, 1]) {
+      const o = { space: 'world', tag: 'rim', fast: true, k: hold, dir: _a.set(fx, -0.15, fz), palm: _b.set(0, -1, 0), pole: _pole.set(fz * SG[j], -0.2 + pull * 0.8, -fx * SG[j]) };
+      if (edge && high && p.ledge.col) { this.rim(p, high, p.ledge.col, SG[j] * 0.5, _w); this.hand(j, _w.x, _w.y, _w.z, o); }
+      else if (!edge && p.climb?.collider) { const c = p.climb.collider, n = p.climb.normal, u = pole ? 0.1 : 0.32; _w.set(pole ? c.cx : p.pos.x, c.maxY + 0.08 * S, pole ? c.cz : p.pos.z); if (!pole) { c.toLocal(p.pos.x, p.pos.z, _l); c.dirToWorld(_l[0], 0, _l2); _w.x = c.cx + _l2[0]; _w.z = c.cz + _l2[1]; } this.hand(j, _w.x - n.z * SG[j] * u * S, _w.y, _w.z + n.x * SG[j] * u * S, { ...o, tag: 'top' }); }
+    }
+    if (pole) { this.leg(0, lerp(-0.9, -1.6, knee), 1.6, 0.2, 0, 0.6); this.leg(1, lerp(-0.6, -1.3, knee), 1.4, 0.2, 0, 0.6); if (rise > 0) for (const j of [0, 1]) this.foot(j, 0.085, 0.02, { yaw: 0.35, knee: 1.3, tag: 'perch' }), (this.feet[j].k = rise); }
+    else {
+      this.leg(0, lerp(0.1, -1.75, knee) * (1 - rise), lerp(0.5, 1.75, knee) * (1 - rise) + 0.15, 0.18, 0.1, 0.4); this.leg(1, lerp(-0.1, 0.5, pull) * (1 - rise), lerp(0.6, 0.8, pull) * (1 - rise) + 0.15, 0.05, 0.7 * (1 - rise));
+      if (rise > 0.02) { this.stand(0.165, 0.06 * (1 - rise), -0.1 * (1 - rise), { pitch: 0.3 * (1 - rise) }); this.feet[0].k = this.feet[1].k = rise; }
+    }
+  }
+  climbPlane(dt, p, T, st) { // ladder rungs, nets, vines, wall holds: four limbs, each stays on its hold until it is time to move
+    const C = p.climb, c = C?.collider, S = p.scale || 1, vy = p.vel.y; if (!c) return this.airPose(p, T);
+    const net = st === 'net', slide = vy < -5, turn = C.turn, n = C.normal, sd = C.side || 1;
+    c.toLocal(p.pos.x, p.pos.z, _l); const u = _l[0], y = p.pos.y - c.minY, dist = Math.abs(_l[1]);
+    this.gu ??= u; const ck = c; if (this.gc !== ck) { this.gc = ck; this.gu = u; this.gy = y; } const vu = (u - this.gu) / dt, vv = (y - this.gy) / dt; this.gu = u; this.gy = y;
+    T.bodyY = 0.06; T.bodyZ = -0.1; T.torsoX = 0.02; T.headX = -0.18 - (vy > 0.5 ? 0.14 : 0) + (vy < -0.5 ? 0.3 : 0); T.capeX = 0.1; T.mouth = 0.2;
+    const len = c.maxY - c.minY, rungs = Math.max(1, Math.floor((len - 0.15) / 0.3)), gap = net ? 0.4 : (len - 0.35) / Math.max(1, rungs - 1 || 1), y0 = net ? 0.05 : 0.25;
+    const snap = (q) => { q.v = clamp(Math.round((q.v - y0) / gap) * gap + y0, y0, len - 0.02); };
+    const wide = net ? 0.3 : 0.24, hx = net ? 0.42 : Math.min(0.3, Math.max(0.2, c.hx - 0.14)), o = { thr: 0.2 * S, ahead: 0.2 * S, snap };
+    const right = -sd; // local +x is the hero's +X side when he hangs on the -z face
+    const H = this.hold('ph', [[u + right * -hx * S, y + 1.32 * S], [u + right * hx * S, y + 1.12 * S]], vu, vv, dt, o), F = this.hold('pf', [[u + right * -wide * 0.62 * S, y + 0.12 * S], [u + right * wide * 0.62 * S, y + 0.34 * S]], vu, vv, dt, o);
+    const f = turn ? bump(turn.f) : 0, k = turn ? 1 - smooth(f * 2.5) : 1, out = 0.07 * S;
+    T.bodyX = clamp(((H[0].u + H[1].u) / 2 - u) * right * 0.35, -0.1, 0.1); T.torsoZ = clamp((H[1].v - H[0].v) * 0.22, -0.13, 0.13); T.torsoY = clamp((H[1].v - H[0].v) * 0.25, -0.16, 0.16); T.headZ = -T.torsoZ;
+    for (const j of [0, 1]) {
+      this.arm(j, -1.2, 1.3, 0.4); this.leg(j, -0.9, 1.2, 0.2);
+      if (!slide) { c.dirToWorld(H[j].u, 0, _l2); const lift = (out + H[j].lift * 0.1) * 1; _w.set(c.cx + _l2[0] + n.x * lift, c.minY + H[j].v, c.cz + _l2[1] + n.z * lift); this.hand(j, _w.x, _w.y, _w.z, { space: 'world', tag: 'hold', fast: C.t > 0.12, k, dir: _a.set(-n.x * 0.6, 0.9, -n.z * 0.6), palm: _b.set(-n.x, 0, -n.z), pole: _pole.set(-n.z * SG[j], -0.8, n.x * SG[j]) }); }
+      else { c.dirToWorld(u + right * SG[j] * Math.max(0.25, c.hx - 0.05), 0, _l2); this.hand(j, c.cx + _l2[0] + n.x * 0.05, p.pos.y + 1.2 * S, c.cz + _l2[1] + n.z * 0.05, { space: 'world', tag: 'rail', dir: _a.set(-n.x, 0.6, -n.z), palm: _b.set(-n.x, 0, -n.z) }); }
+      const fy = slide ? 0.2 : (F[j].v * 1 - y) / S, fu = slide ? SG[j] * 0.3 : ((F[j].u - u) * right) / S;
+      this.foot(j, SG[j] * fu, dist / S - 0.13 - F[j].lift * 0.12, { y: fy + 0.03, pitch: slide ? 0 : 0.1, yaw: 0.25, knee: 0.9, tag: 'rung', fast: C.t > 0.12 }); this.feet[j].k = k;
+    }
+    if (slide) { T.mouth = 0.8; T.bodyZ = -0.16; T.headX = 0.1; }
+    if (turn) { T.torsoZ = 0.25 * f; T.capeX = 0.55 * f; this.arm(0, -0.6, 1.3, 0.4); this.arm(1, -0.6, 1.3, 0.4); this.leg(0, -0.9, 1, 0.5); this.leg(1, 0.2, 0.6, 0.4); }
+  }
+  climbPole(dt, p, T) { // hugging it: hands one above the other, knees clamped round
+    const C = p.climb, c = C?.collider, S = p.scale || 1, vy = p.vel.y; if (!c) return this.airPose(p, T);
+    const y = p.pos.y - c.minY, vv = (y - (this.gc === c ? this.gy : y)) / dt; this.gc = c; this.gy = y; const n = C.normal, slide = vy < -4;
+    const d = Math.hypot(p.pos.x - c.cx, p.pos.z - c.cz) / S;
+    T.bodyZ = clamp(d - 0.47, -0.2, 0.2); T.bodyY = 0.02; T.torsoX = 0.05; T.headY = 0.55; T.headX = vy < -0.5 ? 0.15 : -0.16; T.capeX = 0.15; T.mouth = slide ? 0.8 : 0.2;
+    const H = this.hold('poleh', [[0, y + 1.2 * S], [0, y + 0.9 * S]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S }), F = this.hold('polef', [[0, y + 0.1 * S], [0, y + 0.24 * S]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S });
+    for (const j of [0, 1]) {
+      const h = slide ? p.pos.y + (j ? 0.92 : 1.18) * S : c.minY + H[j].v, sx = SG[j] * (0.13 + (slide ? 0 : H[j].lift * 0.12)) * S;
+      this.hand(j, c.cx - n.z * sx, h, c.cz + n.x * sx, { space: 'world', tag: 'pole', fast: C.t > 0.12, dir: _a.set(-n.x + n.z * SG[j] * 0.7, 0.15, -n.z - n.x * SG[j] * 0.7), palm: _b.set(n.z * SG[j], 0, -n.x * SG[j]), pole: _pole.set(-n.z * SG[j], -0.7, n.x * SG[j]) });
+      const fy = slide ? 0.12 : (F[j].v - y) / S; this.foot(j, 0.13 + (slide ? 0 : F[j].lift * 0.08), d - 0.03, { y: fy, pitch: 0.25, yaw: -0.35, knee: 1.6, tag: 'pole', fast: C.t > 0.12 });
+    }
+    T.torsoZ = slide ? 0 : clamp((H[1].v - H[0].v + 0.3) * 0.2, -0.12, 0.12); T.bodyY += slide ? 0 : 0.03 * Math.max(F[0].lift, F[1].lift);
+  }
+  bars(dt, p, T, t) { // hand over hand; the body swings from whichever hand is holding
+    const C = p.climb, c = C?.collider, S = p.scale || 1; if (!c) return this.airPose(p, T);
+    const gy = c.maxY - (c.desc?.grip ?? 0.3), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), u = p.pos.x - c.cx, v = p.pos.z - c.cz, same = this.gc === c, vu = same ? (u - this.gu) / dt : 0, vv = same ? (v - this.gy) / dt : 0; this.gc = c; this.gu = u; this.gy = v;
+    const sp = Math.hypot(vu, vv), W = 0.4 * S, H = this.hold('bars', [[u - fz * W, v + fx * W], [u + fz * W, v - fx * W]], vu, vv, dt, { thr: 0.24 * S, ahead: 0.3 * S });
+    const fwd = H.map((q) => ((q.u - u) * fx + (q.v - v) * fz) / S), tw = clamp((fwd[0] - fwd[1]) * 0.9, -0.55, 0.55), sw = Math.sin(t * 2.4) * 0.06, swing = clamp((fwd[0] + fwd[1]) * -0.5, -0.4, 0.4), go = sat(sp / 2);
+    T.bodyY = 0.16 + 0.05 * Math.max(H[0].lift, H[1].lift); T.torsoY = tw; T.headY = -tw * 0.8; T.torsoZ = (H[0].lift - H[1].lift) * 0.12; T.headX = -0.5; T.headZ = -T.torsoZ; T.hatS = -0.4; T.capeX = 0.2 + go * 0.3; T.mouth = 0.3; T.flipX = clamp(swing * 0.5 - (go ? 0 : sw), -0.3, 0.3); T.bodyZ = -0.12;
+    for (const j of [0, 1]) this.hand(j, c.cx + H[j].u, gy - 0.0 * S + 0.01 - H[j].lift * 0.14 * S, c.cz + H[j].v, { space: 'world', tag: 'bar', fast: C.t > 0.1, dir: _a.set(fx * 0.15, 1, fz * 0.15), palm: _b.set(fx, 0, fz), pole: _pole.set(fz * SG[j], -0.3, -fx * SG[j]) });
+    this.leg(0, 0.1 + sw * 2 + swing * 1.3 + tw * 0.6 * go, 0.55, 0.06, 0.6); this.leg(1, -0.15 - sw * 2 + swing * 1.3 - tw * 0.6 * go, 0.7, 0.06, 0.6);
+  }
+  rope(dt, p, T, t) { // rope runs in front of the chest and between the boots
+    const R = p.climb?.rope, th = R?.th || 0, om = R?.om || 0, S = p.scale || 1, sn = Math.sin(th), cs = Math.cos(th);
+    const y = -(R?.len || 0) / S, vv = this.gR === R ? (y - this.gy) / dt : 0; this.gR = R; this.gy = y;
+    const H = this.hold('ropeh', [[0, y + 0.42], [0, y + 0.12]], 0, vv, dt, { thr: 0.17, ahead: 0.2 }), pt = (a, x, off) => _w.set(x, 1.7 + a * cs, -a * sn + off).applyMatrix4(this.m.root.matrixWorld);
+    // `a` = metres above the 1.7 m grip point along the rope; the hero hangs just behind the rope
+    const oz = 0.9 * sn, oy = 0.9 * (cs - 1); T.bodyZ = -0.36 + oz; T.bodyY = 0.08 + oy; // he turns with the rope about the grip, not about his middle
+    this.m.direct = { flipX: -th, bodyZ: T.bodyZ, bodyY: T.bodyY };
+    T.torsoX = 0.06; T.headX = -0.22; T.headY = Math.sin(t * 0.8) * 0.15; T.capeX = 0.6 + clamp(Math.abs(om) * 0.2, 0, 0.8); T.mouth = Math.abs(om) > 2 ? 0.8 : 0.3;
+    for (const j of [0, 1]) { const a = H[j].v - y - 0.62; pt(a, SG[j] * 0.03, -H[j].lift * 0.1); this.hand(j, _w.x, _w.y, _w.z, { space: 'world', tag: 'rope', fast: p.climb?.t > 0.1, dir: _a.set(Math.sin(p.yaw), 0.35, Math.cos(p.yaw)), palm: _b.set(-SG[j] * Math.cos(p.yaw), 0, SG[j] * Math.sin(p.yaw)) }); }
+    const f = Math.max(H[0].lift, H[1].lift); for (const j of [0, 1]) this.foot(j, 0.1, 0.02 + oz, { y: 0.16 + oy + (j ? 0.09 : 0) + f * 0.1, fast: true, pitch: 0.35, yaw: -0.2, knee: 1.2, tag: 'rope' });
+  }
+
+  // ------------------------------------------------------------ layers on top of the state: gear, punches, carrying
+  layers(dt, p, sp, T, st) {
+    const m = this.m;
+    if (m._spinOnceT > 0) { m._spinOnceT -= dt; this.arms(-0.15, 1.5, 0.1); m.direct = { ...(m.direct || {}), spinY: TAU * easeOut(1 - m._spinOnceT / 0.35) }; }
+    if (m.throwT > 0) { const f = 1 - m.throwT / 0.25, k = bump(f * 0.6 + 0.4); this.hands[1].on = false; this.arm(1, m.throwDown ? -0.3 - 0.5 * k : lerp(-2.6, -0.9, smooth(f * 1.6)), 0.35, 0.2); T.torsoY += lerp(0.5, -0.45, smooth(f * 1.6)); T.headY -= T.torsoY * 0.5; }
+    if (st === 'glide' && m.backRec?.tool === 'glider') { this.arm(1, -2.7, 0.5, 0.15); this.arm(0, -2.3, 0.6, 0.4); T.flipX = 0.45; T.headX = -0.35; }
+    if (p.suit) { const keep = {}; for (const n of ['L', 'R']) for (const q of ['arm', 'leg']) keep[q + n] = T[q + n + 'X'] + T[q + n + 'Z'] * 7; m.suitMode(T, p); for (const [j, n] of N.entries()) { if (keep['arm' + n] !== T['arm' + n + 'X'] + T['arm' + n + 'Z'] * 7) this.hands[j].on = false; if (keep['leg' + n] !== T['leg' + n + 'X'] + T['leg' + n + 'Z'] * 7) this.feet[j].on = false; } }
+    const busy = p.climb?.turn || st === 'climbUp' || st === 'climb' || st === 'ledge';
+    if (!busy) this.gear(dt, p, T, st);
+    if (this.punch) this.punchLayer(dt, p, sp, T, st, busy);
+  }
+  gear(dt, p, T, st) {
+    const m = this.m, held = m.held && m.heldRec;
+    let gripX = m.gripRest ?? Math.PI * 0.75; const free = (j) => { this.hands[j].on = false; };
+    if (m.carryMode === 'overhead') { free(0); free(1); const b = Math.sin(m.phase * 2) * 0.02 * sat(this.sp / 4); for (const j of [0, 1]) this.hand(j, 0.6, 1.66 + b, 0.04, { tag: 'carry', dir: _a.set(-SG[j] * 0.35, 1, 0), palm: _b.set(0, 1, 0.2), pole: _pole.set(SG[j], 0, 0.1) }); T.headX = Math.min(T.headX, 0); T.torsoX *= 0.5; }
+    else if (m.carryMode === 'hand') { for (const j of [0, 1]) this.hand(j, 0.27, 0.78, 0.46, { tag: 'carry', dir: _a.set(-SG[j] * 0.3, -0.1, 1), palm: _b.set(-SG[j], 0.3, 0) }); T.torsoX -= 0.08; T.torsoY *= 0.3; }
+    if (m.kickT > 0) { const f = 1 - m.kickT / 0.25, k = bump(f); this.feet[1].on = false; this.leg(1, lerp(0.7, -1.35, smooth(f * 2)) * (f < 0.5 ? 1 : k), 0.9 * (1 - smooth(f * 2.2)) + 0.1, 0.02, -0.2); this.foot(0, 0.12, 0); T.torsoX -= 0.22 * k; T.torsoY -= 0.3 * k; this.arm(0, -0.8 * k, 0.8, 0.5); this.arm(1, 0.5 * k, 0.8, 0.5); }
+    if (m.castT > 0) { const f = 1 - m.castT / 0.4, k = smooth(f * 5) * (1 - smooth((f - 0.6) / 0.4)); for (const j of [0, 1]) this.hand(j, 0.16, 0.98, 0.62, { tag: 'cast', k, dir: _a.set(0, 0.75, 0.6), palm: _b.set(0, 0, 1) }); T.torsoX += 0.14 * k; T.headX -= 0.1 * k; T.mouth = Math.max(T.mouth, 0.5 * k); }
+    if (!held || m.carryMode) { if (held) m.grip.rotation.x = gripX; return; }
+    const rec = m.heldRec, sw = m.swingA, aimish = m.aimOn || m.drawOn || m.recoilT > 0, ranged = rec.kind === 'ranged' || rec.tool === 'grapple' || rec.tool === 'lasso', spinning = st === 'spin' || st === 'airspin' || st === 'twirl';
+    if (sw) {
+      const u = sw.t / sw.dur, a0 = (sw.active?.[0] ?? 0.08) / sw.dur, a1 = (sw.active?.[1] ?? 0.2) / sw.dur, w = smooth(u / Math.max(0.01, a0)), k = smooth((u - a0) / Math.max(0.01, a1 - a0)), b = 1 - smooth((u - a1) / Math.max(0.01, 1 - a1)), hv = sw.heavy ? 1.25 : 1;
+      free(0); free(1); const D = {}; let e = 0.15, x = 0, o = 0; m.grip.position.z = 0;
+      // wind up behind the body, whip through the hit window with the hips leading, settle back
+      switch (sw.anim) {
+        case 'slashL': T.torsoY = lerp(-0.95 * w, 1.05, k) * b * hv; x = -1.25 * b; o = lerp(-0.7 * w, 1.45, k) * b + 0.15; e = lerp(0.9 * w, 0.1, k); gripX = Math.PI * 0.62; T.headY = -T.torsoY * 0.6; break;
+        case 'chop': x = lerp(-0.4 - 2.3 * w, -0.4, k) * b - 0.4 * (1 - b); o = lerp(0.35, 0.1, k); T.torsoX = lerp(-0.28 * w, 0.5, k) * b * hv; T.bodyY += -0.12 * k * b; e = lerp(1.0 * w, 0.08, k); gripX = Math.PI * 0.6; T.headX = -T.torsoX * 0.5; this.arm(0, lerp(-1.6 * w, -0.2, k) * b, 0.4, 0.6); break;
+        case 'thrust': x = lerp(0.35 * w, -1.5, k) * b - 0.3 * (1 - b); o = 0.08; T.torsoY = lerp(0.6 * w, -0.5, k) * b; T.torsoX = 0.28 * k * b; e = lerp(1.7 * w, 0.02, k); gripX = Math.PI * 0.5 + 1.5; m.grip.position.z = lerp(-0.12 * w, 0.14, k) * b; T.headY = -T.torsoY * 0.8; break;
+        case 'spin': o = 1.45; x = -0.2; this.arm(0, -0.2, 1.3, 0.2); D.spinY = TAU * smooth(u / Math.max(0.05, a1 + 0.1)); break;
+        case 'bash': x = lerp(-0.6 * w, -1.5, k) * b - 0.3; o = 0.1; T.torsoX = 0.32 * k * b; T.torsoY = -0.35 * k * b; e = lerp(1.2 * w, 0.2, k); gripX = Math.PI / 2; break;
+        default: T.torsoY = lerp(0.95 * w, -1.1, k) * b * hv; x = -0.4 * b; o = lerp(1.0 + 0.5 * w, 0.2, k) * b + 0.2 * (1 - b); e = lerp(0.7 * w, 0.08, k); gripX = Math.PI * 0.72; T.headY = -T.torsoY * 0.6;
+      }
+      this.arm(1, x, o, e); if (sw.anim !== 'spin' && sw.anim !== 'chop') this.arm(0, -0.55, 0.65, 0.8); if (sw.heavy) T.mouth = 0.9;
+      if (this.sp < 2.5 && p.grounded && st !== 'crouch' && sw.anim !== 'spin' && !p.mounted) { const l = k * b; this.foot(0, 0.17, 0.03 - 0.16 * l, { pitch: 0.35 * l, yaw: 0.3, tag: 'swing' }); this.foot(1, 0.17, 0.02 + 0.14 * l, { tag: 'swing' }); }
+      D.torsoY = T.torsoY; D.armRX = T.armRX; D.armRZ = T.armRZ; D.elbR = T.elbR; D.torsoX = T.torsoX; m.direct = Object.assign(m.direct || {}, D);
+    } else {
+      m.grip.position.z = 0;
+      if (ranged) {
+        if (aimish) {
+          const pitch = clamp(-(m.ctx.camera?.pitch ?? 0.38) + 0.3, -0.9, 0.9) * (m.aimOn ? 1 : 0.2), r = m.recoilT > 0 ? m.recoilT / 0.16 : 0; free(0); free(1);
+          this.arm(1, -Math.PI / 2 - pitch - 0.35 * r, 0.05, 0.1 + 0.4 * r); T.headX = -pitch * 0.6; T.headY = 0;
+          if (m.drawOn || rec.charge > 0) { T.torsoY = 0.3; T.headY = -0.3; this.hand(0, 0.04, 0.98 + pitch * 0.2, 0.36, { tag: 'draw', dir: _a.set(0.4, 0, 1), palm: _b.set(1, 0, 0), pole: _pole.set(-1, 0.1, -0.4) }); }
+        } else if (!spinning) { free(1); this.arm(1, Math.min((T.armRX || 0) * 0.35 - 0.55, -0.3), 0.18, 0.35); }
+        if (m.reloadT > 0) { const f = bump(1 - m.reloadT / m.reloadDur); free(0); free(1); this.arm(1, -0.9 - 0.3 * f, 0.1, 0.4); this.hand(0, 0.06, 0.86, 0.42, { tag: 'load', k: f, dir: _a.set(0.8, -0.1, 0.5), palm: _b.set(0, 1, 0) }); T.headX = 0.3 * f; gripX = Math.PI / 2 + 0.8 * f; }
+      } else if (rec.tool === 'shield') { free(1); if (m.blockOn) { this.arm(1, -1.35, -0.2, 0.4, 0.3); T.torsoX = 0.16; T.bodyY = Math.min(T.bodyY, -0.09); T.torsoY = -0.2; T.headY = 0.2; } else this.arm(1, Math.min((T.armRX || 0) * 0.4 - 0.6, -0.4), 0.22, 0.5); }
+      else if (!spinning) { free(1); this.arm(1, (T.armRX || 0) * 0.5 - 0.3, Math.max(0.24, T.armRZ || 0), 0.3); if (m.blockOn) { this.arm(1, -1.4, -0.1, 0.5, 0.3); T.torsoX += 0.1; } }
+    }
+    // the grip angles above are measured from a straight arm: take the elbow back out of the wrist
+    m.grip.rotation.x += (gripX + (m.cur.elbR || 0) - m.grip.rotation.x) * (sw ? 1 : Math.min(1, dt * 14));
+  }
+  // Unarmed combo. n: 1 = left straight, 2 = right straight, 3 = left hook. The fist is out from active[0] to active[1].
+  startPunch({ n = 1, dur = n === 3 ? 0.36 : 0.24, active = n === 3 ? [0.1, 0.2] : [0.06, 0.13], heavy = n === 3 } = {}) { this.punch = { n, dur, a0: active[0], a1: active[1], heavy, t: 0 }; }
+  punchLayer(dt, p, sp, T, st, busy) {
+    const P = this.punch; P.t += dt; if (P.t >= P.dur + 0.1 || busy || st === 'spin' || st === 'airspin' || this.m.swingA) { this.punch = null; return; }
+    const j = P.n === 2 ? 0 : 1, g = SG[j], q = 1 - j, hook = P.n === 3, out = easeOut(P.t / P.a0), back = smooth((P.t - P.a1) / Math.max(0.05, P.dur - P.a1)), end = 1 - smooth((P.t - P.dur) / 0.1), k = out * (1 - back);
+    const lean = p.grounded ? 1 : 0.6; T.torsoX = lerp(T.torsoX, 0.16, end * 0.8) + 0.08 * k; T.mouth = Math.max(T.mouth, 0.7 * k);
+    const pole = _pole.set(g * (hook ? 1 : 0.5), hook ? 0.35 : -0.5, -0.4);
+    if (!hook) { // straight: shoulder and hip go with the fist
+      T.torsoY = lerp(0.45 * g, -0.6 * g, k) * end; const z = lerp(0.3, 0.74, k); this.hand(j, lerp(0.24, 0.03, k), lerp(0.8, 0.85, k), z, { tag: 'jab', fast: true, k: end, dir: _a.set(0, 0.02, 1), palm: _b.set(-g * 0.5, -1, 0), pole });
+    } else { // hook: the whole body turns through it, fist travels round in an arc
+      const a = lerp(1.5, -0.55, smooth(P.t / lerp(P.a0, P.a1, 0.75))) * (1 - back) + 0.9 * back; T.torsoY = lerp(0.85, -1.0, smooth(P.t / P.a1)) * g * (1 - back) * end; const R = lerp(0.5, 0.8, out) - 0.28 * back; this.hookA = a * g;
+      this.hand(j, Math.sin(a) * R, 0.84, Math.cos(a) * R, { tag: 'hook', fast: true, k: end, dir: _a.set(-g * Math.cos(a), 0, Math.sin(a)).addScaledVector(_s.set(g * Math.sin(a), 0, Math.cos(a)), 0.8), palm: _b.set(0, -1, 0), pole }); T.torsoZ += -0.14 * g * k; T.bodyY -= 0.05 * k * lean;
+    }
+    this.hand(q, 0.2, 0.92, 0.4, { tag: 'guard', k: end * 0.9, dir: _a.set(0.2 * g, 0.9, 0.4), palm: _b.set(g, 0, 0) }); T.headY = -T.torsoY * 0.85; T.headX = -T.torsoX * 0.5;
+    T['fist' + N[j]] = (hook ? 0.6 : 0.48) * k; m_direct(this.m, 'torsoY', T.torsoY, k > 0.05); // the snap must not be eased away
+    if (p.grounded && sp < 2.5 && st !== 'crouch' && st !== 'tiptoe') { const f = end * (0.4 + 0.6 * out); this.foot(j, 0.17, (hook ? 0.17 : 0.2) * f, { yaw: hook ? -0.35 * k : 0.05, pitch: hook ? 0.3 * k : 0, tag: 'fight' }); this.foot(q, 0.19, -0.16 * f, { yaw: 0.45, pitch: 0.35 * f, tag: 'fight' }); T.bodyZ += 0.09 * k; T.bodyY -= 0.05 * f; }
+  }
+
+  // ------------------------------------------------------------ put the pose on the model
+  blend(c, dt, unit) { // contacts are exact; when the contact itself changes, the jump is faded out instead of the motion being lagged
+    const rate = 1 - Math.exp(-dt / (c.on && c.fast ? 0.028 : 0.045)); c.w += ((c.on ? c.k : 0) - c.w) * rate; if (c.w < 0.004 && !c.on) { c.w = 0; c.tag = ''; return false; }
+    if (!c.on) return true;
+    if (c.set !== c.tag) { if (c.w > 0.12 && c.tag && c.space === c.sp0) { c.off.copy(c.last).sub(c.pos); if (c.off.lengthSq() > 1.2 * unit * unit) c.off.set(0, 0, 0); c.op = c.lp - c.pitch; c.oy = c.ly - c.yaw; } else { c.off.set(0, 0, 0); c.op = c.oy = 0; } c.tag = c.set; c.sp0 = c.space; c.at = null; }
+    // slow contacts are eased as well, so a stance can drift without popping
+    if (!c.fast) { if (c.at) { const q = 1 - Math.exp(-dt / 0.05); c.at.lerp(c.pos, c.space === 'world' ? 1 : q); c.ap += (c.pitch - c.ap) * q; c.ay += (c.yaw - c.ay) * q; } else { c.at = (c.buf ??= new V3()).copy(c.pos); c.ap = c.pitch; c.ay = c.yaw; } } else { c.at = (c.buf ??= new V3()).copy(c.pos); c.ap = c.pitch; c.ay = c.yaw; }
+    const f = Math.exp(-dt / 0.05); c.off.multiplyScalar(f); c.op *= f; c.oy *= f;
+    c.last.copy(c.at).add(c.off); c.lp = c.ap + c.op; c.ly = c.ay + c.oy; return true;
+  }
+  apply(dt, p, sp) {
+    const m = this.m, T = m.tgt, C = m.cur, D = m.direct, kf = 1 - Math.exp(-dt / 0.05), flipR = 1 - Math.exp(-dt / 0.07), fwd = FLIPS.has(this.st) || FLIPS.has(this.prev);
+    for (const key in T) {
+      if (D && key in D) { C[key] = D[key]; continue; }
+      const ang = key === 'flipX' || key === 'spinY' || key === 'flipZ';
+      if (ang) { let a = wrapAngle(C[key]); if (key === 'flipX' && fwd && a > 0.9 * Math.PI * 0.5 && T.flipX < 0.5) a -= TAU; if (key === 'spinY' && a > 0.6 && T.spinY < 0.1 && (this.prev === 'spin' || this.prev === 'airspin' || this.prev === 'twirl')) a -= TAU; C[key] = a; } // finish a roll or spin forwards, never unwind it
+      C[key] += (T[key] - C[key]) * (ang ? flipR : kf);
+    }
+    m.flipG.position.y = PIV + C.pivD; m.flipG.rotation.set(C.flipX, 0, C.flipZ); m.spinG.rotation.y = C.spinY;
+    m.bodyG.position.set(C.bodyX, C.bodyY - PIV, C.bodyZ);
+    m.torso.rotation.set(C.torsoX, C.torsoY, C.torsoZ); m.head.rotation.set(C.headX, C.headY, C.headZ);
+    const br = p.state === 'idle' ? 1 + 0.02 * Math.sin(m.time * 2.6) : m._sleep ? 1 + 0.035 * Math.sin(m.time * 1.5) : 1; m.torso.scale.set(1 / Math.sqrt(br), br, 1 / Math.sqrt(br));
+    m.hat.scale.set(1 - C.hatS * 0.12, 1 + C.hatS, 1 - C.hatS * 0.12);
+    m.mouth.scale.y = 0.35 + clamp(C.mouth, 0, 1) * 0.9;
+    const legs = m.limbs.leg, arms = m.limbs.arm; m.bodyG.updateMatrix(); m.torso.updateMatrix();
+    for (const j of [0, 1]) {
+      // ---- leg
+      const n = N[j], hip = m.legs[j], L = legs[j], f = this.feet[j]; _q.setFromEuler(_e.set(C['leg' + n + 'X'], C['leg' + n + 'Y'], C['leg' + n + 'Z'], 'XZY')); let bend = C['knee' + n], st = 1, wf = 0;
+      if (this.blend(f, dt, 1)) { wf = f.w; _v.copy(f.last).sub(this.hip[j]); _v.x -= C.bodyX; _v.y -= C.bodyY; _v.z -= C.bodyZ; reach(L, _v, f.pole, RES); _q.slerp(RES.q, wf); bend = lerp(bend, RES.bend, wf); st = lerp(1, RES.stretch, wf); }
+      hip.quaternion.copy(_q); L.set(bend, st); _q2.setFromEuler(_e.set(L.tilt + C['foot' + n + 'X'], C['foot' + n + 'Y'], 0, 'XYZ'));
+      if (wf) _q2.slerp(_qc.copy(_q).invert().multiply(_qa.setFromEuler(_e.set(f.lp, f.ly, 0, 'YXZ'))), wf); m.boots[j].quaternion.copy(_q2);
+    }
+    let world = false;
+    for (const j of [0, 1]) {
+      // ---- arm
+      const n = N[j], sh = m.arms[j], L = arms[j], h = this.hands[j]; _q.setFromEuler(_e.set(C['arm' + n + 'X'], C['arm' + n + 'Y'], C['arm' + n + 'Z'], 'XZY')); let bend = C['elb' + n], w = 0; const st0 = 1 + C['str' + n]; let st = st0; sh.position.copy(this.shoulder[j]);
+      const sc = h.on && h.space === 'world' ? p.scale || 1 : 1;
+      if (this.blend(h, dt, sc)) {
+        w = h.w; const W = h.space === 'world'; if (W && !world) { m.torso.updateWorldMatrix(true, false); world = true; }
+        if (W) _inv.copy(m.torso.matrixWorld).invert(); else _inv.copy(m.torso.matrix).invert();
+        _v.copy(h.last).applyMatrix4(_inv);
+        const dir = _a.copy(h.dir), palm = _b.copy(h.palm); if (h.aim) { dir.transformDirection(_inv); palm.transformDirection(_inv); palm.addScaledVector(dir, -palm.dot(dir)).normalize(); _v.addScaledVector(dir, -HAND); }
+        const pole = _pole.copy(h.pole).transformDirection(_inv);
+        // a far reach also lifts the shoulder toward it
+        _w.copy(_v).sub(this.shoulder[j]); const far = _w.length() - L.length * 1.15; if (far > 0) sh.position.addScaledVector(_w.normalize(), Math.min(0.17, far * 0.5) * w);
+        _v.sub(sh.position); if (!h.aim) { reach(L, _v, pole, RES); _v.setLength(Math.max(0.05, _v.length() - HAND * 0.9)); }
+        reach(L, _v, pole, RES); _q.slerp(RES.q, w); bend = lerp(bend, RES.bend, w); st = lerp(st0, RES.stretch, w);
+        if (h.aim) { _ma.makeBasis(_w.copy(palm).multiplyScalar(-SG[j]), _s.copy(dir).negate(), _v.crossVectors(_w, _s)); _qa.setFromRotationMatrix(_ma); }
+      }
+      sh.quaternion.copy(_q); L.set(bend, st); _q2.setFromEuler(_e.set(L.tilt + C['hand' + n + 'X'], 0, C['hand' + n + 'Z'], 'XYZ')); if (w && h.aim) _q2.slerp(_qc.copy(_q).invert().multiply(_qa), w); m.mittens[j].quaternion.copy(_q2);
+      m.mittens[j].scale.setScalar(1 + C['fist' + n]);
+    }
+  }
+}
+const _qa = new Q(), _qc = new Q(), _ma = new THREE.Matrix4();
+function m_direct(m, key, v, on) { if (on) (m.direct ||= {})[key] = v; }

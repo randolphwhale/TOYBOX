@@ -41,6 +41,7 @@ import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEd
 import { KIT_INFO } from './game/TitleDesigner.js';
 import './CalendarSettings.js';
 import { musicSection } from './MusicRoom.js';
+import { deathZoneRow } from './tools/deathZoneTool.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
 
 const FALLBACK_OBJECTIVES = [
@@ -110,8 +111,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
     h('option', { value: 'handheld', selected: st.look !== 'console' }, 'Handheld'), h('option', { value: 'console', selected: st.look === 'console' }, 'Console'));
   out.push(sec('Level', row('Name', nm), row('Look', lookSel), h('div', { class: 'tb-row tb-row-col' }, h('label', {}, 'Sky'), sky),
     row(h('span', { class: 'tb-lbl-ico', html: icon('gravity', 14) + 'Gravity' }), grav), gNote,
-    row('Fall limit', ui.controlNum({ min: -100, max: -5, step: 1 }, st.killY ?? -30, (v) => set({ killY: v }, 'Fall limit'))),
-    h('p', { class: 'tb-row-note' }, `Falling below ${st.killY ?? -30} m counts as a fall: the hero respawns`),
+    deathZoneRow(ed),
     row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
     h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'),
     row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off')))));
