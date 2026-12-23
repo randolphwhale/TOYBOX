@@ -18,7 +18,7 @@ const LINE = [
 const PX = 128; // texture: the face fills the left 128 x 128, the right strip holds the other colours
 
 // marks: raised shapes on the face, as convex outlines in coin radii, counter-clockwise. paintFace draws what lies under and around them.
-export function struckCoin({ R = 0.4, sides = 24, marks, markZ = 0.2, bevel = 0.028 }) {
+export function struckCoin({ R = 0.4, sides = 36, marks, markZ = 0.2, bevel = 0.028 }) {
   const p = [], n = [], h = [], uv = [], idx = [];
   const v = (x, y, z, nx, ny, nz, s, t) => { const l = Math.hypot(nx, ny, nz); p.push(x * R, y * R, z * R); n.push(nx / l, ny / l, nz / l); h.push(nx / l, ny / l, nz / l); uv.push(s, t); return p.length / 3 - 1; };
   const faceUV = (x, y) => [(x / 1.56 + 0.5) * 0.5, y / 1.56 + 0.5];

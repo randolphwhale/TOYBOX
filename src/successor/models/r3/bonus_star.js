@@ -7,8 +7,8 @@ const { THREE, TAU, V3 } = K;
 
 export const MID = 0.88;
 const C = { blue: '#46bdfa', white: '#effcff', ring: '#b4ecf6' };
-// reach of the points and of the notches, and how high the ten planes would meet; the white star: its size against the blue one, how far it stands up, its bevel
-const TIP = 0.76, NOTCH = 0.4, PEAK = 0.25, SMALL = 0.5, RAISE = 0.028, BEVEL = 0.026;
+// reach of the points and of the notches, and how high the ten planes would meet; the white star: its size against the blue one, how far it stands up, its bevel (less steep than the blue planes, so the white star on the far side never shows past the edge)
+const TIP = 0.76, NOTCH = 0.4, PEAK = 0.25, SMALL = 0.5, RAISE = 0.012, BEVEL = 0.026;
 
 // ten corners from the top round to the left, all at height z
 const star = (k, z) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = (i % 2 ? NOTCH : TIP) * k; return V3(-Math.sin(a) * r, Math.cos(a) * r, z); });

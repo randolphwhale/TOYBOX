@@ -23,9 +23,9 @@ function goldGeo() {
     for (let i = 0; i < sides; i++) { if (r0) tri(at(i, r0, a0), at(i + 1, r0, a0), at(i + 1, r1, a1)); if (r1) tri(at(i, r0, a0), at(i + 1, r1, a1), at(i, r1, a1)); }
   } };
   const { y, out, hole, z } = RING, b = BEVEL;
-  turn([[hole, z], [hole, -z], [out - b, -z], [out, b - z], [out, z - b], [out - b, z], [hole, z]], 20, (s, c, a, dir) => [-s, dir ? c : c + y, a], true);
+  turn([[hole, z], [hole, -z], [out - b, -z], [out, b - z], [out, z - b], [out - b, z], [hole, z]], 32, (s, c, a, dir) => [-s, dir ? c : c + y, a], true);
   const up = (s, c, a) => [s, a, c];
-  turn([[0, 0], [SHAFT - b, 0], [SHAFT, b], [SHAFT, y - hole + 0.01]], 9, up);
+  turn([[0, 0], [SHAFT - b, 0], [SHAFT, b], [SHAFT, y - hole - 0.04]], 12, up);
   // a tooth: a bar with bevelled edges, open where it enters the shaft
   for (const [y0, y1, x] of TEETH) {
     const m = (y0 + y1) / 2, hy = (y1 - y0) / 2, hz = TOOTH_Z, x0 = 0.03, S = Math.SQRT1_2, T = 1 / Math.sqrt(3);
@@ -47,7 +47,7 @@ function goldGeo() {
 let shared = null; // every key in a level uses the same shapes and materials
 const parts = () => (shared ??= {
   gold: [goldGeo(), shine(GOLD.main, { env: 'metal', low: GOLD.low, high: GOLD.high, shade: 0.2, glint: 0.2, fill: 0.5, spec: 0.65, sharp: 30, rim: 0, round: true })],
-  ball: [new THREE.SphereGeometry(BALL, 14, 9), shine(BLUE, { env: 'gloss', low: '#5a58e0', high: '#dcecff', shade: 0.4, glint: 0, fill: 0.5, spec: 0.6, sharp: 30, rim: 0 })],
+  ball: [new THREE.SphereGeometry(BALL, 18, 12), shine(BLUE, { env: 'gloss', low: '#5a58e0', high: '#dcecff', shade: 0.4, glint: 0, fill: 0.5, spec: 0.6, sharp: 30, rim: 0 })],
 });
 
 function build() {

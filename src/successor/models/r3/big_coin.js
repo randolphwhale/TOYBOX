@@ -1,5 +1,5 @@
 // The Big Coin: the coin again, larger and in a slightly deeper gold, with the old big coin's cyan gem over the middle of its bar.
-// The gem is four plain facets on each side, on a low upright edge that keeps them clear of the bar. Two meshes, two draw calls, ready for gfx/instancing.js.
+// The gem is four plain facets on each side, on a low upright edge, and it lies on top of the bar without cutting into it. Two meshes, two draw calls, ready for gfx/instancing.js.
 import * as K from '../kit.js';
 import coin, { spinCoin, SHINE, struckCoin, coinPicture, bar, SPIN_Y } from './coin.js';
 import { gold, shine, GOLD } from './_pickups_shine.js';
@@ -8,18 +8,18 @@ const { THREE } = K;
 export const BIG_R = 0.7;
 // the two main colours, each with its own shades
 export const COLORS = { gold: { ...GOLD, main: '#ffc316', deep: '#fa9d0c', pale: '#ffdc54' }, gem: { main: '#2fd6f6', low: '#3a9ee8', high: '#d8fbff' } };
-const GEM = { w: 0.3, h: 0.37, foot: 0.12, rise: 0.215, top: 0.37 }; // in coin radii; z counts from the middle of the coin's thickness
+const GEM = { w: 0.3, h: 0.37, foot: 0.195, rise: 0.235, top: 0.38 }; // in coin radii; z counts from the middle of the coin's thickness
 
 function gemShape() {
   const p = [], { w, h, foot, rise, top } = GEM, c = [[0, h], [-w, 0], [0, -h], [w, 0]];
-  for (const s of [1, -1]) c.forEach(([x, y], i) => { const [u, v] = c[(i + 1) % 4]; p.push(x * s, y, rise * s, u * s, v, rise * s, 0, 0, top * s, x * s, y, foot * s, u * s, v, foot * s, u * s, v, rise * s, x * s, y, foot * s, u * s, v, rise * s, x * s, y, rise * s); });
+  for (const s of [1, -1]) c.forEach(([x, y], i) => { const [u, v] = c[(i + 1) % 4]; p.push(x * s, y, rise * s, u * s, v, rise * s, 0, 0, top * s, x * s, y, foot * s, u * s, v, foot * s, u * s, v, rise * s, x * s, y, foot * s, u * s, v, rise * s, x * s, y, rise * s, u * s, v, foot * s, x * s, y, foot * s, 0, 0, foot * s); }); // the last triangle is the underside
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.map((q) => q * BIG_R), 3)); g.computeVertexNormals(); return g;
 }
 
 let shared = null; // every big coin in a level uses the same shapes and the same materials
 const MARKS = [bar(0, 0, 0.2, 0.9)];
 const parts = () => (shared ??= [
-  [struckCoin({ R: BIG_R, sides: 28, marks: MARKS }), gold({ map: coinPicture(MARKS, COLORS.gold), ...SHINE })],
+  [struckCoin({ R: BIG_R, sides: 40, marks: MARKS }), gold({ map: coinPicture(MARKS, COLORS.gold), ...SHINE })],
   [gemShape(), shine(COLORS.gem.main, { env: 'gloss', low: COLORS.gem.low, high: COLORS.gem.high, shade: 0.4, glint: 0.4, fill: 0.45, spec: 0.3, rim: 0 })],
 ]);
 

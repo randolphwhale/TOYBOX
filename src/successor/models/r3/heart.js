@@ -8,7 +8,7 @@ const { THREE } = K;
 // legacy's red, and the same red where a surface faces the sky or the ground
 const RED = new THREE.Color('#fb4869'), SKY = new THREE.Color('#ff6882'), SHADE = new THREE.Color('#c82c52');
 const SPIN_Y = 0.15, MID = 0.4;           // the game's spin node; middle of the heart above it
-const SIDES = 18;                         // steps along half the outline
+const SIDES = 28;                         // steps along half the outline
 // the section, from the side to the face: [how far in, how far from the middle, normal outward, normal forward]. The bevel is one flat
 // cut with its own direction; the narrow step beside it rolls it into the side; where it meets the face the edge is sharp
 const SIDE = [0, 0.078, 1, 0.1], CUT = [0.012, 0.1, 0.88, 0.55], TOP = [0.062, 0.15, 0.8, 0.65];
@@ -61,7 +61,7 @@ function heart() {
 }
 
 let shared = null; // every heart in a level uses the same shape and the same material
-const parts = () => (shared ??= [heart(), shine('#ffffff', { vertexColors: true, high: '#ffffff', shade: 0, glint: 0, fill: 0.62, rim: 0, round: true, spec: 0.6, sharp: 20 })]);
+const parts = () => (shared ??= [heart(), shine('#ffffff', { vertexColors: true, high: '#ffffff', shade: 0, glint: 0, fill: 0.62, rim: 0, round: true, spec: 0.3, sharp: 12 })]);
 
 const TURN = Math.PI, swell = (u, c, w) => Math.exp(-(((u - c) / w) ** 2)); // one turn at the game's 2 rad/s
 export default {

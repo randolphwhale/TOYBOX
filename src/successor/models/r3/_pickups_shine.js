@@ -53,6 +53,7 @@ export function shine(color = '#ffffff', { env = 'metal', map = null, vertexColo
       vec3 sN = normalize(normal), sV = normalize(vViewPosition), sR = reflect(-sV, sN), sUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
       sR = normalize(sR + sUp * 1.5 * max(dot(sUp, sV), 0.0)); // seen from above, upright sides would mirror only dark ground: tip the picture with the camera
       float sE = texture2D(sEnv, sR.xy / (2.0 * sqrt(sR.x * sR.x + sR.y * sR.y + (sR.z + 1.0) * (sR.z + 1.0)) + 1e-4) * 0.97 + 0.5).r;
+      sE = mix(0.53, sE, smoothstep(-1.0, -0.7, sR.z)); // straight behind the piece the picture's whole rim meets in one point: fade it to neutral there, or a dark line shows
       outgoingLight = outgoingLight * (1.0 - sK.z) + diffuseColor.rgb * sK.z;
       outgoingLight *= mix(vec3(1.0), sLow, sK.x * (1.0 - smoothstep(0.16, 0.52, sE)));
       vec3 sGlow = (diffuseColor.rgb * 0.5 + 0.5) * sHigh;
