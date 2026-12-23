@@ -1,1 +1,32 @@
-{ "title": "Checkpoints, gates and portals", "dir": "r3", "batches": [ { "label": "Checkpoint and arriving", "pieces": ["checkpoint", "entry_point", "teleporter"] }, { "label": "Doors to levels", "pieces": ["progress_door", "star_gate", "hub_portal", "link_door"] } ] }
+{
+ "title": "Checkpoints, gates and portals",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Checkpoint and arriving",
+   "pieces": [
+    "checkpoint",
+    "entry_point",
+    "teleporter"
+   ]
+  },
+  {
+   "label": "Doors to levels",
+   "pieces": [
+    "progress_door",
+    "star_gate",
+    "hub_portal",
+    "link_door"
+   ]
+  }
+ ],
+ "labels": {
+  "checkpoint": "Checkpoint",
+  "entry_point": "Entrance",
+  "teleporter": "Teleporter Pad",
+  "progress_door": "Level Door",
+  "star_gate": "Star Gate",
+  "hub_portal": "Toy Box Portal",
+  "link_door": "Level Link Door"
+ }
+}
