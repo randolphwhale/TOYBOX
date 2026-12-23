@@ -1,17 +1,16 @@
 // Flipshell: a wind-up tin turtle built round one long axle. The head and the key sit on the ends of the axle and never turn; the
-// shell between them does. Green dome up is a round deck to ride on, red sunburst up is a bed of spikes. The feet hang on hinges at
+// shell between them does. Green dome up is a pale round deck to ride on, plain red up is a bed of spikes. The feet hang on hinges at
 // the rim: when the shell rolls they swing out, round and down again, so it always lands on its soles with its toes in front.
 import * as K from '../kit.js';
 const { V3, clamp, sstep, ease, TAU } = K;
-const GREEN = '#12a078', MINT = '#8be6a4', CREAM = '#fff0cc', RED = '#ee4238', BRASS = '#f2b430', INK = '#14302c';
+const GREEN = '#17ad7c', MINT = '#8be6a4', CREAM = '#fff0cc', RED = '#ee4238', BRASS = '#f8c640', INK = '#14302c';
 const shade = (c, to, k) => '#' + new K.THREE.Color(c).lerp(new K.THREE.Color(to), k).getHexString(); // every other tone comes from the six above
-const DEEP = shade(GREEN, '#0a3558', 0.62), LEAF = shade(GREEN, '#5cf08c', 0.42), DECK = shade(CREAM, MINT, 0.3), MINT_LOW = shade(MINT, '#157a72', 0.55);
-const CREAM_LOW = shade(CREAM, '#c9824a', 0.5), RED_LOW = shade(RED, '#6a0f3c', 0.6), BRASS_LOW = shade(BRASS, '#a04a10', 0.5), LEG = shade(MINT, '#ffffff', 0.25), LEG_LOW = MINT;
+const DEEP = shade(GREEN, '#0a3558', 0.62), GREEN_LOW = shade(GREEN, DEEP, 0.25), MINT_LOW = shade(MINT, GREEN, 0.45), CREAM_LOW = shade(CREAM, '#c9824a', 0.22);
 
 const AX = 0.37, RX = 0.5, RZ = 0.56, SQ = 2.25;   // height of the axle; the rim's half width, half length and squareness
 const HIP = [0.505, 0.29];                          // the feet's hinges: x and z
-const PLATES = 6;                                   // tin plates round the dome
-const SPIKES = { s: [3, 0.24, 0.27, 0], m: [5, 0.25, 0.27, 0.31], l: [5, 0.27, 0.33, 0.4], xl: [8, 0.25, 0.31, 0.46] }; // round the ring, ring radius, height, height of the middle one (0 = none)
+const PLATES = 4;                                   // big plates round the dome
+const SPIKES = { s: [3, 0.24, 0.27, 0], m: [4, 0.29, 0.27, 0.31], l: [5, 0.27, 0.33, 0.4], xl: [6, 0.28, 0.31, 0.46] }; // round the ring, ring radius, height, height of the middle one (0 = none)
 const SCALE = { s: [1.2, 1.15], m: [1, 1], l: [0.94, 1.1], xl: [0.84, 1.3] }; // head and key: young toys are all head, the biggest needs the biggest key
 
 // ---------- the face: one picture, with the old model's big round eyes
@@ -23,7 +22,6 @@ const face = (mode) => faces[mode] ||= K.sticker(128, (g) => {
     else { const k = mode === 'wide' ? 1.1 : 1; K.oval(g, s * 0.45, 0.28, 0.33 * k, 0.43 * k, '#ffffff'); K.oval(g, s * 0.39, 0.24, 0.18, 0.26, INK); K.oval(g, s * 0.39 + 0.065, 0.35, 0.065, 0.085, '#ffffff'); }
   }
   if (mode === 'wide') K.oval(g, 0, -0.5, 0.11, 0.13, INK); else K.line(g, [[-0.3, -0.45], [0, -0.68, 0.3, -0.45]], INK, 0.09);
-  for (const s of [-1, 1]) K.oval(g, s * 0.07, -0.26, 0.03, 0.04, MINT_LOW);
 }, 1.25);
 
 // drop the empty triangles that a turned shape leaves where it closes to a point
@@ -32,93 +30,75 @@ const lean = (g) => {
   for (let i = 0; i < I.length; i += 3) { v.forEach((q, k) => q.fromBufferAttribute(p, I[i + k])); if (v[1].sub(v[0]).cross(v[2].sub(v[0])).lengthSq() > 1e-14) out.push(I[i], I[i + 1], I[i + 2]); }
   g.setIndex(out); return g;
 };
-// ---------- turned tin: rings [radius, y, 1 = hard edge above] on the rim's rounded-oblong plan. lobe(angle, radius) dents the plan.
-// pic = [v at the rim, v at the middle]: the picture runs three times round and once from rim to middle, so its lines stay clean
+// ---------- turned tin: rings [radius, y, 1 = hard edge above] on the rim's rounded-oblong plan.
+// pic(radius of the ring, outer radius of its part) = how high up the picture it lies
 const plan = (a) => 1 / Math.pow(Math.abs(Math.sin(a)) ** SQ + Math.abs(Math.cos(a)) ** SQ, 1 / SQ);
-const lengths = (prof) => { let run = 0; const l = prof.map((q, i) => (run += i ? Math.hypot(q[0] - prof[i - 1][0], q[1] - prof[i - 1][1]) : 0)); return l.map((x) => x / run); }; // how far each ring lies along the way from rim (0) to middle (1)
-function tin(prof, seg, pic, lobe) {
-  const way = lengths(prof), parts = [[]]; prof.forEach((q, i) => { parts.at(-1).push(i); if (q[2] && i < prof.length - 1) parts.push([i]); });
-  return K.merge(parts.map((ids) => {
-    const g = K.skinGrid(seg, ids.length - 1, (u, v) => { const [r, y] = prof[ids[Math.round(v * (ids.length - 1))]], a = u * TAU, k = plan(a) * r * (lobe ? lobe(a, r) : 1); return V3(Math.sin(a) * k * RX, y, Math.cos(a) * k * RZ); });
-    if (pic) { const uv = g.attributes.uv, w = seg + 1; for (let i = 0; i < uv.count; i++) uv.setXY(i, (i % w) / seg * PLATES / 2, K.mix(...pic, way[ids[Math.floor(i / w)]])); }
+function tin(prof, pic = () => 0, seg = 32) {
+  const parts = [[]]; prof.forEach((q, i) => { parts.at(-1).push(q); if (q[2] && i < prof.length - 1) parts.push([q]); });
+  return lean(K.merge(parts.map((rings) => {
+    const g = K.skinGrid(seg, rings.length - 1, (u, v) => { const [r, y] = rings[Math.round(v * (rings.length - 1))], a = u * TAU, k = plan(a) * r; return V3(Math.sin(a) * k * RX, y, Math.cos(a) * k * RZ); });
+    const uv = g.attributes.uv, w = seg + 1; for (let i = 0; i < uv.count; i++) uv.setXY(i, (i % w) / seg * PLATES, pic(rings[Math.floor(i / w)][0], rings[0][0]));
     return g;
-  }));
+  })));
 }
-const DOME = [[0.99, 0.03], [0.985, 0.075], [0.93, 0.165], [0.81, 0.24], [0.7, 0.275, 1], [0.675, 0.295, 1], [0.0, 0.3]];
-const BELLY = [[0.99, -0.03], [0.95, -0.085], [0.84, -0.13], [0.78, -0.142, 1], [0.0, -0.15]];
+const DECK_R = 0.7;
+const DOME = [[0.99, 0.03], [0.975, 0.1], [0.91, 0.18], [0.81, 0.24], [DECK_R, 0.275, 1], [0.675, 0.297, 1], [0, 0.3]];
+const BELLY = [[0.99, -0.03], [0.95, -0.085], [0.84, -0.13], [0.78, -0.142, 1], [0, -0.15]];
 
-// ---------- the printed tin. Upper half: dome, its deck at the top and its rim at the middle. Lower half: belly, rim at the middle
+// ---------- the printed tin, one plate wide. From the top: cream deck, green with the one plain line between two plates in the middle, red spiky side
 let tinTex;
-const print = () => tinTex ||= K.paint(128, 256, (g, w) => {
-  const H = 128, lip = lengths(DOME), y = (k) => H * (1 - k), fade = (y0, y1, stops) => { const q = g.createLinearGradient(0, y0, 0, y1); stops.forEach((c, i) => q.addColorStop(i / (stops.length - 1), c)); return q; };
-  const panel = (x, y0, y1, half, fill) => { g.beginPath(); g.roundRect(x - half, y0, half * 2, y1 - y0, 5); g.fillStyle = fill; g.fill(); };
-  g.fillStyle = DEEP; g.fillRect(0, 0, w, H); const top = y(lip[4]) + 3, low = y(lip[0]) - 5;
-  [[0, GREEN], [w / 2, LEAF], [w, GREEN]].forEach(([x, c]) => { // two plates, each with a light pressed edge and a panel that deepens toward the rim
-    panel(x, top, low, w / 4 - 3, shade(c, '#d8ffc4', 0.55)); panel(x, top + 3, low - 3, w / 4 - 6, fade(top, low, [shade(c, '#5cf08c', 0.3), c, shade(c, DEEP, 0.45)]));
-  });
-  const edge = y(lip[5]); g.fillStyle = shade(DECK, '#ffffff', 0.5); g.fillRect(0, 0, w, y(lip[4])); g.fillStyle = fade(0, edge, [DECK, DECK, shade(DECK, MINT, 0.3)]); g.fillRect(0, 0, w, edge - 2);
-  g.fillStyle = shade(DECK, GREEN, 0.45); g.fillRect(0, edge * 0.7, w, 3); g.fillStyle = shade(DECK, '#ffffff', 0.6); g.fillRect(0, edge * 0.7 + 3, w, 2); // one pressed ring on the deck
-  g.fillStyle = fade(H, H * 1.35, [shade(CREAM, CREAM_LOW, 0.4), CREAM, CREAM]); g.fillRect(0, H, w, H); // belly: a red sunburst on cream
-  const burst = (tip, foot, c) => { g.beginPath(); g.moveTo(-1, 2 * H); for (let i = 0; i <= 8; i++) g.lineTo(i * w / 8, H + H * (i % 2 ? foot : tip)); g.lineTo(w + 1, 2 * H); g.closePath(); g.fillStyle = c; g.fill(); };
-  burst(0.02, 0.215, CREAM_LOW); burst(0.05, 0.25, fade(H * 1.1, 2 * H, [RED, RED, RED, shade(RED, RED_LOW, 0.35)]));
+const print = () => tinTex ||= K.paint(256, 64, (g, w) => {
+  const q = g.createLinearGradient(0, 12, 0, 40); q.addColorStop(0, GREEN); q.addColorStop(1, GREEN_LOW); g.fillStyle = q; g.fillRect(0, 0, w, 48);
+  g.fillStyle = DEEP; g.fillRect(w / 2 - 7, 0, 14, 48); g.fillStyle = CREAM; g.fillRect(0, 0, w, 9); g.fillStyle = RED; g.fillRect(0, 46, w, 18);
 });
 
 // ---------- shapes
-// brass is painted by facing: pale where it looks up, amber brown where it looks down, so every bevel is a clean line
-const brassy = (g, both) => K.tint(lean(K.crease(g, 30)), (x, y, z, nx, n) => { const ny = both ? Math.abs(n) : n; return ny > 0 ? shade(BRASS, '#fff08a', 0.6 * ny) : shade(BRASS, BRASS_LOW, Math.min(1, -ny * 1.5)); });
 const cache = {};
 function shapes() {
   if (cache.dome) return cache;
-  const groove = (a, r) => { const q = ((a / TAU * PLATES + 0.5) % 1 + 1) % 1, d = Math.min(q, 1 - q); return r > 0.69 && r < 0.98 ? 1 - 0.05 * (1 - clamp(d / 0.17, 0, 1)) : 1; };
-  cache.dome = tin(DOME, 36, [0.502, 1], groove);
-  cache.belly = tin(BELLY, 36, [0.498, 0]);
+  cache.dome = tin(DOME, (r, outer) => (outer > DECK_R ? K.mix(0.8, 0.38, (r - DECK_R) / (1 - DECK_R)) : 0.95)); cache.belly = tin(BELLY, () => 0.12);
   // the belly's normals all lean well away from the rim, so the sliver under the belt never catches grazing sun (it came out as streaks of shadow)
   const n = cache.belly.attributes.normal; for (let i = 0; i < n.count; i++) { const y = Math.min(n.getY(i), -0.87), k = Math.sqrt(1 - y * y) / (Math.hypot(n.getX(i), n.getZ(i)) || 1); n.setXYZ(i, n.getX(i) * k, y, n.getZ(i) * k); }
-  // the brass belt that clamps the two halves, and on it the four hinges
-  const belt = tin([[0.965, -0.045], [1.065, -0.023, 1], [1.065, 0.023, 1], [0.965, 0.045]], 36);
-  const pin = () => K.lathe([[0, -0.085, 1], [0.045, -0.085, 1], [0.057, -0.073, 1], [0.057, 0.073, 1], [0.045, 0.085, 1], [0, 0.085]], { seg: 8, smoothing: 1 });
-  cache.brass = brassy(K.merge([belt, ...[-1, 1].flatMap((x) => [-1, 1].map((z) => K.place(pin(), { r: [Math.PI / 2, 0, 0], p: [x * HIP[0], 0, z * HIP[1]] })))]), true); // the same from above and below, as either can be up
-  cache.head = K.lumpy(new K.THREE.SphereGeometry(1, 20, 13), (v) => { // broad low muzzle, flat brow, narrower toward the neck
+  // the brass belt that clamps the two halves, and on it four plain hinge pins
+  const pin = (x, z) => K.place(K.lathe([[0, -0.08, 1], [0.052, -0.08, 1], [0.052, 0.08, 1], [0, 0.08]], { seg: 12, smoothing: 1 }), { r: [Math.PI / 2, 0, 0], p: [x * HIP[0], 0, z * HIP[1]] });
+  cache.brass = K.merge([tin([[0.965, -0.045], [1.06, -0.032, 1], [1.06, 0.032, 1], [0.965, 0.045]]), pin(-1, -1), pin(-1, 1), pin(1, -1), pin(1, 1)]);
+  cache.head = K.lumpy(new K.THREE.SphereGeometry(1, 20, 12), (v) => { // broad low muzzle, flat brow, narrower toward the neck
     const lo = sstep(0.55, -0.55, v.y), f = Math.max(0, v.z), b = Math.max(0, -v.z), up = Math.max(0, v.y);
-    v.set(v.x * (0.21 + 0.045 * lo) * (1 - 0.22 * b), v.y * (0.205 - 0.02 * up) - 0.03 * b * b, v.z * (0.2 + 0.075 * lo * f + 0.03 * b)); });
+    v.set(v.x * (0.21 + 0.045 * lo) * (1 - 0.12 * b), v.y * (0.205 - 0.02 * up) - 0.03 * b * b, v.z * (0.2 + 0.075 * lo * f + 0.03 * b)); });
   cache.face = K.patch(cache.head, { cy: 0.012, w: 0.43, h: 0.344 });
-  cache.head = K.tint(cache.head, (x, y) => { const k = sstep(-0.2, 0.03, y); return shade(MINT_LOW, MINT, k); });
-  cache.neck = K.gradY(K.tube([V3(0, 0, -0.03), V3(0, 0.03, 0.08), V3(0, 0.12, 0.17)], 0.068, 0.066, { seg: 10, rings: 3 }), -0.08, 0.14, MINT_LOW, MINT);
-  cache.collar = brassy(K.place(K.lathe([[0.092, 0], [0.092, 0.036, 1], [0.078, 0.052, 1], [0.055, 0.052]], { seg: 12, smoothing: 1 }), { r: [Math.PI / 2, 0, 0] }));
+  cache.head = K.gradY(cache.head, -0.2, 0.05, MINT_LOW, MINT);
+  cache.neck = K.tint(K.tube([V3(0, 0, -0.06), V3(0, 0.03, 0.08), V3(0, 0.12, 0.17)], 0.075, 0.072, { seg: 10, rings: 3 }), () => MINT_LOW);
   return cache;
 }
-// a leg hangs from its hinge at the origin: a stout pale strap down into a round boot with a dark sole. The boot is closed inside its rolled lip
+// a leg hangs from its hinge at the origin: a stout plain leg down into one round shoe on a dark sole
 function legGeo() {
-  const strap = K.gradY(K.loft([[-0.2, 0.062, 0.076, -0.012], [-0.03, 0.054, 0.072]], { seg: 8, rings: 1, capA: false, capB: false }), -0.15, -0.05, LEG_LOW, LEG);
-  const boot = K.gradY(K.loft([[0.04, 0.128, 0.185, 0.035], [0.1, 0.127, 0.17, 0.03], [0.165, 0.1, 0.12, 0.0], [0.205, 0.082, 0.096, -0.012]], { seg: 18, rings: 4, capA: false, capB: false }), 0.03, 0.16, shade(MINT, MINT_LOW, 0.6), MINT);
-  const cuff = K.gradY(K.loft([[0.198, 0.082, 0.096, -0.012], [0.207, 0.097, 0.111, -0.012], [0.229, 0.093, 0.107, -0.012], [0.236, 0.07, 0.084, -0.012]], { seg: 14, rings: 3, capA: false, capB: false }), 0.2, 0.23, MINT, shade(MINT, '#ffffff', 0.4)); // rolled tin lip
-  const plug = K.tint(K.place(new K.THREE.CircleGeometry(1, 8), { r: [-Math.PI / 2, 0, 0], s: [0.078, 0.092, 1], p: [0, 0.229, -0.012] }), () => DEEP);
-  const sole = K.tint(K.loft([[0, 0.136, 0.191, 0.035], [0.04, 0.143, 0.199, 0.035], [0.046, 0.12, 0.175, 0.035]], { seg: 18, rings: 2, capB: false }), () => DEEP);
-  return K.merge([strap, ...[boot, cuff, plug, sole].map((g) => K.place(g, { p: [0, -AX, 0] }))]);
+  const leg = K.gradY(K.loft([[-0.22, 0.068, 0.08, -0.02], [-0.02, 0.054, 0.066]], { seg: 8, rings: 1, capA: false, capB: false }), -0.2, -0.04, MINT_LOW, MINT);
+  const shoe = K.gradY(K.loft([[0.042, 0.137, 0.193, 0.035], [0.09, 0.132, 0.18, 0.03], [0.155, 0.1, 0.13, 0.005], [0.195, 0.045, 0.06, -0.015]], { seg: 16, rings: 4, capA: false, capB: false }), 0.03, 0.15, MINT_LOW, MINT);
+  const sole = K.tint(K.loft([[0, 0.138, 0.193, 0.035], [0.042, 0.137, 0.193, 0.035]], { seg: 16, rings: 1, capB: false }), () => DEEP);
+  return K.merge([leg, ...[shoe, sole].map((g) => K.place(g, { p: [0, -AX, 0] }))]);
 }
 const spikesOf = ([n, ring, h, mid]) => {
-  const one = (h, r) => K.gradY(K.lathe([[r, -0.02], [r * 0.55, h * 0.42], [0.016, h - 0.008], [0, h]], { seg: 8, smoothing: 1 }), 0, h * 0.5, CREAM_LOW, '#ffffff');
-  const list = [...Array(n)].map((_, i) => { const a = (i + 0.5) / n * TAU; return K.place(one(h, n > 6 ? 0.075 : 0.09), { r: [Math.cos(a) * 0.12, 0, -Math.sin(a) * 0.12], p: [Math.sin(a) * ring, 0, Math.cos(a) * ring * 1.1] }); });
-  return K.merge(mid ? [...list, one(mid, 0.105)] : list);
+  const one = (h, r) => K.gradY(K.lathe([[r, -0.02], [r * 0.55, h * 0.42], [0.018, h - 0.012], [0, h]], { seg: 8, smoothing: 1 }), 0, h * 0.5, CREAM_LOW, CREAM);
+  const list = [...Array(n)].map((_, i) => { const a = (i + 0.5) / n * TAU; return K.place(one(h, 0.1), { r: [Math.cos(a) * 0.12, 0, -Math.sin(a) * 0.12], p: [Math.sin(a) * ring, 0, Math.cos(a) * ring * 1.1] }); });
+  return K.merge(mid ? [...list, one(mid, 0.115)] : list);
 };
-// the key: a flat pressed-brass bow with two finger holes, on a round shaft that stands in a closed round socket. It turns about its own Y
+// the key: a flat brass bow with two finger holes on a plain round shaft, standing in a round brass boss. It turns about its own Y
 function keyGeo() {
-  const N = 32, out = [...Array(N)].map((_, i) => { const a = i / N * TAU, r = 0.125 + 0.115 * Math.abs(Math.cos(a)) ** 1.3; return [Math.cos(a) * r, Math.sin(a) * r * 1.05]; });
-  const hole = (s) => [...Array(20)].map((_, i) => { const a = i / 20 * TAU; return [s * 0.13 + Math.cos(a) * 0.06, Math.sin(a) * 0.072]; });
-  return brassy(K.merge([K.place(K.extrude(out, 0.06, { bevel: 0.014, bevelSeg: 1, holes: [hole(-1), hole(1)] }), { p: [0, 0.29, 0] }), K.lathe([[0.034, -0.06], [0.034, 0.12, 1], [0.052, 0.13, 1], [0.052, 0.185]], { seg: 8, smoothing: 1 }),
-    K.lathe([[0.045, -0.085], [0.08, -0.05], [0.084, 0.02, 1], [0.07, 0.036, 1], [0, 0.036]], { seg: 14, smoothing: 1 })]));
+  const N = 24, out = [...Array(N)].map((_, i) => { const a = i / N * TAU, r = 0.125 + 0.115 * Math.abs(Math.cos(a)) ** 1.3; return [Math.cos(a) * r, Math.sin(a) * r * 1.05]; });
+  const hole = (s) => [...Array(16)].map((_, i) => { const a = i / 16 * TAU; return [s * 0.13 + Math.cos(a) * 0.06, Math.sin(a) * 0.072]; });
+  return lean(K.merge([K.place(K.extrude(out, 0.06, { bevel: 0.012, bevelSeg: 1, holes: [hole(-1), hole(1)] }), { p: [0, 0.29, 0] }), K.lathe([[0.038, 0], [0.038, 0.19]], { seg: 10, smoothing: 1 }), K.ball(0.088, 0.088, 0.088, 12)]));
 }
 
 const grow = (M, j, k) => M.J[j].userData.rest.s.copy(M.J[j].scale.setScalar(k)); // a size's own proportion, kept through rest()
 const LEGS = [['FL', -1, 1], ['FR', 1, 1], ['BL', -1, -1], ['BR', 1, -1]];
 function build({ size = 'm' } = {}) {
-  const S = shapes(), M = new K.Model('flipshell'), brass = K.mat('#ffffff', { finish: 'metal', env: 0.5 }), paint = K.mat('#ffffff', { finish: 'satin' });
+  const S = shapes(), M = new K.Model('flipshell'), brass = K.mat(BRASS, { finish: 'satin' }), paint = K.mat('#ffffff');
   M.joint('base'); M.joint('body', 'base', [0, AX, 0]); M.joint('roll', 'body'); M.joint('spikes', 'roll', [0, -0.148, 0], [Math.PI, 0, 0]);
-  M.joint('head', 'body', [0, 0.03, 0.55]); M.joint('tail', 'body', [0, 0.02, -0.6], [-0.62, 0, 0]); M.joint('key', 'tail');
+  M.joint('head', 'body', [0, 0.03, 0.55]); M.joint('tail', 'body', [0, 0.02, -0.585], [-0.62, 0, 0]); M.joint('key', 'tail');
   const [headK, keyK] = SCALE[size] || SCALE.m; grow(M, 'head', headK); grow(M, 'key', keyK);
-  M.add(lean(K.merge([S.dome, S.belly])), K.mat('#ffffff', { finish: 'gloss', map: print(), spec: 0.3, sharp: 45, env: 0.12 }), 'roll'); M.add(S.brass, brass, 'roll');
+  M.add(K.merge([S.dome, S.belly]), K.mat('#ffffff', { finish: 'satin', map: print(), spec: 0 }), 'roll'); M.add(S.brass, brass, 'roll');
   M.add(lean(spikesOf(SPIKES[size] || SPIKES.m)), paint, 'spikes');
-  M.add(S.collar, brass, 'body', { p: [0, 0.028, 0.535] }); M.add(S.neck, paint, 'head'); M.add(S.head, paint, 'head', { p: [0, 0.16, 0.2] });
+  M.add(S.neck, paint, 'head'); M.add(S.head, paint, 'head', { p: [0, 0.16, 0.2] });
   M.face = M.add(S.face, K.stickerMat(face('open')).clone(), 'head', { p: [0, 0.16, 0.2], name: 'face' });
   M.add(keyGeo(), brass, 'key');
   // all four legs are one skin, so they cost one draw call: the strap's top follows the hinge, the rest follows the foot
@@ -180,10 +160,10 @@ const hitbox = ({ up, size = 'm' } = {}) => (up === 'spike' ? [{ type: 'cylinder
 
 export default {
   id: 'cw_flipshell', label: 'Flipshell', family: 'Clockwork enemies', old: 'cw_flipshell',
-  blurb: 'A wind-up tin turtle: two printed shell halves clamped by a brass belt, with a big turning key. Pale deck up, ride it. When it wobbles, hop off: it leaps, rolls over and lands with a red sunburst of spikes on top. The old model drew the spikes on the safe side; now each side shows what it does.',
+  blurb: 'A wind-up tin turtle: two shell halves clamped by a brass belt, with a big turning key. Pale deck up, ride it. When it wobbles, hop off: it leaps, rolls over and lands red side up, with its spikes out. The old model drew the spikes on the safe side; now each side shows what it does.',
   build, anims: ['walk', 'idle', 'warn', 'flip', 'bounced'], animate, hitbox,
   views: [{ label: 'Safe side up' }, { label: 'Spikes up', opts: { up: 'spike' }, anims: ['walk', 'idle', 'warn', 'flip'] }],
-  sizes: { s: { scale: 0.6, label: 'Tiny Flipshell', note: 'A big head and three spikes.' }, l: { scale: 1.6, label: 'Big Flipshell', note: 'Longer spikes and a larger key.' }, xl: { scale: 2.5, label: 'Huge Flipshell', note: 'A small head, a huge key and a crown of nine spikes. Room for Pip to run about on the deck.' } },
+  sizes: { s: { scale: 0.6, label: 'Tiny Flipshell', note: 'A big head and three spikes.' }, l: { scale: 1.6, label: 'Big Flipshell', note: 'Longer spikes and a larger key.' }, xl: { scale: 2.5, label: 'Huge Flipshell', note: 'A small head, a huge key and seven tall spikes. Room for Pip to run about on the deck.' } },
   bounce: 'On the deck the shell sinks between its feet and springs back, and the head and key nod after it. It is a solid platform, so Pip is not thrown up.',
-  notes: 'Main colours: GREEN shell, MINT head and boots, CREAM deck and belly rim, RED sunburst, BRASS, INK. No bouncy hitbox on purpose: the old one is a platform to ride. Joint roll turns the shell about Z (0 = deck up, PI = spikes up) with the hinges (hipFL, hipFR, hipBL, hipBR); head, tail and key never roll. In the air each hinge turns outward by half a turn as the shell does, so the feet end up below it again; it needs the hop of 0.46 m (joint base). Joint spikes slides the spikes inside while the deck is up. The roll takes 0.36 s (0.3 s in the old game). The walk fits 1.5 m/s: play it at speed / 1.5. Socket deck is where a rider stands.',
+  notes: 'Main colours: GREEN shell, MINT head and boots, CREAM deck and spikes, RED spiky side, BRASS, INK. No bouncy hitbox on purpose: the old one is a platform to ride. Joint roll turns the shell about Z (0 = deck up, PI = spikes up) with the hinges (hipFL, hipFR, hipBL, hipBR); head, tail and key never roll. In the air each hinge turns outward by half a turn as the shell does, so the feet end up below it again; it needs the hop of 0.46 m (joint base). Joint spikes slides the spikes inside while the deck is up. The roll takes 0.36 s (0.3 s in the old game). The walk fits 1.5 m/s: play it at speed / 1.5. Socket deck is where a rider stands.',
 };
