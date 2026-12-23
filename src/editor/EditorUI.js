@@ -51,7 +51,7 @@ export const catStyle = (id) => CAT_STYLE[id] || { color: '#4d8dff', bg: '#e8f0f
 const CAT_TIPS = {
   land: 'Point at the top of a part to stack on it; parts rest on slopes and hills automatically. Resizable parts stretch with the Size gizmo (3).',
   water: 'Stretch water with the Size gizmo to make lakes. The hero swims in it; boats and fish need it.',
-  items: 'Collectibles float where you put them. Every level needs a Start; a Goal Star lets you win.',
+  items: 'Collectibles float where you put them. A Goal Star lets you win.',
   powerups: 'Touch to gain an ability. You can also give the hero a starting powerup in Level settings.',
   enemies: 'Most enemies can be stomped. Give them some flat ground to walk on.',
   contraptions: 'Switches and doors on the same channel letter are linked. Moving parts show their path when selected.',
@@ -61,7 +61,7 @@ const CAT_TIPS = {
   spells: 'Spell cards add a spell to the hero\'s deck (up to 5). Picking up a duplicate levels it up.',
   sports: 'Balls and goals: kick or throw balls into goals to score. Add a Score objective in Level settings.',
   mounts: 'Walk up and press E to ride. Mounts have their own jumps and abilities.',
-  characters: 'Townsfolk chat, hand out quests and run shops. Select one to edit its lines, quest and what it wants.',
+  characters: 'Every level needs Pip: he begins where he stands. Townsfolk chat, hand out quests and run shops. Select one to edit its lines, quest and what it wants.',
   logic: 'Gates, timers, sensors, cutscene cameras and enemy waves. Wire them up with channel letters: an output channel drives every input on the same letter.',
   templates: 'Places a whole group at once. Press R to rotate before placing; one Ctrl+Z removes the whole group.',
   stamps: 'Blueprint stamps place a whole group at once (one Ctrl+Z removes it). Make your own: select parts and press Save as stamp (Ctrl+Shift+S).',
@@ -920,7 +920,7 @@ const shellMethods = {
     C('game.make', 'File', 'Make this level a game', 'game', () => makeLevelAGame(ed), { order: ord(), enabled: () => !ed.editingGame, keywords: 'project title screen worlds save files' });
     C('game.board', 'File', 'Game Board', 'game', () => openGameBoard(ed), { order: ord(), enabled: () => !!ed.editingGame, keywords: 'project worlds levels unlocks' });
     // Play
-    C('play.play', 'Play', 'Play from the Start', 'play', () => ed.play(), { order: ord(), keys: 'P', menu: false, keywords: 'test run' });
+    C('play.play', 'Play', 'Play from where Pip stands', 'play', () => ed.play(), { order: ord(), keys: 'P', menu: false, keywords: 'test run' });
     C('play.here', 'Play', 'Test from here', 'testhere', () => ed.playFromHere(), { order: ord(), keys: 'Shift P', menu: false, keywords: 'test run spawn' });
     // Browse (Toy Sets = the franchise browser; "World" now means a world of the maker's game)
     C('browse.showcase', 'Browse', 'Showcase levels', 'flag', () => ui.openWorlds('showcase', null), { legacy: true, order: ord(), tip: 'Built-in levels from every Toy Set to play or remix', keywords: 'examples demo play remix' });

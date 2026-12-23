@@ -853,6 +853,7 @@ function renderSections(ui, ed, parts, defs) {
   const items = ids.map((id) => {
     const b = BUILTIN[id] || {}; const reg = sections.get(id) || {};
     const appliesFn = reg.appliesTo || b.applies;
+    if (defs.some((d) => d?.noSections?.includes(id))) return null; // options that would do nothing for this piece
     try { if (appliesFn && !appliesFn(c)) return null; } catch (e) { return null; }
     return { id, b, reg, order: reg.order ?? b.order ?? 100 };
   }).filter(Boolean).sort((a, b) => a.order - b.order);
@@ -1044,7 +1045,7 @@ export function renderProps(ui, ed) {
     kids.push(...levelSettingsSections(ui, ed, startPowerupPicker));
     const has = (t) => lvl.parts.some((p) => p.type === t);
     const tips = [];
-    if (ed.def('start') && !has('start')) tips.push('Add a <b>Start</b> marker (Items) so the hero knows where to begin.');
+    if (ed.def('start') && !has('start')) tips.push('Place <b>Pip</b> (Characters) where the level begins.');
     if (ed.def('goal_star') && !has('goal_star')) tips.push('Add a <b>Goal Star</b> (Items) or a boss that drops one, so the level can be won.');
     if (!tips.length) tips.push('Tip: point at a part and press <kbd>I</kbd> to pick up its type, then keep building with it.');
     kids.push(h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>' + tips.join('<br>') + '</div>' }));
