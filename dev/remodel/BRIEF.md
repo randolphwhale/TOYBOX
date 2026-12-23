@@ -33,8 +33,10 @@ Report in under 90 words: the idea, triangles, draws, picture paths, honest flaw
 
 ## If your piece is a person
 Use `makePerson` from `people.js`: Pip's body, his movements, the shared wardrobe. Write your character's own clothes, hair and head in
-`src/successor/models/wardrobe/<id>.js` (yours alone; a stub is there). people.js and `wardrobe/parts.js` are read only: tell me if they need a change.
-Garments: `garments: { hat: { wizard(P, c, build) { ... } } }`, slots hat, neck, top, bottom, hands, shoes. Every garment must fit anyone, Pip and any build
+`src/successor/models/wardrobe/<id>.js` (yours alone; a stub is there; see wardrobe/kart_rival.js for a finished one). people.js and `wardrobe/parts.js` are read only: tell me if they need a change.
+Garments: `garments: { hat: { pointy: garment('Pointy hat', ['#6b3fc0', '#ffd23f'], (P, [c, band], build) => { ... }, { hides: ['top'] }) } }`, slots hat, neck,
+top, bottom, hands, shoes, face (glasses), back (cape, pack). Read the notes above `garment` in parts.js. **Keys describe the garment (`pointy`), never the wearer**, and
+every separate colour is in its list. Attach only through put, sleeves, legs, hatAt. Hair styles take (P, c, H, hide) and leave out what the hat hides. Every garment must fit anyone, Pip and any build
 from 0.9 to 1.2, so check yours on Pip too. Hats sit in `hatAt(P)` and must leave the eyes clear. Give every head the plain black dot eyes of the
 approved Baker, its own skin, nose, hair and build. At most 2,300 triangles. Reuse garments that exist rather than making near copies. One hand
 prop at most, held properly. Views: the character, and "Pip in these clothes" (`old: false`).

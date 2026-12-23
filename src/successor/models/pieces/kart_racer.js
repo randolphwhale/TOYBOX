@@ -2,9 +2,15 @@
 // detail than other pieces, because the game will have many of them, each with its own stats (dev/remodel/DETAIL.md).
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
-import first, { seatPip, drivePip, BOUNCE_LOOP } from './_r1_kart_racer.js';
+import first, { seatPip, drivePip as sitPip, BOUNCE_LOOP } from './_r1_kart_racer.js';
 const { V3, sstep, THREE } = K;
-export { seatPip, drivePip, BOUNCE_LOOP };
+export { seatPip, BOUNCE_LOOP };
+const L1 = 0.11, L2 = 0.2, w = V3(), a = V3();
+export function grip(M, p, k) { // palm exactly on the rim, elbow bent as much as it needs
+  M.J['grip' + k].getWorldPosition(w); p.reach(k, w); const arm = p.joints['arm' + k], d = Math.min(L1 + L2 - 1e-4, arm.getWorldPosition(a).distanceTo(w) / 1.25);
+  arm.rotateX(Math.acos(K.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1))); p.joints['fore' + k].rotation.x = Math.acos(K.clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)) - Math.PI;
+}
+export function drivePip(M, p, t, anim, dt) { sitPip(M, p, t, anim, dt); M.root.updateMatrixWorld(true); grip(M, p, 'L'); grip(M, p, 'R'); }
 export const KART_PAINTS = { red: '#ee3b34', blue: '#3b7df0', green: '#3fb850', yellow: '#ffc928' };
 const YELLOW = '#ffcd2e', DARK = '#33323f';
 const cache = {};
@@ -21,16 +27,17 @@ function shapes() {
   C.pod = K.loft([[0.24, 0.1, 0.3], [0.3, 0.15, 0.42], [0.5, 0.15, 0.42], [0.57, 0.09, 0.32]].map((q) => [...q, 0, 3]), { seg: 10, rings: 3 });
   C.engine = K.loft([[0.7, 0.25, 0.17, 0, 3.4], [0.94, 0.25, 0.17, 0, 3.4], [1.0, 0.18, 0.12, 0, 3]], { seg: 10, rings: 2, capA: false });
   C.pipe = K.tube([V3(0, 0.78, -1.0), V3(0, 0.74, -1.28), V3(0, 0.84, -1.5)], (v) => 0.055 + 0.035 * v, (v) => 0.055 + 0.035 * v, { seg: 7, rings: 4, up: V3(1, 0, 0) });
-  C.wheel = K.ring(0, 0.17, 0.17, 0.028, 0.028, { n: 8, seg: 4, rings: 10 }); return C;
+  C.wheel = K.place(K.ring(0, 0.18, 0.18, 0.03, 0.03, { n: 8, seg: 5, rings: 12 }), { r: [Math.PI / 2, 0, 0] }); // turns about its own Z
+  C.column = K.tube([V3(0, 0.92, 0.04), V3(0, 0.76, 0.13), V3(0, 0.55, 0.26)], 0.04, 0.04, { seg: 5, rings: 2 }); return C;
 }
 export function buildKart({ color = 'red' } = {}) {
   const C = shapes(), M = new K.Model('kart'), paint = K.mat(KART_PAINTS[color] || color, { finish: 'satin' }), yel = K.mat(YELLOW), dark = K.mat(DARK);
   M.joint('body'); M.add(C.body, paint, 'body'); M.add(C.well, dark, 'body'); M.add(C.seat, dark, 'body'); M.add(C.bumper, yel, 'body'); const steel = K.mat('#b9c2d2', { finish: 'satin' }); M.add(C.engine, steel, 'body', { p: [0, 0, -0.98] });
   M.each((s) => { M.add(C.pod, K.mat('#fff3dc'), 'body', { p: [s * 0.68, 0, 0] }); M.add(C.pipe, steel, 'body', { p: [s * 0.2, 0.02, -0.02] }); });
   M.joint('wing', 'body', [0, 0.75, -1.15]); for (const g of [C.wing]) M.add(g, yel, 'wing', { p: [0, -0.75, 1.15] }); M.each((s) => M.add(C.post, dark, 'wing', { p: [s * 0.32, -0.75, 1.15] }));
-  M.joint('wheel', 'body', [0, 0.96, 0.3], [1.0, 0, 0]); M.add(C.wheel, dark, 'wheel'); 
-  M.each((s, k) => { M.socket('grip' + k, 'wheel', [s * 0.17, 0, 0]); for (const [n, z, r] of [['F', 0.85, 0.36], ['R', -0.85, 0.4]]) { M.joint('wheel' + n + k, null, [s * 0.72, r, z]); M.add(C.tyre, dark, 'wheel' + n + k, { s: [n === 'R' ? 1.15 : 1, r / 0.38, r / 0.38] }); M.add(C.hub, yel, 'wheel' + n + k, { s: [n === 'R' ? 1.15 : 1, r / 0.38, r / 0.38] }); } });
-  M.joint('seat', 'body', [0, 0.42, -0.3]); M.bake(); return M;
+  M.joint('wheel', 'body', [0, 0.92, 0.03], [-0.55, 0, 0]); M.add(C.wheel, dark, 'wheel'); M.add(C.column, dark, 'body');
+  M.each((s, k) => { M.socket('grip' + k, 'wheel', [s * 0.18, 0, 0]); for (const [n, z, r] of [['F', 0.85, 0.36], ['R', -0.85, 0.4]]) { M.joint('wheel' + n + k, null, [s * 0.72, r, z]); M.add(C.tyre, dark, 'wheel' + n + k, { s: [n === 'R' ? 1.15 : 1, r / 0.38, r / 0.38] }); M.add(C.hub, yel, 'wheel' + n + k, { s: [n === 'R' ? 1.15 : 1, r / 0.38, r / 0.38] }); } });
+  M.joint('seat', 'body', [0, 0.63, -0.33]); M.bake(); return M;
 }
 export function poseKart(M, t, anim = 'idle') {
   const J = M.rest(), roll = (v) => { for (const k of 'LR') { J['wheelF' + k].rotation.x = t * v / 0.36; J['wheelR' + k].rotation.x = t * v / 0.4; } }, steer = (a) => { for (const k of 'LR') { J['wheelF' + k].rotation.order = 'YXZ'; J['wheelF' + k].rotation.y = a; } J.wheel.rotation.z = -a * 2; };
