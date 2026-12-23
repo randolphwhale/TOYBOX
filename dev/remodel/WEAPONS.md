@@ -7,17 +7,17 @@ playdoh, in some cases even simplified compared to their legacy equivalents ... 
 1. `/mnt/project-files/successor/remodel/CRAFT.md`. It is the brief and beats every older note.
 2. `/tmp/shots/legacy.jpg` (all six legacy weapons), `/tmp/shots/base-all.jpg` (the rejected versions), `/mnt/project-files/successor/remodel-items/approved-round3.jpg` (approved coin, crate, sword),
    `/tmp/shots/base-sword-1.jpg` (the approved sword in Pip's hand), `/mnt/project-files/successor/style/pip/pip-windwaker-and-3ds-v5.jpg` (Pip).
-3. Code: `src/successor/models/pieces/gear_base_wooden_sword.js` (approved: how its texture is painted and laid on), `src/successor/models/pieces/_gear.js` (materials and painters, see below), `src/successor/models/kit.js`,
+3. Code: `src/successor/models/pieces/gear_base_wooden_sword.js` (approved: how its texture is painted and laid on), `src/successor/models/r3/_weapons_gear.js` (materials and painters, see below), `src/successor/models/kit.js`,
    `dev/remodel/README.md` ("The module" and "The kit" only; its art advice is out of date), and your own piece's module, which holds the pose, the grip, the hitbox, exports and names the game needs.
 
 ## The tools
-- `_gear.js`: `atlas()` gives you one picture and one shine map, `gearMat()` turns them into ONE material where steel, brass, gloss paint, wood, cloth and rubber each answer light differently. `wood`, `grain`, `fade`, `seam` paint;
+- `_weapons_gear.js`: `atlas()` gives you one picture and one shine map, `gearMat()` turns them into ONE material where steel, brass, gloss paint, wood, cloth and rubber each answer light differently. `wood`, `grain`, `fade`, `seam` paint;
   `block` and `crisp` make narrow hard bevels; `colours` moves shades with the maker's main colours. `/tmp/shots/sw.jpg` shows the materials. The file is shared and read-only for you. If it lacks something, write it in your own file and tell me.
 - The kit's `rbox`, `sculpt` and fat bevels are what made the playdough look. Use them only for things that really are soft.
 - `node dev/remodel/shot.mjs <id> [sheet|close|turn|anim] [--view=N] [--x --y --z --r for close] [--times=0.1,0.5] [--anim=...] [--out=/tmp/shots/<id>-something.jpg]`. Zoom in with `close --r=0.3`.
 - `node dev/remodel/versions.mjs <id> [--held=1] [--t=0.6]`: legacy | last version | new | approved sword from three sides, then held, then at game distance. Run it every round.
 - Open every picture with Read. A script that ran is not a check. Name everything `/tmp/shots/<id>-...`; other workers share the folder and the machine (4 cores, no GPU), so one shot at a time.
-- Edit ONLY your own module. No git commands, no npm install, no build, no edits to the game or to shared files. The last version is saved as `_r2_<id>.js` for comparison: do not touch it.
+- Edit ONLY your own module, `src/successor/models/r3/<id>.js`. No git commands, no npm install, no build, no edits to the game or to shared files. The last version is `src/successor/models/pieces/<id>.js`: do not touch it.
 
 ## What it must be
 - A model that would pass in a first-party Nintendo 3DS game, beside Pip and the approved sword. Original design.

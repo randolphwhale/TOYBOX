@@ -8,7 +8,7 @@ window.run = async (o) => {
   const cw = o.W || 420, ch = o.H || 420, cols = Math.max(...o.rows.map((r) => r.length)), W = cols * cw, H = o.rows.length * ch, cells = [];
   for (const [j, row] of o.rows.entries()) for (const [i, q] of row.entries()) {
     let root, sh; if (q.old) { const d = await (await fetch('./old/' + q.id + '.json')).json(); root = loadOld(d); if (q.bare !== false) for (const m of [...root.children]) { const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()); if (b.max.y < 0.2 && s.x > 0.8 && s.z > 0.8) root.remove(m); } } // leave out the old display ring
-    else { const mod = (await import('./models/pieces/' + q.id + '.js?' + Date.now())).default; sh = makeShow(mod, { view: q.view || 0, variant: q.variant || 0 }); const t = q.t ?? 0.35, a = q.anim || sh.anims[0]; for (let u = 0; u < t; u += 1 / 60) sh.animate(u, a); sh.animate(t, a); root = sh.root; }
+    else { const mod = (await import('./models/' + (q.dir || 'pieces') + '/' + q.id + '.js?' + Date.now())).default; sh = makeShow(mod, { view: q.view || 0, variant: q.variant || 0 }); const t = q.t ?? 0.35, a = q.anim || sh.anims[0]; for (let u = 0; u < t; u += 1 / 60) sh.animate(u, a); sh.animate(t, a); root = sh.root; }
     cells.push({ q, root, i, j });
   }
   await new Promise((r) => setTimeout(r, 80)); S.setGround(9, 9, 0, 'grass'); S.R.setSize(W, H, false); S.R.setScissorTest(false); S.R.setClearColor(0x8fd3ff); S.R.clear();

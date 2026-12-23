@@ -1,0 +1,17 @@
+{
+ "title": "Weapons",
+ "dir": "r3",
+ "batches": [
+  {
+   "label": "Remade weapons",
+   "pieces": [
+    "gear_base_bow",
+    "gear_base_slingshot",
+    "gear_base_toy_mallet",
+    "gear_base_toy_blaster",
+    "gear_base_grappling_hook",
+    "gear_gallery_pump"
+   ]
+  }
+ ]
+}
