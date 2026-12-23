@@ -14,7 +14,7 @@ const RAMP = [0x248a42, 0x46b84c, 0x66d04c, 0x92e655, 0xb8f566].map(C);
 const tone = (k) => { const q = clamp(k) * 3.999, i = q | 0; return RAMP[i].clone().lerp(RAMP[i + 1], q - i); };
 
 // smooth masses, in crown space
-const scallop = (r, h, n, full, lift = 0.09, fine = 3) => { const w = r * (0.74 + 0.16 * full), t = r * (0.34 + 0.2 * full), g = loft([[0.16, r * 0.45, r * 0.45], [0, r * 0.9, r * 0.9], [h * 0.2, r, r], [h * 0.58, w, w], [h * 0.88, t, t], [h, 0.02, 0.02]], { seg: n * fine, rings: 5, capB: false });
+const scallop = (r, h, n, full, lift = 0.09, fine = 3) => { const w = r * (0.74 + 0.16 * full), t = r * (0.34 + 0.2 * full), g = loft([[0.16, r * 0.45, r * 0.45], [0, r * 0.9, r * 0.9], [h * 0.2, r, r], [h * 0.58, w, w], [h * 0.88, t, t], [h, 0.02, 0.02]], { seg: n * fine, rings: 5 });
   return warp(g, (v) => { const a = Math.atan2(v.x, v.z), q = Math.hypot(v.x, v.z), k = (1 - sstep(h * 0.15, h * 0.75, v.y)) * sstep(r * 0.5, r * 0.85, q), c = Math.cos(a * n); v.x *= 1 + 0.09 * c * k; v.z *= 1 + 0.09 * c * k; v.y -= lift * c * k; }); };
 const mass = (m, top, g, [x, y, z], turn = 0) => { g.rotateY(turn); g.computeBoundingBox(); const { min, max } = g.boundingBox, h = (max.y - min.y) * 0.55;
   m.add(g, M(dye(C(LEAF.smooth)).getHex(), { tex: leafy(), glow: 0.1 }), { in: top, p: [x, y, z], shade: (px, py) => 0.74 + 0.28 * sstep(min.y, min.y + h, py), ao: false }); };
@@ -22,6 +22,7 @@ const puff = (r, s = 14) => metreUV(ball(r, s, 8, 1, 0.88, 1));
 
 // hanging leaf pads over any turned shape. prof: [y, radius] from the top down. rows: [where the row starts 0..1, how many, how long in metres, turn].
 // span = the heights the colour runs between. sz = depth against width (a stretched hideout).
+// The top row (start 0 to 0.02) meets in one point, so nothing shows between its leaves.
 const pads = (m, top, prof, rows, { at = [0, 0, 0], span, wide = 1.24, sz = 1, skip = null } = {}) => {
   const L = [0]; for (let i = 1; i < prof.length; i++) L.push(L[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])); const len = L.at(-1);
   const on = (s) => { let i = 0; while (i < L.length - 2 && s > L[i + 1]) i++; const t = (s - L[i]) / (L[i + 1] - L[i]); return [prof[i][0] + (prof[i + 1][0] - prof[i][0]) * t, Math.max(0.02, prof[i][1] + (prof[i + 1][1] - prof[i][1]) * t)]; }; // past the end it runs straight on
@@ -30,7 +31,7 @@ const pads = (m, top, prof, rows, { at = [0, 0, 0], span, wide = 1.24, sz = 1, s
   const mat = M(0xffffff, { side: THREE.DoubleSide }), dark = C(0x1f7a40);
   rows.forEach(([u0, n, long, turn = 0], r) => { for (let i = 0; i < n; i++) { const a0 = (i + turn) / n * TAU; if (skip?.(a0, on(u0 * len)[0])) continue; const W = TAU / n * 0.5 * wide, cols = 4, R = 3, pos = [], uv = [], c = [], idx = [];
     for (let j = 0; j <= R; j++) for (let q = 0; q <= cols; q++) { const s = q / cols * 2 - 1, t = j / R, tip = t * (1 - 0.42 * s * s), fan = [0.82, 1.04, 1.04, 0.74][j];
-      const [y, rad] = on(u0 * len + tip * long), out = 1 + 0.03 + 0.1 * (1 - s * s) * Math.sin(Math.PI * (0.15 + t * 0.75)) + 0.05 * t, a = a0 + s * W * fan; pos.push(at[0] + Math.sin(a) * rad * out, at[1] + y, at[2] + Math.cos(a) * rad * out * sz); uv.push(a * 1.1 / 1.6, y / 1.6);
+      const [y, rs] = on(u0 * len + tip * long), rad = j || u0 > 0.02 ? rs : 0.004, out = 1 + 0.03 + 0.1 * (1 - s * s) * Math.sin(Math.PI * (0.15 + t * 0.75)) + 0.05 * t, a = a0 + s * W * fan; pos.push(at[0] + Math.sin(a) * rad * out, at[1] + y, at[2] + Math.cos(a) * rad * out * sz); uv.push(a * 1.1 / 1.6, y / 1.6);
       const base = tone((on(u0 * len + long * 0.45)[0] - lo) / (hi - lo)), k = dye(base.lerp(dark, 0.5 * (1 - sstep(0, 0.7, t)))); c.push(k.r, k.g, k.b);
       if (j < R && q < cols) { const A = j * (cols + 1) + q; idx.push(A, A + cols + 1, A + 1, A + 1, A + cols + 1, A + cols + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx); g.computeVertexNormals(); m.add(g, mat, { in: top, ao: false }); } });
@@ -49,7 +50,7 @@ const CROWN = {
     tiers(m, t) { const span = [0, 2.3];
       pads(m, t, [[1.5, 0.35], [1.25, 0.85], [0.75, 1.16], [0.3, 1.24], [0.1, 1.16]], [[0.62, 9, 0.62, 0.5], [0.24, 9, 0.78]], { span });
       pads(m, t, [[2.42, 0.03], [2.3, 0.4], [1.95, 0.74], [1.5, 0.9], [1.2, 0.88]], [[0.55, 8, 0.72, 0.5], [0.24, 7, 0.68], [0, 5, 0.6]], { span }); },
-    cloud(m, t) { for (const [x, y, z, r, n] of [[0, 1.45, 0, 0.98, 8], [-0.74, 0.7, 0.2, 0.74, 7], [0.72, 0.78, -0.02, 0.78, 7]]) pads(m, t, PUFF(r), [[0.52, n, r * 0.9], [0.24, n, r * 0.9, 0.5], [0, 5, r * 0.74]], { at: [x, y, z], span: [-y, 2.4 - y] }); },
+    cloud(m, t) { for (const [x, y, z, r, n] of [[0, 1.45, 0, 0.98, 8], [-0.74, 0.7, 0.2, 0.74, 7], [0.72, 0.78, -0.02, 0.78, 7]]) pads(m, t, PUFF(r), [[0.52, n, r * 0.9], [0.24, n, r * 0.9, 0.5], [0, 5, r * 0.78]], { at: [x, y, z], span: [-y, 2.4 - y] }); },
     bell(m, t) { pads(m, t, BELL, [[0.7, 9, 0.92], [0.48, 9, 0.85, 0.5], [0.26, 8, 0.8], [0.02, 6, 0.85, 0.5]], { span: [0, 2.4] }); },
   },
   smooth: {
