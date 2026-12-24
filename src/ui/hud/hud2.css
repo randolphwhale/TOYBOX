@@ -38,6 +38,8 @@
 
 /* ---------- weapon widget ---------- */
 .hx-weapon { position: absolute; right: 18px; bottom: 56px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; transition: opacity 0.25s, transform 0.25s; }
+.hx-wardrobe { position: absolute; display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 10px; border: 0; color: #fff; font: 900 14px var(--font); cursor: pointer; pointer-events: auto; transition: opacity 0.25s, transform 0.25s; }
+.hx-wardrobe.empty { opacity: 0; pointer-events: none; transform: translateX(30px); }
 .hx-weapon.empty { opacity: 0; transform: translateX(30px); }
 .hx-wmain { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; }
 .hx-wico { --c: #ff8a1f; width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; background: var(--c); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2); font: 900 24px var(--font); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
@@ -309,6 +311,7 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 /* bottom-right */
 .hud .hud-tabhint { bottom: var(--hz-tab, 14px); right: var(--hz-edge); }
 .hud .hx-weapon { bottom: var(--hz-weapon, 56px); right: var(--hz-edge); }
+.hud .hx-wardrobe { bottom: var(--hz-wardrobe, 56px); right: var(--hz-edge); }
 /* smooth re-stacking */
 .hud .hud-top, .hud .hx-token, .hud .hx-right, .hud .hn-quests, .hud .hud-toasts, #ui .w3cs .wave, #ui .r2-list, #ui .r2-item { transition: top 0.25s ease, bottom 0.25s ease, opacity 0.3s, transform 0.3s; }
 /* Enter inside the destination slot. Interpolating bottom on a context
@@ -465,7 +468,7 @@ html.hz-play .tb-retry { bottom: max(96px, calc(var(--hz-bc-end, 0px) + 10px)) !
 
 /* First-person hands need both lower corners. The controls move to the
    right stack, leaving the reticle and injury feedback visible. */
-.hud.has-host :is(.hud-controls,.hx-hints,.hx-spells,.hx-weapon,.hx-knack) { display:none }
+.hud.has-host :is(.hud-controls,.hx-hints,.hx-spells,.hx-weapon,.hx-wardrobe,.hx-knack) { display:none }
 .hx-host[hidden], .hx-borrow[hidden], .hb-hint[hidden] { display:none }
 .hx-host, .hx-borrow {
   position:absolute; pointer-events:none; box-sizing:border-box; color:#fff;

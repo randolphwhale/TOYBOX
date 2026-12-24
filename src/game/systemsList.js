@@ -1,7 +1,7 @@
 // Systems & displays: every game system and every on-screen display a level can have, in one list (docs: PIECE-CHECKLIST section 8).
 // The editor's list, the rule "show or hide a display", the World (pieces of a system that is off become scenery) and the HUD all
 // read the records below. What a maker chose is stored as described in systemsRecord.js; what a level needs, and why, is worked out in
-// systems.js. No imports here, so any module can read the list.
+// systems.js. Its only import has none itself, so any module can read the list.
 //
 // A record:
 //   id, label, icon, blurb   what the list shows
@@ -28,6 +28,9 @@
 //   early    true: "From the start" can be chosen, because the display has something to show before it is needed
 //   alone    true: one of the basic displays, listed even when nothing in the level calls for it
 
+import { clothesHere } from './wardrobeRecord.js';
+
+const outfitHas = (l, key, f = () => true) => Object.values(l.settings?.wardrobe?.outfits || {}).some((o) => (o?.[key] || []).some(f)); // an outfit that brings weapons or spells
 const has = (re) => (l) => (l.parts || []).some((p) => re.test(p?.type || ''));
 const near = (ctx, p, r) => !!p && !!ctx.player?.pos && ctx.player.pos.distanceToSquared(p) < r * r;
 const objective = (l, ...t) => (l.settings?.objectives || []).some((o) => t.includes(o?.type));
@@ -70,13 +73,16 @@ export const SYSTEMS = [
     hold: (c) => (c.entities || []).some((e) => /^vendor_stall$|^shop_/.test(e.part?.type || '') && near(c, e.pos, 4)) },
   { id: 'lives', label: 'Lives', icon: 'heart', blurb: 'Tries left in this game', el: ['.hud .hud-count.lives'], first: 'start', early: true, uses: (l, g) => g?.options?.lives > 0 && 'the game has lives',
     need: (l, k, g) => g?.options?.lives > 0 && 'Pip can run out of lives', matters: 'Pip loses or gains a life. Stays while one is left', watch: (c) => c.gameInfo?.runner?.run?.lives, hold: (c) => c.gameInfo?.runner?.run?.lives === 1 },
-  { id: 'weapon', label: 'Gear in hand', icon: 'gear', blurb: 'The weapon or tool being held, and its ammo', el: ['.hud .hx-weapon'], first: 'needed', uses: (l) => (l.settings?.startGear?.length > 0 && 'starting gear') || (has(/^gear_/)(l) && 'gear placed'),
-    need: (l, k) => first(l, k, (t) => t.startsWith('gear_') && k.runsOut(t.slice(5)), 'can run out') || ((l.settings?.startGear || []).some((x) => k.runsOut(x?.id || x)) && 'the starting gear can run out'), now: (c, k) => !!c.equipment?.active && k.runsOut(c.equipment.active),
+  { id: 'weapon', label: 'Gear in hand', icon: 'gear', blurb: 'The weapon or tool being held, and its ammo', el: ['.hud .hx-weapon'], first: 'needed', uses: (l) => (l.settings?.startGear?.length > 0 && 'starting gear') || (outfitHas(l, 'gear') && 'an outfit with a weapon') || (has(/^gear_/)(l) && 'gear placed'),
+    need: (l, k) => first(l, k, (t) => t.startsWith('gear_') && k.runsOut(t.slice(5)), 'can run out') || ((l.settings?.startGear || []).some((x) => k.runsOut(x?.id || x)) && 'the starting gear can run out') || (outfitHas(l, 'gear', k.runsOut) && 'an outfit\u2019s weapon can run out'), now: (c, k) => !!c.equipment?.active && k.runsOut(c.equipment.active),
     matters: 'Pip swaps, fires, reloads or picks up ammo, or fuel changes', watch: (c) => { const E = c.equipment, id = E?.active, L = c.player?.loadout; return [id, E?.back, id && E.ammo?.(id), id && E.clip?.(id), Math.round((L?.fuel || 0) * 10)].join(); }, hold: (c) => { const L = c.player?.loadout; return L?.reloadT > 0 || L?.charge > 0.02; } },
-  { id: 'spells', label: 'Spells and mana', icon: 'spells', blurb: 'The spell cards and the mana bar', el: ['.hud .hx-spells'], first: 'needed', uses: (l, g, k) => (l.settings?.startSpells?.length > 0 && 'starting spells') || ((l.parts || []).some((p) => /^spell_|^mana_|^fusion_primer$|^cb_deck_table$/.test(p?.type || '') || (p?.type?.startsWith('gear_') && k.usesMana(p.type.slice(5)))) && 'a spell or staff placed'),
-    need: (l, k) => !freeSpells(l) && (first(l, k, /^spell_|^fusion_primer$|^cb_deck_table$/, 'uses mana') || (l.settings?.startSpells?.length > 0 && 'the starting spells use mana') || first(l, k, (t) => t.startsWith('gear_') && k.usesMana(t.slice(5)), 'uses mana')),
+  { id: 'spells', label: 'Spells and mana', icon: 'spells', blurb: 'The spell cards and the mana bar', el: ['.hud .hx-spells'], first: 'needed', uses: (l, g, k) => (l.settings?.startSpells?.length > 0 && 'starting spells') || (outfitHas(l, 'spells') && 'an outfit with spells') || ((l.parts || []).some((p) => /^spell_|^mana_|^fusion_primer$|^cb_deck_table$/.test(p?.type || '') || (p?.type?.startsWith('gear_') && k.usesMana(p.type.slice(5)))) && 'a spell or staff placed'),
+    need: (l, k) => !freeSpells(l) && (first(l, k, /^spell_|^fusion_primer$|^cb_deck_table$/, 'uses mana') || (l.settings?.startSpells?.length > 0 && 'the starting spells use mana') || (outfitHas(l, 'spells') && 'an outfit\u2019s spells use mana') || first(l, k, (t) => t.startsWith('gear_') && k.usesMana(t.slice(5)), 'uses mana')),
     now: (c) => !!c.spells && !c.spells.free && (c.spells.deck?.length > 0 || c.spells.mana < c.spells.maxMana - 0.5),
     matters: 'Pip casts, picks a spell, has too little mana, or mana refills', watch: (c) => { const S = c.spells; return S ? [S.deck?.map((d) => d.id + d.level), S.selected, Math.round(S.mana), S.lastCast?.t, S.lastFail?.t].join() : ''; }, hold: (c) => !!c.spells?.armed },
+  { id: 'wardrobe', label: 'Wardrobe', icon: 'costume', blurb: 'A shirt and its key: opens the menu where Pip changes clothes. When he may change is set in Pip\u2019s wardrobe', el: ['.hud .hx-wardrobe'], first: 'needed', needs: (c) => !!c.wardrobe?.something(),
+    uses: (l) => (l.settings?.wardrobe && l.settings.wardrobe.when !== 'never' && 'Pip\u2019s wardrobe') || (!!clothesHere(l) && 'clothes to find'), need: (l) => !!clothesHere(l) && 'Pip finds clothes here, and this is how he puts them on',
+    now: (c) => !!c.wardrobe?.something() && c.wardrobe.when !== 'never', matters: 'Pip gets or changes clothes', watch: (c) => c.wardrobe?.version },
   { id: 'quests', label: 'Townsfolk quests', icon: 'characters', blurb: 'The list of errands from townsfolk', el: ['.hud .hn-quests'], first: 'needed', uses: (l) => has(/^npc_|^quest_/)(l) && 'townsfolk placed',
     free: 'A reminder. Townsfolk repeat what they want', matters: 'an errand starts, moves on or is done' },
   { id: 'boss', label: 'Boss health', icon: 'enemies', blurb: 'A wide bar while a boss is near', el: ['.hud .hx-boss'], first: 'needed', uses: (l) => has(/boss/)(l) && 'a boss placed',

@@ -47,6 +47,8 @@ import { h, propSpec } from './dom.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS } from '../play/powerups.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
+import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
+import { garmentOf, OWN } from '../play/player/pipwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
 import { scaleLimitsOf } from '../terrain/index.js';
@@ -853,6 +855,7 @@ function renderSections(ui, ed, parts, defs) {
   const items = ids.map((id) => {
     const b = BUILTIN[id] || {}; const reg = sections.get(id) || {};
     const appliesFn = reg.appliesTo || b.applies;
+    if (defs.some((d) => d?.noSections?.includes(id))) return null; // options that would do nothing for this piece
     try { if (appliesFn && !appliesFn(c)) return null; } catch (e) { return null; }
     return { id, b, reg, order: reg.order ?? b.order ?? 100 };
   }).filter(Boolean).sort((a, b) => a.order - b.order);
@@ -860,7 +863,7 @@ function renderSections(ui, ed, parts, defs) {
     let on = false; try { on = !!(reg.isOn ? reg.isOn(c) : b.on?.(c)); } catch (e) {}
     let summary = ''; try { summary = (reg.summary ? reg.summary(c) : b.summary?.(c)) || ''; } catch (e) { summary = ''; }
     c.summary = summary;
-    const open = secIsOpen(id, on);
+    const open = secIsOpen(id, on || !!reg.startsOpen);
     const color = reg.color || b.color || '#4d8dff';
     const panel = hostPanelFor(id);
     const body = h('div', { class: 'tb-xsec-b' });
@@ -1044,7 +1047,7 @@ export function renderProps(ui, ed) {
     kids.push(...levelSettingsSections(ui, ed, startPowerupPicker));
     const has = (t) => lvl.parts.some((p) => p.type === t);
     const tips = [];
-    if (ed.def('start') && !has('start')) tips.push('Add a <b>Start</b> marker (Items) so the hero knows where to begin.');
+    if (ed.def('start') && !has('start')) tips.push('Place <b>Pip</b> (Characters) where the level begins.');
     if (ed.def('goal_star') && !has('goal_star')) tips.push('Add a <b>Goal Star</b> (Items) or a boss that drops one, so the level can be won.');
     if (!tips.length) tips.push('Tip: point at a part and press <kbd>I</kbd> to pick up its type, then keep building with it.');
     kids.push(h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>' + tips.join('<br>') + '</div>' }));
@@ -1105,6 +1108,21 @@ function brushPanel(ui, ed, kids, acts) {
 registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
+
+// Pip himself: his clothes and his moves
+registerPropSection({
+  id:'pip',title:'Pip’s wardrobe',icon:'costume',order:1,startsOpen:true,color:'#ff8a3d',
+  appliesTo:c=>c.parts.length===1&&c.parts[0].type==='start',
+  isOn:c=>c.has('wear'),summary:c=>c.has('wear')?'Dressed for this level':'As he comes',
+  render(el,c){
+    const level=c.ed.store.getLevel(),p=c.parts[0].props||{},outfit=p.outfit&&level.settings.wardrobe?.outfits?.[p.outfit]?.name;
+    const on=Object.entries(p.wear||{}).filter(([slot,v])=>!(v&&OWN[slot]?.[0]===v[0]&&!v[1])).map(([slot,v])=>v&&garmentOf(slot,v)?.label).filter(Boolean);
+    el.append(h('p',{class:'tb-xnote'},outfit?`He begins here as ${outfit}.`:p.wear?`He begins here in: ${on.join(', ').toLowerCase()||'his own clothes'}.`:'He keeps on what he wore in the level before.'),
+      h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+' Open Pip’s wardrobe'}),
+      h('p',{class:'tb-row-note',style:{margin:'7px 0'}},'Changing clothes: '+wardrobeSummary(level)),
+      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'level'}),html:icon('boots',16)+' Open Pip’s moves'}));
+  }
+});
 
 // a zone's own moves, follow-ups and jump sizes ($moves, $chains, $jumps): what is set, and the way into Pip's moves
 const ZONE_KEYS=['$moves','$chains','$jumps'];

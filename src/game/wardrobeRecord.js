@@ -1,0 +1,49 @@
+// What a maker says about Pip's clothes, and nothing else (no imports: the game, the editor and the displays list read it).
+//   settings.wardrobe, in a level and for a whole game (game.options.wardrobe); the level's keys win, and outfits and clothes join
+//     when      when Pip can change: 'auto' (once he owns something to change into) | 'any' | 'rooms' (only in changing rooms)
+//               | 'events' (only when a rule opens the wardrobe) | 'never'
+//     from      what he can choose from: 'found' (what he owns) | 'outfits' (the maker's outfits, whole) | 'all' (every piece of clothing)
+//     effects   true: clothes change how he plays. Off unless the maker turns it on
+//     clothes   { 'hat:cap': [{ id: 'jump', value: 20 }] }   what each one does (play/effects.js), whoever wears it
+//     owns      ['hat:cap', ...]                             what he owns from the start
+//     outfits   { <id>: { name, wear, effects, gear: [weapon ids], spells: [spell ids], once, lock } }
+//               once: its weapons are given one time and stay his. lock: he can't put them away while he wears it
+//   A Pip piece may carry props.wear, or props.outfit (one of the outfits): what he has on when this level begins. Without it he keeps
+//   what he was wearing.
+export const WHEN = { auto: 'Auto', any: 'Any time', rooms: 'Only in changing rooms', events: 'Only at events', never: 'Never' };
+export const FROM = { found: 'What he has found', outfits: 'Your outfits', all: 'Everything' };
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const effects = (l) => (Array.isArray(l) ? l : []).filter((e) => isObj(e) && typeof e.id === 'string' && /^[\w:]{1,40}$/.test(e.id)).slice(0, 12).map((e) => ({ id: e.id, value: typeof e.value === 'boolean' ? e.value : Number.isFinite(+e.value) ? +e.value : 1 }));
+const ids = (l, n) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === 'string' && /^[\w:.-]{1,60}$/.test(x)))].slice(0, n);
+export function mergeWardrobe(...layers) {
+  const out = {};
+  for (const l of layers) if (isObj(l)) for (const [k, v] of Object.entries(l)) {
+    if (v === undefined || v === null) continue;
+    if (k === 'clothes' || k === 'outfits') { out[k] = { ...out[k], ...v }; for (const x in out[k]) if (out[k][x] === null) delete out[k][x]; }
+    else if (k === 'owns') out[k] = [...new Set([...(out[k] || []), ...v])];
+    else out[k] = v;
+  }
+  return out;
+}
+// a record as it may be stored or played: only what is understood. null when nothing is left
+export function cleanWardrobe(w) {
+  if (!isObj(w)) return null; const out = {};
+  if (WHEN[w.when]) out.when = w.when; if (FROM[w.from]) out.from = w.from; if (typeof w.effects === 'boolean') out.effects = w.effects;
+  const owns = ids(w.owns, 200); if (owns.length) out.owns = owns;
+  for (const [k, l] of Object.entries(isObj(w.clothes) ? w.clothes : {})) { if (l === null) (out.clothes ??= {})[k] = null; const e = effects(l); if (e.length && /^\w+:\w+$/.test(k)) (out.clothes ??= {})[k] = e; }
+  for (const [k, o] of Object.entries(isObj(w.outfits) ? w.outfits : {})) {
+    if (!/^[\w-]{1,40}$/.test(k)) continue; if (o === null) { (out.outfits ??= {})[k] = null; continue; } if (!isObj(o)) continue;
+    const c = { name: String(o.name || 'Outfit').slice(0, 40), wear: isObj(o.wear) ? o.wear : {} }, e = effects(o.effects), g = ids(o.gear, 4), s = ids(o.spells, 5);
+    if (e.length) c.effects = e; if (g.length) c.gear = g; if (s.length) c.spells = s; if (o.once) c.once = true; if (o.lock) c.lock = true; (out.outfits ??= {})[k] = c;
+  }
+  return Object.keys(out).length ? out : null;
+}
+export const clothesKey = (slot, v) => slot + ':' + (Array.isArray(v) ? v[0] : v);
+// pieces that bring clothes into the level (the clothes item; anything carrying props.gives with a slot:garment)
+export const GIVES_CLOTHES = /^clothes_item$/;
+export const CHANGING_ROOM = /^changing_room$/;
+// is there something here to wear that needs a way to wear it? -> the first such piece or rule, or null
+export function clothesHere(level) {
+  const p = (level?.parts || []).find((x) => GIVES_CLOTHES.test(x?.type || '') && x.props?.then !== 'wear'); if (p) return { part: p };
+  const r = (level?.ext?.rules || []).find((x) => x?.enabled !== false && (x.then || []).concat(x.else || []).some((a) => a?.do === 'ownClothes')); return r ? { rule: r } : null;
+}
