@@ -16,8 +16,11 @@ export default {
         put(P, K.shadeBelow(K.loft([...wide([[-0.05, 0.305, 0.29], [-0.015, 0.34, 0.325], [0.08, 0.342, 0.327], [0.2, 0.295, 0.28], [0.31, 0.22, 0.21]], b), [0.36, 0.17, 0.165], [0.4, 0.2, 0.195], [0.44, 0.15, 0.145]], { seg: 13, rings: 6 }), -0.1, 0.12, 0.84), c, P.J.spine); sleeves(P, c, 1.2);
       }, { over: 1 }),
     },
-    bottom: { // a plain bell with tights under it
-      skirt: garment('Skirt', [GREEN, '#f3ead8'], (P, [c, tights], b) => { put(P, K.loft(wide(P.over > 1 ? [[-0.215, 0.27, 0.26], [-0.21, 0.375, 0.36], [-0.165, 0.31, 0.3], [-0.05, 0.29, 0.275], [0.02, 0.25, 0.235]] : [[-0.185, 0.27, 0.26], [-0.18, 0.385, 0.37], [-0.08, 0.335, 0.32], [0.02, 0.27, 0.255]], b), { seg: 13, rings: 3 }), c, P.J.hips); legs(P, tights); }),
+    bottom: { // a plain bell
+      skirt: garment('Skirt', [GREEN], (P, [c], b) => { put(P, K.loft(wide(P.over > 1 ? [[-0.215, 0.27, 0.26], [-0.21, 0.375, 0.36], [-0.165, 0.31, 0.3], [-0.05, 0.29, 0.275], [0.02, 0.25, 0.235]] : [[-0.185, 0.27, 0.26], [-0.18, 0.385, 0.37], [-0.08, 0.335, 0.32], [0.02, 0.27, 0.255]], b), { seg: 13, rings: 3 }), c, P.J.hips); }, { leaves: ['legs'] }),
+    },
+    legs: { // socks and tights: worn under a skirt, out of sight under trousers
+      tights: garment('Tights', ['#f3ead8'], (P, [c]) => { if (!P.trousers) legs(P, c); }),
     },
     face: { // two fat rims that meet over the nose; no lenses, so the eyes stay clear
       roundglasses: garment('Round glasses', ['#5b3192'], (P, [c]) => {
@@ -35,5 +38,5 @@ export default {
     },
   },
   heads: { nan: { skin: '#ffd0a8', nose: '#f79a80', noseR: 0.06, hair: 'bun', hairC: '#dcdce6', cheek: '#ff9a90' } },
-  outfits: { nan: { top: ['cardigan', PURPLE], bottom: ['skirt', GREEN], shoes: ['boots', '#5b3192'], face: ['roundglasses', '#5b3192'] } },
+  outfits: { nan: { top: ['cardigan', PURPLE], bottom: ['skirt', GREEN], legs: ['tights', '#f3ead8'], shoes: ['boots', '#5b3192'], face: ['roundglasses', '#5b3192'] } },
 };

@@ -12,7 +12,6 @@ import { woodMat, steel } from './_plain.js';
 const { THREE, V3, mix, sstep } = K;
 const D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, t1: 0.11, ankle: 0.115, head: 0.35 };
 const SKIN = '#ffcf9e', NONE = '#010203'; // NONE marks a shape that is not wanted
-const LEAVE_OUT = { skirt: [1] }; // colours of parts that make no sense empty: the tights under a skirt (skin is always left out)
 const cloth = () => K.mat('#ffffff', { vertexColors: true }), satin = () => K.mat('#ffffff', { vertexColors: true, finish: 'satin' });
 
 // ---------- a garment without anyone in it
@@ -56,7 +55,7 @@ function garment(slot, id, colours, pose, flat = 1) {
     for (let i = 0; i < P3.length; i += 3) { v.fromArray(P3, i); if (B) { let a = 0; const y = v.y; for (let k = 1; k < ys.length; k++) if (y < ys[k] + blend) a = k; const t = a ? sstep(ys[a] + blend, ys[a] - blend, y) : 1; w.copy(v).applyMatrix4(B[a]); if (a && t < 1) w.lerp(v.clone().applyMatrix4(B[a - 1]), 1 - t); v.fromArray(N3, i).transformDirection(B[t > 0.5 || !a ? a : a - 1]).toArray(N3, i); w.toArray(P3, i); } else { v.applyMatrix4(M).toArray(P3, i); v.fromArray(N3, i).applyMatrix3(new THREE.Matrix3().getNormalMatrix(M)).normalize().toArray(N3, i); } }
     const o = new THREE.BufferGeometry(); for (const [k, a] of [['position', P3], ['normal', N3], ['color', col]]) o.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(P3.length / 3 * 2, 2)); parts[mat.userData.opts?.finish === 'satin' ? 1 : 0].push(o);
   } };
-  fn(P, fn.colours.map((c, i) => (c === SKIN || LEAVE_OUT[id]?.includes(i) ? NONE : given[i] || c)), 1);
+  fn(P, fn.colours.map((c, i) => (c === SKIN ? NONE : given[i] || c)), 1);
   if (slot === 'hands') for (const k of 'LR') P.add(K.loft([[-0.045, 0.06, 0.06], [-0.03, 0.085, 0.078], [0.03, 0.085, 0.078]], { seg: 10, rings: 2 }), K.mat([].concat(colours || fn.colours)[0]), J['hand' + k]); // the cuff, as on Lad's own mittens
   if (id === 'cap') P.add(K.loft([[-0.055, 0.34, 0.334], [-0.045, 0.37, 0.364], [0.05, 0.37, 0.364]], { seg: 13, rings: 1 }), K.mat('#' + new THREE.Color([].concat(colours || fn.colours)[0]).multiplyScalar(0.45).getHexString()), J.hat); // a dark inner band: without a head in it there is a gap between dome and peak
   const box = new THREE.Box3(), list = []; parts.forEach((l, i) => { for (const g of l) { if (flat !== 1) g.scale(1, 1, flat); g.computeBoundingBox(); box.union(g.boundingBox); list.push([g, i ? satin() : cloth()]); } });
@@ -95,7 +94,7 @@ function hung(slot, id, colours, size = 1, neck = null, lo = false) {
   else if (slot === 'face') { add(l, arms(0.5), woodMat(), [0, 0, 0], 1.15 * size); wear(l, G, [0, -0.905 * 1.15 * size, -0.2 * size], 1.15 * size); }
   else if (/dungarees/.test(id)) { const k = 1.4 * size; add(l, arms(0.34), woodMat()); wear(l, G, [0, (id === 'bibdungarees' ? -0.09 : -0.05) * size - 0.374 * k, 0], k); }
   else { // held by two clips, so its top is pressed flat
-    const k = Math.min(0.88 / S.x, 0.48 / S.y) * size, x = { bottom: 0.2, shoes: 0.203 * k, hands: 0.16 * k }[slot], y = -0.08 - LEAN * x; // y: just inside the wood's lower edge
+    const k = Math.min(0.88 / S.x, 0.48 / S.y) * size, x = { bottom: 0.2, legs: 0.128 * k, shoes: 0.203 * k, hands: 0.16 * k }[slot], y = -0.08 - LEAN * x; // y: just inside the wood's lower edge
     if (slot !== 'shoes') { const h = slot === 'hands' ? 0.1 : 0.2; for (const [g] of G.list) mitre(g, (v) => { v.z *= mix(1, slot === 'hands' ? 0.45 : 0.24, sstep(top - h, top - h * 0.2, v.y)); }); }
     add(l, arms(0.42), woodMat()); for (const s of [-1, 1]) add(l, clip(slot === 'bottom' ? 0.22 : slot === 'hands' ? 0.17 : 0.11, lo), STEEL(), [s * x, y - 0.18, 0]); wear(l, G, [0, y - 0.13 - top * k, 0], k);
   }

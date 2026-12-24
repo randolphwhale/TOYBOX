@@ -5,18 +5,18 @@
 // const undress = dressLad(pm, wear, skin)   PlayerModel._applyLook calls it; undress() takes everything off again.
 import * as THREE from 'three';
 import { figure, hangs, slimLeg, SLIM, CUT } from './lass.js';
-import { WARDROBE, together } from '../../successor/models/wardrobe/index.js';
+import { WARDROBE, together, BASE, bareArms } from '../../successor/models/wardrobe/index.js';
 
-export const SLOTS = ['hat', 'face', 'neck', 'top', 'back', 'hands', 'bottom', 'shoes'];
+export const SLOTS = ['hat', 'face', 'neck', 'top', 'back', 'hands', 'bottom', 'legs', 'shoes'];
 // his own clothes, and which colours of the model each one is
 export const OWN = { hat: ['bobble', 'hat', 'hatDark', 'hatStripe', 'pom'], neck: ['scarf', 'scarf'], top: ['sweater', 'shirt'], hands: ['mittens', 'mitten'], bottom: ['shorts', 'shorts'], shoes: ['boots', 'boot'] };
 const LASS_OWN = { ...OWN, bottom: ['bellskirt', 'shorts'] }; // Lass wears a skirt where he wears shorts
 export const ownOf = (who) => (who === 'lass' ? LASS_OWN : OWN);
 // clothes only she has: built into her model, so there is a name and a colour here and no shape. On Lad they stand for his own
-const HERS = { bottom: { bellskirt: { label: 'Flared skirt', colours: ['#34449a'], hides: [], over: 0 } } };
+const HERS = { bottom: { bellskirt: { label: 'Flared skirt', colours: ['#34449a'], hides: [], over: 0, leaves: ['legs'] } } };
 // every garment one of them can choose in a slot, { id: garment }, the hero's own first
 export const wardrobeOf = (slot, who) => ({ ...(who === 'lass' ? HERS[slot] : null), ...WARDROBE[slot] });
-const BARE = { top: ['tee'], shoes: ['barefoot'], hands: ['mittens'], bottom: ['shorts'] }; // with nothing on: the plain clothes underneath, bare feet and hands
+const BARE = { shoes: ['barefoot'], hands: ['mittens'] }; // with nothing on: bare feet and hands. Everything else shows the plain vest and shorts underneath (BASE)
 const S = 1.25, SKIN = '#ffcf9e', hex = (c) => new THREE.Color(c).getHex(), D = { hip: 0.345, neck: 0.755, shX: 0.205, shY: 0.655, a1: 0.11, a2: 0.1, hipX: 0.128, t1: 0.11, ankle: 0.115, head: 0.35 };
 
 // the name of 'hat:cap' or 'outfit:knight' in a sentence. Outfits have their names in the level: `outfits` = settings.wardrobe.outfits
@@ -71,18 +71,19 @@ export function dressLad(pm, wear, skin = 0xffcf9e) {
       if (lass && p && parent === J.spine && p.z > 0.15) mesh.position.z += 0.03 - CUT.front; // buttons and badges sit on her front
       if (lass && !p && (parent === J.spine || parent === J.hips)) { // the same clothes, fitted to her figure; a long coat or a robe hangs like her skirt and takes its place
         const y0 = parent === J.spine ? 0.02 : 0; figure(geo, y0); if (slot === 'bottom' && P.over > 1 && hangs(geo, y0)) geo.scale(0.94, 1, 0.94); if (y0 && slot === 'bottom') { geo.scale(1.06, 1, 1.06); const q = geo.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) + 0.03 * Math.min(1, Math.max(0, q.getZ(i) / 0.08))); } // a bib stays over the shirt
-        if (hangs(geo, y0)) { lets.push(pm.cloth.hang(mesh, y0)); if (slot === 'top') { if (pm.skirt.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); } } }
+        if (hangs(geo, y0)) { lets.push(pm.cloth.hang(mesh, y0)); if (slot === 'bottom') { pm.cloth.lapMat = m; lets.push(() => { pm.cloth.lapMat = null; }); } if (slot === 'top') { if (pm.skirt.visible) { pm.skirt.visible = false; hidden.push(pm.skirt); } } }
       }
       return mesh;
     },
   };
-  together(P, { top: garmentOf('top', wear.top), neck: wear.neck || (wear.neck === undefined && pm.scarfRing.visible) });
+  together(P, { top: garmentOf('top', wear.top), neck: wear.neck || (wear.neck === undefined && pm.scarfRing.visible), bottom: garmentOf('bottom', wear.bottom) || (wear.bottom === null ? null : garmentOf('bottom', ownOf(pm.who).bottom)) });
+  // what nothing covers: the plain vest and shorts, and his skin. Lass has hers built in, because her skirt shows her legs
+  const hide = (list) => { for (const o of list || []) if (o.visible) { o.visible = false; hidden.push(o); } }, base = (what) => (what === 'shorts' && lass ? null : BASE[what](P, skinC));
   for (slot of SLOTS) {
     let v = wear[slot]; if (isOwn(slot, v, pm.who)) continue;
-    for (const o of parts[slot] || []) if (o.visible) { o.visible = false; hidden.push(o); }
-    if (v === null) { v = BARE[slot]; if (!v) continue; if (slot === 'hands') v = ['mittens', skinC]; if (slot === 'bottom') v = null; }
-    if (!v) { for (const o of parts[slot] || []) o.visible = true; continue; } // his shorts always stay on
-    const g = garmentOf(slot, v), given = [].concat(v[1] || []); if (!g) continue;
+    hide(parts[slot]);
+    if (v === null) { if (slot === 'top') base('vest'); if (slot === 'bottom') base('shorts'); v = BARE[slot]; if (!v) continue; if (slot === 'hands') v = ['mittens', skinC]; }
+    const g = garmentOf(slot, v), given = [].concat(v[1] || []); if (!g) continue; if (slot === 'bottom') { if (P.trousers) hide(parts.under); else base('shorts'); } if (slot === 'top' && g.leaves.includes('arms')) bareArms(P, skinC);
     try { g(P, g.colours.map((c, i) => given[i] || (c === SKIN ? skinC : c))); } catch (e) { console.error('[wear ' + slot + ' ' + v[0] + ']', e); }
   }
   return () => {
