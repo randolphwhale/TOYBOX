@@ -40,7 +40,7 @@ export function openArcade(machine, { title = 'ARCADE', color = '#ff9a2e', targe
   S.slot.innerHTML = ''; machine.canvas.setAttribute('data-live', ''); machine.canvas.setAttribute('data-pixels', ''); S.slot.appendChild(machine.canvas);
   S.title.textContent = named(title); S.el.style.setProperty('--c', color);
   S.goal.textContent = target > 0 ? `Goal ${target}` : ''; footHints();
-  S.el.style.display = 'grid'; requestAnimationFrame(() => S.el?.classList.add('on'));
+  S.el.style.display = 'grid'; void S.el.offsetWidth; S.el.classList.add('on'); // measured once in between, so that it fades in
   S.modal = openModal('arcade', { pointer: false, block: false, back: () => { if (onBack) onBack(); else closeArcade(machine); }, close: () => closeArcade(machine) });
   return true;
 }

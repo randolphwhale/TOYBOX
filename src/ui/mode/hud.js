@@ -47,7 +47,7 @@ export function createModeHud(ctx, M) {
     w.place = key; Object.assign(w.el.style, { left: pl.left + 'px', top: pl.top + 'px', transform: tf, transformOrigin: pl.origin }); w.el.style.setProperty('--tf', tf); w.el.style.setProperty('--s', SIZE_K[size] || 1);
   }
   function syncWidgets(W, H, k, force) {
-    let res = null; const corner = [];
+    let res = null; const stacks = [];
     for (const e of M.hudParts) {
       let w = widgets.get(e);
       if (!w) { const el = document.createElement('div'); el.className = 'md-w'; root.append(el); w = { el, key: null, type: e.part.type, place: '' }; widgets.set(e, w); }
@@ -67,19 +67,26 @@ export function createModeHud(ctx, M) {
         if (bump) { w.el.classList.remove('bump'); void w.el.offsetWidth; w.el.classList.add('bump'); }
       }
       let pl = placeStyle(s, W, H, k); const an = s.anchor || 'tc';
-      if (an === 'tl' || an === 'tr' || an === 'bl' || an === 'br') { if (!res) { try { res = HudLayout.reserved(W, H); } catch (err) { res = []; } } corner.push({ w, an, size: s.size, was: pl.top, pl: keepOut(pl, an, res) }); continue; }
-      put(w, pl, s.size);
+      const edge = /^[tb]/.test(an), side = /[lr]$/.test(an);
+      if (!edge) { put(w, pl, s.size); continue; }
+      const was = pl.top; if (side) { if (!res) { try { res = HudLayout.reserved(W, H); } catch (err) { res = []; } } pl = keepOut(pl, an, res); }
+      stacks.push({ w, an, size: s.size, was, pl });
     }
-    // the ones under a corner widget that moved out of the way make room for it, with the space between them as the maker left it
-    for (const an of new Set(corner.map((c) => c.an))) {
-      const dir = an[0] === 't' ? 1 : -1, list = corner.filter((c) => c.an === an).sort((a, b) => (a.was - b.was) * dir);
+    // the ones below a widget that moved out of the way, or that is larger than the space left for it, make room for it, with the space
+    // between them as the maker left it. Two in the same place (shown in turn) stay there
+    for (const an of new Set(stacks.map((c) => c.an))) {
+      const dir = an[0] === 't' ? 1 : -1, list = stacks.filter((c) => c.an === an).sort((a, b) => (a.was - b.was) * dir);
+      for (const c of list) { c.h = c.w.el.offsetHeight; c.wide = c.w.el.offsetWidth; }
       list.forEach((c, i) => {
-        const p = list[i - 1], moved = p ? p.pl.top - p.was : 0;
-        if (moved && (p.pl.top - c.pl.top) * dir + p.w.el.offsetHeight > -4) c.pl = { ...c.pl, top: c.was + moved };
+        for (const p of list.slice(0, i)) {
+          const apart = Math.abs(p.pl.left - c.pl.left), beside = an[1] === 'c' ? apart >= (p.wide + c.wide) / 2 : apart >= ((p.pl.left < c.pl.left) === (an[1] === 'l') ? p.wide : c.wide);
+          if (!p.h || !c.h || beside || (c.was - p.was) * dir < 20 * k) continue;
+          const least = p.pl.top + dir * p.h; if ((c.pl.top - least) * dir >= 0) continue;
+          const kept = c.was + p.pl.top - p.was; c.pl = { ...c.pl, top: Math.round(dir > 0 ? Math.max(kept, least) : Math.min(kept, least)) };
+        }
         put(c.w, c.pl, c.size);
       });
     }
-    if (reach && (force || (tick = (tick + 1) % 20) === 1)) { let h = 0; for (const [e, w] of widgets) if ((e.spec().anchor || 'tc') === 'tc' && w.el.style.display !== 'none' && w.type !== 'md_hud_message') { const b = w.el.offsetTop + w.el.offsetHeight; if (b < H * 0.4) h = Math.max(h, b); } if (h !== reachH) { reachH = h; reach.style.height = Math.max(0, h - 12) + 'px'; } }
     for (const [e, w] of widgets) if (!M.hudParts.has(e)) { w.el.remove(); widgets.delete(e); }
   }
   let autoKey = '';

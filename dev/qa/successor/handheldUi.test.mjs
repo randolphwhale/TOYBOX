@@ -149,6 +149,16 @@ try {
       assert.deepEqual(bad, [], `${w}x${h} at ${z}`);
     }
   });
+  await test('HUD size reaches every play display, inside the main play screen or beside it', async () => {
+    const units = []; await pg.keyboard.down('KeyR'); await sleep(250); await pg.keyboard.up('KeyR'); // the ring round the retry key stands beside the main play screen
+    await until(() => document.querySelector('.tb-retryall'));
+    for (const z of [1, 1.3]) {
+      await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); }, z); await sleep(700);
+      units.push(await ev(() => { const e = document.querySelector('.tb-retryall'); return [parseFloat(e.style.getPropertyValue('--u')), parseFloat(e.style.getPropertyValue('--u0'))]; }));
+    }
+    await ev(() => { const d = document.documentElement; delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); app.resize(); });
+    assert.ok(Math.abs(units[1][0] / units[0][0] - 1.3) < 0.01 && units[1][1] === units[0][1], `one unit is ${units[0]} and then ${units[1]}`);
+  });
   assert.deepEqual(errors, []);
 } catch (e) { offenders.push(String(e.stack || e).slice(0, 400)); }
 await close(); finish({ name: 'handheldUi', status: offenders.length ? 'FAIL' : 'PASS', summary: `${n} checks`, metrics: { checks: n }, offenders, notes: [] });
