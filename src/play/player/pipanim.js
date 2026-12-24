@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/math.js';
 import { reach } from './piprig.js';
-import { girthOf } from './climb.js';
+import { barkOf } from './climb.js';
 import { PipSwoosh } from './pipswoosh.js';
 import { PipCarry } from './pipcarry.js';
 
@@ -72,7 +72,7 @@ export class PipAnim {
   drop(list, j) { list[j].on = false; }
 
   // Grips: `homes` = where each hold would ideally be now, in the support's own flat coordinates. Returns held positions + lift.
-  hold(key, homes, vu, vv, dt, { thr = 0.17, ahead = 0.24, snap = null, reset = false, rush = 0 } = {}) { // rush: a hold left this far behind is let go even while the other limb is moving
+  hold(key, homes, vu, vv, dt, { thr = 0.17, ahead = 0.24, snap = null, reset = false, rush = 0, lead = -1, quick = 1 } = {}) { // rush: a hold left this far behind is let go even while the other limb is moving
     let G = this.grips.get(key);
     if (!G || reset || G.frame !== this.frameN - 1) this.grips.set(key, (G = { list: homes.map(([u, v]) => { const q = { u, v, t: 1, d: 0.1, fu: u, fv: v, tu: u, tv: v, lift: 0 }; if (snap) snap(q); q.tu = q.u; q.tv = q.v; return q; }), last: -1 }));
     G.frame = this.frameN;
@@ -86,9 +86,9 @@ export class PipAnim {
     });
     if (!busy || rush) {
       let best = -1, far = busy ? rush : sp > 0.15 ? thr : thr * 0.55;
-      G.list.forEach((q, i) => { const e = Math.hypot(homes[i][0] - q.u, homes[i][1] - q.v) - (i === G.last && G.list.length > 1 ? 0.12 : 0); if (q.t >= 1 && e > far) { far = e; best = i; } });
+      G.list.forEach((q, i) => { const e = Math.hypot(homes[i][0] - q.u, homes[i][1] - q.v) - (i === G.last && G.list.length > 1 ? 0.12 : 0) + (i === lead ? 0.04 : 0); if (q.t >= 1 && e > far) { far = e; best = i; } });
       if (best >= 0) {
-        const q = G.list[best], a = sp > 0.15 ? ahead / sp : 0; q.fu = q.u; q.fv = q.v; q.t = 0; q.d = sp > 0.15 ? clamp(0.4 / (sp + 0.6), 0.085, 0.2) : 0.13;
+        const q = G.list[best], a = sp > 0.15 ? ahead / sp : 0; q.fu = q.u; q.fv = q.v; q.t = 0; q.d = sp > 0.15 ? clamp((0.4 * quick) / (sp + 0.6), 0.085, 0.2) : 0.13;
         const keepU = q.u, keepV = q.v; q.u = homes[best][0] + vu * a; q.v = homes[best][1] + vv * a; if (snap) snap(q); q.tu = q.u; q.tv = q.v; q.u = keepU; q.v = keepV; G.last = best;
         if (Math.hypot(q.tu - q.fu, q.tv - q.fv) < 0.03) q.t = 1;
       }
@@ -473,19 +473,33 @@ export class PipAnim {
   }
   climbPole(dt, p, T) { // hugging it: hands one above the other, knees clamped round
     const C = p.climb, c = C?.collider, S = p.scale || 1, vy = p.vel.y; if (!c) return this.airPose(p, T);
-    const y = p.pos.y - c.minY, fresh = this.gc !== c, vv = fresh ? 0 : (y - this.gy) / dt; this.gc = c; this.gy = y; const n = C.normal, slide = C.slideV > 1, dn = this.descend(slide ? 0 : vv, S, dt, fresh); // sliding is its own move: climbing down is as fast as a slow slide
-    const R = girthOf(c, p.pos.y), d = Math.hypot(p.pos.x - c.cx, p.pos.z - c.cz) / S - (R ? R / S - 0.12 : 0); // a trunk: measured from its bark, as if that were a pole
-    T.bodyZ = clamp(d - 0.47, -0.2, 0.2); T.bodyY = 0.02; T.torsoX = 0.05; T.headY = 0.55; T.headX = vy < -0.5 ? 0.15 : -0.16; T.capeX = 0.15; T.mouth = slide ? 0.8 : 0.2;
-    const H = this.hold('poleh', [[0, y + 1.2 * S - dn], [0, y + 0.9 * S - dn]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S, rush: dn > 0.1 * S ? 0.75 * S : 0 }), F = this.hold('polef', [[0, y + 0.1 * S - dn], [0, y + 0.24 * S - dn]], 0, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S, rush: dn > 0.1 * S ? 0.75 * S : 0 });
+    const y = p.pos.y - c.minY, fresh = this.gC !== C || this.gc !== c, vv = fresh ? 0 : (y - this.gy) / dt; this.gC = C; this.gc = c; this.gy = y; const n = C.normal, slide = C.slideV > 1, dn = this.descend(slide ? 0 : vv, S, dt, fresh); // sliding is its own move: climbing down is as fast as a slow slide
+    const D = Math.hypot(p.pos.x - c.cx, p.pos.z - c.cz) / S, R = barkOf(c, p.pos.y), d = D - (R ? R / S - 0.12 : 0); // a trunk: measured from its bark, as if that were a pole
+    // Going round it: holds stay where they are on the pole while he swings past, then shuffle on, leading limb first. `gu` is how far
+    // round he has come, along the bark, positive toward his own +X. A thin pole counts as a thicker one, so the steps stay small there.
+    if (fresh) { this.gu = 0; this.gth = C.theta; this.orb = 0; this.side = 1; }
+    const Rg = Math.max(R, 0.3 * S), turned = wrapAngle(C.theta - this.gth) - (c.angVel || 0) * dt; this.gth = C.theta; this.gu -= turned * Rg;
+    const vu = (-turned * Rg) / dt, go = clamp((-turned * D) / dt / 1.7, -1, 1); this.orb += (go - this.orb) * (1 - Math.exp(-dt / 0.08)); const orb = this.orb, ao = Math.abs(orb); if (Math.abs(go) > 0.2) this.side = Math.sign(go);
+    const u = this.gu, lead = Math.abs(vu) > 0.15 ? (vu > 0 ? 1 : 0) : -1, opt = { rush: dn > 0.1 * S ? 0.75 * S : 0, lead, reset: fresh }, WH = R ? 0.36 * S : 0;
+    T.bodyZ = clamp(d - 0.47, -0.2, 0.2); T.bodyY = 0.02; T.torsoX = 0.05; T.headY = 0.55 * this.side; T.headX = vy < -0.5 ? 0.15 : -0.16; T.capeX = 0.15; T.mouth = slide ? 0.8 : 0.2;
+    const H = this.hold('poleh', [[u, y + 1.2 * S - dn], [u, y + 0.9 * S - dn]], vu, vv, dt, { thr: 0.17 * S, ahead: 0.2 * S, ...opt }), F = this.hold('polef', [[u, y + 0.1 * S - dn], [u, y + 0.24 * S - dn]], vu, vv, dt, { thr: 0.13 * S, ahead: 0.12 * S, quick: 0.8, ...opt });
     for (const j of [0, 1]) {
-      const h = slide ? p.pos.y + (j ? 0.92 : 1.18) * S : c.minY + H[j].v, sx = SG[j] * (0.13 + (slide ? 0 : H[j].lift * 0.12)) * S;
+      const h = slide ? p.pos.y + (j ? 0.92 : 1.18) * S : c.minY + H[j].v, r = barkOf(c, h), lift = slide ? 0 : H[j].lift, round = slide ? 0 : (H[j].u - u) / Math.max(r, 0.3 * S);
       if (R) { // arms round the trunk, palms on the bark
-        const r = girthOf(c, h), a = Math.asin(Math.min(0.92, 0.36 * S / r)) + (slide ? 0 : H[j].lift * 0.12), q = r + (0.03 + (slide ? 0 : H[j].lift * 0.08)) * S, ca = Math.cos(a), sa = Math.sin(a) * SG[j], ox = n.x * ca - n.z * sa, oz = n.z * ca + n.x * sa;
+        const a = SG[j] * (Math.asin(Math.min(0.92, WH / r)) + lift * 0.12) + round, q = r + (0.03 + lift * 0.08) * S, ca = Math.cos(a), sa = Math.sin(a), ox = n.x * ca - n.z * sa, oz = n.z * ca + n.x * sa;
         this.hand(j, c.cx + ox * q, h, c.cz + oz * q, { space: 'world', tag: 'pole', fast: C.t > 0.12, dir: _a.set(-n.x * 0.5, 0.75, -n.z * 0.5), palm: _b.set(-ox, 0, -oz), pole: _pole.set(-n.z * SG[j], -0.7, n.x * SG[j]) });
-      } else this.hand(j, c.cx - n.z * sx, h, c.cz + n.x * sx, { space: 'world', tag: 'pole', fast: C.t > 0.12, dir: _a.set(-n.x + n.z * SG[j] * 0.7, 0.15, -n.z - n.x * SG[j] * 0.7), palm: _b.set(n.z * SG[j], 0, -n.x * SG[j]), pole: _pole.set(-n.z * SG[j], -0.7, n.x * SG[j]) });
-      const fy = slide ? 0.12 : (F[j].v - y) / S; this.foot(j, 0.13 + (slide ? 0 : F[j].lift * 0.08), d - 0.03, { y: fy, pitch: 0.25, yaw: -0.35, knee: 1.6, tag: 'pole', fast: C.t > 0.12 });
+      } else { // the mitten keeps its side of the pole and turns with it
+        const ca = Math.cos(round), sa = Math.sin(round), nx = n.x * ca - n.z * sa, nz = n.z * ca + n.x * sa, sx = SG[j] * (0.13 + lift * 0.12) * S;
+        this.hand(j, c.cx - nz * sx, h, c.cz + nx * sx, { space: 'world', tag: 'pole', fast: C.t > 0.12, dir: _a.set(-nx + nz * SG[j] * 0.7, 0.15, -nz - nx * SG[j] * 0.7), palm: _b.set(nz * SG[j], 0, -nx * SG[j]), pole: _pole.set(-n.z * SG[j], -0.7, n.x * SG[j]) });
+      }
+      // boots go round the same middle as he does: clamped either side of a thin pole, soles against the bark of a thick one
+      const fy = slide ? 0.12 : (F[j].v - y) / S, fl = slide ? 0 : F[j].lift, fr = slide ? 0 : (F[j].u - u) / Rg, br = R ? barkOf(c, p.pos.y + fy * S) / S : 0;
+      const x = SG[j] * ((R ? 0.17 : 0.13) + fl * 0.08), z = R ? -Math.sqrt(Math.max(0, (br + 0.1) ** 2 - x * x)) : -0.03, cf = Math.cos(fr), sf = Math.sin(fr);
+      this.foot(j, x * cf - z * sf, D + z * cf + x * sf - fl * ao * 0.06, { y: fy, pitch: R ? -0.55 : 0.25, yaw: R ? 0.35 : -0.35, knee: R ? 1.1 : 1.6, tag: 'pole', fast: C.t > 0.12 });
     }
     T.torsoZ = slide ? 0 : clamp((H[1].v - H[0].v + 0.3) * 0.2, -0.12, 0.12); T.bodyY += slide ? 0 : 0.03 * Math.max(F[0].lift, F[1].lift);
+    // he leans into it a little, hips swinging after the hands
+    T.torsoZ -= orb * 0.13; T.headZ = orb * 0.05; T.torsoY += orb * 0.12; T.bodyX = orb * 0.03;
   }
   bars(dt, p, T, t) { // hand over hand; the body swings from whichever hand is holding
     const C = p.climb, c = C?.collider, S = p.scale || 1; if (!c) return this.airPose(p, T);
