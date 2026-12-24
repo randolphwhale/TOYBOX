@@ -81,11 +81,11 @@ const packs = {}, packed = {}, getOld = async (n) => { const f = packs[n]; retur
 
 // ---------- shelf
 const cards = {};
-function badge(id) { const c = cards[id]; if (!c) return; c.querySelector('i')?.remove(); const r = reviews[id]; if (!r?.status) return; const newer = (rounds[id] || 1) > (r.round || 1); if (r.status === 'approved' && !newer) c.append(el('i', { textContent: 'Approved' })); else if (newer) c.append(el('i', { className: 'up', textContent: 'Updated' })); else c.append(el('i', { className: 'ch', textContent: 'Changes' })); }
+function badge(id) { const c = cards[id]; if (!c) return; c.querySelector('i')?.remove(); const r = reviews[id]; if (!r?.status) return; const newer = (rounds[id] || 1) > (r.round || 1); if (r.status === 'approved' && !newer) c.append(el('i', { textContent: 'Approved' })); else if (newer) c.append(el('i', { className: 'up', textContent: 'Updated' })); else if (r.status === 'note') c.append(el('i', { className: 'up', textContent: 'Note' })); else c.append(el('i', { className: 'ch', textContent: 'Changes' })); }
 function tally() { const ours = order.filter((id) => !legacy[id]), ok = ours.filter((id) => reviews[id]?.status === 'approved' && (rounds[id] || 1) <= (reviews[id].round || 1)).length; $('#tally').textContent = `${ok} of ${ours.length} approved`; }
 function shelf(list) {
   const own = {}; for (const s of list) for (const b of s.batches || []) for (const p of b.pieces) own[p.id || p] ??= s; // the newest round comes first and keeps the piece
-  for (const s of list) { const box = el('section', {}, el('h2', { textContent: s.title })); Object.assign(packs, s.packs || {}); const dir = s.dir || 'pieces';
+  for (const s of list) { const box = el('section', {}, el('h2', { textContent: s.title })); for (const [k, v] of Object.entries(s.packs || {})) packs[k] ??= v; /* the newest round's copy of a legacy model wins */ const dir = s.dir || 'pieces';
     for (const b of s.batches || []) { const g = el('div', { className: 'grid' }); for (const p of b.pieces) { const id = typeof p === 'string' ? p : p.id, label = s.labels?.[id] || p.label || id; if (own[id] !== s) continue; rounds[id] = s.rounds?.[id] || (dir === 'r3' ? 3 : 1); order.push(id); dirs[id] = dir; if (p.legacy) legacy[id] = label; const c = el('button', { type: 'button', className: 'card', onclick: () => open(id) }, el('img', { src: s.pics?.[id] || `./thumbs/${id}.jpg`, alt: '', loading: 'lazy', onerror() { this.remove(); } }), el('span', { textContent: label })); cards[id] = c; g.append(c); } if (g.children.length) box.append(el('h3', { textContent: b.label }), g); } if (box.children.length > 1) $('#shelf').append(box); }
 }
 // ---------- one piece
@@ -97,16 +97,16 @@ function controls() {
   if (m.variants?.length > 1) out.push(chips('Version', m.variants.map((v, i) => [i, v.label]), (v) => v === st.variant, (v) => { st.variant = v; rebuild(); }));
   if (m.sizes) out.push(chips('Size', ['s', 'm', 'l', 'xl'].filter((k) => k === 'm' || m.sizes[k]).map((k) => [k, { s: 'S', m: 'Normal', l: 'L', xl: 'XL' }[k]]), (v) => v === st.size, (v) => { st.size = v; rebuild(); }));
   if (A.length > 1) out.push(chips('Movement', A.map((a) => [a, nice(a)]), (a) => a === st.anim, (a) => { st.anim = a; st.t = 0; }));
-  const T = { spin: 'Turntable', pip: 'Pip for scale', box: 'Hitbox', px: 'Handheld pixels' };
+  const T = { spin: 'Turntable', pip: 'Lad for scale', box: 'Hitbox', px: 'Handheld pixels' };
   if (!m.legacy) out.push(chips('Show', [['both', cur?.last ? 'Legacy, last round and new' : 'Before and after'], ['new', cur?.last ? 'New only' : 'After only']], (v) => v === st.compare, (v) => { st.compare = v; }));
   const tg = el('div', { className: 'set', role: 'group', ariaLabel: 'Extras' }); for (const k in T) tg.append(el('button', { type: 'button', textContent: T[k], ariaPressed: String(st[k]), onclick: () => { st[k] = !st[k]; if (k === 'pip' || k === 'box') frameUp(); controls(); } })); out.push(el('div', { className: 'row' }, tg));
   const note = m.sizes?.[st.size]?.note; if (note || (m.sizes && st.size !== 'm')) out.push(el('p', { id: 'hint', textContent: `${m.sizes[st.size].label || ''}${note ? ': ' + note : ''}` }));
-  if (st.box) out.push(el('p', { id: 'hint', textContent: 'Green is solid, pink is solid and bouncy, blue only detects Pip.' }));
+  if (st.box) out.push(el('p', { id: 'hint', textContent: 'Green is solid, pink is solid and bouncy, blue only detects Lad.' }));
   $('#controls').replaceChildren(...out);
 }
 function facts() {
   const m = mods[st.id], d = [], put = (a, b) => b && d.push(el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))); const hb = cur?.show.hitbox || [];
-  put('When Pip lands on it', m.bounce); put('Hitbox', [...new Set(hb.map((h) => h.note).filter(Boolean))].join('. ')); if (cur) { const q = stats(cur.show.group); put('Model', `${(m.legacy ? cur.oldTris || 0 : q.tris).toLocaleString('en-GB')} triangles${cur.old && cur.oldTris ? `, was ${cur.oldTris.toLocaleString('en-GB')}` : ''}`); } $('#facts').replaceChildren(...d);
+  put('When Lad lands on it', m.bounce); put('Hitbox', [...new Set(hb.map((h) => h.note).filter(Boolean))].join('. ')); if (cur) { const q = stats(cur.show.group); put('Model', `${(m.legacy ? cur.oldTris || 0 : q.tris).toLocaleString('en-GB')} triangles${cur.old && cur.oldTris ? `, was ${cur.oldTris.toLocaleString('en-GB')}` : ''}`); } $('#facts').replaceChildren(...d);
 }
 function rebuild() {
   const m = mods[st.id], V = m.views?.[st.view] || {}; const show = makeShow(m, st); cur = { show, m, V, last: lastRound(m, V), old: null, ground: V.ground || m.ground || 'grass' }; if (!show.anims.includes(st.anim)) st.anim = show.anims[0] || null; st.t = 0;
@@ -130,19 +130,28 @@ async function open(id, push = true) {
   Object.assign(st, { id, view: 0, variant: 0, size: 'm', anim: null, zoom: 1, az: 0.6, el: 0.2 }); $('#name').textContent = m.label; $('#blurb').textContent = m.blurb || ''; $('#note').value = store('draft:' + id) || (reviews[id]?.note ?? ''); said(); try { rebuild(); $('#wait').hidden = true; $('#wait').style.display = 'none'; } catch (e) { $('#blurb').textContent = 'This model could not be built: ' + e.message; console.error(e); } if (innerWidth > 700) $('#side').scrollTop = 0;
 }
 // ---------- reviews
-function said() { const r = reviews[st.id], newer = r && (rounds[st.id] || 1) > (r.round || 1); $('#said').textContent = !r?.status ? 'What do you think of this one?' : newer ? 'Updated since your last note. Have another look?' : r.status === 'approved' ? 'You approved this one.' : 'You asked for changes. Claude will rework it.'; }
+function said() { const r = reviews[st.id], newer = r && (rounds[st.id] || 1) > (r.round || 1); $('#said').textContent = !r?.status ? 'What do you think of this one?' : newer ? 'Updated since your last note. Have another look?' : r.status === 'note' ? 'Your note is saved.' : r.status === 'approved' ? 'You approved this one.' : 'You asked for changes. Claude will rework it.'; }
 async function save(status) {
   const id = st.id, note = $('#note').value.trim().slice(0, 6000); if (status === 'changes' && !note) { $('#said').textContent = 'Say what should change first, even a few words.'; $('#note').focus(); return; }
   const r = { status, note, round: rounds[id] || 1, label: mods[id].label, at: new Date().toISOString() }, was = reviews[id]; $('#said').textContent = 'Saving…';
   if (!db) { $('#said').textContent = 'Saving is not available in this view. Your note is kept here; use "Copy all my feedback" and paste it in the chat.'; reviews[id] = r; store('draft:' + id, note); badge(id); tally(); return; }
   try { await db.doc('reviews/' + id).set(r); reviews[id] = r; store('draft:' + id, ''); badge(id); tally(); if (st.id === id) said(); if (status === 'approved' && st.id === id) { const nx = order.slice(order.indexOf(id) + 1).find((k) => !reviews[k]?.status); if (nx) setTimeout(() => st.id === id && open(nx), 700); } } catch (e) { reviews[id] = was; if (st.id === id) $('#said').textContent = 'That did not save. Your note is still here, so try again.'; }
 }
+// Notes reach the database while they are typed, and drafts left in this browser are sent when the page opens. A note without a verdict has status 'note'.
+let snapped = false, synced = false; const noteTimers = {};
+async function keep(id) {
+  const note = store('draft:' + id).trim().slice(0, 6000), was = reviews[id]; if (!db || !snapped || !note) return;
+  const r = { status: was?.status && (rounds[id] || 1) <= (was.round || 1) ? was.status : 'note', note, round: rounds[id] || 1, label: mods[id]?.label || cards[id]?.querySelector('span')?.textContent || id, at: new Date().toISOString() };
+  try { await db.doc('reviews/' + id).set(r); reviews[id] = r; if (store('draft:' + id).trim().slice(0, 6000) === note) store('draft:' + id, ''); badge(id); tally(); if (st.id === id) said(); } catch (e) { if (st.id === id) $('#said').textContent = 'That note did not save. It is still here, so try again.'; }
+}
+function syncDrafts() { if (synced || !snapped || !order.length) return; synced = true; for (const id of order) if (store('draft:' + id)) keep(id); }
+$('#note').addEventListener('input', () => { const id = st.id; clearTimeout(noteTimers[id]); noteTimers[id] = setTimeout(() => keep(id), 900); });
 $('#yes').onclick = () => save('approved'); $('#no').onclick = () => save('changes'); $('#note').addEventListener('input', () => store('draft:' + st.id, $('#note').value));
-$('#copy').onclick = async () => { const t = order.filter((id) => reviews[id]?.status).map((id) => `${reviews[id].label || id}: ${reviews[id].status === 'approved' ? 'approved' : 'needs changes'}${reviews[id].note ? '. ' + reviews[id].note : ''}`).join('\n') || 'No feedback yet.'; try { await navigator.clipboard.writeText(t); $('#copy').textContent = 'Copied'; } catch (e) { $('#copy').textContent = 'Copying was blocked'; } setTimeout(() => { $('#copy').textContent = 'Copy all my feedback'; }, 1800); };
+$('#copy').onclick = async () => { const t = order.filter((id) => reviews[id]?.status).map((id) => `${reviews[id].label || id}: ${reviews[id].status === 'approved' ? 'approved' : reviews[id].status === 'note' ? 'note' : 'needs changes'}${reviews[id].note ? '. ' + reviews[id].note : ''}`).join('\n') || 'No feedback yet.'; try { await navigator.clipboard.writeText(t); $('#copy').textContent = 'Copied'; } catch (e) { $('#copy').textContent = 'Copying was blocked'; } setTimeout(() => { $('#copy').textContent = 'Copy all my feedback'; }, 1800); };
 const step = (d) => open(order[(order.indexOf(st.id) + d + order.length) % order.length]); $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
 addEventListener('keydown', (e) => { if (/TEXTAREA|INPUT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
 addEventListener('hashchange', () => { const id = order.find((k) => slug(k) === location.hash.slice(1)); if (id && id !== st.id) open(id, false); });
-(async () => { try { db = await window.claude?.use?.('db'); if (!db) return; db.collection('reviews').onSnapshot((q) => { for (const d of q.docs) reviews[d.id] = d.data(); order.forEach(badge); tally(); if (st.id) { said(); if (document.activeElement !== $('#note') && !store('draft:' + st.id)) $('#note').value = reviews[st.id]?.note ?? ''; } }, () => {}); } catch (e) { db = null; } })();
+(async () => { try { db = await window.claude?.use?.('db'); if (!db) return; db.collection('reviews').onSnapshot((q) => { for (const d of q.docs) reviews[d.id] = d.data(); snapped = true; order.forEach(badge); tally(); syncDrafts(); if (st.id) { said(); if (document.activeElement !== $('#note') && !store('draft:' + st.id)) $('#note').value = reviews[st.id]?.note ?? ''; } }, () => {}); } catch (e) { db = null; } })();
 
 // ---------- stage
 const canvas = $('canvas'), stage = $('#stage');
@@ -160,7 +169,7 @@ function frame(dt) {
   for (let i = 0; i < n; i++) { S.models.clear(); S.models.add(panes[i][1]); if (st.pip) { S.pip.pose(st.t, 'stand', dt); S.pip.root.position.set(c.pipX, 0, 0); S.models.add(S.pip.root); } const x = stack ? 0 : Math.round(vw * i), y = stack ? Math.round(vh * (n - 1 - i)) : 0; S.draw(x, y, stack ? w : Math.round(vw * (i + 1)) - x, Math.round(vh), st.px ? 300 : 0); }
 }
 let last = 0, run = true; const loop = (now) => { if (!run) return; const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; try { frame(dt); } catch (e) { console.error(e); run = false; } requestAnimationFrame(loop); };
-const list = (await Promise.all(SECTIONS.map((n) => getJSON(`./sections/${n}.json`)))).filter(Boolean); shelf(list); order.forEach(badge); tally();
+const list = (await Promise.all(SECTIONS.map((n) => getJSON(`./sections/${n}.json`)))).filter(Boolean); shelf(list); order.forEach(badge); tally(); syncDrafts();
 window.gallery = { st, open, frame, stop: () => { run = false; }, order };
 if (!order.length) $('#wait').textContent = 'Nothing on the shelf yet.'; else await open(order.find((k) => slug(k) === location.hash.slice(1)) || order.find((k) => !reviews[k]?.status) || order[0], false); requestAnimationFrame(loop);
 }
