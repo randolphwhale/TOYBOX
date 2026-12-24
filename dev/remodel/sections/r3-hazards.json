@@ -6,7 +6,8 @@
    "label": "Fire baselines: Comet, and a merger to judge",
    "pieces": [
     "fire_3_comet",
-    "fire_6_merger"
+    "fire_6_merger",
+    "fire_7_light"
    ]
   },
   {
@@ -62,6 +63,7 @@
   "fire_x_tongue": "Tongue fire",
   "fire_x_flake": "Flake fire",
   "fire_x_boiling": "Boiling fire",
-  "fire_6_merger": "6 Molten lantern"
+  "fire_6_merger": "6 Molten lantern",
+  "fire_7_light": "7 Molten lantern, light"
  }
 }

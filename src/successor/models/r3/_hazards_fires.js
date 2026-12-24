@@ -28,6 +28,8 @@ FIRES.hearth = { name: 'Molten lantern', reach: 2.2, light: lamp(0xffa040),
   cards: [{ w: 0.84, h: 2.05, fx: 0.34, fy: 0.3, rise: 0.62, amp: 0.52, taper: 0.72, foot: 0.22, soft: 0.12, blur: 0.09, sway: 0.7, erode: 0.42, add: 0.05, colours: ['#e8300e', '#f8540f', '#ff8a18', '#ffb02a'] }],
   veils: { n: 4, r: 0.46, h: 1.8, foot: 0.24, colours: ['#ee3a10', '#ff7d14', '#ffc428', '#fff6c8'] },
   bits: [{ kind: 'pool', s0: 1.9, s1: 1.9, vary: 0, alpha: 0.75, add: 0.15, colours: ['#ffc860', '#ff7a20'] }, { kind: 'glow', y0: 0.7, y1: 0.7, s0: 1.7, s1: 1.7, vary: 0, alpha: 0.45, add: 0.45, colours: ['#ff9a30'] }] };
+// the same on a handheld budget: three coarser sheets, one picture lookup a layer, no big haze
+FIRES.lean = { ...FIRES.hearth, name: 'Molten lantern, light', cards: [{ ...FIRES.hearth.cards[0], lean: true, w: 0.9, fx: 0.55, fy: 0.42, rise: 0.8, amp: 0.42, taper: 1.0, erode: 0.1 }], veils: { ...FIRES.hearth.veils, lean: true, n: 3, around: 24, up: 6 }, bits: [{ ...FIRES.hearth.bits[0], s0: 1.6, s1: 1.6 }] };
 // thrown
 const F = FIRES, BALL = ({ light }, more) => ({ light: { ...light, y: 0, power: 3 }, bits: [], ...more });
 F.brush.ball = BALL(F.brush, { tail: 0.3, folds: F.brush.folds.map((c, i) => ({ ...c, r: [0.2, 0.27, 0.33, 0.34][i], ...(i === 3 ? { colours: ['#fff3a0', '#ffcf40', '#ffee90'] } : {}), valley: c.valley * 0.7, h: c.h * 0.9 })) });
@@ -39,3 +41,4 @@ F.boil.ball = BALL(F.boil, { boil: { ...F.boil.boil, r: 0.4, h: 1.95, y: -0.4, f
 F.flakes.ball = BALL(F.flakes, { flakes: { ...F.flakes.flakes, r: 0.36, h: 1.8, y: -0.34, foot: 0.26, s: 0.09 } });
 F.lantern.ball = BALL(F.lantern, { bits: F.lantern.bits.filter((b) => b.kind !== 'pool').map((b) => (b.kind === 'glow' ? { ...b, y0: 0.1, y1: 0.1 } : { ...b, in: 0.3, out: 0.36, y0: 0, y1: 1.8 })), cards: F.lantern.cards.map((c, i) => ({ ...c, near: 0.3, y: [-0.42, -0.32][i], foot: [0.3, 0.36][i], w: [0.6, 0.42][i] })) });
 F.hearth.ball = BALL(F.hearth, { bits: [{ ...F.hearth.bits[1], y0: 0.1, y1: 0.1, s0: 1.3, s1: 1.3 }], cards: [{ ...F.hearth.cards[0], near: 0.3, y: -0.4, foot: 0.26, w: 0.7 }], veils: { ...F.hearth.veils, r: 0.4, h: 1.5, y: -0.4, foot: 0.32 } });
+F.lean.ball = BALL(F.lean, { cards: [{ ...F.lean.cards[0], near: 0.3, y: -0.4, foot: 0.26, w: 0.74 }], veils: { ...F.lean.veils, r: 0.4, h: 1.5, y: -0.4, foot: 0.32 } });
