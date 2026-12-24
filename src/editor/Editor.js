@@ -75,10 +75,11 @@ const REPEAT_LABELS = new Set(['Nudge', 'Raise', 'Lower', 'Turn']); // commitEdi
 
 import { captureGhost } from './ghostRecording.js';
 import { registerBooksSection } from './books/section.js'; // settings section for pieces with readable books
+import { registerGravitySection } from './uncoupleGravity.js'; // "Uncouple gravity fields"
 export class Editor {
   recordGhost(ctx) { return captureGhost(ctx); }
   constructor(deps) {
-    this.deps = deps; registerBooksSection();
+    this.deps = deps; registerBooksSection(); registerGravitySection();
     const { scene, camera, canvas, store, registry, kit } = deps;
     this.store = store; this.registry = registry; this.kit = kit; this.canvas = canvas; this.camera = camera;
     try { registry.attachMeta?.(STUB_META); } catch (e) { console.warn('[Editor] stub meta', e); }

@@ -1,7 +1,7 @@
 import {makeShells,shellControls,shellProbe} from './terrainGravity.js';
 import {wrapAngle} from '../core/math.js';
 import {travelVia} from '../systems/hub.js';
-import {prepareSurfaces,supportRotation,support,turnsEnemies} from './surfaceMoon.js';
+import {prepareSurfaces,supportRotation,support,turnsEnemies,uncoupled,bodyOf} from './surfaceMoon.js';
 // Gameplay space stays Y-up inside a controller. At its boundary rotate
 // positions and velocities back, so the level, signals and saves stay put.
 import {Vector3 as V,Quaternion as Q,Euler} from 'three';
@@ -50,7 +50,7 @@ function ownMotion(owner){
 }
 // A planet takes whatever is in the air round it along as it moves or turns, as if its air went with it. So a jump is the same
 // on a moving planet as on a still one, and speeds in its air are measured from the planet.
-export const carriesAir=e=>!!(e?._surface?.shape||e?.part?.type==='gravity_planet');
+export const carriesAir=e=>!!(e?._surface?.shape||e?.part?.type==='gravity_planet'&&!uncoupled(e.part));
 const footing=e=>{const c=((e.mounted?.kb?.body||e.mounted?.body)||e.body)?.groundCollider||e.groundCollider;return (c?.original||c)?.owner||null};
 const speedOf=e=>(e.mounted?.kb?.body||e.mounted?.body||e).vel||e.body?.vel;
 function airborne(e,player){
@@ -122,7 +122,7 @@ class Space{
   // A planet's own colliders are upright height fields: fine from afar, steep and stepped once turned. Up close every
   // planet stands in as the ball that touches its real surface nearest to the body, like the one being walked on.
   const balls=new Map(),ballOf=o=>{
-   if(!o?._surface?.shape||o===orbit?.field)return null;
+   if(!(o?._surface||o?._roundBody)?.shape||o===orbit?.field)return null;
    if(!balls.has(o)){const b=support(o,center);b.near=center.distanceTo(b.center)-b.r<2.5;b.used=false;balls.set(o,b)}
    const b=balls.get(o);return b.near?b:null;
   };
@@ -184,7 +184,7 @@ class Space{
     a.local._prev=[0,0,0,c.owner.yaw||0];
    // Seen from its own air, a moving planet stands still, and so does whatever travels with it
    if(drift&&(sameSurface(drift.owner,c.owner)||c.owner?.pos&&!c.owner._static&&withPlanet(drift,c.owner,c.vel,world.gravity.step))){
-    a.local.vel.set(0,0,0);a.local.angVel=0;a.local._prev=null;
+    a.local.vel.set(0,0,0);a.local.angVel=0;a.local._prev=null;a.local.carriesAir=true;
    }
   }
   for(const [c,a]of this.entries)if(a.mark!==mark){a.local.owner=null;this.col.remove(a.local);this.entries.delete(c)}
@@ -204,6 +204,7 @@ export class Gravity{
   this.turn=new BodyTurn();this.blend=new ViewBlend();this.turnSpeed=0;
   for(const e of w.entities){
    const type=e.part?.type;
+   e._roundBody=bodyOf(e);
    if(type==='gravity_field'||orbitalPart(e))this.fields.push(e);
    if(type==='gravity_sling'||type==='gravity_battery')this.devices.push(e);
    if(type==='gravity_bot'){this.bots.push(e);e.origin=e.pos.clone()}
@@ -304,7 +305,8 @@ export class Gravity{
  heldByPlanet(e){
   const hold=this.fields.some(f=>{
    if(!f._surface?.shape||!active(f)||props(f).enable&&!this.w.signals.get(props(f).enable))return false;
-   const {center,r}=support(f,e.pos);return e.pos.distanceTo(center)-r<(props(f).reach??10)+(e._onPlanet?1.5:0);
+   const {center,r,past}=support(f,e.pos),slack=e._onPlanet?.5:0;if(past!==undefined)return past<=slack;
+   return e.pos.distanceTo(center)-r<(props(f).reach??10)+(e._onPlanet?1.5:0);
   });
   if(!hold&&e._onPlanet){this.select(e);e.gravityFrame=null;e._gravityField=null;e._propFrameReady=false}
   return e._onPlanet=hold;
