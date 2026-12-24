@@ -7,7 +7,7 @@ import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
 const shots = opt('shots', null); if (shots) mkdirSync(shots, { recursive: true });
 const { pg, errors, close } = await openApp(opt('dist', DIST), { width: 1280, height: 720 });
 const offenders = []; let n = 0; const ev = (f, a) => pg.evaluate(f, a), shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
-const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 300)}`); log('  FAIL', name, e.message); } };
+const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 700)}`); log('  FAIL', name, e.message); } };
 const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(100)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
 const tap = async (k) => { await pg.keyboard.press(k); await sleep(220); };
 const talk = (o) => ev((x) => { const h = app.world.ctx._npcHub, e = h.inter[0]; h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: x.say, emote: 'happy', choices: x.choices?.map((label) => ({ label, end: true })) }] }, e); h.dlg.shown = 999; }, o);
@@ -20,7 +20,9 @@ const drawings = () => ev(() => {
   });
 });
 const check = async (what, least) => {
-  const list = await drawings(), [w, h] = await ev(() => [innerWidth, innerHeight]); assert.ok(list.length >= least, `${what}: ${list.length} drawings`);
+  // a part that is still sliding to its place lies between two pixels until it stops: give it three seconds, then it has to be on the grid
+  let list = await drawings(); for (const t = Date.now(); list.some((d) => d.size && d.grid >= 0.6) && Date.now() - t < 3000; ) { await sleep(150); list = await drawings(); }
+  const [w, h] = await ev(() => [innerWidth, innerHeight]); assert.ok(list.length >= least, `${what}: ${list.length} drawings`);
   for (const d of list) {
     assert.ok(d.ink, `${what}: ${d.of} is empty`); assert.ok(d.l > -4 && d.t > -4 && d.r < w + 4 && d.b < h + 4, `${what}: ${d.of} leaves the screen ${JSON.stringify(d)}`);
     if (d.size) { assert.ok(Math.abs(d.k - Math.round(d.k)) < 0.01 && d.k <= d.size + 0.01, `${what}: ${d.of} pixels ${d.k} against ${d.size}`); if (d.k > d.size - 0.01) assert.ok(d.grid < 0.6, `${what}: ${d.of} is ${d.grid} screen pixels off the grid`); } else assert.ok(Math.abs(d.k - 1) < 0.01, `${what}: ${d.of} is enlarged in Console (${d.k})`);
@@ -52,7 +54,8 @@ try {
     assert.equal(await mood('happy'), 'smile'); await until(() => !!document.querySelector('.hn-bubble.emote.smile')); await shot('smile'); assert.equal(await mood('love'), 'heart'); await sleep(3000);
   });
   await test('the flag stays under what a neighbour calls out', async () => {
-    await ev(() => { const h = app.world.ctx._npcHub; h.closePanel?.(); h.near.bubble = 'Fresh buns!'; h.near.bubbleT = 9; }); await until(() => { const l = [...document.querySelectorAll('.hn-bubble')].filter((b) => b.style.display !== 'none'), f = l.find((b) => b.classList.contains('prompt')), n = l.find((b) => b.classList.contains('say')); return f && n && n.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 12; });
+    await ev(() => { const h = app.world.ctx._npcHub; h.closePanel?.(); h.near.bubble = 'Fresh buns!'; h.near.bubbleT = 9; }); await until(() => { const l = [...document.querySelectorAll('.hn-bubble')].filter((b) => b.style.display !== 'none'), f = l.find((b) => b.classList.contains('prompt')), n = l.find((b) => b.classList.contains('say')); return f && n && n.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 12; }).catch(async (e) => { // seen to fail once in some seventy runs: say what was on the screen
+      throw new Error('no flag under the words: ' + JSON.stringify(await ev(() => { const h = app.world.ctx._npcHub, e = app.world.entities.find((q) => q.part?.type === 'npc_meadow_baker'); return { near: !!h.near, panel: h.panel?.kind, bubble: e.bubble, left: e.bubbleT, feels: e.emoteKind, away: e.pos.distanceTo(app.world.player.pos), pause: app.pause.visible, shown: [...document.querySelectorAll('.hn-bubble')].map((b) => [b.className, b.style.display, b.textContent, b.getBoundingClientRect().top, b.getBoundingClientRect().bottom]) }; })))); });
     await ev(() => { const e = app.world.ctx._npcHub.near; e.bubble = null; e.bubbleT = 0; });
   });
   await test('text no letter of ours covers is still shown', async () => {
