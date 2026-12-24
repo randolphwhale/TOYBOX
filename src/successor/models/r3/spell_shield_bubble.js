@@ -4,6 +4,7 @@
 import * as K from '../kit.js';
 import { makeLad } from '../lad.js';
 import { scroll, idle, collect, HITBOX } from './_spells_scroll.js';
+import { paperScroll, idlePaper, collectPaper } from './_spells_paper.js';
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
 const F32 = THREE.Float32BufferAttribute;
 
@@ -104,8 +105,8 @@ export function popAt(a) { // a quick swell, then the rim breaks into arcs and f
 
 // ---------- view 0: the pickup is a scroll
 const SPELL = { id: 'shield_bubble', school: 'dawn', type: 'ward' };
-const buildField = (o = {}) => scroll({ ...SPELL, face: o.face || 'spell' });
-const animField = (g, t, { anim = 'idle' } = {}) => (anim === 'collect' ? collect(g, t % 1.8) : idle(g, t));
+const buildField = (o = {}) => (o.paper ? paperScroll : scroll)({ ...SPELL, face: o.face || 'spell' }); // paper: the version with no wood, which w asked to see beside this one
+const animField = (g, t, { anim = 'idle' } = {}) => { const paper = !!g.userData.paper; if (anim === 'collect') (paper ? collectPaper : collect)(g, t % 1.8); else (paper ? idlePaper : idle)(g, t); };
 
 // ---------- view 1: round Lad
 function buildAround() { const g = new THREE.Group(), lad = makeLad(), b = shieldBubble(); g.add(lad.root, b); g.userData = { lad, b }; return g; }
@@ -122,7 +123,7 @@ export default {
   id: 'spell_shield_bubble', label: 'Shield Bubble', family: 'Spells', old: 'spell_shield_bubble',
   blurb: 'A magic scroll with a shield in a bubble painted on it. Cast, one plain round bubble closes over Lad and dents wherever it is hit.',
   build: buildField, anims: ['idle', 'collect'], animate: animField, hitbox: HITBOX,
-  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }],
+  variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }, { label: 'All paper', opts: { paper: true } }, { label: 'All paper, only the school shows', opts: { paper: true, face: 'school' } }, { label: 'All paper, mystery', opts: { paper: true, face: 'mystery' } }],
   views: [
     { label: 'The scroll' },
     { label: 'Around Lad', build: buildAround, animate: animAround, anims: ['idle', 'appear', 'hit', 'pop'], ground: 'grass', hitbox: [{ type: 'sphere', size: [R_GAME], pos: [0, R_GAME, 0], sensor: true, note: 'the game radius, 1.15 m' }] },

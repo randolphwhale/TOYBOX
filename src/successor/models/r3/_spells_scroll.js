@@ -64,6 +64,7 @@ export const EMBLEMS = {
   },
   blink(g) { // he runs, and leaves a pale trace where he was (on the stamp, its outline)
     const run = (x, fn) => { g.save(); g.translate(x, 5); g.scale(0.9, 0.9); fn(); g.restore(); }, limbs = 'M62 39L53 60L70 71L64 92M53 60L43 76L23 78M61 39L42 41L33 55M62 39L73 52L87 47', man = (color, w) => { ink(g, dot(70, 16, 8), color, w - 4); bar(g, limbs, color, w); bar(g, 'M61 40L54 58', color, w + 5); };
+    if (g.one) { run(9, () => man('#7a45cf', 12)); for (const [y, a, b] of [[22, 22, 46], [46, 7, 27], [70, 5, 17]]) bar(g, `M${a} ${y}H${b}`, '#7a45cf', 8); return; } // one ink only: streaks for the trace
     run(-10, () => { man('#cdb0e4', 12); if (g.stamp) open_(g, () => man('#000', 5)); }); run(15, () => { open_(g, () => man('#000', 19)); man('#7a45cf', 12); });
   },
   levitate(g) { // someone sits cross-legged in the air, over their own shadow
