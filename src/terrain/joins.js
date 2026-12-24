@@ -9,6 +9,7 @@
 //   its "Touching terrain" option is off; it looks different (style, colours, sides); it is turned by anything but quarter turns against the
 //   others; it is a planet, invisible, false or run on a signal; or it moves or starts hidden by itself. A group that moves as one piece, or whose
 //   blocks all start hidden, joins inside the group.
+import { pinGround } from '../gfx/pinGround.js';
 import { partYaw } from '../core/math.js';
 import { partGroups } from '../core/LevelStore.js';
 import { grassFacesOf } from '../gfx/terrainBlock.js';
@@ -77,7 +78,7 @@ export function joinTerrain(world) {
       try { model = defOf(c.lead).buildMesh(c.lead, world.ctx.kit, c.blocks); } catch (err) { console.error('[terrain joins]', err); continue; }
       const look = c.lead.props?.$look; if (look) dress(model, look, true, defOf(c.lead), c.lead);
       for (const e of members) { unbatch(e); single(e, false); }
-      box(lead).add(model); model.updateMatrixWorld(true); const s = { sig: c.sig, lead, members, model, rigid: c.rigid }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
+      box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); const s = { sig: c.sig, lead, members, model, rigid: c.rigid }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
     }
   }
   // hidden groups join as if shown, so they are ready the moment they appear

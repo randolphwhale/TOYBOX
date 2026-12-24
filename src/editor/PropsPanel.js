@@ -47,7 +47,9 @@ import { h, propSpec } from './dom.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS } from '../play/powerups.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
-import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
+import './wardrobe/wardrobe.css';
+import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
+import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
 import { garmentOf, OWN } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
@@ -849,13 +851,13 @@ function hostPanelFor(id) {
   if (direct) return direct;
   return listPanels().find((p) => p.section === id) || null;
 }
-function renderSections(ui, ed, parts, defs) {
+function renderSections(ui, ed, parts, defs, first = false) { // first: the ones that say what the piece is, above its settings
   const c = sectionCtx(ui, ed, parts, defs);
   const ids = [...new Set([...PROP_SECTION_IDS, ...sections.keys()])];
   const items = ids.map((id) => {
     const b = BUILTIN[id] || {}; const reg = sections.get(id) || {};
     const appliesFn = reg.appliesTo || b.applies;
-    if (defs.some((d) => d?.noSections?.includes(id))) return null; // options that would do nothing for this piece
+    if (!!reg.first !== first || defs.some((d) => d?.noSections?.includes(id))) return null; // options that would do nothing for this piece
     try { if (appliesFn && !appliesFn(c)) return null; } catch (e) { return null; }
     return { id, b, reg, order: reg.order ?? b.order ?? 100 };
   }).filter(Boolean).sort((a, b) => a.order - b.order);
@@ -991,6 +993,7 @@ export function renderProps(ui, ed) {
       }
     }
     kids.push(sec('Placement', ...tf));
+    kids.push(...renderSections(ui, ed, parts, defs, true));
     // def props: shared first, then the ones only some parts have
     if (defs.every(Boolean)) {
       const { shared, partial } = propUnion(defs, parts);
@@ -1121,6 +1124,22 @@ registerPropSection({
       h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'wardrobe',onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'here'}),html:icon('costume',16)+' Open Lad’s wardrobe'}),
       h('p',{class:'tb-row-note',style:{margin:'7px 0'}},'Changing clothes: '+wardrobeSummary(level)),
       h('button',{class:'tb-act',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'level'}),html:icon('boots',16)+' Open Lad’s moves'}));
+  }
+});
+
+// what a Clothes piece gives, in pictures; and whether a Changing Room can be used here
+registerPropSection({
+  id:'clothes',title:'What he finds',icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
+  appliesTo:c=>c.parts.every(p=>p.type==='clothes_item'||p.props?.contents==='clothes_item'),
+  isOn:c=>c.has('gives'),summary:clothesSummary,render:clothesSection
+});
+registerPropSection({
+  id:'room',title:'Changing clothes',icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
+  appliesTo:c=>c.parts.every(p=>p.type==='changing_room'),isOn:()=>true,summary:c=>wardrobeSummary(c.ed.store.getLevel()),
+  render(el,c){
+    const when=wardrobeWhen(c.ed.store.getLevel()),off=when==='never'||when==='events';
+    el.append(h('p',{class:'tb-xnote'},off?'It is only for looks now: this level does not let Lad change '+(when==='never'?'his clothes.':'except when a rule opens the wardrobe.'):when==='rooms'?'Lad can only change in a changing room here.':'Lad can also change outside it, with the shirt button.'),
+      h('button',{class:'tb-act primary',style:{width:'100%'},onclick:()=>openWardrobeMenu(c.ed,{scope:'level',tab:'change'}),html:icon('sliders',16)+' When he can change'}));
   }
 });
 

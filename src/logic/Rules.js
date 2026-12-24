@@ -338,6 +338,7 @@ export function createRules(ctx) {
       case 'objectiveDone': return idMatch(w.id ?? w.goal, p);
       case 'checkpoint': return gm(w.group, p, cr);
       case 'gameFlag': return str(w.flag) === str(p.flag);
+      case 'clothes': return (w.how || 'on') === p.how && (!w.value || str(w.value) === str(p.key));
       case 'powerChanged': { const want = str(w.power ?? w.value); if (want && want !== str(p.id)) return false; return w.lost ? p.gained === false : p.gained !== false; }
       case 'timerEnd': return !str(w.name) || str(w.name) === str(p.name);
       // rhythm rules (Beat Clock, ctx.events 'beat'): every N beats (n / every), optionally only on beat B of the bar (1..sig) or on 'bar'
@@ -373,6 +374,8 @@ export function createRules(ctx) {
       const have = which === 'gone' ? groups.collected(g) : which === 'collected' ? groups.got(g) : which === 'defeated' ? groups.defeated(g) : which === 'broken' ? groups.broken(g) : groups.alive(g);
       return compare(have, opOf(c.op, '>='), v);
     }
+    if (c.wearing != null) return !!C.wardrobe?.wearing(str(c.wearing)) === (c.is !== false);
+    if (c.owns != null) return !!C.wardrobe?.owns(str(c.owns)) === (c.is !== false);
     if (c.power != null) return !!C.player?.hasPowerup?.(str(c.power));
     // quest kit ability (ctx.kits.quest); without the kit, the 'ability:<id>' flag / item it mirrors
     if (c.ability != null) { const id = lc(c.ability).replace(/\s+/g, '_'); const Q = C.kits?.quest; const has = Q?.has ? !!Q.has(id) : flags.get('ability:' + id) === true || haveItem(X, 'ability:' + id) > 0; return has === (c.has !== false); }
@@ -499,6 +502,7 @@ export function createRules(ctx) {
   on('playerHurt', (d) => { if ((d?.amount ?? 1) > 0) fireRaw('heroHurt', { amount: d?.amount ?? 1, from: d?.from ?? null }); });
   on('playerDied', (d) => fireRaw('heroDown', { reason: d?.reason ?? null }));
   on('powerup', (d) => fireRaw('powerChanged', { id: d?.id, gained: d?.gained !== false }));
+  on('clothes', (d) => { if (byTrig.get('clothes')?.length) fireRaw('clothes', { key: d?.key, how: d?.how }); });
   on('beat', (d) => { if (byTrig.get('onBeat')?.length) fireRaw('onBeat', { n: d?.n | 0, beat: d?.beat | 0, bar: d?.bar | 0 }); });
   on('playerMove', (d) => { if (byTrig.get('moveUsed')?.length) fireRaw('moveUsed', { name: d?.name, ability: d?.ability, basic: d?.basic }); });
   on('checkpoint', (d) => {
