@@ -98,7 +98,7 @@ function shell(pressed, low = -0.03) { // pressed: flat against the head down to
   let prev = 0;
   HEM.forEach((h, i) => {
     const n = pos.length / 3; column(h);
-    if (i && HEM[i - 1][0] === h[0]) { const e = pos.length / 3; column(HEM[i - 1]); column(h); strip(e, e + W, false); } else if (i) strip(prev, n, true);
+    if (i && HEM[i - 1][0] === h[0]) { const e = pos.length / 3; column(HEM[i - 1]); column(h); strip(e, e + W, false); idx.push(0, n, prev); } else if (i) strip(prev, n, true); // at a step (one lock over the next) the crown is closed between them too
     prev = n;
   });
   const g = mesh(pos, idx), n = g.attributes.normal, s = new V3(), u = new V3(); // the first and last columns meet over the nose
