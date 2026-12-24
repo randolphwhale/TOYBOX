@@ -33,7 +33,7 @@ export function sampleOrbit(field,pos,old,out,probe){
  const p=probe?shellControls(field):field.part.props||{},shape=field._surface?.shape,reach=p.reach??10;
  // A planet's pull hardly fades, so a long jump off a small one comes round and back instead of drifting away
  const fade=p.falloff??(shape?.2:.55);
- for(const {center,r,tileGap=0,past,lost} of (probe?[probe]:field._surface?[support(field,pos)]:sources(field))){
+ for(const {center,r,tileGap=0,past,lost} of (probe?[probe]:field._surface?[support(field,pos,false,old?.q||identity)]:sources(field))){
   const normal=pos.clone().sub(center),length=normal.length(),d=Math.max(0,length-r);
   // Leaving takes a little more distance than arriving, so that nobody flickers between two pulls at the rim of a field
   const held=shape&&old?.field===field?Math.min(1.5,reach*.15):0;

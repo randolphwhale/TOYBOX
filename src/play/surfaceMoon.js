@@ -103,13 +103,14 @@ export function bodyOf(e){
  const shape=uncoupled(e.part)&&planetOf(e.def,e.part);if(!shape)return null;
  const q=supportRotation(e);return {shape,q,inv:q.clone().invert(),yaw:e.yaw,tilt:e._colTilt};
 }
-export function support(f,pos,project=false){
+// was: the turn of whoever is asking until now (gravity frame), which decides between two walls of a hollow
+export function support(f,pos,project=false,was=null){
  const s=f._surface||f._roundBody;
  if(s.shell)return shellProbe(f._surface.shell,pos,f._surface.shell.enabled,Infinity,project)||{center:pos.clone().addScaledVector(y,-2),r:2};
  const q=f.yaw===s.yaw&&f._colTilt===s.tilt?s.q:supportRotation(f);
  const v=pos.clone().sub(f.pos).applyQuaternion(q===s.q?s.inv:q.clone().invert());
  let c;
- if(s.shape?.sense){const at=sensed(s.shape,v);at.center.applyQuaternion(q).add(f.pos);at.tileGap=0;return at}
+ if(s.shape?.sense){const at=sensed(s.shape,v,s.shape.hollow&&was?y.clone().applyQuaternion(was).applyQuaternion(q.clone().invert()):undefined);at.center.applyQuaternion(q).add(f.pos);at.tileGap=0;return at}
  if(s.shape){c=s.shape.core(v,new V());return {r:s.shape.rad(v,c),center:c.applyQuaternion(q).add(f.pos),tileGap:0}}
  if(s.curve){
   let i=0,best=Infinity;

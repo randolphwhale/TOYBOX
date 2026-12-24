@@ -31,14 +31,20 @@ function hollow(kind,size,open){
   sense=v=>{S.core(v,c);const up=c.clone().sub(v),l=up.length();return {up:l>1e-3?up.divideScalar(l):null,gap:S.rad(v,c)-l}};
  }else{
   const walls=wallsOf(kind,size,open);
-  sense=v=>{
-   const all=walls(v),up=new V(),near=Math.min(...all.map(a=>a.gap));let sum=0;
-   for(const {gap,up:[x,y,z]} of all){const k=1/(Math.max(0,gap)+.1)**2;up.x+=x*k;up.y+=y*k;up.z+=z*k;sum+=k}
-   return {up:up.length()/sum>.02?up.normalize():null,gap:near};
+  sense=(v,was)=>{
+   // The wall he stands on keeps him: another one counts as half a metre further off, until he leaves the ground toward it. On the
+   // ground the pull is then exactly that wall's, right into the corners. In the air every wall within twice the distance has a share.
+   const all=walls(v).map(({gap,up:[x,y,z]})=>{const n=new V(x,y,z),on=was?was.dot(n):1;return {gap,n,on,far:Math.max(0,gap)+.5*(1-Math.max(0,on))}});
+   const near=Math.min(...all.map(a=>a.far)),band=Math.max(.05,near),up=new V();let sum=0,gap=0,out=-9;
+   for(const a of all){
+    const k=Math.max(0,1-(a.far-near)/band)**2;up.addScaledVector(a.n,k);gap+=a.gap*k;sum+=k;
+    out=Math.max(out,-a.gap-(a.on>.3?.6:.1)); // beyond a wall that is not underfoot he is outside
+   }
+   return {up:up.length()/sum>.02?up.normalize():null,gap:gap/sum,out};
   };
   if(kind==='log'||open)past=v=>Math.abs(v.z)-size[2]/2; // beyond the open ends
  }
- return {kind,size,r:LAP,hollow:true,sense:v=>{const s=sense(v);return {...s,past:Math.max(-s.gap-.6,past(v))}}};
+ return {kind,size,r:LAP,hollow:true,sense:(v,was)=>{const s=sense(v,was);return {...s,past:Math.max(s.out??-s.gap-.6,past(v))}}};
 }
 function level(size,way){
  const down=FLAT_WAYS[way]||FLAT_WAYS.down,up=new V(...down).negate(),[w,h,d]=size;
@@ -57,8 +63,9 @@ export function fieldShape(part,size){
  if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):p.outward?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0})||planetShape('ball',size)});
  return m.shape;
 }
-// A flat or hollow field at a point: the ball that would pull just so there, how far the ground is, and how far past its edge
-export function sensed(shape,v){
- const {up,gap,past}=shape.sense(v),n=up||new V(0,1,0),d=Math.max(0,gap);
+// A flat or hollow field at a point: the ball that would pull just so there, how far the ground is, and how far past its edge.
+// was: which way was up for him until now, in the piece's own directions
+export function sensed(shape,v,was){
+ const {up,gap,past}=shape.sense(v,was),n=up||new V(0,1,0),d=Math.max(0,gap);
  return {center:v.clone().addScaledVector(n,-(d+LAP)),r:LAP,past,lost:!up};
 }

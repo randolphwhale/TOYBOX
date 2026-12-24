@@ -60,6 +60,21 @@ if (want('inside')) {
     for (let i = 0; i < 700 && !(upOf(p).y > .999 && p.grounded && Math.abs(p.pos.z) < 4); i++) { hop(i); w.update(1 / 60); } w.in.jump.pressed = w.in.jump.held = false; run(null, 20); run(new V(1, 0, 0), 130);
     ok(inside && sides.size >= 4 && !fell && p.grounded && p.pos.x > L / 2 && upOf(p).y > .999, 'a square tunnel with open ends: in, jumping from wall to wall, and out', `${sides.size} sides, ends at ${p.pos.x.toFixed(1)}`); w.dispose?.();
   }
+  { // The mouth of a tunnel beside a lawn (w: "the teleportation" and "bugginess, even in walking around"). Walking there he is never thrown,
+    // the ground is level all the way to the wall and past its end, and jumping there never throws him either.
+    const L = 24, W = 12, tun = (id, y, z, h, d) => part(id, 'ground_slab', [L / 2, y, z], {}, [L / 8, h, d / 8]), w = await world([part('start', 'start', [-6, .1, 0]), part('in', 'ground_slab', [-24, -1, 0], {}, [6, 1, 6]),
+      tun('a', -1, 0, 1, W + 2), tun('b', W, 0, 1, W + 2), tun('c', 0, -W / 2 - .5, W, 1), tun('d', 0, W / 2 + .5, W, 1), part('g', 'gravity_shape', [L / 2, 0, 0], { shape: 'block', outward: true, open: true }, [W / 8, W / 8, L / 8], 90)]), p = w.player;
+    let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, mid = () => p.pos.clone().addScaledVector(upOf(p), p.height / 2); const far = [0, 0]; let tilt = 0, n = 0, wish = new V();
+    p._wish = () => { const u = upOf(p), v = wish.clone().addScaledVector(u, -wish.dot(u)), f = p.ctx.worldRef.gravity?.inFrame; if (f) v.applyQuaternion(f.inv); v.y = 0; if (v.length() < .05) return { x: 0, z: 0, mag: 0 }; v.normalize(); return { x: v.x, z: v.z, mag: 1 }; };
+    for (const hops of [0, 1]) for (let k = 0; k < 40; k++) {
+      const side = k % 2 ? 6 : -6; p.pos.set(rnd() * 1.5 - .5, .05, side + (rnd() - .5) * 2.5); p.vel.set(0, 0, 0); p.gravityFrame = null; p._gravityField = null; for (let i = 0; i < 10; i++) w.update(1 / 60);
+      for (let i = 0; i < 300 && p.pos.distanceTo(new V(0, 0, side)) < 9; i++) {
+        if (i % 25 === 0) wish.set((rnd() - .5) * 3, 0, side + (rnd() - .5) * 3).sub(p.pos).setY(0).normalize(); w.in.jump.pressed = w.in.jump.held = !!hops && rnd() < .03;
+        const a = mid(); w.update(1 / 60); n++; if (p.pos.y > -.5) far[hops] = Math.max(far[hops], mid().distanceTo(a)); if (!hops && upOf(p).y < .999) tilt++;
+      }
+    }
+    ok(far[0] < .4 && far[1] < .8 && !tilt, 'the mouth of a tunnel: never thrown, and the ground is level up to the wall', `${n} steps, furthest in one ${far[0].toFixed(2)} m walking and ${far[1].toFixed(2)} jumping, tilted ${tilt}`); w.dispose?.();
+  }
   for (const [shape, at, sc] of [['log', [0, .1, 0], [1.5, 1.5, 4]], ['ball', [0, .1, 0], [2, 2, 2]], ['donut', [.265 * 32, .1, 0], [4, 2, 4]], ['disc', [0, .1, 0], [2, 1.5, 2]], ['cone', [0, .1, 0], [2.5, 2.5, 2.5]]]) {
     // no walls stand here: the pull itself must point at the nearest wall of the shape from everywhere inside, and stop outside
     const w = await world([part('start', 'start', [0, 60, 0]), part('g', 'gravity_shape', [0, 0, 0], { shape, outward: true }, sc, 30)]), g = ent(w, 'g'), G = w.gravity, S = sc.map((v) => v * 8); let n = 0, wrong = 0, off = 0;
@@ -67,10 +82,11 @@ if (want('inside')) {
     const box = (...d) => { const m = Math.max(...d); return m > 0 ? Math.hypot(...d.map((x) => Math.max(0, x))) : m; }; // the walls themselves, with sharp corners
     const wall = { log: (l) => box(Math.hypot(l.x, l.y - H / 2) - W / 2, Math.abs(l.z) - D / 2), disc: (l) => box(Math.hypot(l.x, l.z) - R, -l.y, l.y - H), cone: (l) => Math.max(-l.y, (l.y - H) * R / side + Math.hypot(l.x, l.z) * H / side) }[shape] || ((l) => shapeGap(planetShape(shape, S), l));
     for (let i = 0; i < 4000; i++) {
-      const l = new V((rnd() - .5) * S[0], rnd() * S[1], (rnd() - .5) * S[2]), inside = wall(l); const x = l.clone().applyQuaternion(supportRotation(g)).add(g.pos), hit = G.sample({ pos: x, height: 1.6, gravityFrame: null });
+      const l = new V((rnd() - .5) * S[0], rnd() * S[1], (rnd() - .5) * S[2]), inside = wall(l); const x = l.clone().applyQuaternion(supportRotation(g)).add(g.pos), n0 = new V(...['x', 'y', 'z'].map((k) => wall(l.clone().setComponent('xyz'.indexOf(k), l[k] - .01)) - wall(l.clone().setComponent('xyz'.indexOf(k), l[k] + .01)))).normalize().applyQuaternion(supportRotation(g));
+      const hit = G.sample({ pos: x, height: 1.6, gravityFrame: { q: new Q().setFromUnitVectors(new V(0, 1, 0), n0) } }); // he already stands on that wall
       if (inside > 1.5 && hit.orbit) off++; if (inside > -.05 || inside < -.6 || !hit.orbit) continue;
       if (shape === 'log' && Math.abs(l.z) > D / 2 - .7) continue; // beside an open end
-      const u = new V(0, 1, 0).applyQuaternion(hit.q), next = wall(l.clone().addScaledVector(u.applyQuaternion(supportRotation(g).invert()), .2)); n++; if (next > inside - .1) wrong++;
+      n++; if (new V(0, 1, 0).applyQuaternion(hit.q).dot(n0) < .8) wrong++;
     }
     ok(n > 60 && wrong <= n * .02 && !off, `inside a ${shape}: up leads away from the nearest wall`, `${wrong} of ${n} wrong, ${off} pulled from outside`); w.dispose?.();
   }
