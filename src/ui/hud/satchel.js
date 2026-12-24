@@ -55,7 +55,7 @@ const CSS = `
 .w7sa .tabs{display:flex;gap:3u;margin:8u 0 7u;--hh:line} .w7sa .tab{cursor:pointer;flex:1 1 auto;text-align:center;font-size:15u;height:26u;padding:8u 8u 0;color:#fff;position:relative;--hh:tab var(--c)} .w7sa .tab.on{padding-top:5u;font-weight:800;--hh:tab var(--c) on} .w7sa .tab small{display:none}
 .w7sa .tab.ready:not(.on)::after{content:none}
 .w7sa .rows{display:flex;flex-direction:column;gap:4u;max-height:190u;overflow:auto;padding:1u 14u 2u 1u;margin-right:-10u}
-.w7sa .row{cursor:pointer;display:flex;align-items:center;gap:9u;padding:5u 16u 8u 7u;--hh:card #fffaf0 paper 7} .w7sa .row.sel{color:#fffaf0;--hh:band} .w7sa .row.no .nm{opacity:.65}
+.w7sa .row{cursor:pointer;display:flex;align-items:center;gap:9u;padding:5u 24u 8u 7u;--hh:card #fffaf0 paper 7} .w7sa .row.sel{color:#fffaf0;--hh:band} .w7sa .row.no .nm{opacity:.65}
 .w7sa .row .ic{flex:none;width:29u;height:29u;display:flex;align-items:center;justify-content:center;--hh:badge #fdf0d0} .w7sa .row .ic svg{width:21u;height:21u}
 .w7sa .row .tx{flex:1;min-width:0} .w7sa .row .nm{font-weight:800;font-size:17u} .w7sa .row .ds{margin-top:2u;font-size:14u;color:#8f6d5b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .w7sa .row.sel .ds{color:#ffe9c8}
 .w7sa .row .cs{display:flex;gap:4u;flex:none} .w7sa .row .c{display:flex;align-items:center;gap:2u;font-size:15u;color:#5b3a2b;padding:2u 6u 2u 3u;--hh:sunk #f6e6c4 6} .w7sa .row .c.lack{color:#c4283f;--hh:sunk #ffd3cc 6} .w7sa .row .c svg{width:16u;height:16u}

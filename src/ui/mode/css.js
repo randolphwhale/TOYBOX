@@ -49,7 +49,7 @@ ${units(`/* laid out in units (12u), drawn by handheld/mirror.js: --hh names wha
 .md-lay .anc { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(42,50,82,.25); pointer-events: none; } .md-lay .anc.on { background: #ffc61a; box-shadow: 0 0 0 3px rgba(255,198,26,.35); }
 .md-lay .wid { position: absolute; cursor: grab; transform-origin: 0 0; }
 .md-lay .scr { --u: 2px; } .md-lay .wid .md-reach { position: absolute; top: 0; left: 50%; width: 4px; }
-.md-w { position: static; transform: none; text-shadow: 0 2px 0 #2a2140, 0 0 3px #2a2140; } .md-lay .wid .md-w.checklist, .md-lay .wid .md-w.msg:not(.plain) { background: #fff6e0; text-shadow: none; } .md-lay .wid .track, .md-lay .wid .mb { background: #ecd8ae; border-radius: 9px; } .md-lay .wid .track i, .md-lay .wid .mb i { background: #ffc62e !important; border-radius: 9px; }
+.md-lay .wid .md-w { position: static; transform: none; text-shadow: 0 2px 0 #2a2140, 0 0 3px #2a2140; } .md-lay .wid .md-w.checklist, .md-lay .wid .md-w.msg:not(.plain) { background: #fff6e0; text-shadow: none; } .md-lay .wid .track, .md-lay .wid .mb { background: #ecd8ae; border-radius: 9px; } .md-lay .wid .track i, .md-lay .wid .mb i { background: #ffc62e !important; border-radius: 9px; }
 .md-lay .wid.sel .md-w { outline: 3px solid #ffc61a; outline-offset: 2px; }
 .md-lay .wid.drag { cursor: grabbing; }
 .md-lay .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .md-lay .bar button { font: 800 12px var(--font, system-ui); padding: 5px 10px; border-radius: 9px; border: 2px solid #dfe5f3; background: #fff; cursor: pointer; color: var(--ink2, #3a4058); }

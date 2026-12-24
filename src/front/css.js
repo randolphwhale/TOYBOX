@@ -96,7 +96,7 @@ const CSS = `
 .tbf .tbf-seg button { height: 22u; min-width: 30u; padding: 0 8u 2u; font-size: 15u; text-align: center; white-space: nowrap; color: #8f6d5b; }
 .tbf .tbf-seg button.on { color: #ffffff; --hh: btn teal 7; } .tbf .tbf-seg button.nav-focus { color: #5b3a2b; --hh: btn #ffe28a 7; } .tbf .tbf-seg button.on.nav-focus { color: #5b3a2b; --hh: btn gold 7; }
 .tbf-meter { height: 11u; width: 130u; --hh: sunk #ecd8ae 5; } .tbf-meter i { display: block; height: 100%; min-width: 11u; background: none !important; --hh: plain leaf 5; }
-.tbf-scheme { display: grid; grid-template-columns: 1fr 1fr; gap: 10u; } .tbf .tbf-scheme .tbf-row { flex-direction: column; align-items: flex-start; padding: 12u 16u 14u; } .tbf .tbf-scheme .tbf-row.on { color: #5b3a2b; --hh: card #fffaf0 paper 8 | chosen teal 8; } .tbf-scheme .tbf-row.on small { color: #8f6d5b; }
+.tbf-scheme { display: grid; grid-template-columns: 1fr 1fr; gap: 10u; } .tbf .tbf-scheme .tbf-row { flex-direction: column; align-items: flex-start; padding: 12u 25u 14u 16u; } .tbf .tbf-scheme .tbf-row.on { color: #5b3a2b; --hh: card #fffaf0 paper 8 | chosen teal 8; } .tbf-scheme .tbf-row.on small { color: #8f6d5b; }
 .tbf-test { display: flex; gap: 5u; flex-wrap: wrap; } .tbf-test span:not(.tb-key span) { display: inline-flex; align-items: center; gap: 3u; height: 25u; padding: 0 8u; font-size: 14u; --hh: sunk #f3dfb6 7; } .tbf-test span.ok:not(.tb-key span) { color: #ffffff; --hh: btn leaf 7; }
 .tbf-timer { display: block; width: 100%; height: 8u; --hh: sunk #ecd8ae 4; } .tbf-timer i { display: block; height: 100%; --hh: plain teal 4; }
 /* credits roll */
@@ -113,6 +113,8 @@ html[data-tb-reduce-motion] .tbf-roll { overflow-y: auto; } html[data-tb-reduce-
 /* narrow windows (max-width: 560 units: .tight is set by mirror.js) */
 .tbf.tight .tbf-tile b { font-size: 18u; } .tbf.tight .tbf-tile { padding: 6u 8u 10u; gap: 7u; min-height: 68u; } .tbf.tight .tbf-tile .ico { width: 30u; height: 30u; } .tbf.tight .tbf-tile small { font-size: 13u; } .tbf.tight .tbf-logo:not(.small) span { width: 56u; height: 70u; }
 .tbf.tight .tbf-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tbf.tight .tbf-opt { flex-wrap: wrap; gap: 5u; } .tbf.tight .tbf-opt .lbl { flex-basis: 100%; } .tbf.tight .tbf-seg { max-width: 100%; } .tbf.tight .tbf-tab .tbf-ic { display: none; } .tbf.tight .tbf-tab { padding-inline: 4u; } .tbf.tight .tbf-rows.two { grid-template-columns: 1fr; } .tbf.tight .tbf-card { padding-inline: 16u; } .tbf.tight .tbf-head small { display: none; }
+.tbf.tight .tbf-tiles .tbf-tile { flex-direction: column; justify-content: center; text-align: center; padding: 8u 8u 12u; } .tbf.tight .tbf-tiles .tbf-tile .tx { margin: 0; } .tbf.tight .tbf-tiles .tbf-tile:not(.play) small, .tbf.tight .tbf-row small, .tbf.tight [data-firstrun] .tbf-sub { display: none; }
+.tbf.tight .tbf-card > .tbf-rows { min-height: 0; overflow-y: auto; } .tbf.tight .tbf-scheme .tbf-row { padding: 9u 22u 12u 12u; } .tbf.tight [data-screen=school] .tbf-sub { display: none; }
 @media (prefers-reduced-motion: reduce) { .tbf *, .tbf-press, .tbf-logo span { animation: none !important; } } html[data-tb-reduce-motion] .tbf *:not(.in) { animation: none !important; }
 `;
 export function ensureFrontCss() {

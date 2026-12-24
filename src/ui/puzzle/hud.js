@@ -1,6 +1,7 @@
 // k3_puzzle HUD (kit chunk): the puzzle-room bar (top centre) while the hero is inside a room: room name, Moves / Par, the star
 // preview, the undo / reset keys (player's own glyphs), a context hint (grab / turn / hint), and the "Solved!" banner.
 import { mirror, units } from '../handheld/mirror.js';
+import { HudLayout } from '../hud/layout.js';
 import { actionKbd } from '../hud/menunav.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,6 +18,7 @@ export function createPuzzleHud(ctx) {
   const root = document.createElement('div'); root.className = 'pz-hud';
   root.innerHTML = '<div class="bar"><span class="nm"></span><span class="mv"></span><span class="st"><i></i><i></i><i></i></span><span class="keys"></span></div><div class="ctx"></div><div class="flash"></div><div class="ban"><b></b><span></span></div>';
   host.appendChild(root); const drawn = mirror(root, { hud: true });
+  const slots = [HudLayout.register('tc', 'pzbar', '.pz-hud.on .bar'), HudLayout.register('tc', 'pzhint', '.pz-hud .ctx.on')]; // messages wait below them
   const $ = (s) => root.querySelector(s); const el = { nm: $('.nm'), mv: $('.mv'), st: [...root.querySelectorAll('.st i')], keys: $('.keys'), ctx: $('.ctx'), flash: $('.flash'), ban: $('.ban') };
   let banT = 0, flashT = 0, last = '', room = '', nameT = 0;
   const H = {
@@ -34,7 +36,7 @@ export function createPuzzleHud(ctx) {
     banner(title, sub) { el.ban.querySelector('b').textContent = title; el.ban.querySelector('span').innerHTML = esc(sub || ''); el.ban.classList.add('on'); banT = 3.2; },
     frame(dt) { if (nameT > 0 && (nameT -= dt) <= 0) { el.nm.style.display = 'none'; el.keys.lastElementChild?.previousElementSibling && el.keys.lastElementChild.remove(); }
       if (banT > 0 && (banT -= dt) <= 0) el.ban.classList.remove('on'); if (flashT > 0 && (flashT -= dt) <= 0) el.flash.classList.remove('on'); },
-    dispose() { drawn.stop(); root.remove(); },
+    dispose() { drawn.stop(); slots.forEach((off) => off()); root.remove(); },
   };
   return H;
 }

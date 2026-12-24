@@ -34,7 +34,7 @@ export function openModeResults(ctx, M, o = {}) {
   ensureModeCss();
   const r = M.result; const won = r.won;
   const back = document.createElement('div'); back.className = 'md-res-back';
-  const medal = r.medal ? `<div class="medal" style="--c:${MEDAL[r.medal]}">${mdIconSVG('crown', 18, '#1d2240')} ${r.medal} medal</div>` : '';
+  const medal = r.medal ? `<div class="medal" style="--c:${MEDAL[r.medal]}">${mdIconSVG('crown', 18, '#1d2240')} ${r.medal[0].toUpperCase() + r.medal.slice(1)} medal</div>` : '';
   const big = M.scoring || M.cfg.win === 'best' || M.cfg.win === 'score' ? `<div class="big">${r.score}</div>` : '';
   back.innerHTML = `<div class="md-res" role="dialog" aria-label="Results">
     <h2 class="${won ? 'win' : 'lose'}">${won ? 'You win!' : 'Game over'}</h2><div class="why">${esc(r.reason)}</div>${big}${medal}
