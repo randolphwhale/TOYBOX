@@ -17,9 +17,13 @@ for (const o of [{}, { props: { height: 9 } }, { scale: [2, 2, 2] }]) {
   const S = o.scale?.[0] || 1, s = climb(mkWorld([...flat(), P('land_tree', [0, 0, 0], { ...o, props: { ...o.props, ...holds('key', 'enemy_walker') } })], [0, 0.05, -4 - S], 0));
   assert.equal(only(s, 'key').length, 0, 'nothing is out while he is on the bare trunk'); s.inp.move.z = 1;
   assert(until(s, () => s.w.ctx.inside.flying.length) > 0, 'something pops out in the leaves'); assert.equal(only(s, 'key').length, 0, 'it cannot be taken on the way');
+  { const f = s.w.ctx.inside.flying[0], c = only(s, 'land_tree')[0].colliders.filter((x) => x.flags.foliage), d = Math.min(...c.map((x) => x.sdf(f.from.x, f.from.y, f.from.z))); assert(d > -0.05 && d < 0.6 * S, 'it comes through the outside of the leaves: ' + d); }
   assert(until(s, () => only(s, 'key').length) > 0, 'it lands'); const k = only(s, 'key')[0]; assert(Math.abs(k.pos.y) < 0.05, 'on the ground: ' + k.pos.y); const d = Math.hypot(k.pos.x, k.pos.z); assert(d > S && d < 6 * S, 'beside the trunk: ' + d);
   assert(until(s, () => only(s, 'enemy_walker').length) >= 0); const e = only(s, 'enemy_walker')[0]; assert.equal(e.getTarget(), null, 'an enemy looks about first');
   s.run(400); assert.equal(only(s, 'key').length, 1, 'only once'); clean(s);
+}
+{ // dropping onto the very top counts too, once
+  const s = mkWorld([...flat(), P('land_tree', [0, 0, 0], { scale: [2, 2, 2], props: holds('key') })], [0, 14, 0]); s.run(260); assert(s.p.pos.y > 5, 'he stands on top: ' + s.p.pos.y); assert.equal(only(s, 'key').length, 1, 'landing on top'); clean(s);
 }
 ok('a tree: from the leaves to the ground beside the trunk, once, at three sizes');
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { dress } from '../gfx/appearance.js';
 import { rustleAt } from '../gfx/modelMaterial.js';
+import { rimAt } from '../play/foliage.js';
 import { insideOf, countOf, fliesToLad, REPEATS } from '../parts/insideRules.js';
 import { partGroups } from '../core/LevelStore.js';
 // "Inside" in play: a piece that holds others gives them up at its moment (the setting: parts/insideRules.js).
@@ -35,11 +36,13 @@ export function createInside(ctx) {
     const at = pos.clone().applyQuaternion(f.q.clone().invert()); at.y = g.y; return { pos: at.applyQuaternion(f.q), c: g.collider };
   }
   // A spot beside `base` where something of radius r and height h can stand and Lad can reach it. The side Lad is on comes first: the camera is behind him.
-  function spot(base, up, facing, reach, r, h, ignore, near) {
+  function spot(base, up, facing, reach, r, h, ignore, near, leaves = false) {
     const p = ctx.player, q = new THREE.Quaternion().setFromUnitVectors(UP, up);
     const dir = p?.pos ? p.pos.clone().sub(base) : new V(); dir.addScaledVector(up, -dir.dot(up));
     // He is right under it: to his right, where neither he nor the holder hides it from the camera behind him
-    if (dir.length() < 0.6 && p?.pos) dir.set(-Math.cos(p.yaw || 0), 0, Math.sin(p.yaw || 0)).applyQuaternion(q);
+    // on a tree: behind him, on the camera's side
+    const yaw = p?.yaw || 0; if (leaves && p?.pos && dir.length() < 0.25) dir.set(-Math.sin(yaw), 0, -Math.cos(yaw)).applyQuaternion(q);
+    else if (!leaves && dir.length() < 0.6 && p?.pos) dir.set(-Math.cos(yaw), 0, Math.sin(yaw)).applyQuaternion(q);
     else if (!p?.pos) dir.set(Math.sin(facing), 0, Math.cos(facing)).applyQuaternion(q);
     dir.normalize();
     for (const far of [reach, reach * 1.5 + 0.4, reach * 0.65]) for (const turn of TURNS) {
@@ -61,12 +64,15 @@ export function createInside(ctx) {
     const p = ctx.player, alive = p?.pos && !p.dead, coin = fliesToLad(q.item.piece) && alive;
     let part = partOf(q.item, [0, 0, 0], 0); const [sx, sy, sz] = sizeOf(def, part), r = Math.min(2, Math.max(0.3, Math.max(sx, sz) / 2)), h = Math.min(4, Math.max(0.6, sy));
     const m = { item: q.item, group: q.group, t: 0, coin, from: q.at.clone(), node: null, land: null, up: q.up.clone(), v: 0, T: HOLD, yaw: 0, turn: ['enemies', 'characters', 'mounts', 'vehicles'].includes(def.category) ? 0 : Math.PI * 2 };
+    // Out of leaves: from the outside of the crown, on the side it goes to, so it is seen from the start however big the tree
+    const leave = (way) => !!q.e.def?.foliage && rimAt(q.e, q.at, way, m.from); let leafy = coin && leave(p.pos.clone().sub(q.e.pos));
     if (!coin) {
       let land = null;
-      if (!q.lost) land = spot(q.base, q.up, q.facing, q.reach + Math.max(0, r - 0.5), r * 0.85, h, q.skip, NEAR);
+      if (!q.lost) land = spot(q.base, q.up, q.facing, q.reach + Math.max(0, r - 0.5), r * 0.85, h, q.skip, NEAR, !!q.e.def?.foliage);
       // nowhere beside the holder: beside Lad instead, as soon as he stands somewhere good
       if (!land && alive && p.grounded) { const u = upAt(frameAt(p.pos)); land = spot(p.pos.clone(), u, p.yaw, 1.3 + r, r * 0.85, h, new Set([p]), NEAR); if (land) { m.from.copy(p.pos).addScaledVector(u, 1.2); m.up.copy(u); } }
       if (!land) { q.lost = true; q.t = 0.4; return false; }
+      if (!q.lost) leafy = leave(land.clone().sub(q.e.pos));
       m.land = land; const d = land.clone().sub(m.from), rise = d.dot(m.up), top = Math.max(0, rise) + LIFT;
       m.v = Math.sqrt(2 * G * top); m.T = m.v / G + Math.sqrt((2 * (top - rise)) / G);
       const look = alive ? p.pos.clone().sub(land) : d; look.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(m.up, UP)); m.yaw = Math.atan2(look.x, look.z);
@@ -75,6 +81,7 @@ export function createInside(ctx) {
     m.node = new THREE.Group(); if (mesh) m.node.add(mesh); m.scale = part.scale.slice(); m.node.name = 'inside-flying'; pose(m); (ctx.root || ctx.scene)?.add(m.node);
     S.flying.push(m);
     const big = /star/.test(q.item.piece) && def.category === 'items'; m.big = big;
+    if (leafy) { rustleAt(m.from, 1); const k = q.e.part?.scale?.[0] || 1; fx('leaves', m.from.clone(), { count: Math.min(30, 10 + 6 * k), size: Math.min(2, 0.8 + 0.3 * k), speed: 1.25, color: new THREE.Color(q.e.def.foliage(q.e.part)).getHex() }); }
     play('pop', { pos: m.from, pitch: coin ? 1.35 : 1 }); fx('sparkle', m.from.clone(), { count: big ? 16 : coin ? 3 : 7 }); if (big) { play('star', { pos: m.from }); fx('confetti', m.from.clone(), { count: 24 }); }
     return true;
   }
@@ -109,9 +116,9 @@ export function createInside(ctx) {
     const e = r.e, f = frameAt(e.pos), up = upAt(f), [sx, sy, sz] = sizeOf(e.def, e.part), tall = e.isActor ? e.body?.height ?? sy : sy;
     const from = at?.clone?.() || e.pos.clone().addScaledVector(up, Math.min(tall, 6) * 0.6);
     const under = ground(e.pos.clone().addScaledVector(up, 0.3), f, DROP, new Set([e, ctx.player])), base = under ? under.pos : e.pos.clone(); // a flyer's things land below it
-    const reach = Math.min(6, Math.max(1.1, Math.max(sx, sz) / 2 + 0.6)), skip = new Set([e]);
+    const reach = e.def.foliage ? Math.min(12, Math.max(sx, sz) * 0.62 + 0.6) : Math.min(6, Math.max(1.1, Math.max(sx, sz) / 2 + 0.6)) /* clear of the widest leaves */, skip = new Set([e]);
     let items = only != null ? [r.set.items[only]] : r.set.items; if (only == null && r.set.pick === 'one' && items.length) items = [items[Math.min(items.length - 1, Math.floor((ctx.rng?.() ?? 0) * items.length))]];
-    let t = DELAY[r.set.when] ?? 0.1; for (const [i, item] of items.entries()) if (item) for (let k = 0; k < countOf(item); k++, t += fliesToLad(item.piece) ? STAGGER / 2 : STAGGER) S.queue.push({ t, item, at: from, base, up, facing: e.yaw || 0, reach, skip, group: r.waiting?.find((g) => g.slot === i && !g.used && (g.used = true))?.m });
+    let t = DELAY[r.set.when] ?? 0.1; for (const [i, item] of items.entries()) if (item) for (let k = 0; k < countOf(item); k++, t += fliesToLad(item.piece) ? STAGGER / 2 : STAGGER) S.queue.push({ t, e, item, at: from, base, up, facing: e.yaw || 0, reach, skip, group: r.waiting?.find((g) => g.slot === i && !g.used && (g.used = true))?.m });
     if (r.waiting && r.set.pick === 'one') r.waiting = null;
   };
   Object.assign(S, {
