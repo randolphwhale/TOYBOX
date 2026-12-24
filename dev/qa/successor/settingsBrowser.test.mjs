@@ -2,6 +2,7 @@
 // their level, whole-game values, what players may change. The rules themselves: settings_order.test.mjs.
 //   npx vite build --outDir /tmp/qa/dist && node dev/qa/successor/settingsBrowser.test.mjs [--dist DIR] [--shots DIR]
 import assert from 'node:assert/strict';
+import { PIECES_VERSION } from '../../../src/systems/pieceEra.js';
 import { mkdirSync } from 'node:fs';
 import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
 
@@ -83,7 +84,7 @@ try {
     await ev(async () => { [...document.querySelectorAll('.tb-areas')][0].click(); }); await until(() => [...document.querySelectorAll('button')].some((b) => b.textContent === '+ Interior'));
     await ev(() => [...document.querySelectorAll('button')].find((b) => b.textContent === '+ Interior').click()); await sleep(200);
     await ev(() => [...document.querySelectorAll('.tbAreas button')].find((b) => /apply/i.test(b.textContent)).click()); await sleep(900);
-    assert.deepEqual(await settings(), { inherit: 'level', furniture: 2, pieces: { v: 1, from: 'successor' } }); await shot('area');
+    assert.deepEqual(await settings(), { inherit: 'level', furniture: 2, pieces: { v: PIECES_VERSION, from: 'successor' } }); await shot('area');
     await ev(() => { app.editor.setSettings({ sky: 'night' }, 'Sky'); app.editor.setSettings({ weather: undefined }, 'Weather'); }); await sleep(400);
     await play(); assert.deepEqual(await ev(() => { const s = app.world.level.settings; return [s.sky, s.gravity, s.weather ?? null]; }), ['night', 0.6, null]); await stop();
     await ev(() => document.querySelector('[data-back=sky]').click()); await sleep(300); assert.equal((await settings()).sky, undefined);
