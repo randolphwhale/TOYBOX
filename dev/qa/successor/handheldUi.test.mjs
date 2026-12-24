@@ -108,6 +108,13 @@ try {
       await busy(); await sleep(1400); await shot('busy-' + name.replace(/ /g, '-')); await check(name + ' busy', 9); await apart(name); await quiet();
     }
   });
+  await test('hearts are full again when a level is played a second time in the other look', async () => {
+    const cream = () => ev(() => { const c = document.querySelector('.hud-hearts canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 240 && d[i + 1] > 230 && d[i + 2] > 200) k++; return k / (c.width * c.height); });
+    for (const look of ['console', 'handheld', 'console']) {
+      await ev((l) => { app.exitPlay(); app._lookPref = l; app.resize(); app.enterPlay(); }, look); await until(() => app.mode === 'play' && !!app.world?.player && document.querySelector('.hud-hearts').getAttribute('aria-label') === '3 of 3 hearts'); await sleep(1200);
+      assert.ok((await cream()) > 0.1, `${look}: three full hearts are drawn full (${await cream()})`);
+    }
+  });
   assert.deepEqual(errors, []);
 } catch (e) { offenders.push(String(e.stack || e).slice(0, 400)); }
 await close(); finish({ name: 'handheldUi', status: offenders.length ? 'FAIL' : 'PASS', summary: `${n} checks`, metrics: { checks: n }, offenders, notes: [] });

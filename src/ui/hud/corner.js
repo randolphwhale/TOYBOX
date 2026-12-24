@@ -26,10 +26,10 @@ export class Corner {
   }
   update(rules, dt) {
     const G = grid(true); this.t += dt; if (this._k !== G.key) { this._k = G.key; Object.assign(this.el.style, { left: G.ox + 'px', top: G.oy + 'px' }); Object.assign(this.counters.style, { columnGap: `${Math.round(6 * G.K) * G.px}px`, padding: `0 0 0 ${Math.round(5 * G.K) * G.px}px` }); }
-    const n = this.max || 1, st = (v, k = 6) => Math.round(v * k) / k; this.shake = Math.max(0, this.shake - dt); this.sway = Math.max(0, this.sway - dt);
+    const n = this.max || 1, cur = this.cur, st = (v, k = 6) => Math.round(v * k) / k; this.shake = Math.max(0, this.shake - dt); this.sway = Math.max(0, this.sway - dt);
     const pop = Array.from({ length: n }, (_, i) => { if (this.pop[i] === undefined) return 1; const p = this.pop[i] = this.pop[i] + dt / 0.4; if (p >= 1) { this.pop[i] = undefined; return 1; } return i < this.cur ? st(Math.sin(p * Math.PI * 0.66) * 1.16, 8) : st(p, 8); });
     const a = { pop, shake: this.shake ? [2, -2, 1, -1][Math.floor(this.shake * 20) % 4] : 0, sway: this.sway ? Math.round(Math.sin(this.sway * 22)) : 0, beat: this.cur === 1 && n > 1 && this.t % 0.9 < 0.16 ? 3 : 0 }, s = scarfSize(n);
-    this.pane.draw(s.w, s.h, `${n}/${this.cur}/${pop}/${a.shake}/${a.sway}/${a.beat}`, (g) => scarf(g, n, this.cur, a));
+    this.pane.draw(s.w, s.h, `${n}/${cur}/${pop}/${a.shake}/${a.sway}/${a.beat}`, (g) => scarf(g, n, cur, a)); // cur, not this.cur: the pane may draw this again later, when a new play has cleared it
     for (const c of this.list) if (!c.el.classList.contains('tb-hidden')) this._draw(c, dt); for (const c of rules || []) this._draw(c, dt);
   }
   _draw(c, dt) {
