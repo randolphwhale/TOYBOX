@@ -125,6 +125,16 @@ try {
     await ev(() => { navigator.getGamepads = () => [window.__pad]; }); await push(1); await until(() => !!document.querySelector('.hm-pn')); await sleep(400); await push(13); assert.ok(await open(), 'moving about does not close it'); await push(1); await sleep(300); assert.ok(!(await open()), 'B closes it');
     await ev(() => { navigator.getGamepads = () => []; });
   });
+  await test('a controller works the photo page and the Controls window, and gets out of both', async () => {
+    await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]]], { timeLimit: 300 }); await ev(() => { navigator.getGamepads = () => [window.__pad]; window.__pad.axes = [0, 0, 0, 0]; });
+    const push = async (b) => { for (const v of [true, false]) { await ev(([i, on]) => { window.__pad.buttons[i] = { pressed: on, value: +on }; }, [b, v]); await sleep(250); } };
+    await ev(() => { app.pause.show(); app.pause.openPhoto(); }); await sleep(500); const at = () => ev(() => app.camera.position.toArray()), was = await at();
+    await ev(() => { window.__pad.axes = [0, 1, 0, 0]; }); await sleep(600); await ev(() => { window.__pad.axes = [0, 0, 0, 0]; }); const now = await at(); assert.ok(Math.hypot(...now.map((v, i) => v - was[i])) > 0.5, 'the left stick flies');
+    await push(13); assert.equal(await ev(() => app.pause.photo.filter), 'vivid'); await push(0); assert.ok(await ev(() => !!app.pause.photo.prevEl), 'A takes the picture'); await push(1); assert.ok(await ev(() => !app.pause.photo.prevEl && app.pause.photo.active), 'B puts it away');
+    await push(1); assert.deepEqual(await ev(() => [app.pause.photo.active, app.pause.visible]), [false, true], 'B goes back to the pause menu');
+    const ctrl = () => ev(() => [window.__tbControls.visible, window.__tbControls.tab, window.__tbControls.cur.join()]); await ev(() => app.pause.openControls('scheme')); await sleep(400); const a = await ctrl(); await push(13); const b = await ctrl(); assert.notEqual(a[2], b[2], 'down moves'); await push(5); assert.equal((await ctrl())[1], 'foot', 'RB turns the page');
+    await push(1); assert.deepEqual([(await ctrl())[0], await ev(() => app.pause.visible)], [false, true], 'B closes it'); await ev(() => { navigator.getGamepads = () => []; app.pause.resume(); }); await sleep(600); assert.ok(await ev(() => document.querySelector('.hud-timer').getBoundingClientRect().width > 0), 'the clock is still there after the Controls window');
+  });
   await test('the boss\'s bar stays at the top beside an open list of goals', async () => {
     for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 640], [667, 375]]) {
       await pg.setViewport({ width: w, height: h }); await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [5, 1, 5]], ['enemy_boss', [0, 0, 12]], ['coin', [0, 0.5, 1]]], { timeLimit: 300, objectives: [{ type: 'collect', tag: 'coin', count: 1 }, { type: 'defeat', tag: 'boss', count: 1 }, { type: 'survive', time: 60 }, { type: 'reach_goal' }] });

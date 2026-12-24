@@ -12,6 +12,8 @@ import { getBindings, ACTIONS, EDITOR_KEYS, MENU_DEFAULTS, refusalReason, isMous
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
 import { codeHTML, keyLabel, glyphText, ensureGlyphStyles, getFamily } from '../input/glyphs.js';
 import { openModal } from '../input/uiStack.js';
+import { padKeys } from '../input/padKeys.js';
+import { menuCodes } from './hud/menunav.js';
 
 const TABS = [
   { id: 'scheme', label: 'Scheme', ic: 'keyboard' },
@@ -68,10 +70,11 @@ const CSS = `
 .tb-kb-arrows .tb-kb-k { --w: 1; }
 .tb-kb-mouse { width: 52px; height: 74px; position: relative; align-self: center; }
 .tb-kb-mouse .m { position: absolute; background: #fff; box-shadow: 0 2px 0 #d5dcee; transition: background .12s; }
-.tb-kb-mouse .m0 { left: 0; top: 0; width: 25px; height: 30px; border-radius: 26px 4px 4px 4px; }
-.tb-kb-mouse .m2 { right: 0; top: 0; width: 25px; height: 30px; border-radius: 4px 26px 4px 4px; }
+/* mb, not m2: .m2 is the team match on the play screen, and the clock steps aside for it */
+.tb-kb-mouse .mb0 { left: 0; top: 0; width: 25px; height: 30px; border-radius: 26px 4px 4px 4px; }
+.tb-kb-mouse .mb2 { right: 0; top: 0; width: 25px; height: 30px; border-radius: 4px 26px 4px 4px; }
 .tb-kb-mouse .body { left: 0; top: 33px; width: 52px; height: 41px; border-radius: 4px 4px 26px 26px; }
-.tb-kb-mouse .m1 { left: 21px; top: 6px; width: 10px; height: 16px; border-radius: 5px; background: #e9edf7; box-shadow: none; z-index: 1; }
+.tb-kb-mouse .mb1 { left: 21px; top: 6px; width: 10px; height: 16px; border-radius: 5px; background: #e9edf7; box-shadow: none; z-index: 1; }
 .tb-kb-mouse .m.used { background: #dfe7ff; } .tb-kb-mouse .m.hl { background: var(--sun); } .tb-kb-mouse .m.lit { background: var(--play); } .tb-kb-mouse .m.off { background: #eceff6; }
 .tb-kb-legend { display: flex; flex-direction: column; gap: 5px; font: 800 11px var(--font); color: var(--ink2); align-self: center; min-width: 116px; }
 .tb-kb-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
@@ -188,6 +191,8 @@ export class ControlsPanel {
     this.keys = createKeyState(null);
     this.nav = createMenuNav({ keys: this.keys, items: 0, bindings: this.b, id: 'controls', onTab: (d) => this.cycleTab(d), sound: o.sound });
     this.nav.open();
+    // a controller walks the panel like the keys do. Slots are for keys: while one waits, B takes that back and nothing else counts
+    this.pad = padKeys((c, on) => { if (!this.capture) this.keys.feed(c, on); else if (on && c === 'Escape') this.backKey(); }, { 4: menuCodes('tabPrev')[0], 5: menuCodes('tabNext')[0], 9: 'Escape' });
     // F2: a modal of the shared stack (cursor free, play input neutral, world paused in play; Esc = backKey, never the pause menu)
     this.modal = openModal('controls', { pointer: true, block: true, pause: true, el: this.el, back: () => this.backKey(), close: () => this.close() });
     addEventListener('keydown', this._onKey, true); addEventListener('keyup', this._onKeyUp, true);
@@ -470,7 +475,7 @@ export class ControlsPanel {
     const key = (code, w) => h('div', { class: 'tb-kb-k', 'data-code': code, style: { '--w': w }, title: keyLabel(code) }, KB_SHORT[code] ?? keyLabel(code));
     const kb = h('div', { class: 'tb-kb' }, KB_ROWS.map((r) => h('div', { class: 'tb-kb-row' }, r.map(([c, w]) => key(c, w)))));
     const arrows = h('div', { class: 'tb-kb-arrows' }, h('span'), key('ArrowUp', 1), h('span'), key('ArrowLeft', 1), key('ArrowDown', 1), key('ArrowRight', 1));
-    const mouse = h('div', { class: 'tb-kb-mouse', title: 'Mouse' }, h('div', { class: 'm m0', 'data-code': 'Mouse0' }), h('div', { class: 'm m2', 'data-code': 'Mouse2' }), h('div', { class: 'm m1', 'data-code': 'Mouse1' }), h('div', { class: 'm body', 'data-code': 'MouseMove' }));
+    const mouse = h('div', { class: 'tb-kb-mouse', title: 'Mouse' }, h('div', { class: 'm mb0', 'data-code': 'Mouse0' }), h('div', { class: 'm mb2', 'data-code': 'Mouse2' }), h('div', { class: 'm mb1', 'data-code': 'Mouse1' }), h('div', { class: 'm body', 'data-code': 'MouseMove' }));
     const legend = h('div', { class: 'tb-kb-legend', html: '<span><i style="background:#dfe7ff"></i>in use</span><span><i style="background:#fff;box-shadow:0 0 0 1.5px #d5dcee inset"></i>free</span><span><i style="background:var(--sun)"></i>this row</span><span><i style="background:var(--play)"></i>pressed now</span>' });
     this.kb.replaceChildren(kb, arrows, mouse, legend);
     this.kbKeys = new Map(); for (const el of this.kb.querySelectorAll('[data-code]')) this.kbKeys.set(el.dataset.code, el);
@@ -573,6 +578,8 @@ export class ControlsPanel {
     this.tryBind(e.deltaY < 0 ? 'WheelUp' : 'WheelDown');
   }
   tick(dt) {
+    if (this.modal?.isTop) this.pad.poll(); else this.pad.reset();
+    if (!this.nav) return;
     if (this.capture) { this.capture.t += dt; if (this.capture.t > 6) { this.cancelCapture(false); this.note('No key pressed: nothing changed', false); } return; }
     const r = this.nav.update(dt);
     if (this.prompt) {

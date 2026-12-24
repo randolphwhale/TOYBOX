@@ -43,6 +43,8 @@
 .hn-dlg { position: absolute; pointer-events: auto; cursor: pointer; }
 /* a conversation has the bottom of the screen to itself */
 .hud:has(> .hn-dlg:not(.tb-hidden)) :is(.hud-tabhint, .hx-spells, .hx-weapon, .hx-wardrobe, .hx-hints, .hx-meters) { visibility: hidden; }
+/* a shop stands over everything else on the play screen: the displays of the other kits are drawn above .hud, so they wait */
+html:has(.hud .hn-shop:not(.tb-hidden)) :is(.rpg-hud, .mvq-hud, .hm-hud, .kh) { visibility: hidden; }
 .hn-choice { position: absolute; border: 0; padding: 0; opacity: 0; cursor: pointer; }
 .hn-hint { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); font: 800 12px var(--font); color: #fff; white-space: nowrap; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); display: flex; gap: 4px; align-items: center; }
 .hn-hint kbd { background: rgba(255, 255, 255, 0.92); color: var(--ink); }
