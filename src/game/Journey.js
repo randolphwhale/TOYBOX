@@ -19,9 +19,12 @@ export function prepareJourney(ctx,source){
  };
  // Kit stores are chosen before the world creates its systems. Their own
  // commit hooks continue to write to the original slot, including on reload.
- const save=Object.create(source),view=Object.create(data);
+ const save=Object.create(source),own=Object.create(data);
+ // what a system keeps for the first time only now (his clothes, a first record) belongs in the save file as well, not in this area's view of it
+ const through=k=>Object.defineProperty(own,k,{configurable:true,enumerable:true,get:()=>data[k],set:v=>{data[k]=v}});
+ const view=new Proxy(own,{set(t,k,v){if(!Object.hasOwn(t,k))through(k);t[k]=v;return true}});
  Object.defineProperties(save,{data:{value:view},active:{value:true}});
- for(const k of Object.keys(data))Object.defineProperty(view,k,{configurable:true,enumerable:true,get:()=>data[k],set:v=>{data[k]=v}});
+ for(const k of Object.keys(data))through(k);
  for(const [name,keys] of Object.entries(kitKeys)){
   const dst=!policy[name]||policy[name]==='game'?data:(store(name)||{});
   for(const k of keys)Object.defineProperty(view,k,{enumerable:true,configurable:true,get:()=>dst[k],set:v=>{dst[k]=v}});
