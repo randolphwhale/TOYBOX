@@ -182,7 +182,7 @@ const beetle = defineMount({ id: 'travel_stomp_beetle', label: 'Stomp Beetle', t
     const seat = kit.roundedBox(0.7, 0.12, 0.6, 0.05, 0xff8a3a); seat.position.set(0, 0.8, -0.2); body.add(seat);
     return root;
   } });
-const glider = defineCraft({ id: 'travel_paper_glider', label: 'Paper Glider', tier: 0, tags: ['plane', 'glider', 'paper', 'fly'], model: 'plane', protectsPlayer: false,
+const glider = defineCraft({ id: 'travel_paper_glider', riderPose: 'stand', label: 'Paper Glider', tier: 0, tags: ['plane', 'glider', 'paper', 'fly'], model: 'plane', protectsPlayer: false,
   description: 'Giant paper plane: slow, floaty and forgiving. W/S pitch, A/D turn, jump = gust boost',
   speed: { min: 5, cruise: 10, boost: 16 }, turn: { yaw: 1.9, pitch: 1.3 }, hull: 2, radius: 1.2, height: 0.8, seat: [0, 0.35, -0.2], fuelDrain: 30,
   buildMesh: (kit) => {

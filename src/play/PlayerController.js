@@ -27,7 +27,7 @@
 //   an action edge from the same press (LMB / RT also set action) is swallowed; unarmed, attack (X / LMB / RT) acts as action.
 //   Action priority: mount, carry drop / pick up (1.6 m, 120 deg in front), powerup onAction, dive. Carrying blocks
 //   dive / pound / wall slide. faceLock (aiming) turns the hero to the camera yaw. Mounts: seatYaw (rad offset),
-//   riderPose ('ride'|'sit'|'stand'|'hang'|'pilot'|'prone'), usesAttack -> mount.onAttack(player, ctx), allowLoadout.
+//   riderPose ('ride'|'sit'|'stand'|'hang'|'pilot'|'prone'|'play'), usesAttack -> mount.onAttack(player, ctx), allowLoadout.
 //   ctx.gravityScale scales gravity (1 = unchanged feel). loadout.hitstopT > 0 freezes the hero for a few ms.
 // - W3-feel: hurt() while riding a protectsPlayer mount calls mount.onRiderHurt(n, opts) instead (no heart lost here).
 //   New states 'ledge' (hanging: jump / hold toward = climb, crouch / hold away = drop, jump + away = wall jump, sideways

@@ -9,6 +9,7 @@
 // F3: aimed throws use the aim service's ballistic solver (systems/aim.js solveBallistic) onto the crosshair point.
 import * as THREE from 'three';
 import { CARRY_MAX, carryBob, carryOffset, carrySize, handCarried } from '../play/player/sockets.js';
+import { hangsFrom, worksAt } from '../play/player/ridegrips.js';
 import { solveBallistic } from './aim.js';
 
 const ROUND = Math.SQRT1_2; // where a round thing's underside is as far down as it is out
@@ -53,7 +54,7 @@ export class Carry {
   pickUp(prop) {
     if (!prop || this.item || prop.carriedBy || !prop.carryable) return false;
     this.item = prop; this.t = 0; this.upT = 0; this.loose = null;
-    this.shove.set(0, 0, 0); this.up = this.hoist = this.player.mounted ? 1 : this._lift();
+    this.shove.set(0, 0, 0); this.up = this.hoist = this._height();
     prop.carriedBy = this.player; prop.lastTouch = 'player';
     try { prop.setCollidersEnabled?.(false); } catch (e) {}
     try { prop.onPickedUp?.(this.player); } catch (e) { console.error(e); }
@@ -184,7 +185,7 @@ export class Carry {
     this.t += dt;
     // a step or a slope in front: lift it over, and back down once there has been room for a moment
     if (dt > 0 && !handCarried(it)) {
-      const want = this.player.mounted ? 1 : this._lift();
+      const want = this._height();
       if (want >= this.hoist) { this.hoist = want; if (want) this.upT = 0.35; } else if ((this.upT -= dt) <= 0) this.hoist = want; else if (this.upT < 0.23) this.hoist = Math.min(this.hoist, Math.max(1, want)); // the very high part comes down first
       this.up += Math.max(-dt / 0.16, Math.min(dt / 0.16, this.hoist - this.up));
       this._bumper(dt);
@@ -203,6 +204,8 @@ export class Carry {
     try { pos.y = low; let free = w.canStand(pos, r * ROUND, tall * 0.95, opts); if (free) { pos.y = low + r * (1 - ROUND); free = w.canStand(pos, r, tall * 0.95 - r * (1 - ROUND), opts); } return !free; } catch (e) { return false; } finally { pos.y = y0; }
   }
   // How far he should lift it now: 0 at his chest, 1 over a step, more where the ground he is climbing rises under it.
+  // Riding, he holds it up over the head of what he rides. Hanging by one hand or standing at a machine, he keeps it against his chest.
+  _height() { const r = this.player.mounted; return r ? (hangsFrom(r) || worksAt(r) ? 0 : 1) : this._lift(); }
   _lift() {
     const p = this.player, it = this.item;
     if (!it || handCarried(it)) return 0;
