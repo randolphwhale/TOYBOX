@@ -32,6 +32,11 @@ function resizeActor(e, k) {
 }
 function canvasOf(ctx) { return ctx.worldRef?.deps?.renderer?.domElement || globalThis.document?.querySelector?.('#app canvas') || null; }
 
+// what a modifier changes about Pip himself (play/effects.js)
+const HERO_EFFECTS = {
+  oneHit: [{ id: 'heartLimit', value: 1 }], tinyPlayer: [{ tune: (t) => { t.scale *= 0.55; } }],
+  speedy: [{ tune: (t) => { t.runSpeed *= 1.35; if (t.groundAccel) t.groundAccel *= 1.2; } }],
+};
 class Mutators {
   constructor(ctx) { this.ctx = ctx; this.active = new Set(); this._lastT = -1; this._init = false; this._touched = new Set(); this._g0 = null; this._wasG = true; this._vy = 0; }
   has(id) { return this.active.has(id); }
@@ -58,26 +63,12 @@ class Mutators {
     return out;
   }
   _chips() { try { cutsceneUI().chips([...this.active].map((id) => ({ label: byId.get(id).label, color: byId.get(id).color }))); } catch (e) {} }
-  _hookPlayer() {
-    const p = this.ctx.player; if (!p || this._modP === p || !p.tuningMods) return;
-    this._unhookPlayer();
-    const self = this;
-    this._mod = (t) => {
-      const m = sys.get(self.ctx) || self;
-      if (m.active.size) {
-        if (m.active.has('tinyPlayer')) t.scale *= 0.55;
-        if (m.active.has('speedy')) { t.runSpeed *= 1.35; if (t.groundAccel) t.groundAccel *= 1.2; }
-      }
-    };
-    p.tuningMods.add(this._mod); this._modP = p;
-  }
-  _unhookPlayer() { if (this._modP && this._mod) this._modP.tuningMods?.delete(this._mod); this._modP = null; this._mod = null; }
   _apply(id, on) {
+    if (HERO_EFFECTS[id]) { if (on) this.ctx.effects?.set('mode:' + id, HERO_EFFECTS[id]); else this.ctx.effects?.clear('mode:' + id); }
     const ctx = this.ctx, w = ctx.worldRef, g = ctx.game, p = ctx.player;
     switch (id) {
       case 'lowGrav': if (w) { if (on) { this._g0 = w.gravityScale ?? 1; w.gravityScale = this._g0 * 0.5; } else if (this._g0 != null) { w.gravityScale = this._g0; this._g0 = null; } } break;
       case 'mirror': { const c = canvasOf(ctx); if (c?.style) c.style.transform = on ? 'scaleX(-1)' : ''; break; }
-      case 'oneHit': if (g && on) { g.maxHearts = 1; g.hearts = Math.min(1, g.hearts); } else if (g && !on) { g.maxHearts = Math.max(3, g.maxHearts); } break;
       case 'bigHeads': if (!on) { const h = p?.model?.head; if (h) h.scale.setScalar(1); } break;
       case 'coinsplosion': if (on && !ctx.__w3coins) {
         ctx.__w3coins = true; // one listener per ctx (events survive restarts); it checks the live system each time
@@ -101,10 +92,8 @@ class Mutators {
     if (now === this._lastT) return; this._lastT = now;
     if (!this._init) this.start();
     if (!this.active.size) return;
-    this._hookPlayer();
     const p = ctx.player, A = this.active, g = ctx.game;
     if (A.has('bigHeads')) { const h = p?.model?.head; if (h && h.scale.x !== 2.1) h.scale.setScalar(2.1); }
-    if (A.has('oneHit') && g && g.maxHearts > 1) { g.maxHearts = 1; g.hearts = Math.min(1, g.hearts); }
     if (A.has('bouncy') && p && !p.dead && !p.mounted) {
       if (!p.grounded) this._vy = p.vel?.y ?? 0;
       else if (!this._wasG && this._vy < -8) { try { p.bounce?.(Math.min(17, -this._vy * 0.7)); ctx.audio?.play?.('bounce', { pitch: 1.3 }); } catch (e) {} this._vy = 0; }
@@ -126,7 +115,7 @@ class Mutators {
   }
   reset() {
     for (const id of [...this.active]) { try { this.disable(id); } catch (e) { console.error(e); } }
-    this.active.clear(); this._touched.clear(); this._init = false; this._lastT = -1; this._g0 = null; this._unhookPlayer();
+    this.active.clear(); this._touched.clear(); this._init = false; this._lastT = -1; this._g0 = null;
     try { cutsceneUI().chips([]); } catch (e) {}
   }
 }
