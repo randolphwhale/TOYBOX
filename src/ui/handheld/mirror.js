@@ -66,6 +66,7 @@ export const SURFACES = {
     if (!S.el.previousElementSibling) for (const e of S.el.parentElement.children) one(e, S.box(e.getBoundingClientRect()), true); one(S.el, b, false);
   },
   house: (g, b) => { const x = b.x + b.w / 2, y = b.y + b.h / 2; fill(g, '#fffaf0', rr(x - 8, y - 2, 16, 11, 1.5)); fill(g, C.red, poly([x - 12, y], [x, y - 11], [x + 12, y])); fill(g, C.teal, rr(x - 2.5, y + 2, 5, 7, 1)); },
+  mouse: (g, b, [c], S) => { const p = S.box(S.el.parentElement.getBoundingClientRect()), s = rr(p.x, p.y, p.w, p.h - 2, p.w * 0.44), k = color(c), cut = (d) => (q) => q.rect(b.x + (b.x > p.x ? 0.75 : 0), b.y + (b.y > p.y ? 0.75 : -3), b.w - (b.w < p.w ? 0.75 : 0), b.h + (b.y > p.y ? 6 : 2.25) + d); clipped(g, cut(0), () => { fill(g, tone(k, -0.3), rr(p.x, p.y, p.w, p.h, p.w * 0.44)); face(g, k, s); }); }, // one part of a mouse: the outline is that of the element around it
   stamp: (g, b, [c = 'red']) => { const s = scallops(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 3); under(g, s); face(g, color(c), s, 'paper'); }, // cut out with a wavy edge
   bar: (g, b, [c = 'teal'], S) => { sunk(g, '#ecd8ae', rr(b.x, b.y, b.w, b.h, b.h / 2)); if (S.v > 0) face(g, color(c), rr(b.x, b.y, Math.max(b.h, b.w * Math.min(1, S.v)), b.h, b.h / 2), 'knit'); }, // --hh-v: how full
   line: (g, b, [c = '#d9b98a']) => dashes(g, b.x + 1, b.y + b.h - 1.5, b.w - 2, color(c)), // a sewn line below
