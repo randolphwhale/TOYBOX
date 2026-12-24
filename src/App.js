@@ -5,7 +5,7 @@ import {room} from './game/Areas.js';
 import {giveGame,settle,settingsOf,gameSettings} from './game/forPlay.js';
 import {showMakerPins} from './gfx/makerPins.js';
 import * as THREE from 'three';
-import { PIP_STYLE } from './play/player/pipkit.js';
+import { LAD_STYLE } from './play/player/ladkit.js';
 import {holdStudioBackdrop} from './core/studioBackdrop.js';
 import { LevelStore, unminifyLevel } from './core/LevelStore.js';
 import { registry } from './registry.js';
@@ -69,8 +69,8 @@ export const qualityPreset = (q) => QUALITY[q] || null;
 export const PIXEL_LINES = { off: 0, fine: 360, medium: 225, chunky: 160 };
 // Successor "Look" (Handheld / Console): the maker's choice per level (settings.look), with a player-side preview override
 // (Settings > Display > Look preview, or F7 in play). Same pieces either way; only the picture treatment differs:
-// Handheld = pixel look + flat colour (no tone curve) + 3DS-cut Pip; Console = full resolution + antialiasing + a neutral
-// tone curve that keeps colours rich (Khronos PBR Neutral, not the legacy ACES curve that washed the grass out) + smoother Pip.
+// Handheld = pixel look + flat colour (no tone curve) + 3DS-cut Lad; Console = full resolution + antialiasing + a neutral
+// tone curve that keeps colours rich (Khronos PBR Neutral, not the legacy ACES curve that washed the grass out) + smoother Lad.
 export const LOOKS = { handheld: { label: 'Handheld' }, console: { label: 'Console' } };
 const REDUCE_CSS = 'html[data-tb-reduce-motion] *, html[data-tb-reduce-motion] *::before, html[data-tb-reduce-motion] *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }\n'
   + 'html[data-tb-hud-scale] #ui .hud { inset: auto; left: 0; top: 0; width: calc(100vw / var(--tb-hud-scale, 1)); height: calc(100vh / var(--tb-hud-scale, 1)); zoom: var(--tb-hud-scale, 1); }';
@@ -82,7 +82,7 @@ export class App {
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true }));
     r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.debug.checkShaderErrors = !!navigator.webdriver; // reading each shader's error log stalls the first frames: only automated runs do it
-    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Pip style test (legacy used ACESFilmic at 1.05)
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Lad style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
     this.scene = new THREE.Scene();
@@ -114,7 +114,7 @@ export class App {
     this.store.on('settings', () => this.env.setLevelSky(this._editSettings()));
     this.store.on('reset', () => this.env.setLevelSky(this._editSettings()));
     addEventListener('resize', () => this.resize()); this.resize();
-    // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Pip's cut follows on the next play)
+    // F7 in play: flip the look preview between Handheld and Console to compare the same view (not saved; Lad's cut follows on the next play)
     addEventListener('keydown', (e) => { if (e.code !== 'F7' || e.repeat || this.mode !== 'play' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; e.preventDefault();
       this._lookPref = this._look() === 'console' ? 'handheld' : 'console'; this.resize(); this.world?.ctx?.events?.emit?.('toast', { text: 'Look: ' + LOOKS[this._lookPref].label + ' (F7)' }); });
     // Backspace leaves play (Tab is kept free): only with nothing open but the "click to resume" chip or the win card, because in every panel
@@ -190,7 +190,7 @@ export class App {
     r.domElement.style.imageRendering = '';
     r.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); }
   // Successor pixel look: draw the scene into a small render target (no antialiasing), with each picture pixel a whole number of
-  // screen pixels, then enlarge it with hard edges. Tone mapping and colour conversion happen on the enlarge, like the Pip style test.
+  // screen pixels, then enlarge it with hard edges. Tone mapping and colour conversion happen on the enlarge, like the Lad style test.
   _look() { const p = this._lookPref; if (p === 'handheld' || p === 'console') return p; const l = this.mode === 'play' || this.front ? this._playLook : this._editLook(); return l === 'console' ? 'console' : 'handheld'; }
   // what is in force in the level or area open in the editor, with the game it belongs to underneath
   _editSettings() {
@@ -260,7 +260,7 @@ export class App {
     const playLevel=own?this._testLevel(opts?.level):settle(structuredClone(opts.level));
     this.env.setLevelSky(playLevel.settings,!!opts?.level);
     try { if (!registry.isReady(playLevel)) console.warn('[App] world built before its chunks loaded'); } catch (e) {} // 0C diagnostics
-    this._playLook=playLevel.settings.look; PIP_STYLE.DETAIL = this._look() === 'console' ? 2 : 1; this.resize(); // the look of the level being played
+    this._playLook=playLevel.settings.look; LAD_STYLE.DETAIL = this._look() === 'console' ? 2 : 1; this.resize(); // the look of the level being played
     if(own&&board?.editingLevel?.()&&board.currentGame()?.options?.threads){
       playLevel.ext??={};playLevel.ext.threadPreview={...structuredClone(board.currentGame().options.threads),testLevel:board.editingLevel()};
     }

@@ -1,14 +1,14 @@
-// Ball form: one clean ball painted with Pip's hat, face and orange shirt, and his bobble on top. The pickup is a small one.
+// Ball form: one clean ball painted with Lad's hat, face and orange shirt, and his bobble on top. The pickup is a small one.
 // The colour bands meet on the rings, so their borders are crisp; the face and the band colours share one 128 px picture. Two draw calls.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, TAU, clamp, mix, sstep } = K;
 export const BALL_R = 0.55; // the radius the game rolls with (systems/shapeshift.js)
 const RAD = Math.PI / 180, POM_R = 0.125;
-// pip.js COL
+// lad.js COL
 const C = { skin: '#ffcf9e', nose: '#ff9f86', cheek: '#ff9a8a', hat: '#1fc4b2', cuff: '#12978a', white: '#fffaf0', pom: '#ffd23f', shirt: '#ff8a3d', hair: '#8a4820', ink: '#15152a' };
 
-// ---------- the face: pip.js's own numbers, 1 unit = F.s metres, laid flat on the front of the ball
+// ---------- the face: lad.js's own numbers, 1 unit = F.s metres, laid flat on the front of the ball
 const F = { s: 0.4, y: 0.002, w: 0.72, lo: -0.33, hi: 0.27, top: 18 }; // the top 18 rows of the picture hold the plain band colours
 const SWATCH = [C.hat, C.white, C.cuff, C.shirt, C.hair];
 let ART = null;
@@ -62,7 +62,7 @@ export function pressStubs(J, roll, soft = 0) {
 const blinkAt = (t) => (t % 3.7 > 2.9 && t % 3.7 < 3.02 ? 1 : 0);
 const eyes = (g, shut) => g.traverse((o) => { if (o.name === 'ballBody') o.material.map = o.material.emissiveMap = art()[shut]; });
 
-// ---------- 1: Pip as a ball. joints: move (path) > squash (at the floor) > roll (centre)
+// ---------- 1: Lad as a ball. joints: move (path) > squash (at the floor) > roll (centre)
 function ballModel() {
   const M = new K.Model('shapeForm'); M.joint('move'); M.joint('squash', 'move'); M.joint('roll', 'squash', [0, BALL_R, 0]); addBall(M, 'roll', 22); return M;
 }
@@ -85,29 +85,29 @@ function animatePickup(g, t) { // spin 2.4 rad/s and a 0.15 m bob, as in the gam
 }
 
 // ---------- 2: changing. He squashes down, pops out as a ball, and later the same the other way
-function buildChange() { const M = ballModel(), pip = makePip(); M.joint('pip'); M.J.pip.add(pip.root); M.root.userData.pip = pip; return M.root; }
+function buildChange() { const M = ballModel(), lad = makeLad(); M.joint('lad'); M.J.lad.add(lad.root); M.root.userData.lad = lad; return M.root; }
 function animateChange(g, t, { dt = 1 / 60 } = {}) {
-  const J = g.userData.model.rest(), pip = g.userData.pip, u = t % 3.6, isBall = u >= 1 && u < 2.8;
-  J.pip.visible = !isBall; J.move.visible = isBall;
+  const J = g.userData.model.rest(), lad = g.userData.lad, u = t % 3.6, isBall = u >= 1 && u < 2.8;
+  J.lad.visible = !isBall; J.move.visible = isBall;
   const ring = (s) => Math.exp(-s * 7) * Math.cos(s * 20); // the jelly after a pop
   if (isBall) {
     const s = u - 1, out = sstep(2.62, 2.8, u), hop = clamp(s / 0.36, 0, 1), k = s < 0.36 ? mix(0.3, -0.12, sstep(0, 0.14, s)) : 0.2 * Math.exp(-(s - 0.36) * 7) * Math.sin((s - 0.36) * 20);
     J.move.position.y = 4 * hop * (1 - hop) * 0.3; K.squash(J.squash, k + out * 0.3); J.roll.rotation.x = REST; pressStubs(J, 0, clamp(k, 0, 0.4)); eyes(g, k + out * 0.3 > 0.12 ? 1 : 0);
   } else {
-    pip.pose(t, u > 0.7 && u < 3 ? 'crouch' : 'stand', dt); const s = u - 2.8;
-    const y = s >= 0 ? 1 - 0.42 * ring(s) : mix(1, 0.52, sstep(0.76, 1, u)); J.pip.scale.set(1 / Math.sqrt(y), y, 1 / Math.sqrt(y));
+    lad.pose(t, u > 0.7 && u < 3 ? 'crouch' : 'stand', dt); const s = u - 2.8;
+    const y = s >= 0 ? 1 - 0.42 * ring(s) : mix(1, 0.52, sstep(0.76, 1, u)); J.lad.scale.set(1 / Math.sqrt(y), y, 1 / Math.sqrt(y));
   }
 }
 
 const BALL_BOX = [{ type: 'sphere', size: [BALL_R], pos: [0, BALL_R, 0], note: 'the radius the game rolls with' }];
 export default {
   id: 'fun_shape_ball', label: 'Ball form', family: 'Powers',
-  blurb: 'Pip as one round ball: his hat, his face, his orange shirt and his bobble. The pickup is a small one.',
+  blurb: 'Lad as one round ball: his hat, his face, his orange shirt and his bobble. The pickup is a small one.',
   build: buildPickup, animate: animatePickup, anims: ['idle'],
   hitbox: [{ type: 'cylinder', size: [0.55, 1.3], sensor: true, note: 'touch to become a ball (same as now)' }],
   views: [
     { label: 'In the field', build: buildPickup, animate: animatePickup, anims: ['idle'] },
-    { label: 'Pip as a ball', build: () => ballModel().bake(), animate: animateBall, anims: ['idle', 'roll'], hitbox: BALL_BOX },
+    { label: 'Lad as a ball', build: () => ballModel().bake(), animate: animateBall, anims: ['idle', 'roll'], hitbox: BALL_BOX },
     { label: 'Changing', build: buildChange, animate: animateChange, anims: ['change'], hitbox: BALL_BOX },
   ],
   notes: 'Pickup: joint `spin` (y 0.5) is the node Collectible spins and bobs. Form: root `shapeForm`, and `roll` (y 0.55) takes roll.rotation.x += h * dt / 0.55 unchanged; then call pressStubs(joints, roll.rotation.x) so the bobble presses flat on the floor. The face rolls with the ball: when he stops, ease roll.rotation.x to the nearest full turn minus 0.14 to bring it up. `squash` (at the floor) is for landings, `move` is only for the gallery.',

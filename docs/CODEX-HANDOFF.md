@@ -30,7 +30,7 @@ For new checks, `python dev/qa/record.py ../evidence40 view40 special40 moves40 
 
 ### Earlier baselines
 
-Build 39 corrected a real user-reported Ribbon Moon figure-eight rendering error. Pip's collision root stayed on the surface but local-Y stair smoothing compared coordinates across rotating gravity frames, producing visible sinking and hovering during running. PlayerModel now uses world displacement projected along the previous/current up bisector, suppresses artificial step correction on continuous orbital supports, and avoids seat smoothing when mounted. See `src/play/PlayerModel.js`, `src/play/gravity.js`, and `qa/release/build39/`. At 20, 30, 60, 120 FPS the tested root offset was zero to recorded precision; physical error was at most 0.0051 units. Actual rendered triangle samples differed by up to 0.033 units. Four enemy types and four ride types passed targeted alignment tests. These are root measurements, not proof that every animated boot or attack is perfect. Chromium offline running test passed; ordinary step smoothing still eases.
+Build 39 corrected a real user-reported Ribbon Moon figure-eight rendering error. Lad's collision root stayed on the surface but local-Y stair smoothing compared coordinates across rotating gravity frames, producing visible sinking and hovering during running. PlayerModel now uses world displacement projected along the previous/current up bisector, suppresses artificial step correction on continuous orbital supports, and avoids seat smoothing when mounted. See `src/play/PlayerModel.js`, `src/play/gravity.js`, and `qa/release/build39/`. At 20, 30, 60, 120 FPS the tested root offset was zero to recorded precision; physical error was at most 0.0051 units. Actual rendered triangle samples differed by up to 0.033 units. Four enemy types and four ride types passed targeted alignment tests. These are root measurements, not proof that every animated boot or attack is perfect. Chromium offline running test passed; ordinary step smoothing still eases.
 
 Build 38 had 134 tracked boss/mini-boss surface combinations (67 identities × sphere/cylinder). All completed under specific simulated controls and arena settings. 106 stars and 26 other pickups were collected; two Twin Tugs encounters verified both partners defeated. See `qa/release/build38/encounters.csv`, test logs, and README. This is completion evidence, not exhaustive attack-phase coverage or a human balance pass. Orbit Trials has 26 editable arenas. All openings were tested offline with Chromium. Stage 1 gravity is suitable for parallel progression into Stage 2, but remains open for concrete bugs and complex combinations.
 
@@ -94,7 +94,7 @@ For fresh reports, preserve the existing logs and redirect newly generated evide
 ## Architecture pointers
 
 The original HANDOFF.md, CONTRACTS3.md, docs/design/, docs/handbook/ and docs/USER_REQUEST_3.md document the architecture, original requirements, existing registries and design principles. 
-- src/play/World.js and PlayerController.js coordinate actors, collisions, physics and game updates; PlayerModel.js controls Pip visuals.
+- src/play/World.js and PlayerController.js coordinate actors, collisions, physics and game updates; PlayerModel.js controls Lad visuals.
 - src/play/gravity.js, orbits.js, surfaceMoon.js, terrainGravity.js, pulseMesh.js and contactShape.js handle unusual gravity and contact.
 - src/franchises/ and src/parts/ contain the catalogue and native behavior.
 - src/kits/ and src/systems/ contain gameplay and maker systems.

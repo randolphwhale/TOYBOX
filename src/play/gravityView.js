@@ -1,6 +1,6 @@
 // How a change of gravity looks. The pull itself changes at once (gravity.js). What is drawn follows at two slower speeds:
 // the body turns over about its middle, and the camera comes after it from exactly where it was.
-//   BodyTurn: an offset on the drawn body that starts at the old pose and eases away. While Pip only walks round a planet the
+//   BodyTurn: an offset on the drawn body that starts at the old pose and eases away. While Lad only walks round a planet the
 //             offset is zero, so the shoes stay exactly on the ground.
 //   turnView: the camera's own "up" follows gravity at a capped speed that builds up gently.
 //   ViewBlend: carries the last picture over a change of camera (the ordinary rig <-> the gravity camera).

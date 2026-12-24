@@ -1,5 +1,5 @@
-// ctx.wardrobe: what Pip owns, what he has on, and when he may change. The clothes themselves are in successor/models/wardrobe, his model
-// puts them on (play/player/pipwear.js), what they do goes through ctx.effects, and the menu is ui/hud/wardrobe.js.
+// ctx.wardrobe: what Lad owns, what he has on, and when he may change. The clothes themselves are in successor/models/wardrobe, his model
+// puts them on (play/player/ladwear.js), what they do goes through ctx.effects, and the menu is ui/hud/wardrobe.js.
 //   owns(key)  give(key, { colours, wear })  take(key)          key = 'hat:cap', or 'outfit:<id>'
 //   wear(slot, [garment, colours] | null | undefined)           undefined = his own again     wearing(key)
 //   wearOutfit(id)   outfit   outfits() -> [{ id, name, wear, ... , mine }]   choices(slot) -> [[garment, colours], ...]
@@ -7,13 +7,13 @@
 //   open({ pick: [outfit ids], must })                           the menu; with `pick` a choice between those (a rule: "choose your class")
 // Saved with the game (save.data.wardrobe), so he keeps what he owns and wears from level to level. Events: 'clothes' { key, how }
 import { mergeWardrobe, cleanWardrobe, clothesKey, clothesHere } from '../game/wardrobeRecord.js';
-import { cleanWear, garmentOf, SLOTS, OWN } from '../play/player/pipwear.js';
+import { cleanWear, garmentOf, SLOTS, OWN } from '../play/player/ladwear.js';
 import { WARDROBE } from '../successor/models/wardrobe/index.js';
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 export function createWardrobe(ctx, before = null) { // before: the wardrobe of the run that is started again
-  const rec = cleanWardrobe(ctx.level?.settings?.wardrobe) || {}, pip = (ctx.level?.parts || []).find((p) => p?.type === 'start')?.props || {};
-  const outfit = (id) => rec.outfits?.[id] || null, starts = outfit(pip.outfit) ? pip.outfit : null, look = starts ? cleanWear(outfit(starts).wear) || {} : cleanWear(pip.wear);
+  const rec = cleanWardrobe(ctx.level?.settings?.wardrobe) || {}, lad = (ctx.level?.parts || []).find((p) => p?.type === 'start')?.props || {};
+  const outfit = (id) => rec.outfits?.[id] || null, starts = outfit(lad.outfit) ? lad.outfit : null, look = starts ? cleanWear(outfit(starts).wear) || {} : cleanWear(lad.wear);
   const saved = ctx.save?.data?.wardrobe, now = saved && typeof saved === 'object' ? structuredClone(saved) : {}, at = ctx.save?._journey?.level || ctx.gameInfo?.levelId || 'test';
   // the same level from the start: he owns what he owned then (the clothes lie there again) and wears what he had chosen, if it is still his
   const old = before ? { ...now, own: structuredClone(before.first.own), once: [...before.first.once], at: null } : now;

@@ -83,7 +83,7 @@ export function settingsScreen(F, p) {
       seg('Field of view', 'How wide the play camera sees', [50, 55, 60, 65, 70, 75].map((v) => [v, v + '\u00b0']), typeof c.fov === 'number' ? c.fov : 60, (v) => { writeCam({ fov: v }); F.rerender(); }, 'fov'),
       seg('HUD size', 'Hearts, counters, timers and prompts while you play', [[0.8, '80%'], [0.9, '90%'], [1, '100%'], [1.15, '115%'], [1.3, '130%']], d.hud, (v) => set({ display: { hud: v } }), 'hud'),
       onOff('Show legacy library','Adds every piece from the original Toybox to the editor as Legacy shelves. Old levels always load and play either way.',!!d.legacyLibrary,v=>set({display:{legacyLibrary:v}}),'legacyLibrary'),
-      onOff('Enemy contact guide','Nearby bodies in orange, Pip and kart in mint. Special attacks use separate shapes.',!!d.bodyGuide,v=>set({display:{bodyGuide:v}}),'bodyGuide'),
+      onOff('Enemy contact guide','Nearby bodies in orange, Lad and kart in mint. Special attacks use separate shapes.',!!d.bodyGuide,v=>set({display:{bodyGuide:v}}),'bodyGuide'),
       onOff('Frame meter','Frame times and WebGL draws in play. The slowest frame helps reveal stutters.',!!d.frameMeter,v=>set({display:{frameMeter:v}}),'frameMeter'),
       ...(F.app?.makerPinsAllowed?.() === false ? [] : [onOff('Maker note pins', 'Show editor notes and placement guides in play', !!d.makerPins, (v) => set({ display: { makerPins: v } }), 'makerPins')]),
       onOff('Reduce motion', 'Calmer menus (no bouncing or sliding) and no screen shake', d.reduceMotion, (v) => { set({ display: { reduceMotion: v } }); writeCam({ shake: v ? 0 : shake, shakeUser: shake }); }, 'reduceMotion'),

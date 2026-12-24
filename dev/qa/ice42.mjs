@@ -78,7 +78,7 @@ try{
  console.log('refreeze and land',world.player.pos.y);
 } finally {world.dispose()}
 const variants=['frost_graded_ice','frost_ice_barrier','frost_rime_wall','suit_ice_block','pz_ice_tile','pz_ice_block','ice_block','crumb_ice_chunk'];
-const start={id:'pip',type:'start',pos:[0,0,-11],rot:0,yaw:0,scale:[1,1,1],props:{}};
+const start={id:'lad',type:'start',pos:[0,0,-11],rot:0,yaw:0,scale:[1,1,1],props:{}};
 for(const [index,id] of variants.entries()){
  const def=registry.getDef(id);assert(def,id);
  const p={...start,type:id,id:'floe',pos:[0,0,0],scale:[1.8,1.1,2.25],yaw:index*45,props:{}};

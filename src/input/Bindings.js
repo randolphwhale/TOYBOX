@@ -59,7 +59,7 @@ const FOOT_DEFS = [
   ['whistle', 'Call mount', 'Whistle for the last creature you tamed', 'Extras'],
   ['flipView', 'Flip 2D / 3D', 'Explore in depth and return to your side-scrolling lane when enabled', 'Extras'],
   ['journal', 'Journal', 'Open the journal: character, skills, bag, quests, map and party (levels with the RPG kit)', 'Extras'],
-  ['wardrobe', 'Wardrobe', 'Change what Pip is wearing (levels where he has clothes to change into)', 'Extras'],
+  ['wardrobe', 'Wardrobe', 'Change what Lad is wearing (levels where he has clothes to change into)', 'Extras'],
   ['decorate', 'Decorate', 'Decorate the home plot or room you stand in (levels with the Home kit)', 'Extras'],
   ['map', 'Map', 'Open the exploration map: rooms found, gates, items, warps (levels with the Quest kit)', 'Extras'],
   ['spell1', 'Spell 1', 'Pick spell card 1: Attack now casts it. Press again to put it away', 'Spells'], ['spell2', 'Spell 2', 'Pick spell card 2', 'Spells'],

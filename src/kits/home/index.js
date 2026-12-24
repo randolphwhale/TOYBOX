@@ -148,7 +148,7 @@ export function install(ctx, world) {
       const d = Math.sqrt(d2) || 1e-3; const facing = (dx * fx + dz * fz) / d; const s = d - facing * 0.6 + (it.priority || 0);
       if (s < bs) { bs = s; best = c; }
     }
-    // a person, a sign or a plain piece in front of Pip has the prompt, unless a home piece is nearer (fixtures.js gives way then)
+    // a person, a sign or a plain piece in front of Lad has the prompt, unless a home piece is nearer (fixtures.js gives way then)
     const other = ctx._npcHub?.near;
     if (other && (!best || best.interact.ambient || !other.isFixture || other.pos.distanceTo(p.pos) <= best.ent.pos.distanceTo(p.pos))) return null;
     return best;

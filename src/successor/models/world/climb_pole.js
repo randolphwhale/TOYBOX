@@ -20,6 +20,6 @@ export default {
   hitbox: (opts = {}) => { const { H } = dims(opts); return [
     { type: 'cylinder', size: [0.15, H], pos: [0, 0, 0], climb: 'pole', note: 'solid pole: climb it, stand on top' },
     { type: 'cylinder', size: [0.38, 0.25], pos: [0, 0, 0], note: 'solid foot, low enough to step on' },
-    { type: 'cylinder', size: [0.6, H], pos: [0, 0, 0], sensor: true, climb: 'pole', standoff: 0.5, note: 'reach: Pip grabs on inside this' }]; },
-  notes: 'One smooth fat pole that swells into its foot, with a round cushion on top where Pip can stand and take the big jump. Only the pole gets longer. The looks change the colours, and bamboo adds its soft rings.',
+    { type: 'cylinder', size: [0.6, H], pos: [0, 0, 0], sensor: true, climb: 'pole', standoff: 0.5, note: 'reach: Lad grabs on inside this' }]; },
+  notes: 'One smooth fat pole that swells into its foot, with a round cushion on top where Lad can stand and take the big jump. Only the pole gets longer. The looks change the colours, and bamboo adds its soft rings.',
 };

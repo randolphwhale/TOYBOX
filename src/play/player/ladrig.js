@@ -1,11 +1,11 @@
-// Pip's soft limbs (successor model). The classic hero had one rigid stick per arm and leg, so he could not bend a knee, hug
+// Lad's soft limbs (successor model). The classic hero had one rigid stick per arm and leg, so he could not bend a knee, hug
 // his shins or keep a hand on a ledge. Here each sleeve and trouser leg is a short tube that is bent along a curve every
 // frame (about 100 vertices each, only when its shape changed), and the hand or boot is placed at the end of that same curve.
 // A hand therefore cannot come apart from its arm in any pose, at any reach.
 //
 // The joints stay where every costume, suit and socket expects them: pm.arms[i] / pm.legs[i] turn at the shoulder / hip and
 // pm.mittens[i] / pm.boots[i] are their children. Side index 0 is the -X side and 1 the +X side (the code calls them L and R;
-// Pip faces +Z, so index 1 is HIS left hand, which is also the hand that holds gear).
+// Lad faces +Z, so index 1 is HIS left hand, which is also the hand that holds gear).
 import * as THREE from 'three';
 
 const V3 = THREE.Vector3;

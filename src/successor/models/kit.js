@@ -1,6 +1,6 @@
 // Successor modelling kit. Every remodelled piece (src/successor/models/pieces/*.js) is built with this and `three` only: nothing
 // from the game is imported, so a piece can be reviewed on the gallery page and dropped into the game unchanged.
-// First half: Pip's own tools (successor/style/pip/pip-looks-v5.html), so everything shares his shapes. Second half: materials with
+// First half: Lad's own tools (successor/style/pip/pip-looks-v5.html), so everything shares his shapes. Second half: materials with
 // soft 3DS-style shading, sculpted organic bodies, hard-surface shapes, decals, joints and baking. Guide: dev/remodel/README.md
 import * as THREE from 'three';
 export const TAU = Math.PI * 2;
@@ -122,13 +122,13 @@ export function vgrad(g, w, h, stops) { const q = g.createLinearGradient(0, 0, 0
 export { THREE };
 export const Y = V3(0, 1, 0);
 
-// ---------- materials: Pip's two-tone shading with a softer edge, plus the small touches a 3DS game has (rim light, a painted
+// ---------- materials: Lad's two-tone shading with a softer edge, plus the small touches a 3DS game has (rim light, a painted
 // highlight, a fake sky reflection). One extra texture read at most and no post effects, so it stays cheap.
 const rampTex = (a, b) => { const w = 128, d = new Uint8Array(w); for (let i = 0; i < w; i++) d[i] = Math.round(255 * sstep(a, b, i / (w - 1))); const t = new THREE.DataTexture(d, w, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
 const ramps = {}; const rampOf = (k, a, b) => (ramps[k] ??= rampTex(a, b));
 // finish:  [ramp, rim strength, spec strength, spec sharpness, sky reflection, sheen]
 export const FINISH = {
-  crisp: ['crisp', 0.0, 0, 20, 0],        // exactly Pip's cloth and skin
+  crisp: ['crisp', 0.0, 0, 20, 0],        // exactly Lad's cloth and skin
   skin: ['soft', 0.10, 0, 20, 0],         // bodies, faces, creatures
   cloth: ['soft', 0.14, 0, 20, 0],        // soft fuzzy edge
   matte: ['soft', 0.05, 0.05, 10, 0],     // wood, clay, stone
@@ -354,7 +354,7 @@ export function patch(geo, { cx = 0, cy = 0, w = 1, h = w, lift = 0.004 } = {}) 
 export const sticker = (size, fn, aspect = 1) => paint(Math.round(size * aspect), size, (g, w, h) => { g.translate(w / 2, h / 2); g.scale(h / 2, -h / 2); g.lineCap = g.lineJoin = 'round'; fn(g); });
 // material for a decal: lit like the surface under it, never fights with it
 export const stickerMat = (map, o = {}) => { const m = mat('#ffffff', { finish: o.finish || 'crisp', map, transparent: true, depthWrite: false, offset: 2, ...o }); m.alphaTest = 0.02; return m; };
-// Pip-family eye, drawn into a sticker: open (0), shut (1), happy (2), angry (3), dizzy (4), wide (5). s = -1 left, 1 right (as seen from the front, x right)
+// Lad-family eye, drawn into a sticker: open (0), shut (1), happy (2), angry (3), dizzy (4), wide (5). s = -1 left, 1 right (as seen from the front, x right)
 export function eye(g, { s = 1, mode = 0, iris = '#15152a', white = '#ffffff', shine = '#ffffff', w = 0.62, h = 0.9, pupil = 0.64, look = [0, 0], lid = null, lidC = '#000000' } = {}) {
   if (mode === 1) return line(g, [[-w, -0.05], [0, -0.45, w, -0.05]], iris, 0.17);
   if (mode === 2) return line(g, [[-w, -0.25], [0, 0.6, w, -0.25]], iris, 0.19);
@@ -376,7 +376,7 @@ export class Model {
     if (p) m.position.set(...(p.isVector3 ? p.toArray() : p)); if (r) m.rotation.set(...r); if (s) typeof s === 'number' ? m.scale.setScalar(s) : m.scale.set(...s);
     const see = material.transparent; m.castShadow = shadow && !see; m.receiveShadow = receive; m.name = name; m.renderOrder = order; m.userData.keep = keep || !!name; this.at(parent).add(m); return m;
   }
-  // both sides at once: fn(side, 'L' | 'R'). L is -X, as on Pip: the left side of the picture when it faces you
+  // both sides at once: fn(side, 'L' | 'R'). L is -X, as on Lad: the left side of the picture when it faces you
   each(fn) { fn(-1, 'L'); fn(1, 'R'); }
   // bendy mesh: geo in root space (at rest), joints = names. Weights come from sculpt({ joints }) or from weight(x, y, z) -> { joint: w }
   skin(geo, material, joints, { weight = null, ...o } = {}) {

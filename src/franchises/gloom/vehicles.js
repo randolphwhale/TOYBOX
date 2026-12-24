@@ -94,7 +94,7 @@ export const spiderSteed = defineMount({
     for (const sx of [-1, 1]) { const fang = kit.cone(0.04, 0.12, F.m(GL.bone), 4); fang.rotation.x = Math.PI; fang.position.set(sx * 0.08, -0.25, 0.3); head.add(fang); }
     const saddle = F.panel(0.6, 0.12, 0.5, GL.red, 0.05); saddle.position.set(0, 0.28, -0.15); body.add(saddle);
     const names = ['legFL','legFR','legM1L','legM1R','legM2L','legM2R','legBL','legBR'];
-    // Silk fans hinge beside the abdomen so Pip's seat stays clear.
+    // Silk fans hinge beside the abdomen so Lad's seat stays clear.
     for(const sign of [-1,1]){
       const fan=kit.group();fan.name=sign<0?'silkL':'silkR';
       fan.position.set(sign*.37,.81,-.24);fan.visible=false;root.add(fan);

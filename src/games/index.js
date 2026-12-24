@@ -15,7 +15,7 @@ export { makeEditCopy } from '../game/copy.js';
 const G = (id, title, tagline, genre, kits, hours, color, color2, glyphs, order, load, chunks) => ({ id, title, tagline, genre, kits, hours, color, color2, glyphs, order, load, chunks: chunks || ['game-' + id.slice(3)] });
 export const BUILTIN_GAMES = [
   G('tb-school', 'Hero Camp', 'Learn every move, then make your own', 'school', ['mode'], 1, 0x52c76a, 0xffc61a, ['jump', 'action'], 0, () => import('./school/index.js')),
-  G('tb-unboxing', 'Pip and the Great Unboxing', 'Find eight Lid Keys and reunite the toy sets', 'platformer', [], 1, 0xffb21a, 0x9b6bff, ['jump', 'attack'], 1, () => import('./unboxing/index.js'), ['game-unboxing', ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => 'game-unboxing-w' + n)]),
+  G('tb-unboxing', 'Lad and the Great Unboxing', 'Find eight Lid Keys and reunite the toy sets', 'platformer', [], 1, 0xffb21a, 0x9b6bff, ['jump', 'attack'], 1, () => import('./unboxing/index.js'), ['game-unboxing', ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => 'game-unboxing-w' + n)]),
   G('tb-grandprix', 'Toybox Grand Prix', 'Six cups, twenty-four tracks, one trophy shelf', 'racing', ['kart'], 5, 0xff5a5a, 0xffc61a, ['jump', 'action'], 2, () => import('./grandprix/index.js')),
   G('tb-palbound', 'Palbound: the Sixteen Rings', 'Befriend pals and earn every ring', 'rpg', ['battle', 'cards', 'rpg'], 12, 0x2ec4b6, 0xff9a2e, ['action'], 3, () => import('./palbound/index.js')),
   G('tb-underclock', 'Underclock', 'Restart the clockwork city under the floor', 'adventure', ['quest', 'view'], 8, 0x7a8cff, 0xffc61a, ['jump', 'action'], 4, () => import('./underclock/index.js')),

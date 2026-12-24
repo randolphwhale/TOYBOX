@@ -130,7 +130,7 @@ await group('contrast', async () => {
   await p.context().close();
 });
 
-const shelfBooks = (n) => Array.from({ length: n }, (_, i) => ({ id: 'b' + i, title: [`Book ${i + 1}`, LONG_TITLE, '庭の秘密と長い長い題名の本'.repeat(3), 'Supercalifragilisticexpialidocious'.repeat(3), ''][i % 5], author: i % 2 ? 'Pip' : '', text: TEXTS.prose, spine: ['thin', 'medium', 'thick'][i % 3], color: '#7a4a2a', page: STYLES[i % 3] }));
+const shelfBooks = (n) => Array.from({ length: n }, (_, i) => ({ id: 'b' + i, title: [`Book ${i + 1}`, LONG_TITLE, '庭の秘密と長い長い題名の本'.repeat(3), 'Supercalifragilisticexpialidocious'.repeat(3), ''][i % 5], author: i % 2 ? 'Lad' : '', text: TEXTS.prose, spine: ['thin', 'medium', 'thick'][i % 3], color: '#7a4a2a', page: STYLES[i % 3] }));
 await group('keyboard', async () => {
   const p = await newPage(), press = async (k) => { await p.keyboard.down(k); await p.waitForTimeout(60); await p.keyboard.up(k); await p.waitForTimeout(50); }, st = () => p.evaluate(() => ({ state: R.__qa.state, sel: R.__qa.sel, at: R.__qa.view?.at ?? -1, open: R.isOpen, log: log.join(' '), pause: U.pausesSim(), blocks: U.blocksInput() }));
   await p.evaluate(() => { window.leak = []; window.addEventListener('keydown', (e) => leak.push(e.code)); }); await p.evaluate((b) => openR({ books: b, index: 1 }), shelfBooks(40)); await p.waitForTimeout(250); let s = await st();
