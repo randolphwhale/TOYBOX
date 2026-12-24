@@ -3,12 +3,18 @@
  "dir": "r3",
  "batches": [
   {
-   "label": "Fire, five styles",
+   "label": "Fire baselines: Comet, and a merger to judge",
+   "pieces": [
+    "fire_3_comet",
+    "fire_6_merger"
+   ]
+  },
+  {
+   "label": "Fire, the other styles",
    "pieces": [
     "fires",
     "fire_1_brush",
     "fire_2_embers",
-    "fire_3_comet",
     "fire_4_molten",
     "fire_5_lantern"
    ]
@@ -55,6 +61,7 @@
   "elem_oil_puddle": "Oil Puddle",
   "fire_x_tongue": "Tongue fire",
   "fire_x_flake": "Flake fire",
-  "fire_x_boiling": "Boiling fire"
+  "fire_x_boiling": "Boiling fire",
+  "fire_6_merger": "6 Molten lantern"
  }
 }
