@@ -15,7 +15,7 @@ const { lab, paletteShift, shiftColour } = await import('../../../src/gfx/palett
 const FILE = path.join(ROOT, 'dev/qa/successor/combosLooked.json'), book = JSON.parse(fs.existsSync(FILE) ? fs.readFileSync(FILE, 'utf8') : '{}');
 // Remade pieces: those whose model file the game imports, and those that are built in src/gfx
 const SHOWN = { _foliage: ['land_tree'], _bush: ['land_bush'], _crate: ['wooden_crate'], _sword: ['gear_wooden_sword'], spring: ['spring_pad'], locked_door: ['padlock_door'], lectern: ['home_f_base_lectern'] }, PARTS = new Set(['_page', '_plain']);
-const BUILT = ['ground_slab', 'brick', 'gravity_planet', 'land_log', 'land_donut', 'land_cone', 'land_acorn'];
+const BUILT = ['terrain_block', 'brick', 'gravity_planetoid', 'land_log', 'land_donut', 'land_cone', 'land_acorn'];
 const js = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? js(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
 const live = js(path.join(ROOT, 'src')).filter((f) => !f.includes(path.join('successor', 'models'))).flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/successor\/models\/(?:world|pieces)\/(\w+)\.js['"]/g)].map((m) => m[1])).filter((m) => !PARTS.has(m));
 const pieces = [...new Set([...BUILT, ...live.flatMap((m) => SHOWN[m] || [m])])].sort();
@@ -58,8 +58,8 @@ attempt('a grey log is grey', () => { // terrainMaterial.js warms painted-in col
     let far = 0; for (let i = 0; i < c.count; i++) { const v = [c.getX(i) ** 0.75, c.getY(i) ** 0.9, c.getZ(i)]; far = Math.max(far, Math.max(...v) / Math.min(...v)); } assert(far < 1.35, `its red and blue differ ${far.toFixed(2)} times`); }); assert(seen, 'no colours found');
 });
 attempt('a colour wash tints blades of grass as it tints the ground', () => {
-  const blades = (props) => { let m = null; build('ground_slab', props, [3, 1, 3]).traverse((o) => { if (o.name === 'grass-blades') m = o.material; }); assert(m, 'no blades on a large block'); return m.color; };
-  const top = (props) => { let c = null; build('ground_slab', props, [3, 1, 3]).traverse((o) => { if (!c && o.isMesh && o.name !== 'grass-blades' && [].concat(o.material)[0].userData.terrain) c = [].concat(o.material)[0].color; }); assert(c, 'no ground'); return c; };
+  const blades = (props) => { let m = null; build('terrain_block', props, [3, 1, 3]).traverse((o) => { if (o.name === 'grass-blades') m = o.material; }); assert(m, 'no blades on a large block'); return m.color; };
+  const top = (props) => { let c = null; build('terrain_block', props, [3, 1, 3]).traverse((o) => { if (!c && o.isMesh && o.name !== 'grass-blades' && [].concat(o.material)[0].userData.terrain) c = [].concat(o.material)[0].color; }); assert(c, 'no ground'); return c; };
   const plain = blades({}), ground = top({});
   for (const tone of ['lagoon', 'sherbet', 'midnight', 'honey']) { const b = blades({ paletteWash: tone }), t = top({ paletteWash: tone });
     for (const k of ['r', 'g', 'b']) assert(Math.abs(b[k] / plain[k] - t[k] / ground[k]) < 0.02, `${tone}: blades ${(b[k] / plain[k]).toFixed(2)}, ground ${(t[k] / ground[k]).toFixed(2)} of their ${k}`); }

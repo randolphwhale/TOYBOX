@@ -15,11 +15,11 @@
   "shows": "colour blade, colour handle, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."
  },
- "gravity_planet": {
+ "gravity_planetoid": {
   "shows": "colour grass, size uniform",
   "found": "Black was a flat silhouette, washed grass had orange blades: fixed. All sizes and looks are right."
  },
- "ground_slab": {
+ "terrain_block": {
   "shows": "planet, grass, sides=v2/v1, join=on/off, colour grass, colour earth, size xyz",
   "found": "Bare Strata tops looked like planks (fixed on terrain/bare). Planets ignored grass on some sides, and Walk all faces showed the old look: fixed. Black and washed blades fixed."
  },

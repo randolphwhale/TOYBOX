@@ -16,7 +16,7 @@ try {
         for (const id of ids) {
           const fail = []; said = null;
           try {
-            ed.setTool('select'); ed.replaceLevel({ version: 1, name: 'rules', settings: { sky: 'day', killY: -40 }, parts: [{ id: 'g', type: 'ground_slab', pos: [0, -1, 0], rot: 0, yaw: 0, scale: [4, 1, 4], props: {} }] }, 'test');
+            ed.setTool('select'); ed.replaceLevel({ version: 1, name: 'rules', settings: { sky: 'day', killY: -40 }, parts: [{ id: 'g', type: 'terrain_block', pos: [0, -1, 0], rot: 0, yaw: 0, scale: [4, 1, 4], props: {} }] }, 'test');
             const def = ed.registry.getDef(id), before = keep(), h0 = 0; ed.history.undoStack.length = 0; // it keeps 200 steps at most
             const [made] = ed.addParts([{ type: id, pos: [0, 0, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }], 'Place'), p = { id: made?.id ?? made }; if (!made) { fail.push('was not placed'); } else {
               const part = () => ed.store.getLevel().parts.find((x) => x.id === p.id);
