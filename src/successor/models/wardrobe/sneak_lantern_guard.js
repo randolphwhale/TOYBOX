@@ -3,7 +3,7 @@ import * as K from '../kit.js';
 import { V3, k0, put, wide, sleeves, hatAt, garment } from './parts.js';
 // white hair and a plump two-lobed moustache; `w` is its reach to each side (0 for none)
 const watch = (w) => (P, c, H) => {
-  put(P, K.loft([[-0.2, 0.17, 0.12, -0.16], [-0.1, 0.33, 0.24, -0.13], [0.08, 0.375, 0.29, -0.1], [0.17, 0.32, 0.26, -0.06]].map((q) => q.map((x) => x * k0)), { seg: 10, rings: 3 }), c, H);
+  put(P, K.loft([[-0.2, 0.17, 0.12, -0.16], [-0.1, 0.33, 0.24, -0.13], [0.08, 0.385, 0.3, -0.1], [0.2, 0.33, 0.28, -0.05]].map((q) => q.map((x) => x * k0)), { seg: 12, rings: 4 }), c, H);
   if (w) for (const s of [-1, 1]) put(P, K.ball(w * 0.58, 0.047 + w * 0.05, 0.06, 7), c, H, { p: V3(s * w * 0.46, -0.113 - w * 0.04, 0.4 - w * 0.22), r: [0, s * (0.25 + w * 0.6), s * -0.16], recv: false });
 };
 const head = (hair) => ({ skin: '#f6b88c', nose: '#ee8a6c', noseR: 0.075, hair, hairC: '#fff4e2', cheek: '#f08d78' });

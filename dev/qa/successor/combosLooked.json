@@ -63,6 +63,10 @@
   "shows": "planet, grass, sides=v2/v1, join=on/off, colour grass, colour earth, size xyz",
   "found": "Bare Strata tops looked like planks (fixed on terrain/bare). Planets ignored grass on some sides, and Walk all faces showed the old look: fixed. Black and washed blades fixed."
  },
+ "village_noticeboard": {
+  "shows": "colour roof, colour timber, colour board, size uniform",
+  "found": "Right at every size. Black, white and clashing colours each show on their own part; the cork follows the boards and the pins follow the roof. The papers keep their colours."
+ },
  "wooden_crate": {
   "shows": "colour wood, size uniform",
   "found": "Black was a flat silhouette: fixed. The rest looks right."

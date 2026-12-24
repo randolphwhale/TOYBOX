@@ -31,7 +31,7 @@ export function createStage(canvas, { shadow = 2048 } = {}) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fd3ff);
   // the game's own day lighting (gfx/environment.js, preset "day")
-  const sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(shadow, shadow); sun.shadow.normalBias = 0.02; sun.shadow.bias = -0.0006; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(0xcfeaff, 0xb39a7a, 1.25); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff3dc, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(shadow, shadow); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0015; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(0xcfeaff, 0xb39a7a, 1.25); scene.add(hemi);
   let ground = null; const models = new THREE.Group(); scene.add(models);
   const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 400);
   const lad = makeLad();
@@ -59,7 +59,7 @@ export function boundsOf(root) { const b = new THREE.Box3(), q = new THREE.Box3(
 // export default { id, label, family, build(opts) -> Group (or a Model's root), animate?(group, t, { anim, dt }), anims?: [names],
 //   variants?: [{ label, opts, old? }], views?: [{ label, build(opts), animate?, anims?, ground?, lad?: pose | false }], sizes?: { s | l | xl: { label, scale, opts, note } }, hitbox: [...] | fn(opts), ground?, lad? }
 export function makeShow(piece, { view = 0, variant = 0, size = 'm' } = {}) {
-  const V = piece.views?.[view] || {}, va = piece.variants?.[variant], sz = size === 'm' ? null : piece.sizes?.[size], opts = { ...(va?.opts || {}), ...(V.opts || {}), ...(sz?.opts || {}), size };
+  const V = piece.views?.[view] || {}, va = piece.variants?.[variant], sz = size === 'm' ? null : piece.sizes?.[size], opts = { ...(va?.opts || {}), ...(V.opts || {}), ...(sz?.opts || {}), ...(piece.sizes ? { size } : {}) }; // only a piece with named sizes gets the name: others read size as [w, h, d], and a word would leave them empty
   const build = V.build || piece.build, group = build(opts), wrap = new THREE.Group(); wrap.add(group); const k = sz?.scale ?? 1; wrap.scale.setScalar(k);
   const anim = V.animate || piece.animate, hb = V.hitbox || sz?.hitbox || piece.hitbox;
   return { root: wrap, group, opts, scale: k, anims: V.anims || piece.anims || (anim ? ['idle'] : []), hitbox: typeof hb === 'function' ? hb(opts) : hb, animate: (t, name, dt = 1 / 60) => anim && anim(group, t, { anim: name, dt, ...opts }) };

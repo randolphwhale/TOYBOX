@@ -2,6 +2,7 @@
 // hearts, one request each from 12 templates), shops (rotating daily stock by preset, buy into storage, sell counter with a daily
 // Hot Item at 1.5x), the museum (donate fish / bugs / finds, collection log, milestones with rewards, fossil skeletons), exhibits
 // (tank, vivarium, plinth show what you donated), noticeboard, mailbox and spots.
+import { breeze } from '../../successor/models/world/home_noticeboard.js';
 import * as THREE from 'three';
 import { PERSONALITIES, PERSONALITY_IDS, RAIN_OVERRIDE, LOOK_BY_NAME, VILLAGER_POOL, REQUEST_LABEL, LOST_ITEMS, GIFT_LINES, HEART_LINES, ACTIVITIES } from './data/folk.js';
 import { FISH, BUGS, FINDS, CROPS, HABITAT_LABEL, BUG_CLASSES, itemInfo, sellValue, SKELETON_SETS, timeMatches, weatherMatches } from './data/nature.js';
@@ -264,7 +265,7 @@ export function attachVillage(H) {
   H.factories.tank = exhibit('fish'); H.factories.vivarium = exhibit('bug'); H.factories.plinth = exhibit('find');
 
   // ================================================================== noticeboard, mailbox
-  H.factories.board = (ent) => ({ interact: { range: 2.4, label: () => 'Read the noticeboard', act: () => H.panels?.board?.() } });
+  H.factories.board = (ent) => { const note = ent.object3D?.getObjectByName?.('note'); let t = 0; return { tick: note && ((dt) => { t += dt; breeze(note, t); }), interact: { range: 2.4, label: () => 'Read the noticeboard', act: () => H.panels?.board?.() } }; };
   H.factories.mailbox = (ent) => ({ interact: { range: 1.8, label: () => (home.mail.some((m) => !m.read) ? 'New mail!' : 'Mailbox'), act: () => H.panels?.mail?.() } });
   V.mailDay = () => {
     const rnd = seeded('mail|' + H.day);
