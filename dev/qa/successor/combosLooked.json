@@ -7,7 +7,7 @@
   "shows": "size none",
   "found": "Right in every colour, size and wash that it offers."
  },
- "bush": {
+ "land_bush": {
   "shows": "colour leaves, size uniform",
   "found": "Right in every colour, wash and size, from above and below."
  },
@@ -51,7 +51,7 @@
   "shows": "colour cushion, colour star, colour coil, colour foot, size radial",
   "found": "Right in every colour, size and wash that it offers."
  },
- "tree": {
+ "land_tree": {
   "shows": "shape=tiers/cloud/bell, leaves=clumps/smooth, colour leaves, colour trunk, size uniform",
   "found": "Smooth leaves no longer repeat on large trees; black fixed. Height 16 is a small crown on a long thin pole: with the trees thread."
  }

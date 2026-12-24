@@ -14,7 +14,7 @@ const { lab, paletteShift, shiftColour } = await import('../../../src/gfx/palett
 
 const FILE = path.join(ROOT, 'dev/qa/successor/combosLooked.json'), book = JSON.parse(fs.existsSync(FILE) ? fs.readFileSync(FILE, 'utf8') : '{}');
 // Remade pieces: those whose model file the game imports, and those that are built in src/gfx
-const SHOWN = { _foliage: ['tree'], _bush: ['bush'], _crate: ['base_crate'], _sword: ['gear_base_wooden_sword'], lectern: ['home_f_base_lectern'] }, PARTS = new Set(['_page', '_plain']);
+const SHOWN = { _foliage: ['land_tree'], _bush: ['land_bush'], _crate: ['base_crate'], _sword: ['gear_base_wooden_sword'], lectern: ['home_f_base_lectern'] }, PARTS = new Set(['_page', '_plain']);
 const BUILT = ['ground_slab', 'brick', 'gravity_planet', 'land_log', 'land_donut', 'land_cone', 'land_acorn'];
 const js = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? js(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
 const live = js(path.join(ROOT, 'src')).filter((f) => !f.includes(path.join('successor', 'models'))).flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/successor\/models\/(?:world|pieces)\/(\w+)\.js['"]/g)].map((m) => m[1])).filter((m) => !PARTS.has(m));

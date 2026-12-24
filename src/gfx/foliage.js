@@ -4,7 +4,7 @@ import { paletteShift, shiftColour } from './paletteShades.js';
 import { template, own } from './modelTemplate.js';
 // Trees and bushes in the game and the editor. A look is built once for each palette and then shared; only a taller trunk is a
 // part's own. Every leaf colour follows the one Leaves colour, and the trunk follows Trunk.
-export const LEAVES_SLOT = { key: 'leaves', label: 'Leaves', design: (part) => (part?.type === 'bush' ? BUSH_LEAF : LEAF[part?.props?.leaves] || LEAF.clumps) };
+export const LEAVES_SLOT = { key: 'leaves', label: 'Leaves', design: (part) => (part?.type === 'land_bush' ? BUSH_LEAF : LEAF[part?.props?.leaves] || LEAF.clumps) };
 export const TRUNK_SLOT = { key: 'trunk', label: 'Trunk', design: () => BARK };
 
 const dyes = (part) => {
