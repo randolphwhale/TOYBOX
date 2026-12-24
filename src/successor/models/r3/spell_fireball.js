@@ -1,128 +1,41 @@
-// Fireball. The pickup is a scroll from _spells_scroll.js; the rest of this file is the spell when cast: one flame in three flat colours, red, orange and yellow, like the print on the scroll. A round belly runs up into a tall S-shaped tongue, with three shorter ones around it and two loose licks peeling off.
-// In the hand it stands upright; thrown, it is the same model laid along its flight path, tail behind. Origin: the middle of the belly.
+// Fireball. The pickup is a scroll from _spells_scroll.js; the rest of this file is the spell when cast, in the game's own fire (w's Comet, from
+// _hazards_fire.js): one ball of fire with its tail, upright in the hand and laid along its path when thrown, and one that swells up and dies where it lands.
 import * as K from '../kit.js';
 import { makePip } from '../pip.js';
 import { scroll, idle, collect, SPIN_Y, HITBOX } from './_spells_scroll.js';
+import { addFire, burn as burnFire } from './_hazards_fire.js';
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
 
 export const R = 0.32; // belly radius, the projectile's own radius in the game
-// ---------- how the fire is drawn. Every flame is a nest of closed shells, one inside the other, each one flat colour, from red outside to yellow
-// inside, and the inner ones are always drawn over the outer ones (the whole flame sits at the depth of its middle, each layer a hair nearer). So from
-// every side the eye sees one clean outline inside the next: the flame printed on the scroll, but solid. No lights, no transparency, one draw.
-const lin = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-function fxMat(name, uniforms, head, move) { // basic material with its own vertex movement, and a shadow that moves with it
-  const patch = (m, key) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = head + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position;\n${move}`); if (!key) s.vertexShader = ('attribute float aRank;\n' + s.vertexShader).replace('#include <project_vertex>', `#include <project_vertex>\n { vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.z += aRank * 0.012 * length(modelMatrix[1].xyz) + (mvPosition.z - c.z) * 0.002; c = projectionMatrix * c; gl_Position.z = c.z / c.w * gl_Position.w; }`); }; m.customProgramCacheKey = () => name + key; return m; };
-  const m = patch(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), ''); m.userData.shadow = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), 'depth'); return m;
-}
-const spine = (l, v) => { const x = v * (l.length - 1), i = Math.min(l.length - 2, Math.floor(x)), at = (j) => l[clamp(j, 0, l.length - 1)]; return l[0].map((_, k) => K.cr(at(i - 1)[k], at(i)[k], at(i + 1)[k], at(i + 2)[k], x - i)); };
-// one shell round a spine [x, y, z, radius], `inset` metres inside the full shape. Where the radius runs out the shell ends in a point, so the inner shells
-// are shorter and their tongues sharper. round: close the start with half a ball. Writes to out.put(point, spine point, v, colour)
-function shell(out, l, inset, { seg, rings, round = false, color, drop = 0 }) {
-  const c = V3(), T = V3(), X = V3(), Z = V3(), q0 = V3(), q1 = V3(), r = (v) => spine(l, v)[3] - inset; let lo = 0, hi = 1; if (r(0) <= 0.004) { lo = 0.02; while (lo < 0.9 && r(lo) <= 0.004) lo += 0.02; if (lo >= 0.9) return; hi = 1; }
-  const v0 = r(0) <= 0.004 ? lo - 0.02 : 0; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (r(m) > 0) lo = m; else hi = m; } const end = lo, rows = [], down = round ? (seg > 11 ? 4 : seg > 9 ? 3 : 2) : 0;
-  for (let j = -down; j <= rings; j++) {
-    const v = j <= 0 ? v0 : mix(v0, end, Math.pow(j / rings, 0.92)), a = spine(l, Math.max(0, v - 0.02)), b = spine(l, Math.min(1, v + 0.02)), q = spine(l, v), an = j < 0 ? -j / (down + 0.12) * Math.PI / 2 : 0;
-    T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); X.set(1, 0, 0).addScaledVector(T, -T.x).normalize(); Z.crossVectors(X, T); c.set(q[0], q[1], q[2]); const w = j === rings || (j === 0 && v0 > 0) ? 0 : Math.max(0, q[3] - inset);
-    rows.push(Array.from({ length: seg }, (_, i) => { const u = i / seg * TAU; q0.copy(c).addScaledVector(X, Math.cos(u) * w * Math.cos(an)).addScaledVector(Z, Math.sin(u) * w * Math.cos(an)).addScaledVector(T, -Math.sin(an) * w); q0.y -= drop; q1.copy(c); q1.y -= drop; return out.put(q0, q1, v, color(v)); }));
-  }
-  for (let j = 1; j < rows.length; j++) for (let i = 0; i < seg; i++) { const k = (i + 1) % seg, A = rows[j - 1], B = rows[j]; out.quad(A[i], B[i], B[k], A[k]); }
-  if (round) { const q = spine(l, 0), w = Math.max(0, q[3] - inset); q0.set(q[0], q[1] - w - drop, q[2]); q1.set(q[0], q[1] - drop, q[2]); const m = out.put(q0, q1, 0, color(0)); for (let i = 0; i < seg; i++) out.tri(rows[0][i], rows[0][(i + 1) % seg], m); }
-}
-function sink(extra) { // collects points; extra() gives the other attributes of the part being written
-  const P = [], C = [], I = [], X = {}; for (const k in extra) X[k] = [];
-  const o = { set: {}, put(p, c, v, col) { P.push(p.x, p.y, p.z); C.push(...col); for (const k in extra) X[k].push(...extra[k](o.set, c, v, p)); return P.length / 3 - 1; },
-    tri(a, b, c) { const q = (i) => V3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), A = q(a), n = q(b).sub(A).cross(q(c).sub(A)); if (n.lengthSq() > 1e-14) I.push(a, b, c); }, quad(a, b, c, d) { o.tri(a, b, c); o.tri(a, c, d); },
-    done(r) { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('color', new F(C, 3)); for (const k in X) g.setAttribute(k, new F(X[k], X[k].length / (P.length / 3))); g.setIndex(I); g.boundingSphere = new THREE.Sphere(V3(), r); return g; } };
-  return o;
-}
-
-// ---------- the flame: a round belly that runs up into one tall S-shaped tongue, with three shorter ones round it, at uneven heights
-const BODY = [[0, 0, 0, 0.32], [0, 0.11, 0, 0.31], [-0.02, 0.25, 0, 0.256], [-0.055, 0.4, 0.01, 0.186], [-0.065, 0.56, 0.02, 0.122], [-0.02, 0.71, 0.012, 0.066], [0.065, 0.84, -0.005, 0]];
-const LICK = [[0.08, -0.02, 0.22], [0.17, 0.1, 0.19], [0.245, 0.25, 0.138], [0.275, 0.41, 0.075], [0.245, 0.59, 0]]; // out from the axis, y, radius
-const SIDES = [{ a: 0.2, k: 0.9, dy: 0 }, { a: 2.35, k: 0.82, dy: -0.03 }, { a: 4.1, k: 1.02, dy: 0.04 }];
-const PEEL = [[0, -0.15, 0, 0], [0.012, -0.06, 0, 0.082], [0.004, 0.04, 0, 0.08], [-0.03, 0.15, 0, 0.042], [-0.02, 0.26, 0, 0]]; // a lick that has come loose
-const PEELS = [[0.07, 0.62, 0, 0, 1], [-0.16, 0.42, 0.05, 0.5, 0.95]]; // where it leaves from, when, how big
-//             inset, how far it sinks, colour, sides, rings. Three flat steps, as in the print
-const RED = '#e4461f', ORANGE = '#ff8a1f', YELLOW = '#ffd548';
-const LAYERS = [[0, 0, RED, 14, 7], [0.07, 0.012, ORANGE, 10, 6], [0.155, 0.045, YELLOW, 9, 5]];
-let geo = null;
-export function flameGeo() {
-  if (geo) return geo;
-  const out = sink({ aAxis: (s, c) => [c.x, c.y, c.z], aFire: (s, c, v) => [s.kind, s.kind ? 0 : v, s.ph], aRank: (s) => [s.rank] });
-  LAYERS.forEach(([inset, drop, c, seg, rings], n) => {
-    const A = lin(c), col = () => A;
-    out.set = { kind: 0, ph: 0, rank: n }; shell(out, BODY, inset, { seg, rings, round: true, color: col, drop });
-    if (n < 2) SIDES.forEach((q, i) => { const c = Math.cos(q.a), s = Math.sin(q.a); out.set = { kind: 0, ph: 1.7 + i * 2.1, rank: n + 0.15 + i * 0.1 }; shell(out, LICK.map(([o, y, r]) => [o * c, y * q.k + q.dy, o * s, r * q.k]), inset, { seg: [7, 6][n], rings: 4, color: col, drop }); });
-    if (n < 2) PEELS.forEach(([x, y, z, ph, k], i) => { out.set = { kind: 1, ph, x, y, z, rank: n + 0.6 + i * 0.06 }; const t = out.put; out.put = (p, a, v, cc) => { a.set(x, y, z); return t(p, a, v, cc); }; shell(out, PEEL.map((q) => q.map((e, j) => e * k * (j === 0 && i % 2 ? -1 : 1))), inset * 0.5 * k, { seg: 5, rings: 3, color: col }); out.put = t; });
-  });
-  geo = out.done(1.6); return geo;
-}
-export function flameMat() {
-  const time = { value: 0 }, sway = { value: 1 }, fly = { value: 0 };
-  const m = fxMat('flame', { fTime: time, fSway: sway, fFly: fly }, 'uniform float fTime, fSway, fFly; attribute vec3 aAxis, aFire;\n', `
-    float up = max(0.0, aAxis.y), k = smoothstep(0.02, 0.75, up) * fSway; vec3 ax = aAxis, off = position - aAxis;
-    if (aFire.x < 0.5) { // belly and tongues: a swelling runs up each one, it stretches and falls back, and its tip whips from side to side
-      float ph = aFire.z, v = aFire.y * aFire.y;
-      off *= 1.0 + 0.16 * k * sin(fTime * 8.5 - up * 11.0 + ph);
-      ax.y += v * fSway * (0.085 * sin(fTime * 6.1 + ph * 1.9) + 0.045 * sin(fTime * 10.3 + ph));
-      ax.x += k * 0.1 * sin(fTime * 6.3 - up * 6.5 + ph * 0.6); ax.z += k * 0.08 * sin(fTime * 5.1 - up * 6.0 + 1.3 + ph * 0.6);
-      ax.y += fFly * up * (0.34 + 0.2 * v); ax.xz *= 1.0 - fFly * 0.16 * v;
-    } else { // loose licks: born inside a tongue, they rise, thin out and are gone
-      float u = fract(fTime * 0.62 + aFire.z), s = smoothstep(0.0, 0.22, u) * (1.0 - smoothstep(0.45, 1.0, u)) * mix(0.62, 1.12, fFly);
-      off = position * vec3(s, s * mix(1.0, 1.5, fFly), s); ax.y += u * mix(0.36, 0.72, fFly) + fFly * 0.08; ax.xz *= mix(0.85, 1.25, u); ax.x += 0.06 * sin(u * 7.0 + aFire.z * 20.0) * u; }
-    transformed = ax + off;`);
-  Object.assign(m.userData, { time, sway, fly }); return m;
-}
-export function flame(name = 'flame') { const o = new THREE.Mesh(flameGeo(), flameMat()); o.name = name; o.castShadow = true; o.customDepthMaterial = o.material.userData.shadow; o.userData.keep = true; return o; }
+// ---------- the flame: the head's middle is the origin, the tail runs along +y. In the hand it stands upright
+const bare = (root) => ({ root, node(name, p, parent) { const n = new THREE.Group(); n.name = name; n.position.set(...p); parent.add(n); return n; } }); // addFire hangs its fire in a model; here a plain group will do
+const fire = (name, o) => addFire(bare(new THREE.Group()), { name, style: 'comet', ...o });
+export const flame = (name = 'flame') => fire(name, { thrown: true, r: R });
 // fly: 0 = standing in the hand, 1 = streaming behind a thrown ball
-export const burn = (o, t, sway = 1, fly = 0) => { const q = o.material.userData; q.time.value = t; q.sway.value = sway; q.fly.value = fly; };
+export const burn = (o, t, fly = 0) => burnFire(o, t, 1, mix(0.8, 1.2, fly));
 
 // ---------- the projectile: origin at the middle of the ball, flies along +Z
-export function fireball() { const g = new THREE.Group(), ball = flame('ball'); g.name = 'fireball'; ball.rotation.x = -Math.PI / 2; g.add(ball); g.userData.ball = ball; burn(ball, 0, 0.9, 1); return g; }
-export const flyFireball = (g, t) => burn(g.userData.ball, t * 1.8, 0.9, 1);
+export function fireball() { const g = new THREE.Group(), ball = flame('ball'); g.name = 'fireball'; ball.rotation.x = -Math.PI / 2; g.add(ball); g.userData.ball = ball; burn(ball, 0, 1); return g; }
+export const flyFireball = (g, t) => burn(g.userData.ball, t * 1.8, 1);
 
-// ---------- the impact, u = 0..1 over about 0.6 s. A white flash for three frames, five uneven tongues that shoot out and burn away from the root
-// in the first third, then two puffs of smoke that rise and shrink. Origin: the point of impact; the ball came in along +Z
-const TONGUE = [[0, 0, 0, 0], [0.004, 0.07, 0, 0.1], [0.03, 0.24, 0, 0.128], [0.012, 0.44, 0.01, 0.09], [-0.05, 0.64, 0.02, 0.056], [-0.035, 0.82, 0, 0.032], [0.045, 1, -0.02, 0]]; // out along y, waving in x
-//              angle round the path, along it, length, width, mirrored
-const TONGUES = [[1.45, -0.2, 1.08, 1.3, 1], [2.65, 0.1, 0.78, 1.25, -1], [0.35, -0.35, 0.92, 1.25, 1], [-0.75, -0.05, 0.62, 1.1, 1], [3.95, 0.05, 0.7, 1.1, -1]];
-const PUFFS = [[-0.1, 0, 0.05, 0.26, 0], [0.16, 0.06, -0.06, 0.19, 0.4]]; // x, y, z, radius, how late
-let popGeo = null;
-function burstGeo() {
-  if (popGeo) return popGeo;
-  const out = sink({ aDir: (s) => s.dir, aSide: (s) => s.side, aKind: (s) => [s.kind, s.ph, s.len ?? 1], aRank: (s) => [s.rank] }), D = V3(), S = V3(), Z = V3(0, 0, 1), O = V3(), still = { ph: 0, dir: [0, 0, 0], side: [0, 0, 0] };
-  const solid = (G, r, fn) => { const p = new G(r, 0).attributes.position; for (let i = 0; i < p.count; i += 3) fn([0, 1, 2].map((k) => V3().fromBufferAttribute(p, i + k).applyAxisAngle(D.set(0.5, 0.3, 0.81).normalize(), 0.5)), i / 3); };
-  // flash: a bold star, white in yellow
-  [[1, YELLOW], [0.68, '#fffdf0']].forEach(([k, c]) => { out.set = { ...still, kind: 0, rank: 7 - k }; const col = lin(c); solid(THREE.DodecahedronGeometry, 0.27 * k, (t) => out.tri(...t.map((q) => out.put(q, O, 0, col)))); solid(THREE.OctahedronGeometry, 0.3 * k, (t) => { const tip = V3().add(t[0]).add(t[1]).add(t[2]).normalize().multiplyScalar(0.62 * k), v = t.map((q) => out.put(q, O, 0, col)), m = out.put(tip, O, 0, col); for (let j = 0; j < 3; j++) out.tri(v[j], v[(j + 1) % 3], m); }); });
-  // the heart of the fire, which the tongues grow out of
-  [[0.25, RED], [0.2, ORANGE], [0.14, YELLOW]].forEach(([k, c], n) => { out.set = { ...still, kind: 4, rank: n + 0.05 }; solid(THREE.IcosahedronGeometry, k, (t) => out.tri(...t.map((q) => out.put(q, O, 0, lin(c))))); });
-  // the tongues
-  TONGUES.forEach(([a, z, len, w, m], i) => {
-    D.set(Math.cos(a), Math.sin(a), z).normalize(); S.crossVectors(Z, D).normalize().multiplyScalar(m); S.y += 0.45; S.addScaledVector(D, -S.dot(D)).normalize(); const dir = D.toArray(), side = S.toArray(), ph = (i * 0.37) % 1;
-    [[0, RED], [0.05, ORANGE]].forEach(([inset, c], n) => { const A = lin(c); out.set = { kind: 1, ph, len, dir, side, rank: n + i * 0.02 }; shell(out, TONGUE.map(([x, y, zz, r]) => [x * w, y, zz * w, r * w]), inset, { seg: 5, rings: 6 - n, color: () => A }); });
-  });
-  // smoke: two round puffs, always turned to the eye, each a flat disc with a lighter one set higher in it. Where they touch, the two steps run together
-  PUFFS.forEach(([x, y, z, r, late], i) => [['#a08b78', 1, 0, 0], ['#c9b7a2', 0.8, -0.05, 0.16]].forEach(([c, k, cx, cy], n) => {
-    const N = 20, col = lin(c); out.set = { kind: 2, ph: late, dir: [x, y, z], side: [0, 0, 0], rank: n - 4 + i * 0.1 }; const mid = out.put(D.set(cx * r, cy * r, 0), O, 0, col), l = Array.from({ length: N }, (_, j) => { const b = j / N * TAU; return out.put(D.set((cx + Math.sin(b) * k) * r, (cy + Math.cos(b) * k) * r, 0), O, 0, col); }); l.forEach((a, j) => out.tri(a, l[(j + 1) % N], mid)); }));
-  popGeo = out.done(1.2); popGeo.boundingBox = new THREE.Box3(V3(-0.8, -0.8, -0.8), V3(0.8, 0.8, 0.8)); return popGeo;
+// ---------- the impact, u = 0..1 over about 0.6 s: a white flash for three frames, and the same fire leaps up, wide and low, then draws in to nothing.
+// Origin: the point of impact
+const FLASH = [[1, '#ffd548'], [0.68, '#fffdf0']]; // a bold eight-pointed star, white in yellow
+let star = null;
+function starGeo() {
+  if (star) return star; const P = [], C = [], tip = V3(), tilt = V3(0.5, 0.3, 0.81).normalize();
+  FLASH.forEach(([k, c]) => { const p = new THREE.OctahedronGeometry(0.3 * k, 0).attributes.position, col = new THREE.Color(c); for (let i = 0; i < p.count; i += 3) { const t = [0, 1, 2].map((j) => V3().fromBufferAttribute(p, i + j).applyAxisAngle(tilt, 0.5)); tip.copy(t[0]).add(t[1]).add(t[2]).normalize().multiplyScalar(0.62 * k); for (let j = 0; j < 3; j++) for (const q of [t[j], t[(j + 1) % 3], tip]) { P.push(q.x, q.y, q.z); C.push(col.r, col.g, col.b); } } });
+  star = new THREE.BufferGeometry(); star.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); star.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return star;
 }
 export function burst() {
-  const u = { value: 0 }, m = fxMat('burst', { fU: u }, 'uniform float fU; attribute vec3 aDir, aSide, aKind;\n', `
-    float u = fU, ph = aKind.y;
-    if (aKind.x < 0.5) { transformed *= u < 0.09 ? 0.72 + 5.0 * u : 1.15 * (1.0 - smoothstep(0.09, 0.17, u)); }
-    else if (aKind.x < 1.5) { // a tongue lies along a curved path from its root to its tip; the tip shoots out and slows, then the root burns away after it
-      float far = aKind.z, y = position.y, a = 1.0 - pow(1.0 - clamp(u / 0.24, 0.0, 1.0), 2.6), head = far * mix(0.25, 1.0, a), burnt = clamp((u - 0.15 - 0.03 * ph) / 0.17, 0.0, 1.0), s = mix(head * burnt * 0.96, head, y);
-      float k = 0.9 / far, an = k * s; vec3 T = aDir * cos(an) + aSide * sin(an), N = aSide * cos(an) - aDir * sin(an), B = cross(N, T);
-      float w = smoothstep(0.02, 0.1, u) * (1.0 - burnt * burnt * 0.9) * step(burnt, 0.995), wave = 0.05 * y * sin(y * 8.0 - u * 34.0 + ph * 6.0);
-      transformed = (aDir * sin(an) + aSide * (1.0 - cos(an))) / k + (N * (position.x + wave) + B * position.z) * w; }
-    else if (aKind.x > 3.5) { transformed *= smoothstep(0.02, 0.1, u) * (1.0 - smoothstep(0.13, 0.225, u)); }
-    else { // smoke: swells up out of the dying fire, rises, and draws in to nothing as one cloud
-      float q = clamp((u - 0.2 - 0.07 * ph) / 0.66, 0.0, 1.0), s = smoothstep(-0.05, 0.24, q) * (1.0 - smoothstep(0.4, 0.95, q)); vec2 p = position.xy * s;
-      vec3 R = normalize(vec3(modelViewMatrix[0][0], modelViewMatrix[1][0], modelViewMatrix[2][0])), U = normalize(vec3(modelViewMatrix[0][1], modelViewMatrix[1][1], modelViewMatrix[2][1]));
-      transformed = R * p.x + U * p.y + aDir * (0.35 + 0.65 * s) + vec3(0.0, 0.5 * (1.0 - (1.0 - q) * (1.0 - q)), 0.0); }`);
-  const o = new THREE.Mesh(burstGeo(), m); m.userData.u = u; o.name = 'burst'; o.visible = false; o.userData.keep = true; return o;
+  const g = new THREE.Group(), blast = fire('blast', { r: 0.62, h: 1.25, p: [0, -0.4, 0] }), flash = new THREE.Mesh(starGeo(), new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: false, transparent: true })); flash.name = 'flash'; flash.renderOrder = 5;
+  g.name = 'burst'; g.add(blast, flash); g.userData = { blast, flash }; g.visible = false; return g;
 }
-export function setBurst(o, u) { o.visible = u > 0 && u < 1; if (o.visible) o.material.userData.u.value = u; }
+export function setBurst(o, u) {
+  o.visible = u > 0 && u < 1; if (!o.visible) return; const { blast, flash } = o.userData, out = 1 - Math.pow(1 - clamp((u - 0.03) / 0.3, 0, 1), 3), gone = sstep(0.45, 1, u);
+  flash.visible = u < 0.17; flash.scale.setScalar(u < 0.09 ? 0.72 + 5 * u : Math.max(1e-3, 1.17 * (1 - sstep(0.09, 0.17, u)))); blast.visible = u > 0.03;
+  burnFire(blast, 0.4 + u * 1.1, Math.max(1e-3, out * (1 - gone)), Math.max(1e-3, mix(0.35, 1, out) * (1 - gone))); blast.position.y = -0.4 + 0.35 * gone;
+}
 
 // ---------- view 0: the pickup is a scroll (_spells_scroll.js)
 const SPELL = { id: 'fireball', school: 'ember', type: 'bolt' };
@@ -177,7 +90,7 @@ function buildCast() {
 }
 function animCast(g, t, { dt = 1 / 60 } = {}) {
   const { ball, pop, from } = g.userData, u = ((t % LOOP) + LOOP) % LOOP, h = pose(g, u, t, dt), a = u - THROW, grow = sstep(0.08, 0.42, u) * (1 + 0.18 * Math.sin(clamp((u - 0.3) / 0.3, 0, 1) * Math.PI));
-  ball.visible = grow > 0.01 && a < FLY; const lay = sstep(-0.09, 0.05, a); burn(ball, t + Math.max(0, a) * 0.8, 1, sstep(0.01, 0.13, a)); ball.quaternion.slerpQuaternions(ID, LAID, lay);
+  ball.visible = grow > 0.01 && a < FLY; const lay = sstep(-0.09, 0.05, a); burn(ball, t + Math.max(0, a) * 0.8, sstep(0.01, 0.13, a)); ball.quaternion.slerpQuaternions(ID, LAID, lay);
   if (a < 0) { ball.scale.setScalar(Math.max(HELD * grow, 1e-3)); seat(HELD * grow, h, u, ball.position); } else { // it keeps its speed all the way, and slides onto the flight line in the first tenth of a second
     const e = sstep(0, 0.1, a); ball.scale.setScalar(mix(HELD, 1, sstep(0, 0.16, a))); ball.position.set(mix(from.x, 0.1, e), mix(from.y, FLYY, e), mix(from.z, 0.65 + LEN, a / FLY)); }
   pop.position.set(0.1, FLYY, 0.75 + LEN); setBurst(pop, (a - FLY + 0.017) / POP);
@@ -185,7 +98,7 @@ function animCast(g, t, { dt = 1 / 60 } = {}) {
 
 export default {
   id: 'spell_fireball', label: 'Fireball', family: 'Spells', old: 'spell_fireball',
-  blurb: 'A magic scroll with a flame printed on it. Red silk means the Ember school. Cast, Pip steps in and throws a ball of fire that bursts into flames and a puff of smoke.',
+  blurb: 'A magic scroll with a flame printed on it. Red silk means the Ember school. Cast, Pip steps in and throws a ball of fire that leaps up into flames where it lands. All its fire is the Comet style you chose.',
   build: buildField, anims: ['idle', 'collect'], animate: animField,
   hitbox: HITBOX,
   variants: [{ label: 'Spell' }, { label: 'Only the school shows', opts: { face: 'school' } }, { label: 'Mystery', opts: { face: 'mystery' } }],
@@ -195,6 +108,6 @@ export default {
     { label: 'The whole family', build: buildFamily, animate: animFamily, anims: ['idle'], hitbox: [] },
   ],
   notes: 'Pickup: nodes `spin` (rests at y 0.7) and `halo` as the game expects. `revealCard` maps to face. Run idle(g, t), and collect(g, t, { face, from }) when taken: 1.25 s, longer than the 0.22 s shrink the game has now. Animate each frame only near the camera: idle moves the paper on the CPU. '
-    + 'flame() is the upright one: burn(flame, t, sway, fly) moves it, fly 0..1 streams it out behind. fireball() is the projectile: origin in the middle of the ball, radius 0.32 m as now, flies along +Z; run flyFireball(ball, t). burst() is the impact, about 1 m in radius, with its origin at the point of impact: setBurst(burst, u), u = 0..1 over 0.6 s. All three are one draw, unlit, and their motion runs on the graphics card. '
+    + 'flame() is the upright one: burn(flame, t, fly) moves it, fly 0..1 streams it out behind. fireball() is the projectile: origin in the middle of the ball, radius 0.32 m as now, flies along +Z; run flyFireball(ball, t). burst() is the impact, about 1 m in radius, with its origin at the point of impact: setBurst(burst, u), u = 0..1 over 0.6 s. Its fire comes from _hazards_fire.js: unlit, and moved by the graphics card. '
     + 'In magic.js they replace the magic_fireball mesh and the onImpact particles. The Cast view flies slower than the game (24 m/s).',
 };
