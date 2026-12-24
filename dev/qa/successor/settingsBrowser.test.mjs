@@ -37,6 +37,15 @@ try {
     await play(); assert.deepEqual(await ev(() => { const e = app.world.entities.find((x) => x.part?.type === 'mv_ability_shrine'); return [!!e._static, Object.keys(app.world.ctx.kits)]; }), [true, []]); await stop();
     await ev(() => app.editor.history.undo()); await sleep(200); assert.equal((await settings()).systems, undefined);
   });
+  await test('a shot that hits shows a small mark, a kill shows none', async () => {
+    await play({ parts: [['enemy_walker', [0, 0.5, 6]]] });
+    const marks = await ev(() => {
+      const W = app.world, c = W.ctx, el = document.querySelector('.hx-hitmark'), on = () => el.classList.contains('show'), step = () => { W.update(0.01); app.hud.update?.(0.01, c); }, e = W.entities.find((x) => x.part?.type === 'enemy_walker'), out = [];
+      const hw = app.hud.widgets.find((x) => x?.flashHit); hw.flashHit('hit'); out.push(on()); hw.flashHit('kill'); out.push(on());
+      e.hurt?.(99, { dir: { x: 0, y: 0, z: 1 } }); if (!e.dead) c.events.emit('enemyDied', { entity: e, pos: e.pos.clone() }); step(); out.push(on()); return out;
+    });
+    assert.deepEqual(marks, [true, false, false]);
+  });
   await test('display choices are kept, and choosing the usual again leaves nothing behind', async () => {
     await load({}); await pick('select[data-row=coins][data-key=show]', 'hide'); await sleep(250); assert.equal((await settings()).systems.coins.show, 'hide');
     assert.equal(await ev(() => document.querySelector('select[data-row=coins][data-key=first]').disabled), true); await shot('list');

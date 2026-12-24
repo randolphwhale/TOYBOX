@@ -83,9 +83,6 @@
 .hx-hitmark.show { animation: hxHit 0.3s; }
 .hx-hitmark::before, .hx-hitmark::after { content: ''; position: absolute; left: 13px; top: -2px; width: 4px; height: 34px; background: #fff; border-radius: 2px; transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(255, 60, 90, 0.8); }
 .hx-hitmark::after { transform: rotate(-45deg); }
-.hx-hitmark.kill { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
-.hx-hitmark.kill::before, .hx-hitmark.kill::after { left: 17px; top: -4px; width: 6px; height: 48px; background: #ff4d6d; box-shadow: 0 0 0 1.5px #fff; }
-.hx-hitmark.kill.show { animation: hxHit 0.42s; }
 /* muzzle line blocked before the crosshair target: a small ring + slash where the shot will actually stop */
 .hx-aimblock { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2.5px solid rgba(255, 255, 255, 0.9); border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(30, 34, 60, 0.55); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
 .hx-aimblock::after { content: ''; position: absolute; left: 5.5px; top: -3px; width: 2.5px; height: 19px; background: rgba(255, 255, 255, 0.9); transform: rotate(45deg); }
