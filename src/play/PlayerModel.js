@@ -1,7 +1,7 @@
 // Stream B owns. Original procedural hero "Lad": round kid in a teal pom-pom beanie, red scarf, orange top,
 // navy shorts, yellow mittens and round brown boots. Fully procedural animation driven by PlayerController state.
 // API: new PlayerModel(kit, ctx); root (Object3D, placed at player feet); shadow (blob disc, added to the same parent);
-//      update(dt, player); squash(sy); setPowerups(ids); setOpacity(a); stroke(); throwAnim(); snap(player); dispose()
+//      update(dt, player); squash(sy); setPowerups(ids, worn); setOpacity(a); stroke(); throwAnim(); snap(player); dispose()
 // PLAN2 (S1): sockets {handR, handL, overhead, back, head} (Groups; this.sockets), setHeld(obj, rec, info) (item in handR,
 //   grip conventions in systems/weapons.js), setBackItem(obj, rec) (back items: origin on the hero's back, item extends to -Z),
 //   swingAnim({anim:'slashR'|'slashL'|'chop'|'thrust'|'spin'|'bash', dur, active, color, heavy}) (+ swing trail ribbon),

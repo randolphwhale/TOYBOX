@@ -68,7 +68,7 @@ const PX = 256;
 export const MAP = { upper: [0, 0, 256, 124], sole: [0, 126, 256, 34], cuff: [0, 162, 256, 40], tread: [0, 204, 124, 52], bolt: [128, 204, 128, 52] };
 const inMap = ([x, y, w, h], u, v) => [(x + 0.5 + u * (w - 1)) / PX, 1 - (y + h - 0.5 - v * (h - 1)) / PX]; // v up
 function paintUpper(g, dye) {
-  const [X, Y, W, H] = MAP.upper, im = g.createImageData(W, H), c = C(dye('boot', RED)), D = C(dye('boot', SHADE.redDark)), q = C(RED);
+  const [X, Y, W, H] = MAP.upper, im = g.createImageData(W, H), c = C(dye('boot', RED)), D = C(dye('boot', SHADE.redDark)), q = C(RED); if (im.data.length < W * H * 4) return; // a test's stand-in canvas has no pixels
   for (let i = 0; i < W; i++) { const Q = UPPER.map((r) => ringAt(r, i / (W - 1)).y); for (let j = 0; j < H; j++) {
     const v = 1 - j / (H - 1); let k = 0; while (k < VS.length - 2 && v > VS[k + 1]) k++; const y = mix(Q[k], Q[k + 1], (v - VS[k]) / (VS[k + 1] - VS[k]));
     q.copy(c).lerp(D, Math.max(0.9 * sstep(0.26, 0.13, y), 0.9 * sstep(0.485, 0.57, y))).convertLinearToSRGB(); im.data.set([q.r * 255, q.g * 255, q.b * 255, 255], (j * W + i) * 4);

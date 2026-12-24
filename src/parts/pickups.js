@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { sensorCyl } from '../collision/shapes.js';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { spinProxy, bindInstance } from '../gfx/instancing.js';
+import { pickedColour } from '../gfx/paletteShades.js';
 import { bootsMesh, capeMesh, blowCapes, BOOTS_PALETTE, CAPE_PALETTE } from '../gfx/powerModels.js';
 
 const EM = (c) => ({ emissive: new THREE.Color(c).multiplyScalar(0.25).getHex() });
@@ -110,7 +111,7 @@ const LIST = [
 
 // The remade ones have no halo or disc. Lad wears what he picked up, in its own colours (play/player/ladpowers.js)
 class RemadeEntity extends PickupEntity {
-  constructor(part, ctx, r) { super(part, ctx, r.power, r.color, { bobAmp: r.bob, spinRate: r.spin }); this.blows = r.power === 'cape'; }
+  constructor(part, ctx, r) { super(part, ctx, r.power, pickedColour(part.props?.$look?.palette?.[r.palette[0].key]) || r.color, { bobAmp: r.bob, spinRate: r.spin }); this.blows = r.power === 'cape'; }
   get worn() { return { palette: this.part.props?.$look?.palette || null }; }
   update(dt, ctx) { super.update(dt, ctx); if (this.blows && !this.collected) blowCapes(ctx.time ?? this.t); }
 }
