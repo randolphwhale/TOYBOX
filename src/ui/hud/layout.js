@@ -212,13 +212,14 @@ export class HudLayout {
       ends[zone] = y; boxes[zone] = bx;
     }
     this.boxes = boxes;
+    let tipTop = vh; { const el = document.querySelector('#ui .kh .kh-hint'), rc = el && visible(el) && el.getBoundingClientRect(); // a kart's hint floats over the bottom edge, and over a long list of keys in its corner
+      this.setVar('--hz-khhint', Math.ceil(Math.max(ends.bc + 8, ...(rc ? bottom.filter((b) => b.zone !== 'bc' && b.left < rc.right && b.right > rc.left).map((b) => b.hi + 10) : []))) + 'px');
+      if (rc) tipTop = vh - parseFloat(this.vars.get('--hz-khhint')) - rc.height - 6; }
     { const el = document.querySelector('#ui .kh .kh-list'), rows = el ? [...el.children] : []; // more racers than fit above the bottom-left corner: those nearest to you
       if (rows.length) {
-        const row = Math.max(...rows.map((r) => r.offsetHeight)), step = row * 1.1, n = Math.max(1, Math.floor((vh - (parseFloat(this.vars.get('--hz-khlist')) || 200) - ends.bl - 4) / step)), me = rows.findIndex((r) => r.classList.contains('me')), from = Math.max(0, Math.min(rows.length - n, me - (n >> 1)));
+        const row = Math.max(...rows.map((r) => r.offsetHeight)), step = row * 1.1, n = Math.max(1, Math.floor((vh - (parseFloat(this.vars.get('--hz-khlist')) || 200) - Math.max(ends.bl, vh - tipTop) - 4) / step)), me = rows.findIndex((r) => r.classList.contains('me')), from = Math.max(0, Math.min(rows.length - n, me - (n >> 1)));
         rows.forEach((r, i) => { const off = i < from || i >= from + n; if (r.hidden !== off) r.hidden = off; });
       } }
-    { const el = document.querySelector('#ui .kh .kh-hint'), rc = el && visible(el) && el.getBoundingClientRect(); // a kart's hint floats over the bottom edge, and over a long list of keys in its corner
-      this.setVar('--hz-khhint', Math.ceil(Math.max(ends.bc + 8, ...(rc ? bottom.filter((b) => b.zone !== 'bc' && b.left < rc.right && b.right > rc.left).map((b) => b.hi + 10) : []))) + 'px'); }
     { const q = document.querySelector('.hud .hn-quests'); if (q) q.classList.toggle('clip', q.scrollHeight > q.clientHeight + 2); }
     // quest log: clip to the space above the bottom-right stack (weapon / editor hint)
     const qTop = parseFloat(this.vars.get('--hz-quests')) || 120;

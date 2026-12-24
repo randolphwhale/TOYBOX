@@ -7,7 +7,7 @@ import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
 const shots = opt('shots', null); if (shots) mkdirSync(shots, { recursive: true });
 const { pg, errors, close } = await openApp(opt('dist', DIST), { width: 1280, height: 720 });
 const offenders = []; let n = 0; const ev = (f, a) => pg.evaluate(f, a), shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
-const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 700)}`); log('  FAIL', name, e.message); } };
+const only = opt('only', ''), test = async (name, fn) => { if (only && !name.includes(only)) return; n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 700)}`); log('  FAIL', name, e.message); } };
 const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(100)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
 const tap = async (k) => { await pg.keyboard.press(k); await sleep(220); };
 const talk = (o) => ev((x) => { const h = app.world.ctx._npcHub, e = h.inter[0]; h.closePanel?.(); h.playDialogue({ nodes: [{ id: 'a', say: x.say, emote: 'happy', choices: x.choices?.map((label) => ({ label, end: true })) }] }, e); h.dlg.shown = 999; }, o);
@@ -162,6 +162,21 @@ try {
         own.forEach((a, i) => { if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push('off the screen ' + i); all.forEach((b, j) => { if (j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) out.push(i + ' on ' + j); }); }); return out; });
       assert.deepEqual(bad, [], `${w}x${h} at ${z}`);
     }
+  });
+  await test('the Garage: every part\'s name, bar and key fits, on every ride\'s list', async () => {
+    const kart = ['kart', [0, 0, 0]]; await pg.setViewport({ width: 1280, height: 720 }); await level([['start', [0, 0.1, -3]], ['terrain_block', [0, -1, 0], [5, 1, 5]], kart, ['garage_bay', [0, 0, 6]]]);
+    await ev(() => { const w = app.world, r = w.entities.find((e) => e.part?.type === 'kart'); w.player.pos.copy(r.pos); w.player.mount(r); w.ctx.garage.openPanel(w.entities.find((e) => e.part?.type === 'garage_bay'), r); }); await until(() => document.querySelector('.w7ga .pn.on')); await sleep(400);
+    const cut = await ev(async () => { const out = new Set(), pn = document.querySelector('.w7ga .pn'), look = () => { for (const e of pn.querySelectorAll('.v span,.k,.l,.hd b')) if (e.textContent && e.scrollWidth > e.clientWidth + 1) out.add(e.textContent); if (pn.scrollHeight > pn.clientHeight + 1) out.add('the list is too tall at ' + pn.querySelector('.bl').textContent); };
+      look(); for (const r of [...pn.querySelectorAll('.rw')]) for (let i = 0; i < 8; i++) { r.querySelector('[data-dir="1"]').click(); await new Promise((f) => setTimeout(f, 50)); look(); } return [...out]; }); assert.deepEqual(cut, []); await shot('garage');
+  });
+  await test('a kart battle: the racers, the place, the tip and the keys stand apart at every HUD size, and none of it is in photo mode', async () => {
+    await level([['start', [0, 0.1, -4]], ['terrain_block', [0, -1, 0], [20, 1, 20]], ['kart', [0, 0, -4]], ['kart_battle_controller', [0, 0, 0], [1, 1, 1], { mode: 'balloon', racers: 6 }]]);
+    await ev(() => { const w = app.world, r = w.entities.find((e) => e.part?.type === 'kart'); w.player.pos.copy(r.pos); w.player.mount(r); }); await until(() => document.querySelectorAll('.kh .kh-row').length > 4);
+    for (const z of [1.3, 1]) {
+      await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); }, z); await sleep(1200);
+      const on = await ev(() => { const seen = [...document.querySelectorAll('.kh-row,.kh-pos b,.kh-hint,.hx-hint,.kh-coins,.kh-map')].filter((e) => e.checkVisibility({ checkOpacity: true, visibilityProperty: true })).map((e) => [e.className || 'place', e.getBoundingClientRect()]), out = seen.some((q) => /\bme\b/.test(q[0])) ? [] : ['you are not in the list']; seen.forEach(([n, a], i) => seen.slice(i + 1).forEach(([m, b]) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) out.push(n + ' on ' + m); })); return out; }); assert.deepEqual(on, [], 'size ' + z);
+    }
+    const left = () => ev(() => [...document.querySelectorAll('#ui > *')].filter((e) => !e.classList.contains('tb-photo') && e.checkVisibility({ checkOpacity: true, visibilityProperty: true }) && e.innerText?.trim()).map((e) => e.className)); await ev(() => { app.pause.show(); app.pause.openPhoto(); }); await sleep(500); assert.deepEqual(await left(), []); await ev(() => { app.pause.photo.close(); app.pause.resume(); });
   });
   await test('HUD size reaches every play display, inside the main play screen or beside it', async () => {
     const units = []; await pg.keyboard.down('KeyR'); await sleep(250); await pg.keyboard.up('KeyR'); // the ring round the retry key stands beside the main play screen
