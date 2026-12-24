@@ -16,7 +16,7 @@ Merge `origin/claude/project-thread-gfbf1x` into your own branch. It has every l
 | Your own shared helpers | `src/successor/models/r3/_<section>_<name>.js` |
 | Section | `dev/remodel/sections/r3-<section>.json` |
 
-Don't change `kit.js`, `worldkit.js`, `pip.js`, `people.js`, `wardrobe/`, `models/pieces/`, `models/world/`, the gallery page or another section. If the kit lacks something, write it in your own helper file. Don't import from `../pieces/` or `../world/` either: copy what you need into your helper, because those files are not all in the gallery. If you find a real fault in a shared file, tell the thread "Remodel creatures, characters and vehicles".
+Don't change `kit.js`, `worldkit.js`, `lad.js`, `people.js`, `wardrobe/`, `models/pieces/`, `models/world/`, the gallery page or another section. If the kit lacks something, write it in your own helper file. Don't import from `../pieces/` or `../world/` either: copy what you need into your helper, because those files are not all in the gallery. If you find a real fault in a shared file, tell the thread "Remodel creatures, characters and vehicles".
 
 Section names that the page already knows, so nobody has to edit it: `r3-pickups` (coins and collectibles), `r3-weapons`, `r3-spells`, `r3-powerups` (and item boxes), `r3-enemies` (and the boss), `r3-gates` (and portals), `r3-hazards`, `r3-platforms`, `r3-scenery` (signs and shops too), `r3-furniture`. For later: `r3-people`, `r3-pets`, `r3-vehicles`, `r3-logic`, `r3-more`.
 
@@ -29,14 +29,14 @@ Section names that the page already knows, so nobody has to edit it: `r3-pickups
 ## The model file
 
 ```js
-import * as K from '../kit.js';                     // or { Model, THREE, … } from '../worldkit.js'; also '../pip.js', '../people.js'
+import * as K from '../kit.js';                     // or { Model, THREE, … } from '../worldkit.js'; also '../lad.js', '../people.js'
 export default {
   id: 'spikes', label: 'Spikes', blurb: 'One or two plain sentences for w: what it is and what changed.',
   build: (opts) => group,                           // a THREE.Group standing on y = 0, front to +z, 1 unit = 1 metre
   animate: (group, t, { anim, dt }) => {}, anims: ['idle', 'hit'],
   variants: [{ label: 'Up', opts: {} }],            // add old: '<name>' when a variant has its own legacy model
   sizes: { s: {…}, l: {…}, xl: {…} },                // only if the piece has fixed sizes
-  views: [{ label: 'On the ground' }, { label: 'Held by Pip', build, animate }],
+  views: [{ label: 'On the ground' }, { label: 'Held by Lad', build, animate }],
   hitbox: [ … ],                                    // same shapes as in models/pieces
 };
 ```
@@ -46,7 +46,7 @@ Use the last round's names for `views` and `variants` where they mean the same t
 ## Look at it
 
 - `node dev/remodel/shot.mjs <id>` makes the sheet in `/tmp/shots`. `<id> sizes`, `<id> variants` and `<id> anim` make the others. It uses your r3 model if there is one; `--round=2` shows the last round's.
-- `node dev/remodel/compare.mjs r3-<section>` makes one picture of the whole section: legacy, last round, new and Pip in a line at real size.
+- `node dev/remodel/compare.mjs r3-<section>` makes one picture of the whole section: legacy, last round, new and Lad in a line at real size.
 - `node dev/remodel/serve.mjs` serves the gallery itself on your machine.
 
 Legacy models: most are in `dev/remodel/old/`. The world pieces' are in `/mnt/project-files/successor/remodel/old/`, and the tools find them there by themselves.

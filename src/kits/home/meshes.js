@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { townsfolk } from '../../systems/npc.js';
 import { finishMat, metreUV } from './finishes.js';
 import { LOOK_BY_NAME, VILLAGER_POOL } from './data/folk.js';
+import { noticeboardMesh } from './models/remade.js';
 import { buildFurniture, mergeByMaterial } from './models/furniture.js';
 import { furn } from '../../parts/kit_home.js';
 
@@ -265,7 +266,8 @@ export function partMesh(type, part, k) {
     case 'home_museum_plinth': return tankMesh(part, k, 'plinth');
     case 'home_villager': return villagerMesh(part, k);
     case 'home_spot': return spotMesh(part, k);
-    case 'home_noticeboard': return boardMesh(part, k);
+    case 'home_noticeboard': return boardMesh(part, k); // legacy
+    case 'village_noticeboard': return noticeboardMesh(part);
     case 'home_mailbox': return mailboxMesh(part, k);
     default: return null;
   }

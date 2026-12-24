@@ -5,7 +5,8 @@ import {defineProjectile} from '../systems/api.js';
 import {pipeDefs} from './glassPipes.js';
 import {polygonDecor} from './polygonDecor.js';
 import {terrainOrbit} from './orbitSettings.js';
-import {tiles,corner} from '../play/surfaceMoon.js';
+import {tiles,corner,planetOf} from '../play/surfaceMoon.js';
+import {planetSkin} from '../gfx/planetMesh.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 // Stream D owns. Land parts: static terrain pieces, breakable bricks, decoration.
 import * as THREE from 'three';
@@ -13,7 +14,7 @@ import { bladeSeed } from '../gfx/grassBlades.js';
 import { terrainBlockMesh, GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
 import { SHAPES, LEAVES, PIVOT, TOP, girth } from '../successor/models/world/_foliage.js';
 import { treeMesh, bushMesh, LEAVES_SLOT, TRUNK_SLOT } from '../gfx/foliage.js';
-import { box, cyl, ellipsoid, sphereVolume, sensorCyl, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
+import { box, cyl, sensorCyl, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
 import { Entity } from '../play/Entity.js';
 import { colorOf, scaleOf, P, burst, sound, toWorld } from '../gfx/partkit.js';
 import { COLORS } from '../core/constants.js';
@@ -94,9 +95,18 @@ class FloatyEntity extends Entity {
   update(dt) { this.t += dt; if (this.n) { const k=Math.max(1,this.scale.x,this.scale.y,this.scale.z),p=this.part.props||{};this.n.position.y = Math.sin(this.t * 1.7) * (p.sway??.04)/k; this.n.rotation.y = Math.sin(this.t * 0.6) * .5*(p.sway??.04)/k; } }
 }
 
-// Legacy kinds. They stay until their own styles come over: pine for winter, palm for desert.
+// The legacy tree, for old levels and the legacy library. The pine and the palm come back in styles of their own: winter and desert.
 function oldTree(kit, variant) {
   const g = kit.group();
+  if (variant !== 'pine' && variant !== 'palm') {
+    g.add(kit.cyl(0.24, 0.32, 2.0, 'wood', 10));
+    g.add(kit.at(kit.cyl(0.1, 0.1, 0.6, 'wood', 6), 0.3, 1.2, 0, 0, 0, -0.8));
+    g.add(kit.at(kit.leafBall(1.1, 0x4cc85a), 0, 1.6, 0));
+    g.add(kit.at(kit.leafBall(0.65, 0x5ad66a), 0.7, 2.2, 0.35));
+    g.add(kit.at(kit.leafBall(0.6, 0x45b850), -0.65, 2.0, -0.3));
+    for (const [x, y, z] of [[0.6, 2.6, 0.75], [-0.5, 2.4, 0.85], [0.1, 3.4, 0.6]]) g.add(kit.at(kit.sphere(0.1, 'red'), x, y, z));
+    return g;
+  }
   if (variant === 'pine') {
     g.add(kit.cyl(0.22, 0.3, 1.2, 'woodDark', 10));
     const levels = [[1.25, 1.4, 0.8], [1.0, 1.3, 1.6], [0.72, 1.2, 2.35], [0.45, 1.0, 3.0]];
@@ -109,13 +119,11 @@ function oldTree(kit, variant) {
   g.add(kit.at(kit.sphere(0.22, 'woodDark'), 0.25, 2.8, 0));
   return g;
 }
-const oldKind = (part) => ['pine', 'palm'].includes(P(part).variant);
 const treeHeight = (part) => Math.min(24, Math.max(4, +P(part).height || 4));
-// the leafy top Pip can stand on (half width, half height) for each look, in metres
-const CROWN = { clumps: { tiers: [0.95, 1.1], cloud: [0.98, 0.88], bell: [1.05, 1.25] }, smooth: { tiers: [0.85, 1.05], cloud: [1.0, 0.95], bell: [0.95, 1.1] } };
 const LOOKS = [{ key: 'shape', label: 'Shape', options: [['tiers', 'Tiers'], ['cloud', 'Cloud'], ['bell', 'Bell']] }, { key: 'leaves', label: 'Leaves', options: [['clumps', 'Clumps'], ['smooth', 'Smooth']], tip: 'Clumps: big hanging leaves. Smooth: soft rounded masses.' }];
 const LOOK_PROPS = { shape: { type: 'select', hidden: true, options: SHAPES, default: 'tiers' }, leaves: { type: 'select', hidden: true, options: LEAVES, default: 'clumps' } }; // edited in Appearance
 
+const isPlanet = (part) => !!planetOf({ planetKind: 'block', size: [8, 1, 8] }, part);
 const leafColour = (part) => (/^#[0-9a-f]{6}$/i.test(part.props?.$look?.palette?.leaves || '') ? part.props.$look.palette.leaves : LEAVES_SLOT.design(part));
 const land = [
   ...[['seed',18,1,0,0x83ef66],['arc',15,12,0,0xffae35],['disc',17,0,3,0x6eeafa]].map(([k,speed,gravity,bounce,color])=>defineProjectile({
@@ -130,8 +138,13 @@ const land = [
     buildMesh: (part, kit) => soilBlock(kit, part, 2, 1, 2, 'grass'),
     colliders: () => [box(2, 1, 2)],
   },
+  { // legacy: the Build 42 slab. The remade one is terrain_block (systems/pieceEra.js)
+    id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Big Ground', description: 'Large 8x8 grassy slab for quick ground', size: H(8, 1, 8), scaleMode: 'xyz', props: {},
+    buildMesh: (part, kit) => soilBlock(kit, part, 8, 1, 8, 'grass'),
+    colliders: () => [box(8, 1, 8)],
+  },
   {
-    id: 'ground_slab', repeatMesh: true, category: 'land', label: 'Terrain Block', description: 'Resizable ground block: soft corners and an overhanging grass lip that stay the same size however big you make it', size: H(8, 1, 8), scaleMode: 'xyz',
+    id: 'terrain_block', repeatMesh: true, category: 'land', label: 'Terrain Block', description: 'Resizable ground block: soft corners and an overhanging grass lip that stay the same size however big you make it', size: H(8, 1, 8), scaleMode: 'xyz',
     // sides and grass are edited in the Appearance and Terrain sections (editor/appearance.js, editor/terrainFaces.js), not as rows
     props: { sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] }, join: { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' } },
     // Appearance: one-of options shown as a two-word toggle, and palette colours (the look's subtle variation follows each)
@@ -140,7 +153,8 @@ const land = [
     palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[P(part).sides === 'v1' ? 'v1' : 'v2'] }],
     grassFaces: true, joins: true, // terrain/joins.js: touching blocks that look the same are drawn as one
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
-    buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: !!pr.planet, tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
+    buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
+      tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
     meshVariant: (part) => bladeSeed(part.id) % 8, // equal blocks share one built mesh: eight scatters of grass blades between them
     colliders: () => [box(8, 1, 8)],
   },
@@ -392,30 +406,44 @@ const land = [
     colliders: () => [box(2, 1, 0.3)],
   },
   {
-    id: 'tree', category: 'land', label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole and stand on top. Height makes the trunk longer; Size makes the whole tree bigger',
-    size: H(2.4, 4, 2.4), sizeFor: (part) => [2.4, oldKind(part) ? 4 : treeHeight(part), 2.4], scaleMode: 'uniform',
-    props: { height: { type: 'number', label: 'Height (m)', min: 4, max: 24, step: 0.5, default: 4, hideIf: oldKind }, ...LOOK_PROPS,
-      variant: { type: 'select', label: 'Kind', options: ['round', 'pine', 'palm'], default: 'round', legacy: true } },
-    appearanceOptions: LOOKS, palette: [LEAVES_SLOT, TRUNK_SLOT], oldLook: oldKind, foliage: leafColour,
-    buildMesh: (part, kit) => oldKind(part) ? oldTree(kit, P(part).variant) : treeMesh(part, treeHeight(part)),
+    // legacy (systems/pieceEra.js): the look and size of old levels. Its leaves let everything through, like all leaves
+    id: 'tree', category: 'land', label: 'Tree', description: 'Leafy tree. Its leaves let everything through', size: H(2.4, 4, 2.4), scaleMode: 'uniform',
+    props: { variant: { type: 'select', label: 'Kind', options: ['round', 'pine', 'palm'], default: 'round' } }, foliage: () => '#4cc85a',
+    buildMesh: (part, kit) => oldTree(kit, P(part).variant),
     colliders: (part) => {
       const v = P(part).variant;
-      if (v === 'pine') return [cyl(0.3, 1.2), cyl(1.0, 2.6, [0, 1.2, 0])];
-      if (v === 'palm') return [cyl(0.25, 3.0), cyl(1.0, 0.3, [0.25, 2.9, 0], { oneWay: true })];
-      const h = treeHeight(part), base = h - 4 + PIVOT, leaves = LEAVES.includes(P(part).leaves) ? P(part).leaves : 'clumps', shape = SHAPES.includes(P(part).shape) ? P(part).shape : 'tiers';
-      const top = base + TOP[leaves][shape], [rx, ry] = CROWN[leaves][shape], r = girth(h), s = Math.max(0.05, scaleOf(part)[0]);
-      return [cyl(r + 0.03, base + 0.5), cyl(r * 1.45, 0.16), cyl(r * 1.15, 0.45),
-        ellipsoid(rx, ry, rx, [0, top - 2 * ry, 0], { oneWay: true, foliage: true }),
-        // the trunk is climbed like a pole, up through the leaves. The reach past its bark is the same however big the tree is
-        { shape: 'cyl', offset: [0, 0, 0], radius: r * 1.8 + 0.42 / s, h: top, girth: [[0, r * 1.8], [0.16, r * 1.5], [0.5, r * 1.12], [1.1, r]], footing: true, climb: 'pole', flags: { solid: false, sensor: true, climb: 'pole' } },
-        sphereVolume(1.15, [0, base + 0.05, 0], { sensor: true, foliage: true }, [1.15, 1.1, 1.15])];
+      if (v === 'pine') return [cyl(0.3, 1.2), sensorCyl(0.9, 2.4, [0, 1.2, 0], { foliage: true })];
+      if (v === 'palm') return [cyl(0.25, 3.0), sensorCyl(1.0, 0.4, [0.25, 2.8, 0], { foliage: true })];
+      return [cyl(0.3, 2.0), sensorCyl(1.0, 2.0, [0, 1.65, 0], { foliage: true })];
     },
   },
   {
-    id: 'bush', category: 'land', label: 'Bush', description: 'Leafy bush. Walk through it and it rustles', size: H(1.6, 1.1, 1.6), scaleMode: 'uniform', props: { ...LOOK_PROPS },
-    appearanceOptions: LOOKS, palette: [LEAVES_SLOT], foliage: leafColour,
-    buildMesh: bushMesh,
-    colliders: () => [sensorCyl(0.62, 0.8, [0, 0, 0], { foliage: true })],
+    id: 'bush', category: 'land', label: 'Bush', description: 'Round shrub (decoration, walk through)', size: H(1.6, 1.1, 1.6), scaleMode: 'uniform', props: {}, foliage: () => '#4cc85a',
+    colliders: () => [sensorCyl(0.7, 0.8, [0, 0, 0], { foliage: true })],
+    buildMesh: (part, kit) => kit.group(kit.leafBall(0.6, 0x4cc85a), kit.at(kit.leafBall(0.45, 0x5ad66a), 0.45, 0, 0.2), kit.at(kit.leafBall(0.42, 0x45b850), -0.45, 0, -0.1), kit.at(kit.sphere(0.08, 'pink'), 0.2, 1.05, 0.45), kit.at(kit.sphere(0.08, 'yellow'), -0.4, 0.75, 0.35)),
+  },
+  {
+    id: 'land_tree', category: 'land', label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole, up through the leaves to the top. Height makes the trunk longer; Size makes the whole tree bigger',
+    size: H(2.4, 4, 2.4), sizeFor: (part) => [2.4, treeHeight(part), 2.4], scaleMode: 'uniform',
+    props: { height: { type: 'number', label: 'Height (m)', min: 4, max: 24, step: 0.5, default: 4 }, ...LOOK_PROPS },
+    appearanceOptions: LOOKS, palette: [LEAVES_SLOT, TRUNK_SLOT], foliage: leafColour,
+    buildMesh: (part) => treeMesh(part, treeHeight(part)),
+    colliders: (part) => {
+      // Leaves are never solid: the trunk is the only thing to bump into or stand on, and it is the pole Lad climbs. Sensors tell when he is in the leaves.
+      const h = treeHeight(part), base = h - 4 + PIVOT, leaves = LEAVES.includes(P(part).leaves) ? P(part).leaves : 'clumps', shape = SHAPES.includes(P(part).shape) ? P(part).shape : 'tiers';
+      const top = base + TOP[leaves][shape], r = girth(h), s = Math.max(0.05, scaleOf(part)[0]);
+      return [cyl(r, base + 0.5), cyl(r, top - base - 0.55, [0, base + 0.5, 0], { camIgnore: true }), // the pole hidden in the leaves never pushes the camera
+        cyl(r * 1.45, 0.16), cyl(r * 1.15, 0.45),
+        // up through the leaves to the top. The reach past the bark is the same however big the tree is
+        { shape: 'cyl', offset: [0, 0, 0], radius: r * 1.8 + 0.42 / s, h: top, girth: [[0, r * 1.8], [0.16, r * 1.5], [0.5, r * 1.12], [1.1, r]], footing: true, climb: 'pole', flags: { solid: false, sensor: true, climb: 'pole' } },
+        // inside the leaves, from the crown's underside up: wide below, narrower above
+        sensorCyl(1.2, 1.05, [0, base + 0.05, 0], { foliage: true }), sensorCyl(0.8, top - base - 1.3, [0, base + 1.1, 0], { foliage: true })];
+    },
+  },
+  {
+    id: 'land_bush', category: 'land', label: 'Bush', description: 'Leafy bush. Walk through it and a few leaves fly', size: H(2.2, 1.1, 1.3), scaleMode: 'uniform',
+    colliders: () => [sensorCyl(0.6, 0.9, [0, 0, 0], { foliage: true }), ...[-0.62, 0.62].map((x) => sensorCyl(0.42, 0.55, [x, 0, 0], { foliage: true }))],
+    props: {}, palette: [LEAVES_SLOT], foliage: leafColour, buildMesh: bushMesh,
   },
   {
     id: 'flowers', category: 'land', label: 'Flowers', description: 'Little flower patch (decoration)', size: H(1, 0.5, 1), scaleMode: 'uniform',
@@ -459,6 +487,10 @@ for(const d of land)if(tiles.includes(d.id)){
  d.buildMesh=(p,k,...more)=>{
   if(!p.props?.surfaceMoon||p.props.sectionCount>1)return base(p,k,...more);
   const sc=scaleOf(p),size=d.size.map((v,i)=>v*sc[i]);
+  if(d.grassFaces){ // the Terrain Block keeps its own look and the maker's choices
+   const r=corner(size,p.props)-1e-3,[w,h,l]=size.map((v,i)=>i===1?v:v/2),skin=planetSkin(d,p,{size,r,lo:new THREE.Vector3(r-w,r,r-l),hi:new THREE.Vector3(w-r,h-r,l-r)},()=>base(p,k,...more));
+   skin.traverse(o=>{if(o.isMesh&&o.name!=='grass-blades')o.geometry.userData.moonSkin=true});return skin;
+  }
   const geo=new RoundedBoxGeometry(...size,6,corner(size,p.props));
   geo.userData.moonSkin=true;geo.scale(...sc.map(a=>1/a));geo.translate(0,.5,0);
   const col={grass_block:0x86c959,ground_slab:0x86c959,sand_block:0xf6ce7d,snow_block:0xe3f8ff,ice_block:0x78dbee}[d.id]??colorOf(p.props.color,COLORS.stone);

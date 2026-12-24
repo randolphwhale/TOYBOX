@@ -2,7 +2,7 @@
 // new Input(domElement, { bindings? }); poll(dt) once per render frame; clearEdges() after the first physics substep.
 //
 // Every key goes through the action map (src/input/Bindings.js, getBindings()): two schemes live at the same time,
-//   Keys + Mouse: WASD / Space / Shift (run) / Tab (crouch) / E / Q / F ..., mouse looks, LMB spin, RMB attack, MMB aim, wheel zoom
+//   Keys + Mouse: WASD (tap twice: run) / Space / Shift (crouch) / E / Q / F ..., mouse looks, LMB spin, RMB attack, MMB aim, wheel zoom
 //   Two Hands on Keys: the same left hand, right hand on arrows (or IJKL): orbit, / attack, . aim, , spin, Enter interact, R-Shift recentre
 // The player's context (foot / vehicle / swim / climb) picks the map; global actions (pause, hold-to-retry) always apply.
 // Interact ('action'), spin and attack are SEPARATE. While a spell card is armed (its number key pressed) attack is delivered as cast.
@@ -19,7 +19,7 @@
 //                         (0.9 -> 2.6 rad/s over 0.35 s, ease-in; pitch 60 %; x keyLook sensitivity; invert applied; 0.06 s release)
 //   lookPad:{x,y}         right stick, -1..1
 //   recentre tiptoe trick lookBack zoomIn zoomOut: buttons ; zoomStep: -1 (in) | 0 | +1 (out), edge
-//   run: held (or toggled, opts.runToggle), or latched by a double tap of a direction from a standstill (opts.doubleTapRun) until the
+//   run: held (or toggled, opts.runToggle), or latched by a double tap of a direction, standing or walking (opts.doubleTapRun) until the
 //     hero stands still again
 //   oldScheme: true while a recording made before running and the spin button is fed: attack is then the empty-handed spin again and a
 //     number key selects and casts at once. Test stubs without a `spin` button count as the old scheme too.
@@ -53,7 +53,9 @@ const DEAD = 0.18;
 const PAD_TAKEOVER = 0.4; // raw stick travel required only to take movement back from the keyboard
 const STALE_MS = 250;
 const WAIT_FOR_FRAME = new Set(['action', 'jump', 'spin', 'attack', 'aim', 'cast']);
-const DOUBLE_TAP = { gap: 0.28, rest: 0.12, speed: 1.2, still: 0.15, blocked: 0.6 }; // seconds, m/s
+// gap: press to press; hold: the second press must last this long, so quick nudges at a ledge never start a run; still / blocked: when it ends
+const MOVE_BACK = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const DOUBLE_TAP = { gap: 0.32, hold: 0.07, still: 0.15, blocked: 0.6 }; // seconds
 
 // Scene compilation can occupy the entire interval between a keydown and
 // the next poll. Wall time alone can't tell that apart from returning
@@ -148,7 +150,7 @@ export class Input {
     this._listeners = [];
     this._map = null; this._unsubB = this.bindings.onChange?.(() => { this._map = null; this._applyPointerPolicy(); }) || null;
     this._ring = null; this.oldScheme = false; this._attackCasts = false; this._spinAsAttack = false;
-    this._clock = 0; this._dirEdges = []; this._dirTap = null; this._restT = 1; this._runLatch = false; this._runOn = false; this._runMoved = false; this._stillT = 0;
+    this._clock = 0; this._dirEdges = []; this._dirAt = {}; this._dirTap = null; this._runLatch = false; this._runOn = false; this._runMoved = false; this._stillT = 0;
     // a menu closed with a key (Space leaving a shop): that key is dead for gameplay until it is released
     this._unsubG = onSwallow((codes) => { for (const c of codes) if (this._keys.has(c)) { for (const a of this._acts(c) || []) { const l = this._latch[a]; if (l) l.down = false; } this._keys.delete(c); } });
     const on = (t, ev, fn, opt) => { if (!t?.addEventListener) return; t.addEventListener(ev, fn, opt); this._listeners.push([t, ev, fn, opt]); };
@@ -284,7 +286,7 @@ export class Input {
     const code = ev.code; if (!code) return;
     if (ev.type === 'up') { this._codeUp(code); return; }
     if (ev.type !== 'down') return;
-    // Alt+Tab / Ctrl+Tab switch windows and browser tabs: that Tab is not a crouch, and its keyup may never come
+    // Alt+Tab / Ctrl+Tab switch windows and browser tabs: that Tab is not a press for the game, and its keyup may never come
     if (code === 'Tab' && (ev.event?.altKey || ev.event?.ctrlKey || ev.event?.metaKey)) return;
     this._physical.add(code);
     this.usingGamepad = false;
@@ -418,7 +420,7 @@ export class Input {
     for (const k in this.lookKeys) this.lookKeys[k] = 0;
     this.lookPad.x = this.lookPad.y = 0; this.lookActive = false;
     this._wheelAcc = this._wheel = this.zoom = 0;
-    this._runLatch = this._runOn = this._attackCasts = this._spinAsAttack = false; this._dirEdges.length = 0; this._dirTap = null;
+    this._runLatch = this._runOn = this._attackCasts = this._spinAsAttack = false; this._dirEdges.length = 0; this._dirAt = {}; this._dirTap = null;
     this._swapT = -1; this._retryT = this.respawn.progress = 0; this._aimOn = false;
     this._kyaw = this._kpitch = this._recT = this._kdirX = this._kdirY = 0;
     this._forgetSticks();
@@ -736,12 +738,16 @@ export class Input {
     const p = this._hero(), v = p?.vel, speed = v ? Math.hypot(v.x || 0, v.z || 0) : 0;
     const moving = !!(this.move.x || this.move.z), can = this.enabled && this.context === 'foot';
     for (const a of this._dirEdges) {
-      const q = this._dirTap;
-      if (can && o.doubleTapRun && p?.moveEnabled?.('doubleTapRun') !== false && q && q.fresh && q.a === a && this._clock - q.t <= D.gap) { this._runLatch = true; this._dirTap = null; }
-      else this._dirTap = { a, t: this._clock, fresh: this._restT >= D.rest && speed < D.speed };
+      // another direction held for longer than a tap means steering (W down, D D to nudge right), not a run
+      const steering = Object.keys(MOVE_TAP).some((b) => b !== a && this._actionHeld(b) && this._clock - (this._dirAt[b] ?? -9) > D.gap);
+      this._dirTap = this._clock - (this._dirAt[a] ?? -9) <= D.gap && !steering ? { a, t: this._clock } : null;
+      this._dirAt[a] = this._clock;
+      delete this._dirAt[MOVE_BACK[a]]; // left, right, left is a dodge, not two taps to the left
     }
     this._dirEdges.length = 0;
-    this._restT = moving ? 0 : this._restT + dt;
+    const q = this._dirTap;
+    if (q && !this._actionHeld(q.a)) this._dirTap = null;
+    else if (q && this._clock - q.t >= D.hold) { this._dirTap = null; if (can && o.doubleTapRun) { this._runLatch = true; this._stillT = 0; } }
     if (l.down && this.enabled) { s.pressed = true; if (o.runToggle) { this._runOn = !(this._runOn || this._runLatch); this._runLatch = false; this._runMoved = false; } }
     if (this._runLatch || this._runOn) {
       if (moving) { this._runMoved = true; this._stillT = 0; } else this._stillT += dt;

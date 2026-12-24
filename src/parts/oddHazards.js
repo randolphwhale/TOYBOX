@@ -473,6 +473,6 @@ export const oddHazards=specs.map(s=>{
    },
    colliders:()=>[round?cyl(w/2,.22):box(w,.22,d)],
    buildMesh:(p,K)=>build(p,K,s),create:(p,ctx)=>new Odd(p,ctx,s),
-   passable:'The illustrated danger and moving cues react to Pip. The board itself supports his feet.',
+   passable:'The illustrated danger and moving cues react to Lad. The board itself supports his feet.',
  }
 });

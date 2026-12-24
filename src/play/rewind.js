@@ -1,4 +1,4 @@
-// Checkpoint rewind. When Pip dies the level goes back to how it was when the active checkpoint was first reached (or to the
+// Checkpoint rewind. When Lad dies the level goes back to how it was when the active checkpoint was first reached (or to the
 // level start): coins and the coin count, enemies, item boxes, switches, doors, movers, pushed props, goals, gear, spells...
 //
 // How it works. An "image" records the state of the running level: every dynamic entity, the hero, and the shared systems. It is

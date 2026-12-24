@@ -225,14 +225,14 @@ export function createSky(ctx, deps = {}) {
     if (kind === planned || !W) return;
     planned = kind;
     const o = { intensity: num(settings.weather?.intensity, kind === 'storm' ? 1 : 0.8), instant };
-    if (W._stack?.length) { W._stack[0].kind = kind; W._stack[0].i = o.intensity; } else W.set(kind, o); // under a weather zone: waits until Pip leaves
+    if (W._stack?.length) { W._stack[0].kind = kind; W._stack[0].i = o.intensity; } else W.set(kind, o); // under a weather zone: waits until Lad leaves
   }
   // ---- on-screen display (only what the maker ticked)
   function refresh() { pillT = 0; }
   function drawPill() {
     if (!cfg || typeof document === 'undefined' || !deps.hud) return;
-    // the "Time of day" switch (Systems & displays) can force the display on; it hides the .hud-daytime element itself
-    const show = ctx.displays?.mode?.('time') === 'show' && !cfg.show.length ? ['day', 'time'] : cfg.show;
+    // the "Time of day" row (Systems & displays) can ask for it from the start, and days that run out are always shown; the row hides .hud-daytime itself
+    const D = ctx.displays, show = D?.early?.('time') && !cfg.show.length ? ['day', 'time'] : D?.needed?.('time') && !cfg.show.includes('day') ? ['day', ...cfg.show] : cfg.show;
     if (!show.length && !pill) return;
     const out = [];
     if (show.includes('day') && sky.counting) out.push('<b>' + sky.label + '</b>');

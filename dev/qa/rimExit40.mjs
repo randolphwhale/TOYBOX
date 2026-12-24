@@ -98,7 +98,7 @@ for(const {face,motion,mode,hz=60,period=6} of tests){
   if(mode==='drop')assert.equal(rows[0][0],'fall');
   if(mode==='jump')assert(events.includes('jump'),'jump lost');
   assert(!p.dead&&!w._pErr,'runtime failure');
-  // A continuous fast blade can crush Pip between its underside and
+  // A continuous fast blade can crush Lad between its underside and
   // the post. Only that explicit crush may return him to the spawn.
   const squeezed=wall&&motion==='spin'&&period<1&&crushes===1&&respawns===1;
   if(!squeezed){

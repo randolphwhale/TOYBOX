@@ -1,4 +1,4 @@
-// Old, round 2 and new side by side with Pip: node dev/models/compare.mjs <id> [--variant=0] [--t=0.6] [--views='[["name",az,el]]'] [--out=/tmp/shots/<id>-cmp.jpg] [--scale=1]
+// Old, round 2 and new side by side with Lad: node dev/models/compare.mjs <id> [--variant=0] [--t=0.6] [--views='[["name",az,el]]'] [--out=/tmp/shots/<id>-cmp.jpg] [--scale=1]
 // Needs /tmp/legacy/<id>.json (dev/models/legacy.mjs) and the round 2 checkout (git worktree at 4685f97) in $R2, default /home/user/r2.
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { build } from 'esbuild'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/')('playwright'), DIR = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(DIR, '../..'), R2 = process.env.R2 || '/home/user/r2';

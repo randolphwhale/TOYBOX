@@ -25,7 +25,7 @@ export function raceOptions(game, save) {
   const setup=()=>fleet.find(k=>k.body===kart.value[0]);
   const drivers=Array.isArray(settings.drivers)?settings.drivers:[];
   const driver=toggle('pilot',drivers.map(([name,type])=>[type,name]));
-  const pilot=()=>drivers.find(d=>d[1]===driver.value[0])||['Pip','','middle'];
+  const pilot=()=>drivers.find(d=>d[1]===driver.value[0])||['Lad','','middle'];
   const arena=toggle('arena',arenas.map((a,i)=>[i,a.name]));
   const variant={
     get value(){return mode.value[0]==='battle'?arena.value:speed.value;},
