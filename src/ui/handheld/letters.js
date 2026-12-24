@@ -45,6 +45,9 @@ const SPACE = 5.5, paths = new Map(), made = new Map();
 // a letter is { w, d } (drawn), or { w, type } when the alphabet does not have it and the system's own rounded type stands in (at the same size)
 let pen = null; const TYPE = '900 14px "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif';
 function measure(c) { try { pen ??= document.createElement('canvas').getContext('2d'); pen.font = TYPE; return Math.ceil(pen.measureText(c).width); } catch (e) { return 14; } }
+// a whole word in the system's own type, for scripts whose letters join: its width at size 1, and drawn with the capitals' top at y
+export const typeWidth = (s) => measure(s) + 1;
+export function drawType(g, s, x, y, { size = 1, color = '#fff', rtl = false } = {}) { g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(size, size); g.font = TYPE; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.direction = rtl ? 'rtl' : 'ltr'; g.fillStyle = color; g.fillText(s, 0, 13); g.restore(); }
 function letter(c) {
   let l = made.get(c); if (l !== undefined) return l;
   const k = G[c] ? c : ALIAS[c];
