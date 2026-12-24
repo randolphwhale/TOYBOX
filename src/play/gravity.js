@@ -1,7 +1,7 @@
 import {makeShells,shellControls,shellProbe} from './terrainGravity.js';
 import {wrapAngle} from '../core/math.js';
 import {travelVia} from '../systems/hub.js';
-import {prepareSurfaces,supportRotation,support,turnsEnemies,uncoupled,bodyOf} from './surfaceMoon.js';
+import {isPlanetoid,prepareSurfaces,supportRotation,support,turnsEnemies,uncoupled,bodyOf} from './surfaceMoon.js';
 // Gameplay space stays Y-up inside a controller. At its boundary rotate
 // positions and velocities back, so the level, signals and saves stay put.
 import {Vector3 as V,Quaternion as Q,Euler} from 'three';
@@ -50,7 +50,7 @@ function ownMotion(owner){
 }
 // A planet takes whatever is in the air round it along as it moves or turns, as if its air went with it. So a jump is the same
 // on a moving planet as on a still one, and speeds in its air are measured from the planet.
-export const carriesAir=e=>!!(e?._surface?.shape||e?.part?.type==='gravity_planet'&&!uncoupled(e.part));
+export const carriesAir=e=>!!(e?._surface?.shape||isPlanetoid(e?.part?.type)&&!uncoupled(e.part));
 const footing=e=>{const c=((e.mounted?.kb?.body||e.mounted?.body)||e.body)?.groundCollider||e.groundCollider;return (c?.original||c)?.owner||null};
 const speedOf=e=>(e.mounted?.kb?.body||e.mounted?.body||e).vel||e.body?.vel;
 function airborne(e,player){
@@ -72,7 +72,7 @@ function ridesPlanet(e,f){
 const withPlanet=(drift,e,vel,h)=>drift.move(e.pos.clone().addScaledVector(vel,-h)).distanceToSquared(e.pos)<1e-6;
 function contains(e,p){
  const s=e.scale,x=p.x-e.pos.x,y=p.y-e.pos.y,z=p.z-e.pos.z;
- if(e.part.type==='gravity_planet')return Math.hypot(x,y-8*s.y,z)<=8*s.x+(props(e).reach??10);
+ if(isPlanetoid(e.part.type))return Math.hypot(x,y-8*s.y,z)<=8*s.x+(props(e).reach??10);
  const c=Math.cos(e.yaw),a=Math.sin(e.yaw);
  return y>=-.01&&y<=10*s.y+.01&&Math.abs(c*x-a*z)<=6*s.x+.01&&Math.abs(a*x+c*z)<=6*s.z+.01;
 }
@@ -379,7 +379,7 @@ export class Gravity{
   // In the air round one planet, a jump keeps its shape: what was rising or falling stays so as down turns with him.
   // Otherwise every fall round an edge became extra running speed, and a few hops in a row flung him off into space.
   // Launches keep their straight line, and so does any flight from one field to another.
-  if(orbit&&old?.orbit&&f===old.field&&(f._surface?.shape||f.part.type==='gravity_planet')&&player&&(e.mounted?e.mounted.isMount&&air:!e.grounded&&e.state!=='launched')&&speedOf(e)?.isVector3){
+  if(orbit&&old?.orbit&&f===old.field&&(f._surface?.shape||isPlanetoid(f.part.type))&&player&&(e.mounted?e.mounted.isMount&&air:!e.grounded&&e.state!=='launched')&&speedOf(e)?.isVector3){
    speedOf(e).applyQuaternion(old.inv).applyQuaternion(q);
   }
   if(f!==e._gravityField){

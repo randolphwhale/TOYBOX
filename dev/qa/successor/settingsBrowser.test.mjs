@@ -13,7 +13,7 @@ const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); }
 const shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` });
 const ev = (f, a) => pg.evaluate(f, a);
 await ev(() => {
-  window.L = (o = {}) => ({ version: 1, name: o.name || 'T', settings: { sky: 'day', ...o.settings }, ext: o.ext || {}, parts: [['start', [0, 1.1, 0]], ['ground_slab', [0, 0, 0], {}, [6, 1, 6]], ...(o.parts || [])].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + (i + 1), type, pos, props, scale, rot: 0, yaw: 0 })) });
+  window.L = (o = {}) => ({ version: 1, name: o.name || 'T', settings: { sky: 'day', ...o.settings }, ext: o.ext || {}, parts: [['start', [0, 1.1, 0]], ['terrain_block', [0, 0, 0], {}, [6, 1, 6]], ...(o.parts || [])].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + (i + 1), type, pos, props, scale, rot: 0, yaw: 0 })) });
   window.solid = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0 && +getComputedStyle(e).opacity > 0.05);
   window.seen = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
 });
@@ -36,6 +36,15 @@ try {
     await ev(() => document.querySelector('.sy-row[data-system=quest] .tb-toggle').click()); await sleep(300); assert.deepEqual((await settings()).systems, { quest: { on: false } });
     await play(); assert.deepEqual(await ev(() => { const e = app.world.entities.find((x) => x.part?.type === 'mv_ability_shrine'); return [!!e._static, Object.keys(app.world.ctx.kits)]; }), [true, []]); await stop();
     await ev(() => app.editor.history.undo()); await sleep(200); assert.equal((await settings()).systems, undefined);
+  });
+  await test('a shot that hits shows a small mark, a kill shows none', async () => {
+    await play({ parts: [['enemy_walker', [0, 0.5, 6]]] });
+    const marks = await ev(() => {
+      const W = app.world, c = W.ctx, el = document.querySelector('.hx-hitmark'), on = () => el.classList.contains('show'), step = () => { W.update(0.01); app.hud.update?.(0.01, c); }, e = W.entities.find((x) => x.part?.type === 'enemy_walker'), out = [];
+      const hw = app.hud.widgets.find((x) => x?.flashHit); hw.flashHit('hit'); out.push(on()); hw.flashHit('kill'); out.push(on());
+      e.hurt?.(99, { dir: { x: 0, y: 0, z: 1 } }); if (!e.dead) c.events.emit('enemyDied', { entity: e, pos: e.pos.clone() }); step(); out.push(on()); return out;
+    });
+    assert.deepEqual(marks, [true, false, false]);
   });
   await test('display choices are kept, and choosing the usual again leaves nothing behind', async () => {
     await load({}); await pick('select[data-row=coins][data-key=show]', 'hide'); await sleep(250); assert.equal((await settings()).systems.coins.show, 'hide');

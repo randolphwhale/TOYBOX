@@ -1,11 +1,11 @@
 import {terrainSource,shellControls} from './terrainGravity.js';
-import {support,surfaceMoon,supportRotation,uncoupled} from './surfaceMoon.js';
+import {isPlanetoid,support,surfaceMoon,supportRotation,uncoupled} from './surfaceMoon.js';
 import {Vector3 as V,Quaternion as Q} from 'three';
 const Y=new V(0,1,0),identity=new Q();
 const moons=new Set(['star_planetoid','star_planetoid_rock','star_half_moon','star_peanut_moon']);
 export function orbitalPart(e){
  const k=e.part?.type;
- return terrainSource(e)||surfaceMoon(e)||k==='gravity_planet'&&!uncoupled(e.part)||(moons.has(k)&&!!e.part.props?.radial);
+ return terrainSource(e)||surfaceMoon(e)||isPlanetoid(k)&&!uncoupled(e.part)||(moons.has(k)&&!!e.part.props?.radial);
 }
 export const gravityPart=e=>e.part?.type?.startsWith('gravity_')||orbitalPart(e);
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
@@ -24,7 +24,7 @@ export function sources(e){
   const b=c._tb?c._tbase:c;
   if(b.shape==='sphere'&&c.enabled&&!c.removed)out.push({center:sphereCenter(c),r:b.rx});
  }
- if(!out.length&&e.part.type==='gravity_planet'){
+ if(!out.length&&isPlanetoid(e.part.type)){
   const r=8*e.scale.x;out.push({center:new V(0,r,0).applyQuaternion(supportRotation(e)).add(e.pos),r});
  }
  return out;

@@ -125,9 +125,42 @@ const gravityDefs=[
  {group,when:sel('Detect','up'),output:channel('While pointing this way')},(p,k)=>disc(k,'down',false),()=>[]),
  def('gravity_bot','Rivet Warden','An armoured hover robot. Turn gravity toward the ceiling and land feet-first on the red belly. The crown and sides hurt.',[2.6,1.9,1.5],'uniform',
  {hits:num('Core hits',1,1,8),damage:num('Armour damage',1,0,5),range:num('Patrol distance',0,0,20,.5),period:num('Patrol seconds',5,1,30,.5),output:channel('On defeat')},(p,k)=>robot(k),()=>[],'enemies'),
- def('gravity_planet','Planetoid','Walk all the way around a little round world of grassy ground. Place Lad just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
- {...orbitSettings,// spots, spotSize and style coloured the old model: kept (hidden) so saved levels keep their values, but the ground now follows the terrain
- spots:{...num('Surface spots',44,0,80),hidden:true},spotSize:{...num('Spot size ×',1,.35,1.2,.05),hidden:true},coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON'),gravityUncoupled:uncoupledSetting,style:{...sel('Landscape','orchard',['orchard','moon','candy']),hidden:true}},(p,k)=>{
+ // legacy: the Build 42 planet. The remade one is gravity_planetoid (systems/pieceEra.js)
+ def('gravity_planet','Pocket Planet','Walk all the way around a little round world. Place Lad just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
+ {...orbitSettings,spots:num('Surface spots',44,0,80),spotSize:num('Spot size ×',1,.35,1.2,.05),coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON'),gravityUncoupled:uncoupledSetting,style:sel('Landscape','orchard',['orchard','moon','candy'])},(p,k)=>{
+  if(p.props?.coreOnly){
+   const g=k.group(),wire=new T.Mesh(new T.SphereGeometry(8,16,12),new T.MeshBasicMaterial({color:mint,wireframe:true,transparent:true,opacity:.28}));
+   place(g,wire,0,8,0);place(g,k.cyl(.45,.45,.8,gold,12),0,7.6,0);
+   g.userData.editorOnly=true;return g;
+  }
+  const g=k.group(),[base,patch,accent]=({moon:[0x8996bd,0x7081a3,0xbccae0],candy:[0xffabc0,0xf5769d,0xffea9e],orchard:[0x7bcf72,0x53b996,0xffea82]})[p.props?.style]||[0x7bcf72,0x53b996,0xffea82];
+  const core=new T.Mesh(new T.SphereGeometry(8,64,40),k.mat(base));place(g,core,0,8,0);core.receiveShadow=true;
+  // Two curved decal batches replace 44 intersecting ellipsoids. Follow
+  // the sphere in concentric strips so even a large patch clears the skin.
+  const count=Math.min(80,p.props?.spots??44),size=Math.min(1.2,p.props?.spotSize??1);
+  const batches=[[],[]],Y=new T.Vector3(0,1,0);
+  for(let i=0;i<count;i++){
+   const y=1-2*(i+.5)/count,a=2.399963*i,r=Math.sqrt(1-y*y);
+   const n=new T.Vector3(Math.cos(a)*r,y,Math.sin(a)*r);
+   const q=new T.Quaternion().setFromUnitVectors(Y,n);
+   const points=batches[i%5?0:1];
+   const at=(t,s)=>new T.Vector3(Math.cos(t)*s*size*(.44+i%3*.25),8,Math.sin(t)*s*size*(.39+i%4*.12)).setLength(8.04).applyQuaternion(q);
+   for(let j=0;j<16;j++){
+    const t=j*Math.PI/8,u=(j+1)*Math.PI/8;
+    const a=at(t,.5),b=at(u,.5),c=at(t,1),d=at(u,1);
+    for(const v of [at(0,0),b,a,a,b,c,b,d,c])points.push(v.x,v.y,v.z);
+   }
+  }
+  batches.forEach((v,i)=>{
+   if(!v.length)return;
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
+   const normal=v.map(x=>x/8.04);geo.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
+   place(g,new T.Mesh(geo,k.mat(i?accent:patch)),0,8,0).receiveShadow=true;
+  });
+  return g;
+ },p=>p.props?.coreOnly?[]:[sphere(8)],'land'),
+ def('gravity_planetoid','Planetoid','Walk all the way around a little round world of grassy ground. Place Lad just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
+ {...orbitSettings,coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,priority:control.priority,enable:channel('Only active while ON'),gravityUncoupled:uncoupledSetting},(p,k)=>{
   if(p.props?.coreOnly){
    const g=k.group(),wire=new T.Mesh(new T.SphereGeometry(8,16,12),new T.MeshBasicMaterial({color:mint,wireframe:true,transparent:true,opacity:.28}));
    place(g,wire,0,8,0);place(g,k.cyl(.45,.45,.8,gold,12),0,7.6,0);
@@ -139,11 +172,11 @@ const gravityDefs=[
  },p=>p.props?.coreOnly?[]:[sphere(8)],'land')
 ];
 
-{ // An uncoupled Planetoid has no pull left to set
- const q=gravityDefs.find(d=>d.id==='gravity_planet').props;
+for(const id of ['gravity_planet','gravity_planetoid']){ // An uncoupled Planetoid has no pull left to set
+ const q=gravityDefs.find(d=>d.id===id).props;
  for(const k of [...Object.keys(orbitSettings),'reach','strength','enemies','priority','enable','coreOnly'])q[k]={...q[k],showIf:p=>!p.props?.gravityUncoupled};
 }
-Object.assign(gravityDefs.find(d=>d.id==='gravity_planet'),{palette:[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}],tags:['gravity','orbit','magnet','gravity lab','planet','moon','world','pocket planet','terrain','grass']});
+Object.assign(gravityDefs.find(d=>d.id==='gravity_planetoid'),{palette:[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}],tags:['gravity','orbit','magnet','gravity lab','planet','moon','world','pocket planet','terrain','grass']});
 gravityDefs.find(d=>d.id==='gravity_ribbon').sizeFor=p=>p.props?.path==='eight'?[28*(p.props.lengthFactor||1)+4,12,22]:[18*(p.props?.lengthFactor||1)+4,4,22];
 for(const k of ['orbitTime','altitude','speed','lift','lock'])gravityDefs.find(d=>d.id==='gravity_sling').props[k].showIf=p=>!p.props?.target;
 export default gravityDefs;

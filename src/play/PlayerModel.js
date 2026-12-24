@@ -53,8 +53,8 @@ const ANGLE_KEYS = new Set(['flipX', 'flipZ', 'spinY']);
 
 const BACK_HEIGHT = 0.72; // of the back socket above the ground, standing
 export class PlayerModel {
-  constructor(kit, ctx) {
-    this.kit = kit || defaultKit;
+  constructor(kit, ctx, who = 'lad') { // who: 'lad' or 'lass' (player/lass.js)
+    this.kit = kit || defaultKit; this.who = who;
     this.ctx = ctx || {};
     this.mats = [];
     this.geos = [];
@@ -218,7 +218,7 @@ export class PlayerModel {
     for (const l of layers) {
       if (!l) continue;
       if (l === ly.suit) wear = {}; // a suit is worn instead of clothes
-      const col = l.wear ? { ...l.colors, ...ownColours(l.wear) } : l.colors || {};
+      const col = l.wear ? { ...l.colors, ...ownColours(l.wear, this.who) } : l.colors || {};
       if (col.body != null) L.shirt = col.body;
       if (col.accent != null) L.hat = col.accent;
       if (col.trim != null) L.scarf = col.trim;
@@ -242,7 +242,8 @@ export class PlayerModel {
     this.hat.visible = hat === 'beanie';
     if (this.hair) { // a bare head shows loose hair; a hat presses it flat and, unless it is the bobble hat, covers the fringe (see ladHair.js)
       const bare = !hatFn && !(hat === 'beanie' || hat === 'suit' || HAT_BUILD[hat]), none = bare || wear.hat === null;
-      const show = { loose: none, top: none, pressed: !none, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
+      const tucked = !none && !!this.hair.tucked && !!headwear?.hides.includes('sides');
+      const show = { loose: none, top: none, pressed: !none && !tucked, tucked, fringe: none || (headwear ? !headwear.hides.includes('fringe') : this.hat.visible) };
       for (const part in this.hair) for (const m of this.hair[part]) m.visible = show[part];
     }
     this.scarfRing.visible = this.scarfTail.visible = scarf;
@@ -259,6 +260,7 @@ export class PlayerModel {
     if (SL && hat === 'suit') { try { const g = onHead(); SL.hat(capB, g, L); this.hatObj = g; this._suitFlashObjs.push(g); } catch (e) { console.error('[suit hat ' + ly.suit.suit + ']', e); } }
     else if (hatFn) { try { const h = hatFn(this.kit); if (h) { const g = keep(B.group(this.head, 0, fit.y + (this.headFit ? 0.28 : 0.42) * fit.k, 0)); g.scale.setScalar(fit.k); g.add(h); } } catch (e) { console.error(e); } }
     else if (hat && HAT_BUILD[hat]) { try { HAT_BUILD[hat](capB, onHead(), L); } catch (e) { console.error('[hat ' + hat + ']', e); } }
+    if (this.headFit && (hatFn || (hat && hat !== 'beanie'))) this._clearEyes(this._lookObjs.at(-1), fit);
     if (SL && back === 'suit') { try { const g = keep(B.group(this.sockets.back, 0, 0, 0)); SL.back(B, g, L); this._suitFlashObjs.push(g); } catch (e) { console.error('[suit back ' + ly.suit.suit + ']', e); } }
     else if (backFn) { try { const b = backFn(this.kit); if (b) { const g = keep(B.group(this.sockets.back, 0, 0, 0)); if (this.headFit) this._fitBack(g, b); g.add(b); } } catch (e) { console.error(e); } }
     else if (back && BACK_BUILD[back]) { try { BACK_BUILD[back](B, keep(B.group(this.sockets.back, 0, 0, 0)), L); } catch (e) { console.error('[back ' + back + ']', e); } }
@@ -272,6 +274,23 @@ export class PlayerModel {
     }
     if (this.opacity < 0.99) { const a = this.opacity; this.opacity = 1; this.setOpacity(a); }
     this.silhouette?.update(1); // now, not at its next look round: until then new clothes count as something hiding him, and he shows through them
+  }
+  // Old hats and suit caps were drawn for smaller eyes and came down over his. One that does is tipped back round the middle of his head until
+  // both eyes are free. A helmet that covers the whole face is meant to, and stays as it is.
+  _clearEyes(hat, fit) {
+    if (!hat || hat.parent !== this.head) return; const from = hat.position.clone(), k = fit.k, meshes = [], o = new THREE.Vector3(), to = new THREE.Vector3(), ray = new THREE.Raycaster();
+    hat.traverse((m) => { if (m.isMesh && m.visible && !([].concat(m.material)[0].opacity < 0.9)) meshes.push(m); });
+    const over = (a) => { // how many of the points on his eyes lie behind it
+      hat.rotation.x = -a; const h = from.y - fit.y; hat.position.set(from.x, fit.y + h * Math.cos(a) + from.z * Math.sin(a), from.z * Math.cos(a) - h * Math.sin(a)); hat.updateWorldMatrix(true, true); let n = 0;
+      for (const [x, y] of EYES) for (const s of [-1, 1]) { o.set(s * x * k, fit.y + y * k, 1.2 * k); to.set(s * x * k, fit.y + y * k, FACE(x, y) * k); this.head.localToWorld(o); this.head.localToWorld(to); ray.set(o, to.clone().sub(o).normalize()); ray.far = o.distanceTo(to); if (ray.intersectObjects(meshes, false).length) n++; }
+      return n;
+    };
+    if (!over(0)) return;
+    // teeth or a tongue below his eyes belong to the face: they stay where they are
+    const inv = this.head.matrixWorld.clone().invert(), box = new THREE.Box3(), M = new THREE.Matrix4(), below = (n) => { box.makeEmpty(); n.traverse((m) => { if (m.isMesh) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); } }); return !box.isEmpty() && box.max.y < fit.y - 0.03 * k && box.max.z > 0.2 * k; };
+    const low = (hat.children[0]?.isGroup ? hat.children[0] : hat).children.filter(below);
+    if (low.length) { const g = new THREE.Group(); g.position.copy(from); g.scale.copy(hat.scale); this.head.add(g); g.add(...low); this._lookObjs.push(g); if (this._suitFlashObjs.length) this._suitFlashObjs.push(g); for (const n of low) n.traverse((m) => { const i = meshes.indexOf(m); if (i >= 0) meshes.splice(i, 1); }); }
+    for (let a = 0.05; a < 0.66; a += 0.05) if (!over(a)) return; over(0);
   }
   // smaller and higher than drawn, and off the ground however long it is
   _fitBack(g, b) {
@@ -1028,6 +1047,7 @@ export class PlayerModel {
     const fl = clamp(sp / 9 + Math.max(0, -p.vel.y) / 20, 0, 1.4);
     this.scarfTail.rotation.x = 0.15 + fl * 1.0 + Math.sin(t * (8 + fl * 10)) * (0.05 + 0.15 * fl);
     this.scarfTail.rotation.z = Math.sin(t * 6.3) * 0.08 * fl;
+    this.cloth?.update(dt, p, fl); // Lass's hair and skirt
     // cape
     if (this.cape.visible) {
       const cx = this.cur.capeX + fl * 0.3 + Math.sin(t * (6 + fl * 8)) * 0.06 * (0.5 + fl);
@@ -1187,6 +1207,8 @@ export const MODEL_HOOKS = new Set(); // {live(model, ctx) when a play world (re
 const LOOK_KEYS = ['skin', 'shirt', 'shorts', 'hat', 'hatDark', 'pom', 'scarf', 'mitten', 'boot', 'hair', 'badge', 'hatStripe'];
 const _cheekTint = new THREE.Color(0xff6a6a);
 const GOLD = 0xffc61a, METAL = 0xb9c2cf, DARK = 0x2a2a3a, WHITE = 0xfffbf0, LEAF = 0x4fbf4a;
+const EYES = [[0.07, 0.1], [0.13, 0.13], [0.19, 0.1], [0.13, 0.04], [0.13, -0.03]]; // points on his right eye, on the classic head (centre 0, radius 0.36)
+const FACE = (x, y) => Math.sqrt(0.36 * 0.36 - x * x - y * y) * 0.94 + 0.01; // just in front of his skin there
 const HAT_BUILD = {
   cap(B, g, L) {
     B.hemi(0.375, L.hat, g, 0, 0.02, -0.01, 1.02, 0.9, 1.02);

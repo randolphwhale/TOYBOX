@@ -195,7 +195,7 @@ class ItemBoxEntity extends Entity {
     const top = toWorld(this, 0, 1.05, 0);
     burst(ctx, 'sparkle', top, { count: 10 }); sound(ctx, 'switch', { pitch: 1.2, pos: top });
     if (content === 'coins') { for (let i = 0; i < 5; i++) this.queue.push({ t: i * 0.12, type: 'coin', props: { pop: true, autoCollect: true, popHeight: 1.8 } }); }
-    else this.queue.push({ t: 0.05, type: content, props: { pop: true, popHeight: 0.25 } });
+    else { const { gives, colours, dress } = P(this.part); this.queue.push({ t: 0.05, type: content, props: { pop: true, popHeight: 0.25, ...(content === 'clothes_item' && { gives, colours, dress }) } }); }
     // swap to the used look
     if (this.body) { const used = boxMesh(ctx.kit, true).getObjectByName('body'); this.body.clear(); for (const c of [...used.children]) this.body.add(c); }
   }
@@ -203,7 +203,7 @@ class ItemBoxEntity extends Entity {
   onHit(hit, ctx) { if (['head', 'pound', 'dive', 'shell', 'explosion', 'crush', 'fire', 'star', 'spin', 'slash', 'blunt', 'shot'].includes(hit?.kind)) this.open(ctx); }
 }
 
-const CONTENTS = ['coins', 'coin', 'pu_grow', 'pu_wings', 'pu_boots', 'pu_blaster', 'pu_starshine', 'pu_cape', 'heart', 'key', 'big_coin', 'gem', 'balloon_1up', 'time_clock', 'star_shard', 'blue_coin'];
+const CONTENTS = ['coins', 'coin', 'pu_grow', 'pu_wings', 'pu_boots', 'pu_blaster', 'pu_starshine', 'pu_cape', 'heart', 'key', 'big_coin', 'gem', 'balloon_1up', 'time_clock', 'star_shard', 'blue_coin', 'clothes_item'];
 const POOLS = {
   powerups: ['pu_grow', 'pu_wings', 'pu_boots', 'pu_blaster', 'pu_starshine', 'pu_cape'],
   goodies: ['coins', 'heart', 'gem', 'big_coin', 'balloon_1up'],
@@ -258,10 +258,11 @@ function mysteryMesh(kit) {
 export default [
   {
     // the id is the old Start marker's, so every level made with one now has Lad standing there
-    id: 'start', category: 'characters', label: 'Lad', description: 'The hero. He begins where he stands, looking the way he faces. Every level has one.', tags: ['lad', 'start', 'hero', 'player', 'spawn', 'begin'], size: [0.9, 2.5, 0.9], scaleMode: 'none', max: 1, noSections: ['appearance', 'motion', 'behaviour', 'existence'], props: {
+    id: 'start', category: 'characters', label: 'Lad', description: 'The hero. He begins where he stands, looking the way he faces. Every level has one.', tags: ['lad', 'lass', 'start', 'hero', 'player', 'spawn', 'begin'], size: [0.9, 2.5, 0.9], scaleMode: 'none', max: 1, noSections: ['appearance', 'motion', 'behaviour', 'existence'], props: {
+      who: { type: 'select', label: 'Hero', options: [{ value: 'lad', label: 'Lad' }, { value: 'lass', label: 'Lass' }], default: 'lad', tip: 'Who the player is in this level. Both have the same moves and wear the same clothes.' },
       exploreDistance: { type:'number', label:'Discovery star distance (m)', default:0, min:0, max:500, step:1, tip:'In a game, earn the clear star by exploring this far from the entrance. Stay in the scene. Use 0 to disable. Hubs and finale levels are excluded.' }
     },
-    buildMesh: (part, kit) => standingLad(kit, part?.props?.wear),
+    buildMesh: (part, kit) => standingLad(kit, part?.props?.wear, part?.props?.who),
     create: (part, ctx) => new StartEntity(part, ctx),
   },
   {
@@ -340,7 +341,7 @@ export default [
   },
   {
     id: 'item_box', category: 'items', label: 'Surprise Box', description: 'Bonk from below or pound to pop out its contents', size: [1, 1, 1], scaleMode: 'none',
-    props: { contents: { type: 'select', label: 'Contents', options: CONTENTS, default: 'coins' } },
+    props: { contents: { type: 'select', label: 'Contents', options: CONTENTS, default: 'coins' }, gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true }, colours: { type: 'object', label: 'Colours', hidden: true }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true } }, // the last three: parts/wardrobe.js
     buildMesh: (part, kit) => boxMesh(kit),
     colliders: () => [box(1, 1, 1, [0, 0, 0], { tag: 'item_box' })],
     create: (part, ctx) => new ItemBoxEntity(part, ctx),

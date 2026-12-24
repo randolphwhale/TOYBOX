@@ -18,7 +18,7 @@
 //   home_museum        curator desk: donate catches and finds, see the collection log; home_museum_tank / _vivarium / _plinth show them
 //   home_villager      a villager with a personality, a daily schedule over named spots, requests, gifts and friendship
 //   home_spot          a named place villagers go to (home, plaza, pond, shop, museum, garden, bench...)
-//   home_noticeboard   shows today's requests, the day, weather and the hot item
+//   village_noticeboard (legacy: home_noticeboard)   shows today's requests, the day, weather and the hot item
 //   home_mailbox       letters and gifts arrive each morning
 //   gear_home_rod / gear_home_net / gear_home_shovel / gear_home_can   the cosy tools (also handed out by a plot)
 // Saves: ctx.save.data.home (inside a game) or a per-level memory fallback (editor test play).
@@ -36,6 +36,7 @@ import { Entity } from '../play/Entity.js';
 import { getKit, ensureKits, isKitLoaded } from '../kits/load.js';
 import { FURNITURE_EXTRA, onKitData, setFurnitureHooks } from '../systems/kitdata.js';
 import { LECTERN_PALETTE } from '../systems/lectern.js';
+import { NOTICEBOARD_PALETTE, noticeboardCols } from '../systems/noticeboard.js';
 import { furnitureTraits, HOME_USE_PROP, isHomeFurniture } from '../systems/furniture.js';
 import { plainFurniture } from '../systems/plainFurniture.js';
 import { forgetThumbnails } from '../gfx/thumbnails.js';
@@ -220,8 +221,8 @@ const P = (part) => part?.props || {};
 const pn = (part, k, d, lo, hi) => { const v = Number(P(part)[k]); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 
 // ------------------------------------------------------------------ the entity: a thin shell, the kit controller does the work
-// a readable book's loose page moves, so it stays out of the merged scenery
-const keepPage = (e) => { const page = e.object3D?.getObjectByName?.('page'); if (page) e.unbatchedNodes = new Set([page]); };
+// a readable book's loose page and the noticeboard's large paper move, so they stay out of the merged scenery
+const keepPage = (e) => { const page = e.object3D?.getObjectByName?.('page') || e.object3D?.getObjectByName?.('note'); if (page) e.unbatchedNodes = new Set([page]); };
 class HomeThing extends Entity {
   constructor(part, ctx, kind) {
     super(part, ctx); this.isHome = true; this.homeKind = kind; this.c = null; keepPage(this);
@@ -407,7 +408,7 @@ const SPOT = {
   props: { kind: S('Kind', SPOT_OPTS, 'plaza', 'Which schedule blocks use it'), name: T('Name', 'plaza', 'A villager whose Home spot is this name sleeps here') },
   buildMesh: meshFor(() => [1, 0.2, 1]), colliders: () => [], create: make('spot'),
 };
-const BOARD = {
+const BOARD = { // legacy: the Build 42 board. The remade one is village_noticeboard
   id: 'home_noticeboard', goesOn: ['floor', 'wall'], category: 'items', kit: KIT, label: 'Noticeboard', tags: TAGS('noticeboard', 'requests', 'news'),
   description: 'Shows the day, tomorrow\'s weather, the shops\' Hot Item and every villager\'s request.',
   size: [1.6, 2.2, 0.4], scaleMode: 'uniform', props: {
@@ -418,6 +419,10 @@ const BOARD = {
     dayMinutes: N('Minutes per day', 20, 1, 240, 1, 'Used in towns without a Home Plot'),
   },
   buildMesh: meshFor(() => [1.6, 2.2, 0.4]), colliders: () => [box(1.4, 2, 0.2)], create: make('board'),
+};
+const NOTICEBOARD = {
+  ...BOARD, id: 'village_noticeboard', size: [2.4, 2.35, 0.4], palette: NOTICEBOARD_PALETTE,
+  buildMesh: meshFor(() => [2.4, 2.35, 0.4]), colliders: noticeboardCols,
 };
 const MAILBOX = {
   id: 'home_mailbox', category: 'items', kit: KIT, label: 'Mailbox', tags: TAGS('mail', 'letters', 'gifts'),
@@ -500,7 +505,7 @@ const addExtraFurniture = (f) => { if (!f?.id) return; const i = FURNITURE.findI
 for (const f of FURNITURE_EXTRA) addExtraFurniture(f);
 onKitData((kind, f) => { if (kind === 'furniture') addExtraFurniture(f); });
 
-export const defs = [PLOT, ROOM, ...architectureDefs({meshFor,make,ROOM,wallOpts:HOME_WALL_OPTS}), POND, BUGSPOT, DIG, GARDEN, SHOP, MUSEUM, TANK, VIV, PLINTH, VILLAGER, SPOT, BOARD, MAILBOX, ...FURN_DEFS, ...GEAR.filter(Boolean)];
+export const defs = [PLOT, ROOM, ...architectureDefs({meshFor,make,ROOM,wallOpts:HOME_WALL_OPTS}), POND, BUGSPOT, DIG, GARDEN, SHOP, MUSEUM, TANK, VIV, PLINTH, VILLAGER, SPOT, BOARD, NOTICEBOARD, MAILBOX, ...FURN_DEFS, ...GEAR.filter(Boolean)];
 export const HOME_PART_IDS = defs.map((d) => d.id);
 // palette stub while the kit chunk is not loaded (thumbnails are not cached, the editor shows a loading tile)
 for (const d of defs) if (d.id.startsWith('home_')) Object.defineProperty(d, 'stub', { get: () => !isKitLoaded('home'), configurable: true, enumerable: false });

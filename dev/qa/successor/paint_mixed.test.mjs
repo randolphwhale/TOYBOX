@@ -9,7 +9,7 @@ const ev = (f, ...a) => pg.evaluate(f, ...a);
 await pg.waitForFunction(() => !!window.app?.editor, { timeout: 90000 });
 const P = (id, type, pos, props = {}) => ({ id, type, pos, rot: 0, yaw: 0, scale: [1, 1, 1], props });
 await ev((parts) => { app.editor.ui.modal?.close?.(); app.editor.replaceLevel({ version: 1, name: 'Paint', settings: {}, parts }, 'test'); },
-  [P('st', 'start', [0, 0, -12]), P('cone', 'land_cone', [0, 0, 0]), P('log', 'land_log', [-10, 0, 0]), P('ball', 'gravity_planet', [14, 0, 0]), P('tree', 'land_tree', [0, 0, 8]), P('old', 'land_cone', [0, 0, 18], { $look: { colors: { c88c46: '#3366ff' } } }), P('live', 'land_cone', [0, 0, 28], { $look: { palette: { c88c46: '#3366ff' } } })]);
+  [P('st', 'start', [0, 0, -12]), P('cone', 'land_cone', [0, 0, 0]), P('log', 'land_log', [-10, 0, 0]), P('ball', 'gravity_planetoid', [14, 0, 0]), P('tree', 'land_tree', [0, 0, 8]), P('old', 'land_cone', [0, 0, 18], { $look: { colors: { c88c46: '#3366ff' } } }), P('live', 'land_cone', [0, 0, 28], { $look: { palette: { c88c46: '#3366ff' } } })]);
 const pick = async (...ids) => { // select, and open Appearance
   await ev((ids) => app.editor.setSelection(ids), ids); await sleep(500);
   await ev(() => { if (document.querySelector('.tb-paints')) return; [...document.querySelectorAll('.tb-props .tb-xsec-t')].find((e) => /^Appearance/.test(e.textContent)).click(); }); await sleep(400);

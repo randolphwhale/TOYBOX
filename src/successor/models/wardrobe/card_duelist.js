@@ -29,7 +29,7 @@ export default {
   },
   hair: { // combed back into one big round bun, with a flower at its foot. The bun has its own joint, P.G.bun
     bun(P, c, H, hide) {
-      if (hide.has('top')) return put(P, K.loft([[-0.2, 0.17, 0.12, -0.16], [-0.1, 0.33, 0.24, -0.13], [0.08, 0.375, 0.29, -0.1], [0.17, 0.32, 0.26, -0.06]].map((q) => q.map((x) => x * k0)), { seg: 10, rings: 3 }), c, H);
+      if (hide.has('top')) return put(P, K.loft([[-0.2, 0.17, 0.12, -0.16], [-0.1, 0.33, 0.24, -0.13], [0.08, 0.385, 0.3, -0.1], [0.2, 0.33, 0.28, -0.05]].map((q) => q.map((x) => x * k0)), { seg: 12, rings: 4 }), c, H);
       const head = new K.THREE.Bone(), bun = P.G.bun = new K.THREE.Bone(); bun.position.set(0, 0.36, -0.1); H.add(head, bun);
       return put(P, K.merge([K.tint(cap(), () => c), K.tint(K.place(K.ball(0.235, 0.205, 0.225, 11), { p: [0, 0.525, -0.11] }), () => c), K.tint(K.place(flower(), { r: [0.626, 0, -0.644], p: [0.263, 0.249, 0.159] }), () => FLOWER)]), two, H, { bones: [bun, head], ys: [0, 0.36], blend: 0.05 });
     },

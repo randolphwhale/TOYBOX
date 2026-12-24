@@ -17,10 +17,10 @@ let n = 0; const ok = (name) => { n++; console.log('ok ' + name); };
   const cases = [
     ['a legacy level', L([['grass_block'], ['tree', round], ['tree', pine], ['bush']]), 'grass_block,tree,tree,bush', 'legacy'],
     ['a legacy level of plain pieces', L([['ground_slab'], ['tree', round], ['bush'], ['coin']]), 'ground_slab,tree,bush,coin', 'legacy'],
-    ['a successor level', L([['ground_slab'], ['tree', made], ['tree', round], ['tree', pine], ['bush']], { skybox: { v: 1, base: 'grass' }, furniture: 2 }), 'ground_slab,land_tree,land_tree,tree,land_bush', 'successor'],
+    ['a successor level', L([['ground_slab'], ['tree', made], ['tree', round], ['tree', pine], ['bush']], { skybox: { v: 1, base: 'grass' }, furniture: 2 }), 'terrain_block,land_tree,land_tree,tree,land_bush', 'successor'],
     ['one with legacy pieces in it', L([['grass_block'], ['bush']], { skybox: { v: 1, base: 'grass' } }), 'grass_block,land_bush', 'successor'],
-    ['one from before skyboxes', L([box8, ['bush'], ['tree', round]]), 'ground_slab,land_bush,land_tree', 'successor'],
-    ['one saved with furniture', L([['ground_slab'], ['bush']], { furniture: 2 }), 'ground_slab,land_bush', 'successor'],
+    ['one from before skyboxes', L([box8, ['bush'], ['tree', round]]), 'terrain_block,land_bush,land_tree', 'successor'],
+    ['one saved with furniture', L([['ground_slab'], ['bush']], { furniture: 2 }), 'terrain_block,land_bush', 'successor'],
     ['a legacy level saved here once', L([['grass_block'], ['bush'], ['tree', round], ['tree', made]], { furniture: 2 }), 'grass_block,bush,tree,land_tree', 'legacy'],
   ];
   for (const [name, l, want, from] of cases) { const once = open(l); assert.equal(types(once), want, name); assert.equal(once.settings.pieces.from, from, name);
@@ -35,7 +35,7 @@ let n = 0; const ok = (name) => { n++; console.log('ok ' + name); };
 
   // every split: both exist, only the new one is offered with the legacy library off
   for (const s of SPLITS) { assert(registry.getDef(s.from) && registry.getDef(s.to), s.from); assert(registry.isLegacy(s.from) && !registry.isLegacy(s.to), `${s.from} is legacy, ${s.to} is not`); assert(s.v >= 1 && s.v <= PIECES_VERSION);
-    assert.equal(types(open(L([['grass_block'], [s.from]]))), 'grass_block,' + s.from); assert.equal(types(open(L([['ground_slab'], [s.from]], { furniture: 2 }))), 'ground_slab,' + s.to);
+    assert.equal(types(open(L([['grass_block'], [s.from]]))), 'grass_block,' + s.from); assert.equal(types(open(L([['ground_slab'], [s.from]], { furniture: 2 }))), 'terrain_block,' + s.to);
     for (const k of s.look || []) assert.equal(types(open(L([['grass_block'], [s.from, { $look: { palette: { [k]: '#ff8800' } } }]]))), 'grass_block,' + s.to, `${s.to} with its own ${k} colour`); }
   ok(`${SPLITS.length} pieces have a legacy one and a remake`);
   // a level sorted when only the tree and bush were split: the later ones follow what it was

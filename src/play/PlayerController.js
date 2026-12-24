@@ -148,7 +148,7 @@ export class PlayerController {
     this.ledge = { col: null, n: new THREE.Vector3(), y: 0, cd: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), towardT: 0 };
     this._ovOpts = { out: [] }; this._ejectOpts = { out: [] };
     this.hearts = 3; // only used when ctx.game is missing
-    this.model = new PlayerModel(this.ctx.kit, this.ctx);
+    this.model = new PlayerModel(this.ctx.kit, this.ctx, this.ctx.level?.parts?.find((p) => p?.type === 'start')?.props?.who);
     this.object3D = this.model.root;
     const parent = this.ctx.root || this.ctx.scene;
     if (parent && !this.object3D.parent) parent.add(this.object3D);
