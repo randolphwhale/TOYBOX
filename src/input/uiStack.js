@@ -3,16 +3,18 @@
 // whether a lost pointer lock meant "pause", and Esc was read by several listeners at once (close the panel AND pause).
 //
 // Rules (enforced here, not per panel):
-//   1. A modal with `pointer: true` (the default) releases pointer lock while it is open, shows the cursor, makes its root element
-//      clickable (pointer-events:auto even under #ui, which is pointer-events:none) and nothing can grab the pointer under it
-//      (requestLock() and the play canvas' requestPointerLock are gated by wantsPointer()).
+//   1. A modal with `pointer: true` (the default) shows a cursor and makes its root element clickable (pointer-events:auto even under
+//      #ui, which is pointer-events:none). A captured mouse STAYS captured: cursor.js draws the game's own cursor and hands on every
+//      press. Giving the mouse back and taking it again made the browser show its notice for every window (w, 2026-12-24). A mouse
+//      that is free when the modal opens (after Esc) stays free: requestLock() and the play canvas' requestPointerLock are gated by
+//      wantsPointer().
 //   2. `block: true` (default): the play input reports neutral values (play/Input.js polls blocksInput()); `pause: true`: the world
 //      is not simulated underneath (App.frame polls pausesSim()).
 //   3. Esc ALWAYS goes to the TOPMOST modal (its back(), default: close) and to nobody else (captured on window before any other
 //      listener). Esc opens Pause only when nothing is open (hooks.pause).
-//   4. A pointer-lock loss nobody asked for (the browser's Esc while locked, focus loss) is "back" for a pointer:false modal that
-//      kept the lock, else Pause. Programmatic exits (document.exitPointerLock is wrapped) are never mistaken for it.
-//   5. When the last modal closes and the game had the pointer before, the lock comes back at once. Browsers refuse that from an
+//   4. A pointer-lock loss nobody asked for (the browser's Esc while locked) is "back" for the top modal, else Pause. Losing the
+//      window itself (another program came to the front) closes nothing. Programmatic exits (document.exitPointerLock is wrapped) are never mistaken for it.
+//   5. When the last modal closes and the game had the pointer before but lost it meanwhile, the lock comes back at once. Browsers refuse that from an
 //      Esc keypress (not a user activation) and for ~1 s after the user left a lock: then a small "Click to resume" chip shows
 //      (the world waits under it; a click or any key resumes; Esc there opens the full Pause menu). Closing a panel with
 //      any other key (E / Enter / Backspace) or the mouse re-grabs directly, so keyboard players never see it.
@@ -31,15 +33,17 @@
 // (where the panel may eat its keyup) can never keep the hero walking after the panel closes. Keys pressed while it is open count.
 import { mirror, units } from '../ui/handheld/mirror.js';
 import { releaseAll as releaseKeys } from './keyState.js';
+import { setupCursor, refreshCursor, cursorState } from './cursor.js';
 const hasDoc = () => typeof document !== 'undefined' && !!document.addEventListener && !document.__qaStub;
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 const stack = [];
 const subs = new Set();
-const hooks = { canvas: () => null, inPlay: () => false, canPause: () => true, wantLock: () => true, pause: null };
+const hooks = { canvas: () => null, inPlay: () => false, canPause: () => true, wantLock: () => true, pause: null, menus: () => false, styled: () => false };
 let seq = 0;
 let restoreLock = false;      // the game had the pointer when the first modal opened: give it back when the last one closes
 let expectUnlock = 0;         // a programmatic exit is in flight (time stamp): its pointerlockchange is not "the user left"
 let userUnlockT = -1e9;       // last unexpected unlock (browser Esc / focus loss)
+let actT = -1e9;              // the last press or key a browser accepts as a wish of the person (never Esc)
 let lockedAtExitT = -1e9;     // last programmatic exit while locked (App.pauseGame, GameRunner...)
 let escLockedT = -1e9;        // an Esc keydown handled by a modal while locked: the browser's lock loss that follows is that same Esc
 let evalQueued = false;
@@ -74,13 +78,12 @@ export function openModal(id, o = {}) {
   if (locked() || t - lockedAtExitT < 800 || t - userUnlockT < 800) restoreLock = true;
   stack.push(e); note('open ' + id + (restoreLock ? ' (restore)' : ''));
   applyEl(e, true);
-  if (e.pointer && locked()) releaseLock();
   const h = {
     id, entry: e,
     close: () => closeModal(h),
     get open() { return stack.includes(e); },
     get isTop() { return stack[stack.length - 1] === e; },
-    set(p = {}) { if ('pointer' in p) { e.pointer = !!p.pointer; if (e.pointer && hint && hint.entry !== e) removeHint(); } if ('block' in p) { if (p.block && !e.block) releaseKeys('modal ' + id); e.block = !!p.block; } if ('pause' in p) e.pause = !!p.pause; if (p.back) e.back = p.back; if (e.pointer && locked()) releaseLock(); changed(); return h; },
+    set(p = {}) { if ('pointer' in p) { e.pointer = !!p.pointer; if (e.pointer && hint && hint.entry !== e) removeHint(); } if ('block' in p) { if (p.block && !e.block) releaseKeys('modal ' + id); e.block = !!p.block; } if ('pause' in p) e.pause = !!p.pause; if (p.back) e.back = p.back; changed(); return h; },
   };
   e.handle = h;
   changed();
@@ -128,11 +131,11 @@ function changed() {
     if (stack.length) b.uiModal = stack.map((e) => e.id).join(' '); else delete b.uiModal;
     if (wantsPointer()) b.uiPointer = '1'; else delete b.uiPointer;
   }
+  refreshCursor();
   for (const f of [...subs]) { try { f(stack); } catch (e) { console.error(e); } }
 }
 
 // ------------------------------------------------------------------ pointer lock
-function releaseLock() { if (!locked()) return; try { document.exitPointerLock(); } catch (e) {} }
 export function requestLock() {
   const c = call('canvas');
   if (!hasDoc() || !c?.requestPointerLock) return Promise.resolve(false);
@@ -175,7 +178,7 @@ function settle() {
     // refused only because the user left a lock < ~1 s ago (Esc, then a quick click on Resume): the click's activation is still
     // valid when that cooldown ends, so try once more then instead of asking for another click
     const wait = cooldownLeft();
-    if (wait > 0) {
+    if (wait > 0 && actT > userUnlockT) {
       setTimeout(() => {
         if (!current() || locked()) return;
         requestLock().then((ok2) => {
@@ -200,7 +203,6 @@ const HINT_CSS = `
 .tb-resume .chip i{width:20u;height:20u;--hh:badge leaf}
 .tb-resume.shake .chip{animation:tbResShake .32s ease}
 @keyframes tbResShake{0%,100%{transform:translate(-50%,-50%)}25%{transform:translate(calc(-50% - 7px),-50%)}75%{transform:translate(calc(-50% + 7px),-50%)}}
-body[data-ui-pointer] canvas{cursor:default !important}
 `;
 let cssDone = false;
 function ensureCss() { if (cssDone || !hasDoc()) return; cssDone = true; const s = document.createElement('style'); s.id = 'tb-uistack-css'; s.textContent = units(HINT_CSS); document.head.append(s); }
@@ -253,11 +255,13 @@ function install() {
       w.__tbWrapped = true; document.exitPointerLock = w;
     }
   } catch (e) {}
+  setupCursor({ captured: locked, wanted: () => wantsPointer() || !!call('menus'), styled: () => !!call('styled') });
   window.addEventListener('keydown', onKeyDown, true);
+  for (const t of ['pointerdown', 'mousedown']) window.addEventListener(t, (e) => { if (e.isTrusted) actT = now(); }, true);
   document.addEventListener('pointerlockchange', onLockChange);
 }
 function onKeyDown(e) {
-  const t = top();
+  const t = top(); if (e.code !== 'Escape') actT = now();
   if (e.code === 'Escape') {
     if (t) {
       e.preventDefault(); e.stopImmediatePropagation();
@@ -283,22 +287,22 @@ function onLockChange() {
   note('lock ' + (locked() ? 'on' : 'off') + (expectUnlock ? ' (expected)' : ''));
   if (locked()) {
     escLockedT = -1e9;
-    if (wantsPointer()) { releaseLock(); return; } // never locked under a pointer modal
+    refreshCursor();
     if (hint) removeHint();
     restoreLock = false;
     return;
   }
   const t = now();
-  if (expectUnlock && t - expectUnlock < 2000) { expectUnlock = 0; return; }
-  expectUnlock = 0; userUnlockT = t;
+  if (expectUnlock && t - expectUnlock < 2000) { expectUnlock = 0; refreshCursor(); return; }
+  expectUnlock = 0; userUnlockT = t; refreshCursor();
   if (t - escLockedT < 2000) { escLockedT = -1e9; return; } // the Esc a modal already handled (consumed once; the event can lag a busy frame)
   const e = top();
-  if (e) { if (!e.pointer) back('unlock'); return; }
+  if (e) { let here = true; try { here = document.hasFocus?.() !== false; } catch (err) {} if (!e.pointer || here) back('unlock'); return; }
   if (call('inPlay') && call('canPause') !== false) call('pause', 'unlock');
 }
 
 export function uiState() {
-  return { stack: stack.map((e) => ({ id: e.id, pointer: e.pointer, block: e.block, pause: e.pause, scope: e.scope })), locked: locked(), restoreLock, hint: !!hint, wantsPointer: wantsPointer(), blocksInput: blocksInput(), pausesSim: pausesSim(), lastError, trace: trace.slice() };
+  return { stack: stack.map((e) => ({ id: e.id, pointer: e.pointer, block: e.block, pause: e.pause, scope: e.scope })), locked: locked(), restoreLock, hint: !!hint, wantsPointer: wantsPointer(), blocksInput: blocksInput(), pausesSim: pausesSim(), lastError, cursor: cursorState(), trace: trace.slice() };
 }
 export function _resetUi() { restoreEpoch++; locking=null; stack.length = 0; restoreLock = false; expectUnlock = 0; userUnlockT = lockedAtExitT = -1e9; if (hint) { try { hint.el.remove(); } catch (e) {} hint = null; } changed(); }
 export const uiStack = { openModal, closeModal, closeAll, back, top, isTop, has, anyOpen, wantsPointer, blocksInput, pausesSim, list, onChange, requestLock, configureUi, uiState, hintOpen, locked };

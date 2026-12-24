@@ -31,6 +31,7 @@ import { createMenuNav } from '../../input/MenuNav.js';
 import { keyLabel, glyph, glyphHTML, glyphInfo, getFamily, codeHTML } from '../../input/glyphs.js';
 import { getBindings, MENU_DEFAULTS } from '../../input/Bindings.js';
 import { openModal } from '../../input/uiStack.js';
+import { cursorOn } from '../../input/cursor.js';
 import { padKeys } from '../../input/padKeys.js';
 import { subscribe as subscribeKeys } from '../../input/keyState.js'; // FX-input
 
@@ -123,7 +124,7 @@ export function manualKeys() { return latchKeys(null); }
 
 // ------------------------------------------------------------------ the panel navigator
 const doc = () => (typeof document !== 'undefined' ? document : null);
-const locked = () => { try { return !!doc()?.pointerLockElement; } catch (e) { return false; } };
+const locked = () => { try { return !!doc()?.pointerLockElement && !cursorOn(); } catch (e) { return false; } };
 const NONE = { dx: 0, dy: 0, rx: false, ry: false, confirm: false, back: false, tabPrev: false, tabNext: false, pick: -1, any: false };
 const DIRS = { up: 'menuUp', down: 'menuDown', left: 'menuLeft', right: 'menuRight' };
 let SEQ = 0;
