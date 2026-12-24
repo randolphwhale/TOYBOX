@@ -8,6 +8,7 @@
 //            rates, damage numbers, level badges, rarity beams, map + fog, minimap.
 // renderEnemySection(el, pctx) is the "RPG" prop section for enemies ($lvl, $rank, $loot); enemySummary(pctx) its header text.
 import { STEP_TYPES, STEP, stepSentence, stepDefaults, normalizeQuest, lintQuest, QUEST_TEMPLATES } from '../../kits/rpg/data/quests.js';
+import { clothesName } from '../../play/player/pipwear.js';
 import { BUILTIN_LOOT, BUILTIN_LOOT_NAMES, listTables, previewTable } from '../../kits/rpg/data/loot.js';
 import { CONSUMABLES, KEY_ITEMS, itemInfo, franchiseBagItems } from '../../kits/rpg/data/items.js';
 import { LEVEL_CAP } from '../../kits/rpg/data/stats.js';
@@ -161,7 +162,7 @@ export function buildEditor(el, ed) {
     const tb = h('table', {}, h('tr', {}, h('th', {}, 'Gives'), h('th', {}, 'Weight'), h('th', {}, 'Count'), h('th', {}, '')));
     (t.entries || []).forEach((en, j) => {
       const setE = (fn) => edit((r) => fn(r.loot[S.table].entries[j]), 'Edit loot entry');
-      tb.append(h('tr', {}, h('td', {}, own ? h('input', { value: en.give, style: 'width:170px', title: 'Item id, sparks, xp, nothing, gear:@any, gear:@<franchise>, gear:<weapon>, wear:@hat / @boots / @charm / @outfit / @any, table:<name>', onchange: (e) => setE((x) => { x.give = e.target.value.trim(); }) }) : giveLabel(en.give)),
+      tb.append(h('tr', {}, h('td', {}, own ? h('input', { value: en.give, style: 'width:170px', title: 'Item id, sparks, xp, nothing, gear:@any, gear:@<franchise>, gear:<weapon>, wear:@hat / @boots / @charm / @outfit / @any, clothes:hat:cap (ordinary clothes) or clothes:outfit:<id>, table:<name>', onchange: (e) => setE((x) => { x.give = e.target.value.trim(); }) }) : giveLabel(en.give)),
         h('td', {}, own ? h('input', { type: 'number', min: 0, value: en.w, style: 'width:56px', onchange: (e) => setE((x) => { x.w = Math.max(0, +e.target.value || 0); }) }) : String(en.w)),
         h('td', {}, own ? h('input', { value: (en.n || [1, 1]).join('-'), style: 'width:56px', onchange: (e) => setE((x) => { const m = String(e.target.value).split('-').map((v) => Math.max(1, +v || 1)); x.n = [m[0], m[1] ?? m[0]]; }) }) : (en.n || [1, 1]).join('-')),
         h('td', {}, own ? h('button', { class: 'del', onclick: () => edit((r) => r.loot[S.table].entries.splice(j, 1), 'Delete loot entry') }, '✕') : '')));
@@ -203,6 +204,7 @@ function giveLabel(g) {
   g = String(g || ''); if (g === 'sparks') return 'Sparks'; if (g === 'xp') return 'XP'; if (g === 'nothing') return 'Nothing';
   if (g.startsWith('gear:@')) return 'Weapon (' + g.slice(6) + ')'; if (g.startsWith('gear (')) return 'Gear ' + g.slice(5); if (g.startsWith('gear:')) return 'Weapon: ' + g.slice(5).replace(/_/g, ' ');
   if (g.startsWith('wear:@')) return 'Wearable (' + g.slice(6) + ')'; if (g.startsWith('wear:')) return 'Wearable: ' + g.slice(5).replace(/_/g, ' ');
+  if (g.startsWith('clothes:')) { const n = clothesName(g.slice(8)).replace(/^the /, ''); return 'Clothes: ' + n; }
   if (g.startsWith('table:')) return 'Roll ' + (BUILTIN_LOOT[g.slice(6)]?.label || g.slice(6));
   return itemInfo(g)?.label || g.replace(/_/g, ' ');
 }

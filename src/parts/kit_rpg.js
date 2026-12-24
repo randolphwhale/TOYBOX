@@ -17,6 +17,7 @@
 // and the Hollow Keep dungeon below it (levelled foes, an elite, a boss, chests and a level gate).
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
+import { clothesMesh } from '../gfx/remadeWardrobe.js';
 import { Mech, num, str, bool } from './mech_util.js';
 import { box, cyl } from '../collision/shapes.js';
 import { NPC, townsfolk, npcHub } from '../systems/npc.js';
@@ -317,6 +318,7 @@ function dropMesh(part, kit) {
   const rar = d.kind === 'gear' ? d.gear?.rarity || 'plain' : 'plain'; const c = RARITY_COL[rar] ?? 0xffffff;
   if (d.kind === 'sparks') { for (let i = 0; i < 3; i++) { const coin = kit.cyl(0.16, 0.16, 0.05, 0xffd23f, 14); coin.position.y = i * 0.06; spin.add(coin); } }
   else if (d.kind === 'xp') { spin.add(new THREE.Mesh(G('xporb', () => new THREE.IcosahedronGeometry(0.18, 1)), kit.glow ? kit.glow(0x7fd8ff) : kit.mat(0x7fd8ff))); }
+  else if (d.kind === 'clothes') { const m = clothesMesh({ props: { gives: d.key, colours: d.colours, dress: d.dress } }); m.scale.setScalar(0.6); m.position.y = -0.25; spin.add(m); }
   else if (d.kind === 'gear') {
     const blade = kit.box(0.08, 0.5, 0.03, 0xe8ecf6); blade.position.y = 0.12; spin.add(blade);
     const guard = kit.box(0.26, 0.05, 0.06, c); guard.position.y = 0.1; spin.add(guard);
@@ -371,6 +373,7 @@ class LootChest extends Mech {
   }
   spill() {
     const r = R(this.ctx); if (!r) return;
+    if (str(this.part, 'contents', 'table') === 'clothes_item') { const { gives = 'hat:cap', colours = null, dress = null } = this.part.props || {}; r.spawnDrops(this.world(0, 0.7, 0.3), [{ kind: 'clothes', key: gives, colours, dress }]); return; }
     const table = str(this.part, 'table', 'treasure_s') || 'treasure_s'; const lvl = Math.round(num(this.part, 'level', 0));
     const drops = r.roll(table, { level: lvl > 0 ? lvl : r.level, extraRoll: str(this.part, 'look', 'wooden') === 'royal' });
     r.spawnDrops(this.world(0, 0.7, 0.3), drops);
@@ -557,7 +560,9 @@ const defs = [
     tags: ['rpg', 'loot', 'chest', 'treasure', 'drop', 'kit:rpg'],
     description: 'A chest that bursts open with a loot table (gear with rarities, consumables, sparks). Lock it to need a key; once = stays open in this save',
     props: {
-      table: T('Loot table', 'treasure_s', LOOT_TIP),
+      contents: { type: 'select', label: 'Contents', options: [{ value: 'table', label: 'Loot table' }, { value: 'clothes_item', label: 'Clothes' }], default: 'table', tip: 'A loot table, or clothes you pick: Pip puts them on, and they go into his wardrobe' },
+      gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true, tip: 'What is inside' }, colours: { type: 'object', label: 'Colours', hidden: true, tip: 'Its colours' }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true, tip: 'Kept with the piece' },
+      table: { ...T('Loot table', 'treasure_s', LOOT_TIP), showIf: (p) => p.props?.contents !== 'clothes_item' },
       look: S('Look', Object.keys(LOOKS), 'wooden', 'Wooden, iron, royal (rolls the table twice for gear) or crystal'),
       level: N('Loot level', 0, 0, 50, 1, 'Level of the gear inside (0 = the hero\'s level)'),
       locked: BO('Locked', false, 'Needs one key to open'),

@@ -51,7 +51,8 @@ export function clothesHere(level) {
 }
 const ruleThat = (level, f) => (level?.ext?.rules || []).find((x) => x?.enabled !== false && (x.then || []).concat(x.else || []).some((a) => a && f(a)));
 // the ways a level gives him to change: { rooms, events }. For a game: those of all its levels together (ext.gameWays, forPlay.js)
-export const clothesFor = (level) => (level?.parts || []).some((x) => ['own', 'both'].includes(gift(x))) || !!ruleThat(level, (a) => a.do === 'ownClothes'); // anything that goes into his wardrobe
+const lootsClothes = (level) => Object.values(level?.ext?.rpg?.loot || {}).some((t) => [...(t?.guaranteed || []), ...(t?.entries || [])].some((e) => /^clothes:/.test(e?.give || '')));
+export const clothesFor = (level) => lootsClothes(level) || (level?.parts || []).some((x) => ['own', 'both'].includes(gift(x))) || !!ruleThat(level, (a) => a.do === 'ownClothes'); // anything that goes into his wardrobe
 export const waysIn = (...levels) => ({ rooms: levels.some((l) => (l?.parts || []).some((x) => CHANGING_ROOM.test(x?.type || ''))), events: levels.some((l) => !!ruleThat(l, (a) => a.do === 'openWardrobe')) });
 // When he can change, as it works out here. Clothes to find always come with a way to wear them: a choice that would leave none gives way
 export function whenHere(w, level, all = level?.ext?.gameWays) {
