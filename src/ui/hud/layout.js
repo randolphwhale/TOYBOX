@@ -44,8 +44,8 @@ export const REGION_INFO = {
 // [slot, selector, test?, always?] in stacking order. `always` members get a slot var but do not push the stack (toasts).
 const ZONES = {
   tl: { edge: 'top', start: 16, gap: 10, items: [['top', '.hud .hud-top'], ['token', '.hud .hx-token:not(.hide)'], ['stcard', '#ui .w6st .card'], ['sthold', '#ui .w6st .held'], ['dfcnt', '#ui .w7df .cnt'], ['r2item', '.r2-item', (e) => e.childElementCount > 0], ['r2list', '.r2-list', (e) => e.childElementCount > 0]] },
-  tc: { edge: 'top', start: 12, gap: 8, items: [['timer', '.hud .hud-timer:not(.tb-hidden)'], ['rtimers', '.hud .hz-rtimers', (e) => e.childElementCount > 0], ['r2top', '.r2-top'], ['m2top', '.m2-top'], ['sc', '#ui .w6sc', (e) => !!e.querySelector('.card.on')], ['boss', '.hud .hx-boss'], ['wave', '.w3cs .wave.on'], ['strace', '#ui .w6st .race'], ['dfsl', '#ui .w7df .sl'], ['pptop', '#ui .w6pp.on .top'], ['hype', HYPE], ['hrbn', '#ui .w7hr .bn.on'], ['knack', '.hud .hz-knack'], ['toasts', '.hud .hud-toasts', () => true, true]] },
-  tr: { edge: 'top', start: 16, gap: 10, items: [['eye-host', '.hud .hx-host.hb-eye:not([hidden])'], ['pu', '.hud .hud-pu', (e) => e.childElementCount > 0], ['trip', '#ui .w7hub .trip'], ['right', '.hud .hx-right', (e) => [...e.children].some((c) => !c.classList.contains('tb-hidden'))], ['style', '#ui .w6sty.on'], ['quests', '.hud .hn-quests:not(.tb-hidden)'], ['stkt', '.stkt', () => true, true]] },
+  tc: { edge: 'top', start: 12, gap: 8, items: [['timer', '.hud .hud-timer:not(.tb-hidden)'], ['rtimers', '.hud .hz-rtimers', (e) => e.childElementCount > 0], ['m2top', '.m2-top'], ['sc', '#ui .w6sc', (e) => !!e.querySelector('.card.on')], ['boss', '.hud .hx-boss'], ['wave', '.w3cs .wave.on'], ['strace', '#ui .w6st .race'], ['dfsl', '#ui .w7df .sl'], ['pptop', '#ui .w6pp.on .top'], ['hype', HYPE], ['hrbn', '#ui .w7hr .bn.on'], ['knack', '.hud .hz-knack'], ['toasts', '.hud .hud-toasts', () => true, true]] },
+  tr: { edge: 'top', start: 16, gap: 10, items: [['eye-host', '.hud .hx-host.hb-eye:not([hidden])'], ['pu', '.hud .hud-pu', (e) => e.childElementCount > 0], ['trip', '#ui .w7hub .trip'], ['right', '.hud .hx-right', (e) => [...e.children].some((c) => !c.classList.contains('tb-hidden'))], ['r2top', '.r2-top'], ['style', '#ui .w6sty.on'], ['quests', '.hud .hn-quests:not(.tb-hidden)'], ['stkt', '.stkt', () => true, true]] },
   bc: { edge: 'bottom', start: 16, gap: 10, items: [['spells', '.hud .hx-spells:not(.empty)'], ['vb', '#ui .vb:not(.off) .vb-top'], ['athsb', '#ui .ath .ath-sb'], ['athcard', '#ui .ath .ath-card'], ['meters', '.hud .hx-meters', (e) => e.childElementCount > 0], ['air', '.hud .hz-air.on.dock'], ['tide', TIDE], ['r2hint', '.r2-hint'], ['scpow', '#ui .w6scpow'], ['hubpr', '#ui .w7hub .pr.on'], ['dfhint', '#ui .w7df .hint'], ['dfdk', '#ui .w7df .dk'], ['hrpr', '#ui .w7hr .pr.on'], ['pppr', '#ui .w6pp .pr'], ['homeTool','.hm-tool'], ['homeAction','.hm-prompt'], ['dlg', '.hud .hn-dlg:not(.tb-hidden)'], ['homeMessages','.hm-toasts',e=>e.childElementCount>0]] },
   bl: { edge: 'bottom', start: 16, gap: 10, items: [['host', '.hud .hx-host:not(.hb-eye):not([hidden])'], ['controls', '.hud .hud-controls:not(.fade)'], ['hints', '.hud .hx-hints', (e) => e.childElementCount > 0], ['chips', '.w3cs .chips', (e) => e.childElementCount > 0], ['o2', '.sm-o2 .g']] },
   br: { edge: 'bottom', start: 16, gap: 10, items: [['vhud', '.w3vh.on'], ['tab', '.hud .hud-tabhint:not(.tb-hidden)'], ['weapon', '.hud .hx-weapon:not(.empty)'], ['wardrobe', '.hud .hx-wardrobe:not(.empty)'], ['gach', '#ui .w7ga .ch'], ['gahl', '#ui .w7ga .hl'], ['mods', '#ui .w6mods .strip', (e) => e.childElementCount > 0], ['stwh', '#ui .w6st .wh']] },
@@ -177,9 +177,9 @@ export class HudLayout {
           continue;
         }
         let rc = el.getBoundingClientRect();
-        if (slot === 'boss') { // it steps aside a little rather than sink into the middle of the picture
+        if (slot === 'boss' || slot === 'hype') { // it steps aside a little rather than sink into the middle of the picture
           const near = side.filter((q) => q.bottom > y && q.top < y + rc.height), left = Math.max(0, ...near.filter((q) => q.cx < vw / 2).map((q) => q.right)) + 8, right = Math.min(vw, ...near.filter((q) => q.cx >= vw / 2).map((q) => q.left)) - 8;
-          const x = right - left >= rc.width ? Math.max(left + rc.width / 2, Math.min(right - rc.width / 2, vw / 2)) : vw / 2; this.setVar('--hz-boss-x', Math.round(x) + 'px'); rc = el.getBoundingClientRect();
+          const x = right - left >= rc.width ? Math.max(left + rc.width / 2, Math.min(right - rc.width / 2, vw / 2)) : vw / 2; this.setVar(`--hz-${slot}-x`, Math.round(x) + 'px'); rc = el.getBoundingClientRect();
         }
         if (zone === 'tc') {
           // still too wide for the gap: drop below whatever corner member it would touch
@@ -212,6 +212,11 @@ export class HudLayout {
       ends[zone] = y; boxes[zone] = bx;
     }
     this.boxes = boxes;
+    { const el = document.querySelector('#ui .kh .kh-list'), rows = el ? [...el.children] : []; // more racers than fit above the bottom-left corner: those nearest to you
+      if (rows.length) {
+        const row = Math.max(...rows.map((r) => r.offsetHeight)), step = row * 1.1, n = Math.max(1, Math.floor((vh - (parseFloat(this.vars.get('--hz-khlist')) || 200) - ends.bl - 4) / step)), me = rows.findIndex((r) => r.classList.contains('me')), from = Math.max(0, Math.min(rows.length - n, me - (n >> 1)));
+        rows.forEach((r, i) => { const off = i < from || i >= from + n; if (r.hidden !== off) r.hidden = off; });
+      } }
     { const el = document.querySelector('#ui .kh .kh-hint'), rc = el && visible(el) && el.getBoundingClientRect(); // a kart's hint floats over the bottom edge, and over a long list of keys in its corner
       this.setVar('--hz-khhint', Math.ceil(Math.max(ends.bc + 8, ...(rc ? bottom.filter((b) => b.zone !== 'bc' && b.left < rc.right && b.right > rc.left).map((b) => b.hi + 10) : []))) + 'px'); }
     { const q = document.querySelector('.hud .hn-quests'); if (q) q.classList.toggle('clip', q.scrollHeight > q.clientHeight + 2); }

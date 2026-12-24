@@ -134,9 +134,10 @@ html:has(.hud .hn-shop:not(.tb-hidden)) :is(.rpg-hud, .mvq-hud, .hm-hud, .kh) { 
 #ui .w7hub .trip { top: var(--hz-trip, 62px); right: var(--hz-edge); }
 #ui .w6sty { top: var(--hz-style, 132px); right: var(--hz-edge); }
 #ui .stkt { top: var(--hz-stkt, 96px); right: var(--hz-edge); }
-/* centre-right panels (garage, fusion tome, decathlon table) keep below the top-right column */
-#ui .w7ga .pn, #ui .w6fu .book, #ui .ath .ath-tab { top: max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 50vh)); right: var(--hz-edge); transform: none; max-height: calc(100vh - max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 50vh)) - 64px); overflow: hidden; }
-#ui .w6fu .book { transform: translateX(30px); } #ui .w6fu .book.on { transform: none; }
+/* centre-right panels (garage, decathlon table) keep below the top-right column */
+#ui .w7ga .pn, #ui .ath .ath-tab { top: max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 50vh)); right: var(--hz-edge); transform: none; max-height: calc(100vh - max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 50vh)) - 64px); overflow: hidden; }
+/* the fusion tome stands at the left, between the hearts and the bottom edge: it is open while spells are being cast, so it must not lie on them or on the goals */
+#ui .w6fu .book { --at: max(16px, min(26vh, max(var(--hz-bl-end, 16px), var(--hz-bc-end, 16px)))); left: var(--hz-edge); right: auto; top: auto; bottom: var(--at); max-height: calc(100vh - var(--at) - var(--hz-tl-end, 16px) - 6px); display: flex; flex-direction: column; overflow: hidden; transform: translateX(-30px); } #ui .w6fu .book.on { transform: none; } #ui .w6fu .book > * { flex: none; } #ui .w6fu .book > .rows { flex: 0 1 auto; min-height: 0; }
 #ui .w7ga .pn.on { animation: hzPanelIn 0.32s cubic-bezier(0.2, 1.5, 0.4, 1); }
 @keyframes hzPanelIn { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 /* bottom-centre stack */

@@ -12,7 +12,7 @@ const CSS = `
 .w7df{position:absolute;inset:0;pointer-events:none;z-index:30;color:#fff;overflow:hidden} .w7df *{box-sizing:border-box}
 .w7df .ret{position:absolute;left:0;top:0;width:38u;height:38u;margin:-19u 0 0 -19u;display:none;--hh:aim} .w7df .ret.hm{--hh:aim gold} .w7df .ret i,.w7df .ret .x{display:none} .w7df .ret b{position:absolute;left:50%;top:41u;transform:translateX(-50%);font-size:14u;font-weight:400;white-space:nowrap;--hh-text:bare}
 .w7df .tb{position:absolute;left:0;top:0;width:80px;height:80px;display:none;transition:width .08s,height .08s;--hh:corners gold} .w7df .tb.lk{--hh:corners red} .w7df .tb .c{display:none} .w7df .tb .info{position:absolute;left:50%;top:100%;margin-top:4u;transform:translateX(-50%);white-space:nowrap;text-align:center;font-size:14u} .w7df .tb .info *{--hh-text:bare} .w7df .tb .hb{width:48u;height:8u;margin:3u auto;--hh:sunk #ecd8ae 4} .w7df .tb .hb i{display:block;height:100%;min-width:7u;--hh:plain red 4} .w7df .tb .lt{display:none}
-.w7df .mk{position:absolute;left:0;top:0;display:none;font-size:14u;white-space:nowrap;--k:#ffc62e} .w7df .mk .d{position:absolute;left:-7u;top:-7u;width:14u;height:14u;--hh:badge var(--k)} .w7df .mk .a{position:absolute;left:-12u;top:-12u;width:24u;height:24u;transform:none !important;display:none;--hh-v:var(--ang,0);--hh:arrow var(--k)} .w7df .mk .l{position:absolute;left:10u;top:-7u;--hh-text:bare} .w7df .mk.off .d{display:none} .w7df .mk.off .a{display:block} .w7df .mk.off .l{left:-14u;top:13u} .w7df .mk.foe{--k:#e3344f} .w7df .mk.wing{--k:#45b8e8} .w7df .mk.dock{--k:#5fb648}
+.w7df .mk{position:absolute;left:0;top:0;display:none;font-size:14u;white-space:nowrap;--k:#ffc62e} .w7df .mk .d{position:absolute;left:-7u;top:-7u;width:14u;height:14u;--hh:badge var(--k)} .w7df .mk .a{position:absolute;left:-12u;top:-12u;width:24u;height:24u;transform:none !important;display:none;--hh-v:var(--ang,0);--hh:arrow var(--k)} .w7df .mk .l{position:absolute;left:10u;top:-7u;--hh-text:bare} .w7df .mk.off .d{display:none} .w7df .mk.off .a{display:block} .w7df .mk.off .l{left:-14u;top:13u} .w7df .mk.r .l{left:auto;right:10u} .w7df .mk.off.r .l{right:-14u} .w7df .mk.foe{--k:#e3344f} .w7df .mk.wing{--k:#45b8e8} .w7df .mk.dock{--k:#5fb648}
 .w7df .cnt{position:absolute;left:10u;top:44u;font-size:17u;display:none;gap:12u} .w7df .cnt.on{display:flex} .w7df .cnt *{--hh-text:bare} .w7df .cnt .f{color:#ffb3a8} .w7df .cnt .w{color:#bfe9ff}
 .w7df .warn{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-weight:800;font-size:20u;padding:6u 24u 8u 16u;white-space:nowrap;display:none;--hh:ribbon red;--hh-text:rim red} .w7df .warn.on{display:block} .w7df .vig{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #ff1a1a;opacity:0;transition:opacity .25s} .w7df .vig.on{opacity:.55;transition:none}
 .w7df .fl{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-weight:800;font-size:32u;opacity:0;transition:opacity .25s;white-space:nowrap;--hh-text:bare} .w7df .fl.on{opacity:1}
@@ -77,7 +77,7 @@ function build() {
         const m = marks[i], k = list[i];
         if (!k || (!st.flying && k.kind !== 'goal')) { if (m._on !== false) { m._on = false; m.style.display = 'none'; } continue; }
         if (m._on !== true) { m._on = true; m.style.display = 'block'; }
-        if (m._kind !== k.kind) { m._kind = k.kind; m.className = 'mk ' + k.kind + (k.on ? '' : ' off'); m._off = !k.on; }
+        if (m._kind !== k.kind) { m._kind = k.kind; m.className = 'mk ' + k.kind + (k.on ? '' : ' off'); m._off = !k.on; m._r = undefined; }
         if (m._off !== !k.on) { m._off = !k.on; m.classList.toggle('off', !k.on); }
         let X, Y;
         if (k.on) { X = px(k.x); Y = py(k.y); m._a.style.transform = ''; }
@@ -86,6 +86,7 @@ function build() {
           X = W / 2 + Math.cos(ang) * rx; Y = H / 2 + Math.sin(ang) * ry;
           m._a.style.setProperty('--ang', (ang * 180 / Math.PI).toFixed(0));
         }
+        const r = X > W * (k.on ? 0.8 : 0.4); if (m._r !== r) { m._r = r; m.classList.toggle('r', r); } // its words run towards the middle, not off the screen or over the goals
         m.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`;
         const lt = (k.label ? k.label + ' ' : '') + (k.d != null ? k.d + 'm' : '');
         if (m._lt !== lt) { m._lt = lt; m._l.textContent = lt; }
