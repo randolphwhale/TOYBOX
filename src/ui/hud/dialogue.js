@@ -95,18 +95,18 @@ export class DialogueHud {
   detach() { this.ctx = null; this.box.classList.add('tb-hidden'); this._rest(0); }
   _rest(n) { for (const b of this.pool.slice(n)) if (b.on) { b.on = false; b.el.style.display = 'none'; } }
   // a flag or note over the point _p (already projected). at: when it appeared, for the little hop
-  _bubble(i, kind, key, size, paint) {
+  _bubble(i, kind, key, size, paint, lift = 0) { // lift: units it stands higher, over the flag
     let b = this.pool[i];
     if (!b) { const pane = new Pane('', true), t = h('span', { class: 't hh-text' }), el = h('div', { class: 'hn-bubble' }, t, pane.el); this.layer.append(el); b = this.pool[i] = { el, t, pane, on: false, key: '' }; }
     if (!b.on || b.key !== key) { if (!b.on) { b.on = true; b.el.style.display = ''; } b.key = key; b.at = now(); b.el.className = 'hn-bubble ' + kind; b.t.textContent = key.slice(key.indexOf('|') + 1); }
     b.pane.draw(size.w, size.h, key, paint);
     const G = grid(true), k = now() - b.at, hop = k < 0.06 ? 4 : k < 0.12 ? -2 : k < 0.18 ? -1 : 0, W = G.W * G.u, w = Math.ceil(size.w * G.K) * G.px;
-    const x = Math.min(W - w - 2 * G.u, Math.max(2 * G.u, G.ox + ((_p.x + 1) / 2) * W - w / 2)), y = Math.max(2 * G.u, G.oy + ((1 - _p.y) / 2) * G.H * G.u - (size.h - 2 - hop) * G.u);
+    const x = Math.min(W - w - 2 * G.u, Math.max(2 * G.u, G.ox + ((_p.x + 1) / 2) * W - w / 2)), y = Math.max(2 * G.u, G.oy + ((1 - _p.y) / 2) * G.H * G.u - (size.h - 2 - hop + lift) * G.u);
     b.el.style.transform = `translate(${snap(x, G.ox, true)}px, ${snap(y, G.oy, true)}px)`;
     return i + 1;
   }
   _flag(i, word) { const key = glyphInfo('action'); return this._bubble(i, 'prompt', key.label + '|' + word, flagSize(key, word), (g) => flag(g, key, word)); }
-  _note(i, kind, text, o = {}) { const lines = o.big ? [text] : wrapText(text, NOTE_W); return this._bubble(i, kind, kind + '|' + text, noteSize(lines, o.big), (g) => note(g, lines, o)); }
+  _note(i, kind, text, o = {}) { const lines = o.big ? [text] : wrapText(text, NOTE_W); return this._bubble(i, kind, kind + '|' + text, noteSize(lines, o.big), (g) => note(g, lines, o), o.lift); }
   _over(e, y, cam) { _p.set(0, y, 0); if (e.gravityFrame) _p.applyQuaternion(e.gravityFrame.q); _p.add(e.pos).project(cam); return _p.z <= 1 && Math.abs(_p.x) <= 1.2 && Math.abs(_p.y) <= 1.2; }
   update() {
     const ctx = this.ctx; if (!ctx) return;
@@ -118,9 +118,10 @@ export class DialogueHud {
       for (const e of hub.inter) {
         if (e.alive === false || !e.pos || e._act === 2 || e.inactive) continue;
         const near = hub.near === e && !hub.panel; if (hub.panel && (hub.panel.owner === e || hub.panel.kind === 'dialogue')) continue; // nobody talks over a conversation
-        const feel = !e.bubble && EMOTE[e.emoteKind] ? e.emoteKind : '', word = !e.bubble && !feel && near ? wordOf(e) : ''; if (!e.bubble && !feel && !word) continue;
+        const feel = !e.bubble && EMOTE[e.emoteKind] ? e.emoteKind : '', word = near ? wordOf(e) : '', lift = word ? 40 : 0; // the prompt stays under whatever he says or feels
+        if (!e.bubble && !feel && !word) continue;
         const d = pp ? Math.sqrt(e.pos.distanceToSquared(pp)) : 8; if (d > 30 || !this._over(e, e.bubbleY ?? 2, cam)) continue;
-        if (word) n = this._flag(n, word); else if (feel) n = this._note(n, 'emote ' + feel, EMOTE[feel], { big: true, color: EMOTE_INK[feel] || C.ink }); else n = this._note(n, 'say', d > FAR ? '...' : e.bubble);
+        if (word) n = this._flag(n, word); if (feel) n = this._note(n, 'emote ' + feel, EMOTE[feel], { big: true, color: EMOTE_INK[feel] || C.ink, lift }); else if (e.bubble) n = this._note(n, 'say', d > FAR ? '...' : e.bubble, { lift });
       }
     }
     this._rest(n);
