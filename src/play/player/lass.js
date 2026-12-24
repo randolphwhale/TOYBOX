@@ -12,7 +12,7 @@ const step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t *
 // ---- her body: Lad's bean with a narrower waist than hips and a soft, simple bust. y is measured from the hips, in the model's own units
 const WAIST = 0.125, NIP = 0.34, CHEST = 0.05, LEAN = 0.92, BUST = [0.23, 0.092, 0.05]; // the bust: height, spread, depth
 const nip = (y) => { const up = step(WAIST, 0.25, y); return LEAN * (1 - NIP * step(0.01, WAIST, y) * (1 - up) - CHEST * up); };
-const back = (y) => 1 - 0.2 * step(-0.06, 0.06, y) * (1 - step(0.24, 0.38, y)); // a slimmer small of the back
+const back = (y) => 1 - 0.34 * step(-0.06, 0.08, y) * (1 - step(0.24, 0.38, y)); // a slimmer small of the back
 const bust = (x, y, z) => { const r = Math.hypot(x, z) || 1, f = z / r; return f <= 0 ? 0 : BUST[2] * Math.exp(-(((y - BUST[0]) / BUST[1]) ** 2)) * step(0, 1, f); };
 export const SLIM = { arm: 0.8, hand: 0.89, foot: 0.87 }; // her sleeves, mittens and boots beside his; every garment for them follows
 export const TAILS = 0.45; // her scarf's ends are short enough to stay under her hair
@@ -34,7 +34,7 @@ function mesh(pos, idx) { const g = new THREE.BufferGeometry(); g.setAttribute('
 const BELL = [[0.045, 0.215], [0.02, 0.242], [-0.02, 0.276], [-0.06, 0.306], [-0.095, 0.326], [-0.105, 0.318], [-0.08, 0.298], [-0.02, 0.255], [0.02, 0.225]];
 export function skirt(seg = 20) {
   const pos = [], idx = [], W = BELL.length;
-  for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * Math.PI * 2; for (const [y, r0] of BELL) { const r = r0 * LEAN; pos.push(Math.sin(a) * r, y, Math.cos(a) * r * (Math.cos(a) < 0 ? 0.78 + 0.11 * step(0.02, -0.05, y) : 0.95)); } }
+  for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * Math.PI * 2; for (const [y, r0] of BELL) { const r = r0 * LEAN; pos.push(Math.sin(a) * r, y, Math.cos(a) * r * (Math.cos(a) < 0 ? 0.66 + 0.21 * step(0.02, -0.06, y) : 0.95)); } }
   for (let i = 0; i < seg; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, b = a + W; idx.push(a, a + 1, b + 1, a, b + 1, b); }
   return seam(mesh(pos, idx));
 }
