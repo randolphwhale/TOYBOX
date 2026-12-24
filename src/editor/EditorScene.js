@@ -178,7 +178,7 @@ export class EditorScene {
             cache.set(key,m.clone());
           }
         }
-      } else m = def?.buildMesh?.(part, this.kit) || null;
+      } else m = def?.buildMesh?.(part.type === 'start' && !part.props?.who && this.hero ? { ...part, props: { ...part.props, who: this.hero() } } : part, this.kit) || null; // in an area, the main area's hero
     } catch (e) { console.warn('buildMesh failed for', part.type, e); }
     if (!m) { m = this.kit.box(1, 1, 1, def ? 0xb9c2cf : 0xff4fd8); }
     dress(m,part.props?.$look,false,def,part);

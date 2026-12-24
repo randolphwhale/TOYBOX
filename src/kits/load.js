@@ -5,7 +5,7 @@
 // uses on ctx.kits.<name> (install(ctx, world) once per World build).
 // API: kitsFor(level) -> [names the level needs that are not loaded], ensureKits(level|names) -> Promise,
 //      getKit(name) -> module | null, isKitLoaded(name), KIT_NAMES, kitUsed(name, level), installKits(ctx, world, level).
-import { needsHome } from '../systems/furniture.js';
+import { needsHome, isHomePiece } from '../systems/furniture.js';
 export const KIT_NAMES = ['kart', 'battle', 'cards', 'home', 'rpg', 'challenge', 'quest', 'view', 'mode', 'puzzle'];
 // part-type prefixes per kit (a part whose type starts with one makes the level use that kit); level.ext[<name>] does too
 export const KIT_PREFIX = { kart: ['kart_', 'kt_'], battle: ['bt_'], cards: ['card_'], home: ['home_'], rpg: ['rpg_'], challenge: ['ch_'], quest: ['mv_'], view: ['vw_'], mode: ['md_'], puzzle: ['pz_'] };
@@ -37,6 +37,7 @@ export function useKit(n) { if (KIT_NAMES.includes(n)) extraUse.add(n); }
 // Discovery runs before lazy definitions exist. Resolve placed and scripted parts
 // with the same conventions, including franchise-prefixed skins.
 const prefixKit = new Map(Object.entries(KIT_PREFIX).flatMap(([k, names]) => names.map(n => [n, k])));
+const byId = (type) => prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isHomePiece(type) ? 'home' : undefined);
 const actions = {
   battle: 'givePet healParty startBattle',
   cards: 'giveCardPack giveCard giveLint openBinder startDuel',
@@ -65,7 +66,7 @@ function requiredKits(level, running = false) {
   }
   function part(type, props) {
     if (typeof type !== 'string') return;
-    const k = prefixKit.get(type.slice(0, type.indexOf('_') + 1));
+    const k = byId(type);
     if (k) { if (!(running && k === 'home' && !needsHome(type, props, level))) used.add(k); }
     else if (/^[a-z]+_kt_|^crumb_kh_/.test(type)) used.add('kart');
     else if (/^[a-z]+_pz_/.test(type)) used.add('puzzle');
@@ -98,7 +99,7 @@ function requiredKits(level, running = false) {
 }
 // the system a piece belongs to by its id, for the ten kits (game/systems.js adds the systems that are not kits)
 export function kitOfType(type) {
-  return typeof type === 'string' ? prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (/^[a-z]+_kt_|^crumb_kh_/.test(type) ? 'kart' : /^[a-z]+_pz_/.test(type) ? 'puzzle' : null) : null;
+  return typeof type === 'string' ? byId(type) || (/^[a-z]+_kt_|^crumb_kh_/.test(type) ? 'kart' : /^[a-z]+_pz_/.test(type) ? 'puzzle' : null) : null;
 }
 export function kitUsed(name, level) { return requiredKits(level).has(name); }
 export function kitsFor(level, all = false, running = false) {

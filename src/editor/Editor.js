@@ -1,3 +1,4 @@
+import { whoPlays } from '../game/Areas.js';
 import * as THREE from 'three';
 import { storable } from './scope.js';
 import { watchSystems } from './SystemsDisplays.js';
@@ -102,7 +103,7 @@ export class Editor {
     this.editBefore = null;
     this.cursorWorld = null;
 
-    this.scene3d = new EditorScene(scene, registry, kit);
+    this.scene3d = new EditorScene(scene, registry, kit); this.scene3d.hero = () => whoPlays(this.store?.getLevel());
     this.initCore();
     // 0C lazy chunks: a franchise chunk arrived -> swap the grey stub boxes for real meshes, redraw the palette (batched per frame)
     this._lazyFr = new Set(); this._lazyRaf = 0;

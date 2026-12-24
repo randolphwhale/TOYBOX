@@ -38,6 +38,10 @@ ok('every garment goes on her and comes off without a trace', !wrong.length, wro
 }
 { const f = lass.cloth.falls[0], P = f.mesh.geometry.attributes.position.array, front = (sg) => { let z = -9; for (let i = 0; i < P.length; i += 3) if (P[i] * sg > 0.2 && P[i + 1] < -0.2) z = Math.max(z, P[i + 2]); return z; };
   f.set(0, 0); const l = front(1), r = front(-1); f.set(0, 0, 1, 0); ok('her hair goes behind an arm she raises, and only on that side', front(1) < l - 0.1 && Math.abs(front(-1) - r) < 1e-6); f.set(0, 0); }
+{ // who plays: the start piece says; an area that does not say follows the level's main area
+  const { whoPlays, newRoom, room, switchRoom } = await import('../../../src/game/Areas.js'), L = (props) => ({ version: 1, settings: {}, ext: {}, parts: [{ id: 's', type: 'start', pos: [0, 0, 0], props }] });
+  const l = L({ who: 'lass' }), id = newRoom(l, 'Loft'), at = [whoPlays(l)]; switchRoom(l, id); at.push(whoPlays(l)); l.parts = l.parts.filter((p) => p.type !== 'start'); at.push(whoPlays(l)); l.parts.push({ id: 'n', type: 'start', pos: [0, 0, 0], props: { who: 'lad' } }); at.push(whoPlays(l));
+  ok('she stays herself in another area, unless it says otherwise', at.join() === 'lass,lass,lass,lad' && whoPlays(L({})) === 'lad' && whoPlays({}) === 'lad' && !!room(l, 'main'), at.join()); }
 { // folded legs: her skirt goes over them, and it is an ordinary skirt again when she stands
   lass.setOutfit(null); const p = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, state: 'idle', stateTime: 0, grounded: true, scale: 1, iframes: 0, model: null }, go = (state) => { p.state = state; p.stateTime = 0; for (let i = 0; i < 60; i++) { lass.update(1 / 60, p); p.stateTime += 1 / 60; } return lass.lap.filter((o) => o.visible).length; };
   const a = go('idle'), b = go('crouch'), c = go('idle'); lass.setOutfit({ wear: { bottom: ['shorts'] } }); const d = go('crouch'); lass.setOutfit(null); go('idle');

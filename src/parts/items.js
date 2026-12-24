@@ -1,4 +1,5 @@
 import {pickupFields} from '../systems/tuning.js';
+import { whoPlays } from '../game/Areas.js';
 import { standingLad } from '../play/player/ladStand.js';
 // Stream D owns. Items: start marker, goal star, coins, keys, checkpoint, heart, item box.
 import * as THREE from 'three';
@@ -270,7 +271,7 @@ export default [
   {
     // the id is the old Start marker's, so every level made with one now has Lad standing there
     id: 'start', category: 'characters', label: 'Lad', description: 'The hero. He begins where he stands, looking the way he faces. Every level has one.', tags: ['lad', 'lass', 'start', 'hero', 'player', 'spawn', 'begin'], size: [0.9, 2.5, 0.9], scaleMode: 'none', max: 1, noSections: ['appearance', 'motion', 'behaviour', 'existence'], props: {
-      who: { type: 'select', label: 'Hero', options: [{ value: 'lad', label: 'Lad' }, { value: 'lass', label: 'Lass' }], default: 'lad', tip: 'Who the player is in this level. Both have the same moves and wear the same clothes.' },
+      who: { type: 'select', label: 'Hero', options: [{ value: 'lad', label: 'Lad' }, { value: 'lass', label: 'Lass' }], default: 'lad', defaultFor: (p, level) => whoPlays(level), tip: 'Who the player is in this level. Both have the same moves and wear the same clothes.' },
       exploreDistance: { type:'number', label:'Discovery star distance (m)', default:0, min:0, max:500, step:1, tip:'In a game, earn the clear star by exploring this far from the entrance. Stay in the scene. Use 0 to disable. Hubs and finale levels are excluded.' }
     },
     buildMesh: (part, kit) => standingLad(kit, part?.props?.wear, part?.props?.who),
