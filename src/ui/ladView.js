@@ -1,6 +1,6 @@
 // Lad on a turntable, and small pictures of clothes. The wardrobe menu in play (ui/hud/wardrobe.js) and the maker's wardrobe window
 // (editor/wardrobe) both use it. Its own small renderers, made on first use.
-//   const view = ladView(canvas, { from: a PlayerModel whose hero or costume to start from })
+//   const view = ladView(canvas, { from: a PlayerModel whose hero or costume to start from, who: 'lad' or 'lass' })
 //     view.wear(wear, gear)   dress him; gear = weapon ids, the first goes in his hand and a back item on his back
 //     view.hop()  view.turn(yaw)  view.stop()
 //   picture(canvas2d, wear, slot)   draws a piece of clothing on him, close up (slot null = all of him, with gear). Drawn later, a few per
@@ -24,9 +24,9 @@ function arm(model, gear, held) {
 }
 const like = (model, from) => { const L = from?.look; if (L) { model.setHeroLook(L.hero); model.setCostume(L.costume); } };
 
-export function ladView(canvas, { from = null, yaw = 0.35 } = {}) {
+export function ladView(canvas, { from = null, yaw = 0.35, who = from?.who } = {}) {
   let r; try { r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { console.warn('[lad view] no preview', e); return { wear() {}, hop() {}, turn() {}, stop() {} }; }
-  const scene = lit(), cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50), model = new PlayerModel(kit, {}), p = still(), held = []; like(model, from);
+  const scene = lit(), cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50), model = new PlayerModel(kit, {}, who), p = still(), held = []; like(model, from);
   const lawn = new THREE.Group(), geos = [new THREE.CylinderGeometry(1.02, 1.02, 0.1, 40), new THREE.CylinderGeometry(1.0, 0.86, 0.2, 40)], mats = [new THREE.MeshLambertMaterial({ color: 0x7fd35a }), new THREE.MeshLambertMaterial({ color: 0xd9a066 })];
   geos.forEach((g, i) => { const m = new THREE.Mesh(g, mats[i]); m.position.y = i ? -0.2 : -0.05; lawn.add(m); }); scene.add(lawn, model.root); if (model.shadow) model.shadow.visible = true;
   let raf = 0, last = 0, drag = null, jump = 0, w = 0, h = 0, goal = yaw; p.yaw = yaw;
