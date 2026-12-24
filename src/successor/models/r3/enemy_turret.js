@@ -2,32 +2,33 @@
 // The spit follows from the build: a seed climbs the hooked stem, the pod swells, the flower closes, the seed pops out.
 import * as K from '../kit.js';
 const { V3, TAU, THREE, mix, sstep, clamp } = K;
-const MAGENTA = '#d146c6', PINK = '#ff9fd0', GREEN = '#45b83f', CLAY = '#e07c43', SOIL = '#6b3d22', SEED = '#ffcf33'; // the six main colours
+const MAGENTA = '#d146c6', PINK = '#ff9fd0', GREEN = '#2c9a5a', CLAY = '#e07c43', SOIL = '#6b3d22', SEED = '#ffcf33'; // the six main colours
 const INK = '#2a1238', BROW = '#74186a', THROAT = '#4d0f45';
 const shade = (c, h, s, l) => '#' + new THREE.Color(c).offsetHSL(h, s, l).getHexString(); // a close relative of a main colour
 const plain = (g, c) => K.gradY(g, 0, 1, c, c);
-const LOBES = 5, ACROSS = [0, 0.07, 0.18, 0.34, 0.5, 0.66, 0.82, 0.93], SEG = LOBES * ACROSS.length, HEAD = [0, 1.07, 0], NECK = [0, 0.97, -0.3], SNOUT = [0, -0.16, 0.28];
+const LOBES = 5, SEG = LOBES * 10, HEAD = [0, 1.07, 0], NECK = [0, 0.97, -0.3], SNOUT = [0, -0.16, 0.28];
 
-// ---------- the head, as rings from back to front: [z, radius, centre y, petal]
-const POD = [[-0.36, 0.14, -0.09, 0], [-0.27, 0.262, -0.045, 0], [-0.15, 0.36, -0.005, 0], [-0.02, 0.402, 0.008, 0], [0.09, 0.4, 0.008, 0], [0.17, 0.362, -0.006, 0], [0.235, 0.28, -0.05, 0], [0.29, 0.182, -0.118, 0], [0.335, 0.144, -0.152, 0], [0.4, 0.14, -0.16, 0]];
-const FLOWER = [[0.392, 0.132, -0.16, 0.01], [0.405, 0.165, -0.16, 0.055], [0.428, 0.176, -0.16, 0.062], [0.452, 0.16, -0.16, 0.052], [0.456, 0.092, -0.16, 0.006]];
-const groove = (r, z, up) => sstep(0.17, 0.3, r) * (1 - sstep(-0.04, 0.1, z)) * (1 - sstep(-0.12, 0.02, z) * sstep(0.7, 0.95, up)); // how deep: they run from the cap to the seeds and end before the face
-function podPoint([z, r, cy, petal], u, wide = 1, lift = 0) {
-  const f = (u * LOBES) % 1, a = u * TAU, dip = 0.024 * groove(r, z, Math.cos(a));
-  const R = r - dip * (1 - Math.min(1, Math.min(f, 1 - f) / 0.18) ** 0.7) + petal * wide * Math.sin(Math.PI * f) ** 0.8 + lift; return V3(Math.sin(a) * R, cy + Math.cos(a) * R, z);
+// ---------- the head, as rings from the stem to the mouth: [z, radius, centre y, petal]
+const POD = [[-0.385, 0, -0.1, 0], [-0.365, 0.115, -0.092, 0], [-0.31, 0.215, -0.063, 0], [-0.2, 0.325, -0.02, 0], [-0.06, 0.395, 0.006, 0], [0.08, 0.402, 0.008, 0], [0.17, 0.362, -0.006, 0], [0.235, 0.28, -0.05, 0], [0.29, 0.182, -0.118, 0], [0.335, 0.144, -0.152, 0], [0.4, 0.14, -0.16, 0]];
+const RINGS = [1.8, 2.2, 2.7, 3.2, 3.8, 4.4, 5, 5.5, 6, 6.5, 7, 8, 10]; // where the pod is cut, counted along POD; the face lies between the 6th and the 12th
+const FLOWER = [[0.392, 0.132, -0.16, 0.01], [0.415, 0.174, -0.16, 0.06], [0.452, 0.16, -0.16, 0.052], [0.456, 0.094, -0.16, 0]];
+const along = (x) => { const i = Math.min(POD.length - 2, Math.floor(x)), P = (k) => POD[clamp(k, 0, POD.length - 1)]; return POD[0].map((_, k) => K.cr(P(i - 1)[k], P(i)[k], P(i + 1)[k], P(i + 2)[k], x - i)); };
+const valley = (u) => 1 - Math.abs(Math.sin(Math.PI * u * LOBES)) ** 0.9; // 1 in the middle of a groove, 0 on top of a segment
+const groove = (r, z) => sstep(0.12, 0.3, r) * (1 - sstep(0.09, 0.27, z)); // how deep: from under the cap over the crown, fading out above the eyes
+function ringPoint([z, r, cy, petal], u, wide = 1) {
+  const a = u * TAU, R = r - 0.055 * groove(r, z) * valley(u) + petal * wide * (1 - valley(u)); return V3(Math.sin(a) * R, cy + Math.cos(a) * R, z);
 }
-const column = (u) => { const i = Math.round(u * SEG) % SEG, n = ACROSS.length; return (Math.floor(i / n) + ACROSS[i % n]) / LOBES; }; // closer together beside a groove
-const skin = (rings, wide) => K.skinGrid(SEG, rings.length - 1, (u, v) => podPoint(rings[Math.round(v * (rings.length - 1))], column(u), wide));
+const skin = (rings, wide) => K.skinGrid(SEG, rings.length - 1, (u, v) => ringPoint(rings[Math.round(v * (rings.length - 1))], u, wide));
 
 // ---------- the pot, [radius, y]: straight walls and a square-cut collar
 const POT = [[0, 0], [0.27, 0], [0.284, 0.014], [0.362, 0.35], [0.424, 0.342], [0.437, 0.354], [0.456, 0.487], [0.444, 0.502], [0.384, 0.502], [0.368, 0.4]];
 
 // ---------- a leaf: one blade folded along the middle, hanging over the rim
 function leafGeo(pts, wide) {
-  const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), X = [-1, 0, 1, 0], Up = [0.42, 0, 0.42, -0.14];
-  const blade = K.skinGrid(4, 11, (u, v) => {
+  const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), X = [-1, 0, 1, 0], Up = [0.28, 0, 0.28, -0.13];
+  const blade = K.skinGrid(4, 17, (u, v) => {
     const i = Math.round(u * 4) % 4, p = c.getPoint(v), T = c.getTangent(v), side = V3(-T.z, 0, T.x).normalize().applyAxisAngle(T, 0.4 * v), up = side.clone().cross(T).normalize(); if (up.y < 0) up.negate();
-    const W = wide * (0.16 + 0.95 * Math.sin(Math.PI * v ** 0.85) ** 0.8) * (1 - v ** 7 * 0.7); return p.addScaledVector(side, X[i] * W).addScaledVector(up, Up[i] * W * 1.1);
+    const W = wide * (0.16 * (1 - v) + 0.012 + 0.98 * Math.sin(Math.PI * v ** 0.85) ** 0.85); return p.addScaledVector(side, X[i] * W).addScaledVector(up, Up[i] * W * 1.1);
   }, { capA: true, capB: true }), dark = new THREE.Color(shade(GREEN, 0.03, 0, -0.1)), light = new THREE.Color(GREEN); let n = 0;
   return K.crease(K.tint(blade, (x) => '#' + dark.clone().lerp(light, sstep(0.05, 0.45, x) * (n++ % 5 === 1 ? 0.45 : 1)).getHexString()), 27); // darker at the foot and along the fold
 }
@@ -46,27 +47,28 @@ const face = (mode) => faces[mode] ||= K.sticker(128, (g) => {
   }
 }, 1.5);
 
-const STEM = [V3(0, 0.4, 0.02), V3(0, 0.56, -0.05), V3(0, 0.72, -0.2), V3(0, 0.84, -0.33), V3(0, 0.92, -0.375), V3(0, 0.98, -0.33)];
+const STEM = [V3(0, 0.4, 0.02), V3(0, 0.55, -0.07), V3(0, 0.66, -0.19), V3(0, 0.75, -0.245), V3(0, 0.85, -0.26), V3(0, 0.94, -0.24)]; // goes steeply into the cap and ends inside, so no pose can bare its end
 const LUMPS = [0.2, 0.4, 0.6, 0.8]; // where along the stem
 const cache = {};
 function shapes(wide = 1) {
   const S = cache[wide] ||= {}; if (S.head) return S;
-  const pod = skin(POD), front = pod.clone(); front.setIndex([...pod.index.array].slice(SEG * 6 * 3, SEG * 6 * 7)); // the face lies on these rings
-  S.face = K.patch(front, { cy: 0.205, w: 0.67, h: 0.45 }).translate(...HEAD);
+  const pod = skin(RINGS.map(along)), front = pod.clone(); front.setIndex([...pod.index.array].slice(SEG * 6 * 5, SEG * 6 * 11));
+  S.face = K.patch(front, { cy: 0.205, w: 0.67, h: 0.45, lift: 0.0015 }).translate(...HEAD);
   K.gradY(pod, -0.45, 0.3, shade(MAGENTA, -0.03, -0.02, -0.08), shade(MAGENTA, 0.005, 0.03, 0.04));
-  const c = pod.attributes.color; for (let i = 0; i < c.count; i++) if (i % (SEG + 1) % ACROSS.length === 0) { // the bottom of each groove is darker
-    const ring = POD[Math.floor(i / (SEG + 1))], k = 0.45 * groove(ring[1], ring[0], Math.cos(i % (SEG + 1) / SEG * TAU)); c.setXYZ(i, c.getX(i) * (1 - k), c.getY(i) * (1 - k), c.getZ(i) * (1 - k * 0.75)); }
-  // the green cap: five short points out of the end of the stem, lying on the pod
-  const on = (z) => { let i = 0; while (i < 4 && POD[i + 1][0] < z) i++; const a = POD[i], b = POD[i + 1], t = (z - a[0]) / (b[0] - a[0]); return a.map((q, k) => mix(q, b[k], t)); };
-  const cap = K.skinGrid(20, 3, (u, v) => { const m = 1 - Math.abs(((u * LOBES) % 1) * 2 - 1), j = Math.round(v * 3), q = on(-0.385 + [0, 0.35, 1, 1][j] * mix(0.07, 0.2, m)); return podPoint(q, u, 1, [0.02, 0.042, 0.019, -0.02][j]); }, { capA: true });
-  const seed = K.ball(0.052, 0.045, 0.078, 8), seeds = [-1, 0, 1].map((i) => K.place(seed.clone(), { p: [Math.sin(i / LOBES * TAU) * 0.382, Math.cos(i / LOBES * TAU) * 0.382, -0.02], r: [0, 0, -i / LOBES * TAU] })); // where the original had its studs
+  const c = pod.attributes.color; for (let i = 0; i < c.count; i++) { // the grooves are a little darker, softly
+    const [z, r] = along(RINGS[Math.floor(i / (SEG + 1))]), k = 0.38 * groove(r, z) * valley(i % (SEG + 1) / SEG); c.setXYZ(i, c.getX(i) * (1 - k), c.getY(i) * (1 - k), c.getZ(i) * (1 - k * 0.6)); }
+  // the green cap: five short points round the end of the stem, lying on the pod
+  const cap = K.skinGrid(SEG, 4, (u, v) => {
+    const j = Math.round(v * 4), x = [0, 0.4, 0.75, 1, 1][j] * mix(2, 3.45, 1 - Math.abs(((u * LOBES) % 1) * 2 - 1) ** 0.95), a = along(x), b = along(x + 0.02), l = Math.hypot(b[0] - a[0], b[1] - a[1]), up = j === 4 ? -0.02 : 0.018; return ringPoint([a[0] - (b[1] - a[1]) / l * up, x && a[1] + (b[0] - a[0]) / l * up, a[2], 0], u);
+  });
+  const seed = K.ball(0.05, 0.045, 0.075, 12), seeds = [-1, 0, 1].map((i) => K.place(seed.clone(), { p: [Math.sin(i / LOBES * TAU) * 0.338, Math.cos(i / LOBES * TAU) * 0.338, -0.09], r: [0.25, 0, -i / LOBES * TAU] })); // in the grooves, where the original had its studs
   S.head = K.merge([pod, plain(skin(FLOWER, wide), PINK), plain(cap, GREEN), ...seeds.map((g) => plain(g, SEED))]).translate(...HEAD);
   S.throat = K.flip(K.place(K.lathe([[0, -0.1], [0.07, -0.1], [0.096, -0.002], [0.115, -0.008]], { seg: 16, smoothing: 1 }), { r: [Math.PI / 2, 0, 0] }));
-  const stalk = (lump) => { const w = (v) => 0.066 - 0.012 * v - 0.02 * sstep(0.8, 1, v) + (lump == null ? 0 : mix(0.066, 0.022, sstep(0.25, 0.78, lump)) * Math.exp(-(((v - lump) / 0.115) ** 2))); return K.tube(STEM, w, w, { seg: 8, rings: 12, up: V3(1, 0, 0) }); };
+  const stalk = (lump) => { const w = (v) => 0.066 - 0.012 * v - 0.02 * sstep(0.8, 1, v) + (lump == null ? 0 : mix(0.066, 0.022, sstep(0.25, 0.78, lump)) * Math.exp(-(((v - lump) / 0.115) ** 2))); return K.tube(STEM, w, w, { seg: 10, rings: 14, up: V3(1, 0, 0) }); };
   S.stem = K.gradY(stalk(), 0.42, 0.8, shade(GREEN, 0.03, 0, -0.1), GREEN);
   const lumps = LUMPS.map((v) => stalk(v)); S.stem.morphAttributes = { position: lumps.map((g) => g.attributes.position), normal: lumps.map((g) => g.attributes.normal) }; // the seed on its way up, at four places
-  const clay = K.crease(K.lathe(POT, { seg: 28, smoothing: 1 }), 32);
-  S.pot = K.merge([K.gradY(clay, 0, 0.5, shade(CLAY, -0.02, 0, -0.1), CLAY), plain(K.lathe([[0.37, 0.41], [0, 0.45]], { seg: 28, smoothing: 1 }), SOIL)]);
+  const clay = K.crease(K.lathe(POT, { seg: 40, smoothing: 1 }), 32);
+  S.pot = K.merge([K.gradY(clay, 0, 0.5, shade(CLAY, -0.02, 0, -0.1), CLAY), plain(K.lathe([[0.37, 0.41], [0, 0.45]], { seg: 40, smoothing: 1 }), SOIL)]);
   S.leaf = leafGeo([V3(0.02, 0.43, 0.02), V3(0.16, 0.62, 0.05), V3(0.36, 0.7, 0.09), V3(0.55, 0.62, 0.13), V3(0.66, 0.47, 0.15)], 0.16);
   S.puff = K.tube(Array.from({ length: 12 }, (_, i) => V3(Math.sin(i / 12 * TAU) * 0.13, Math.cos(i / 12 * TAU) * 0.13, 0)), 0.026, 0.026, { seg: 6, rings: 28, closed: true, up: V3(0, 0, 1) });
   S.shot = K.loft([[-0.13, 0.03, 0.03], [-0.09, 0.09, 0.09], [0.0, 0.115, 0.115], [0.09, 0.085, 0.085], [0.17, 0.012, 0.012]], { seg: 12, rings: 8 });
@@ -98,7 +100,7 @@ const bump = (x, w) => Math.exp(-((x / w) ** 2));
 const sq = (o, k) => o.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5);
 const bend = (J, k) => { J.stem1.rotation.x += k * 0.45; J.stem2.rotation.x += k * 0.6; J.head.rotation.x -= k * 0.7; }; // + leans forward; the head stays nearly level
 const leaves = (J, k) => { J.leafL.rotation.z -= k; J.leafR.rotation.z += k; }; // + lifts them
-const press = (J, k) => { leaves(J, 0.05 * k); for (const q of [J.leafL, J.leafR]) q.scale.set(1, 1 - 0.65 * k, 1 - 0.25 * k); };                     // flat over the rim, out of the way of the falling head
+const press = (J, k) => { leaves(J, 0.05 * k); for (const q of [J.leafL, J.leafR]) q.scale.set(1, 1 - 0.76 * k, 1 - 0.25 * k); };                     // flat over the rim, out of the way of the falling head
 const rock = (J, a) => { const z = a < 0 ? -0.268 : 0.268; J.pot.rotation.x = a; J.pot.position.set(0, Math.sin(a) * z, z * (1 - Math.cos(a))); }; // tips on the edge of the foot
 const gulp = (M, J, u) => { // the head ducks for a seed and lifts with its lips apart, while the seed climbs the stem and pops in
   const duck = sstep(0, 0.07, u) * (1 - sstep(0.08, 0.17, u)), lift = sstep(0.1, 0.2, u) * (1 - sstep(0.27, 0.42, u)), v = u / 0.3;
@@ -114,7 +116,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
   const M = group.userData.model, J = M.rest(), w = K.wave; let mode = 'open', glow = 0, cork = 0; M.puff.visible = false; M.stem.morphTargetInfluences.fill(0);
   if (anim === 'aim') { // the head snaps round to each target, the leaves arrive late
     const Q = [[0, 0], [0.75, -0.35], [-0.7, 0.12], [-0.2, -0.5]], i = Math.floor(t / 1.2) % 4, k = t % 1.2, A = Q[i], B = Q[(i + 1) % 4], f = back((k - 0.15) / 0.36), v = bump(k - 0.32, 0.12), dy = B[0] - A[0];
-    J.turn.rotation.y = mix(A[0], B[0], f); J.aim.rotation.x = mix(A[1], B[1], f); J.head.rotation.z = dy * 0.18 * v; J.leafL.rotation.y = J.leafR.rotation.y = -dy * 0.3 * v; leaves(J, -0.15 * v); if (k > 0.18 && k < 0.32) mode = 'shut';
+    J.turn.rotation.y = mix(A[0], B[0], f); J.aim.rotation.x = mix(A[1], B[1], f) - (B[1] > A[1] ? 0.16 * v : 0); /* chin up on the way down, clear of the leaves */ J.head.rotation.z = dy * 0.18 * v; J.leafL.rotation.y = J.leafR.rotation.y = -dy * 0.3 * v; leaves(J, -0.25 * v); if (k > 0.18 && k < 0.32) mode = 'shut';
   } else if (anim === 'charge') { // swallows a seed up the stem, then holds it behind its lips, trembling, leaves pressed on the rim
     const u = t % 2, off = 1 - sstep(1.7, 1.95, u), k = sstep(0.27, 0.7, u) * off, sh = k * Math.sin(t * 56);
     gulp(M, J, u); bend(J, -0.45 * k); swell(J, k * (1 + 0.12 * w(t, 2.5))); purse(J, k); J.head.position.x += sh * 0.009; J.head.rotation.z = sh * 0.02; leaves(J, -0.1 * k + sh * 0.03); cork = sstep(0.4, 0.75, u) * off; glow = k * (0.75 + 0.25 * w(t, 4)); if (k > 0.45) mode = 'strain';
@@ -133,7 +135,7 @@ function animate(group, t, { anim = 'idle' } = {}) {
     const u = t % 1.6, k = u < 0.08 ? u / 0.08 : K.jelly(u - 0.08, 2.6, 4); sq(J.head, k > 0 ? 0.36 * k : 0.2 * k); J.aim.position.y -= 0.1 * k; J.lips.scale.setScalar(1 + 0.22 * k); J.head.rotation.z = 0.12 * K.jelly(u - 0.2, 2, 3); leaves(J, -0.16 * k); sq(J.pot, 0.04 * k); if (u < 0.5) mode = 'shut';
   } else if (anim === 'stomped') { // plops down into its own pot, sits there dizzy, then pops up again
     const u = t % 2.6, dn = back(u / 0.16) * (1 - back((u - 1.85) / 0.4)), hit = u > 0.1 ? K.jelly(u - 0.1, 3, 5) : 0, dz = sstep(0.2, 0.4, u) * (1 - sstep(1.7, 1.85, u));
-    J.stem2.position.y -= 0.13 * dn; J.aim.position.y -= 0.125 * dn; J.head.rotation.x = -0.36 * dn; sq(J.head, 0.2 * dn + 0.16 * hit); J.head.rotation.z = 0.12 * Math.sin(u * 7) * dz; J.head.rotation.y = 0.15 * Math.cos(u * 7) * dz; press(J, sstep(0, 0.03, u) * (1 - back((u - 1.93) / 0.4))); leaves(J, -0.04 * hit); sq(J.pot, 0.06 * hit); if (u > 0.05 && u < 1.85) mode = 'dizzy';
+    J.stem2.position.y -= 0.13 * dn; J.aim.position.y -= 0.095 * dn; J.head.rotation.x = -0.36 * dn; sq(J.head, 0.2 * dn + 0.16 * hit); J.head.rotation.z = 0.12 * Math.sin(u * 7) * dz; J.head.rotation.y = 0.15 * Math.cos(u * 7) * dz; press(J, sstep(0, 0.03, u) * (1 - back((u - 1.93) / 0.4))); leaves(J, -0.04 * hit); sq(J.pot, 0.06 * hit); if (u > 0.05 && u < 1.85) mode = 'dizzy';
   } else { // breathes, and takes a nervous look to each side
     const u = t % 5, look = 0.35 * (back((u - 0.9) / 0.4) - 2 * back((u - 2.3) / 0.5) + back((u - 3.9) / 0.4)), br = w(t, 0.4);
     J.head.rotation.y = look; J.stem1.rotation.z = 0.05 * w(t, 0.2) - look * 0.12; J.head.rotation.z = -look * 0.15; sq(J.head, 0.022 * br); J.lips.scale.setScalar(1 - 0.05 * w(t, 0.4, -0.12)); leaves(J, 0.06 * w(t, 0.4, -0.15) - 0.03); if ((u > 0.88 && u < 1.02) || (u > 2.3 && u < 2.44) || (u > 4.5 && u < 4.62)) mode = 'shut';
@@ -155,7 +157,7 @@ const hitbox = ({ size = 'm' } = {}) => [
 ];
 export default {
   id: 'enemy_turret', label: 'Spitter', family: 'Enemies',
-  blurb: 'A seed pod in a clay pot. Five broad grooves, a flower for a mouth, a hooked stem and two leaves. The worried brows and three of the yellow studs are kept.',
+  blurb: 'A seed pod in a clay pot. Five broad grooves, a flower for a mouth, a bent stem and two leaves. The worried brows and three of the yellow studs are kept.',
   build, animate, anims: ['idle', 'aim', 'charge', 'spit', 'bounced', 'stomped'], hitbox,
   sizes: { s: { scale: 0.6, label: 'Tiny Spitter', note: 'A young pod: one leaf and a small mouth.' }, l: { scale: 1.6, label: 'Big Spitter', note: 'Broader leaves.' }, xl: { scale: 2.5, label: 'Huge Spitter', note: 'Broader leaves, and large petals round the mouth.' } },
   views: [{ label: 'Spitter' }, { label: 'A whole shot', ...wholeShot, anims: ['spit'] }],

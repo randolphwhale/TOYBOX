@@ -33,23 +33,27 @@ const paintFace = (mode, skin) => K.sticker(128, (g) => {
 }, FACE.w / FACE.h);
 
 // ---------- shape helpers
-// grid of points as a surface; at(u, v, i, j) returns a point
-function sheet(nu, nv, at, deg) {
-  const pos = [], idx = [], w = nu + 1;
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = at(i / nu, j / nv, i, j); pos.push(p.x, p.y, p.z); }
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; idx.push(a, c, b, b, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return K.crease(g, deg);
-}
-// the coat: one skin hanging from `rows` ([y, rx, rz, cz] from the neck to the hem), cut at the hem into n very large locks.
-// gap(t) = how far it is parted at the front, in radians; tip = how deep the notches are
-function fleece(rows, n, { gap, tip = 0.2, bulge = 0.12, thick = 0.07, down = 6, per = 7 }) {
+// the coat: one thick skin hanging from `rows` ([y, rx, rz, cz] from the neck to the hem), cut at the hem into n very large locks.
+// gap(t) = how far it is parted at the front, in radians; tip = how deep the notches are. It has an outside, a lining and a rim that
+// joins them all the way round, so it is closed from every side (the lining is left out high up, where the body fills the coat). Each lock swells between two broad valleys, painted a little darker
+function fleece(rows, n, { gap, tip = 0.2, bulge = 0.13, thick = 0.06, down = 8, per = 8, top, low, valley }) {
   const G = (k) => rows[clamp(k, 0, rows.length - 1)], R = (t) => { const x = clamp(t, 0, 1) * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(x)); return [0, 1, 2, 3].map((k) => K.cr(G(i - 1)[k], G(i)[k], G(i + 1)[k], G(i + 2)[k], x - i)); };
-  return sheet(n * per, down + 2, (u, v, i, j) => {
-    const x = u * n, id = Math.min(n - 1, Math.floor(x + 1e-6)), f = clamp((x - id) * 2 - 1, -1, 1), round = 1 - f * f, full = 1 - tip + tip * round ** 0.75;
-    const under = j > down, t = under ? full * (j === down + 1 ? 0.97 : 0.3) : (j / down) * full, g = gap(t), a = mix(g, TAU - g, u), side = i === 0 || i === n * per; // the last two rows fold back underneath
-    const [y, rx, rz, cz] = R(t), out = bulge * round * sstep(0.1, 0.9, t) * (under ? 0.5 : 1) - (under && !side ? thick : 0) - 0.02 * sstep(0.15, 0, Math.min(u, 1 - u)); // the front edges lie close to the belly
-    return V3(Math.sin(a) * Math.max(0, rx + out), y, Math.cos(a) * Math.max(0, rz + out) + cz);
-  }, 40);
+  const nu = n * per, w = nu + 1, pos = [], col = [], idx = [], A = new THREE.Color(top), B = new THREE.Color(low), C = new THREE.Color(valley), c = new THREE.Color();
+  for (const inner of [0, 1]) for (let j = 0; j <= down; j++) for (let i = 0; i <= nu; i++) {
+    const u = i / nu, x = u * n, id = Math.min(n - 1, Math.floor(x + 1e-6)), f = clamp((x - id) * 2 - 1, -1, 1), round = 1 - f * f, t = (j / down) * (1 - tip + tip * round ** 0.75), g = gap(t), a = mix(g, TAU - g, u);
+    const [y, rx, rz, cz] = R(t), swell = sstep(0.12, 0.75, t), out = bulge * round ** 0.8 * swell - 0.02 * sstep(0.15, 0, Math.min(u, 1 - u)) - inner * thick; // the front edges lie close to the belly
+    pos.push(Math.sin(a) * Math.max(0, rx + out), y, Math.cos(a) * Math.max(0, rz + out) + cz);
+    const edge = i === 0 || i === nu ? 0 : (1 - sstep(0, 0.55, round)) * swell; c.copy(A).lerp(B, sstep(0.05, 0.8, t)).lerp(C, inner ? 1 : 0.7 * edge); col.push(c.r, c.g, c.b);
+  }
+  const quad = (a, b, d, e) => idx.push(a, d, b, b, d, e), m = w * (down + 1); // a b above d e, seen from outside
+  for (let j = 0; j < down; j++) { for (let i = 0; i < nu; i++) { const a = j * w + i; quad(a, a + 1, a + w, a + w + 1); if (j > 1 || i < 3 || i > nu - 4) quad(m + a + 1, m + a, m + a + w + 1, m + a + w); } const a = j * w, b = a + nu; quad(m + a, a, m + a + w, a + w); quad(b, m + b, b + w, m + b + w); }
+  for (let i = 0; i < nu; i++) { const a = down * w + i; quad(a, a + 1, m + a, m + a + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); return K.crease(geo, 40);
+}
+// a finger: a tube with a round ball at both ends, r0 wide at the knuckle and r1 at the tip
+function digit(pts, r0, r1) {
+  const c = new THREE.CatmullRomCurve3(pts), up = V3(0, 0, 1), rows = [[0, -1, 0], [0, -0.7, 0.71], [0, 0, 1], [0.35, 0, 1], [0.7, 0, 1], [1, 0, 1], [1, 0.5, 0.866], [1, 0.866, 0.5], [1, 1, 0]]; // [along, beyond the end, width]
+  const mid = c.getPoint(0.5); return K.skinGrid(11, rows.length - 1, (u, v) => { const [t, e, w] = rows[Math.round(v * (rows.length - 1))], T = c.getTangent(t), r = mix(r0, r1, t) + 0.05 * t * (1 - t), a = u * TAU, x = up.clone().cross(T).normalize(), y = T.clone().cross(x); return c.getPoint(t).sub(mid).addScaledVector(T, e * r).addScaledVector(x, Math.cos(a) * w * r).addScaledVector(y, Math.sin(a) * w * r); }).translate(...mid);
 }
 const paintY = (g, y0, y1, c0, c1) => K.gradY(g, y0, y1, c0, c1);
 // drops the triangles that lie wholly inside another shape, where hidden(x, y, z) is true at all three corners
@@ -58,8 +62,8 @@ const flat = (g, c) => K.tint(g, () => c);
 
 const HEAD = [[1.3, 0.3, 0.3, 0.3], [1.42, 0.66, 0.54, 0.32], [1.72, 0.84, 0.68, 0.3], [2.05, 0.83, 0.68, 0.26], [2.32, 0.66, 0.56, 0.2], [2.47, 0.42, 0.36, 0.16], [2.55, 0.02, 0.02, 0.15]];
 // horns by size: buds, the full curl, and a grand sweep for the huge one
-const HORN = { s: [[0.4, 2.36, 0.12], [0.76, 2.36, 0.1], [0.98, 2.42, 0.16], [1.06, 2.62, 0.2]], m: [[0.4, 2.36, 0.12], [0.78, 2.3, 0.1], [1.02, 1.98, 0.18], [1.2, 1.88, 0.42], [1.32, 2.1, 0.58], [1.3, 2.36, 0.56]] };
-HORN.l = HORN.m; HORN.xl = [...HORN.m.slice(0, 4), [1.4, 2.08, 0.6], [1.46, 2.42, 0.6], [1.34, 2.72, 0.5]];
+const HORN = { s: [[0.36, 2.26, 0.13], [0.76, 2.36, 0.1], [0.98, 2.42, 0.16], [1.06, 2.62, 0.2]], m: [[0.36, 2.26, 0.13], [0.8, 2.26, 0.1], [1.04, 2.0, 0.22], [1.22, 1.93, 0.45], [1.32, 2.12, 0.65], [1.28, 2.38, 0.66]] };
+HORN.l = HORN.m; HORN.xl = [[0.36, 2.26, 0.13], [0.8, 2.26, 0.1], [1.12, 1.98, 0.26], [1.4, 2.02, 0.52], [1.52, 2.3, 0.64], [1.48, 2.56, 0.6], [1.38, 2.78, 0.5]];
 const BUILD = { s: { head: 1.16, crown: 1.12 }, m: {}, l: { handL: 1.12, handR: 1.12 }, xl: { head: 0.9, crown: 1.06, handL: 1.22, handR: 1.22 } }; // proportions: the small one is all head, the huge one all hands
 const lookOf = (o) => (BUILD[o.size] && o.size !== 'm' ? o.size : ((k) => (k < 1.6 ? 's' : k > 3.4 ? 'xl' : k > 2.7 ? 'l' : 'm'))(sizeOf(o)));
 // ---------- joints, each with its place in the whole model as it is built. The arms are built straight, so an elbow has no folds when a fist goes up; reach() bends them
@@ -73,6 +77,7 @@ const NAMES = Object.keys(JOINTS), at = (n) => V3(...JOINTS[n]);
 // tie a shape to one joint, or to several with weight(x, y, z) -> { joint: share }
 function tie(g, w) {
   const p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n * 3; i++) p.array[i] = Math.round(p.array[i] * 1e4) / 1e4; // points shared by two pieces land on exactly the same spot, so no hairline can open between them
   for (let i = 0; i < n; i++) { const l = typeof w === 'string' ? [[w, 1]] : Object.entries(w(p.getX(i), p.getY(i), p.getZ(i))).filter((q) => q[1] > 1e-3).sort((a, b) => b[1] - a[1]).slice(0, 4), t = l.reduce((a, b) => a + b[1], 0) || 1; l.forEach(([j, v], c) => { si[i * 4 + c] = NAMES.indexOf(j); sw[i * 4 + c] = v / t; }); }
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); return g;
 }
@@ -86,56 +91,59 @@ function shapes(color, look) {
   const skin = [], hard = []; // two materials: hide, coat, hoof and cloth; horn, tooth and gold
 
   // body: a plain cream barrel. Its sides and back are under the coat
-  const body = cull(K.loft([[0.3, 0.4, 0.36, 0], [0.38, 0.72, 0.68, 0], [0.7, 0.88, 0.88, 0.04], [1.1, 0.85, 0.88, 0.05], [1.5, 0.7, 0.7, 0], [1.75, 0.5, 0.5, 0], [1.95, 0.2, 0.2, 0]], { seg: 20, rings: 7 }), (x, y, z) => z < -0.1 && y > 1.05);
-  skin.push(tie(K.tint(body, (x, y, z) => (z < 0.1 ? coatDeep : blend(creamDeep, CREAM, sstep(0.3, 1.0, y)))), spine));
+  const body = cull(K.loft([[0.3, 0.4, 0.36, 0], [0.38, 0.72, 0.68, 0], [0.7, 0.88, 0.88, 0.04], [1.1, 0.85, 0.88, 0.05], [1.5, 0.7, 0.7, 0], [1.75, 0.5, 0.5, 0], [1.95, 0.2, 0.2, 0]], { seg: 28, rings: 10 }), (x, y, z) => z < -0.1 && y > 1.05);
+  skin.push(tie(K.tint(body, (x, y, z) => (Math.abs(Math.atan2(x, z - 0.03)) > 1.25 ? coatDeep : blend(creamDeep, CREAM, sstep(0.3, 1.0, y)))), spine));
   // coat: closed over the neck, so no gap can open behind the head, and parted over the belly
-  const robe = fleece([[2.0, 0, 0, -0.08], [1.92, 0.5, 0.46, -0.1], [1.65, 0.84, 0.77, -0.09], [1.25, 0.96, 0.96, -0.05], [0.8, 1.0, 1.06, -0.06], [0.28, 0.98, 1.12, -0.1]], 5, { gap: (t) => 0.3 + 0.42 * t });
-  skin.push(tie(paintY(robe, 0.3, 1.7, coatDeep, coat), (x, y) => { const t = sstep(0.5, 1.15, y), c = sstep(1.3, 0.4, y) * 0.8; return { hips: (1 - t) * (1 - c), chest: t * (1 - c), coat: c }; }));
+  const robe = fleece([[2.0, 0, 0, -0.08], [1.92, 0.5, 0.46, -0.1], [1.65, 0.84, 0.77, -0.09], [1.25, 0.96, 0.96, -0.05], [0.8, 1.0, 1.06, -0.06], [0.28, 0.98, 1.12, -0.1]], 5, { gap: (t) => 0.3 + 0.42 * t, top: coat, low: blend(coat, coatDeep, 0.35), valley: coatDeep });
+  skin.push(tie(robe, (x, y) => { const t = sstep(0.5, 1.15, y), c = sstep(1.3, 0.4, y) * 0.8; return { hips: (1 - t) * (1 - c), chest: t * (1 - c), coat: c }; }));
 
   // head, cream muzzle and a jaw that really opens
-  const head = K.loft(HEAD, { seg: 28, rings: 9 }), faceGeo = cull(K.weld(K.patch(head, { ...FACE, lift: 0.008 })), (x, y) => y < 1.74 || Math.abs(x) > 0.63); // no picture under the muzzle or out on the cheeks
+  const head = K.loft(HEAD, { seg: 40, rings: 13 }), faceGeo = cull(K.weld(K.patch(head, { ...FACE, lift: 0.002 })), (x, y) => y < 1.74 || Math.abs(x) > 0.63); // no picture under the muzzle or out on the cheeks
   skin.push(tie(paintY(cull(head, (x, y, z) => y < 1.6 && z < -0.12), 1.35, 2.3, color, light), 'head'));
-  // both lips curl up at the corners, and thin out toward them, so muzzle and jaw close into one rounded corner on the cheek
-  const smile = (g) => K.lumpy(g, (v) => { const x = Math.abs(v.x); v.y = mix(v.y, 1.5, 0.62 * sstep(1.0, 0.6, v.z) + (v.y > 1.5 ? 0.16 * sstep(0.2, 0.6, x) : 0)) + 0.13 * (x / 0.6) ** 2; });
-  const muzzle = cull(K.loft([[1.5, 0.57, 0.5, 0.765, 2.3], [1.53, 0.6, 0.53, 0.765, 2.3], [1.66, 0.61, 0.53, 0.76, 2.3], [1.79, 0.54, 0.47, 0.71, 2.2], [1.87, 0.38, 0.32, 0.65, 2.1], [1.91, 0.12, 0.1, 0.6, 2]], { seg: 28, rings: 8 }), (x, y, z) => z < 0.52);
+  // both lips curl up at the corners, and thin out toward them, and both draw in there, so muzzle and jaw close into one corner that sinks into the cheek
+  const smile = (g) => K.lumpy(g, (v) => { const x = Math.abs(v.x); v.y = mix(v.y, 1.5, 0.62 * sstep(1.0, 0.6, v.z) + (v.y > 1.5 ? 0.16 * sstep(0.2, 0.6, x) : 0)) + 0.13 * (x / 0.6) ** 2; v.x *= 1 - 0.3 * sstep(0.86, 0.4, v.z); });
+  const muzzle = cull(K.loft([[1.5, 0.57, 0.5, 0.765, 2.3], [1.53, 0.6, 0.53, 0.765, 2.3], [1.66, 0.61, 0.53, 0.76, 2.3], [1.79, 0.54, 0.47, 0.71, 2.2], [1.87, 0.38, 0.32, 0.65, 2.1], [1.91, 0.12, 0.1, 0.6, 2]], { seg: 40, rings: 13 }), (x, y, z) => z < 0.42);
   skin.push(tie(smile(K.tint(muzzle, (x, y) => (y < 1.505 ? gum : CREAM))), 'head'));
-  const jaw = cull(K.loft([[1.2, 0.22, 0.2, 0.7, 2.2], [1.23, 0.42, 0.38, 0.72, 2.3], [1.34, 0.57, 0.51, 0.75, 2.3], [1.47, 0.61, 0.54, 0.765, 2.3], [1.5, 0.57, 0.5, 0.765, 2.3]], { seg: 28, rings: 4 }), (x, y, z) => z < 0.4);
+  const jaw = cull(K.loft([[1.2, 0.22, 0.2, 0.7, 2.2], [1.23, 0.42, 0.38, 0.72, 2.3], [1.34, 0.57, 0.51, 0.75, 2.3], [1.47, 0.61, 0.54, 0.765, 2.3], [1.5, 0.57, 0.5, 0.765, 2.3]], { seg: 40, rings: 7 }), (x, y, z) => z < 0.32);
   skin.push(tie(smile(K.tint(jaw, (x, y) => (y > 1.495 ? gum : blend(creamDeep, CREAM, sstep(1.2, 1.4, y))))), 'jaw'));
   skin.push(tie(flat(K.place(cull(K.ball(0.36, 0.1, 0.36, 12), (x, y) => y < 0.001), { p: [0, 1.48, 0.84] }), tongue), 'jaw'));
   // the back of the mouth: a dark pouch that stretches between head and jaw, so no coat shows behind the tongue
   skin.push(tie(flat(K.place(cull(K.ball(0.53, 0.16, 0.36, 10), (x, y, z) => z < 0.01), { p: [0, 1.545, 0.66] }), blend(gum, '#1a0418', 0.5)), (x, y) => { const t = sstep(1.62, 1.36, y); return { head: 1 - t, jaw: t }; }));
   // broad ox nose, and the two square lower teeth that oxen really have, worn over the lip with great pride
-  const nose = cull(K.lumpy(K.ball(0.25, 0.14, 0.12, 13), (v) => { v.x *= 1 + v.y * 1.3; }), (x, y, z) => z < -0.075);
+  const nose = cull(K.lumpy(K.ball(0.25, 0.14, 0.12, 18), (v) => { v.x *= 1 + v.y * 1.3; }), (x, y, z) => z < -0.075);
   hard.push(tie(flat(K.place(nose, { p: [0, 1.79, 1.16], r: [-0.35, 0, 0] }), DARK), 'head'));
-  for (const s of [-1, 1]) hard.push(tie(flat(K.place(cull(K.rbox(0.16, 0.19, 0.09, 0.03, 1), (x, y, z) => z < -0.01), { p: [s * 0.27, 1.585, 1.255], r: [-0.05, s * 0.3, s * -0.07] }), WHITE), 'jaw'));
+  for (const s of [-1, 1]) hard.push(tie(flat(K.place(K.rbox(0.16, 0.24, 0.1, 0.03, 1), { p: [s * 0.27, 1.56, 1.247], r: [-0.05, s * 0.3, s * -0.07] }), WHITE), 'jaw'));
 
   for (const [s, k] of [[-1, 'L'], [1, 'R']]) {
-    // horn: rooted beside the crown, down round the cheek and up again. Three broad ridges, each flaring to one crisp step, then a smooth darker tip
-    const path = new THREE.CatmullRomCurve3(HORN[look].map(([x, y, z]) => V3(s * x, y, z)), false, 'centripetal'), rows = [];
-    for (let i = 0; i < 3; i++) for (const [f, r] of [[0.03, 0.182], [0.5, 0.208], [1, 0.216]]) rows.push([(i + f) * 0.193, r, 0]); // [place along the horn, radius, dark]
-    for (const [v, r, d] of [[0.585, 0.186, 0], [0.635, 0.184, 0], [0.69, 0.176, 0], [0.77, 0.157, 0], [0.774, 0.156, 1], [0.86, 0.122, 1], [0.95, 0.066, 1], [1, 0.002, 1]]) rows.push([v, r, d]);
-    const N = 200, fr = path.computeFrenetFrames(N), n = rows.length - 1; let c = 0;
-    const h = K.skinGrid(12, n, (u, v) => { const [p, r] = rows[Math.round(v * n)], q = Math.round(p * N), a = u * TAU; return path.getPointAt(p).addScaledVector(fr.normals[q], Math.cos(a) * r).addScaledVector(fr.binormals[q], Math.sin(a) * r); });
-    hard.push(tie(K.crease(K.tint(h, () => (rows[Math.floor(c++ / 13)][2] ? blend(CREAM, '#a86a4c', 0.6) : CREAM)), 48), 'head'));
+    // horn: rooted beside the crown, down round the cheek and up again. Three broad ridges, each flaring to one crisp edge and sloping
+    // back in, then a smooth darker tip. Each run of rows is one smooth piece, and the crisp edges are where two pieces meet
+    const path = new THREE.CatmullRomCurve3(HORN[look].map(([x, y, z]) => V3(s * x, y, z)), false, 'centripetal'), N = 240, fr = path.computeFrenetFrames(N);
+    const runs = [[[0, 0.001], [0.005, 0.15], [0.03, 0.19], [0.1, 0.204], [0.16, 0.222]], [[0.16, 0.222], [0.195, 0.188], [0.24, 0.194], [0.3, 0.206], [0.36, 0.224]], [[0.36, 0.224], [0.395, 0.19], [0.44, 0.196], [0.5, 0.206], [0.56, 0.22]],
+      [[0.56, 0.22], [0.595, 0.185], [0.65, 0.181], [0.71, 0.171], [0.77, 0.157]], [[0.77, 0.157, 1], [0.83, 0.134, 1], [0.89, 0.103, 1], [0.95, 0.063, 1], [0.985, 0.03, 1], [1, 0.001, 1]]]; // [place along the horn, radius, dark]
+    for (const rows of runs) {
+      const n = rows.length - 1, mid = path.getPointAt((rows[0][0] + rows[n][0]) / 2); // built round its own middle, so the kit can tell the outside from the inside
+      const h = K.skinGrid(16, n, (u, v) => { const [p, w] = rows[Math.round(v * n)], r = look === 's' && p < 0.6 ? 0.2 + (w - 0.2) * (p < 0.04 ? 1 : 0.5) : w, q = Math.round(p * N), a = u * TAU; return path.getPointAt(p).sub(mid).addScaledVector(fr.normals[q], Math.cos(a) * r).addScaledVector(fr.binormals[q], Math.sin(a) * r); });
+      hard.push(tie(flat(h.translate(...mid), rows[0][2] ? blend(CREAM, '#a86a4c', 0.6) : CREAM), 'head'));
+    }
     // arm: smooth hide. It starts as a ball round its own joint, so the shoulder stays round however far it is raised, and ends in one round the wrist
     const A = at('arm' + k), E = at('fore' + k), H = at('hand' + k), D = E.clone().sub(A).normalize(), cap = (x) => Math.sqrt(1 - clamp(x, 0, 1) ** 2 * 0.96), fat = (v) => (0.28 - 0.08 * v) * cap(1 - v / 0.24) * cap((v - 0.86) / 0.14);
-    const arm = K.tube([A.clone().addScaledVector(D, -0.28), A, E, H.clone().addScaledVector(H.clone().sub(E).normalize(), 0.1)], fat, fat, { seg: 14, rings: 14, up: V3(0, 0, 1) });
+    const arm = K.tube([A.clone().addScaledVector(D, -0.28), A, E, H.clone().addScaledVector(H.clone().sub(E).normalize(), 0.1)], fat, fat, { seg: 16, rings: 18, up: V3(0, 0, 1) });
     skin.push(tie(paintY(arm, 0.65, 1.6, color, deep), (x, y, z) => { const b = clamp(V3(x, y, z).sub(E).dot(H.clone().sub(E)) / H.distanceToSquared(E), -1, 1), t = sstep(-0.6, 0.6, b), w = sstep(0.5, 0.95, b); return { ['arm' + k]: 1 - t, ['fore' + k]: t * (1 - w), ['wrist' + k]: w }; }));
-    // hand: a mitten with three thick fingers. It hangs, thumb forward, palm to the body
+    // hand: a palm and three thick fingers. It hangs, thumb forward, palm to the body. Every finger starts as a ball round its own knuckle,
+    // deep in the palm, so it stays seated however far it curls
     const P = (x, y, z) => V3(H.x + s * x, H.y + y, H.z + z);
-    const palm = K.loft([[-0.4, 0.1, 0.2, 0.02], [-0.33, 0.17, 0.29, 0.02], [-0.18, 0.2, 0.31, 0.02], [-0.02, 0.19, 0.24, 0.01], [0.1, 0.12, 0.14, 0], [0.13, 0.03, 0.03, 0]], { seg: 12, rings: 4 }); palm.translate(H.x, H.y, H.z); skin.push(tie(flat(palm, color), 'hand' + k));
-    const digit = (pts, w, up, j) => { const r = (v) => w * Math.sqrt(1 - clamp((v - 0.5) * 2, 0, 1) ** 2 * 0.75), f = K.tube(pts, r, r, { seg: 7, rings: 4, up }); skin.push(tie(flat(f, color), j)); };
-    for (const [i, z] of [[0, 0.21], [1, 0.01], [2, -0.19]]) { const l = i === 1 ? 1.08 : 1; digit([P(0, -0.26, z), P(0.02, -0.42 * l, z * 1.08), P(-0.04, -0.63 * l, z * 1.08)], 0.122, V3(0, 0, 1), 'fing' + k); }
-    digit([P(-0.02, -0.1, 0.16), P(-0.07, -0.2, 0.34), P(-0.13, -0.38, 0.41)], 0.12, V3(1, 0, 0), 'thumb' + k);
+    const palm = K.loft([[-0.43, 0.03, 0.1, 0.01], [-0.41, 0.1, 0.2, 0.01], [-0.35, 0.155, 0.275, 0.01], [-0.22, 0.19, 0.305, 0.02], [-0.06, 0.2, 0.265, 0.015], [0.07, 0.17, 0.2, 0], [0.14, 0.1, 0.115, 0], [0.165, 0.03, 0.03, 0]], { seg: 18, rings: 9 }); palm.translate(H.x, H.y, H.z); skin.push(tie(flat(palm, color), 'hand' + k));
+    for (const [i, z] of [[0, 0.195], [1, 0.005], [2, -0.185]]) { const l = i === 1 ? 1.09 : 1; skin.push(tie(flat(digit([P(0, -0.3, z), P(0.025, -0.42 * l, z * 1.06), P(-0.03, -0.54 * l, z * 1.1)], 0.098, 0.098), color), 'fing' + k)); }
+    skin.push(tie(flat(digit([P(-0.04, -0.12, 0.18), P(-0.07, -0.22, 0.35), P(-0.13, -0.33, 0.42)], 0.108, 0.104), color), 'thumb' + k));
     // foot: one broad plain hoof, the sole wider than the top, and a plain leg above it
     const [fx, , fz] = JOINTS['foot' + k], hoof = K.loft([[0, 0.31, 0.37, 0.12, 2.5], [0.04, 0.335, 0.39, 0.12, 2.5], [0.2, 0.3, 0.34, 0.06, 2.4], [0.33, 0.25, 0.25, 0, 2.2]], { seg: 20, rings: 3, capB: false });
     hoof.translate(fx, 0, fz); skin.push(tie(flat(hoof, DARK), 'foot' + k));
-    const leg = K.loft([[0.24, 0.24, 0.24, 0], [0.27, 0.31, 0.31, 0], [0.4, 0.33, 0.33, 0], [0.66, 0.26, 0.26, 0]], { seg: 14, rings: 2, capB: false }); leg.translate(fx, 0, 0.17); skin.push(tie(flat(leg, coat), 'foot' + k));
+    const leg = K.loft([[0.24, 0.24, 0.24, 0], [0.27, 0.31, 0.31, 0], [0.4, 0.33, 0.33, 0], [0.66, 0.27, 0.27, 0], [0.86, 0.2, 0.2, 0], [0.96, 0.05, 0.05, 0]], { seg: 16, rings: 5 }); leg.translate(fx, 0, 0.17); skin.push(tie(flat(leg, coat), 'foot' + k));
   }
 
   // crown: one thick plain band that rises into five points, and the cushion
   const C = at('crown'), pts = 5;
-  const wall = K.crease(K.skinGrid(20, 5, (u, v) => {
+  const wall = K.crease(K.skinGrid(30, 5, (u, v) => {
     const a = u * TAU, j = Math.round(v * 5) % 5, x = u * pts, p = Math.max(0, 1 - Math.abs(x - Math.round(x)) * 2.1), top = 0.21 + 0.3 * p; // outer foot, outer waist, outer top, inner top, inner foot
     const [y, r] = [[0, 0.46], [0.13, 0.46], [top, 0.46 + 0.03 * p], [top, 0.395 + 0.05 * p], [0, 0.38]][j], R = r + y * 0.2; return V3(Math.sin(a) * R, y, Math.cos(a) * R);
   }), 32); wall.translate(C.x, C.y, C.z); hard.push(tie(paintY(wall, C.y, C.y + 0.5, blend(GOLD, '#e07a10', 0.15), GOLD), 'crown'));
@@ -245,13 +253,13 @@ export default {
   blurb: 'A musk ox monarch who wears his own coat as a royal robe. He keeps the purple body, cream horns and belly, big eyes, dark feet and five-point crown of the original. The red cushion in the crown is where to stomp.',
   build, animate, anims: ['idle', 'walk', 'slam', 'roar', 'dizzy', 'hurt', 'defeated', 'bounced'],
   // pos is the place at rest. `joint` names the joint a shape rides on: the stomp target swings a long way in "dizzy"
-  hitbox: (o = {}) => { const k = sizeOf(o) / BASE, { head = 1, crown = 1, handL: hand = 1 } = BUILD[lookOf(o)], up = (y) => 1.55 + (y - 1.55) * head, fwd = (z) => 0.02 + (z - 0.02) * head, low = 0.8 - 0.62 * hand; return [
+  hitbox: (o = {}) => { const k = sizeOf(o) / BASE, { head = 1, crown = 1, handL: hand = 1 } = BUILD[lookOf(o)], up = (y) => 1.55 + (y - 1.55) * head, fwd = (z) => 0.02 + (z - 0.02) * head; return [
     { type: 'cylinder', size: [1.06, 1.5], pos: [0, 0.3, -0.05], joint: 'chest', note: 'coat and belly: solid' },
     { type: 'cylinder', size: [0.84 * head, 1.12 * head], pos: [0, up(1.36), fwd(0.36)], joint: 'head', bouncy: true, note: 'head and muzzle: a stomp here counts too. Moves with joint head' },
     { type: 'cylinder', size: [0.52 * head * crown, 0.47 * head * crown], pos: [0, up(2.44), fwd(0.15)], joint: 'crown', bouncy: true, note: 'crown and cushion: stomp here. Moves with joint crown' },
     ...[-1, 1].flatMap((s) => { const q = s < 0 ? 'L' : 'R'; return [
       { type: 'capsule', size: [0.27, 0.85], pos: [1.04 * s, 0.93, -0.07], joint: 'arm' + q, note: 'upper arm: solid' },
-      { type: 'capsule', size: [0.29 * hand, 1.4 - low], pos: [1.23 * s, low, 0.06], joint: 'fore' + q, note: 'forearm and hand: solid. Its joint is the elbow, so it follows a raised or planted hand' }]; }),
+      { type: 'capsule', size: [0.29 * hand, 0.86 * hand], pos: [1.23 * s, 0.87 - 0.69 * hand, 0.19], joint: 'hand' + q, note: 'wrist and hand: solid. Its joint is the wrist, so it follows a raised or planted hand' }]; }),
     { type: 'box', size: [1.7, 0.4, 0.82], pos: [0, 0, 0.29], joint: 'all', note: 'hooves' },
   ].map((h) => ({ ...h, size: h.size.map((v) => +(v * k).toFixed(3)), pos: h.pos.map((v) => +(v * k).toFixed(3)) })); },
   sizes: { s: { scale: 0.5, label: 'Small Boss', note: 'A young pretender: bigger head, horn buds, and a crown he has to grow into.' }, l: { scale: 1.36, label: 'Big Boss', note: 'Heavier hands.' }, xl: { scale: 1.82, label: 'Huge Boss', note: 'Small head on a mountain of coat, great hands, and horns that sweep above his brow.' } },
@@ -259,5 +267,5 @@ export default {
   bounce: 'The cushion sinks first, then his whole body squashes, the coat flares and the crown hops.',
   notes: 'Main colours: BODY (the maker option, passed as color), CREAM, GOLD, DARK, RED, WHITE. Coat and brows are worked out from them. Boss size 1 to 4: pass size as a number, or bossSize; 2.2 is the size he was modelled at, and the hitbox follows. Under 1.6 he gets the small build, over 2.7 the big one, over 3.4 the huge one. phase 3 changes only the resting face, to determined. '
     + 'Slam: warning until 1.12 s, palms hit the ground at 1.3 s, 1.4 m in front of him, 3 s long. Roar: the shout runs 0.95 to 2.1 s of 3 s. Hurt 1.4 s, dizzy loops at 2.4 s. "defeated" gets up at 5.3 s only so the gallery can loop: hold it before then. Walk covers 1 m a second at size 2.2: play it at (speed / 1 m) x (2.2 / size) so the hooves do not slide. Horns are walk-through on purpose. '
-    + 'Hitbox: every shape has a joint field. Take its offset from that joint with idle at 0 s and carry it with the joint each frame, above all head and crown in "dizzy", where the cushion bows forward and down. Each arm is two shapes, on its shoulder joint and its elbow joint. Joints: all, hips, chest, coat, head, jaw, crown, cushion, armL/R, foreL/R, wristL/R, handL/R, fingL/R, thumbL/R, footL/R. Sockets: headTop, mouth, palmL, palmR.',
+    + 'Hitbox: every shape has a joint field. Take its offset from that joint with idle at 0 s and carry it with the joint each frame, above all head and crown in "dizzy", where the cushion bows forward and down. Each arm is two shapes, on its shoulder joint and its wrist joint. Joints: all, hips, chest, coat, head, jaw, crown, cushion, armL/R, foreL/R, wristL/R, handL/R, fingL/R, thumbL/R, footL/R. Sockets: headTop, mouth, palmL, palmR.',
 };
