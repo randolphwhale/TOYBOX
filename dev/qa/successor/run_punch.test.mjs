@@ -116,6 +116,19 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   S.key('KeyF'); S.run(2); S.key('KeyF', false); S.run(3); ok(casts.length === 1, 'F still casts the marked card', casts.join()); clean(S, 'spells');
   const O = stage(); O.ctx.spells.add('fireball'); let over = 0; O.ctx.events.on('spell', (e) => { if (e.overcast) over++; }); O.tap('Digit1'); O.run(2); O.mouse(2); O.run(75); O.mouse(2, false); O.run(3); ok(over === 1, 'holding attack overcasts', over);
 }
+// ------------------------------------------------------------------------------------------------ the step of a punch stops at a ledge, as tiptoe does
+{
+  const V3 = THREE.Vector3, top = () => [P('block', [0, 3, 0], {}, [3, 1, 3])];
+  const edge = (S, y) => { let z = 0; while (S.w.ctx.world.groundAt(0, z, y + 0.3, 0.6)?.y > y - 0.3) z += 0.01; return z; };
+  const put = (S, z, y) => { const { p } = S; p.teleport(new V3(0, y + 0.02, z)); p.yaw = 0; p.vel.set(0, 0, 0); S.run(10); p.yaw = 0; };
+  const Y = 4, S0 = stage(top()); put(S0, 0, Y); const y = S0.p.pos.y, e = edge(S0, y); ok(y > 1 && e > 0.5 && e < 9, 'the test ledge is there', `${f2(y)} ${f2(e)}`);
+  let fell = 0, min = 9, steps = 0; for (const gap of [0.02, 0.1, 0.2, 0.35, 0.5, 0.8, 1.2]) { const S = stage(top()), { p } = S; put(S, e - gap, y); const z0 = p.pos.z; for (let k = 0; k < 9; k++) { S.click(2); S.run(8); } S.run(30); if (!p.grounded || p.pos.y < y - 0.05) fell++; min = Math.min(min, e - p.pos.z); if (p.pos.z - z0 > 0.05) steps++; }
+  ok(!fell && min > 0, 'nine punches at a ledge never carry him off it', `fell ${fell}, closest ${f2(min)} m`); ok(steps >= 4, 'and he still steps in where there is room', steps);
+  const F = stage([...top(), P('block', [0, 3, 2 * e + 0.9], {}, [3, 1, 3]), P('enemy_walker', [0, y, e + 1.0], { behavior: 'stand', speed: 0, hp: 50 })]); put(F, e - 0.3, y); for (let k = 0; k < 6; k++) { F.click(2); F.run(8); } F.run(20); ok(F.p.grounded && F.p.pos.y > y - 0.05 && F.p.pos.z < e, 'nor does the longer step towards a foe across a gap', `${f2(F.p.pos.z)} of ${f2(e)}`);
+  const R = stage(top()); put(R, e - 2.2, y); R.key('KeyW'); R.w.camera.yaw = 0; R.p.vel.z = 8.5; R.run(6); R.click(2); R.run(40); ok(R.p.pos.z > e || R.p.pos.y < y - 0.1, 'running off by himself still works while punching', `${f2(R.p.pos.z)}`);
+  const L = stage([P('block', [0, 0.4 - 1, 0], {}, [3, 1, 3])]), ly = L.p.pos.y; if (ly > 0.2 && ly < 0.6) { put(L, edge(L, ly) - 0.1, ly); for (let k = 0; k < 6; k++) { L.click(2); L.run(8); } L.run(20); ok(L.p.pos.y < ly - 0.1, 'a low step down does not stop him', f2(L.p.pos.y)); } else ok(false, 'the low step is there', f2(ly));
+  clean(S0, 'ledges');
+}
 // ------------------------------------------------------------------------------------------------ recordings, saved controls, names
 {
   const S = stage(); S.ctx.spells.add('fireball'); let casts = 0; S.ctx.events.on('spell', (e) => { if (e.cast) casts++; });
