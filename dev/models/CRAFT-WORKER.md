@@ -22,7 +22,7 @@ You have no other job and no deadline. The owner has said that earlier workers r
 
 ## Technical
 - Your file is `src/successor/models/r3/<id>.js`; replace its content. Helpers go in the same file, or in `_platforms_<id>.js`. Edit nothing else: not worldkit.js, not `_plain.js`, not another piece. Import only from `../worldkit.js` and, if useful, `./_plain.js`. Do not import `_p_*.js`: that is the round 2 look.
-- Same module shape as now: `id, label, family, size, build(opts), animate(g, t, opts), variants, hitbox, notes`. Keep `opts` names, footprint, walkable heights and origin (bottom centre, front +Z, metres; Pip is 2.1 m tall). Keep moving node names where they still make sense and report every name the game must drive.
+- Same module shape as now: `id, label, family, size, build(opts), animate(g, t, opts), variants, hitbox, notes`. Keep `opts` names, footprint, walkable heights and origin (bottom centre, front +Z, metres; Lad is 2.1 m tall). Keep moving node names where they still make sense and report every name the game must drive.
 - `build` and `animate` are pure: no clock, no Math.random. Animations loop, with wind-up, contact and follow-through where the piece acts.
 - **Resizable pieces are rebuilt at their real size.** Frame, bolts and boards keep their size in metres and repeat; texture never stretches. Check a small, a long and a big one.
 - Closed from every side, undersides modelled, nothing floating, poking through or flickering (coplanar faces need at least 4 mm between them, more on big pieces).
@@ -36,7 +36,7 @@ You have no other job and no deadline. The owner has said that earlier workers r
 2. Sketch at least three clearly different designs **as rough 3D builds** (in `/tmp/work-<id>/`; the shot tool takes a file path, so import the kit by absolute path) and render each. Choose with reasons.
 3. Build the best one. Then at least six rounds of: render, open the picture with Read, name the three weakest things as a strict art director, fix them. Look from the game camera, from below, and close up.
    - `node dev/models/shot.mjs <id> [--variant=0] [--t=1.2] [--zoom=1.6] [--tag=x] [--night] [--views='[["low",-0.6,-0.25],["top",0,1.3],["close",0.5,0.4]]']` prints the picture path. Always pass a tag that is yours.
-   - `node dev/models/compare.mjs <id> --tag=x`: Build 42, round 2 and yours beside Pip. This is what the owner will see. Yours must win clearly in every row.
+   - `node dev/models/compare.mjs <id> --tag=x`: Build 42, round 2 and yours beside Lad. This is what the owner will see. Yours must win clearly in every row.
    Four CPU cores are shared by nine workers: run one render at a time, never in a loop of many.
 4. Ask of the last pictures: clay? phone game? less than Build 42? cluttered? would it pass in a first-party 3DS game? If you hesitate on any, carry on.
 5. Do not commit, push, publish or message anyone, and do not start other agents.

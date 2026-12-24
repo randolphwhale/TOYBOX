@@ -11,7 +11,7 @@ Look at every variant, several moments of the animation, below, close up, and th
 
 Answer, with evidence from pictures you opened:
 1. Clay? Phone game? Less than Build 42 (feature by feature)? Cluttered or noisy? Yes or no each, and why.
-2. Beside the approved pieces and Pip: same game, same amount of detail, same brightness and saturation?
+2. Beside the approved pieces and Lad: same game, same amount of detail, same brightness and saturation?
 3. Does it say what it does within half a second at handheld size? Is it itself, and not its neighbour?
 4. Verdict: PASS or BACK. PASS only if you would put it in the finished game as it stands.
 5. The changes that would improve it most, at most six, in order, each concrete enough to do (which part, what is wrong, what it should become). Say what to REMOVE or calm as readily as what to add. List defects separately.

@@ -1,6 +1,6 @@
-// Page of compare.mjs: the Build 42 model, the round 2 model and the new one, each beside Pip on the same grass, same cameras.
+// Page of compare.mjs: the Build 42 model, the round 2 model and the new one, each beside Lad on the same grass, same cameras.
 import * as THREE from 'three';
-import { makePip } from './pip.js';
+import { makeLad } from './lad.js';
 import { lights, contentBox } from './stage.js';
 import { terrainBlockMesh } from '../../src/gfx/terrainBlock.js';
 import now from 'PIECE';
@@ -28,7 +28,7 @@ window.compare = async ({ legacy, variant = -1, t = null, zoom = 1, w = 640, h =
   L.forEach(([name, model], i) => {
     const b = contentBox(model), s = new THREE.Scene(), sz = ref.getSize(new THREE.Vector3()), gw = Math.max(sz.x, sz.z) * 1.35 + 5, ground = terrainBlockMesh(gw, 2, gw), y0 = Math.min(0, b.min.y); s.background = new THREE.Color(0x8fd3ff);
     ground.position.set(ref.getCenter(new THREE.Vector3()).x + 0.4, y0 - 2.002, ref.getCenter(new THREE.Vector3()).z); s.add(ground, model); lights(s, Math.max(3, sz.length() * 0.85), ref.getCenter(new THREE.Vector3()));
-    const pip = makePip(1); pip.position.set(ref.max.x + 0.75, y0, ref.getCenter(new THREE.Vector3()).z); s.add(pip); const all = ref.clone().union(contentBox(pip)).getBoundingSphere(new THREE.Sphere());
+    const lad = makeLad(1); lad.position.set(ref.max.x + 0.75, y0, ref.getCenter(new THREE.Vector3()).z); s.add(lad); const all = ref.clone().union(contentBox(lad)).getBoundingSphere(new THREE.Sphere());
     V.forEach(([a, e, m], j) => { const D = all.radius * (m ? 1.1 : 0.92) / zoom / Math.sin(16 * Math.PI / 180), c = all.center; cam.position.set(c.x + Math.sin(a) * Math.cos(e) * D, c.y + Math.sin(e) * D, c.z + Math.cos(a) * Math.cos(e) * D); cam.lookAt(c); cam.near = D / 100; cam.far = D * 40; cam.updateProjectionMatrix();
       if (m) r.setSize(320, 240, false); r.render(s, cam); q.imageSmoothingEnabled = !m; q.drawImage(r.domElement, i * w, j * h, w, h); if (m) r.setSize(w, h, false);
       if (!j) { q.font = `bold ${h / 20 | 0}px sans-serif`; q.fillStyle = '#0009'; q.fillRect(i * w, 0, q.measureText(name).width + 24, h / 14); q.fillStyle = '#fff'; q.fillText(name, i * w + 12, h / 19); } });

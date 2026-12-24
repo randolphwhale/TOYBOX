@@ -93,7 +93,7 @@ function applyFaceDrag(ed, e) {
   let scale = [...b.scale];
   if (sm === 'radial') { scale = [b.scale[0] * k, b.scale[1], b.scale[2] * k]; }
   else scale[i] = E1 / base;
-  scale = clampScale(def, scale);
+  scale = clampScale(def, scale, b.scale);
   const E1c = (sm === 'radial' ? scale[i] : scale[i]) * base; k = E1c / E0; const dd = E1c - E0;
   const pos = [...b.pos];
   if (f.ax === 'y') { if (f.s < 0) pos[1] = r3(b.pos[1] - dd); }
@@ -125,7 +125,7 @@ function fillGap(ed, part, f) {
   if (!Number.isFinite(best) || best < 0.02) { ed.ui.toast(Number.isFinite(best) ? 'Already touching in that direction' : 'Nothing to reach in that direction', 'info', 1500); return; }
   const def = ed.def(part.type); const i = AX[f.ax]; const E0 = S[i]; let scale = [...part.scale];
   if (H.sm === 'radial') { const k = (E0 + best) / E0; scale = [scale[0] * k, scale[1], scale[2] * k]; } else scale[i] = (E0 + best) / (H.base[i] || 1);
-  scale = clampScale(def, scale); const dd = scale[i] * (H.base[i] || 1) - E0; const pos = [...part.pos];
+  scale = clampScale(def, scale, part.scale); const dd = scale[i] * (H.base[i] || 1) - E0; const pos = [...part.pos];
   if (f.ax === 'y') { if (f.s < 0) pos[1] = r3(pos[1] - dd); } else { pos[0] = r3(pos[0] + (f.dir[0] * dd) / 2); pos[2] = r3(pos[2] + (f.dir[2] * dd) / 2); }
   ed.editSelected(() => ({ pos, scale: scale.map(r3) }), 'Fill the gap'); ed.sound?.('place');
   ed.ui.toast(`Extended ${dd.toFixed(2).replace(/\.?0+$/, '')} m to touch the next part`, 'good', 1400);

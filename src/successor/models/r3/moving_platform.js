@@ -80,6 +80,6 @@ export default {
   palette: [{ key: 'body', label: 'Deck', design: '#25cfbf', shades: ['#12bcab'] }, { key: 'trim', label: 'Skirt and bars', design: '#ffcf1f', shades: [] }, { key: 'lamp', label: 'Lamps', design: '#ffa01c', shades: ['#e87a1c'] }],
   paletteKeeps: ['#dbe4f7'],
   hitbox: (opts = {}) => { const [w, d] = sized(opts); return [{ type: 'box', size: [w, TOP, d], note: 'solid, stand on it. The cog that shows below it is harmless' }]; },
-  blurb: 'A flat platform that carries Pip along its route. The wheels underneath roll with the distance travelled, and the lamps show which way it is going.',
+  blurb: 'A flat platform that carries Lad along its route. The wheels underneath roll with the distance travelled, and the lamps show which way it is going.',
   notes: 'A toy machine that glides through the air: a plain teal slab on a yellow skirt, with one big steel cog lying flat under it that turns with the distance travelled. The teal deck, yellow skirt, two yellow bars, four orange corner lamps and the gears underneath all come from Build 42. Long ones carry two cogs that mesh.',
 };

@@ -132,7 +132,7 @@ export function breakPose(g, u, { dir = [0, 1, 0], floor = 0 } = {}) {
   for (let i = 0; i < id.length; i++) { const k = T[id[i]], c = list[id[i]].c; A.fromArray(p0, i * 3).sub(c); A.x *= k.fx; A.z *= k.fx; A.y *= k.fy; A.multiplyScalar(k.s).applyQuaternion(k.q).add(k.o); P.setXYZ(i, A.x, A.y, A.z); X.fromArray(n0, i * 3).applyQuaternion(k.q); N.setXYZ(i, X.x, X.y, X.z); }
   P.needsUpdate = N.needsUpdate = true; mesh.geometry.boundingBox = mesh.geometry.boundingSphere = null; // the pieces roam: measured again when asked
 }
-// A bonk by a small Pip: the block hops and drops back. u = seconds since the bonk, 0.24 s long.
+// A bonk by a small Lad: the block hops and drops back. u = seconds since the bonk, 0.24 s long.
 export function bumpPose(g, u) { const b = g.getObjectByName('body'), k = clamp(u / 0.24); b.position.y = Math.sin(k * Math.PI) * 0.26; b.scale.set(1 + Math.sin(k * TAU) * 0.03, 1 - Math.sin(k * TAU) * 0.05, 1 + Math.sin(k * TAU) * 0.03); }
 
 // ------------------------------------------------------------------ the piece

@@ -24,5 +24,5 @@ export default {
   animate: pose,
   variants: [{ label: 'Shut', opts: {} }, { label: 'Opening', opts: { state: 'opening' } }, { label: 'Open', opts: { state: 'open' } }, { label: 'Boss, shut', opts: { boss: true } }, { label: 'Boss, open', opts: { boss: true, state: 'open' } }],
   hitbox: [{ type: 'cylinder', size: [0.98, 0.17], pos: [0, 0, 0], note: 'low enough to walk straight over, open or shut' }],
-  notes: 'A round trapdoor made of two rows of big teeth. Just before enemies arrive the teeth pull apart and show a glowing hole. Ordinary points are purple and boss points are red. Pip can walk over it, open or shut.',
+  notes: 'A round trapdoor made of two rows of big teeth. Just before enemies arrive the teeth pull apart and show a glowing hole. Ordinary points are purple and boss points are red. Lad can walk over it, open or shut.',
 };

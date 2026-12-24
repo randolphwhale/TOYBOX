@@ -24,7 +24,7 @@ const _l = [0, 0], _d2 = [0, 0], _v = new THREE.Vector3(), _ov = { out: [] };
 // a climb-flagged SOLID wall / column (CONTRACTS3 2: `climb` on a solid desc): the hero hangs off its face, not its centre plane
 const solidClimb = (c) => !!c && (c.mask & MASK.SOLID) !== 0 && c.flags?.solid !== false;
 const planeOffset = (c,s) => (c.desc?.standoff ?? .42)*s + (solidClimb(c) ? c.hz || 0 : 0);
-// A trunk is a pole with a girth: desc.girth = [[height, radius], ...] from its roots up, before scaling. Pip hangs off its
+// A trunk is a pole with a girth: desc.girth = [[height, radius], ...] from its roots up, before scaling. Lad hangs off its
 // bark however thick it is there.
 export function girthOf(c,y=c?.maxY) {
   const G=c?.desc?.girth; if (!G) return 0;
@@ -33,7 +33,14 @@ export function girthOf(c,y=c?.maxY) {
   const [a,ra]=G[i], [b,rb]=G[i+1] || G[i];
   return k*(b>a ? ra+(rb-ra)*clamp((h-a)/(b-a),0,1) : ra);
 }
-const poleOffset = (c,s,y) => c.desc?.girth ? girthOf(c,y)+.38*s : solidClimb(c) ? (c.r || c.hx || .1)+.42*s : Math.max((c.desc?.standoff ?? .5)*s, .11+.38*s);
+// How thick the thing in his arms is, when it is too thick to close a mitten round: a trunk, a solid column, or a pole made
+// larger in the editor (its reach grows with it). 0 = a thin pole.
+export function barkOf(c,y) {
+  if (!c) return 0; if (c.desc?.girth) return girthOf(c,y);
+  const r=solidClimb(c) ? c.r || 0 : .15*(c.desc?.radius ? c.r/c.desc.radius : 1);
+  return r>.2 ? r : 0;
+}
+const poleOffset = (c,s,y) => c.desc?.girth ? girthOf(c,y)+.38*s : solidClimb(c) ? (c.r || c.hx || .1)+.42*s : Math.max((c.desc?.standoff ?? .5)*s, (barkOf(c) || .11)+.38*s);
 const ease = k => k*k*(3-2*k);
 export const climbKindOf = (c) => (c && (c.desc?.climb || c.flags?.climb)) || null;
 const HANDS = 1.55; // hands above the feet while hanging on a ladder / net / pole (x scale)

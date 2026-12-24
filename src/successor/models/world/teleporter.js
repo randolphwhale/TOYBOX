@@ -32,5 +32,5 @@ export default {
   animate(g, t) { pose(g, t); },
   variants: [{ label: 'Red heart pair', opts: { channel: 'A' } }, { label: 'Blue star pair', opts: { channel: 'B' } }, { label: 'Green clover pair', opts: { channel: 'C' } }, { label: 'Yellow sun pair', opts: { channel: 'D' } }, { label: 'Purple moon pair', opts: { channel: 'E' } }],
   hitbox: [{ type: 'cylinder', size: [1.08, TOP], pos: [0, 0, 0], note: 'pad, stand on it' }],
-  notes: 'A low round pad. Two hoops rise from it one after the other, so it reads as something that lifts you away. Two pads that belong together share a colour and a picture, such as a heart or a star. The hoops are light and Pip passes through them; the old posts are gone, so you can step on from any side.',
+  notes: 'A low round pad. Two hoops rise from it one after the other, so it reads as something that lifts you away. Two pads that belong together share a colour and a picture, such as a heart or a star. The hoops are light and Lad passes through them; the old posts are gone, so you can step on from any side.',
 };

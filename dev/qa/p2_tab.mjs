@@ -2,7 +2,7 @@
 // Pip doesn't have the blinking animation / i-frames ... it's every camera style".
 // Root cause: App's window keydown listener left play on Tab, then the Editor's own window keydown listener (registered later, so it
 // runs next on the SAME event) found itself active again and took the same fresh Tab as "Play": a tap = editor -> play at once, a fresh
-// World with Pip at the start and no respawn. Holding: the auto-repeat (ignored by the editor) then left play for real.
+// World with Lad at the start and no respawn. Holding: the auto-repeat (ignored by the editor) then left play for real.
 // Since 23 Dec 2026 Tab is crouch and Backspace goes back to the editor (Tab in the editor still starts play).
 // Design now: Tab in the editor starts play, Backspace in play goes back, tap or hold, exactly once per press; Play from the editor always starts
 // the level fresh from the start (no mid-play teleport); auto-repeats never switch again; in a built game (GameRunner) Backspace does nothing

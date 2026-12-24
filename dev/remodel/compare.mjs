@@ -1,5 +1,5 @@
 // node dev/remodel/compare.mjs <section or id...> [--out=/tmp/shots/compare.jpg] [--cols=1]
-// One picture for w: every piece of a section as legacy, last round, new and Pip, standing in one line at real size.
+// One picture for w: every piece of a section as legacy, last round, new and Lad, standing in one line at real size.
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { serve } from './serve.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), { chromium } = createRequire('/')('playwright'), a = process.argv.slice(2), opt = Object.fromEntries(a.filter((x) => x.startsWith('--')).map((x) => x.slice(2).split('=')));
 const ids = a.filter((x) => !x.startsWith('--')).flatMap((n) => { const f = `${HERE}/sections/${n}.json`; return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)).batches.flatMap((b) => b.pieces.map((p) => p.id || p)) : [n]; });

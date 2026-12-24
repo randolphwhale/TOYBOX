@@ -4,7 +4,7 @@
 
 ## What to build first
 
-A maker opens a blank level, draws a floor, places a starter pedestal and adds a patch of encounter grass. They pick **After sunset** on one species, paint four bars of music, and set the grass to bring in a soft drum track. They press Play, choose a pet with E and watch it follow Pip. As dusk falls they hear the drums, meet the night species, and bring it back to a house they built from the same pieces as the street outside.
+A maker opens a blank level, draws a floor, places a starter pedestal and adds a patch of encounter grass. They pick **After sunset** on one species, paint four bars of music, and set the grass to bring in a soft drum track. They press Play, choose a pet with E and watch it follow Lad. As dusk falls they hear the drums, meet the night species, and bring it back to a house they built from the same pieces as the street outside.
 
 This is the first complete example I would build. It exercises the ambitious parts of the overhaul in a level small enough to debug. Each step should also work by itself. Someone building a platformer should be able to borrow the drum track, the clock, or a single front door.
 

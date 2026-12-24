@@ -2,7 +2,7 @@
 // three.js, so it can be used from any chunk and tested in Node.
 //
 // A piece stores its books in part.props:
-//   readable : bool    Pip can read the books on it (off: it is only furniture)
+//   readable : bool    Lad can read the books on it (off: it is only furniture)
 //   $books   : [Book]  what the maker wrote ('$' keys pass through validate, copy, undo and share codes unchanged)
 // Book: { id, title, author, text, spine: 'thin'|'medium'|'thick', color: '#rrggbb', page: 'old'|'fancy'|'modern', signal }
 //   text    as long as the maker likes. A blank line starts a new paragraph, "# " at the start of a line makes a chapter heading,

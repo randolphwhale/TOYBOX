@@ -1,25 +1,25 @@
-// Pipmobile, the basic kart (id kart_racer, once "Racing Kart"): a round red body on four fat wheels with a yellow wing, side pods, and an engine with two pipes. Karts get a little more
+// Ladmobile, the basic kart (id kart_racer, once "Racing Kart"): a round red body on four fat wheels with a yellow wing, side pods, and an engine with two pipes. Karts get a little more
 // detail than other pieces, because the game will have many of them, each with its own stats (dev/remodel/DETAIL.md).
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, sstep, THREE } = K;
 export const BOUNCE_LOOP = 1.6;
 const bump = (u, a, b) => (u <= a || u >= b ? 0 : Math.sin((u - a) / (b - a) * Math.PI));
-export function seatPip(M, pip) { pip.root.position.set(0, -.345 * 1.25, 0); M.J.seat.add(pip.root); return pip; }
-function sitPip(M, pip, t, anim, dt = 1 / 60) {
-  const R = pip.joints, w = V3(); pip.pose(t, 'drive', dt);
+export function seatLad(M, lad) { lad.root.position.set(0, -.345 * 1.25, 0); M.J.seat.add(lad.root); return lad; }
+function sitLad(M, lad, t, anim, dt = 1 / 60) {
+  const R = lad.joints, w = V3(); lad.pose(t, 'drive', dt);
   for (const [k, s] of [['L', -1], ['R', 1]]) { R['leg' + k].rotation.set(-1.3, 0, s * .1); R['shin' + k].rotation.x = .95; R['foot' + k].rotation.set(.1, s * .1, 0); }
   const h = (t % BOUNCE_LOOP) - .12, sq = anim === 'bounced' && h > 0 ? (h < .09 ? K.ease(h / .09) : K.jelly(h - .09, 2.9, 3.6)) : 0, st = M.J.wheel.rotation.z;
   R.spine.rotation.set(.05 + .16 * sq - (anim === 'boost' ? .08 : 0), 0, -M.J.body.rotation.z * .9 - st * .05); R.head.rotation.x += .14 * sq; R.head.rotation.y = R.head.rotation.y * .4 - st * .28; R.head.rotation.z = -M.J.body.rotation.z * .6; R.head.scale.set(1 + .06 * sq, 1 - .1 * sq, 1 + .06 * sq); R.pom.scale.setScalar(1); R.pom.rotation.x += -.9 * sq; R.hips.position.y += .1 * (h > .2 && anim === 'bounced' ? bump(h, .2, .5) : 0);
-  for (const [i, b] of pip.rig.tails.entries()) b.forEach((n, j) => { n.rotation.x = j ? -.16 + .16 * Math.sin(t * 9 - j * 1.2 + i) : 1.72 + .1 * Math.sin(t * 7 + i); });
-  M.root.updateMatrixWorld(true); for (const k of ['L', 'R']) pip.reach(k, M.J['grip' + k].getWorldPosition(w));
+  for (const [i, b] of lad.rig.tails.entries()) b.forEach((n, j) => { n.rotation.x = j ? -.16 + .16 * Math.sin(t * 9 - j * 1.2 + i) : 1.72 + .1 * Math.sin(t * 7 + i); });
+  M.root.updateMatrixWorld(true); for (const k of ['L', 'R']) lad.reach(k, M.J['grip' + k].getWorldPosition(w));
 }
 const L1 = 0.11, L2 = 0.2, w = V3(), a = V3();
 export function grip(M, p, k) { // palm exactly on the rim, elbow bent as much as it needs
   M.J['grip' + k].getWorldPosition(w); p.reach(k, w); const arm = p.joints['arm' + k], d = Math.min(L1 + L2 - 1e-4, arm.getWorldPosition(a).distanceTo(w) / 1.25);
   arm.rotateX(Math.acos(K.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1))); p.joints['fore' + k].rotation.x = Math.acos(K.clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)) - Math.PI;
 }
-export function drivePip(M, p, t, anim, dt) { sitPip(M, p, t, anim, dt); M.root.updateMatrixWorld(true); grip(M, p, 'L'); grip(M, p, 'R'); }
+export function driveLad(M, p, t, anim, dt) { sitLad(M, p, t, anim, dt); M.root.updateMatrixWorld(true); grip(M, p, 'L'); grip(M, p, 'R'); }
 export const KART_PAINTS = { red: '#ee3b34', blue: '#3b7df0', green: '#3fb850', yellow: '#ffc928' };
 const YELLOW = '#ffcd2e', DARK = '#33323f';
 const cache = {};
@@ -57,11 +57,11 @@ export function poseKart(M, t, anim = 'idle') {
 }
 const ANIMS = ['idle', 'drive', 'drift', 'bounced'];
 export default {
-  id: 'kart_racer', label: 'Pipmobile', family: 'Karts',
-  blurb: 'The basic kart, now called the Pipmobile: a smooth red body, four fat wheels, a yellow wing, cream side pods and a small engine with two exhaust pipes. The number is gone.',
+  id: 'kart_racer', label: 'Ladmobile', family: 'Karts',
+  blurb: 'The basic kart, now called the Ladmobile: a smooth red body, four fat wheels, a yellow wing, cream side pods and a small engine with two exhaust pipes. The number is gone.',
   build: (o) => buildKart(o).root, animate: (g, t, { anim }) => poseKart(g.userData.model, t, anim), anims: ANIMS,
-  views: [{ label: 'Parked' }, { label: 'Driven by Pip', build: (o) => { const M = buildKart(o); M.pip = seatPip(M, makePip()); return M.root; }, animate: (g, t, { anim, dt }) => { const M = g.userData.model; poseKart(M, t, anim); drivePip(M, M.pip, t, anim, dt); } }],
+  views: [{ label: 'Parked' }, { label: 'Driven by Lad', build: (o) => { const M = buildKart(o); M.lad = seatLad(M, makeLad()); return M.root; }, animate: (g, t, { anim, dt }) => { const M = g.userData.model; poseKart(M, t, anim); driveLad(M, M.lad, t, anim, dt); } }],
   variants: [{ label: 'Red', opts: {} }, { label: 'Blue', opts: { color: 'blue' } }, { label: 'Green', opts: { color: 'green' } }],
   hitbox: [{ type: 'box', size: [1.1, 0.5, 1.2], pos: [0, 0.2, 0.85], bouncy: true, note: 'bonnet' }, { type: 'box', size: [1.2, 0.66, 1.65], pos: [0, 0.2, -0.6], bouncy: true, note: 'seat and back' }, { type: 'box', size: [1.5, 0.12, 0.42], pos: [0, 1.14, -1.28], bouncy: true, note: 'wing' }, { type: 'box', size: [1.76, 0.72, 0.72], pos: [0, 0, 0.85], bouncy: true, note: 'front wheels' }, { type: 'box', size: [1.8, 0.8, 0.8], pos: [0, 0, -0.85], bouncy: true, note: 'back wheels' }],
-  bounce: 'The body squashes down on its wheels, the wheels splay and the wing flaps.', notes: 'Joints: body, wing, wheel (steering), wheelFL/FR/RL/RR, seat; sockets gripL and gripR. Works with seatPip and drivePip.',
+  bounce: 'The body squashes down on its wheels, the wheels splay and the wing flaps.', notes: 'Joints: body, wing, wheel (steering), wheelFL/FR/RL/RR, seat; sockets gripL and gripR. Works with seatLad and driveLad.',
 };

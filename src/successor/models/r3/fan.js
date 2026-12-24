@@ -2,7 +2,7 @@ import { Model, M, THREE, V3, TAU, lathe, smooth, mix, clamp, sstep, picture } f
 // Round 3, fourth pass: a plain duct fan. One dark steel drum with yellow blocks, one teal rim, white blades in a dark blue duct, and a guard to stand on.
 // Nodes: `blades` (turns on y, positive = blows up), `wind` (air strokes, hide it when the game draws its own column).
 const TEAL = 0x16c0ae, DRUM = 0x6b7896, BAR = 0x7c8cb0, YELLOW = 0xffcf21, DUCT = 0x24468f, WHITE = 0xffffff, TOP = 0.6, SEG = 30, SIX = TAU / 6;
-// Turning, and with Pip in the column (rad/s). Five blades repeat every 72 degrees: Build 42's 18 is 34 degrees a frame at 30 fps, almost exactly
+// Turning, and with Lad in the column (rad/s). Five blades repeat every 72 degrees: Build 42's 18 is 34 degrees a frame at 30 fps, almost exactly
 // half a step, which flickers on the spot. 9 is 17 degrees and 13 is 25, so the eye follows each blade the right way round.
 export const SPIN = 9, SPIN_LIFT = 13;
 export const WIND_HEIGHT = 2.8; // metres of strokes shown in the gallery; opts.windHeight changes it
@@ -87,5 +87,5 @@ export default {
   palette: [{ key: 'trim', label: 'Rim and cap', design: '#16c0ae', shades: [] }, { key: 'body', label: 'Drum', design: '#6b7896', shades: [] }, { key: 'guard', label: 'Guard', design: '#7c8cb0', shades: [] }],
   paletteKeeps: ['#ffcf21', '#24468f', '#ffffff'],
   blurb: 'Blows upward and lifts whoever is above it. The pale strokes show how high the air reaches.',
-  notes: 'A dark steel drum fan with yellow blocks, one teal rim and five plain white blades, under a guard of six straight bars that Pip can stand on. The drum, blocks, rim, guard and white blades of the old one are kept. When it is on, the blades turn, soft strokes of air rise and the cap in the middle is teal; when it is off, the blades stand still and the cap is dark.',
+  notes: 'A dark steel drum fan with yellow blocks, one teal rim and five plain white blades, under a guard of six straight bars that Lad can stand on. The drum, blocks, rim, guard and white blades of the old one are kept. When it is on, the blades turn, soft strokes of air rise and the cap in the middle is teal; when it is off, the blades stand still and the cap is dark.',
 };

@@ -1,6 +1,6 @@
 // Paper Glider: a giant paper dart. One cream sheet with a real thickness, one visible first fold on each wing, two blue fins bent up at the tips.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, TAU, mix, clamp, sstep, THREE } = K;
 const PAPER = '#fff6e2', EDGE = '#e6d8bb', BLUE = '#55a6ff', BLUE_EDGE = '#93c9ff';
 
@@ -48,7 +48,7 @@ function sheet() {
   return [lit, shade].map(({ P, C, SI, SW }) => { const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', F(P, 3)); g.setAttribute('color', F(C, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', F(SW, 4)); return K.crease(g, 25); });
 }
 let geo = null;
-const SEAT = 0.26; // where Pip's hips lie, along the plane
+const SEAT = 0.26; // where Lad's hips lie, along the plane
 function build() {
   const M = new K.Model('paper_glider'), zc = -0.7; M.joint('craft');
   M.each((s, k) => {
@@ -83,18 +83,18 @@ function animate(root, t, { anim = 'idle' } = {}) {
   } else { c.rotation.z = 0.035 * S(t * 1.3); for (const [k, q] of [['L', 0], ['R', 0.9]]) wing(k, 0.012 * S(t * 1.9 + q), 0.045 * S(t * 1.9 + q - 0.5), 0.05 * S(t * 1.9 + q - 1)); } // parked: rocks on its keel in the breeze
 }
 
-// ---------- ridden: Pip lies on his belly, chest up, and holds the front edge of each wing
+// ---------- ridden: Lad lies on his belly, chest up, and holds the front edge of each wing
 function buildRidden(opts) {
-  const root = build(opts), pip = makePip(); root.userData.fly = true; root.userData.pip = pip; root.userData.J.seat.add(pip.root); animateRidden(root, 0, { anim: 'glide', dt: 10 }); return root;
+  const root = build(opts), lad = makeLad(); root.userData.fly = true; root.userData.lad = lad; root.userData.J.seat.add(lad.root); animateRidden(root, 0, { anim: 'glide', dt: 10 }); return root;
 }
 function animateRidden(root, t, { anim = 'glide', dt = 1 / 60 } = {}) {
-  const { J, pip } = root.userData, j = pip.joints, S = Math.sin; animate(root, t, { anim }); pip.pose(t, 'stand', dt);
+  const { J, lad } = root.userData, j = lad.joints, S = Math.sin; animate(root, t, { anim }); lad.pose(t, 'stand', dt);
   const rz = J.craft.rotation.z, hit = anim === 'bounced' ? ring(t % 1.6, 2, 3.2) : 0, dive = anim === 'dive' ? 1 : 0, kick = S(t * 3);
   const up = 0.17 - 0.05 * dive + 0.1 * hit; j.hips.rotation.set(Math.PI / 2 - 0.06, 0, 0); j.spine.rotation.set(-up, 0, 0); j.head.rotation.set(-(1.0 - up * 0.35 - 0.1 * dive), 0, -rz * 0.35);
-  pip.root.position.set(0, 0.205 - pip.D.hip * 1.25, 0);
+  lad.root.position.set(0, 0.205 - lad.D.hip * 1.25, 0);
   for (const [k, s] of [['L', -1], ['R', 1]]) { j['leg' + k].rotation.set(0.08, 0, s * 0.16); j['shin' + k].rotation.set(0.12 + 0.1 * Math.max(0, s * kick), 0, 0); j['foot' + k].rotation.set(1.0, 0, 0); }
-  pip.rig.tails.forEach((b, i) => b.forEach((n, m) => { n.rotation.x = (m ? 0.1 : 0.7) + S(t * 10 - m * 1.1 + i) * 0.13; }));
-  root.updateMatrixWorld(true); for (const k of 'LR') pip.reach(k, J['grip' + k].getWorldPosition(V3(0, 0, 0)));
+  lad.rig.tails.forEach((b, i) => b.forEach((n, m) => { n.rotation.x = (m ? 0.1 : 0.7) + S(t * 10 - m * 1.1 + i) * 0.13; }));
+  root.updateMatrixWorld(true); for (const k of 'LR') lad.reach(k, J['grip' + k].getWorldPosition(V3(0, 0, 0)));
 }
 
 const boxes = (y) => [
@@ -104,9 +104,9 @@ const boxes = (y) => [
   ...[-1, 1].map((s) => ({ type: 'box', size: [0.2, 0.42, 0.7], pos: [s * 1.38, y + 0.65, -1.05], note: 'fin' }))];
 export default {
   id: 'travel_paper_glider', label: 'Paper Glider', family: 'Vehicles', old: 'craft_travel_paper_glider',
-  blurb: 'A plain giant paper plane: crisp cream paper, one visible fold on each wing and two blue tail fins. Pip lies on it and holds the front edges.',
+  blurb: 'A plain giant paper plane: crisp cream paper, one visible fold on each wing and two blue tail fins. Lad lies on it and holds the front edges.',
   build, animate, anims: ['idle', 'glide', 'bank', 'dive', 'gust', 'bounced'], hitbox: boxes(0),
-  views: [{ label: 'Alone' }, { label: 'Ridden by Pip', build: buildRidden, animate: animateRidden, anims: ['glide', 'bank', 'dive', 'gust', 'bounced'], ground: 'none', hitbox: boxes(FLY_Y) }],
-  bounce: 'The wings dip under Pip, whip up and flutter flat again; the fins flick last.',
+  views: [{ label: 'Alone' }, { label: 'Ridden by Lad', build: buildRidden, animate: animateRidden, anims: ['glide', 'bank', 'dive', 'gust', 'bounced'], ground: 'none', hitbox: boxes(FLY_Y) }],
+  bounce: 'The wings dip under Lad, whip up and flutter flat again; the fins flick last.',
   notes: 'Two skinned meshes on the same joints (top, underside). Joints: craft (height and tilt), wingL/R, tipL/R (outer half bends), finL/R, seat; sockets gripL and gripR on the front edges. L is the -X side. Turn a joint about Z to bend the paper. Set root.userData.fly = true when it is bounced in the air. "gust" is the jump boost.',
 };

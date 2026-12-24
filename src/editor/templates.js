@@ -1,7 +1,8 @@
 // Stream F. Prefab groups ("Templates") that place several parts at once.
 // Positions are relative to the template origin (bottom-centre, front = +Z). Parts whose type is not registered
 // are skipped, and a template is hidden when fewer than half of its parts exist, so this stays generic.
-const P = (type, pos, extra = {}) => ({ type, pos, rot: extra.rot ?? 0, yaw: extra.yaw ?? 0, scale: extra.scale ?? [1, 1, 1], props: extra.props ?? {} });
+import { newestPart } from '../systems/pieceEra.js';
+const P = (type, pos, extra = {}) => newestPart({ type, pos, rot: extra.rot ?? 0, yaw: extra.yaw ?? 0, scale: extra.scale ?? [1, 1, 1], props: extra.props ?? {} });
 
 export const TEMPLATES = [
   {

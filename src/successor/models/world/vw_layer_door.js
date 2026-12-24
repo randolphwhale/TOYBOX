@@ -1,5 +1,5 @@
 import { Model, TAU, extrude, arrowPts, smooth, sstep } from '../worldkit.js';
-// Second round, plain: a revolving door. The whole panel turns half round and takes Pip to the row behind or in front.
+// Second round, plain: a revolving door. The whole panel turns half round and takes Lad to the row behind or in front.
 import { shine, WHITE } from './_plain.js';
 import { padlock } from './_p_levelgates.js';
 import { calm } from './_p_ability.js';
@@ -25,5 +25,5 @@ export default {
   },
   variants: [{ label: 'Leads to the row behind', opts: {} }, { label: 'Turning', opts: { state: 'cycle' } }, { label: 'Leads to the row in front', opts: { arrow: 'front' } }, { label: 'Always leads to row 2', opts: { to: '2' } }, { label: 'Locked by a rule', opts: { locked: true } }],
   hitbox: ({ state } = {}) => [...[-1, 1].map((s) => ({ type: 'box', size: [0.38, 2.5, 0.8], pos: [s * 0.99, 0, 0], note: 'post' })), { type: 'box', size: [1.7, 0.62, 0.8], pos: [0, 2.72, 0], note: 'arch' }, ...(state === 'open' || state === 'cycle' ? [] : [{ type: 'box', size: [1.6, 2.72, 0.34], pos: [0, 0, 0], note: 'the panel, while shut' }])],
-  notes: 'A revolving door. When Pip uses it, the whole orange panel swings half round and takes him along to the other row. The arrow points up for the row behind and down for the row in front. A door that always leads to one row shows its number, and a locked one has the padlock.',
+  notes: 'A revolving door. When Lad uses it, the whole orange panel swings half round and takes him along to the other row. The arrow points up for the row behind and down for the row in front. A door that always leads to one row shows its number, and a locked one has the padlock.',
 };

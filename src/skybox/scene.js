@@ -9,7 +9,7 @@
 // works for every sky preset, hour and weather. No fog, no shadows, no lights.
 import * as THREE from 'three';
 import { pieceGeometry, freePieceGeometry, skyboxPiece } from './pieces.js';
-import { skyboxPieces, cleanSkybox } from './spec.js';
+import { skyboxPieces, cleanSkybox, hasGround } from './spec.js';
 import { BASES } from './presets.js';
 
 export const MEADOW_Y = -34, MEADOW_R = 462;
@@ -34,7 +34,7 @@ const PIECE_VERT = /* glsl */`
     if (aux.y > 0.5 && aux.y < 1.5 && uClouds < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // no clouds in space or under water
   }`;
 const PIECE_FRAG = /* glsl */`
-  varying vec3 vCol, vN, vRel, vAux, vDir; uniform vec4 uMark; ${COMMON}
+  varying vec3 vCol, vN, vRel, vAux, vDir; uniform vec4 uMark; uniform float uFoot; ${COMMON}
   void main() {
     vec3 n = normalize(vN), c = vCol, dir = normalize(vDir); float d = length(vRel.xz), cloud = step(0.5, vAux.y) * step(vAux.y, 1.5), light = step(1.5, vAux.y);
     if (vAux.z > 0.0) { float f = fract(vAux.z), e = fwidth(vAux.z); c *= mix(0.93, 1.07, smoothstep(0.0, e, f) * (1.0 - smoothstep(0.5, 0.5 + e, f))); }
@@ -46,38 +46,23 @@ const PIECE_FRAG = /* glsl */`
     float h = smoothstep(110.0, 420.0, d), low = 1.0 - smoothstep(${(MEADOW_Y - 4).toFixed(1)}, ${(MEADOW_Y + 62).toFixed(1)}, vRel.y);
     float haze = uHazeK * (h * mix(0.56, 0.28, cloud) + h * low * 0.32 * (1.0 - cloud)) + light * 0.5;
     haze *= 1.0 - vAux.x * uNight * 0.6;
+    // no ground: the feet fade into the sky, so nothing ends in a hard cut
+    haze = max(haze, uFoot * (1.0 - cloud) * (1.0 - smoothstep(${(MEADOW_Y + 1).toFixed(1)}, ${(MEADOW_Y + 26).toFixed(1)}, vRel.y)));
     gl_FragColor = finish(c, haze, dir);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, uMark.rgb, uMark.a);
   }`;
 const MEADOW_VERT = /* glsl */`
   varying vec3 vW, vRel; uniform vec3 uCenter;
   void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vRel = w.xyz - uCenter; gl_Position = projectionMatrix * viewMatrix * w; }`;
-// The meadow's pattern stays put in the world (it slides past as you walk), and fades out before the hills, which travel with the view.
+// One plain colour, no pattern (w, 2026-12-23). It only melts into the sky at the horizon.
 const MEADOW_FRAG = /* glsl */`
   varying vec3 vW, vRel; ${COMMON}
-  float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
-  float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
-  float edge(float e, float v) { float w = max(fwidth(v), 0.004); return smoothstep(e - w, e + w, v); }
-  void main() {
-    float d = length(vRel.xz); vec3 dir = normalize(vW - cameraPosition); float near = 1.0 - smoothstep(130.0, 330.0, d);
-    vec2 p = vW.xz; float a = vn(p / 46.0) * 0.7 + vn(p / 19.0 + 7.0) * 0.3;
-    vec3 lo = vec3(0.118, 0.468, 0.122), mid = vec3(0.196, 0.590, 0.140), hi = vec3(0.330, 0.694, 0.150);
-    vec3 c = mix(mid, mix(mix(lo, mid, edge(0.40, a)), hi, edge(0.60, a)), near * 0.75 + 0.1);
-    // round clumps of taller grass, and a few flowers
-    vec2 q = p / 7.5, g = floor(q); float r = h2(g); vec2 o = fract(q) - 0.5 - (vec2(h2(g + 5.0), h2(g + 9.0)) - 0.5) * 0.5; float dd = length(o), nearer = 1.0 - smoothstep(70.0, 210.0, d);
-    c = mix(c, c * 0.80, nearer * step(0.62, r) * (1.0 - edge(0.12 + r * 0.14, dd)));
-    c = mix(c, r > 0.12 ? vec3(1.0, 0.95, 0.72) : vec3(1.0, 0.62, 0.66), nearer * step(r, 0.2) * (1.0 - edge(0.075, dd)));
-    // slow cloud shadows
-    float s = vn(p / 88.0 + vec2(uTime * 0.012, uTime * 0.004)); c *= 1.0 - 0.13 * edge(0.60, s) * near * (1.0 - uOver) * (1.0 - uNight);
-    c = toned(c, 1.0);
-    float hz = smoothstep(90.0, 400.0, d);
-    gl_FragColor = finish(c, uHazeK * hz * 0.95, dir);
-  }`;
+  void main() { gl_FragColor = finish(toned(vec3(0.196, 0.590, 0.140), 1.0), uHazeK * smoothstep(90.0, 400.0, length(vRel.xz)) * 0.95, normalize(vW - cameraPosition)); }`;
 
 export function createSkybox(parent, { time = { value: 0 } } = {}) {
   const U = {
     uTime: time, uCenter: { value: new THREE.Vector3() }, uTint: { value: new THREE.Color(1, 1, 1) }, uShade: { value: new THREE.Color(0.7, 0.78, 0.92) }, uHaze: { value: new THREE.Color(0xc6ecff) },
-    uGrey: { value: new THREE.Color(0.9, 0.95, 1.05) }, uSun: { value: new THREE.Vector3(0.4, 0.8, 0.4) }, uHazeK: { value: 1 }, uNight: { value: 0 }, uOver: { value: 0 }, uClouds: { value: 1 },
+    uGrey: { value: new THREE.Color(0.9, 0.95, 1.05) }, uSun: { value: new THREE.Vector3(0.4, 0.8, 0.4) }, uHazeK: { value: 1 }, uNight: { value: 0 }, uOver: { value: 0 }, uClouds: { value: 1 }, uFoot: { value: 0 },
   };
   const group = new THREE.Group(); group.name = 'skybox'; parent.add(group);
   const make = (mark) => new THREE.ShaderMaterial({ uniforms: { ...U, uMark: { value: mark } }, vertexShader: PIECE_VERT, fragmentShader: PIECE_FRAG, vertexColors: true, fog: false, toneMapped: false });
@@ -122,7 +107,7 @@ export function createSkybox(parent, { time = { value: 0 } } = {}) {
   // the merged mesh stores colours as square roots in bytes (small, no banding in the darks); undo that in its own vertex shader
   const matMerged = make(new THREE.Vector4(0, 0, 0, 0)); matMerged.vertexShader = PIECE_VERT.replace('vCol = color;', 'vCol = color * color;');
   const paint = () => objs.forEach((o, i) => { if (o) o.material = i === sel ? matSel : i === hov ? matHover : mat; });
-  const build = () => { clear(); if (!spec) return; meadow.visible = !!BASES[spec.base]?.floor; if (editing) { objs = list.map(single); paint(); } else merge(); };
+  const build = () => { clear(); if (!spec) return; meadow.visible = hasGround(spec); U.uFoot.value = BASES[spec.base]?.floor && !meadow.visible ? 1 : 0; if (editing) { objs = list.map(single); paint(); } else merge(); };
   const api = {
     group, uniforms: U, place,
     get spec() { return spec; }, get editing() { return editing; }, get own() { return !!spec?.pieces; },

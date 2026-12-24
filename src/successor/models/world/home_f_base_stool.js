@@ -21,5 +21,5 @@ export default {
     { type: 'cylinder', size: [0.23, SEAT], pos: [0, 0, 0], note: 'legs and seat' },
     { type: 'cylinder', size: [0.24, 0.23], pos: [0, SEAT, 0], bouncy: true, note: 'cushion, a small bounce' },
   ],
-  notes: 'Three stout wooden legs, a round seat and one plump cushion. The cushion squashes and gives a small bounce when Pip lands on it. It comes in three colours.',
+  notes: 'Three stout wooden legs, a round seat and one plump cushion. The cushion squashes and gives a small bounce when Lad lands on it. It comes in three colours.',
 };

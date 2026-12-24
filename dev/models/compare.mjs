@@ -1,4 +1,4 @@
-// Build 42 | round 2 | new, each beside Pip: node dev/models/compare.mjs <id> [--variant=0] [--t=0.6] [--zoom=1] [--big] [--tag=x] -> /tmp/shots/<id>-compare.jpg
+// Build 42 | round 2 | new, each beside Lad: node dev/models/compare.mjs <id> [--variant=0] [--t=0.6] [--zoom=1] [--big] [--tag=x] -> /tmp/shots/<id>-compare.jpg
 // Needs /tmp/legacy/<id>.json (dev/models/legacy.mjs <id>) and a checkout of the round 2 models: git worktree add --detach /tmp/r2wt 2f3a2af
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { build } from 'esbuild'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/')('playwright'), DIR = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(DIR, '../..'), a = process.argv.slice(2), id = a.find((x) => !x.startsWith('--'));

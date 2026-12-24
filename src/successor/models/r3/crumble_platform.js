@@ -138,7 +138,7 @@ function poseShake(g, k, t) {
   each(g, (n, h, r, i) => { lean(n, h, r, i, Math.min(1, o)); const a = t * 58 + i * 2.1; n.position.y += thump + Math.sin(a) * 0.026 * j; n.position.x += Math.sin(a * 0.83 + 1) * 0.02 * j; n.position.z += Math.cos(a * 0.91) * 0.02 * j; n.rotation.x += Math.sin(a * 0.77) * 0.018 * j; n.rotation.z += Math.cos(a * 0.7) * 0.018 * j; });
   trickle(g, k * 0.42);
 }
-// s seconds since it broke. at = [x, z] where Pip stood: the pieces under him go first
+// s seconds since it broke. at = [x, z] where Lad stood: the pieces under him go first
 function poseFall(g, s, at = [0, 0]) {
   apart(g, true); trickle(g, 0);
   each(g, (n, h, r, i) => { lean(n, h, r, i, 1); const u = Math.max(0, s - Math.min(0.5, Math.hypot(h[0] - at[0], h[2] - at[1]) * 0.05) - r[0] * 0.13), a = Math.atan2(h[2], h[0]), way = i % 2 ? 1 : -1;

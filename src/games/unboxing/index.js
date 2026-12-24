@@ -2,7 +2,7 @@ import { LevelBuilder } from '../_shared/build.js';
 
 import { rafters, sorting, sorter } from './finale/index.js';
 
-export const meta = { id: 'tb-unboxing', title: 'Pip and the Great Unboxing' };
+export const meta = { id: 'tb-unboxing', title: 'Lad and the Great Unboxing' };
 export const chunks = [() => import('./w1/index.js'), () => import('./w2/index.js'), () => import('./w3/index.js'), () => import('./w4/index.js'),
   () => import('./w5/index.js'), () => import('./w6/index.js'), () => import('./w7/index.js'), () => import('./w8/index.js')];
 
@@ -101,7 +101,7 @@ export function buildGame({ makeGame, chunks }) {
       intro: [
         { who: 'Grand Sorter', text: 'Eight lids. Eight keys. Sixteen sets of toys, all exactly where they belong.' },
         { who: 'Grand Sorter', text: 'Footballs out of the flower beds, please! I shall keep the lids in the rafters.' },
-        { who: 'Dot', text: 'Psst. Pip! See that little label on the box? That’s me. I’ve been stuck here since Tuesday.' },
+        { who: 'Dot', text: 'Psst. Lad! See that little label on the box? That’s me. I’ve been stuck here since Tuesday.' },
       ],
       outro: [
         { who: 'Grand Sorter', text: 'Oh dear. A train in a lagoon. A castle full of vines. And somebody has filed a meadow under Sports.' },
@@ -110,7 +110,7 @@ export function buildGame({ makeGame, chunks }) {
         { who: 'Dot', text: 'We need someone to run the lost-and-found. I’ve been missing since Tuesday.' },
       ],
     }, saveSlots: 3,
-    credits: { after: 'sorter', sections: [{ title: 'The Attic', names: ['Pip and Dot', 'The Grand Sorter'] }, { title: 'Together again', names: boxes.map(b => b.name) }] } });
+    credits: { after: 'sorter', sections: [{ title: 'The Attic', names: ['Lad and Dot', 'The Grand Sorter'] }, { title: 'Together again', names: boxes.map(b => b.name) }] } });
   for (const box of boxes) for (const [id, mission] of Object.entries(box.missions || {})) Object.assign(game.levels[id], mission);
   return game;
 }

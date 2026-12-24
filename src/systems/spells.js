@@ -7,7 +7,7 @@
 // S2 extras: addMana(n), why(i) -> null|'cooldown'|'mana'|'empty'|'dead' (lastFail.why may also be 'fizzle' = the spell declined), lastCast {i,id,t}, lastFail {i,t,why},
 //   effect({dur, step(dt,k,e), end(e,cancelled), tag}) timed spell effects (real time; cleared on restart), hasEffect(tag),
 //   summons (count of live helper summons), rec(i). Starting deck: settings.startSpells | settings.startLoadout.spells.
-//   S.armed: a number key arms its card (outlined in the bar) and Input then delivers attack presses as `cast`, whatever Pip holds; the
+//   S.armed: a number key arms its card (outlined in the bar) and Input then delivers attack presses as `cast`, whatever Lad holds; the
 //   same key again, or cycling past the last card, puts it away. arm(i) / disarm(). Recordings from before this (input.oldScheme) and
 //   test stubs without a spin button keep the old rule: a number key selects and casts at once.
 //   Casting is blocked while riding something that doesn't set allowLoadout. Deck lives on ctx.spells, so it survives respawns.
@@ -141,7 +141,7 @@ export function createSpells(ctx) {
     update(dt) {
       if (ctx.spells !== S) return;
       for (const d of S.deck) if (d.cd > 0 && !d.drawing) d.cd = Math.max(0, d.cd - dt);
-      if (S.mana < S.maxMana) S.mana = Math.min(S.maxMana, S.mana + S.regen * dt);
+      if (S.mana < S.maxMana) S.mana = S.free ? S.maxMana : Math.min(S.maxMana, S.mana + S.regen * dt);
       for (let i = fx.length - 1; i >= 0; i--) {
         const e = fx[i];
         if (!e.done) { e.t += dt; try { e.step?.(dt, e.dur > 0 ? Math.min(1, e.t / e.dur) : 1, e); } catch (err) { console.error(err); e.t = e.dur; } }
@@ -473,6 +473,7 @@ function installDeck(S, ctx, fxList) {
   if (Number.isFinite(+st.manaRegen) && st.manaRegen !== '' && st.manaRegen != null) S.regen = Math.max(0, +st.manaRegen);
   S.schools = Array.isArray(st.schools) && st.schools.length ? st.schools.filter((x) => SCHOOLS[x]) : null;
   S.overcastOn = st.overcast !== false;
+  S.free = st.systems?.spells?.free === true; // Systems & displays > Spells cost: Nothing. No mana, and only a blink between two casts
   S.library = []; S.drawPile = []; S.discard = []; S.opening = null; S.shuffleT = 0; S.twists = {}; S.castCount = 0;
   S.attune = null; S.freeNext = 0; S.imbued = null; S._hist = [];
   S.meta = spellMeta; S.SCHOOLS = SCHOOLS; S.CARD_TYPES = CARD_TYPES;
@@ -492,7 +493,7 @@ function installDeck(S, ctx, fxList) {
   // ---- cost (resonance, attune, free casts, keep)
   S.costOf = (i = S.selected, o = {}) => {
     const d = S.deck[i]; const rec = d && getSpell(d.id); if (!rec) return 0;
-    if (S.freeNext > 0 || S.attune) return 0;
+    if (S.free || S.freeNext > 0 || S.attune) return 0;
     const m = spellMeta(rec); let c = rec.mana;
     if (m?.school === 'tempest' && S.resonance('tempest') && (S.castCount + 1) % 5 === 0) return 0;
     const p = ctx.player; if (m?.school === 'tide' && S.resonance('tide') && (p?._es?.wet > 0 || p?.state === 'swim')) c *= 0.5;
@@ -529,7 +530,7 @@ function installDeck(S, ctx, fxList) {
       if (rider?.tag) for (const pr of recentShots(ctx, p, t0)) Object.assign(pr, rider.tag);
       if (S.twists[d.id] === 'B' && !rec.twists) { try { AFTER[m?.school]?.(ctx, aimPoint(ctx, p, aim, 14)); } catch (e) {} } // generic twist B: Echo (school aftershock)
       if (over) { try { AFTER[m?.school]?.(ctx, aimPoint(ctx, p, aim, 14)); } catch (e) {} pfx(ctx, 'ring', p.pos.clone().setY(p.pos.y + 1), { color: SCHOOLS[m?.school]?.color ?? 0xffffff, size: 2.4 }); psfx(ctx, 'magic', { pos: p.pos, pitch: 0.7 }); }
-      S.mana -= cost; d.cd = rec.cooldown*(ctx.level?.ext?.balance?.cool??1); S.lastCast = { i, id: d.id, t: now(), overcast: over }; S.castCount++;
+      S.mana -= cost; d.cd = S.free ? Math.min(0.5, rec.cooldown) : rec.cooldown*(ctx.level?.ext?.balance?.cool??1); S.lastCast = { i, id: d.id, t: now(), overcast: over }; S.castCount++;
       joinSpells(S,ctx,m.school,cost);
       if (usedAttune) { usedAttune.n = (usedAttune.n || 1) - 1; if (usedAttune.n <= 0) S.attune = null; } else if (usedFree) S.freeNext--;
       if (m?.type === 'move' && m.school === 'dusk' && S.resonance('dusk')) p._cbCritNext = now() + 3;

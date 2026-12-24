@@ -37,7 +37,7 @@ Only markers in the level theme drive gameplay. The clock keeps running when mut
 - In **Automation**, choose a step and set its level. A point at step 1 with 20% and another at step 17 with 100% make a crescendo. You can also draw the shape straight across the graph. The engine interpolates the level when each note begins.
 - In **Edit notes**, transpose, reverse, shift or align the current pattern to eighths. If a moved note falls outside the stamp rows, use **Find hidden notes**.
 - In **Play with**, try a snare that joins on the last lap, a flute for first place or a harp when a pet travels with you. Other layers follow low health, day, night, rain, snow and the seasons. Open **Layer test** to simulate these inputs during preview.
-- After saving a tune choose pet battle and boss themes in level settings. **Event music** plays the first bar of a chosen tune when a pet joins, a card duel is won, Pip finishes a race or dawn arrives.
+- After saving a tune choose pet battle and boss themes in level settings. **Event music** plays the first bar of a chosen tune when a pet joins, a card duel is won, Lad finishes a race or dawn arrives.
 - In a Trigger Zone, set **Layer fade distance** to 2 for a two-metre rise in the extra intensity. A **Music schedule** such as `winter friday 17-23 | rain` also checks the calendar and weather.
 
 ## Exchange music

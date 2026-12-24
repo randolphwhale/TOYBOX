@@ -1,5 +1,5 @@
 // Release tests use the same local cylinder and projection as the player.
-// A small host may have crawled into a space Pip cannot stand in.
+// A small host may have crawled into a space Lad cannot stand in.
 import { MASK } from '../core/constants.js';
 
 export const available = e => e && e.alive !== false && !e.dead && !e.dying && !e.inactive && !(e._respawnLeft > 0);

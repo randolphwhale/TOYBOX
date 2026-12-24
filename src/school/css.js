@@ -4,6 +4,7 @@ export const SCHOOL_CSS = `
 .tb-school-dock{position:fixed;left:14px;bottom:14px;width:340px;max-width:calc(100vw - 28px);background:#fff;border-radius:20px;box-shadow:var(--shadow);
  pointer-events:auto;z-index:72;font-family:var(--font);color:var(--ink);padding:12px 14px 12px;border:2px solid #e8edf8;animation:tbSchoolIn .28s cubic-bezier(.3,1.4,.5,1)}
 body[data-ui-modal] .tb-school-offer{display:none}
+body:has(.tb-modal-back) .tb-school-offer{display:none}
 .tb-school-dock.play{width:300px;opacity:.96}
 .tb-school-dock .sd-head{display:flex;align-items:center;gap:8px;cursor:grab;user-select:none;margin:-2px 0 6px}
 .tb-school-dock .sd-chip{font:900 11px var(--font);color:#fff;border-radius:999px;padding:3px 9px;white-space:nowrap}

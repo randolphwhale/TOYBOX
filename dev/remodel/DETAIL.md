@@ -1,7 +1,5 @@
 # How detailed a piece should be
 
-> Third round (since 2026-12-23): `CRAFT.md` in the project's shared folder wins over this page, and `GALLERY.md` says where the files go.
-
 w, on the first round (2026-12-23): "too detailed. You're overestimating how detailed a 3ds model should be." This page overrides anything in
 README.md that asks for more. It is about **design first, triangles second**: a cheap model with nine ideas on it is still wrong.
 
@@ -37,28 +35,22 @@ Smooth shading hides the low count. A slightly polygonal outline is fine. Only a
    A left and right pair counts once.
 3. **Take parts away.** If the piece is still recognisable without a part, remove it. No stitches, rivets, buckles, patches, trims, freckles, wrinkles, chips,
    feather tips, spare straps, or things hanging off things.
-4. **Two or three flat colours**, plus black and white for eyes. No speckle or pattern. **Wood and other natural stuff** may have one soft painted texture (128 px at most): a few broad, low-contrast strokes, darker inner corners, well-rounded edges (w chose this for the wooden crate and sword). At most one painted mark, and only if it identifies the piece.
+4. **Two or three flat colours**, plus black and white for eyes. No grain, speckle or pattern. At most one painted mark, and only if it identifies the piece.
    One soft light-to-dark blend per body is enough shading.
 5. **The face is a picture on a smooth head**: two eyes, a small mouth, perhaps cheeks or brows. No modelled lids, lips or teeth unless they are the one idea.
-6. **Nothing thinner or smaller than Pip's thumb.** If it vanishes in the handheld game view, it should not exist.
-7. **Big calm areas.** Most of the surface is plain. Hands are mittens, feet are simple lumps, as on Pip.
+6. **Nothing thinner or smaller than Lad's thumb.** If it vanishes in the handheld game view, it should not exist.
+7. **Big calm areas.** Most of the surface is plain. Hands are mittens, feet are simple lumps, as on Lad.
 8. **Sizes and versions change one thing** (a colour, one feature, the brows), not the whole build.
 9. Movement carries the charm. A plain shape that squashes well beats a fussy one that stands still.
 
-What stays from round one: a designed silhouette with a taper and a lean, no bare primitives, clean joins, hitboxes, original designs, and Pip beside it in every picture.
+What stays from round one: a designed silhouette with a taper and a lean, no bare primitives, clean joins, hitboxes, original designs, and Lad beside it in every picture.
 
 ## What w said about the samples (2026-12-23)
 - **Wobbler**: this is the right amount of detail. Faces keep the original's expression: friendly by default, not angry.
 - **Style**: the first round took too much from Wind Waker. The closer models are **Mario Kart DS, Super Mario Galaxy and Animal Crossing: New Leaf**.
 - **Karts**: a little more detail than ordinary pieces, because there will be many karts with different stats. Do not go far past the simple sample.
 - **Coin**: the shine is good; it should carry a "1", not a diamond. **Crate and sword**: both bad; look to Mario Galaxy and New Leaf.
-- **People**: the Baker on Pip's own body, with a shared wardrobe, is good. Every human character uses `models/people.js`.
-- **Pipmobile** is the basic kart's name (id `kart_racer`). No number on it.
-- **Colours a maker can change** (w, a rule for every piece): offer a few main colours only. Close shades, such as a slightly darker black, are worked out from a
-  main colour by an offset, as on the terrain piece. When the piece goes into the game, its def gets
-  `palette: [{ key: 'body', label: 'Body', design: '#b05cff', shades: ['#e2c2ff'] }]` (at most 6; `design` is the model's own main colour, `shades` follow it), and
-  `paletteKeeps: [...]` for a colour that must not follow a close slot. Painted textures and vertex colours leave out `shades`, read `part.props.$look.palette[key]` and use
-  `shadeOf(hex, design, picked)` from `src/gfx/paletteShades.js`. Karts with a Paint option can leave `palette` out. Check: `dev/qa/successor/paletteShort.test.mjs`.
+- **People**: w wants one unified style and is considering Lad's own body with a shared wardrobe. Proposed in `models/people.js`, not decided yet.
 
 ## Before showing it
-Look at the handheld game view beside Pip. The new piece should look **as plain as Pip or plainer**. Then remove one more thing.
+Look at the handheld game view beside Lad. The new piece should look **as plain as Lad or plainer**. Then remove one more thing.

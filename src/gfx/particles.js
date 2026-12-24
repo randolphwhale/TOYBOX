@@ -68,7 +68,7 @@ export class Particles {
     const mesh = new THREE.InstancedMesh(geo, material, CAP);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = shadows; mesh.count = 0; mesh.visible = false;
     mesh.setColorAt(0, new THREE.Color(1, 1, 1));
-    if (!material.transparent) mesh.renderOrder = HERO_ORDER + 1; // after Pip: a spark or a puff in front of him must not count as something hiding him (gfx/silhouette.js)
+    if (!material.transparent) mesh.renderOrder = HERO_ORDER + 1; // after Lad: a spark or a puff in front of him must not count as something hiding him (gfx/silhouette.js)
     this.group.add(mesh);
     return { mesh, list: [] };
   }
@@ -177,7 +177,8 @@ export class Particles {
         else { _q.setFromEuler(_e.set(p.rot.x, p.rot.y, p.rot.z)); _s.set(s, s, s); if (P === this.pools.puff || P === this.pools.glowPuff) _s.multiplyScalar(2); }
         _m.compose(p.pos, _q, _s); mesh.setMatrixAt(i, _m); mesh.setColorAt(i, p.color);
       }
-      mesh.count = w; mesh.visible = w > 0; mesh.instanceMatrix.needsUpdate = true; // R3-C: idle pools skip the render list (and shadow pass) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.count = w; mesh.visible = w > 0; mesh.instanceMatrix.needsUpdate = true; // R3-C: idle pools skip the render list (and shadow pass)
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
   clear() { for (const P of Object.values(this.pools)) { for (const p of P.list) this._free.push(p); P.list.length = 0; P.mesh.count = 0; } }
