@@ -92,7 +92,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 5. Planets and gravity
 
 - [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot. [check: planet, planets]
-- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior, and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (for now: w wants arches, tunnels, loops and half-pipes in later, but never buildings), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
 - [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull. [check: planet]
 - [ ] A piece that can float has a visible, solid underside. [check: solid, by eye]
 - [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. *(planned: the gravity research decides the form)* [check: planets]
@@ -148,6 +148,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If Lad wears it on his head or face, it is fitted through `headFit` (`src/play/player/ladkit.js`). Look at it on Lad from the front, side and back. *(ours)* [by eye]
 - [ ] Anything Lad wears rests on his head or back and stays off the ground. *(ours)* [check: costume_fit, by eye]
 - [ ] A garment is looked at together with every other garment it can be worn with. A loose top sets `over`, so trousers and straps stay under it. *(ours)* [check: lad_wear, by eye]
+- [ ] A hat, old or new, leaves both of Lad's eyes free, unless it is a helmet that covers the whole face. *(ours)* [check: lad_wear]
 - [ ] A piece that reacts to being hit by Lad reads `strikeBtn(input)` from `src/input/strike.js`, not `input.attack`. *(ours)* [check: strike]
 - [ ] Ordinary interactions are not tied to a kit. If a chair can be sat on, so can a park bench. [by eye]
 - [ ] Systems stand alone where they can and act on each other through settings (day and night, for example, does not depend on homes). [by eye]
@@ -169,6 +170,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits. [check: run_punch, by eye]
 - [ ] Every action has its own animation in the new style. Hands and feet touch what they hold or stand on, and nothing slides along without moving. This covers enemies, townsfolk and rides as well as Lad. [check: lad_anim, by eye]
 - [ ] A hand or foot that holds something stays on its hold until it moves to the next one, on moving supports too. *(ours)* [check: lad_anim, by eye]
+- [ ] Lad's arms and legs keep close to their natural length, 1.4 times at most. Out of reach, his body moves closer or the hold slips. Only a punch stretches. *(w: "his arms freakishly distort")* [check: limb_length]
+- [ ] Anything Lad can hold: try it enlarged too, and move on it in every direction the controls allow. Hands and feet stay on its surface. *(ours)* [check: climb_around, by eye]
 - [ ] A move reads from behind, where the game camera is. Lad's body and big head hide whatever happens on the middle line. *(ours)* [by eye]
 - [ ] Look at a move in both directions, and at its start and stop: climbing down, not only up. *(w: "climbing down looks buggy")* [check: climb_down, by eye]
 - [ ] Film a new animation of Lad's from at least three angles with `dev/lad` and look at the frames. A mesh whose vertices change every frame sets `userData.noBatch`. *(ours)* [by eye]

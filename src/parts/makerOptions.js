@@ -65,7 +65,7 @@ export function makerOptions(d){
   more.passage=select('Passage',['original','one way',{value:'scenery',label:'False (walk through)'}],'One way supports landings from above. False looks solid but lets the player walk through, and never reveals itself. For false terrain that reveals the path, use Terrain collision under Appearance.');
   more.kartGrip=select('Kart surface',['automatic','tarmac','grass','sand','mud','ice','tar','rubber'],'Free driving only. Authored racetracks use their own surfaces.');
  }
- if((enemy||mechanics)&&!d.id.startsWith('gravity_')){
+ if((enemy||mechanics)&&!d.id.startsWith('gravity_')&&!d.noTempo){
   more.playRate=number(enemy?'Enemy tempo ×':'Mechanism tempo ×',1,.25,2,.05,'Changes the local update clock. Music, signals and level timers keep their normal time.');
   more.startDelay=number('Start delay (s)',0,0,120,.25,'Hold the starting pose before the first update. Solids remain in place.');
   more.wakeRange=number('Start within (m)',0,0,150,1,'Zero starts immediately. Otherwise the delay begins when Lad first approaches.');

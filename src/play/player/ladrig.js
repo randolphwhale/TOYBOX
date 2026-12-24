@@ -85,12 +85,11 @@ export class Limb {
 
 // ---- reaching: turn the joint and bend the limb so its end lands on `target` (pivot space, relative to the joint). `pole` is
 // where the elbow or knee should point. Short reaches fold the limb; long ones stretch it, evenly, like rubber.
-// `bow` 0..1 stretches a long reach further and bends it, so the arm goes round something (his own head) instead of through it.
 const _t = new V3(), _p = new V3(), _u = new V3(), _e = new V3(), _w = new V3(), _tw = new V3(), _X = new V3(1, 0, 0);
 const _ma = new THREE.Matrix4(), _mb = new THREE.Matrix4();
-export function reach(limb, target, pole, out, bow = 0) {
+export function reach(limb, target, pole, out) {
   const d = Math.max(1e-4, target.length());
-  const L = limb.length * (1 + bow * Math.max(0, (d / limb.length) * 1.22 - 1));
+  const L = limb.length;
   let r = d / L, bend = 0, ang = 0, stretch = 1;
   const { len, ang: an } = CH;
   // a hair of bend is kept near full reach so the limb never snaps straight
@@ -108,6 +107,6 @@ export function reach(limb, target, pole, out, bow = 0) {
   _p.copy(pole).addScaledVector(_t, -pole.dot(_t)); if (_p.lengthSq() < 1e-6) _p.copy(_X).addScaledVector(_t, -_t.x); _p.normalize();
   _tw.crossVectors(_t, _p);
   _ma.makeBasis(_t, _p, _tw); _mb.makeBasis(_u, _e, _w).transpose();
-  out.q.setFromRotationMatrix(_ma.multiply(_mb)); out.bend = bend; out.stretch = stretch * (L / limb.length);
+  out.q.setFromRotationMatrix(_ma.multiply(_mb)); out.bend = bend; out.stretch = stretch;
   return out;
 }

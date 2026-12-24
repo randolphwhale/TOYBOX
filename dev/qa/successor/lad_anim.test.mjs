@@ -56,16 +56,16 @@ for (const [n, hand] of [[1, 1], [2, 0], [3, 1]]) {
   };
   for (const [name, a] of Object.entries(THINGS)) for (const scale of name === 'crate' || name === 'bomb' ? [1, 0.6, 1.6] : [1]) {
     const m = make(), it = thing(...a), p = hero({ scale, loadout: { carry: { item: it, up: 0 }, charge: 0 } }); m.growScale = scale; run(m, p, 20); it.object3D.position.set(0, 0, 1.1 * scale);
-    m.setCarry(a[3] === 'hand' ? 'hand' : 'front', it); let far = 0, sunk = 0, drift = 0, low = 9; const c = new V(), o = new V(), was = [];
+    m.setCarry(a[3] === 'hand' ? 'hand' : 'front', it); let far = 0, brim = 0, sunk = 0, drift = 0, low = 9; const c = new V(), o = new V(), was = [];
     for (const [st, up, g] of [['idle', 0, 1], ['run', 0, 1], ['jump', 0, 0], ['crouch', 0, 1], ['jump3', 0, 0], ['idle', 1, 1], ['run', 1, 1]]) {
       if (up && a[3] === 'hand') continue; p.state = st; p.stateTime = 0; p.grounded = !!g; p.vel.set(0, g ? 0 : 3, st === 'idle' ? 0 : 5); p.loadout.carry.up = up;
       run(m, p, 60, () => {
         if (!m.lad.load.draw(it)) return; m.root.updateMatrixWorld(true); it.object3D.updateMatrixWorld(true); if (p.stateTime < 0.3) return;
-        for (const j of [0, 1]) { c.set(0, -0.124, 0).applyMatrix4(m.mittens[j].matrixWorld); const d = gap(it, c) / scale; far = Math.max(far, d); sunk = Math.min(sunk, d - 0.03); }
+        for (const j of [0, 1]) { c.set(0, -0.124, 0).applyMatrix4(m.mittens[j].matrixWorld); if (up) { m.torso.worldToLocal(c); brim = Math.max(brim, Math.hypot(Math.abs(c.x) - 0.61, c.y - 0.739, c.z - 0.06)); continue; } const d = gap(it, c) / scale; far = Math.max(far, d); sunk = Math.min(sunk, d - 0.03); }
         low = Math.min(low, it.object3D.position.y / scale); if (st === 'idle' || st === 'run') { carryOffset(p, it, 0, 0, o, up).add(p.pos); o.y += it.body.height / 2; const d = o.distanceTo(it.object3D.localToWorld(new V(0, it.body.height / 2, 0))) / scale; if (d > drift) { drift = d; was[0] = st + up; } }
       });
     }
-    ok(`carrying a ${name} (Lad x${scale}): both mittens on it in every move`, far < 0.15 && sunk > -0.05, `gap up to ${far.toFixed(3)}, sunk ${(-sunk).toFixed(3)}`);
+    ok(`carrying a ${name} (Lad x${scale}): both mittens on it in every move, or on his hat when it stands there`, far < 0.15 && brim < 0.1 && sunk > -0.05, `gap up to ${far.toFixed(3)}, on his hat ${brim.toFixed(3)}, sunk ${(-sunk).toFixed(3)}`);
     ok(`carrying a ${name} (Lad x${scale}): drawn where physics has it`, drift < 0.25, `${drift.toFixed(3)} ${was[0]}`); if (!finite(m)) ok('finite', false); m.dispose();
   }
 }
