@@ -40,18 +40,18 @@ function shell(pressed) {
   return g;
 }
 // The locks of the fringe stand off his forehead. This fills the space behind them down to the skin, so that nothing shows through from below or from
-// the side. It keeps just behind their lower edges, so from the front the fringe looks the same. [x, their lower edge, how far forward they are there]
+// the side. It keeps just behind their lower edges, so from the front the fringe looks the same. [x, their lower edge, how far forward they are there, 1 where a hat's brim comes down over the gap: there the fill stays low, under the brim]
 const BEHIND = [
   [-0.285, 0.15, 0.275], [-0.26, 0.141, 0.303], [-0.23, 0.146, 0.322], [-0.2, 0.159, 0.336], [-0.17, 0.174, 0.345], [-0.14, 0.174, 0.366], [-0.1, 0.173, 0.376], [-0.05, 0.173, 0.383],
-  [0, 0.182, 0.386], [0.05, 0.192, 0.384], [0.1, 0.194, 0.372], [0.15, 0.196, 0.35], [0.18, 0.2, 0.33], [0.2, 0.198, 0.304], [0.22, 0.192, 0.29], [0.24, 0.18, 0.28], [0.265, 0.165, 0.266], [0.295, 0.165, 0.235],
+  [0, 0.182, 0.388, 1], [0.05, 0.188, 0.388, 1], [0.1, 0.189, 0.384, 1], [0.15, 0.187, 0.372, 1], [0.18, 0.185, 0.362, 1], [0.2, 0.181, 0.353, 1], [0.22, 0.177, 0.34, 1], [0.24, 0.17, 0.322, 1], [0.265, 0.165, 0.266], [0.295, 0.165, 0.235],
 ];
 function behindFringe() {
   const pos = [], idx = [], W = 5, skin = (x, y) => R[2] * Math.sqrt(Math.max(0.02, 1 - (x / R[0]) ** 2 - (y / R[1]) ** 2));
-  const column = (x, y, z) => { // from the skin forward to the locks' lower edge, then up behind them and back into the hair
-    for (const [dy, k] of [[0.045, -0.04], [0.014, 1], [0.04, 0.88], [0.08, 0.6], [0.12, -0.1]]) { const w = R[0] * Math.sqrt(0.88 - ((y + dy) / R[1]) ** 2), u = Math.max(-w, Math.min(w, x)), s = skin(u, y + dy); pos.push(u, y + dy, s + (Math.max(z, s + 0.004) - s) * k - (k < 0 ? 0.012 : 0)); }
+  const column = (x, y, z, low = 0) => { // from the skin forward to the locks' lower edge, then up behind them and back into the hair
+    for (const [dy, k] of [[low ? 0.02 : 0.045, -0.04], [0.014, 1], [0.04, 0.88], [0.08, 0.6], [0.12, -0.1]]) { const w = R[0] * Math.sqrt(0.88 - ((y + dy) / R[1]) ** 2), u = Math.max(-w, Math.min(w, x)), s = skin(u, y + dy); pos.push(u, y + dy, s + (Math.max(z, s + 0.004) - s) * k - (k < 0 ? 0.012 : 0)); }
   };
   const [first, last] = [BEHIND[0], BEHIND[BEHIND.length - 1]];
-  for (const [x, y, z] of [[first[0] - 0.004, first[1] + 0.03, 0], ...BEHIND, [last[0] + 0.004, last[1] + 0.03, 0]]) column(x, y, z);
+  for (const [x, y, z, low] of [[first[0] - 0.004, first[1] + 0.03, 0], ...BEHIND, [last[0] + 0.004, last[1] + 0.03, 0]]) column(x, y, z, low);
   for (let i = 0; i < pos.length / 3 / W - 1; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, b = a + W; idx.push(a, b, b + 1, a, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals();
   return g;
