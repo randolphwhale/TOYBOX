@@ -119,6 +119,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] Where height matters by itself, as on a tree, it can be set apart from the size. *(w said this of trees)* [check: trees]
 - [ ] Land, terrain, decoration and the like keep a free size slider. [check: sizes]
 - [ ] The hero is called **Lad** in text, code and file names. Late branches: merge successor, then run `node dev/qa/successor/heroName.mjs --fix`. [check: heroName]
+- [ ] Words in the editor about the hero go through `heroWords(level)`, so they say Lass and she when Lass is chosen. *(ours)* [check: hero_words]
 
 ## 7. Settings
 
