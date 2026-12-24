@@ -177,7 +177,8 @@ export class Particles {
         else { _q.setFromEuler(_e.set(p.rot.x, p.rot.y, p.rot.z)); _s.set(s, s, s); if (P === this.pools.puff || P === this.pools.glowPuff) _s.multiplyScalar(2); }
         _m.compose(p.pos, _q, _s); mesh.setMatrixAt(i, _m); mesh.setColorAt(i, p.color);
       }
-      mesh.count = w; mesh.visible = w > 0; mesh.instanceMatrix.needsUpdate = true; // R3-C: idle pools skip the render list (and shadow pass) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.count = w; mesh.visible = w > 0; mesh.instanceMatrix.needsUpdate = true; // R3-C: idle pools skip the render list (and shadow pass)
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
   clear() { for (const P of Object.values(this.pools)) { for (const p of P.list) this._free.push(p); P.list.length = 0; P.mesh.count = 0; } }

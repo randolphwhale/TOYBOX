@@ -17,7 +17,7 @@ import { Pal, treatId } from '../../systems/pals.js';
 import { teamColor } from '../../systems/teams.js';
 import { EL_COLOR } from '../../systems/elements.js';
 import { box, cyl, sensorCyl } from '../../collision/shapes.js';
-import { rustle } from '../../play/foliage.js';
+import { brush, newBrush } from '../../play/foliage.js';
 import { FRANCHISES } from '../../core/constants.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -202,14 +202,13 @@ export const hidingBarrel = { id: 'sneak_hiding_barrel', category: 'obstacles', 
   create: (part, ctx) => new HidingBarrel(part, ctx) };
 
 class BushHideout extends Mech {
-  constructor(part, ctx) { super(part, ctx); this.vis = this.object3D.getObjectByName('vis'); this.rust = 0; try { ctx.stealth?.enable(); } catch (e) {} }
+  constructor(part, ctx) { super(part, ctx); this.vis = this.object3D.getObjectByName('vis'); this.rust = 0; this.brushed = newBrush(); try { ctx.stealth?.enable(); } catch (e) {} }
   onContact(p, c, ctx) {
     if (c?.kind !== 'overlap') return;
     ctx.stealth?.inBush(this);
-    if (c.first) { this.rust = 1; this._rustle(p, 1); }
-    else if ((p.hSpeed ?? 0) > 2) { this.rust = Math.max(this.rust, 0.4); if (!(Math.abs(this.t - this._rt) < 0.4)) this._rustle(p, 0.6); }
+    if (brush(this.brushed, p, c, ctx, '#3faa4f')) this.rust = 1;
+    else if ((p.hSpeed ?? 0) > 2) this.rust = Math.max(this.rust, 0.4);
   }
-  _rustle(p, k) { this._rt = this.t; rustle(this.ctx, p.pos.clone().setY(p.pos.y + 0.9), '#3faa4f', k); }
   step(dt) { this.rust = Math.max(0, this.rust - dt * 1.5); if (this.vis) { this.vis.rotation.z = Math.sin(this.t * 22) * 0.08 * this.rust; this.vis.rotation.x = Math.cos(this.t * 19) * 0.06 * this.rust; } }
 }
 export const bushHideout = { id: 'sneak_bush_hideout', category: 'obstacles', label: 'Bush Hideout', tier: 0, tags: ['stealth', 'sneak', 'hide', 'bush', 'plant'], size: [2.2, 1.6, 2.2], scaleMode: 'xyz',

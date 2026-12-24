@@ -89,7 +89,7 @@ export class CameraCollision {
   }
   get world() { return this.rig.ctx.world; }
   get player() { return this.rig.ctx.player; }
-  _ray(o, d, max, opts) { const w = this.world; if (!w?.raycast || !(max > 0)) return null; this.rays++; try { return w.raycast(o, d, max, MASK.SOLID, opts || { skipOneWay: true }); } catch (e) { return null; } }
+  _ray(o, d, max, opts) { const w = this.world; if (!w?.raycast || !(max > 0)) return null; this.rays++; try { return w.raycast(o, d, max, MASK.SOLID, opts || { skipOneWay: true, camera: true }); } catch (e) { return null; } }
   ignoredCollider(c) {
     if (!c) return true;
     if (c.flags?.oneWay || c.desc?.flags?.oneWay) return true;

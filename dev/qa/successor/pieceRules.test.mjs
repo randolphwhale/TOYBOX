@@ -92,13 +92,14 @@ rule('systems', () => { // whatever a piece switches on has a row in Systems & d
     if (/^home_f_/.test(d.id) && kits.length) wrong('systems', d.id, 'furniture switches on ' + kits.join(', '));
   }
 });
-rule('texture', () => { // a repeating pattern keeps its size in metres when the piece is resized
+rule('texture', () => { // the terrain block, and land shapes that wear its texture, keep the pattern's size in metres when resized.
+  // Only those: w said it of the terrain blocks ("I may have been talking about texture blocks, a particular piece"). On any other piece the pattern may grow with it.
   const m4 = new THREE.Matrix4(), v = [0, 1, 2].map(() => new THREE.Vector3());
   const measure = (d, scale) => { // per picture: metres along each of its two directions, weighted by area
     const p = part(d, {}, scale), root = d.buildMesh(p, kit); if (!root) return new Map(); tileToScale(root, scale); root.updateMatrixWorld(true);
     const S = new THREE.Matrix4().makeScale(...scale), out = new Map(); let n = 0;
     root.traverse((m) => {
-      if (!m.isMesh || !m.geometry.attributes.uv) return; const mt = [].concat(m.material)[0], map = mt?.map; if (!map || map.wrapS !== THREE.RepeatWrapping) return;
+      if (!m.isMesh || !m.geometry.attributes.uv) return; const mt = [].concat(m.material)[0], map = mt?.map; if (!mt?.userData?.terrain) return; if (!map || map.wrapS !== THREE.RepeatWrapping) return;
       const g = m.geometry, P = g.attributes.position, U = g.attributes.uv, I = g.index, c = (I || P).count; m4.multiplyMatrices(S, m.matrixWorld); let A = 0, lo = 0, hi = 0;
       for (let i = 0; i < c; i += 3 * Math.max(1, (c / 3 / 600) | 0)) {
         const q = [0, 1, 2].map((k) => (I ? I.getX(i + k) : i + k)); q.forEach((x, k) => v[k].fromBufferAttribute(P, x).applyMatrix4(m4));
@@ -111,14 +112,16 @@ rule('texture', () => { // a repeating pattern keeps its size in metres when the
     });
     return out;
   };
+  const land = [];
   for (const d of defs) {
     const free = d.scaleMode === 'xyz' || !['uniform', 'none', 'rot', undefined].includes(d.scaleMode); if (d.scaleMode === 'none' || (!free && !['land', 'decor'].includes(d.category))) continue;
     const mute = silence(); try {
-      const a = measure(d, [1, 1, 1]); let worst = 1;
+      const a = measure(d, [1, 1, 1]); let worst = 1; if (!a.size) continue; land.push(d.id);
       for (const s of free ? [[3, 1, 1], [1, 3, 1], [1, 1, 3]] : [[3, 3, 3]]) { const b = measure(d, s); if (b.size === a.size) for (const [k, x] of a) for (const i of [0, 1]) worst = Math.max(worst, b.get(k)[i] / x[i], x[i] / b.get(k)[i]); }
       if (worst > 1.45) wrong('texture', d.id, `three times the size draws its pattern ${r2(worst)} times as large`);
     } catch (e) { wrong('texture', d.id, 'threw ' + e.message); } finally { mute.restore(); }
   }
+  if (whole && !land.includes('ground_slab')) wrong('texture', 'ground_slab', 'the terrain block was not measured'); log(`texture: ${land.length} terrain pieces (${land.join(', ')})`);
 });
 
 // ---------------------------------------------------------------- rules that need the piece in a level
@@ -208,6 +211,14 @@ scan('timers', PLAY, /\b(setTimeout|setInterval)\s*\(/, 'play counts game time, 
 scan('falling', PLAY, /settings\??\.killY/, 'ask world.killY or world.deathZones', /src\/play\/(deathZones|World)\.js/);
 scan('strike', ['src/parts', 'src/franchises', 'src/kits'], /\.attack\??\.(pressed|held)/, 'read strikeBtn(input) from src/input/strike.js', /kits\/kart/);
 scan('audio', ['src'], /new\s+\(?(window\.)?(webkit)?AudioContext/i, 'sound goes through sfx or the music engine', /src\/(audio|music|sfx)/);
+rule('leaves', () => { // foliage is never solid: a tree's only solid part is its trunk, and a bush has none
+  const leafy = (d) => d.foliage || /(^|_)(tree|bush|shrub)(_|$)/.test(d.id);
+  for (const d of defs) if (leafy(d)) for (const props of [{}, ...Object.entries(d.props || {}).flatMap(([k, v]) => (v?.options || []).map((o) => ({ [k]: Array.isArray(o) ? o[0] : o }))), ...(d.props?.height ? [{ height: d.props.height.max }] : [])]) for (const k of [1, 4]) {
+    const p = part(d, props, [k, k, k]), cs = (typeof d.colliders === 'function' ? d.colliders(p) : d.colliders) || [], wide = Math.min(...(d.sizeFor?.(p) || d.size).filter((x, i) => i !== 1));
+    for (const c of cs) { const f = c.flags || {}; if (f.sensor || f.solid === false) continue;
+      if (f.foliage || c.shape !== 'cyl' || c.radius > wide * 0.32 || Math.hypot(c.offset?.[0] || 0, c.offset?.[2] || 0) > 0.05) wrong('leaves', d.id, `${JSON.stringify(props)}: a solid ${c.shape} ${c.radius ? r2(c.radius) + ' m wide each way ' : ''}that is not a trunk`); }
+  }
+});
 rule('approved', () => { // a new look or a new piece is in the game only after w approved it: docs/successor/approved.json holds w's words
   if (!whole) return; const yes = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/successor/approved.json'), 'utf8'));
   // a model counts once the game imports it: drafts for the gallery may lie in the same folders. _foliage.js is the tree's, and other _files of the world set are shared parts
