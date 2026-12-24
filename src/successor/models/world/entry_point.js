@@ -1,5 +1,5 @@
 import { Model, extrude, smooth, sstep } from '../worldkit.js';
-// Second round, plain: a plump round-topped doorway and a half-round doorstep in front of it. Pip steps out along the arrow.
+// Second round, plain: a plump round-topped doorway and a half-round doorstep in front of it. Lad steps out along the arrow.
 import { shine, YELLOW } from './_plain.js';
 const R = 0.78, IN = 0.48, SP = 1.55, D = 0.46, Z = -0.47, PINK = 0xff6fa5;
 const arc = (r, n) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI - i / n * Math.PI; return [Math.cos(a) * r, SP + Math.sin(a) * r, 0]; });
@@ -16,5 +16,5 @@ export default {
   },
   animate(group, t) { const k = Math.sin(t * Math.PI), a = group.getObjectByName('arch'); a.scale.set(1 - 0.015 * k, 1 + 0.025 * k, 1); },
   hitbox: [{ type: 'box', size: [1.75, 2.35, 1.45], pos: [0, 0, 0], sensor: true, note: 'maker marker, hidden and not solid in play' }],
-  notes: 'A plump pink doorway with a half-round yellow doorstep. Pip arrives on the step and faces the way the arrow points. The doorway breathes gently. It is a marker for the maker and is hidden in play, as before.',
+  notes: 'A plump pink doorway with a half-round yellow doorstep. Lad arrives on the step and faces the way the arrow points. The doorway breathes gently. It is a marker for the maker and is hidden in play, as before.',
 };

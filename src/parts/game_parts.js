@@ -298,7 +298,7 @@ function gateway(mode,label,description,colour){
  const props={target:doorProps.target,entrance:doorProps.entrance,
     channel:{type:'channel',default:mode==='signal'?'A':'',label:mode==='signal'?'Travel on signal':'Require signal',tip:'Leave blank for no lock.'},
     visible:{type:'bool',label:'Show in play',default:false},carry:doorProps.carry};
- if(mode!=='signal')props.onArrival={type:'bool',label:'Allow on arrival',default:false,tip:'Off prevents a return trip until Pip exits the gateway.'};
+ if(mode!=='signal')props.onArrival={type:'bool',label:'Allow on arrival',default:false,tip:'Off prevents a return trip until Lad exits the gateway.'};
  if(mode==='edge')props.direction={type:'select',label:'Crossing',default:'both',options:['both','forward','backward']};
  if(['stand','enter'].includes(mode))props.delay={type:'number',label:'Wait (seconds)',default:mode==='stand'?.75:0,min:0,max:60,step:.05};
  return {id:'gateway_'+mode,label,description,category:'logic',tier:0,tags:['travel','area','sublevel','warp','interior','portal','door','transfer','zone'],props,

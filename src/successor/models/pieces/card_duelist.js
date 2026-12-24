@@ -68,10 +68,10 @@ function animate(group, t, { anim = 'idle' } = {}) {
 const nan = { ...OUTFITS.nan };
 export default {
   id: 'card_duelist', label: 'Card Duelist', family: 'Townsfolk',
-  blurb: 'A sly, sweet old lady with one big round bun, round glasses and three plain cards. She keeps the grey hair, yellow flower, purple top and green of the old one, and now stands on the same body as Pip.',
+  blurb: 'A sly, sweet old lady with one big round bun, round glasses and three plain cards. She keeps the grey hair, yellow flower, purple top and green of the old one, and now stands on the same body as Lad.',
   build: () => make(HEADS.nan, nan, 1), animate, anims: ['idle', 'talk', 'play', 'win', 'lose', 'bounced'],
-  views: [{ label: 'Card Duelist' }, { label: 'Pip in these clothes', build: () => make(HEADS.pip, { ...nan, hat: OUTFITS.pip.hat }, 1), old: false }, { label: 'Baker in these glasses', build: () => make(HEADS.baker, { ...OUTFITS.baker, face: nan.face }, 1.16), old: false }],
-  hitbox: [{ type: 'cylinder', size: [0.4, 0.95], note: 'skirt and cardigan' }, { type: 'cylinder', size: [0.5, 0.88], pos: [0, 0.95, 0], bouncy: true, note: 'head' }, { type: 'sphere', size: [0.28], pos: [0, 2.03, -0.13], bouncy: true, note: 'the bun: landing here bounces Pip' }],
+  views: [{ label: 'Card Duelist' }, { label: 'Lad in these clothes', build: () => make(HEADS.lad, { ...nan, hat: OUTFITS.lad.hat }, 1), old: false }, { label: 'Baker in these glasses', build: () => make(HEADS.baker, { ...OUTFITS.baker, face: nan.face }, 1.16), old: false }],
+  hitbox: [{ type: 'cylinder', size: [0.4, 0.95], note: 'skirt and cardigan' }, { type: 'cylinder', size: [0.5, 0.88], pos: [0, 0.95, 0], bouncy: true, note: 'head' }, { type: 'sphere', size: [0.28], pos: [0, 2.03, -0.13], bouncy: true, note: 'the bun: landing here bounces Lad' }],
   bounce: 'She ducks, her bun squashes flat like a cushion and springs back, and the cards fan wide.',
   notes: '"win" and "lose" are her own result, not the player\'s. idle 6.4 s, play 3.4, win 4, lose 4.6, bounced 1.6: start each from t = 0. In "play" the card snaps out at 1.04 s, the moment for the sound. Nodes card0 to card2 follow her hands by themselves and are walk-through on purpose. Garments: cardigan, skirt, round glasses.',
 };

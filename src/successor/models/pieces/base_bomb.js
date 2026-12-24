@@ -1,7 +1,7 @@
 // Bomb: one glossy blue-black ball, a short fat steel neck and a thick curved fuse. Lit, it carries one small round flame and
 // pulses red, slowly and then faster. It goes off in one soft puff of five round clouds.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { THREE, V3, TAU, clamp, mix, sstep } = K;
 export const BOMB_R = 0.32, FUSE_S = 3, BLAST_R = 3.2, BLAST_S = 1.15;
 const R = BOMB_R, NAVY = '#232c52', NAVY_LO = '#171d3a', STEEL = '#b4c6de', STEEL_LO = '#7d92b6', ROPE = '#eab672', ROPE_LO = '#bd7f3f';
@@ -83,17 +83,17 @@ function animateLit(g, t, { anim } = {}) {
 // ---------- 2 carried: hugged in front, upright, a mitten on each side
 const HOLD = V3(0, 0.62, 0.62), w = V3(), c = V3();
 function hug(g, t) {
-  const { pip, bomb } = g.userData, J = pip.joints, b = Math.sin(t * 2.1) * 0.006;
-  J.hips.position.y = pip.D.hip; J.spine.rotation.set(-0.04, 0, 0); J.head.rotation.set(-0.1 + b, Math.sin(t * 0.7) * 0.06, 0);
+  const { lad, bomb } = g.userData, J = lad.joints, b = Math.sin(t * 2.1) * 0.006;
+  J.hips.position.y = lad.D.hip; J.spine.rotation.set(-0.04, 0, 0); J.head.rotation.set(-0.1 + b, Math.sin(t * 0.7) * 0.06, 0);
   bomb.rotation.y = -0.2; bomb.position.set(0, HOLD.y - R + b, HOLD.z); g.updateMatrixWorld(true);
   for (const [k, s] of [['L', -1], ['R', 1]]) { // close each arm until its mitten rests on the ball
-    let a = 0.95, z = 0.1; for (let i = 0; i < 9; i++) { const m = (a + z) / 2; pip.reach(k, g.localToWorld(w.set(s * m, HOLD.y + 0.03 + b, HOLD.z - 0.12))); pip.J['hand' + k].localToWorld(c.set(0, -0.1, 0)); g.worldToLocal(c); Math.hypot(c.x, c.y - HOLD.y - b, c.z - HOLD.z) > R + PALM ? (a = m) : (z = m); }
+    let a = 0.95, z = 0.1; for (let i = 0; i < 9; i++) { const m = (a + z) / 2; lad.reach(k, g.localToWorld(w.set(s * m, HOLD.y + 0.03 + b, HOLD.z - 0.12))); lad.J['hand' + k].localToWorld(c.set(0, -0.1, 0)); g.worldToLocal(c); Math.hypot(c.x, c.y - HOLD.y - b, c.z - HOLD.z) > R + PALM ? (a = m) : (z = m); }
   }
 }
 const PALM = 0.085; // half a mitten, less a little squeeze
-function buildCarried() { const g = new THREE.Group(), pip = makePip(), bomb = build(); g.add(pip.root, bomb); Object.assign(g.userData, { pip, bomb }); pip.pose(0, 'carry', 9); hug(g, 0); return g; }
+function buildCarried() { const g = new THREE.Group(), lad = makeLad(), bomb = build(); g.add(lad.root, bomb); Object.assign(g.userData, { lad, bomb }); lad.pose(0, 'carry', 9); hug(g, 0); return g; }
 function animateCarried(g, t, { dt = 1 / 60 } = {}) {
-  const { pip, bomb } = g.userData; pip.pose(t, 'carry', dt); hug(g, t); const J = bomb.userData.model.rest(); setFuse(bomb, 1 - (t % FUSE_S) / FUSE_S, t);
+  const { lad, bomb } = g.userData; lad.pose(t, 'carry', dt); hug(g, t); const J = bomb.userData.model.rest(); setFuse(bomb, 1 - (t % FUSE_S) / FUSE_S, t);
   J.seat.position.y = -(J.swell.scale.y - 1) * R; // in his hands it swells from the middle
 }
 
@@ -105,7 +105,7 @@ export default {
   views: [
     { label: 'On the ground' },
     { label: 'Lit', build: withBlast(0.3), animate: animateLit, anims: ['fuse', 'explode'] },
-    { label: 'Carried', build: buildCarried, animate: animateCarried, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }, { ...BODY, pos: HOLD.toArray() }] },
+    { label: 'Carried', build: buildCarried, animate: animateCarried, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged" }, { ...BODY, pos: HOLD.toArray() }] },
     { label: 'Explosion, real size', build: withBlast(1), animate: (g, t) => animateLit(g, t + 0.4, { anim: 'explode' }), anims: ['explode'], old: false, hitbox: [{ type: 'sphere', size: [BLAST_R], pos: [0, R, 0], sensor: true, note: 'the blast, radius 3.2 m' }] },
   ],
   notes: 'Node "spin" (y 0.32) is the one the game rolls. setFuse(group, k, t): k = fuseT / 3 from 1 to 0, null = not lit; it does the flame, colour and swelling, so drop the visScale pulse and hitFlash for this prop. '

@@ -32,5 +32,5 @@ export default {
     ...Array.from({ length: 8 }, (_, i) => { const a = i / 8 * TAU; return { type: 'box', size: [0.44, 0.13, 0.13], pos: [Math.sin(a) * R, RIM[1] - 0.065, RIM[2] + Math.cos(a) * R], rot: [0, a, 0], note: 'solid ring, open in the middle' }; }),
     { type: 'cylinder', size: [0.4, 0.4], pos: [0, 2.6, 0.55], sensor: true, note: 'scoring: a ball falling through' },
   ],
-  notes: 'A fat orange ring on a white board, with one stout blue post. The ring is solid, so a ball or Pip bumps into it, and it is open in the middle. The net is only soft cords. When a ball drops through, the net whips and a gold star pops up.',
+  notes: 'A fat orange ring on a white board, with one stout blue post. The ring is solid, so a ball or Lad bumps into it, and it is open in the middle. The net is only soft cords. When a ball drops through, the net whips and a gold star pops up.',
 };

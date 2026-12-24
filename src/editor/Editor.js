@@ -372,7 +372,7 @@ export class Editor {
       if (sm === 'uniform') { const f = Math.abs(S.x - 1) > Math.abs(S.y - 1) ? (Math.abs(S.x - 1) > Math.abs(S.z - 1) ? S.x : S.z) : Math.abs(S.y - 1) > Math.abs(S.z - 1) ? S.y : S.z; sc = p0.scale.map((v) => v * f); }
       if (sm === 'radial') { const f = Math.abs(S.x - 1) > Math.abs(S.z - 1) ? S.x : S.z; sc = [p0.scale[0] * f, p0.scale[1], p0.scale[2] * f]; }
       if (sm === 'xz') sc[1] = p0.scale[1];
-      sc = clampScale(this.def(p0.type), sc.map((v) => (this.snap ? Math.round(v * 4) / 4 : r2(v)))); // def.scaleLimits, default [0.25, 64]
+      sc = clampScale(this.def(p0.type), sc.map((v) => (this.snap ? Math.round(v * 4) / 4 : r2(v))), p0.scale); // def.scaleLimits, default [0.25, 64]
       this.liveApply(st.parts, () => ({ scale: sc }));
     }
   }
@@ -603,7 +603,7 @@ export class Editor {
     this.cancelGesture(); this.autosave.flush(); this.scene3d.setSpawnMarker(null);
     if (this.preview?.on) this.setPreview(false);
     const spawnAt = this.spawnPoint(useCursor);
-    if (!spawnAt) { this.ui.toast('No ground to stand on here: testing from the Start instead', 'info', 2200); this.play(); return; }
+    if (!spawnAt) { this.ui.toast('No ground to stand on here: testing from Lad\u2019s place instead', 'info', 2200); this.play(); return; }
     const spawnYaw = wrapAngle(this.cam.yaw + Math.PI);
     this.deps.onPlay?.({ spawnAt, spawnYaw });
   }
@@ -624,9 +624,20 @@ export class Editor {
     if (!this.store.parts.length) { this.ui.toast('Your level is empty: place some parts first', 'info', 2600); return; }
     this.cancelGesture(); this.autosave.flush(); this.scene3d.setSpawnMarker(null);
     if (this.preview?.on) this.setPreview(false);
-    const hasStart = this.store.parts.some((p) => p.type === 'start');
-    if (!hasStart && this.def('start')) this.ui.toast('No Start marker: you will spawn at the centre', 'info', 2000);
+    if (this.def('start') && !this.store.parts.some((p) => p.type === 'start')) { this.askForLad(); return; }
     this.deps.onPlay?.();
+  }
+  // a level is played by the Lad in it: without one, Play asks where he should stand
+  askForLad() {
+    const ui = this.ui, close = () => ui.modal.close();
+    ui.modal.show({ title: 'Where does Lad start?', iconName: 'characters', color: '#d9587a', size: 'small',
+      body: h('div', { class: 'tb-confirm' }, h('p', {}, 'Lad is not in this level yet. He begins where you put him, looking the way he faces.')),
+      foot: [h('button', { class: 'tb-act', onclick: () => { close(); this.pickType('start'); } }, 'I\u2019ll place him'),
+        h('button', { class: 'tb-act primary', autofocus: true, onclick: () => { close(); this.addLad(); this.play(); } }, 'Put him in the middle and play')] });
+  }
+  addLad() {
+    const y = this.restHeight(0, 0, 0.45, 0.45, Infinity) ?? this.restHeight(0, 0, 4, 4, Infinity) ?? 0;
+    return this.addParts([{ type: 'start', pos: [0, r2(y), 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }], 'Place Lad');
   }
   replaceLevel(level, label) {
     const before = this.store.toJSON();
@@ -1915,7 +1926,7 @@ export const coreMethods = {
         else if (sm === 'xz') k = { x: want.x, y: 1, z: want.z };
         if (fixed) { // creatures step between S, Normal, L and XL (an old odd size stays until the drag really resizes)
           if (Math.abs(k.x - 1) > STEP_EPS) { size = sizePatch(def, nearestSize(def, sc[0] * k.x)); const g1 = size.scale[0] / (sc[0] || 1); got = { x: g1, y: g1, z: g1 }; sc = size.scale; if (Math.abs(g1 - 1) <= STEP_EPS && !f.single) kept.add(b.id); }
-        } else if (sm !== 'none') { const nsc = clampScale(def, [sc[0] * k.x, sc[1] * k.y, sc[2] * k.z].map((v) => r2(v))); got = { x: nsc[0] / (sc[0] || 1), y: nsc[1] / (sc[1] || 1), z: nsc[2] / (sc[2] || 1) }; sc = nsc; }
+        } else if (sm !== 'none') { const nsc = clampScale(def, [sc[0] * k.x, sc[1] * k.y, sc[2] * k.z].map((v) => r2(v)), sc); got = { x: nsc[0] / (sc[0] || 1), y: nsc[1] / (sc[1] || 1), z: nsc[2] / (sc[2] || 1) }; sc = nsc; }
         for (const ax of ['x', 'y', 'z']) {
           if (Math.abs(want[ax] - 1) <= STEP_EPS && Math.abs(k[ax] - 1) <= STEP_EPS) continue;
           if (fixed) continue;

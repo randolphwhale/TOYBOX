@@ -27,5 +27,5 @@ export default {
   pose, animate(g, t, opts = {}) { pose(g, t, opts.asleep ? 0 : opts.fill ?? cycle(t)); },
   variants: [{ label: 'Nobody there', opts: { fill: 0 } }, { label: 'Half way through the wait', opts: { fill: 0.5 } }, { label: 'Ready, off you go', opts: { fill: 1 } }, { label: 'Small', opts: { size: [2, 2.4, 2] } }, { label: 'Big', opts: { size: [7, 3, 4], fill: 0.35 } }],
   hitbox: (opts = {}) => { const { w, h, d } = plan(opts); return [{ type: 'box', size: [w, TOP, d], pos: [0, 0, 0], note: 'pad, stand on it' }, { type: 'box', size: [w, h - TOP, d], pos: [0, TOP, 0], sensor: true, note: 'stand here and wait' }]; },
-  notes: 'A low orange pad with two footprints: stand here. While Pip waits, the ring round the feet fills up in green like a clock, and when it is full he leaves. A bigger pad gets a bigger ring, never a stretched one.',
+  notes: 'A low orange pad with two footprints: stand here. While Lad waits, the ring round the feet fills up in green like a clock, and when it is full he leaves. A bigger pad gets a bigger ring, never a stretched one.',
 };

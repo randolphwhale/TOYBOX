@@ -4,8 +4,8 @@ import { terrainBlockMesh, GRASS_FACES } from '../../../src/gfx/terrainBlock.js'
 import { joinClusters } from '../../../src/terrain/joins.js';
 let bad = 0; const check = (name, ok, more = '') => { if (!ok) { bad++; console.log('FAIL', name, more); } };
 // ---- which blocks join ----
-const def = { joins: true, size: [8, 1, 8], props: { sides: { default: 'v2' }, style: { default: 'grass' } } }, defOf = (p) => (p.type === 'ground_slab' ? def : { size: [1, 1, 1], props: {} });
-const at = (id, x, y, z, props = {}, more = {}) => ({ id, type: 'ground_slab', pos: [x, y, z], yaw: 0, rot: 0, scale: [1, 1, 1], props, ...more });
+const def = { joins: true, size: [8, 1, 8], props: { sides: { default: 'v2' }, style: { default: 'grass' } } }, defOf = (p) => (p.type === 'terrain_block' ? def : { size: [1, 1, 1], props: {} });
+const at = (id, x, y, z, props = {}, more = {}) => ({ id, type: 'terrain_block', pos: [x, y, z], yaw: 0, rot: 0, scale: [1, 1, 1], props, ...more });
 const sets = (...parts) => joinClusters(parts, defOf).map((c) => c.members.map((m) => m.id).sort().join('')).sort().join(' ');
 const is = (name, got, want) => check(name, got === want, `got "${got}", want "${want}"`);
 is('side by side', sets(at('a', 0, 0, 0), at('b', 8, 0, 0)), 'ab');

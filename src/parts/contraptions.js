@@ -1,9 +1,13 @@
 import {travelVia,targetOptions} from '../systems/hub.js';
 // Stream E: contraptions (moving/rotating platforms, springs, cannons, switches, doors, fans, teleporters, ...).
 import * as THREE from 'three';
-import { box, cyl, surface } from '../collision/shapes.js';
+import { box, cyl, poly, surface } from '../collision/shapes.js';
 import { clamp, lerp, damp, DEG } from '../core/math.js';
 import { Entity } from '../play/Entity.js';
+import { bounceOn, poundNow } from '../play/bouncy.js';
+import { springMesh, springSize, SPRING_PALETTE, lockedDoorMesh, doorSize, DOOR_PALETTE } from '../gfx/remade.js';
+import { pose as springPose } from '../successor/models/world/spring.js';
+import { leaves, swing, rattle, OPEN } from '../successor/models/world/locked_door.js';
 import {
   Mech, strokeStep, V3, num, bool, str, vec3, chan, toWorld, dirWorld, getPlayer, hurtPlayer, sfx, burst, shake, toast,
   glow, setMat, gear, gearUpright, lamp, rivets, stripes, arrowMesh, chanColor, liveSet, spawnPart, despawn,
@@ -322,7 +326,41 @@ const tiltPlatform = {
 // =====================================================================================
 // Spring + trampoline
 // =====================================================================================
-function springMesh(part, kit) {
+const springCols = (part) => { // foot, coil, cushion: only the cushion throws Lad
+  const P = springSize(part), { sr, sh } = P;
+  return [cyl(P.footR / sr, P.foot / sh), cyl((P.coilR + P.wire) / sr, P.span / sh, [0, P.foot / sh, 0]), cyl(P.r / sr, P.cushion / sh, [0, (P.foot + P.span) / sh, 0])];
+};
+class SpringEnt extends Mech {
+  constructor(part, ctx) {
+    super(part, ctx); this.cd = 0; this.sq = 0; this.sv = 0; this.power = num(part, 'power', 24);
+    this.size = springSize(part); this.coil = this.object3D.getObjectByName('coil'); this.top = this.object3D.getObjectByName('top');
+  }
+  fire() {
+    if (this.cd > 0) return; const p = this.player; if (!p) return;
+    const pound = poundNow(p); // asked first: the bounce ends the pound
+    this.cd = 0.25; this.sq = pound ? -0.65 : -0.55; this.sv = 0;
+    try { bounceOn(p, this, this.power); } catch (e) { console.error(e); }
+    this.sfx('spring', { pitch: (pound ? 0.75 : 0.9) + (24 / this.power) * 0.2 }); this.burst('ring', this.world(0, 0.8, 0), { color: 0xffd23f, count: pound ? 18 : 10 });
+  }
+  onCushion(p) { const c = p?.groundCollider, l = c?.owner === this && this.playerLocal(); return l ? c === this.handle(2) || l.y > 0.6 : null; }
+  onContact(p, c) { if ((c?.kind === 'ground' || c?.kind === 'stomp') && (c.collider ? c.collider === this.handle(2) : true)) this.fire(); }
+  step(dt) {
+    this.cd -= dt; const p = this.ctx.borrow?.subject || this.player, on = p?.grounded ? this.onCushion(p) : null;
+    if (on ?? this.near()) this.fire();
+    this.sv += (-180 * this.sq - 10 * this.sv) * dt; this.sq += this.sv * dt;
+    if (this.coil && this.top) springPose(this.coil, this.top, this.sq, this.size);
+  }
+  near() { const p = this.ctx.borrow?.subject || this.player, l = p && p.grounded !== false && (p.vel?.y ?? 0) <= 0.5 && this.playerLocal(); return !!l && Math.hypot(l.x, l.z) <= 0.8 && Math.abs(l.y - 0.83) <= 0.2; }
+}
+const spring = {
+  id: 'spring_pad', category: 'contraptions', label: 'Spring Pad', description: 'Bounces you high (hold jump for extra height, ground pound for more)',
+  size: [1.6, 0.83, 1.6], scaleMode: 'radial', palette: SPRING_PALETTE,
+  props: { power: { type: 'number', label: 'Bounce', default: 24, min: 8, max: 40, step: 1 } },
+  buildMesh: springMesh, colliders: springCols,
+  create: (part, ctx) => new SpringEnt(part, ctx),
+};
+// The legacy Spring Pad, for old levels and the legacy library (systems/pieceEra.js). It bounces like everything bouncy does now.
+function oldSpringMesh(part, kit) {
   const g = kit.group(); g.add(kit.cyl(0.8, 0.85, 0.18, 'metalDark', 20));
   const coil = kit.group(); coil.position.y = 0.18; g.add(coil);
   for (let i = 0; i < 4; i++) { const t = kit.mesh(new THREE.TorusGeometry(0.45, 0.07, 8, 20), i % 2 ? 'metal' : 'white'); t.rotation.x = Math.PI / 2; t.position.y = 0.06 + i * 0.12; coil.add(t); }
@@ -331,12 +369,12 @@ function springMesh(part, kit) {
   g.userData.refs = { coil, top };
   return g;
 }
-class SpringEnt extends Mech {
+class OldSpringEnt extends Mech {
   constructor(part, ctx) { super(part, ctx); this.cd = 0; this.sq = 0; this.sv = 0; this.power = num(part, 'power', 24); }
   fire() {
     if (this.cd > 0) return; const p = this.player; if (!p) return;
-    this.cd = 0.25; this.sq = -0.6; this.sv = 0;
-    try { p.bounce?.(this.power); } catch (e) { console.error(e); }
+    const pound = poundNow(p); this.cd = 0.25; this.sq = pound ? -0.65 : -0.6; this.sv = 0;
+    try { bounceOn(p, this, this.power); } catch (e) { console.error(e); }
     this.sfx('spring', { pitch: 0.9 + (24 / this.power) * 0.2 }); this.burst('ring', this.world(0, 0.8, 0), { color: 0xffd23f, count: 10 });
   }
   onContact(p, c) { if (c?.kind === 'ground' || c?.kind === 'stomp') this.fire(); }
@@ -347,12 +385,12 @@ class SpringEnt extends Mech {
     if (coil) coil.scale.set(1 - this.sq * 0.15, s, 1 - this.sq * 0.15); if (top) top.position.y = 0.18 + 0.42 * s;
   }
 }
-const spring = {
+const oldSpring = {
   id: 'spring', category: 'contraptions', label: 'Spring Pad', description: 'Bounces you high (hold jump for extra height)',
   size: [1.6, 0.75, 1.6], scaleMode: 'radial',
   props: { power: { type: 'number', label: 'Bounce', default: 24, min: 8, max: 40, step: 1 } },
-  buildMesh: springMesh, colliders: () => [cyl(0.8, 0.75)],
-  create: (part, ctx) => new SpringEnt(part, ctx),
+  buildMesh: oldSpringMesh, colliders: () => [cyl(0.8, 0.75)],
+  create: (part, ctx) => new OldSpringEnt(part, ctx),
 };
 function trampMesh(part, kit) {
   const g = kit.group(); const lamps = [];
@@ -633,6 +671,49 @@ class DoorEnt extends Mech {
   }
   crushCheck() { const l = this.playerLocal(); if (l && Math.abs(l.x) < 1 && Math.abs(l.z) < 0.4 + 0.4 && l.y < 3) { const p = this.player; const s = l.z >= 0 ? 1 : -1; p.pos.copy(toWorld(this, V3(l.x, l.y, s * 0.85))); } }
 }
+// The way through is blocked flush with the frame, so Lad stops clear of the padlock and there is nothing to climb on.
+const lockedCols = (part) => {
+  const { W, H, F, w, d, s: [x, y, z] } = doorSize(part), post = (k) => box(F / x, H / y, d / z, [k * (w - F) / 2 / x, 0, 0]);
+  return [post(-1), post(1), box(w / x, F / y, d / z, [0, H / y, 0]), box(W / x, H / y, d / z)];
+};
+class LockedDoorEnt extends Mech {
+  constructor(part, ctx) {
+    super(part, ctx); this.unlocked = false; this.open = 0; this.side = 1; this.msgT = 0; this.shakeT = 0; this.fall = 0; this.swung = null; // side: which way it swings, away from whoever unlocked it
+    this.size = doorSize(part); const n = (k) => this.object3D.getObjectByName(k);
+    this.leaves = leaves(this.size).map((l) => ({ ...l, node: n(l.name) })); this.locks = [n('lock'), n('lock2')].filter(Boolean); this.lockY = this.locks[0]?.position.y || 0;
+  }
+  saveTravel() { return { unlocked: this.unlocked, side: this.side }; }
+  loadTravel(v) { if (!v.unlocked) return; this.unlocked = true; this.side = v.side || 1; this.open = 1; this.fall = 2; this.step(0); }
+  step(dt) {
+    this.msgT -= dt; this.shakeT += dt;
+    if (!this.unlocked) this.tryKey();
+    if (this.unlocked) { this.open = Math.min(1, this.open + dt / 0.8); this.fall += dt; }
+    this.setColEnabled(3, this.open < 0.4);
+    if (this.open === 1 && !this.swung) this.addSwung();
+    this.pose();
+  }
+  tryKey() {
+    const l = this.playerLocal(); if (!l || Math.abs(l.x) >= 1.6 || Math.abs(l.z) >= 2.2 || l.y <= -0.5 || l.y >= 2.5) return;
+    let ok = false; try { ok = !!this.ctx.game?.useKey?.(); } catch (e) { ok = false; }
+    if (ok) {
+      this.unlocked = true; this.side = l.z > 0 ? -1 : 1; this.sfx('key'); this.sfx('door');
+      for (const z of [0.4, -0.4]) this.burst('sparkle', this.world(0, 1.5, z), { count: 20, color: 0xffd23f });
+    } else if (this.msgT <= 0) { this.msgT = 3; this.shakeT = 0; toast(this.ctx, 'Locked! Find a key.'); this.sfx('ui', { pitch: 0.6 }); }
+  }
+  pose() {
+    const k = this.open, e = smooth(k) + Math.sin(Math.min(1, k) * Math.PI) * 0.06 * k; // starts slowly and swings a touch too far
+    for (const l of this.leaves) if (l.node) swing(l.node, l, this.size, e, this.side);
+    const f = this.fall; // the padlock hops off and drops
+    this.locks.forEach((L, i) => { L.visible = !this.unlocked || f < 1; L.position.y = this.lockY + 2.5 * f - 9 * f * f; L.rotation.set(0, i ? Math.PI : 0, this.unlocked ? f * 8 : rattle(Math.min(this.shakeT, this.t % 3))); }); // all three: a copied node may write a half turn another way
+  }
+  // the open doors are solid too, once nobody stands where they stop
+  addSwung() {
+    const { d, H, thick, s: [x, y, z] } = this.size, c = Math.cos(OPEN), n = Math.sin(OPEN), t = thick / 2, pl = this.playerLocal(), quads = this.leaves.map((l) => {
+      const at = (u, v) => [(l.x + l.s * (c * u - n * v)) / x, this.side * (d / 2 + n * u + c * v) / z]; return [at(0, -t), at(l.w, -t), at(l.w, t), at(0, t)]; });
+    if (pl && pl.y < 3.5 && quads.some((q) => { const X = q.map((a) => a[0] * x), Z = q.map((a) => a[1] * z), a = pl.x * x, b = pl.z * z; return a > Math.min(...X) - 0.5 && a < Math.max(...X) + 0.5 && b > Math.min(...Z) - 0.5 && b < Math.max(...Z) + 0.5; })) return;
+    this.swung = quads.map((q) => this.addCollider(poly(q, H / y)));
+  }
+}
 const door = {
   id: 'door', category: 'contraptions', label: 'Signal Door', description: 'Rolls open while its channel is ON (or OFF if inverted)',
   size: [3, 3.5, 0.7], scaleMode: 'xyz', linkGroup: 'receiver',
@@ -641,11 +722,17 @@ const door = {
   create: (part, ctx) => new DoorEnt(part, ctx, false),
   editorGizmo: (part) => channelLinks(part, ['switch'], 1.8),
 };
-const lockedDoor = {
+const oldLockedDoor = { // legacy: the Build 42 door, which rolls up. The remade one is padlock_door
   id: 'locked_door', category: 'contraptions', label: 'Locked Door', description: 'Walk up with a key to unlock it',
   size: [3, 3.5, 0.7], scaleMode: 'xyz', props: {},
   buildMesh: (part, kit) => doorMesh(part, kit, true), colliders: doorColliders,
   create: (part, ctx) => new DoorEnt(part, ctx, true),
+};
+const lockedDoor = {
+  id: 'padlock_door', category: 'contraptions', label: 'Locked Door', description: 'Walk up with a key to unlock it',
+  size: [3, 3.5, 0.7], scaleMode: 'xyz', props: {}, palette: DOOR_PALETTE, paletteKeeps: ['#c4cfe8', '#4a3b52'], // the shackle and the keyhole
+  buildMesh: lockedDoorMesh, colliders: lockedCols,
+  create: (part, ctx) => new LockedDoorEnt(part, ctx),
 };
 
 // =====================================================================================
@@ -1038,7 +1125,7 @@ const zipline = {
 };
 
 export default [
-  movingPlatform, elevator, signalPlatform, rotatingPlatform, ferrisWheel, tiltPlatform, seesaw, spring, trampoline, conveyor, cannon,
-  switchDef, door, lockedDoor, bridge, crumble, fan, teleporter, warpTube, timedBlocks, bumper, zipline, carriage,
+  movingPlatform, elevator, signalPlatform, rotatingPlatform, ferrisWheel, tiltPlatform, seesaw, spring, oldSpring, trampoline, conveyor, cannon,
+  switchDef, door, lockedDoor, oldLockedDoor, bridge, crumble, fan, teleporter, warpTube, timedBlocks, bumper, zipline, carriage,
   ...moreParts,
 ];

@@ -42,14 +42,14 @@ function animate(group, t, { anim = 'idle', dt } = {}) {
 }
 export default {
   id: 'npc_meadow_farmer', label: 'Farmer', family: 'Townsfolk',
-  blurb: 'The Farmer now stands on the same body as Pip, with plain black eyes and one fat plait. The straw hat, yellow top, blue dungarees, red neckerchief and basket of apples all stay, and Pip can wear the clothes.',
+  blurb: 'The Farmer now stands on the same body as Lad, with plain black eyes and one fat plait. The straw hat, yellow top, blue dungarees, red neckerchief and basket of apples all stay, and Lad can wear the clothes.',
   build: () => make(HEADS.farmer), animate, anims: ['idle', 'talk', 'wave', 'walk', 'cheer', 'bounced'],
-  views: [{ label: 'Farmer' }, { label: 'Pip in these clothes', build: () => make(HEADS.pip), animate, old: false }],
+  views: [{ label: 'Farmer' }, { label: 'Lad in these clothes', build: () => make(HEADS.lad), animate, old: false }],
   hitbox: [
     { type: 'cylinder', size: [0.38, 0.92], note: 'body' },
     { type: 'cylinder', size: [0.48, 0.6], pos: [0, 0.92, 0], note: 'head' },
     { type: 'cylinder', size: [0.86, 0.12], pos: [0, 1.56, 0], bouncy: true, note: 'hat brim' },
-    { type: 'cylinder', size: [0.48, 0.32], pos: [0, 1.62, -0.03], bouncy: true, note: 'top of the hat: landing here bounces Pip' },
+    { type: 'cylinder', size: [0.48, 0.32], pos: [0, 1.62, -0.03], bouncy: true, note: 'top of the hat: landing here bounces Lad' },
   ],
   bounce: 'The farmer ducks, the straw hat squashes flat and springs back, and the basket swings.',
   notes: 'Uses models/people.js; hair and dungarees in wardrobe/npc_meadow_farmer.js. The node "basket" always hangs straight down from the left hand and is walk-through on purpose. "idle" repeats every 6 s, "bounced" every 1.6 s: start each from t = 0.',

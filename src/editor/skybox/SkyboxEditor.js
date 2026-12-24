@@ -72,7 +72,7 @@ class SkyboxEditor {
   }
   // write the pieces to the level: one undo step
   commit(label) {
-    this.clearLate(); this.pend = 0; const next = { v: 1, base: this.spec?.base || 'grass', pieces: this.list.map(cleanPiece) };
+    this.clearLate(); this.pend = 0; const next = { v: 1, base: this.spec?.base || 'grass', ...(this.spec?.floor === 0 ? { floor: 0 } : {}), pieces: this.list.map(cleanPiece) };
     if (JSON.stringify(next.pieces) === JSON.stringify(skyboxPieces(this.spec).map(cleanPiece))) { this.reload(); return; }
     this.write(next, label);
   }
@@ -84,7 +84,7 @@ class SkyboxEditor {
   flush() { if (this.pend) this.commit(this.pend); }
   undo() { this.flush(); if (this.steps > 0) { this.steps--; this.redos++; this.ed.undo(); this.paint(); } }
   redo() { this.flush(); if (this.redos > 0) { this.redos--; this.steps++; this.ed.redo(); this.paint(); } }
-  setBase(base) { this.flush(); this.select(-1); this.setArm(null); if (base === 'old') { if (!this.old) this.write(null, 'Old scenery'); } else if (this.old || this.spec.base !== base || this.spec.pieces) this.write({ v: 1, base }, BASES[base].label); }
+  setBase(base) { this.flush(); this.select(-1); this.setArm(null); if (base === 'old') { if (!this.old) this.write(null, 'Old scenery'); } else if (this.old || this.spec.base !== base || this.spec.pieces) this.write({ v: 1, base, ...(this.spec?.floor === 0 ? { floor: 0 } : {}) }, BASES[base].label); }
   add(p, label = 'Place') { if (this.list.length >= LIMITS.pieces) { this.ed.ui.toast?.(`A skybox holds up to ${LIMITS.pieces} pieces`, 'info'); return false; } this.list.push(p); this.sel = this.list.length - 1; this.commit(`${label} ${skyboxPiece(p.k)?.label.toLowerCase() || 'piece'}`); this.ed.sound?.('place'); return true; }
   remove() { this.flush(); const p = this.list[this.sel]; if (!p) return; this.list.splice(this.sel, 1); this.sel = -1; this.commit(`Delete ${this.nameOf(p)}`); this.ed.sound?.('delete'); }
   copy() { this.flush(); const p = this.list[this.sel]; if (p) this.add({ ...p, a: wrapDeg(p.a + Math.max(6, (46 * p.s / p.d) * DEG)) }, 'Copy'); }

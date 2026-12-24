@@ -129,12 +129,12 @@ export function snapshotCarry(ctx) {
   const out = { v: 1, gear: null, deck: null, pals: [], extra: {} };
   const eq = ctx?.equipment;
   if (eq) {
-    const ids = [...(eq.list || [])], tot = {};
-    for (const id of [...ids, eq.back].filter(Boolean)) { const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0); if (Number.isFinite(a)) tot[id] = a + (c || 0); }
-    out.gear = { list: ids, back: eq.back || null, active: eq.activeIndex | 0, ammo: tot };
+    const ids = (eq.list || []).filter((id) => !ctx.wardrobe?.lent(id)), tot = {}, spare = eq.back && !ctx.wardrobe?.lent(eq.back) ? eq.back : null; // an outfit brings its own again
+    for (const id of [...ids, spare].filter(Boolean)) { const a = safe(() => eq.ammo(id), Infinity), c = safe(() => eq.clip(id), 0); if (Number.isFinite(a)) tot[id] = a + (c || 0); }
+    out.gear = { list: ids, back: spare, active: eq.activeIndex | 0, ammo: tot };
   }
   const S = ctx?.spells;
-  if (S?.deck) out.deck = { cards: S.deck.map((d) => ({ id: d.id, level: d.level | 0 || 1 })), selected: S.selected | 0, mana: S.mana };
+  if (S?.deck) out.deck = { cards: S.deck.filter((d) => !ctx.wardrobe?.lent(d.id, true)).map((d) => ({ id: d.id, level: d.level | 0 || 1 })), selected: S.selected | 0, mana: S.mana };
   const P = ctx?.pals;
   if (P?.list) for (const p of P.list) { if (!p || p.alive === false || p.released || !p.rec) continue; const r = clone(p.rec); if (r) out.pals.push(r); }
   for (const [k, c] of carriers) { try { const v = c.snapshot?.(ctx); if (v !== undefined) out.extra[k] = clone(v); } catch (e) { console.error('[hub carry ' + k + ']', e); } }

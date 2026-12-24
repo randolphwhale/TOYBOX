@@ -4,7 +4,7 @@ Directed design proposal for Toybox Builder. Features below are planned unless i
 
 ## Make a track while the level is still on screen
 
-**First minute.** Open Music in Level Settings. Press Play to unlock sound and start a two-bar loop. The bottom drawer shows sixteen columns grouped in fours, five pitch rows and a drum strip. A toy marimba, a humming lantern and a tin drum each play one example sound when selected. Paint a rising line with the marimba. Drag the lantern sideways to sustain its last note. Tap the drum on the four large beat marks. The notes bounce as Pip passes them on the ruler. Choose **Use in level**, then walk across the scene while the loop continues. No naming dialog or instrument setup interrupts this first take.
+**First minute.** Open Music in Level Settings. Press Play to unlock sound and start a two-bar loop. The bottom drawer shows sixteen columns grouped in fours, five pitch rows and a drum strip. A toy marimba, a humming lantern and a tin drum each play one example sound when selected. Paint a rising line with the marimba. Drag the lantern sideways to sustain its last note. Tap the drum on the four large beat marks. The notes bounce as Lad passes them on the ruler. Choose **Use in level**, then walk across the scene while the loop continues. No naming dialog or instrument setup interrupts this first take.
 
 **Second minute.** Select the last bar and choose **Make an answer**. The editor offers three audible variations, preserving the rhythm while changing the pitches, ending on the home note, or leaving gaps for a drum fill. The maker keeps one as a new, editable bar. A guide can suggest bass and chords as ghost notes. Audition them, then accept individual suggestions. Turning off assistance leaves every accepted note intact.
 
@@ -22,7 +22,7 @@ Keep Play, Stop, Undo and the current bar visible on small screens. One painted 
 
 ## Score places and events
 
-Add a **Music** tab to existing trigger volumes. Show entrance and exit bands on the terrain. Drag a ghost Pip across the boundary to hear both directions without entering play. A small inspector shows the current cue, active source, pending transition, next boundary and why a lower-priority source is quiet.
+Add a **Music** tab to existing trigger volumes. Show entrance and exit bands on the terrain. Drag a ghost Lad across the boundary to hear both directions without entering play. A small inspector shows the current cue, active source, pending transition, next boundary and why a lower-priority source is quiet.
 
 | Choice | Default | Other choices |
 | --- | --- | --- |

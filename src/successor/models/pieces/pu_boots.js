@@ -1,7 +1,7 @@
 // Zoom Boots: a chubby red boot, a thick white sole, a yellow top and a yellow lightning bolt on both sides, as in Build 42.
-// Modelled in the space of Pip's foot joint (1 unit = 1.25 m on him): y = 0 is the ankle, y = -0.115 the ground, +Z the toe, +X outside.
+// Modelled in the space of Lad's foot joint (1 unit = 1.25 m on him): y = 0 is the ankle, y = -0.115 the ground, +Z the toe, +X outside.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, THREE, sstep, mix, clamp, TAU } = K;
 const WHITE = '#fff6e4', YELLOW = '#ffc928', INSIDE = '#8c1c30', SEG = 12, GROUND = -0.115;
 
@@ -53,9 +53,9 @@ function buildPickup() {
 }
 function animatePickup(g, t) { const J = g.userData.model.rest(); J.spin.position.y = FLOAT + Math.sin(t * 2.4) * 0.05; J.spin.rotation.y = 0.35 + t * 1.8; }
 
-// ---------- worn by Pip: hides his own boots and adds one skinned mesh for the pair. Call before the first pose()
-export function wearBoots(pip) {
-  const J = pip.rig.J, D = pip.D, bones = [], geo = [];
+// ---------- worn by Lad: hides his own boots and adds one skinned mesh for the pair. Call before the first pose()
+export function wearBoots(lad) {
+  const J = lad.rig.J, D = lad.D, bones = [], geo = [];
   for (const [k, s] of [['L', -1], ['R', 1]]) {
     for (const c of J['foot' + k].children) if (c.isMesh) c.visible = false;
     let g = boot(false); if (s < 0) g = K.mirrorX(g); const P = g.attributes.position, si = [], sw = [], b = bones.length; bones.push(J['foot' + k], J['shin' + k]);
@@ -63,14 +63,14 @@ export function wearBoots(pip) {
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.push(g.translate(s * D.hipX, D.ankle, 0));
   }
   const m = new THREE.SkinnedMesh(K.merge(geo), bootMat()); m.name = 'zoomBoots'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
-  pip.rig.root.add(m); pip.root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones), m.matrixWorld); return m;
+  lad.rig.root.add(m); lad.root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones), m.matrixWorld); return m;
 }
 // lifts him by whatever a sole would sink into the floor
 const RIM = [0, 1].flatMap((j) => Array.from({ length: SEG }, (_, i) => at(SOLE[j], i / SEG))), tmp = V3();
-function keepUp(pip) {
-  pip.root.position.y = 0; pip.root.updateMatrixWorld(true); let low = 0;
-  for (const k of ['L', 'R']) for (const q of RIM) low = Math.min(low, tmp.set(k === 'L' ? -q.x : q.x, q.y, q.z).applyMatrix4(pip.rig.J['foot' + k].matrixWorld).y);
-  pip.root.position.y = -low;
+function keepUp(lad) {
+  lad.root.position.y = 0; lad.root.updateMatrixWorld(true); let low = 0;
+  for (const k of ['L', 'R']) for (const q of RIM) low = Math.min(low, tmp.set(k === 'L' ? -q.x : q.x, q.y, q.z).applyMatrix4(lad.rig.J['foot' + k].matrixWorld).y);
+  lad.root.position.y = -low;
 }
 const RUN = 17;
 // one plain soft puff of dust, thrown up behind him at each step, left and right in turn
@@ -79,9 +79,9 @@ function puffs(root) {
   return (t) => { const n = t * RUN / Math.PI + 0.35, i = Math.floor(n), a = n - i, k = Math.sin(Math.PI * Math.pow(a * 0.97 + 0.03, 0.55)); m.position.set((i % 2 ? 1 : -1) * 0.16, 0.1 * k + a * 0.06, -0.6 - a * 0.4); m.rotation.y = i * 2; m.scale.set(k, k * 0.85, k).addScalar(0.01); };
 }
 function buildWorn(run) {
-  const pip = makePip(), g = new THREE.Group(); wearBoots(pip); g.add(pip.root); g.userData.pip = pip; if (run) { pip.rig.F.runSpeed = RUN; g.userData.puffs = puffs(g); } return g;
+  const lad = makeLad(), g = new THREE.Group(); wearBoots(lad); g.add(lad.root); g.userData.lad = lad; if (run) { lad.rig.F.runSpeed = RUN; g.userData.puffs = puffs(g); } return g;
 }
-const PIP_BOX = [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }];
+const LAD_BOX = [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged" }];
 
 export default {
   id: 'pu_boots', label: 'Zoom Boots', family: 'Powers', old: 'pu_boots',
@@ -90,10 +90,10 @@ export default {
   hitbox: [{ type: 'cylinder', size: [0.55, 1.2], sensor: true, note: 'collect sensor, the same as now' }],
   views: [
     { label: 'In the field' },
-    { label: 'Worn, standing', build: () => buildWorn(false), animate: (g, t, { dt }) => { g.userData.pip.pose(t, 'stand', dt); keepUp(g.userData.pip); }, anims: ['stand'], hitbox: PIP_BOX },
-    { label: 'Worn, running', build: () => buildWorn(true), animate: (g, t, { dt }) => { const p = g.userData.pip; p.pose(t, 'run', dt); keepUp(p); g.userData.puffs(t); }, anims: ['run'], hitbox: PIP_BOX },
+    { label: 'Worn, standing', build: () => buildWorn(false), animate: (g, t, { dt }) => { g.userData.lad.pose(t, 'stand', dt); keepUp(g.userData.lad); }, anims: ['stand'], hitbox: LAD_BOX },
+    { label: 'Worn, running', build: () => buildWorn(true), animate: (g, t, { dt }) => { const p = g.userData.lad; p.pose(t, 'run', dt); keepUp(p); g.userData.puffs(t); }, anims: ['run'], hitbox: LAD_BOX },
   ],
   notes: 'Joint "spin" is the game\'s spin node. There is no "halo" node any more (the lookup already allows for that). '
-    + 'Worn: wearBoots(pip) hides the meshes on footL and footR and adds one skinned mesh, "zoomBoots", on the foot and shin joints. '
-    + 'The run view lifts Pip a few centimetres (keepUp) so the thicker soles never sink in; the game needs the same. The puffs replace the "fire" particles: one per step, on the ground, at zoom speed only.',
+    + 'Worn: wearBoots(lad) hides the meshes on footL and footR and adds one skinned mesh, "zoomBoots", on the foot and shin joints. '
+    + 'The run view lifts Lad a few centimetres (keepUp) so the thicker soles never sink in; the game needs the same. The puffs replace the "fire" particles: one per step, on the ground, at zoom speed only.',
 };

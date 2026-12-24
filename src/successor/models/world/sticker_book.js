@@ -25,6 +25,6 @@ export default {
     g.getObjectByName('leafR').rotation.y = -0.4 * Math.sin(clamp(k / 0.5) * Math.PI) ** 2; // a breeze lifts the page
   },
   hitbox: [{ type: 'cylinder', size: [0.4, 0.9], pos: [0, 0, 0], note: 'stand' }, { type: 'box', size: [1.36, 0.24, 0.88], pos: [0, 1.02, 0], rot: [LEAN, 0, 0], note: 'album' }],
-  notes: 'One big red album lying open on a sky blue stand, with a heart sticker on one page and a flower on the other. A breeze lifts the page and a golden star turns above it so Pip can find it from far away. The stand and the album are solid.',
+  notes: 'One big red album lying open on a sky blue stand, with a heart sticker on one page and a flower on the other. A breeze lifts the page and a golden star turns above it so Lad can find it from far away. The stand and the album are solid.',
 };
 function starPts2() { return MARK.star().map(([x, y]) => [x * 0.5, y * 0.5, 0]); }

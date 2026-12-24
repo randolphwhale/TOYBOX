@@ -1,6 +1,6 @@
 // Barrel: a plump classic barrel, the crate's twin. One closed mesh, one 128 px painted texture in the crate's wood, one draw call.
 import * as K from '../kit.js';
-import { makePip } from '../pip.js';
+import { makeLad } from '../lad.js';
 const { V3, TAU, clamp, mix } = K;
 const HALF = 0.47, BELLY = 0.42, SEG = 16, H = HALF * 2;             // half height, widest radius, sides of the outline
 const Rof = (d) => BELLY - 0.14 * (d / HALF) ** 2;                  // radius at a distance d from the middle
@@ -92,12 +92,12 @@ const roll = (g, t) => rollPose(g.userData.model.rest().spin, REACH * Math.sin((
 // ---------- carried: lying across his chest, a mitten behind each end
 const HOLD = V3(0, 0.62, 0.70), PALM = V3(0.462, 0.69, 0.32), w0 = V3();
 function hug(g, t) {
-  const { pip, box } = g.userData, J = pip.joints, b = Math.sin(t * 2.1) * 0.006;
-  J.head.rotation.set(-0.06 + b, Math.sin(t * 0.7) * 0.08, 0); J.hips.position.y = pip.D.hip; J.spine.rotation.set(-0.1, 0, 0);
+  const { lad, box } = g.userData, J = lad.joints, b = Math.sin(t * 2.1) * 0.006;
+  J.head.rotation.set(-0.06 + b, Math.sin(t * 0.7) * 0.08, 0); J.hips.position.y = lad.D.hip; J.spine.rotation.set(-0.1, 0, 0);
   box.rotation.set(0, 0, Math.PI / 2); box.position.set(HOLD.x + HALF, HOLD.y + b, HOLD.z); g.updateMatrixWorld(true);
-  for (const [k, s] of [['L', -1], ['R', 1]]) pip.reach(k, w0.set(s * PALM.x, PALM.y + b, PALM.z).applyMatrix4(g.matrixWorld));
+  for (const [k, s] of [['L', -1], ['R', 1]]) lad.reach(k, w0.set(s * PALM.x, PALM.y + b, PALM.z).applyMatrix4(g.matrixWorld));
 }
-function buildCarried() { const g = new K.THREE.Group(), pip = makePip(), box = build(); g.add(pip.root, box); Object.assign(g.userData, { pip, box }); pip.pose(0, 'carry', 9); hug(g, 0); return g; }
+function buildCarried() { const g = new K.THREE.Group(), lad = makeLad(), box = build(); g.add(lad.root, box); Object.assign(g.userData, { lad, box }); lad.pose(0, 'carry', 9); hug(g, 0); return g; }
 
 // ---------- broken: seven bowed staves and a hoop in the barrel's own paint. One bone each, one draw call, 280 triangles
 const LOOP = 3.2, POP = 0.14, GONE = 1.9, BACK = 2.6, LONG = 0.43, BOW = 0.09, THICK = 0.06, RING = 14;
@@ -153,7 +153,7 @@ export default {
   views: [
     { label: 'On the ground', build, animate: idle, anims: ['idle'] },
     { label: 'Rolling', build: buildRolling, animate: roll, anims: ['roll'], hitbox: solid((h) => [0, BELLY, -h / 2], [Math.PI / 2, 0, 0]) },
-    { label: 'Carried', build: buildCarried, animate: (g, t, { dt = 1 / 60 } = {}) => { g.userData.pip.pose(t, 'carry', dt); hug(g, t); }, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Pip's own hitbox, unchanged" }, ...solid((h) => [HOLD.x + h / 2, HOLD.y, HOLD.z], [0, 0, Math.PI / 2])] },
+    { label: 'Carried', build: buildCarried, animate: (g, t, { dt = 1 / 60 } = {}) => { g.userData.lad.pose(t, 'carry', dt); hug(g, t); }, anims: ['carry'], hitbox: [{ type: 'capsule', size: [0.4, 2.0], note: "Lad's own hitbox, unchanged" }, ...solid((h) => [HOLD.x + h / 2, HOLD.y, HOLD.z], [0, 0, Math.PI / 2])] },
     { label: 'Broken', build: buildBroken, animate: animateBroken, anims: ['break'], hitbox: UPRIGHT.map((h) => ({ ...h, note: 'gone the moment it breaks; the staves are only for show' })) },
   ],
   notes: '0.94 m tall, 0.84 m wide, origin at the bottom centre. The game looks up `spin`: the middle of the belly, 0.47 m up. Joint `sway` is free for a landing squash. '

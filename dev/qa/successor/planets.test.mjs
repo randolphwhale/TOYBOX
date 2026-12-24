@@ -15,8 +15,10 @@ function follow(p,dir){let last=null;p._wish=()=>{
  const v=dir.clone(),f=p.ctx.worldRef.gravity?.inFrame;if(f)v.applyQuaternion(f.inv);v.y=0;if(v.length()<1e-3)return{x:0,z:0,mag:0};v.normalize();return{x:v.x,z:v.z,mag:1}}}
 
 const cases=[
- ['ground_slab',[2,16,2],5],['ground_slab',[1,1,1],14],['ground_slab',[.5,4,2],8],['ice_block',[4,6,4],6],['vw_dungeon_wall',[4,4,2],9],
- ['land_acorn',[4,4,4],2],['land_donut',[2.6,2.6,2.6],4],['land_cone',[2.5,2.5,2.5],4],['land_log',[3,3,3],5]];
+ ['terrain_block',[2,16,2],5],['terrain_block',[1,1,1],14],['terrain_block',[.5,4,2],8],['ice_block',[4,6,4],6],['vw_dungeon_wall',[4,4,2],9],
+ ['land_acorn',[4,4,4],2],['land_donut',[2.6,2.6,2.6],4],['land_cone',[2.5,2.5,2.5],4],['land_log',[3,3,3],5],
+ // stretched in the editor first: a flat and a steep cone, a long and a short log, a thin and a fat donut
+ ['land_cone',[4,1.2,4],12],['land_cone',[1.6,4,1.6],8],['land_log',[2,2,6],8],['land_log',[6,6,2],5],['land_donut',[3,1.5,3],9],['land_donut',[2.6,3.4,2.6],4]];
 for(const [type,scale,limit] of cases)for(const hop of [false,true]){
  const make=()=>part('t',type,[3,5,-2],{planet:true},scale,25);
  const def=registry.getDef(type),at=planetAt(make(),def);
@@ -41,25 +43,31 @@ for(const [type,scale,limit] of cases)for(const hop of [false,true]){
  if(S.r>=1.6)check(name+': the editor agrees which way is up',agree<3,`${agree.toFixed(1)} degrees`);
  w.dispose?.();
 }
+// A pattern is enlarged with its piece: a donut of any size has the normal donut's sprinkles, in the same places
+{
+ const spots=async k=>{const w=await level([part('start','start',[0,60,0]),part('t','land_donut',[0,0,0],{},[k,k,k])]);let s=null;w.entities.find(x=>x.part?.id==='t').object3D.traverse(m=>{if(m.name==='sprinkles')s=m.userData.spots});return s||[]};
+ const one=await spots(1);
+ for(const k of [.3,.5,2,4]){const s=await spots(k);check(`donut at ${k}x has the normal sprinkles`,one.length>9&&s.length===one.length&&s.every((p,i)=>Math.hypot(...p.map((x,j)=>x-one[i][j]))<1e-3),`${s.length} of ${one.length}`)}
+}
 // What you see is what is solid
 for(const [type,scale] of cases)for(const planet of [true,false]){
  const def=registry.getDef(type);if(type.startsWith('vw_')||type==='ice_block'||!type.startsWith('land_')&&!planet)continue;
  const t=part('t',type,[0,0,0],{planet},scale),w=await level([part('start','start',[0,60,0]),t]),e=w.entities.find(x=>x.part?.id==='t');
- const root=e.object3D;root.updateMatrixWorld(true);let out=0,inn=0,n=0;const v=new V();
+ const root=e.object3D;root.updateMatrixWorld(true);const box=new THREE.Box3(),big=S=>Math.max(...['x','y','z'].map((k,i)=>S.size[i]-(box.max[k]-box.min[k])));let out=0,inn=0,n=0;const v=new V();
  const {planetShape}=await import('../../../src/play/planetShapes.js');
  const S=planetShape(def.planetKind,def.size.map((x,i)=>x*scale[i]),{planet});
- root.traverse(m=>{if(!m.isMesh||m.name==='grass-blades')return;const a=m.geometry.attributes.position;for(let i=0;i<a.count;i+=3){v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld);const g=shapeGap(S,v);out=Math.max(out,g);n++}});
+ root.traverse(m=>{if(!m.isMesh||m.name==='grass-blades')return;const a=m.geometry.attributes.position;for(let i=0;i<a.count;i+=3){v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld);const g=shapeGap(S,v);out=Math.max(out,g);box.expandByPoint(v);n++}});
  // and the upright colliders used by the camera
  let col=0;for(let i=0;i<400;i++){const a=i*2.39996,k=Math.sqrt((i+.5)/400)*.97,x=Math.cos(a)*k*S.size[0]/2,z=Math.sin(a)*k*S.size[2]/2;
   let hi=-1;for(const c of e.colliders)if(c.contains(x,z))hi=Math.max(hi,c.worldTop(x,z));if(hi<0)continue;v.set(x,hi,z);const g=shapeGap(S,v);if(g<S.r*.9)col=Math.max(col,Math.abs(g))}
- check(`${type} ${planet?'planet':'plain'}: model and hitbox match`,n>50&&out<.25&&col<.25,`model at most ${out.toFixed(2)} m proud, camera solid within ${col.toFixed(2)} m`);w.dispose?.();
+ check(`${type} ${planet?'planet':'plain'}: model and hitbox match`,n>50&&out<.25&&col<.25&&big(S)<Math.max(.3,S.size[0]*.03),`model at most ${out.toFixed(2)} m proud, camera solid within ${col.toFixed(2)} m, model short by ${Math.max(0,big(S)).toFixed(2)} m at most`);w.dispose?.();
 }
 // What cannot be a planet
-const slab=registry.getDef('ground_slab');
+const slab=registry.getDef('terrain_block');
 for(const [label,props] of [['springy',{footing:'spring'}],['moving belt',{footing:'moving belt'}],['one way',{passage:'one way'}],['false',{passage:'scenery'}],['uncoupled',{gravityUncoupled:true}],['not made into one',{planet:false}]])
- check('no pull when '+label,!planetAt(part('t','ground_slab',[0,0,0],{planet:true,...props},[2,8,2]),slab));
-check('no pull under half a metre thick',!planetAt(part('t','ground_slab',[0,0,0],{planet:true},[2,.4,2]),slab));
-for(const id of ['fence','signpost','tree','spring','ladder'])check(id+' does not offer it',!registry.getDef(id).props?.planet&&!registry.getDef(id).props?.wrapGravity);
-check('Pocket Planet answers too',planetAt(part('t','gravity_planet',[0,0,0]),registry.getDef('gravity_planet'))?.up([0,-5,0]).y<-.99);
+ check('no pull when '+label,!planetAt(part('t','terrain_block',[0,0,0],{planet:true,...props},[2,8,2]),slab));
+check('no pull under half a metre thick',!planetAt(part('t','terrain_block',[0,0,0],{planet:true},[2,.4,2]),slab));
+for(const id of ['fence','signpost','tree','land_tree','spring','ladder'])check(id+' does not offer it',!registry.getDef(id).props?.planet&&!registry.getDef(id).props?.wrapGravity);
+check('Pocket Planet answers too',planetAt(part('t','gravity_planetoid',[0,0,0]),registry.getDef('gravity_planetoid'))?.up([0,-5,0]).y<-.99);
 check('older "Gravity follows terrain" answers too',planetAt(part('t','shape_cone',[0,0,0],{wrapGravity:true},[4,4,4]),registry.getDef('shape_cone'))?.up([0,-3,0]).y<-.9);
 console.log(bad?`${bad} failed`:'all ok');process.exit(bad?1:0);

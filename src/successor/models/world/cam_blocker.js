@@ -5,7 +5,7 @@ import { zone } from './_p_zone.js';
 import { toyCamera } from './_p_camera.js';
 const SIZE = [4, 4, 4], R = 0.5, Z = 0.36;
 export default zone({
-  id: 'cam_blocker', label: 'Camera Blocker', size: SIZE, color: RED, touch: 'stops only the camera; Pip walks straight through',
+  id: 'cam_blocker', label: 'Camera Blocker', size: SIZE, color: RED, touch: 'stops only the camera; Lad walks straight through',
   emblem(add, node, opts, m) {
     toyCamera(m, m.node('cam', [0, -0.05, -0.12], node), { k: 0.52 }); const red = shine(RED), sign = m.node('sign', [0, 0, Z], node), o = { in: sign };
     add(tube(Array.from({ length: 16 }, (_, i) => [Math.sin(i / 16 * TAU) * R, Math.cos(i / 16 * TAU) * R, 0]), 0.075, 0.075, { closed: true, seg: 5, rings: 16 }), red, o);
@@ -16,5 +16,5 @@ export default zone({
     group.getObjectByName('cam').position.z = -0.12 + 0.05 * push - 0.14 * back; group.getObjectByName('sign').scale.setScalar(1 + 0.08 * back);
   },
   variants: [{ label: 'Normal', opts: {} }, { label: 'Small', opts: { size: [2, 2, 2] } }, { label: 'Long', opts: { size: [12, 3, 3] } }],
-  notes: 'The camera can not enter this box or look through it, so nobody can peek at a secret. A big red "not allowed" sign keeps the toy camera back. Pip walks straight through, and players never see it.',
+  notes: 'The camera can not enter this box or look through it, so nobody can peek at a secret. A big red "not allowed" sign keeps the toy camera back. Lad walks straight through, and players never see it.',
 });

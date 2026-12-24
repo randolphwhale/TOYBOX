@@ -1,4 +1,4 @@
-# Pip and the Great Unboxing
+# Lad and the Great Unboxing
 
 Each world lives in wN/index.js and exports world with n, id, name, need, color, map, hub, levels and missions. Level IDs use wN-hub, wN-c1 through wN-c5, wN-boss and wN-secret. A hub has a door to attic with entrance from-wN-hub. Never reset a published persistence ID. Use wN-cK-button-location for the three typed pickups of kind wNbuttons in each course. Three world stars open the boss and fifteen buttons open its secret. Each boss clear is one permanent Lid Key. No duplicate physical key can interrupt progression.
 
@@ -36,4 +36,4 @@ The route visits each hub once, plays all five courses, and defeats the local bo
 
 Doors leave the star total intact. The finale checks for 80 stars and all eight boss clears. The tested run reaches the credits with 104 stars. It leaves some bonuses, collectibles and the button-gated secret courses for later. The optional `--full` test still needs more collection routes.
 
-For the early doors, collect the counter, rug and shelf stars in the attic. In Sunny Side Up, use the low crossing in Kickabout Canal and take the scenic lane in the sprint. Salt and Brass has four dive prizes. The wreck star floats above the bottom, so ease up on crouch as Pip reaches the bow. The west bend of Lagoon Lanes rewards taking a wider line. If a change breaks a single route, pass `--only w2-c4` or the corresponding level ID to `g_route` and check its expected pickups before recording a new replay.
+For the early doors, collect the counter, rug and shelf stars in the attic. In Sunny Side Up, use the low crossing in Kickabout Canal and take the scenic lane in the sprint. Salt and Brass has four dive prizes. The wreck star floats above the bottom, so ease up on crouch as Lad reaches the bow. The west bend of Lagoon Lanes rewards taking a wider line. If a change breaks a single route, pass `--only w2-c4` or the corresponding level ID to `g_route` and check its expected pickups before recording a new replay.

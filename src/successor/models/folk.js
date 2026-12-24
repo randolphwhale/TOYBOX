@@ -5,7 +5,7 @@
 // Joints: hips > spine > head;  spine > armL > foreL > handL (and R);  hips > legL > shinL > footL (and R). L is -X. Arms rest straight
 // down: a limb hangs along -Y from its joint. For seamless sleeves and legs use M.skin with those joints.
 import { TAU, clamp, mix, sstep, jelly } from './kit.js';
-// metres. A grown-up is about 1.75 to 2.0 tall without a hat (Pip is 1.85 to the top of his hat); a child about 1.4
+// metres. A grown-up is about 1.75 to 2.0 tall without a hat (Lad is 1.85 to the top of his hat); a child about 1.4
 export const FOLK = { hip: 0.5, neck: 1.04, shX: 0.27, shY: 0.93, upper: 0.17, fore: 0.16, hipX: 0.13, thigh: 0.19, ankle: 0.12, armOut: 0.32, lean: 0 };
 export function folkRig(M, dims = {}) {
   const D = { ...FOLK, ...dims }; M.D = D; M.joint('hips', null, [0, D.hip, 0]); M.joint('spine', 'hips', [0, 0.02, 0]); M.joint('head', 'spine', [0, D.neck - D.hip - 0.02, 0]);
@@ -13,7 +13,7 @@ export function folkRig(M, dims = {}) {
   return D;
 }
 export const FOLK_ANIMS = ['idle', 'walk', 'talk', 'wave', 'cheer', 'bounced'];
-// anims: idle walk run talk wave cheer sit drive bounced (Pip lands on their head) alert. hold: 'L' | 'R' keeps that hand forward (a prop)
+// anims: idle walk run talk wave cheer sit drive bounced (Lad lands on their head) alert. hold: 'L' | 'R' keeps that hand forward (a prop)
 export function folkPose(M, t, anim = 'idle', { hold = null, holdX = -0.75, speed = 1 } = {}) {
   const J = M.rest(), D = M.D, s = Math.sin, br = s(t * 2.2), S = (n, x = 0, y = 0, z = 0) => J[n].rotation.set(x, y, z); let hipY = 0;
   const arm = (k, x, out, elbow, y = 0) => { const q = k === 'L' ? -1 : 1; S('arm' + k, x, y, q * out); S('fore' + k, elbow, 0, 0); }, leg = (k, x, knee, foot = 0, out = 0) => { S('leg' + k, x, 0, (k === 'L' ? -1 : 1) * out); S('shin' + k, knee); S('foot' + k, foot, (k === 'L' ? -1 : 1) * 0.16); };

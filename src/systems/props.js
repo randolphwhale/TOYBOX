@@ -47,6 +47,7 @@ export class PhysProp extends Actor {
     this._kickCd = 0; this.sleepT = 0; this.asleep = false; this._wakeT = 0;
     this.home = this.pos.clone(); this.homeYaw = this.yaw;
     this.fuseT = -1; this.thrownT = 0; this._hitSet = new Set(); this._goneT = 0; this._pid = _pid++; this._onProp = false;
+    this._ride = null; this._rideAt = new THREE.Vector3(); // the crate this one stands on, and where that was
     if (rec.fuse && (rec.lit || part.props?.lit)) this.light();
   }
   get noContact() { return !!this.carriedBy || this._goneT > 0; }
@@ -66,12 +67,12 @@ export class PhysProp extends Actor {
     this.sleepT = 0; if (from) this.lastTouch = from;
   }
   update(dt, ctx = this.ctx) {
-    if (this.rec.localGravity && this.asleep && !this.body.grounded && !this._onProp) this.wake();
+    if ((this.rec.localGravity || this._onPlanet) && this.asleep && !this.body.grounded && !this._onProp) this.wake();
     if(this.impactDelay>0)this.impactDelay-=dt;
     if(this.impactPending){
       this.impactPending=false;
       if(this.rec.impactSignal)ctx.signals?.pulse(this.rec.impactSignal);
-      if(this.rec.impactAction==='break'){ctx.particles?.burst('poof',this.pos.clone(),{count:12});this.destroy();return}
+      if(this.rec.impactAction==='break'){ctx.particles?.burst('poof',this.pos.clone(),{count:12});try{this.rec.onBreak?.(this,ctx)}catch(e){console.error(e)}this.destroy();return}
       if(this.rec.impactAction==='return home'){this._returnHome(ctx);return}
     }
     if (this._goneT > 0) { // exploded; waiting to respawn at home
@@ -87,6 +88,7 @@ export class PhysProp extends Actor {
     if (this._kickCd > 0) this._kickCd -= dt;
     if (this.thrownT > 0) this.thrownT -= dt;
     this.think(dt, ctx);
+    this._rideStep();
     if (this.asleep) {
       this._wakeT -= dt;
       const g = this.body.groundCollider;
@@ -113,6 +115,16 @@ export class PhysProp extends Actor {
     const at = frame ? _v.copy(this.pos).applyQuaternion(frame.q) : this.pos;
     if (at.y < ky + 2 || ctx.worldRef?.deathZones?.wallPast(at)) this._returnHome(ctx);
   }
+  // A crate on another crate goes where that one goes: pushed along, or carried by a moving platform.
+  _rideStep() {
+    const o = this._ride; if (!o) return;
+    this._ride = null;
+    if (o.alive === false || o.carriedBy || o._goneT > 0) { this.wake(); return; }
+    _v.copy(o.pos).sub(this._rideAt);
+    const d = _v.lengthSq(); if (d > 1) return; // sent home or through a door: it leaves without its load
+    if (d > 1e-8) { this.pos.add(_v); this.wake(); }
+    else if (this.asleep) this._ride = o;
+  }
   // W3-feel: simple prop-vs-prop contacts (spheres around each prop's middle): positional separation weighted by mass,
   // inelastic-ish impulse along the normal, stacking (a prop resting on a sleeping / grounded one doesn't push it down).
   _propContacts(ctx) {
@@ -121,7 +133,7 @@ export class PhysProp extends Actor {
     const ay = this.pos.y + ha * 0.5;
     let list;
     try { list = w.entitiesInRadius(this.pos, ra * 2 + 1.2, (e) => e !== this && e.isProp && !e.carriedBy && !(e._goneT > 0) && e.alive !== false, _near); } catch (e) { list = null; }
-    this._onProp = false;
+    this._onProp = false; this._ride = null;
     if (!list || !list.length) return;
     for (let i = 0; i < list.length; i++) {
       const o = list[i], ob = o.body; if (!ob) continue;
@@ -144,8 +156,12 @@ export class PhysProp extends Actor {
       // the lower prop of a stack stays put when it rests on the ground (it carries the weight)
       const ma = Math.max(0.2, this.mass), mb = Math.max(0.2, o.mass ?? 1);
       let wa = mb / (ma + mb), wb = ma / (ma + mb);
-      if (ny > 0.55 && (ob.grounded || o.asleep)) { wa = 1; wb = 0; this._onProp = true; }
-      else if (ny < -0.55 && b.grounded) { wa = 0; wb = 1; }
+      const boxes = this.rec.shape === 'box' && o.rec?.shape === 'box';
+      if (ny > 0.55 && (ob.grounded || o.asleep || boxes && o._onProp)) {
+        wa = 1; wb = 0; this._onProp = true;
+        if (boxes && !this.gravityFrame) { this._ride = o; this._rideAt.copy(o.pos); }
+      }
+      else if (ny < -0.55 && (b.grounded || boxes && this._onProp)) { wa = 0; wb = 1; }
       this.pos.x += nx * pen * wa; this.pos.y += ny * pen * wa; this.pos.z += nz * pen * wa;
       if (wb > 0) { o.pos.x -= nx * pen * wb; o.pos.y -= ny * pen * wb; o.pos.z -= nz * pen * wb; }
       const vrel = (b.vel.x - ob.vel.x) * nx + (b.vel.y - ob.vel.y) * ny + (b.vel.z - ob.vel.z) * nz;
@@ -272,6 +288,7 @@ export class PhysProp extends Actor {
   }
   onPlayerContact(player, contact, ctx = this.ctx) {
     if (!player || this.carriedBy || this._goneT > 0) return;
+    if (this.rec.stand) return; // solid for him (play/bouncy.js): he stands on it, and pushedBy() moves it
     this.wake();
     if (contact?.kind === 'stomp') { player.bounce?.(8); this.impulse(_v.set(0, -2, 0), 'player'); return; }
     // side: running into it kicks it (dive/slide = power kick); slow walking just nudges
@@ -279,6 +296,12 @@ export class PhysProp extends Actor {
     const dx = this.pos.x - player.pos.x, dz = this.pos.z - player.pos.z;
     if (this._kickCd <= 0 && (hs > 3 || player.isDiving)) this.kick({ x: dx, z: dz }, player.isDiving ? 1.6 : Math.min(1, hs / 8), 'player');
     else { const l = Math.hypot(dx, dz) || 1; this.body.vel.x += (dx / l) * 0.4; this.body.vel.z += (dz / l) * 0.4; }
+  }
+  // walking into a solid prop slides it along, up to a slow walk
+  pushedBy(player, normal) {
+    const l = Math.hypot(normal.x, normal.z); if (l < 0.5 || this.carriedBy || this._goneT > 0) return;
+    const x = -normal.x / l, z = -normal.z / l, v = this.body.vel; if (v.x * x + v.z * z > 2.2) return;
+    this.wake(); v.x += x * 0.6; v.z += z * 0.6; this.lastTouch = 'player';
   }
   onHit(hit, ctx = this.ctx) {
     if (!hit) return false;

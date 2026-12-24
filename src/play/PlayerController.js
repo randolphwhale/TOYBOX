@@ -5,7 +5,7 @@
 // - W3-10 power suits (player/suits.js SuitMixin, 24 suits in player/suitdefs.js): giveSuit(id, {hits, duration}), takeSuit(reason),
 //   suit {id, def, hits, maxHits, t, data}, suitReserve, hasSuit(id), unseen (sentries ignore the hero); suits are powerups with
 //   suit: true ('suit_<id>'), one at a time; events suitGained / suitLost / suitAction. Hero signature moves (player/heromoves.js):
-//   heroMove = hero id (set by systems/heroes.js; null = Pip, unchanged); event heroMove {hero, move}. Suit HUD chip: player/suithud.js.
+//   heroMove = hero id (set by systems/heroes.js; null = Lad, unchanged); event heroMove {hero, move}. Suit HUD chip: player/suithud.js.
 // - hit objects passed to entity.onHit(hit) from the player: {kind, from: player, dir: Vector3, pos: Vector3, big: bool}
 //   kinds used: 'pound' (shockwave r 2.2 + the collider directly below), 'dive' (actors in front while diving/sliding),
 //   'head' (collider bonked from below while rising), 'crush' (additionally sent to bonked `brick` parts while grown).
@@ -33,7 +33,7 @@
 //   New states 'ledge' (hanging: jump / hold toward = climb, crouch / hold away = drop, jump + away = wall jump, sideways
 //   = shimmy) and 'climb'. Player body opts into collision cornerCorrect (head clipping a ceiling edge slides around it)
 //   and ledgeAssist (wider landing footprint + inward pull). airBase = momentum inherited from moving ground while airborne.
-// - W4 hooks: tuningMods (Set of fn(t), applied last in _computeTuning, e.g. mutators' tiny / speedy); powerup defs may define
+// - W4 hooks: tuningMods (Set of fn(t), applied last in _computeTuning, for a zone or a piece he is on; what changes Lad himself goes through ctx.effects); powerup defs may define
 //   step(player, dt, ctx) (called once per substep, before tuning, also while dead / mounted); removePowerup(id) is public
 //   (onLose runs; safe to call from step()).
 // - W7-QA: wish is steered along a wall touched last substep (no sticky diagonal walls); body opts into collision cornerSlide
@@ -108,7 +108,7 @@ export class PlayerController {
     this.ext = new THREE.Vector3();
     this.poundPhase = 0; this.deadT = 0; this.deathReason = '';
     this.powerups = []; // [{id, t (remaining s or Infinity), order}]
-    this.tuningMods = new Set(); // W4: fn(t) applied after powerups / loadout / gravity (mutators)
+    this.tuningMods = new Set(); // W4: fn(t) applied after powerups / loadout / gravity / effects
     this._puOrder = 0;
     this.fireballs = [];
     this.waterSurface = null;
@@ -189,12 +189,14 @@ export class PlayerController {
   // maker toggles / knacks (feel.md section 10): unknown names default to on
   moveEnabled(name) { if (this.suit?.def.noMoves.includes(name)) return false; const required=REQUIREMENTS[name];
     if(Array.isArray(required)&&required.some(k=>!this.moveEnabled(k)))return false;
-    return (this._rule.moves[name] ?? this._zoneMoves?.[name] ?? this._moves.get(name)) !== false; }
+    return (this._rule.moves[name] ?? this._zoneMoves?.[name] ?? this.ctx.effects?.move(name) ?? this._moves.get(name)) !== false; }
+  // whether his own set has the move, whatever a rule, a zone, clothes or a suit say right now
+  knowsMove(name) { return this._moves.get(name) !== false; }
   // from a rule it wins over everything, zones included, until resetMoveset(); otherwise (abilities) it changes the level's own set
   setMove(name, on = true, { rule = false } = {}) { if (rule) this._rule.moves[name] = !!on; else this._moves.set(name, !!on); this._emit('playerKnack', { name, on: !!on }); return true; }
   // What may follow the move in progress (player/moveset.js FOLLOW_FROM x FOLLOW_NEXT). `dflt` = the standard rule's answer right now;
   // the maker's choice (rules first, then Move Zones, level, game) wins over it. An allowed follow-up is still once per air time, so
-  // two moves that allow each other cannot keep Pip up for ever; allowing a move after itself lifts that. (A dive flip always has a
+  // two moves that allow each other cannot keep Lad up for ever; allowing a move after itself lifts that. (A dive flip always has a
   // dive behind it, so its own dive is not counted against it; the flip itself is the once.)
   canFollow(next, dflt = true) {
     if (this.onHandhold || this.state === 'swim') return dflt; // hanging on or swimming is not a follow-up
@@ -286,6 +288,7 @@ export class PlayerController {
     const sizes = this._jumpSizes(); if (sizes.length) applyJumpScales(t, sizes);
     const balance=this.ctx.level?.ext?.balance;
     if(balance){t.runSpeed*=balance.run??1;t.jumpVel*=balance.jump??1}
+    this.ctx.effects?.tune(t, this); // clothes, rules, abilities, heroes, modifiers (play/effects.js)
     if (this.tuningMods.size) for (const f of this.tuningMods) { try { f(t, this); } catch (e) { console.error('[tuningMod]', e); } }
     t.sprintSpeed = Math.max(t.runSpeed, Math.min(t.sprintMax, t.runSpeed * (this._runBoost || t.sprintMul)));
     return t;
@@ -397,7 +400,7 @@ export class PlayerController {
     if (heartsLeft <= 0) { this.kill(opts.reason || 'hurt'); return true; }
     const kb = opts.knockback === false ? 0 : typeof opts.knockback === 'number' ? opts.knockback : this._t.knockH;
     let dx = -Math.sin(this.yaw), dz = -Math.cos(this.yaw);
-    // A hit from a creature on the next face must launch along Pip's
+    // A hit from a creature on the next face must launch along Lad's
     // tangent, even when the attack is evaluated in the creature's frame.
     const incomingFrame=field?.inFrame,ownFrame=this.gravityFrame;
     const crossFrame=incomingFrame&&incomingFrame!==ownFrame;
@@ -715,6 +718,7 @@ export class PlayerController {
       if (input.attack?.pressed && this._unarmed()) this._tryPunch(input, t);
     }
     this._punchStep(dt, input, t);
+    if (this._lunge) { if (this.grounded && (this.punch || this._punchGap < 0.1)) this._edgeGuard(dt, t, false); else this._lunge = false; }
     // W3-10: power suit (its own states own the substep) and hero signature moves
     if ((this.suit || this.suitReserve) && this._suitStep(dt, input, t)) { this.ext.set(0, 0, 0); return; }
     if (this.heroMove && this._heroStep(dt, input, t)) { this.ext.set(0, 0, 0); return; }
@@ -1055,12 +1059,12 @@ export class PlayerController {
     if (st !== 'land' || this.stateTime > 0.08) this.setState(ns > 0.3 || w.mag > 0 ? 'run' : 'idle');
     if (this.state === 'run' && ns > t.runSpeed * 1.1) this._dustTick(dt, 0.08, 1);
   }
-  // tiptoe edge guard: zero the velocity component that would carry the feet past a drop deeper than tiptoeEdge
-  _edgeGuard(dt, t) {
+  // edge guard (tiptoe, the step of a punch): zero the velocity component that would carry the feet past a drop deeper than tiptoeEdge
+  _edgeGuard(dt, t, teeter = true) {
     const sp = this.hSpeed; if (sp < 0.05) return;
     const dx = this.vel.x / sp, dz = this.vel.z / sp, r = this.radius * 0.6 + sp * dt;
     let g = null; try { g = this.ctx.world?.groundAt?.(this.pos.x + dx * r, this.pos.z + dz * r, this.pos.y + 0.3, t.tiptoeEdge + 0.35); } catch (e) { g = null; }
-    if (!g || g.y < this.pos.y - t.tiptoeEdge) { this.vel.x = 0; this.vel.z = 0; this._teeterT = 0.3; }
+    if (!g || g.y < this.pos.y - t.tiptoeEdge) { this.vel.x = 0; this.vel.z = 0; if (teeter) this._teeterT = 0.3; }
   }
 
   _rollout(t) {
@@ -1328,7 +1332,7 @@ export class PlayerController {
     }
     b.radius = this.radius; b.height = capH; b.maxSlopeDeg = t.maxSlopeDeg; b.wallDeg = t.wallDeg; b.leanDeg = t.leanDeg; b.sliding = this.state === 'slopeslide';
     b.ledgeAssist = !wasGrounded && (this._airT || 0) > 0.1; // wider landing footprint only for real landings (not walk-offs)
-    b.grounded = wasGrounded;
+    b.grounded = wasGrounded; const onPlanet = !!this.groundCollider?.carriesAir; // its air goes with it, so walking off adds no speed (gravity.js)
     b.wallNormal = null; b.hitCeiling = false;
     const world = this.ctx.world;
     if (world?.moveBody) {
@@ -1400,7 +1404,7 @@ export class PlayerController {
         this._rollAir = this.state === 'roll';
         if (this.state === 'slide') this.setState('dive'); else this.setState('fall');
         // walked / slid off moving ground: keep its momentum
-        if (pv && (pv.x || pv.z)) { this.vel.x += pv.x; this.vel.z += pv.z; this.airBase.set(pv.x, 0, pv.z); }
+        if (pv && (pv.x || pv.z) && !onPlanet) { this.vel.x += pv.x; this.vel.z += pv.z; this.airBase.set(pv.x, 0, pv.z); }
         // ran off the top of a steep ramp: keep the upward momentum the slope gave us
         if (this._slopeVy > t.slopeLaunchMin && this.vel.y < this._slopeVy) this.vel.y = this._slopeVy * 0.85;
       }

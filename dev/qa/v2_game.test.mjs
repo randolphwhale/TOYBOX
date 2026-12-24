@@ -83,7 +83,7 @@ D.editStoredLevel(g2, g2.worlds[0].levels[0], (l) => { l.parts = l.parts.filter(
 D.editStoredLevel(g2, g2.worlds[0].hub, (l) => { const i = l.parts.findIndex((p) => p.type === 'progress_door'); if (i >= 0) l.parts.splice(i, 1); });
 let f = D.runDoctor(g2, { registry: E.registry });
 const msgs = f.map((x) => x.msg).join(' | ');
-ok(/no Start/.test(msgs) && /no goal/.test(msgs) && f.some((x) => /999|more stars|only/.test(x.msg)) && f.some((x) => /door/i.test(x.msg)), `injected problems found: ${f.length} (${msgs})`);
+ok(/no Lad/.test(msgs) && /no goal/.test(msgs) && f.some((x) => /999|more stars|only/.test(x.msg)) && f.some((x) => /door/i.test(x.msg)), `injected problems found: ${f.length} (${msgs})`);
 let commits = 0; const ctx = { game: g2, commit: () => commits++, levelChanged() {}, openLevel() {}, highlight() {}, addLevel() {} };
 for (const x of f) if (x.fix && !x.fix.pick) x.fix.run(ctx);
 f = D.runDoctor(g2, { registry: E.registry });

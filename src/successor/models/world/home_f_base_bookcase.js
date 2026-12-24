@@ -37,5 +37,5 @@ export default {
   },
   variants: [{ label: 'Full', opts: { fill: 'full' } }, { label: 'Half full', opts: { fill: 'half' } }, { label: 'Empty', opts: { fill: 'empty' } }],
   hitbox: [{ type: 'box', size: [1, 1.66, 0.42], pos: [0, 0, 0], note: 'case' }, { type: 'box', size: [0.7, 0.12, 0.42], pos: [0, 1.66, 0], note: 'bowed head' }],
-  notes: 'A plump wooden case with a gently bowed top and a teal back, holding a few fat books in red, blue and yellow. It is solid and Pip can stand on it. The books of each shelf can be taken away on their own.',
+  notes: 'A plump wooden case with a gently bowed top and a teal back, holding a few fat books in red, blue and yellow. It is solid and Lad can stand on it. The books of each shelf can be taken away on their own.',
 };
