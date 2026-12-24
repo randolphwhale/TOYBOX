@@ -27,6 +27,16 @@ for (const o of [{}, { props: { height: 9 } }, { scale: [2, 2, 2] }]) {
 }
 ok('a tree: from the leaves to the ground beside the trunk, once, at three sizes');
 
+// ---- coins too: they plop out and wait for Lad, each in its own spot. Nothing is collected the moment it comes out (w, 24 December)
+{
+  const waits = (s, n, name) => { const was = s.w.game.coins; until(s, () => only(s, 'coin').length === n, 300); assert.equal(only(s, 'coin').length, n, name + ': they lie there'); assert.equal(s.w.game.coins, was, name + ': not taken by themselves'); const c = only(s, 'coin'); for (const a of c) for (const b of c) assert(a === b || a.pos.distanceTo(b.pos) > 0.6, name + ': not in a pile'); clean(s); return c; };
+  const five = holds({ piece: 'coin', count: 5 });
+  for (const S of [1, 2.6]) { const s = climb(mkWorld([...flat(), P('land_tree', [0, 0, 0], { scale: [S, S, S], props: five })], [0, 0.05, -4 - S], 0)); s.inp.move.z = 1; const c = waits(s, 5, 'tree'); for (const x of c) assert(Math.abs(x.pos.y) < 0.05, 'on the ground'); }
+  { const s = mkWorld([...flat(), P('wooden_crate', [0, 0, 1.4], { props: five })]); s.settle(5); only(s, 'wooden_crate')[0].onHit({ kind: 'slash', from: s.p, damage: 1 }, s.w.ctx); const c = waits(s, 5, 'crate')[0], was = s.w.game.coins; s.p.pos.copy(c.pos); s.run(5); assert(s.w.game.coins > was, 'and he picks them up'); }
+  { const s = mkWorld([...flat(), P('enemy_walker', [0, 0, 3], { props: five })]); s.settle(5); only(s, 'enemy_walker')[0].die('poof'); waits(s, 5, 'enemy'); }
+}
+ok('coins plop out and wait to be picked up');
+
 // ---- a crate is as tough as ever without anything inside, and breaks when it holds something
 {
   const hit = (s) => { s.settle(5); only(s, 'wooden_crate')[0].onHit({ kind: 'slash', from: s.p, damage: 1 }, s.w.ctx); s.run(120); };

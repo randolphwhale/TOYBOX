@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import { dress } from '../gfx/appearance.js';
 import { rustleAt } from '../gfx/modelMaterial.js';
 import { rimAt } from '../play/foliage.js';
-import { insideOf, countOf, fliesToLad, REPEATS } from '../parts/insideRules.js';
+import { insideOf, countOf, isCoin, REPEATS } from '../parts/insideRules.js';
 import { partGroups } from '../core/LevelStore.js';
 // "Inside" in play: a piece that holds others gives them up at its moment (the setting: parts/insideRules.js).
 //   ctx.inside.fire(e, when, at?, only?) -> true when something comes out. A piece calls it at its own moment; nothing happens unless
 //     that is the moment its maker chose. `only` picks one slot (the Mystery Box gives what it is showing).
 //   ctx.inside.of(e) -> { items, when, given, ... } or null. `e.onInside(out)` is told when it empties (true) and refills (false).
 // What comes out is a picture of the piece until it lands: it cannot be touched, or touch Lad, on the way. The real piece is made
-// where it lands. Coins fly to Lad. All state is plain fields of this system, so a checkpoint rewind puts it back.
+// where it lands, so Lad always goes and picks it up himself, coins too. Only the coins of a box he bumps from below jump out of its top
+// and into his pocket. All state is plain fields of this system, so a checkpoint rewind puts it back.
 const G = 26, GROW = 0.3, LIFT = 1.1, STAGGER = 0.14, HOLD = 0.45, CALM = 1; // m/s2; seconds to full size; metres over the higher end; seconds between pieces, of a coin's rise, of peace after landing
 const DELAY = { leaves: 0.15, broken: 0.06, bumped: 0.08, defeated: 0.22, signal: 0.1 }; // the holder reacts first
 const DROP = 40, NEAR = 3; // how far down it may land; how much lower or higher than the holder's own ground still counts as beside it
@@ -36,7 +37,9 @@ export function createInside(ctx) {
     const at = pos.clone().applyQuaternion(f.q.clone().invert()); at.y = g.y; return { pos: at.applyQuaternion(f.q), c: g.collider };
   }
   // A spot beside `base` where something of radius r and height h can stand and Lad can reach it. The side Lad is on comes first: the camera is behind him.
-  function spot(base, up, facing, reach, r, h, ignore, near, leaves = false) {
+  // `taken`: where the others of the same lot come down, [{ pos, r }]. They land beside one another, not in a pile.
+  function spot(base, up, facing, reach, r, h, ignore, near, leaves = false, taken = []) {
+    let pile = null;
     const p = ctx.player, q = new THREE.Quaternion().setFromUnitVectors(UP, up);
     const dir = p?.pos ? p.pos.clone().sub(base) : new V(); dir.addScaledVector(up, -dir.dot(up));
     // He is right under it: to his right, where neither he nor the holder hides it from the camera behind him
@@ -45,7 +48,7 @@ export function createInside(ctx) {
     else if (!leaves && dir.length() < 0.6 && p?.pos) dir.set(-Math.cos(yaw), 0, Math.sin(yaw)).applyQuaternion(q);
     else if (!p?.pos) dir.set(Math.sin(facing), 0, Math.cos(facing)).applyQuaternion(q);
     dir.normalize();
-    for (const far of [reach, reach * 1.5 + 0.4, reach * 0.65]) for (const turn of TURNS) {
+    for (const far of [reach, reach * 1.5 + 0.4, reach * 0.65, reach * 2 + 0.8]) for (const turn of TURNS) {
       const way = dir.clone().applyAxisAngle(up, turn), over = base.clone().addScaledVector(way, far).addScaledVector(up, near);
       const f = frameAt(over), g = ground(over, f, near * 2, ignore); if (!g || g.c?.flags?.hazard || g.c?.owner?.isActor) continue;
       const u = upAt(f); if (p?.pos && Math.abs(p.pos.clone().sub(g.pos).dot(u)) < 2 && p.pos.distanceTo(g.pos) < 0.75 + r) continue; // never into his arms unseen
@@ -53,27 +56,28 @@ export function createInside(ctx) {
       if (f ? ctx.worldRef.gravity.standBlocker(f, g.pos, r, h, { ignore }) : !w().canStand(g.pos, r, h, { ignore })) continue;
       const from = base.clone().addScaledVector(up, 0.6), to = g.pos.clone().addScaledVector(u, 0.6).sub(from); // no wall between
       if (w().raycast(from, to, to.length(), undefined, { ignore })) continue;
+      if (taken.some((o) => o.pos.distanceTo(g.pos) < (o.r + r) * 1.15)) { pile ??= g.pos; continue; }
       return g.pos;
     }
-    return null;
+    return pile;
   }
 
   // ---- giving
   function start(q) {
     const def = ctx.registry?.getDef?.(q.item.piece); if (!def) { console.warn('[inside] unknown piece', q.item.piece); return true; }
-    const p = ctx.player, alive = p?.pos && !p.dead, coin = fliesToLad(q.item.piece) && alive;
+    const p = ctx.player, alive = p?.pos && !p.dead, coin = q.pocket && alive;
     let part = partOf(q.item, [0, 0, 0], 0); const [sx, sy, sz] = sizeOf(def, part), r = Math.min(2, Math.max(0.3, Math.max(sx, sz) / 2)), h = Math.min(4, Math.max(0.6, sy));
     const m = { item: q.item, group: q.group, t: 0, coin, from: q.at.clone(), node: null, land: null, up: q.up.clone(), v: 0, T: HOLD, yaw: 0, turn: ['enemies', 'characters', 'mounts', 'vehicles'].includes(def.category) ? 0 : Math.PI * 2 };
     // Out of leaves: from the outside of the crown, on the side it goes to, so it is seen from the start however big the tree
     const leave = (way) => !!q.e.def?.foliage && rimAt(q.e, q.at, way, m.from); let leafy = coin && leave(p.pos.clone().sub(q.e.pos));
     if (!coin) {
       let land = null;
-      if (!q.lost) land = spot(q.base, q.up, q.facing, q.reach + Math.max(0, r - 0.5), r * 0.85, h, q.skip, NEAR, !!q.e.def?.foliage);
+      if (!q.lost) land = spot(q.base, q.up, q.facing, q.reach + Math.max(0, r - 0.5), r * 0.85, h, q.skip, NEAR, !!q.e.def?.foliage, q.taken);
       // nowhere beside the holder: beside Lad instead, as soon as he stands somewhere good
-      if (!land && alive && p.grounded) { const u = upAt(frameAt(p.pos)); land = spot(p.pos.clone(), u, p.yaw, 1.3 + r, r * 0.85, h, new Set([p]), NEAR); if (land) { m.from.copy(p.pos).addScaledVector(u, 1.2); m.up.copy(u); } }
+      if (!land && alive && p.grounded) { const u = upAt(frameAt(p.pos)); land = spot(p.pos.clone(), u, p.yaw, 1.3 + r, r * 0.85, h, new Set([p]), NEAR, false, q.taken); if (land) { m.from.copy(p.pos).addScaledVector(u, 1.2); m.up.copy(u); } }
       if (!land) { q.lost = true; q.t = 0.4; return false; }
       if (!q.lost) leafy = leave(land.clone().sub(q.e.pos));
-      m.land = land; const d = land.clone().sub(m.from), rise = d.dot(m.up), top = Math.max(0, rise) + LIFT;
+      m.land = land; q.taken.push({ pos: land, r }); const d = land.clone().sub(m.from), rise = d.dot(m.up), top = Math.max(0, rise) + LIFT;
       m.v = Math.sqrt(2 * G * top); m.T = m.v / G + Math.sqrt((2 * (top - rise)) / G);
       const look = alive ? p.pos.clone().sub(land) : d; look.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(m.up, UP)); m.yaw = Math.atan2(look.x, look.z);
     }
@@ -82,7 +86,7 @@ export function createInside(ctx) {
     S.flying.push(m);
     const big = /star/.test(q.item.piece) && def.category === 'items'; m.big = big;
     if (leafy) { rustleAt(m.from, 1); const k = q.e.part?.scale?.[0] || 1; fx('leaves', m.from.clone(), { count: Math.min(30, 10 + 6 * k), size: Math.min(2, 0.8 + 0.3 * k), speed: 1.25, color: new THREE.Color(q.e.def.foliage(q.e.part)).getHex() }); }
-    play('pop', { pos: m.from, pitch: coin ? 1.35 : 1 }); fx('sparkle', m.from.clone(), { count: big ? 16 : coin ? 3 : 7 }); if (big) { play('star', { pos: m.from }); fx('confetti', m.from.clone(), { count: 24 }); }
+    play('pop', { pos: m.from, pitch: isCoin(q.item.piece) ? 1.35 : 1 }); fx('sparkle', m.from.clone(), { count: big ? 16 : coin ? 3 : 7 }); if (big) { play('star', { pos: m.from }); fx('confetti', m.from.clone(), { count: 24 }); }
     return true;
   }
   function pose(m) {
@@ -98,7 +102,7 @@ export function createInside(ctx) {
     const e = ctx.spawn(m.item.piece, { pos: [pos.x, pos.y, pos.z], yawRad: m.yaw, scale: m.item.scale, props: structuredClone(m.item.props || {}) }); if (!e) return;
     if (m.coin) return;
     if (e.isActor) e._borrowGrace = ctx.time + CALM; // looks about before it acts, and cannot be bumped into on arrival
-    S.landed.push({ e, t: 0 }); fx('dust', pos.clone(), { count: 5, speed: 1.6 }); play('land', { pos, volume: 0.6 });
+    S.landed.push({ e, t: 0 }); if (isCoin(m.item.piece)) fx('sparkle', pos.clone(), { count: 2 }); else fx('dust', pos.clone(), { count: 5, speed: 1.6 }); play('land', { pos, volume: isCoin(m.item.piece) ? 0.25 : 0.6 });
   }
   function fly(m, dt) {
     m.t += dt; const p = ctx.player;
@@ -116,9 +120,9 @@ export function createInside(ctx) {
     const e = r.e, f = frameAt(e.pos), up = upAt(f), [sx, sy, sz] = sizeOf(e.def, e.part), tall = e.isActor ? e.body?.height ?? sy : sy;
     const from = at?.clone?.() || e.pos.clone().addScaledVector(up, Math.min(tall, 6) * 0.6);
     const under = ground(e.pos.clone().addScaledVector(up, 0.3), f, DROP, new Set([e, ctx.player])), base = under ? under.pos : e.pos.clone(); // a flyer's things land below it
-    const reach = e.def.foliage ? Math.min(12, Math.max(sx, sz) * 0.62 + 0.6) : Math.min(6, Math.max(1.1, Math.max(sx, sz) / 2 + 0.6)) /* clear of the widest leaves */, skip = new Set([e]);
+    const reach = e.def.foliage ? Math.min(12, Math.max(sx, sz) * 0.62 + 0.6) : Math.min(6, Math.max(1.1, Math.max(sx, sz) / 2 + 0.6)) /* clear of the widest leaves */, skip = new Set([e]), taken = [], jump = r.set.when === 'bumped' && !e.def.foliage;
     let items = only != null ? [r.set.items[only]] : r.set.items; if (only == null && r.set.pick === 'one' && items.length) items = [items[Math.min(items.length - 1, Math.floor((ctx.rng?.() ?? 0) * items.length))]];
-    let t = DELAY[r.set.when] ?? 0.1; for (const [i, item] of items.entries()) if (item) for (let k = 0; k < countOf(item); k++, t += fliesToLad(item.piece) ? STAGGER / 2 : STAGGER) S.queue.push({ t, e, item, at: from, base, up, facing: e.yaw || 0, reach, skip, group: r.waiting?.find((g) => g.slot === i && !g.used && (g.used = true))?.m });
+    let t = DELAY[r.set.when] ?? 0.1; for (const [i, item] of items.entries()) if (item) for (let k = 0; k < countOf(item); k++, t += isCoin(item.piece) ? STAGGER / 2 : STAGGER) S.queue.push({ t, e, item, taken, pocket: jump && isCoin(item.piece), at: from, base, up, facing: e.yaw || 0, reach, skip, group: r.waiting?.find((g) => g.slot === i && !g.used && (g.used = true))?.m });
     if (r.waiting && r.set.pick === 'one') r.waiting = null;
   };
   Object.assign(S, {
