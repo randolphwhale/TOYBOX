@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 // whole words and parts of code names: Pip, pip, PIP, makePip, pipX, PIP_BOX, pip_anim. Not pipe, pips, Pippa or pipsqueak.
-const NAME = /(?<![a-z])pip(?![a-z])|(?<![A-Z])Pip(?![a-z])|(?<![A-Z])PIP(?![A-Z]|[a-z]{2})|(?<![A-Z])PIP(?=[XY]\b)|(?<![A-Za-z])pip(?=(?:anim|carry|kit|rig|swoosh)\b)|(?<![a-z])pip(?=Hair)/g;
+const NAME = /(?<![a-z])pip(?![a-z])|(?<![A-Z])Pip(?![a-z])|(?<![A-Z])PIP(?![A-Z]|[a-z]{2})|(?<![A-Z])PIP(?=[XY]\b)|(?<![A-Za-z])pip(?=(?:anim|carry|kit|rig|swoosh|wear|view|stand)\b)|(?<![a-z])pip(?=Hair)/g;
 const NEW = { pip: 'lad', Pip: 'Lad', PIP: 'LAD' };
 
 // not read at all: recorded test output, w's own words as they were said, and files the build writes from sources that are checked

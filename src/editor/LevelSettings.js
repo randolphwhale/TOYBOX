@@ -31,10 +31,10 @@ import { hex, glyph } from './Palette.js';
 import { DEATH_RULES, deathRule, matchLike } from '../play/deathRule.js';
 import { MUTATORS as RT_MUTATORS } from '../systems/mutators.js';
 import { HEROES, PASSIVES, getHero, loadHeroData, DEFAULT_HERO } from '../systems/heroes.js';
-import { openWorkshop } from '../ui/hud/workshop.js';
 // V2-08: Pip's moves (level.ext.player), level goal picker, and the way into the Game Board
 import { MOVE_NAMES } from '../play/player/states.js';
 import { JUMPS, measureJumps, movesetOf, lockedBy } from '../play/player/moveset.js';
+import { openWardrobeMenu, wardrobeSummary } from './wardrobe/WardrobeMenu.js';
 import { openMovesMenu, setLevelMoveset, movesetCounts, gameMoveset, gameBalance, ZONE_TYPES } from './moves/MovesMenu.js';
 import { openGameBoard, makeLevelAGame, currentGame, editingLevel, installGameEditor, levelCode } from './game/GameBoard.js';
 import { inForce, levelList, openGame } from './SystemsDisplays.js';
@@ -140,7 +140,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker) {
   { const hr = getHero(curHero) || getHero(loadHeroData().hero) || getHero(DEFAULT_HERO); const pa = PASSIVES[hr?.passive] || PASSIVES.none;
     hero.push(h('p', { class: 'tb-row-note' }, curHero ? `${hr.name}: ${pa.label} (${pa.text}).` : openGame() && !openGame().options?.playerChanges ? 'Players start as Pip and can swap at Hero Pedestals. The game\u2019s own page can set a hero for every level, or let players bring theirs.' : `Players start as their saved hero (yours: ${hr.name}, ${pa.label}). Pip has the classic feel; swap heroes in play at Hero Pedestals.`)); }
   hero.push(own('heroKit', row('Hero kit', ui.controlBool(st.heroKit !== false, (v) => set({ heroKit: v }, v ? 'Hero kit on' : 'Hero kit off')))));
-  hero.push(h('button', { class: 'tb-act primary', style: { width: '100%', marginTop: '6px' }, 'data-tip': 'Costume Workshop', 'data-sub': 'Mix hats, outfits, colours and accessories for your hero (saved on this device)', html: icon('costume', 15) + ' Costume Workshop\u2026', onclick: () => { try { openWorkshop({ inPlay: false }); } catch (e) { console.error(e); } } }));
+  hero.push(h('button', { class: 'tb-act primary', style: { width: '100%', marginTop: '6px' }, 'data-tip': 'Pip\u2019s wardrobe', 'data-sub': 'What he wears, outfits with weapons and spells, and when he can change', html: icon('costume', 15) + ' Pip\u2019s wardrobe\u2026', onclick: () => openWardrobeMenu(ed, { scope: 'level' }) }), h('p', { class: 'tb-row-note' }, wardrobeSummary(lvl)));
   hero.push(row(h('span', { class: 'tb-lbl-ico', html: icon('costume', 14) + 'Costume' }), costumes.length
     ? scopedSelect(ed, lvl, 'costume', [['', 'Classic hero'], ...[...costumes].sort(frOrder).map((c) => [c.id, c.label || c.id])], 'Costume')
     : h('small', { class: 'tb-loadempty' }, 'Classic hero (no costumes yet)')));
