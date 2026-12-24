@@ -5,7 +5,7 @@ import { playtestStrip } from './hud/playtest.js';
 import * as THREE from 'three';
 import { icon } from '../editor/icons.js';
 import { h, esc } from '../editor/dom.js';
-import { glyphHTML, glyphText, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
+import { glyphHTML, glyphText, runHTML, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
 import { getBindings } from '../input/Bindings.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
 import { openModal } from '../input/uiStack.js';
@@ -16,6 +16,7 @@ import './hud/hud2.css';
 import { SpellBar } from './hud/spellbar.js';
 import { HostCard } from './hud/host.js';
 import { WeaponWidget } from './hud/weapon.js';
+import { WardrobeChip } from './hud/wardrobeChip.js';
 import { RulesHud } from './hud/rules.js';
 import { Meters, Hints, Unlocks } from './hud/extras.js';
 import { DialogueHud } from './hud/dialogue.js';
@@ -129,7 +130,7 @@ export class Hud {
     this.ownsRuleWidgets = true; this.ownsAir = true; // logic/overlay.js and systems/tide.js step aside (HOOKS3 V2-10)
     this.widgets = [];
     const mk = (C) => { try { this.widgets.push(new C(this.el)); } catch (e) { console.error('[hud widget]', e); } };
-    mk(Unlocks); mk(RulesHud); mk(Meters); mk(SpellBar); mk(WeaponWidget); mk(Hints);
+    mk(Unlocks); mk(RulesHud); mk(Meters); mk(SpellBar); mk(WeaponWidget); mk(WardrobeChip); mk(Hints);
     mk(QuestLog); mk(DialogueHud); mk(ShopHud); // W3 townsfolk, quests, vendors
     mk(FieldGuideScan); // W4 Field Guide: marks parts seen during play
     mk(BossBarHud); // W5 boss HP bar (ctx.events 'bossbar' from play/bossBar.js)
@@ -149,7 +150,7 @@ export class Hud {
     this._controlTitle = guide?.title;
     this._controlLabels = guide?.rows.map(r=>r[0]).join('|');
     const look = getBindings().mouseLook ? ['lookLeft'] : ['lookLeft','lookRight','lookUp','lookDown'];
-    const grid = actions.map(([label,keys])=>row(keys.map(a=>G(a)).join(''),label));
+    const grid = actions.map(([label,keys])=>row(keys[0]==='run' ? runHTML({ size: 'inline', noUnboundNote: true }) : keys.map(a=>G(a)).join(''),label));
     if (!guide && this.ctx?.borrow) grid.push(row(G('crouch')+' + '+G('action'),'Borrow foe'));
     grid.push(row(look.map(a=>G(a)).join(''),'Look'),row(G('recentre'),'Face forward'),row(G('respawn','global'),'Retry (hold)'));
     this.controls.replaceChildren(h('div',{class:'hd'},guide?.title || 'Controls'),h('div',{class:'grid'},...grid.flat()),

@@ -6,7 +6,7 @@ import { PhotoMode } from './photo.js';
 import { openControls } from './ControlsPanel.js';
 import { getBindings } from '../input/Bindings.js';
 import { createKeyState, createMenuNav } from '../input/MenuNav.js';
-import { glyphHTML, glyphText, getFamily, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
+import { glyphHTML, glyphText, runHTML, getFamily, onGlyphChange, ensureGlyphStyles } from '../input/glyphs.js';
 import { openModal } from '../input/uiStack.js';
 import { sfx } from '../audio/Sfx.js';
 import { mixerControls } from '../audio/mixerUi.js';
@@ -57,7 +57,7 @@ const CSS = `
 `;
 // key list rows: [label, actions[], joiner?] ('/' = alternatives, '' = one cluster)
 const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run']], ['Jump', ['jump']], ['Crouch / pound', ['crouch']], ['Interact', ['action']], ['Spin', ['spin']], ['Attack / cast', ['attack']], ['Aim', ['aim']],
-  ['Quick cast', ['cast']], ['Pick / put away spell', ['spell1', 'spell6'], '–'], ['Swap gear (hold: drop)', ['swap']], ['Call mount', ['whistle']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
+  ['Quick cast', ['cast']], ['Pick / put away spell', ['spell1', 'spell6'], '–'], ['Swap gear (hold: drop)', ['swap']], ['Call mount', ['whistle']], ['Change clothes', ['wardrobe']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
   ['Camera behind', ['recentre']], ['Zoom', ['zoomIn', 'zoomOut'], '/'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
 const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['left', 'right'], '/'], ['Hop / rise', ['jump']], ['Special / descend', ['crouch']], ['Use / fire', ['attack']],
   ['Trick', ['trick']], ['Horn', ['whistle']], ['Look back', ['lookBack']], ['Get out', ['action']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
@@ -84,6 +84,7 @@ export class PauseOverlay {
     this.volBox = h('div', { class: 'pause-vol tb-hidden' }); this.mixer = null;
     this.volBtn = h('button', { class: 'tb-act pause-volbtn', 'data-tip': 'Volume', 'data-sub': 'Music, effects and interface volume', onclick: () => this.toggleVolume(), html: icon('sliders', 18) + 'Volume' });
     this.mapBtn = h('button', { class: 'tb-act pause-map tb-hidden', 'data-tip': 'Map', 'data-sub': 'Rooms found, gates, items and warps', onclick: () => this.openMap(), html: icon('map', 18) + 'Map' });
+    this.wearBtn = h('button', { class: 'tb-act pause-wardrobe tb-hidden', 'data-tip': 'Wardrobe', 'data-sub': 'Change what Pip is wearing', onclick: () => { this.resume(); this.app()?.world?.ctx?.wardrobe?.open(); }, html: icon('costume', 18) + 'Wardrobe' });
     this.storyBtn=h('button',{class:'tb-act tb-hidden',onclick:()=>openBook(this)},'Story');
     this.journalBtn = h('button', { class: 'tb-act pause-journal tb-hidden', 'data-tip': 'Journal', 'data-sub': 'Character, skills, bag, quests, map and party', onclick: () => this.openJournal(), html: icon('bookmark', 18) + 'Journal' });
     // W5a-FRONT: the unified Settings screen (src/front/settings.js, App.openSettings) and V3_WAVE5 I11 "Open this level in the editor"
@@ -110,7 +111,7 @@ export class PauseOverlay {
       h('h2', {}, 'Paused'), this.sub, this.resumeBtn,
       h('div', { class: 'pause-row' }, this.restartBtn, this.exitBtn),
       h('div', { class: 'pause-extra' }, this.ctrlBtn, this.photoBtn, this.mutBtn, this.sndBtn),
-      this.mutBox, h('div', { class: 'pause-extra2' }, this.storyBtn,this.journalBtn, this.mapBtn, this.volBtn, this.setBtn, this.editBtn, this.ghostBtn), this.assistRow, this.kindsEl, this.volBox, this.keysHead, this.keys,
+      this.mutBox, h('div', { class: 'pause-extra2' }, this.storyBtn, this.wearBtn, this.journalBtn, this.mapBtn, this.volBtn, this.setBtn, this.editBtn, this.ghostBtn), this.assistRow, this.kindsEl, this.volBox, this.keysHead, this.keys,
       this.padKeys = h('div', { class: 'pause-pad tb-hidden' }, 'Gamepad: A jump · B/X interact · LB crouch · RT attack · LT aim · RB cast · Y swap (hold: drop) · Back retry · Start pause'));
     this.card = card;
     this.navRows = this.baseRows();
@@ -178,7 +179,7 @@ export class PauseOverlay {
     openControls({ tab, root: this.root, onClose: () => { if (this.visible) { this.renderKeys(); this.nav?.reset(); this.focusAt(c[0], c[1]); } } });
   }
   paintSound() { const off = !!sfx.muted; this.sndBtn.classList.toggle('off', off); this.sndBtn.innerHTML = icon(off ? 'mute' : 'sound', 18) + (off ? 'Muted' : 'Sound'); }
-  baseRows() { return [[this.resumeBtn], [this.restartBtn, this.exitBtn], [this.ctrlBtn, this.photoBtn, ...(this.mayMutate() ? [this.mutBtn] : []), this.sndBtn], [...(storyFor(this.app())?[this.storyBtn]:[]),...(this.rpg() ? [this.journalBtn] : []), ...(this.quest() ? [this.mapBtn] : []), this.volBtn, this.setBtn, ...(this.inGame() ? [this.editBtn] : this.app()?.canRecordGhost ? [this.ghostBtn] : [])], ...this.assistRows()]; }
+  baseRows() { return [[this.resumeBtn], [this.restartBtn, this.exitBtn], [this.ctrlBtn, this.photoBtn, ...(this.mayMutate() ? [this.mutBtn] : []), this.sndBtn], [...(storyFor(this.app())?[this.storyBtn]:[]),...(this.mayChange() ? [this.wearBtn] : []), ...(this.rpg() ? [this.journalBtn] : []), ...(this.quest() ? [this.mapBtn] : []), this.volBtn, this.setBtn, ...(this.inGame() ? [this.editBtn] : this.app()?.canRecordGhost ? [this.ghostBtn] : [])], ...this.assistRows()]; }
   // in a game the maker decides whether players may change its rules
   mayMutate() { const r = this.runner(); return !r || r.game?.options?.playerChanges === true; }
   runner() { try { const r = this.app()?.runner; return r && !r.disposed ? r : null; } catch (e) { return null; } }
@@ -202,6 +203,7 @@ export class PauseOverlay {
   }
   editLevel() { const a = this.app(); if (!a?.editCurrentLevel) return; this.hide(); try { a.editCurrentLevel(); } catch (e) { console.error('[pause edit]', e); } }
   quest() { try { return this.app()?.world?.ctx?.kits?.quest || null; } catch (e) { return null; } }
+  mayChange() { return !!this.app()?.world?.ctx?.wardrobe?.mayChange(); }
   openMap() { const q = this.quest(); if (!q?.openMap) return; this.resume(); try { q.openMap(); } catch (e) { console.error('[pause map]', e); } }
   rpg() { try { return this.app()?.world?.ctx?.kits?.rpg || null; } catch (e) { return null; } }
   openJournal() { const r = this.rpg(); if (!r?.openBook) return; this.resume(); try { r.openBook(); } catch (e) { console.error('[pause journal]', e); } }
@@ -259,6 +261,7 @@ export class PauseOverlay {
       const c = cx || ctx;
       let html;
       if (acts.length === 4 && acts[0].startsWith('look') && fam !== 'th' && getBindings().scheme !== 'th') html = cap('lookLeft', c);
+      else if (acts[0] === 'run') html = runHTML({ context: c, size: 'inline', noUnboundNote: true });
       else html = acts.map((a) => cap(a, c)).join(join ? `<span class="or">${join}</span>` : '');
       return h('div', {}, h('span', {}, label === 'Editor' && this.handlers.exitLabel && /Attic/.test(this.handlers.exitLabel()) ? 'Attic' : label), h('span', { html }));
     }));
@@ -278,7 +281,7 @@ export class PauseOverlay {
     this.ghostBtn.textContent = !take ? 'Record a ghost' : take.stopped ? 'Retake ghost' : 'Stop recording';
     const story=storyFor(this.app());this.storyBtn.classList.toggle('tb-hidden',!story);
     this.storyBtn.textContent=story?.t.available().length?'Story •':'Story';
-    this.journalBtn.classList.toggle('tb-hidden', !this.rpg()); this.mapBtn.classList.toggle('tb-hidden', !this.quest()); this.editBtn.classList.toggle('tb-hidden', !this.inGame()); this.volBox.classList.add('tb-hidden'); this.volBtn.classList.remove('on');
+    this.wearBtn.classList.toggle('tb-hidden', !this.mayChange()); this.journalBtn.classList.toggle('tb-hidden', !this.rpg()); this.mapBtn.classList.toggle('tb-hidden', !this.quest()); this.editBtn.classList.toggle('tb-hidden', !this.inGame()); this.volBox.classList.add('tb-hidden'); this.volBtn.classList.remove('on');
     this.renderKeys(); this.paintSound();
     this.el.classList.remove('tb-hidden');
     // a pointer modal that stops the world: the cursor shows, the hero and the simulation wait, Esc resumes

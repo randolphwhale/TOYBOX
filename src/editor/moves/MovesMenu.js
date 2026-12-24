@@ -7,7 +7,7 @@
 import './moves.css';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
-import { glyphText, glyphHTML } from '../../input/glyphs.js';
+import { glyphText, glyphHTML, glyphInfo } from '../../input/glyphs.js';
 import { PatchParts } from '../History.js';
 import { T0 } from '../../play/player/tuning.js';
 import { MOVE_NAMES } from '../../play/player/states.js';
@@ -20,7 +20,7 @@ import { MOVE_GROUPS, MOVE_ORDER, MOVE_HOWTO, moveLabel, moveTip, moveGroup, loc
 
 export const ZONE_TYPES = ['vw_move_zone', 'vw_view_zone', 'vw_room_zone'];
 const ORDER = [...MOVE_NAMES].sort((a, b) => MOVE_ORDER.indexOf(a) - MOVE_ORDER.indexOf(b));
-const BASICS = ['run', 'doubleTapRun', 'jump', 'ledgeGrab', 'climb'];
+const BASICS = ['run', 'jump', 'ledgeGrab', 'climb'];
 const GROUP_COLOR = { ground: '#34c768', jumps: '#4d8dff', air: '#8a5cf6', fight: '#ff7a45', wall: '#c98a3a', water: '#19b5d8' };
 const FEELS = [['standard', 'Standard', 'The classic hero'], ['floaty', 'Floaty', 'Lighter gravity, more air control'], ['weighty', 'Weighty', 'Heavier, a little faster'], ['tiny', 'Tiny', 'A pocket-sized hero'], ['custom', 'Custom', 'Set the numbers yourself']];
 const VERB = { airSpin: 'spin', punch: 'punch', dive: 'dive', groundPound: 'ground pound', airJump: 'air jump', wallKick: 'kick off a wall', ledgeGrab: 'grab a ledge', rollout: 'flip out of a dive' };
@@ -153,7 +153,7 @@ export function openMovesMenu(ed, opts = {}) {
   const canvas = h('canvas', { class: 'mv-canvas' }), keyRow = h('div', { class: 'mv-keys' }), svgBox = h('div', { class: 'mv-arcs' });
   const wait = h('div', { class: 'mv-wait' }, 'Pip is on the way…');
   const stageEl = h('div', { class: 'mv-stage' }, canvas, svgBox, keyRow, wait); let stage = null, open = true;
-  const KEYS = [['go', null], ['jump', 'jump'], ['crouch', 'crouch'], ['action', 'action'], ['spin', 'spin'], ['attack', 'attack'], ['run', 'run']];
+  const KEYS = [['go', null], ['jump', 'jump'], ['crouch', 'crouch'], ['action', 'action'], ['spin', 'spin'], ['attack', 'attack'], ['run', 'run']].filter(([, a]) => a !== 'run' || !glyphInfo('run').unbound);
   for (const [k, a] of KEYS) keyRow.append(h('span', { class: 'mv-key', dataset: { k }, html: a ? glyphHTML(a, { size: 'inline', noUnboundNote: true }) : icon('move', 15) }));
   createStage(canvas, app).then((st) => {
     if (!open) { st.dispose(); return; } stage = st; wait.remove(); if (win) st.frame(win);

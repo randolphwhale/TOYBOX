@@ -261,7 +261,7 @@ export default [
     id: 'start', category: 'characters', label: 'Pip', description: 'The hero. He begins where he stands, looking the way he faces. Every level has one.', tags: ['pip', 'start', 'hero', 'player', 'spawn', 'begin'], size: [0.9, 2.5, 0.9], scaleMode: 'none', max: 1, noSections: ['appearance', 'motion', 'behaviour', 'existence'], props: {
       exploreDistance: { type:'number', label:'Discovery star distance (m)', default:0, min:0, max:500, step:1, tip:'In a game, earn the clear star by exploring this far from the entrance. Stay in the scene. Use 0 to disable. Hubs and finale levels are excluded.' }
     },
-    buildMesh: (part, kit) => standingPip(kit),
+    buildMesh: (part, kit) => standingPip(kit, part?.props?.wear),
     create: (part, ctx) => new StartEntity(part, ctx),
   },
   {

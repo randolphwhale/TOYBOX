@@ -131,6 +131,7 @@ import { installKits } from '../kits/load.js';
 import { sceneryType } from '../game/systems.js';
 import { createDisplays } from './displays.js';
 import { createEffects } from './effects.js';
+import { createWardrobe } from '../systems/wardrobe.js';
 import { toughen } from '../systems/toughness.js';
 import { Rides } from './bouncy.js';
 import { attachFixtures } from '../systems/fixtures.js'; // sit, sleep, read
@@ -229,9 +230,13 @@ export class World {
     this.pipes=pipeNetwork(this);
     this.borrow=this.ctx.borrow=this.level.ext?.view?.possession?new Possession(this):null;
     this._afterBuild();
+    this._dress();
     this.ctx.journey?.restore();
+    this.ctx.wardrobe?.rearm();
     try { this.camera.snapBehind?.(); } catch (e) {}
   }
+  // what Pip wears and owns: before the journey gives back his hearts (clothes may add some), and his outfit's weapons after his own
+  _dress(before = null) { try { this.ctx.wardrobe = createWardrobe(this.ctx, before); } catch (e) { console.error('[World] wardrobe', e); this.ctx.wardrobe = null; } }
   // R3-C feel: hitstop requests are capped at 0.1 s and cannot chain into a stutter: a new freeze only starts 0.15 s after
   // the previous one started (a bigger request inside that window may still lengthen the current freeze up to its own size).
   _requestHitstop(t) {
@@ -1153,6 +1158,7 @@ export class World {
             continue;
           }
           if (B.pos.y >= A.pos.y + ha || A.pos.y >= B.pos.y + (bb.height ?? 1)) continue;
+          if (A.rec?.shape === 'box' && B.rec?.shape === 'box' && A.isProp && B.isProp) continue; // crates stack and jostle by their own flat sides (systems/props.js)
           let d = Math.hypot(dx, dz), nx, nz;
           if (d < 1e-4) { const ang = (i * 2.399 + B._si) % 6.283; nx = Math.cos(ang); nz = Math.sin(ang); d = 0; } else { nx = dx / d; nz = dz / d; }
           const push = Math.min(maxPush, (rr - d) * 0.5);
@@ -1326,7 +1332,7 @@ export class World {
   restart() {
     if (this._disposed) return;
     this._rulesTearing = true; // mass removal is not "collected" / "defeated" (logic/Groups ignores removals meanwhile)
-    this._inSubstep = false;
+    this._inSubstep = false; const worn = this.ctx.wardrobe;
     this._disposeBatch();
     for (const e of this.entities.concat(this._spawnQ)) this._remove(e);
     this.entities = []; this.byId.clear(); this._spawnQ = []; this._despawnQ = [];
@@ -1343,7 +1349,9 @@ export class World {
     this.pipes=pipeNetwork(this);
     this.borrow=this.ctx.borrow=this.level.ext?.view?.possession?new Possession(this):null;
     this._afterBuild();
+    this._dress(worn);
     this.ctx.journey?.restore();
+    this.ctx.wardrobe?.rearm();
     const p = this.player;
     if (p) {
       try { if (p.mounted) p.dismount?.(); } catch (e) {}

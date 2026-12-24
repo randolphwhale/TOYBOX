@@ -80,6 +80,7 @@ export function skySection(ui, ed, lvl, st) {
       h('div', { class: 'tbsky-looks' }, SKIES.map((s) => h('button', { type: 'button', class: cur === s ? 'on' : '', 'aria-pressed': String(cur === s), onclick: () => set({ sky: s }, 'Sky') }, h('i', { style: { background: `linear-gradient(${SKY_LOOK[s] || SKY_LOOK.day})` } }), cap(s)))),
       t.mode === 'still' && t.start == null ? null : note('The hour of the day colours the sky in this level. The look decides the rest, such as stars and sea.'),
       line('Scenery', seg([['grass', 'Grass'], ['none', 'Empty'], ...(box && legacyHidden() ? [] : [['old', 'Old']])], scen, pick, 'Scenery')),
+      scen === 'grass' ? line('Ground', seg([[1, 'One colour'], [0, 'None']], box.floor === 0 ? 0 : 1, (v) => { const { floor, ...rest } = box; set({ skybox: v ? rest : { ...rest, floor: 0 } }, 'Skybox ground'); }, 'Ground')) : null,
       h('button', { type: 'button', class: 'tb-act tbsky-open', onclick: () => { if (!box) set({ skybox: freshSkybox() }, 'Scenery'); ed.openSkybox(); }, html: icon('land', 17) + 'Open skybox editor' }),
     ], true);
   }

@@ -23,7 +23,7 @@ import {cleanMoveset} from '../play/player/moveset.js';
 //   story: { dialogues: {}, cutscenes: {}, intro: [{ text, who? }], outro: [{ text, who? }] }  game-wide; levels may carry their own
 //   credits: { sections: [{ title, names: [] }], after: levelId|null }  (after = the finale; default: last level of the last world)
 //   options: { lives: 0 (off), onFinish: 'credits'|'roam', savesWhen: 'clear+hub'|'clear'|'always' }
-//     + look, hero, costume, time, systems (rows of systemsRecord.js): the same settings a level has, for every level that sets none
+//     + look, hero, costume, time, systems (rows of systemsRecord.js), wardrobe (wardrobeRecord.js): the same settings a level has, for every level that sets none
 //     + playerChanges: true = players may change mutators and hero (absent = off)
 //   collectibles: [{ id, label, icon, color, perLevel }]   (labels for the HUD / cards; 'stars' always exists)
 //   saveSlots: 1..3 (0 = arcade, no saving) }
@@ -52,6 +52,7 @@ import {cleanMoveset} from '../play/player/moveset.js';
 //   levelStats(...) also gives starList [{pid, label, hidden}], kinds {kind: [pids]}, blurb, medals
 import { STORAGE_KEYS } from '../core/constants.js';
 import { cleanRows } from './systemsRecord.js';
+import { cleanWardrobe } from './wardrobeRecord.js';
 import { LevelStore, minifyLevel, unminifyLevel } from '../core/LevelStore.js';
 import { readShare, exportGame as shareExportGame, ShareError } from '../core/share/index.js';
 
@@ -144,6 +145,7 @@ function wholeGame(op) {
   for (const k of ['hero', 'costume']) if (typeof op[k] === 'string' && op[k]) o[k] = op[k].slice(0, 60);
   if (isObj(op.time) && Object.keys(op.time).length) o.time = clone(op.time);
   const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
+  const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
   if (op.playerChanges === true) o.playerChanges = true;
   return o;
 }

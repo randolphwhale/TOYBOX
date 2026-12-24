@@ -1,6 +1,6 @@
-// Tab is crouch and ground pound, Backspace goes back to the editor: real key presses in the built game. Holding Tab (with Shift too) never
-// moves the page's focus, switching windows never leaves Pip crouching, the Tab that starts play from the editor is not a crouch, and the
-// Backspace that leaves play never deletes the editor's selection. Run: node dev/qa/successor/tab_crouch.test.mjs [--dist DIR] [--shots DIR]
+// Shift is crouch, crawl and ground pound, a double tap runs, Tab is free, Backspace goes back to the editor: real key presses in the built
+// game. Tab does nothing and never moves the page's focus, switching windows never leaves Pip crouching, and the Backspace that leaves play
+// never deletes the editor's selection. Run: node dev/qa/successor/shift_crouch.test.mjs [--dist DIR] [--shots DIR]
 import fs from 'fs';
 import path from 'path';
 import { openApp, ensureDist, sleep, opt } from '../lib.mjs';
@@ -21,37 +21,30 @@ let s = await st(); const parts = s.parts, sel = s.sel; ok(sel === 1, 'a piece i
 
 // the Tab that starts play, still held
 await hold('Tab', 20); s = await until((x) => x.mode === 'play' && x.ground); await sleep(500); s = await st();
-ok(s.mode === 'play' && !s.crouch && s.state !== 'crouch', 'Tab in the editor starts play, and holding on is not a crouch', s); await K.up('Tab'); await watch(); await sleep(300);
+ok(s.mode === 'play' && !s.crouch && s.state !== 'crouch', 'Tab in the editor starts play, and holding on does nothing more', s); await K.up('Tab'); await watch(); await sleep(300);
 
-for (const [name, pre] of [['Tab', null], ['Shift+Tab', 'ShiftLeft']]) {
+await hold('Tab', 10); s = await st(); ok(s.mode === 'play' && !s.crouch && s.state !== 'crouch', 'Tab does nothing in play', s); await K.up('Tab');
+{
   // focus on a real button on the page: the browser would move on from it
   await ev(() => { const b = document.createElement('button'); b.id = 'qa-a'; b.textContent = 'a'; b.style.cssText = 'position:fixed;left:0;top:0;z-index:9999'; const c = b.cloneNode(); c.id = 'qa-b'; document.body.append(b, c); b.focus(); });
-  if (pre) await K.down(pre); await hold('Tab', 10); s = await until((x) => x.crouch && x.state === 'crouch', 4000);
-  ok(s.crouch && s.state === 'crouch', `holding ${name} crouches`, s); if (!pre) await shot('crouch');
-  ok(await ev(() => document.activeElement?.id === 'qa-a' && document.hasFocus()), `holding ${name} leaves the page's focus alone`);
-  await K.up('Tab'); if (pre) await K.up(pre); s = await until((x) => !x.crouch && x.state !== 'crouch', 4000); ok(!s.crouch && s.state !== 'crouch', `${name} released stands up`, s);
+  await hold('Tab', 6); ok(await ev(() => document.activeElement?.id === 'qa-a' && document.hasFocus()), "Tab leaves the page's focus alone"); await K.up('Tab');
+  await hold('ShiftLeft', 10); s = await until((x) => x.crouch && x.state === 'crouch', 4000); ok(s.crouch && s.state === 'crouch', 'holding Shift crouches', s); await shot('crouch');
+  await K.down('KeyW'); s = await until((x) => x.v > 0.8, 3000); ok(s.v > 0.8 && s.v < 5 && s.crouch, 'and crawls', s); await K.up('KeyW');
+  await K.down('Tab'); await sleep(200); ok(await ev(() => document.activeElement?.id === 'qa-a'), "Shift+Tab leaves the page's focus alone"); await K.up('Tab');
+  await K.up('ShiftLeft'); s = await until((x) => !x.crouch && x.state !== 'crouch', 4000); ok(!s.crouch && s.state !== 'crouch', 'Shift released stands up', s);
   await ev(() => document.querySelectorAll('#qa-a,#qa-b').forEach((b) => b.remove()));
 }
-// switching windows: with Tab already held, and with Alt / Ctrl / Meta held first
-await K.down('Tab'); await until((x) => x.crouch); await ev(() => window.dispatchEvent(new Event('blur'))); s = await until((x) => !x.crouch, 3000);
-ok(!s.crouch, 'leaving the window while crouching lets go of the crouch', s); await K.up('Tab'); await ev(() => window.dispatchEvent(new Event('focus')));
-for (const m of ['AltLeft', 'ControlLeft', 'MetaLeft']) {
-  await ev((m) => { const o = { bubbles: true, cancelable: true, altKey: m === 'AltLeft', ctrlKey: m === 'ControlLeft', metaKey: m === 'MetaLeft' }; const t = document.body; window.__seen = false;
-    t.dispatchEvent(new KeyboardEvent('keydown', { ...o, code: m, key: m.replace('Left', '') })); t.dispatchEvent(new KeyboardEvent('keydown', { ...o, code: 'Tab', key: 'Tab' })); }, m);
-  let seen = false; for (let i = 0; i < 8; i++) { await sleep(60); seen ||= (await st()).crouch; } ok(!seen, `${m} then Tab is not a crouch, even if no release ever comes`);
-  await ev((m) => { window.dispatchEvent(new Event('blur')); window.dispatchEvent(new Event('focus')); }, m);
-}
-// ground pound, and a jump out of a run: the same finger lets go of Shift before it reaches Tab
-await place(0, 7, 0); await sleep(150); await K.down('Tab'); s = await until((x) => /pound/i.test(x.state) || x.moves.some((m) => /pound/i.test(m)), 4000); ok(/pound/i.test(s.state + s.moves), 'Tab in the air is a ground pound', s); await shot('pound'); await K.up('Tab'); await until((x) => x.ground); await sleep(900);
-for (const gap of [0, 120]) {
-  await place(0, 1.05, 10); await sleep(300); await K.down('KeyW'); await K.down('ShiftLeft'); await until((x) => x.v > 8.5, 5000); const v = (await st()).v;
-  if (gap) { await K.up('ShiftLeft'); await sleep(gap); } await K.down('Tab'); await until((x) => x.crouch, 1500); await K.press('Space', { delay: 60 }); s = await until((x) => x.moves.some((m) => /long/i.test(m)), 1500);
-  ok(s.moves.some((m) => /long/i.test(m)), `running (${v.toFixed(1)} m/s), ${gap ? 'Shift let go ' + gap + ' ms before Tab' : 'Shift and Tab together'}, then jump: a long jump`, s);
-  await K.up('Tab'); await K.up('KeyW'); await K.up('ShiftLeft'); await until((x) => x.ground); await sleep(500);
-}
+// switching windows: with Shift held
+await K.down('ShiftLeft'); await until((x) => x.crouch); await ev(() => window.dispatchEvent(new Event('blur'))); s = await until((x) => !x.crouch, 3000);
+ok(!s.crouch, 'leaving the window while crouching lets go of the crouch', s); await K.up('ShiftLeft'); await ev(() => window.dispatchEvent(new Event('focus')));
+await place(0, 7, 0); await sleep(150); await K.down('ShiftLeft'); s = await until((x) => /pound/i.test(x.state) || x.moves.some((m) => /pound/i.test(m)), 4000); ok(/pound/i.test(s.state + s.moves), 'Shift in the air is a ground pound', s); await shot('pound'); await K.up('ShiftLeft'); await until((x) => x.ground); await sleep(900);
+// a double tap runs, and Shift + jump out of it is a long jump
+const run = () => ev(() => !!app.world.player.sprinting);
+await place(0, 1.05, 10); await sleep(300); await K.down('KeyW'); await sleep(90); await K.up('KeyW'); await sleep(80); await K.down('KeyW'); s = await until((x) => x.v > 11, 5000); ok(s.v > 11 && await run(), 'tapping W twice and holding it runs', s); await shot('run');
+await K.down('ShiftLeft'); await until((x) => x.crouch, 1500); await K.press('Space', { delay: 60 }); s = await until((x) => x.moves.some((m) => /long/i.test(m)), 1500); ok(s.moves.some((m) => /long/i.test(m)), 'Shift then jump out of the run is a long jump', s); await K.up('ShiftLeft'); await K.up('KeyW'); await until((x) => x.ground && x.v < 0.2); await sleep(400);
+await place(0, 1.05, 10); await K.down('KeyW'); s = await until((x) => x.v > 8, 4000); await sleep(400); ok(!(await run()), 'holding W once only walks', s); await K.up('KeyW'); await sleep(60); await K.down('KeyW'); await sleep(80); await K.up('KeyW'); await sleep(60); await K.down('KeyW'); await sleep(500); ok(await run(), 'tapping twice while walking runs'); await K.up('KeyW'); await sleep(500);
 // back to the editor: the selection survives, also with the key held on
 s = await st(); const hint = await ev(() => document.querySelector('.hud-tabhint')?.textContent || ''); ok(/Backspace/.test(hint), 'the hint on screen names Backspace', hint);
-await K.down('Tab'); await sleep(200); s = await st(); ok(s.mode === 'play', 'Tab no longer leaves play', s); await K.up('Tab');
 await ev(() => app.editor.setSelection?.(['b'])); await hold('Backspace', 20); s = await until((x) => x.mode === 'edit'); await sleep(300); s = await st();
 ok(s.mode === 'edit' && s.parts === parts, 'holding Backspace goes back to the editor and deletes nothing', s); await K.up('Backspace');
 await ev(() => { app.editor.setSelection?.(['b']); document.activeElement?.blur?.(); }); await K.press('Backspace'); await sleep(200); s = await st(); ok(s.parts === parts - 1, 'the next Backspace deletes the selection as before', s);
@@ -60,4 +53,4 @@ await ev(() => app.enterPlay({})); await until((x) => x.mode === 'play' && x.gro
 await ev(() => { const i = document.createElement('input'); i.id = 'qa-i'; i.value = 'ab'; i.style.cssText = 'position:fixed;left:0;top:0;z-index:9999'; document.body.append(i); i.focus(); }); await K.press('End'); await K.press('Backspace'); await sleep(300);
 ok((await st()).mode === 'play' && await ev(() => document.querySelector('#qa-i').value === 'a'), 'Backspace in a text field only deletes a letter');
 const errs = A.errors.filter((e) => !/favicon|404/.test(e)); ok(!errs.length, 'no page errors', errs.slice(0, 3)); await A.close();
-console.log(`\n[tab_crouch] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+console.log(`\n[shift_crouch] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
