@@ -9,6 +9,7 @@ import { drawText, textWidth } from '../handheld/letters.js';
 import { strip, stripSize, badge, badgeSize } from '../handheld/notices.js';
 import { meter, meterSize } from '../handheld/gear.js';
 import { grid, narrow } from '../handheld/pane.js';
+import { visible } from './layout.js';
 import { getFranchise } from '../../core/constants.js';
 import { TIER_NAMES } from '../../core/Collection.js';
 import { blocksInput } from '../../input/uiStack.js';
@@ -111,7 +112,7 @@ export class Hints {
     // (S4 sweep) a panel that takes the play keys (garage, shop, bench...) shows its own key bar: the ride / gear strip would
     // list keys that do nothing right now, under it
     let blocked = false; try { blocked = blocksInput(); } catch (e) {}
-    const off = controlsVisible || blocked;
+    const off = controlsVisible || blocked || (narrow() && visible(document.querySelector('#ui .kh .kh-hint'))); // a small screen has room for one strip: the race's own
     const sig = off ? 'hidden' : grid(true).key + shown.map((r) => r[1] + glyphSegs(r[1]).map((q) => q.key?.label).join()).join('|');
     if (sig === this.sig) return; this.sig = sig;
     this.el.replaceChildren(...(off ? [] : shown.map(([cls, text]) => {

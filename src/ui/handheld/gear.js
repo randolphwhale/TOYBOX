@@ -37,7 +37,7 @@ export function air(g, part, secs) {
 }
 // ---- the gear in hand, with nothing behind it: big, and whatever else he carries small beside it. o = { ammo, more, out, part (reload or charge, -1: none), color, n: how many small ones, small (narrow screens) }
 const SMALL = 28, room = (o) => (o.small ? 46 : 54), NUM = (o) => ({ size: o.small ? 1.7 : 2 });
-export function gearSize(o) { const num = o.ammo ? textWidth(o.ammo, NUM(o)) : 0, x = num ? num + (o.more ? 20 : 5) : 0; return { w: Math.ceil(x + room(o) + 6 + o.n * SMALL), h: 56, x }; }
+export function gearSize(o) { const num = o.ammo ? textWidth(o.ammo, NUM(o)) : 0, x = num ? num + (o.more ? Math.max(20, textWidth(o.more, { size: 1.1 }) + 1) : 5) : 0; return { w: Math.ceil(x + room(o) + 6 + o.n * SMALL), h: 56, x }; }
 // where the gear of a rank stands: 0 in hand, 1.. the small ones. { x, y middle, size }
 export function gearSpot(o, rank) { const { x } = gearSize(o), BIG = room(o); return rank ? { x: x + BIG + 1 + (rank - 0.5) * SMALL, y: 56 - SMALL / 2 - 4, size: SMALL - 4 } : { x: x + BIG / 2 + 1, y: 26, size: BIG - 4 }; }
 export function gear(g, o, paint) {

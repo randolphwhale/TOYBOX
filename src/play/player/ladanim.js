@@ -18,7 +18,7 @@ import { barkOf } from './climb.js';
 import { lass, tired, weary } from './idles.js';
 import { LadSwoosh } from './ladswoosh.js';
 import { LadCarry } from './ladcarry.js';
-import { RIDE_GRIPS, gripFrom, hangsFrom, rideType, worksAt } from './ridegrips.js';
+import { RIDE_GRIPS, gripFrom, rideSize, hangsFrom, rideType, worksAt } from './ridegrips.js';
 
 export const LAD_JOINTS = ['headZ', 'armLY', 'armRY', 'elbL', 'elbR', 'legLY', 'legRY', 'kneeL', 'kneeR', 'footLX', 'footRX', 'footLY', 'footRY', 'handLX', 'handRX', 'handLZ', 'handRZ', 'bodyX', 'bodyZ', 'pivD', 'hatS', 'fistL', 'fistR', 'strL', 'strR'];
 const TAU = Math.PI * 2, PIV = 0.8;
@@ -415,14 +415,15 @@ export class LadAnim {
   // Hanging from something that carries him along. A bar is in front of his face with his hands on it, a pole in front of his chest. With his
   // arms full he holds on with his right hand and hugs the thing with his left: under the bar, or beside the pole.
   hang(p, T, t, sp) {
-    const f = Math.sin(t * 5) * 0.12 + sat(sp / 9) * 0.45, ride = p.mounted, G = RIDE_GRIPS[rideType(ride)], full = !!this.m.carryMode, S = p.scale || 1;
+    const f = Math.sin(t * 5) * 0.12 + sat(sp / 9) * 0.45, ride = p.mounted, G = RIDE_GRIPS[rideType(ride)], full = !!this.m.carryMode, S = p.scale || 1, big = rideSize(ride), far = Math.max(1, big);
     this.arms(-2.75, 0.62, 0.12); this.leg(0, 0.05 + f, 0.45, 0.08, 0.6); this.leg(1, -0.15 + f * 0.8, 0.6, 0.08, 0.6); T.torsoX = 0.08; T.headX = -0.2; T.mouth = 0.7; T.capeX = 1.1;
     if (!G) return this.stretch(0.3);
     const y = typeof G.y === 'function' ? G.y(p) : G.y, sn = Math.sin(p.yaw), cs = Math.cos(p.yaw), at = gripFrom(p, ride, 0, y, G.z, _v).divideScalar(S), ahead = at.x * sn + at.z * cs, over = at.y;
-    if (G.bar) { T.bodyY = clamp(over - (full ? this.load.clear(p) : 1.14), -0.6, 0.6); T.bodyZ = clamp(ahead - 0.42, -0.7, 0.3); T.headX = -0.3; T.torsoX = 0.02; T.flipX = clamp(-(ride.th || 0) * 0.6, -0.7, 0.7); } // on a rope he leans the way it hangs
+    if (G.bar) { T.bodyY = clamp(over - (full ? this.load.clear(p) : 1.14), ride.body?.grounded ? 0 : -0.6, 0.6 + 1.4 * (far - 1)); T.bodyZ = clamp(ahead - 0.42, -0.7, 0.3 * far); T.headX = -0.3; T.torsoX = 0.02; T.flipX = clamp(-(ride.th || 0) * 0.6, -0.7, 0.7); } // on a rope he leans the way it hangs
     else if (G.pole) { if (full) { T.bodyX = 0.5; T.torsoZ = -0.12; } else T.bodyZ = ahead - 0.42; }
+    if (!G.bar) T.bodyY = y * (far - 1) / S; // the same spot on a big one is higher up, so he hangs higher
     for (const j of full ? [0] : [0, 1]) {
-      const up = G.pole ? (j ? 0.08 : -0.08) : 0; gripFrom(p, ride, SG[j] * G.x, y + up, G.z, _w).add(p.pos);
+      const up = G.pole ? (j ? 0.08 : -0.08) : 0; gripFrom(p, ride, SG[j] * G.x / far, y + up, G.z, _w).add(p.pos);
       if (G.bar) _w.y -= 0.03 * S; else if (G.pole) _w.addScaledVector(_s.set(cs, 0, -sn), full ? 0.04 * S : 0);
       _a.set(0, 1, 0); if (G.pole) _a.set(sn, 0.35, cs); else if (!G.bar) _a.set(-sn, 0.2, -cs);
       if (G.pole) _b.set(-SG[j] * cs, 0, SG[j] * sn); else if (G.bar) _b.set(sn, 0, cs); else _b.set(-SG[j] * cs, 0, SG[j] * sn);

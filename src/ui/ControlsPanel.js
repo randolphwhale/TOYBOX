@@ -76,7 +76,7 @@ const CSS = `
 .tb-ctrl-note { grid-column: 1 / -1; display: flex; align-items: center; gap: 7u; flex-wrap: wrap; margin: 2u 0 3u; padding: 6u 10u 8u; font-size: 15u; --hh: card #ffe9b8 paper 6; } .tb-ctrl-note.err { --hh: card #ffd3cc paper 6; }
 .tb-ctrl .tb-act { height: 26u; padding: 0 10u 3u; font-size: 15u; display: inline-flex; align-items: center; gap: 5u; color: #5b3a2b; --hh: btn #f3dfb6 7; } .tb-ctrl .tb-act.go { color: #fff; --hh: btn leaf 7; } .tb-ctrl .tb-act.danger { color: #fff; --hh: btn pink 7; } .tb-ctrl .tb-act.armed { color: #fff; --hh: btn red 7; } .tb-ctrl .tb-act.nav-focus { color: #5b3a2b; --hh: btn gold 7; }
 .tb-ctrl-foot { flex: none; display: flex; align-items: center; gap: 10u; padding: 6u 2u 0; font-size: 14u; }
-.tb-ctrl-try { display: flex; align-items: center; gap: 5u; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; color: #8f6d5b; } .tb-ctrl-try .chip { color: #fff; padding: 2u 8u 4u; --hh: btn leaf 6; } .tb-ctrl-try .chip.none { color: #5b3a2b; --hh: btn #e8d5af 6; }
+.tb-ctrl-try { display: flex; align-items: center; gap: 5u; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; color: #8f6d5b; } .tb-ctrl-try .idle { min-width: 0; display: flex; flex-wrap: wrap; gap: 5u; height: 20u; line-height: 20u; overflow: hidden; } .tb-ctrl-try .idle i { height: 20u; margin-right: -5u; } /* so the first words too drop whole when there is no room */ .tb-ctrl-try .chip { color: #fff; padding: 2u 8u 4u; --hh: btn leaf 6; } .tb-ctrl-try .chip.none { color: #5b3a2b; --hh: btn #e8d5af 6; }
 .tb-ctrl .tb-ctrl-hints .tb-hintbar { gap: 11u; flex-wrap: nowrap; }
 .tb-ctrl-tools { display: flex; gap: 8u; margin: 10u 6u 4u; }
 .tb-schemes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8u; margin: 6u 2u 6u; }
@@ -469,7 +469,7 @@ export class ControlsPanel {
     this.tryEl.innerHTML = `<span>Try it:</span>${codeHTML(code, { size: 'inline' })}` + (names.length ? names.map((n) => `<span class="chip">${n}</span>`).join('') : '<span class="chip none">not used here</span>');
     clearTimeout(this._tryT); this._tryT = setTimeout(() => this.renderTryIdle(), 2200);
   }
-  renderTryIdle() { this.tryEl.innerHTML = '<span>Try it: press any key to see what it does here</span>'; }
+  renderTryIdle() { this.tryEl.innerHTML = '<div class="idle"><i></i><span>Try any key</span><span>to see what it does here</span></div>'; }
   renderHints() {
     let s;
     if (this.prompt) s = '{menu:menuLeft}{menu:menuRight} Pick   {menu:confirm} Choose   {menu:back} Cancel';

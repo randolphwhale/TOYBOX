@@ -47,7 +47,7 @@ const CSS = `
 .tb-photo-card h3 { margin: 0; font-size: 20u; font-weight: 800; display: flex; align-items: center; gap: 7u; } .tb-photo-card p { margin: 0; font-size: 14u; line-height: 1.08; color: #8f6d5b; }
 .tb-photo-acts { display: flex; gap: 6u; flex-wrap: wrap; justify-content: flex-end; } .tb-photo .tb-act { height: 27u; padding: 0 11u 3u; font-size: 15u; display: inline-flex; align-items: center; gap: 5u; --hh: btn #f3dfb6 7; } .tb-photo .tb-act.primary { color: #fff; --hh: btn teal 7; } .tb-photo .tb-act.copied { color: #fff; --hh: btn leaf 7; }
 .tb-photo-strip { display: flex; gap: 5u; overflow-x: auto; } .tb-photo-strip img { height: 32u; cursor: pointer; opacity: .75; } .tb-photo-strip img:hover, .tb-photo-strip img.on { opacity: 1; --hh: chosen gold 2; } .tb-photo-url { width: 100%; height: 40u; resize: none; border: 0; padding: 4u 6u; font-size: 12u; } .tb-photo-url.tb-hidden { display: none; }
-body.tb-photo-on .hud, body.tb-photo-on .hud-toasts { visibility: hidden !important; }
+body.tb-photo-on .hud, body.tb-photo-on .hud-toasts { visibility: hidden !important; } body.tb-photo-on #ui > :not(.tb-photo) { opacity: 0 !important; pointer-events: none !important; } /* a race, a match and the like bring displays of their own */
 `;
 let cssDone = false;
 const D2R = Math.PI / 180;

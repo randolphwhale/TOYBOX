@@ -98,7 +98,7 @@ function build() {
       ban.style.animationDuration = Math.max(0.6, sec) + 's'; ban.classList.remove('on'); void ban.offsetWidth; ban.classList.add('on');
       banT = setTimeout(() => ban.classList.remove('on'), Math.max(0.6, sec) * 1000 + 50);
     },
-    prompt(text) { if (!text) { if (pr.classList.contains('on')) pr.classList.remove('on'); return; } mount(); if (pr.textContent !== text) pr.textContent = text; pr.classList.add('on'); },
+    prompt(text) { if (!text) { if (pr.classList.contains('on')) pr.classList.remove('on'); return; } mount(); if (pr._t !== text) { pr._t = text; pr.innerHTML = text; } pr.classList.add('on'); },
     popup(pos, text, color = '#fff', big = false) {
       if (!pos) return; mount(); const p = pops[popI++ % POOL];
       p.pos.set(pos.x, pos.y + 2.1, pos.z); p.t = 0; p.life = big ? 1.3 : 1.0; p.on = true;
