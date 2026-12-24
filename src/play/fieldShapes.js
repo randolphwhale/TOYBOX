@@ -44,7 +44,7 @@ function hollow(kind,size,open){
   };
   if(kind==='log'||open)past=v=>Math.abs(v.z)-size[2]/2; // beyond the open ends
  }
- return {kind,size,r:LAP,hollow:true,sense:(v,was)=>{const s=sense(v,was);return {...s,past:Math.max(s.out??-s.gap-.6,past(v))}}};
+ return {kind,size,r:LAP,hollow:true,open:!!open,sense:(v,was)=>{const s=sense(v,was);return {...s,past:Math.max(s.out??-s.gap-.6,past(v))}}};
 }
 function level(size,way){
  const down=FLAT_WAYS[way]||FLAT_WAYS.down,up=new V(...down).negate(),[w,h,d]=size;

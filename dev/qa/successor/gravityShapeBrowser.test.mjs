@@ -28,6 +28,15 @@ try {
     await load([start, ['land_acorn', [0, 2, 0], { planet: true }, [2, 2, 2]], ['ground_slab', [30, 2, 0], { planet: true }, [1, 8, 1]], ['gravity_planet', [70, 2, 0]]], ['p1', 'p2', 'p3']); assert.ok(await button()); await sleep(400);
     assert.deepEqual((await parts()).filter((p) => p.type === 'gravity_shape').map((p) => p.props.shape), ['acorn', 'block', 'ball']);
   });
+  await test('a click goes through a field to the piece in it, and takes the field where there is nothing else', async () => {
+    await load([['start', [0, 0, 90]], ['land_acorn', [0, 0, 0]], ['gravity_shape', [0, 0, 0], { shape: 'ball', reach: 6 }]], []);
+    const at = (x, y, z) => ev(([a, b, c]) => { const v = app.camera.position.clone().set(a, b, c).project(app.camera), r = app.editor.canvas.getBoundingClientRect(); app.editor.setMouse({ clientX: r.left + (v.x + 1) / 2 * r.width, clientY: r.top + (1 - v.y) / 2 * r.height }); return app.store.get(app.editor.hitPart()?.id)?.type; }, [x, y, z]);
+    assert.deepEqual([await at(0, 3, 0), await at(0, 12, 0)], ['land_acorn', 'gravity_shape']);
+  });
+  await test('the lines stream along the pull, also in a copy', async () => {
+    const r = await ev(() => { const e = [...app.editor.scene3d.entries.values()].find((x) => x.part.type === 'gravity_shape'); let m; e.holder.traverse((o) => { if (o.material?.uniforms?.gap) m = o; }); const t = m.material.uniforms.time.value; return new Promise((done) => setTimeout(() => done([t, m.material.uniforms.time.value, m.geometry.attributes.position.count]), 600)); });
+    assert.ok(r[1] > r[0], 'the clock stands still'); assert.ok(r[2] > 40);
+  });
   await test('the guides show in the editor and never in play', async () => {
     for (const out of [false, true]) { await load([['start', [0, 1, 40]], ['ground_slab', [0, 0, 40]], ...SHAPES.map((shape, i) => ['gravity_shape', [(i % 4) * 26 - 39, 0, i < 4 ? 0 : -26], { shape, outward: out, reach: 4 }, [1.2, 1.2, 1.2]])], []); await shot(out ? 'outward' : 'inward'); }
     await ev(() => app.enterPlay()); for (let i = 0; i < 100 && !(await ev(() => app.mode === 'play' && !!app.world)); i++) await sleep(150); await sleep(800); await shot('play');
