@@ -10,11 +10,11 @@ const V3 = THREE.Vector3, RAD = Math.PI / 180, clamp = (x, a, b) => Math.max(a, 
 const step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // ---- her body: Lad's bean with a narrower waist than hips and a soft, simple bust. y is measured from the hips, in the model's own units
-const WAIST = 0.125, NIP = 0.33, CHEST = 0.05, BUST = [0.23, 0.092, 0.05]; // the bust: height, spread, depth
-const nip = (y) => { const up = step(WAIST, 0.25, y); return 1 - NIP * step(0.01, WAIST, y) * (1 - up) - CHEST * up; };
+const WAIST = 0.125, NIP = 0.34, CHEST = 0.05, LEAN = 0.92, BUST = [0.23, 0.092, 0.05]; // the bust: height, spread, depth
+const nip = (y) => { const up = step(WAIST, 0.25, y); return LEAN * (1 - NIP * step(0.01, WAIST, y) * (1 - up) - CHEST * up); };
 const back = (y) => 1 - 0.2 * step(-0.06, 0.06, y) * (1 - step(0.24, 0.38, y)); // a slimmer small of the back
 const bust = (x, y, z) => { const r = Math.hypot(x, z) || 1, f = z / r; return f <= 0 ? 0 : BUST[2] * Math.exp(-(((y - BUST[0]) / BUST[1]) ** 2)) * step(0, 1, f); };
-export const SLIM = { arm: 0.86, hand: 0.92, foot: 0.9 }; // her sleeves, mittens and boots beside his; every garment for them follows
+export const SLIM = { arm: 0.8, hand: 0.89, foot: 0.87 }; // her sleeves, mittens and boots beside his; every garment for them follows
 export const TAILS = 0.45; // her scarf's ends are short enough to stay under her hair
 export const TIGHTS = 0xfff3e2; // between the skirt and her boots
 export function figure(geo, y0 = 0) { // fits any shape round the body to hers; y0 = how far its origin is above the hips
@@ -34,7 +34,7 @@ function mesh(pos, idx) { const g = new THREE.BufferGeometry(); g.setAttribute('
 const BELL = [[0.045, 0.215], [0.02, 0.242], [-0.02, 0.276], [-0.06, 0.306], [-0.095, 0.326], [-0.105, 0.318], [-0.08, 0.298], [-0.02, 0.255], [0.02, 0.225]];
 export function skirt(seg = 20) {
   const pos = [], idx = [], W = BELL.length;
-  for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * Math.PI * 2; for (const [y, r] of BELL) pos.push(Math.sin(a) * r, y, Math.cos(a) * r * (Math.cos(a) < 0 ? 0.78 + 0.11 * step(0.02, -0.05, y) : 0.95)); }
+  for (let i = 0; i <= seg; i++) { const a = (i % seg) / seg * Math.PI * 2; for (const [y, r0] of BELL) { const r = r0 * LEAN; pos.push(Math.sin(a) * r, y, Math.cos(a) * r * (Math.cos(a) < 0 ? 0.78 + 0.11 * step(0.02, -0.05, y) : 0.95)); } }
   for (let i = 0; i < seg; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j, b = a + W; idx.push(a, a + 1, b + 1, a, b + 1, b); }
   return seam(mesh(pos, idx));
 }
@@ -44,21 +44,22 @@ export function hangs(geo, y0) { const p = geo.attributes.position; for (let i =
 
 // ---- her hair, in the head's own space like Lad's. The hem: [degrees from the nape, height, how far the lock's edge stands off].
 // Two entries at one angle are a step: the edge of one lock lying over the next. Above HANG it follows the skull, below it falls.
-const HANG = -0.03, FRINGE = [ // parted on her left, with three broad locks swept over to the right
-  [122, 0.0], [128, 0.025], [134, 0.052], [140, 0.078], [146, 0.095], [152, 0.112], [158, 0.135], [163, 0.162], [166, 0.19, -0.01],
-  [166, 0.172, 0.065], [170, 0.14, 0.06], [175, 0.115, 0.05], [180, 0.104, 0.04], [185, 0.108, 0.025], [190, 0.125, 0.005], [194, 0.15, -0.01],
-  [194, 0.135, 0.06], [199, 0.113, 0.055], [204, 0.1, 0.045], [209, 0.095, 0.025], [214, 0.105, -0.01],
-  [214, 0.09, 0.055], [219, 0.055, 0.05], [225, 0.015, 0.045], [231, -0.015, 0.03], [238, -0.03],
+const HANG = -0.03, FRINGE = [ // parted on her left, with two broad locks swept over to the right
+  [122, 0.0], [128, 0.03], [134, 0.06], [140, 0.086], [146, 0.105], [152, 0.124], [158, 0.146], [163, 0.17], [166, 0.19],
+  [166, 0.185, 0.035], [170, 0.15, 0.045], [175, 0.122, 0.045], [180, 0.108, 0.04], [185, 0.108, 0.03], [190, 0.12, 0.015], [194, 0.138],
+  [194, 0.132, 0.035], [199, 0.112, 0.045], [205, 0.1, 0.045], [211, 0.088, 0.04], [218, 0.066, 0.035], [225, 0.036, 0.025], [231, 0.01, 0.015], [238, -0.02],
 ];
 const BACK = [ // the back and sides in layers, each lock ending in its own round tip and lying over the one behind it
-  [0, -0.6], [9, -0.59], [17, -0.525, -0.005], [17, -0.5, 0.08], [24, -0.56, 0.06], [33, -0.58, 0.02], [44, -0.55], [53, -0.46, -0.005],
-  [53, -0.44, 0.08], [60, -0.495, 0.06], [69, -0.515, 0.02], [78, -0.48], [86, -0.39, -0.005], [86, -0.37, 0.08], [93, -0.42, 0.05], [102, -0.43, 0.02], [112, -0.385], [118, -0.32], [122, -0.25]];
+  [0, -0.6], [9, -0.592], [17, -0.555, -0.005], [17, -0.53, 0.05], [24, -0.562, 0.04], [33, -0.572, 0.015], [44, -0.54], [53, -0.475, -0.005],
+  [53, -0.45, 0.07], [60, -0.495, 0.06], [69, -0.515, 0.02], [78, -0.48], [86, -0.39, -0.005], [86, -0.37, 0.08], [93, -0.42, 0.05], [102, -0.43, 0.02], [112, -0.385], [118, -0.345], [122, -0.31]];
 const HEM = [...FRINGE.filter(([a]) => a >= 180).map(([a, ...h]) => [a - 360, ...h]), ...BACK.map(([a, y, l]) => [-a, y, l]).reverse(), ...BACK.slice(1), ...FRINGE.filter(([a]) => a <= 180)];
 const ROWS = [[0.13, 1.075], [0.27, 1.09], [0.41, 1.1], [0.55, 1.105], [0.68, 1.105], [0.8, 1.105], [0.91, 1.095], [1, 1.05]], IN = 3;
 const wide = (y) => 1 + 0.06 * step(0.02, -0.2, y) - 0.2 * step(-0.26, -0.47, y) + 0.1 * step(-0.46, -0.58, y); // full by the cheeks, drawn in at the neck, the ends turning out
 // each lock is round: it swells between the two valleys beside it
-const LOCKS = [-122, -86, -53, -17, 17, 53, 86, 122];
-const swell = (a, y) => { const i = LOCKS.findIndex((b) => a < b); return i < 1 ? 0 : 0.105 * Math.sin((a - LOCKS[i - 1]) / (LOCKS[i] - LOCKS[i - 1]) * Math.PI) * step(0.3, -0.12, y); };
+// (deep at the sides, half as deep at the back, and the bangs are three soft rolls over her forehead)
+const LOCKS = [-122, -86, -53, -17, 17, 53, 86, 122], BANGS = [122, 166, 194, 238];
+const between = (list, a) => { const i = list.findIndex((b) => a < b); return i < 1 ? 0 : Math.sin((a - list[i - 1]) / (list[i] - list[i - 1]) * Math.PI); };
+const swell = (a, y) => (Math.abs(a) > 122 ? 0.055 * between(BANGS, a < 0 ? a + 360 : a) * step(0.32, 0.16, y) : (0.05 + 0.055 * step(45, 62, Math.abs(a))) * between(LOCKS, a) * step(0.3, -0.12, y));
 function shell(pressed, low = -0.03) { // pressed: flat against the head down to the height `low`
   const pos = [0, 0.37 * (pressed ? 1.03 : 1.07), 0], idx = [], W = ROWS.length + IN, R = 0.37;
   const at = (a, y, o) => { const out = o > 1 ? o + swell(a, y) * (o - 1) * 10 : o; if (y >= HANG) return onHead(a, y, out); const p = onHead(a, HANG, out), k = wide(y); return p.set(p.x * k, y, p.z * k); };
@@ -86,19 +87,7 @@ function shell(pressed, low = -0.03) { // pressed: flat against the head down to
 }
 // The fringe lies close enough to go under every hat, so she has 'loose' (bare head), 'pressed' (any hat)
 // and 'tucked' (a helmet that comes down over the ears)
-export function lassHair(lock) { // lock(points, width, thickness): the same plump locks as Lad's fringe
-  const L = (w, th, ...p) => lock(p.map((c) => new V3(...c)), w, th);
-  // two locks frame her face and turn in under the cheeks (under a hat they start below its rim); three more are her bangs, swept over from the parting
-  const side = (hat) => [-1, 1].map((s) => L(0.13, 0.075, hat ? [s * 0.34, 0.05, 0.12] : [s * 0.33, 0.2, 0.12], [s * (hat ? 0.415 : 0.445), hat ? -0.05 : 0, 0.17], [s * 0.44, -0.16, 0.17], [s * 0.35, -0.33, 0.18]));
-  const bangs = [L(0.15, 0.06, [0.13, 0.33, 0.15], [0.03, 0.272, 0.32], [-0.17, 0.11, 0.41]), L(0.14, 0.055, [0.08, 0.34, 0.13], [-0.15, 0.265, 0.29], [-0.35, 0.075, 0.28]), L(0.13, 0.055, [0.14, 0.335, 0.14], [0.235, 0.255, 0.26], [0.365, 0.07, 0.25])];
-  return [{ part: 'loose', geo: join([shell(false), ...side()]) }, { part: 'pressed', geo: join([shell(true), ...side(true)]) }, { part: 'tucked', geo: shell(true, -0.24) }, { part: 'fringe', geo: join(bangs) }];
-}
-function join(list) {
-  const out = new THREE.BufferGeometry(), idx = []; let n = 0;
-  for (const g of list) { for (const i of g.index.array) idx.push(i + n); n += g.attributes.position.count; }
-  for (const [k, size] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(n * size); let o = 0; for (const g of list) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, size)); }
-  out.setIndex(idx); for (const g of list) g.dispose(); return out;
-}
+export const lassHair = () => [{ part: 'loose', geo: shell(false) }, { part: 'pressed', geo: shell(true) }, { part: 'tucked', geo: shell(true, -0.24) }];
 
 // ---- what hangs from her. Both bend their own points and only when something moved, like Lad's sleeves (ladrig.js)
 class Soft {
@@ -145,7 +134,7 @@ export class Drape extends Soft {
   }
 }
 const SHAFT = 0.17; // a boot's top and a little air
-const HINGE = 0.035, HINGE_R = 0.225, REST = Math.atan2(0.326 - HINGE_R, 0.1 + HINGE); // how far the bell stands out by itself
+const HINGE = 0.035, HINGE_R = 0.225 * LEAN, REST = Math.atan2(0.326 * LEAN - HINGE_R, 0.1 + HINGE); // how far the bell stands out by itself
 
 const _q = new THREE.Quaternion(), _a = new V3();
 // moves her hair and whatever hangs from her hips; PlayerModel calls it once a frame when the pose is final
