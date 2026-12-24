@@ -293,7 +293,7 @@ export class LadAnim {
     const cycle = Math.min(3.9, 0.45 + 0.2 * sp + 0.0125 * sp * sp), prev = m.phase;
     m.phase += (Math.max(sp, 0.35) / cycle) * TAU * (1 + burst * 0.8) * dt;
     const u0 = m.phase / TAU, A = lerp(lerp(0.13, 0.2, sat(sp / 2)), 0.29 + 0.05 * fast, smooth((sp - 1.5) / 5)), duty = clamp((2 * A) / cycle, 0.16, 0.62);
-    const H = lerp(0.07, 0.2 + 0.07 * fast, smooth((sp - 1.5) / 6)) * (m.cloth ? 0.42 : 1), heel = m.cloth ? 0.3 : 1; // in a skirt: a lighter step, the heels kept low
+    const H = lerp(0.07, 0.2 + 0.07 * fast, smooth((sp - 1.5) / 6)) * (m.cloth || m.hem ? 0.42 : 1), heel = m.cloth || m.hem ? 0.3 : 1; // in a skirt, a coat or a robe: a lighter step, the heels kept low
     for (const j of [0, 1]) {
       const u = (u0 + (j ? 0.5 : 0)) % 1; let z, y = 0, a;
       if (u < duty) { const v = u / duty; z = A - 2 * A * v; a = v < 0.25 ? -0.3 * (1 - v * 4) * (0.4 + 0.6 * k) : v > 0.55 ? 0.75 * ((v - 0.55) / 0.45) ** 1.5 * (0.5 + 0.5 * k) : 0; }
@@ -307,7 +307,7 @@ export class LadAnim {
     T.bodyY = lerp(-0.055 - bob * 0.05 - 0.02 * fast, -0.015 + bob * 0.018, walk); T.bodyX = -c * 0.03 * walk;
     T.torsoX = 0.05 + 0.19 * k + 0.24 * fast + 0.25 * burst; T.torsoY = Math.sin(m.phase + 0.6) * lerp(0.08, 0.2, k); T.torsoZ = c * 0.05;
     T.headX = -0.08 * k - 0.24 * fast - 0.18 * burst; T.headY = -T.torsoY * 0.8; T.headZ = -c * 0.03; T.bodyZ = -0.05 * fast;
-    if (m.cloth) { T.torsoX *= 0.6; T.bodyY += 0.03 * k; } // and more upright, so that the hem clears her boots
+    if (m.cloth || m.hem) { T.torsoX *= 0.6; T.bodyY += 0.03 * k; } // and more upright, so that the hem clears her boots
     T.capeX = 0.3 + 0.6 * k; T.mouth = 0.15 * k + 0.55 * fast;
     if (sp > 3.5 && Math.floor(prev / Math.PI) !== Math.floor(m.phase / Math.PI)) m._footstep(sp);
     // turning on the spot or landing into a run still dips the knees a little
@@ -541,7 +541,7 @@ export class LadAnim {
     this.m.direct = { flipX: -th, bodyZ: T.bodyZ, bodyY: T.bodyY };
     T.torsoX = 0.06; T.headX = -0.22; T.headY = Math.sin(t * 0.8) * 0.15; T.capeX = 0.6 + clamp(Math.abs(om) * 0.2, 0, 0.8); T.mouth = Math.abs(om) > 2 ? 0.8 : 0.3;
     for (const j of [0, 1]) { const a = H[j].v - y - 0.62; pt(a, SG[j] * 0.03, -H[j].lift * 0.1); this.hand(j, _w.x, _w.y, _w.z, { space: 'world', tag: 'rope', slip: true, fast: p.climb?.t > 0.1, dir: _a.set(Math.sin(p.yaw), 0.35, Math.cos(p.yaw)), palm: _b.set(-SG[j] * Math.cos(p.yaw), 0, SG[j] * Math.sin(p.yaw)) }); }
-    const f = Math.max(H[0].lift, H[1].lift); for (const j of [0, 1]) this.foot(j, 0.1, 0.02 + oz, { y: (this.m.cloth ? 0 : 0.16) + oy + (j ? 0.09 : 0) + f * 0.1, fast: true, pitch: 0.35, yaw: -0.2, knee: 1.2, tag: 'rope' });
+    const f = Math.max(H[0].lift, H[1].lift); for (const j of [0, 1]) this.foot(j, 0.1, 0.02 + oz, { y: (this.m.cloth || this.m.hem ? 0 : 0.16) + oy + (j ? 0.09 : 0) + f * 0.1, fast: true, pitch: 0.35, yaw: -0.2, knee: 1.2, tag: 'rope' });
   }
 
   // ------------------------------------------------------------ layers on top of the state: gear, punches, carrying

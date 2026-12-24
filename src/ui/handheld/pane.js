@@ -13,7 +13,7 @@ export const MIN_W = 440, MIN_H = 288, CONSOLE_H = 360, CONSOLE_W = 560;
 export const picture = { source: null };
 export const narrow = () => grid(true).W < 600; // a screen of few units: the play screen leaves out what it can
 const cache = [{}, {}];
-function hudScale() { const d = globalThis.document?.documentElement; return d?.dataset?.tbHudScale != null ? parseFloat(d.style.getPropertyValue('--tb-hud-scale')) || 1 : 1; }
+export function hudScale() { const d = globalThis.document?.documentElement; return d?.dataset?.tbHudScale != null ? parseFloat(d.style.getPropertyValue('--tb-hud-scale')) || 1 : 1; }
 export function grid(hud = false) {
   const win = globalThis.window, cssW = win?.innerWidth || 1280, cssH = win?.innerHeight || 720, z = hud ? hudScale() : 1, slot = cache[hud ? 1 : 0];
   const s = picture.source?.() || { w: cssW, h: cssH, size: 0 }, key = s.w + 'x' + s.h + '@' + s.size + '/' + cssW + '*' + z; if (key === slot.key) return slot;

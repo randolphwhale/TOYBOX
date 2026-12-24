@@ -18,7 +18,7 @@ const CUE = { bite: 'BITE!', hook: 'Hooked!', run: 'It\'s running! Steer against
 const TOOL_HINT = { rod: ['attack', 'hold to cast, release to throw'], net: ['attack', 'swing the net (walk up slowly)'], shovel: ['attack', 'dig (try the star cracks)'], can: ['attack', 'water the plants in front of you'] };
 globalThis.__hmExtraCss = `
 .hm-hud{position:fixed;inset:0;pointer-events:none;z-index:30;font:700 14px/1.25 system-ui,sans-serif;color:#4a3020}
-.hm-stat{position:absolute;top:10px;right:12px;background:#fff8eae6;border:2px solid #c48a52;border-radius:999px;padding:4px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 10px #0003}
+.hm-stat{position:absolute;top:var(--hz-homeStat,10px);right:12px;background:#fff8eae6;border:2px solid #c48a52;border-radius:999px;padding:4px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 10px #0003}
 .hm-hud :is(.hm-tool,.hm-prompt){max-width:min(90vw,560px);white-space:normal;overflow-wrap:anywhere;text-align:center}
 html:has(.hud .hn-dlg:not(.tb-hidden)) .hm-hud :is(.hm-tool,.hm-prompt){display:none!important}
 .hm-stat b{color:#7a4a20}

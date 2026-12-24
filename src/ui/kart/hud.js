@@ -71,7 +71,7 @@ const CSS = `
 .kh-wrong { position: absolute; left: 50%; top: 52%; transform: translate(-50%,-50%); text-align: center; font: 900 30px var(--font); color: #ff5a5a; text-shadow: 0 3px 0 rgba(0,0,0,.3); animation: khblink .6s steps(2) infinite; }
 .kh-wrong span { display: block; font-size: 80px; line-height: 1; }
 @keyframes khblink { 50% { opacity: .35; } }
-.kh-hint { position: absolute; left: 50%; bottom: calc(var(--hz-bc-end, 16px) + 90px); transform: translateX(-50%); padding: 10px 18px; font: 900 18px var(--font); text-align: center; }
+.kh-hint { position: absolute; left: 50%; bottom: var(--hz-khhint, 106px); transform: translateX(-50%); padding: 10px 18px; font: 900 18px var(--font); text-align: center; }
 .kh-hint small { display: block; font: 700 13px var(--font); opacity: .85; margin-top: 3px; }
 .kh-ov { position: absolute; inset: 0; transition: opacity .3s; opacity: 0; }
 .kh-ov.slip { background: radial-gradient(ellipse at center, transparent 55%, rgba(190,230,255,.28) 100%); }

@@ -118,6 +118,47 @@ try {
       assert.ok((await cream()) > 0.1, `${look}: three full hearts are drawn full (${await cream()})`);
     }
   });
+  const level = async (parts, settings = {}) => { await ev(([list, s]) => { app.exitPlay(); app._lookPref = 'handheld'; app.store.load({ version: 1, name: 'T', settings: { sky: 'day', ...s }, parts: list.map(([type, pos, scale = [1, 1, 1], props = {}], i) => ({ id: 'q' + i, type, pos, rot: 0, yaw: 0, scale, props })) }); app.enterPlay(); }, [parts, settings]); await until(() => app.mode === 'play' && !!app.world?.player); await sleep(800); };
+  await test('a controller opens the Noticeboard and gets out of it again', async () => {
+    await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]], ['village_noticeboard', [0, 0, 1.3]]]);
+    const push = async (b) => { for (const v of [true, false]) { await ev(([i, on]) => { window.__pad.buttons[i] = { pressed: on, value: +on }; }, [b, v]); await sleep(300); } }, open = () => ev(() => !!document.querySelector('.hm-pn'));
+    await ev(() => { navigator.getGamepads = () => [window.__pad]; }); await push(1); await until(() => !!document.querySelector('.hm-pn')); await sleep(400); await push(13); assert.ok(await open(), 'moving about does not close it'); await push(1); await sleep(300); assert.ok(!(await open()), 'B closes it');
+    await ev(() => { navigator.getGamepads = () => []; });
+  });
+  await test('a controller works the photo page and the Controls window, and gets out of both', async () => {
+    await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]]], { timeLimit: 300 }); await ev(() => { navigator.getGamepads = () => [window.__pad]; window.__pad.axes = [0, 0, 0, 0]; });
+    const push = async (b) => { for (const v of [true, false]) { await ev(([i, on]) => { window.__pad.buttons[i] = { pressed: on, value: +on }; }, [b, v]); await sleep(250); } };
+    await ev(() => { app.pause.show(); app.pause.openPhoto(); }); await sleep(500); const at = () => ev(() => app.camera.position.toArray()), was = await at();
+    await ev(() => { window.__pad.axes = [0, 1, 0, 0]; }); await sleep(600); await ev(() => { window.__pad.axes = [0, 0, 0, 0]; }); const now = await at(); assert.ok(Math.hypot(...now.map((v, i) => v - was[i])) > 0.5, 'the left stick flies');
+    await push(13); assert.equal(await ev(() => app.pause.photo.filter), 'vivid'); await push(0); assert.ok(await ev(() => !!app.pause.photo.prevEl), 'A takes the picture'); await push(1); assert.ok(await ev(() => !app.pause.photo.prevEl && app.pause.photo.active), 'B puts it away');
+    await push(1); assert.deepEqual(await ev(() => [app.pause.photo.active, app.pause.visible]), [false, true], 'B goes back to the pause menu');
+    const ctrl = () => ev(() => [window.__tbControls.visible, window.__tbControls.tab, window.__tbControls.cur.join()]); await ev(() => app.pause.openControls('scheme')); await sleep(400); const a = await ctrl(); await push(13); const b = await ctrl(); assert.notEqual(a[2], b[2], 'down moves'); await push(5); assert.equal((await ctrl())[1], 'foot', 'RB turns the page');
+    await push(1); assert.deepEqual([(await ctrl())[0], await ev(() => app.pause.visible)], [false, true], 'B closes it'); await ev(() => { navigator.getGamepads = () => []; app.pause.resume(); }); await sleep(600); assert.ok(await ev(() => document.querySelector('.hud-timer').getBoundingClientRect().width > 0), 'the clock is still there after the Controls window');
+  });
+  await test('the boss\'s bar stays at the top beside an open list of goals', async () => {
+    for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 640], [667, 375]]) {
+      await pg.setViewport({ width: w, height: h }); await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [5, 1, 5]], ['enemy_boss', [0, 0, 12]], ['coin', [0, 0.5, 1]]], { timeLimit: 300, objectives: [{ type: 'collect', tag: 'coin', count: 1 }, { type: 'defeat', tag: 'boss', count: 1 }, { type: 'survive', time: 60 }, { type: 'reach_goal' }] });
+      await ev(() => { app.world.player.invincible = true; app.hud.widgets.find((x) => x.objS).expand(600); }); await until(() => document.querySelector('.hx-boss.on')); await sleep(900);
+      const at = await ev(() => { const r = document.querySelector('.hx-boss').getBoundingClientRect(); return [r.top, r.width]; }); assert.ok(at[0] < h * 0.2 && at[1] >= 200, `${w}x${h}: the bar is ${at[1]} wide at ${at[0]}`); await apart(`${w}x${h} boss`);
+    }
+  });
+  await test('HUD size: a message stays in the middle, under what is above it', async () => {
+    await pg.setViewport({ width: 1280, height: 720 }); await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]]], { timeLimit: 300 });
+    for (const z of [0.8, 1.3, 1]) {
+      await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); app.hud.clearToasts(); app.hud.toast('Found the golden key!', 9000, 'good'); }, z); await sleep(1300);
+      const [mid, top, clock] = await ev(() => { const r = document.querySelector('.hud-toast').getBoundingClientRect(), c = document.querySelector('.hud-timer').getBoundingClientRect(); return [(r.left + r.right) / 2, r.top, c.bottom]; }); assert.ok(Math.abs(mid - 640) < 8 && top > clock && top < clock + 90, `size ${z}: its middle is at ${mid}, ${top - clock} below the clock`);
+    }
+  });
+  await test('a maker\'s own counters and clock: on the screen at every HUD size, apart, and no message on them', async () => {
+    const hud = (type, y, anchor, label) => [type, [0, 3, -4], [1, 1, 1], { anchor, x: anchor === 'tl' ? 12 : anchor === 'tr' ? -12 : 0, y, label }];
+    await level([['start', [0, 0.1, 0]], ['terrain_block', [0, -1, 0], [3, 1, 3]], hud('md_hud_counter', 12, 'tl', 'One'), hud('md_hud_counter', 64, 'tl', 'Two'), hud('md_hud_counter', 12, 'tr', 'Three'), hud('md_hud_timer', 12, 'tc', 'Clock')]);
+    for (const [w, h, z] of [[1280, 720, 1.3], [1280, 720, 0.8], [800, 600, 1.3], [1280, 720, 1]]) {
+      await pg.setViewport({ width: w, height: h }); await ev((k) => { const d = document.documentElement; if (k === 1) { delete d.dataset.tbHudScale; d.style.removeProperty('--tb-hud-scale'); } else { d.dataset.tbHudScale = k; d.style.setProperty('--tb-hud-scale', k); } app.resize(); app.hud.clearToasts(); app.hud.toast('A long message about the golden key you found', 9000, 'good'); }, z); await sleep(1400);
+      const bad = await ev(() => { const own = [...document.querySelectorAll('.md-w')].map((e) => e.getBoundingClientRect()), all = [...own, ...[...document.querySelectorAll('.hud-toast:not(.out),.hud-hearts')].map((e) => e.getBoundingClientRect())], out = own.length === 4 ? [] : ['only ' + own.length];
+        own.forEach((a, i) => { if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push('off the screen ' + i); all.forEach((b, j) => { if (j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) out.push(i + ' on ' + j); }); }); return out; });
+      assert.deepEqual(bad, [], `${w}x${h} at ${z}`);
+    }
+  });
   assert.deepEqual(errors, []);
 } catch (e) { offenders.push(String(e.stack || e).slice(0, 400)); }
 await close(); finish({ name: 'handheldUi', status: offenders.length ? 'FAIL' : 'PASS', summary: `${n} checks`, metrics: { checks: n }, offenders, notes: [] });

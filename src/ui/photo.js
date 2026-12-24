@@ -8,6 +8,8 @@ import { icon } from '../editor/icons.js';
 import { h, kbdHtml } from '../editor/dom.js';
 import { sfx } from '../audio/Sfx.js';
 import { openModal } from '../input/uiStack.js';
+import { padKeys } from '../input/padKeys.js';
+import { getFamily, setFamily } from '../input/glyphs.js';
 import { photoLimits, photoMove } from '../play/camera/limits.js';
 
 export const PHOTO_FILTERS = [
@@ -73,6 +75,10 @@ body.tb-photo-on .hud, body.tb-photo-on .hud-toasts { visibility: hidden !import
 `;
 let cssDone = false;
 const D2R = Math.PI / 180;
+const HELP = [['W A S D', 'fly'], ['Q E', 'down / up'], ['Shift', 'fast'], ['Drag|← ↑ ↓ →', 'look'], ['Wheel|Z X', 'zoom'], ['[ ]', 'tilt'], ['F', 'filter'], ['V B G', 'vignette, bars, grid'], ['H', 'hide panel'], ['Enter', 'snap']];
+const PAD_HELP = [['L', 'fly'], ['R', 'look'], ['LB RB', 'down / up'], ['LT RT', 'zoom'], ['← →', 'tilt'], ['↑ ↓', 'filter'], ['X', 'bars'], ['Y', 'hide panel'], ['A', 'snap'], ['B', 'back']];
+const helpHtml = (list) => list.map(([k, l]) => `<span>${k.split('|').map(kbdHtml).join('<i>/</i>')} ${l}</span>`).join('');
+const PAD = { 0: 'snap', 1: 'back', 2: 'bars', 3: 'hide', 9: 'back', 4: null, 5: null, 12: 'prev', 13: 'next', 14: null, 15: null }; // the sticks, LB RB, LT RT and tilt are read as they are held: padHeld()
 
 export class PhotoMode {
   constructor(root) { this.root = root || document.body; this.el = null; this.active = false; this.shots = []; }
@@ -99,7 +105,8 @@ export class PhotoMode {
         h('button', { class: 'tb-photo-back', 'data-tip': 'Back to the pause menu', 'data-key': 'Esc', onclick: () => this.close(), html: icon('exit', 18) + 'Back' }),
         h('button', { class: 'tb-photo-snap', 'data-tip': 'Take the picture', 'data-key': 'Enter', onclick: () => this.snap(), html: icon('camera', 22) + 'Snap!' })));
     this.top = h('div', { class: 'tb-photo-top' }, h('div', { class: 'tb-photo-badge', html: icon('camera', 18) + 'Photo mode' }),
-      h('div', { class: 'tb-photo-help', html: [['W A S D', 'fly'], ['Q E', 'down / up'], ['Shift', 'fast'], ['Drag|← ↑ ↓ →', 'look'], ['Wheel|Z X', 'zoom'], ['[ ]', 'tilt'], ['F', 'filter'], ['V B G', 'vignette, bars, grid'], ['H', 'hide panel'], ['Enter', 'snap']].map(([k, l]) => `<span>${k.split('|').map(kbdHtml).join('<i>/</i>')} ${l}</span>`).join('') }));
+      this.help = h('div', { class: 'tb-photo-help' }));
+    this.pad = padKeys((c, on) => { if (on) this.padKey(c); }, PAD);
     this.el = h('div', { class: 'tb-photo tb-hidden' }, this.vig, this.bars, this.grid, this.flash, this.top, this.panel);
     this.root.append(this.el);
     this.el.addEventListener('pointerdown', (e) => { if (e.target !== this.el && !this.el.contains(e.target)) return; if (this.prevEl) return; this.look = { x: e.clientX, y: e.clientY, id: e.pointerId }; this.el.classList.add('looking'); try { this.el.setPointerCapture(e.pointerId); } catch (err) {} });
@@ -118,6 +125,7 @@ export class PhotoMode {
     this.saved = { pos: cam.position.clone(), quat: cam.quaternion.clone(), fov: cam.fov };
     const e = new THREE.Euler().setFromQuaternion(cam.quaternion, 'YXZ');
     this.yaw = e.y; this.pitch = e.x; this.roll = 0; this.fov = cam.fov || 60; this.speed = 8;
+    this.pad.reset(); this.helpFor = null;
     this.pos = cam.position.clone(); this.vel = new THREE.Vector3(); this.keys = new Set();
     this.anchor = world.ctx?.player?.pos?.clone?.() || cam.position.clone();
     // F5: the maker's camera control binds photo mode too (no flying through walls into secrets; 'near' / 'off' levels)
@@ -160,6 +168,19 @@ export class PhotoMode {
     this.el.classList.toggle('hide-ui', o.hideUi);
     for (const b of this.togs) b.classList.toggle('on', !!o[b._key]);
   }
+  // a controller: what its buttons do, and what is held (sticks and triggers from 0 to 1)
+  padKey(c) {
+    if (this.prevEl) { if (c === 'snap' || c === 'back') this.closePreview(); return; }
+    if (c === 'snap') this.snap(); else if (c === 'back') this.close();
+    else if (c === 'bars') { this.opts.bars = !this.opts.bars; this.applyOverlays(); } else if (c === 'hide') { this.opts.hideUi = !this.opts.hideUi; this.applyOverlays(); }
+    else if (c === 'next' || c === 'prev') { const n = PHOTO_FILTERS.length, i = PHOTO_FILTERS.findIndex((f) => f.id === this.filter); this.setFilter(PHOTO_FILTERS[(i + (c === 'next' ? 1 : n - 1)) % n].id); }
+  }
+  padHeld() {
+    let g = null; try { g = [...(navigator.getGamepads?.() || [])].find((p) => p && p.connected !== false && p.buttons); } catch (e) {}
+    const ax = (i) => { const v = g?.axes?.[i] || 0; return Math.abs(v) < 0.18 ? 0 : v; }, b = (i) => (g?.buttons[i]?.pressed ? 1 : g?.buttons[i]?.value || 0), off = !g || !!this.prevEl;
+    const o = off ? { x: 0, z: 0, yaw: 0, pitch: 0, y: 0, zoom: 0, tilt: 0 } : { x: ax(0), z: -ax(1), yaw: -ax(2), pitch: -ax(3), y: b(5) - b(4), zoom: b(6) - b(7), tilt: b(15) - b(14) };
+    o.on = !!(o.x || o.z || o.yaw || o.pitch || o.y || o.zoom || o.tilt); return o;
+  }
   key(e, down) {
     if (!this.active) return;
     const tag = e.target?.tagName; if (tag === 'TEXTAREA' || tag === 'INPUT') return; // Esc comes from the modal stack (back)
@@ -180,22 +201,26 @@ export class PhotoMode {
     this.keys.add(e.code);
   }
   step(dt) {
-    const k = this.keys; const c = this.cam;
+    if (this.modal?.isTop) this.pad.poll(); else this.pad.reset();
+    if (!this.active) return; // B closed it
+    const k = this.keys; const c = this.cam, P = this.padHeld(); if (P.on) setFamily('pad');
+    if (this.helpFor !== getFamily()) { this.helpFor = getFamily(); this.help.innerHTML = helpHtml(this.helpFor === 'pad' ? PAD_HELP : HELP); }
     const f = new THREE.Vector3(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch));
     const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const want = new THREE.Vector3();
     if (k.has('KeyW')) want.add(f); if (k.has('KeyS')) want.sub(f);
     if (k.has('KeyD')) want.add(r); if (k.has('KeyA')) want.sub(r);
+    want.addScaledVector(f, P.z).addScaledVector(r, P.x);
     // keyboard look / zoom / tilt (arrows like the two-hands camera keys; Z X zoom; [ ] tilt)
-    const lr = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0), ud = (k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0);
+    const lr = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0) + P.yaw, ud = (k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0) + P.pitch;
     if (lr || ud) { const ks = 1.5 * dt * (this.fov / 60); this.yaw += lr * ks; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch + ud * ks)); }
-    const zm = (k.has('KeyX') || k.has('Minus') ? 1 : 0) - (k.has('KeyZ') || k.has('Equal') ? 1 : 0);
+    const zm = (k.has('KeyX') || k.has('Minus') ? 1 : 0) - (k.has('KeyZ') || k.has('Equal') ? 1 : 0) + P.zoom;
     if (zm) { this.fov = Math.max(20, Math.min(100, this.fov + zm * 40 * dt)); this.fovSl._set(Math.round(this.fov)); }
-    const tl = (k.has('BracketRight') ? 1 : 0) - (k.has('BracketLeft') ? 1 : 0);
+    const tl = (k.has('BracketRight') ? 1 : 0) - (k.has('BracketLeft') ? 1 : 0) + P.tilt;
     if (tl) { this.roll = Math.max(-35 * D2R, Math.min(35 * D2R, this.roll + tl * 0.8 * dt)); this.tiltSl._set(Math.round(this.roll / D2R)); }
-    if (k.has('KeyE') || k.has('Space')) want.y += 1; if (k.has('KeyQ') || k.has('KeyC')) want.y -= 1;
+    if (k.has('KeyE') || k.has('Space')) want.y += 1; if (k.has('KeyQ') || k.has('KeyC')) want.y -= 1; want.y += P.y;
     const sp = this.speed * (k.has('ShiftLeft') || k.has('ShiftRight') ? 3 : 1);
-    if (want.lengthSq() > 0) want.normalize().multiplyScalar(sp);
+    if (want.lengthSq() > 0) want.multiplyScalar(sp / (P.on ? Math.max(1, want.length()) : want.length())); // a stick pushed a little flies slowly
     this.vel.lerp(want, 1 - Math.exp(-10 * dt));
     // F5: swept against walls / camera blockers and kept inside the level's photo area (play/camera/limits.js)
     const next = this.pos.clone().addScaledVector(this.vel, dt);

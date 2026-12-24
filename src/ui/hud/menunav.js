@@ -31,6 +31,7 @@ import { createMenuNav } from '../../input/MenuNav.js';
 import { keyLabel, glyph, glyphHTML, codeHTML } from '../../input/glyphs.js';
 import { getBindings, MENU_DEFAULTS } from '../../input/Bindings.js';
 import { openModal } from '../../input/uiStack.js';
+import { padKeys } from '../../input/padKeys.js';
 import { subscribe as subscribeKeys } from '../../input/keyState.js'; // FX-input
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -272,8 +273,11 @@ export function domNav(root, o = {}) {
     if (el.tagName === 'SELECT') { stepSelect(el, 1); return; }
     try { el.click(); } catch (e) {}
   }
+  // a controller: d-pad or left stick moves, A or X chooses, B or Start goes back, LB and RB change tab. What is held as the panel opens waits
+  const pad = padKeys((c, on) => keys.feed(c, on), { 4: menuCodes('tabPrev')[0], 5: menuCodes('tabNext')[0], 9: 'Escape' });
   const tick = (dt) => {
     if (!root.isConnected) { api.stop(); return; } // the panel was removed without closing its nav: never leave a modal behind
+    if (pn.covered) pad.reset(); else pad.poll();
     const k = pn.update(dt); if (!k.any) return;
     const c = current();
     if (k.back) { o.onBack?.(); return; }

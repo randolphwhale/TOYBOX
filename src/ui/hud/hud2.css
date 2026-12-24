@@ -43,6 +43,8 @@
 .hn-dlg { position: absolute; pointer-events: auto; cursor: pointer; }
 /* a conversation has the bottom of the screen to itself */
 .hud:has(> .hn-dlg:not(.tb-hidden)) :is(.hud-tabhint, .hx-spells, .hx-weapon, .hx-wardrobe, .hx-hints, .hx-meters) { visibility: hidden; }
+/* a shop stands over everything else on the play screen: the displays of the other kits are drawn above .hud, so they wait */
+html:has(.hud .hn-shop:not(.tb-hidden)) :is(.rpg-hud, .mvq-hud, .hm-hud, .kh) { visibility: hidden; }
 .hn-choice { position: absolute; border: 0; padding: 0; opacity: 0; cursor: pointer; }
 .hn-hint { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); font: 800 12px var(--font); color: #fff; white-space: nowrap; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); display: flex; gap: 4px; align-items: center; }
 .hn-hint kbd { background: rgba(255, 255, 255, 0.92); color: var(--ink); }
@@ -166,7 +168,7 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 .hud .hn-quests:not(.clip) { -webkit-mask-image: none; mask-image: none; }
 
 /* W5 / V2-10 boss HP bar (hud/bossbar.js): top-centre region, slot 'boss' */
-.hud .hx-boss { position: absolute; left: 50%; top: var(--hz-boss, 64px); width: min(540px, 60vw, var(--hz-tc-w, 540px)); transform: translate(-50%, -14px); opacity: 0; pointer-events: none;
+.hud .hx-boss { position: absolute; left: var(--hz-boss-x, 50%); top: var(--hz-boss, 64px); width: var(--hz-boss-w, min(540px, 60vw)); transform: translate(-50%, -14px); opacity: 0; pointer-events: none;
   transition: opacity 0.35s, transform 0.35s cubic-bezier(.2,1.4,.4,1); --hb: #ff4d5e; }
 .hud .hx-boss.on { opacity: 1; transform: translate(-50%, 0); }
 .hud .hx-boss.intro .hb-head { animation: hbDrop 0.55s cubic-bezier(.2,1.6,.4,1); }
@@ -226,7 +228,7 @@ body > .star-o2 { bottom: var(--hz-o2, 110px) !important; left: var(--hz-edge) !
 #ui .w6sty { top: var(--hz-style, 132px); right: var(--hz-edge); }
 #ui .stkt { top: var(--hz-stkt, 96px); right: var(--hz-edge); }
 /* centre-right panels (garage, fusion tome, decathlon table) keep below the top-right column */
-#ui .w7ga .pn, #ui .w6fu .book, #ui .ath .ath-tab { top: max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 30vh)); right: var(--hz-edge); transform: none; max-height: calc(100vh - max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 30vh)) - 64px); overflow: hidden; }
+#ui .w7ga .pn, #ui .w6fu .book, #ui .ath .ath-tab { top: max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 50vh)); right: var(--hz-edge); transform: none; max-height: calc(100vh - max(16px, min(calc(var(--hz-tr-end, 16px) + 6px), 50vh)) - 64px); overflow: hidden; }
 #ui .w6fu .book { transform: translateX(30px); } #ui .w6fu .book.on { transform: none; }
 #ui .w7ga .pn.on { animation: hzPanelIn 0.32s cubic-bezier(0.2, 1.5, 0.4, 1); }
 @keyframes hzPanelIn { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
