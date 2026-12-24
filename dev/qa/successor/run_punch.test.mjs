@@ -97,16 +97,16 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
 }
 // ------------------------------------------------------------------------------------------------ weapon + spin
 {
-  const S = stage(), { p, ctx } = S; ctx.equipment.give('base_wooden_sword'); S.run(5);
+  const S = stage(), { p, ctx } = S; ctx.equipment.give('wooden_sword'); S.run(5);
   S.click(2); S.run(1); ok(p.loadout.swing && !p.punch, 'right button swings the weapon');
   S.click(0); S.run(14); ok(S.moves.includes('spin') && p.isSpinning, 'left button spins with a weapon in hand', S.moves.join()); const c = p.loadout.comboI;
   S.mouse(2); S.run(1); S.mouse(2, false); let sp = 0; while (p.isSpinning && sp++ < 30) S.run(1); S.run(2); ok(p.loadout.swing, 'attack during the spin follows with a swing', sp); ok(p.loadout.swing?.i === c && c > 0, 'which is the next step of the combo', `${p.loadout.swing?.i} ${c}`);
-  const N = stage([], { moves: { weaponSpin: false } }); N.ctx.equipment.give('base_wooden_sword'); N.run(5); N.click(0); N.run(4); ok(!N.moves.includes('spin'), 'spinning with a weapon can be taken away'); clean(S, 'weapon and spin');
+  const N = stage([], { moves: { weaponSpin: false } }); N.ctx.equipment.give('wooden_sword'); N.run(5); N.click(0); N.run(4); ok(!N.moves.includes('spin'), 'spinning with a weapon can be taken away'); clean(S, 'weapon and spin');
 }
 // ------------------------------------------------------------------------------------------------ spells
 {
   const S = stage(), { ctx } = S, D = ctx.spells; const casts = []; ctx.events.on('spell', (e) => { if (e.cast) casts.push(e.cast); });
-  D.add('fireball'); D.add('spring_leap'); ctx.equipment.give('base_wooden_sword'); S.run(5);
+  D.add('fireball'); D.add('spring_leap'); ctx.equipment.give('wooden_sword'); S.run(5);
   S.tap('Digit1'); S.run(3); ok(D.armed && D.selected === 0 && !casts.length, 'a number key selects without casting');
   S.click(2); S.run(4); ok(casts.join() === 'fireball' && !S.p.loadout.swing, 'the right button then casts instead of swinging', casts.join()); ok(D.armed, 'and the spell stays selected');
   S.click(0); S.run(2); ok(S.p.isSpinning, 'the left button still spins'); S.run(40);
@@ -115,6 +115,19 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   S.run(60); S.tap('BracketRight'); S.run(2); ok(D.armed && D.selected === 0, 'cycling arms the first card'); S.tap('BracketRight'); S.run(2); S.tap('BracketRight'); S.run(2); ok(!D.armed, 'and ends with none');
   S.key('KeyF'); S.run(2); S.key('KeyF', false); S.run(3); ok(casts.length === 1, 'F still casts the marked card', casts.join()); clean(S, 'spells');
   const O = stage(); O.ctx.spells.add('fireball'); let over = 0; O.ctx.events.on('spell', (e) => { if (e.overcast) over++; }); O.tap('Digit1'); O.run(2); O.mouse(2); O.run(75); O.mouse(2, false); O.run(3); ok(over === 1, 'holding attack overcasts', over);
+}
+// ------------------------------------------------------------------------------------------------ the step of a punch stops at a ledge, as tiptoe does
+{
+  const V3 = THREE.Vector3, top = () => [P('block', [0, 3, 0], {}, [3, 1, 3])];
+  const edge = (S, y) => { let z = 0; while (S.w.ctx.world.groundAt(0, z, y + 0.3, 0.6)?.y > y - 0.3) z += 0.01; return z; };
+  const put = (S, z, y) => { const { p } = S; p.teleport(new V3(0, y + 0.02, z)); p.yaw = 0; p.vel.set(0, 0, 0); S.run(10); p.yaw = 0; };
+  const Y = 4, S0 = stage(top()); put(S0, 0, Y); const y = S0.p.pos.y, e = edge(S0, y); ok(y > 1 && e > 0.5 && e < 9, 'the test ledge is there', `${f2(y)} ${f2(e)}`);
+  let fell = 0, min = 9, steps = 0; for (const gap of [0.02, 0.1, 0.2, 0.35, 0.5, 0.8, 1.2]) { const S = stage(top()), { p } = S; put(S, e - gap, y); const z0 = p.pos.z; for (let k = 0; k < 9; k++) { S.click(2); S.run(8); } S.run(30); if (!p.grounded || p.pos.y < y - 0.05) fell++; min = Math.min(min, e - p.pos.z); if (p.pos.z - z0 > 0.05) steps++; }
+  ok(!fell && min > 0, 'nine punches at a ledge never carry him off it', `fell ${fell}, closest ${f2(min)} m`); ok(steps >= 4, 'and he still steps in where there is room', steps);
+  const F = stage([...top(), P('block', [0, 3, 2 * e + 0.9], {}, [3, 1, 3]), P('enemy_walker', [0, y, e + 1.0], { behavior: 'stand', speed: 0, hp: 50 })]); put(F, e - 0.3, y); for (let k = 0; k < 6; k++) { F.click(2); F.run(8); } F.run(20); ok(F.p.grounded && F.p.pos.y > y - 0.05 && F.p.pos.z < e, 'nor does the longer step towards a foe across a gap', `${f2(F.p.pos.z)} of ${f2(e)}`);
+  const R = stage(top()); put(R, e - 2.2, y); R.key('KeyW'); R.w.camera.yaw = 0; R.p.vel.z = 8.5; R.run(6); R.click(2); R.run(40); ok(R.p.pos.z > e || R.p.pos.y < y - 0.1, 'running off by himself still works while punching', `${f2(R.p.pos.z)}`);
+  const L = stage([P('block', [0, 0.4 - 1, 0], {}, [3, 1, 3])]), ly = L.p.pos.y; if (ly > 0.2 && ly < 0.6) { put(L, edge(L, ly) - 0.1, ly); for (let k = 0; k < 6; k++) { L.click(2); L.run(8); } L.run(20); ok(L.p.pos.y < ly - 0.1, 'a low step down does not stop him', f2(L.p.pos.y)); } else ok(false, 'the low step is there', f2(ly));
+  clean(S0, 'ledges');
 }
 // ------------------------------------------------------------------------------------------------ recordings, saved controls, names
 {
